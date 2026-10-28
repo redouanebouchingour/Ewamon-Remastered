@@ -553,6 +553,9 @@ class World implements World3D {
     group.name = this.clientGroupName;
     r.scene.add(group);
     if (p3 !== undefined) {
+      // "3D Ewamons": the OpenSCAD bodies in place of the sprite cards (the cards stay the fallback while one loads)
+      p3.sprites.setModels(useSettingsStore.getState().graphics.models3d);
+      this.rendererOffs.push(useSettingsStore.subscribe((s) => s.graphics.models3d, (on) => p3.sprites.setModels(on)));
       this.textures = new CreatureTextures({
         catalog: () => this.catalog,
         pool: () => (this.disposed ? null : p3.sprites),

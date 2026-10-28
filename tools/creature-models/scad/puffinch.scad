@@ -5,8 +5,8 @@ include <lib.scad>
 tan = [0.78, 0.6, 0.36];
 tanDark = [0.62, 0.45, 0.26];
 cream = [0.97, 0.9, 0.7];
-beak = [0.95, 0.5, 0.15];
-foot = [0.98, 0.55, 0.15];
+beak = [0.95, 0.5, 0.15, NOGLOW];
+foot = [0.98, 0.55, 0.15, NOGLOW];
 iris = [0.3, 0.18, 0.1];
 
 // Body: one round egg.

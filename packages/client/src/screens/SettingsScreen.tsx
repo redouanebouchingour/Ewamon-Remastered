@@ -45,7 +45,7 @@ const TABS: readonly { readonly key: Tab; readonly label: string }[] = [
   { key: 'world', label: 'World' },
 ];
 
-type EffectToggle = Exclude<keyof GraphicsSettings, 'reducedEffects' | 'renderScale' | 'dynamicResolution' | 'quality' | 'frameCap' | 'detailDistance' | 'showFps'>;
+type EffectToggle = Exclude<keyof GraphicsSettings, 'reducedEffects' | 'renderScale' | 'dynamicResolution' | 'quality' | 'frameCap' | 'detailDistance' | 'showFps' | 'models3d'>;
 const EFFECT_TOGGLES: Readonly<Record<EffectToggle, { readonly label: string; readonly description: string }>> = {
   dof: { label: 'Depth of field', description: 'Soft focus on the distance. Never blurs your creature or an active battler.' },
   bloom: { label: 'Bloom', description: 'Glow around bright light. Static, so it stays available under reduced motion.' },
@@ -178,6 +178,12 @@ function GraphicsTab() {
           onChange={(v) => set('graphics', { frameCap: Number(v) as FrameCap })}
         />
       </div>
+      <Toggle
+        label="3D Ewamons"
+        description="Ewamon as 3D models. Off shows the original 2D sprites."
+        checked={g.models3d}
+        onChange={(v) => set('graphics', { models3d: v })}
+      />
       <Toggle
         label="Show FPS"
         description="Frames per second in the top bar, updated every second."

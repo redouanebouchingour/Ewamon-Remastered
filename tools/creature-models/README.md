@@ -6,9 +6,20 @@ forms), built into GLBs the client can load:
 
 - `packages/client/public/creature-models/<id>.glb`: one mesh, vertex colours (`COLOR_0`), 1 m tall, feet on y = 0,
   centred in x / z, facing +Z, `KHR_mesh_quantization` + `EXT_meshopt_compression` (the loader's `MeshoptDecoder`
-  reads it, like the character GLBs). Scale by the species' `sizeScale` at runtime.
+  reads it, like the character GLBs); the colour alpha is the glow mask (below). The game scales it to `heightM`.
 - `packages/client/public/creature-models/index.json`: every built model with its byte size.
-- `previews/<id>.png` (repo root): sprite | model from the front | model from the back.
+- `previews/<id>.png` (repo root, not tracked): sprite | model from the front | model from the back.
+
+The game draws these bodies in place of the sprite cards while the "3D Ewamons" graphics setting is on (render
+IMPLEMENTATION-NOTES "3D creatures").
+
+## Glow
+
+The vertex colour's alpha is the glow mask (emissive in game). The build applies the sprite pipeline's rule per
+colour: bright (HSV value >= 0.92) and vivid (chroma >= 0.4), the most vivid first, until 8 % of the surface glows.
+Override a colour in its scad with an alpha marker from `lib.scad`: `[r, g, b, GLOW]` always glows, `[r, g, b,
+NOGLOW]` never does. `node src/build.mjs --glow-preview <id>` writes `.cache/glow/<id>.png` (the sprite's glow mask |
+the model with only its glowing colours lit), and `COLORS=1` prints each colour's share and whether it glows.
 
 ## Commands (from this directory)
 
@@ -17,6 +28,7 @@ node src/ref.mjs <id …>      # cut the front + back art out of the atlases int
 node src/build.mjs <id …>    # scad -> 3mf -> glb + previews/<id>.png
 node src/build.mjs --all     # every scad/*.scad
 node src/build.mjs --index   # rewrite index.json only
+node src/build.mjs --no-preview <id …>   # skip the OpenSCAD preview renders
 ```
 
 ## Modelling a creature

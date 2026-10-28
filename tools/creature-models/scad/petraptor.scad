@@ -7,7 +7,7 @@ slateHi = [0.52, 0.54, 0.62];
 slateDark = [0.36, 0.38, 0.46];
 tan = [0.8, 0.66, 0.46];
 tanDark = [0.62, 0.48, 0.32];
-amber = [0.95, 0.55, 0.08];
+amber = [0.95, 0.55, 0.08, NOGLOW];
 amberHi = [1, 0.78, 0.35];
 
 // Torso, leaning slightly forward.

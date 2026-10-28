@@ -11,7 +11,7 @@ stripe = [0.3, 0.16, 0.08];
 ember = [1, 0.55, 0.12];
 crest = [0.55, 0.4, 0.18];
 flameRed = [0.9, 0.15, 0.08];
-flameOrange = [1, 0.5, 0.1];
+flameOrange = [1, 0.5, 0.1, GLOW];
 flameCore = [1, 0.82, 0.35];
 
 // A streamer of fire: a chain of shrinking hulls in three layers, red outside and a hot core.

@@ -42,6 +42,8 @@ export interface GraphicsSettings {
   readonly shake: boolean;
   readonly hitstop: boolean;
   readonly slowmo: boolean;
+  /** "3D Ewamons": creatures as 3D models (tools/creature-models) instead of the 2D sprite cards */
+  readonly models3d: boolean;
 }
 export interface AccessibilitySettings {
   readonly reducedMotion: 'system' | 'on' | 'off';
@@ -142,7 +144,7 @@ export const DEFAULT_KEYBINDS: Keybinds = {
 export const INPUT_ACTIONS = Object.keys(DEFAULT_KEYBINDS) as InputAction[];
 
 export const DEFAULT_SETTINGS: SettingsData = {
-  graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true },
+  graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, models3d: true },
   accessibility: { reducedMotion: 'system', colorblind: 'none', uiScale: 1, battleTextSpeed: 'normal', screenFlash: true, speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true },
   audio: { master: 0.8, music: 0.1, sfx: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
   keybinds: DEFAULT_KEYBINDS,

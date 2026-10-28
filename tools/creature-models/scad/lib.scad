@@ -7,6 +7,11 @@
 //   - Model about 40 units tall; build.mjs normalises the GLB to 1 m tall, so only proportions matter.
 //   - Every part has a colour(); uncoloured geometry comes out OpenSCAD yellow in the GLB.
 //   - Keep it under ~25k triangles: $fn comes from $fa / $fs below; raise $fn only on large, visible curves.
+//   - Glow (the emissive mask in game): bright, vivid colours glow on their own (the sprites' rule, capped at 8 % of
+//     the surface). Force a colour with an alpha marker: color([r, g, b, GLOW]) always glows, NOGLOW never does.
+
+GLOW = 0.98;
+NOGLOW = 0.96;
 
 $fa = 8;
 $fs = 0.7;

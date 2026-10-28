@@ -3,7 +3,7 @@
 include <lib.scad>
 
 sand = [0.88, 0.6, 0.25];
-sandHi = [0.95, 0.72, 0.36];
+sandHi = [0.95, 0.72, 0.36, NOGLOW];
 sandDk = [0.74, 0.48, 0.18];
 plate = [0.72, 0.36, 0.14];
 plateDk = [0.58, 0.28, 0.1];

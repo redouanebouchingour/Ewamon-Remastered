@@ -9,7 +9,7 @@ blue = [0.12, 0.32, 0.7];
 navy = [0.08, 0.18, 0.45];
 finC = [0.5, 0.85, 0.9];
 yellow = [1, 0.84, 0.2];
-yellowHi = [1, 0.97, 0.65];
+yellowHi = [1, 0.97, 0.65, GLOW];
 dark = [0.05, 0.07, 0.15];
 
 // Body: a torpedo along Y, head forward (-Y), tilted nose-up a little.
