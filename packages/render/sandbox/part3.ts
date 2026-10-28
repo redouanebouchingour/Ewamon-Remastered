@@ -88,7 +88,7 @@ function descriptor(man: Manifest, species: string, key: string, variant: Varian
 export async function startPart3Demo(r: Renderer, mode: string, api: Record<string, unknown>): Promise<void> {
   const p = part3Of(r)!;
   const host = rendererInternals(r)!;
-  // 3D creature bodies unless `&models=0` (the client's "3D Ewamons" setting)
+  // 3D creature bodies unless `&models=0` (the client's "Ewamons overworld" / "Ewamons in battle" settings)
   p.sprites.setModels(new URLSearchParams(location.search).get('models') !== '0');
   const man = await loadManifest();
   const zoneAtlases = man.zones.mire_route ?? [];

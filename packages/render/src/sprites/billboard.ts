@@ -228,6 +228,9 @@ export function createDecalMaterial(u: BillboardUniforms): MeshBasicNodeMaterial
 
 // ---- pool --------------------------------------------------------------------------------------------------------
 
+/** Which 3D-bodies switch a creature follows: the overworld (default) or the battle stage. */
+export type ModelScope = 'world' | 'battle';
+
 interface AtlasEntry { readonly textures: AtlasTextures; readonly material: MeshStandardNodeMaterial }
 
 interface Rig {
@@ -294,7 +297,8 @@ export class BillboardPool implements SpritePool {
   /** Σ `infoOvercountBytes` of the loaded sets (the level 0 three's `Info` counts twice; the host subtracts it). */
   private overcount = 0;
   private readonly modelSource: CreatureModelSource | null;
-  private modelsOn = false;
+  /** 3D bodies per scope (`CreatureBillboard.setModelScope`): the overworld and the battle stage switch apart. */
+  private readonly modelsOn = { world: false, battle: false };
   /** The one material of every 3D body (creatureModels.ts). */
   readonly modelMaterial: MeshStandardNodeMaterial;
   private readonly emptyGeometry = new BufferGeometry();
@@ -332,23 +336,24 @@ export class BillboardPool implements SpritePool {
   setCamera(c: PerspectiveCamera): void { this.camera = c; }
 
   /**
-   * 3D bodies on / off (the client's "3D Ewamons" setting): every live creature with a model swaps between its card and
-   * its body at once; a body still loading shows the card until it lands. Off by default; no source = cards always.
+   * 3D bodies on / off for one scope (the client's "Ewamons overworld" / "Ewamons in battle" settings), or for both
+   * when `scope` is omitted: every live creature of that scope with a model swaps between its card and its body at once;
+   * a body still loading shows the card until it lands. Off by default; no source = cards always.
    */
-  setModels(on: boolean): void {
-    if (on === this.modelsOn) return;
-    this.modelsOn = on;
+  setModels(on: boolean, scope?: ModelScope): void {
+    for (const k of scope === undefined ? (['world', 'battle'] as const) : [scope]) this.modelsOn[k] = on;
     for (let i = 0; i < this.live.length; i++) this.live[i]!.refreshBody();
   }
 
-  get modelsEnabled(): boolean { return this.modelsOn && this.modelSource !== null; }
+  /** Whether creatures of `scope` draw their 3D bodies (models on for it and a source to load them from). */
+  modelsEnabled(scope: ModelScope = 'world'): boolean { return this.modelsOn[scope] && this.modelSource !== null; }
 
   /**
    * The loaded body for sprite id `id`, or null: none, still loading (the billboard is re-pointed when it lands) or
    * models off. @internal
    */
   modelFor(id: string, b: CreatureBillboard): CreatureModel | null {
-    if (!this.modelsEnabled) return null;
+    if (!this.modelsEnabled(b.modelScope)) return null;
     if (this.models.has(id)) return this.models.get(id)!;
     const list = this.modelWaiting.get(id);
     if (list !== undefined) { if (!list.includes(b)) list.push(b); return null; }
@@ -662,6 +667,7 @@ export class CreatureBillboard {
   private heading: number | null = null;
   /** Whether `setPoseAxis` was called (the battle stage): the body faces along it. */
   private axisSet = false;
+  private scope: ModelScope = 'world';
 
   constructor(pool: SpritePool, d: SpriteDescriptor) {
     if (!(pool instanceof BillboardPool)) throw new TypeError('@ewa/render: CreatureBillboard needs the renderer\'s SpritePool');
@@ -783,6 +789,15 @@ export class CreatureBillboard {
     this.heading = yaw !== null && Number.isFinite(yaw) ? yaw : null;
     if (this.body !== null) this.applyBody();
   }
+
+  /** Which of the pool's 3D-bodies switches this creature follows (default 'world'; battlers set 'battle'). */
+  setModelScope(s: ModelScope): void {
+    if (s === this.scope) return;
+    this.scope = s;
+    this.refreshBody();
+  }
+
+  get modelScope(): ModelScope { return this.scope; }
 
   /** @internal Re-reads the pool's models switch and this creature's body (a bind landed or the switch changed). */
   refreshBody(): void {

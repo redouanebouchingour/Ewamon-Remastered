@@ -422,6 +422,24 @@ describe('3D creature bodies (IMPLEMENTATION-NOTES "3D creatures")', () => {
     a.dispose(); b.dispose(); pool.dispose();
   });
 
+  it('two switches: the overworld and the battle stage (setModelScope) show 2D or 3D apart', async () => {
+    const pool = new BillboardPool({ decoder: fakeDecoder(), models: source(['cindercap']) });
+    await pool.bindAtlas(fakeSet('a-001'));
+    pool.setModels(true, 'world');
+    const w = pool.acquire(desc('spawn:1', 'a-001', { model: 'cindercap' }));
+    const b = pool.acquire(desc('battler:mine', 'a-001', { model: 'cindercap' }));
+    b.setModelScope('battle');
+    await flush();
+    expect([w.hasBody, b.hasBody]).toEqual([true, false]);
+    expect(pool.modelsEnabled('battle')).toBe(false);
+    pool.setModels(true, 'battle');
+    pool.setModels(false, 'world');
+    expect([w.hasBody, b.hasBody]).toEqual([false, true]);
+    b.setModelScope('world');
+    expect(b.hasBody).toBe(false);
+    pool.dispose();
+  });
+
   it('no model (none listed, or no descriptor id) keeps the card; heading, pose axis and faint drive the body', async () => {
     const pool = new BillboardPool({ decoder: fakeDecoder(), models: source(['voltaura']) });
     await pool.bindAtlas(fakeSet('a-001'));

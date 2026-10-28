@@ -2782,8 +2782,10 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 
 - **What:** every creature sprite id has a hand-written OpenSCAD model (`tools/creature-models/scad/<id>.scad`), built
   into `packages/client/public/creature-models/<id>.glb` + `index.json` (one mesh, 1 m tall, feet on y = 0, facing
-  +Z, COLOR_0 = linear vertex colour with the glow mask in alpha, quantized + meshopt). `BillboardPool.setModels(on)`
-  draws a creature's body in place of its card; the client's "3D Ewamons" graphics setting drives it (default on).
+  +Z, COLOR_0 = linear vertex colour with the glow mask in alpha, quantized + meshopt). `BillboardPool.setModels(on, scope?)`
+  draws a creature's body in place of its card, per scope: `'world'` (the default of every creature) and `'battle'`
+  (`setModelScope('battle')`: the battle stage's battlers and the client's watched battles). The client's graphics
+  settings "Ewamons overworld" (default 3D) and "Ewamons in battle" (default 2D) drive the two.
 - **One creature, two looks:** `SpriteDescriptor.model` (optional, added) names the body. The body is a mesh in the
   same pooled rig as the card (`group = [quad, decal, body]`) and **shares the card's per-object record**, so the one
   model material (`sprites/creatureModels.ts`) reads the same `hueShift / satMul / lightMul / hurt / dissolve / glow /

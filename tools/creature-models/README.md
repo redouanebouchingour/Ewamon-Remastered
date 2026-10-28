@@ -10,7 +10,7 @@ forms), built into GLBs the client can load:
 - `packages/client/public/creature-models/index.json`: every built model with its byte size.
 - `previews/<id>.png` (repo root, not tracked): sprite | model from the front | model from the back.
 
-The game draws these bodies in place of the sprite cards while the "3D Ewamons" graphics setting is on (render
+The game draws these bodies in place of the sprite cards per the "Ewamons overworld" and "Ewamons in battle" graphics settings (render
 IMPLEMENTATION-NOTES "3D creatures").
 
 ## Glow
