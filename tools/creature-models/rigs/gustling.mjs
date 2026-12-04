@@ -1,45 +1,94 @@
-// Gustling's rig: Puffinch grown upright. A round head with a curled cream crest plume, a red ruff, folded wings and
-// two tail streamers ending in red tufts. Numbers are scad/gustling.scad's (the pre sprite-accuracy model: re-rig when
-// its new model lands).
+// Gustling's rig: Puffinch grown upright. A round head with a curled cream plume, a red ruff, folded wings wrapping
+// the sides and two tail streamers ending in red tufts. Numbers are scad/gustling.scad's.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
-import { any, chain, ell, limb, pair, petal, pick, spike } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
+import { any, chain, ell, inFrame, limb, pair, petal, pick } from './lib/biped.mjs';
+import { blinks, eyeKit } from './lib/face.mjs';
+import { isAny, near, rot, subFrame } from './lib/geo.mjs';
 
-const CREAM = [0.97, 0.9, 0.7];
+const TAN = [0.84, 0.66, 0.33];
+const CREAM = [0.96, 0.9, 0.72];
+const RED = [0.79, 0.32, 0.19];
+const BAND = [0.63, 0.27, 0.19];
+const ORANGE = [0.94, 0.54, 0.19];
 
-const PLUME = [[0, 0, 33.5], [-0.5, 0, 37], [0, 0.3, 40.5], [2.5, 0.5, 42.8], [5.5, 0.6, 42.6], [7.4, 0.5, 40.6], [7.2, 0.3, 38.2], [5.8, 0.2, 37.4]];
-const PLUME_R = [1.4, 1.5, 1.6, 1.6, 1.5, 1.3, 0.9, 0.4];
-const STREAM_A = [[5, 7, 8], [11, 8, 11], [17, 7, 12], [21, 6, 11]];
-const STREAM_B = [[4, 7, 7], [9, 8.5, 6], [14, 8, 5], [17, 7, 2.5]];
+const OX = 3.7;
+// pp(0) translate([OX, 0, 0]) [scale(s)]: points authored on the sheet.
+const sheet = (s = 1) => subFrame(rot([0, 0, 30], [OX, 0, 0]), [0, 0, 30], s);
+const SHEET = sheet();
+const PLUME_F = sheet([1, 0.6, 1]);
+
+const PLUME = [[-3.2, 32.4], [-2.0, 34.3], [-0.3, 36], [0.4, 37.8], [-0.6, 39.3], [-2.8, 39.9], [-5.5, 39.6], [-7.6, 38.4],
+  [-8.4, 36.6], [-7.6, 35.2]].map(([x, z]) => [x, 0, z]);
+const PLUME_R = [1.0, 1.1, 1.2, 1.3, 1.3, 1.3, 1.2, 1.1, 0.9, 0.55];
+const st = (pts) => pts.map(([x, y, z]) => [x, y, z - 0.17 * y]);
+const STRA = st([[4.5, 3, 15.2], [6.5, 4, 16.6], [8.5, 5, 17.2], [10.5, 6, 17], [12.3, 6.5, 15.8]]);
+const STRB = st([[4.8, 3, 13.5], [6.5, 4, 12.7], [8.3, 5, 11.6], [9.8, 6, 10.2], [10.9, 6.5, 8.8]]);
+const TUFTA = [[12.3, 6.5, 14.7], [15.9, 7, 9.6], 1.25];
+const TUFTB = [[10.9, 6.5, 7.7], [12.6, 7, 4.1], 1.05];
 const trail = [['trailA1', 'trailA2', 'trailA3'], ['trailB1', 'trailB2', 'trailB3']];
 
-const eyeL = { side: 'L', at: [2.7, -6.3, 28.6], size: 1.9, yaw: -20, flat: 0.45 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: CREAM });
+const WING_P = [9.4, -2.0, 12.6];
+const WING_R = [2.5, 6.6, 8.4];
+const BODY = [[3, 4.5], [6, 5.5], [7.8, 7], [9, 10], [9.2, 13], [8.6, 16], [7.2, 19], [6, 21], [4.5, 22.5]];
+// the lathe: radial distance over the profile's radius at that height (1 on the surface)
+function bodyD([x, y, z]) {
+  if (z <= BODY[0][1]) return 1 + (BODY[0][1] - z) / 2 + Math.hypot(x, y) / 9;
+  if (z >= BODY[BODY.length - 1][1]) return 1 + (z - BODY[BODY.length - 1][1]) / 2;
+  let i = 0;
+  while (BODY[i + 1][1] < z) i++;
+  const [r0, z0] = BODY[i]; const [r1, z1] = BODY[i + 1];
+  return Math.hypot(x, y) / (r0 + ((r1 - r0) * (z - z0)) / (z1 - z0));
+}
+// the ruff's twelve points (as the scad's loop)
+const RUFF = Array.from({ length: 12 }, (_, k) => {
+  const a = (k * 30 * Math.PI) / 180; const s = Math.abs(Math.sin(a));
+  const droop = ((58 - 75 * s * s + (Math.cos(a) > 0 ? 0 : 20) * (1 - s)) * Math.PI) / 180;
+  const L = Math.cos(a) < -0.9 ? 5.2 : 3.6; const r0 = 6.2;
+  return limb([r0 * Math.sin(a), -r0 * Math.cos(a), 20.8],
+    [(r0 + L * Math.cos(droop)) * Math.sin(a), -(r0 + L * Math.cos(droop)) * Math.cos(a), 20.8 - L * Math.sin(droop)], 1.4, 0.4);
+});
+
+// eyes inside rotate([0, 0, 5]): rim 2.2 x 1.0 x 2.55
+const FACE = subFrame([0, 0, 0], [0, 0, 5]);
+const face = eyeKit({
+  eyes: [
+    { side: 'L', at: [3.55, -5.45, 24.7], size: 2.2, yaw: 16, flat: 0.45, squash: 0.7, frame: FACE },
+    { side: 'R', at: [-3.55, -5.45, 24.7], size: 2.2, yaw: -16, flat: 0.45, squash: 0.7, frame: FACE },
+  ],
+  skin: CREAM,
+});
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [4, 0, 4]),
-  { name: 'body', parent: 'root', at: [0, 0, 3] },
-  { name: 'head', parent: 'body', at: [0, -0.5, 22.5] },
-  { name: 'crest1', parent: 'head', at: PLUME[0] },
-  { name: 'crest2', parent: 'crest1', at: PLUME[2] },
-  { name: 'crest3', parent: 'crest2', at: PLUME[4] },
-  ...pair('wing*', 'body', [9, 1, 21]),
-  ...[STREAM_A, STREAM_B].flatMap((pts, k) => trail[k].map((name, i) => ({ name, parent: i === 0 ? 'body' : trail[k][i - 1], at: pts[i] }))),
+  ...pair('leg*', 'root', [4.4, -0.1, 6]),
+  { name: 'body', parent: 'root', at: [0, 0, 5] },
+  { name: 'head', parent: 'body', at: [0, 0, 21] },
+  { name: 'crest1', parent: 'head', at: PLUME_F.world(PLUME[0]) },
+  { name: 'crest2', parent: 'crest1', at: PLUME_F.world(PLUME[3]) },
+  { name: 'crest3', parent: 'crest2', at: PLUME_F.world(PLUME[6]) },
+  ...pair('wing*', 'body', [8.8, -2, 19]),
+  ...[STRA, STRB].flatMap((pts, k) => trail[k].map((name, i) => ({ name, parent: i === 0 ? 'body' : trail[k][i - 1], at: SHEET.world(pts[2 * i]) }))),
   ...face.joints,
 ];
 
 const parts = [
-  ['leg*', any(limb([4, 0, 4], [4.2, -1, 0.8], 0.9, 0.7), ell([3.6, 4, 1.2], [4.2, -1, 0.6]))],
-  ['body', any(ell([10, 9, 11], [0, 0, 13]), ell([7.5, 7, 1.6], [0, -0.3, 22.5]),
-    ...Array.from({ length: 15 }, (_, k) => { const a = (k * 24 * Math.PI) / 180; return spike([7 * Math.sin(a), -0.3 - 6.6 * Math.cos(a), 22.5], [Math.sin(a) * 2.6, -Math.cos(a) * 2.6, -2.2], 1.4); }))],
-  ['head', any(ell([7, 6.5, 6.5], [0, -0.5, 28]), limb([0, -6.6, 26.2], [0, -8.6, 25.4], 1.3, 0.2))],
-  ...chain(['crest1', 'crest1', 'crest2', 'crest2', 'crest3', 'crest3', 'crest3'], PLUME, PLUME_R),
-  ['wing*', any(petal([2.6, 6.5, 9.5], [9, 1, 13], [0, 8, 8]), ...[0, 1, 2, 3].map((i) => ell([1.2, 1.1, 2.2], [9.4 + i * 0.1, -3 + i * 2.2, 3.5 + i * 0.4])))],
-  ...chain(trail[0], STREAM_A, [1, 0.9, 0.8, 0.8]), ['trailA3', petal([2.8, 1.3, 1.8], [22.5, 5.8, 10.6], [0, -20, 0])],
-  ...chain(trail[1], STREAM_B, [1, 0.9, 0.8, 0.8]), ['trailB3', petal([1.6, 1.3, 2.8], [17.4, 7, 1.6], [0, 15, 0])],
+  ['body', any(bodyD, ell([7, 6.6, 1.7], [0, 0, 20.8]), ...RUFF)],
+  ['head', any(ell([7.9, 7, 6.6], [0, 0, 26.3]), inFrame(FACE, limb([0, -5, 22.3], [0, -7.9, 21.3], 1.9, 0.35)))],
+  ['wing*', petal(WING_R, WING_P, [0, -6, -20])],
+  ...chain(['crest1', 'crest1', 'crest1', 'crest2', 'crest2', 'crest2', 'crest3', 'crest3', 'crest3'], PLUME, PLUME_R)
+    .map(([n, t]) => [n, inFrame(PLUME_F, t)]),
+  ...chain(['trailA1', 'trailA1', 'trailA2', 'trailA2'], STRA, [0.85, 0.8, 0.75, 0.75, 0.7]).map(([n, t]) => [n, inFrame(SHEET, t)]),
+  ['trailA3', inFrame(SHEET, limb(TUFTA[0], TUFTA[1], TUFTA[2], 0.4))],
+  ...chain(['trailB1', 'trailB1', 'trailB2', 'trailB2'], STRB, [0.85, 0.8, 0.75, 0.7, 0.65]).map(([n, t]) => [n, inFrame(SHEET, t)]),
+  ['trailB3', inFrame(SHEET, limb(TUFTB[0], TUFTB[1], TUFTB[2], 0.4))],
 ];
+
+function assign(c, rgb) {
+  if (near(rgb, ORANGE) && c[2] < 8) return c[0] >= 0 ? 'legL' : 'legR';
+  if (!isAny(rgb, [TAN, CREAM, RED, BAND])) return 'head';          // eyes and beak
+  return pick(c, parts);
+}
 
 // the wings are folded (pivot at the shoulder, hanging): ry < 0 swings them out from the sides
 const clips = birdClips({ face, crest: ['crest1', 'crest2', 'crest3'], trail, flapUp: 50 });
@@ -63,4 +112,4 @@ clips.idle_puff = {
   },
 };
 
-export default rigDef({ joints, assign: (c) => pick(c, parts), extras: face.extras, clips });
+export default rigDef({ joints, assign, extras: face.extras, clips });

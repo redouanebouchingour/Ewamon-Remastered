@@ -385,7 +385,7 @@
     },
     "gustling": {
       "url": "gustling.rig.glb",
-      "bytes": 116464,
+      "bytes": 105868,
       "rig": true
     },
     "gustuff": {
@@ -640,7 +640,7 @@
     },
     "puffinch": {
       "url": "puffinch.rig.glb",
-      "bytes": 80512,
+      "bytes": 82836,
       "rig": true
     },
     "pyrecap": {
