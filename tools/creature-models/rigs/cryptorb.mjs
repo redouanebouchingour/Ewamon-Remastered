@@ -1,34 +1,31 @@
 // Cryptorb's rig: a glowing red eye in a dark vortex (the core: it pulses), a ring of slate shards orbiting it (ring)
-// and red sentinel orbs and data bits drifting the other way (bits). It floats; the lowest shard is its "feet".
-// Numbers are scad/cryptorb.scad's (the old model; re-rig when the sprite-matched one lands). The shards orbit in
-// the X / Z plane, so the ring turns with ry.
+// and red binary digits, sentinel orbs, cubes and frayed wires drifting the other way (bits). It floats; the lowest
+// shard is its "feet". Numbers are scad/cryptorb.scad's: the disc is built in sheet units (sheet x / cos 30 = scad x)
+// facing -Y, so the shards orbit in the X / Z plane and the ring turns with ry.
 import { K, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { floaterClips } from './lib/floater.mjs';
-import { ellD, isAny, near } from './lib/geo.mjs';
+import { ellD, isAny } from './lib/geo.mjs';
 
-const C = [0, 0, 21];
-const CORE = [0.08, 0.08, 0.1];
-const RED = [[0.9, 0.08, 0.18], [1, 0.45, 0.5], [1, 1, 1]];
-const EDGE = [0.45, 0.12, 0.12];
-const SHARD = [[0.24, 0.23, 0.28], [0.38, 0.37, 0.43], [0.85, 0.6, 0.45]];
-const BITS = [[0.75, 0.15, 0.1], [0.9, 0.45, 0.2]];
+const C = [-1.15, 0, 20.4];                    // the vortex centre (sheet (-1, 20.4))
+const EYE = [-2.31, -4.7, 20.3];               // the front eye (sheet (-2, 20.3))
+const VORTEX = [[0.12, 0.15, 0.16], [0.24, 0.40, 0.38], [0.17, 0.27, 0.27], [0.36, 0.54, 0.51]];
+const EYECOL = [[0.36, 0.07, 0.13], [0.83, 0.15, 0.23], [0.99, 0.45, 0.50], [0.99, 0.75, 0.78]];
+const SHARD = [[0.23, 0.19, 0.23], [0.55, 0.59, 0.60], [0.41, 0.22, 0.23]];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: C },
-  { name: 'core', parent: 'body', at: [0, -7, 21] },
+  { name: 'core', parent: 'body', at: EYE },
   { name: 'ring', parent: 'body', at: C },
   { name: 'bits', parent: 'body', at: C },
 ];
 
 function assign(c, rgb) {
-  const far = ellD(c, [9.5, 9.5, 9.5], C) > 1;   // outside the vortex: sentinels, bits, shards
-  if (isAny(rgb, BITS)) return 'bits';
-  if ((near(rgb, CORE) || isAny(rgb, RED)) && far) return 'bits';
-  if (isAny(rgb, RED)) return c[1] < 0 ? 'core' : 'body';
-  if (near(rgb, EDGE) && !far) return c[1] < 0 ? 'core' : 'body';
-  if (isAny(rgb, SHARD) || near(rgb, EDGE)) return 'ring';
-  return 'body';
+  if (isAny(rgb, SHARD, 0.03)) return 'ring';
+  if (isAny(rgb, VORTEX, 0.03)) return 'body';
+  const inside = ellD(c, [10.6, 6.5, 9.6], C) < 1;
+  if (inside && isAny(rgb, EYECOL, 0.03)) return ellD(c, [5.8, 3.5, 5.2], EYE) < 1 ? 'core' : 'body';
+  return 'bits';
 }
 
 // the shards orbit one way, the bits drift the other, a little faster when it is excited

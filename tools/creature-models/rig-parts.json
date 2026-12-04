@@ -41,7 +41,7 @@
   "coldplate": {"root":0,"legL":727,"legR":727,"body":13230,"head":1401,"armL":660,"armR":667,"foreL":603,"foreR":680,"handL":389,"handR":314},
   "corvlet": {"root":0,"legL":729,"legR":729,"body":2863,"head":2583,"crest1":147,"ring":1227,"wingL":228,"wingR":228,"tail1":1092,"drift":880,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "craterhulk": {"root":0,"legL":1758,"legR":1756,"body":10189,"head":2582,"armL":904,"armR":905,"foreL":1972,"foreR":1972,"orbitL":945,"orbitR":945},
-  "cryptorb": {"root":0,"body":5543,"core":1284,"ring":3700,"bits":1029},
+  "cryptorb": {"root":0,"body":8332,"core":1068,"ring":1086,"bits":2172},
   "darkone": {"root":0,"body":6111,"head":1693,"wisp1":280,"wisp2":159,"armL":113,"handL":1837,"armR":112,"handR":1837,"tail1":1610,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "darkyon": {"root":0,"body":16427,"head":2120,"wisp1":2078,"armL":320,"handL":892,"armR":182,"handR":539,"core":1022,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2},
   "devourest": {"root":0,"body":3646,"core":225,"head":1616,"eyes":186,"mouth":204,"wingL":3114,"wingR":3114,"armL":443,"handL":678,"armR":442,"handR":678,"tail1":161,"tail2":159,"tail3":114,"tail4":64,"tail5":46},
