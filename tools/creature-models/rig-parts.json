@@ -46,7 +46,7 @@
   "darkyon": {"root":0,"body":16427,"head":2120,"wisp1":2078,"armL":320,"handL":892,"armR":182,"handR":539,"core":1022,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2},
   "devourest": {"root":0,"body":3646,"core":225,"head":1616,"eyes":186,"mouth":204,"wingL":3114,"wingR":3114,"armL":443,"handL":678,"armR":442,"handR":678,"tail1":161,"tail2":159,"tail3":114,"tail4":64,"tail5":46},
   "dreadmaw": {"root":0,"legL":980,"legR":1003,"body":1828,"head":3370,"jaw":853,"armL":8,"armR":192,"tail1":1561,"tail2":1625,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
-  "dreambud": {"root":1526,"body":10528,"eyes":1524,"moon":140,"stars":426},
+  "dreambud": {"root":1261,"body":8295,"eyes":969,"moon":835,"stars":980},
   "dunescale": {"root":0,"legFL":2423,"legFR":2423,"legBL":2073,"legBR":2067,"body":6638,"head":2904,"eyeL":619,"eyeR":617,"earL":399,"earR":395,"tail1":1353,"tail2":827,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "dunevenom": {"root":0,"leg1L":426,"leg1R":428,"leg2L":484,"leg2R":484,"leg3L":512,"leg3R":512,"leg4L":535,"leg4R":536,"body":3386,"abdomen":2069,"clawL":2908,"clawR":2906,"tail1":1241,"tail2":662,"tail3":860,"tail4":984,"tail5":1155,"tail6":1337,"tail7":2493,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "dustcub": {"root":0,"legL":1508,"legR":1517,"body":6363,"head":3035,"hat":1241,"wheat":2394,"earL":547,"earR":606,"knot":1019,"armL":434,"handL":754,"armR":520,"handR":1114,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
