@@ -1,24 +1,39 @@
-// Meteorb's rig: a floating cratered meteor ball with two glowing eyes (one decal) and a ring of pebbles orbiting it
-// (`ring`, turning about the ball's vertical axis in whole turns so every loop closes). Numbers are scad/meteorb.scad's.
+// Meteorb's rig: a floating cratered meteor ball split by aqua seams, two big upright aqua eyes (`eyes`: the aqua
+// ovals and their glints, scaled for a squint or a glare) and six ember-capped pebbles hanging round it (`ring`,
+// turning about the ball's vertical axis in whole turns so every loop closes). Numbers are scad/meteorb.scad's.
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { floaterClips } from './lib/floater.mjs';
-import { near } from './lib/geo.mjs';
+import { isAny } from './lib/geo.mjs';
 
-const C = [0, 0, 20];
-const R = 15;
-const EYE = [[0.45, 1, 0.8], [1, 1, 1]];
+const C = [0, 0, 20.8];
+const ZS = 1.05;
+const EYE_AZ = [-8, 32];                      // the eyes' azimuths (0 = front, +90 = +X)
+const EYE = [[0.47, 0.97, 0.85], [1, 1, 1]];  // aqua oval and its glint (the seams share the aqua, not the place)
+// pebbles as the scad places them: fromSheet(sx, z, y) and their radius
+const VIEW = 30 * Math.PI / 180;
+const PEBBLES = [[-14.5, 33.8, 1.7, -1], [-20, 25.8, 1.1, 1], [-15.5, 7.5, 2.0, -1], [15.8, 32.5, 1.6, 1],
+  [19.7, 16.2, 1.9, 0], [11, 1.6, 1.6, -2]].map(([sx, z, r, y]) => [[(sx - Math.sin(VIEW) * y) / Math.cos(VIEW), y, z], r]);
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 0, 6] },
-  { name: 'eyes', parent: 'body', at: [0, -R - 0.4, 20.5] },
+  { name: 'body', parent: 'root', at: C },
+  { name: 'eyes', parent: 'body', at: [3.6, -17.4, 20.8] },
   { name: 'ring', parent: 'body', at: C },
 ];
 
+// a point in an eye's own frame (the eye sits at y -16.9 there, facing -Y)
+function eyeLocal(c, az) {
+  const x = c[0] - C[0], y = c[1] - C[1], z = (c[2] - C[2]) / ZS;
+  const a = -az * Math.PI / 180;
+  return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), z];
+}
+
 function assign(c, rgb) {
-  const d = Math.hypot(c[0] - C[0], c[1] - C[1], c[2] - C[2]);
-  if (c[1] < -R + 1.5 && Math.abs(c[0]) > 1.5 && Math.abs(c[0]) < 7 && Math.abs(c[2] - 20.5) < 4.5 && EYE.some((e) => near(rgb, e, 0.05))) return 'eyes';
-  if (d > R + 1.8) return 'ring';
+  if (PEBBLES.some(([p, r]) => Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) < r * 1.4)) return 'ring';
+  if (isAny(rgb, EYE, 0.05) && EYE_AZ.some((az) => {
+    const [lx, ly, lz] = eyeLocal(c, az);
+    return Math.abs(lx) < 2.6 && Math.abs(lz) < 3.8 && ly < -17.2;
+  })) return 'eyes';
   return 'body';
 }
 

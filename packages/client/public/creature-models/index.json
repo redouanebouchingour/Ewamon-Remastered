@@ -210,7 +210,7 @@
     },
     "craterhulk": {
       "url": "craterhulk.rig.glb",
-      "bytes": 176584,
+      "bytes": 181936,
       "rig": true
     },
     "cryptorb": {
@@ -540,7 +540,7 @@
     },
     "meteorb": {
       "url": "meteorb.rig.glb",
-      "bytes": 67756,
+      "bytes": 111776,
       "rig": true
     },
     "miscarmen": {

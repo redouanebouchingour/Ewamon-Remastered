@@ -2,29 +2,31 @@
 // shoulders on aqua trails. The fist is the forearm joint (fore), so the template's punch bends it. Numbers are
 // scad/craterhulk.scad's.
 import { K, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, ell, mx, pair, pick } from './lib/biped.mjs';
+import { any, bipedClips, blob, ell, limb, mx, pair, pick } from './lib/biped.mjs';
 import { near } from './lib/geo.mjs';
 
 const TRAIL = [0.55, 0.8, 0.8];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [5.2, 0, 11.5]),
+  ...pair('leg*', 'root', [7.2, -1.5, 12.5]),
   { name: 'body', parent: 'root', at: [0, 0.3, 13] },
-  { name: 'head', parent: 'body', at: [0, -0.8, 30.5] },
-  ...pair('arm*', 'body', [13.5, 0.2, 24.5]),
-  ...pair('fore*', 'arm*', [14.6, -0.5, 17.5]),
-  ...pair('orbit*', 'body', [17, 0, 31]),
+  { name: 'head', parent: 'body', at: [0, -1.2, 30] },
+  ...pair('arm*', 'body', [11.5, 1, 27.8]),
+  ...pair('fore*', 'arm*', [16.2, -0.6, 16]),
+  ...pair('orbit*', 'body', [16, 1.5, 29.5]),
 ];
 
 const parts = [
-  ['body', any(ell([10.5, 6.2, 9], [0, 0, 22]), ell([6, 5, 4], [0, 0.5, 13.6]), mx(ell([3.2, 3.2, 3.2], [6, -3, 16])),
-    mx(ell([3.4, 3.4, 3.4], [8.6, 1, 22])), mx(ell([6, 5.6, 5.6], [11.5, 0.5, 29])))],
-  ['head', any(ell([5.6, 5, 5], [0, -1, 34]), ell([5, 1.6, 1.2], [0, -4.6, 35.4]))],
-  ['arm*', ell([3.6, 3.6, 4.4], [14, 0, 21])],
-  ['fore*', ell([6, 5.6, 6.4], [15, -1, 12])],
-  ['leg*', any(ell([4.2, 4.2, 4], [5.2, 0, 11.5]), ell([4, 4.4, 3.6], [5.6, -0.6, 4.6]), ell([4.4, 5.4, 2.2], [5.8, -1.6, 1.6]))],
-  ['orbit*', any(ell([1.4, 1.4, 1.4], [22, -1, 34]), ell([1.1, 1.1, 1.1], [21.5, -1, 27]), ell([1, 1, 1], [19, 0, 38]))],
+  ['body', any(ell([10, 7, 6.8], [0, 0, 22]), ell([6.2, 5.5, 3.6], [0, 0.5, 14.2]), mx(ell([3.4, 3.4, 3.2], [7.2, -2.5, 16.5])),
+    mx(ell([3.6, 3.6, 3.4], [8.4, 0, 24.5])), ell([3.8, 3.8, 3.6], [0, -2, 27.2]), mx(ell([4.6, 4.2, 3.8], [6.5, -1, 13.5])),
+    mx(ell([4.2, 4, 4], [11.5, 1, 27.8])), ell([6.6, 8, 6.6], [0, 0, 20.9]))],
+  ['head', any(ell([6.3, 5.8, 5.8], [0, -1.5, 34.2]), ell([4.4, 2.8, 2.1], [0, -4.6, 29.4]), ell([5.6, 1.6, 2.4], [0, -5.9, 32]))],
+  ['arm*', any(limb([11.5, 1, 27.8], [16, -0.5, 19], 3, 2.8), ell([4, 3.8, 4], [16, -0.5, 19]))],
+  ['fore*', ell([4.3, 4.5, 4.8], [17.5, -1, 11.3])],
+  ['leg*', any(blob([[[4.3, 4.3, 4.0], [7.3, -1.6, 10.6]], [[4.6, 5.0, 2.8], [8.0, -2.4, 3.2]]]), ell([4.7, 4.5, 3.2], [7.2, -1.5, 11.2]),
+    ell([4.5, 4.6, 2.8], [7.6, -2, 7]), ell([5.1, 5.6, 2.6], [8, -2.6, 2.6]))],
+  ['orbit*', any(ell([1.5, 1.5, 1.5], [15.8, 1.5, 35]), ell([1.2, 1.2, 1.2], [20.2, 1.5, 29.6]), ell([1, 1, 1], [18, 1.5, 24.2]))],
 ];
 
 const assign = (c, rgb) => (near(rgb, TRAIL) ? `orbit${c[0] >= 0 ? 'L' : 'R'}` : pick(c, parts));
@@ -33,7 +35,7 @@ const assign = (c, rgb) => (near(rgb, TRAIL) ? `orbit${c[0] >= 0 ? 'L' : 'R'}` :
 const drift = (u, amp, cycles = 1) => both('orbit', { r: [0, amp * osc(u, cycles), 0] }, { r: [0, amp * osc(u, cycles, 0.5), 0] });
 
 const base = bipedClips({
-  hipH: 11.5, stride: 14, armSwing: 10, hopScale: 0.2,
+  hipH: 12.5, stride: 14, armSwing: 10, hopScale: 0.2,
   punch: { arm: [-60, 0, 0], fore: [-40, 0, 0] },
   cheer: { arm: [-6, -100, 0], fore: [-8, 10, 0] },
   add: {
