@@ -1,52 +1,95 @@
-// Twinklit: a puffy teal five-pointed star with a cream star-shaped face, sleepy closed eyes, navy diamond markings
-// holding little sparkles, and a trail of sparkles swirling under it.
+// Twinklit: a puffy teal five-pointed star. Checklist off the sheet (sheet x, z; the model's sheet frame is the art's):
+// - body: a chubby star, tips top (0, 39.4), arms (-17.4 / 15.6, 25.6), lower tips (-13.5, 7) and (7.5, 6.5): it
+//   leans a little clockwise. Light teal, a darker teal back layer.
+// - face: a big flat cream star patch left of centre (x -12.1..4.2, z 13.6..29.7), two closed sleepy eyes as dark
+//   half-moons (x -11..-7 and -2.9..2, z 20.5..22.5) and a small flat smile (x -6.9..-3.2, z 18.6..19.7).
+// - markings: three navy rounded diamonds with a cream four-point sparkle in each, on the top tip (-2, 33.1), the
+//   right arm (8.3, 24.7) and the lower-left tip (-10.3, 12.1); cream dots on the left arm (-13.8, 24.5) and the
+//   lower right (2.2, 10.9).
+// - sparkles (cream and pink) trail below it to the ground; it floats.
+// - back: plain teal with two small cream sparkles.
+// The face and markings are painted shells on the front (decal()), so the rig can squash them without a hole.
 include <lib.scad>
 
-teal = [0.45, 0.78, 0.7];
-tealDark = [0.3, 0.6, 0.56];
-cream = [1, 0.96, 0.7];
-navy = [0.15, 0.17, 0.4];
-spark = [1, 0.92, 0.6];
-pinkSpark = [1, 0.8, 0.85];
-ink = [0.12, 0.13, 0.25];
+teal = [0.5, 0.84, 0.77, NOGLOW];
+tealDark = [0.4, 0.74, 0.7];
+cream = [0.97, 0.93, 0.69, NOGLOW];
+navy = [0.15, 0.17, 0.41];
+ink = [0.1, 0.11, 0.25];
+spark = [1, 0.92, 0.75, GLOW];
+pinkSpark = [1, 0.8, 0.88, GLOW];
 
-cz = 21;   // centre height of the star
-R = 16;    // tip radius
+cz = 21.5;   // centre height of the star
+R = 16.8;    // tip radius
+LEAN = 3;    // the art's star leans a touch clockwise
+TH = 4.4;    // half-thickness: thin, so its face reads flat like the drawing
 
-// A puffy star in the XZ plane: hull of a fat core with each tip. th = half-thickness in Y.
-module puffy_star(R, core, th, tipR, c) {
-  color(c) for (i = [0 : 4]) {
+// A puffy star in the XZ plane: hull of a fat core with each tip; g grows it all round.
+module puffy_star(R, core, th, tipR, g = 0) {
+  for (i = [0 : 4]) {
     a = 90 + i * 72;
     hull() {
-      scale([core, th, core]) sphere(1, $fn = 24);
-      translate([R * cos(a), 0, R * sin(a)]) scale([tipR, th * 0.55, tipR]) sphere(1, $fn = 14);
+      scale([core + g, th + g, core + g]) sphere(1, $fn = 40);
+      translate([R * cos(a), 0, R * sin(a)]) scale([tipR + g, th * 0.55 + g, tipR + g]) sphere(1, $fn = 22);
     }
   }
 }
+module star() { translate([-0.6, 0, cz]) rotate([0, LEAN, 0]) children(); }
 
-// Body: a teal star, slightly darker back layer for depth.
-translate([0, 0, cz]) {
-  puffy_star(R, 10.5, 5.5, 3.6, teal);
-  translate([0, 1.2, 0]) puffy_star(R * 0.97, 10, 5, 3.2, tealDark);
-  // Cream face: a smaller flat star on the front.
-  translate([0, -4.4, 0.4]) puffy_star(9.5, 6, 1.1, 2, cream);
-  // Sleepy closed eyes (arcs) and a small smile.
-  mirror_x() color(ink) translate([3.2, -5.9, 1.6]) rotate([90, 0, 0]) rotate([0, 0, 200]) rotate_extrude(angle = 140, $fn = 16) translate([1.7, 0]) circle(0.35, $fn = 8);
-  color(ink) translate([0, -5.9, -1.4]) rotate([90, 0, 0]) rotate([0, 0, 200]) rotate_extrude(angle = 140, $fn = 16) translate([1.3, 0]) circle(0.3, $fn = 8);
-  // Navy diamonds with a sparkle in each, on the upper tip and two arms, plus one lower-left.
-  marks = [[2, 11], [11.5, 3.5], [-10.5, -8.5]];
-  for (m = marks) translate([m[0], -4.9, m[1]]) {
-    color(navy) rotate([0, 45, 0]) scale([1, 0.5, 1]) cube([3.4, 2, 3.4], center = true);
-    color(spark) rotate([0, 45, 0]) scale([1, 0.5, 1]) translate([0, -0.6, 0]) cube([1.4, 2, 1.4], center = true);
+// Decal: a 2D shape in sheet coordinates painted on the star's front, from g0 to g proud of the surface.
+module decal(g, c, g0 = 0.08) {
+  color(c) intersection() {
+    star() difference() { puffy_star(R, 10.5, TH, 3.6, g); puffy_star(R, 10.5, TH, 3.6, g0); }
+    translate([-60, -60, -10]) cube([120, 60, 80]);
+    pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) children();
   }
-  // Small cream dots on the other tips.
-  for (m = [[-12.5, 4], [7, -9.5], [9.5, -11.5]]) color(cream) translate([m[0], -3, m[1]]) scale([1, 0.5, 1]) sphere(0.9, $fn = 10);
+}
+// Four-point sparkle outline of half-size s at p.
+module spark4(p, s) {
+  translate(p) polygon([[0, s], [0.28 * s, 0.28 * s], [s, 0], [0.28 * s, -0.28 * s], [0, -s], [-0.28 * s, -0.28 * s], [-s, 0], [-0.28 * s, 0.28 * s]]);
 }
 
-// Four-point sparkle.
+// ---- Body: a teal star, a slightly darker back layer for depth.
+color(teal) star() puffy_star(R, 10.5, TH, 3.6);
+color(tealDark) star() translate([0, 1.1, 0]) puffy_star(R * 0.97, 10, TH - 0.4, 3.2);
+
+// ---- Face: the cream star patch, sleepy closed eyes, a small flat smile.
+decal(0.25, cream) offset(r = 0.5) offset(delta = -0.4)
+  polygon([[-4.1, 29.9], [-3, 29.4], [-0.9, 25.9], [0.2, 26.1], [4.4, 24], [3.6, 21.4], [0.8, 17.9], [0.8, 14.5], [-0.5, 13.4],
+           [-1.6, 13.4], [-5.8, 16.0], [-7, 15.1], [-9.5, 14.6], [-10.7, 16.3], [-10, 18.7], [-12.3, 22.7], [-12, 24.9],
+           [-9.8, 26.2], [-7.4, 26.2], [-6.9, 27.5], [-4.1, 29.8]]);
+decal(0.4, ink) {
+  for (e = [[-9, 2.1], [-0.45, 2.45]]) intersection() {
+    translate([e[0], 22.45]) scale([e[1], 1.05]) circle(1, $fn = 28);
+    translate([e[0] - 4, 18]) square([8, 4.5]);
+  }
+  polygon([[-6.9, 19.8], [-6.35, 19.8], [-6.15, 19.15], [-3.95, 19.15], [-3.75, 19.8], [-3.2, 19.8], [-3.45, 18.55], [-6.65, 18.55]]);
+}
+
+// ---- Navy rounded diamonds, a cream sparkle in each; cream dots.
+module diamonds(grow) {
+  for (m = [[-2, 33.1, 2.7], [8.3, 24.7, 2.6], [-10.3, 12.1, 2.15]])
+    translate([m[0], m[1]]) rotate(45) offset(r = 0.6 + grow) offset(delta = -0.6) square(m[2] * 1.414, center = true);
+}
+decal(0.3, navy) diamonds(0);
+decal(0.45, cream) {
+  spark4([-2, 33.3], 1.4);
+  spark4([8.3, 24.5], 1.45);
+  spark4([-10.3, 12.1], 1.1);
+  translate([-13.8, 24.5]) circle(0.9, $fn = 14);
+  translate([2.2, 10.9]) circle(1.05, $fn = 14);
+}
+// Two small cream sparkles on the back (back sheet x, seen from behind).
+color(cream) intersection() {
+  star() difference() { puffy_star(R, 10.5, TH, 3.6, 0.3); puffy_star(R, 10.5, TH, 3.6, 0.08); }
+  translate([-60, 0, -10]) cube([120, 60, 80]);
+  ppBack(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) { spark4([12.4, 24.6], 1.1); spark4([9.2, 9.9], 1.1); }
+}
+
+// ---- Sparkles trailing below it, curling down to the ground (art positions, a little in front of the star).
 module sparkle(p, s, c) {
   color(c) translate(p) for (r = [0, 90]) rotate([0, r, 0]) scale([s * 0.25, s * 0.25, s]) sphere(1, $fn = 8);
 }
-// Trail: sparkles swirling from under the star to the ground.
-trail = [[10, 2, 9, 2.4], [12, 0, 6, 1.6], [9, -2, 3, 2], [4, -1, 1.8, 1.6], [-1, 1, 1.8, 2.2], [-6, 2, 2.4, 1.5], [7, 4, 4.4, 1.4]];
-for (i = [0 : len(trail) - 1]) sparkle([trail[i][0], trail[i][1], trail[i][2]], trail[i][3], i % 2 == 0 ? spark : pinkSpark);
+trail = [[12.4, 14.9, 1.4], [14.5, 11, 1.2], [12.2, 5.4, 1.5], [7, 3, 1.1], [2.9, 1.9, 1.5], [-5.7, 4.4, 1.6], [-2.8, 3.2, 0.8], [9.6, 8.6, 0.8]];
+for (i = [0 : len(trail) - 1])
+  sparkle(fromSheet(trail[i][0], trail[i][1], -1 + i % 3), trail[i][2], i % 2 == 0 ? spark : pinkSpark);

@@ -1,20 +1,25 @@
 // Twinklit's rig: a puffy five-pointed star (one rigid body: its tips are hulled into the core, so they do not bend)
-// with a sleepy face, and a swirl of sparkles under it that drifts as the template's tail. Numbers are
-// scad/twinklit.scad's (the old model, rigged before its sprite-accuracy rebuild).
+// with a sleepy painted face (the closed eyes and the smile are shells over the star, so the template squashes them
+// without a hole), and a swirl of sparkles under it that drifts as the template's tail. Numbers are
+// scad/twinklit.scad's (the sprite-matched model, 2026-12-04).
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { floaterClips } from './lib/floater.mjs';
-import { isAny } from './lib/geo.mjs';
+import { isAny, near } from './lib/geo.mjs';
 
-const SPARK = [[1, 0.92, 0.6], [1, 0.8, 0.85]];
+const SPARK = [[1, 0.92, 0.75], [1, 0.8, 0.88]];
+const INK = [0.1, 0.11, 0.25];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 0, 21] },
+  { name: 'body', parent: 'root', at: [-0.6, 0, 21.5] },
+  { name: 'eyes', parent: 'body', at: [-2.9, -4.6, 22.2] },
+  { name: 'mouth', parent: 'body', at: [-3.2, -4.6, 19.2] },
   { name: 'tail1', parent: 'root', at: [3, 1, 6] },
 ];
 
 function assign(c, rgb) {
-  if (isAny(rgb, SPARK, 0.03) && c[2] < 11) return 'tail1';
+  if (isAny(rgb, SPARK, 0.025) && c[2] < 17) return 'tail1';
+  if (near(rgb, INK, 0.02)) return c[2] > 20.6 ? 'eyes' : 'mouth';
   return 'body';
 }
 
