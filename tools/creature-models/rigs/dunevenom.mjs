@@ -1,60 +1,100 @@
-// Dunevenom's rig: Scorpit grown up, on four pairs of tall arched legs. The head-thorax carries the eyes (no separate
-// head), heavy pincers (each in a block scaled 1.25 about the claw) are the claws, the banded abdomen, and a seven-link
-// tail arching high and forward to the venom bulb (the insect template's stinger). Numbers are scad/dunevenom.scad's.
+// Dunevenom's rig: Scorpit grown up, on two pairs of big arched banded legs. The face is its own block turned 27 deg
+// to look at the viewer (the head joint, read through the same turn), the carapace and banded abdomen, two heavy C
+// pincers as the claws (the low moving finger its own pinch joint), and an eight-link tail arching over to the venom
+// bulb (the insect template's stinger). Numbers are scad/dunevenom.scad's (the sprite-match model, 2026-12).
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, blob, ell, limb, pick, spike } from './lib/biped.mjs';
+import { any, ell, limb } from './lib/biped.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { chainHit, ellD, fold, isAny, side } from './lib/geo.mjs';
+import { chainHit, ellD, fold, side, subFrame } from './lib/geo.mjs';
 import { insectClips } from './lib/insect.mjs';
 
-const GOLD = [0.85, 0.62, 0.25];
-const BULB = [0.96, 0.94, 0.96];
-const VENOM = [0.75, 0.88, 0.2];
-const TAIL = [[0, 14, 12], [0, 19, 16], [0, 21, 22], [0, 20.5, 28], [0, 18, 33.5], [0, 13.5, 37], [0, 8, 37.5], [0, 4.5, 35]];
-const TAIL_R = [3.6, 3.8, 3.8, 3.7, 3.5, 3.3, 3.0, 2.8];
-const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6', 'tail7'];
-const P = (p) => [14 + 1.25 * (p[0] - 14), -15 + 1.25 * (p[1] + 15), 10 + 1.25 * (p[2] - 10)];
-const ARM = [[6, -7, 12], [12, -10, 13], [14, -15, 10]].map(P);
-const LEG = (i) => { const y = -3 + i * 3.6; const yo = (i - 1.5) * 3; return [[6, y, 11], [12, y + yo * 0.6, 14], [16, y + yo, 6], [17.5, y + yo * 1.3, 0.5]]; };
+const GOLD = [0.92, 0.71, 0.32];
+const SPINE = [[0.5, 4.2, 15.6], [1.2, 7.4, 16.6], [2, 10.4, 17.9], [2.5, 13, 19.6]];
+const SEG_R = [[6.6, 3.6, 5.6], [6.0, 3.4, 5.2], [5.2, 3.2, 4.7], [4.3, 3.0, 4.1]];
 
-const eyeL = { side: 'L', at: [3.4, -12.4, 13.6], size: 2.3, yaw: 8, flat: 0.4 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: GOLD });
+// the head block: translate(HEAD_T) rotate([0, 0, 27]) headLocal()
+const HF = subFrame([1.5, -7.5, 14.6], [0, 0, 27]);
+const eyeL = { side: 'L', at: [4.0, -5.1, 1.2], size: 1.85, yaw: 16, flat: 0.5, frame: HF };
+const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'head', skin: GOLD });
+const headTest = (c) => {
+  const q = HF.local(c);
+  const f = [Math.abs(q[0]), q[1], q[2]];
+  return Math.min(ell([6.0, 4.5, 5.2], [0, -1.5, -0.5])(q), ell([4.6, 3.6, 3], [0, -2.6, -2.8])(q),
+    ell([2.4, 1.6, 2.6], [4.0, -5.1, 1.2])(f), ell([2.9, 1.1, 0.8], [2.4, -5.5, 3.1])(f),
+    limb([3.4, -4.4, -3.4], [3.7, -5.4, -5.8], 1.15, 0.8)(f), limb([3.7, -5.4, -5.8], [2.8, -5.6, -7.8], 0.8, 0.25)(f),
+    limb([1.3, -5.4, -3.8], [1.1, -6.0, -6.6], 0.6, 0.45)(f));
+};
+
+// legs (mirror_x): [hip, knee, ankle, foot]
+const LEGS = [[[5.6, -1.2, 13.4], [14.0, -3.0, 18.6], [19.8, -5.0, 8.0], [22.6, -6.4, 0.4]],
+  [[5.6, 5.0, 13.6], [12.4, 8.6, 18.0], [17.0, 12.0, 7.2], [17.8, 13.4, 0.4]]];
+const legT = (i) => { const [h, k, a, f] = LEGS[i]; return any(limb(h, k, 2.5, 2.4), limb(k, a, 2.4, 2.0), limb(a, f, 2.0, 0.5)); };
+
+// the claws (mirror_x): arm, palm, the fixed finger and the venom ride the claw; the low moving finger is the pinch
+const SHO = [6.5, -6.5, 12.5];
+const ELB = [11.5, -7.8, 15.6];
+const PALM = [17.0, -10.0, 8.2];
+const FIX = [[15.4, -11.4, 10.6], [12.5, -12.6, 10.9], [9.8, -13.4, 9.0], [8.8, -13.8, 6.2], [9.2, -13.6, 4.2]];
+const FIX_R = [2.6, 2.4, 2.0, 1.3, 0.35];
+const MOV = [[15.4, -11.2, 5.4], [12.8, -12.4, 3.6], [10.6, -13.2, 2.0], [9.7, -13.4, 1.0]];
+const MOV_R = [2.3, 1.9, 1.2, 0.35];
+const chainT = (P, R) => any(...P.slice(1).map((q, i) => limb(P[i], q, R[i], R[i + 1])));
+const clawT = any(limb(SHO, ELB, 2.1), limb(ELB, PALM, 2.1, 2.4), ell([3.5, 3.5, 4.0], PALM), chainT(FIX, FIX_R),
+  ell([2.4, 1.2, 1.8], [12.6, -12.4, 6.6]), ell([1.3, 1.0, 1.5], [10.6, -13.1, 3.8]),
+  limb(FIX[4], [9.2, -13.6, 0.4], 0.8));
+const pinchT = any(chainT(MOV, MOV_R), limb(MOV[3], [9.9, -13.4, 0.2], 0.6));
+
+// the tail's plane (scad tp())
+const tp = (sx, sz) => { const a = (8.7 - sx) / 0.61; return [2.5 - 0.13 * a, 13 - 0.99 * a, sz - 1.7 + 0.135 * a]; };
+const TAIL = [[8.4, 21.6], [10.6, 26], [12.2, 30.2], [12.6, 33.8], [11.4, 36.4], [8.8, 37.4], [5.6, 37.2], [2.8, 35.8], [1.0, 33.8]].map(([x, z]) => tp(x, z));
+const TAIL_R = [3.3, 3.4, 3.5, 3.5, 3.4, 3.3, 3.1, 2.9, 2.6];
+const BULB = tp(-0.2, 31.2);
+const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6', 'tail7', 'tail8'];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...[0, 1, 2, 3].flatMap((i) => [
-    { name: `leg${i + 1}L`, parent: 'root', at: LEG(i)[0] },
-    { name: `leg${i + 1}R`, parent: 'root', at: [-LEG(i)[0][0], LEG(i)[0][1], LEG(i)[0][2]] },
+  ...[0, 1].flatMap((i) => [
+    { name: `leg${i + 1}L`, parent: 'root', at: LEGS[i][0] },
+    { name: `leg${i + 1}R`, parent: 'root', at: [-LEGS[i][0][0], LEGS[i][0][1], LEGS[i][0][2]] },
   ]),
   { name: 'body', parent: 'root', at: [0, -2, 9] },
-  { name: 'abdomen', parent: 'body', at: [0, 2.5, 13] },
-  { name: 'clawL', parent: 'body', at: ARM[0] },
-  { name: 'clawR', parent: 'body', at: [-ARM[0][0], ARM[0][1], ARM[0][2]] },
+  { name: 'head', parent: 'body', at: [0.6, -5.5, 13.5] },
+  { name: 'abdomen', parent: 'body', at: [0.4, 2.2, 15] },
+  { name: 'clawL', parent: 'body', at: SHO },
+  { name: 'clawR', parent: 'body', at: [-SHO[0], SHO[1], SHO[2]] },
+  { name: 'pinchL', parent: 'clawL', at: MOV[0] },
+  { name: 'pinchR', parent: 'clawR', at: [-MOV[0][0], MOV[0][1], MOV[0][2]] },
   ...tail.map((name, i) => ({ name, parent: i === 0 ? 'abdomen' : tail[i - 1], at: TAIL[i] })),
   ...face.joints,
 ];
 
-const legT = (i) => { const L = LEG(i); return any(limb(L[0], L[1], 1.6, 1.5), limb(L[1], L[2], 1.5, 1.2), limb(L[2], L[3], 1.2, 0.3), ell([1.8, 1.8, 1.8], L[1])); };
 const parts = [
-  ...[0, 1, 2, 3].map((i) => [`leg${i + 1}*`, legT(i)]),
-  ['claw*', any(limb(ARM[0], ARM[1], 2.75, 2.6), limb(ARM[1], ARM[2], 2.6, 2.9), ell([5, 8, 4.5], P([14, -20, 7.5])))],
-  ['body', any(blob([[[8.5, 7.5, 6], [0, -6, 13]], [[7.5, 6, 5.5], [0, 0, 13]]]), ell([6, 4.5, 2.6], [0, -5, 17.6]),
-    spike([0, -8, 17.5], [0, -1.5, 4.5], 2.2), spike([4.6, -9, 16.5], [1.5, -1, 2.5], 1.2), spike([-4.6, -9, 16.5], [-1.5, -1, 2.5], 1.2),
-    ell([3.5, 3, 3.5], [3.4, -12.4, 13.6]), ell([3.5, 3, 3.5], [-3.4, -12.4, 13.6]),
-    limb([2.2, -12.5, 10.4], [1.4, -15, 8.6], 1), limb([-2.2, -12.5, 10.4], [-1.4, -15, 8.6], 1))],
-  ['abdomen', any(...[0, 1, 2, 3].map((i) => ell([7 - i * 0.6, 2.2, 5.2 - i * 0.4], [0, 4 + i * 3.2, 13 - i * 0.3])))],
+  ['head', headTest],
+  ['body', any(ell([7.8, 8.5, 6.2], [0, -2.5, 15.5]), limb([0, -6.2, 20.2], [0, -7.6, 24.2], 1.5, 0.25))],
+  ['abdomen', any(...SPINE.map((p, i) => ell(SEG_R[i], p)))],
+  ...[0, 1].map((i) => [`leg${i + 1}*`, legT(i)]),
+  ['claw*', clawT],
+  ['pinch*', pinchT],
 ];
 
-function assign(c, rgb) {
-  if (isAny(rgb, [BULB, VENOM], 0.03) || ellD(c, [6, 6, 10], [0, 2.5, 28]) < 1) return 'tail7';
+function assign(c) {
+  // the bulb, its lime crown and the drip ride the last tail link
+  if (ellD(c, [4.9, 4.9, 5.6], [BULB[0], BULB[1], BULB[2] - 0.8]) < 1
+    || limb(BULB, [BULB[0], BULB[1], BULB[2] - 8.8], 1.3)(c) < 1) return 'tail8';
+  // the nearest body part (sided parts tested folded onto +X), unless a tail link is nearer
+  let own = null;
+  let ownD = Infinity;
+  for (const [n, test] of parts) {
+    const sided = n.endsWith('*');
+    const d = test(sided ? fold(c) : c);
+    if (d < ownD) { ownD = d; own = sided ? `${n.slice(0, -1)}${side(c)}` : n; }
+  }
   const t = chainHit(c, TAIL, TAIL_R);
-  if (t.d < 1.25 && (c[1] > 13 || c[2] > 19)) return tail[t.i];
-  const f = fold(c);
-  if (f[0] > 11 && f[1] < -11 && f[2] > 2.5) return `claw${side(c)}`;
-  return pick(c, parts);
+  if (t.d < ownD && t.d < 1.3) return tail[t.i];
+  return own;
 }
 
-const clips = insectClips({ face, legs: 4, tail, stinger: true, stride: 10, lift: 10 });
+const clips = insectClips({ face, legs: 2, tail, stinger: true, stride: 12, lift: 12 });
 
 // fidget: raises both pincers high and clacks them together over its head, the tail swaying like a cobra
 clips.idle_clack = {
@@ -65,6 +105,7 @@ clips.idle_clack = {
     return merge({
       ...face.pose('open', clack > 0.8 ? 0.6 : 0),
       body: { r: [-4 * up, 0, 0] },
+      head: { r: [-6 * up, 0, 0] },
       clawL: { r: [-28 * up, -10 * up, -10 * clack] },
       clawR: { r: [-28 * up, 10 * up, 10 * clack] },
     }, Object.fromEntries(tail.map((n, i) => [n, { r: [0, 0, 4 * osc(u, 2, -0.1 * i) * (1 + 0.15 * i)] }])));
