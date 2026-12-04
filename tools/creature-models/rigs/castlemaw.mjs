@@ -4,11 +4,11 @@
 // castlemaw_rage.mjs (same body, recoloured, the jaw dropped) reuses this with its own jaw, colours and fidget.
 import { K, TAU, both, merge, rigDef, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, ell, inFrame, limb, pick, spike } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
+import { blinks, eyeKit } from './lib/face.mjs';
 import { isAny, subFrame } from './lib/geo.mjs';
 
 // the head block: translate(hc) rotate([0, 0, hYaw]) rotate([hPitch, 0, 0])
-export const HEADF = subFrame([0.6, -5.6, 32.2], [6, 0, -12]);
+export const HEADF = subFrame([0, -8, 33.4], [16, 0, -5]);
 const H = (p) => HEADF.world(p);
 
 const EL = { L: [18, -1, 18.5], R: [-13.3, -5, 18.5] };
@@ -20,16 +20,19 @@ const LEG = {
   R: { hip: [-6.8, 0, 15], knee: [-8, -1, 8], ankle: [-8.5, 0, 3], foot: [-8.5, -2, 2.2], toe: [-8.5, -5.5, 1.8], fd: [0, -1] },
 };
 
-const headShape = blob([[[4.9, 4.4, 4.5], [0, 1.0, 0.6]], [[3.8, 3, 3.3], [0, -3.3, -0.2]], [[2.0, 1.8, 1.8], [0, -7.2, -0.9]]]);
-const fangs = (z, dz) => any(...[1, -1].flatMap((s) => [-7.2, -6, -4.8, -3.6].map((y) => spike([s * (1.5 + (y + 7.2) * 0.45), y - 0.2, z], [0, 0, dz], 0.42))));
-export const HEAD = any(headShape, ell([1.7, 1.3, 1.5], [0, -7.8, -0.8]), ell([1.15, 0.6, 1.2], [4.4, 0.6, 4.3]), ell([1.15, 0.6, 1.2], [-4.4, 0.6, 4.3]),
-  fangs(-2.0, -1.4));
-/** jaw(drop): the lower jaw in the head's frame, `drop` scad units lower than Castlemaw's (the rage roars wider). */
-export const jawAt = (drop = 0) => any(ell([3.0, 3.8, 1.3 + drop / 2], [0, -4.4, -3.0 - drop / 2]), ell([2.8, 3.6, 0.9], [0, -3.8, -4.1 - drop]),
-  ell([2.8, 3.4, 1.2], [0, -3.0, -4.8 - drop]), ell([2.0, 3.2, 1.0], [0, -4.6, -3.1 - drop]),
-  ...[1, -1].flatMap((s) => [-6.6, -5.0].map((y) => spike([s * (1.6 + (y + 7.2) * 0.45), y - 0.2, -4.0 - drop], [0, 0, 1.2], 0.38))));
+const headShape = blob([[[5.6, 4.8, 4.4], [0, 0.3, 0.3]], [[4.4, 3.2, 2.1], [0, -3.4, -0.3]], [[2.4, 1.9, 1.6], [0, -5.6, -0.2]],
+  [[2.2, 2.6, 2.4], [5, -1.8, -1]], [[2.2, 2.6, 2.4], [-5, -1.8, -1]]]);
+// the teeth follow the jaw's U (jawU() in the scad): a at -72..72 deg round from one corner to the other
+export const jawU = (a, w, b, f) => [w * Math.sin((a * Math.PI) / 180), b - f * Math.cos((a * Math.PI) / 180)];
+const upperTeeth = any(...[-72, -54, -36, -18, 0, 18, 36, 54, 72].map((a) => { const q = jawU(a, 3.2, -2.3, 4.7); return spike([q[0], q[1], -1.75], [0, 0, -1.3], 0.44); }));
+export const HEAD = any(headShape, ell([1.2, 0.6, 0.65], [0, -7.3, 0.2]), ell([1.6, 0.8, 1.45], [4.0, 0.2, 3.3]), ell([1.4, 0.8, 1.3], [-4.5, 0, 3.0]),
+  upperTeeth);
+/** jaw(drop): the gape, the lower jaw, its cream lip and lower teeth in the head's frame, `drop` units lower (the rage roars wider). */
+export const jawAt = (drop = 0) => any(ell([3.4, 2.6, 1.35 + drop / 2], [0, -3.7, -2.4 - drop / 2]), ell([3.3, 3.0, 1.1], [0, -3.6, -4.1 - drop]),
+  ell([2.9, 2.8, 0.5], [0, -4.0, -3.55 - drop]),
+  ...[-63, -45, -27, -9, 9, 27, 45, 63].map((a) => { const q = jawU(a, 2.8, -2.3, 4.3); return spike([q[0], q[1], -3.5 - drop], [0, 0, 1.0], 0.4); }));
 
-const cannon = (S) => any(limb(EL[S], MZ[S], 3.4, 3.3), ell([2.6, 2.6, 2.2], [EL[S][0], EL[S][1] - 1.2, EL[S][2] + 0.8]),
+const cannon = (S) => any(limb(EL[S], MZ[S], 3.4, 3.3), ell([3.0, 2.9, 2.5], [EL[S][0], EL[S][1] - 1.0, EL[S][2] + 1.1]),
   ell(S === 'L' ? [4.5, 4.5, 6] : [4, 4.5, 6], MZ[S].map((v, i) => v + [0, -1, -3][i])));
 const legTest = (S) => {
   const l = LEG[S];
@@ -41,7 +44,7 @@ const cloakMass = blob([[[14.5, 8, 7.2], [1.5, 4, 33]], [[19, 9.5, 9], [2.5, 5, 
 export const parts = [
   ['body', any(ell([9.5, 7.5, 7.5], [0, -1, 21]), blob([[[8.5, 7.5, 5], [0, 0, 14]], [[7.5, 6.5, 4], [0, 0, 10.5]], [[6, 6, 3.5], [1, -1, 8.2]]]),
     ell([4.5, 4, 2.6], [1, -4, 27.6]), (c) => cloakMass(c) * 0.92, ell([9.7, 8.6, 2], [0, 0, 13.2]),
-    ell([3.8, 4.2, 3], [12, -2, 29]), ell([3.8, 4.2, 3], [-11, -1.5, 29]), limb([12, -2, 30.8], [15, -1.5, 34], 1.6), limb([-11, -1.5, 30.8], [-13, -3.5, 33], 1.4),
+    ell([3.8, 4.2, 3], [12, -2, 29]), ell([3.8, 4.2, 3], [-11, -1.5, 29]), ell([2.7, 3.3, 2.1], [14.2, -2.2, 30.2]), limb([12, -2, 30.8], [15, -1.5, 34], 1.6), limb([-11, -1.5, 30.8], [-13, -3.5, 33], 1.4),
     ell([0.6, 0.6, 0.6], [13.6, -7.4, 28.5]), ell([0.6, 0.6, 0.6], [-12.6, -6.9, 28.5]))],
   ['head', inFrame(HEADF, HEAD)],
   ['legL', legTest('L')], ['legR', legTest('R')],
@@ -49,19 +52,22 @@ export const parts = [
   ['foreL', cannon('L')], ['foreR', cannon('R')],
 ];
 
-const eyeL = { side: 'L', at: [3.05, -3.75, 1.15], size: 1.25, yaw: 45, frame: HEADF };
-export const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.17, 0.18, 0.19] });
+// the near eye is wide and faces the camera, the far one smaller and turned away (not a mirror pair)
+const eyeL = { side: 'L', at: [2.8, -3.95, 1.55], size: 0.9, yaw: 36, frame: HEADF };
+const eyeR = { side: 'R', at: [-2.5, -4.35, 1.2], size: 0.75, yaw: -2, frame: HEADF };
+export const face = eyeKit({ eyes: [eyeL, eyeR], skin: [0.17, 0.18, 0.19] });
 
-export const joints = [
+/** The joints without the eyes' lids and strokes (castlemaw_rage.mjs adds its own face). */
+export const bodyJoints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'legL', parent: 'root', at: LEG.L.hip },
   { name: 'legR', parent: 'root', at: LEG.R.hip },
   { name: 'body', parent: 'root', at: [0, 0, 13] },
-  { name: 'head', parent: 'body', at: H([0, 1, -3.5]) },
-  { name: 'jaw', parent: 'head', at: H([0, -0.5, -2.6]) },
+  { name: 'head', parent: 'body', at: H([0, 1.5, -3.8]) },
+  { name: 'jaw', parent: 'head', at: H([0, -1.0, -2.8]) },
   ...['L', 'R'].flatMap((S) => [{ name: `arm${S}`, parent: 'body', at: SH[S] }, { name: `fore${S}`, parent: `arm${S}`, at: EL[S] }]),
-  ...face.joints,
 ];
+export const joints = [...bodyJoints, ...face.joints];
 
 const CLOAK = [[0.23, 0.24, 0.25], [0.30, 0.32, 0.33]];
 
@@ -80,9 +86,9 @@ export const assignWith = ({ jaw = jawAt(0), cloak = CLOAK, extra = [] } = {}) =
 // the barrel kicks up (rx < 0 lifts a forward-pointing part) when the shot goes off at the lunge's hit
 const kick = (u, at = 0.4) => K(u, [[at - 0.02, 0], [at + 0.06, 1], [at + 0.35, 0]]);
 
-export const clipsFor = ({ extra = {}, fidgets = {} } = {}) => {
+export const clipsFor = ({ extra = {}, fidgets = {}, face: fc = face } = {}) => {
   const base = bipedClips({
-    face, hipH: 14, stride: 13, armSwing: 9, hopScale: 0.2,
+    face: fc, hipH: 14, stride: 13, armSwing: 9, hopScale: 0.2,
     punch: { arm: [-38, 0, 0], fore: [-14, 0, 0] },
     cheer: { arm: [-30, -70, 0], fore: [-20, 0, 0] },
     add: {
@@ -107,7 +113,7 @@ export const clipsFor = ({ extra = {}, fidgets = {} } = {}) => {
           foreR: { r: [-16 * up - 26 * k, 0, 0] },
           armL: { r: [6 * up, -4 * up, 0] },
           jaw: { r: [8 * k, 0, 0] },
-          ...face.pose('open', 0.4 * up + 0.6 * k),
+          ...fc.pose('open', 0.4 * up + 0.6 * k),
         };
       },
     },
@@ -123,7 +129,7 @@ export const clipsFor = ({ extra = {}, fidgets = {} } = {}) => {
           head: { r: [6 * on - 6 * snap, 0, 3 * Math.sin(TAU * 6 * u) * on] },
           jaw: { r: [18 * snap + 4 * on, 0, 0] },
           ...both('arm', { r: [-6 * on, -6 * on, 0] }),
-          ...face.pose('open', 0.35 * on + blinks(u, [[0.8, 0.86]])),
+          ...fc.pose('open', 0.35 * on + blinks(u, [[0.8, 0.86]])),
         };
       },
     },

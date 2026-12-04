@@ -160,12 +160,12 @@
     },
     "castlemaw": {
       "url": "castlemaw.rig.glb",
-      "bytes": 207864,
+      "bytes": 200980,
       "rig": true
     },
     "castlemaw_rage": {
       "url": "castlemaw_rage.rig.glb",
-      "bytes": 221888,
+      "bytes": 221100,
       "rig": true
     },
     "chrysotox": {

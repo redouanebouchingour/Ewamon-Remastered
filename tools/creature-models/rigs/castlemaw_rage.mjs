@@ -1,26 +1,38 @@
-// Castlemaw (Rage)'s rig: Castlemaw's, with the roaring jaw dropped lower (scad/castlemaw_rage.scad), a constant
-// tremble of fury in the idle and a seething fidget in place of the snarl.
+// Castlemaw (Rage)'s rig: Castlemaw's, with the roaring jaw dropped lower and bigger burning eyes
+// (scad/castlemaw_rage.scad), a constant tremble of fury in the idle and a seething fidget in place of the snarl.
 import { K, TAU, both, rigDef, win } from './lib/anim.mjs';
-import { any, ell, fromSheet, limb } from './lib/biped.mjs';
-import { assignWith, clipsFor, face, jawAt, joints } from './castlemaw.mjs';
+import { any, ell, fromSheet, inFrame, limb, spike } from './lib/biped.mjs';
+import { eyeKit } from './lib/face.mjs';
+import { HEADF, assignWith, bodyJoints, clipsFor, jawAt, jawU } from './castlemaw.mjs';
+
+// the burning eyes are bigger than the base's, the far one nearly as big as the near (scad/castlemaw_rage.scad)
+const face = eyeKit({
+  eyes: [{ side: 'L', at: [2.8, -3.95, 1.55], size: 0.95, yaw: 36, frame: HEADF }, { side: 'R', at: [-2.75, -4.25, 1.2], size: 0.88, yaw: 4, frame: HEADF }],
+  skin: [0.17, 0.18, 0.19],
+});
+const joints = [...bodyJoints, ...face.joints];
 
 // the shag on the back, its streaks and embers, the lighter locks: only the cloak has these colours (the front drape is
 // near the fur's own colour, so it goes by shape)
 const CLOAK = [[0.47, 0.24, 0.22], [0.63, 0.23, 0.18], [0.94, 0.55, 0.32], [0.29, 0.28, 0.28]];
 const fs = (pts) => pts.map(([sx, z, y]) => fromSheet(sx, z, y));
 const wisp = (pts) => any(...pts.slice(1).map((p, i) => limb(pts[i], p, 0.6)));
-const WISPS = any(wisp(fs([[-8.6, 32.6, -10], [-9.6, 33.6, -10], [-10.1, 35, -10], [-9.8, 36.2, -10], [-10.2, 37.2, -10]])),
-  wisp(fs([[-3.6, 33.2, -11], [-2.4, 34.4, -10], [-0.5, 35.4, -9], [1.2, 36.6, -8], [2, 37.4, -8]])));
+const WISPS = any(wisp(fs([[-9.3, 33, -13], [-10.3, 34, -12.5], [-10.6, 35.3, -12], [-10.4, 36.3, -11.5], [-10.8, 37.2, -11]])),
+  wisp(fs([[-3.5, 33.2, -13], [-2.2, 34.2, -12.5], [-0.6, 35.2, -12], [0.6, 36.0, -11], [1.6, 37.2, -10]])));
+// the roar's long upper fangs (head) and the red tongue on the dropped jaw, in the head's frame
+const FANGS = any(...[-72, -54, -36, -18, 0, 18, 36, 54, 72].map((a) => { const q = jawU(a, 3.2, -2.3, 4.7); return spike([q[0], q[1], -1.75], [0, 0, -2.0], 0.44); }));
+const TONGUE = ell([2.3, 2.8, 0.9], [0, -4.0, -5.3]);
 const licks = (pts) => any(...fs(pts).map((p) => ell([1.4, 1.4, 2.2], p)));
 const assign = assignWith({
-  jaw: jawAt(1.3),
+  jaw: any(jawAt(2.4), TONGUE),
   cloak: CLOAK,
-  extra: [['head', WISPS], ['foreR', licks([[-19.2, 14.8, -8], [-18.2, 17.6, -8], [-17.8, 13.5, -10]])], ['foreL', licks([[17.6, 11.5, -6], [16.4, 9.4, -7]])]],
+  extra: [['head', WISPS], ['head', inFrame(HEADF, FANGS)], ['foreR', licks([[-19.2, 14.8, -8], [-18.2, 17.6, -8], [-17.8, 13.5, -10]])], ['foreL', licks([[17.6, 11.5, -6], [16.4, 9.4, -7]])]],
 });
 
 const tremble = (u, n, amp = 1) => ({ body: { r: [0, 0, 0.6 * amp * Math.sin(TAU * n * u)] }, head: { r: [0, 0.8 * amp * Math.sin(TAU * n * u + 1), 0] } });
 
 const { idle_snarl: _snarl, ...clips } = clipsFor({
+  face,
   extra: {
     idle: (t, u) => tremble(u, 24),
     idle_look: (t, u) => tremble(u, 14),
