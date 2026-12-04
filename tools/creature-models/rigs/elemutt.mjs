@@ -1,11 +1,11 @@
 // Elemutt's rig: a cream puppy with its arms flung wide (the left one raised), floppy ears, a top-knot bun, rocky
 // knees and a short tail out to its left. The head is turned 14 degrees towards the camera in the scad, so the head's
 // parts are tested in that frame (headF). The arms lie out sideways, so the punch swings the right one forward about z
-// and the cheer lifts both into a V. Numbers are scad/elemutt.scad's.
+// and the cheer lifts both into a V. Numbers are scad/elemutt.scad's (the sprite-match face and ears, 2026-12).
 import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, bipedClips, chain, ell, inFrame, limb, pick } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { isAny, subFrame } from './lib/geo.mjs';
+import { isAny, petalD, rot, subFrame } from './lib/geo.mjs';
 
 const FUR = [0.94, 0.8, 0.62];
 const BUN = [[0.47, 0.42, 0.39], [0.6, 0.54, 0.5], [0.36, 0.23, 0.19]];
@@ -20,7 +20,12 @@ const ARM = {
 // the legs: knee x, foot x per side
 const LEG = { L: [6.8, 8.8], R: [-6.2, -7.8] };
 
-const eyeL = { side: 'L', at: [3.6, -5.75, -1.5], size: 2, yaw: 2, frame: headF };
+// the ears: mirror_x() translate(EAR) rotate(EAR_ROT) scale([0.95, 2.5, 4.0]) sphere(1), in the head's frame
+const EAR = [7.5, 0.4, 1.8];
+const EAR_ROT = [0, -35, -30];
+const earTop = (s) => { const q = rot(EAR_ROT, [0, 0, 3.2]); return headF.world([s * (EAR[0] + q[0]), EAR[1] + q[1], EAR[2] + q[2]]); };
+const EYE = [4.15, -5.75, 0];
+const eyeL = { side: 'L', at: EYE, size: 2, yaw: 30, squash: 0.55, frame: headF };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FUR });
 
 const joints = [
@@ -30,8 +35,8 @@ const joints = [
   { name: 'body', parent: 'root', at: [0, 0, 12] },
   { name: 'head', parent: 'body', at: [0.3, -0.6, 20] },
   { name: 'bun', parent: 'head', at: [1.6, 0.4, 32.9] },
-  { name: 'earL', parent: 'head', at: headF.world([5.8, 0, 5]) },
-  { name: 'earR', parent: 'head', at: headF.world([-5.8, 0, 5]) },
+  { name: 'earL', parent: 'head', at: earTop(1) },
+  { name: 'earR', parent: 'head', at: earTop(-1) },
   ...['L', 'R'].flatMap((S) => [
     { name: `arm${S}`, parent: 'body', at: ARM[S][0] },
     { name: `fore${S}`, parent: `arm${S}`, at: ARM[S][1] },
@@ -53,11 +58,11 @@ const parts = [
   ['legL', leg('L')], ['legR', leg('R')],
   ['body', any(limb([0, 0, 11], [0, 0, 16.5], 5.8, 4.1), ell([6, 5.4, 5.5], [0, 0, 11]), limb([2.6, -4.8, 16.3], [2.6, -5.3, 14.4], 1),
     limb([-0.8, 3, 19.6], [0.5, 5.4, 12.8], 0.9))],
-  ['head', inFrame(headF, any(ell([7.8, 7, 7.2]), ell([6.8, 6.6, 5.5], [0, -0.8, -2.5]), ell([2.6, 1.8, 1.7], [-0.5, -5.6, -3.6]),
-    ell([2.2, 1.6, 1.4], [3.6, -5.75, -1.5]), ell([2.2, 1.6, 1.4], [-3.6, -5.75, -1.5]), ell([0.8, 0.5, 0.55], [-0.6, -7.3, -3.9]),
-    limb([-2.4, -6.6, -5.7], [0.8, -6.6, -5.7], 0.4)))],
+  ['head', inFrame(headF, any(ell([7.8, 7, 7.2]), ell([6.8, 6.6, 5.5], [0, -0.8, -2.5]), ell([2.8, 1.9, 1.9], [-1.0, -5.6, -3.0]),
+    ell([2.4, 1.4, 2.5], EYE), ell([2.4, 1.4, 2.5], [-EYE[0], EYE[1], EYE[2]]), ell([1.0, 0.5, 0.6], [-1.0, -7.45, -2.6]),
+    limb([-2.2, -6.9, -4.2], [0.9, -6.9, -4.2], 0.45)))],
   // the ears are mirrored inside the turned head, so each side is tested in the head's frame
-  ...[['earL', 1], ['earR', -1]].map(([n, s]) => [n, inFrame(headF, any(limb([5.8 * s, 0, 5], [9 * s, 0.3, 1.8], 1.5, 2.6), ell([1.6, 1.7, 2], [9.3 * s, 0, 0.2])))]),
+  ...[['earL', 1], ['earR', -1]].map(([n, s]) => [n, inFrame(headF, (l) => petalD([s * l[0], l[1], l[2]], [0.95, 2.5, 4.0], EAR, EAR_ROT))]),
   ...['L', 'R'].flatMap((S) => [
     [`arm${S}`, limb(ARM[S][0], ARM[S][1], 2, 1.8)],
     [`fore${S}`, any(limb(ARM[S][1], ARM[S][2], 1.8, 1.7), limb(ARM[S][1].map((v, i) => v + [0, 2, 0.8][i]), ARM[S][2].map((v, i) => v + [0, 2.3, 1.2][i]), 0.6))],

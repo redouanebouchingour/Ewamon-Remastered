@@ -10,8 +10,10 @@
 //   base x -5..4.5 z 32.6..35.
 // - Arrow marking: grey (M2) Aang arrow on the brow: shaft x -1.5..0.7 z 30..34, head x -5.3..1.1 at z 29.5 down to
 //   the point at (-2.8, 26.6); small grey flicks beside the brows at z 28..29 and under the eyes at z 21.5..22.5.
-// - Eyes (zoom): big round grey-blue eyes 2.7..4 wide x 4.1 tall at (-5.9, 24.5) and (1.9, 24.5), white highlight;
-//   nose a small dark dot at (-3.4, 21.9) on a faint muzzle bump; a small w smile x -5..-1 z 20.
+// - Eyes (zoom): big round eyes 3.2..4.2 wide x 4.1 tall at (-6.1, 24.45) and (1.9, 24.4): white, a big navy iris
+//   with a teal lower half, a white glint on the viewer's left of each, a thick dark upper lid line;
+//   nose a small dark wedge at (-3.4, 21.6) under a pale cream muzzle top (-3.2, 22.9); a small w smile x -4.4..-1.3
+//   z 20 (head-local positions from the sheet with place.mjs).
 // - Body: cream pear z 6.5..19, x -6..6 at the hips; small darker chest tuft x -1..1 z 14..17.
 // - Arms: -X arm straight out to the hand at x -14.6..-10 z 13.4..18; +X arm raised to the hand at x 11..14.6 z 15.6..21.2.
 //   Open paws with three finger bumps. Grey marks on the back of the forearms (seen in the back art).
@@ -35,6 +37,10 @@ earIn  = [0.41, 0.26, 0.19];
 ink    = [0.15, 0.09, 0.14];
 claw   = [0.97, 0.97, 0.97, NOGLOW];
 iris   = [0.47, 0.57, 0.62];
+navy   = [0.11, 0.11, 0.19];
+teal   = [0.36, 0.52, 0.55];
+white  = [0.98, 0.98, 1.0, NOGLOW];
+muzzle = [0.99, 0.96, 0.90, NOGLOW];
 
 // ---- Head (turned 30 degrees to face the camera, like the drawing).
 hc = [0.3, -1.2, 26.0];
@@ -46,32 +52,50 @@ module skull(k = 1) {
   }
 }
 module headAt() { translate(hc) rotate([0, 0, HEAD_YAW]) children(); }
+EYE = [4.15, -5.75, 0.0];
+EYE_YAW = 30;
+EAR_ROT = [0, -35, -30];
+EAR = [7.5, 0.4, 1.8];
+// a big round eye in the head's frame; glint = the side (-1 = the viewer's left) its highlight sits on
+module bigEye(p, yaw, glint) translate(p) rotate([0, 0, yaw]) {
+  color(white) scale([1, 0.45, 1.05]) sphere(2.0, $fn = 24);
+  color(navy) translate([0, -0.42, -0.1]) scale([1.45, 0.5, 1.75]) sphere(1, $fn = 20);
+  color(teal) translate([0, -0.6, -0.8]) scale([1.05, 0.4, 0.75]) sphere(1, $fn = 16);
+  color(white) translate([glint * 0.55, -0.92, 0.45]) scale([0.42, 0.3, 0.55]) sphere(1, $fn = 10);
+  // the dark rim: a slightly bigger ink lens set behind the eye, showing as an outline, thickest along the top
+  color(ink) translate([0, 0.12, 0.18]) scale([1.1, 0.42, 1.13]) sphere(2.0, $fn = 24);
+}
 
 headAt() {
   color(fur) skull();
-  // Faint muzzle bump round the nose.
-  color(fur) translate([-0.5, -5.6, -3.6]) scale([2.6, 1.8, 1.7]) sphere(1, $fn = 20);
-  // Floppy ears flaring out either side of the head, tips drooping.
-  mirror_x() color(fur) hull() {
-    translate([5.8, 0, 5.0]) sphere(1.5, $fn = 16);
-    translate([9.0, 0.3, 1.8]) rotate([0, -35, 0]) scale([2.4, 1.6, 3.5]) sphere(1, $fn = 20);
+  // Muzzle bump round the nose, with its pale cream top.
+  color(fur) translate([-1.0, -5.6, -3.0]) scale([2.8, 1.9, 1.9]) sphere(1, $fn = 20);
+  color(muzzle) translate([-0.9, -7.05, -1.5]) scale([1.4, 0.4, 0.55]) sphere(1, $fn = 14);
+  // Floppy ears: broad flaps from the top corners of the head, drooping outwards and facing forward-out; the
+  // brown inside shows on the far one.
+  mirror_x() translate(EAR) rotate(EAR_ROT) {
+    color(fur) scale([0.95, 2.5, 4.0]) sphere(1, $fn = 22);
+    color(earIn) translate([-0.42, 0, -0.6]) scale([0.68, 1.85, 3.0]) sphere(1, $fn = 18);
   }
-  // Tan shading on the ears' undersides.
-  mirror_x() color(furDk) translate([9.3, 0.0, 0.2]) rotate([0, -25, 0]) scale([1.6, 1.7, 2.0]) sphere(1, $fn = 16);
-  // Eyes: big, round, shiny.
-  mirror_x() eye([3.6, -5.75, -1.5], 2.0, iris = iris, sclera = [0.16, 0.15, 0.22], pupil = [0.10, 0.10, 0.14], yaw = 2, shine = true);
-  // Nose and the small smile.
-  color(ink) translate([-0.6, -7.3, -3.9]) scale([0.8, 0.5, 0.55]) sphere(1, $fn = 12);
-  color(ink) chain([[-2.4, -6.6, -5.7], [-1.6, -6.9, -6.1], [-0.8, -6.8, -5.8], [0.0, -6.9, -6.1], [0.8, -6.6, -5.7]],
-                   [0.16, 0.16, 0.16, 0.16, 0.16]);
+  // Eyes: big and round, white with a navy iris, a teal lower half, a white glint on the viewer's left and a dark
+  // upper lid line.
+  bigEye([EYE[0], EYE[1], EYE[2]], EYE_YAW, -1);
+  bigEye([-EYE[0], EYE[1], EYE[2]], -EYE_YAW, -1);
+  // Nose: a small dark wedge, wider on top; the little w smile under it.
+  color(ink) hull() {
+    translate([-1.05, -7.45, -2.45]) scale([1.0, 0.45, 0.35]) sphere(1, $fn = 12);
+    translate([-1.0, -7.4, -2.95]) scale([0.45, 0.4, 0.3]) sphere(1, $fn = 10);
+  }
+  color(ink) chain([[-2.2, -6.75, -4.0], [-1.5, -6.95, -4.45], [-0.7, -7.05, -4.15], [0.1, -7.05, -4.45], [0.9, -6.95, -4.0]],
+                   [0.17, 0.17, 0.17, 0.17, 0.17]);
 }
 
 // Brow arrow and flicks: laid flush on the front half of the skull by the sheet's outline.
 arrowPts = [[-1.5, 34], [0.7, 34], [0.7, 30.2], [1.1, 30.2], [1.1, 29.3], [-2.8, 26.6], [-5.3, 29.3], [-5.3, 30.2], [-1.5, 30.2]];
 flicks = [[[-6.3, 28.1], [-4.5, 28.4], [-4.5, 29.2], [-6.3, 28.9]],
           [[0.3, 28.2], [2.3, 28.4], [2.3, 29.3], [0.3, 29.1]],
-          [[-7.7, 21.8], [-6.5, 21.8], [-6.5, 22.7], [-7.7, 22.7]],
-          [[2.9, 21.6], [4.1, 21.6], [4.1, 22.9], [2.9, 22.9]]];
+          [[-7.5, 21.9], [-6.7, 21.9], [-6.7, 22.6], [-7.5, 22.6]],
+          [[3.1, 21.7], [3.9, 21.7], [3.9, 22.7], [3.1, 22.7]]];
 color(mark) intersection() {
   headAt() skull(1.04);
   union() { prism(arrowPts); for (f = flicks) prism(f); }
@@ -85,8 +109,8 @@ color(bun) hull() {
   translate([1.8, 0.6, 37.7]) scale([3.2, 2.9, 1.8]) sphere(1, $fn = 20);
 }
 // Swirl lumps in the lighter grey.
-for (b = [[0.2, -1.8, 36.5, 2.0], [3.2, -2.3, 35.0, 1.9], [4.6, -0.8, 37.1, 1.7], [1.6, -0.2, 38.3, 1.6], [6.0, 0.8, 34.6, 1.5]])
-  ell([b[3], b[3] * 0.75, b[3] * 0.6], [b[0], b[1], b[2]], bunHi);
+for (b = [[0.4, -1.4, 36.5, 2.0], [3.2, -1.9, 35.1, 1.9], [4.4, -0.6, 37.1, 1.7], [1.6, -0.1, 38.0, 1.6], [5.6, 0.8, 34.7, 1.5]])
+  ell([b[3], b[3] * 0.7, b[3] * 0.45], [b[0], b[1], b[2]], bunHi);
 
 // ---- Body.
 module torso(k = 1) {
@@ -129,7 +153,7 @@ module leg(kx, fx, toe) {
   ell([3.2, 3.0, 3.5], [kx, -0.6, 7.4], rockDk);
   for (n = [[kx + 2.3 * s, -1.8, 9.2, 1.3], [kx + 2.9 * s, 0.2, 7.0, 1.4], [kx + 1.8 * s, -2.6, 6.0, 1.2],
             [kx - 0.3 * s, -3.0, 8.4, 1.1], [kx + 1.2 * s, -1.2, 10.8, 1.0], [kx + 2.6 * s, -1.4, 4.9, 1.0]])
-    color(rock) translate([n[0], n[1], n[2]]) rotate([n[2] * 20, n[0] * 10, 0]) sphere(n[3], $fn = 7);
+    color(rock) translate([n[0], n[1], n[2]]) rotate([n[2] * 20, n[0] * 10, 0]) sphere(n[3] * 1.4, $fn = 7);
   limb([kx + 0.2 * s, -0.6, 5.5], [fx, -1.0, 2.6], 2.3, 2.0, boot);
   color(boot) translate([fx + 0.4 * s, -1.3, 1.3]) rotate([0, 0, toe * s]) scale([2.7, 2.0, 1.3]) sphere(1, $fn = 20);
   d = [sin(toe) * s, -cos(toe), 0];
