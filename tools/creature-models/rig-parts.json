@@ -42,7 +42,7 @@
   "corvlet": {"root":0,"legL":729,"legR":729,"body":2863,"head":2583,"crest1":147,"ring":1227,"wingL":228,"wingR":228,"tail1":1092,"drift":880,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "craterhulk": {"root":0,"legL":1758,"legR":1756,"body":10189,"head":2582,"armL":904,"armR":905,"foreL":1972,"foreR":1972,"orbitL":945,"orbitR":945},
   "cryptorb": {"root":0,"body":8332,"core":1068,"ring":1086,"bits":2172},
-  "darkone": {"root":0,"body":6111,"head":1693,"wisp1":280,"wisp2":159,"armL":113,"handL":1837,"armR":112,"handR":1837,"tail1":1610,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
+  "darkone": {"root":0,"body":8390,"head":973,"wisp1":533,"wisp2":596,"wisp3":474,"armL":967,"handL":1689,"armR":932,"handR":1689,"tail1":2547,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2},
   "darkyon": {"root":0,"body":16427,"head":2120,"wisp1":2078,"armL":320,"handL":892,"armR":182,"handR":539,"core":1022,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2},
   "devourest": {"root":0,"body":3190,"core":780,"head":1867,"eyes":202,"mouth":140,"wingL":979,"wingR":979,"armL":475,"handL":626,"armR":476,"handR":626,"tail1":405,"tail2":212,"tail3":122,"tail4":129,"tail5":66,"tail6":102},
   "dreadmaw": {"root":0,"legL":980,"legR":1003,"body":1828,"head":3370,"jaw":853,"armL":8,"armR":192,"tail1":1561,"tail2":1625,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
