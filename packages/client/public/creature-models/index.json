@@ -465,7 +465,7 @@
     },
     "kindlegrub": {
       "url": "kindlegrub.rig.glb",
-      "bytes": 117412,
+      "bytes": 144764,
       "rig": true
     },
     "kygra": {
@@ -650,7 +650,7 @@
     },
     "pyremoth": {
       "url": "pyremoth.rig.glb",
-      "bytes": 140224,
+      "bytes": 116748,
       "rig": true
     },
     "pyrothal": {
