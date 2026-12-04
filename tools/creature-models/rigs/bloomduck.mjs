@@ -8,38 +8,39 @@ import { ppFrame } from './lib/biped.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
 import { ellD, isAny, near, subFrame } from './lib/geo.mjs';
 
-const GREENS = [[0.47, 0.65, 0.18], [0.76, 0.83, 0.20], [0.37, 0.58, 0.20], [0.23, 0.43, 0.16]];
-const GREEN_LT = [0.76, 0.83, 0.20];
-const TEAL = [0.05, 0.28, 0.22];
-const ORANGE = [0.94, 0.41, 0.20];
+// body yellow-green, pale chest, cheek / leaf green, and the tail's three other greens
+const GREENS = [[0.71, 0.81, 0.23], [0.93, 0.94, 0.52], [0.46, 0.65, 0.18], [0.55, 0.70, 0.20], [0.37, 0.58, 0.20], [0.23, 0.43, 0.16]];
+const TEAL = [0.04, 0.31, 0.27];
+const FOOT = [0.93, 0.40, 0.28];
 const PINK = [0.98, 0.39, 0.54];
-const RED = [0.57, 0.06, 0.18];
-const BEIGE = [0.93, 0.87, 0.62];
+const RED = [0.60, 0.06, 0.19];
+const STAMEN = [0.96, 0.88, 0.40];
+const CENTRE = [0.10, 0.23, 0.17];
 const STINK = [0.80, 0.70, 0.36];
 
 const BC = [-5.6, 0.5, 11.2];
 const BR = [9.6, 10.8, 7.4];
 const HC = [-5.9, -4, 21.3];
 const HR = [6.0, 6.0, 5.9];
-const FC = [-3.7, 0, 27.8];
+const FC = [-3.6, 0, 26.8];
 const LEGS = [['L', BC[0] + 7.4], ['R', BC[0] - 6.8]];
 const TAIL = ppFrame(4);
 
-// the eye pair: translate(hc) rotate([0, 0, 25]) translate(-hc) translate([hc.x, hc.y, 0]), each eye at 5.4 out at
-// +-32 deg, a sclera 1.75 x 0.8 x 1.3
-const EYES = subFrame([HC[0], HC[1], 0], [0, 0, 25]);
+// the eye pair: translate(hc) rotate([0, 0, 22]) translate(-hc) translate([hc.x, hc.y, 0]), each eye 5.3 out at
+// +-29 deg (the far, right one at z 22.5, the near, left one at z 20.9), a sclera 2.5 x 0.95 x 1.65
+const EYES = subFrame([HC[0], HC[1], 0], [0, 0, 22]);
 const eyes = [1, -1].map((s) => {
-  const a = (32 * s * Math.PI) / 180;
-  return { side: s > 0 ? 'L' : 'R', at: [5.4 * Math.sin(a), -5.4 * Math.cos(a), 22], size: 1.6, yaw: 32 * s, flat: 0.45, frame: EYES };
+  const a = (29 * s * Math.PI) / 180;
+  return { side: s > 0 ? 'L' : 'R', at: [5.3 * Math.sin(a), -5.3 * Math.cos(a), s > 0 ? 20.9 : 22.5], size: 2, yaw: 29 * s, flat: 0.45, frame: EYES };
 });
-const face = eyeKit({ eyes, parent: 'head', skin: GREENS[0], lid: [1.2, 0.8, 0.85] });
+const face = eyeKit({ eyes, parent: 'head', skin: GREENS[0], lid: [1.38, 0.65, 0.8] });
 
 const joints = [
   { name: 'root', at: [BC[0], -1, 0] },
   ...LEGS.map(([S, x]) => ({ name: `leg${S}`, parent: 'root', at: [x, -2, 5.5] })),
   { name: 'body', parent: 'root', at: [BC[0], -1, 4] },
   { name: 'head', parent: 'body', at: [-5.8, -2, 16] },
-  { name: 'crest1', parent: 'head', at: ppFrame(-2.2).world(FC) },
+  { name: 'crest1', parent: 'head', at: ppFrame(1.0).world(FC) },
   { name: 'stink', parent: 'head', at: ppFrame(-1).world([-2, 0, 32]) },
   { name: 'flapL', parent: 'body', at: ppFrame(0).world([-1, 0, 13]), rot: [0, 0, 30] },
   { name: 'flapR', parent: 'body', at: ppFrame(-0.5).world([-9.5, 0, 14]), rot: [0, 0, 30] },
@@ -50,11 +51,8 @@ const joints = [
 function assign(c, rgb) {
   const bodyD = Math.min(ellD(c, BR, BC), ellD(c, [7.6, 8.4, 1.6], [BC[0], 0.5, 4.6]));
   if (near(rgb, STINK)) return 'stink';
-  if (near(rgb, PINK) || near(rgb, BEIGE)) return 'crest1';
-  if (near(rgb, RED) && c[2] > 21) return 'crest1';
-  if (near(rgb, GREEN_LT) && c[2] > 25) return 'crest1';
-  if (near(rgb, TEAL) && c[2] > 24) return 'crest1';
-  if (near(rgb, ORANGE) && c[2] < 7) return c[0] > BC[0] ? 'legL' : 'legR';
+  if (near(rgb, PINK) || near(rgb, RED) || near(rgb, STAMEN) || near(rgb, CENTRE)) return 'crest1';
+  if (near(rgb, FOOT) && c[2] < 7) return c[0] > BC[0] ? 'legL' : 'legR';
   // the wings' slabs where they stand off the body; the patch over the flank stays on the body
   if (near(rgb, TEAL)) return bodyD > 1.15 ? (ppFrame(0).local(c)[0] < -6 ? 'flapR' : 'flapL') : 'body';
   if (isAny(rgb, GREENS)) {
@@ -62,7 +60,7 @@ function assign(c, rgb) {
     const q = TAIL.local(c);
     const r = Math.hypot(q[0] - 4, q[2] - 9.2);
     if (c[2] < 19 && Math.abs(q[1]) < 1.7 && q[0] > 4.5 && r > 2 && bodyD > 1.04 && ellD(c, [3.6, 3.4, 3.2], [1.2, 6.5, 9.5]) > 1.05) return 'tail1';
-    const headD = Math.min(ellD(c, HR, HC), ellD(c, [5.5, 5.5, 4.7], [-5.8, -2, 16.4]), ellD(c, [4.2, 3.6, 2.6], [-4.6, -3.2, 26.3]));
+    const headD = Math.min(ellD(c, HR, HC), ellD(c, [5.5, 5.5, 4.7], [-5.8, -2, 16.4]));
     return headD < bodyD ? 'head' : 'body';
   }
   return c[2] > 15 ? 'head' : 'body';      // bill, eyes; the breast

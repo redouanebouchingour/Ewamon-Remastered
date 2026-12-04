@@ -9,9 +9,9 @@ import { blinks, eyeKit } from './lib/face.mjs';
 import { isAny, near, subFrame } from './lib/geo.mjs';
 
 const GREEN = [0.60, 0.87, 0.31];
-const PINKS = [[0.76, 0.17, 0.43], [0.52, 0.15, 0.30]];
+const PINKS = [[0.78, 0.27, 0.46], [0.52, 0.15, 0.30]];
 const TAILS = [[0.17, 0.51, 0.40], [0.18, 0.21, 0.18]];
-const MINT = [0.76, 0.93, 0.83];
+const DROOL = [0.55, 0.78, 0.86];
 
 // the egg's axis leans towards the bill: ax(z) = bx + lean * z
 const ax = (z) => -5.7 - 0.03 * z;
@@ -19,16 +19,13 @@ const HX = ax(22);
 const FACE = subFrame([HX, 0, 0], [0, 0, 10]);
 const FEET = [['L', -5.7 + 8.9], ['R', -5.7 - 8.5]];
 
-// the sleepy slit eyes (not lib.scad eye()): a mint sliver 2.3 x 0.9 x 0.8 at the head's surface, turned 28 deg out
-const R25 = 11.08 - 0.4;
-const eyes = [1, -1].map((s) => {
-  const a = 28 * s;
-  return {
-    side: s > 0 ? 'L' : 'R', size: 2, flat: 0.45, yaw: a, frame: FACE,
-    at: [ax(25.3) - HX + R25 * Math.sin((a * Math.PI) / 180), -R25 * Math.cos((a * Math.PI) / 180), 25.3],
-  };
-});
-const face = eyeKit({ eyes, parent: 'body', skin: GREEN, lid: [1.2, 0.95, 0.45] });
+// the sleepy dome eyes (not lib.scad eye()): a white half-ellipsoid 2.4 x 0.75 x 1.25 sunk 0.35 into the head, placed
+// by the scad's eyeAt() (its echo): the far eye straight ahead, the near one 48.6 deg round towards +X
+const eyes = [
+  { side: 'R', size: 2, flat: 0.45, yaw: -0.04, at: [-6.46, -10.81, 25.7] },
+  { side: 'L', size: 2, flat: 0.45, yaw: 48.58, at: [1.73, -7.20, 24.9] },
+];
+const face = eyeKit({ eyes, parent: 'body', skin: GREEN, lid: [1.3, 0.6, 0.6] });
 
 const joints = [
   { name: 'root', at: [-5.7, -1, 0] },
@@ -36,14 +33,14 @@ const joints = [
   { name: 'body', parent: 'root', at: [-5.7, -1, 2.5] },
   { name: 'crest1', parent: 'body', at: ppFrame(3.7).world([-4.2, 0, 28.6]) },
   { name: 'tail1', parent: 'body', at: ppFrame(3).world([4.6, 0, 9]) },
-  { name: 'drool', parent: 'body', at: FACE.world([-1.9, -14.6, 16]) },
+  { name: 'drool', parent: 'body', at: FACE.world([-1.9, -14.8, 16.4]) },
   ...face.joints,
 ];
 
 function assign(c, rgb) {
   if (isAny(rgb, PINKS)) return 'crest1';
   if (isAny(rgb, TAILS)) return 'tail1';
-  if (near(rgb, MINT) && c[2] > 7 && c[2] < 17) return 'drool';
+  if (near(rgb, DROOL)) return 'drool';
   if (c[2] < 2.6 && Math.hypot(c[0] - ax(c[2]), c[1]) > 6.4) return c[0] > ax(0) ? 'legL' : 'legR';
   return 'body';
 }

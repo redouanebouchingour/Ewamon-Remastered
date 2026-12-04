@@ -7,29 +7,35 @@
 //               flat bottom at z 2.5, belly widest z 8..12 (x -16..6.5), waist z 16.5 (x -14.6), cheeks z 22..25
 //               (x -17..5.7), folded-wing bulge on the right flank z 17..20 (x 7.2)
 //   tufts       two small green points on the crown: left x -13..-11.3 z 28.1..30.6, right x 1.7..5.7 z 26.7..29
-//   crest       M1 pink [0.76, 0.17, 0.43] scallop fan, base on the crown z 27.6..28.8 (x -11.3..1.4), rim to z 39.9,
-//               x -13..5.2; ~6 ribs radiating from the base centre, dark grooves [0.52, 0.15, 0.30]; tipped back
-//   bill        lighter pink [0.91, 0.35, 0.45] bulb, sheet x -14.8..-5, z 15..24.7, flat tip; darker lower lip
-//   drool       M4 mint [0.76, 0.93, 0.83] drip under the bill, x -12.1..-10.1, z 8.7..15.9 (bulb at the bottom)
-//   eyes        sleepy slits: white slivers 4.5 wide 1.4 tall at z ~25.3, far eye sheet x -4.4..0.1, near x -13..-9;
-//               tiny dark-red pupils, a dark lid line above; the face is turned ~10 deg towards the camera
+//   crest       M1 pink [0.78, 0.27, 0.46] scallop fan, base on the crown z 27.6..28.8 (x -11.3..1.4), rim to z 39.9,
+//               x -13..5.2; 6 thin dark grooves [0.52, 0.15, 0.30] radiating from the base centre; tipped back
+//   bill        a broad block, sheet x -14.8..-5, z 16..25.3: salmon top [0.93, 0.42, 0.48], maroon lower half
+//               [0.65, 0.17, 0.37], a dark mouth gap at the front bottom (x -12..-9.5, z 16.5..18.3)
+//   drool       light blue [0.55, 0.78, 0.86] drip from the mouth, x -12.1..-10.1, z 8.7..15.9 (bulb at the bottom)
+//   eyes        sleepy domes: white, flat bottom, narrow top (3.1 over 4.6 wide, 1.6 tall), a dark-red pupil on the
+//               bottom edge; far eye x -13..-9 z 25.1..26.7, near eye x -4.5..0.25 z 24.3..25.9; no ink lid line
+//   mouth line  a short dark-green stroke back from the bill along the near cheek, x -3.6..0.2, z 17.4..18.5
 //   tail        M2 teal [0.17, 0.51, 0.40] thick leaf at the creature's LEFT (+X), sheet x 3.5..17, z 1.6..17,
 //               dark rim [0.18, 0.21, 0.18] on its far edge (x 14.5..17); back view: same leaf at scad x 3.5..13.9
 //   feet        flat webbed, green with a mint web, left sheet x -17..-9 z 0..4.7, right x -1.2..6.5 z 0..2.5
-//   markings    folded-wing crease lines (dark green) on the right flank z 14..27; nothing on the back
+//   markings    folded-wing crease lines (dark green) on the right flank z 14..27; on the back the two folded wing
+//               tips as dark-green creases meeting low (back x -2.6..0.6 and 4.4..7.6, z 17..22.5)
 //   not made    the ground shadow under the feet; the back sprite's sideways-lying crest (a different drawing)
 include <lib.scad>
 
 green = [0.60, 0.87, 0.31];
 greenDk = [0.28, 0.51, 0.04];
-pink = [0.76, 0.17, 0.43];
+crest = [0.78, 0.27, 0.46];
 pinkDk = [0.52, 0.15, 0.30];
-bill = [0.91, 0.35, 0.45];
+billTop = [0.93, 0.42, 0.48, NOGLOW];   // nothing on smellduck glows
 billDk = [0.65, 0.17, 0.37];
+mouth = [0.25, 0.05, 0.10];
+drool = [0.55, 0.78, 0.86];
 teal = [0.17, 0.51, 0.40];
 rim = [0.18, 0.21, 0.18];
 mint = [0.76, 0.93, 0.83];
-pupil = [0.40, 0.08, 0.16];
+white = [0.97, 0.98, 0.98];
+pupil = [0.62, 0.16, 0.27];
 
 // Picture plane: a part drawn at its sheet [x, z] sits in the plane the front camera sees face-on; `t` moves it away
 // from the camera along the view direction, which keeps its sheet position.
@@ -43,7 +49,10 @@ function ax(z) = bx + lean * z;   // the axis at height z
 prof = [[1.8, 0], [2.2, 6.5], [2.6, 8.4], [3.5, 9.6], [5, 10.4], [7, 10.8], [10, 10.9], [12, 10.8], [14, 10.3],
         [16, 9.7], [17.5, 9.7], [19, 10.1], [21, 10.9], [23, 11.3], [25, 11.2], [26.5, 10.6], [27.5, 9.6],
         [28.5, 8], [29.3, 5.5], [29.8, 2.5], [30, 0]];
-color(green) multmatrix([[1, 0, lean, bx], [0, 1, 0, 0], [0, 0, 1, 0]]) rotate_extrude($fn = 44) polygon([for (p = prof) [p[1], p[0]]]);
+// the lathe is drawn from a smoothed resample of that profile, so the flat-shaded body does not band at every point
+function rS(z) = (lookup(z - 0.7, prof) + 2 * lookup(z, prof) + lookup(z + 0.7, prof)) / 4;
+profS = concat([[0, 1.8]], [for (z = [2.2:0.6:29.2]) [rS(z), z]], [[rS(29.6), 29.6], [0, 30]]);
+color(green) multmatrix([[1, 0, lean, bx], [0, 1, 0, 0], [0, 0, 1, 0]]) rotate_extrude($fn = 60) polygon(profS);
 
 // A point on the body's surface that the front camera sees at sheet [u, z], pushed `out` units off the surface.
 function surf(u, z, out = 0.25) =
@@ -58,47 +67,81 @@ chain([surf(2.9, 26.8), surf(3.9, 23), surf(4.4, 19), surf(4.4, 16.3), surf(3.6,
       [0.3, 0.34, 0.36, 0.36, 0.34, 0.3], greenDk);
 chain([surf(1.9, 20.4), surf(3.6, 19.8)], [0.3, 0.3], greenDk);
 
+// the back: the two folded wing tips drawn as dark-green creases meeting low on the back (back sheet x is seen from
+// behind: screen right = scad (-0.866, -0.5), towards that camera = (-0.5, 0.866))
+function surfB(u, z, out = 0.25) =
+  let(R = lookup(z, prof) + out,
+      du = max(-R + 0.05, min(u + 0.866 * ax(z), R - 0.05)),
+      v = sqrt(max(0, R * R - du * du)))
+  [ax(z) - 0.866 * du - 0.5 * v, -0.5 * du + 0.866 * v, z];
+chain([surfB(-2.6, 22.5), surfB(-2.2, 19.2), surfB(-1, 17.4), surfB(0.6, 17)], [0.3, 0.32, 0.32, 0.3], greenDk);
+chain([surfB(4.4, 17.2), surfB(6.2, 17.3), surfB(7.6, 19.2), surfB(7.6, 22.2)], [0.3, 0.32, 0.32, 0.3], greenDk);
+
 // ---- tufts on the crown
 spike([ax(27.4) - 8.3, -1, 27.4], [-1.1, 0, 3], 1.4, 0.15, green);
 spike([ax(26.9) + 10.3, -1.5, 26.9], [1.1, 0, 2.8], 1.3, 0.15, green);
 
-// ---- face (turned 10 deg towards the camera about the head's axis)
-hx = ax(22);
-translate([hx, 0, 0]) rotate([0, 0, 10]) translate([-hx, 0, 0]) {
-  // bill: a bulb from inside the head to a flat-ish tip
-  color(bill) hull() {
-    translate([hx, -7.5, 20.8]) scale([5.2, 4.5, 4.7]) sphere(1, $fn = 24);
-    translate([hx, -14.2, 19.8]) scale([5.0, 3.6, 4.5]) sphere(1, $fn = 24);
-  }
-  // darker lower lip at the tip
-  color(billDk) translate([hx, -15.1, 17.3]) scale([4.4, 2.4, 1.9]) sphere(1, $fn = 20);
-  // drool drip hanging from the bill's underside, on the creature's right
-  limb([hx - 1.9, -14.6, 16], [hx - 1.9, -14.6, 11.2], 0.5, 0.7, mint);
-  ell([1.05, 1.0, 1.6], [hx - 1.9, -14.6, 10.2], mint);
-  // sleepy eyes: a white sliver under a straight dark lid line, a small pupil near its outer end
-  for (s = [-1, 1]) {
-    a = 28 * s;
-    R = lookup(25.3, prof) - 0.4;
-    p = [ax(25.3) + R * sin(a), -R * cos(a), 25.3];
-    translate(p) rotate([0, 0, a]) {
-      color(mint) scale([2.3, 0.9, 0.8]) sphere(1, $fn = 16);
-      color(greenDk) translate([0, -0.2, 0.75]) scale([2.5, 0.8, 0.32]) sphere(1, $fn = 12);
-      color(pupil) translate([s * 1.1, -0.75, -0.05]) scale([0.5, 0.45, 0.5]) sphere(1, $fn = 10);
+// ---- face. The art draws a 3/4 face that is not one rigid turn: the eyes sit at sheet x -11 and -2.1 (world angles
+// about -2 and 46 deg round the head from straight ahead), the bill hangs under the far eye (turned 10 deg).
+// Mouth line: a short dark-green stroke from the bill's root back along the near cheek (sheet x -3.6..0.2, z 17.4..18.5).
+chain([surf(-4.2, 17.3), surf(-2, 17.6), surf(-1.6, 18.4), surf(0.4, 18.5)], [0.3, 0.3, 0.3, 0.3], greenDk);
+
+// sleepy eyes: a white dome with a flat bottom (narrow top 3.1, wide bottom 4.6, 1.6 tall), a small dark-red pupil
+// sitting on the bottom edge (looking down, half asleep). No ink lid line: the lid is the skin.
+function eyeAt(u, z) = let(p = surf(u, z, -0.35)) [p, atan2(p[0] - ax(z), -p[1])];
+module sleepyEye(u, z) {
+  e = eyeAt(u, z);
+  translate(e[0]) rotate([0, 0, e[1]]) {
+    color(white) intersection() {
+      scale([2.4, 0.75, 1.65]) sphere(1, $fn = 20);
+      translate([-3, -3, 0]) cube([6, 6, 1.25]);
     }
+    color(pupil) translate([0, -0.55, 0.42]) scale([0.42, 0.3, 0.42]) sphere(1, $fn = 10);
   }
 }
+sleepyEye(-11, 25.1);   // far eye (the art's x -13..-9, z 25.1..26.7)
+sleepyEye(-2.1, 24.3);  // near eye (x -4.5..0.25, z 24.3..25.9)
+echo(EYES = [eyeAt(-11, 25.1), eyeAt(-2.1, 24.3)]);
 
-// ---- crest: a scallop shell standing on the crown in the picture plane, tipped back a little
+hx = ax(22);
+translate([hx, 0, 0]) rotate([0, 0, 10]) translate([-hx, 0, 0]) {
+  // bill: a broad duck bill drooping forward, the upper mandible light salmon (its top lit), the lower one maroon,
+  // with the dark mouth opening at the front bottom where the drool comes out (art x -15..-5, z 16..25.3)
+  color(billTop) hull() {
+    translate([hx, -7.6, 22.0]) scale([5.0, 4.2, 3.4]) sphere(1, $fn = 24);
+    for (s = [-1, 1]) translate([hx + 3.0 * s, -14.5, 20.6]) scale([2.1, 1.9, 2.8]) sphere(1, $fn = 14);
+    translate([hx, -15.2, 21.2]) scale([3.0, 1.4, 2.5]) sphere(1, $fn = 16);
+  }
+  color(billDk) hull() {
+    translate([hx, -7.6, 18.4]) scale([4.6, 3.8, 2.8]) sphere(1, $fn = 20);
+    for (s = [-1, 1]) translate([hx + 2.9 * s, -14.3, 17.5]) scale([1.9, 1.7, 1.9]) sphere(1, $fn = 12);
+  }
+  // the mouth: a dark gap between the mandibles at the front, deepest at its bottom-left where the drool hangs
+  color(mouth) hull() {
+    translate([hx - 1.8, -15.0, 17.6]) scale([1.4, 1.0, 0.9]) sphere(1, $fn = 12);
+    translate([hx + 1.4, -15.0, 18.4]) scale([1.0, 0.7, 0.4]) sphere(1, $fn = 10);
+  }
+  // drool drip from the mouth, a bulb at its bottom
+  limb([hx - 1.9, -14.8, 16.4], [hx - 1.9, -14.8, 11.2], 0.6, 0.85, drool);
+  ell([1.2, 1.1, 1.8], [hx - 1.9, -14.8, 10.3], drool);
+}
+
+// ---- crest: a scallop shell standing on the crown in the picture plane, tipped back a little: one pink fan with
+// thin dark grooves radiating from its base (the art's ribs are ink lines, not lobes)
 crestPts = [[-7.5, 39.9], [-2.6, 39.9], [-0.4, 39.2], [0.8, 38.3], [1.9, 38.3], [4.1, 35.9], [3.6, 35], [4.7, 34.8],
             [4.7, 33.9], [5.2, 33], [4.7, 31], [3.6, 30.6], [2.7, 30.5], [1.4, 28.8], [-0.2, 28.3], [-0.4, 27.7],
             [-6.6, 27.6], [-7, 28.3], [-11.3, 28.3], [-11.3, 29.4], [-12.1, 29.6], [-12.4, 31], [-13, 32.3],
             [-13, 34.8], [-12.4, 35], [-12.1, 36.5], [-10.4, 37], [-9.7, 38.3], [-8.6, 39.2], [-7.7, 39.2]];
+crestRibs = [[-11.8, 35.5], [-9, 39.5], [-5.2, 40.6], [-1.2, 40], [2.4, 37.6], [4.8, 33.6]];
 pp(3.7) translate([0, 0, 28]) rotate([-12, 0, 0]) translate([0, 0, -28]) {
-  slab(crestPts, 4, pinkDk, 1.2);
-  // ribs radiating from the base centre, their rounded tips scalloping the rim
-  for (a = [22, 49, 76, 104, 131, 158]) {
-    tip = [-4.2 + 6.6 * cos(a), -0.4, 28.5 + 8.4 * sin(a)];
-    limb([-4.2, -0.4, 28.8], tip, 1.1, 2.6, pink);
+  slab(crestPts, 4, crest, 1.2);
+  color(pinkDk) intersection() {
+    slab(crestPts, 4.35, pinkDk, 1.2, 0.6);
+    rotate([90, 0, 0]) linear_extrude(height = 12, center = true) for (t = crestRibs) {
+      d = t - [-4, 27.8];
+      n = [-d[1], d[0]] / norm(d) * 0.28;
+      polygon([[-4, 27.8] + n, t + n, t - n, [-4, 27.8] - n]);
+    }
   }
 }
 
