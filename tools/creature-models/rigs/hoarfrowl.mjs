@@ -1,42 +1,65 @@
-// Hoarfrowl's rig: a standing snowy owl with tufted ears, long folded wings, a short tail fan and a curl of frosty
-// breath off its beak. Numbers are scad/hoarfrowl.scad's (the pre sprite-accuracy model: re-rig when its new model
-// lands).
+// Hoarfrowl's rig: a standing snowy owl with feather-tuft ears, long wings hanging in front of its sides, a short
+// tail fan and a curl of frosty breath off its beak. Numbers are scad/hoarfrowl.scad's.
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
-import { any, blob, ell, limb, pair, petal, pick, spike } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
+import { any, ell, limb, pair, petal, pick, ppFrame, slab, inFrame } from './lib/biped.mjs';
+import { blinks, eyeKit } from './lib/face.mjs';
+import { near, rot, subFrame } from './lib/geo.mjs';
 
-const WHITE = [0.94, 0.96, 1];
-const BREATH = [[-4.5, -9.5, 23.8, 0.9], [-7.5, -10, 24.5, 1.3], [-10.2, -9.5, 26.5, 1.2], [-11.4, -8.8, 29, 1.0], [-10.6, -8.2, 31, 0.7]];
+const WHITE = [0.93, 0.97, 0.98];
+const NAVY = [0.24, 0.25, 0.41];
+const FROST = [0.78, 0.9, 0.97];
 
-const eyeL = { side: 'L', at: [3.4, -7.0, 25.6], size: 1.9, yaw: -20 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: WHITE });
+// the head: a superellipse lathe squeezed to 0.88 front to back
+const HZ = 29.8;
+function headD([x, y, z]) {
+  const t = (z - HZ) / 7.4;
+  const e = t < 0 ? 2.3 : 2.8;
+  return ((Math.hypot(x, y / 0.88) / 9.3) ** e + Math.abs(t) ** e) ** (1 / e);
+}
+const WING = [[4.5, 23.4], [6.5, 23.7], [9, 23.2], [10.7, 21.5], [12.3, 19], [13.5, 16.5], [14.2, 13], [15.3, 10], [14.8, 7.5],
+  [14.2, 1.7], [12.5, 3.0], [10.5, 3.0], [8, 3.5], [6.6, 4.8], [6.5, 7], [5, 12], [3.3, 14.5], [2.7, 16], [2.5, 18.5], [3, 21]];
+// wingFrame(): rotate([0, 0, 38]) translate([-1, -7, 0])
+const WING_F = subFrame(rot([0, 0, 38], [-1, -7, 0]), [0, 0, 38]);
+const PP = ppFrame(0);
+const BREATH = [[-6.8, -6.5, 23.9, 1.2], [-8.6, -6.3, 23.9, 1.9], [-11.0, -6.1, 24.0, 2.1], [-13.2, -5.9, 25.0, 1.8],
+  [-14.6, -5.6, 26.8, 1.4], [-14.2, -5.4, 28.4, 1.15], [-12.8, -5.1, 29.2, 1.0], [-11.7, -4.9, 30.3, 0.8], [-12.1, -4.7, 31.4, 0.55]];
+
+// the eyes sit on the head's surface: rim 2.2 x 0.9 x 2.15
+const face = eyeKit({
+  eyes: [
+    { side: 'L', at: [5.85, -5.85, 27.7], size: 2.2, yaw: 34, flat: 0.41, squash: 0.55 },
+    { side: 'R', at: [-2.05, -7.6, 27.7], size: 2.2, yaw: -10, flat: 0.41, squash: 0.55 },
+  ],
+  skin: WHITE,
+});
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [3.6, -1.6, 3]),
+  ...pair('leg*', 'root', [4.5, -1.2, 4.5]),
   { name: 'body', parent: 'root', at: [0, 0, 4] },
-  { name: 'head', parent: 'body', at: [0, 0, 18] },
-  ...pair('ear*', 'head', [4.8, 0, 29.8]),
-  { name: 'breath', parent: 'head', at: BREATH[0].slice(0, 3) },
-  ...pair('wing*', 'body', [8.6, 1.5, 21]),
+  { name: 'head', parent: 'body', at: [0, 0, 22] },
+  ...pair('ear*', 'head', [5.6, -0.4, 33.2]),
+  { name: 'breath', parent: 'head', at: PP.world(BREATH[0].slice(0, 3)) },
+  ...pair('wing*', 'body', [7.5, -3, 22]),
   { name: 'tail1', parent: 'body', at: [0, 6.5, 5.5] },
   ...face.joints,
 ];
 
 const parts = [
-  ['leg*', any(ell([2.6, 2.8, 2.4], [3.6, -1.6, 2.4]), ell([3, 3, 1.6], [3.6, -4.5, 0.8]))],
-  ['body', blob([[[9, 8, 10], [0, 0.5, 13]], [[7.5, 7, 6], [0, 0, 6]]])],
-  ['head', any(blob([[[8, 7.2, 6.8], [0, 0, 25.5]], [[8.2, 7.4, 4.5], [0, 0.4, 19.5]]]), ell([3.6, 1.6, 3.6], [3.4, -6, 25.6]),
-    ell([3.6, 1.6, 3.6], [-3.4, -6, 25.6]), limb([0, -7.4, 24.4], [0, -8.6, 22.6], 1, 0.3), ell([2.6, 1, 1.4], [0, -6.9, 28.4]))],
-  ['ear*', any(limb([4.8, 0, 29.8], [7.4, 0.3, 35.5], 1.8, 0.4), limb([4.8, 0, 29.8], [5.4, 0.2, 33], 1.8, 0.4))],
-  ['breath', any(...BREATH.slice(1).map((b, i) => limb(BREATH[i].slice(0, 3), b.slice(0, 3), BREATH[i][3], b[3])), ell([1.2, 1.2, 1.2], [-12.6, -9, 32.4]),
-    ell([1, 1, 1], [-9, -10.5, 30.6]))],
-  ['wing*', any(petal([3.2, 5.5, 9], [8.6, 1.5, 14], [0, -8, 0]),
-    ...[0, 1, 2, 3, 4].flatMap((i) => [petal([1.4, 1.6, 6], [9.2 + i * 0.25, -1.5 + i * 1.6, 6.5 - i * 0.4], [0, -8 - i * 2, 0]),
-      spike([9.6 + i * 0.25, -1.5 + i * 1.6, 2.8 - i * 0.4], [0.3, 0, -2.2], 0.9)]))],
-  ['tail1', any(...[-25, 0, 25].flatMap((a) => { const s = Math.sin((a * Math.PI) / 180); return [petal([1.6, 0.9, 4], [s * 2.2, 7.5, 4.5], [-50, a, 0]), spike([s * 3.2, 10, 2.2], [s * 0.5, 1.2, -1.6], 0.9)]; }))],
+  ['leg*', ell([2.6, 2.6, 2.9], [4.54, -1.21, 3.6])],
+  ['body', ell([8, 7.5, 10.5], [0, 0, 12.5])],
+  ['head', any(headD, limb([0.5, -7.1, 25.7], [0.6, -8.1, 23.7], 1.25, 0.3))],
+  ['ear*', limb([5.6, -0.4, 33.2], [9.2, 5.0, 40.3], 2.2, 0.5)],
+  ['wing*', inFrame(WING_F, slab(WING, 3.6, 1.4))],
+  ['tail1', any(...[-25, 0, 25].map((a) => petal([1.6, 0.9, 4], [Math.sin((a * Math.PI) / 180) * 2.2, 7.2, 4.5], [-50, a, 0])))],
 ];
+
+function assign(c, rgb) {
+  if (near(rgb, FROST)) return 'breath';
+  if (near(rgb, NAVY)) return c[2] < 4 ? (c[0] >= 0 ? 'legL' : 'legR') : 'head';
+  return pick(c, parts);
+}
 
 // the breath curls and fades in and out; the ear tufts twitch
 const puff = (u, cycles = 1, amp = 1) => {
@@ -90,4 +113,4 @@ clips.idle_sigh = {
   },
 };
 
-export default rigDef({ joints, assign: (c) => pick(c, parts), extras: face.extras, clips });
+export default rigDef({ joints, assign, extras: face.extras, clips });

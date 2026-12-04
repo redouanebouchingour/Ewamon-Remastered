@@ -1,93 +1,141 @@
-// Hoarfrowl: a standing snowy owl. White plumage with icy-blue chevron bands on chest and back, amber eyes ringed in
-// frost-blue, tufted ears, a navy beak and talons, long folded wings with blue diamond spots and blue flight feathers,
-// and a puff of frosty breath at its side.
+// Hoarfrowl: a standing snowy owl with a glare. Checklist off the sheet (sheet x as read; the head's centre is at 0):
+//   head: wide rounded-square owl head x -8.6..9, z 22.3..36.7, flat-ish top, white [0.93, 0.97, 0.98].
+//   face: turned about 15 deg towards +X. Eyes amber [0.89, 0.69, 0.19] with a black upright pupil, a small highlight
+//     and a thick black lid sloping down towards the beak (a glare); far eye (-5.4, 27.7), near eye (2.1, 27.7), about
+//     4.4 across. Each eye sits in a facial disc: a light blue inner ring and a blue outer ring (radius ~4).
+//   beak: navy [0.24, 0.25, 0.41] diamond pointing down, (-2.8, 25), 2.4 x 3.1.
+//   forehead: a light blue V (-4.3, 33.8) .. (-3, 30.8) .. (0.8, 34).
+//   ears: feather tufts, white with a light blue lining; far one straight up to (-5.2, 40), near one up and out to
+//     (11, 40).
+//   chest: two jagged blue W bands, z 17..21.5 (light blue, broad) and z 12.5..15.5 (blue, thin); the back has the same.
+//   wings: long, hanging from the shoulders and flaring out at the bottom (near wing x 2.5..15.3, z 1.7..23.7): white
+//     coverts with three slanted blue streaks, light blue primaries with blue feather lines below z ~14.
+//   legs: white feathered stubs, navy talons (three a foot), feet at sheet -4.75 and 3.25.
+//   breath: a pale frosty curl off the beak to the viewer's left (x -16..-5, z 22.5..33.5) with a few flakes.
 include <lib.scad>
 
-white = [0.94, 0.96, 1];
-ice = [0.72, 0.84, 0.95];
-iceDk = [0.45, 0.62, 0.85];
-amber = [0.92, 0.62, 0.1];
-navy = [0.18, 0.24, 0.42];
+white = [0.93, 0.97, 0.98];
+ice = [0.54, 0.8, 0.93];
+iceMid = [0.42, 0.7, 0.86];
+iceDk = [0.31, 0.61, 0.79];
+amber = [0.89, 0.69, 0.19, NOGLOW];
+navy = [0.24, 0.25, 0.41];
+ink = [0.06, 0.1, 0.18];
+frost = [0.78, 0.9, 0.97];
 
-// Body: a big upright egg.
-blob([[[9, 8, 10], [0, 0.5, 13]], [[7.5, 7, 6], [0, 0, 6]]], white);
-// Chevron bands (zig-zag rows of little blue points) across chest and back.
-// Surface of the body egg at (x, z) on the front (dir 1) or back (dir -1).
-function surf(x, z, dir) = -dir * 8 * sqrt(max(0.02, 1 - pow(x / 9, 2) - pow((z - 13) / 10, 2)));
-module chevrons(z, dir) {
-  for (x = [-6 : 2 : 6]) {
-    y = surf(x, z, dir) - dir * 0.15;
-    color(iceDk) hull() {
-      translate([x - 1, y, z + 0.5]) sphere(0.3, $fn = 8);
-      translate([x + 1, surf(x + 1, z, dir) - dir * 0.15, z + 0.5]) sphere(0.3, $fn = 8);
-      translate([x, y, z - 1.1]) sphere(0.25, $fn = 8);
+HZ = 29.8;
+// The head: a superellipse lathe, a little flatter on top, squeezed front to back.
+HEAD = [for (i = [1 : 23]) let(t = -1 + i / 12, e = t < 0 ? 2.3 : 2.8) [9.3 * pow(1 - pow(abs(t), e), 1 / e), HZ + 7.4 * t]];
+module headShape(k = 1, c = white) {
+  translate([0, 0, HZ]) scale([k, 0.88 * k, k]) translate([0, 0, -HZ]) lathe(concat([[0.01, HZ - 7.4]], HEAD, [[0.01, HZ + 7.4]]), c, fn = 36);
+}
+module bodyShape(k = 1, c = white) { color(c) translate([0, 0, 12.5]) scale([8, 7.5, 10.5] * k) sphere(1, $fn = 32); }
+// Sheet-drawn strokes and outlines as prisms along the view.
+module sprism(pts) { pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) polygon(pts); }
+module sstroke(pts, w) {
+  pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true)
+    for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) circle(w / 2, $fn = 8); translate(pts[i + 1]) circle(w / 2, $fn = 8); }
+}
+module frontHalf() { pp(0) translate([-60, -60, -10]) cube([120, 62, 70]); }
+
+// Body with the chest bands (the prism runs through, so the back gets the same bands).
+bodyShape();
+color(ice) intersection() { bodyShape(1.012, ice); sstroke([[-6.6, 21.4], [-3.5, 17.3], [-1.5, 20.3], [0.3, 18.6], [2.8, 21.3]], 1.5); }
+color(iceMid) intersection() { bodyShape(1.015, iceMid); sstroke([[-5.8, 15], [-3.8, 12.6], [-2.2, 14.1], [-0.4, 13.0], [1.3, 15.5], [2.9, 14]], 0.9); }
+
+// Head with the forehead V.
+headShape();
+color(ice) intersection() {
+  headShape(1.012, ice);
+  sprism([[-4.8, 33.7], [-3.0, 30.5], [1.2, 33.7], [0.5, 34.3], [-3.0, 31.7], [-4.0, 34.0]]);
+  frontHalf();
+}
+
+// Eyes: placed on the head's surface (near eye at the +X side), each in a facial disc of two rings.
+// [x, y, z, yaw, inner side (-1: the beak is towards -x in the eye's frame)]
+EYES = [[5.85, -5.85, 27.7, 34, -1], [-2.05, -7.6, 27.7, -10, 1]];
+for (e = EYES) translate([e[0], e[1], e[2]]) rotate([0, 0, e[3]]) {
+  // the rings: annuli along the eye's axis, cut to the head's shell
+  for (r = [[3.4, 4.2, iceDk], [2.6, 3.25, ice]]) color(r[2]) intersection() {
+    translate([0, 0, 0]) rotate([0, 0, -e[3]]) translate([-e[0], -e[1], -e[2]]) headShape(1.012, r[2]);
+    rotate([90, 0, 0]) difference() { cylinder(r = r[1], h = 12, center = true, $fn = 32); cylinder(r = r[0], h = 13, center = true, $fn = 32); }
+    translate([-10, -20, -10]) cube([20, 20, 20]);
+  }
+  color(ink) scale([2.2, 0.9, 2.15]) sphere(1, $fn = 18);                                  // rim
+  color(amber) translate([0, -0.25, -0.05]) scale([1.85, 0.8, 1.8]) sphere(1, $fn = 18);  // iris
+  color(ink) translate([0.3 * -e[4], -0.6, -0.1]) scale([0.62, 0.5, 1.3]) sphere(1, $fn = 12); // pupil
+  color("white") translate([-0.75 * -e[4], -0.98, 0.65]) scale([0.38, 0.12, 0.28]) sphere(1, $fn = 8); // highlight
+  // the glaring lid: the top of the eye, its edge sloping down towards the beak
+  color(ink) intersection() {
+    scale([2.35, 1.0, 2.3]) sphere(1, $fn = 18);
+    rotate([0, e[4] * 22, 0]) translate([-5, -5, 0.75]) cube(10);
+  }
+}
+
+// Beak: a navy diamond pointing down.
+color(navy) hull() {
+  translate([0.5, -7.1, 25.7]) scale([1.2, 1.0, 1.25]) sphere(1, $fn = 12);
+  translate([0.6, -8.1, 23.7]) sphere(0.3, $fn = 8);
+}
+
+// Ear tufts: flat feather leaves from the head's top corners, sweeping up, out and back; light blue lining in front.
+mirror_x() {
+  color(white) hull() {
+    translate([5.6, -0.4, 33.2]) scale([2.9, 1.1, 1.7]) sphere(1, $fn = 12);
+    translate([7.8, 2.4, 37.0]) scale([1.7, 0.7, 1.3]) sphere(1, $fn = 10);
+    translate([9.2, 5.0, 40.3]) sphere(0.3, $fn = 8);
+  }
+  color(ice) hull() {
+    translate([6.6, -1.2, 33.6]) scale([1.9, 0.5, 1.1]) sphere(1, $fn = 10);
+    translate([8.6, 2.5, 37.8]) sphere(0.25, $fn = 8);
+  }
+}
+
+// Wings: a pillow traced off the near wing, its plane turned 38 deg (so the mirrored far wing shows as narrow as the
+// art draws it) and set in front of the body side; mirrored for the far one. White coverts with three slanted streaks, light blue primaries with feather lines.
+WING = [[4.5, 23.4], [6.5, 23.7], [9, 23.2], [10.7, 21.5], [12.3, 19], [13.5, 16.5], [14.2, 13], [15.3, 10], [14.8, 7.5],
+        [14.2, 1.7], [12.5, 3.0], [10.5, 3.0], [8, 3.5], [6.6, 4.8], [6.5, 7], [5, 12], [3.3, 14.5], [2.7, 16], [2.5, 18.5],
+        [3, 21]];
+PRIM = [[2, 14.6], [5, 12.6], [6.5, 14.4], [7.5, 13.2], [8.5, 14.6], [10, 13.3], [11, 14.6], [12.5, 13.4], [13.4, 14.4],
+        [16, 14], [16, 0], [2, 0]];
+// the wing's frame: outline x = sheet x (to within 0.1 unit for the near wing), the plane 7 in front of the centre
+module wingFrame() { rotate([0, 0, 38]) translate([-1, -7, 0]) children(); }
+module wingShape(k = 0, c = white) { wingFrame() slab(WING, 3.2 + k, c, inset = 1.4, grow = 0.45 + k / 2); }
+mirror_x() {
+  wingShape();
+  color(ice) intersection() { wingShape(0.25, ice); wingFrame() rotate([90, 0, 0]) linear_extrude(height = 20, center = true) polygon(PRIM); }
+  color(iceDk) intersection() {
+    wingShape(0.4, iceDk);
+    wingFrame() rotate([90, 0, 0]) linear_extrude(height = 20, center = true) union() {
+      for (l = [[[6.3, 12.3], [8.6, 4]], [[8.9, 12.8], [10.9, 3.4]], [[11.4, 13], [13.1, 3.4]], [[13.6, 12.6], [14.5, 4.5]]])
+        hull() { translate(l[0]) circle(0.3, $fn = 6); translate(l[1]) circle(0.3, $fn = 6); }
+      for (s = [[5.4, 16.6], [8.2, 16.5], [10.8, 16.8]])
+        hull() { translate(s + [-0.6, 0.9]) circle(0.38, $fn = 6); translate(s + [0.6, -0.9]) circle(0.38, $fn = 6); }
     }
   }
 }
-chevrons(17.0, 1);
-chevrons(12, 1);
-chevrons(16.2, -1);
-chevrons(10.5, -1);
 
-// Head: broad and round, sitting low on the shoulders.
-blob([[[8, 7.2, 6.8], [0, 0, 25.5]], [[8.2, 7.4, 4.5], [0, 0.4, 19.5]]], white);
-// Facial disc: two pale ice cups for the eyes.
-mirror_x() {
-  color(ice) translate([3.4, -6, 25.6]) rotate([0, 0, -20]) scale([3.3, 1.2, 3.3]) sphere(1, $fn = 24);
-  color(white) translate([3.4, -6.4, 25.6]) rotate([0, 0, -20]) scale([2.7, 1.2, 2.7]) sphere(1, $fn = 24);
-  eye([3.4, -7.0, 25.6], 1.9, iris = amber, pupil = [0.08, 0.06, 0.04], sclera = iceDk, yaw = -20);
-  // Frowning brow ridge.
-  color(ice) translate([3.2, -7, 28.4]) rotate([0, -18, -20]) scale([2.6, 0.8, 0.6]) sphere(1, $fn = 14);
-}
-// Frost-blue V mark on the forehead.
-color(iceDk) translate([0, -6.9, 28.4]) rotate([90, 0, 0]) linear_extrude(0.6, center = true) polygon([[-2.2, 1], [0, -1.4], [2.2, 1], [1.4, 1], [0, -0.3], [-1.4, 1]]);
-// Hooked navy beak.
-color(navy) hull() {
-  translate([0, -7.4, 24.4]) scale([0.9, 0.8, 1]) sphere(1, $fn = 12);
-  translate([0, -8.6, 22.6]) sphere(0.3, $fn = 8);
-}
-// Ear tufts: feathered horns, white with blue cores.
-mirror_x() {
-  color(white) hull() {
-    translate([4.8, 0, 29.8]) scale([2.6, 1.0, 1.6]) sphere(1, $fn = 14);
-    translate([7.4, 0.3, 35.5]) scale([0.4, 0.3, 0.4]) sphere(1, $fn = 8);
-    translate([5.4, 0.2, 33]) scale([0.4, 0.3, 0.4]) sphere(1, $fn = 8);
-  }
-  color(ice) hull() {
-    translate([5.4, -0.8, 30.5]) scale([1.2, 0.4, 1]) sphere(1, $fn = 10);
-    translate([6.8, -0.5, 34]) sphere(0.2, $fn = 8);
-  }
-}
-
-// Wings: folded long down the sides, white coverts with blue diamond spots and blue-edged flight feathers.
-module wing() {
-  petal([3.2, 5.5, 9], [8.6, 1.5, 14], [0, -8, 0], white);
-  for (q = [[11.3, -1.5, 17], [11.6, 1, 16.5], [11.5, 3.5, 15.5], [11.6, 0, 13.5], [11.4, -2.5, 14]])
-    color(iceDk) translate(q) rotate([0, 82, 0]) scale([1.0, 0.6, 0.4]) rotate([0, 0, 45]) cube(1.6, center = true);
-  for (i = [0 : 4]) {
-    petal([1.4, 1.6, 6], [9.2 + i * 0.25, -1.5 + i * 1.6, 6.5 - i * 0.4], [0, -8 - i * 2, 0], i % 2 == 0 ? ice : white);
-    spike([9.6 + i * 0.25, -1.5 + i * 1.6, 2.8 - i * 0.4], [0.3, 0, -2.2], 0.9, 0.1, iceDk);
-  }
-}
-mirror_x() wing();
-// Tail: short blue-tipped fan at the back.
+// Tail: a short fan at the back.
 for (a = [-25, 0, 25]) {
-  petal([1.6, 0.9, 4], [sin(a) * 2.2, 7.5, 4.5], [-50, a, 0], white);
-  spike([sin(a) * 3.2, 10, 2.2], [sin(a) * 0.5, 1.2, -1.6], 0.9, 0.1, iceDk);
+  petal([1.6, 0.9, 4], [sin(a) * 2.2, 7.2, 4.5], [-50, a, 0], white);
 }
 
-// Feathered legs, navy talons.
-mirror_x() {
-  ell([2.6, 2.8, 2.4], [3.6, -1.6, 2.4], white);
-  for (a = [-30, 0, 30])
-    spike([3.6 + sin(a) * 1.6, -3.8, 1.1], [sin(a) * 0.9, -1.8, -1], 0.6, 0.05, navy);
+// Feathered legs and navy talons.
+mirror_x() translate([4.6, -1.5, 0]) rotate([0, 0, 12]) {
+  color(white) translate([0, 0.3, 3.6]) scale([2.6, 2.6, 2.9]) sphere(1, $fn = 16);
+  for (a = [-35, 0, 35]) limb([sin(a) * 1.3, -1.3 - cos(a) * 0.4, 1.6], [sin(a) * 2.1, -2.4 - cos(a) * 0.6, 0.3], 0.6, 0.2, navy);
 }
 
-// Frosty breath puff curling off the beak to the viewer's left.
-breath = [[-4.5, -9.5, 23.8, 0.9], [-7.5, -10, 24.5, 1.3], [-10.2, -9.5, 26.5, 1.2], [-11.4, -8.8, 29, 1.0], [-10.6, -8.2, 31, 0.7]];
-for (i = [0 : len(breath) - 2]) color(ice) hull() {
-  translate([breath[i][0], breath[i][1], breath[i][2]]) sphere(breath[i][3], $fn = 12);
-  translate([breath[i + 1][0], breath[i + 1][1], breath[i + 1][2]]) sphere(breath[i + 1][3], $fn = 12);
+// Frosty breath: a puffy curl of overlapping puffs off the beak towards the viewer's left, authored on the sheet
+// (x, depth, z, radius), and a few flakes.
+BREATH = [[-6.8, -6.5, 23.9, 1.2], [-8.6, -6.3, 23.9, 1.9], [-11.0, -6.1, 24.0, 2.1], [-13.2, -5.9, 25.0, 1.8],
+          [-14.6, -5.6, 26.8, 1.4], [-14.2, -5.4, 28.4, 1.15], [-12.8, -5.1, 29.2, 1.0], [-11.7, -4.9, 30.3, 0.8],
+          [-12.1, -4.7, 31.4, 0.55]];
+pp(0) {
+  for (i = [0 : len(BREATH) - 2]) color(frost) hull() for (b = [BREATH[i], BREATH[i + 1]])
+    translate([b[0], b[1], b[2]]) scale([1, 0.6, 0.9]) sphere(b[3], $fn = 12);
+  // soft bumps along the cloud's underside
+  for (b = [[-9.6, -6.2, 22.6, 1.4], [-12.4, -6.0, 23.2, 1.3]]) color(frost) translate([b[0], b[1], b[2]]) scale([1, 0.6, 0.9]) sphere(b[3], $fn = 12);
+  for (f = [[-13.2, -4.4, 33, 0.45], [-11, -4.6, 32.6, 0.35], [-9.6, -4.8, 32.3, 0.3], [-15.8, -5, 29.6, 0.4]])
+    color(frost) translate([f[0], f[1], f[2]]) sphere(f[3], $fn = 8);
 }
-color(white) translate([-12.6, -9, 32.4]) sphere(0.45, $fn = 8);
-color(white) translate([-9, -10.5, 30.6]) sphere(0.35, $fn = 8);

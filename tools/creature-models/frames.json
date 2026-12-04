@@ -78,7 +78,7 @@
   "gustling": {"height":41.0588,"minZ":0.0969,"cx":0.4965,"cy":3.3959,"size":[26.4906,25.4679,41.0588],"triangles":7854},
   "gustuff": {"height":42.2458,"minZ":-0.5415,"cx":0,"cy":-0.4179,"size":[38.3682,51.5325,42.2458],"triangles":22452},
   "hexroach": {"height":40.7325,"minZ":-0.0039,"cx":2.9905,"cy":3.6129,"size":[50.3316,61.123,40.7325],"triangles":19740},
-  "hoarfrowl": {"height":36.8831,"minZ":-1.0135,"cx":-0.3422,"cy":0.0121,"size":[25.3471,22.5357,36.8831],"triangles":14276},
+  "hoarfrowl": {"height":40.4504,"minZ":0.1268,"cx":0,"cy":-1.3914,"size":[32.341,23.4098,40.4504],"triangles":11318},
   "hollowmane": {"height":40.0988,"minZ":0.0288,"cx":0,"cy":1.6003,"size":[44.3103,33.5488,40.0988],"triangles":24192},
   "hollowmane_rage": {"height":40.1722,"minZ":0.0392,"cx":0,"cy":1.6995,"size":[46.5959,33.7472,40.1722],"triangles":24806},
   "hollowolf": {"height":43.3967,"minZ":-0.8244,"cx":0.0879,"cy":2.2006,"size":[36.1221,26.0642,43.3967],"triangles":22188},
