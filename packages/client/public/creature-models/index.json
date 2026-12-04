@@ -1015,12 +1015,12 @@
     },
     "zenryu": {
       "url": "zenryu.rig.glb",
-      "bytes": 207320,
+      "bytes": 234836,
       "rig": true
     },
     "zenryu_majin": {
       "url": "zenryu_majin.rig.glb",
-      "bytes": 218984,
+      "bytes": 265852,
       "rig": true
     }
   }
