@@ -44,7 +44,7 @@
   "cryptorb": {"root":0,"body":8332,"core":1068,"ring":1086,"bits":2172},
   "darkone": {"root":0,"body":6111,"head":1693,"wisp1":280,"wisp2":159,"armL":113,"handL":1837,"armR":112,"handR":1837,"tail1":1610,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "darkyon": {"root":0,"body":16427,"head":2120,"wisp1":2078,"armL":320,"handL":892,"armR":182,"handR":539,"core":1022,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2},
-  "devourest": {"root":0,"body":3646,"core":225,"head":1616,"eyes":186,"mouth":204,"wingL":3114,"wingR":3114,"armL":443,"handL":678,"armR":442,"handR":678,"tail1":161,"tail2":159,"tail3":114,"tail4":64,"tail5":46},
+  "devourest": {"root":0,"body":3190,"core":780,"head":1867,"eyes":202,"mouth":140,"wingL":979,"wingR":979,"armL":475,"handL":626,"armR":476,"handR":626,"tail1":405,"tail2":212,"tail3":122,"tail4":129,"tail5":66,"tail6":102},
   "dreadmaw": {"root":0,"legL":980,"legR":1003,"body":1828,"head":3370,"jaw":853,"armL":8,"armR":192,"tail1":1561,"tail2":1625,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "dreambud": {"root":1261,"body":8295,"eyes":969,"moon":835,"stars":980},
   "dunescale": {"root":0,"legFL":2423,"legFR":2423,"legBL":2073,"legBR":2067,"body":6638,"head":2904,"eyeL":619,"eyeR":617,"earL":399,"earR":395,"tail1":1353,"tail2":827,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},

@@ -1,27 +1,39 @@
-// Devourest: Malice grown into a horned indigo wraith with feathered violet wings, a glowing pink chest sigil and
-// a wicked yellow grin.
+// Devourest: Malice grown into a horned indigo wraith with big pink-rimmed wings, a glowing pink chest sigil and a
+// wicked yellow grin.
+// Checklist (front sheet, units of 40):
+//   head     a rounded dome sheet x -7.9..2.9, z 24..35.8, leaning a little to the viewer's left; built in its own
+//            frame, turned 22 deg so the face sits where the art has it.
+//   horns    left one straight up with a little hook (tip sheet (-6, 39.9)); right one up, then hooked out to the
+//            right (tip (5.7, 39.3)).
+//   face     two angry slanted yellow crescents, sheet (-6.1, 29.8) and (-1.2, 30.1), inner corners low; a wide
+//            lopsided yellow grin sheet x -5.8..0, z 25.6..28.1.
+//   torso    an indigo egg z 4..24, sheet x -7..4.2; a glowing pink teardrop sigil (-5.2..0.3, z 11.5..22.3) with a
+//            white-pink core, four pink curls round it; curls on the back too.
+//   arms     long, from the shoulders down and out to hands at sheet (-12.5, 10) and (10, 10), the hands fading to
+//            pink with frayed claws to z 7.
+//   tail     the egg's bottom runs into a thick S tail to the right, hooking down to z 0, then a thin curl to (13, 5).
+//   wings    flat, from behind the shoulders to sheet x +-20, tips at z 39.5, three points on the trailing edge; dark
+//            indigo inside a wide pink rim with a light edge, a pink curl at each root.
 include <lib.scad>
 
-body = [0.2, 0.15, 0.32];
-bodyHi = [0.3, 0.22, 0.45];
-wingDk = [0.3, 0.2, 0.5];
-wingMid = [0.62, 0.36, 0.8];
-wingEdge = [1, 0.55, 0.92];
-glow = [1, 0.92, 0.55];
-sigil = [1, 0.5, 0.92];
-sigilCore = [1, 0.85, 0.97];
-swirl = [0.78, 0.4, 0.8];
+body = [0.24, 0.21, 0.41];
+handC = [0.62, 0.36, 0.68];
+claw = [0.9, 0.6, 0.86, NOGLOW];
+wingDk = [0.27, 0.21, 0.44];
+wingPink = [0.74, 0.42, 0.72, NOGLOW];
+wingEdge = [0.96, 0.72, 0.92, NOGLOW];
+yellow = [0.95, 0.9, 0.64, GLOW];
+sigil = [0.91, 0.62, 0.86, NOGLOW];
+sigilCore = [0.99, 0.88, 0.98, GLOW];
+swirl = [0.8, 0.5, 0.8, NOGLOW];
 
-// Shape (2D children, drawn in x/z around (0,0) at offset o) projected along -Y (or +Y with back = true) onto an
-// ellipsoid of radii r at c: a thin shell of the ellipsoid cut by the extruded shape, so it hugs the surface.
+// Shape (2D children in x/z, at offset o) projected along -Y (or +Y with back = true) onto an ellipsoid of radii r at
+// c: a thin shell of the ellipsoid cut by the extruded shape, so it hugs the surface.
 module paint(r, c, o, grow = 0.05, back = false) {
   intersection() {
     translate(c) difference() { scale(r * (1 + grow)) sphere(1, $fn = 40); scale(r * 0.97) sphere(1, $fn = 40); }
     translate([o[0], c[1], o[1]]) rotate([back ? -90 : 90, 0, 0]) linear_extrude(r[1] * 2) children();
   }
-}
-module crescent(r, off, ri) {
-  difference() { circle(r, $fn = 24); translate(off) circle(ri, $fn = 24); }
 }
 // Swirl mark: a thick spiral polyline.
 module curl(s = 1, turns = 1.3) {
@@ -29,53 +41,69 @@ module curl(s = 1, turns = 1.3) {
     hull() { translate([r0 * cos(a0), r0 * sin(a0)]) circle(0.32 * s, $fn = 8); translate([r1 * cos(a1), r1 * sin(a1)]) circle(0.32 * s, $fn = 8); }
 }
 
-// Wispy lower body trailing to the ground.
-chain([[0, 0, 15], [0, 0.5, 10], [1.5, 1, 6], [3.5, 1.5, 3], [5, 1, 1.2], [6.5, 0.5, 1.4], [7, 0, 2.6]],
-      [7, 5.4, 3.6, 2.3, 1.4, 0.8, 0.5], body);
-// Torso: tall egg.
-torso = [8, 7, 9];
-torsoC = [0, 0, 21];
-ell(torso, torsoC, body);
-// Pink chest sigil: a glowing diamond with swirls either side.
-color(sigil) paint(torso, torsoC, [0, 22]) scale([1, 1.6]) rotate(45) square(4.4, center = true);
-color(sigilCore) paint(torso, torsoC, [0, 22], grow = 0.08) scale([1, 1.5]) circle(1.6, $fn = 16);
-color(sigil) paint(torso, torsoC, [0, 16]) scale([0.5, 1]) circle(2, $fn = 4);
-color(swirl) mirror_x() paint(torso, torsoC, [4.4, 23]) curl(0.85);
-color(swirl) mirror_x() paint(torso, torsoC, [4.6, 17.5]) mirror([0, 1]) curl(0.75);
-// The same swirls on the back.
-color(swirl) mirror_x() for (z = [17, 22.5, 27]) paint(torso, torsoC, [2.6, z], back = true) curl(0.7);
+// ---- Torso: an egg tapering into the tail.
+torso = [6.4, 5.6, 10.4];
+torsoC = [-0.5, 0, 14];
+color(body) translate(torsoC) scale(torso) sphere(1, $fn = 40);
+// The S tail: right from the bottom, hooking down to the ground, then a thin curl.
+TAIL = [[0.2, 0.3, 6], [4, 0.6, 5.4], [7.6, 0.8, 6.6], [9.5, 0.8, 4], [8.1, 0.8, 1.3], [10.4, 0.8, 1.1], [13.2, 0.8, 3.1],
+        [14.8, 0.8, 4.6], [14.1, 0.8, 5.6]];
+TAIL_R = [3.6, 2.4, 1.7, 1.4, 1.2, 0.7, 0.45, 0.3, 0.2];
+chain(TAIL, TAIL_R, body);
 
-// Long arms hanging out and down, their tips frayed into pink claws.
+// Pink chest sigil: a long teardrop diamond, its glowing core, the curls round it.
+color(sigil) paint(torso, torsoC, [0.5, 17.2]) scale(1.2) polygon([[0, 5.2], [3, 0.6], [0.9, -2.4], [0, -5.8], [-0.9, -2.4], [-3, 0.6]]);
+color(sigilCore) paint(torso, torsoC, [0.5, 17.4], grow = 0.08) scale([1, 1.6]) circle(1.7, $fn = 18);
+color(swirl) paint(torso, torsoC, [-3.6, 21.4]) mirror([1, 0]) curl(0.62);
+color(swirl) paint(torso, torsoC, [4.6, 21.4]) curl(0.62);
+color(swirl) paint(torso, torsoC, [-3.4, 13.2]) mirror([1, 0]) mirror([0, 1]) curl(0.6);
+color(swirl) paint(torso, torsoC, [4.4, 13.2]) mirror([0, 1]) curl(0.6);
+// The curls on the back.
+color(swirl) for (x = [-2.4, 1.6]) for (z = [14, 19.5]) paint(torso, torsoC, [x, z], back = true) curl(0.6);
+
+// ---- Arms hanging out and down, the hands fading to pink with frayed claws.
+ARM = [[5.2, 0, 22.4], [8.6, -0.4, 18.6], [11.6, -0.8, 14.4], [12.8, -1, 11.6]];
 mirror_x() {
-  chain([[6, 0, 26], [10, 0, 22], [12, -0.5, 16], [13, -0.5, 12]], [2.6, 2.2, 2.4, 2.6], body);
-  limb([13, -0.5, 12], [13.3, -0.5, 10.2], 2.6, 2.3, wingMid);
-  for (i = [-1.5 : 1 : 1.5]) spike([13 + i * 1.3, -0.5, 10.5], [i * 0.6, 0, -3.4], 0.8, 0.1, wingEdge);
-}
-
-// Head: a rounded dome sitting on the torso.
-head = [8, 7, 7.5];
-headC = [0, 0, 35];
-ell(head, headC, body);
-ell([4, 3, 3], [-2.5, -1, 40.5], bodyHi);
-// Curved horns sweeping up and outward.
-mirror_x() chain([[4, 0.5, 40.5], [6, 0.5, 44], [6.4, 0.6, 47], [8.4, 0.7, 48.8]], [1.8, 1.3, 0.9, 0.3], body);
-// Slanted, angry crescent eyes and a wide grin.
-color(glow) mirror_x() paint(head, headC, [3.2, 36.4]) rotate(18) scale([1.3, 0.85]) difference() { circle(2.3, $fn = 24); translate([0, 2.3]) square(4.6, center = true); }
-color(glow) paint(head, headC, [0, 31.5]) scale([1.4, 1]) crescent(3.4, [0, 1.8], 3.2);
-
-// Feathered wings: three overlapping violet plumes per side with pink edges, fanned out behind the shoulders.
-module plume(len, wid, ang) {
-  rotate([0, -ang, 0]) {
-    color(wingEdge) translate([len / 2 + 2, 0.15, 0]) scale([len / 2 + 1, 0.6, wid + 0.9]) sphere(1, $fn = 24);
-    color(wingMid) translate([len / 2 + 2, -0.2, 0]) scale([len / 2, 0.7, wid]) sphere(1, $fn = 24);
-    color(wingDk) translate([len / 2, -0.4, 0]) scale([len / 2.6, 0.7, wid * 0.8]) sphere(1, $fn = 20);
+  chain([for (i = [0 : 2]) ARM[i]], [2.7, 2.5, 2.4], body);
+  limb(ARM[2], ARM[3], 2.4, 2.2, handC);
+  ell([2.3, 2.1, 2.4], [12.9, -1, 11], handC);
+  for (i = [0 : 3]) {
+    a = -36 + i * 24;
+    limb([12.9 + 1.3 * sin(a), -1 - 0.9 * cos(a + 30), 10.2], [12.9 + 3.2 * sin(a), -1.2 - 1.3 * cos(a + 30), 5.8 + abs(i - 1.5) * 0.8], 1.1, 0.2, claw);
   }
 }
-mirror_x() translate([6, 4, 31]) rotate([0, 0, 10]) {
-  plume(19, 2.8, 58);
-  plume(18, 2.6, 40);
-  plume(16, 2.4, 22);
-  plume(13, 2.2, 5);
-  plume(10, 2, -12);
-  color(wingDk) scale([4, 1, 5]) sphere(1, $fn = 20);
+
+// ---- Wings: flat plates spread sideways behind the shoulders (outline read off the near wing, sheet to scad).
+WING = [[4.85, 20.1], [10.74, 20.3], [11.32, 21.4], [10.74, 23.6], [15.36, 23.6], [18.24, 25.1], [16.86, 25.8],
+        [15.36, 27], [19.75, 29.7], [21.25, 31.6], [21.25, 32.7], [18.59, 31.8], [17.32, 32], [21.36, 36.2],
+        [21.82, 39], [21.25, 39.4], [17.55, 36.8], [9.58, 34.2], [7.27, 32.3], [5.31, 27.1], [3.58, 25.5], [0.8, 24],
+        [1.2, 20.5]];
+WING_IN = [[5.98, 26.6], [9.58, 33.5], [15.24, 34], [13.51, 30.5], [16.05, 30.3], [15.36, 28.1], [12.82, 27.1],
+           [13.51, 24.4], [9.58, 24], [10.05, 21.8], [4.27, 20.8], [1, 21], [1, 24.5]];
+mirror_x() translate([0, 0.6, 1.4]) scale([1.12, 1, 1]) {
+  plate(WING, 0.5, 0.3, wingEdge);
+  plate(WING, 0.8, 0.3, wingPink, grow = -0.35);
+  plate(WING_IN, 1.1, 0.3, wingDk, grow = 0.2);
+  // the pink curl at the wing root, both faces
+  for (s = [-1, 1]) color(swirl) translate([7.4, s * 0.5, 23.6]) rotate([90, 0, 0]) linear_extrude(0.2, center = true) curl(0.5);
+}
+
+// ---- Head: built in its own frame, turned 22 deg (the face a little towards +X).
+HC = [-0.7, -1.5, 30];
+HT = 22;
+head = [5.4, 5, 6];
+module headFrame() translate(HC) rotate([0, 0, HT]) children();
+headFrame() {
+  color(body) scale(head) sphere(1, $fn = 36);
+  // Horns: the left one up with a small hook, the right one up and hooked out sideways.
+  chain([[-3.8, 0.5, 4.2], [-3.5, 0.5, 6.8], [-3, 0.5, 8.6], [-3.8, 0.5, 9.9]], [1.9, 1.3, 0.85, 0.35], body);
+  chain([[4, 0.5, 4.2], [4.4, 0.5, 6.8], [5.5, 0.5, 8.6], [7.5, 0.6, 9.3], [9, 0.6, 9.2]], [1.9, 1.25, 0.85, 0.45, 0.2], body);
+  // Angry slanted crescent eyes, inner corners low.
+  color(yellow) paint(head, [0, 0, 0], [2.8, 1.2], grow = 0.06)
+    scale(1.2) polygon([[-1.7, -0.5], [1.7, 1.4], [1.6, 0.3], [1, -0.6], [0, -1.2], [-1.2, -1.1]]);
+  color(yellow) paint(head, [0, 0, 0], [-2.8, 1.0], grow = 0.06)
+    scale(1.2) mirror([1, 0]) polygon([[-1.7, -0.5], [1.7, 1.4], [1.6, 0.3], [1, -0.6], [0, -1.2], [-1.2, -1.1]]);
+  // The wide lopsided grin.
+  color(yellow) paint(head, [0, 0, 0], [-0.6, 1.3], grow = 0.06)
+    scale([1.15, 1.25]) polygon([[-3.4, -2.6], [3, -2.4], [3.4, -1.9], [2.8, -3], [1.6, -3.9], [-0.4, -4.4], [-2, -4], [-3, -3.3]]);
 }
