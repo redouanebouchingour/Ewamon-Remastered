@@ -7,10 +7,12 @@
 //   cap        x -20.3..14.1, z 24.5..39.1   red-orange dome (M1 #cf3709), darker red rim band, a tan gill band
 //              under the rim (z 27..30 left, 24.5..27 right: the cap tilts down to +X and up at the front), yellow
 //              spots with paler cores (M2) all over the dome, front and back.
-//   head       x -17..5, z 17..30            charcoal (M0), huge, straight under the cap; snout to the front-left
-//              (-17..-11, z 19..24.5) with a light grey top; chin at z 17.
-//   eyes       near x -3.8..1.6, z 19.5..24.5; far x -13..-10, z 20..24.5   orange (GLOW) with dark pupils, angry:
-//              the brow's lower edge slants down to the nose.
+//   head       x -15..6, z 16.5..28          charcoal, a big round face under the cap (no snout), turned towards
+//              the viewer's left; a lighter grey mask over the face x -13..4, z 17.5..27; a short dark mouth line
+//              between the eyes at z 21.8.
+//   eyes       near x -3.8..0.6, z 19.9..24.6; far x -13.2..-10, z 20.5..24.6   tall orange ovals with a red rim,
+//              dark slit pupils on the nose side, a white glint, angry: brows slant down to the nose.
+//   gill       tan band under the red rim, thin at the front (z 28..29), hanging to z 23 left and z 21 right.
 //   torso      x -15..12, z 4..20            charcoal pear, widest at the hips.
 //   belly      x -8.2..2.4, z 5.1..15.3      orange oval (GLOW) with a pale yellow core x -7.6..0.6, z 5.7..14.5.
 //   arms       far x -15..-10 z 9..17 (hangs beside the chest, white claws at (-14, 10)); near x 3..10, z 7..20 with
@@ -25,11 +27,15 @@ include <lib.scad>
 
 body = [0.17, 0.17, 0.19];              // M0 (the big region's mean; the mid shade #36343c reads too pale)
 bodyHi = [0.40, 0.36, 0.34];            // M0 light shade: forearm patch, snout top, back patches
-capRed = [0.86, 0.24, 0.04, NOGLOW];    // M1 cap
+capRed = [0.92, 0.24, 0.03, NOGLOW];    // M1 cap
 capRim = [0.72, 0.05, 0.04, NOGLOW];    // M1 dark shade: the rim band
 gill = [0.66, 0.49, 0.30];              // tan underside (sampled from the art; the palette merged it into M0)
-spot = [0.99, 0.83, 0.26, NOGLOW];      // M2 spots
-spotCore = [1.00, 0.93, 0.49, NOGLOW];
+spot = [0.99, 0.60, 0.04, NOGLOW];      // M1 #fd8902: the splotches' orange
+spotCore = [1.00, 0.88, 0.40, NOGLOW];  // M2 pale yellow hearts
+gillDark = [0.24, 0.13, 0.08];          // the shadow line under the rim
+faceGrey = [0.34, 0.34, 0.39];          // M0 light: the face mask
+eyeRed = [0.72, 0.05, 0.04];            // M1 dark: the eyes' red rim
+mouthInk = [0.07, 0.06, 0.09];
 bellyOrange = [0.96, 0.38, 0.01, GLOW];
 bellyCore = [0.99, 0.87, 0.53, GLOW];
 flameRed = [0.82, 0.13, 0.04, NOGLOW];
@@ -60,46 +66,47 @@ corePts = [[-5.7, 14.5], [-4, 14.5], [-3.4, 13.2], [-2.4, 12.8], [-2, 10], [-1.2
 color(bellyOrange) intersection() { torso(0.35); prism(bellyOval); frontHalf(-2); }
 color(bellyCore) intersection() { torso(0.7); prism(corePts); frontHalf(-2); }
 
-// ---- head: huge, straight under the cap, turned 10 degrees towards the camera; snout to the front.
+// ---- head: a big round face (no snout), straight under the cap, turned 12 degrees towards the camera. The face is
+// a lighter grey mask; two tall orange eyes with a red rim sit high on it, glaring (brows down to the nose), the
+// pupils dark slits, a white glint; a short dark mouth line between them.
+headC = [0, -10, 22.5];
 module headShape(g = 0) {
   hull() {
-    translate([0, -13, 23.5]) scale([11.3 + g, 9.3 + g, 6.5 + g]) sphere(1, $fn = 36);
-    translate([0, -16, 22.5]) scale([8 + g, 8 + g, 4.5 + g]) sphere(1, $fn = 28);
+    translate(headC) scale([11 + g, 9 + g, 6.8 + g]) sphere(1, $fn = 40);
+    translate([0, -11.5, 19]) scale([8 + g, 7 + g, 3 + g]) sphere(1, $fn = 28);
   }
 }
-translate([0, -13, 0]) rotate([0, 0, 10]) translate([0, 13, 0]) {
-  color(body) headShape();
-  // Snout: a blunt wedge forward with a light grey top.
-  color(body) hull() {
-    translate([0, -19, 21.5]) scale([5.2, 4.2, 3.2]) sphere(1, $fn = 24);
-    translate([0, -15, 23]) scale([6.5, 3, 3.8]) sphere(1, $fn = 24);
-  }
-  color(bodyHi) translate([-0.5, -19.5, 24]) scale([3.2, 2.6, 0.7]) sphere(1, $fn = 16);
-  // Angry orange eyes: dark red inner iris, black slit pupil, a brow of skin hooding the top.
-  mirror_x() {
-    eye([7.4, -19.3, 22.4], 2.9, iris = eyeOrange, sclera = eyeOrange, pupil = ink, yaw = 30, lid = 0.36, lid_tilt = 28, lid_c = body, slit = 0.45, shine = true);
-  }
+module faceHalf() { translate([-30, -60, 10]) cube([60, 50, 25]); }
+maskPts = [[-13.4, 21.4], [-12.8, 25.4], [-10.2, 27.2], [-3.4, 27.2], [-0.6, 25.4], [3.4, 22.8], [3.8, 20], [0.8, 18.8], [-3, 18.4], [-6.4, 17.4], [-10.2, 18], [-12.8, 19.4]];
+mouthPts = [[-8.4, 21.5], [-4.2, 21.5], [-4.0, 22.1], [-8.4, 22.1]];
+color(body) translate(headC) rotate([0, 0, 12]) translate(-headC) headShape();
+color(faceGrey) intersection() { translate(headC) rotate([0, 0, 12]) translate(-headC) headShape(0.2); prism(maskPts); faceHalf(); }
+color(mouthInk) intersection() { translate(headC) rotate([0, 0, 12]) translate(-headC) headShape(0.4); prism(mouthPts); faceHalf(); }
+translate(headC) rotate([0, 0, 12]) mirror_x() {
+  eye([5.3, -7.05, -0.1], 2.35, iris = eyeOrange, sclera = eyeRed, pupil = ink, yaw = 24, lid = 0.24, lid_tilt = 26, lid_c = faceGrey, slit = 0.5, shine = true);
 }
 
-// ---- cap: a wide dome, tipped up at the front and down to +X, with a dark red rim band, a tan gill under it and
-// yellow spots. Dome centre on the sheet at x -3.1 (scad y -6.2).
+// ---- cap: a wide dome, tipped up at the front and down to +X, with a dark red rim band, a tan gill skirt that hangs
+// under the rim round the head (the wide tan band of the art) and soft orange splotches with pale yellow hearts.
+// Dome centre on the sheet at x -3.1 (scad y -6.2).
 capC = [0, -6.2, 27.5];
 module dome(rx, ry, rz, fn = 48) { scale([rx, ry, rz]) intersection() { sphere(1, $fn = fn); translate([-2, -2, 0]) cube(4); } }
 translate(capC) rotate([-8, 6, 0]) {
   color(capRed) dome(18, 15, 11.5);
   // Rim band: the lower 2.2 units of a slightly larger dome.
   color(capRim) intersection() { dome(18.3, 15.3, 11.6, 44); translate([-30, -30, -1]) cube([60, 60, 3.2]); }
-  // Gill: the tan underside, a flat lens that shows under the rim.
-  color(gill) translate([0, 0, -0.9]) scale([17.6, 14.6, 1.5]) sphere(1, $fn = 44);
-  // Spots: [azimuth from +X, elevation, radius]; the front ones placed where the sheet has them.
-  spots = [[-102, 51, 2.8], [-33, 46, 2.6], [-71, 37, 2.0], [-62, 80, 1.9], [-112, 22, 1.6], [-16, 12, 1.7], [-57, 15, 1.3],
-           [0, 7, 1.3], [-140, 40, 1.5], [100, 30, 2.3], [150, 42, 2.1], [60, 28, 2.0], [175, 15, 1.5], [125, 65, 1.9], [25, 20, 1.4], [-160, 65, 1.4]];
+  // Gill skirt: a tan bell under the rim, narrowing to the head; a dark line where it meets the rim.
+  color(gill) scale([1, 15 / 18, 1]) translate([0, 0, -4.8]) cylinder(h = 4.9, r1 = 11.6, r2 = 17.6, $fn = 44);
+  color(gillDark) scale([1, 15.2 / 18, 1]) translate([0, 0, -0.9]) cylinder(h = 0.9, r1 = 17.2, r2 = 18.1, $fn = 44);
+  // Splotches: [azimuth from +X, elevation, radius], laid flush on the dome (a sphere cut by a thin shell of it).
+  spots = [[-102, 51, 3.4], [-33, 46, 3.3], [-71, 37, 2.5], [-62, 80, 2.4], [-112, 22, 2.0], [-16, 12, 2.1], [-57, 15, 1.7],
+           [0, 7, 1.6], [-140, 40, 2.0], [100, 30, 2.9], [150, 42, 2.7], [60, 28, 2.5], [175, 15, 1.9], [125, 65, 2.4], [25, 20, 1.8], [-160, 65, 1.8]];
   for (s = spots) {
     az = s[0]; el = s[1]; r = s[2];
     n = [cos(el) * cos(az), cos(el) * sin(az), sin(el)];
     p = [18 * n[0], 15 * n[1], 11.5 * n[2]];
-    color(spot) translate(p) rotate(_dir_rot(n)) scale([r, r, 0.3 * r]) sphere(1, $fn = 14);
-    color(spotCore) translate(p + n * 0.25) rotate(_dir_rot(n)) scale([r * 0.55, r * 0.55, 0.3 * r]) sphere(1, $fn = 10);
+    color(spot) intersection() { dome(18.12, 15.12, 11.62, 40); translate(p) sphere(r, $fn = 12); }
+    color(spotCore) intersection() { dome(18.22, 15.22, 11.72, 40); translate(p) sphere(r * 0.62, $fn = 10); }
   }
 }
 
