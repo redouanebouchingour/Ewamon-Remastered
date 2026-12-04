@@ -55,7 +55,7 @@
     },
     "augurvane": {
       "url": "augurvane.rig.glb",
-      "bytes": 162368,
+      "bytes": 127568,
       "rig": true
     },
     "auroracle": {
@@ -205,7 +205,7 @@
     },
     "corvlet": {
       "url": "corvlet.rig.glb",
-      "bytes": 134152,
+      "bytes": 113260,
       "rig": true
     },
     "craterhulk": {
@@ -710,7 +710,7 @@
     },
     "ravenmourne": {
       "url": "ravenmourne.rig.glb",
-      "bytes": 140104,
+      "bytes": 109472,
       "rig": true
     },
     "resilian": {

@@ -1,110 +1,185 @@
-// Ravenmourne: a tall cloaked raven in ragged black-and-violet feathers, wearing a bone plague-mask skull with a long
-// curved beak and glowing violet eyes; a gold chain of skull charms and a violet crystal hangs on its chest.
+// Ravenmourne: a tall raven wrapped in its own black feather cloak, a deep violet hood turned to the viewer's left with
+// a bone plague-mask skull inside: one big white eye with a violet iris in a black socket, a long beak curving down;
+// the wings hang like a cape and flare to ragged feather points at the hem; a gold chain with a ringed gem, a violet
+// crystal and a little gold skull hangs round its neck; dark scaly legs with big claws under the hem.
+//
+// Checklist (front sheet):
+//   hood: violet [0.22, 0.17, 0.31], x -7.5..7.4, z 24..40, its top rising to a point at the back (4.3, 40), jagged
+//     feathers down its back (7.1, 34.6), (7.4, 30.5); black inside round the mask. Head turned about 45 deg.
+//   mask: bone [0.86, 0.82, 0.70], dome (-3.2, 33.5), beak tip (-9.2, 23.7), dark nostril (-6, 27.2).
+//   eye: one, white, centre (-1.75, 29.7), 3.1 x 2.8, violet iris to the right, black socket ring.
+//   cloak: black [0.12, 0.11, 0.15], a cone from the neck (z 25) to the hem (z 5), ragged points at the hem to z 1..3.
+//   wings: hanging as a cape, ragged feather points, near tip (14.1, 4.1), far tip (-13.5, 5.8); violet feather strips
+//     on the near front (2..8, 7.6..18.7) and the far wing (-14..-8.7, 9..18.3), a violet shoulder (2..6.5, 22.5..25.6).
+//   chain: gold beads from (-6, 24) and (2.6, 25.8) to the charms: a gold ring with a violet gem (-3.4, 19.7), a long
+//     violet crystal (-0.9, 16.6..21), a gold skull (1.3, 20.2). The back art shows the chain and charms as well.
+//   legs: dark grey [0.20, 0.19, 0.22], thick, near foot (3.5, 1.5), far foot (-5.5, 2.5), big pale claws.
 include <lib.scad>
 
 black = [0.12, 0.11, 0.15];
-dark = [0.24, 0.17, 0.32];
-purple = [0.33, 0.2, 0.45];
-purpleDk = [0.24, 0.15, 0.33];
-bone = [0.88, 0.84, 0.72];
-boneDk = [0.7, 0.65, 0.53];
-leg = [0.17, 0.17, 0.19];
-gold = [0.93, 0.7, 0.2];
-crystal = [0.55, 0.25, 0.8];
-glow = [0.9, 0.6, 1];
+blackHi = [0.17, 0.16, 0.21];
+violet = [0.22, 0.17, 0.31];
+violetHi = [0.29, 0.21, 0.41];
+bone = [0.86, 0.82, 0.70, NOGLOW];
+boneDk = [0.66, 0.63, 0.53];
+socket = [0.06, 0.05, 0.07];
+leg = [0.20, 0.19, 0.22];
+claw = [0.36, 0.35, 0.37];
+gold = [0.85, 0.65, 0.30];
+goldDk = [0.55, 0.40, 0.18];
+crystal = [0.46, 0.19, 0.64, NOGLOW];
+crystalHi = [0.80, 0.55, 0.95, NOGLOW];
 
-// Feather cloak: a tall bell, narrow at the neck and flaring to ragged points at the hem.
-blob([[[7, 6.5, 6], [0, 0.5, 26]], [[10, 8.5, 6], [0, 1, 15]], [[11, 9, 3], [0, 1.5, 9]]], black);
-// Ragged hem: long feather tongues hanging around the bottom, alternating black and violet.
-for (i = [0 : 15]) {
-  a = i * 360 / 16;
-  c = (i % 2 == 0) ? purple : dark;
+H = [0.6, 1.5, 31];   // the head's centre
+HR = -45;             // turned towards the viewer's left
+
+// ---- Head: the hood with the mask inside (authored facing -Y about its centre).
+module hoodVol(g = 0) { translate([0, -0.8, 0.4]) scale([6.4 + g, 7.4 + g, 7.0 + g]) sphere(1, $fn = 32); }
+module opening() { rotate([0, 0, 34]) translate([0, -7.4, -1.2]) scale([5.0, 4.6, 5.4]) sphere(1, $fn = 28); }
+// a flat feather blade from b to t (thin across x)
+module blade(b, t, w, c) {
   color(c) hull() {
-    translate([9.3 * sin(a), 1.5 - 7.8 * cos(a), 13]) rotate([0, 0, -a]) scale([2.6, 0.8, 2.2]) sphere(1, $fn = 12);
-    translate([11.5 * sin(a), 1.5 - 9.8 * cos(a), 5.5 + (i % 3) * 0.8]) sphere(0.35, $fn = 8);
+    translate(b) scale([0.4 * w, 1.1 * w, w]) sphere(1, $fn = 12);
+    translate(t) sphere(0.25, $fn = 6);
   }
 }
-// Layered feather tiers on the cloak: a mid row of shorter points.
+module maskEye(size) {
+  color(socket) translate([0, size * 0.15, 0]) scale([1.3, 0.45, 1.3]) sphere(size, $fn = 20);
+  color([0.98, 0.97, 0.98, NOGLOW]) scale([1, 0.45, 1.15]) sphere(size, $fn = 20);
+  color(crystal) translate([0.3 * size, -0.3 * size, 0.18 * size]) scale([0.55, 0.3, 0.7]) sphere(size, $fn = 16);
+  color(crystalHi) translate([0.18 * size, -0.42 * size, 0.0]) scale([0.22, 0.12, 0.32]) sphere(size, $fn = 10);
+  color("white") translate([-0.3 * size, -0.43 * size, 0.42 * size]) sphere(size * 0.16, $fn = 8);
+}
+module headLocal() {
+  color(violet) difference() { hoodVol(); color(socket) opening(); }
+  // the dark inside of the hood, behind the mask
+  color(socket) translate([0, 0.2, 0.2]) scale([4.8, 5.4, 5.6]) sphere(1, $fn = 24);
+  // the hood's top rising to a point at the back, and the jagged feathers down its back
+  color(violet) hull() {
+    translate([0, 1.2, 5.0]) scale([3.4, 3.8, 2.6]) sphere(1, $fn = 18);
+    translate([0, 3.6, 9.4]) sphere(0.4, $fn = 8);
+  }
+  blade([0, 4.0, 3.4], [0, 7.4, 4.6], 1.7, violet);
+  blade([0, 5.0, 0.4], [0, 7.8, 0.0], 1.7, violet);
+  blade([0, 4.6, -2.6], [0, 7.0, -3.6], 1.5, violet);
+  blade([2.4, 4.0, 1.6], [3.4, 6.6, 2.2], 1.4, violet);
+  blade([-2.4, 4.0, 1.6], [-3.4, 6.6, 2.2], 1.4, violet);
+  // bone mask: the dome, the long beak curving down, a nostril and the beak seam
+  color(bone) translate([0, -3.6, 0.4]) scale([3.9, 4.0, 3.8]) sphere(1, $fn = 26);
+  color(bone) hull() {
+    translate([0, -5.4, -1.4]) scale([2.5, 2.4, 2.4]) sphere(1, $fn = 18);
+    translate([0, -8.6, -3.8]) scale([1.4, 1.4, 1.4]) sphere(1, $fn = 14);
+  }
+  color(bone) hull() {
+    translate([0, -8.6, -3.8]) scale([1.4, 1.4, 1.4]) sphere(1, $fn = 14);
+    translate([0, -11.0, -7.2]) sphere(0.35, $fn = 8);
+  }
+  mirror_x() color(socket) translate([1.1, -7.5, -2.9]) rotate([0, 0, 20]) scale([0.35, 0.9, 0.3]) sphere(1, $fn = 10);
+  color(boneDk) translate([0, -8.0, -3.9]) rotate([-38, 0, 0]) scale([1.48, 2.2, 0.14]) sphere(1, $fn = 14);
+  // eyes in the mask's sockets, the near one looking at the camera
+  mirror_x() translate([3.25, -4.6, -1.0]) rotate([0, 0, 68]) maskEye(1.6);
+}
+translate(H) rotate([0, 0, HR]) headLocal();
+
+// ---- Cloak: a cone of black feathers from the neck to the hem.
+body = [[2, 4.5], [6.6, 5], [7.6, 7], [7.6, 10], [7.2, 14], [6.4, 18], [5.4, 22], [4.4, 25], [3.4, 27.5]];
+function bodyR(z) = lookup(z, [for (p = body) [p[1], p[0]]]);
+translate([0, 0.6, 0]) lathe(body, black, 40);
+// layered feather tongues: a tier at the hem hanging to ragged points, a shorter tier at the chest
 for (i = [0 : 13]) {
-  a = i * 360 / 14 + 12;
-  c = (i % 3 == 0) ? purple : black;
+  a = i * 360 / 14 + 8;
+  c = (i % 4 == 1) ? violet : (i % 2 == 0 ? blackHi : black);
   color(c) hull() {
-    translate([7.6 * sin(a), 0.8 - 6.8 * cos(a), 22]) rotate([0, 0, -a]) scale([2.4, 0.8, 1.8]) sphere(1, $fn = 12);
-    translate([10 * sin(a), 0.8 - 8.6 * cos(a), 14.5]) sphere(0.3, $fn = 8);
+    translate([7.2 * sin(a), 0.6 - 7.2 * cos(a), 8.2]) rotate([0, 0, a]) scale([1.9, 0.5, 1.6]) sphere(1, $fn = 12);
+    translate([8.2 * sin(a), 0.6 - 8.2 * cos(a), 3.4 + (i % 3) * 0.9]) sphere(0.2, $fn = 6);
   }
 }
-// Wing panels hanging at the sides, violet edged.
-mirror_x() {
-  petal([2.2, 4.5, 12], [10.5, 1.5, 15], [0, -14, 0], black);
-  for (i = [0 : 3]) petal([1.1, 2.4, 6], [11.5 + i * 0.6, -1.5 + i * 1.6, 8.5 - i * 0.3], [0, -22 - i * 4, 0], i % 2 == 0 ? purple : purpleDk);
+for (i = [0 : 7]) {
+  a = i * 45 + 2;
+  translate([5.7 * sin(a), 0.6 - 5.7 * cos(a), 19.2]) rotate([0, 0, a]) rotate([-14, 0, 0])
+    color(i % 2 == 0 ? black : blackHi) hull() { scale([1.6, 0.5, 1.4]) sphere(1, $fn = 12); translate([0, -0.4, -3.2]) sphere(0.2, $fn = 6); }
+}
+for (i = [0 : 9]) {
+  a = i * 36 + 20;
+  translate([6.6 * sin(a), 0.6 - 6.6 * cos(a), 12.5]) rotate([0, 0, a]) rotate([-10, 0, 0])
+    color(i % 2 == 0 ? blackHi : black) hull() { scale([1.8, 0.5, 1.6]) sphere(1, $fn = 12); translate([0, -0.3, -3.6]) sphere(0.2, $fn = 6); }
+}
+// violet feather strips on the near front of the cloak and the near shoulder, laid on the cloak's surface
+nearViolet = [[3.1, 18.7], [3.8, 16.1], [5.8, 13.6], [7.4, 12.5], [8.1, 11], [8, 10.3], [5.8, 12.1], [6.9, 7.6],
+  [5.8, 7.9], [3.6, 11.9], [2, 11.9], [2, 15.6]];
+shoulderViolet = [[2, 23], [2.7, 22.5], [4, 23], [6.2, 22.5], [4.9, 23.9], [6.5, 24.1], [4.5, 25.6], [3.6, 25.2]];
+color(violet) intersection() {
+  translate([0, 0.6, 0]) lathe([for (p = body) [p[0] + 0.35, p[1]]], violet, 40);
+  translate([0, -20, 0]) cube([40, 20, 40]);
+  union() { prism(nearViolet); prism(shoulderViolet); }
 }
 
-// Hood: a spiky feather crown around the mask.
-ell([6.8, 6.4, 6.6], [0, 0.5, 33], dark);
-for (s = [[0, 3, 39, 0, 3, 7], [2.5, 2, 38, 3, 4, 5], [-2.5, 2, 38, -3, 4, 5], [4.5, 1, 36, 4, 2, 3], [-4.5, 1, 36, -4, 2, 3],
-          [0, 5.5, 36, 0, 6, 3], [3, 5, 35, 2.5, 5, 2], [-3, 5, 35, -2.5, 5, 2]])
-  spike([s[0], s[1], s[2]], [s[3], s[4], s[5]], 2, 0.15, dark);
-// Ruff of short feathers at the neck.
-for (a = [0 : 30 : 359])
-  color(purpleDk) hull() {
-    translate([5.6 * sin(a), 0.5 - 5.2 * cos(a), 29]) sphere(1.3, $fn = 10);
-    translate([7 * sin(a), 0.5 - 6.6 * cos(a), 25]) sphere(0.3, $fn = 8);
+// ---- Wings hanging as a cape: ragged outlines off the sheet, plates at y 1.5 (x = (sheet - 0.75) / 0.866).
+function wx(pts) = [for (p = pts) [(p[0] - 0.75) / 0.866, p[1]]];
+function wxf(pts) = [for (p = pts) [(p[0] - 0.75) / 0.866, p[1]]];
+nearWing = wx([[2.4, 25.6], [4.5, 27.7], [8.7, 24.8], [7.4, 24.1], [10.7, 20.8], [9.1, 20.1], [12, 15.2], [10.5, 15.6],
+  [12.3, 11.9], [10, 12.3], [13.1, 7.9], [10.3, 7.9], [14.1, 4.1], [10.5, 4.7], [11.4, 2.9], [7.2, 5], [7.8, 3],
+  [3.4, 7.4], [3, 12]]);
+farWing = wxf([[-3.4, 25.6], [-6.2, 24.7], [-10, 21.2], [-8.7, 20.5], [-12.4, 15.9], [-11.6, 15.2], [-14, 9.2],
+  [-12.4, 10.5], [-13.5, 5.8], [-11.1, 7.9], [-10.6, 6.7], [-9.1, 9.6], [-8.2, 7.9], [-6.2, 9], [-5.1, 6.5], [-4, 12]]);
+farViolet = wxf([[-9.5, 18.3], [-10.2, 15.9], [-10.2, 14.5], [-9.1, 14.3], [-9.3, 12.7], [-10, 11.9], [-11.3, 10.9],
+  [-12.4, 9.8], [-14, 9.2], [-13.5, 12.7], [-10.7, 16.3]]);
+nearTips = wx([[9.4, 12.6], [12.3, 11.9], [10, 12.3], [13.1, 7.9], [10.3, 7.9], [14.1, 4.1], [10.5, 4.7], [8.6, 8.2]]);
+translate([0, 1.5, 0]) {
+  plate(nearWing, 1.4, 0.3, black);
+  translate([0, -0.45, 0]) plate(nearTips, 0.7, 0.2, violetHi, grow = 0.1);
+  plate(farWing, 1.4, 0.3, black);
+  translate([0, -0.45, 0]) plate(farViolet, 0.7, 0.2, violet, grow = 0.2);
+}
+
+// ---- Gold chain and charms on the chest (front sheet, sitting on the cloak), and the same seen on the back.
+module onFront(sx, z, out = 0.35) { pp(-sqrt(max(0.5, pow(bodyR(z), 2) - sx * sx)) - out + 0.3) translate([sx, 0, z]) children(); }
+chainL = [[-6, 24.2], [-5.4, 23.4], [-4.8, 22.6], [-4.2, 21.9], [-3.6, 21.4]];
+chainM = [[-3.0, 22.4], [-2.2, 22.8], [-1.4, 22.9], [-0.6, 22.6], [0.2, 22.4], [0.9, 22.6]];
+chainR = [[2.6, 25.8], [2.1, 25.0], [1.6, 24.2], [1.1, 23.4], [1.3, 22.4]];
+for (p = concat(chainL, chainM, chainR)) onFront(p[0], p[1]) color(gold) sphere(0.42, $fn = 8);
+onFront(-0.9, 22.0) color(gold) sphere(0.4, $fn = 8);
+// the ring with its gem
+onFront(-3.4, 19.7, 0.4) {
+  color(gold) rotate([90, 0, 0]) rotate_extrude($fn = 20) translate([1.15, 0]) circle(0.38, $fn = 8);
+  color(crystal) scale([0.7, 0.4, 1.0]) sphere(0.9, $fn = 12);
+  color(crystalHi) translate([0, -0.25, 0.25]) sphere(0.3, $fn = 8);
+}
+// the long violet crystal
+onFront(-0.9, 18.9, 0.6) color(crystal) hull() {
+  translate([0, 0, 2.0]) sphere(0.35, $fn = 8);
+  scale([0.75, 0.45, 1]) sphere(1.0, $fn = 12);
+  translate([0, 0, -2.3]) sphere(0.2, $fn = 6);
+}
+onFront(-1.2, 19.6, 0.85) color(crystalHi) scale([0.25, 0.15, 0.5]) sphere(1, $fn = 8);
+// the little gold skull
+onFront(1.3, 20.2, 0.6) {
+  color(gold) scale([1, 0.6, 1.1]) sphere(1.0, $fn = 14);
+  color(goldDk) mirror_x() translate([0.38, -0.5, 0.15]) sphere(0.26, $fn = 8);
+  color(goldDk) translate([0, -0.55, -0.45]) sphere(0.16, $fn = 6);
+}
+// back: the chain over the shoulders with a crystal and a gold skull (the back art draws them)
+module onBack(sx, z, out = 0.35) { ppBack(-sqrt(max(0.5, pow(bodyR(z), 2) - sx * sx)) - out + 0.3) translate([sx, 0, z]) children(); }
+for (t = [-1 : 0.2 : 1.01]) onBack(5.6 * t, 23 + 3.1 * t * t) color(gold) sphere(0.42, $fn = 8);
+onBack(-1.8, 20.2, 0.6) color(crystal) hull() {
+  translate([0, 0, 1.6]) sphere(0.3, $fn = 8);
+  scale([0.7, 0.45, 1]) sphere(0.9, $fn = 12);
+  translate([0, 0, -1.8]) sphere(0.2, $fn = 6);
+}
+onBack(1.2, 21.5, 0.6) color(gold) scale([1, 0.6, 1.1]) sphere(1.0, $fn = 14);
+
+// ---- Legs: thick dark shanks, three long toes forward and one back, pale claws.
+module foot(p, turn) {
+  translate(p) rotate([0, 0, turn]) {
+    for (a = [-38, 0, 38]) {
+      limb([0, 0, 0.8], [sin(a) * 3.4, -cos(a) * 3.4, 0.6], 0.8, 0.55, leg);
+      spike([sin(a) * 3.6, -cos(a) * 3.6, 0.6], [sin(a) * 1.1, -cos(a) * 1.1, -0.45], 0.5, 0.05, claw);
+    }
+    limb([0, 0, 0.8], [0, 2.6, 0.6], 0.7, 0.5, leg);
+    spike([0, 2.8, 0.6], [0, 0.9, -0.4], 0.45, 0.05, claw);
   }
-
-// Bone mask: a skull cap over the face, with a long down-curved beak.
-blob([[[5, 3.5, 4.8], [0, -4.5, 33]], [[3.8, 3, 3], [0, -6, 31]]], bone);
-color(bone) hull() {
-  translate([0, -7, 31.5]) scale([2.6, 2, 2.2]) sphere(1, $fn = 18);
-  translate([0, -12, 29.5]) scale([1.2, 1.2, 1.1]) sphere(1, $fn = 14);
 }
-color(bone) hull() {
-  translate([0, -12, 29.5]) scale([1.2, 1.2, 1.1]) sphere(1, $fn = 14);
-  translate([0, -15, 26]) sphere(0.3, $fn = 10);
-}
-// Beak seam and nostril.
-color(boneDk) translate([0, -10, 29.6]) rotate([0, 90, 0]) scale([0.3, 3, 0.25]) cylinder(h = 4, r = 1, center = true, $fn = 12);
-mirror_x() ell([0.3, 0.4, 0.3], [1, -9.5, 31.8], boneDk);
-// Eye sockets: dark hollows with glowing violet gems.
-mirror_x() {
-  ell([1.8, 0.8, 1.6], [2.4, -7.6, 33.6], [0.1, 0.05, 0.12]);
-  ell([1.2, 0.6, 1.1], [2.4, -8.1, 33.6], crystal);
-  ell([0.5, 0.3, 0.5], [2.1, -8.6, 34], glow);
-}
-
-// Gold necklace: a sagging chain of beads across the chest, with charms.
-for (t = [-1 : 0.1 : 1.01]) {
-  x = 7 * t;
-  y = -6.8 + 1.8 * t * t;
-  z = 23 - 3.5 * (1 - t * t);
-  color(gold) translate([x, y, z]) sphere(0.5, $fn = 10);
-}
-// Centre crystal pendant.
-color(crystal) hull() {
-  translate([0, -7.4, 19]) scale([1.2, 0.7, 1.2]) sphere(1, $fn = 14);
-  translate([0, -7.2, 15]) sphere(0.15, $fn = 8);
-}
-color(gold) translate([0, -7.2, 20]) sphere(0.7, $fn = 12);
-// Little gold skull charms and a gold ring.
-mirror_x() {
-  color(gold) translate([4, -7.3, 18.6]) scale([1, 0.7, 1]) sphere(1.1, $fn = 14);
-  mirror_x() ell([0.25, 0.2, 0.3], [0.4, -8.1, 18.8], [0.35, 0.22, 0.05]);
-}
-color(gold) translate([-4, -7.4, 18.6]) rotate([90, 0, 0]) rotate_extrude($fn = 20) translate([1, 0]) circle(0.35, $fn = 8);
-color(crystal) translate([2, -7.4, 19]) scale([0.6, 0.4, 1.2]) sphere(1, $fn = 10);
-
-// Back: the same chain shows over the shoulders.
-for (t = [-1 : 0.15 : 1.01]) color(gold) translate([6 * t, 6.4 - 1.2 * t * t, 25 - 2.5 * (1 - t * t)]) sphere(0.45, $fn = 10);
-color(crystal) hull() {
-  translate([0, 7, 22.4]) scale([0.9, 0.6, 0.9]) sphere(1, $fn = 12);
-  translate([0, 7, 19.5]) sphere(0.15, $fn = 8);
-}
-
-// Legs: dark scaly shanks under the cloak, splayed three-toed feet.
-mirror_x() {
-  limb([3.5, 1, 8], [3.8, 0, 1], 1.1, 0.9, leg);
-  for (a = [-35, 0, 35]) {
-    limb([3.8, 0, 0.8], [3.8 + sin(a) * 3.4, -cos(a) * 3.4, 0.6], 0.7, 0.5, leg);
-    spike([3.8 + sin(a) * 3.6, -cos(a) * 3.6, 0.6], [sin(a) * 0.8, -cos(a) * 0.8, -0.4], 0.45, 0.05, [0.3, 0.3, 0.32]);
-  }
-  limb([3.8, 0, 0.8], [3.8, 2.8, 0.6], 0.6, 0.5, leg);
-}
+limb([3.2, 0.8, 7.5], [4.0, 0.4, 1.2], 1.5, 1.1, leg);
+foot([4.0, 0.4, 0], 12);
+limb([-3.2, 0.8, 7.5], [-5.0, -0.6, 1.2], 1.5, 1.1, leg);
+foot([-5.0, -0.6, 0], -16);

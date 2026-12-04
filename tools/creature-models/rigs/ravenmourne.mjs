@@ -1,64 +1,74 @@
-// Ravenmourne's rig: a tall cloaked raven (the feather cloak is the body) with wing panels hanging at its sides, a
-// hooded head wearing the bone plague mask, a swinging crystal pendant and scaly legs under the hem. The eyes are
-// glowing gems in the mask's sockets, not lib.scad's eye(): they blink and dim by scaling (gemL / gemR).
-// Numbers are scad/ravenmourne.scad's.
+// Ravenmourne's rig: a tall raven wrapped in its feather cloak (the body), the wings hanging like a cape at its sides,
+// a violet hood turned to the viewer's left with the bone plague mask inside, a gold chain with swinging charms and
+// dark legs under the hem. The mask's eyes blink under dark lids (eyeKit) and flare by scaling (gemL / gemR).
+// Numbers are scad/ravenmourne.scad's (the sprite-match model, 2026-12).
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
-import { blinks } from './lib/face.mjs';
-import { ellD, fold, isAny, near, petalD, side } from './lib/geo.mjs';
+import { any, ell, inFrame, limb } from './lib/biped.mjs';
+import { eyeKit } from './lib/face.mjs';
+import { closest, isAny, near, plateD, side, subFrame } from './lib/geo.mjs';
 
-const BLACK = [0.12, 0.11, 0.15];
-const PURPLE = [0.33, 0.2, 0.45];
-const PURPLE_DK = [0.24, 0.15, 0.33];
-const LEG = [[0.17, 0.17, 0.19], [0.3, 0.3, 0.32]];
-const CRYSTAL = [0.55, 0.25, 0.8];
-const GLOW = [0.9, 0.6, 1];
-const SOCKET = [0.1, 0.05, 0.12];
+const LEG = [[0.20, 0.19, 0.22], [0.36, 0.35, 0.37]];
+const CHARM = [[0.85, 0.65, 0.30], [0.55, 0.40, 0.18], [0.46, 0.19, 0.64], [0.80, 0.55, 0.95]];
+const EYE = [[0.98, 0.97, 0.98], [0.46, 0.19, 0.64], [0.80, 0.55, 0.95], [1, 1, 1]];
+const SOCKET = [0.06, 0.05, 0.07];
 
-const GEM = [2.4, -8.1, 33.6];
+// the head block: translate(H) rotate([0, 0, HR]) headLocal()
+const HF = subFrame([0.6, 1.5, 31], [0, 0, -45]);
+const eyeL = { side: 'L', at: [3.25, -4.6, -1.0], size: 1.6, yaw: 68, frame: HF };
+const face = eyeKit({ eyes: [eyeL], skin: SOCKET });   // the far eye is inside the hood, out of sight
+const GEM_L = HF.world(eyeL.at);
+
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [3.5, 1, 8] },
-  { name: 'legR', parent: 'root', at: [-3.5, 1, 8] },
+  { name: 'legL', parent: 'root', at: [3.2, 0.8, 7.5] },
+  { name: 'legR', parent: 'root', at: [-3.2, 0.8, 7.5] },
   { name: 'body', parent: 'root', at: [0, 1, 4] },
-  { name: 'head', parent: 'body', at: [0, 0.5, 28] },
-  { name: 'gemL', parent: 'head', at: GEM },
-  { name: 'gemR', parent: 'head', at: [-GEM[0], GEM[1], GEM[2]] },
-  { name: 'charm', parent: 'body', at: [0, -7.2, 20.4] },
-  { name: 'wingL', parent: 'body', at: [9.6, 1.5, 25] },
-  { name: 'wingR', parent: 'body', at: [-9.6, 1.5, 25] },
+  { name: 'head', parent: 'body', at: [0.6, 1.5, 25] },
+  { name: 'gemL', parent: 'head', at: GEM_L },
+  { name: 'charm', parent: 'body', at: [-0.4, -5.6, 22.6] },
+  { name: 'wingL', parent: 'body', at: [4.0, 1.5, 25] },
+  { name: 'wingR', parent: 'body', at: [-4.6, 1.5, 24.5] },
+  ...face.joints,
 ];
 
-const wingD = (f) => Math.min(petalD(f, [2.2, 4.5, 12], [10.5, 1.5, 15], [0, -14, 0]),
-  ...[0, 1, 2, 3].map((i) => petalD(f, [1.1, 2.4, 6], [11.5 + i * 0.6, -1.5 + i * 1.6, 8.5 - i * 0.3], [0, -22 - i * 4, 0])));
+// the cape plates (sheet x - 0.75, divided by 0.866) at y 1.5
+const wx = (pts) => pts.map(([x, z]) => [(x - 0.75) / 0.866, z]);
+const NEAR = wx([[2.4, 25.6], [4.5, 27.7], [8.7, 24.8], [7.4, 24.1], [10.7, 20.8], [9.1, 20.1], [12, 15.2], [10.5, 15.6],
+  [12.3, 11.9], [10, 12.3], [13.1, 7.9], [10.3, 7.9], [14.1, 4.1], [10.5, 4.7], [11.4, 2.9], [7.2, 5], [7.8, 3],
+  [3.4, 7.4], [3, 12]]);
+const FAR = wx([[-3.4, 25.6], [-6.2, 24.7], [-10, 21.2], [-8.7, 20.5], [-12.4, 15.9], [-11.6, 15.2], [-14, 9.2],
+  [-12.4, 10.5], [-13.5, 5.8], [-11.1, 7.9], [-10.6, 6.7], [-9.1, 9.6], [-8.2, 7.9], [-6.2, 9], [-5.1, 6.5], [-4, 12]]);
+const capeD = (pts) => (c) => plateD([c[0], c[1] - 1.5, c[2]], pts, 2.4);
+
+const headTest = inFrame(HF, any(ell([6.4, 7.4, 7.0], [0, -0.8, 0.4]), limb([0, 1.2, 5], [0, 3.6, 9.4], 3.2, 0.4),
+  limb([0, 4, 0], [0, 7.8, 0], 3, 0.3), ell([3.9, 4.0, 3.8], [0, -3.6, 0.4]), limb([0, -5.4, -1.4], [0, -11, -7.2], 2.4, 0.35)));
+const bodyTest = any(ell([7.9, 7.9, 6], [0, 0.6, 7]), ell([7.4, 7.4, 6], [0, 0.6, 13]), ell([6, 6, 6], [0, 0.6, 19]),
+  ell([4.6, 4.6, 4], [0, 0.6, 25]));
 
 function assign(c, rgb) {
-  const f = fold(c);
   const S = side(c);
   if (isAny(rgb, LEG, 0.03) && c[2] < 9) return `leg${S}`;
-  if (isAny(rgb, [CRYSTAL, GLOW, SOCKET], 0.03) && c[2] > 32) return `gem${S}`;
-  if (near(rgb, CRYSTAL, 0.03) && c[1] < -6.5 && c[2] < 20.5 && Math.abs(c[0]) < 1.5) return 'charm';
-  if (isAny(rgb, [BLACK, PURPLE, PURPLE_DK], 0.03) && wingD(f) < 1.08) return `wing${S}`;
-  if (c[2] > 29.5 || (c[2] > 25.5 && c[1] < -6.5 && ellD(c, [7, 6.5, 6], [0, 0.5, 26]) > 1.02)) return 'head';
-  return 'body';
+  if (isAny(rgb, EYE, 0.03) && c[2] > 27) return 'gemL';
+  if (isAny(rgb, CHARM, 0.03) && c[1] < 0 && c[2] < 21.6) return 'charm';
+  if (near(rgb, SOCKET, 0.02) && c[2] > 24) return 'head';
+  return closest([['head', headTest(c)], ['body', bodyTest(c)], ['wingL', capeD(NEAR)(c)], ['wingR', capeD(FAR)(c)]]);
 }
 
-// the gems: blinking (squashed flat), flaring (bigger) or dimmed; the pendant swings
-const gems = (k) => ({ gemL: { s: k }, gemR: { s: k } });
-const blink = (u, at) => { const b = blinks(u, at); return gems([1, 1, Math.max(0.08, 1 - b)]); };
+// the eyes: the template's faces close the dark lids; the gems flare bigger; the charms swing
+const gems = (k) => ({ gemL: { s: k } });
 const swing = (a, cycles, u, ph = 0) => ({ charm: { r: [0, 0, a * osc(u, cycles, ph)] } });
 
 const base = birdClips({
-  flapUp: 45,
+  face, flapUp: 45,
   add: {
-    idle: (t, u) => merge(blink(u, [[0.3, 0.34], [0.84, 0.87]]), swing(4, 1, u)),
+    idle: (t, u) => swing(4, 1, u),
     walk: (t, u) => merge(swing(10, 1, u, 0.2), { charm: { r: [8, 0, 0] } }),
-    windup: (t, u) => gems(1 + 0.4 * smooth(u)),
-    lunge: (t, u) => merge(gems(1.4), swing(12, 1, u)),
-    hurt: (t, u) => merge(gems([1, 1, 0.3]), swing(16, 2, u)),
-    recoil: (t, u) => gems([1, 1, 1 - 0.8 * K(u, [[0, 0], [0.4, 1], [1, 0]])]),
-    faint: (t, u) => merge(gems(Math.max(0.3, 1 - smooth((u - 0.3) / 0.6))), swing(10, 1.5, u)),
-    celebrate: (t, u) => merge(gems(1.25), swing(14, 2, u)),
+    windup: (t, u) => gems(1 + 0.3 * smooth(u)),
+    lunge: (t, u) => merge(gems(1.3), swing(12, 1, u)),
+    hurt: (t, u) => swing(16, 2, u),
+    faint: (t, u) => swing(10, 1.5, u),
+    celebrate: (t, u) => merge(gems(1.2), swing(14, 2, u)),
   },
 });
 
@@ -96,4 +106,4 @@ const clips = {
 delete clips.idle_preen;
 delete clips.idle_flap;
 
-export default rigDef({ joints, assign, clips });
+export default rigDef({ joints, assign, extras: face.extras, clips });
