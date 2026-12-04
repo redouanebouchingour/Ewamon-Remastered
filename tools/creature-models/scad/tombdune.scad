@@ -1,28 +1,39 @@
-// Tombdune: a sandstone sarcophagus on stubby feet, its arched lid swung open behind, gold spiral glyphs on its faces.
-// A glossy purple ooze spirit wearing a gold mask with glowing pink eyes spills out over the broken rim, dripping
-// arms reaching to both sides.
+// Tombdune: a sandstone sarcophagus on stubby feet; its tall arched lid stands open behind like a hood, and a glossy
+// speckled purple ooze spirit wearing a sandstone mask wells out of it, its dripping arms flung wide over the rim.
+// Checklist (front sheet, units of 40):
+//   coffin   a six-sided tapered vessel, a vertex at sheet x 0.5 (scad angle 300), z 3.5..19.5, sheet x -7..7 at the
+//            foot, -8.8..9 at the jagged rim; a gold band under the rim; a big gold square spiral on the front face
+//            (normal 270) and the back-left face (150), gold bars on the faces at 330 and 90. Six stubby block feet.
+//   lid      a tall arched hollow shell behind the head, z 18..39.4: its +X wall (sheet x 4..8.2) carries a gold spiral,
+//            its inside is dark, its top arches over the head; from the back it covers the +X half, the ooze shows on
+//            the -X half.
+//   mask     sandstone, sheet x -9.9..1.6, z 24..35.7, wide brow with corners, tapering to a chin point; a gold V tiara
+//            with a gold diamond on the brow. The face is turned a little to the creature's right (-X).
+//   eyes     two white eyes with glowing pink cores in purple sockets, sheet (-7.2, 28.1) and (-2, 28).
+//   ooze     purple [0.49, 0.30, 0.65] with white speckles; torso sheet x -6..4, z 15..27; arms out to sheet x +-15 at
+//            z 19..23, drips hanging to z 15.5, a loose drop under each hand.
 include <lib.scad>
 
-stone = [0.8, 0.66, 0.42];
-stoneDark = [0.62, 0.48, 0.3];
-stoneHi = [0.88, 0.76, 0.52];
-gold = [0.95, 0.75, 0.2];
-ooze = [0.45, 0.22, 0.65];
-oozeHi = [0.65, 0.45, 0.85];
-oozeDark = [0.3, 0.12, 0.45];
-eyePink = [1, 0.75, 0.95];
-voidC = [0.12, 0.08, 0.14];
+stone = [0.78, 0.63, 0.4];
+stoneDark = [0.6, 0.46, 0.3];
+gold = [0.95, 0.76, 0.3, GLOW];
+goldDim = [0.95, 0.76, 0.3, NOGLOW];
+inside = [0.2, 0.16, 0.19];
+ooze = [0.49, 0.3, 0.65];
+oozeDark = [0.34, 0.21, 0.51];
+speck = [0.95, 0.93, 0.98, NOGLOW];
+eyeWhite = [0.98, 0.94, 0.98, NOGLOW];
+eyePink = [0.93, 0.5, 0.85, GLOW];
+pebble = [0.36, 0.28, 0.24];
 
-// Square spiral glyph, drawn flat in the XZ plane facing -Y (size s).
+// Square spiral glyph, flat in the XZ plane facing -Y (size s).
 module glyph(s) {
   color(gold) {
     w = s * 0.14;
-    // Outer diamond frame.
     rotate([0, 45, 0]) difference() {
       cube([s, w * 1.4, s], center = true);
       cube([s - 2 * w, w * 3, s - 2 * w], center = true);
     }
-    // Inner spiral hook.
     rotate([0, 45, 0]) {
       translate([-s * 0.18, 0, 0]) cube([w, w * 1.4, s * 0.45], center = true);
       translate([0, 0, s * 0.18]) cube([s * 0.4, w * 1.4, w], center = true);
@@ -31,71 +42,124 @@ module glyph(s) {
   }
 }
 
-// Feet: four stone blocks.
-for (p = [[-5, -4], [5, -4], [-5, 4], [5, 4]]) color(stoneDark) translate([p[0], p[1], 1.6]) cube([3.6, 3.6, 3.2], center = true);
-
-// Coffin: a hexagonal tapered vessel, vertex to the front, hollow with a jagged broken rim.
-H0 = 3; H1 = 22;
+// ---- Coffin: a hexagonal tapered vessel (vertices at 0, 60, ... deg), hollow, with a jagged broken rim.
+H0 = 3.5; H1 = 19.5; R0 = 8; R1 = 10.3;
+function rAt(z) = R0 + (R1 - R0) * (z - H0) / (H1 - H0);
+for (a = [0 : 60 : 300]) color(stoneDark) translate([7 * cos(a), 7 * sin(a), 1.9]) rotate([0, 0, a]) cube([3.2, 3.4, 3.8], center = true);
 color(stone) difference() {
-  translate([0, 0, H0]) rotate([0, 0, 30]) cylinder(h = H1 - H0, r1 = 7.5, r2 = 10, $fn = 6);
-  translate([0, 0, H0 + 2]) rotate([0, 0, 30]) cylinder(h = H1, r1 = 6, r2 = 8.6, $fn = 6);
-  // Broken notches in the rim.
-  for (a = [250, 330, 60, 150]) translate([10 * cos(a), 10 * sin(a), H1]) rotate([0, 0, a]) rotate([0, 45, 0]) cube(3.4, center = true);
-}
-// Base plinth band and a gold line under the rim.
-color(stoneDark) translate([0, 0, H0]) rotate([0, 0, 30]) cylinder(h = 1.4, r = 8, $fn = 6);
-color(gold) translate([0, 0, H1 - 3]) rotate([0, 0, 30]) cylinder(h = 0.6, r = 9.75, $fn = 6);
-// Glyphs on the four side-front and side-back faces.
-for (a = [240, 300, 60, 120]) {
-  rf = 8.9 * cos(30);   // face apothem at mid height
-  translate([rf * cos(a), rf * sin(a), 11.5]) rotate([0, 0, a + 90]) rotate([-7, 0, 0]) glyph(5);
-}
-// Tall glyph bars on the side faces.
-for (a = [0, 180]) translate([8.1 * cos(a), 0, 11.5]) rotate([0, 0, a + 90]) for (dx = [-1.2, 1.2]) color(gold) translate([dx, 0, 0]) cube([0.6, 0.6, 5], center = true);
-
-// Lid: a tall arched slab swung back and leaning, gold glyph on its outer face.
-translate([1.5, 9.5, 21]) rotate([-18, 0, 8]) {
-  color(stone) hull() {
-    translate([0, 0, 0]) cube([12, 2.4, 1], center = true);
-    translate([0, 0, 13]) rotate([90, 0, 0]) cylinder(h = 2.4, r = 6, center = true, $fn = 28);
+  translate([0, 0, H0]) cylinder(h = H1 - H0, r1 = R0, r2 = R1, $fn = 6);
+  translate([0, 0, H0 + 2]) cylinder(h = H1, r1 = R0 - 1.4, r2 = R1 - 1.4, $fn = 6);
+  for (n = [[240, 2.6], [0, 2.2], [120, 2.4], [285, 1.8], [180, 1.6], [60, 2]])
+    translate([rAt(H1) * cos(n[0]), rAt(H1) * sin(n[0]), H1]) rotate([0, 0, n[0]]) rotate([0, 45, 0]) cube(n[1] * 1.4, center = true);
+  // The rim broken low at the front where the ooze spills over.
+  intersection() {
+    prism([[-6.6, 21], [-5.6, 17.6], [-4.5, 18.2], [-3.4, 16], [-2, 16.8], [-0.6, 15.2], [0.8, 16.4], [2, 15.8], [3.2, 17.8], [4, 21]]);
+    translate([-20, -20, 0]) cube([40, 20, 30]);
   }
-  color(stoneHi) translate([0, -1.3, 12.8]) rotate([90, 0, 0]) cylinder(h = 0.4, r = 4.6, center = true, $fn = 24);
-  translate([0, 1.4, 9]) rotate([0, 0, 180]) glyph(5.5);
-  color(voidC) translate([0, -1.0, 6]) cube([9, 0.6, 8], center = true);
+}
+color(stoneDark) translate([0, 0, H0]) cylinder(h = 1.2, r = R0 + 0.3, $fn = 6);
+// Gold band under the rim.
+color(goldDim) translate([0, 0, 14.3]) cylinder(h = 0.7, r1 = rAt(14.3) + 0.12, r2 = rAt(15) + 0.12, $fn = 6);
+// Spirals on the faces at 270 and 150, bars on the faces at 330 and 90.
+for (a = [270, 150]) {
+  ap = rAt(9.5) * cos(30);
+  translate([(ap + 0.1) * cos(a), (ap + 0.1) * sin(a), 9.5]) rotate([0, 0, a + 90]) rotate([-7, 0, 0]) glyph(5.6);
+}
+for (a = [330, 90]) {
+  ap = rAt(9.5) * cos(30);
+  translate([(ap + 0.1) * cos(a), (ap + 0.1) * sin(a), 9.5]) rotate([0, 0, a + 90]) rotate([-7, 0, 0])
+    for (dx = [-1.4, 0, 1.4]) color(goldDim) translate([dx, 0, dx == 0 ? 0.4 : 0]) cube([0.7, 0.6, 5.2], center = true);
 }
 
-// Ooze spirit: body welling up from inside, a glossy highlight.
+// ---- Lid: a tall arched hollow shell round the axis (0, 3), standing behind the head.
+LC = [-0.5, 2.5];
+module lidOuter() hull() {
+  translate([LC[0], LC[1], 18]) scale([7.5, 6.5, 1]) cylinder(h = 14, r = 1, $fn = 36);
+  translate([LC[0], LC[1], 32]) scale([7.5, 6.5, 7.4]) sphere(1, $fn = 36);
+}
+module lidInner() hull() {
+  translate([LC[0], LC[1], 16]) scale([6, 5, 1]) cylinder(h = 16, r = 1, $fn = 36);
+  translate([LC[0], LC[1], 32]) scale([6, 5, 5.8]) sphere(1, $fn = 36);
+}
+// Where the shell is: the sector from -45 to 150 deg below z 32.5; above it the whole arch behind y = -1.5.
+module lidZone() {
+  translate([0, 0, 17]) linear_extrude(15.5) polygon(concat([LC], [for (a = [-35 : 15 : 160]) LC + 20 * [cos(a), sin(a)]]));
+  translate([-20, 1, 32.5]) cube([40, 30, 10]);
+}
+module lidInnerBig() translate([LC[0], LC[1], 31]) scale(1.04) translate([-LC[0], -LC[1], -31]) lidInner();
+color(stone) intersection() { difference() { lidOuter(); lidInnerBig(); } lidZone(); }
+// The dark inside of the shell.
+color(inside) intersection() {
+  difference() { lidInnerBig(); lidInner(); }
+  lidOuter();
+  lidZone();
+}
+// Spirals on the lid: its +X wall (front art) and its back (back art).
+for (g = [[8, 30.5], [60, 29.5]]) {
+  a = g[0];
+  translate([LC[0] + 7.55 * cos(a), LC[1] + 6.55 * sin(a), g[1]]) rotate([0, 0, a + 90]) scale([1, 0.6, 1]) glyph(4);
+}
+
+// ---- Ooze spirit.
 color(ooze) hull() {
-  translate([0, 0, 19]) scale([7, 6.4, 3]) sphere(1, $fn = 24);
-  translate([0, 0.5, 26]) scale([5, 4.8, 4]) sphere(1, $fn = 24);
+  translate([0, 0, 17.6]) scale([8.2, 7.4, 2.4]) sphere(1, $fn = 28);
+  translate([-0.5, -1, 23]) scale([5.6, 5, 3.6]) sphere(1, $fn = 28);
 }
-color(oozeHi) translate([-2, -4.6, 23]) scale([1.6, 0.8, 2]) sphere(1, $fn = 12);
-translate([0, -1, 29]) scale(1.3) translate([0, 1, -29]) {
-// Head under the mask.
-color(ooze) translate([0, -0.5, 30]) scale([5.2, 4.8, 5]) sphere(1, $fn = 24);
-// Ooze tendril behind the head, running up to the lid.
-chain([[1, 3, 31], [2, 6, 33], [3, 8, 31]], [2.6, 1.8, 1], oozeDark);
-
-// Gold mask: a rounded face plate with a crest point, diamond on the brow, eye holes glowing pink.
-color(gold) hull() {
-  translate([0, -4.2, 31.4]) scale([4.8, 1.6, 3.4]) sphere(1, $fn = 20);
-  translate([0, -3.6, 36.4]) sphere(0.8, $fn = 10);
-}
-color(gold) mirror_x() translate([3.6, -4, 33.6]) rotate([0, 30, 0]) scale([2, 1.2, 0.8]) sphere(1, $fn = 12);
-color(stoneHi) translate([0, -5.6, 34]) rotate([0, 45, 0]) cube([1.6, 0.6, 1.6], center = true);
+// Ooze bulging through the broken front.
+color(ooze) translate([-1.4, -6.6, 17]) scale([4.2, 2.4, 2.2]) sphere(1, $fn = 20);
+// Ooze spilling over the front rim.
+limb([-1.2, -7.2, 18.2], [-1.2, -8.9, 15.6], 1.1, 0.7, ooze);
+// Arms flung wide, lumpy, dripping.
+ARM = [[4, -1, 21], [9, -1.6, 22.2], [13, -1.6, 21.6], [16.6, -1, 20.6]];
 mirror_x() {
-  color(voidC) translate([2, -5.4, 31.2]) rotate([0, -15, 0]) scale([1.5, 0.6, 1.1]) sphere(1, $fn = 14);
-  color(eyePink) translate([2, -5.8, 31.2]) rotate([0, -15, 0]) scale([1.0, 0.5, 0.7]) sphere(1, $fn = 12);
+  chain(ARM, [2.4, 1.9, 1.8, 1.4], ooze);
+  // the hand: a drooping splat with short drips for fingers
+  ell([2.3, 1.7, 1.6], [14, -1.5, 20.4], ooze);
+  for (d = [[12, 17.2, 0.6], [13.9, 16.2, 0.7], [15.8, 17.4, 0.55]]) limb([d[0], -1.6, 19.8], [d[0] + 0.3, -1.8, d[1]], 0.9, d[2], ooze);
+  limb([8, -1.8, 21], [8.2, -2, 18.8], 0.75, 0.5, ooze);
+  ell([0.7, 0.7, 0.9], [15.2, -2, 14], oozeDark);
 }
-}
-// Ooze drool under the mask.
-for (x = [-1.6, 0.4, 2]) limb([x, -4.4, 28.4], [x, -4.6, 26.4 - abs(x) * 0.4], 0.7, 0.5, ooze);
+// White speckles on the ooze (its gloss in the art).
+// the hull's front between the two ellipsoids, roughly
+function hullY(x, z) = z > 23 ? 0 : (-7.4 + (z - 17.6) / 5.4 * 1.9) * sqrt(max(0.05, 1 - pow(x / 7.5, 2)));
+function torsoY(x, z) = -0.5 - 4.6 * sqrt(max(0.05, 1 - pow((x + 0.5) / 5, 2) - pow((z - 23) / 3.6, 2)));
+for (p = [[-2, 21.6], [0.2, 22.8], [-3.4, 24], [1.8, 20.8], [-1, 19.9], [2.6, 23.4], [-4, 21.2], [0.6, 25.2], [-2.4, 25.6],
+          [-1.4, 22.6], [-2.8, 20.4], [-0.4, 21.2], [-1.8, 23.6], [-3.2, 22.4]])
+  color(speck) translate([p[0], min(torsoY(p[0], p[1]), hullY(p[0], p[1])) - 0.1, p[1]]) scale([0.6, 0.35, 0.55]) sphere(1, $fn = 8);
+mirror_x() for (p = [[6.6, 22.4, -3.5], [10.2, 22.6, -3.1], [12.6, 21, -3.1], [15, 21.2, -2.9], [9, 20.8, -3.1], [14.2, 19.6, -2.9]])
+  color(speck) translate([p[0], p[2], p[1]]) scale([0.55, 0.35, 0.5]) sphere(1, $fn = 8);
 
-// Arms: ooze reaching out over the rim to both sides, dripping, with blobby fingers.
-mirror_x() {
-  chain([[5, -1, 25], [10, -2, 25], [14, -2.4, 23.4]], [2.6, 2.2, 1.8], ooze);
-  for (f = [[-1, 0], [0.4, 0.6], [1.6, -0.6]]) limb([14, -2.4, 23], [14.8 + f[1], -2.8 + f[0], 19.6], 0.9, 0.6, ooze);
-  color(oozeHi) translate([10, -3.4, 26]) scale([1.6, 0.6, 0.8]) sphere(1, $fn = 10);
-  ell([0.6, 0.6, 0.8], [15.4, -2.4, 16.8], ooze);
-  limb([9, -1.6, 23.4], [9, -1.8, 21], 0.6, 0.4, ooze);
+// ---- Head: built in its own frame and turned -12 deg (the face a little to the creature's right).
+HC = [-0.5, -1, 29.5];
+HT = -12;
+module headFrame() translate(HC) rotate([0, 0, HT]) children();
+function maskY(lx) = -3 - 2.8 * sqrt(1 - pow((lx + 1) / 7.2, 2));
+// The ooze head under the mask.
+headFrame() color(ooze) translate([0.8, 0.6, -0.4]) scale([4.6, 4.4, 5]) sphere(1, $fn = 28);
+// The mask: a domed plate cut to the art's outline.
+MASK = [[-8.8, 33.6], [-7.5, 34.6], [-5.5, 35.7], [-3.5, 35.6], [-1.5, 34.5], [0.8, 33.4], [1.7, 32.8], [1.4, 30],
+        [0.6, 27.5], [-1, 26], [-2.4, 24.6], [-3, 23.9], [-3.6, 24.6], [-5, 25.6], [-6.6, 25.6], [-7.2, 24.8],
+        [-7.9, 25.6], [-9.4, 27.5], [-9.9, 29.5], [-9.6, 31.5]];
+TIARA = [[-8.9, 33.4], [-8.1, 34.4], [-6.2, 32.4], [-6.3, 31.6], [-3.5, 31.4], [1.6, 33.6], [1.9, 32.3], [-3.3, 30.1], [-6, 30.8]];
+DIAMOND = [[-4.5, 34.3], [-2.5, 32.2], [-4.5, 30.1], [-6.5, 32.2]];
+color(stone) intersection() { headFrame() translate([-1, -3, 0.3]) scale([7.2, 2.8, 6.4]) sphere(1, $fn = 36); prism(MASK); }
+color(gold) intersection() {
+  headFrame() translate([-1, -3, 0.3]) scale([7.45, 3.05, 6.65]) sphere(1, $fn = 36);
+  prism(TIARA);
 }
+color(gold) intersection() {
+  headFrame() translate([-1, -3, 0.3]) scale([7.5, 3.15, 6.7]) sphere(1, $fn = 36);
+  prism(DIAMOND);
+}
+color(stoneDark) intersection() {
+  headFrame() translate([-1, -3, 0.3]) scale([7.6, 3.25, 6.8]) sphere(1, $fn = 36);
+  prism([[-4.5, 32.9], [-3.8, 32.2], [-4.5, 31.5], [-5.2, 32.2]]);
+}
+// Eyes: purple sockets, white eyes, glowing pink cores.
+headFrame() for (lx = [-3, 3]) translate([lx, maskY(lx), -0.9]) rotate([0, 0, lx * 4]) rotate([0, -lx * 3.3, 0]) {
+  color(oozeDark) translate([0, 0.2, 0]) scale([2.35, 0.45, 1.8]) sphere(1, $fn = 20);
+  color(eyeWhite) translate([0, 0, -0.05]) scale([2, 0.38, 1.45]) sphere(1, $fn = 18);
+  color(eyePink) translate([0.15, -0.32, 0]) scale([0.7, 0.12, 0.7]) sphere(1, $fn = 12);
+}
+// A loose pebble floating by the mask.
+color(pebble) translate(fromSheet(-8.6, 22.6, -3)) scale([0.8, 0.7, 0.6]) sphere(1, $fn = 10);

@@ -1,46 +1,56 @@
-// Tombdune's rig: a sandstone sarcophagus that stays put on its feet (root) with its open lid creaking behind, and the
-// purple ooze spirit welling out of it on the floater template: the ooze body bobs, the masked head turns, the
-// dripping arms reach over the rim. Numbers are scad/tombdune.scad's; the head is its translate([0, -1, 29]) scale(1.3)
-// translate([0, 1, -29]) block (HF).
+// Tombdune's rig: a sandstone sarcophagus that stays put on its feet (root) with its tall arched lid standing open
+// behind (it creaks on a hinge at the back of the rim), and the speckled purple ooze spirit welling out of it on the
+// floater template: the ooze body bobs, the masked head (built in its own frame, turned -12 deg) turns, the dripping
+// arms reach over the rim. Numbers are scad/tombdune.scad's.
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
+import { capD, chainHit, closest, ellD, fold, isAny, near, side, subFrame } from './lib/geo.mjs';
 import { floaterClips } from './lib/floater.mjs';
-import { blobD, capD, chainHit, closest, ellD, fold, isAny, near, side, subFrame } from './lib/geo.mjs';
 
-const STONE = [[0.8, 0.66, 0.42], [0.62, 0.48, 0.3], [0.88, 0.76, 0.52], [0.95, 0.75, 0.2], [0.12, 0.08, 0.14]];
-const OOZE_DK = [0.3, 0.12, 0.45];
-const EYE = [1, 0.75, 0.95];
-const HF = subFrame([0, 0.3, -8.7], [0, 0, 0], 1.3);
-const ARM = [[5, -1, 25], [10, -2, 25], [14, -2.4, 23.4]];
+const STONE = [[0.78, 0.63, 0.4], [0.6, 0.46, 0.3], [0.95, 0.76, 0.3]];
+const INSIDE = [0.2, 0.16, 0.19];
+const OOZE_DK = [0.34, 0.21, 0.51];
+const EYE = [[0.98, 0.94, 0.98], [0.93, 0.5, 0.85]];
+const PEBBLE = [0.36, 0.28, 0.24];
+const HF = subFrame([-0.5, -1, 29.5], [0, 0, -12], 1);
+const ARM = [[4, -1, 21], [9, -1.6, 22.2], [13, -1.6, 21.6], [16.6, -1, 20.6]];
+const ARM_R = [2.4, 1.9, 1.8, 1.4];
+const DRIPS = [[12, 17.2, 0.6], [13.9, 16.2, 0.7], [15.8, 17.4, 0.55]];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'lid', parent: 'root', at: [1.5, 9.5, 21] },
+  { name: 'lid', parent: 'root', at: [-0.5, 9, 19.5] },
   { name: 'body', parent: 'root', at: [0, 0, 18] },
-  { name: 'head', parent: 'body', at: [0, -0.5, 27] },
-  { name: 'eyes', parent: 'head', at: HF.world([0, -5.8, 31.2]) },
+  { name: 'head', parent: 'body', at: [-0.5, -1, 25] },
+  { name: 'eyes', parent: 'head', at: HF.world([0, -5.6, -0.9]) },
   { name: 'armL', parent: 'body', at: ARM[0] },
-  { name: 'handL', parent: 'armL', at: ARM[1] },
+  { name: 'handL', parent: 'armL', at: ARM[2] },
   { name: 'armR', parent: 'body', at: [-ARM[0][0], ARM[0][1], ARM[0][2]] },
-  { name: 'handR', parent: 'armR', at: [-ARM[1][0], ARM[1][1], ARM[1][2]] },
+  { name: 'handR', parent: 'armR', at: [-ARM[2][0], ARM[2][1], ARM[2][2]] },
 ];
+
+// the mask's dome in the head frame (the tiara and diamond are layers a hair proud of it)
+const maskD = (h) => ellD(h, [7.6, 3.3, 6.8], [-1, -3, 0.3]);
 
 function assign(c, rgb) {
   const S = side(c);
   const f = fold(c);
   const h = HF.local(c);
-  if (near(rgb, EYE)) return 'eyes';
-  if (isAny(rgb, STONE)) {
-    if (c[2] > 27 && Math.abs(c[0]) < 7 && c[1] < 0) return 'head';   // the gold mask and its brow jewel
-    return c[1] > 6.5 && c[2] > 18.5 ? 'lid' : 'root';
+  if (isAny(rgb, EYE, 0.03)) return 'eyes';
+  if (near(rgb, OOZE_DK, 0.03)) return c[2] > 24 ? 'eyes' : `hand${S}`;   // the eye sockets; the drop under each hand
+  if (near(rgb, INSIDE, 0.03)) return 'lid';
+  if (near(rgb, PEBBLE, 0.03)) return 'head';
+  if (isAny(rgb, STONE, 0.03)) {
+    if (c[2] > 23 && maskD(h) < 1.12) return 'head';                    // the mask, its tiara and brow diamond
+    return c[2] > 19.5 ? 'lid' : 'root';
   }
-  if (near(rgb, OOZE_DK)) return 'head';                             // the tendril behind the head
-  const head = Math.min(ellD(h, [5.2, 4.8, 5], [0, -0.5, 30]),
-    ...[-1.6, 0.4, 2].map((x) => capD(c, [x, -4.4, 28.4], [x, -4.6, 26.4 - Math.abs(x) * 0.4], 0.7, 0.5)));
-  const body = blobD(c, [[[7, 6.4, 3], [0, 0, 19]], [[6, 5.6, 3.5], [0, 0.2, 22.5]], [[5, 4.8, 4], [0, 0.5, 26]]]);
-  const arm = Math.min(capD(f, ARM[0], ARM[1], 2.6, 2.2), ellD(f, [1.6, 0.6, 0.8], [10, -3.4, 26]) * 1.1);
-  const hand = Math.min(chainHit(f, ARM.slice(1), [2.2, 1.8]).d, ...[[-1, 0], [0.4, 0.6], [1.6, -0.6]].map(([dy, dx]) =>
-    capD(f, [14, -2.4, 23], [14.8 + dx, -2.8 + dy, 19.6], 0.9, 0.6)), ellD(f, [0.6, 0.6, 0.8], [15.4, -2.4, 16.8]),
-  capD(f, [9, -1.6, 23.4], [9, -1.8, 21], 0.6, 0.4) * 1.05);
+  // the ooze and its white speckles
+  const body = Math.min(ellD(c, [8.2, 7.4, 2.4], [0, 0, 17.6]), ellD(c, [5.6, 5, 3.6], [-0.5, -1, 23]),
+    ellD(c, [4.2, 2.4, 2.2], [-1.4, -6.6, 17]), capD(c, [-1.2, -7.2, 18.2], [-1.2, -8.9, 15.6], 1.1, 0.7));
+  const head = ellD(h, [4.6, 4.4, 5], [0.8, 0.6, -0.4]);
+  const arm = capD(f, ARM[0], ARM[1], ARM_R[0], ARM_R[1]) * 1.02;
+  const hand = Math.min(chainHit(f, ARM.slice(1), ARM_R.slice(1)).d, ellD(f, [2.3, 1.7, 1.6], [14, -1.5, 20.4]),
+    ...DRIPS.map((d) => capD(f, [d[0], -1.6, 19.8], [d[0] + 0.3, -1.8, d[1]], 0.9, d[2])),
+    capD(f, [8, -1.8, 21], [8.2, -2, 18.8], 0.75, 0.5) * 1.05);
   return closest([['head', head], ['body', body], [`arm${S}`, arm], [`hand${S}`, hand]]);
 }
 
