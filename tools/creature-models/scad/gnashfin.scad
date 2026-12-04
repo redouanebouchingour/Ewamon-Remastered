@@ -1,148 +1,167 @@
 // Gnashfin: a stubby blue shark pup standing upright, a huge toothy grin, a purple X scar, dorsal fin and tail fin.
 include <lib.scad>
 
-navy = [0.13, 0.22, 0.45];
-navyHi = [0.18, 0.3, 0.56];
-blue = [0.24, 0.5, 0.85];
-cream = [0.97, 0.93, 0.72];
-mouthDark = [0.12, 0.08, 0.15];
-scar = [0.55, 0.22, 0.5];
-navyBody = [0.1, 0.17, 0.37];
-navyDk = [0.07, 0.11, 0.25];
-gill = [0.04, 0.05, 0.12];
+// Checklist (front sheet, 40 units tall):
+// - Head: a big rounded shark head, sheet x -16.9..8.1, z 13..33, turned 35 deg towards the creature's right (-X) as
+//   drawn: the art sees it almost side-on, snout to the viewer's left. Navy cranium and snout top.
+// - Face: ONE eye shows (the near, +X one) at sheet (-1, 24): cream, big blue iris low towards the snout, slit pupil,
+//   an angry light-blue lid with a thick ink edge slanting down to the snout. The far eye sits on the far side of the
+//   head (hidden from the front, as in the art).
+// - Grin: a crescent from the snout tip (-15, 22) to the cheek (4, 22.5), lowest at z 14 (x -6), filled with big cream
+//   triangle teeth, 8 down and 7 up, ink zigzag between. Light-blue upper lip band rising into a patch round the eye,
+//   light-blue lower lip and chin running into the belly. Purple X scar on the snout top at (-10, 25).
+// - Dorsal fin on the crown, top (4.5, 39.5), torn notches on its trailing edge.
+// - Small fin off the +X shoulder behind the head (tip peeks at (12, 22) in front, big in the back art).
+// - Arms: the -X pectoral fin sticks out to the viewer's left (tip -17, 11), navy over light blue; the +X one hangs
+//   by the side (3, 15) -> (11, 7) with a light-blue leading edge and a dark tip.
+// - Body: navy, light-blue belly (x -10..-1, z 5..14) and a light-blue band round the bottom (back art).
+// - Legs: navy thighs, light-blue shins and feet. Tail out the back to the viewer's right, a big forked tail fin in
+//   the picture plane at sheet x 9..17, z 5.6..19.9 with notches.
 
-// Torso: a shade darker than the head so the head's back reads apart from the body, blue belly.
-blob([[[8, 7, 7], [0, 0, 9]], [[7.5, 6.8, 6], [0, 0, 15]]], navyBody);
-blob([[[6, 3.5, 6], [0, -4.2, 10]], [[5.5, 3, 4], [0, -4, 15]]], blue);
+navy = [0.16, 0.26, 0.44];
+blue = [0.28, 0.56, 0.81];
+cream = [0.97, 0.92, 0.79];
+ink = [0.09, 0.11, 0.15];
+scar = [0.51, 0.34, 0.5];
+irisC = [0.13, 0.42, 0.82];
+pupilC = [0.03, 0.06, 0.15];
 
-// Head: a shark's wedge, not a ball. A navy cranium hulled into a long snout that overhangs the mouth, a pale blue
-// lower jaw under it; the grin runs along the jaw line (rim_pt), so the teeth sit under the snout like a real shark's.
-module upper_head(c) {
-  color(c) hull() {
-    translate([0, 2, 28]) scale([10.5, 9, 7.5]) sphere(1, $fn = 28);
-    translate([0, -6, 28.5]) scale([9, 6.5, 5]) sphere(1, $fn = 24);
-    translate([0, -14, 27.4]) scale([4, 2.4, 2.8]) sphere(1, $fn = 16);
-  }
+// ---- Picture-plane helpers.
+// Keep only what lies in front of depth d (pp frame: -y is towards the viewer).
+module front(d) pp(0) translate([-60, -60, -10]) cube([120, 60 + d, 80]);
+
+// ---- Head: built in its own frame (faces local -Y), turned HR about Z and set at H.
+H = [-1, -6.7, 0];
+HR = -35;
+module headFrame() translate(H) rotate([0, 0, HR]) children();
+// The front sheet's prism, written inside headFrame().
+module camPrism(pts) rotate([0, 0, -HR]) translate(-H) prism(pts);
+module camPrism2() rotate([0, 0, -HR]) translate(-H) pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) children();
+
+module headVol(g = 0) hull() {
+  translate([0, 2, 23.5]) scale([10 + g, 10 + g, 9.3 + g]) sphere(1, $fn = 36);   // cranium
+  translate([0, -6, 21]) scale([8 + g, 7.5 + g, 6.5 + g]) sphere(1, $fn = 32);    // snout
+  translate([0, -4, 17.5]) scale([8.5 + g, 7 + g, 4.5 + g]) sphere(1, $fn = 28);  // chin
 }
-upper_head(navy);
-// Back of the head runs straight down into the shoulders: the mouth only opens at the front.
-blob([[[10.4, 8.6, 7.4], [0, 2, 28]], [[8.6, 6.4, 4], [0, 2.6, 18.5]]], navy);
-// Lower jaw: wide, pale, dropped open.
-color(blue) hull() {
-  translate([0, -1.5, 19]) scale([9.6, 7, 4]) sphere(1, $fn = 24);
-  translate([0, -6, 18.8]) scale([8.4, 5.4, 2.6]) sphere(1, $fn = 20);
-  translate([0, -11, 19.4]) scale([4, 1.6, 1.4]) sphere(1, $fn = 14);
+// A marking on the head: the front sheet's outline laid on the near (+X) side, mirrored onto the far side.
+module headMark(g, c) color(c) mirror_x() intersection() {
+  headVol(g);
+  children();
+  translate([0, -30, 0]) cube([30, 60, 60]);
 }
-// Jaw rim: a U from cheek to cheek under the snout, t in [-1, 1].
-function rim_pt(t, z) = [10 * sin(t * 80), -2.6 - 9.4 * cos(t * 80) * (1 - 0.15 * t * t), z];
-// Dark mouth inside, between the jaws.
-color(mouthDark) hull() for (t = [-1 : 0.125 : 1]) translate(rim_pt(t, 22.4) + [0, 1.1, 0]) scale([1, 1, 2.4]) sphere(1.3, $fn = 8);
-// Gums and big triangular teeth along the rim, the upper row hanging from the snout, the lower row rising.
-module teeth(z0, dz, n, w) {
-  for (i = [0 : n - 1]) let(t = -0.94 + 1.88 * i / (n - 1), p = rim_pt(t, z0), a = t * 80)
-    color(cream) translate(p) rotate([0, 0, -a]) hull() {
-      translate([-w / 2, 0.2, 0]) sphere(0.7, $fn = 8);
-      translate([w / 2, 0.2, 0]) sphere(0.7, $fn = 8);
-      translate([0, -0.1, dz]) sphere(0.22, $fn = 6);
+
+// Face: the light-blue upper lip band, the patch round the eye and the chin.
+FACE = [[-17.4, 21], [-17.4, 24.8], [-15.6, 25.6], [-14.2, 25.1], [-12.6, 23.1], [-11.2, 22], [-8, 21.5], [-4.9, 21.8],
+        [-4.1, 23.2], [-3.3, 24.9], [-2.1, 27.1], [-0.9, 29.6], [0.6, 29.6], [2.2, 27.4], [3.6, 25.6], [5.2, 24.3],
+        [6.2, 22], [6, 19], [4.8, 16.5], [2.8, 14.2], [0, 12.5], [-3, 11.5], [-7, 11.2], [-10.5, 12.2], [-13, 13.8],
+        [-15.2, 16], [-16.8, 18.5]];
+// The grin's ink outline.
+MOUTH = [[-15.5, 22.1], [-12.9, 21.3], [-11.1, 20.4], [-9.5, 19.9], [-5.7, 19.9], [-3.2, 20.3], [-0.7, 21], [1.2, 21.8],
+         [2.4, 22.5], [4.1, 22.9], [4.3, 22.1], [3.3, 19.4], [1.5, 16.7], [-0.7, 15.1], [-4.5, 14], [-6.3, 13.7],
+         [-8.2, 14], [-10.7, 15], [-12.9, 16.6], [-14.4, 18.2], [-15.4, 20]];
+// Teeth: zigzag points on the inner upper and lower lip lines.
+function uz(x) = lookup(x, [[-15.2, 21.5], [-12.9, 20.8], [-11.1, 19.9], [-9.5, 19.4], [-5.7, 19.4], [-3.2, 19.8],
+                            [-0.7, 20.5], [1.2, 21.3], [2.4, 22], [3.8, 22.4]]);
+function lz(x) = lookup(x, [[-15, 20], [-14.1, 18.6], [-12.9, 17.1], [-10.7, 15.5], [-8.2, 14.5], [-6.3, 14.2],
+                            [-4.5, 14.5], [-0.7, 15.6], [1.2, 17.1], [2.9, 19.6], [3.8, 22]]);
+UX = [-15, -13.3, -11.2, -8, -4.2, -1, 1.4, 2.9, 3.8];
+LX = [-14.3, -12.3, -9.7, -6.2, -2.7, 0.2, 2.2, 3.4];
+// Upper teeth hang from the upper lip, their tips 85 % of the way down; lower teeth rise from the lower lip.
+module upperTeeth() offset(delta = -0.2) for (i = [0 : len(UX) - 2])
+  polygon([[UX[i], uz(UX[i])], [UX[i + 1], uz(UX[i + 1])], [LX[i], uz(LX[i]) * 0.15 + lz(LX[i]) * 0.85]]);
+module lowerTeeth() offset(delta = -0.2) for (i = [0 : len(LX) - 2])
+  polygon([[LX[i], lz(LX[i])], [LX[i + 1], lz(LX[i + 1])], [UX[i + 1], lz(UX[i + 1]) * 0.15 + uz(UX[i + 1]) * 0.85]]);
+// Purple X scar on the snout top.
+SCAR1 = [[-8.2, 28.3], [-8.9, 28.4], [-11.5, 22.3], [-10.8, 22.1]];
+SCAR2 = [[-12.2, 26.3], [-12.1, 25.5], [-8.1, 24.8], [-8.2, 25.6]];
+
+// The near eye, in the head frame: on the side of the head, looking along the snout.
+EYE = [9.2, -0.9, 23.9];
+EYE_S = 2.6;
+EYE_YAW = 70;
+EYE_LID = 0.2;
+EYE_TILT = 28;
+module sharkEye() {
+  s = EYE_S;
+  eye(EYE, s, iris = cream, sclera = cream, pupil = cream, yaw = EYE_YAW, lid = EYE_LID, lid_tilt = EYE_TILT,
+      lid_c = blue, squint = 0, shine = false);
+  translate(EYE) rotate([0, 0, EYE_YAW]) {
+    // big blue iris low towards the snout, a slit pupil
+    color(irisC) translate([-0.22 * s, -s * 0.45 * 0.75, -0.14 * s]) scale([0.66, 0.45, 0.8]) sphere(s, $fn = 18);
+    color(pupilC) translate([-0.22 * s, -s * 0.6, -0.1 * s]) scale([0.14, 0.3, 0.5]) sphere(s, $fn = 12);
+    // the thick ink edge of the angry lid
+    color(ink) intersection() {
+      scale([1.13, 0.92, 1.15]) sphere(s, $fn = 20);
+      rotate([12, -EYE_TILT * 1.25, 0]) translate([-3 * s, -3 * s, s * (1.15 - 2.3 * EYE_LID) - 0.3]) cube([6 * s, 6 * s, 0.6]);
     }
-}
-color(cream) for (z = [25.4, 19.6]) hull() for (t = [-1 : 0.125 : 1]) translate(rim_pt(t, z)) sphere(0.7, $fn = 8);
-teeth(25.2, -3.4, 9, 2.6);
-teeth(19.8, 3.0, 8, 2.6);
-// Pale blue cheeks wrapping up the side of the face to the eyes, like the sprite's lighter muzzle.
-mirror_x() color(blue) hull() {
-  translate([9.6, -1, 24]) scale([1.4, 4, 2]) sphere(1, $fn = 12);
-  translate([7.6, -6.4, 25.6]) scale([1, 2.5, 1.2]) sphere(1, $fn = 10);
-}
-
-// Eye sunk into the skull: turned `yaw` outward along the skin and squashed front-to-back so only its face shows, set
-// in a dark socket under a hard brow ridge of the skin colour that slants down to the snout, so the face itself scowls.
-module socket_eye(p, size, yaw, iris, sclera, pupil, skin, sock, lid = 0.5, tilt = 30, squash = 0.6) {
-  translate(p) rotate([0, 0, yaw]) {
-    color(sock) translate([0, size * 0.45, -size * 0.05]) scale([1.14, 0.55, 1.12]) sphere(size, $fn = 20);
-    scale([1, squash, 1]) eye([0.01, 0, 0], size, iris = iris, sclera = sclera, pupil = pupil, lid = lid, lid_tilt = tilt,
-                              lid_c = skin, slit = 0.35);
-    // The ridge is a wedge rooted behind the eye, so it reads as a ledge of the skull, not a stuck-on bar.
-    color(skin) hull() {
-      translate([size * 0.8, size * 0.25, size * 0.78]) scale([0.32, 0.45, 0.24]) sphere(size, $fn = 12);
-      translate([-size * 0.9, -size * 0.45, size * 0.12]) scale([0.36, 0.45, 0.24]) sphere(size, $fn = 12);
-      translate([0, size * 0.9, size * 0.45]) scale([0.9, 0.5, 0.4]) sphere(size, $fn = 12);
-    }
   }
 }
-// Eyes: big, cream with an electric-blue slit iris, set in the sides of the snout under a heavy navy brow.
-mirror_x() socket_eye([5.5, -10.8, 30.2], 4.5, 22, [0.1, 0.6, 1], [1, 0.95, 0.66], [0.02, 0.05, 0.14], navy, mouthDark,
-                      lid = 0.42, tilt = 30);
-// Purple X scar lying flat on the viewer's left brow.
-color(scar) translate([-6.4, -8.6, 34.6]) rotate([-45, 0, -30]) for (a = [40, -40]) rotate([0, a, 0])
-  scale([0.5, 0.3, 3.2]) sphere(1, $fn = 10);
 
-// Dorsal fin on the crown: broad, swept back, its trailing edge torn into notches like the sprite's.
-color(navy) hull() {
-  translate([0, 0, 33]) scale([1.6, 7, 1]) sphere(1, $fn = 14);
-  translate([0, 7, 45]) sphere(0.6, $fn = 8);
-}
-color(navy) for (i = [0 : 1]) hull() {
-  translate([0, 5.4 - i * 0.8, 41 - i * 3.6]) scale([0.6, 1, 1.2]) sphere(1, $fn = 8);
-  translate([0, 9.4 - i * 0.6, 40 - i * 3.6]) sphere(0.3, $fn = 6);
-}
-// Dark leading edge so the fin reads as a blade, not a spike.
-limb([0, -3.6, 33.6], [0, 6.6, 44.8], 0.75, 0.35, navyDk);
-// Pectoral fins as arms, flaring out sideways and down.
-mirror_x() color(navy) hull() {
-  translate([6.5, -1, 16]) scale([1.2, 3, 2.4]) sphere(1, $fn = 12);
-  translate([15, -2.5, 8.5]) sphere(0.6, $fn = 8);
-  translate([11.5, 1.5, 7.5]) sphere(0.5, $fn = 8);
-}
-mirror_x() color(blue) hull() {
-  translate([6.8, -2.4, 15]) sphere(1, $fn = 10);
-  translate([12, -2.6, 10.5]) sphere(0.4, $fn = 8);
+headFrame() {
+  color(navy) headVol();
+  headMark(0.25, blue) camPrism(FACE);
+  headMark(0.4, ink) camPrism(MOUTH);
+  headMark(0.55, cream) camPrism2() upperTeeth();
+  headMark(0.55, cream) camPrism2() lowerTeeth();
+  // the scar is on the near side only
+  for (p = [SCAR1, SCAR2]) color(scar) intersection() { headVol(0.35); camPrism(p); translate([0, -30, 0]) cube([30, 60, 60]); }
+  mirror_x() sharkEye();
+  // Dorsal fin in the head's midplane (sheet x -> local y = (sx + 4.2) / 0.907), torn notches on the trailing edge.
+  color(navy) rotate([0, 0, 90]) plate([for (p = [[-4.4, 31.7], [-1.3, 36.1], [4, 39.4], [4.6, 39.6], [5.1, 39.4],
+      [4.5, 36.5], [1.8, 33.9], [2.7, 33], [4.2, 33.7], [3.4, 32.6], [4.9, 32.1], [2.9, 31], [5.8, 29.2], [3, 27], [-3, 28]])
+      [(p[0] + 4.2) / 0.907, p[1]]], 1.5, 0.3);
 }
 
-// Stubby legs with pale blue feet.
-mirror_x() {
-  ell([3.4, 3.4, 3.6], [4.3, 0, 4.4], navy);
-  ell([3.2, 4.2, 1.8], [4.6, -1.6, 1.8], blue);
+// ---- Body.
+module torsoVol(g = 0) hull() {
+  translate([0, -1, 10]) scale([9.2 + g, 8 + g, 6.5 + g]) sphere(1, $fn = 32);
+  translate([0, 0, 14.5]) scale([8 + g, 7 + g, 5 + g]) sphere(1, $fn = 28);
 }
-
-// Shark tail behind, sweeping to the viewer's right, with a big forked fin.
-chain([[1, 5, 7], [5, 9, 5.5], [10, 11, 6], [13, 11, 8]], [4.5, 3.4, 2.4, 1.8], navy);
-color(navy) hull() {
-  translate([13, 11, 8]) scale([1, 1.4, 2]) sphere(1.6, $fn = 10);
-  translate([16, 13, 21]) sphere(0.5, $fn = 8);
-  translate([15, 10.5, 16]) sphere(0.5, $fn = 8);
-}
-color(navy) hull() {
-  translate([13, 11, 8]) sphere(1.4, $fn = 10);
-  translate([18, 12, 3]) sphere(0.5, $fn = 8);
-}
-
-// Gill slits: three dark curved slashes down each side of the head's back, raised a hair off the skin so they read
-// from behind (x follows the hull of the head-back blob at z 23.5).
-mirror_x() for (i = [0 : 2]) let(y = 1.4 + i * 2.3, x = 9.6 * sqrt(1 - pow((y - 2.2) / 8.4, 2)) + 0.05)
-  chain([[x - 0.5, y - 0.9, 27.4], [x + 0.1, y, 23.6], [x - 0.6, y + 0.7, 20.2]], [0.36, 0.55, 0.36], gill);
-// Countershading: the pale belly wraps round the hips into a wavy line along the lower back.
+color(navy) torsoVol();
+// Light-blue belly.
+BELLY = [[-11, 13.8], [-1.2, 13.8], [-0.6, 12.4], [-1.2, 9], [-0.5, 7.5], [0.8, 6.2], [-3, 4.5], [-8, 4.8], [-11, 7.5]];
+color(blue) intersection() { torsoVol(0.25); prism(BELLY); front(-1); }
+// Countershading: a light-blue band round the bottom of the body, wavy on the back.
 color(blue) intersection() {
-  blob([[[8.25, 7.25, 7.2], [0, 0, 9]], [[7.7, 7.05, 6], [0, 0, 15]]]);
+  torsoVol(0.2);
   union() {
-    translate([-10, -10, 0]) cube([20, 20, 6.4]);
-    for (x = [-6 : 3 : 6]) translate([x, 8, 6.4]) scale([1.5, 3, 1.4]) sphere(1, $fn = 10);
+    translate([-15, -15, 0]) cube([30, 30, 5.6]);
+    for (x = [-6 : 3 : 6]) translate([x, 7, 5.6]) scale([1.5, 3, 1.2]) sphere(1, $fn = 10);
   }
 }
-// The head's pale underside wraps round the back too: a countershading line under the gills.
-color(blue) intersection() {
-  blob([[[10.6, 8.8, 7.5], [0, 2, 28]], [[8.8, 6.6, 4.1], [0, 2.6, 18.5]]]);
-  union() {
-    translate([-12, -4, 14]) cube([24, 16, 5.6]);
-    for (x = [-7.5 : 3.75 : 7.5]) translate([x, 9, 19.4]) scale([1.8, 3, 1.1]) sphere(1, $fn = 8);
-  }
-}
-// Pale underside running out along the tail (the sprite's countershading).
-chain([[1, 4.4, 5.2], [5, 8.4, 3.8], [10, 10.4, 4.4], [13, 10.6, 6.6]], [3.4, 2.6, 1.8, 1.2], blue);
-// Dark rim lines on the pectoral fins' back edges and on the tail fin, and torn notches in the tail fin's edge.
-mirror_x() limb([7, 1, 15.6], [11.5, 1.5, 7.5], 0.5, 0.35, navyDk);
-limb([13.4, 11.6, 9.5], [16, 13, 21], 0.55, 0.3, navyDk);
-color(navy) for (k = [[15, 10.8, 13], [15.6, 11.6, 17.4]]) hull() {
-  translate(k) scale([1, 1, 1.4]) sphere(0.8, $fn = 8);
-  translate(k + [1.8, -1.2, -0.6]) sphere(0.25, $fn = 6);
-}
+
+// Legs: navy thighs, light-blue shins and feet; the -X foot turned out to the viewer's left.
+ell([3.2, 3.2, 3.4], [-6.2, -2.6, 7], navy);
+ell([2.6, 2.6, 2.2], [-6.5, -3.4, 4], blue);
+color(blue) translate([-7, -4.2, 1.8]) rotate([0, 0, -30]) scale([2.7, 3.9, 1.8]) sphere(1, $fn = 20);
+ell([3, 3, 3.2], [5.5, -2, 6.5], navy);
+limb([5.6, -2.5, 5.5], [6.2, -3.2, 2.5], 2.3, 2.1, blue);
+ell([2.6, 3.7, 1.8], [6.4, -3.8, 1.8], blue);
+
+// Arms. The near (+X) fin hangs by the side in front of the body: navy, a light-blue leading edge, a dark tip.
+ARM_L = [[2.5, 15.6], [5.5, 16.1], [8.5, 14.6], [10.3, 12.5], [11.3, 10], [11.3, 7.4], [10.5, 6.4], [9.5, 7.4],
+         [9.1, 8.6], [8.3, 9.2], [7.3, 8.4], [6, 8.1], [6.6, 10], [5.3, 11.6], [3, 13.2]];
+ARM_L_EDGE = [[2.8, 15], [5, 14.8], [7.2, 13], [9.4, 10.6], [10.6, 8], [10.2, 7.2], [9, 8.8], [7, 11], [4.8, 12.9], [2.8, 13.8]];
+ARM_L_TIP = [[9.6, 10.3], [11.3, 10.2], [11.3, 7.4], [10.4, 6.4], [9.6, 7.5]];
+pp(-6.5) plate(ARM_L, 1.8, 0.4, navy);
+pp(-7.2) plate(ARM_L_EDGE, 0.6, 0.2, blue);
+pp(-7.2) plate(ARM_L_TIP, 0.6, 0.2, ink);
+// The far (-X) fin sticks out to the viewer's left from behind the chin: navy over a light-blue lower half.
+ARM_R = [[-8.4, 14.6], [-12.8, 15.4], [-15, 14.3], [-17.2, 11.9], [-17.2, 10], [-15.6, 7.9], [-14.7, 8.4], [-14.2, 9.6],
+         [-12.3, 9.9], [-10.6, 11.6], [-8.6, 12]];
+ARM_R_LO = [[-17, 10.6], [-15.6, 8.1], [-14.7, 8.4], [-14.2, 9.6], [-12.3, 9.9], [-10.6, 11.6], [-9, 12.1], [-9.5, 13.1],
+            [-12, 12.4], [-14, 11.6], [-15.6, 11.2]];
+pp(1.5) plate(ARM_R, 1.6, 0.4, navy);
+pp(0.9) plate(ARM_R_LO, 0.6, 0.2, blue);
+
+// Small fin off the +X shoulder, behind the head.
+SIDE_FIN = [[3, 17], [3, 24], [6, 24.6], [8.6, 24.1], [11.1, 22.6], [13.1, 20.8], [12.6, 20], [10.6, 19.5], [9.9, 18.8],
+            [9, 19.2], [6.5, 17]];
+pp(1) plate(SIDE_FIN, 1.3, 0.3, navy);
+
+// Tail: a short thick root out the back to the viewer's right, a big forked fin in the picture plane.
+chain([[2, 5, 7], [5.5, 8, 9], [8, 9.5, 10.5]], [4.2, 3.2, 2.2], navy);
+TAIL_FIN = [[9, 14.2], [11.3, 16.8], [14, 18.8], [17.1, 19.9], [17.1, 18.8], [16, 16.4], [15.4, 15], [14.1, 15.4],
+            [13.4, 14.4], [14.3, 13.5], [13.3, 12.7], [13.1, 11.2], [14.7, 7.5], [14.8, 5.6], [13.4, 6.2], [11.7, 7.9],
+            [10.6, 9.4], [9, 11]];
+pp(4.2) plate(TAIL_FIN, 1.6, 0.4, navy);
