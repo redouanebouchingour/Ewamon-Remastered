@@ -6,36 +6,41 @@ import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, ell, limb, pair, pick } from './lib/biped.mjs';
 import { isAny, subFrame } from './lib/geo.mjs';
 
-export const CAP = subFrame([0, 1, 30], [-6, 0, 0]);
-export const FLAMES = [[0.93, 0.22, 0.05], [1, 0.55, 0.08], [1, 0.88, 0.35]];
+export const CAP = subFrame([0, -1, 24.8], [-8, 0, 0]);
+export const HEAD = subFrame([0, -3, 0], [0, 0, 20]);
+// the blaze's red, orange, pale yellow and soft yellow (the cap's own streaks use other shades, so colour alone tells
+// them apart)
+export const FLAMES = [[0.93, 0.23, 0.01], [0.98, 0.4, 0.01], [0.99, 0.91, 0.33], [0.99, 0.86, 0.3]];
 
 export const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [5, 0, 9]),
+  ...pair('leg*', 'root', [5, 0.5, 9]),
   { name: 'body', parent: 'root', at: [0, 0, 9] },
-  { name: 'head', parent: 'body', at: [0, -1, 23] },
-  { name: 'cap', parent: 'head', at: CAP.world([0, 0, 0]), rot: [-6, 0, 0] },
-  { name: 'flame', parent: 'cap', at: CAP.world([0, 0, 3.5]), rot: [-6, 0, 0] },
-  ...pair('arm*', 'body', [10, 0, 21]),
-  ...pair('fore*', 'arm*', [13.5, -2.5, 14]),
-  ...pair('hand*', 'fore*', [15, -5, 9]),
+  { name: 'head', parent: 'body', at: [0, -3, 19] },
+  { name: 'cap', parent: 'head', at: CAP.world([0, 0, 0]), rot: [-8, 0, 0] },
+  { name: 'flame', parent: 'cap', at: CAP.world([0, -1, 4.5]), rot: [-8, 0, 0] },
+  ...pair('arm*', 'body', [9.5, -1, 19.5]),
+  ...pair('fore*', 'arm*', [14, -2, 13.5]),
+  ...pair('hand*', 'fore*', [17.5, -2, 9.5]),
 ];
 
-// the cap's parts, tested in its own (tilted) frame
-const capD = (c) => { const q = CAP.local(c); return Math.min(ell([17, 15.5, 5])(q), ell([16, 14.5, 1.6], [0, 0, -0.6])(q)); };
+// the cap's parts, tested in its own (tilted) frame: the brim, the dome and the dark underside
+const capD = (c) => { const q = CAP.local(c); return Math.min(ell([18.5, 14, 1.6])(q), ell([16.6, 12.6, 5.4])(q), ell([17.8, 13.4, 1], [0, 0, -1.6])(q)); };
+// the head, in its own (turned) frame
+const headD = (c) => { const q = HEAD.local(c); return Math.min(ell([8.5, 7, 5], [0, 0, 21])(q), ell([7, 6, 3.2], [0, -1.5, 17])(q)); };
 
 export const parts = [
-  ['body', any(blob([[[8, 7, 6], [0, 0, 10]], [[11.5, 8, 7], [0, 0.5, 19]]]), ell([5.6, 1.5, 3.8], [0, -6.6, 15.5]))],
-  ['head', blob([[[7.5, 6.5, 5.5], [0, -3.5, 25.5]], [[6.5, 6, 4], [0, -1, 28]]])],
+  ['body', blob([[[9, 7.5, 4.5], [0, 0, 8.5]], [[11.2, 8, 5.2], [0, 0.5, 19]]])],
+  ['head', headD],
   ['cap', capD],
-  ['arm*', limb([10, 0, 21], [13.5, -2.5, 14], 3.4, 3)],
-  ['fore*', limb([13.5, -2.5, 14], [15, -5, 9], 3, 3.4)],
-  ['hand*', any(ell([4.4, 4, 3.6], [15.5, -6, 8]), limb([15.5, -8.5, 7], [15.5, -11, 4], 3.2, 1.6), limb([17.5, -3, 15], [19.5, -5, 9], 1.2, 0.8))],
-  ['leg*', any(limb([5, 0, 9], [7.5, -1, 4], 3.6, 3.2), blob([[[3.2, 4.4, 2], [7.8, -2, 2]], [[3, 3, 2], [7.8, 0.5, 2.2]]]), limb([7.8, -6.2, 1.2], [7.8, -7.6, 0.7], 2.4, 1))],
+  ['arm*', limb([9.5, -1, 19.5], [14, -2, 13.5], 3.8, 3.3)],
+  ['fore*', limb([14, -2, 13.5], [17.5, -2, 9.5], 3.3, 3.6)],
+  ['hand*', any(ell([4.8, 4.6, 4.3], [18, -2.5, 9.5]), limb([18.5, -3.6, 7.8], [19.8, -6, 3], 1.4, 0.5), limb([21, -3.6, 7.5], [22.5, -5.5, 3], 1.4, 0.5), limb([16, -3.6, 7.5], [16.5, -6, 3], 1.4, 0.5))],
+  ['leg*', any(limb([5, 0.5, 9], [10.5, 2, 4.5], 4, 3.6), blob([[[4, 3.6, 2.8], [11, 2.5, 2.8]], [[3.4, 2.8, 2], [11.5, -3.5, 2]]]), limb([11.5, -6, 1.3], [11.5, -8.2, 0.6], 2.4, 0.6), ell([1.4, 1, 0.8], [11.5, 6.2, 1.4]))],
 ];
 
 export function assign(c, rgb) {
-  if (isAny(rgb, FLAMES) && CAP.local(c)[2] > 2) return 'flame';
+  if (isAny(rgb, FLAMES) && c[2] > 25) return 'flame';
   return pick(c, parts);
 }
 
