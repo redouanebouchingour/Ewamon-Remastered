@@ -98,7 +98,7 @@
   "lawlander": {"height":43.2864,"minZ":-0.2651,"cx":1.6701,"cy":-3.1482,"size":[39.5401,28.9193,43.2864],"triangles":22316},
   "lawlander_tenjin": {"height":43.2864,"minZ":-0.2651,"cx":1.6701,"cy":-3.1482,"size":[39.5401,28.9193,43.2864],"triangles":24204},
   "leafcoon": {"height":37.9629,"minZ":-0.0299,"cx":0,"cy":1.5033,"size":[28.3,21.2533,37.9629],"triangles":7360},
-  "lithokrysm": {"height":43.0032,"minZ":0,"cx":0,"cy":-3.0952,"size":[45.7315,17.3704,43.0032],"triangles":16232},
+  "lithokrysm": {"height":40.2246,"minZ":-0.0229,"cx":0.55,"cy":-3.002,"size":[42.7615,19.5858,40.2246],"triangles":24022},
   "lumistar": {"height":46.1797,"minZ":0.6351,"cx":0,"cy":0,"size":[29.4,22.236,46.1797],"triangles":11974},
   "lumyth": {"height":40.9068,"minZ":0.0226,"cx":0,"cy":0.6538,"size":[38.1539,14.352,40.9068],"triangles":23860},
   "luxtrik": {"height":39.4021,"minZ":-0.5559,"cx":-0.5615,"cy":-2.6308,"size":[37.6425,41.8123,39.4021],"triangles":18880},
