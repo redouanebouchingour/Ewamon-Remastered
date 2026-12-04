@@ -23,7 +23,7 @@
   "bloomsprite": {"height":37.4734,"minZ":0.007,"cx":0,"cy":1.3476,"size":[43.4902,14.732,37.4734],"triangles":24448},
   "blossomsail": {"height":40.0658,"minZ":0,"cx":0,"cy":0.2062,"size":[42.7791,18.4246,38.9125],"triangles":22396},
   "bogmaw": {"height":39.8681,"minZ":-0.2819,"cx":2.7746,"cy":3.0127,"size":[48.4508,54.3458,39.8681],"triangles":23664},
-  "bramblecub": {"height":39.2953,"minZ":0.0304,"cx":-0.9101,"cy":0.7117,"size":[43.7471,44.1451,39.2953],"triangles":13386},
+  "bramblecub": {"height":39.2953,"minZ":0.0304,"cx":-1.3466,"cy":0.7117,"size":[44.62,44.1451,39.2953],"triangles":14044},
   "briarbear": {"height":36.3723,"minZ":0.0126,"cx":1.5541,"cy":-0.769,"size":[38.0591,28.0494,36.3723],"triangles":26688},
   "briarvaunt": {"height":40.8663,"minZ":-0.7481,"cx":1.4205,"cy":-0.2312,"size":[33.041,42.4594,40.8663],"triangles":24786},
   "brookrawl": {"height":41.4802,"minZ":-0.9778,"cx":-2.9445,"cy":-2.1043,"size":[31.8513,32.1782,41.4802],"triangles":12310},

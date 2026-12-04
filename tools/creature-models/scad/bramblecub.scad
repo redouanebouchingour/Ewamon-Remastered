@@ -56,6 +56,8 @@ color(cream) intersection() { torso(0.3); prism(bellyPts); frontHalf(0); }
 // Moss patches on the shoulder and flank.
 color(greenLt) intersection() { torso(0.3); prism([[1, 16], [6, 17.5], [10.5, 15.5], [9, 12], [4, 11.5], [0.5, 13]]); frontHalf(4); }
 color(moss) intersection() { torso(0.35); prism([[10.5, 10.5], [13.5, 11], [14, 8], [11.5, 6.5], [10, 8]]); frontHalf(10); }
+color(greenLt) intersection() { torso(0.3); prism([[5, 18.5], [9, 20.3], [13.5, 19.6], [16, 17.2], [14.5, 14.8], [11, 15.2], [7.5, 16]]); frontHalf(12); }
+color(greenLt) intersection() { torso(0.3); prism([[11.5, 13], [14.5, 13.4], [16.2, 11], [15, 9.2], [12.5, 10]]); frontHalf(12); }
 // Back: a brown bark band over the back of the rump, the cream rump under it.
 color(bark) intersection() { torso(0.3); translate([-20, 16.5, 10.5]) cube([40, 20, 9]); }
 color(cream) intersection() { torso(0.3); translate([-20, 16.5, 0.5]) cube([40, 20, 10]); }
@@ -77,36 +79,42 @@ color(cream) intersection() { headT() headShape(0.3); prism(muzzlePts); headT() 
 // Moss on the crown.
 color(moss) intersection() { headT() headShape(0.3); prism([[-18, 29], [-14, 31], [-9, 31.2], [-6, 30], [-8, 28], [-13, 27.5], [-16.5, 27.5]]); headT() frontHalf(0); }
 color(greenLt) intersection() { headT() headShape(0.3); prism([[-5, 29.5], [-1, 30.5], [2, 29.5], [0, 27.5], [-4, 27.5]]); headT() frontHalf(0); }
+color(greenLt) intersection() { headT() headShape(0.3); prism([[-1.5, 25.5], [1.5, 26.5], [4, 25], [3.8, 22], [1.5, 21.2], [-0.5, 22.5]]); headT() frontHalf(0); }
+color(greenLt) intersection() { headT() headShape(0.3); prism([[-22.5, 25], [-21, 27], [-19, 27.5], [-20, 24.5]]); headT() frontHalf(0); }
+// the pale moss over the crown between the ears, round the twigs
+color(greenLt) intersection() { headT() headShape(0.25); prism([[-16, 31.2], [-14.5, 34.2], [-10, 35.4], [-5, 35], [-1.5, 32.8], [-3, 31], [-6, 31.3], [-9, 31.8], [-13, 31.5]]); headT() frontHalf(0); }
 // Back of the head: a big pale-green patch.
 color(greenLt) intersection() { headT() headShape(0.3); headT() translate([-30, 3, -2.5]) cube([60, 30, 10]); }
 headT() {
   // Nose, mouth line and freckles.
   color(bark) translate([-1.2, -10.4, -3.9]) scale([1.7, 1.0, 1.1]) sphere(1, $fn = 14);
   color(eyeBlk) hull() { translate([-1.0, -10.6, -5.0]) sphere(0.35, $fn = 8); translate([-0.6, -10.5, -6.0]) sphere(0.3, $fn = 8); }
-  for (f = [[-3.5, -10.0, -7.2], [-1.6, -10.4, -7.4], [1.2, -10.4, -7.6], [3.4, -10.0, -7.2]])
+  for (f = [[-3.5, -10.0, -5.9], [-1.6, -10.4, -6.1], [1.2, -10.4, -6.3], [3.4, -10.0, -5.9]])
     color(bark) translate(f) scale([0.45, 0.3, 0.4]) sphere(1, $fn = 8);
   // Eyes: big, black with a brown lower iris and a catchlight; a dark moss socket; a green brow over the inner top.
   mirror_x() {
     color(mask) translate([6, -8.2, -1.2]) rotate([0, 0, 18]) scale([3.1, 1.6, 3.5]) sphere(1, $fn = 20);
     translate([6, -8.6, -1.4]) rotate([0, 0, 18]) {
       color(eyeBlk) scale([2.7, 1.1, 3.1]) sphere(1, $fn = 20);
-      color(iris) translate([0, -0.55, -1.2]) scale([2.0, 0.7, 1.4]) sphere(1, $fn = 16);
+      color(iris) translate([0.2, -0.6, -1.1]) scale([2.3, 0.75, 1.9]) sphere(1, $fn = 16);
       color("white") translate([-0.7, -1.05, 1.0]) scale([0.55, 0.3, 0.5]) sphere(1, $fn = 10);
     }
-    // Brow: the green forehead drops over the inner top corner of the eye.
-    color(green) translate([3.6, -8.6, 1.5]) rotate([0, 0, 18]) rotate([0, -28, 0]) scale([2.8, 1.5, 1.1]) sphere(1, $fn = 14);
+    // Brow: the green forehead drops over the inner top corner of the eye, cutting it into a scowl.
+    color(green) translate([4.4, -9.0, 1.8]) rotate([0, 0, 18]) rotate([0, -30, 0]) scale([3.6, 1.1, 1.3]) sphere(1, $fn = 14);
   }
 }
 
 // ---- ears: big flat leaves in the picture plane, a brown patch at the inner base.
-farEar = [[-26.4, 38.3], [-22, 37], [-18.5, 35.5], [-17, 33], [-17.5, 30.5], [-19.5, 29], [-22.5, 28.5], [-24.5, 29.5], [-26, 31.5], [-26.8, 34.5]];
-nearEar = [[0.5, 36], [3, 37.3], [9.6, 37.5], [9.9, 33], [9.5, 30.5], [7, 28], [4, 27], [1.5, 27.5], [0, 29.5], [-0.5, 33]];
+farEar = [[-27.6, 36.5], [-26.6, 37.6], [-24, 37.9], [-20.8, 37.6], [-18.6, 36.4], [-17.2, 34.5], [-16.8, 32], [-17.5, 30],
+          [-19.2, 28.6], [-22, 27.9], [-24.8, 28.5], [-26.8, 30.2], [-27.8, 33]];
+nearEar = [[0, 33], [0.8, 35.8], [2.5, 37.4], [5, 38.1], [8, 38.2], [9.7, 37.6], [10.1, 35], [9.8, 32], [8.5, 29.5], [6, 27.8],
+           [3, 27.5], [0.8, 29.3]];
 pp(-2.5) {
   plate(farEar, 1.8, 0.8, green);
   plate(nearEar, 1.8, 0.8, green);
   // Lighter vein halves.
-  translate([0, -0.2, 0]) plate([[-26, 37.6], [-22, 36.4], [-19, 34.5], [-22.5, 33.5], [-25.5, 33.5]], 1.8, 0.4, greenLt, grow = 0);
-  translate([0, -0.2, 0]) plate([[3.5, 36.8], [9, 36.8], [9.3, 33.5], [6.5, 33.5], [4, 34.5]], 1.8, 0.4, greenLt, grow = 0);
+  translate([0, -0.2, 0]) plate([[-26.8, 36.8], [-24, 37.4], [-20.5, 37], [-18.5, 35.2], [-21, 34], [-24.5, 34], [-27, 34.5]], 1.8, 0.4, greenLt, grow = 0);
+  translate([0, -0.2, 0]) plate([[2.5, 36.8], [5, 37.6], [8.8, 37.4], [9.4, 34], [7.5, 33.2], [5.5, 34.2], [3.5, 35]], 1.8, 0.4, greenLt, grow = 0);
   translate([0, -0.3, 0]) plate([[-22.2, 32.7], [-21.1, 32.2], [-20.8, 29.8], [-21.6, 29], [-22.9, 29], [-23.2, 30.1], [-23.2, 32.2]], 1.8, 0.4, bark);
   translate([0, -0.3, 0]) plate([[2.7, 32.5], [4.6, 32.2], [4.6, 29.3], [2.7, 27.4], [2, 27.4], [2, 29], [0.9, 29.8], [1.2, 31.1]], 1.8, 0.4, bark);
 }
@@ -115,9 +123,9 @@ twigPts = [[-13.7, 39.1], [-11.8, 38.5], [-11.8, 37.7], [-12.6, 37.7], [-13.7, 3
 pp(-3.5) plate(twigPts, 2.0, 0.2, bark, grow = 0.3);
 
 // ---- near arm: thick, from the shoulder down and forward to a paw on the ground with three brown claws.
-limb([6, -2, 15], [5.5, -9, 9], 3.6, 3.0, green);
-color(green) translate([5.2, -11, 7.6]) scale([3.3, 3.4, 2.6]) sphere(1, $fn = 20);
-color(greenLt) translate([6.5, -8, 13]) scale([2.2, 1.6, 2.5]) sphere(1, $fn = 14);
+limb([6, -2, 15], [5.5, -9, 9], 4.2, 3.6, green);
+color(green) translate([5.2, -11, 7.6]) scale([3.9, 3.8, 3.0]) sphere(1, $fn = 20);
+color(greenLt) translate([6.6, -7.6, 13.2]) scale([2.8, 2.0, 3.0]) sphere(1, $fn = 14);
 for (k = [-1, 0, 1]) spike([3.2 + k * 0.4, -13.2, 8.3 + k * 1.3], [-1.6, -1.2, -0.3], 0.75, 0.15, barkLt);
 
 // ---- far arm, raised forward: green wrist with a bark patch, cream paw, brown claws to the left.
@@ -131,6 +139,7 @@ color(bark) translate([-16.5, -20.6, 11.5]) scale([1.6, 0.8, 0.8]) sphere(1, $fn
 limb([-7, -10, 9], [-9, -13.5, 3], 3.2, 2.8, greenDk);
 color(cream) hull() { translate([-9.5, -13.5, 2]) scale([3, 3, 2]) sphere(1, $fn = 18); translate([-10, -16.2, 1.6]) scale([2.6, 2.4, 1.6]) sphere(1, $fn = 16); }
 mirror_x() ell([3.8, 4.5, 4.5], [6.5, 11, 6], green);
+color(greenLt) intersection() { translate([6.5, 11, 6]) scale([4.1, 4.8, 4.8]) sphere(1, $fn = 20); prism([[9, 10], [12.5, 11], [14, 8.5], [12, 6], [9.5, 7]]); frontHalf(8); }
 color(cream) hull() { translate([7.5, 9, 2]) scale([3.2, 3.5, 2]) sphere(1, $fn = 18); translate([7.5, 5.5, 1.6]) scale([2.8, 2.5, 1.6]) sphere(1, $fn = 16); }
 for (k = [-0.8, 0.8]) color(greenDk) translate([7.5 + k, 3.1, 1.6]) scale([0.15, 0.4, 1.2]) sphere(1, $fn = 6);
 color(greenDk) hull() { translate([-6.5, 9, 2]) scale([3, 3.3, 2]) sphere(1, $fn = 16); translate([-6.5, 6, 1.6]) scale([2.6, 2.4, 1.6]) sphere(1, $fn = 14); }
