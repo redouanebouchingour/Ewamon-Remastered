@@ -1,72 +1,107 @@
 // Yaschamp's rig: a hulking jackal boxer, fists on its hips, a white headband whose tails stream behind. Numbers are
-// scad/yaschamp.scad's; the head is jackal_head() inside translate([-1.5, -2.5, 35.5]) scale(1.3). Yasprime reuses
-// all of it (`yas({ sx: 1.08 })`, its body() is scaled [1.08, 1.08, 1]).
-import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb, mx, pair, pick, spike } from './lib/biped.mjs';
+// scad/yaschamp.scad's; the head is jackal_head() inside translate(HP) rotate(HR) scale(HS). Yasprime reuses all of
+// it through yas(): its body() numbers are the same, its head sits in its own frame (HP / HR / HS) and its accessories
+// (cape, belt, boots, bands) come in as extra parts.
+import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
+import { bipedClips, blob, ell, limb, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { fold, isAny, near, rot, subFrame } from './lib/geo.mjs';
+import { closest, fold, isAny, rot, subFrame } from './lib/geo.mjs';
 
-export const FUR = [0.45, 0.3, 0.17];
-const GLOVE = [0.85, 0.08, 0.06];
-const GLOVE_HI = [1, 0.35, 0.3];
-const BAND = [0.9, 0.9, 0.9];
+export const FUR = [0.4, 0.28, 0.16];
+const GLOVE = [0.85, 0.15, 0.15];
+const GLOVE_DK = [0.6, 0.03, 0.03];
+const BAND = [0.9, 0.9, 0.89];
+const BAND_DK = [0.62, 0.62, 0.6];
 const NL = [[0.75, 0.1, 0.12], [0.1, 0.2, 0.6]];
 
-export const H = subFrame([-1.5, -2.5, 35.5], [0, 0, 0], 1.3);
-const EAR = rot([-8, 18, 0], [0, 0, 1]);
-const hf = (test) => (c) => test(fold(H.local(c)));    // a mirror_x() part inside the head
-const hp = (test) => (c) => test(H.local(c));          // an unsided part inside the head
+const mx = (test) => (c) => test(fold(c));            // a mirror_x() part of the body, either side
 
-export function yas({ sx = 1 } = {}) {
-  // body() numbers scaled [sx, sx, 1]; a test sees the centroid scaled back
-  const S = (p) => [p[0] * sx, p[1] * sx, p[2]];
-  const bs = (test) => (c) => test([c[0] / sx, c[1] / sx, c[2]]);
-  const eyeL = { side: 'L', at: [2.5, -2.8, 1.25], size: 1.15, yaw: -24, frame: H };
-  const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FUR });
-  const earAt = H.world([2.2, 1, 3]);
+/**
+ * The line's shared rig. `head`: { HP, HR, HS, L (nose reach), EAR, earH, earR, eyeSize, skin }, the numbers of
+ * that form's scad. Returns the joints, the face, the head frame H and `parts` ([name, test(c)] on the raw world
+ * centroid; a name ending in '*' is sided by x); `pick(c, list)` takes the nearest, so a form appends its own parts.
+ */
+export function yas(head) {
+  const { HP, HR, HS, L, EAR, earH, earR, eyeSize, skin = FUR } = head;
+  const H = subFrame(HP, HR, HS);
+  const hl = (test) => (c) => test(H.local(c));               // an unsided part inside the head
+  const hf = (test) => (c) => test(fold(H.local(c)));         // a mirror_x() part inside the head
+  const eyeL = { side: 'L', at: [2.15, -3.25, 0.9], size: eyeSize, yaw: 15, frame: H };
+  const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin });
+  const earTip = (() => { const d = rot(EAR, [0, 0, earH]); return [2.3 + d[0], 1 + d[1], 2.4 + d[2]]; })();
+  const earTest = (local) => limb([2.3, 1, 2.4], earTip, earR, 0.25)(fold(local));
   const joints = [
     { name: 'root', at: [0, 0, 0] },
-    ...pair('leg*', 'root', S([6.5, 0.3, 12])),
-    { name: 'body', parent: 'root', at: S([0, 0.5, 13]) },
-    { name: 'head', parent: 'body', at: [-0.5, -0.5, 32.5] },
-    { name: 'earL', parent: 'head', at: earAt },
-    { name: 'earR', parent: 'head', at: H.world([-2.2, 1, 3]) },
-    { name: 'band', parent: 'head', at: H.world([1.5, 4.2, 1.9]) },
-    ...pair('arm*', 'body', S([10.5, 0, 27])),
-    ...pair('fore*', 'arm*', S([14.5, 0.5, 21.5])),
-    ...pair('hand*', 'fore*', S([9.5, -1, 16.5])),
+    { name: 'legL', parent: 'root', at: [5.5, 0.5, 12.5] },
+    { name: 'legR', parent: 'root', at: [-5.5, 0.5, 12.5] },
+    { name: 'body', parent: 'root', at: [0, 0.5, 13] },
+    { name: 'head', parent: 'body', at: [HP[0] * 0.5, -1, 29.8] },
+    { name: 'earL', parent: 'head', at: H.world([2.3, 1, 2.4]) },
+    { name: 'earR', parent: 'head', at: H.world([-2.3, 1, 2.4]) },
+    { name: 'band', parent: 'head', at: H.world([0, 3.9, 1.7]) },
+    { name: 'armL', parent: 'body', at: [11.5, 0.3, 26] },
+    { name: 'armR', parent: 'body', at: [-11.5, 0.3, 26] },
+    { name: 'foreL', parent: 'armL', at: [16, 1, 20] },
+    { name: 'foreR', parent: 'armR', at: [-16, 1, 20] },
+    { name: 'handL', parent: 'foreL', at: [12, -0.5, 17.6] },
+    { name: 'handR', parent: 'foreR', at: [-12, -0.5, 17.6] },
     ...face.joints,
   ];
-  const parts = [
-    ['body', any(bs(blob([[[9.5, 6, 6.5], [0, 0, 27]], [[7, 5, 5], [0, 0.5, 20]]])), bs(mx(ell([4, 1.8, 3], [3.4, -4.6, 27.5]))),
-      bs(mx(ell([4.2, 4, 3.8], [9, 0, 28]))), bs(blob([[[7.5, 5.5, 3], [0, 0.5, 15.5]], [[8.5, 5.5, 2.5], [0, 0.5, 13]]])),
-      blob([[[4, 3.5, 2], [-1, -1, 32]], [[5, 4, 2], [0, 0, 30]]]))],
-    ['head', any(hp(blob([[[3.7, 4.2, 3.6], [0, 0.5, 0.8]], [[2.8, 3, 2.4], [0, -2.5, 0]]])),
-      hp(blob([[[3, 3.2, 2.2], [0, -2, -1.4]], [[1.3, 2, 1.2], [0, -8.5, -1.2]]])), hp(ell([1.8, 3, 0.4], [0, -6, -2.8])),
-      hf(ell([1.45, 0.5, 1.3], [2.5, -2.5, 1.25])), hf(limb([1.1, -3.8, 1.85], [3.5, -2, 2.75], 0.6)),
-      hf(spike([0.9, -8.3, -2.3], [0, -0.1, -1], 0.3)), hp(ell([4.2, 4.3, 1], [0, 0.5, 2.5])))],
-    ['ear*', hf(limb([2.2, 1, 3], [2.2 + 7.5 * EAR[0], 1 + 7.5 * EAR[1], 3 + 7.5 * EAR[2]], 1.6, 0.3))],
-    ['arm*', bs(limb([10.5, 0, 27], [14.5, 0.5, 21.5], 3.2, 2.8))],
-    ['fore*', bs(limb([14.5, 0.5, 21.5], [9.5, -1, 16.5], 2.8, 2.4))],
-    ['hand*', bs(ell([3, 3, 2.8], [9.8, -1.5, 16.2]))],
-    ['leg*', any(bs(limb([5.5, 0.5, 13], [9, -0.5, 9], 4, 3.6)), bs(limb([9, -0.5, 9], [10.5, -1, 4.5], 3.2, 2.6)),
-      bs(limb([10.5, -1, 4.5], [10, -0.5, 2], 2.6, 2.3)), bs(blob([[[2.8, 4, 1.4], [10.5, -2.2, 1.3]], [[2.4, 2, 1.6], [10.2, 0.8, 1.6]]])))],
+  const headParts = [
+    hl(blob([[[3.5, 3.7, 3.1], [0, 0.6, 0.5]], [[2.8, 2.6, 2.4], [0, -2.2, 0.1]]])),
+    hf(ell([1.8, 2.2, 1.7], [1.9, -1.6, -1.1])),
+    hl(blob([[[2.3, 2.4, 1.7], [0, -3.4, -0.4]], [[1.45, 1.7, 1.2], [0, 1.6 - L, -0.85]]])),
+    hl(blob([[[2.1, 2.4, 1.2], [0, -3.4, -2.1]], [[1.25, 1.9, 0.85], [0, 2.5 - L, -1.95]]])),
+    hl(ell([0.95, 0.8, 0.72], [0, 0.1 - L, -0.75])),
+    hf(spike([0.75, 2.5 - L, -1.6], [0, -0.1, -0.9], 0.28)),
+    hf(ell([1.25, 0.45, 1.1], [2.15, -2.95, 0.9])),
+    hf(ell([eyeSize, 0.5 * eyeSize, 1.15 * eyeSize], [2.15, -3.25, 0.9])),
+    hf(limb([0.8, -3.75, 1.85], [3.3, -2, 2.55], 0.5)),
+    hl(ell([3.75, 3.95, 3.35], [0, 0.6, 0.5])),
   ];
-  // colour rules shared by both forms; the form adds its own first
-  const assign = (c, rgb, pre) => {
-    const S2 = c[0] >= 0 ? 'L' : 'R';
-    const r = pre?.(c, rgb, S2);
-    if (r) return r;
-    if (isAny(rgb, [GLOVE, GLOVE_HI])) return `hand${S2}`;
-    if (isAny(rgb, NL)) return 'legL';
-    if (near(rgb, BAND)) {
-      if (c[2] > 33) return H.local(c)[1] > 3.6 ? 'band' : 'head';
-      if (c[2] > 15) return `hand${S2}`;
-      return `leg${S2}`;
-    }
-    return pick(c, parts);
+  const parts = [
+    ['body', (c) => Math.min(
+      blob([[[10.5, 6.8, 6.2], [0, 0.5, 24.5]], [[7.6, 5.4, 4.5], [0, 0.5, 18.5]]])(c),
+      mx(limb([3.5, 1.2, 29.2], [10.5, 0.8, 27.2], 2.9, 3.2))(c),
+      blob([[[4, 3.6, 2.4], [-0.8, -0.8, 29.5]], [[5, 4.2, 2], [0, 0.3, 28.5]]])(c),
+      mx(ell([4.6, 2.2, 3.4], [4.2, -5.2, 24.4]))(c),
+      mx(ell([1.5, 0.8, 0.95], [1.55, -4.75, 18.2]))(c) + 0.3,
+      mx(ell([3.4, 1.6, 3.2], [4.2, 5.6, 26.2]))(c),
+      mx(ell([3, 1.8, 4.2], [6.6, 4.4, 20.8]))(c),
+      blob([[[8.8, 6, 3.6], [0, 0.5, 13]], [[8, 5.6, 2.2], [0, 0.5, 15.5]]])(c),
+    )],
+    ['head', (c) => Math.min(...headParts.map((t) => t(c)))],
+    ['ear*', (c) => earTest(H.local(c))],
+    ['arm*', (c) => Math.min(mx(limb([11.5, 0.3, 26], [16, 1, 20], 3.6, 3))(c), mx(ell([3, 3, 3.3], [14.2, -0.6, 23.2]))(c),
+      mx(ell([4, 4.2, 4], [11.6, 0.3, 25.6]))(c))],
+    ['fore*', (c) => Math.min(mx(limb([16, 1, 20], [12, -0.5, 17.6], 3, 2.3))(c), mx(ell([2.6, 2.4, 2.3], [15, 0.2, 19.3]))(c))],
+    ['hand*', (c) => Math.min(mx(ell([2.7, 2.8, 2.6], [10.8, -1.4, 16.6]))(c), mx(ell([1.2, 1.1, 1.4], [9.6, -3.6, 17.3]))(c))],
+    ['leg*', (c) => Math.min(mx(limb([5.5, 0.5, 12.5], [10, 0, 8.7], 4, 3.9))(c),
+      mx(limb([10, 0.5, 8.7], [10.8, 0.5, 5], 3.5, 2.8))(c), mx(limb([10.8, 0.5, 5], [10.4, 0.5, 2.4], 2.8, 2.3))(c),
+      mx(blob([[[2.9, 4, 1.6], [10.6, -1.5, 1.5]], [[2.5, 2.2, 1.8], [10.4, 1.4, 1.8]]]))(c))],
+  ];
+  // the joint whose primitive is nearest; '*' names take the side of the centroid (the head's ears its local side)
+  const pick = (c, list) => {
+    const S = c[0] >= 0 ? 'L' : 'R';
+    const n = closest(list.map(([name, t]) => [name, t(c)]));
+    if (n === 'ear*') return `ear${H.local(c)[0] >= 0 ? 'L' : 'R'}`;
+    return n?.endsWith('*') ? n.slice(0, -1) + S : n;
   };
-  return { joints, parts, assign, face, S };
+  const inHead = (c) => Math.min(...headParts.map((t) => t(c)));
+  return { joints, parts, face, H, pick, inHead, earTest };
+}
+
+// Yaschamp's own colour rules
+const Y = yas({ HP: [-2.2, -2.6, 32.4], HR: [13, 0, 5], HS: 1.55, L: 8.8, EAR: [-24, 16, 0], earH: 4.4, earR: 1.15, eyeSize: 1.1 });
+function assignChamp(c, rgb) {
+  const S = c[0] >= 0 ? 'L' : 'R';
+  if (isAny(rgb, [GLOVE, GLOVE_DK])) return `hand${S}`;
+  if (isAny(rgb, NL)) return 'legL';
+  if (isAny(rgb, [BAND, BAND_DK])) {
+    if (c[2] > 30) return Y.inHead(c) < 1.2 ? 'head' : 'band';
+    return c[2] > 8 ? 'legL' : `leg${S}`;
+  }
+  return Y.pick(c, Y.parts);
 }
 
 // the headband tails stream behind, faster when it moves
@@ -126,5 +161,4 @@ export function clipsFor({ face, cape = [], add = {} }) {
   };
 }
 
-const Y = yas();
-export default rigDef({ joints: Y.joints, assign: (c, rgb) => Y.assign(c, rgb), extras: Y.face.extras, clips: clipsFor({ face: Y.face }) });
+export default rigDef({ joints: Y.joints, assign: assignChamp, extras: Y.face.extras, clips: clipsFor({ face: Y.face }) });
