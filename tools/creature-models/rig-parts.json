@@ -67,7 +67,7 @@
   "glaciarm": {"root":0,"legL":3348,"legR":3537,"body":9216,"frost":351,"head":1596,"eyes":472,"armL":330,"foreL":980,"handL":1053,"armR":219,"foreR":868,"handR":1040},
   "glacifang": {"root":0,"legFL":1984,"legFR":1963,"legBL":2112,"legBR":2339,"body":3526,"head":3230,"jaw":570,"wingL":1524,"wingR":1524,"tail1":1577,"tail2":449,"tail3":272,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "glacinid": {"root":10273,"spine1":765,"spine2":463,"neck":170,"head":5558,"tail1":1869,"tail2":2409,"tail3":1938,"tail4":1475,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
-  "glimfin": {"root":0,"legL":778,"legR":778,"body":3473,"finL":917,"finR":272,"dorsal1":397,"tail1":224,"tail2":371,"lure1":173,"lure2":77,"lure3":4196,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
+  "glimfin": {"root":0,"legL":409,"legR":407,"body":5357,"finL":135,"finR":135,"dorsal1":109,"tail1":374,"tail2":188,"lure1":222,"lure2":125,"lure3":951,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "glimmereen": {"root":0,"legL":556,"legR":557,"body":5660,"armL":465,"armR":464,"wingL":893,"wingR":893,"crest1":1075,"crest2":1345,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
   "glimmereen_tenjin": {"root":0,"legL":557,"legR":558,"body":6350,"armL":464,"armR":465,"wingL":1840,"wingR":1844,"crest1":1472,"crest2":1856,"halo":1166},
   "glimp": {"root":0,"legL":2936,"legR":2170,"body":6268,"armL":1388,"armR":1388,"crest1":4996,"crest2":444,"lidL":1,"happyL":4,"dizzyL":2,"squeezeL":2,"lidR":1,"happyR":4,"dizzyR":2,"squeezeR":2},
