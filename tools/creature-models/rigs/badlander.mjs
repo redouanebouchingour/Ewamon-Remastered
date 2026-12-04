@@ -3,34 +3,38 @@
 // is a hull whose triangles run from the shoulders to the hem, so it cannot bend in two. Numbers are
 // scad/badlander.scad's (the head is written in its own turned frame, `HEAD` below).
 import { K, both, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, chain, ell, fromSheet, inFrame, limb, pick, spike } from './lib/biped.mjs';
+import { any, bipedClips, blob, chain, ell, fromSheet, inFrame, limb, pick } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { isAny, near, subFrame } from './lib/geo.mjs';
 
 const FUR = [0.25, 0.19, 0.18];
-const HEADC = [FUR, [0.19, 0.15, 0.15], [0.37, 0.33, 0.30], [0.08, 0.05, 0.05], [0.62, 0.27, 0.27], [0.93, 0.58, 0.18], [0.80, 0.42, 0.10]];
-const CREAM = [0.77, 0.68, 0.56];
+const HEADC = [FUR, [0.19, 0.15, 0.15], [0.37, 0.33, 0.30], [0.08, 0.05, 0.05], [0.62, 0.27, 0.27], [0.93, 0.58, 0.18], [0.80, 0.42, 0.10], [0.11, 0.07, 0.07]];
+const CREAM = [0.72, 0.62, 0.49];
 const ROPE = [0.56, 0.50, 0.38];
 const CAPE = [0.47, 0.39, 0.30];
 const GREY = [0.43, 0.41, 0.39];     // the paws and the cape's patches
 const LEATHER = [0.40, 0.33, 0.27];
 const BRACER = [0.48, 0.35, 0.27];
 const PANTS = [0.53, 0.43, 0.33];    // the trousers and the belt
-const BOOT = [[0.17, 0.13, 0.13], [0.52, 0.47, 0.43]];
+const BOOT = [[0.17, 0.13, 0.13], [0.52, 0.47, 0.43], [0.33, 0.26, 0.23]];   // boots, spurs, cuffs
 const CLAW = [0.64, 0.58, 0.50];
 const SHIRT = [0.25, 0.27, 0.30];
 
-// translate(fs(-5, 31, -5)) rotate([0, 0, -48]) scale(1.1): the head's own frame
-const HEAD = subFrame(fromSheet(-2.5, 31, -5), [0, 0, -48], 1.1);
+// translate(fs(-5, 31, -8)) rotate([0, 0, -48]) scale(1.1): the head's own frame
+const HEAD = subFrame(fromSheet(-2.5, 31, -8), [0, 0, -48], 1.1);
 const H = (p) => HEAD.world(p);
 
-const eyeL = { side: 'L', at: [2.15, -3.4, 1.35], size: 0.7, yaw: 50, frame: HEAD };
+const eyeL = { side: 'L', at: [2.15, -3.6, 1.4], size: 0.8, yaw: 50, frame: HEAD };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FUR });
 
-const SHOULDER = { L: [11.5, -1.0, 28.0], R: [-12.5, 0.5, 27.0] };
-const ELBOW = { L: [13.5, -3.5, 21.5], R: [-10.4, -4.0, 20.0] };
-const WRIST = { L: [11.4, -9.4, 17.4], R: [-11.5, -6.5, 16.0] };
-const PAW = { L: [10.9, -10.6, 16.3], R: [-11.4, -7.0, 13.6] };
+const SHOULDER = { L: [12.0, 0.0, 26.4], R: [-12.5, 0.5, 25.6] };
+const ELBOW = { L: [16.0, -2.0, 22.5], R: [-10.4, -4.0, 20.0] };
+const WRIST = { L: [14.0, -8.0, 19.4], R: [-11.5, -6.5, 16.0] };
+const PAW = { L: [13.4, -9.8, 18.2], R: [-11.4, -7.0, 13.6] };
+// paw(p, yaw, down): the fingers and claws run along this direction for about 5.3 units
+const pawDir = (yaw, down) => { const r = Math.PI / 180, cd = Math.cos(down * r); return [cd * Math.sin(yaw * r), -cd * Math.cos(yaw * r), -Math.sin(down * r)]; };
+const CLAWS = { L: pawDir(20, 40), R: pawDir(-10, 62) };
+const along = (p, d, k) => p.map((v, i) => v + d[i] * k);
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
@@ -38,7 +42,7 @@ const joints = [
   { name: 'legR', parent: 'root', at: [-4.5, -1.0, 12.5] },
   { name: 'body', parent: 'root', at: [0, 0, 14.5] },
   { name: 'head', parent: 'body', at: H([0, 1.5, -3]) },
-  { name: 'stalk', parent: 'head', at: H([1.6, -7.4, -2.0]) },
+  { name: 'stalk', parent: 'head', at: H([1.6, -5.6, -1.9]) },
   ...['L', 'R'].flatMap((S) => [
     { name: `arm${S}`, parent: 'body', at: SHOULDER[S] },
     { name: `fore${S}`, parent: `arm${S}`, at: ELBOW[S] },
@@ -55,14 +59,11 @@ const legs = [
 ];
 const sleeves = ['L', 'R'].map((S) => [`arm${S}`, limb(SHOULDER[S], ELBOW[S], 3.3, 3.0)]);
 const fores = ['L', 'R'].map((S) => [`fore${S}`, limb(ELBOW[S], WRIST[S], 3.1, 2.6)]);
-const hands = [
-  ['handL', any(ell([2.8, 2.5, 2.6], PAW.L), limb([9.3, -12, 16], [9.3, -12.5, 12.5], 1.6))],
-  ['handR', any(ell([2.7, 2.5, 2.6], PAW.R), limb([-11.4, -8.6, 12.4], [-11.4, -8.9, 9.4], 2.4))],
-];
+const hands = ['L', 'R'].map((S) => [`hand${S}`, any(ell([2.9, 2.4, 2.5], PAW[S]), limb(PAW[S], along(PAW[S], CLAWS[S], 4.6), 2.6, 1.2))]);
 // the head's parts in its own frame: skull, muzzle, cheeks, jaw, ears and the hat over them
-const inHead = inFrame(HEAD, any(ell([4.4, 4.8, 4.2], [0, 0.5, 0.2]), blob([[[3.0, 3.0, 2.7], [0, -3.2, -0.6]], [[1.5, 1.5, 1.35], [0, -9.0, -0.7]]]),
-  ell([3.4, 4.2, 3.8], [0, -0.6, -1.4]), blob([[[2.4, 2.6, 1.5], [0, -3.4, -2.6]], [[1.4, 1.4, 1.0], [0, -7.0, -2.1]]]),
-  ell([8.4, 9.2, 3.2], [0, -2.6, 4.5])));
+const inHead = inFrame(HEAD, any(ell([4.8, 5.2, 4.6], [0, 0.5, 0.2]), blob([[[2.7, 3.0, 2.5], [0, -3.0, -0.9]], [[2.0, 1.8, 1.7], [0, -6.0, -0.5]]]),
+  ell([1.45, 1.05, 1.05], [0, -7.0, -0.1]), blob([[[2.6, 2.4, 1.6], [0, -2.4, -2.9]], [[1.4, 1.3, 1.0], [0, -4.4, -3.0]]]),
+  ell([9.0, 10.0, 3.8], [0, -2.6, 5.0])));
 
 function assign(c, rgb) {
   const S = c[0] >= 0 ? 'L' : 'R';
@@ -81,7 +82,7 @@ function assign(c, rgb) {
   }
   if (near(rgb, CLAW, 0.03)) return pick(c, [...hands, ['body', any(ell([2, 1.2, 1.6], [1.2, -7, 14.2]), ell([1.5, 1, 1.5], [0, 10.3, 27.5]))]]);
   if (near(rgb, PANTS, 0.03)) return pick(c, [...legs, ['body', ell([8.6, 7.0, 1.6], [0, -0.2, 14.2])]]);
-  if (near(rgb, SHIRT, 0.03)) return pick(c, [['body', any(torso, ...[-30, -18, -6, 6].map((a) => spike([7.6 * Math.sin(a * Math.PI / 180), -6.4 * Math.cos(a * Math.PI / 180), 16.5], [0, -0.3, -5], 1)))], ...sleeves]);
+  if (near(rgb, SHIRT, 0.03)) return c[2] < 18 ? 'body' : pick(c, [['body', torso], ...sleeves]);  // the strips round the belt
   return 'body';                                                             // mantle, bandana, bandolier, holster
 }
 
