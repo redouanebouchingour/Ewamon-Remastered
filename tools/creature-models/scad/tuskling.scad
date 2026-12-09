@@ -1,86 +1,167 @@
-// Tuskling: a baby woolly mammoth. Shaggy brown fur, a cap of icy-blue snow over its head and shoulders, big blue
-// eyes ringed in cream, a trunk curled up high, two stubby ice tusks, round ears, short stumpy legs, a tufted tail.
+// Tuskling: a baby woolly mammoth calf in a game stance: body along Y, the big head looking straight ahead (-Y).
+// Checklist (front sheet, 40 units tall; the art is drawn side-on, walking to the viewer's left, head to the viewer):
+// - one shaggy mass: a huge round head (sheet x -12.5..13.5, z 15..40) merging through a thick neck into a chunky
+//   barrel body (sheet x -12..17, z 4..20), the head's lower rim and the belly ending in ragged fur fringes.
+// - snow cap: icy blue, a lumpy mound with a peak (top z 40), its edge dripping unevenly, higher at the front (above
+//   the eyes, z 28..31) and lower round the back (z 25.5).
+// - eyes: big cream eyes, blue irises looking forward (dark top, light bottom, a big white glint), both shown.
+// - trunk: thick, from under the eyes forward, dipping, then curling up in front of the face to a tip at z 33.7
+//   with a dark nostril (the art has it out to the side; here it rises in front, a little to the creature's right).
+// - tusks: two short pale-blue ice tusks under the trunk, pointing down and forward, darker underneath.
+// - ears: round, on the head sides behind the eyes, dark inside.
+// - legs: four short thick legs straight under the body, fringed at the top, grey feet with lighter toenails.
+// - tail: short, trailing behind (+Y), a dark tuft.
 include <lib.scad>
 
-fur = [0.55, 0.33, 0.18];
-furDk = [0.42, 0.24, 0.12];
-furLt = [0.65, 0.42, 0.24];
-snow = [0.72, 0.86, 0.95];
-snowLt = [0.85, 0.93, 0.99];
-ice = [0.55, 0.78, 0.95];
-cream = [0.95, 0.85, 0.6];
-nail = [0.3, 0.3, 0.33];
+fur = [0.64, 0.39, 0.24];
+furDk = [0.49, 0.3, 0.2];
+furLt = [0.7, 0.45, 0.29];
+inkBr = [0.26, 0.17, 0.12];
+snow = [0.76, 0.9, 0.95, NOGLOW];
+snowSh = [0.65, 0.82, 0.89, NOGLOW];
+ice = [0.72, 0.88, 0.96, NOGLOW];
+iceDk = [0.48, 0.73, 0.85, NOGLOW];
+cream = [0.95, 0.87, 0.68];
+iris = [0.3, 0.56, 0.74, NOGLOW];
+irisLt = [0.45, 0.74, 0.88, NOGLOW];
+irisDk = [0.09, 0.28, 0.47];
+foot = [0.36, 0.37, 0.4];
+toe = [0.5, 0.51, 0.54];
 
-// Body: a round barrel, low.
-blob([[[9, 10, 7.5], [0, 4, 12]], [[8, 6, 6.5], [0, -1, 12]]], fur);
-// Shaggy fringe hanging off the belly and flanks: short downward fur points.
-for (i = [0 : 19]) {
-  a = i * 18;
-  spike([8.2 * sin(a), 3.5 - 9 * cos(a), 9.5], [0.8 * sin(a), -0.8 * cos(a), -2.6 - (i % 2)], 1.6, 0.2, (i % 2 == 0) ? furDk : fur);
+// A soft fur lock: a flat rounded tongue hanging from p, its flat face outward (local -Y turned to azimuth az,
+// 0 = -Y, 90 = +X), `len` long, `w` wide, the tip flaring out by `tilt` degrees.
+module lock(p, az, len, w, col, tilt = 14) {
+  color(col) translate(p) rotate([0, 0, az]) rotate([-tilt, 0, 0]) hull() {
+    scale([w, w * 0.8, w]) sphere(1, $fn = 12);
+    translate([0, 0, -len]) scale([w * 0.48, w * 0.48, w * 0.48]) sphere(1, $fn = 8);
+  }
+}
+function pick3(i, a, b, c) = (i % 3 == 0) ? a : ((i % 3 == 1) ? b : c);
+// a repeatable 0..1 jitter so the fringe is ragged, not a row of teeth
+function rnd(i) = let(v = sin(i * 127.1 + 31.7) * 437.585) v - floor(v);
+
+// ---- Body: a chunky barrel, high at the shoulders, built as one hull of a chest and a rump.
+CHEST = [[9.8, 9, 9], [0, -4, 13.2]];
+RUMP = [[9.2, 8.5, 8.2], [0, 11.5, 12.6]];
+blob([CHEST, RUMP], fur);
+
+// the belly under the coat: a low flat mass the fringe hangs over, so its edge is all ragged tips
+blob([[[8.4, 8.4, 3.4], [0, -4, 8.8]], [[8, 7.6, 3.4], [0, 11.5, 8.8]]], fur);
+
+// ---- Head: big and round, straight ahead, merging into the chest through a thick neck.
+HC = [0, -2, 26.5];
+HR = [12.5, 11.5, 11];
+NECK = [[10, 8, 6], HC + [0, 2, -5]];
+blob([NECK, CHEST], fur);
+ell(HR, HC, fur);
+ell([7, 5.5, 4.5], HC + [0, -10.5, -7.5], fur);          // the jaw under the trunk
+
+// ---- Fur fringes: ragged soft locks growing out of the body's lower flanks all round the belly, a dark chest ruff
+// under the jaw, the head's lower rim. Their tops sit inside the body so the shag reads as one coat; lengths vary
+// so the edge reads ragged.
+for (s = [-1, 1]) for (i = [0 : 6]) {
+  j = i * 2 + (s > 0 ? 0 : 17);
+  y = -10 + i * 4.1 + 1.4 * (rnd(j) - 0.5);
+  lock([s * 7.4, y, 10.8 + rnd(j + 3)], s * 90 + 16 * (rnd(j + 5) - 0.5), 4.2 + 2.4 * rnd(j + 1), 3 + 0.7 * rnd(j + 2),
+       (rnd(j + 7) > 0.72) ? furDk : fur, 8 + 8 * rnd(j + 4));
+  if (i % 2 == 1) lock([s * 8.2, y + 1.6 * (rnd(j + 9) - 0.5), 14.6 + 1.6 * rnd(j + 6)], s * 90, 3 + 1.4 * rnd(j + 8), 2.8, furLt, 14);
+}
+for (a = [-45, 0, 45]) {
+  lock([7.4 * sin(a), 11.5 + 7 * cos(a), 10.2], 180 - a, pick3(a / 45 + 1, 4.4, 3.4, 4.8), 3.3, fur);
+  lock([7.8 * sin(a), -4 - 7.6 * cos(a), 10.2], a, pick3(a / 45 + 2, 4.2, 5.2, 3.8), 3.3, furDk);
+}
+// the head's lower rim: cheek and jaw fringe hanging over the neck
+for (s = [-1, 1]) for (k = [0 : 2]) {
+  a = 60 + k * 38;
+  lock(HC + [s * 9.6 * sin(a), -8.8 * cos(a), -5.8], s * a, pick3(k + (s > 0 ? 0 : 1), 3.6, 4.4, 3), 3.2, (k % 2) ? fur : furDk, 18);
 }
 
-// Legs: four short thick stumps with dark toenails.
-for (p = [[5, -2], [-5, -2], [5, 9], [-5, 9]]) {
-  limb([p[0], p[1], 8], [p[0], p[1], 2.2], 2.8, 2.6, fur);
-  for (t = [-1, 0, 1]) ell([0.8, 0.7, 0.8], [p[0] + t * 1.3, p[1] - 2.3, 0.8], nail);
+// ---- Legs: four short thick legs under the body, a fur fringe at the top, grey feet with lighter toenails.
+LEGS = [[5.8, -7], [-5.8, -7], [5.8, 12.5], [-5.8, 12.5]];
+for (l = LEGS) {
+  limb([l[0], l[1], 9], [l[0], l[1], 3], 3.5, 3.3, fur);
+  color(foot) translate([l[0], l[1], 0]) cylinder(h = 2.8, r1 = 3.4, r2 = 3.3, $fn = 20);
+  for (t = [-1, 0, 1]) color(toe) translate([l[0] + 1.6 * t, l[1] - 3 + 0.3 * abs(t), 0.9]) scale([0.85, 0.6, 0.85]) sphere(1, $fn = 10);
+  for (k = [0 : 2]) {
+    az = (l[0] > 0 ? 1 : -1) * [90, 25, 155][k];
+    lock([l[0] + 3 * sin(az), l[1] - 3 * cos(az), 7.6], az, pick3(k, 3.2, 2.6, 3.4), 2.3, (k % 2) ? furDk : fur);
+  }
 }
-// Tail with a dark tuft.
-limb([0, 13.5, 13], [0, 15.5, 9.5], 0.8, 0.6, fur);
-ell([1.2, 1.2, 1.6], [0, 15.8, 8.6], furDk);
 
-// Head: big and round, at the front.
-blob([[[8.5, 7.5, 8], [0, -5, 17.5]], [[5.5, 4.5, 4.5], [0, -9.5, 14.5]]], fur);
-// Round ears on the sides, darker inside.
-mirror_x() {
-  color(fur) translate([7.6, -3, 17.5]) rotate([0, 0, 25]) scale([2.5, 1.2, 3.2]) sphere(1, $fn = 20);
-  color(furDk) translate([7.9, -4, 17.5]) rotate([0, 0, 25]) scale([1.6, 0.6, 2.2]) sphere(1, $fn = 16);
-}
-// Big blue eyes in a cream ring.
-mirror_x() {
-  color(cream) translate([3.6, -10.6, 18.3]) rotate([0, 0, -25]) scale([2.6, 1, 2.8]) sphere(1, $fn = 20);
-  eye([3.6, -10.9, 18.3], 2, iris = [0.15, 0.45, 0.85], pupil = [0.05, 0.12, 0.3], sclera = [0.75, 0.88, 1], yaw = -25);
-}
-// Trunk: starting between the eyes, hanging forward then curling up and over to the viewer's left.
-chain([[0, -11.5, 14.5], [-0.5, -13.8, 11.5], [-3, -15.2, 10.5], [-6, -15, 12.5], [-7.8, -14, 16.5], [-8, -12.6, 20.5],
-       [-7, -12.2, 22]],
-      [2.6, 2.2, 1.9, 1.7, 1.5, 1.4, 1.2], fur);
-color(furDk) translate([-6.8, -12.4, 22.6]) sphere(0.9, $fn = 10);
-// Little ice tusks either side of the trunk.
-mirror_x() color(ice) hull() {
-  translate([3, -11.5, 13]) sphere(1.3, $fn = 12);
-  translate([4, -14.5, 12]) sphere(0.6, $fn = 10);
-}
-// Shaggy cheek fur.
-mirror_x() spike([6, -7, 14], [1, -1, -3], 2, 0.2, furLt);
+// ---- Tail: short, trailing behind, a dark tuft.
+TAIL = [[0, 19, 14.6], [0, 21.9, 14], [0, 23.3, 12]];
+chain(TAIL, [1.9, 1.6, 1.35], fur);
+lock([0, 23.5, 12.2], 180, 3.2, 1.6, furDk, 20);
 
-// Snow cap: a shell hugging the top of the head, its lower edge dripping into icicle points.
-module headShape() hull() {
-  translate([0, -5, 17.5]) scale([8.5, 7.5, 8]) sphere(1, $fn = 32);
-  translate([0, -9.5, 14.5]) scale([5.5, 4.5, 4.5]) sphere(1, $fn = 24);
-}
-color(snow) intersection() {
-  translate([0, -5, 17.5]) scale(1.08) translate([0, 5, -17.5]) headShape();
-  union() {
-    translate([0, -5, 20]) rotate([-12, 0, 0]) translate([0, 0, 10]) cube([30, 30, 20], center = true);
-    for (i = [0 : 17]) {
-      a = i * 20;
-      front = cos(a) > 0.6;
-      len = front ? 1.2 : ((i % 3 == 0) ? 4 : ((i % 3 == 1) ? 2.6 : 1.8));
-      translate([10 * sin(a), -5 - 10 * cos(a), 20.05 + 2.13 * cos(a)]) rotate([180, 0, 0]) rotate([0, 0, -a]) linear_extrude(len, scale = 0.05) scale([1, 2.5]) circle(1.6, $fn = 4);
+// ---- Face, trunk and tusks, in the head's frame (no turn).
+EYE = [7.95, -8.4, -2.7];
+EYE_S = 1.12;
+TRUNK = [[0, -10.2, -4.6], [0, -14.6, -6.2], [-0.8, -18.6, -5.2], [-1.6, -20.4, -1.4], [-2.2, -20.1, 2.6], [-2.4, -18.6, 5.8]];
+TRUNK_R = [3.4, 3.1, 2.8, 2.6, 2.35, 2.15];
+TUSK = [[4.4, -10.8, -8.4], [5.5, -13.8, -10.6], [6.6, -16.4, -10.5], [7.1, -18, -8.7]];
+TUSK_R = [1.95, 1.85, 1.55, 1.05];
+translate(HC) {
+  // big cream eyes, the blue iris at the front of each (looking forward), dark at the top, light at the bottom,
+  // a big white glint
+  mirror_x() translate(EYE) rotate([0, 0, 40]) scale(EYE_S) {
+    color(cream) scale([2.9, 1.5, 4.05]) sphere(1, $fn = 24);
+    translate([-1.5, -0.95, -0.3]) {
+      color(iris) scale([2.5, 0.85, 3.1]) sphere(1, $fn = 22);
+      color(irisLt) intersection() {
+        scale([2.55, 0.9, 3.15]) sphere(1, $fn = 22);
+        translate([0, 0, -4.4]) sphere(3.4, $fn = 18);
+      }
+      color(irisDk) intersection() {
+        scale([2.55, 0.9, 3.15]) sphere(1, $fn = 22);
+        translate([0.3, 0, 2.6]) scale([2.4, 2, 2.4]) sphere(1, $fn = 16);
+      }
+      color("white") translate([-0.6, -0.72, 0.95]) scale([0.6, 0.3, 0.95]) sphere(1, $fn = 10);
     }
   }
-}
-// Snow spilling onto the shoulders and the top of the back.
-color(snow) intersection() {
-  hull() {
-    translate([0, 4, 12]) scale([9.4, 10.4, 7.9]) sphere(1, $fn = 32);
-    translate([0, -1, 12]) scale([8.4, 6.4, 6.9]) sphere(1, $fn = 28);
+  // round ears on the sides behind the eyes, dark inside, the opening turned forward and out
+  mirror_x() translate([12.2, 0.6, -4.6]) rotate([0, 0, -35]) {
+    color(fur) scale([1.4, 4.4, 5.2]) sphere(1, $fn = 22);
+    color(furDk) translate([0.7, 0, 0]) scale([0.9, 3.1, 3.9]) sphere(1, $fn = 18);
   }
-  union() {
-    translate([0, 0, 27.5]) cube([30, 40, 20], center = true);
-    for (i = [0 : 9]) {
-      x = -8 + i * 1.8;
-      translate([x, 0, 17.55]) rotate([180, 0, 0]) linear_extrude((i % 2 == 0) ? 3 : 1.8, scale = 0.05) scale([1, 9]) circle(1.2, $fn = 4);
+  // pale-blue ice tusks either side under the trunk, down and forward, darker underneath
+  mirror_x() {
+    chain(TUSK, TUSK_R, ice);
+    color(iceDk) intersection() {
+      chain(TUSK, TUSK_R + [0.1, 0.1, 0.1, 0.1]);
+      chain([for (p = TUSK) p + [0, -0.2, -1.1]], TUSK_R);
+    }
+  }
+  // the trunk: forward, a dip, then curling up in front of the face; a dark nostril on the tip
+  chain(TRUNK, TRUNK_R, fur);
+  color(inkBr) translate([-2.5, -18.2, 7.75]) rotate([-25, 0, 0]) scale([1.3, 1.2, 0.5]) sphere(1, $fn = 12);
+  // trunk wrinkles: two dark creases on the rising part
+  for (k = [[-1.9, -20.4, 0.4], [-2.3, -19.6, 3.8]]) color(furDk) translate(k) rotate([-5, 0, 0]) scale([1, 1, 0.16]) sphere(2.62, $fn = 16);
+  DRIP = [1.6, 2.4, 3.8, 5.0, 2.2, 5.4, 3.0, 1.8, 4.6, 3.4, 2.0, 5.2, 2.6, 4.2, 1.6, 4.0, 5.0, 2.2, 3.4, 1.4];
+  // the snow cap: a lumpy mound with a peak, its edge higher at the front, dripping unevenly
+  color(snow) intersection() {
+    union() {
+      // the mound: a body of revolution rising to a rounded peak (z 40 on the sheet), a little narrower front to back
+      translate([0.6, 0.4, 0]) scale([1, HR[1] / HR[0], 1])
+        lathe([[11.3, -6], [12.8, -3], [13.4, 1], [12.6, 5], [10.6, 8.4], [7.6, 10.8], [4.4, 12.3], [2.6, 13], [1.2, 14], [0.2, 14.3]], fn = 40);
+      // a few soft lumps standing a little proud of the cap
+      for (l = [[30, 34, 4.4], [105, 30, 4.8], [200, 32, 4.4], [285, 26, 4.8], [160, 52, 4], [340, 52, 3.8], [70, 58, 3.6]]) {
+        az = l[0]; el = l[1]; r = l[2] + 0.6;
+        P = [HR[0] * 1.05 * cos(el) * sin(az), -HR[1] * 1.05 * cos(el) * cos(az), HR[2] * 1.04 * sin(el)];
+        translate(P * (1 - (r - 1.8) / norm(P))) sphere(r, $fn = 18);
+      }
+    }
+    union() {
+      translate([0, 0, 1.0]) rotate([-8, 0, 0]) translate([-20, -20, 0]) cube([40, 40, 30]);
+      // the drips: uneven pointed tongues cut from the same shell, so the edge is one jagged line; short over the eyes
+      for (i = [0 : 19]) {
+        az = i * 18 + 6 + ((i % 3) - 1) * 3;
+        ln = cos(az) > 0.55 ? min(DRIP[i], 1.6) : DRIP[i];
+        zE = 1.0 + 0.14 * HR[1] * cos(az) + 0.4;
+        rotate([0, 0, az]) hull() {
+          translate([-2.6, -17, zE]) cube([5.2, 9, 0.1]);
+          translate([-0.35, -17, zE - ln]) cube([0.7, 9, 0.1]);
+        }
+      }
     }
   }
 }

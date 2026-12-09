@@ -1,56 +1,112 @@
-// Tuskling's rig: a baby woolly mammoth on four stumpy legs, a big round head under a snow cap, round ears, a trunk
-// curled up to its right (a three-link chain passed as the template's mane), little ice tusks and a tufted tail.
-// Numbers are scad/tuskling.scad's (the pre-sprite-pass model: re-rig when its new model lands).
+// Tuskling's rig: a baby woolly mammoth on four short legs straight under its body, its big head looking straight
+// ahead (-Y): a lumpy snow cap, big cream eyes with blue irises, round ears, a trunk curling up in front of the face
+// (a three-link chain passed as the template's mane), ice tusks, a ragged fur fringe round the belly and legs, a
+// tufted tail. Numbers are scad/tuskling.scad's; the fur locks are rebuilt here with the scad's own jitter.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, blob, ell, limb, pick } from './lib/biped.mjs';
+import { any, chain, ell, limb, pick } from './lib/biped.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { chainHit, isAny, near } from './lib/geo.mjs';
+import { capD, isAny, near, petalD, subFrame } from './lib/geo.mjs';
 import { legs, quadrupedClips } from './lib/quadruped.mjs';
 
-const FUR = [0.55, 0.33, 0.18];
-const NAIL = [0.3, 0.3, 0.33];
-const ICE = [0.55, 0.78, 0.95];
-const TRUNK = [[0, -11.5, 14.5], [-0.5, -13.8, 11.5], [-3, -15.2, 10.5], [-6, -15, 12.5], [-7.8, -14, 16.5], [-8, -12.6, 20.5], [-7, -12.2, 22]];
-const TRUNK_R = [2.6, 2.2, 1.9, 1.7, 1.5, 1.4, 1.2];
+const FUR = [0.64, 0.39, 0.24];
+const FEET = [[0.36, 0.37, 0.4], [0.5, 0.51, 0.54]];
+const HEADCOL = [[0.76, 0.9, 0.95], [0.65, 0.82, 0.89], [0.72, 0.88, 0.96], [0.48, 0.73, 0.85], [0.95, 0.87, 0.68],
+  [0.3, 0.56, 0.74], [0.45, 0.74, 0.88], [0.09, 0.28, 0.47], [1, 1, 1]];
+const NOSTRIL = [0.26, 0.17, 0.12];
+const CHEST = [[9.8, 9, 9], [0, -4, 13.2]];
+const RUMP = [[9.2, 8.5, 8.2], [0, 11.5, 12.6]];
+const HC = [0, -2, 26.5];
+const HR = [12.5, 11.5, 11];
+const NECK = [[10, 8, 6], [HC[0], HC[1] + 2, HC[2] - 5]];
+const LEGS = [['legFL', 5.8, -7], ['legFR', -5.8, -7], ['legBL', 5.8, 12.5], ['legBR', -5.8, 12.5]];
+const TAIL = [[0, 19, 14.6], [0, 21.9, 14], [0, 23.3, 12]];
+// the head block: translate(HC), no turn
+const headF = subFrame(HC, [0, 0, 0], 1);
+const W = (p) => headF.world(p);
+const EYE = [7.95, -8.4, -2.7];
+const EYE_S = 1.12;
+const TRUNK = [[0, -10.2, -4.6], [0, -14.6, -6.2], [-0.8, -18.6, -5.2], [-1.6, -20.4, -1.4], [-2.2, -20.1, 2.6], [-2.4, -18.6, 5.8]];
+const TRUNK_R = [3.4, 3.1, 2.8, 2.6, 2.35, 2.15];
+const TUSK = [[4.4, -10.8, -8.4], [5.5, -13.8, -10.6], [6.6, -16.4, -10.5], [7.1, -18, -8.7]];
+const TUSK_R = [1.95, 1.85, 1.55, 1.05];
 const trunk = ['trunk1', 'trunk2', 'trunk3'];
-const LEGS = [['F', -2], ['B', 9]];
 
-const eyeL = { side: 'L', at: [3.6, -10.9, 18.3], size: 2, yaw: -25 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FUR });
+// lib's lock(p, az, len, w, tilt): a flat tongue from p hanging `len`, flaring out by `tilt`, as a capsule test
+const D = Math.PI / 180;
+const sind = (a) => Math.sin(a * D);
+const cosd = (a) => Math.cos(a * D);
+const rnd = (i) => { const v = sind(i * 127.1 + 31.7) * 437.585; return v - Math.floor(v); };
+const pick3 = (i, a, b, c) => [a, b, c][((i % 3) + 3) % 3];
+const lock = (p, az, len, w, tilt = 14) => {
+  const e = [p[0] + len * sind(tilt) * sind(az), p[1] - len * sind(tilt) * cosd(az), p[2] - len * cosd(tilt)];
+  return (c) => capD(c, p, e, w, w * 0.48);
+};
+const bodyLocks = [];
+for (const s of [-1, 1]) {
+  for (let i = 0; i <= 6; i++) {
+    const j = i * 2 + (s > 0 ? 0 : 17);
+    const y = -10 + i * 4.1 + 1.4 * (rnd(j) - 0.5);
+    bodyLocks.push(lock([s * 7.4, y, 10.8 + rnd(j + 3)], s * 90 + 16 * (rnd(j + 5) - 0.5), 4.2 + 2.4 * rnd(j + 1), 3 + 0.7 * rnd(j + 2), 8 + 8 * rnd(j + 4)));
+    if (i % 2 === 1) bodyLocks.push(lock([s * 8.2, y + 1.6 * (rnd(j + 9) - 0.5), 14.6 + 1.6 * rnd(j + 6)], s * 90, 3 + 1.4 * rnd(j + 8), 2.8, 14));
+  }
+}
+for (const a of [-45, 0, 45]) {
+  bodyLocks.push(lock([7.4 * sind(a), 11.5 + 7 * cosd(a), 10.2], 180 - a, pick3(a / 45 + 1, 4.4, 3.4, 4.8), 3.3));
+  bodyLocks.push(lock([7.8 * sind(a), -4 - 7.6 * cosd(a), 10.2], a, pick3(a / 45 + 2, 4.2, 5.2, 3.8), 3.3));
+}
+const headLocks = [];
+for (const s of [-1, 1]) {
+  for (let k = 0; k <= 2; k++) {
+    const a = 60 + k * 38;
+    headLocks.push(lock([HC[0] + s * 9.6 * sind(a), HC[1] - 8.8 * cosd(a), HC[2] - 5.8], s * a, pick3(k + (s > 0 ? 0 : 1), 3.6, 4.4, 3), 3.2, 18));
+  }
+}
+const legLocks = (x, y) => [0, 1, 2].map((k) => {
+  const az = (x > 0 ? 1 : -1) * [90, 25, 155][k];
+  return lock([x + 3 * sind(az), y - 3 * cosd(az), 7.6], az, pick3(k, 3.2, 2.6, 3.4), 2.3);
+});
+
+// the scad's eye is a cream disc [2.9, 1.5, 4.05] x 1.12 with the iris on its front edge; the lid covers both
+const eyeL = { side: 'L', at: EYE, size: 3 * EYE_S, yaw: 40, flat: 0.45, frame: headF };
+const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FUR, lid: [1.4, 1, 1.2] });
 
 const joints = [
   { name: 'root', at: [0, 3, 0] },
-  ...LEGS.flatMap(([k, y]) => [{ name: `leg${k}L`, parent: 'root', at: [5, y, 8] }, { name: `leg${k}R`, parent: 'root', at: [-5, y, 8] }]),
+  ...LEGS.map(([name, x, y]) => ({ name, parent: 'root', at: [x, y, 9] })),
   { name: 'body', parent: 'root', at: [0, 3, 9] },
-  { name: 'head', parent: 'body', at: [0, -3, 14] },
-  { name: 'earL', parent: 'head', at: [7, -2.5, 17.5] },
-  { name: 'earR', parent: 'head', at: [-7, -2.5, 17.5] },
-  ...trunk.map((name, i) => ({ name, parent: i === 0 ? 'head' : trunk[i - 1], at: TRUNK[[0, 2, 4][i]] })),
-  { name: 'tail1', parent: 'body', at: [0, 13.5, 13] },
+  { name: 'head', parent: 'body', at: W([0, 4, -8]) },
+  { name: 'earL', parent: 'head', at: W([11.4, 1, -4.6]) },
+  { name: 'earR', parent: 'head', at: W([-11.4, 1, -4.6]) },
+  ...trunk.map((name, i) => ({ name, parent: i === 0 ? 'head' : trunk[i - 1], at: W(TRUNK[[0, 2, 3][i]]) })),
+  { name: 'tail1', parent: 'body', at: TAIL[0] },
   ...face.joints,
 ];
 
-const legT = (y) => any(limb([5, y, 8], [5, y, 2.2], 2.8, 2.6), ell([2.6, 1, 1], [5, y - 2.3, 0.8]));
+const inHead = (test) => (c) => test(headF.local(c));
+const leg = (x, y) => any(limb([x, y, 9], [x, y, 3], 3.5, 3.3), ell([3.4, 3.4, 1.6], [x, y, 1.4]), ...legLocks(x, y));
 const parts = [
-  ...LEGS.map(([k, y]) => [`leg${k}*`, legT(y)]),
-  ['body', any(blob([[[9, 10, 7.5], [0, 4, 12]], [[8, 6, 6.5], [0, -1, 12]]]), ell([10.6, 12, 6], [0, 3.5, 9]))],
-  ['head', any(blob([[[8.5, 7.5, 8], [0, -5, 17.5]], [[5.5, 4.5, 4.5], [0, -9.5, 14.5]]]), ell([3, 1.4, 3.2], [3.6, -10.6, 18.3]),
-    ell([3, 1.4, 3.2], [-3.6, -10.6, 18.3]))],
-  ['ear*', ell([2.7, 1.6, 3.4], [7.7, -3.4, 17.5])],
-  ['tail1', any(limb([0, 13.5, 13], [0, 15.5, 9.5], 0.8, 0.6), ell([1.2, 1.2, 1.6], [0, 15.8, 8.6]))],
+  ...LEGS.map(([name, x, y]) => [name, leg(x, y)]),
+  ['body', any(ell(...CHEST), ell(...RUMP), ell([9.6, 9, 8.7], [0, 3.75, 12.9]), ell(...NECK), ell([8.4, 8.4, 3.4], [0, -4, 8.8]),
+    ell([8, 7.6, 3.4], [0, 11.5, 8.8]), ell([8.2, 8, 3.4], [0, 3.75, 8.8]), ...bodyLocks)],
+  ['head', any(ell(HR, HC), ell([7, 5.5, 4.5], W([0, -10.5, -7.5])), ...headLocks,
+    inHead(any(...TUSK.slice(1).flatMap((p, i) => [limb(TUSK[i], p, TUSK_R[i], TUSK_R[i + 1]),
+      limb([-TUSK[i][0], TUSK[i][1], TUSK[i][2]], [-p[0], p[1], p[2]], TUSK_R[i], TUSK_R[i + 1])]))))],
+  ['earL', inHead((c) => petalD(c, [1.4, 4.4, 5.2], [12.2, 0.6, -4.6], [0, 0, -35]))],
+  ['earR', inHead((c) => petalD(c, [1.4, 4.4, 5.2], [-12.2, 0.6, -4.6], [0, 0, 35]))],
+  ...TRUNK.slice(1).map((p, i) => [trunk[[0, 0, 1, 2, 2][i]], inHead(limb(TRUNK[i], p, TRUNK_R[i], TRUNK_R[i + 1]))]),
+  ...chain(['tail1'], TAIL, [1.9, 1.6, 1.35]),
+  ['tail1', lock([0, 23.5, 12.2], 180, 3.2, 1.6, 20)],
 ];
 
 function assign(c, rgb) {
-  if (near(rgb, NAIL, 0.03)) return pick(c, parts.slice(0, 2));
-  if (near(rgb, ICE, 0.03)) return 'head';
-  const t = chainHit(c, TRUNK, TRUNK_R);
-  if (t.d < 1.2 && (c[1] < -13 || c[0] < -3.5)) return trunk[[0, 0, 1, 1, 2, 2][t.i]];
-  if (isAny(rgb, [FUR], 0.01) && t.d < 1.1 && c[1] < -11.8) return trunk[[0, 0, 1, 1, 2, 2][t.i]];
+  if (isAny(rgb, FEET, 0.03)) return pick(c, parts.slice(0, 4));
+  if (near(rgb, NOSTRIL, 0.03)) return 'trunk3';
+  if (isAny(rgb, HEADCOL, 0.03)) return 'head';
   return pick(c, parts);
 }
 
 const clips = {
-  ...quadrupedClips({ face, tail: ['tail1'], mane: trunk, hipH: 8, stride: 16 }),
+  ...quadrupedClips({ face, tail: ['tail1'], mane: trunk, hipH: 9, stride: 16 }),
 
   // fidget: swings its trunk up and gives a tiny trumpet, bouncing on its front feet, ^ ^
   idle_toot: {
