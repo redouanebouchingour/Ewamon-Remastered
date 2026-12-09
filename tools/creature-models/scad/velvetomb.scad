@@ -10,7 +10,7 @@
 //   (-5, 30.8), a small lilac pupil, the lids sloping down to the nose (a sly glare); a short mouth line at z 28.8
 // - hood: a dark horn at (-7.5, 36.8), the hood peak rising up-right to a hook at (2.5, 39.6); a white smoky crown
 //   x -8..2, z 33.5..38.5 that runs into the top stream; a dark cowl point out to (-10.6, 32.2)
-// - collar: a white V under the mask, arms from (-10, 30) and (0, 29) to a point at (-7.6, 22.5), dark inside
+// - collar: a white V under the mask (built symmetric about the head), arms from (-10, 30) and (0, 29) to a point at (-7.6, 22.5), dark inside
 // - streams (all to the viewer's right, flowing back): A lilac-white along z 37..39 to a hook at (13, 37.6) with a
 //   lilac spiral under it at (10, 35.3); B mid purple z 29..33 to a hook at (15.8, 33); C dark z 26..28 to a hook at
 //   (17.6, 27) with a lilac spiral at (13.5, 26); D a lilac swirl at (8.5..12, 22..25)
@@ -75,17 +75,27 @@ module ribbon(P, Wv, N, th, c, rk = RK) {
 // A low-poly ellipsoid for the small parts (lib ell() is 28 segments).
 module e(r, p, c, fn = 14) color(c) translate(p) scale(r) sphere(1, $fn = fn);
 
-// ---- Head: the mask in its hood, turned HY towards the camera.
-H = W(-4.8, 30.5, -4);
-HY = 20;
+// ---- Game stance (2026-12-09): the art draws it turned 20 deg to the camera with every stream swept off to the
+// viewer's right, one sleeve reaching out and the big cloud on one side. The model stands centred on x = 0 facing -Y:
+// the mask looks straight ahead, the streams trail back along +Y (the sheet's horizontal is their depth, S() below),
+// the paired ones mirrored about x = 0, both sleeves held a little out and forward with claw fists, and the clouds,
+// talons and flank wisps balanced on both sides.
+// A stream point read off the sheet (sheet x s, height z) at lateral offset x: the sheet's horizontal runs back.
+function S(s, z, x) = [x, -4 + (s + 4.8) * 0.8, z];
+function SP(sz, x0, x1) = [for (i = [0 : len(sz) - 1]) S(sz[i][0], sz[i][1], x0 + (x1 - x0) * i / (len(sz) - 1))];
+SIDE = [1, 0, 0];
+FRONT = [0, -1, 0];
+
+// ---- Head: the mask in its hood, looking straight ahead.
+H = [0, -4, 30.8];
 module headLocal() {
   // Hood: a rounded cowl, its front opening a soft rim round the mask.
   color(robe) hull() {
     translate([0, 1, 1.2]) scale([3.3, 3.6, 4.1]) sphere(1, $fn = 24);
     for (a = [0 : 30 : 359]) translate([2.9 * sin(a), -2.5, 0.5 + 3.3 * cos(a)]) sphere(0.9, $fn = 10);
   }
-  // Hood horn on the far (-X) side.
-  spike([-2.2, -0.9, 3.8], [-1, 0, 3.6], 1.2, 0.15, robe);
+  // Hood horns, one each side (the art shows the far one; the near one hides behind the peak).
+  mirror_x() spike([-2.2, -0.9, 3.8], [-1, 0, 3.6], 1.2, 0.15, robe);
   // Mask: a broad brow narrowing to a pointed chin.
   color(mask) hull() {
     translate([0, -3.2, 1.0]) scale([2.45, 1.25, 1.55]) sphere(1, $fn = 24);
@@ -103,122 +113,120 @@ module headLocal() {
   mirror_x() eye([1.22, -4.0, 0.1], 0.7, iris = ink, sclera = ink, pupil = pupil, yaw = 14, lid = 0.3,
                  lid_tilt = 24, lid_c = mask, squint = 0.1, slit = 0.9);
   // Short mouth line over the chin.
-  color(ink) translate([0.15, -4.3, -1.35]) rotate([0, 8, 0]) scale([0.55, 0.2, 0.09]) sphere(1, $fn = 8);
+  color(ink) translate([0, -4.3, -1.35]) scale([0.55, 0.2, 0.09]) sphere(1, $fn = 8);
 }
-translate(H) rotate([0, 0, HY]) headLocal();
+translate(H) headLocal();
 
 // ---- Body: a soft cloak mass (the drapes and smoke below carry its edge).
 BODY = [
-  [[6, 5, 3.5], [-2.5, 0, 24.5]],
-  [[7.6, 6.4, 4], [-1, 0.5, 16]],
-  [[9, 7.4, 3], [0.8, 1.6, 9.5]],
+  [[6, 5, 3.5], [0, 0, 24.5]],
+  [[7.6, 6.4, 4], [0, 0.5, 16]],
+  [[9, 7.4, 3], [0, 1.6, 9.5]],
 ];
 blob(BODY, robe);
 // The violet glow of the orb through the back of the cloak.
-e([3.4, 1.2, 3.6], [1.2, 6.9, 19], backGlow, 16);
-// Drapes: folds of smoke hanging from the waist, twisting round the body as they flare out, each tapering to a ragged
-// wispy point at its own length; the lower points drift to +X (and back), so the mass leans and flows to the right
-// like the art instead of standing as a cone.
+e([3.4, 1.2, 3.6], [0, 6.9, 19], backGlow, 16);
+// Drapes: folds of smoke hanging from the waist, flaring out and turning outward from the front middle as they fall,
+// each tapering to a ragged wispy point at its own length; the lower points drift back (+Y), so the mass trails
+// behind the mask. Drape k mirrors drape 10 - k.
 function rad(a) = [sin(a), -cos(a), 0];
-DLO = [2.2, 5.6, 3, 6.6, 4.2, 1.6, 5, 2.6, 6.2, 3.8];
-LEAN = [2.6, 1.5, 0];
-DRAPES = [for (k = [0 : 9]) let(a = k * 36 + 10, lo = DLO[k], sw = k % 2 == 0 ? 12 : -10)
-  [[rad(a) * 5.6 + [0, 0, 22], rad(a + 9) * 8.4 + LEAN * 0.3 + [0, 0, 15], rad(a + 20) * 10.6 + LEAN * 0.6 + [0, 0, 9.5],
-    rad(a + 28) * 11.4 + LEAN * 0.85 + [0, 0, lo + 2.4], rad(a + 28 + sw) * 12.6 + LEAN + [0, 0, lo]], rad(a + 12), k]];
+DLO = [2.2, 2.8, 3, 6.6, 4.2, 1.6, 4.2, 6.6, 3, 2.8];
+LEAN = [0, 2.6, 0];
+function sg(k) = (k == 0 || k == 5) ? 0 : (k < 5 ? 1 : -1);
+DRAPES = [for (k = [0 : 9]) let(a = k * 36, lo = DLO[k], g = sg(k))
+  [[rad(a) * 5.6 + [0, 0, 22], rad(a + 6 * g) * 8.4 + LEAN * 0.3 + [0, 0, 15], rad(a + 12 * g) * 10.6 + LEAN * 0.6 + [0, 0, 9.5],
+    rad(a + 18 * g) * 11.4 + LEAN * 0.85 + [0, 0, lo + 2.4], rad(a + 26 * g) * 12.6 + LEAN + [0, 0, lo]], rad(a + 8 * g), min(k, 10 - k)]];
 for (D = DRAPES) ribbon(D[0], [3, 4, 3.2, 1.7, 0.15], D[1], 1.3, D[2] % 3 == 0 ? dark : (D[2] % 3 == 1 ? robe : robeMid), 2);
-// The cloak's far edge under the reaching arm, sweeping down and out.
-ribbon([W(-8.4, 23, -2), W(-11.6, 18, -2), W(-14, 13.4, -1.5), W(-15, 9.6, -1)], [2.4, 2.8, 2.4, 0.6], CAM, 0.9, robe);
-// Dark cowl point off the far shoulder.
-spike(W(-8.6, 28, -3), [-1.6, 0.6, 4.4], 1.4, 0.15, robe);
+// The cloak's edges under the sleeves, sweeping down and out.
+EDGE = [[7.5, -2, 22.6], [10.5, -2, 17.3], [12.8, -1.5, 12.3], [13.8, -1, 8.3]];
+mirror_x() ribbon(EDGE, [2.4, 2.8, 2.4, 0.6], FRONT, 0.9, robe, 2);
+// Dark cowl points off the shoulders.
+COWL = [5.2, -3, 27.7];
+mirror_x() spike(COWL, [1.6, 0.6, 4.4], 1.4, 0.15, robe);
 
 // ---- White V collar under the mask (two lapels meeting in a point, dark between them).
-color(white) hull() for (p = [W(-10, 29.6, -3), W(-8.9, 26.4, -6.6), W(-7.6, 22.8, -8.2), W(-7.6, 27.4, -7)])
-  translate(p) scale([0.8, 0.5, 0.8]) sphere(1, $fn = 10);
-color(white) hull() for (p = [W(-1.2, 29, -4.5), W(-3.6, 27, -7.2), W(-7.6, 22.8, -8.2), W(-3, 29.2, -5.8)])
-  translate(p) scale([0.8, 0.5, 0.8]) sphere(1, $fn = 10);
+COLLAR = [[5.5, -3.6, 29.4], [4, -6.9, 27.4], [0, -8.2, 23.6], [2.5, -6.6, 29.2]];
+mirror_x() color(white) hull() for (p = COLLAR) translate(p) scale([0.8, 0.5, 0.8]) sphere(1, $fn = 10);
 
-// ---- Far arm (-X): a sleeve reaching out, a smoky lilac cuff, a dark grey claw fist with curled claws.
-limb([-6, 0, 25], [-13.4, -2.4, 21.8], 2.0, 2.6, robe);
-e([1.6, 2.9, 3], [-14.4, -2.8, 21.6], lilac, 16);
-e([1.2, 1.8, 1.6], [-14.2, -3.6, 19.6], pale);
-e([1.6, 1.5, 1.6], [-16.4, -3, 22], claw);
-for (k = [0 : 2]) let(y = -4.1 + 1.1 * k)
-  chain([[-16.8, y, 23.3], [-18.2, y, 23], [-18.7, y, 21.6], [-17.9, y, 20.6]], [0.6, 0.5, 0.32, 0.12], claw);
-
-// ---- Near arm (+X): a dark sleeve down the front, a dark hand under a grey crescent claw.
-limb([5.4, -3.4, 21.4], [8.4, -5.4, 18.2], 2.1, 1.8, robe);
-e([1.7, 1.5, 1.5], [9.3, -6.6, 16.8], dark);
-pp(-11.2) translate([5.6, 0, 16.5]) rotate([90, 0, 0]) rotate([0, 0, 15]) color(clawLt)
-  rotate_extrude(angle = 150, $fn = 24) translate([1.8, 0]) scale([1, 1.4]) circle(0.42, $fn = 8);
+// ---- Sleeves (a mirrored pair, held a little out and forward): a smoky lilac cuff, a dark grey claw fist with three
+// curled claws.
+ARM = [[6, -1, 25], [11.6, -4.4, 21.4]];
+FIST = [14, -5.6, 21];
+mirror_x() {
+  limb(ARM[0], ARM[1], 2.0, 2.6, robe);
+  e([2.3, 2.3, 2.8], [12.3, -4.8, 21.2], lilac, 16);
+  e([1.6, 1.5, 1.3], [12.4, -5.6, 19.2], pale);
+  e([1.6, 1.5, 1.6], FIST, claw);
+  for (dy = [-1.1, 0, 1.1])
+    chain([FIST + [0.4, dy - 0.6, 1.3], FIST + [1.8, dy - 0.8, 1], FIST + [2.3, dy - 1, -0.4], FIST + [1.5, dy - 1, -1.4]],
+          [0.6, 0.5, 0.32, 0.12], claw);
+}
 
 // ---- The orb before the chest: a pale lilac halo round a white core.
-ORB = W(-7.6, 19, -9.6);
+ORB = [0, -9.6, 20.1];
 e([2.4, 2.4, 2.4], ORB, orbC, 22);
-e([1.5, 1.5, 1.5], ORB + [0.3, -1.2, 0.1], orbCore, 16);
+e([1.5, 1.5, 1.5], ORB + [0, -1.2, 0.1], orbCore, 16);
 
 // ---- Talon feet under the smoke: a dark shank out of the cloak, three pale talons.
 module foot(p) {
   limb(p + [0, 0.6, 5.6], p + [0, 0, 1.6], 1, 0.85, dark);
   for (t = [-35, 0, 35]) spike(p + [0, -0.3, 1.2], [1.6 * sin(t), -1.8 * cos(t), -1.4], 0.42, 0.05, talon);
 }
-foot([5.4, -5.2, 0]);
-foot([-10, -4, 0]);
+mirror_x() foot([4.2, -4.4, 0]);
 
-// ---- Smoke: three big soft billowing clouds (a white hull of a few flattened spheres, lilac shade lumps under it,
-// white lumps on top): the large one on the lower +X side, one under the front of the body, a small one far -X.
+// ---- Smoke: soft billowing clouds (a white hull of a few flattened spheres, lilac shade lumps under it, white lumps
+// on top): a matched pair low on the flanks and one under the front of the body.
 module cloud(core, lumps) {
-  color(white) hull() for (q = core) translate(q[0]) scale(q[1]) sphere(1, $fn = 14);
-  for (q = lumps) color(q[2]) translate(q[0]) scale(q[1]) sphere(1, $fn = 12);
+  color(white) hull() for (q = core) translate(q[0]) scale(q[1]) sphere(1, $fn = 12);
+  for (q = lumps) color(q[2]) translate(q[0]) scale(q[1]) sphere(1, $fn = 10);
 }
-CLOUD_R = [[W(10.6, 9, -2), [3.6, 3, 2.6]], [W(12.6, 13, 0.5), [2.8, 2.4, 2.2]], [W(8.4, 5.4, -3), [2.8, 2.4, 2]], [W(13.2, 6.2, 2.5), [2.8, 2.4, 2]]];
-LUMPS_R = [[W(9.6, 4.6, -1), [2.6, 2.2, 1.6], lilac], [W(13, 4.8, 3), [2.4, 2, 1.6], lilac], [W(11.6, 15.6, 1), [2.2, 1.9, 1.7], white],
-           [W(8, 11.8, -4.2), [2.2, 1.9, 1.8], pale], [W(13.9, 10.4, 1.5), [2.1, 1.8, 1.7], white], [W(10.2, 7.8, -5.4), [2.3, 1.6, 1.9], white],
-           [W(14.8, 7.4, 4), [1.8, 1.6, 1.5], pale], [W(12, 11.6, -3.2), [1.7, 1.4, 1.5], pale]];
-CLOUD_U = [[W(-6, 6.6, -10.5), [2.6, 2.1, 2]], [W(-2.2, 8, -10.8), [2.2, 1.9, 1.7]], [W(-1, 5, -10.8), [2.4, 2, 1.8]]];
-LUMPS_U = [[W(-3, 3.8, -9.4), [2.2, 1.8, 1.3], lilac], [W(-7.8, 8.4, -9.6), [1.8, 1.5, 1.4], white],
-           [W(-3.6, 9.8, -10.6), [1.6, 1.4, 1.3], pale], [W(-4.4, 5.6, -12.2), [1.8, 1.2, 1.4], white], [W(0.6, 7.4, -11.6), [1.5, 1.3, 1.3], pale]];
-CLOUD_L = [[W(-15.6, 8.4, -3), [2.4, 2, 2]], [W(-14.4, 10.8, -2), [1.8, 1.6, 1.5]], [W(-16, 5.8, 0), [1.9, 1.7, 1.5]]];
-LUMPS_L = [[W(-13.4, 5.6, -5), [1.8, 1.6, 1.3], lilac], [W(-16.6, 9.8, -2), [1.5, 1.3, 1.3], pale], [W(-14.6, 7.2, -5.4), [1.5, 1.2, 1.3], white]];
-cloud(CLOUD_R, LUMPS_R);
+CLOUD_S = [[[12.4, -1, 10.4], [3.4, 3, 2.6]], [[12.8, 2.5, 13.6], [2.6, 2.4, 2.2]], [[10.6, -2.6, 6.8], [2.6, 2.4, 2]], [[12.6, 4, 7], [2.6, 2.4, 2]]];
+LUMPS_S = [[[11.2, 0, 5.6], [2.4, 2.2, 1.6], lilac], [[12, 5, 5.8], [2.2, 2, 1.6], lilac], [[11.4, 1.5, 16], [2.1, 1.9, 1.7], white],
+           [[9.6, -3.4, 12.4], [2, 1.9, 1.8], pale], [[13.6, 3, 11], [2, 1.8, 1.7], white], [[10.6, -4.4, 8.8], [2.1, 1.6, 1.9], white]];
+CLOUD_U = [[[2.4, -10.6, 7.2], [2.4, 2, 1.9]], [[-2.4, -10.6, 7.2], [2.4, 2, 1.9]], [[0, -10.8, 5.4], [2.6, 2, 1.8]]];
+LUMPS_U = [[[0, -9.4, 4.2], [2.4, 1.8, 1.3], lilac], [[4.4, -9.6, 8.6], [1.7, 1.5, 1.4], white], [[-4.4, -9.6, 8.6], [1.7, 1.5, 1.4], white],
+           [[0, -12.2, 6.2], [1.8, 1.2, 1.4], white], [[1.6, -10.6, 9.6], [1.5, 1.3, 1.3], pale], [[-1.6, -10.6, 9.6], [1.5, 1.3, 1.3], pale]];
+mirror_x() cloud(CLOUD_S, LUMPS_S);
 cloud(CLOUD_U, LUMPS_U);
-cloud(CLOUD_L, LUMPS_L);
-// Mauve wisps under the streams on the right flank.
+// Mauve wisps under the streams on the flanks.
 module puff(p, r, c) color(c) translate(p) scale([r, r * 0.85, r * 0.75]) sphere(1, $fn = 12);
-puff(W(12.6, 20.6, 3), 2.4, mauve);
-puff(W(14.2, 17.6, 4), 2.2, robeMid);
+mirror_x() { puff([10.4, 4, 21], 2.2, mauve); puff([11.2, 5.5, 18], 2, robeMid); }
 
-// ---- Smoke streams off the crown and shoulders, flowing back to +X with curled tips.
-// Hood peak: up and right to a hook.
-RH = [W(-5.2, 33.6, -1), W(-2.4, 36, 0.5), W(0.2, 38.4, 2), W(2.4, 39.7, 3), W(3.6, 39.2, 3.2), W(2.8, 38.5, 3.2)];
+// ---- Smoke streams off the crown and shoulders, trailing back along +Y with curled tips (rows of [sheet x, z];
+// rigs/velvetomb.mjs copies them). The hood peak and the low dark stream C run down the middle; the rest are pairs.
+// Hood peak: up and back to a hook.
+RH = SP([[-5.2, 33.6], [-2.4, 36], [0.2, 38.4], [2.4, 39.7], [3.6, 39.2], [2.8, 38.5]], 0, 0);
 WH = [2.8, 2.2, 1.5, 1, 0.6, 0.15];
 // A: the white crown running into the top stream.
-RA = [W(-8.2, 34.2, -5), W(-5.6, 36.8, -4.4), W(-2, 37.8, -1.5), W(2, 36.8, 2), W(6, 37.4, 5), W(9.6, 37, 7), W(11.9, 38.6, 8),
-      W(13.2, 37.6, 8.4), W(12.5, 36.9, 8.4)];
+RA = SP([[-8.2, 34.2], [-5.6, 36.8], [-2, 37.8], [2, 36.8], [6, 37.4], [9.6, 37], [11.9, 38.6], [13.2, 37.6], [12.5, 36.9]], 1.8, 4);
 WA = [1.6, 2.4, 2.5, 2.2, 2, 1.6, 1.1, 0.6, 0.15];
 // A2: the lilac spiral under A.
-RA2 = [W(0.5, 34.2, 3), W(5, 34.2, 5), W(8.6, 33.6, 7), W(10.9, 34.6, 8), W(10.5, 36, 8), W(9.4, 35.3, 8)];
+RA2 = SP([[0.5, 34.2], [5, 34.2], [8.6, 33.6], [10.9, 34.6], [10.5, 36], [9.4, 35.3]], 3, 4.6);
 WA2 = [2.2, 2.2, 1.9, 1.3, 0.8, 0.15];
-// B: mid purple to a hook at the top right.
-RB = [W(-1, 31, 1.5), W(4.5, 32.2, 4), W(9.4, 29.8, 6.5), W(13, 31.4, 8.5), W(15.4, 32.6, 9.5), W(15.2, 33.6, 10), W(14.4, 32.9, 10)];
+// B: mid purple to a hook at the top.
+RB = SP([[-1, 31], [4.5, 32.2], [9.4, 29.8], [13, 31.4], [15.4, 32.6], [15.2, 33.6], [14.4, 32.9]], 3.6, 6.4);
 WB = [2.8, 2.6, 2.2, 1.8, 1.1, 0.6, 0.15];
-// C: dark, low, to a hook at the far right.
-RC = [W(1.5, 27.4, 1.5), W(7, 26.6, 4.5), W(11, 28.2, 7), W(14.6, 27.4, 9), W(16.8, 28, 10), W(17.7, 26.9, 10.5), W(16.9, 26.2, 10.5)];
+// C: dark, low, down the middle to a hook at the back.
+RC = SP([[1.5, 27.4], [7, 26.6], [11, 28.2], [14.6, 27.4], [16.8, 28], [17.7, 26.9], [16.9, 26.2]], 0, 0);
 WC = [3, 2.6, 2.2, 1.6, 1.1, 0.6, 0.15];
-// C2: the lilac spiral on C.
-RC2 = [W(10.6, 25, 6.5), W(13.2, 24.6, 8), W(14.6, 25.9, 8.5), W(13.7, 27, 8.5), W(12.9, 26.2, 8.5)];
+// C2: the lilac spiral on C, one each side of it.
+RC2 = SP([[10.6, 25], [13.2, 24.6], [14.6, 25.9], [13.7, 27], [12.9, 26.2]], 1.1, 1.1);
 WC2 = [1.8, 1.5, 1.1, 0.7, 0.15];
-// D: the lilac swirl over the right flank.
-RD = [W(3.5, 23.4, 2.5), W(7.6, 24.2, 5), W(10.8, 23.8, 6.5), W(11.8, 22.4, 7), W(10.6, 21.8, 7)];
+// D: the lilac swirl over each flank.
+RD = SP([[3.5, 23.4], [7.6, 24.2], [10.8, 23.8], [11.8, 22.4], [10.6, 21.8]], 5.4, 8.4);
 WD = [2.6, 2.2, 1.6, 0.8, 0.15];
-// E: the white S tendril down the +X flank at the back, curling at its end.
-RE = [[7, 4, 22], [11, 4.5, 19.5], [13.6, 4.5, 16], [13.8, 5, 12.4], [11.6, 6, 10], [12.6, 6.6, 8], [14.4, 5.6, 8.6]];
+// E: the white S tendril down each back flank, curling at its end.
+RE = [[6, 4, 22], [8.5, 5.5, 19.5], [10, 6.5, 16], [10.2, 7.5, 12.4], [9, 8.5, 10], [9.8, 9, 8], [11, 8.4, 8.6]];
 WE = [1.6, 1.8, 1.8, 1.6, 1.3, 0.8, 0.15];
+BACKN = [0.6, 0.8, 0];
 
-ribbon(RH, WH, CAM, 0.9, robe);
-ribbon(RA, WA, CAM, 0.9, pale);
-ribbon(RA2, WA2, CAM, 0.8, mauve);
-ribbon(RB, WB, CAM, 0.9, robeMid);
-ribbon(RC, WC, CAM, 0.9, robe);
-ribbon(RC2, WC2, CAM, 0.7, lilac);
-ribbon(RD, WD, CAM, 0.8, mauve);
-ribbon(RE, WE, CAMB, 0.8, pale);
+ribbon(RH, WH, SIDE, 0.9, robe);
+ribbon(RC, WC, SIDE, 0.9, robe);
+mirror_x() {
+  ribbon(RA, WA, SIDE, 0.9, pale);
+  ribbon(RA2, WA2, SIDE, 0.8, mauve, 2);
+  ribbon(RB, WB, SIDE, 0.9, robeMid);
+  ribbon(RC2, WC2, SIDE, 0.7, lilac, 2);
+  ribbon(RD, WD, SIDE, 0.8, mauve, 2);
+  ribbon(RE, WE, BACKN, 0.8, pale, 2);
+}

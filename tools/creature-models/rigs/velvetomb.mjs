@@ -1,27 +1,27 @@
 // Velvetomb's rig: a dark-violet shadow drifting over a ring of smoke. A small white mask in a horned hood (its long
-// peak curling at the tip is the template's wisp chain), smoke streams flowing back to +X off the crown and shoulders
-// (ribbons, scad ribbon(): a Catmull-Rom curve swept by thin flat ellipses), a sleeve reaching out to -X with a grey
-// claw fist, a grey crescent claw on the near side, the glowing orb before its chest (the template's core), and the
-// lower cloak, hem smoke and talons on a `hem` joint that drags a beat behind the body. The low dark stream C is the
-// template's tail; the other streams copy the peak or the tail. Numbers are scad/velvetomb.scad's (the 2026-11-06
-// sprite-match remodel).
+// peak curling at the tip is the template's wisp chain), smoke streams trailing back along +Y off the crown and
+// shoulders (ribbons, scad ribbon(): a Catmull-Rom curve swept by thin flat ellipses; the peak and the low dark stream
+// C down the middle, the rest mirrored pairs), two sleeves held a little out and forward with grey claw fists, the
+// glowing orb before its chest (the template's core), and the lower cloak, hem smoke and talons on a `hem` joint that
+// drags a beat behind the body. Stream C is the template's tail; the other streams copy the peak or the tail. Numbers
+// are scad/velvetomb.scad's (the 2026-12-09 game-stance remodel: the mask straight ahead, everything balanced on x = 0).
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
 import { floaterClips } from './lib/floater.mjs';
-import { capD, closest, ellD, isAny, near, subFrame } from './lib/geo.mjs';
+import { capD, closest, ellD, fold, isAny, near, subFrame } from './lib/geo.mjs';
 
 const INK = [0.08, 0.03, 0.14];
 const MASK = [0.97, 0.95, 0.98];
 const HEADONLY = [INK, [0.62, 0.48, 0.74], [0.80, 0.68, 0.92]];
-const WHITE = [0.97, 0.95, 0.97];
 const ORB = [[0.88, 0.82, 1.00], [1.00, 0.99, 1.00]];
 const CLAW = [0.40, 0.36, 0.44];
-const CLAW_LT = [0.68, 0.63, 0.64];
 const TALON = [0.66, 0.58, 0.72];
 const BACK_GLOW = [0.46, 0.32, 0.72];
 
-// scad W(): a front-sheet point at depth y, the camera tilt taken out
-const W = (s, z, y) => { const x = (s - 0.5 * y) / 0.866; return [x, y, z - 0.17 * (-0.5 * x + 0.866 * y)]; };
+// scad S() / SP(): a sheet point [s, z] trailing back along +Y, at lateral x (fanning from x0 to x1)
+const S = (s, z, x) => [x, -4 + (s + 4.8) * 0.8, z];
+const SP = (sz, x0, x1) => sz.map(([s, z], i) => S(s, z, x0 + ((x1 - x0) * i) / (sz.length - 1)));
+const mx = (P) => P.map(([x, y, z]) => [-x, y, z]);
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const mul = (a, k) => a.map((v) => v * k);
@@ -31,13 +31,13 @@ const unit = (v) => mul(v, 1 / Math.hypot(...v));
 const sinD = (a) => Math.sin((a * Math.PI) / 180);
 const cosD = (a) => Math.cos((a * Math.PI) / 180);
 
-const H = W(-4.8, 30.5, -4);
-const HY = 20;
-const HF = subFrame(H, [0, 0, HY]);
+const H = [0, -4, 30.8];
+const HF = subFrame(H, [0, 0, 0]);
 
 // ---- ribbon() maths, as in the scad
-const CAM = [0.5, -0.866, 0];
-const CAMB = [0.5, 0.866, 0];
+const SIDE = [1, 0, 0];
+const FRONT = [0, -1, 0];
+const BACKN = [0.6, 0.8, 0];
 function cr(P, s) {
   const n = P.length;
   const i = Math.min(Math.floor(s), n - 2);
@@ -68,69 +68,81 @@ function ribbonHit(c, samples) {
   return best;
 }
 
-// ---- the streams (the scad's rows); `links` are the control points that start a joint
-const STREAMS = [
-  { name: 'wisp', parent: 'head', N: CAM, th: 0.9, links: [0, 1, 2, 3],
-    P: [W(-5.2, 33.6, -1), W(-2.4, 36, 0.5), W(0.2, 38.4, 2), W(2.4, 39.7, 3), W(3.6, 39.2, 3.2), W(2.8, 38.5, 3.2)],
-    Wv: [2.8, 2.2, 1.5, 1, 0.6, 0.15] },
-  { name: 'crown', parent: 'head', N: CAM, th: 0.9, links: [0, 2, 4, 6],
-    P: [W(-8.2, 34.2, -5), W(-5.6, 36.8, -4.4), W(-2, 37.8, -1.5), W(2, 36.8, 2), W(6, 37.4, 5), W(9.6, 37, 7), W(11.9, 38.6, 8), W(13.2, 37.6, 8.4), W(12.5, 36.9, 8.4)],
+// ---- the streams (the scad's rows); `links` are the control points that start a joint. `pair` rows are built at +X
+// (side L) and mirrored to -X (side R), as the scad's mirror_x() does.
+const ROWS = [
+  { name: 'wisp', parent: 'head', N: SIDE, th: 0.9, links: [0, 1, 2, 3],
+    P: SP([[-5.2, 33.6], [-2.4, 36], [0.2, 38.4], [2.4, 39.7], [3.6, 39.2], [2.8, 38.5]], 0, 0), Wv: [2.8, 2.2, 1.5, 1, 0.6, 0.15] },
+  { name: 'crown', pair: true, parent: 'head', N: SIDE, th: 0.9, links: [0, 2, 4, 6],
+    P: SP([[-8.2, 34.2], [-5.6, 36.8], [-2, 37.8], [2, 36.8], [6, 37.4], [9.6, 37], [11.9, 38.6], [13.2, 37.6], [12.5, 36.9]], 1.8, 4),
     Wv: [1.6, 2.4, 2.5, 2.2, 2, 1.6, 1.1, 0.6, 0.15] },
-  { name: 'curlA', parent: 'head', N: CAM, th: 0.8, links: [0, 2, 3],
-    P: [W(0.5, 34.2, 3), W(5, 34.2, 5), W(8.6, 33.6, 7), W(10.9, 34.6, 8), W(10.5, 36, 8), W(9.4, 35.3, 8)], Wv: [2.2, 2.2, 1.9, 1.3, 0.8, 0.15] },
-  { name: 'curlB', parent: 'head', N: CAM, th: 0.9, links: [0, 2, 4],
-    P: [W(-1, 31, 1.5), W(4.5, 32.2, 4), W(9.4, 29.8, 6.5), W(13, 31.4, 8.5), W(15.4, 32.6, 9.5), W(15.2, 33.6, 10), W(14.4, 32.9, 10)],
+  { name: 'curlA', pair: true, parent: 'head', N: SIDE, th: 0.8, links: [0, 2, 3],
+    P: SP([[0.5, 34.2], [5, 34.2], [8.6, 33.6], [10.9, 34.6], [10.5, 36], [9.4, 35.3]], 3, 4.6), Wv: [2.2, 2.2, 1.9, 1.3, 0.8, 0.15] },
+  { name: 'curlB', pair: true, parent: 'head', N: SIDE, th: 0.9, links: [0, 2, 4],
+    P: SP([[-1, 31], [4.5, 32.2], [9.4, 29.8], [13, 31.4], [15.4, 32.6], [15.2, 33.6], [14.4, 32.9]], 3.6, 6.4),
     Wv: [2.8, 2.6, 2.2, 1.8, 1.1, 0.6, 0.15] },
-  { name: 'tail', parent: 'body', N: CAM, th: 0.9, links: [0, 2, 4],
-    P: [W(1.5, 27.4, 1.5), W(7, 26.6, 4.5), W(11, 28.2, 7), W(14.6, 27.4, 9), W(16.8, 28, 10), W(17.7, 26.9, 10.5), W(16.9, 26.2, 10.5)],
+  { name: 'tail', parent: 'body', N: SIDE, th: 0.9, links: [0, 2, 4],
+    P: SP([[1.5, 27.4], [7, 26.6], [11, 28.2], [14.6, 27.4], [16.8, 28], [17.7, 26.9], [16.9, 26.2]], 0, 0),
     Wv: [3, 2.6, 2.2, 1.6, 1.1, 0.6, 0.15] },
-  { name: 'curlC', parent: 'tail2', N: CAM, th: 0.7, links: [0],
-    P: [W(10.6, 25, 6.5), W(13.2, 24.6, 8), W(14.6, 25.9, 8.5), W(13.7, 27, 8.5), W(12.9, 26.2, 8.5)], Wv: [1.8, 1.5, 1.1, 0.7, 0.15] },
-  { name: 'curlD', parent: 'body', N: CAM, th: 0.8, links: [0, 2],
-    P: [W(3.5, 23.4, 2.5), W(7.6, 24.2, 5), W(10.8, 23.8, 6.5), W(11.8, 22.4, 7), W(10.6, 21.8, 7)], Wv: [2.6, 2.2, 1.6, 0.8, 0.15] },
-  { name: 'curlE', parent: 'body', N: CAMB, th: 0.8, links: [0, 2, 4],
-    P: [[7, 4, 22], [11, 4.5, 19.5], [13.6, 4.5, 16], [13.8, 5, 12.4], [11.6, 6, 10], [12.6, 6.6, 8], [14.4, 5.6, 8.6]],
+  { name: 'curlC', pair: true, parent: 'tail2', N: SIDE, th: 0.7, links: [0],
+    P: SP([[10.6, 25], [13.2, 24.6], [14.6, 25.9], [13.7, 27], [12.9, 26.2]], 1.1, 1.1), Wv: [1.8, 1.5, 1.1, 0.7, 0.15] },
+  { name: 'curlD', pair: true, parent: 'body', N: SIDE, th: 0.8, links: [0, 2],
+    P: SP([[3.5, 23.4], [7.6, 24.2], [10.8, 23.8], [11.8, 22.4], [10.6, 21.8]], 5.4, 8.4), Wv: [2.6, 2.2, 1.6, 0.8, 0.15] },
+  { name: 'curlE', pair: true, parent: 'body', N: BACKN, th: 0.8, links: [0, 2, 4],
+    P: [[6, 4, 22], [8.5, 5.5, 19.5], [10, 6.5, 16], [10.2, 7.5, 12.4], [9, 8.5, 10], [9.8, 9, 8], [11, 8.4, 8.6]],
     Wv: [1.6, 1.8, 1.8, 1.6, 1.3, 0.8, 0.15] },
-].map((r) => ({ ...r, samples: sweep(r.P, r.Wv, r.N, r.th), names: r.links.map((_, k) => `${r.name}${k + 1}`) }));
+];
+const STREAMS = ROWS.flatMap((r) => (r.pair
+  ? [{ ...r, base: r.name, name: `${r.name}L` }, { ...r, base: r.name, name: `${r.name}R`, P: mx(r.P), N: [-r.N[0], r.N[1], r.N[2]] }]
+  : [{ ...r, base: r.name }]))
+  .map((r) => ({ ...r, samples: sweep(r.P, r.Wv, r.N, r.th), names: r.links.map((_, k) => `${r.name}${k + 1}`) }));
 const stream = Object.fromEntries(STREAMS.map((r) => [r.name, r]));
+const byBase = (b) => STREAMS.filter((r) => r.base === b);
+// curl C rides the tail's second link on its own side of it: both copies hang off tail2
 const linkOf = (r, s) => { let k = 0; r.links.forEach((l, i) => { if (s >= l) k = i; }); return r.names[k]; };
 const streamHits = (c) => STREAMS.map((r) => { const h = ribbonHit(c, r.samples); return [linkOf(r, h.s), h.d]; });
 
-// ---- the cloak: core blob, twisted drapes, the far edge, the hem smoke
-const BODY = [[[6, 5, 3.5], [-2.5, 0, 24.5]], [[7.6, 6.4, 4], [-1, 0.5, 16]], [[9, 7.4, 3], [0.8, 1.6, 9.5]]];
+// ---- the cloak: core blob, drapes (k mirrors 10 - k), the edges under the sleeves, the hem smoke
+const BODY = [[[6, 5, 3.5], [0, 0, 24.5]], [[7.6, 6.4, 4], [0, 0.5, 16]], [[9, 7.4, 3], [0, 1.6, 9.5]]];
 const rad = (a) => [sinD(a), -cosD(a), 0];
-const DLO = [2.2, 5.6, 3, 6.6, 4.2, 1.6, 5, 2.6, 6.2, 3.8];
-const LEAN = [2.6, 1.5, 0];
+const DLO = [2.2, 2.8, 3, 6.6, 4.2, 1.6, 4.2, 6.6, 3, 2.8];
+const LEAN = [0, 2.6, 0];
+const sg = (k) => (k === 0 || k === 5 ? 0 : k < 5 ? 1 : -1);
 const DRAPES = Array.from({ length: 10 }, (_, k) => {
-  const a = k * 36 + 10;
+  const a = k * 36;
   const lo = DLO[k];
-  const sw = k % 2 === 0 ? 12 : -10;
-  const P = [add(mul(rad(a), 5.6), [0, 0, 22]), add(add(mul(rad(a + 9), 8.4), mul(LEAN, 0.3)), [0, 0, 15]),
-    add(add(mul(rad(a + 20), 10.6), mul(LEAN, 0.6)), [0, 0, 9.5]), add(add(mul(rad(a + 28), 11.4), mul(LEAN, 0.85)), [0, 0, lo + 2.4]),
-    add(add(mul(rad(a + 28 + sw), 12.6), LEAN), [0, 0, lo])];
-  return sweep(P, [3, 4, 3.2, 1.7, 0.15], rad(a + 12), 1.3);
+  const g = sg(k);
+  const P = [add(mul(rad(a), 5.6), [0, 0, 22]), add(add(mul(rad(a + 6 * g), 8.4), mul(LEAN, 0.3)), [0, 0, 15]),
+    add(add(mul(rad(a + 12 * g), 10.6), mul(LEAN, 0.6)), [0, 0, 9.5]), add(add(mul(rad(a + 18 * g), 11.4), mul(LEAN, 0.85)), [0, 0, lo + 2.4]),
+    add(add(mul(rad(a + 26 * g), 12.6), LEAN), [0, 0, lo])];
+  return sweep(P, [3, 4, 3.2, 1.7, 0.15], rad(a + 8 * g), 1.3);
 });
-const EDGE = sweep([W(-8.4, 23, -2), W(-11.6, 18, -2), W(-14, 13.4, -1.5), W(-15, 9.6, -1)], [2.4, 2.8, 2.4, 0.6], CAM, 0.9);
-// the three clouds (white hull + lumps) and the two mauve wisps on the right flank
+const EDGE0 = [[7.5, -2, 22.6], [10.5, -2, 17.3], [12.8, -1.5, 12.3], [13.8, -1, 8.3]];
+const EDGES = [EDGE0, mx(EDGE0)].map((P) => sweep(P, [2.4, 2.8, 2.4, 0.6], FRONT, 0.9));
+// the clouds (white hulls + lumps): a mirrored pair on the flanks and one under the front
+const CS = [
+  [[12.4, -1, 10.4], [3.4, 3, 2.6]], [[12.8, 2.5, 13.6], [2.6, 2.4, 2.2]], [[10.6, -2.6, 6.8], [2.6, 2.4, 2]], [[12.6, 4, 7], [2.6, 2.4, 2]],
+  [[11.2, 0, 5.6], [2.4, 2.2, 1.6]], [[12, 5, 5.8], [2.2, 2, 1.6]], [[11.4, 1.5, 16], [2.1, 1.9, 1.7]],
+  [[9.6, -3.4, 12.4], [2, 1.9, 1.8]], [[13.6, 3, 11], [2, 1.8, 1.7]], [[10.6, -4.4, 8.8], [2.1, 1.6, 1.9]],
+];
 const CLOUDS = [
-  [W(10.6, 9, -2), [3.6, 3, 2.6]], [W(12.6, 13, 0.5), [2.8, 2.4, 2.2]], [W(8.4, 5.4, -3), [2.8, 2.4, 2]], [W(13.2, 6.2, 2.5), [2.8, 2.4, 2]],
-  [W(9.6, 4.6, -1), [2.6, 2.2, 1.6]], [W(13, 4.8, 3), [2.4, 2, 1.6]], [W(11.6, 15.6, 1), [2.2, 1.9, 1.7]], [W(8, 11.8, -4.2), [2.2, 1.9, 1.8]],
-  [W(13.9, 10.4, 1.5), [2.1, 1.8, 1.7]], [W(10.2, 7.8, -5.4), [2.3, 1.6, 1.9]], [W(14.8, 7.4, 4), [1.8, 1.6, 1.5]], [W(12, 11.6, -3.2), [1.7, 1.4, 1.5]],
-  [W(-6, 6.6, -10.5), [2.6, 2.1, 2]], [W(-2.2, 8, -10.8), [2.2, 1.9, 1.7]], [W(-1, 5, -10.8), [2.4, 2, 1.8]],
-  [W(-3, 3.8, -9.4), [2.2, 1.8, 1.3]], [W(-7.8, 8.4, -9.6), [1.8, 1.5, 1.4]], [W(-3.6, 9.8, -10.6), [1.6, 1.4, 1.3]],
-  [W(-4.4, 5.6, -12.2), [1.8, 1.2, 1.4]], [W(0.6, 7.4, -11.6), [1.5, 1.3, 1.3]],
-  [W(-15.6, 8.4, -3), [2.4, 2, 2]], [W(-14.4, 10.8, -2), [1.8, 1.6, 1.5]], [W(-16, 5.8, 0), [1.9, 1.7, 1.5]],
-  [W(-13.4, 5.6, -5), [1.8, 1.6, 1.3]], [W(-16.6, 9.8, -2), [1.5, 1.3, 1.3]], [W(-14.6, 7.2, -5.4), [1.5, 1.2, 1.3]],
+  ...CS, ...CS.map(([[x, y, z], r]) => [[-x, y, z], r]),
+  [[2.4, -10.6, 7.2], [2.4, 2, 1.9]], [[-2.4, -10.6, 7.2], [2.4, 2, 1.9]], [[0, -10.8, 5.4], [2.6, 2, 1.8]],
+  [[0, -9.4, 4.2], [2.4, 1.8, 1.3]], [[4.4, -9.6, 8.6], [1.7, 1.5, 1.4]], [[-4.4, -9.6, 8.6], [1.7, 1.5, 1.4]],
+  [[0, -12.2, 6.2], [1.8, 1.2, 1.4]], [[1.6, -10.6, 9.6], [1.5, 1.3, 1.3]], [[-1.6, -10.6, 9.6], [1.5, 1.3, 1.3]],
 ];
 const puffD = (c, p, r) => ellD(c, [r, r * 0.85, r * 0.75], p);
-const WISPS = [[W(12.6, 20.6, 3), 2.4], [W(14.2, 17.6, 4), 2.2]];
-const COLLAR = [
-  [W(-10, 29.6, -3), W(-8.9, 26.4, -6.6), W(-7.6, 22.8, -8.2), W(-7.6, 27.4, -7)],
-  [W(-1.2, 29, -4.5), W(-3.6, 27, -7.2), W(-7.6, 22.8, -8.2), W(-3, 29.2, -5.8)],
-];
+const WISPS = [[[10.4, 4, 21], 2.2], [[11.2, 5.5, 18], 2]].flatMap(([[x, y, z], r]) => [[[x, y, z], r], [[-x, y, z], r]]);
+const COLLAR0 = [[5.5, -3.6, 29.4], [4, -6.9, 27.4], [0, -8.2, 23.6], [2.5, -6.6, 29.2]];
+const COLLAR = [COLLAR0, mx(COLLAR0)];
 const collarD = (c) => Math.min(...COLLAR.flatMap((q) => q.flatMap((a, i) => q.slice(i + 1).map((b) => capD(c, a, b, 0.8, 0.8)))));
-const ORBP = W(-7.6, 19, -9.6);
+const COWL = [5.2, -3, 27.7];
+const ORBP = [0, -9.6, 20.1];
 const HEM_Z = 11.5;   // the lower cloak below this rides the hem joint
+// the sleeves: shoulder, wrist, cuff, fist (the +X side; the -X side mirrors it)
+const ARM = [[6, -1, 25], [11.6, -4.4, 21.4]];
+const CUFF = [12.3, -4.8, 21.2];
+const FIST = [14, -5.6, 21];
 
 // the mask's eyes: dark almonds under a mask-coloured lid
 const eyeL = { side: 'L', at: [1.22, -4.0, 0.1], size: 0.7, yaw: 14, frame: HF };
@@ -141,10 +153,10 @@ const joints = [
   { name: 'body', parent: 'root', at: [0, 0.5, 10] },
   { name: 'hem', parent: 'body', at: [0, 0.8, 12] },
   { name: 'head', parent: 'body', at: HF.world([0, 0.8, -2.6]) },
-  { name: 'armL', parent: 'body', at: [5.4, -3.4, 21.4] },
-  { name: 'handL', parent: 'armL', at: [8.6, -5.6, 17.8] },
-  { name: 'armR', parent: 'body', at: [-6, 0, 25] },
-  { name: 'handR', parent: 'armR', at: [-14.4, -2.8, 21.8] },
+  { name: 'armL', parent: 'body', at: ARM[0] },
+  { name: 'handL', parent: 'armL', at: ARM[1] },
+  { name: 'armR', parent: 'body', at: mx(ARM)[0] },
+  { name: 'handR', parent: 'armR', at: mx(ARM)[1] },
   { name: 'core', parent: 'body', at: ORBP },
   ...STREAMS.flatMap((r) => r.names.map((name, k) => ({ name, parent: k === 0 ? r.parent : r.names[k - 1], at: r.P[r.links[k]] }))),
   ...face.joints,
@@ -154,33 +166,32 @@ function assign(c, rgb) {
   if (isAny(rgb, HEADONLY, 0.025)) return 'head';
   if (isAny(rgb, ORB, 0.03)) return 'core';
   if (near(rgb, BACK_GLOW, 0.03)) return 'body';
-  if (near(rgb, CLAW, 0.025)) return 'handR';
-  if (near(rgb, CLAW_LT, 0.03)) return 'handL';
+  const sd = c[0] >= 0 ? 'L' : 'R';
+  const f = fold(c);
+  if (near(rgb, CLAW, 0.025)) return `hand${sd}`;
   if (near(rgb, TALON, 0.02) && c[2] < 3 && c[1] < -2) return 'hem';   // the talons
-  if (c[2] < 6 && Math.min(capD(c, [5.4, -4.6, 5.6], [5.4, -5.2, 1.6], 1, 0.85), capD(c, [-10, -3.4, 5.6], [-10, -4, 1.6], 1, 0.85)) < 1.3) return 'hem';   // the shanks
+  if (c[2] < 6 && capD(f, [4.2, -3.8, 5.6], [4.2, -4.4, 1.6], 1, 0.85) < 1.3) return 'hem';   // the shanks
   const h = HF.local(c);
   const low = c[2] < HEM_Z;
   const drape = Math.min(...DRAPES.map((d) => ribbonHit(c, d).d));
-  const edge = ribbonHit(c, EDGE);
+  const edge = ribbonHit(c, EDGES[sd === 'L' ? 0 : 1]);
   // a cloud's hull swells past its spheres, so its distance is scaled down to win against the cloak it sits on
   const hem = Math.min(...CLOUDS.map(([p, r]) => ellD(c, r, p) * 0.8));
   return closest([
     ['head', Math.min(ellD(h, [3.3, 3.6, 4.1], [0, 1, 1.2]), ellD(h, [3.8, 1.2, 4.2], [0, -2.5, 0.5]),
-      capD(h, [-2.2, -0.9, 3.8], [-3.2, -0.9, 7.4], 1.2, 0.15), ellD(h, [2.6, 1.4, 2.6], [0, -3.3, -0.2]))],
-    ['body', Math.min(...BODY.map(([r, p]) => ellD(c, r, p)), collarD(c), capD(c, W(-8.6, 28, -3), add(W(-8.6, 28, -3), [-1.6, 0.6, 4.4]), 1.4, 0.15),
+      capD(fold(h), [2.2, -0.9, 3.8], [3.2, -0.9, 7.4], 1.2, 0.15), ellD(h, [2.6, 1.4, 2.6], [0, -3.3, -0.2]))],
+    ['body', Math.min(...BODY.map(([r, p]) => ellD(c, r, p)), collarD(c), capD(f, COWL, add(COWL, [1.6, 0.6, 4.4]), 1.4, 0.15),
       ...WISPS.map(([p, r]) => puffD(c, p, r)),
       low ? Infinity : drape, edge.s < 2 ? edge.d : Infinity)],
     ['hem', Math.min(hem, low ? drape : Infinity, edge.s >= 2 ? edge.d : Infinity)],
-    ['armR', capD(c, [-6, 0, 25], [-13.4, -2.4, 21.8], 2.0, 2.6)],
-    ['handR', Math.min(ellD(c, [1.6, 2.9, 3], [-14.4, -2.8, 21.6]), ellD(c, [1.2, 1.8, 1.6], [-14.2, -3.6, 19.6]))],
-    ['armL', capD(c, [5.4, -3.4, 21.4], [8.4, -5.4, 18.2], 2.1, 1.8)],
-    ['handL', ellD(c, [1.7, 1.5, 1.5], [9.3, -6.6, 16.8])],
+    [`arm${sd}`, capD(f, ARM[0], ARM[1], 2.0, 2.6)],
+    [`hand${sd}`, Math.min(ellD(f, [2.3, 2.3, 2.8], CUFF), ellD(f, [1.6, 1.5, 1.3], [12.4, -5.6, 19.2]), ellD(f, [1.6, 1.5, 1.6], FIST))],
     ...streamHits(c),
   ]);
 }
 
-// the crown and the streams off the head copy the peak (wisp) a little softer; curl D and the back tendril copy the
-// tail; the hem drags behind the body's sway
+// the crown and the streams off the head copy the peak (wisp) a little softer; curl C, curl D and the back tendrils
+// copy the tail; the hem drags behind the body's sway. Both sides of a pair sway the same way, as smoke in one draught.
 const COPY_W = { crown: 0.7, curlA: 0.6, curlB: 0.6 };
 const COPY_T = { curlC: 0.8, curlD: 0.7, curlE: 0.6 };
 function follow(clips) {
@@ -192,11 +203,11 @@ function follow(clips) {
     c.pose = (t, u) => {
       const p = pose(t, u);
       const out = { ...p };
-      for (const [name, k] of Object.entries(COPY_W)) {
-        stream[name].names.forEach((n, i) => { out[n] = { r: mul(rOf(p, A[Math.min(i + 1, A.length - 1)]), k) }; });
+      for (const [b, k] of Object.entries(COPY_W)) {
+        for (const r of byBase(b)) r.names.forEach((n, i) => { out[n] = { r: mul(rOf(p, A[Math.min(i + 1, A.length - 1)]), k) }; });
       }
-      for (const [name, k] of Object.entries(COPY_T)) {
-        stream[name].names.forEach((n, i) => { out[n] = { r: mul(rOf(p, T[Math.min(i, T.length - 1)]), k) }; });
+      for (const [b, k] of Object.entries(COPY_T)) {
+        for (const r of byBase(b)) r.names.forEach((n, i) => { out[n] = { r: mul(rOf(p, T[Math.min(i, T.length - 1)]), k) }; });
       }
       const b = rOf(p, 'body');
       const drag = (v, k) => Math.max(-10, Math.min(10, -k * v));   // a beat of drag, never a twist
@@ -210,7 +221,8 @@ function follow(clips) {
 const base = floaterClips({
   face, tail: stream.tail.names, wisp: stream.wisp.names, bob: 0.6,
   add: {
-    walk: () => Object.fromEntries(stream.wisp.names.map((n, i) => [n, { r: [0, 0, 5 + 2 * i] }])),
+    // the peak streams out level behind in the glide
+    walk: () => Object.fromEntries(stream.wisp.names.map((n) => [n, { r: [-3, 0, 0] }])),
   },
 });
 delete base.idle_cackle;   // a mask: no grin to cackle with
@@ -218,7 +230,7 @@ delete base.idle_cackle;   // a mask: no grin to cackle with
 const clips = follow({
   ...base,
 
-  // fidget: bows the mask over the orb and gazes into it, the reaching claw sweeping in over it, the orb swelling
+  // fidget: bows the mask over the orb and gazes into it, the right claw sweeping in over it, the orb swelling
   idle_scry: {
     seconds: 2.8,
     pose: (t, u) => {
@@ -235,7 +247,7 @@ const clips = follow({
     },
   },
 
-  // fidget: a slow bow with a sweep of the reaching sleeve, the smoke curling forward
+  // fidget: a slow bow with a sweep of the right sleeve, the smoke curling forward
   idle_bow: {
     seconds: 2.4,
     pose: (t, u) => {
