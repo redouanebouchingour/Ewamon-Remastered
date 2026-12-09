@@ -35,6 +35,7 @@ looks 10° down, so parts further back sit a little higher on the sheet (about 0
   viewer) in the picture plane, `d` units behind it. Flat parts traced from the front sheet (`plate`, `slab`) go
   inside `pp()`, so their outline is 1:1 with the art. `ppBack(d)` does the same for outlines traced from the back
   sheet. Do not wrap the whole model in `pp()`: the creature itself must face -Y (the game turns it).
+- These mappings read positions and sizes off the art. They do not mean copying the drawn pose: see "Stance" below.
 - `prism(pts)` is the outline's prism along the view: `intersection() { roughVolume; prism(pts) }` cuts a rough
   blob to the art's exact silhouette, and `color(mark) intersection() { bodyPart grown 0.3; prism(markPts) }` lays a
   marking flush on a curved body (a chest patch, a stripe, a mask), which a flat plate cannot do.
@@ -64,9 +65,9 @@ The two outline helpers in `lib.scad` take the traced polygons straight from the
 - `plate(pts, t, r, c)`: a flat part `t` thick with the outline `pts` (an [x, z] polygon from the sheet), standing in
   the XZ plane facing -Y. Wings, fins, crests, leaves, flames, ribbons, horns seen flat, capes. Put it where the part
   belongs and turn it: a wing is on the back and spread sideways (`rotate([0, 0, ±a])` about Z swings it round the
-  body; `rotate([a, 0, 0])` tips it), an ear or a leaf tilts outwards. The art's front view is turned about 30° (the
-  face towards the viewer's left), so a flat part that lies in the picture plane in the art is turned about
-  `rotate([0, 0, 30])` in the scad; parts that stick out sideways in the art point along ±X.
+  body; `rotate([a, 0, 0])` tips it), an ear or a leaf tilts outwards. Paired flat parts (wings, ears, fins) are
+  built on the near side and mirrored with `mirror_x()`, symmetric about the body, not turned into the art's picture
+  plane; parts that stick out sideways in the art point along ±X.
 - `slab(pts, depth, c, inset)`: a pillow, the exact outline at its mid-plane, swelling to `depth` thick. Bodies,
   heads, tails seen flat, a thick mane. Combine: a slab for the body mass, limbs as `limb()` / `chain()` capsules on
   top, a head blob, plates for the thin parts. A plate or slab cannot lie ON a round flank (it is inside the body or
@@ -76,10 +77,27 @@ The two outline helpers in `lib.scad` take the traced polygons straight from the
   the radii read off the drawing's thickness at each point).
 - Count the parts in the art and make each one: four legs, five claws, three head spikes, the two tail fins. The
   silhouette is the sum of them. Do not merge parts the art separates and do not invent parts it lacks.
-- Pose: copy the drawn pose. A raised paw, a turned head, a curled tail, a stepped-forward leg, a hunched back. The
-  torso faces -Y (the game turns the creature 30° to the sprite's view); the head, neck, limbs and tail are posed as
-  drawn, in the scad frame. Art drawn side-on (a long quadruped or serpent in profile) needs the head turned 30 to
-  40° towards the creature's right and the tail swung out, or the body projects at half its drawn length.
+- **Stance: the game's, not the drawing's.** The sprite is one drawing from one angle; the model has to stand, walk
+  along -Y, face its opponent and be animated by its rig from this rest pose. Copying the drawn pose bakes the art's
+  camera into the model (a head turned 40°, a body turned side-on, one eye missing), and it then walks crabwise and
+  fights looking past its opponent. So:
+  - Body and head face -Y. The body's long axis runs along Y: a quadruped, serpent, fish, bird or bug is built front
+    to back along Y, never across X or on a diagonal. The head looks straight ahead and has both eyes (draw the far
+    eye the art hides, mirrored from the near one).
+  - Roughly mirror-symmetric about x = 0: legs under the body with the feet on z = 0, arms hanging or held a little
+    out from the body, wings half open and mirrored, tails trailing behind (+Y) with a gentle curve.
+  - Take from the art: the face and its expression, the proportions, colours, markings, signature parts and their
+    sizes. A drawn action (a raised fist, a turned head, a lifted leg, a strike or lunge, a side-on profile) belongs
+    to the clips, not to the mesh.
+  - Keep a drawn feature only when it is part of the character and still works facing forward: a boxer's raised
+    gloves, a held weapon, lantern or staff, a serpent's coil (looped under and behind the forward-facing head, not
+    stretched sideways), a sitting frog, a floating ghost's trailing hem.
+  - Art drawn side-on: read the profile for lengths and heights (the drawing's horizontal is the body's Y), build the
+    body along Y, and turn nothing: the preview's 30° camera gives the three-quarter view. Its front IoU will be lower
+    (0.5 to 0.65 is fine); the stance wins over the IoU.
+  - Check it with `node src/stance.mjs <id>` (`previews/<id>.stance.png`: sprite, straight front, top-down with the
+    front at the bottom): the face looks out of the front view with both eyes, and from above the body runs up and
+    down the picture.
 - The front and back sprites are two drawings, not one pose seen twice (a raised head in one, a lowered one in the
   other). The FRONT wins; make the back show what the back art has (markings, tail root, wing roots) without
   breaking the front.

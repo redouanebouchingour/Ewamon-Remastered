@@ -103,3 +103,90 @@ Note: the four ravatar relic forms import rigs/ravatar.mjs, whose API changed wi
 redone on the new API (2026-11-06).
 Note (lawlander agent): lib.scad ppBack() seems to turn 150 deg where the back render needs 210 deg; back-sheet
 outlines land wrong with it. Use prism() with the mirrored back outline until it is checked.
+
+## Close tier and the last wave (resumed 2026-12-04)
+
+The per-agent brief is now in the repo: `SPRITE-MATCH.md` (the earlier copy lived in a session notes folder and was
+lost). OpenSCAD runs again (the Application Control block is gone), so Yasprime was re-rigged on its remodel.
+Shared sandbox: `EWA_SANDBOX_NO_HMR=1 npx vite --config vite.sandbox.config.ts --port 5192 --strictPort` in
+packages/render; each agent its own headless Chrome on CDP 9451 to 9456. Six agents at a time.
+
+Last wave (remodelled 2026-11-11, uncommitted through the crash): kykaiser, badlander, badlander_majin, yaschamp,
+lithokrysm, yasprime and the zenryu pair (from the user's own Zenryu session) read right; their rigs get one parts
+check. kykaiser_tenjin (barrel body, hood head) and prismolith (colours inverted, pile of spheres) go back for a redo.
+
+Close-tier queue, one agent job per line (families together):
+
+1. corvlet, augurvane, ravenmourne
+2. smellduck, bloomduck, mudbub
+3. castlemaw, castlemaw_rage, bramblecub
+4. cindercap, infernomorel, infernomorel_majin
+5. craterhulk, meteorb, cryptorb
+6. dreadmaw, gnashfin, glimfin
+7. dreambud, starwhim, lumistar, twinklit
+8. dunevenom, scorpit, darkone
+9. gravelwisp, tombdune, devourest
+10. gustling, puffinch, hoarfrowl
+11. kindlegrub, pyremoth, elemutt
+12. leafcoon, sproutgrub, seedrift, mossling
+13. mufflo, wooltug, tuskling, trenchtusk
+14. pyrothal, serpyre, moflame
+15. rexaloft, scalewisp, dustcub
+16. umbrit, wickling, yahit, zaptus
+17. kelvyre, nerohat, brookrawl, coldplate
+
+18. starwhim second pass (side-on striding deer, not front-facing)
+
+State (2026-12-05, stopped by the user): committed the whole last wave (kykaiser + tenjin, prismolith, badlander +
+majin, yaschamp, yasprime, lithokrysm, zenryu + majin) and close-tier jobs 1 to 11 except starwhim (dreambud is in,
+starwhim waits for job 18), plus dunevenom and darkone after a second pass. Four agents stalled together (a stream
+outage) and two were stopped: jobs 12 to 17 are half done and NOT committed. Their scads, rigs and GLBs in the
+working tree may be mid-edit: rebuild each, look at its preview, and redo or finish the job before committing
+(job 12 leafcoon/sproutgrub/seedrift/mossling, 13 mufflo/wooltug/tuskling/trenchtusk, 14 serpyre/pyrothal/moflame,
+15 scalewisp/rexaloft/dustcub, 16 umbrit/wickling/yahit/zaptus, 17 kelvyre/nerohat/brookrawl/coldplate; starwhim's
+files are also changed but uncommitted). Commit shared JSONs per id by content (frames.json, rig-parts.json,
+index.json), never whole. `rig-parts.json.60164.tmp` is a leftover of the 2026-11-11 crash.
+
+Polish later (close tier, 2026-12-04): kykaiser_tenjin (swords flat plates, mane darker than the art), prismolith (plates uniform hexagons, honeycombed limbs), smellduck + bloomduck (back drawings differ: crest sideways, wings spread), mudbub (arms tube-like), corvlet (bib scales vs chevrons), augurvane (wing plates flat, crest blades cone-like), ravenmourne (cloak front smooth vs feather tiers), castlemaw (face paint only on the camera side, back locks in rows), bramblecub (long and low vs the chunky cub), craterhulk (craters flat dots vs lit dishes), cryptorb (shards blockier, no hairline streaks), cindercap (spots hard-edged), infernomorel + majin (flame tongues faceted, crystal-like; smoke puffs round), gnashfin + dreadmaw (fins flat slabs, dreadmaw charm reads as a Y), glimfin (front-on ball with flat cutout fins vs the art's turned fish body), scorpit (bulb lime a smooth cap vs flame licks, abdomen caterpillar-like), dreambud (face slightly off-centre), lumistar (robe a bit cone-like, halo in front of the top point), twinklit (back sparkles faint), gravelwisp (hood a smooth gourd, hard straight sand/lilac split, scarf a neat roll), tombdune (ooze arms smooth tubes), devourest (wing gradient in three flat bands), puffinch (ribbon tails thin bands), gustling (wings smooth pads), hoarfrowl (ears cone-like, breath a tube), darkone (shoulder wisps smooth, mist small), dunevenom (legs planted low read spider-like), kindlegrub (flame stacked layers from the side), pyremoth (body a smooth egg vs ragged fur), elemutt (bun lumpy vs swirl, knee rocks nuggets).
+
+## Game-stance rework (2026-12-09)
+
+The user stopped the 1:1 pose copying: the models take the sprite's look but stand in a game stance (facing -Y, body
+along Y, head straight ahead with both eyes, roughly symmetric rest pose; drawn actions belong to the clips). The rule
+is in `MODELLING.md` "Stance" and `SPRITE-MATCH.md`; the check is `node src/stance.mjs <id>` (sprite, straight front,
+top-down). An audit of all 204 scads from the front and from above sorted them: about 140 stand right already; the
+jobs below rebuild the rest, base before forms. "pose" = the body is side-on, diagonal or lopsided; "head" = only the
+head and face are turned; "finish" = half-done when the wave stopped (files may be mid-edit, check against HEAD).
+
+1. abysspark, abysspark_tenjin, voltide (pose)
+2. tidalfang, abyssrake (pose)
+3. alloylark (pose), rivetalon (head)
+4. budwing, bloomdrake (pose)
+5. smellduck, bloomduck (pose)
+6. bramblecub, briarvaunt (pose)
+7. burrowyrm, glacinid (pose)
+8. coalette, caldermole (pose), embrock (head)
+9. gnashfin, dreadmaw (pose)
+10. grubolt, ironcarab (pose)
+11. veilpup, hollowolf (pose)
+12. hyoryu, hyoryu_majin (pose)
+13. kelvyre (pose, finish), murkrat (pose)
+14. kygra, kykaiser, kykaiser_tenjin (pose)
+15. sproutgrub (head), mantleaf (pose)
+16. serpyre (head), pyrothal (pose)
+17. raikitsune, auroracle (pose)
+18. scalewisp, rexaloft (pose; rexaloft also thin tubes)
+19. rimeidol (pose), velvetomb (head)
+20. tidespine, tsunamite (pose)
+21. voidraxis (pose), starwhim (pose, finish)
+22. moflame (pose, finish), moblaze (head)
+23. corvlet, augurvane, galeforth, archonosis (head)
+24. umbrit, voidraith, wraithtide (head), wickling (head, finish, barrel body)
+25. slushpup (head), brookrawl, coldplate, nerohat (finish)
+26. tuskling, trenchtusk (finish; tuskling one shaggy mass, trenchtusk flat crescent tusks and riveted plates)
+
+Polish notes from the close tier (still open, not stance): seedrift (lobes faceted), mossling (moss flat patches),
+sproutgrub (paws round nubs), scalewisp (teal dark), rexaloft (thin tubes, wings navy), dustcub (bandana tails thin
+rods), umbrit (hood and cloak stack like a pillar), wickling (barrel body), yahit (arms thin), zaptus (tuft cone-like),
+serpyre (mane blades even), pyrothal (limbs tube-like), mufflo (lump seams), wooltug (back lumps like tiles).
+Possible `lib.scad` bug reported twice: `ppBack()` uses 150° where the back render needs 210°.
