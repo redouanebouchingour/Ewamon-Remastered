@@ -1,60 +1,87 @@
-// Pyrothal's rig: a navy dragon on two legs, claws raised, a golden horn and blue crest on a head the scad draws in a
-// rotated, scaled block, ice crystals along its back, arms, legs and a long tail. Numbers are scad/pyrothal.scad's.
+// Pyrothal's rig: a blue dragon on two legs in a fighting crouch, its head in profile (the scad's
+// translate(HEAD_P) rotate([0, 0, HEAD_RZ]) block, H) with a gold horn, a blue crest and a gold lower jaw; the far arm
+// raised in a big clawed fist, the near one down in front of the hip; ice shards along its shoulder, spine, limbs and a long curled tail.
+// Numbers are scad/pyrothal.scad's.
 import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, chain, ell, inFrame, limb, pair, pick, spike } from './lib/biped.mjs';
+import { any, bipedClips, blob, chain, ell, inFrame, limb, pick, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { isAny, near, subFrame } from './lib/geo.mjs';
+import { isAny, plateD, subFrame } from './lib/geo.mjs';
 
-const BLUES = [[0.14, 0.27, 0.55], [0.08, 0.16, 0.38], [0.24, 0.42, 0.72]];
-const GOLDS = [[0.93, 0.74, 0.2], [0.75, 0.55, 0.12]];
-const ICE = [[0.6, 0.85, 0.96], [0.38, 0.66, 0.85]];
-const CLAW = [0.3, 0.28, 0.3];
-const HD = subFrame([-1, -2, 33.5], [0, 0, -12], 1.3);
+const BLUES = [[0.15, 0.33, 0.56], [0.1, 0.21, 0.41], [0.22, 0.42, 0.66]];
+const EYES = [[0.96, 0.62, 0.16], [0.03, 0.05, 0.12]];   // amber, ink
+const H = subFrame([-1.15, -1, 30.2], [0, 0, -55], 1);
+const SKULL = [[[2.8, 3.0, 3.0], [0, 0.3, 0.3]], [[2.1, 2.2, 2.0], [0, -3.3, -1.0]], [[1.5, 1.4, 1.0], [0, -5.9, -2.3]]];
+const JAW = [[[1.8, 2.2, 1.0], [0, -1.4, -3.7]], [[1.1, 1.4, 0.6], [0, -5.0, -3.6]]];
+const HORN = [[-8.6, 28.6], [-8.5, 31.4], [-7.9, 32.4], [-7.4, 32.0], [-6.8, 33.6], [-5.8, 35.6], [-4.8, 37.6], [-3.4, 40.1],
+  [-3.1, 39.9], [-3.2, 37.0], [-3.5, 35.1], [-3.3, 34.0], [-5.0, 31.0], [-7.0, 28.2]].map(([x, z]) => [x + 1.5, z - 30.2]);
+const CREST = [[-0.4, 2.0, 4.1, 9.1, 2.0], [1.0, 1.0, 5.8, 4.7, 1.7], [1.6, -0.2, 5.0, 0.9, 1.3], [1.9, -1.8, 4.1, -2.2, 1.0], [-1.6, 2.4, -0.5, 5.9, 1.1]];
 
-const TAIL = [[2, 3, 12], [7, 5, 7], [13, 4.5, 4.5], [18, 2.5, 5.5], [20.5, 0.5, 9.5], [20.5, -1, 15]];
-const TAIL_R = [4, 3.4, 2.6, 2, 1.5, 0.9];
+const ARM_R = [[-5.0, -0.5, 24], [-12.2, -1.5, 16.4], [-15.8, -2.5, 21.6]];
+const ARM_L = [[5.0, 0, 23.5], [6.9, -1, 17.5], [5.2, -4, 13.8]];
+const LEG_L = [[4.6, -0.2, 10], [6.6, -2.2, 6.2], [6.2, -0.6, 2.2]];
+const LEG_R = [[-5.4, 0, 10.6], [-11.4, -1.5, 10.0], [-10.4, -0.8, 3.6]];
+const TAIL = [[2.9, 3, 11.5], [8.0, 4, 9.0], [11.8, 4, 9.6], [13.3, 3.5, 13.6], [13.4, 3, 18], [14.8, 2.5, 21.6], [17.6, 2, 23.3]];
+const TAIL_R = [3.7, 3.3, 3.0, 2.6, 2.2, 1.5, 0.45];
+const TORSO = [[[5.0, 4.4, 5.6], [-0.5, 0.3, 15]], [[4.6, 4.0, 4.6], [-0.6, -0.2, 21]]];
+const NECK = [[[2.9, 2.9, 2.6], [-0.8, -0.4, 25.5]], [[2.3, 2.3, 2.2], [-1.0, -0.5, 27.5]]];
 const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
+const SHOULDER = [4.0, 2, 24];
 
-const eyeL = { side: 'L', at: [1.9, -2.95, 0.75], size: 1.4, yaw: 26, flat: 0.5, frame: HD };
+const eyeL = { side: 'L', at: [2.4, -1.7, 0.0], size: 0.82, yaw: 90, squash: 0.75, frame: H };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: BLUES[0] });
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [4.8, 0.5, 11]),
+  { name: 'legL', parent: 'root', at: [4.4, 0.2, 10.6] },
+  { name: 'legR', parent: 'root', at: [-5.2, 0.2, 11] },
   { name: 'body', parent: 'root', at: [0, 0.5, 12] },
-  { name: 'head', parent: 'body', at: [-0.5, -0.5, 27.5] },
-  ...pair('arm*', 'body', [5.5, -0.5, 25.5]),
-  ...pair('fore*', 'arm*', [9.5, -2, 20.5]),
-  ...pair('hand*', 'fore*', [12, -4.5, 25]),
+  { name: 'head', parent: 'body', at: [-0.9, -0.45, 26.5], rot: [0, 0, -55] },
+  { name: 'jaw', parent: 'head', at: H.world([0, 0.4, -3.1]), rot: [0, 0, -55] },
+  { name: 'armL', parent: 'body', at: ARM_L[0] }, { name: 'foreL', parent: 'armL', at: ARM_L[1] }, { name: 'handL', parent: 'foreL', at: ARM_L[2] },
+  { name: 'armR', parent: 'body', at: ARM_R[0] }, { name: 'foreR', parent: 'armR', at: ARM_R[1] }, { name: 'handR', parent: 'foreR', at: ARM_R[2] },
   ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: TAIL[i] })),
   ...face.joints,
 ];
 
-// crystal(p, d, r): two spikes; tested as one tapering capsule
-const crystal = (p, d, r = 0.9) => spike(p, d, r * 1.2);
-const tailCrystals = [1, 2, 3, 4].map((i) => [tail[Math.min(4, i)], crystal(TAIL[i].map((v, k) => v + [0, 0.8, TAIL_R[i] * 0.8][k]), [0.6, 1.6, 2.4], TAIL_R[i] * 0.45)]);
+// shard(p, d, r): a crystal from p along d; tested as one tapering capsule
+const shard = (p, d, r) => spike(p, d, r * 1.2);
+const add = (p, q) => [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
+const horn = (h) => plateD([h[1], h[0], h[2]], HORN, 2.1);
 
+// hook(p, d1, d2, r): a curled claw, tested as its first leg
+const hook = (p, d1, r) => spike(p, d1, r * 1.3);
 const parts = [
-  ['body', any(blob([[[6.5, 5.5, 6], [0, 0.5, 17]], [[5.5, 4.8, 5.5], [0, -0.5, 24]]]),
-    blob([[[4.6, 2, 5], [-0.6, -4.6, 16.5]], [[3.6, 2, 4.5], [-0.8, -4.6, 24]], [[2.4, 1.6, 2], [-1, -3.6, 29]]]),
-    ...[0, 1, 2, 3].flatMap((i) => [1, -1].map((k) => crystal([2 * k, 4.5 + i * 0.2, 29 - i * 4.5], [1.4 * k, 3.6, 2.4 - i * 0.4], 1.5 - i * 0.12))))],
-  ['head', any(blob([[[3.4, 3.2, 3], [-0.5, -0.5, 28]], [[3, 3, 2.6], [-1, -1.5, 31.5]]]), inFrame(HD, any(
-    blob([[[3.2, 3.4, 2.8], [0, 0.5, 0]], [[2, 3, 1.8], [0, -5, -0.4]]]), blob([[[2.6, 2.6, 1.2], [0, -1.4, -2]], [[1.5, 2.2, 0.9], [0, -5.6, -1.6]]]),
-    limb([-1.2, -1, 2], [-2.4, 2, 10.4], 1.4, 0.2), limb([1.4, -0.6, 2], [2.5, 2.1, 6.6], 1, 0.2), ell([4, 4, 4], [0, 2, 1]))))],
-  ['arm*', any(limb([5.5, -0.5, 25.5], [9.5, -2, 20.5], 2.2, 1.9), crystal([6.5, 2.5, 28], [1.6, 2, 2.4], 1.1))],
-  ['fore*', any(limb([9.5, -2, 20.5], [12, -4.5, 25], 1.9, 1.6), crystal([10, 0, 21.5], [1.6, 1.4, -2]))],
-  ['hand*', any(ell([1.9, 1.8, 1.9], [12.2, -5, 25.8]), spike([12.2, -5.6, 27.2], [0, -0.6, 2.2], 1.4), spike([13.6, -5.4, 25], [1.6, -0.6, -0.4], 0.6))],
-  ['leg*', any(ell([3.8, 4, 4.4], [4.8, 0.5, 11]), limb([5, 0, 10], [6.5, -2.5, 6], 3.2, 2.2), limb([6.5, -2.5, 6], [6.8, 0, 2], 2.2, 1.9),
-    blob([[[2.6, 3.8, 1.3], [7, -2.4, 1.2]], [[2, 1.8, 1.4], [6.8, 0.6, 1.4]]]), spike([7, -5.6, 0.9], [0, -1.6, -0.4], 1.6),
-    crystal([7.6, -2.6, 6.5], [1.6, -0.8, 0.6], 0.8), crystal([8.2, 1.6, 10], [1.8, 1, 1], 0.9))],
-  ...chain(tail, TAIL, TAIL_R),
-  ...chain(tail, TAIL.map((p) => [p[0], p[1] - 0.6, p[2] - 0.9]), TAIL_R.map((r) => r * 0.85)),
-  ...tailCrystals,
+  ['body', any(blob(TORSO), blob(NECK.slice(0, 1)),
+    shard(SHOULDER, [3.2, 1.0, 6.0], 1.4), shard(add(SHOULDER, [-0.8, 0.6, 0.5]), [0.8, 1.2, 5.0], 1.1),
+    shard(add(SHOULDER, [0.6, -0.2, -0.8]), [3.8, 0.2, 1.0], 0.9), shard(add(SHOULDER, [0.2, 1.4, -1.6]), [2.4, 1.6, 2.6], 0.8),
+    shard([-6.2, -2.6, 22.5], [-0.8, -0.6, 1.6], 0.45),
+    ...[0, 1, 2, 3].flatMap((i) => [1, -1].map((k) => shard([1.7 * k, 4.3 + i * 0.2, 28 - i * 4.4], [1.2 * k, 2.6, 2.0 - i * 0.3], 1.0 - i * 0.08))))],
+  ['head', any(blob(NECK.slice(1)), inFrame(H, any(blob(SKULL), horn,
+    ...CREST.map(([by, bz, ty, tz, w]) => limb([0, by, bz], [0, ty, tz], w, 0.3)))))],
+  ['jaw', inFrame(H, blob(JAW))],
+  ['armL', limb(ARM_L[0], ARM_L[1], 2.3, 2.0)],
+  ['foreL', any(limb(ARM_L[1], ARM_L[2], 2.0, 1.7), shard(add(ARM_L[1], [1.0, 0.8, 0]), [1.6, 0.8, -1.2], 0.55))],
+  ['handL', any(ell([1.8, 1.9, 1.8], ARM_L[2]), hook(add(ARM_L[2], [-1.4, -0.9, 0.4]), [-0.9, -0.5, -0.6], 0.55),
+    hook(add(ARM_L[2], [-0.6, -1.3, -0.9]), [-0.5, -0.5, -1.0], 0.55), hook(add(ARM_L[2], [0.4, -1.0, -1.4]), [-0.1, -0.4, -1.1], 0.5),
+    shard(add(ARM_L[2], [-0.6, -0.6, -2.0]), [-0.3, -0.4, -2.2], 0.5))],
+  ['armR', limb(ARM_R[0], ARM_R[1], 2.4, 2.1)],
+  ['foreR', any(limb(ARM_R[1], ARM_R[2], 2.1, 1.8), shard(add(ARM_R[1], [-0.4, 0.6, -1.4]), [-0.4, 0.4, -1.8], 1.0))],
+  ['handR', any(ell([2.3, 2.1, 2.2], ARM_R[2]), hook(add(ARM_R[2], [-1.6, -0.5, 1.0]), [-1.0, -0.3, 0.5], 0.62),
+    hook(add(ARM_R[2], [-0.2, -0.9, 1.9]), [-0.4, -0.3, 1.2], 0.62), hook(add(ARM_R[2], [1.2, -0.6, 1.6]), [0.2, -0.3, 1.1], 0.52))],
+  ['legL', any(ell([3.4, 3.6, 3.8], [4.4, 0.2, 10.6]), limb(LEG_L[0], LEG_L[1], 3.3, 2.5), limb(LEG_L[1], LEG_L[2], 2.5, 1.7),
+    blob([[[3.0, 3.6, 1.5], [6.0, -2.6, 1.5]], [[2.3, 2.1, 1.6], [6.2, 0.4, 1.6]]]), spike([6.0, -5.2, 1.3], [0, -1.2, -0.6], 2.2),
+    shard([7.6, -2.6, 6.5], [1.4, -0.9, 0.9], 0.6))],
+  ['legR', any(ell([3.4, 3.6, 3.8], [-5.2, 0.2, 11]), limb(LEG_R[0], LEG_R[1], 3.4, 2.5), limb(LEG_R[1], LEG_R[2], 2.5, 1.7),
+    blob([[[3.8, 2.6, 1.6], [-12.0, -1.0, 1.6]], [[2.3, 2.3, 1.7], [-10.4, -0.4, 1.8]]]), spike([-15.2, -1.0, 1.3], [-1.2, 0, -0.6], 2.2),
+    spike([-9.0, 1.4, 1.2], [0.3, 1.2, -0.6], 0.6), shard([-12.4, -2.6, 11.0], [-1.4, -0.6, 0.8], 0.6))],
+  ...chain(tail, TAIL, TAIL_R.map((r) => r + 0.25)),
+  ...[1, 2, 3, 4].map((i) => [tail[Math.min(4, i)], shard(add(TAIL[i], [-0.5, 0.8, TAIL_R[i] * 0.75]), [-0.6, 1.4, 1.9], TAIL_R[i] * 0.4)]),
 ];
 
 function assign(c, rgb) {
-  if (isAny(rgb, [...BLUES, ...GOLDS, ...ICE, CLAW], 0.03)) return pick(c, parts);
-  return 'head';   // eyes, sockets
+  if (isAny(rgb, [[0.9, 0.93, 0.95]], 0.03)) return 'head';   // the fangs ride the upper jaw
+  if (isAny(rgb, EYES, 0.03)) return blob(JAW)(H.local(c)) < 1.2 ? 'jaw' : 'head';   // eyes, sockets, brow lines, mouth
+  return pick(c, parts);
 }
 
 const base = bipedClips({
