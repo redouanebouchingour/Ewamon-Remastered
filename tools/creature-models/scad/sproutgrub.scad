@@ -2,17 +2,22 @@
 // with a pale heart-shaped face, two closed "u" eyes, two little brown paws over the blanket's edge, yellow spots on
 // the seed and the blanket, and a two-leaf sprout on top.
 //
+// Game stance (2026-12-09): the art is a three-quarter side view with the face turned to the lower left. The model
+// faces -Y: the leaf bag runs front to back along Y (the drawing's length), the seed head sits centred in its front
+// opening and looks straight ahead, the face, eyes and paws are mirrored about x = 0, the hood lip rings the opening
+// on both sides, the rolled tail end sits low at the back.
+//
 // Checklist (front sheet, x / z):
 // - body: a round leaf ball x -15..18.8, z 0.7..31, wrapped leaves with dark fold lines; a lighter hood leaf curls
 //   round the back and top of the head (x -4..6, z 12..31). Blanket lobe under the face x -18.8..3, z 1..13.
-// - head: brown seed, x -17..2.3, z 12.3..27.6 (centre -7.2, 20), facing the viewer's left (scad -Y).
-// - face: pale yellow-green heart mask x -16.6..-2.2, z 11.6..24, brown widow's peak down to (-11.4, 19).
-//   eyes shut, "u" arcs: far eye x -16..-12.8 z 15.7..17.3, near eye x -9.5..-4.9 z 14.8..16.7.
-// - paws: brown nubs at (-15.2, 11.7) and (-8.5, 10.9).
-// - spots (yellow): head (-1.9, 22.9) and (0.4, 18.7); body (12.3, 17.3) and (8.1, 9.7); back sheet (-9.1, 16.3),
+// - head: brown seed, x -17..2.3, z 12.3..27.6, about 15 wide.
+// - face: pale yellow-green heart mask about 14.5 wide, z 11.6..24, brown widow's peak down to z 19 at the middle.
+//   eyes shut, "u" arcs 7.2 apart, z 15..17.3.
+// - paws: brown nubs about 6.7 apart, z 11.
+// - spots (yellow): two on each side of the seed; body (12.3, 17.3) and (8.1, 9.7); back sheet (-9.1, 16.3),
 //   (-1.2, 7.6), (9.2, 7.6).
-// - sprout: stem from (-8.3, 26) to (-7, 32.3); left leaf to (-15.8, 34.8), right leaf to (-0.2, 39.6).
-// - back: a round ball with leaf folds, the brown seed peeking on the right, the sprout on top.
+// - sprout: stem up from the seed's top, two cupped leaves in a V.
+// - back: a round ball with leaf folds, the rolled tail end low, the sprout on top.
 include <lib.scad>
 
 green = [0.47, 0.63, 0.1];
@@ -26,9 +31,9 @@ leafC = [0.78, 0.84, 0.26, NOGLOW];
 stemC = [0.6, 0.72, 0.18];
 ink = [0.05, 0.1, 0.15];
 
-BC = [0, 0, 15];        // body ball (the leaf sleeping bag)
-BR = [19, 16, 15];
-HC = [-1.5, -12.5, 20];   // seed head, sitting in the bag's opening
+BC = [0, 2, 15];        // body ball (the leaf sleeping bag), long along Y
+BR = [16, 19, 15];
+HC = [0, -14, 20];      // seed head, centred in the bag's front opening
 HR = [10.5, 9.5, 8.2];
 G = [0.25, 0.25, 0.25];
 
@@ -47,6 +52,14 @@ module paint(c, pts, dmax, back = false) {
     view(back) translate([-60, dmax - 120, -60]) cube([120, 120, 120]);
   }
 }
+// Paint an [x, z] outline straight from the front (along Y) onto the children where y < ymax.
+module fpaint(c, pts, ymax) {
+  color(c) intersection() {
+    children();
+    rotate([90, 0, 0]) linear_extrude(height = 120, center = true) polygon(pts);
+    translate([-60, ymax - 120, -60]) cube([120, 120, 120]);
+  }
+}
 // Paint a 2D shape (children(1), in that view's sheet coordinates) onto the near side of children(0).
 module paint2(c, dmax, back = false) {
   color(c) intersection() {
@@ -59,10 +72,16 @@ module paint2(c, dmax, back = false) {
 module stroke(pts, w = 0.6) {
   for (i = [0 : len(pts) - 2]) hull() { translate(pts[i]) circle(w / 2, $fn = 8); translate(pts[i + 1]) circle(w / 2, $fn = 8); }
 }
-// A fold line drawn on the blanket from a sheet polyline.
 // The bag: a ball with the opening the head sits in (the gap round the head reads as the art's ink ring).
 module bodyShape(g = 0) { difference() { ell(BR + [g, g, g], BC); color(fold) ell(HR + [0.8, 0.8, 0.8], HC); } }
+// A fold line drawn on the blanket from a sheet polyline.
 module fold(pts, back = false) { paint2(fold, back ? -0.5 : 0.5, back) { bodyShape(0.25); stroke(pts, 0.6); } }
+// A round spot laid on the surface of an ellipsoid (r, p) at azimuth az (0 = straight ahead, + towards +X) and
+// elevation el, radius s.
+module dot(r, p, az, el, s) {
+  q = p + [r[0] * cos(el) * sin(az), -r[1] * cos(el) * cos(az), r[2] * sin(el)];
+  color(spot) intersection() { ell(r + [0.2, 0.2, 0.2], p); translate(q) sphere(s, $fn = 20); }
+}
 // A cupped leaf with pointed ends, base at the origin, pointing +X, cupped towards +Z; `t` thick in the middle.
 module leaf(len, wid, t, c) {
   R = (len * len + wid * wid) / (2 * wid);
@@ -78,23 +97,22 @@ module leaf(len, wid, t, c) {
   }
 }
 
-// ---- Body: the leaf ball; the grub's tail end curls round at the back (the lobe low on the back's left).
+// ---- Body: the leaf ball; the grub's tail end curls round at the back (the lobe low on the back).
 color(green) bodyShape();
-// The curled tail end: a rolled leaf whose round end faces the back camera (the disc low on the back's left).
-TC = [6.8, 10.5, 7.6];
-color(greenDk) translate(TC) rotate([0, 0, 30]) rotate([-90, 0, 0]) hull() {
+// The curled tail end: a rolled leaf whose round end faces backwards (+Y), low on the back.
+TC = [0, 16.5, 7.4];
+color(greenDk) translate(TC) rotate([-90, 0, 0]) hull() {
   translate([0, 0, -3]) scale([6, 6.6, 1.4]) sphere(1, $fn = 32);
   translate([0, 0, 1.6]) scale([5.4, 6, 1.2]) sphere(1, $fn = 32);
 }
-// The hood leaf curling round the back and top of the head.
-paint(hood, [[-6, 28.6], [-2, 30.9], [1.5, 31.2], [4.6, 29.6], [6.6, 26], [8.4, 21], [8.2, 18.5], [7, 15.6], [5.3, 13.5],
-  [2.5, 12], [0, 11.4], [1.6, 14], [2.8, 17], [2.8, 21], [1.2, 25], [-3, 28]], 0.5) bodyShape(0.12);
-// The hood leaf's raised lip round the bag's opening (top and right of the head, then down to the chin).
+// The hood leaf curling round the sides and top of the head, mirrored.
+mirror_x() paint(hood, [[-6, 28.6], [-2, 30.9], [1.5, 31.2], [4.6, 29.6], [6.6, 26], [8.4, 21], [8.2, 18.5], [7, 15.6],
+  [5.3, 13.5], [2.5, 12], [0, 11.4], [1.6, 14], [2.8, 17], [2.8, 21], [1.2, 25], [-3, 28]], 0.5) bodyShape(0.12);
+// The hood leaf's raised lip round the bag's opening: over the top and down both sides to the chin.
 color(hood) intersection() {
   difference() { ell(HR + [2.9, 2.9, 2.9], HC); ell(HR + [0.8, 0.8, 0.8], HC); }
   ell(BR + [1.1, 1.1, 1.1], BC);
-  prism([[-6, 27.4], [-2, 30.9], [1.5, 31.4], [4.6, 29.6], [6.6, 26], [7.4, 21], [7, 15.6], [5.3, 13], [2.5, 11.4],
-    [0, 10.6], [-0.5, 12.5], [0.8, 17], [0.8, 21], [-1, 25], [-4, 27]]);
+  translate([-40, -60, 13]) cube([80, 120, 40]);
 }
 // Leaf folds, front.
 fold([[4.6, 29.6], [6.6, 26], [8.4, 21], [8.2, 18.5], [7, 15.6], [5.3, 13.5], [2.5, 12], [0, 11.5]]);
@@ -113,21 +131,17 @@ paint(spot, circ(-9.1, 16.3, 1.9, 2.0), -1, true) bodyShape(0.25);
 paint(spot, circ(-1.2, 7.6, 1.8, 2.0), -1, true) bodyShape(0.25);
 paint(spot, circ(9.2, 7.6, 1.7, 2.1), -1, true) bodyShape(0.25);
 
-// ---- Head: the brown seed, its heart-shaped face, the shut eyes, the spots.
+// ---- Head: the brown seed, its heart-shaped face straight ahead, the shut eyes, the spots on both sides.
 ell(HR, HC, brown);
-faceMask = [[-16.9, 21], [-16.3, 22.8], [-14.8, 24.3], [-13.3, 23.6], [-12.5, 21.6], [-11.4, 19.0], [-9.6, 21.2],
-  [-7.6, 22.9], [-5, 22.7], [-3.3, 21.3], [-2.1, 19], [-2.1, 16.5], [-3.2, 14], [-4.8, 11.8], [-8, 11.2],
-  [-12.5, 11.2], [-15.5, 13.4], [-16.9, 16.5]];
-paint(face, faceMask, -10) ell(HR + [0.2, 0.2, 0.2], HC);
-paint(ink, uArc(-14.4, 17.1, 1.6, 1.3, 0.8), -10) ell(HR + [0.4, 0.4, 0.4], HC);
-paint(ink, uArc(-7.2, 16.6, 2.3, 1.6, 0.85), -10) ell(HR + [0.4, 0.4, 0.4], HC);
-paint(spot, circ(-1.9, 22.9, 2.0, 2.0), -10) ell(HR + [0.2, 0.2, 0.2], HC);
-paint(spot, circ(0.4, 18.7, 1.4, 1.65), -10) ell(HR + [0.2, 0.2, 0.2], HC);
-// Paws over the blanket's edge.
-ell([1.5, 1.3, 1.4], fromSheet(-15.2, 11.6, -13), brown);
-ell([1.6, 1.4, 1.5], fromSheet(-8.5, 10.9, -15.3), brown);
+faceMask = [[-8.8, 21], [-8.2, 23], [-6.5, 24.5], [-4.3, 24.4], [-2.4, 23], [0, 19.4], [2.4, 23], [4.3, 24.4],
+  [6.5, 24.5], [8.2, 23], [8.8, 21], [8.8, 16.5], [7.7, 13.6], [5.4, 11.6], [2, 10.8], [-2, 10.8], [-5.4, 11.6],
+  [-7.7, 13.6], [-8.8, 16.5]];
+fpaint(face, faceMask, HC[1] - 3) ell(HR + [0.2, 0.2, 0.2], HC);
+mirror_x() fpaint(ink, uArc(3.9, 16.6, 2.4, 1.6, 0.9), HC[1] - 3) ell(HR + [0.4, 0.4, 0.4], HC);
+mirror_x() { dot(HR, HC, 58, 30, 2.1); dot(HR, HC, 82, 2, 1.6); }
+// Paws over the blanket's edge, under the chin.
+mirror_x() ell([1.6, 1.4, 1.5], [3.4, -16.4, 11.2], brown);
 
-// ---- Sprout: the stem and its two cupped leaves.
-chain([[-2, -13, 27.6], [-1.8, -12.5, 30], [-1.5, -12, 32.4]], [0.95, 0.8, 0.7], stemC);
-translate([-1.7, -12, 32.4]) mirror([1, 0, 0]) rotate([0, -12, 0]) rotate([65, 0, 0]) leaf(5, 2.4, 0.9, leafC);
-translate([-1.3, -12, 32.6]) rotate([0, -42, 0]) rotate([65, 0, 0]) leaf(5.4, 2.4, 0.9, leafC);
+// ---- Sprout: the stem and its two cupped leaves in a V.
+chain([[0, -14, 27.6], [0, -13.6, 30], [0, -13.2, 32.4]], [0.95, 0.8, 0.7], stemC);
+mirror_x() translate([0.2, -13.2, 32.5]) rotate([0, -30, 0]) rotate([65, 0, 0]) leaf(5.2, 2.4, 0.9, leafC);

@@ -1,16 +1,17 @@
 // Sproutgrub's rig: a sleepy grub curled up in a round leaf sleeping bag. The bag is the body, the seed head sits in
 // the bag's opening (head, pivot low inside the bag so a nod tips it in its hood), the two sprout leaves on top are a
-// pair of one-link antennae, and the curled tail end low on the back is a one-link tail. No legs: it walks by inching
+// pair of one-link antennae, and the curled tail end low on the back (+Y) is a one-link tail. It faces -Y, the bag
+// along Y, the face straight ahead (game stance, 2026-12-09). No legs: it walks by inching
 // (the bag squashes and stretches, the tail end pushes). Numbers are scad/sproutgrub.scad's.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { ellD, near } from './lib/geo.mjs';
 import { insectClips } from './lib/insect.mjs';
 
-const BC = [0, 0, 15];
-const BR = [19, 16, 15];
-const HC = [-1.5, -12.5, 20];
+const BC = [0, 2, 15];
+const BR = [16, 19, 15];
+const HC = [0, -14, 20];
 const HR = [10.5, 9.5, 8.2];
-const PAWS = [[[1.5, 1.3, 1.4], [-10.05, -13, 11.6]], [[1.6, 1.4, 1.5], [-0.98, -15.3, 10.9]]];
+const PAWS = [[[1.6, 1.4, 1.5], [3.4, -16.4, 11.2]], [[1.6, 1.4, 1.5], [-3.4, -16.4, 11.2]]];
 const BROWN = [0.62, 0.37, 0.19];
 const FACE = [0.86, 0.88, 0.34];
 const INK = [0.05, 0.1, 0.15];
@@ -22,14 +23,14 @@ const TAILC = [0.4, 0.55, 0.08];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [0, 0, 6] },
-  { name: 'head', parent: 'body', at: [-1.5, -9, 14] },
-  { name: 'antL1', parent: 'head', at: [-1.3, -12, 32.6] },
-  { name: 'antR1', parent: 'head', at: [-1.7, -12, 32.4] },
-  { name: 'tail1', parent: 'body', at: [5.2, 7.8, 7.6] },
+  { name: 'head', parent: 'body', at: [0, -10, 14] },
+  { name: 'antL1', parent: 'head', at: [0.2, -13.2, 32.5] },
+  { name: 'antR1', parent: 'head', at: [-0.2, -13.2, 32.5] },
+  { name: 'tail1', parent: 'body', at: [0, 14, 7.4] },
 ];
 
 function assign(c, rgb) {
-  if (near(rgb, LEAF, 0.03)) return c[0] < -1.5 ? 'antR1' : 'antL1';
+  if (near(rgb, LEAF, 0.03)) return c[0] < 0 ? 'antR1' : 'antL1';
   if (near(rgb, STEM, 0.03)) return 'head';
   if (near(rgb, TAILC, 0.03)) return 'tail1';
   if (near(rgb, BROWN)) return PAWS.some(([r, p]) => ellD(c, r.map((v) => v + 0.4), p) < 1.2) ? 'body' : 'head';
