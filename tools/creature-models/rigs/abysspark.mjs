@@ -1,5 +1,5 @@
-// Abysspark's rig: a long navy anglerfish-shark resting on its fins, built side-on in its own frame (the scad's F():
-// the whole fish turned YAW = -35 about Z, u across, v along to the tail). A gaping lower jaw, two pectoral fins, the
+// Abysspark's rig: a long navy anglerfish-shark resting on its fins, built in its own frame (the scad's F(), u across,
+// v along to the tail), which since the game-stance rework (2026-12-09) is the scad frame itself: the fish faces -Y. A gaping lower jaw, two pectoral fins, the
 // throat fins on the jaw, a swept dorsal crest, a three-link tail ending in the forked fin and an angler stalk to the
 // lure. Numbers are scad/abysspark.scad's; abyssparkRig({ tenjin: true }) takes scad/abysspark_tenjin.scad's (the
 // same fish, shorter and deeper: jade feathers on the back for the crest, five feather strands per pectoral, a pearl
@@ -9,7 +9,7 @@ import { blinks, eyeKit } from './lib/face.mjs';
 import { fishClips } from './lib/fish.mjs';
 import { capD, chainHit, closest, ellD, isAny, near, plateD, rot, slabD, unrot } from './lib/geo.mjs';
 
-const YAW = -35;
+const YAW = 0;
 
 // the scad's L(): a sheet point at depth u -> the fish frame; F(): fish frame -> scad
 const L = (sx, zs, u = 0) => { const v = (sx - 0.42262 * u) / 0.90631; return [u, v, zs + 0.1574 * u - 0.0734 * v]; };
@@ -56,7 +56,7 @@ const BASE = {
   lure: L(-23.8, 30.1),
   lureR: 2.4,
   glows: [[0.99, 0.98, 0.86], [0.98, 0.95, 0.32]],
-  eye: { at: L(-13.4, 25.3, 3.8), size: 1.5 },
+  eye: { at: L(-13.4, 25.3, 3.8), size: 1.5, yaw: 40 },
   skin: [0.07, 0.16, 0.39],
   pearl: [0.86, 0.9, 0.9],
   // the mouth: teeth rows (base, then the tooth's length up or down)
@@ -88,7 +88,7 @@ const TENJIN = {
   lure: L(-18.6, 27.1),
   lureR: 4.4,
   glows: [[0.98, 0.9, 0.5]],
-  eye: { at: L(-10.2, 21.6, 4.6), size: 1.7 },
+  eye: { at: L(-10.2, 21.6, 4.6), size: 1.7, yaw: 40 },
   skin: [0.11, 0.22, 0.42],
   pearl: [0.95, 0.94, 0.78],
   // the pearl beads: the lower lip row (on the jaw) and the upper lip row (on the head), as capsules along each row
@@ -105,11 +105,11 @@ const tail = ['tail1', 'tail2', 'tail3'];
 export function abyssparkRig({ tenjin = false } = {}) {
   const C = tenjin ? TENJIN : BASE;
   const P = C.pivots;
-  // the eyes: lib.scad eye() at C.eye (and its mirror) inside F(), yaw 58 in the fish frame; the lids hang off the
-  // body, whose rest frame is the fish frame, so they take the fish-frame yaw
+  // the eyes: lib.scad eye() at C.eye (and its mirror) inside F(), at C.eye.yaw in the fish frame; the lids hang off
+  // the body, whose rest frame is the fish frame, so they take the fish-frame yaw
   const E = C.eye.at;
   const face = eyeKit({
-    eyes: [{ side: 'L', at: F(E), size: C.eye.size, yaw: 58 }, { side: 'R', at: F([-E[0], E[1], E[2]]), size: C.eye.size, yaw: -58 }],
+    eyes: [{ side: 'L', at: F(E), size: C.eye.size, yaw: C.eye.yaw }, { side: 'R', at: F([-E[0], E[1], E[2]]), size: C.eye.size, yaw: -C.eye.yaw }],
     parent: 'body', skin: C.skin,
   });
   const W = (sx, z, u = 0) => F(L(sx, z, u));

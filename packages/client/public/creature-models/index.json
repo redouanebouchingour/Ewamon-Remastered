@@ -5,12 +5,12 @@
   "models": {
     "abysspark": {
       "url": "abysspark.rig.glb",
-      "bytes": 185036,
+      "bytes": 181428,
       "rig": true
     },
     "abysspark_tenjin": {
       "url": "abysspark_tenjin.rig.glb",
-      "bytes": 188560,
+      "bytes": 185432,
       "rig": true
     },
     "abyssrake": {
@@ -970,7 +970,7 @@
     },
     "voltide": {
       "url": "voltide.rig.glb",
-      "bytes": 159100,
+      "bytes": 152760,
       "rig": true
     },
     "vysion": {

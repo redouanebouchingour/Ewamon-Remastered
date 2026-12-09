@@ -2,11 +2,12 @@
 //
 // Checklist (front sheet, 85.1 x 40 units; sheet x, z):
 //   body plan  a long fish: snout at x -25 (z 10..22), deepest at x -11 (z 5.5..28.5), tapering to the tail root at
-//              x 22 (z 12..19). The art is side-on, so the whole fish turns YAW = -35 (as Abysspark) and is built in its
-//              own frame F(): u across (+u its left, towards the viewer), v along (+v to the tail).
+//              x 22 (z 12..19). The art is side-on: the profile is read at SHEET_YAW (as Abysspark) and the fish built
+//              straight in its frame F() = the scad frame (u = x across, +u its left; v = y along, +v to the tail),
+//              facing -Y with both eyes and mirrored fins (game stance, 2026-12-09).
 //   colours    a bright cyan head and front, a teal rear flank, dark blue fins, sail, stalk and jaw, a light-blue
 //              belly band, yellow lightning patches
-//   face       one big slanted almond eye at (-12.4, 15.2): gold with a pale yellow centre and a dark slit, sunk in a
+//   face       a big slanted almond eye on each side (the art shows one) at (-12.4, 15.2): gold with a pale yellow centre and a dark slit, sunk in a
 //              navy socket band slanting up to the back (-18, 12) .. (-7.5, 21); a dark blue diagonal stripe from the
 //              snout top (-19, 19) up to the stalk root (-12, 28.5)
 //   jaw        a dark blue underbite jutting up in front of the snout (-27..-21, z 8..22), small pale teeth on the snout
@@ -25,7 +26,10 @@
 //              stand out from the body so they read as wings from behind
 include <lib.scad>
 
-YAW = -35;
+// The sheet was read with the fish turned SHEET_YAW (its side-on profile seen by the 30 deg preview camera); the
+// fish itself is built straight, facing -Y with its length along +Y (game stance, 2026-12-09). SHEET_YAW only aims
+// the painted markings' projection now.
+SHEET_YAW = -35;
 
 cyan = [0.11, 0.82, 0.82, NOGLOW];
 teal = [0.05, 0.45, 0.6];
@@ -47,7 +51,7 @@ spark = [1, 0.88, 0.12, GLOW];
 
 // The fish's own frame: sheet point (sx, zs) at depth u (across the fish) -> [u, v, z] in F().
 function L(sx, zs, u = 0) = let(v = (sx - 0.42262 * u) / 0.90631) [u, v, zs + 0.1574 * u - 0.0734 * v];
-module F() rotate([0, 0, YAW]) children();
+module F() children();
 // Inside F(): children authored in sheet coordinates (x = sheet x, z = sheet z, y = thickness) stood in the plane
 // u = u0 (parallel to the fish's midplane), so traced outlines land 1:1 on the sheet.
 module side(u0 = 0) multmatrix([[0, -1, 0, u0], [1.10338, 0, 0, -0.46631 * u0], [-0.08099, 0, 1, 0.19163 * u0], [0, 0, 0, 1]]) children();
@@ -64,8 +68,8 @@ color(cyan) F() bodyShape();
 // ---- painted markings: the near-side patch cut out of the grown body by the sheet outline, then mirrored
 module nearHalf() intersection() { children(); translate([0, -60, -10]) cube([30, 120, 70]); }
 module paint(pts, c, g = 0.22) {
-  color(c) intersection() { F() nearHalf() bodyShape(g); prism(pts); }
-  color(c) F() mirror([1, 0, 0]) rotate([0, 0, -YAW]) intersection() { F() nearHalf() bodyShape(g); prism(pts); }
+  color(c) F() intersection() { nearHalf() bodyShape(g); rotate([0, 0, -SHEET_YAW]) prism(pts); }
+  color(c) F() mirror([1, 0, 0]) intersection() { nearHalf() bodyShape(g); rotate([0, 0, -SHEET_YAW]) prism(pts); }
 }
 // teal rear flank (under the pectoral, back to the tail root)
 paint([[-1, 12], [2, 14.5], [7, 16], [12, 17.5], [17, 19.8], [21, 19.4], [24, 17], [24, 12.5], [20, 11.5], [16, 10.2],
@@ -85,7 +89,7 @@ paint([[14.8, 17], [15.2, 15.5], [18.3, 15.5], [16, 13.5], [12.9, 13.9], [12.1, 
        [13.7, 15.5]], yellow);
 
 // ---- face: a big slanted almond eye, gold with a pale centre and a slit, hooded by the socket colour
-F() both() eye(L(-12.4, 15.2, 6.5), 2.6, iris = paleY, sclera = gold, pupil = socket, yaw = 70, lid = 0.22,
+F() both() eye(L(-12.4, 15.2, 6.5), 2.6, iris = paleY, sclera = gold, pupil = socket, yaw = 45, lid = 0.22,
                lid_tilt = 28, lid_c = socket, squint = 0.2, slit = 0.4, shine = true);
 // small pale teeth along the snout's front, over the jaw
 F() both() for (t = [[-21.8, 19.2, 1.6], [-23.4, 16.8, 1.4], [-23.9, 14.2, 1.3]])

@@ -2,8 +2,9 @@
 //
 // Checklist (front sheet, 60.7 x 40 units; sheet x, z):
 //   body plan  a long shark body, snout at x -20.5 (z 21), deepest at x -8..0 (z 11..32), tapering to the tail root
-//              at x 17 (z 16..19); the art is side-on, so the whole fish turns YAW = -35 (head to its right) and is
-//              built in its own frame F(): u across (+u its left, towards the viewer), v along (+v to the tail).
+//              at x 17 (z 16..19); the art is side-on: the profile is read at
+//              SHEET_YAW and the fish built straight in its frame F() = the scad frame (u = x across, +u its left;
+//              v = y along, +v to the tail), facing -Y with both eyes and mirrored fins (game stance, 2026-12-09).
 //   head       a shark snout overhanging a wide open gape (x -18..-11, z 15..20): white teeth down from the snout,
 //              white teeth up from the lower jaw, a long white lower-jaw band back to x -4.5, red gums, a dark throat
 //   eye        small and fierce, white with a yellow fleck, at (-13.4, 25), under a light-blue brow ridge running
@@ -21,7 +22,10 @@
 //              back and on the tail, the bulb glowing
 include <lib.scad>
 
-YAW = -35;
+// The sheet was read with the fish turned SHEET_YAW (its side-on profile seen by the 30 deg preview camera); the
+// fish itself is built straight, facing -Y with its length along +Y (game stance, 2026-12-09). SHEET_YAW only aims
+// the painted markings' projection now.
+SHEET_YAW = -35;
 
 navy = [0.07, 0.16, 0.39];
 navyHi = [0.14, 0.29, 0.58];
@@ -37,7 +41,7 @@ spark = [0.98, 0.95, 0.32, GLOW];
 
 // The fish's own frame: sheet point (sx, zs) at depth u (across the fish) -> [u, v, z] in F().
 function L(sx, zs, u = 0) = let(v = (sx - 0.42262 * u) / 0.90631) [u, v, zs + 0.1574 * u - 0.0734 * v];
-module F() rotate([0, 0, YAW]) children();
+module F() children();
 // Inside F(): children authored in sheet coordinates (x = sheet x, z = sheet z, y = thickness) stood in the plane
 // u = u0 (parallel to the fish's midplane), so traced outlines land 1:1 on the sheet.
 module side(u0 = 0) multmatrix([[0, -1, 0, u0], [1.10338, 0, 0, -0.46631 * u0], [-0.08099, 0, 1, 0.19163 * u0], [0, 0, 0, 1]]) children();
@@ -60,8 +64,8 @@ color(navy) F() bodyShape();
 // mirrored onto the far flank
 module nearHalf() intersection() { children(); translate([0, -60, -10]) cube([30, 120, 70]); }
 module paint(pts, c) {
-  color(c) intersection() { F() nearHalf() bodyShape(0.22); prism(pts); }
-  color(c) F() mirror([1, 0, 0]) rotate([0, 0, -YAW]) intersection() { F() nearHalf() bodyShape(0.22); prism(pts); }
+  color(c) F() intersection() { nearHalf() bodyShape(0.22); rotate([0, 0, -SHEET_YAW]) prism(pts); }
+  color(c) F() mirror([1, 0, 0]) intersection() { nearHalf() bodyShape(0.22); rotate([0, 0, -SHEET_YAW]) prism(pts); }
 }
 // the long white lower-jaw band (teeth line) back to the cheek
 paint([[-17.4, 16.4], [-16.6, 18.9], [-15.2, 17.6], [-13, 18.3], [-11, 18.9], [-9, 18.5], [-6.5, 19], [-4.2, 18],
@@ -87,7 +91,7 @@ F() both() color(navyHi) hull() {
   translate(L(-11.8, 28, 3.4)) scale([0.7, 1.2, 0.5]) sphere(1, $fn = 12);
 }
 // small fierce eyes: pale with a yellow iris and a slit, hooded by the ridge
-F() both() eye(L(-13.4, 25.3, 3.8), 1.5, iris = iris, sclera = pearl, pupil = throat, yaw = 58, lid = 0.38,
+F() both() eye(L(-13.4, 25.3, 3.8), 1.5, iris = iris, sclera = pearl, pupil = throat, yaw = 40, lid = 0.38,
                 lid_tilt = 22, lid_c = navy, slit = 0.4, shine = true);
 // the gape: a dark throat and red gums between the jaws
 color(throat) F() translate(L(-12.5, 18.2)) scale([3.1, 4, 1.5]) sphere(1, $fn = 20);

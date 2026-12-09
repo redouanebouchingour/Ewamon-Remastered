@@ -4,7 +4,7 @@
 //
 // Checklist (front sheet, 43.3 x 40 units; sheet x, z):
 //   body plan  snout (-16.8, 18.5) blunt and round, head top (-12, 27.5), deepest at x -7..-1 (z 10..31), the tail
-//              root at x 11 (z 15..21); built like Abysspark in the fish frame F() (YAW -35, u across, v along)
+//              root at x 11 (z 15..21); built straight like Abysspark (F() = the scad frame, u across, v along, facing -Y)
 //   face       a glowing white almond eye at (-10.2, 21.6) under a navy brow; a closed grin, pearl beads along the
 //              lower lip (-15.5, 15) .. (-4, 18.5) and a short row on the upper lip (-9 .. -4, 17.5 .. 19)
 //   lure       a navy stalk from the head (-7.9, 27) up to (-13, 33.2) and down to a glowing gold bulb (-18.6, 27.1)
@@ -17,7 +17,10 @@
 //   back       the same parts from behind (the back art curls the tail, the front wins)
 include <lib.scad>
 
-YAW = -35;
+// The sheet was read with the fish turned SHEET_YAW (its side-on profile seen by the 30 deg preview camera); the
+// fish itself is built straight, facing -Y with its length along +Y (game stance, 2026-12-09). SHEET_YAW only aims
+// the painted markings' projection now.
+SHEET_YAW = -35;
 
 navy = [0.11, 0.22, 0.42];
 jade = [0.39, 0.82, 0.74];
@@ -33,7 +36,7 @@ bulb = [0.98, 0.9, 0.5, GLOW];
 
 // The fish's own frame (as Abysspark): sheet point (sx, zs) at depth u -> [u, v, z] in F().
 function L(sx, zs, u = 0) = let(v = (sx - 0.42262 * u) / 0.90631) [u, v, zs + 0.1574 * u - 0.0734 * v];
-module F() rotate([0, 0, YAW]) children();
+module F() children();
 module side(u0 = 0) multmatrix([[0, -1, 0, u0], [1.10338, 0, 0, -0.46631 * u0], [-0.08099, 0, 1, 0.19163 * u0], [0, 0, 0, 1]]) children();
 module both() { children(); mirror([1, 0, 0]) children(); }
 module hinged(u0, zh, a) F() both() translate([u0, 0, zh]) rotate([0, a, 0]) translate([-u0, 0, -zh]) side(u0) children();
@@ -54,8 +57,8 @@ color(navy) F() bodyShape();
 
 module nearHalf() intersection() { children(); translate([0, -60, -10]) cube([30, 120, 70]); }
 module paint(pts, c) {
-  color(c) intersection() { F() nearHalf() bodyShape(0.22); prism(pts); }
-  color(c) F() mirror([1, 0, 0]) rotate([0, 0, -YAW]) intersection() { F() nearHalf() bodyShape(0.22); prism(pts); }
+  color(c) F() intersection() { nearHalf() bodyShape(0.22); rotate([0, 0, -SHEET_YAW]) prism(pts); }
+  color(c) F() mirror([1, 0, 0]) intersection() { nearHalf() bodyShape(0.22); rotate([0, 0, -SHEET_YAW]) prism(pts); }
 }
 // yellow lightning and teal streaks
 paint([[-6.5, 24], [-4.5, 27], [-3, 26.5], [-4.5, 24.5], [-2.5, 23], [-4, 22.5]], yellow);
@@ -70,7 +73,7 @@ paint([[-13, 19.8], [-9, 19.6], [-9, 18.9], [-13, 19.1]], teal);
 
 // ---- face
 // glowing white eyes, almond under a hard navy lid
-F() both() eye(L(-10.2, 21.6, 4.6), 1.7, iris = eyeGlow, sclera = eyeGlow, pupil = eyeGlow, yaw = 58, lid = 0.32,
+F() both() eye(L(-10.2, 21.6, 4.6), 1.7, iris = eyeGlow, sclera = eyeGlow, pupil = eyeGlow, yaw = 40, lid = 0.32,
                 lid_tilt = 18, lid_c = navy, squint = 0.25);
 // the closed grin: a dark line between the jaws, pearl beads along both lips
 color(throat) F() translate(L(-11, 16.6)) scale([3.4, 4.2, 0.9]) sphere(1, $fn = 20);

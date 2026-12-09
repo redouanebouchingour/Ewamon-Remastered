@@ -1,13 +1,14 @@
-// Voltide's rig: a sleek electric anglerfish resting on its belly fins, built side-on in its own frame (the scad's F():
-// the whole fish turned YAW = -35 about Z, u across, v along to the tail). An underbite jaw rising before the snout,
-// two pectoral fins swept up the flanks, two pelvic fins, a swept dorsal sail, a three-link tail ending in the
-// three-pointed fin and a thick angler stalk arching to the crackling lure. Numbers are scad/voltide.scad's.
+// Voltide's rig: a sleek electric anglerfish resting on its belly fins, built in its own frame (the scad's F(), u
+// across, v along to the tail), which since the game-stance rework (2026-12-09) is the scad frame itself: the fish
+// faces -Y. An underbite jaw rising before the snout, two pectoral fins swept up the flanks, two pelvic fins, a
+// swept dorsal sail, a three-link tail ending in the three-pointed fin and a thick angler stalk arching to the
+// crackling lure. Numbers are scad/voltide.scad's.
 import { K, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
 import { fishClips } from './lib/fish.mjs';
 import { chainHit, closest, ellD, isAny, plateD, rot, slabD, unrot } from './lib/geo.mjs';
 
-const YAW = -35;
+const YAW = 0;
 
 // the scad's L(): a sheet point at depth u -> the fish frame; F(): fish frame -> scad
 const L = (sx, zs, u = 0) => { const v = (sx - 0.42262 * u) / 0.90631; return [u, v, zs + 0.1574 * u - 0.0734 * v]; };
@@ -59,11 +60,11 @@ const A = (p, s = 1) => F([p[0] * s, p[1], p[2]]);
 const TAIL_AT = [14, 19.5, 22.5];
 const vT = TAIL_AT.map((x) => L(x, 15.5)[1]);
 
-// the eyes: lib.scad eye() inside F() at L(-12.4, 15.2, 6.5), yaw 70 in the fish frame; the lids hang off the body,
+// the eyes: lib.scad eye() inside F() at L(-12.4, 15.2, 6.5), yaw 45 in the fish frame; the lids hang off the body,
 // whose rest frame is the fish frame, so they take the fish-frame yaw
 const E = L(-12.4, 15.2, 6.5);
 const face = eyeKit({
-  eyes: [{ side: 'L', at: F(E), size: 2.6, yaw: 70 }, { side: 'R', at: F([-E[0], E[1], E[2]]), size: 2.6, yaw: -70 }],
+  eyes: [{ side: 'L', at: F(E), size: 2.6, yaw: 45 }, { side: 'R', at: F([-E[0], E[1], E[2]]), size: 2.6, yaw: -45 }],
   parent: 'body', skin: SOCKET,
 });
 
