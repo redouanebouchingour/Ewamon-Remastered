@@ -1,5 +1,5 @@
 // Burrowyrm's rig: a baby sand wyrm whose body rises as one column out of its burrow, a big round head with a long
-// muzzle turned towards its right, gem eyes, crystal horns and three crystal spikes down its back. The sand clods and
+// muzzle looking straight ahead (game stance), gem eyes, crystal horns and three crystal spikes down its back. The sand clods and
 // the buried base stay planted on the root; the column bends in three links and the head turns on top.
 // Numbers are scad/burrowyrm.scad's.
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
@@ -14,19 +14,19 @@ const SAND = [[0.86, 0.59, 0.27], [0.76, 0.5, 0.23]];
 const CRYSTAL = [[0.42, 0.29, 0.6], [0.93, 0.9, 1]];
 
 // The scad's frames.
-const CC = [0.4, 1.6, 0];
-const HC = [-3.2, -2.5, 29.5];
+const CC = [0, 1.6, 0];
+const HC = [0, -2.5, 29.5];
 const MP = [0, -4, 0];
-const col = subFrame(CC, [0, 0, -30]);
+const col = subFrame(CC, [0, 0, 0]);
 const head = subFrame(HC, [0, 0, 0]);
-const muz = subFrame([HC[0] + MP[0], HC[1] + MP[1], HC[2] + MP[2]], [0, 0, -40]);
+const muz = subFrame([HC[0] + MP[0], HC[1] + MP[1], HC[2] + MP[2]], [0, 0, 0]);
 
 const COL = [
   [[9.2, 9.6, 1.6], [0, 0, 1.6]],
   [[9.0, 9.6, 3.5], [0, 0, 5]],
   [[8.2, 9.4, 3.8], [0, 0, 10.5]],
   [[6.2, 7.6, 3.2], [0, -0.2, 15.5]],
-  [[5.4, 6.0, 3], [-0.3, -1.6, 20.5]],
+  [[5.4, 6.0, 3], [0, -1.6, 20.5]],
 ];
 const HEAD = [
   [[9.6, 8, 8], [0, 0, 0]],
@@ -35,22 +35,22 @@ const HEAD = [
 const MUZ = [
   [[5.3, 4.6, 4.8], [0, -1.5, -9.6]],
   [[4.7, 4.4, 4.6], [0, -4.4, -11.2]],
-  [[4.5, 4.1, 4], [0, -7.3, -8.8]],
+  [[4.5, 4.1, 4], [0, -8.3, -8.8]],
 ];
 // The nape hull's two ends, in world terms (the head end and the column end).
-const NAPE = [[[6.6, 5.6, 4.5], [HC[0], HC[1] + 1.6, HC[2] - 3.5]], [[5.6, 6.2, 2], col.world([-0.3, -0.8, 19])]];
-const SPIKES = [[[5.9, 4.5, 13.0], 'spine2'], [[4.4, 3.4, 18.6], 'neck'], [[3.6, 2.8, 24.2], 'neck']];
+const NAPE = [[[6.6, 5.6, 4.5], [HC[0], HC[1] + 1.6, HC[2] - 3.5]], [[5.6, 6.2, 2], col.world([0, -0.8, 19])]];
+const SPIKES = [[[0, 9.6, 13.0], 'spine2'], [[0, 7.6, 18.6], 'neck'], [[0, 5.0, 24.4], 'neck']];
 
 const eyeL = { side: 'L', at: [5.1, -6.5, -2.6], size: 3.0, yaw: 16, frame: head };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: CREAM });
 const spine = ['spine1', 'spine2', 'neck'];
 
 const joints = [
-  { name: 'root', at: [0.4, 1.6, 0] },
-  { name: 'spine1', parent: 'root', at: [0.4, 1.6, 5] },
-  { name: 'spine2', parent: 'spine1', at: [0.3, 1.4, 11] },
-  { name: 'neck', parent: 'spine2', at: [0.1, 1.1, 17] },
-  { name: 'head', parent: 'neck', at: [-1.8, -1.0, 23.5] },
+  { name: 'root', at: [0, 1.6, 0] },
+  { name: 'spine1', parent: 'root', at: [0, 1.6, 5] },
+  { name: 'spine2', parent: 'spine1', at: [0, 1.4, 11] },
+  { name: 'neck', parent: 'spine2', at: [0, 1.1, 17] },
+  { name: 'head', parent: 'neck', at: [0, -1.0, 23.5] },
   ...face.joints,
 ];
 

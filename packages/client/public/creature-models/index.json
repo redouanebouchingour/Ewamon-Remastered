@@ -150,7 +150,7 @@
     },
     "burrowyrm": {
       "url": "burrowyrm.rig.glb",
-      "bytes": 108100,
+      "bytes": 107016,
       "rig": true
     },
     "caldermole": {
@@ -340,7 +340,7 @@
     },
     "glacinid": {
       "url": "glacinid.rig.glb",
-      "bytes": 255808,
+      "bytes": 256492,
       "rig": true
     },
     "glimfin": {
