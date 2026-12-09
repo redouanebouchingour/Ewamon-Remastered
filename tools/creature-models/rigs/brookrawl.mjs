@@ -1,45 +1,66 @@
-// Brookrawl's rig: a crouching stone turtle boxer in a top hat (its own joint), the right glove raised high, the left
-// one guarding the belly, a plated shell on its back. Numbers are scad/brookrawl.scad's.
-import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, limb, pair, pick } from './lib/biped.mjs';
-import { isAny } from './lib/geo.mjs';
+// Brookrawl's rig: a crouching stone turtle boxer in a top hat (its own joint), the -X glove raised high beside its
+// head, the +X one guarding the belly, a plated shell round its back, a wide symmetric crouch. The head is centred and
+// faces -Y (scad headFrame(), HY = 0). Numbers are scad/brookrawl.scad's.
+import { TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
+import { any, bipedClips, blob, ell, inFrame, limb } from './lib/biped.mjs';
+import { closest, isAny, subFrame } from './lib/geo.mjs';
 
-const GLOVE = [[0.8, 0.12, 0.12], [0.95, 0.3, 0.25], [0.55, 0.06, 0.08]];
-const HAT = [[0.15, 0.16, 0.22], [0.75, 0.1, 0.1]];
-const GL_R = [-13.5, -9, 28];
-const GL_L = [3, -12.5, 15.5];
+const GLOVE = [[0.70, 0.17, 0.23], [0.84, 0.27, 0.28], [0.27, 0.07, 0.11], [0.19, 0.20, 0.27]];
+const HAT = [[0.17, 0.18, 0.24], [0.29, 0.31, 0.38], [0.78, 0.21, 0.24]];
+const HEAD = subFrame([0, -6.0, 0], [0, 0, 0]);
+const GL_R = [-17.2, -4.0, 27.2];
+const GL_L = [10.6, -10.4, 18.6];
+const shF = [-9.0, -0.5, 25.0];
+const elF = [-12.2, -2.0, 19.0];
+const shI = [9.0, 1.0, 24.0];
+const elI = [14.6, -2.0, 16.4];
+const hipF = [-4.4, 0.5, 12.2];
+const kneeF = [-10.6, -2.0, 11.6];
+const ankleF = [-12.4, -1.0, 4.1];
+const toeF = [-15.6, -4.6, 1.1];
+const hipI = [4.4, 0.5, 12.2];
+const kneeI = [10.6, -2.0, 11.6];
+const ankleI = [12.4, -1.0, 4.1];
+const toeI = [15.6, -4.6, 1.1];
+const SC = [0, 3.6, 20.6];
+const SR = [14.6, 8.8, 13.4];
+const add3 = (a, b) => a.map((v, i) => v + b[i]);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [6, 0, 11]),
-  { name: 'body', parent: 'root', at: [0, 0, 11] },
-  { name: 'head', parent: 'body', at: [0, -3, 27] },
-  { name: 'hat', parent: 'head', at: [0, -3.5, 33] },
-  { name: 'armL', parent: 'body', at: [8.5, -1, 22] },
-  { name: 'foreL', parent: 'armL', at: [10, -4, 16] },
+  { name: 'legL', parent: 'root', at: hipI },
+  { name: 'legR', parent: 'root', at: hipF },
+  { name: 'body', parent: 'root', at: [0.5, 0, 11] },
+  { name: 'head', parent: 'body', at: HEAD.world([0, 0.6, 29.0]) },
+  { name: 'hat', parent: 'head', at: HEAD.world([0.4, 0.9, 32.6]) },
+  { name: 'armL', parent: 'body', at: shI },
+  { name: 'foreL', parent: 'armL', at: elI },
   { name: 'handL', parent: 'foreL', at: GL_L },
-  { name: 'armR', parent: 'body', at: [-8.5, -1, 24] },
-  { name: 'foreR', parent: 'armR', at: [-12.5, -2, 20] },
+  { name: 'armR', parent: 'body', at: shF },
+  { name: 'foreR', parent: 'armR', at: elF },
   { name: 'handR', parent: 'foreR', at: GL_R },
-  { name: 'tail1', parent: 'body', at: [0, 9, 9] },
+  { name: 'tail1', parent: 'body', at: [0, 9, 10] },
 ];
 
+const leg = (hip, knee, ankle, toe) => any(limb(hip, knee, 4.2, 3.4), ell([3.5, 3.4, 3.2], knee), limb(knee, ankle, 3.2, 2.6),
+  limb(add3(ankle, [0, 0, -1.6]), toe, 2.4, 1.7));
 const parts = [
-  ['body', any(blob([[[10, 8.5, 9], [0, 0, 17]], [[8.5, 7.5, 6], [0, -0.5, 24]]]), ell([10.5, 7, 11], [0, 3.5, 18]), ell([11.5, 8.5, 12.5], [0, 3.5, 18]))],
-  ['head', blob([[[4.6, 4.2, 3.6], [0, -4, 30]], [[3.4, 3, 2.6], [0, -6.8, 29]]])],
-  ['armL', limb([8.5, -1, 22], [10, -4, 16], 3, 2.6)],
-  ['foreL', limb([10, -4, 16], [5, -8, 15], 2.6, 2.4)],
-  ['armR', limb([-8.5, -1, 24], [-12.5, -2, 20], 3, 2.6)],
-  ['foreR', limb([-12.5, -2, 20], [-12, -6, 26], 2.6, 2.4)],
-  ['leg*', any(limb([6, 0, 11], [10, -2, 6], 3.6, 3), limb([10, -2, 6], [9.5, -2, 1.6], 3, 2.6), ell([3.2, 3.2, 2.6], [9.5, -2, 6]),
-    blob([[[3, 4, 1.4], [9.5, -4, 1.4]], [[2.6, 2, 1.3], [9.5, -1, 1.4]]]))],
-  ['tail1', limb([0, 9, 9], [0, 13, 5], 2.2, 1)],
+  ['body', any(blob([[[11.4, 8.6, 10.4], [0.5, -1, 18]], [[11.2, 8.0, 6.0], [0.5, 0, 26]]]), ell(SR.map((r) => r + 0.7), SC))],
+  ['head', inFrame(HEAD, any(ell([4.5, 3.4, 2.0], [0, 0, 31.4]), ell([2.4, 2.6, 1.0], [-0.5, -0.6, 29.5])))],
+  ['armL', limb(shI, elI, 3.0, 2.6)],
+  ['foreL', limb(elI, [13.8, -7.0, 16.6], 2.6, 2.4)],
+  ['armR', limb(shF, elF, 3.0, 2.6)],
+  ['foreR', limb(elF, [-15.4, -3.4, 22.2], 2.6, 2.4)],
+  ['legL', leg(hipI, kneeI, ankleI, toeI)],
+  ['legR', leg(hipF, kneeF, ankleF, toeF)],
+  ['tail1', limb([0, 9, 10], [0, 13.5, 6], 2.2, 1.1)],
 ];
 
 function assign(c, rgb) {
-  if (isAny(rgb, GLOVE, 0.03)) return Math.hypot(...c.map((v, i) => v - GL_R[i])) < Math.hypot(...c.map((v, i) => v - GL_L[i])) ? 'handR' : 'handL';
-  if (isAny(rgb, HAT, 0.03) && c[2] > 32.5) return 'hat';
-  return pick(c, parts);
+  if (isAny(rgb, HAT, 0.03) && c[2] > 32 && dist(c, HEAD.world([0.4, 0.9, 35])) < 8) return 'hat';
+  if (isAny(rgb, GLOVE, 0.03) && Math.min(dist(c, GL_R), dist(c, GL_L)) < 8.5) return dist(c, GL_R) < dist(c, GL_L) ? 'handR' : 'handL';
+  return closest(parts.map(([n, t]) => [n, t(c)]));
 }
 
 const base = bipedClips({

@@ -140,7 +140,7 @@
     },
     "brookrawl": {
       "url": "brookrawl.rig.glb",
-      "bytes": 109696,
+      "bytes": 152964,
       "rig": true
     },
     "budwing": {
@@ -200,7 +200,7 @@
     },
     "coldplate": {
       "url": "coldplate.rig.glb",
-      "bytes": 147964,
+      "bytes": 150392,
       "rig": true
     },
     "corvlet": {
@@ -605,7 +605,7 @@
     },
     "nerohat": {
       "url": "nerohat.rig.glb",
-      "bytes": 80696,
+      "bytes": 99372,
       "rig": true
     },
     "nettlewisp": {
@@ -805,7 +805,7 @@
     },
     "slushpup": {
       "url": "slushpup.rig.glb",
-      "bytes": 126940,
+      "bytes": 122384,
       "rig": true
     },
     "smellduck": {

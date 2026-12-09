@@ -1,31 +1,35 @@
-// Coldplate's rig: a squat bronze-and-ice golem, stone fists hanging low, a round helmet sunk in big shoulder pads.
+// Coldplate's rig: a squat bronze-and-ice golem, stone fists hanging low, a round helmet (facing -Y) between big ice
+// pauldrons that ride on the arms.
 // Numbers are scad/coldplate.scad's.
 import { K, TAU, both, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, limb, mx, pair, pick } from './lib/biped.mjs';
+import { any, bipedClips, blob, ell, limb, pair, pick } from './lib/biped.mjs';
 
+// Pivots sit in balls: the shoulder in the pauldron dome, the elbow in the bronze band, the wrist in the wrist ring.
+const H = [0, -2.6, 34.9];
+const PA = [10.6, -0.6, 31.2];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [6, 0, 10]),
-  { name: 'body', parent: 'root', at: [0, 0, 10] },
-  { name: 'head', parent: 'body', at: [0, -4.2, 27.4] },
-  ...pair('arm*', 'body', [15, 0, 24]),
-  ...pair('fore*', 'arm*', [17.5, -0.6, 17.4]),
-  ...pair('hand*', 'fore*', [18, -2.8, 9.5]),
+  ...pair('leg*', 'root', [6.8, -1.0, 16.5]),
+  { name: 'body', parent: 'root', at: [0, 0, 16] },
+  { name: 'head', parent: 'body', at: [0, -2.6, 30.6] },
+  ...pair('arm*', 'body', PA),
+  ...pair('fore*', 'arm*', [14.2, -0.8, 21.8]),
+  ...pair('hand*', 'fore*', [14.6, -1.2, 20.4]),
 ];
 
 const parts = [
-  ['body', any(ell([13.5, 11, 12], [0, 0, 20]), ell([12, 9.8, 2.2], [0, 0, 10.5]),
-    mx(ell([6.6, 6.6, 6], [12.5, 0, 27.5])), mx(ell([6.2, 6.4, 5.8], [12.8, -0.4, 28.2])))],
-  ['head', any(ell([6.4, 6.2, 6.6], [0, -4.5, 31]), ell([6.9, 6.8, 1.5], [0, -4.2, 27.4]), ell([1, 5.4, 1], [0, -4.2, 36.9]))],
-  ['arm*', limb([15, 0, 24], [17.5, -0.5, 18], 3.8, 3.4)],
-  ['fore*', any(ell([3.8, 3.8, 2.2], [17.5, -0.6, 17.4]), blob([[[4.4, 4.2, 4], [18, -1.6, 14]], [[3.6, 3.6, 3], [18, -2.6, 10.5]]]))],
-  ['hand*', any(blob([[[4.6, 4.6, 3.8], [18, -3, 7.5]], [[3.8, 3.8, 2.6], [18, -3.4, 5.2]]]), ell([2.6, 1.4, 1.2], [18, -7.2, 6.4]))],
-  ['leg*', any(limb([6, 0, 10], [7.5, -1, 6.5], 4.2, 4), ell([2.8, 2, 2.6], [7.6, -4.6, 6.8]), limb([7.5, -1, 6.5], [7.8, -1, 2.5], 4, 4),
-    blob([[[4.6, 5.8, 1.8], [7.8, -1.8, 1.8]]]))],
+  ['body', any(ell([9.8, 8.5, 9.4].map((r) => r + 0.8), [0, 0, 22.2]), ell([9.6, 8.6, 4.2], [0, 0, 15.8]), ell([9.4, 8.3, 1.8], [0, -0.2, 16.4]))],
+  ['head', any(ell([5.4, 5.4, 5.4], H), ell([4.8, 4.8, 1.2], [0, -2.6, 30.6]))],
+  ['arm*', any(ell([5.7, 5.5, 5.4], PA), limb([10.8, -0.6, 28], [14.0, -0.8, 23.4], 3.4, 3.1))],
+  ['fore*', any(ell([3.7, 3.7, 1.5], [14.2, -0.8, 21.8]), limb([14.0, -0.8, 22.6], [14.1, -0.8, 21.2], 3.0))],
+  ['hand*', any(blob([[[4.2, 4.0, 3.4], [14.6, -1.2, 18.6]], [[3.8, 3.6, 2.6], [14.7, -1.6, 15.8]]]), ell([4.1, 3.9, 1.1], [14.6, -1.2, 20.4]),
+    ell([3.4, 1.3, 1.7], [14.6, -4.6, 17.2]), ell([2.0, 1.6, 1.8], [18.4, -1.2, 18.6]))],
+  ['leg*', any(limb([6.8, -1.0, 16.5], [8.6, -1.4, 9.4], 3.8, 3.6), ell([3.0, 2.7, 2.9], [8.8, -3.4, 12.6]), ell([1.8, 0.7, 1.6], [8.4, -4.6, 15.2]),
+    blob([[[4.6, 4.4, 2.0], [9.2, -2, 6.9]], [[3.8, 2.6, 1.8], [9.2, -4.8, 6.7]]]), ell([4.0, 1.5, 1.1], [9.2, -6.2, 6.4]))],
 ];
 
 const base = bipedClips({
-  hipH: 10, stride: 14, armSwing: 14, hopScale: 0.3,
+  hipH: 11, stride: 14, armSwing: 14, hopScale: 0.3,
   punch: { arm: [-80, 0, -10], fore: [-20, 0, 0] },
   cheer: { arm: [-20, -75, 0], fore: [-30, 0, 0] },
 });
@@ -67,10 +71,7 @@ const clips = {
   },
 };
 
-// ice panels on the torso just under the helmet rim stay on the torso
-const assign = (c) => {
-  const j = pick(c, parts);
-  return j === 'head' && ell([13.5, 11, 12], [0, 0, 20])(c) < 1.08 ? 'body' : j;
-};
+// the flung shards (far from every part) ride on the body; everything else goes to the nearest part
+const assign = (c) => pick(c, parts, 1.6) ?? 'body';
 
 export default rigDef({ joints, assign, clips });

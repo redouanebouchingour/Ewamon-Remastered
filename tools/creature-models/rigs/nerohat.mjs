@@ -1,34 +1,45 @@
-// Nerohat's rig: a round charcoal ghost-pot (the body is the head), a little blue cowboy hat, thin wavy arms reaching
-// down to big spidery hands resting on the ground. Numbers are scad/nerohat.scad's (the old model, rigged before its
-// sprite-accuracy rebuild).
+// Nerohat's rig: a big round charcoal ghost-pot (the body is the head), a blue cowboy hat, long thin arms reaching
+// out to the sides (mirrored) and down to huge spidery hands standing on their fingers, facing forward. Numbers are
+// scad/nerohat.scad's.
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
 import { floaterClips } from './lib/floater.mjs';
 import { isAny, near } from './lib/geo.mjs';
 
-const BODY = [0.24, 0.21, 0.22];
-const HAT = [[0.18, 0.28, 0.55], [0.28, 0.4, 0.7], [0.1, 0.15, 0.32]];
-const HAND = [0.3, 0.3, 0.34];
+const BODY = [0.25, 0.23, 0.24];
+const HAT = [[0.22, 0.34, 0.58], [0.17, 0.18, 0.30], [0.12, 0.10, 0.15]];
+const ARM = [0.24, 0.24, 0.28];
 
-const eyeL = { side: 'L', at: [3.1, -7.9, 10.6], size: 1.3, yaw: -20, flat: 0.1 };
+// the egg (scad BC / BR) and a point on it at angle a from the front, height z, pushed out by o (scad onBody())
+const BC = [0, 0, 16.6];
+const BR = [16.0, 14.6, 15.0];
+const onBody = (a, z, o = 0) => {
+  const k = Math.sqrt(Math.max(0.01, 1 - ((z - BC[2]) / BR[2]) ** 2));
+  const r = (a * Math.PI) / 180;
+  return [(BR[0] * k + o) * Math.sin(r), -(BR[1] * k + o) * Math.cos(r), z];
+};
+// the painted eyes (flush discs, gold ring 3.1 x 2.6) get lids sunk into the egg so they stand just proud of it
+const eyeL = { side: 'L', at: onBody(41, 13.1, -1.9), size: 3.1, yaw: 41, flat: 0.1 };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: BODY, lid: [1.15, 1.2, 1.0] });
+
+const S = (sx, z) => [sx / 0.866, 0, z];   // scad fromSheet(sx, z) at y = 0
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [0, 0, 2] },
-  { name: 'hat', parent: 'body', at: [0, 0.5, 18.6] },
-  { name: 'armL', parent: 'body', at: [8, -1, 8] },
-  { name: 'handL', parent: 'armL', at: [16, -3, 3.5] },
-  { name: 'armR', parent: 'body', at: [-8, -1, 8] },
-  { name: 'handR', parent: 'armR', at: [-16, -3, 3.5] },
+  { name: 'hat', parent: 'body', at: [0, 0.6, 32.0] },
+  { name: 'armL', parent: 'body', at: S(12.5, 10.3) },
+  { name: 'handL', parent: 'armL', at: S(28.5, 8.2) },
+  { name: 'armR', parent: 'body', at: S(-12.5, 10.3) },
+  { name: 'handR', parent: 'armR', at: S(-28.5, 8.2) },
   ...face.joints,
 ];
 
 function assign(c, rgb) {
-  if (isAny(rgb, HAT, 0.03) && c[2] > 17.5) return 'hat';
-  if (near(rgb, HAND, 0.03)) {
-    const S = c[0] >= 0 ? 'L' : 'R';
-    return Math.abs(c[0]) > 15 || c[2] < 3 ? `hand${S}` : `arm${S}`;
+  if (isAny(rgb, HAT, 0.03) && c[2] > 30) return 'hat';
+  if (near(rgb, ARM, 0.02)) {
+    const s = c[0] >= 0 ? 'L' : 'R';
+    return Math.abs(c[0]) > 29 ? `hand${s}` : `arm${s}`;
   }
   return 'body';
 }

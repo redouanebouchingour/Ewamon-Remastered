@@ -1,6 +1,7 @@
 // Slushpup's rig: a chubby seal pup lying on its belly, the front flippers and the round hind paws on its flanks as
 // short legs, a round head low at the front with crystal ears, a crystal tail cluster and a cloud of frost breath (its
-// own joint, so it can billow). Numbers are scad/slushpup.scad's (the 2026-11-06 sprite-match model, second pass).
+// own joint, so it can billow). Numbers are scad/slushpup.scad's (the 2026-11-06 sprite-match model, set in the game
+// stance on 2026-12-09: the tail centred behind, the breath straight ahead of the mouth).
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { any, ell, limb, petal, pick } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
@@ -30,7 +31,7 @@ const FL_TIP = [10.8, -15, 4.6];
 const PAW = [17.6, 1.2, 10.5];
 const PAW_R = [3.4, 5.8, 6.5];
 const PAW_YAW = -38;
-const TAIL = [12, 30.5, 11];
+const TAIL = [0, 31.5, 11];
 const EAR = [8.5, -19.5, 30];
 
 // the eye: front(HEADB, 5, 19.6, 0.75) in the scad
@@ -52,7 +53,7 @@ const joints = [
   { name: 'earR', parent: 'head', at: [-EAR[0], EAR[1], EAR[2]] },
   { name: 'eyeL', parent: 'head', at: EYE },
   { name: 'eyeR', parent: 'head', at: [-EYE[0], EYE[1], EYE[2]] },
-  { name: 'breath', parent: 'head', at: [-2, -31, 14] },
+  { name: 'breath', parent: 'head', at: [0, -32, 11] },
   { name: 'tail1', parent: 'body', at: TAIL },
   ...face.joints,
 ];

@@ -16,8 +16,10 @@
 //   (-19..-10, z 0..4).
 // - hind paws: a round paw on each flank, its sole turned out to the viewer (near: sheet 11..21, z 5.5..16.5) with
 //   three blue toe beans and a big blue pad.
-// - tail: a cluster of ice crystals fanning up and out and icicles hanging down (sheet 25..34, z 4..20).
-// - breath: a soft cloud of merged puffs from the mouth (sheet -34.5..-17, z 3..19), white with blue-grey shading.
+// - tail: a cluster of ice crystals fanning up and out and icicles hanging down (sheet 25..34, z 4..20); built centred
+//   behind the rump (x = 0), the fan mirrored.
+// - breath: a soft cloud of merged puffs from the mouth (sheet -34.5..-17, z 3..19), white with blue-grey shading;
+//   built straight ahead of the mouth and low (game stance: the body along Y, the face looking out along -Y).
 // - back art: the round rump, the crystal tail cluster, a hind paw's pads, the head in profile.
 include <lib.scad>
 
@@ -179,25 +181,25 @@ module crystal(p, d, len, r, c) {
     translate([0, 0, len * 0.72]) cylinder(h = len * 0.28, r1 = r, r2 = 0.05, $fn = 6);
   }
 }
-TAIL = [12, 30.5, 11];
-TIP = TAIL + [1.6, 2.4, 0];
+TAIL = [0, 31.5, 11];
+TIP = TAIL + [0, 2.4, 0];
 CRYSTALS = [
-  // [direction, length, radius]: the up-and-out fan, then the icicles hanging down
-  [[0.15, 0.4, 1], 7.5, 0.8], [[0.7, 0.5, 0.9], 7, 0.75], [[1, 0.55, 0.4], 8, 0.8], [[0.9, 0.9, 0.05], 7, 0.65],
-  [[-0.4, 0.8, 0.8], 6.5, 0.7], [[0.3, 0.45, -1], 9, 0.75], [[0.85, 0.5, -0.9], 7, 0.65], [[-0.2, 0.6, -1], 6, 0.6],
+  // [direction, length, radius]: a mirrored fan up and out to both sides, then the icicles hanging down
+  [[0, 0.4, 1], 7.5, 0.8], [[0.75, 0.5, 0.8], 7, 0.75], [[-0.75, 0.5, 0.8], 7, 0.75], [[0.95, 0.6, 0.15], 7.5, 0.7],
+  [[-0.95, 0.6, 0.15], 7.5, 0.7], [[0, 0.5, -1], 8.5, 0.75], [[0.5, 0.5, -0.9], 6.5, 0.65], [[-0.5, 0.5, -0.9], 6.5, 0.65],
 ];
 ell([4, 4.5, 3.6], TAIL, fur);
 for (i = [0 : len(CRYSTALS) - 1]) let(k = CRYSTALS[i]) crystal(TIP, k[0], k[1], k[2], i % 2 == 0 ? ice : iceHi);
 
-// Frosty breath: a soft cloud of a few big merged puffs blown from the mouth (sheet positions, at depth y), the
-// lower puffs a shade bluer.
+// Frosty breath: a soft cloud of a few big merged puffs blown out of the mouth, straight ahead and low (under the
+// muzzle, so the face stays clear from the front), mirrored; the lower puffs a shade bluer. The art puffs it out to the
+// side because its head is drawn in three-quarter view.
+CLOUD = [[0, -35, 6.5, 4.2], [-3.6, -34.5, 5.2, 3.6], [3.6, -34.5, 5.2, 3.6], [0, -37.5, 4, 3.4], [0, -33.2, 9.2, 2.8],
+         [0, -31, 11.2, 1.6]];   // the last one ties the cloud to the mouth
 PUFFS = [
-  // [sheet x, z, depth y, r, shade]: bumps round a core, the lower ones a shade bluer
-  [-26.5, 16.4, -34, 3, 0], [-30.6, 15, -35, 2.8, 0], [-32.6, 10.6, -35.5, 2.8, 0], [-30, 6.8, -34.5, 2.8, 1],
-  [-25.4, 6, -33.5, 2.7, 1], [-22, 9.8, -32.5, 2.2, 1], [-22.2, 14.6, -33, 2.3, 0], [-19, 12.6, -31.6, 1.7, 0],
+  // [x, y, z, r, shade]: bumps round the core
+  [-6.4, -34, 6.6, 2.6, 0], [6.4, -34, 6.6, 2.6, 0], [-4.2, -35.5, 9.4, 2.3, 0], [4.2, -35.5, 9.4, 2.3, 0],
+  [-5, -36.5, 2.8, 2.6, 1], [5, -36.5, 2.8, 2.6, 1], [0, -39.5, 2.8, 2.5, 1], [0, -38.5, 8.6, 2.4, 0],
 ];
-CLOUD = [[-22.5, 12.5, -32.5, 2.6], [-27.5, 13.6, -34, 4.2], [-28.5, 9.2, -34.5, 4.2], [-31, 11.6, -35, 3.6], [-25, 8.6, -33.5, 3.4]];
-translate([0, 0, 2.5]) {
-  for (q = CLOUD) color(puff) translate(fromSheet(q[0], q[1], q[2])) sphere(q[3], $fn = 28);
-  for (q = PUFFS) color(q[4] == 1 ? puffLo : puff) translate(fromSheet(q[0], q[1], q[2])) sphere(q[3], $fn = 20);
-}
+color(puff) hull() for (q = CLOUD) translate([q[0], q[1], q[2]]) sphere(q[3], $fn = 28);
+for (q = PUFFS) color(q[4] == 1 ? puffLo : puff) translate([q[0], q[1], q[2]]) sphere(q[3], $fn = 20);
