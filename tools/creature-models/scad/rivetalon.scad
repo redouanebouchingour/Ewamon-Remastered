@@ -1,10 +1,10 @@
-// Rivetalon: a steel raptor in a forward-leaning hunting crouch, drawn three-quarter facing left. Dark slate body and
+// Rivetalon: a steel raptor in a forward-leaning hunting crouch, drawn three-quarter facing left (built facing -Y). Dark slate body and
 // head, a gold breastplate band round the chest (the back art shows its back half as a chevron plate), a white steel
 // pauldron on each wing root, steel thigh plates, steel-cuffed feet with long silver talons. Huge wings of long blade
-// feathers spread wide and raised (the near one swept back, the far one forward behind the head), short cyan-tipped
+// feathers spread wide and raised (the art: the near one swept back, the far one forward behind the head), short cyan-tipped
 // secondaries under them, a crown of silver blades sweeping back from the brow, a small fierce cyan eye under a steel
 // brow, a gold hooked beak (the back art) under a steel visor point, and a long fan of blade tail feathers swung out to
-// its left, tipped cyan.
+// its left in the art, tipped cyan.
 //
 // Checklist (front sheet, x = sheet x, z):
 //   head: dark, x -14..-6.5, z 23..30; eye (-10.3, 28.7) cyan, ~0.9 wide, white glint, under a steel brow
@@ -21,14 +21,14 @@
 //   far leg stepped forward: (-6, 11) -> foot (-11, 7) and talons to (-17.5, 5.5): the art draws that foot 5 higher
 //     (further back on the drawn ground); here both feet stand on z = 0.
 //   back art: wings spread wide with cyan tips on the lower secondaries; gold trim along the wing roots.
-// The art is turned: the bird's axis is turned T degrees towards its right (as Alloylark). S(s, z, w) is the local
-// point that lands on sheet (s, z) at lateral offset w (+w = the creature's left, the near side).
+// Game stance (2026-12-09): built straight along Y (the beak at -Y) and mirrored about x = 0: the head looks ahead with
+// both eyes, both legs stand under the body, both wings are the near wing's blades (half open, mirrored), and the
+// tail fans straight back. S(s, z, w) maps sheet (s, z) at lateral offset w (+w = the creature's left) to the model;
+// SW(s, z, w) is the same for the wings, their back sweep shortened so they open to the sides.
 include <lib.scad>
 
-T = 20;
-KA = sin(30 + T);   // sheet units per unit along the axis
-KW = cos(30 + T);   // sheet units per unit of lateral offset
-function S(s, z, w = 0) = let(y = (s - KW * w) / KA) [w, y, z - 0.17 * (-0.82 * w + 0.57 * y)];
+function S(s, z, w = 0) = [w, 1.1 * s, z];
+function SW(s, z, w = 0) = [w, 1 + 0.3 * (s - 2), z];
 
 dark = [0.2, 0.2, 0.31];
 darkLt = [0.28, 0.28, 0.42];
@@ -61,49 +61,38 @@ module blade(a, b, w, c, roll = 0, th = 0.5, tipc = undef, tipl = 0.2) {
   }
 }
 
-// Wing blades: [root, tip, half-width, colour index, cyan tip]. Near (left, +w) wing swept back, far one forward.
+// Wing blades: [root, tip, half-width, colour index, cyan tip], the left (+w) wing; the right one is its mirror.
 NEAR = [
   // primaries
-  [S(4.5, 28, 7), S(22.9, 39.9, 24), 2.7, 2, false],
-  [S(5.5, 26.5, 7.5), S(24.2, 32.7, 25), 2.7, 1, false],
-  [S(5.5, 24.5, 7.5), S(20, 26.1, 22), 2.5, 2, false],
-  [S(4.5, 23, 7), S(14.5, 21, 17), 2.0, 0, false],
-  [S(5, 27, 7.5), S(18.5, 33.5, 19), 2.4, 0, false],
-  [S(5.5, 25.5, 7.5), S(18, 28.5, 19), 2.4, 2, false],
-  [S(5, 24, 7.5), S(14, 24.5, 15), 2.2, 1, false],
+  [SW(4.5, 28, 7), SW(22.9, 39.9, 24), 2.7, 2, false],
+  [SW(5.5, 26.5, 7.5), SW(24.2, 32.7, 25), 2.7, 1, false],
+  [SW(5.5, 24.5, 7.5), SW(20, 26.1, 22), 2.5, 2, false],
+  [SW(4.5, 23, 7), SW(14.5, 21, 17), 2.0, 0, false],
+  [SW(5, 27, 7.5), SW(18.5, 33.5, 19), 2.4, 0, false],
+  [SW(5.5, 25.5, 7.5), SW(18, 28.5, 19), 2.4, 2, false],
+  [SW(5, 24, 7.5), SW(14, 24.5, 15), 2.2, 1, false],
   // coverts
-  [S(-0.5, 25.5, 5.5), S(8.4, 30.9, 10), 1.8, 2, false],
-  [S(2.5, 27, 6.5), S(13.5, 35.1, 13), 2.0, 0, false],
-  [S(3, 25.5, 6.5), S(15.5, 30, 16), 1.9, 1, false],
-  [S(3, 24.5, 6.5), S(11, 27.5, 12), 1.9, 2, false],
-  [S(2.5, 23.5, 6), S(9, 24.5, 10.5), 1.7, 0, false],
+  [SW(-0.5, 25.5, 5.5), SW(8.4, 30.9, 10), 1.8, 2, false],
+  [SW(2.5, 27, 6.5), SW(13.5, 35.1, 13), 2.0, 0, false],
+  [SW(3, 25.5, 6.5), SW(15.5, 30, 16), 1.9, 1, false],
+  [SW(3, 24.5, 6.5), SW(11, 27.5, 12), 1.9, 2, false],
+  [SW(2.5, 23.5, 6), SW(9, 24.5, 10.5), 1.7, 0, false],
   // short secondaries hanging under the wing, cyan tips (the back art)
-  [S(3, 22.5, 6.5), S(8.5, 17.5, 11), 1.3, 0, true],
-  [S(4, 23, 7), S(12, 18.5, 14), 1.4, 1, true],
+  [SW(3, 22.5, 6.5), SW(8.5, 17.5, 11), 1.3, 0, true],
+  [SW(4, 23, 7), SW(12, 18.5, 14), 1.4, 1, true],
 ];
-FAR = [
-  [S(-4, 27.5, -7), S(-23, 39.5, -24), 2.7, 2, false],
-  [S(-5, 26, -7.5), S(-24.2, 32.6, -25), 2.7, 1, false],
-  [S(-4, 27, -6.5), S(-17.4, 37.2, -18), 2.2, 2, false],
-  [S(-4, 26, -6), S(-14.7, 34.3, -15), 1.6, 0, false],
-  [S(-5, 24, -7), S(-19, 27.2, -19), 2.0, 3, false],
-  [S(-4.5, 25.5, -6), S(-12.5, 30.5, -11), 1.8, 0, false],
-  [S(-4.5, 27, -7), S(-20, 36.2, -21), 2.3, 0, false],
-  [S(-5, 25, -7.5), S(-21, 30.5, -21), 2.3, 2, false],
-  [S(-4, 26.5, -6), S(-10.5, 33, -10), 1.5, 1, false],
-  [S(-5, 22.5, -6.5), S(-10.5, 17.5, -11), 1.3, 0, true],
-  [S(-5.5, 23, -7), S(-14, 18.5, -14), 1.4, 1, true],
+// Tail blades from the rump, fanned straight back: the centre ones, then the left (+w) ones (mirrored), long ones
+// tipped cyan and reaching down towards the ground (the back art).
+TAILC = [
+  [S(4, 15, 0), S(18.5, 12.5, 0), 1.9, 2, true],
+  [S(3.5, 13.5, 0), S(11.5, 11.5, 0), 1.4, 3, false],
 ];
-// Tail blades from the rump, swung out to the creature's left, the long ones tipped cyan.
 TAIL = [
-  [S(4, 16, 1.5), S(16.7, 16.2, 6), 1.7, 2, false],
-  [S(4, 14, 1.5), S(19.6, 10.1, 9), 2.0, 1, true],
-  [S(4, 13, 1), S(10.8, 9.2, 4), 1.4, 0, false],
-  [S(4, 13, 2), S(17, 5, 13), 1.8, 2, true],
-  [S(3.5, 12.5, 0), S(12, 3.5, 7), 1.6, 1, true],
-  [S(3.5, 13.5, -0.5), S(13, 12.5, 2), 1.4, 3, false],
+  [S(4, 15.5, 1), S(16.7, 16.2, 4), 1.7, 1, false],
+  [S(4, 14, 1.2), S(18, 8.5, 6), 1.9, 2, true],
+  [S(3.5, 13, 0.8), S(12.5, 5, 4.5), 1.6, 1, true],
 ];
-TAILROLL = 40;
+TAILROLL = 70;
 WW = 1.3;   // wing blades' width factor
 
 // Torso ellipsoids (local): chest, upper back, belly, rump.
@@ -112,7 +101,7 @@ BACK = [S(-2.5, 20.5), [5.2, 6.2, 5.2]];
 BELLY = [S(-3.5, 14.5), [4.6, 6, 4.2]];
 RUMP = [S(3.5, 15), [3.8, 5, 3.8]];
 HEAD = [S(-10.3, 26.8), [3.1, 3.7, 3.2]];
-EYE = S(-10.3, 28.6, 2.55);
+EYE = S(-11.6, 28.3, 2.45);
 BAND = [S(-6, 21.8), 17, 7];   // the gold band's slab: centre, tilt (back higher), height
 
 // The gold band's slab, limited to the breast (front) and the upper back.
@@ -120,8 +109,8 @@ module gband(h) {
   intersection() {
     translate(BAND[0]) rotate([BAND[1], 0, 0]) cube([30, 40, h], center = true);
     union() {
-      translate([-15, -40 - 8.5, 0]) cube([30, 40, 60]);
-      translate([-4.2, 0.5, 0]) cube([8.4, 30, 60]);
+      translate([-15, -40 - 7.2, 0]) cube([30, 40, 60]);
+      translate([-4.2, 0.4, 0]) cube([8.4, 30, 60]);
     }
   }
 }
@@ -130,7 +119,7 @@ module torso(g = 0) {
   hull() for (e = [CHEST, BACK, BELLY, RUMP]) translate(e[0]) scale(e[1] + [g, g, g]) sphere(1, $fn = 28);
 }
 
-rotate([0, 0, -T]) {
+union() {
   // ---- Body: one dark hull leaning forward, the neck up to the head.
   color(dark) torso();
   color(dark) hull() {
@@ -169,17 +158,17 @@ rotate([0, 0, -T]) {
   // steel visor: a cap over the crown with a point forward over the beak
   color(steelLt) hull() {
     translate(S(-15.4, 26.4)) sphere(0.35, $fn = 6);
-    translate(S(-12.5, 28.6)) scale([2.2, 2, 1.1]) sphere(1, $fn = 14);
+    translate(S(-12.5, 29.1)) scale([1.5, 2, 1.0]) sphere(1, $fn = 14);
     translate(S(-9.5, 29.4)) scale([2.9, 3, 1.4]) sphere(1, $fn = 16);
   }
   mirror_x() {
     // the brow ridge over each eye, slanting down to the beak (the glare)
     color(white) hull() {
-      translate(S(-12.6, 28.4, 1.8)) sphere(0.4, $fn = 8);
+      translate(S(-12.8, 29.2, 1.6)) sphere(0.4, $fn = 8);
       translate(S(-8, 30.2, 2.4)) scale([0.7, 1.4, 0.6]) sphere(1, $fn = 10);
     }
     // eye: a cyan iris in a dark socket, hooded by the brow, a white glint
-    eye(EYE, 0.72, iris = cyan, sclera = ink, pupil = cyan, yaw = 62, lid = 0.3, lid_c = dark, lid_tilt = 18, shine = true);
+    eye(EYE, 0.72, iris = cyan, sclera = ink, pupil = cyan, yaw = 45, lid = 0.3, lid_c = dark, lid_tilt = 18, shine = true);
   }
 
   // ---- Crest: silver blades from the brow sweeping back and up.
@@ -195,41 +184,36 @@ rotate([0, 0, -T]) {
   mirror_x() {
     color(steelLt) translate(S(-1.5, 24.5, 4.6)) rotate([20, 15, 0]) scale([1.9, 4.4, 3.6]) sphere(1, $fn = 20);
   }
-  for (k = [1, -1]) {
+  mirror_x() {
     color(darkLt) hull() {
-      translate([5 * k, -2, 25]) scale([1.4, 1.8, 1.8]) sphere(1, $fn = 12);
-      translate(k > 0 ? S(10, 29.5, 11) : S(-10, 29.5, -11)) scale([0.6, 1, 1]) sphere(1, $fn = 10);
+      translate([5, -2, 25]) scale([1.4, 1.8, 1.8]) sphere(1, $fn = 12);
+      translate(SW(10, 29.5, 11)) scale([0.6, 1, 1]) sphere(1, $fn = 10);
     }
     color(gold) hull() {
-      translate([4.5 * k, -2.4, 27.6]) sphere(0.4, $fn = 8);
-      translate(k > 0 ? S(10, 31, 11) : S(-10, 31, -11)) sphere(0.35, $fn = 8);
+      translate([4.5, -2.4, 27.6]) sphere(0.4, $fn = 8);
+      translate(SW(10, 31, 11)) sphere(0.35, $fn = 8);
     }
+    // the wing's dark inner fan: the hull of the root and the inner part of each primary and covert
+    color(steelDk) hull() {
+      for (b = NEAR) if (!b[4]) translate(b[0] + (b[1] - b[0]) * 0.38) scale([1, 0.5, 1]) sphere(0.6, $fn = 8);
+      translate(NEAR[0][0]) scale([1.4, 0.8, 1.6]) sphere(1, $fn = 8);
+    }
+    for (b = NEAR) blade(b[0], b[1], b[2] * WW, COLS[b[3]], th = 0.55, tipc = b[4] ? cyan : undef);
   }
-  // the wing's dark inner fan: the hull of the root and the inner part of each primary and covert
-  for (W = [NEAR, FAR]) color(steelDk) hull() {
-    for (b = W) if (!b[4]) translate(b[0] + (b[1] - b[0]) * 0.38) scale([1, 0.5, 1]) sphere(0.6, $fn = 8);
-    translate(W[0][0]) scale([1.4, 0.8, 1.6]) sphere(1, $fn = 8);
-  }
-  for (b = NEAR) blade(b[0], b[1], b[2] * WW, COLS[b[3]], th = 0.55, tipc = b[4] ? cyan : undef);
-  for (b = FAR) blade(b[0], b[1], b[2] * WW, COLS[b[3]], th = 0.55, tipc = b[4] ? cyan : undef);
 
   // ---- Tail: a fan of blades from the rump.
-  for (b = TAIL) blade(b[0], b[1], b[2], COLS[b[3]], roll = TAILROLL, th = 0.6, tipc = b[4] ? cyan : undef);
+  for (b = TAILC) blade(b[0], b[1], b[2], COLS[b[3]], roll = 90, th = 0.6, tipc = b[4] ? cyan : undef);
+  mirror_x() for (b = TAIL) blade(b[0], b[1], b[2], COLS[b[3]], roll = TAILROLL, th = 0.6, tipc = b[4] ? cyan : undef);
 
-  // ---- Legs: steel thigh plates, dark shanks, steel ankle cuffs, silver talons.
-  mirror_x() color(steel) translate(S(1.5, 13, 4)) rotate([15, 0, 0]) scale([2.6, 3.8, 4]) sphere(1, $fn = 18);
-  // near leg (left, +w): down and a little back
-  limb(S(2, 11, 3.6), S(5, 4.2, 3.8), 2.2, 1.6, dark);
-  color(steelLt) translate(S(5, 4, 3.8)) scale([2.1, 2.2, 1.9]) sphere(1, $fn = 14);
-  limb(S(5, 3.6, 3.8), S(3, 1.2, 5.6), 1.2, 0.25, white);
-  limb(S(5, 3.6, 3.8), S(5, 0.2, 4), 1.3, 0.25, white);
-  limb(S(5, 3.6, 3.8), S(8.2, 1, 3), 1.2, 0.25, white);
-  limb(S(5, 3.6, 3.8), S(7, 3, 2.5), 1.0, 0.2, steelLt);
-  // far leg (right, -w): stepped forward
-  limb(S(-5, 11, -3.6), S(-10.5, 3.6, -3.8), 2.2, 1.6, dark);
-  color(steelLt) translate(S(-10.5, 3.4, -3.8)) scale([2.1, 2.2, 1.9]) sphere(1, $fn = 14);
-  limb(S(-10.5, 3, -3.8), S(-17, 0.4, -3.8), 1.3, 0.25, white);
-  limb(S(-10.5, 3, -3.8), S(-15, 0.3, -2), 1.2, 0.25, white);
-  limb(S(-10.5, 3, -3.8), S(-15, 0.3, -5.8), 1.2, 0.25, white);
-  limb(S(-10.5, 3, -3.8), S(-7.5, 1.2, -3.8), 1.0, 0.2, steelLt);
+  // ---- Legs: steel thigh plates, dark shanks straight down under the body, steel ankle cuffs, silver talons (three
+  // forward, a spur back).
+  mirror_x() {
+    color(steel) translate(S(-2.5, 13, 4)) rotate([15, 0, 0]) scale([2.6, 3.8, 4]) sphere(1, $fn = 18);
+    limb(S(-3, 11, 3.6), S(-2.5, 4.2, 3.8), 2.2, 1.6, dark);
+    color(steelLt) translate(S(-2.5, 4, 3.8)) scale([2.1, 2.2, 1.9]) sphere(1, $fn = 14);
+    limb(S(-2.5, 3.6, 3.8), S(-6.5, 1.2, 5.6), 1.2, 0.25, white);
+    limb(S(-2.5, 3.6, 3.8), S(-7.2, 0.2, 3.8), 1.3, 0.25, white);
+    limb(S(-2.5, 3.6, 3.8), S(-6.5, 1, 2.1), 1.2, 0.25, white);
+    limb(S(-2.5, 3.6, 3.8), S(0.8, 1.2, 3.8), 1.0, 0.2, steelLt);
+  }
 }

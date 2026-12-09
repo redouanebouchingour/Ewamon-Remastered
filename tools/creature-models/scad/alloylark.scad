@@ -17,14 +17,14 @@
 //   far leg stepped forward: (-6, 10) -> ankle (-10.5, 5), talons to (-16, 0.5), (-15.5, 3.8), back toe (-6, 3.3)
 //   back art: wings spread wide, gold band round the back, cyan tips on the tail blades and short cyan blades under
 //     the wings. The magenta fringe in the art is a glow on the outline, not a part.
-// The art is a profile: the bird's axis is turned T degrees towards its right (the game's 30° turn then shows it
-// side-on). S(s, z, w) is the local point that lands on sheet (s, z) at lateral offset w (+w = the creature's left).
+// Game stance (2026-12-09): the art is a profile, so its horizontal is the bird's length along Y (the beak at -Y),
+// built straight and mirrored about x = 0: both eyes, both legs under the body, the wings half open and mirrored, the
+// tail trailing behind. S(s, z, w) maps sheet (s, z) at lateral offset w (+w = the creature's left) to the model;
+// SW(s, z, w) is the same for the wing blades, their back sweep shortened so the wings open to the sides.
 include <lib.scad>
 
-T = 25;
-KA = sin(30 + T);   // sheet units per unit along the axis
-KW = cos(30 + T);   // sheet units per unit of lateral offset
-function S(s, z, w = 0) = let(y = (s - KW * w) / KA) [w, y, z - 0.17 * (-0.82 * w + 0.57 * y)];
+function S(s, z, w = 0) = [w, s, z];
+function SW(s, z, w = 0) = [w, 1 + 0.45 * (s - 1), z];
 
 dark = [0.2, 0.19, 0.25];
 darkLt = [0.26, 0.25, 0.31];
@@ -80,7 +80,7 @@ CHR = [5.2, 5.6, 7];
 CHT = [22, 0, 0];
 WR = -35;   // the wing blades' roll: their upper faces turned up to the light
 
-rotate([0, 0, -T]) {
+union() {
   // ---- Body: chest, back, belly and rump in one hull, the neck up to the head.
   color(dark) hull() {
     translate(CH) rotate(CHT) scale(CHR) sphere(1, $fn = 28);
@@ -147,14 +147,14 @@ rotate([0, 0, -T]) {
     // grey rump plate over the tail root
     color(steel) translate(S(8.5, 12.5, 2.2)) rotate([-10, 0, 0]) scale([2, 4.2, 2.4]) sphere(1, $fn = 14);
     color(steelDk) hull() {
-      translate(S(3, 23.5, 5.5)) scale([1.4, 3, 2.8]) sphere(1, $fn = 12);
-      translate(S(12, 26.5, 7.5)) scale([0.6, 3.4, 2.8]) sphere(1, $fn = 10);
+      translate(SW(3, 23.5, 5.5)) scale([1.4, 3, 2.8]) sphere(1, $fn = 12);
+      translate(SW(12, 26.5, 11)) scale([0.6, 3.4, 2.8]) sphere(1, $fn = 10);
     }
-    bladeR(S(0.5, 24.5, 5.5), S(22.7, 37.8, 9.5), 2.8, silver, roll = WR, th = 0.6);
-    bladeR(S(4.5, 24, 6), S(25, 31, 10), 2.6, silver, roll = WR, th = 0.6);
-    bladeR(S(5.5, 21.5, 6), S(21, 22.8, 10), 2.4, silverMid, roll = WR, th = 0.6);
+    bladeR(SW(0.5, 24.5, 5.5), SW(22.7, 37.8, 19), 2.8, silver, roll = WR, th = 0.6);
+    bladeR(SW(4.5, 24, 6), SW(25, 31, 21), 2.6, silver, roll = WR, th = 0.6);
+    bladeR(SW(5.5, 21.5, 6), SW(21, 22.8, 18.5), 2.4, silverMid, roll = WR, th = 0.6);
     // Short cyan blade tucked under the wing (the back art).
-    blade(S(7, 19.5, 4.5), S(10, 17.5, 9), 0.7, cyan, th = 0.35);
+    blade(SW(7, 19.5, 4.5), SW(10, 17.5, 11), 0.7, cyan, th = 0.35);
   }
 
   // ---- Tail: blades fanned back from the rump, the lower ones tipped cyan (the back art).
@@ -164,19 +164,14 @@ rotate([0, 0, -T]) {
     blade(S(6, 15.8, 0.6), S(11.5, 17.8, 1.2), 1.2, steelDk, th = 0.45);
   }
 
-  // ---- Legs. Thigh plates both sides; the near (left, +X) leg back and straight, the far one stepped forward.
-  mirror_x() color(steel) translate(S(0.5, 12, 3.4)) rotate([20, 0, 0]) scale([2.2, 4.4, 3.2]) sphere(1, $fn = 16);
-  // near leg
-  limb(S(2.2, 10.5, 3), S(3.3, 3.6, 3), 1.8, 1.3, darkLt);
-  ell([1.3, 1.3, 1.2], S(3.3, 3.2, 3), darkLt);
-  limb(S(3.3, 3, 3), S(-1.3, 0.5, 4.2), 1.2, 0.3, silverMid);
-  limb(S(3.3, 3, 3), S(1.6, 0.25, 3), 1.2, 0.3, silverMid);
-  limb(S(3.3, 3, 3), S(7.2, 0.5, 2.4), 1.2, 0.3, silverMid);
-  // far leg: a heavy dark thigh down to the stepped-forward foot
-  limb(S(-3, 11.5, -3), S(-8.5, 7.5, -3), 2.8, 1.8, dark);
-  limb(S(-5, 10, -3), S(-10.3, 5.2, -3), 1.8, 1.3, darkLt);
-  ell([1.3, 1.3, 1.2], S(-10.4, 5, -3), darkLt);
-  limb(S(-10.4, 5, -3), S(-16, 0.5, -3.6), 1.2, 0.3, silverMid);
-  limb(S(-10.4, 5, -3), S(-15.6, 3.8, -2.4), 1.2, 0.3, silverMid);
-  limb(S(-10.4, 5, -3), S(-6, 3.2, -3), 0.9, 0.25, darkLt);
+  // ---- Legs: thigh plates, both legs straight down under the body, three talons forward and one back.
+  mirror_x() {
+    color(steel) translate(S(-2, 12, 3.4)) rotate([20, 0, 0]) scale([2.2, 4.4, 3.2]) sphere(1, $fn = 16);
+    limb(S(-2.5, 10.5, 3), S(-2.5, 3.6, 3.2), 1.8, 1.3, darkLt);
+    ell([1.3, 1.3, 1.2], S(-2.5, 3.2, 3.2), darkLt);
+    limb(S(-2.5, 3, 3.2), S(-7, 0.5, 4.6), 1.2, 0.3, silverMid);
+    limb(S(-2.5, 3, 3.2), S(-7.6, 0.25, 3), 1.2, 0.3, silverMid);
+    limb(S(-2.5, 3, 3.2), S(-6.8, 0.5, 1.7), 1.1, 0.3, silverMid);
+    limb(S(-2.5, 3, 3.2), S(1.6, 0.5, 2.8), 1.0, 0.3, silverMid);
+  }
 }
