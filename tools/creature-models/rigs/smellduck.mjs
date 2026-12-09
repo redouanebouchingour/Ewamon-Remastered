@@ -1,39 +1,50 @@
-// Smellduck's rig: a round duckling (head and body one egg, so the body is the head), a scallop-shell crest on the
-// crown, a thick leaf tail held out at its left side, a drool drip under the bill and flat webbed feet. It has no
-// wings to flap (only a folded-wing bulge), so the bird template's flap and preen give way to its own sleepy fidgets.
+// Smellduck's rig: a round duckling (head and body one egg, so the body is the head), a scallop-shell crest across the
+// crown, a thick leaf tail trailing behind, a drool drip under the bill and flat webbed feet. It has no wings to flap
+// (only folded-wing bulges), so the bird template's flap and preen give way to its own sleepy fidgets. Game stance
+// (2026-12-09): it faces -Y with the egg on the Z axis, the bill straight ahead, the eyes mirrored at +-31 deg.
 // Numbers are scad/smellduck.scad's.
 import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
-import { ppFrame } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { isAny, near, subFrame } from './lib/geo.mjs';
+import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
+import { isAny, near } from './lib/geo.mjs';
 
 const GREEN = [0.60, 0.87, 0.31];
 const PINKS = [[0.78, 0.27, 0.46], [0.52, 0.15, 0.30]];
 const TAILS = [[0.17, 0.51, 0.40], [0.18, 0.21, 0.18]];
 const DROOL = [0.55, 0.78, 0.86];
 
-// the egg's axis leans towards the bill: ax(z) = bx + lean * z
-const ax = (z) => -5.7 - 0.03 * z;
-const HX = ax(22);
-const FACE = subFrame([HX, 0, 0], [0, 0, 10]);
-const FEET = [['L', -5.7 + 8.9], ['R', -5.7 - 8.5]];
+// the egg's radius per height (the scad's prof, smoothed as its lathe is)
+const PROF = [[1.8, 0], [2.2, 6.5], [2.6, 8.4], [3.5, 9.6], [5, 10.4], [7, 10.8], [10, 10.9], [12, 10.8], [14, 10.3],
+  [16, 9.7], [17.5, 9.7], [19, 10.1], [21, 10.9], [23, 11.3], [25, 11.2], [26.5, 10.6], [27.5, 9.6],
+  [28.5, 8], [29.3, 5.5], [29.8, 2.5], [30, 0]];
+const lookup = (z) => {
+  if (z <= PROF[0][0]) return PROF[0][1];
+  for (let i = 1; i < PROF.length; i++) {
+    const [z1, r1] = PROF[i];
+    const [z0, r0] = PROF[i - 1];
+    if (z <= z1) return r0 + ((r1 - r0) * (z - z0)) / (z1 - z0);
+  }
+  return 0;
+};
+const rS = (z) => (lookup(z - 0.7) + 2 * lookup(z) + lookup(z + 0.7)) / 4;
+const FOOT_X = 7.6;
 
-// the sleepy dome eyes (not lib.scad eye()): a white half-ellipsoid 2.4 x 0.75 x 1.25 sunk 0.35 into the head, placed
-// by the scad's eyeAt() (its echo): the far eye straight ahead, the near one 48.6 deg round towards +X
-const eyes = [
-  { side: 'R', size: 2, flat: 0.45, yaw: -0.04, at: [-6.46, -10.81, 25.7] },
-  { side: 'L', size: 2, flat: 0.45, yaw: 48.58, at: [1.73, -7.20, 24.9] },
-];
-const face = eyeKit({ eyes, parent: 'body', skin: GREEN, lid: [1.3, 0.6, 0.6] });
+// the sleepy dome eyes (not lib.scad eye()): a white half-ellipsoid 2.4 x 0.75 x 1.25 sunk 0.35 into the head at
+// +-31 deg round the egg, z 25.3 (the scad's EYES echo)
+const eyeL = { side: 'L', size: 2, flat: 0.45, yaw: 31, at: [5.53, -9.20, 25.3] };
+const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: GREEN, lid: [1.3, 0.6, 0.6] });
+
+// the tail outline's root (sheet 4.6, 9) moved 4.3 along the outline and turned 74 deg about Z
+const TA = (74 * Math.PI) / 180;
+const TAIL_ROOT = [8.9 * Math.cos(TA), 8.9 * Math.sin(TA), 9];
 
 const joints = [
-  { name: 'root', at: [-5.7, -1, 0] },
-  ...FEET.map(([S, x]) => ({ name: `leg${S}`, parent: 'root', at: [x, -1.5, 2] })),
-  { name: 'body', parent: 'root', at: [-5.7, -1, 2.5] },
-  { name: 'crest1', parent: 'body', at: ppFrame(3.7).world([-4.2, 0, 28.6]) },
-  { name: 'tail1', parent: 'body', at: ppFrame(3).world([4.6, 0, 9]) },
-  { name: 'drool', parent: 'body', at: FACE.world([-1.9, -14.8, 16.4]) },
+  { name: 'root', at: [0, 0, 0] },
+  ...[['L', 1], ['R', -1]].map(([S, s]) => ({ name: `leg${S}`, parent: 'root', at: [FOOT_X * s, -1.5, 2] })),
+  { name: 'body', parent: 'root', at: [0, 0, 2.5] },
+  { name: 'crest1', parent: 'body', at: [-0.3, 1.5, 28.6] },
+  { name: 'tail1', parent: 'body', at: TAIL_ROOT },
+  { name: 'drool', parent: 'body', at: [-1.3, -14.8, 16.4] },
   ...face.joints,
 ];
 
@@ -41,7 +52,8 @@ function assign(c, rgb) {
   if (isAny(rgb, PINKS)) return 'crest1';
   if (isAny(rgb, TAILS)) return 'tail1';
   if (near(rgb, DROOL)) return 'drool';
-  if (c[2] < 2.6 && Math.hypot(c[0] - ax(c[2]), c[1]) > 6.4) return c[0] > ax(0) ? 'legL' : 'legR';
+  // the feet: everything low that is outside the egg's surface (or under its flat bottom)
+  if (c[2] < 2.7 && (c[2] < 1.75 || Math.hypot(c[0], c[1]) > rS(c[2]) + 0.3)) return c[0] > 0 ? 'legL' : 'legR';
   return 'body';
 }
 

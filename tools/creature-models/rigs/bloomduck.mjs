@@ -1,16 +1,16 @@
 // Bloomduck's rig: a plump scowling duck, a hibiscus worn on its head (the crest), stink squiggles floating above it,
-// teal wings (the left one lying over the flank, its tip sticking out behind; the right one drooping behind the belly)
-// and a fan of leafy tail feathers. The wings are flat slabs half painted onto the body, so they are flapL / flapR here
-// with small beats of their own instead of the bird template's big flaps. Numbers are scad/bloomduck.scad's.
+// teal wings folded over both flanks with their feather tips sticking out behind, and a fan of leafy tail feathers.
+// The wings are thin shells folded onto the body, so they are flapL / flapR here with small beats of their own
+// instead of the bird template's big flaps. Game stance (2026-12-09): it faces -Y with the body along Y, the head, bill
+// and eyes straight ahead, the wings mirrored. Numbers are scad/bloomduck.scad's.
 import { K, TAU, both, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
-import { ppFrame } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { ellD, isAny, near, subFrame } from './lib/geo.mjs';
+import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
+import { ellD, isAny, near } from './lib/geo.mjs';
 
 // body yellow-green, pale chest, cheek / leaf green, and the tail's three other greens
 const GREENS = [[0.71, 0.81, 0.23], [0.93, 0.94, 0.52], [0.46, 0.65, 0.18], [0.55, 0.70, 0.20], [0.37, 0.58, 0.20], [0.23, 0.43, 0.16]];
-const TEAL = [0.04, 0.31, 0.27];
+const TEALS = [[0.04, 0.31, 0.27], [0.07, 0.44, 0.38]];
 const FOOT = [0.93, 0.40, 0.28];
 const PINK = [0.98, 0.39, 0.54];
 const RED = [0.60, 0.06, 0.19];
@@ -18,49 +18,44 @@ const STAMEN = [0.96, 0.88, 0.40];
 const CENTRE = [0.10, 0.23, 0.17];
 const STINK = [0.80, 0.70, 0.36];
 
-const BC = [-5.6, 0.5, 11.2];
+const BC = [0, 1, 11.2];
 const BR = [9.6, 10.8, 7.4];
-const HC = [-5.9, -4, 21.3];
+const HC = [0, -4, 21.3];
 const HR = [6.0, 6.0, 5.9];
-const FC = [-3.6, 0, 26.8];
-const LEGS = [['L', BC[0] + 7.4], ['R', BC[0] - 6.8]];
-const TAIL = ppFrame(4);
+const FC = [0, -2, 26.8];
+const LEG_X = 7.1;
+const TAIL_ROOT = [0, 8.6, 9.2];
+const RUMP = [[3.6, 3.4, 3.2], [0, 9.6, 9.8]];
 
-// the eye pair: translate(hc) rotate([0, 0, 22]) translate(-hc) translate([hc.x, hc.y, 0]), each eye 5.3 out at
-// +-29 deg (the far, right one at z 22.5, the near, left one at z 20.9), a sclera 2.5 x 0.95 x 1.65
-const EYES = subFrame([HC[0], HC[1], 0], [0, 0, 22]);
-const eyes = [1, -1].map((s) => {
-  const a = (29 * s * Math.PI) / 180;
-  return { side: s > 0 ? 'L' : 'R', at: [5.3 * Math.sin(a), -5.3 * Math.cos(a), s > 0 ? 20.9 : 22.5], size: 2, yaw: 29 * s, flat: 0.45, frame: EYES };
-});
-const face = eyeKit({ eyes, parent: 'head', skin: GREENS[0], lid: [1.38, 0.65, 0.8] });
+// the eye pair: each eye 5.3 out from the head's axis at +-29 deg, z 21.7, a sclera 2.5 x 0.95 x 1.65
+const a29 = (29 * Math.PI) / 180;
+const eyeL = { side: 'L', at: [5.3 * Math.sin(a29), HC[1] - 5.3 * Math.cos(a29), 21.7], size: 2, yaw: 29, flat: 0.45 };
+const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'head', skin: GREENS[0], lid: [1.38, 0.65, 0.8] });
 
 const joints = [
-  { name: 'root', at: [BC[0], -1, 0] },
-  ...LEGS.map(([S, x]) => ({ name: `leg${S}`, parent: 'root', at: [x, -2, 5.5] })),
-  { name: 'body', parent: 'root', at: [BC[0], -1, 4] },
-  { name: 'head', parent: 'body', at: [-5.8, -2, 16] },
-  { name: 'crest1', parent: 'head', at: ppFrame(1.0).world(FC) },
-  { name: 'stink', parent: 'head', at: ppFrame(-1).world([-2, 0, 32]) },
-  { name: 'flapL', parent: 'body', at: ppFrame(0).world([-1, 0, 13]), rot: [0, 0, 30] },
-  { name: 'flapR', parent: 'body', at: ppFrame(-0.5).world([-9.5, 0, 14]), rot: [0, 0, 30] },
-  { name: 'tail1', parent: 'body', at: TAIL.world([4, 0, 9.2]) },
+  { name: 'root', at: [0, -1, 0] },
+  ...[['L', 1], ['R', -1]].map(([S, s]) => ({ name: `leg${S}`, parent: 'root', at: [LEG_X * s, -1, 5.5] })),
+  { name: 'body', parent: 'root', at: [0, -1, 4] },
+  { name: 'head', parent: 'body', at: [0, -2, 16] },
+  { name: 'crest1', parent: 'head', at: FC },
+  { name: 'stink', parent: 'head', at: [0, 0, 32] },
+  // the wings hinge at the shoulder, the front top of the folded wing
+  ...[['L', 1], ['R', -1]].map(([S, s]) => ({ name: `flap${S}`, parent: 'body', at: [7.4 * s, -4, 14] })),
+  { name: 'tail1', parent: 'body', at: TAIL_ROOT },
   ...face.joints,
 ];
 
 function assign(c, rgb) {
-  const bodyD = Math.min(ellD(c, BR, BC), ellD(c, [7.6, 8.4, 1.6], [BC[0], 0.5, 4.6]));
+  const bodyD = Math.min(ellD(c, BR, BC), ellD(c, [7.6, 8.4, 1.6], [0, 1, 4.6]));
   if (near(rgb, STINK)) return 'stink';
   if (near(rgb, PINK) || near(rgb, RED) || near(rgb, STAMEN) || near(rgb, CENTRE)) return 'crest1';
-  if (near(rgb, FOOT) && c[2] < 7) return c[0] > BC[0] ? 'legL' : 'legR';
-  // the wings' slabs where they stand off the body; the patch over the flank stays on the body
-  if (near(rgb, TEAL)) return bodyD > 1.15 ? (ppFrame(0).local(c)[0] < -6 ? 'flapR' : 'flapL') : 'body';
+  if (near(rgb, FOOT) && c[2] < 7) return c[0] > 0 ? 'legL' : 'legR';
+  // the wings: the patch folded over each flank, its coverts and the feather tips behind, hinged at the shoulder
+  if (isAny(rgb, TEALS)) return c[0] > 0 ? 'flapL' : 'flapR';
   if (isAny(rgb, GREENS)) {
-    // the leaf feathers fan from the rump in the pp(4) plane
-    const q = TAIL.local(c);
-    const r = Math.hypot(q[0] - 4, q[2] - 9.2);
-    if (c[2] < 19 && Math.abs(q[1]) < 1.7 && q[0] > 4.5 && r > 2 && bodyD > 1.04 && ellD(c, [3.6, 3.4, 3.2], [1.2, 6.5, 9.5]) > 1.05) return 'tail1';
-    const headD = Math.min(ellD(c, HR, HC), ellD(c, [5.5, 5.5, 4.7], [-5.8, -2, 16.4]));
+    // the leaf feathers fan back from the rump
+    if (c[1] > TAIL_ROOT[1] + 0.5 && c[2] < 19 && bodyD > 1.04 && ellD(c, RUMP[0], RUMP[1]) > 1.05) return 'tail1';
+    const headD = Math.min(ellD(c, HR, HC), ellD(c, [5.5, 5.5, 4.7], [0, -2, 16.4]));
     return headD < bodyD ? 'head' : 'body';
   }
   return c[2] > 15 ? 'head' : 'body';      // bill, eyes; the breast
