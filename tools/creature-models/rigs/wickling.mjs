@@ -1,33 +1,35 @@
-// Wickling's rig: a candle ghost of wax (the body, its wavy hem on the ground), one big eye as a decal, stubby arms, the
-// ghost flame on the wick as a two-link wisp (the lower tongues, then the tips and the sparks) and the ice shards and
-// wax drops circling the hem (`orbit`, whole turns per loop). Numbers are scad/wickling.scad's.
+// Wickling's rig: a candle ghost of wax (a round body on a lathe, its soft hem floating over the ground), one big eye
+// on the front (rigged as a decal), stubby arms, the ghost flame on the wick as a two-link wisp (the bulb and lower
+// tongues, then the tips and the sparks) and the ice shards and wax drops floating round it (`orbit`, whole turns
+// per loop). Numbers are scad/wickling.scad's (sprite-match rebuild).
 import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { floaterClips } from './lib/floater.mjs';
 import { capD, fold, isAny, side } from './lib/geo.mjs';
 
-const WAX = [[0.88, 0.94, 0.95], [0.72, 0.8, 0.84]];
-const FLAME = [[0.45, 0.3, 0.85], [0.3, 0.55, 0.95], [0.4, 0.9, 0.95], [0.8, 1, 1]];
-const ORBIT = [[0.5, 0.75, 0.95], [0.92, 0.84, 0.7]];
-const EYE_C = [-5.8, -9.4, 15];
-const F = [0, 0, 27.5];
+const WAX = [[0.8, 0.88, 0.88], [0.7, 0.79, 0.82]];
+const FLAME = [[0.4, 0.34, 0.72], [0.31, 0.62, 0.84], [0.52, 0.95, 0.91]];
+const BITS = [[0.33, 0.62, 0.83], [0.82, 0.75, 0.63]];
+const EYE = [[0.67, 0.74, 0.77], [0.16, 0.2, 0.32], [0.36, 0.48, 0.68], [0.08, 0.12, 0.22], [1, 1, 1]];
+const EYE_C = [1.13, -8.05, 20.8];
+const F = [0, 0, 28.4];
+const ARM = [[7.6, 0.2, 17.2], [11.2, -0.3, 15.2]];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 0, 4] },
-  { name: 'eyes', parent: 'body', at: [EYE_C[0], EYE_C[1] - 1, EYE_C[2]] },
-  { name: 'armL', parent: 'body', at: [10, 0, 13] },
-  { name: 'armR', parent: 'body', at: [-10, 0, 13] },
+  { name: 'body', parent: 'root', at: [0, 0, 11] },
+  { name: 'eyes', parent: 'body', at: [EYE_C[0] + 0.1, EYE_C[1] - 1, EYE_C[2]] },
+  { name: 'armL', parent: 'body', at: ARM[0] },
+  { name: 'armR', parent: 'body', at: [-ARM[0][0], ARM[0][1], ARM[0][2]] },
   { name: 'wisp1', parent: 'body', at: F },
-  { name: 'wisp2', parent: 'wisp1', at: [F[0] + 1, F[1] + 0.5, F[2] + 8] },
-  { name: 'orbit', parent: 'body', at: [0, 0, 8] },
+  { name: 'wisp2', parent: 'wisp1', at: [0.6, 0, 35] },
+  { name: 'orbit', parent: 'body', at: [0, 0, 11] },
 ];
 
 function assign(c, rgb) {
-  const r = Math.hypot(c[0], c[1]);
-  if (isAny(rgb, ORBIT, 0.03) && r > 13) return 'orbit';
-  if (isAny(rgb, FLAME, 0.04) && c[2] > 27) return c[2] > F[2] + 8.5 ? 'wisp2' : 'wisp1';
-  if (Math.hypot(c[0] - EYE_C[0], c[1] - EYE_C[1], c[2] - EYE_C[2]) < 5.4 && c[1] < -7.5 && !isAny(rgb, WAX, 0.03)) return 'eyes';
-  if (isAny(rgb, WAX, 0.03) && capD(fold(c), [10, 0, 13], [14, -0.5, 10.5], 2.4, 1.9) < 1.15 && Math.abs(c[0]) > 10.6) return `arm${side(c)}`;
+  if (isAny(rgb, BITS, 0.02)) return c[2] > 26 ? 'wisp2' : 'orbit';
+  if (isAny(rgb, FLAME, 0.02) && c[2] > 27.5) return c[2] > 35 ? 'wisp2' : 'wisp1';
+  if (isAny(rgb, EYE, 0.02) && c[1] < -6) return 'eyes';
+  if (isAny(rgb, WAX, 0.02) && Math.abs(c[0]) > 8.7 && capD(fold(c), ARM[0], ARM[1], 2.6, 1.5) < 1.15) return `arm${side(c)}`;
   return 'body';
 }
 
