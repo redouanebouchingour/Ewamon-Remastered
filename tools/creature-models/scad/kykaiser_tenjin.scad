@@ -1,19 +1,20 @@
 // Kykaiser (Tenjin): the heavenly form (sprite-match pass 2026-12-04). Kykaiser's build and pose (scad/kykaiser.scad,
 // same numbers for the head, torso, legs and tail so the rig carries over), repainted and re-armed.
+// Game stance (2026-12-09): the head looks straight ahead with the halo centred behind it, both arms, fins and swords
+// are the art's far ones mirrored (the swords held low, pointing down and out), the tail trails straight back.
 //
 // Checklist (front sheet, 40 units tall):
 // - Face as Kykaiser's: a gold beak-visor and a taller gold trident crown (centre prong to z 37, far prong x -8.5 to
 //   z 35.5, near prong x -1.5 to z 34.5), a pale-blue gem on the visor (x -6.4, z 27.6), yellow slit eyes under the
 //   brow, a white jaw / throat (x -5..-1.5, z 23..25.5), a white cheek fin sweeping back-up to (2.3, 31).
 // - Mane: the same swept-back crest, but pale: teal and cream locks streaming back to x 12, z 25..38.
-// - Halo: a thin gold ring round sheet (-4.6, 32.4), radius about 6, standing in the picture plane behind the head,
-//   a pale pearl in a gold setting on top (z 39.3).
+// - Halo: a thin gold ring, radius 6, standing behind the head (centre z 34), a pale pearl in a gold setting on top.
 // - Torso: pale silver-blue plate armour with gold trim; a gold-rimmed breastplate with a gold scroll emblem
 //   (x -5.9..1.8, z 18..24); a white turtle-plate belly with grey seams (x -5.3..1, z 10..18.5); gold-rimmed pauldrons.
 // - Arms: long armoured arms from the pauldrons down to the hands at z 12 (near at sheet x 5.6, far at -8.8), each
 //   forearm with an up-pointing gold-edged fin (tips at (7.9, 19.6) and (-9.7, 19.5)).
-// - Swords: two long broad swords held low, gold hilts at the hands, blades running down-left: the far one to the tip
-//   at (-19.7, 1.2), the near one across the body to (-9.9, 0.5); silver blades with gold rims and a gold vein.
+// - Swords: two long broad swords held low, gold hilts at the hands, the art's far one (tip at (-19.7, 1.2)) on both
+//   sides, pointing down and out; silver blades with gold rims and a gold vein.
 // - Legs: Kykaiser's digitigrade legs in pale armour, gold bands at knee and ankle, white talons.
 // - Tail: Kykaiser's feather plume, teal and cream locks, the lower fronds pale armour.
 // - Back: pale back plate with the pauldrons' gold arches, the mane's back, the tail plume root. No spikes.
@@ -47,8 +48,7 @@ module tongue(pts, c, fn = 12) {
 function streakOf(pts, k = 0.3, d = 0.12, up = 0.15) = [for (p = pts) [p[0], p[1] + p[2] * up, p[2] * k, p[3] + d]];
 
 // ---------------- Head ----------------
-H = [-2.2, -1.2, 28.5];
-HEAD_YAW = -15;
+H = [0, -1.2, 28.5];   // game stance: the head looks straight ahead (the art turns it 15 deg)
 
 MANE1 = [[0.8, 6.6, 2.8, 2.1], [2.5, 8.6, 2.4, 2.0], [8, 7.8, 2.1, 1.7], [12.8, 5.6, 1.6, 1.3], [16.4, 3.4, 0.95, 0.8], [19.8, 3.1, 0.45, 0.4]];
 MANE2 = [[1.2, 3.6, 2.4, 2.0], [5, 4.6, 2.0, 1.7], [10.5, 3.0, 1.6, 1.3], [14.8, 1.1, 1.0, 0.8], [18.3, 0.2, 0.4, 0.35]];
@@ -57,7 +57,7 @@ MANE4 = [[3.5, -0.5, 1.5, 1.4], [8.5, -2.0, 1.3, 1.1], [12.8, -3.7, 0.9, 0.8], [
 MANE_SIDE = [[0, 3.5, 1.8, 0.9], [5, 3.2, 1.6, 0.8], [10, 1.6, 1.2, 0.65], [14.5, -0.4, 0.7, 0.45], [17, -1.0, 0.3, 0.25]];
 
 module head() {
-  translate(H) rotate([0, 0, HEAD_YAW]) {
+  translate(H) {
     // skull and face, pale armour
     blob([[[3.1, 3.3, 3.0], [0, 0.4, 0.4]], [[2.3, 2.4, 1.9], [0, -2.4, -1.0]]], armour);
     // dark band under the brow round the eyes
@@ -105,15 +105,16 @@ module head() {
 head();
 
 // ---------------- Halo ----------------
-// a thin gold ring in the picture plane behind the head, a pearl in a gold setting at its top
-pp(3) {
-  color(gold) translate([-4.6, 0, 32.4]) rotate([90, 0, 0]) rotate_extrude($fn = 40) translate([6.0, 0]) circle(0.28, $fn = 6);
-  color(gold) translate([-4.6, 0, 38.4]) rotate([90, 0, 0]) cylinder(h = 0.6, r = 0.95, center = true, $fn = 12);
-  color(pearl) translate([-4.6, -0.25, 38.4]) sphere(0.65, $fn = 12);
+// a thin gold ring standing behind the head (the mane streams back through it), a pearl in a gold setting at its top
+HALO = [0, 4.5, 34];
+translate(HALO) {
+  color(gold) rotate([90, 0, 0]) rotate_extrude($fn = 40) translate([6.0, 0]) circle(0.28, $fn = 6);
+  color(gold) translate([0, 0, 6]) rotate([90, 0, 0]) cylinder(h = 0.6, r = 0.95, center = true, $fn = 12);
+  color(pearl) translate([0, -0.25, 6]) sphere(0.65, $fn = 12);
 }
 
 // neck
-limb([-0.8, -0.6, 22.5], [-1.9, -1.4, 26.5], 2.5, 2.3, armour);
+limb([0, -0.6, 22.5], [0, -1.4, 26.5], 2.5, 2.3, armour);
 
 // ---------------- Torso ----------------
 blob([[[4.3, 3.9, 4.2], [0, -0.4, 12.6]], [[5.0, 4.3, 4.6], [0, -0.3, 19.2]]], armour);
@@ -134,8 +135,8 @@ module chestV(dz) {
   translate([0, 10, 0]) rotate([90, 0, 0]) linear_extrude(height = 20)
     polygon([[-7, 21.8 + dz], [0, 18.4 + dz], [7, 21.8 + dz], [7, 27], [-7, 27]]);
 }
-color(gold) intersection() { blob([[[5.3, 4.6, 4.8], [0, -0.3, 19.4]], [[3.3, 3.1, 2.4], [-0.6, -0.6, 23.5]]]); chestV(-0.5); }
-color(armourHi) intersection() { blob([[[5.45, 4.75, 4.85], [0, -0.3, 19.4]], [[3.4, 3.2, 2.5], [-0.6, -0.6, 23.5]]]); chestV(0); }
+color(gold) intersection() { blob([[[5.3, 4.6, 4.8], [0, -0.3, 19.4]], [[3.3, 3.1, 2.4], [0, -0.6, 23.5]]]); chestV(-0.5); }
+color(armourHi) intersection() { blob([[[5.45, 4.75, 4.85], [0, -0.3, 19.4]], [[3.4, 3.2, 2.5], [0, -0.6, 23.5]]]); chestV(0); }
 // gold scroll emblem: a centre bar and two curls each side
 color(gold) {
   hull() { translate([0, -5.0, 18.9]) sphere(0.35, $fn = 8); translate([0, -4.95, 22.4]) sphere(0.45, $fn = 8); }
@@ -160,8 +161,7 @@ blob([[[4.6, 1.6, 3.0], [0, 3.4, 21.6]]], armourHi);
 color(gold) hull() { translate([-4.2, 4.1, 19.6]) sphere(0.3, $fn = 6); translate([4.2, 4.1, 19.6]) sphere(0.3, $fn = 6); }
 
 // ---------------- Arms and swords ----------------
-// near arm (+X): shoulder, elbow, hand; far arm (-X) the same
-NEAR_ARM = [[6.0, -0.6, 21.2], [7.4, -0.6, 16.4], [7.85, -2.4, 12.4]];
+// the far arm (-X): shoulder, elbow, hand; mirrored to +X
 FAR_ARM = [[-6.0, -0.6, 21.2], [-8.6, -0.4, 16.4], [-8.95, -2.05, 12.4]];
 module arm(a) {
   limb(a[0], a[1], 1.9, 1.7, armour);                                   // upper arm
@@ -170,14 +170,11 @@ module arm(a) {
   color(gold) translate(a[1] + (a[2] - a[1]) * 0.78) scale([1.6, 1.6, 0.5]) sphere(1, $fn = 14);   // gold cuff
   ell([1.55, 1.55, 1.45], a[2], armourDk);                               // gauntlet fist
 }
-arm(NEAR_ARM);
-arm(FAR_ARM);
+mirror_x() arm(FAR_ARM);
 
-// forearm fins pointing up, gold-edged
-NEAR_FIN = [[5.0, 13.6], [6.2, 13.4], [7.9, 19.6], [7.0, 18.6], [4.9, 15.2]];
+// forearm fins pointing up, gold-edged (the far one, mirrored)
 FAR_FIN = [[-8.4, 13.6], [-9.6, 13.8], [-9.8, 19.5], [-8.3, 17.2]];
-pp(-5) { plate(NEAR_FIN, 0.5, 0.15, gold, grow = 0.3); plate(NEAR_FIN, 0.8, 0.15, finC, grow = -0.15); }
-pp(3.4) { plate(FAR_FIN, 0.5, 0.15, gold, grow = 0.3); plate(FAR_FIN, 0.8, 0.15, finC, grow = -0.15); }
+mirror_x() pp(3.4) { plate(FAR_FIN, 0.5, 0.15, gold, grow = 0.3); plate(FAR_FIN, 0.8, 0.15, finC, grow = -0.15); }
 
 // a sword in its picture plane: the blade (gold rim, silver face, a gold vein), the crossguard and the hilt
 module sword(blade, vein, guard, grip) {
@@ -188,14 +185,11 @@ module sword(blade, vein, guard, grip) {
   color(gold) hull() { translate([grip[0][0], 0, grip[0][1]]) sphere(0.45, $fn = 10); translate([grip[1][0], 0, grip[1][1]]) sphere(0.4, $fn = 10); }
   color(gold) translate([grip[1][0], 0, grip[1][1]]) sphere(0.6, $fn = 10);   // pommel
 }
-NEAR_SW = [[-9.9, 0.5], [-4.0, 7.2], [2.1, 14.3], [3.6, 13.0], [4.6, 10.6], [4.4, 8.4], [-2.0, 4.2], [-9.4, 0.4]];
-NEAR_VEIN = [[-7.6, 1.8], [-4.4, 4.6], [-3.0, 4.8], [0.2, 8.2], [1.6, 8.2], [3.4, 10.6]];
-NEAR_GUARD = [[2.0, 15.0], [3.0, 15.0], [5.6, 9.4], [5.2, 8.2], [4.4, 8.6], [1.4, 14.2]];
-pp(-6) translate([0, 0, -0.6]) sword(NEAR_SW, NEAR_VEIN, NEAR_GUARD, [[3.8, 11.6], [7.0, 13.6]]);
 FAR_SW = [[-19.7, 1.2], [-15.5, 7.8], [-11.7, 14.3], [-10.4, 14.0], [-9.3, 12.0], [-9.2, 9.4], [-14.0, 5.0], [-19.2, 0.9]];
 FAR_VEIN = [[-18.2, 2.0], [-15.6, 4.6], [-14.6, 6.2], [-12.6, 7.6], [-11.6, 10.0], [-10.2, 11.6]];
 FAR_GUARD = [[-12.4, 14.9], [-11.6, 15.2], [-8.4, 9.0], [-8.8, 8.2], [-9.6, 8.6], [-12.6, 14.2]];
-pp(2.7) translate([0.4, 0, -0.9]) sword(FAR_SW, FAR_VEIN, FAR_GUARD, [[-10.4, 11.6], [-7.4, 13.4]]);
+// facing straight forward (the art's picture plane turned it), its grip at the hand
+mirror_x() translate([-0.4, -2.1, -0.9]) sword(FAR_SW, FAR_VEIN, FAR_GUARD, [[-10.4, 11.6], [-7.4, 13.4]]);
 
 // ---------------- Legs ----------------
 module leg() {
@@ -225,7 +219,7 @@ TAIL_UP = [[[1, 15.5, 2.2, 1.5], [4.5, 18.6, 1.4, 1.0], [6.4, 21.4, 0.3, 0.3]],
 TAIL_DOWN = [[[8, 11, 3.0, 1.7], [12.5, 8, 2.2, 1.3], [15, 5.5, 1.3, 0.8], [16.9, 3, 0.3, 0.3]],
              [[4, 10, 2.6, 1.6], [8, 7, 1.6, 1.0], [10.7, 3.5, 0.3, 0.3]],
              [[0, 10, 2.5, 1.6], [-0.5, 7, 1.5, 1.0], [-1.2, 4.5, 0.3, 0.3]]];
-translate([1, 4.6, 0]) rotate([0, 0, 11]) {
+translate([0, 4.6, 0]) rotate([0, 0, 90]) {
   tongue(TAIL_MAIN, teal, 14);
   tongue(streakOf(TAIL_MAIN, 0.35, 0.12, 0.3), cream, 12);
   for (f = TAIL_UP) { tongue(f, cream); tongue(streakOf(f, 0.35, 0.1, -0.3), teal, 10); }

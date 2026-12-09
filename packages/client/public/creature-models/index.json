@@ -470,17 +470,17 @@
     },
     "kygra": {
       "url": "kygra.rig.glb",
-      "bytes": 132064,
+      "bytes": 127160,
       "rig": true
     },
     "kykaiser": {
       "url": "kykaiser.rig.glb",
-      "bytes": 181216,
+      "bytes": 180964,
       "rig": true
     },
     "kykaiser_tenjin": {
       "url": "kykaiser_tenjin.rig.glb",
-      "bytes": 203792,
+      "bytes": 202548,
       "rig": true
     },
     "lawlander": {

@@ -1,4 +1,7 @@
 // Kykaiser: Kygra crowned. An upright armoured bird-dragon knight (sprite-match pass 2026-11-11).
+// Game stance (2026-12-09): the head looks straight ahead, the blades are the art's far blade mirrored on both sides
+// (held out and down) and the tail plume trails straight back along +Y; the art's turned head, one-up-one-down blades
+// and sideways tail are left to the clips.
 //
 // Checklist (front sheet, 40 units tall):
 // - Face (sheet x -8..0, z 24..33, turned about 15 deg to its own right): a gold beak-visor over the snout (tip at
@@ -10,13 +13,11 @@
 //   z 25..34, lighter streaks along them.
 // - Torso: narrow, upright; a navy breastplate with a gold V rim and a gold scroll emblem (x -5..0.5, z 18.5..22.5);
 //   a grey turtle-plate belly (x -5..0.8, z 10..18.3) with dark seams; big round pauldrons with gold rims.
-// - Wings are two broad blades on short arms: far blade from the far pauldron out to the tip at (-19.7, 8), its light
-//   cutting edge on the upper-left and a spiked guard at (-12, 21.5); near blade from the near shoulder down to the
-//   tip at (17.2, 4.7), light edge on the lower-left.
+// - Wings are two broad blades on short arms: the art's far blade from the pauldron out to the tip at (-19.7, 8), its
+//   light cutting edge on the upper edge and a spiked guard at (-12, 21.5), mirrored on both sides.
 // - Legs: thick blue thighs forward, knee guard spikes, navy digitigrade shins, splayed three-toed feet with white
 //   talons and a dewclaw; toes splay 30 deg outward (the near foot faces the viewer, the far one points left).
-// - Tail: a big feather plume swinging out to the creature's left (+X) and back, fronds up to z 25 and down to z 3,
-//   a curl at its tip (back sheet -21, 22); mostly hidden behind the near blade from the front.
+// - Tail: a big feather plume trailing back, fronds up to z 25 and down to z 3, a curl at its tip.
 // - Back: navy back armour with the pauldrons' gold arches, the mane's back, the tail plume root over the hips.
 include <lib.scad>
 
@@ -45,8 +46,7 @@ module tongue(pts, c, fn = 14) {
 function streakOf(pts, k = 0.3, d = 0.12, up = 0.15) = [for (p = pts) [p[0], p[1] + p[2] * up, p[2] * k, p[3] + d]];
 
 // ---------------- Head ----------------
-H = [-2.2, -1.2, 28.5];
-HEAD_YAW = -15;
+H = [0, -1.2, 28.5];   // game stance: the head looks straight ahead (the art turns it 15 deg)
 
 // the mane's tongues in the head's sagittal plane: [y (back), z, half-height, half-thickness]
 MANE1 = [[0.8, 6.6, 2.8, 2.1], [2.5, 8.6, 2.4, 2.0], [8, 7.8, 2.1, 1.7], [12.8, 5.6, 1.6, 1.3], [16.4, 3.4, 0.95, 0.8], [19.8, 3.1, 0.45, 0.4]];
@@ -56,7 +56,7 @@ MANE4 = [[3.5, -0.5, 1.5, 1.4], [8.5, -2.0, 1.3, 1.1], [12.8, -3.7, 0.9, 0.8], [
 MANE_SIDE = [[0, 3.5, 1.8, 0.9], [5, 3.2, 1.6, 0.8], [10, 1.6, 1.2, 0.65], [14.5, -0.4, 0.7, 0.45], [17, -1.0, 0.3, 0.25]];
 
 module head() {
-  translate(H) rotate([0, 0, HEAD_YAW]) {
+  translate(H) {
     // skull and face
     blob([[[3.1, 3.3, 3.0], [0, 0.4, 0.4]], [[2.3, 2.4, 1.9], [0, -2.4, -1.0]]], blue);
     // dark band under the brow round the eyes
@@ -103,7 +103,7 @@ module head() {
 head();
 
 // neck
-limb([-0.8, -0.6, 22.5], [-1.9, -1.4, 26.5], 2.5, 2.3, blue);
+limb([0, -0.6, 22.5], [0, -1.4, 26.5], 2.5, 2.3, blue);
 
 // ---------------- Torso ----------------
 blob([[[4.3, 3.9, 4.2], [0, -0.4, 12.6]], [[5.0, 4.3, 4.6], [0, -0.3, 19.2]]], blue);
@@ -125,8 +125,8 @@ module chestV(dz) {
   translate([0, 10, 0]) rotate([90, 0, 0]) linear_extrude(height = 20)
     polygon([[-7, 21.8 + dz], [0, 18.4 + dz], [7, 21.8 + dz], [7, 27], [-7, 27]]);
 }
-color(gold) intersection() { blob([[[5.3, 4.6, 4.8], [0, -0.3, 19.4]], [[3.3, 3.1, 2.4], [-0.6, -0.6, 23.5]]]); chestV(-0.5); }
-color(navy) intersection() { blob([[[5.45, 4.75, 4.85], [0, -0.3, 19.4]], [[3.4, 3.2, 2.5], [-0.6, -0.6, 23.5]]]); chestV(0); }
+color(gold) intersection() { blob([[[5.3, 4.6, 4.8], [0, -0.3, 19.4]], [[3.3, 3.1, 2.4], [0, -0.6, 23.5]]]); chestV(-0.5); }
+color(navy) intersection() { blob([[[5.45, 4.75, 4.85], [0, -0.3, 19.4]], [[3.4, 3.2, 2.5], [0, -0.6, 23.5]]]); chestV(0); }
 // gold scroll emblem: a centre bar and two curls each side
 color(gold) {
   hull() { translate([0, -5.0, 18.9]) sphere(0.35, $fn = 8); translate([0, -4.95, 22.4]) sphere(0.45, $fn = 8); }
@@ -152,8 +152,8 @@ color(gold) hull() { translate([-4.2, 4.1, 19.6]) sphere(0.3, $fn = 6); translat
 
 // ---------------- Arms and blades ----------------
 // short navy arms from the shoulders to the blade hilts
-limb([-6.0, -0.6, 21.2], [-8.0, -1.15, 18.4], 1.6, 1.4, navy);
-limb([6.0, -0.6, 21.2], [6.9, -2.95, 17.4], 1.6, 1.4, navy);
+HILT = [7.8, -1.6, 17.8];
+mirror_x() limb([6.0, -0.6, 21.2], HILT, 1.6, 1.4, navy);
 
 FAR_BLADE = [[-12.1, 21.5], [-11.3, 20.5], [-10.7, 20.7], [-10.1, 20.0], [-8.8, 20.1], [-6.5, 18.3], [-7.0, 16.5],
              [-8.4, 15.0], [-8.4, 13.0], [-9.6, 13.0], [-11.7, 11.5], [-14.0, 10.0], [-16.6, 9.0], [-18.5, 8.0],
@@ -163,22 +163,14 @@ FAR_EDGE = [[-12.1, 21.5], [-11.3, 20.5], [-10.7, 20.7], [-10.1, 20.0], [-10.6, 
             [-15.4, 14.2], [-17.4, 11.6], [-18.6, 9.4], [-19.0, 8.0], [-19.6, 7.6], [-19.9, 8.3], [-19.7, 9.4],
             [-18.5, 11.5], [-17.0, 13.5], [-15.0, 15.4], [-13.4, 17.2], [-12.6, 18.6]];
 FAR_SPUR = [[-8.4, 15.0], [-8.3, 13.0], [-9.8, 12.6], [-10.6, 13.6]];
-NEAR_BLADE = [[7.6, 22.4], [8.0, 20.5], [7.2, 19.2], [10.5, 15.0], [13.5, 11.0], [16.0, 7.5], [17.4, 4.6], [16.6, 4.6],
-              [13.5, 6.6], [10.5, 9.2], [7.0, 12.4], [4.4, 14.6], [2.7, 15.3], [3.4, 16.8], [4.6, 18.4], [6.3, 19.6]];
-NEAR_EDGE = [[2.7, 15.3], [4.4, 14.6], [7.0, 12.4], [10.5, 9.2], [13.5, 6.6], [16.6, 4.6], [17.4, 4.6], [16.6, 5.7],
-             [13.8, 7.8], [10.8, 10.4], [7.4, 13.4], [4.6, 15.8], [3.4, 16.5]];
-NEAR_SPUR = [[7.2, 19.2], [7.6, 22.4], [8.0, 20.5]];
-// far blade: in the picture plane 3 units behind (its hilt at the far shoulder)
-pp(3) {
+// Game stance: the art's far blade (held out and down, the spiked guard at its hilt) on both sides, mirrored: its
+// hilt (sheet (-8, 17)) at the hand, the blade facing forward and turned a little out.
+BLADE_TURN = 10;
+module bladeFrame() { translate(HILT) rotate([0, 0, BLADE_TURN]) mirror([1, 0, 0]) translate([8, 0, -17]) children(); }
+mirror_x() bladeFrame() {
   plate(FAR_BLADE, 0.9, 0.2, navyMid, grow = 0.3);
   plate(FAR_EDGE, 1.15, 0.15, edgeC, grow = 0.3);
   plate(FAR_SPUR, 1.1, 0.15, edgeC, grow = 0.3);
-}
-// near blade: 6 units in front of the picture plane, hanging past the near leg
-pp(-6) {
-  plate(NEAR_BLADE, 0.9, 0.2, navyMid, grow = 0.3);
-  plate(NEAR_EDGE, 1.15, 0.15, edgeC, grow = 0.3);
-  plate(NEAR_SPUR, 1.1, 0.15, edgeC, grow = 0.3);
 }
 
 // ---------------- Legs ----------------
@@ -200,7 +192,8 @@ module leg() {
 mirror_x() leg();
 
 // ---------------- Tail ----------------
-// a big feather plume in a plane swung 11 deg back from the XZ plane, rooted over the hips; fronds [u, z, w, th]
+// a big feather plume in the creature's middle plane, rooted over the hips and trailing straight back along +Y (the
+// art swings it out to the side); fronds [u, z, w, th]
 TAIL_MAIN = [[-3, 12, 4.5, 2.6], [3, 14, 5.5, 2.6], [9, 15.5, 5.0, 2.3], [14, 17.6, 3.2, 1.8], [17.3, 20.0, 1.8, 1.2], [19.9, 21.9, 0.5, 0.4]];
 TAIL_UP = [[[1, 15.5, 2.2, 1.5], [4.5, 18.6, 1.4, 1.0], [6.4, 21.4, 0.3, 0.3]],
            [[5, 17.5, 2.2, 1.4], [9.7, 21.4, 1.4, 1.0], [12.3, 25.1, 0.35, 0.3]],
@@ -208,7 +201,7 @@ TAIL_UP = [[[1, 15.5, 2.2, 1.5], [4.5, 18.6, 1.4, 1.0], [6.4, 21.4, 0.3, 0.3]],
 TAIL_DOWN = [[[8, 11, 3.0, 1.7], [12.5, 8, 2.2, 1.3], [15, 5.5, 1.3, 0.8], [16.9, 3, 0.3, 0.3]],
              [[4, 10, 2.6, 1.6], [8, 7, 1.6, 1.0], [10.7, 3.5, 0.3, 0.3]],
              [[0, 10, 2.5, 1.6], [-0.5, 7, 1.5, 1.0], [-1.2, 4.5, 0.3, 0.3]]];
-translate([1, 4.6, 0]) rotate([0, 0, 11]) {
+translate([0, 4.6, 0]) rotate([0, 0, 90]) {
   tongue(TAIL_MAIN, blueMid, 18);
   tongue(streakOf(TAIL_MAIN, 0.25, 0.12, 0.3), streak, 12);
   for (f = TAIL_UP) { tongue(f, blue); tongue(streakOf(f, 0.32, 0.1, 0.45), edgeC, 10); }

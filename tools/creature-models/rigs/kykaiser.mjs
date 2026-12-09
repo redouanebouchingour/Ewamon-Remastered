@@ -1,13 +1,14 @@
 // Kykaiser's rig: an upright armoured bird-dragon knight with no hands; its wings are two broad blades on short arms
 // (wingL / wingR, the template's wing layer), a swept-back mane on the head and a big feather-plume tail. Numbers are
-// scad/kykaiser.scad's (sprite-match remodel 2026-11-11); the head block is translate(H) rotate([0, 0, -15]).
+// scad/kykaiser.scad's (sprite-match remodel 2026-11-11, game stance 2026-12-09: the head looks straight ahead, the
+// blades are mirrored, the tail trails back along +Y).
 import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, plate, ppFrame, spike } from './lib/biped.mjs';
+import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, plate, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { subFrame } from './lib/geo.mjs';
 
-const H = [-2.2, -1.2, 28.5];
-export const HEAD = subFrame(H, [0, 0, -15]);
+const H = [0, -1.2, 28.5];
+export const HEAD = subFrame(H);
 const eyeL = { side: 'L', at: [1.5, -3.75, -0.5], size: 0.75, yaw: 22, frame: HEAD };
 export const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.08, 0.14, 0.3] });
 
@@ -38,16 +39,18 @@ const headT = inFrame(HEAD, any(
   ...MANE.map((t) => tongueT(t, sagittal())), mx(tongueT(MANE_SIDE, sagittal(1.9))),
 ));
 
-// ---- blades: far one (wingR) in pp(3), near one (wingL) in pp(-6), each on a short arm from the shoulder
+// ---- blades: the art's far blade on both sides (+X numbers, mirrored by pick()), each on a short arm from the
+// shoulder; scad bladeFrame(): translate(HILT) rotate([0, 0, 10]) mirror([1, 0, 0]) translate([8, 0, -17])
+const HILT = [7.8, -1.6, 17.8];
+const BF = subFrame(HILT, [0, 0, 10]);
+const BLADE_F = { local: (c) => { const q = BF.local(c); return [-q[0] - 8, q[1], q[2] + 17]; } };
 const FAR_BLADE = [[-12.1, 21.5], [-10.1, 20.0], [-8.8, 20.1], [-6.5, 18.3], [-8.4, 15.0], [-8.4, 13.0], [-11.7, 11.5],
   [-16.6, 9.0], [-19.6, 7.6], [-19.9, 8.3], [-18.5, 11.5], [-15.0, 15.4], [-12.6, 18.6]];
-const NEAR_BLADE = [[7.6, 22.4], [8.0, 20.5], [7.2, 19.2], [13.5, 11.0], [17.4, 4.6], [16.6, 4.6], [10.5, 9.2], [4.4, 14.6],
-  [2.7, 15.3], [4.6, 18.4], [6.3, 19.6]];
-const wingRT = any(limb([-6.0, -0.6, 21.2], [-8.0, -1.15, 18.4], 1.6, 1.4), plate(FAR_BLADE, 1.15, ppFrame(3)));
-const wingLT = any(limb([6.0, -0.6, 21.2], [6.9, -2.95, 17.4], 1.6, 1.4), plate(NEAR_BLADE, 1.15, ppFrame(-6)));
+const wingT = any(limb([6.0, -0.6, 21.2], HILT, 1.6, 1.4), plate(FAR_BLADE, 1.15, BLADE_F));
 
-// ---- the tail plume: translate([1, 4.6, 0]) rotate([0, 0, 11]); its tongues spread over three joints by u
-const TAIL = subFrame([1, 4.6, 0], [0, 0, 11]);
+// ---- the tail plume: translate([0, 4.6, 0]) rotate([0, 0, 90]) (u runs back along +Y); its tongues spread over
+// three joints by u
+const TAIL = subFrame([0, 4.6, 0], [0, 0, 90]);
 const TAIL_FRONDS = [
   [[-3, 12, 4.5], [3, 14, 5.5], [9, 15.5, 5.0], [14, 17.6, 3.2], [17.3, 20.0, 1.8], [19.9, 21.9, 0.5]],
   [[1, 15.5, 2.2], [4.5, 18.6, 1.4], [6.4, 21.4, 0.3]],
@@ -68,7 +71,7 @@ export const joints = [
   { name: 'legL', parent: 'root', at: [4.3, -2.2, 12.4] },
   { name: 'legR', parent: 'root', at: [-4.3, -2.2, 12.4] },
   { name: 'body', parent: 'root', at: [0, -0.4, 11] },
-  { name: 'head', parent: 'body', at: [-1.5, -1.1, 25.6] },
+  { name: 'head', parent: 'body', at: [0, -1.1, 25.6] },
   { name: 'wingL', parent: 'body', at: [6.0, -0.6, 21.2] },
   { name: 'wingR', parent: 'body', at: [-6.0, -0.6, 21.2] },
   { name: 'tail1', parent: 'body', at: TW(0, 12.5) },
@@ -85,12 +88,11 @@ const legT = any(ell([3.4, 3.6, 4.2], [4.3, -2.2, 12.4]), limb([4.5, -2.6, 11.0]
   ...TOES.map((d) => limb([6.9, -1.3, 1.1], [6.9 + d[0] * 4.1, -1.3 + d[1] * 4.1, 0.6], 0.95, 0.6)));
 
 export const parts = [
-  ['body', any(blob([[[4.3, 3.9, 4.2], [0, -0.4, 12.6]], [[5.0, 4.3, 4.6], [0, -0.3, 19.2]]]), ell([3.3, 3.1, 2.4], [-0.6, -0.6, 23.5]),
-    limb([-0.8, -0.6, 22.5], [-1.9, -1.4, 26.5], 2.5, 2.3), mx(ell([3.75, 3.65, 3.05], [5.2, -0.2, 22.6])), ell([4.6, 1.6, 3.0], [0, 3.4, 21.6]),
+  ['body', any(blob([[[4.3, 3.9, 4.2], [0, -0.4, 12.6]], [[5.0, 4.3, 4.6], [0, -0.3, 19.2]]]), ell([3.3, 3.1, 2.4], [0, -0.6, 23.5]),
+    limb([0, -0.6, 22.5], [0, -1.4, 26.5], 2.5, 2.3), mx(ell([3.75, 3.65, 3.05], [5.2, -0.2, 22.6])), ell([4.6, 1.6, 3.0], [0, 3.4, 21.6]),
     limb([0, -5.0, 18.9], [0, -4.95, 22.4], 0.6), limb([-2.6, -5, 20.6], [2.6, -5, 20.6], 0.9))],
   ['head', headT],
-  ['wingL', wingLT],
-  ['wingR', wingRT],
+  ['wing*', wingT],
   ['leg*', legT],
   ...tailParts,
 ];
