@@ -1,51 +1,81 @@
-// Mossling's rig: a sleepy little tortoise under a high mossy shell (the body, seedlings and all), stubby mud-caked legs,
-// leaf ears on its head and a pointed tail. The clods of earth ride the root. Numbers are scad/mossling.scad's.
+// Mossling's rig: a sleepy little tortoise under a tall mossy shell (the body, moss, seedlings and plastron), a round
+// head on a neck that can pull back into the shell, two leaf clusters on its cheeks as ears, four sprawling flipper
+// legs with muddy pads and a little tail. Numbers are scad/mossling.scad's, less its ground shift (GROUND 2.2).
+// The head is built turned 8 degrees (HY); its painted eyes sit symmetric in that frame (H below).
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, ell, limb, petal, pick, spike } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { ellD, fold, isAny, near } from './lib/geo.mjs';
+import { ell, limb, pick } from './lib/biped.mjs';
+import { blinks, eyeKit } from './lib/face.mjs';
+import { isAny, near, subFrame } from './lib/geo.mjs';
 import { quadrupedClips } from './lib/quadruped.mjs';
 
-const SHELL = [[0.2, 0.42, 0.16], [0.33, 0.58, 0.22], [0.5, 0.72, 0.28], [0.45, 0.32, 0.2]];
-const LEAF = [0.42, 0.7, 0.24];
-const MUD = [0.42, 0.3, 0.2];
-const CLODS = [[-14, -14, 0.5], [13, -15, 0.5], [-15, 12, 0.5]];
+const G = 2.2;
+const down = (p) => [p[0], p[1], p[2] - G];
+const SHELL = [[0.3, 0.43, 0.25], [0.2, 0.29, 0.22], [0.09, 0.12, 0.07], [0.7, 0.81, 0.44], [0.52, 0.45, 0.3],
+  [0.18, 0.22, 0.15]];   // ... and the shell's dark underside
+const LEAVES = [[0.45, 0.6, 0.27], [0.52, 0.61, 0.32]];   // leafC, moss: seedlings on the shell, the cheek leaves
+const MUD = [[0.45, 0.36, 0.25], [0.33, 0.26, 0.17]];
+const CREAM = [0.92, 0.88, 0.72];
+const SKIN = [0.46, 0.59, 0.28];
+const FACE = [[0.33, 0.44, 0.24], [0.55, 0.66, 0.34], [0.06, 0.07, 0.04], [0.45, 0.33, 0.2], [0.1, 0.08, 0.06]];
 
-const eyeL = { side: 'L', at: [3.2, -22.2, 9.4], size: 1.7, yaw: 25, flat: 0.6 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.48, 0.6, 0.33] });
+const HC = down([-1.1, -19, 16.6]);
+const HR = [8.2, 6.8, 7];
+const H = subFrame(HC, [0, 0, 8]);
+
+// The painted eyes: the near one (L) and the far one (R) on the head at local (+-5.1, -5.05), lids flush (flat 0).
+const face = eyeKit({
+  eyes: [
+    { side: 'L', at: [4.42, -4.17, 0.2], size: 2.3, yaw: 39.5, flat: 0, frame: H },
+    { side: 'R', at: [-4.3, -4.25, 0], size: 2.0, yaw: -37.9, flat: 0, frame: H },
+  ],
+  skin: SKIN,
+});
+
+// Legs: shoulder, knee, foot pad (scad leg() calls).
+const LEGS = {
+  legFL: [[6, -9, 11], [12, -12.5, 8], [17, -15, 3.8]],
+  legFR: [[-6, -9, 11], [-11.5, -11.5, 8], [-14.5, -13, 4]],
+  legBL: [[12, 9, 11], [15.5, 10.5, 8], [17.5, 11, 4]],
+  legBR: [[-12, 9, 11], [-15, 10.5, 8], [-16, 11.5, 4]],
+};
+const legT = ([S, Kn, F]) => (c) => Math.min(limb(down(S), down(Kn), 4.6, 4.2)(c), limb(down(Kn), down(F), 4.2, 5)(c));
+
+const EAR_L = [4.8, -16.7, 14.7];   // the near cheek leaves' base, pp(HD - 1)
+const EAR_R = [-7.35, -20.9, 15.2]; // the far ones, pp(HD + 1.5)
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legFL', parent: 'root', at: [10, -9, 5] },
-  { name: 'legFR', parent: 'root', at: [-10, -9, 5] },
-  { name: 'legBL', parent: 'root', at: [10, 9, 5] },
-  { name: 'legBR', parent: 'root', at: [-10, 9, 5] },
-  { name: 'body', parent: 'root', at: [0, 0, 5] },
-  { name: 'head', parent: 'body', at: [0, -12, 7] },
-  { name: 'earL', parent: 'head', at: [5.5, -17, 9.8] },
-  { name: 'earR', parent: 'head', at: [-5.5, -17, 9.8] },
-  { name: 'tail1', parent: 'body', at: [0, 15, 5.5] },
+  ...Object.entries(LEGS).map(([name, l]) => ({ name, parent: 'root', at: down(l[0]) })),
+  { name: 'body', parent: 'root', at: [0, 2, 8.8] },
+  { name: 'head', parent: 'body', at: down([-0.5, -8, 12]) },
+  { name: 'earL', parent: 'head', at: EAR_L },
+  { name: 'earR', parent: 'head', at: EAR_R },
+  { name: 'tail1', parent: 'body', at: down([0, 23, 11]) },
   ...face.joints,
 ];
 
-const legT = (y) => any(limb([10, y, 5], [12, y, 1.6], 3, 2.8), ell([3.1, 3.3, 1.2], [12, y, 0.9]), ell([1.2, 1.2, 1], [12.4, y - 2.5, 3]));
 const parts = [
-  ['legF*', legT(-9)],
-  ['legB*', legT(9)],
-  ['head', any(ell([7, 6, 5.6], [0, -17, 8.5]), ell([5.4, 4.2, 4], [0, -20.5, 7.6]), limb([0, -12, 7], [0, -16, 8], 4.6, 5))],
-  ['tail1', spike([0, 16, 5.5], [0, 4, -1.5], 1.6)],
+  ...Object.entries(LEGS).map(([name, l]) => [name, legT(l)]),
+  ['head', (c) => Math.min(ell(HR, HC)(c), limb(down([-0.5, -8, 12]), down([-1, -16, 15.5]), 4.8, 5.4)(c))],
+  ['tail1', limb(down([0, 23, 11]), down([0, 27, 9]), 1.5, 0.4)],
 ];
-const ear = (f) => Math.min(petal([3.4, 0.7, 2], [7.6, -17, 9.5], [0, -15, -25])(f), petal([2.6, 0.6, 1.5], [6.6, -15, 12], [0, -40, 10])(f));
+const legOf = (c) => `leg${c[1] < 0 ? 'F' : 'B'}${c[0] >= 0 ? 'L' : 'R'}`;
 
 function assign(c, rgb) {
-  const S = c[0] >= 0 ? 'L' : 'R';
-  if (isAny(rgb, SHELL, 0.012)) return 'body';
-  if (near(rgb, MUD, 0.012)) return CLODS.some((p) => ellD(c, [1.5, 1.5, 1.2], p) < 1) ? 'root' : `leg${c[1] < 0 ? 'F' : 'B'}${S}`;
-  if (near(rgb, LEAF, 0.03)) return c[1] < -12 && c[2] < 14 && ear(fold(c)) < 2 ? `ear${S}` : 'body';
+  if (isAny(rgb, SHELL, 0.02)) return 'body';
+  if (isAny(rgb, LEAVES, 0.02)) {
+    const dL = Math.hypot(...EAR_L.map((v, i) => c[i] - v));
+    const dR = Math.hypot(...EAR_R.map((v, i) => c[i] - v));
+    return Math.min(dL, dR) < 4.6 ? (dL < dR ? 'earL' : 'earR') : 'body';
+  }
+  if (isAny(rgb, MUD, 0.02)) return legOf(c);
+  if (near(rgb, CREAM, 0.03)) return c[2] > 8 ? 'head' : legOf(c);   // the eyes' whites, the claws
+  if (isAny(rgb, FACE, 0.02)) return 'head';
+  if (c[1] > 20 && Math.abs(c[0]) < 4) return 'tail1';
   return pick(c, parts);
 }
 
-const clips = quadrupedClips({ face, tail: ['tail1'], hipH: 5, stride: 10 });
+const clips = quadrupedClips({ face, tail: ['tail1'], hipH: 8.8, stride: 10 });
 
 // fidget: pulls its head into the shell for a nap, then peeks out again
 clips.idle_tuck = {
