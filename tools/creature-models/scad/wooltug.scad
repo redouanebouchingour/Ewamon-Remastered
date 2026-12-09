@@ -1,71 +1,121 @@
-// Wooltug: Mufflo grown into a sturdy shaggy sheep: a heavy tan-cream fleece on longer legs with dark hooves, a long
-// sleepy face under a wool fringe, short curved grey horns and a bell on a leather collar.
+// Wooltug: Mufflo grown into a sturdy shaggy ram.
+// Checklist (front sheet, 40 units tall):
+// - body: a heavy tan-cream fleece, sheet x -17..18, z 5..31, a lumpy shaggy outline (pillows, not beads); legs:
+//   four, longer, tan-pink with dark brown hooves, splayed in a stride: x -15 (far front, forward), 4, -0.5, 15.5.
+// - head: upper left, x -19..6, z 20..40, turned to the viewer's left a little: a long pale face (x -14..-3,
+//   z 20.4..30.8, the muzzle narrowing low on the left) framed by wool: a hood with fringe over the brow, a ruff.
+//   The face is a broad flat shield (x -14..-4.5 at the eyes, the chin x -12..-8.6 at z 20.6) set in the hood.
+//   Two stern half-lidded black eyes, the lids sloping down to the nose: near (-6.5..-4.3, 27.6..29.2, a glint on its
+//   left), far (-13.3..-12.4, 27.5..29.2) a narrow slit at the face's edge, a glint on its left; fringe locks hang
+//   to z 29.5..30.4 just over them. A pink-brown nose triangle with two black nostrils (-12.6 / -10.6, 24.2), a line
+//   down to the flat mouth (x -13..-9.7, z 22.2).
+// - ears: horizontal, tan with a pink-brown inside: far (x -19..-15, z 28.6..30.6), near (x -1.5..4.5, z 27.5..31).
+// - horns: short grey ram horns: near one arching up and out back (x -5..5.5, z 33..37.6), far one a hook up
+//   (x -15.6..-13, z 35..39.7).
+// - collar: a brown leather strap across the throat (x -11 z 18.5 to x -2 z 21), a bronze-brown bell hanging at the
+//   front (x -11..-7, z 11.8..16.8).
+// - back: the stubby tail hanging at the back (back sheet x -12..-7, z 15..26).
 include <lib.scad>
 
-wool = [0.93, 0.83, 0.64];
-woolShade = [0.85, 0.73, 0.54];
-face = [0.96, 0.82, 0.7];
-nose = [0.85, 0.6, 0.55];
-horn = [0.45, 0.43, 0.4];
-hornHi = [0.6, 0.58, 0.55];
-leg = [0.88, 0.72, 0.62];
-hoof = [0.32, 0.24, 0.18];
-leather = [0.55, 0.36, 0.2];
-bell = [0.72, 0.52, 0.28];
+wool = [0.86, 0.71, 0.53];
+woolHi = [0.95, 0.87, 0.73];
+face = [0.96, 0.87, 0.77];
+muzzle = [0.9, 0.76, 0.68];
+nose = [0.72, 0.45, 0.38];
+ink = [0.08, 0.05, 0.04];
+earC = [0.85, 0.69, 0.51];
+earIn = [0.74, 0.52, 0.44];
+horn = [0.5, 0.47, 0.43];
+hornHi = [0.66, 0.63, 0.59];
+leg = [0.86, 0.7, 0.6];
+hoof = [0.4, 0.3, 0.23];
+leather = [0.5, 0.32, 0.19];
+bell = [0.68, 0.46, 0.27];
+bellDk = [0.36, 0.23, 0.14];
 
-module puffs(r, c, rows, col) {
+// Soft pillows of wool over an ellipsoid shell (radii r, centre c), rows of [azimuth, elevation, size].
+module pillows(r, c, rows, col, f = 0.62) {
   for (p = rows) {
     az = p[0]; el = p[1];
     color(col) translate(c + [r[0] * cos(el) * cos(az), r[1] * cos(el) * sin(az), r[2] * sin(el)])
-      rotate([0, 90 - el, az]) scale([1, 1, 0.55]) sphere(p[2], $fn = 14);
+      rotate([0, 90 - el, az]) scale([1, 1, f]) sphere(p[2], $fn = 18);
   }
 }
-function shell(n, els, s, off = 0) = [for (e = els) for (i = [0 : n - 1]) [i * 360 / n + off, e, s]];
+function ring(n, el, s, off = 0) = [for (i = [0 : n - 1]) [i * 360 / n + off, el, s]];
 
-// Fleece body: longer and heavier than Mufflo's.
-bc = [0, 3, 16];
-br = [11.5, 15, 9.5];
-ell(br, bc, wool);
-puffs(br * 0.97, bc, shell(10, [-25, 10], 5), woolShade);
-puffs(br * 0.97, bc, shell(8, [42], 5, 22), wool);
-puffs(br * 0.97, bc, [[0, 80, 5.5]], woolShade);
-// Wool hanging down over the legs.
-mirror_x() for (y = [-8, 0, 9]) color(woolShade) translate([8.5, y, 8]) scale([1, 1, 1.4]) sphere(3.4, $fn = 14);
+// Fleece body.
+BC = [0, 2, 16.5];
+BR = [15.5, 19, 13.2];
+color(wool) translate(BC) scale(BR) sphere(1, $fn = 40);
+pillows(BR * 0.82, BC, ring(10, -30, 6.5), wool, 0.6);
+pillows(BR * 0.82, BC, concat(ring(8, 6, 7.2, 22), ring(5, 42, 7.5, 5)), woolHi, 0.6);
 
-// Legs: longer, with dark hooves.
-mirror_x() for (y = [-7, 10]) {
-  limb([5.5, y, 9], [5.8, y - 0.5, 2.2], 1.9, 1.5, leg);
-  color(hoof) translate([5.8, y - 0.8, 0]) cylinder(h = 2.4, r1 = 2.1, r2 = 1.7, $fn = 16);
+// Legs: longer, splayed in a stride, dark hooves.
+LEGS = [[9, -11, 9.4, -10], [-9, -11, 9.8, -14], [9, 11, 9.6, 12], [-9, 11, 9.4, 9.5]];   // [x, y top, x foot, y foot]
+for (l = LEGS) {
+  s = sign(l[0]);
+  limb([l[0], l[1], 8.5], [s * l[2], l[3], 2.6], 2.5, 2, leg);
+  color(hoof) translate([s * l[2], l[3] - 0.3, 0]) cylinder(h = 2.6, r1 = 2.4, r2 = 2.1, $fn = 16);
 }
 
-// Head: a long, sleepy face pushed forward.
-blob([[[5.4, 5, 5.4], [0, -13, 24]], [[3.6, 3, 3], [0, -17.5, 20.8]]], face);
-mirror_x() ell([0.8, 0.5, 0.6], [1.2, -20.2, 21.4], nose);
-color([0.4, 0.25, 0.22]) translate([0, -20, 19.6]) scale([1.5, 0.4, 0.3]) sphere(1, $fn = 12);
-// Half-lidded eyes with a heavy lid.
-mirror_x() {
-  eye([3, -17, 25], 1.3, iris = [0.2, 0.14, 0.1], pupil = [0.06, 0.04, 0.04], yaw = -22, flat = 0.6);
-  color(face) translate([3, -17.1, 25.6]) rotate([0, 0, -22]) scale([1.7, 0.95, 0.9]) sphere(1, $fn = 14);
-}
-// Fringe of wool over the brow.
-for (p = [[0, -14.6, 29, 3], [-3.6, -14, 28.4, 2.6], [3.6, -14, 28.4, 2.6], [0, -11, 30.4, 3.2],
-          [-3.4, -10, 29.4, 2.8], [3.4, -10, 29.4, 2.8], [-1.8, -16.2, 27.6, 1.8], [1.8, -16.2, 27.6, 1.8],
-          [0, -8, 26.5, 4.2], [-5.4, -12, 26, 2.2], [5.4, -12, 26, 2.2]])
-  color(wool) translate([p[0], p[1], p[2]]) sphere(p[3], $fn = 16);
-// Ears out to the sides.
-mirror_x() petal([3, 1.3, 1.2], [7.4, -12.4, 25], [0, 15, 15], face);
-// Short horns curling back and out from the sides of the crown.
-mirror_x() {
-  chain([[4.2, -12, 28.4], [7.4, -11.4, 30.6], [10.2, -9, 30], [10.8, -7.8, 27.4], [9.6, -9.4, 25.6]],
-        [1.7, 1.5, 1.2, 0.9, 0.5], horn);
-  chain([[5, -12.4, 29.6], [7.4, -11.9, 31.2]], [0.6, 0.5], hornHi);
+// Head: built in its own frame (facing -Y), turned a little to the creature's right.
+HC = [0, -12, 27];
+HT = -12;
+HS = 1.12;
+EYE = [4.4, -4.3, 1.25];
+// fringe locks over the brow: [x, bottom z] in the head block
+FRINGE = [[-4.4, 2.3], [-1.4, 2.4], [1.6, 3.1], [4.6, 3.3]];
+CROWN = [[0, -2, 9.4], [0, 2.6, 9.8], [0, 6.4, 7.6], [4.6, 2.6, 8.4], [-4.6, 2.6, 8.4]];
+HORN = [[5, -3, 6.5], [7, -2.6, 9.6], [9.6, -1.4, 10.2], [12.4, 0, 8.4]];
+translate(HC) rotate([0, 0, HT]) scale(HS) {
+  // wool: the hood, the ruff round the face, locks of fringe hanging over the brow and down the cheeks
+  ell([7.4, 7.2, 6.4], [0, 1.6, 4.4], woolHi);
+  ell([8, 6.6, 8.6], [0, 1.8, -3.4], wool);
+  for (l = CROWN) color(woolHi) translate(l) scale([3.2, 3, 1.6]) sphere(1, $fn = 16);
+  // the leather collar: a band of the ruff's own shape a little proud of it, across the throat
+  color(leather) intersection() {
+    ell([8.7, 7.3, 9.3], [0, 1.8, -3.4]);
+    translate([-10, -10, -7.9]) cube([20, 20, 1.8]);
+  }
+  for (l = FRINGE) color(woolHi) translate([l[0], -4.9 + 0.075 * l[0] * l[0], l[1] + 1.8]) rotate([0, 0, 1.2 * l[0]]) scale([2.3, 0.9, 1.8]) sphere(1, $fn = 16);
+  mirror_x() color(woolHi) translate([7.4, -1.2, -2.2]) scale([1.5, 2.4, 4]) sphere(1, $fn = 18);   // cheek locks
+  // the broad pale face: a flat shield, wide at the eyes, narrowing to a short muzzle and chin
+  color(face) hull() {
+    translate([0, -2.6, 1.0]) scale([5.6, 3, 3.4]) sphere(1, $fn = 28);
+    translate([0, -4.9, -3.6]) scale([3.2, 2.5, 2.4]) sphere(1, $fn = 24);
+  }
+  // the nose: a pink-brown triangle with two black nostrils, a line down to the flat mouth
+  color([nose[0], nose[1], nose[2], NOGLOW]) hull() {
+    translate([0, -7.15, -2.95]) scale([0.5, 0.35, 0.45]) sphere(1, $fn = 10);
+    translate([0, -6.95, -2.2]) scale([1.3, 0.35, 0.3]) sphere(1, $fn = 10);
+  }
+  mirror_x() color(ink) translate([1.25, -6.95, -2.2]) scale([0.36, 0.3, 0.36]) sphere(1, $fn = 10);
+  color(ink) hull() { translate([0, -7.25, -3.1]) sphere(0.22, $fn = 8); translate([0, -7.25, -4.2]) sphere(0.22, $fn = 8); }
+  color(ink) hull() { translate([-1.6, -7.05, -4.3]) sphere(0.26, $fn = 8); translate([1.6, -7.05, -4.3]) sphere(0.26, $fn = 8); }
+  // stern half-lidded black eyes, the lids sloping down to the nose, a glint on each
+  mirror_x() eye(EYE, 1.0, iris = ink, sclera = ink, pupil = ink, yaw = 22, flat = 0.5, lid = 0.38, lid_tilt = 16,
+      lid_c = face, shine = false);
+  // stern brows: a dark stroke along each lid edge, sloping down towards the nose
+  mirror_x() color(ink) hull() { translate([2.9, -5.25, 2.0]) sphere(0.24, $fn = 8); translate([5.6, -4.1, 2.75]) sphere(0.24, $fn = 8); }
+  color("white") translate([4.3, -5.3, 1.3]) sphere(0.27, $fn = 8);
+  color("white") translate([-5.1, -4.95, 1.3]) sphere(0.27, $fn = 8);
+  // ears out to the sides, a pink-brown inside: the near one level, the far one swept forward
+  translate([9, -0.6, 1.4]) rotate([0, 4, 6]) { petal([3.8, 1.9, 1], [0, 0, 0], [90, 0, 0], earC); petal([2.8, 1, 0.6], [0, -0.5, -0.3], [90, 0, 0], earIn); }
+  translate([-8.8, -3.2, 1.6]) rotate([0, -4, 200]) { petal([3.8, 1.9, 1], [0, 0, 0], [90, 0, 0], earC); petal([2.8, 1, 0.6], [0, -0.5, -0.3], [90, 0, 0], earIn); }
+  // short grey ram horns arching up, out and back
+  mirror_x() {
+    chain(HORN, [1.7, 1.5, 1.05, 0.4], horn);
+    chain([[5.4, -3.6, 7.6], [7.2, -3.2, 10.2]], [0.8, 0.65], hornHi);
+  }
 }
 
-// Leather collar across the chest with a hanging bell.
-function collar(t) = [sin(t) * 9.6, -10.6 + (1 - cos(t)) * 7, 18.4 - (1 - cos(t)) * 3];
-chain([for (t = [-70 : 20 : 70]) collar(t)], [for (t = [-70 : 20 : 70]) 0.9], leather);
-color(bell) translate([0, -12.6, 13.2]) cylinder(h = 4.4, r1 = 2.4, r2 = 1.4, $fn = 16);
-color(bell * 0.7) translate([0, -12.6, 13]) sphere(0.8, $fn = 8);
+// The bell hanging at the front, under the collar (the collar is in the head block, round the ruff).
+translate([0, -17.8, 12.4]) {
+  color(bell) cylinder(h = 4.4, r1 = 2.5, r2 = 1.7, $fn = 18);
+  color(bell) translate([0, 0, 4.4]) scale([1, 1, 0.6]) sphere(1.7, $fn = 14);
+  color(bellDk) translate([0, 0, -0.1]) cylinder(h = 0.5, r = 2.1, $fn = 18);
+  color(bellDk) translate([0, -1.5, 1.6]) scale([0.5, 0.5, 1.4]) sphere(0.8, $fn = 10);   // the slot
+}
 
-// Stubby tail.
-ell([2.4, 2.4, 3], [0, 18, 19], woolShade);
+// Stubby tail hanging at the back.
+chain([[0, 18.5, 24], [0, 21.2, 22.4], [0, 21.4, 18.6]], [2.7, 2.6, 2], wool);

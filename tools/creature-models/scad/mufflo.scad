@@ -1,55 +1,96 @@
-// Mufflo: a round lamb that is almost all fleece: a cream wool ball on four short pink legs, a small pink face peeking
-// out from a woolly fringe, floppy pale ears and a little curled tail.
+// Mufflo: a round lamb that is almost all fleece.
+// Checklist (front sheet, 40 units tall):
+// - body: a big cream fleece ball, sheet x -19..18, z 3..31, soft lumpy outline (pillows, not beads); legs: four
+//   short pink stubs, sheet x -11, -2.5, 3, 9, z 0..5.
+// - head: up front at the upper left, sheet x -20..4, z 21..40, TURNED to the viewer's left: a lumpy wool cap
+//   (z 33..40) with a scalloped brim (locks dipping to z 31.5 at x -13 and z 31 at x -5) over a big round pink face
+//   (x -17.6..-4.6, z 21.4..32.8), the hood falling down its right side; ONE big black eye at (-8.1, 29), wider than
+//   tall (3.4 x 3), a white shine top left; a soft salmon nose blush at the face's left edge (-16, 27.8), no
+//   nostrils; a small smile under it (-16.5..-13.3, 24.6..25.3). The far eye is hidden by the turn.
+// - ears: white with a grey inside, sticking out sideways and drooping back: the near one behind the face
+//   (x -2..4.5, z 26..30), the far one at the face's left (x -20.5..-17, z 28..32).
+// - tail: an upright curled wool tuft on the back, top right (x 17..20.5, z 23..32); back view: tail at the left with
+//   a brown shadow inside its curl.
 include <lib.scad>
 
-wool = [0.96, 0.92, 0.8];
-woolShade = [0.9, 0.85, 0.72];
-face = [0.98, 0.84, 0.78];
-nose = [0.95, 0.62, 0.6];
-ear = [0.88, 0.88, 0.88];
-earIn = [0.96, 0.78, 0.74];
-leg = [0.96, 0.78, 0.74];
+wool = [0.99, 0.95, 0.85];
+woolHi = [1, 0.97, 0.9];
+face = [0.98, 0.86, 0.79];
+faceRim = [0.9, 0.72, 0.66];
+nose = [0.95, 0.66, 0.6];
+ink = [0.08, 0.06, 0.05];
+ear = [0.95, 0.95, 0.93];
+earIn = [0.72, 0.7, 0.66];
+leg = [0.9, 0.72, 0.65];
+hoof = [0.95, 0.82, 0.76];
+curl = [0.55, 0.42, 0.34];
 
-// Soft puffs of wool over an ellipsoid shell (radii r, centre c), rows of [azimuth, elevation, size].
-module puffs(r, c, rows, col) {
+// Soft flat pillows of wool over an ellipsoid shell (radii r, centre c), rows of [azimuth, elevation, size].
+module pillows(r, c, rows, col, f = 0.36) {
   for (p = rows) {
     az = p[0]; el = p[1];
     color(col) translate(c + [r[0] * cos(el) * cos(az), r[1] * cos(el) * sin(az), r[2] * sin(el)])
-      rotate([0, 90 - el, az]) scale([1, 1, 0.55]) sphere(p[2], $fn = 14);
+      rotate([0, 90 - el, az]) scale([1, 1, f]) sphere(p[2], $fn = 18);
   }
 }
-function shell(n, els, s, off = 0) = [for (e = els) for (i = [0 : n - 1]) [i * 360 / n + off, e, s]];
+function ring(n, el, s, off = 0) = [for (i = [0 : n - 1]) [i * 360 / n + off, el, s]];
 
 // Fleece body.
-bc = [0, 3, 12.5];
-br = [12, 13, 9.5];
-ell(br, bc, wool);
-puffs(br * 0.97, bc, shell(9, [-20, 15], 5), woolShade);
-puffs(br * 0.97, bc, shell(7, [45], 5, 25), wool);
-puffs(br * 0.97, bc, [[0, 80, 5.5]], woolShade);
+BC = [0, 2, 16];
+BR = [17, 20, 13.3];
+color(wool) translate(BC) scale(BR) sphere(1, $fn = 40);
+pillows(BR * 0.8, BC, concat(ring(11, -26, 5), ring(7, 34, 6.4, 10)), wool, 0.9);
+color(wool) translate([-3, -9, 15]) scale([13.5, 10, 11.5]) sphere(1, $fn = 32);   // the chest fleece under the head
 
 // Legs: short pink stubs.
-mirror_x() for (y = [-4, 10]) {
-  limb([6, y, 5], [6, y, 1.2], 2.1, 1.9, leg);
-  ell([2.1, 2.3, 1.1], [6, y - 0.3, 1.1], [0.86, 0.64, 0.6]);
+mirror_x() for (y = [-9, 9]) {
+  limb([7, y, 7], [7, y, 1.5], 2.6, 2.4, leg);
+  ell([2.4, 2.5, 1.4], [7, y, 1.4], hoof);
 }
 
-// Head: a pink face at the front, framed by a woolly fringe.
-ell([5.6, 5, 5.2], [0, -11.5, 20.5], face);
-ell([3.6, 2.8, 2.6], [0, -15, 18.6], face);
-mirror_x() ell([0.9, 0.5, 0.6], [1.1, -17.5, 19.2], nose);
-color([0.4, 0.25, 0.25]) translate([0, -17.4, 17.6]) scale([1.4, 0.4, 0.3]) sphere(1, $fn = 12);
-mirror_x() eye([3, -15.4, 21.6], 1.4, iris = [0.1, 0.08, 0.08], pupil = [0.1, 0.08, 0.08], yaw = -22, flat = 0.6);
-// Fringe and crown of wool.
-for (p = [[0, -13, 26.4, 3], [-3.8, -12.4, 25.6, 2.8], [3.8, -12.4, 25.6, 2.8], [-6, -11, 23.4, 2.4],
-          [6, -11, 23.4, 2.4], [0, -9.5, 28, 3.2], [-3.2, -8, 27, 3], [3.2, -8, 27, 3], [-1.9, -14.6, 24.6, 1.8],
-          [1.9, -14.6, 24.6, 1.8], [0, -6, 25, 4]])
-  color(wool) translate([p[0], p[1], p[2]]) sphere(p[3], $fn = 16);
-// Floppy ears sticking out sideways.
-mirror_x() {
-  petal([3.4, 1.5, 1.4], [7.6, -11.2, 21.8], [0, 15, 20], ear);
-  petal([2.4, 0.8, 0.9], [7.8, -12.3, 21.6], [0, 15, 20], earIn);
+// Head: built in its own frame (facing -Y), turned well to the creature's right so it shows the viewer its near
+// side, the way the art draws it: the pink disc is the side of the face, the nose at its front edge, one eye.
+HC = [-1.5, -13, 27.5];
+HT = -40;
+HS = 1.2;
+EYE = [5.75, -2.5, 1.25];
+// brim locks [angle round the head from the front, z]; crown lobes [x, y, z]
+LOCKS = [[-84, 4.6], [-52, 5.0], [-22, 4.8], [6, 5.4], [34, 4.85], [62, 5.5], [90, 4.3]];
+CROWN = [[0, -5.2, 8.2], [0, -0.8, 9.0], [0, 3.6, 8.2], [0, 6.8, 6.0]];
+module ear() {
+  petal([4.6, 1.5, 0.8], [0, 0, 0], [90, 0, 0], ear);
+  petal([3.8, 1.0, 0.55], [0.4, -0.35, -1.0], [90, 0, 0], earIn);
+}
+translate(HC) rotate([0, 0, HT]) scale(HS) {
+  // the pink face: a big round disc under the hood
+  ell([6, 7.2, 5.4], [0, -3, 0], face);
+  // the wool hood: a cap over the top, the neck fleece behind it, soft locks along the brim over the face (the art's
+  // scalloped fringe) and soft lobes along the crown
+  ell([6.6, 8.2, 4.8], [0, 0, 5.4], wool);
+  ell([6.4, 6, 7], [0, 5.6, -2.4], wool);
+  ell([7.2, 5.6, 7.4], [0, 3.8, 0.8], wool);                // the hood falling down the sides of the face
+  for (l = LOCKS) color(wool) translate([6 * sin(l[0]), -7.5 * cos(l[0]), l[1]]) rotate([0, 0, l[0]]) scale([2.4, 0.8, 1.6]) sphere(1, $fn = 16);
+  for (l = CROWN) color(wool) translate(l) scale([3.8, 3.4, 1.7]) sphere(1, $fn = 16);
+  // the nose: a soft salmon blush at the front of the face (the art draws no nostrils), a small smile under it
+  color([nose[0], nose[1], nose[2], NOGLOW]) intersection() {
+    ell([6.25, 7.45, 5.65], [0, -3, 0]);
+    translate([0.9, -10, 0.7]) scale([1.3, 1.6, 1.05]) sphere(1, $fn = 14);
+  }
+  color(ink) hull() { translate([0.9, -9.9, -2.9]) sphere(0.3, $fn = 8); translate([3.2, -9, -2.9]) sphere(0.3, $fn = 8); }
+  color(ink) hull() { translate([3.2, -9, -2.9]) sphere(0.3, $fn = 8); translate([4.1, -8.3, -2.2]) sphere(0.3, $fn = 8); }
+  // big black eyes with a white shine, on the sides of the head (the far one is hidden)
+  // (the art's eye is wider than tall: eye() turned a quarter about its own view axis)
+  mirror_x() translate(EYE) rotate([0, 0, 70]) rotate([0, 90, 0]) eye([0, 0, 0], 1.3, iris = ink, sclera = ink, pupil = ink, flat = 0.55, shine = false);
+  mirror_x() {
+    color("white") translate([6.6, -3.2, 1.68]) sphere(0.38, $fn = 10);
+    color(earIn) translate([6.75, -2.0, 0.8]) sphere(0.22, $fn = 8);
+  }
+  // ears, white with the grey inside showing underneath: the near one lops out sideways and down, the far one forward
+  translate([9.4, 4.0, 0.5]) rotate([0, 12, 16]) ear();
+  translate([-7.6, -7, 2.0]) rotate([0, 22, -140]) ear();
 }
 
-// Little curled tail on the back.
-chain([[0, 15, 16], [0, 17.5, 18.5], [0, 17, 21.5], [0, 15.6, 21]], [1.9, 1.8, 1.6, 1.3], wool);
+// Upright curled tail tuft on the back, a brown shadow in its curl.
+TAIL = [[8, 16, 20], [9, 19, 23.6], [9, 18.8, 27], [9, 16.8, 28.2]];
+chain(TAIL, [2.8, 3.1, 2.8, 2.3], wool);
+color(curl) translate([9, 17.8, 25.4]) scale([1.4, 1, 1.4]) sphere(1, $fn = 12);
