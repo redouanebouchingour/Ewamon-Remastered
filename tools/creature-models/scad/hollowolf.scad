@@ -1,6 +1,6 @@
 // Hollowolf: a lean navy-black wolf standing on two digitigrade legs, hollowmane's pre-evolution.
 // Checklist (front sheet, x = sheet x, z up; 40 tall):
-//   head    z 23..31, x -9.3..0, turned to the viewer's left (scad: yaw -30, towards -X); long deep muzzle, black nose
+//   head    z 23..31, x -9.3..0, turned to the viewer's left in the art (the scad builds it straight); long muzzle, black nose
 //           at (-9.2, 25); a black blindfold band over the brow (z 26.5..29.5 at the front, rising to the back)
 //   eyes    a glowing cyan almond in the band at (-4, 27.2), outer corner up, a sly narrow look; the far eye hidden
 //   mouth   a smug grin: a dark line from under the nose rising back up the cheek, a white row of teeth in it
@@ -15,6 +15,10 @@
 //   legs    black-navy digitigrade, wide stance: near paw x 5..10, far paw x -10..-5, pale claws
 //   tail    a big bushy dark brush from the hip along the ground (z 4..12) to x 18, curling up into a white flame tip
 //           with blue at its root (x 11..17, z 14..23)
+// Game stance (2026-12-09): the drawing's turn is gone. Head centred and looking straight ahead (no yaw), legs
+// mirrored under the body, both arms held a little out with the forearms forward: the -X hand open, palm up, claws
+// fanned, the three orbs floating over it; the +X hand curled. The mane's locks mirrored, swept up and back; the brush
+// tail trails behind along +Y with its flame plume facing forward.
 include <lib.scad>
 
 fur = [0.18, 0.18, 0.32];        // arms, chest
@@ -90,13 +94,12 @@ function sweepPts(r, az, el, L, arch) = [r, r + sweepD(az, el) * L * 0.5 + [0, 0
 e([4.6, 4.0, 3.0], [0, 1, 11.6], legC, 24);
 e([4.4, 3.8, 3.4], [0, 0, 14], fur, 24);
 e([5.3, 4.3, 3.6], [0, -1.5, 17.8], fur, 24);
-limb([0, -1.5, 19], [-0.8, -3.5, 24], 2.8, 2.4, fur);
+limb([0, -1.5, 19], [0, -3.5, 24], 2.8, 2.4, fur);
 
-// ---- Legs: digitigrade, wide stance (the far leg steps out). hip, knee, hock, paw, toe direction.
-LEGS = [
-  [[3.4, 1, 11], [7.4, -2.2, 6.8], [8.2, 1.2, 3.4], [8.8, -1.4, 1.0], [0.3, -1]],
-  [[-3.4, 1, 11], [-7.6, -1.6, 7.4], [-8.4, 1.4, 3.4], [-8.9, -1.2, 1.0], [-0.3, -1]],
-];
+// ---- Legs: digitigrade, mirrored under the body. hip, knee, hock, paw, toe direction (the +X one).
+LEG = [[3.4, 1, 11], [6.0, -2.0, 7.0], [6.6, 1.3, 3.4], [7.0, -1.3, 1.0], [0.2, -1]];
+function mx(p, s) = [p[0] * s, p[1], p[2]];
+LEGS = [for (s = [1, -1]) [for (i = [0 : 3]) mx(LEG[i], s), [LEG[4][0] * s, LEG[4][1]]]];
 for (l = LEGS) {
   limb(l[0], l[1], 2.7, 2.3, legC);
   limb(l[1], l[2], 2.2, 1.6, legC);
@@ -113,14 +116,14 @@ for (l = LEGS) {
 // gem; a blue-navy ruff below. The hem lobes swing a little sideways, alternately, so the edge reads torn, not scalloped.
 module scarf(g = 0) {
   hull() {
-    translate([-0.8, -3.4, 25]) scale([3.2, 3.2, 0.9] + [g, g, g]) sphere(1, $fn = 24);
+    translate([0, -3.4, 25]) scale([3.2, 3.2, 0.9] + [g, g, g]) sphere(1, $fn = 24);
     translate([0, -2.2, 19.6]) scale([5.1, 4.5, 1.4] + [g, g, g]) sphere(1, $fn = 24);
   }
 }
 color(collar) scarf();
 color(collarDk) intersection() {
   scarf(0.15);
-  translate([0, -2.2, 0]) rotate([0, 0, 25]) translate([0, -4, 22]) cube([0.35, 4, 7], center = true);
+  translate([0.6, -6.2, 22]) cube([0.35, 4, 7], center = true);
 }
 module hem(ring, l, w, swing, ca, cb) {
   for (i = [0 : len(ring) - 1]) let(a = ring[i][0], t = (i % 2 == 0 ? 1 : -1) * swing)
@@ -134,43 +137,43 @@ CHEST_L = [2.8, 3.6, 3.0, 3.8, 3.2, 3.9, 3.1, 3.7, 2.9, 3.5, 2.8];
 hem(CHEST, CHEST_L, 2.3, 0.7, ruff, ruffHi);
 e([1.0, 0.7, 1.0], [0, -7.0, 18.9], gem, 14);
 
-// ---- Arms. Near (+X): hand on the hip. Far (-X): raised, palm open, claws fanned.
-SN = [4.6, -1.5, 21]; EN = [8.4, 0.5, 17.5]; WN = [6.0, -1.8, 14.8];
-e([2.2, 2.2, 2.2], SN, fur);
-limb(SN, EN, 2.0, 1.6, fur);
-limb(EN, WN, 1.6, 1.3, fur);
-e([1.5, 1.3, 1.6], [5.4, -2.3, 14.2], fur);
-for (k = [-1, 0, 1]) spike([5.0 + 0.7 * k, -3.2, 13.6], [-0.3 + 0.2 * k, -0.5, -1.4], 0.32, 0.05, claw);
-lobe(EN + [0.6, 0.6, -0.4], [1.2, 1.0, -2.2], 1.4, fur);
-
-SF = [-4.2, -1.6, 20.6]; EF = [-8.6, -2.5, 15.8]; WF = [-12.2, -3.5, 20.8];
-PALM = [-12.8, -3.6, 22];
-e([1.9, 1.9, 1.9], SF, fur);
-limb(SF, EF, 1.8, 1.6, fur);
-limb(EF, WF, 1.6, 1.25, fur);
-e([1.6, 1.1, 1.8], PALM, fur);
-FINGERS = [[[-14, -3.6, 22], [-15.8, -3.8, 22.8]], [[-13.8, -3.6, 23], [-15.1, -3.8, 24.8]],
-           [[-13, -3.6, 23.5], [-13.3, -3.8, 25.6]], [[-11.8, -3.6, 22.5], [-10.9, -3.8, 24.4]]];
+// ---- Arms, mirrored: held a little out from the body, the forearms forward. shoulder, elbow, wrist (+X one).
+ARM = [[4.6, -1.5, 21], [8.0, -0.6, 16.6], [8.4, -4.4, 15.4]];
+for (s = [1, -1]) {
+  S = mx(ARM[0], s); E = mx(ARM[1], s); W = mx(ARM[2], s);
+  e([2.1, 2.1, 2.1], S, fur);
+  limb(S, E, 1.9, 1.6, fur);
+  limb(E, W, 1.6, 1.3, fur);
+  lobe(E + [0.6 * s, 0.6, -0.4], [1.2 * s, 1.0, -2.2], 1.4, fur);
+}
+// +X hand: curled, the claws down and forward
+HAND_N = [8.4, -5.4, 15.2];
+e([1.5, 1.6, 1.4], HAND_N, fur);
+for (k = [-1, 0, 1]) spike(HAND_N + [0.7 * k, -1.0, -0.4], [0.15 * k, -0.7, -1.3], 0.32, 0.05, claw);
+// -X hand: open, palm up, four claws fanned up round the orbs
+PALM = [-8.4, -5.6, 15.8];
+e([1.7, 1.8, 1.0], PALM, fur);
+FINGERS = [[[-9.8, -6.2, 16.4], [-11.2, -6.8, 18.0]], [[-9.0, -6.8, 16.6], [-9.6, -7.6, 18.6]],
+           [[-8.0, -6.8, 16.6], [-7.6, -7.6, 18.6]], [[-7.0, -6.0, 16.2], [-5.8, -6.6, 17.6]]];
 for (f = FINGERS) {
   m = f[0] + (f[1] - f[0]) * 0.5;
   limb(f[0], m, 0.55, 0.45, fur);
   spike(m, (f[1] - m) * 1.25, 0.4, 0.05, claw);
 }
-lobe(EF + [-0.4, 0.4, -0.6], [-0.6, 1.2, -2.4], 1.4, fur);
 
-// ---- Orbs by the raised hand: red, a purple vortex, a glowing blue one.
-e([1.4, 1.4, 1.4], [-16.6, -5, 19.9], orbRed);
-e([0.75, 0.55, 0.75], [-16.6, -6.2, 20.1], orbRedHi, 12);
-color(orbVoid) translate([-12.7, -5, 16.5]) rotate([0, 0, 30]) scale([1.7, 0.5, 1.7]) sphere(1, $fn = 20);
-color(orbVoid) translate([-12.7, -5, 16.5]) rotate([0, 0, 30]) rotate([0, 35, 0]) scale([2.3, 0.25, 0.5]) sphere(1, $fn = 12);
-e([0.75, 0.75, 0.75], [-12.7, -5.2, 16.5], orbCore, 12);
-e([1.3, 1.3, 1.3], [-8.9, -5, 13], orbBlue);
-e([0.6, 0.5, 0.6], [-9.0, -6.1, 13.2], orbBlueHi, 10);
+// ---- Orbs floating over the open hand: red outside, a purple vortex above the palm, a glowing blue one inside.
+ORB_R = [-12.4, -7.0, 20.0]; ORB_V = [-8.6, -7.8, 22.0]; ORB_B = [-5.0, -8.2, 19.6];
+e([1.4, 1.4, 1.4], ORB_R, orbRed);
+e([0.75, 0.55, 0.75], ORB_R + [0, -1.2, 0.2], orbRedHi, 12);
+color(orbVoid) translate(ORB_V) scale([1.7, 0.5, 1.7]) sphere(1, $fn = 20);
+color(orbVoid) translate(ORB_V) rotate([0, 35, 0]) scale([2.3, 0.25, 0.5]) sphere(1, $fn = 12);
+e([0.75, 0.75, 0.75], ORB_V + [0, -0.2, 0], orbCore, 12);
+e([1.3, 1.3, 1.3], ORB_B, orbBlue);
+e([0.6, 0.5, 0.6], ORB_B + [-0.1, -1.1, 0.2], orbBlueHi, 10);
 
-// ---- Head, in its own frame: centre HC, turned HEAD_YAW (muzzle towards -X, the viewer's left).
-HC = [-1.3, -4.5, 27.3];
-HEAD_YAW = -30;
-module headAt() { translate(HC) rotate([0, 0, HEAD_YAW]) children(); }
+// ---- Head, in its own frame: centre HC, looking straight ahead.
+HC = [0, -4.5, 27.3];
+module headAt() { translate(HC) children(); }
 module skull(g = 0) {
   translate([0, 1.0, 0.6]) scale([3.2, 3.6, 3.3] + [g, g, g]) sphere(1, $fn = 24);
   hull() {
@@ -192,8 +195,8 @@ module snout(g = 0) {
 module stroke(pts, r) { for (i = [0 : len(pts) - 2]) hull() for (q = [pts[i], pts[i + 1]]) translate([0, q[0], q[1]]) rotate([0, 90, 0]) cylinder(h = 8, r = r, center = true, $fn = 8); }
 MOUTH = [[-6.0, -2.75], [-3.2, -2.35], [-0.8, -1.0]];
 TEETH = [[-4.9, -2.75], [-2.8, -2.32]];
-EAR = [[1.8, 1.8, 2.6], [1.1, 6.6, 6.6]];   // base (head frame) and direction, the right one mirrored
-EYE = [2.45, -2.3, -0.1];
+EAR = [[2.4, 0.8, 2.4], [4.0, 2.4, 9.2]];   // base (head frame) and direction, the right one mirrored
+EYE = [2.3, -2.75, -0.1];
 headAt() {
   color(headC) skull();
   color(muzzleC) snout();
@@ -208,7 +211,7 @@ headAt() {
   color(nose) intersection() { snout(0.14); stroke(MOUTH, 0.24); }
   // eyes: glowing cyan almonds, outer corner up, hooded by the band
   for (s = [1, -1])
-    eye([EYE[0] * s, EYE[1], EYE[2]], 1.0, iris = eyeIris, sclera = eyeRim, pupil = eyeIris, yaw = 40 * s,
+    eye([EYE[0] * s, EYE[1], EYE[2]], 1.0, iris = eyeIris, sclera = eyeRim, pupil = eyeIris, yaw = 26 * s,
         lid = 0.36, lid_tilt = 32, lid_c = mask, squint = 0.28, shine = true);
   // long ears swept back and up
   for (s = [1, -1]) {
@@ -225,36 +228,43 @@ headAt() {
   }
 }
 
-// ---- Mane: long flat locks streaming up and back from the crown to the upper right, white on top, lilac below and
-// longest at the back, so head and mane make a wedge leaning back. A small crown and a lilac back fill the gaps.
+// ---- Mane: long flat locks streaming up and back from the crown, mirrored about x = 0, white on top, lilac below
+// and longest at the back, a few flicking up and out at the sides. A small crown and a lilac back fill the gaps.
 color(white) hull() {
-  translate([-1, -0.5, 32.5]) scale([4.2, 4.2, 3.6]) sphere(1, $fn = 20);
-  translate([-3.6, -4, 31.6]) scale([3, 3, 2.4]) sphere(1, $fn = 16);
-  translate([0.3, 3, 30]) scale([5, 4.5, 4.5]) sphere(1, $fn = 20);
+  translate([0, -0.5, 32.5]) scale([4.2, 4.2, 3.6]) sphere(1, $fn = 20);
+  translate([0, -4, 31.6]) scale([3.4, 3, 2.4]) sphere(1, $fn = 16);
+  translate([0, 3, 30]) scale([5, 4.5, 4.5]) sphere(1, $fn = 20);
 }
 color(lilac) hull() {
-  translate([0.5, 5, 25]) scale([5, 4, 4.5]) sphere(1, $fn = 20);
-  translate([0.5, 6, 18.5]) scale([3.6, 3, 3.2]) sphere(1, $fn = 16);
+  translate([0, 5, 25]) scale([5, 4, 4.5]) sphere(1, $fn = 20);
+  translate([0, 6, 18.5]) scale([3.6, 3, 3.2]) sphere(1, $fn = 16);
 }
-MANE_ROOTS = [[-1, -2, 33.5], [-0.5, 0, 32], [0, 2.5, 29.5], [-3, -4.5, 31.5]];
-// Azimuth about 60 runs along the picture plane to the right: the locks stream to the art's upper right.
-MANE = [
-  [0, 20, 85, 7, 4.4, 0, 0], [0, 45, 48, 8.5, 4.6, 0, 0.5], [0, 60, 34, 9.5, 4.8, 0, 0.6], [0, 60, 6, 11, 4.8, 0, 0.8],
-  [0, -20, 60, 9, 4.2, 1, 0.4],
-  [1, 50, 22, 9, 4.8, 1, 0.6], [1, 60, -9, 11, 5.0, 0, 0.8], [1, 70, -17, 12.5, 5.0, 1, 0.8], [1, -40, 25, 10, 4.4, 1, 0.5],
-  [1, 30, 5, 12, 4.8, 0, 0.6],
-  [2, 65, -29, 11.5, 4.8, 2, 0.6], [2, 55, -55, 12.5, 4.6, 2, 0.4], [2, 30, -45, 14, 4.6, 1, 0.4], [2, 0, -60, 17, 4.6, 2, 0.4],
-  [2, -30, -40, 13, 4.4, 2, 0.4], [2, 80, -40, 11, 4.4, 2, 0.4],
-  [3, -80, 37, 9.8, 3.8, 0, 0.3], [3, -90, 3, 7.8, 3.6, 1, 0.3], [3, -45, 68, 8.8, 4.0, 0, 0.3],
+// roots: crown front, crown, back of the head, and the brow corners (+X, then -X)
+MANE_ROOTS = [[0, -2, 33.5], [0, 0, 32], [0, 2.5, 29.5], [3.4, -3.6, 30.0], [-3.4, -3.6, 30.0]];
+// [root, azimuth (from +Y towards +X), elevation, length, width, colour, arch]
+MANE_MID = [
+  [0, 0, 45, 10, 4.8, 0, 0.6], [1, 0, 30, 12, 4.8, 0, 0.6], [2, 0, -60, 17, 4.6, 2, 0.4],
 ];
+MANE_SIDE = [   // the +X ones; mirrored for -X
+  [0, 35, 55, 8.5, 4.6, 0, 0.5], [0, 70, 34, 9.5, 4.8, 1, 0.6],
+  [1, 55, 10, 11, 5.0, 0, 0.8], [1, 80, -12, 11, 4.8, 1, 0.8],
+  [2, 35, -40, 13.5, 4.6, 2, 0.4], [2, 70, -35, 11.5, 4.4, 2, 0.4],
+  [3, 85, 22, 9.8, 3.8, 0, 0.3], [3, 100, -8, 7.8, 3.6, 1, 0.3],
+];
+function mirLock(m) = [m[0] == 3 ? 4 : m[0], -m[1], m[2], m[3], m[4], m[5], m[6]];
+MANE = concat(MANE_MID, MANE_SIDE, [for (m = MANE_SIDE) mirLock(m)]);
 MANE_C = [white, pale, lilac];
 MANE_L = 1.12;   // lengths and widths as listed, scaled: long narrow locks
 MANE_W = 0.82;
 for (m = MANE) let(q = sweepPts(MANE_ROOTS[m[0]], m[1], m[2], m[3] * MANE_L, m[6]))
   plock(q[0], q[1], q[2], m[4] * MANE_W, [cos(m[1]), -sin(m[1]), 0], MANE_C[m[5]]);
 
-// ---- Tail: a big dark brush along the ground, curling up behind the body into a soft white flame plume with blue
-// at its root (flat flame locks facing the front view).
+// ---- Tail: a big dark brush along the ground straight back (+Y), curling up behind the body into a soft white flame
+// plume with blue at its root (flat flame locks facing forward). Its numbers were read off the side-on sheet; the frame
+// below turns that line to run along +Y from the rump at (0, 3.5).
+TAIL_TURN = 57;
+module tailFrame() translate([0, 3.5, 0]) rotate([0, 0, TAIL_TURN]) translate([-2.6, -3.5, 0]) children();
+tailFrame() {
 TAIL = [[2.6, 3.5, 10.5], [6.5, 7.5, 6.8], [10.5, 9.5, 7.2], [13, 10, 11], [13.2, 9.8, 15.5]];
 TAIL_R = [2.4, 3.0, 3.4, 3.1, 2.7];
 chain(TAIL, TAIL_R, tailC);
@@ -264,7 +274,7 @@ FLUFF = [
   [[8, 11, 8], [0, 2.4, -0.6]], [[12, 12.6, 9.5], [0.5, 2.4, 0]],
 ];
 for (i = [0 : len(FLUFF) - 1]) lobe(FLUFF[i][0], FLUFF[i][1], 2.6, i % 2 == 0 ? tailDk : tailC);
-FLAME_N = [0.5, -0.866, 0];
+FLAME_N = [cos(-90 - TAIL_TURN), sin(-90 - TAIL_TURN), 0];   // faces -Y once the frame turns it
 FLAME = [
   [[13, 9.8, 14.5], [12.8, 9.8, 17.5], [12, 9.8, 19.5], 4.4, 3], [[14.4, 9.8, 14.5], [15.2, 9.8, 17], [15.6, 9.8, 18.6], 3.0, 3],
   [[13, 8.3, 14.5], [12.8, 7.9, 17.5], [12.2, 7.7, 19.2], 3.4, 3],
@@ -274,3 +284,4 @@ FLAME = [
 ];
 FLAME_C = [white, pale, lilac, tailBlue];
 for (m = FLAME) plock(m[0], m[1], m[2], m[3], FLAME_N, FLAME_C[m[4]]);
+}
