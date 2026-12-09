@@ -3,24 +3,23 @@
 // a soft cloak body that frays into wisps and specks behind it, two clawed hands, no legs.
 // ground: -1.5
 //
+// Game stance (2026-12-09): the art draws it side-on, drifting to the viewer's left with the mask turned 22 deg to
+// the camera and the frost streaming off to the right. The model faces -Y with the mask looking straight ahead, both
+// hands held a little out and forward, and the streamers trailing behind along +Y: the drawing's horizontal is the
+// streamers' depth (S() below), each band a vertical ribbon fanned out to its side and mirrored about x = 0.
+//
 // Checklist (front sheet, x = sheet x, z up; 40 units tall):
-// - skull mask x -15..-3.8, z 15..26.6: round cranium, narrower jaw, a crack on the top right, the far side of it
-//   turned to the viewer (the head is turned 22 deg towards the camera; the nose reads 0.7 left of the skull centre)
-// - eyes: two big dark violet almond sockets x -14.3..-10.6 and -8.6..-3.8, z 18.8..23, the top edge sloping down
-//   to the nose (a cold glare), a small pale-blue upright glint on the inner side; a dark slash nose at -10.1, 17.5;
-//   tooth gaps on the jaw's lower edge
-// - hood round the skull x -16.5..-1, top z 33, a dark shadow ring between hood and skull; two hood horns, tips at
-//   (-11.5, 35.7) and (-4.3, 35.3)
-// - streamer A from the hood top up to z 38 and away right, a wave peak at (13, 39.5), the tip at (19.5, 34); a paler
-//   band layered under it
-// - streamer B from the hood back right along z 28..31 to x 17, curling down to a tip at (18, 17)
-// - the hood's drape flowing down and right behind the head (x -5..8, z 14..29): two wide wavy bands
-// - far hand (creature -X) reaching out to x -22..-13, z 7..15.6, five claws hanging down
-// - near hand (creature +X) under the body at x -2.7..5.5, z 4..11.5, four claws hanging down
-// - the right side dissolves: pale strands fraying into specks x 5..21, z 5..20
-// - bottom: a near dangling tip (1.5, 0..4) and a far tendril tip (-12, 3..5)
-// - back: hood with the two horns, strands flowing from the hood's crown down the back, one curling out to the
-//   creature's -X at the bottom
+// - skull mask x -15..-3.8, z 15..26.6: round cranium, narrower jaw, a crack on the top right
+// - eyes: two big dark violet almond sockets z 18.8..23, the top edge sloping down to the nose (a cold glare), a small
+//   pale-blue upright glint on the inner side; a dark slash nose; tooth gaps on the jaw's lower edge
+// - hood round the skull, top z 33, a dark shadow ring between hood and skull; two hood horns, tips at z 35.5
+// - streamer A from the hood top up to z 38 and away back, a wave peak at z 39.5; a paler band layered under it
+// - streamer B from the hood back along z 28..31, curling down to a tip at z 17
+// - the hood's drape flowing down and back behind the head (z 14..29): wide wavy bands
+// - two clawed hands (five claws hanging down), the sleeves draped
+// - the back dissolves: pale strands fraying into specks, z 5..20
+// - bottom: a dangling tip at the front of the hem
+// - back: hood with the two horns, strands flowing from the crown down the back
 include <lib.scad>
 
 robe = [0.61, 0.64, 0.90, NOGLOW];
@@ -34,16 +33,18 @@ socket = [0.16, 0.11, 0.26];
 glint = [0.72, 0.84, 1.00, NOGLOW];
 frost = [0.92, 0.96, 0.98, NOGLOW];
 
-// A scad point for a point read off the front sheet at depth y, with the camera's 10 deg tilt taken out (parts
-// further back read higher on the sheet).
-function W(s, z, y) = let(x = (s - 0.5 * y) / 0.866) [x, y, z - 0.17 * (-0.5 * x + 0.866 * y)];
+// A streamer point read off the side-on sheet (sheet x s, height z) at lateral offset x: the sheet's horizontal
+// runs back along +Y from the mask.
+function S(s, z, x) = [x, -11 + (s + 8.4) * 0.85, z];
+// A streamer row [[s, z], ...] fanning out from x0 at its root to x1 at its tip.
+function SP(sz, x0, x1) = [for (i = [0 : len(sz) - 1]) S(sz[i][0], sz[i][1], x0 + (x1 - x0) * i / (len(sz) - 1))];
 
 // ---- Ribbons: a smooth Catmull-Rom curve through control points P, swept by thin flat ellipses (width Wv[i] at
-// each control point, tapering to a point at the last), hulled in short steps. The band's face looks along N (the
-// camera for the streamers seen from the front, +Y for the strands down the back), so it is broad where the art draws
-// it broad and still a slab a unit or so deep from the side. rigs/rimeidol.mjs repeats this maths.
-CAM = [0.5, -0.866, 0];
-BACK = [0, 1, 0];
+// each control point, tapering to a point at the last), hulled in short steps. The band's face looks along N (+X for
+// the streamers, so they are broad seen from the side and a slab a unit or so wide from the front and top; -Y for the
+// dangling tip). rigs/rimeidol.mjs repeats this maths.
+SIDE = [1, 0, 0];
+FRONT = [0, -1, 0];
 RK = 3;   // hull steps per control segment
 function _cr(P, s) = let(n = len(P), i = min(floor(s), n - 2), t = s - i,
   p0 = P[max(i - 1, 0)], p1 = P[i], p2 = P[i + 1], p3 = P[min(i + 2, n - 1)])
@@ -66,13 +67,12 @@ module ribbon(P, Wv, N, th, c) {
   color(c) for (j = [0 : m - 1]) hull() { _rstep(P, Wv, N, th, j / RK); _rstep(P, Wv, N, th, (j + 1) / RK); }
 }
 
-// ---- Head: the skull mask in its hood, turned HY towards the camera.
-H = W(-8.4, 21, -12);
-HY = 22;
+// ---- Head: the skull mask in its hood, looking straight ahead.
+H = [0, -11, 21];
 module headLocal() {
   // Hood: a big rounded cowl whose front opening is a soft rim round the mask; a dark shadow ring inside it.
   color(robe) hull() {
-    translate([-0.4, 4.4, 2.8]) scale([8.6, 7.4, 8]) sphere(1, $fn = 32);
+    translate([0, 4.4, 2.8]) scale([8.6, 7.4, 8]) sphere(1, $fn = 32);
     for (a = [0 : 30 : 359]) translate([6.7 * sin(a), -2.8, 0.8 + 6.9 * cos(a)]) sphere(1.4, $fn = 12);
   }
   ell([6.3, 1.4, 6.5], [0, -3.2, 0.6], shadow);
@@ -89,92 +89,75 @@ module headLocal() {
     translate([2.5, -6.25, -0.3]) rotate([0, 0, 20]) ell([0.34, 0.3, 0.75], [0, 0, 0], glint);
   }
   // Nose slash and the tooth gaps.
-  color(socket) translate([-0.25, -6.45, -3.3]) rotate([0, -25, 0]) scale([0.45, 0.4, 0.85]) sphere(1, $fn = 10);
+  color(socket) translate([0, -6.45, -3.3]) scale([0.45, 0.4, 0.85]) sphere(1, $fn = 10);
   for (x = [-1.4, 0, 1.4]) color(socket) translate([x, -5.6, -4.7]) cube([0.28, 1.2, 0.9], center = true);
   // Crack on the cranium.
   color(skullSh) translate([1.6, -6.15, 4.1]) rotate([0, -35, 0]) cube([0.28, 0.6, 1.8], center = true);
 }
-translate(H) rotate([0, 0, HY]) headLocal();
+translate(H) headLocal();
 
 // ---- Body: a soft cloak mass under the hood (the strands below carry it back and down).
 blob([
-  [[5.8, 5.4, 5.2], [-1.6, -7.5, 15.5]],   // chest under the hood
-  [[6.4, 6, 4.4], [0, -3.5, 10.5]],        // middle
-  [[4.2, 4.6, 2.6], [0.5, -1.5, 5.8]],     // hem
+  [[6, 5.4, 5.2], [0, -7.5, 15.5]],      // chest under the hood
+  [[6.6, 6, 4.4], [0, -4, 10.5]],        // middle
+  [[4.6, 4.8, 2.6], [0, -2, 5.8]],       // hem
 ], robe);
-// The hem flowing forward-left under the far arm.
-ell([4.4, 3.6, 3.2], [-6.5, -6, 6.5], robe);
 
-// ---- Arms: draped sleeves with clawed hands. The far one (-X) reaches out; the near one hangs under the body.
-// far
-limb([-5.2, -6.5, 15], [-15.5, -7.5, 12.4], 2.6, 2, robe);
-ell([2.7, 2.2, 2], [-16.8, -7.6, 11.8], robeLt);
-for (k = [0 : 4]) let(x = -19.2 + 1.25 * k)
-  chain([[x + 0.9, -8, 11], [x, -8.4, 8.8], [x - 0.3, -8.6, 7]], [0.62, 0.42, 0.14], frost);
-// near
-limb([4.6, -6.5, 13.5], [5.8, -8.4, 9.8], 2.5, 1.9, robe);
-ell([2.1, 1.8, 1.6], [5.8, -8.6, 8.8], robeLt);
-for (k = [0 : 3]) let(x = 4.3 + 1.1 * k)
-  chain([[x, -9.2, 8], [x + 0.1, -9.6, 6], [x + 0.2, -9.6, 4.6]], [0.58, 0.4, 0.14], frost);
+SL = [[7.4, -8.6, 13.4], [8.6, -9.4, 10.6], [9.2, -9.8, 8.2]];
+WSL = [1.8, 1.6, 0.3];
+// ---- Arms: draped sleeves held a little out and forward, clawed hands with five claws hanging down.
+mirror_x() {
+  limb([5.4, -8, 15], [11, -10.2, 12], 2.1, 2.5, robe);
+  // the sleeve's drape hanging under the forearm
+  ribbon(SL, WSL, SIDE, 0.6, robeLt);
+  ell([2.2, 1.9, 1.7], [12.1, -10.9, 11.1], robeLt);
+  for (k = [0 : 4]) let(x = 10.1 + 1.1 * k)
+    chain([[x, -11.2, 10.3], [x + 0.25 * (k - 2), -11.7, 8.2], [x + 0.35 * (k - 2), -11.9, 6.5]], [0.6, 0.42, 0.14], frost);
+}
 
-// ---- Streamers off the hood, flowing back and up (rows: points, widths; rigs/rimeidol.mjs copies them).
-RA = [W(-4, 31.5, -8), W(-1.5, 35.8, -4), W(2.5, 37.4, 0), W(6.5, 36.3, 4), W(10.5, 37, 7.5), W(13.5, 38.6, 10),
-      W(16.8, 36.6, 12), W(19.8, 34, 13.5)];
+// ---- Streamers off the hood, flowing back (rows of [sheet x, z]; rigs/rimeidol.mjs copies them). A and the drape
+// band D1 run down the middle; every other band is a mirrored pair fanned out to its side.
+RA = SP([[-4, 31.5], [-1.5, 35.8], [2.5, 37.4], [6.5, 36.3], [10.5, 37], [13.5, 38.6], [16.8, 36.6], [19.8, 34]], 0, 0);
 WA = [1.8, 2.3, 2.5, 2.6, 2.4, 2.1, 1.7, 0.3];
-RC = [W(-2.5, 33, -6), W(2, 34.6, -1), W(6.5, 34, 3.5), W(10.5, 34.8, 7), W(14.5, 33.4, 9.5)];
+RC = SP([[-2.5, 33], [2, 34.6], [6.5, 34], [10.5, 34.8], [14.5, 33.4]], 2, 5);
 WC = [1.5, 1.9, 1.9, 1.6, 0.3];
-RB = [W(-1.5, 28.8, -7), W(3, 29.4, -2), W(7, 29.7, 2), W(11, 30.1, 6), W(15, 29.5, 9), W(18.3, 27.2, 11),
-      W(19.2, 23, 11.5), W(18.3, 18.6, 11), W(16.8, 16, 10.5)];
+RB = SP([[-1.5, 28.8], [3, 29.4], [7, 29.7], [11, 30.1], [15, 29.5], [18.3, 27.2], [19.2, 23], [18.3, 18.6], [16.8, 16]], 4, 9.5);
 WB = [2, 2.5, 2.6, 2.6, 2.4, 2.1, 1.8, 1.3, 0.3];
-// The hood's drape: two wide wavy bands flowing back and down under B.
-RD1 = [W(-3.5, 26, -4), W(1.5, 25, 0.5), W(6.5, 23.4, 4.5), W(10.5, 23.2, 7.5), W(14.5, 21.4, 10), W(17, 20.2, 11.5)];
+RD1 = SP([[-3.5, 26], [1.5, 25], [6.5, 23.4], [10.5, 23.2], [14.5, 21.4], [17, 20.2]], 0, 0);
 WD1 = [3, 3.4, 3.4, 3, 2.2, 0.3];
-RD2 = [W(-2.5, 20.5, -2), W(3, 19.6, 2), W(8, 18, 6), W(12.5, 17, 9), W(16.6, 17.6, 11)];
+RD2 = SP([[-2.5, 20.5], [3, 19.6], [8, 18], [12.5, 17], [16.6, 17.6]], 5, 11);
 WD2 = [3, 3.4, 3.2, 2.4, 0.3];
-// The cloak fraying into wisps behind the lower body.
-RL1 = [W(0, 13.8, 0), W(5, 12.6, 4), W(10, 11.8, 7), W(14.6, 10.8, 9.5), W(17.6, 12.8, 11)];
+RL1 = SP([[0, 13.8], [5, 12.6], [10, 11.8], [14.6, 10.8], [17.6, 12.8]], 5, 10.5);
 WL1 = [3, 3.2, 2.8, 1.9, 0.3];
-RL2 = [W(-1.5, 8.6, -1), W(3, 7.4, 2), W(8, 6.6, 5), W(11.6, 5, 7), W(13.2, 2.6, 8)];
+RL2 = SP([[-1.5, 8.6], [3, 7.4], [8, 6.6], [11.6, 5], [13.2, 2.6]], 3.6, 8);
 WL2 = [2.8, 2.9, 2.5, 1.6, 0.3];
-// Strands from the hood's crown down the back (four, so the back reads as strands, not a ball): one curls out to
-// -X at the bottom, one hangs as the back tip.
-RE1 = [[-6, -4, 31], [-6.8, -0.6, 26], [-5.5, 4.5, 18], [-6, 6.5, 10], [-10, 4, 4.5], [-14, 0.5, 4], [-16.2, -1.5, 6.2]];
-WE1 = [2.4, 3, 3.2, 3, 2.4, 1.6, 0.3];
-RE2 = [[-2.5, -4.2, 31.5], [-1.8, -0.4, 25.5], [0.3, 5, 18], [1.5, 7.4, 10], [0.6, 6.4, 4], [-1.2, 4.6, 0.6]];
-WE2 = [2.2, 2.8, 3.2, 3, 2, 0.3];
-RE3 = [[-10, -6.5, 28], [-11.5, -3, 22], [-10.5, 1, 15], [-11, 1.5, 9], [-12.5, -0.5, 5.5]];
-WE3 = [2.2, 2.8, 3, 2.4, 0.3];
-RE4 = [[0.5, -6, 29.5], [2.5, -2, 23.5], [3.5, 2.5, 16], [4, 4, 9], [3.2, 3, 3.5]];
-WE4 = [2, 2.6, 2.8, 2.2, 0.3];
-// Layered strands between those, a little further back and darker, so the drape reads as one drifting mass of
-// overlapping bands with no gaps.
-RM1 = [W(-1, 23.4, -1), W(4, 22.2, 3), W(9, 21, 7), W(12.6, 19.8, 10), W(14.6, 17.4, 12)];
+RM1 = SP([[-1, 23.4], [4, 22.2], [9, 21], [12.6, 19.8], [14.6, 17.4]], 2.6, 6.5);
 WM1 = [2.6, 3, 2.8, 1.9, 0.3];
-RM2 = [W(0, 17, 0), W(5, 16, 4.5), W(10, 14.8, 8), W(13.4, 13.2, 10.5), W(15, 11.2, 12)];
+RM2 = SP([[0, 17], [5, 16], [10, 14.8], [13.4, 13.2], [15, 11.2]], 2.6, 7.5);
 WM2 = [2.6, 3, 2.6, 1.6, 0.3];
-RM3 = [W(0.5, 11, 0.5), W(5, 9.8, 4.5), W(9.5, 8.8, 7.5), W(12.6, 7.6, 9.5)];
+RM3 = SP([[0.5, 11], [5, 9.8], [9.5, 8.8], [12.6, 7.6]], 1.8, 5);
 WM3 = [2.4, 2.6, 2, 0.3];
-// The near dangling tip under the body.
-RF = [[3.4, -4, 6.4], [3.8, -5.6, 3], [4.4, -6.4, 0.3]];
+// The dangling tips at the front of the hem: the middle one and a shorter pair either side.
+RF = [[0, -5.2, 6.4], [0, -6.6, 3], [0, -7.2, 0.3]];
+RG = [[3.4, -4.4, 7], [3.9, -5.6, 4.2], [4.3, -6, 2.2]];
+WG = [2, 1.7, 0.3];
 WF = [2.6, 2.2, 0.4];
 
-ribbon(RA, WA, CAM, 0.8, robeLt);
-ribbon(RC, WC, CAM, 0.6, wispW);
-ribbon(RB, WB, CAM, 0.8, robe);
-ribbon(RD1, WD1, CAM, 0.9, robeLt);
-ribbon(RD2, WD2, CAM, 0.8, robeHi);
-ribbon(RL1, WL1, CAM, 0.8, robeHi);
-ribbon(RL2, WL2, CAM, 0.8, wispW);
-ribbon(RM1, WM1, CAM, 0.8, robe);
-ribbon(RM2, WM2, CAM, 0.8, robeLt);
-ribbon(RM3, WM3, CAM, 0.8, robe);
-ribbon(RE1, WE1, BACK, 0.8, robe);
-ribbon(RE2, WE2, BACK, 0.8, robeLt);
-ribbon(RE3, WE3, BACK, 0.8, robeLt);
-ribbon(RE4, WE4, BACK, 0.8, robe);
-ribbon(RF, WF, CAM, 0.8, robeLt);
+ribbon(RA, WA, SIDE, 0.8, robeLt);
+ribbon(RD1, WD1, SIDE, 0.9, robeLt);
+mirror_x() {
+  ribbon(RC, WC, SIDE, 0.6, wispW);
+  ribbon(RB, WB, SIDE, 0.8, robe);
+  ribbon(RD2, WD2, SIDE, 0.8, robeHi);
+  ribbon(RL1, WL1, SIDE, 0.8, robeHi);
+  ribbon(RL2, WL2, SIDE, 0.8, wispW);
+  ribbon(RM1, WM1, SIDE, 0.8, robe);
+  ribbon(RM2, WM2, SIDE, 0.8, robeLt);
+  ribbon(RM3, WM3, SIDE, 0.8, robe);
+}
+ribbon(RF, WF, FRONT, 0.8, robeLt);
+mirror_x() ribbon(RG, WG, FRONT, 0.7, robe);
 
 // ---- Frost specks drifting off the frayed ends.
-MOTES = [W(20, 28.5, 12), W(21.5, 31, 14), W(18.5, 13.5, 10), W(14, 7.5, 7), W(20.5, 21.5, 12), W(12, 3.2, 5),
-         W(17.5, 8.5, 9), W(19.5, 17, 11), W(16, 5.5, 8), W(21, 25, 13), W(10, 1.2, 4)];
-for (p = MOTES) color(frost) translate(p) rotate([45, 35, 0]) cube(0.8, center = true);
+MOTES = [S(20, 28.5, 3), S(21.5, 31, 5.5), S(18.5, 13.5, 7), S(14, 7.5, 6.5), S(20.5, 21.5, 8.5), S(12, 3.2, 5)];
+mirror_x() for (p = MOTES) color(frost) translate(p) rotate([45, 35, 0]) cube(0.8, center = true);

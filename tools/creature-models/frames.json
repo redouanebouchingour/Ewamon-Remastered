@@ -145,7 +145,7 @@
   "resilith": {"height":38.3907,"minZ":0.0788,"cx":0,"cy":0.3855,"size":[50.1897,33.6275,38.3907],"triangles":17280},
   "resilithorn": {"height":39.4802,"minZ":-0.3778,"cx":0,"cy":4.3429,"size":[32,41.0797,39.4802],"triangles":24560},
   "rexaloft": {"height":37.6433,"minZ":-0.4391,"cx":-0.3354,"cy":0.8686,"size":[36.0627,21.3146,37.6433],"triangles":17976},
-  "rimeidol": {"height":41.4598,"minZ":-1.5,"cx":-1.1087,"cy":-2.3688,"size":[37.009,33.869,39.9931],"triangles":15686},
+  "rimeidol": {"height":42.0356,"minZ":-1.5,"cx":0,"cy":-1.4249,"size":[30.84,32.8111,40.5701],"triangles":15840},
   "rimetusk": {"height":40.1339,"minZ":0.0423,"cx":0,"cy":2.4475,"size":[37.2754,48.4746,40.1339],"triangles":24322},
   "ripshell": {"height":40.2849,"minZ":0.0094,"cx":-0.1575,"cy":0.5137,"size":[35.4304,32.3128,40.2849],"triangles":23048},
   "rivetalon": {"height":40.0636,"minZ":-0.0165,"cx":0,"cy":0.9711,"size":[50.2562,39.3353,40.0636],"triangles":15144},
