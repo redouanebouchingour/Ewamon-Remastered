@@ -1,7 +1,8 @@
 // Budwing's rig: Bloomdrake's hatchling, a caterpillar-dragon on four pairs of stubby legs, so like Bloomdrake it uses
 // the insect template with hanging legs (`hang`, four pairs): the upright ringed neck and the first three plated pods
-// are the body, the pods curling back to its left the abdomen, the big head carries the antlers and its plates, the
-// small leaf wings sit behind the neck, the tail stalk (tail1) carries the flower bud (tail2). The eyes are painted
+// are the body, the pods behind them the abdomen, the big head carries the antlers and its plates, the
+// small leaf wings sit behind the neck, the tail stalk (tail1) carries the flower bud (tail2). Game stance: the pods
+// run straight back along +Y, so the abdomen and the stalk sit on x = 0. The eyes are painted
 // decals on the head, so the eyeKit lids are sized to cover them. Numbers are scad/budwing.scad's: the head block is
 // `translate(HC)`, each pod `translate(p) rotate([0, 0, -heading])`.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
@@ -35,21 +36,21 @@ const NECK_PLATES = NP.flatMap(([z, rx, ry, dy]) => [
   [[0, CH[1] + dy + ry * 0.98, z + 0.6], 2.0], [[rx * 0.62, CH[1] + dy + ry * 0.76, z], 2.0], [[rx * 0.92, CH[1] + dy + ry * 0.12, z - 0.2], 2.1],
 ]);
 const PODS = [
-  [1, 1.5, 8.7, 19, [4.0, 3.2, 3.6]],
-  [2.5, 4.5, 8.5, 34, [3.9, 3.1, 3.5]],
-  [5.0, 7.0, 8.3, 48, [3.8, 3.0, 3.4]],
-  [7.8, 9.2, 8.1, 54, [3.7, 3.0, 3.3]],
-  [10.6, 11.0, 7.8, 61, [3.5, 2.9, 3.1]],
-  [12.7, 11.9, 7.4, 69, [3.1, 2.6, 2.8]],
-  [13.7, 12.3, 6.9, 72, [2.4, 2.2, 2.3]],
+  [0, 1.5, 8.7, 0, [4.0, 3.2, 3.6]],
+  [0, 4.6, 8.5, 0, [3.9, 3.1, 3.5]],
+  [0, 7.7, 8.3, 0, [3.8, 3.0, 3.4]],
+  [0, 10.7, 8.1, 0, [3.7, 3.0, 3.3]],
+  [0, 13.6, 7.8, 0, [3.5, 2.9, 3.1]],
+  [0, 16.1, 7.4, 0, [3.1, 2.6, 2.8]],
+  [0, 17.9, 6.9, 0, [2.4, 2.2, 2.3]],
 ];
-const STALK = [[13.4, 12.4, 8.8], [13.1, 12.6, 11.2], [12.6, 12.9, 13.3]];
+const STALK = [[0, 17.7, 8.8], [0, 18.0, 11.2], [0, 18.4, 13.3]];
 const STALK_R = [0.75, 0.6, 0.5];
-const BUD_AT = [12.55, 12.95, 14.9];
+const BUD_AT = [0, 18.45, 14.9];
 const WR = [2.4, 2.2, 17.2];
 
 // the legs as the scad's legPair() places them: hip top and foot (z 1.55), per pair and side
-const LEG_DEF = [[0, -2.3, 0, 2.6, 4.8], [2.5, 4.5, 40, 2.6, 5.9], [6.1, 8.1, 48, 2.6, 5.7], [10.3, 11, 62, 2.4, 5.3]];
+const LEG_DEF = [[0, -2.3, 0, 2.6, 4.8], [0, 4.6, 0, 2.6, 5.9], [0, 9.2, 0, 2.6, 5.7], [0, 13.6, 0, 2.4, 5.3]];
 const LEGS = LEG_DEF.flatMap(([x, y, a, o, tz], i) => [1, -1].map((sg) => {
   const n = [Math.cos(a * Math.PI / 180) * sg, -Math.sin(a * Math.PI / 180) * sg];
   const h = [x + n[0] * o, y + n[1] * o];
@@ -63,8 +64,8 @@ const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: SKIN_LT });
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   ...LEGS.map((l) => ({ name: l.name, parent: 'root', at: l.top })),
-  { name: 'body', parent: 'root', at: [0.5, 1.0, 4.5] },
-  { name: 'abdomen', parent: 'body', at: [6.4, 8.1, 8.2] },
+  { name: 'body', parent: 'root', at: [0, 1.0, 4.5] },
+  { name: 'abdomen', parent: 'body', at: [0, 9.2, 8.2] },
   { name: 'tail1', parent: 'abdomen', at: STALK[0] },
   { name: 'tail2', parent: 'tail1', at: STALK[2] },
   { name: 'head', parent: 'body', at: [0, -3.0, 19.5] },

@@ -17,10 +17,10 @@
 //   wings     near: root ~(1, 16.5), seven feathers fanning to tips (21.3, 36.3) (21.8, 32.2) (19.3, 25.6) ...
 //             far: tips (-21.3, 35.3) (-22, 32) (-20.5, 26) ...; red tips and lower edges
 //   flower    centre (17.4, 16.6), radius 5: eight orange petals, a darker inner ring, a brown seed disc; also seen
-//             face-on from the back, so it faces sideways and has a face on both sides
+//             face-on from the back, so it faces along Y on the tail end and has a face on both sides
 //   back      the column of brown plates up the neck, the pods' brown scales with glowing spots, the flower at left
-// The art is side-on: the chest faces -Y, the body curls back and towards +X (the creature's left) so it reads at its
-// drawn length in the three-quarter view. S(sx, sz, y) turns an art point (sheet x, sheet z, chosen depth y) into scad.
+// The art is side-on. Game stance: the chest and head face -Y, the body runs straight back along +Y at its drawn
+// length (the art's horizontal is the body's Y), the leg pairs stand either side, the flower stem rises off the end. S(sx, sz, y) turns an art point (sheet x, sheet z, chosen depth y) into scad.
 include <lib.scad>
 
 skin = [0.45, 0.56, 0.32];
@@ -83,15 +83,15 @@ mirror_x() for (k = [[12.6, 1.9], [15.8, 1.7]]) translate([CH[0] + 3.0, CH[1] + 
   translate([0.85, 0, 0]) ring(k[1] * 0.6);
 }
 
-// ---- Body: pods curling back and towards +X. [x, y, z, heading (deg from +Y towards +X), [half width, half length, half height]]
+// ---- Body: pods running straight back along +Y. [x, y, z, heading (deg from +Y towards +X), [half width, half length, half height]]
 PODS = [
-  [1, 1.5, 6.1, 19, [4.0, 3.2, 3.4]],
-  [2.25, 4.5, 5.9, 34, [3.8, 3.0, 3.3]],
-  [4.73, 7, 5.7, 48, [3.7, 3.0, 3.25]],
-  [7.5, 9.2, 5.5, 54, [3.6, 2.9, 3.15]],
-  [10.3, 11, 5.2, 61, [3.4, 2.8, 3.0]],
-  [13.2, 12.3, 4.8, 69, [3.0, 2.6, 2.7]],
-  [15.9, 13.2, 4.2, 72, [2.3, 2.3, 2.2]],
+  [0, 1.5, 6.1, 0, [4.0, 3.2, 3.4]],
+  [0, 4.5, 5.9, 0, [3.8, 3.0, 3.3]],
+  [0, 7.5, 5.7, 0, [3.7, 3.0, 3.25]],
+  [0, 10.5, 5.5, 0, [3.6, 2.9, 3.15]],
+  [0, 13.4, 5.2, 0, [3.4, 2.8, 3.0]],
+  [0, 16.2, 4.8, 0, [3.0, 2.6, 2.7]],
+  [0, 18.7, 4.2, 0, [2.3, 2.3, 2.2]],
 ];
 module podFrame(p) translate([p[0], p[1], p[2]]) rotate([0, 0, -p[3]]) children();
 for (i = [0 : len(PODS) - 1]) {
@@ -112,8 +112,8 @@ for (i = [0 : len(PODS) - 1]) {
   }
 }
 
-// ---- Legs: four pairs of short stubby nubs under the chest and the pods (the segments sit nearly on the ground). [hip x, y, heading]; the pair stands either side.
-LEGS = [[0, -2.3, 0, 2.6], [2.25, 4.5, 40, 2.6], [6.1, 8.1, 48, 2.6], [10.3, 11, 62, 2.4]];
+// ---- Legs: four pairs of short stubby nubs under the chest and the pods (the segments sit nearly on the ground). [hip x, y, heading, outward offset, ring on the outer side]; the pair stands either side.
+LEGS = [[0, -2.3, 0, 2.6, false], [0, 4.5, 0, 2.6, true], [0, 9.0, 0, 2.6, true], [0, 13.4, 0, 2.4, false]];
 module legPair(l) {
   for (sgn = [1, -1]) {
     n = [cos(l[2]), -sin(l[2])] * sgn;     // outward
@@ -123,7 +123,7 @@ module legPair(l) {
     foot = [h[0] + n[0] * 0.4, h[1] + n[1] * 0.4, 1.1];
     color(skin) hull() { translate(top) sphere(2.1, $fn = 14); translate(foot) scale([1, 1, 0.75]) sphere(1.8, $fn = 12); }
     // a glowing ring on the outer side of the middle legs
-    if (l[2] > 30 && l[2] < 55) translate([foot[0] + n[0] * 1.85, foot[1] + n[1] * 1.85, 2.3]) rotate([0, 0, atan2(n[1], n[0])]) ring(0.6, 0.25);
+    if (l[4]) translate([foot[0] + n[0] * 1.85, foot[1] + n[1] * 1.85, 2.3]) rotate([0, 0, atan2(n[1], n[0])]) ring(0.6, 0.25);
     for (d = [-0.9, 0, 0.9]) let(b = [foot[0] + f[0] * 0.9 + n[0] * d, foot[1] + f[1] * 0.9 + n[1] * d, 0.55])
       color(claw) hull() { translate(b) sphere(0.45, $fn = 6); translate(b + [f[0] * 1.2 + n[0] * d * 0.5, f[1] * 1.2 + n[1] * d * 0.5, -0.45]) sphere(0.08, $fn = 4); }
   }
@@ -132,10 +132,10 @@ module legPair(l) {
 for (l = LEGS) legPair(l);
 
 // ---- Tail stem rising into the flower.
-FC = [18.6, 13, 14.5];
-chain([[15.9, 13.2, 4.1], [17.5, 13.6, 6.0], [18.0, 13.6, 9.8], [17.9, 13.4, 13.6]], [2.0, 1.5, 1.15, 0.9], skin);
-// Flower: a disc facing sideways (+X and a little forward), petals and seed disc on both faces.
-translate(FC) rotate([0, 0, 45]) rotate([90, 0, 0]) {
+FC = [0, 25.2, 9.8];   // trailing low behind the tail end, so the three-quarter view shows it under the near wing
+chain([[0, 18.7, 4.1], [0, 21.2, 5.0], [0, 23.5, 6.6], [0, 24.8, 8.8]], [2.0, 1.5, 1.15, 0.9], skin);
+// Flower: a disc facing along Y (forward and a little up, and back), petals and seed disc on both faces.
+translate(FC) rotate([70, 0, 0]) {
   for (i = [0 : 7]) rotate([0, 0, 90 + i * 45]) color(petalO) hull() {
     translate([2.0, 0, 0]) scale([1.5, 1.65, 0.5]) sphere(1, $fn = 8);
     translate([5.7, 0, 0]) sphere(0.3, $fn = 6);

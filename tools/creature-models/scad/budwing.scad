@@ -24,7 +24,8 @@
 //   tail      brown stalk (15.5, 12.7) -> (14.8, 16.5), two small leaves (13.3, 15.8) (16.5, 15.3), orange bud (15, 17.5)
 //   back      plates cover the head top, the neck back and the whole body top; mossy green flecks on them; wings
 //             spread either side; the bud on its stalk at the left (creature's +X)
-// The neck faces -Y, the body curls back and towards +X (Bloomdrake's curve) so it reads at its drawn length.
+// Game stance: the neck and head face -Y, the body runs straight back along +Y at its drawn length (the art's
+// horizontal is the body's Y), the leg pairs stand under it either side, the bud stalk rises from the tail end.
 include <lib.scad>
 
 skin = [0.45, 0.56, 0.32];
@@ -119,15 +120,15 @@ for (q = NP) {
   }
 }
 
-// ---- Body: pods curling back and towards +X. [x, y, z, heading (deg from +Y towards +X), [half width, half length, half height]]
+// ---- Body: pods running straight back along +Y. [x, y, z, heading (deg from +Y towards +X), [half width, half length, half height]]
 PODS = [
-  [1, 1.5, 8.7, 19, [4.0, 3.2, 3.6]],
-  [2.5, 4.5, 8.5, 34, [3.9, 3.1, 3.5]],
-  [5.0, 7.0, 8.3, 48, [3.8, 3.0, 3.4]],
-  [7.8, 9.2, 8.1, 54, [3.7, 3.0, 3.3]],
-  [10.6, 11.0, 7.8, 61, [3.5, 2.9, 3.1]],
-  [12.7, 11.9, 7.4, 69, [3.1, 2.6, 2.8]],
-  [13.7, 12.3, 6.9, 72, [2.4, 2.2, 2.3]],
+  [0, 1.5, 8.7, 0, [4.0, 3.2, 3.6]],
+  [0, 4.6, 8.5, 0, [3.9, 3.1, 3.5]],
+  [0, 7.7, 8.3, 0, [3.8, 3.0, 3.4]],
+  [0, 10.7, 8.1, 0, [3.7, 3.0, 3.3]],
+  [0, 13.6, 7.8, 0, [3.5, 2.9, 3.1]],
+  [0, 16.1, 7.4, 0, [3.1, 2.6, 2.8]],
+  [0, 17.9, 6.9, 0, [2.4, 2.2, 2.3]],
 ];
 module podFrame(p) translate([p[0], p[1], p[2]]) rotate([0, 0, -p[3]]) children();
 for (i = [0 : len(PODS) - 1]) {
@@ -147,7 +148,7 @@ for (i = [0 : len(PODS) - 1]) {
 }
 
 // ---- Legs: four pairs of thick stumps. [hip x, y, heading, outward offset, top z]; the pair stands either side.
-LEGS = [[0, -2.3, 0, 2.6, 4.8], [2.5, 4.5, 40, 2.6, 5.9], [6.1, 8.1, 48, 2.6, 5.7], [10.3, 11, 62, 2.4, 5.3]];
+LEGS = [[0, -2.3, 0, 2.6, 4.8], [0, 4.6, 0, 2.6, 5.9], [0, 9.2, 0, 2.6, 5.7], [0, 13.6, 0, 2.4, 5.3]];
 module legPair(l) {
   for (sgn = [1, -1]) {
     n = [cos(l[2]), -sin(l[2])] * sgn;     // outward
@@ -163,11 +164,11 @@ module legPair(l) {
 for (l = LEGS) legPair(l);
 
 // ---- Tail: a brown stalk rising from the last pod, two small leaves, an orange flower bud.
-STALK = [[13.4, 12.4, 8.8], [13.1, 12.6, 11.2], [12.6, 12.9, 13.3]];
+STALK = [[0, 17.7, 8.8], [0, 18.0, 11.2], [0, 18.4, 13.3]];
 chain(STALK, [0.75, 0.6, 0.5], stalkC);
-for (s = [1, -1]) translate([12.8, 12.8, 12.8]) rotate([0, 0, 30 + (s > 0 ? 0 : 180)]) rotate([0, -22, 0])
+for (s = [1, -1]) translate([0, 18.3, 12.8]) rotate([0, 0, s > 0 ? 0 : 180]) rotate([0, -22, 0])
   petal([1.6, 0.34, 0.75], [1.6, 0, 0], [0, 0, 0], leafC);
-translate([12.55, 12.95, 14.9]) scale(1.25) {
+translate([0, 18.45, 14.9]) scale(1.25) {
   color(budR) translate([0, 0, -0.7]) scale([1.05, 1.05, 0.75]) sphere(1, $fn = 12);
   color(budO) scale([1.2, 1.2, 1.45]) sphere(1, $fn = 14);
   color(budO) translate([0, 0, 1.1]) cylinder(h = 1.1, r1 = 0.8, r2 = 0.05, $fn = 10);

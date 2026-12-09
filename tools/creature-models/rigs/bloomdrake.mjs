@@ -1,7 +1,7 @@
 // Bloomdrake's rig: a caterpillar-dragon on four pairs of stubby legs, so it uses the insect template with hanging legs
 // (`hang`, tripod phases over four pairs): the upright chest, the neck and the first three body pods are the body, the
-// pods curling back to its left are the abdomen, the head carries the antlers, the leaf wings are spread in a V, and
-// the tail stem (tail1) carries the flower (tail2). Numbers are scad/bloomdrake.scad's: the head block is
+// pods behind them are the abdomen, the head carries the antlers, the leaf wings are spread in a V, and the tail stem
+// (tail1) carries the flower (tail2). Game stance: the pods run straight back along +Y, the stem trails off the end. Numbers are scad/bloomdrake.scad's: the head block is
 // `translate(HC)`, each pod `translate(p) rotate([0, 0, -heading])`, each wing `translate(WR) rotate([0, 0, 18])`.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { insectClips } from './lib/insect.mjs';
@@ -19,20 +19,20 @@ const headF = subFrame(HC);
 const CH = [0, -2];
 const CHS = [[6.0, [4.3, 3.9, 2.6]], [9.4, [4.5, 4.1, 2.6]], [12.8, [4.2, 3.8, 2.5]], [16.0, [3.6, 3.3, 2.4]]];
 const PODS = [
-  [1, 1.5, 6.1, 19, [4.0, 3.2, 3.4]],
-  [2.25, 4.5, 5.9, 34, [3.8, 3.0, 3.3]],
-  [4.73, 7, 5.7, 48, [3.7, 3.0, 3.25]],
-  [7.5, 9.2, 5.5, 54, [3.6, 2.9, 3.15]],
-  [10.3, 11, 5.2, 61, [3.4, 2.8, 3.0]],
-  [13.2, 12.3, 4.8, 69, [3.0, 2.6, 2.7]],
-  [15.9, 13.2, 4.2, 72, [2.3, 2.3, 2.2]],
+  [0, 1.5, 6.1, 0, [4.0, 3.2, 3.4]],
+  [0, 4.5, 5.9, 0, [3.8, 3.0, 3.3]],
+  [0, 7.5, 5.7, 0, [3.7, 3.0, 3.25]],
+  [0, 10.5, 5.5, 0, [3.6, 2.9, 3.15]],
+  [0, 13.4, 5.2, 0, [3.4, 2.8, 3.0]],
+  [0, 16.2, 4.8, 0, [3.0, 2.6, 2.7]],
+  [0, 18.7, 4.2, 0, [2.3, 2.3, 2.2]],
 ];
-const STEM = [[15.9, 13.2, 4.1], [17.5, 13.6, 6.0], [18.0, 13.6, 9.8], [17.9, 13.4, 13.6]];
+const STEM = [[0, 18.7, 4.1], [0, 21.2, 5.0], [0, 23.5, 6.6], [0, 24.8, 8.8]];
 const STEM_R = [2.0, 1.5, 1.15, 0.9];
 const WR = [2.2, 2.0, 14.6];
 
 // the legs as the scad's legPair() places them: hip top (z 3.4) and foot (z 1.1), per pair and side
-const LEG_DEF = [[0, -2.3, 0, 2.6], [2.25, 4.5, 40, 2.6], [6.1, 8.1, 48, 2.6], [10.3, 11, 62, 2.4]];
+const LEG_DEF = [[0, -2.3, 0, 2.6], [0, 4.5, 0, 2.6], [0, 9.0, 0, 2.6], [0, 13.4, 0, 2.4]];
 const LEGS = LEG_DEF.flatMap(([x, y, a, o], i) => [1, -1].map((sg) => {
   const n = [Math.cos(a * Math.PI / 180) * sg, -Math.sin(a * Math.PI / 180) * sg];
   const h = [x + n[0] * o, y + n[1] * o];
@@ -45,8 +45,8 @@ const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: SKIN });
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   ...LEGS.map((l) => ({ name: l.name, parent: 'root', at: l.top })),
-  { name: 'body', parent: 'root', at: [0.5, 1.5, 4] },
-  { name: 'abdomen', parent: 'body', at: [6.1, 8.1, 5.6] },
+  { name: 'body', parent: 'root', at: [0, 1.5, 4] },
+  { name: 'abdomen', parent: 'body', at: [0, 9.0, 5.6] },
   { name: 'tail1', parent: 'abdomen', at: STEM[0] },
   { name: 'tail2', parent: 'tail1', at: STEM[3] },
   { name: 'head', parent: 'body', at: [0, -0.8, 18.0] },
