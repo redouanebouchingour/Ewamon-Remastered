@@ -47,7 +47,10 @@ red = [0.60, 0.23, 0.23, NOGLOW];
 pink = [0.62, 0.36, 0.34];
 steel = [0.56, 0.52, 0.48];
 black = [0.08, 0.05, 0.05];
-eyeBrown = [0.45, 0.30, 0.22];
+eyeRing = [0.28, 0.16, 0.12];
+mask = [0.47, 0.35, 0.27];
+nose = [0.30, 0.20, 0.17];
+noseLt = [0.50, 0.38, 0.30];
 
 // The figure's axis on the sheet: positions read off the sheet go through these so the model's axis is x = 0.
 SX0 = 0.8;
@@ -132,25 +135,52 @@ for (th = [135, 108, 80, 52]) {
   spike(paw + 2.3 * d, 1.2 * d, 0.45, 0.05, tan);
 }
 
-// ---- head: dark fur, a cream face with a long muzzle, badger bands through the eyes to the ears
-hc = [0, -0.8, 28.8];
-ell([7.8, 6.2, 5.0], hc, furDk);
-// the cream face: one wedge from the cheeks to the snout tip
-blob([[[6.6, 4.4, 3.9], [0, -2.8, 27.5]], [[2.8, 2.4, 2.1], [0.4, -8.2, 26.9]], [[1.9, 1.5, 1.7], [0.5, -10.6, 27.0]]], cream);
-ell([1.0, 0.8, 0.75], [1.3, -11.6, 27.1], black);
-// the near cheek's fluff of cream fur under the eye band
-ell([2.4, 2.0, 2.2], [6.6, -2.6, 27.0], cream);
-// smile under the muzzle, towards the near cheek
-color(black) translate([2.5, -9.5, 25.1]) rotate([0, 0, -30]) scale([2.2, 0.35, 0.3]) sphere(1, $fn = 10);
-// eye bands, then the eyes in them
-mirror_x() chain([[4.3, -4.6, 29.7], [5.8, -3.3, 30.2], [6.9, -1.6, 30.6]], [1.35, 1.3, 1.2], furDk);
-mirror_x() eye([3.35, -6.0, 28.9], 1.45, iris = [0.22, 0.12, 0.08], sclera = eyeBrown, pupil = black, yaw = 22);
-// ears, tan inside
-mirror_x() { ell([1.7, 1.1, 1.7], [6.6, 0.3, 31.0], furDk); ell([1.0, 0.6, 1.0], [6.9, -0.4, 31.0], tan); }
+// ---- head: a broad dark-furred head turned 20 degrees to its right, so the face reads in three-quarter view like the
+// art: a cream face (a blaze up the brow, the cheeks, a short round muzzle), a big brown nose, the mid-brown badger
+// mask round both eyes running back to the ears, two big dark shiny eyes, a smile under the muzzle. HC is the head
+// centre; inside head() z is relative to it. A local point (lx, ly) lands on the sheet at about
+// sx = 0.64 lx + 0.77 ly + 1.7.
+HC = [1.5, -0.8, 28.4];
+HTURN = -20;
+HR = [7.4, 5.6, 5.0];
+module head() {
+  ell(HR, [0, 0, 0], furDk);
+  // the cream face: the blaze, the cheeks and the lower face, laid flush on the head
+  color(cream) intersection() {
+    scale(HR + [0.1, 0.1, 0.1]) sphere(1, $fn = 40);
+    hull() {
+      ell([1.4, 2.4, 1.7], [0, -4.4, 2.5]);
+      mirror_x() ell([3.0, 3.0, 2.6], [3.9, -3.4, -1.4]);
+      ell([3.8, 3.0, 1.9], [0, -3.9, -2.8]);
+    }
+  }
+  // the badger mask: mid brown round each eye and back to the ear, over the cream
+  color(mask) mirror_x() intersection() {
+    scale(HR + [0.2, 0.2, 0.2]) sphere(1, $fn = 40);
+    hull() {
+      ell([2.3, 2.4, 2.0], [3.3, -4.5, 0.8]);
+      ell([1.4, 1.6, 1.2], [6.0, -1.0, 1.9]);
+      ell([0.8, 1.6, 0.9], [2.0, -5.0, -1.0]);   // the streak running down towards the nose
+    }
+  }
+  // the short round muzzle and the big brown nose with a lighter top
+  ell([2.4, 1.9, 1.9], [0, -5.0, -2.1], cream);
+  ell([1.3, 0.9, 1.0], [0, -6.75, -1.4], nose);
+  ell([0.6, 0.4, 0.3], [0.1, -7.25, -0.85], noseLt);
+  // the smile under the muzzle, running back towards the near cheek
+  chain([[-1.1, -6.0, -3.3], [0.4, -6.45, -3.6], [1.8, -6.0, -3.45], [3.0, -5.0, -3.0]], [0.16, 0.16, 0.16, 0.13], black);
+  // the eyes: big, dark brown rims round black, a white glint
+  mirror_x() eye([3.3, -4.55, 0.7], 1.25, iris = black, sclera = eyeRing, pupil = black, yaw = 25, flat = 0.55, shine = true);
+  // ears, tan inside
+  mirror_x() { ell([1.7, 1.1, 1.7], [6.4, 0.3, 2.3], furDk); ell([1.0, 0.6, 1.0], [6.6, -0.4, 2.3], tan); }
+}
+translate(HC) rotate([0, 0, HTURN]) head();
 // wheat stalk out of the far corner of the mouth, grains at its tip; a short stem hanging from the near corner
-limb([-1.0, -11.0, 25.6], [-4.2, -13.5, 26.2], 0.3, 0.3, tan);
-for (t = [0.62, 0.8, 0.98]) ell([0.55, 0.45, 0.4], [-1.0, -11.0, 25.6] + t * [-3.2, -2.5, 0.6], tan);
-limb([4.2, -10.2, 24.8], [4.4, -10.6, 23.0], 0.25, 0.22, tan);
+STALK0 = [-2.0, -5.9, 25.5];
+STALK1 = [-6.9, -8.0, 25.9];
+limb(STALK0, STALK1, 0.3, 0.3, tan);
+for (t = [0.62, 0.8, 0.98]) ell([0.55, 0.45, 0.4], STALK0 + t * (STALK1 - STALK0), tan);
+limb([1.4, -6.0, 24.9], [1.9, -6.2, 23.1], 0.25, 0.22, tan);
 
 // ---- bandana: the band round the neck, the triangle draped down the chest (camera side), the knot at the left
 color(red) translate([0, -0.6, 24.0]) scale([6.0, 5.4, 1]) cylinder(h = 1.8, r = 1, center = true, $fn = 28);
@@ -170,7 +200,7 @@ color(red) hull() { translate(knot) sphere(0.9, $fn = 10); translate([11.4, 5.0,
 color(red) hull() { translate(knot) sphere(0.8, $fn = 10); translate([7.4, 5.4, 20.6]) sphere(0.3, $fn = 8); translate([8.8, 5.0, 21.4]) sphere(0.3, $fn = 8); }
 
 // ---- hat: a wide brim with curled sides, tipped back 16 degrees; a creased crown with a band
-translate([0.7, 0.3, 32.6]) rotate([-18, 0, 0]) {
+translate([0.7, 0.3, 32.0]) rotate([-9, 0, 0]) {
   // brim: two halves, each tipped up towards its edge
   color(hat) mirror_x() intersection() {
     translate([0, -14, -3]) cube([16, 28, 8]);
