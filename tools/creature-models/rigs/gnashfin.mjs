@@ -1,32 +1,29 @@
-// Gnashfin's rig: a stubby shark pup on two feet. The huge head is turned 35 deg to its right as drawn and sits
-// straight on the shoulders, so it turns only a little; the lower lip and chin chomp, the pectoral fins are the arms
-// (the near one hangs by the side, the far one sticks out), the tail drags behind. Numbers are scad/gnashfin.scad's.
+// Gnashfin's rig: a stubby shark pup on two feet. The huge head looks straight ahead (game stance) and sits on the
+// shoulders, so it turns only a little; the lower lip and chin chomp, the pectoral fins are the arms (hanging a
+// little out from the sides, swept back), the tail drags behind along +Y. Numbers are scad/gnashfin.scad's.
 import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, chain, ell, inFrame, limb, pick, plate, ppFrame } from './lib/biped.mjs';
+import { any, bipedClips, blob, chain, ell, inFrame, limb, mx, pick, plate } from './lib/biped.mjs';
 import { eyeKit, mirrorEye, blinks } from './lib/face.mjs';
-import { near, rot, subFrame } from './lib/geo.mjs';
+import { near, subFrame } from './lib/geo.mjs';
 
-const NAVY = [0.16, 0.26, 0.44];
 const BLUE = [0.28, 0.56, 0.81];
 const CREAM = [0.97, 0.92, 0.79];
 const INK = [0.09, 0.11, 0.15];
 
-// the head block: translate(H) rotate([0, 0, HR])
-const H = [-1, -6.7, 0];
-const HR = -35;
-const HEAD = subFrame(H, [0, 0, HR]);
-const sheetX = (w) => 0.866 * w[0] + 0.5 * w[1];
+// the head block: translate(H), facing -Y
+const H = [0, -4, 0];
+const HEAD = subFrame(H);
 
-// the grin's lip lines and teeth (front sheet), as the scad draws them
+// the grin's lip lines and teeth (front view of the head, x = 0 in the middle), as the scad draws them
 const lookup = (x, tab) => {
   if (x <= tab[0][0]) return tab[0][1];
   for (let i = 1; i < tab.length; i++) if (x <= tab[i][0]) { const [a, b] = [tab[i - 1], tab[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); }
   return tab[tab.length - 1][1];
 };
-const uz = (x) => lookup(x, [[-15.2, 21.5], [-12.9, 20.8], [-11.1, 19.9], [-9.5, 19.4], [-5.7, 19.4], [-3.2, 19.8], [-0.7, 20.5], [1.2, 21.3], [2.4, 22], [3.8, 22.4]]);
-const lz = (x) => lookup(x, [[-15, 20], [-14.1, 18.6], [-12.9, 17.1], [-10.7, 15.5], [-8.2, 14.5], [-6.3, 14.2], [-4.5, 14.5], [-0.7, 15.6], [1.2, 17.1], [2.9, 19.6], [3.8, 22]]);
-const UX = [-15, -13.3, -11.2, -8, -4.2, -1, 1.4, 2.9, 3.8];
-const LX = [-14.3, -12.3, -9.7, -6.2, -2.7, 0.2, 2.2, 3.4];
+const uz = (x) => lookup(Math.abs(x), [[0, 19.5], [3, 19.8], [5.5, 20.4], [7.5, 21.3], [9.4, 22.5]]);
+const lz = (x) => lookup(Math.abs(x), [[0, 14.6], [3, 15], [5.5, 16.2], [7.5, 18], [9, 20.4], [9.4, 22.1]]);
+const UX = [-9.4, -7.6, -5.6, -3.5, -1.2, 1.2, 3.5, 5.6, 7.6, 9.4];
+const LX = [-8.6, -6.6, -4.6, -2.4, 0, 2.4, 4.6, 6.6, 8.6];
 const inTri = ([x, z], [a, b, c]) => {
   const s = (p, q, r) => (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1]);
   const d1 = s([x, z], a, b); const d2 = s([x, z], b, c); const d3 = s([x, z], c, a);
@@ -35,63 +32,60 @@ const inTri = ([x, z], [a, b, c]) => {
 const UPPER = UX.slice(0, -1).map((x, i) => [[x, uz(x)], [UX[i + 1], uz(UX[i + 1])], [LX[i], uz(LX[i]) * 0.15 + lz(LX[i]) * 0.85]]);
 const LOWER = LX.slice(0, -1).map((x, i) => [[x, lz(x)], [LX[i + 1], lz(LX[i + 1])], [UX[i + 1], lz(UX[i + 1]) * 0.15 + uz(UX[i + 1]) * 0.85]]);
 
-/** The front-sheet [x, z] of a head point, folded onto the near (+X) side of the head, where the scad draws the grin. */
-function headSheet(c) {
-  const l = HEAD.local(c);
-  const w = HEAD.world([Math.abs(l[0]), l[1], l[2]]);
-  return [sheetX(w), w[2], l];
-}
-
-export const TAIL = [[2, 5, 7], [5.5, 8, 9], [8, 9.5, 10.5]];
+export const TAIL = [[0, 5, 7], [0, 9.5, 8.5], [0, 14, 10]];
 export const tails = ['tail1', 'tail2', 'tail3'];
 
-export const eye = { side: 'L', at: [9.2, -0.9, 23.9], size: 2.6, yaw: 70, frame: HEAD };
+export const eye = { side: 'L', at: [5.3, -10.1, 24.9], size: 2.7, yaw: 22, frame: HEAD };
 export const faceFor = (skin) => eyeKit({ eyes: [eye, mirrorEye(eye)], skin });
 const face = faceFor(BLUE);
 
-const ARM_L = [[2.5, 15.6], [5.5, 16.1], [8.5, 14.6], [10.3, 12.5], [11.3, 10], [11.3, 7.4], [10.5, 6.4], [9.5, 7.4], [9.1, 8.6], [8.3, 9.2], [7.3, 8.4], [6, 8.1], [6.6, 10], [5.3, 11.6], [3, 13.2]];
-const ARM_R = [[-8.4, 14.6], [-12.8, 15.4], [-15, 14.3], [-17.2, 11.9], [-17.2, 10], [-15.6, 7.9], [-14.7, 8.4], [-14.2, 9.6], [-12.3, 9.9], [-10.6, 11.6], [-8.6, 12]];
+const ARM = [[2.5, 15.6], [5.5, 16.1], [8.5, 14.6], [10.3, 12.5], [11.3, 10], [11.3, 7.4], [10.5, 6.4], [9.5, 7.4], [9.1, 8.6], [8.3, 9.2], [7.3, 8.4], [6, 8.1], [6.6, 10], [5.3, 11.6], [3, 13.2]];
 const SIDE_FIN = [[3, 17], [3, 24], [6, 24.6], [8.6, 24.1], [11.1, 22.6], [13.1, 20.8], [12.6, 20], [10.6, 19.5], [9.9, 18.8], [9, 19.2], [6.5, 17]];
 const TAIL_FIN = [[9, 14.2], [11.3, 16.8], [14, 18.8], [17.1, 19.9], [17.1, 18.8], [16, 16.4], [15.4, 15], [14.1, 15.4], [13.4, 14.4], [14.3, 13.5], [13.3, 12.7], [13.1, 11.2], [14.7, 7.5], [14.8, 5.6], [13.4, 6.2], [11.7, 7.9], [10.6, 9.4], [9, 11]];
 const DORSAL = [[-4.4, 31.7], [-1.3, 36.1], [4, 39.4], [4.6, 39.6], [5.1, 39.4], [4.5, 36.5], [1.8, 33.9], [2.7, 33], [4.2, 33.7], [3.4, 32.6], [4.9, 32.1], [2.9, 31], [5.8, 29.2], [3, 27], [-3, 28]].map(([x, z]) => [(x + 4.2) / 0.907, z]);
-// shoulder pivots: the fins' top corners in the picture plane
-const ppAt = (sx, z, d) => { const q = rot([0, 0, 30], [sx, d, 0]); return [q[0], q[1], z]; };
+// plate frames: armFrame() = translate(SHOULDER) rotate([0, -ARM_FLARE, ARM_SWEEP]) translate([-2.5, 0, -15.6])
+const SHOULDER = [6.2, -1.5, 15];
+const ARM_F = subFrame(SHOULDER, [0, -14, 10]);
+const armLocal = (c) => { const l = ARM_F.local(c); return [l[0] + 2.5, l[1], l[2] + 15.6]; };
+const FIN_F = subFrame([6, 4, 20.5], [0, 0, 38]);
+const finLocal = (c) => { const l = FIN_F.local(c); return [l[0] + 3, l[1], l[2] + 20.5]; };
+const TAILFIN_F = subFrame([0, 4.5, 0], [0, 0, 90]);
+const DORSAL_F = subFrame(H, [0, 0, 90]);
 
 export const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [5.5, -2, 7] },
-  { name: 'legR', parent: 'root', at: [-6.2, -2.6, 7.5] },
+  { name: 'legL', parent: 'root', at: [5.8, -1.6, 7] },
+  { name: 'legR', parent: 'root', at: [-5.8, -1.6, 7] },
   { name: 'body', parent: 'root', at: [0, 0, 6] },
-  { name: 'head', parent: 'body', at: [0, -3, 17], rot: [0, 0, HR] },
-  { name: 'jaw', parent: 'head', at: HEAD.world([0, 4, 20.5]), rot: [0, 0, HR] },
-  { name: 'armL', parent: 'body', at: ppAt(4, 15, -6.5) },
-  { name: 'armR', parent: 'body', at: ppAt(-9, 13.3, 1.5) },
+  { name: 'head', parent: 'body', at: [0, -3, 17] },
+  { name: 'jaw', parent: 'head', at: HEAD.world([0, 2, 20.5]) },
+  { name: 'armL', parent: 'body', at: SHOULDER },
+  { name: 'armR', parent: 'body', at: [-SHOULDER[0], SHOULDER[1], SHOULDER[2]] },
   { name: 'tail1', parent: 'body', at: TAIL[0] },
   { name: 'tail2', parent: 'tail1', at: TAIL[1] },
   { name: 'tail3', parent: 'tail2', at: TAIL[2] },
 ];
 
-const headVol = blob([[[10, 10, 9.3], [0, 2, 23.5]], [[8, 7.5, 6.5], [0, -6, 21]], [[8.5, 7, 4.5], [0, -4, 17.5]]]);
+const headVol = blob([[[10, 10, 9.3], [0, 2, 23.5]], [[8.6, 7.5, 6.5], [0, -6, 21]], [[9, 7, 4.5], [0, -4, 17.5]], [[10.3, 6.5, 5], [0, -5, 24.5]]]);
 export const parts = [
-  ['body', any(blob([[[9.2, 8, 6.5], [0, -1, 10]], [[8, 7, 5], [0, 0, 14.5]]]), plate(SIDE_FIN, 1.3, ppFrame(1)))],
-  ['head', any(inFrame(HEAD, headVol), inFrame(HEAD, (l) => plate(DORSAL, 1.5)([l[1], -l[0], l[2]])))],
-  ['armL', plate(ARM_L, 1.8, ppFrame(-6.5))],
-  ['armR', plate(ARM_R, 1.6, ppFrame(1.5))],
-  ['legL', any(ell([3, 3, 3.2], [5.5, -2, 6.5]), limb([5.6, -2.5, 5.5], [6.2, -3.2, 2.5], 2.3, 2.1), ell([2.6, 3.7, 1.8], [6.4, -3.8, 1.8]))],
-  ['legR', any(ell([3.2, 3.2, 3.4], [-6.2, -2.6, 7]), ell([2.6, 2.6, 2.2], [-6.5, -3.4, 4]), ell([2.7, 3.9, 1.8], [-7, -4.2, 1.8]))],
+  ['body', any(blob([[[9.2, 8, 6.5], [0, -1, 10]], [[8, 7, 5], [0, 0, 14.5]]]), mx((c) => plate(SIDE_FIN, 1.3)(finLocal(c))))],
+  ['head', any(inFrame(HEAD, headVol), plate(DORSAL, 1.5, DORSAL_F))],
+  ['arm*', (c) => plate(ARM, 1.8)(armLocal(c))],
+  ['leg*', any(ell([3.1, 3.1, 3.3], [5.8, -1.6, 6.8]), limb([6, -2.2, 5.5], [6.3, -2.8, 2.5], 2.3, 2.1), ell([2.6, 3.8, 1.8], [6.5, -3.6, 1.8]))],
   ...chain(tails, TAIL, [4.2, 3.2, 2.2]),
-  ['tail3', plate(TAIL_FIN, 1.6, ppFrame(4.2))],
+  ['tail3', plate(TAIL_FIN, 1.6, TAILFIN_F)],
 ];
 
 export function assign(c, rgb) {
   const p = pick(c, parts);
   if (p !== 'head') return p;
   // the head: the lower teeth, the lower half of the mouth and the chin under the lower lip go with the jaw
-  const [sx, z, l] = headSheet(c);
-  if (sx < -16 || sx > 4.4 || l[1] > 5) return 'head';
-  if (near(rgb, CREAM, 0.08)) return LOWER.some((t) => inTri([sx, z], t)) && !UPPER.some((t) => inTri([sx, z], t)) ? 'jaw' : 'head';
-  if (near(rgb, INK, 0.05)) return z < (uz(sx) + lz(sx)) / 2 ? 'jaw' : 'head';
-  return z < lz(sx) - 0.1 ? 'jaw' : 'head';
+  const l = HEAD.local(c);
+  const [x, z] = [l[0], l[2]];
+  if (Math.abs(x) > 10.4 || l[1] > 3 || z > 23.4) return 'head';
+  if (near(rgb, CREAM, 0.08)) return LOWER.some((t) => inTri([x, z], t)) && !UPPER.some((t) => inTri([x, z], t)) ? 'jaw' : 'head';
+  if (near(rgb, INK, 0.05)) return z < (uz(x) + lz(x)) / 2 ? 'jaw' : 'head';
+  return z < lz(x) - 0.1 ? 'jaw' : 'head';
 }
 
 export const base = (o = {}) => bipedClips({
