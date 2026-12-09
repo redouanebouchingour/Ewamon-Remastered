@@ -1,8 +1,8 @@
 // Voidraith's rig: a grim reaper hunched forward in a long robe. A skull deep in a tall hood (head), the robe a loft
-// of tilted ellipses with folds running into a tattered hem that streams back to +X (the robe below HEM_Z rides a
-// `hem` joint that drags a beat behind the body), long sleeves flaring to open cuffs with rags (armL / armR) and black
-// bony clawed hands (handL / handR), purple wisps going with the part they float by. Numbers are scad/voidraith.scad's
-// (the 2026-11 sprite-match remodel).
+// of ellipses with folds running into a tattered hem that streams back along +Y (the robe below HEM_Z rides a `hem`
+// joint that drags a beat behind the body), long sleeves flaring to open cuffs with rags (armL / armR, mirror images)
+// and black bony clawed hands (handL / handR), purple wisps going with the part they float by. Numbers are
+// scad/voidraith.scad's (the 2026-12 game-stance pass: hood, skull and robe on x = 0 facing -Y, the arms mirrored).
 import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { floaterClips } from './lib/floater.mjs';
 import { capD, closest, ellD, isAny, near, side, subFrame } from './lib/geo.mjs';
@@ -15,21 +15,18 @@ const CLAW = [0.05, 0.05, 0.08];
 const MAGIC = [0.37, 0.22, 0.45];
 const ROBE_DK = [0.08, 0.05, 0.11];
 
-// scad W(): a front-sheet point at depth y, the camera tilt taken out
-const W = (s, z, y) => { const x = (s - 0.5 * y) / 0.866; return [x, y, z - 0.17 * (-0.5 * x + 0.866 * y)]; };
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
-const mul = (a, k) => a.map((v) => v * k);
 const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-// ---- the robe loft: [centre, half-length along +X+Y, half-width across]
+// ---- the robe loft: [centre, half-length along +Y, half-width across X]
 const SL = [
-  [[0.6, 0.3, 30.6], 4.6, 4.2],
-  [[0.4, 0.4, 25.5], 5.5, 5.0],
+  [[0, 0.3, 30.6], 4.6, 4.2],
+  [[0, 0.4, 25.5], 5.5, 5.0],
   [[0, 0.7, 19], 6.8, 6.2],
-  [[-0.8, 1.2, 13], 8.4, 7.2],
-  [[1.3, 2.6, 7.5], 10.6, 8],
-  [[3.0, 4.6, 3.6], 12.4, 8.6],
+  [[0, 1.2, 13], 8.2, 7.2],
+  [[0, 2.8, 7.5], 10.2, 8],
+  [[0, 4.8, 3.6], 11.8, 8.6],
 ];
 function robeD(c) {
   const z = Math.max(SL[5][0][2], Math.min(SL[0][0][2], c[2]));
@@ -43,28 +40,30 @@ function robeD(c) {
   const b = A[2] + (B[2] - A[2]) * f;
   const dx = c[0] - cx;
   const dy = c[1] - cy;
-  const u = 0.7071 * (dx + dy);     // along +X+Y
-  const v = 0.7071 * (dy - dx);
+  const u = dy;                     // along +Y
+  const v = dx;
   const over = c[2] > SL[0][0][2] ? (c[2] - SL[0][0][2]) / 2 : 0;
   return Math.hypot(u / a, v / b, over);
 }
 const HEM_Z = 10;
 
 // ---- head: the hood (hull with a shoulder ellipsoid, the hollow), the skull
-const H = W(-2.9, 35.2, -4.5);
-const SK = W(-3.8, 33.4, -7.4);
+const H = [0, -4.5, 35.8];
+const SK = [0, -7.4, 34.5];
 const SKF = subFrame(SK, [-10, 0, 0], 1.15);
 const headD = (c) => {
   const s = SKF.local(c);
   return Math.min(ellD(c, [3.8, 4.8, 4.7], H), ellD(c, [3.0, 2.6, 3.4], add(H, [0, -1.9, -1.0])),
     ellD(s, [1.6, 1.75, 1.85], [0, 0, 0.5]), ellD(s, [1.25, 1.3, 0.9], [0, -0.5, -1.0]), ellD(s, [0.9, 0.95, 0.7], [0, -0.55, -2.0]));
 };
-const bodyTop = (c) => Math.min(ellD(c, [4.6, 4, 2], [0.6, 0.8, 31.4]), ellD(c, [5.8, 5, 2.3], [0.4, -0.2, 28.6]));
+const bodyTop = (c) => Math.min(ellD(c, [4.6, 4, 2], [0, 0.6, 31.4]), ellD(c, [5.8, 5, 2.3], [0, -0.2, 28.6]));
 
 // ---- arms (the scad's sleeve(): capsule shoulder -> elbow, a bell elbow -> 1.12 past the cuff)
+const ARM_L = { sh: [5.0, -0.2, 29.6], el: [10.4, -1.6, 26.6], cu: [13.2, -2.8, 23.0], hand: [13.0, -4.4, 19.6], rs: [2.4, 2.0, 3.1] };
+const mx = ([x, y, z]) => [-x, y, z];
 const ARM = {
-  R: { sh: [-4.4, -0.6, 27.4], el: [-8.6, -2.8, 23.2], cu: [-10.6, -4.0, 21.2], hand: [-12.4, -4.8, 21.0], rs: [2.2, 1.9, 2.6] },
-  L: { sh: [5.6, 0.4, 30.2], el: [11.6, -0.8, 27.8], cu: [14.8, -1.6, 24.2], hand: [14.6, -3.2, 20.2], rs: [2.5, 2.1, 3.3] },
+  L: ARM_L,
+  R: { sh: mx(ARM_L.sh), el: mx(ARM_L.el), cu: mx(ARM_L.cu), hand: mx(ARM_L.hand), rs: ARM_L.rs },
 };
 for (const a of Object.values(ARM)) a.tip = lerp(a.el, a.cu, 1.12);
 const armD = (c, a) => Math.min(capD(c, a.sh, a.el, a.rs[0], a.rs[1]), capD(c, a.el, a.tip, a.rs[1], a.rs[2]),
@@ -99,9 +98,9 @@ function assign(c, rgb) {
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0.4, 1, 9] },
-  { name: 'hem', parent: 'body', at: [0.8, 1.8, 10.5] },
-  { name: 'head', parent: 'body', at: [-0.6, -2.2, 31.6] },
+  { name: 'body', parent: 'root', at: [0, 1, 9] },
+  { name: 'hem', parent: 'body', at: [0, 2, 10.5] },
+  { name: 'head', parent: 'body', at: [0, -2.2, 31.6] },
   { name: 'armL', parent: 'body', at: ARM.L.sh },
   { name: 'handL', parent: 'armL', at: lerp(ARM.L.cu, ARM.L.el, 0.3) },
   { name: 'armR', parent: 'body', at: ARM.R.sh },

@@ -4,8 +4,10 @@
 // a drape of grey-teal smoke hanging under it in wavy flat strands, the longest curling down to the ground.
 //
 // Checklist (front sheet, x = sheet x, z):
-// - drawn side-on, nose to the viewer's left: the fish's mid plane is the picture plane, so the fish is built in pp()
-//   (x along the fish, y its width, + away from the viewer). The skull faces between the viewer and the nose.
+// - drawn side-on, nose to the viewer's left. Game stance (2026-12-09): the profile gives the lengths and heights, and
+//   the fish is built in its own frame (x along the fish, nose at -x, y its width) turned FISH_RZ = 90 about Z, so it
+//   runs along Y with the nose at -Y. The skull sits on the nose looking straight ahead (the art turns it towards
+//   the viewer), both eye flames mirrored, both pectorals mirrored, the smoke strands hanging as curtains across.
 // - skull x -16.2..-5, z 21.5..32.5 (cranium -16..-5.5, z 24..32.5; teeth -14.2..-9, z 21.5..24.5), bone; the main
 //   shape of the head (made a little bigger than drawn so it reads as the face from the three-quarter view).
 //   Eyes: sheet (-14.2, 26.9) far and (-9.4, 26.7) near, black ring, cyan iris, pale core, heavy black brow on top.
@@ -67,8 +69,9 @@ module finLens(pts, r, p) {
 
 // ---- Smoke ribbons (as rimeidol's streams): a Catmull-Rom curve through the points P, swept by thin flat ellipses
 // (width Wv[i] at each point, tapering to a point at the last), hulled in short steps, the band's face along N (the
-// viewer: -y inside pp()). rigs/wraithtide.mjs repeats the curve for the long curl.
-CAM = [0, -1, 0];
+// fish's nose: -x in the fish frame, so the strands hang as curtains across it). rigs/wraithtide.mjs repeats the
+// curve for the long curl.
+CAM = [-1, 0, 0];
 RK = 3;   // hull steps per control segment
 function _cr(P, s) = let(n = len(P), i = min(floor(s), n - 2), t = s - i,
   p0 = P[max(i - 1, 0)], p1 = P[i], p2 = P[i + 1], p3 = P[min(i + 2, n - 1)])
@@ -90,7 +93,7 @@ module ribbon(P, Wv, N, th, c) {
   m = (len(P) - 1) * RK;
   color(c) for (j = [0 : m - 1]) hull() { _rstep(P, Wv, N, th, j / RK); _rstep(P, Wv, N, th, (j + 1) / RK); }
 }
-// pp coordinates [x, y, z]; the strands hang from inside the hood's underside.
+// fish coordinates [x, y, z]; the strands hang from inside the hood's underside.
 CURL = [[-1.5, 0, 20.5], [0.6, 0, 16.2], [3.4, 0, 12.6], [3.7, 0, 8.8], [2.2, 0, 6], [-0.8, 0, 4.5], [-3.3, 0, 3.4],
   [-3.6, 0, 1.7], [-2.2, 0, 0.5]];
 CURL_W = [3.6, 3.8, 3.4, 2.7, 2, 1.5, 1.1, 0.75, 0.25];
@@ -103,10 +106,11 @@ STRANDS = [
   [[[-11, 3, 20], [-11.6, 3, 15.6], [-10.5, 3, 12.4], [-11.3, 3, 10.4]], [2.8, 2.6, 1.7, 0.2], smoke],
 ];
 
-// Skull (faces -Y, origin at the cranium's centre). Its place in the fish: SKULL_AT turned SKULL_YAW and scaled
-// SKULL_S, inside pp().
-SKULL_AT = [-10, -5.6, 30.1];
-SKULL_YAW = -22;
+// Skull (faces -Y, origin at the cranium's centre). Its place in the fish: SKULL_AT turned SKULL_YAW (-90: facing
+// the nose, -x) and scaled SKULL_S, inside the fish frame.
+FISH_RZ = 90;
+SKULL_AT = [-12.6, 0, 28.8];
+SKULL_YAW = -90;
 SKULL_S = 1.3;
 module skull() {
   // cranium, the cheekbone band under the eyes, the teeth block (the jaw)
@@ -131,15 +135,14 @@ module skull() {
       lid_c = socket, squint = 0, slit = 1, shine = true);
   // the hood's pale rim framing the skull
   ell([6.2, 4.4, 5.8], [0, 1.4, -0.2], rim);
-  // cyan flame plumes: from the far eye out towards the nose and licking up, from the near eye up round the cranium
-  chain([[-4.2, -3.2, -1.1], [-5.6, -2.6, -1.4], [-6.6, -2.0, -0.4], [-6.3, -1.6, 0.9], [-7.0, -1.2, 2.0], [-6.5, -0.9, 3.1]],
-        [0.7, 0.75, 0.65, 0.5, 0.32, 0.12], flame);
-  chain([[4.0, -3.2, -0.4], [5.0, -2.5, 0.8], [5.5, -1.4, 2.0], [5.7, -0.2, 3.1], [5.3, 0.9, 4.0]], [0.65, 0.6, 0.5, 0.35, 0.12], flame);
+  // cyan flame plumes from both eyes, out, up and back round the cranium (mirror images)
+  mirror_x() chain([[4.0, -3.2, -0.6], [5.1, -2.6, 0.4], [5.8, -1.6, 1.6], [5.9, -0.4, 2.9], [5.4, 0.8, 4.0], [5.6, 1.8, 5.0]],
+                   [0.7, 0.68, 0.58, 0.45, 0.3, 0.12], flame);
 }
 
-pp(0) {
+rotate([0, 0, FISH_RZ]) {
   // head / hood: a big round bulb, and the body tapering to the tail stalk
-  blob([[[8.6, 6.8, 9.6], [-7.2, 0, 27.4]], [[6.5, 6, 7], [-0.5, 0, 28]]], teal);
+  blob([[[8.6, 8.2, 9.8], [-7.2, 0, 27.6]], [[6.5, 6, 7], [-0.5, 0, 28]]], teal);
   blob([[[5.2, 5, 5.6], [0.5, 0, 27.6]], [[2.2, 2.2, 2.6], [5, 0, 26.1]]], teal);
   // tail fan, forked, with darker rays on both faces from the stalk out to the lobes
   finLens(TAIL, [10, 1.4, 13], [11, 0, 23.5]);
@@ -147,9 +150,8 @@ pp(0) {
   // dorsal sail
   finLens(DORSAL, [9.5, 1.2, 6.2], [-2, 0, 35]);
   for (r = DORSAL_RAYS) mirror_y() chain([for (q = r) [q[0], -dorsalY(q) + 0.12, q[1]]], [0.3, 0.24, 0.14], finDk);
-  // pectorals, near and far, drooping back
-  finLens(PEC, [6.5, 1, 6], [0, -3.6, 19.5]);
-  finLens(PEC_FAR, [4.5, 1, 6], [-4.5, 3.6, 18]);
+  // pectorals, both sides (the art's near one, mirrored), drooping back and splayed out a little
+  mirror_y() translate([0, -3.6, 22]) rotate([-18, 0, 0]) translate([0, 3.6, -22]) finLens(PEC, [6.5, 1, 6], [0, -3.6, 19.5]);
   // the ragged drape under the chin
   color(finDk) intersection() { translate([-15, 0, 20.5]) scale([2.6, 2.8, 6]) sphere(1, $fn = 20); ppPrism(DRAPE); }
   // smoke: wavy flat strands hanging from the body, the longest curling down to the ground

@@ -1,9 +1,10 @@
-// Wraithtide's rig: a ghost fish hovering on a column of smoke. The fish is built side-on in the picture plane (the
-// scad's pp(): turned 30 about Z, x along the fish with the nose at -x, y its width, + away from the viewer), so the
-// fish frame (the body, fins and tail joints) is turned -60: local +X the near side, +Y towards the tail. A bone skull
-// is its face (its jaw chatters), set in the front of the hood and turned towards the viewer; two glowing socket eyes
-// with bone lids (eyeKit) and a cyan flame plume trailing from each. Ragged pectoral, dorsal and tail fins, and the
-// smoke under it flat wavy ribbons: the drape and its strands are wisp1, the long S-curl to the ground wisp2 / wisp3. Numbers are scad/wraithtide.scad's.
+// Wraithtide's rig: a ghost fish hovering on a column of smoke. The fish is built in its own frame (x along the
+// fish with the nose at -x, y its width) turned 90 about Z (the 2026-12 game stance), so it runs along Y with the
+// nose at -Y and the body, fin and tail joints need no rest turn. A bone skull is its face (its jaw chatters), set on
+// the nose looking straight ahead; two glowing socket eyes with bone lids (eyeKit) and a cyan flame plume trailing
+// from each. Ragged pectoral (mirrored), dorsal and tail fins, and the smoke under it flat wavy curtains across the
+// fish: the drape and its strands are wisp1, the long S-curl to the ground wisp2 / wisp3. Numbers are
+// scad/wraithtide.scad's.
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
 import { fishClips } from './lib/fish.mjs';
@@ -18,15 +19,30 @@ const RIM = [0.47, 0.8, 0.77];
 const FINS = [[0.58, 0.85, 0.81], [0.8, 0.96, 0.92], [0.36, 0.66, 0.64]];
 const SMOKES = [[0.46, 0.55, 0.56], [0.55, 0.64, 0.64], [0.37, 0.45, 0.47]];
 
-const P = subFrame([0, 0, 0], [0, 0, 30]);                       // pp(0)
-const SKULL_AT = [-10, -5.6, 30.1];
-const SF = subFrame(P.world(SKULL_AT), [0, 0, 30 - 22], 1.3);    // pp(0) translate(SKULL_AT) rotate(-22) scale(1.3)
-const FISH = [0, 0, -60];
+const P = subFrame([0, 0, 0], [0, 0, 90]);                       // the fish frame: rotate(FISH_RZ)
+const SKULL_AT = [-12.6, 0, 28.8];
+const SF = subFrame(P.world(SKULL_AT), [0, 0, 90 - 90], 1.3);    // translate(SKULL_AT) rotate(-90) scale(1.3)
+const FISH = [0, 0, 0];
 const W = (p) => P.world(p);
 
 // the long smoke ribbon's control points (the scad's CURL, pp coordinates)
 const CURL = [[-1.5, 0, 20.5], [0.6, 0, 16.2], [3.4, 0, 12.6], [3.7, 0, 8.8], [2.2, 0, 6], [-0.8, 0, 4.5], [-3.3, 0, 3.4],
   [-3.6, 0, 1.7], [-2.2, 0, 0.5]];
+// the one strand that hangs as low as the curl's top (the scad's STRANDS[4])
+const LOW_STRAND = [[-7, 2.4, 20], [-4.4, 2.4, 15.4], [-1.4, 2.4, 11.8], [0.4, 2.4, 8.4], [-0.6, 2.4, 6.6]];
+// distance from q to a polyline in the fish's xz plane (the curtains are wide across y)
+const xzD = (q, pts) => {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, , az] = pts[i];
+    const [bx, , bz] = pts[i + 1];
+    const dx = bx - ax;
+    const dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[2] - az) * dz) / (dx * dx + dz * dz)));
+    best = Math.min(best, Math.hypot(q[0] - ax - dx * t, q[2] - az - dz * t));
+  }
+  return best;
+};
 const EYE = [2.7, -3.6, -1.1];
 const wisp = ['wisp1', 'wisp2', 'wisp3'];
 
@@ -45,10 +61,10 @@ const joints = [
   { name: 'jaw', parent: 'head', at: SF.world([0, -0.6, -3.6]), rot: SF.rot },
   { name: 'eyeL', parent: 'head', at: SF.world(EYE), rot: SF.rot },
   { name: 'eyeR', parent: 'head', at: SF.world([-EYE[0], EYE[1], EYE[2]]), rot: SF.rot },
-  { name: 'flameF', parent: 'head', at: SF.world([-4.2, -3.2, -1.1]), rot: SF.rot },
-  { name: 'flameN', parent: 'head', at: SF.world([4, -3.2, -0.4]), rot: SF.rot },
+  { name: 'flameF', parent: 'head', at: SF.world([-4, -3.2, -0.6]), rot: SF.rot },
+  { name: 'flameN', parent: 'head', at: SF.world([4, -3.2, -0.6]), rot: SF.rot },
   { name: 'finL', parent: 'body', at: W([-1.5, -3.6, 22.6]), rot: FISH },
-  { name: 'finR', parent: 'body', at: W([-3, 3.6, 21.5]), rot: FISH },
+  { name: 'finR', parent: 'body', at: W([-1.5, 3.6, 22.6]), rot: FISH },
   { name: 'dorsal1', parent: 'body', at: W([-3, 0, 33]), rot: FISH },
   { name: 'tail1', parent: 'body', at: W([4, 0, 26.2]), rot: FISH },
   { name: 'tail2', parent: 'tail1', at: W([6.6, 0, 26]), rot: FISH },
@@ -59,7 +75,7 @@ const joints = [
 ];
 
 function assign(c, rgb) {
-  const q = P.local(c);     // pp coordinates: x along the fish, y its width, z up
+  const q = P.local(c);     // fish coordinates: x along the fish (nose at -x), y its width, z up
   const s = SF.local(c);    // skull coordinates
   if (isAny(rgb, [FLAME], 0.03)) return s[0] < 0 ? 'flameF' : 'flameN';
   if (isAny(rgb, [GLOW, CORE, [1, 1, 1]], 0.03)) return s[0] > 0 ? 'eyeL' : 'eyeR';
@@ -70,8 +86,8 @@ function assign(c, rgb) {
   }
   if (isAny(rgb, [RIM], 0.03)) return 'head';
   if (isAny(rgb, SMOKES, 0.03)) {
-    // below the drape only the long curl (the ribbon at y = 0) hangs on: wisp2 down to its bend, wisp3 the tail
-    if (q[2] > 9.6 || Math.abs(q[1]) > 1.5 || q[0] < -5) return 'wisp1';
+    // below the drape only the long curl hangs on (and one strand's end): wisp2 down to its bend, wisp3 the tail
+    if (q[2] > 9.6 || q[0] < -5 || xzD(q, LOW_STRAND) < xzD(q, CURL)) return 'wisp1';
     return q[2] > 5.3 ? 'wisp2' : 'wisp3';
   }
   if (isAny(rgb, FINS, 0.03)) {

@@ -18,6 +18,11 @@
 //   near side by the hem (10..15, 8..16)
 // - back: the hood and the robe's back with the cowl's light folds, the hem streaming to the viewer's left (the
 //   creature's +X and back), the near arm's claws low on the left
+//
+// Game stance (2026-12-09): the art's diagonal robe, off-centre hood and lopsided arms are the drawing's camera. The
+// model faces -Y straight on: hood and skull on x = 0 looking ahead (still hunched forward), the robe's long axis
+// along Y with the tattered hem streaming back (+Y), both sleeves reaching out to the sides as mirror images (the
+// near arm's pose), the far-hand wisp over the right hand.
 include <lib.scad>
 
 robe = [0.18, 0.13, 0.20];
@@ -60,18 +65,18 @@ module ribbon(P, Wv, N, th, c, rk = 2) {
 }
 module e(r, p, c, fn = 14) color(c) translate(p) scale(r) sphere(1, $fn = fn);
 
-// ---- Robe: a loft of tilted ellipses (centre, half-length along the trailing direction +X+Y, half-width across).
-// The upper robe hangs straight under the shoulders; lower down it leans and stretches back and to +X, so the hem
-// streams out to one side like the art.
+// ---- Robe: a loft of ellipses (centre, half-length along the trailing direction +Y, half-width across X).
+// The upper robe hangs straight under the shoulders; lower down it stretches back, so the hem streams out behind.
 SL = [
-  [[0.6, 0.3, 30.6], 4.6, 4.2],
-  [[0.4, 0.4, 25.5], 5.5, 5.0],
+  [[0, 0.3, 30.6], 4.6, 4.2],
+  [[0, 0.4, 25.5], 5.5, 5.0],
   [[0, 0.7, 19], 6.8, 6.2],
-  [[-0.8, 1.2, 13], 8.4, 7.2],
-  [[1.3, 2.6, 7.5], 10.6, 8],
-  [[3.0, 4.6, 3.6], 12.4, 8.6],
+  [[0, 1.2, 13], 8.2, 7.2],
+  [[0, 2.8, 7.5], 10.2, 8],
+  [[0, 4.8, 3.6], 11.8, 8.6],
 ];
-function r45(v) = [0.7071 * (v[0] - v[1]), 0.7071 * (v[0] + v[1])];
+// Slice frame to scad: the length (t = 0) runs to +Y, t = 90 to -X, t = 180 to the front (-Y), t = 270 to +X.
+function r45(v) = [-v[1], v[0]];
 // The robe surface at parametric angle t on slice i (k scales out from the centre) and its outward normal.
 function sp(i, t, k = 1) = let(s = SL[i], l = r45([s[1] * cos(t) * k, s[2] * sin(t) * k])) [s[0][0] + l[0], s[0][1] + l[1], s[0][2]];
 function sn(i, t) = let(s = SL[i], n = r45([cos(t) / s[1], sin(t) / s[2]])) _unit([n[0], n[1], 0]);
@@ -103,46 +108,48 @@ FOLDS = [
 FC = [robe, robeLt, robeDk];
 for (F = FOLDS) let(t = F[0], i0 = F[1], k = F[2], lean = 0.5 + 0.5 * cos(t),
   P = concat([for (i = [i0 : 5]) sp(i, t, 1.015) + [0, 0, i == 5 ? 0.6 : 0]],
-             [sp(5, t, 1 + (k - 1) * 0.5) + [lean * 0.5, lean * 0.5, -1.6 - F[3] * 0.3],
-              sp(5, t + (t < 180 ? -6 : 6) * lean, k) + [lean * 0.9, lean * 0.9, F[3] - 3.6]]),
+             [sp(5, t, 1 + (k - 1) * 0.5) + [0, lean * 0.7, -1.6 - F[3] * 0.3],
+              sp(5, t + (t < 180 ? -6 : 6) * lean, k) + [0, lean * 1.3, F[3] - 3.6]]),
   Wv = concat([for (i = [i0 : 5]) i == 1 ? 0.7 : i == 2 ? 1.2 : 0.8 + 0.25 * i], [1.1, 0.12]))
   ribbon(P, Wv, sn(5, t), 0.5, FC[F[4]]);
 
-// Long tatters fluttering out from the trailing side above the hem (the art's streaks to (17, 8) and (16.7, 5.4)).
+// Long tatters fluttering out behind above the hem (the art's streaks to (17, 8) and (16.7, 5.4)), both sides.
+mirror_x() {
 ribbon([sp(4, 330, 0.98), sp(4, 330, 1.06) + [1, 0.4, -0.6], sp(4, 340, 1.1) + [1.8, 0.8, -0.8], sp(4, 345, 1.12) + [2.6, 1, -0.2]],
        [1.4, 1.2, 0.7, 0.1], [0, 0, 1], 0.45, robeDk);
 ribbon([sp(4, 350, 0.98) + [0, 0, -2], sp(4, 350, 1.05) + [0.6, 0.6, -3], sp(4, 355, 1.08) + [1.4, 1.2, -3.8], sp(4, 0, 1.1) + [2.2, 1.6, -3.6]],
        [1.4, 1.2, 0.7, 0.1], [0, 0, 1], 0.45, robeMd);
+}
 
 // Torn patches: pale cloth / bone showing through.
-mark(215, 13.2, 0.7, 2.0, -8, bone);
-mark(296, 13, 0.65, 2.7, -32, bone);
-mark(300, 12.2, 0.4, 1.8, -32, boneDk, 0.6);
-mark(290, 5.4, 0.4, 1.6, 70, grey, 0.7);
-mark(310, 5.0, 0.4, 1.3, 75, grey, 0.7);
-mark(55, 5.2, 0.4, 1.3, 75, grey, 0.7);
+mark(140, 13.2, 0.7, 2.0, -8, bone);
+mark(222, 13, 0.65, 2.7, -32, bone);
+mark(228, 12.2, 0.4, 1.8, -32, boneDk, 0.6);
+mark(262, 5.4, 0.4, 1.6, 70, grey, 0.7);
+mark(290, 5.0, 0.4, 1.3, 75, grey, 0.7);
+mark(110, 5.2, 0.4, 1.3, 75, grey, 0.7);
 
 // ---- Cowl: lighter purple drapes round the neck and loops hanging over the chest.
-e([5.8, 5, 2.3], [0.4, -0.2, 28.6], robeMd, 28);
-ribbon([[-4.2, -2.8, 29.4], [-2.4, -5.0, 27.2], [0.4, -5.6, 26], [3.0, -4.6, 27.4], [4.6, -2.2, 29.4]], [1.1, 1.4, 1.5, 1.4, 1.1],
+e([5.8, 5, 2.3], [0, -0.2, 28.6], robeMd, 28);
+ribbon([[-4.4, -2.5, 29.4], [-2.7, -5.0, 27.2], [0, -5.6, 26], [2.7, -5.0, 27.2], [4.4, -2.5, 29.4]], [1.1, 1.4, 1.5, 1.4, 1.1],
        [0, -1, 0.15], 0.7, robeLt, 3);
-ribbon([[-3.2, -4.0, 27], [-1.4, -5.6, 24.8], [0.6, -5.8, 24], [2.2, -5.4, 25.2], [3.6, -4.2, 27]], [0.9, 1.2, 1.2, 1.1, 0.8],
+ribbon([[-3.4, -4.1, 27], [-1.6, -5.6, 24.8], [0, -5.8, 24], [1.6, -5.6, 24.8], [3.4, -4.1, 27]], [0.9, 1.2, 1.2, 1.2, 0.9],
        [0, -1, 0.1], 0.6, robeLt, 3);
-color(robeDk) hull() { translate([-1.2, -5.9, 25.6]) sphere(0.3, $fn = 6); translate([1.8, -5.9, 25.6]) sphere(0.3, $fn = 6); }
+color(robeDk) hull() { translate([-1.5, -5.9, 25.6]) sphere(0.3, $fn = 6); translate([1.5, -5.9, 25.6]) sphere(0.3, $fn = 6); }
 
 // ---- Hood: a tall rounded cowl merging into the shoulders, a deep dark opening, the skull inside.
-H = W(-2.9, 35.2, -4.5);
+H = [0, -4.5, 35.8];
 color(hoodC) difference() {
   hull() {
     translate(H) scale([3.8, 4.8, 4.7]) sphere(1, $fn = 30);
-    translate([0.6, 0.8, 31.4]) scale([4.6, 4, 2]) sphere(1, $fn = 20);
+    translate([0, 0.6, 31.4]) scale([4.6, 4, 2]) sphere(1, $fn = 20);
   }
   translate(H + [0, -4.9, -1.3]) scale([2.9, 3.2, 3.5]) sphere(1, $fn = 26);
 }
 e([3.0, 2.6, 3.4], H + [0, -1.9, -1.0], void, 22);
 
 // Skull: facing forward, tipped down a little, set deep in the hood.
-SK = W(-3.8, 33.4, -7.4);
+SK = [0, -7.4, 34.5];
 translate(SK) rotate([-10, 0, 0]) scale(1.15) {
   e([1.6, 1.75, 1.85], [0, 0, 0.5], bone, 22);                     // cranium and brow
   e([1.25, 1.3, 0.9], [0, -0.5, -1.0], bone, 18);                  // cheekbones and upper jaw
@@ -169,39 +176,30 @@ module sleeve(sh, el, cu, rs, c = robe) {
 }
 module fingers(base, tips) for (q = tips) chain([base, base + (q - base) * 0.45 + [0, 0, 0.4], q], [0.42, 0.3, 0.07], claw);
 
-// Far arm (-X): reaching out to the side.
-SHR = [-4.4, -0.6, 27.4];
-ELR = [-8.6, -2.8, 23.2];
-CUR = [-10.6, -4.0, 21.2];
-HR = [-12.4, -4.8, 21.0];
-sleeve(SHR, ELR, CUR, [2.2, 1.9, 2.6]);
-color(robeLt) hull() { translate(SHR + [0, 0, 1.2]) sphere(1.2, $fn = 10); translate(ELR + [0, 0, 1.2]) sphere(0.9, $fn = 10); }
-for (q = [[0, 0.8, 3.4], [0.6, -0.4, 2.8], [1.6, 0.6, 3.8], [2.6, 0.2, 3.2]])
-  ribbon([CUR + [q[0], q[1], -1.2], CUR + [q[0] + 0.2, q[1] - 0.3, -1.2 - q[2] * 0.55], CUR + [q[0] + 0.5, q[1] - 0.2, -1.2 - q[2]]],
-         [0.9, 0.6, 0.1], CAM, 0.4, robeDk);
-limb(CUR + (ELR - CUR) * 0.3, HR, 0.75, 0.6, claw);
-e([1.1, 0.9, 0.95], HR, claw, 10);
-fingers(HR, [W(-18, 20.4, -5.4), W(-17.4, 18.4, -5.6), W(-15.6, 16.4, -6.2), W(-13.6, 15.6, -6.0), W(-11.8, 17.0, -5.4)]);
-// Near arm (+X): shoulder out, elbow bent, the forearm hanging down and out.
-SHL = [5.6, 0.4, 30.2];
-ELL = [11.6, -0.8, 27.8];
-CUL = [14.8, -1.6, 24.2];
-HL = [14.6, -3.2, 20.2];
-sleeve(SHL, ELL, CUL, [2.5, 2.1, 3.3]);
-color(robeLt) hull() { translate(SHL + [0, 0, 1.3]) sphere(1.2, $fn = 10); translate(ELL + [0, 0, 1.2]) sphere(0.9, $fn = 10); }
-for (q = [[1.8, -0.4, [1.8, 0, -2.6]], [1.4, 1.0, [1.6, 0.6, -3.8]], [-0.2, -0.6, [0.4, 0, -3.4]], [-1.6, 0.2, [-0.6, 0, -2.8]]])
-  ribbon([CUL + [q[0], q[1], -0.6], CUL + [q[0], q[1], -0.6] + q[2] * 0.5 + [0, 0, 0.3], CUL + [q[0], q[1], -0.6] + q[2]],
-         [0.9, 0.6, 0.1], CAM, 0.4, robeDk);
-e([0.5, 1.4, 0.4], [12.8, -3.0, 26.2], boneDk, 10);                // bone glint on the sleeve
-e([0.45, 0.9, 0.35], [13.0, -3.3, 25.8], bone, 10);
-e([0.55, 0.5, 0.4], [6.2, -1.8, 32.4], bone, 10);                  // shoulder bone
-limb(CUL + (ELL - CUL) * 0.3, HL, 0.75, 0.6, claw);
-e([1.0, 0.9, 1.1], HL, claw, 10);
-fingers(HL, [W(8.0, 17.0, -4.6), W(9.6, 15.2, -4.8), W(11.2, 14.5, -4.8), W(12.9, 15.4, -4.4), W(14.4, 17.2, -4)]);
+// Both arms reach out to the sides, mirror images (the art's near arm): shoulder out, elbow bent, the forearm
+// hanging down and out, the five long claws splayed below the cuff.
+SHL = [5.0, -0.2, 29.6];
+ELL = [10.4, -1.6, 26.6];
+CUL = [13.2, -2.8, 23.0];
+HL = [13.0, -4.4, 19.6];
+module arm() {
+  sleeve(SHL, ELL, CUL, [2.4, 2.0, 3.1]);
+  color(robeLt) hull() { translate(SHL + [0, 0, 1.3]) sphere(1.2, $fn = 10); translate(ELL + [0, 0, 1.2]) sphere(0.9, $fn = 10); }
+  for (q = [[1.8, -0.4, [1.8, 0, -2.6]], [1.4, 1.0, [1.6, 0.6, -3.8]], [-0.2, -0.6, [0.4, 0, -3.4]], [-1.6, 0.2, [-0.6, 0, -2.8]]])
+    ribbon([CUL + [q[0], q[1], -0.6], CUL + [q[0], q[1], -0.6] + q[2] * 0.5 + [0, 0, 0.3], CUL + [q[0], q[1], -0.6] + q[2]],
+           [0.9, 0.6, 0.1], [0, -1, 0], 0.4, robeDk);
+  limb(CUL + (ELL - CUL) * 0.3, HL, 0.75, 0.6, claw);
+  e([1.0, 0.9, 1.1], HL, claw, 10);
+  fingers(HL, [for (o = [[-2.7, -1.4, -1.5], [-0.7, -1.6, -3.1], [1.1, -1.6, -3.7], [2.8, -1.2, -2.7], [4.3, -0.8, -0.8]]) HL + o]);
+}
+mirror_x() arm();
+e([0.5, 1.4, 0.4], [11.2, -4.3, 25.4], boneDk, 10);                // bone glint on the near sleeve
+e([0.45, 0.9, 0.35], [11.4, -4.6, 25.0], bone, 10);
+e([0.55, 0.5, 0.4], [5.8, -2.2, 31.6], bone, 10);                  // shoulder bone
 
 // ---- Purple wisps: thin smoke curls with a few motes.
 module wisp(P, wd) ribbon(P, wd, CAM, 0.35, magic, 3);
-wisp([W(-13.2, 22.2, -4.6), W(-14.2, 24, -4.6), W(-12.8, 25.6, -4.6), W(-13.6, 27, -4.6)], [0.55, 0.5, 0.35, 0.1]);
+wisp([[-13.4, -4.6, 22.2], [-14.4, -4.6, 24], [-13, -4.6, 25.6], [-13.8, -4.6, 27]], [0.55, 0.5, 0.35, 0.1]);
 wisp([W(2.6, 31.4, 2), W(4.4, 33.6, 2.4), W(3.6, 35.8, 2.6), W(5.2, 37.8, 2.8)], [0.6, 0.55, 0.4, 0.1]);
 wisp([W(9.6, 8.8, -1), W(11.4, 9.6, -1), W(12.4, 10.8, -1), W(12.8, 12.4, -1)], [0.55, 0.5, 0.35, 0.1]);
 wisp([W(13.4, 13.4, -1), W(14.2, 14.6, -1), W(14.6, 16, -1)], [0.35, 0.3, 0.08]);
