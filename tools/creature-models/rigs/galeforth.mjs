@@ -1,5 +1,5 @@
-// Galeforth's rig: Gustling grown into a proud raptor. A scowling head turned to its right with one long crest blade,
-// a red scarf with its ends streaming out, broad half-open wings, two tail streamers ending in red tufts. Numbers are
+// Galeforth's rig: Gustling grown into a proud raptor. A scowling head looking straight ahead with one long crest blade
+// swept back, a red scarf with its ends trailing behind, broad half-open wings, two tail streamers ending in red tufts. Numbers are
 // scad/galeforth.scad's (sprite-matched 2026-11-04): the head block is `translate(HEAD_T) rotate([0, 0, HEAD_YAW])`,
 // each wing `translate(WING_AT + [0, 0, WING_PIV]) rotate([0, WING_TILT, WING_YAW]) translate([0, 0, -WING_PIV])`
 // with its pillow outline and feathers in that frame.
@@ -11,24 +11,24 @@ import { subFrame } from './lib/geo.mjs';
 
 const TAN = [0.88, 0.68, 0.35];
 
-const headF = subFrame([0, -2, 0], [0, 0, -25]);
+const headF = subFrame([0, -2, 0], [0, 0, 0]);   // HEAD_YAW = 0 since the game-stance pass
 const wingF = subFrame([6, -3, 23], [0, -6, 10]);
 // a test written in the wing's own numbers (its z is the scad z: the frame's origin is the shoulder at z 23)
 const inWing = (test) => (c) => { const l = wingF.local(c); return test([l[0], l[1], l[2] + 23]); };
 const wingW = (p) => wingF.world([p[0], p[1], p[2] - 23]);
-const CREST = [[0, -3, 35.6], [0.3, 1, 37.1], [1.2, 5.3, 38.4], [2.5, 9.2, 37.9], [3.3, 11.5, 36.4], [3.8, 12.5, 34.1], [4, 12.6, 32.6]];
+const CREST = [[0, -3, 35.6], [0, 1, 37.1], [0, 5.3, 38.4], [0, 9.2, 37.9], [0, 11.5, 36.4], [0, 12.5, 34.1], [0, 12.6, 32.6]];
 const CREST_W = [2.1, 1.9, 1.7, 1.45, 1.15, 0.75, 0.25];
-const SCARF_A = [[5.5, -2.6, 26.6], [9, -1.5, 28], [12.5, 0.5, 28.6], [16, 2, 29.6]];
+const SCARF_A = [[3.8, 3.6, 26.6], [5.2, 7, 28], [6.4, 10.5, 28.6], [7.4, 14, 29.6]];
 const SCARF_AW = [1.5, 1.8, 1.6, 1.3];
-const SCARF_B = [[5.5, -2.6, 25.6], [8.5, -1.5, 24.8], [11.5, 0, 25.2], [15, 1.5, 25.6]];
+const SCARF_B = [[3.8, 3.6, 25.6], [5, 6.8, 24.8], [6, 10, 25.2], [7, 13.5, 25.6]];
 const SCARF_BW = [1.4, 1.6, 1.5, 1.2];
-const TAIL_A = [[3, 5.5, 12], [8.4, 7.5, 15.1], [10.7, 8.5, 16.7], [13.3, 9, 17.1], [15, 9, 16.75]];
+const TAIL_A = [[1.2, 5.5, 12], [2.4, 10.5, 15.1], [3, 12.8, 16.7], [3.2, 15.4, 17.1], [3.2, 17.1, 16.75]];
 const TAIL_AR = [0.8, 0.65, 0.6, 0.6, 0.6];
-const TUFT_A = [[15, 9, 16.75], [16.8, 9, 16.6], [17.7, 9, 15.4], [17.3, 9, 14], [16.4, 9, 13.6]];
+const TUFT_A = [[3.2, 17.1, 16.75], [3.2, 18.9, 16.6], [3.2, 19.8, 15.4], [3.2, 19.4, 14], [3.2, 18.5, 13.6]];
 const TUFT_AR = [0.8, 1.45, 1.4, 0.95, 0.35];
-const TAIL_B = [[2.5, 5.5, 10.5], [9.8, 8, 12.7], [12.7, 8, 11.7], [16.2, 8, 11.2], [17.9, 8, 9.3], [16.7, 8, 7.4]];
+const TAIL_B = [[-1.2, 5.5, 10.5], [-2.4, 12.3, 12.7], [-3, 15.2, 11.7], [-3.2, 18.7, 11.2], [-3.2, 20.4, 9.3], [-3.2, 19.2, 7.4]];
 const TAIL_BR = [0.8, 0.65, 0.6, 0.6, 0.6, 0.65];
-const TUFT_B = [[16.7, 8, 7.4], [15.7, 8, 5.6], [15.3, 8, 3.9], [15.9, 8, 3]];
+const TUFT_B = [[-3.2, 19.2, 7.4], [-3.2, 18.2, 5.6], [-3.2, 17.8, 3.9], [-3.2, 18.4, 3]];
 const TUFT_BR = [1.0, 1.6, 1.2, 0.35];
 const WING_UP = [[0.3, 22], [1, 24.4], [2.6, 25.4], [4.2, 24.8], [6.2, 22], [8.3, 18.5], [9.8, 15.5], [7.5, 14], [4, 13.8],
   [1, 15], [-0.3, 17.5]];
@@ -71,7 +71,7 @@ const ribbon = (names, pts, ws) => chain(names, pts, ws.map((w) => w * 0.6));
 const parts = [
   ['leg*', any(ell([2.6, 2.8, 2.8], [5, 0.8, 9.5]), limb([5.2, 0.6, 9], [5.4, 0.4, 1.4], 1.1, 0.9), ...toes, limb([5.4, 0.4, 1.1], [5.4, 2.4, 0.7], 0.7, 0.5))],
   ['body', any(ell([7.2, 6.5, 6.3], [0, 0.5, 14]), ell([5.4, 4.6, 6], [0, -2, 17.5]), ell([5.6, 5.2, 4.5], [0, 0, 21.5]), ell([4, 4, 3], [0, -0.5, 25]),
-    limb([0, 0.5, 14], [0, 0, 21.5], 6.5, 5.4), ell([5.4, 5.2, 2.1], [0, -0.3, 26.4]), ell([1.6, 1.4, 1.5], [5, -2.6, 26]), ...fringe)],
+    limb([0, 0.5, 14], [0, 0, 21.5], 6.5, 5.4), ell([5.4, 5.2, 2.1], [0, -0.3, 26.4]), ell([1.5, 1.6, 1.5], [3.6, 3.2, 26]), ...fringe)],
   ['head', inFrame(headF, any(ell([5, 5.6, 5.3], [0, 0.3, 31.6]), ell([3.7, 3.4, 3.3], [0, -2.4, 30]),
     limb([0, -4.9, 29.9], [0, -6.9, 29.5], 1.4, 0.8), limb([0, -6.9, 29.5], [0, -7.5, 28.1], 0.8, 0.3), limb([0, -5, 28.6], [0, -6.4, 28.3], 0.8, 0.4),
     ...[[-1.6, 34.4], [1.6, 34.4], [0, 32.4], [0, 35.8]].map(([x, z]) => petal([0.9, 2.3, 0.6], [x, 5.3, z], [-18, 0, 0]))))],
@@ -87,8 +87,12 @@ const parts = [
 
 const clips = birdClips({ face, crest: ['crest1', 'crest2', 'crest3'], trail, flapUp: 45 });
 
-// the scarf ends flutter all the time, faster in the wind of a walk
-const flutter = (amp, cycles) => (t, u) => Object.fromEntries(trail.slice(0, 2).flatMap((ch, k) => ch.map((n, i) => [n, { r: [amp * osc(u, cycles, 0.1 * i + 0.3 * k), 0, 0] }])));
+// the scarf ends flutter all the time, faster in the wind of a walk: they trail back along +Y, flat in Y-Z, so the
+// flutter is a sideways wave (rz) with a little lift (rx)
+const flutter = (amp, cycles) => (t, u) => Object.fromEntries(trail.slice(0, 2).flatMap((ch, k) => ch.map((n, i) => {
+  const w = osc(u, cycles, 0.1 * i + 0.3 * k);
+  return [n, { r: [0.3 * amp * w, 0, amp * w] }];
+})));
 for (const [name, amp, cycles] of [['idle', 5, 4], ['walk', 10, 2], ['celebrate', 12, 4], ['idle_flap', 12, 6], ['hurt', 14, 3]]) {
   const base = clips[name].pose;
   clips[name].pose = (t, u) => merge(base(t, u), flutter(amp, cycles)(t, u));

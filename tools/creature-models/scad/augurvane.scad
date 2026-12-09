@@ -1,7 +1,8 @@
-// Augurvane: a standing navy raven seer, its head turned to the viewer's left in near profile under a crest of spiky
-// feathers swept up and back with cream tips; a big cream beak pointing down, a round white eye and a third, taller
-// eye on the forehead, both rimmed in magenta; a pale collar strap with a white-violet gem; big wings spread low,
-// navy coverts over long cream blade feathers with grey eye markings; a gold lantern hanging from the far wing-hand.
+// Augurvane: a standing navy raven seer under a crest of spiky feathers swept up and back with cream tips. The art
+// turns the head to the viewer's left in near profile; the model looks straight ahead (game stance) with two round
+// white eyes either side of a big cream beak pointing down and a third, taller eye on the forehead, both rimmed in magenta; a pale collar strap with a white-violet gem; big wings spread low,
+// navy coverts over long cream blade feathers with grey eye markings, mirrored on both sides in the model; a gold
+// lantern hanging from the right (-X) wing-hand.
 //
 // Checklist (front sheet, read with +2 on x: the art's centre line sits 2 units left of the body's):
 //   head: centre (2.5, 29), skull z 23..35; turned about 55 deg so the beak points down-left.
@@ -31,8 +32,8 @@ goldDk = [0.50, 0.33, 0.12];
 flame = [0.98, 0.87, 0.44, GLOW];
 core = [1.0, 0.98, 0.9, GLOW];
 
-H = [1.8, 2, 29];   // the head's centre
-HR = -55;           // turned towards the viewer's left
+H = [0, 1.5, 29];   // the head's centre
+HR = 0;             // game stance: the head looks straight ahead (the art turns it 55 degrees to the left)
 
 // A white eye in a magenta rim, no pupil; lib.scad eye()'s sclera size so the rig's lids fit. `tall` stretches it.
 module rimEye(size, tall = 1) {
@@ -70,10 +71,12 @@ module headLocal() {
   feather([-2.4, 2.4, 2.2], [-2.8, 7.4, 4.6], 1.9, navy);
   feather([0, 3.0, 0.4], [0, 7.6, 0.8], 2.0, navy);
   feather([0, 2.6, -2.0], [0, 6.6, -2.8], 1.8, navy);
-  feather([3.0, 2.0, -0.6], [4.4, 5.4, -2.0], 1.5, navy);
-  // eyes: the near one on the cheek, its mirror on the far side, the third one tall on the forehead
-  mirror_x() translate([4.5, -2.6, -1.8]) rotate([0, 0, 75]) rimEye(1.75);
-  translate([2.7, -4.9, 1.0]) rotate([0, 0, 36]) rimEye(1.8, 1.22);
+  mirror_x() feather([3.0, 2.0, -0.6], [4.4, 5.4, -2.0], 1.5, navy);
+  // the fan's outer feathers, mirrored, so the crest spreads wide from the front as in the art
+  mirror_x() feather([2.4, -0.6, 3.6], [5.6, -1.4, 8.0], 2.1, cream, 0.4);
+  // eyes: two either side of the beak's root, turned a little outwards, the third one tall on the forehead
+  mirror_x() translate([3.3, -4.4, -0.2]) rotate([0, 0, 38]) rimEye(1.75);
+  translate([0, -5.3, 3.2]) rimEye(1.8, 1.22);
   // beak: a big cream wedge pointing down and forward, the lower mandible a shade darker
   color(cream) hull() {
     translate([0, -5.9, -1.6]) scale([3.1, 2.4, 2.5]) sphere(1, $fn = 18);
@@ -88,8 +91,8 @@ module headLocal() {
 translate(H) rotate([0, 0, HR]) headLocal();
 
 // ---- Body: an upright egg, the collar strap round the neck with the gem hanging at the front.
-blob([[[6.2, 6, 8], [0, 0.5, 15]], [[5, 5, 4.5], [0, 0.2, 8.5]], [[4.6, 4.6, 3.6], [0.6, 0.8, 22]]], navy);
-color(strap) translate([0.4, 0.6, 22.6]) rotate([-20, 0, 0]) scale([1, 1, 0.8]) rotate_extrude($fn = 28) translate([4.6, 0]) circle(1.35, $fn = 10);
+blob([[[6.2, 6, 8], [0, 0.5, 15]], [[5, 5, 4.5], [0, 0.2, 8.5]], [[4.6, 4.6, 3.6], [0, 0.8, 22]]], navy);
+color(strap) translate([0, 0.6, 22.6]) rotate([-20, 0, 0]) scale([1, 1, 0.8]) rotate_extrude($fn = 28) translate([4.6, 0]) circle(1.35, $fn = 10);
 color(rimDk) translate([0, -6.0, 18.8]) scale([1.0, 0.55, 1.75]) sphere(1, $fn = 14);
 color(white) translate([0, -6.35, 18.8]) scale([0.65, 0.4, 1.35]) sphere(1, $fn = 12);
 // Tail: long cream feathers hanging at the back between the wings.
@@ -104,12 +107,9 @@ nearFeathers = wx([[0, 18.7], [0.7, 16.5], [2.2, 14.3], [5.4, 13.8], [8, 14], [9
   [0.4, 13.9], [0, 16.3]]);
 nearCoverts = wx([[0, 23], [3, 24.4], [6.5, 21.5], [10.5, 17], [8, 15.6], [6, 17.2], [5.8, 14], [4.4, 15.4], [1.8, 15.4],
   [0, 18]]);
-farFeathers = wx([[-11.8, 11.4], [-8.9, 11.4], [-7.8, 11], [-6.9, 9.6], [-6, 8.3], [-7.1, 5.8], [-8.4, 5.6],
-  [-10.4, 5.4], [-11.8, 4.1], [-12.3, 5], [-14.3, 4.9], [-15.8, 4.1], [-15.8, 5.2], [-15.1, 6.9], [-14.5, 8.1],
-  [-13.8, 9.4], [-13.3, 10.7]]);
-farCoverts = wx([[-6.4, 18], [-4.8, 19.5], [-4.6, 12], [-6.2, 9.6], [-9, 9.4], [-11.6, 10.4], [-9.4, 12.6]]);
-// near wing (+X): plates at y 0.6 plus three grey eye markings on its front
-translate([0, 0.6, 0]) {
+// wings: the near wing's outline on both sides (mirrored about x = 0), swept back 18 degrees at the shoulder, three
+// grey eye markings on each front (the art hides most of the far wing behind the lantern)
+mirror_x() translate([3, 0.6, 0]) rotate([0, 0, 18]) translate([-3, 0, 0]) {
   plate(nearFeathers, 1.2, 0.3, cream);
   plate(nearCoverts, 1.9, 0.4, navy);
   for (m = [[6.5, 11.4], [12.4, 9.2], [13.8, 6.4]]) color(grey) translate([(m[0] + 2) / 0.866, -0.62, m[1]])
@@ -118,13 +118,8 @@ translate([0, 0.6, 0]) {
       scale([0.4, 0.65, 1]) cylinder(h = 1, r = 1, center = true, $fn = 12);
     }
 }
-// far wing (-X): behind the lantern, its cream fingers below
-translate([0, 1.6, 0]) {
-  plate(farFeathers, 1.2, 0.3, cream);
-  plate(farCoverts, 1.9, 0.4, navy);
-}
 
-// ---- The far wing-hand holds the lantern out by its ring.
+// ---- The right (-X) wing-hand holds the lantern out by its ring.
 limb([-4.6, -0.8, 21.5], [-7.6, -3.6, 19.4], 1.6, 1.2, navy);
 for (a = [-30, 0, 30]) limb([-7.8, -3.9, 19.3], [-7.8 + sin(a) * 1.5, -4.6, 18.4 - cos(a) * 0.5], 0.5, 0.3, cream);
 module lantern() {
@@ -149,7 +144,7 @@ module foot(p, turn) {
     limb([0, 0, 0.8], [0, 2.6, 0.6], 0.65, 0.5, cream);
   }
 }
-limb([3.0, 0.5, 8.5], [4.4, 0.8, 1.2], 1.8, 1.3, navy);
-foot([4.4, 0.8, 0], 10);
-limb([-3.0, 0.5, 8.5], [-5.0, -1.2, 1.2], 1.8, 1.3, navy);
-foot([-5.0, -1.2, 0], -14);
+mirror_x() {
+  limb([3.0, 0.5, 8.5], [4.4, 0, 1.2], 1.8, 1.3, navy);
+  foot([4.4, 0, 0], 10);
+}

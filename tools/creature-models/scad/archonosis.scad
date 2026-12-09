@@ -1,9 +1,12 @@
-// Archonosis: a floating sorcerer. Sprite-matched 2026-11-03.
-// Checklist (front sheet, 40 units tall, art x; the body axis lands on sheet x 0.9, so art parts sit in art()):
+// Archonosis: a floating sorcerer. Sprite-matched 2026-11-03; game stance 2026-12-09: the head looks straight ahead
+// (the art turns it 15 degrees further than the body), the robe's open front, the sleeves and both hands sit square to
+// the front instead of on the art's 30-degree picture plane, and the ghost tail trails down and back (+Y) in a gentle
+// S instead of curling out sideways.
+// Checklist (front sheet, 40 units tall, art x; the body axis lands on sheet x 0.9, so art parts sit in flat()):
 //   - face: a pale bone mask (x -3.5..2.7, z 27.4..35.2), a rounded dome widest at z 30..33, tapering to a square
 //     chin; FIVE magenta almond eyes with ink rims and pink highlights: a tall vertical one on the forehead (with a
 //     slit pupil), two small slanted ones beside it and two bigger slanted ones below, every outer corner up.
-//   - head: turned about 15 degrees further towards the viewer than the body; a purple cowl round the mask whose back
+//   - head: (the art turns it about 15 degrees further towards the viewer than the body; the model does not) a purple cowl round the mask whose back
 //     bulges out behind (the back art), and behind it a tall purple fan (x -5.8..6.9, z 29..40) with a pale trim, a
 //     notch in its top and four pink studs round the mask.
 //   - robe: magenta, a flared bell (hem x -7.7..9.3 at z 12) with a navy hem band, open down the front over a navy
@@ -40,11 +43,12 @@ tailC = [0.38, 0.22, 0.68];
 streak = [0.47, 0.58, 0.92, NOGLOW];
 
 SX = 0.9;       // the sheet x of the body axis
-HX = -1.3;      // the head's axis (scad x)
-HY = 15;        // the head's extra turn towards the viewer
+HX = 0;         // the head's axis (scad x): on the body's centre line
+HY = 0;         // game stance: the head looks straight ahead (the art turns it 15 degrees)
 
-// Children authored in ABSOLUTE sheet coordinates (x = art x, z = art z, +y = depth away from the viewer).
-module art(d = 0) { pp(d) translate([-SX, 0, 0]) children(); }
+// Children authored in ABSOLUTE sheet coordinates (x = art x, z = art z), stood square to the front `d` units along y
+// (not on the art's 30-degree picture plane), so the straight front view shows them where the sheet does.
+module flat(d = 0) { translate([-SX, d, 0]) children(); }
 // Children in the head's own frame: x across the face, -y out of it, z the sheet's z.
 module headFrame() { translate([HX, 0, 0]) rotate([0, 0, HY]) children(); }
 
@@ -120,18 +124,19 @@ color(robe) robeVol(0);
 // navy hem band
 color(hem) intersection() { robeVol(0.15); translate([-20, -20, 11]) cube([40, 40, 2.7]); }
 // The open front: navy underrobe between lavender-trimmed edges (front half only).
-OPEN = [[-2.0, 27.2], [0.4, 27.2], [0.9, 22], [1.8, 17], [2.6, 13], [2.8, 11], [-4.8, 11], [-4.4, 13.5], [-3.4, 18], [-2.8, 22]];
+// the art's opening (x -4.8..2.8 at the hem, centre -1 in art x) made symmetric about the body's centre line
+OPEN = [[-1.3, 27.2], [1.3, 27.2], [2.0, 22], [2.7, 17], [3.6, 13], [3.8, 11], [-3.8, 11], [-3.6, 13], [-2.7, 17], [-2.0, 22]];
 module front(pts, grow) {
   intersection() {
-    art(0) rotate([90, 0, 0]) linear_extrude(height = 60, center = true) offset(r = grow) polygon(pts);
-    art(0) translate([-30, -40, 0]) cube([60, 40, 40]);
+    rotate([90, 0, 0]) linear_extrude(height = 60, center = true) offset(r = grow) polygon(pts);
+    translate([-30, -40, 0]) cube([60, 40, 40]);
   }
 }
 color(trim) intersection() { robeVol(0.22); front(OPEN, 0.55); }
 color(under) intersection() { robeVol(0.3); front(OPEN, 0); }
 // brooch at the throat
-color(eyeInk) translate(fromSheet(-0.85 - SX, 24.8, -4.0)) scale([0.75, 0.5, 1.05]) sphere(1, $fn = 12);
-color(eyeMag) translate(fromSheet(-0.85 - SX, 24.8, -4.3)) scale([0.55, 0.45, 0.85]) sphere(1, $fn = 12);
+color(eyeInk) translate([0, -4.0, 24.8]) scale([0.75, 0.5, 1.05]) sphere(1, $fn = 12);
+color(eyeMag) translate([0, -4.3, 24.8]) scale([0.55, 0.45, 0.85]) sphere(1, $fn = 12);
 
 // High collar: two pointed wings standing behind the shoulders, magenta with a pale trim rim.
 COLLAR = [[0.8, 25.0], [1.5, 27.0], [3.0, 27.9], [6.0, 29.4], [8.9, 32.2], [8.1, 28.6], [6.6, 25.6]];
@@ -140,25 +145,24 @@ mirror_x() translate([0, 0.9, 0]) {
   color(robe) plate(COLLAR, t = 1.3);
 }
 
-// ---- Sleeves: bells from the shoulders, open cuffs turned to the viewer ----
-module cuffDisk(s) { rotate([0, 0, 30]) rotate([35, 0, 0]) scale(s) sphere(1, $fn = 28); }
+// ---- Sleeves: bells from the shoulders, mirrored, the open cuffs facing forward and a little down ----
+module cuffDisk(s) { rotate([35, 0, 0]) scale(s) sphere(1, $fn = 28); }
 module sleeveBell(sh, cuff, elbow) {
   color(sleeve) hull() { translate(sh) sphere(1.6); translate(elbow) sphere(1.5); translate(cuff) cuffDisk([2.4, 0.35, 2.7]); }
   color(cuffIn) translate(cuff + [0.1, -0.2, 0]) cuffDisk([1.9, 0.3, 2.2]);
 }
-sleeveBell([5.0, 0.4, 25.3], fromSheet(8.4 - SX, 17.9, -2), fromSheet(9.3 - SX, 25.0, -1.5));
-sleeveBell([-5.0, 0.4, 25.3], fromSheet(-7.0 - SX, 17.9, -3), fromSheet(-6.0 - SX, 23.0, -1.5));
+mirror_x() sleeveBell([5.0, 0.4, 25.3], [7.8, -2.4, 17.9], [7.9, -1.2, 24.2]);
 
 // Right hand (the viewer's right), open, fingers spread up and out; the lilac shard above it.
-art(-7) {
+flat(-3.5) {
   color(hand) translate([9.6, 0, 21.7]) scale([1.7, 0.8, 1.5]) sphere(1, $fn = 20);
   color(hand) for (f = [[[10.6, 22.6], [12.0, 23.5]], [[10.9, 22.0], [12.4, 22.5]], [[10.9, 21.3], [12.3, 21.3]], [[10.6, 20.7], [11.7, 20.2]], [[8.6, 21.6], [7.7, 21.8]]])
     limb([f[0][0], 0, f[0][1]], [f[1][0], 0, f[1][1]], 0.5, 0.36);
 }
-art(-2.5) color(shard) translate([10.3, 0, 27.0]) rotate([0, -38, 0]) scale([2.3, 0.6, 0.72]) sphere(1, $fn = 18);
+flat(-1.5) color(shard) translate([10.3, 0, 27.0]) rotate([0, -38, 0]) scale([2.3, 0.6, 0.72]) sphere(1, $fn = 18);
 
 // Left hand (the viewer's left) cupping the orb from below, fingers up its side.
-art(-0.5) {
+flat(-4.5) {
   color(hand) translate([-9.0, 0, 20.6]) scale([1.7, 1.3, 0.85]) sphere(1, $fn = 20);
   color(hand) for (f = [[[-11.0, 20.9], [-11.6, 22.6]], [[-10.2, 20.8], [-10.5, 23.0]], [[-9.2, 20.7], [-9.3, 22.7]], [[-8.2, 20.6], [-8.0, 22.2]]])
     limb([f[0][0], -1.2, f[0][1]], [f[1][0], -1.6, f[1][1]], 0.42, 0.34);
@@ -167,7 +171,7 @@ art(-0.5) {
 // ---- Vortex orb: a blue ball, three pale spiral arms on each face, flame wisps round it ----
 ORB = [-7.45, 0, 24.85];
 OR = 3.6;
-art(0) translate(ORB) {
+flat(-4.0) translate(ORB) {
   color(orbBody) sphere(OR, $fn = 30);
   for (side = [-1, 1]) for (a0 = [0, 120, 240]) color(orbSwirl)
     for (i = [0 : 6]) let(t0 = i / 7, t1 = (i + 1) / 7, r0 = 0.3 + 3.2 * t0, r1 = 0.3 + 3.2 * t1,
@@ -177,22 +181,23 @@ art(0) translate(ORB) {
         translate([r1 * cos(b), side * sqrt(OR * OR - r1 * r1), r1 * sin(b)]) sphere(0.62 - 0.22 * t1, $fn = 8);
       }
 }
-art(0.6) {
+flat(-3.4) {
   chain([[-11.5, 0, 27.0], [-10.3, 0, 28.7], [-8.6, 0, 29.3], [-7.0, 0, 28.8]], [0.7, 0.6, 0.45, 0.2], flame);
   chain([[-11.9, 0, 23.5], [-12.6, 0, 25.5], [-12.4, 0, 27.5], [-11.6, 0, 28.6]], [0.4, 0.7, 0.6, 0.25], flame);
   chain([[-12.4, 0, 29.0], [-12.0, 0, 30.2], [-11.3, 0, 30.9]], [0.5, 0.4, 0.15], flame);
   chain([[-12.6, 0, 21.9], [-11.6, 0, 20.6], [-10.4, 0, 20.1]], [0.35, 0.4, 0.15], flame);
 }
 
-// ---- Ghost tail: an S of violet out of the hem, flattened to a thick ribbon, a pale streak along both faces ----
-TAIL = [[0.8, 14.5], [3.6, 10.5], [4.4, 7.9], [1.5, 6.6], [-1.8, 7.5], [-4.3, 7.0], [-5.2, 4.0], [-3.6, 1.6], [-0.3, 1.2], [3.0, 2.6], [5.6, 3.3], [7.6, 2.5]];
+// ---- Ghost tail: a thick violet tail out of the hem, down and back (+Y) in a gentle S, a pale streak along each side.
+// The art's S (sheet x, z) is laid along y: x' = 0.35 (x - 0.8) keeps a little of its sway, y = 0.6 (x - 0.8) + 0.9 (14.5 - z)
+// trails it behind the robe.
+TAIL = [[0, 0, 14.5], [0.98, 5.28, 10.5], [1.26, 8.1, 7.9], [0.24, 7.53, 6.6], [-0.91, 4.74, 7.5], [-1.78, 3.69, 7.0],
+        [-2.1, 5.85, 4.0], [-1.54, 8.97, 1.6], [-0.39, 11.31, 1.2], [0.77, 12.03, 2.6], [1.68, 12.96, 3.3], [2.38, 14.88, 2.5]];
 TAIL_R = [4.0, 3.1, 2.6, 2.1, 1.7, 2.0, 2.2, 1.6, 1.3, 1.0, 0.55, 0.25];
-TD = 0.6;   // depth / width
-art(0) {
-  scale([1, TD, 1]) chain([for (p = TAIL) [p[0], 0, p[1]]], TAIL_R, tailC);
-  for (s = [-1, 1]) chain([for (i = [1 : len(TAIL) - 1]) [TAIL[i][0], s * (TD * TAIL_R[i] - 0.12), TAIL[i][1]]],
-                          [for (i = [1 : len(TAIL) - 1]) max(0.15, min(0.42, TAIL_R[i] * 0.22))], streak);
-  // loose wisps
-  chain([[-7.0, 0, 6.4], [-7.5, 0, 7.6], [-6.7, 0, 8.6]], [0.5, 0.4, 0.15], tailC);
-  chain([[-7.2, 0, 3.2], [-6.4, 0, 1.6], [-5.0, 0, 0.8]], [0.45, 0.35, 0.15], tailC);
-}
+TD = 1.0;   // the tail's radii scale
+chain(TAIL, [for (r = TAIL_R) r * TD], tailC);
+for (s = [-1, 1]) chain([for (i = [1 : len(TAIL) - 1]) TAIL[i] + [s * (TD * TAIL_R[i] - 0.12), 0, 0]],
+                        [for (i = [1 : len(TAIL) - 1]) max(0.15, min(0.42, TAIL_R[i] * 0.22))], streak);
+// loose wisps beside the tail
+chain([[-4.2, 4.6, 6.4], [-4.8, 5.2, 7.6], [-4.0, 5.8, 8.6]], [0.5, 0.4, 0.15], tailC);
+chain([[-4.0, 8.4, 3.2], [-3.4, 9.6, 1.6], [-2.2, 10.4, 0.8]], [0.45, 0.35, 0.15], tailC);

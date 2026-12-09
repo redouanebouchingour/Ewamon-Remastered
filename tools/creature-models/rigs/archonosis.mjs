@@ -1,7 +1,8 @@
 // Archonosis's rig: a floating sorcerer. A bone mask with five gem eyes (each with its own bone-coloured lid that
 // blinks across the almond) under a cowl and a tall fan, a magenta bell robe, bell sleeves with lilac hands (the
 // viewer's left one, -X, cups the vortex orb, which spins about the view axis), and a violet ghost tail curling in an
-// S in six links. Numbers are scad/archonosis.scad's (the sprite-matched model, 2026-11-03).
+// S in six links, trailing down and back. Numbers are scad/archonosis.scad's (the sprite-matched model, 2026-11-03;
+// game stance 2026-12-09: head straight ahead, hands, orb and tail square to the front instead of on the art's plane).
 import { HIDE, K, merge, osc, rigDef } from './lib/anim.mjs';
 import { floaterClips } from './lib/floater.mjs';
 import { chainHit, isAny, near, rot, side, subFrame } from './lib/geo.mjs';
@@ -15,16 +16,13 @@ const SHARD = [0.6, 0.5, 0.86];
 const ORB_COLS = [[0.36, 0.56, 0.92], [0.7, 0.93, 0.98], [0.4, 0.52, 0.95]];
 const TAIL_COLS = [[0.38, 0.22, 0.68], [0.47, 0.58, 0.92]];
 
-// The art frame (lib.scad pp() + the scad's art(): sheet x, depth, z) to scad and back.
+// The scad's flat(d): sheet x, depth d, z, square to the front.
 const SX = 0.9;
-const C30 = Math.cos(Math.PI / 6);
-const S30 = 0.5;
-const art = (sx, d, z) => [(sx - SX) * C30 - d * S30, (sx - SX) * S30 + d * C30, z];
-const toArt = (c) => [c[0] * C30 + c[1] * S30 + SX, -c[0] * S30 + c[1] * C30, c[2]];
+const flat = (sx, d, z) => [sx - SX, d, z];
 
-// Head frame: translate([HX, 0, 0]) rotate([0, 0, HY]).
-const HX = -1.3;
-const HY = 15;
+// Head frame: translate([HX, 0, 0]) rotate([0, 0, HY]), both 0 since the game-stance pass.
+const HX = 0;
+const HY = 0;
 const HF = subFrame([HX, 0, 0], [0, 0, HY]);
 
 // The mask's ellipsoids (head frame) and its five eyes [x, z, L, H, tilt].
@@ -64,28 +62,27 @@ const face = {
   },
 };
 
-// The tail chain (art frame), its links: the joint per chain segment.
-const TAIL = [[0.8, 14.5], [3.6, 10.5], [4.4, 7.9], [1.5, 6.6], [-1.8, 7.5], [-4.3, 7.0], [-5.2, 4.0], [-3.6, 1.6], [-0.3, 1.2], [3.0, 2.6], [5.6, 3.3], [7.6, 2.5]];
+// The tail chain (scad frame), its links: the joint per chain segment.
+const TAIL_PTS = [[0, 0, 14.5], [0.98, 5.28, 10.5], [1.26, 8.1, 7.9], [0.24, 7.53, 6.6], [-0.91, 4.74, 7.5], [-1.78, 3.69, 7.0],
+  [-2.1, 5.85, 4.0], [-1.54, 8.97, 1.6], [-0.39, 11.31, 1.2], [0.77, 12.03, 2.6], [1.68, 12.96, 3.3], [2.38, 14.88, 2.5]];
 const TAIL_R = [4.0, 3.1, 2.6, 2.1, 1.7, 2.0, 2.2, 1.6, 1.3, 1.0, 0.55, 0.25];
-const TD = 0.6;
-const TAIL_PTS = TAIL.map(([x, z]) => [x, 0, z]);
 const LINK_AT = [0, 1, 3, 5, 7, 9];
 const SEG_LINK = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
 const tail = LINK_AT.map((_, i) => `tail${i + 1}`);
 
-const ORB = art(-7.45, 0, 24.85);
+const ORB = flat(-7.45, -4.0, 24.85);
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [0, 0, 16] },
   { name: 'head', parent: 'body', at: [HX, 0.8, 28.8] },
   { name: 'armL', parent: 'body', at: [5.0, 0.4, 25.3] },
-  { name: 'handL', parent: 'armL', at: art(9.6, -7, 21.7) },
+  { name: 'handL', parent: 'armL', at: flat(9.6, -3.5, 21.7) },
   { name: 'armR', parent: 'body', at: [-5.0, 0.4, 25.3] },
-  { name: 'handR', parent: 'armR', at: art(-9.0, -0.5, 20.6) },
-  // the orb spins about the view axis: its local z points at the camera
-  { name: 'core', parent: 'handR', at: ORB, rot: [90, 0, 30] },
-  ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: art(TAIL[LINK_AT[i]][0], 0, TAIL[LINK_AT[i]][1]) })),
+  { name: 'handR', parent: 'armR', at: flat(-9.0, -4.5, 20.6) },
+  // the orb spins about the front axis: its local z points out of the front (-Y)
+  { name: 'core', parent: 'handR', at: ORB, rot: [90, 0, 0] },
+  ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: TAIL_PTS[LINK_AT[i]] })),
   ...lids,
 ];
 
@@ -95,8 +92,7 @@ function assign(c, rgb) {
   const S = side(c);
   if (isAny(rgb, ORB_COLS) && dist(c, ORB) < 7) return 'core';
   if (isAny(rgb, TAIL_COLS)) {
-    const a = toArt(c);
-    const h = chainHit([a[0], a[1] / TD, a[2]], TAIL_PTS, TAIL_R);
+    const h = chainHit(c, TAIL_PTS, TAIL_R);
     return tail[SEG_LINK[h.i]];
   }
   if (near(rgb, HAND)) return `hand${S}`;

@@ -1,5 +1,5 @@
-// Corvlet's rig: a round raven chick under a big pointed cowl (its head turned to the viewer's left), a gold ring hanging
-// under its beak, low swept wings with purple fingers and a few loose feathers drifting round it. Numbers are
+// Corvlet's rig: a round raven chick under a big pointed cowl (game stance: the head looks straight ahead with both
+// eyes), a gold ring hanging under its beak, low swept wings with purple fingers and a few loose feathers drifting round it. Numbers are
 // scad/corvlet.scad's (the sprite-match model, 2026-12).
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
@@ -12,9 +12,9 @@ const GOLD = [[0.91, 0.69, 0.28], [0.55, 0.38, 0.12]];
 const LOOSE = [[fromSheet(-16.2, 26.3, 0), 3.8], [fromSheet(14.3, 24.4, 0), 3.8], [fromSheet(16.5, 15.5, 2), 3.2],
   [fromSheet(-15, 16, 5), 3.2]];
 
-// the head block: translate(H) rotate([0, 0, HR]) headLocal()
-const HF = subFrame([-1.0, 0.8, 28.6], [0, 0, -40]);
-const eyeL = { side: 'L', at: [5.0, -3.6, -3.2], size: 2.9, yaw: 58, frame: HF };
+// the head block: translate(H) rotate([0, 0, HR]) headLocal(), HR = 0 since the game-stance pass
+const HF = subFrame([-1.0, 0.8, 28.6], [0, 0, 0]);
+const eyeL = { side: 'L', at: [3.3, -6.9, -2.2], size: 2.7, yaw: 20, frame: HF };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: DARK });
 
 const joints = [
@@ -23,7 +23,7 @@ const joints = [
   { name: 'body', parent: 'root', at: [0, 0, 4] },
   { name: 'head', parent: 'body', at: [-0.5, 0.5, 21] },
   { name: 'crest1', parent: 'head', at: HF.world([0, 3, 6]) },
-  { name: 'ring', parent: 'head', at: HF.world([1.5, -8.6, -7.2]) },
+  { name: 'ring', parent: 'head', at: HF.world([0, -8.8, -6.6]) },
   ...pair('wing*', 'body', [4.5, 1, 15]),
   { name: 'tail1', parent: 'body', at: [0, 6, 7] },
   { name: 'drift', parent: 'root', at: [0, 0, 16] },

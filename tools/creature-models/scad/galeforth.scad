@@ -1,4 +1,7 @@
-// Galeforth: Gustling grown into a proud raptor, standing upright. Sprite-matched 2026-11-04.
+// Galeforth: Gustling grown into a proud raptor, standing upright. Sprite-matched 2026-11-04; game stance 2026-12-09:
+// the head looks straight ahead (the art turns it to the viewer's left), the chest and bib sit centred, the crest blade
+// sweeps straight back over the head, and the scarf ends and both tail streamers trail behind (+Y) instead of
+// streaming out to the viewer's right.
 // Checklist (front sheet; the art's body axis sits at sheet x -3, so a sheet x reads here as sx + OX):
 //   head   x -10.5..1.5 z 26..37, turned to the viewer's left (near profile): tan skull, cream lower face, cream
 //          forehead; one big fierce orange eye (x -7.5..-3.3, z 28..32) with a heavy slanted top lid, white glint;
@@ -42,8 +45,9 @@ module bodyShape(k = 1) {
   }
 }
 color(tan) bodyShape();
-CHEST = [[-10.5, 24], [-1, 24.5], [-0.5, 18], [-2, 14], [-2.5, 9], [-6, 7.5], [-9.5, 8.5], [-10.5, 14]];
-color(cream) intersection() { bodyShape(1.015); prism(S(CHEST)); front(); }
+// the art's chest outline (x -10.5..-1, centre -5.75) made symmetric about the body's centre line
+CHEST = [[-4.8, 24.5], [4.8, 24.5], [5, 18], [4.6, 14], [3.6, 9], [0, 7.5], [-3.6, 9], [-4.6, 14], [-5, 18]];
+color(cream) intersection() { bodyShape(1.015); prism(CHEST); front(); }
 // Feathered fringe at the bottom of the chest: low blunt lobes half sunk in the body, cream in front, tan at the sides.
 for (a = [-100 : 25 : 100]) let(c = abs(a) < 40 ? cream : tan)
   color(c) translate([sin(a) * 5.2, -cos(a) * 4.9 + 0.5, 9.2]) rotate([0, 0, a]) rotate([25, 0, 0]) scale([1.9, 0.9, 1.6]) sphere(1, $fn = 10);
@@ -105,34 +109,35 @@ module wing() {
 }
 mirror_x() wing();
 
-// ---- Scarf: collar, the bib under the beak, a knot on the near shoulder and two ribbon ends streaming out.
+// ---- Scarf: collar, the bib under the beak, a knot at the back of the left shoulder and two ribbon ends trailing
+// back in the wind.
 color(red) translate([0, -0.3, 26.4]) scale([5.4, 5.2, 2.1]) sphere(1, $fn = 28);
-BIB = [[-10.5, 27.5], [-1, 26.5], [-1.5, 24], [-5, 20], [-8.5, 21.5], [-10.5, 24]];
-color(red) intersection() { bodyShape(1.07); prism(S(BIB)); front(); }
-ell([1.6, 1.4, 1.5], [5, -2.6, 26], redDark);
-SCARF_A = [[5.5, -2.6, 26.6], [9, -1.5, 28], [12.5, 0.5, 28.6], [16, 2, 29.6]];
+BIB = [[-5.2, 27.8], [5.2, 27.8], [4.6, 24.5], [1.5, 21], [0, 20], [-1.5, 21], [-4.6, 24.5]];
+color(red) intersection() { bodyShape(1.07); prism(BIB); front(); }
+ell([1.5, 1.6, 1.5], [3.6, 3.2, 26], redDark);
+SCARF_A = [[3.8, 3.6, 26.6], [5.2, 7, 28], [6.4, 10.5, 28.6], [7.4, 14, 29.6]];
 SCARF_AW = [1.5, 1.8, 1.6, 1.3];
-SCARF_B = [[5.5, -2.6, 25.6], [8.5, -1.5, 24.8], [11.5, 0, 25.2], [15, 1.5, 25.6]];
+SCARF_B = [[3.8, 3.6, 25.6], [5, 6.8, 24.8], [6, 10, 25.2], [7, 13.5, 25.6]];
 SCARF_BW = [1.4, 1.6, 1.5, 1.2];
 module ribbon(pts, ws) {
   for (i = [0 : len(pts) - 2]) color(red) hull() {
-    translate(pts[i]) scale([0.5, 0.25, ws[i]]) sphere(1, $fn = 10);
-    translate(pts[i + 1]) scale([0.5, 0.25, ws[i + 1]]) sphere(1, $fn = 10);
+    translate(pts[i]) scale([0.25, 0.5, ws[i]]) sphere(1, $fn = 10);
+    translate(pts[i + 1]) scale([0.25, 0.5, ws[i + 1]]) sphere(1, $fn = 10);
   }
   // a notched end: two flat points
   e = pts[len(pts) - 1];
   w = ws[len(ws) - 1];
   for (dz = [-w * 0.55, w * 0.55]) color(red) hull() {
-    translate([e[0], e[1], e[2] + dz * 0.6]) scale([0.4, 0.22, w * 0.5]) sphere(1, $fn = 8);
-    translate([e[0] + 1.8, e[1] + 0.5, e[2] + dz * 1.3]) sphere(0.12, $fn = 6);
+    translate([e[0], e[1], e[2] + dz * 0.6]) scale([0.22, 0.4, w * 0.5]) sphere(1, $fn = 8);
+    translate([e[0] + 0.5, e[1] + 1.8, e[2] + dz * 1.3]) sphere(0.12, $fn = 6);
   }
 }
 ribbon(SCARF_A, SCARF_AW);
 ribbon(SCARF_B, SCARF_BW);
 
-// ---- Head (turned 25 deg to the creature's right, so the beak points to the viewer's left as drawn).
+// ---- Head (game stance: straight ahead; the art turns it 25 deg so the beak points to the viewer's left).
 HEAD_T = [0, -2, 0];
-HEAD_YAW = -25;
+HEAD_YAW = 0;
 EYE = [2.7, -4.1, 30.3];
 EYE_S = 1.75;
 EYE_YAW = 30;
@@ -143,7 +148,7 @@ module headShape(k = 1) {
     translate([0, -2.4, 30]) scale([3.7, 3.4, 3.3] * k) sphere(1, $fn = 22);
   }
 }
-CREST = [[0, -3, 35.6], [0.3, 1, 37.1], [1.2, 5.3, 38.4], [2.5, 9.2, 37.9], [3.3, 11.5, 36.4], [3.8, 12.5, 34.1], [4, 12.6, 32.6]];
+CREST = [[0, -3, 35.6], [0, 1, 37.1], [0, 5.3, 38.4], [0, 9.2, 37.9], [0, 11.5, 36.4], [0, 12.5, 34.1], [0, 12.6, 32.6]];
 CREST_W = [2.1, 1.9, 1.7, 1.45, 1.15, 0.75, 0.25];
 CREST_T = [0.9, 0.8, 0.7, 0.62, 0.52, 0.4, 0.2];
 translate(HEAD_T) rotate([0, 0, HEAD_YAW]) {
@@ -184,14 +189,15 @@ translate(HEAD_T) rotate([0, 0, HEAD_YAW]) {
   }
 }
 
-// ---- Tails: two thin cream streamers from the back of the body, each ending in a curled red tuft.
-TAIL_A = [[3, 5.5, 12], [8.4, 7.5, 15.1], [10.7, 8.5, 16.7], [13.3, 9, 17.1], [15, 9, 16.75]];
+// ---- Tails: two thin cream streamers trailing behind the body (one each side of the centre line), each ending in a
+// curled red tuft; the art's sideways lengths and heights run along +Y here.
+TAIL_A = [[1.2, 5.5, 12], [2.4, 10.5, 15.1], [3, 12.8, 16.7], [3.2, 15.4, 17.1], [3.2, 17.1, 16.75]];
 TAIL_AR = [0.8, 0.65, 0.6, 0.6, 0.6];
-TUFT_A = [[15, 9, 16.75], [16.8, 9, 16.6], [17.7, 9, 15.4], [17.3, 9, 14], [16.4, 9, 13.6]];
+TUFT_A = [[3.2, 17.1, 16.75], [3.2, 18.9, 16.6], [3.2, 19.8, 15.4], [3.2, 19.4, 14], [3.2, 18.5, 13.6]];
 TUFT_AR = [0.8, 1.45, 1.4, 0.95, 0.35];
-TAIL_B = [[2.5, 5.5, 10.5], [9.8, 8, 12.7], [12.7, 8, 11.7], [16.2, 8, 11.2], [17.9, 8, 9.3], [16.7, 8, 7.4]];
+TAIL_B = [[-1.2, 5.5, 10.5], [-2.4, 12.3, 12.7], [-3, 15.2, 11.7], [-3.2, 18.7, 11.2], [-3.2, 20.4, 9.3], [-3.2, 19.2, 7.4]];
 TAIL_BR = [0.8, 0.65, 0.6, 0.6, 0.6, 0.65];
-TUFT_B = [[16.7, 8, 7.4], [15.7, 8, 5.6], [15.3, 8, 3.9], [15.9, 8, 3]];
+TUFT_B = [[-3.2, 19.2, 7.4], [-3.2, 18.2, 5.6], [-3.2, 17.8, 3.9], [-3.2, 18.4, 3]];
 TUFT_BR = [1.0, 1.6, 1.2, 0.35];
 chain(TAIL_A, TAIL_AR, cream);
 chain(TUFT_A, TUFT_AR, red);

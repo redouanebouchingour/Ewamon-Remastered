@@ -1,5 +1,5 @@
-// Corvlet: a round black raven chick under a big pointed cowl, its head turned to the viewer's left in near profile:
-// one huge white eye with a violet iris looking out of a dark face, a lilac hooked beak with a gold ring hanging off
+// Corvlet: a round black raven chick under a big pointed cowl. The art turns the head to the viewer's left in near
+// profile; the model looks straight ahead (game stance) with both of its huge white eyes, violet irises, in a dark face, a lilac hooked beak with a gold ring hanging off
 // it on short chains, a layered feather bib, wings swept out low with purple fingered tips, thick purple legs with pale
 // talons, and four loose violet feathers drifting round it.
 //
@@ -29,7 +29,7 @@ goldDk = [0.55, 0.38, 0.12];
 iris = [0.48, 0.10, 0.72, NOGLOW];
 
 H = [-1.0, 0.8, 28.6];   // the head's centre
-HR = -40;              // the head turned towards the viewer's left
+HR = 0;                // game stance: the head looks straight ahead (the art turns it 40 degrees to the left)
 
 // ---- Head (authored facing -Y about its own centre, then turned).
 module hoodVol(g = 0) {
@@ -38,13 +38,18 @@ module hoodVol(g = 0) {
     translate([0, -2.2, -3.8]) scale([6.6 + g, 8.0 + g, 5.8 + g]) sphere(1, $fn = 28);
   }
 }
-// The cowl's opening: front and near (+X) side, where the face shows.
-module opening() { rotate([0, 0, 38]) translate([0, -8.4, -2.4]) scale([6.0, 5.0, 5.8]) sphere(1, $fn = 28); }
+// The cowl's opening: the front, where the face shows, peaked at the top like the art's.
+module opening() {
+  hull() {
+    translate([0, -8.6, -3.0]) scale([7.2, 5.0, 5.0]) sphere(1, $fn = 28);
+    translate([0, -8.0, 2.4]) scale([1.6, 4.6, 1.6]) sphere(1, $fn = 14);
+  }
+}
 
 module bigEye(size, flat = 0.45) {
   color([0.97, 0.96, 0.96]) scale([1, flat, 1.15]) sphere(size, $fn = 22);
-  color(iris) translate([-0.16 * size, -size * flat * 0.6, 0.12 * size]) scale([0.52, 0.5, 0.66]) sphere(size, $fn = 18);
-  color([0.05, 0.02, 0.08]) translate([-0.17 * size, -size * (flat * 0.6 + 0.24), 0.1 * size]) scale([0.16, 0.3, 0.42]) sphere(size, $fn = 12);
+  color(iris) translate([-0.08 * size, -size * flat * 0.6, 0.12 * size]) scale([0.46, 0.5, 0.6]) sphere(size, $fn = 18);
+  color([0.05, 0.02, 0.08]) translate([-0.09 * size, -size * (flat * 0.6 + 0.24), 0.1 * size]) scale([0.16, 0.3, 0.42]) sphere(size, $fn = 12);
   color("white") translate([0.02 * size, -size * flat * 1.0, 0.42 * size]) sphere(size * 0.16, $fn = 8);
 }
 
@@ -64,9 +69,9 @@ module headLocal() {
     translate([0, -0.7, -1.6]) scale([6.7, 8.4, 7.3]) sphere(1, $fn = 32);
     hoodVol(-0.2);
   }
-  // eyes on the sides of the face, the near one looking out at the camera; the far one stays inside the cowl
-  // (lib.scad eye()'s sclera, with a smaller iris set high and forward: the art's eye is mostly white)
-  mirror_x() translate([5.0, -3.6, -3.2]) rotate([0, 0, 58]) bigEye(2.9);
+  // two big eyes looking straight out of the face, turned a little outwards
+  // (lib.scad eye()'s sclera, with a smaller iris set high: the art's eye is mostly white)
+  mirror_x() translate([3.3, -6.9, -2.2]) rotate([0, 0, 20]) bigEye(2.7);
   // beak: upper mandible with a hooked tip, a smaller lower one under it
   color(beak) hull() {
     translate([0, -6.2, -4.0]) scale([2.5, 2.0, 2.0]) sphere(1, $fn = 18);
@@ -80,13 +85,13 @@ module headLocal() {
 }
 translate(H) rotate([0, 0, HR]) headLocal();
 
-// ---- Gold ring hanging under the beak on two short chains (in the head's frame, turned to face the camera).
+// ---- Gold ring hanging under the beak on two short chains (in the head's frame, facing forward).
 module ringLocal() {
-  translate([3.4, -9.2, -10.8]) rotate([0, 0, 70]) {
+  translate([0, -9.6, -10.8]) {
     color(gold) rotate([90, 0, 0]) rotate_extrude($fn = 26) translate([1.75, 0]) circle(0.65, $fn = 10);
     color(goldDk) translate([0, 0.3, 0]) rotate([90, 0, 0]) cylinder(h = 0.4, r = 1.3, center = true, $fn = 16);
     // chains: one up to the beak, one hanging free at the ring's right
-    color(gold) for (i = [0 : 3]) translate([0.1 * i, 1.0 * i, 2.4 + i * 0.75]) sphere(0.42, $fn = 8);
+    color(gold) for (i = [0 : 3]) translate([0, 0.35 * i, 2.4 + i * 0.75]) sphere(0.42, $fn = 8);
     color(gold) for (i = [0 : 4]) translate([1.8 + i * 0.35, 0, 3.8 - i * 1.05]) sphere(0.42, $fn = 8);
     color(gold) translate([3.3, 0, -1.0]) sphere(0.6, $fn = 10);
   }
