@@ -1,6 +1,7 @@
 // Briarvaunt's rig: a great forest lion-stag on four thick legs, a big leaf-plated mane and a bark breastplate (on
-// the body), a lion head turned a little to its left with wide antlers hung with glowing orbs (part of the head), leafy
-// ears, a long plume of leaf plates curling up behind and spirit motes drifting round it (their own joint). The
+// the body), a lion head looking straight ahead with wide antlers hung with glowing orbs (part of the head), leafy
+// ears, a long plume of leaf plates curling up behind and spirit motes drifting round it (their own joint). Game stance
+// since 2026-12-09: head straight, front legs paired, the plume trailing along Y. The
 // glowing teal eyes are lib.scad eye()s inside the scaled face block, so eyeKit gives them lids. Numbers are
 // scad/briarvaunt.scad's.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
@@ -29,8 +30,8 @@ const shingleSeg = (p, n, f, l, w, lift) => {
 const segD = (c, [a, b, w]) => capD(c, a, b, w, w * 0.8);
 
 // ---- the head block: translate(HC) rotate([0, 0, HY]), the face inside it scale(HS)
-const HC = [1.4, -12.5, 26.3];
-const HY = 20;
+const HC = [0, -13.3, 26.3];
+const HY = 0;
 const HS = 1.15;
 const hf = subFrame(HC, [0, 0, HY]);
 const hfs = subFrame(HC, [0, 0, HY], HS);
@@ -41,14 +42,14 @@ const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.47, 0.67, 0.51] })
 // ---- the scad's arrays
 const LEGS = {
   legFL: [[4.3, -10, 14], [4.5, -11, 6], [4.5, -11.4, 1.9]],
-  legFR: [[-4.3, -10, 14], [-5.5, -14.8, 6], [-5.8, -16.6, 1.9]],
+  legFR: [[-4.3, -10, 14], [-4.5, -11, 6], [-4.5, -11.4, 1.9]],
   legBL: [[4.6, 9, 14], [5, 12.5, 6.5], [5, 10.6, 1.9]],
   legBR: [[-4.6, 9, 14], [-5, 12.5, 6.5], [-5, 10.6, 1.9]],
 };
-const TAIL = [[1.7, 14, 16.5], [5.2, 16, 12.8], [8.6, 17.5, 12.2], [10.2, 18, 15.4], [10.3, 18, 19.4], [9.3, 18, 23.4], [7.3, 17.5, 25.2],
-  [4.8, 17, 24.4], [4.2, 16.5, 21.2], [6.0, 16.5, 19.6]];
+const TAIL = [[0.5, 14, 16.5], [1.2, 17, 13], [2, 20.5, 12.5], [2.8, 23, 15.4], [3.5, 23.6, 19.4], [4.1, 22.7, 23.2], [4.5, 20.8, 25.0],
+  [4.6, 18.4, 24.2], [4.5, 17.8, 21.2], [4.3, 19.4, 19.6]];
 const TAIL_R = [1.8, 2.2, 2.6, 2.9, 3.0, 2.8, 2.4, 1.9, 1.4, 1.0];
-const TC = [7.2, 17.2, 18.8];
+const TC = [3, 20.5, 19];
 const tail = ['tail1', 'tail2', 'tail3'];
 const tailLink = (i) => (i < 2 ? 'tail1' : i < 5 ? 'tail2' : 'tail3');
 
@@ -61,7 +62,7 @@ const joints = [
   { name: 'root', at: [0, 0, 0] },
   ...Object.entries(LEGS).map(([name, [hip]]) => ({ name, parent: 'root', at: hip })),
   { name: 'body', parent: 'root', at: [0, -1, 15] },
-  { name: 'head', parent: 'body', at: [0.6, -10.5, 23.5] },
+  { name: 'head', parent: 'body', at: [0, -11, 23.5] },
   { name: 'earL', parent: 'head', at: hfs.world([4.2, 0.4, 2.4]) },
   { name: 'earR', parent: 'head', at: hfs.world([-4.2, 0.4, 2.4]) },
   { name: 'tail1', parent: 'body', at: TAIL[0] },
@@ -132,7 +133,7 @@ const legD = ([h, k, f]) => (c) => minOf(
   ellD(c, [4.4, 1.6, 1.2], [f[0], f[1] - 3.9, 0.7]),
 );
 // the plume: a slim core and five leaf plates per point fanning in the tail's plane (normal TN)
-const TN = [-0.375, 0.927, 0];
+const TN = [1, 0, 0];
 const PLUME = [];
 for (let i = 0; i <= 8; i++) {
   const p = TAIL[i];

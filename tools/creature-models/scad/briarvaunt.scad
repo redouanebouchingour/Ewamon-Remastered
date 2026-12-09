@@ -1,8 +1,12 @@
 // Briarvaunt: Nettlewisp grown into a great spectral forest lion-stag, drawn in speckled translucent teal and moss.
+// Stance (2026-12-09): the art turns it three-quarter with the head looking off to its left, the far front leg
+// reaching and the tail plume curling out sideways. The model stands in the game stance: body along Y, the head
+// straight ahead with both eyes, the front legs paired under the chest, the plume trailing behind (+Y) with a gentle
+// lean to +X. The stride is the walk clip's.
 // Checklist (front sheet, 40 units tall, feet on z 0):
 // - body plan: a heavy lion on four thick legs, the body long along Y (chest sheet x -12, rump x 13, z 9..21),
-//   walking: the far front leg reaches forward (paw sheet -17..-11), the near legs under the body (paws on z 0 here).
-// - head: a lion's face turned a little towards the viewer, centre sheet (-5.6, 26), skull x -10..-1.5, z 22..30.5,
+//   the art walks (the far front leg reaches forward); the model stands with the legs paired under the body.
+// - head: a lion's face, drawn turned a little towards the viewer, centre sheet (-5.6, 26), skull x -10..-1.5, z 22..30.5,
 //   green brow, a pale mint face mask, two glowing teal almond eyes (x -7.5 and -3.8, z 26) with dark pupils under a
 //   heavy slanted brow, a glowing teal nose (-5, 24.5), a dark mouth line with two small white fangs (z 22.7), dark
 //   teal cheek ruff, a dark teal curling wisp crest on top (x -7..-5, z 30..34.6), leafy ears by the antler roots.
@@ -14,14 +18,15 @@
 // - body: teal with green moss leaf plates over the back, glowing cyan vein lines radiating over the shoulders
 //   (strong on the back art), grey vine lines on the flanks.
 // - legs: thick, blue-grey lower legs with pale glowing stripes curling round them, big paws with pale lilac claws.
-// - tail: a big leafy plume curling up and back to the viewer's right (x 8..19.6, z 11..30), its tip curling inward.
+// - tail: a big leafy plume (sheet x 8..19.6, z 11..30) curling down, back and up over itself, its tip curling inward;
+//   built along Y behind the rump.
 // - motes: drifting orbs, pale cyan wisps and leaves around it.
 // - back: the vein lines over the back, the tail root, the mane from behind.
 include <lib.scad>
 
 // the head block: translate(HC) rotate([0, 0, HY]), the face inside it scale(HS)
-HC = [1.4, -12.5, 26.3];
-HY = 20;
+HC = [0, -13.3, 26.3];
+HY = 0;
 HS = 1.15;
 EYE = [2.0, -4.1, -0.1];
 
@@ -94,10 +99,10 @@ mirror_x() color(veinC) intersection() {
   translate([10.3, 0, 22]) cube([20, 60, 20], center = true);
 }
 
-// ---- legs: [shoulder / hip, wrist / hock, paw]; the far front leg (-X) reaches forward
+// ---- legs: [shoulder / hip, wrist / hock, paw], paired about x = 0
 LEGS = [
   [[4.3, -10, 14], [4.5, -11, 6], [4.5, -11.4, 1.9]],
-  [[-4.3, -10, 14], [-5.5, -14.8, 6], [-5.8, -16.6, 1.9]],
+  [[-4.3, -10, 14], [-4.5, -11, 6], [-4.5, -11.4, 1.9]],
   [[4.6, 9, 14], [5, 12.5, 6.5], [5, 10.6, 1.9]],
   [[-4.6, 9, 14], [-5, 12.5, 6.5], [-5, 10.6, 1.9]],
 ];
@@ -143,18 +148,15 @@ el([5, 3.2, 3.6], [0.8, -13.6, 20.2], moss, 16);
 for (x = [-3, 0, 3]) lobe([x + 0.8, -15.6, 19.5], [x * 0.15, -0.6, -1], 2.4, 1.5, 0.7, x == 0 ? mossPale : moss);
 
 // ---- chest: the bark shield laid on the chest, the glowing core and two gems
-SHIELD = [[-11.6, 20.2], [-7, 20.8], [-2.4, 20.2], [-2, 17], [-3.4, 13.5], [-5.5, 11.8], [-7.2, 11.3], [-9, 11.8], [-11, 13.5], [-12.2, 17]];
-color(bark) intersection() { ell([7.0, 6.7, 7.0], [0, -11, 15.5]); prism(SHIELD); }
-// The chest ell in sheet coordinates: centre (-5.5, depth -9.53, 15.5); a point on the shield's face.
-function onShield(sx, z) = let(dx = sx + 5.5, dz = z - 15.5) [sx, -9.53 - 6.9 * sqrt(max(0.05, 1 - (dx * dx + dz * dz) / 49)), z];
-pp(0) {
-  color(coreC) translate(onShield(-7.3, 16.3)) scale([1.25, 0.8, 1.35]) sphere(1, $fn = 14);
-  for (r = [0 : 90 : 270]) color(coreC) translate(onShield(-7.3 + 1.6 * cos(r), 16.3 + 1.6 * sin(r))) scale([cos(r) == 0 ? 0.25 : 0.6, 0.3, cos(r) == 0 ? 0.6 : 0.25]) sphere(1, $fn = 8);
-  color(gemC) translate(onShield(-10.1, 18.1)) scale([0.8, 0.6, 0.9]) sphere(1, $fn = 12);
-  color(gemC) translate(onShield(-4.9, 18.1)) scale([0.8, 0.6, 0.9]) sphere(1, $fn = 12);
-}
+SHIELD = [[-4.8, 20.2], [0, 20.8], [4.8, 20.2], [5.1, 17], [3.8, 13.5], [1.8, 11.8], [0, 11.3], [-1.8, 11.8], [-3.8, 13.5], [-5.1, 17]];
+color(bark) intersection() { ell([7.0, 6.7, 7.0], [0, -11, 15.5]); translate([0, -11, 0]) rotate([90, 0, 0]) linear_extrude(height = 30) polygon(SHIELD); }
+// a point on the shield's face (the chest ell's front, centre [0, -11, 15.5])
+function onShield(x, z) = let(dz = z - 15.5) [x, -11 - 6.9 * sqrt(max(0.05, 1 - (x * x + dz * dz) / 49)), z];
+color(coreC) translate(onShield(0, 16.3)) scale([1.25, 0.8, 1.35]) sphere(1, $fn = 14);
+for (r = [0 : 90 : 270]) color(coreC) translate(onShield(1.6 * cos(r), 16.3 + 1.6 * sin(r))) scale([cos(r) == 0 ? 0.25 : 0.6, 0.3, cos(r) == 0 ? 0.6 : 0.25]) sphere(1, $fn = 8);
+mirror_x() color(gemC) translate(onShield(2.6, 18.1)) scale([0.8, 0.6, 0.9]) sphere(1, $fn = 12);
 
-// ---- head: a block turned HY towards the viewer, its own frame facing -Y
+// ---- head: straight ahead (HY = 0), its own frame facing -Y
 module antler() {
   A = [[2.6, 0.6, 4.1], [5.0, 1.0, 5.2], [8.0, 1.4, 6.8], [10.8, 1.4, 8.6], [12.6, 1.2, 11.2]];
   chain(A, [1.2, 1.05, 0.85, 0.65, 0.4], wood);
@@ -205,13 +207,14 @@ translate(HC) rotate([0, 0, HY]) {
   mirror_x() antler();
 }
 
-// ---- tail: a big leafy plume curling up and back to the creature's left, the tip curling inward
-TAIL = [[1.7, 14, 16.5], [5.2, 16, 12.8], [8.6, 17.5, 12.2], [10.2, 18, 15.4], [10.3, 18, 19.4], [9.3, 18, 23.4], [7.3, 17.5, 25.2],
-  [4.8, 17, 24.4], [4.2, 16.5, 21.2], [6.0, 16.5, 19.6]];
+// ---- tail: a big leafy plume from the rump, down, back and up over itself, the tip curling inward, along Y with a
+// gentle lean to +X
+TAIL = [[0.5, 14, 16.5], [1.2, 17, 13], [2, 20.5, 12.5], [2.8, 23, 15.4], [3.5, 23.6, 19.4], [4.1, 22.7, 23.2], [4.5, 20.8, 25.0],
+  [4.6, 18.4, 24.2], [4.5, 17.8, 21.2], [4.3, 19.4, 19.6]];
 TAIL_R = [1.8, 2.2, 2.6, 2.9, 3.0, 2.8, 2.4, 1.9, 1.4, 1.0];
 // a slim core under a broad plume of thick leaf plates fanning along the curve, flat in the tail's plane (normal TN)
-TN = [-0.375, 0.927, 0];
-TC = [7.2, 17.2, 18.8];
+TN = [1, 0, 0];
+TC = [3, 20.5, 19];
 chain(TAIL, [for (r = TAIL_R) r * 0.6], legBlue, $fn = 10);
 for (i = [0 : 8], j = [0 : 4]) {
   p = TAIL[i];
