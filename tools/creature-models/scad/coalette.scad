@@ -2,22 +2,25 @@
 // under heavy brows, a ridge of soft flames from its brow down its back and along its tail, and a thick tail that
 // curls up behind it into a tall flame plume.
 //
+// Game stance (2026-12-09): the sprite is drawn three-quarter with the far arm reaching out and the tail swept to
+// the side. The model stands square: body along Y, head straight ahead with both eyes, both arms hanging a little
+// forward with open claws, and the tail trailing behind along +Y, rising at its end into the plume. The reaching arm
+// and the turned body are left to the clips.
+//
 // Checklist (front sheet, x / z):
-//   pose      crouched kaiju, hunched forward, head low and forward; the far arm (-X) reaches out to the left with
-//             its claws open (hand x -18..-14, z 6..10); the near arm (+X) hangs down in front of the near flank
-//             (claws x 0..3, z 5); feet forward under the belly (far foot x -13..-7, near x -2..5, z 0..3); the near
-//             haunch a big round thigh at x 5..14, z 4..13.
+//   pose      crouched kaiju, hunched forward, head low and forward; claws open at the end of short arms; feet
+//             forward under the belly; big round haunches.
 //   head      broad lizard head x -12.6..-2, z 14..24.5: big cranium, flat wide face, blunt muzzle, maroon jaw.
 //   face      near eye x -6..-4, z 17.3..19.2: golden with a black slit, amber rim, hooded by a heavy brow
-//             slanting to the nose; far eye a sliver on the left edge (-12, 18.5); nostril (-9.3, 16.5); mouth a
-//             dark line low on the muzzle (z 14.6).
+//             slanting to the nose (the far eye the art hides is mirrored from it); nostrils; mouth a dark line low on
+//             the muzzle (z 14.6).
 //   belly     ember core disc centred (-5.8, 8.2), r 4.5: maroon halo, orange ring, yellow ring, dark heart.
 //   flames    soft tongues (red rim, orange, yellow heart): three on the head (tips -10/30.5, -5.5/31.5, -1/28.5),
 //             two on the back (4.6/27), three along the tail (8/20, 12.5/20.5, 17/26), the plume x 8..16.5,
 //             z 20..39.5 on the tail tip.
 //   tail      thick, segmented coal plates with maroon seams: low behind the near thigh (x 8..14, z 3..8), rising
 //             at x 13..18 to z 22.
-//   back      the tail sweeps out to the creature's +X and curls up; flames along the spine and the tail's top.
+//   back      the tail trails out behind and curls up; flames along the spine and the tail's top.
 include <lib.scad>
 
 coal = [0.29, 0.21, 0.26];
@@ -33,9 +36,6 @@ fYellow = [0.98, 0.76, 0.24, GLOW];
 coreHalo = [0.57, 0.17, 0.1, NOGLOW];
 crack = [0.9, 0.36, 0.08, GLOW];
 crackDim = [0.9, 0.36, 0.08, NOGLOW];
-
-// A point read off the front sheet at depth y (the camera looks 10 degrees down: deeper parts sit higher).
-function S(sx, sz, y) = [(sx - 0.5 * y) / 0.866, y, sz - 0.17 * y];
 
 // ---- Flames: soft tongues built from circles along a curved path, layered red / orange / yellow (each layer a bit
 // thicker so it shows on both faces), and crossed with a second one turned 90 degrees so they read from every side.
@@ -55,9 +55,9 @@ module tongue(h, w, lean, bend, t, layers = 3, fork = 1) {
   if (layers > 2) color(fYellow) rotate([90, 0, 0]) linear_extrude(height = t + 1, center = true)
     translate([0, h * 0.04]) tongue2d(h * 0.46, w * 0.42, lean * 0.3, bend * 0.5, 0);
 }
-// A flame at p, its face turned to the sprite camera, plus the crossed copy.
+// A flame at p, its face turned to the front, plus the crossed copy.
 module flame(p, h, w, lean = 0, bend = 0, t = 1.6, fork = 1) {
-  translate(p) rotate([0, 0, VIEW]) {
+  translate(p) {
     tongue(h, w, lean, bend, t, 3, fork);
     rotate([0, 0, 90]) tongue(h * 0.9, w * 0.8, 0, bend * 0.5, t, 2, -fork);
   }
@@ -92,14 +92,14 @@ module seamNet(c, r, lats, dl, bx, seed) {
 }
 
 // ---- Body: a hunched pear, hips low and wide, shoulders forward, a thick neck reaching to the low head.
-torso = [[[8, 7.5, 6.6], [-1, -0.5, 8]], [[6.6, 6, 6.2], [0, 0.5, 14.5]], [[4.6, 4.4, 4.4], [-1.6, -5, 17.5]]];
+torso = [[[8, 7.5, 6.6], [0, -0.5, 8]], [[6.6, 6, 6.2], [0, 0.5, 14.5]], [[4.6, 4.4, 4.4], [0, -5, 17.5]]];
 blob(torso, coal);
 
 // Ember core on the belly, painted flush with the hull in rings (halo, orange, yellow, dark heart), front half only.
-coreC = [-5.8, 8.2];
+coreC = [0, 8.4];
 module coreRing(r, g, c) color(c) intersection() {
   blob([for (e = torso) [e[0] + [g, g, g], e[1]]]);
-  prism([for (a = [0 : 30 : 330]) coreC + r * [cos(a), sin(a)]]);
+  translate([coreC[0], 0, coreC[1]]) rotate([90, 0, 0]) cylinder(r = r, h = 80, center = true, $fn = 12);
   translate([-30, -30, -1]) cube([60, 28, 40]);
 }
 coreRing(4.6, 0.12, coreHalo);
@@ -120,12 +120,12 @@ color(crack) intersection() {
   difference() {
     translate([-30, -30, 0]) cube([60, 60, 40]);
     // keep the belly core clear
-    translate([-30, -30, 0]) cube([33, 27.5, 15]);
+    translate([-5.6, -30, 0]) cube([11.2, 27.5, 14]);
   }
 }
 
 // ---- Head (centre H): big cranium, broad flat face, blunt muzzle, a maroon lower jaw.
-H = [-2, -9.5, 20.6];
+H = [0, -9.5, 20.6];
 head = [[[4.6, 4.6, 4.8], H + [0, 0.8, 0.6]], [[4.6, 3.4, 3.6], H + [0, -3, -0.8]], [[3.4, 3.2, 2.6], H + [0, -5.6, -1.6]]];
 blob(head, coal);
 ell([3.0, 3.0, 1.3], H + [0, -3.6, -3.7], maroon);
@@ -150,23 +150,21 @@ module brow(p, s, side, yaw) {
   }
 }
 eyeR = 1.35;
-eyeL = H + [4, -4.2, -0.1];
-eyeRt = H + [-4, -4.2, -0.1];
-for (e = [[eyeL, 30, 1], [eyeRt, -30, -1]]) {
+eyeL = H + [2.9, -5.1, 0.9];
+eyeRt = H + [-2.9, -5.1, 0.9];
+for (e = [[eyeL, 18, 1], [eyeRt, -18, -1]]) {
   eye(e[0], eyeR, iris = [0.98, 0.76, 0.24, NOGLOW], sclera = [0.93, 0.5, 0.06, NOGLOW], pupil = ink, yaw = e[1],
       lid = 0.26, lid_tilt = 24, lid_c = coalDk, slit = 0.3);
   brow(e[0], eyeR, e[2], e[1]);
 }
 
-// ---- Arms: the far one (-X) reaches out to the left with open claws, the near one (+X) hangs down.
-limb([-5.6, -3.5, 14], [-10.5, -6, 10.5], 2.4, 2.1, coal);
-limb([-10.5, -6, 10.5], [-14, -7.5, 8.6], 2.1, 1.8, coal);
-ell([2, 1.9, 1.6], [-14.6, -7.8, 8.2], coal);
-for (a = [-1, 0, 1]) spike([-14.6 + a * 1.1, -8.4 - abs(a) * 0.2 + a * 0.6, 7.2], [-0.5 + a * 0.3, -0.6, -1.4], 0.42, 0.06, claw);
-limb([6, -3.5, 14], [7.6, -6.5, 10], 2.4, 2.1, coal);
-limb([7.6, -6.5, 10], [6.4, -8.6, 7], 2.1, 1.8, coal);
-ell([1.9, 1.9, 1.6], [6.3, -9, 6.4], coal);
-for (a = [-1, 0, 1]) spike([6.3 + a * 1.0, -10, 5.4], [a * 0.2, -0.7, -1.2], 0.42, 0.06, claw);
+// ---- Arms: short and stocky, held a little out and forward with the claws open (the reach is a clip).
+mirror_x() {
+  limb([6, -3.5, 14], [8.8, -6.5, 10.5], 2.4, 2.1, coal);
+  limb([8.8, -6.5, 10.5], [8.4, -9, 7.6], 2.1, 1.8, coal);
+  ell([1.9, 1.9, 1.6], [8.4, -9.4, 7], coal);
+  for (a = [-1, 0, 1]) spike([8.4 + a * 1.0, -10.4, 6], [a * 0.25, -0.7, -1.2], 0.42, 0.06, claw);
+}
 
 // ---- Legs: big round haunches, short shins reaching forward to wide feet under the belly, pale claws.
 mirror_x() {
@@ -176,9 +174,9 @@ mirror_x() {
   for (a = [-1, 0, 1]) spike([6.2 + a * 1.4, -11, 0.9], [a * 0.3, -1.2, -0.3], 0.48, 0.06, claw);
 }
 
-// ---- Tail: a glowing core with coal plates over each link, so the seams glow between them. It rises from the rump
-// out and up behind the near thigh in a thick S, curling back at the top into the plume.
-tail = [[3, 7, 7], [7.5, 10, 7], [11.5, 10.5, 10], [13, 9, 15], [12.5, 7.5, 20], [11.5, 6.5, 24], [11, 6, 26.5]];
+// ---- Tail: a glowing core with coal plates over each link, so the seams glow between them. It trails out behind
+// the rump along +Y, low, then rises in a thick S, curling forward at the top into the plume.
+tail = [[0, 7, 7], [0, 11.5, 6.5], [0, 15.5, 8.5], [0, 17.8, 13], [0, 17.8, 18], [0, 16.8, 22.5], [0, 16, 25]];
 tailR = [4, 3.6, 3.3, 3.0, 2.7, 2.3, 1.9];
 chain(tail, tailR * 0.97, crackDim);
 color(coal) translate(tail[0]) sphere(tailR[0] * 1.03, $fn = 16);
@@ -188,23 +186,24 @@ for (i = [0 : len(tail) - 2]) color(coal) hull() {
 }
 
 // ---- Flames along the ridge: head, back, tail.
-flame(S(-9.4, 21.5, -13), 10, 1.7, -0.6, -0.6);
-flame(S(-6.2, 24, -9), 9, 1.8, 1.0, 0.6);
-flame(S(-1.6, 22.5, -4.5), 7, 1.6, 0.4, 0.5);
-flame(S(3.2, 19.5, 2.5), 8, 1.7, 1.2, -0.5);
-flame(S(6.5, 16, 6), 5.5, 1.4, 0.6, 0.3);
-// The tail's upper half wrapped in ragged flames, outer and inner side.
-flame([11.5, 10.5, 12.3], 6, 1.6, -0.8, 0.4, fork = -1);
-flame([15.3, 9, 15.5], 7, 1.7, 1.6, 0.4);
-flame([14.6, 7.5, 20.5], 8, 1.8, 1.2, -0.4);
-flame([10.6, 7.5, 20.5], 7, 1.6, -1.6, 0.4, fork = -1);
-flame([12.8, 6.5, 24.5], 9, 1.8, 0.8, 0.5);
-flame([9.2, 6.5, 24.5], 8, 1.7, -1.4, -0.4, fork = -1);
+flame([-1.8, -12.2, 24.2], 9, 1.7, -0.6, -0.6, fork = -1);
+flame([1.8, -12.2, 24.2], 9, 1.7, 0.6, 0.6);
+flame([0, -8.6, 25.6], 10, 1.8, 0.4, 0.5);
+flame([0, -4.2, 22], 7, 1.6, -0.4, 0.5, fork = -1);
+flame([0, 1.5, 19.8], 8, 1.7, 0.6, -0.5);
+flame([0, 5.5, 16.5], 5.5, 1.4, -0.3, 0.3, fork = -1);
+// The tail's upper half wrapped in ragged flames, on its top and both sides.
+flame([0, 15, 11.4], 6, 1.6, 0.4, 0.4);
+flame([2.3, 18.4, 14.5], 7, 1.7, 1.6, 0.4);
+flame([-2.3, 18.4, 14.5], 7, 1.7, -1.6, -0.4, fork = -1);
+flame([2, 17.6, 20], 8, 1.8, 1.2, -0.4);
+flame([-2, 17.6, 20], 8, 1.8, -1.2, 0.4, fork = -1);
+flame([0, 17.6, 23.5], 9, 1.8, 0.8, 0.5);
 
 // ---- The plume on the tail tip: a big S-curved tongue with three smaller ones round it, thicker so it reads from
 // the side too.
 tip = tail[len(tail) - 1];
-translate(tip + [0, 0, -1]) rotate([0, 0, VIEW]) {
+translate(tip + [0, 0, -1]) {
   tongue(15, 4.4, -0.6, 2.2, 3);
   translate([2.6, 0, 2]) tongue(8, 2, 1.6, 0.4, 2.4, 3, -1);
   translate([-2.4, 0, 1]) tongue(7, 1.8, -1.4, -0.3, 2.4, 2, 1);

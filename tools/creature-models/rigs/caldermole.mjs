@@ -1,6 +1,7 @@
-// Caldermole's rig: an upright magma kaiju (sprite-match model, 2026-11-03). The head is built in the scad facing -Y
-// and turned 35° to its right (HEAD_AT, HEAD_YAW); its numbers are tested in that frame. Flames are plates: the crest
-// and the tail's flame are traced outlines in the picture plane, the dorsal mane is a row of three-lick flames.
+// Caldermole's rig: an upright magma kaiju (sprite-match model 2026-11-03, game stance 2026-12-09). The head is
+// built in the scad facing -Y and set straight on the neck (HEAD_AT); its numbers are tested in that frame. Flames
+// are plates: the crest streams back along the skull's midline (two copies splayed 10 degrees), the tail's flame
+// faces the front with a crossed copy, and the dorsal mane is a row of three-lick flames along the spine.
 // A long plated tail runs back along the ground and rises into the tip flame. Numbers are scad/caldermole.scad's.
 import { K, TAU, both, hash, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, chain, ell, inFrame, limb, mx, pair, pick } from './lib/biped.mjs';
@@ -11,24 +12,24 @@ const COAL = [0.30, 0.22, 0.26];
 const COAL_HI = [0.36, 0.26, 0.33];
 const FLAME = [[0.84, 0.21, 0.02], [0.96, 0.53, 0.04], [0.98, 0.79, 0.20]];
 
-const HF = subFrame([-2.7, -6, 28.3], [0, 0, -35], 1);
+const HF = subFrame([0, -6, 28.3], [0, 0, 0], 1);
 const Hw = HF.world;
 
-const TAIL = [[0, 5, 10.5], [4.2, 8.5, 9.2], [8.7, 10.5, 8.6], [12.1, 12.5, 9], [13.9, 14, 11.6], [13.9, 14, 15.6],
-  [12.9, 13, 19.7], [11.7, 12, 23.4], [11.1, 11, 26.8]];
+const TAIL = [[0, 5, 10.5], [0.3, 10, 9.2], [1, 14.5, 8.6], [2, 18.3, 9.2], [3, 21, 11.8], [3.6, 22, 15.8],
+  [4, 21.6, 19.9], [4, 20.6, 23.5], [4, 19.6, 26.8]];
 const TAIL_R = [6.4, 5.5, 4.8, 4.2, 3.7, 3.2, 2.7, 2.0, 1.2];
 const tails = ['tail1', 'tail2', 'tail3', 'tail4'];
 
-const eyeL = { side: 'L', at: [2.95, -3.1, 1.1], size: 1.0, yaw: 50, flat: 0.5, frame: HF };
+const eyeL = { side: 'L', at: [2.5, -4.1, 1.25], size: 1.0, yaw: 28, flat: 0.5, frame: HF };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: COAL });
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   ...pair('leg*', 'root', [7.5, 2, 10]),
   { name: 'body', parent: 'root', at: [0, 2, 10] },
-  { name: 'head', parent: 'body', at: [-1, -3.5, 27.8] },
+  { name: 'head', parent: 'body', at: [0, -3.5, 27.8] },
   { name: 'jaw', parent: 'head', at: Hw([0, 1, -1.6]) },
-  { name: 'crest', parent: 'head', at: [-2, -5.6, 31.5] },
+  { name: 'crest', parent: 'head', at: [0, -4.5, 31.5] },
   { name: 'mane', parent: 'body', at: [0, 9, 22] },
   ...pair('arm*', 'body', [7, -3, 23]),
   ...pair('fore*', 'arm*', [10.3, -2.5, 17.5]),
@@ -46,10 +47,10 @@ const TORSO = [
   [[0, 3, 26.5], [6.5, 7, 5]],
 ];
 const parts = [
-  ['body', any(...TORSO.map(([p, r]) => ell(r, p)), ell([5.5, 5.5, 4], [0, 1.5, 27.5]), ell([3.6, 3.4, 3], [-1.5, -4, 24.5]))],
-  ['head', any(ell([3.6, 3.6, 3.2], [-1, -3.5, 27.8]), inFrame(HF, any(
+  ['body', any(...TORSO.map(([p, r]) => ell(r, p)), ell([5.5, 5.5, 4], [0, 1.5, 27.5]), ell([3.6, 3.4, 3], [0, -4, 24.5]))],
+  ['head', any(ell([3.6, 3.6, 3.2], [0, -3.5, 27.8]), inFrame(HF, any(
     blob([[[3.6, 3.8, 3], [0, 1.5, 1.2]], [[3.3, 3, 2.3], [0, -2.5, 1]], [[2.3, 2.6, 1.4], [0, -5.8, -0.8]], [[1.9, 1.2, 1.3], [0, -7.4, -0.6]]]),
-    mx(ell([1.4, 1.4, 1.5], [2.95, -3.1, 1.1])))))],
+    mx(ell([1.4, 1.4, 1.5], [2.5, -4.1, 1.25])))))],
   ['jaw', inFrame(HF, blob([[[3.2, 3, 1.4], [0, -0.5, -2.2]], [[1.6, 1.4, 0.8], [0, -6.2, -2.6]]]))],
   ['arm*', any(ell([4, 4, 4.2], [7, -3, 23]), limb([7.5, -3, 22], [10.3, -2.5, 17.5], 3, 2.6))],
   ['fore*', limb([10.3, -2.5, 17.5], [9.5, -7, 13.8], 2.6, 2.2)],
@@ -60,7 +61,8 @@ const parts = [
 ];
 
 // flames: [joint, frame, outlines, thickness] for plateD (the plate's own frame)
-const sheetPlane = (d) => subFrame(rot([0, 0, 30], [0, d, 0]).map((v, i) => v + (i === 1 ? 7 : 0)), [0, 0, 30]);
+// the crest: the scad's translate([0, -4.5, 0]) rotate(a) translate([0, 8, 0]) rotate(90), a = -10 and 10
+const crestPlane = (a) => subFrame(rot([0, 0, a], [0, 8, 0]).map((v, i) => v + (i === 1 ? -4.5 : 0)), [0, 0, 90 + a]);
 const CREST = [[-3.8, 39.5], [-2.9, 39.3], [-3.9, 38.4], [-3.6, 36.2], [-5.3, 34.3], [-3.6, 34.6], [-3.6, 33.8], [-4.6, 31.8],
   [-6.5, 31], [-9.6, 31.2], [-12.3, 29.9], [-13.3, 32.4], [-13.0, 34.7], [-12.6, 35.1], [-12.3, 34.5], [-12.2, 35.2],
   [-10.4, 37.3], [-10.2, 35.5], [-9.0, 36.8], [-7.0, 37.1], [-6.4, 38.4], [-5.7, 37.1], [-5.1, 38.4]];
@@ -74,18 +76,20 @@ const tongue = (h, w, lean, n = 6) => [
 ];
 const shift = (pts, dx) => pts.map(([x, z]) => [x + dx, z]);
 const SPINE = [
-  [[0, 2, 30.4], 40, 5.5, 5.5, 0.9, 'mane'],
-  [[0, 6, 28.8], 38, 6.5, 6.5, 1.0, 'mane'],
-  [[0, 9.5, 25.8], 36, 7, 7, 1.05, 'mane'],
-  [[0, 11.8, 21.6], 36, 7, 7, 1.1, 'mane'],
-  [[0, 12.4, 17], 36, 6.5, 6.5, 1.1, 'mane'],
-  [[3.6, 9, 14], 33, 6, 5.5, 0.9, 'tail1'],
-  [[8.2, 10.6, 12.8], 30, 5.5, 5, 0.8, 'tail2'],
-  [[12, 12.6, 12.4], 34, 4.5, 4, 0.7, 'tail2'],
+  [[0, 2, 30.4], 90, 5.5, 5.5, 0.9, 'mane'],
+  [[0, 6, 28.8], 90, 6.5, 6.5, 1.0, 'mane'],
+  [[0, 9.5, 25.8], 90, 7, 7, 1.05, 'mane'],
+  [[0, 11.8, 21.6], 90, 7, 7, 1.1, 'mane'],
+  [[0, 12.4, 17], 90, 6.5, 6.5, 1.1, 'mane'],
+  [[0.3, 11.6, 14], 90, 6, 5.5, 0.9, 'tail1'],
+  [[1.1, 15, 12.6], 86, 5.5, 5, 0.8, 'tail2'],
+  [[2.1, 18.6, 12.4], 80, 4.5, 4, 0.7, 'tail2'],
 ];
 const FLAMES = [
-  ['crest', sheetPlane(-9.9), [CREST], 3.6],
-  ['flame', sheetPlane(-2.1), [TAILFLAME], 3.9],
+  ['crest', crestPlane(-10), [CREST], 3.0],
+  ['crest', crestPlane(10), [CREST], 3.0],
+  ['flame', subFrame([TAIL[8][0] - 12.9, TAIL[8][1], 0]), [TAILFLAME], 3.9],
+  ['flame', subFrame([TAIL[8][0], TAIL[8][1] - 12.9, 0], [0, 0, 90]), [TAILFLAME], 3.4],
   ...SPINE.map(([p, ang, h, w, lean, j]) => {
     const H = h + 1.5;
     return [j, subFrame([p[0], p[1], p[2] - 1.5], [0, 0, ang]),

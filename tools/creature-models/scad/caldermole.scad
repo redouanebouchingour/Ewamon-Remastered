@@ -1,10 +1,13 @@
-// Caldermole: Coalette grown into an upright magma kaiju (sprite-match 2026-11-03).
+// Caldermole: Coalette grown into an upright magma kaiju (sprite-match 2026-11-03, game stance 2026-12-09).
+// Game stance: the art is a near profile with the head turned to its right and the tail swept round to its left.
+// The model stands square: head straight ahead with both eyes, the crest and the dorsal flames along the spine, the
+// tail trailing behind along +Y and rising into the tip flame. The profile's lengths read as Y depth.
 // Checklist from the sprite (front sheet x, z; the scad frame puts the torso at x = y = 0, which reads sheet x -3.5):
 // - Body plan: an upright Godzilla. A deep pear torso (sheet -12..5 at z 20, z 5..31), huge plated thighs, thick
 //   shins, broad feet with four pale claws each; small arms hanging forward, four pale claws hooking down
-//   (near hand at sheet (0, 12.5), far hand (-15, 14)). A long thick tail runs back and round to the creature's left,
-//   then rises behind (sheet 12..18, z 5..27) to a thin tip wrapped in a tall flame (sheet 7..18.8, z 25..40).
-// - Head: a kaiju profile turned to its right (sheet -15.6..-4.5, z 24.8..32.4): a domed skull, a blunt snout, a
+//   (near hand at sheet (0, 12.5), far hand (-15, 14)). A long thick tail runs back behind it, then rises (sheet
+//   12..18, z 5..27) to a thin tip wrapped in a tall flame (sheet 7..18.8, z 25..40).
+// - Head: a kaiju profile (sheet -15.6..-4.5, z 24.8..32.4), built facing forward: a domed skull, a blunt snout, a
 //   heavy lower jaw, a mouth line turning up into a grin, a slanted glaring orange eye under a heavy brow (sheet
 //   (-10.4, 29.4)), a nostril on the snout tip. A flame crest rises off the skull, streaming back (sheet -13..-3,
 //   z 31..39.5).
@@ -59,8 +62,6 @@ module dorsal(p, ang, h, w, lean, t = 1.4) {
     [tongue(H * 0.78, w * 0.4, lean * 1.05), shift(tongue(H * 0.5, w * 0.28, lean * 1.5), w * 0.28)],
     [tongue(H * 0.5, w * 0.28, lean)], t);
 }
-// Outlines traced from the front sheet go in the picture plane; the scad frame sits 7 units forward of the sheet's.
-module sheetPlane(d) translate([0, 7, 0]) pp(d) children();
 
 // ---- Lava cracks.
 module crackline(pts, r = 0.3, c = crack) {
@@ -91,12 +92,17 @@ color(coal) torso();
 
 // Molten heart on the chest: a dark red lozenge, an orange glow inside it, a yellow-hot core low in the middle.
 // Outlines read off the front sheet's zoom; cut flush on the chest (the ball keeps them off the back).
-HEART = [0.7, -8, 17.2];
+HEART = [0, -8, 17.2];
 HEART_R = [[-9.2, 21], [-8, 21.8], [-6.5, 21.3], [-5, 20.5], [-4, 19], [-3.9, 17.5], [-4.5, 15.5], [-5.8, 13.3], [-7.5, 14.5],
            [-9, 16], [-9.7, 18], [-9.6, 20]];
 HEART_O = [[-9, 19.5], [-7.8, 20.6], [-5.8, 19.4], [-5, 17.5], [-5.6, 15.2], [-6.2, 14.3], [-7.6, 15], [-8.8, 16.5]];
 HEART_Y = [[-8.6, 17.8], [-7.5, 18.6], [-6.8, 17.5], [-7, 16], [-7.8, 15.5], [-8.5, 16.3]];
-module onChest(g, pts) intersection() { torso(g); translate([0, 7, 0]) prism(pts); translate(HEART) sphere(7, $fn = 12); }
+// The traced outlines are centred on the chest (sheet x -6.8 -> x 0) and pushed straight through along Y.
+module onChest(g, pts) intersection() {
+  torso(g);
+  translate([6.8, 0, 0]) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) polygon(pts);
+  translate(HEART) sphere(7, $fn = 12);
+}
 color(heartRed) onChest(0.15, HEART_R);
 color(heartOrange) onChest(0.3, HEART_O);
 color(heartCore) onChest(0.45, HEART_Y);
@@ -135,14 +141,13 @@ mirror_x() {
 // Neck: thick, running up and forward into the back of the skull; a heavy throat under the jaw.
 color(coal) hull() {
   translate([0, 1.5, 27.5]) scale([5.5, 5.5, 4]) sphere(1, $fn = 24);
-  translate([-1, -3.5, 27.8]) scale([3.6, 3.6, 3.2]) sphere(1, $fn = 20);
-  translate([-1.5, -4, 24.5]) scale([3.6, 3.4, 3]) sphere(1, $fn = 20);
+  translate([0, -3.5, 27.8]) scale([3.6, 3.6, 3.2]) sphere(1, $fn = 20);
+  translate([0, -4, 24.5]) scale([3.6, 3.4, 3]) sphere(1, $fn = 20);
 }
 
-// ---- Head, built facing -Y about its middle, then turned 35° to the creature's right (the art is drawn near
-// profile) and set on the neck.
-HEAD_AT = [-2.7, -6, 28.3];
-HEAD_YAW = -35;
+// ---- Head, built facing -Y about its middle and set straight on the neck (the art's turn to the right is a clip).
+HEAD_AT = [0, -6, 28.3];
+HEAD_YAW = 0;
 module head() {
   // skull, brow and snout in one hull: a domed cranium drawn down into a blunt, level snout
   color(coal) hull() {
@@ -164,11 +169,11 @@ module head() {
     // nostril
     color(ink) translate([1.05, -7.6, 0.15]) scale([0.4, 0.3, 0.3]) sphere(1, $fn = 8);
     // a slanted glaring eye, orange over yellow with a dark slit, hooded by a heavy brow
-    eye([2.95, -3.1, 1.1], 1.0, iris = eyeYellow, sclera = eyeOrange, pupil = [0.18, 0.03, 0.02], yaw = 50, flat = 0.5,
+    eye([2.5, -4.1, 1.25], 1.0, iris = eyeYellow, sclera = eyeOrange, pupil = [0.18, 0.03, 0.02], yaw = 28, flat = 0.5,
         lid = 0.3, lid_tilt = 24, lid_c = coal, slit = 0.4);
     color(coal) hull() {
-      translate([2.85, -1.6, 2.3]) scale([0.9, 1, 0.65]) sphere(1, $fn = 10);
-      translate([2.2, -4.6, 1.75]) scale([0.6, 0.7, 0.45]) sphere(1, $fn = 8);
+      translate([2.7, -2.8, 2.45]) scale([0.9, 1, 0.65]) sphere(1, $fn = 10);
+      translate([1.8, -5.1, 1.95]) scale([0.6, 0.7, 0.45]) sphere(1, $fn = 8);
     }
     // the brow's dark crease running back over the cheek
     color(ink) hull() { translate([3.1, -1.4, 2.0]) sphere(0.16, $fn = 6); translate([3.25, 1.4, 2.2]) sphere(0.16, $fn = 6); }
@@ -184,18 +189,21 @@ CREST_O = [[-5.1, 37.1], [-4.9, 36.3], [-6.5, 35.5], [-7.3, 34.5], [-5.2, 35.5],
            [-11.2, 34.5], [-10.8, 34.7], [-10.3, 34.1], [-9.3, 35.7], [-8.2, 36.2], [-7.8, 35.7], [-6.7, 35.8]];
 CREST_Y = [[-8.3, 34.5], [-8.0, 34.0], [-9.1, 33.0], [-9.0, 32.7], [-7.5, 33.7], [-6.7, 33.4], [-7.8, 32.6], [-9.6, 31.8],
            [-12.0, 30.8], [-11.5, 34.2], [-11.0, 32.4]];
-sheetPlane(-9.9) flameP(CREST, 2.2, [CREST_O], [CREST_Y]);
+// The profile's horizontal becomes Y (front to back) on the skull's midline, so the crest streams back along the
+// spine; two copies splayed 10 degrees either way give it some width from the front.
+module spinePlane(dy) translate([0, dy, 0]) rotate([0, 0, 90]) children();
+for (a = [-10, 10]) translate([0, -4.5, 0]) rotate([0, 0, a]) translate([0, 4.5, 0]) spinePlane(3.5) flameP(CREST, 1.6, [CREST_O], [CREST_Y]);
 
 // ---- Dorsal flames down the spine and on along the tail's top.
-SPINE = [  // [point, plane angle, height, width, lean]
-  [[0, 2, 30.4], 40, 5.5, 5.5, 0.9],
-  [[0, 6, 28.8], 38, 6.5, 6.5, 1.0],
-  [[0, 9.5, 25.8], 36, 7, 7, 1.05],
-  [[0, 11.8, 21.6], 36, 7, 7, 1.1],
-  [[0, 12.4, 17], 36, 6.5, 6.5, 1.1],
-  [[3.6, 9, 14], 33, 6, 5.5, 0.9],
-  [[8.2, 10.6, 12.8], 30, 5.5, 5, 0.8],
-  [[12, 12.6, 12.4], 34, 4.5, 4, 0.7],
+SPINE = [  // [point, plane angle, height, width, lean]: planes along the spine, licks swept back
+  [[0, 2, 30.4], 90, 5.5, 5.5, 0.9],
+  [[0, 6, 28.8], 90, 6.5, 6.5, 1.0],
+  [[0, 9.5, 25.8], 90, 7, 7, 1.05],
+  [[0, 11.8, 21.6], 90, 7, 7, 1.1],
+  [[0, 12.4, 17], 90, 6.5, 6.5, 1.1],
+  [[0.3, 11.6, 14], 90, 6, 5.5, 0.9],
+  [[1.1, 15, 12.6], 86, 5.5, 5, 0.8],
+  [[2.1, 18.6, 12.4], 80, 4.5, 4, 0.7],
 ];
 for (f = SPINE) dorsal(f[0], f[1], f[2], f[3], f[4]);
 
@@ -223,9 +231,10 @@ mirror_x() {
   crackOn([7.5, 2, 10], [5.5, 6.5, 6.2], [[-10, 30], [10, 0], [0, -35]], 0.26);
 }
 
-// ---- Tail: back and round to the creature's left, rising behind into the tip flame.
-TAIL = [[0, 5, 10.5], [4.2, 8.5, 9.2], [8.7, 10.5, 8.6], [12.1, 12.5, 9], [13.9, 14, 11.6], [13.9, 14, 15.6],
-        [12.9, 13, 19.7], [11.7, 12, 23.4], [11.1, 11, 26.8]];
+// ---- Tail: back behind along +Y, low, curving gently to the creature's left (the art's side), then rising behind
+// into the tip flame.
+TAIL = [[0, 5, 10.5], [0.3, 10, 9.2], [1, 14.5, 8.6], [2, 18.3, 9.2], [3, 21, 11.8], [3.6, 22, 15.8],
+        [4, 21.6, 19.9], [4, 20.6, 23.5], [4, 19.6, 26.8]];
 TAIL_R = [6.4, 5.5, 4.8, 4.2, 3.7, 3.2, 2.7, 2.0, 1.2];
 chain(TAIL, TAIL_R, coal, $fn = 22);
 // dark seams between the tail's plates
@@ -246,4 +255,7 @@ TAILFLAME_O = [[13.9, 37.8], [14.3, 37.8], [14.1, 36.3], [15.6, 35.2], [16.4, 33
 TAILFLAME_Y = [[14.1, 34.5], [14.9, 33.4], [14.9, 32.1], [13.6, 30.4], [13.8, 29.0], [13.3, 28.2], [15.0, 28.7], [14.9, 27.9],
                [13.0, 27.0], [13.8, 26.9], [12.6, 25.3], [11.2, 25.0], [9.7, 25.3], [9.6, 26.9], [8.6, 28.4], [10.1, 27.7],
                [9.6, 28.7], [9.8, 30.5], [10.6, 31.0], [10.4, 30.0], [10.8, 29.5], [11.2, 30.5], [14.1, 32.8]];
-sheetPlane(-2.1) flameP(TAILFLAME, 2.5, [TAILFLAME_O], [TAILFLAME_Y]);
+// Facing the front on the tail tip (its outline centred: sheet x 12.9 -> x 0), with a crossed copy along the spine
+// so it has body from the side.
+translate([TAIL[8][0] - 12.9, TAIL[8][1], 0]) flameP(TAILFLAME, 2.5, [TAILFLAME_O], [TAILFLAME_Y]);
+translate([TAIL[8][0], TAIL[8][1], 0]) rotate([0, 0, 90]) translate([-12.9, 0, 0]) flameP(TAILFLAME, 2, [TAILFLAME_O], [TAILFLAME_Y]);

@@ -2,8 +2,12 @@
 // orange slit eye and a small flame rising from each front corner of the skull, rock scales webbed with glowing lava
 // cracks, and a long thick tail that rises behind it and curls into a molten crescent.
 //
+// Game stance (2026-12-09): the art turns the head to its right, steps the near front leg forward and swings the tail
+// out to the side. The model stands square: head straight ahead (still raised a little), both eyes, front legs
+// mirrored, the tail trailing behind along +Y with a gentle curve to its left, the crescent hooking back.
+//
 // Checklist (front sheet, 40 units; parts further back read about 0.17 z per unit of depth higher on the sheet):
-//   head      x -18..0, z 23..36.3: broad flat skull, snout to the viewer's left, raised; two brow bumps on top
+//   head      x -18..0, z 23..36.3: broad flat skull, raised; two brow bumps on top
 //             (far x -15..-13, near x -8.6..-5.5); long dark mouth line z 29.5..31 from the snout to the cheek
 //   eye       near one at x -8.6..-6, z 31.7..34.2: orange, black ring, vertical black slit, a pale glint; heavy
 //             dark brow over it. The far eye shows in the back art (two eyes).
@@ -86,14 +90,14 @@ module flame(s = 1) {
 }
 
 // ---- body: an upright, massive chest and broad hips; dark red underbelly.
-chestC = [-0.5, -5.5, 14.5]; chestR = [10, 8.5, 9.2];
+chestC = [0, -5.5, 14.5]; chestR = [10, 8.5, 9.2];
 hipC = [0, 8, 12]; hipR = [10, 9.5, 8.5];
 color(rock) hull() {
   translate(chestC) scale(chestR) sphere(1, $fn = 26);
   translate(hipC) scale(hipR) sphere(1, $fn = 26);
 }
 color(belly) hull() {
-  translate([-0.5, -4, 8.6]) scale([7.6, 6.6, 4]) sphere(1, $fn = 24);
+  translate([0, -4, 8.6]) scale([7.6, 6.6, 4]) sphere(1, $fn = 24);
   translate([0, 8.5, 7.6]) scale([8.2, 7.6, 3.8]) sphere(1, $fn = 24);
 }
 // Spine knobs: low stone bumps along the back.
@@ -127,8 +131,8 @@ cracked() {
 }
 
 // ---- neck: short and thick, up and forward to the head; cracks over its sides.
-neckA = [-0.5, -7, 19]; neckAR = [7.6, 6.4, 6.2];
-neckB = [-2.5, -11, 24]; neckBR = [6.8, 5.6, 5.2];
+neckA = [0, -7, 19]; neckAR = [7.6, 6.4, 6.2];
+neckB = [0, -11, 24]; neckBR = [6.8, 5.6, 5.2];
 color(rock) hull() {
   translate(neckA) scale(neckAR) sphere(1, $fn = 24);
   translate(neckB) scale(neckBR) sphere(1, $fn = 24);
@@ -147,8 +151,9 @@ cracked() {
   crackNet(neckA, neckAR, -120, 120, -20, 55, 6, 3, 91);
 }
 
-// ---- head: big, broad and flat, raised and turned a little to its right, heavy brows, wide jaws over a dark throat.
-HT = [-4, -13.5, 30]; HR = [-12, 0, -15]; HS = 1.22;
+// ---- head: big, broad and flat, raised a little and looking straight ahead, heavy brows, wide jaws over a dark
+// throat.
+HT = [0, -13.5, 30]; HR = [-6, 0, 0]; HS = 1.22;
 module head() {
   // Skull: broad cranium, flat top, a blunt wide snout.
   color(rock) hull() {
@@ -173,7 +178,7 @@ module head() {
     [0.42, 0.45, 0.45, 0.42, 0.4, 0.38]);
   mirror_x() {
     // Eye: orange with a black ring and a vertical slit, under the brow.
-    eye([6.1, -4.6, 2.4], 1.7, iris = lava, pupil = ink, sclera = ink, yaw = 32, flat = 0.6, lid = 0.18, lid_tilt = 12,
+    eye([5.9, -5, 2.4], 1.7, iris = lava, pupil = ink, sclera = ink, yaw = 26, flat = 0.6, lid = 0.18, lid_tilt = 12,
         lid_c = rock, slit = 0.32, shine = true);
     // Heavy brow ridge, the bump on top of the head.
     color(rock) hull() {
@@ -207,14 +212,13 @@ module foot(p, yaw) {
     }
   }
 }
-// Front legs: shoulder ball, elbow pushed out, forearm down to the foot. The near one steps forward.
-FL = [[8, -8, 14], [11.8, -10, 8], [10.6, -12.6, 2.6]];
-FR = [[-8, -5.5, 14], [-12.4, -7.6, 8.6], [-12, -9.6, 2.6]];
+// Front legs: shoulder ball, elbow pushed out, forearm down to the foot, mirrored (the art's forward step is a clip).
+FL = [[8, -7, 14], [12, -9, 8.3], [11.3, -11.2, 2.6]];
 FRAD = [5.4, 4.3, 3.4];
-chain(FL, FRAD, rock, $fa = 12);
-chain(FR, FRAD, rock, $fa = 12);
-foot([10.6, -13.4, 0], 4);
-foot([-12, -10.4, 0], -22);
+mirror_x() {
+  chain(FL, FRAD, rock, $fa = 12);
+  foot([11.3, -12, 0], -8);
+}
 // Hind legs: a big haunch, a short thick shin.
 mirror_x() {
   color(rock) translate([9, 9, 11.5]) scale([4.6, 6.2, 6.6]) sphere(1, $fn = 22);
@@ -224,14 +228,15 @@ mirror_x() {
   cracked() { ellShell([9, 9, 11.5], [4.6, 6.2, 6.6], 30); crackNet([9, 9, 11.5], [4.6, 6.2, 6.6], 50, 160, -30, 40, 3, 2, 133); }
 }
 // Front shoulders and upper arms: a scale and cracks over each.
-scaleOn(FL[0], [5.4, 5.4, 5.4], 80, 30, 2.4, rockHi);
-scaleOn(FR[0], [5.4, 5.4, 5.4], -80, 30, 2.4, rockHi);
-cracked() { ellShell(FL[0], [5.4, 5.4, 5.4], 30); crackNet(FL[0], [5.4, 5.4, 5.4], 0, 150, -30, 50, 3, 2, 211); }
-cracked() { ellShell(FR[0], [5.4, 5.4, 5.4], 30); crackNet(FR[0], [5.4, 5.4, 5.4], -150, 0, -30, 50, 3, 2, 223); }
-for (L = [FL, FR]) scaleOn(L[1], [4.3, 4.3, 4.3], L[1][0] > 0 ? 70 : -70, 0, 2, rockHi);
+mirror_x() {
+  scaleOn(FL[0], [5.4, 5.4, 5.4], 80, 30, 2.4, rockHi);
+  cracked() { ellShell(FL[0], [5.4, 5.4, 5.4], 30); crackNet(FL[0], [5.4, 5.4, 5.4], 0, 150, -30, 50, 3, 2, 211); }
+  scaleOn(FL[1], [4.3, 4.3, 4.3], 70, 0, 2, rockHi);
+}
 
-// ---- tail: thick at the root, out behind the near haunch, rising high; grey on top, dark red underneath, cracked.
-tailPts = [[2, 13, 11], [6, 18, 8], [9.5, 20, 10], [10, 19, 14], [9, 17.5, 18], [7.5, 16.5, 21]];
+// ---- tail: thick at the root, out behind along +Y with a gentle curve to its left, rising high; grey on top, dark
+// red underneath, cracked.
+tailPts = [[0, 13, 11], [0.6, 18, 8.5], [1.5, 21, 10.5], [2.2, 22, 14], [2.5, 21.5, 18], [2.5, 20.5, 21]];
 tailR = [6.5, 5.2, 4.5, 3.9, 3.5, 3.1];
 chain(tailPts, tailR, rock, $fa = 12);
 chain([for (i = [0 : 4]) tailPts[i] + [0, 0.5, -tailR[i] * 0.35]], [for (i = [0 : 4]) tailR[i] * 0.78], belly, $fa = 14);
@@ -243,10 +248,10 @@ for (i = [1 : len(tailPts) - 2])
   color(lava) translate(tailPts[i]) rotate(_dir_rot(tailPts[i + 1] - tailPts[i - 1])) scale([1, 1, 0.08]) sphere(tailR[i] + 0.12, $fn = 12);
 // Rock scales along the tail's top.
 for (i = [0 : len(tailPts) - 2]) let(m = (tailPts[i] + tailPts[i + 1]) / 2, r = (tailR[i] + tailR[i + 1]) / 2)
-  color(i % 2 == 0 ? rockHi : rock) translate(m + [-r * 0.3, 0, r * 0.82]) scale([r * 0.55, r * 0.6, r * 0.3]) sphere(1, $fn = 9);
+  color(i % 2 == 0 ? rockHi : rock) translate(m + [0, 0, r * 0.82]) scale([r * 0.55, r * 0.6, r * 0.3]) sphere(1, $fn = 9);
 // The molten crescent: rising from the tail end, curling over and hooking back to a point; bright where it leaves the
 // stone, deep red along the outer edge and at the point.
-tip = [[7.5, 16.5, 21], [7.2, 16.8, 24.6], [8, 19.4, 27.2], [9.4, 22.6, 27.6], [10.6, 25.6, 26]];
+tip = [[2.5, 20.5, 21], [2.4, 20.8, 24.6], [2.6, 23.4, 27.2], [3, 26.6, 27.6], [3.2, 29.6, 26]];
 tipW = [3.2, 3.6, 3.1, 2.1, 0.35];
 for (i = [0 : len(tip) - 2]) color(i < 2 ? lava : lavaDeep) hull() {
   translate(tip[i]) scale([0.7, 1, 1]) sphere(tipW[i], $fn = 14);
@@ -258,4 +263,4 @@ for (i = [0 : len(tip) - 2]) color(lavaDark) hull() {
   translate(tip[i + 1] + [0, 0.5, 0.9]) scale([0.6, 0.85, 0.85]) sphere(tipW[i + 1], $fn = 12);
 }
 // Embers dripping off the point.
-for (e = [[11.2, 26, 23.4, 0.45], [11.4, 26.4, 21.4, 0.35]]) color(lavaDeep) translate([e[0], e[1], e[2]]) cube(e[3] * 2, center = true);
+for (e = [[3.4, 30, 23.4, 0.45], [3.6, 30.4, 21.4, 0.35]]) color(lavaDeep) translate([e[0], e[1], e[2]]) cube(e[3] * 2, center = true);
