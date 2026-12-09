@@ -1,8 +1,8 @@
-// Abyssrake's rig: an abyssal sea serpent rearing up out of two upright coils that stay put on the ground (root); the
-// neck is the spine, up to a horned head with a dropped jaw; the great dorsal fin rides the neck links it grows from;
-// the tail tip tucked behind the neck flicks on its own. Numbers are scad/abyssrake.scad's: the body is a Catmull-Rom
-// spline through `CTRL`, authored in the picture plane (pp: rotate VIEW = 30 about Z) and dropped G = 4; the head is
-// its own frame (translate(HP) rotate(HYAW) inside pp), HEAD below.
+// Abyssrake's rig: an abyssal sea serpent in the game stance (2026-12-09), facing -Y: the neck rears up in front out of
+// two upright loops that run back along +Y and stay put on the ground (root); the neck is the spine, up to a horned
+// head with a dropped jaw looking straight ahead; the great dorsal fin rides the neck links it grows from; the tail tip
+// tucked into the first loop flicks on its own. Numbers are scad/abyssrake.scad's: the body is a Catmull-Rom spline
+// through `CTRL` (scad coordinates at sheet height, dropped G = 4); the head is its own frame (translate(HP)), HEAD below.
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { blobD, capD, chainHit, closest, isAny, near, plateD, subFrame, unrot } from './lib/geo.mjs';
@@ -21,10 +21,10 @@ const TONGUE = [0.82, 0.34, 0.36];
 const FANG = [0.97, 0.88, 0.6];
 const EYE = [[0.35, 0.9, 0.15], [0.72, 1, 0.38], [0.03, 0.05, 0.1]];
 
-const CTRL = [[-3, -0.5, 31.5], [0.3, 1.2, 31.8], [1.3, 1, 28.5], [-0.4, 0.5, 22], [-2, 0, 15.5], [-2.8, -0.5, 10],
-  [1, -1.5, 6.9], [6.5, -2, 6.6], [12, -1.8, 7.1], [15, -1.4, 11.5], [12.7, -1, 16.2], [7.5, -0.5, 16.2],
-  [2.8, 1, 13.2], [2, 3.5, 8.3], [-3, 5, 6.2], [-9, 3.5, 5.9], [-13.6, 2.8, 6.3], [-15.7, 2.4, 10.6],
-  [-13.4, 2.2, 14.3], [-9.6, 2.6, 14.4], [-6, 4, 13], [-3.5, 5, 12]];
+const CTRL = [[0, 0.4, 31.5], [0, 3.7, 31.8], [0, 4.7, 28.5], [0, 3, 22], [0, 1.4, 15.5], [0, 0.6, 10],
+  [2.5, 5.5, 7.2], [3.5, 10.5, 6.9], [3.8, 15.6, 8.6], [3.4, 17.4, 13], [2.6, 15, 17.5], [1.6, 10.6, 17.6],
+  [0.4, 8.6, 13], [-1.2, 9.6, 8.6], [-2.6, 14, 6.5], [-3.4, 19, 6.4], [-3.6, 23.4, 6.8], [-3.2, 25.4, 10.4],
+  [-2.6, 23.2, 14], [-1.8, 19.8, 14.2], [-0.6, 17.6, 12.8], [0.4, 16.4, 11.4]];
 const CTRL_R = [3, 3.4, 3.8, 4.4, 4.6, 4.8, 3.2, 2.9, 3, 3.2, 3.2, 3.3, 3, 2.6, 2.3, 2.2, 2.2, 2.4, 2.9, 2.4, 1.6, 0.6];
 const N = 3;
 const cr = (a, b, c, d, t) => [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
@@ -39,17 +39,24 @@ for (let i = 0; i < CTRL.length - 1; i++) {
 PTS.push(CTRL[CTRL.length - 1]);
 RS.push(CTRL_R[CTRL_R.length - 1]);
 
-// translate([0, 0, -G]) pp(0) { ... }: the picture-plane frame
-const PP = subFrame([0, 0, -G], [0, 0, 30], 1);
+// translate([0, 0, -G]) { ... }: the body's frame (sheet height)
+const PP = subFrame([0, 0, -G], [0, 0, 0], 1);
 const W = (p) => PP.world(p);
-// the head: pp(0) translate(HP) rotate([0, 0, HYAW]) -> one translate + rotate about Z
-const HP = [-5.5, -1.5, 33.3];
-const HEAD = subFrame(W(HP), [0, 0, 30 - 70], 1);
+// the head: translate(HP), looking straight ahead
+const HP = [0, -2.1, 33.3];
+const HEAD = subFrame(W(HP), [0, 0, 0], 1);
+// the dorsal fin: rotate([0, 0, 90]) translate([FY, 0, 0]) plate(FIN, 1.6), its outline in the art's sheet x, z
+const FY = 3.4;
+const FTIP = [[4.6, 18], [7.6, 20.4], [9.8, 23.2], [11.6, 29.2], [10, 35], [6.4, 39.6], [1.6, 39.6], [-1.4, 40]];
+const FNOTCH = [[5, 20.2], [7.2, 22.6], [8.4, 25.4], [8.8, 31.2], [7.6, 35.8], [3.8, 37.8], [0.2, 38.4]];
+const FIN_PTS = [[1.8, 19.6], ...FTIP.flatMap((t, k) => (k < FNOTCH.length ? [t, FNOTCH[k]] : [t])),
+  [-2.8, 38.6], [-2.8, 36.2], [-1.6, 33.5], [0.4, 28], [1.6, 23]];
+const finD = (p) => plateD([p[1] - FY, -p[0], p[2]], FIN_PTS, 1.6);
 const JAWA = 50;
 const HINGE = [0, 0.2, -3];
 const jawLocal = (h) => unrot([JAWA, 0, 0], [h[0] - HINGE[0], h[1] - HINGE[1], h[2] - HINGE[2]]);
 
-const eyeL = { side: 'L', at: [1.95, -3.6, -2], size: 1, yaw: 68, frame: HEAD };
+const eyeL = { side: 'L', at: [2.2, -3.4, -1.7], size: 1, yaw: 38, frame: HEAD };
 const face = eyeKit({ eyes: [eyeL, { ...mirrorEye(eyeL), frame: HEAD }], skin: NAVY });
 
 const spine = ['spine1', 'spine2', 'neck'];
@@ -95,8 +102,8 @@ function headD(h) {
     Math.hypot(...jawLocal(h)) < 2 ? 1.05 : 9,                      // round the hinge, the skull wins over the jaw
   );
 }
-// the throat blob: a hull of three spheres in pp under the jaw
-const THROAT = [[[-5.2, -1.2, 28.6], 2], [[-6.4, -1.4, 25.6], 1.5], [[-3, -0.6, 22.6], 2.6]];
+// the throat blob: a hull of three spheres under the jaw
+const THROAT = [[[0, -1.8, 28.6], 2], [[0, -3, 25.6], 1.5], [[0, 0.4, 22.6], 2.6]];
 const throatD = (p) => Math.min(capD(p, THROAT[0][0], THROAT[2][0], THROAT[0][1], THROAT[2][1]),
   capD(p, THROAT[0][0], THROAT[1][0], THROAT[0][1], THROAT[1][1]), capD(p, THROAT[1][0], THROAT[2][0], THROAT[1][1], THROAT[2][1]));
 
@@ -111,7 +118,7 @@ function assign(c, rgb) {
   if (isAny(rgb, EYE) || near(rgb, FRILL) || near(rgb, NAVY_HI)) return 'head';
   const hit = chainHit(p, PTS, RS);
   if (near(rgb, FIN) || (near(rgb, GLOW) && hit.d > 1.25)) {
-    if (p[2] > 18 && p[0] > -4) return spanJoint(chainHit(p, NECK_PTS, NECK_RS).i);   // the dorsal fin rides the neck
+    if (finD(p) < 2) return spanJoint(chainHit(p, NECK_PTS, NECK_RS).i);   // the dorsal fin rides the neck
   }
   if (isAny(rgb, [GLOW, RIDGE, ...SLATE])) return spanJoint(chainHit(p, PTS, RS.map((r) => r * 1.15)).i);
   return closest([['head', headD(h)], ['jaw', blobD(q, JAW) * 1.05], ['neck', throatD(p) * 1.02], [spanJoint(hit.i), hit.d]]);

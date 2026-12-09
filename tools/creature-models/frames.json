@@ -1,7 +1,7 @@
 {
   "abysspark": {"height":38.6559,"minZ":2.5196,"cx":0,"cy":0.37,"size":[30.1947,66.7162,38.6559],"triangles":17930},
   "abysspark_tenjin": {"height":37.6807,"minZ":2.2417,"cx":0,"cy":-0.3829,"size":[23.2398,48.9836,37.6807],"triangles":18822},
-  "abyssrake": {"height":36.6146,"minZ":-0.4593,"cx":-0.1542,"cy":-0.9259,"size":[34.0713,21.0625,36.6146],"triangles":18916},
+  "abyssrake": {"height":36.3368,"minZ":-0.1815,"cx":0.3995,"cy":8.3744,"size":[13.0274,39.2886,36.3368],"triangles":19164},
   "acier": {"height":35.6943,"minZ":4.3057,"cx":0.7641,"cy":-0.8803,"size":[37.4763,10.1074,35.6943],"triangles":19678},
   "acier_majin": {"height":35.6943,"minZ":4.3057,"cx":0.7641,"cy":-1.022,"size":[37.4763,9.824,35.6943],"triangles":23670},
   "alloylark": {"height":39.9597,"minZ":-0.0098,"cx":0,"cy":-3.466,"size":[42.2863,43.7679,39.9597],"triangles":9912},
@@ -173,7 +173,7 @@
   "thornback": {"height":40.5338,"minZ":0.0126,"cx":0,"cy":0.1465,"size":[40.5735,31.6035,40.5338],"triangles":24552},
   "thornback_tenjin": {"height":41.3096,"minZ":-0.46,"cx":0.1625,"cy":-0.1558,"size":[40.8986,33.4,41.3096],"triangles":24912},
   "thundrix": {"height":37.4598,"minZ":1.0701,"cx":0,"cy":-1.1946,"size":[43.1927,15.3016,37.4598],"triangles":21076},
-  "tidalfang": {"height":36.5268,"minZ":-1.0761,"cx":-0.0535,"cy":1.6524,"size":[41.8599,24.7195,36.5268],"triangles":24184},
+  "tidalfang": {"height":35.5808,"minZ":-0.3449,"cx":0,"cy":10.3349,"size":[22.3,43.1524,35.5808],"triangles":23676},
   "tidespine": {"height":40.2715,"minZ":-0.0699,"cx":0.7489,"cy":-1.5905,"size":[31.6366,34.9703,40.2715],"triangles":21258},
   "tombdune": {"height":39.3718,"minZ":0,"cx":0,"cy":0.1299,"size":[36,19.3209,39.3718],"triangles":12044},
   "toxiveil": {"height":33.2595,"minZ":-0.795,"cx":0,"cy":-0.1588,"size":[31.7887,24.2436,33.2595],"triangles":17994},
