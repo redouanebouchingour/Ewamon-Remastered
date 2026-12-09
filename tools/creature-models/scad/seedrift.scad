@@ -1,63 +1,136 @@
-// Seedrift: a fluffy white dandelion puffball with big plum eyes, little feather wings, twig legs,
-// and seed parachutes drifting around it.
+// Seedrift: a round white dandelion puffball made of soft fluff tufts radiating from its face, two big round plum eyes
+// with green sparkles and a sun of black lashes, little white feather wings, two twig legs, and four seed parachutes
+// and purple sparkles drifting round it. The art draws the face straight at the viewer, so the puff, its face, wings
+// and legs are built in a frame turned 30 degrees towards the camera (F below).
+//
+// Checklist (front sheet, x / z; the art's grass tuft under the feet is ground, feet at z 7.2 -> scad z 0):
+// - puff: x -11.5..12, z 12.3..37.5 (centre 0.25, 24.9), scalloped rim; white on top and front, grey underneath.
+// - eyes: rings far (-3.2, 23.9) and near (5.0, 23.9), outer r 2.3; plum iris, pink lower rim, dark pupil; green
+//   sparkles, a big one up towards the nose, a small one down outwards; six black lashes round the upper half.
+// - wings: feather fans at z 22..29, far x -15.5..-10.5, near 14.5..19.5.
+// - legs: twigs (-1.6, 12.1)-(-0.6, 7.2) and (4.8, 12.1)-(3.7, 7.2), dark on top, tan at the foot.
+// - seeds: pappus fans (-14, 38.5), (16, 36.5), (-12.3, 13), (16.3, 13.5) on brown stalks; purple sparkles.
+// - back: the tufts radiate from the back's centre (the dandelion head seen from behind).
 include <lib.scad>
 
-fluff = [0.95, 0.93, 0.86];
-fluffShade = [0.84, 0.81, 0.72];
-fluffCore = [1, 1, 0.97];
-twig = [0.55, 0.38, 0.24];
-plum = [0.45, 0.1, 0.3];
-spark = [0.55, 0.9, 0.3];
-purple = [0.6, 0.25, 0.65];
+white = [1, 1, 0.97];
+cream = [0.9, 0.88, 0.82];
+grey = [0.72, 0.7, 0.66];
+ink = [0.06, 0.04, 0.05];
+irisRim = [0.18, 0.07, 0.15];
+plum = [0.41, 0.18, 0.33];
+pink = [0.6, 0.3, 0.51];
+pupil = [0.24, 0.1, 0.22];
+spark = [0.66, 0.9, 0.31, NOGLOW];
+barkDk = [0.45, 0.33, 0.25];
+barkLt = [0.75, 0.6, 0.42];
+sparkle = [0.6, 0.3, 0.51, NOGLOW];
 
-C = [0, 0, 24];
-R = 13;
+GROUND = 7.2;                 // the art's foot line
+PC = fromSheet(0.25, 24.9);   // puff centre (sheet frame, before the ground shift)
+R = 12;                       // core radius; tufts reach about 13.3
+EYES = [[-3.45, 0], [4.75, 0]];   // eye centres in F (local x, local z)
+// Fluff rings: angle from the face axis, lobe count, phase (in lobes), half-length along the meridian.
+RINGS = [[38, 12, 0.5, 2.1], [52, 16, 0, 2.2], [66, 19, 0.5, 2.2], [80, 21, 0, 2.2], [94, 21, 0.5, 2.2],
+  [108, 20, 0, 2.2], [122, 17, 0.5, 2.2], [137, 14, 0, 2.2], [152, 10, 0.5, 2.1], [167, 5, 0, 2]];
 
-// Puff body: a core sphere studded with fluffy lumps.
-ell([R + 0.6, R + 0.6, R + 0.6], C, fluff);
-for (i = [0 : 109]) {
-  // Fibonacci sphere distribution.
-  z = 1 - (i + 0.5) / 55;
-  r = sqrt(1 - z * z);
-  a = i * 137.508;
-  p = C + R * [r * cos(a), r * sin(a), z];
-  color(z < -0.35 ? fluffShade : (i % 4 == 0 ? fluffShade : fluff)) translate(p) scale(2.6) sphere(1, $fn = 10);
-}
-// Back starburst (the dandelion centre seen from behind).
-ell([2.6, 1, 2.6], C + [0, R + 2.4, 0], fluffCore);
-for (a = [0 : 30 : 359]) color(fluffCore) translate(C + [0, R + 1.9, 0]) rotate([0, a, 0]) translate([0, 0, 4]) scale([0.9, 0.5, 3.6]) sphere(1, $fn = 8);
+function nrm(v) = v / norm(v);
+// A frame whose z axis is n (x stays horizontal): for parts set on the puff's surface.
+function frameM(n, p) = let(x = norm(cross([0, 0, 1], n)) < 0.01 ? [1, 0, 0] : nrm(cross([0, 0, 1], n)), y = cross(n, x))
+  [[x[0], y[0], n[0], p[0]], [x[1], y[1], n[1], p[1]], [x[2], y[2], n[2], p[2]], [0, 0, 0, 1]];
+// A tuft frame: z along n, x along the meridian round the local Y axis (tufts radiate from the face and the back).
+function tuftM(n, p) = let(t0 = [0, 1, 0] - n * n[1], t = norm(t0) < 0.2 ? [1, 0, 0] : nrm(t0), b = cross(n, t))
+  [[t[0], b[0], n[0], p[0]], [t[1], b[1], n[1], p[1]], [t[2], b[2], n[2], p[2]], [0, 0, 0, 1]];
+// Surface point of the puff for a front-view (local x, z).
+function front(x, z, r = R + 1) = [x, -sqrt(max(0, r * r - x * x - z * z)), z];
 
-// Big plum eyes with green sparkles and lashes.
-module bigeye(x) {
-  translate([x, -R - 2.6, 25.5]) {
-    color([0.15, 0.05, 0.1]) scale([3.6, 1.2, 3.6]) sphere(1, $fn = 20);
-    color(plum) translate([0, -0.6, 0]) scale([3, 1, 3]) sphere(1, $fn = 20);
-    color([0.25, 0.05, 0.15]) translate([0, -1.2, 0]) scale([1.4, 0.6, 1.4]) sphere(1, $fn = 14);
-    color(spark) translate([0.9, -1.5, 0.9]) sphere(0.7, $fn = 10);
-    color(spark) translate([-0.8, -1.4, -0.9]) sphere(0.45, $fn = 8);
-    color("white") translate([-1, -1.5, 1.3]) sphere(0.45, $fn = 8);
+// A cupped feather / leaf with pointed ends, base at the origin, pointing +X, cupped towards +Z.
+module leaf(len, wid, t, c) {
+  Rr = (len * len + wid * wid) / (2 * wid);
+  color(c) translate([len, 0, 0]) intersection() {
+    difference() {
+      scale([len, wid * 1.3, wid * 0.7]) sphere(1, $fn = 20);
+      translate([0, 0, t]) scale([len * 1.1, wid * 1.45, wid * 0.7]) sphere(1, $fn = 20);
+    }
+    intersection() {
+      translate([0, wid - Rr, -10]) cylinder(r = Rr, h = 20, $fn = 40);
+      translate([0, Rr - wid, -10]) cylinder(r = Rr, h = 20, $fn = 40);
+    }
   }
 }
-bigeye(-4.6);
-bigeye(4.6);
 
-// Feather wings on the sides.
-mirror_x() {
-  for (k = [0 : 3]) petal([5.5 - k * 0.7, 1, 1.4], [R + 4.5, -1, 23 + k * 1.6], [0, 25 - k * 18, 0], k % 2 == 1 ? fluffShade : fluff);
-}
-
-// Twig legs.
-mirror_x() limb([3.2, 0, 12], [3.6, -0.5, 4], 0.8, 0.7, twig);
-
-// Floating seed parachutes.
-module seed(p, tilt) {
-  translate(p) rotate(tilt) {
-    color(twig) cylinder(h = 3, r = 0.35, $fn = 6);
-    for (a = [-50 : 25 : 50]) color(fluff) translate([0, 0, 3]) rotate([0, a, 0]) cylinder(h = 2.5, r1 = 0.3, r2 = 0.5, $fn = 6);
+// One plum eye on the surface; `s` = +1 for the near eye (its sparkles mirror the far one's).
+module bigEye(e, s) {
+  p = front(e[0], e[1], R + 0.9);
+  multmatrix(frameM(nrm(p), p)) scale(1.1) {
+    color(ink) scale([2.35, 2.45, 0.9]) sphere(1, $fn = 28);
+    color(irisRim) translate([0, 0, 0.12]) scale([2.0, 2.1, 0.9]) sphere(1, $fn = 28);
+    color(pink) translate([0, 0, 0.2]) scale([1.8, 1.9, 0.92]) sphere(1, $fn = 28);
+    color(plum) translate([0.05 * s, 0.2, 0.28]) scale([1.6, 1.65, 0.92]) sphere(1, $fn = 28);
+    color(pupil) translate([0, 0.45, 0.36]) scale([1.05, 1.0, 0.9]) sphere(1, $fn = 20);
+    color(spark) translate([-0.6 * s, 0.8, 0.95]) scale([0.55, 0.55, 0.3]) sphere(1, $fn = 10);
+    color(spark) translate([0.95 * s, -1.05, 0.85]) scale([0.36, 0.36, 0.25]) sphere(1, $fn = 8);
+    // lashes round the upper half and the sides
+    for (a = [5, 40, 75, 105, 140, 175]) color(ink) rotate([0, 0, a]) translate([2.2, 0, 0.1]) rotate([0, 80, 0])
+      cylinder(h = 0.95, r1 = 0.24, r2 = 0.14, $fn = 6);
   }
 }
-seed([-16, -2, 36], [0, -30, 0]);
-seed([16, -2, 36], [0, 30, 0]);
-seed([-15, -1, 12], [0, -150, 0]);
-seed([15, -1, 12], [0, 150, 0]);
-color(purple) for (p = [[-12, -3, 40], [13, -2, 10], [-17, 0, 20], [17, 0, 22]]) translate(p) sphere(0.8, $fn = 8);
+
+// A feather fan wing on the local +X side.
+module wing() {
+  for (k = [0 : 4]) translate([11.6, 0.6, 0.4]) rotate([0, -(64 - 22 * k), 0]) rotate([90, 0, 0])
+    leaf(3.6 - 0.25 * abs(k - 1.5), 1.1, 0.6, k % 2 ? cream : white);
+}
+
+// A floating dandelion seed in the picture plane: the seed at `s`, the pappus fan at `p`.
+module seed(s, p) {
+  d = p - s;
+  a = atan2(d[1], d[0]);
+  pp(0) translate([s[0], 0, s[1]]) rotate([0, -a, 0]) {
+    color(barkLt) scale([0.9, 0.45, 0.45]) sphere(1, $fn = 10);
+    color(barkDk) rotate([0, 90, 0]) cylinder(h = norm(d) - 1.2, r = 0.22, $fn = 6);
+    translate([norm(d) - 1.3, 0, 0]) for (f = [-48 : 24 : 48]) rotate([0, f, 0]) {
+      color(white) rotate([0, 90, 0]) cylinder(h = 2.2, r1 = 0.3, r2 = 0.22, $fn = 6);
+      color(white) translate([2.4, 0, 0]) scale([0.75, 0.5, 0.5]) sphere(1, $fn = 8);
+    }
+  }
+}
+
+translate([0, 0, -GROUND]) {
+  // ---- The puff, its face, wings and legs, turned to face the camera.
+  translate(PC) rotate([0, 0, 30]) {
+    color(white) sphere(R, $fn = 40);
+    // Soft fluff lobes in rings round the face axis (local -Y), long along the meridian, so they radiate from the
+    // face like a dandelion head seen from the front and from the back's centre seen from behind. The face itself
+    // (inside 35 degrees) stays the smooth white core.
+    for (ring = RINGS) {
+      th = ring[0]; k = ring[1];
+      for (j = [0 : k - 1]) {
+        ph = 360 * (j + ring[2]) / k;
+        n = [sin(th) * cos(ph), -cos(th), sin(th) * sin(ph)];
+        p = n * (R - 0.1);
+        if (min([for (e = EYES) norm(p - front(e[0], e[1], R))]) > 4.6) {
+          c = n[2] < -0.62 ? grey : n[2] < -0.15 ? cream : (j % 3 == 1 ? cream : white);
+          multmatrix(tuftM(n, p)) color(c) scale([ring[3], 2.25, 1.45]) sphere(1, $fn = 10);
+        }
+      }
+    }
+    bigEye(EYES[0], -1);
+    bigEye(EYES[1], 1);
+    wing();
+    mirror([1, 0, 0]) wing();
+    // Twig legs (dark on top, tan at the foot); the puff's bottom is at local z -12.6.
+    for (l = [[[-1.85, -1, -12.4], [-0.85, -1, -17.7]], [[4.55, -1, -12.4], [3.45, -1, -17.7]]]) {
+      m = (l[0] + l[1]) / 2;
+      color(barkDk) hull() { translate(l[0]) sphere(0.7, $fn = 10); translate(m) sphere(0.62, $fn = 10); }
+      color(barkLt) hull() { translate(m) sphere(0.62, $fn = 10); translate(l[1]) sphere(0.68, $fn = 10); }
+    }
+  }
+  // ---- Drifting seeds and sparkles (sheet coordinates, in the picture plane).
+  seed([-11, 35], [-14, 38.6]);
+  seed([17.2, 32.6], [16, 36.6]);
+  seed([-9, 10.2], [-12.3, 13.2]);
+  seed([14, 9.9], [16.3, 13.6]);
+  for (s = [[-8.5, 38.6, 0.65], [-13.5, 16.8, 0.6], [17.8, 18.3, 0.6], [10.7, 10.9, 0.38], [-13.5, 31.7, 0.32],
+    [18, 30.2, 0.32], [-15.5, 19.4, 0.3]]) color(sparkle) pp(0) translate([s[0], 0, s[1]]) rotate([0, 45, 0]) cube(s[2] * 1.3, center = true);
+}

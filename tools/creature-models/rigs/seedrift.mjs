@@ -1,35 +1,44 @@
 // Seedrift's rig: a fluffy dandelion puffball (the body is the head) on twig legs, little feather wings as its arms,
 // big plum eyes, seed parachutes drifting with it. The legs hang off the root so the puff bobs over planted feet.
-// Numbers are scad/seedrift.scad's (the old model, rigged before its sprite-accuracy rebuild).
+// The scad builds the puff, face, wings and legs in a frame F turned 30 degrees about the puff's centre (the art draws
+// the face straight at the viewer); the tests below work in F. Numbers are scad/seedrift.scad's.
 import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
+import { eyeKit } from './lib/face.mjs';
 import { floaterClips } from './lib/floater.mjs';
-import { closest, ellD, fold, near, petalD, side } from './lib/geo.mjs';
+import { near, subFrame } from './lib/geo.mjs';
 
-const FLUFF = [0.95, 0.93, 0.86];
-const TWIG = [0.55, 0.38, 0.24];
-const C = [0, 0, 24];
+const WHITE = [1, 1, 0.97];
+const BARK = [[0.45, 0.33, 0.25], [0.75, 0.6, 0.42]];
+const F = subFrame([0.2887, 0, 17.7], [0, 0, 30]);   // PC after the ground shift, turned 30
+const LEG_X = 1.35;                                    // between the two legs, in F
 
-const eyeL = { side: 'L', at: [4.6, -15.6, 25.5], size: 3.2, flat: 0 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: FLUFF });
+// the eyes sit on the puff at radius 12.9 in F (bigEye: front(x, 0, R + 0.9), scaled 1.1)
+const face = eyeKit({
+  eyes: [
+    { side: 'R', at: [-3.45, -12.43, 0], size: 2.3, yaw: -15.5, frame: F },
+    { side: 'L', at: [4.75, -11.99, 0], size: 2.3, yaw: 21.6, frame: F },
+  ],
+  parent: 'body', skin: WHITE,
+});
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [3.2, 0, 12] },
-  { name: 'legR', parent: 'root', at: [-3.2, 0, 12] },
-  { name: 'body', parent: 'root', at: [0, 0, 12] },
-  { name: 'armL', parent: 'body', at: [13.5, -1, 24.5] },
-  { name: 'armR', parent: 'body', at: [-13.5, -1, 24.5] },
+  { name: 'legL', parent: 'root', at: F.world([4.55, -1, -12.4]) },
+  { name: 'legR', parent: 'root', at: F.world([-1.85, -1, -12.4]) },
+  { name: 'body', parent: 'root', at: F.world([0, 0, -12.4]) },
+  { name: 'armL', parent: 'body', at: F.world([11.8, 0.6, 0.6]) },
+  { name: 'armR', parent: 'body', at: F.world([-11.8, 0.6, 0.6]) },
   ...face.joints,
 ];
 
-// the feather wings: four petals each, petal([5.5 - 0.7k, 1, 1.4], [R + 4.5, -1, 23 + 1.6k], [0, 25 - 18k, 0])
-const wingD = (f) => Math.min(...[0, 1, 2, 3].map((k) => petalD(f, [5.5 - 0.7 * k, 1, 1.4], [17.5, -1, 23 + 1.6 * k], [0, 25 - 18 * k, 0])));
-
 function assign(c, rgb) {
-  const S = side(c);
-  if (near(rgb, TWIG, 0.04) && Math.abs(c[0]) < 6 && c[2] < 13) return `leg${S}`;
-  return closest([['body', ellD(c, [15, 15, 15], C)], [`arm${S}`, wingD(fold(c))]]) ?? 'body';
+  const l = F.local(c);
+  const r = Math.hypot(l[0], l[1], l[2]);
+  if (r > 16.5) return 'body';                                           // the drifting seeds and sparkles
+  if (BARK.some((b) => near(rgb, b, 0.04)) && l[2] < -12) return l[0] > LEG_X ? 'legL' : 'legR';
+  // the feather fans stand out past the fluff lobes (which end at radius 13.35)
+  if (Math.abs(l[0]) > 11.5 && r > 13.5 && l[2] > -4 && l[2] < 8) return l[0] > 0 ? 'armL' : 'armR';
+  return 'body';
 }
 
 // the puff breathes in and out
