@@ -1,29 +1,23 @@
-// Hyoryu's rig: an ice serpent dragon rearing up out of a figure-eight coil, the tail rising into a crescent ice
-// blade, crystal-feather wings off the shoulders, small clawed forearms and a maned head. Numbers are
-// scad/hyoryu.scad's: the body is authored in the picture plane (W() turns [sheet x, depth, z] into scad), the head
-// is its translate(HC) rotate([0, 0, -45]) rotate([33, 0, 0]) scale(1.2) block (H). Hyoryu Majin shares the body and
-// passes its own colours (hyoryu_majin.mjs).
+// Hyoryu's rig: an ice serpent dragon rearing up out of a figure-eight coil, the tail rising behind the coil into a
+// crescent ice blade, crystal-feather wings off the shoulders, small clawed forearms held forward and a maned head.
+// Numbers are scad/hyoryu.scad's (game stance 2026-12-09: built straight in the scad frame, the head facing -Y, the
+// coil running front to back): the head is its translate(HC) rotate([22, 0, 0]) scale(1.2) block (H). Hyoryu Majin
+// shares the body and passes its own colours (hyoryu_majin.mjs).
 import { both, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { blobD, capD, chainHit, closest, isAny, subFrame } from './lib/geo.mjs';
 import { serpentClips } from './lib/serpent.mjs';
 
-const C30 = Math.cos(Math.PI / 6);
-const S30 = 0.5;
-const W = (p) => [p[0] * C30 - p[1] * S30, p[0] * S30 + p[1] * C30, p[2]];
-const sheetX = (c) => c[0] * C30 + c[1] * S30;
-
-const SP = [[-3.0, 0.5, 28.0], [-2.4, 0.3, 25.0], [-3.0, 0, 21.5], [-3.4, -0.3, 18.0], [-2.5, -1, 13.0],
-  [-0.7, -1.5, 8.5], [2.0, -1.5, 4.6], [6.0, -1, 2.7], [10.5, -0.5, 2.8], [14.6, 0, 4.4], [16.2, 0.3, 8.0],
-  [14.8, 0.6, 11.2], [10.5, 1, 11.8], [6.0, 1.8, 10.5], [2.0, 2.8, 8.0], [-1.0, 2.0, 5.0], [-4.5, 1.2, 2.7],
-  [-9.0, 0.6, 1.8], [-13.0, 0.3, 3.3], [-15.4, 0.2, 6.2]];
-const SR = [2.1, 2.4, 3.2, 3.7, 3.7, 3.5, 3.1, 2.75, 2.65, 2.45, 2.2, 1.9, 1.7, 1.65, 1.6, 1.7, 1.75, 1.6, 1.3, 1.0];
-const SPW = SP.map(W);
-const AN = [[1.2, -1.2, 19.3], [3.6, -3.2, 15.2], [-2.4, -4.4, 16.4], [-3.9, -4.5, 16.7]].map(W);   // near arm (+X)
-const AF = [[-5.2, 1.0, 18.5], [-8.8, -0.5, 15.2], [-10.8, -1.0, 19.6], [-11.6, -1.0, 21.3]].map(W); // far arm
-const CX = W([-3.0, 0, 0])[0];
-const HC = W([-6.0, -0.5, 30.4]);
-const H = subFrame(HC, [33, 0, -45], 1.2);
+const SP = [[0, -3.4, 28.0], [0, -2.4, 25.0], [0, -2.6, 21.5], [0, -3.4, 18.0], [0, -3.0, 13.0], [0, -1.4, 8.5],
+  [0.3, 1.0, 4.8], [0.6, 4.4, 2.8], [1.1, 8.8, 2.7], [2.0, 12.8, 4.2], [3.0, 15.4, 7.8], [3.2, 14.4, 11.4],
+  [2.4, 10.6, 12.5], [0.6, 6.6, 11.3], [-1.9, 3.8, 8.4], [-4.6, 2.8, 4.6], [-5.8, 4.2, 1.8], [-6.6, 8.4, 1.6],
+  [-6.2, 12.8, 1.5], [-4.4, 17.0, 1.45], [-1.6, 19.8, 1.6], [0.6, 21.4, 2.6], [1.4, 22.0, 4.6]];
+const SR = [2.1, 2.4, 3.2, 3.7, 3.7, 3.5, 3.1, 2.75, 2.65, 2.45, 2.2, 1.9, 1.7, 1.65, 1.6, 1.7, 1.75, 1.6, 1.5, 1.4,
+  1.25, 1.1, 1.0];
+const AL = [[2.4, -4.6, 19.0], [3.6, -6.6, 15.4], [2.7, -8.8, 17.8], [2.5, -9.3, 18.7]];   // left arm (+X)
+const AR = AL.map(([x, y, z]) => [-x, y, z]);
+const HC = [0, -4.4, 29.8];
+const H = subFrame(HC, [22, 0, 0], 1.2);
 const HEAD = [[[1.9, 1.8, 1.75], [0, 0.4, 0.15]], [[1.55, 1.4, 1.35], [0, -1.6, -0.1]], [[1.15, 1.3, 0.95], [0, -3.6, -0.3]],
   [[0.85, 0.6, 0.72], [0, -5.1, -0.25]]];
 const spine = ['spine1', 'spine2', 'neck'];
@@ -36,56 +30,56 @@ export const HYORYU = {
   head: [[0.3, 0.52, 0.7], [0.16, 0.27, 0.44], [0.6, 0.85, 0.92], [0.62, 0.88, 0.93], [0.6, 0.95, 1], [0.95, 1, 1]],
 };
 
+// the chain link a body triangle sits on: neck and chest up front, the coil on the root, the tail tip behind
 function linkJoint({ i }) {
   if (i === 0) return 'neck';
   if (i <= 2) return 'spine2';
   if (i <= 4) return 'spine1';
-  if (i === 16) return 'tail1';
-  if (i >= 17) return 'tail2';
+  if (i >= 21) return 'tail2';
+  if (i >= 19) return 'tail1';
   return 'root';
 }
 
 export function hyoryuRig(col) {
-  const eyeL = { side: 'L', at: [1.4, -1.9, 0.4], size: 0.72, yaw: 55, flat: 0.4, frame: H };
+  const eyeL = { side: 'L', at: [1.4, -1.9, 0.4], size: 0.72, yaw: 40, flat: 0.4, frame: H };
   const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: col.body });
-  const wingRoot = (s) => [CX + s * 2.5, 2.5, 20.3];
+  const wingRoot = (s) => [s * 2.2, 0.4, 20.3];
 
   const joints = [
-    { name: 'root', at: W([4, 0, 0]) },
-    { name: 'spine1', parent: 'root', at: SPW[5] },
-    { name: 'spine2', parent: 'spine1', at: SPW[3] },
-    { name: 'neck', parent: 'spine2', at: SPW[1] },
-    { name: 'head', parent: 'neck', at: W([-4.0, 0, 28.8]) },
+    { name: 'root', at: [0, 6, 0] },
+    { name: 'spine1', parent: 'root', at: SP[5] },
+    { name: 'spine2', parent: 'spine1', at: SP[3] },
+    { name: 'neck', parent: 'spine2', at: SP[1] },
+    { name: 'head', parent: 'neck', at: [0, -3.4, 28.4] },
     { name: 'wingL', parent: 'spine2', at: wingRoot(1) },
     { name: 'wingR', parent: 'spine2', at: wingRoot(-1) },
-    { name: 'armL', parent: 'spine2', at: AN[0] },
-    { name: 'foreL', parent: 'armL', at: AN[1] },
-    { name: 'armR', parent: 'spine2', at: AF[0] },
-    { name: 'foreR', parent: 'armR', at: AF[1] },
-    { name: 'tail1', parent: 'root', at: SPW[16] },
-    { name: 'tail2', parent: 'tail1', at: SPW[17] },
+    { name: 'armL', parent: 'spine2', at: AL[0] },
+    { name: 'foreL', parent: 'armL', at: AL[1] },
+    { name: 'armR', parent: 'spine2', at: AR[0] },
+    { name: 'foreR', parent: 'armR', at: AR[1] },
+    { name: 'tail1', parent: 'root', at: SP[19] },
+    { name: 'tail2', parent: 'tail1', at: SP[21] },
     ...face.joints,
   ];
 
   function assign(c, rgb) {
-    const sx = sheetX(c);
-    const z = c[2];
-    const hit = chainHit(c, SPW, SR);
+    const [x, y, z] = c;
+    const S = x >= 0 ? 'L' : 'R';
+    if (y > 19.3) return 'tail2';   // the crescent blade and its barb, the tail tip
+    const hit = chainHit(c, SP, SR);
     const headD = blobD(H.local(c), HEAD);
-    const S = c[0] >= CX ? 'L' : 'R';
-    if (sx < -14.2 && z < 21.5 && z > 5 && !(isAny(rgb, col.wing) && z > 17)) return 'tail2';   // the crescent blade
-    // the feathers and the wing arm (the vein colour also paints the belly scutes and the blade's edge)
-    if (isAny(rgb, col.wing) && z > 17 && hit.d > 1.25 && headD > 1.3 && sx > -14) return `wing${S}`;
-    if (isAny(rgb, col.mane)) return z > 28 ? 'head' : 'neck';
-    // horns, the head fin, the eyes; the blade shares the fin's colour and the claws the horn's navy
+    // the feathers and the wing arm (the vein colour also paints the belly scutes)
+    if (isAny(rgb, col.wing) && z > 14 && hit.d > 1.25 && headD > 1.3) return `wing${S}`;
+    // the mane: its front over the back of the head turns with the head, the rest rides the neck
+    if (isAny(rgb, col.mane)) return y < 0.2 && z > 28.5 ? 'head' : 'neck';
+    // horns, the head fins, the eyes (the claws share the horn's navy, but sit low and forward)
     if (isAny(rgb, col.head) && z > 25) return 'head';
-    const arms = [
-      ['armL', capD(c, AN[0], AN[1], 1.35, 1.2)],
-      ['foreL', Math.min(capD(c, AN[1], AN[2], 1.2, 0.95), capD(c, AN[2], AN[3], 0.95, 0.95) * 0.8)],
-      ['armR', capD(c, AF[0], AF[1], 1.25, 1.1)],
-      ['foreR', Math.min(capD(c, AF[1], AF[2], 1.1, 0.9), capD(c, AF[2], AF[3], 0.9, 0.9) * 0.8)],
-    ];
-    return closest([['head', headD], ...arms, [linkJoint(hit), hit.d]]);
+    // the open claws in front of the hands
+    if (y < -8.6 && z < 23 && Math.abs(x) > 0.5) return `fore${S}`;
+    const arm = (A) => [capD(c, A[0], A[1], 1.3, 1.15), Math.min(capD(c, A[1], A[2], 1.15, 0.95), capD(c, A[2], A[3], 0.95, 0.95) * 0.8)];
+    const [aL, fL] = arm(AL);
+    const [aR, fR] = arm(AR);
+    return closest([['head', headD], ['armL', aL], ['foreL', fL], ['armR', aR], ['foreR', fR], [linkJoint(hit), hit.d]]);
   }
 
   // the crystal wings stir with the body (they reach up and out: ry < 0 tips the left one further out)
