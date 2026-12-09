@@ -1,51 +1,53 @@
-// Yahit's rig: a grub-like worm standing on its segmented tail-body, the upper lump is its head, a top hat on top, a
-// monocle and two thin arms ending in huge boxing gloves. Numbers are scad/yahit.scad's.
+// Yahit's rig: a gentleman grub standing on its segmented tail, the wide upper lump is its head, a top hat on top, a
+// gold monocle on the near eye and two thin arms bent low into huge boxing gloves; the near glove (+X) is held 2.6
+// higher in the scad. Numbers are scad/yahit.scad's (sprite-match rebuild).
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { eyeKit } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, ellD, isAny, near } from './lib/geo.mjs';
+import { blobD, capD, closest, isAny, near } from './lib/geo.mjs';
 import { serpentClips } from './lib/serpent.mjs';
 
-const SKIN = [0.55, 0.43, 0.38];
-const SEGS = [[0.58, 0.55, 0.45], [0.42, 0.4, 0.33]];
-const HAT = [[0.15, 0.15, 0.16], [0.5, 0.1, 0.12]];
-const GLOVE = [[0.86, 0.15, 0.13], [1, 0.4, 0.38]];
-const LACE = [0.97, 0.97, 0.97];
+const SKIN = [0.6, 0.47, 0.43];
+const SEGS = [[0.6, 0.58, 0.51], [0.42, 0.39, 0.34]];
+const HAT = [[0.2, 0.2, 0.2], [0.15, 0.14, 0.14], [0.44, 0.18, 0.19]];
+const GLOVE = [[0.84, 0.2, 0.2], [0.62, 0.13, 0.13], [0.92, 0.55, 0.5], [0.93, 0.91, 0.89]];
 
 const face = eyeKit({
-  eyes: [{ side: 'R', at: [-4.8, -6.6, 28], size: 1.5, yaw: 25 }, { side: 'L', at: [3, -7.4, 28], size: 1.6, yaw: -15 }],
+  eyes: [
+    { side: 'R', at: [-2.84, -6.77, 25.3], size: 1.25, yaw: 8, flat: 0.5 },
+    { side: 'L', at: [4.99, -5.52, 25.4], size: 1.15, yaw: 34, flat: 0.5 },
+  ],
   skin: SKIN,
 });
 const spine = ['spine1', 'spine2'];
-const ARM = (s) => [[s * 8, -1, 22], [s * 12.5, -2, 19], [s * 14.5, -4, 24]];
+const DZ = { L: 2.6, R: -0.6 };
+const ARM = (S) => { const s = S === 'L' ? 1 : -1; return [[s * 8.6, -0.5, 18.6], [s * 11.4, -1.6, 13.6], [s * 14.8, -1.6, 17 + DZ[S]]]; };
+const LUMP = [[[9.6, 8, 2.6], [0, 0, 17.6]], [[10.2, 8.5, 4], [0, 0, 21.2]], [[7.4, 6.8, 2.4], [-0.4, 0, 27.4]]];
 
 const joints = [
-  { name: 'root', at: [0, 0.5, 0] },
-  { name: 'spine1', parent: 'root', at: [0, 0.5, 6] },
-  { name: 'spine2', parent: 'spine1', at: [0, 0.5, 12] },
-  { name: 'head', parent: 'spine2', at: [0, 0, 18] },
-  { name: 'hat', parent: 'head', at: [0, 0, 32] },
-  { name: 'armL', parent: 'head', at: ARM(1)[0] },
-  { name: 'foreL', parent: 'armL', at: ARM(1)[1] },
-  { name: 'armR', parent: 'head', at: ARM(-1)[0] },
-  { name: 'foreR', parent: 'armR', at: ARM(-1)[1] },
+  { name: 'root', at: [0, 0, 0] },
+  { name: 'spine1', parent: 'root', at: [0.9, 0, 5.5] },
+  { name: 'spine2', parent: 'spine1', at: [0.5, 0, 11] },
+  { name: 'head', parent: 'spine2', at: [0, 0, 16.5] },
+  { name: 'hat', parent: 'head', at: [-1.4, 0, 29.6] },
+  { name: 'armL', parent: 'head', at: ARM('L')[0] },
+  { name: 'foreL', parent: 'armL', at: ARM('L')[1] },
+  { name: 'armR', parent: 'head', at: ARM('R')[0] },
+  { name: 'foreR', parent: 'armR', at: ARM('R')[1] },
   ...face.joints,
 ];
 
-const byZ = (z) => (z < 6 ? 'root' : z < 12 ? 'spine1' : 'spine2');
+const byZ = (z) => (z < 5.5 ? 'root' : z < 11 ? 'spine1' : 'spine2');
 
 function assign(c, rgb) {
   const S = c[0] >= 0 ? 'L' : 'R';
-  const s = c[0] >= 0 ? 1 : -1;
-  if (isAny(rgb, HAT) && c[2] > 31.5) return 'hat';
-  if (isAny(rgb, GLOVE) || near(rgb, LACE)) return `fore${S}`;
-  if (isAny(rgb, SEGS)) return byZ(c[2]);
-  const a = ARM(s);
+  if (isAny(rgb, HAT, 0.03) && c[2] > 29.2) return 'hat';
+  if (isAny(rgb, GLOVE, 0.03)) return `fore${S}`;
+  if (isAny(rgb, SEGS, 0.03) && c[2] < 15.5) return byZ(c[2]);
+  const a = ARM(S);
   return closest([
-    ['head', Math.min(blobD(c, [[[10.5, 8.5, 7], [0, 0, 23]], [[8.5, 7.5, 5.5], [0, -1.5, 27]]]),
-      blobD(c, [[[5, 4.5, 3.6], [-1.5, -6.5, 24]], [[3.2, 3, 2.6], [-3, -9, 23.5]]]), ellD(c, [3, 1.5, 3], [3, -8.4, 28]),
-      chainHit(c, [[5.3, -8.2, 27], [7, -7, 25], [8.2, -5, 25.5]], [0.6, 0.6, 0.6]).d)],
-    [`arm${S}`, capD(c, a[0], a[1], 1.5, 1.4)],
-    [`fore${S}`, capD(c, a[1], a[2], 1.4, 1.5)],
+    ['head', blobD(c, LUMP)],
+    [`arm${S}`, near(rgb, SKIN, 0.03) ? capD(c, a[0], a[1], 1.7, 1.5) : 9],
+    [`fore${S}`, near(rgb, SKIN, 0.03) ? capD(c, a[1], a[2], 1.5, 1.5) : 9],
   ]);
 }
 
