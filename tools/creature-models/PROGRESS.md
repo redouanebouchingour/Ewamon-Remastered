@@ -185,6 +185,44 @@ head and face are turned; "finish" = half-done when the wave stopped (files may 
 25. slushpup (head), brookrawl, coldplate, nerohat (finish)
 26. tuskling, trenchtusk (finish; tuskling one shaggy mass, trenchtusk flat crescent tusks and riveted plates)
 
+**Status: all 26 jobs done and committed (2026-12-09)**, one commit per job, titled "creature-models: game stance,
+... face forward". Each model was rebuilt, checked with `stance.mjs`, re-rigged, checked from four sides with
+`RIG_PARTS=1` and shipped from a plain re-rig. Side-on art lands at a lower IoU by design (hyoryu 0.48, tidespine
+0.45, pyrothal 0.47, kygra 0.52 front). Velvetomb took a second pass to centre the body as well as the mask.
+
+What still differs after the rework (open for a polish pass, none of it stance):
+- kelvyre (tail smaller than the drawn hook), murkrat (smoke cloud lumpy beads)
+- brookrawl (rounder, plainer stone), coldplate (fewer bronze plates), nerohat (fingers only just reach the ground),
+  slushpup (breath reads like a beard of puffs)
+- voidraxis (narrow at the 3/4 camera), starwhim (mane split into even locks)
+- moflame (flames dull and lumpy, head boxy), moblaze (stripes on one flank, fan tongues blocky)
+- tuskling (fur tufts read as shards), trenchtusk (head small and boxy, tusks upright)
+- umbrit (neck seam ring), wraithtide (smoke narrow from the front), wickling (flame tongues horn-like)
+- alloylark, rivetalon (legs long and straight vs the drawn crouch)
+- abysspark line, voltide (short and blocky at 3/4, eyes under the brow from the front)
+- tidalfang (sail a thin edge from the front), abyssrake (narrow, coils smaller than the art's)
+- budwing, bloomdrake (flower behind the near wing), smellduck (tail hidden at 3/4), bloomduck (petals thick)
+- bramblecub (tail hidden from the front), briarvaunt (plume a sliver from the front)
+- burrowyrm (muzzle short), glacinid (busy coral mass at 3/4)
+- grubolt (tail roll hidden behind the shell), ironcarab (legs long and spidery)
+- gnashfin (tail fin hidden at 3/4), dreadmaw (arms boxy, anchor hidden at 3/4)
+- coalette (flames card-like), caldermole (dorsal flames thin from the front), embrock (crescent blocky)
+- veilpup, hollowolf (mane reads as crystal spikes, not the drawn soft white sweep)
+- sproutgrub (face small at 3/4), mantleaf (wings slope like a roof, arms pole-like)
+- raikitsune (tails round and plain), auroracle (plumes smooth pillows, grey from behind)
+- serpyre (snout end-on from the front), pyrothal (fighting crouch gone, torso narrow)
+- hyoryu, hyoryu_majin (narrow at 3/4, blade hidden, darker than the bright ice art)
+- kygra (head small vs body), kykaiser (tail edge-on from behind), kykaiser_tenjin (halo high)
+- rimeidol (frost mass becomes thin bands), velvetomb (streams thin from the front, flank clouds lumpy)
+- scalewisp (frond behind the right wing at 3/4), rexaloft (horn loop closed, frill flat pale green)
+- tidespine, tsunamite (sail and fan narrow at 3/4)
+- corvlet (cowl point a cone from the front), augurvane (wings flat plates), galeforth (crest small and grey vs the big
+  cream sweep), archonosis (tail a column under the hem)
+
+Tooling notes from the agents: `src/check/views-steps.mjs` defaults (DIST 5, W 600, CY 0.6) can frame the scene
+without the creature (`DIST=7 W=500 CY=0.1` works); parallel rigs race on the shared `rig-parts.json` (re-run fixes
+it); `compare.mjs` counts the sprite's watermark star.
+
 Polish notes from the close tier (still open, not stance): seedrift (lobes faceted), mossling (moss flat patches),
 sproutgrub (paws round nubs), scalewisp (teal dark), rexaloft (thin tubes, wings navy), dustcub (bandana tails thin
 rods), umbrit (hood and cloak stack like a pillar), wickling (barrel body), yahit (arms thin), zaptus (tuft cone-like),
