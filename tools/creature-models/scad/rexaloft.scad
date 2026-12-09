@@ -41,16 +41,21 @@ ink = [0.08, 0.10, 0.13];
 claw = [0.26, 0.24, 0.24];
 eyeYellow = [1, 0.9, 0.2, GLOW];
 
-// The art's picture plane: the preview camera is turned 30 degrees, so a child drawn at [sx, 0, z] in sheet units
-// projects onto the sheet at exactly sx; `dy` pushes the plane that far behind the body's centre line.
-module inplane(dy = 0) {
-  translate([0, dy, 0]) rotate([0, 0, 30]) translate([-dy / 2, 0, 0]) children();
+// ---- Membranes: a thin shell of a big sphere cut to the traced outline along the view, so each wing panel and the
+// frill is cupped (its rim curls towards the viewer) instead of a flat plate. In pp() sheet coordinates: x = sheet x,
+// z = sheet z, +y = depth away from the viewer; `ctr` is the cup's [x, z] centre, `R` its radius.
+WT = 0.45;
+function wy(ctr, R, p) = -R + sqrt(R * R - pow(p[0] - ctr[0], 2) - pow(p[1] - ctr[1], 2)) - WT / 2;
+function wp(ctr, R, p) = [p[0], wy(ctr, R, p), p[1]];
+module memb(pts, c, ctr, R, lo = 0, hi = 0, grow = 0.45) {
+  color(c) intersection() {
+    translate([ctr[0], -R, ctr[1]]) difference() { sphere(R + hi, $fn = 128); sphere(R - WT - lo, $fn = 128); }
+    // only the back cap of the sphere: the prism runs from the cup centre back
+    translate([0, 5 - R / 2, 0]) rotate([90, 0, 0]) linear_extrude(height = R + 10, center = true) offset(r = grow) polygon(pts);
+  }
 }
-// A panel from a traced region outline, grown by the ink line's width (the trace follows the colour region inside
-// the outline, so a panel would otherwise come out 0.45 units short on every edge).
-module mplate(pts, t = 0.5, c) {
-  color(c) rotate([90, 0, 0]) linear_extrude(height = t, center = true) offset(r = 0.45) polygon(pts);
-}
+module wbone(ctr, R, pts, rs, c = green) { chain([for (p = pts) wp(ctr, R, p)], rs, c); }
+
 // A hand's three claws fanned across the picture plane (so the fan reads from the front camera): directions given.
 module handclaws(p, dirs, r = 0.38, c = claw) {
   for (d = dirs) spike(p, d, r, 0.05, c);
@@ -61,33 +66,52 @@ module claws(p, d, s, l = 2.0, r = 0.38, c = claw) {
   for (k = [-1, 0, 1]) spike(p + side * k * s * 0.5, d * l + side * k * s * 0.3, r, 0.05, c);
 }
 
-// Head in its own frame: the neck joint at the origin, the snout towards -Y, absolute z.
+// Head in its own frame: the neck joint at the origin, the snout towards -Y, absolute z. With the head's turn
+// (-40 degrees) a head-local point lands on the sheet at about sx = 0.34 hx + 0.94 hy - 0.93.
+// The art: a short blunt wedge (snout front at sheet x -4.6, z 24.4..27.4), a tall skull topped at z 31 with a crest
+// spike, a brow spike pointing forward, the mouth line at z 25.1 over a darker jaw (bottom z 23.9), and a tiny
+// glowing yellow eye in a dark socket under a heavy brow at (-2.2, 26.4).
 module head() {
-  // Skull: a rounded wedge, domed at the back, a brow ridge over each eye, a rounded snout at z 24.7..26.4.
-  blob([[[2.4, 2.3, 2.8], [0, 0.5, 27.3]], [[2.1, 1.9, 2.4], [0, -2.3, 27.2]], [[1.6, 1.4, 1.6], [0, -4.0, 26.3]],
-        [[1.1, 1.0, 1.1], [0, -4.8, 25.7]]], greenLt);
-  // Lower jaw, rounded, with the mouth line along its side.
+  color(greenLt) hull() {
+    translate([0, -3.1, 25.9]) scale([1.5, 0.85, 1.6]) sphere(1, $fn = 18);
+    translate([0, -0.6, 27.6]) scale([2.6, 2.1, 3.0]) sphere(1, $fn = 22);   // the tall skull, its crown at z 30.5
+    translate([0, -1.9, 29.3]) scale([1.95, 1.3, 1.5]) sphere(1, $fn = 16);   // the brow plate
+  }
+  // Lower jaw, a shade darker.
   color(green) hull() {
-    translate([0, -0.3, 24.7]) scale([2.0, 2.2, 1.0]) sphere(1, $fn = 14);
-    translate([0, -4.4, 24.6]) scale([1.0, 0.9, 0.6]) sphere(1, $fn = 10);
+    translate([0, -0.4, 24.8]) scale([2.1, 2.0, 0.95]) sphere(1, $fn = 16);
+    translate([0, -3.2, 24.55]) scale([1.2, 0.75, 0.6]) sphere(1, $fn = 12);
   }
   mirror_x() {
-    limb([1.05, -4.9, 25.0], [2.0, -1.0, 25.1], 0.14, 0.14, ink);
-    // A small eye (the art's is a yellow glint in a dark socket under the brow).
-    eye([2.0, -2.1, 26.7], 0.6, iris = eyeYellow, sclera = greenDeep, pupil = eyeYellow, yaw = 60, flat = 0.5, shine = false);
-    color(greenLt) translate([1.75, -2.4, 27.7]) rotate([0, 0, 20]) rotate([0, 10, 0]) scale([1.2, 1.7, 0.55]) sphere(1, $fn = 12);
+    limb([1.1, -3.75, 25.15], [2.1, -0.6, 25.3], 0.13, 0.13, ink);
+    // The eye: a dark socket with a small glowing yellow eye, a heavy dark brow over it.
+    eye([1.62, -2.05, 26.5], 0.55, iris = greenDeep, sclera = greenDeep, pupil = eyeYellow, yaw = 62, flat = 0.5, shine = false);
+    limb([1.55, -2.95, 27.35], [2.15, -1.0, 27.25], 0.34, 0.36, greenDeep);
+    // The brow spike pointing forward over the snout.
+    spike([1.0, -2.6, 29.1], [0.2, -1.7, 0.45], 0.45, 0.05, greenLt);
   }
-  // Two crown spikes rising from the top of the skull.
-  spike([0.3, -1.2, 29.4], [0.2, -0.2, 3.9], 0.5, 0.05, greenLt);
-  spike([-0.2, 1.0, 29.3], [-0.1, 0.4, 3.8], 0.5, 0.05, greenLt);
+  // The tall crest spike on top of the skull.
+  spike([0.2, -1.2, 29.0], [0, -0.3, 4.1], 0.55, 0.05, greenLt);
 }
 
 module creature() {
   // ---- Torso: an upright stack from the hips to the shoulders, leaning a little forward.
-  blob([[[3.6, 3.5, 3.6], [0, 0, 12]], [[3.6, 3.8, 4.2], [-0.6, -1, 16.5]], [[3.8, 4.0, 4.2], [-0.8, -1.5, 20.5]]], greenLt);
-  // Pale banded belly plates down the front of the chest.
-  color(belly) translate([-1.5, -4.6, 18]) scale([2.4, 1.6, 5.2]) sphere(1, $fn = 22);
-  for (z = [13.8, 15.5, 17.2, 18.9, 20.6, 22.2]) color(greenLt) translate([-1.5, -4.9 - (1 - pow((z - 18) / 5.2, 2)) * 1.2, z]) scale([2.2, 0.5, 0.22]) sphere(1, $fn = 12);
+  blob(TORSO, greenLt);
+  // The pale belly plate down the front, laid flush on the chest, with dark green chevrons across it.
+  color(belly) intersection() {
+    blob(grown(TORSO, 0.12));
+    prism([[-3.4, 23.0], [-2.4, 22.9], [-1.4, 21.5], [-0.9, 19], [-0.8, 16.5], [-1.2, 15.0], [-2.0, 14.6], [-3.2, 15.2],
+           [-4.2, 17], [-4.6, 19.5], [-4.4, 21.8]]);
+    translate([-20, -40, 0]) cube([40, 39, 50]);
+  }
+  color(greenDk) intersection() {
+    blob(grown(TORSO, 0.22));
+    union() for (z = [21.6, 20.2, 18.8, 17.4, 16.0])
+      prism([[-4.7, z + 0.55], [-2.6, z - 0.4], [-0.6, z + 0.55], [-0.6, z + 0.75], [-2.6, z - 0.2], [-4.7, z + 0.75]]);
+    prism([[-3.4, 23.0], [-2.4, 22.9], [-1.4, 21.5], [-0.9, 19], [-0.8, 16.5], [-1.2, 15.0], [-2.0, 14.6], [-3.2, 15.2],
+           [-4.2, 17], [-4.6, 19.5], [-4.4, 21.8]]);
+    translate([-20, -40, 0]) cube([40, 39, 50]);
+  }
   // Shoulders and a dorsal ridge of small spines up the back and the neck.
   mirror_x() ell([1.5, 1.8, 1.5], [2.6, 0.4, 23], greenLt);
   for (i = [0 : 5]) let(z = 17 + i * 2.2) spike([-0.2 - i * 0.05, 1.9 - i * 0.2, z], [0, 1.2, 1.2], 0.45, 0.05, greenLt);
@@ -96,20 +120,19 @@ module creature() {
   chain([[-1, -2, 23.5], [-0.5, -1, 26.8]], [2.5, 2.1], greenLt);
   translate([-0.5, -1, 0]) rotate([0, 0, -40]) head();
 
-  // ---- Horn: from the forehead, up and to the right, arcing over the head into a hook.
-  H = [[-2.1, -2.9, 29.3], [-3.5, -2.5, 33], [-3.8, -1.5, 36.3], [-2.2, 0, 38.5], [0, 1, 39.1], [2.6, 1.8, 38.3], [4.3, 2.1, 36.3], [5.1, 2.4, 33.8]];
-  chain(H, [1.3, 1.1, 1.0, 1.0, 1.0, 1.05, 1.1, 0.3], greenLt);
-  // The hook's inner side is a straight wedge from the tip back up to the arc.
-  limb([4.6, 2.2, 35], [2.0, 1.5, 37.6], 0.85, 0.85, green);
-  spike([-0.3, 0.8, 39.2], [0.1, 0, 1.4], 0.45, 0.05, green);
+  // ---- Horn: from the top of the head, up and to the left, arcing over the head into a hook that curls in.
+  chain(H, HR, greenLt);
+  limb(H[len(H) - 1], [4.5, 2.2, 33.0], 0.4, 0.2, greenLt);
+  spike([-0.3, 0.8, 39.2], [0.1, 0, 1.2], 0.4, 0.05, green);
 
-  // ---- Frill: a fan of spines with pale webbing on the back of the skull, in the picture plane.
-  inplane(2.5) {
-    hub = [-0.3, 27.8];
-    star = [for (i = [0 : 19]) let(a = 57 + i * 18, r = (i % 2 == 0) ? 5.6 : 4.0) [hub[0] + r * cos(a), hub[1] + r * sin(a)]];
-    mplate(star, 0.5, greenPale);
-    for (i = [0 : 9]) let(a = 57 + i * 36) limb([hub[0], 0, hub[1]], [hub[0] + 5.5 * cos(a), 0, hub[1] + 5.5 * sin(a)], 0.45, 0.2, greenDk);
-    color(greenLt) translate([hub[0], 0, hub[1]]) rotate([90, 0, 0]) cylinder(h = 0.8, r = 1.6, center = true, $fn = 16);
+  // ---- Frill: a cupped fan behind the skull. From the front only its right side shows as webbing (pale, on dark
+  // ribs, with a scalloped edge and a fin pointing down); its top is three separate dark spikes with gaps between
+  // them; the back view shows the whole disc.
+  pp(1.6) {
+    memb(FRILL, greenPale, FH, 12);
+    for (t = FRIB) wbone(FH, 12, [FH, t], [0.45, 0.16], greenDk);
+    for (t = [[-3.1, 26.4], [-2.6, 30.2], [-1.6, 24.4]]) wbone(FH, 12, [FH, t], [0.4, 0.2], greenDk);
+    color(greenLt) translate(wp(FH, 12, FH)) scale([1.7, 0.6, 1.7]) sphere(1, $fn = 16);
   }
 
   // ---- Arms: held in front, elbows out, clawed hands hanging.
@@ -139,37 +162,53 @@ module creature() {
   chain(T, [3.0, 2.6, 2.2, 1.8, 1.5, 1.4, 0.6], greenLt);
   for (i = [1 : 4]) spike(T[i] + [0, 0, [2.6, 2.2, 1.8, 1.4][i - 1] * 0.75], [0, 0.3, 1.3], 0.4, 0.05, greenLt);
 
-  // ---- Left wing (viewer's left, the creature's right, -X), in the picture plane behind the shoulders.
-  inplane(2.5) {
-    // Outer and inner panels (deep blue), the bright patch on the inner one, the small panel by the arm.
-    mplate([[-11.4, 32.1], [-11.2, 31.4], [-12.1, 29.4], [-12.8, 29], [-14.1, 25], [-14.3, 22.7], [-15, 22.1], [-15, 13.9], [-14.5, 13.6], [-13.9, 8.7], [-12.8, 8.5], [-13.4, 8.1], [-13.2, 6.5], [-17, 13.8], [-17.9, 14.5], [-19, 14.1], [-19, 15.6], [-16.6, 24.3], [-14.5, 28.6], [-11.4, 31.9]], 0.5, blue);
-    mplate([[-10.3, 30.1], [-9.4, 30.1], [-9.2, 24.3], [-8.6, 24.1], [-8.6, 22.8], [-6.3, 20.1], [-4.7, 19.6], [-4.7, 19], [-5.7, 18.7], [-5.4, 16.7], [-6.8, 17], [-7.6, 16.5], [-7.6, 15.4], [-8.3, 15.4], [-9.4, 16.7], [-10.8, 16.7], [-12.1, 15.6], [-12.5, 14.1], [-13.4, 13.6], [-13.7, 14.1], [-13.6, 22.5], [-11.7, 28.3], [-11.4, 28.8], [-9.7, 29], [-11, 29.4], [-10.3, 29.9]], 0.5, blue);
-    translate([0, -0.3, 0]) mplate([[-9.8, 24], [-9.2, 21], [-9.6, 18.5], [-11.2, 17.3], [-13, 18.4], [-13.2, 22], [-11.6, 26.6]], 0.3, blueBright);
-    plate([[-8.1, 27.4], [-7.6, 25.7], [-6.7, 25], [-4.3, 21.6], [-5.2, 21.6], [-7.6, 23.9]], 0.5, 0.15, blueDk, 0);
-    // Dark leading edge from the elbow to the far tip; the green bones: arm up to the elbow, F2 down to the bottom
-    // tip, F3 down the middle.
-    mplate([[-10.5, 33.4], [-14.6, 28.6], [-16.8, 24.3], [-19, 16.7], [-18.8, 13.8], [-19.5, 13], [-19.5, 11.8], [-19.9, 15.8], [-17.2, 25], [-14.5, 29.6], [-10.6, 33.2]], 0.7, ink);
-    chain([[-3.2, 0, 22], [-4.5, 0, 29], [-5.8, 0, 35.8]], [1.3, 1.2, 1.1], green);
-    ell([1.0, 0.9, 1.0], [-6.0, 0, 35.8], green);
-    mplate([[-14.1, 21.4], [-13.7, 21.4], [-13.9, 14.1], [-13, 13.4], [-13.4, 12.5], [-13, 8.7], [-12.4, 6.2], [-11.8, 4.9], [-12.6, 5.2], [-13.7, 8.7], [-14.3, 11.6], [-14.1, 21.2]], 0.6, ink);
-    limb([-6.5, 0, 35.5], [-10.6, 0, 32.9], 0.9, 0.7, green);
-    chain([[-7.8, 0, 34.3], [-11.2, 0, 30.3], [-14.3, 0, 18], [-13.4, 0, 9], [-12.6, 0, 5.4]], [0.9, 0.9, 0.75, 0.5, 0.2], green);
-    chain([[-7.8, 0, 33.5], [-8.8, 0, 27], [-7.6, 0, 23.4]], [0.85, 0.7, 0.55], green);
+  // ---- Left wing (viewer's left, the creature's right, -X), cupped, behind the shoulders.
+  pp(2.5) {
+    // Outer and inner panels (deep blue), the bright patch on the inner one, the dark panel by the arm.
+    memb([[-11.4, 32.1], [-11.2, 31.4], [-12.1, 29.4], [-12.8, 29], [-14.1, 25], [-14.3, 22.7], [-15, 22.1], [-15, 13.9], [-14.5, 13.6], [-13.9, 8.7], [-12.8, 8.5], [-13.4, 8.1], [-13.2, 6.5], [-17, 13.8], [-17.9, 14.5], [-19, 14.1], [-19, 15.6], [-16.6, 24.3], [-14.5, 28.6], [-11.4, 31.9]], blue, WRc, RW);
+    memb([[-10.3, 30.1], [-9.4, 30.1], [-9.2, 24.3], [-8.6, 24.1], [-8.6, 22.8], [-6.3, 20.1], [-4.7, 19.6], [-4.7, 19], [-5.7, 18.7], [-5.4, 16.7], [-6.8, 17], [-7.6, 16.5], [-7.6, 15.4], [-8.3, 15.4], [-9.4, 16.7], [-10.8, 16.7], [-12.1, 15.6], [-12.5, 14.1], [-13.4, 13.6], [-13.7, 14.1], [-13.6, 22.5], [-11.7, 28.3], [-11.4, 28.8], [-9.7, 29], [-11, 29.4], [-10.3, 29.9]], blue, WRc, RW);
+    memb([[-9.8, 24], [-9.2, 21], [-9.6, 18.5], [-11.2, 17.3], [-13, 18.4], [-13.2, 22], [-11.6, 26.6]], blueBright, WRc, RW, 0.07, 0.07);
+    memb([[-8.1, 27.4], [-7.6, 25.7], [-6.7, 25], [-4.3, 21.6], [-5.2, 21.6], [-7.6, 23.9]], blueDk, WRc, RW, 0.07, 0.07, 0.15);
+    // Dark leading edge from the elbow to the far tip and the dark trailing finger; the green bones: arm up to the
+    // elbow, F2 down to the bottom tip, F3 down the middle.
+    memb([[-10.5, 33.4], [-14.6, 28.6], [-16.8, 24.3], [-19, 16.7], [-18.8, 13.8], [-19.5, 13], [-19.5, 11.8], [-19.9, 15.8], [-17.2, 25], [-14.5, 29.6], [-10.6, 33.2]], ink, WRc, RW, 0.12, 0.12);
+    memb([[-14.1, 21.4], [-13.7, 21.4], [-13.9, 14.1], [-13, 13.4], [-13.4, 12.5], [-13, 8.7], [-12.4, 6.2], [-11.8, 4.9], [-12.6, 5.2], [-13.7, 8.7], [-14.3, 11.6], [-14.1, 21.2]], ink, WRc, RW, 0.1, 0.1);
+    wbone(WRc, RW, [[-3.2, 22], [-4.5, 29], [-5.8, 35.8]], [1.2, 1.1, 1.0]);
+    translate(wp(WRc, RW, [-6.0, 35.8])) ell([1.0, 0.9, 1.0], c = green);
+    spike(wp(WRc, RW, [-6.0, 36.2]), [-0.9, 0, 1.0], 0.55, 0.05, ink);
+    wbone(WRc, RW, [[-6.5, 35.5], [-10.6, 32.9]], [0.85, 0.65]);
+    wbone(WRc, RW, [[-7.8, 34.3], [-11.2, 30.3], [-14.3, 18], [-13.4, 9], [-12.6, 5.4]], [0.85, 0.85, 0.7, 0.5, 0.2]);
+    wbone(WRc, RW, [[-7.8, 33.5], [-8.8, 27], [-7.6, 23.4]], [0.8, 0.65, 0.5]);
   }
 
   // ---- Right wing (viewer's right, the creature's left, +X).
-  inplane(2.5) {
-    mplate([[11.5, 32.1], [11.9, 31.2], [14.4, 29], [17.1, 23.7], [18.8, 17.9], [19, 14.1], [19.7, 12.7], [19.5, 11.4], [19.1, 13.8], [18, 13.9], [13.7, 7.2], [13.3, 7.2], [13.9, 9.4], [15, 12.1], [15, 23.2], [14.4, 23.4], [13.3, 28.1], [12.8, 28.3], [13, 29], [11.3, 31.9]], 0.5, blue);
-    mplate([[10.1, 31], [10.6, 31], [11.5, 29.2], [13.3, 24.1], [13.9, 21.6], [14.2, 14.1], [13.5, 9.9], [12.8, 15], [11.7, 16.7], [10.2, 16.7], [8.8, 15.8], [7.3, 17], [6.1, 17], [4.1, 15.6], [3.2, 15.4], [2.4, 16.7], [3.9, 18.8], [5.3, 19.4], [6.4, 21], [8.2, 22.1], [8.8, 23.2], [8.6, 25], [9.1, 25.4], [9.1, 29.7], [10.1, 30.1]], 0.5, blue);
-    translate([0, -0.3, 0]) mplate([[9.6, 24.5], [9.6, 20.5], [10.8, 17.8], [12.6, 18.4], [13.2, 22.5], [11.8, 26.8]], 0.3, blueBright);
-    plate([[7.5, 27.6], [7.7, 25], [7, 23.2], [5.3, 21.7], [4.2, 21.6], [3.9, 20.8], [2.6, 20.8], [5.9, 23.9], [7.3, 27.4]], 0.5, 0.15, blueDk, 0);
-    mplate([[10.4, 33.2], [11.7, 32.6], [14.8, 29.6], [17.5, 25], [18.6, 20.3], [19.3, 19.2], [19.5, 16.3], [20, 16.1], [20, 11.4], [19.1, 14.1], [18.2, 21], [16.8, 25], [14.6, 29], [12.1, 31.2], [11.7, 32.3], [11, 32.1], [10.6, 33.2]], 0.7, ink);
-    chain([[3, 0, 22], [7.3, 0, 23], [8.2, 0, 30], [7.0, 0, 35]], [1.3, 1.0, 0.9, 0.9], green);
-    ell([1.0, 0.9, 1.0], [7.2, 0, 35.1], green);
-    limb([7.6, 0, 34.9], [10.6, 0, 32.9], 0.9, 0.7, green);
-    chain([[8.0, 0, 34.2], [11, 0, 31], [14.4, 0, 20], [14.2, 0, 12], [11.5, 0, 4.3]], [0.9, 0.9, 0.8, 0.5, 0.2], green);
-    mplate([[13.7, 14.1], [14.4, 13.9], [14.6, 11.9], [13.1, 7.2], [13.5, 6.5], [12.6, 5.4], [11.9, 5.4], [13, 9.8], [13.7, 9.9], [13.9, 13.9]], 0.6, ink);
+  pp(2.5) {
+    memb([[11.5, 32.1], [11.9, 31.2], [14.4, 29], [17.1, 23.7], [18.8, 17.9], [19, 14.1], [19.7, 12.7], [19.5, 11.4], [19.1, 13.8], [18, 13.9], [13.7, 7.2], [13.3, 7.2], [13.9, 9.4], [15, 12.1], [15, 23.2], [14.4, 23.4], [13.3, 28.1], [12.8, 28.3], [13, 29], [11.3, 31.9]], blue, WLc, RW);
+    memb([[10.1, 31], [10.6, 31], [11.5, 29.2], [13.3, 24.1], [13.9, 21.6], [14.2, 14.1], [13.5, 9.9], [12.8, 15], [11.7, 16.7], [10.2, 16.7], [8.8, 15.8], [7.3, 17], [6.1, 17], [4.1, 15.6], [3.2, 15.4], [2.4, 16.7], [3.9, 18.8], [5.3, 19.4], [6.4, 21], [8.2, 22.1], [8.8, 23.2], [8.6, 25], [9.1, 25.4], [9.1, 29.7], [10.1, 30.1]], blue, WLc, RW);
+    memb([[9.6, 24.5], [9.6, 20.5], [10.8, 17.8], [12.6, 18.4], [13.2, 22.5], [11.8, 26.8]], blueBright, WLc, RW, 0.07, 0.07);
+    memb([[7.5, 27.6], [7.7, 25], [7, 23.2], [5.3, 21.7], [4.2, 21.6], [3.9, 20.8], [2.6, 20.8], [5.9, 23.9], [7.3, 27.4]], blueDk, WLc, RW, 0.07, 0.07, 0.15);
+    memb([[10.4, 33.2], [11.7, 32.6], [14.8, 29.6], [17.5, 25], [18.6, 20.3], [19.3, 19.2], [19.5, 16.3], [20, 16.1], [20, 11.4], [19.1, 14.1], [18.2, 21], [16.8, 25], [14.6, 29], [12.1, 31.2], [11.7, 32.3], [11, 32.1], [10.6, 33.2]], ink, WLc, RW, 0.12, 0.12);
+    memb([[13.7, 14.1], [14.4, 13.9], [14.6, 11.9], [13.1, 7.2], [13.5, 6.5], [12.6, 5.4], [11.9, 5.4], [13, 9.8], [13.7, 9.9], [13.9, 13.9]], ink, WLc, RW, 0.1, 0.1);
+    wbone(WLc, RW, [[3, 22], [7.3, 23], [8.2, 30], [7.0, 35]], [1.2, 0.95, 0.85, 0.85]);
+    translate(wp(WLc, RW, [7.2, 35.1])) ell([1.0, 0.9, 1.0], c = green);
+    spike(wp(WLc, RW, [7.2, 35.5]), [0.9, 0, 1.0], 0.55, 0.05, ink);
+    wbone(WLc, RW, [[7.6, 34.9], [10.6, 32.9]], [0.85, 0.65]);
+    wbone(WLc, RW, [[8.0, 34.2], [11, 31], [14.4, 20], [14.2, 12], [11.5, 4.3]], [0.85, 0.85, 0.75, 0.5, 0.2]);
   }
 }
+
+// A slim upright torso (the art's chest is 5.6 wide on the sheet, the waist 5): hips, waist, chest.
+TORSO = [[[3.0, 3.1, 3.4], [0, 0, 12]], [[2.7, 3.0, 4.0], [-0.6, -1, 16.5]], [[3.0, 3.3, 4.0], [-0.8, -1.3, 20.5]]];
+function grown(parts, g) = [for (p = parts) [p[0] + [g, g, g], p[1]]];
+H = [[-2.1, -2.9, 29.3], [-3.5, -2.5, 33], [-3.8, -1.5, 36.3], [-2.2, 0, 38.5], [0, 1, 39.1], [2.6, 1.8, 38.3], [4.3, 2.1, 36.3], [5.1, 2.4, 33.8]];
+HR = [0.85, 0.75, 0.7, 0.7, 0.7, 0.7, 0.65, 0.4];
+// The frill's hub, its outline off the sheet (the two top spikes stand clear of the web, the right side is a
+// scalloped fan, a fin points down under it, the hidden left half a plain disc) and the tips of its long ribs.
+FH = [0.4, 27.8];
+FRILL = [[0.8, 33.3], [1.5, 31.4], [2.5, 31.6], [3.9, 33.0], [3.6, 31.1], [5.7, 29.7], [4.4, 28.8], [4.4, 27.2], [5.8, 26.4],
+         [4.4, 25.6], [3.8, 24.0], [2.6, 22.6], [1.4, 23.8], [0.4, 24.0], [-1.6, 24.6], [-3.0, 26.4], [-3.1, 28.6], [-2.4, 30.4],
+         [-1.0, 31.3], [0.2, 31.4]];
+FRIB = [[0.8, 33.3], [3.9, 33.0], [5.7, 29.7], [5.8, 26.4], [2.6, 22.6]];
+WRc = [-12, 20]; WLc = [12, 20]; RW = 40;
 
 translate([0, 0, -FOOT]) creature();
