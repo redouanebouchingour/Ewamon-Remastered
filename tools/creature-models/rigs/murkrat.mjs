@@ -1,6 +1,7 @@
-// Murkrat's rig: a big charcoal rat crouched on its long hind feet, one clawed arm reaching forward, the other paw
-// held at its chest, so the quadruped template (the front "legs" are the arms); a cloud of smoke billowing off its
-// back on two joints that roll on their own. Numbers are scad/murkrat.scad's, authored in sheet z and dropped by G.
+// Murkrat's rig: a big charcoal rat crouched on its long hind feet in the game stance (body along Y, head straight
+// ahead, both clawed hands reaching a little forward under the chin, the tail trailing back along +Y), so the
+// quadruped template (the front "legs" are the arms); a cloud of smoke billowing along its back on two joints that
+// roll on their own. Numbers are scad/murkrat.scad's, authored in sheet z and dropped by G.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { any, blob, chain, ell, inFrame, limb, petal, pick, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
@@ -21,26 +22,29 @@ const RING = [0.26, 0.27, 0.3];
 const SMOKE = [0.17, 0.17, 0.21];
 const SMOKE_LT = [0.35, 0.38, 0.41];
 
-const HC = [-3.5, -13, 18.3];
-const HROT = [22, 0, -25];
+const HC = [0, -12.5, 18.3];
+const HROT = [22, 0, 0];
 const headF = subFrame(S(HC), HROT);
 const inHead = (test) => inFrame(headF, test);
 
-const TAIL = [[1.5, 11, 13], [5, 13.5, 9], [8, 11, 5.5], [8.6, 5, 4.6], [7.2, -2, 4.5], [4.2, -8, 4.5], [2.6, -10.2, 5.4]];
+const TAIL = [[0, 10.5, 13], [0.4, 13.8, 9.4], [0.8, 15.6, 5.6], [1.4, 19, 4.6], [2.4, 23.5, 4.5], [3.4, 27.5, 4.6], [3.8, 30, 5.4]];
+const ARM = [[4.3, -6, 15], [5, -10.5, 10.6], [4.8, -14.4, 9.8]];
+const HAND = [4.8, -15.2, 9.4];
+const mx = ([x, y, z]) => [-x, y, z];
 const TAIL_R = [1.4, 1.2, 1, 0.8, 0.65, 0.5, 0.3];
 const tail = ['tail1', 'tail2', 'tail3', 'tail4'];
 
-const eyeL = { side: 'L', at: [2.1, -3.5, 1.2], size: 1.6, yaw: 55, flat: 0.5, frame: headF };
+const eyeL = { side: 'L', at: [2.1, -3.5, 1.2], size: 1.6, yaw: 42, flat: 0.5, frame: headF };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FUR_DK });
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legFL', parent: 'root', at: S([4, -4, 16]) },
-  { name: 'legFR', parent: 'root', at: S([-4.5, -7, 14]) },
+  { name: 'legFL', parent: 'root', at: S(ARM[0]) },
+  { name: 'legFR', parent: 'root', at: S(mx(ARM[0])) },
   { name: 'legBL', parent: 'root', at: S([5, 0.5, 12]) },
   { name: 'legBR', parent: 'root', at: S([-5, 0.5, 12]) },
   { name: 'body', parent: 'root', at: S([0, 0, 12]) },
-  { name: 'head', parent: 'body', at: S([-1.8, -8.5, 17.8]) },
+  { name: 'head', parent: 'body', at: S([0, -8.5, 17.8]) },
   { name: 'earL', parent: 'head', at: headF.world([2.5, 1.4, 2.6]) },
   { name: 'earR', parent: 'head', at: headF.world([-2.5, 1.4, 2.6]) },
   { name: 'smoke1', parent: 'body', at: S([0, 3, 21]) },
@@ -51,27 +55,25 @@ const joints = [
 
 const claws = (p, d, r) => [-1, 0, 1].map((k) => spike([p[0] + 0.55 * k, p[1], p[2]], [d[0] * k, d[1], d[2]], r));
 const parts = [
-  ['body', sh(any(blob([[[6, 6, 6.5], [0, -5, 15]], [[7.5, 7.5, 8.5], [0, 4, 14.5]], [[6, 7, 4.5], [0, 0, 20]]]), limb([0, -4, 17.5], [-1.8, -8.5, 17.8], 5, 4.4)))],
+  ['body', sh(any(blob([[[6, 6, 6.5], [0, -5, 15]], [[7.5, 7.5, 8.5], [0, 4, 14.5]], [[6, 7, 4.5], [0, 0, 20]]]), limb([0, -4, 17.5], [0, -8.5, 17.8], 5, 4.4)))],
   ['head', inHead(any(blob([[[4.2, 4.4, 4.1], [0, 0, 0]], [[2.4, 3, 2], [0, -4.5, 0]], [[1.1, 1.3, 1], [0, -9, -0.2]]]), ell([0.85, 0.75, 0.75], [0, -9.9, -0.2]),
     blob([[[1.8, 2, 1], [0, -3.5, -2.6]], [[0.9, 1, 0.6], [0, -7.5, -2.7]]]), ell([1.4, 3, 0.8], [0, -5.6, -1.9]),
     limb([0.9, -8.2, -0.4], [4.6, -9.2, -0.4], 0.3), limb([-0.9, -8.2, -0.4], [-4.6, -9.2, -0.4], 0.3)))],
   ['earL', inHead(petal([2.3, 0.7, 2.4], [2.5, 1.4, 3.7], [0, 25, 35]))],
   ['earR', inHead(petal([2.3, 0.7, 2.4], [-2.5, 1.4, 3.7], [0, -25, -35]))],
-  ['legFR', sh(any(limb([-4.5, -7, 14], [-5.6, -12, 10.4], 1.9, 1.2), limb([-5.6, -12, 10.4], [-6.6, -18, 9.6], 1.2, 0.9), ell([1.1, 1.5, 0.8], [-6.8, -18.8, 9.2]),
-    ...claws([-6.8, -19.6, 9], [0.25, -1, -2.2], 0.36)))],
-  ['legFL', sh(any(limb([4, -4, 16], [4.4, -7, 10.6], 1.8, 1.2), limb([4.4, -7, 10.6], [3.2, -10.3, 12], 1.2, 0.9), ell([1, 1, 1.1], [3.1, -10.8, 11.6]),
-    ...claws([3.1, -11.3, 11], [0.15, -0.6, -2.4], 0.32)))],
+  ...[['legFL', (p) => p], ['legFR', mx]].map(([n, m]) => [n, sh(any(limb(m(ARM[0]), m(ARM[1]), 1.9, 1.2), limb(m(ARM[1]), m(ARM[2]), 1.2, 0.9),
+    ell([1.1, 1.5, 0.8], m(HAND)), ...claws(m([HAND[0], HAND[1] - 0.8, HAND[2] - 0.2]), [0.25, -1, -2.2], 0.36)))]),
   ['legBL', sh(any(ell([3.5, 5, 5.5], [5, 0.5, 12]), limb([5.3, 3, 8.5], [5.6, 7, 4.8], 1.7, 1), blob([[[1.1, 1.6, 0.8], [5.6, 6.5, 4.4]], [[1, 1.2, 0.6], [5.4, -2, 4.2]]]),
     ...claws([5.4, -2.9, 4.1], [0.2, -1.4, -0.3], 0.3)))],
-  ['legBR', sh(any(ell([3.5, 5, 5.5], [-5, 0.5, 12]), limb([-5, 0, 9], [-5, -1, 4.8], 1.7, 1), blob([[[1.2, 1.8, 0.8], [-5, -1, 4.4]], [[1, 1.2, 0.6], [-5, -8.5, 4.2]]]),
-    ...claws([-5, -9.4, 4.1], [0.2, -1.4, -0.3], 0.3)))],
+  ['legBR', sh(any(ell([3.5, 5, 5.5], [-5, 0.5, 12]), limb([-5.3, 3, 8.5], [-5.6, 7, 4.8], 1.7, 1), blob([[[1.1, 1.6, 0.8], [-5.6, 6.5, 4.4]], [[1, 1.2, 0.6], [-5.4, -2, 4.2]]]),
+    ...claws([-5.4, -2.9, 4.1], [0.2, -1.4, -0.3], 0.3)))],
   // links 0-1 (out of the rump and down) on tail1, then one link each, the last two on the tip
   ...chain(['tail1', 'tail1', 'tail2', 'tail3', 'tail4'], TAIL, TAIL_R).map(([n, t]) => [n, sh(t)]),
 ];
 
 function assign(c, rgb) {
   // the cloud (and its pale streaks): the top rolls on smoke2
-  if ((near(rgb, SMOKE, 0.02) || near(rgb, SMOKE_LT, 0.02)) && c[2] + G > 15) return c[2] + G > 28.5 ? 'smoke2' : 'smoke1';
+  if (near(rgb, SMOKE, 0.02) || near(rgb, SMOKE_LT, 0.02)) return c[2] + G > 28.5 ? 'smoke2' : 'smoke1';
   if (!isAny(rgb, [FUR, FUR_DK, EAR, CLAW, TAILC, RING], 0.02)) return 'head';   // eyes, nose, mouth, teeth, drool
   return pick(c, parts.map(([n, t]) => [n, t]));
 }

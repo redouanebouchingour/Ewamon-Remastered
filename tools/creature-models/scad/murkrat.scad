@@ -1,22 +1,28 @@
-// Murkrat: a big charcoal rat crouched side-on on its long hind feet, one clawed arm reaching forward, the other
-// paw held at its chest, acid-green eyes and green drool, a cloud of dark smoke billowing up off its back.
+// Murkrat: a big charcoal rat crouched on its long hind feet, both clawed hands held forward under the chin, acid-green
+// eyes and green drool, a cloud of dark smoke billowing up off its back.
+//
+// Game stance (2026-12-09): the art's look, not its pose. The art draws it side-on with the head turned to the
+// viewer, one arm reaching and the far foot stepped forward. Here the body runs along Y and faces -Y, the head looks
+// straight ahead (pitched down, both eyes), both arms reach a little forward with the claws hooked down (the art's
+// grab is left to the clips), the hind legs stand mirrored with both feet flat, the tail trails straight back along
+// +Y on the ground, and the smoke cloud, authored on the sheet, is laid along the body (sheet x runs front to back
+// along Y) and centred on x = 0 instead of standing in the picture plane.
 //
 // Checklist (front sheet; the art stands on a ground shadow, the feet line is sheet z 3.6 = scad z 0):
-//   head    : long wedge, cranium (-9.5, 17.5) r 4, snout down-left to the nose (-16.5, 12.8); turned 25 deg to its
-//             right and pitched 22 deg down. One round ear (-7.3, 19.5) r 2.1, dark inside.
-//   face    : near eye an angry dark almond (-11.2, 16.2) with a small acid-green iris; far eye a sliver at (-15.1, 16.7).
+//   head    : long wedge, cranium r 4 at sheet z 18.3, snout forward and down to the nose; pitched 22 deg down,
+//             straight ahead. Two round ears, dark inside.
+//   face    : angry dark almonds with a small acid-green iris, one each side of the head.
 //             Open mouth, jaw dropped; green drool strands from the near corner (-11.5, 13 -> 9) and (-13.2, 12 -> 10.8).
 //             Whiskers out past the nose to (-18.6, 13.5).
-//   arms    : far (-X) arm reaching forward under the chin, clawed hand (-17..-14, 7..10), claws hooked down;
-//             near (+X) paw held up at the chest (-3.3, 9..13), long claws hanging.
+//   arms    : mirrored, reaching a little forward and down under the chin, clawed hands at sheet z 9.4, claws
+//             hooked down.
 //   body    : big hunched pear, back top (0, 24.8), chest edge (-7, 12..20), rump edge (10, 8..17), belly z 6.
-//   hind    : near haunch a round thigh (4.5, 12) r 4, long foot flat on the ground heel (9, 5) to toes (3, 3.8);
-//             far hind leg dark under the belly (-7..-2, 6..12), foot forward (-9.6..-4, 4.2..6).
-//   tail    : bare, grey, ringed: from the rump (10, 12.5) down to (12, 5), then forward along the ground to (-2.5, 4).
+//   hind    : mirrored: a round thigh r 4, a long foot flat on the ground, heel behind, toes forward.
+//   tail    : bare, grey, ringed: from the rump down to the ground behind, then trailing back along +Y.
 //   smoke   : a cloud x -17..14, z 17..40 behind the rat: billows merged into one cloud, pale swirl
 //             streaks rising to the upper right; flame-like wisps on its right edge, a curling tongue at the top
 //             right (10, 40), a detached curl top left (-2, 37), dark wisps behind the head.
-//   back    : the same cloud from behind, the tail curling out to the side, both hind feet, the reaching arm.
+//   back    : the same cloud from behind, the tail trailing out behind, both hind feet.
 include <lib.scad>
 
 G = 3.6;   // the sheet's foot line: everything is authored in sheet z and dropped by G
@@ -35,8 +41,8 @@ smokeDk = [0.17, 0.17, 0.21];
 smokeLt = [0.35, 0.38, 0.41];
 
 // the head's frame: cranium centre, yaw towards its right, pitch down
-HC = [-3.5, -13, 18.3];
-HROT = [22, 0, -25];
+HC = [0, -12.5, 18.3];
+HROT = [22, 0, 0];
 function rx(a, p) = [p[0], p[1] * cos(a) - p[2] * sin(a), p[1] * sin(a) + p[2] * cos(a)];
 function rz(a, p) = [p[0] * cos(a) - p[1] * sin(a), p[0] * sin(a) + p[1] * cos(a), p[2]];
 function hw(p) = HC + rz(HROT[2], rx(HROT[0], p));
@@ -59,7 +65,7 @@ translate([0, 0, -G]) {
     // eyes: dark angry almonds with a small acid-green iris
     mirror_x() {
       eye([2.1, -3.5, 1.2], 1.6, iris = [0.8, 0.95, 0.2, GLOW], sclera = [0.04, 0.04, 0.05], pupil = [0.8, 0.95, 0.2, GLOW],
-          yaw = 55, flat = 0.5, lid = 0.32, lid_tilt = 22, lid_c = furDk, squint = 0.22);
+          yaw = 42, flat = 0.5, lid = 0.32, lid_tilt = 22, lid_c = furDk, squint = 0.22);
       // whiskers
       for (a = [-8, 8]) color(claw) translate([0.9, -8.2, -0.4]) rotate([a, 0, -15]) rotate([0, 90, 0]) cylinder(h = 4, r = 0.11, $fn = 5);
     }
@@ -74,49 +80,57 @@ translate([0, 0, -G]) {
   ell([0.5, 0.5, 0.65], [hw([0.8, -6.6, -2.4])[0], hw([0.8, -6.6, -2.4])[1], 9.2], drool);
   limb(hw([0.9, -8, -2]), [hw([0.9, -8, -2])[0], hw([0.9, -8, -2])[1], 10.8], 0.34, 0.28, drool);
 
-  // ---- arms
-  // far arm reaching forward under the chin, hand hooked down
-  chain([[-4.5, -7, 14], [-5.6, -12, 10.4], [-6.6, -18, 9.6]], [1.9, 1.2, 0.9], fur);
-  ell([1.1, 1.5, 0.8], [-6.8, -18.8, 9.2], fur);
-  for (k = [-1, 0, 1]) spike([-6.8 + 0.6 * k, -19.6, 9], [0.25 * k, -1, -2.2], 0.36, 0.05, claw);
-  // near paw held at the chest, claws hanging
-  chain([[4, -4, 16], [4.4, -7, 10.6], [3.2, -10.3, 12]], [1.8, 1.2, 0.9], fur);
-  ell([1, 1, 1.1], [3.1, -10.8, 11.6], fur);
-  for (k = [-1, 0, 1]) spike([3.1 + 0.55 * k, -11.3, 11], [0.15 * k, -0.6, -2.4], 0.32, 0.05, claw);
+  // ---- arms, mirrored: reaching a little forward under the chin, the hands hooked down
+  mirror_x() {
+    chain(ARM, [1.9, 1.2, 0.9], fur);
+    ell([1.1, 1.5, 0.8], HAND, fur);
+    for (k = [-1, 0, 1]) spike(HAND + [0.6 * k, -0.8, -0.2], [0.25 * k, -1, -2.2], 0.36, 0.05, claw);
+  }
 
-  // ---- hind legs: round thighs, long feet flat on the ground (the far one stepped forward)
-  ell([3.5, 5, 5.5], [5, 0.5, 12], fur);
-  limb([5.3, 3, 8.5], [5.6, 7, 4.8], 1.7, 1, fur);
-  blob([[[1.1, 1.6, 0.8], [5.6, 6.5, 4.4]], [[1, 1.2, 0.6], [5.4, -2, 4.2]]], fur);
-  for (k = [-1, 0, 1]) spike([5.4 + 0.55 * k, -2.9, 4.1], [0.2 * k, -1.4, -0.3], 0.3, 0.05, claw);
-  ell([3.5, 5, 5.5], [-5, 0.5, 12], fur);
-  limb([-5, 0, 9], [-5, -1, 4.8], 1.7, 1, furDk);
-  blob([[[1.2, 1.8, 0.8], [-5, -1, 4.4]], [[1, 1.2, 0.6], [-5, -8.5, 4.2]]], furDk);
-  for (k = [-1, 0, 1]) spike([-5 + 0.55 * k, -9.4, 4.1], [0.2 * k, -1.4, -0.3], 0.3, 0.05, claw);
+  // ---- hind legs, mirrored: round thighs, long feet flat on the ground, toes forward
+  mirror_x() {
+    ell([3.5, 5, 5.5], [5, 0.5, 12], fur);
+    limb([5.3, 3, 8.5], [5.6, 7, 4.8], 1.7, 1, fur);
+    blob([[[1.1, 1.6, 0.8], [5.6, 6.5, 4.4]], [[1, 1.2, 0.6], [5.4, -2, 4.2]]], fur);
+    for (k = [-1, 0, 1]) spike([5.4 + 0.55 * k, -2.9, 4.1], [0.2 * k, -1.4, -0.3], 0.3, 0.05, claw);
+  }
 
-  // ---- tail: bare and ringed, out behind the rump and forward along the ground
+  // ---- tail: bare and ringed, down off the rump and trailing back along the ground
   chain(TAIL, TAIL_R, tailC);
   for (i = [1 : len(TAIL) - 3]) for (t = [0.25, 0.75]) let(d = TAIL[i + 1] - TAIL[i], r = TAIL_R[i] + (TAIL_R[i + 1] - TAIL_R[i]) * t)
     color(ring) translate(TAIL[i] + d * t) rotate(_dir_rot(d)) cylinder(h = 0.35, r = r + 0.08, center = true, $fn = 10);
 
   // ---- smoke: soft billows merged by hulls into one rolling cloud, pale streaks laid flush on it, flame-like
-  // wisps licking off its edges
-  for (l = LINKS) pp(0) puffs([for (i = l) PUFFS[i]], smokeDk);
+  // wisps licking off its edges. Authored on the sheet (x across the picture, depth along y), laid along the back by
+  // cloudF(): the sheet's left (the art's front, behind the head) runs to -Y, its depth is spread across X
+  for (l = LINKS) cloudF() puffs(l, smokeDk);
   // the billowing top edge: round heads half sunk in the cloud
-  for (q = BUMPS) pp(0) color(smokeDk) translate([q[0], q[4], q[1]]) scale([q[2], q[2] * 0.75, q[3]]) sphere(1, $fn = 16);
+  for (i = [0 : len(BUMPS) - 1]) let(q = BUMPS[i]) cloudF() color(smokeDk) translate([q[0], LOBE * (i % 2 ? 1.1 : -1.1), q[1]]) scale([q[2], q[2], q[3]]) sphere(1, $fn = 14);
   color(smokeLt) intersection() {
-    union() for (l = LINKS) pp(0) puffs([for (i = l) PUFFS[i]], smokeLt, 0.3);
-    union() for (s = SWIRLS) pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) offset(r = 0.7) offset(delta = -0.7) polygon(s);
+    union() for (l = LINKS) cloudF() puffs(l, smokeLt, 0.3);
+    union() for (s = SWIRLS) cloudF() rotate([90, 0, 0]) linear_extrude(height = 120, center = true) offset(r = 0.7) offset(delta = -0.7) polygon(s);
   }
-  for (w = WISPS) pp(w[2]) tongue(w[0], w[1], smokeDk);
-  for (d = DOTS) pp(d[2]) ell([d[3], d[3] * 0.8, d[3]], [d[0], 0, d[1]], smokeDk);
+  // the wisps and loose puffs stand on alternate sides of the cloud
+  for (i = [0 : len(WISPS) - 1]) cloudF((i % 2 ? -1 : 1) * 3.4) tongue(WISPS[i][0], WISPS[i][1], smokeDk);
+  for (i = [0 : len(DOTS) - 1]) cloudF((i % 2 ? 1 : -1) * 6) ell([DOTS[i][3], DOTS[i][3] * 0.8, DOTS[i][3]], [DOTS[i][0], 0, DOTS[i][1]], smokeDk);
 }
 
-TAIL = [[1.5, 11, 13], [5, 13.5, 9], [8, 11, 5.5], [8.6, 5, 4.6], [7.2, -2, 4.5], [4.2, -8, 4.5], [2.6, -10.2, 5.4]];
+TAIL = [[0, 10.5, 13], [0.4, 13.8, 9.4], [0.8, 15.6, 5.6], [1.4, 19, 4.6], [2.4, 23.5, 4.5], [3.4, 27.5, 4.6], [3.8, 30, 5.4]];
 TAIL_R = [1.4, 1.2, 1, 0.8, 0.65, 0.5, 0.3];
 
-// billows: [sheet x, sheet z, radius across, radius up, depth behind the picture plane]; the cloud is about 0.75
-// as deep as it is wide
+// the arm (shoulder, elbow, wrist) and the hand, the +X one; mirror_x() makes the other
+ARM = [[4.3, -6, 15], [5, -10.5, 10.6], [4.8, -14.4, 9.8]];
+HAND = [4.8, -15.2, 9.4];
+
+// the cloud's frame: sheet x along Y (scaled CY, shifted back CB), the sheet's depth across X; `x` moves a part off
+// the centre line. The billows alternate LOBE either side of it, so the cloud rolls in lumps from every side
+CY = 0.8;
+CB = 4;
+LOBE = 2.4;
+module cloudF(x = 0) translate([x, CB, 0]) rotate([0, 0, 90]) scale([CY, 1, 1]) children();
+
+// billows: [sheet x, sheet z, radius across, radius up, depth behind the picture plane (unused now the cloud lies
+// along the back)]; the cloud is about 0.75 as deep as it is wide before cloudF() widens it
 PUFFS = [
   [-14, 21.5, 3, 3.4, 1],      // 0 behind the head
   [-11, 26, 2.8, 3, 1.5],      // 1
@@ -137,8 +151,8 @@ BUMPS = [
 ];
 // neighbours hulled together, so the billows merge without the crevices of a pile of balls
 LINKS = [[0, 1], [1, 2], [2, 3], [0, 4], [4, 5], [3, 7], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [6, 9], [1, 4], [3, 5]];
-module puffs(ps, c, grow = 0) {
-  color(c) hull() for (q = ps) translate([q[0], q[4], q[1]]) scale([q[2] + grow, q[2] * 0.75 + grow, q[3] + grow]) sphere(1, $fn = 20);
+module puffs(ids, c, grow = 0) {
+  color(c) hull() for (i = ids) let(q = PUFFS[i]) translate([q[0], LOBE * (i % 2 ? 1 : -1), q[1]]) scale([q[2] + grow, q[2] * 0.95 + grow, q[3] + grow]) sphere(1, $fn = 18);
 }
 // a flame-like tongue: flattened capsules tapering along the points (wide across the view, thin in depth)
 module tongue(pts, rs, c) {
