@@ -1,7 +1,7 @@
 // Grubolt: a grey-blue armoured pill-bug grub standing upright. Its back is a column of overlapping steel-blue plates
 // that fan round a curl (horizontal bands down the back, near-vertical strips over the top) and arch forward as a
-// hood over a pale grey side-on head with one beady black eye per side and little mandibles. A pale ribbed belly
-// with two pairs of small arms, one pair of stubby legs, and the rear end curling out to the creature's left into a
+// hood over a pale grey head with one beady black eye on each front corner and little mandibles. A pale ribbed belly
+// with two pairs of small arms, one pair of stubby legs, and the rear end trailing out behind into a
 // short plated roll with a striped drill bit pointing up.
 //
 // Checklist (front sheet, x = sheet x):
@@ -13,8 +13,9 @@
 //   arms           near pair at x -3..2 (z 17..23 and 10..17), far pair peeking at x -13..-9 (z 11..17)
 //   legs           near x 2..6, far x -7..-4, z 0..5
 //   tail roll      x 5..17, z 3..18 (blue plates, grey underside); drill x 11..18.5, z 13..24, banded grey
-// Pose: the plated curl and head are turned 30 degrees to the creature's right (the art is near side-on), the belly,
-// arms and legs face -Y. Back: horizontal plate bands z 5.5 / 11.5 / 18.5 / 25.5 / 33, head on the right, drill left.
+// Stance (game, not drawing): the art is near side-on; its horizontal is the body's Y. Shell, hood and head face -Y
+// straight ahead with both eyes, the belly, arms and legs face -Y, and the plated tail roll trails behind along +Y
+// with the drill pointing up and a little back. Back: horizontal plate bands z 5.5 / 11.5 / 18.5 / 25.5 / 33.
 include <lib.scad>
 
 plateC = [0.38, 0.47, 0.55];
@@ -31,13 +32,12 @@ drillC = [0.6, 0.62, 0.66];
 drillDark = [0.27, 0.29, 0.34];
 eyeC = [0.03, 0.03, 0.05];
 
-CURL = -30;              // the shell and head turn this far about Z towards the creature's right
-C = [-7, 21];            // the plates fan round this (y, z) point in the curl frame
+C = [-7, 21];            // the plates fan round this (y, z) point 
 SEAMS = [-100, -44, -28, -6, 17, 40, 66, 94, 190];
 
 module sph(r, p, fn = 40) { translate(p) scale(r) sphere(1, $fn = fn); }
 
-// The plated shell volume in the curl frame: the dorsal column (cut open at the front for the belly) and the hood.
+// The plated shell volume : the dorsal column (cut open at the front for the belly) and the hood.
 module shellVol(g = 0) {
   intersection() {
     hull() {
@@ -56,7 +56,7 @@ module wedge(a0, a1, gap = 0.3) {
     offset(delta = -gap) polygon(concat([[0, 0]], [for (a = [a0 : 6 : a1]) 45 * [cos(a), sin(a)]], [45 * [cos(a1), sin(a1)]]));
 }
 
-rotate([0, 0, CURL]) {
+{
   // Shell: dark core showing in the grooves, then each plate.
   color(seamC) shellVol(-0.6);
   for (i = [0 : len(SEAMS) - 2]) color(plateC) intersection() { shellVol(0); wedge(SEAMS[i], SEAMS[i + 1]); }
@@ -74,8 +74,8 @@ rotate([0, 0, CURL]) {
     translate([-10, -30, 25.2]) cube([20, 15.5, 0.55]);
   }
   mirror_x() {
-    // Beady black eyes on the sides of the head.
-    eye([3.9, -14.5, 28.3], 1.4, iris = eyeC, sclera = eyeC, pupil = eyeC, yaw = 70, shine = true);
+    // Beady black eyes on the front corners of the head, both looking ahead.
+    eye([3.7, -15.6, 28.4], 1.4, iris = eyeC, sclera = eyeC, pupil = eyeC, yaw = 48, shine = true);
     // Mandibles: little pale prongs under the mouth.
     chain([[1.4, -17.4, 24.6], [1.9, -18.3, 23], [1.2, -18.2, 21.4]], [0.65, 0.5, 0.25], fangC);
   }
@@ -105,21 +105,21 @@ mirror_x() {
   ell([1.7, 2.3, 1.1], [5.6, -4, 1.1], limbDark);
 }
 
-// Tail roll: the rear end curling out to the creature's left, plated on top, grey underneath.
-TAIL = [[[6.5, 5.5, 6], [5, 8, 8.5]], [[5.5, 5, 5.5], [9, 7.5, 10.5]], [[4.5, 4.2, 4.6], [12, 5, 12.5]]];
+// Tail roll: the rear end trailing out behind (+Y) and curling up, plated.
+TAIL = [[[6, 6.5, 6.5], [0, 11, 6.6]], [[5.4, 5.8, 6], [0, 16.8, 8.8]], [[4.6, 4.8, 5], [0, 21.8, 11.8]]];
 module tailVol(g = 0) { for (i = [0 : 2]) sph(TAIL[i][0] + [g, g, g], TAIL[i][1], 32); }
 color(plateC) tailVol();
 // Grooves between the roll's plates: thin slabs across the chain at each junction and through the big first plate.
-TG = [[TAIL[0][1] + [-1.5, 0, 0], [1, 0, 0.1]], [(TAIL[0][1] + TAIL[1][1]) / 2 + [0.6, 0, 0], TAIL[1][1] - TAIL[0][1]],
-      [(TAIL[1][1] + TAIL[2][1]) / 2 + [0.4, 0, 0], TAIL[2][1] - TAIL[1][1]]];
+TG = [[TAIL[0][1] + [0, 1.5, 0], [0, 1, 0.1]], [(TAIL[0][1] + TAIL[1][1]) / 2 + [0, 0.6, 0], TAIL[1][1] - TAIL[0][1]],
+      [(TAIL[1][1] + TAIL[2][1]) / 2 + [0, 0.4, 0], TAIL[2][1] - TAIL[1][1]]];
 color(seamC) intersection() {
   tailVol(0.2);
   for (t = TG) translate(t[0]) rotate(_dir_rot(t[1])) cylinder(h = 0.55, r = 12, center = true, $fn = 16);
 }
 
-// Drill bit: a banded cone from the end of the roll, pointing up and out.
-DB = [13, 5, 15.5];
-DT = [16.5, 6.5, 24];
+// Drill bit: a banded cone from the end of the roll, pointing up and a little back.
+DB = [0, 23, 15];
+DT = [0, 26.5, 25.5];
 translate(DB) rotate(_dir_rot(DT - DB)) {
   L = norm(DT - DB);
   for (k = [0 : 4]) color(k % 2 == 0 ? drillC : drillDark) translate([0, 0, k * L / 5 - 0.6])

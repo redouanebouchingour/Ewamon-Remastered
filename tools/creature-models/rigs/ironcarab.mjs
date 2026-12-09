@@ -1,25 +1,20 @@
-// Ironcarab's rig: a steel rhinoceros beetle drawn side-on, so the scad builds it in a body frame turned 25 degrees to
-// its right (YAW); every number here is scad/ironcarab.scad's, written in that frame and turned with B. The elytra,
-// belly, pronotum and its hooked horn are the body; the head carries the long snout horn, the short head horn, the
-// orange eyes (eyeKit lids) and the fang mandibles. Six thick jointed legs off the root, drawn mid-step (not mirrored).
+// Ironcarab's rig: a steel rhinoceros beetle drawn side-on, built in the game stance (body along Y facing -Y, nothing
+// turned); every number here is scad/ironcarab.scad's. The elytra, belly, pronotum and its hooked horn are the body;
+// the head carries the long snout horn, the short head horn, the orange eyes (eyeKit lids) and the fang mandibles.
+// Six thick jointed legs off the root: the scad's +X legs (L) and their mirrors (R).
 import { K, TAU, merge, rigDef, win } from './lib/anim.mjs';
 import { any, ell, limb, petal, spike } from './lib/biped.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { chainHit, closest, subFrame } from './lib/geo.mjs';
+import { chainHit, closest } from './lib/geo.mjs';
 import { insectClips } from './lib/insect.mjs';
 
 const DEG = Math.PI / 180;
-const VIEW = 30;
-const YAW = 25;
-const A = (VIEW + YAW) * DEG;
+const A = 55 * DEG;
 const Fb = (sx, sz, bx) => {
-  const by = (sx - Math.cos(A) * bx) / Math.sin(A);
-  const d = -Math.sin(A) * bx + Math.cos(A) * by;
-  return [bx, by, sz - 0.17 * d];
+  const by = sx / Math.sin(A);
+  return [bx, by, sz - 0.17 * Math.cos(A) * by];
 };
-const Fz = (sx, z, bx) => [bx, (sx - Math.cos(A) * bx) / Math.sin(A), z];
-const B = subFrame([0, 0, 0], [0, 0, -YAW]);
-const W = (p) => B.world(p);
+const Fz = (sx, z, bx) => [bx, sx / Math.sin(A), z];
 const mx = (p) => [-p[0], p[1], p[2]];
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
@@ -33,9 +28,9 @@ const PRO = [[10, 8.6, 10.2], Fb(-1.4, 26.8, 0)];
 const BELLY = [[9, 15, 5.5], Fb(9, 15.5, 0)];
 const HEAD = [[6, 6.2, 6], Fb(-7.2, 18.6, 0)];
 const JAW = [[4.2, 4.6, 3.6], Fb(-7.8, 14, 0)];
-const EYE_N = [0.932, -0.362];
+const EYE_N = [0.74, -0.672];
 const EYE = add(HEAD[1], [HEAD[0][0] * EYE_N[0] * 0.93, HEAD[0][1] * EYE_N[1] * 0.93, 0.3]);
-const EYE_YAW = 69;
+const EYE_YAW = 46;
 const HORN_L = [Fb(-9.4, 15.8, 0), Fb(-13.5, 19.4, 0), Fb(-17, 23.6, 0), Fb(-19.2, 28.5, 0), Fb(-20.3, 33.5, 0), Fb(-20.8, 38.4, 0)];
 const HORN_LR = [2.3, 2.2, 2.0, 1.75, 1.25, 0.2];
 const HORN_S = [Fb(-8.6, 22.5, 0), Fb(-10.6, 27.5, 0), Fb(-12, 31.5, 0), Fb(-12.6, 34.8, 0)];
@@ -46,15 +41,17 @@ const FANG = [Fb(-6, 14, 2.4), Fb(-6.2, 10.8, 2.8), Fb(-7.4, 8.4, 2.2)];
 const FANG_R = [1, 0.75, 0.12];
 const FANG2 = [Fb(-9, 13.6, 1.2), Fb(-9.3, 11, 1.4), Fb(-10.2, 9.2, 1)];
 const FANG2_R = [0.8, 0.6, 0.1];
-// [hip, knee, ankle, foot tip, r], the scad's LEGS in order.
-const LEGS = {
-  leg1L: [Fb(-3, 14.5, 5), Fb(-3.5, 11, 9), Fz(-1, 5, 10.5), Fz(0.5, 1.4, 11.5), 2.3],
-  leg1R: [Fb(-10, 15, -5), Fb(-13.5, 14, -8), Fz(-18.5, 6, -9.5), Fz(-23, 2.6, -10), 2.4],
-  leg2L: [Fb(5, 16, 7), Fb(7.5, 11.5, 10), Fz(6, 4, 10.5), Fz(4.5, 1.2, 11), 2.5],
-  leg2R: [Fb(9, 15, -7), Fb(13, 12, -10), Fz(14, 5, -11), Fz(14.5, 1.6, -12), 2.1],
-  leg3L: [Fb(13, 15, 7), Fb(16, 12, 10), Fz(16.5, 5, 10.5), Fz(17, 1.2, 11), 2.3],
-  leg3R: [Fb(17, 16, -7), Fb(21.5, 15, -10), Fz(23, 6, -11), Fz(24.5, 2.6, -12), 2.1],
-};
+// [hip, knee, ankle, foot tip, r], the scad's LEGS (+X side) and their mirrors.
+const LEGS_L = [
+  [Fb(-3, 14.5, 5), Fb(-4.5, 11.5, 10), Fz(-6, 5.5, 13), Fz(-8.5, 1.4, 14.5), 2.3],
+  [Fb(5, 16, 7), Fb(5.5, 12, 11.5), Fz(5.5, 5, 14.5), Fz(5.5, 1.2, 16.5), 2.5],
+  [Fb(13, 15, 7), Fb(15.5, 12, 10.5), Fz(17.5, 5.5, 13), Fz(20, 1.2, 14.5), 2.3],
+];
+const LEGS = {};
+LEGS_L.forEach((L, i) => {
+  LEGS[`leg${i + 1}L`] = L;
+  LEGS[`leg${i + 1}R`] = [...L.slice(0, 4).map((p) => [-p[0], p[1], p[2]]), L[4]];
+});
 
 const chainT = (pts, rs) => (c) => chainHit(c, pts, rs).d;
 // The scad's leg(hip, knee, ankle, tip, r), its two claws included.
@@ -88,23 +85,21 @@ const parts = [
   ['mandR', any(chainT(FANG.map(mx), FANG_R), chainT(FANG2.map(mx), FANG2_R))],
 ];
 
-const eyeL = { side: 'L', at: EYE, size: 1.35, yaw: EYE_YAW, flat: 0.55, frame: B };
+const eyeL = { side: 'L', at: EYE, size: 1.35, yaw: EYE_YAW, flat: 0.55 };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: BRONZE, lid: [1.3, 1.3, 1.2] });
 
-// Every joint rests in the body frame (rot -YAW), so a nod or a leg swing follows the beetle's own axes.
-const R0 = [0, 0, -YAW];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...Object.entries(LEGS).map(([n, L]) => ({ name: n, parent: 'root', at: W(L[0]), rot: R0 })),
-  { name: 'body', parent: 'root', at: W([0, 4, 14]), rot: R0 },
-  { name: 'head', parent: 'body', at: W(Fb(-4.5, 17.5, 0)), rot: R0 },
-  { name: 'mandL', parent: 'head', at: W(FANG[0]), rot: R0 },
-  { name: 'mandR', parent: 'head', at: W(mx(FANG[0])), rot: R0 },
+  ...Object.entries(LEGS).map(([n, L]) => ({ name: n, parent: 'root', at: L[0] })),
+  { name: 'body', parent: 'root', at: [0, 4, 14] },
+  { name: 'head', parent: 'body', at: Fb(-4.5, 17.5, 0) },
+  { name: 'mandL', parent: 'head', at: FANG[0] },
+  { name: 'mandR', parent: 'head', at: mx(FANG[0]) },
   ...face.joints,
 ];
 
 function assign(c) {
-  return closest(parts.map(([n, t]) => [n, t(B.local(c))]));
+  return closest(parts.map(([n, t]) => [n, t(c)]));
 }
 
 const base = insectClips({ face, stride: 14, lift: 12 });

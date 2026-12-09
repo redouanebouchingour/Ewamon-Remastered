@@ -1,4 +1,5 @@
-// Ironcarab: a steel rhinoceros beetle drawn side-on, head to the viewer's left.
+// Ironcarab: a steel rhinoceros beetle drawn side-on, head to the viewer's left. Built in the game stance: the body
+// runs along Y facing -Y, both eyes look ahead, the six legs are mirrored pairs.
 // Checklist (front sheet, height 40, feet on z 0):
 //  - shell: a big domed steel carapace, sheet x -10..24.5, z 16..38.5, highest at the front (z 38.5 at x 2..9),
 //    falling to the rear (24.5, 22). Two pieces: the pronotum (x -10..7, z 21..36.5), a lighter steel shield with a
@@ -9,14 +10,16 @@
 //    from the head top (-9, 23.5) to (-12.6, 34.6); a thick hooked horn rising off the pronotum (-4.5, 31) to the top
 //    (-8, 39.5) with its tip curling forward and down to (-12.4, 38). Dark blue-steel.
 //  - head: low under the pronotum lip, x -11..-2, z 13..24, a bronze skull-like cranium over a dark face. ONE small
-//    orange eye with a yellow core at (-5.5, 18.7) in a dark socket; the far eye is its mirror (hidden).
+//    orange eye with a yellow core at (-5.5, 18.7) in a dark socket; the far eye is its mirror, both on the front
+//    corners of the head so they look ahead.
 //    Pale grey fangs hang below the face (x -9..-5, z 9..15).
 //  - legs: six thick jointed legs, bronze-brown segments with dark joints and dark hooked feet with claws. Near front
 //    leg tucked under the head (0, 7); near middle leg straight down to (5.5, 1); near rear leg (16, 1); the far
 //    front leg reaches out past the head to the claws at (-24.7..-17, 3..5) (its top hidden behind the head), the far
 //    middle (14, 3) and the far rear leg reaching back to (23.5, 6).
 //  - underbody: dark segmented belly under the rim (z 12..21).
-//  - pose: side-on, so the whole body is yawed 25 degrees to its right (YAW) on top of the 30 degree view.
+//  - stance: the art's horizontal is the body's Y (head at -Y), nothing turned; the near legs are read off the art
+//    and mirrored (the far legs' drawn mid-step reach is left to the walk clip).
 include <lib.scad>
 
 steel = [0.31, 0.37, 0.43];
@@ -32,14 +35,12 @@ fangC = [0.62, 0.6, 0.54];
 eyeC = [0.97, 0.55, 0.12, NOGLOW];
 eyeCore = [1, 0.86, 0.38, GLOW];
 
-// The body is authored in its own frame (bx across, by along, the head towards -by) and turned YAW to its right.
-// Fb(sheet x, sheet z, bx) is the body-frame point that lands on that spot of the front sheet at the side offset bx
-// (the camera sees the body frame from VIEW + YAW and looks 10 degrees down: deeper points read 0.17 / unit higher).
-YAW = 25;
-A = VIEW + YAW;
-function Fb(sx, sz, bx) = let(by = (sx - cos(A) * bx) / sin(A), d = -sin(A) * bx + cos(A) * by) [bx, by, sz - 0.17 * d];
-// The same without the height correction: feet stand on z = 0.
-function Fz(sx, z, bx) = [bx, (sx - cos(A) * bx) / sin(A), z];
+// The side-on art's horizontal becomes the body's Y (head towards -Y), stretched 1 / sin(A) as the old 55 degree
+// read had it so the proportions stay. Fb(sheet x, sheet z, x) is the point at side offset x, with the 10 degree
+// camera's height correction on the centre line (deeper points read 0.17 / unit higher); Fz keeps z (feet on z 0).
+A = 55;
+function Fb(sx, sz, bx) = let(by = sx / sin(A)) [bx, by, sz - 0.17 * cos(A) * by];
+function Fz(sx, z, bx) = [bx, sx / sin(A), z];
 // A point on an ellipsoid's surface: azimuth from -by towards +bx, elevation up.
 function onEll(c, r, az, el) = c + [r[0] * cos(el) * sin(az), -r[1] * cos(el) * cos(az), r[2] * sin(el)];
 
@@ -51,10 +52,10 @@ PRO = [[10, 8.6, 10.2], Fb(-1.4, 26.8, 0)];
 BELLY = [[9, 15, 5.5], Fb(9, 15.5, 0)];
 HEAD = [[6, 6.2, 6], Fb(-7.2, 18.6, 0)];
 JAW = [[4.2, 4.6, 3.6], Fb(-7.8, 14, 0)];
-// The eye on the head's near flank, facing the viewer and a little forward.
-EYE_N = [0.932, -0.362];
+// The eye on the head's front corner, looking ahead and a little out (mirrored).
+EYE_N = [0.74, -0.672];
 EYE = HEAD[1] + [HEAD[0][0] * EYE_N[0] * 0.93, HEAD[0][1] * EYE_N[1] * 0.93, 0.3];
-EYE_YAW = 69;
+EYE_YAW = 46;
 // Horns (central): the long snout sickle, the short head horn, the hooked pronotum horn.
 HORN_L = [Fb(-9.4, 15.8, 0), Fb(-13.5, 19.4, 0), Fb(-17, 23.6, 0), Fb(-19.2, 28.5, 0), Fb(-20.3, 33.5, 0), Fb(-20.8, 38.4, 0)];
 HORN_LR = [2.3, 2.2, 2.0, 1.75, 1.25, 0.2];
@@ -67,14 +68,11 @@ FANG = [Fb(-6, 14, 2.4), Fb(-6.2, 10.8, 2.8), Fb(-7.4, 8.4, 2.2)];
 FANG_R = [1, 0.75, 0.12];
 FANG2 = [Fb(-9, 13.6, 1.2), Fb(-9.3, 11, 1.4), Fb(-10.2, 9.2, 1)];
 FANG2_R = [0.8, 0.6, 0.1];
-// Legs [hip, knee, ankle, foot tip, r]: L = near (+bx), R = far; not mirrored (drawn mid-step).
+// Legs [hip, knee, ankle, foot tip, r] on the +X side, mirrored: front, middle, rear.
 LEGS = [
-  [Fb(-3, 14.5, 5), Fb(-3.5, 11, 9), Fz(-1, 5, 10.5), Fz(0.5, 1.4, 11.5), 2.3],        // leg1L near front, under the head
-  [Fb(-10, 15, -5), Fb(-13.5, 14, -8), Fz(-18.5, 6, -9.5), Fz(-23, 2.6, -10), 2.4],     // leg1R far front, reaching out
-  [Fb(5, 16, 7), Fb(7.5, 11.5, 10), Fz(6, 4, 10.5), Fz(4.5, 1.2, 11), 2.5],             // leg2L near middle
-  [Fb(9, 15, -7), Fb(13, 12, -10), Fz(14, 5, -11), Fz(14.5, 1.6, -12), 2.1],            // leg2R far middle
-  [Fb(13, 15, 7), Fb(16, 12, 10), Fz(16.5, 5, 10.5), Fz(17, 1.2, 11), 2.3],             // leg3L near rear
-  [Fb(17, 16, -7), Fb(21.5, 15, -10), Fz(23, 6, -11), Fz(24.5, 2.6, -12), 2.1],         // leg3R far rear
+  [Fb(-3, 14.5, 5), Fb(-4.5, 11.5, 10), Fz(-6, 5.5, 13), Fz(-8.5, 1.4, 14.5), 2.3],   // leg1: front, splayed forward
+  [Fb(5, 16, 7), Fb(5.5, 12, 11.5), Fz(5.5, 5, 14.5), Fz(5.5, 1.2, 16.5), 2.5],       // leg2: middle, splayed out
+  [Fb(13, 15, 7), Fb(15.5, 12, 10.5), Fz(17.5, 5.5, 13), Fz(20, 1.2, 14.5), 2.3],     // leg3: rear, reaching back
 ];
 
 module elyVol(g = 0) hull() {
@@ -96,7 +94,7 @@ module leg(hip, knee, ankle, tip, r) {
   for (s = [-1, 1]) spike(tip, d / norm(d) * 1.1 + side * s * 0.9 + [0, 0, -0.9], r * 0.38, 0.05, bronzeDark);
 }
 
-rotate([0, 0, -YAW]) {
+{
   // ---- Underbody: a dark belly with bronze segment ribs.
   ell(BELLY[0], BELLY[1], under);
   for (k = [0 : 2]) color(bronzeDark) intersection() {
@@ -156,5 +154,5 @@ rotate([0, 0, -YAW]) {
   }
 
   // ---- Legs.
-  for (L = LEGS) leg(L[0], L[1], L[2], L[3], L[4]);
+  mirror_x() for (L = LEGS) leg(L[0], L[1], L[2], L[3], L[4]);
 }
