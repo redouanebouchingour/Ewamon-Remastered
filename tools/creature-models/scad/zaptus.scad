@@ -1,67 +1,95 @@
-// Zaptus: a purple egg-shaped bulb with cream patches, big cyan eyes, stubby flipper arms and a dark wick on its
-// crown that spits a pale blue spark.
+// Zaptus: a purple electric bulb. Checklist (front sheet, art x):
+//  - body: a purple egg, wider low, x -11.2..11.2 at z 13, z 2.2..28.7, on two stubby dark purple feet (x -5..-2 and
+//    -0.5..3, z 0..3.5); a flipper arm each side, the far one x -14.6..-10 z 9.5..14.5, the near one x 10..14.6
+//    z 8..12.5, both drooping outwards.
+//  - face, turned a little to the viewer's right: two big upright oval eyes, a navy rim round a cyan iris with a pale
+//    centre, no shine; the far eye x -9.2..-5.4 z 14.6..20.9 (foreshortened), the near one x -0.4..5.4 z 14.2..20.9.
+//    A tiny dark mouth dot at (-3.8, 13.3).
+//  - cream markings (traced outlines laid flush on the body): a big crescent over the belly x -7.8..5 z 3.3..10.9, a
+//    leaf on the forehead (-4.1..-0.7, 20.1..25.7), one on the near cheek (2.2..6.5, 8.3..12.2), a small one at the far
+//    edge (-10..-7.6, 9.2..12.5).
+//  - crown: a dark purple tuft (x -3.5..2.5, z 28..31.5) with a horn curling up and right to (2, 36.5).
+//  - lightning: a pale blue zigzag bolt floating up-right of the tuft (x 9..12.4, z 33..38), a thin grey-blue squiggle
+//    over the horn (3.5..7.2, 36.8..40) and two specks (8.5, 32), (8, 30).
+//  - back: a big cream flame mark low on the back, a cream spot beside it, a lilac sheen on the upper back.
 include <lib.scad>
 
-body = [0.4, 0.27, 0.62];
-bodyHi = [0.52, 0.4, 0.75];
-dark = [0.24, 0.15, 0.4];
-cream = [0.93, 0.86, 0.62];
-cyan = [0.35, 0.9, 0.85];
-spark = [0.72, 0.82, 1];
-sparkCore = [0.92, 0.96, 1];
+bodyC = [0.41, 0.28, 0.6];
+footC = [0.3, 0.17, 0.46];
+tuftC = [0.24, 0.15, 0.35];
+tuftLt = [0.33, 0.22, 0.5];
+cream = [0.92, 0.87, 0.72];
+creamDk = [0.81, 0.75, 0.6];
+sheen = [0.55, 0.45, 0.69];
+rimC = [0.12, 0.27, 0.44];
+irisC = [0.39, 0.83, 0.78, NOGLOW];
+irisLt = [0.6, 0.95, 0.92, NOGLOW];
+mouthC = [0.2, 0.12, 0.3];
+bolt = [0.67, 0.77, 0.92, NOGLOW];
+boltDk = [0.55, 0.62, 0.75];
 
-// Egg body.
-color(body) translate([0, 0, 15]) scale([11, 10, 13]) sphere(1, $fn = 40);
-// Sheen on the upper back.
-color(bodyHi) translate([-3, 6, 22]) scale([4, 2.5, 3.5]) sphere(1, $fn = 18);
+// ---- Body: an egg on a lathe ----
+PROF = [[4.5, 2.4], [7.5, 3.8], [9.6, 6.4], [10.8, 9.5], [11.2, 13], [11, 16.5], [10.3, 20], [9.1, 23.5], [7.3, 26.2],
+        [4.6, 28], [0.01, 28.8]];
+module body(g = 0) { lathe(concat([[0.01, 2.1]], [for (p = PROF) [p[0] + g, p[1]]]), bodyC, 48); }
+body();
+function rAt(z) = lookup(z, [for (p = PROF) [p[1], p[0]]]);
+function surf(az, z, d = 0) = let(r = rAt(z) + d) [r * sin(az), -r * cos(az), z];
 
-// Surface decal: a flattened ellipsoid sitting on the egg surface at (azimuth, elevation), azimuth 0 = front.
-module decal(az, el, r, c, rot = 0) {
-  q = [cos(el) * sin(az), -cos(el) * cos(az), sin(el)];
-  p = [11 * q[0], 10 * q[1], 15 + 13 * q[2]];
-  n = [q[0] / 11, q[1] / 10, q[2] / 13];
-  color(c) intersection() {
-    translate([0, 0, 15]) scale([11.15, 10.15, 13.15]) sphere(1, $fn = 40);
-    translate(p) rotate(_dir_rot(n)) rotate([0, 0, rot]) scale([r[0], r[1], 3]) sphere(1, $fn = 18);
-  }
+// ---- Markings: the art's traced outlines laid flush on the body ----
+module front() { intersection() { pp(0) translate([-60, -100, -10]) cube([120, 98, 60]); translate([-60, -100, -10]) cube([120, 100, 60]); } }
+// The preview's back camera looks from 210 degrees: the back art's outlines line up in this frame.
+module bk() { rotate([0, 0, 180 + VIEW]) children(); }
+module back() { intersection() { bk() translate([-60, -100, -10]) cube([120, 97, 60]); translate([-60, 2.5, -10]) cube([120, 100, 60]); } }
+module prismBack(pts) { bk() rotate([90, 0, 0]) linear_extrude(height = 120, center = true) offset(r = 0.4) polygon(pts); }
+// prism() grown by the ink line the traced outlines run inside
+module prismG(pts) { pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) offset(r = 0.4) polygon(pts); }
+module mark(c, g = 0.15) { color(c) intersection() { body(g); children(); } }
+// belly crescent (its lower half a shade darker), forehead leaf, near cheek leaf, far edge spot
+mark(cream) intersection() { front(); prismG([[-4.1, 10.3], [-1.5, 8.6], [-0.2, 6.6], [3.7, 4.6], [3.9, 3.8], [5, 3.8], [3.5, 3.3],
+  [-2.8, 3.3], [-5.4, 4.9], [-6.5, 4.6], [-7, 5.1], [-6.5, 5.7], [-7.8, 6.1], [-5.9, 7.4], [-5.2, 9.4], [-4.3, 10.1]]); }
+mark(cream, 0.2) intersection() { front(); prismG([[-4.4, 10.9], [-3.1, 10.9], [-2, 9.9], [1.3, 6.1], [-0.2, 6.8], [-1.3, 8.6],
+  [-3.5, 10.5], [-5.4, 9.4], [-6.5, 7.4], [-5.5, 9.9], [-4.6, 10.7]]); }
+mark(cream) intersection() { front(); prismG([[-2.2, 25.7], [-1.3, 25.5], [-0.5, 24.2], [-0.5, 22.5], [-3, 19.9], [-4.3, 20.9],
+  [-4.3, 23.6], [-2.4, 25.5]]); }
+mark(cream) intersection() { front(); prismG([[5.2, 12.4], [6.7, 12.1], [6.6, 10.5], [5, 8.6], [2, 8.1], [2, 9.8], [3.5, 10.4],
+  [5, 12.1]]); }
+mark(cream) intersection() { front(); prismG([[-9.4, 12.7], [-7.8, 11.1], [-7.4, 9], [-8.9, 9.4], [-10.2, 10.5], [-9.7, 12.4]]); }
+// back: the big flame mark, the spot beside it and the lilac sheen
+mark(cream) intersection() { back(); prismBack([[-6.7, 15.6], [-5.4, 15.6], [-2.3, 13.4], [-2.6, 11.7], [-4.5, 11], [-3.9, 8.4],
+  [0.1, 4.5], [1.8, 4.3], [2.9, 3.4], [1.1, 2.8], [-2.6, 2.8], [-7.8, 4.5], [-8.8, 6.3], [-8.8, 7.1], [-7.8, 8.8], [-7.6, 10.8],
+  [-7.8, 12.3], [-9.3, 13.6], [-9.3, 14.3], [-6.9, 15.4]]); }
+mark(cream) intersection() { back(); prismBack([[2.5, 12.7], [4, 12.7], [4, 10.4], [3.3, 8.8], [2.2, 7.8], [0.3, 7.8], [0.1, 10.2]]); }
+mark(sheen) intersection() { back(); prismBack([for (a = [0 : 30 : 330]) [-5 + 3.4 * cos(a) - 0.8 * sin(a), 22 + 3.2 * sin(a)]]); }
+
+// ---- Face ----
+// [azimuth, z, half-width, half-height]
+for (e = [[43, 17.6, 2.95, 3.4], [-12, 17.8, 2.95, 3.4]]) translate(surf(e[0], e[1], -0.25)) rotate([0, 0, e[0]]) {
+  color(rimC) scale([e[2], 0.7, e[3]]) sphere(1, $fn = 28);
+  color(irisC) translate([0, -0.25, 0]) scale([e[2] - 0.5, 0.7, e[3] - 0.5]) sphere(1, $fn = 28);
+  color(irisLt) translate([0, -0.45, -0.1]) scale([e[2] * 0.42, 0.6, e[3] * 0.42]) sphere(1, $fn = 18);
 }
-// Cream belly crescent (front) and spots.
-decal(0, -50, [8, 3.6], cream);
-mirror_x() decal(40, -12, [2.6, 1.4], cream, 30);
-decal(-8, 48, [1.4, 2.6], cream, 10);
-decal(25, 50, [1.2, 2], cream, 30);
-// Back: a big cream flame mark and a spot.
-decal(180, -20, [3.4, 7], cream);
-decal(140, -25, [1.6, 2.6], cream, 30);
-decal(210, 10, [1.6, 2.4], cream, -20);
+color(mouthC) translate(surf(10, 13.3, -0.1)) rotate([0, 0, 10]) scale([0.6, 0.35, 0.4]) sphere(1, $fn = 10);
 
-// Big round cyan eyes with dark rims.
+// ---- Flippers and feet ----
 mirror_x() {
-  q = [cos(12) * sin(24), -cos(12) * cos(24), sin(12)];
-  translate([11 * q[0], 10 * q[1], 15 + 13 * q[2]]) rotate([0, 0, 24]) scale(1.15) {
-    color(dark) scale([2.9, 0.8, 3.1]) sphere(1, $fn = 20);
-    color(cyan) translate([0, -0.4, 0]) scale([2.3, 0.8, 2.5]) sphere(1, $fn = 20);
-    color([0.6, 1, 0.95]) translate([0, -0.75, 0]) scale([1.2, 0.6, 1.3]) sphere(1, $fn = 14);
-    color("white") translate([0.7, -1, 0.9]) sphere(0.5, $fn = 10);
-  }
-}
-// Tiny mouth.
-color(dark) translate([0, -10, 12.2]) sphere(0.45, $fn = 10);
-
-// Flipper arms and stubby feet.
-mirror_x() {
-  petal([4, 2.2, 1.8], [11, -1, 12], [0, -25, -10], body);
-  ell([2.6, 2.8, 2.2], [5, -2.5, 1.8], dark);
+  color(bodyC) translate([11.6, -0.5, 11.8]) rotate([0, 26, -8]) scale([4.5, 1.8, 2.3]) sphere(1, $fn = 22);
+  color(footC) translate([2.7, -1.6, 1.9]) scale([2.1, 2.5, 1.9]) sphere(1, $fn = 20);
 }
 
-// Wick: a dark curling tuft on the crown.
-blob([[[3.6, 3.4, 2], [0, 0.5, 27.5]], [[2.2, 2, 1.6], [0.6, 0.5, 30]]], dark);
-chain([[0.6, 0.5, 30], [1.6, 0.3, 32.5], [3.5, -0.5, 33.5]], [2, 1.5, 0.7], dark);
-ell([1.6, 1.4, 2.2], [-1.8, 0.8, 30], dark);
-ell([1.4, 1.4, 1.8], [2.2, 1.2, 29.6], dark);
+// ---- Crown tuft with its curling horn ----
+color(tuftC) hull() {
+  translate([0, 0.4, 28.4]) scale([3.2, 3, 1.6]) sphere(1, $fn = 20);
+  translate([0.2, 0.4, 30.2]) scale([2.2, 2, 1.4]) sphere(1, $fn = 18);
+  translate([-2.4, 0.5, 30.4]) scale([1.4, 1.3, 1.5]) sphere(1, $fn = 16);
+  translate([2.3, 0.6, 29.8]) scale([1.2, 1.1, 1.2]) sphere(1, $fn = 14);
+}
+chain([[0.2, 0.4, 30.2], [0.9, 0.3, 32.6], [1.9, 0.1, 34.6], [2.8, 0, 36.3]], [2.2, 1.6, 1, 0.55], tuftC, $fn = 16);
+color(tuftLt) translate([0.6, -0.9, 32.2]) rotate([0, 18, 0]) scale([0.9, 0.9, 1.6]) sphere(1, $fn = 14);
 
-// Lightning: a zigzag of pale blue capsules leaping from the wick tip.
-chain([[3.5, -0.5, 33.5], [5.5, -0.5, 36], [4.2, -0.5, 37.5], [6.5, -0.5, 40], [5.8, -0.5, 41.5], [8, -0.5, 43]],
-      [0.9, 0.7, 0.7, 0.55, 0.5, 0.25], spark);
-ell([1.4, 1.2, 1.4], [3.6, -0.5, 33.8], sparkCore);
-chain([[-1, 0, 35], [-2.5, 0, 37], [-1.5, 0, 38], [-3, 0, 39.5]], [0.45, 0.4, 0.35, 0.2], spark);
+// ---- Lightning: a thick zigzag bolt floating beside the crown, a thin squiggle over the horn, two specks ----
+function F(sx, z) = fromSheet(sx, z, 0);
+chain([F(5.6, 30.6), F(7.6, 31.6), F(9.4, 33.4), F(9.7, 36.3), F(12.2, 37.7)], [0.45, 0.6, 0.8, 0.8, 0.55], bolt, $fn = 14);
+chain([F(3.6, 37.1), F(5, 38.6), F(6.2, 38.6), F(7.1, 39.7)], [0.32, 0.32, 0.3, 0.25], boltDk, $fn = 10);
+color(boltDk) translate(F(8.8, 31.9)) rotate([0, 40, 30]) scale([0.5, 0.35, 0.25]) sphere(1, $fn = 10);
+color(boltDk) translate(F(7.9, 30)) rotate([0, -15, 30]) scale([0.6, 0.35, 0.25]) sphere(1, $fn = 10);

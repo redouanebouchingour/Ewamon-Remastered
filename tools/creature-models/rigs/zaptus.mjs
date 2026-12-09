@@ -1,44 +1,61 @@
-// Zaptus's rig: a purple egg on two stubby feet (the egg is the head too), flipper arms, a dark wick on the crown that
-// spits two sparks. It hops instead of walking. Numbers are scad/zaptus.scad's.
+// Zaptus's rig: a purple egg on two stubby feet (the egg is the head too), drooping flipper arms, a dark tuft with a
+// curling horn on the crown and the lightning beside it (`spark`: the zigzag bolt and the specks, `spark2`: the thin
+// squiggle over the horn). Big painted-on oval eyes get eyeKit lids. It hops instead of walking. Numbers are
+// scad/zaptus.scad's (sprite-match rebuild).
 import { K, TAU, both, hash, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, limb, pick } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { ellD, fold, isAny, near, petalD, side } from './lib/geo.mjs';
+import { bipedClips } from './lib/biped.mjs';
+import { blinks, eyeKit } from './lib/face.mjs';
+import { fold, isAny, near, petalD, side } from './lib/geo.mjs';
 
-const BODY = [0.4, 0.27, 0.62];
-const DARK = [0.24, 0.15, 0.4];
-const SPARK = [[0.72, 0.82, 1], [0.92, 0.96, 1]];
+const BODY = [0.41, 0.28, 0.6];
+const FOOT = [0.3, 0.17, 0.46];
+const TUFT = [[0.24, 0.15, 0.35], [0.33, 0.22, 0.5]];
+const BOLT = [0.67, 0.77, 0.92];
+const BOLT_DK = [0.55, 0.62, 0.75];
 
-// the eye sits on the egg at azimuth 24, elevation 12 (scad), scaled 1.15
-const eyeL = { side: 'L', at: [4.38, -8.94, 17.7], size: 2.7, yaw: 24, flat: 0.3 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: BODY });
+// the lathe profile [radius, z] of the egg
+const PROF = [[4.5, 2.4], [7.5, 3.8], [9.6, 6.4], [10.8, 9.5], [11.2, 13], [11, 16.5], [10.3, 20], [9.1, 23.5], [7.3, 26.2],
+  [4.6, 28], [0.01, 28.8]];
+const rAt = (z) => {
+  if (z <= PROF[0][1]) return PROF[0][0];
+  for (let i = 0; i < PROF.length - 1; i++) {
+    const [r0, z0] = PROF[i]; const [r1, z1] = PROF[i + 1];
+    if (z <= z1) return r0 + ((z - z0) / (z1 - z0)) * (r1 - r0);
+  }
+  return 0;
+};
+
+const face = eyeKit({
+  eyes: [
+    { side: 'L', at: [7.18, -7.7, 17.6], size: 2.6, yaw: 43, flat: 0.3 },
+    { side: 'R', at: [-2.18, -10.26, 17.8], size: 2.6, yaw: -12, flat: 0.3 },
+  ],
+  parent: 'body', skin: BODY,
+});
+const FLIP = { r: [4.5, 1.8, 2.3], p: [11.6, -0.5, 11.8], rot: [0, 26, -8] };
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [5, -2.5, 2.5] },
-  { name: 'legR', parent: 'root', at: [-5, -2.5, 2.5] },
+  { name: 'legL', parent: 'root', at: [2.7, -1.6, 2.4] },
+  { name: 'legR', parent: 'root', at: [-2.7, -1.6, 2.4] },
   { name: 'body', parent: 'root', at: [0, 0, 3] },
-  { name: 'armL', parent: 'body', at: [8, -1, 13.4] },
-  { name: 'armR', parent: 'body', at: [-8, -1, 13.4] },
-  { name: 'wick', parent: 'body', at: [0, 0.5, 27.5] },
-  { name: 'spark', parent: 'wick', at: [3.5, -0.5, 33.5] },
-  { name: 'spark2', parent: 'wick', at: [-1, 0, 35] },
+  { name: 'armL', parent: 'body', at: [8.4, -0.5, 12.8] },
+  { name: 'armR', parent: 'body', at: [-8.4, -0.5, 12.8] },
+  { name: 'wick', parent: 'body', at: [0, 0.4, 28.4] },
+  { name: 'spark', parent: 'wick', at: [6.47, 0, 30.6] },
+  { name: 'spark2', parent: 'wick', at: [4.16, 0, 37.1] },
   ...face.joints,
 ];
 
-const parts = [
-  ['body', ell([11, 10, 13], [0, 0, 15])],
-  ['arm*', (c) => petalD(c, [4, 2.2, 1.8], [11, -1, 12], [0, -25, -10])],
-  ['wick', any(blob([[[3.6, 3.4, 2], [0, 0.5, 27.5]], [[2.2, 2, 1.6], [0.6, 0.5, 30]]]), limb([0.6, 0.5, 30], [3.5, -0.5, 33.5], 2, 0.7),
-    ell([1.6, 1.4, 2.2], [-1.8, 0.8, 30]), ell([1.4, 1.4, 1.8], [2.2, 1.2, 29.6]))],
-];
-
 function assign(c, rgb) {
-  if (isAny(rgb, SPARK, 0.04)) return c[0] < 0.5 && c[2] > 34 ? 'spark2' : 'spark';
-  if (near(rgb, DARK, 0.03) && c[2] < 5) return `leg${side(c)}`;
-  if (near(rgb, BODY, 0.03) && ellD(fold(c), [11, 10, 13], [0, 0, 15]) > 1.02) return pick(c, parts);
-  if (c[2] > 26 && near(rgb, DARK, 0.03)) return 'wick';
-  return pick(c, parts.slice(0, 1));
+  if (near(rgb, BOLT, 0.03)) return 'spark';
+  if (near(rgb, BOLT_DK, 0.03)) return c[2] > 36 ? 'spark2' : 'spark';
+  if (near(rgb, FOOT, 0.03) && c[2] < 4.6) return `leg${side(c)}`;
+  if (isAny(rgb, TUFT, 0.03) && c[2] > 27) return 'wick';
+  if (near(rgb, BODY, 0.03) && Math.hypot(c[0], c[1]) > rAt(c[2]) + 0.05 && petalD(fold(c), FLIP.r, FLIP.p, FLIP.rot) < 1.2) {
+    return `arm${side(c)}`;
+  }
+  return 'body';
 }
 
 // the wick sways and the sparks crackle (scale flicker on a beat that closes the loop)
