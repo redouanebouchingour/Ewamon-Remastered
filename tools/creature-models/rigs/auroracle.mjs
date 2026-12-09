@@ -1,11 +1,11 @@
 // Auroracle's rig: an elegant crystal fox on four slim legs, a big ruff of crystal-feather plates (on the body), a fox
-// head turned to the viewer with calm almond eyes, tall splayed ears, a fan of nine curling crystal plumes (each on its
-// own joint off the body, so the fan sways out of phase, spreads and folds) and ice shards floating round it (their
-// own joint off the root). Numbers are scad/auroracle.scad's.
+// head looking straight ahead with calm almond eyes, tall splayed ears, a mirror-symmetric fan of nine curling crystal
+// plumes behind it (each on its own joint off the body, so the fan sways out of phase, spreads and folds) and ice
+// shards floating round it (their own joint off the root). Numbers are scad/auroracle.scad's (game stance 2026-12-09).
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, blob, ell, limb } from './lib/biped.mjs';
 import { eyeKit } from './lib/face.mjs';
-import { closest, ellD, isAny, near, subFrame } from './lib/geo.mjs';
+import { closest, ellD, isAny, near, subFrame, unrot } from './lib/geo.mjs';
 import { quadrupedClips } from './lib/quadruped.mjs';
 
 const FURS = [[0.50, 0.76, 0.93], [0.60, 0.82, 0.95], [0.30, 0.58, 0.84], [0.72, 0.89, 0.97], [0.85, 0.98, 0.99]];
@@ -22,7 +22,7 @@ const tuft = (p, d, w) => limb(p, add3(p, d), w * 0.7, 0.3);
 
 // ---- the head block: translate(HC) rotate([0, 0, HEAD_YAW]) scale(HS)
 const HC = [0, -14.5, 29.9];
-const HEAD_YAW = 14;
+const HEAD_YAW = 0;
 const HS = 1.2;
 const hf = subFrame(HC, [0, 0, HEAD_YAW], HS);
 const inHead = (test) => (c) => test(hf.local(c));
@@ -37,32 +37,34 @@ const eyes = [
 ];
 const face = eyeKit({ eyes, skin: HEAD_FUR, lid: [1.12, 1, 0.6] });
 
-// ---- the tails: the scad's TAILS ([sheet angle, sheet length, width]), YAWS and tailYaw / tailPitch / tailLen
+// ---- the tails: the scad's plume(t, sweep): translate(ROOT) rotate([FAN_TILT, 0, sweep]) rotate([0, -angle, 0]),
+// the +X plumes mirrored to -X, the middle one (angle 90) unswept and uncurled
 const ROOT = [0, 10.5, 18.5];
-const FAN_YAW = 50;
-const YAWS = [-22, 20, -8, 24, -18, 10, -24, 16, 0];
+const FAN_TILT = -30;
+const FAN_SWEEP = 25;
 const BEND = 0.32;
-const TAIL_ROLL = 10;
 const PT = [0.04, 0.36, 0.7, 0.9];
 const PW = [0.3, 0.5, 0.46, 0.28];
-const TAILS = [[78, 18, 11], [24, 24.5, 12], [3, 24.5, 12], [-12, 24, 12], [-26, 24, 12], [-39, 24.5, 12], [-54, 24, 11.5],
-  [-74, 21, 11], [-116, 15, 8]]
-  .map(([A, L, w], i) => {
-    const yaw = FAN_YAW + YAWS[i];
-    const proj = Math.cos(yaw * D) * 0.866 + Math.sin(yaw * D) * 0.5;
-    const pitch = Math.atan2(Math.sin(A * D), Math.cos(A * D) / proj) / D;
-    const len = L / Math.hypot(proj * Math.cos(pitch * D), Math.sin(pitch * D));
-    return { A, len, w, yaw, frame: subFrame(ROOT, [-TAIL_ROLL, -pitch, yaw]) };
-  });
+const PAIRS = [[-12, 21, 11, 1], [14, 24, 12, 1], [38, 24, 12, 1], [62, 22, 11.5, 1]];
+// s: the side (1 = +X, -1 = -X, 0 = the middle); the fan joint's rest rot is the plane's tilt and sweep
+const TAILS = [
+  ...PAIRS.flatMap(([A, len, w, b]) => [1, -1].map((s) => ({ A, len, w, b, s }))),
+  { A: 90, len: 19, w: 11, b: 0, s: 0 },
+].map((t) => ({ ...t, rot: [FAN_TILT, 0, t.s * FAN_SWEEP] }));
+// a point in plume t's own frame (the +X plume's, the -X ones mirrored first)
+const plumeLocal = (t, c) => {
+  const m = t.s < 0 ? [-c[0], c[1], c[2]] : c;
+  return unrot([0, -t.A, 0], unrot([FAN_TILT, 0, t.s === 0 ? 0 : FAN_SWEEP], [m[0] - ROOT[0], m[1] - ROOT[1], m[2] - ROOT[2]]));
+};
 const fans = TAILS.map((_, i) => `fan${i + 1}`);
-const sp = (L, t) => [L * t, 0, BEND * L * t * t];
+const sp = (L, t, b = 1) => [L * t, 0, b * BEND * L * t * t];
 
 // ---- the legs: the scad's LEGS ([hip, knee, foot])
 const LEGS = {
-  legFL: [[3.4, -8, 12.5], [3.8, -11.5, 7.2], [4.2, -16, 1.3]],
-  legFR: [[-3.4, -8, 12.5], [-4.4, -12.4, 7.4], [-5, -16.4, 1.3]],
-  legBL: [[3.6, 6.5, 12.5], [4.2, 11, 7.6], [4.6, 14.5, 1.3]],
-  legBR: [[-3.6, 6.5, 12.5], [-4, 5.4, 7.4], [-4.4, 3.6, 1.3]],
+  legFL: [[3.4, -8, 12.5], [3.9, -11.8, 7.3], [4.4, -15.6, 1.3]],
+  legFR: [[-3.4, -8, 12.5], [-3.9, -11.8, 7.3], [-4.4, -15.6, 1.3]],
+  legBL: [[3.6, 6.5, 12.5], [4.1, 9.2, 7.5], [4.4, 8.2, 1.3]],
+  legBR: [[-3.6, 6.5, 12.5], [-4.1, 9.2, 7.5], [-4.4, 8.2, 1.3]],
 };
 const legTest = ([hip, knee, foot]) => any(limb(hip, knee, 2.6, 1.9), limb(knee, add3(foot, [0, 0, 0.3]), 1.75, 1.4),
   ell([2.1, 2.7, 1.3], add3(foot, [0, -0.6, 0])),
@@ -75,7 +77,7 @@ const joints = [
   { name: 'head', parent: 'body', at: [0, -13.4, 24] },
   { name: 'earL', parent: 'head', at: hf.world([3.6, 1.4, 3]) },
   { name: 'earR', parent: 'head', at: hf.world([-3.6, 1.4, 3]) },
-  ...TAILS.map((t, i) => ({ name: fans[i], parent: 'body', at: ROOT, rot: [0, 0, t.yaw] })),
+  ...TAILS.map((t, i) => ({ name: fans[i], parent: 'body', at: ROOT, rot: t.rot })),
   { name: 'shards', parent: 'root', at: [0, 2, 0] },
   ...face.joints,
 ];
@@ -123,11 +125,17 @@ const bodyTest = any(
 );
 // a plume in its own frame: the spine stations and the flicked tip
 const tailTest = (t) => (c) => {
-  const p = t.frame.local(c);
-  const L = t.len; const w = t.w;
-  let d = Infinity;
-  for (let k = 0; k < PT.length; k++) d = Math.min(d, ellD(p, [L * 0.18, 2.8, PW[k] * w * 1.3], sp(L, PT[k])));
-  d = Math.min(d, ellD(p, [L * 0.12, 2.4, w * 0.35], add3(sp(L, 0.95), [0, 0, 0.3 * w])));
+  if (t.s !== 0 && Math.sign(c[0]) !== t.s) return Infinity;
+  const p = plumeLocal(t, c);
+  const L = t.len; const w = t.w; const b = t.b;
+  // the pillow round its spine: the half-width (PW over PT) and the depth at the point's station along the plume
+  const u = Math.max(0, Math.min(1, p[0] / L));
+  const hw = w * (u <= PT[0] ? PW[0] : u >= PT[3] ? PW[3] * (1 - (u - PT[3]) / (1 - PT[3])) + 0.06
+    : (() => { const k = u < PT[1] ? 0 : u < PT[2] ? 1 : 2; const f = (u - PT[k]) / (PT[k + 1] - PT[k]); return PW[k] + (PW[k + 1] - PW[k]) * f; })());
+  const c0 = sp(L, u, b);
+  const ex = p[0] < 0 ? -p[0] / 2.5 : p[0] > L ? (p[0] - L) / 2.5 : 0;
+  let d = Math.hypot((p[2] - c0[2] - 0.03 * w * b) / Math.max(hw, 0.6), p[1] / 2.6, ex);
+  d = Math.min(d, ellD(p, [L * 0.12, 2.4, w * 0.35], add3(sp(L, 0.95, b), [0, 0, 0.3 * w * b])));
   return d;
 };
 const legParts = Object.entries(LEGS).map(([name, l]) => [name, legTest(l)]);
@@ -145,12 +153,15 @@ function assign(c, rgb) {
   return 'head';   // the eyes and the nose
 }
 
-// the fan in each plume's own frame (local X along the plume's yaw): ry turns a plume within its plane (> 0 lowers
-// it), rz swings it out of it. `spread` opens the fan from its middle, `lift` raises every plume, `amp` / `cycles`
-// sway each plume a little later than the one above it.
+// the fan in each joint's frame (the fan plane is its local XZ): ry turns a plume within the plane (> 0 lowers a +X
+// plume, raises a -X one), rz swings it back and forth, rx tips the whole plane. `spread` opens the fan away from its
+// middle (the plumes drop outwards, mirrored), `lift` tips the fan up and back, `amp` / `cycles` sway each plume a
+// little later than the one above it, mirrored left and right.
 const fan = (u, { cycles = 1, amp = 1, spread = 0, lift = 0 } = {}) => Object.fromEntries(TAILS.map((t, i) => {
-  const out = Math.max(-1, Math.min(1, (t.A + 10) / 50));
-  return [fans[i], { r: [0, -lift - spread * out + 3 * amp * osc(u, cycles, -0.08 * i), 2.5 * amp * osc(u, cycles, 0.25 - 0.08 * i)] }];
+  const s = t.s || 1;
+  const out = t.s === 0 ? 0 : Math.min(1, (90 - t.A) / 50);
+  const k = Math.floor(i / 2);
+  return [fans[i], { r: [-0.5 * lift, s * (spread * out + 3 * amp * osc(u, cycles, -0.08 * k)), s * 2.5 * amp * osc(u, cycles, 0.25 - 0.08 * k)] }];
 }));
 // the shards drift up and down and turn slowly round the fox
 const drift = (u, amp = 1, cycles = 1) => ({ shards: { p: [0, 0, 0.8 * amp * osc(u, cycles)], r: [0, 0, 4 * amp * osc(u, cycles, 0.25)] } });

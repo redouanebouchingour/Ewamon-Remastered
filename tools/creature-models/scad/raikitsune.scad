@@ -3,11 +3,11 @@
 // held out in its right paw, black socks to the thighs, silver claws and a silver spiked bracer on the left forearm.
 //
 // Checklist (front sheet, 40 units tall, x = sheet x):
-// - Tails: nine, from the rump (sheet 1.75, 11.5), tips at (-23, 13.5) (-22.7, 29) (-19, 36) (-10.5, 39) (5, 40)
-//   (20, 34) (22.7, 26) (22.7, 11) and one cream-tipped tail curling down to (13, 4.5). Each broad (6 to 7 wide),
-//   orange with a lighter centre streak and a black (teal-sheened) tip over its last quarter. Built in the picture
-//   plane (pp) so the fan is face-on from the front and the back, as drawn; given depth (0.7 of the width).
-// - Head z 24..31, turned to the viewer's left: snout tip at (-5.3, 27), black nose, cream lower muzzle and cheeks,
+// - Tails: nine, from the rump, fanned behind it in a symmetric ring (game stance 2026-12-09: the sheet's fan stood in
+//   the picture plane, a diagonal from above; now it rises in the XZ plane behind the body, tips swept back along +Y).
+//   Tips at x +-22.4 z 12.5, +-22.3 z 27.5, +-18.8 z 35.5, +-10.3 z 38.6 and one straight up to z 40. Each broad (6 to
+//   7 wide), orange with a black (teal-sheened) tip over its last quarter; the art's one cream tip is the low +X tail.
+// - Head z 24..31, looking straight ahead (the art turns it to the viewer's left): black nose, cream lower muzzle and cheeks,
 //   a mouth line, fierce slanted cyan eyes (outer corner up) under an orange scowl, black rim. Ears tall and
 //   splayed (tips at about (-4.5, 36.5) and (3, 37)), black tips, pale inner.
 // - Scarf: a broad cyan wrap at z 20..25, a short flap to the left, two ribbons streaming right to x 12 (upper,
@@ -39,19 +39,19 @@ eyeW    = [0.62, 0.94, 0.94, NOGLOW];
 eyeI    = [0.08, 0.6, 0.85, NOGLOW];
 eyeP    = [0.03, 0.08, 0.2];
 
-// ---------------------------------------------------------------- tails (pp frame: x = sheet x, y = depth, z)
-RT = [1.75, 5.5, 11.5];
+// ---------------------------------------------------------------- tails (the scad frame, behind the rump)
+RT = [0, 4.5, 11.5];
 // tip x, tip z, half-width, bend, tip depth, cream tip
 TAILS = [
-  [-22.5, 13.5, 3.9, 1.2, 4.5, 0],
-  [-22.2, 29, 4.4, 1.8, 6, 0],
-  [-18.6, 36, 4.3, 1.2, 7.5, 0],
-  [-10.2, 38.6, 4.1, 1.0, 8.5, 0],
-  [5, 39.6, 4.0, -1.0, 9, 0],
-  [19.6, 33.6, 4.3, -1.2, 7.5, 0],
-  [22.2, 26, 4.4, -1.8, 6.5, 0],
-  [22.2, 11, 3.9, -1.2, 4.5, 0],
-  [12.8, 4.6, 3.0, -1.5, 3, 1],
+  [-22.4, 12.5, 3.9, 1.2, 4.5, 0],
+  [-22.3, 27.5, 4.4, 1.8, 6.5, 0],
+  [-18.8, 35.5, 4.3, 1.2, 9, 0],
+  [-10.3, 38.6, 4.1, 1.0, 11, 0],
+  [0, 40, 4.0, 0, 12, 0],
+  [10.3, 38.6, 4.1, -1.0, 11, 0],
+  [18.8, 35.5, 4.3, -1.2, 9, 0],
+  [22.3, 27.5, 4.4, -1.8, 6.5, 0],
+  [22.4, 12.5, 3.9, -1.2, 4.5, 1],
 ];
 TK = 0.7;
 function tL(t) = norm([t[0] - RT[0], t[1] - RT[2]]);
@@ -71,12 +71,10 @@ module zig(t, u0, u1, side, c, n = 6) {
     tP(t, u) + [nn[0] * a, side * (tR(t, u) * TK * 0.95 + 0.08), nn[1] * a]];
   chain(pts, [for (k = [0 : n]) k == n ? 0.08 : 0.22], c);
 }
-pp(0) {
-  for (t = TAILS) tail(t);
-  for (z = [[1, 0.3, 0.7], [2, 0.35, 0.72], [5, 0.3, 0.7], [6, 0.32, 0.72]]) zig(TAILS[z[0]], z[1], z[2], -1, boltPale);
-  for (z = [[0, 0.25, 0.75], [1, 0.3, 0.8], [3, 0.3, 0.75], [6, 0.25, 0.8], [7, 0.25, 0.75], [8, 0.2, 0.8], [5, 0.35, 0.8]])
-    zig(TAILS[z[0]], z[1], z[2], 1, boltCyan, 7);
-}
+for (t = TAILS) tail(t);
+for (z = [[1, 0.3, 0.7], [2, 0.35, 0.72], [6, 0.35, 0.72], [7, 0.3, 0.7]]) zig(TAILS[z[0]], z[1], z[2], -1, boltPale);
+for (z = [[0, 0.25, 0.75], [1, 0.3, 0.8], [3, 0.3, 0.75], [4, 0.3, 0.8], [5, 0.3, 0.75], [7, 0.3, 0.8], [8, 0.25, 0.75]])
+  zig(TAILS[z[0]], z[1], z[2], 1, boltCyan, 7);
 
 // ---------------------------------------------------------------- legs: crouched, wide, black socks
 mirror_x() {
@@ -96,7 +94,7 @@ torso();
 // cream belly strip
 color(cream) intersection() { torso(0.25); translate([-1.9, -10, 8.5]) cube([3.8, 8.2, 12.5]); }
 // neck
-ell([2.3, 2.2, 2.4], [0.5, -0.8, 24.5], fur);
+ell([2.3, 2.2, 2.4], [0, -0.8, 24.5], fur);
 // medallion with a swirl
 color(scarfDk) translate([-0.2, -3.25, 19.4]) rotate([80, 0, 0]) cylinder(h = 0.5, r = 1.2, center = true, $fn = 20);
 color(eyeW) translate([-0.2, -3.5, 19.45]) rotate([80, 0, 0]) cylinder(h = 0.3, r = 0.7, center = true, $fn = 16);
@@ -111,7 +109,8 @@ color(scarf) hull() {
 color(scarf) hull() { translate([-3.4, -2.6, 22.6]) scale([1, 0.6, 1.2]) sphere(1, $fn = 12); translate([-6.2, -3.6, 21.4]) scale([0.6, 0.4, 0.8]) sphere(1, $fn = 10); }
 RIB_UP = [[4.2, 24.2], [4.5, 25.6], [6, 29], [7.4, 30], [7, 28.3], [10.4, 27.5], [12, 26.5], [9.1, 24.4], [5.3, 23.6]];
 RIB_LO = [[4.6, 23.3], [7, 22.9], [8.5, 21.9], [11.5, 22.3], [14.1, 22.5], [15.4, 22], [16.7, 23.5], [17.1, 21.6], [18.1, 20.4], [16, 20.8], [15.4, 19.1], [15, 20.2], [13.3, 21.2], [11.8, 21.4], [8.9, 20.6], [5.2, 22.4]];
-pp(-2.2) { slab(RIB_UP, 1.4, scarf, inset = 0.8); slab(RIB_LO, 1.4, scarf, inset = 0.8); }
+// the two ribbons stream out to its left side and a little back (were stood in the picture plane)
+translate([0, -1.6, 0]) rotate([0, 0, 15]) { slab(RIB_UP, 1.4, scarf, inset = 0.8); slab(RIB_LO, 1.4, scarf, inset = 0.8); }
 
 // ---------------------------------------------------------------- arms
 // left (+X): hangs, black forearm with a silver spiked bracer
@@ -123,20 +122,21 @@ color(silver) hull() { translate([7.2, -1.0, 14.8]) scale([0.8, 1.0, 0.8]) spher
 spike([6.8, -0.9, 16.0], [0.6, 0.9, 4.2], 0.6, 0.05, silver);
 spike([7.6, -1.3, 13.4], [1.4, 0.6, 2.4], 0.45, 0.05, silver);
 // right (-X): out to the side, the orb cradled in its paw
-ORB = [-12.1, -8.1, 19.6];
-limb([-3.4, -0.4, 20.8], [-6.6, -4.2, 18.2], 1.5, 1.25, fur);
-limb([-6.6, -4.2, 18.2], [-9.4, -6.8, 17.2], 1.2, 1.0, black);
-ell([1.25, 1.25, 1.1], [-10.1, -7.4, 17.3], black);
-for (a = [-35, 0, 35]) let(q = [-10.1, -7.4, 17.3] + [-0.7, -0.7, 0] + [sin(a) * 0.6, -sin(a) * 0.6, 0]) spike(q, [-0.4, -0.4, 1.2], 0.28, 0.05, claw);
+// (held a little closer and more forward than the drawing's outstretched arm)
+ORB = [-10.3, -7.0, 19.2];
+limb([-3.4, -0.4, 20.8], [-6.2, -3.4, 17.8], 1.5, 1.25, fur);
+limb([-6.2, -3.4, 17.8], [-7.7, -5.8, 16.8], 1.2, 1.0, black);
+ell([1.25, 1.25, 1.1], [-8.3, -6.3, 16.9], black);
+for (a = [-35, 0, 35]) let(q = [-8.3, -6.3, 16.9] + [-0.7, -0.7, 0] + [sin(a) * 0.6, -sin(a) * 0.6, 0]) spike(q, [-0.4, -0.4, 1.2], 0.28, 0.05, claw);
 color(orbC) translate(ORB) sphere(3.0, $fn = 28);
 color(orbCore) translate(ORB + [0.2, -1.3, 0.2]) sphere(1.9, $fn = 20);
 // crackles round the orb
 for (a = [20 : 72 : 340]) let(d = [cos(a), 0.25, sin(a)], q = [-sin(a), 0, cos(a)])
   chain([ORB + d * 2.9, ORB + d * 3.9 + q * 0.6, ORB + d * 4.8 - q * 0.5, ORB + d * 5.9 + q * 0.3], [0.22, 0.2, 0.18, 0.06], boltPale);
 
-// ---------------------------------------------------------------- head (turned to its right, the viewer's left)
-H = [0.9, -1.2, 27.7];
-HY = -25;
+// ---------------------------------------------------------------- head (looking straight ahead along -Y)
+H = [0, -1.2, 27.7];
+HY = 0;
 HS = 1.28;
 translate(H) rotate([0, 0, HY]) scale(HS) {
   blob([[[3.3, 3.1, 2.9], [0, 0, 0.2]], [[2.4, 2.2, 2.0], [0, -1.6, -0.8]]], fur);

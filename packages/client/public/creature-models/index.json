@@ -60,7 +60,7 @@
     },
     "auroracle": {
       "url": "auroracle.rig.glb",
-      "bytes": 241280,
+      "bytes": 236144,
       "rig": true
     },
     "badlander": {
@@ -670,7 +670,7 @@
     },
     "raikitsune": {
       "url": "raikitsune.rig.glb",
-      "bytes": 222652,
+      "bytes": 222004,
       "rig": true
     },
     "rambull": {

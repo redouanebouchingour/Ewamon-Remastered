@@ -1,9 +1,10 @@
 // Auroracle, rebuilt from the measurement sheet (front height 40, feet z = 0): Blizzhowl's final form.
 //
 // Checklist (front sheet x, z; the art sits about 5 to the left of the scad's sheet x, art = sheet - 5):
-// - Body plan: an elegant sky-blue crystal fox striding towards the viewer's left, the head turned to look at the
-//   viewer, a huge mass of crystal-feather fur over the neck, chest and shoulders down to the front knees, and a fan
-//   of nine soft crystal plumes spread up, back and down behind it.
+// - Body plan: an elegant sky-blue crystal fox (the art strides to the viewer's left with the head turned to the
+//   viewer; game stance 2026-12-09: it stands square along Y, the head straight ahead), a huge mass of crystal-feather
+//   fur over the neck, chest and shoulders down to the front knees, and a fan of nine soft crystal plumes spread up and
+//   out behind it, mirror-symmetric (the art's fan is a side-on sheet to the viewer's right).
 // - Head: BIG (about a third of the height, as wide as the chest), x -17..-5, z 23..34 plus the ears: a wide skull,
 //   wide jowls, a pointed wedge muzzle angled down and to the viewer's left, a pale face, huge feathered cheek fur
 //   flaring out and down on both sides.
@@ -14,11 +15,10 @@
 //   far, (-3.8, 39.7) near. Crystal tufts on the crown between them.
 // - Mane: a big soft mass of layered petal plates, x -19..-3, z 8..27, round the neck and over the chest and the
 //   shoulders, hanging to the front knees; the body behind fluffy too.
-// - Legs: slim (about 2 units thick at the top), feathered at the top, darker blue paws; near front (-10.5, 2.5),
-//   far front reaching forward (-16, 0.5), far back (-6, 3.5), near back stretched back (6.5, 3).
-// - Tails: nine soft plumes from the rump (art 0, 20), pale icy blue to white with mid-blue edges, broad, rounded,
-//   each curling up at its tip like a flame. Tips: (6.4, 36.9) (17.8, 31.4) (19.1, 24.4) (19.2, 21) (19.3, 16)
-//   (20, 12) (18.5, 6) (11, 3.6) and one hanging down behind the near back leg (-1.6, 6).
+// - Legs: slim (about 2 units thick at the top), feathered at the top, darker blue paws; standing square (the art's
+//   stride, one leg reaching forward and one stretched back, is left to the walk clip).
+// - Tails: nine soft plumes from the rump, pale icy blue to white with mid-blue edges, broad, rounded, each curling up
+//   at its tip like a flame. Four mirrored pairs and one up the middle, in a fan plane tilted back, swept back.
 // - Ice shards: small faceted crystals floating round the head and the fan.
 // - Back: the fan radiating from the rump, the head above it.
 // - Glow: none (the sheet lists nothing glowing): the pale colours are NOGLOW.
@@ -76,10 +76,9 @@ module iceShard(p, s, tilt) {
   }
 }
 
-// ---- Head, in its own frame: centre HC, turned HEAD_YAW towards +X (the viewer), the muzzle still angled to the
-// viewer's left
+// ---- Head, in its own frame: centre HC, looking straight ahead (HEAD_YAW 0; the art turns it to the viewer)
 HC = [0, -14.5, 29.9];
-HEAD_YAW = 14;
+HEAD_YAW = 0;
 HS = 1.2;   // the head block's scale
 EYE = [2.15, -4.2, -1.67];
 EYE_SIZE = 1.33;
@@ -180,64 +179,59 @@ module leg(hip, knee, foot) {
   for (a = [30 : 120 : 270]) tuft(knee + [cos(a) * 1.4, sin(a) * 1.4, 1.6], [cos(a) * 0.7, sin(a) * 0.7, -2.8], 1.4, plume);
 }
 LEGS = [
-  [[3.4, -8, 12.5], [3.8, -11.5, 7.2], [4.2, -16, 1.3]],     // near front (+X)
-  [[-3.4, -8, 12.5], [-4.4, -12.4, 7.4], [-5, -16.4, 1.3]],  // far front, reaching forward
-  [[3.6, 6.5, 12.5], [4.2, 11, 7.6], [4.6, 14.5, 1.3]],      // near back, stretched back
-  [[-3.6, 6.5, 12.5], [-4, 5.4, 7.4], [-4.4, 3.6, 1.3]],     // far back, stepped under
+  [[3.4, -8, 12.5], [3.9, -11.8, 7.3], [4.4, -15.6, 1.3]],    // front left (+X)
+  [[-3.4, -8, 12.5], [-3.9, -11.8, 7.3], [-4.4, -15.6, 1.3]], // front right
+  [[3.6, 6.5, 12.5], [4.1, 9.2, 7.5], [4.4, 8.2, 1.3]],       // back left
+  [[-3.6, 6.5, 12.5], [-4.1, 9.2, 7.5], [-4.4, 8.2, 1.3]],    // back right
 ];
 for (l = LEGS) leg(l[0], l[1], l[2]);
 
-// ---- Tails: nine soft plumes radiating from the rump, each on its own direction: its horizontal part turned
-// FAN_YAW (from +X) plus its YAWS offset, so neighbours sit at different depths, pitched to the sheet angle.
+// ---- Tails: nine soft plumes radiating from the rump in one fan plane: the plane stands across X, tilted FAN_TILT
+// back about X, and each side is swept FAN_SWEEP back about Z. Plumes on the +X side are built and mirrored; the one
+// up the middle is not swept and does not curl (its curl would point sideways).
 TAIL_ROOT = [0, 10.5, 18.5];
-FAN_YAW = 50;
-YAWS = [-22, 20, -8, 24, -18, 10, -24, 16, 0];   // per-tail yaw offsets: a bushy 3D fan, not a flat one
-// [sheet angle (deg, 90 = up), sheet length, width]
-TAILS = [[78, 18, 11], [24, 24.5, 12], [3, 24.5, 12], [-12, 24, 12], [-26, 24, 12], [-39, 24.5, 12], [-54, 24, 11.5],
-  [-74, 21, 11], [-116, 15, 8]];
-function tailYaw(i) = FAN_YAW + YAWS[i];
-function tailProj(i) = cos(tailYaw(i)) * 0.866 + sin(tailYaw(i)) * 0.5;
-function tailPitch(i) = atan2(sin(TAILS[i][0]), cos(TAILS[i][0]) / tailProj(i));
-function tailLen(i) = TAILS[i][1] / norm([tailProj(i) * cos(tailPitch(i)), sin(tailPitch(i))]);
-// one plume along +X, curving up (+Z) towards a tip that curls up and back like a flame: a soft pillow about 3 deep
-// (Y), `w` wide (Z): a thin mid-blue edge, a pale icy body and a white centre.
+FAN_TILT = -30;
+FAN_SWEEP = 25;
+// [angle in the fan plane (deg from +X, 90 = up), length, width, curl]
+TAILS = [[-12, 21, 11, 1], [14, 24, 12, 1], [38, 24, 12, 1], [62, 22, 11.5, 1], [90, 19, 11, 0]];
+// one plume along +X, curving towards +Z (the fan's middle) to a tip that curls like a flame: a soft pillow about 3
+// deep (Y), `w` wide (Z): a thin mid-blue edge, a pale icy body and a white centre. `b` scales the curl.
 BEND = 0.32;
-TAIL_ROLL = 10;                // each plume rolled so its broad face looks a little up into the light
 PT = [0.04, 0.36, 0.7, 0.9];    // spine stations (share of the length)
 PW = [0.3, 0.5, 0.46, 0.28];    // half-widths there (share of w)
-function sp(L, t) = [L * t, 0, BEND * L * t * t];
-module tailShape(L, w) {
+function sp(L, t, b = 1) = [L * t, 0, b * BEND * L * t * t];
+module tailShape(L, w, b = 1) {
   // the mid-blue edge: a little wider and thinner than the pale body, so it shows only along the rims
   color(tailRim) for (k = [0 : 2]) hull() {
-    translate(sp(L, PT[k])) scale([L * 0.15, 1.7, PW[k] * w]) sphere(1, $fn = 12);
-    translate(sp(L, PT[k + 1])) scale([L * 0.15, 1.7, PW[k + 1] * w]) sphere(1, $fn = 12);
+    translate(sp(L, PT[k], b)) scale([L * 0.15, 1.7, PW[k] * w]) sphere(1, $fn = 12);
+    translate(sp(L, PT[k + 1], b)) scale([L * 0.15, 1.7, PW[k + 1] * w]) sphere(1, $fn = 12);
   }
   // the pale icy body, a soft round pillow
   color(tailPale) {
     for (k = [0 : 2]) hull() {
-      translate(sp(L, PT[k]) + [0, 0, 0.03 * w]) scale([L * 0.14, 2.4, 0.86 * PW[k] * w]) sphere(1, $fn = 16);
-      translate(sp(L, PT[k + 1]) + [0, 0, 0.03 * w]) scale([L * 0.14, 2.4, 0.86 * PW[k + 1] * w]) sphere(1, $fn = 16);
+      translate(sp(L, PT[k], b) + [0, 0, 0.03 * w * b]) scale([L * 0.14, 2.4, 0.86 * PW[k] * w]) sphere(1, $fn = 16);
+      translate(sp(L, PT[k + 1], b) + [0, 0, 0.03 * w * b]) scale([L * 0.14, 2.4, 0.86 * PW[k + 1] * w]) sphere(1, $fn = 16);
     }
     // the tip flicking up and back like a flame
     hull() {
-      translate(sp(L, 0.88) + [0, 0, 0.06 * w]) scale([L * 0.09, 1.9, 0.26 * w]) sphere(1, $fn = 12);
-      translate(sp(L, 0.98) + [0, 0, 0.44 * w]) scale([1.1, 1.1, 1.1]) sphere(1, $fn = 10);
+      translate(sp(L, 0.88, b) + [0, 0, 0.06 * w * b]) scale([L * 0.09, 1.9, 0.26 * w]) sphere(1, $fn = 12);
+      translate(sp(L, 0.98, b) + [0, 0, 0.44 * w * b]) scale([1.1, 1.1, 1.1]) sphere(1, $fn = 10);
     }
   }
   // the white centre
   color(tailWhite) hull() {
-    translate(sp(L, 0.36) + [0, 0, 0.06 * w]) scale([L * 0.12, 2.52, 0.16 * w]) sphere(1, $fn = 10);
-    translate(sp(L, 0.78) + [0, 0, 0.08 * w]) scale([L * 0.1, 2.3, 0.12 * w]) sphere(1, $fn = 10);
+    translate(sp(L, 0.36, b) + [0, 0, 0.06 * w * b]) scale([L * 0.12, 2.52, 0.16 * w]) sphere(1, $fn = 10);
+    translate(sp(L, 0.78, b) + [0, 0, 0.08 * w * b]) scale([L * 0.1, 2.3, 0.12 * w]) sphere(1, $fn = 10);
   }
 }
-for (i = [0 : len(TAILS) - 1])
-  translate(TAIL_ROOT) rotate([0, -tailPitch(i), tailYaw(i)]) rotate([-TAIL_ROLL, 0, 0]) tailShape(tailLen(i), TAILS[i][2]);
+module plume(t, sweep) translate(TAIL_ROOT) rotate([FAN_TILT, 0, sweep]) rotate([0, -t[0], 0]) tailShape(t[1], t[2], t[3]);
+for (t = TAILS) if (t[0] < 90) mirror_x() plume(t, FAN_SWEEP); else plume(t, 0);
 // the root of the fan
 ell([3.2, 3.2, 3.2], TAIL_ROOT, fur);
 
 // ---- Ice shards drifting round the head and the fan
-iceShard([6.4, -2, 35], 1.4, [10, 20, 0]);
-iceShard([8.2, 2, 37], 1.3, [-15, 10, 30]);
-iceShard([13.9, 14, 33.4], 1.5, [20, -10, 0]);
-iceShard([17.7, 20, 23.4], 1.2, [0, 25, 40]);
+iceShard([7.4, -10, 38], 1.4, [10, 20, 0]);
+iceShard([-8.2, -8, 39], 1.3, [-15, 10, 30]);
+iceShard([16.5, 20, 36], 1.5, [20, -10, 0]);
+iceShard([-17.7, 20, 31], 1.2, [0, 25, 40]);
 iceShard([-8.5, -18, 20.5], 0.9, [30, 0, 10]);
