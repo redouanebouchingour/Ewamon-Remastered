@@ -1,4 +1,5 @@
-// Serpyre: a green sea serpent rearing out of a coil on the ground.
+// Serpyre: a green sea serpent rearing out of a coil on the ground, built in the game stance (facing -Y, the art read
+// for its look, not its turned pose).
 // Checklist (front sheet, x / z):
 //   head   in profile facing the viewer's left: skull x -6..0 z 26..34, long blunt snout to x -12.5 (z 27..30.5)
 //   face   one red angry eye (x -6.6..-5.2, z 29.3..31.5, white glint at its front), a nostril at x -10 z 28.3,
@@ -31,63 +32,70 @@ claw = [0.8, 0.88, 0.94];
 ink = [0.03, 0.08, 0.09];
 red = [0.9, 0.16, 0.12, NOGLOW];
 
-// The head is built in its own frame (snout along -Y) and turned -55 deg so it shows in profile, as drawn.
-HEAD_P = [-2.54, -2, 29.5];
-HEAD_RZ = -55;
+// Game stance: the head faces -Y with both eyes, the upright body rises on x = 0 out of the front of a coil that rings
+// round under and behind it, the arms are mirrored and the finned tail rises off the back of the coil.
+HEAD_P = [0, -2, 29.5];
+HEAD_RZ = 0;
+EYE_YAW = 62;   // the eyes sit on the sides of the head, turned forward so both look ahead
 
-// ---- Coil: a ring of tail lying on the ground behind and right of the upright body.
-coil = [for (a = [-100 : 30 : 230]) [7.5 * cos(a) + 1.5, 6 * sin(a) + 2.5, 3.8 + 0.01 * (a + 100)]];
-coilR = [for (i = [0 : len(coil) - 1]) 3.8 - i * 0.1];
+// A straight prism along Y of an [x, z] outline (front-facing markings on the symmetric body).
+module fprism(pts) { rotate([90, 0, 0]) linear_extrude(height = 120, center = true) polygon(pts); }
+
+// ---- Coil: a ring of tail lying on the ground under and behind the upright body, closing in at the front.
+coil = [for (a = [-90 : 30 : 240]) [7 * cos(a), 3 + 6 * sin(a), 3.8]];
+coilR = [for (i = [0 : len(coil) - 1]) 3.9 - i * 0.04];
 chain(coil, coilR, green);
 // Darker segment bands across the coil.
 for (i = [1 : len(coil) - 2]) {
-  a = -100 + i * 30;
+  a = -90 + i * 30;
   color(greenDk) translate(coil[i]) rotate([0, 0, a]) scale([1, 0.2, 1]) sphere(coilR[i] + 0.06, $fn = 18);
 }
 // Khaki underside along the outer bottom edge of the coil.
-coilBelly = [for (i = [0 : len(coil) - 1]) let(a = -100 + i * 30, r = coilR[i]) coil[i] + [cos(a), sin(a), 0] * r * 0.45 + [0, 0, -r * 0.45]];
+coilBelly = [for (i = [0 : len(coil) - 1]) let(a = -90 + i * 30, r = coilR[i]) coil[i] + [cos(a), sin(a), 0] * r * 0.45 + [0, 0, -r * 0.45]];
 chain(coilBelly, [for (r = coilR) r * 0.58], bellyDk);
 
-// ---- Tail rising behind on the right, ending in a spiked leaf fin.
-TAIL = [[9, 2.5, 6], [10.2, 4, 9], [8.9, 4, 12.5], [9.9, 4, 16], [11.4, 4, 19.5]];
+// ---- Tail rising off the back right of the coil, ending in a spiked leaf fin that faces forward.
+TAIL = [[3.5, 8.2, 4.5], [4.5, 9.8, 8], [3.7, 10.4, 11.5], [4.3, 10.9, 15], [5.2, 11.4, 18.5]];
 TAIL_R = [3, 1.9, 1.3, 1.15, 0.9];
 chain(TAIL, TAIL_R, green);
-finPts = [[12.9, 27.4], [14.5, 24.6], [13.8, 23.5], [14.5, 19.5], [13.4, 17.3], [11.6, 17.3], [11.3, 19.3], [10.2, 20.2],
-          [10.2, 22.7], [11.4, 23.0]];
-FIN_D = -2.3;
-pp(FIN_D) {
+FIN_X = -7.2;
+finPts = [for (q = [[12.9, 27.4], [14.5, 24.6], [13.8, 23.5], [14.5, 19.5], [13.4, 17.3], [11.6, 17.3], [11.3, 19.3], [10.2, 20.2],
+          [10.2, 22.7], [11.4, 23.0]]) [q[0] + FIN_X, q[1]]];
+FIN_Y = 11.4;
+translate([0, FIN_Y, 0]) {
   // pillow-thick fin, its rib darker
   plate(finPts, 1.4, 0.4, green, grow = 0.2);
-  color(greenDk) hull() { translate([12.2, 0, 17.5]) sphere(0.55, $fn = 10); translate([12.7, 0, 26]) sphere(0.3, $fn = 8); }
+  color(greenDk) hull() { translate([12.2 + FIN_X, 0, 17.5]) sphere(0.55, $fn = 10); translate([12.7 + FIN_X, 0, 26]) sphere(0.3, $fn = 8); }
 }
 
-// ---- Upright body: an S out of the coil, the neck up into the head.
-BODY = [[-5.2, -3, 4.6], [-6.6, -3, 10], [-5, -3, 15], [-3.2, -2.5, 19.5], [-2.1, -2, 24], [-2.4, -1.6, 27.5]];
+// ---- Upright body: rising out of the front of the coil with a gentle S front to back, the neck up into the head.
+BODY = [[0, -3.4, 4.6], [0, -4.2, 10], [0, -3.4, 15], [0, -2.4, 19.5], [0, -1.8, 24], [0, -1.6, 27.5]];
 BODY_R = [4.6, 4.2, 3.7, 3.0, 2.7, 2.6];
 chain(BODY, BODY_R, green);
-// Cream belly on the front-left of the body and up the throat, laid flush on the body's near half.
-bellyPts = [[-6.4, 19.2], [-4.2, 18.4], [-4.6, 15.4], [-5.6, 11.7], [-6.2, 7.1], [-5.4, 4.6], [-4, 2.6], [-6.6, 0.5],
-            [-10.2, 3.2], [-11.8, 6], [-11.6, 9.4], [-10.6, 12.4], [-9.3, 15.2], [-7.2, 18]];
-throatPts = [[-5.6, 21.4], [-5.2, 25.4], [-3.2, 26.6], [-2.4, 24.6], [-2.4, 21.4]];
+// Cream belly down the front of the body and up the throat, laid flush on the body's front.
+bellyPts = [[-2.6, 0.6], [-3.4, 3], [-3.6, 7], [-3.4, 11], [-3.0, 14], [-2.4, 17], [-1.8, 19.4], [1.8, 19.4], [2.4, 17],
+            [3.0, 14], [3.4, 11], [3.6, 7], [3.4, 3], [2.6, 0.6]];
+throatPts = [[-1.5, 20.6], [-1.6, 27.2], [1.6, 27.2], [1.5, 20.6]];
+module bodyFront(c) chain([for (p = BODY) p + [0, -2.2, 0]], [for (r = BODY_R) r + 0.3], c);
 color(belly) intersection() {
-  chain([for (p = BODY) p + [-0.1, -0.1, 0]], [for (r = BODY_R) r + 0.2], belly);
-  union() { prism(bellyPts); prism(throatPts); }
-  pp(0) translate([-50, -60, -1]) cube([100, 60.8, 60]);
+  chain([for (p = BODY) p + [0, -0.1, 0]], [for (r = BODY_R) r + 0.2], belly);
+  union() { fprism(bellyPts); fprism(throatPts); }
+  bodyFront(belly);
 }
 // Belly plate lines.
 color(bellyDk) intersection() {
-  chain([for (p = BODY) p + [-0.15, -0.15, 0]], [for (r = BODY_R) r + 0.28], bellyDk);
-  union() for (z = [6.5, 9.5, 12.5, 15.5]) prism([[-13, z], [0, z + 0.6], [0, z + 1.0], [-13, z + 0.4]]);
-  prism(bellyPts);
-  pp(0) translate([-50, -60, -1]) cube([100, 60.8, 60]);
+  chain([for (p = BODY) p + [0, -0.15, 0]], [for (r = BODY_R) r + 0.28], bellyDk);
+  union() for (z = [6.5, 9.5, 12.5, 15.5]) fprism([[-6, z], [6, z], [6, z + 0.6], [-6, z + 0.6]]);
+  fprism(bellyPts);
+  bodyFront(bellyDk);
 }
 
 // ---- Frost ruff round the neck: flat jagged petals spreading out and down, white over pale blue.
-RUFF_C = [-3, -2.3, 22.6];
-RUFF_TILT = [12, -8, 0];   // the collar rises towards the back and the near side, as drawn
+RUFF_C = [0, -1.9, 22.6];
+RUFF_TILT = [12, 0, 0];   // the collar rises towards the back
 translate(RUFF_C) rotate(RUFF_TILT) {
   color(ruff) scale([1, 1, 0.5]) sphere(4.1, $fn = 24);
-  for (k = [0 : 15]) let(a = k * 360 / 16 + 11, up = k % 2 == 0)
+  for (k = [0 : 15]) let(a = k * 360 / 16 + 11.25, up = k % 2 == 0)
     color(up ? ruff : ruffDk) translate([0, 0, up ? 0.5 : -0.2]) rotate([0, 0, a]) hull() {
       translate([2.8, 0, 0]) scale([1.2, 2.0, 0.6]) sphere(1, $fn = 10);
       for (s = [-1, 1]) translate([up ? 4.4 : 4.7, s * 0.8, up ? -1.0 : -1.6]) sphere(0.4, $fn = 6);
@@ -95,9 +103,9 @@ translate(RUFF_C) rotate(RUFF_TILT) {
     }
 }
 
-// ---- Arms: thin, three white claws hanging from each hand.
-ARM_R = [[-6.8, -4.2, 17], [-10.1, -5.5, 18.3], [-11.3, -6, 16.6]];
-ARM_L = [[-1.2, -4.6, 16.5], [4.6, -6, 17.4], [6.9, -7, 15.9]];
+// ---- Arms: thin, held a little out and forward, three white claws hanging from each hand; mirrored.
+ARM_L = [[2.6, -4.6, 16.8], [6.6, -6.0, 18.0], [8.0, -6.6, 16.2]];
+ARM_R = [for (p = ARM_L) [-p[0], p[1], p[2]]];
 module arm(pts) {
   chain(pts, [1.1, 0.95, 0.85], green);
   for (a = [-35, 0, 35]) spike(pts[2] + [0.5 * sin(a), -0.5 * cos(a), -0.4], [0.35 * sin(a), -0.35 * cos(a), -1.5], 0.32, 0.05, claw);
@@ -122,6 +130,7 @@ HORN = [[-8.6, 1.2], [-8.8, 3.1], [-7.8, 2.9], [-8.1, 5.1], [-7.2, 4.7], [-7.4, 
         [-5.2, 9.3], [-4.8, 6.5], [-4.2, 5.1], [-4.0, 2.6], [-6.4, 1.4]];
 MANE_CORE = [[-4.2, 33.2], [-3.0, 34.6], [0.2, 34.8], [2.0, 32.0], [1.8, 29.8], [1.0, 27.6], [0.2, 25.4], [-1.4, 25.2],
              [-2.4, 30.0]];
+MANE_SPLAY = [30, 42, 50, 50];   // degrees each side, per back blade (up, back, nape, low nape)
 function hq(sx, sz) = [0, sx + 3.2, sz - 29.5];
 // A blade: a flat triangle, wide at its root (two balls across the blade) and tapering to a point.
 module blade(b, x, grow = 0) {
@@ -162,14 +171,14 @@ translate(HEAD_P) rotate([0, 0, HEAD_RZ]) {
   }
   // eyes: big red slanted almonds in a dark socket, a white glint at the front corner, a skin brow scowling over them
   mirror_x() {
-    color(ink) translate([2.25, -2.2, 1.0]) rotate([22, 0, 0]) scale([0.7, 1.75, 1.35]) sphere(1, $fn = 16);
-    translate([2.45, -2.3, 0.95]) rotate([0, 0, 90]) rotate([0, -22, 0]) {
+    color(ink) translate([2.25, -2.2, 1.0]) rotate([0, 0, EYE_YAW - 90]) rotate([22, 0, 0]) scale([0.7, 1.75, 1.35]) sphere(1, $fn = 16);
+    translate([2.45, -2.3, 0.95]) rotate([0, 0, EYE_YAW]) rotate([0, -22, 0]) {
       scale([1, 0.75, 0.74]) eye([0, 0, 0], 1.5, iris = red, sclera = red, pupil = [0.5, 0.06, 0.06], lid = 0.3,
                                 lid_tilt = 18, lid_c = green, slit = 0.7, shine = false, lid_dir = 1);
       color("white") translate([-0.75, -0.55, -0.1]) scale([0.32, 0.25, 0.42]) sphere(1, $fn = 8);
     }
     // brow: a wedge of skin over the eye, low over the snout end, so the face scowls
-    translate([2.45, -2.3, 0.95]) rotate([0, 0, 90]) color(green) hull() {
+    translate([2.45, -2.3, 0.95]) rotate([0, 0, EYE_YAW]) color(green) hull() {
       translate([1.3, 0.35, 1.45]) scale([0.5, 0.45, 0.28]) sphere(1, $fn = 10);
       translate([-1.4, 0.3, 0.75]) scale([0.5, 0.45, 0.28]) sphere(1, $fn = 10);
       translate([0, 1.1, 1.2]) scale([1.0, 0.4, 0.4]) sphere(1, $fn = 10);
@@ -187,5 +196,10 @@ translate(HEAD_P) rotate([0, 0, HEAD_RZ]) {
   for (b = BLADES) {
     color(maneDk) blade(b, 0);
     color(mane) bladeHi(b, 0);
+  }
+  // the back blades again, splayed out to each side, so the mane fans wide from the front as the art's does
+  for (s = [-1, 1], i = [1 : 4]) rotate([0, s * MANE_SPLAY[i - 1], 0]) {
+    color(maneDk) blade(BLADES[i], 0);
+    color(mane) bladeHi(BLADES[i], 0);
   }
 }

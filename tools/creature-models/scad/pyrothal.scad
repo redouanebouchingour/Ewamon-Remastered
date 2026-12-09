@@ -1,4 +1,5 @@
-// Pyrothal: Serpyre grown legs. A blue bipedal dragon standing in a fighting crouch.
+// Pyrothal: Serpyre grown legs. A blue bipedal dragon, built in the game stance: facing -Y, standing along Y on both
+// feet, arms relaxed and mirrored, the tail trailing behind (the art read for its look, not its turned, fist-raised pose).
 // Checklist (front sheet, x / z):
 //   head   in profile facing the viewer's left, like Serpyre's: skull x -4..1 z 27..33, blunt snout to x -8.6 (z 26.3..29)
 //   face   one small orange angry eye (x -4..-2.8, z 29.2..30.6) under a dark brow sloping to the snout, a nostril at
@@ -14,6 +15,9 @@
 //   tail   from the near hip down right and curling up to a tip at (16.6, 23), gold along its outer edge, dark rings
 //   ice    pale blue crystal shards: a cluster on the near shoulder x 3..7.7 z 22.5..29, rows down the spine and tail
 //          (the back), small ones on the elbows, knees and shins
+// Stance: the head faces -Y with both eyes, the torso stands on x = 0, both arms hang relaxed like the art's near arm
+// and both legs stand like its near leg (mirror_x), the tail runs back along +Y and curls up behind. The raised fist and
+// the side step are left to the clips.
 include <lib.scad>
 
 blue = [0.15, 0.33, 0.56];
@@ -34,33 +38,40 @@ module shard(p, d, r) {
   color(iceDk) hull() { translate(p + [0.25, 0.25, 0] * r) scale([r, r, r] * 0.6) sphere(1, $fn = 6); translate(p + d * 0.75 + [0.2, 0.2, 0] * r) sphere(0.08, $fn = 4); }
 }
 
-// ---- Torso: lean and upright, the gold belly laid flush on its front and up the throat to the jaw (the sheet's
-// outline), darker gold low on the belly.
-TORSO = [[[5.0, 4.4, 5.6], [-0.5, 0.3, 15]], [[4.6, 4.0, 4.6], [-0.6, -0.2, 21]]];
-NECK = [[[2.9, 2.9, 2.6], [-0.8, -0.4, 25.5]], [[2.3, 2.3, 2.2], [-1.0, -0.5, 27.5]]];
-bellyPts = [[-2.2, 28.4], [-1.1, 28], [-0.5, 26.1], [-0.7, 23.6], [0.9, 21.9], [0.9, 20.3], [-0.5, 19.2], [-1.1, 17.5],
-            [-1.1, 10.9], [0.3, 8.2], [-1.4, 9.2], [-3.7, 11.7], [-4.7, 14.6], [-5.1, 19.4], [-5.9, 20], [-5.9, 21.9],
-            [-3.7, 25.1], [-4.5, 25.7], [-6.6, 25.7], [-5.9, 26.5], [-4.5, 26.5], [-4.3, 27.1], [-3.2, 26.9], [-2.4, 28.2]];
-module torsoShell(g) {
-  blob([for (e = TORSO) [e[0] + [g, g, g], e[1]]], blue);
-  blob([for (e = NECK) [e[0] + [g, g, g], e[1]]], blue);
+// A straight prism along Y of an [x, z] outline (front-facing markings on the symmetric torso).
+module fprism(pts) { rotate([90, 0, 0]) linear_extrude(height = 120, center = true) polygon(pts); }
+
+// ---- Torso: lean and upright, the gold belly laid flush on its front and up the throat to the jaw, darker gold low on
+// the belly, faint segment lines across it.
+TORSO = [[[5.0, 4.4, 5.6], [0, 0.3, 15]], [[4.6, 4.0, 4.6], [0, -0.2, 21]]];
+NECK = [[[2.9, 2.9, 2.6], [0, -0.4, 25.5]], [[2.3, 2.3, 2.2], [0, -0.5, 27.5]]];
+bellyPts = [[-1.2, 8.4], [-2.6, 10.5], [-3.2, 13], [-3.4, 17], [-3.6, 20.5], [-3.0, 23.5], [-2.2, 25.5], [-2.0, 28.6],
+            [2.0, 28.6], [2.2, 25.5], [3.0, 23.5], [3.6, 20.5], [3.4, 17], [3.2, 13], [2.6, 10.5], [1.2, 8.4]];
+// The shell grown by g; dy shifts it forward to cut out the front half (the belly's other side stays blue).
+module torsoShell(g, dy = 0) {
+  blob([for (e = TORSO) [e[0] + [g, g, g], e[1] + [0, dy, 0]]], blue);
+  blob([for (e = NECK) [e[0] + [g, g, g], e[1] + [0, dy, 0]]], blue);
 }
 torsoShell(0);
 color(gold) intersection() {
   torsoShell(0.25);
-  prism(bellyPts);
-  pp(0) translate([-50, -60, -1]) cube([100, 60.5, 60]);
+  fprism(bellyPts);
+  torsoShell(0.25, -2.4);
 }
 color(goldDk) intersection() {
   torsoShell(0.3);
-  prism(bellyPts);
-  prism([[-6, 8], [2, 8], [2, 12.2], [-6, 12.8]]);
-  pp(0) translate([-50, -60, -1]) cube([100, 60.5, 60]);
+  fprism(bellyPts);
+  union() {
+    fprism([[-6, 8], [6, 8], [6, 12.4], [-6, 12.4]]);
+    for (z = [15, 18, 21]) fprism([[-6, z], [6, z], [6, z + 0.45], [-6, z + 0.45]]);
+  }
+  torsoShell(0.3, -2.4);
 }
 
-// ---- Head, in its own frame (skull at the origin, snout along -Y), turned to show its profile as drawn.
-HEAD_P = [-1.15, -1, 30.2];
-HEAD_RZ = -55;
+// ---- Head, in its own frame (skull at the origin, snout along -Y), facing straight ahead.
+HEAD_P = [0, -1.2, 30.2];
+HEAD_RZ = 0;
+EYE_YAW = 60;   // the eyes sit on the sides of the head, turned forward so both look ahead
 SKULL = [[[2.8, 3.0, 3.0], [0, 0.3, 0.3]], [[2.1, 2.2, 2.0], [0, -3.3, -1.0]], [[1.5, 1.4, 1.0], [0, -5.9, -2.3]]];
 JAW = [[[1.8, 2.2, 1.0], [0, -1.4, -3.7]], [[1.1, 1.4, 0.6], [0, -5.0, -3.6]]];
 // Gold horn outline off the sheet (x, z), mapped into the head's (y, z) plane.
@@ -70,6 +81,9 @@ HORN = [for (q = HORN_SHEET) [q[0] + 1.5, q[1] - 30.2]];
 // Crest blades: [base y, base z, tip y, tip z, root half-width, root half-thickness]: flat triangles, wide at the root.
 CREST = [[-0.4, 2.0, 4.1, 9.1, 2.0, 0.75], [1.0, 1.0, 5.8, 4.7, 1.7, 0.7], [1.6, -0.2, 5.0, 0.9, 1.3, 0.6],
          [1.9, -1.8, 4.1, -2.2, 1.0, 0.5], [-1.6, 2.4, -0.5, 5.9, 1.1, 0.55]];
+// The back blades again, splayed out to each side (degrees about the head's Y axis), so the crest fans wide from the
+// front as the art's does; the lowest pair are the cheek frills.
+CREST_SPLAY = [0, 32, 45, 55];
 module blade(m, c) {
   r = [0, m[0], m[1]]; t = [0, m[2], m[3]];
   d = t - r; n = [0, -d[2], d[1]] / norm(d);
@@ -88,8 +102,8 @@ translate(HEAD_P) rotate([0, 0, HEAD_RZ]) {
   mirror_x() ell([0.28, 0.35, 0.22], [0.9, -6.4, -1.5], ink);   // nostrils
   // eyes: small, orange, angry, in a dark socket under a brow that slopes down to the snout
   mirror_x() {
-    color(ink) translate([2.2, -1.7, 0.0]) scale([0.5, 1.05, 0.9]) sphere(1, $fn = 14);
-    translate([2.4, -1.7, 0.0]) rotate([0, 0, 90]) {
+    color(ink) translate([2.2, -1.7, 0.0]) rotate([0, 0, EYE_YAW - 90]) scale([0.5, 1.05, 0.9]) sphere(1, $fn = 14);
+    translate([2.4, -1.7, 0.0]) rotate([0, 0, EYE_YAW]) {
       scale([1, 0.75, 1]) eye([0, 0, 0], 0.82, iris = amber, sclera = amber, pupil = ink, lid = 0.32, lid_tilt = 30,
                               lid_c = blue, slit = 0.4, shine = true, lid_dir = 1);
       color(ink) hull() {
@@ -109,8 +123,9 @@ translate(HEAD_P) rotate([0, 0, HEAD_RZ]) {
     color(gold) linear_extrude(height = 1.6, center = true) offset(r = -0.4) polygon(HORN);
     color(goldHi) linear_extrude(height = 2.1, center = true) offset(r = -1.0) polygon(HORN);
   }
-  // crest: flat blue blades fanning back, a navy one standing up behind the horn
+  // crest: flat blue blades fanning back, a navy one standing up behind the horn, the back ones splayed to each side
   for (i = [0 : 3]) blade(CREST[i], blue);
+  for (s = [-1, 1], i = [1 : 3]) rotate([0, s * CREST_SPLAY[i], 0]) blade(CREST[i], blue);
   blade(CREST[4], blueDk);
 }
 
@@ -122,61 +137,54 @@ module hook(p, d1, d2, r) {
   }
 }
 
-// ---- Arms, thick. The far arm (-X) raised in a big fist with its claws curled over the top; the near one (+X) down
-// in front of the hip, its hand hanging with three big claws.
-ARM_R = [[-5.0, -0.5, 24], [-12.2, -1.5, 16.4], [-15.8, -2.5, 21.6]];
-ARM_L = [[5.0, 0, 23.5], [6.9, -1, 17.5], [5.2, -4, 13.8]];
-chain(ARM_R, [2.4, 2.1, 1.8], blue);
-ell([2.3, 2.1, 2.2], ARM_R[2], blue);
-hook(ARM_R[2] + [-1.6, -0.5, 1.0], [-1.0, -0.3, 0.5], [-0.5, -0.2, -1.3], 0.62);
-hook(ARM_R[2] + [-0.2, -0.9, 1.9], [-0.4, -0.3, 1.2], [-1.3, -0.3, 0.2], 0.62);
-hook(ARM_R[2] + [1.2, -0.6, 1.6], [0.2, -0.3, 1.1], [-0.9, -0.2, 0.5], 0.52);
-for (a = [-30, 0, 30]) shard(ARM_R[1] + [sin(a) * 1.2, 0.6, -1.4], [sin(a) * 0.6 - 0.4, 0.4, -1.8], 0.45);
-chain(ARM_L, [2.3, 2.0, 1.7], blue);
-ell([1.8, 1.9, 1.8], ARM_L[2], blue);
-hook(ARM_L[2] + [-1.4, -0.9, 0.4], [-0.9, -0.5, -0.6], [0.0, -0.2, -1.2], 0.55);
-hook(ARM_L[2] + [-0.6, -1.3, -0.9], [-0.5, -0.5, -1.0], [0.4, -0.2, -1.0], 0.55);
-hook(ARM_L[2] + [0.4, -1.0, -1.4], [-0.1, -0.4, -1.1], [0.6, -0.1, -0.8], 0.5);
-shard(ARM_L[2] + [-0.6, -0.6, -2.0], [-0.3, -0.4, -2.2], 0.5);
-shard(ARM_L[1] + [1.0, 0.8, 0], [1.6, 0.8, -1.2], 0.55);
+// ---- Arms, thick, relaxed: hanging a little out from the body, the hands in front of the hips with three big claws
+// spread down, ice on the forearm and under the wrist; mirrored.
+ARM = [[5.0, 0, 23.5], [7.4, -0.6, 17.6], [6.6, -3.4, 13.8]];
+mirror_x() {
+  chain(ARM, [2.3, 2.0, 1.7], blue);
+  ell([1.8, 1.9, 1.8], ARM[2], blue);
+  hook(ARM[2] + [-1.4, -0.9, 0.4], [-0.9, -0.5, -0.6], [0.0, -0.2, -1.2], 0.55);
+  hook(ARM[2] + [-0.6, -1.3, -0.9], [-0.5, -0.5, -1.0], [0.4, -0.2, -1.0], 0.55);
+  hook(ARM[2] + [0.4, -1.0, -1.4], [-0.1, -0.4, -1.1], [0.6, -0.1, -0.8], 0.5);
+  shard(ARM[2] + [-0.6, -0.6, -2.0], [-0.3, -0.4, -2.2], 0.5);
+  shard(ARM[1] + [1.0, 0.8, 0], [1.6, 0.8, -1.2], 0.55);
+}
 
-// ---- Ice: a cluster on the near shoulder, rows of shards down both sides of the spine.
+// ---- Ice: a cluster on each shoulder, rows of shards down both sides of the spine.
 SHOULDER = [4.0, 2, 24];
-shard(SHOULDER, [3.2, 1.0, 6.0], 1.4);
-shard(SHOULDER + [-0.8, 0.6, 0.5], [0.8, 1.2, 5.0], 1.1);
-shard(SHOULDER + [0.6, -0.2, -0.8], [3.8, 0.2, 1.0], 0.9);
-shard(SHOULDER + [0.2, 1.4, -1.6], [2.4, 1.6, 2.6], 0.8);
+mirror_x() {
+  shard(SHOULDER, [3.2, 1.0, 6.0], 1.4);
+  shard(SHOULDER + [-0.8, 0.6, 0.5], [0.8, 1.2, 5.0], 1.1);
+  shard(SHOULDER + [0.6, -0.2, -0.8], [3.8, 0.2, 1.0], 0.9);
+  shard(SHOULDER + [0.2, 1.4, -1.6], [2.4, 1.6, 2.6], 0.8);
+}
 for (i = [0 : 3]) let(z = 28 - i * 4.4) mirror_x() shard([1.7, 4.3 + i * 0.2, z], [1.2, 2.6, 2.0 - i * 0.3], 1.0 - i * 0.08);
-shard([-6.2, -2.6, 22.5], [-0.8, -0.6, 1.6], 0.45);   // far shoulder
 
-// ---- Legs: chunky thighs, bent knees, big feet with dark claws. The far leg steps out sideways, knee high and out,
-// its foot pointing left; the near foot points at the viewer.
-// near leg (+X)
-ell([3.4, 3.6, 3.8], [4.4, 0.2, 10.6], blue);
-chain([[4.6, -0.2, 10], [6.6, -2.2, 6.2], [6.2, -0.6, 2.2]], [3.3, 2.5, 1.7], blue);
-blob([[[3.0, 3.6, 1.5], [6.0, -2.6, 1.5]], [[2.3, 2.1, 1.6], [6.2, 0.4, 1.6]]], blue);
-for (a = [-32, 0, 32]) hook([6.0 + sin(a) * 2.0, -5.2, 1.3], [sin(a) * 0.4, -0.9, -0.3], [0, -0.3, -0.9], 0.5);
-shard([7.6, -2.6, 6.5], [1.4, -0.9, 0.9], 0.6);
-// far leg (-X)
-ell([3.4, 3.6, 3.8], [-5.2, 0.2, 11], blue);
-chain([[-5.4, 0, 10.6], [-11.4, -1.5, 10.0], [-10.4, -0.8, 3.6]], [3.4, 2.5, 1.7], blue);
-blob([[[3.8, 2.6, 1.6], [-12.0, -1.0, 1.6]], [[2.3, 2.3, 1.7], [-10.4, -0.4, 1.8]]], blue);
-for (a = [-32, 0, 32]) hook([-15.2, -1.0 + sin(a) * 1.6, 1.3], [-0.9, sin(a) * 0.4, -0.3], [-0.3, 0, -0.9], 0.5);
-hook([-9.0, 1.4, 1.2], [0.3, 0.9, -0.3], [0, 0.3, -0.8], 0.42);
-shard([-12.4, -2.6, 11.0], [-1.4, -0.6, 0.8], 0.6);
+// ---- Legs: chunky thighs, knees a little bent and out, big feet pointing forward with dark claws, a dewclaw behind,
+// ice on the shin; mirrored, the feet on the ground under the body.
+LEG = [[4.6, -0.2, 10], [6.8, -2.2, 6.2], [6.2, -0.6, 2.2]];
+mirror_x() {
+  ell([3.4, 3.6, 3.8], [4.4, 0.2, 10.6], blue);
+  chain(LEG, [3.3, 2.5, 1.7], blue);
+  blob([[[3.0, 3.6, 1.5], [6.2, -2.6, 1.5]], [[2.3, 2.1, 1.6], [6.2, 0.4, 1.6]]], blue);
+  for (a = [-32, 0, 32]) hook([6.2 + sin(a) * 2.0, -5.2, 1.3], [sin(a) * 0.4, -0.9, -0.3], [0, -0.3, -0.9], 0.5);
+  hook([6.0, 2.0, 1.2], [0.1, 0.9, -0.3], [0, 0.3, -0.8], 0.42);
+  shard([7.8, -2.6, 6.5], [1.4, -0.9, 0.9], 0.6);
+}
 
-// ---- Tail: thick, from the near hip down and round to the right, curling up to its pointed tip; the gold band down
-// its outer edge is laid flush on it (the sheet's outline).
-TAIL = [[2.9, 3, 11.5], [8.0, 4, 9.0], [11.8, 4, 9.6], [13.3, 3.5, 13.6], [13.4, 3, 18], [14.8, 2.5, 21.6], [17.6, 2, 23.3]];
+// ---- Tail: thick, from the hips back along +Y, low, then curling up to its pointed tip with a gentle lean to the
+// creature's left; the gold band runs along its outer edge (underneath, then up the back of the curl), dark rings.
+TAIL = [[0, 3.0, 11.5], [1.6, 8.6, 8.4], [3.8, 12.4, 8.2], [6.0, 14.6, 11.4], [7.2, 15.4, 16], [8.2, 16.4, 20.2], [10.2, 18.6, 22.6]];
 TAIL_R = [3.7, 3.3, 3.0, 2.6, 2.2, 1.5, 0.45];
+// the outward direction of the curl at each point (away from its centre, in the Y-Z plane)
+TAIL_OUT = [[0, 0.2, -1], [0, 0.1, -1], [0, 0.6, -0.8], [0, 1, -0.2], [0, 1, 0], [0, 0.9, 0.4], [0, 0.6, 0.8]];
 chain(TAIL, TAIL_R, blue);
-tailGold = [[15.1, 21.5], [15.6, 21.5], [15.4, 20], [16.0, 12.1], [14.8, 8.8], [13.0, 7.3], [11.4, 6.9], [10.5, 6.3], [6.8, 6.2],
-            [6.4, 8.2], [7.2, 7.9], [11, 8.2], [13.5, 10.6], [14.5, 13.2], [13.9, 19], [14.9, 21.3]];
 color(gold) intersection() {
   chain(TAIL, [for (r = TAIL_R) r + 0.25], gold);
-  prism(tailGold);
-  pp(0) translate([-50, -60, -1]) cube([100, 63, 60]);
+  chain([for (i = [0 : len(TAIL) - 1]) TAIL[i] + TAIL_OUT[i] / norm(TAIL_OUT[i]) * TAIL_R[i] * 1.45], TAIL_R, gold);
+  translate([-50, 5.2, -1]) cube([100, 60, 60]);
 }
 for (i = [1 : len(TAIL) - 3]) for (u = [0.3, 0.75]) let(d = TAIL[i + 1] - TAIL[i], r = TAIL_R[i] + (TAIL_R[i + 1] - TAIL_R[i]) * u)
   color(blueDk) translate(TAIL[i] + d * u) rotate(_dir_rot(d)) scale([r * 1.04, r * 1.04, r * 0.22]) sphere(1, $fn = 12);
-for (i = [1 : 4]) shard(TAIL[i] + [-0.5, 0.8, TAIL_R[i] * 0.75], [-0.6, 1.4, 1.9], TAIL_R[i] * 0.4);
+// shards along the top of the tail, on its inner (dorsal) side
+for (i = [1 : 4]) let(o = TAIL_OUT[i] / norm(TAIL_OUT[i])) shard(TAIL[i] - o * TAIL_R[i] * 0.75, -o * 1.9 + [0, 1.0, 0.6], TAIL_R[i] * 0.4);
