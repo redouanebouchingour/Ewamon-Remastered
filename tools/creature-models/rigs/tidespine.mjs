@@ -1,10 +1,10 @@
-// Tidespine's rig: a small blue dinosaur standing side-on in a stride, an ice-crystal sail on its back, a long thick
-// neck into a head turned 50 deg towards the creature's right (the scad's headFrame, authored with S()) whose cream
-// lower jaw opens, short arms with stone-and-crystal hands (the near one in front of the belly, the far one reaching
-// forward) and a thick tail curling up into a grey fan fin. The legs are not mirrored (the far one strides forward),
-// so every sided part is written out. Numbers are scad/tidespine.scad's.
+// Tidespine's rig: a small blue dinosaur in the game stance (2026-12-09): it stands along Y facing -Y, an ice-crystal
+// sail along its spine, a long thick neck into a head looking straight ahead (the scad's headFrame, authored with S())
+// whose cream lower jaw opens, a mirrored pair of short arms with stone-and-crystal hands held forward, the legs under
+// the hips and a thick tail trailing behind, curling up into a grey fan fin that stands along it. Numbers are
+// scad/tidespine.scad's.
 import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, chain, ell, inFrame, limb, pick, ppFrame, slab, spike } from './lib/biped.mjs';
+import { any, bipedClips, blob, chain, ell, inFrame, limb, pick, slab, spike } from './lib/biped.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
 import { isAny, near, subFrame } from './lib/geo.mjs';
 
@@ -14,37 +14,32 @@ const CREAM_DK = [0.74, 0.69, 0.5];
 const STONES = [[0.34, 0.37, 0.37], [0.46, 0.5, 0.48], [0.2, 0.25, 0.27]];
 const CRYSTALS = [[0.73, 0.85, 0.86], [0.87, 0.97, 0.97], [0.57, 0.68, 0.7]];
 const FAN = [0.5, 0.54, 0.53];
-const GEM = [0.35, 0.8, 1];
 const EYES = [[0.07, 0.13, 0.19], [0.45, 0.78, 0.95], [0.03, 0.07, 0.1], [1, 1, 1]];
 
-// ---- the head frame (scad headFrame(): translate(HC) rotate([0, 0, -50]))
-const HEAD_YAW = -50;
-const HC = [-6.5, -11.5, 0];
-const HS = 0.866 * HC[0] + 0.5 * HC[1];
-const HF = subFrame(HC, [0, 0, HEAD_YAW], 1);
-const S = (sx, z, x = 0) => [x, (sx - HS - 0.174 * x) / 0.985, z];
+// ---- the head frame (scad headFrame(): translate([0, HY, 0]), no turn)
+const HY = -10.6;
+const HS = -11.38;
+const EYAW = 42;
+const HF = subFrame([0, HY, 0], [0, 0, 0], 1);
+const S = (sx, z, x = 0) => [x, (sx - HS) / 0.985, z];
 const H = (sx, z, x = 0) => HF.world(S(sx, z, x));
 
-const eyes = [1, -1].map((k) => ({ side: k > 0 ? 'L' : 'R', at: S(-13.3, 33.6, 2.7 * k), size: 1.9, yaw: 64 * k, flat: 0.55, frame: HF }));
+const eyes = [1, -1].map((k) => ({ side: k > 0 ? 'L' : 'R', at: S(-14, 33.7, 2.65 * k), size: 1.9, yaw: EYAW * k, flat: 0.55, frame: HF }));
 const face = eyeKit({ eyes, skin: BLUE });
-// the eye kit places its joints in world terms; the head joint carries the head's yaw, so take it out again
-const faceJoints = face.joints.map((j) => ({ ...j, rot: [j.rot[0], j.rot[1], j.rot[2] - HEAD_YAW] }));
 
-const NECK = [[-1.6, -5, 23], [-3.2, -8, 27.5], [-4.6, -10, 31], [-5.8, -11.4, 33.4]];
+const NECK = [[0, -4, 23], [0, -6, 27.5], [0, -7.4, 31], [0, -8.4, 33.4]];
 const NECK_R = [5.6, 5, 4.2, 3.4];
-const TAIL = [[0, 5, 12], [2.6, 9.4, 10.6], [6, 12.2, 10], [9.6, 13.2, 11.2], [12, 13.2, 14.4], [13, 13, 18.6], [13.6, 13, 22.6], [14.4, 13, 26.6]];
+const TAIL = [[0, 5, 12], [0, 8.6, 10.4], [0, 12, 9.8], [0, 14.8, 11.2], [0, 16.4, 14.4], [0, 17.2, 18.6], [0, 17.6, 22.6], [0, 18, 26.6]];
 const TAIL_R = [4.4, 3.7, 3.2, 2.7, 2.2, 1.8, 1.4, 1];
-const LEGS = {
-  L: { thigh: [4.8, 2.2, 12.8], tr: [3.8, 4.8, 6.2], knee: [5.4, 4.6, 6.8], ankle: [5.6, 5, 2.4], foot: [5.6, 2.8, 1.1] },
-  R: { thigh: [-4.6, -1, 12.8], tr: [3.4, 4.4, 5.4], knee: [-5.2, -4.6, 7.6], ankle: [-5.4, -7, 2.6], foot: [-5.6, -9, 1.1] },
-};
-const ARMS = {
-  L: [[3, -6.8, 21.4], [4, -8.6, 18], [2.6, -9.8, 16]],
-  R: [[-3.2, -6.4, 21.2], [-5.4, -9.4, 18.8], [-6.6, -12.4, 17.2]],
-};
-const ARM_R = { L: [2.1, 1.8, 1.6], R: [2.3, 2, 1.8] };
+const mx = (p, k) => [p[0] * k, p[1], p[2]];
+const LEG = { thigh: [4.8, 2.4, 12.8], tr: [3.8, 4.8, 6.2], knee: [5.3, 4.4, 6.8], ankle: [5.5, 4.8, 2.4], foot: [5.6, 2.4, 1.1] };
+const legOf = (k) => Object.fromEntries(Object.entries(LEG).map(([n, p]) => [n, n === 'tr' ? p : mx(p, k)]));
+const LEGS = { L: legOf(1), R: legOf(-1) };
+const ARM = [[3.4, -5.8, 21.2], [5, -8.8, 18.8], [5.6, -11.8, 17.2]];
+const ARMS = { L: ARM.map((p) => mx(p, 1)), R: ARM.map((p) => mx(p, -1)) };
+const ARM_R = [2.3, 2, 1.8];
 const FAN_PTS = [[14.6, 19.4], [13.4, 22.6], [13.3, 26.6], [14.4, 29.4], [16.4, 31], [18.6, 31.2], [20.5, 29.6], [21.4, 26.6], [21.2, 22.6], [20, 19.6], [18.2, 17.8], [16.2, 18]];
-const FANF = ppFrame(4.8);
+const FANF = subFrame([0, 2.4, 0], [0, 0, 90], 1);
 const add = (a, b) => a.map((v, i) => v + b[i]);
 
 const joints = [
@@ -52,7 +47,7 @@ const joints = [
   { name: 'legL', parent: 'root', at: LEGS.L.thigh },
   { name: 'legR', parent: 'root', at: LEGS.R.thigh },
   { name: 'body', parent: 'root', at: [0, 1.5, 12] },
-  { name: 'head', parent: 'body', at: NECK[1], rot: [0, 0, HEAD_YAW] },
+  { name: 'head', parent: 'body', at: NECK[1] },
   { name: 'jaw', parent: 'head', at: H(-10.4, 30.8) },
   { name: 'armL', parent: 'body', at: ARMS.L[0] },
   { name: 'foreL', parent: 'armL', at: ARMS.L[1] },
@@ -61,43 +56,43 @@ const joints = [
   { name: 'tail1', parent: 'body', at: TAIL[1] },
   { name: 'tail2', parent: 'tail1', at: TAIL[3] },
   { name: 'tail3', parent: 'tail2', at: TAIL[5] },
-  ...faceJoints,
+  ...face.joints,
 ];
 
 const legTest = ({ thigh, tr, knee, ankle, foot }) => any(
-  ell(tr, thigh), limb(add(thigh, [0.2, 0.6, -2.6]), knee, 3, 2.3), limb(knee, ankle, 2.3, 1.9), limb(ankle, foot, 1.9, 1.6),
+  ell(tr, thigh), limb(add(thigh, [0, 0.6, -2.6]), knee, 3, 2.3), limb(knee, ankle, 2.3, 1.9), limb(ankle, foot, 1.9, 1.6),
   ell([2.3, 2.5, 1.2], foot), limb(add(foot, [-1.7, -1.9, -0.2]), add(foot, [1.7, -1.9, -0.2]), 1.2), ell([1.3, 1.1, 0.7], add(ankle, [0, 0.9, -1.1])),
   ...[-1, 0, 1].map((k) => spike(add(foot, [k * 1.7, -2.3 - Math.abs(k) * 0.3, -0.1]), [k * 0.4, -1.3, -0.7], 0.7)));
-const HAND = {
-  L: any(ell([2.5, 1.9, 2], [2.4, -10.6, 15.6]), ell([1.9, 1.5, 1.3], [1.4, -11.4, 14]), ell([1.2, 1, 1.1], [3.8, -10.6, 14.8]), ell([1.2, 1, 1.1], [0.2, -11.4, 15.6]),
-    ell([1.4, 0.8, 1.4], [2.6, -12.3, 16.2]), limb([3.2, -10.4, 17], [3.6, -10.8, 19.6], 0.7), limb([4.2, -9.8, 16.4], [5.2, -10, 18.4], 0.7),
-    limb([0.9, -11.6, 13.6], [2.7, -12, 13.6], 0.6), limb([1.8, -11.8, 13.6], [1.8, -12.3, 11.9], 0.6)),
-  R: any(ell([2, 2, 2], [-7.2, -13.4, 17]), ell([1.7, 1.5, 1.5], [-7.6, -15, 15.6]), ell([1.3, 1.3, 1.3], [-8, -13.6, 18.8]), ell([1.2, 0.8, 1.2], [-6.4, -14.6, 16.6]),
-    limb([-7.8, -14.6, 17.8], [-9, -17, 20], 0.9), limb([-8.5, -15.2, 15], [-6.7, -15.6, 15], 0.6), limb([-7.6, -15.4, 15], [-7.6, -16, 13.2], 0.6)),
-};
+const handOf = (k) => any(ell([2, 2, 2], mx([5.8, -12.8, 17], k)), ell([1.7, 1.5, 1.5], mx([5.8, -14.4, 15.6], k)), ell([1.3, 1.3, 1.3], mx([6.8, -13, 18.6], k)),
+  ell([1.2, 0.8, 1.2], mx([4.6, -14, 16.6], k)), limb(mx([6.6, -14, 17.8], k), mx([7.6, -16.4, 20], k), 0.9),
+  limb(mx([4.9, -14.9, 15], k), mx([6.7, -14.9, 15], k), 0.6), limb(mx([5.8, -14.8, 15], k), mx([5.8, -15.4, 13.2], k), 0.6));
+const HAND = { L: handOf(1), R: handOf(-1) };
 
 const parts = [
-  ['body', any(ell([5, 5.2, 6.2], [-1.4, -5, 20]), ell([6.2, 6.4, 7.4], [0.4, 2.6, 15]), limb(NECK[0], NECK[1], NECK_R[0], NECK_R[1]),
-    ell([3.6, 2.2, 3.6], [-3.4, -10.8, 22]), ell([2.4, 2, 2.4], [2.2, 7.6, 16.4]),
-    spike([0, 6.2, 19.6], [0.3, 1.4, 2.2], 1), spike([0, 7.4, 16.6], [0.3, 1.4, 2.2], 1), spike([0.6, 8.2, 14.2], [0.3, 1.4, 2.2], 1))],
+  ['body', any(ell([5, 5.2, 6.2], [0, -3, 20]), ell([6.2, 6.4, 7.4], [0, 2.5, 15]), limb(NECK[0], NECK[1], NECK_R[0], NECK_R[1]),
+    ell([3.6, 2.2, 3.6], [0, -9.4, 21.6]), ell([2.6, 2, 2.6], [0, 8.6, 15.8]),
+    spike([0, 5.8, 21.4], [0, 1.6, 2], 1), spike([0, 7.4, 19.2], [0, 1.6, 2], 1))],
   ['head', any(limb(NECK[1], NECK[2], NECK_R[1], NECK_R[2]), limb(NECK[2], NECK[3], NECK_R[2], NECK_R[3]),
     inFrame(HF, blob([[[3.6, 4.6, 4], S(-12, 34.8)], [[3.2, 2.8, 3.6], S(-8.4, 34)], [[2.3, 2.4, 2.1], S(-19.4, 31.3)]])))],
   ['jaw', inFrame(HF, blob([[[1.85, 1.9, 0.9], S(-19.2, 29.6)], [[2.7, 3.2, 1.5], S(-12, 30)]]))],
   ...['L', 'R'].flatMap((s) => [
-    [`arm${s}`, limb(ARMS[s][0], ARMS[s][1], ARM_R[s][0], ARM_R[s][1])],
-    [`fore${s}`, any(limb(ARMS[s][1], ARMS[s][2], ARM_R[s][1], ARM_R[s][2]), HAND[s])],
+    [`arm${s}`, limb(ARMS[s][0], ARMS[s][1], ARM_R[0], ARM_R[1])],
+    [`fore${s}`, any(limb(ARMS[s][1], ARMS[s][2], ARM_R[1], ARM_R[2]), HAND[s])],
     [`leg${s}`, legTest(LEGS[s])],
   ]),
   ...chain(['body', 'tail1', 'tail1', 'tail2', 'tail2', 'tail3', 'tail3'], TAIL, TAIL_R.map((r) => r * 1.15)),
-  ['tail2', spike([4.2, 11.2, 13.2], [0.3, 1.4, 2.2], 1)],
-  ['tail2', spike([7.8, 13, 13.6], [0.3, 1.4, 2.2], 1)],
+  ['tail1', spike([0, 10.4, 13.6], [0, 1.6, 2], 1)],
+  ['tail1', spike([0, 13.6, 12.8], [0, 1.6, 2], 1)],
   ['tail3', slab(FAN_PTS, 1.8, 1.2, FANF)],
 ];
 const only = (...names) => parts.filter(([n]) => names.includes(n));
 
 function assign(c, rgb) {
+  const crystalOrStone = isAny(rgb, CRYSTALS) || isAny(rgb, STONES);
+  // the fan fin's veins and crystal cluster
+  if (crystalOrStone && c[1] > 15.5 && c[2] > 16.5) return 'tail3';
   // the sail: crystals and stones standing on the back
-  if ((isAny(rgb, CRYSTALS) || isAny(rgb, STONES)) && c[2] > 20.5 && c[1] > -4.5 && c[0] < 11 && c[0] > -9) return 'body';
+  if (crystalOrStone && c[2] > 20.5 && c[1] > -4.5 && c[1] < 11 && Math.abs(c[0]) < 5.5) return 'body';
   if (near(rgb, FAN)) return 'tail3';
   if (isAny(rgb, EYES, 0.03) && c[2] > 29) return 'head';
   if (near(rgb, CREAM)) {
