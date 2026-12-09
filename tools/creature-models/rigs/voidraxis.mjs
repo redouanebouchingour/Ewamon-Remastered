@@ -1,9 +1,8 @@
 // Voidraxis's rig: a cosmic serpent-dragon coiled in a figure-eight. The coil stays on the ground (root, with the
 // frond); the lit neck rises out of it (spine1, spine2, neck) to the head in profile with its dropped jaw; the thin
-// clawed arms reach from the chest; the tail is the strand that tucks up through the right loop (tail1..3); the mane
-// locks ripple off the head (mane1). Numbers are scad/voidraxis.scad's: its body is a Catmull-Rom spline through `CT`
-// ([sheet x, depth, z], turned by W()), rebuilt here; the head is its translate(W(H0)) rotate([0, 0, -60]) block (H).
-// The upper body carries a rest turn of -60 degrees so rx leans it towards the face and rz turns the face.
+// clawed arms reach forward from the chest; the tail is the strand that tucks up inside the big loop (tail1..3); the
+// mane locks ripple off the head (mane1). Numbers are scad/voidraxis.scad's: its body is a Catmull-Rom spline through
+// `CT` ([sheet x, side, z], laid along Y by W()), rebuilt here; the head is its translate(W(H0)) block (H), facing -Y.
 import { K, both, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
 import { blobD, capD, chainHit, closest, fold, isAny, near, subFrame } from './lib/geo.mjs';
@@ -16,8 +15,7 @@ const CLAW = [0.86, 0.76, 0.94];
 const FANG = [0.94, 0.9, 0.98];
 const MOUTH = [0.12, 0.03, 0.14];
 
-const V = (30 * Math.PI) / 180;
-const W = ([x, d, z]) => [x * Math.cos(V) - d * Math.sin(V), x * Math.sin(V) + d * Math.cos(V), z];
+const W = ([x, d, z]) => [-d, x, z];
 
 const cr = (a, b, c, d, t) => [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
 function spline(P, n) {
@@ -35,18 +33,18 @@ function lerpR(R, n) {
   return out;
 }
 
-const CT = [[-6.5, 0, 29], [-3.6, 0, 26.8], [-3, -0.3, 24], [-4.5, -0.6, 20.5], [-5.6, -0.8, 16.5], [-5.8, -0.8, 12.5],
-  [-4, -1, 9.0], [0.5, -1, 7.8], [5.5, -0.6, 8.4], [10, 0, 9], [13.8, 0.6, 11.6], [15, 1.2, 15.5], [13.6, 1.8, 19.8],
-  [9.5, 2.4, 22], [5, 3, 20.6], [1.5, 4, 17.6], [-2.5, 4.6, 15.2], [-7, 4, 14.2], [-10.5, 2.6, 12.3],
-  [-11.9, 1.2, 8.6], [-10.4, 0.2, 4.4], [-6.8, -0.4, 2.2], [-2, -0.6, 1.6], [3, -0.6, 1.8], [7, 0.4, 3.2],
-  [9.2, 3.2, 6], [8.6, 3.4, 9.6], [6, 2.6, 12.4], [3, 3.4, 14.6], [0.8, 5.6, 16], [-0.5, 6.4, 16.6]];
+const CT = [[-6.5, 0, 29], [-3.6, 0, 26.8], [-3, 0, 24], [-4.5, 0, 20.5], [-5.6, 0, 16.5], [-5.8, 0, 12.5],
+  [-4, 0, 9.0], [0.5, -0.6, 7.8], [5.5, -1.8, 8.4], [10, -3, 9], [13.8, -5, 11.6], [15, -7.5, 15.5], [13.6, -9, 19.8],
+  [9.5, -8.5, 22], [5, -5.5, 20.6], [1.5, 0, 17.6], [-2.5, 6.5, 15.2], [-7, 8, 14.2], [-10.5, 8, 12.3],
+  [-11.9, 6.5, 8.6], [-10.4, 4, 4.4], [-6.8, 2, 2.2], [-2, 0, 1.6], [3, -0.6, 1.8], [7, -0.6, 3.2],
+  [9.2, 1.5, 6], [8.6, 2, 9.6], [6, 2, 12.4], [3, 1.2, 14.6], [0.8, 0.4, 16], [-0.5, -0.4, 16.6]];
 const CR = [2.1, 2.6, 2.9, 3.3, 3.5, 3.4, 3.2, 3.1, 3, 2.9, 2.8, 2.7, 2.6, 2.5, 2.4, 2.3, 2.3, 2.3, 2.3, 2.2, 2, 1.8, 1.65,
   1.55, 1.5, 1.45, 1.4, 1.35, 1.25, 0.9, 0.5];
 const N = 2;
 const PTS = spline(CT, N).map(W);
 const RS = lerpR(CR, N);
 
-// the mane locks ([sheet x, z] points, radii, depth), as in the scad; locks 7..9 hang down the back of the neck
+// the mane locks ([sheet x, z] points, radii, side), as in the scad (side x 1.3); locks 7..9 hang down the neck
 const LOCKS = [
   [[[-9.5, 33.5], [-6, 36.2], [-1, 37.6], [4, 37.2], [8.5, 36.6], [11.2, 36.4], [11.9, 35.6]], [1.3, 1.25, 1.05, 0.8, 0.5, 0.25, 0.08], -0.6],
   [[[-9, 33], [-5, 35.6], [0, 36.6], [4.5, 36.4], [7.5, 35.6], [9.2, 35.9]], [1.25, 1.2, 1.0, 0.7, 0.35, 0.08], 1.4],
@@ -60,39 +58,36 @@ const LOCKS = [
   [[[0.2, 27.4], [1.6, 24.8], [1.8, 22.6], [1.2, 21.2]], [0.8, 0.6, 0.3, 0.08], -1.2],
   [[[-11.6, 31.4], [-9.8, 34.2], [-7, 36.6], [-3.8, 38.3], [-0.8, 38.6]], [0.9, 0.85, 0.7, 0.4, 0.08], -1.0],
   [[[-10.6, 31.8], [-8.6, 34.6], [-5.6, 37.0], [-2.6, 37.4]], [0.85, 0.8, 0.5, 0.08], 0.8],
-].map(([p, r, d]) => ({ pts: spline(p.map(([x, z]) => W([x, d, z])), 2), rs: lerpR(r, 2) }));
-const WHISKERS = [[-3.2, 0], [3.0, 0.6]].map(([d, dz]) => ({
+].map(([p, r, d]) => ({ pts: spline(p.map(([x, z]) => W([x, d * 1.3, z])), 2), rs: lerpR(r, 2) }));
+const WHISKERS = [[-3.1, 0.3], [3.1, 0.3]].map(([d, dz]) => ({
   pts: [[-8.6, d * 0.5, 26.8 + dz], [-4.5, d, 26.6 + dz], [0, d, 26.2 + dz], [5, d * 0.7, 26.4 + dz], [10, d * 0.4, 26 + dz],
     [14, d * 0.25, 25.7 + dz], [16.6, d * 0.2, 25.9 + dz]].map(W),
   rs: [0.32, 0.28, 0.24, 0.2, 0.16, 0.12, 0.06],
 }));
 
-// arms: the near (left, +X of the head frame) one and the far one mirrored about the neck's plane
-const AR = [[-6.5, -2.4, 16.6], [-10.5, -3.4, 16.2], [-14.3, -3.4, 18.0], [-15.3, -3.4, 18.3]];
+// arms: the left (+X) one as in the scad, the right one its mirror
+const AR = [[-6.5, -2.6, 16.6], [-10.5, -3.4, 16.2], [-14.3, -3.8, 18.0], [-15.3, -3.9, 18.3]];
 const FINGERS = [[[-16.6, 19.4], [-16.0, 19.9]], [[-17.4, 18.6], [-17.6, 17.4]], [[-16.9, 16.9], [-16.4, 15.4]], [[-15.4, 16.4], [-14.5, 15.2]]];
-const farP = (p) => [p[0] + 0.5, -1.6 - p[1], p[2] + 0.3];
-const ARM = { L: AR.map(W), R: AR.map((p) => W(farP(p))) };
-const FING = {
-  L: FINGERS.map(([a, b]) => [W([a[0], -3.4, a[1]]), W([b[0], -3.4, b[1]])]),
-  R: FINGERS.map(([a, b]) => [W(farP([a[0], -3.4, a[1]])), W(farP([b[0], -3.4, b[1]]))]),
-};
+const mx = ([x, y, z]) => [-x, y, z];
+const ARM = { L: AR.map(W), R: AR.map((p) => mx(W(p))) };
+const FL = FINGERS.map(([a, b]) => [W([a[0], -3.9, a[1]]), W([b[0], -3.9, b[1]])]);
+const FING = { L: FL, R: FL.map(([a, b]) => [mx(a), mx(b)]) };
 
-const YAW = -60;
-const H = subFrame(W([-8.5, 0, 29.6]), [0, 0, YAW], 1);
+const H = subFrame(W([-8.5, 0, 29.6]), [0, 0, 0], 1);
 const spine = ['spine1', 'spine2', 'neck'];
 const tail = ['tail1', 'tail2', 'tail3'];
 const mane = ['mane1'];
 
-// the eyes: placed in world terms (the head's rest turn already carries the -60), yaw relative to the head
-const EYE = { size: 1.05, flat: 0.45 };
+// the eyes, looking forward and out from both sides of the head
+const EYE = { size: 1.1, flat: 0.45 };
 const face = eyeKit({
-  eyes: [{ side: 'L', at: H.world([1.5, -2.3, 0.05]), yaw: 80, ...EYE }, { side: 'R', at: H.world([-1.5, -2.3, 0.05]), yaw: -80, ...EYE }],
+  eyes: [{ side: 'L', at: H.world([1.65, -2.3, 0.05]), yaw: 38, ...EYE }, { side: 'R', at: H.world([-1.65, -2.3, 0.05]), yaw: -38, ...EYE }],
   skin: LIT,
 });
 
 const joints = [
   { name: 'root', at: W([-2, 0, 0]) },
-  { name: 'spine1', parent: 'root', at: W(CT[5]), rot: [0, 0, YAW] },
+  { name: 'spine1', parent: 'root', at: W(CT[5]) },
   { name: 'spine2', parent: 'spine1', at: W(CT[4]) },
   { name: 'neck', parent: 'spine2', at: W(CT[2]) },
   { name: 'head', parent: 'neck', at: W([-6.2, 0, 28.6]) },
@@ -120,9 +115,9 @@ function spanJoint(i) {
 
 const HEAD = [[[2.0, 2.6, 2.1], [0, 0.6, 0.4]], [[1.6, 1.8, 1.25], [0, -2.2, 0.55]], [[1.35, 1.3, 1.2], [0, -3, -1.2]],
   [[1.1, 1.4, 1.0], [0, -5, -1.5]], [[0.85, 0.7, 0.8], [0, -6.3, -1.6]], [[0.6, 0.8, 0.5], [0, -6.0, -0.75]],
-  [[0.6, 1.4, 0.5], [1.35, -2.3, 0.9]], [[0.6, 1.4, 0.5], [-1.35, -2.3, 0.9]], [[1.2, 1.2, 1.3], [1.5, -2.3, 0.05]], [[1.2, 1.2, 1.3], [-1.5, -2.3, 0.05]]];
+  [[0.6, 1.4, 0.5], [1.35, -2.3, 0.9]], [[0.6, 1.4, 0.5], [-1.35, -2.3, 0.9]], [[1.25, 1.25, 1.35], [1.65, -2.3, 0.05]], [[1.25, 1.25, 1.35], [-1.65, -2.3, 0.05]]];
 const JAW = [[[1.3, 1.4, 1.0], [0, -0.3, -3.8]], [[1.0, 1.3, 0.95], [0, -2.6, -5.6]], [[0.75, 0.7, 0.7], [0, -3.9, -5.2]]];
-const BARBEL = [[0.8, -6.7, -2.0], [0.9, -8.1, -2.2], [0.9, -8.8, -1.0], [0.8, -8.3, 0.6], [0.7, -6.9, 1.6], [0.6, -5.6, 2.3]];
+const BARBEL = [[0.8, -6.7, -2.0], [1.0, -8.1, -2.2], [1.2, -8.9, -1.1], [1.4, -8.6, 0.3], [1.5, -7.6, 0.9], [1.5, -6.6, 0.8]];
 const BARBEL_R = [0.3, 0.28, 0.24, 0.2, 0.15, 0.06];
 // upper fangs on the head, lower teeth on the jaw: [base, tip, r]
 const UPPER = [[[0.75, -3.0, -2.2], [0.75, -3.15, -4.3], 0.32], [[0.6, -5.4, -2.3], [0.6, -5.5, -3.4], 0.24]];
