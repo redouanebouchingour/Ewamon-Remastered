@@ -1,7 +1,8 @@
-// Moblaze's rig: Moflame grown into a fire hound. A broad head turned to the viewer with fierce eyes, a candle-flame
+// Moblaze's rig: Moflame grown into a fire hound. A broad head facing straight ahead with fierce eyes, a candle-flame
 // crest (crown), a flame banner blown back over the spine (mane1..3), a fan of flame tongues off the rump (one fan
 // joint that sways and spreads), a cream bushy tail under it (tail1) and loose embers drifting round it (their own
-// joint). Numbers are scad/moblaze.scad's.
+// joint). Numbers are scad/moblaze.scad's: the banner and the fan are read off the sheet at their drawn place and
+// turn, then stood on the centre line trailing straight back (the scad's around(p, a); fwd / inv below).
 import { K, TAU, hash, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { eyeKit } from './lib/face.mjs';
 import { blobD, capD, chainHit, closest, ellD, fold, isAny, near, side, subFrame } from './lib/geo.mjs';
@@ -14,8 +15,8 @@ const EAR_IN = [0.89, 0.61, 0.31];
 const FLAMES = [[0.73, 0.11, 0.05], [0.97, 0.57, 0.07], [1, 0.8, 0.24], [0.99, 0.93, 0.72]];
 
 // ---- the head block: translate(HC) rotate([0, 0, HY]) scale(HS)
-const HC = [-3.8, -19, 23.4];
-const HY = 15;
+const HC = [0, -19, 23.4];
+const HY = 0;
 const HS = 1.25;
 const hf = subFrame(HC, [0, 0, HY], HS);
 const EYE = [3.0, -3.35, 0.6];
@@ -57,7 +58,15 @@ function tongueD(c, root, yaw, pts, ws) {
   return { d: best, l };
 }
 
+// around(p, a): p moved to x = 0 and the part turned a degrees about the vertical through it
+const turnZ = (a, v) => [v[0] * Math.cos(a * D) - v[1] * Math.sin(a * D), v[0] * Math.sin(a * D) + v[1] * Math.cos(a * D), v[2]];
+const fwd = (p, a) => (v) => { const r = turnZ(a, [v[0] - p[0], v[1] - p[1], v[2] - p[2]]); return [r[0], p[1] + r[1], p[2] + r[2]]; };
+const inv = (p, a) => (c) => { const r = turnZ(-a, [c[0], c[1] - p[1], c[2] - p[2]]); return [p[0] + r[0], p[1] + r[1], p[2] + r[2]]; };
+
 const ROOT = [1.5, 12.5, 20.5];
+const FTURN = 34;
+const fanW = fwd(ROOT, FTURN);
+const fanL = inv(ROOT, FTURN);
 const TONGUES = [
   [62, ['R', [7, 25], [13, 28.5], [18, 32.4], [21, 37.6]], [3.4, 4.4, 4.2, 2.8, 0.5]],
   [54, ['R', [8, 23.2], [15, 25.2], [21, 26.6], [26.5, 27.2]], [3.6, 4.6, 4.2, 2.6, 0.5]],
@@ -71,6 +80,9 @@ const TONGUES = [
   [52, ['R', [5, 21.6], [10, 23], [14, 24]], [2.2, 2.2, 1.6, 0.6]],
 ];
 const SROOT = [-3.4, -17.5, 29.5];
+const STURN = 14;
+const streamW = fwd(SROOT, STURN);
+const streamL = inv(SROOT, STURN);
 const STREAM = [
   [76, ['R', [-9, 33.2], [-4, 34.6], [0, 35.6], [3.2, 37.6]], [2.6, 3.8, 3.8, 2.8, 0.5]],
   [72, ['R', [-10, 31], [-5, 31.4], [-0.5, 32.2]], [2.2, 2.4, 2, 0.4]],
@@ -81,7 +93,7 @@ const STREAM = [
 // the banner's links along its main tongue
 const SP = tongueAt(SROOT, 76, STREAM[0][1]);
 const mane = ['mane1', 'mane2', 'mane3'];
-const MANE_AT = [SROOT, SP[1], SP[2]];
+const MANE_AT = [SROOT, SP[1], SP[2]].map(streamW);
 const maneOf = (c) => {
   const l = (c[0] - SROOT[0]) * Math.cos(76 * D) + (c[1] - SROOT[1]) * Math.sin(76 * D);
   const l1 = (SP[1][0] - SROOT[0]) * Math.cos(76 * D) + (SP[1][1] - SROOT[1]) * Math.sin(76 * D);
@@ -89,15 +101,18 @@ const maneOf = (c) => {
   return l < l1 ? 'mane1' : l < l2 ? 'mane2' : 'mane3';
 };
 
-const EMBERS = [[8, 35, 9], [21.5, 29.5, 16], [22.5, 18.5, 14], [12, 9.5, 12]].map(([sx, z, y]) => [(sx - OFF - 0.5 * y) / 0.866, y, z]);
-const MARKS = [[6.2, -15.5, 10], [-2.7, -17, 10], [6.1, -17.3, 6.4], [5.2, -10, 19.5], [6.3, 5.5, 16], [6.1, 6.5, 13.6]];
+// the embers turn with the fan; the second and fourth are mirrored to the other side
+const EMBERS = [[8, 35, 9], [21.5, 29.5, 16], [22.5, 18.5, 14], [12, 9.5, 12]]
+  .map(([sx, z, y]) => fanW([(sx - OFF - 0.5 * y) / 0.866, y, z]))
+  .map((e, k) => (k % 2 ? [-e[0], e[1], e[2]] : e));
+const MARKS = [[6.2, -15.5, 10], [6.1, -17.3, 6.4], [5.2, -10, 19.5], [6.3, 5.5, 16], [6.1, 6.5, 13.6]].flatMap((m) => [m, [-m[0], m[1], m[2]]]);
 
 // ---- legs (scad leg(hip, knee, foot, r))
 const LEGS = {
   legFL: [[4.2, -10, 14], [4.4, -12.5, 7], [4.5, -14.5, 0], 3.7],
-  legFR: [[-4.2, -10, 14], [-4.5, -14, 7], [-4.7, -16.5, 0], 3.7],
+  legFR: [[-4.2, -10, 14], [-4.4, -12.5, 7], [-4.5, -14.5, 0], 3.7],
   legBL: [[4.3, 9, 14], [4.6, 12, 6], [4.5, 11, 0], 3.5],
-  legBR: [[-4.3, 9, 14], [-4.6, 11, 6], [-4.5, 9.5, 0], 3.5],
+  legBR: [[-4.3, 9, 14], [-4.6, 12, 6], [-4.5, 11, 0], 3.5],
 };
 const legD = ([hip, knee, foot, r]) => (c) => Math.min(
   capD(c, hip, knee, r * 1.05, r * 0.9),
@@ -109,20 +124,20 @@ const legD = ([hip, knee, foot, r]) => (c) => Math.min(
 const legParts = Object.entries(LEGS).map(([name, l]) => [name, legD(l)]);
 
 const TORSO = [[[5.8, 6.4, 7.4], [0, -8.5, 16]], [[5.6, 6.2, 6.8], [0, 8, 16.4]]];
-const RUFF = [-1.8, -15.8, 15.5];
+const RUFF = [0, -15.8, 15.5];
 const bodyD = (c) => Math.min(
   blobD(c, TORSO),
   ellD(c, [4.3, 11, 3], [0, -0.5, 10.6]),
   ellD(fold(c), [3.2, 5.2, 5.8], [3.2, 8.5, 14.5]),
-  blobD(c, [[[4.6, 4.2, 4.6], [0, -10.5, 19]], [[4.2, 4, 4.4], [-1.6, -14, 20]]]),
+  blobD(c, [[[4.6, 4.2, 4.6], [0, -10.5, 19]], [[4.2, 4, 4.4], [0, -14, 20]]]),
   ellD(c, [6.4, 5.4, 7], RUFF) * 0.97,
   ellD(c, [5.4, 4.6, 5], [RUFF[0], RUFF[1] + 0.5, RUFF[2] + 5]),
   ellD(c, [8.6, 7.4, 3.6], [RUFF[0], RUFF[1], RUFF[2] - 4.6]),   // the ragged lobes round its lower edge
   ellD(c, [8.6, 7.4, 3.2], [RUFF[0], RUFF[1], RUFF[2] + 0.5]),
 );
 const tailD = (c) => Math.min(
-  chainHit(c, [[1.5, 13.5, 15.5], [3.5, 17, 12.5], [5.2, 19, 13.5], [6, 19.5, 15.5]], [2.4, 2.6, 2, 1]).d,
-  ellD(c, [1.6, 1.6, 2.4], [4.7, 18.4, 15.8]), ellD(c, [1.6, 1.6, 2.4], [2.5, 16.2, 15.7]),
+  chainHit(c, [[0, 13.5, 15.5], [0, 17, 12.5], [0, 19, 13.5], [0, 19.5, 15.5]], [2.4, 2.6, 2, 1]).d,
+  ellD(c, [1.6, 1.6, 2.4], [1.2, 18.4, 15.8]), ellD(c, [1.6, 1.6, 2.4], [-1.1, 16.2, 15.7]),
 );
 // in the head frame
 const headD = (c) => {
@@ -154,13 +169,13 @@ const joints = [
   { name: 'root', at: [0, -1, 0] },
   ...Object.entries(LEGS).map(([name, [hip]]) => ({ name, parent: 'root', at: hip })),
   { name: 'body', parent: 'root', at: [0, -1, 13] },
-  { name: 'head', parent: 'body', at: [-1.4, -13.5, 20] },
+  { name: 'head', parent: 'body', at: [0, -13.5, 20] },
   { name: 'earL', parent: 'head', at: hf.world([3.4, 0.6, 2.8]) },
   { name: 'earR', parent: 'head', at: hf.world([-3.4, 0.6, 2.8]) },
   { name: 'crown', parent: 'head', at: hf.world([0, -0.4, 4.6]) },
   ...mane.map((name, i) => ({ name, parent: i === 0 ? 'head' : mane[i - 1], at: MANE_AT[i] })),
-  { name: 'fan', parent: 'body', at: ROOT },
-  { name: 'tail1', parent: 'body', at: [1.5, 13.5, 15.5] },
+  { name: 'fan', parent: 'body', at: fanW(ROOT) },
+  { name: 'tail1', parent: 'body', at: [0, 13.5, 15.5] },
   { name: 'embers', parent: 'root', at: [0, 4, 0] },
   ...face.joints,
 ];
@@ -179,10 +194,12 @@ function assign(c, rgb) {
     if (EYES_W.some((e) => ellD(c, [2, 2, 2], e) < 1)) return 'head';      // the amber irises
     if (EMBERS.some((e) => ellD(c, [1.6, 1.6, 1.6], e) < 1)) return 'embers';
     if (MARKS.some((e) => ellD(c, [1.8, 1.8, 1.8], e) < 1)) return closest(furParts(c).filter(([n]) => n.startsWith('leg') || n === 'body'));
-    const fanD = Math.min(...TONGUES.map(([yaw, pts, ws]) => tongueD(c, ROOT, yaw, pts, ws).d), ellD(c, [3, 3.4, 3], ROOT));
-    const streamD = Math.min(...STREAM.map(([yaw, pts, ws]) => tongueD(c, SROOT, yaw, pts, ws).d));
+    const cf = fanL(c);
+    const cs = streamL(c);
+    const fanD = Math.min(...TONGUES.map(([yaw, pts, ws]) => tongueD(cf, ROOT, yaw, pts, ws).d), ellD(cf, [3, 3.4, 3], ROOT));
+    const streamD = Math.min(...STREAM.map(([yaw, pts, ws]) => tongueD(cs, SROOT, yaw, pts, ws).d));
     const k = closest([['crown', crownD(c)], ['fan', fanD], ['stream', streamD]]);
-    return k === 'stream' ? maneOf(c) : k;
+    return k === 'stream' ? maneOf(cs) : k;
   }
   if (near(rgb, EAR_IN, 0.03)) return hf.local(c)[0] > 0 ? 'earL' : 'earR';
   if (isAny(rgb, COATS, 0.03)) {

@@ -1,11 +1,10 @@
 // Moblaze, rebuilt from the measurement sheet (front height 40, feet z = 0). Moflame grown into a fire hound.
 //
 // Checklist (front sheet x, z; the scad's x = 0 reads about -8 on the sheet, see S()):
-// - Body plan: a lean long fire dog seen side-on, face to the viewer's left, the head turned to look at the viewer.
-//   Torso long along Y (chest y -9, rump y 8), which the 30 degree view halves; the neck turned towards the
-//   creature's right, the flame tail fanned out to its left so both read as wide as the art.
-// - Head x -26..-12, z 17..33: a broad dog head with a short muzzle, tan shaggy cheeks; turned 15 degrees towards
-//   the viewer (the nose a little left of the eyes' middle).
+// - Body plan (game stance, 2026-12-09): a lean long fire dog standing along Y, facing -Y, legs mirrored under it,
+//   the head straight ahead on the body's centre line with both eyes, the flame banner and the flame fan trailing
+//   straight back (+Y) over the spine and the rump. The art's turned head and side-on fan are the drawing's pose.
+// - Head x -26..-12, z 17..33: a broad dog head with a short muzzle, tan shaggy cheeks, facing straight ahead.
 // - Eyes: two narrow fierce slanted eyes, amber iris, a white glint, a dark brow slanting down to the nose:
 //   near (-17.2, 24.2), far (-23.1, 23.7).
 // - Nose: a big black nose (-21.6, 21); a closed smirk below it (-22.5..-19, 19.5); tan chin.
@@ -15,10 +14,10 @@
 // - Streamer: a billowing flame banner from the crest back over the body to (3, 37), licks on top, red underside.
 // - Ruff: a big shaggy tan ruff over the chest and under the head, x -26..-10, z 8..24, ragged lower edge.
 // - Torso: orange-brown, back line z 23..24, belly z 9..10, a black harness band behind the shoulder, ring marks.
-// - Legs: thick brown legs, near front (-13), far front (-19), far back (-6.5), near back (+2); glowing ember
-//   diamonds on the front legs at z 10 and on the shoulder and haunch.
-// - Tail: a cream bushy tail curling up behind the near hind leg (0..6, 8..16).
-// - Flame tail: a huge fan of flame tongues streaming right from the rump top (0, 21): tips (21, 39) (16.5, 36)
+// - Legs: thick brown legs in mirrored pairs (read off the near front (-13) and near back (+2)); glowing ember
+//   diamonds on both front legs at z 10 and on both shoulders and haunches.
+// - Tail: a cream bushy tail curling up under the flame fan, on the centre line.
+// - Flame tail: a huge fan of flame tongues streaming back from the rump top (0, 21), read off the sheet: tips (21, 39) (16.5, 36)
 //   (26.5, 27) (23, 22) (23, 14.6) (20, 13.4) (16, 10.5) (13, 9.7); orange and yellow, red only at the tips
 //   and edges, a pale core near the root, the tongues wavy and merging into one soft mass.
 // - Embers: (8, 35), (21.5, 29.5), (22.5, 18.5), (12, 9.5).
@@ -106,13 +105,14 @@ module leg(hip, knee, foot, r = 2.5) {
 FL = [[4.2, -10, 14], [4.4, -12.5, 7], [4.5, -14.5, 0]];   // near front
 BL = [[4.3, 9, 14], [4.6, 12, 6], [4.5, 11, 0]];           // near back
 leg(FL[0], FL[1], FL[2], 3.7);
-leg([-FL[0][0], FL[0][1], FL[0][2]], [-4.5, -14, 7], [-4.7, -16.5, 0], 3.7);   // far front, reaching forward
+leg([-FL[0][0], FL[0][1], FL[0][2]], [-FL[1][0], FL[1][1], FL[1][2]], [-FL[2][0], FL[2][1], FL[2][2]], 3.7);   // far front, mirrored
 leg(BL[0], BL[1], BL[2], 3.5);
-leg([-BL[0][0], BL[0][1], BL[0][2]], [-4.6, 11, 6], [-4.5, 9.5, 0], 3.5);     // far back
-// ember diamonds on the front legs, facing the viewer
-emberMark([6.2, -15.5, 10], 1.3);
-emberMark([-2.7, -17, 10], 1.2);
-emberMark([6.1, -17.3, 6.4], 0.7);
+leg([-BL[0][0], BL[0][1], BL[0][2]], [-BL[1][0], BL[1][1], BL[1][2]], [-BL[2][0], BL[2][1], BL[2][2]], 3.5);   // far back, mirrored
+// ember diamonds on the front legs, facing forward and out
+mirror_x() {
+  emberMark([6.2, -15.5, 10], 1.3);
+  emberMark([6.1, -17.3, 6.4], 0.7);
+}
 
 // ---- Torso: lean and long, orange-brown, a tan belly
 TORSO = [[[5.8, 6.4, 7.4], [0, -8.5, 16]], [[5.6, 6.2, 6.8], [0, 8, 16.4]]];
@@ -131,19 +131,21 @@ band(-5.5, 2, -12, 9.5, ink);
 // (the stripes over the back and the far flank only: the near flank in the front art is plain)
 for (s = [[0, 1, -14, 15], [4, 0.9, -12, 15.5], [8, 0.9, -10, 16]]) band(s[0], s[1], s[2], s[3], furDk, 1.5);
 // ember marks on the shoulder and the haunch
-emberMark([5.2, -10, 19.5], 1.1);
-emberMark([6.3, 5.5, 16], 1);
-emberMark([6.1, 6.5, 13.6], 0.7);
+mirror_x() {
+  emberMark([5.2, -10, 19.5], 1.1);
+  emberMark([6.3, 5.5, 16], 1);
+  emberMark([6.1, 6.5, 13.6], 0.7);
+}
 
-// ---- Bushy cream tail curling up behind the near hind leg
-chain([[1.5, 13.5, 15.5], [3.5, 17, 12.5], [5.2, 19, 13.5], [6, 19.5, 15.5]], [2.4, 2.6, 2, 1], tan, $fn = 14);
-lobe([4.5, 18, 14.5], [0.5, 0.8, 2.6], 1.1, tan);
-lobe([2.5, 16, 14.5], [0, 0.5, 2.4], 1.1, tan);
+// ---- Bushy cream tail curling up under the flame fan, on the centre line
+chain([[0, 13.5, 15.5], [0, 17, 12.5], [0, 19, 13.5], [0, 19.5, 15.5]], [2.4, 2.6, 2, 1], tan, $fn = 14);
+lobe([1, 18, 14.5], [0.5, 0.8, 2.6], 1.1, tan);
+lobe([-1, 16, 14.5], [-0.3, 0.5, 2.4], 1.1, tan);
 
 // ---- Neck and ruff: a big shaggy tan ruff under the head and over the chest, ragged lower edge
-NECK = [-1.6, -14, 20];
+NECK = [0, -14, 20];
 blob([[[4.6, 4.2, 4.6], [0, -10.5, 19]], [[4.2, 4, 4.4], NECK]], fur);
-RUFF = [-1.8, -15.8, 15.5];
+RUFF = [0, -15.8, 15.5];
 ell([6.4, 5.4, 7], RUFF, tan);
 ell([5.4, 4.6, 5], RUFF + [0, 0.5, 5], tan);
 // ragged lobes round the lower and front edge (blunt, flattened)
@@ -152,9 +154,9 @@ for (a = [-90 : 45 : 270]) let(d = [cos(a), sin(a) * 0.85, 0])
 for (a = [-45 : 45 : 225]) let(d = [cos(a), sin(a) * 0.85, 0])
   lobe(RUFF + [d[0] * 5.6, d[1] * 4.6, 1.5], [d[0] * 1.8, d[1] * 1.5, -1], 2.8, a % 90 == 0 ? tan : cream);
 
-// ---- Head, in its own frame: centre HC, turned HY (towards the viewer)
-HC = [-3.8, -19, 23.4];
-HY = 15;
+// ---- Head, in its own frame: centre HC, facing straight ahead (HY = 0; the art's turn towards the viewer is gone)
+HC = [0, -19, 23.4];
+HY = 0;
 EYE = [3.0, -3.35, 0.6];
 EYE_S = 1.15;
 EYE_YAW = 28;
@@ -234,9 +236,15 @@ headAt() {
   flame([1.2, -0.5, 6.5], HY, [[0, 0], [1.4, 2.4], [2.6, 4.4]], [1.4, 1.1, 0.3], 0.5, false, 0.7, 0);
 }
 
+// Parts read off the sheet at their drawn place and turn, then stood on the centre line: around(p, a) moves the
+// point p to x = 0 and turns its children a degrees about the vertical through it (a fan drawn at yaw 56 then
+// trails straight back at 90).
+module around(p, a) translate([0, p[1], p[2]]) rotate([0, 0, a]) translate(-p) children();
+
 // ---- Streamer: a flame banner blown back from behind the crest over the body: flame tongues like the tail's in a
-// plane running back along the spine, a ragged top of licks and a red underside
+// plane running back along the spine, a ragged top of licks and a red underside (read at SROOT, stood straight back)
 SROOT = [-3.4, -17.5, 29.5];
+STURN = 14;
 function sheetOf(p) = [0.866 * p[0] + 0.5 * p[1] + OFF, p[2]];
 function relTo(pts, r) = [for (q = pts) q == "R" ? [0, 0] : q - sheetOf(r)];
 STREAM = [
@@ -246,10 +254,11 @@ STREAM = [
   [74, [[-6, 35], [-4, 37.4], [-2.4, 38.8]], [1.9, 1.4, 0.3], 2],
   [78, [[-1, 36], [1, 38.2], [2.6, 39.2]], [1.7, 1.2, 0.3], 1],
 ];
-for (t = STREAM) flame(SROOT, t[0], relTo(t[1], SROOT), t[2], t[3]);
+around(SROOT, STURN) for (t = STREAM) flame(SROOT, t[0], relTo(t[1], SROOT), t[2], t[3]);
 
-// ---- Flame tail: a fan of tongues streaming back and out from the rump top
+// ---- Flame tail: a fan of tongues streaming back from the rump top (read at ROOT, its middle turned straight back)
 ROOT = [1.5, 12.5, 20.5];
+FTURN = 34;
 RS = [0.866 * ROOT[0] + 0.5 * ROOT[1] + OFF, ROOT[2]];   // the root on the sheet
 // [yaw from +X, [sheet points, absolute], [half-widths], hot]; the first point "R" is the root
 R = RS;
@@ -267,22 +276,25 @@ LICKS = [
   [48, [[9, 16], [15, 13.6], [20.2, 13.2]], [2.6, 2, 0.4], 1],
 ];
 function rel(pts) = [for (q = pts) q - RS];
-for (t = concat(TONGUES, LICKS)) flame(ROOT, t[0], rel(t[1]), t[2], t[3]);
+around(ROOT, FTURN) for (t = concat(TONGUES, LICKS)) flame(ROOT, t[0], rel(t[1]), t[2], t[3]);
 // webs between neighbouring tongues, so the inner fan is one mass and only the tips part
 module web(i, k, th, c) color(c) hull() {
   translate(ROOT) rotate([0, 0, 55]) scale([4 * k, th, 4 * k]) sphere(1, $fn = 10);
   for (j = [i, i + 1]) let(t = TONGUES[j]) translate(tp(ROOT, t[0], rel(t[1])[1] * 0.9)) rotate([0, 0, t[0]])
     scale([t[2][1] * k, th, t[2][1] * k]) sphere(1, $fn = 10);
 }
-for (i = [0 : len(TONGUES) - 2]) web(i, 0.95, 1.5, orange);
-for (i = [0 : 3]) web(i, 0.62, 2.2, yellow);
+around(ROOT, FTURN) {
+  for (i = [0 : len(TONGUES) - 2]) web(i, 0.95, 1.5, orange);
+  for (i = [0 : 3]) web(i, 0.62, 2.2, yellow);
+}
 // the fan's hot root over the rump
-elf([2.8, 3, 2.8], ROOT + [0, -0.5, 0], yellow, 12);
-elf([2, 2.4, 2.2], ROOT + [0.6, -1.2, 0.6], core, 12);
+elf([2.8, 3, 2.8], [0, ROOT[1] - 0.5, ROOT[2]], yellow, 12);
+elf([2, 2.4, 2.2], [0, ROOT[1] - 1.2, ROOT[2] + 0.6], core, 12);
 
-// ---- Loose embers
-for (e = [[8, 35, 9], [21.5, 29.5, 16], [22.5, 18.5, 14], [12, 9.5, 12]]) let(p = S(e[0], e[1], e[2]))
-  {
-    color(red) translate(p) sphere(e[0] == 12 ? 0.6 : 1.1, $fn = 10);
-    color(hotO) translate(p + [0.2, -0.45, 0.1]) sphere(e[0] == 12 ? 0.4 : 0.75, $fn = 8);
-  }
+// ---- Loose embers round the fan (turned with it); the second and fourth mirrored to the other side
+module ember(e) let(p = S(e[0], e[1], e[2])) {
+  color(red) translate(p) sphere(e[0] == 12 ? 0.6 : 1.1, $fn = 10);
+  color(hotO) translate(p + [0.2, -0.45, 0.1]) sphere(e[0] == 12 ? 0.4 : 0.75, $fn = 8);
+}
+EMBERS = [[8, 35, 9], [21.5, 29.5, 16], [22.5, 18.5, 14], [12, 9.5, 12]];
+for (k = [0 : 3]) if (k % 2 == 0) around(ROOT, FTURN) ember(EMBERS[k]); else mirror([1, 0, 0]) around(ROOT, FTURN) ember(EMBERS[k]);

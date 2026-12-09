@@ -1,77 +1,86 @@
-// Moflame's rig: a lean fire pup on four legs, a flame streaming back from its crest and a long flame tail. Numbers are
-// scad/moflame.scad's; everything but the legs sits in its translate([0, 0, -2]) block (dz()).
+// Moflame's rig: a fire pup on four legs in the game stance, the body along Y with the legs under it, a round head
+// facing -Y with ears out to the sides, a flame streaming back off the crown (mane chain) and a long flame off the
+// rump (tail chain). Numbers are scad/moflame.scad's. The clips are the quadruped template's.
 import { rigDef } from './lib/anim.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, ellD, fold, isAny, near, side } from './lib/geo.mjs';
+import { blobD, capD, chainHit, closest, ellD, isAny, near, subFrame } from './lib/geo.mjs';
 import { quadrupedClips } from './lib/quadruped.mjs';
 
-const dz = ([x, y, z]) => [x, y, z - 2];
-const COAT = [0.86, 0.42, 0.22];
-const COAT_DK = [0.68, 0.3, 0.16];
-const CREAM = [0.9, 0.78, 0.58];
-const CREAM_DK = [0.78, 0.64, 0.44];
-const STRIPE = [0.12, 0.08, 0.06];
-const CREST = [0.55, 0.4, 0.18];
-const FLAMES = [[0.9, 0.15, 0.08], [1, 0.5, 0.1], [1, 0.82, 0.35]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mx = (p) => [-p[0], p[1], p[2]];
 
-const MANE = [[0, -10, 24], [0.5, -6, 25.5], [0.6, -2, 26], [0, 2, 25.5], [0, 5, 26.5]].map(dz);
-const MANE_R = [2.2, 2.6, 2.2, 1.5, 0.6];
-const TAIL = [[0, 6, 15], [0.3, 10, 17], [0.5, 14, 19], [0.2, 18, 20.5], [0, 22, 22.5], [0, 25, 24]].map(dz);
-const TAIL_R = [2.2, 3, 3.2, 2.8, 2, 0.7];
+const COAT = [0.71, 0.4, 0.25];
+const HEAD_ONLY = [[0.88, 0.81, 0.72], [0.96, 0.95, 0.92], [0.62, 0.62, 0.62], [1, 1, 1], [0.58, 0.45, 0.15]];   // jaw band, teeth, eyes, hair
+const EAR = [[0.55, 0.37, 0.17], [0.37, 0.3, 0.1]];   // the ear and its dark tip (the dark one is also hair)
+const INK = [0.06, 0.06, 0.06];
+const FLAMES = [[0.84, 0.09, 0.07], [0.97, 0.58, 0.11], [0.97, 0.81, 0.29]];
+
+const TORSO = [[[5.4, 6.0, 6.4], [0, -4.5, 17.6]], [[5.2, 5.0, 5.8], [0, 2.0, 16.8]], [[5.6, 5.5, 5.8], [0, 8.0, 16.6]]];
+const TAIL_ROOT = [0, 12.4, 19.8];
+const NECK = [0, -8.5, 22];
+const RUFF = [0, -10.5, 17.6];
+const LEGF = [[3.6, -5.5, 13.0], [3.6, -6.0, 6.0], [3.6, -7.2, 1.4]];
+const LEGH = [[4.2, 8.5, 13.6], [3.9, 10.4, 5.6], [3.9, 8.8, 1.4]];
+const RF = [2.8, 3.2, 3.6];
+const RH = [3.0, 4.2, 4.6];
+const LEGS = [['legFL', LEGF, RF], ['legFR', LEGF.map(mx), RF], ['legBL', LEGH, RH], ['legBR', LEGH.map(mx), RH]];
+const HEAD = [0, -12, 27];
+const H = subFrame(HEAD, [0, 0, 0], 1.15);
+
+// the flames' centre lines, as fc() / fw() in the scad: root, length L, height H, rise, width B
+const fc = (L, rise, t) => [0, L * t, rise * (1 - (1 - t) * (1 - t))];
+const fw = (Hh, t) => (Hh / 2) * (0.7 + 0.5 * Math.sin(Math.PI * t)) * (1 - t ** 1.6) + 0.3;
+const flameLine = (root, L, Hh, rise, k) => {
+  const ts = Array.from({ length: k + 1 }, (_, i) => (i / k) * 1.1);
+  return { pts: ts.map((t) => add(root, fc(L, rise, Math.min(t, 1)).map((v, j) => (j === 1 ? L * t : v)))), rs: ts.map((t) => Math.max(fw(Hh, Math.min(t, 0.95)) * 1.9, 2.5)) };
+};
+const MANE = flameLine([0, -8.6, 32.4], 21, 9.0, 2.6, 4);
+const TAIL = flameLine([0, 12.6, 21.0], 29, 12.0, 4.4, 5);
 const mane = ['mane1', 'mane2', 'mane3', 'mane4'];
 const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
-const LEGS = [['F', 3.2, -6.5], ['B', 3.4, 4.5]];
 
-const eyeL = { side: 'L', at: dz([1.95, -13.6, 20.8]), size: 1.3, yaw: 10 };
+const eyeL = { side: 'L', at: [3.4, -5.05, -2.3], size: 1.5, squash: 0.75, frame: H };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: COAT });
 
 const joints = [
-  { name: 'root', at: [0, -1, 0] },
-  ...LEGS.flatMap(([k, x, y]) => [{ name: `leg${k}L`, parent: 'root', at: [x, y, 9] }, { name: `leg${k}R`, parent: 'root', at: [-x, y, 9] }]),
-  { name: 'body', parent: 'root', at: dz([0, -1, 12]) },
-  { name: 'head', parent: 'body', at: dz([0, -10, 18.5]) },
-  { name: 'earL', parent: 'head', at: dz([2.6, -10.5, 22.6]) },
-  { name: 'earR', parent: 'head', at: dz([-2.6, -10.5, 22.6]) },
-  ...mane.map((name, i) => ({ name, parent: i === 0 ? 'head' : mane[i - 1], at: MANE[i] })),
-  ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: TAIL[i] })),
+  { name: 'root', at: [0, 1.5, 0] },
+  ...LEGS.map(([name, L]) => ({ name, parent: 'root', at: L[0] })),
+  { name: 'body', parent: 'root', at: TORSO[1][1] },
+  { name: 'head', parent: 'body', at: H.world([0, 2.0, -4.5]) },
+  { name: 'earL', parent: 'head', at: H.world([5.4, 0.4, 2.0]) },
+  { name: 'earR', parent: 'head', at: H.world([-5.4, 0.4, 2.0]) },
+  ...mane.map((name, i) => ({ name, parent: i === 0 ? 'head' : mane[i - 1], at: MANE.pts[i] })),
+  ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: TAIL.pts[i] })),
   ...face.joints,
 ];
 
+// the head: the scad's rounded box (a hull of eight balls) and the muzzle, as ellipsoids a little past their surface
+const headD = (h) => Math.min(ellD(h, [6.8, 5.8, 7.0], [0, -0.3, 0.1]), ellD(h, [3.8, 2.6, 2.6], [0, -3.4, -4.0]));
+const earD = (h) => capD([Math.abs(h[0]), h[1], h[2]], [5.4, 0.4, 2.0], [10.0, 0.6, 3.4], 2.4, 0.8);
+
 function assign(c, rgb) {
-  const f = fold(c);
-  const S = side(c);
+  const h = H.local(c);
   if (isAny(rgb, FLAMES, 0.05)) {
-    const m = chainHit(c, MANE, MANE_R);
-    const t = chainHit(c, TAIL, TAIL_R);
+    const m = chainHit(c, MANE.pts, MANE.rs);
+    const t = chainHit(c, TAIL.pts, TAIL.rs);
     return m.d < t.d ? mane[Math.min(3, m.i)] : tail[Math.min(4, t.i)];
   }
-  if (near(rgb, CREST)) return 'head';
-  if (!isAny(rgb, [COAT, COAT_DK, CREAM, CREAM_DK, STRIPE])) return 'head';     // eyes
-  const legD = ([, x, y]) => Math.min(
-    capD(f, [x, y, 9], [x * 1.05, y - 0.5, 2.5], 2.4, 1.9),
-    ellD(f, [1.8, 2.4, 1.3], [x * 1.08, y - 1.2, 1.3]),
-    ellD(f, [2.2, 2.2, 0.35], [x * 1.05, y - 0.3, 5.5]),
-    ellD(f, [2.2, 1.2, 0.8], [x * 1.08, y - 3.4, 0.6]),
-  );
+  if (isAny(rgb, EAR, 0.03) && Math.abs(h[0]) > 5.8 && h[2] < 4.8 && earD(h) < 1.3) return h[0] > 0 ? 'earL' : 'earR';
+  if (isAny(rgb, EAR, 0.03) || isAny(rgb, HEAD_ONLY, 0.03)) return 'head';
+  if (near(rgb, INK, 0.03) && headD(h) < 1.2) return 'head';   // eye rings, nose, mouth; the stripes are the body's
   return closest([
-    ...LEGS.map((l) => [`leg${l[0]}${S}`, legD(l)]),
-    ['body', Math.min(
-      blobD(c, [[[5.5, 7, 5.5], dz([0, 0, 13])], [[5, 4.5, 5.5], dz([0, -6, 14.5])]]),
-      ellD(c, [4.6, 5.5, 3], dz([0, 0, 9.6])),
-      ellD(c, [4, 2.5, 4], dz([0, -9, 16])),
-      // the chest ruff's petals hang from (0, -9.5, 15) down to z 10
-      capD(c, dz([0, -9.5, 15]), dz([0, -11, 10]), 2.6, 0.6) * 0.95,
-    )],
-    ['head', Math.min(
-      blobD(c, [[[3.8, 3.8, 3.6], dz([0, -11, 20])], [[2.3, 2.6, 1.9], dz([0, -14.5, 18.6])]]),
-      ellD(f, [1.7, 1.6, 1.5], dz([2.6, -12.8, 18.3])),
-      ellD(c, [0.9, 0.6, 0.6], dz([0, -16.9, 19.2])),
-      ellD(f, [2, 1.6, 1.8], dz([1.95, -13.8, 21])),
-    )],
-    [`ear${S}`, capD(f, dz([2.6, -10.5, 22.6]), dz([4, -8.9, 26]), 1.1, 0.1)],
+    ['body', Math.min(blobD(c, TORSO), ellD(c, [4.4, 4.0, 5.0], NECK), ellD(c, [5.8, 3.8, 5.4], RUFF) * 0.9, ellD(c, [2.8, 3.0, 2.8], TAIL_ROOT))],
+    ...LEGS.map(([name, L, r]) => [name, Math.min(
+      ellD(c, r, L[0]) * 1.05,
+      capD(c, add(L[0], [0, 0, -1]), L[1], 2.6, 2.3),
+      capD(c, L[1], add(L[2], [0, 0.4, 0.9]), 2.3, 2.0),
+      ellD(c, [2.3, 2.7, 1.4], L[2]),
+      ellD(c, [3.4, 1.4, 1.0], add(L[2], [0, -2.1, -0.5])),
+    )]),
+    ['head', headD(h)],
   ]);
 }
 
-const clips = quadrupedClips({ face, tail, mane, hipH: 9, stride: 14, flicker: 0.16 });
+const clips = quadrupedClips({ face, tail, mane, hipH: 13, stride: 14, flicker: 0.16 });
 
 export default rigDef({ joints, assign, extras: face.extras, clips });
