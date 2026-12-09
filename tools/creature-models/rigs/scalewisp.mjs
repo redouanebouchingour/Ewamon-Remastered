@@ -1,11 +1,13 @@
-// Scalewisp's rig: a teal wyvern pup crouched on all fours, the head turned to its right, two bat wings in the
-// picture plane (the right one raised high, the left one spread low) and a tail looping out behind the left wing up
-// into a spined frond (a shaft with spines). Numbers are scad/scalewisp.scad's; the whole creature sits in its translate([0, 0, -FOOT])
-// block (dz()). The quadruped template has no wings: they are wingL / wingR here, moved by the `add` layers.
+// Scalewisp's rig: a teal wyvern pup crouched on all fours in the game stance (the body along Y, the head straight
+// ahead), the two bat wings raised and mirrored on the shoulders, and the tail trailing straight back and curling up
+// into a spined frond (tail3). Numbers are scad/scalewisp.scad's: the whole creature sits in its
+// translate([0, 0, -FOOT]) block (dz()); the head is translate([0, -5.8, 15.6]) scale(HS) translate([0, 0, -15.6]);
+// each wing is the art's raised wing in its sheet frame, stood on the shoulder by wingFrame(). The quadruped template
+// has no wings: they are wingL / wingR here, moved by the `add` layers.
 import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
-import { any, ell, inFrame, limb, pick, plate, ppFrame } from './lib/biped.mjs';
-import { eyeKit } from './lib/face.mjs';
-import { chainHit, isAny, subFrame } from './lib/geo.mjs';
+import { any, ell, inFrame, limb, pick } from './lib/biped.mjs';
+import { eyeKit, mirrorEye } from './lib/face.mjs';
+import { chainHit, fold, isAny, subFrame } from './lib/geo.mjs';
 import { quadrupedClips } from './lib/quadruped.mjs';
 
 const FOOT = 6.4;
@@ -16,100 +18,89 @@ const TEAL = [0.11, 0.53, 0.51];
 const TEAL_MID = [0.18, 0.63, 0.58];
 const PURPLES = [[0.43, 0.23, 0.48], [0.62, 0.35, 0.62], [0.26, 0.14, 0.31]];
 
-// head(): translate([-3, -4, 0]) rotate([0, 0, -50]); both wings and the frond stand in the picture plane (pp(2.5),
-// pp(2.3)), the membranes cupped on a sphere: wp() lifts a sheet point onto the cup the way the scad does.
-const HEAD = subFrame([-3, -4, 0], [0, 0, -50]);
-const HEAD_EYES = subFrame([-3, -4, -FOOT], [0, 0, -50]);
-const WING = ppFrame(2.5);
-const FRONDF = ppFrame(2.3);
+const HS = 1.12;
+const HEAD = subFrame([0, -5.8, 15.6 * (1 - HS)], [0, 0, 0], HS);
+const HEAD_EYES = subFrame([0, -5.8, 15.6 * (1 - HS) - FOOT], [0, 0, 0], HS);
+
+// the wing: the art's raised wing cupped on a sphere (wp() lifts a sheet point onto the cup the way the scad does),
+// its root moved to the shoulder SH, swept WSWEEP back and leaned WLEAN out (the right one; the left mirrors)
 const WT = 0.45;
 const WR = [-11, 31]; const RR = 36;
-const WL = [13, 20]; const RL = 36;
 const wp = (ctr, R, [x, z]) => [x, -R + Math.sqrt(R * R - (x - ctr[0]) ** 2 - (z - ctr[1]) ** 2) - WT / 2, z];
-const bone = (ctr, R, pts, rs) => any(...pts.slice(1).map((p, i) => limb(wp(ctr, R, pts[i]), wp(ctr, R, p), rs[i], rs[i + 1])));
+const WROOT = wp(WR, RR, [-3.3, 19.8]);
+const SH = [-2.4, 0.8, 19.6];
+const SWEEP = subFrame([0, 0, 0], [0, 0, -25]);
+const LEAN = subFrame(SH, [0, -8, 0]);
+const wingWorld = (p) => LEAN.world(SWEEP.world([p[0] - WROOT[0], p[1] - WROOT[1], p[2] - WROOT[2]]));
+const wingLocal = (c) => { const q = SWEEP.local(LEAN.local(c)); return [q[0] + WROOT[0], q[1] + WROOT[1], q[2] + WROOT[2]]; };
+const bone = (pts, rs) => any(...pts.slice(1).map((p, i) => limb(wp(WR, RR, pts[i]), wp(WR, RR, p), rs[i], rs[i + 1])));
+// the right wing's bones in its sheet frame; the left wing is tested on the point folded to -X
+const wingBones = any(
+  bone([[-3.3, 19.8], [-7.0, 19.9], [-5.9, 24.5], [-4.5, 31.3]], [0.9, 0.85, 0.8, 0.75]),
+  bone([[-4.5, 31.4], [-6.5, 33.6], [-9, 35.9], [-12, 37.7], [-15, 38.9], [-17.5, 39.5], [-19.5, 39.7]], [0.75, 0.6, 0.55, 0.5, 0.45, 0.4, 0.3]),
+  bone([[-4.5, 30.2], [-10, 29.9], [-16, 29.6], [-19.5, 28.8]], [0.5, 0.45, 0.4, 0.25]),
+  bone([[-4.7, 27.6], [-10, 26.3], [-16.4, 24.1]], [0.45, 0.4, 0.25]),
+  bone([[-4.3, 31.5], [-3.4, 32.9]], [0.5, 0.2]),
+);
+const wingD = (c) => wingBones(wingLocal([-Math.abs(c[0]), c[1], c[2]]));
 
-const T = [[2, 7, 13.5], [5, 10, 12.5], [8, 11.5, 13.5], [10, 11.5, 16.5], [11, 11.5, 19.5], [9.5, 10, 21.5], [7.5, 8.2, 22.5],
-  [6, 6.5, 23.5], [4.3, 5.0, 26.5]];
-const TR = [2.3, 1.9, 1.6, 1.4, 1.3, 1.3, 1.4, 1.6, 1.3];
-const FROND = [[0.0, 35.6], [0.6, 35.2], [1.1, 34.0], [2.1, 34.3], [2.5, 33.0], [3.5, 33.6], [4.3, 32.3], [5.5, 32.8], [5.7, 31.2],
-  [6.6, 31.5], [7.1, 30.2], [8.0, 30.2], [8.4, 28.6], [8.7, 27.6], [9.5, 26.9], [9.4, 25.0], [8.9, 24.2], [8.9, 22.4],
-  [5.4, 22.4], [4.6, 24.6], [4.6, 26.4], [3.4, 28.4], [2.1, 29.8], [1.3, 31.0], [0.6, 32.0], [-0.3, 33.3], [-0.4, 35.0]];
+const T = [[0, 7.5, 13.8], [0, 11.5, 12.4], [0, 15.5, 11.6], [0, 19.5, 12.2], [0, 22.5, 14.2], [0, 24.2, 17.4], [0, 24.6, 21]];
+const TR = [2.3, 1.9, 1.6, 1.45, 1.4, 1.4, 1.45];
 const tail = ['tail1', 'tail2', 'tail3'];
-const tailOf = (i) => (i < 4 ? 'tail1' : i < 7 ? 'tail2' : 'tail3');
+const tailOf = (i) => (i < 2 ? 'tail1' : i < 4 ? 'tail2' : 'tail3');
 
-const eyes = [1, -1].map((s) => ({ side: s > 0 ? 'L' : 'R', at: [1.85 * s, -3.45, 13.75], size: 1.0, yaw: 70 * s, flat: 0.5, frame: HEAD_EYES }));
-const face = eyeKit({ eyes, skin: TEAL });
+const eyeL = { side: 'L', at: [1.9, -3.6, 13.75], size: 1.1, yaw: 50, flat: 0.5, frame: HEAD_EYES };
+const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: TEAL });
 
 const joints = [
-  { name: 'root', at: dz([1, 1, 6.4]) },
-  { name: 'legFL', parent: 'root', at: dz([4.2, -1, 13.5]) },
-  { name: 'legFR', parent: 'root', at: dz([-1.8, -1.8, 13.5]) },
-  { name: 'legBL', parent: 'root', at: dz([4, 5.2, 13.5]) },
-  { name: 'legBR', parent: 'root', at: dz([-2.6, 5, 14.2]) },
-  { name: 'body', parent: 'root', at: dz([1, 1, 13]) },
-  { name: 'head', parent: 'body', at: dz([-0.5, -4.5, 16]) },
-  { name: 'wingR', parent: 'body', at: dz(WING.world(wp(WR, RR, [-3.3, 19.8]))), rot: [0, 0, 30] },
-  { name: 'wingL', parent: 'body', at: dz(WING.world(wp(WL, RL, [7.9, 22.6]))), rot: [0, 0, 30] },
+  { name: 'root', at: dz([0, 1, 6.4]) },
+  { name: 'legFL', parent: 'root', at: dz([2.5, -2.6, 13.5]) },
+  { name: 'legFR', parent: 'root', at: dz([-2.5, -2.6, 13.5]) },
+  { name: 'legBL', parent: 'root', at: dz([3.3, 5.6, 13.5]) },
+  { name: 'legBR', parent: 'root', at: dz([-3.3, 5.6, 13.5]) },
+  { name: 'body', parent: 'root', at: dz([0, 1, 13]) },
+  { name: 'head', parent: 'body', at: dz([0, -4.0, 16.2]) },
+  { name: 'wingR', parent: 'body', at: dz(SH) },
+  { name: 'wingL', parent: 'body', at: dz([-SH[0], SH[1], SH[2]]) },
   { name: 'tail1', parent: 'body', at: dz(T[0]) },
-  { name: 'tail2', parent: 'tail1', at: dz(T[4]) },
-  { name: 'tail3', parent: 'tail2', at: dz(T[7]) },
+  { name: 'tail2', parent: 'tail1', at: dz(T[2]) },
+  { name: 'tail3', parent: 'tail2', at: dz(T[4]) },
   ...face.joints,
 ];
 
-const legParts = [
-  ['legFL', any(limb([4.2, -1, 13.5], [4.4, -1.8, 10], 1.9, 1.4), limb([4.4, -1.8, 10], [4.2, -2.4, 7.6], 1.4, 1.2),
-    limb([4.2, -2.8, 7.1], [4.2, -4.8, 6.9], 1.1, 0.9), ell([1.5, 1.6, 0.8], [4.2, -5.8, 6.5]))],
-  ['legFR', any(limb([-1.8, -1.8, 13.5], [-2.2, -2.6, 10], 1.9, 1.4), limb([-2.2, -2.6, 10], [-1.8, -3, 7.6], 1.4, 1.2),
-    limb([-1.8, -3.4, 7.1], [-2.2, -5.8, 6.9], 1.1, 0.9), ell([1.5, 1.6, 0.8], [-2.3, -6.8, 6.5]))],
-  ['legBL', any(ell([2.3, 3.2, 3.6], [4, 5.2, 13.5]), limb([4.3, 6.8, 10.8], [3.2, 7.6, 8.3], 1.6, 1.2), limb([3.2, 7.6, 8.3], [2.8, 7.6, 7], 1.2, 1.1),
-    limb([2.8, 7.4, 6.9], [6.5, 6.2, 6.7], 1.0, 0.85), ell([1.6, 1.5, 0.8], [7.6, 5.8, 6.5]))],
-  ['legBR', any(ell([2.3, 3.2, 3.2], [-2.6, 5, 14.2]), limb([-1.5, 7.2, 11.5], [-1.3, 8.8, 8.5], 1.5, 1.2), limb([-1.3, 8.8, 8.5], [-1.2, 9.2, 7], 1.2, 1.1),
-    limb([-1.2, 9, 6.9], [-1.5, 6.8, 6.7], 1.0, 0.85), ell([1.5, 1.6, 0.8], [-1.5, 5.8, 6.5]))],
-];
-const spikes = [[-0.4, -3.2, 18.6], [0.8, -1.2, 20.2], [0.8, 1.2, 20.6], [1.0, 3.5, 20.2]].map((q) => limb(q, [q[0], q[1] + 0.6, q[2] + 2], 0.55, 0.2));
+// the left side's numbers; pick() folds the point to +X and names the side ('*')
 const parts = [
-  ...legParts,
-  ['body', any(ell([3.6, 4, 4.5], [0.5, -3, 14.8]), ell([3.6, 3.8, 4.1], [1, 1.5, 15.2]), ell([3.8, 3.4, 3.7], [2, 6.5, 14.5]),
-    ell([1.5, 2.1, 1.3], [2.7, 0.4, 18.5]), ell([1.5, 2.1, 1.3], [-2.7, 0.4, 18.5]), ell([2.5, 2.8, 1.5], [0.5, 0.8, 19.3]),
-    limb([2.5, 1.5, 20], [3.5, 4.5, 25], 1.7, 1.5), ...spikes,
-    // the folded wing arm across the near flank
-    limb([1.6, -1.6, 18.4], [4.0, 3.5, 21.3], 0.75, 0.75), limb([4.0, 3.5, 21.3], [5.6, 6.0, 22.6], 0.75, 0.65))],
-  ['head', any(limb([-0.5, -4.5, 16], [-3, -5, 15.3], 2.8, 2.5), inFrame(HEAD, any(
+  ['legF*', any(limb([2.5, -2.6, 13.5], [2.8, -3.2, 10], 1.9, 1.4), limb([2.8, -3.2, 10], [2.7, -3.6, 7.6], 1.4, 1.2),
+    limb([2.7, -4.0, 7.1], [2.8, -6.2, 6.9], 1.1, 0.9), ell([1.5, 1.6, 0.8], [2.8, -7.2, 6.5]))],
+  ['legB*', any(ell([2.3, 3.2, 3.6], [3.3, 5.6, 13.5]), limb([3.5, 7.2, 10.8], [3.4, 8.0, 8.3], 1.6, 1.2), limb([3.4, 8.0, 8.3], [3.3, 7.8, 7], 1.2, 1.1),
+    limb([3.3, 7.6, 6.9], [3.5, 5.0, 6.7], 1.0, 0.85), ell([1.6, 1.6, 0.8], [3.5, 4.2, 6.5]))],
+  ['body', any(ell([3.4, 4, 4.3], [0, -3, 14.8]), ell([3.4, 3.8, 4.0], [0, 1.5, 15.2]), ell([3.6, 3.4, 3.7], [0, 6, 14.5]),
+    ell([1.5, 2.1, 1.3], [2.4, 0.4, 18.5]), ell([2.5, 2.8, 1.5], [0, 0.8, 19.3]),
+    ...[[0, -3.4, 18.6], [0, -1.0, 20.3], [0, 1.6, 20.5], [0, 4.2, 19.5], [0, 6.8, 18.2]].map((q) => limb(q, [q[0], q[1] + 0.8, q[2] + 2], 0.55, 0.2)))],
+  ['head', any(limb([0, -4.0, 16.2], [0, -6.4, 15.6], 2.8, 2.5), inFrame(HEAD, any(
     ell([1.6, 1.0, 3.0], [0, -7.3, 12.5]), ell([1.5, 2.6, 0.8], [0, -5.3, 10.35]), ell([1.6, 1.3, 1.2], [0, -5.4, 17.3]),
     ell([2.0, 1.8, 1.3], [0, -2.5, 17.0]), ell([2.3, 2.2, 2.3], [0, -2.6, 13.0]), ell([2.0, 1.6, 2.6], [0, -0.6, 15.0]),
-    ell([1.4, 1.4, 1.6], [1.85, -3.45, 13.75]), ell([1.4, 1.4, 1.6], [-1.85, -3.45, 13.75]),
-    limb([1.1, -5.6, 17.6], [1.4, -5.2, 20.9], 0.9, 0.2), limb([-1.1, -5.6, 17.6], [-1.4, -5.2, 20.9], 0.9, 0.2),
-    limb([2.0, -0.3, 14.8], [2.5, 1.3, 15.4], 0.7, 0.15), limb([-2.0, -0.3, 14.8], [-2.5, 1.3, 15.4], 0.7, 0.15))))],
-  // the wing bones, on the cupped membranes in the picture plane
-  ['wingR', inFrame(WING, any(bone(WR, RR, [[-3.3, 19.8], [-7.0, 19.9], [-5.9, 24.5], [-4.5, 31.3]], [0.9, 0.85, 0.8, 0.75]),
-    bone(WR, RR, [[-4.5, 31.4], [-6.5, 33.6], [-9, 35.9], [-12, 37.7], [-15, 38.9], [-17.5, 39.5], [-19.5, 39.7]], [0.75, 0.6, 0.55, 0.5, 0.45, 0.4, 0.3]),
-    bone(WR, RR, [[-4.5, 30.2], [-10, 29.9], [-16, 29.6], [-19.5, 28.8]], [0.5, 0.45, 0.4, 0.25]),
-    bone(WR, RR, [[-4.7, 27.6], [-10, 26.3], [-16.4, 24.1]], [0.45, 0.4, 0.25]),
-    bone(WR, RR, [[-4.3, 31.5], [-3.4, 32.9]], [0.5, 0.2])))],
-  ['wingL', inFrame(WING, any(bone(WL, RL, [[8.2, 22.8], [8.0, 16], [8.3, 12], [9.6, 9.8]], [0.6, 0.5, 0.45, 0.3]),
-    bone(WL, RL, [[12.3, 28.6], [12.6, 22], [12.3, 18], [11.2, 13.5], [10.2, 10.4]], [0.45, 0.45, 0.4, 0.35, 0.25]),
-    bone(WL, RL, [[18.9, 31.2], [19.0, 25], [17.9, 21], [16.1, 17.6], [13.6, 14.4], [10.6, 10.4]], [0.45, 0.5, 0.5, 0.45, 0.4, 0.3]),
-    bone(WL, RL, [[12.3, 28.4], [12.1, 29.4]], [0.38, 0.2])))],
-  ['tail3', any(plate(FROND, 1.2, FRONDF), inFrame(FRONDF, limb([7.0, 0, 23.6], [0.3, 0, 34.8], 0.9, 0.35)))],
+    ell([1.4, 1.4, 1.6], [1.9, -3.6, 13.75]), limb([1.1, -5.6, 17.6], [1.5, -4.5, 20.8], 0.9, 0.2),
+    limb([2.0, -0.3, 14.8], [2.5, 1.3, 15.4], 0.7, 0.15))))],
 ];
 
 function assign(c0, rgb) {
   const c = up(c0);
-  if (isAny(rgb, PURPLES)) {
-    const x = WING.local(c)[0];
-    // the purple patch on the near flank is paint on the body; the low wing's membrane starts at sheet x 7.1
-    return x < -1 ? 'wingR' : x < 7.0 ? 'body' : 'wingL';
-  }
+  if (isAny(rgb, PURPLES)) return c[0] >= 0 ? 'wingL' : 'wingR';
   if (isAny(rgb, [TEAL_MID])) return 'tail3';
   const t = chainHit(c, T, TR);
   const best = pick(c, parts);
-  const bd = parts.find(([n]) => n === best)?.[1](c) ?? Infinity;
+  const f = fold(c);
+  const list = parts.map(([n, d]) => d(n.endsWith('*') ? f : c));
+  const bd = Math.min(...list);
+  const wd = wingD(c);
+  if (wd < bd && wd < t.d) return c[0] >= 0 ? 'wingL' : 'wingR';
   return t.d < bd ? tailOf(t.i) : best;
 }
 
-// the wings: `lift` raises both (ry, mirrored), `beat` sways them out of the plane; the low left wing moves less
+// the wings: `lift` raises both (ry, mirrored), `beat` sways them forward and back
 const W = (lift, beat = 0, liftR = lift) => ({
-  wingL: { r: [beat * 0.6, -lift * 0.6, 0] },
+  wingL: { r: [beat, -lift, 0] },
   wingR: { r: [beat, liftR, 0] },
 });
 

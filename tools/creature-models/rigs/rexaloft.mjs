@@ -1,8 +1,11 @@
-// Rexaloft's rig: an upright emerald dragon with a frilled fan behind its head, a hooked horn, clawed arms held in
-// front, a curling tail and two huge bat wings in the picture plane that reach the ground. Numbers are
-// scad/rexaloft.scad's, written in creature() terms (the scad drops the whole model by FOOT, the rig's joints too).
+// Rexaloft's rig: an upright emerald dragon in the game stance (facing -Y, the head straight ahead) with a frilled fan
+// behind its head, a horn arcing back over the skull, clawed arms held in front, a tail trailing straight back and two
+// huge bat wings mirrored on the shoulders that reach the ground. Numbers are scad/rexaloft.scad's, written in
+// creature() terms (the scad drops the whole model by FOOT, the rig's joints too): the head is translate([0, -1.4, 0]),
+// the frill translate([0, FY, FH[1]]) scale([FS, 1, FS]) translate([0, 0, -FH[1]]), each wing the art's +X wing in its
+// sheet frame stood on the shoulder by wingFrame() (the right one mirrored).
 import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, ppFrame, spike } from './lib/biped.mjs';
+import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { isAny, near, subFrame } from './lib/geo.mjs';
 
@@ -12,89 +15,91 @@ const S = (p) => [p[0], p[1], p[2] - FOOT];
 const GREEN_LT = [0.10, 0.52, 0.32];
 const PALE = [0.20, 0.67, 0.41];
 const RIB = [0.03, 0.28, 0.22];
-const WING = [[0.09, 0.20, 0.41], [0.10, 0.11, 0.28], [0.17, 0.24, 0.56]];
+const WING = [[0.08, 0.22, 0.52], [0.08, 0.12, 0.36], [0.14, 0.28, 0.68]];
 const INK = [0.08, 0.10, 0.13];
 const CLAW = [0.26, 0.24, 0.24];
 const EYE = [[1, 0.9, 0.2], [0.03, 0.17, 0.17]];
 
-// head(): translate([-0.5, -1, 0]) rotate([0, 0, -40]); the wings stand in pp(2.5), the frill in pp(1.6), each
-// membrane cupped on a sphere: wp() lifts a sheet point onto the cup the way the scad does.
-const HEAD0 = subFrame([-0.5, -1, 0], [0, 0, -40]);
-const PLANE0 = ppFrame(2.5);
-const FRILLF = ppFrame(1.6);
+const HEAD0 = subFrame([0, -1.4, 0]);
 const WT = 0.45;
 const wp = (ctr, R, [x, z]) => [x, -R + Math.sqrt(R * R - (x - ctr[0]) ** 2 - (z - ctr[1]) ** 2) - WT / 2, z];
-const WRc = [-12, 20]; const WLc = [12, 20]; const RW = 40;
-const FH = [0.4, 27.8];
-const inPlane = (ctr, x, z) => S(PLANE0.world(wp(ctr, RW, [x, z])));
-const bone = (ctr, pts, rs) => any(...pts.slice(1).map((p, i) => limb(wp(ctr, RW, pts[i]), wp(ctr, RW, p), rs[i], rs[i + 1])));
+// the frill: a cup of radius 12 round the hub FH, FY behind the head's plane, scaled FS round the hub
+const FY = 1.0; const FS = 1.3;
+const FH = [0, 27.8];
+const FRILLF = subFrame([0, FY, FH[1] * (1 - FS)], [0, 0, 0], [FS, 1, FS]);
+// the wing: the art's +X wing on its cup (WLc, RW), its root moved to the shoulder SH, swept and leaned
+const WLc = [12, 20]; const RW = 40;
+const WROOT = wp(WLc, RW, [3, 22]);
+const SH = [2.6, 1.6, 22];
+const SWEEP = subFrame([0, 0, 0], [0, 0, 10]);
+const LEAN = subFrame(SH, [0, 4, 0]);
+const wingLocal = (c) => { const q = SWEEP.local(LEAN.local(c)); return [q[0] + WROOT[0], q[1] + WROOT[1], q[2] + WROOT[2]]; };
+const bone = (pts, rs) => any(...pts.slice(1).map((p, i) => limb(wp(WLc, RW, pts[i]), wp(WLc, RW, p), rs[i], rs[i + 1])));
+const wingBones = any(
+  bone([[3, 22], [7.3, 23], [8.2, 30], [7.0, 35]], [1.2, 0.95, 0.85, 0.85]),
+  bone([[7.6, 34.9], [10.6, 32.9]], [0.85, 0.65]),
+  bone([[8.0, 34.2], [11, 31], [14.4, 20], [14.2, 12], [11.5, 4.3]], [0.85, 0.85, 0.75, 0.5, 0.2]),
+  (q) => ell([1.0, 0.9, 1.0], wp(WLc, RW, [7.2, 35.1]))(q),
+);
+// the left wing's test on a point folded to +X (pick() folds for the 'wing*' entry)
+const wingD = (f) => wingBones(wingLocal(f));
 
-const eyeL = { side: 'L', at: [1.62, -2.05, 26.5], size: 0.55, yaw: 62, flat: 0.5, frame: subFrame([-0.5, -1, -FOOT], [0, 0, -40]) };
+const eyeL = { side: 'L', at: [1.6, -2.2, 26.5], size: 0.6, yaw: 45, flat: 0.5, frame: subFrame([0, -1.4, -FOOT]) };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: GREEN_LT });
 
-const TAIL = [[0.5, 2, 12], [4, 4, 12], [7, 5.5, 12], [9.5, 6, 12.3], [10.5, 5.5, 13.6], [10.3, 4.6, 15.5], [9.8, 4.0, 17.0]];
-const TAIL_R = [3.0, 2.6, 2.2, 1.8, 1.5, 1.4, 0.6];
-const TAIL_J = ['body', 'tail1', 'tail1', 'tail2', 'tail2', 'tail3'];
+const TAIL = [[0, 2.5, 11.2], [0, 6, 10], [0, 9.5, 9.4], [0, 12.6, 10.0], [0, 14.6, 12.0], [0, 15.0, 14.6], [0, 14.0, 16.6]];
+const TAIL_R = [3.3, 2.9, 2.4, 2.0, 1.6, 1.3, 0.6];
+const TAIL_J = ['body', 'tail1', 'tail1', 'tail2', 'tail3', 'tail3'];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: S([4.3, 2.2, 12.5]) },
-  { name: 'legR', parent: 'root', at: S([-2.8, 0.5, 12]) },
-  { name: 'body', parent: 'root', at: S([0, 0.5, 12]) },
-  { name: 'head', parent: 'body', at: S([-0.7, -1.4, 25]) },
-  { name: 'frill', parent: 'head', at: S(FRILLF.world(wp(FH, 12, FH))), rot: [0, 0, 30] },
-  { name: 'armL', parent: 'body', at: S([2.5, -1.5, 23]) },
-  { name: 'foreL', parent: 'armL', at: S([6.2, -1.2, 17.5]) },
-  { name: 'handL', parent: 'foreL', at: S([3.4, -5, 13.5]) },
-  { name: 'armR', parent: 'body', at: S([-2.6, -1.5, 23]) },
-  { name: 'foreR', parent: 'armR', at: S([-3.5, -2.5, 16]) },
-  { name: 'handR', parent: 'foreR', at: S([-6.2, -4.3, 11.5]) },
-  { name: 'wingL', parent: 'body', at: inPlane(WLc, 3, 22), rot: [0, 0, 30] },
-  { name: 'wingR', parent: 'body', at: inPlane(WRc, -3.2, 22), rot: [0, 0, 30] },
+  { name: 'legL', parent: 'root', at: S([3.3, 0.8, 12.2]) },
+  { name: 'legR', parent: 'root', at: S([-3.3, 0.8, 12.2]) },
+  { name: 'body', parent: 'root', at: S([0, 0.4, 12]) },
+  { name: 'head', parent: 'body', at: S([0, -1.1, 24.6]) },
+  { name: 'frill', parent: 'head', at: S(FRILLF.world(wp(FH, 12, FH))) },
+  { name: 'armL', parent: 'body', at: S([2.9, -0.8, 22.5]) },
+  { name: 'foreL', parent: 'armL', at: S([4.8, -1.6, 17.6]) },
+  { name: 'handL', parent: 'foreL', at: S([3.9, -4.8, 13.8]) },
+  { name: 'armR', parent: 'body', at: S([-2.9, -0.8, 22.5]) },
+  { name: 'foreR', parent: 'armR', at: S([-4.8, -1.6, 17.6]) },
+  { name: 'handR', parent: 'foreR', at: S([-3.9, -4.8, 13.8]) },
+  { name: 'wingL', parent: 'body', at: S(SH) },
+  { name: 'wingR', parent: 'body', at: S([-SH[0], SH[1], SH[2]]) },
   { name: 'tail1', parent: 'body', at: S(TAIL[1]) },
   { name: 'tail2', parent: 'tail1', at: S(TAIL[3]) },
-  { name: 'tail3', parent: 'tail2', at: S(TAIL[5]) },
+  { name: 'tail3', parent: 'tail2', at: S(TAIL[4]) },
   ...face.joints,
 ];
 
-const H = [[-2.1, -2.9, 29.3], [-3.5, -2.5, 33], [-3.8, -1.5, 36.3], [-2.2, 0, 38.5], [0, 1, 39.1], [2.6, 1.8, 38.3], [4.3, 2.1, 36.3], [5.1, 2.4, 33.8]];
-const HR = [0.85, 0.75, 0.7, 0.7, 0.7, 0.7, 0.65, 0.4];
+const H = [[0, -3.6, 29.2], [0, -4.4, 32.6], [0, -4.0, 36.0], [0, -2.2, 38.4], [0, 0.4, 39.2], [0, 3.0, 38.3], [0, 4.6, 36.2], [0, 5.2, 33.6]];
+const HR = [0.9, 0.8, 0.75, 0.72, 0.7, 0.68, 0.62, 0.4];
 const chainAny = (pts, rs) => any(...pts.slice(1).map((p, i) => limb(pts[i], p, rs[i], rs[i + 1])));
 
-// tests in creature() numbers (the centroid is lifted by FOOT before they run)
-const TORSO = [[[3.0, 3.1, 3.4], [0, 0, 12]], [[2.7, 3.0, 4.0], [-0.6, -1, 16.5]], [[3.0, 3.3, 4.0], [-0.8, -1.3, 20.5]]];
+// tests in creature() numbers (the centroid is lifted by FOOT before they run); '*' entries are the left side's
+// numbers, tested on the point folded to +X
+const TORSO = [[[3.6, 3.4, 3.8], [0, 0.4, 12]], [[3.3, 3.2, 4.0], [0, -0.2, 16.5]], [[3.9, 3.5, 4.2], [0, -0.4, 20.6]]];
+const DORSAL = [[0, 2.9, 14.5], [0, 2.9, 17], [0, 2.9, 19.5], [0, 2.4, 22], [0, 1.2, 24.3], [0, 0.5, 26.6]];
 const parts = [
-  ['body', any(blob(TORSO), mx(ell([1.5, 1.8, 1.5], [2.6, 0.4, 23])), limb([-0.2, 1.9, 17], [-0.45, 0.9, 28], 1.4, 1.4),
-    limb([-1, -2, 23.5], [-0.5, -1, 26.8], 2.5, 2.1))],
-  ['head', any(inFrame(HEAD0, any(ell([1.5, 0.85, 1.6], [0, -3.1, 25.9]), ell([2.6, 2.1, 3.0], [0, -0.6, 27.6]),
-    ell([1.95, 1.3, 1.5], [0, -1.9, 29.3]), limb([0, -0.4, 24.8], [0, -3.2, 24.55], 2.1, 1.2),
-    mx(limb([1.55, -2.95, 27.35], [2.15, -1.0, 27.25], 0.34, 0.36)), mx(spike([1.0, -2.6, 29.1], [0.2, -1.7, 0.45], 0.45)),
-    spike([0.2, -1.2, 29.0], [0, -0.3, 4.1], 0.55))),
-    chainAny(H, HR), limb([5.1, 2.4, 33.8], [4.5, 2.2, 33.0], 0.4, 0.2), spike([-0.3, 0.8, 39.2], [0.1, 0, 1.2], 0.4))],
-  ['armL', limb([2.5, -1.5, 23], [6.2, -1.2, 17.5], 1.5, 1.3)],
-  ['foreL', limb([6.2, -1.2, 17.5], [3.4, -5, 13.5], 1.3, 1.0)],
-  ['handL', ell([1.1, 1.1, 1.0], [3, -5.2, 12.8])],
-  ['armR', limb([-2.6, -1.5, 23], [-3.5, -2.5, 16], 1.5, 1.4)],
-  ['foreR', limb([-3.5, -2.5, 16], [-6.2, -4.3, 11.5], 1.4, 1.15)],
-  ['handR', ell([1.2, 1.2, 1.0], [-6.4, -4.5, 11])],
-  ['legL', any(ell([2.3, 2.8, 3.6], [4.3, 2.2, 12.5]), chainAny([[5.2, 3.2, 9.5], [6, 3.4, 6], [6, 3.2, 4.2]], [1.7, 1.1, 1.0]),
-    limb([4.8, 3.3, 4.0], [8.2, 3, 3.5], 1.1, 0.8), limb([8.4, 3, 3.4], [10, 3, 3.1], 0.5))],
-  ['legR', any(ell([2.2, 2.8, 3.4], [-2.8, 0.5, 12]), chainAny([[-2.3, -0.8, 9], [-2.8, -2.2, 5.5], [-2.9, -2.4, 4.2]], [1.6, 1.1, 1.0]),
-    limb([-3, -2.5, 3.9], [-5.8, -4.2, 3.5], 1.0, 0.8), limb([-6, -4.4, 3.4], [-7.2, -5.4, 3.1], 0.5))],
-  ...TAIL.slice(1).map((p, i) => [TAIL_J[i], any(limb(TAIL[i], p, TAIL_R[i], TAIL_R[i + 1]), i > 0 && i < 5 ? spike([p[0], p[1], p[2] + TAIL_R[i] * 0.75], [0, 0.3, 1.3], 0.4) : () => 9)]),
-  // the wing bones on the cupped membranes (the arm up to the elbow, the fingers); the side is the plane's x
-  ['wingL', inFrame(PLANE0, (q) => (q[0] > 1.5 ? any(bone(WLc, [[3, 22], [7.3, 23], [8.2, 30], [7.0, 35]], [1.2, 0.95, 0.85, 0.85]),
-    bone(WLc, [[7.6, 34.9], [10.6, 32.9]], [0.85, 0.65]), bone(WLc, [[8.0, 34.2], [11, 31], [14.4, 20], [14.2, 12], [11.5, 4.3]], [0.85, 0.85, 0.75, 0.5, 0.2]),
-    (c) => ell([1.0, 0.9, 1.0], wp(WLc, RW, [7.2, 35.1]))(c))(q) : 9))],
-  ['wingR', inFrame(PLANE0, (q) => (q[0] < -1.5 ? any(bone(WRc, [[-3.2, 22], [-4.5, 29], [-5.8, 35.8]], [1.2, 1.1, 1.0]),
-    bone(WRc, [[-6.5, 35.5], [-10.6, 32.9]], [0.85, 0.65]), bone(WRc, [[-7.8, 34.3], [-11.2, 30.3], [-14.3, 18], [-13.4, 9], [-12.6, 5.4]], [0.85, 0.85, 0.7, 0.5, 0.2]),
-    bone(WRc, [[-7.8, 33.5], [-8.8, 27], [-7.6, 23.4]], [0.8, 0.65, 0.5]), (c) => ell([1.0, 0.9, 1.0], wp(WRc, RW, [-6.0, 35.8]))(c))(q) : 9))],
+  ['body', any(blob(TORSO), mx(ell([1.9, 2.0, 1.8], [3.0, 0.2, 23])), ...DORSAL.map((q) => spike(q, [0, 1.1, 1.1], 0.5)),
+    limb([0, -0.8, 22.5], [0, -1.4, 26.4], 2.8, 2.3))],
+  ['head', any(inFrame(HEAD0, any(ell([1.6, 0.9, 1.6], [0, -3.1, 25.9]), ell([2.6, 2.1, 3.0], [0, -0.6, 27.6]),
+    ell([1.95, 1.3, 1.5], [0, -1.9, 29.3]), limb([0, -0.4, 24.8], [0, -3.2, 24.55], 2.1, 1.25),
+    mx(limb([1.3, -3.0, 27.35], [2.15, -1.0, 27.25], 0.34, 0.36)), mx(spike([1.0, -2.6, 29.1], [0.2, -1.7, 0.45], 0.45)),
+    spike([0, -1.0, 29.6], [0, 0.3, 3.0], 0.55))),
+    chainAny(H, HR), limb([0, 5.2, 33.6], [0, 4.6, 32.6], 0.4, 0.2), spike([0, 0.4, 39.4], [0, 0, 1.2], 0.4))],
+  ['arm*', limb([2.9, -0.8, 22.5], [4.8, -1.6, 17.6], 1.9, 1.6)],
+  ['fore*', limb([4.8, -1.6, 17.6], [3.9, -4.8, 13.8], 1.6, 1.3)],
+  ['hand*', ell([1.35, 1.35, 1.2], [3.8, -5.1, 13.1])],
+  ['leg*', any(ell([2.8, 3.2, 4.0], [3.3, 0.8, 12.2]), chainAny([[3.7, 2.2, 9.2], [3.9, 3.2, 6.2], [3.9, 2.9, 4.6]], [2.0, 1.4, 1.3]),
+    limb([3.9, 2.4, 4.4], [4.1, -1.4, 4.1], 1.25, 0.95), limb([4.1, -1.7, 4.0], [4.1, -3.7, 3.7], 0.5))],
+  ...TAIL.slice(1).map((p, i) => [TAIL_J[i], any(limb(TAIL[i], p, TAIL_R[i], TAIL_R[i + 1]), i > 0 && i < 5 ? spike([p[0], p[1], p[2] + TAIL_R[i] * 0.8], [0, 0.4, 1.4], 0.45) : () => 9)]),
+  // the wing bones on the cupped membrane
+  ['wing*', wingD],
 ];
 
-// the picture plane's own x
-const planeX = (c) => PLANE0.local(c)[0];
 const near0 = (c, p, r) => Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) < r;
-// inside the frill's fan (its own plane, within the tips' radius)
+// inside the frill's fan (its own frame, within the tips' radius)
 const inFrill = (c) => { const q = FRILLF.local(c); return Math.hypot(q[0] - FH[0], q[2] - FH[1]) < 6.4 && q[1] > -3.5 && q[1] < 1.2; };
 
 function assign(c, rgb) {
@@ -102,10 +107,10 @@ function assign(c, rgb) {
   if (near(rgb, PALE) || (near(rgb, RIB) && inFrill(c0))) return 'frill';
   if (near(rgb, RIB)) return 'body';                                                   // the chevrons on the belly
   if (isAny(rgb, EYE, 0.06)) return 'head';
-  if (isAny(rgb, WING) || (near(rgb, INK) && !near0(c0, [-1.5, -3.5, 25], 3.5))) return planeX(c0) > 0 ? 'wingL' : 'wingR';
-  if (near(rgb, INK)) return 'head';                                                   // the mouth line
+  if (near(rgb, INK) && near0(c0, [0, -3.4, 25], 3.5)) return 'head';                  // the mouth line
+  if (isAny(rgb, WING) || near(rgb, INK)) return c0[0] > 0 ? 'wingL' : 'wingR';
   if (near(rgb, CLAW)) {
-    const ends = [['handL', [2.7, -5.4, 12.3]], ['handR', [-6.6, -4.7, 10.8]], ['legL', [8.4, 3, 3.4]], ['legR', [-6, -4.4, 3.4]]];
+    const ends = [['handL', [3.8, -5.4, 12.4]], ['handR', [-3.8, -5.4, 12.4]], ['legL', [4.1, -1.7, 4.0]], ['legR', [-4.1, -1.7, 4.0]]];
     return ends.reduce((b, e) => (Math.hypot(...e[1].map((v, i) => v - c0[i])) < Math.hypot(...b[1].map((v, i) => v - c0[i])) ? e : b))[0];
   }
   // the frill's hub disc
