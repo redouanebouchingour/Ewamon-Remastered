@@ -755,9 +755,8 @@ and taught the Phase A interiors.
   never refuses — mail is optional so a deployment stays possible without a mail provider.
 - **Profile**: `PlayerProfile.emailVerified` (optional on the wire, always sent by this server) from
   `players.email_verified_at`.
-- **Not done**: no periodic purge of used/expired email tokens (persist has `authRepo.purgeEmailTokens`; refresh tokens
-  have no purge job either — one housekeeping job for both is the natural follow-up). A reset does not kick live room
-  sessions; their access tokens lapse within 15 min and the next refresh fails.
+- **Purge** (2026-12-10): `jobs/tokenPurge.ts` runs at boot and hourly; see "Token housekeeping" below. A reset does
+  not kick live room sessions; their access tokens lapse within 15 min and the next refresh fails.
 - **Tests**: `test/rest-auth.test.ts` "Phase C6" (6), `test/mailer.test.ts` (4).
 
 ## Phase D1–D3 — story grants, TMs + tutor, stone and trade evolutions (2026-10-06)
@@ -1606,3 +1605,12 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
 - The case that was open: Vesperveil's ghost gym seals its cells with walls, and rune tile_3 (east cell) was 1.9 m from
   the foyer through the z = 10 wall, inside the 3 m interact range. Zone door warps (`<hall>.in`, outdoors) keep the
   range check alone. Test: `interiors.test.ts` "a warp tile behind a wall".
+
+## Token housekeeping (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- `jobs/tokenPurge.ts` (started by `boot`, once at boot and then hourly, `unref`'d) deletes email tokens used or
+  expired more than a day ago (`EMAIL_TOKEN_GRACE_MS`) and refresh tokens expired or revoked more than 30 days ago
+  (`REFRESH_TOKEN_GRACE_MS`), through the existing `authRepo.purgeEmailTokens` / `authRepo.purge`. The day of grace
+  keeps a spent reset or verify link answering `used` / `expired` instead of `unknown`. Plain DELETEs: two processes
+  running it at once is harmless. Decision: a timer, not a purge at issue time (issue stays one insert).
+  Test: `token-purge.test.ts`.

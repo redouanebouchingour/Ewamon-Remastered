@@ -34,6 +34,7 @@ import { bindZoneRoom, refuseDirectMatchmaking } from './rooms/ZoneRoom';
 import { RealWeather } from './game/realWeather';
 import { LiveBoard } from './game/liveBoard';
 import { startSeasonRollover } from './jobs/seasonRollover';
+import { startTokenPurge } from './jobs/tokenPurge';
 
 export const MAX_SOCKETS_PER_IP = 8;
 
@@ -190,7 +191,8 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
     setInterval(() => void arena.tick().catch((e: unknown) => log.warn({ err: e }, 'arena matcher pass failed')), ARENA_TICK_MS),
   ];
   for (const t of timers) t.unref();
-  const jobs: { stop(): void }[] = [startMarketExpiry(deps), startLiveOpsRollover({ ...deps, bus: runtime.bus })];
+  // startTokenPurge: used / expired email tokens and stale refresh tokens, hourly (HANDOFF item 6)
+  const jobs: { stop(): void }[] = [startMarketExpiry(deps), startLiveOpsRollover({ ...deps, bus: runtime.bus }), startTokenPurge(deps)];
   // ranked seasons: an ended season is closed (standings kept, ratings halfway back) within a minute
   if (env.SEASON_ROLLOVER === 'on') jobs.push(startSeasonRollover(deps));
   log.info({ ws: wsPort, rest: restPort, db: env.DATABASE_URL !== undefined ? 'postgres' : 'postgres (dev default)' }, 'ewa server listening');
