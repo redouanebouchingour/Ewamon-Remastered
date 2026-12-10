@@ -975,3 +975,20 @@ there (17 forms rise past their species, e.g. hyoryu 3.5 → Majin 3.8 m); the r
   the client once per visit (`devTeamAwayRoll`, 1 in 7) with its own banter (`devTeamBanter(away)`, never by him);
   `devTeamModels(at, away)` leaves him out. `OG_2022_SPECIES` / `isOg2022`: the twelve originals (validated as real
   species), marked in the client's Ewadex. The board gained the OG list.
+
+## The thunder-drum oni line #182 to #184 (2026-12-09)
+
+- `dondon` (62 / 66 / 54 / 58, 0.6 m) evolves at 24 into `thundrum` (80 / 92 / 66 / 80, 1.3 m) and at 40 into `raikoni`
+  (106 / 128 / 92 / 78, 2.3 m): the first Electric/Fighting family, an imp whose belly is a taiko drum that grows into a
+  thunder oni ringed with eight drums. Lightning Rod / Guts, existing moves only. Dex 166 to 168 (the line sits after the
+  other lines), so the legendaries and mythicals moved up three.
+- `raikoni` has a Majin form (`kind: 'majin'`, the template: 156 / 74 / 106, clears its own drops, lowers every foe's
+  Speed by one), no signature move. Raikoni at 40 is in time for the Majin Band (Act II, around L40 to 45).
+- `dondon` spawns on tide_route (`uncommon 5`, any time, L12 to 15); the user approved weight 4, but RC-3 fixes every
+  uncommon slot at 5. galvan_route, the storm route its type suggests, would move rimeidol's and wooltug's atlases out
+  of their migration targets (the same reason corvlet, tuskling and joeyjab left it). tide_route now has 14 species,
+  the cap.
+- 184 species, 91 families, 101 directly placed; the "all species" achievement target is 184.
+- Shiny: `SHINY_TUNING` dondon (hue 140, saturation 1.4, lightness 0.95), a rust-red oni with cyan drums; truer reds
+  fall within 30 degrees of the verdant variant (110). Re-deriving `shinyDerived.ts` also moved kelvyre (its animated
+  thumbnail now reads violet), so kelvyre is pinned in `SHINY_TUNING` at the palette it shipped with.

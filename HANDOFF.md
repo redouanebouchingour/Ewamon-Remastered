@@ -63,7 +63,7 @@ fail under machine load and pass alone).
 | progression | Acts I–III + all 12 league fights headless, 0 desyncs, final `GET /me` has 8 badges + Wardens + Champion + 33 beats + 8 legendaries (full walk re-run and re-recorded 2026-10-20 on the sculpted terrain: 6/6 files in 2583 s, act1 563 s, act2 803 s, act3a 282 s, act3b 472 s, act3c 220 s, halls 9/9, 0 desyncs; `packages/server/test/fixtures/progression/PROGRESS.md`) | `pnpm test:progression` (~41 min) |
 | client | every server system has UI. The **Broadcast UI** (2026-10-11): carbon panels, paper white, one hot orange for selected / press / focus, type colour as the hero, Barlow Condensed over Barlow, 19 type icons instead of letter codes, canvas HUD in the same language, battle command deck, five top-bar links + More, Party as a card row. Signature-move cinematics, the Majin / Tenjin bond cinematic + transform toggle + band tutorial, the honor meter | `npx vitest run packages/client`; Playwright `client-e2e` |
 | render | interiors, doubles stage, shiny glow, surf ripple, weather, art pass, density dressing, neighbour skirt, fixed light layout + off-scene zone prepare, device-lost recovery; 14 move motion styles (63 → 64 VFX ids with `form_tenjin`); battle-form auras (flames / light, sigil ring, rim); M3 town art for Saltmourn, Skyrend, Cinderhold, Stormrook (`albedoCal`, `Palette.grassTone`, `lava_glow` emissive, plaza clutter) | `npx vitest run packages/render`; `.design/audits/M3-render-audit.md` |
-| sprites | 199 sprite keys (180 species + battle forms), 100 atlases, creature byte ceiling 55,574,528 (53 MiB, raised 2026-10-27 for kykaiser_tenjin; 52 MiB from 2026-10-26 for the type-gap lines; 44 MiB from 2026-10-25, 41 MiB from 2026-10-24); 11 animated legendaries, 22 flipbook sides, anim ceiling 25 MiB (raised 2026-10-26 for astaroth) | `pnpm --filter @ewa/sprite-pipeline` tests |
+| sprites | 208 sprite keys (184 species + battle forms), 107 atlases, creature byte ceiling 56,623,104 (54 MiB, raised 2026-12-09 for the thunder-drum oni line; 53 MiB from 2026-10-27 for kykaiser_tenjin; 52 MiB from 2026-10-26 for the type-gap lines; 44 MiB from 2026-10-25, 41 MiB from 2026-10-24); 11 animated legendaries, 22 flipbook sides, anim ceiling 25 MiB (raised 2026-10-26 for astaroth) | `pnpm --filter @ewa/sprite-pipeline` tests |
 | arena PvP | out-of-world battles: Standard, Level 50, Ranked (Lv 50, the only rated kind), Weekly Cup, friend invites, AI Training; healed copies (no hp / exp); a dedicated `arena` room + stadium; the in-world challenge and Mirevale ranked queue unchanged | `npx vitest run packages/server/test/arena.test.ts packages/client/test/arena.test.tsx`; SPEC §30.4.10, §20.9.9d |
 | audio | 380 jobs (188 sfx ids) from the 58 user-approved CC0 downloads, no new downloads since; 73.33 MiB of 80; credits + licences shipped; 15 signature-move premixes (`sig_*`, `sig_thermal_shock` since 2026-10-30) and 2 bond sounds | `npx vitest run tools/audio-pipeline`; `IMPLEMENTATION-NOTES.md` "Phase E4 downloads" |
 
@@ -116,6 +116,15 @@ fail under machine load and pass alone).
   55.57 MB (0.73 MB left). 3D model `tools/creature-models/scad/kelvyre.scad` (split down x = 0, cracks and facets
   laid on as seeded short blades, flat flame plates), rigged on the biped template with flickering flame joints and
   two fidgets of its own (`idle_flare`, `idle_shake`).
+- **The thunder-drum oni line #182 to #184** (2026-12-09, the first sheet from Nano Banana 3): Dondon, an imp whose
+  belly is a taiko drum, evolves at 24 into Thundrum and at 40 into Raikoni, a thunder oni ringed with eight drums;
+  the first Electric/Fighting family (Lightning Rod / Guts, existing moves only). Raikoni has a Majin form (the template,
+  no signature move; Heartsync portraits for both), shipped as a still where the other 16 forms animate. Dondon spawns
+  on tide_route (uncommon, L12 to 15, which fills it at 14 species); galvan_route would break two migrations. One 4 x 2
+  sheet (fronts over backs) snapped to its 480 x 270 art grid by `pixel-tools/snap_sheet.py` and cleaned by
+  `clean_fringe.py` (`.design/imagegen/PIXEL-STYLE.md`, concept and prompt in `concepts/raikoni-line/`). Dex 166 to
+  168, so the legendaries and mythicals moved up three. Atlases `a-105` and `a-106`, 55.67 MB at the top rung: the
+  creature ceiling went to 54 MiB (the user's call over dropping every sprite to q85), 0.95 MB left.
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

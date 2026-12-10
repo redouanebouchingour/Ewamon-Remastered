@@ -24,10 +24,10 @@ import {
 } from '../src/index';
 
 describe('counts', () => {
-  it('181 species with dense dex numbers', () => {
-    expect(SPECIES.length).toBe(181);
+  it('184 species with dense dex numbers', () => {
+    expect(SPECIES.length).toBe(184);
     const dex = SPECIES.map((s) => s.dexNumber).sort((a, b) => a - b);
-    expect(dex).toEqual(Array.from({ length: 181 }, (_, i) => i + 1));
+    expect(dex).toEqual(Array.from({ length: 184 }, (_, i) => i + 1));
     expect(SPECIES.filter((s) => s.legendary).length).toBe(16);
   });
   it('201 moves (193 legacy + Hollow Crescent, Vendetta Volley, Aurora Requiem, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock), 29 abilities, 17 items, 10 orbs, 23 consumables', () => {

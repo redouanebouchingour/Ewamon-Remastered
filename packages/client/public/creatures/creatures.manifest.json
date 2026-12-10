@@ -4512,6 +4512,92 @@
         "bytes": 9634
       },
       "normalScale": 0.5
+    },
+    {
+      "id": "a-105",
+      "species": [
+        "dondon",
+        "thundrum"
+      ],
+      "size": 2048,
+      "slots": 4,
+      "albedo": {
+        "url": "atlases/a-105.albedo.webp",
+        "mips": [
+          "atlases/a-105.albedo.m1.webp",
+          "atlases/a-105.albedo.m2.webp",
+          "atlases/a-105.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 223976
+      },
+      "normal": {
+        "url": "atlases/a-105.normal.webp",
+        "mips": [
+          "atlases/a-105.normal.m1.webp",
+          "atlases/a-105.normal.m2.webp",
+          "atlases/a-105.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 71846
+      },
+      "emissive": {
+        "url": "atlases/a-105.emissive.webp",
+        "mips": [
+          "atlases/a-105.emissive.m1.webp",
+          "atlases/a-105.emissive.m2.webp",
+          "atlases/a-105.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 10936
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "a-106",
+      "species": [
+        "raikoni",
+        "raikoni_majin"
+      ],
+      "size": 2048,
+      "slots": 4,
+      "albedo": {
+        "url": "atlases/a-106.albedo.webp",
+        "mips": [
+          "atlases/a-106.albedo.m1.webp",
+          "atlases/a-106.albedo.m2.webp",
+          "atlases/a-106.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 341850
+      },
+      "normal": {
+        "url": "atlases/a-106.normal.webp",
+        "mips": [
+          "atlases/a-106.normal.m1.webp",
+          "atlases/a-106.normal.m2.webp",
+          "atlases/a-106.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 118578
+      },
+      "emissive": {
+        "url": "atlases/a-106.emissive.webp",
+        "mips": [
+          "atlases/a-106.emissive.m1.webp",
+          "atlases/a-106.emissive.m2.webp",
+          "atlases/a-106.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 16786
+      },
+      "normalScale": 0.5
     }
   ],
   "zones": {
@@ -4660,7 +4746,8 @@
       "a-017",
       "a-019",
       "a-020",
-      "a-021"
+      "a-021",
+      "a-105"
     ],
     "umbral_observatory": [
       "a-025",
@@ -8983,6 +9070,51 @@
       "sizeScale": 0.95,
       "home": "a-049",
       "thumb": "thumbs/devourest_front.webp"
+    },
+    "dondon": {
+      "front": {
+        "atlas": "a-105",
+        "px": [
+          1024,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 11.592105,
+        "source": "front/dondon(front).png"
+      },
+      "back": {
+        "atlas": "a-105",
+        "px": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0.5,
+          0.5,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 11.746667,
+        "source": "back/dondon(back).png"
+      },
+      "sizeScale": 0.6,
+      "home": "a-105",
+      "thumb": "thumbs/dondon_front.webp"
     },
     "dreadmaw": {
       "front": {
@@ -18530,6 +18662,96 @@
         }
       }
     },
+    "raikoni": {
+      "front": {
+        "atlas": "a-106",
+        "px": [
+          1024,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 6.937008,
+        "source": "front/raikoni(front).png"
+      },
+      "back": {
+        "atlas": "a-106",
+        "px": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0.5,
+          0.5,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 6.937008,
+        "source": "back/raikoni(back).png"
+      },
+      "sizeScale": 1.45,
+      "home": "a-106",
+      "thumb": "thumbs/raikoni_front.webp"
+    },
+    "raikoni_majin": {
+      "front": {
+        "atlas": "a-106",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 6.829457,
+        "source": "front/raikoni_majin(front).png"
+      },
+      "back": {
+        "atlas": "a-106",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 6.882813,
+        "source": "back/raikoni_majin(back).png"
+      },
+      "sizeScale": 1.45,
+      "home": "a-106",
+      "thumb": "thumbs/raikoni_majin_front.webp"
+    },
     "rambull": {
       "front": {
         "atlas": "a-087",
@@ -21415,6 +21637,51 @@
       "sizeScale": 1.05,
       "home": "a-094",
       "thumb": "thumbs/thundrix_front.webp"
+    },
+    "thundrum": {
+      "front": {
+        "atlas": "a-105",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 8.637255,
+        "source": "front/thundrum(front).png"
+      },
+      "back": {
+        "atlas": "a-105",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 8.722772,
+        "source": "back/thundrum(back).png"
+      },
+      "sizeScale": 1,
+      "home": "a-105",
+      "thumb": "thumbs/thundrum_front.webp"
     },
     "tidalfang": {
       "front": {
@@ -24591,7 +24858,7 @@
       }
     }
   },
-  "totalBytes": 54863097,
+  "totalBytes": 55674391,
   "animAtlases": [
     {
       "id": "anim-abysspark_tenjin-back",

@@ -31,6 +31,10 @@ export const SHINY_TUNING: Readonly<Record<string, VariantPalette>> = {
   zaptus: { hue: 65, saturation: 1.05, lightness: 1 },
   scalewisp: { hue: 140, saturation: 1.05, lightness: 1 },
   nettlewisp: { hue: 160, saturation: 1.05, lightness: 1 },
+  // kept at the palette it shipped with (2026-10-30): its animated thumbnail now derives violet
+  kelvyre: { hue: -80, saturation: 1.05, lightness: 1 },
+  // the blue oni line's shiny leans to the classic red oni: rust red with cyan drums (truer reds sit inside verdant's 110)
+  dondon: { hue: 140, saturation: 1.4, lightness: 0.95 },
 };
 
 export function shinyPaletteOf(speciesId: string): VariantPalette {

@@ -19,6 +19,7 @@ export const SHINY_DERIVED: Readonly<Record<string, VariantPalette>> = {
   corvlet: { hue: 143, saturation: 1.6, lightness: 1.3 }, // cyan from 43°, chroma 0.08, value 0.27
   cryptorb: { hue: 140, saturation: 1.05, lightness: 1 }, // cyan from 46°, chroma 0.15, value 0.38
   darkone: { hue: -120, saturation: 1.05, lightness: 1 }, // lime from 208°, chroma 0.33, value 0.52
+  dondon: { hue: 68, saturation: 1.05, lightness: 1 }, // magenta from 234°, chroma 0.24, value 0.53
   dreambud: { hue: 59, saturation: 1.05, lightness: 1 }, // violet from 213°, chroma 0.20, value 0.79
   dustcub: { hue: -49, saturation: 1.05, lightness: 1 }, // rose from 24°, chroma 0.12, value 0.35
   elemutt: { hue: -56, saturation: 1.05, lightness: 1 }, // rose from 31°, chroma 0.18, value 0.56
@@ -41,7 +42,7 @@ export const SHINY_DERIVED: Readonly<Record<string, VariantPalette>> = {
   hollowmane: { hue: 174, saturation: 1.6, lightness: 0.85 }, // jade from 338°, chroma 0.04, value 0.42
   hyoryu: { hue: 78, saturation: 1.05, lightness: 1 }, // violet from 194°, chroma 0.29, value 0.72
   joeyjab: { hue: -125, saturation: 1.05, lightness: 1 }, // violet from 37°, chroma 0.37, value 0.67
-  kelvyre: { hue: -80, saturation: 1.05, lightness: 1 }, // magenta from 22°, chroma 0.41, value 0.70
+  kelvyre: { hue: 68, saturation: 1.05, lightness: 1 }, // violet from 204°, chroma 0.41, value 0.69
   kindlegrub: { hue: -109, saturation: 1.05, lightness: 1 }, // violet from 21°, chroma 0.31, value 0.54
   kygra: { hue: 55, saturation: 1.05, lightness: 1 }, // violet from 217°, chroma 0.27, value 0.48
   lumyth: { hue: 148, saturation: 1.05, lightness: 1 }, // gold from 258°, chroma 0.27, value 0.70

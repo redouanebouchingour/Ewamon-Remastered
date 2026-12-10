@@ -1047,6 +1047,71 @@ const EWAMON_SPECIES_ADDITIONS = {
     backSprite: "kelvyre(back).png",
     habitat: [], evolvesInto: null, evolvesAt: null,
   },
+
+  // The thunder-drum oni line (2026-12-09): the first Electric/Fighting family, an imp with a drum for a belly that
+  // grows into a thunder oni ringed with eight taiko drums. Pixel-art sprites from one Nano Banana 3 sheet
+  // (.design/imagegen/concepts/raikoni-line/); existing moves and abilities only. Raikoni's Majin form cracks the drum
+  // ring open: the Majin sigil is a cracked ring.
+  dondon: {
+    id: "dondon", name: "Dondon",
+    flavor: "Its round belly is a drum, and it plays it whenever it is happy, scared or bored, which is always. On stormy nights you can hear whole groups of them drumming along with the thunder from the sea cliffs.",
+    type: ["Electric", "Fighting"],
+    baseHp: 62, baseAtk: 66, baseDef: 54, baseSpd: 58,
+    rarity: "uncommon", catchRate: 45,
+    sizeScale: 0.6,
+    expYield: 64,
+    moves: ["Tackle", "Growl", "Thunder Fang", "Mach Punch"],
+    learnableMoves: ["Spark", "Low Kick", "Bulk Up", "Power Jab", "Charge Beam"],
+    abilities: ["Lightning Rod", "Guts"],
+    role: "Physical Attacker",
+    frontSprite: "dondon(front).png",
+    backSprite: "dondon(back).png",
+    habitat: ["Tide Route"], evolvesInto: "thundrum", evolvesAt: 24,
+  },
+
+  thundrum: {
+    id: "thundrum", name: "Thundrum",
+    flavor: "It carries its drums on a rope across its back and beats them as it runs, throwing a spark with every beat. Fishers read the coming weather from how fast it drums.",
+    type: ["Electric", "Fighting"],
+    baseHp: 80, baseAtk: 92, baseDef: 66, baseSpd: 80,
+    rarity: "uncommon", catchRate: 30,
+    sizeScale: 1.0,
+    expYield: 145,
+    moves: ["Spark", "Mach Punch", "Low Kick", "Thunder Fang"],
+    learnableMoves: ["Power Jab", "Bulk Up", "Counter", "Wild Charge", "Iron Fist", "Body Slam"],
+    abilities: ["Lightning Rod", "Guts"],
+    role: "Physical Attacker",
+    frontSprite: "thundrum(front).png",
+    backSprite: "thundrum(back).png",
+    habitat: [], evolvesInto: "raikoni", evolvesAt: 40, evolvesFrom: "dondon",
+  },
+
+  raikoni: {
+    id: "raikoni", name: "Raikoni",
+    flavor: "A thunder oni ringed with eight drums. When it beats them all at once the sky answers, and lightning falls wherever its fist points. It never starts a fight, but it has never been the one to end it early.",
+    type: ["Electric", "Fighting"],
+    baseHp: 106, baseAtk: 128, baseDef: 92, baseSpd: 78,
+    rarity: "rare", catchRate: 10,
+    sizeScale: 1.45,
+    expYield: 230,
+    moves: ["Wild Charge", "Iron Fist", "Thunder Fang", "Bulk Up"],
+    learnableMoves: ["Power Jab", "Thunder Claw", "Counter", "Discharge", "Close Combat", "Volt Crash"],
+    abilities: ["Lightning Rod", "Guts"],
+    role: "Physical Attacker",
+    frontSprite: "raikoni(front).png",
+    backSprite: "raikoni(back).png",
+    habitat: [], evolvesInto: null, evolvesAt: null, evolvesFrom: "thundrum",
+    // Majin form (.design/majin-tenjin.md): the drum ring cracks open and crimson thunder pours from the splits.
+    // Majin template +28 atk / -18 def / +28 spd; the thunderclap of the cracked drums slows every foe.
+    battleForm: {
+      id: "majin", name: "Majin Form", kind: "majin",
+      hpBelowPct: 50,
+      baseAtk: 156, baseDef: 74, baseSpd: 106,
+      onEnter: { clearNegativeStages: true, lowerFoes: { stat: "spd", stages: 1 } },
+      frontSprite: "raikoni_majin(front).png",
+      backSprite: "raikoni_majin(back).png",
+    },
+  },
 };
 
 module.exports = { EWAMON_SPECIES_ADDITIONS };

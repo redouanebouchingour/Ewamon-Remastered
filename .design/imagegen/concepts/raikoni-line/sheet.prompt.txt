@@ -1,0 +1,42 @@
+Nano Banana 3 (Gemini app, 2026-12-09), one call, 16:9. Attached in this order: Nebucloak's front and back refs
+(assets-src/imagegen/refs/nebucloak-{front,back}-ref.png) and Hollowmane before and after its Majin form
+(.design/imagegen/refs/majin-tenjin/example_hollowmane{,_rage}_front.png). The download is a 2720 x 1530 JPEG: a
+480 x 270 art grid enlarged 5.667x. Cut and snapped with pixel-tools/snap_sheet.py, fringe repainted with
+pixel-tools/clean_fringe.py (see PIXEL-STYLE.md, "Sheets from Nano Banana 3").
+
+---
+
+Images 1 and 2 are the front and back battle sprites of Nebucloak, a creature from our indie monster-collecting RPG. Images 3 and 4 show another of our creatures before and after its "Majin" rage transformation. Use images 1 and 2 only for the pixel art style and the two camera angles, and images 3 and 4 only to judge how strong a Majin transformation should be. Do not copy any of their designs.
+
+Create ONE sprite sheet for a brand-new, original evolution line: three stages plus the final stage's Majin form, each shown from the front and from the back.
+
+LAYOUT (strict)
+A 4 x 2 grid of equal, invisible cells on a 16:9 canvas. No grid lines, no labels, no numbers, no text anywhere.
+Top row, left to right: stage 1 front, stage 2 front, stage 3 front, Majin form front.
+Bottom row: the back view of the same creature directly under each front.
+One creature per cell, centred horizontally, all standing on the same invisible baseline, with clear empty space around each one so nothing touches or crosses into another cell.
+All eight sprites use the SAME pixel size. Size shows the evolution: stage 1 is about half the height of stage 3, stage 2 about three quarters, stage 3 and the Majin form nearly fill their cells.
+
+PIXEL ART STYLE (most important)
+True low-resolution pixel art exactly like images 1 and 2: each creature drawn on a grid of about 100 x 100 art pixels, then enlarged with nearest-neighbour scaling so every art pixel is a big, crisp square block. A thick dark outline (#1c1f33) around every silhouette. Flat cel shading with 2 or 3 tones per colour and hard edges between them. Big bold shapes, a silhouette you can read at a glance, large expressive eyes. No gradients, no soft or airbrushed shading, no anti-aliasing, no blur, no fine fur texture, no glow or aura around the creature, no ground shadow.
+
+CAMERA
+Fronts: 3/4 view, body turned slightly toward the viewer's left, like image 1.
+Backs: 3/4 rear view, facing away toward the upper right, like image 2. Full body in every cell.
+
+THE LINE: an Electric/Fighting thunder-drum oni
+Shared by every stage so the family reads as one line: deep indigo skin, electric-yellow taiko drumheads with a black three-comma swirl (mitsudomoe), horns shaped like lightning bolts, white rope wrappings, bright cyan eyes, a cocky fanged grin.
+
+Stage 1: a small round imp, its whole round belly is a taiko drumhead with the swirl mark. Two stubby horns shaped like wooden drumsticks, a tiny rope belt, huge cyan eyes, one fang showing, both little fists raised as if about to drum on its own belly. A few zigzag sparks drawn as solid yellow pixels.
+
+Stage 2: a lanky, long-armed ape-oni in a crouched, ready stance. Knuckles wrapped in white rope, a yellow-and-black tiger-stripe loincloth, longer lightning-bolt horns, and an arc of three small taiko drums strapped across its back on a rope.
+
+Stage 3: a hulking gorilla-like thunder oni in a proud fighting stance, one huge rope-wrapped fist forward, arms held close so the face stays big. A wild white mane, two tall jagged lightning-bolt horns, a tiger-stripe loincloth and a thick braided rope belt with white zigzag paper strips. Behind its back floats a full wheel of eight taiko drums linked by rope, like a halo ring; in the back view this drum ring is the main feature.
+
+Majin form: the SAME stage 3 creature, instantly recognisable, in its rage form. Its skin darkens to near-black indigo, bright crimson cracks split open across its chest, arms and face, and the drum ring cracks too: every drumhead is split, with crimson showing through the splits. The horns grow longer and more jagged, the mane stands up like flames, the eyes blaze red, fangs bared, an aggressive forward lean. A cracked crimson ring sigil sits on its forehead. Draw the cracks as flat crimson pixels, not as a glow.
+
+COLOURS
+Indigo #2b3270 / #4656b0 / #6f82d8 skin, electric yellow #ffd23f drumheads, horn tips and sparks, cyan #5ee7ff eyes, off-white #f1ece0 mane and rope, tiger stripes #ffd23f with #1c1f33, Majin crimson #d61f3c, outline #1c1f33.
+
+BACKGROUND
+Perfectly flat solid magenta #FF00FF over the whole canvas: no shadow, no vignette, no floor, no scenery. No magenta or pink anywhere on the creatures.

@@ -1,5 +1,5 @@
 {
-  "total": 408,
+  "total": 416,
   "actionable": 0,
   "informational": 202,
   "excluded": [
@@ -2015,7 +2015,7 @@
       "unbound": []
     },
     "tide_route": {
-      "atlases": 7,
+      "atlases": 8,
       "duplicated": [],
       "unbound": []
     },
@@ -2037,12 +2037,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 54863097
+        "totalBytes": 55674391
       }
     ],
     "thumbs": {
-      "count": 204,
-      "bytes": 1105608,
+      "count": 208,
+      "bytes": 1127334,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 3,
@@ -2050,11 +2050,11 @@
         "q56/aq100/a8": 3,
         "q64/aq100/a8": 4,
         "q72/aq100/a8": 27,
-        "q80/aq100/a16": 103,
-        "q80/aq100/a8": 10,
+        "q80/aq100/a16": 106,
+        "q80/aq100/a8": 11,
         "q80/aq90": 48
       }
     }
   },
-  "totalBytes": 54863097
+  "totalBytes": 55674391
 }

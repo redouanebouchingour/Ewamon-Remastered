@@ -89,6 +89,7 @@ const EWAMON_HEIGHTS = {
   kindlegrub: 0.4, pyremoth: 1.2,
   joeyjab: 0.6, roobrawler: 1.8,
   burrowyrm: 0.6, dunescale: 1.1, mesadrake: 2.4,
+  dondon: 0.6, thundrum: 1.3, raikoni: 2.3,
 
   // legendaries
   glacinid: 3.2, galaxion: 3.0, voltaura: 2.0, voidraxis: 4.0, sunjaw: 2.6,

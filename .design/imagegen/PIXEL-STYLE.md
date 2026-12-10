@@ -142,6 +142,22 @@ about $0.06; both sheets drew every icon in its cell on the first try.
 The client maps an id to its file in `itemSpriteUrl` (`packages/client/src/data/content.ts`); `item-sprites.test.ts`
 fails when an item content knows has no file. A new item needs a cell on a new sheet; a new TM or HM needs nothing.
 
+## Sheets from Nano Banana 3
+
+The thunder-drum oni line (Dondon, Thundrum, Raikoni and Raikoni's Majin form, 2026-12-09) came from one Nano Banana 3
+call in the Gemini app: a 4 x 2 sheet, fronts on top and backs underneath, with Nebucloak's front and back and
+Hollowmane before and after its Majin form as references. Prompt and sprites: `concepts/raikoni-line/`. One sheet
+keeps palette, scale and design the same across a line, which separate calls struggled with.
+
+- **Use the Gemini Library download**, not a copy from the chat: it is a 2720 x 1530 JPEG (a 480 x 270 art grid at
+  5.667 px), the chat copy a 2000 x 1125 recompressed WebP with twice the fringe.
+- `python pixel-tools/snap_sheet.py <sheet> 4 2 <names.txt> <out> 5.5 5.85` finds one grid for the whole sheet (the
+  art pixel is finer than `snap.py`'s 6 to 13 px search), samples each art pixel by majority colour, and cuts the
+  sprites by connected piece. Sprites keep their own art size, so the stage sizes stay relative; Raikoni and its form
+  (127 to 129 art px tall) sit on a 136 x 136 canvas instead of 128.
+- `python pixel-tools/clean_fringe.py <out> <name>=30,26,58 ...` repaints the magenta-tinted outline rim in one
+  outline colour and the thin sparks, which JPEG had turned pink, in yellow.
+
 ## Animated sprites (legendaries and mythicals)
 
 Kelvyre (2026-11-06) is the first pixel sprite animated this way; scripts in `pixel-tools/anim/`, prompts in
