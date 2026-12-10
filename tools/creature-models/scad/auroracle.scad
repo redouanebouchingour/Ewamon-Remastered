@@ -31,9 +31,10 @@ plume     = [0.72, 0.89, 0.97, NOGLOW];
 plumeHi   = [0.85, 0.98, 0.99, NOGLOW];
 earIn     = [0.14, 0.41, 0.76];
 paw       = [0.10, 0.34, 0.72];
-tailRim   = [0.45, 0.70, 0.92];
-tailPale  = [0.78, 0.93, 0.99, NOGLOW];
-tailWhite = [0.94, 0.99, 1.00, NOGLOW];
+tailRim   = [0.40, 0.66, 0.95, NOGLOW];  // the plumes (2026-12-10): mid-blue barbs, a pale-blue vane, a bright vein
+tailBody  = [0.52, 0.78, 1.00, NOGLOW];
+tailBarb  = [0.66, 0.87, 1.00, NOGLOW];
+tailVein  = [0.80, 0.94, 1.00, NOGLOW];
 shard     = [0.75, 0.90, 1.00, NOGLOW];
 ink       = [0.01, 0.08, 0.32];
 iris      = [0.30, 0.38, 0.62];
@@ -194,35 +195,55 @@ FAN_TILT = -30;
 FAN_SWEEP = 25;
 // [angle in the fan plane (deg from +X, 90 = up), length, width, curl]
 TAILS = [[-12, 21, 11, 1], [14, 24, 12, 1], [38, 24, 12, 1], [62, 22, 11.5, 1], [90, 19, 11, 0]];
-// one plume along +X, curving towards +Z (the fan's middle) to a tip that curls like a flame: a soft pillow about 3
-// deep (Y), `w` wide (Z): a thin mid-blue edge, a pale icy body and a white centre. `b` scales the curl.
+// one plume along +X, curving towards +Z (the fan's middle) to a tip that curls like a flame (polish 2026-12-10: a
+// feathered crystal plume, not a pillow): a flat pale-blue vane round a bright vein, its edges broken into crystal
+// barbs (flat faceted diamonds angled out towards the tip, alternately mid-blue and pale) so the outline reads
+// feathered from the front and the back alike. `b` scales the curl.
+function nrm(v) = v / norm(v);
 BEND = 0.32;
-PT = [0.04, 0.36, 0.7, 0.9];    // spine stations (share of the length)
-PW = [0.3, 0.5, 0.46, 0.28];    // half-widths there (share of w)
+VT = [0.03, 0.15, 0.3, 0.45, 0.6, 0.74, 0.86];    // vane stations (share of the length)
+VW = [0.2, 0.36, 0.45, 0.46, 0.41, 0.31, 0.17];   // half-widths there (share of w)
+BT = [0.16, 0.27, 0.38, 0.49, 0.6, 0.71, 0.81];   // barb stations
 function sp(L, t, b = 1) = [L * t, 0, b * BEND * L * t * t];
+function vAt(L, w, t, b) = sp(L, t, b) + [0, 0, 0.03 * w * b];
+function vHw(w, t) = let(k = max([for (i = [0 : len(VT) - 2]) if (VT[i] <= t) i]), f = (t - VT[k]) / (VT[k + 1] - VT[k]))
+  w * (VW[k] + (VW[k + 1] - VW[k]) * min(1, max(0, f)));
+LOCK_S = 10;
+function ringAt(P, i, w, th, o) = let(c = P[i], T = nrm(P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]), n0 = c - o,
+    n1 = norm(n0 - (n0 * T) * T) < 0.01 ? [0, 0, 1] : n0, x = nrm(n1 - (n1 * T) * T), y = cross(T, x))
+  [for (j = [0 : LOCK_S - 1]) let(a = 360 * j / LOCK_S) c + x * (th * w * cos(a)) + y * (w * sin(a))];
+// a smooth ribbon through the points P (half-widths W, th of the width thick), its flat face turned away from o
+module strand(P, W, th, o, tip, c) {
+  R = len(P);
+  S = LOCK_S;
+  pts = concat([for (i = [0 : R - 1]) each ringAt(P, i, W[i], th, o)], [P[0] * 1.15 - P[1] * 0.15, tip]);
+  root = R * S;
+  faces = concat(
+    [for (i = [0 : R - 2], j = [0 : S - 1]) [i * S + j, (i + 1) * S + j, (i + 1) * S + (j + 1) % S, i * S + (j + 1) % S]],
+    [for (j = [0 : S - 1]) [j, (j + 1) % S, root]],
+    [for (j = [0 : S - 1]) [(R - 1) * S + j, root + 1, (R - 1) * S + (j + 1) % S]]);
+  color(c) polyhedron(pts, faces);
+}
+// a crystal barb: a flat faceted diamond from b along d, wd half-wide across s, t thick
+module diamond(b, d, s, wd, t, c) {
+  m = b + d * 0.4;
+  n = nrm(cross(s, d));
+  color(c) polyhedron([b, b + d, m + s * wd, m - s * wd, m + n * t, m - n * t],
+    [[0, 4, 2], [0, 3, 4], [0, 5, 3], [0, 2, 5], [1, 2, 4], [1, 4, 3], [1, 3, 5], [1, 5, 2]]);
+}
 module tailShape(L, w, b = 1) {
-  // the mid-blue edge: a little wider and thinner than the pale body, so it shows only along the rims
-  color(tailRim) for (k = [0 : 2]) hull() {
-    translate(sp(L, PT[k], b)) scale([L * 0.15, 1.7, PW[k] * w]) sphere(1, $fn = 12);
-    translate(sp(L, PT[k + 1], b)) scale([L * 0.15, 1.7, PW[k + 1] * w]) sphere(1, $fn = 12);
-  }
-  // the pale icy body, a soft round pillow
-  color(tailPale) {
-    for (k = [0 : 2]) hull() {
-      translate(sp(L, PT[k], b) + [0, 0, 0.03 * w * b]) scale([L * 0.14, 2.4, 0.86 * PW[k] * w]) sphere(1, $fn = 16);
-      translate(sp(L, PT[k + 1], b) + [0, 0, 0.03 * w * b]) scale([L * 0.14, 2.4, 0.86 * PW[k + 1] * w]) sphere(1, $fn = 16);
-    }
-    // the tip flicking up and back like a flame
-    hull() {
-      translate(sp(L, 0.88, b) + [0, 0, 0.06 * w * b]) scale([L * 0.09, 1.9, 0.26 * w]) sphere(1, $fn = 12);
-      translate(sp(L, 0.98, b) + [0, 0, 0.44 * w * b]) scale([1.1, 1.1, 1.1]) sphere(1, $fn = 10);
-    }
-  }
-  // the white centre
-  color(tailWhite) hull() {
-    translate(sp(L, 0.36, b) + [0, 0, 0.06 * w * b]) scale([L * 0.12, 2.52, 0.16 * w]) sphere(1, $fn = 10);
-    translate(sp(L, 0.78, b) + [0, 0, 0.08 * w * b]) scale([L * 0.1, 2.3, 0.12 * w]) sphere(1, $fn = 10);
-  }
+  P = [for (t = VT) vAt(L, w, t, b)];
+  HW = [for (t = VT) vHw(w, t)];
+  tip = sp(L, 0.98, b) + [0, 0, 0.44 * w * b];
+  O = [L / 2, -1000, 0];   // the vane's flat faces look along Y
+  strand(P, HW, 0.3, O, tip, tailBody);
+  // the bright vein down its middle, proud of both faces
+  strand(P, HW * 0.12, 2.9, O, sp(L, 0.93, b) + [0, 0, 0.2 * w * b], tailVein);
+  // the barbs along both edges
+  for (i = [0 : len(BT) - 1], s = [1, -1]) let(t = BT[i], c = vAt(L, w, t, b), T = nrm(vAt(L, w, t + 0.02, b) - c),
+                                               S = [-T[2], 0, T[0]] * s, hw = vHw(w, t), l = hw * 0.95 + 1.2)
+    diamond(c + S * hw * 0.42, nrm(T * 0.8 + S * 0.6) * l, nrm(cross([0, 1, 0], nrm(T * 0.8 + S * 0.6))), l * 0.24,
+            0.3 * hw * 0.55, (i + (s > 0 ? 0 : 1)) % 2 == 0 ? tailRim : tailBarb);
 }
 module plume(t, sweep) translate(TAIL_ROOT) rotate([FAN_TILT, 0, sweep]) rotate([0, -t[0], 0]) tailShape(t[1], t[2], t[3]);
 for (t = TAILS) if (t[0] < 90) mirror_x() plume(t, FAN_SWEEP); else plume(t, 0);

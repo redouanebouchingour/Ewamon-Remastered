@@ -60,7 +60,7 @@
     },
     "auroracle": {
       "url": "auroracle.rig.glb",
-      "bytes": 236144,
+      "bytes": 253132,
       "rig": true
     },
     "badlander": {
@@ -420,7 +420,7 @@
     },
     "hollowolf": {
       "url": "hollowolf.rig.glb",
-      "bytes": 221256,
+      "bytes": 215844,
       "rig": true
     },
     "hyoryu": {
@@ -680,7 +680,7 @@
     },
     "raikitsune": {
       "url": "raikitsune.rig.glb",
-      "bytes": 222004,
+      "bytes": 248348,
       "rig": true
     },
     "rambull": {
@@ -955,7 +955,7 @@
     },
     "veilpup": {
       "url": "veilpup.rig.glb",
-      "bytes": 226892,
+      "bytes": 230048,
       "rig": true
     },
     "velvetomb": {

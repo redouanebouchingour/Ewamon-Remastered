@@ -193,8 +193,8 @@ headAt() {
     skull(0.35);
     translate([0, -1, -0.6]) rotate([15, 0, 0]) cube([20, 30, 3.3], center = true);
   }
-  // the mane starts right at the band's top edge: a pale cap over the skull above it
-  color(pale) intersection() {
+  // the mane starts right at the band's top edge: a lilac cap over the skull above it, the shade between the fringe's locks
+  color(lilac) intersection() {
     skull(0.4);
     translate([0, -1, -0.6]) rotate([15, 0, 0]) translate([-20, -30, 1.6]) cube([40, 60, 20]);
   }
@@ -221,17 +221,7 @@ headAt() {
   }
 }
 
-// ---- Mane: long flat tapered locks, white with lilac below and at the back, rooted on the cap round the skull and
-// swept up and back, mirrored about x = 0, a few flicking up and out at the sides. A lock: root on the skull at
-// (azimuth, elevation) (azimuth from +Y towards +X, as sweepD), running along sweepD(az1, el1) then sweepD(az2, el2),
-// bowed away from the skull by `arch`, three tapering flat segments whose faces lie on the mane (normal away from the
-// skull's centre SK), so the locks overlap like shingles and only their tips break the silhouette.
-SK = [0, -2.8, 24.7];
-SKR = [6.4, 5.8, 5.8];
-function lockRoot(az, el) = SK + [SKR[0] * sin(az) * cos(el), SKR[1] * cos(az) * cos(el), SKR[2] * sin(el)];
-function lockPts(m) = let(p0 = lockRoot(m[0], m[1]), D1 = sweepD(m[2], m[3]), D2 = sweepD(m[4], m[5]), L = m[6],
-                          U = nrm(p0 - SK), a = m[9], p1 = p0 + D1 * L * 0.35 + U * a, p2 = p1 + nrm(D1 + D2) * L * 0.35)
-  [p0, p1, p2, p2 + D2 * L * 0.3];
+// The dark brush's fur: flat tapered segments, faces away from o.
 module fseg(a, b, wa, wb, o, c, fa = 14, fb = 12) {
   d = b - a;
   color(c) hull() {
@@ -239,32 +229,87 @@ module fseg(a, b, wa, wb, o, c, fa = 14, fb = 12) {
     translate(b) nframe(d, b - o) scale([wb * 0.42, wb, wb * 0.5]) sphere(1, $fn = fb);
   }
 }
-module hlock(q, w, c, o) {
-  fseg(q[0], q[1], w, w * 0.95, o, c, 16, 14);
-  fseg(q[1], q[2], w * 0.95, w * 0.7, o, c, 14, 12);
-  fseg(q[2], q[3], w * 0.7, 0.3, o, c, 12, 6);
+
+// ---- Mane (polish 2026-12-10): a soft layered sweep, not a crown of crystal facets. A soft white mass round the
+// crown and the back of the head, then broad flat locks laid over it like shingles: a fringe from the band's top edge
+// swept up and back, the crown combed back, the sides flaring out past the ears, pale and lilac locks combed down the
+// back. Each lock is one smooth ribbon (strand(): a curve with an oval section 0.3 of its width thick, its flat face
+// away from the head, tapering to a soft point), so the mane reads as one fluffy mass with a fringed edge.
+SK = [0, -2.8, 24.7];
+SKR = [6.4, 5.8, 5.8];
+LOCK_T = [0, 0.12, 0.28, 0.45, 0.62, 0.78, 0.9];
+LOCK_W = [0.75, 1, 0.98, 0.88, 0.7, 0.46, 0.24];
+LOCK_S = 10;
+// a smooth ribbon through the points P (widths W, th of the width thick), its flat face turned away from o, a soft
+// point at tip
+function ringAt(P, i, w, th, o) = let(c = P[i], T = nrm(P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]), n0 = c - o,
+    n1 = norm(n0 - (n0 * T) * T) < 0.01 ? [0, 0, 1] : n0, x = nrm(n1 - (n1 * T) * T), y = cross(T, x))
+  [for (j = [0 : LOCK_S - 1]) let(a = 360 * j / LOCK_S) c + x * (th * w * cos(a)) + y * (w * sin(a))];
+module strand(P, W, th, o, tip, c) {
+  R = len(P);
+  S = LOCK_S;
+  pts = concat([for (i = [0 : R - 1]) each ringAt(P, i, W[i], th, o)], [P[0] * 1.15 - P[1] * 0.15, tip]);
+  root = R * S;
+  faces = concat(
+    [for (i = [0 : R - 2], j = [0 : S - 1]) [i * S + j, (i + 1) * S + j, (i + 1) * S + (j + 1) % S, i * S + (j + 1) % S]],
+    [for (j = [0 : S - 1]) [j, (j + 1) % S, root]],
+    [for (j = [0 : S - 1]) [(R - 1) * S + j, root + 1, (R - 1) * S + (j + 1) % S]]);
+  color(c) polyhedron(pts, faces);
 }
-// [root az, root el, leaving az, el, ending az, el, length, width, colour (0 white, 1 pale, 2 lilac), arch]
+// A lock follows the head's surface: it leaves its root at (az0, el0) (azimuth from +Y towards +X, as sweepD; an
+// elevation past 90 goes on over the top), lies on the surface (scale sm at its middle) and lifts off it towards its
+// tip at (az1, el1), scale sT. The fringe is rooted on the skull's shell right at the band's top edge and sweeps up
+// and back over the crown; the rest grow from the soft mass behind it and sweep back, out and down. From the front
+// they fan out to both sides; from the game's three-quarter camera they stream back like the art's sweep.
+MC = [0, 2.6, 30.6];
+MR = [8.4, 6.6, 7.2];
+function lockC(m) = m[7] ? SK : MC;
+function lockR(m) = m[7] ? SKR : MR;
+function lockAt(m, t) = let(s0 = m[7] ? 0.97 : 0.8, s = s0 * (1 - t) * (1 - t) + m[8] * 2 * t * (1 - t) + m[6] * t * t,
+                            az = m[0] + (m[2] - m[0]) * t, el = m[1] + (m[3] - m[1]) * t, R = lockR(m))
+  lockC(m) + [R[0] * sin(az) * cos(el), R[1] * cos(az) * cos(el), R[2] * sin(el)] * s;
+module maneLock(m, c) strand([for (t = LOCK_T) lockAt(m, t)], LOCK_W * m[4], 0.3, lockC(m), lockAt(m, 1), c);
+// the soft fill under the locks: white over the crown and the back of the head, lilac down the nape
+color(white) translate(MC) scale(MR) sphere(1, $fn = 26);
+color(lilac) hull() {
+  translate(MC + [0, 1.6, -4.5]) scale([5.0, 3.6, 3.4]) sphere(1, $fn = 18);
+  translate([0, 3.6, 19.6]) scale([3.6, 2.4, 2.2]) sphere(1, $fn = 16);
+}
+// [root az, el, tip az, el, half width, colour (0 white, 1 pale, 2 lilac), tip scale, on the skull, middle scale]
 MANE_MID = [
-  [180, 14, 0, 62, 0, 35, 15, 4.0, 0, 1.4],     // from the forehead band up over the crown and back
-  [0, 72, 0, 55, 0, 10, 14, 5.2, 1, 1.0],       // the crown, combed back
-  [0, 25, 0, -10, 0, -50, 13, 5.4, 2, 0.6],     // down the back, lilac
+  [180, 4, 180, 92, 3.6, 0, 1.9, 1, 1.2],      // the fringe from the band, up over the crown and back
+  [0, 74, 0, 40, 4.2, 1, 1.4, 0, 1.08],        // the crown, combed back
+  [0, 42, 0, -2, 4.4, 0, 1.4, 0, 1.08],        // the back of the head
+  [0, 10, 0, -76, 4.4, 1, 1.5, 0, 1.08],       // down the back
 ];
 MANE_SIDE = [   // the +X ones; mirrored for -X
-  [170, 16, 18, 58, 40, 38, 14, 4.2, 1, 1.4], [168, 30, 10, 66, 30, 45, 13, 4.2, 0, 1.2],
-  [82, 22, 95, 38, 105, 58, 9.5, 4.2, 0, 0.6], [100, 6, 116, 10, 120, 25, 8.5, 3.8, 2, 0.5],
-  [50, 50, 30, 50, 45, 15, 14, 5.2, 0, 1.0], [60, 30, 50, 20, 60, -15, 12.5, 5.0, 0, 0.8],
-  [30, 22, 20, -15, 30, -55, 13, 5.4, 2, 0.5],
+  [158, 6, 132, 72, 3.6, 0, 1.95, 1, 1.2],     // fringe, up and back
+  [136, 12, 114, 44, 3.4, 1, 2.0, 1, 1.2],     // fringe, up and out
+  [150, 58, 125, 88, 3.8, 0, 1.4, 0, 1.08],    // top
+  [128, 30, 118, 44, 3.8, 0, 1.7, 0, 1.08],    // out and up, flaring
+  [112, 50, 104, 60, 4.0, 1, 1.6, 0, 1.08],   // up and out, behind the ear
+  [104, 22, 98, 28, 4.0, 0, 1.8, 0, 1.08],    // out and up
+  [98, 0, 94, 8, 3.8, 1, 1.75, 0, 1.08],        // out
+  [94, -16, 86, -24, 3.4, 2, 1.4, 0, 1.08],    // out, low: lilac underneath
+  [80, 54, 70, 46, 4.0, 0, 1.45, 0, 1.08],     // side, up and back
+  [56, 66, 34, 52, 4.2, 0, 1.4, 0, 1.08],      // crown, back
+  [70, 30, 56, 16, 4.0, 1, 1.5, 0, 1.08],      // side, back
+  [60, -2, 46, -50, 3.8, 2, 1.45, 0, 1.08],    // side, down the shoulder: lilac
+  [40, 22, 30, -14, 4.2, 0, 1.45, 0, 1.08],    // back, out and down
+  [28, 44, 16, 14, 4.2, 0, 1.4, 0, 1.08],      // back
+  [24, 6, 16, -74, 4.0, 2, 1.5, 0, 1.08],      // down the back, lilac
 ];
-function mirLock(m) = [-m[0], m[1], -m[2], m[3], -m[4], m[5], m[6], m[7], m[8], m[9]];
+function mirLock(m) = [-m[0], m[1], -m[2], m[3], m[4], m[5], m[6], m[7], m[8]];
 MANE = concat(MANE_MID, MANE_SIDE, [for (m = MANE_SIDE) mirLock(m)]);
 MANE_C = [white, pale, lilac];
-for (m = MANE) hlock(lockPts(m), m[7], MANE_C[m[8]], SK);
+for (m = MANE) maneLock(m, MANE_C[m[5]]);
 
 // ---- Tail: a fluffy dark brush from the rump along the ground straight back (+Y), curving up into a soft white tip
 // of a few long tapered locks that lean forward towards the body. Its numbers were read off the side-on sheet; the
 // frame below turns that line to run along +Y from the rump at (0, 4.2).
 TAIL_TURN = 62;
+// a cubic through four control points (the tip's soft locks)
+function cub(q, t) = q[0] * pow(1 - t, 3) + q[1] * 3 * pow(1 - t, 2) * t + q[2] * 3 * (1 - t) * t * t + q[3] * pow(t, 3);
 module tailFrame() translate([0, 4.2, 0]) rotate([0, 0, TAIL_TURN]) translate([-2.6, -4.2, 0]) children();
 tailFrame() {
 TAIL = [[2.6, 4.2, 8.4], [7.0, 7.2, 6.4], [11.4, 8.6, 7.4], [12.4, 8.4, 11.0]];
@@ -288,5 +333,6 @@ TIP = [
   [[[12.4, 10.0, 11.4], [12.8, 10.8, 14.0], [12.0, 11.2, 16.0], [10.6, 11.4, 17.0]], 4.0, 2],
 ];
 TIP_C = [white, pale, lilac];
-for (t = TIP) hlock(t[0], t[1], TIP_C[t[2]], TIPO);
+// each a soft ribbon along the cubic through its four points, like the mane's locks
+for (t = TIP) strand([for (u = LOCK_T) cub(t[0], u)], LOCK_W * t[1] * 1.05, 0.34, TIPO, cub(t[0], 1), TIP_C[t[2]]);
 }

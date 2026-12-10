@@ -59,10 +59,56 @@ function tN(t) = [-(t[1] - RT[2]), t[0] - RT[0]] / tL(t);
 function tP(t, u) = let(n = tN(t), b = t[3] * sin(180 * u))
   [RT[0] + (t[0] - RT[0]) * u + n[0] * b, RT[1] + (t[4] - RT[1]) * u, RT[2] + (t[1] - RT[2]) * u + n[1] * b];
 function tR(t, u) = t[2] * lookup(u, [[0, 0.5], [0.2, 0.85], [0.5, 1], [0.76, 0.9], [0.88, 0.6], [1, 0.14]]);
-module tball(t, u, g = 1) { translate(tP(t, u)) scale([tR(t, u) * g, tR(t, u) * TK * g, tR(t, u) * g]) sphere(1, $fn = 20); }
+module tball(t, u, g = 1, fn = 12) { translate(tP(t, u)) scale([tR(t, u) * g, tR(t, u) * TK * g, tR(t, u) * g]) sphere(1, $fn = fn); }
+// Polish 2026-12-10: shaggy brushes, not round plain tails. The orange body carries fur breaks: flat pointed tufts
+// along both edges, swept towards the tip, alternately the fur and a darker orange, so the outline is ragged like the
+// art's. The black tip is a shaggy brush: a short black sleeve with flame-like points biting back into the orange on
+// both faces, then four pointed locks fanning out of it, the middle two longest, ending in a sharp point.
+furDk = [0.7, 0.26, 0.04, NOGLOW];
+function nrm(v) = v / norm(v);
+function tD(t, u) = nrm(tP(t, u + 0.02) - tP(t, u));          // along the tail
+function tS(t) = [tN(t)[0], 0, tN(t)[1]];                       // across it, in the fan's plane
+// a flat faceted tuft from b along d, wd half-wide across s, th thick
+module diamond(b, d, s, wd, th, c) {
+  m = b + d * 0.4;
+  n = nrm(cross(s, d));
+  color(c) polyhedron([b, b + d, m + s * wd, m - s * wd, m + n * th, m - n * th],
+    [[0, 4, 2], [0, 3, 4], [0, 5, 3], [0, 2, 5], [1, 2, 4], [1, 4, 3], [1, 3, 5], [1, 5, 2]]);
+}
+// a pointed lock through the points P (half-widths W, th of the width deep), a hexagonal section, ending at tip
+module brushLock(P, W, th, tip, c) {
+  S = 6;
+  R = len(P);
+  rings = [for (i = [0 : R - 1]) let(T = nrm(P[min(i + 1, R - 1)] - P[max(i - 1, 0)]), x = nrm([0, 1, 0] - T * T[1]), y = cross(T, x))
+    each [for (j = [0 : S - 1]) P[i] + x * (th * W[i] * cos(60 * j)) + y * (W[i] * sin(60 * j))]];
+  root = R * S;
+  color(c) polyhedron(concat(rings, [P[0] * 1.1 - P[1] * 0.1, tip]), concat(
+    [for (i = [0 : R - 2], j = [0 : S - 1]) [i * S + j, (i + 1) * S + j, (i + 1) * S + (j + 1) % S, i * S + (j + 1) % S]],
+    [for (j = [0 : S - 1]) [j, (j + 1) % S, root]],
+    [for (j = [0 : S - 1]) [(R - 1) * S + j, root + 1, (R - 1) * S + (j + 1) % S]]));
+}
+BRUSH = [[-0.8, 0.97, 0.55], [-0.27, 1.1, 0.68], [0.27, 1.08, 0.68], [0.8, 0.96, 0.55]];   // across, reach, width
+BREAKS = [0.28, 0.4, 0.52, 0.64];
 module tail(t) {
+  tc = t[5] ? cream : tipC;
+  S = tS(t);
   color(fur) for (s = [[0, 0.2], [0.2, 0.5], [0.5, 0.76]]) hull() { tball(t, s[0]); tball(t, s[1]); }
-  color(t[5] ? cream : tipC) for (s = [[0.76, 0.88], [0.88, 1]]) hull() { tball(t, s[0], 1.03); tball(t, s[1], 1.03); }
+  // fur breaks along both edges
+  for (i = [0 : len(BREAKS) - 1], k = [1, -1]) let(u = BREAKS[i], r = tR(t, u), D = tD(t, u), d = nrm(D * 0.88 + S * k * 0.47) * r * 0.8)
+    diamond(tP(t, u) + S * k * r * 0.74, d, nrm(cross([0, 1, 0], d)), r * 0.32, r * TK * 0.45,
+            (i + (k > 0 ? 0 : 1)) % 2 == 0 ? fur : furDk);
+  // darker strands on both faces: fur breaks down the middle of the orange
+  for (u = [0.46], k = [-0.35, 0.35], f = [1, -1]) let(r = tR(t, u), D = tD(t, u), b = tP(t, u) + S * k * r + [0, f * r * TK * 0.9, 0])
+    diamond(b, D * r * 1.5, S, r * 0.16, r * TK * 0.16, furDk);
+  // the black sleeve and its points biting back into the orange, front and back
+  color(tc) hull() { tball(t, 0.76, 1.04, 12); tball(t, 0.86, 1.03, 10); }
+  for (k = [-0.45, 0.45], f = [1, -1]) let(u = 0.79, r = tR(t, u), D = tD(t, u), b = tP(t, u) + S * k * r + [0, f * r * TK * 0.82, 0])
+    diamond(b, -D * r * (0.75 - abs(k) * 0.4), S, r * 0.3, r * TK * 0.22, tc);
+  // the brush: four pointed locks fanning out of the sleeve
+  for (m = BRUSH) let(r0 = tR(t, 0.82), a = tP(t, 0.82) + S * m[0] * r0 * 0.55, L = tL(t), D = tD(t, 0.9),
+                       e = tP(t, 0.9) + D * L * (m[1] - 0.9) + S * m[0] * r0 * (0.55 + 0.3 * abs(m[0])), h = (a + e) / 2 + S * m[0] * r0 * 0.12)
+    brushLock([a, a * 0.6 + h * 0.4, h, h * 0.4 + e * 0.6], [r0 * m[2] * 0.8, r0 * m[2], r0 * m[2] * 0.72, r0 * m[2] * 0.4], TK * 0.9,
+              e + D * r0 * 0.3, tc);
 }
 // a lightning zigzag over tail t from u0 to u1, on its front (side -1) or back (+1)
 module zig(t, u0, u1, side, c, n = 6) {
