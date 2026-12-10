@@ -38,7 +38,7 @@ import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
 import { EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
-import { ACTOR_POOL_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
+import { ACTOR_POOL_SIZE, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
 import type { CompileProgress, CreatureBillboard, DetailDistance as RenderDetailDistance, EmoteId, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
 import type { AudioDirector } from '../audio/AudioDirector';
@@ -130,6 +130,7 @@ import { ARENA_FALLBACK, mountArenaBackdrop } from './arenaBackdrop';
 import type { MountedBackdrop } from './arenaBackdrop';
 import { DeviceRecovery } from './deviceRecovery';
 import { arrivalOf, awaitArrival } from './arrival';
+import { pickPrepare, prepareCandidates } from './handoverPrepare';
 import { fetchIntoCache, neighbourPrefetchPlan, runPrefetch } from './prefetch';
 import type { PrefetchToken } from './prefetch';
 import type { SpriteCatalog } from './spriteCatalog';
@@ -157,10 +158,11 @@ const MAX_STEPS = 4;
 const NO_ITEMS: Readonly<Record<string, number>> = Object.freeze({});
 const HIDDEN_STEP_MS = 250;
 /**
- * Handover (render `prepareZone`): within this distance of a link's edge point the linked zone is built and compiled
- * off the scene, so the crossing adopts it instead of building and compiling it then. Checked every 30 fixed steps.
+ * Handover (render `prepareZone`): near a linked edge, or a few seconds from it at the player's speed
+ * (`handoverPrepare.ts`), the linked zone is built and compiled off the scene, so the crossing adopts it instead of
+ * building and compiling it then. Checked every `PREPARE_CHECK_STEPS` fixed steps.
  */
-const PREPARE_EDGE_M = 48;
+const PREPARE_CHECK_STEPS = 15;
 const OPPOSITE_DIR = { n: 's', s: 'n', e: 'w', w: 'e' } as const;
 const NAMEPLATE_MS = 500;
 const DEV_MS = 1000;
@@ -1321,33 +1323,40 @@ class World implements World3D {
 
   private prepareSteps = 0;
   private preparedFor: ZoneId | null = null;
+  /** the pose at the last prepare check (NaN: none yet in this zone): the closing speed is measured over one check */
+  private prepareLastX = Number.NaN;
+  private prepareLastZ = 0;
 
-  /** Handover: prepares the linked zone whose edge point the player is within `PREPARE_EDGE_M` of (one at a time). */
+  /**
+   * Handover: prepares the linked zone the player is near, or closing on fast enough to reach within
+   * `PREPARE_LEAD_S` (`handoverPrepare.ts`; one at a time).
+   */
   private prepareNearEdge(): void {
-    if (++this.prepareSteps < 30) return;
+    if (++this.prepareSteps < PREPARE_CHECK_STEPS) return;
     this.prepareSteps = 0;
     const z = this.zone;
-    if (z === null || this.director.inBattle) return;
     const { x, z: pz } = this.input.pose;
-    for (const d of ['n', 'e', 's', 'w'] as const) {
-      const to = z.links[d];
-      if (to === undefined) continue;
-      const [ex, ez] = edgePoint(z.kind, d);
-      if (Math.hypot(x - ex, pz - ez) > PREPARE_EDGE_M) continue;
-      if (this.preparedFor === to) return;
-      this.preparedFor = to;
-      const next = zoneDef(to);
-      const back = OPPOSITE_DIR[d];
-      const [ax, az] = edgePoint(next.kind, back);
-      const k = 8;   // the arrival stands ~8 m inside the destination's edge (spine §4.6)
-      const arrival = { x: ax + (back === 'e' ? -k : back === 'w' ? k : 0), z: az + (back === 's' ? -k : back === 'n' ? k : 0) };
-      void this.director.prepareZone(to, harvestStateFor(to, this.flags()), arrival).catch(() => undefined);
-      return;
-    }
+    const dt = (PREPARE_CHECK_STEPS * STEP_MS) / 1000;
+    const vx = Number.isNaN(this.prepareLastX) ? 0 : (x - this.prepareLastX) / dt;
+    const vz = Number.isNaN(this.prepareLastX) ? 0 : (pz - this.prepareLastZ) / dt;
+    this.prepareLastX = x;
+    this.prepareLastZ = pz;
+    if (z === null || this.director.inBattle) return;
+    const pick = pickPrepare(prepareCandidates(z.links, INTERIOR_SIZE[z.kind] / 2, x, pz, vx, vz), this.preparedFor);
+    if (pick === null || pick.to === this.preparedFor) return;
+    const to = pick.to as ZoneId;
+    this.preparedFor = to;
+    const next = zoneDef(to);
+    const back = OPPOSITE_DIR[pick.dir];
+    const [ax, az] = edgePoint(next.kind, back);
+    const k = 8;   // the arrival stands ~8 m inside the destination's edge (spine §4.6)
+    const arrival = { x: ax + (back === 'e' ? -k : back === 'w' ? k : 0), z: az + (back === 's' ? -k : back === 'n' ? k : 0) };
+    void this.director.prepareZone(to, harvestStateFor(to, this.flags()), arrival).catch(() => undefined);
   }
 
   private onZoneChanged(h: ZoneHandle | null, z: ZoneDef | null): void {
     this.preparedFor = null;
+    this.prepareLastX = Number.NaN;
     this.stepCollider = h === null ? null : createStepCollider(h.collider);
     this.input.setCollider(this.stepCollider);
     this.zone = z;
