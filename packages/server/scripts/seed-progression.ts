@@ -7,10 +7,10 @@
  *
  *   leg     ends at        holds
  *   act1    tide_route     3 badges (bloom ember current), Act I done
- *   act2    siege_route    7 badges, Act II done, raikitsune / galaxion / bankaiser beaten
- *   act3a   solenne        8 badges, the Wardens + Champion beaten (the title)
- *   act3b   the_rift       + zenryu, glacinid, voidraxis
- *   act3c   mire_route     everything: all 33 beats, 8 statics, every league row
+ *   act2    siege_route    7 badges, Act II done, raikitsune / bankaiser beaten
+ *   act3a   solenne        8 badges, the three holds loosed, the Wardens + Champion beaten (the title)
+ *   act3b   the_rift       + zenryu, hyoryu, titanox, astaroth, necrion, voidraxis
+ *   act3c   mire_route     everything: all 34 beats, 10 statics, every league row
  *
  * Usage (the server may keep running; keep the account logged out while seeding, a live session saves over it):
  *

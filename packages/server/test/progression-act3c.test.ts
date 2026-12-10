@@ -1,8 +1,8 @@
 /**
  * §50.5 M3 progression walk, leg 5 of 5 (progression.ts): from the snapshot leg 4 wrote (the Rift) home — the
- * statics voltaura (galvan_route) and sunjaw (ash_route), then beat 27 `restore_the_grove` on Mire Route (its data
- * needs only `act3_started ledger_read`, so a player may leave it for the way home). The walk's final state: all 33
- * beats done, 8 badges, the champion flag, all 9 statics' flags, every league row beaten.
+ * statics vespera (galvan_route, the trio's third) and sunjaw (ash_route), then beat 27 `restore_the_grove` on Mire
+ * Route (its data needs only `act3_started ledger_read`, so a player may leave it for the way home). The walk's final
+ * state: all 34 beats done, 8 badges, the champion flag, all 10 statics' flags, every league row beaten.
  */
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LEAGUE, LEGENDARY_STATICS, harvestStateFor } from '@ewa/content';
@@ -18,13 +18,13 @@ afterAll(async () => {
   await s?.stop();
 }, 60_000);
 
-it('act3c: the_rift → mire_route — voltaura, sunjaw, restore_the_grove; the whole world done', async () => {
+it('act3c: the_rift → mire_route: vespera, sunjaw, restore_the_grove; the whole world done', async () => {
   const t0 = Date.now();
   const w = await startLeg(s, 'act3b');
   try {
     await w.cross('n');
     await w.cross('w');
-    await winStatic(w, 'voltaura', 'e');
+    await winStatic(w, 'vespera', 'e');
     for (const _zone of ['stormrook', 'tide_route', 'saltmourn', 'ash_route']) await w.cross('w');
     await winStatic(w, 'sunjaw', 'e');
     await w.cross('w');

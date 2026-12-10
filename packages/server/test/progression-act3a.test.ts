@@ -1,6 +1,7 @@
 /**
  * §50.5 M3 progression walk, leg 3 of 5 (progression.ts): from the snapshot leg 2 wrote (siege_route, 7 badges, Act
- * II done) to Solenne with the title — Sylvane, the shrine, the Permanence notice, the Spire withdrawal, the
+ * II done) to Solenne with the title: Sylvane, the shrine, the Permanence notice, the Spire withdrawal, Wynn on
+ * the three holds it shook loose (b29 `three_holds`, which opens the trio's statics for leg act3b / act3c), the
  * capital thinning, Kirei's charge (the Wardens' story gate), Veil, Aurelia, Kirei, Champion Zeon, the name, the new
  * column. Ends with the M3 box's check: GET /me shows 8 badges and flags containing `champion:zeon:beaten`.
  */
@@ -37,6 +38,7 @@ it('act3a: siege_route → solenne — ascend, the Spire, the Wardens and the Ch
     await nearEdge(w, 's');
     await w.train(58, 's');
     await playBeat(w, 'spire_withdrawal', { target: 'varn_spire', heal: 's' });
+    await playBeat(w, 'three_holds');
     await w.train(63, 's');
     await w.cross('s');
     // ── solenne: the capital thinning, Kirei's charge, the league, the name, the column ──

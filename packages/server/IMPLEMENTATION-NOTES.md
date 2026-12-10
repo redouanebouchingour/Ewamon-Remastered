@@ -1565,3 +1565,15 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   so the client's `interact npc` on them runs the plain-conversation path: `talkTo` quest progress (achievement
   `ach_original_party`), nothing else. Every other interior NPC still never resolves (client-local dialogue).
   Test: `interiors.test.ts` "Team Ewamon HQ".
+
+## The legendary trio in the progression walk (2026-12-10)
+
+- Galaxion, Voltaura and Glacinid are retired (content notes). Leg act2 no longer fights a static at the great lens
+  (two statics now); act3a plays the new beat 29 `three_holds` right after `spire_withdrawal` (Wynn, no battle), which
+  sets `holds_loosed`; act3b fights Titanox in the ascent cirque (glacinid's old slot) and detours north from Vesperveil
+  to fight Necrion at the great lens; act3c fights Vespera on galvan_route. The final check sees all 34 beats and all
+  10 statics' flags.
+- act2 to act3c re-recorded with `EWA_PROGRESSION_WRITE=1`, one after another: 819 s, 293 s, 537 s, 245 s, 0 desyncs.
+  The walker's team (Lv 63 to 66 by then) beat all three Lv 60 trio members (580 base stat total) without extra
+  training. act1 is unchanged and was not re-run.
+- `breeding.test` grants titanox for the "a legendary is refused at the daycare" case (glacinid before).

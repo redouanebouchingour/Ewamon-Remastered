@@ -4,10 +4,11 @@
  * vitest runs them in parallel (the walk is real-time bound: the movement budget refills per server tick):
  *
  *   act1   mirevale → tide_route     b1–b9, Mira, Karn, Maren                     fresh account
- *   act2   tide_route → siege_route  b10–b23, Zia, Petra, Nyx, Rell; 3 statics    fixture act1
- *   act3a  siege_route → solenne     b24–b26, b28–b32, Sylvane, 3 Wardens, Zeon   fixture act2
- *   act3b  solenne → the_rift        b33; zenryu, glacinid, voidraxis             fixture act3a
- *   act3c  the_rift → mire_route     b27; voltaura, sunjaw; the final GET /me     fixture act3b
+ *   act2   tide_route → siege_route  b10–b23, Zia, Petra, Nyx, Rell; 2 statics    fixture act1
+ *   act3a  siege_route → solenne     b24–b26, b28–b33, Sylvane, 3 Wardens, Zeon   fixture act2
+ *   act3b  solenne → the_rift        b34; zenryu, hyoryu, titanox, astaroth,       fixture act3a
+ *                                     necrion, voidraxis
+ *   act3c  the_rift → mire_route     b27; vespera, sunjaw; the final GET /me      fixture act3b
  *
  * Each leg starts from the snapshot the previous leg's own run wrote (`fixtures/progression/<leg>.json`: the
  * player's rows in the eight progression tables, loaded verbatim), walks with the real server, and ends by

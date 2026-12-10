@@ -2,7 +2,8 @@
  * §50.5 M3 progression walk, leg 2 of 5 (progression.ts): from the snapshot leg 1 wrote (tide_route, 3 badges,
  * Act I done) to siege_route — beats 10–23 of Act II, Zia Volt, Petra Stonewright, Nyx Hollow, Marshal Rell, the
  * Observatory chain (holding, ledger, Sable's turn, the escort out, the stair warp), the Forgewall siege, and the
- * statics raikitsune (badge:circuit), galaxion (flag:ledger_read) and bankaiser (badge:anvil).
+ * statics raikitsune (badge:circuit) and bankaiser (badge:anvil). (Galaxion, the static at the great lens behind
+ * `flag:ledger_read`, was retired on 2026-12-10; Necrion took its slot behind Act III's `holds_loosed`, leg act3b.)
  */
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { TestServer } from './helpers';
@@ -16,7 +17,7 @@ afterAll(async () => {
   await s?.stop();
 }, 60_000);
 
-it('act2: tide_route → siege_route — beats 10–23, circuit / fault / wraith / anvil, three statics', async () => {
+it('act2: tide_route → siege_route: beats 10–23, circuit / fault / wraith / anvil, two statics', async () => {
   const t0 = Date.now();
   const w = await startLeg(s, 'act1');
   try {
@@ -64,7 +65,6 @@ it('act2: tide_route → siege_route — beats 10–23, circuit / fault / wraith
     await playBeat(w, 'the_ledger');
     await playBeat(w, 'sables_turn', { target: 'sable_observatory', heal: 's' });
     await playBeat(w, 'escorted_out', { target: 'reeve_observatory', heal: 's' });
-    await winStatic(w, 'galaxion', 's');
     await w.cross('s');
     await w.cross('e');
     await w.cross('e');

@@ -20,68 +20,20 @@
     "rating": 1000,
     "peak_rating": 1000,
     "ranked_matches": 0,
-    "trainer_exp": 11535,
+    "trainer_exp": 11365,
     "is_admin": false,
     "banned_at": null,
     "ban_reason": null,
     "created_at": "2026-10-20T10:34:44.200Z",
-    "last_seen_at": "2026-10-26T13:04:39.390Z",
+    "last_seen_at": "2026-12-10T12:38:06.610Z",
     "email_verified_at": null,
-    "play_ms": 874009,
+    "play_ms": "3273446",
     "play_started_at": null,
-    "weather_city": null
+    "weather_city": null,
+    "dms_from": "everyone"
    }
   ],
   "creature_instances": [
-   {
-    "id": "153fa449-c42d-4367-89cd-b6031d85814f",
-    "owner_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "slot_kind": "party",
-    "slot_index": 0,
-    "species_id": "gemknight",
-    "nickname": null,
-    "level": 68,
-    "exp": 322591,
-    "hp": 13,
-    "moves": [
-     {
-      "id": "Six-Blade Storm",
-      "pp": 5,
-      "ppMax": 5
-     },
-     {
-      "id": "Moonblast",
-      "pp": 8,
-      "ppMax": 10
-     },
-     {
-      "id": "Play Rough",
-      "pp": 10,
-      "ppMax": 10
-     },
-     {
-      "id": "Dazzling Gleam",
-      "pp": 15,
-      "ppMax": 15
-     }
-    ],
-    "status": [],
-    "ability": "Competitive",
-    "held_item": null,
-    "variant_key": "normal",
-    "is_alpha": false,
-    "caught_zone_id": "galvan_route",
-    "caught_at": "2026-10-20T11:09:57.098Z",
-    "ribbons": [],
-    "favorite": false,
-    "locked": false,
-    "version": 443,
-    "is_shiny": false,
-    "honor": 0,
-    "original_trainer_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "original_trainer_name": "pjqski1",
-    "bandborn": false
-   },
    {
     "id": "2ee36f0a-acc5-4bde-88bb-7cdba73f7200",
     "owner_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -90,7 +42,7 @@
     "species_id": "rambull",
     "nickname": null,
     "level": 66,
-    "exp": 289586,
+    "exp": 287887,
     "hp": 231,
     "moves": [
      {
@@ -124,7 +76,7 @@
     "ribbons": [],
     "favorite": false,
     "locked": false,
-    "version": 886,
+    "version": 916,
     "is_shiny": false,
     "honor": 0,
     "original_trainer_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -139,7 +91,7 @@
     "species_id": "bloomduck",
     "nickname": null,
     "level": 65,
-    "exp": 286732,
+    "exp": 274778,
     "hp": 212,
     "moves": [
      {
@@ -173,7 +125,7 @@
     "ribbons": [],
     "favorite": false,
     "locked": false,
-    "version": 865,
+    "version": 905,
     "is_shiny": false,
     "honor": 0,
     "original_trainer_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -187,9 +139,9 @@
     "slot_index": 4,
     "species_id": "geoboxer",
     "nickname": null,
-    "level": 74,
-    "exp": 411681,
-    "hp": 262,
+    "level": 70,
+    "exp": 356496,
+    "hp": 249,
     "moves": [
      {
       "id": "Close Combat",
@@ -230,6 +182,55 @@
     "bandborn": false
    },
    {
+    "id": "6db2e12f-966e-4ab0-a4c7-db4fbfa28eaf",
+    "owner_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "slot_kind": "party",
+    "slot_index": 0,
+    "species_id": "gemknight",
+    "nickname": null,
+    "level": 68,
+    "exp": 322176,
+    "hp": 92,
+    "moves": [
+     {
+      "id": "Six-Blade Storm",
+      "pp": 5,
+      "ppMax": 5
+     },
+     {
+      "id": "Moonblast",
+      "pp": 8,
+      "ppMax": 10
+     },
+     {
+      "id": "Play Rough",
+      "pp": 10,
+      "ppMax": 10
+     },
+     {
+      "id": "Dazzling Gleam",
+      "pp": 15,
+      "ppMax": 15
+     }
+    ],
+    "status": [],
+    "ability": "Competitive",
+    "held_item": null,
+    "variant_key": "normal",
+    "is_alpha": false,
+    "caught_zone_id": "galvan_route",
+    "caught_at": "2026-12-10T11:54:00.168Z",
+    "ribbons": [],
+    "favorite": false,
+    "locked": false,
+    "version": 474,
+    "is_shiny": false,
+    "honor": 0,
+    "original_trainer_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "original_trainer_name": "pjqski1",
+    "bandborn": false
+   },
+   {
     "id": "979e6acc-06e3-4ce1-ae39-e4e662077f01",
     "owner_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "slot_kind": "party",
@@ -237,7 +238,7 @@
     "species_id": "infernomorel",
     "nickname": null,
     "level": 69,
-    "exp": 329776,
+    "exp": 340523,
     "hp": 224,
     "moves": [
      {
@@ -271,7 +272,7 @@
     "ribbons": [],
     "favorite": false,
     "locked": false,
-    "version": 1489,
+    "version": 1540,
     "is_shiny": false,
     "honor": 0,
     "original_trainer_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -285,9 +286,9 @@
     "slot_index": 1,
     "species_id": "auroracle",
     "nickname": null,
-    "level": 58,
-    "exp": 201318,
-    "hp": 207,
+    "level": 56,
+    "exp": 180989,
+    "hp": 201,
     "moves": [
      {
       "id": "Future Sight",
@@ -320,7 +321,7 @@
     "ribbons": [],
     "favorite": false,
     "locked": false,
-    "version": 491,
+    "version": 497,
     "is_shiny": false,
     "honor": 0,
     "original_trainer_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -374,12 +375,12 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "badge_id": "anvil",
-    "earned_at": "2026-10-20T11:30:40.311Z"
+    "earned_at": "2026-12-10T12:15:45.702Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "badge_id": "ascend",
-    "earned_at": "2026-10-20T11:32:31.777Z"
+    "earned_at": "2026-12-10T12:17:44.821Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -389,7 +390,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "badge_id": "circuit",
-    "earned_at": "2026-10-20T11:09:07.305Z"
+    "earned_at": "2026-12-10T11:53:21.841Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -404,12 +405,12 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "badge_id": "fault",
-    "earned_at": "2026-10-20T11:14:26.742Z"
+    "earned_at": "2026-12-10T11:57:50.278Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "badge_id": "wraith",
-    "earned_at": "2026-10-20T11:19:55.414Z"
+    "earned_at": "2026-12-10T12:06:58.402Z"
    }
   ],
   "story_flags": [
@@ -421,12 +422,12 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "act2_done",
-    "set_at": "2026-10-20T11:31:19.750Z"
+    "set_at": "2026-12-10T12:16:29.052Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "act3_started",
-    "set_at": "2026-10-20T11:33:53.195Z"
+    "set_at": "2026-12-10T12:19:15.344Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -436,7 +437,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:capital_thinning:done",
-    "set_at": "2026-10-20T11:40:56.199Z"
+    "set_at": "2026-12-10T12:26:06.617Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -451,12 +452,12 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:escorted_out:done",
-    "set_at": "2026-10-20T11:27:20.165Z"
+    "set_at": "2026-12-10T12:13:15.746Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:fault_after:done",
-    "set_at": "2026-10-20T11:14:30.942Z"
+    "set_at": "2026-12-10T11:57:54.137Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -476,12 +477,12 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:grid_numbers:done",
-    "set_at": "2026-10-20T11:04:41.295Z"
+    "set_at": "2026-12-10T11:48:48.160Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:grove_gone:done",
-    "set_at": "2026-10-20T11:19:30.882Z"
+    "set_at": "2026-12-10T12:06:33.456Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -496,27 +497,27 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:name_restored:done",
-    "set_at": "2026-10-20T11:41:58.572Z"
+    "set_at": "2026-12-10T12:27:07.856Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:permanence_notice:done",
-    "set_at": "2026-10-20T11:33:53.195Z"
+    "set_at": "2026-12-10T12:19:15.344Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:restore_the_grove:done",
-    "set_at": "2026-10-26T13:08:49.553Z"
+    "set_at": "2026-12-10T12:42:16.813Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:rift_edge:done",
-    "set_at": "2026-10-26T13:00:16.991Z"
+    "set_at": "2026-12-10T12:34:56.479Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:sable_beside:done",
-    "set_at": "2026-10-20T11:31:19.750Z"
+    "set_at": "2026-12-10T12:16:29.052Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -526,72 +527,77 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:sable_refuses:done",
-    "set_at": "2026-10-20T11:15:19.155Z"
+    "set_at": "2026-12-10T11:58:37.143Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:sables_turn:done",
-    "set_at": "2026-10-20T11:26:41.940Z"
+    "set_at": "2026-12-10T12:12:33.622Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:shrine_of_first_night:done",
-    "set_at": "2026-10-20T11:33:31.844Z"
+    "set_at": "2026-12-10T12:18:51.782Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:siege_of_forgewall:done",
-    "set_at": "2026-10-20T11:30:24.409Z"
+    "set_at": "2026-12-10T12:15:28.770Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:spire_withdrawal:done",
-    "set_at": "2026-10-20T11:37:56.746Z"
+    "set_at": "2026-12-10T12:23:14.047Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:star_counts:done",
-    "set_at": "2026-10-20T11:32:22.957Z"
+    "set_at": "2026-12-10T12:17:35.856Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:the_holding:done",
-    "set_at": "2026-10-20T11:25:49.133Z"
+    "set_at": "2026-12-10T12:11:35.646Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:the_ledger:done",
-    "set_at": "2026-10-20T11:25:53.421Z"
+    "set_at": "2026-12-10T12:11:40.165Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:the_lineman:done",
-    "set_at": "2026-10-20T11:09:37.757Z"
+    "set_at": "2026-12-10T11:53:55.448Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:the_new_column:done",
-    "set_at": "2026-10-20T11:42:11.470Z"
+    "set_at": "2026-12-10T12:27:20.471Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:the_requisition:done",
-    "set_at": "2026-10-20T11:30:06.854Z"
+    "set_at": "2026-12-10T12:15:11.386Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:the_seam:done",
-    "set_at": "2026-10-20T11:14:18.839Z"
+    "set_at": "2026-12-10T11:57:42.872Z"
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "flag": "beat:three_holds:done",
+    "set_at": "2026-12-10T12:23:15.314Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:wardens_charge:done",
-    "set_at": "2026-10-20T11:41:01.384Z"
+    "set_at": "2026-12-10T12:26:11.981Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "beat:wraith_after:done",
-    "set_at": "2026-10-20T11:19:59.358Z"
+    "set_at": "2026-12-10T12:07:02.225Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -601,37 +607,37 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "champion:zeon:beaten",
-    "set_at": "2026-10-20T11:41:54.745Z"
+    "set_at": "2026-12-10T12:27:04.078Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "elite:aurelia:beaten",
-    "set_at": "2026-10-20T11:41:25.488Z"
+    "set_at": "2026-12-10T12:26:36.619Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "elite:kirei:beaten",
-    "set_at": "2026-10-20T11:41:38.222Z"
+    "set_at": "2026-12-10T12:26:49.929Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "elite:veil:beaten",
-    "set_at": "2026-10-20T11:41:12.964Z"
+    "set_at": "2026-12-10T12:26:23.689Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "escorted_out",
-    "set_at": "2026-10-20T11:27:20.165Z"
+    "set_at": "2026-12-10T12:13:15.746Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "grove_harvested",
-    "set_at": "2026-10-20T11:19:30.882Z"
+    "set_at": "2026-12-10T12:06:33.456Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "grove_reremembered",
-    "set_at": "2026-10-26T13:08:49.553Z"
+    "set_at": "2026-12-10T12:42:16.813Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -640,58 +646,63 @@
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "flag": "holds_loosed",
+    "set_at": "2026-12-10T12:23:15.314Z"
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "ledger_read",
-    "set_at": "2026-10-20T11:25:53.421Z"
+    "set_at": "2026-12-10T12:11:40.165Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "leg_astaroth",
-    "set_at": "2026-10-26T12:58:50.688Z"
+    "set_at": "2026-12-10T12:32:03.952Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "leg_bankaiser",
-    "set_at": "2026-10-20T11:31:07.149Z"
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "flag": "leg_galaxion",
-    "set_at": "2026-10-20T11:28:02.050Z"
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "flag": "leg_glacinid",
-    "set_at": "2026-10-26T12:56:36.984Z"
+    "set_at": "2026-12-10T12:16:15.200Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "leg_hyoryu",
-    "set_at": "2026-10-26T12:55:40.785Z"
+    "set_at": "2026-12-10T12:28:53.386Z"
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "flag": "leg_necrion",
+    "set_at": "2026-12-10T12:33:06.433Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "leg_raikitsune",
-    "set_at": "2026-10-20T11:12:56.384Z"
+    "set_at": "2026-12-10T11:56:29.712Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "leg_sunjaw",
-    "set_at": "2026-10-26T13:07:40.703Z"
+    "set_at": "2026-12-10T12:41:07.602Z"
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "flag": "leg_titanox",
+    "set_at": "2026-12-10T12:29:49.240Z"
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "flag": "leg_vespera",
+    "set_at": "2026-12-10T12:39:06.385Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "leg_voidraxis",
-    "set_at": "2026-10-26T13:04:38.125Z"
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "flag": "leg_voltaura",
-    "set_at": "2026-10-26T13:05:40.429Z"
+    "set_at": "2026-12-10T12:38:05.565Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "leg_zenryu",
-    "set_at": "2026-10-26T12:54:47.926Z"
+    "set_at": "2026-12-10T12:28:00.006Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -706,27 +717,27 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "name_held",
-    "set_at": "2026-10-20T11:41:58.572Z"
+    "set_at": "2026-12-10T12:27:07.856Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "new_column",
-    "set_at": "2026-10-20T11:42:11.470Z"
+    "set_at": "2026-12-10T12:27:20.471Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "observatory_open",
-    "set_at": "2026-10-20T11:19:59.358Z"
+    "set_at": "2026-12-10T12:07:02.225Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "read_lease",
-    "set_at": "2026-10-20T11:14:30.942Z"
+    "set_at": "2026-12-10T11:57:54.137Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "rift_seen",
-    "set_at": "2026-10-26T13:00:16.991Z"
+    "set_at": "2026-12-10T12:34:56.479Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -736,12 +747,12 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "sable_refused",
-    "set_at": "2026-10-20T11:15:19.155Z"
+    "set_at": "2026-12-10T11:58:37.143Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "sable_turned",
-    "set_at": "2026-10-20T11:26:41.940Z"
+    "set_at": "2026-12-10T12:12:33.622Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -751,22 +762,22 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "saw_capital_thinning",
-    "set_at": "2026-10-20T11:40:56.199Z"
+    "set_at": "2026-12-10T12:26:06.617Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "saw_forgetting",
-    "set_at": "2026-10-20T11:09:37.757Z"
+    "set_at": "2026-12-10T11:53:55.448Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "saw_grid_draw",
-    "set_at": "2026-10-20T11:04:41.295Z"
+    "set_at": "2026-12-10T11:48:48.160Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "saw_holding",
-    "set_at": "2026-10-20T11:25:49.133Z"
+    "set_at": "2026-12-10T12:11:35.646Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -776,17 +787,17 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "saw_requisition",
-    "set_at": "2026-10-20T11:30:06.854Z"
+    "set_at": "2026-12-10T12:15:11.386Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "saw_seam",
-    "set_at": "2026-10-20T11:14:18.839Z"
+    "set_at": "2026-12-10T11:57:42.872Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "saw_star_counts",
-    "set_at": "2026-10-20T11:32:22.957Z"
+    "set_at": "2026-12-10T12:17:35.856Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -796,27 +807,27 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "shrine_seen",
-    "set_at": "2026-10-20T11:33:31.844Z"
+    "set_at": "2026-12-10T12:18:51.782Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "siege_held",
-    "set_at": "2026-10-20T11:30:24.409Z"
+    "set_at": "2026-12-10T12:15:28.770Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "spire_confronted",
-    "set_at": "2026-10-20T11:37:56.746Z"
+    "set_at": "2026-12-10T12:23:14.047Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "streak:1",
-    "set_at": "2026-10-26T12:54:09.253Z"
+    "set_at": "2026-12-10T11:47:31.329Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "flag": "streak:last:2026-10-26",
-    "set_at": "2026-10-26T12:54:09.253Z"
+    "flag": "streak:last:2026-12-10",
+    "set_at": "2026-12-10T11:47:31.329Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -831,22 +842,22 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:forgewall:forgewall.gym.anvil_1",
-    "set_at": "2026-10-20T11:29:32.128Z"
+    "set_at": "2026-12-10T12:14:35.514Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:forgewall:forgewall.gym.anvil_2",
-    "set_at": "2026-10-20T11:29:47.228Z"
+    "set_at": "2026-12-10T12:14:49.570Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:forgewall:forgewall.gym.anvil_3",
-    "set_at": "2026-10-20T11:30:01.044Z"
+    "set_at": "2026-12-10T12:15:05.126Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:marrowdig:marrowdig.gym.keystone",
-    "set_at": "2026-10-20T11:14:11.556Z"
+    "set_at": "2026-12-10T11:57:36.809Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -876,37 +887,37 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:stormrook:stormrook.gym.breaker_1",
-    "set_at": "2026-10-20T11:04:18.609Z"
+    "set_at": "2026-12-10T11:48:25.737Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:stormrook:stormrook.gym.breaker_2",
-    "set_at": "2026-10-20T11:04:24.037Z"
+    "set_at": "2026-12-10T11:48:31.472Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:stormrook:stormrook.gym.breaker_3",
-    "set_at": "2026-10-20T11:04:28.462Z"
+    "set_at": "2026-12-10T11:48:36.001Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:stormrook:stormrook.gym.breaker_4",
-    "set_at": "2026-10-20T11:04:34.159Z"
+    "set_at": "2026-12-10T11:48:41.958Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:vesperveil:vesperveil.gym.tile_1",
-    "set_at": "2026-10-20T11:18:52.070Z"
+    "set_at": "2026-12-10T12:05:56.653Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:vesperveil:vesperveil.gym.tile_2",
-    "set_at": "2026-10-20T11:19:03.626Z"
+    "set_at": "2026-12-10T12:06:07.705Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "switch:vesperveil:vesperveil.gym.tile_3",
-    "set_at": "2026-10-20T11:19:08.022Z"
+    "set_at": "2026-12-10T12:06:11.903Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -921,32 +932,32 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:forgewall.gym.t1:beaten",
-    "set_at": "2026-10-20T11:29:28.722Z"
+    "set_at": "2026-12-10T12:14:31.997Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:forgewall.gym.t2:beaten",
-    "set_at": "2026-10-20T11:29:43.239Z"
+    "set_at": "2026-12-10T12:14:45.354Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:forgewall.gym.t3:beaten",
-    "set_at": "2026-10-20T11:29:57.118Z"
+    "set_at": "2026-12-10T12:15:01.071Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:hollis_siege:beaten",
-    "set_at": "2026-10-20T11:30:24.409Z"
+    "set_at": "2026-12-10T12:15:28.770Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:marrowdig.gym.t1:beaten",
-    "set_at": "2026-10-20T11:13:56.787Z"
+    "set_at": "2026-12-10T11:57:21.875Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:marrowdig.gym.t2:beaten",
-    "set_at": "2026-10-20T11:14:06.520Z"
+    "set_at": "2026-12-10T11:57:32.215Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -961,12 +972,12 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:reeve_observatory:beaten",
-    "set_at": "2026-10-20T11:27:20.165Z"
+    "set_at": "2026-12-10T12:13:15.746Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:sable_deepcut:beaten",
-    "set_at": "2026-10-20T11:15:19.155Z"
+    "set_at": "2026-12-10T11:58:37.143Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -976,7 +987,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:sable_observatory:beaten",
-    "set_at": "2026-10-20T11:26:41.940Z"
+    "set_at": "2026-12-10T12:12:33.622Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -996,47 +1007,47 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:skyrend.gym.t1:beaten",
-    "set_at": "2026-10-20T11:32:04.071Z"
+    "set_at": "2026-12-10T12:17:16.852Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:skyrend.gym.t2:beaten",
-    "set_at": "2026-10-20T11:32:11.263Z"
+    "set_at": "2026-12-10T12:17:24.028Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:skyrend.gym.t3:beaten",
-    "set_at": "2026-10-20T11:32:18.331Z"
+    "set_at": "2026-12-10T12:17:31.008Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:stormrook.gym.t1:beaten",
-    "set_at": "2026-10-20T11:04:07.534Z"
+    "set_at": "2026-12-10T11:48:14.443Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:stormrook.gym.t2:beaten",
-    "set_at": "2026-10-20T11:04:15.270Z"
+    "set_at": "2026-12-10T11:48:22.248Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:varn_spire:beaten",
-    "set_at": "2026-10-20T11:37:56.746Z"
+    "set_at": "2026-12-10T12:23:14.047Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:vesperveil.gym.t1:beaten",
-    "set_at": "2026-10-20T11:18:48.302Z"
+    "set_at": "2026-12-10T12:05:53.230Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "trainer:vesperveil.gym.t2:beaten",
-    "set_at": "2026-10-20T11:19:00.605Z"
+    "set_at": "2026-12-10T12:06:04.697Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:ascent_route",
-    "set_at": "2026-10-20T11:32:48.549Z"
+    "set_at": "2026-12-10T12:18:03.020Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -1046,7 +1057,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:celestial_spire",
-    "set_at": "2026-10-20T11:34:10.164Z"
+    "set_at": "2026-12-10T12:19:33.324Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -1056,32 +1067,32 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:deepcut_route",
-    "set_at": "2026-10-20T11:14:53.367Z"
+    "set_at": "2026-12-10T11:58:13.535Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:eclipse_shrine",
-    "set_at": "2026-10-20T11:33:17.620Z"
+    "set_at": "2026-12-10T12:18:35.873Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:forgewall",
-    "set_at": "2026-10-20T11:29:11.128Z"
+    "set_at": "2026-12-10T12:14:13.123Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:galvan_route",
-    "set_at": "2026-10-20T11:09:23.724Z"
+    "set_at": "2026-12-10T11:53:39.657Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:hollow_route",
-    "set_at": "2026-10-20T11:28:43.141Z"
+    "set_at": "2026-12-10T12:13:41.799Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:marrowdig",
-    "set_at": "2026-10-20T11:13:37.298Z"
+    "set_at": "2026-12-10T11:57:03.455Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -1101,27 +1112,27 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:siege_route",
-    "set_at": "2026-10-20T11:31:08.439Z"
+    "set_at": "2026-12-10T12:16:16.522Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:skyrend",
-    "set_at": "2026-10-20T11:31:46.899Z"
+    "set_at": "2026-12-10T12:16:58.540Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:solenne",
-    "set_at": "2026-10-20T11:33:43.318Z"
+    "set_at": "2026-12-10T12:19:04.432Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:stormrook",
-    "set_at": "2026-10-20T11:03:49.617Z"
+    "set_at": "2026-12-10T11:47:54.771Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:the_rift",
-    "set_at": "2026-10-26T12:59:55.606Z"
+    "set_at": "2026-12-10T12:34:34.786Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
@@ -1131,96 +1142,116 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:umbral_observatory",
-    "set_at": "2026-10-20T11:20:16.529Z"
+    "set_at": "2026-12-10T12:07:18.330Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "visited:vesperveil",
-    "set_at": "2026-10-20T11:16:11.008Z"
+    "set_at": "2026-12-10T11:59:09.121Z"
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "flag": "wardens_met",
-    "set_at": "2026-10-20T11:41:01.384Z"
+    "set_at": "2026-12-10T12:26:11.981Z"
    }
   ],
   "dex_entries": [
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "abyssrake",
-    "seen_at": "2026-10-20T11:41:49.118Z",
+    "seen_at": "2026-12-10T12:27:01.272Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "solenne",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "acier",
-    "seen_at": "2026-10-20T11:29:56.293Z",
+    "seen_at": "2026-12-10T12:15:00.238Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "alloylark",
-    "seen_at": "2026-10-20T11:29:42.328Z",
+    "seen_at": "2026-12-10T12:14:44.669Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "ampmite",
-    "seen_at": "2026-10-20T11:04:07.157Z",
+    "seen_at": "2026-12-10T11:48:13.492Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "stormrook",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "aonred",
-    "seen_at": "2026-10-20T11:20:25.305Z",
+    "seen_at": "2026-12-10T12:08:33.535Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 13,
+     "defeated": 13,
+     "seenNight": 11
+    },
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "archonosis",
-    "seen_at": "2026-10-20T11:37:52.154Z",
+    "seen_at": "2026-12-10T12:23:10.000Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2
+    },
+    "first_seen_zone": "celestial_spire",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "astaroth",
-    "seen_at": "2026-10-26T12:58:50.297Z",
+    "seen_at": "2026-12-10T12:32:03.282Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
@@ -1228,7 +1259,7 @@
     "counters": {
      "seen": 1,
      "defeated": 1,
-     "seenNight": 1
+     "signature": 1
     },
     "first_seen_zone": "vesperveil",
     "viewed_at": null
@@ -1236,65 +1267,85 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "auroracle",
-    "seen_at": "2026-10-20T11:22:27.834Z",
-    "caught_at": "2026-10-20T11:22:27.834Z",
+    "seen_at": "2026-12-10T12:09:21.197Z",
+    "caught_at": "2026-12-10T12:09:21.197Z",
     "variants": [
      "normal"
     ],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "caught": 1,
+     "defeated": 1,
+     "evolvedInto": 1
+    },
+    "first_seen_zone": "solenne",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "bankaiser",
-    "seen_at": "2026-10-20T11:31:06.516Z",
+    "seen_at": "2026-12-10T12:16:14.522Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "signature": 2
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "blizzhowl",
-    "seen_at": "2026-10-20T11:08:19.822Z",
-    "caught_at": "2026-10-20T11:08:19.822Z",
+    "seen_at": "2026-12-10T11:52:33.469Z",
+    "caught_at": "2026-12-10T11:52:33.469Z",
     "variants": [
      "normal"
     ],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
+    "counters": {
+     "seen": 1,
+     "caught": 1,
+     "evolved": 1,
+     "evolvedInto": 1
+    },
     "first_seen_zone": null,
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "blizzraak",
-    "seen_at": "2026-10-20T11:41:48.827Z",
+    "seen_at": "2026-12-10T12:17:29.826Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "defeated": 4
+    },
+    "first_seen_zone": "skyrend",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "bloomdrake",
-    "seen_at": "2026-10-20T11:32:10.977Z",
+    "seen_at": "2026-12-10T12:17:23.733Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "defeated": 3
+    },
+    "first_seen_zone": "skyrend",
     "viewed_at": null
    },
    {
@@ -1326,13 +1377,17 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "bogmaw",
-    "seen_at": "2026-10-20T11:15:18.860Z",
+    "seen_at": "2026-12-10T11:58:36.588Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 1
+    },
+    "first_seen_zone": "deepcut_route",
     "viewed_at": null
    },
    {
@@ -1362,37 +1417,63 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "budwing",
-    "seen_at": "2026-10-20T11:32:10.595Z",
+    "seen_at": "2026-12-10T12:17:23.360Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 2
+    },
+    "first_seen_zone": "skyrend",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "caldermole",
-    "seen_at": "2026-10-20T11:15:18.126Z",
+    "seen_at": "2026-12-10T11:58:35.871Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 1
+    },
+    "first_seen_zone": "deepcut_route",
+    "viewed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "species_id": "castlemaw",
+    "seen_at": "2026-12-10T12:07:27.168Z",
+    "caught_at": null,
+    "variants": [],
+    "alpha_seen": false,
+    "shiny_caught": false,
+    "counters": {
+     "seen": 29,
+     "defeated": 29,
+     "seenNight": 29
+    },
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "chrysotox",
-    "seen_at": "2026-10-20T11:27:18.685Z",
+    "seen_at": "2026-12-10T12:13:14.172Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
@@ -1424,63 +1505,67 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "fedoraith",
-    "seen_at": "2026-10-20T11:19:53.872Z",
+    "seen_at": "2026-12-10T12:06:56.979Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "defeated": 3,
+     "seenNight": 1
+    },
+    "first_seen_zone": "vesperveil",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "florasage",
-    "seen_at": "2026-10-20T11:41:48.188Z",
+    "seen_at": "2026-12-10T12:27:00.008Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "solenne",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "flowbot",
-    "seen_at": "2026-10-20T11:09:07.001Z",
+    "seen_at": "2026-12-10T11:53:21.557Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
-    "viewed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "species_id": "galaxion",
-    "seen_at": "2026-10-20T11:28:01.681Z",
-    "caught_at": null,
-    "variants": [],
-    "alpha_seen": false,
-    "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 66,
+     "defeated": 66,
+     "seenNight": 1
+    },
+    "first_seen_zone": "stormrook",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "gemknight",
-    "seen_at": "2026-10-20T11:12:24.091Z",
-    "caught_at": "2026-10-20T11:12:24.091Z",
+    "seen_at": "2026-12-10T12:00:44.400Z",
+    "caught_at": "2026-12-10T12:00:44.400Z",
     "variants": [
      "normal"
     ],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "caught": 1,
+     "defeated": 2,
+     "evolvedInto": 1
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
@@ -1500,29 +1585,16 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "glaciarm",
-    "seen_at": "2026-10-20T11:27:19.600Z",
-    "caught_at": null,
-    "variants": [],
-    "alpha_seen": false,
-    "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
-    "viewed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "species_id": "glacinid",
-    "seen_at": "2026-10-20T11:32:30.680Z",
+    "seen_at": "2026-12-10T12:13:15.178Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
-     "seen": 1,
-     "defeated": 1,
-     "seenNight": 1
+     "seen": 2,
+     "defeated": 2
     },
-    "first_seen_zone": "ascent_route",
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
@@ -1540,13 +1612,18 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "glimmereen",
-    "seen_at": "2026-10-20T11:15:18.566Z",
+    "seen_at": "2026-12-10T11:58:36.275Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "defeated": 3,
+     "seenNight": 1,
+     "form:tenjin": 1
+    },
+    "first_seen_zone": "deepcut_route",
     "viewed_at": null
    },
    {
@@ -1563,8 +1640,23 @@
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "species_id": "hollowolf",
+    "seen_at": "2026-12-10T12:26:49.105Z",
+    "caught_at": null,
+    "variants": [],
+    "alpha_seen": false,
+    "shiny_caught": false,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "solenne",
+    "viewed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "hyoryu",
-    "seen_at": "2026-10-26T12:55:40.087Z",
+    "seen_at": "2026-12-10T12:28:52.716Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
@@ -1572,7 +1664,6 @@
     "counters": {
      "seen": 1,
      "defeated": 1,
-     "seenNight": 1,
      "signature": 1,
      "form:majin": 1
     },
@@ -1582,13 +1673,16 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "ignispectre",
-    "seen_at": "2026-10-20T11:26:40.546Z",
+    "seen_at": "2026-12-10T12:12:32.513Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
@@ -1608,61 +1702,80 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "ironcarab",
-    "seen_at": "2026-10-20T11:30:22.709Z",
+    "seen_at": "2026-12-10T12:15:26.514Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "lithokrysm",
-    "seen_at": "2026-10-20T11:14:05.767Z",
+    "seen_at": "2026-12-10T11:57:31.545Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "marrowdig",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "luxtrik",
-    "seen_at": "2026-10-20T11:04:14.705Z",
+    "seen_at": "2026-12-10T11:48:21.665Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "stormrook",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "miscarmen",
-    "seen_at": "2026-10-20T11:18:59.867Z",
+    "seen_at": "2026-12-10T12:06:04.038Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "vesperveil",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "mismagmen",
-    "seen_at": "2026-10-20T11:19:54.203Z",
+    "seen_at": "2026-12-10T12:06:57.269Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "defeated": 3,
+     "seenNight": 1
+    },
+    "first_seen_zone": "vesperveil",
     "viewed_at": null
    },
    {
@@ -1706,73 +1819,110 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "murmink",
-    "seen_at": "2026-10-20T11:26:40.255Z",
+    "seen_at": "2026-12-10T12:12:31.672Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "nebucloak",
-    "seen_at": "2026-10-20T11:24:05.218Z",
+    "seen_at": "2026-12-10T12:26:46.725Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "solenne",
+    "viewed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "species_id": "necrion",
+    "seen_at": "2026-12-10T12:33:04.925Z",
+    "caught_at": null,
+    "variants": [],
+    "alpha_seen": false,
+    "shiny_caught": false,
+    "counters": {
+     "seen": 1,
+     "defeated": 1,
+     "signature": 1
+    },
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "necrogeist",
-    "seen_at": "2026-10-20T11:37:53.639Z",
+    "seen_at": "2026-12-10T12:23:11.245Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "celestial_spire",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "nerohat",
-    "seen_at": "2026-10-20T11:18:47.863Z",
+    "seen_at": "2026-12-10T12:05:52.849Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "vesperveil",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "nettlewisp",
-    "seen_at": "2026-10-20T11:19:00.328Z",
+    "seen_at": "2026-12-10T12:06:04.416Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "vesperveil",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "pebblit",
-    "seen_at": "2026-10-20T11:13:56.372Z",
+    "seen_at": "2026-12-10T11:57:21.513Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "marrowdig",
     "viewed_at": null
    },
    {
@@ -1792,13 +1942,17 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "prismolith",
-    "seen_at": "2026-10-20T11:14:26.466Z",
+    "seen_at": "2026-12-10T11:57:49.987Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1,
+     "seenNight": 1
+    },
+    "first_seen_zone": "marrowdig",
     "viewed_at": null
    },
    {
@@ -1818,113 +1972,145 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "pyrothal",
-    "seen_at": "2026-10-20T11:32:16.915Z",
+    "seen_at": "2026-12-10T12:17:30.132Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "defeated": 3
+    },
+    "first_seen_zone": "skyrend",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "raidori",
-    "seen_at": "2026-10-20T11:04:14.330Z",
+    "seen_at": "2026-12-10T11:48:21.286Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 26,
+     "defeated": 26,
+     "seenNight": 26
+    },
+    "first_seen_zone": "stormrook",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "raikitsune",
-    "seen_at": "2026-10-20T11:12:55.981Z",
+    "seen_at": "2026-12-10T11:56:29.341Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1,
+     "seenNight": 1
+    },
+    "first_seen_zone": "galvan_route",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "rambull",
-    "seen_at": "2026-10-20T11:16:42.023Z",
-    "caught_at": "2026-10-20T11:16:42.023Z",
+    "seen_at": "2026-12-10T12:00:04.141Z",
+    "caught_at": "2026-12-10T12:00:04.141Z",
     "variants": [
      "normal"
     ],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
+    "counters": {
+     "seen": 1,
+     "caught": 1,
+     "evolvedInto": 1
+    },
     "first_seen_zone": null,
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "rexaloft",
-    "seen_at": "2026-10-20T11:41:49.690Z",
+    "seen_at": "2026-12-10T12:27:01.830Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "solenne",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "rivetalon",
-    "seen_at": "2026-10-20T11:29:42.692Z",
+    "seen_at": "2026-12-10T12:14:45.060Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 5,
+     "defeated": 5
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "scraphog",
-    "seen_at": "2026-10-20T11:29:28.349Z",
+    "seen_at": "2026-12-10T12:14:31.618Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "serpyre",
-    "seen_at": "2026-10-20T11:32:03.694Z",
+    "seen_at": "2026-12-10T12:17:16.484Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2
+    },
+    "first_seen_zone": "skyrend",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "shardling",
-    "seen_at": "2026-10-20T11:09:56.263Z",
-    "caught_at": "2026-10-20T11:09:57.098Z",
+    "seen_at": "2026-12-10T11:53:59.323Z",
+    "caught_at": "2026-12-10T11:54:00.168Z",
     "variants": [
      "normal"
     ],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "caught": 1,
+     "evolved": 1,
+     "seenNight": 1
+    },
+    "first_seen_zone": "galvan_route",
     "viewed_at": null
    },
    {
@@ -1937,8 +2123,13 @@
     ],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 57,
+     "evolved": 1,
+     "defeated": 57,
+     "seenNight": 57
+    },
+    "first_seen_zone": "tide_route",
     "viewed_at": null
    },
    {
@@ -1970,19 +2161,37 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "starwhim",
-    "seen_at": "2026-10-20T11:41:23.563Z",
+    "seen_at": "2026-12-10T12:26:34.420Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "solenne",
+    "viewed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "species_id": "stellaria",
+    "seen_at": "2026-12-10T12:26:34.980Z",
+    "caught_at": null,
+    "variants": [],
+    "alpha_seen": false,
+    "shiny_caught": false,
+    "counters": {
+     "seen": 1,
+     "defeated": 2
+    },
+    "first_seen_zone": "solenne",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "sunjaw",
-    "seen_at": "2026-10-26T13:07:40.032Z",
+    "seen_at": "2026-12-10T12:41:06.931Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
@@ -1990,7 +2199,7 @@
     "counters": {
      "seen": 1,
      "defeated": 1,
-     "signature": 1
+     "seenNight": 1
     },
     "first_seen_zone": "ash_route",
     "viewed_at": null
@@ -1998,13 +2207,17 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "thornback",
-    "seen_at": "2026-10-20T11:14:06.186Z",
+    "seen_at": "2026-12-10T11:57:31.940Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 2,
+     "defeated": 2,
+     "seenNight": 2
+    },
+    "first_seen_zone": "marrowdig",
     "viewed_at": null
    },
    {
@@ -2021,56 +2234,102 @@
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "species_id": "toxshade",
-    "seen_at": "2026-10-20T11:27:19.318Z",
+    "species_id": "titanox",
+    "seen_at": "2026-12-10T12:29:48.855Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1,
+     "signature": 1
+    },
+    "first_seen_zone": "ascent_route",
+    "viewed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "species_id": "toxshade",
+    "seen_at": "2026-12-10T12:13:14.870Z",
+    "caught_at": null,
+    "variants": [],
+    "alpha_seen": false,
+    "shiny_caught": false,
+    "counters": {
+     "seen": 3,
+     "defeated": 3,
+     "form:majin": 1
+    },
+    "first_seen_zone": "umbral_observatory",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "trenchtusk",
-    "seen_at": "2026-10-20T11:29:55.722Z",
+    "seen_at": "2026-12-10T12:14:59.678Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 3,
+     "defeated": 3
+    },
+    "first_seen_zone": "forgewall",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "velvetomb",
-    "seen_at": "2026-10-20T11:37:53.071Z",
+    "seen_at": "2026-12-10T12:23:10.672Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "celestial_spire",
+    "viewed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "species_id": "vespera",
+    "seen_at": "2026-12-10T12:39:06.013Z",
+    "caught_at": null,
+    "variants": [],
+    "alpha_seen": false,
+    "shiny_caught": false,
+    "counters": {
+     "seen": 1,
+     "defeated": 1,
+     "seenNight": 1,
+     "signature": 1
+    },
+    "first_seen_zone": "galvan_route",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "voidraith",
-    "seen_at": "2026-10-20T11:41:10.994Z",
+    "seen_at": "2026-12-10T12:26:21.983Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
-    "first_seen_zone": null,
+    "counters": {
+     "seen": 1,
+     "defeated": 1
+    },
+    "first_seen_zone": "solenne",
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "voidraxis",
-    "seen_at": "2026-10-26T13:04:37.437Z",
+    "seen_at": "2026-12-10T12:38:04.932Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
@@ -2078,25 +2337,9 @@
     "counters": {
      "seen": 1,
      "defeated": 1,
-     "signature": 1
+     "seenNight": 1
     },
     "first_seen_zone": "the_rift",
-    "viewed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "species_id": "voltaura",
-    "seen_at": "2026-10-20T11:41:24.115Z",
-    "caught_at": null,
-    "variants": [],
-    "alpha_seen": false,
-    "shiny_caught": false,
-    "counters": {
-     "seen": 1,
-     "defeated": 1,
-     "signature": 1
-    },
-    "first_seen_zone": "galvan_route",
     "viewed_at": null
    },
    {
@@ -2121,21 +2364,40 @@
     ],
     "alpha_seen": false,
     "shiny_caught": false,
-    "counters": {},
+    "counters": {
+     "evolved": 1
+    },
     "first_seen_zone": null,
     "viewed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "species_id": "yaschamp",
-    "seen_at": "2026-10-26T13:00:36.873Z",
+    "species_id": "yahit",
+    "seen_at": "2026-12-10T11:59:04.471Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
-     "seen": 21,
-     "defeated": 21
+     "seen": 45,
+     "defeated": 45,
+     "seenNight": 45
+    },
+    "first_seen_zone": "deepcut_route",
+    "viewed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "species_id": "yaschamp",
+    "seen_at": "2026-12-10T12:35:23.118Z",
+    "caught_at": null,
+    "variants": [],
+    "alpha_seen": false,
+    "shiny_caught": false,
+    "counters": {
+     "seen": 14,
+     "defeated": 14,
+     "seenNight": 10
     },
     "first_seen_zone": "the_rift",
     "viewed_at": null
@@ -2143,17 +2405,17 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "species_id": "zenryu",
-    "seen_at": "2026-10-20T11:41:51.107Z",
+    "seen_at": "2026-12-10T12:27:02.955Z",
     "caught_at": null,
     "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
-     "seen": 1,
-     "defeated": 1,
-     "seenNight": 1
+     "seen": 2,
+     "defeated": 2,
+     "form:majin": 1
     },
-    "first_seen_zone": "eclipse_shrine",
+    "first_seen_zone": "solenne",
     "viewed_at": null
    }
   ],
@@ -2161,15 +2423,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_badges_8",
-    "objective_id": "anvil",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "ach_badges_8",
-    "objective_id": "ascend",
+    "objective_id": "ember",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2193,6 +2447,14 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_badges_8",
+    "objective_id": "anvil",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "ach_badges_8",
     "objective_id": "current",
     "count": 1,
     "done": true,
@@ -2201,7 +2463,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_badges_8",
-    "objective_id": "ember",
+    "objective_id": "ascend",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2305,7 +2567,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_league_all",
-    "objective_id": "aurelia",
+    "objective_id": "veil",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2321,7 +2583,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_league_all",
-    "objective_id": "draco_gym",
+    "objective_id": "tidal_gym",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2329,15 +2591,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_league_all",
-    "objective_id": "iron_gym",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "ach_league_all",
-    "objective_id": "kirei",
+    "objective_id": "verdant_gym",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2361,23 +2615,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_league_all",
-    "objective_id": "tidal_gym",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "ach_league_all",
-    "objective_id": "veil",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "ach_league_all",
-    "objective_id": "verdant_gym",
+    "objective_id": "iron_gym",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2393,6 +2631,30 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_league_all",
+    "objective_id": "draco_gym",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "ach_league_all",
+    "objective_id": "aurelia",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "ach_league_all",
+    "objective_id": "kirei",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "ach_league_all",
     "objective_id": "zeon",
     "count": 1,
     "done": true,
@@ -2401,31 +2663,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_statics_all",
-    "objective_id": "leg_astaroth",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "ach_statics_all",
-    "objective_id": "leg_bankaiser",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "ach_statics_all",
-    "objective_id": "leg_galaxion",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "ach_statics_all",
-    "objective_id": "leg_glacinid",
+    "objective_id": "leg_necrion",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2449,7 +2687,7 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_statics_all",
-    "objective_id": "leg_sunjaw",
+    "objective_id": "leg_bankaiser",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2465,7 +2703,15 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_statics_all",
-    "objective_id": "leg_voltaura",
+    "objective_id": "leg_astaroth",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "ach_statics_all",
+    "objective_id": "leg_titanox",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2474,6 +2720,22 @@
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "ach_statics_all",
     "objective_id": "leg_zenryu",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "ach_statics_all",
+    "objective_id": "leg_vespera",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "ach_statics_all",
+    "objective_id": "leg_sunjaw",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2537,14 +2799,6 @@
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "daily:2026-10-20",
-    "objective_id": "daily-catch-one",
-    "count": 1,
-    "done": true,
-    "claimed_at": null
-   },
-   {
-    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "daily:2026-10-20",
     "objective_id": "daily-catch-two",
     "count": 2,
     "done": true,
@@ -2560,16 +2814,24 @@
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "daily:2026-10-26",
-    "objective_id": "daily-wild-wins",
-    "count": 3,
+    "quest_id": "daily:2026-10-20",
+    "objective_id": "daily-catch-one",
+    "count": 1,
     "done": true,
     "claimed_at": null
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
-    "quest_id": "q01_first_witness",
-    "objective_id": "reach_mire",
+    "quest_id": "daily:2026-12-10",
+    "objective_id": "daily-sightings",
+    "count": 2,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "daily:2026-12-10",
+    "objective_id": "daily-trainer-win",
     "count": 1,
     "done": true,
     "claimed_at": null
@@ -2579,6 +2841,14 @@
     "quest_id": "q01_first_witness",
     "objective_id": "witness_3",
     "count": 3,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q01_first_witness",
+    "objective_id": "reach_mire",
+    "count": 1,
     "done": true,
     "claimed_at": null
    },
@@ -2600,6 +2870,70 @@
    },
    {
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q14_harmonic_cycle",
+    "objective_id": "champion",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q15_divided_core",
+    "objective_id": "witness_140",
+    "count": 1,
+    "done": false,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q15_divided_core",
+    "objective_id": "wins_30",
+    "count": 30,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q15_divided_core",
+    "objective_id": "champion",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q16_hands_word_name",
+    "objective_id": "name",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q16_hands_word_name",
+    "objective_id": "word",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q16_hands_word_name",
+    "objective_id": "loosed",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "q16_hands_word_name",
+    "objective_id": "hands",
+    "count": 1,
+    "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "weekly:2026-W43",
     "objective_id": "weekly-challenger",
     "count": 2,
@@ -2610,8 +2944,24 @@
     "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
     "quest_id": "weekly:2026-W43",
     "objective_id": "weekly-frontier-haul",
-    "count": 5,
+    "count": 4,
+    "done": false,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "weekly:2026-W50",
+    "objective_id": "weekly-challenger",
+    "count": 2,
     "done": true,
+    "claimed_at": null
+   },
+   {
+    "player_id": "81af992f-166e-4b90-bee4-d637a60d5e6d",
+    "quest_id": "weekly:2026-W50",
+    "objective_id": "weekly-frontier-haul",
+    "count": 1,
+    "done": false,
     "claimed_at": null
    }
   ],
