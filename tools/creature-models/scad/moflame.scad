@@ -28,7 +28,7 @@ hair = [0.58, 0.45, 0.15];
 hairDk = [0.37, 0.3, 0.1];
 ear = [0.55, 0.37, 0.17];
 fRed = [0.84, 0.09, 0.07, NOGLOW];
-fOr = [0.97, 0.58, 0.11, NOGLOW];
+fOr = [0.97, 0.58, 0.11, NOGLOW];    // lit, not glowing: a glowing body washes the flame out to white in game
 fYel = [0.97, 0.81, 0.29, GLOW];
 tooth = [0.96, 0.95, 0.92, NOGLOW];
 
@@ -90,8 +90,13 @@ mirror_x() {
 HEAD = [0, -12, 27];
 HEAD_S = 1.15;
 translate(HEAD) scale(HEAD_S) {
-  color(coat) hull() for (sx = [-1, 1], sy = [-1, 1], sz = [-1, 1])
-    translate([sx * 2.0, sy * 0.9 - 0.3, sz * 2.0 + (sz > 0 ? 0 : 0.2)]) sphere(4.4, $fn = 20);
+  // a round skull with full cheeks and a flat-ish face, not a box: one big ellipsoid, the cheeks low and wide, and
+  // a face disc so the eyes and the jaw band sit on a front that faces the opponent
+  color(coat) hull() {
+    translate([0, -0.2, 0.6]) scale([6.0, 5.0, 5.9]) sphere(1, $fn = 32);
+    mirror_x() translate([3.3, -1.8, -2.6]) scale([3.0, 3.0, 3.0]) sphere(1, $fn = 20);
+    translate([0, -3.6, -1.2]) scale([4.6, 1.9, 4.0]) sphere(1, $fn = 24);
+  }
   // the muzzle and chin under the jaw band
   color(coat) translate([0, -3.4, -4.0]) scale([3.4, 2.2, 2.2]) sphere(1, $fn = 16);
   translate([0, -0.45, 0]) {
@@ -134,58 +139,54 @@ translate(HEAD) scale(HEAD_S) {
     }
 }
 
-// ---- Flames: a ragged mass of fire streaming back from its root (y back, z up), built of soft tongues, not a tube.
-// The body: a chain of flattened lobes along the centre line, orange, with a red fringe below it and a yellow core
-// bulging out of its flanks a little above the middle (the core glows). Tongues rise off the top edge leaning back,
-// orange or yellow at the base with red ragged tips, splayed a little to each side; red licks trail off the bottom
-// edge, three tongues fork off the end, and loose flicks hang above.
-// Centre line c(t) = [0, L t, rise (1 - (1 - t)^2)], half-height w(t) = H/2 (0.7 + 0.5 sin(180 t)) (1 - t^1.6) + 0.3,
-// half-width q(t) = B/2 (0.9 + 0.5 sin(180 t)) (1 - t^1.4) + 0.4.
-function fc(L, rise, t) = [0, L * t, rise * (1 - (1 - t) * (1 - t))];
-function fw(H, t) = H / 2 * (0.7 + 0.5 * sin(180 * t)) * (1 - pow(t, 1.6)) + 0.3;
-function fq(B, t) = B / 2 * (0.9 + 0.5 * sin(180 * t)) * (1 - pow(t, 1.4)) + 0.4;
-JAG = [0.9, 0.55, 1.2, 0.7, 1.05, 0.6, 1.3, 0.8];
-// a tongue from p along d, r wide at the base (x) and rz tall, the outer `tipK` of it red
-module tongue(p, d, r, rz, c, tipK = 0.45) {
+// ---- Flames: a thick wavy band of fire streaming back from its root and rising, as in the art: a smooth rounded
+// body (orange) with a yellow crest along the top and a red underside, a few big soft tongues swept back off the top
+// edge, red licks under it and the end curling up into a forked tip. Smooth hulls between cross-sections along the
+// centre line, so it reads as one flowing mass, not a pile of lumps or a flat card.
+// Centre line c(u) = [0, L u, rise (1 - (1 - u)^2)], half-height w(u), half-width q(u).
+function fc(L, rise, u) = [0, L * u, rise * (1 - (1 - u) * (1 - u))];
+function fw(H, u) = H / 2 * (0.8 + 0.3 * sin(180 * u)) * (1 - pow(u, 2.4)) + 0.45;
+function fq(B, u) = B / 2 * (0.85 + 0.35 * sin(180 * u)) * (1 - pow(u, 1.8)) + 0.4;
+JAG = [1.0, 0.7, 1.2, 0.8, 1.1, 0.75, 1.25, 0.85];
+// one band of the body: a chain of ellipsoid cross-sections from u0 to u1, lifted dz (share of w), scaled sx / sz
+module band(L, H, rise, B, k, u0, u1, dz, sx, sz, c) {
+  for (i = [0 : k - 1]) let(a = u0 + (u1 - u0) * i / k, b = u0 + (u1 - u0) * (i + 1) / k)
+    color(c) hull() for (u = [a, b])
+      translate(fc(L, rise, u) + [0, 0, fw(H, u) * dz]) scale([fq(B, u) * sx, L / k * 0.42, fw(H, u) * sz]) sphere(1, $fn = 14);
+}
+// a soft tongue from p along d: wide at the base (r across, rz tall), narrowing to a point, its outer part `tc`
+module tongue(p, d, r, rz, c, tc = fRed, tipK = 0.35) {
   m = p + d * (1 - tipK);
   color(c) hull() {
-    translate(p) scale([r, r * 1.1, rz]) sphere(1, $fn = 8);
-    translate(m) scale([r * 0.5, r * 0.5, rz * 0.45]) sphere(1, $fn = 8);
+    translate(p) scale([r, r * 1.3, rz]) sphere(1, $fn = 14);
+    translate(m) scale([r * 0.55, r * 0.6, rz * 0.5]) sphere(1, $fn = 12);
   }
-  color(fRed) hull() {
-    translate(m) scale([r * 0.48, r * 0.48, rz * 0.42]) sphere(1, $fn = 8);
-    translate(p + d) scale([r * 0.3, r * 0.3, rz * 0.26]) sphere(1, $fn = 6);
+  color(tc) hull() {
+    translate(m) scale([r * 0.5, r * 0.55, rz * 0.46]) sphere(1, $fn = 12);
+    translate(p + d) scale([r * 0.22, r * 0.25, rz * 0.2]) sphere(1, $fn = 8);
   }
 }
-module flame(L, H, rise, B, n) {
-  for (i = [0 : n - 1]) let(t0 = i / n, t1 = (i + 1) / n) {
-    color(fOr) hull() for (t = [t0, t1]) translate(fc(L, rise, t)) scale([fq(B, t), L / n * 0.6, fw(H, t)]) sphere(1, $fn = 9);
-    color(fRed) hull() for (t = [t0, t1]) translate(fc(L, rise, t) + [0, L / n * 0.15, -fw(H, t) * 0.22]) scale([fq(B, t) * 0.82, L / n * 0.6, fw(H, t) * 0.9]) sphere(1, $fn = 8);
-    if (i < n - 2) color(fYel) hull() for (t = [t0, t1]) translate(fc(L, rise, t) + [0, -0.2, fw(H, t) * 0.18]) scale([fq(B, t) * 1.1, L / n * 0.5, fw(H, t) * 0.45]) sphere(1, $fn = 8);
-  }
-  // tongues off the top, orange and yellow by turns, splayed a little to the sides
-  for (i = [0 : n - 1]) let(t = (i + 0.4) / n, c = fc(L, rise, t), w = fw(H, t), q = fq(B, t), g = JAG[i % 8], lt = H * (0.45 + 0.35 * g) * (1 - 0.35 * t),
-                           sx = (i % 3 - 1) * 0.35)
-    tongue(c + [sx * q, 0, w * 0.5], [sx * lt * 0.45, lt * 1.05, lt * 0.5], q * 0.7, w * 0.42, i % 2 == 0 ? fOr : fYel, i % 2 == 0 ? 0.4 : 0.28);
-  // red licks trailing off the bottom edge
-  for (i = [1 : 2 : n - 1]) let(t = (i + 0.2) / n, c = fc(L, rise, t), w = fw(H, t), q = fq(B, t), lt = H * 0.45 * JAG[(i + 3) % 8])
-    tongue(c + [0, 0, -w * 0.7], [0, lt, -lt * 0.25], q * 0.45, w * 0.25, fRed);
-  // the end forks into three tongues
+module flame(L, H, rise, B, k, n) {
+  band(L, H, rise, B, k, 0, 1, 0, 1, 1, fOr);                       // the orange body
+  band(L, H, rise, B, k, 0.02, 0.98, -0.32, 0.92, 0.78, fRed);      // the red underside
+  band(L, H, rise, B, k - 2, 0.08, 0.72, 0.5, 0.82, 0.4, fYel);     // the yellow crest along the top
+  // big soft tongues off the top edge, swept back, yellow and orange by turns with red tips
+  for (i = [0 : n - 1]) let(u = (i + 0.35) / n * 0.85, c = fc(L, rise, u), w = fw(H, u), q = fq(B, u), g = JAG[i % 8],
+                           lt = H * (0.42 + 0.22 * g) * (1 - 0.3 * u))
+    tongue(c + [0, 0, w * 0.5], [0, lt * 0.95, lt * 0.6], q * 0.78, w * 0.5, i % 3 == 1 ? fYel : fOr, i % 3 == 1 ? fOr : fRed, 0.32);
+  // red licks trailing off the underside
+  for (i = [0 : n - 2]) let(u = (i + 0.7) / n * 0.8, c = fc(L, rise, u), w = fw(H, u), q = fq(B, u), lt = H * 0.4 * JAG[(i + 3) % 8])
+    tongue(c + [0, 0, -w * 0.6], [0, lt, -lt * 0.3], q * 0.5, w * 0.3, fRed, fRed);
+  // the end curls up and forks into three tongues
   let(c = fc(L, rise, 0.9), w = fw(H, 0.9), q = fq(B, 0.9))
-    for (k = [[-0.3, 0.55, 1.0], [0.3, 0.1, 0.8], [0, -0.3, 0.65]])
-      tongue(c, [k[0] * H * 0.3, H * 0.75 * k[2], k[1] * H * 0.6], q * 0.9, w * 0.9, fOr, 0.5);
-  // loose flicks above, leaning back
-  for (i = [3 : 4 : n - 1]) let(t = i / n, c = fc(L, rise, t), w = fw(H, t))
-    color(fOr) hull() {
-      translate(c + [0, L / n, w + H * 0.5]) scale([0.45, 0.8, 0.6] * (0.6 + H * 0.07)) sphere(1, $fn = 8);
-      translate(c + [0, L / n + 2.6, w + H * 0.5 + 1.2]) sphere(0.15, $fn = 6);
-    }
+    for (t = [[0, 0.35, 1.0, fOr], [0.35, -0.05, 0.75, fRed], [-0.35, -0.05, 0.7, fRed]])
+      tongue(c, [t[0] * H * 0.25, H * 0.6 * t[2], (0.35 + t[1]) * H * 0.7], q * 0.9, w * 0.95, t[3], fRed, 0.4);
   // a red base where the flame leaves the fur
-  color(fRed) translate([0, 0.6, -0.4]) scale([B * 0.4, 1.6, H * 0.3]) sphere(1, $fn = 12);
+  color(fRed) translate([0, 0.8, 0]) scale([B * 0.42, 1.8, H * 0.34]) sphere(1, $fn = 16);
 }
 // head flame: off the back of the crown, streaming back over the shoulders
 HF = [0, -8.6, 32.4];
-translate(HF) flame(21, 9.0, 2.6, 6.4, 6);
+translate(HF) flame(21, 9.0, 2.8, 6.0, 7, 4);
 // tail flame: off the rump, longer and broader, rising behind
 TF = [0, 12.6, 21.0];
-translate(TF) flame(29, 12.0, 4.4, 8.4, 8);
+translate(TF) flame(29, 11.5, 5.0, 7.6, 9, 5);

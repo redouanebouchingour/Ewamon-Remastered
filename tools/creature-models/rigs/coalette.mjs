@@ -14,8 +14,12 @@ const CLAW = [0.7, 0.53, 0.4];
 
 const H = [0, -9.5, 20.6];
 const add = (a, b) => a.map((v, i) => v + b[i]);
-const eyeL = { side: 'L', at: add(H, [2.9, -5.1, 0.9]), size: 1.35, yaw: 18 };
-const eyeR = { side: 'R', at: add(H, [-2.9, -5.1, 0.9]), size: 1.35, yaw: -18 };
+// the scad grows the head HS about H and lifts it HUP (headT()): hp() maps a head-frame offset to the world
+const HS = 1.22;
+const HUP = [0, -0.3, 0.6];
+const hp = (d) => add(add(H, HUP), d.map((v) => v * HS));
+const eyeL = { side: 'L', at: hp([2.9, -5.1, 0.9]), size: 1.35 * HS, yaw: 18 };
+const eyeR = { side: 'R', at: hp([-2.9, -5.1, 0.9]), size: 1.35 * HS, yaw: -18 };
 const face = eyeKit({ eyes: [eyeL, eyeR], skin: COAL_DK });
 
 const TAIL = [[0, 7, 7], [0, 11.5, 6.5], [0, 15.5, 8.5], [0, 17.8, 13], [0, 17.8, 18], [0, 16.8, 22.5], [0, 16, 25]];
@@ -25,7 +29,7 @@ const tail = ['tail1', 'tail2', 'tail3'];
 
 // the ridge flames: base, height and the joint each rides
 const RIDGE = [
-  [[-1.8, -12.2, 24.2], 9, 'head'], [[1.8, -12.2, 24.2], 9, 'head'], [[0, -8.6, 25.6], 10, 'head'],
+  [hp([-1.8, -2.7, 3.6]), 9 * HS, 'head'], [hp([1.8, -2.7, 3.6]), 9 * HS, 'head'], [hp([0, 0.9, 5]), 10 * HS, 'head'],
   [[0, -4.2, 22], 7, 'body'], [[0, 1.5, 19.8], 8, 'body'], [[0, 5.5, 16.5], 5.5, 'body'],
   [[0, 15, 11.4], 6, 'tail2'], [[2.3, 18.4, 14.5], 7, 'tail2'], [[-2.3, 18.4, 14.5], 7, 'tail2'],
   [[2, 17.6, 20], 8, 'tail3'], [[-2, 17.6, 20], 8, 'tail3'], [[0, 17.6, 23.5], 9, 'tail3'],
@@ -37,7 +41,7 @@ const joints = [
   { name: 'legL', parent: 'root', at: [8.6, 2.5, 8.5] },
   { name: 'legR', parent: 'root', at: [-8.6, 2.5, 8.5] },
   { name: 'body', parent: 'root', at: [0, 0, 8] },
-  { name: 'head', parent: 'body', at: [0, -7, 19] },
+  { name: 'head', parent: 'body', at: [0, -7.3, 19.3] },
   { name: 'armL', parent: 'body', at: [6, -3.5, 14] },
   { name: 'foreL', parent: 'armL', at: [8.8, -6.5, 10.5] },
   { name: 'handL', parent: 'foreL', at: [8.4, -9.4, 7] },
@@ -51,12 +55,12 @@ const joints = [
 ];
 
 const torso = [[[8, 7.5, 6.6], [0, -0.5, 8]], [[6.6, 6, 6.2], [0, 0.5, 14.5]], [[4.6, 4.4, 4.4], [0, -5, 17.5]]];
-const head = [[[4.6, 4.6, 4.8], add(H, [0, 0.8, 0.6])], [[4.6, 3.4, 3.6], add(H, [0, -3, -0.8])], [[3.4, 3.2, 2.6], add(H, [0, -5.6, -1.6])]];
+const head = [[[4.6, 4.6, 4.8], hp([0, 0.8, 0.6])], [[4.6, 3.4, 3.6], hp([0, -3, -0.8])], [[3.4, 3.2, 2.6], hp([0, -5.6, -1.6])]].map(([r, p]) => [r.map((v) => v * HS), p]);
 
 // both sides spelled out (pick() folds '*' names, so these use plain names)
 const parts = [
   ['body', blob(torso)],
-  ['head', any(blob(head), ell([3.0, 3.0, 1.3], add(H, [0, -3.6, -3.7])), ell([2.4, 2.4, 2.4], eyeL.at), ell([2.4, 2.4, 2.4], eyeR.at))],
+  ['head', any(blob(head), ell([3.0 * HS, 3.0 * HS, 1.3 * HS], hp([0, -3.6, -3.7])), ell([2.9, 2.9, 2.9], eyeL.at), ell([2.9, 2.9, 2.9], eyeR.at))],
   ['legL', any(ell([4.4, 5, 4.6], [8.6, 2.5, 8.5]), limb([8.2, 0, 5.5], [6.3, -6, 2], 2.9, 2.3), blob([[[2.6, 3.4, 1.7], [6.2, -8, 1.7]], [[2.2, 2, 1.5], [6.2, -5.5, 1.6]]]))],
   ['legR', any(ell([4.4, 5, 4.6], [-8.6, 2.5, 8.5]), limb([-8.2, 0, 5.5], [-6.3, -6, 2], 2.9, 2.3), blob([[[2.6, 3.4, 1.7], [-6.2, -8, 1.7]], [[2.2, 2, 1.5], [-6.2, -5.5, 1.6]]]))],
   ['armL', limb([6, -3.5, 14], [8.8, -6.5, 10.5], 2.4, 2.1)],
