@@ -273,7 +273,7 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    Left: the prepare takes 3–4 s and starts 48 m from an edge — a bike can outrun it (short hitch at the crossing);
    `ScatterMesh` relies on two three internals (re-check on a three upgrade).
 5. **First frame**: ~25 s on the dev iGPU (SPEC 2.5 s on the reference GPU) — mostly the synchronous shader warm-up.
-6. Smaller: no surf pose (the player rides a bicycle since 2026-12-10, render notes "Bicycle"); the DOF speckle in 4 m close-ups (custom DOF node); two trainers fighting
+6. Smaller: the DOF speckle in 4 m close-ups (custom DOF node); two trainers fighting
    as a doubles pair; a hall warp tile can be pressed through a wall (no line-of-sight rule); used email tokens are
    never purged; a tower run lives in server memory. Majin / Tenjin "later": a species with both forms, the mythical
    pair (Lumyth Tenjin, Noxmyth Majin).

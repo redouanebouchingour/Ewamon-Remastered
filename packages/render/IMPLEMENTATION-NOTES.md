@@ -2894,3 +2894,18 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 - The client mounts the player while `biking` and not in a battle or the arena (World3D), remote players by their
   synced `biking` flag. `boneAim.ts` holds `aimBone` / `tiltBone` (moved out of actors.ts) and `twoBoneIk`.
 - Test: `actors.test.ts` "the bicycle".
+
+## Surf pose (2026-12-10, not in the SPEC; Phase D8 surfing)
+
+- On open water (`setGround`'s water probe, the same test that lays the ripple ring) every actor stands on a surfboard:
+  `stage/mounts.ts` `BoardBody`, an NPC-set model (`tools/creature-models` `scad/npc/surfboard.scad`, a one-joint
+  `rigs/npc/surfboard.mjs`) in `/npc-models/surfboard.rig.glb` (19 KiB): a 130 cm sky-blue fun board with a coral
+  rail, a cream stringer and a tail pad. Loaded once on the first surfer, freed bodies kept for the next; no model =
+  the old flat stand on the water with one warning. No client change: the pool sees the water itself.
+- Per frame, blended by `SURF.blendRate`: the board floats at the water level (`sinkM` under it) with a slow swell
+  (bob, pitch, roll; each slot out of step), its nose up with speed. The body stands on the deck, lowered
+  `crouchM` (bent knees) and turned side-on (`stanceYaw`, left foot to the nose); the walk / run / emote clips are
+  held off (the board carries the surfer). After the mixer: a small forward lean, the head turned to look along the
+  travel, the arms out for balance (`arm`), and two-bone IK puts the ankles on two deck spots fore and aft of the
+  centre, knees forward and out. A bike gives way on water (the mount comes back ashore).
+- Test: `actors.test.ts` "the surf pose".

@@ -72,6 +72,11 @@
       "url": "foosball_table.rig.glb",
       "bytes": 170008,
       "rig": true
+    },
+    "surfboard": {
+      "url": "surfboard.rig.glb",
+      "bytes": 19116,
+      "rig": true
     }
   }
 }

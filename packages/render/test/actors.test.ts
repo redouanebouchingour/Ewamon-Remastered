@@ -13,7 +13,7 @@ import {
 } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, emoteMs } from '../src/stage/actors.js';
-import { BIKE } from '../src/stage/mounts.js';
+import { BIKE, SURF } from '../src/stage/mounts.js';
 import type { CreatureModel, CreatureModelSource } from '../src/sprites/creatureModels.js';
 import { parseCharacterSet, resolveLook, type AccessoryTemplate, type CharacterSet, type CharacterSource, type ShapeTemplate } from '../src/stage/looks.js';
 
@@ -518,8 +518,47 @@ describe('CharacterPool: the bicycle (mounts.ts)', () => {
     pool.dispose();
   });
 
-  it('BIKE.heightM is the built model height (frames.npc.json, cm)', () => {
+  it('BIKE / SURF heightM are the built model heights (frames.npc.json, cm)', () => {
     const frames = JSON.parse(readFileSync(new URL('../../../tools/creature-models/frames.npc.json', import.meta.url), 'utf8')) as Record<string, { height: number }>;
     expect(BIKE.heightM * 100).toBeCloseTo(frames[BIKE.model]!.height, 2);
+    expect(SURF.heightM * 100).toBeCloseTo(frames[SURF.model]!.height, 2);
+  });
+});
+
+describe('CharacterPool: the surf pose (mounts.ts SURF)', () => {
+  it('on open water the actor stands side-on on a floating board, held off walking; on land the board goes; a bike gives way to it', async () => {
+    const asked: string[] = [];
+    const pool = new CharacterPool({ harvestLevel: uniform(0), camera: camera(), viewport: () => ({ w: 1280, h: 720 }), source: source(), mounts: bikeSource(asked) });
+    await pool.ready;
+    let sea = true;
+    pool.setGround(() => 0.5, (x) => sea && x < 50);
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    pool.setMount('a', 'bike');
+    walk(pool, 'a', 0, 2);
+    await flush();
+    walk(pool, 'a', 2, 60);
+    expect(asked).toEqual(expect.arrayContaining([SURF.model, BIKE.model]));
+    expect(pool.onWater('a')).toBe(true);
+    const r = (pool as unknown as { rigs: { id: string | null; surfW: number; mountW: number; walkW: number; board: { root: { visible: boolean; position: Vector3; parent: unknown } } | null }[] }).rigs.find((x) => x.id === 'a')!;
+    expect(r.surfW).toBeGreaterThan(0.95);
+    expect(r.mountW).toBeLessThan(0.05);                         // no bike on the water
+    expect(r.walkW).toBeLessThan(0.05);                          // the board carries the surfer: no walk cycle
+    const board = r.board!;
+    expect(board.root.visible).toBe(true);
+    // the board floats round the water level; the body stands on its deck, knees bent, turned side-on
+    expect(Math.abs(board.root.position.y - (0.5 - SURF.sinkM))).toBeLessThanOrEqual(SURF.bobM + 1e-6);
+    const body = pool.meshOf('a')!.parent!;
+    expect(body.position.y - board.root.position.y).toBeCloseTo(SURF.deckM - SURF.crouchM, 1);
+    const fwd = new Vector3(0, 0, 1).applyQuaternion(body.quaternion);
+    const heading = new Vector3(Math.sin(Math.PI / 2), 0, Math.cos(Math.PI / 2));
+    expect(Math.abs(fwd.dot(heading))).toBeLessThan(0.15);       // facing across the board, not along it
+    // ashore: the board blends away and is freed; the bike comes back
+    sea = false;
+    walk(pool, 'a', 2, 80);
+    expect(r.board).toBeNull();
+    expect(board.root.parent).toBeNull();
+    expect(r.mountW).toBeGreaterThan(0.95);
+    pool.dispose();
   });
 });
