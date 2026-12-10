@@ -206,6 +206,8 @@ export interface DamageMeta {
   readonly effectiveness: Effectiveness;
   readonly crit: boolean;
   readonly stab: boolean;
+  /** a multi-hit move's hit number (1-based); absent for every other damage */
+  readonly hit?: number;
 }
 
 const PLAIN: DamageMeta = { effectiveness: 1, crit: false, stab: false };
@@ -235,6 +237,7 @@ export function dealDamage(
     cause,
     source,
     move,
+    ...(meta.hit !== undefined ? { hit: meta.hit } : {}),
   });
   if (dealt > 0) checkBattleForm(ctx, target);
   if (dealt > 0 && cause === 'move' && source !== null && move !== null && keepsHonor(ctx, source) && ctx.content.move(move).type === 'Dark') {

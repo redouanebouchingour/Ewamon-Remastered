@@ -474,14 +474,27 @@ export function executeMoveAt(ctx: Ctx, who: Ref, slotMoveId: string, foeRef: Re
 
   // Damage
   let dealt = 0;
-  const res = calcDamageFor(inp, move, ctx.rng, ctx.content);
+  let res = calcDamageFor(inp, move, ctx.rng, ctx.content);
   if (move.power > 0) {
-    dealt = dealDamage(ctx, foeRef, res.amount, 'move', who, moveId, {
-      effectiveness: res.effectiveness,
-      crit: res.crit,
-      stab: res.stab,
-    });
-    if (move.type === 'Fire' && hasStatus(foe.creature.status, 'freeze')) cureStatus(ctx, foeRef, 'freeze', 'fireHit');
+    // a multi-hit move (MoveDef.hits) strikes up to `hits` times, each hit with its own crit and random draws, and
+    // stops once the target is down; every other move is the single pass below (no extra draws, no `hit` field)
+    const hits = move.hits !== undefined && move.hits > 1 ? move.hits : 1;
+    let landed = 0;
+    for (let h = 1; h <= hits; h++) {
+      if (h > 1) {
+        if (!isAlive(foe)) break;
+        res = calcDamageFor(inp, move, ctx.rng, ctx.content);
+      }
+      dealt += dealDamage(ctx, foeRef, res.amount, 'move', who, moveId, {
+        effectiveness: res.effectiveness,
+        crit: res.crit,
+        stab: res.stab,
+        ...(hits > 1 ? { hit: h } : {}),
+      });
+      landed = h;
+      if (move.type === 'Fire' && hasStatus(foe.creature.status, 'freeze')) cureStatus(ctx, foeRef, 'freeze', 'fireHit');
+    }
+    if (hits > 1) emit(ctx, { t: 'multiHit', who, target: foeRef, count: landed });
   }
 
   // Effect

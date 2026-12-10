@@ -75,7 +75,8 @@ export function damageAmount(
   for (let i = 0; i < aAbility.length; i++) A = mulFloor(A, aAbility[i]!);
 
   let D = calcStat(formBase(defSp, defender).baseDef, defender.creature.level);
-  D = applyRatio(D, stageRatio(defender.stages.def));
+  // Chainbreaker (MoveDef.pierceDef) breaks through a raised Defense; a lowered one still counts
+  D = applyRatio(D, stageRatio(move.pierceDef === true && defender.stages.def > 0 ? 0 : defender.stages.def));
   const dItem = statMultipliers(defItems, 'def', defSp.evolution !== null);
   for (let i = 0; i < dItem.length; i++) D = mulFloor(D, dItem[i]!);
   if (D < 1) D = 1;

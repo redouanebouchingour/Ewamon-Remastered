@@ -69,7 +69,8 @@ export function expectedDamageVs(attacker: Battler, defender: Battler, weather: 
   const s = damageStop(inp, move, content);
   if (s.stop !== null) return 0;
   const { amount } = damageAmount(inp, move, s.effectiveness, false, 92, content);
-  return Math.floor((amount * (move.accuracy ?? 100)) / 100);
+  // a multi-hit move (MoveDef.hits) is scored as all of its hits landing
+  return Math.floor((amount * (move.hits ?? 1) * (move.accuracy ?? 100)) / 100);
 }
 
 /**

@@ -113,6 +113,10 @@ interface LegacyMove {
   contact?: boolean;
   typeFromForm?: true;
   effectOnlyBaseForm?: true;
+  /** core MoveDef.hits: the move strikes this many times (2..5) */
+  hits?: number;
+  /** core MoveDef.pierceDef: the damage step ignores the target's raised Defense */
+  pierceDef?: true;
   description?: string;
 }
 /** .design/additions/abilities.js: a post-legacy ability with its §2.5 hooks */
@@ -285,8 +289,11 @@ function migrateMove(id: string, m: LegacyMove): MoveDef {
   const effect = migrateEffect(id, m.effect);
   const type = m.type as TypeName;
   const chance = m.effectChance ?? defaultEffectChance(effect, m.power);
-  const head = m.power > 0 ? `${type}-type attack, ${m.power} power` : `${type}-type status move`;
+  const hits = m.hits !== undefined && m.hits > 1 ? m.hits : 1;
+  const head = m.power > 0 ? `${type}-type attack, ${m.power} power${hits > 1 ? ` x ${hits} hits` : ''}` : `${type}-type status move`;
   const acc = m.accuracy === null || m.accuracy === undefined ? 'never misses' : `${m.accuracy}% accuracy`;
+  const extra = (hits > 1 ? ` Strikes ${hits} times; each hit can be a critical hit on its own.` : '')
+    + (m.pierceDef === true ? " Ignores the target's raised Defense." : '');
   return {
     id,
     type,
@@ -298,9 +305,11 @@ function migrateMove(id: string, m: LegacyMove): MoveDef {
     effect,
     effectChance: chance,
     target: targetFor(effect, m.power),
-    description: m.description ?? `${head}; ${acc}; ${m.pp} PP.${effectSentence(effect, m.power, type, chance)}`,
+    description: m.description ?? `${head}; ${acc}; ${m.pp} PP.${extra}${effectSentence(effect, m.power, type, chance)}`,
     ...(m.typeFromForm === true ? { typeFromForm: true } : {}),
     ...(m.effectOnlyBaseForm === true ? { effectOnlyBaseForm: true } : {}),
+    ...(hits > 1 ? { hits } : {}),
+    ...(m.pierceDef === true ? { pierceDef: true } : {}),
   };
 }
 

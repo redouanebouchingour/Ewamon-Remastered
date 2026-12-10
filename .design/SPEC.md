@@ -630,8 +630,13 @@ export interface MoveDef {
   readonly spread?: MoveSpread;     // Phase D6: absent = single target; read only in doubles (content's curated SPREAD_MOVES)
   readonly typeFromForm?: true;     // <!-- amended 2026-10-25: the Elemutt line (#142–144) --> the move takes the held form's `moveType` (else its first type) through core `formMove`
   readonly effectOnlyBaseForm?: true; // <!-- amended 2026-10-25: the Elemutt line (#142–144) --> the effect applies only while no battle form is held
+  readonly hits?: number;           // <!-- amended 2026-12-10: the legendary trio --> 2..5: strikes that many times (Fourfold Halo); absent = one hit
+  readonly pierceDef?: true;        // <!-- amended 2026-12-10: the legendary trio --> the damage step ignores the target's raised Defense (Chainbreaker)
 }
 ```
+
+<!-- amended 2026-12-10: the legendary trio -->
+A multi-hit move (`hits`, never a spread move) rolls accuracy once, then deals its hits one by one, each with its own crit and random draw, stopping when the target faints; each hit is a `damage` event with `hit` (1-based) and a `multiHit { count }` event follows the last one. The effect, contact, after-move and Weakness Policy steps run once, after the last hit. `pierceDef` reads a positive Defense stage as 0 in step 1 of §2.14; a negative stage still counts. Both fields are absent on every legacy move, so a one-hit move draws and emits exactly what it did before.
 
 <!-- reconciled 2026-09-18: folded packages/core IMPLEMENTATION-NOTES item 6 — damaging moves always target the foe -->
 `target` is consulted only for power-0 moves (`self`/`field` skip the foe-facing accuracy, evasion and immunity checks). A damaging move always targets the foe and its effect handler applies to whichever side the §2.4 table names, regardless of `target` — legacy has damaging moves with self-directed effects (`Cosmic Miracle` 120 power + `heal`, `Ancient Power` + `raise_all`, `Charge Beam` + `raise_atk`) that must still deal damage.
@@ -1267,7 +1272,9 @@ export type BattleEvent =
   | { readonly t: 'damage'; readonly target: Ref; readonly amount: number; readonly hpAfter: number; readonly maxHp: number;
       readonly effectiveness: 0 | 0.25 | 0.5 | 1 | 2 | 4; readonly crit: boolean; readonly stab: boolean;
       readonly cause: 'move' | 'confusion' | 'recoil' | 'burn' | 'poison' | 'trap' | 'sand' | 'hail' | 'contact';
-      readonly source: Ref | null; readonly move: string | null }
+      readonly source: Ref | null; readonly move: string | null;
+      readonly hit?: number }   // <!-- amended 2026-12-10 --> a multi-hit move's hit number (1-based), present only then
+  | { readonly t: 'multiHit'; readonly who: Ref; readonly target: Ref; readonly count: number }   // <!-- amended 2026-12-10 --> after a multi-hit move's last hit
   | { readonly t: 'heal'; readonly target: Ref; readonly amount: number; readonly hpAfter: number;
       readonly cause: 'drain' | 'move' | 'berry' | 'absorb' | 'regenerator' | 'item' | 'form'; readonly item: string | null } // 'form': <!-- amended 2026-10-11: Majin / Tenjin --> a Tenjin form's healFraction
   | { readonly t: 'statusApplied'; readonly target: Ref; readonly status: StatusId; readonly source: Ref | null; readonly turns: number | null }

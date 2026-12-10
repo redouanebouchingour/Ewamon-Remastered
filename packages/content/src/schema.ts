@@ -245,6 +245,8 @@ export const MoveDefSchema: z.ZodType<MoveDef> = z.object({
   spread: z.enum(['foes', 'all']).optional(),
   typeFromForm: z.literal(true).optional(),
   effectOnlyBaseForm: z.literal(true).optional(),
+  hits: Int.min(2).max(5).optional(),
+  pierceDef: z.literal(true).optional(),
 });
 
 // ─── §2.5 AbilityDef ─────────────────────────────────────────────────────────

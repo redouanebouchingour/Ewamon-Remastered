@@ -451,6 +451,9 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     if ((m.effect === 'first') !== (m.priority === 1)) err(`move ${m.id}: effect 'first' ⇔ priority 1 violated`);
     if (m.power === 0 && m.contact) err(`move ${m.id}: power-0 move cannot be contact`);
     if ((m.effect === 'weather' || m.effect === 'sun') && m.target !== 'field') err(`move ${m.id}: weather/sun must target field`);
+    // a multi-hit move strikes one target; core runs its hit loop only on the single-target path
+    if (m.hits !== undefined && m.spread !== undefined) err(`move ${m.id}: a multi-hit move cannot be a spread move`);
+    if ((m.hits !== undefined || m.pierceDef === true) && m.power === 0) err(`move ${m.id}: hits / pierceDef need a damaging move`);
   }
 
   // ── 5. learnsets ──

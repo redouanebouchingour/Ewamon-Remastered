@@ -178,6 +178,14 @@ export interface MoveDef {
   readonly typeFromForm?: true;
   /** the move's effect applies only while the user holds no battle form (its base form) */
   readonly effectOnlyBaseForm?: true;
+  /**
+   * Vespera's Fourfold Halo: the move strikes this many times (2..5) against one target. Accuracy is rolled once; each
+   * hit draws its own crit and random factor and stops when the target faints; the effect, contact and Weakness Policy
+   * steps run once after the last hit. Absent = one hit (every legacy move).
+   */
+  readonly hits?: number;
+  /** Titanox's Chainbreaker: the damage step ignores the target's raised Defense stages (a lowered one still counts) */
+  readonly pierceDef?: true;
 }
 
 // ─── §2.5 AbilityDef and hooks ───────────────────────────────────────────────
@@ -531,7 +539,11 @@ export type BattleEvent =
   | { readonly t: 'damage'; readonly target: Ref; readonly amount: number; readonly hpAfter: number; readonly maxHp: number;
       readonly effectiveness: Effectiveness; readonly crit: boolean; readonly stab: boolean;
       readonly cause: 'move' | 'confusion' | 'recoil' | 'burn' | 'poison' | 'trap' | 'sand' | 'hail' | 'contact';
-      readonly source: Ref | null; readonly move: string | null }
+      readonly source: Ref | null; readonly move: string | null;
+      // a multi-hit move (MoveDef.hits): which hit this is, 1-based (present only then)
+      readonly hit?: number }
+  // a multi-hit move landed `count` hits on `target` (after its last damage event)
+  | { readonly t: 'multiHit'; readonly who: Ref; readonly target: Ref; readonly count: number }
   | { readonly t: 'heal'; readonly target: Ref; readonly amount: number; readonly hpAfter: number;
       readonly cause: 'drain' | 'move' | 'berry' | 'absorb' | 'regenerator' | 'item' | 'form'; readonly item: string | null }
   | { readonly t: 'statusApplied'; readonly target: Ref; readonly status: StatusId; readonly source: Ref | null; readonly turns: number | null }

@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-10 two move fields for the legendary trio. One entry. -->
+
+## 2026-12-10 · `00-spine.md` §2.4 MoveDef (`hits`, `pierceDef`), §2.19 BattleEvent (`damage.hit`, `multiHit`) · multi-hit and Defense-piercing moves
+Why: the user's new legendary trio (Titanox, Vespera, Necrion) replaces Galaxion, Voltaura and Glacinid, and the user chose signatures that do something no other move can over ones built only from the 23 effects. Vespera's Fourfold Halo strikes four times (four detached hands) and Titanox's Chainbreaker breaks through a raised Defense (broken shackles). Both are optional move fields, absent on every legacy move: a one-hit move draws the same rng and emits the same events (no `hit` key, no `multiHit`), so the singles and doubles fuzz digests are unchanged. The NPC scores a multi-hit move as all of its hits landing. Content rejects a multi-hit spread move and either field on a status move.
+Evidence: `packages/core/test/multiHit.test.ts` (10); `determinism.test.ts` and `doubles.test.ts` (digests unchanged); `pnpm --filter @ewa/content run migrate` writes no diff.
+Affects: `packages/core/src/{types.ts,damage.ts,turn.ts,engine.ts,npc.ts}`; `packages/content/{scripts/migrate-legacy.ts,src/schema.ts,src/validate.ts}`; `packages/client/src/battle/timeline.ts` (later hits land 220 ms apart, a "Hit N times!" line).
+
 <!-- 2026-12-10 the public/ total. One entry. -->
 
 ## 2026-12-10 · `40-pipelines.md` §40.6 · the `public/` total 243 → 320 MiB

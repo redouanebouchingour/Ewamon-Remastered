@@ -115,6 +115,9 @@ export interface TimelineCtx {
   readonly playerName?: (side: 0 | 1) => string;
 }
 
+/** The beat between two hits of a multi-hit move (MoveDef.hits): each later hit lands this long after the one before. */
+export const MULTI_HIT_GAP_MS = 220;
+
 /** Real time a crit slow-mo adds over its timeline span. */
 export const CRIT_EXTRA_MS = CRIT_SLOWMO.ms * (1 - CRIT_SLOWMO.scale);
 
@@ -472,6 +475,8 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         else log(FAIL_TEXT[e.reason] ?? 'But it failed!', tone(e.who, false));
         break;
       case 'damage': {
+        // a multi-hit move's later hits land one beat apart (the first lands on the impact frame)
+        if (e.hit !== undefined && e.hit > 1) advance(MULTI_HIT_GAP_MS, 'other');
         maxSeen.set(key(e.target), e.maxHp);
         if (field !== null && e.cause === 'move' && e.source !== null) lastHit.set(key(e.source), e.target);
         const frac = e.maxHp > 0 ? e.amount / e.maxHp : 0;
@@ -512,6 +517,9 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         }
         break;
       }
+      case 'multiHit':
+        log(`Hit ${e.count} time${e.count === 1 ? '' : 's'}!`, 'neutral');
+        break;
       case 'heal': {
         const max = maxHp(e.target);
         const foe: Ref = field !== null ? (lastHit.get(key(e.target)) ?? { side: e.target.side === 0 ? 1 : 0, slot: field[e.target.side === 0 ? 1 : 0][0] }) : { side: e.target.side === 0 ? 1 : 0, slot: active[e.target.side === 0 ? 1 : 0] };
