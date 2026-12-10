@@ -402,12 +402,76 @@ describe('the Dreamrift (live)', () => {
     }
     expect(copy.hp).toBe(finalHp);
 
-    // everyone leaves: the run is abandoned and written, nothing paid at depth 0
-    await jc.room.leave(true);
-    await back.room.leave(true);
-    await sleep(500);
-    const rows = await rawQuery(s.db, 'select depth, reason from dreamrift_runs where leader_id = $1', [c.id]);
-    expect(rows).toEqual([{ depth: 0, reason: 'abandoned' }]);
+    // everyone leaves: the run is abandoned and written (the first try of the end transaction fails: it is tried
+    // again), nothing paid at depth 0, both on the crew as members who left
+    const record = s.repos.dreamrift.record;
+    let calls = 0;
+    (s.repos.dreamrift as { record: typeof record }).record = async (...a) => {
+      calls += 1;
+      if (calls === 1) throw new Error('a lost connection');
+      return record(...a);
+    };
+    try {
+      await jc.room.leave(true);
+      await back.room.leave(true);
+      await waitFor(() => calls >= 2, 5000);
+      await sleep(300);
+    } finally {
+      (s.repos.dreamrift as { record: typeof record }).record = record;
+    }
+    const rows = await rawQuery(s.db, 'select id, depth, reason from dreamrift_runs where leader_id = $1', [c.id]);
+    expect(rows.map((r) => ({ depth: r['depth'], reason: r['reason'] }))).toEqual([{ depth: 0, reason: 'abandoned' }]);
+    expect((await rawQuery(s.db, 'select "left" from dreamrift_members where run_id = $1', [rows[0]!['id']])).map((r) => r['left'])).toEqual([true, true]);
     expect(await rawQuery(s.db, 'select * from dreamrift_rewards where player_id = $1', [c.id])).toHaveLength(0);
+  }, 120_000);
+
+  it('seats name the floor; crew chat is moderated; a dream that fades mid-battle closes the battle with a draw', async () => {
+    const f = await register(s);
+    const g = await register(s);
+    const h = await register(s);
+    const [tf] = await equip(f);
+    const [tg] = await equip(g);
+    await equip(h);
+    const day = dreamDayKey(s.time.clock());
+    // h blocked g before the run: crew chat between them is hidden, both ways
+    await s.repos.db.transaction((tx) => s.repos.social.block(tx, h.id, g.id, new Date()));
+    const o = await openCrew(f, { ...TEST, maxRunMs: 60_000 });
+    const jf = await intoDream(f, null, o.seat);
+    const joinG = await api(s, 'POST', '/dreamrift/join', g.access, { code: o.code });
+    expect(joinG.body.zoneId).toBe(dreamZoneId(day, 0));
+    const jg = await intoDream(g, null, joinG.body.seat as SeatReservation);
+    const jh = await intoDream(h, null, (await api(s, 'POST', '/dreamrift/join', h.access, { code: o.code })).body.seat as SeatReservation);
+    await waitFor(() => lastDream(jf)?.crew.length === 3, 5000);
+    await send(jg, 'chat', { text: '  hello   crew  ' });
+    await waitFor(() => ofType(jf.msgs, 'chat').length > 0, 5000);
+    expect(ofType(jf.msgs, 'chat')[0]).toMatchObject({ id: g.id, text: 'hello crew' });
+    await sleep(200);
+    expect(ofType(jh.msgs, 'chat')).toHaveLength(0);
+    await jh.room.leave(true);
+    await sleep(200);
+    await pickAll(jf, f, [tf!.id]);
+    await pickAll(jg, g, [tg!.id]);
+    await send(jf, 'dream', { action: 'begin' });
+    await waitFor(() => lastDream(jg)?.phase === 'floor', 5000);
+    // a reload's rejoin names the floor too
+    expect((await api(s, 'POST', '/dreamrift/rejoin', g.access)).body).toMatchObject({ code: o.code, zoneId: dreamZoneId(day, 0) });
+    // f faces the echo; the dream fades before the battle ends
+    const zone = zoneById(dreamZoneId(day, 0) as ZoneId);
+    const echoId = lastDream(jf)!.echoes[0]!.id;
+    const echo = zone.trainers.find((t) => t.id === echoId)!;
+    await teleport(jf, f.id, echo.x + 1, echo.z);
+    await send(jf, 'interact', { kind: 'npc', targetId: echoId });
+    await waitFor(() => ofType(jf.msgs, 'battleStart').length > 0, 5000);
+    const battleId = ofType(jf.msgs, 'battleStart')[0]!.battleId;
+    s.time.advance(61_000);
+    await waitFor(() => ofType(jf.msgs, 'battleEnd').some((m) => m.battleId === battleId), 5000);
+    expect(ofType(jf.msgs, 'battleEnd').find((m) => m.battleId === battleId)!.outcome).toEqual({ winner: 'draw' });
+    await waitFor(() => lastDream(jf)?.result != null, 5000);
+    expect(lastDream(jf)!.result).toMatchObject({ reason: 'faded', depth: 0 });
+    // the battle's end came before the final snapshot
+    const order = jf.msgs.map((m) => (m.type === 'battleEnd' ? 'end' : m.type === 'dreamState' && m.result !== null ? 'result' : null)).filter((x) => x !== null);
+    expect(order.indexOf('end')).toBeLessThan(order.indexOf('result'));
+    await jf.room.leave(true);
+    await jg.room.leave(true);
   }, 120_000);
 });

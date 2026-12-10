@@ -12,7 +12,8 @@ export interface NewDreamriftRun {
   readonly cleared: boolean;
   readonly timeMs: number;
   readonly reason: string;
-  readonly members: readonly { readonly playerId: string; readonly name: string }[];
+  /** `left`: out of the run before its end (still on the crew; no best, clear day or leaderboard credit) */
+  readonly members: readonly { readonly playerId: string; readonly name: string; readonly left?: boolean }[];
 }
 
 /** A run on a day's board. */
@@ -66,7 +67,7 @@ export const dreamriftRepo = {
       endedAt: now,
     });
     if (run.members.length > 0) {
-      await tx.insert(dreamriftMembers).values(run.members.map((m, seat) => ({ runId: run.id, playerId: m.playerId, name: m.name.slice(0, 40), seat, dayKey: run.dayKey })));
+      await tx.insert(dreamriftMembers).values(run.members.map((m, seat) => ({ runId: run.id, playerId: m.playerId, name: m.name.slice(0, 40), seat, dayKey: run.dayKey, left: m.left === true })));
     }
   },
 
@@ -96,13 +97,13 @@ export const dreamriftRepo = {
     return { rank: Number(x.rank), runId: x.id, depth: Number(x.depth), cleared: x.cleared, timeMs: Number(x.time_ms), crew: crews.get(x.id) ?? [] };
   },
 
-  /** The player's best run of the day (depth desc, time asc), with its place on the board; null before the first. */
+  /** The player's best run of the day (depth desc, time asc) they stayed in to its end, with its place; null before the first. */
   async bestOf(tx: Tx, playerId: string, dayKey: string): Promise<DreamriftBest | null> {
     const [row] = await tx
       .select({ id: dreamriftRuns.id, depth: dreamriftRuns.depth, cleared: dreamriftRuns.cleared, timeMs: dreamriftRuns.timeMs })
       .from(dreamriftMembers)
       .innerJoin(dreamriftRuns, eq(dreamriftRuns.id, dreamriftMembers.runId))
-      .where(and(eq(dreamriftMembers.playerId, playerId), eq(dreamriftMembers.dayKey, dayKey)))
+      .where(and(eq(dreamriftMembers.playerId, playerId), eq(dreamriftMembers.dayKey, dayKey), eq(dreamriftMembers.left, false)))
       .orderBy(sql`${dreamriftRuns.depth} desc`, asc(dreamriftRuns.timeMs), asc(dreamriftRuns.endedAt), asc(dreamriftRuns.id))
       .limit(1);
     if (row === undefined) return null;
@@ -141,18 +142,18 @@ export const dreamriftRepo = {
     return rows.map((r) => r.depth).sort((a, b) => a - b);
   },
 
-  /** The distinct days on which the player was in a crew that cleared the dream. */
+  /** The distinct days on which the player was in a crew that cleared the dream (and stayed to the clear). */
   async clearDays(tx: Tx, playerId: string): Promise<number> {
     const r = await tx.execute<{ n: number }>(sql`
       select count(distinct m.day_key)::int as n
       from ${dreamriftMembers} m join ${dreamriftRuns} r on r.id = m.run_id
-      where m.player_id = ${playerId} and r.cleared`);
+      where m.player_id = ${playerId} and r.cleared and not m."left"`);
     return Number(r.rows[0]?.n ?? 0);
   },
 
   /**
    * `GET /leaderboard?mode=dreamrift`: each player's best run of the day (depth desc, time asc, the earlier end), best
-   * first; only runs that place on the day's board (depth ≥ 1, no banned member) count.
+   * first; only runs that place on the day's board (depth ≥ 1, no banned member) and that the player stayed in count.
    */
   async leaderboard(tx: Tx, dayKey: string, page: number, pageSize: number): Promise<{ player: PlayerRow; depth: number; timeMs: number }[]> {
     const size = Math.min(100, Math.max(1, pageSize));
@@ -160,7 +161,7 @@ export const dreamriftRepo = {
       select b.player_id, b.depth, b.time_ms from (
         select distinct on (m.player_id) m.player_id, r.depth, r.time_ms, r.ended_at
         from ${dreamriftMembers} m join ${dreamriftRuns} r on r.id = m.run_id join ${players} p on p.id = m.player_id
-        where m.day_key = ${dayKey} and r.depth >= 1 and p.banned_at is null
+        where m.day_key = ${dayKey} and r.depth >= 1 and p.banned_at is null and not m."left"
           and not exists (select 1 from ${dreamriftMembers} m2 join ${players} p2 on p2.id = m2.player_id where m2.run_id = r.id and p2.banned_at is not null)
         order by m.player_id, r.depth desc, r.time_ms asc, r.ended_at asc
       ) b

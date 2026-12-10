@@ -1121,3 +1121,12 @@ A new dream every day: three generated strata and the Deep, each a story zone bu
 - **Debug map.** `pnpm --filter @ewa/content zone-map <dir> dream_20261210_0 …` draws a floor (echoes orange, caches
   cyan, lore blue, the stair a violet ring, the Deep's boss point black) and prints its attempt and landforms;
   `dream_<…>@<n>` draws attempt n unvalidated.
+
+## The Dreamrift's balance (2026-12-10)
+
+- Measured by the server's simulation (`packages/server/src/game/dreamriftSim.ts`): `DREAM_FLOOR_LEVELS` strata bands
+  [40, 42] / [42, 44] / [44, 46] (were [46, 48] / [48, 50] / [50, 52]; echoes still fight at the band's top), echo teams
+  1 / 2 / 2 (were 2 / 3 / 3), and three `DREAMRIFT` numbers the server applies: `echoGiveBack` 1, `descentFloor` 0.5,
+  `bossHpBase` 1 + `bossHpPerFighter` 1.25. Second Wind's effect is now `descentFloor` 1 (was `reviveOnDescent`, one
+  fainted creature at 50 %). Team sizes and levels never feed a floor's layout: the generated ground is unchanged, and
+  the 21 zones are untouched.

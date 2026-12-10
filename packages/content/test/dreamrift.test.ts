@@ -169,7 +169,7 @@ describe('the day plan', () => {
         for (const sl of f.encounterTable!.slots) expect([sl.levelMin, sl.levelMax]).toEqual([...f.levels]);
         expect(f.relics).toHaveLength(3);
         for (const r of f.relics) expect(DREAM_RELICS.some((x) => x.id === r)).toBe(true);
-        expect(f.echoes.map((e) => e.team.length)).toEqual([2, 3, 3]);
+        expect(f.echoes.map((e) => e.team.length)).toEqual([1, 2, 2]);
         for (const e of f.echoes) {
           expect(TrainerDefSchema.safeParse(e).success, e.id).toBe(true);
           expect(e.name.startsWith('Echo of ')).toBe(true);

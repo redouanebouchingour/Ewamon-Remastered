@@ -29,6 +29,7 @@ import { ARENA_TICK_MS } from './rooms/arenaQueue';
 import { bindArenaRoom, refuseDirectArenaMatchmaking } from './rooms/ArenaRoom';
 import { bindDreamriftRoom, refuseDirectDreamMatchmaking } from './rooms/DreamriftRoom';
 import { DreamriftLobby } from './rooms/dreamriftLobby';
+import { parseDreamDev } from './game/dreamrift';
 import { DREAMRIFT_ROOM } from '@ewa/protocol';
 import { PresenceMirror } from './rooms/presenceMirror';
 import { PresenceStore } from './rooms/presenceStore';
@@ -86,6 +87,8 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
   const worldSeed = env.SERVER_SEED ?? String(fnv1a32(`${process.pid}:${deps.clock()}`));
   if (env.SERVER_SEED === undefined) log.info({ worldSeed }, 'SERVER_SEED absent — derived world seed');
   for (const w of envWarnings(env)) log.warn(w);
+  // the Dreamrift's dev shrink: a typo fails the boot, not the first dream room
+  if (env.DREAMRIFT_DEV !== undefined && env.NODE_ENV !== 'production') log.warn({ dreamriftDev: parseDreamDev(env.DREAMRIFT_DEV, (id) => deps.content.species(id)) }, 'DREAMRIFT_DEV: every dream room is shrunk');
 
   // 1. presence / driver — the Redis packages are imported only when Redis is configured, so a dev/test process
   //    never loads them (not the `colyseus` bundle: it pulls uWebSockets.js from a GitHub tarball that 429s)

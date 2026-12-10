@@ -94,4 +94,19 @@ describe('dreamrift', () => {
       expect(await dreamriftRepo.clearDays(tx, p)).toBe(2);
     });
   });
+
+  it('a member who left the run stays on its crew but earns no best, clear day or leaderboard place (migration 0031)', async () => {
+    await db.transaction(async (tx) => {
+      const stay = await mkPlayer(tx);
+      const gone = await mkPlayer(tx);
+      const id = randomUUID();
+      await dreamriftRepo.record(tx, { id, dayKey: '2026-12-20', leaderId: stay, depth: 4, cleared: true, timeMs: 9_000, reason: 'cleared', members: [{ playerId: stay, name: 'stay' }, { playerId: gone, name: 'gone', left: true }] }, T0);
+      expect((await dreamriftRepo.board(tx, '2026-12-20', 10))[0]!.crew).toEqual(['stay', 'gone']);
+      expect(await dreamriftRepo.bestOf(tx, stay, '2026-12-20')).toMatchObject({ runId: id, rank: 1 });
+      expect(await dreamriftRepo.bestOf(tx, gone, '2026-12-20')).toBeNull();
+      expect(await dreamriftRepo.clearDays(tx, stay)).toBe(1);
+      expect(await dreamriftRepo.clearDays(tx, gone)).toBe(0);
+      expect((await dreamriftRepo.leaderboard(tx, '2026-12-20', 1, 10)).map((r) => r.player.id)).toEqual([stay]);
+    });
+  });
 });

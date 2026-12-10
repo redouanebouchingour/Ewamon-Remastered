@@ -11,7 +11,7 @@ import type { DreamAction, DreamRefusal, DreamriftRestRefusal, SeatReservation, 
 import { ApiFailure, apiFetch } from '../net/api';
 import { describeError, isRouteUnavailable } from '../net/errors';
 import type { WorldSession } from '../net/WorldSession';
-import { firstDreamZoneNow, getWorldSession } from '../net/WorldSession';
+import { dreamSeatZone, getWorldSession, setDreamSeatZone } from '../net/WorldSession';
 import { useDreamStore } from '../state/dreamrift';
 import { toast } from '../state/notifications';
 import { useUiStore } from '../state/ui';
@@ -81,7 +81,7 @@ export function goToDream(seat: SeatReservation, ws: Pick<WorldSession, 'enterDr
   if (ws.enterDream === undefined) return Promise.resolve();
   // the title card goes up with the join (today's first floor until the run's snapshot names its own), so the world
   // left behind is never seen emptying
-  useDreamStore.getState().coverEntry(firstDreamZoneNow());
+  useDreamStore.getState().coverEntry(dreamSeatZone());
   return ws.enterDream(seat).catch((e: unknown) => {
     console.error('dream entry failed', e);
   });
@@ -91,6 +91,7 @@ export function goToDream(seat: SeatReservation, ws: Pick<WorldSession, 'enterDr
 export async function openCrew(solo: boolean): Promise<void> {
   const res = await guarded(() => apiFetch('dreamriftOpen', { body: {} }));
   if (res === null) return;
+  setDreamSeatZone(res.zoneId);
   useDreamStore.getState().setSolo(solo);
   await goToDream(res.seat);
 }
@@ -99,6 +100,7 @@ export async function openCrew(solo: boolean): Promise<void> {
 export async function joinCrew(code: string): Promise<void> {
   const res = await guarded(() => apiFetch('dreamriftJoin', { body: { code: normaliseCode(code) } }));
   if (res === null) return;
+  setDreamSeatZone(res.zoneId);
   useDreamStore.getState().setSolo(false);
   await goToDream(res.seat);
 }
@@ -107,6 +109,7 @@ export async function joinCrew(code: string): Promise<void> {
 export async function rejoinDream(): Promise<void> {
   const res = await guarded(() => apiFetch('dreamriftRejoin', { body: {} }));
   if (res === null) return;
+  setDreamSeatZone(res.zoneId);
   await goToDream(res.seat);
 }
 

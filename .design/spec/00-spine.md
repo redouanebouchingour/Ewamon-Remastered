@@ -1695,10 +1695,11 @@ on the client alike, from the date alone. Not `the_rift` (§6.21): code says `dr
 - **The day** `dreamriftDay(dayKey)` (pure, memoised; `createRng('dreamrift:' + dayKey)`; `DREAMRIFT_FIRST_DAY`
   2026-12-10 is #1): `title`, `floors[4]`, `boss { species, level 55 }`. Sources: three distinct zones with a table,
   never `the_rift`, at most one town, three biomes; a stratum takes its source's biome, palette and set-piece; the Deep
-  is biome `rift`, palette `rift_rift`, set-piece `rift_maw`. Wild bands [46, 48], [48, 50], [50, 52]. Pool: the
+  is biome `rift`, palette `rift_rift`, set-piece `rift_maw`. Wild bands [40, 42], [42, 44], [44, 46] (under the copies'
+  level 50: a dream is half-remembered; <!-- amended 2026-12-10: the Dreamrift's balance -->). Pool: the
   source's land slots (every slot when fewer than four land species), evolved along level evolutions at the band's low
   level, ≤ 12, as the generated table `enc_<zoneId>`. Echoes (3 a stratum, weakest first): the source's trainers and
-  its leader (a gym leader; Solenne a Warden's team under a stranger's name), "Echo of <name>", 2 / 3 / 3 creatures of
+  its leader (a gym leader; Solenne a Warden's team under a stranger's name), "Echo of <name>", 1 / 2 / 2 creatures of
   that trainer's species evolved at the band's high level, `bands` kept, `doubles` dropped, `reward` 0, no rematch, two
   `DREAM_ECHO_LINES`; strangers from a bank fill a place with too few trainers. **No spoilers**: the Provision's named
   faces, the Wardens and Champion Zeon (`DREAM_UNNAMED_TRAINERS`) are never named: their echo is a stranger with the
@@ -1723,9 +1724,15 @@ on the client alike, from the date alone. Not `the_rift` (§6.21): code says `dr
   never in a bag, in the content index): Lucid Fang atk ×1.2, Still Shell def ×1.25, Quickening Feather spd ×1.2,
   Waking Fruit (berry below 1/2, heal 1/3), Fever Band atk ×1.4 + choice lock, Old Grudge (super-effective hit: atk +2).
   Five **run** relics are server effects: Dream Spring (a won battle heals 15 %), Hush Lantern (grass half as often),
-  Second Wind (a descent wakes one fainted copy at 50 %), Deep Breath (a descent restores pp and cures status), Kinship
-  (a crewmate's echo win heals 10 %). **Caches** (`DREAM_CACHES`): spring (30 % heal), ether (pp + status), ember (one
-  fainted copy wakes at 25 %), crew-wide. No core change: the fuzz draws held items from a fixed list.
+  Second Wind (a descent brings every copy back to full hp, not half: effect `descentFloor` 1), Deep Breath (a descent
+  restores pp and cures status), Kinship (a crewmate's echo win heals 10 %). **Caches** (`DREAM_CACHES`): spring (30 %
+  heal), ether (pp + status), ember (one fainted copy wakes at 25 %), crew-wide. No core change: the fuzz draws held
+  items from a fixed list.
+- **Balance** (`DREAMRIFT`, measured by the server's simulation, §30.4.11) <!-- added 2026-12-10: the Dreamrift's
+  balance -->: `echoGiveBack` 1 (an echo, beaten, gives back what it took: the winner's copies regain the hp that battle
+  took, a copy that fell in it stands again), `descentFloor` 0.5 (the dream shifts: each descent brings every copy of a
+  member still standing, a fallen one too, back to at least half its hp; a woken member stays woken), the Deep's boss
+  hp `bossHpBase` 1 + `bossHpPerFighter` 1.25 × the members still standing when it opens.
 
 ---
 
@@ -2069,7 +2076,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /arena/invite` · `POST /arena/invite/reply` | `{ username, rules }` · `{ inviteId, accept }` | `{ inviteId, expiresAt }` (409 `notFriends` / `self` / `friendOffline` / `friendBusy` / `busy` / `party`) · `{ seat \| null }` (404 `NotFound` / `expired`) | bearer |
 | `POST /arena/rejoin` | `{}` | `{ seat }` in the arena room holding the player (404 when none) | bearer |
 | `GET /dreamrift` <!-- added 2026-12-10: the Dreamrift --> | — | `DreamriftInfoRes { dayKey, number, endsAt, unlocked, lockedReason, best: { depth, cleared, timeMs, rank } \| null, runsToday, clearsToday, board: DreamriftBoardRow[≤10], live: { roomId, code } \| null, friends: { name, code, crew }[] }` (the client builds the day's card from content `dreamriftDay`) | bearer |
-| `POST /dreamrift/open` · `POST /dreamrift/join` · `POST /dreamrift/rejoin` | `{}` · `{ code }` · `{}` | `{ seat, code }` in a `dreamrift` room (409 `notAllowed` + `locked` / `busy` / `noParty` / `noCode` / `full` / `started` / `noRun`; 30-server-netcode.md §30.4.11); `POST /zone/enter` answers 409 `inDream` (+ `roomId`) while a dream room holds the player | bearer |
+| `POST /dreamrift/open` · `POST /dreamrift/join` · `POST /dreamrift/rejoin` | `{}` · `{ code }` · `{}` | `{ seat, code, zoneId? }` in a `dreamrift` room (`zoneId`: the floor the room stands on, the client's floor before the first `dreamState`; amended 2026-12-10) (409 `notAllowed` + `locked` / `busy` / `noParty` / `noCode` / `full` / `started` / `noRun`; 30-server-netcode.md §30.4.11); `POST /zone/enter` answers 409 `inDream` (+ `roomId`) while a dream room holds the player | bearer |
 | `GET /dreamrift/board?day=` | — | `{ dayKey, rows: DreamriftBoardRow[≤50] ({ rank, runId, depth, cleared, timeMs, crew }), mine }` (depth desc, time asc) | bearer |
 | `GET /admin/stats` · `GET /admin/players?q=&page=` · `GET /admin/metrics` · `POST /admin/ban` · `POST /admin/unban` | `{ username, reason: 1..200 }` | — / `ProcessMetrics` (30-server-netcode.md §30.10.2) | bearer + `is_admin` |
 | `GET /health` | — | `{ status: 'ok', time }` | none |
@@ -2516,7 +2523,7 @@ export interface AuditRepo { write(tx: Tx, e: { actorId: string | null; action: 
 
 export function escapeLike(s: string): string;   // escapes \ % _ ; callers add their own wildcards and `ESCAPE '\'`
 /** Phase D14 (migration 0004_player_streaks): `player_streaks (player_id uuid PK → players cascade, current int ≥ 0, best int ≥ current, updated_at)`, index on best. */
-/** The Dreamrift (migration 0030_dreamrift, added 2026-12-10): `dreamrift_runs (id uuid PK, day_key varchar(10), leader_id → players set null, crew_size 1..4, depth 0..4, cleared, time_ms ≥ 0, reason varchar(12), ended_at)`, index (day_key, depth, time_ms); `dreamrift_members (run_id → runs cascade, player_id → players cascade, name, seat, day_key)`, PK (run_id, player_id); `dreamrift_rewards` one row per (player, day, depth) paid. Repo `dreamrift`: record, board, rankOf, bestOf, counts, rewardedDepths, markRewarded, clearDays, leaderboard (banned players' runs off the board). */
+/** The Dreamrift (migration 0030_dreamrift, added 2026-12-10): `dreamrift_runs (id uuid PK, day_key varchar(10), leader_id → players set null, crew_size 1..4, depth 0..4, cleared, time_ms ≥ 0, reason varchar(12), ended_at)`, index (day_key, depth, time_ms); `dreamrift_members (run_id → runs cascade, player_id → players cascade, name, seat, day_key, left boolean default false — migration 0031, amended 2026-12-10: a member who left before the end stays on the crew's names but earns no best, clear day or leaderboard place)`, PK (run_id, player_id); `dreamrift_rewards` one row per (player, day, depth) paid. Repo `dreamrift`: record, board, rankOf, bestOf, counts, rewardedDepths, markRewarded, clearDays, leaderboard (banned players' runs off the board). */
 /** The daily challenge (migration 0008_daily_results): `daily_results (player_id → players cascade, day_key varchar(10), attempts int, turns smallint null, marks varchar(200) null, battle_id uuid null, won_at)`, PK (player_id, day_key). */
 /** Challenge modes (no migration: the run lives in story flags): `challengeBoard(tx, { mode, cleared, failed }, page, pageSize)` on ProgressRepo, the flags passed in by the server (persist knows no content); banned excluded. */
 /** Verified speedruns (migration 0009_play_clock): `run_splits (player_id → players cascade, split varchar(48), play_ms bigint, at)`, PK (player_id, split). The clock now is `play_ms + (now - play_started_at)`, computed in SQL so a split is written inside any transaction. */

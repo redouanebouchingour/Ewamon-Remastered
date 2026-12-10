@@ -44,12 +44,25 @@ export const DREAMRIFT = Object.freeze({
   echoesPerFloor: 3,
   cachesPerFloor: 2,
   firstDay: DREAMRIFT_FIRST_DAY,
+  /**
+   * Balance (server `game/dreamriftSim.ts`, 2026-12-10). An echo, beaten, gives back what it took: after an echo win the
+   * winner's copies get back this share of what that battle took from them (a copy that fell in it stands again).
+   */
+  echoGiveBack: 1,
+  /** The dream shifts: each descent brings every copy, a fallen one too, back to at least this share of its max hp. */
+  descentFloor: 0.5,
+  /** The Deep's boss: its own max hp × (bossHpBase + bossHpPerFighter × the members still standing when it opens). */
+  bossHpBase: 1,
+  bossHpPerFighter: 1.25,
 });
 
-/** The wild band of each floor (the Deep has no grass; its band is the boss's level). */
-export const DREAM_FLOOR_LEVELS: readonly (readonly [number, number])[] = [[46, 48], [48, 50], [50, 52], [55, 55]];
-/** Echo team sizes, echo 0 to 2. */
-const ECHO_TEAM_SIZES = [2, 3, 3] as const;
+/**
+ * The wild band of each floor (the Deep has no grass; its band is the boss's level). Echoes fight at the band's top.
+ * Balance (2026-12-10): a dream is half-remembered, its creatures under the copies' level 50.
+ */
+export const DREAM_FLOOR_LEVELS: readonly (readonly [number, number])[] = [[40, 42], [42, 44], [44, 46], [55, 55]];
+/** Echo team sizes, echo 0 to 2 (five creatures a stratum). */
+const ECHO_TEAM_SIZES = [1, 2, 2] as const;
 /** At most this many distinct wild species on a floor. */
 export const DREAM_POOL_MAX = 12;
 /** Where the Deep's boss waits (the raid point; the centre of the sunken arena, world metres). */
@@ -172,7 +185,7 @@ export interface DreamFloor {
   /** the source's biome and palette (the Deep: 'rift' / 'rift_rift') */
   readonly biome: Biome;
   readonly palette: string;
-  /** the wild band: [46, 48] [48, 50] [50, 52]; the Deep [55, 55] */
+  /** the wild band: [40, 42] [42, 44] [44, 46]; the Deep [55, 55] */
   readonly levels: readonly [number, number];
   /** wild species, evolved for the band (≤ 12; [] in the Deep) */
   readonly pool: readonly string[];

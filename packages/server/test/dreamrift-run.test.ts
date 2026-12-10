@@ -18,6 +18,7 @@ import { DreamRun, dreamCopyId } from '../src/rooms/dreamriftRun';
 import type { DreamFloorPlan } from '../src/rooms/dreamriftRun';
 import { RaidSession, holdForForm, keepRaidHp, pendingFormLine } from '../src/rooms/raidSession';
 import { newCreature, withSyntheticId } from '../src/game/creatures';
+import { DREAM_DEV_SHORT, parseDreamDev } from '../src/game/dreamrift';
 
 const content = createContentIndex();
 const DAY = '2026-12-10';
@@ -200,14 +201,34 @@ describe('dreamrift run: a floor', () => {
     expect(ca[0]!.hp).toBe(0);
     expect(ca[1]!.hp).toBe(10 + Math.floor(maxHp(ca[1]!) * 0.15));
     // kinship: b heals 10 % when a crewmate beats an echo (here on the next floor's echo)
-    run.member('b')!.copies = after(run, 'b', () => ({ hp: 5 }));
     run.requestDescend('a', 30);
     run.tick(30 + 8_000);
     expect(run.floor).toBe(1);
+    run.member('b')!.copies = after(run, 'b', () => ({ hp: 5 }));
     run.claimEcho('a', 'dream_20261210_1.echo0');
     run.endBattle('a', run.member('a')!.copies, true, 'dream_20261210_1.echo0', 40_000);
     expect(run.member('b')!.copies.map((c) => c.hp)).toEqual(run.member('b')!.copies.map((c) => 5 + Math.max(1, Math.floor(maxHp(c) * 0.1))));
     expect(run.hasRelic('a', 'dream_hush_lantern')).toBe(false);
+  });
+
+  it('an echo, beaten, gives back what it took (a copy that fell in it stands again); a lost echo and the grass do not', () => {
+    const { run } = begun([A]);
+    const start = run.member('a')!.copies.map((c) => ({ ...c, hp: Math.floor(maxHp(c) * 0.8) }));
+    run.member('a')!.copies = start;
+    // the grass: what it takes stays taken
+    run.endBattle('a', after(run, 'a', (c) => ({ hp: c.hp - 10 })), true, null, 10);
+    expect(run.member('a')!.copies.map((c) => c.hp)).toEqual(start.map((c) => c.hp - 10));
+    const before = run.member('a')!.copies.map((c) => c.hp);
+    // an echo won with one copy down and one hurt: everything comes back
+    run.claimEcho('a', 'dream_20261210_0.echo0');
+    run.endBattle('a', after(run, 'a', (c, i) => ({ hp: i === 0 ? 0 : i === 1 ? 1 : c.hp, status: i === 0 ? ['burn'] : [] })), true, 'dream_20261210_0.echo0', 20);
+    expect(run.member('a')!.copies.map((c) => c.hp)).toEqual(before);
+    expect(run.member('a')!.copies[0]!.status).toEqual([]);
+    // an echo lost: nothing comes back (a member left with a standing copy)
+    run.claimEcho('a', 'dream_20261210_0.echo1');
+    run.endBattle('a', after(run, 'a', (c, i) => ({ hp: i === 2 ? c.hp : 0 })), false, 'dream_20261210_0.echo1', 30);
+    expect(run.member('a')!.copies.map((c) => c.hp)).toEqual([0, 0, before[2]]);
+    expect(run.echoState('dream_20261210_0.echo1')).toBe('open');
   });
 
   it('caches act on every living member once: spring 30 %, ether pp and status, ember wakes one at 25 %', () => {
@@ -255,7 +276,8 @@ describe('dreamrift run: a floor', () => {
     expect(run.tick(8_099)).toEqual({ descended: false, ended: false });
     // b never chose: the first relic is taken for them (a held relic on the first standing copy)
     run.chooseRelic('a', 'dream_second_wind', null);
-    run.member('a')!.copies = after(run, 'a', (_c, i) => ({ hp: i === 2 ? 0 : 3 }));
+    run.member('a')!.copies = after(run, 'a', (_c, i) => ({ hp: i === 2 ? 0 : 3, status: ['burn'] }));
+    run.member('b')!.copies = after(run, 'b', (c, i) => ({ hp: i === 0 ? 0 : i === 1 ? 2 : maxHp(c) - 1, status: i === 0 ? ['poison'] : [] }));
     expect(run.tick(8_100)).toEqual({ descended: true, ended: false });
     expect(run.floor).toBe(1);
     expect(run.deepest).toBe(1);
@@ -263,10 +285,17 @@ describe('dreamrift run: a floor', () => {
     expect(run.descendAt).toBeNull();
     expect(run.relicOffer).toEqual([]);
     expect(run.member('b')!.relics).toEqual(['dream_lucid_fang']);
-    expect(run.member('b')!.copies[0]!.heldItem).toBe('dream_lucid_fang');
-    // second wind woke a's fainted copy at 50 %
-    const woke = run.member('a')!.copies[2]!;
-    expect(woke.hp).toBe(Math.floor(maxHp(woke) * 0.5));
+    // on b's first standing copy (the first fell)
+    expect(run.member('b')!.copies[1]!.heldItem).toBe('dream_lucid_fang');
+    // the dream shifts: every copy, a fallen one too, comes back to half its hp (more stays more); Second Wind: to full
+    const half = (c: CreatureInstance): number => Math.floor(maxHp(c) * 0.5);
+    const cb = run.member('b')!.copies;
+    expect(cb.map((c) => c.hp)).toEqual([half(cb[0]!), half(cb[1]!), maxHp(cb[2]!) - 1]);
+    expect(cb[0]!.status).toEqual([]);
+    for (const c of run.member('a')!.copies) expect(c.hp).toBe(maxHp(c));
+    // a standing copy keeps its status (only a fallen one stands up cured)
+    expect(run.member('a')!.copies[0]!.status).toEqual(['burn']);
+    expect(run.member('a')!.copies[2]!.status).toEqual([]);
     expect(run.toView('a', 9_000).echoes.map((e) => e.id)).toEqual(['dream_20261210_1.echo0', 'dream_20261210_1.echo1']);
     expect(run.toView('a', 9_000).zoneId).toBe('dream_20261210_1');
     // floors 1 and 2, then the Deep
@@ -282,6 +311,108 @@ describe('dreamrift run: a floor', () => {
     expect(run.requestDescend('a', 28_001)).toEqual({ ok: false, refusal: 'phase' });
     run.clear(30_000);
     expect(run.outcome()).toEqual({ reason: 'cleared', depth: 4, cleared: true, timeMs: 29_000 });
+  });
+});
+
+describe('dreamrift run: review fixes', () => {
+  it('the Deep: a boss felled in the round the crew\'s last copy fell is a clear, not a waking', () => {
+    const { run } = begun([A]);
+    for (let f = 0; f < 3; f++) {
+      run.beatAllEchoes();
+      run.requestDescend('a', 10_000 * (f + 1));
+      run.tick(10_000 * (f + 1) + 8_000);
+    }
+    expect(run.phase).toBe('deep');
+    const fallen = after(run, 'a', () => ({ hp: 0 }));
+    expect(run.raidUpdate([{ playerId: 'a', after: fallen }], true, 60_000)).toBe(true);
+    expect(run.outcome()).toMatchObject({ reason: 'cleared', depth: 4, cleared: true });
+    // without the fall, the same copies wake the member
+    const { run: other } = begun([A]);
+    for (let f = 0; f < 3; f++) {
+      other.beatAllEchoes();
+      other.requestDescend('a', 10_000 * (f + 1));
+      other.tick(10_000 * (f + 1) + 8_000);
+    }
+    expect(other.raidUpdate([{ playerId: 'a', after: after(other, 'a', () => ({ hp: 0 })) }], false, 60_000)).toBe(true);
+    expect(other.outcome()?.reason).toBe('woken');
+  });
+
+  it('a crew-wide effect reaching a member in battle lands on top of their battle result (cache, Kinship, the raid)', () => {
+    const { run } = begun([A, B]);
+    run.member('b')!.copies = after(run, 'b', (c) => ({ hp: Math.floor(maxHp(c) / 2) }));
+    run.setInBattle('b', true);
+    expect(run.takeCache('a', 'dream_20261210_0.cache0')).toEqual({ ok: true }); // spring 30 %
+    // nothing yet: b fights
+    const fighting = run.member('b')!.copies.map((c) => c.hp);
+    expect(fighting).toEqual(run.member('b')!.copies.map((c) => Math.floor(maxHp(c) / 2)));
+    // b's battle took 10 from each: the heal lands on what the battle left
+    const res = after(run, 'b', (c) => ({ hp: c.hp - 10 }));
+    run.endBattle('b', res, false, null, 100);
+    expect(run.member('b')!.copies.map((c) => c.hp)).toEqual(res.map((c) => Math.min(maxHp(c), c.hp + Math.floor(maxHp(c) * 0.3))));
+    // the raid: queued while fighting, landed by the update after the fight
+    const r2 = begun([A, B]).run;
+    r2.member('b')!.copies = after(r2, 'b', () => ({ hp: 5 }));
+    r2.setInBattle('b', true);
+    r2.takeCache('a', 'dream_20261210_0.cache0');
+    r2.updateCopies('b', after(r2, 'b', () => ({ hp: 4 })), 10);
+    expect(r2.member('b')!.copies.every((c) => c.hp === 4)).toBe(true);
+    r2.setInBattle('b', false);
+    r2.updateCopies('b', after(r2, 'b', () => ({ hp: 3 })), 20);
+    expect(r2.member('b')!.copies.map((c) => c.hp)).toEqual(r2.member('b')!.copies.map((c) => 3 + Math.floor(maxHp(c) * 0.3)));
+  });
+
+  it('a run that did not clear is timed to the moment it reached its deepest floor', () => {
+    const { run } = begun([A], {}, 1_000);
+    run.beatAllEchoes();
+    run.requestDescend('a', 5_000);
+    run.tick(13_000);
+    expect(run.floor).toBe(1);
+    // the crew lingers, then wakes much later: the board keeps the reach time
+    run.endBattle('a', after(run, 'a', () => ({ hp: 0 })), false, null, 600_000);
+    expect(run.outcome()).toEqual({ reason: 'woken', depth: 1, cleared: false, timeMs: 12_000 });
+  });
+
+  it('the Deep\'s lobby waits for the standing crew before an early start; a late member may join the fight', () => {
+    const hotspot: RaidHotspot = { id: 'dream:test', zoneId: 'mirevale', x: 0, z: 12, boss: { species: 'infernomorel', level: 30, hpMultiplier: 4 }, minBadges: 0, window: { utcHour: 0, minutes: 0 } };
+    const team = (): CreatureInstance[] => [mon('glimfin', 50)];
+    const raid = new RaidSession(hotspot, createRng('late'), content, 0, 'rift', undefined, { catchWindow: false, lateJoin: true });
+    expect(raid.join('p1', team(), 0, 0)).toBe('ok');
+    raid.ready('p1');
+    // p2 (standing, in the room) has not joined: no early start
+    expect(raid.tick(1_000, ['p1', 'p2'])).toBe(false);
+    expect(raid.join('p2', team(), 0, 1_000)).toBe('ok');
+    expect(raid.tick(1_100, ['p1', 'p2'])).toBe(false);
+    raid.ready('p2');
+    expect(raid.tick(1_200, ['p1', 'p2'])).toBe(true);
+    expect(raid.phase).toBe(1);
+    // a third member arrives late: in, ready, fighting
+    expect(raid.join('p3', team(), 0, 2_000)).toBe('ok');
+    expect(raid.participants.get('p3')!.ready).toBe(true);
+    expect(raid.active().map((p) => p.playerId)).toContain('p3');
+    // the lobby timer still starts a raid with one ready while someone dawdles
+    const slow = new RaidSession(hotspot, createRng('slow'), content, 0, 'rift', undefined, { catchWindow: false, lateJoin: true });
+    slow.join('p1', team(), 0, 0);
+    slow.ready('p1');
+    expect(slow.tick(89_000, ['p1', 'p2'])).toBe(false);
+    expect(slow.tick(90_000, ['p1', 'p2'])).toBe(true);
+    // a zone raid never takes a late joiner
+    const zone = new RaidSession(hotspot, createRng('zone'), content, 0);
+    zone.join('p1', team(), 0, 0);
+    zone.ready('p1');
+    zone.tick(1);
+    expect(zone.join('p2', team(), 0, 2)).toBe('started');
+  });
+});
+
+describe('dreamrift dev shrink (env DREAMRIFT_DEV)', () => {
+  it('short and key=value pairs into the test options; a typo throws', () => {
+    const sp = (id: string) => content.species(id);
+    expect(parseDreamDev('short', sp)).toEqual(DREAM_DEV_SHORT);
+    expect(parseDreamDev('short, encounterRate=0.3 ,bossLevel=30', sp)).toEqual({ ...DREAM_DEV_SHORT, encounterRate: 0.3, bossLevel: 30 });
+    expect(parseDreamDev('bossSpecies=infernomorel,echoesPerFloor=2', sp)).toEqual({ bossSpecies: 'infernomorel', echoesPerFloor: 2 });
+    expect(() => parseDreamDev('echoLevle=5', sp)).toThrow(/DREAMRIFT_DEV/);
+    expect(() => parseDreamDev('echoLevel=-1', sp)).toThrow(/DREAMRIFT_DEV/);
+    expect(() => parseDreamDev('bossSpecies=nobody', sp)).toThrow();
   });
 });
 

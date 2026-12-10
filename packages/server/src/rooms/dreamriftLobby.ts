@@ -8,6 +8,7 @@
  * server-side options: the room's onAuth admits a new member only with it, only while gathering, only with room.
  */
 import { randomInt, randomUUID } from 'node:crypto';
+import { dreamZoneId } from '@ewa/content';
 import { DREAMRIFT_CODE_ALPHABET, DREAMRIFT_CODE_LENGTH, DREAMRIFT_CREW_MAX } from '@ewa/protocol';
 import type { DreamriftRestRefusal, SeatReservation } from '@ewa/protocol';
 import type { Logger } from '../log';
@@ -35,6 +36,8 @@ export interface DreamMeta {
   /** member player ids */
   readonly members: readonly string[];
   readonly leaderName: string;
+  /** the floor the room stands on (its dream zone id) */
+  readonly zoneId: string;
 }
 
 /** A new crew code (5 letters without look-alikes). */
@@ -61,7 +64,7 @@ export interface DreamriftLobbyDeps {
 }
 
 type Refusal = { readonly ok: false; readonly refusal: DreamriftRestRefusal };
-type Seated = { readonly ok: true; readonly seat: SeatReservation; readonly code: string; readonly roomId: string };
+type Seated = { readonly ok: true; readonly seat: SeatReservation; readonly code: string; readonly roomId: string; readonly zoneId: string };
 
 export class DreamriftLobby {
   constructor(
@@ -78,12 +81,12 @@ export class DreamriftLobby {
   }
 
   /** The dream room holding this player in a live phase (presence `dream`), or null. */
-  async liveRoom(playerId: string): Promise<{ readonly roomId: string; readonly code: string; readonly phase: string } | null> {
+  async liveRoom(playerId: string): Promise<{ readonly roomId: string; readonly code: string; readonly phase: string; readonly zoneId: string } | null> {
     const p = await this.deps.presenceMirror.lookup(playerId);
     if (p === null || p.dream !== true) return null;
     const live = await this.liveListing(p.roomId);
     if (live === null || !live.meta.members.includes(playerId)) return null;
-    return { roomId: live.roomId, code: live.meta.code, phase: live.meta.phase };
+    return { roomId: live.roomId, code: live.meta.code, phase: live.meta.phase, zoneId: live.meta.zoneId ?? '' };
   }
 
   /** A friend gathering a crew right now (their room is gathering and has room), or null. */
@@ -114,7 +117,7 @@ export class DreamriftLobby {
       });
       await this.kv.setex(dreamCodeKey(code), room.roomId, DREAM_CODE_TTL_S);
       const seat = await reserveDreamSeat(room, this.deps.ticket);
-      return { ok: true, seat, code, roomId: room.roomId };
+      return { ok: true, seat, code, roomId: room.roomId, zoneId: dreamZoneId(req.dayKey, 0) };
     } catch (e) {
       this.deps.log.error({ err: e }, 'dream room creation failed');
       return null;
@@ -129,9 +132,10 @@ export class DreamriftLobby {
     const meta = room?.metadata as Partial<DreamMeta> | undefined;
     if (room === null || meta?.phase === undefined || meta.code !== code) return { ok: false, refusal: 'noCode' };
     if (meta.phase !== 'gathering') return { ok: false, refusal: 'started' };
-    if ((meta.members ?? []).includes(playerId)) return { ok: true, seat: await reserveDreamSeat(room, this.deps.ticket), code, roomId: room.roomId };
+    const zoneId = meta.zoneId ?? '';
+    if ((meta.members ?? []).includes(playerId)) return { ok: true, seat: await reserveDreamSeat(room, this.deps.ticket), code, roomId: room.roomId, zoneId };
     if ((meta.crew ?? 0) >= DREAMRIFT_CREW_MAX) return { ok: false, refusal: 'full' };
-    return { ok: true, seat: await reserveDreamSeat(room, this.deps.ticket, playerId), code, roomId: room.roomId };
+    return { ok: true, seat: await reserveDreamSeat(room, this.deps.ticket, playerId), code, roomId: room.roomId, zoneId };
   }
 
   /** A fresh seat in the live dream room this player belongs to (a reload), or null. */
@@ -140,6 +144,6 @@ export class DreamriftLobby {
     if (live === null) return null;
     const room = await zoneRoomById(live.roomId);
     if (room === null) return null;
-    return { ok: true, seat: await reserveDreamSeat(room, this.deps.ticket), code: live.code, roomId: room.roomId };
+    return { ok: true, seat: await reserveDreamSeat(room, this.deps.ticket), code: live.code, roomId: room.roomId, zoneId: live.zoneId };
   }
 }

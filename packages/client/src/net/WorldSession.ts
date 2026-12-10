@@ -709,6 +709,19 @@ export function firstDreamZoneNow(now = Date.now()): ZoneId {
   return `dream_${new Date(now).toISOString().slice(0, 10).replace(/-/g, '')}_0` as ZoneId;
 }
 
+/**
+ * The floor the last dream seat named (POST /dreamrift/open, join and rejoin answer the room's current floor as
+ * `zoneId`): the fallback floor until the room's first `dreamState`, so a run that began before midnight UTC, or one
+ * already further down, never falls back to today's first floor.
+ */
+let seatDreamZone: ZoneId | null = null;
+export function setDreamSeatZone(zoneId: string | null | undefined): void {
+  seatDreamZone = zoneId === undefined || zoneId === null || zoneId === '' ? null : (zoneId as ZoneId);
+}
+export function dreamSeatZone(): ZoneId {
+  return seatDreamZone ?? firstDreamZoneNow();
+}
+
 let singleton: WorldSession | null = null;
 
 export function getWorldSession(): WorldSession {
@@ -718,8 +731,12 @@ export function getWorldSession(): WorldSession {
       createClient: (url) => new Client(url),
       fetchSeat: async (zoneId) => (await apiFetch('zoneEnter', { body: { zoneId } })).seat,
       rejoinArena: async () => (await apiFetch('arenaRejoin', { body: {} })).seat,
-      rejoinDream: async () => (await apiFetch('dreamriftRejoin', { body: {} })).seat,
-      firstDreamZone: () => firstDreamZoneNow(),
+      rejoinDream: async () => {
+        const res = await apiFetch('dreamriftRejoin', { body: {} });
+        setDreamSeatZone(res.zoneId);
+        return res.seat;
+      },
+      firstDreamZone: () => dreamSeatZone(),
       refetchMe: async () => useSessionStore.getState().hydrateFromMe(await apiFetch('me')),
       accessToken: () => useSessionStore.getState().accessToken,
       selfId: () => useSessionStore.getState().profile?.id ?? '',

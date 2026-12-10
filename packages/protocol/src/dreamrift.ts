@@ -185,7 +185,12 @@ export const DreamriftInfoRes = z.object({
 export type DreamriftInfo = z.infer<typeof DreamriftInfoRes>;
 /** POST /dreamrift/open (a new crew, this player its leader), /dreamrift/join, /dreamrift/rejoin */
 export const DreamriftJoinReq = z.object({ code: DreamCodeSchema });
-export const DreamriftSeatRes = z.object({ seat: SeatReservationSchema, code: DreamCodeSchema });
+export const DreamriftSeatRes = z.object({
+  seat: SeatReservationSchema,
+  code: DreamCodeSchema,
+  /** the floor the room stands on now (`dream_<yyyymmdd>_<floor>`): the client's floor before the first `dreamState` */
+  zoneId: z.string().min(1).max(32).optional(),
+});
 /** GET /dreamrift/board?day= — a day's board (default today), top 50, and this player's best run that day */
 export const DreamriftBoardQuery = z.object({ day: DayKey.optional() });
 export const DreamriftBoardRes = z.object({

@@ -44,6 +44,8 @@ export const dreamriftMembers = pgTable(
     seat: smallint('seat').notNull(),
     /** the run's day, kept here too so a player's day reads one table */
     dayKey: varchar('day_key', { length: 10 }).notNull(),
+    /** left the run before its end (migration 0031): on the run's crew, but no best, clear day or leaderboard credit */
+    left: boolean('left').notNull().default(false),
   },
   (t) => [primaryKey({ columns: [t.runId, t.playerId], name: 'dreamrift_members_pk' }), index('dreamrift_members_player_idx').on(t.playerId, t.dayKey)],
 );

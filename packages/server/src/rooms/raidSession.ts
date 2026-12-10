@@ -117,8 +117,11 @@ export class RaidSession {
     now: number,
     private readonly terrain: Terrain = 'none',
     id: string = randomUUID(),
-    /** the Dreamrift's Deep: `catchWindow: false` = the boss beaten ends the raid at once (phase 4, no catch window) */
-    private readonly opts: { readonly catchWindow?: boolean } = {},
+    /**
+     * The Dreamrift's Deep: `catchWindow: false` = the boss beaten ends the raid at once (phase 4, no catch window);
+     * `lateJoin: true` = a player may still join while the fight runs (phases 1 and 2), ready at once.
+     */
+    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean } = {},
   ) {
     this.id = id;
     this.openedAt = now;
@@ -155,7 +158,8 @@ export class RaidSession {
 
   join(playerId: string, party: readonly CreatureInstance[], badges: number, now: number): RaidJoinResult {
     if (this.participants.has(playerId)) return 'already';
-    if (this.phase !== 0) return 'started';
+    const late = this.opts.lateJoin === true && (this.phase === 1 || this.phase === 2);
+    if (this.phase !== 0 && !late) return 'started';
     if (badges < this.hotspot.minBadges) return 'badges';
     if (this.participants.size >= RAID_MAX_PLAYERS) return 'full';
     const battlers = party.slice(0, 6).map((c) => projectBattler(toInstance(c), this.content));
@@ -166,7 +170,7 @@ export class RaidSession {
       { kind: 'wild', party: [this.bossBattler], active: 0, trainerId: null, canFlee: false, canCatch: false },
     ];
     const { state } = createBattle({ id: `${this.id}:${playerId}`, format: 'raid', zoneId: this.hotspot.zoneId, terrain: this.terrain, seed: this.rng.fork().snapshot(), sides }, this.content);
-    this.participants.set(playerId, { playerId, ready: false, state, pending: null, damage: 0, caughtAttempted: false, spectator: false, catchRng: state.rng });
+    this.participants.set(playerId, { playerId, ready: late, state, pending: null, damage: 0, caughtAttempted: false, spectator: false, catchRng: state.rng });
     void now;
     return 'ok';
   }
@@ -305,12 +309,17 @@ export class RaidSession {
     this.deadlineAt = now + RAID_ROUND_MS;
   }
 
-  /** Lobby start / catch-window end — the timer-only transitions (no DB). Returns true when the phase changed. */
-  tick(now: number): boolean {
+  /**
+   * Lobby start / catch-window end — the timer-only transitions (no DB). Returns true when the phase changed. The early
+   * start (everyone joined is ready) also waits for every id of `awaiting` to have joined and readied (the Dreamrift: the
+   * crew's standing members); the lobby timer starts it anyway with one ready.
+   */
+  tick(now: number, awaiting: readonly string[] = []): boolean {
     if (this.phase === 0) {
       const present = [...this.participants.values()];
       const readyCount = present.filter((p) => p.ready).length;
-      if (present.length > 0 && (readyCount === present.length || (now >= this.openedAt + RAID_LOBBY_MS && readyCount > 0))) {
+      const everyone = readyCount === present.length && awaiting.every((id) => this.participants.get(id)?.ready === true);
+      if (present.length > 0 && (everyone || (now >= this.openedAt + RAID_LOBBY_MS && readyCount > 0))) {
         for (const p of present) if (!p.ready) this.participants.delete(p.playerId); // not ready at the start → out
         this.phase = 1;
         this.round = 1;
@@ -514,6 +523,8 @@ export interface RaidHost {
   onInventory(playerId: string, inventory: Readonly<Record<string, number>>): void;
 }
 
+
+
 export interface RaidDeps {
   readonly repos: Repos & { readonly db: Db };
   readonly content: ContentIndex;
@@ -526,6 +537,8 @@ export interface RaidDeps {
    * when the boss falls every participant gets `battleEnd { battleId: raidId, winner 0 }` with empty rewards.
    */
   readonly noRewards?: boolean;
+  /** The Dreamrift's Deep: the players the lobby waits for before an early start (see `RaidSession.tick`) */
+  readonly awaiting?: () => readonly string[];
 }
 
 type RaidErr = { readonly code: 'notFound' | 'notAllowed' | 'busy' | 'internal'; readonly detail: string | null };
@@ -591,6 +604,13 @@ export class RaidRunner {
     this.inventory.set(playerId, {});
     this.challenge.delete(playerId);
     this.catchSpent.add(playerId);
+    // a late joiner (the fight already runs): fighting at once, with its private battle to seed the view from
+    const s = this.session;
+    if (s.phase === 1 || s.phase === 2) {
+      this.deps.host.setFighting(playerId, s.id);
+      const state = s.viewFor(playerId);
+      if (state !== null) this.deps.host.send(playerId, { type: 'battleResync', battleId: s.id, state, stateDigest: digestBattleState(state) });
+    }
     return null;
   }
 
@@ -634,7 +654,7 @@ export class RaidRunner {
   async tick(now: number): Promise<void> {
     const s = this.session;
     const before = s.phase;
-    if (s.tick(now)) {
+    if (s.tick(now, this.deps.awaiting?.() ?? [])) {
       if (before === 0 && s.phase === 1) {
         for (const p of s.participants.values()) this.deps.host.setFighting(p.playerId, s.id);
         // Phase C1: each fighter's private battle, so the client has a BattleState to seed its battle view from

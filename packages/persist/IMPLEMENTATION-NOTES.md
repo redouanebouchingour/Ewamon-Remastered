@@ -418,3 +418,6 @@ migrates the dev database instead of an in-memory PGlite.
   null), `counts(day)`, `rewardedDepths`, `markRewarded` (returns the depths this call was first to mark),
   `clearDays(player)` (distinct days with a clear), `leaderboard(day, page, size)` (each player's best placed run).
 - Tests: `test/dreamrift.test.ts` (2); `migrations.test.ts` lists the three tables.
+- Migration 0031 (generated, 2026-12-10, the Dreamrift's review): `dreamrift_members.left boolean not null default
+  false`. `record` writes it per member (`members[].left`); `bestOf`, `clearDays` and `leaderboard` skip rows with
+  `left`; `board` / `entry` still list every member's name (the crew as it began). Test in `dreamrift.test.ts`.

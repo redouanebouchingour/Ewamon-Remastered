@@ -146,6 +146,19 @@ fail under machine load and pass alone).
   Saves are remapped by persist `0029_legendary_trio.sql`. Their battle sprites are 24-page idle loops bone-rigged from
   the stills (`.design/imagegen/pixel-tools/anim/rig_pixel.py`, `PIXEL-STYLE.md`); their rigged 3D models came the
   same day (`tools/creature-models/PROGRESS.md`).
+- **The Dreamrift** (2026-12-10, a daily co-op dungeon; brief `.design/dreamrift.md`, SPEC §3.20 / §30.4.11 /
+  §20.9.9t, story bible §2.11): every UTC day the one who's asleep dreams a new place. A crew of 1 to 4 (More →
+  Dreamrift, key N; open a crew and share its 5-letter code, or dream alone) walks three generated strata, each a dream
+  of a real zone (its biome, palette, set piece, species and its trainers as "echoes"), beats three echoes to open the
+  Waking Stair, takes a relic (held relics are ordinary held items, run relics are server effects), descends together,
+  and fights the day's boss in the Deep as a raid; the boss takes its Majin form below half hp. Copies fight at level 50,
+  healed once: hp, pp and status carry (attrition). Nothing is caught, seen or written but the run's end (a daily board,
+  rewards once per depth per day, `ach_lucid`, `ach_deep_sleeper`). Code: content `dreamrift.ts` / `dreamFloor.ts`
+  (floors are plain story zones through plan → sculpt → heightfield, ids `dream_<yyyymmdd>_<floor>`, built by server and
+  client alike in ~20–120 ms), server `rooms/DreamriftRoom.ts` + `dreamriftRun.ts` (pure), migration 0030, client
+  `screens/DreamriftScreen.tsx`, `world/DreamriftOverlays.tsx`, `WorldSession` kind `dream`. It is not `the_rift`: code
+  says `dream*`. Debug a floor with `pnpm --filter @ewa/content zone-map <dir> dream_20261210_0`. Two raid rules came
+  with it for every raid (a form change keeps a multiplied boss's hp; a boss never falls before its form).
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

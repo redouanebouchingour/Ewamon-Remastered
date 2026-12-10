@@ -52,8 +52,12 @@ import {
   dreamGround,
   dreamRewardFor,
   dreamTimers,
+  parseDreamDev,
 } from '../game/dreamrift';
 import type { DreamFloorGround, DreamTestOptions } from '../game/dreamrift';
+import { censor, sanitizeChat } from '../chat/filter';
+import { BLOCKS_TOPIC } from '../rest/blocksTopic';
+import type { BlocksPush } from '../rest/blocksTopic';
 import { arenaTopic } from './arenaQueue';
 import { BattleCoordinator, TERRAIN_BY_BIOME, bandsOf, progressionOnly } from './battleSession';
 import type { BattleHost, BattleSession } from './battleSession';
@@ -118,6 +122,9 @@ export const DREAM_RECONNECT_S = 60;
 export const DREAM_LINGER_MS = 60_000;
 /** a crew that never begins closes after this long */
 export const DREAM_GATHER_MS = 30 * 60_000;
+/** the end transaction: tries, and the wait before the next (× the try's number) */
+export const DREAM_END_ATTEMPTS = 3;
+export const DREAM_END_BACKOFF_MS = 250;
 /** the stair is asked for within this many metres */
 export const STAIR_RANGE_M = 4;
 /** the dream's light: deep in the night (cosmetic; the generated tables have no time slots) */
@@ -183,6 +190,9 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   /** player uuid → where they stood in the world (presence zoneId) */
   private readonly worldZone = new Map<string, string>();
   private readonly emoteSetAt = new Map<string, number>();
+  /** talking to other players: per member, the ids they blocked or were blocked by (crew chat between them is hidden) */
+  private readonly blockPeers = new Map<string, Set<string>>();
+  private readonly onBlocksCb = (m: BlocksPush): void => this.onBlocks(m);
   private dirty = false;
   private finishing = false;
   private createdAt = 0;
@@ -209,7 +219,9 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   override async onCreate(options: DreamCreateOptions): Promise<void> {
     const deps = this.deps;
     if (options?.ticket !== deps.ticket || typeof options.runId !== 'string' || typeof options.code !== 'string' || options.leader === undefined) throw new ServerError(403, 'noTicket');
-    this.test = deps.env.NODE_ENV === 'test' && options.test !== undefined ? options.test : {};
+    // test create options (NODE_ENV=test only), else the dev shrink of env DREAMRIFT_DEV (never in production)
+    const dev = deps.env.NODE_ENV !== 'production' && deps.env.DREAMRIFT_DEV !== undefined ? parseDreamDev(deps.env.DREAMRIFT_DEV, (id) => deps.content.species(id)) : {};
+    this.test = deps.env.NODE_ENV === 'test' && options.test !== undefined ? options.test : dev;
     const { day, floors } = dreamGround(options.dayKey, this.test);
     this.ground = floors;
     this.bossOf = { species: this.test.bossSpecies ?? day.boss.species, level: this.test.bossLevel ?? day.boss.level };
@@ -257,6 +269,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     for (const type of Object.keys(CLIENT_MESSAGES) as ClientMessageType[]) this.onMessage(type, (client: DreamClient, payload: unknown) => this.dispatch(client, type, payload));
     // anything else means nothing here (no kick: a client may flush a world message on arrival)
     this.onMessage('*', () => undefined);
+    await this.presence.subscribe(BLOCKS_TOPIC, this.onBlocksCb);
     this.clock.setInterval(() => this.tick(), DREAM_TICK_MS);
   }
 
@@ -289,6 +302,10 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       const r = this.run.join({ playerId, name: auth.username, body: auth.body });
       if (r === 'full' || r === 'started') throw new ServerError(409, r);
     }
+    // present at once: a `begin` racing this join waits for the newcomer (notReady) instead of dropping them
+    this.run.setPresent(playerId, true);
+    // counted now, so every leave (the race below included) has its enter
+    if (auth.ip !== null) deps.presenceStore.ipEnter(auth.ip);
     // a second socket of the same player (a reload's rejoin) takes the seat over
     for (const other of this.clients) {
       if (other === client || other.userData?.playerId !== playerId) continue;
@@ -315,11 +332,18 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     };
     // presence: this room, `dream`, and the world zone the player stood in (where they return afterwards)
     const prev = await deps.presenceMirror.lookup(playerId);
+    // dropped from the crew while this join awaited (it left, or the run began without it): no avatar, no presence
+    if (this.run.member(playerId) === undefined || this.run.member(playerId)!.left) {
+      client.userData.replaced = true;
+      if (this.owner.get(playerId) === client.sessionId) this.owner.delete(playerId);
+      client.leave(CLOSE_CODES.consented);
+      return;
+    }
     const zoneId = this.worldZone.get(playerId) ?? (prev !== null && prev.dream !== true && prev.arena !== true ? prev.zoneId : auth.zoneId);
     this.worldZone.set(playerId, zoneId);
     deps.presenceMirror.enter(playerId, { roomId: this.roomId, zoneId: zoneId as ZoneId, shard: 0, battleId: client.userData.battleId, tradeId: null, since: now, dream: true });
-    if (auth.ip !== null) deps.presenceStore.ipEnter(auth.ip);
     this.subscribePlayer(playerId);
+    if (!this.blockPeers.has(playerId)) void this.loadBlockPeers(playerId);
 
     // the avatar: kept on a rejoin (a new client counts input seqs from 1), else at the floor's spawn
     let ps = this.state.players.get(playerId);
@@ -362,7 +386,13 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
 
   override onReconnect(client: DreamClient): void {
     const ud = client.userData;
-    if (ud === undefined || ud.replaced) return;
+    if (ud === undefined) return;
+    // a rejoin took the seat while this socket was away: it may not act beside the new one
+    if (ud.replaced || this.owner.get(ud.playerId) !== client.sessionId) {
+      ud.replaced = true;
+      client.leave(CLOSE_CODES.replaced);
+      return;
+    }
     // dropped from the crew while away (the run began without them): nothing to come back to
     if (this.run.member(ud.playerId) === undefined) {
       client.leave(CLOSE_CODES.consented);
@@ -417,6 +447,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     this.raid?.close(this.now());
     this.raid = null;
     for (const id of [...this.subs.keys()]) this.unsubscribePlayer(id);
+    this.presence.unsubscribe(BLOCKS_TOPIC, this.onBlocksCb);
     if (this.run !== undefined) void this.dropCode().catch(() => undefined);
   }
 
@@ -432,6 +463,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       crew: this.run.crew.length,
       members: this.run.crew.filter((m) => !m.left).map((m) => m.playerId),
       leaderName: leader?.name ?? '',
+      zoneId: this.run.plan.zoneId,
     };
   }
 
@@ -658,13 +690,36 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     this.emoteSetAt.set(ps.id, this.now());
   }
 
-  /** Crew chat: every member hears it (the crew is the whole room). */
+  /** Crew chat, moderated as the zone's (sanitise → censor); a block in either direction hides it between the two. */
   private onChat(client: DreamClient, m: ClientPayload<'chat'>): void {
     const ps = this.state.players.get(client.userData!.playerId);
     if (ps === undefined) return;
-    const text = m.text.trim().slice(0, 200);
-    if (text.length === 0) return;
-    for (const mem of this.run.crew) this.sendTo(mem.playerId, { type: 'chat', id: ps.id, name: ps.name, text });
+    const clean = sanitizeChat(m.text);
+    if (clean === null) return;
+    const msg: ServerMessage = { type: 'chat', id: ps.id, name: ps.name, text: censor(clean) };
+    for (const mem of this.run.crew) if (!this.blockedBetween(ps.id, mem.playerId)) this.sendTo(mem.playerId, msg);
+  }
+
+  private async loadBlockPeers(playerId: string): Promise<void> {
+    try {
+      const ids = await this.deps.repos.db.transaction((tx) => this.deps.repos.social.blockPeers(tx, playerId));
+      this.blockPeers.set(playerId, new Set(ids));
+    } catch (e) {
+      this.deps.log.warn({ err: e, playerId }, 'block list load failed');
+    }
+  }
+
+  private onBlocks(m: BlocksPush): void {
+    for (const [a, b] of [[m.blockerId, m.blockedId], [m.blockedId, m.blockerId]] as const) {
+      const set = this.blockPeers.get(a);
+      if (set === undefined) continue;
+      if (m.on) set.add(b);
+      else set.delete(b);
+    }
+  }
+
+  private blockedBetween(a: string, b: string): boolean {
+    return this.blockPeers.get(a)?.has(b) === true || this.blockPeers.get(b)?.has(a) === true;
   }
 
   /** Walking in the floor's tall grass rolls a wild encounter (Hush Lantern halves the rate). */
@@ -886,7 +941,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   /** Opens the Deep's raid (again, with the boss as a lost raid left it, when `carry` is given). */
   private openRaid(now: number, carry: Battler | null): void {
     const g = this.floorGround;
-    const crew = this.run.inRun().length;
+    // the boss grows with the members who can still fight it (a woken member only watches)
+    const crew = this.run.crew.filter((m) => this.run.living(m)).length;
     const hotspot: RaidHotspot = {
       id: `dream:${this.run.runId}`,
       zoneId: g.zone.id,
@@ -897,7 +953,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       window: { utcHour: 0, minutes: 0 },
     };
     this.raidSerial += 1;
-    const session = new RaidSession(hotspot, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[g.zone.biome], undefined, { catchWindow: false });
+    const session = new RaidSession(hotspot, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[g.zone.biome], undefined, { catchWindow: false, lateJoin: true });
     if (carry !== null) session.bossBattler = carry;
     this.raid = new RaidRunner(session, {
       repos: this.deps.repos,
@@ -906,6 +962,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       log: this.deps.log.child({ roomId: this.roomId, dream: this.run.runId, raidId: session.id }),
       zone: g.zone,
       noRewards: true,
+      // the fight waits for the crew: every standing member here joins and readies (or the lobby timer runs out)
+      awaiting: () => this.run.crew.filter((m) => m.present && this.run.living(m)).map((m) => m.playerId),
       host: {
         send: (playerId, msg) => this.sendTo(playerId, msg),
         setFighting: (playerId, raidId) => this.setRaidFighting(playerId, raidId),
@@ -1000,15 +1058,13 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   }
 
   /** Every participant's copies as their private raid battle left them (after each round and at the end). */
-  private syncRaidCopies(now: number): void {
+  private syncRaidCopies(now: number, bossFell = false): void {
     const raid = this.raid;
     if (raid === null || raid.session.phase === 0) return;
-    let ended = false;
-    for (const p of raid.session.participants.values()) {
-      const after = p.state.sides[0].party.map((b) => persistableAfterBattle(b.creature));
-      ended = this.run.updateCopies(p.playerId, after, now) || ended;
-      this.setLead(p.playerId);
-    }
+    const parts = [...raid.session.participants.values()].map((p) => ({ playerId: p.playerId, after: p.state.sides[0].party.map((b) => persistableAfterBattle(b.creature)) }));
+    // the boss's fall first: a crew whose last copy fell in the round that felled it has still cleared the dream
+    const ended = this.run.raidUpdate(parts, bossFell && this.run.phase === 'deep', now);
+    for (const p of parts) this.setLead(p.playerId);
     this.dirty = true;
     if (ended) void this.finishRun();
   }
@@ -1020,12 +1076,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     const seen = `${s.phase}:${s.round}`;
     if (seen !== this.raidSeen) {
       this.raidSeen = seen;
-      this.syncRaidCopies(now);
-      if (s.phase === 4 && s.bossBattler.creature.hp <= 0 && this.run.phase === 'deep') {
-        this.run.clear(now);
-        void this.finishRun();
-        return;
-      }
+      this.syncRaidCopies(now, s.phase === 4 && s.bossBattler.creature.hp <= 0);
+      if (this.run.phase === 'ended') return;
     }
     // a raid every fighter lost: while a member still stands, the boss waits for them as it was
     if (raid.finished(now) && this.run.phase === 'deep' && s.bossBattler.creature.hp > 0) {
@@ -1115,7 +1167,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   private async writeRun(): Promise<void> {
     const deps = this.deps;
     const now = this.now();
-    for (const m of this.run.crew) await this.battles.forfeitIfActive(m.playerId, 'kicked').catch(() => undefined);
+    // a battle still open (the dream faded, the crew left) ends as a draw with a battleEnd, so the client closes it
+    for (const m of this.run.crew) this.battles.voidFor(m.playerId);
     if (this.raid !== null) {
       this.raid.close(now);
       this.mirrorRaid(now);
@@ -1123,14 +1176,22 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     await this.setMetadata(this.meta()).catch(() => undefined);
     const outcome = this.run.outcome();
     if (outcome !== null) {
-      try {
-        const results = await this.writeEnd(outcome, now);
+      // the end transaction, tried again on a fault (the run row is new each try; rewards are keyed per player/day/depth)
+      let results: Awaited<ReturnType<DreamriftRoom['writeEnd']>> | null = null;
+      for (let attempt = 0; attempt < DREAM_END_ATTEMPTS && results === null; attempt++) {
+        try {
+          results = await this.writeEnd(outcome, now);
+        } catch (e) {
+          deps.log.error({ err: e, runId: this.run.runId, attempt }, 'dream end transaction failed');
+          if (attempt + 1 < DREAM_END_ATTEMPTS) await new Promise((r) => setTimeout(r, DREAM_END_BACKOFF_MS * (attempt + 1)));
+        }
+      }
+      if (results !== null) {
         for (const [pid, r] of results) {
           this.run.setResult(pid, r.result);
           for (const m of r.messages) this.sendTo(pid, m);
         }
-      } catch (e) {
-        deps.log.error({ err: e, runId: this.run.runId }, 'dream end transaction failed');
+      } else {
         for (const m of this.run.crew) this.run.setResult(m.playerId, { reason: outcome.reason, depth: outcome.depth, cleared: outcome.cleared, timeMs: outcome.timeMs, rank: null, rewards: null });
       }
     }
@@ -1160,7 +1221,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
           cleared: outcome.cleared,
           timeMs: outcome.timeMs,
           reason: outcome.reason,
-          members: [...run.crew].sort((a, b) => Number(b.playerId === (run.founderId ?? run.leaderId)) - Number(a.playerId === (run.founderId ?? run.leaderId))).map((m) => ({ playerId: m.playerId, name: m.name })),
+          members: [...run.crew].sort((a, b) => Number(b.playerId === (run.founderId ?? run.leaderId)) - Number(a.playerId === (run.founderId ?? run.leaderId))).map((m) => ({ playerId: m.playerId, name: m.name, left: m.left })),
         },
         now,
       );

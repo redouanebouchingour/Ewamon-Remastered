@@ -1,0 +1,1 @@
+ALTER TABLE "dreamrift_members" ADD COLUMN "left" boolean DEFAULT false NOT NULL;

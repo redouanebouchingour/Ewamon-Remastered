@@ -98,7 +98,7 @@ export function registerDreamriftRoutes(app: FastifyInstance, deps: RestDeps): v
     await requireFree(id, m);
     const opened = await lobby.open({ playerId: id, name: m.row.username, body: m.row.body, dayKey: dreamDayKey(clock()) });
     if (opened === null) throw new HttpError(503, 'dreamUnavailable');
-    return out(deps, DreamriftSeatRes, { seat: { ...opened.seat }, code: opened.code });
+    return out(deps, DreamriftSeatRes, { seat: { ...opened.seat }, code: opened.code, ...(opened.zoneId !== '' ? { zoneId: opened.zoneId } : {}) });
   });
 
   /** A seat in a gathering crew, by its code (a member of it gets a fresh seat). */
@@ -111,7 +111,7 @@ export function registerDreamriftRoutes(app: FastifyInstance, deps: RestDeps): v
     await requireFree(id, m, mine !== null && mine.code === code ? mine.roomId : null);
     const r = await lobby.join(id, code);
     if (!r.ok) throw refuse(r.refusal);
-    return out(deps, DreamriftSeatRes, { seat: { ...r.seat }, code: r.code });
+    return out(deps, DreamriftSeatRes, { seat: { ...r.seat }, code: r.code, ...(r.zoneId !== '' ? { zoneId: r.zoneId } : {}) });
   });
 
   /** A reload: a fresh seat in the live dream room holding this player (409 noRun when none). */
@@ -119,7 +119,7 @@ export function registerDreamriftRoutes(app: FastifyInstance, deps: RestDeps): v
     requireOn();
     const r = await lobby.rejoin(req.user.sub);
     if (r === null) throw refuse('noRun');
-    return out(deps, DreamriftSeatRes, { seat: { ...r.seat }, code: r.code });
+    return out(deps, DreamriftSeatRes, { seat: { ...r.seat }, code: r.code, ...(r.zoneId !== '' ? { zoneId: r.zoneId } : {}) });
   });
 
   /** A day's board (default today), top 50, and this player's best placed run that day. */

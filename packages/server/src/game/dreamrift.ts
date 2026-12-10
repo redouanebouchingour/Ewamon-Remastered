@@ -20,9 +20,9 @@ export const DREAM_LUCID_FLAG = 'dreamrift:lucid';
 export const DREAM_DEEP_SLEEPER_FLAG = 'dreamrift:deep_sleeper';
 /** `ach_deep_sleeper`: clears on this many different days. */
 export const DREAM_DEEP_SLEEPER_DAYS = 7;
-/** The raid boss's hp: `2 + 1.5 × crew size` times its own. */
-export function dreamBossHpMultiplier(crew: number): number {
-  return 2 + 1.5 * Math.max(1, crew);
+/** The raid boss's hp: its own × (1 + 1.25 × the members still standing when it opens) (content `DREAMRIFT`). */
+export function dreamBossHpMultiplier(fighters: number): number {
+  return DREAMRIFT.bossHpBase + DREAMRIFT.bossHpPerFighter * Math.max(1, fighters);
 }
 
 /** What a run of `depth` pays a member who was not yet paid for `fresh` depths today. */
@@ -62,6 +62,36 @@ export interface DreamTestOptions {
   readonly lingerMs?: number;
   /** the room's rng seed (battles, the raid, the grass) instead of `dreamrift:<runId>` */
   readonly seed?: string;
+}
+
+/** `DREAMRIFT_DEV=short`: a run a tester walks through in a few minutes. */
+export const DREAM_DEV_SHORT: DreamTestOptions = Object.freeze({ echoesPerFloor: 1, echoLevel: 5, bossLevel: 20, bossHpMultiplier: 2, descendMs: 1_000 });
+
+const DEV_NUMBERS = ['echoesPerFloor', 'echoLevel', 'bossLevel', 'bossHpMultiplier', 'descendMs', 'encounterRate', 'maxRunMs', 'lingerMs'] as const;
+
+/**
+ * Env `DREAMRIFT_DEV` (dev only): `short` and / or `key=value` pairs, comma-separated, into `DreamTestOptions`. Unknown
+ * keys and values that are not finite non-negative numbers (or, for bossSpecies, a species id) throw: a typo must not
+ * silently leave a QA server unshrunk.
+ */
+export function parseDreamDev(raw: string, species: (id: string) => unknown): DreamTestOptions {
+  let out: Record<string, number | string> = {};
+  for (const part of raw.split(',').map((p) => p.trim()).filter((p) => p.length > 0)) {
+    if (part === 'short') {
+      out = { ...out, ...DREAM_DEV_SHORT };
+      continue;
+    }
+    const [key, value] = part.split('=').map((x) => x.trim());
+    if (key === 'bossSpecies' && value !== undefined && value.length > 0) {
+      species(value);
+      out[key] = value;
+      continue;
+    }
+    const n = Number(value);
+    if (!(DEV_NUMBERS as readonly string[]).includes(key ?? '') || value === undefined || !Number.isFinite(n) || n < 0) throw new Error(`DREAMRIFT_DEV: bad '${part}'`);
+    out[key!] = n;
+  }
+  return out as DreamTestOptions;
 }
 
 /** One floor's ground and battles, as the room needs them. */

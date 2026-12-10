@@ -1664,3 +1664,61 @@ Brief: `.design/dreamrift.md` §2 and §4; wire contract: protocol `dreamrift.ts
   `dreamrift.end` audits ("I went 2 strata down into the Dreamrift." / "I cleared the Dreamrift in 12:04.").
 - Env `DREAMRIFT=on|off` (default on, on in testEnv): off = the room type is not defined and every /dreamrift route
   answers 404.
+
+## 2026-12-10 The Dreamrift: balance, dev shrink, review fixes
+
+**Balance.** A headless simulation, `game/dreamriftSim.ts` (CLI `pnpm --filter @ewa/server dream:sim [--days 40]
+[--reps 5] [--grass 2] [--geometry]`; pinned loosely by `test/dreamrift-balance.test.ts`), plays whole runs from the real
+pieces: content `dreamriftDay` (the floor plan from the day alone: no heightfield), `DreamRun`, the sides `startDream`
+builds (now the pure `dreamSides` in battleSession.ts, used by both), core battles with the player side on
+`chooseNpcAction` (its own rng, as the daily's reference player), the foe by core, and the real `RaidSession` for the Deep.
+Documented route per member per stratum: half the wild fights, the echoes (the healthiest standing member first; a lost
+echo is open for the next), the first cache after the first echo won and the second after the second, the other half of
+the wild fights, the relic offer answered with its run relic if any (else the first; a held one on the first standing
+copy). Wild fights: 2 per member per stratum (`--geometry`: the strata's grass lies beside the roads: walking them meets
+0.24 at ±2 m of the centreline, 2.24 at ±4 m). Before → after (40 days × 5, AI play):
+
+| profile × crew | stratum I | stratum II | the Deep | cleared |
+|---|---|---|---|---|
+| strong × 1 | 9 → 95 % | 0 → 86 % | 0 → 68 % | 0 → 34 % |
+| weak × 1 | 8 → 94 % | 1 → 77 % | 1 → 54 % | 1 → 27 % |
+| strong × 2 | 43 → 100 % | 1 → 97 % | 0 → 89 % | 0 → 57 % |
+| strong × 4 | 87 → 100 % | 14 → 100 % | 2 → 99 % | 0 → 87 % |
+
+Rules (`DreamRules`, defaults from content `DREAMRIFT` and the Second Wind relic): `echoGiveBack` 1 (after an echo win
+each of the winner's copies regains the hp that battle took; one that fell stands again, its status cured),
+`descentFloor` 0.5 (each descent brings every copy of a living member, a fallen one too, to ≥ half its max hp; Second
+Wind's floor is 1), content's echo teams 1 / 2 / 2 and bands [40, 42] / [42, 44] / [44, 46], the Deep's boss hp ×
+(1 + 1.25 × members still standing when it opens: a woken member no longer counts). Tried and dropped: healing a share of
+the standing copies after an echo win or a descent (stratum I solo 10 → 22 %: an even fight costs a copy and fallen
+copies stayed down). `DreamRunOptions.rules` lets the simulation vary every number.
+
+**Dev shrink.** Env `DREAMRIFT_DEV` (ignored when NODE_ENV=production, unset by default) shrinks every dream room for live
+QA: `short` (one level-5 echo a stratum, a level-20 boss at ×2 hp, a 1 s descent) and / or `key=value` pairs,
+comma-separated, over `DreamTestOptions` (echoesPerFloor, echoLevel, bossLevel, bossHpMultiplier, bossSpecies, descendMs,
+encounterRate, maxRunMs, lingerMs), e.g. `DREAMRIFT_DEV=short,encounterRate=0.3 node scripts/dev-alt.mjs server`. A typo
+fails the boot (`parseDreamDev`); the boot logs the options in force. Test create options still win under NODE_ENV=test.
+
+**Review fixes** (an independent read of the committed code):
+1. The Deep's round that fells the boss is a clear even if the crew's last copy fell in it: `DreamRun.raidUpdate` counts
+   the fall (`clear`) before the copies.
+2. Members who left are recorded `left` (persist migration 0031); persist filters them from bestOf, clearDays and the
+   leaderboard. The board row still lists their name (they were in the crew).
+3. A battle still open when the run ends (a fade, the crew leaving) ends first with `battleEnd { winner: 'draw' }`
+   (`BattleCoordinator.voidFor`), then the final `dreamState`.
+4. The Deep's lobby waits for every standing member in the room before an early start (`RaidRunner` `awaiting`,
+   `RaidSession.tick(now, awaiting)`; the 90 s timer still starts it with one ready); `RaidSession` `lateJoin` lets a
+   standing member join a running fight (ready at once; `joinWith` sets them fighting and sends their battle).
+5. Crew chat goes through `sanitizeChat` / `censor`; block peers load at join and follow `BLOCKS_TOPIC`.
+6. A crew-wide effect (a cache, Kinship) reaching a member who fights is queued and lands on top of the battle's result
+   (`endBattle`; a raid participant at the first `updateCopies` after they stop fighting), if they still stand.
+7. A socket that reconnects after a rejoin took its seat is closed (`replaced`). No automated test: it needs an SDK
+   reconnection racing a rejoin.
+8. A run that did not clear is timed to the moment it reached its deepest floor (`DreamRun` keeps each floor's reach
+   time); a clear keeps the clear's time; depth 0 keeps its end (it never places).
+9. The end transaction is tried up to 3 times (250 / 500 ms apart); rewards stay once each through their PK.
+10. A member counts as present from the first moment of their join (a racing `begin` is refused `notReady`), and a join
+    that finds its member gone after its awaits leaves (`consented`) without an avatar or presence. No automated test
+    (a race between two awaits).
+11. Open / join / rejoin answer `zoneId` (the room's current floor, from its metadata); the client's 4 s fallback and its
+    entry cover use it instead of today's first floor (client `setDreamSeatZone` / `dreamSeatZone`).

@@ -26,7 +26,7 @@ The Holder is never shown or named (bible §9.4).
 - **Picks**: each member brings 3 creatures (`DREAMRIFT.picks = 3`) as copies at exactly level 50
   (`atLevel(c, 50)`, synthetic ids `dream:<creatureId>`, never written back). Unlike the tower and the arena, a copy
   is healed **once**, at the start of the run: hp, pp and status carry from battle to battle (attrition) and are
-  restored only by caches, relics and descents. No bag items in battle (`noItem`); the Majin / Tenjin bands still come
+  restored only by caches, relics, beaten echoes and descents (balance, below). No bag items in battle (`noItem`); the Majin / Tenjin bands still come
   from the inventory, as in the arena.
 - **Floors** 0, 1, 2 are strata; floor 3 is the Deep. Each floor is a generated story-kind zone (200 m). Floors 0–2:
   - **3 echoes** (trainers). An echo is shared by the crew: whoever reaches it first fights it; while one member
@@ -69,7 +69,7 @@ interface DreamFloor {
   index: 0 | 1 | 2 | 3; zoneId: ZoneId; deep: boolean;
   source: ZoneId | null;                                      // the zone being dreamt (null for the Deep)
   name: string;                                               // "Stratum I: the dream of Saltmourn" / "The Deep"
-  levels: readonly [number, number];                          // wild band: [46,48] [48,50] [50,52]; Deep [55,55]
+  levels: readonly [number, number];                          // wild band: [40,42] [42,44] [44,46]; Deep [55,55]
   pool: readonly string[];                                    // wild species (evolved for the band)
   echoes: readonly TrainerDef[];                              // 3 (none in the Deep)
   relics: readonly string[];                                  // 3 relic ids offered when the stair opens (none in the Deep)
@@ -82,7 +82,7 @@ interface DreamFloor {
 - **Pool**: the source table's land species. Each is evolved along level evolutions while the band's low level is past
   its `evolvesAt` (first branch of a split). At most 12 distinct.
 - **Echoes**: named "Echo of <name>" after the source's trainers (and its gym leader when the source is a town with a
-  gym: the third echo), wearing their `look`, with 2, 3 and 3 creatures from that trainer's team species (else the
+  gym: the third echo), wearing their `look`, with 1, 2 and 2 creatures from that trainer's team species (else the
   pool), evolved for the floor's band, at its high level. A source trainer with `bands` keeps them. Lines from a small
   bank of dream lines. `reward: 0`, `rematchDays: null`.
 - **Boss**: pool `DREAMRIFT_BOSSES` = every species with a Majin battle form (zenryu and hyoryu are the legendaries;
@@ -135,7 +135,7 @@ chosen creature's copy (it replaces that copy's held item for the run). Run reli
 | `dream_old_grudge` | Old Grudge | held | onSuperEffectiveHit atk +2 |
 | `dream_spring` | Dream Spring | run | after each battle you win, your creatures heal 15 % of max hp |
 | `dream_hush_lantern` | Hush Lantern | run | the grass stirs half as often for you |
-| `dream_second_wind` | Second Wind | run | on each descent, one fainted creature wakes at 50 % hp |
+| `dream_second_wind` | Second Wind | run | on each descent, your creatures come back to full hp, not half |
 | `dream_deep_breath` | Deep Breath | run | on each descent, every creature's pp is restored and status cured |
 | `dream_kinship` | Kinship | run | when a crewmate beats an echo, your creatures heal 10 % |
 
@@ -157,7 +157,7 @@ The fuzz digests do not move: core is not touched, and the fuzz draws held items
   echoes, `wild` for grass (flee ok, no catch), `noExp`, no rewards, no flags, no dex seen, no honor, no inventory
   items. Its end hands the copies' final hp / pp / status back to the run.
 - The Deep: a `RaidSession` on a synthetic hotspot (`dream:<runId>`, the floor's boss point, boss level 55,
-  `hpMultiplier = 2 + 1.5 × crew size`), participants' parties = their run copies; no catch window; no creature row
+  `hpMultiplier = 1 + 1.25 × members still standing`), participants' parties = their run copies; no catch window; no creature row
   writes; rewards are the run's. The Majin form must persist on the shared boss (write back the whole battler, not
   only hp) – a test proves it.
 - REST (`rest/routes/dreamrift.ts`): `GET /dreamrift` (today, unlock, my best today, the board top 20, a live run
@@ -188,3 +188,28 @@ The fuzz digests do not move: core is not touched, and the fuzz draws held items
   countdown; beaten echoes fade out; taken caches vanish; the results card (depth, time, rank today, rewards) with
   Back to world.
 - The look: the floor renders `thinning` with a dream grade (night-ish time of day, mist), the Deep darker.
+
+## 6. Balance (2026-12-10)
+
+The first build was near impossible alone: a stratum was eight echo creatures at 48 to 52 plus the grass against three
+copies at 50 healed only by caches and relics (a scripted player with three legendaries woke on stratum I). The server's
+simulation (`packages/server/src/game/dreamriftSim.ts`, `pnpm --filter @ewa/server dream:sim`) plays whole runs from the
+real pieces with core's trainer AI on the player side (weaker than a careful player, so the targets are generous):
+
+| run | stratum I | the Deep | cleared |
+|---|---|---|---|
+| strong solo, before | 9 % | 0 % | 0 % |
+| strong solo, after | 95 % | 68 % | 34 % |
+| weak solo, after | 94 % | 54 % | 27 % |
+| strong crew of four, after | 100 % | 99 % | 87 % |
+
+The rules chosen (content `DREAMRIFT`, `DREAM_FLOOR_LEVELS`, echo team sizes):
+- **An echo, beaten, gives back what it took** (`echoGiveBack` 1): the winner's copies regain the hp that battle took;
+  a copy that fell in it stands again. A lost echo and the grass give nothing back. A share of max hp healed only the
+  standing copies and moved nothing (an even fight costs a copy).
+- **The dream shifts** (`descentFloor` 0.5): each descent brings every copy of a member still standing, a fallen one
+  too, back to at least half its hp (a woken member stays woken). Second Wind now brings them to full; Deep Breath (pp and status) is unchanged.
+- **Echoes bring 1, 2 and 2 creatures**, and the strata's bands sit under the copies' level: [40, 42], [42, 44],
+  [44, 46] (echoes at the top of their band).
+- **The Deep's boss**: hp × (1 + 1.25 × the members still standing when it opens) (2.25 alone, 6 for four).
+

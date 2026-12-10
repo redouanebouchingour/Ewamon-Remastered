@@ -292,6 +292,29 @@ export function arenaTrainingTeam(seed: string, difficulty: ArenaDifficulty, siz
   return out;
 }
 
+/**
+ * The Dreamrift: both sides of a dream battle (`BattleCoordinator.startDream`, and the balance simulation in
+ * game/dreamriftSim.ts): the member's run copies (`player`, flee only in the grass, no catch, their bands) against an
+ * echo's team at its levels with its authored bands (`npc`), or one wild creature (`wild`). Null without a standing copy.
+ */
+export function dreamSides(
+  playerId: string,
+  party: readonly CreatureInstance[],
+  foe: { readonly kind: 'echo'; readonly trainer: TrainerDef } | { readonly kind: 'grass'; readonly creature: CreatureInstance },
+  bands: readonly BandKind[],
+  content: ContentIndex,
+): [Omit<Side, 'mustSwitch' | 'consumedItems'>, Omit<Side, 'mustSwitch' | 'consumedItems'>] | null {
+  const battlers = party.slice(0, 6).map((c) => projectBattler(toInstance(c), content));
+  const active = battlers.findIndex((b) => b.creature.hp > 0);
+  if (active === -1) return null;
+  const wild = foe.kind === 'grass';
+  const side0: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'player', party: battlers, active, trainerId: playerId, canFlee: wild, canCatch: false, ...(bands.length > 0 ? { bands: [...bands] } : {}) };
+  if (foe.kind === 'grass') return [side0, { kind: 'wild', party: [projectBattler(foe.creature, content)], active: 0, trainerId: null, canFlee: false, canCatch: false }];
+  const t = foe.trainer;
+  const team = t.team.map((m, i) => withSyntheticId(newCreature(content, m.species, m.level), `npc:${t.id}:${i}`));
+  return [side0, { kind: 'npc', party: team.map((c) => projectBattler(c, content)), active: 0, trainerId: t.id, canFlee: false, canCatch: false, ...(t.bands !== undefined && t.bands.length > 0 ? { bands: t.bands } : {}) }];
+}
+
 /** Arena PvP: the party as it fights — the first six, each at `level` (null = own), fully healed, synthetic `arena:` ids. */
 export function arenaCopies(party: readonly CreatureInstance[], level: number | null, content: ContentIndex): CreatureInstance[] {
   // a fallen creature (challenge modes) never fights again, not even as a healed copy
@@ -874,22 +897,11 @@ export class BattleCoordinator {
     o: { readonly runId: string; readonly bands: readonly BandKind[]; readonly at: BattleAt },
   ): StartResult {
     if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
-    const content = this.deps.content;
-    const battlers = party.slice(0, 6).map((c) => projectBattler(toInstance(c), content));
-    const active = battlers.findIndex((b) => b.creature.hp > 0);
-    if (active === -1) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
+    const sides = dreamSides(p.playerId, party, foe, o.bands, this.deps.content);
+    if (sides === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
+    const [side0, side1] = sides;
     const wild = foe.kind === 'grass';
-    const side0: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'player', party: battlers, active, trainerId: p.playerId, canFlee: wild, canCatch: false, ...(o.bands.length > 0 ? { bands: [...o.bands] } : {}) };
-    let side1: Omit<Side, 'mustSwitch' | 'consumedItems'>;
-    let npc: BattleSession['npc'] = null;
-    if (foe.kind === 'echo') {
-      const t = foe.trainer;
-      const team = t.team.map((m, i) => withSyntheticId(newCreature(content, m.species, m.level), `npc:${t.id}:${i}`));
-      side1 = { kind: 'npc', party: team.map((c) => projectBattler(c, content)), active: 0, trainerId: t.id, canFlee: false, canCatch: false, ...(t.bands !== undefined && t.bands.length > 0 ? { bands: t.bands } : {}) };
-      npc = { trainerId: t.id, reward: 0, leagueId: null };
-    } else {
-      side1 = { kind: 'wild', party: [projectBattler(foe.creature, content)], active: 0, trainerId: null, canFlee: false, canCatch: false };
-    }
+    const npc: BattleSession['npc'] = foe.kind === 'echo' ? { trainerId: foe.trainer.id, reward: 0, leagueId: null } : null;
     const { session } = this.open(
       {
         id: randomUUID(),
@@ -1942,6 +1954,12 @@ export class BattleCoordinator {
       this.deps.host.send(seat.playerId, { type: 'battleEnd', battleId: session.id, outcome: { winner: 'draw' }, rewards: { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null } });
     }
     this.deps.host.onEnd(session, 'void');
+  }
+
+  /** Ends `playerId`'s battle now as a void draw: `battleEnd { winner: 'draw' }`, nothing written (the Dreamrift's end). */
+  voidFor(playerId: string): void {
+    const session = this.ofPlayer(playerId);
+    if (session !== null) this.voidBattle(session);
   }
 
   /**

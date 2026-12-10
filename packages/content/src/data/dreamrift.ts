@@ -19,8 +19,8 @@ export type DreamRunEffect =
   | { readonly kind: 'healAfterWin'; readonly fraction: number }
   /** the grass stirs `mul` as often for the holder */
   | { readonly kind: 'grassRate'; readonly mul: number }
-  /** on each descent, `count` fainted creature(s) wake at `fraction` of max hp */
-  | { readonly kind: 'reviveOnDescent'; readonly count: number; readonly fraction: number }
+  /** on each descent, every creature (a fallen one too) comes back to at least `fraction` of max hp (the descent alone: DREAMRIFT.descentFloor) */
+  | { readonly kind: 'descentFloor'; readonly fraction: number }
   /** on each descent, every creature's pp is restored and its status cured */
   | { readonly kind: 'restoreOnDescent' }
   /** when a crewmate beats an echo, the holder's creatures heal `fraction` of max hp */
@@ -87,7 +87,7 @@ export const DREAM_RELICS: readonly DreamRelicDef[] = [
   heldRelic(DREAM_OLD_GRUDGE),
   { id: 'dream_spring', name: 'Dream Spring', kind: 'run', description: 'After each battle you win, your creatures heal 15% of their max HP.', effect: { kind: 'healAfterWin', fraction: 0.15 } },
   { id: 'dream_hush_lantern', name: 'Hush Lantern', kind: 'run', description: 'The grass stirs half as often for you.', effect: { kind: 'grassRate', mul: 0.5 } },
-  { id: 'dream_second_wind', name: 'Second Wind', kind: 'run', description: 'On each descent, one fainted creature wakes at 50% HP.', effect: { kind: 'reviveOnDescent', count: 1, fraction: 0.5 } },
+  { id: 'dream_second_wind', name: 'Second Wind', kind: 'run', description: 'On each descent, your creatures come back to full HP, not half.', effect: { kind: 'descentFloor', fraction: 1 } },
   { id: 'dream_deep_breath', name: 'Deep Breath', kind: 'run', description: "On each descent, every creature's PP is restored and its status cured.", effect: { kind: 'restoreOnDescent' } },
   { id: 'dream_kinship', name: 'Kinship', kind: 'run', description: 'When a crewmate beats an echo, your creatures heal 10% of their max HP.', effect: { kind: 'healOnCrewEcho', fraction: 0.1 } },
 ];
