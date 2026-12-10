@@ -130,6 +130,15 @@ With soft alpha the bottom rung was 47.3 MB, over budget; the spec's 32 MB estim
 
 2026-12-09: with the thunder-drum oni line (`dondon`, `thundrum`, `raikoni` and `raikoni_majin`, `species.js`; pixel art snapped from one Nano Banana 3 sheet, `.design/imagegen/PIXEL-STYLE.md`) the build is 208 entries / 416 sprites, **107 atlases**, **55.67 MB** (55 674 391 B, top rung, albedo q88 / normal q92), 0 actionable flags, no duplicates; all 105 existing atlases kept, `a-105` and `a-106` added (tide_route now binds 8). At the top rung the set was 0.10 MB over 53 MiB; the user chose to raise the ceiling to 54 MiB over dropping every sprite to q85. `raikoni_majin` ships as a still, so the anim set is unchanged (74.60 MB). Raikoni and its form sit on 136 x 136 sources (127 to 129 art px tall).
 
+2026-12-10: `zenryu_majin(front)` and `zenryu_majin(back)` are new flipbooks made from two Gemini image-to-video clips of its stills (1280 x 720, 24 fps, 10 s, the still on flat magenta). The user picked them over the bone-rig loops, which are kept in `assets-src/imagegen/zenryu-majin-anim/rig-backup/`. Method (`assets-src/imagegen/zenryu-majin-anim/zenflip.py`, with the clips and their stills), per side:
+- **Loop:** picked by the seam difference among every-third-frame loops: front frames 140 to 215 (25 pages), back 61 to 127 (22 pages), 125 ms a page.
+- **Keying:** magenta keyed out (min(R, B) - G under 70, or luma under 80 so the dark outline stays). Only the body and pieces within 40 px of it are kept.
+- **Registration:** registered to the still by feet and body height, then a small overlap search (scale 1.74 front, 1.77 back).
+- **Colour:** matched to the still's body mean and spread, then snapped to a 256-colour palette from the still (224 body colours, 16 crimson, 16 cyan). The outer 6 px ring is re-inked with the still's outline navy. On the front, the still's crimson forehead sigil is pasted where a head-template match finds the head.
+- **Output:** a 1424² canvas (the still's 1024² frame at (200, 200)), so the back's tail swing and spikes are not clipped, with binary alpha.
+
+The pages are not the still, so `frame-select.json` shows front 15 and back 20: of the pages whose placement fits the union, the ones closest to the old stills. `a-098` re-encoded. The anim set is **74.08 MB** of 75.50 (was 74.60): the flipbooks went from 24 + 24 to 25 + 22 pages and encode smaller. It stays at q80 / q80. Static build **55.65 MB**.
+
 `packages/client/public/creatures/` after the 2026-10-06 build (`PIPELINE_VERSION` 6, `SPRITE_STAGE_VERSION` 4: atlases composed from the true-colour cache), with the 2026-09-25 build (`PIPELINE_VERSION` 5, composed from the palette cache) for comparison:
 
 | Item | 2026-10-06 (v6) | 2026-09-25 (v5) |

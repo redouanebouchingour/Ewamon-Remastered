@@ -25,7 +25,7 @@
     }
   ],
   "counts": {
-    "clipped": 78,
+    "clipped": 76,
     "coverage": 1,
     "multiframe": 56,
     "nonsquare": 53,
@@ -1890,7 +1890,6 @@
       "species": "zenryu_majin",
       "side": "back",
       "flags": [
-        "clipped",
         "multiframe"
       ],
       "source": "back/zenryu_majin(back).webp",
@@ -1900,7 +1899,6 @@
       "species": "zenryu_majin",
       "side": "front",
       "flags": [
-        "clipped",
         "multiframe"
       ],
       "source": "front/zenryu_majin(front).webp",
@@ -2037,12 +2035,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 55674391
+        "totalBytes": 55647675
       }
     ],
     "thumbs": {
       "count": 208,
-      "bytes": 1127334,
+      "bytes": 1127330,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 3,
@@ -2050,11 +2048,11 @@
         "q56/aq100/a8": 3,
         "q64/aq100/a8": 4,
         "q72/aq100/a8": 27,
-        "q80/aq100/a16": 106,
-        "q80/aq100/a8": 11,
+        "q80/aq100/a16": 107,
+        "q80/aq100/a8": 10,
         "q80/aq90": 48
       }
     }
   },
-  "totalBytes": 55674391
+  "totalBytes": 55647675
 }
