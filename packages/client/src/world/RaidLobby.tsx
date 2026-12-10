@@ -131,7 +131,7 @@ export function RaidLobby() {
         <div className={s.status}>
           <Pill tone={view.phase === 2 ? 'danger' : view.phase === 3 ? 'warn' : lobby ? 'info' : 'neutral'}>{phaseLabel(view.phase)}</Pill>
           <span className={s.countdown} data-testid="raidlobby-countdown">
-            {countdownLine(view.phase, view.ends)}
+            {inDream && lobby && view.ends <= 0 ? 'Starts when the crew is ready' : countdownLine(view.phase, view.ends)}
           </span>
         </div>
         <div className={s.hp}>

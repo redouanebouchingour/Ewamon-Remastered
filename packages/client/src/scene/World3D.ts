@@ -369,6 +369,12 @@ class World implements World3D {
   private readonly campViews: CampViews;
   /** the Dreamrift: beaten echoes fade, taken caches go, the stair's words (a dream floor only) */
   private readonly dream: DreamViews;
+  /**
+   * the Dreamrift: a descent is known (the run's snapshot named the next floor) and its floor is not built yet — the
+   * canvas keeps its last frame, so the server's move to the new spawn (a > 4 m snap) is never drawn on the old floor
+   * before the title card covers it, whichever of the two arrives first
+   */
+  private dreamFreeze = false;
   /** render's actor lift (a glide carries the avatar along its arc) */
   private liftActor: ((id: string, m: number) => void) | null = null;
   /** the jump key's cosmetic hop (local only; its lift rides the same channel as a glide's) */
@@ -642,6 +648,8 @@ class World implements World3D {
         undress: (x, z) => p3.stage.undressSpectator(x, z),
         targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
+        // a dream room has no spectating (its crewmates' rings are seen, not watched)
+        watchable: () => this.ws.kind !== 'dream',
       });
       // §20.5.6: every evolve path plays render's evolution sequence through this player (app/evolution.ts); rebuilt with
       // the renderer after a lost device (E6)
@@ -940,9 +948,10 @@ class World implements World3D {
         this.detachRoom();
         this.room = room;
         this.roomZone = zoneId;
+        this.dreamFreeze = floorChange;
         if (room === null || zoneId === null) return;
         if (floorChange) this.input.setEnabled(false);
-        this.attachRoom(room);
+        this.attachRoom(room, floorChange);
         if (this.ready) void this.enterZone(room, zoneId, undefined, floorChange);
       }),
     );
@@ -1076,7 +1085,12 @@ class World implements World3D {
     return (this.room?.state.shadow ?? 0) >= SHADOW_MAX ? new Set([...flags, HOLLOWED_FLAG]) : flags;
   }
 
-  private attachRoom(room: ZoneRoom): void {
+  /**
+   * `floorChange` (a Dreamrift descent): the room's state still holds the old floor's pose until the next patch moves
+   * the crew to the new spawn, so the avatar is not placed from it — the patch (or the built floor) places it, never a
+   * > 4 m snap counted as a rubber band.
+   */
+  private attachRoom(room: ZoneRoom, floorChange = false): void {
     const $ = getStateCallbacks(room);
     const state = room.state as ZoneState;
     const self = (): string => this.ws.selfId;
@@ -1087,7 +1101,7 @@ class World implements World3D {
       d.push($(p).listen('lead', () => this.followers?.setLead(key, p.lead, p.leadFlags)));
       d.push($(p).listen('leadFlags', () => this.followers?.setLead(key, p.lead, p.leadFlags)));
       if (key === self()) {
-        this.input.reconcile(p.x, p.z, p.angle, p.seq);
+        if (!floorChange) this.input.reconcile(p.x, p.z, p.angle, p.seq);
         d.push($(p).onChange(() => this.input.reconcile(p.x, p.z, p.angle, p.seq)));
         // a new character picked on the profile (POST /profile -> the room re-reads `body`): wear it at once, not on
         // the next zone load; spawn on a live id only rebinds the look (a first-person hide is re-applied per frame)
@@ -1320,12 +1334,14 @@ class World implements World3D {
     } catch (e) {
       console.error('zone load failed', e);
       toast('danger', `Could not build ${z.name}.`);
+      this.dreamFreeze = false;
       return;
     } finally {
       preload.release();
     }
     if (this.room !== room || (dreaming && this.roomZone !== zoneId)) return;
     this.zoneLoaded = true;
+    this.dreamFreeze = false;
     // the Dreamrift: the floor's own light and grade, its echoes / caches / stair as the run says; the title card lifts
     this.dream.onZone(dreaming ? z : null, dreaming ? useDreamStore.getState().view : null);
     if (dreaming) {
@@ -1359,7 +1375,10 @@ class World implements World3D {
     });
     this.input.setEnabled(useUiStore.getState().battle === null);
     this.battle.attach(this.battleView());
-    // Phase C1: a raid already open in this room (or opened while the zone built)
+    // Phase C1: a raid already open in this room (or opened while the zone built). The den is rebuilt: a raid that opened
+    // while the previous zone was still up got its den and prompt then, and the load's unload cleared that prompt (found
+    // live: the Deep's raid opens with the descent, before the Deep is built — no "Join raid" at the boss)
+    this.raidDen?.clear();
     this.syncRaid(room.state, true);
     // the Dreamrift: a reload's rejoin — the room's battleResync lands before this scene listened; ask again
     if (dreaming) this.resyncDreamBattle(room);
@@ -2653,7 +2672,7 @@ class World implements World3D {
     this.hudWriter.flush();
     // (4)
     if (this.zoneLoaded) this.syncFirstPerson();
-    this.renderer.frame(frameDt);
+    if (!this.dreamFreeze) this.renderer.frame(frameDt);
     this.listen();
     const ms = performance.now() - t0;
     this.sampleDynamicResolution(frameDt, ms);

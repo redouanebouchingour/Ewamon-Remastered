@@ -14,7 +14,7 @@
  *   built (`sceneZone`) and the world drew it, and at least `TITLE_MIN_MS`.
  * - `DreamResults`: depth as strata pips, the time, the rank today, the rewards, Back to world.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DREAMRIFT_FLOORS, DREAMRIFT_PICKS, formatDreamTime } from '@ewa/protocol';
 import type { DreamCopyView, DreamMemberView, DreamStateView } from '@ewa/protocol';
 import type { CreatureInstance } from '@ewa/core';
@@ -185,6 +185,9 @@ function RelicReopen() {
 
 // ---- the gathering ------------------------------------------------------------------------------------------------
 
+/** How long a sent pick waits for the server's echo before the server's word wins again. */
+const PICK_ECHO_MS = 1500;
+
 export function DreamGathering({ view }: { readonly view: DreamStateView }) {
   const selfId = useSelfId();
   const party = useSessionStore((st) => st.inventory?.party ?? NO_PARTY);
@@ -192,14 +195,37 @@ export function DreamGathering({ view }: { readonly view: DreamStateView }) {
   const me = selfMember(view, selfId);
   const serverPicks = useMemo(() => (me?.picks ?? []).map((c) => creatureIdOf(c.id)), [me]);
   const [picks, setPicks] = useState<readonly string[]>(serverPicks);
-  // a snapshot that changed the picks (the server's word) wins over a stale local choice
+  // the latest local choice (two clicks before a render still add up) and the pick last sent, not yet echoed
+  const local = useRef<readonly string[]>(picks);
+  const pending = useRef<string | null>(null);
+  // the server's word wins over a stale local choice — but the echo of an older pick does not undo a newer one on its
+  // way (found live: quick clicks lost a pick); a pick the server never confirms gives way after PICK_ECHO_MS
   const serverKey = serverPicks.join(',');
-  useEffect(() => setPicks(serverKey === '' ? [] : serverKey.split(',')), [serverKey]);
+  useEffect(() => {
+    const adopt = (): void => {
+      pending.current = null;
+      local.current = serverKey === '' ? [] : serverKey.split(',');
+      setPicks(local.current);
+    };
+    if (pending.current === null || pending.current === serverKey) {
+      adopt();
+      return;
+    }
+    const t = window.setTimeout(adopt, PICK_ECHO_MS);
+    return () => window.clearTimeout(t);
+  }, [serverKey]);
   if (me === null) return null;
   const toggle = (id: string): void => {
-    const next = picks.includes(id) ? picks.filter((p) => p !== id) : picks.length >= DREAMRIFT_PICKS ? picks : [...picks, id];
+    const cur = local.current;
+    const next = cur.includes(id) ? cur.filter((p) => p !== id) : cur.length >= DREAMRIFT_PICKS ? cur : [...cur, id];
+    local.current = next;
     setPicks(next);
-    if (next.length > 0) sendDream({ action: 'pick', picks: [...next] });
+    if (next.length > 0) {
+      const key = next.join(',');
+      // the server already holds this choice: no echo will come
+      pending.current = key === serverKey ? null : key;
+      sendDream({ action: 'pick', picks: [...next] });
+    }
   };
   const ready = me.ready;
   const block = beginBlock(view);
@@ -222,7 +248,7 @@ export function DreamGathering({ view }: { readonly view: DreamStateView }) {
         )}
       </header>
       <p className={s.caption}>
-        Bring up to {DREAMRIFT_PICKS}. They fight at Lv 50, healed once, now. What they lose stays lost until a cache, a relic or the stair gives it back.
+        Bring up to {DREAMRIFT_PICKS}. They fight at Lv 50 and carry their wounds. A beaten echo, a cache, a relic or the stair gives back what was lost.
       </p>
       <ul className={s.party} aria-label="Your party" data-testid="dreamparty">
         {party.map((c) => {
@@ -246,7 +272,7 @@ export function DreamGathering({ view }: { readonly view: DreamStateView }) {
         })}
       </ul>
       <div className={s.gatherActions}>
-        <Button variant={ready ? 'ghost' : 'secondary'} icon={ready ? undefined : 'check'} disabled={me.picks.length === 0} onClick={() => sendDream({ action: 'ready', ready: !ready })}>
+        <Button variant={ready ? 'ghost' : 'secondary'} icon={ready ? undefined : 'check'} disabled={me.picks.length === 0 || picks.length === 0} onClick={() => sendDream({ action: 'ready', ready: !ready })}>
           {ready ? 'Not ready' : 'Ready'}
         </Button>
         {me.leader && (
@@ -422,7 +448,7 @@ export function DreamResults({ view }: { readonly view: DreamStateView }) {
     <div className={s.center}>
       <section className={s.results} role="dialog" aria-label="The dream is over" data-testid="dreamresults" data-cleared={r.cleared || undefined}>
         <span className={s.label}>{r.cleared ? 'Cleared' : 'You woke'}</span>
-        <h3 className={s.resultsTitle}>{depthWords(r.depth, r.cleared)}</h3>
+        <h3 className={s.resultsTitle}>{r.cleared ? 'All the way down' : depthWords(r.depth, r.cleared)}</h3>
         <p className={s.caption}>{REASON_TEXT[r.reason] ?? ''}</p>
         <dl className={s.figures}>
           <div>

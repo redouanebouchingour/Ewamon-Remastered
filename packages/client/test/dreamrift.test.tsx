@@ -425,6 +425,9 @@ describe('in the dream', () => {
     expect(send).toHaveBeenLastCalledWith('dream', { action: 'pick', picks: ['c1', 'c3'] });
     expect((within(gather).getByRole('button', { name: 'Ready' }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(gather).getByRole('button', { name: 'Begin' }) as HTMLButtonElement).disabled).toBe(true);
+    // the echo of the first pick lands after the second click: it does not undo the second (found live)
+    act(() => useDreamStore.getState().applyState(snapshot({ crew: [member({ picks: [copy('c1', 'bramblecub')] }), member({ playerId: FRIEND, name: 'mira', leader: false, ready: true, picks: [copy('f1', 'cindercap')] })] })));
+    expect(within(screen.getByTestId('dreamparty')).getAllByRole('button')[2]!.getAttribute('aria-pressed')).toBe('true');
     act(() => useDreamStore.getState().applyState(snapshot({ crew: [member({ picks: [copy('c1', 'bramblecub'), copy('c3', 'glimfin')] }), member({ playerId: FRIEND, name: 'mira', leader: false, ready: true, picks: [copy('f1', 'cindercap')] })] })));
     fireEvent.click(within(screen.getByTestId('dreamgathering')).getByRole('button', { name: 'Ready' }));
     expect(send).toHaveBeenLastCalledWith('dream', { action: 'ready', ready: true });
@@ -517,6 +520,11 @@ describe('DreamViews', () => {
     expect(entry(`${z(0)}.cache0`).enabled).toBe(false);
     expect(entry(`${z(0)}.cache1`).enabled).toBe(true);
     expect(despawned).toEqual([`${z(0)}.echo0`]); // already beaten when the floor loaded: never shown
+    // a crewmate fights echo1: no one else is offered it until it is open again (or beaten)
+    views.sync(snapshot({ phase: 'floor', echoes: echoes.map((e, i) => (i === 1 ? { ...e, state: 'fighting' as const, by: 'crewmate' } : e)), caches }));
+    expect(entry(`${z(0)}.echo1`).enabled).toBe(false);
+    views.sync(snapshot({ phase: 'floor', echoes, caches }));
+    expect(entry(`${z(0)}.echo1`).enabled).toBe(true);
     const stair = def.warps.find((w) => w.id.endsWith('.stair'))!;
     targets.step(stair.x, stair.z, false);
     expect(prompts.at(-1)).toBe('Look at · The Waking Stair (sealed)');

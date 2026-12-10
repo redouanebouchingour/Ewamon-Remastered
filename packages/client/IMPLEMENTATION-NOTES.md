@@ -3122,3 +3122,24 @@ Brief `.design/dreamrift.md` §2 / §5; wire contract protocol `dreamrift.ts`. T
   else the Deep's raid) when the room says the player fights and no battle is open.
 - **The Deep's raid**: the existing raid flow; the lobby shows no badge gate and no catch line in a dream, the raid's
   summary card says "Continue" and leaves the rewards to the run's card.
+
+### 2026-12-10 The Dreamrift, a live run end to end (alt pair, `DREAMRIFT_DEV=short`)
+
+A solo run and a crew of two, both cleared for real in headless Chrome (echo fights, a relic with a holder, a cache,
+three descents, the Deep's raid through the Majin turn, the results, the board and the Rankings tab). What changed:
+- **Copy** follows the server's new rule: the screen and the gathering say the picks carry their wounds and a beaten
+  echo, a cache, a relic or the stair gives back what was lost. A clear's results card reads "All the way down" (was
+  "Cleared" twice). In a dream the raid lobby says "Starts when the crew is ready" until a timer runs.
+- **No bag in a dream battle**: `BattleMenu`'s Bag is disabled (rail and hotkey 3) with the title "No bag reaches a
+  dream." (the room refuses items `noItem`), as Hardcore already was.
+- **A descent never draws the snap**: from the snapshot naming the next floor until that floor is built, `World3D`
+  holds the canvas (`dreamFreeze`, no `renderer.frame`), and `attachRoom(room, floorChange)` does not place the avatar
+  from the room's stale pose (the patch moving the crew lands after the `dreamState`), so the new spawn places it
+  instead of a > 4 m snap: rubber bands 0 on every live descent (was 1 each).
+- **The Deep's den after a descent**: the raid opens with the descent, before the Deep is built; the zone load's unload
+  dropped its "Join raid" prompt. `enterZone` now rebuilds the den (`raidDen.clear()` then `syncRaid`).
+- **A crewmate's echo fight**: the echo is offered to no one else while `fighting` (`DreamViews`), and a dream room
+  offers no "Watch" on a crewmate's ring (`SpectatorViews` `watchable`; the room has no spectating and the panel is off
+  in a dream) — the ring and the crew row's "Battle" show it.
+- **Gathering picks**: quick clicks no longer overwrite each other (the latest local choice in a ref; the echo of an
+  older pick waits up to `PICK_ECHO_MS` for the newer one). Ready also needs a local pick.

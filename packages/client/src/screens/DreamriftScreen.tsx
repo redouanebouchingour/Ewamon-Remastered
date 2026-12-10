@@ -117,7 +117,8 @@ function DreamriftBody() {
             ))}
           </ol>
           <p className={s.rules}>
-            Bring {DREAMRIFT_PICKS}. They fight at Lv {DREAMRIFT_LEVEL}, healed once, at the start. Nothing met here is caught or remembered by the Dex.
+            Bring {DREAMRIFT_PICKS}, at Lv {DREAMRIFT_LEVEL}. They carry their wounds down; a beaten echo, a cache, a relic or the stair gives back what
+            was lost. Nothing met here is caught, or remembered by the Dex.
           </p>
         </div>
         {day !== null && <BossHero speciesId={day.boss.species} level={day.boss.level} />}

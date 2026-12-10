@@ -137,7 +137,8 @@ export class DreamViews {
           this.fades.push({ id: echo.id, x: t.x, z: t.z, at: -1 });
         }
       } else if (e !== undefined) {
-        e.enabled = !view.crew.every((m) => m.woken);
+        // an echo a crewmate is fighting takes no one else (the minimap marks it busy)
+        e.enabled = echo.state === 'open' && !view.crew.every((m) => m.woken);
       }
     }
     for (const c of view.caches) {
