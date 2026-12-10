@@ -1,7 +1,7 @@
 // Bloomduck's rig: a plump scowling duck, a hibiscus worn on its head (the crest), stink squiggles floating above it,
-// teal wings folded over both flanks with their feather tips sticking out behind, and a fan of leafy tail feathers.
-// The wings are thin shells folded onto the body, so they are flapL / flapR here with small beats of their own
-// instead of the bird template's big flaps. Game stance (2026-12-09): it faces -Y with the body along Y, the head, bill
+// teal wings half open at its sides (between the front art's folded wings and the back art's spread ones), and a fan
+// of leafy tail feathers. The wings are flapL / flapR here with small beats of their own instead of the bird
+// template's big flaps. Game stance (2026-12-09): it faces -Y with the body along Y, the head, bill
 // and eyes straight ahead, the wings mirrored. Numbers are scad/bloomduck.scad's.
 import { K, TAU, both, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
@@ -39,8 +39,8 @@ const joints = [
   { name: 'head', parent: 'body', at: [0, -2, 16] },
   { name: 'crest1', parent: 'head', at: FC },
   { name: 'stink', parent: 'head', at: [0, 0, 32] },
-  // the wings hinge at the shoulder, the front top of the folded wing
-  ...[['L', 1], ['R', -1]].map(([S, s]) => ({ name: `flap${S}`, parent: 'body', at: [7.4 * s, -4, 14] })),
+  // the wings hinge at the shoulder, the front top of the half-open wing
+  ...[['L', 1], ['R', -1]].map(([S, s]) => ({ name: `flap${S}`, parent: 'body', at: [6.6 * s, -1.6, 17.6] })),
   { name: 'tail1', parent: 'body', at: TAIL_ROOT },
   ...face.joints,
 ];
@@ -50,7 +50,7 @@ function assign(c, rgb) {
   if (near(rgb, STINK)) return 'stink';
   if (near(rgb, PINK) || near(rgb, RED) || near(rgb, STAMEN) || near(rgb, CENTRE)) return 'crest1';
   if (near(rgb, FOOT) && c[2] < 7) return c[0] > 0 ? 'legL' : 'legR';
-  // the wings: the patch folded over each flank, its coverts and the feather tips behind, hinged at the shoulder
+  // the wings: the half-open wing and its coverts, hinged at the shoulder
   if (isAny(rgb, TEALS)) return c[0] > 0 ? 'flapL' : 'flapR';
   if (isAny(rgb, GREENS)) {
     // the leaf feathers fan back from the rump

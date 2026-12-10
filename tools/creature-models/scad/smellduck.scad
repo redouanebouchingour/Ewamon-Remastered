@@ -130,12 +130,12 @@ translate([0, crestY, 28]) rotate([-12, 0, 0]) translate([3.9, 0, -28]) {
 
 // ---- tail: the art's thick teal leaf, standing upright behind the body (the outline's sheet x becomes +Y depth, its
 // root in the lower back), trailing with a gentle swing towards the creature's left (+X), the side both drawings
-// show it on
+// show it on. Set well back and a little larger than drawn, so its far half clears the egg body at three-quarter.
 tailPts = [[3.5, 5.6], [4.3, 9], [5, 13.4], [8.5, 14.7], [9, 16.1], [12.5, 17], [14.3, 16.5], [16.6, 13.2],
            [17, 11.2], [15.2, 5], [14.5, 5.4], [11.7, 2.5], [9, 1.6], [6.1, 3.4]];
-tailShift = 4.3;
-tailSwing = 16;
-rotate([0, 0, 90 - tailSwing]) translate([tailShift, 0, 0]) {
+tailShift = 5.5;
+tailSwing = 21;
+rotate([0, 0, 90 - tailSwing]) translate([tailShift, 0, -1.4]) scale(1.12) {
   slab(tailPts, 5, teal, 1.5);
   // the dark rim the art draws along its far edge: the outline shifted outwards, clipped to the outline
   color(rim) rotate([90, 0, 0]) linear_extrude(height = 1.2, center = true) intersection() {

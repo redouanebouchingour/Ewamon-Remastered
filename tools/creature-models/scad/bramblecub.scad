@@ -3,7 +3,7 @@
 // Read off .cache/measure/bramblecub (front 58.3 x 40 units, feet z = 0, art centre x = 0).
 //
 // Stance (2026-12-09): the art draws it crouched on a diagonal with the head turned three-quarter and the far paw
-// raised. The model stands in the game stance: body and head face -Y, the body short and chunky along Y, the head
+// raised. The model stands in the game stance: body and head face -Y, the body short, tall and chunky along Y, the head
 // straight with both eyes, both front paws planted, the tail trailing behind (+Y). The raised swat is the clips'.
 //
 // Checklist (sheet x, z; art colours):
@@ -38,11 +38,11 @@ iris = [0.36, 0.22, 0.12];
 module fprism(pts) { rotate([90, 0, 0]) linear_extrude(height = 80, center = true) polygon(pts); }
 module frontHalf(y = 0) { translate([-60, y - 120, -10]) cube([120, 120, 80]); }
 
-// ---- torso: short and chunky, a deep chest under the head and a round rump behind.
+// ---- torso: short and chunky, a deep chest under the head and a round rump close behind it (a cub, not a dog).
 module torso(g = 0) {
   hull() {
-    translate([0, -4, 11]) scale([10 + g, 7.5 + g, 9 + g]) sphere(1, $fn = 32);
-    translate([0, 5.5, 10.5]) scale([10.5 + g, 8 + g, 9 + g]) sphere(1, $fn = 32);
+    translate([0, -3, 11.5]) scale([11 + g, 7.5 + g, 9.6 + g]) sphere(1, $fn = 32);
+    translate([0, 2.5, 11.2]) scale([11.5 + g, 7.8 + g, 9.6 + g]) sphere(1, $fn = 32);
   }
 }
 color(green) torso();
@@ -50,13 +50,13 @@ color(green) torso();
 color(cream) intersection() { torso(0.3); fprism([[-5.5, 11], [-2, 12], [2, 12], [5.5, 11], [5, 6], [3, 3], [-3, 3], [-5, 6]]); frontHalf(-3); }
 // Moss patches on the shoulders and the haunches.
 mirror_x() {
-  color(greenLt) intersection() { torso(0.3); translate([10, -3, 15.5]) scale([4, 4.5, 3]) sphere(1, $fn = 16); }
-  color(greenLt) intersection() { torso(0.3); translate([10.5, 6, 16]) scale([3, 4, 2.5]) sphere(1, $fn = 16); }
+  color(greenLt) intersection() { torso(0.3); translate([11, -3, 16]) scale([4, 4.5, 3]) sphere(1, $fn = 16); }
+  color(greenLt) intersection() { torso(0.3); translate([11.5, 4, 16.5]) scale([3, 4, 2.5]) sphere(1, $fn = 16); }
 }
 // Back: a brown bark band over the back, the cream rump under it.
-color(bark) intersection() { torso(0.3); translate([-20, 9, 10.5]) cube([40, 20, 9]); }
-color(cream) intersection() { torso(0.3); translate([-20, 9, 0.5]) cube([40, 20, 10]); }
-color(bark) intersection() { torso(0.3); translate([-20, 1, 18.5]) cube([40, 20, 6]); }
+color(bark) intersection() { torso(0.3); translate([-20, 6, 10.5]) cube([40, 20, 9]); }
+color(cream) intersection() { torso(0.3); translate([-20, 6, 0.5]) cube([40, 20, 10]); }
+color(bark) intersection() { torso(0.3); translate([-20, 0, 19.5]) cube([40, 20, 6]); }
 
 // ---- head: huge and round, straight ahead over the chest.
 H = [0, -8, 24.5];
@@ -124,27 +124,31 @@ mirror_x() {
   for (k = [-1, 0, 1]) spike([6.8 + k * 1.3, -13.6, 1.4], [k * 0.3, -1.8, -0.2], 0.7, 0.15, barkLt);
 }
 
-// ---- hind legs: round haunches with cream feet stepping forward.
+// ---- hind legs: big round haunches with cream feet stepping forward.
 mirror_x() {
-  ell([4, 4.8, 4.8], [8, 8, 6], green);
-  color(greenLt) intersection() { translate([8, 8, 6]) scale([4.3, 5.1, 5.1]) sphere(1, $fn = 20); translate([11.5, 7, 7]) scale([2, 3.5, 3]) sphere(1, $fn = 14); }
-  color(cream) hull() { translate([8, 6.5, 2]) scale([3.2, 3.5, 2]) sphere(1, $fn = 18); translate([8, 3, 1.6]) scale([2.8, 2.5, 1.6]) sphere(1, $fn = 16); }
-  for (k = [-0.8, 0.8]) color(greenDk) translate([8 + k, 0.6, 1.6]) scale([0.15, 0.4, 1.2]) sphere(1, $fn = 6);
+  ell([4.6, 5.2, 5.4], [8.6, 5.2, 6.4], green);
+  color(greenLt) intersection() { translate([8.6, 5.2, 6.4]) scale([4.9, 5.5, 5.7]) sphere(1, $fn = 20); translate([12.6, 4.2, 7.4]) scale([2, 3.5, 3]) sphere(1, $fn = 14); }
+  color(cream) hull() { translate([8.6, 4.2, 2]) scale([3.2, 3.5, 2]) sphere(1, $fn = 18); translate([8.6, 0.8, 1.6]) scale([2.8, 2.5, 1.6]) sphere(1, $fn = 16); }
+  for (k = [-0.8, 0.8]) color(greenDk) translate([8.6 + k, -1.6, 1.6]) scale([0.15, 0.4, 1.2]) sphere(1, $fn = 6);
 }
 
 // ---- tail: the art's S-curling vine read off its profile (sheet x becomes depth behind the rump), trailing behind
-// with a gentle lean to +X, bark wraps, a green bud and the leaf at the tip.
-T = [[0, 9.5, 8], [0.7, 14.5, 9.5], [1.5, 16.1, 12], [2.3, 16.3, 14.5], [3.1, 15, 17], [3.9, 14.5, 19.5], [4.6, 14.9, 22],
-     [5.3, 16.1, 23.8], [5.9, 18, 24.6], [6.4, 20, 23.8], [6.8, 21.3, 22], [7, 21.9, 19.8]];
-TR = [2.2, 1.9, 1.7, 1.6, 1.5, 1.5, 1.5, 1.4, 1.4, 1.35, 1.3, 1.3];
+// and rising tall with a lean to +X (the side the art draws it on), so it stands clear of the head and the body at
+// three-quarter; bark wraps, a green bud and the leaf at the tip.
+T = [[1.0, 8.0, 8.5], [1.9, 13.0, 10.2], [2.8, 14.6, 13.0], [3.7, 14.8, 15.8], [4.6, 13.5, 18.6], [5.5, 13.0, 21.4],
+     [6.4, 13.4, 24.2], [7.3, 14.6, 26.2], [8.1, 16.5, 27.1], [8.8, 18.5, 26.2], [9.3, 19.8, 24.2], [9.6, 20.4, 21.8]];
+TR = [2.6, 2.4, 2.2, 2.1, 2.0, 1.95, 1.9, 1.85, 1.8, 1.75, 1.7, 1.7];
 for (i = [0 : len(T) - 2]) {
   w = (i == 2 || i == 5 || i == 8 || i == 9);
   limb(T[i], T[i + 1], TR[i] + (w ? 0.25 : 0), TR[i + 1] + (w ? 0.25 : 0), w ? barkLt : green);
 }
-color(green) translate([7.1, 22, 19.2]) scale([1.4, 1.8, 1.8]) sphere(1, $fn = 14);
-// The leaf stands in the tail's own plane (YZ): the art's outline with sheet x as depth (y = sheet x - 1.5).
+color(green) translate([9.7, 20.5, 20.9]) scale([1.9, 2.3, 2.3]) sphere(1, $fn = 14);
+// The leaf: the art's outline (its root corner (22.1, 25) moved to the vine's crest, 1.25 times the size), standing
+// upright and turned 50 deg from +X towards the back so it faces the three-quarter camera instead of edge-on.
 leaf = [[27.6, 29], [29.2, 28.7], [28.2, 27.9], [28.7, 26.9], [27.4, 25.8], [27.6, 24.5], [27.1, 23.4], [24.2, 23.2], [23.7, 24.8], [22.4, 25], [22.1, 27.4], [24.5, 27.2], [25.5, 28.2], [26.1, 28.5]];
-translate([6.4, -1.5, 0]) rotate([0, 0, 90]) {
-  plate(leaf, 1.0, 0.4, green);
-  translate([0, -0.15, 0]) plate([[24, 26.5], [27, 28.5], [28, 28], [26.5, 25.5], [24.5, 24.5]], 1.0, 0.3, moss, grow = 0);
+leafVein = [[24, 26.5], [27, 28.5], [28, 28], [26.5, 25.5], [24.5, 24.5]];
+function leafL(pts) = [for (p = pts) (p - [22.1, 25]) * 1.25];
+translate([8.6, 17.6, 26.4]) rotate([0, 0, 50]) {
+  plate(leafL(leaf), 1.0, 0.4, green);
+  translate([0, -0.15, 0]) plate(leafL(leafVein), 1.0, 0.3, moss, grow = 0);
 }

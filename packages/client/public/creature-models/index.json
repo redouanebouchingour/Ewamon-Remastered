@@ -100,12 +100,12 @@
     },
     "bloomdrake": {
       "url": "bloomdrake.rig.glb",
-      "bytes": 227624,
+      "bytes": 223916,
       "rig": true
     },
     "bloomduck": {
       "url": "bloomduck.rig.glb",
-      "bytes": 121884,
+      "bytes": 116368,
       "rig": true
     },
     "bloomsprite": {
@@ -130,7 +130,7 @@
     },
     "bramblecub": {
       "url": "bramblecub.rig.glb",
-      "bytes": 132740,
+      "bytes": 135824,
       "rig": true
     },
     "briarbear": {
@@ -140,7 +140,7 @@
     },
     "briarvaunt": {
       "url": "briarvaunt.rig.glb",
-      "bytes": 218880,
+      "bytes": 225736,
       "rig": true
     },
     "brookrawl": {
@@ -150,7 +150,7 @@
     },
     "budwing": {
       "url": "budwing.rig.glb",
-      "bytes": 217204,
+      "bytes": 217024,
       "rig": true
     },
     "burrowyrm": {
@@ -835,7 +835,7 @@
     },
     "smellduck": {
       "url": "smellduck.rig.glb",
-      "bytes": 86820,
+      "bytes": 87484,
       "rig": true
     },
     "snapling": {
