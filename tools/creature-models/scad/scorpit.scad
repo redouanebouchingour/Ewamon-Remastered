@@ -4,15 +4,15 @@
 //           forward, a purple crystal gem on the forehead (x -7, z 12..15)
 //   eyes    two big glossy white ovals with a thick dark-purple socket and purple flecks, slanted with the tops leaning
 //           out: the near one x -5..0, z 8..13.5, the far one a sliver at x -10..-8
-//   body    thorax and three abdomen segments behind the head (x 0..15, z 6..18), the abdomen swinging out towards the
-//           viewer so the tail root lands at x 14; four white-and-purple crystals along the back
+//   body    thorax and a smooth tapering abdomen behind the head (x 0..15, z 6..18) with shingled plate rims, swinging
+//           out towards the viewer so the tail root lands at x 14; four white-and-purple crystals along the back
 //   claws   asymmetric: the far (right) pincer reaches forward-left (x -20..-10, z 7..20), a thick tan crescent lined
 //           purple over a short purple-and-white lower finger; the near (left) pincer is held low by the cheek
 //           (x 2..10, z 4..13), a C opening backwards with purple inside
 //   legs    four pairs of tan stumps ending in chunky crystal feet, white on the front facet, purple behind
 //   tail    darker tan, eight barrel segments arching up the right (x 13..21) and over to the venom bulb
-//   bulb    white, x 0..11, z 23..37, lime venom (it glows) over the tail side and the bottom with tongues licking into the
-//           white and three drips below
+//   bulb    white, x 0..11, z 23..37, lime venom (it glows) over the tail side and the bottom, flame licks curling from
+//           it into the white, and three drips below
 //   back    the tail curls up the left, the head shell and the claw on the right, crystals along the spine
 include <lib.scad>
 
@@ -20,6 +20,7 @@ skull = [0.85, 0.68, 0.35];
 tan = [0.77, 0.59, 0.31];
 clawTan = [0.80, 0.64, 0.34];
 tailTan = [0.65, 0.48, 0.27];
+plateRim = [0.67, 0.50, 0.26];       // the abdomen's plate edges
 purple = [0.54, 0.24, 0.61, NOGLOW];
 purpleDark = [0.42, 0.17, 0.48];
 socket = [0.23, 0.11, 0.29];
@@ -72,10 +73,16 @@ crystal([0, -8.4, 18.6], [0, -1.6, 3.4], 1.35);
 ell([6.4, 6.4, 5.6], [0, -1.2, 11.2], tan);
 SPINE = [[0.5, 3.4, 11], [2, 7.5, 10.7], [4.2, 11.3, 10.3], [6.4, 14.2, 9.9]];
 SEG_R = [[6.0, 4.4, 5.5], [5.5, 4.0, 5.2], [4.9, 3.7, 4.8], [4.3, 3.4, 4.4]];
-for (i = [0 : 3]) {
-  a = i == 0 ? 8 : atan2(SPINE[i][0] - SPINE[i - 1][0], SPINE[i][1] - SPINE[i - 1][1]);
-  color(tan) translate(SPINE[i]) rotate([0, 0, -a]) scale(SEG_R[i]) sphere(1, $fn = 24);
-}
+// One smooth tapering abdomen (a hull, not a row of beads), its segments read as shingled armour plates: a raised
+// darker rim across the back at each segment's front edge.
+function segA(i) = i == 0 ? 8 : atan2(SPINE[i][0] - SPINE[i - 1][0], SPINE[i][1] - SPINE[i - 1][1]);
+module abdomen(g = 0) hull() for (i = [0 : 3]) translate(SPINE[i]) rotate([0, 0, -segA(i)]) scale(SEG_R[i] + [g, g, g]) sphere(1, $fn = 24);
+color(tan) abdomen();
+for (i = [1 : 3]) let(m = (SPINE[i - 1] + SPINE[i]) / 2 + [0, 0.6, 0])
+  color(plateRim) intersection() {
+    abdomen(0.32);
+    translate(m) rotate([0, 0, -segA(i)]) translate([-10, -0.5, 2.0 - SEG_R[i][2]]) cube([20, 1.0, 12]);
+  }
 // Back crystals along the spine, leaning forward.
 BACKC = [[0, -1.5, 15.6], [1.0, 3.6, 14.9], [2.4, 7.6, 14.4], [4.4, 11.4, 13.6]];
 for (b = BACKC) crystal(b, [0, -1.2, 3.4], 1.55);
@@ -140,13 +147,16 @@ BULB = tp(6.2, 30.6);
 BR = 6.0;
 LIME_N = [0.62, 0.36, -0.5];
 ell([BR, BR, BR], BULB, white);
+// The venom: a lime cap over the tail side with flame licks running from it round the bulb into the white, each a
+// tapering tongue on the surface that curls as it goes (polar angle from the lime's centre, azimuth round it).
+function onBulb(th, ph) = (BR + 0.1) * [sin(th) * cos(ph), sin(th) * sin(ph), cos(th)];
+LICKS = [[-20, 62, 1.9, 22], [40, 46, 1.5, -18], [95, 70, 2.0, 26], [150, 40, 1.4, -14], [205, 58, 1.8, 20], [265, 48, 1.6, -22], [320, 36, 1.3, 16]];
 color(venom) intersection() {
   translate(BULB) sphere(BR + 0.15, $fn = 32);
   translate(BULB) rotate(_dir_rot(LIME_N)) union() {
-    translate([-20, -20, -0.15 * BR]) cube(40);
-    // tongues licking into the white
-    for (k = [[0, 1.3], [70, 1.0], [140, 1.4], [215, 0.9], [290, 1.2]])
-      rotate([0, 0, k[0]]) translate([BR * 0.8, 0, -0.15 * BR]) scale([1.1, 1.1, 2.4 * k[1]]) sphere(1, $fn = 10);
+    translate([-20, -20, 0.05 * BR]) cube(40);
+    for (k = LICKS) for (t = [0 : 3]) hull() for (q = [t, t + 1]) let(f = q / 4)
+      translate(onBulb(84 + k[1] * f, k[0] + k[3] * f * f)) sphere(0.15 + k[2] * pow(1 - f, 1.1), $fn = 8);
   }
 }
 // Drips under the bulb and one falling drop.

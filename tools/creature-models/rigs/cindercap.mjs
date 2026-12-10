@@ -6,7 +6,7 @@ import { eyeKit, mirrorEye, blinks } from './lib/face.mjs';
 import { isAny, subFrame } from './lib/geo.mjs';
 
 // the cap: red dome, dark red rim, orange splotches, yellow hearts, the tan gill skirt and its shadow line
-const CAP = [[0.92, 0.24, 0.03], [0.72, 0.05, 0.04], [0.99, 0.6, 0.04], [1, 0.88, 0.4], [0.66, 0.49, 0.3], [0.24, 0.13, 0.08]];
+const CAP = [[0.96, 0.38, 0.01], [0.99, 0.83, 0.26], [1, 0.93, 0.49], [0.92, 0.24, 0.03], [0.72, 0.05, 0.04], [0.99, 0.6, 0.04], [1, 0.88, 0.4], [0.66, 0.49, 0.3], [0.24, 0.13, 0.08]];
 const GILL = [[0.66, 0.49, 0.3], [0.24, 0.13, 0.08]];
 const FLAME = [[0.82, 0.13, 0.04], [0.98, 0.5, 0.02], [0.99, 0.87, 0.43]];
 const TAIL = [[3, 2, 5.2], [10, 2.5, 4.6], [15, 2, 6.8], [18, 1.5, 11]];

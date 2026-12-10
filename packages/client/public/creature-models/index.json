@@ -190,7 +190,7 @@
     },
     "cindercap": {
       "url": "cindercap.rig.glb",
-      "bytes": 144076,
+      "bytes": 190252,
       "rig": true
     },
     "cirrileap": {
@@ -230,7 +230,7 @@
     },
     "cryptorb": {
       "url": "cryptorb.rig.glb",
-      "bytes": 103768,
+      "bytes": 113896,
       "rig": true
     },
     "darkone": {
@@ -355,7 +355,7 @@
     },
     "glimfin": {
       "url": "glimfin.rig.glb",
-      "bytes": 92516,
+      "bytes": 105528,
       "rig": true
     },
     "glimmereen": {
@@ -445,12 +445,12 @@
     },
     "infernomorel": {
       "url": "infernomorel.rig.glb",
-      "bytes": 157736,
+      "bytes": 196116,
       "rig": true
     },
     "infernomorel_majin": {
       "url": "infernomorel_majin.rig.glb",
-      "bytes": 144308,
+      "bytes": 185256,
       "rig": true
     },
     "ironcarab": {
@@ -790,7 +790,7 @@
     },
     "scorpit": {
       "url": "scorpit.rig.glb",
-      "bytes": 150292,
+      "bytes": 157292,
       "rig": true
     },
     "scraphog": {

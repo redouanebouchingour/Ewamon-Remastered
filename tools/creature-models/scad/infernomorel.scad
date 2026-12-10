@@ -138,34 +138,53 @@ translate(capC) rotate([-8, 0, 0]) {
 fireC = [0, -1.5];
 function topZ(sx) = 39.6 - 0.06 * sx * sx;
 function sheetX(p) = 0.866 * p[0] + 0.5 * p[1];
-// A flame tongue from p: radius r at the base, h tall, its tip bent `bend` x h towards azimuth az.
-module tongue(p, r, h, c, bend = 0.3, az = 0) {
-  pts = [for (i = [0 : 4]) let(t = i / 4) [bend * h * t * t, 0, h * t * 0.93]];
-  rs = [for (i = [0 : 4]) let(t = i / 4) max(0.12, r * (1 + 0.3 * sin(180 * t)) * pow(1 - t, 0.8))];
-  translate(p) rotate([0, 0, az]) for (i = [0 : 3])
-    color(c) hull() { translate(pts[i]) sphere(rs[i], $fn = 10); translate(pts[i + 1]) sphere(rs[i + 1], $fn = 10); }
+// A flame tongue from p: radius r at the base, h tall, licking up in a soft S (a sideways wave of `wave` x h on top of
+// the tip's bend of `bend` x h towards azimuth az), round in section and smooth, so it reads as a lick of fire and
+// not a cut crystal. Tall tongues split near the top into a second, shorter lick curling the other way.
+module tongue(p, r, h, c, bend = 0.3, az = 0, wave = 0.16) {
+  n = 5;
+  pts = [for (i = [0 : n]) let(t = i / n) [bend * h * t * t + wave * h * sin(330 * t) * t, 0.06 * h * sin(250 * t), h * t * 0.95]];
+  rs = [for (i = [0 : n]) let(t = i / n) max(0.08, r * (1 + 0.2 * sin(180 * t)) * pow(1 - t, 1.1))];
+  translate(p) rotate([0, 0, az]) {
+    for (i = [0 : n - 1]) color(c) hull() {
+      translate(pts[i]) sphere(rs[i], $fn = i < n - 1 ? 10 : 6);
+      translate(pts[i + 1]) sphere(rs[i + 1], $fn = i < n - 1 ? 10 : 6);
+    }
+    if (h > 6) let(b = pts[2], m = b + [-0.18 * h, 0.03 * h, 0.2 * h], t = b + [-0.14 * h, 0, 0.42 * h])
+      color(c) { hull() { translate(b) sphere(rs[2] * 0.6, $fn = 8); translate(m) sphere(rs[2] * 0.3, $fn = 7); }
+                 hull() { translate(m) sphere(rs[2] * 0.3, $fn = 7); translate(t) sphere(0.08, $fn = 5); } }
+  }
 }
+// A loose flicker over the blaze: a small teardrop of flame, point up.
+module flicker(p, r, c) { color(c) { hull() { translate(p) sphere(r, $fn = 7); translate(p + [0.5 * r, 0, 2.2 * r]) sphere(0.45 * r, $fn = 6); }
+  hull() { translate(p + [0.5 * r, 0, 2.2 * r]) sphere(0.45 * r, $fn = 6); translate(p + [-0.2 * r, 0, 4 * r]) sphere(0.06, $fn = 5); } } }
 // the bed: a red swell over the dome top, orange to the front
-color(flameRed) translate([fireC[0], fireC[1] + 0.5, 29.6]) scale([11, 8.4, 4]) sphere(1, $fn = 28);
-color(flameOrange) translate([-0.6, -4.4, 30.2]) scale([8, 4.6, 3.2]) sphere(1, $fn = 24);
-// outer red ring round the sides and back (the front is left to the core): tips flick outwards and round
-for (k = [0 : 6]) {
-  az = -30 + k * 42;
-  p = [fireC[0] + 10.5 * cos(az), fireC[1] + 7.8 * sin(az), 28.2];
-  tongue(p, 4.4, topZ(sheetX(p)) - 28.2 + 0.6, flameRed, 0.45, az + (k % 2 == 0 ? 35 : -35));
+color(flameRed) translate([fireC[0], fireC[1] + 0.5, 29.6]) scale([11, 8.4, 5.6]) sphere(1, $fn = 28);
+color(flameOrange) translate([-0.6, -4.4, 30.4]) scale([8.2, 4.8, 4.8]) sphere(1, $fn = 24);
+// outer red ring round the sides and back (the front is left to the core): slim licks, tips flicking out and round
+for (k = [0 : 9]) {
+  az = -62 + k * 32;
+  p = [fireC[0] + 10.8 * cos(az), fireC[1] + 8 * sin(az), 28];
+  tongue(p, 3.3 + 0.5 * (k % 2), topZ(sheetX(p)) - 28 + 1.2 - 1.2 * (k % 3 == 1 ? 1 : 0), flameRed, 0.3, az + (k % 2 == 0 ? 40 : -40), k % 2 ? 0.2 : -0.18);
 }
 // inner orange ring, a little lower than the red at the same place; two of them flank the core at the front
-for (az = [-150, -100, -20, 40, 100, 160]) {
-  p = [fireC[0] + 6 * cos(az), fireC[1] + 4.6 * sin(az), 28.8];
-  tongue(p, 4.2, (topZ(sheetX(p)) - 28.8) * 0.86, flameOrange, 0.35, az + 40);
+for (az = [-160, -125, -90, -20, 15, 50, 95, 135]) {
+  p = [fireC[0] + 6.4 * cos(az), fireC[1] + 4.8 * sin(az), 28.8];
+  tongue(p, 3.3, (topZ(sheetX(p)) - 28.8) * 0.9, flameOrange, 0.25, az + 40, 0.18);
 }
 // the tall red heart, the orange under the tallest tip
-tongue([0.4, 0.8, 29], 5.6, 11, flameRed, 0.22, 200);
-tongue([-0.6, -2.2, 29.2], 4.2, 9.4, flameOrange, 0.26, 20);
-// the big yellow core at the front, two smaller yellow tongues beside it (not glowing)
-tongue([-1, -8, 28], 6, 9.4, paleYellow, 0.2, 160);
-tongue([-5.8, -5.4, 28.8], 3.2, 6.4, yellowSoft, 0.3, 220);
-tongue([3.6, -6.2, 28.8], 3, 6.2, yellowSoft, 0.3, -30);
+tongue([0.4, 0.8, 29], 3.6, 11, flameRed, 0.18, 200, 0.2);
+tongue([-0.6, -2.2, 29.2], 3.2, 9.6, flameOrange, 0.22, 20, -0.18);
+// the big yellow core at the front: a pale swell low on the cap, three pale licks rising out of the cap, two softer ones beside it
+color(paleYellow) translate([-0.8, -8, 30.4]) scale([6, 3, 5]) sphere(1, $fn = 20);
+tongue([-2.2, -8.4, 28.4], 3.8, 9.6, paleYellow, 0.16, 160, 0.16);
+tongue([1, -8.6, 28.4], 3.4, 8.6, paleYellow, 0.2, -20, -0.16);
+tongue([-0.6, -6.6, 28.4], 2.6, 9.8, yellow, 0.12, 90, 0.2);
+tongue([-5.8, -5.4, 28.8], 2.4, 6.4, yellowSoft, 0.3, 220);
+tongue([3.6, -6.2, 28.8], 2.3, 6.2, yellowSoft, 0.3, -30);
+// loose flickers torn off the tips (the art's scattered flecks above the blaze)
+for (f = [[-11.5, 33.5, 0.45, flameRed], [-7.5, 37.6, 0.42, flameRed], [5.5, 39, 0.4, flameRed], [10, 36, 0.45, flameRed]])
+  flicker(fromSheet(f[0], f[1], -1), f[2], f[3]);
 
 // ---- arms: thick, out and down from the shoulders; boulder fists with lava and four lava claws each.
 mirror_x() {

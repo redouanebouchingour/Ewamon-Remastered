@@ -1,26 +1,28 @@
 // Glimfin: a round, cheerful anglerfish pup. Cyan body under a navy cap, a big shiny eye on each side, an open smile,
-// a navy stalk arching over its head to a glowing yellow lure, two spiky navy crest fins, a three-pronged navy tail,
-// yellow-starred fins and little cyan feet.
+// a navy stalk arching over its head to a glowing yellow lure, a two-spike navy dorsal crest, a three-pronged navy
+// tail, yellow-starred pectoral fins and little cyan feet.
 include <lib.scad>
 
-// Checklist (front sheet, 40 units tall, 61 wide with the lure and the tail):
-// - Body: one round ball (the body is the head), sheet x -19..11, z 2..30, its face turned 15 deg towards the viewer
-//   as drawn (the art sees both eyes: the near one mid-body, the far one on the left rim).
-// - Colours: cyan face and flanks, a navy cap over the top (its edge at z 24..26.5 over the face, lower on the
-//   sides), a darker teal underside below z 9..11.5.
-// - Face: near eye (-4..3.5, z 14.3..24.3): a big dark navy iris to the front, a pale cyan crescent of sclera behind
-//   it, a white sparkle highlight, navy rim. Far eye at (-15.5..-11.5, 16..23). Open D-shaped smile at
-//   (-11.7..-3.7, z 10..15.6), dark red with an orange tongue.
-// - Yellow four-point stars: forehead (-7.4, 26.7), cheek (-16.8, 15.5), flank (3.8, 14.3), near fin (15, 13.4).
-// - Angler stalk: navy, from the crown (-1.8, 30) arching up to z 39.5 and down to the lure; the lure a yellow ball
-//   at (-21.3, 29.2), r 5, with a white highlight (it glows).
-// - Crest: two spiky navy fins at the top right, tips (11.6, 37.2) and (14, 28.6).
-// - Tail: a three-pronged navy fan at x 11..26, z 8..26 (prong tips (23.8, 26), (25.8, 18), (22.5, 9)).
-// - Fins: the far one sticks out to the left (-26..-17.5, z 11.5..22.6), cyan above, navy below, a yellow star; the
-//   near one is a navy lobe low at the right (8.3..18.4, z 8..16.4) with a big yellow star.
-// - Feet: two little cyan flippers, (-16..-9.6, z 0..5.5) and (0.8..10.3, z 0..6).
-// - Sparkles floating round the lure and tail are effects, not modelled. The back art is a different drawing (wing
-//   fins, a cyan back); the back here follows the front.
+// Checklist (front sheet, 40 units tall; the art is a three-quarter view of a fish swimming to the viewer's left,
+// which is the game camera's view of a fish facing -Y, so the body is built along Y and the camera turns it back):
+// - Body: a fish, not a ball. A big round head at the front (the art's x -19..3, z 2..30) running back into a
+//   shorter, tapering body and a narrow tail root (the art's x 3..11), the tail fan behind it. Faces -Y, the body
+//   along Y, symmetric about x = 0.
+// - Colours: cyan face and flanks, a navy cap over the top running down the back (its edge at z 24..26 over the face,
+//   lower behind), a darker teal underside.
+// - Face: two big eyes high on the front of the head (navy iris to the front, a pale crescent behind it, a white
+//   sparkle, a navy rim), looking straight ahead. An open D-shaped smile low on the front, dark red with an orange
+//   tongue.
+// - Yellow four-point stars: forehead, both cheeks, both pectoral fins.
+// - Angler stalk: navy, from the crown arching up (top z 39) and forward to the lure hanging in front of the face,
+//   above the eyes: a yellow ball (it glows) with a white highlight.
+// - Dorsal crest: two swept-back navy spikes along the spine behind the head (the art's spikes at the top right).
+// - Tail: a three-pronged navy fan standing upright behind the tail root (prongs up, back, down).
+// - Pectoral fins: one each side behind the cheek, a rounded three-rayed paddle reaching out and back (the art's far
+//   fin cyan over navy, the near one navy): a cyan upper web, navy lower webs, a yellow star on the outer face.
+// - Feet: two little cyan flippers under the head.
+// - Sparkles round the lure and tail are effects, not modelled. The back art is a different drawing; the back here
+//   is the navy cap and back of the same fish.
 
 cyan = [0.27, 0.8, 0.84];
 teal = [0.1, 0.59, 0.67];
@@ -34,22 +36,30 @@ mouthC = [0.24, 0.04, 0.03];
 tongueC = [0.86, 0.55, 0.33];
 white = [1, 1, 1];
 
-module front(d) pp(0) translate([-60, -60, -10]) cube([120, 60 + d, 80]);
-// A four-point star outline (sheet coordinates).
-function star(c, r, k = 0.38) = [for (i = [0 : 7]) let(a = 90 * floor(i / 2) + (i % 2) * 45, rr = i % 2 ? r * k : r)
+// A four-point star outline in a 2D plane.
+function star(c, r, k = 0.42) = [for (i = [0 : 7]) let(a = 90 * floor(i / 2) + (i % 2) * 45, rr = i % 2 ? r * k : r)
                                   [c[0] + rr * cos(a), c[1] + rr * sin(a)]];
 
-// ---- Body: built facing local -Y, turned FR towards the viewer, centred at C.
-C = [0, -8, 15.8];
-FR = 15;
-BR = [14.5, 14, 14];
-module fishFrame() translate(C) rotate([0, 0, FR]) children();
-module bodyVol(g = 0) scale(BR + [g, g, g]) sphere(1, $fn = 48);
+// ---- Body: a big round head in front, a tapering body behind it, a narrow tail root.
+HEAD = [[12.2, 11, 12.8], [0, -6, 15.2]];
+TRUNK = [[9.8, 10, 10.6], [0, 6, 15.8]];
+ROOT = [[3.6, 3.4, 5], [0, 16, 16.6]];
+module bodyVol(g = 0) hull() for (e = [HEAD, TRUNK, ROOT]) translate(e[1]) scale(e[0] + [g, g, g]) sphere(1, $fn = 40);
+module headVol(g = 0) translate(HEAD[1]) scale(HEAD[0] + [g, g, g]) sphere(1, $fn = 40);
 
-// The eye, in the body frame (mirrored for the far one): a big navy iris to the front, pale sclera behind it.
-EYE = [6.5, -11, 3.5];
-EYE_S = 4.1;
-EYE_YAW = 30;
+color(cyan) bodyVol();
+// navy cap over the top, its edge high over the face and sloping lower down the back
+color(navy) intersection() {
+  bodyVol(0.2);
+  translate([0, -6, 24.4]) rotate([-26, 0, 0]) translate([-30, -40, 0]) cube([60, 80, 30]);
+}
+// darker teal underside
+color(teal) intersection() { bodyVol(0.3); translate([-30, -30, -10]) cube([60, 60, 18.6]); }
+
+// ---- Face. The eye: a big navy iris to the front, a pale crescent of sclera behind it, a navy rim, a white sparkle.
+EYE = [5.6, -15.1, 18.6];
+EYE_S = 3.7;
+EYE_YAW = 22;
 module bigEye() {
   s = EYE_S;
   translate(EYE) rotate([0, 0, EYE_YAW]) color(navyDk) scale([1.1, 0.32, 1.25]) sphere(s, $fn = 24);   // the rim
@@ -60,69 +70,76 @@ module bigEye() {
     color(white) translate([-0.12 * s, -s * 0.78, -0.4 * s]) scale([0.08, 0.06, 0.08]) sphere(s, $fn = 8);
   }
 }
-
-fishFrame() {
-  color(cyan) bodyVol();
-  // navy cap over the top, running down the back
-  color(navy) intersection() {
-    bodyVol(0.2);
-    union() {
-      translate([-20, -20, 8]) cube([40, 40, 20]);
-      translate([-20, 3, -20]) cube([40, 20, 40]);
-    }
-  }
-  // darker teal underside
-  color(teal) intersection() {
-    bodyVol(0.3);
-    translate([-20, -20, -20]) cube([40, 40, 13.8]);
-  }
-  mirror_x() bigEye();
+mirror_x() bigEye();
+// Decals on the head's front, cut along Y: an [x, z] outline laid flush on the head grown by g.
+module frontDecal(pts, g, c) {
+  color(c) intersection() { headVol(g); translate([0, -6, 0]) rotate([90, 0, 0]) linear_extrude(height = 30) polygon(pts); }
 }
-// Front markings, laid on the body straight off the sheet: the cyan face under the cap, the underside line, the smile.
-FACE = [[-19, 23.8], [-18, 24.2], [-14, 25.4], [-11, 26], [-6, 25.4], [-3, 26], [0, 26.6], [2.5, 25.8], [4.5, 24.5],
-        [7, 22.6], [9, 21], [11, 20], [11, 13], [6, 11.5], [0.5, 10.2], [-5, 9.3], [-10, 8.6], [-15, 8], [-19.5, 9]];
-color(cyan) intersection() { fishFrame() bodyVol(0.45); prism(FACE); front(-8); }
-MOUTH = [[-11.7, 15.6], [-3.7, 15.6], [-3.8, 13.5], [-4.6, 11.5], [-6, 10.3], [-8, 10], [-10, 10.8], [-11.2, 12.5]];
-TONGUE = [[-9.6, 12.6], [-7.5, 13.4], [-4.7, 13.6], [-4.8, 11.8], [-6, 10.4], [-8, 10.1], [-9.3, 10.9]];
-color(mouthC) intersection() { fishFrame() bodyVol(0.6); prism(MOUTH); front(-8); }
-color(tongueC) intersection() { fishFrame() bodyVol(0.75); prism(TONGUE); front(-8); }
-for (s = [[[-7.4, 26.7], 1.3], [[-16.8, 15.5], 1.7], [[3.8, 14.3], 2.3]])
-  color(yellow) intersection() { fishFrame() bodyVol(0.6); prism(star(s[0], s[1])); front(-8); }
-
-// ---- Angler stalk and lure, in the picture plane, arching forward from the crown to in front of the face.
-STALK = [[-1.8, 29.5], [-2.3, 32.5], [-3.8, 35.6], [-6.3, 38], [-9.5, 39.3], [-12.8, 39.2], [-15.5, 37.6], [-17.6, 35.6],
-         [-19.4, 33.6]];
-pp(0) chain([for (i = [0 : len(STALK) - 1]) [STALK[i][0], -6 - 6 * i / (len(STALK) - 1), STALK[i][1]]],
-            [for (i = [0 : len(STALK) - 1]) 1.05 - 0.02 * i], navy);
-pp(0) {
-  translate([-21.3, -12, 29.2]) color(lureC) sphere(4.9, $fn = 28);
-  translate([-22.6, -15.3, 30.8]) color(lureHi) scale([1.8, 1, 1.3]) sphere(1.3, $fn = 14);
+// the open smile, low on the front, and its tongue
+frontDecal([[-3.8, 13.4], [3.8, 13.4], [3.5, 11.6], [2.4, 9.9], [0, 9.1], [-2.4, 9.9], [-3.5, 11.6]], 0.45, mouthC);
+frontDecal([[-2.6, 11.4], [0.6, 12.2], [2.6, 11.6], [2.2, 10.2], [0, 9.4], [-2.0, 10.0]], 0.6, tongueC);
+// forehead star, under the cap's edge
+frontDecal(star([0, 22.6], 1.4), 0.5, yellow);
+// cheek stars, low on each side behind the eyes
+mirror_x() color(yellow) intersection() {
+  headVol(0.5);
+  translate([0, -10.5, 12.2]) rotate([0, 90, 0]) rotate([0, 0, 90]) linear_extrude(height = 20) polygon(star([0, 0], 1.7));
 }
 
-// ---- Crest: two spiky navy fins at the top right, drawn flat-on.
-CREST = [[-1.5, 27], [-0.5, 30], [1.5, 32.5], [4.5, 35], [8, 36.6], [11.6, 37.3], [12, 36], [10.5, 33.5], [8.6, 31.4],
-         [11, 30.4], [14, 29], [14.2, 27.8], [12, 26.5], [9.5, 24.5], [7.5, 22], [3, 23]];
-pp(-4) plate(CREST, 1.8, 0.4, navy);
+// ---- Angler stalk and lure: from the crown, up and forward, the lure hanging in front of the face above the eyes.
+STALK = [[0, -10.5, 26.5], [0, -10.4, 31.5], [0, -11.8, 35.6], [0, -14.6, 38.4], [0, -18.2, 39.2], [0, -21.4, 38],
+         [0, -23.4, 35.8], [0, -24.2, 34.2]];
+chain(STALK, [for (i = [0 : len(STALK) - 1]) 1.05 - 0.03 * i], navy);
+translate([0, -24.6, 30.2]) color(lureC) sphere(4.3, $fn = 28);
+translate([-1.6, -28, 31.6]) color(lureHi) scale([1.6, 0.8, 1.2]) sphere(1.2, $fn = 14);
 
-// ---- Tail: a short root out of the back to the viewer's right and a three-pronged fan in the picture plane.
-limb([2, 3, 16.5], [10, 7, 16.5], 3.6, 2.4, navy);
-TAIL = [[10, 21.5], [14.5, 23.5], [18, 25.2], [21.5, 26.3], [23.9, 26.1], [24.4, 24.4], [22.5, 21.8], [20, 20.2],
-        [23, 19.9], [25.7, 18.9], [26, 17.2], [24.5, 15.8], [21.2, 15.3], [20.4, 14.4], [22.4, 12], [22.9, 9.8],
-        [21.5, 8.2], [19.5, 9], [17, 11.5], [14, 13], [10, 14]];
-pp(1) plate(TAIL, 1.6, 0.4, navy);
+// ---- Dorsal crest: two broad swept-back spikes along the spine, a web between them, flat side to side.
+module spineSpike(root, rr, tip, mid, mr) {
+  color(navy) hull() { translate(root) scale(rr) sphere(1, $fn = 16); translate(mid) scale(mr) sphere(1, $fn = 12); }
+  color(navy) hull() { translate(mid) scale(mr) sphere(1, $fn = 12); translate(tip) scale([0.35, 0.5, 0.5]) sphere(1, $fn = 8); }
+}
+spineSpike([0, -2.5, 25.4], [1.0, 6.0, 2.6], [0, 11.0, 35.0], [0, 4.6, 30.4], [0.7, 4.6, 2.6]);
+spineSpike([0, 8.0, 23.2], [0.95, 5.4, 2.4], [0, 18.6, 28.6], [0, 13.2, 26.2], [0.65, 3.8, 2.2]);
 
-// ---- Fins. The far one sticks out to the viewer's left: cyan, a navy lower half, a yellow star.
-FAR_FIN = [[-17.5, 22], [-21, 22.7], [-25, 22.6], [-26.2, 21.5], [-25.6, 19.5], [-26.4, 17.8], [-26.3, 13.5],
-           [-24.5, 12.3], [-22, 11.8], [-19.5, 11.5], [-17, 12.8], [-16.5, 15]];
-FAR_FIN_NAVY = [[-27, 15.2], [-23, 14.6], [-20.5, 15.1], [-17.5, 16], [-16, 11], [-27, 11]];
-pp(-3) plate(FAR_FIN, 1.4, 0.4, cyan);
-pp(-3.6) plate(FAR_FIN_NAVY, 0.4, 0.15, navy);
-pp(-3.6) plate(star([-23.8, 16], 2.6, 0.45), 0.6, 0.2, yellow);
-// The near one: a navy lobe low at the right, swept back towards the tail, a big yellow star on it.
-NEAR_FIN = [[8.3, 16.2], [10.5, 16.4], [13.5, 16.2], [16.5, 15.8], [18.3, 14.6], [18.4, 12.4], [17, 11], [16.8, 8.2],
-            [15.2, 8], [13.5, 9.5], [11.5, 9], [9.5, 10.5], [8.3, 12.5]];
-pp(-8) plate(NEAR_FIN, 1.6, 0.4, navy);
-pp(-8.6) plate(star([15, 13.4], 3, 0.45), 0.5, 0.2, yellow);
+// ---- Tail: a three-pronged fan standing upright behind the root, the prongs joined by a web with a notch between
+// each pair of tips, thin from side to side.
+TROOT = [0, 17.2, 16.8];
+PRONGS = [[[0, 24.2, 24.4], [0, 30.4, 31.6]], [[0, 27.2, 17.6], [0, 35.4, 18.2]], [[0, 23.8, 10.4], [0, 29.8, 5.8]]];
+module tailWeb(a, b) color(navy) hull() {
+  translate(TROOT) scale([1.1, 1.8, 3.0]) sphere(1, $fn = 14);
+  translate(a) scale([0.55, 2.0, 2.0]) sphere(1, $fn = 10);
+  translate(b) scale([0.55, 2.0, 2.0]) sphere(1, $fn = 10);
+}
+for (i = [0 : 1]) tailWeb(PRONGS[i][0], PRONGS[i + 1][0]);
+for (p = PRONGS) color(navy) hull() { translate(p[0]) scale([0.55, 2.1, 2.1]) sphere(1, $fn = 10); translate(p[1]) scale([0.35, 0.8, 0.8]) sphere(1, $fn = 8); }
 
-// ---- Feet: little cyan flippers turned out and back.
-fishFrame() mirror_x() translate([8.5, -3, 2 - C[2]]) rotate([0, 0, 50]) scale([2.8, 4.8, 2]) color(cyan) sphere(1, $fn = 20);
+// ---- Pectoral fins: a rounded three-rayed paddle on each flank behind the cheek, reaching out and back. Built in
+// the fin's own frame (root at the origin, reaching along +X, the flat face towards -Y), then swept back and tilted.
+// Web between two rays, stopping short of their tips (`k` of the length) so the edge dips between them.
+module finWeb(a, b, c, k = 0.72) {
+  color(c) hull() {
+    scale([1.4, 0.5, 2.0]) sphere(1, $fn = 12);
+    translate(k * [a[0] * cos(a[1]), 0, a[0] * sin(a[1])]) scale([1.2, 0.34, 1.2]) sphere(1, $fn = 10);
+    translate(k * [b[0] * cos(b[1]), 0, b[0] * sin(b[1])]) scale([1.2, 0.34, 1.2]) sphere(1, $fn = 10);
+  }
+}
+// A ray: a rounded lobe from the root out to its tip.
+module finRay(a, c) {
+  color(c) hull() {
+    translate(0.55 * [a[0] * cos(a[1]), 0, a[0] * sin(a[1])]) scale([1.5, 0.36, 1.5]) sphere(1, $fn = 10);
+    translate([a[0] * cos(a[1]), 0, a[0] * sin(a[1])]) scale([0.75, 0.25, 0.75]) sphere(1, $fn = 10);
+  }
+}
+// the ray tips: [length, angle up from the fin's reach]
+FIN_RAYS = [[10.2, 44], [12.4, 14], [11.6, -16], [9.2, -44]];
+mirror_x() translate([9.4, -1.5, 14.4]) rotate([0, 0, 24]) rotate([0, -6, 0]) {
+  finWeb(FIN_RAYS[0], FIN_RAYS[1], cyan);
+  finWeb(FIN_RAYS[1], FIN_RAYS[2], navy);
+  finWeb(FIN_RAYS[2], FIN_RAYS[3], navy);
+  for (i = [0 : 3]) finRay(FIN_RAYS[i], i == 0 ? cyan : navy);
+  // the yellow star on each face
+  for (y = [-0.44, 0.44]) color(yellow) translate([7.0, y, 0.6]) rotate([90, 0, 0]) linear_extrude(height = 0.2, center = true) polygon(star([0, 0], 2.8));
+}
+
+// ---- Feet: little cyan flippers under the head, turned out.
+mirror_x() translate([5.6, -8, 1.9]) rotate([0, 0, -25]) scale([2.6, 4.4, 1.9]) color(cyan) sphere(1, $fn = 20);
