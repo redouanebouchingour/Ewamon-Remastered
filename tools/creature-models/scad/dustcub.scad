@@ -15,7 +15,7 @@
 //   mouth      smile under the muzzle z 25; wheat stalk from the mouth corner (sx -5.2, 25.2) out to (-9.2, 25.8)
 //              with grains at the tip; a short stem hanging at (0, 24..22.8)
 //   bandana    M2 red [0.60, 0.23, 0.23]: band round the neck z 23..25, triangle from sx -4..8.2 z 23.5 to the tip
-//              (3, 16.6); knot at the left of the neck (sx 8, 25.5) with tails to (12.5, 27.5) and (12.4, 25); from
+//              (3, 16.6); knot at the left of the neck (sx 8, 25.5) with a broad flap to (12.8, 27.6) and a short one up to (8.7, 28.6); from
 //              the back a tail hangs to z 20
 //   torso      round, sx -8..10.7 z 8..24; cream belly in the vest's opening sx -1.2..7.3 z 18.5..7.5
 //   vest       M0 [0.45, 0.36, 0.28] open vest over the shoulders and back, ragged hem at z 14.5, lighter patches on
@@ -194,10 +194,21 @@ color(red) hull() {
 knot = [7.2, 1.8, 25.6];
 ell([1.5, 1.3, 1.3], knot, red);
 limb(knot, [5.0, 1.0, 24.0], 1.2, 1.0, red);
-// two flat flaps flying out to the left and one hanging down the back
-color(red) hull() { translate(knot) sphere(0.9, $fn = 10); translate([11.5, 3.0, 28.2]) sphere(0.3, $fn = 8); translate([11.8, 4.2, 26.6]) sphere(0.3, $fn = 8); }
-color(red) hull() { translate(knot) sphere(0.9, $fn = 10); translate([11.4, 5.0, 24.8]) sphere(0.3, $fn = 8); translate([10.6, 5.6, 23.4]) sphere(0.3, $fn = 8); }
-color(red) hull() { translate(knot) sphere(0.8, $fn = 10); translate([7.4, 5.4, 20.6]) sphere(0.3, $fn = 8); translate([8.8, 5.0, 21.4]) sphere(0.3, $fn = 8); }
+// the tails are flat cloth flaps, broad side to the front: a long pointed one flying out to the left (sheet 8..12.8,
+// z 24.4..27.6), a short one flicking up (to sheet 8.7, z 28.6) and one hanging down the back
+color(red) hull() {
+  translate(knot) scale([0.6, 0.45, 1.25]) sphere(1, $fn = 12);
+  translate([10.0, 2.8, 26.4]) rotate([0, -20, 0]) scale([1.1, 0.35, 1.35]) sphere(1, $fn = 12);
+  translate([12.4, 3.6, 27.9]) sphere(0.3, $fn = 8);
+}
+color(red) hull() {
+  translate(knot) scale([0.55, 0.4, 0.95]) sphere(1, $fn = 12);
+  translate([8.4, 2.4, 28.3]) rotate([0, 35, 0]) scale([1.15, 0.3, 0.6]) sphere(1, $fn = 10);
+}
+color(red) hull() {
+  translate(knot) scale([0.7, 0.5, 0.9]) sphere(1, $fn = 12);
+  translate([8.1, 5.0, 21.3]) rotate([0, 0, 35]) scale([1.4, 0.35, 0.6]) sphere(1, $fn = 12);
+}
 
 // ---- hat: a wide brim with curled sides, tipped back 16 degrees; a creased crown with a band
 translate([0.7, 0.3, 32.0]) rotate([-9, 0, 0]) {

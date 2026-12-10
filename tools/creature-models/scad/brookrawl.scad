@@ -1,4 +1,5 @@
-// Brookrawl: a crouching stone turtle boxer in a black top hat. A broad stone body with tan blotches on its front and a
+// Brookrawl: a crouching stone turtle boxer in a black top hat. A hunched, broad-shouldered body of mottled rock plates
+// (dark cracks between them) with pale tan camouflage on its front, and a
 // domed shell of big plates (dark seams between) round its back and sides, a low wide face sunk into the shell with
 // narrow angry red eyes, big dark-crimson gloves (the -X one raised high beside its head, the +X one guarding the
 // belly), a glowing power sigil on its +X chest, a wide crouch on three-toed feet.
@@ -35,48 +36,75 @@ ink = [0.04, 0.04, 0.07];
 bronze = [0.70, 0.52, 0.32];
 sigilGlow = [0.98, 0.57, 0.45, GLOW];
 sigilDk = [0.45, 0.30, 0.32];
+stoneLt = [0.52, 0.58, 0.63];
+stoneBl = [0.32, 0.39, 0.5];
+SHADES = [stone, stoneHi, stone, stoneBl, stoneLt, stone, stoneHi];
 
 // ---- the body: a broad front and a domed shell round the back and the +X side
-module torso(g = 0) hull() {
-  translate([0.5, -1, 18]) scale([11.4 + g, 8.6 + g, 10.4 + g]) sphere(1, $fn = 40);
-  translate([0.5, 0, 26]) scale([11.2 + g, 8.0 + g, 6.0 + g]) sphere(1, $fn = 32);
+// a hunched block, not a ball: broad shoulders and chest, a narrower belly, the pelvis low
+module torso(g = 0, fn = 36) hull() {
+  translate([0.5, -0.5, 26.4]) scale([12.4 + g, 8.2 + g, 5.8 + g]) sphere(1, $fn = fn);
+  translate([0.5, -1.4, 18.6]) scale([10.2 + g, 8.4 + g, 6.4 + g]) sphere(1, $fn = fn);
+  translate([0.5, 0, 12.6]) scale([7.8 + g, 7.0 + g, 3.6 + g]) sphere(1, $fn = round(fn * 0.8));
 }
+// the shell: a carapace, not a ball: broad and high at the shoulders (the hump behind the head), tucked in low
 SC = [0, 3.6, 20.6];
 SR = [14.6, 8.8, 13.4];
-module shell(g = 0) translate(SC) scale(SR + [g, g, g]) sphere(1, $fn = 48);
+module shell(g = 0, fn = 40) hull() {
+  translate([0, 3.6, 24.4]) scale([13.8 + g, 8.8 + g, 9.6 + g]) sphere(1, $fn = fn);
+  translate([0, 3.4, 14.8]) scale([12.4 + g, 8.0 + g, 7.6 + g]) sphere(1, $fn = fn);
+}
 
-color(stone) torso();
 color(seam) shell();
-// the shell's plates: big six-sided plates over the dome, the dark shell showing between them as the seams
-ROWS = [[-52, 30], [-27, 26], [0, 24], [24, 26], [46, 32], [66, 45]];
+// the shell's plates: big rock slabs flush over the carapace, 0.9 proud, the dark shell showing between them as the
+// seams; their outlines come from six-sided columns along the surface normal, a little irregular in size and turn
+ROWS = [[-46, 34], [-22, 28], [0, 26], [22, 28], [44, 34], [64, 50]];
 for (j = [0 : len(ROWS) - 1]) {
   row = ROWS[j];
   el = row[0];
   for (k = [0 : floor(360 / row[1]) - 1]) {
-    az = k * row[1] + (j % 2 == 0 ? 0 : row[1] / 2);
+    az = k * row[1] + (j % 2 == 0 ? 0 : row[1] / 2) + 5 * sin(71 * k + 23 * j);
     q = [cos(el) * sin(az), cos(el) * cos(az), sin(el)];
     p = SC + [SR[0] * q[0], SR[1] * q[1], SR[2] * q[2]];
     n = [q[0] / SR[0], q[1] / SR[1], q[2] / SR[2]];
     // only where the shell is outside the torso (the back and both sides)
     if (q[1] > -0.35 || abs(q[0]) > 0.55)
-      color((k + row[1]) % 3 == 0 ? stoneHi : stone) translate(p) rotate(_dir_rot(n)) translate([0, 0, -0.9])
-        cylinder(h = 1.6, r1 = 3.4, r2 = 2.9, $fn = 6);
+      color(SHADES[(k * 2 + j * 3) % len(SHADES)]) intersection() {
+        shell(0.9, 28);
+        translate(p) rotate(_dir_rot(n)) rotate([0, 0, 11 * k + 37 * j]) cylinder(h = 14, r = 3.25 + 0.4 * sin(41 * k + 13 * j), center = true, $fn = 6);
+      }
   }
 }
-// tan blotches on the front of the body
-// (each an irregular hull of two offset ovals, like the sprite's camouflage)
-for (b = [[-4.5, -8.8, 22.5, 3.2, 1.4, 1.6, -1.0], [-1.0, -9.6, 17.0, 3.0, 1.5, -1.8, 1.0], [-6.8, -7.0, 15.0, 2.0, 1.0, 1.2, -1.2],
-          [3.5, -9.2, 25.8, 1.8, 0.9, -1.0, -0.6], [-8.2, -5.6, 26.8, 1.6, 1.0, 1.0, 0.8], [6.0, -7.4, 10.8, 2.4, 1.0, -1.6, 0.6]])
+// rock plates over the front and sides of the torso, flush with it a hair proud, in mottled stone shades (the art's
+// blue-grey rocks with light chips), the dark torso showing between them as the cracks
+PC = [0.5, -1, 20];
+PR = [11.6, 8.4, 11];
+PROWS = [-50, -29, -8, 13, 33, 52];
+for (j = [0 : len(PROWS) - 1]) {
+  el = PROWS[j];
+  step = 26 / cos(el);
+  for (k = [0 : floor(360 / step) - 1]) {
+    az = k * step + (j % 2 == 0 ? 0 : step / 2) + 7 * sin(97 * k + 31 * j);
+    q = [cos(el) * sin(az), -cos(el) * cos(az), sin(el)];
+    if (q[1] < 0.45) {
+      pnt = PC + [PR[0] * q[0], PR[1] * q[1], PR[2] * q[2]];
+      n = [q[0] / PR[0], q[1] / PR[1], q[2] / PR[2]];
+      color(SHADES[(k * 3 + j * 5) % len(SHADES)]) intersection() {
+        torso(0.4, 24);
+        translate(pnt) rotate(_dir_rot(n)) rotate([0, 0, 13 * k + 29 * j]) cylinder(h = 12, r = 2.4 + 0.3 * sin(53 * k + 17 * j), center = true, $fn = 6);
+      }
+    }
+  }
+}
+// the pale tan camouflage over the chest, belly and flanks (irregular hulls of offset ovals), a hair over the plates
+for (b = [[-3.5, -9.2, 22.0, 3.6, 1.8, 2.2, -1.2], [0.5, -9.6, 17.4, 3.4, 1.7, -2.2, 1.0], [-6.6, -7.4, 15.2, 2.4, 1.3, 1.4, -1.4],
+          [4.0, -9.4, 24.6, 2.0, 1.0, -1.2, -0.8], [-8.6, -5.8, 26.4, 1.9, 1.1, 1.2, 0.9], [6.2, -7.6, 11.6, 2.6, 1.1, -1.8, 0.6],
+          [-1.5, -8.4, 12.4, 2.2, 1.0, 1.6, 0.4], [10.2, -4.8, 20.4, 1.8, 1.0, -0.8, 1.2], [-10.4, -3.8, 19.2, 1.6, 1.2, 0.8, -1.0],
+          [-5.6, -8.6, 19.6, 1.4, 0.8, 1.0, 0.6]])
   color(tan) intersection() {
-    torso(0.12);
+    torso(0.5, 24);
     hull() { translate([b[0], b[1], b[2]]) scale([b[3], 4, b[4]]) sphere(1, $fn = 14); translate([b[0] + b[5], b[1], b[2] + b[6]]) scale([b[3] * 0.6, 4, b[4]]) sphere(1, $fn = 12); }
   }
-// dark plate seams over the front: short straight blades crossing the torso's skin
-color(seam) intersection() {
-  difference() { torso(0.1); shell(-0.2); }
-  P = rands(0, 1, 26 * 5, 3);
-  for (i = [0 : 25]) translate([-10 + 20 * P[i * 5], -9, 9 + 22 * P[i * 5 + 1]]) rotate([0, 180 * P[i * 5 + 2], 0]) cube([0.26, 14, 3.5 + 3 * P[i * 5 + 3]], center = true);
-}
 
 // ---- the head, in its own frame, centred and looking straight ahead (-Y)
 HC = [0, -6.0, 0];
@@ -111,12 +139,12 @@ headFrame() translate([0.4, 0.9, 32.6]) rotate([-6, 0, 0]) {
 SA = 40;
 SP = [9.4, -6.2, 26.3];
 module sdisc(r, g, c, d = 0) color(c) intersection() { torso(g); translate(SP) rotate([0, 0, SA]) rotate([90, 0, 0]) cylinder(r = r, h = 14, center = true, $fn = 32); }
-sdisc(2.55, 0.08, ink);
-sdisc(2.3, 0.14, bronze);
-sdisc(1.85, 0.2, ink);
-sdisc(1.65, 0.26, sigilGlow);
+sdisc(2.55, 0.52, ink);
+sdisc(2.3, 0.58, bronze);
+sdisc(1.85, 0.64, ink);
+sdisc(1.65, 0.7, sigilGlow);
 color(sigilDk) intersection() {
-  torso(0.32);
+  torso(0.76);
   translate(SP) rotate([0, 0, SA]) rotate([90, 0, 0]) linear_extrude(height = 14, center = true) {
     difference() { circle(r = 1.15, $fn = 24); circle(r = 0.8, $fn = 24); translate([-0.45, 0]) square([0.9, 2]); }
     translate([-0.17, -0.1]) square([0.34, 1.35]);
@@ -171,6 +199,22 @@ for (L = [[hipF, kneeF, ankleF, toeF], [hipI, kneeI, ankleI, toeI]]) {
   color(stoneHi) translate(L[1]) scale([3.5, 3.4, 3.2]) sphere(1, $fn = 20);
   limb(L[1], L[2], 3.2, 2.6, stone);
   foot(L[2], L[3]);
+}
+// the limbs are the same mottled rock: light chips and tan blotches laid flush on the thighs, shins and upper arms
+module capsule(p1, p2, r1, r2) hull() { translate(p1) sphere(r1, $fn = 16); translate(p2) sphere(r2, $fn = 16); }
+module chip(p1, p2, r1, r2, t, off, size, c) color(c) intersection() {
+  capsule(p1, p2, r1 + 0.15, r2 + 0.15);
+  translate(p1 + t * (p2 - p1) + off) scale(size) sphere(1, $fn = 12);
+}
+for (L = [[hipF, kneeF, ankleF, -1], [hipI, kneeI, ankleI, 1]]) {
+  chip(L[0], L[1], 4.2, 3.4, 0.45, [0, -3.6, 2.2], [1.8, 1.6, 1.3], tan);
+  chip(L[0], L[1], 4.2, 3.4, 0.7, [L[3] * 1.5, -2.2, -2.6], [1.4, 1.4, 1.0], stoneLt);
+  chip(L[1], L[2], 3.2, 2.6, 0.5, [L[3] * 1.0, -2.6, 0], [1.2, 1.2, 1.6], tan);
+  chip(L[1], L[2], 3.2, 2.6, 0.3, [L[3] * 2.4, -0.6, 0], [1.0, 1.2, 1.2], stoneBl);
+}
+for (A = [[shF, elF], [shI, elI]]) {
+  chip(A[0], A[1], 3.0, 2.6, 0.55, [0, -2.8, 0.4], [1.4, 1.2, 1.5], tan);
+  chip(A[0], A[1], 3.0, 2.6, 0.3, [0, -1.0, 2.6], [1.2, 1.2, 1.0], stoneLt);
 }
 // stubby tail out the back
 limb([0, 9, 10], [0, 13.5, 6], 2.2, 1.1, stone);

@@ -9,7 +9,7 @@
 //    z 23.6..28.1) with a gold drop under it and a black cord running from its edge down to the right (6..9, 23..25).
 //    No mouth drawn.
 //  - top hat: black crown x -4.6..5.9, z 32..40, a brim at z 29.5..31 (x -5.7..7.3), a dark red band z 30.3..33.4.
-//  - arms: thin pink arms bent low (elbows at z 13..14) and back up into two huge red boxing gloves held out wide at
+//  - arms: stubby pink arms (about 4 units thick) bent low (elbows at z 13..14) and back up into two huge red boxing gloves held out wide at
 //    shoulder height: left glove (-23..-10.5, 15.5..29.8) centre (-17, 22.8), right (15..24.3, 17..28.5) centre
 //    (19.8, 23); each a round mitt with its thumb drawn as a dark red curve on the front, a pink shine, cuffs at the
 //    lower inner side; the back shows white X laces on the cuffs.
@@ -113,6 +113,6 @@ module glove() {
 // The near glove (+X) is held 2.6 higher so both read at shoulder height from the three-quarter view.
 GLOVE_DZ = [2.6, -0.6];
 for (k = [0, 1]) mirror([k, 0, 0]) {
-  chain([ARM[0], ARM[1], ARM[2] + [0, 0, GLOVE_DZ[k]]], [1.7, 1.5, 1.5], skin);
+  chain([ARM[0], ARM[1], ARM[2] + [0, 0, GLOVE_DZ[k]]], [2.7, 2.6, 2.5], skin);
   translate(GLOVE_AT + [0, 0, GLOVE_DZ[k]]) rotate([0, GLOVE_TILT, 0]) translate([0, 0, -7]) glove();
 }

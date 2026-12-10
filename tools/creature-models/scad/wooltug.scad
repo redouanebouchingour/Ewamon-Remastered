@@ -1,6 +1,7 @@
 // Wooltug: Mufflo grown into a sturdy shaggy ram.
 // Checklist (front sheet, 40 units tall):
-// - body: a heavy tan-cream fleece, sheet x -17..18, z 5..31, a lumpy shaggy outline (pillows, not beads); legs:
+// - body: a heavy tan-cream fleece, sheet x -17..18, z 5..31, a lumpy shaggy outline (one seamless rippled surface,
+//   light cream crests over tan creases, no round pillows); legs:
 //   four, longer, tan-pink with dark brown hooves, splayed in a stride: x -15 (far front, forward), 4, -0.5, 15.5.
 // - head: upper left, x -19..6, z 20..40, turned to the viewer's left a little: a long pale face (x -14..-3,
 //   z 20.4..30.8, the muzzle narrowing low on the left) framed by wool: a hood with fringe over the brow, a ruff.
@@ -19,6 +20,7 @@ include <lib.scad>
 
 wool = [0.86, 0.71, 0.53];
 woolHi = [0.95, 0.87, 0.73];
+fleeceHi = [0.92, 0.8, 0.63];
 face = [0.96, 0.87, 0.77];
 muzzle = [0.9, 0.76, 0.68];
 nose = [0.72, 0.45, 0.38];
@@ -33,22 +35,35 @@ leather = [0.5, 0.32, 0.19];
 bell = [0.68, 0.46, 0.27];
 bellDk = [0.36, 0.23, 0.14];
 
-// Soft pillows of wool over an ellipsoid shell (radii r, centre c), rows of [azimuth, elevation, size].
-module pillows(r, c, rows, col, f = 0.62) {
-  for (p = rows) {
-    az = p[0]; el = p[1];
-    color(col) translate(c + [r[0] * cos(el) * cos(az), r[1] * cos(el) * sin(az), r[2] * sin(el)])
-      rotate([0, 90 - el, az]) scale([1, 1, f]) sphere(p[2], $fn = 18);
-  }
-}
-function ring(n, el, s, off = 0) = [for (i = [0 : n - 1]) [i * 360 / n + off, el, s]];
-
-// Fleece body.
+// Fleece body: ONE seamless shaggy surface (a polyhedron) instead of round pillows, which read as tiles: an
+// ellipsoid rippled into drooping tiers whose creases wave round the body, and a ragged hem. The
+// crests are the light cream wool and the creases the tan (the art's strand shading): the surface is split along the
+// contour where the ripple crosses L0, so the two colours meet in wavy lines with no step between them.
 BC = [0, 2, 16.5];
 BR = [15.5, 19, 13.2];
-color(wool) translate(BC) scale(BR) sphere(1, $fn = 40);
-pillows(BR * 0.82, BC, ring(10, -30, 6.5), wool, 0.6);
-pillows(BR * 0.82, BC, concat(ring(8, 6, 7.2, 22), ring(5, 42, 7.5, 5)), woolHi, 0.6);
+function dir(az, el) = [cos(el) * cos(az), cos(el) * sin(az), sin(el)];
+function rip(az, el) = let(hem = el < 0 ? -sin(el) : 0)
+  0.065 * abs(sin(4.2 * el + 14 * sin(4 * az + 10) + 8 * sin(9 * az) + 5 * sin(15 * az + 40))) + 0.045 * hem * sin(12 * az + 25) - 0.03;
+L0 = -0.016;
+function shagP(az, el, flat = false) = let(u = dir(az, el)) BC +
+  [BR[0] * u[0], BR[1] * u[1], BR[2] * u[2]] * (1 + (flat ? L0 : rip(az, el)) * fade(el));
+// the ripple fades out at the poles, so the top and bottom close smoothly with no pinch
+function fade(el) = min(1, 2.5 * cos(el));
+NA = 72;
+NE = 36;
+function elAt(i) = -86 + i * 172 / (NE - 1);
+module shag(flat = false) {
+  pts = concat([for (i = [0 : NE - 1], j = [0 : NA - 1]) shagP(j * 360 / NA, elAt(i), flat)],
+               [shagP(0, -90, flat), shagP(0, 90, flat)]);
+  bot = NE * NA;
+  faces = concat(
+    [for (i = [0 : NE - 2], j = [0 : NA - 1]) [i * NA + j, (i + 1) * NA + j, (i + 1) * NA + (j + 1) % NA, i * NA + (j + 1) % NA]],
+    [for (j = [0 : NA - 1]) [j, (j + 1) % NA, bot]],
+    [for (j = [0 : NA - 1]) [(NE - 1) * NA + j, bot + 1, (NE - 1) * NA + (j + 1) % NA]]);
+  polyhedron(pts, faces);
+}
+color(wool) intersection() { shag(); shag(true); }
+color(fleeceHi) difference() { shag(); shag(true); }
 
 // Legs: longer, splayed in a stride, dark hooves.
 LEGS = [[9, -11, 9.4, -10], [-9, -11, 9.8, -14], [9, 11, 9.6, 12], [-9, 11, 9.4, 9.5]];   // [x, y top, x foot, y foot]

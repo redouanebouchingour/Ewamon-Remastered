@@ -9,7 +9,7 @@ import { fold, isAny, near, petalD, side } from './lib/geo.mjs';
 
 const BODY = [0.41, 0.28, 0.6];
 const FOOT = [0.3, 0.17, 0.46];
-const TUFT = [[0.24, 0.15, 0.35], [0.33, 0.22, 0.5]];
+const TUFT = [[0.24, 0.15, 0.35], [0.33, 0.22, 0.5], [0.44, 0.32, 0.62]];
 const BOLT = [0.67, 0.77, 0.92];
 const BOLT_DK = [0.55, 0.62, 0.75];
 

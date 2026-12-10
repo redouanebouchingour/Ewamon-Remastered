@@ -22,8 +22,6 @@ const hipI = [4.4, 0.5, 12.2];
 const kneeI = [10.6, -2.0, 11.6];
 const ankleI = [12.4, -1.0, 4.1];
 const toeI = [15.6, -4.6, 1.1];
-const SC = [0, 3.6, 20.6];
-const SR = [14.6, 8.8, 13.4];
 const add3 = (a, b) => a.map((v, i) => v + b[i]);
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -46,7 +44,9 @@ const joints = [
 const leg = (hip, knee, ankle, toe) => any(limb(hip, knee, 4.2, 3.4), ell([3.5, 3.4, 3.2], knee), limb(knee, ankle, 3.2, 2.6),
   limb(add3(ankle, [0, 0, -1.6]), toe, 2.4, 1.7));
 const parts = [
-  ['body', any(blob([[[11.4, 8.6, 10.4], [0.5, -1, 18]], [[11.2, 8.0, 6.0], [0.5, 0, 26]]]), ell(SR.map((r) => r + 0.7), SC))],
+  // the torso (a hull of three ellipsoids) and the carapace (a hull of two), each grown by its plates
+  ['body', any(blob([[[12.8, 8.6, 6.2], [0.5, -0.5, 26.4]], [[10.6, 8.8, 6.8], [0.5, -1.4, 18.6]], [[8.2, 7.4, 4.0], [0.5, 0, 12.6]]]),
+    blob([[[14.7, 9.7, 10.5], [0, 3.6, 24.4]], [[13.3, 8.9, 8.5], [0, 3.4, 14.8]]]))],
   ['head', inFrame(HEAD, any(ell([4.5, 3.4, 2.0], [0, 0, 31.4]), ell([2.4, 2.6, 1.0], [-0.5, -0.6, 29.5])))],
   ['armL', limb(shI, elI, 3.0, 2.6)],
   ['foreL', limb(elI, [13.8, -7.0, 16.6], 2.6, 2.4)],

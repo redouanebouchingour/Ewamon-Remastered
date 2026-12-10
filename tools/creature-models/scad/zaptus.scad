@@ -8,7 +8,8 @@
 //  - cream markings (traced outlines laid flush on the body): a big crescent over the belly x -7.8..5 z 3.3..10.9, a
 //    leaf on the forehead (-4.1..-0.7, 20.1..25.7), one on the near cheek (2.2..6.5, 8.3..12.2), a small one at the far
 //    edge (-10..-7.6, 9.2..12.5).
-//  - crown: a dark purple tuft (x -3.5..2.5, z 28..31.5) with a horn curling up and right to (2, 36.5).
+//  - crown: a dark purple knot (x -3.5..2.5, z 28..31.5) with a fat flame-like wick rising out of it, leaning up and
+//    right to a blunt tip at (7.5, 36.8), a lighter streak up its middle.
 //  - lightning: a pale blue zigzag bolt floating up-right of the tuft (x 9..12.4, z 33..38), a thin grey-blue squiggle
 //    over the horn (3.5..7.2, 36.8..40) and two specks (8.5, 32), (8, 30).
 //  - back: a big cream flame mark low on the back, a cream spot beside it, a lilac sheen on the upper back.
@@ -18,6 +19,7 @@ bodyC = [0.41, 0.28, 0.6];
 footC = [0.3, 0.17, 0.46];
 tuftC = [0.24, 0.15, 0.35];
 tuftLt = [0.33, 0.22, 0.5];
+tuftHi = [0.44, 0.32, 0.62];
 cream = [0.92, 0.87, 0.72];
 creamDk = [0.81, 0.75, 0.6];
 sheen = [0.55, 0.45, 0.69];
@@ -77,15 +79,34 @@ mirror_x() {
   color(footC) translate([2.7, -1.6, 1.9]) scale([2.1, 2.5, 1.9]) sphere(1, $fn = 20);
 }
 
-// ---- Crown tuft with its curling horn ----
-color(tuftC) hull() {
-  translate([0, 0.4, 28.4]) scale([3.2, 3, 1.6]) sphere(1, $fn = 20);
-  translate([0.2, 0.4, 30.2]) scale([2.2, 2, 1.4]) sphere(1, $fn = 18);
-  translate([-2.4, 0.5, 30.4]) scale([1.4, 1.3, 1.5]) sphere(1, $fn = 16);
-  translate([2.3, 0.6, 29.8]) scale([1.2, 1.1, 1.2]) sphere(1, $fn = 14);
+// ---- Crown tuft: a dark knot with a fat flame-like wick rising out of it, leaning back (the art's lean to the right,
+// centred for the game stance), a lighter streak up its front and a blunt, licked tip ----
+// the knot: three soft dark lobes round the wick's root
+color(tuftC) for (k = [[0, -0.6, 29.2, 3.2, 2.6, 1.8], [2.0, 1.2, 29.4, 2.2, 2.4, 1.7], [-2.0, 1.2, 29.4, 2.2, 2.4, 1.7]])
+  translate([k[0], k[1], k[2]]) scale([k[3], k[4], k[5]]) sphere(1, $fn = 20);
+// the flame's spine: [x, y, z, half-width, half-depth, half-height]; broad and flat-faced, swelling above the knot,
+// then narrowing to a blunt tip that leans back and curls a little forward
+WICK = [[0, 0.8, 30.6, 3.3, 2.4, 1.6], [0, 1.6, 32.6, 3.6, 2.3, 1.7], [0, 2.8, 34.5, 2.9, 2.0, 1.5],
+        [0, 3.8, 36.0, 1.9, 1.5, 1.1], [0, 3.6, 37.1, 1.0, 0.9, 0.7]];
+module wickBody(g = 0) {
+  for (i = [0 : len(WICK) - 2]) hull() for (w = [WICK[i], WICK[i + 1]])
+    translate([w[0], w[1], w[2]]) scale([w[3] + g, w[4] + g, w[5] + g]) sphere(1, $fn = 20);
 }
-chain([[0.2, 0.4, 30.2], [0.9, 0.3, 32.6], [1.9, 0.1, 34.6], [2.8, 0, 36.3]], [2.2, 1.6, 1, 0.55], tuftC, $fn = 16);
-color(tuftLt) translate([0.6, -0.9, 32.2]) rotate([0, 18, 0]) scale([0.9, 0.9, 1.6]) sphere(1, $fn = 14);
+color(tuftLt) wickBody();
+// two short licks either side of the tip, so the top reads as a flame and not a point
+mirror_x() color(tuftLt) hull() {
+  translate([1.5, 2.9, 35.0]) scale([0.95, 0.95, 0.95]) sphere(1, $fn = 12);
+  translate([2.2, 3.3, 35.8]) scale([0.45, 0.45, 0.5]) sphere(1, $fn = 10);
+}
+// a lighter streak up the front and dark licks beside it
+color(tuftHi) intersection() {
+  wickBody(0.12);
+  translate([-0.8, -6, 31]) rotate([-25, 0, 0]) cube([1.6, 6, 5.5]);
+}
+for (sx = [-1, 1]) color(tuftC) intersection() {
+  wickBody(0.12);
+  translate([sx * 2 - 0.3, -6, 31.2]) rotate([-25, sx * 10, 0]) cube([0.6, 6, 4]);
+}
 
 // ---- Lightning: a thick zigzag bolt floating beside the crown, a thin squiggle over the horn, two specks ----
 function F(sx, z) = fromSheet(sx, z, 0);
