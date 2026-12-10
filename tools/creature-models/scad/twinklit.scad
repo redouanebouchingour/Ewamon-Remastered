@@ -7,7 +7,7 @@
 //   right arm (8.3, 24.7) and the lower-left tip (-10.3, 12.1); cream dots on the left arm (-13.8, 24.5) and the
 //   lower right (2.2, 10.9).
 // - sparkles (cream and pink) trail below it to the ground; it floats.
-// - back: plain teal with two small cream sparkles.
+// - back: plain teal with two small cream sparkles (back x 12.4, z 24.6 and 9.2, 9.9) and a cream shine by the top.
 // The face and markings are painted shells on the front (decal()), so the rig can squash them without a hole.
 include <lib.scad>
 
@@ -79,16 +79,23 @@ decal(0.45, cream) {
   translate([-13.8, 24.5]) circle(0.9, $fn = 14);
   translate([2.2, 10.9]) circle(1.05, $fn = 14);
 }
-// Two small cream sparkles on the back (back sheet x, seen from behind).
-color(cream) intersection() {
-  star() difference() { puffy_star(R, 10.5, TH, 3.6, 0.3); puffy_star(R, 10.5, TH, 3.6, 0.08); }
-  translate([-60, 0, -10]) cube([120, 60, 80]);
-  ppBack(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) { spark4([12.4, 24.6], 1.1); spark4([9.2, 9.9], 1.1); }
+// Two small cream sparkles on the back and the cream shine between the top tip and the arm (back sheet x, seen from
+// behind). Painted on the darker back layer, which is the star's outer skin at the back.
+module backStar(g) { star() translate([0, 1.1, 0]) puffy_star(R * 0.97, 10, TH - 0.4, 3.2, g); }
+module backDecal(g, c) {
+  color(c) intersection() {
+    difference() { backStar(g); backStar(0.08); }
+    translate([-60, 0, -10]) cube([120, 60, 80]);
+    ppBack(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) children();
+  }
 }
+// The sparkles glow a little so they read on the shaded back.
+backDecal(0.4, spark) { spark4([12.4, 24.6], 1.6); spark4([9.2, 9.9], 1.55); }
+backDecal(0.3, cream) offset(r = 0.3) polygon([[6.5, 31.4], [8, 29], [9.6, 28.3], [6.9, 28.3], [6.4, 29]]);
 
 // ---- Sparkles trailing below it, curling down to the ground (art positions, a little in front of the star).
 module sparkle(p, s, c) {
-  color(c) translate(p) for (r = [0, 90]) rotate([0, r, 0]) scale([s * 0.25, s * 0.25, s]) sphere(1, $fn = 8);
+  color(c) translate(p) for (r = [0, 90]) rotate([0, r, 0]) scale([s * 0.32, s * 0.32, s]) sphere(1, $fn = 8);
 }
 trail = [[12.4, 14.9, 1.4], [14.5, 11, 1.2], [12.2, 5.4, 1.5], [7, 3, 1.1], [2.9, 1.9, 1.5], [-5.7, 4.4, 1.6], [-2.8, 3.2, 0.8], [9.6, 8.6, 0.8]];
 for (i = [0 : len(trail) - 1])

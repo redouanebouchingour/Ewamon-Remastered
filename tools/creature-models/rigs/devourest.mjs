@@ -7,7 +7,9 @@ import { floaterClips } from './lib/floater.mjs';
 import { capD, chainHit, closest, ellD, fold, isAny, near, side, subFrame } from './lib/geo.mjs';
 
 const HAND = [[0.62, 0.36, 0.68], [0.9, 0.6, 0.86]];
-const WING = [[0.27, 0.21, 0.44], [0.74, 0.42, 0.72], [0.96, 0.72, 0.92]];
+// the wing's gradient bands, root to edge
+const WING = [[0.27, 0.21, 0.44], [0.32, 0.24, 0.49], [0.41, 0.28, 0.56], [0.52, 0.31, 0.6], [0.66, 0.34, 0.66], [0.8, 0.37, 0.73],
+  [0.96, 0.72, 0.92]];
 const YELLOW = [0.95, 0.9, 0.64];
 const SIGIL = [[0.91, 0.62, 0.86], [0.99, 0.88, 0.98]];
 const SWIRL = [0.8, 0.5, 0.8];

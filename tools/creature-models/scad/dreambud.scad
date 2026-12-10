@@ -32,6 +32,10 @@ drool = [0.78, 0.82, 0.98, NOGLOW];
 
 C = [0, 0, 14.8];
 R = [12.4, 11.6, 12];
+// The art's face sits about 11 degrees towards +X on the cloud; the decals are projected off the sheet and then turned
+// back about the core's axis so the face looks straight ahead (-Y).
+FACE_TURN = -10.8;
+module faceTurn() { translate(C) rotate([0, 0, FACE_TURN]) translate(-C) children(); }
 
 // Point on the core's surface at azimuth a (0 = front, + towards +X) and elevation e, pushed out by `out`.
 function surf(a, e, out = 0) = C + [(R[0] + out) * sin(a) * cos(e), -(R[1] + out) * cos(a) * cos(e), (R[2] + out) * sin(e)];
@@ -46,8 +50,8 @@ module lobe(a, e, w, h, t, c) {
 module decal(g, c) {
   color(c) intersection() {
     translate(C) difference() { scale(R + [g, g, g]) sphere(1, $fn = 48); scale(R + [0.08, 0.08, 0.08]) sphere(1, $fn = 48); }
-    pp(0) translate([-60, -60, -10]) cube([120, 60, 80]);
-    pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) translate([OX, OZ]) children();
+    faceTurn() pp(0) translate([-60, -60, -10]) cube([120, 60, 80]);
+    faceTurn() pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) translate([OX, OZ]) children();
   }
 }
 
@@ -137,7 +141,7 @@ decal(0.3, lidLine) crescent(0.35);
 decal(0.45, moon) crescent();
 
 // Drool drop under the right eye.
-color(drool) translate(fromSheet(4.25 + OX, 16 + OZ, -8.4)) hull() { translate([0, 0, 1.4]) sphere(0.25, $fn = 8); scale([0.85, 0.6, 0.85]) sphere(1, $fn = 14); }
+color(drool) faceTurn() translate(fromSheet(4.25 + OX, 16 + OZ, -8.4)) hull() { translate([0, 0, 1.4]) sphere(0.25, $fn = 8); scale([0.85, 0.6, 0.85]) sphere(1, $fn = 14); }
 
 // ---- Star ornaments at the sides of the head, facing the viewer like the art's right one.
 mirror_x() translate([12.6, -3.1, 22]) rotate([0, 0, 10]) rotate([0, 8, 0]) pillowStar(4.5, 2, starPink);

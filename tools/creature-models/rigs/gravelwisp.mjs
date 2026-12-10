@@ -48,8 +48,11 @@ function assign(c, rgb) {
   if (isAny(rgb, INSIDE, 0.03)) return 'head';           // the hood's lining and the dark void
   const p = chainHit(c, POINT, POINT_R);
   return closest([
-    ['body', Math.min(bell(c), ellD(c, [9, 8.5, 2.5], [0, -0.6, 21.2]), ellD(c, [8.8, 8.3, 2.4], [0, -0.2, 18.7]))],
-    ['head', Math.min(ellD(c, [10.5, 9, 8.6], [0, -1, 30]), ellD(c, [3.6, 4.2, 3], [2.5, 0.5, 36.4]))],
+    // the scarf's wrapped bands (and its loose end) are the body; the cowl is the head
+    ['body', Math.min(bell(c), ellD(c, [10.4, 9.8, 2.6], [0, -0.4, 21.8]), ellD(c, [10.2, 9.6, 2.4], [0, -0.2, 18.8]),
+      ellD(c, [2.2, 1.2, 3.2], [6, -7.2, 15.8]))],
+    ['head', Math.min(ellD(c, [9.7, 8.9, 1.5], [0, -0.4, 23.4]), ellD(c, [10.6, 9.4, 4.2], [0, -1, 28.2]),
+      ellD(c, [7.6, 7, 3], [0.6, -0.4, 33.6]), ellD(c, [2.8, 3, 1.8], [2.4, 0.4, 37.6]))],
     [wisp[Math.min(wisp.length - 1, p.i)], p.d],
   ]);
 }

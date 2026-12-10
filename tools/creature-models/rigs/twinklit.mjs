@@ -18,7 +18,7 @@ const joints = [
 ];
 
 function assign(c, rgb) {
-  if (isAny(rgb, SPARK, 0.025) && c[2] < 17) return 'tail1';
+  if (isAny(rgb, SPARK, 0.025) && c[2] < 17 && c[1] < 2) return 'tail1';   // not the two painted on the back
   if (near(rgb, INK, 0.02)) return c[2] > 20.6 ? 'eyes' : 'mouth';
   return 'body';
 }
