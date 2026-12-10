@@ -3,7 +3,7 @@
  * §3.4 quest, §3.5 story, §3.6 live-ops and §3.12 body checks. Returns `{ ok, errors, stats }`; the CLI wrapper in
  * scripts/validate-cli.ts prints and exits non-zero. Nothing here touches disk.
  */
-import { HONOR_MAX, HONOR_MIN, TYPE_NAMES, evolutionChildren } from '@ewa/core';
+import { HONOR_MAX, HONOR_MIN, TYPE_NAMES, evolutionChildren, formsOf } from '@ewa/core';
 import type { ConsumableDef, ItemDef, MoveDef, OrbDef, SpeciesDef } from '@ewa/core';
 import type {
   BadgeId,
@@ -72,6 +72,10 @@ import { interiorFootprintAt, interiorsFor } from './interiorIndex';
 import { hideoutBounds, hideoutDoor, hideoutsFor } from './data/hideouts';
 import { OBSTACLE_INTERACT_M } from './obstacles';
 import { arrivalPointFor } from './arrival';
+import { DREAMRIFT, DREAM_POOL_MAX, dreamriftDay } from './dreamrift';
+import type { DreamriftDay } from './dreamrift';
+import { dreamFloorBuild } from './dreamFloor';
+import { DREAM_CACHES, DREAM_HELD_RELICS, DREAM_RELICS } from './data/dreamrift';
 import { BRAMBLES, BRAMBLE_SOLID_HALF, DIG_LOOT, DIG_SPOTS, DIVE_LOOT, DIVE_SPOTS, FIELD_INTERACT_M, LAVA_BIOMES, bramblesFor, digSpotsFor, diveSpotsFor, diveWater } from './fieldPowers';
 
 /** Legacy orb prices (§3.10 rule 10: "orb prices are the legacy values"). */
@@ -104,7 +108,17 @@ const LEAGUE_DOOR = { x: TOWN_LAYOUT.gymDoor[0], z: TOWN_LAYOUT.gymDoor[1] } as 
 export interface ValidateOptions {
   /** Skip the heightfield rules (9's walkability half and 12). Tests that mutate data use this to stay fast. */
   readonly skipHeightfields?: boolean;
+  /**
+   * Rule 14, the Dreamrift: the days whose four floors are generated and checked (default `DREAMRIFT_SAMPLE_DAYS`;
+   * the CLI adds today's). Their plans are checked even with `skipHeightfields`; their ground only without it.
+   */
+  readonly dreamDays?: readonly string[];
 }
+
+/** Rule 14's fixed sample: the first dream, its morrow, and days spread over two years (a leap day among them). */
+export const DREAMRIFT_SAMPLE_DAYS: readonly string[] = [
+  '2026-12-10', '2026-12-11', '2027-01-01', '2027-03-17', '2027-06-21', '2027-10-31', '2028-02-29', '2028-12-10',
+];
 
 /** Data inputs, overridable for mutation tests. */
 export interface ContentTables {
@@ -194,6 +208,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const s of LEGENDARY_STATICS) setFlags.add(s.flag);
   // the relic shrines' guardians: the server writes their beaten flags on a win (quest q14 counts them)
   for (const s of SHRINES) setFlags.add(interiorTrainerFlag(shrineGuardianId(s)));
+  // the Dreamrift: the server writes its achievements' flags when a run ends (a clear; clears on seven days)
+  for (const f of ['dreamrift:lucid', 'dreamrift:deep_sleeper']) setFlags.add(f);
   const flagResolvable = (f: string): boolean => f.startsWith('badge:') || VISITED_FLAGS.has(f) || setFlags.has(f);
   const checkFlag = (where: string, f: string): void => {
     if (!isKnownFlag(f)) err(`${where}: flag '${f}' is not in the §11 registry`);
@@ -1019,6 +1035,47 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (RESEARCH_LEVEL_POINTS[i]! <= RESEARCH_LEVEL_POINTS[i - 1]!) err('RESEARCH_LEVEL_POINTS must ascend');
     }
     if (RESEARCH_LEVEL_POINTS.length !== RESEARCH_MAX_LEVEL) err(`RESEARCH_LEVEL_POINTS needs ${RESEARCH_MAX_LEVEL} entries`);
+  }
+
+  // ── 14. the Dreamrift: each sampled day's plan is real data, and each of its floors passes inside the generator ──
+  for (const dayKey of opts.dreamDays ?? DREAMRIFT_SAMPLE_DAYS) {
+    let day: DreamriftDay;
+    try {
+      day = dreamriftDay(dayKey);
+    } catch (e) {
+      err(`dreamrift ${dayKey}: ${String(e)}`);
+      continue;
+    }
+    const tag = `dreamrift ${dayKey}`;
+    if (day.floors.length !== DREAMRIFT.floors) err(`${tag}: ${day.floors.length} floors`);
+    const boss = speciesById.get(day.boss.species);
+    if (boss === undefined || !formsOf(boss).some((f) => f.kind === 'majin')) err(`${tag}: boss '${day.boss.species}' has no Majin form`);
+    const sources = day.floors.filter((f) => !f.deep).map((f) => f.source);
+    if (new Set(sources).size !== 3 || sources.includes('the_rift')) err(`${tag}: sources ${sources.join(', ')}`);
+    for (const f of day.floors) {
+      const ft = `${tag} floor ${f.index}`;
+      if (!f.deep && (f.pool.length === 0 || f.pool.length > DREAM_POOL_MAX)) err(`${ft}: pool of ${f.pool.length}`);
+      for (const sp of f.pool) if (!speciesById.has(sp)) err(`${ft}: pool species '${sp}' unknown`);
+      for (const sl of f.encounterTable?.slots ?? []) if (!speciesById.has(sl.species) || sl.levelMin > sl.levelMax) err(`${ft}: table slot ${sl.species} invalid`);
+      if (f.echoes.length !== (f.deep ? 0 : DREAMRIFT.echoesPerFloor)) err(`${ft}: ${f.echoes.length} echoes`);
+      for (const e of f.echoes) {
+        if (e.team.length < 1 || e.team.length > 6) err(`${ft}: echo ${e.id} team size ${e.team.length}`);
+        for (const m of e.team) if (!speciesById.has(m.species) || m.level < 1 || m.level > 100) err(`${ft}: echo ${e.id} member ${m.species}@${m.level} invalid`);
+        if (!LOOKS.includes(e.look)) err(`${ft}: echo ${e.id} look '${e.look}' unknown`);
+      }
+      for (const r of f.relics) if (!DREAM_RELICS.some((x) => x.id === r)) err(`${ft}: relic '${r}' unknown`);
+      for (const c of f.caches) if (!DREAM_CACHES.some((x) => x.id === c)) err(`${ft}: cache '${c}' unknown`);
+      if (opts.skipHeightfields) continue;
+      const b = dreamFloorBuild(f.zoneId);
+      if (b.fallback) err(`${ft}: no attempt passed (fallback): ${b.rejected.join('; ')}`);
+      for (const pr of b.problems) err(`${ft}: ${pr}`);
+      if (b.zone.trainers.length !== f.echoes.length || b.zone.items.length !== DREAMRIFT.cachesPerFloor) err(`${ft}: placed ${b.zone.trainers.length} echoes, ${b.zone.items.length} caches`);
+    }
+  }
+  errors.push(...schemaErrors('DREAM_HELD_RELICS', ItemDefSchema, DREAM_HELD_RELICS, idOf));
+  for (const r of DREAM_HELD_RELICS) {
+    if (r.slot !== 'held' || r.price !== null || r.hooks.length === 0) err(`dream relic ${r.id}: must be held, unpriced, with hooks`);
+    if (itemIds.has(r.id)) err(`dream relic ${r.id}: clashes with an item id`);
   }
 
   const stats: ValidationStats = {

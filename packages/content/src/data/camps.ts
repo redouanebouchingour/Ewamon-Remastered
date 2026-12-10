@@ -287,8 +287,9 @@ function buildCamp(zoneId: ZoneId): CampDef | null {
 
 const CAMP_CACHE = new Map<ZoneId, CampDef | null>();
 
-/** The travellers' camp of a zone (every route has one), or null. */
+/** The travellers' camp of a zone (every route has one), or null (a zone without a sculpt, a Dreamrift floor among them). */
 export function campOf(zoneId: ZoneId): CampDef | null {
+  if (!Object.hasOwn(SCULPTS, zoneId)) return null;   // nothing to build, and no memo entry per generated floor
   if (!CAMP_CACHE.has(zoneId)) CAMP_CACHE.set(zoneId, buildCamp(zoneId));
   return CAMP_CACHE.get(zoneId)!;
 }

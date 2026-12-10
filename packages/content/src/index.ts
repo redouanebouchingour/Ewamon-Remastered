@@ -12,6 +12,9 @@ import { ORBS } from './data/orbs';
 import { CONSUMABLES } from './data/consumables';
 import { EVOLUTION_STONES, KEY_ITEMS } from './data/progressionItems';
 import { RELICS } from './data/relics';
+import { DREAM_HELD_RELICS } from './data/dreamrift';
+import { dreamFloorOf, isDreamZoneId } from './dreamrift';
+import { dreamZone } from './dreamFloor';
 import { TYPE_CHART } from './data/typechart';
 import { ZONES } from './data/zones';
 import { ENCOUNTER_TABLES } from './data/encounters';
@@ -236,6 +239,57 @@ export {
   zoneSizeFor,
 } from './heightfield';
 
+// ─── the Dreamrift (a new dream every day: .design/dreamrift.md §3) ──────────
+export type { DreamFloor, DreamZoneId, DreamriftDay } from './dreamrift';
+export {
+  DREAMRIFT,
+  DREAMRIFT_BOSSES,
+  DREAMRIFT_FIRST_DAY,
+  DREAM_BOSS_POINT,
+  DREAM_FLOOR_LEVELS,
+  DREAM_POOL_MAX,
+  DREAM_SOURCES,
+  DREAM_UNNAMED_NAMES,
+  DREAM_UNNAMED_TRAINERS,
+  dreamFloorOf,
+  dreamZoneId,
+  dreamriftDay,
+  dreamriftDayAfter,
+  dreamriftDayKey,
+  dreamriftDayStartMs,
+  dreamriftNumber,
+  evolveForLevel,
+  isDayKey,
+  isDreamZoneId,
+  parseDreamZoneId,
+} from './dreamrift';
+export type { DreamFloorBuild, DreamFloorDraft } from './dreamFloor';
+export {
+  DREAM_FLOOR_ATTEMPTS,
+  DREAM_FLOOR_LRU,
+  DREAM_LORE_TITLE,
+  DREAM_STAIR_LABEL,
+  draftDreamFloor,
+  dreamFloorBuild,
+  dreamFloorProblems,
+  dreamSculpt,
+  dreamZone,
+  generateDreamFloor,
+} from './dreamFloor';
+export type { DreamCacheDef, DreamCacheEffect, DreamRelicDef, DreamRelicKind, DreamRunEffect } from './data/dreamrift';
+export {
+  DREAM_CACHES,
+  DREAM_ECHO_LINES,
+  DREAM_FEVER_BAND,
+  DREAM_HELD_RELICS,
+  DREAM_LUCID_FANG,
+  DREAM_OLD_GRUDGE,
+  DREAM_QUICK_FEATHER,
+  DREAM_RELICS,
+  DREAM_STILL_SHELL,
+  DREAM_WAKING_FRUIT,
+} from './data/dreamrift';
+
 // ─── town arrival point (fast travel, escape rope, fallback join; M3 audit §1) ───
 export type { ArrivalPoint } from './arrival';
 export { ARRIVAL_CLEARANCE_M, ARRIVAL_RIM_INSET_M, arrivalPoint, arrivalPointFor } from './arrival';
@@ -287,6 +341,7 @@ export type {
   RoofKind,
   SetPieceId,
   Solid,
+  ZoneLayoutOptions,
   SolidSource,
   Vec2,
   WarpPair,
@@ -318,6 +373,7 @@ export {
   footprintDistance,
   planZone,
   roadZAt,
+  setPieceFor,
   solidContains,
   stampFootprints,
   waterBodies,
@@ -370,7 +426,7 @@ export { MAP_STEP, computeMapPositions, zoneMapPositions, zoneMapSize } from './
 // ─── roster + validate ───────────────────────────────────────────────────────
 export { childrenOf, computeRosterReport, evolveLevelOf, stageOf } from './roster';
 export type { RosterInputs, Stage } from './roster';
-export { DEFAULT_TABLES, validate } from './validate';
+export { DEFAULT_TABLES, DREAMRIFT_SAMPLE_DAYS, validate } from './validate';
 export type { ContentTables, ValidateOptions } from './validate';
 
 // ─── accessors ───────────────────────────────────────────────────────────────
@@ -387,8 +443,9 @@ function must<T>(map: ReadonlyMap<string, T>, kind: string, id: string): T {
   return v;
 }
 
-/** throws RangeError on unknown id */
+/** throws RangeError on unknown id; a Dreamrift floor id (`dream_<yyyymmdd>_<floor>`) resolves through the generator */
 export function zone(id: ZoneId): ZoneDef {
+  if (isDreamZoneId(id) && !zoneById.has(id)) return dreamZone(id);
   return must(zoneById, 'zone', id);
 }
 /** in ZONE_ORDER */
@@ -396,10 +453,19 @@ export function allZones(): readonly ZoneDef[] {
   return ZONES;
 }
 export function encounterTable(id: string): EncounterTable {
+  const own = tableById.get(id);
+  if (own !== undefined) return own;
+  // a Dreamrift floor's generated table `enc_<dream zone id>`
+  const floorId = id.startsWith('enc_') ? id.slice(4) : '';
+  if (isDreamZoneId(floorId)) {
+    const t = dreamFloorOf(floorId).encounterTable;
+    if (t !== null) return t;
+  }
   return must(tableById, 'encounter table', id);
 }
-/** the zone's table, or null when it has none */
+/** the zone's table, or null when it has none (a Dreamrift floor: its generated table; the Deep: null) */
 export function encounterTableFor(zoneId: ZoneId): EncounterTable | null {
+  if (isDreamZoneId(zoneId) && !zoneById.has(zoneId)) return dreamFloorOf(zoneId).encounterTable;
   const z = zone(zoneId);
   return z.encounterTable === null ? null : encounterTable(z.encounterTable);
 }
@@ -414,6 +480,7 @@ const staticsMemo = new Map<ZoneId, readonly LegendaryStatic[]>();
 export function staticsFor(zoneId: ZoneId): readonly LegendaryStatic[] {
   const hit = staticsMemo.get(zoneId);
   if (hit !== undefined) return hit;
+  if (isDreamZoneId(zoneId)) return [];   // nothing legendary stands in a dream (and no memo entry per dream day)
   const out = LEGENDARY_STATICS.filter((s) => s.zoneId === zoneId).map((s) => {
     if (s.interior === undefined) return s;
     const { building, lx, lz } = s.interior;
@@ -459,6 +526,8 @@ const itemById: ReadonlyMap<string, ItemDef | ConsumableDef> = new Map<string, I
   ...EVOLUTION_STONES.map((c): [string, ItemDef | ConsumableDef] => [c.id, c]),
   // the Original Master Relics (held items that open ravatar's relic forms)
   ...RELICS.map((i): [string, ItemDef | ConsumableDef] => [i.id, i]),
+  // the Dreamrift's held relics (put on a run copy for the run; never in a bag)
+  ...DREAM_HELD_RELICS.map((i): [string, ItemDef | ConsumableDef] => [i.id, i]),
 ]);
 const orbById: ReadonlyMap<string, OrbDef> = new Map(ORBS.map((o) => [o.id, o]));
 const speciesByDex: readonly SpeciesDef[] = [...SPECIES].sort((a, b) => a.dexNumber - b.dexNumber);

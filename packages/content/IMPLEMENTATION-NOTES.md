@@ -1035,3 +1035,89 @@ there (17 forms rise past their species, e.g. hyoryu 3.5 → Majin 3.8 m); the r
   stay winnable).
 - **Shiny.** Titanox is pinned in `SHINY_TUNING` (cobalt with violet shackles); the derived shift turned its red muscle
   magenta.
+
+## 2026-12-10 The Dreamrift (brief `.design/dreamrift.md` §3; SPEC §3.20 to be written from it)
+
+A new dream every day: three generated strata and the Deep, each a story zone built through the same pipeline as the
+21 authored zones, plus the day's plan (sources, pools, echoes, relics, caches, boss, title).
+
+- **API.** `src/dreamrift.ts` (the day): `DREAMRIFT` (crewMax 4, picks 3, level 50, descendMs 8000, maxRunMs 45 min,
+  bossLevel 55, floors 4, echoesPerFloor 3, cachesPerFloor 2, firstDay), `DREAMRIFT_FIRST_DAY`, `DREAM_FLOOR_LEVELS`,
+  `DREAM_BOSS_POINT` (0, 12), `DREAMRIFT_BOSSES` (every species with a Majin form, zenryu / hyoryu weight 3),
+  `DREAM_SOURCES`, `dreamriftDay(dayKey)` (memoised, 16 days), `dreamFloorOf(zoneId)`, `dreamriftNumber`,
+  `dreamriftDayKey(ms)` (UTC), `dreamriftDayStartMs`, `dreamriftDayAfter`, `isDayKey`, `evolveForLevel`, and the ids
+  `dreamZoneId(dayKey, floor)` → `dream_<yyyymmdd>_<floor>`, `isDreamZoneId`, `parseDreamZoneId`. `src/dreamFloor.ts`
+  (the ground): `dreamZone(id)`, `dreamSculpt(id)`, `dreamFloorBuild(id)` (zone + sculpt + surface + the attempt that
+  passed; LRU of 8), `generateDreamFloor(id)` (uncached), `draftDreamFloor(id, attempt)` (diagnostics),
+  `dreamFloorProblems(zone, surface)`. `data/dreamrift.ts`: `DREAM_RELICS` (11: 6 held, 5 run with their numbers in
+  `effect`), `DREAM_HELD_RELICS` (the 6 as `ItemDef`s, existing hooks only, `price: null`, registered in
+  `createContentIndex().item`), `DREAM_CACHES` (3, with `effect`), the echo line, lore and stranger banks.
+- **Plumbing.** `buildZoneSurface(zone, opts?)` and `planZone(zone, base, sculpted?, opts?)` take
+  `ZoneLayoutOptions { sculpt?, setPiece? }`; absent, the authored zone's own (`SCULPTS`, `setPieceFor`), or for a dream
+  id the generator's. `setPieceFor(zoneId)` (plan.ts) is `SET_PIECE_BY_ZONE` for the 21 and the source's set-piece for a
+  stratum (`rift_maw` in the Deep); `SET_PIECE_BY_ZONE[dreamId]` is undefined, so callers use `setPieceFor`. A dream id
+  resolves in `zone`, `getZoneSurface` / `getHeightfield` / `zonePlan` (the floor LRU, separate from the authored
+  cache), `encounterTableFor` / `encounterTable('enc_<id>')`, `arrivalPoint` (the spawn, not cached there),
+  `harvestStateFor` ('thinning'), `interiorsFor` / `interiorAt` / the other interior views ([] / null), `staticsFor`
+  ([]). Unknown ids, and dream-shaped ids that are not a date, still throw RangeError. The one cast: `DreamZoneId` is a
+  branded `ZoneId` made in `dreamZoneId` only.
+- **Unchanged.** The 21 zones build byte-identically: every committed `dist/heightfields/*.json` digest, and a sha256 of
+  every zone's `JSON.stringify(plan)`, interiors, arrival point and table taken before the change and after it matched
+  (scratch comparison); the test `dreamrift.test.ts` pins the digests again and that spelling the options out
+  (`{ sculpt: SCULPTS[id], setPiece: SET_PIECE_BY_ZONE[id] }`) gives the same plan JSON and digest.
+- **The day.** `createRng('dreamrift:' + dayKey)`, forked per concern (sources, boss, title, relics, each floor).
+  Sources: three distinct zones with a table, never `the_rift`, at most one town, three different biomes (always
+  possible over the 14). Pool: the source table's land slots (alpha rows skipped; all slots when fewer than four land
+  species, so Saltmourn's harbour fish walk in the dream), each evolved along level evolutions (first branch of a split)
+  at the band's low level, merged, ≤ 12; the generated table `enc_<zoneId>` keeps each species' best tier and weight,
+  `timeOfDay: 'any'`, the floor's band. Echoes, weakest first: strangers from a bank (only where the place has too few
+  trainers), the place's trainers by their ace's level, its leader last (the gym leader; Solenne, which has none, a
+  Warden); 2, 3, 3 creatures from the trainer's team strongest first, evolved at the band's high level and at that
+  level, filled from the pool; `bands` kept; `doubles` dropped; `reward: 0`, `rematchDays: null`; two lines each from
+  `DREAM_ECHO_LINES`. No spoilers: the Dreamrift opens at one badge, so the Provision's named faces (Varn, Reeve,
+  Hollis; Quill never battles), the three Wardens and Champion Zeon (`DREAM_UNNAMED_TRAINERS`) are never named: their
+  echo is a stranger from the bank with the same team species and no bands; a test sweeps 120 days for
+  `DREAM_UNNAMED_NAMES`. The day plan's echoes carry x = z = 0: `dreamZone(id).trainers` holds them placed. Relics: one
+  held, one run and one more per stratum, nine different over the day. Caches: two of the three per floor. Title:
+  "<opening> <word A> and <word B>" (`DREAM_WORDS`). Legendary bosses come up 6 / 16 = 37.5 % of days (the brief's 3x
+  weighting; "about every other day" would need 5x).
+- **The floor grammar.** Each stratum is laid out in a local frame (u spawn → stair, v across) and turned onto a seeded
+  side by an exact quarter-turn. Skeleton: `road_in` from the edge through the spawn (−70, s0), one bend (echo 0 waits
+  12–20 m out on its outside, at the end of `trail_echo0`), into the story platform's rim (echo 1 on the paved circle,
+  away from the road mouths); `road_out` from the rim, a second bend (echo 2) to the Waking Stair (66, t0); the S or C
+  of the two bends, their depth and the jitter are seeded. The lore tablet stands 7 m off the road 6 m past the spawn,
+  the set-piece ~14 m beside the stair, its long axis along the route on the side the road does not come from. Then one
+  primary landform and one secondary, the seeded pick first, then the biome's others in turn (`FLAVOURS`): crossings the
+  road meets once (a stream with a bridge, a bridged ravine with or without its stream — lava in cinder — or a ruined
+  wall / palisade in broken runs with towers and a gate where the road cuts the crest), rings round the platform (a moat
+  with two bridges, a bridged chasm ring, a sunken walkable bowl with or without rim stones, a ring of standing stones),
+  decorations round an echo (standing stones, a bridged crater rim, a walkable hollow), and hosts that hold a cache (a
+  cliffed mesa or a terrace shelf with a ramp path, a lake — a sea bite into the field edge in salt — with a shore
+  trail). The remaining caches go to the end of a side trail. Tall grass: 4–7 ellipses set back along both main roads
+  (exact ellipse tests against points, roads, landforms, the platform and each other). Dressing last: crags in one to
+  three clusters plus strays, hills as ridges of overlapping domes, all clear of the rest. Every coordinate is on the
+  1/4 m grid; only + − × ÷ and `Math.sqrt / round / floor / abs / min / max` (a test greps the two files).
+- **Ramps are drawn from the top down.** A road profile lags its terrain in the direction it is drawn (forward grade
+  pass, then backward); drawn upward, the climb would still be rising where the cache's flat clearing starts, and the
+  clearing's 4 → 8 m blend pinched it into a cliff. Drawn from the cache down, the top stays level and the climb lands
+  outside the mesa as an embankment, so a mesa stands `h / 0.3` + 2–5 m off the road.
+- **The Deep** (fixed frame): a shelf across the north the path comes down from (a ramp), a sunken walkable arena
+  (r 30, h −2.5) round the platform with the boss point (0, 12) on it, standing stones on its rim, `rift_maw` at
+  (≈0, 47), two or three chasms out from the arena (never north or through the maw), up to two black pools, spires. The
+  caches stand beside the path above and below the shelf, the lore by the spawn (0, −70).
+- **Validation and retries.** Each attempt is built (`buildZoneSurface`) and must pass `dreamFloorProblems`: ≥ 45 %
+  walkable and the spawn, every echo, cache, the lore, the stair (and its target, the spawn), every grass centre and the
+  Deep's boss point reachable from the spawn within 3 m, ≥ 4 grass patches. A failure retries with the attempt in every
+  seed (`dreamfloor:<id>:<attempt>`, `layoutSeed = fnv1a32(id#attempt)`) up to 8, then the fallback (the skeleton alone,
+  rough 0.6, no landforms or dressing), which passed for all 480 floors of the 120 test days. Validate rule 14 runs the
+  day checks and the floor validation for `DREAMRIFT_SAMPLE_DAYS` (8 days) plus, in the CLI, today.
+- **Timings** (this machine, `dreamrift.test.ts`, 120 days from 2026-12-10, 480 floors built uncached): mean 30 ms,
+  median 22 ms, p95 84 ms, max 124 ms per floor including retries; 471 floors passed on attempt 0, 9 on attempt 1
+  (each short of grass), none needed the fallback. A build is ~20–50 ms (a story field, 401²).
+- **For the server and client.** The stair warp's target is the spawn (`toX/toZ`); the room decides what touching it
+  does, and the client should not draw a warp room at its `:to` marker. Caches are `ZoneDef.items` whose `item` is a
+  `DREAM_CACHES` id: they are not ground items to pick up. The floors' `encounterTable` is the generated one; the Deep
+  has none. Echo ids `<zoneId>.echo<n>`, cache ids `<zoneId>.cache<n>`, lore `<zoneId>.lore`, stair `<zoneId>.stair`.
+- **Debug map.** `pnpm --filter @ewa/content zone-map <dir> dream_20261210_0 …` draws a floor (echoes orange, caches
+  cyan, lore blue, the stair a violet ring, the Deep's boss point black) and prints its attempt and landforms;
+  `dream_<…>@<n>` draws attempt n unvalidated.

@@ -17,8 +17,8 @@ import type { Rng } from '@ewa/core';
 import type { Biome, ZoneDef, ZoneId, ZoneKind } from './types';
 import { ZONE_MARGIN, ZONE_SIZE } from './types';
 import { ZONES } from './data/zones';
-import { planZone, stampFootprints } from './plan';
-import type { FootprintStamp, ZonePlan } from './plan';
+import { planZone, setPieceFor, stampFootprints } from './plan';
+import type { FootprintStamp, ZoneLayoutOptions, ZonePlan } from './plan';
 import { planInteriors, stampInteriors } from './interiors';
 import type { InteriorPlan, PlacedInterior } from './interiors';
 import { stampObstacles } from './obstacles';
@@ -28,6 +28,8 @@ import type { SculptResult, ZoneSculpt } from './sculpt';
 import { SCULPTS } from './data/sculpts';
 import { LEGENDARY_STATICS } from './data/statics';
 import { RAID_HOTSPOTS } from './data/liveops';
+import { isDreamZoneId } from './dreamrift';
+import { dreamFloorBuild, dreamSculpt } from './dreamFloor';
 
 export interface Heightfield {
   readonly zoneId: ZoneId;
@@ -273,10 +275,16 @@ export function buildHeightfield(zone: ZoneDef): Heightfield {
 /**
  * The terrain field (steps 1–5 below), the zone plan laid out on it (`planZone`), then the plan's footprints
  * stamped into `walkable` (`stampFootprints`) and the digest taken over the result.
+ *
+ * `opts` names the sculpt and the set-piece to build with; absent, the zone's own: `SCULPTS[zone.id]` and
+ * `setPieceFor(zone.id)` for the authored zones, the generator's (`dreamSculpt`) for a Dreamrift floor. The
+ * generator passes each attempt's sculpt explicitly.
  */
-export function buildZoneSurface(zone: ZoneDef): ZoneSurface {
-  const { field: base, sculpted } = buildTerrainField(zone);
-  const plan = planZone(zone, base, sculpted);
+export function buildZoneSurface(zone: ZoneDef, opts: ZoneLayoutOptions = {}): ZoneSurface {
+  const sculpt = opts.sculpt ?? (isDreamZoneId(zone.id) ? dreamSculpt(zone.id) : SCULPTS[zone.id]);
+  const setPiece = opts.setPiece ?? setPieceFor(zone.id);
+  const { field: base, sculpted } = buildTerrainField(zone, sculpt);
+  const plan = planZone(zone, base, sculpted, sculpt === undefined ? { setPiece } : { sculpt, setPiece });
   const interiorPlan = planInteriors(zone, plan, base);
   const dropped = new Set(interiorPlan.droppedSolids);
   const footprints = stampFootprints(base, dropped.size === 0 ? plan : { solids: plan.solids.filter((_, i) => !dropped.has(i)), doors: plan.doors });
@@ -290,7 +298,7 @@ export function buildZoneSurface(zone: ZoneDef): ZoneSurface {
 }
 
 /** Terrain only: noise, kind feature, sculpt, ponds, clearings; walkable = margin, slope and open water. `digest` is ''. */
-function buildTerrainField(zone: ZoneDef): { field: Heightfield; sculpted: SculptResult } {
+function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { field: Heightfield; sculpted: SculptResult } {
   const size = ZONE_SIZE[zone.kind];
   const half = size / 2;
   const res = size / HEIGHTFIELD_STEP + 1;
@@ -304,7 +312,6 @@ function buildTerrainField(zone: ZoneDef): { field: Heightfield; sculpted: Sculp
 
   const rng = createRng(zone.layoutSeed);
   const noise = makeNoise(rng);
-  const sculpt = SCULPTS[zone.id];
   const biome = BIOME[zone.biome];
   const params = sculpt?.rough !== undefined ? { ...biome, amplitude: biome.amplitude * sculpt.rough } : biome;
   const points = authoredPoints(zone);
@@ -478,10 +485,14 @@ export function digestHeightfield(heights: Float32Array, walkable: Uint8Array, w
 const ZONE_BY_ID: ReadonlyMap<ZoneId, ZoneDef> = new Map(ZONES.map((z) => [z.id, z]));
 const cache = new Map<ZoneId, ZoneSurface>();
 
-/** memoised buildZoneSurface (one build per zone serves getHeightfield and zonePlan) */
+/**
+ * memoised buildZoneSurface (one build per zone serves getHeightfield and zonePlan). A Dreamrift floor id resolves
+ * through the generator (`dreamFloorBuild`), memoised in its own small LRU beside this cache.
+ */
 export function getZoneSurface(zoneId: ZoneId): ZoneSurface {
   const hit = cache.get(zoneId);
   if (hit !== undefined) return hit;
+  if (isDreamZoneId(zoneId)) return dreamFloorBuild(zoneId).surface;
   const zone = ZONE_BY_ID.get(zoneId);
   if (zone === undefined) throw new RangeError(`unknown zone '${zoneId}'`);
   const s = buildZoneSurface(zone);

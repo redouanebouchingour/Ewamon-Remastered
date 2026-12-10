@@ -18,6 +18,8 @@ import {
 } from './interiors';
 import type { PlacedInterior, WorldGate, WorldLeader, WorldSwitch } from './interiors';
 import type { NpcDef, TrainerDef, WarpDef, ZoneId } from './types';
+import { isDreamZoneId, mustParseDreamZoneId } from './dreamrift';
+import { ZONE_ORDER } from './types';
 
 interface ZoneInteriors {
   readonly all: readonly PlacedInterior[];
@@ -31,10 +33,17 @@ interface ZoneInteriors {
 }
 
 const memo = new Map<ZoneId, ZoneInteriors>();
+/** A Dreamrift floor has no pockets (a story zone, no buildings); its views are empty and never memoised. */
+const NONE: ZoneInteriors = { all: [], warps: [], trainers: [], npcs: [], switches: [], gates: [], leaders: [], items: [] };
+const AUTHORED: ReadonlySet<string> = new Set(ZONE_ORDER);
 
 function of(zoneId: ZoneId): ZoneInteriors {
   const hit = memo.get(zoneId);
   if (hit !== undefined) return hit;
+  if (!AUTHORED.has(zoneId) && isDreamZoneId(zoneId)) {
+    mustParseDreamZoneId(zoneId);   // a malformed dream id still throws as an unknown zone
+    return NONE;
+  }
   const all = getZoneSurface(zoneId).interiors;
   const v: ZoneInteriors = {
     all,

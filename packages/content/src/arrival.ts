@@ -17,7 +17,8 @@
  *   footprint and every plan solid, ≥ 1 m outside the set-piece's keep-clear extent, still on the plaza, and
  *   ≥ `ARRIVAL_CLEARANCE_M` from every authored point (spawn, npcs, trainers, items, lore, warps and their targets,
  *   pocket door warps, legendary statics, raid hotspots, obstacles). Facing = toward the plaza centre.
- * - Routes and story zones: their spawn (already on the road / the approach), facing 0 (+z).
+ * - Routes and story zones: their spawn (already on the road / the approach), facing 0 (+z). A Dreamrift floor is a
+ *   story zone: its spawn.
  *
  * Pure and deterministic (the memoised surface, fixed candidate order). `validate` rule 12 checks every zone's
  * arrival is walkable and reachable from its spawn.
@@ -30,6 +31,8 @@ import type { ZoneDef, ZoneId } from './types';
 import { ZONES } from './data/zones';
 import { LEGENDARY_STATICS } from './data/statics';
 import { RAID_HOTSPOTS } from './data/liveops';
+import { isDreamZoneId } from './dreamrift';
+import { dreamFloorBuild } from './dreamFloor';
 
 export interface ArrivalPoint {
   readonly zoneId: ZoneId;
@@ -137,6 +140,11 @@ const cache = new Map<ZoneId, ArrivalPoint>();
 export function arrivalPoint(zoneId: ZoneId): ArrivalPoint {
   const hit = cache.get(zoneId);
   if (hit !== undefined) return hit;
+  // a Dreamrift floor (a story zone): its spawn, not memoised here (the floor's own LRU holds it)
+  if (isDreamZoneId(zoneId) && !ZONE_BY_ID.has(zoneId)) {
+    const b = dreamFloorBuild(zoneId);
+    return arrivalPointFor(b.zone, b.surface);
+  }
   const zone = ZONE_BY_ID.get(zoneId);
   if (zone === undefined) throw new RangeError(`unknown zone '${zoneId}'`);
   const a = arrivalPointFor(zone, getZoneSurface(zoneId));
