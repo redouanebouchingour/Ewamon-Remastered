@@ -192,7 +192,9 @@ export function createBillboardMaterial(tex: AtlasTextures, u: BillboardUniforms
     const edge = pow(oneMinus(abs(dot(normalWorld, V))), B.sunRimPower);
     sunEdge = (u.sunRim as unknown as Node<'vec3'>).mul(edge).mul(mix(float(B.sunRimSide), float(1), against)).mul(alpha.greaterThan(cut).select(float(1), float(0)));
   }
-  m.emissiveNode = typeC.mul(rim).mul(B.rimStrength).add(a.rgb.mul(em).mul(B.emissiveGain)).add(a.rgb.mul(shimmer)).add(vec3(1, 0.93, 0.7).mul(sparkle)).add(sunEdge).mul(oneMinus(h))
+  // the type rim is lifted 40 % toward white so a rim reads on a creature of its own hue (audit M2-sprite-edge-4: a
+  // Grass rim on a green creature over green ground could not be seen)
+  m.emissiveNode = mix(typeC, vec3(1), B.rimLift).mul(rim).mul(B.rimStrength).add(a.rgb.mul(em).mul(B.emissiveGain)).add(a.rgb.mul(shimmer)).add(vec3(1, 0.93, 0.7).mul(sparkle)).add(sunEdge).mul(oneMinus(h))
     .add(vec3(glow.mul(B.glowGain)));
 
   m.mrtNode = mrt({ mask: vec2(1, f('sharp')) });   // x: exclude from GTAO darkening; y: DOF-sharp (§10.8.2)

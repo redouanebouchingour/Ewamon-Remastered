@@ -27,7 +27,7 @@ export const REVEAL = Object.freeze({
   /** The disc's floor is quantised to this step, so walking toward a creature rewrites its slice a few times, not every poll. */
   floorStep: 0.1,
   refreshMs: 150,
-  /** Mask slots after the stage's arena slots (`SCATTER_MASK_SLOTS` 24 − 8). */
+  /** Mask slots after the stage's arena slots (`SCATTER_MASK_SLOTS` 25 − 9). */
   slots: 16,
 });
 

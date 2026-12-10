@@ -165,7 +165,7 @@ export function coverClassOf(kind: string): number {
 }
 
 /** Mask discs per zone (arena slots + revealed creatures; see `stage/groundCover.ts`). */
-export const SCATTER_MASK_SLOTS = 24;
+export const SCATTER_MASK_SLOTS = 25;
 /** A vertical factor at or below this hides the instance entirely (a zero matrix: nothing rasterises). */
 export const MASK_HIDE_BELOW = 0.04;
 /** Disc edits smaller than this (m, or factor) are ignored: a creature idling in place never rewrites a buffer. */
