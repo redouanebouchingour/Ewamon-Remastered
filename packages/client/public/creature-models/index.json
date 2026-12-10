@@ -118,6 +118,11 @@
       "bytes": 210364,
       "rig": true
     },
+    "blotkit": {
+      "url": "blotkit.rig.glb",
+      "bytes": 125600,
+      "rig": true
+    },
     "bogmaw": {
       "url": "bogmaw.rig.glb",
       "bytes": 194864,
@@ -156,6 +161,16 @@
     "caldermole": {
       "url": "caldermole.rig.glb",
       "bytes": 228636,
+      "rig": true
+    },
+    "calligrave": {
+      "url": "calligrave.rig.glb",
+      "bytes": 178680,
+      "rig": true
+    },
+    "calligrave_majin": {
+      "url": "calligrave_majin.rig.glb",
+      "bytes": 230476,
       "rig": true
     },
     "castlemaw": {
@@ -846,6 +861,11 @@
     "stormchick": {
       "url": "stormchick.rig.glb",
       "bytes": 136152,
+      "rig": true
+    },
+    "sumistoat": {
+      "url": "sumistoat.rig.glb",
+      "bytes": 144368,
       "rig": true
     },
     "sunjaw": {
