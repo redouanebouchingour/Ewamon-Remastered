@@ -19,9 +19,9 @@
 //   body    : big hunched pear, back top (0, 24.8), chest edge (-7, 12..20), rump edge (10, 8..17), belly z 6.
 //   hind    : mirrored: a round thigh r 4, a long foot flat on the ground, heel behind, toes forward.
 //   tail    : bare, grey, ringed: from the rump down to the ground behind, then trailing back along +Y.
-//   smoke   : a cloud x -17..14, z 17..40 behind the rat: billows merged into one cloud, pale swirl
-//             streaks rising to the upper right; flame-like wisps on its right edge, a curling tongue at the top
-//             right (10, 40), a detached curl top left (-2, 37), dark wisps behind the head.
+//   smoke   : a big cloud x -17..14, z 17..40 behind the rat, billowing in dark flame-like lobes, pale streaks
+//             rising over it, thin wisps curling off the top; here off the back, as wide as the rat and over its
+//             head, the lobes leaning out and drifting back (+Y).
 //   back    : the same cloud from behind, the tail trailing out behind, both hind feet.
 include <lib.scad>
 
@@ -100,19 +100,10 @@ translate([0, 0, -G]) {
   for (i = [1 : len(TAIL) - 3]) for (t = [0.25, 0.75]) let(d = TAIL[i + 1] - TAIL[i], r = TAIL_R[i] + (TAIL_R[i + 1] - TAIL_R[i]) * t)
     color(ring) translate(TAIL[i] + d * t) rotate(_dir_rot(d)) cylinder(h = 0.35, r = r + 0.08, center = true, $fn = 10);
 
-  // ---- smoke: soft billows merged by hulls into one rolling cloud, pale streaks laid flush on it, flame-like
-  // wisps licking off its edges. Authored on the sheet (x across the picture, depth along y), laid along the back by
-  // cloudF(): the sheet's left (the art's front, behind the head) runs to -Y, its depth is spread across X
-  for (l = LINKS) cloudF() puffs(l, smokeDk);
-  // the billowing top edge: round heads half sunk in the cloud
-  for (i = [0 : len(BUMPS) - 1]) let(q = BUMPS[i]) cloudF() color(smokeDk) translate([q[0], LOBE * (i % 2 ? 1.1 : -1.1), q[1]]) scale([q[2], q[2], q[3]]) sphere(1, $fn = 14);
-  color(smokeLt) intersection() {
-    union() for (l = LINKS) cloudF() puffs(l, smokeLt, 0.3);
-    union() for (s = SWIRLS) cloudF() rotate([90, 0, 0]) linear_extrude(height = 120, center = true) offset(r = 0.7) offset(delta = -0.7) polygon(s);
-  }
-  // the wisps and loose puffs stand on alternate sides of the cloud
-  for (i = [0 : len(WISPS) - 1]) cloudF((i % 2 ? -1 : 1) * 3.4) tongue(WISPS[i][0], WISPS[i][1], smokeDk);
-  for (i = [0 : len(DOTS) - 1]) cloudF((i % 2 ? 1 : -1) * 6) ell([DOTS[i][3], DOTS[i][3] * 0.8, DOTS[i][3]], [DOTS[i][0], 0, DOTS[i][1]], smokeDk);
+  // ---- smoke: one big cloud billowing up off the back in flame-like lobes, wider than the rat and rising over
+  // its head, pale streaks laid flush on it
+  smokeCloud(0, smokeDk);
+  color(smokeLt) intersection() { smokeCloud(0.25); smokeStreaks(); }
 }
 
 TAIL = [[0, 10.5, 13], [0.4, 13.8, 9.4], [0.8, 15.6, 5.6], [1.4, 19, 4.6], [2.4, 23.5, 4.5], [3.4, 27.5, 4.6], [3.8, 30, 5.4]];
@@ -122,64 +113,42 @@ TAIL_R = [1.4, 1.2, 1, 0.8, 0.65, 0.5, 0.3];
 ARM = [[4.3, -6, 15], [5, -10.5, 10.6], [4.8, -14.4, 9.8]];
 HAND = [4.8, -15.2, 9.4];
 
-// the cloud's frame: sheet x along Y (scaled CY, shifted back CB), the sheet's depth across X; `x` moves a part off
-// the centre line. The billows alternate LOBE either side of it, so the cloud rolls in lumps from every side
-CY = 0.8;
-CB = 4;
-LOBE = 2.4;
-module cloudF(x = 0) translate([x, CB, 0]) rotate([0, 0, 90]) scale([CY, 1, 1]) children();
-
-// billows: [sheet x, sheet z, radius across, radius up, depth behind the picture plane (unused now the cloud lies
-// along the back)]; the cloud is about 0.75 as deep as it is wide before cloudF() widens it
-PUFFS = [
-  [-14, 21.5, 3, 3.4, 1],      // 0 behind the head
-  [-11, 26, 2.8, 3, 1.5],      // 1
-  [-8, 29.6, 3.5, 3.2, 2.5],   // 2 the left billow
-  [-4, 30.3, 3, 2.8, 3],       // 3
-  [-7.5, 23.5, 3.5, 3, 2],     // 4
-  [-1.5, 25, 5, 4.5, 3],       // 5 the core over the back
-  [3.5, 26.5, 5, 5, 3.5],      // 6
-  [2.8, 33.6, 3.6, 3.5, 4],    // 7 the top billow
-  [7, 31.4, 3, 3, 4],          // 8
-  [10.5, 27.6, 3.3, 3.5, 3.5], // 9 the right billow
-  [11.2, 22.6, 2.8, 3, 3.5],   // 10
-  [9, 17.6, 3, 3.8, 3.5],      // 11
+// the cloud, in sheet z like the rest (the body's back tops out at z 24.5 over y 0). It is built of flame-like
+// lobes: each a fat soft egg from a wide round base low in the cloud to a rounder top leaning up and out, their
+// bases merged in one core, so the cloud rolls up in big soft tongues (the art's billowing dark flames), not in a
+// cluster of balls or a crown of spikes; a few thin wisps curl off the top. [base radii, base centre, tip centre, tip radius]
+CORE = [[[7.2, 8.4, 4.2], [0, 3.5, 26]], [[6.2, 6.8, 5], [0, 4.5, 30]], [[5, 5.5, 4], [0, 5, 34]]];
+LOBES = [   // the +X ones; mirrored
+  [[5, 5, 4.5], [5, 1, 25.4], [7.4, 3.4, 30.4], 3.2],        // the flank lobe, leaning out and back
+  [[4.6, 5, 4.2], [4.8, 7.2, 24], [7.6, 10.4, 28.2], 3], // the rump lobe, drifting back
+  [[4.6, 4.6, 4.4], [4, 3.6, 30.4], [5, 6.2, 35], 3],  // the tall shoulder lobe
+  [[3, 3, 3], [8.6, 3.4, 27.4], [12.6, 5.4, 30.6], 1.2], // a lick off the outer edge
+  [[4, 4.6, 4.4], [4, 12, 19.6], [6, 15.4, 24.4], 2.6],  // rolling down off the back of the rump
 ];
-BUMPS = [
-  [-12, 27.4, 1.7, 1.7, 1.5], [-9, 31, 2.4, 1.8, 2.5], [-5.4, 31.6, 2, 1.6, 3], [0.6, 35.4, 2.3, 2, 4],
-  [4.4, 36, 2.3, 1.6, 4], [8, 33.8, 2, 1.7, 4], [12.4, 27.2, 1.8, 2, 3.5], [12.2, 20.4, 1.5, 1.8, 3.5], [11.4, 15.6, 1.2, 1.5, 3.5],
+LOBES_C = [   // on the centre line
+  [[5.6, 5.6, 5], [0, 3, 31], [0.4, 5.6, 36], 3.2],    // the tallest, over the middle
+  [[5, 5.6, 4.4], [0, 8.6, 26], [0, 13, 31], 3],     // the back one, drifting back
+  [[4, 3.6, 3.8], [0, -3.2, 27], [0, -3.6, 30.4], 1.8],  // over the shoulders, behind the head
 ];
-// neighbours hulled together, so the billows merge without the crevices of a pile of balls
-LINKS = [[0, 1], [1, 2], [2, 3], [0, 4], [4, 5], [3, 7], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [6, 9], [1, 4], [3, 5]];
-module puffs(ids, c, grow = 0) {
-  color(c) hull() for (i = ids) let(q = PUFFS[i]) translate([q[0], LOBE * (i % 2 ? 1 : -1), q[1]]) scale([q[2] + grow, q[2] * 0.95 + grow, q[3] + grow]) sphere(1, $fn = 18);
+// thin flame-like wisps curling up off the top: [points, radii]; the +X one mirrored, and one in the middle
+WISPS = [[[[5.8, 7.2, 37.6], [7.2, 8.2, 39.2], [6.8, 9.2, 40.4]], [1.1, 0.6, 0.2]]];
+CWISP = [[[0.5, 6.4, 38.4], [1.4, 7.4, 40], [0.5, 8.4, 41.2]], [1.2, 0.7, 0.2]];
+module wisp(pts, rs) for (i = [0 : len(pts) - 2]) hull() {
+  translate(pts[i]) scale([1, 0.7, 1]) sphere(rs[i], $fn = 14);
+  translate(pts[i + 1]) scale([1, 0.7, 1]) sphere(rs[i + 1], $fn = 12);
 }
-// a flame-like tongue: flattened capsules tapering along the points (wide across the view, thin in depth)
-module tongue(pts, rs, c) {
-  color(c) for (i = [0 : len(pts) - 2]) hull() {
-    translate([pts[i][0], 0, pts[i][1]]) scale([1, 0.55, 1]) sphere(rs[i], $fn = 12);
-    translate([pts[i + 1][0], 0, pts[i + 1][1]]) scale([1, 0.55, 1]) sphere(rs[i + 1], $fn = 12);
-  }
+module ellS(r, p, fn = 22) translate(p) scale(r) sphere(1, $fn = fn);
+module lobe(l, g) hull() { ellS(l[0] + [g, g, g], l[1]); ellS([l[3] + g, l[3] + g, l[3] + g], l[2], 16); }
+module smokeCloud(g = 0, c) color(c) {
+  hull() for (e = CORE) ellS(e[0] + [g, g, g], e[1], 26);
+  mirror_x() for (l = LOBES) lobe(l, g);
+  for (l = LOBES_C) lobe(l, g);
+  if (g == 0) { mirror_x() for (w = WISPS) wisp(w[0], w[1]); wisp(CWISP[0], CWISP[1]); }
 }
-
-// pale streaks rising to the upper right (sheet outlines, cut through the cloud along the view)
-SWIRLS = [
-  [[-13, 21.5], [-11, 21.5], [-5.5, 26.5], [-1.5, 28.6], [-1.3, 30], [-6.5, 29.8], [-9.5, 26]],
-  [[-6, 22.6], [-4, 22.6], [1, 26.8], [3, 29.4], [2, 30.4], [-1, 28.4], [-4.5, 25.4]],
-  [[2.6, 26.8], [4, 26.4], [5.2, 29], [6.6, 31.6], [5.6, 33], [3, 32.6], [2, 31], [3.6, 30.4]],
-  [[8.3, 17.5], [10, 18.8], [11.2, 23.6], [9.6, 24.2], [8.4, 21]],
-  [[7.6, 25.5], [9.8, 26.5], [10.4, 30.5], [8.8, 31], [7.6, 28.5]],
-];
-
-// flame-like wisps: [sheet points, radii, depth]
-WISPS = [
-  [[[8.6, 34.4], [10.6, 35.6], [11.4, 37.2], [10.6, 38.4], [9.6, 38.6], [9.9, 39.8]], [1.5, 1.1, 0.8, 0.55, 0.4, 0.25], 4],
-  [[[11, 27.5], [12.3, 29.5], [12.4, 31.4]], [1.3, 0.8, 0.35], 3.5],
-  [[[12.5, 23.6], [13.6, 25], [14.2, 26.8]], [1.1, 0.8, 0.35], 3.5],
-  [[[-15, 19], [-16.4, 20.6], [-16.8, 22.6]], [1.3, 0.8, 0.3], 1],
-  [[[-13.6, 25.5], [-14.8, 26.6], [-14.6, 27.8]], [1, 0.6, 0.25], 1],
-  [[[-4.6, 32.6], [-3.1, 34.2], [-2.5, 35.8], [-1.5, 37.2], [-0.3, 37.8]], [1.1, 0.85, 0.6, 0.45, 0.3], 3],
-];
-
-// detached puffs: [sheet x, z, depth, r]
-DOTS = [[-14.6, 25.6, 1, 0.55], [13.6, 30.2, 3.5, 0.55], [11.3, 12.6, 4, 0.5], [0.4, 38.8, 3, 0.45], [-5.6, 36.6, 2, 0.5]];
+// pale streaks rising up and outwards over the cloud's faces (bands through it, mirrored)
+module smokeStreaks() mirror_x() {
+  translate([3.2, 0, 27.5]) rotate([0, -38, 0]) cube([1.8, 40, 7], center = true);
+  translate([7.4, 0, 31]) rotate([0, -24, 0]) cube([1.5, 40, 5.5], center = true);
+  translate([2.2, 0, 34.4]) rotate([0, -48, 0]) cube([1.3, 40, 4], center = true);
+  translate([8.6, 0, 22.6]) rotate([0, -30, 0]) cube([1.4, 40, 5], center = true);
+}

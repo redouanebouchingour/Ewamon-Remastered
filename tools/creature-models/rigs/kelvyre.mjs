@@ -26,8 +26,8 @@ const haF = [-7.4, -5.2, 20.8];
 const shI = [5.2, 0.2, 25.0];
 const elI = [7.2, 0.6, 19.0];
 const haI = [7.0, -1.4, 13.6];
-const TAIL = [[0, 2.6, 13.2], [0.8, 5.6, 10.4], [1.9, 8.6, 6.6], [3.0, 11.6, 3.8], [3.9, 14.6, 3.6], [4.4, 17.2, 5.8], [4.2, 18.4, 9.4]];
-const TAILR = [1.9, 1.6, 1.5, 1.45, 1.45, 1.45, 1.3];
+const TAIL = [[0, 2.6, 13.2], [1.0, 6.0, 9.4], [2.2, 9.6, 4.8], [3.4, 13.4, 2.2], [4.4, 17.4, 2.8], [4.8, 20.0, 6.2], [4.4, 19.8, 10.2]];
+const TAILR = [1.9, 1.8, 1.75, 1.75, 1.8, 1.85, 1.6];
 const tails = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6'];
 const BX = 0;
 const NECK = [0, -0.4, 29.4];
@@ -93,7 +93,7 @@ function assign(c, rgb) {
       ['crown', dist(c, HEAD.world([-0.9, 0, 37])) / 3.4],
       ['armR', dist(c, SHOULDER_FLAME) / 3.6],
       ['foreR', Math.min(...ARM_FLAMES.map((m) => dist(c, m))) / 2.6],
-      ['flameT', dist(c, add3(TAIL_FLAME, [-0.6, 0, 4.1])) / 4.8],
+      ['flameT', dist(c, add3(TAIL_FLAME, [-0.6, 0, 4])) / 4.8],
     ]);
   }
   // the neck ring and its drips ride the body

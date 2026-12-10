@@ -1,7 +1,7 @@
 // Tuskling's rig: a baby woolly mammoth on four short legs straight under its body, its big head looking straight
 // ahead (-Y): a lumpy snow cap, big cream eyes with blue irises, round ears, a trunk curling up in front of the face
-// (a three-link chain passed as the template's mane), ice tusks, a ragged fur fringe round the belly and legs, a
-// tufted tail. Numbers are scad/tuskling.scad's; the fur locks are rebuilt here with the scad's own jitter.
+// (a three-link chain passed as the template's mane), ice tusks, a shaggy coat with a hem of soft round tufts round
+// the belly, fur on the legs, a tufted tail. Numbers are scad/tuskling.scad's; the fur locks are rebuilt here with the scad's own jitter.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { any, chain, ell, limb, pick } from './lib/biped.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
@@ -31,28 +31,37 @@ const TUSK = [[4.4, -10.8, -8.4], [5.5, -13.8, -10.6], [6.6, -16.4, -10.5], [7.1
 const TUSK_R = [1.95, 1.85, 1.55, 1.05];
 const trunk = ['trunk1', 'trunk2', 'trunk3'];
 
-// lib's lock(p, az, len, w, tilt): a flat tongue from p hanging `len`, flaring out by `tilt`, as a capsule test
+// lib's lock(p, az, len, w, tilt): a soft round tuft from p reaching `len` down (its end a ball 0.72 w round, centred
+// 0.24 w above that), flaring out by `tilt`, as a capsule test
 const D = Math.PI / 180;
 const sind = (a) => Math.sin(a * D);
 const cosd = (a) => Math.cos(a * D);
 const rnd = (i) => { const v = sind(i * 127.1 + 31.7) * 437.585; return v - Math.floor(v); };
 const pick3 = (i, a, b, c) => [a, b, c][((i % 3) + 3) % 3];
 const lock = (p, az, len, w, tilt = 14) => {
-  const e = [p[0] + len * sind(tilt) * sind(az), p[1] - len * sind(tilt) * cosd(az), p[2] - len * cosd(tilt)];
-  return (c) => capD(c, p, e, w, w * 0.48);
+  const L = len - 0.24 * w;
+  const e = [p[0] + L * sind(tilt) * sind(az), p[1] - L * sind(tilt) * cosd(az), p[2] - L * cosd(tilt)];
+  return (c) => capD(c, p, e, w, w * 0.72);
 };
+// the coat's hem (a ring of tufts round the belly) and the flank shag, as in the scad
+const COAT = [[[10.2, 9.6, 4.4], [0, -4, 11.4]], [[9.6, 9, 4.2], [0, 11.5, 11]]];
+const sgn = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
+const ringP = (t, rx, ry, cy, e = 0.55) => [rx * sgn(sind(t)) * Math.abs(sind(t)) ** e, cy - ry * sgn(cosd(t)) * Math.abs(cosd(t)) ** e];
 const bodyLocks = [];
-for (const s of [-1, 1]) {
-  for (let i = 0; i <= 6; i++) {
-    const j = i * 2 + (s > 0 ? 0 : 17);
-    const y = -10 + i * 4.1 + 1.4 * (rnd(j) - 0.5);
-    bodyLocks.push(lock([s * 7.4, y, 10.8 + rnd(j + 3)], s * 90 + 16 * (rnd(j + 5) - 0.5), 4.2 + 2.4 * rnd(j + 1), 3 + 0.7 * rnd(j + 2), 8 + 8 * rnd(j + 4)));
-    if (i % 2 === 1) bodyLocks.push(lock([s * 8.2, y + 1.6 * (rnd(j + 9) - 0.5), 14.6 + 1.6 * rnd(j + 6)], s * 90, 3 + 1.4 * rnd(j + 8), 2.8, 14));
-  }
+const HEM_N = 20;
+for (let i = 0; i < HEM_N; i++) {
+  const t = (i * 360) / HEM_N + 4 * (rnd(i + 40) - 0.5);
+  const q = ringP(t, 8.4, 14.8, 3.6);
+  bodyLocks.push(lock([q[0], q[1], 10.6], t, 3.4 + 1.6 * rnd(i + 3), 3.2 + 0.5 * rnd(i + 2), 18 + 8 * rnd(i + 4)));
 }
-for (const a of [-45, 0, 45]) {
-  bodyLocks.push(lock([7.4 * sind(a), 11.5 + 7 * cosd(a), 10.2], 180 - a, pick3(a / 45 + 1, 4.4, 3.4, 4.8), 3.3));
-  bodyLocks.push(lock([7.8 * sind(a), -4 - 7.6 * cosd(a), 10.2], a, pick3(a / 45 + 2, 4.2, 5.2, 3.8), 3.3));
+for (const s of [-1, 1]) {
+  for (let r = 0; r <= 1; r++) {
+    for (let i = 0; i <= 3; i++) {
+      const j = i * 3 + r * 13 + (s > 0 ? 0 : 29);
+      const y = -7 + i * 5.6 + r * 2.8 + 1.2 * (rnd(j) - 0.5);
+      bodyLocks.push(lock([s * (r === 0 ? 7.9 : 6.6), y, (r === 0 ? 15.4 : 18.6) + rnd(j + 1)], s * (90 + 10 * (rnd(j + 2) - 0.5)), 2.4 + rnd(j + 3), 2.5, 12));
+    }
+  }
 }
 const headLocks = [];
 for (const s of [-1, 1]) {
@@ -86,8 +95,8 @@ const inHead = (test) => (c) => test(headF.local(c));
 const leg = (x, y) => any(limb([x, y, 9], [x, y, 3], 3.5, 3.3), ell([3.4, 3.4, 1.6], [x, y, 1.4]), ...legLocks(x, y));
 const parts = [
   ...LEGS.map(([name, x, y]) => [name, leg(x, y)]),
-  ['body', any(ell(...CHEST), ell(...RUMP), ell([9.6, 9, 8.7], [0, 3.75, 12.9]), ell(...NECK), ell([8.4, 8.4, 3.4], [0, -4, 8.8]),
-    ell([8, 7.6, 3.4], [0, 11.5, 8.8]), ell([8.2, 8, 3.4], [0, 3.75, 8.8]), ...bodyLocks)],
+  ['body', any(ell(...CHEST), ell(...RUMP), ell([9.6, 9, 8.7], [0, 3.75, 12.9]), ell(...NECK), ell(...COAT[0]),
+    ell(...COAT[1]), ell([9.9, 9.3, 4.3], [0, 3.75, 11.2]), ...bodyLocks)],
   ['head', any(ell(HR, HC), ell([7, 5.5, 4.5], W([0, -10.5, -7.5])), ...headLocks,
     inHead(any(...TUSK.slice(1).flatMap((p, i) => [limb(TUSK[i], p, TUSK_R[i], TUSK_R[i + 1]),
       limb([-TUSK[i][0], TUSK[i][1], TUSK[i][2]], [-p[0], p[1], p[2]], TUSK_R[i], TUSK_R[i + 1])]))))],
