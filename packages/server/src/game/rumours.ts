@@ -26,6 +26,8 @@ import {
   DAILY_SWARMS,
   RAID_HOTSPOTS,
   SPECIES,
+  dreamriftDay,
+  dreamriftNumber,
   ZONES,
   nemesisFullName,
   rumourZones,
@@ -247,6 +249,22 @@ function marketFacts(w: RumourWorld, dayStart: number): Candidate[] {
   }));
 }
 
+/**
+ * The Dreamrift: last night's dream (the day's three dreamt places and the boss at the bottom), from the first dream
+ * on. Local when the town or a zone near it is one of the places dreamt.
+ */
+function dreamriftFacts(dayStart: number, near: ReadonlySet<string>): Candidate[] {
+  const key = dayKey(dayStart);
+  if (dreamriftNumber(key) < 1) return [];
+  const day = dreamriftDay(key);
+  const places = day.floors.flatMap((f) => (f.source === null ? [] : [f.source as string]));
+  if (places.length === 0) return [];
+  const boss = day.boss.species;
+  const text = `Last night the one who's asleep dreamt of ${list(places.map(placeName))}. They say a ${spName(boss)} waits at the bottom.`;
+  const where = places.find((z) => near.has(z)) ?? null;
+  return [{ fact: fact('event', `dreamrift:${key}`, text, { zoneId: where ?? places[0]!, speciesId: boss, type: spType(boss) }), local: where !== null }];
+}
+
 function cupFacts(dayStart: number): Candidate[] {
   const cup = weeklyCup(dayStart);
   return [{ fact: fact('cup', cup.def.id, `This week's arena cup is the ${cup.def.name}. ${cup.description}`, { zoneId: cup.zone }), local: false }];
@@ -272,6 +290,7 @@ export function buildRumours(town: ZoneId, dayStart: number, worldSeed: string, 
   add(raidFacts(near));
   add(swarmFacts(dayStart, near));
   add(eventFacts(events, near));
+  add(dreamriftFacts(dayStart, near));
   add(ecoFacts({ ...w, eco: w.eco.filter((e) => near.has(e.zoneId)) }));
   add(bountyFacts(w, near));
   add(claimFacts(w, near));

@@ -27,6 +27,8 @@ export const JOURNAL_FACT_KINDS = [
   'wild',
   'pvp',
   'raid',
+  /** the Dreamrift: how deep a run went, or its clear (audit `dreamrift.end`) */
+  'dreamrift',
   'bounty',
   'nemesis',
   'favour',

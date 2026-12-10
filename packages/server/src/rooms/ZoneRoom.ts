@@ -814,7 +814,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (!movedAway) {
       void deps.matchQueue.leave(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'ranked queue leave failed'));
       // arena PvP: leaving the world for good (not for an arena room: matched players are already out of the queue)
-      if (deps.presenceStore.get(playerId)?.arena !== true) void deps.arena.queue.leave(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'arena queue leave failed'));
+      const outside = deps.presenceStore.get(playerId);
+      if (outside?.arena !== true && outside?.dream !== true) void deps.arena.queue.leave(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'arena queue leave failed'));
       const pending = this.rankedArena.involving(playerId);
       if (pending !== null) this.rankedArena.cancel(pending.match.matchId, playerId);
     }
@@ -823,8 +824,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         .transaction((tx) => deps.repos.players.setPosition(tx, playerId, this.zone.id, ps.x, ps.z, ps.angle))
         .catch((e: unknown) => deps.log.error({ err: e, playerId }, 'leave position write failed'));
     }
-    // ghost trainers: leaving the world for good (not a crossing, not an arena) leaves the party behind as a ghost here
-    if (!movedAway && deps.presenceStore.get(playerId)?.arena !== true) {
+    // ghost trainers: leaving the world for good (not a crossing, not an arena or a dream) leaves the party behind as a ghost here
+    if (!movedAway && deps.presenceStore.get(playerId)?.arena !== true && deps.presenceStore.get(playerId)?.dream !== true) {
       const name = client.auth?.username;
       if (name !== undefined) {
         await deps.repos.db

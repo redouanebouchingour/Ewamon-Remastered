@@ -48,6 +48,8 @@ export * from './rest';
 
 // arena PvP (out-of-world queues, training, friend invites)
 export * from './arena';
+// the Dreamrift (a new generated dream every UTC day: crews, strata, the Deep)
+export * from './dreamrift';
 
 // the battle commentary's model line banks (client only, validated here because the client reaches zod through protocol)
 export * from './commentary';

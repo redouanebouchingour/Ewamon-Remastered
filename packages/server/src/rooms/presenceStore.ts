@@ -17,6 +17,8 @@ export interface PresenceEntry {
   readonly since: number;
   /** Arena PvP: the player is seated in an `arena` room (roomId) — outside the world; zoneId is where they stood */
   readonly arena?: true;
+  /** the Dreamrift: the player is in a `dreamrift` room (roomId) — outside the world; zoneId is where they stood */
+  readonly dream?: true;
 }
 
 export class PresenceStore {

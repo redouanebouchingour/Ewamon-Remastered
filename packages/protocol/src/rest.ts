@@ -38,6 +38,7 @@ import {
   ArenaTrainingReq,
   DailyRes,
 } from './arena';
+import { DreamriftBoardQuery, DreamriftBoardRes, DreamriftInfoRes, DreamriftJoinReq, DreamriftSeatRes } from './dreamrift';
 
 // ---- primitives ----------------------------------------------------------------------------------------
 
@@ -223,7 +224,7 @@ export const GuildMemberViewSchema = z.object({ playerId: Uuid, username: Userna
 export type GuildMemberView = z.infer<typeof GuildMemberViewSchema>;
 
 /** Phase D14 adds `towerStreak` (best battle tower streak; only players with one); the daily challenge adds `daily` (today's best wins, fewest turns first); challenge modes add `nuzlocke` / `hardcore` (cleared runs first, then going, then failed, by badges); verified speedruns add `speedrun` (the Champion's split on the play clock, fastest first). */
-export const LEADERBOARD_MODES = ['rating', 'dex', 'trainerLevel', 'towerStreak', 'daily', 'nuzlocke', 'hardcore', 'speedrun'] as const;
+export const LEADERBOARD_MODES = ['rating', 'dex', 'trainerLevel', 'towerStreak', 'daily', 'nuzlocke', 'hardcore', 'speedrun', 'dreamrift'] as const;
 /** TODO(spec): `LeaderboardRow` has no field list in the spec; these are the columns §30.6.3 sorts on plus the showcase-card fields. */
 export const LeaderboardRowSchema = z.object({
   rank: z.number().int().min(1),
@@ -247,6 +248,9 @@ export const LeaderboardRowSchema = z.object({
   /** the daily challenge (`mode=daily`): today's best win in turns and its per-turn marks */
   dailyTurns: z.number().int().min(1).optional(),
   dailyMarks: z.string().max(200).optional(),
+  /** the Dreamrift (`mode=dreamrift`): the player's best run today, depth 0..4 (4 = cleared) and its time */
+  dreamDepth: z.number().int().min(0).max(4).optional(),
+  dreamMs: z.number().int().min(0).optional(),
 });
 export type LeaderboardRow = z.infer<typeof LeaderboardRowSchema>;
 
@@ -1575,6 +1579,12 @@ export const ROUTES = {
   arenaInvite: route({ method: 'POST', path: '/arena/invite', auth: 'bearer', request: ArenaInviteReq, response: ArenaInviteRes, limit: 'friendReq' }),
   arenaInviteReply: route({ method: 'POST', path: '/arena/invite/reply', auth: 'bearer', request: ArenaInviteReplyReq, response: ArenaInviteReplyRes }),
   arenaRejoin: route({ method: 'POST', path: '/arena/rejoin', auth: 'bearer', request: Nothing, response: ArenaSeatRes }),
+  // the Dreamrift (dreamrift.ts): the day's screen, open / join a crew (a dream room seat), the reload rejoin, a day's board
+  dreamrift: route({ method: 'GET', path: '/dreamrift', auth: 'bearer', response: DreamriftInfoRes }),
+  dreamriftOpen: route({ method: 'POST', path: '/dreamrift/open', auth: 'bearer', request: Nothing, response: DreamriftSeatRes }),
+  dreamriftJoin: route({ method: 'POST', path: '/dreamrift/join', auth: 'bearer', request: DreamriftJoinReq, response: DreamriftSeatRes }),
+  dreamriftRejoin: route({ method: 'POST', path: '/dreamrift/rejoin', auth: 'bearer', request: Nothing, response: DreamriftSeatRes }),
+  dreamriftBoard: route({ method: 'GET', path: '/dreamrift/board', auth: 'bearer', query: DreamriftBoardQuery, response: DreamriftBoardRes }),
   // the daily challenge (arena.ts): today's puzzle and best, and the start (an arena seat)
   daily: route({ method: 'GET', path: '/daily', auth: 'bearer', response: DailyRes }),
   // ranked seasons: the season now and the latest closed ones, one closed season's standings, a trainer's titles

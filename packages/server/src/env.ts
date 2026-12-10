@@ -88,6 +88,12 @@ export const EnvSchema = z.object({
    * with no cooldown (live checks).
    */
   RIVAL: z.enum(['on', 'off', 'always']).default('on'),
+  /**
+   * The Dreamrift (`.design/dreamrift.md`): 'on' (the default, testEnv too) = a crew may open, join and run the day's
+   * dream (GET /dreamrift answers, the `dreamrift` room type is defined); 'off' = the routes answer 404 and no dream
+   * room is made.
+   */
+  DREAMRIFT: z.enum(['on', 'off']).default('on'),
   /** not configurable in v1; present so the value is visible */
   TICK_HZ: z.literal('20').default('20'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error']).default('info'),

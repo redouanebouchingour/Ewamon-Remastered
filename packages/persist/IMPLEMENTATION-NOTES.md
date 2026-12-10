@@ -406,3 +406,15 @@ migrates the dev database instead of an in-memory PGlite.
   reproduce it) and audit rows.
 - The scaffolding (`ewa_trio_map`, `ewa_trio_learn` and three SQL functions) is created and dropped inside the
   migration. `test/legendary-trio.test.ts` seeds old rows and runs the statements again in one transaction.
+
+## 2026-12-10 The Dreamrift
+
+- Migration 0030 (generated): `dreamrift_runs` (id, day_key, leader_id → players set null, crew_size 1..4, depth 0..4,
+  cleared, time_ms ≥ 0, reason, ended_at; index day/depth/time), `dreamrift_members` (run_id → runs cascade, player_id,
+  name at the time, seat 0 = leader, day_key; PK run+player; index player/day) and `dreamrift_rewards` (player, day,
+  depth 1..4, run_id, granted_at; PK player+day+depth: a depth is paid once per player per day).
+- `dreamriftRepo`: `record`, `board(day, limit, offset)` and `rankOf` / `entry` (a run places with depth ≥ 1 and no
+  banned member; order depth desc, time asc, the earlier end, id), `bestOf(player, day)` (any run, with its rank or
+  null), `counts(day)`, `rewardedDepths`, `markRewarded` (returns the depths this call was first to mark),
+  `clearDays(player)` (distinct days with a clear), `leaderboard(day, page, size)` (each player's best placed run).
+- Tests: `test/dreamrift.test.ts` (2); `migrations.test.ts` lists the three tables.

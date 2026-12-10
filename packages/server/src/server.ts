@@ -27,6 +27,9 @@ import { MatchQueue, RANKED_ARENA, RANKED_TICK_MS } from './rooms/matchQueue';
 import { ArenaLobby } from './rooms/arenaLobby';
 import { ARENA_TICK_MS } from './rooms/arenaQueue';
 import { bindArenaRoom, refuseDirectArenaMatchmaking } from './rooms/ArenaRoom';
+import { bindDreamriftRoom, refuseDirectDreamMatchmaking } from './rooms/DreamriftRoom';
+import { DreamriftLobby } from './rooms/dreamriftLobby';
+import { DREAMRIFT_ROOM } from '@ewa/protocol';
 import { PresenceMirror } from './rooms/presenceMirror';
 import { PresenceStore } from './rooms/presenceStore';
 import { ARENA_ROOM, ZONE_ROOM, pickZoneRoom } from './rooms/matchmaking';
@@ -135,6 +138,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
     mailer: deps.mailer ?? createMailer(env, log),
     matchQueue,
     arena,
+    dreamrift: new DreamriftLobby(presence, { clock: deps.clock, log: log.child({ component: 'dreamrift' }), presenceMirror, ticket }),
     realWeather: new RealWeather({ fetch: deps.fetch ?? ((url, init) => fetch(url, init)), clock: deps.clock }),
     live: new LiveBoard(presence, deps.clock),
     verifyAccess: (token) => {
@@ -175,6 +179,12 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
   const arenaRoom = bindArenaRoom(runtime);
   matchMaker.defineRoomType(ARENA_ROOM, arenaRoom);
   refuseDirectArenaMatchmaking(arenaRoom, runtime.ticket);
+  // the Dreamrift: one `dreamrift` room per crew (created by the lobby with the ticket; seats reserved server-side only)
+  if (env.DREAMRIFT === 'on') {
+    const dreamRoom = bindDreamriftRoom(runtime);
+    matchMaker.defineRoomType(DREAMRIFT_ROOM, dreamRoom);
+    refuseDirectDreamMatchmaking(dreamRoom, runtime.ticket);
+  }
   // 4.
   await colyseus.listen(env.PORT_WS);
   const wsPort = (colyseus.transport.server?.address() as AddressInfo | null)?.port ?? env.PORT_WS;

@@ -41,6 +41,7 @@ import { toInstance } from '../../rooms/battleSession';
 import { bannerViewOf } from '../../game/banner';
 import { CHAMPION_SPLIT, RUN_START_SPLIT } from '../../game/speedrun';
 import { dayKey } from '../../liveops/schedule';
+import { dreamDayKey } from '../../game/dreamrift';
 import { HttpError, iso, out, presenceZone, rateLimit, refuseInBattle, requireAuth } from '../http';
 import { haggleBook } from '../../game/haggle';
 import { npcToolsOn, shopHaggleState } from './haggle';
@@ -374,6 +375,9 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
       // verified speedruns: the Champion split of counted runs, fastest first
       const speedrun = q.mode === 'speedrun' ? await repos.runs.board(tx, RUN_START_SPLIT, CHAMPION_SPLIT, q.page, LEADERBOARD_PAGE) : null;
       const speedrunOfId = new Map((speedrun ?? []).map((r) => [r.player.id, r.playMs]));
+      // the Dreamrift: today's board, each player's best run (depth desc, time asc)
+      const dream = q.mode === 'dreamrift' ? await repos.dreamrift.leaderboard(tx, dreamDayKey(deps.clock()), q.page, LEADERBOARD_PAGE) : null;
+      const dreamOf = new Map((dream ?? []).map((r) => [r.player.id, r]));
       const mode = q.mode;
       const players =
         mode === 'towerStreak'
@@ -384,7 +388,9 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
               ? (challenge ?? []).map((r) => r.player)
               : mode === 'speedrun'
                 ? (speedrun ?? []).map((r) => r.player)
-                : await repos.players.leaderboard(tx, mode, q.page, LEADERBOARD_PAGE);
+                : mode === 'dreamrift'
+                  ? (dream ?? []).map((r) => r.player)
+                  : await repos.players.leaderboard(tx, mode, q.page, LEADERBOARD_PAGE);
       const streaks = board !== null ? new Map(board.map((r) => [r.player.id, { current: r.current, best: r.best }])) : await repos.streaks.byPlayers(tx, players.map((p) => p.id));
       const out = [];
       for (let i = 0; i < players.length; i++) {
@@ -407,6 +413,7 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
           ...(dailyOf.has(p.id) ? { dailyTurns: dailyOf.get(p.id)!.turns, dailyMarks: dailyOf.get(p.id)!.marks } : {}),
           ...(challengeOf.has(p.id) ? { challengeBadges: challengeOf.get(p.id)!.badges, challengeState: challengeOf.get(p.id)!.state } : {}),
           ...(speedrunOfId.has(p.id) ? { speedrunMs: speedrunOfId.get(p.id)! } : {}),
+          ...(dreamOf.has(p.id) ? { dreamDepth: dreamOf.get(p.id)!.depth, dreamMs: dreamOf.get(p.id)!.timeMs } : {}),
         });
       }
       return out;

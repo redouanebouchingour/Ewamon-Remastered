@@ -16,6 +16,7 @@ import { installErrorHandler } from './http';
 import type { RestDeps } from './http';
 import { registerAdminRoutes } from './routes/admin';
 import { registerArenaRoutes } from './routes/arena';
+import { registerDreamriftRoutes } from './routes/dreamrift';
 import { registerReplayRoutes } from './routes/replay';
 import { registerWeatherRoutes } from './routes/weather';
 import { registerSeasonRoutes } from './routes/seasons';
@@ -88,6 +89,7 @@ export function registerRoutes(app: FastifyInstance, deps: RestDeps, opts: RestO
   registerMarketRoutes(app, deps);
   registerSocialRoutes(app, deps);
   registerArenaRoutes(app, deps);
+  registerDreamriftRoutes(app, deps);
   registerReplayRoutes(app, deps);
   registerWeatherRoutes(app, deps);
   registerSeasonRoutes(app, deps);

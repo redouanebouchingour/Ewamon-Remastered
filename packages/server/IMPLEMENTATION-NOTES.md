@@ -1577,3 +1577,90 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   The walker's team (Lv 63 to 66 by then) beat all three Lv 60 trio members (580 base stat total) without extra
   training. act1 is unchanged and was not re-run.
 - `breeding.test` grants titanox for the "a legendary is refused at the daycare" case (glacinid before).
+
+## 2026-12-10 The Dreamrift
+
+Brief: `.design/dreamrift.md` §2 and §4; wire contract: protocol `dreamrift.ts`.
+
+- **Files**: `rooms/dreamriftRun.ts` (the pure run: crew, picks, copies, echoes, caches, the stair, relics, the descend
+  countdown, floors, the clock, the end; `toView(player)` is the `dreamState` payload), `rooms/DreamriftRoom.ts` (the
+  `dreamrift` room), `rooms/dreamriftLobby.ts` (open / join by code / rejoin, `liveRoom`, `gathering`),
+  `game/dreamrift.ts` (the one door into content: `dreamGround(dayKey)` = content `dreamriftDay` + each floor's
+  `zone` / `getHeightfield` / `zonePlan`; rewards; the journal line), `rest/routes/dreamrift.ts`.
+- **Room**: state is the protocol `ZoneState` (harvestState from the floor's ZoneDef, `thinning`; timeOfDay fixed at
+  0.9; weather none). Every member's PlayerState is added to every member's StateView. Movement is ZoneRoom's contract
+  (validateInput on the floor's heightfield, seq echo, 30 rejections / 10 s kick); after a descent rejections are not
+  counted for 3 s (inputs still in flight from the old floor). A floor change sets every PlayerState to the new spawn
+  (crew index spread: (0,0), (+2,0), (−2,0), (0,+2), snapped walkable). The ZoneRoom's other systems (spawns, AOI,
+  handovers, trades, challenges, fishing, fast travel, camps, rivals, eggs, weather, nemeses, ecosystem, bounties) do
+  not exist here; their messages are ignored without a kick (unknown types too). Chat goes to the whole crew.
+- **Seats**: per-process ticket in the create / seat options (R2), `refuseDirectDreamMatchmaking`. A new member's seat
+  carries `joinAs` (server-side option) and is admitted only while gathering with room. A dropped socket keeps the seat
+  60 s (`present: false`); POST /dreamrift/rejoin reserves a fresh seat and the newer socket takes over (ArenaRoom's
+  `replaced` rule). A consented leave or an expired seat = out of the run (`left`; shown `woken`, `present: false`).
+  A member away from the room when the leader begins is dropped from the crew (a later reconnection is closed).
+  maxClients = 8 (a rejoin reservation beside a socket waiting out its reconnection).
+- **Codes**: `ewa:dream:code:<code>` → roomId in presence, TTL 120 s, refreshed every 30 s while gathering. Deviation:
+  the key is not deleted at `begin` (it simply stops being refreshed), so a late joiner hears `started` for up to two
+  minutes, then `noCode`; it is deleted when the crew empties or the room closes, if it still names this room.
+- **Battles**: `BattleCoordinator.startDream` (echo = format `trainer` with the echo's TrainerDef and bands; grass =
+  `wild`, flee allowed, `canCatch: false`; the run's copies; `noExp`; inventory snapshot `[null, null]` → `noItem`;
+  Majin / Tenjin bands read from the inventory once at `begin`). `BattleSession.dream = { runId, echoId }`.
+  **History: skipped.** `persistTurn` returns empty deltas for a dream battle without opening a transaction (nothing is
+  written: no history row, no `battle.end` audit, no flags, quests, dex marks, research, honor, ecosystem, nemeses,
+  creature rows); `battleEnd` carries empty rewards. The journal reads the run from the `dreamrift.end` audit instead.
+  The host's `onEnd` hands `state.sides[seat].party` (via `persistableAfterBattle`: confusion dropped) to the run; a
+  `void` / `playerLeft` end counts as not won (the echo reopens).
+- **Grass**: `inTallGrass(zonePlan(floor).grassPatches)` and `rollWild` on the floor's generated table (content
+  `DreamFloor.encounterTable`), independent of `WILD_ENCOUNTERS`; `GRASS_RATE_PER_M` (×0.5 with Hush Lantern); the
+  3 m grace after joining, after a battle and after a descent. No shiny roll in a dream.
+- **Relics**: run relic ids are the brief's five (`RUN_RELICS` in dreamriftRun.ts); every other offered id is a held
+  relic put on the chosen copy's `heldItem` (replacing its item for the run; a Waking Fruit eaten stays eaten). An offer
+  not taken when the crew is pulled down is taken for the member: the floor's first relic (a held one on their first
+  standing copy). Heals never revive; Kinship / Spring heal standing copies only.
+- **Descend**: refused while any member fights; while the countdown runs no battle starts (echo `phase`, no grass).
+  The `dream { descend }` message needs the sender within 4 m of the stair, like `interact warp`.
+- **The Deep**: a `RaidSession` on a synthetic hotspot (`dream:<runId>`, content `DREAM_BOSS_POINT` (0, 12), the
+  day's boss species / level, hpMultiplier `2 + 1.5 × crew still in the run`, minBadges 0); `RaidRunner.joinWith`
+  (the member's copies, an empty bag, no DB read); `RaidRunner` `noRewards` (nothing written; on the boss's fall every
+  participant gets `battleEnd { battleId: raidId, winner 0 }` with empty rewards); `RaidSession` `catchWindow: false`
+  (the boss beaten → phase 4 at once). `raidCatch` is refused `cannotCatch`. Copies are synced from the private
+  battles after every round; caches are refused (`inBattle`) to a raid participant. A raid that ends with the boss
+  standing (every fighter fainted or left) opens again after its 10 s linger with the boss's battler carried over, while
+  a member still stands. No bands in the raid (RaidSession sides carry none, as in zone raids).
+- **Raid fix (all raids)**: a boss that changes battle form mid-turn went through core's `refreshDerived`, which set
+  `maxHp` back to the species' own and capped hp there: a multiplied raid boss lost most of its hp and showed a full
+  bar. `keepRaidHp` (raidSession.ts) restores the raid max hp and recounts hp from the turn's events (exact `hpAfter`
+  up to the change, amounts after it). Form, stages and the form's stats were already carried (the whole battler is
+  copied in and out). Tests: `dreamrift-run.test.ts` (fails without the fix: max hp 432 → 108).
+- **A raid boss never falls before its battle form (all raids)**: core changes a form only in a standing battler, so a
+  blow from above the line straight to 0 (a crit, a Chainbreaker-lowered Defense, a 4× weakness) skipped the Majin
+  phase: in a simulation of solo Deep runs (×3.5, level 55) up to a third of the fallen bosses never changed.
+  `holdForForm` resolves such a turn again (same actions, same rng): probes from a full bar (×4, ×16 if needed) measure
+  the blow from their damage / heal events, then the turn is resolved from the hp that lands the blow just below the
+  line (from a full bar at most, unless the blow alone exceeds it): the boss stands there, in its form. The probes are
+  thrown away; the events sent are the held turn's. Tested in `dreamrift-run.test.ts` (fails without it).
+- Test option `seed` (DreamTestOptions) seeds the room's battles, raid and grass instead of `dreamrift:<runId>`.
+- **End**: one transaction: `dreamrift.record` (every member who began, the founding leader first), then for each
+  member still in the run: the depths 1..depth not yet paid today (`markRewarded`, `ON CONFLICT DO NOTHING`): 600 /
+  1,200 / 2,000 money, a clear 4,000 + `rarecandy` + `big_nugget` + trainer exp `TRAINER_EXP.eliteWin` (400; core owns
+  TRAINER_EXP, so no new key), the flags `dreamrift:lucid` (a clear) and `dreamrift:deep_sleeper` (clears on 7 distinct
+  days) with their quest progress (achievements `ach_lucid`, `ach_deep_sleeper`), the audit `dreamrift.end`; the run's
+  rank. Members who left get nothing (they are still on the board's crew). Rewards are cumulative per depth: a first
+  clear pays all four tiers. The final `dreamState` carries each recipient's `result`; the room closes 60 s later.
+- **Board / leaderboard**: a run places with depth ≥ 1 and no banned member; `GET /leaderboard?mode=dreamrift` ranks
+  players by their best placed run today (dreamDepth / dreamMs).
+- **REST refusals** answer 409 `{ code: 'notAllowed', detail }` (the server's error body; protocol's comment said
+  `{ error: { … } }` and was amended). `busy` = a battle or trade in presence, a live arena, or another live dream.
+  POST /dreamrift/open takes no test options: tests open crews through `runtime.dreamrift.open({ …, test })`, honoured
+  only under NODE_ENV=test (`DreamTestOptions`: echoesPerFloor, echoLevel, boss species / level / hpMultiplier,
+  encounterRate, descendMs, maxRunMs, lingerMs, seed).
+- **Busy elsewhere**: `ArenaLobby.availability` is `busy` for a player in a live dream (arena queue, invites);
+  `/zone/enter` answers 409 `inDream { roomId }` while a dream room holds the player live; ZoneRoom's leave treats a
+  dream like the arena (no ghost save, the arena queue kept).
+- **Rumours / journal**: a world `event` fact per day from the first dream on ("Last night the one who's asleep dreamt
+  of A, B and C. They say a <boss> waits at the bottom."), local when one of the places is near the town. Journal kind
+  `dreamrift` (protocol `JOURNAL_FACT_KINDS`, the client adds its icon): the day's deepest run from the
+  `dreamrift.end` audits ("I went 2 strata down into the Dreamrift." / "I cleared the Dreamrift in 12:04.").
+- Env `DREAMRIFT=on|off` (default on, on in testEnv): off = the room type is not defined and every /dreamrift route
+  answers 404.
