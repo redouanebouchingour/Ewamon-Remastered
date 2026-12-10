@@ -19,6 +19,9 @@
         "@ewa/server",
         "start"
       ],
+      "env": {
+        "DATABASE_URL": "postgres://ewa:ewa@localhost:5433/ewa"
+      },
       "port": 4000,
       "url": "http://localhost:4000"
     },
