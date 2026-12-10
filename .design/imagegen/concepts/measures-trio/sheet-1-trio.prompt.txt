@@ -1,0 +1,20 @@
+Images 1 and 2 are battle sprites from our monster-collecting RPG Ewamon, front views and back views. Use them ONLY for the pixel art technique, the outline and the camera angles. Do not copy their designs.
+
+YOUR TASK: design the main legendary trio of the whole game, the three creatures that go on the box art. You are the designer: invent the creatures, their shapes, colours and details yourself. Make them iconic, mythic and unforgettable, the kind of legendary trio players can draw from memory years later.
+
+THE STORY BEHIND THEM: in this world every creature is a memory that has taken a body, and the whole world exists because something remembers it. That memory is slowly fading, and it shows in three places: the light through the old forest canopy grows greyer, the tide no longer matches its charts, and every year there are fewer stars in the sky. The trio are the three great memories behind those three things: one of the land and forest, one of the sea and tide, one of the sky and stars. The sky one is the leader, a little bigger and grander than the other two.
+
+WHAT MAKES A GREAT LEGENDARY TRIO:
+- A strong concept built into each body, not just an animal with an element added.
+- Stylized and graphic, not realistic: clean shapes, bold colour blocking, glowing geometric markings, crests and fins that turn each silhouette into an emblem.
+- Clearly a matched set: one shared design language, but three very different silhouettes.
+- Powerful, ancient and awe-inspiring. Never cute, and never an ordinary animal.
+- Completely original: nothing that resembles a creature from any existing game, film or franchise.
+
+SHEET LAYOUT: one image, 3 columns and 2 rows of six equal square cells. Each column is one legendary: land, sea and sky from left to right. Top row: front view, a 3/4 view facing slightly to the left, like image 1. Bottom row: the same creature from behind, a 3/4 rear view facing away toward the upper right, like image 2. One creature per cell, full body, centred, each filling about 85% of its cell. No dividing lines, no borders, no labels.
+
+PIXEL ART: crisp pixel art like images 1 and 2, about 160 by 160 art pixels per creature, enlarged with nearest-neighbour scaling so every art pixel is a clean square block, the same pixel size in all six sprites. A dark outline around each silhouette, clean cel shading with hard edges. No smooth painting, no thin line-art, no realistic texture, no gradients, no blur.
+
+BACKGROUND: one perfectly flat solid magenta #FF00FF across the whole sheet. No ground shadow, no magic circle, no aura, and no glow, sparkles or particles around the creatures (glowing parts on their bodies are fine). No magenta or pink on the creatures. No text in the image, no watermark, no extra creatures. Wide landscape image, aspect ratio 3:2.
+
+After the image, give each legendary a name, one or two types (from: Normal, Fire, Water, Grass, Electric, Ice, Fighting, Poison, Ground, Flying, Psychic, Bug, Rock, Ghost, Dragon, Dark, Steel, Fairy) and one sentence about its design.
