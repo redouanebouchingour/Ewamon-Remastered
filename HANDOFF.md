@@ -63,7 +63,7 @@ fail under machine load and pass alone).
 | progression | Acts I–III + all 12 league fights headless, 0 desyncs, final `GET /me` has 8 badges + Wardens + Champion + 33 beats + 8 legendaries (full walk re-run and re-recorded 2026-10-20 on the sculpted terrain: 6/6 files in 2583 s, act1 563 s, act2 803 s, act3a 282 s, act3b 472 s, act3c 220 s, halls 9/9, 0 desyncs; `packages/server/test/fixtures/progression/PROGRESS.md`) | `pnpm test:progression` (~41 min) |
 | client | every server system has UI. The **Broadcast UI** (2026-10-11): carbon panels, paper white, one hot orange for selected / press / focus, type colour as the hero, Barlow Condensed over Barlow, 19 type icons instead of letter codes, canvas HUD in the same language, battle command deck, five top-bar links + More, Party as a card row. Signature-move cinematics, the Majin / Tenjin bond cinematic + transform toggle + band tutorial, the honor meter | `npx vitest run packages/client`; Playwright `client-e2e` |
 | render | interiors, doubles stage, shiny glow, surf ripple, weather, art pass, density dressing, neighbour skirt, fixed light layout + off-scene zone prepare, device-lost recovery; 14 move motion styles (63 → 64 VFX ids with `form_tenjin`); battle-form auras (flames / light, sigil ring, rim); M3 town art for Saltmourn, Skyrend, Cinderhold, Stormrook (`albedoCal`, `Palette.grassTone`, `lava_glow` emissive, plaza clutter) | `npx vitest run packages/render`; `.design/audits/M3-render-audit.md` |
-| sprites | 208 sprite keys (184 species + battle forms), 107 atlases, creature byte ceiling 56,623,104 (54 MiB, raised 2026-12-09 for the thunder-drum oni line; 53 MiB from 2026-10-27 for kykaiser_tenjin; 52 MiB from 2026-10-26 for the type-gap lines; 44 MiB from 2026-10-25, 41 MiB from 2026-10-24); 11 animated legendaries, 22 flipbook sides, anim ceiling 25 MiB (raised 2026-10-26 for astaroth) | `pnpm --filter @ewa/sprite-pipeline` tests |
+| sprites | 212 sprite keys (187 species + battle forms), 109 atlases, creature byte ceiling 57,671,680 (55 MiB, raised 2026-12-10 for the ink-brush weasel line; 54 MiB from 2026-12-09 for the thunder-drum oni line; 53 MiB from 2026-10-27 for kykaiser_tenjin; 52 MiB from 2026-10-26 for the type-gap lines; 44 MiB from 2026-10-25, 41 MiB from 2026-10-24); 11 animated legendaries, 22 flipbook sides, anim ceiling 25 MiB (raised 2026-10-26 for astaroth) | `pnpm --filter @ewa/sprite-pipeline` tests |
 | arena PvP | out-of-world battles: Standard, Level 50, Ranked (Lv 50, the only rated kind), Weekly Cup, friend invites, AI Training; healed copies (no hp / exp); a dedicated `arena` room + stadium; the in-world challenge and Mirevale ranked queue unchanged | `npx vitest run packages/server/test/arena.test.ts packages/client/test/arena.test.tsx`; SPEC §30.4.10, §20.9.9d |
 | audio | 380 jobs (188 sfx ids) from the 58 user-approved CC0 downloads, no new downloads since; 73.33 MiB of 80; credits + licences shipped; 15 signature-move premixes (`sig_*`, `sig_thermal_shock` since 2026-10-30) and 2 bond sounds | `npx vitest run tools/audio-pipeline`; `IMPLEMENTATION-NOTES.md` "Phase E4 downloads" |
 
@@ -125,6 +125,15 @@ fail under machine load and pass alone).
   `clean_fringe.py` (`.design/imagegen/PIXEL-STYLE.md`, concept and prompt in `concepts/raikoni-line/`). Dex 166 to
   168, so the legendaries and mythicals moved up three. Atlases `a-105` and `a-106`, 55.67 MB at the top rung: the
   creature ceiling went to 54 MiB (the user's call over dropping every sprite to q85), 0.95 MB left.
+- **The ink-brush weasel line #185 to #187** (2026-12-10, a Nano Banana Pro sheet): Blotkit, a round weasel kit with a
+  brush-tip tail, evolves at 20 into Sumistoat and at 36 into Calligrave, a serpentine scholar coiled like one brush
+  stroke that writes with three tails; the first Dark/Psychic family (Inner Chi / Competitive, existing moves only).
+  Calligrave has a Majin form (the template, lowers every foe's Defense, no signature move; Heartsync portraits for
+  both), shipped as a still. Blotkit spawns on ash_route at night (uncommon, L8 to 11, which fills it at 14 species).
+  The sheet's 512 x 288 art grid was snapped per cell and the magenta-blended outlines recoloured from their
+  neighbours (`.design/imagegen/concepts/blotkit-line/README.md`); the first roll's Majin lost the line's look, so that
+  column was re-rolled. Dex 169 to 171, so the legendaries and mythicals moved up three. Atlases `a-107` and `a-108`,
+  56.34 MB at the top rung but 3.7 KB over 54 MiB on disk: the ceiling went to 55 MiB (the user's call over q85).
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

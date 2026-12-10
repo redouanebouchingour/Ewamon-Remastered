@@ -4598,6 +4598,92 @@
         "bytes": 16786
       },
       "normalScale": 0.5
+    },
+    {
+      "id": "a-107",
+      "species": [
+        "blotkit",
+        "sumistoat"
+      ],
+      "size": 2048,
+      "slots": 4,
+      "albedo": {
+        "url": "atlases/a-107.albedo.webp",
+        "mips": [
+          "atlases/a-107.albedo.m1.webp",
+          "atlases/a-107.albedo.m2.webp",
+          "atlases/a-107.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 145844
+      },
+      "normal": {
+        "url": "atlases/a-107.normal.webp",
+        "mips": [
+          "atlases/a-107.normal.m1.webp",
+          "atlases/a-107.normal.m2.webp",
+          "atlases/a-107.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 84542
+      },
+      "emissive": {
+        "url": "atlases/a-107.emissive.webp",
+        "mips": [
+          "atlases/a-107.emissive.m1.webp",
+          "atlases/a-107.emissive.m2.webp",
+          "atlases/a-107.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 472
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "a-108",
+      "species": [
+        "calligrave",
+        "calligrave_majin"
+      ],
+      "size": 2048,
+      "slots": 4,
+      "albedo": {
+        "url": "atlases/a-108.albedo.webp",
+        "mips": [
+          "atlases/a-108.albedo.m1.webp",
+          "atlases/a-108.albedo.m2.webp",
+          "atlases/a-108.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 290296
+      },
+      "normal": {
+        "url": "atlases/a-108.normal.webp",
+        "mips": [
+          "atlases/a-108.normal.m1.webp",
+          "atlases/a-108.normal.m2.webp",
+          "atlases/a-108.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 142626
+      },
+      "emissive": {
+        "url": "atlases/a-108.emissive.webp",
+        "mips": [
+          "atlases/a-108.emissive.m1.webp",
+          "atlases/a-108.emissive.m2.webp",
+          "atlases/a-108.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 1072
+      },
+      "normalScale": 0.5
     }
   ],
   "zones": {
@@ -4618,7 +4704,8 @@
       "a-011",
       "a-012",
       "a-013",
-      "a-014"
+      "a-014",
+      "a-107"
     ],
     "celestial_spire": [
       "a-002",
@@ -7674,6 +7761,51 @@
       "home": "a-067",
       "thumb": "thumbs/blossomsail_front.webp"
     },
+    "blotkit": {
+      "front": {
+        "atlas": "a-107",
+        "px": [
+          1024,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.6758,
+        "pixelScale": 1.573214,
+        "source": "front/blotkit(front).png"
+      },
+      "back": {
+        "atlas": "a-107",
+        "px": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0.5,
+          0.5,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.6689,
+        "pixelScale": 1.529514,
+        "source": "back/blotkit(back).png"
+      },
+      "sizeScale": 0.55,
+      "home": "a-107",
+      "thumb": "thumbs/blotkit_front.webp"
+    },
     "bogmaw": {
       "front": {
         "atlas": "a-068",
@@ -8033,6 +8165,96 @@
       "sizeScale": 1.05,
       "home": "a-069",
       "thumb": "thumbs/caldermole_front.webp"
+    },
+    "calligrave": {
+      "front": {
+        "atlas": "a-108",
+        "px": [
+          1024,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 0.966009,
+        "source": "front/calligrave(front).png"
+      },
+      "back": {
+        "atlas": "a-108",
+        "px": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0.5,
+          0.5,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 0.957609,
+        "source": "back/calligrave(back).png"
+      },
+      "sizeScale": 1.4,
+      "home": "a-108",
+      "thumb": "thumbs/calligrave_front.webp"
+    },
+    "calligrave_majin": {
+      "front": {
+        "atlas": "a-108",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 1.001136,
+        "source": "front/calligrave_majin(front).png"
+      },
+      "back": {
+        "atlas": "a-108",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 0.957609,
+        "source": "back/calligrave_majin(back).png"
+      },
+      "sizeScale": 1.4,
+      "home": "a-108",
+      "thumb": "thumbs/calligrave_majin_front.webp"
     },
     "castlemaw": {
       "front": {
@@ -20734,6 +20956,51 @@
       "home": "a-026",
       "thumb": "thumbs/stormchick_front.webp"
     },
+    "sumistoat": {
+      "front": {
+        "atlas": "a-107",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 1.210165,
+        "source": "front/sumistoat(front).png"
+      },
+      "back": {
+        "atlas": "a-107",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 1.210165,
+        "source": "back/sumistoat(back).png"
+      },
+      "sizeScale": 1,
+      "home": "a-107",
+      "thumb": "thumbs/sumistoat_front.webp"
+    },
     "sunjaw": {
       "front": {
         "atlas": "a-013",
@@ -24851,7 +25118,7 @@
       }
     }
   },
-  "totalBytes": 55647675,
+  "totalBytes": 56339395,
   "animAtlases": [
     {
       "id": "anim-abysspark_tenjin-back",

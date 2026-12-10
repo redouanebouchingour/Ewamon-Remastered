@@ -68,7 +68,10 @@ export const NORMAL_SCALE = 0.5;
 /** Pipeline-built mip levels 1..MIP_LEVELS per map. */
 export const MIP_LEVELS = 3;
 /**
- * Hard ceiling for every file under `public/creatures/` outside `anim/` (spec §40.6). 54 MiB since 2026-12-09
+ * Hard ceiling for every file under `public/creatures/` outside `anim/` (spec §40.6). 55 MiB since 2026-12-10
+ * (the ink-brush weasel line: 56.34 MB by the manifest at the top encoder rung, but 56.63 MB on disk with the manifest's
+ * anim fields, 3.7 KB over the disk check in budget.test; the user's call over dropping every sprite to q85); 54 MiB
+ * (56 623 104) from 2026-12-09
  * (the thunder-drum oni line: 55.67 MB at the top encoder rung, 0.10 MB over; the user's call over dropping every sprite
  * to q85); 53 MiB (55 574 528) from 2026-10-27 (kykaiser_tenjin: 54.58 MB at the top encoder rung, 50 KB over; the user's call over dropping every sprite to q85);
  * 52 MiB (54 525 952) from 2026-10-26 (the 34 type-gap species, #146 to #179, about 52.9 MB at the top encoder rung, with room left for the Astaroth legendary;
@@ -77,7 +80,7 @@ export const MIP_LEVELS = 3;
  * (42 991 616) from 2026-10-24 (cryptorb, ultraze and vysion, kept at the top encoder rung); 40 MiB (41 943 040) from 2026-10-13 (hyoryu and its Majin form); 39.25 MiB (41 156 608) from 2026-10-11 (the 11 Majin / Tenjin form
  * entries); 35 MiB (36 700 160) before.
  */
-export const CREATURES_BUDGET_BYTES = 56_623_104;
+export const CREATURES_BUDGET_BYTES = 57_671_680;
 /** Bind cap per zone (= 2 × 4096² in texels). */
 export const MAX_ATLASES_PER_ZONE = 8;
 /** Planner duplicates allowed over the whole world. */

@@ -22,8 +22,8 @@ import { itemsOf, reachNear, walkInterior } from '../src/interiors';
 const sp = (id: string) => SPECIES.find((s) => s.id === id)!;
 
 describe('the Elemutt line', () => {
-  it('three mythical Normal species, dex 181..183, evolving at 16 and 36, one ability each', () => {
-    expect(['elemutt', 'katamute', 'ravatar'].map((id) => sp(id).dexNumber)).toEqual([181, 182, 183]);
+  it('three mythical Normal species, dex 184..186, evolving at 16 and 36, one ability each', () => {
+    expect(['elemutt', 'katamute', 'ravatar'].map((id) => sp(id).dexNumber)).toEqual([184, 185, 186]);
     for (const id of ['elemutt', 'katamute', 'ravatar']) {
       expect(sp(id).rarity).toBe('mythical');
       expect(sp(id).legendary).toBe(true);

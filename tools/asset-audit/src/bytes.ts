@@ -18,7 +18,7 @@ const MiB = 1024 * 1024;
 
 /** §40.6 ceilings, bytes. */
 export const CEILINGS = Object.freeze({
-  creatures: 56_623_104, // 54 MiB since 2026-12-09 (the thunder-drum oni line); 53 MiB from 2026-10-27 (kykaiser_tenjin); 52 MiB from 2026-10-26 (the 34 type-gap species); 44 MiB from 2026-10-25 (the Elemutt line and ravatar's five relic forms); 41 MiB from 2026-10-24 (cryptorb, ultraze, vysion); 40 MiB from 2026-10-13 (hyoryu + its Majin form); 39.25 MiB from 2026-10-11 (Majin / Tenjin forms); 36 700 160 (35 MiB) before
+  creatures: 57_671_680, // 55 MiB since 2026-12-10 (the ink-brush weasel line); 54 MiB from 2026-12-09 (the thunder-drum oni line); 53 MiB from 2026-10-27 (kykaiser_tenjin); 52 MiB from 2026-10-26 (the 34 type-gap species); 44 MiB from 2026-10-25 (the Elemutt line and ravatar's five relic forms); 41 MiB from 2026-10-24 (cryptorb, ultraze, vysion); 40 MiB from 2026-10-13 (hyoryu + its Majin form); 39.25 MiB from 2026-10-11 (Majin / Tenjin forms); 36 700 160 (35 MiB) before
   creaturesAnim: 72 * MiB, // since 2026-11-09 (the Majin / Tenjin forms' flipbooks); 29 MiB from 2026-11-06 (kelvyre's); 25 MiB from 2026-10-26 (astaroth's flipbooks); 24 MiB before
   models: 12 * MiB,
   materials: 90 * MiB,

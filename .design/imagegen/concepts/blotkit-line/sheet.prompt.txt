@@ -1,0 +1,25 @@
+Images 1 and 2 are the front and back battle sprites of Nebucloak, from an indie creature-collecting RPG called Ewamon. Use them only as the style and framing reference, do not copy the design. Images 3 and 4 show another creature (Hollowmane) before and after its Majin transformation: use them only to judge how strong a transformation should be.
+
+Make ONE sprite sheet showing one evolution line of a brand-new original creature, drawn in exactly the pixel art style of images 1 and 2.
+
+LAYOUT: a 4 by 2 grid of equal cells, with no lines between cells, no labels and no text anywhere.
+Top row: front battle sprites, 3/4 view facing slightly to the left, like image 1.
+Bottom row: the back sprite of the creature directly above it, 3/4 rear view facing away toward the upper right, like image 2.
+Columns, left to right: stage 1, stage 2, stage 3, the Majin form of stage 3.
+Each creature is centred in its cell with generous empty space around it, never touching the cell edges or another creature. Show growth: stage 1 fills about 45% of its cell height, stage 2 about 65%, stage 3 and the Majin form about 85%.
+
+PIXEL ART STYLE (most important): true low-resolution pixel art. Each creature is drawn on a grid of about 100 by 100 art pixels, then enlarged with nearest-neighbour scaling so every art pixel is a big, crisp square block, the same block size in all eight sprites. Thick dark outline #14121e around every silhouette. Flat cel shading with 2 or 3 tones per colour and hard edges between tones. Big simple shapes, a clean readable silhouette, large expressive eyes. No gradients, no soft shading, no anti-aliasing, no blur, no fur texture, no painterly detail, no glow or aura around any creature.
+
+THE LINE: a family of ink-brush weasels, living calligraphy, memories written in ink. Shared by every stage so they read as one family: a long weasel body in deep indigo ink (#2b3050, highlight #424a72), a rice-paper cream belly and face mask (#efe6cf, shade #cdbf9f), and a tail that ends in a calligraphy brush tip dripping ink. Their signature is a round vermillion seal mark (#d8432f) with an abstract swirl inside, no letters.
+
+Column 1, BLOTKIT (stage 1): a tiny round weasel kit, almost a ball, like an ink blot that grew ears. Oversized curious eyes, stubby legs, one short brush-tip tail with a single ink drop hanging from it, a small vermillion seal dot on its forehead. Cute and mischievous.
+
+Column 2, SUMISTOAT (stage 2): a lean, springy stoat rearing up on its hind legs mid-stride. Longer body, sharp sly eyes, a few ink-splatter marks on its cream fur, a rolled paper scroll worn across its chest like a sash with the seal mark on it. Its brush tail is now long and curls up over its head in one bold S-shaped stroke, flicking ink droplets.
+
+Column 3, CALLIGRAVE (stage 3): a large, regal, serpentine weasel whose long body coils into an open brush-stroke circle (an enso) around itself, head raised high in front. Three brush-tip tails fan out behind it like a hand of calligraphy brushes, each a different stroke shape. Ink-stone armour plates in dark slate (#4a4f63) on its shoulders and brow, a long unrolled scroll trailing from its neck like a scarf, narrow eyes with cream irises, ink-black claws, the big vermillion seal on its chest. Calm, scholarly, powerful and dangerous. Keep the coils and tails close to the body so the face stays big.
+
+Column 4, MAJIN CALLIGRAVE (rage form of stage 3): the same creature, instantly recognisable, being erased and refusing it. A darker, more saturated palette: the ink turns black-crimson, the paper fur is torn and scorched at the edges, and glowing crimson cracks (#ff3b3b, deep #8e1020) split open across its body as if it is breaking apart from the inside. The enso coil breaks into jagged, spiky ink strokes, the three brush tails flare into wild blade-like strokes that splatter ink, the scroll scarf rips into tattered ribbons, the claws grow long and jagged, and the eyes blaze solid red. Its chest seal becomes a cracked crimson ring: a circle broken by one jagged crack. Aggressive, forward-leaning, about to strike. No flames and no aura around it.
+
+BACKS (bottom row): show what is visible from behind for each one: the brush tail tip and ink drop (Blotkit), the scroll sash knot and the S-curved tail (Sumistoat), the enso coil, the three brush tails and the scroll scarf trailing down its back (Calligrave), the cracks, torn ribbons and jagged strokes (Majin). Same colours, outline and block size as the front above it.
+
+BACKGROUND: one perfectly flat solid magenta #FF00FF across the whole sheet. No gradient, no shadows, no ground, no scenery. No magenta or pink anywhere on the creatures. No text, no numbers, no watermark, no borders.

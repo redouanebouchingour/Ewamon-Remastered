@@ -1112,6 +1112,73 @@ const EWAMON_SPECIES_ADDITIONS = {
       backSprite: "raikoni_majin(back).png",
     },
   },
+
+  // The ink-brush weasel line (2026-12-09): the first Dark/Psychic family, living calligraphy, memories written in
+  // soot ink. A round kit with a brush-tip tail grows into a serpentine scholar that coils into one brush stroke and
+  // writes with three tails. Pixel-art sprites from one Nano Banana Pro sheet plus a Majin re-roll
+  // (.design/imagegen/concepts/blotkit-line/); existing moves and abilities only. Calligrave's Majin form cracks its
+  // vermillion seal into the Majin ring.
+  blotkit: {
+    id: "blotkit", name: "Blotkit",
+    flavor: "It laps soot from burnt stones and keeps it as ink in the tip of its tail. Wherever it naps it leaves a little blot, and travellers swear the blots spell out things they had forgotten.",
+    type: ["Dark", "Psychic"],
+    baseHp: 50, baseAtk: 56, baseDef: 42, baseSpd: 70,
+    rarity: "uncommon", catchRate: 45,
+    sizeScale: 0.55,
+    expYield: 60,
+    moves: ["Tackle", "Growl", "Confusion", "Bite"],
+    learnableMoves: ["Quick Attack", "Psych Wave", "Snarl", "Water Pulse", "Shadow Bolt", "Nasty Plot"],
+    abilities: ["Inner Chi", "Competitive"],
+    role: "Special Attacker",
+    frontSprite: "blotkit(front).png",
+    backSprite: "blotkit(back).png",
+    habitat: ["Ash Route"], evolvesInto: "sumistoat", evolvesAt: 20,
+  },
+
+  sumistoat: {
+    id: "sumistoat", name: "Sumistoat",
+    flavor: "It copies whatever it sees onto the scroll it wears, with one flick of its brush tail. A memory it has written down never fades, so old folk leave scraps of paper on their doorsteps for it.",
+    type: ["Dark", "Psychic"],
+    baseHp: 68, baseAtk: 84, baseDef: 58, baseSpd: 94,
+    rarity: "uncommon", catchRate: 30,
+    sizeScale: 1.0,
+    expYield: 140,
+    moves: ["Bite", "Confusion", "Psych Wave", "Night Slash"],
+    learnableMoves: ["Snarl", "Shadow Bolt", "Slash", "Hex", "Extrasensory", "Sucker Punch", "Dark Pulse"],
+    abilities: ["Inner Chi", "Competitive"],
+    role: "Special Attacker",
+    frontSprite: "sumistoat(front).png",
+    backSprite: "sumistoat(back).png",
+    habitat: [], evolvesInto: "calligrave", evolvesAt: 36, evolvesFrom: "blotkit",
+  },
+
+  calligrave: {
+    id: "calligrave", name: "Calligrave",
+    flavor: "It coils its body into a single brush stroke and writes with three tails at once. What it writes cannot be unsaid, which is why the Office of Provision would very much like it gone.",
+    type: ["Dark", "Psychic"],
+    baseHp: 88, baseAtk: 114, baseDef: 76, baseSpd: 114,
+    rarity: "rare", catchRate: 10,
+    sizeScale: 1.4,
+    expYield: 226,
+    moves: ["Night Slash", "Extrasensory", "Dark Pulse", "Nasty Plot"],
+    learnableMoves: ["Sucker Punch", "Shadow Ball", "Crunch", "Brain Pulse", "Mystic Blast", "Mind Crush", "Calm Mind", "Future Sight"],
+    abilities: ["Inner Chi", "Competitive"],
+    role: "Special Attacker",
+    frontSprite: "calligrave(front).png",
+    backSprite: "calligrave(back).png",
+    habitat: [], evolvesInto: null, evolvesAt: null, evolvesFrom: "sumistoat",
+    // Majin form (.design/majin-tenjin.md): the seal cracks into the Majin ring and the ink turns black-crimson, a
+    // memory refusing to be erased. Majin template +28 atk / -18 def / +28 spd; its splattered ink lowers every foe's
+    // Defense.
+    battleForm: {
+      id: "majin", name: "Majin Form", kind: "majin",
+      hpBelowPct: 50,
+      baseAtk: 142, baseDef: 58, baseSpd: 142,
+      onEnter: { clearNegativeStages: true, lowerFoes: { stat: "def", stages: 1 } },
+      frontSprite: "calligrave_majin(front).png",
+      backSprite: "calligrave_majin(back).png",
+    },
+  },
 };
 
 module.exports = { EWAMON_SPECIES_ADDITIONS };

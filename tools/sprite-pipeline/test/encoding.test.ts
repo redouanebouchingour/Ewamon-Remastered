@@ -63,13 +63,15 @@ const ALBEDO_WHOLE_MAX_EDGE_BAD = 0.5;     // measured max 0.46, median 0.20
 // nearly every texel sits on a hard colour edge, and stage 2's lanczos fit to 881 px (no integer factor exists) turns
 // each art pixel's border into a ramp the lossy encoder rounds. Their whole-cell edge share measured 0.39 to 0.85 at
 // q88 (mantleaf/front the worst) while PSNR and luma stay inside the bounds, so they get their own edge bound.
-// The thunder-drum oni line (2026-12-09: dondon, thundrum, raikoni and raikoni_majin) is the same kind of pixel art.
+// The thunder-drum oni line (2026-12-09: dondon, thundrum, raikoni and raikoni_majin) and the ink-brush weasel line
+// (2026-12-10: blotkit, sumistoat, calligrave and calligrave_majin) are the same kind of pixel art.
 const PIXEL_ART_SPECIES = new Set([
   'puffinch', 'gustling', 'galeforth', 'corvlet', 'ravenmourne', 'augurvane', 'sproutgrub', 'leafcoon', 'mantleaf',
   'snowlet', 'hoarfrowl', 'tuskling', 'shagtusk', 'rimetusk', 'scorpit', 'dunevenom', 'shalewing', 'petraptor',
   'twinklit', 'lumistar', 'stellaria', 'meteorb', 'craterhulk', 'gravelwisp', 'tombdune', 'gnashfin', 'dreadmaw',
   'kindlegrub', 'pyremoth', 'joeyjab', 'roobrawler', 'burrowyrm', 'dunescale', 'mesadrake',
   'dondon', 'thundrum', 'raikoni', 'raikoni_majin',
+  'blotkit', 'sumistoat', 'calligrave', 'calligrave_majin',
 ]);
 const PIXEL_ART_MAX_EDGE_BAD = 0.9;
 const ALBEDO_WHOLE_MEDIAN_MAX_EDGE_BAD = 0.25;

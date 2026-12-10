@@ -160,7 +160,7 @@ export function assertRosterCoverage(): RosterReport;
 | Zone | Kind | Band | Table id | targetCount | Slots | daySum | nightSum | Rarest day slot → mean wait |
 |---|---|---|---|---|---|---|---|---|
 | mire_route | route | 2–6 | enc_mire_route | 80 | 13 | 57 | 50 | bloomsprite 2/57 → 71 s |
-| ash_route | route | 7–11 | enc_ash_route | 80 | 13 | 48 | 51 | cindercap 3/48 → 40 s |
+| ash_route | route | 7–11 | enc_ash_route | 80 | 14 | 48 | 56 | cindercap 3/48 → 40 s |
 | tide_route | route | 11–15 | enc_tide_route | 80 | 14 | 58 | 53 | kygra 2/58 → 73 s |
 | galvan_route | route | 15–20 | enc_galvan_route | 80 | 10 | 43 | 41 | wooltug 4/43 → 27 s |
 | deepcut_route | route | 20–25 | enc_deepcut_route | 80 | 15 | 63 | 68 | pyrecap, burrowyrm 2/63 → 79 s |
@@ -217,6 +217,7 @@ Column order is fixed and machine-parsed: `zoneId | species | weight | levelMin 
 | ash_route | kindlegrub | 6 | 7 | 10 | any | common | land |
 | ash_route | tuskling | 5 | 8 | 11 | any | uncommon | land |
 | ash_route | corvlet | 5 | 8 | 11 | night | uncommon | land |
+| ash_route | blotkit | 5 | 8 | 11 | night | uncommon | land |
 | ash_route | flampling | 1 | 11 | 11 | day | alpha | land |
 
 ### 6.3 tide_route — salt, Water, L11–15 (surf zone)

@@ -112,6 +112,7 @@ export const ENCOUNTER_TABLES: readonly EncounterTable[] = [
     s('kindlegrub', 6, 7, 10, 'any', 'common'),
     s('tuskling', 5, 8, 11, 'any', 'uncommon'),
     s('corvlet', 5, 8, 11, 'night', 'uncommon'),
+    s('blotkit', 5, 8, 11, 'night', 'uncommon'),
     s('flampling', 1, 11, 11, 'day', 'alpha'),
   ]),
   // 6.3 tide_route — salt, Water, L11–15 (surf zone)

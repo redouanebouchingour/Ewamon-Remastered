@@ -1,5 +1,5 @@
 {
-  "total": 416,
+  "total": 424,
   "actionable": 0,
   "informational": 202,
   "excluded": [
@@ -1912,7 +1912,7 @@
       "unbound": []
     },
     "ash_route": {
-      "atlases": 7,
+      "atlases": 8,
       "duplicated": [],
       "unbound": []
     },
@@ -2035,12 +2035,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 55647675
+        "totalBytes": 56339395
       }
     ],
     "thumbs": {
-      "count": 208,
-      "bytes": 1127330,
+      "count": 212,
+      "bytes": 1148568,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 3,
@@ -2048,11 +2048,11 @@
         "q56/aq100/a8": 3,
         "q64/aq100/a8": 4,
         "q72/aq100/a8": 27,
-        "q80/aq100/a16": 107,
+        "q80/aq100/a16": 109,
         "q80/aq100/a8": 10,
-        "q80/aq90": 48
+        "q80/aq90": 50
       }
     }
   },
-  "totalBytes": 55647675
+  "totalBytes": 56339395
 }

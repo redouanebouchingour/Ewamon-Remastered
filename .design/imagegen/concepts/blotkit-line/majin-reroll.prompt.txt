@@ -1,0 +1,9 @@
+Keep this sheet exactly as it is and redraw only the two sprites in the rightmost column (Majin Calligrave, front and back). Everything else stays pixel-for-pixel the same.
+
+Make Majin Calligrave instantly recognisable as Calligrave from column 3:
+- keep Calligrave's weasel head: the short rounded ears, the cream muzzle and face mask, the slate ink-stone plate on the brow (now cracked). Snarling with bared fangs and solid red eyes, but a weasel, not a wolf or a dragon.
+- keep the cream belly down the front of the body, now torn and scorched at the edges, with crimson cracks through it.
+- keep three separate brush-tip tails, now frayed and splattering ink, not a mass of spikes.
+- where Calligrave's vermillion seal is on its chest: a crimson ring broken by one jagged crack, clearly readable.
+- the back sprite uses the same 3/4 rear angle and pose as Calligrave's back in column 3, not a side view.
+Same pixel size, outline and flat magenta #FF00FF background as the rest of the sheet. No aura, no flames, no text.

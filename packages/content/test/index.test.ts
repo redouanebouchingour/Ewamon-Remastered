@@ -31,9 +31,9 @@ describe('createContentIndex()', () => {
     expect(idx.typeChart).toBe(TYPE_CHART);
   });
 
-  it('allSpecies() is sorted by dexNumber and has 184 rows', () => {
+  it('allSpecies() is sorted by dexNumber and has 187 rows', () => {
     const all = idx.allSpecies();
-    expect(all.length).toBe(184);
+    expect(all.length).toBe(187);
     for (let i = 1; i < all.length; i++) expect(all[i]!.dexNumber).toBeGreaterThan(all[i - 1]!.dexNumber);
     expect(all[0]!.id).toBe('bramblecub');
   });

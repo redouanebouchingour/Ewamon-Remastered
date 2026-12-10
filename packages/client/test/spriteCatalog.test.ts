@@ -129,13 +129,14 @@ describe.skipIf(!existsSync(REAL))('sprite catalog on the shipped manifest', () 
     expect(cat.descriptor('kygra', 't:kygra')!.backFullHeight).toBeUndefined();
   });
 
-  it('the 10 legacy legendaries / mythicals, astaroth, kelvyre and 16 of the 17 Majin / Tenjin forms animate on both sides; nothing else does (hyoryu, the Elemutt line and raikoni_majin came as stills)', () => {
+  it('the 10 legacy legendaries / mythicals, astaroth, kelvyre and 16 of the 18 Majin / Tenjin forms animate on both sides; nothing else does (hyoryu, the Elemutt line, raikoni_majin and calligrave_majin came as stills)', () => {
     const animated = Object.keys(m.sprites).filter((id) => cat.animAtlasesOf(id).length > 0).sort();
     // hyoryu (post-legacy legendary) was delivered as still sprites: it ships static until animated art exists
     // the Elemutt line (mythicals) likewise came as stills; kelvyre's stills were animated on 2026-11-06 (48 pages a side)
     const stills = new Set(['hyoryu', 'elemutt', 'katamute', 'ravatar']);
-    // raikoni_majin (the thunder-drum oni line, 2026-12-09) ships as a still pixel sprite until the anim budget has room
-    const stillForms = new Set(['raikoni_majin']);
+    // raikoni_majin (the thunder-drum oni line, 2026-12-09) and calligrave_majin (the ink-brush weasel line, 2026-12-10)
+    // ship as still pixel sprites until the anim budget has room
+    const stillForms = new Set(['raikoni_majin', 'calligrave_majin']);
     const forms = Object.keys(m.sprites).filter((id) => /_(majin|tenjin)$/.test(id) && !stillForms.has(id));
     expect(forms.length).toBe(16);
     for (const id of stillForms) expect(m.sprites[id], id).toBeDefined();
@@ -146,9 +147,11 @@ describe.skipIf(!existsSync(REAL))('sprite catalog on the shipped manifest', () 
         const a = d[side].anim!;
         const set = cat.animAtlas(a.atlas)!;
         expect(a.rects.length, `${id}/${side}`).toBe(a.delaysMs.length);
-        // astaroth's back loop (from the user's second video, 2026-10-27) is 25 pages, its static frame the widest pose (frame-select.json)
+        // astaroth's back loop (from the user's second video, 2026-10-27) is 25 pages, its static frame the widest pose (frame-select.json);
+        // zenryu_majin's video flipbooks (2026-12-10) show front page 15 and back page 20
+        const staticFrames: Record<string, number> = { 'astaroth/back': 21, 'zenryu_majin/front': 15, 'zenryu_majin/back': 20 };
         expect(a.rects.length, `${id}/${side}`).toBeGreaterThanOrEqual(18);
-        expect(a.staticFrame).toBe(id === 'astaroth' && side === 'back' ? 21 : 0);
+        expect(a.staticFrame, `${id}/${side}`).toBe(staticFrames[`${id}/${side}`] ?? 0);
         expect(set.cell).toBe(512);
         expect(Math.max(set.width, set.height)).toBeLessThanOrEqual(8192);
         for (const r of a.rects) {

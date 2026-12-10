@@ -992,3 +992,15 @@ there (17 forms rise past their species, e.g. hyoryu 3.5 → Majin 3.8 m); the r
 - Shiny: `SHINY_TUNING` dondon (hue 140, saturation 1.4, lightness 0.95), a rust-red oni with cyan drums; truer reds
   fall within 30 degrees of the verdant variant (110). Re-deriving `shinyDerived.ts` also moved kelvyre (its animated
   thumbnail now reads violet), so kelvyre is pinned in `SHINY_TUNING` at the palette it shipped with.
+
+## The ink-brush weasel line #185 to #187 (2026-12-10)
+
+- `blotkit` (50 / 56 / 42 / 70, 0.4 m) evolves at 20 into `sumistoat` (68 / 84 / 58 / 94, 1.0 m) and at 36 into
+  `calligrave` (88 / 114 / 76 / 114, 2.0 m): the first Dark/Psychic family, living calligraphy, memories written in soot
+  ink. Inner Chi / Competitive, existing moves only. Dex 169 to 171 (after the oni line), so the legendaries and
+  mythicals moved up three again (the Elemutt line is 184 to 186, kelvyre 187).
+- `calligrave` has a Majin form (`kind: 'majin'`, the template: 142 / 58 / 142, clears its own drops, lowers every
+  foe's Defense by one), no signature move. Calligrave at 36 is in time for the Majin Band.
+- `blotkit` spawns on ash_route at night (`uncommon 5`, L8 to 11; sumi ink is soot). ash_route is no ecosystem
+  migration target and now has 14 species, the cap.
+- 187 species, 92 families, 102 directly placed; the "all species" achievement target is 187.
