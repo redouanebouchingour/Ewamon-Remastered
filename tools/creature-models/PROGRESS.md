@@ -7,7 +7,7 @@ lib.scad's new helpers (`plate`, `slab`, `pp`, `ppBack`, `prism`, `lathe`, `from
 
 Retired (2026-12-10): galaxion, glacinid and voltaura left the game for the new legendary trio (titanox, vespera,
 necrion). Their scads, rigs, GLBs and `frames.json` / `rig-parts.json` / `index.json` rows are gone; the lists below
-are the record of their time. The new trio has no models yet and shows on the 2D billboard until they are modelled.
+are the record of their time. The new trio was modelled and rigged the same day (below, "The legendary trio").
 
 ## Order
 
@@ -232,3 +232,31 @@ sproutgrub (paws round nubs), scalewisp (teal dark), rexaloft (thin tubes, wings
 rods), umbrit (hood and cloak stack like a pillar), wickling (barrel body), yahit (arms thin), zaptus (tuft cone-like),
 serpyre (mane blades even), pyrothal (limbs tube-like), mufflo (lump seams), wooltug (back lumps like tiles).
 Possible `lib.scad` bug reported twice: `ppBack()` uses 150° where the back render needs 210°.
+
+## The legendary trio (2026-12-10)
+
+New models for the Body, Mind and Soul legendaries, from the front and back sheets in
+`.design/imagegen/concepts/body-mind-soul/`, in the game stance (symmetric, facing forward, both eyes showing). Each
+has the full clip contract plus its own fidgets; each was checked from four sides with `RIG_PARTS=1` and filmed with
+`src/check/video-steps.mjs` (front three-quarter, `DISTS 7`, `CYS 0.375`).
+
+| id | triangles | IoU front / back | joints | clips | fidgets |
+| --- | --- | --- | --- | --- | --- |
+| titanox | 24,122 | 0.72 / 0.73 | 25 | 13 | idle_look, idle_roar, idle_strain |
+| vespera | 23,036 | 0.59 / 0.59 | 35 | 13 | idle_look, idle_ring, idle_steeple |
+| necrion | 23,488 | 0.60 / 0.57 | 43 | 12 | idle_rattle, idle_flare |
+
+- **titanox**: a big body of many parts, so the scad sets `$fa 12`, `$fs 1.3` and uses its own coarser `e()`,
+  `spk()` and `bl()` (the first build was 55k triangles). The broken wrist chains are their own joints and hang plumb
+  in every pose (`hang()`, see ANIMATING.md); the pauldron eyes have lids. The attack is a two-fisted hammer blow.
+- **vespera**: the four forearms float free in their gold halos, each on its own joint (halo, hand, claws), so they
+  orbit and reach on their own; the brow sigil and the core glow.
+- **necrion**: each of the four rings has its own joint and follows its bracer, so the chains never tear; the flame
+  hair, six tendrils and the wisp tail are segmented. The seams left rigid touch only (chain links, tail tongues
+  under the skirt).
+
+What still differs from the art (open for a polish pass):
+- titanox: a little slimmer all round than the drawn bulk (width x0.87); the wrist chains hang shorter than drawn.
+- vespera: the head is rounder and plainer, the claws simple, the halos deeper; the rings cross the face in fidgets.
+- necrion: the flames are flat plates with a lighter stripe, not soft; the tail is shorter and sweeps less; the
+  ribcage reads as stacked hoops; the pauldrons are rounder than the drawn angular plates.

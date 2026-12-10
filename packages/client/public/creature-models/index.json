@@ -583,6 +583,11 @@
       "bytes": 158340,
       "rig": true
     },
+    "necrion": {
+      "url": "necrion.rig.glb",
+      "bytes": 318208,
+      "rig": true
+    },
     "necrogeist": {
       "url": "necrogeist.rig.glb",
       "bytes": 119820,
@@ -873,6 +878,11 @@
       "bytes": 169268,
       "rig": true
     },
+    "titanox": {
+      "url": "titanox.rig.glb",
+      "bytes": 232372,
+      "rig": true
+    },
     "tombdune": {
       "url": "tombdune.rig.glb",
       "bytes": 103352,
@@ -941,6 +951,11 @@
     "verdatide": {
       "url": "verdatide.rig.glb",
       "bytes": 232376,
+      "rig": true
+    },
+    "vespera": {
+      "url": "vespera.rig.glb",
+      "bytes": 236620,
       "rig": true
     },
     "voidraith": {

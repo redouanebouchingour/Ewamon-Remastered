@@ -184,6 +184,11 @@ long-necked quadrupeds.
 - **A wave over many links curls.** The amplitude grows link by link; five links at 20+ degrees roll a tail into a
   ring (Moflame's flame tail). Keep a long chain's swing per link around 10 degrees.
 - Flicker on beats counted in `u` and wrapped (`floor(u × steps) % steps`) so a loop's last frame equals its first.
+- **Things that hang (chains, pendants, tassels) stay plumb** (Titanox, 2026-12-10): give the hanging part its own joint
+  off the limb it hangs from and set its rotation to the inverse of everything above it (root, body, arm, fore: compose
+  the rotate([rx, ry, rz]) matrices, transpose, back to angles; `hang()` in `rigs/titanox.mjs`). It then points down
+  in every pose, even with the fists overhead. For the swing, sample the pose one frame back and tilt the chain against
+  the limb's angular speed (clamped), so it trails behind a swing and settles when the arm stops.
 - Give the robot character with small things: a monitor that "ratchets" in servo steps while scanning, a glitch with
   a blank screen and a reboot overshoot, bolts that flare on the hit and cut out when hurt.
 - Size: with the one timeline and the meshopt filters a rig is 77 to 190 KiB (Puffinch to Moflame). Constant
