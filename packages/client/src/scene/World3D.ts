@@ -485,6 +485,7 @@ class World implements World3D {
   // ---- boot --------------------------------------------------------------------------------------------------
 
   async boot(): Promise<void> {
+    performance.mark('ewa:boot');
     setWorldBoot({ ready: false, label: 'Starting the renderer', loadedBytes: null, totalBytes: null, error: null });
     const manifestP = loadCreatureManifest();
     // let the overlay paint its label before the synchronous shader warm-up blocks the main thread
@@ -493,6 +494,7 @@ class World implements World3D {
     await nextFrame();
     try {
       if (!(await this.bootRenderer(manifestP, true))) return;
+      performance.mark('ewa:renderer-ready');
     } catch (e) {
       setWorldBoot({ error: e instanceof Error ? e.message : String(e) });
       throw e;
@@ -527,6 +529,8 @@ class World implements World3D {
       onCompileProgress: (p) => this.onCompileProgress(p),
       onDeviceLost: (info) => void this.recovery.onLost(info),
       beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
+      // first frame: step 8 compiles only what a first view draws; the rest follows the first zone's phase 1
+      deferWarmUp: true,
     });
     if (this.disposed) {
       r.dispose();
@@ -1249,6 +1253,7 @@ class World implements World3D {
     // where the player will stand: the room's state once it carries the local player, else the zone's spawn (doLoad's own fallback)
     const room = this.roomZone === zoneId ? this.room : null;
     const focus = (room !== null ? arrivalOf(room, this.ws.selfId) : null) ?? { x: z.spawn.x, z: z.spawn.z };
+    performance.mark('ewa:boot-prepare');
     void r.prepareZone?.(withNeighbours(zoneSpecFor(z, harvestStateFor(zoneId, this.flags())), z), { focus, eager: true });
   }
 
@@ -1271,8 +1276,10 @@ class World implements World3D {
     // where the player will stand: render compiles what the first view there draws before loadZone resolves (T4). A room
     // joined with the renderer already up (back from the arena, a reconnect) has no state patch yet: wait for the one
     // that carries the player, or the first view is predicted at the zone's spawn and the real one stays gated (arrival.ts)
+    if (!this.firstFrame) performance.mark('ewa:zone-enter');
     const focus = await awaitArrival(room, this.ws.selfId, { stillCurrent: () => this.room === room && !this.disposed });
     if (this.room !== room || this.disposed) return;
+    if (!this.firstFrame) performance.mark('ewa:zone-arrival');
     // the statics' flipbooks are held only until the zone's LegendaryViews lease them (sync inside loadZone)
     let preload: SpriteLease = NO_LEASE;
     try {
@@ -1283,7 +1290,9 @@ class World implements World3D {
       setWorldBoot({ label: `Building ${z.name}`, loadedBytes: null, totalBytes: null });
       await nextFrame();
       this.zoneLoaded = false;
+      if (!this.firstFrame) performance.mark('ewa:zone-load');
       await this.director.loadZone(zoneId, harvestStateFor(zoneId, flags), focus);
+      if (!this.firstFrame) performance.mark('ewa:zone-loaded');
     } catch (e) {
       console.error('zone load failed', e);
       toast('danger', `Could not build ${z.name}.`);
