@@ -103,15 +103,22 @@ module leaf(len, wid, t, c, fn = 18) {
 module seedling(x, y, yaw, h = 1.9) {
   p = shellP(x, y, 0.6);
   limb(p + [0, 0, -0.8], p + [0, 0, h], 0.38, 0.3, leafC);
-  for (k = [0, 1]) translate(p + [0, 0, h]) rotate([0, 0, yaw + 180 * k]) rotate([0, -30, 0]) leaf(1.9, 1.0, 0.45, k ? moss : leafC, 10);
+  for (k = [0, 1]) translate(p + [0, 0, h]) rotate([0, 0, yaw + 180 * k]) rotate([0, -30, 0]) leaf(1.9, 1.0, 0.45, k ? moss : leafC, 8);
 }
 // A leg: shoulder S, knee K, foot F (the pad's centre); muddy pad, a few claws, mud on the shin.
 module leg(S, K, F, out) {
-  limb(S, K, 4.6, 4.2, skin);
+  // the upper leg (polish pass): thick and stumpy, swelling to the elbow like the art's elephant legs, with dark
+  // scale plates and mud spots on its outside, not a smooth tube
+  color(skin) hull() { translate(S) sphere(4.8); translate(K + [0, 0, 0.5]) scale([5.8, 5.6, 5.8]) sphere(1, $fn = 18); }
+  for (q = [[0.55, [out, -0.4, 0.5]], [0.85, [out, 0.3, 0.3]], [0.8, [0.3 * out, -1, 0.5]], [0.95, [out, -0.9, -0.1]],
+    [0.6, [0.4 * out, -0.6, 1]], [1.0, [0.5 * out, 0.2, 1]]]) let(d = nrm(q[1]), a = S + (K + [0, 0, 0.5] - S) * q[0],
+    r = 4.8 + 1.0 * q[0]) multmatrix(frameM(d, a + d * (r - 0.2))) color(skinDk) scale([2.0, 1.7, 0.55]) sphere(1, $fn = 8);
+  for (q = [[0.7, [out, -0.2, 0.9]], [0.9, [0.6 * out, -1, 0.2]]]) let(d = nrm(q[1]), a = S + (K - S) * q[0])
+    multmatrix(frameM(d, a + d * 5.3)) color(mudDk) scale([1.0, 0.8, 0.4]) sphere(1, $fn = 8);
   // the lower leg flares into a broad flat flipper, the way the art draws it
-  color(skin) hull() { translate(K) sphere(4.2); translate(F + [0, 0, 1.6]) scale([5, 5.2, 2.6]) sphere(1, $fn = 16); }
+  color(skin) hull() { translate(K) sphere(5.2); translate(F + [0, 0, 1.6]) scale([5.4, 5.6, 2.8]) sphere(1, $fn = 16); }
   // mud caked over the lower half of the flipper
-  color(mud) hull() { translate(K + (F - K) * 0.5) sphere(4.5); translate(F + [0, 0, 1.6]) scale([5.3, 5.5, 2.9]) sphere(1, $fn = 16); }
+  color(mud) hull() { translate(K + (F - K) * 0.45) sphere(5.4); translate(F + [0, 0, 1.6]) scale([5.7, 5.9, 3.1]) sphere(1, $fn = 16); }
   // green showing through the mud on top of the paddle
   for (d = [[0.62, 0.8], [0.85, -1.2]]) color(skin) translate(K + (F - K) * d[0] + [d[1] * out, 0, 3.6 - 1.6 * d[0]])
     scale([1.6, 1.3, 0.8]) sphere(1, $fn = 10);
@@ -140,15 +147,23 @@ translate([0, 0, -GROUND]) {
     translate(SC) rotate([0, 0, a]) translate([0, -0.25, 0]) cube([40, 0.5, 30]);
     overRim(0, 6.5);
   }
-  // Moss patches on the scutes, a moss mat along the top.
+  // Moss (polish pass): raised, lumpy cushions on the scutes and a lumpy mat along the top, not flat painted discs.
+  // Each cushion is a cluster of soft lumps in the shell's tangent frame with a light lump on top.
   for (x = [-12.5, 0, 12.5]) for (y = [-12.5, -5, 3, 11, 19.5]) {
     p = shellP(x, y);
-    if (p[2] > 21) {
-      shellPatch(moss, p + [0, 0, 0.5], [x == 0 ? 4.2 : 3.6, 3.3, 3], 0.3);
-      shellPatch(mossHi, p + [0.8, 0.8, 0.5], [2, 1.6, 3], 0.45);
+    if (p[2] > 17.5) multmatrix(frameM(shellN(x, y), p + shellN(x, y) * 0.1)) {
+      k = (x == 0 ? 1.15 : 1) * (p[2] > 25 ? 1.1 : 1.0);
+      for (l = [[0, 0.3, 1], [1.8 * k, -0.9, 0.7], [-1.7 * k, -0.8, 0.68]])
+        color(moss) translate([l[0], l[1], 0]) scale([2.9 * l[2] * k, 2.5 * l[2] * k, 1.2 * l[2]]) sphere(1, $fn = 10);
+      color(mossHi) translate([0.4, 0.9, 0.8]) scale([1.7 * k, 1.3 * k, 0.55]) sphere(1, $fn = 10);
     }
   }
-  for (y = [-11 : 5 : 24]) shellPatch(moss, shellP(sin(y * 40) * 1.5, y), [5, 3.4, 4], 0.7);
+  // the moss blanket over the top: three lumpy rows along the spine
+  for (y = [-11 : 4.5 : 24]) for (xr = [-5, 0, 5]) let(x = xr + sin(y * 40 + xr * 30) * 1.5, n = shellN(x, y))
+    multmatrix(frameM(n, shellP(x, y) + n * 0.3)) {
+      color(moss) scale([3.3, 2.7, 1.35]) sphere(1, $fn = 10);
+      if (xr == 0 || (y + xr) % 9 == 0) color(mossHi) translate([-0.5, -0.4, 0.85]) scale([1.6, 1.3, 0.6]) sphere(1, $fn = 8);
+    }
   // Seedlings.
   for (s = [[-2, -10, 10], [3, -2, 70], [-4, 8, 20], [5, 14, 100], [0, 22, 40], [-12, -3, 80], [12, 4, 30],
     [-13, 12, 60], [14, -6, 0], [11, 18, 120]]) seedling(s[0], s[1], s[2]);

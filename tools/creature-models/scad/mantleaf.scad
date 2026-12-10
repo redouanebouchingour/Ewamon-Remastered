@@ -111,10 +111,11 @@ AB = [[[4, 4.5, 3.4], [0, 1.5, 9.5]], [[4.6, 5, 3.2], [0, 6.5, 8.6]], [[2.6, 2.8
 blob(AB, leafC);
 
 // ---- Leaf wings (outlines traced off the front sheet): each leaf's drawn length runs back along +Y from its root on
-// the thorax, rolled by `roll` (negative: its lower edge out and down, a roof over the abdomen) and fanned out by
-// `fan`, grown by LEAFK (the drawing shows them face-on, the game camera sees them sloped); the pair is mirrored
+// the thorax, rolled by `roll` (negative: its top leans in over the back) and fanned out by `fan` (degrees from +Y
+// towards +X). Polish pass: fanned wide (about 55 deg) and nearly upright, a mantis's display, so the near leaf turns
+// its broad face to the game's 3/4 camera as the drawing shows it, not a roof seen edge-on; the pair is mirrored
 // about x = 0.
-LEAFK = 1.15;
+LEAFK = 1.05;
 module leaf(pts, spots, rib, root, at, roll, fan, depth = 1.7) {
   translate(at) rotate([0, 0, -fan]) rotate([0, roll, 0]) scale(LEAFK) rotate([0, 0, 90]) translate([-root[0], 0, -root[1]]) {
     slab(pts, depth, leafC, inset = 2.2);
@@ -135,18 +136,18 @@ LEAF2 = [[1.5, 18.6], [4.5, 19.8], [8, 20.1], [11.5, 19.9], [14.5, 19], [17, 17]
 LEAF3 = [[1, 18], [3.5, 17.4], [6, 15.5], [8.5, 12], [10, 9.2], [7, 9.8], [4.5, 11.5], [2.5, 14]];
 mirror_x() {
   leaf(LEAF3, [[[5, 14.5], [6.5, 13.8], [6, 12.4], [4.6, 13]]],
-       [[1.3, 17.7], [5.5, 14.2], [9.6, 9.6], [9.3, 9.4], [5.2, 13.8], [1.1, 17.4]], [1.2, 17.5], [2.8, -3.4, 16.6], -68, 26, 1.5);
+       [[1.3, 17.7], [5.5, 14.2], [9.6, 9.6], [9.3, 9.4], [5.2, 13.8], [1.1, 17.4]], [1.2, 17.5], [2.6, -2.6, 16.4], -30, 68, 1.5);
   leaf(LEAF2, [[[7, 18.7], [9.5, 19.2], [10.5, 17.7], [8.5, 16.4], [6.8, 17.2]],
                [[12, 17.7], [14.5, 17.7], [15, 16], [13, 15.2], [11.5, 16.2]],
                [[9.5, 14.6], [12, 14.9], [12.5, 13.1], [10, 12.4]],
                [[15, 14.6], [17, 14.9], [17.2, 13.3], [15.5, 12.9]],
                [[4.5, 16.5], [6, 16.3], [5.8, 14.8], [4.4, 15.4]]],
-       [[2, 17.3], [10, 16.1], [18.2, 13.8], [18.2, 13.4], [10, 15.7], [2, 16.9]], [2, 17.2], [2.4, -4.2, 18], -44, 15);
+       [[2, 17.3], [10, 16.1], [18.2, 13.8], [18.2, 13.4], [10, 15.7], [2, 16.9]], [2, 17.2], [2.4, -3.4, 18], -20, 58);
   leaf(LEAF1, [[[6, 24], [8, 24.4], [9.5, 23.2], [8.5, 21.8], [6.5, 22.2]],
                [[11, 23], [13, 22.5], [13.5, 21], [11.5, 20.7], [10.5, 21.7]],
                [[3.5, 21.7], [5, 22.7], [6, 21.2], [4.5, 20.2]],
                [[14.2, 21], [15.6, 20.6], [14.6, 19.6], [13.6, 20]]],
-       [[0.8, 22], [8, 21.9], [16.4, 20.4], [16.4, 20.1], [8, 21.4], [0.8, 21.6]], [0.8, 21.7], [1.9, -4.8, 20.2], -34, 9);
+       [[0.8, 22], [8, 21.9], [16.4, 20.4], [16.4, 20.1], [8, 21.4], [0.8, 21.6]], [0.8, 21.7], [1.9, -4.2, 20.2], -12, 48);
 }
 
 // ---- Raptorial arms, mirrored: shoulder on the thorax, the femur down and out to the elbow, up to the knee, the
@@ -156,15 +157,26 @@ S = [2.3, -8.3, 18.3];  E = [5.8, -10.2, 14.2];  KN = [7.8, -11.6, 22.2];
 FAR_BLADE = [[-13.8, 23.4], [-12.4, 22.6], [-12.6, 20], [-13.8, 17.2], [-14.3, 15.6], [-14.0, 14.6], [-15.1, 13.8],
              [-15.3, 12.0], [-16.0, 11.2], [-16.4, 9.0], [-17.6, 6.6], [-18.5, 9.5], [-18.5, 13.5], [-17.2, 18],
              [-15.3, 21.5]];
-BLADE = [for (p = FAR_BLADE) [-(p[0] + 13.2), p[1] - 22.4]];
-RIDGE = [for (p = [[-13.6, 22.6], [-13.2, 22.2], [-17.6, 8], [-17.9, 8.4]]) [-(p[0] + 13.2), p[1] - 22.4]];
+// Polish pass: the drawing's arms are broad flat blades, not poles. The femur is a flattened blade (wide across, thin
+// front to back) and the tibia blade is widened BLADEW times outwards from its inner edge and swells to a 2-unit
+// pillow, with the dark midrib down its face.
+BLADEW = 1.45;
+BLADE = [for (p = FAR_BLADE) [-(p[0] + 13.2) * BLADEW, p[1] - 22.4]];
+RIDGE = [for (p = [[-13.6, 22.6], [-13.2, 22.2], [-17.6, 8], [-17.9, 8.4]]) [-(p[0] + 13.2) * BLADEW, p[1] - 22.4]];
 BLADE_YAW = -15;
+module flatLimb(p1, p2, w1, w2, t) {
+  // a capsule flattened across the arm's plane: w = half-width sideways, t = half-thickness front to back
+  color(skin) hull() {
+    translate(p1) scale([w1, t, w1]) sphere(1, $fn = 18);
+    translate(p2) scale([w2, t, w2]) sphere(1, $fn = 18);
+  }
+}
 mirror_x() {
-  limb(S, E, 1.25, 1.35, skin);
-  limb(E, KN, 1.5, 1.15, skin);
+  flatLimb(S, E, 1.6, 2.0, 1.15);
+  flatLimb(E, KN, 2.1, 1.6, 1.2);
   translate(KN) rotate([0, 0, BLADE_YAW]) {
-    plate(BLADE, 1.2, 0.4, skin);
-    translate([0, -0.62, 0]) plate(RIDGE, 0.15, 0.1, skinDk, 0.1);
+    slab(BLADE, 2.0, skin, inset = 0.7);
+    translate([0, -0.95, 0]) plate(RIDGE, 0.15, 0.1, skinDk, 0.15);
   }
 }
 
