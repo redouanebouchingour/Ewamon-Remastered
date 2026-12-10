@@ -8,11 +8,13 @@
     "id": "battle",
     "zone": "saltmourn",
     "heading": null,
+    "headingRule": "battle",
     "timeOfDay": 0.5,
     "zoomStop": 1,
     "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
   },
   "layoutSeed": 1293811717,
+  "harvest": "intact",
   "anchor": {
     "layoutSeed": 1293811717,
     "shot": "battle",
@@ -21,7 +23,7 @@
       "spec": null,
       "rig": null,
       "viewForward": null,
-      "convention": "words"
+      "convention": "rig"
     },
     "x": -47.386750490563074,
     "z": -0.919874264155391,
@@ -55,7 +57,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -71,7 +73,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -79,9 +81,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 96.1,
+        "meanLuma": 136.7,
         "blackShare": 0,
-        "greyShare": 0.0016,
+        "greyShare": 0.0163,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -98,13 +100,13 @@
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -59.433,
-            6.346,
-            -6.654
+            -58.824,
+            5.816,
+            -6.396
           ],
           "focus": [
             -49.639,
-            0.688,
+            0.511,
             -2.497
           ],
           "shotBlend": 1
@@ -134,50 +136,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 467,
-          "triangles": 1098904,
-          "texturesSize": 565995309,
-          "textures": 179,
-          "geometries": 470,
-          "programs": 113,
-          "renderTargets": 36,
-          "attributes": 1511,
-          "attributesSize": 96091312,
+          "drawCalls": 182,
+          "triangles": 500702,
+          "texturesSize": 489206213,
+          "textures": 158,
+          "geometries": 495,
+          "programs": 140,
+          "renderTargets": 31,
+          "attributes": 1637,
+          "attributesSize": 94256388,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 16,
-          "beautyDrawCalls": 171,
-          "shadowDrawCalls": 296
+          "shadowLights": 0,
+          "nonShadowLights": 21,
+          "beautyDrawCalls": 172,
+          "shadowDrawCalls": 10
         },
         "settle": {
           "frames": 231,
           "stable": true,
-          "programs": 113
+          "programs": 140
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            590,
-            354,
-            725,
-            661
+            131,
+            209,
+            295,
+            491
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                608,
-                300,
-                820,
-                452
+                657,
+                392,
+                773,
+                451
               ]
             },
             {
               "side": 1,
               "rect": [
-                785,
-                72,
-                911,
-                180
+                800,
+                75,
+                907,
+                167
               ]
             }
           ]
@@ -200,6 +203,7 @@
           "cursorMs": 600,
           "timelineMs": 3460,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 118,
           "framesToImpact": 30,
           "afterImpactMs": 150,
@@ -212,7 +216,7 @@
           "heading": 3
         },
         "notes": [],
-        "frame": 935
+        "frame": 456
       }
     },
     {
@@ -221,9 +225,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 92.4,
+        "meanLuma": 136.7,
         "blackShare": 0,
-        "greyShare": 0.0014,
+        "greyShare": 0.0156,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -240,13 +244,13 @@
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -59.433,
-            6.346,
-            -6.654
+            -58.824,
+            5.816,
+            -6.396
           ],
           "focus": [
             -49.639,
-            0.688,
+            0.511,
             -2.497
           ],
           "shotBlend": 1
@@ -273,50 +277,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 456,
-          "triangles": 1098893,
-          "texturesSize": 490179313,
-          "textures": 167,
-          "geometries": 470,
-          "programs": 101,
-          "renderTargets": 26,
-          "attributes": 1511,
-          "attributesSize": 96091312,
+          "drawCalls": 171,
+          "triangles": 500691,
+          "texturesSize": 413390217,
+          "textures": 146,
+          "geometries": 495,
+          "programs": 128,
+          "renderTargets": 21,
+          "attributes": 1637,
+          "attributesSize": 94256388,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 16,
-          "beautyDrawCalls": 160,
-          "shadowDrawCalls": 296
+          "shadowLights": 0,
+          "nonShadowLights": 21,
+          "beautyDrawCalls": 161,
+          "shadowDrawCalls": 10
         },
         "settle": {
           "frames": 228,
           "stable": true,
-          "programs": 101
+          "programs": 128
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            587,
-            355,
-            723,
-            662
+            128,
+            210,
+            292,
+            493
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                612,
-                293,
-                820,
+                660,
+                384,
+                770,
                 453
               ]
             },
             {
               "side": 1,
               "rect": [
-                783,
-                73,
-                908,
-                182
+                798,
+                77,
+                904,
+                169
               ]
             }
           ]
@@ -339,6 +344,7 @@
           "cursorMs": 650,
           "timelineMs": 3360,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 115,
           "framesToImpact": 30,
           "afterImpactMs": 150,
@@ -351,7 +357,7 @@
           "heading": 3
         },
         "notes": [],
-        "frame": 1193
+        "frame": 714
       }
     },
     {
@@ -360,26 +366,26 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 8.4,
-        "blackShare": 0.9671,
+        "meanLuma": 3.3,
+        "blackShare": 0.9872,
         "greyShare": 1,
         "levels": {
-          "zero": 0.9671,
-          "full": 0.0329,
+          "zero": 0.9872,
+          "full": 0.0128,
           "mid": 0
         }
       },
       "checks": [],
       "maskCoverage": {
-        "player": 0.7159,
+        "player": 0.2153,
         "battlers": [
           {
             "side": 0,
-            "full": 0.5673
+            "full": 0.3989
           },
           {
             "side": 1,
-            "full": 0.2111
+            "full": 0.28
           }
         ]
       },
@@ -391,13 +397,13 @@
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -59.433,
-            6.346,
-            -6.654
+            -58.824,
+            5.816,
+            -6.396
           ],
           "focus": [
             -49.639,
-            0.688,
+            0.511,
             -2.497
           ],
           "shotBlend": 1
@@ -427,50 +433,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 467,
-          "triangles": 1098904,
-          "texturesSize": 565995317,
-          "textures": 181,
-          "geometries": 470,
-          "programs": 113,
-          "renderTargets": 36,
-          "attributes": 1511,
-          "attributesSize": 96091312,
+          "drawCalls": 182,
+          "triangles": 500702,
+          "texturesSize": 489206221,
+          "textures": 160,
+          "geometries": 495,
+          "programs": 140,
+          "renderTargets": 31,
+          "attributes": 1637,
+          "attributesSize": 94256388,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 16,
-          "beautyDrawCalls": 171,
-          "shadowDrawCalls": 296
+          "shadowLights": 0,
+          "nonShadowLights": 21,
+          "beautyDrawCalls": 172,
+          "shadowDrawCalls": 10
         },
         "settle": {
           "frames": 231,
           "stable": true,
-          "programs": 113
+          "programs": 140
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            589,
-            353,
-            725,
-            660
+            130,
+            207,
+            294,
+            490
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                607,
-                299,
-                820,
-                451
+                656,
+                391,
+                772,
+                450
               ]
             },
             {
               "side": 1,
               "rect": [
-                784,
-                71,
-                910,
-                179
+                799,
+                74,
+                906,
+                166
               ]
             }
           ]
@@ -493,6 +500,7 @@
           "cursorMs": 600,
           "timelineMs": 3460,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 118,
           "framesToImpact": 30,
           "afterImpactMs": 150,
@@ -505,7 +513,7 @@
           "heading": 3
         },
         "notes": [],
-        "frame": 1454
+        "frame": 975
       }
     }
   ]

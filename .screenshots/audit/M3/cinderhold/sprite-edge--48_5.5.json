@@ -1,0 +1,431 @@
+{
+  "set": "M3",
+  "zone": "cinderhold",
+  "shot": "sprite-edge",
+  "n": 3,
+  "table": {
+    "n": 3,
+    "id": "sprite-edge",
+    "zone": "cinderhold",
+    "heading": 3,
+    "headingRule": "fixed",
+    "timeOfDay": 0.5,
+    "zoomStop": 0,
+    "state": "wild creature in frame at 1.3x magnification (camera zoomed one step in)"
+  },
+  "layoutSeed": 1293811715,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811715,
+    "shot": "sprite-edge",
+    "zone": "cinderhold",
+    "heading": {
+      "spec": 3,
+      "rig": 3,
+      "viewForward": [
+        0.8192,
+        0.5736
+      ],
+      "convention": "rig"
+    },
+    "x": -48,
+    "z": 5.5,
+    "snapped": true,
+    "raw": [
+      -48,
+      6
+    ],
+    "rule": "fallback: no encounter table — ash_route:enc_ash_route slot 0 (flampling) staged at spawn + (4, 3), + (-2, +3) world",
+    "base": {
+      "name": "flampling (staged)",
+      "x": -46,
+      "z": 3
+    },
+    "offset": {
+      "dx": -2,
+      "dz": 3,
+      "frame": "world"
+    },
+    "wild": {
+      "speciesId": "flampling",
+      "level": 7,
+      "slotIndex": 0,
+      "x": -46,
+      "z": 3
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "sprite-edge--48_5.5-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 71.8,
+        "blackShare": 0,
+        "greyShare": 0,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "sprite-edge",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 0,
+          "mode": "diorama",
+          "position": [
+            -58.086,
+            14.885,
+            -1.563
+          ],
+          "focus": [
+            -48,
+            -0.875,
+            5.5
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 94,
+          "triangles": 410247,
+          "texturesSize": 419213528,
+          "textures": 146,
+          "geometries": 406,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1477,
+          "attributesSize": 116576620,
+          "materials": 17,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 92,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 138
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            682,
+            327,
+            758,
+            478
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 375
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "sprite-edge--48_5.5-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 71.7,
+        "blackShare": 0,
+        "greyShare": 0,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "sprite-edge",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 0,
+          "mode": "diorama",
+          "position": [
+            -58.086,
+            14.885,
+            -1.563
+          ],
+          "focus": [
+            -48,
+            -0.875,
+            5.5
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 83,
+          "triangles": 410236,
+          "texturesSize": 343397532,
+          "textures": 134,
+          "geometries": 406,
+          "programs": 126,
+          "renderTargets": 21,
+          "attributes": 1477,
+          "attributesSize": 116576620,
+          "materials": 17,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 81,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 126
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            682,
+            327,
+            758,
+            478
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 420
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "sprite-edge--48_5.5-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 1.3,
+        "blackShare": 0.995,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.995,
+          "full": 0.005,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.5613,
+        "battlers": []
+      },
+      "stage": {
+        "shot": "sprite-edge",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 0,
+          "mode": "diorama",
+          "position": [
+            -58.086,
+            14.885,
+            -1.563
+          ],
+          "focus": [
+            -48,
+            -0.875,
+            5.5
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 94,
+          "triangles": 410247,
+          "texturesSize": 419213536,
+          "textures": 148,
+          "geometries": 406,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1477,
+          "attributesSize": 116576620,
+          "materials": 17,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 92,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 138
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            682,
+            327,
+            758,
+            478
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 465
+      }
+    }
+  ],
+  "edgeScan": {
+    "species": "flampling",
+    "rect": [
+      -78,
+      -264,
+      1518,
+      1116
+    ],
+    "frameTexels": 1024,
+    "magnification": 1.348,
+    "magnificationStock": 0.135,
+    "cameraDistance": 3.999,
+    "fovDeg": 2.852,
+    "frames": 53,
+    "scan": {
+      "rect": [
+        1,
+        1,
+        1439,
+        899
+      ],
+      "silhouettePx": 521318,
+      "boundaryPx": 5125,
+      "straightPx": 4917,
+      "sampled": 200,
+      "intermediateSampled": 0,
+      "intermediateInRect": 0,
+      "want": 200,
+      "pass": true
+    },
+    "files": [
+      "sprite-edge--48_5.5-edgemask.png",
+      "sprite-edge--48_5.5-output.png"
+    ],
+    "checks": []
+  }
+}

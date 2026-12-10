@@ -1,0 +1,394 @@
+{
+  "set": "M3",
+  "zone": "solenne",
+  "shot": "lamps-night",
+  "n": 4,
+  "table": {
+    "n": 4,
+    "id": "lamps-night",
+    "zone": "solenne",
+    "heading": 1,
+    "headingRule": "fixed",
+    "timeOfDay": 0.05,
+    "zoomStop": 1,
+    "state": "overworld, night light set, >= 3 lamps in frame"
+  },
+  "layoutSeed": 1293811729,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811729,
+    "shot": "lamps-night",
+    "zone": "solenne",
+    "heading": {
+      "spec": 1,
+      "rig": 1,
+      "viewForward": [
+        -0.8192,
+        -0.5736
+      ],
+      "convention": "rig"
+    },
+    "x": 3.5642895898858846,
+    "z": 18.361357923461874,
+    "snapped": false,
+    "raw": [
+      3.5642895898858846,
+      18.361357923461874
+    ],
+    "rule": "doorOf(solenne.shop) + (4, 6) in the door frame (+z = outward normal (-0.3961, -0.9182))",
+    "base": {
+      "name": "solenne.shop door",
+      "x": 9.613681109978724,
+      "z": 22.28626075495068
+    },
+    "offset": {
+      "dx": 4,
+      "dz": 6,
+      "frame": "door"
+    },
+    "wild": null,
+    "worldReading": [
+      13.61,
+      28.29
+    ]
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "lamps-night-3.56_18.36-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 50.7,
+        "blackShare": 0,
+        "greyShare": 0,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [
+        "2 lamp housing(s) in frame (want >= 3)"
+      ],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "lamps-night",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 1,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            16.677,
+            20.379,
+            27.543
+          ],
+          "focus": [
+            3.564,
+            -0.109,
+            18.361
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.05,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 128,
+          "triangles": 274091,
+          "texturesSize": 570733440,
+          "textures": 186,
+          "geometries": 455,
+          "programs": 147,
+          "renderTargets": 31,
+          "attributes": 1470,
+          "attributesSize": 106451264,
+          "materials": 20,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 126,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 147
+        },
+        "lampsInFrame": 2,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.05,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 584
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "lamps-night-3.56_18.36-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 50.7,
+        "blackShare": 0,
+        "greyShare": 0,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "lamps-night",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 1,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            16.677,
+            20.379,
+            27.543
+          ],
+          "focus": [
+            3.564,
+            -0.109,
+            18.361
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.05,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 117,
+          "triangles": 274080,
+          "texturesSize": 494917444,
+          "textures": 174,
+          "geometries": 455,
+          "programs": 135,
+          "renderTargets": 21,
+          "attributes": 1470,
+          "attributesSize": 106451264,
+          "materials": 20,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 115,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 135
+        },
+        "lampsInFrame": 2,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.05,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 629
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "lamps-night-3.56_18.36-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 0.7,
+        "blackShare": 0.9971,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9971,
+          "full": 0.0029,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.5602,
+        "battlers": []
+      },
+      "stage": {
+        "shot": "lamps-night",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 1,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            16.677,
+            20.379,
+            27.543
+          ],
+          "focus": [
+            3.564,
+            -0.109,
+            18.361
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.05,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 128,
+          "triangles": 274091,
+          "texturesSize": 570733448,
+          "textures": 188,
+          "geometries": 455,
+          "programs": 147,
+          "renderTargets": 31,
+          "attributes": 1470,
+          "attributesSize": 106451264,
+          "materials": 20,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 126,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 147
+        },
+        "lampsInFrame": 2,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.05,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 674
+      }
+    }
+  ]
+}

@@ -8,23 +8,25 @@
     "id": "spawn-noon",
     "zone": "forgewall",
     "heading": 0,
+    "headingRule": "fixed",
     "timeOfDay": 0.5,
     "zoomStop": 1,
     "state": "overworld, player idle"
   },
   "layoutSeed": 1293811725,
+  "harvest": "intact",
   "anchor": {
     "layoutSeed": 1293811725,
     "shot": "spawn-noon",
     "zone": "forgewall",
     "heading": {
       "spec": 0,
-      "rig": 2,
+      "rig": 0,
       "viewForward": [
-        -0.5736,
-        0.8192
+        0.5736,
+        -0.8192
       ],
-      "convention": "words"
+      "convention": "rig"
     },
     "x": 5.5,
     "z": 9.5,
@@ -52,7 +54,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -68,7 +70,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -76,9 +78,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 104.6,
+        "meanLuma": 103,
         "blackShare": 0,
-        "greyShare": 0.006,
+        "greyShare": 0.0074,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -91,17 +93,17 @@
         "shot": "spawn-noon",
         "variant": "full",
         "camera": {
-          "rigHeading": 2,
+          "rigHeading": 0,
           "zoomStop": 1,
           "mode": "diorama",
           "position": [
-            14.681,
-            21.598,
-            -3.612
+            -3.681,
+            21.27,
+            22.612
           ],
           "focus": [
             5.5,
-            1.109,
+            0.781,
             9.5
           ],
           "shotBlend": 0
@@ -131,26 +133,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 289,
-          "triangles": 585276,
-          "texturesSize": 574384114,
-          "textures": 174,
-          "geometries": 454,
-          "programs": 109,
-          "renderTargets": 35,
-          "attributes": 1443,
-          "attributesSize": 82181068,
+          "drawCalls": 131,
+          "triangles": 413930,
+          "texturesSize": 498643634,
+          "textures": 164,
+          "geometries": 477,
+          "programs": 129,
+          "renderTargets": 31,
+          "attributes": 1583,
+          "attributesSize": 90576160,
           "materials": 19,
-          "shadowLights": 2,
-          "nonShadowLights": 19,
-          "beautyDrawCalls": 105,
-          "shadowDrawCalls": 184
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 127,
+          "shadowDrawCalls": 4
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 109
+          "programs": 129
         },
+        "lampsInFrame": 1,
         "rects": {
           "player": [
             691,
@@ -178,9 +181,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 102.4,
+        "meanLuma": 102.8,
         "blackShare": 0,
-        "greyShare": 0.0056,
+        "greyShare": 0.0061,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -193,17 +196,17 @@
         "shot": "spawn-noon",
         "variant": "reduced",
         "camera": {
-          "rigHeading": 2,
+          "rigHeading": 0,
           "zoomStop": 1,
           "mode": "diorama",
           "position": [
-            14.681,
-            21.598,
-            -3.612
+            -3.681,
+            21.27,
+            22.612
           ],
           "focus": [
             5.5,
-            1.109,
+            0.781,
             9.5
           ],
           "shotBlend": 0
@@ -230,26 +233,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 278,
-          "triangles": 585265,
-          "texturesSize": 498568118,
-          "textures": 162,
-          "geometries": 454,
-          "programs": 105,
-          "renderTargets": 25,
-          "attributes": 1443,
-          "attributesSize": 82181068,
+          "drawCalls": 120,
+          "triangles": 413919,
+          "texturesSize": 422827638,
+          "textures": 152,
+          "geometries": 477,
+          "programs": 125,
+          "renderTargets": 21,
+          "attributes": 1583,
+          "attributesSize": 90576160,
           "materials": 19,
-          "shadowLights": 2,
-          "nonShadowLights": 19,
-          "beautyDrawCalls": 94,
-          "shadowDrawCalls": 184
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 116,
+          "shadowDrawCalls": 4
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 105
+          "programs": 125
         },
+        "lampsInFrame": 1,
         "rects": {
           "player": [
             691,
@@ -295,17 +299,17 @@
         "shot": "spawn-noon",
         "variant": "mask",
         "camera": {
-          "rigHeading": 2,
+          "rigHeading": 0,
           "zoomStop": 1,
           "mode": "diorama",
           "position": [
-            14.681,
-            21.598,
-            -3.612
+            -3.681,
+            21.27,
+            22.612
           ],
           "focus": [
             5.5,
-            1.109,
+            0.781,
             9.5
           ],
           "shotBlend": 0
@@ -335,26 +339,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 289,
-          "triangles": 585276,
-          "texturesSize": 574384122,
-          "textures": 176,
-          "geometries": 454,
-          "programs": 117,
-          "renderTargets": 35,
-          "attributes": 1443,
-          "attributesSize": 82181068,
+          "drawCalls": 131,
+          "triangles": 413930,
+          "texturesSize": 498643642,
+          "textures": 166,
+          "geometries": 477,
+          "programs": 137,
+          "renderTargets": 31,
+          "attributes": 1583,
+          "attributesSize": 90576160,
           "materials": 19,
-          "shadowLights": 2,
-          "nonShadowLights": 19,
-          "beautyDrawCalls": 105,
-          "shadowDrawCalls": 184
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 127,
+          "shadowDrawCalls": 4
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 117
+          "programs": 137
         },
+        "lampsInFrame": 1,
         "rects": {
           "player": [
             691,

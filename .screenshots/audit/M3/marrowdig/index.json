@@ -2,7 +2,7 @@
   "set": "M3",
   "zone": "marrowdig",
   "layoutSeed": 1293811721,
-  "generatedAt": "2026-10-06T16:48:06.611Z",
+  "generatedAt": "2026-12-10T20:04:59.056Z",
   "resolution": {
     "width": 1440,
     "height": 900,
@@ -12,7 +12,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -28,10 +28,15 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
-  "bootMs": 26292,
+  "chrome": "Chrome/158.0.8127.108",
+  "bootMs": 19099,
   "harvest": "thinning",
-  "headingConvention": "words",
+  "headingConvention": "rig",
+  "attributesRevisit": {
+    "shot": "spawn-noon",
+    "first": 1448,
+    "after": 1488
+  },
   "shots": [
     {
       "shot": "spawn-noon",
@@ -51,14 +56,14 @@
       "shot": "gym-dusk",
       "n": 2,
       "x": 0,
-      "z": -18,
+      "z": -22,
       "layoutSeed": 1293811721,
       "files": [
-        "gym-dusk-0_-18-full.png",
-        "gym-dusk-0_-18-reduced.png",
-        "gym-dusk-0_-18-mask.png"
+        "gym-dusk-0_-22-full.png",
+        "gym-dusk-0_-22-reduced.png",
+        "gym-dusk-0_-22-mask.png"
       ],
-      "sidecar": "gym-dusk-0_-18.json",
+      "sidecar": "gym-dusk-0_-22.json",
       "checks": []
     },
     {
@@ -80,16 +85,18 @@
     {
       "shot": "lamps-night",
       "n": 4,
-      "x": 1.5199292143430592,
-      "z": 17.692558215391742,
+      "x": 3.0095460378694057,
+      "z": 22.201520636406222,
       "layoutSeed": 1293811721,
       "files": [
-        "lamps-night-1.52_17.69-full.png",
-        "lamps-night-1.52_17.69-reduced.png",
-        "lamps-night-1.52_17.69-mask.png"
+        "lamps-night-3.01_22.2-full.png",
+        "lamps-night-3.01_22.2-reduced.png",
+        "lamps-night-3.01_22.2-mask.png"
       ],
-      "sidecar": "lamps-night-1.52_17.69.json",
-      "checks": []
+      "sidecar": "lamps-night-3.01_22.2.json",
+      "checks": [
+        "full: 2 lamp housing(s) in frame (want >= 3)"
+      ]
     },
     {
       "shot": "battle",
@@ -118,6 +125,14 @@
       ],
       "sidecar": "link-east-58_0.json",
       "checks": []
+    }
+  ],
+  "partialRuns": [
+    {
+      "generatedAt": "2026-12-10T20:57:42.243Z",
+      "shots": [
+        "gym-dusk"
+      ]
     }
   ]
 }

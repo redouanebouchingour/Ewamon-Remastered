@@ -8,11 +8,13 @@
     "id": "battle",
     "zone": "marrowdig",
     "heading": null,
+    "headingRule": "battle",
     "timeOfDay": 0.5,
     "zoomStop": 1,
     "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
   },
   "layoutSeed": 1293811721,
+  "harvest": "thinning",
   "anchor": {
     "layoutSeed": 1293811721,
     "shot": "battle",
@@ -21,7 +23,7 @@
       "spec": null,
       "rig": null,
       "viewForward": null,
-      "convention": "words"
+      "convention": "rig"
     },
     "x": -47.386750490563074,
     "z": 5.080125735844609,
@@ -55,7 +57,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -71,7 +73,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -79,9 +81,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 121,
+        "meanLuma": 154.1,
         "blackShare": 0,
-        "greyShare": 0.0006,
+        "greyShare": 0.0002,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -94,18 +96,18 @@
         "shot": "battle",
         "variant": "full",
         "camera": {
-          "rigHeading": 3,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -58.824,
-            6.881,
-            -0.396
+            -42.083,
+            6.187,
+            -5.95
           ],
           "focus": [
-            -49.639,
-            1.576,
-            3.503
+            -45.809,
+            1.116,
+            2.827
           ],
           "shotBlend": 1
         },
@@ -134,50 +136,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 426,
-          "triangles": 1173970,
-          "texturesSize": 465725229,
-          "textures": 170,
-          "geometries": 393,
-          "programs": 109,
-          "renderTargets": 36,
-          "attributes": 1352,
-          "attributesSize": 115091300,
+          "drawCalls": 174,
+          "triangles": 580217,
+          "texturesSize": 389984832,
+          "textures": 162,
+          "geometries": 415,
+          "programs": 134,
+          "renderTargets": 31,
+          "attributes": 1488,
+          "attributesSize": 115650544,
           "materials": 15,
-          "shadowLights": 3,
-          "nonShadowLights": 20,
-          "beautyDrawCalls": 151,
-          "shadowDrawCalls": 275
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 113,
+          "shadowDrawCalls": 61
         },
         "settle": {
           "frames": 271,
           "stable": true,
-          "programs": 109
+          "programs": 134
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            581,
-            392,
-            725,
-            714
+            94,
+            128,
+            272,
+            428
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                599,
-                256,
-                826,
-                418
+                653,
+                349,
+                775,
+                410
               ]
             },
             {
               "side": 1,
               "rect": [
-                801,
-                44,
-                905,
-                134
+                828,
+                67,
+                885,
+                116
               ]
             }
           ]
@@ -209,7 +212,7 @@
             "The wild Pebblit’s Attack rose!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 3
+          "heading": 2
         },
         "notes": [],
         "frame": 975
@@ -221,9 +224,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 117.4,
+        "meanLuma": 153.9,
         "blackShare": 0,
-        "greyShare": 0.0002,
+        "greyShare": 0.0001,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -236,18 +239,18 @@
         "shot": "battle",
         "variant": "reduced",
         "camera": {
-          "rigHeading": 3,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -58.824,
-            6.881,
-            -0.396
+            -42.083,
+            6.187,
+            -5.95
           ],
           "focus": [
-            -49.639,
-            1.576,
-            3.503
+            -45.809,
+            1.116,
+            2.827
           ],
           "shotBlend": 1
         },
@@ -273,50 +276,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 415,
-          "triangles": 1173959,
-          "texturesSize": 389909233,
-          "textures": 158,
-          "geometries": 393,
-          "programs": 97,
-          "renderTargets": 26,
-          "attributes": 1352,
-          "attributesSize": 115091300,
+          "drawCalls": 113,
+          "triangles": 455870,
+          "texturesSize": 314168836,
+          "textures": 150,
+          "geometries": 415,
+          "programs": 122,
+          "renderTargets": 21,
+          "attributes": 1488,
+          "attributesSize": 115650544,
           "materials": 15,
-          "shadowLights": 3,
-          "nonShadowLights": 20,
-          "beautyDrawCalls": 140,
-          "shadowDrawCalls": 275
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 102,
+          "shadowDrawCalls": 11
         },
         "settle": {
           "frames": 268,
           "stable": true,
-          "programs": 97
+          "programs": 122
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            580,
-            393,
-            723,
-            715
+            92,
+            129,
+            270,
+            429
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                604,
-                248,
-                827,
-                419
+                657,
+                340,
+                773,
+                412
               ]
             },
             {
               "side": 1,
               "rect": [
-                799,
-                45,
-                903,
-                135
+                826,
+                68,
+                883,
+                118
               ]
             }
           ]
@@ -348,7 +352,7 @@
             "The wild Pebblit’s Attack rose!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 3
+          "heading": 2
         },
         "notes": [],
         "frame": 1273
@@ -360,26 +364,26 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 9.6,
-        "blackShare": 0.9624,
+        "meanLuma": 3.4,
+        "blackShare": 0.9868,
         "greyShare": 1,
         "levels": {
-          "zero": 0.9624,
-          "full": 0.0376,
+          "zero": 0.9868,
+          "full": 0.0132,
           "mid": 0
         }
       },
       "checks": [],
       "maskCoverage": {
-        "player": 0.7128,
+        "player": 0.2242,
         "battlers": [
           {
             "side": 0,
-            "full": 0.4282
+            "full": 0.402
           },
           {
             "side": 1,
-            "full": 0.1553
+            "full": 0.3101
           }
         ]
       },
@@ -387,18 +391,18 @@
         "shot": "battle",
         "variant": "mask",
         "camera": {
-          "rigHeading": 3,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -58.824,
-            6.881,
-            -0.396
+            -42.083,
+            6.187,
+            -5.95
           ],
           "focus": [
-            -49.639,
-            1.576,
-            3.503
+            -45.809,
+            1.116,
+            2.827
           ],
           "shotBlend": 1
         },
@@ -427,50 +431,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 425,
-          "triangles": 1173678,
-          "texturesSize": 465725237,
-          "textures": 172,
-          "geometries": 393,
-          "programs": 109,
-          "renderTargets": 36,
-          "attributes": 1352,
-          "attributesSize": 115091300,
+          "drawCalls": 124,
+          "triangles": 455881,
+          "texturesSize": 389984840,
+          "textures": 164,
+          "geometries": 415,
+          "programs": 134,
+          "renderTargets": 31,
+          "attributes": 1488,
+          "attributesSize": 115650544,
           "materials": 15,
-          "shadowLights": 3,
-          "nonShadowLights": 20,
-          "beautyDrawCalls": 150,
-          "shadowDrawCalls": 275
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 113,
+          "shadowDrawCalls": 11
         },
         "settle": {
           "frames": 271,
           "stable": true,
-          "programs": 109
+          "programs": 134
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            581,
-            391,
-            724,
-            713
+            93,
+            127,
+            271,
+            427
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                599,
-                255,
-                826,
-                418
+                653,
+                348,
+                774,
+                410
               ]
             },
             {
               "side": 1,
               "rect": [
-                800,
-                43,
-                904,
-                133
+                827,
+                66,
+                884,
+                115
               ]
             }
           ]
@@ -502,7 +507,7 @@
             "The wild Pebblit’s Attack rose!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 3
+          "heading": 2
         },
         "notes": [],
         "frame": 1574

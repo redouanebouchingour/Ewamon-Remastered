@@ -1,0 +1,517 @@
+{
+  "set": "M3",
+  "zone": "umbral_observatory",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "umbral_observatory",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811731,
+  "harvest": "harvested",
+  "anchor": {
+    "layoutSeed": 1293811731,
+    "shot": "battle",
+    "zone": "umbral_observatory",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": 27.328456481040316,
+    "z": -42.40521694002465,
+    "snapped": false,
+    "raw": [
+      27.328456481040316,
+      -42.40521694002465
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the darkone spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "darkone spawn",
+      "x": 28.71520697160339,
+      "z": -44.48534267586926
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "darkone",
+      "level": 42,
+      "slotIndex": 0,
+      "x": 28.71520697160339,
+      "z": -44.48534267586926
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle-27.33_-42.41-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 102.9,
+        "blackShare": 0,
+        "greyShare": 0.0003,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            21.594,
+            8.445,
+            -30.359
+          ],
+          "focus": [
+            25.751,
+            2.788,
+            -40.153
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 128,
+          "triangles": 420789,
+          "texturesSize": 541372494,
+          "textures": 159,
+          "geometries": 197,
+          "programs": 140,
+          "renderTargets": 31,
+          "attributes": 872,
+          "attributesSize": 32380052,
+          "materials": 10,
+          "shadowLights": 0,
+          "nonShadowLights": 8,
+          "beautyDrawCalls": 117,
+          "shadowDrawCalls": 11
+        },
+        "settle": {
+          "frames": 230,
+          "stable": true,
+          "programs": 140
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            164,
+            202,
+            316,
+            469
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                660,
+                398,
+                768,
+                453
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                780,
+                67,
+                913,
+                182
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Darkone L42 111/112"
+          ]
+        },
+        "battle": {
+          "seed": 12,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 683.333,
+          "timelineMs": 3110,
+          "framesIntro": 74,
+          "framesTurn1": 112,
+          "framesToImpact": 35,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub used Tackle!",
+            "The wild Darkone used Volt Crash!",
+            "It’s not very effective…"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 934
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle-27.33_-42.41-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 99.4,
+        "blackShare": 0,
+        "greyShare": 0.0002,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            21.594,
+            8.445,
+            -30.359
+          ],
+          "focus": [
+            25.751,
+            2.788,
+            -40.153
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 114,
+          "triangles": 411722,
+          "texturesSize": 465556498,
+          "textures": 147,
+          "geometries": 197,
+          "programs": 128,
+          "renderTargets": 21,
+          "attributes": 872,
+          "attributesSize": 32380052,
+          "materials": 10,
+          "shadowLights": 0,
+          "nonShadowLights": 8,
+          "beautyDrawCalls": 103,
+          "shadowDrawCalls": 11
+        },
+        "settle": {
+          "frames": 227,
+          "stable": true,
+          "programs": 128
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            163,
+            199,
+            315,
+            467
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                664,
+                387,
+                767,
+                451
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                779,
+                65,
+                912,
+                180
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Darkone L42 111/112"
+          ]
+        },
+        "battle": {
+          "seed": 12,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 733.333,
+          "timelineMs": 3060,
+          "framesIntro": 74,
+          "framesTurn1": 109,
+          "framesToImpact": 35,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub used Tackle!",
+            "The wild Darkone used Volt Crash!",
+            "It’s not very effective…"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 1191
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle-27.33_-42.41-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 2.9,
+        "blackShare": 0.9888,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9888,
+          "full": 0.0112,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.2346,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.2172
+          },
+          {
+            "side": 1,
+            "full": 0.1765
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            21.594,
+            8.445,
+            -30.359
+          ],
+          "focus": [
+            25.751,
+            2.788,
+            -40.153
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 125,
+          "triangles": 411733,
+          "texturesSize": 541372502,
+          "textures": 161,
+          "geometries": 197,
+          "programs": 140,
+          "renderTargets": 31,
+          "attributes": 872,
+          "attributesSize": 32380052,
+          "materials": 10,
+          "shadowLights": 0,
+          "nonShadowLights": 8,
+          "beautyDrawCalls": 114,
+          "shadowDrawCalls": 11
+        },
+        "settle": {
+          "frames": 230,
+          "stable": true,
+          "programs": 140
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            161,
+            198,
+            313,
+            466
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                657,
+                395,
+                766,
+                450
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                778,
+                64,
+                910,
+                179
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Darkone L42 111/112"
+          ]
+        },
+        "battle": {
+          "seed": 12,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 683.333,
+          "timelineMs": 3110,
+          "framesIntro": 74,
+          "framesTurn1": 112,
+          "framesToImpact": 35,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub used Tackle!",
+            "The wild Darkone used Volt Crash!",
+            "It’s not very effective…"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 1451
+      }
+    }
+  ]
+}

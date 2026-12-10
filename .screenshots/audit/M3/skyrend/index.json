@@ -2,7 +2,7 @@
   "set": "M3",
   "zone": "skyrend",
   "layoutSeed": 1293811727,
-  "generatedAt": "2026-10-06T17:15:30.607Z",
+  "generatedAt": "2026-12-10T19:45:41.837Z",
   "resolution": {
     "width": 1440,
     "height": 900,
@@ -12,7 +12,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -28,10 +28,15 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
-  "bootMs": 31621,
+  "chrome": "Chrome/158.0.8127.108",
+  "bootMs": 24037,
   "harvest": "intact",
-  "headingConvention": "words",
+  "headingConvention": "rig",
+  "attributesRevisit": {
+    "shot": "spawn-noon",
+    "first": 1422,
+    "after": 1457
+  },
   "shots": [
     {
       "shot": "spawn-noon",
@@ -51,58 +56,60 @@
       "shot": "gym-dusk",
       "n": 2,
       "x": 0,
-      "z": -18,
+      "z": -22,
       "layoutSeed": 1293811727,
       "files": [
-        "gym-dusk-0_-18-full.png",
-        "gym-dusk-0_-18-reduced.png",
-        "gym-dusk-0_-18-mask.png"
+        "gym-dusk-0_-22-full.png",
+        "gym-dusk-0_-22-reduced.png",
+        "gym-dusk-0_-22-mask.png"
       ],
-      "sidecar": "gym-dusk-0_-18.json",
+      "sidecar": "gym-dusk-0_-22.json",
       "checks": []
     },
     {
       "shot": "sprite-edge",
       "n": 3,
-      "x": 38.87321062545442,
-      "z": 19.81408664660183,
+      "x": 38.499293537649585,
+      "z": 16.821448129759027,
       "layoutSeed": 1293811727,
       "files": [
-        "sprite-edge-38.87_19.81-full.png",
-        "sprite-edge-38.87_19.81-reduced.png",
-        "sprite-edge-38.87_19.81-mask.png",
-        "sprite-edge-38.87_19.81-edgemask.png",
-        "sprite-edge-38.87_19.81-output.png"
+        "sprite-edge-38.5_16.82-full.png",
+        "sprite-edge-38.5_16.82-reduced.png",
+        "sprite-edge-38.5_16.82-mask.png",
+        "sprite-edge-38.5_16.82-edgemask.png",
+        "sprite-edge-38.5_16.82-output.png"
       ],
-      "sidecar": "sprite-edge-38.87_19.81.json",
+      "sidecar": "sprite-edge-38.5_16.82.json",
       "checks": []
     },
     {
       "shot": "lamps-night",
       "n": 4,
-      "x": 3.5642895898858846,
-      "z": 18.361357923461874,
+      "x": 2,
+      "z": 6.6,
       "layoutSeed": 1293811727,
       "files": [
-        "lamps-night-3.56_18.36-full.png",
-        "lamps-night-3.56_18.36-reduced.png",
-        "lamps-night-3.56_18.36-mask.png"
+        "lamps-night-2_6.6-full.png",
+        "lamps-night-2_6.6-reduced.png",
+        "lamps-night-2_6.6-mask.png"
       ],
-      "sidecar": "lamps-night-3.56_18.36.json",
-      "checks": []
+      "sidecar": "lamps-night-2_6.6.json",
+      "checks": [
+        "full: 2 lamp housing(s) in frame (want >= 3)"
+      ]
     },
     {
       "shot": "battle",
       "n": 5,
-      "x": 39.486460134891345,
-      "z": 18.89421238244644,
+      "x": 39.11254304708651,
+      "z": 15.901573865603636,
       "layoutSeed": 1293811727,
       "files": [
-        "battle-39.49_18.89-full.png",
-        "battle-39.49_18.89-reduced.png",
-        "battle-39.49_18.89-mask.png"
+        "battle-39.11_15.9-full.png",
+        "battle-39.11_15.9-reduced.png",
+        "battle-39.11_15.9-mask.png"
       ],
-      "sidecar": "battle-39.49_18.89.json",
+      "sidecar": "battle-39.11_15.9.json",
       "checks": []
     },
     {
@@ -118,6 +125,15 @@
       ],
       "sidecar": "link-east-58_0.json",
       "checks": []
+    }
+  ],
+  "partialRuns": [
+    {
+      "generatedAt": "2026-12-10T20:53:07.072Z",
+      "shots": [
+        "gym-dusk",
+        "battle"
+      ]
     }
   ]
 }

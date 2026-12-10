@@ -1,0 +1,526 @@
+{
+  "set": "M3",
+  "zone": "skyrend",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "skyrend",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811727,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811727,
+    "shot": "battle",
+    "zone": "skyrend",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": 39.11254304708651,
+    "z": 15.901573865603636,
+    "snapped": false,
+    "raw": [
+      39.11254304708651,
+      15.901573865603636
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the scalewisp spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "scalewisp spawn",
+      "x": 40.499293537649585,
+      "z": 13.821448129759027
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "scalewisp",
+      "level": 38,
+      "slotIndex": 0,
+      "x": 40.499293537649585,
+      "z": 13.821448129759027
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle-39.11_15.9-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 154.5,
+        "blackShare": 0,
+        "greyShare": 0.001,
+        "levels": {
+          "zero": 0,
+          "full": 0.0002,
+          "mid": 0.9998
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 2,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            42.486,
+            6.292,
+            6.827
+          ],
+          "focus": [
+            38.817,
+            0.878,
+            16.324
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 137,
+          "triangles": 501113,
+          "texturesSize": 570733412,
+          "textures": 179,
+          "geometries": 434,
+          "programs": 144,
+          "renderTargets": 31,
+          "attributes": 1453,
+          "attributesSize": 113557504,
+          "materials": 19,
+          "shadowLights": 0,
+          "nonShadowLights": 19,
+          "beautyDrawCalls": 126,
+          "shadowDrawCalls": 11
+        },
+        "settle": {
+          "frames": 295,
+          "stable": true,
+          "programs": 144
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -217,
+            289,
+            37,
+            646
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                457,
+                516,
+                624,
+                574
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                754,
+                67,
+                836,
+                136
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "a roost-keeper"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Scalewisp L38 95/96"
+          ]
+        },
+        "battle": {
+          "seed": 4,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 433.333,
+          "timelineMs": 4060,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 192,
+          "framesToImpact": 20,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Scalewisp’s Speed Boost activated!",
+            "The wild Scalewisp’s Speed rose!",
+            "The wild Scalewisp used Aerial Ace!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 2
+        },
+        "notes": [],
+        "frame": 520
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle-39.11_15.9-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 153.3,
+        "blackShare": 0,
+        "greyShare": 0.0013,
+        "levels": {
+          "zero": 0,
+          "full": 0.0001,
+          "mid": 0.9999
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 2,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            42.486,
+            6.292,
+            6.827
+          ],
+          "focus": [
+            38.817,
+            0.878,
+            16.324
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 126,
+          "triangles": 501102,
+          "texturesSize": 494917416,
+          "textures": 167,
+          "geometries": 434,
+          "programs": 132,
+          "renderTargets": 21,
+          "attributes": 1453,
+          "attributesSize": 113557504,
+          "materials": 19,
+          "shadowLights": 0,
+          "nonShadowLights": 19,
+          "beautyDrawCalls": 115,
+          "shadowDrawCalls": 11
+        },
+        "settle": {
+          "frames": 292,
+          "stable": true,
+          "programs": 132
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -217,
+            289,
+            37,
+            646
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                468,
+                500,
+                623,
+                574
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                753,
+                67,
+                835,
+                137
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "a roost-keeper"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Scalewisp L38 95/96"
+          ]
+        },
+        "battle": {
+          "seed": 4,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 483.333,
+          "timelineMs": 4010,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 189,
+          "framesToImpact": 20,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Scalewisp’s Speed Boost activated!",
+            "The wild Scalewisp’s Speed rose!",
+            "The wild Scalewisp used Aerial Ace!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 2
+        },
+        "notes": [],
+        "frame": 842
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle-39.11_15.9-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 1.8,
+        "blackShare": 0.9929,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9929,
+          "full": 0.0071,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.4139
+          },
+          {
+            "side": 1,
+            "full": 0.4093
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 2,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            42.486,
+            6.292,
+            6.827
+          ],
+          "focus": [
+            38.817,
+            0.878,
+            16.324
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 137,
+          "triangles": 501113,
+          "texturesSize": 570733420,
+          "textures": 181,
+          "geometries": 434,
+          "programs": 144,
+          "renderTargets": 31,
+          "attributes": 1453,
+          "attributesSize": 113557504,
+          "materials": 19,
+          "shadowLights": 0,
+          "nonShadowLights": 19,
+          "beautyDrawCalls": 126,
+          "shadowDrawCalls": 11
+        },
+        "settle": {
+          "frames": 295,
+          "stable": true,
+          "programs": 144
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -217,
+            289,
+            37,
+            646
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                457,
+                516,
+                623,
+                574
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                754,
+                67,
+                836,
+                136
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "a roost-keeper"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Scalewisp L38 95/96"
+          ]
+        },
+        "battle": {
+          "seed": 4,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 433.333,
+          "timelineMs": 4060,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 192,
+          "framesToImpact": 20,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Scalewisp’s Speed Boost activated!",
+            "The wild Scalewisp’s Speed rose!",
+            "The wild Scalewisp used Aerial Ace!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 2
+        },
+        "notes": [],
+        "frame": 1167
+      }
+    }
+  ]
+}

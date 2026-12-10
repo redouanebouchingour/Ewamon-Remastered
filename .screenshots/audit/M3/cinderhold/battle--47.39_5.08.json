@@ -8,11 +8,13 @@
     "id": "battle",
     "zone": "cinderhold",
     "heading": null,
+    "headingRule": "battle",
     "timeOfDay": 0.5,
     "zoomStop": 1,
     "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
   },
   "layoutSeed": 1293811715,
+  "harvest": "intact",
   "anchor": {
     "layoutSeed": 1293811715,
     "shot": "battle",
@@ -21,7 +23,7 @@
       "spec": null,
       "rig": null,
       "viewForward": null,
-      "convention": "words"
+      "convention": "rig"
     },
     "x": -47.386750490563074,
     "z": 5.080125735844609,
@@ -55,7 +57,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -71,7 +73,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -79,9 +81,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 88.6,
+        "meanLuma": 97.9,
         "blackShare": 0,
-        "greyShare": 0.0002,
+        "greyShare": 0.0004,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -94,18 +96,18 @@
         "shot": "battle",
         "variant": "full",
         "camera": {
-          "rigHeading": 0,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -51.031,
-            4.495,
-            14.532
+            -44.388,
+            4.443,
+            -3.648
           ],
           "focus": [
-            -47.165,
-            -1.091,
-            4.763
+            -47.83,
+            -0.86,
+            5.714
           ],
           "shotBlend": 1
         },
@@ -134,50 +136,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 352,
-          "triangles": 1068902,
-          "texturesSize": 498100013,
-          "textures": 172,
-          "geometries": 393,
-          "programs": 113,
-          "renderTargets": 35,
-          "attributes": 1386,
-          "attributesSize": 106657244,
-          "materials": 18,
-          "shadowLights": 2,
-          "nonShadowLights": 18,
-          "beautyDrawCalls": 114,
-          "shadowDrawCalls": 238
+          "drawCalls": 123,
+          "triangles": 453214,
+          "texturesSize": 421310834,
+          "textures": 149,
+          "geometries": 413,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1509,
+          "attributesSize": 117884460,
+          "materials": 17,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 112,
+          "shadowDrawCalls": 11
         },
         "settle": {
           "frames": 218,
           "stable": true,
-          "programs": 113
+          "programs": 138
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            331,
-            492,
-            552,
-            907
+            -294,
+            258,
+            -17,
+            632
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                409,
-                412,
-                706,
-                590
+                416,
+                538,
+                594,
+                594
               ]
             },
             {
               "side": 1,
               "rect": [
-                739,
-                81,
-                848,
-                173
+                767,
+                82,
+                818,
+                124
               ]
             }
           ]
@@ -200,6 +203,7 @@
           "cursorMs": 433.333,
           "timelineMs": 2482.581,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 115,
           "framesToImpact": 20,
           "afterImpactMs": 150,
@@ -209,10 +213,10 @@
             "The wild Flampling used Aerial Ace!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 0
+          "heading": 2
         },
         "notes": [],
-        "frame": 922
+        "frame": 443
       }
     },
     {
@@ -221,9 +225,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 82.3,
+        "meanLuma": 95.3,
         "blackShare": 0,
-        "greyShare": 0.0002,
+        "greyShare": 0.0005,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -236,18 +240,18 @@
         "shot": "battle",
         "variant": "reduced",
         "camera": {
-          "rigHeading": 0,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -51.031,
-            4.495,
-            14.532
+            -44.388,
+            4.443,
+            -3.648
           ],
           "focus": [
-            -47.165,
-            -1.091,
-            4.763
+            -47.83,
+            -0.86,
+            5.714
           ],
           "shotBlend": 1
         },
@@ -273,50 +277,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 341,
-          "triangles": 1068891,
-          "texturesSize": 422284017,
-          "textures": 160,
-          "geometries": 393,
-          "programs": 101,
-          "renderTargets": 25,
-          "attributes": 1386,
-          "attributesSize": 106657244,
-          "materials": 18,
-          "shadowLights": 2,
-          "nonShadowLights": 18,
-          "beautyDrawCalls": 103,
-          "shadowDrawCalls": 238
+          "drawCalls": 112,
+          "triangles": 453203,
+          "texturesSize": 345494838,
+          "textures": 137,
+          "geometries": 413,
+          "programs": 126,
+          "renderTargets": 21,
+          "attributes": 1509,
+          "attributesSize": 117884460,
+          "materials": 17,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 101,
+          "shadowDrawCalls": 11
         },
         "settle": {
           "frames": 212,
           "stable": true,
-          "programs": 101
+          "programs": 126
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            331,
-            492,
-            552,
-            907
+            -295,
+            257,
+            -17,
+            632
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                419,
-                398,
-                706,
-                590
+                428,
+                519,
+                594,
+                593
               ]
             },
             {
               "side": 1,
               "rect": [
-                739,
+                767,
                 81,
-                848,
-                173
+                817,
+                124
               ]
             }
           ]
@@ -339,6 +344,7 @@
           "cursorMs": 483.333,
           "timelineMs": 2432.581,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 109,
           "framesToImpact": 20,
           "afterImpactMs": 150,
@@ -348,10 +354,10 @@
             "The wild Flampling used Aerial Ace!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 0
+          "heading": 2
         },
         "notes": [],
-        "frame": 1164
+        "frame": 685
       }
     },
     {
@@ -360,26 +366,26 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 14.3,
-        "blackShare": 0.944,
+        "meanLuma": 1.4,
+        "blackShare": 0.9945,
         "greyShare": 1,
         "levels": {
-          "zero": 0.944,
-          "full": 0.056,
+          "zero": 0.9945,
+          "full": 0.0055,
           "mid": 0
         }
       },
       "checks": [],
       "maskCoverage": {
-        "player": 0.6073,
+        "player": null,
         "battlers": [
           {
             "side": 0,
-            "full": 0.4275
+            "full": 0.3931
           },
           {
             "side": 1,
-            "full": 0.2377
+            "full": 0
           }
         ]
       },
@@ -387,18 +393,18 @@
         "shot": "battle",
         "variant": "mask",
         "camera": {
-          "rigHeading": 0,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -51.031,
-            4.495,
-            14.532
+            -44.388,
+            4.443,
+            -3.648
           ],
           "focus": [
-            -47.165,
-            -1.091,
-            4.763
+            -47.83,
+            -0.86,
+            5.714
           ],
           "shotBlend": 1
         },
@@ -427,50 +433,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 352,
-          "triangles": 1068902,
-          "texturesSize": 498100021,
-          "textures": 174,
-          "geometries": 393,
-          "programs": 113,
-          "renderTargets": 35,
-          "attributes": 1386,
-          "attributesSize": 106657244,
-          "materials": 18,
-          "shadowLights": 2,
-          "nonShadowLights": 18,
-          "beautyDrawCalls": 114,
-          "shadowDrawCalls": 238
+          "drawCalls": 123,
+          "triangles": 453214,
+          "texturesSize": 421310842,
+          "textures": 151,
+          "geometries": 413,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1509,
+          "attributesSize": 117884460,
+          "materials": 17,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 112,
+          "shadowDrawCalls": 11
         },
         "settle": {
           "frames": 218,
           "stable": true,
-          "programs": 113
+          "programs": 138
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            331,
-            492,
-            551,
-            907
+            -295,
+            257,
+            -17,
+            632
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                409,
-                412,
-                706,
-                590
+                416,
+                537,
+                593,
+                593
               ]
             },
             {
               "side": 1,
               "rect": [
-                739,
+                766,
                 81,
-                848,
-                173
+                817,
+                124
               ]
             }
           ]
@@ -493,6 +500,7 @@
           "cursorMs": 433.333,
           "timelineMs": 2482.581,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 115,
           "framesToImpact": 20,
           "afterImpactMs": 150,
@@ -502,10 +510,10 @@
             "The wild Flampling used Aerial Ace!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 0
+          "heading": 2
         },
         "notes": [],
-        "frame": 1412
+        "frame": 933
       }
     }
   ]

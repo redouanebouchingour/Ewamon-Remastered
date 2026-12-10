@@ -1,0 +1,520 @@
+{
+  "set": "M3",
+  "zone": "siege_route",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "siege_route",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811726,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811726,
+    "shot": "battle",
+    "zone": "siege_route",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": -81.08489354756728,
+    "z": 18.77781561263736,
+    "snapped": false,
+    "raw": [
+      -81.08489354756728,
+      18.77781561263736
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the grubolt spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "grubolt spawn",
+      "x": -79.6981430570042,
+      "z": 16.69768987679275
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "grubolt",
+      "level": 30,
+      "slotIndex": 0,
+      "x": -79.6981430570042,
+      "z": 16.69768987679275
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle--81.08_18.78-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 100.8,
+        "blackShare": 0,
+        "greyShare": 0.0032,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -92.522,
+            5.39,
+            13.302
+          ],
+          "focus": [
+            -83.338,
+            0.085,
+            17.2
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 132,
+          "triangles": 579776,
+          "texturesSize": 553955852,
+          "textures": 164,
+          "geometries": 337,
+          "programs": 129,
+          "renderTargets": 31,
+          "attributes": 1254,
+          "attributesSize": 42048040,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 11,
+          "beautyDrawCalls": 123,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 260,
+          "stable": true,
+          "programs": 129
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            131,
+            207,
+            296,
+            489
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                657,
+                384,
+                773,
+                443
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                800,
+                66,
+                907,
+                159
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 10/31",
+            "The wild Grubolt L6 30/32"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 516.667,
+          "timelineMs": 3560,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 152,
+          "framesToImpact": 25,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub used Tackle!",
+            "It’s not very effective…",
+            "The wild Grubolt used Signal Beam!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 350
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle--81.08_18.78-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 96,
+        "blackShare": 0,
+        "greyShare": 0.0031,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -92.522,
+            5.39,
+            13.302
+          ],
+          "focus": [
+            -83.338,
+            0.085,
+            17.2
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 121,
+          "triangles": 579765,
+          "texturesSize": 478139856,
+          "textures": 152,
+          "geometries": 337,
+          "programs": 125,
+          "renderTargets": 21,
+          "attributes": 1254,
+          "attributesSize": 42048040,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 11,
+          "beautyDrawCalls": 112,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 257,
+          "stable": true,
+          "programs": 125
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            129,
+            208,
+            293,
+            491
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                660,
+                376,
+                770,
+                444
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                798,
+                68,
+                904,
+                160
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 10/31",
+            "The wild Grubolt L6 30/32"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 566.667,
+          "timelineMs": 3200,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 149,
+          "framesToImpact": 25,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub used Tackle!",
+            "It’s not very effective…",
+            "The wild Grubolt used Signal Beam!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 637
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle--81.08_18.78-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 2.8,
+        "blackShare": 0.9891,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9891,
+          "full": 0.0109,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.2105,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.3971
+          },
+          {
+            "side": 1,
+            "full": 0.0542
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -92.522,
+            5.39,
+            13.302
+          ],
+          "focus": [
+            -83.338,
+            0.085,
+            17.2
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 132,
+          "triangles": 579776,
+          "texturesSize": 553955860,
+          "textures": 166,
+          "geometries": 337,
+          "programs": 137,
+          "renderTargets": 31,
+          "attributes": 1254,
+          "attributesSize": 42048040,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 11,
+          "beautyDrawCalls": 123,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 260,
+          "stable": true,
+          "programs": 137
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            130,
+            206,
+            294,
+            488
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                656,
+                383,
+                772,
+                442
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                799,
+                65,
+                906,
+                158
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 10/31",
+            "The wild Grubolt L6 30/32"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 516.667,
+          "timelineMs": 3560,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 152,
+          "framesToImpact": 25,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub used Tackle!",
+            "It’s not very effective…",
+            "The wild Grubolt used Signal Beam!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 927
+      }
+    }
+  ]
+}
