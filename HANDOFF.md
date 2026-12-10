@@ -270,9 +270,23 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    paved galvan wilderness, tall grass alike in every biome, unhoused lights in galvan_route / siege_route /
    umbral_observatory). The budget line (`--budget-ms 1` on the reference machine) is not met by iGPU files.
 4. **Handover**: preloaded 42–46 ms, cold 0.69–0.74 s, prepare worst frame 67 ms (all within SPEC on the dev iGPU).
-   Left: the prepare takes 3–4 s and starts 48 m from an edge — a bike can outrun it (short hitch at the crossing);
-   `ScatterMesh` relies on two three internals (re-check on a three upgrade).
-5. **First frame**: ~25 s on the dev iGPU (SPEC 2.5 s on the reference GPU) — mostly the synchronous shader warm-up.
+   Closed 2026-12-10 (render IMPLEMENTATION-NOTES "First frame and bike handover"): the prepare starts by speed, within
+   48 m of the edge line or 9 s from it at the closing speed (bike: 94.5 m instead of 48 m, i.e. 9 s instead of 4.6 s
+   for a 3–4 s prepare; `src/scene/handoverPrepare.ts`); its textures load while it builds and compiles; the two three
+   internals `ScatterMesh` relies on are guarded by `packages/render/test/three-internals.test.ts` (pinned to r186,
+   builds real WGSL). `handover-hitch.spec.ts` has two bike approaches (48 m and speed-scaled). Measured 2026-12-10
+   only under 100 % CPU from other work (every frame over 33 ms, so no timing verdict): preloaded 180 ms, cold 5.7 s,
+   bike 48 m crossing 2.9 s, bike speed-scaled 3.4 s with the prepare unfinished after 9 s (its sliced build runs one
+   8 ms slice a frame and got 5 fps). Re-measure on an idle machine; if a bike still beats it there, let the slice
+   budget grow when the ETA is short.
+5. **First frame**: ~25 s on the dev iGPU (SPEC 2.5 s on the reference GPU). Cut 2026-12-10 (render
+   IMPLEMENTATION-NOTES "First frame and bike handover"): step 8 compiles only the subsystem warm objects
+   (`deferWarmUp`, boot compile 8.5–13.4 s / 95 units → 2.8–3.3 s / 10 units), the library warm quads compile in the
+   background after the first view; the boot zone's prepare builds while its textures download. Mirevale cold,
+   `first-frame.spec.ts` under the same heavy load: 19.0–35.4 s (four runs) → 23.9 s; the critical path is now the
+   zone's ~15 near pipelines (2–4 s each on the iGPU, four at a time). Left: rocks and scatter that compile the same
+   material twice for two attribute sets (`ewaDetail` on rock_b, not rock_a; terrain vs scatter layout), a re-measure
+   on an idle machine.
 6. Smaller: the DOF speckle in 4 m close-ups (custom DOF node). Majin / Tenjin "later": a
    species with both forms, the mythical pair (Lumyth Tenjin, Noxmyth Majin). Server side closed 2026-12-10 (server
    IMPLEMENTATION-NOTES): two trainers fight as a doubles pair (content `TRAINER_PAIRS`: the Mire Route foosball

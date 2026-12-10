@@ -2925,3 +2925,57 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   keep 28°; first person sets its own. The client turns it on in `mountArenaBackdrop` and off in its dispose; the
   sandbox's `?demo=arena` does the same (`&arenaframe=0` shows the plain framing for comparison).
 - Tests: `battle-framing.test.ts` "Arena battle framing", client `arena-backdrop-camera.test.ts`.
+
+## First frame and bike handover (2026-12-10; deviates from §10.1.2 step 8, amends "Handover prepare")
+
+HANDOFF open items 4 and 5. Spec amendments: `10-render.md` §10.1.2 step 8 and "Handover prepare", `20-client.md`
+§20.10.3 "Handover prepare" (CHANGELOG 2026-12-10).
+
+**Where the first frame went.** `first-frame.spec.ts` now prints the boot marks (`ewa:boot`, `ewa:gpu-init`,
+`ewa:materials-ready`, `ewa:warmup-*`, `ewa:renderer-ready`, `ewa:boot-prepare*`, `ewa:zone-*`), the
+renderer's compile stats and, with `EWA_FF_PIPES=1`, every `createRenderPipeline(Async)` with its duration and the
+mesh it was for, plus long tasks. Mirevale cold, 50 Mbit, dev iGPU, under heavy machine load (other sessions): page and
+`/me` 2.3 s, step 8's compile 8.5–13.4 s for 95 units, renderer ready to zone load 2.4 s, the zone's phase 1 3.8 s for
+78 units; total 19.0–35.4 s over four runs. Step 8 created only about 20 real pipelines; the slow ones were the library
+warm quads (grove bark, leaf, moss and cobble about 3 s each, water_pond 4.7–5.4 s, lantern_metal 1.6 s), on a quad
+layout no zone mesh shares, so the zone compiled its own pipelines for the same materials anyway.
+
+**`RendererOptions.deferWarmUp`** (the client sets it; the harness and the sandbox keep the full step 8 and the
+programs baseline the leak tests read). Step 8 pre-compiles and draws only the subsystem warm objects; the library
+quads, the objects flagged `ewaCompileDeferred` (beacon housing) and the persistent arena are kept in `warmPending`
+and hidden during the warm-up frame. They compile through the background queue after the boot zone's phase 1 (or an
+adopted prepare's phase 1), are handed back when a `loadZone` interrupts them, and are dropped when a cold
+`loadZone` or `scheduleWarmRekey` covers them with its own far phase. Boot compile 2.8–3.3 s for 10 units.
+
+**Textures during the prepare.** `ZoneSystem.prepare` starts `materials.preload(keep)` and builds with a library
+view whose `preload` resolves at once, so the build and its compile run with the placeholder set bound while the
+`field` files download; `PreparedZone.textures` is that load and `adoptPrepared` awaits it before its phase 1.
+Binding re-points texture nodes (`bindSet`), so the programs are the same: the pipeline log shows no zone-material
+pipeline created after adoption. The boot zone goes through the same prepare (`beforeWarmUp`), so its build now
+overlaps the download: boot prepare built at 12.1 s from navigation (was 16.5–19.8 s), first frame 23.9 s under the same
+load (was 28.9–33.0 s with `deferWarmUp` alone). The critical path is now the zone's near compile, about 15
+pipelines at 2–4 s each, four at a time.
+
+**The prepare trigger** (`packages/client/src/scene/handoverPrepare.ts`, World3D `prepareNearEdge`). Every 15
+fixed steps the velocity comes from the pose change; a link qualifies when the player is within 48 m of its edge line
+(was: of its edge point) or reaches it within 9 s at the closing speed. Soonest ETA wins; the prepared zone stays while
+it qualifies unless the player closes on another edge and not on its own. Bike (10.5 m/s): 94.5 m, 9 s, against a
+3–4 s prepare measured on an idle machine. Test: `packages/client/test/handover-prepare.test.ts` (6).
+`handover-hitch.spec.ts` adds two bike approaches: `HarnessWorld.handover(to, { approachMs })` starts the prepare
+without awaiting it, ticks frames for the ride's duration (48 m: 4.6 s; speed-scaled: 9 s), then crosses, and records
+the prepare's frames and whether it finished. On the reference GPU the speed-scaled one asserts a finished prepare, a
+first frame within 250 ms and no frame over 33 ms. Measured here only under 100 % CPU (every frame over 33 ms, 5 fps):
+preloaded 180 ms, cold 5.7 s, bike 48 m 2.9 s, bike 95 m 3.4 s with the prepare unfinished (one 8 ms slice a frame).
+
+**three internals guard** (`packages/render/test/three-internals.test.ts`). `ScatterMesh` relies on (1) the
+render-object cache key adding `object.uuid` only for `isInstancedMesh` or `count > 1`, so every scatter draw of a
+material and layout shares one node build, and (2) `NodeMaterial.setupVertex` calling `this.setupPosition(builder)`
+with `builder.geometry` set, where the scatter patch reads its instance attributes. The test pins `REVISION` to 186
+with a message listing what to re-check, computes real cache keys (two scatter meshes equal, two InstancedMesh
+different, tinted vs untinted different), and builds real WGSL in node (a stub canvas): the scatter vertex shader
+reads `ewaInstM0..3` into a `mat4x4<f32>`, a plain mesh does not, two scatter builds are identical. Disabling the
+`setupPosition` patch makes it fail.
+
+**Left.** Duplicate pipelines in the near compile: rock_a and rock_b differ by `ewaDetail`, and cobble, grove bark and
+grove leaf compile once for the terrain or mesh layout and again for scatter. A re-measure of both items on an idle
+machine. If a bike still beats the prepare there, grow the slice budget when the ETA is short.

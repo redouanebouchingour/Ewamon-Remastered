@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-10 first frame and bike handover (HANDOFF open items 4 and 5). One entry. -->
+
+## 2026-12-10 · `10-render.md` §10.1.2 step 8 (`deferWarmUp`), "Handover prepare" (textures load during the build, three internals guard); `20-client.md` §20.10.3 "Handover prepare" (speed-scaled trigger) · a shorter first frame and a prepare a bike cannot outrun
+Why: the first frame took about 25 s on the dev iGPU (SPEC 2.5 s on the reference GPU). Step 8's library warm quads were most of the boot compile (1.6 to 5.4 s each, a layout no zone mesh uses), and the boot zone's prepare waited for the field textures before building. The handover prepare (3 to 4 s) started 48 m from a link's edge point, 4.6 s at bike speed, so a bike could cross before it finished. `ScatterMesh` relied on two unguarded three.js internals.
+Evidence: `first-frame.spec.ts` boot marks and pipeline log (`EWA_FF_PIPES=1`), boot compile 8.5 to 13.4 s / 95 units → 2.8 to 3.3 s / 10 units; `handover-hitch.spec.ts` bike approach tests; `packages/client/test/handover-prepare.test.ts`; `packages/render/test/three-internals.test.ts`; render IMPLEMENTATION-NOTES "First frame and bike handover".
+Affects: `packages/render/src/{renderer.ts,zone/system.ts}`; `packages/client/src/scene/{World3D.ts,handoverPrepare.ts}`, `packages/client/src/harness/HarnessWorld.ts`; `packages/client/test/{first-frame,handover-hitch}.spec.ts`.
+
 <!-- 2026-12-10 the legendary trio animated. One entry. -->
 
 ## 2026-12-10 · `40-pipelines.md` §40.1 species set, §40.1.8 sources and ladder · Titanox, Vespera and Necrion animate
