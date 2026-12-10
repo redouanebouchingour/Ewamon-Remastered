@@ -7,7 +7,9 @@
  *
  * Options: `--shots all|<id,id>` (default all of the zone's table rows) · `--variants full,reduced,mask` ·
  * `--out-dir .screenshots/audit` · `--width 1440 --height 900` · `--settle 90` (min settle frames) ·
- * `--serve build|dev` (default build) · `--no-build` (reuse `dist/harness`) · `--no-edge-scan`. Headings are the table's
+ * `--serve build|dev` (default build) · `--no-build` (reuse `dist/harness`) · `--no-edge-scan` ·
+ * `--harvest intact|thinning|harvested` (pin the zone's harvest state; written to `<zone>@<state>/`; default: the
+ * story-start state, M3 review R-all-7). Headings are the table's
  * rig indices (§50.6.1 as amended 2026-10-06; the old `--headings words|rig` switch is gone).
  *
  * Phase E3 (audit M2-sprite-edge-5): the `sprite-edge` shot also runs the §50.1 #6 edge scan — the page stages
@@ -50,12 +52,16 @@ async function main(): Promise<void> {
   const tableShots = shotsForZone(zone, set);
   const shots = want === 'all' ? tableShots : tableShots.filter((s) => want.split(',').includes(s.id));
   if (shots.length === 0) throw new Error(`no §50.6.1 shot belongs to zone ${zone} (table zones: ${[...new Set(AUDIT_SHOTS.map((s) => s.zone))].join(', ')})`);
-  const outDir = join(outRoot, set, zone);
+  const harvestPin = argStr(args, 'harvest', '');
+  if (harvestPin !== '' && !['intact', 'thinning', 'harvested'].includes(harvestPin)) throw new Error(`--harvest ${harvestPin}: intact | thinning | harvested`);
+  const outDir = join(outRoot, set, harvestPin === '' ? zone : `${zone}@${harvestPin}`);
   mkdirSync(outDir, { recursive: true });
 
-  const session = await openSession({ zone, route: 'shots', width, height, serve: argStr(args, 'serve', 'build') === 'dev' ? 'dev' : 'build', build: args['no-build'] !== true, set });
+  const session = await openSession({ zone, route: 'shots', width, height, serve: argStr(args, 'serve', 'build') === 'dev' ? 'dev' : 'build', build: args['no-build'] !== true, set, ...(harvestPin !== '' ? { query: { harvest: harvestPin } } : {}) });
   const index: Record<string, unknown>[] = [];
   let failures = 0;
+  // M2-link-east-7: attributes at the first shot's full variant, and again after the last shot from the same spot
+  let revisit: { readonly shot: string; readonly first: number; readonly after: number | null } | null = null;
   try {
     const cdp = session.browser.cdp;
     const anchors = await evaluate<ResolvedAnchor[]>(cdp, 'window.__ewaHarness.anchors()');
@@ -74,6 +80,8 @@ async function main(): Promise<void> {
         const img = decodePng(buf);
         const png = imageStats(img);
         const checks: string[] = [];
+        // M2-lamps-night-3 / M3 review R-all-8: the night row stages >= 3 lamps in frame
+        if (shot.id === 'lamps-night' && variant === 'full' && st.lampsInFrame < 3) checks.push(`${st.lampsInFrame} lamp housing(s) in frame (want >= 3)`);
         if (img.width !== width || img.height !== height) checks.push(`size ${img.width}x${img.height} != ${width}x${height}`);
         if (variant !== 'mask' && png.blackShare > 0.6) checks.push(`${Math.round(png.blackShare * 100)} % black pixels (camera inside geometry / nothing drawn?)`);
         let maskCoverage: VariantRecord['maskCoverage'] = null;
@@ -87,6 +95,7 @@ async function main(): Promise<void> {
         } else if (png.greyShare > 0.95) checks.push('beauty frame is greyscale (mask output left on?)');
         const { anchor: _a, ...rest } = st;
         records.push({ variant, file, png, checks, maskCoverage, stage: rest });
+        if (revisit === null && variant === 'full' && shot.id !== 'battle') revisit = { shot: shot.id, first: st.counts.attributes, after: null };
         log(`${file}  ${((Date.now() - t0) / 1000).toFixed(1)} s  luma ${png.meanLuma}  draws ${st.counts.drawCalls}  ${checks.length === 0 ? 'ok' : checks.join('; ')}`);
       }
       let edgeScan: (EdgeStage & { readonly scan: EdgeScanResult; readonly files: readonly string[]; readonly checks: readonly string[] }) | null = null;
@@ -111,7 +120,7 @@ async function main(): Promise<void> {
         if (checks.length > 0) failures++;
       }
       const sidecar = {
-        set, zone, shot: shot.id, n: shot.n, table: shot, layoutSeed: anchor.layoutSeed, anchor,
+        set, zone, shot: shot.id, n: shot.n, table: shot, layoutSeed: anchor.layoutSeed, harvest: session.info['harvest'], anchor,
         resolution: { width, height, devicePixelRatio: 1 },
         machine: machine(), adapter: session.info['caps'], adapterInfo: session.info['adapterInfo'], chrome: session.browser.version,
         variants: records,
@@ -123,10 +132,15 @@ async function main(): Promise<void> {
         checks: [...records.flatMap((r) => r.checks.map((c) => `${r.variant}: ${c}`)), ...(edgeScan?.checks ?? []).map((c) => `edge scan: ${c}`)],
       });
     }
+    if (revisit !== null) {
+      const back = await evaluate<StageResult>(cdp, `window.__ewaHarness.stage(${JSON.stringify(revisit.shot)}, 'full', { settleFrames: ${settle} })`);
+      revisit = { ...revisit, after: back.counts.attributes };
+      log(`revisit ${revisit.shot}: attributes ${revisit.first} -> ${revisit.after}`);
+    }
     writeFileSync(join(outDir, 'index.json'), `${JSON.stringify({
       set, zone, layoutSeed: session.info['layoutSeed'], generatedAt: new Date().toISOString(), resolution: { width, height, devicePixelRatio: 1 },
       machine: machine(), adapter: session.info['caps'], adapterInfo: session.info['adapterInfo'], chrome: session.browser.version, bootMs: session.bootMs,
-      harvest: session.info['harvest'], headingConvention: HEADING_CONVENTION, shots: index,
+      harvest: session.info['harvest'], headingConvention: HEADING_CONVENTION, attributesRevisit: revisit, shots: index,
     }, null, 2)}\n`);
     const log2 = await evaluate<string[]>(cdp, 'window.__ewaHarness.log');
     writeFileSync(join(outDir, 'harness.log'), `${log2.join('\n')}\n`);

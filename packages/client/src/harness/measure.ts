@@ -125,7 +125,10 @@ export async function measureShot(w: HarnessWorld, anchor: ResolvedAnchor, o: Me
       say(`${anchor.shot}: without ${p} ${without[p]} ms (T_all ${round3(median(all.gpu))})`);
     }
     await w.settle(0, 30, 1500);
-    const raw = computePassMs(median(all.gpu), without, simStat.median);
+    // M2-spawn-noon-12: a pass whose T_without lies above T_all + 2σ is unresolved (null), not clamped to 0
+    const mu = all.gpu.reduce((s, v) => s + v, 0) / all.gpu.length;
+    const sigma = Math.sqrt(all.gpu.reduce((s, v) => s + (v - mu) ** 2, 0) / all.gpu.length);
+    const raw = computePassMs(median(all.gpu), without, simStat.median, sigma);
     passMs = {} as Record<BudgetPass, number | null>;
     for (const p of BUDGET_PASSES) { const v = raw[p]; passMs[p] = v === null ? null : round3(v); }
   }

@@ -43,6 +43,8 @@ export interface StageResult {
   readonly postPlan: readonly string[];
   readonly counts: BudgetCounts;
   readonly settle: { readonly frames: number; readonly stable: boolean; readonly programs: number };
+  /** zone light housings inside the frame (M2-lamps-night-3: the night row wants >= 3) */
+  readonly lampsInFrame: number;
   readonly rects: { readonly player: readonly [number, number, number, number] | null; readonly battlers: readonly { readonly side: 0 | 1; readonly rect: readonly [number, number, number, number] }[] };
   readonly hud: { readonly partySlots: number; readonly nameplates: readonly string[]; readonly prompt: string | null; readonly timeOfDay: number; readonly battleBars: readonly string[] | null };
   readonly battle: null | {
@@ -53,6 +55,8 @@ export interface StageResult {
     readonly cursorMs: number;
     readonly timelineMs: number;
     readonly framesIntro: number;
+    /** wall ms until both battlers drew a card or a body (`HarnessWorld.waitBattlersDrawn`); -1 = one never did */
+    readonly drawnMs: number;
     readonly framesTurn1: number;
     readonly framesToImpact: number;
     readonly afterImpactMs: number;
@@ -210,6 +214,8 @@ export async function stageShot(w: HarnessWorld, anchor: ResolvedAnchor, variant
     w.setWild(wild, true);                       // engaged: hidden, its battle is on the arena (SpawnViews)
     w.startBattle(s);
     const framesIntro = await w.runWhile(() => phase() !== 'selecting', 1500);
+    const drawnMs = await w.waitBattlersDrawn(15000);
+    if (drawnMs < 0) notes.push('a battler drew neither its card nor its body within 15 s (atlas / GLB not loaded)');
     w.battle.submit(s.turns[0].action);
     await yieldTask();
     const framesTurn1 = await w.runWhile(() => phase() !== 'selecting', 1500);
@@ -225,7 +231,7 @@ export async function stageShot(w: HarnessWorld, anchor: ResolvedAnchor, variant
     const rigNow = w.renderer.camera as unknown as { headingIndex?: Heading };
     battleInfo = {
       seed: s.seed, move: s.move, turn: 2, phase: phase(), cursorMs: r3(w.battle.player.cursorMs), timelineMs: r3(w.battle.player.expectedMs),
-      framesIntro, framesTurn1, framesToImpact, afterImpactMs: r3((after * 1000) / 60),
+      framesIntro, drawnMs, framesTurn1, framesToImpact, afterImpactMs: r3((after * 1000) / 60),
       log: (ui?.log ?? []).slice(-3).map((l) => l.text), turnLabel: ui?.turnLabel ?? null, heading: rigNow.headingIndex ?? null,
     };
     if (hpKey(w) === before) notes.push('no HP frame was reached in turn 2 (capture is not at the impact)');
@@ -249,6 +255,7 @@ export async function stageShot(w: HarnessWorld, anchor: ResolvedAnchor, variant
     postPlan: host?.post.plan.map((p) => p.id) ?? [],
     counts: w.lastCounts ?? w.probe.counts(),
     settle,
+    lampsInFrame: w.lampsInFrame(),
     rects: { player: w.playerRect(), battlers: shot.id === 'battle' ? w.battlerRects() : [] },
     hud: {
       partySlots: hudModel.party.length, nameplates: hudModel.nameplates.map((n) => n.name),

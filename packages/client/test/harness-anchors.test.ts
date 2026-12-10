@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ZONES, arrivalPoint, getHeightfield, isWalkable, zone, zonePlan } from '@ewa/content';
 import { headingYaw } from '@ewa/render';
-import { AUDIT_SHOTS, doorFrameOffset, resolveAnchor, rigFacing, shotFileStem, shotsForZone, viewForward } from '../src/harness/anchors';
+import { AUDIT_SHOTS, cameraLineClear, doorFrameOffset, levelGround, resolveAnchor, rigFacing, shotFileStem, shotsForZone, viewForward } from '../src/harness/anchors';
 import type { ResolvedAnchor, ShotId } from '../src/harness/anchors';
 import { zoneSpecFor } from '../src/scene/zoneSpecFor';
 
@@ -46,7 +46,7 @@ describe('§50.6.1 shot table', () => {
     for (const id of ['spawn-noon', 'gym-dusk', 'sprite-edge', 'lamps-night', 'link-east'] as const) {
       expect(anchor(id).heading.convention, id).toBe('rig');
     }
-    // the slice: the spawn row is rig 0 (the in-game arrival), gym-dusk rig 0 looks at the door 8 m ahead
+    // the slice: the spawn row is rig 0 (the in-game arrival), gym-dusk rig 0 looks at the door 4 m ahead
     expect(anchor('spawn-noon').heading.rig).toBe(0);
     const g = anchor('gym-dusk');
     expect(g.heading.rig).toBe(0);
@@ -72,12 +72,12 @@ describe('§50.6.1 anchors of the M2 slice', () => {
     expect(a.layoutSeed).toBe(zone('mirevale').layoutSeed >>> 0);
   });
 
-  it('gym-dusk is the league marker door (0, −26) + (0, +8)', () => {
+  it('gym-dusk is the league marker door (0, −26) + (0, +4)', () => {
     const a = anchor('gym-dusk');
     expect(a.base.x).toBeCloseTo(0, 6);
     expect(a.base.z).toBeCloseTo(-26, 6);
     expect(a.x).toBeCloseTo(0, 6);
-    expect(a.z).toBeCloseTo(-18, 6);
+    expect(a.z).toBeCloseTo(-22, 6);
     expect(a.worldReading).toBeNull();
   });
 
@@ -171,6 +171,19 @@ describe('M3 audit set (§50.5 M3: six shots in every zone)', () => {
       expect(fx * bx + fz * bz, `${z.id} gym-dusk`).toBeGreaterThan(0.7 * Math.hypot(bx, bz));
       expect(resolveAnchor(shotsForZone(z.id, 'M3').find((s) => s.id === 'spawn-noon')!, spec)!.heading.rig, z.id).toBe(0);
     }
+  });
+
+  it('every gym-dusk fallback stands on level ground with a clear camera line (galvan_span: not its gorge wall)', () => {
+    let fallbacks = 0;
+    for (const z of ZONES) {
+      const g = resolveAnchor(shotsForZone(z.id, 'M3').find((s) => s.id === 'gym-dusk')!, zoneSpecFor(zone(z.id), 'intact'))!;
+      if (!g.rule.startsWith('fallback:')) continue;
+      fallbacks++;
+      const h = getHeightfield(z.id);
+      expect(levelGround(h, g.x, g.z), `${z.id} level`).toBe(true);
+      expect(cameraLineClear(h, g.x, g.z, g.heading.rig!), `${z.id} camera line`).toBe(true);
+    }
+    expect(fallbacks).toBe(12);
   });
 
   it('a link-east fallback turns the view toward the edge it uses', () => {

@@ -126,6 +126,8 @@ export class HarnessWorld {
   zone!: ZoneDef;
   spec!: ZoneSpec;
   harvest: HarvestState = 'intact';
+  /** `?harvest=`: pin the zone's harvest state instead of reading it from the story flags (M3 review R-all-7) */
+  harvestPin: HarvestState | null = null;
   /** the story flags the zone reads (harvest state, legendary statics' gates); the texture runs set them */
   readonly flags = new Set<string>();
   /** Phase B1 legendary statics, synced by the director like World3D's */
@@ -292,7 +294,7 @@ export class HarnessWorld {
       });
     }
     this.zone = zoneDef(zoneId);
-    this.harvest = harvestStateFor(zoneId, this.flags);
+    this.harvest = this.harvestPin ?? harvestStateFor(zoneId, this.flags);
     this.spec = zoneSpecFor(this.zone, this.harvest);
     const preload = await this.bindZone(zoneId, extraSpecies);
     this.legendaries?.setViewer(this.zone.spawn.x, this.zone.spawn.z);
@@ -410,7 +412,7 @@ export class HarnessWorld {
     const preload = await this.bindZone(zoneId, []);
     this.legendaries?.setViewer(zoneDef(zoneId).spawn.x, zoneDef(zoneId).spawn.z);   // the arrival point, as World3D
     this.zone = zoneDef(zoneId);
-    this.harvest = harvestStateFor(zoneId, this.flags);
+    this.harvest = this.harvestPin ?? harvestStateFor(zoneId, this.flags);
     this.spec = zoneSpecFor(this.zone, this.harvest);
     try {
       await this.director.loadZone(zoneId, this.harvest);
@@ -551,6 +553,30 @@ export class HarnessWorld {
     return { frames: n, stable: false, programs: last };
   }
 
+  /**
+   * Ticks frames until both active battlers draw a card or a body, up to `maxMs` of wall time, and returns the wait in
+   * ms (-1 if one never drew). The harness runs frames faster than real time, so a battler whose atlas or GLB is still
+   * in flight would be missing from the capture; the wait rules that out and the sidecar records it (`drawnMs`).
+   */
+  async waitBattlersDrawn(maxMs: number): Promise<number> {
+    const p3 = part3Of(this.renderer);
+    if (p3 === undefined) return 0;
+    const t0 = performance.now();
+    for (;;) {
+      let ok = true;
+      for (const side of [0, 1] as const) {
+        const bb = p3.stage.battler({ side, slot: 0 });
+        if (bb !== null && !bb.bound && !bb.hasBody) ok = false;
+      }
+      const ms = performance.now() - t0;
+      if (ok) return Math.round(ms);
+      if (ms > maxMs) return -1;
+      this.tick();
+      await this.gpuIdle();
+      await new Promise((res) => setTimeout(res, 16));
+    }
+  }
+
   /** Runs frames while `cond` holds (or until `maxFrames`); returns the frames run. */
   async runWhile(cond: () => boolean, maxFrames: number): Promise<number> {
     let n = 0;
@@ -638,6 +664,17 @@ export class HarnessWorld {
     const v = p.clone().project(cam);
     const rect = this.canvas.getBoundingClientRect();
     return [(v.x * 0.5 + 0.5) * rect.width, (-v.y * 0.5 + 0.5) * rect.height];
+  }
+
+  /** Zone lights whose housing (the light point, within 0.6 m of it by Pillar 4) projects inside the frame. */
+  lampsInFrame(): number {
+    const cam = this.renderer.camera.camera;
+    let n = 0;
+    for (const l of this.spec.lights) {
+      const v = new Vector3(l.position[0], l.position[1], l.position[2]).project(cam);
+      if (v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) n++;
+    }
+    return n;
   }
 
   private selfLook = 'casual_male';
