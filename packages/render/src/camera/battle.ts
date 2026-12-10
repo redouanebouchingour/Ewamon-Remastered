@@ -87,6 +87,23 @@ export const TRAINER_SLOT_M = 4.45;
 export const TRAINER_SIDE_DEG = 45;
 // #endregion
 
+// #region constants: the PvP arena framing (implementation values, IMPLEMENTATION-NOTES "Arena battle framing")
+/**
+ * Vertical FOV (degrees) of a battle shot in the arena stadium: wider than the diorama's 28° so the bowl rises behind
+ * the far battler. The camera stays on the stadium's −28° cone (BATTLE_PITCH, 12–22 m), which the stands are built
+ * round (stage/arenaBackdrop.ts), so only the lens and the view's tilt change.
+ */
+export const ARENA_FOV_V = 44;
+/**
+ * The point of the bowl the frame's top must show (m beyond the arena centre on the far side, m up): the seated heads
+ * about four rows up (stage/arenaBackdrop.ts: tier 4's front ~10.35 m out, its tread 2.36 m up, figures 1.12 m).
+ */
+export const ARENA_BOWL_ALONG_M = 10.4;
+export const ARENA_BOWL_UP_M = 3.5;
+/** Kept between that point and the frame's top edge (degrees). */
+export const ARENA_BOWL_MARGIN_DEG = 1.5;
+// #endregion
+
 /** A battle framing: the camera distance and the extra downward tilt (rad) of the view (T2). */
 export interface Framing { distance: number; tilt: number; fits: boolean }
 
@@ -100,7 +117,22 @@ export interface Framing { distance: number; tilt: number; fits: boolean }
  * When nothing fits up to BATTLE_DISTANCE_MAX the farthest pose is used, centred in the band. Pure, allocation-free.
  */
 export function battleFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, out: Framing): Framing {
+  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, false, out);
+}
+
+/**
+ * The arena's battle framing (IMPLEMENTATION-NOTES "Arena battle framing"): both battlers in the same band as
+ * `battleFraming`, but the view tilted no lower than the near feet need (the bowl rises above the battlers instead of
+ * the floor filling the frame) and the smallest distance at which the frame's top also shows the bowl behind the far
+ * battler (`ARENA_BOWL_*`). Meant for `ARENA_FOV_V`. Pure, allocation-free.
+ */
+export function arenaFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, out: Framing): Framing {
+  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, true, out);
+}
+
+function solveFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, bowl: boolean, out: Framing): Framing {
   const t = Math.tan((fovDeg * DEG) / 2);
+  const edge = Math.atan(t) - ARENA_BOWL_MARGIN_DEG * DEG;   // the frame's top, less the margin
   const top = Math.min(1, Math.max(0, topFrac) + FRAME_SHAKE_MARGIN);
   const bot = Math.max(top + FRAME_BOTTOM_GAP, 1 - Math.max(0, bottomFrac) - FRAME_BOTTOM_GAP - FRAME_SHAKE_MARGIN);
   const phiTop = Math.atan((1 - 2 * top) * t);           // NDC y = 1 − 2·(y px / H)
@@ -124,10 +156,12 @@ export function battleFraming(fovDeg: number, topFrac: number, bottomFrac: numbe
     const high = Math.max(angle(d, half, hn), angle(d, -half, hf));
     const aB = phiBot - low; const aT = phiTop - high;                 // tilt ≥ aB lifts the feet into the band, ≤ aT keeps the tops in
     const last = d + FRAMING_STEP_M > BATTLE_DISTANCE_MAX;
-    if (aB <= aT || last) {
+    // the arena: the lowest tilt the feet allow, and the bowl point under the frame's top at that tilt
+    const ok = aB <= aT && (!bowl || angle(d, -ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M) + aB <= edge);
+    if (ok || last) {
       out.distance = d;
-      out.tilt = (aB + aT) / 2;
-      out.fits = aB <= aT;
+      out.tilt = bowl ? Math.min(aB, aT) : (aB + aT) / 2;
+      out.fits = ok;
       return out;
     }
   }

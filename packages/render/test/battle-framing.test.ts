@@ -8,7 +8,8 @@ import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { DioramaRig, headingYaw } from '../src/camera/rig.js';
 import {
-  BATTLE_DISTANCE, BATTLE_DISTANCE_MAX, BATTLER_SEPARATION, FRAME_BOTTOM_GAP, PANEL_DEFAULT_FRACTION, battleFraming, forwardOfYaw,
+  ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M, ARENA_FOV_V, BATTLE_DISTANCE, BATTLE_DISTANCE_MAX, BATTLER_SEPARATION, FRAME_BOTTOM_GAP, PANEL_DEFAULT_FRACTION,
+  arenaFraming, battleFraming, forwardOfYaw,
 } from '../src/camera/battle.js';
 import { CanvasHudLayer, HUD, type HudSurface } from '../src/hud/layer.js';
 
@@ -124,5 +125,53 @@ describe('T2 / M2-battle-6: HUD battle bars stay above the panel', () => {
     const pos = (hud as unknown as { barPos: Float32Array }).barPos;
     expect(pos[1]! + HUD.barH).toBeLessThanOrEqual(900 - 276);    // the near bar's bottom edge above the panel top
     expect(pos[3]! + HUD.barH).toBeLessThanOrEqual(900 - 276);
+  });
+});
+
+describe('Arena battle framing (IMPLEMENTATION-NOTES "Arena battle framing")', () => {
+  it('arenaFraming: both battlers in the band, the view lifted, the far bowl under the frame top, on the 12–22 m cone', () => {
+    const a = arenaFraming(ARENA_FOV_V, 0.06, PANEL_DEFAULT_FRACTION, 1.6, 1.6, { distance: 0, tilt: 0, fits: false });
+    const b = battleFraming(28, 0.06, PANEL_DEFAULT_FRACTION, 1.6, 1.6, { distance: 0, tilt: 0, fits: false });
+    expect(a.fits).toBe(true);
+    expect(a.distance).toBeGreaterThanOrEqual(BATTLE_DISTANCE);
+    expect(a.distance).toBeLessThanOrEqual(BATTLE_DISTANCE_MAX);
+    expect(a.tilt).toBeLessThan(b.tilt);                         // the plain framing looks further down (the floor)
+  });
+
+  it('setArenaFraming: the battle shot blends to the wide lens and shows the bowl; inspect and the diorama keep 28°', () => {
+    const cam = new PerspectiveCamera(28, 1440 / 900, 0.5, 220);
+    const r = new DioramaRig(cam, { effects: () => ALL_EFFECTS });
+    r.setShotInsets(0.06, PANEL_DEFAULT_FRACTION);
+    r.setArenaFraming(true);
+    r.setFocus(0, 0, 0);
+    expect(cam.fov).toBe(28);                                    // the diorama stays as it is
+    r.pushIn({ x: 0, z: 0 }, 600);
+    run(r, 300);
+    expect(cam.fov).toBeGreaterThan(28);
+    expect(cam.fov).toBeLessThan(ARENA_FOV_V);
+    run(r, 400);
+    expect(cam.fov).toBeCloseTo(ARENA_FOV_V, 6);
+    const centre = new Vector3(0, 0, 0);
+    const yaw = headingYaw(0);
+    const rows = battlerRows(cam, centre, yaw, 1.6, 1.6);
+    expect(rows.nearFeet).toBeLessThanOrEqual(1 - PANEL_DEFAULT_FRACTION - FRAME_BOTTOM_GAP + 1e-3);
+    expect(rows.topMin).toBeGreaterThanOrEqual(0.06 - 1e-3);
+    // the bowl point behind the far battler is in the frame
+    const f = forwardOfYaw(yaw, new Vector3());
+    const bowl = new Vector3(f.x * ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M, f.z * ARENA_BOWL_ALONG_M).project(cam);
+    expect(bowl.y).toBeLessThan(1);
+    expect(bowl.y).toBeGreaterThan(-1);
+    r.release(600);
+    run(r, 700);
+    expect(cam.fov).toBeCloseTo(28, 6);
+    r.inspect(new Vector3(0, 0.5, 0), 0);
+    r.update(FRAME);
+    expect(cam.fov).toBe(28);
+    // off again: the next battle uses the plain framing
+    r.release(0); r.update(FRAME);
+    r.setArenaFraming(false);
+    r.pushIn({ x: 0, z: 0 }, 0);
+    r.update(FRAME);
+    expect(cam.fov).toBe(28);
   });
 });

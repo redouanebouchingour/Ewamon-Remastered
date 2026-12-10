@@ -2909,3 +2909,19 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   travel, the arms out for balance (`arm`), and two-bone IK puts the ankles on two deck spots fore and aft of the
   centre, knees forward and out. A bike gives way on water (the mount comes back ashore).
 - Test: `actors.test.ts` "the surf pose".
+
+## Arena battle framing (2026-12-10, not in the SPEC; deviates from §10.7.4's 28° battle lens in the PvP arena)
+
+- The plain battle framing (T2) looks ~16° down at its frame top, so in the stadium (see "Arena backdrop") it showed
+  mostly the ring's floor and the bowl only on cut-aways. `CameraRig.setArenaFraming?(on)` (optional in the contract)
+  switches battle shots to `camera/battle.ts` `arenaFraming` through a wider lens, `ARENA_FOV_V` = 44°.
+- The camera stays where the stands were built for it: the −28° cone (BATTLE_PITCH), 12–22 m out, every cue as
+  before, so the backdrop's corridor guarantee holds. Only the lens and the view's tilt change: `arenaFraming` keeps
+  both battlers in the same band above the DOM panel as `battleFraming`, tilts the view no lower than the near feet
+  need, and takes the smallest distance at which the frame's top also shows `ARENA_BOWL_*` (the seated heads about
+  four rows up behind the far battler) with a 1.5° margin. At the nominal 1.6 m battlers that is ~13 m, the near
+  battler ~17 % of the frame height (the plain framing: ~25 % at 14 m, no crowd).
+- The lens blends with the shot (28° → 44° over the push-in, back over the release); an inspector shot and the diorama
+  keep 28°; first person sets its own. The client turns it on in `mountArenaBackdrop` and off in its dispose; the
+  sandbox's `?demo=arena` does the same (`&arenaframe=0` shows the plain framing for comparison).
+- Tests: `battle-framing.test.ts` "Arena battle framing", client `arena-backdrop-camera.test.ts`.

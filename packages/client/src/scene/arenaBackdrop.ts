@@ -4,7 +4,8 @@
  * (`HostContext.setZoneRoot`: counted by the stats and the probe) while no zone is loaded, with render's night-venue
  * lighting palette and grade (`ARENA_LIGHTING` / `ARENA_GRADE`; the next `loadZone` sets the zone's own again), its
  * recommended time of day and ring terrain (`ARENA_BACKDROP`). Read through the namespace so a render build without
- * it still links: then (or when the build throws) the arena shows the sky only and the ring dresses as 'none'.
+ * it still links: then (or when the build throws) the arena shows the sky only and the ring dresses as 'none'. While
+ * the stadium stands, the battle camera frames its bowl (`CameraRig.setArenaFraming`, render "Arena battle framing").
  */
 import * as render from '@ewa/render';
 import { rendererInternals } from '@ewa/render';
@@ -60,6 +61,7 @@ export function mountArenaBackdrop(r: Renderer, mod: RenderModule = RENDER): Mou
   if (host !== undefined && lighting !== undefined) host.setLightingPalette(lighting as Parameters<typeof host.setLightingPalette>[0]);
   if (host !== undefined && grade !== undefined) host.setGrade(grade as Parameters<typeof host.setGrade>[0]);
   const cfg = (mod['ARENA_BACKDROP'] ?? {}) as { readonly terrain?: Terrain; readonly timeOfDay?: number };
+  r.camera.setArenaFraming?.(true);
   let disposed = false;
   return {
     terrain: cfg.terrain ?? ARENA_FALLBACK.terrain,
@@ -70,6 +72,7 @@ export function mountArenaBackdrop(r: Renderer, mod: RenderModule = RENDER): Mou
     dispose: () => {
       if (disposed) return;
       disposed = true;
+      r.camera.setArenaFraming?.(false);
       host?.setZoneRoot(null);
       b.root.removeFromParent();
       try {

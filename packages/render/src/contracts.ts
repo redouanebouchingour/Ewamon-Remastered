@@ -318,6 +318,8 @@ export interface CameraRig {
   cue(kind: 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw', ms: number): void;   // reconciled 2026-09-18: 'throw' added for the orb sequence
   /** Phase A: the diorama yaw base in degrees (headings are base + 90°·k); null restores the default diagonal −35°. Inside a hall the client sets the hall axis. */
   setYawBase(deg: number | null): void;
+  /** The PvP arena stadium (render IMPLEMENTATION-NOTES "Arena battle framing"): battle shots frame the bowl behind the battlers through a wider lens; absent on fakes. */
+  setArenaFraming?(on: boolean): void;
   /** First-person view (render IMPLEMENTATION-NOTES): the look (diorama yaw convention, pitch in radians) or null = the diorama. */
   setFirstPerson(view: { readonly yaw: number; readonly pitch: number } | null): void;
   update(dtMs: number): void;                               // called by frame(); zero allocation

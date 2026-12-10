@@ -279,8 +279,8 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    forwards; the client still draws only the trainer who spoke or spotted you), a hall warp or switch is pressed from
    its own side only (`clearReach`), used and expired email tokens are purged hourly (`jobs/tokenPurge.ts`), a tower
    run is stored (`tower_runs`) and survives a restart or a reconnect.
-7. Arena PvP left open: the battle camera's narrow framing shows mostly the arena floor (the bowl shows on
-   cut-aways); never run as two full server processes with the Redis matchmaker driver; the client shows no Weekly Cup
+7. Arena PvP left open (the battle camera frames the stadium bowl since 2026-12-10, render notes "Arena battle
+   framing"): never run as two full server processes with the Redis matchmaker driver; the client shows no Weekly Cup
    milestone count. Closed 2026-12-10 (server IMPLEMENTATION-NOTES "Arena across processes"): presence, the queue and
    the pushes are tested across two processes on Redis (`docker compose up -d redis`, `EWA_TEST_REDIS_URL`, a CI
    service); "busy" sees a tower run held between fights and a crossing in flight; Weekly Cup wins earn the old game's
