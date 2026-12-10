@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NPC_SET, PKG } from './paths.mjs';
 
@@ -15,18 +15,67 @@ export function readFrames() {
   return existsSync(FRAMES) ? JSON.parse(readFileSync(FRAMES, 'utf8')) : {};
 }
 
+/** Blocks the thread for `ms` (the build and rig scripts are synchronous). */
+function sleep(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 /**
- * Sets one creature's entry in a JSON map written one line per creature, re-read just before and swapped in with a
- * rename, so sessions rigging other creatures at the same time neither drop each other's lines nor read a half-written
- * file.
+ * Runs `fn` holding `<file>.lock` (a directory: mkdir is atomic on every platform), so several builds and rigs
+ * running at once take turns on a shared JSON file. A lock older than 30 s is a crashed run's and is taken over.
+ */
+export function withFileLock(file, fn) {
+  const lock = `${file}.lock`;
+  for (let tries = 0; ; tries++) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 30_000) rmSync(lock, { recursive: true, force: true });
+      } catch { /* released meanwhile */ }
+      if (tries > 600) throw new Error(`${lock}: still held after a minute; remove it if no build or rig is running`);
+      sleep(50 + Math.random() * 100);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+
+/** Writes `text` to `file` through a temp file and a rename, retrying while Windows reports the target busy. */
+export function writeAtomic(file, text) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  writeFileSync(tmp, text);
+  for (let tries = 0; ; tries++) {
+    try {
+      renameSync(tmp, file);
+      return;
+    } catch (e) {
+      if (!['EPERM', 'EBUSY', 'EACCES', 'UNKNOWN'].includes(e.code) || tries > 40) {
+        rmSync(tmp, { force: true });
+        throw e;
+      }
+      sleep(50 + Math.random() * 100);
+    }
+  }
+}
+
+/**
+ * Sets one creature's entry in a JSON map written one line per creature. The read, change and write happen under
+ * the file's lock and the write goes through a rename, so sessions rigging other creatures at the same time neither
+ * drop each other's lines nor read a half-written file.
  */
 export function updateJsonMap(file, id, value) {
-  const all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-  all[id] = value;
-  const lines = Object.keys(all).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(all[k])}`);
-  const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync(tmp, `{\n${lines.join(',\n')}\n}\n`);
-  renameSync(tmp, file);
+  withFileLock(file, () => {
+    const all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    all[id] = value;
+    const lines = Object.keys(all).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(all[k])}`);
+    writeAtomic(file, `{\n${lines.join(',\n')}\n}\n`);
+  });
 }
 
 export function saveFrame(id, frame) {

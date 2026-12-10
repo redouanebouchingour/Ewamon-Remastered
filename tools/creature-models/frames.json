@@ -139,7 +139,7 @@
   "ravatar_earth": {"height":41.8044,"minZ":-0.2093,"cx":2.8972,"cy":1.2471,"size":[42.7749,16.5692,41.8044],"triangles":20412},
   "ravatar_fire": {"height":42.92,"minZ":-1.3277,"cx":3.5803,"cy":1.4028,"size":[47.4193,16.2579,42.92],"triangles":24938},
   "ravatar_water": {"height":41.712,"minZ":-0.1196,"cx":3.1739,"cy":1.7034,"size":[46.7913,16.859,41.712],"triangles":23710},
-  "ravenmourne": {"height":40.7087,"minZ":0.0609,"cx":-0.9914,"cy":0.6,"size":[32.3695,16.5868,40.7087],"triangles":10674},
+  "ravenmourne": {"height":40.7087,"minZ":0.0609,"cx":-0.9914,"cy":0.6,"size":[32.3695,16.5868,40.7087],"triangles":10706},
   "resilian": {"height":38.752,"minZ":0.2407,"cx":0,"cy":0.0167,"size":[59.9323,37.8234,38.752],"triangles":13560},
   "resilith": {"height":38.3907,"minZ":0.0788,"cx":0,"cy":0.3855,"size":[50.1897,33.6275,38.3907],"triangles":17280},
   "resilithorn": {"height":39.4802,"minZ":-0.3778,"cx":0,"cy":4.3429,"size":[32,41.0797,39.4802],"triangles":24560},

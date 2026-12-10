@@ -8,8 +8,11 @@ export default async ({ ev, sleep, nav, send }) => {
   for (let i = 0; i < 120; i++) { await sleep(500); if (await ev('return !!(window.__ewaSandbox?.part3?.rig?.ready?.())')) break; }
   await ev(`document.querySelectorAll('button').forEach(b => b.parentElement.style.display = 'none'); return 1`);
   const out = [];
-  const W = Number(process.env.W ?? 600);
-  const clip = { x: 720 - W / 2, y: 450 - W * Number(process.env.CY ?? 0.6), width: W, height: W, scale: 1 };
+  // the crop is centred on the real viewport (a Chrome launched at another window size used to crop beside the model)
+  const [vw, vh] = await ev('return [innerWidth, innerHeight]');
+  const W = Math.min(Number(process.env.W ?? 600), vw, vh);
+  const y = Math.max(0, Math.min(vh - W, vh / 2 - W * Number(process.env.CY ?? 0.6)));
+  const clip = { x: vw / 2 - W / 2, y, width: W, height: W, scale: 1 };
   for (const [k, h] of (process.env.HEADINGS ?? '0,0.9,1.57,3.14').split(',').map(Number).entries()) {
     await ev(`const r = window.__ewaSandbox.part3.rig; r.hero.setHeading(${h}); r.scrub(${JSON.stringify(process.env.CLIP ?? 'idle')}, ${process.env.T ?? 0}); return 1`);
     await sleep(500);
