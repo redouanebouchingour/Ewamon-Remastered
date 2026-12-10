@@ -85,7 +85,9 @@ export function createFrame(now: () => number): Frame {
     targets.step(controller.pose.x, controller.pose.z, false);
     player.step(STEP);
     audio.step();
-    void nowMs;
+    // the drawn frame's render interpolation (World3D.tick)
+    controller.interpolate(0.5);
+    remotes.frame(nowMs);
     hud.flush();
   };
   const patch = (tick: number): void => {

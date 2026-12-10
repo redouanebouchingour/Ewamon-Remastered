@@ -233,6 +233,20 @@
   gap: var(--s-3);
 }
 
+/*
+ * hitch round (2026-12-10): the tiles below the fold skip style, layout and paint until they scroll near (opening the
+ * Dex styled and laid out every one of the ~190 tiles in one frame: ~20 ms, a dropped frame over the world). A focused
+ * tile renders normally so its outer focus ring is not clipped by the containment.
+ */
+.grid > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 164px;
+}
+
+.grid > li:focus-within {
+  content-visibility: visible;
+}
+
 /* an open entry folds the grid into a rail of rows beside it (2026-10-26) */
 .rail {
   position: sticky;

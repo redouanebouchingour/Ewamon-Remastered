@@ -67,11 +67,12 @@ export function getWorldBoot(): WorldBoot {
   return world;
 }
 
-function subscribeWorld(cb: () => void): () => void {
+/** Every `setWorldBoot` notifies `cb` (outside React: the panel prefetch waits for `ready` with it); returns the unsubscribe. */
+export function subscribeWorldBoot(cb: () => void): () => void {
   worldListeners.add(cb);
   return () => worldListeners.delete(cb);
 }
 
 export function useWorldBoot(): WorldBoot {
-  return useSyncExternalStore(subscribeWorld, getWorldBoot, getWorldBoot);
+  return useSyncExternalStore(subscribeWorldBoot, getWorldBoot, getWorldBoot);
 }

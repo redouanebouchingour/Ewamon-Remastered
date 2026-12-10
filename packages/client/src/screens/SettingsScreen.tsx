@@ -168,8 +168,9 @@ function GraphicsTab() {
         <div>
           <p className={s.controlLabel}>Frame rate cap</p>
           <p className={l.caption}>
-            A lower cap leaves the GPU and CPU idle between frames: cooler, quieter, longer battery. Unlimited draws as fast as the GPU
-            can, beyond what the display shows.
+            A lower cap leaves the GPU and CPU idle between frames: cooler, quieter, longer battery. A cap draws every second or third
+            refresh, whichever is closest, so frames stay evenly spaced (60 is 72 on a 144 Hz display). Unlimited draws as fast as the
+            GPU can, beyond what the display shows.
           </p>
         </div>
         <Segmented<'30' | '60' | '0' | '-1'>

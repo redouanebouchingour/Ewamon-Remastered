@@ -73,6 +73,7 @@ import { useRealWeatherStore } from '../state/realWeather';
 import { factionSkyFor } from './factionSky';
 import { FRAME_CAP_UNLIMITED, useSettingsStore } from '../state/settings';
 import { DynamicResolution } from './dynamicResolution';
+import { FramePacer } from './framePacer';
 import { setFishingActions, useFishingStore } from '../state/fishing';
 import { setStrikeHook } from '../state/npcFx';
 import { useViewStore } from '../state/view';
@@ -271,8 +272,8 @@ class World implements World3D {
   private raf = 0;
   private hiddenTimer: ReturnType<typeof setTimeout> | null = null;
   private last = -1;
-  /** rAF time of the last drawn frame, snapped to the frame-cap grid (−1: draw the next one). */
-  private lastDrawn = -1;
+  /** graphics.frameCap: which rAF callbacks draw (every n-th display refresh, evenly spaced; `framePacer.ts`) */
+  private readonly pacer = new FramePacer();
   /** graphics.frameCap unlimited: frames are posted through a MessageChannel instead of rAF (see `scheduleUnlimited`) */
   private readonly unlimitedChannel = typeof MessageChannel !== 'undefined' ? new MessageChannel() : null;
   /** graphics.frameCap unlimited: the previous frame's `onSubmittedWorkDone` (two frames in flight, see `scheduleUnlimited`) */
@@ -1114,7 +1115,7 @@ class World implements World3D {
         return;
       }
       this.remotes.add(key, { name: p.name, look: lookOf(p.body), guildTag: p.guildTag, inBattle: p.inBattle, flair: p.flair });
-      this.remotes.push(key, state.tick, p.x, p.z, p.angle, p.moving, p.running);
+      this.remotes.push(key, state.tick, p.x, p.z, p.angle, p.moving, p.running, p.seq);
       // talking to other players: walk up to them like to an NPC (E opens the player card)
       const target = makeInteractable(`${PLAYER_PREFIX}${key}`, 'player', p.x, p.z, 'Talk to', p.name, this.keyLabel('interact'));
       this.playerTargets.set(key, target);
@@ -1228,7 +1229,7 @@ class World implements World3D {
   private pushSampleState: ZoneState | null = null;
   private readonly pushSample = (p: PlayerState, key: string): void => {
     if (key === this.ws.selfId || this.pushSampleState === null) return;
-    this.remotes.push(key, this.pushSampleState.tick, p.x, p.z, p.angle, p.moving, p.running);
+    this.remotes.push(key, this.pushSampleState.tick, p.x, p.z, p.angle, p.moving, p.running, p.seq);
   };
 
   /**
@@ -1380,12 +1381,14 @@ class World implements World3D {
     // live: the Deep's raid opens with the descent, before the Deep is built — no "Join raid" at the boss)
     this.raidDen?.clear();
     this.syncRaid(room.state, true);
-    // the Dreamrift: a reload's rejoin — the room's battleResync lands before this scene listened; ask again
-    if (dreaming) this.resyncDreamBattle(room);
+    // a reload's rejoin: the room's unprompted battleResync lands before this scene listened; ask again. In any zone, not
+    // only the Dreamrift (found live in a performance round: a trainer battle open over a reload left the player in an
+    // invisible fight, every step refused `inBattle` and snapped back, until a manual resync)
+    this.resyncOpenBattle(room);
   }
 
-  /** The Dreamrift: the room says this player fights but no battle is open here: ask for it (a battle, or the Deep's raid). */
-  private resyncDreamBattle(room: ZoneRoom): void {
+  /** The room says this player fights but no battle is open here: ask for it (a battle, or a raid such as the Deep's). */
+  private resyncOpenBattle(room: ZoneRoom): void {
     const selfId = this.ws.selfId;
     if (this.battle.active || useUiStore.getState().battle !== null) return;
     if (room.state.players.get(selfId)?.inBattle !== true) return;
@@ -2275,6 +2278,9 @@ class World implements World3D {
 
   private movementBlocked(): boolean {
     if (this.capture.typing()) return true;
+    // the server holds this player in a battle and refuses every input (`inBattle`): a predicted step would only snap back,
+    // every 50 ms, until the battle shows (a rejoin's resync in flight)
+    if (this.room?.state.players.get(this.ws.selfId)?.inBattle === true) return true;
     return this.worldBlocked();
   }
 
@@ -2473,7 +2479,7 @@ class World implements World3D {
     if (this.running || this.disposed) return;
     this.running = true;
     this.last = -1;
-    this.lastDrawn = -1;
+    this.pacer.reset();
     this.schedule();
   }
 
@@ -2530,19 +2536,11 @@ class World implements World3D {
   private readonly onFrame = (now: number): void => {
     this.raf = 0;
     if (!this.running) return;
-    // graphics.frameCap: skip display frames until the next slot (1 ms slack for rAF jitter); the slots stay on a fixed grid so
-    // a 144 Hz display averages the cap instead of rounding down to every third frame
-    const cap = useSettingsStore.getState().graphics.frameCap;
-    if (cap > 0 && this.lastDrawn >= 0) {
-      const interval = 1000 / cap;
-      const elapsed = now - this.lastDrawn;
-      if (elapsed < interval - 1) {
-        this.schedule();
-        return;
-      }
-      this.lastDrawn = elapsed < 2 * interval ? Math.min(now, this.lastDrawn + interval) : now;
-    } else {
-      this.lastDrawn = now;
+    // graphics.frameCap: draw every n-th display refresh, evenly spaced (72 fps at a cap of 60 on a 144 Hz display, not
+    // 13.9 / 20.8 ms frames in turn); `framePacer.ts`
+    if (!this.pacer.frame(now, useSettingsStore.getState().graphics.frameCap)) {
+      this.schedule();
+      return;
     }
     this.tick(now);
     this.schedule();
@@ -2562,7 +2560,7 @@ class World implements World3D {
       this.audio.resume();
     }
     this.last = -1;
-    this.lastDrawn = -1;
+    this.pacer.reset();
     this.schedule();
   }
 
@@ -2607,6 +2605,10 @@ class World implements World3D {
       steps++;
     }
     if (steps === MAX_STEPS && this.acc > STEP_MS) this.acc = STEP_MS;
+    // render interpolation: the avatar drawn between its last two steps by the time left over, the remotes sampled at the
+    // frame's own time — so motion is even whatever the display's rate and however many steps this frame ran
+    this.input.interpolate(this.acc / STEP_MS);
+    this.remotes.frame(now);
     if (this.zoneLoaded) {
       const selfId = this.ws.selfId;
       const bf = this.director.battleFrame;

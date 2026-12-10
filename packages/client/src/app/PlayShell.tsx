@@ -36,6 +36,7 @@ import { useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
 import { TutorialCard } from '../world/TutorialCard';
 import { setNavigator } from './navigation';
+import { schedulePanelPrefetch } from './panelPrefetch';
 import { installMessageRouter } from '../net/messageRouter';
 import { getWorldSession } from '../net/WorldSession';
 import { worldCapability } from '../scene/worldHost';
@@ -227,6 +228,8 @@ export function PlayShell() {
   useBattleClosesMenus(inBattle);
   // LLM feature 10: NPC, buddy, rival and battle lines read aloud (only with Settings › Audio's voice toggles on)
   useEffect(() => startVoices(), []);
+  // hitch round: the panels' chunks load in idle time after the first world frame, so no first open waits for one
+  useEffect(() => schedulePanelPrefetch(), []);
   const pendingPanel = usePendingPanel();
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
   return (

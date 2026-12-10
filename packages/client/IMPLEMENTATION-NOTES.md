@@ -3143,3 +3143,22 @@ three descents, the Deep's raid through the Majin turn, the results, the board a
   in a dream) — the ring and the crew row's "Battle" show it.
 - **Gathering picks**: quick clicks no longer overwrite each other (the latest local choice in a ref; the echo of an
   older pick waits up to `PICK_ECHO_MS` for the newer one). Ready also needs a local pick.
+
+## Hitch round: panels and the Dex (2026-12-10)
+
+Measured on the production build in headless Chrome (render IMPLEMENTATION-NOTES "First sight" for the method):
+opening and closing every panel twice, talking to an NPC, emotes 1–6 and the wheel showed no main-thread hitch of their
+own (at most one 33 ms frame, mostly GPU-side or a GC); a battle's start frame is the `battleStart` handler (~13–20 ms:
+`onBattleStart` → `enterBattle` / `stage.dress`, the battle UI's synchronous mount through `useSyncExternalStore`, the
+message's zod parse) plus the frame itself.
+
+- **Panel chunks load in idle time** (`app/panelPrefetch.ts`, started from `PlayShell`): once the world has drawn its
+  first frame (`subscribeWorldBoot`, so never in tests or on the boot screen) and 4 s later, every /play panel's route
+  module is imported one at a time in `requestIdleCallback` slots (hotkey panels first), with router.tsx's specifiers,
+  so the same chunks; the router's `lazy` then resolves from the module map. A first open no longer waits for a chunk
+  (a network round trip in production) or evaluates it inside the key press. Module scope remembers the next module, so
+  a StrictMode remount resumes and a finished run never repeats.
+- **The Dex grid** (`DexScreen.module.css`): `.grid > li` has `content-visibility: auto` with
+  `contain-intrinsic-size: auto 164px` (a tile row is 132–176 px), so opening the Dex styles and lays out the tiles on screen instead of all ~190
+  (12 ms style + 8 ms layout traced for the first open; a 33 ms frame each open). A tile with focus is `visible`, so the
+  outer focus ring is not clipped by the containment.
