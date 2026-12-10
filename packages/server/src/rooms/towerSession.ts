@@ -48,6 +48,8 @@ export interface TowerDeps {
   readonly zoneId: ZoneId;
   readonly battles: BattleCoordinator;
   readonly send: (playerId: string, msg: ServerMessage) => void;
+  /** a run is now held (true) or no longer held (false) in this room: the room marks presence busy for the arena */
+  readonly onHeld?: (playerId: string, held: boolean) => void;
 }
 
 /** What the room knows about the asking player. */
@@ -138,7 +140,7 @@ export class TowerSessions {
     if (r === null) return this.refuse(pid, 'badPicks', `Choose ${TOWER.teamSize} creatures from your party.`);
     if (r === 'running' || this.runs.has(pid)) return this.refuse(pid, 'running', 'You are already on a tower run.');
     const run: Run = { id: runId, picks: [...picks], wins: 0, best: r.best, battleId: null };
-    this.runs.set(pid, run);
+    this.hold(pid, run);
     await this.fight(pid, run, a);
   }
 
@@ -168,7 +170,7 @@ export class TowerSessions {
     const run = this.runs.get(playerId);
     if (run === undefined) return;
     if (handover || run.battleId !== null) return this.end(playerId, run, null);
-    this.runs.delete(playerId);
+    this.drop(playerId);
   }
 
   /**
@@ -193,7 +195,7 @@ export class TowerSessions {
     });
     if (got === null || this.runs.has(playerId)) return;
     const run: Run = { id: got.stored.runId, picks: [...got.stored.picks], wins: got.streak.current, best: got.streak.best, battleId: null };
-    this.runs.set(playerId, run);
+    this.hold(playerId, run);
     this.state(playerId, run, 'won', null);
   }
 
@@ -214,7 +216,7 @@ export class TowerSessions {
     }
     run.best = res.streak.best;
     if (!res.won) {
-      this.runs.delete(pid);
+      this.drop(pid);
       this.state(pid, run, 'lost', null);
       return;
     }
@@ -253,8 +255,17 @@ export class TowerSessions {
     this.state(pid, run, 'fighting', null);
   }
 
+  private hold(pid: string, run: Run): void {
+    this.runs.set(pid, run);
+    this.deps.onHeld?.(pid, true);
+  }
+
+  private drop(pid: string): void {
+    if (this.runs.delete(pid)) this.deps.onHeld?.(pid, false);
+  }
+
   private async end(pid: string, run: Run, phase: 'ended' | 'lost' | null): Promise<void> {
-    this.runs.delete(pid);
+    this.drop(pid);
     const { repos, clock, log } = this.deps;
     const r = await repos.db.transaction((tx) => repos.streaks.endRun(tx, pid, new Date(clock()))).catch((e: unknown) => {
       log.error({ err: e, playerId: pid }, 'tower endRun failed');

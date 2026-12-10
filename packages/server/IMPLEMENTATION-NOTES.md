@@ -1627,3 +1627,27 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   of another zone is ended there, without a message. A fight cut by a restart is fought again from the same seed
   (`<run id>:<wins>`); its result was never written.
 - Test: `postgame.test.ts` "battle tower runs are stored" (4).
+
+## Arena across processes, busy, cup milestones (2026-12-10, HANDOFF item 7, not in the SPEC)
+
+- Busy: presence entries carry two more flags, mirrored into `ewa:presence:<id>` like the rest: `tower` (a battle
+  tower run is held in a zone room, between fights too: `TowerSessions` `onHeld`) and `crossing` (a handover is
+  reserving or waiting for the destination: set in `seatHandover`, cleared when it fails or times out; the
+  destination's fresh presence entry has no flag). `ArenaLobby.availability` answers `busy` for either, so a queued
+  pair is broken up before the arena room exists, not only by the arena start's transaction.
+- Redis: `docker compose up -d redis` (profile `redis`, opt-in) and a `redis` service in CI with
+  `EWA_TEST_REDIS_URL`. `arena-redis.test.ts` runs two "processes" in one test process (own PresenceStore,
+  PresenceMirror, ArenaLobby and RedisPresence connection each): presence lookups, the busy flags, the per-player push
+  topic and the queue (one leader, a busy side told, one match) all cross over. Skipped without the variable. Not
+  covered: two full server processes with the Redis matchmaker driver (`openArenaRoom` / seat reservations are stubbed
+  in that test).
+- Spectating (`game/liveBoard.ts`, `/arena/live`) and ranked seasons (content `seasons.ts`, `jobs/seasonRollover.ts`,
+  `/seasons`) were already built (2026-10-20); HANDOFF item 7 had them as open by mistake.
+- Weekly Cup milestones (`liveops/cup.ts`, data `CUP_MILESTONES` in `liveops/missions.ts`): the legacy liveOps.js
+  milestones, 3 / 7 / 12 cup wins in one cup week = 2 crest orbs / 2 prism orbs / 1 rare candy. Decisions: granted
+  automatically in the win's end transaction (as the old game did; no claim step), in the battle's `rewards.items`, the
+  `inventoryDelta` and a toast; the legacy profile badge ("Cup Scout"), flair and frame have no counterpart and are
+  left out. Counted per ISO week (`cup:<weekKey>` synthetic quest rows, claimed when granted; a cup runs Monday to
+  Monday UTC, the same week), at the time the battle ends; pruned with the daily / weekly rows after 14 days. Not in
+  GET /me yet (the client's mission list reads every synthetic quest with `missions` and would show them as dailies).
+  Test: `cup-milestones.test.ts`.

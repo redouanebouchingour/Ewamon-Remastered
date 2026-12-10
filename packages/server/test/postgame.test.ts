@@ -53,11 +53,13 @@ interface Rig {
   readonly battles: BattleCoordinator;
   tower: TowerSessions;
   readonly ended: Promise<void>[];
+  /** the last `onHeld` per player */
+  readonly held: Map<string, boolean>;
 }
 function rig(zoneId: ZoneId): Rig {
   const msgs = new Map<string, ServerMessage[]>();
   const send = (pid: string, m: ServerMessage): void => void (msgs.get(pid) ?? msgs.set(pid, []).get(pid)!).push(m);
-  const r = { msgs, ended: [] as Promise<void>[] } as unknown as Rig;
+  const r = { msgs, ended: [] as Promise<void>[], held: new Map<string, boolean>() } as unknown as Rig;
   const host: BattleHost = {
     send,
     onStart: () => undefined,
@@ -68,7 +70,7 @@ function rig(zoneId: ZoneId): Rig {
     onProgress: () => undefined,
   };
   (r as { battles: BattleCoordinator }).battles = new BattleCoordinator(createRng(`d14:${zoneId}`), { repos, content, clock: () => now, log: silentLogger(), zone: zone(zoneId), host, metrics: createRoomMetrics('r', zoneId, 0) });
-  r.tower = new TowerSessions({ repos, content, clock: () => now, log: silentLogger(), zoneId, battles: r.battles, send });
+  r.tower = new TowerSessions({ repos, content, clock: () => now, log: silentLogger(), zoneId, battles: r.battles, send, onHeld: (pid, h) => void r.held.set(pid, h) });
   return r;
 }
 const msgsOf = (r: Rig, pid: string): ServerMessage[] => r.msgs.get(pid) ?? [];
@@ -339,10 +341,13 @@ describe('battle tower runs are stored (tower_runs, HANDOFF item 6)', () => {
     const { pid, picks } = await oneWin(a);
     const row = (await stored(pid))!;
     expect(row).toMatchObject({ zoneId: 'solenne', picks });
+    // a run held between fights marks presence busy for the arena (the room's onHeld)
+    expect(a.held.get(pid)).toBe(true);
     a.tower.dispose(); // the process goes away: memory only
     expect(await stored(pid)).not.toBeNull();
     const b = rig('solenne');
     await b.tower.resume(pid);
+    expect(b.held.get(pid)).toBe(true);
     expect(last(b, pid, 'towerState')).toMatchObject({ phase: 'won', streak: 1, runWins: 1, best: 1, set: 1, fight: 1, picks, reward: null });
     expect(b.tower.runOf(pid)).toMatchObject({ wins: 1, picks, battleId: null });
     await b.tower.next(asker(pid));
@@ -353,6 +358,7 @@ describe('battle tower runs are stored (tower_runs, HANDOFF item 6)', () => {
     expect(last(b, pid, 'towerState')).toMatchObject({ phase: 'won', streak: 2 });
     expect(await streak(pid)).toEqual({ current: 2, best: 2 });
     await b.tower.quit(pid);
+    expect(b.held.get(pid)).toBe(false);
     expect(await stored(pid)).toBeNull();
   }, 120_000);
 

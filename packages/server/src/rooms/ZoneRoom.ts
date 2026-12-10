@@ -504,6 +504,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       zoneId: this.zone.id,
       battles: this.battles,
       send: (playerId, msg) => this.sendTo(playerId, msg),
+      onHeld: (playerId, held) => deps.presenceMirror.setFlag(playerId, 'tower', held),
     });
     // 6. messages (R1: zod safeParse in the wrapper; R3: '*' counts unknown types)
     for (const type of Object.keys(CLIENT_MESSAGES) as ClientMessageType[]) {
@@ -2983,6 +2984,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const deps = this.deps;
     const ud = client.userData!;
     ud.handover = 'reserving';
+    // busy for the arena until the destination seats the player (its presence entry starts clean) or this fails
+    deps.presenceMirror.setFlag(ud.playerId, 'crossing', true);
     try {
       // 2. reserve on the destination (shard 0 by preference; Phase D13: a ranked match names its arena room)
       const room = roomId !== undefined ? await zoneRoomById(roomId) : await pickZoneRoom(destId, deps.ticket);
@@ -3003,6 +3006,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     } catch (e) {
       deps.log.error({ err: e, playerId: ud.playerId, dest: destId }, 'handover reservation failed');
       ud.handover = null;
+      deps.presenceMirror.setFlag(ud.playerId, 'crossing', false);
       return false;
     }
   }
@@ -3263,6 +3267,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (h !== null && h !== 'reserving' && now - h.sentAt > HANDOVER_TIMEOUT_MS) {
         // the destination never confirmed: clear, push 1 m back inside, let them try again
         ud.handover = null;
+        this.deps.presenceMirror.setFlag(ud.playerId, 'crossing', false);
         const ps = this.state.players.get(ud.playerId);
         const dir = ps === undefined ? null : crossedLink(this.zone, this.heightfield, ps.x, ps.z);
         if (ps !== undefined && dir !== null) {

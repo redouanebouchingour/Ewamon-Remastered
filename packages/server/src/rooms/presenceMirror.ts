@@ -7,7 +7,7 @@
  * The key/value store is structural (`PresenceKV`), so this wrapper stays free of Colyseus imports.
  */
 import type { ZoneId } from '@ewa/content';
-import type { PresenceEntry, PresenceStore } from './presenceStore';
+import type { PresenceEntry, PresenceFlag, PresenceStore } from './presenceStore';
 
 export interface PresenceKV {
   setex(key: string, value: string, seconds: number): unknown;
@@ -24,6 +24,23 @@ export interface RemotePresence {
   readonly tradeId: string | null;
   /** Arena PvP: `roomId` is an `arena` room (the player is outside the world) */
   readonly arena?: true;
+  /** a battle tower run is held between fights (busy for the arena) */
+  readonly tower?: true;
+  /** a zone crossing is in flight (busy for the arena) */
+  readonly crossing?: true;
+}
+
+function remoteOf(e: { readonly roomId: string; readonly zoneId: ZoneId; readonly shard: number; readonly battleId: string | null; readonly tradeId: string | null; readonly arena?: unknown; readonly tower?: unknown; readonly crossing?: unknown }): RemotePresence {
+  return {
+    roomId: e.roomId,
+    zoneId: e.zoneId,
+    shard: e.shard,
+    battleId: e.battleId,
+    tradeId: e.tradeId,
+    ...(e.arena === true ? { arena: true as const } : {}),
+    ...(e.tower === true ? { tower: true as const } : {}),
+    ...(e.crossing === true ? { crossing: true as const } : {}),
+  };
 }
 
 export const PRESENCE_TTL_S = 90;
@@ -62,6 +79,11 @@ export class PresenceMirror {
     this.write(playerId);
   }
 
+  setFlag(playerId: string, flag: PresenceFlag, on: boolean): void {
+    this.store.setFlag(playerId, flag, on);
+    this.write(playerId);
+  }
+
   /** Rewrites the key of every present player (the 30 s presenceSweep keeps the 90 s TTL alive). */
   sweep(): void {
     for (const id of this.store.playerIds()) this.write(id);
@@ -70,13 +92,13 @@ export class PresenceMirror {
   /** Local entry first; otherwise the mirror key another process wrote. */
   async lookup(playerId: string): Promise<RemotePresence | null> {
     const local = this.store.get(playerId);
-    if (local !== null) return { roomId: local.roomId, zoneId: local.zoneId, shard: local.shard, battleId: local.battleId, tradeId: local.tradeId, ...(local.arena === true ? { arena: true as const } : {}) };
+    if (local !== null) return remoteOf(local);
     const raw = await this.kv.get(presenceKey(playerId));
     if (typeof raw !== 'string' || raw.length === 0) return null;
     try {
       const v = JSON.parse(raw) as Partial<RemotePresence>;
       if (typeof v.roomId !== 'string' || typeof v.zoneId !== 'string') return null;
-      return { roomId: v.roomId, zoneId: v.zoneId, shard: Number(v.shard ?? 0), battleId: v.battleId ?? null, tradeId: v.tradeId ?? null, ...(v.arena === true ? { arena: true as const } : {}) };
+      return remoteOf({ ...v, roomId: v.roomId, zoneId: v.zoneId, shard: Number(v.shard ?? 0), battleId: v.battleId ?? null, tradeId: v.tradeId ?? null });
     } catch (_e) {
       return null;
     }
@@ -85,7 +107,6 @@ export class PresenceMirror {
   private write(playerId: string): void {
     const e = this.store.get(playerId);
     if (e === null) return;
-    const v: RemotePresence = { roomId: e.roomId, zoneId: e.zoneId, shard: e.shard, battleId: e.battleId, tradeId: e.tradeId, ...(e.arena === true ? { arena: true as const } : {}) };
-    void this.kv.setex(presenceKey(playerId), JSON.stringify(v), PRESENCE_TTL_S);
+    void this.kv.setex(presenceKey(playerId), JSON.stringify(remoteOf(e)), PRESENCE_TTL_S);
   }
 }

@@ -37,6 +37,7 @@ import { failIfNothingLeft, orbsOnly } from '../game/challenge';
 import { CHAMPION_SPLIT, badgeSplit } from '../game/speedrun';
 import { replayOpts } from '../game/replay';
 import { advanceQuests } from '../game/quests';
+import { recordCupWin } from '../liveops/cup';
 import type { QuestEvent } from '../game/quests';
 import type { SpawnRecord } from './spawnDirector';
 import { RESEARCH_SHINY_ODDS, SHINY_ODDS, shinyFor } from './spawnDirector';
@@ -337,6 +338,8 @@ interface PlayerDelta {
   bounty: ServerMessage[];
   /** Camp bases: what a won raid took (sent after `battleEnd`) */
   camp: ServerMessage[];
+  /** Weekly Cup: the milestone toasts of a cup win (sent after `battleEnd`) */
+  cup: ServerMessage[];
   /** Dex research: the research levels this turn raised (progressionDelta `research`) */
   research: ResearchLevelUp[];
 }
@@ -363,6 +366,7 @@ function emptyDelta(): PlayerDelta {
     nemesis: [],
     bounty: [],
     camp: [],
+    cup: [],
     research: [],
   };
 }
@@ -1368,6 +1372,8 @@ export class BattleCoordinator {
       for (const m of d.bounty) host.send(pid, m);
       // camp bases: what a raid took
       for (const m of d.camp) host.send(pid, m);
+      // Weekly Cup: a milestone reached
+      for (const m of d.cup) host.send(pid, m);
     }
   }
 
@@ -1525,6 +1531,15 @@ export class BattleCoordinator {
                 if (ranked) ratingDelta = eloDelta(me.rating, foe.rating).winnerDelta;
                 trainerExpGain += TRAINER_EXP.pvpWin;
                 questEvents.push({ kind: 'win', format: 'pvp' });
+                // Weekly Cup milestones: 3 / 7 / 12 cup wins this week, granted at the win that reaches them
+                if (session.arena.kind === 'cup') {
+                  const cup = await recordCupWin(tx, repos, pid, nowMs, session.id);
+                  for (const m of cup.reached) {
+                    for (const [item, qty] of Object.entries(m.items)) rewardItems[item] = (rewardItems[item] ?? 0) + qty;
+                    d.cup.push({ type: 'toast', level: 'info', text: `${m.title.split(':')[0]}: ${m.wins} Weekly Cup wins this week. Milestone reward received.` });
+                  }
+                  Object.assign(d.items, cup.items);
+                }
               } else {
                 if (ranked) ratingDelta = eloDelta(foe.rating, me.rating).loserDelta;
                 trainerExpGain += TRAINER_EXP.pvpLoss;

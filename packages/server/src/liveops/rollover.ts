@@ -1,12 +1,12 @@
 /**
  * §30.9 `liveOpsRollover` — every 60 s: when the UTC day (or ISO week) key changes, publish
  * `ewa:liveops { dayKey, weekKey }` so every room re-derives `spawns.setLiveOps(liveOpsModsFor(zone, now))`, and
- * delete synthetic daily/weekly quest rows older than 14 days.
+ * delete synthetic daily/weekly/cup quest rows older than 14 days.
  */
 import type { Db, Repos } from '@ewa/persist';
 import type { EventBus } from '../deps';
 import type { Logger } from '../log';
-import { DAILY_PREFIX, WEEKLY_PREFIX } from './missions';
+import { CUP_PREFIX, DAILY_PREFIX, WEEKLY_PREFIX } from './missions';
 import { DAY_MS, dayKey, weekKey } from './schedule';
 
 export const ROLLOVER_CHECK_MS = 60_000;
@@ -19,13 +19,14 @@ export interface RolloverDeps {
   readonly bus: EventBus;
 }
 
-/** Deletes daily/weekly rows older than the retention window. Returns the number removed. */
+/** Deletes daily/weekly/cup rows older than the retention window. Returns the number removed. */
 export async function pruneSynthetic(deps: RolloverDeps, nowMs: number): Promise<number> {
   const cutoff = nowMs - SYNTHETIC_RETENTION_DAYS * DAY_MS;
   return deps.repos.db.transaction(async (tx) => {
     const d = await deps.repos.progress.pruneSyntheticQuests(tx, DAILY_PREFIX, dayKey(cutoff));
     const w = await deps.repos.progress.pruneSyntheticQuests(tx, WEEKLY_PREFIX, weekKey(cutoff));
-    return d + w;
+    const c = await deps.repos.progress.pruneSyntheticQuests(tx, CUP_PREFIX, weekKey(cutoff));
+    return d + w + c;
   });
 }
 

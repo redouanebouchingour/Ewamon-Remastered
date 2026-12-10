@@ -51,6 +51,31 @@ export const LOGIN_STREAK: readonly { readonly day: number; readonly money: numb
 export const DAILY_PICKS = 3;
 export const DAILY_PREFIX = 'daily:';
 export const WEEKLY_PREFIX = 'weekly:';
+export const CUP_PREFIX = 'cup:';
+
+/** A Weekly Cup milestone: reached at `wins` cup wins in one cup week, its items granted at that win. */
+export interface CupMilestone {
+  readonly id: string;
+  readonly title: string;
+  readonly wins: number;
+  readonly items: Readonly<Record<string, number>>;
+}
+
+/**
+ * The legacy liveOps.js CUP_MILESTONES (3 / 7 / 12 wins a week: 2 crest orbs, 2 prism orbs, a rare candy), granted
+ * automatically at the win that reaches them, once per cup week. The legacy profile badge, flair and frame have no
+ * counterpart here and are left out (IMPLEMENTATION-NOTES "Weekly Cup milestones").
+ */
+export const CUP_MILESTONES: readonly CupMilestone[] = [
+  { id: 'cup-3', title: 'Cup Scout: win 3 Weekly Cup battles', wins: 3, items: { crest_orb: 2 } },
+  { id: 'cup-7', title: 'Cup Contender: win 7 Weekly Cup battles', wins: 7, items: { prism_orb: 2 } },
+  { id: 'cup-12', title: 'Cup Champion: win 12 Weekly Cup battles', wins: 12, items: { rarecandy: 1 } },
+];
+
+/** The cup week's progress rows (`cup:<weekKey>`: a cup runs Monday to Monday UTC, the same week as `weekKey`). */
+export function cupQuestId(weekKey: string): string {
+  return `${CUP_PREFIX}${weekKey}`;
+}
 
 /** 3 distinct missions for a UTC day: start at fnv1a32(dayKey) % pool, then walk the pool with a key-derived stride. */
 export function dailyMissionsFor(dayKey: string): readonly DailyMission[] {
