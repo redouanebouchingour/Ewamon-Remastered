@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-10 the public/ total. One entry. -->
+
+## 2026-12-10 · `40-pipelines.md` §40.6 · the `public/` total 243 → 320 MiB
+Why: the total had been red since late October. Six directories that have no line of their own were added after the 243 MiB total was set: `creature-models/` (the 3D creature bodies, 36.8 MB, 2026-10-28), `dex-anim/` (9.3 MB), `npc-models/` (2.6 MB), `signature/` (2.3 MB), `items/` (1.0 MB) and `trainers/` (0.1 MB), 52.2 MB together. `public/` measured 326.76 MB (311.6 MiB) against 243 MiB while every per-directory line passed. The user chose a raise over cutting assets. 320 MiB keeps about 8 MiB of room for the next creature batch (the legendary trio).
+Evidence: `tools/asset-audit/test/rules.test.ts` (the real tree now passes every line; the synthetic "fails each ceiling on its own" case fills the five lines to their ceilings and pads the rest up to the total, so only the total fails).
+Affects: `tools/asset-audit/{src/bytes.ts,test/rules.test.ts,README.md}`.
+
 <!-- 2026-12-10 the ink-brush weasel line. One entry. -->
 
 ## 2026-12-10 · `00-spine.md` §2.3 SpeciesDef dexNumber, §3.4 ACHIEVEMENTS, §3.10 counts; `20-client.md` §20.9.5 Dex header; `40-pipelines.md` §40.1 species set, accounting, §40.6 creatures ceiling; `50-verification-budget.md` §50.1 rule 11, counts / coverage / budget.test rows, acceptance 22 · the ink-brush weasel line (#185 to #187), creatures/ ceiling 55 MiB

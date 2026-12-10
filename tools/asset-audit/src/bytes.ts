@@ -24,7 +24,7 @@ export const CEILINGS = Object.freeze({
   materials: 90 * MiB,
   audio: 80 * MiB,
   misc: 2 * MiB,
-  total: 243 * MiB,
+  total: 320 * MiB, // since 2026-12-10 (the 3D creature bodies, dex-anim, npc-models, items, trainers and signature portraits have no line of their own: 52.2 MB); 243 MiB from 2026-10-06; 219 MiB before
 });
 
 /** The flipbooks' subdirectory of `creatures/` (its own §40.6 line). */
