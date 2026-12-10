@@ -72,7 +72,7 @@ function respond(url: string): Response {
   // honor shapes the world: this season's shadowed zones
   if (path === '/world/shadow') return json({ season: 1, zones: [{ zoneId: 'mire_route', level: 2, light: 10, shadow: 40 }, { zoneId: 'vesperveil', level: 4, light: 0, shadow: 90 }] });
   // one roaming legendary per season: on Tide Route now
-  if (path === '/legends') return json({ season: 1, species: 'voltaura', zoneId: 'tide_route', movesAt: new Date(Date.now() + 600_000).toISOString(), caught: null, past: [] });
+  if (path === '/legends') return json({ season: 1, species: 'raikitsune', zoneId: 'tide_route', movesAt: new Date(Date.now() + 600_000).toISOString(), caught: null, past: [] });
   return json({ message: 'Route not found', error: 'Not Found', statusCode: 404 }, 404);
 }
 
@@ -139,7 +139,7 @@ describe('/play/map', () => {
     expect(within(zones).getByRole('listitem', { name: 'Vesperveil, town, unexplored' }).textContent).toContain('Hollowed');
     expect(within(zones).getByRole('listitem', { name: 'Cinderhold, town, visited' }).textContent).not.toContain('Shadow');
     // the roamer's route says so; no other does
-    await waitFor(() => expect(within(zones).getByRole('listitem', { name: 'Tide Route, route, unexplored' }).textContent).toContain('Voltaura seen here'));
+    await waitFor(() => expect(within(zones).getByRole('listitem', { name: 'Tide Route, route, unexplored' }).textContent).toContain('Raikitsune seen here'));
     expect(within(zones).getByRole('listitem', { name: 'Mire Route, route, visited' }).textContent).not.toContain('seen here');
 
     const buttons = within(zones).getAllByRole('button', { name: /^Travel to / });

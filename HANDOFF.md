@@ -134,6 +134,16 @@ fail under machine load and pass alone).
   neighbours (`.design/imagegen/concepts/blotkit-line/README.md`); the first roll's Majin lost the line's look, so that
   column was re-rolled. Dex 169 to 171, so the legendaries and mythicals moved up three. Atlases `a-107` and `a-108`,
   56.34 MB at the top rung but 3.7 KB over 54 MiB on disk: the ceiling went to 55 MiB (the user's call over q85).
+- **The legendary trio of Body, Mind and Soul** (2026-12-10, the user's art and call): Titanox (Fighting/Cosmic),
+  Vespera (Psychic/Cosmic) and Necrion (Ghost/Cosmic) replace Galaxion, Voltaura and Glacinid completely. 580 base stat
+  total each, the three strongest species. Signatures on two new core move fields: Chainbreaker (`pierceDef`, ignores
+  raised Defense), Fourfold Halo (`hits: 4`), Soulchain (trap), with new cinematics, portraits and CC0 premixes.
+  Story bible §2.10: they are the Held's memories of the first deed, the first word and the first name kept, shaken
+  loose by Varn's withdrawal at the Spire; the new beat 29 `three_holds` (Wynn) sets `holds_loosed`, which opens the
+  three statics (Lv 60, in the old trio's slots: the ascent cirque, the Galvan Span, the great lens) and quest q16.
+  Legacy rows are retired by `.design/additions/retired.js`; the trio took dex 172 to 174, so nothing else moved.
+  The old trio's league slots went to blizzraak, stellaria and hollowolf; the roamer is Raikitsune, Sunjaw, Hyoryu.
+  Saves are remapped by persist `0029_legendary_trio.sql`. Stills only and no 3D models yet (2D billboard).
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

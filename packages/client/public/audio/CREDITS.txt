@@ -188,10 +188,6 @@ Digital Audio: laser3 - Kenney (kenney.nl)
   https://kenney.nl/assets/digital-audio
   Licence: CC0-1.0
 
-Digital Audio: laser4 - Kenney (kenney.nl)
-  https://kenney.nl/assets/digital-audio
-  Licence: CC0-1.0
-
 Digital Audio: laser5 - Kenney (kenney.nl)
   https://kenney.nl/assets/digital-audio
   Licence: CC0-1.0
@@ -257,10 +253,6 @@ Digital Audio: zap2 - Kenney (kenney.nl)
   Licence: CC0-1.0
 
 Digital Audio: zapThreeToneDown - Kenney (kenney.nl)
-  https://kenney.nl/assets/digital-audio
-  Licence: CC0-1.0
-
-Digital Audio: zapTwoTone - Kenney (kenney.nl)
   https://kenney.nl/assets/digital-audio
   Licence: CC0-1.0
 
@@ -424,7 +416,19 @@ Impact Sounds: impactMetal_heavy_002 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
+Impact Sounds: impactMetal_heavy_003 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactMetal_light_000 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
 Impact Sounds: impactMetal_light_001 - Kenney (kenney.nl)
+  https://kenney.nl/assets/impact-sounds
+  Licence: CC0-1.0
+
+Impact Sounds: impactMetal_light_002 - Kenney (kenney.nl)
   https://kenney.nl/assets/impact-sounds
   Licence: CC0-1.0
 
@@ -848,15 +852,7 @@ Sci-fi Sounds: thrusterFire_000 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
 
-Sci-fi Sounds: thrusterFire_001 - Kenney (kenney.nl)
-  https://kenney.nl/assets/sci-fi-sounds
-  Licence: CC0-1.0
-
 Sci-fi Sounds: thrusterFire_002 - Kenney (kenney.nl)
-  https://kenney.nl/assets/sci-fi-sounds
-  Licence: CC0-1.0
-
-Sci-fi Sounds: thrusterFire_003 - Kenney (kenney.nl)
   https://kenney.nl/assets/sci-fi-sounds
   Licence: CC0-1.0
 
@@ -1040,7 +1036,15 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
+80 CC0 RPG SFX: chain_01 - rubberduck
+  https://opengameart.org/node/86018
+  Licence: CC0-1.0
+
 80 CC0 RPG SFX: chain_02 - rubberduck
+  https://opengameart.org/node/86018
+  Licence: CC0-1.0
+
+80 CC0 RPG SFX: chain_03 - rubberduck
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
@@ -1056,15 +1060,15 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
+80 CC0 RPG SFX: lock_02 - rubberduck
+  https://opengameart.org/node/86018
+  Licence: CC0-1.0
+
 80 CC0 RPG SFX: spell_fire_01 - rubberduck
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
 80 CC0 RPG SFX: spell_fire_02 - rubberduck
-  https://opengameart.org/node/86018
-  Licence: CC0-1.0
-
-80 CC0 RPG SFX: spell_fire_03 - rubberduck
   https://opengameart.org/node/86018
   Licence: CC0-1.0
 
@@ -1233,6 +1237,10 @@ Water Waves: wave_04_cc0-11505__transitking__wavesound - qubodup (from transitki
   Licence: CC0-1.0
 
 80 CC0 creature SFX #2: alien_12 - rubberduck
+  https://opengameart.org/content/80-cc0-creture-sfx-2
+  Licence: CC0-1.0
+
+80 CC0 creature SFX #2: breath_02 - rubberduck
   https://opengameart.org/content/80-cc0-creture-sfx-2
   Licence: CC0-1.0
 

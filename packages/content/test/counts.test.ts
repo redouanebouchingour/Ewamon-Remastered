@@ -30,9 +30,9 @@ describe('counts', () => {
     expect(dex).toEqual(Array.from({ length: 187 }, (_, i) => i + 1));
     expect(SPECIES.filter((s) => s.legendary).length).toBe(16);
   });
-  it('201 moves (193 legacy + Hollow Crescent, Vendetta Volley, Aurora Requiem, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock), 29 abilities, 17 items, 10 orbs, 23 consumables', () => {
+  it('201 moves (193 legacy - Cosmic Pyre, Sparking Grace + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord\'s Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain), 32 abilities, 17 items, 10 orbs, 23 consumables', () => {
     expect(MOVES.length).toBe(201);
-    expect(ABILITIES.length).toBe(29);
+    expect(ABILITIES.length).toBe(32);
     expect(ITEMS.length).toBe(17);
     expect(ORBS.length).toBe(10);
     expect(CONSUMABLES.length).toBe(23);
@@ -45,14 +45,14 @@ describe('counts', () => {
     expect(ZONES.length).toBe(21);
     expect(ZONES.map((z) => z.id)).toEqual([...ZONE_ORDER]);
   });
-  it('15 encounter tables, 9 statics, 12 league, 15 story quests + 31 achievements (Phase D5 + the Original Party), ≥ 24 beats (33), live-ops 4/7/8, 100 battle-pass levels', () => {
+  it('15 encounter tables, 10 statics, 12 league, 16 story quests + 31 achievements (Phase D5 + the Original Party), ≥ 24 beats (34), live-ops 4/7/8, 100 battle-pass levels', () => {
     expect(ENCOUNTER_TABLES.length).toBe(15);
     expect(LEGENDARY_STATICS.length).toBe(10);
     expect(LEAGUE.length).toBe(12);
-    expect(QUESTS.filter((q) => q.kind !== 'achievement').length).toBe(15);
+    expect(QUESTS.filter((q) => q.kind !== 'achievement').length).toBe(16);
     expect(QUESTS.filter((q) => q.kind === 'achievement').length).toBe(31);
     expect(STORY.length).toBeGreaterThanOrEqual(24);
-    expect(STORY.length).toBe(33);
+    expect(STORY.length).toBe(34);
     expect(SEASONAL_EVENTS.length).toBe(4);
     expect(DAILY_SWARMS.length).toBe(7);
     expect(RAID_HOTSPOTS.length).toBe(8);

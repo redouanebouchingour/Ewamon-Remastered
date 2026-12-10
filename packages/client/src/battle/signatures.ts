@@ -19,8 +19,8 @@ import type { MoveAnimDef } from './moveAnims';
 
 /** The bespoke effect layer each cinematic draws (sigfx/index.ts). */
 export type SignatureFx =
-  | 'crescent' | 'volley' | 'pyre' | 'grace' | 'sunbreaker' | 'foxfire' | 'kamehameha' | 'miracle' | 'devour' | 'bankai' | 'rift' | 'aurora' | 'lotus'
-  | 'convergence' | 'descent' | 'thermal';
+  | 'crescent' | 'volley' | 'chains' | 'halo' | 'sunbreaker' | 'foxfire' | 'kamehameha' | 'miracle' | 'devour' | 'bankai' | 'rift' | 'soulchain'
+  | 'lotus' | 'convergence' | 'descent' | 'thermal';
 
 export interface SignatureCinematic {
   readonly fx: SignatureFx;
@@ -78,21 +78,22 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
     leadMs: 1100, windupMs: 420, travelMs: 420, totalMs: 3000, sfx: ['wind_gust', 'cry_steel'], aimSfx: 'sig_vendetta_volley',
     anim: { recoverMs: 360, vfx: 'form_rage', attackerPose: 'windup' },
   },
-  // galaxion: five star-fires kindle into a constellation round it and fuse into a violet comet that arcs onto the foe,
-  // which goes up in a pillar of cosmic flame
-  'Cosmic Pyre': {
-    fx: 'pyre', species: 'galaxion', portrait: 'galaxion', glint: [36, 19], lines: ['Cosmic', 'Pyre'], kicker: LEGENDARY,
-    palette: { accent: '#ff7a1a', deep: '#2a0a4a', hot: '#c9a0ff' },
-    leadMs: 1100, windupMs: 480, travelMs: 360, totalMs: 3000, sfx: ['wind_gust', 'cry_fire'], aimSfx: 'sig_cosmic_pyre',
-    anim: { recoverMs: 360, attackerPose: 'windup' },
+  // titanox (Body): red force rises off it, its chest core burns, the broken shackles on its wrists strain and burst
+  // into links, and a fist of force still wearing a cuff crosses the arena; a pale hex ward (the foe's raised Defense)
+  // flashes up and shatters under the blow
+  Chainbreaker: {
+    fx: 'chains', species: 'titanox', portrait: 'titanox', glint: [42, 25], lines: ['Chain', 'breaker'], kicker: LEGENDARY,
+    palette: { accent: '#d8262e', deep: '#1a0608', hot: '#ffcf4a' },
+    leadMs: 1100, windupMs: 520, travelMs: 220, totalMs: 3000, sfx: ['wind_gust', 'cry_fighting'], aimSfx: 'sig_chainbreaker',
+    anim: { recoverMs: 380, attackerPose: 'lunge' },
   },
-  // voltaura: a ribbon of pink-gold lightning pirouettes round it and dances to the foe in a graceful zig-zag, blooming
-  // into a flower of lightning with sparkles
-  'Sparking Grace': {
-    fx: 'grace', species: 'voltaura', portrait: 'voltaura', glint: [38, 27], lines: ['Sparking', 'Grace'], kicker: LEGENDARY,
-    palette: { accent: '#ffd23a', deep: '#3a1840', hot: '#ff8ad8' },
-    leadMs: 1100, windupMs: 420, travelMs: 240, totalMs: 2800, sfx: ['wind_gust', 'cry_electric'], aimSfx: 'sig_sparking_grace',
-    anim: { recoverMs: 340, attackerPose: 'windup' },
+  // vespera (Mind): the gold sigil on its brow opens, four halos ring open round the foe, and a violet hand comes
+  // through each in turn: four blows, one per hit, the last with a gold and violet burst
+  'Fourfold Halo': {
+    fx: 'halo', species: 'vespera', portrait: 'vespera', glint: [52, 28], lines: ['Fourfold', 'Halo'], kicker: LEGENDARY,
+    palette: { accent: '#8a4dff', deep: '#120a26', hot: '#ffd45a' },
+    leadMs: 1100, windupMs: 460, travelMs: 200, totalMs: 3200, sfx: ['wind_gust', 'cry_psychic'], aimSfx: 'sig_fourfold_halo',
+    anim: { recoverMs: 360, attackerPose: 'windup' },
   },
   // sunjaw: a sun rises behind it, then a barrage of six blazing fists and a final sun-burst that cracks the air
   'Sunbreaker Barrage': {
@@ -147,13 +148,13 @@ export const SIGNATURE_CINEMATICS: Readonly<Record<string, SignatureCinematic>> 
     leadMs: 1100, windupMs: 460, travelMs: 340, totalMs: 3000, sfx: ['wind_gust', 'cry_cosmic'], aimSfx: 'sig_rift_collapse',
     anim: { recoverMs: 380, attackerPose: 'windup' },
   },
-  // glacinid: a calm winter sky — aurora ribbons and slow snow — then an icy trail coils onto the foe and seals it in
-  // a crystal that shatters
-  'Aurora Requiem': {
-    fx: 'aurora', species: 'glacinid', portrait: 'glacinid', glint: [28, 34], lines: ['Aurora', 'Requiem'], kicker: LEGENDARY,
-    palette: { accent: '#7af0d0', deep: '#06182a', hot: '#e8fbff' },
-    leadMs: 1100, windupMs: 460, travelMs: 340, totalMs: 3000, sfx: ['wind_gust', 'cry_ice'], aimSfx: 'sig_aurora_requiem',
-    anim: { recoverMs: 380, attackerPose: 'windup' },
+  // necrion (Soul): ghost fire climbs round it while its four rings circle it, then four gold chains whip across the
+  // arena, the rings drop round the foe and the chains snap taut on them, ghost fire running along every chain
+  Soulchain: {
+    fx: 'soulchain', species: 'necrion', portrait: 'necrion', glint: [49, 26], lines: ['Soul', 'chain'], kicker: LEGENDARY,
+    palette: { accent: '#3fe0e0', deep: '#04161a', hot: '#ffd45a' },
+    leadMs: 1100, windupMs: 560, travelMs: 300, totalMs: 3200, sfx: ['wind_gust', 'cry_ghost'], aimSfx: 'sig_soulchain',
+    anim: { recoverMs: 400, attackerPose: 'windup' },
   },
   // hyoryu: a flower of ice opens in the sky one petal at a time, an ice dragon coils onto the foe and a lotus of ice
   // closes round it, burns crimson at its heart and shatters

@@ -412,7 +412,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
 
   // ── 3. counts ──
   if (species.length !== 187) err(`SPECIES.length ${species.length} !== 187`);
-  if (moves.length !== 201) err(`MOVES.length ${moves.length} !== 201`); // 193 legacy + Hollow Crescent, Vendetta Volley, Aurora Requiem, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord's Descent, Thermal Shock (.design/additions/moves.js)
+  if (moves.length !== 201) err(`MOVES.length ${moves.length} !== 201`); // 193 legacy - Cosmic Pyre, Sparking Grace (retired.js) + Hollow Crescent, Vendetta Volley, Crimson Lotus Prison, Cosmic Convergence, Comet Tap, Demon Lord's Descent, Thermal Shock, Chainbreaker, Fourfold Halo, Soulchain (.design/additions/moves.js)
   // Phase D6: every curated spread move exists, and only damaging or foe-targeted moves spread
   for (const [id, sp] of Object.entries(SPREAD_MOVES).sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const m = moves.find((x) => x.id === id);
@@ -420,8 +420,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     else if (m.spread !== sp || m.target !== 'foe') err(`SPREAD_MOVES: '${id}' must be a foe-targeted move carrying spread '${sp}'`);
   }
   if (TYPE_NAMES.length !== 19) err(`TYPE_NAMES.length ${TYPE_NAMES.length} !== 19`);
-  // 25 legacy + Inner Chi, Stance Change, Avatar Cycle, Thermal Divide (.design/additions/abilities.js)
-  if (ABILITIES.length !== 29) err(`ABILITIES.length ${ABILITIES.length} !== 29`);
+  // 25 legacy + Inner Chi, Stance Change, Avatar Cycle, Thermal Divide, Unchained, Halo Sight, Last Name (.design/additions/abilities.js)
+  if (ABILITIES.length !== 32) err(`ABILITIES.length ${ABILITIES.length} !== 32`);
   if (items.length !== 17) err(`ITEMS.length ${items.length} !== 17`);
   if (orbs.length !== 10) err(`ORBS.length ${orbs.length} !== 10`);
   if (zones.length !== 21) err(`ZONES.length ${zones.length} !== 21`);

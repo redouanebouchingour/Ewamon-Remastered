@@ -5,6 +5,10 @@ agent follows), `src/measure.mjs` (gridded sheet + palette + traced outlines), `
 lib.scad's new helpers (`plate`, `slab`, `pp`, `ppBack`, `prism`, `lathe`, `fromSheet`, `eye(lid_dir)`). OpenSCAD
 2026.10.27 snapshot lives in `.cache/openscad/openscad.com` (set `OPENSCAD` to it; the installed 2021.01 cannot build).
 
+Retired (2026-12-10): galaxion, glacinid and voltaura left the game for the new legendary trio (titanox, vespera,
+necrion). Their scads, rigs, GLBs and `frames.json` / `rig-parts.json` / `index.json` rows are gone; the lists below
+are the record of their time. The new trio has no models yet and shows on the 2D billboard until they are modelled.
+
 ## Order
 
 Body-plan lists in `.cache/plans.json`, the agent batches in `.cache/batches.json` (regenerate with

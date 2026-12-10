@@ -29,9 +29,7 @@ export const SHINY_DERIVED: Readonly<Record<string, VariantPalette>> = {
   fibrostis: { hue: 72, saturation: 1.6, lightness: 0.85 }, // jade from 80°, chroma 0.05, value 0.52
   flampling: { hue: -78, saturation: 1.05, lightness: 1 }, // magenta from 20°, chroma 0.53, value 0.67
   flowbot: { hue: 150, saturation: 1.05, lightness: 1 }, // azure from 62°, chroma 0.27, value 0.59
-  galaxion: { hue: 66, saturation: 1.05, lightness: 1 }, // lime from 22°, chroma 0.26, value 0.44
   glacifang: { hue: -115, saturation: 1.05, lightness: 1 }, // lime from 203°, chroma 0.23, value 0.60
-  glacinid: { hue: -123, saturation: 1.05, lightness: 1 }, // lime from 211°, chroma 0.21, value 0.69
   glimfin: { hue: 148, saturation: 1.05, lightness: 1 }, // rose from 187°, chroma 0.40, value 0.56
   glimp: { hue: -62, saturation: 1.05, lightness: 1 }, // jade from 214°, chroma 0.10, value 0.91
   glowtent: { hue: 58, saturation: 1.05, lightness: 1 }, // jade from 94°, chroma 0.22, value 0.56
@@ -55,6 +53,7 @@ export const SHINY_DERIVED: Readonly<Record<string, VariantPalette>> = {
   mudbub: { hue: 155, saturation: 1.05, lightness: 1 }, // cyan from 31°, chroma 0.14, value 0.45
   mufflo: { hue: -121, saturation: 1.05, lightness: 1 }, // violet from 33°, chroma 0.17, value 0.73
   murkrat: { hue: 141, saturation: 1.6, lightness: 1.3 }, // gold from 265°, chroma 0.04, value 0.23
+  necrion: { hue: 155, saturation: 1.05, lightness: 1 }, // rose from 180°, chroma 0.22, value 0.62
   nerohat: { hue: 168, saturation: 1.05, lightness: 1 }, // gold from 238°, chroma 0.11, value 0.33
   nettlewisp: { hue: -51, saturation: 1.05, lightness: 1 }, // gold from 97°, chroma 0.17, value 0.48
   noxmyth: { hue: 164, saturation: 1.6, lightness: 1.3 }, // jade from 348°, chroma 0.09, value 0.18
@@ -83,12 +82,13 @@ export const SHINY_DERIVED: Readonly<Record<string, VariantPalette>> = {
   sunjaw: { hue: -122, saturation: 1.05, lightness: 1 }, // violet from 34°, chroma 0.33, value 0.52
   tidalfang: { hue: 80, saturation: 1.05, lightness: 1 }, // violet from 192°, chroma 0.24, value 0.45
   tidespine: { hue: -108, saturation: 1.05, lightness: 1 }, // lime from 196°, chroma 0.22, value 0.53
+  titanox: { hue: -62, saturation: 1.05, lightness: 1 }, // magenta from 4°, chroma 0.25, value 0.53
   tuskling: { hue: 159, saturation: 1.05, lightness: 1 }, // cyan from 27°, chroma 0.20, value 0.54
   twinklit: { hue: 161, saturation: 1.05, lightness: 1 }, // rose from 174°, chroma 0.23, value 0.63
   umbrit: { hue: -59, saturation: 1.6, lightness: 1.3 }, // azure from 271°, chroma 0.04, value 0.17
   veilpup: { hue: -52, saturation: 1.05, lightness: 1 }, // cyan from 238°, chroma 0.11, value 0.44
+  vespera: { hue: -70, saturation: 1.05, lightness: 1 }, // rose from 45°, chroma 0.27, value 0.61
   voidraxis: { hue: 145, saturation: 1.05, lightness: 1 }, // gold from 261°, chroma 0.15, value 0.23
-  voltaura: { hue: -84, saturation: 1.05, lightness: 1 }, // rose from 59°, chroma 0.30, value 0.70
   wickling: { hue: 70, saturation: 1.05, lightness: 1 }, // violet from 202°, chroma 0.18, value 0.54
   wraithtide: { hue: -87, saturation: 1.05, lightness: 1 }, // lime from 175°, chroma 0.20, value 0.51
   yahit: { hue: -60, saturation: 1.05, lightness: 1 }, // magenta from 2°, chroma 0.22, value 0.40

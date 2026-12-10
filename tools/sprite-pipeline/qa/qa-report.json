@@ -1,7 +1,7 @@
 {
   "total": 424,
   "actionable": 0,
-  "informational": 202,
+  "informational": 196,
   "excluded": [
     {
       "file": "back/yaschamp(back)(fighterstyle).png",
@@ -27,9 +27,9 @@
   "counts": {
     "clipped": 76,
     "coverage": 1,
-    "multiframe": 56,
-    "nonsquare": 53,
-    "sidemismatch": 70
+    "multiframe": 50,
+    "nonsquare": 51,
+    "sidemismatch": 68
   },
   "flagged": [
     {
@@ -517,26 +517,6 @@
       "actionable": []
     },
     {
-      "species": "galaxion",
-      "side": "back",
-      "flags": [
-        "multiframe",
-        "nonsquare"
-      ],
-      "source": "back/galaxion(back).gif",
-      "actionable": []
-    },
-    {
-      "species": "galaxion",
-      "side": "front",
-      "flags": [
-        "multiframe",
-        "nonsquare"
-      ],
-      "source": "front/galaxion(front).gif",
-      "actionable": []
-    },
-    {
       "species": "gemknight",
       "side": "back",
       "flags": [
@@ -588,26 +568,6 @@
         "sidemismatch"
       ],
       "source": "front/geoboxer(front).png",
-      "actionable": []
-    },
-    {
-      "species": "glacinid",
-      "side": "back",
-      "flags": [
-        "multiframe",
-        "sidemismatch"
-      ],
-      "source": "back/glacinid(back).gif",
-      "actionable": []
-    },
-    {
-      "species": "glacinid",
-      "side": "front",
-      "flags": [
-        "multiframe",
-        "sidemismatch"
-      ],
-      "source": "front/glacinid(front).gif",
       "actionable": []
     },
     {
@@ -1778,24 +1738,6 @@
       "actionable": []
     },
     {
-      "species": "voltaura",
-      "side": "back",
-      "flags": [
-        "multiframe"
-      ],
-      "source": "back/voltaura(back).gif",
-      "actionable": []
-    },
-    {
-      "species": "voltaura",
-      "side": "front",
-      "flags": [
-        "multiframe"
-      ],
-      "source": "front/voltaura(front).gif",
-      "actionable": []
-    },
-    {
       "species": "wooltug",
       "side": "back",
       "flags": [
@@ -1977,7 +1919,7 @@
       "unbound": []
     },
     "skyrend": {
-      "atlases": 6,
+      "atlases": 7,
       "duplicated": [],
       "unbound": []
     },
@@ -1991,12 +1933,12 @@
         "blizzraak",
         "cirrileap",
         "florasage",
-        "galaxion",
         "gemknight",
         "glimmereen",
-        "pyrothal",
+        "hollowolf",
         "rexaloft",
         "starwhim",
+        "stellaria",
         "toxshade",
         "voidraith",
         "zenryu"
@@ -2035,24 +1977,24 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 56339395
+        "totalBytes": 56515659
       }
     ],
     "thumbs": {
       "count": 212,
-      "bytes": 1148568,
+      "bytes": 1148930,
       "rungs": {
         "q32/aq100/a8": 2,
-        "q40/aq100/a8": 3,
+        "q40/aq100/a8": 4,
         "q48/aq100/a8": 4,
         "q56/aq100/a8": 3,
         "q64/aq100/a8": 4,
-        "q72/aq100/a8": 27,
-        "q80/aq100/a16": 109,
+        "q72/aq100/a8": 25,
+        "q80/aq100/a16": 110,
         "q80/aq100/a8": 10,
         "q80/aq90": 50
       }
     }
   },
-  "totalBytes": 56339395
+  "totalBytes": 56515659
 }

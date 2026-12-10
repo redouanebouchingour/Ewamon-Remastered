@@ -1179,6 +1179,68 @@ const EWAMON_SPECIES_ADDITIONS = {
       backSprite: "calligrave_majin(back).png",
     },
   },
+  // The legendary trio of Body, Mind and Soul (2026-12-10), the game's official legendaries in place of Galaxion,
+  // Voltaura and Glacinid (retired.js). The Held's memories of the first deed, the first word and the first name kept
+  // after its wearer was gone, shaken loose when the Permanence withdrawal at the Spire pulled on a city's name
+  // (story-bible.md §2.10, beat `three_holds`). Each is part Cosmic and carries gold rings: Titanox's are broken
+  // shackles, Vespera's are halos steering four detached hands, Necrion is still chained to four. At 580 they are the
+  // three strongest species in the game. Pixel-art stills cut from the user's sheet
+  // (.design/imagegen/concepts/body-mind-soul/). dexOrder puts them first among the legendaries (#172 to #174).
+  // Each signature move is pinned as the newest learnable move (L39), so the static (L60) knows it.
+  titanox: {
+    id: "titanox", name: "Titanox",
+    flavor: "The Held remembers that there were hands before there were words for what they did. Cosmic, because it is the memory that there was a body at all; Fighting, because the body insisted. Its shackles broke at the Spire.",
+    type: ["Fighting", "Cosmic"],
+    baseHp: 150, baseAtk: 180, baseDef: 145, baseSpd: 105,
+    rarity: "legendary", catchRate: 3,
+    sizeScale: 1.55,
+    expYield: 360,
+    moves: ["Mach Punch", "Iron Fist", "Knockout Blow"],
+    // Chainbreaker (moves.js) ignores a raised Defense: the body that broke its own shackles
+    learnableMoves: ["Prime Uppercut", "Champion Punch", "Eclipse Void", "Bulk Up", "Starfall", "Close Combat", "Chainbreaker"],
+    learnLevels: { "Chainbreaker": 39 },
+    abilities: ["Unchained"],
+    role: "Physical Attacker",
+    frontSprite: "titanox(front).png",
+    backSprite: "titanox(back).png",
+    habitat: [], evolvesInto: null, evolvesAt: null,
+  },
+  vespera: {
+    id: "vespera", name: "Vespera",
+    flavor: "The first word: the first thing noticed and then said. Psychic filed under Cosmic. Its hands never touch what they move, the way a word never touches what it names. It came loose when a city lost the word for itself.",
+    type: ["Psychic", "Cosmic"],
+    baseHp: 120, baseAtk: 160, baseDef: 100, baseSpd: 200,
+    rarity: "legendary", catchRate: 3,
+    sizeScale: 1.35,
+    expYield: 360,
+    moves: ["Comet Tap", "Brain Pulse", "Extrasensory"],
+    // Fourfold Halo (moves.js) strikes four times: one hand through each halo
+    learnableMoves: ["Mind Crush", "Shadow Ball", "Eclipse Void", "Calm Mind", "Starfall", "Future Sight", "Fourfold Halo"],
+    learnLevels: { "Fourfold Halo": 39 },
+    abilities: ["Halo Sight"],
+    role: "Speed",
+    frontSprite: "vespera(front).png",
+    backSprite: "vespera(back).png",
+    habitat: [], evolvesInto: null, evolvesAt: null,
+  },
+  necrion: {
+    id: "necrion", name: "Necrion",
+    flavor: "The first name kept after the one who wore it was gone. Ghost, because it is held by absence; Cosmic, because the world has a name too. It is chained to its rings because a name is the last thing the Held lets go.",
+    type: ["Ghost", "Cosmic"],
+    baseHp: 145, baseAtk: 150, baseDef: 175, baseSpd: 110,
+    rarity: "legendary", catchRate: 3,
+    sizeScale: 1.5,
+    expYield: 360,
+    moves: ["Hex", "Ghost Mist", "Phantom Strike"],
+    // Soulchain (moves.js) binds the foe to the battle: the name that will not be let go
+    learnableMoves: ["Shadow Ball", "Ghost Flame", "Starfall", "Shadow Sneak", "Eclipse Void", "Poltergeist", "Soulchain"],
+    learnLevels: { "Soulchain": 39 },
+    abilities: ["Last Name"],
+    role: "Tank",
+    frontSprite: "necrion(front).png",
+    backSprite: "necrion(back).png",
+    habitat: [], evolvesInto: null, evolvesAt: null,
+  },
 };
 
 module.exports = { EWAMON_SPECIES_ADDITIONS };

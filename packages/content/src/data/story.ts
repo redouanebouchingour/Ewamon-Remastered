@@ -1,5 +1,5 @@
 /**
- * §3.5 STORY — the 33 beats of .design/story-bible.md §5.2 (ids, acts, zones, need/set, speaker, battle,
+ * §3.5 STORY: the 34 beats of .design/story-bible.md §5.2 (ids, acts, zones, need/set, speaker, battle,
  * harvest, starter) with lines/after from §5.3, in table order. Parenthetical lines are stage directions.
  * Battle teams are the TrainerDefs of the same id in zones.ts.
  */
@@ -460,6 +460,7 @@ export const STORY: readonly StoryBeat[] = [
       'Fewer stars in every chart. Slow, then faster. The Office says: natural. The Wardens say: natural, and forty-one years of drawing on the thing the stars are held in.',
       "Both true. The Wardens' answer wasn't a court — there isn't one that outranks a granary. It was the Attestors. Wynn is theirs. So, now, are you.",
       "The Ascend Badge is my judgement that you're a holder worth handing the rest to. Come and be judged.",
+      'The oldest chart has three marks no star accounts for. The first keepers wrote beside them: hands, word, name.',
     ],
     battle: null,
     after: [],
@@ -539,8 +540,28 @@ export const STORY: readonly StoryBeat[] = [
       '(The lens turns. Below, in Solenne, a thousand people reach for the name of their city and find the shape of it and not the word.)',
       "…It's held. The name. Not the common one — the one under it. It's held in a second place and the substrate won't let it go.",
       'Who. Who has it. (She reads her card, and her hand is not steady.) Odile. Varn. Who has the name.',
+      '(Three things come loose with the city\'s word and drift away from the Spire. None of them is the name.)',
     ],
     harvest: { zoneId: 'solenne', to: 'thinning' },
+    starter: false,
+  },
+  {
+    id: 'three_holds',
+    act: 3,
+    zoneId: 'celestial_spire',
+    need: ['spire_confronted'],
+    set: ['holds_loosed'],
+    speaker: 'celestial_spire.wynn',
+    lines: [
+      "You felt it. When her lens turned, the name held. Three other things didn't.",
+      'A person is held in three places. The hands, the word, the name. The thinning takes the word first and the name last.',
+      'The oldest of each just came loose. The first deed, the first word, the first name kept after its wearer was gone.',
+      'The hands went up the Ascent. The word went to the Span, where Tam lost his. The name went to the great lens.',
+      "They're not hers and they're not mine. Hold them if you can. Every second place makes the name harder to draw on.",
+    ],
+    battle: null,
+    after: [],
+    harvest: null,
     starter: false,
   },
   {
@@ -571,6 +592,7 @@ export const STORY: readonly StoryBeat[] = [
       'Kirei. I keep the count of the counts. Twelve devices; yours is the loudest by some way.',
       "The name is held in a person. It has been for nineteen years. The person is the Champion, and the Champion tells the name to whoever out-holds them. That's the whole of the league and always was.",
       "She can't draw on what's held in two places. Make it three. Go through Veil, Aurelia, me, and then Zeon — and be told.",
+      'Three old holds came loose at the Spire. Hands, a word, a name. Witness them if you can; a record of each makes hers harder.',
     ],
     battle: null,
     after: [],
@@ -626,6 +648,7 @@ export const STORY: readonly StoryBeat[] = [
       "Nothing to remember and nothing remembering. Not evil. Just — the floor. What's under the Held when the Held runs out.",
       "(Sable:) There's something down there. It was here before there was a first morning to be here in. Your device can't file it under anything.",
       "She wasn't a monster. She was a clerk who found a way to feed people and never found where to stop. Neither did I, for twelve years. Write that down too.",
+      "Hands, a word, a name. That's what a holder is made of. She was buying a world that needs none of the three.",
       "Go home when you're done here. Mira wants a noon reading with your name on it.",
     ],
     battle: null,

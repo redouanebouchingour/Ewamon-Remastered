@@ -441,12 +441,12 @@ describe('3D creature bodies (IMPLEMENTATION-NOTES "3D creatures")', () => {
   });
 
   it('no model (none listed, or no descriptor id) keeps the card; heading, pose axis and faint drive the body', async () => {
-    const pool = new BillboardPool({ decoder: fakeDecoder(), models: source(['voltaura']) });
+    const pool = new BillboardPool({ decoder: fakeDecoder(), models: source(['sunjaw']) });
     await pool.bindAtlas(fakeSet('a-001'));
     pool.setModels(true);
     const none = pool.acquire(desc('x', 'a-001', { model: 'unknown' }));
     const plain = pool.acquire(desc('y'));
-    const v = pool.acquire(desc('z', 'a-001', { model: 'voltaura' }));
+    const v = pool.acquire(desc('z', 'a-001', { model: 'sunjaw' }));
     await flush();
     expect(none.hasBody).toBe(false);
     expect(plain.hasBody).toBe(false);

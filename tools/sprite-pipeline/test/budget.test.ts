@@ -181,7 +181,7 @@ describe.skipIf(!existsSync(MANIFEST_PATH))('creatures/ budget (real output)', (
       ]);
       for (const e of report.excluded) expect(e.reason).toBe('alternate-style');
       for (const flag of ['fallback-source', 'missing-side', 'leak', 'empty']) expect(report.counts[flag], flag).toBeUndefined();
-      expect(report.counts.multiframe).toBe(56);
+      expect(report.counts.multiframe).toBe(50);
       expect(report.accepted.map((a) => `${a.species}/${a.flag}`)).toEqual(['malice/coverage']);
     });
 

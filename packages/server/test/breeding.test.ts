@@ -140,7 +140,7 @@ describe('the Daycare', () => {
 
     const leg = await inZone('mirevale', 0, 6);
     const l1 = await grant(leg.acc, 'hyoryu', 60);
-    const l2 = await grant(leg.acc, 'glacinid', 50);
+    const l2 = await grant(leg.acc, 'titanox', 50);
     await api(s, 'POST', '/daycare/leave', leg.acc.access, { id: l1 });
     expect((await api(s, 'POST', '/daycare/leave', leg.acc.access, { id: l2 })).body.daycare).toMatchObject({ refusal: 'legendary', hatches: null });
     leg.j.room.leave();

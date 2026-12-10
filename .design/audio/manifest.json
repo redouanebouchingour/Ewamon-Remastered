@@ -1523,20 +1523,6 @@
     {
       "bus": "sfx",
       "gainDb": 6,
-      "id": "sig_aurora_requiem",
-      "maxConcurrent": 1,
-      "prompt": {
-        "durationSec": 2.2,
-        "instrumental": true,
-        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
-        "seed": 3550192992,
-        "text": "A calm shimmer and cold wind, glassy chimes, a crystal forming, then cracking and shattering."
-      },
-      "variants": 1
-    },
-    {
-      "bus": "sfx",
-      "gainDb": 6,
       "id": "sig_bankai_sever",
       "maxConcurrent": 1,
       "prompt": {
@@ -1545,6 +1531,20 @@
         "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
         "seed": 722551793,
         "text": "A low pressure drone, a blade drawn, a glint, a whoosh, a beat of silence, two razor cuts and an eerie ring."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "sig_chainbreaker",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 2,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2157116984,
+        "text": "Rattling chains straining over a low rumble and a short growl, a metal snap, a fast swing, then a heavy punch with a deep boom and a crunch, and broken chain links falling."
       },
       "variants": 1
     },
@@ -1579,20 +1579,6 @@
     {
       "bus": "sfx",
       "gainDb": 6,
-      "id": "sig_cosmic_pyre",
-      "maxConcurrent": 1,
-      "prompt": {
-        "durationSec": 2,
-        "instrumental": true,
-        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
-        "seed": 2641751256,
-        "text": "Five rising star chimes, gathering fire, a comet whoosh, then a roaring pillar of flame."
-      },
-      "variants": 1
-    },
-    {
-      "bus": "sfx",
-      "gainDb": 6,
       "id": "sig_crimson_lotus_prison",
       "maxConcurrent": 1,
       "prompt": {
@@ -1615,6 +1601,20 @@
         "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
         "seed": 1364871649,
         "text": "A reversed breath and a low rumble, a short demonic growl, a dark falling whoosh, then a heavy metal strike with a deep boom, two blade cuts crossing and an eerie low ring."
+      },
+      "variants": 1
+    },
+    {
+      "bus": "sfx",
+      "gainDb": 6,
+      "id": "sig_fourfold_halo",
+      "maxConcurrent": 1,
+      "prompt": {
+        "durationSec": 2.2,
+        "instrumental": true,
+        "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
+        "seed": 2559939671,
+        "text": "A bright shimmer and four rising bell tones, a phaser rise and a whoosh, then four heavy punches in a steady rhythm, each with a psychic ping, the last with a low boom and a shimmering tail."
       },
       "variants": 1
     },
@@ -1677,14 +1677,14 @@
     {
       "bus": "sfx",
       "gainDb": 6,
-      "id": "sig_sparking_grace",
+      "id": "sig_soulchain",
       "maxConcurrent": 1,
       "prompt": {
-        "durationSec": 1.6,
+        "durationSec": 2.3,
         "instrumental": true,
         "negative": "music, melody, speech, words, voice, crowd, background ambience, room reverb, long echo tail, hiss, hum, clipping, distortion",
-        "seed": 2899286063,
-        "text": "A sparkling rising ribbon, a dancing electric zap, a crackling bloom with a shimmer tail."
+        "seed": 1376103697,
+        "text": "A reversed breath under a low ghostly swell, four dull bell tones, rattling chains and a falling phaser, then a chain snapping taut with a heavy metal hit and a boom, a lock, and a haunted ringing tail."
       },
       "variants": 1
     },

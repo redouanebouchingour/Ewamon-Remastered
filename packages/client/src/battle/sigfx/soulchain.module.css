@@ -1,0 +1,199 @@
+/*
+ * Soulchain (necrion; signatures.ts): clock 3200 ms, keyframe % = ms / 32; impact 1960.
+ * 1100–1660 ghost fire climbs round it, the core in its ribcage burns, its four rings circle it faster and faster ·
+ * 1660 released: the core flares, the rings fly off and four chains whip across the arena (300 ms, staggered so they
+ * land 1870–1960) · 1690 the rings drop round the target, top first · 1960 they land and the chains snap taut, a cyan
+ * flash and shockwave, the rings tighten, ghost fire runs along every chain, a binding circle turns on the ground ·
+ * 2000–2900 soul wisps rise off the target · the chains fade by 2850.
+ */
+
+.flames {
+  opacity: 0;
+  animation: soul-flames 3200ms linear calc(0ms - var(--skip)) both;
+}
+
+.flame {
+  animation: soul-flicker 260ms ease-in-out infinite alternate;
+}
+
+.flames > g:nth-child(2n) .flame {
+  animation-duration: 210ms;
+  animation-delay: -90ms;
+}
+
+.flames > g:nth-child(3n) .flame {
+  animation-duration: 320ms;
+  animation-delay: -150ms;
+}
+
+.core {
+  opacity: 0;
+  animation: soul-core 3200ms linear calc(0ms - var(--skip)) both;
+}
+
+.ringsA {
+  opacity: 0;
+  animation: soul-rings-a 3200ms linear calc(0ms - var(--skip)) both;
+}
+
+.orbit {
+  animation: soul-orbit 3200ms cubic-bezier(0.5, 0, 0.9, 0.4) calc(0ms - var(--skip)) both;
+}
+
+.chain,
+.fire,
+.bind,
+.flash,
+.shock,
+.drop,
+.wisp {
+  opacity: 0;
+}
+
+.chain {
+  animation: soul-chain 3200ms linear calc(var(--d) - var(--skip)) both;
+}
+
+/* the ghost fire runs the chain's length, from the attacker to the target */
+.fire {
+  transform: scaleX(calc((var(--dist) - 80) / 1000));
+  animation: soul-fire 3200ms linear calc(0ms - var(--skip)) both;
+}
+
+.fireDash {
+  animation: soul-dash 300ms linear infinite;
+}
+
+.bind {
+  animation: soul-bind 3200ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(0ms - var(--skip)) both;
+}
+
+.bindDash {
+  animation: soul-bind-dash 700ms linear infinite;
+}
+
+.flash {
+  animation: soul-flash 3200ms cubic-bezier(0.2, 0.8, 0.3, 1) calc(0ms - var(--skip)) both;
+}
+
+.shock {
+  animation: soul-shock 3200ms cubic-bezier(0.1, 0.8, 0.3, 1) calc(0ms - var(--skip)) both;
+}
+
+.drop {
+  animation: soul-drop 3200ms linear calc(var(--d) - var(--skip)) both;
+}
+
+.ringFire {
+  animation: soul-dash 420ms linear infinite;
+}
+
+.wisp {
+  animation: soul-wisp 3200ms ease-out calc(var(--d) - var(--skip)) both;
+}
+
+/* 1100 the fire climbs · held through the charge · dies down as the chains fly */
+@keyframes soul-flames {
+  0%, 34.4% { opacity: 0; }
+  37% { opacity: 1; }
+  51.9% { opacity: 1; }
+  55% { opacity: 0.6; }
+  60%, 100% { opacity: 0; }
+}
+
+@keyframes soul-flicker {
+  from { transform: translateY(4px) scale(0.9, 0.85); }
+  to { transform: translateY(-6px) scale(1.08, 1.15); }
+}
+
+/* the core: a spark at 1100 · swells through the charge · 1660 flares on release · gone by 2050 */
+@keyframes soul-core {
+  0%, 34.4% { opacity: 0; transform: scale(0.1); }
+  36% { opacity: 1; transform: scale(0.4); }
+  50% { opacity: 1; transform: scale(0.85); }
+  51.9% { opacity: 1; transform: scale(1.5); }
+  56% { opacity: 0.8; transform: scale(1); }
+  64%, 100% { opacity: 0; transform: scale(0.6); }
+}
+
+/* the rings appear round it at 1100, circle through the charge, fly off at 1660 */
+@keyframes soul-rings-a {
+  0%, 34.4% { opacity: 0; transform: scale(0.3); }
+  37% { opacity: 1; transform: scale(1); }
+  51.9% { opacity: 1; transform: scale(1); }
+  53.5%, 100% { opacity: 0; transform: scale(1.6); }
+}
+
+@keyframes soul-orbit {
+  0%, 34.4% { transform: rotate(0deg); }
+  51.9% { transform: rotate(900deg); }
+  100% { transform: rotate(1400deg); }
+}
+
+/* the first chain (the others land 30–90 ms sooner): 1660 whips out · 1960 binds · snaps taut · gone by 2850 */
+@keyframes soul-chain {
+  0%, 51.8% { opacity: 0; transform: translateX(60px); }
+  51.875% { opacity: 1; transform: translateX(60px); animation-timing-function: cubic-bezier(0.3, 0.5, 0.5, 1); }
+  61.25% { opacity: 1; transform: translateX(calc(var(--dist) * 1px - 20px)); }
+  62.5% { opacity: 1; transform: translateX(calc(var(--dist) * 1px - 36px)); }
+  63.5% { opacity: 1; transform: translateX(calc(var(--dist) * 1px - 20px)); }
+  84% { opacity: 1; transform: translateX(calc(var(--dist) * 1px - 20px)); }
+  89%, 100% { opacity: 0; transform: translateX(calc(var(--dist) * 1px - 20px)); }
+}
+
+@keyframes soul-fire {
+  0%, 61.25% { opacity: 0; }
+  63% { opacity: 1; }
+  84% { opacity: 1; }
+  89%, 100% { opacity: 0; }
+}
+
+@keyframes soul-dash {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -120; }
+}
+
+@keyframes soul-bind {
+  0%, 61% { opacity: 0; transform: scale(0.4); }
+  63% { opacity: 1; transform: scale(1.05); }
+  65% { opacity: 1; transform: scale(1); }
+  85% { opacity: 1; transform: scale(1); }
+  92%, 100% { opacity: 0; transform: scale(1.1); }
+}
+
+@keyframes soul-bind-dash {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -84; }
+}
+
+@keyframes soul-flash {
+  0%, 61% { opacity: 0; transform: scale(0.2); }
+  62.3% { opacity: 1; transform: scale(1); }
+  66% { opacity: 0.8; transform: scale(1.15); }
+  74%, 100% { opacity: 0; transform: scale(1.4); }
+}
+
+@keyframes soul-shock {
+  0%, 61.2% { opacity: 0; transform: scale(0.2); }
+  61.8% { opacity: 1; }
+  76%, 100% { opacity: 0; transform: scale(2.6); }
+}
+
+/* the bottom ring (the others land 30–90 ms sooner): 1700 falls into view · 1960 lands · tightens · gone by 2880 */
+@keyframes soul-drop {
+  0%, 53% { opacity: 0; transform: translateY(-420px) scale(1.25); }
+  55% { opacity: 1; transform: translateY(-300px) scale(1.25); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.7); }
+  61.25% { opacity: 1; transform: translateY(0) scale(1.25); }
+  62.5% { opacity: 1; transform: translateY(0) scale(1.3, 1.1); }
+  64.5% { opacity: 1; transform: translateY(0) scale(0.86, 0.92); }
+  66% { opacity: 1; transform: translateY(0) scale(0.9); }
+  84% { opacity: 1; transform: translateY(0) scale(0.9); }
+  90%, 100% { opacity: 0; transform: translateY(0) scale(0.6); }
+}
+
+/* the first wisp (the others follow 120 ms apart) rises off the target */
+@keyframes soul-wisp {
+  0%, 62.5% { opacity: 0; transform: translateY(0) scale(0.5); }
+  64.5% { opacity: 0.9; transform: translateY(-20px) scale(1); }
+  78%, 100% { opacity: 0; transform: translateY(-200px) scale(1.2); }
+}

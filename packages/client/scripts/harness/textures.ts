@@ -5,8 +5,8 @@
  *
  * - (a) Mirevale idle after boot;
  * - (b) a scripted wild battle zenryu (the player's) vs raikitsune in Mirevale, then after it and after the grace period;
- * - (c) galvan_route with both legendary statics standing (`badge:circuit`, `champion:zeon:beaten`), the player at
- *   raikitsune, then at voltaura, then back in Mirevale, then after the grace period;
+ * - (c) galvan_route with both legendary statics standing (`badge:circuit`, `champion:zeon:beaten`, `holds_loosed`), the
+ *   player at raikitsune, then at vespera, then back in Mirevale, then after the grace period;
  * - (d) `--cycles` rounds of one evolution sequence (skipped through) + one legendary battle each, then after the
  *   grace period.
  *
@@ -34,7 +34,7 @@ interface Readout {
 }
 
 /** The 8 legendaries and 2 mythicals (all animated): battle i is LEGENDS[i] (the player's) vs LEGENDS[i + 3]. */
-const LEGENDS = ['raikitsune', 'bankaiser', 'galaxion', 'sunjaw', 'glacinid', 'voltaura', 'zenryu', 'voidraxis', 'lumyth', 'noxmyth'];
+const LEGENDS = ['raikitsune', 'bankaiser', 'necrion', 'sunjaw', 'titanox', 'vespera', 'zenryu', 'voidraxis', 'lumyth', 'noxmyth'];
 const CAP = 734_003_200;
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -128,13 +128,13 @@ async function main(): Promise<void> {
       await record('(b) after the battle + grace', await settle(20));
     }
     if (only.includes('c')) {
-      await ev(`(() => { const f = ${H}.world.flags; f.add('badge:circuit'); f.add('champion:zeon:beaten'); return 0; })()`);
+      await ev(`(() => { const f = ${H}.world.flags; f.add('badge:circuit'); f.add('champion:zeon:beaten'); f.add('holds_loosed'); return 0; })()`);
       await ev(`${H}.world.loadZone('galvan_route').then(() => 0)`);
       await record('(c) galvan_route loaded (statics stand)', await settle(60), { billboards: await billboards() });
       await ev(`(() => { ${H}.world.place(-84, 92, 0); return 0; })()`);
       await record('(c) at raikitsune', await settle(40), { billboards: await billboards() });
       await ev(`(() => { ${H}.world.place(92, -44, 0); return 0; })()`);
-      await record('(c) at voltaura', await settle(40), { billboards: await billboards() });
+      await record('(c) at vespera', await settle(40), { billboards: await billboards() });
       await ev(`${H}.world.loadZone('mirevale').then(() => 0)`);
       await record('(c) back in mirevale', await settle(60));
       await graceWait();

@@ -1,46 +1,31 @@
 {
   "rung": {
     "albedo": 80,
-    "normal": 80
+    "normal": 92
   },
   "rungsTried": [
     {
       "albedo": 88,
       "normal": 92,
-      "animTotalBytes": 98419758
+      "animTotalBytes": 87965199
     },
     {
       "albedo": 85,
       "normal": 92,
-      "animTotalBytes": 90690416
+      "animTotalBytes": 81060539
     },
     {
       "albedo": 82,
       "normal": 92,
-      "animTotalBytes": 86003022
+      "animTotalBytes": 76860413
     },
     {
       "albedo": 80,
       "normal": 92,
-      "animTotalBytes": 82874455
-    },
-    {
-      "albedo": 80,
-      "normal": 90,
-      "animTotalBytes": 80722673
-    },
-    {
-      "albedo": 80,
-      "normal": 85,
-      "animTotalBytes": 76592865
-    },
-    {
-      "albedo": 80,
-      "normal": 80,
-      "animTotalBytes": 74075461
+      "animTotalBytes": 74079347
     }
   ],
-  "animTotalBytes": 74075461,
+  "animTotalBytes": 74079347,
   "sides": [
     {
       "species": "abysspark_tenjin",
@@ -89,9 +74,9 @@
       ],
       "bytes": {
         "albedo": 1592418,
-        "normal": 321194,
+        "normal": 501032,
         "emissive": 55472,
-        "total": 1969084
+        "total": 2148922
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -194,9 +179,9 @@
       ],
       "bytes": {
         "albedo": 1604056,
-        "normal": 307092,
+        "normal": 477756,
         "emissive": 64750,
-        "total": 1975898
+        "total": 2146562
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -299,9 +284,9 @@
       ],
       "bytes": {
         "albedo": 855566,
-        "normal": 175598,
+        "normal": 297096,
         "emissive": 30926,
-        "total": 1062090
+        "total": 1183588
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -404,9 +389,9 @@
       ],
       "bytes": {
         "albedo": 898970,
-        "normal": 183418,
+        "normal": 311782,
         "emissive": 33138,
-        "total": 1115526
+        "total": 1243890
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -509,9 +494,9 @@
       ],
       "bytes": {
         "albedo": 344200,
-        "normal": 108132,
+        "normal": 177738,
         "emissive": 710,
-        "total": 453042
+        "total": 522648
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -616,9 +601,9 @@
       ],
       "bytes": {
         "albedo": 681096,
-        "normal": 185818,
+        "normal": 330340,
         "emissive": 1746,
-        "total": 868660
+        "total": 1013182
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -737,9 +722,9 @@
       ],
       "bytes": {
         "albedo": 1033858,
-        "normal": 198942,
+        "normal": 378584,
         "emissive": 5932,
-        "total": 1238732
+        "total": 1418374
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -842,9 +827,9 @@
       ],
       "bytes": {
         "albedo": 1150048,
-        "normal": 213610,
+        "normal": 389532,
         "emissive": 7432,
-        "total": 1371090
+        "total": 1547012
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -947,9 +932,9 @@
       ],
       "bytes": {
         "albedo": 1127428,
-        "normal": 239782,
+        "normal": 432112,
         "emissive": 6210,
-        "total": 1373420
+        "total": 1565750
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1052,9 +1037,9 @@
       ],
       "bytes": {
         "albedo": 1237366,
-        "normal": 252922,
+        "normal": 454964,
         "emissive": 10002,
-        "total": 1500290
+        "total": 1702332
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1157,9 +1142,9 @@
       ],
       "bytes": {
         "albedo": 1074632,
-        "normal": 208588,
+        "normal": 379278,
         "emissive": 15978,
-        "total": 1299198
+        "total": 1469888
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1262,9 +1247,9 @@
       ],
       "bytes": {
         "albedo": 1086752,
-        "normal": 214700,
+        "normal": 389052,
         "emissive": 22892,
-        "total": 1324344
+        "total": 1498696
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1321,264 +1306,6 @@
       ]
     },
     {
-      "species": "galaxion",
-      "side": "back",
-      "source": "back/galaxion(back).gif",
-      "sourceSize": [
-        478,
-        566
-      ],
-      "pages": 36,
-      "staticFrame": 0,
-      "delays": [
-        100
-      ],
-      "loopMs": 3600,
-      "staticBbox": {
-        "x0": 9,
-        "y0": 36,
-        "x1": 467,
-        "y1": 528
-      },
-      "union": {
-        "x0": 3,
-        "y0": 2,
-        "x1": 475,
-        "y1": 556
-      },
-      "master": {
-        "size": 1024,
-        "scaleX": 1.786492,
-        "scaleY": 1.787018,
-        "left": 91,
-        "top": 0,
-        "width": 845,
-        "height": 992,
-        "kernel": "lanczos3"
-      },
-      "cell": 512,
-      "grid": [
-        6,
-        6
-      ],
-      "atlas": [
-        3072,
-        3072
-      ],
-      "bytes": {
-        "albedo": 1347494,
-        "normal": 247884,
-        "emissive": 79570,
-        "total": 1674948
-      },
-      "staticFrameBottom": 470,
-      "frameBottoms": [
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        476,
-        480,
-        484,
-        489,
-        495,
-        491,
-        483,
-        484,
-        486,
-        489,
-        487,
-        479,
-        471,
-        471,
-        471,
-        471,
-        471,
-        471,
-        479,
-        483,
-        484,
-        493,
-        493,
-        484,
-        477,
-        470,
-        471,
-        471
-      ],
-      "emissivePixels": [
-        4188,
-        4240,
-        4135,
-        4254,
-        4007,
-        4461,
-        4017,
-        4205,
-        4223,
-        4489,
-        4398,
-        4713,
-        4000,
-        4062,
-        4060,
-        3646,
-        3842,
-        3617,
-        3944,
-        4075,
-        4145,
-        3960,
-        3848,
-        3703,
-        3715,
-        3729,
-        3587,
-        3551,
-        3830,
-        3993,
-        4040,
-        3917,
-        3801,
-        3883,
-        3842,
-        4079
-      ]
-    },
-    {
-      "species": "galaxion",
-      "side": "front",
-      "source": "front/galaxion(front).gif",
-      "sourceSize": [
-        498,
-        516
-      ],
-      "pages": 36,
-      "staticFrame": 0,
-      "delays": [
-        100
-      ],
-      "loopMs": 3600,
-      "staticBbox": {
-        "x0": 14,
-        "y0": 14,
-        "x1": 484,
-        "y1": 502
-      },
-      "union": {
-        "x0": 9,
-        "y0": 2,
-        "x1": 495,
-        "y1": 502
-      },
-      "master": {
-        "size": 1024,
-        "scaleX": 1.802548,
-        "scaleY": 1.801636,
-        "left": 79,
-        "top": 39,
-        "width": 878,
-        "height": 903,
-        "kernel": "lanczos3"
-      },
-      "cell": 512,
-      "grid": [
-        6,
-        6
-      ],
-      "atlas": [
-        3072,
-        3072
-      ],
-      "bytes": {
-        "albedo": 1473160,
-        "normal": 296118,
-        "emissive": 82988,
-        "total": 1852266
-      },
-      "staticFrameBottom": 470,
-      "frameBottoms": [
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470
-      ],
-      "emissivePixels": [
-        3002,
-        4069,
-        4762,
-        4734,
-        4758,
-        4477,
-        4561,
-        4269,
-        4544,
-        4785,
-        4738,
-        4769,
-        4768,
-        4228,
-        4341,
-        4619,
-        4794,
-        4711,
-        4687,
-        4833,
-        4729,
-        4808,
-        4227,
-        4780,
-        4534,
-        3976,
-        4648,
-        4686,
-        4506,
-        4973,
-        4555,
-        4294,
-        4057,
-        4213,
-        4212,
-        4027
-      ]
-    },
-    {
       "species": "gemknight_tenjin",
       "side": "back",
       "source": "back/gemknight_tenjin(back).webp",
@@ -1625,9 +1352,9 @@
       ],
       "bytes": {
         "albedo": 762516,
-        "normal": 169816,
+        "normal": 286828,
         "emissive": 9330,
-        "total": 941662
+        "total": 1058674
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1730,9 +1457,9 @@
       ],
       "bytes": {
         "albedo": 1116056,
-        "normal": 243310,
+        "normal": 394294,
         "emissive": 13428,
-        "total": 1372794
+        "total": 1523778
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1789,220 +1516,6 @@
       ]
     },
     {
-      "species": "glacinid",
-      "side": "back",
-      "source": "back/glacinid(back).gif",
-      "sourceSize": [
-        256,
-        256
-      ],
-      "pages": 25,
-      "staticFrame": 0,
-      "delays": [
-        100
-      ],
-      "loopMs": 2500,
-      "staticBbox": {
-        "x0": 5,
-        "y0": 20,
-        "x1": 248,
-        "y1": 219
-      },
-      "union": {
-        "x0": 2,
-        "y0": 14,
-        "x1": 248,
-        "y1": 219
-      },
-      "master": {
-        "size": 1024,
-        "scaleX": 3.610656,
-        "scaleY": 3.61,
-        "left": 61,
-        "top": 198,
-        "width": 892,
-        "height": 744,
-        "kernel": "lanczos3"
-      },
-      "cell": 512,
-      "grid": [
-        5,
-        5
-      ],
-      "atlas": [
-        2560,
-        2560
-      ],
-      "bytes": {
-        "albedo": 849154,
-        "normal": 181520,
-        "emissive": 532,
-        "total": 1031206
-      },
-      "staticFrameBottom": 470,
-      "frameBottoms": [
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470
-      ],
-      "emissivePixels": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
-      "species": "glacinid",
-      "side": "front",
-      "source": "front/glacinid(front).gif",
-      "sourceSize": [
-        256,
-        256
-      ],
-      "pages": 25,
-      "staticFrame": 0,
-      "delays": [
-        100
-      ],
-      "loopMs": 2500,
-      "staticBbox": {
-        "x0": 41,
-        "y0": 56,
-        "x1": 234,
-        "y1": 211
-      },
-      "union": {
-        "x0": 40,
-        "y0": 45,
-        "x1": 236,
-        "y1": 211
-      },
-      "master": {
-        "size": 1024,
-        "scaleX": 4.541237,
-        "scaleY": 4.538462,
-        "left": 67,
-        "top": 184,
-        "width": 895,
-        "height": 758,
-        "kernel": "lanczos3"
-      },
-      "cell": 512,
-      "grid": [
-        5,
-        5
-      ],
-      "atlas": [
-        2560,
-        2560
-      ],
-      "bytes": {
-        "albedo": 989738,
-        "normal": 219664,
-        "emissive": 532,
-        "total": 1209934
-      },
-      "staticFrameBottom": 470,
-      "frameBottoms": [
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470
-      ],
-      "emissivePixels": [
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ]
-    },
-    {
       "species": "glimmereen_tenjin",
       "side": "back",
       "source": "back/glimmereen_tenjin(back).webp",
@@ -2049,9 +1562,9 @@
       ],
       "bytes": {
         "albedo": 696184,
-        "normal": 175108,
+        "normal": 286436,
         "emissive": 23248,
-        "total": 894540
+        "total": 1005868
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2154,9 +1667,9 @@
       ],
       "bytes": {
         "albedo": 785520,
-        "normal": 199510,
+        "normal": 324066,
         "emissive": 31216,
-        "total": 1016246
+        "total": 1140802
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2259,9 +1772,9 @@
       ],
       "bytes": {
         "albedo": 1654182,
-        "normal": 344878,
+        "normal": 552954,
         "emissive": 9952,
-        "total": 2009012
+        "total": 2217088
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2364,9 +1877,9 @@
       ],
       "bytes": {
         "albedo": 1670944,
-        "normal": 342050,
+        "normal": 547372,
         "emissive": 13680,
-        "total": 2026674
+        "total": 2231996
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2469,9 +1982,9 @@
       ],
       "bytes": {
         "albedo": 767598,
-        "normal": 142502,
+        "normal": 265972,
         "emissive": 27216,
-        "total": 937316
+        "total": 1060786
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2574,9 +2087,9 @@
       ],
       "bytes": {
         "albedo": 866088,
-        "normal": 155068,
+        "normal": 285420,
         "emissive": 41948,
-        "total": 1063104
+        "total": 1193456
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2679,9 +2192,9 @@
       ],
       "bytes": {
         "albedo": 1549390,
-        "normal": 243024,
+        "normal": 449728,
         "emissive": 96190,
-        "total": 1888604
+        "total": 2095308
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2832,9 +2345,9 @@
       ],
       "bytes": {
         "albedo": 1592336,
-        "normal": 247718,
+        "normal": 459544,
         "emissive": 91538,
-        "total": 1931592
+        "total": 2143418
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2985,9 +2498,9 @@
       ],
       "bytes": {
         "albedo": 1130700,
-        "normal": 200794,
+        "normal": 343360,
         "emissive": 41490,
-        "total": 1372984
+        "total": 1515550
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3090,9 +2603,9 @@
       ],
       "bytes": {
         "albedo": 1263308,
-        "normal": 222904,
+        "normal": 376512,
         "emissive": 38378,
-        "total": 1524590
+        "total": 1678198
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3195,9 +2708,9 @@
       ],
       "bytes": {
         "albedo": 1108284,
-        "normal": 209570,
+        "normal": 373786,
         "emissive": 15834,
-        "total": 1333688
+        "total": 1497904
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3300,9 +2813,9 @@
       ],
       "bytes": {
         "albedo": 1295898,
-        "normal": 245308,
+        "normal": 415742,
         "emissive": 21382,
-        "total": 1562588
+        "total": 1733022
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3405,9 +2918,9 @@
       ],
       "bytes": {
         "albedo": 774948,
-        "normal": 175212,
+        "normal": 303254,
         "emissive": 5224,
-        "total": 955384
+        "total": 1083426
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3510,9 +3023,9 @@
       ],
       "bytes": {
         "albedo": 766710,
-        "normal": 172032,
+        "normal": 294670,
         "emissive": 4188,
-        "total": 942930
+        "total": 1065568
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3615,9 +3128,9 @@
       ],
       "bytes": {
         "albedo": 796208,
-        "normal": 158846,
+        "normal": 268856,
         "emissive": 2016,
-        "total": 957070
+        "total": 1067080
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3720,9 +3233,9 @@
       ],
       "bytes": {
         "albedo": 823184,
-        "normal": 156992,
+        "normal": 261102,
         "emissive": 7438,
-        "total": 987614
+        "total": 1091724
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3825,9 +3338,9 @@
       ],
       "bytes": {
         "albedo": 516268,
-        "normal": 138818,
+        "normal": 237260,
         "emissive": 516,
-        "total": 655602
+        "total": 754044
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3930,9 +3443,9 @@
       ],
       "bytes": {
         "albedo": 630424,
-        "normal": 154566,
+        "normal": 266682,
         "emissive": 872,
-        "total": 785862
+        "total": 897978
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4035,9 +3548,9 @@
       ],
       "bytes": {
         "albedo": 973430,
-        "normal": 217672,
+        "normal": 352854,
         "emissive": 58330,
-        "total": 1249432
+        "total": 1384614
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4140,9 +3653,9 @@
       ],
       "bytes": {
         "albedo": 985836,
-        "normal": 218118,
+        "normal": 357552,
         "emissive": 48090,
-        "total": 1252044
+        "total": 1391478
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4245,9 +3758,9 @@
       ],
       "bytes": {
         "albedo": 1107376,
-        "normal": 202530,
+        "normal": 372556,
         "emissive": 56936,
-        "total": 1366842
+        "total": 1536868
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4350,9 +3863,9 @@
       ],
       "bytes": {
         "albedo": 1089396,
-        "normal": 207014,
+        "normal": 375150,
         "emissive": 59908,
-        "total": 1356318
+        "total": 1524454
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4455,9 +3968,9 @@
       ],
       "bytes": {
         "albedo": 1616094,
-        "normal": 356088,
+        "normal": 567058,
         "emissive": 59272,
-        "total": 2031454
+        "total": 2242424
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4560,9 +4073,9 @@
       ],
       "bytes": {
         "albedo": 1635792,
-        "normal": 355102,
+        "normal": 559398,
         "emissive": 63010,
-        "total": 2053904
+        "total": 2258200
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4665,9 +4178,9 @@
       ],
       "bytes": {
         "albedo": 1176750,
-        "normal": 226444,
+        "normal": 399528,
         "emissive": 63106,
-        "total": 1466300
+        "total": 1639384
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4770,9 +4283,9 @@
       ],
       "bytes": {
         "albedo": 1349638,
-        "normal": 255750,
+        "normal": 439106,
         "emissive": 67562,
-        "total": 1672950
+        "total": 1856306
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4875,9 +4388,9 @@
       ],
       "bytes": {
         "albedo": 1444540,
-        "normal": 290152,
+        "normal": 472376,
         "emissive": 44532,
-        "total": 1779224
+        "total": 1961448
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4980,9 +4493,9 @@
       ],
       "bytes": {
         "albedo": 1532408,
-        "normal": 293630,
+        "normal": 483804,
         "emissive": 48588,
-        "total": 1874626
+        "total": 2064800
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5085,9 +4598,9 @@
       ],
       "bytes": {
         "albedo": 889082,
-        "normal": 213006,
+        "normal": 390462,
         "emissive": 3522,
-        "total": 1105610
+        "total": 1283066
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5190,9 +4703,9 @@
       ],
       "bytes": {
         "albedo": 980420,
-        "normal": 231088,
+        "normal": 431312,
         "emissive": 11728,
-        "total": 1223236
+        "total": 1423460
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5295,9 +4808,9 @@
       ],
       "bytes": {
         "albedo": 724666,
-        "normal": 154000,
+        "normal": 272612,
         "emissive": 588,
-        "total": 879254
+        "total": 997866
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5400,9 +4913,9 @@
       ],
       "bytes": {
         "albedo": 844682,
-        "normal": 180192,
+        "normal": 332520,
         "emissive": 3088,
-        "total": 1027962
+        "total": 1180290
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5459,220 +4972,6 @@
       ]
     },
     {
-      "species": "voltaura",
-      "side": "back",
-      "source": "back/voltaura(back).gif",
-      "sourceSize": [
-        256,
-        256
-      ],
-      "pages": 25,
-      "staticFrame": 0,
-      "delays": [
-        100
-      ],
-      "loopMs": 2500,
-      "staticBbox": {
-        "x0": 29,
-        "y0": 30,
-        "x1": 213,
-        "y1": 226
-      },
-      "union": {
-        "x0": 28,
-        "y0": 25,
-        "x1": 213,
-        "y1": 226
-      },
-      "master": {
-        "size": 1024,
-        "scaleX": 4.47027,
-        "scaleY": 4.472081,
-        "left": 95,
-        "top": 39,
-        "width": 831,
-        "height": 903,
-        "kernel": "lanczos3"
-      },
-      "cell": 512,
-      "grid": [
-        5,
-        5
-      ],
-      "atlas": [
-        2560,
-        2560
-      ],
-      "bytes": {
-        "albedo": 752620,
-        "normal": 168636,
-        "emissive": 31412,
-        "total": 952668
-      },
-      "staticFrameBottom": 470,
-      "frameBottoms": [
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470
-      ],
-      "emissivePixels": [
-        1924,
-        1869,
-        2126,
-        2219,
-        2206,
-        2770,
-        2083,
-        2232,
-        2636,
-        2309,
-        3275,
-        2145,
-        3984,
-        2202,
-        2051,
-        2695,
-        2262,
-        2624,
-        3609,
-        2080,
-        3538,
-        3406,
-        2116,
-        2623,
-        3387
-      ]
-    },
-    {
-      "species": "voltaura",
-      "side": "front",
-      "source": "front/voltaura(front).gif",
-      "sourceSize": [
-        256,
-        256
-      ],
-      "pages": 25,
-      "staticFrame": 0,
-      "delays": [
-        100
-      ],
-      "loopMs": 2500,
-      "staticBbox": {
-        "x0": 42,
-        "y0": 21,
-        "x1": 228,
-        "y1": 236
-      },
-      "union": {
-        "x0": 42,
-        "y0": 19,
-        "x1": 237,
-        "y1": 236
-      },
-      "master": {
-        "size": 1024,
-        "scaleX": 4.080214,
-        "scaleY": 4.078704,
-        "left": 131,
-        "top": 53,
-        "width": 800,
-        "height": 889,
-        "kernel": "lanczos3"
-      },
-      "cell": 512,
-      "grid": [
-        5,
-        5
-      ],
-      "atlas": [
-        2560,
-        2560
-      ],
-      "bytes": {
-        "albedo": 836484,
-        "normal": 186652,
-        "emissive": 40074,
-        "total": 1063210
-      },
-      "staticFrameBottom": 470,
-      "frameBottoms": [
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470,
-        470
-      ],
-      "emissivePixels": [
-        3357,
-        3268,
-        3277,
-        3222,
-        3488,
-        3259,
-        3524,
-        3502,
-        3304,
-        3352,
-        3162,
-        3093,
-        3447,
-        3293,
-        3392,
-        3423,
-        3451,
-        3496,
-        3320,
-        3460,
-        3358,
-        3444,
-        3329,
-        3248,
-        3324
-      ]
-    },
-    {
       "species": "zenryu",
       "side": "back",
       "source": "back/zenryu(back).webp",
@@ -5719,9 +5018,9 @@
       ],
       "bytes": {
         "albedo": 1061646,
-        "normal": 230144,
+        "normal": 388696,
         "emissive": 15046,
-        "total": 1306836
+        "total": 1465388
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5824,9 +5123,9 @@
       ],
       "bytes": {
         "albedo": 1072180,
-        "normal": 219360,
+        "normal": 382766,
         "emissive": 20670,
-        "total": 1312210
+        "total": 1475616
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5929,9 +5228,9 @@
       ],
       "bytes": {
         "albedo": 824500,
-        "normal": 188954,
+        "normal": 321674,
         "emissive": 48984,
-        "total": 1062438
+        "total": 1195158
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -6030,9 +5329,9 @@
       ],
       "bytes": {
         "albedo": 992066,
-        "normal": 225468,
+        "normal": 381282,
         "emissive": 54380,
-        "total": 1271914
+        "total": 1427728
       },
       "staticFrameBottom": 470,
       "frameBottoms": [

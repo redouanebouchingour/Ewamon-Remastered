@@ -1,6 +1,7 @@
 /**
- * §3.2 LEGENDARY_STATICS: exactly 10 rows (the 8 legacy legendaries plus the post-legacy hyoryu and astaroth): roster-coverage.md §7 coordinates/levels with the gates of
- * story-bible.md §7.2 (galaxion `flag:ledger_read` replaces roster's `badge:anvil` placeholder — spec CHANGELOG).
+ * §3.2 LEGENDARY_STATICS: exactly 10 rows (5 legacy legendaries, the post-legacy hyoryu and astaroth, and the trio of Body,
+ * Mind and Soul in the retired Glacinid / Voltaura / Galaxion slots): roster-coverage.md §7 coordinates/levels with the gates of
+ * story-bible.md §7.2. The trio waits behind `flag:holds_loosed` (beat `three_holds`, Act III, before the league).
  * Coordinates are authored inside the playable interior and snapped with nearestWalkable(h, x, z, 8) at validate;
  * `voidraxis` (0, 84) sits exactly on the interior boundary of a story zone and snaps inward.
  */
@@ -10,10 +11,12 @@ import { CRYPT_STATIC_AT, SUNKEN_CRYPT } from './hideouts';
 export const LEGENDARY_STATICS: readonly LegendaryStatic[] = [
   { species: 'raikitsune', level: 30, zoneId: 'galvan_route', x: -84, z: 96, flag: 'leg_raikitsune', when: 'badge:circuit' },
   { species: 'bankaiser', level: 42, zoneId: 'forgewall', x: 52, z: -60, flag: 'leg_bankaiser', when: 'badge:anvil' },
-  { species: 'galaxion', level: 45, zoneId: 'umbral_observatory', x: 0, z: -72, flag: 'leg_galaxion', when: 'flag:ledger_read' },
+  // the trio of Body, Mind and Soul (2026-12-10), shaken loose at the Spire: the name at the great lens, where names are drawn
+  { species: 'necrion', level: 60, zoneId: 'umbral_observatory', x: 0, z: -72, flag: 'leg_necrion', when: 'flag:holds_loosed' },
   { species: 'sunjaw', level: 55, zoneId: 'ash_route', x: 96, z: -88, flag: 'leg_sunjaw', when: 'flag:champion:zeon:beaten' },
-  { species: 'glacinid', level: 55, zoneId: 'ascent_route', x: -96, z: -96, flag: 'leg_glacinid', when: 'flag:champion:zeon:beaten' },
-  { species: 'voltaura', level: 55, zoneId: 'galvan_route', x: 92, z: -40, flag: 'leg_voltaura', when: 'flag:champion:zeon:beaten' },
+  // the hands in the cirque whose steps were cut by hand; the word on the Span, where Tam lost his
+  { species: 'titanox', level: 60, zoneId: 'ascent_route', x: -96, z: -96, flag: 'leg_titanox', when: 'flag:holds_loosed' },
+  { species: 'vespera', level: 60, zoneId: 'galvan_route', x: 92, z: -40, flag: 'leg_vespera', when: 'flag:holds_loosed' },
   { species: 'zenryu', level: 60, zoneId: 'eclipse_shrine', x: 0, z: -80, flag: 'leg_zenryu', when: 'flag:champion:zeon:beaten' },
   { species: 'voidraxis', level: 65, zoneId: 'the_rift', x: 0, z: 84, flag: 'leg_voidraxis', when: 'flag:champion:zeon:beaten' },
   // post-legacy (#138): the frozen terrace at the head of the Ascent, after the title. Not on ascent_route itself: there the
@@ -24,14 +27,14 @@ export const LEGENDARY_STATICS: readonly LegendaryStatic[] = [
   { species: 'astaroth', level: 60, zoneId: 'vesperveil', x: -50, z: 35, flag: 'leg_astaroth', when: 'flag:champion:zeon:beaten', interior: { building: SUNKEN_CRYPT, ...CRYPT_STATIC_AT } },
 ];
 
-/** The 10 non-mythical legendaries (rule 7, hyoryu and astaroth post-legacy); the two mythicals are quest rewards / the battle-pass 50 choice. */
+/** The 10 non-mythical legendaries (rule 7; hyoryu, astaroth and the trio post-legacy); the mythicals are quest rewards / the battle-pass 50 choice. */
 export const LEGENDARY_IDS: readonly string[] = [
   'raikitsune',
   'bankaiser',
-  'galaxion',
+  'necrion',
   'sunjaw',
-  'glacinid',
-  'voltaura',
+  'titanox',
+  'vespera',
   'zenryu',
   'voidraxis',
   'hyoryu',

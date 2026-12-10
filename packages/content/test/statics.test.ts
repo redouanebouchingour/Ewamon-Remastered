@@ -2,8 +2,8 @@
  * §50.4.2 `statics.test.ts` — `LEGENDARY_STATICS` (spine §3.2): each `when` gate resolves (a `badge:` id, or a flag a
  * beat / quest / league row sets); each static (and each raid hotspot) snaps with `nearestWalkable(h, x, z, 8)` — the
  * server's and the client's placement — to a walkable sample inside `playableBounds`, and the two authored on the
- * boundary (`voidraxis` at (0, 84), `raid_ascent_pyrothal` at (0, 104)) snap strictly inward; `galaxion` waits on
- * `flag:ledger_read`; the 9 rows are the 9 non-mythical legendaries, once each.
+ * boundary (`voidraxis` at (0, 84), `raid_ascent_pyrothal` at (0, 104)) snap strictly inward; the trio of Body, Mind
+ * and Soul waits on `flag:holds_loosed`; the 10 rows are the 10 non-mythical legendaries, once each.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -74,8 +74,11 @@ describe('LEGENDARY_STATICS (§3.2)', () => {
     }
   });
 
-  it("galaxion.when === 'flag:ledger_read' (story bible §7.2)", () => {
-    expect(LEGENDARY_STATICS.find((s) => s.species === 'galaxion')!.when).toBe('flag:ledger_read');
+  it("the trio's when === 'flag:holds_loosed', at Lv 60 in the retired trio's slots (story bible §7.2)", () => {
+    for (const [id, zoneId, x, z] of [['titanox', 'ascent_route', -96, -96], ['vespera', 'galvan_route', 92, -40], ['necrion', 'umbral_observatory', 0, -72]] as const) {
+      const s = LEGENDARY_STATICS.find((r) => r.species === id)!;
+      expect([s.when, s.level, s.zoneId, s.x, s.z]).toEqual(['flag:holds_loosed', 60, zoneId, x, z]);
+    }
   });
 
   it('every static snaps to a walkable sample inside the playable interior; voidraxis (0, 84) snaps strictly inward', () => {

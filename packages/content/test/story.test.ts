@@ -16,13 +16,13 @@ import {
 } from '../src/index';
 
 describe('story (§3.5)', () => {
-  it('exactly one starter; every act has a beat; 33 beats in bible order', () => {
+  it('exactly one starter; every act has a beat; 34 beats in bible order', () => {
     expect(STORY.filter((b) => b.starter).map((b) => b.id)).toEqual(['first_witness']);
     for (const act of [1, 2, 3]) expect(STORY.some((b) => b.act === act)).toBe(true);
-    expect(STORY.length).toBe(33);
+    expect(STORY.length).toBe(34);
     expect(STORY.filter((b) => b.act === 1).length).toBe(9);
     expect(STORY.filter((b) => b.act === 2).length).toBe(14);
-    expect(STORY.filter((b) => b.act === 3).length).toBe(10);
+    expect(STORY.filter((b) => b.act === 3).length).toBe(11);
     expect(STORY.filter((b) => b.battle !== null).length).toBe(7);
   });
 

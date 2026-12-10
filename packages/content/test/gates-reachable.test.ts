@@ -134,7 +134,7 @@ describe('the world in play order (M3 progression audit)', () => {
     });
   }
 
-  it('the bible play order holds for the preambles it writes: b6 before Karn, b10 before Zia, b21 before Rell, b24 before Sylvane, b28–b30 before the Wardens', () => {
+  it('the bible play order holds for the preambles it writes: b6 before Karn, b10 before Zia, b21 before Rell, b24 before Sylvane, b28–b31 before the Wardens', () => {
     const w = run('fights');
     const at = (e: string): number => w.log.indexOf(e);
     expect(at('beat:first_harvest')).toBeLessThan(at('beat:forge_gratitude'));
@@ -158,9 +158,11 @@ describe('the world in play order (M3 progression audit)', () => {
       expect(w.flags.has(gate), `${st.species}: ${st.when}`).toBe(true);
       expect(reachable(w.badges).has(st.zoneId), st.species).toBe(true);
     }
-    // bible §7.2: galaxion opens with ledger_read (beat 18) — before the Anvil Badge; the post-title five need the Champion
-    expect(w.log.indexOf('beat:the_ledger')).toBeLessThan(w.log.indexOf('league:iron_gym'));
-    expect(LEGENDARY_STATICS.filter((s) => s.when === `flag:${CHAMPION_FLAG}`).map((s) => s.species).sort()).toEqual(['astaroth', 'glacinid', 'hyoryu', 'sunjaw', 'voidraxis', 'voltaura', 'zenryu']);
+    // bible §7.2: the trio of Body, Mind and Soul opens with holds_loosed (beat three_holds, after the Spire) before the
+    // league's elite; the post-title five need the Champion
+    expect(w.log.indexOf('beat:three_holds')).toBeLessThan(w.log.indexOf('league:veil'));
+    expect(LEGENDARY_STATICS.filter((s) => s.when === 'flag:holds_loosed').map((s) => s.species).sort()).toEqual(['necrion', 'titanox', 'vespera']);
+    expect(LEGENDARY_STATICS.filter((s) => s.when === `flag:${CHAMPION_FLAG}`).map((s) => s.species).sort()).toEqual(['astaroth', 'hyoryu', 'sunjaw', 'voidraxis', 'zenryu']);
   });
 
   it('no zone ever has two eligible beats along either run (bible §5.4)', () => {

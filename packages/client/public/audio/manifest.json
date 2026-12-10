@@ -111,7 +111,7 @@
       "urlFallback": "/audio/ambience/vesper.m4a?v=38fd9649"
     }
   },
-  "builtAt": "2026-10-30T13:05:22.632Z",
+  "builtAt": "2026-12-10T11:14:07.724Z",
   "sfx": {
     "anvil_strike": {
       "bus": "sfx",
@@ -2024,20 +2024,6 @@
       "gainDb": 0,
       "maxConcurrent": 1
     },
-    "sig_aurora_requiem": {
-      "bus": "sfx",
-      "clips": [
-        {
-          "bytes": 19281,
-          "durationSec": 2.196,
-          "hash": "c477489875540065d4c0dae3547bac80ccdabd1fd3d973a456949509a91724ec",
-          "url": "/audio/sfx/sig_aurora_requiem_1.webm?v=c4774898",
-          "urlFallback": "/audio/sfx/sig_aurora_requiem_1.m4a?v=c4774898"
-        }
-      ],
-      "gainDb": 6,
-      "maxConcurrent": 1
-    },
     "sig_bankai_sever": {
       "bus": "sfx",
       "clips": [
@@ -2047,6 +2033,20 @@
           "hash": "4b88bae1119b604690062d75cdabdcf6aa71d1e157a9f8a3b04be5ee64e1f18f",
           "url": "/audio/sfx/sig_bankai_sever_1.webm?v=4b88bae1",
           "urlFallback": "/audio/sfx/sig_bankai_sever_1.m4a?v=4b88bae1"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "sig_chainbreaker": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 17610,
+          "durationSec": 1.997,
+          "hash": "b233de5249164c1f9d975e676b75687d4636d7cfa173d374c863becbaa5100d2",
+          "url": "/audio/sfx/sig_chainbreaker_1.webm?v=b233de52",
+          "urlFallback": "/audio/sfx/sig_chainbreaker_1.m4a?v=b233de52"
         }
       ],
       "gainDb": 6,
@@ -2080,20 +2080,6 @@
       "gainDb": 6,
       "maxConcurrent": 1
     },
-    "sig_cosmic_pyre": {
-      "bus": "sfx",
-      "clips": [
-        {
-          "bytes": 17443,
-          "durationSec": 1.98,
-          "hash": "2dab97a498c460ddbb2dc9a0b5b5183fa0a876322ab3ce0c9086ae3eb8e4c875",
-          "url": "/audio/sfx/sig_cosmic_pyre_1.webm?v=2dab97a4",
-          "urlFallback": "/audio/sfx/sig_cosmic_pyre_1.m4a?v=2dab97a4"
-        }
-      ],
-      "gainDb": 6,
-      "maxConcurrent": 1
-    },
     "sig_crimson_lotus_prison": {
       "bus": "sfx",
       "clips": [
@@ -2117,6 +2103,20 @@
           "hash": "70e7ba31f6e603ac510c9505f11750d616b60dd10e9d732d1181e1c4966687d9",
           "url": "/audio/sfx/sig_demon_lords_descent_1.webm?v=70e7ba31",
           "urlFallback": "/audio/sfx/sig_demon_lords_descent_1.m4a?v=70e7ba31"
+        }
+      ],
+      "gainDb": 6,
+      "maxConcurrent": 1
+    },
+    "sig_fourfold_halo": {
+      "bus": "sfx",
+      "clips": [
+        {
+          "bytes": 19267,
+          "durationSec": 2.199,
+          "hash": "ed4b3a1bb5d44042b7090ad76db13b112be682237047051fd303aa10316953d1",
+          "url": "/audio/sfx/sig_fourfold_halo_1.webm?v=ed4b3a1b",
+          "urlFallback": "/audio/sfx/sig_fourfold_halo_1.m4a?v=ed4b3a1b"
         }
       ],
       "gainDb": 6,
@@ -2178,15 +2178,15 @@
       "gainDb": 6,
       "maxConcurrent": 1
     },
-    "sig_sparking_grace": {
+    "sig_soulchain": {
       "bus": "sfx",
       "clips": [
         {
-          "bytes": 13896,
-          "durationSec": 1.556,
-          "hash": "2c9e9932edbb54423717fbba9d4930c6e3a0a047803b6e6f4612b3eab6d057e3",
-          "url": "/audio/sfx/sig_sparking_grace_1.webm?v=2c9e9932",
-          "urlFallback": "/audio/sfx/sig_sparking_grace_1.m4a?v=2c9e9932"
+          "bytes": 20047,
+          "durationSec": 2.296,
+          "hash": "12639ba60e6472d9842a5f26cfd93e152ceeeec04e0a1ea9084361c8d389c3bd",
+          "url": "/audio/sfx/sig_soulchain_1.webm?v=12639ba6",
+          "urlFallback": "/audio/sfx/sig_soulchain_1.m4a?v=12639ba6"
         }
       ],
       "gainDb": 6,

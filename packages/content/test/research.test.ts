@@ -38,7 +38,7 @@ describe('Dex research tasks', () => {
     expect(ids('lawlander')).toEqual(expect.arrayContaining(['evolvedInto']));
     expect(ids('lawlander')).not.toContain('honorHigh');
     // a legendary: no variant or alpha (never wild), a signature move
-    expect(ids('glacinid')).toEqual(['seen', 'caught', 'defeated', 'signature']);
+    expect(ids('titanox')).toEqual(['seen', 'caught', 'defeated', 'signature']);
     // ravatar: one task per relic form
     for (const f of ['water', 'earth', 'fire', 'air', 'avatar']) expect(ids('ravatar')).toContain(formCounter(f));
   });
@@ -47,7 +47,8 @@ describe('Dex research tasks', () => {
     expect(signatureMovesOf(SPECIES.find((s) => s.id === 'hollowmane')!)).toEqual(['Hollow Crescent']);
     expect(signatureMovesOf(SPECIES.find((s) => s.id === 'hyoryu')!)).toEqual(['Crimson Lotus Prison']);
     expect(signatureMovesOf(SPECIES.find((s) => s.id === 'zenryu')!)).toEqual(['Kamehameha']);
-    expect(signatureMovesOf(SPECIES.find((s) => s.id === 'galaxion')!)).toEqual(['Cosmic Pyre']);
+    expect(signatureMovesOf(SPECIES.find((s) => s.id === 'vespera')!)).toEqual(['Fourfold Halo']);
+    expect(signatureMovesOf(SPECIES.find((s) => s.id === 'necrion')!)).toEqual(['Soulchain']);
     expect(signatureMovesOf(SPECIES.find((s) => s.id === 'bramblecub')!)).toEqual([]);
   });
 

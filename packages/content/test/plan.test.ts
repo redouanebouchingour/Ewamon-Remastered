@@ -119,7 +119,7 @@ describe('R1 zone plan (content)', () => {
     expect(zonePlan('mirevale')).toBe(getZoneSurface('mirevale').plan);
   });
 
-  it('statics and raid hotspots inside a footprint snap ≤ 0.5 m (galvan_route voltaura sits in a boulder)', () => {
+  it('statics and raid hotspots inside a footprint snap ≤ 0.5 m (galvan_route vespera sits in a boulder)', () => {
     const covered: string[] = [];
     for (const s of LEGENDARY_STATICS) {
       const surf = getZoneSurface(s.zoneId);
@@ -131,6 +131,6 @@ describe('R1 zone plan (content)', () => {
       const surf = getZoneSurface(r.zoneId);
       if (!isWalkable(surf.heightfield, r.x, r.z) && surf.plan.solids.some((q) => solidContains(q.shape, Math.round(r.x * 2) / 2, Math.round(r.z * 2) / 2))) covered.push(`${r.zoneId} ${r.id}`);
     }
-    expect(covered).toEqual(['galvan_route voltaura']);
+    expect(covered).toEqual(['galvan_route vespera']);
   });
 });

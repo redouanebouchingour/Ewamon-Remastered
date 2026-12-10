@@ -90,14 +90,27 @@ export function parseSpecies(raw: Record<string, unknown>): Map<string, LegacySp
 
 type RawTeamMember = { species?: unknown } | [unknown, unknown];
 
-function teamSpecies(team: unknown): string[] {
+function teamSpecies(team: unknown, replace: Readonly<Record<string, string>> = {}): string[] {
   if (!Array.isArray(team)) return [];
   const out: string[] = [];
   for (const m of team as RawTeamMember[]) {
     const sp = Array.isArray(m) ? m[0] : m?.species;
-    if (typeof sp === 'string') out.push(sp);
+    if (typeof sp === 'string') out.push(replace[sp] ?? sp);
   }
   return out;
+}
+
+/** `.design/additions/retired.js`: legacy species the game no longer ships, and who took their league slots. */
+export interface Retired {
+  readonly species: readonly string[];
+  readonly teamReplacements: Readonly<Record<string, string>>;
+}
+
+export function loadRetired(legacyDir: string): Retired {
+  const file = path.join(legacyDir, '..', 'additions', 'retired.js');
+  if (!existsSync(file)) return { species: [], teamReplacements: {} };
+  const r = (loadCommonJs(file).EWAMON_RETIRED ?? {}) as { species?: string[]; teamReplacements?: Record<string, string> };
+  return { species: r.species ?? [], teamReplacements: r.teamReplacements ?? {} };
 }
 
 export function loadLegacySpecies(legacyDir: string): Map<string, LegacySpecies> {
@@ -135,11 +148,17 @@ export function loadLegacySpecies(legacyDir: string): Map<string, LegacySpecies>
       raw[key] = { frontSprite: form.frontSprite, backSprite: form.backSprite, sizeScale: base.sizeScale };
     }
   }
+  // retired legacy rows (retired.js) ship no sprites; ewamon.js stays verbatim
+  for (const id of loadRetired(legacyDir).species) {
+    if (!(id in (ewamon.EWAMON_SPECIES as Record<string, unknown>))) throw new Error(`retired: species '${id}' is not a legacy row`);
+    delete raw[id];
+  }
   return parseSpecies(raw);
 }
 
 export async function loadLegacyData(legacyDir: string): Promise<LegacyData> {
   const species = loadLegacySpecies(legacyDir);
+  const { teamReplacements } = loadRetired(legacyDir);
 
   const world = (await import(pathToFileURL(path.join(legacyDir, 'world.js')).href)) as {
     AREAS?: Record<string, { trainers?: Array<{ name?: unknown; team?: unknown }> }>;
@@ -151,15 +170,15 @@ export async function loadLegacyData(legacyDir: string): Promise<LegacyData> {
   const league: LegacyTeam[] = [];
   for (const key of Object.keys(world.GYMS ?? {}).sort()) {
     const g = world.GYMS![key]!;
-    league.push({ id: key, zoneId: typeof g.area === 'string' ? g.area : null, species: teamSpecies(g.team) });
+    league.push({ id: key, zoneId: typeof g.area === 'string' ? g.area : null, species: teamSpecies(g.team, teamReplacements) });
   }
-  for (const e of world.ELITE ?? []) league.push({ id: str(e.id, 'elite'), zoneId: 'solenne', species: teamSpecies(e.team) });
-  if (world.CHAMPION) league.push({ id: str(world.CHAMPION.id, 'champion'), zoneId: 'solenne', species: teamSpecies(world.CHAMPION.team) });
+  for (const e of world.ELITE ?? []) league.push({ id: str(e.id, 'elite'), zoneId: 'solenne', species: teamSpecies(e.team, teamReplacements) });
+  if (world.CHAMPION) league.push({ id: str(world.CHAMPION.id, 'champion'), zoneId: 'solenne', species: teamSpecies(world.CHAMPION.team, teamReplacements) });
 
   const trainers: LegacyTeam[] = [];
   for (const zoneId of Object.keys(world.AREAS ?? {}).sort()) {
     const list = world.AREAS![zoneId]!.trainers ?? [];
-    list.forEach((t, i) => trainers.push({ id: `${zoneId}/${str(t.name, String(i))}`, zoneId, species: teamSpecies(t.team) }));
+    list.forEach((t, i) => trainers.push({ id: `${zoneId}/${str(t.name, String(i))}`, zoneId, species: teamSpecies(t.team, teamReplacements) }));
   }
 
   return { species, league, trainers };

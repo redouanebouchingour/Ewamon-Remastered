@@ -40,9 +40,7 @@ describe('animated dex thumbnails', () => {
       'badlander_majin',
       'bankaiser',
       'clementar_majin',
-      'galaxion',
       'gemknight_tenjin',
-      'glacinid',
       'glimmereen_tenjin',
       'hyoryu_majin',
       'infernomorel_majin',
@@ -59,7 +57,6 @@ describe('animated dex thumbnails', () => {
       'thornback_tenjin',
       'toxshade_majin',
       'voidraxis',
-      'voltaura',
       'zenryu',
       'zenryu_majin',
     ]);
@@ -97,11 +94,11 @@ describe('animated dex thumbnails', () => {
       rerender(<CreatureSprite speciesId="hollowmane" form="rage" size="xxl" animated />);
       expect(container.querySelector('img')!.getAttribute('src')).toBe('/creatures/thumbs/hollowmane_rage_front.webp');
       // the animated file fails: the still
-      rerender(<CreatureSprite speciesId="galaxion" size="xxl" animated />);
+      rerender(<CreatureSprite speciesId="sunjaw" size="xxl" animated />);
       const img = container.querySelector('img')!;
-      expect(img.getAttribute('src')).toBe('/dex-anim/galaxion.webp');
+      expect(img.getAttribute('src')).toBe('/dex-anim/sunjaw.webp');
       fireEvent.error(img);
-      expect(container.querySelector('img')!.getAttribute('src')).toBe('/creatures/thumbs/galaxion_front.webp');
+      expect(container.querySelector('img')!.getAttribute('src')).toBe('/creatures/thumbs/sunjaw_front.webp');
     });
   });
 });

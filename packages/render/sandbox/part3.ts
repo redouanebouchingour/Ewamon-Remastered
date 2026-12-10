@@ -182,7 +182,7 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
 
   if (mode === 'legends') {
     const q = new URLSearchParams(location.search);
-    const list = (q.get('species') ?? 'bankaiser,galaxion,glacinid,lumyth,noxmyth,raikitsune,sunjaw,voidraxis,voltaura,zenryu').split(',').filter((s) => man.sprites[s]);
+    const list = (q.get('species') ?? 'bankaiser,lumyth,necrion,noxmyth,raikitsune,sunjaw,titanox,vespera,voidraxis,zenryu').split(',').filter((s) => man.sprites[s]);
     const t1 = performance.now();
     await bindSpecies(list);
     console.info(`[part3] legends: bound ${list.length} species (static${ANIM_ON ? ' + flipbooks' : ' only'}) in ${(performance.now() - t1).toFixed(0)} ms`, p.sprites.stats());

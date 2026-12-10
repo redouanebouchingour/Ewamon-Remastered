@@ -635,10 +635,10 @@ describe('Majin vs Tenjin seasons', () => {
 
 describe('one roaming legendary per season', () => {
   it('roaming (a route and when it moves) or caught (by whom)', () => {
-    ok(LegendsRes, { season: 1, species: 'voltaura', zoneId: 'mire_route', movesAt: ISO, caught: null, past: [] });
-    const caught = { season: 1, species: 'voltaura', username: 'ash', at: ISO };
-    ok(LegendsRes, { season: 1, species: 'voltaura', zoneId: null, movesAt: null, caught, past: [caught] });
-    bad(LegendsRes, { season: 1, species: 'voltaura', zoneId: null, movesAt: null, caught: { ...caught, season: 0 }, past: [] });
+    ok(LegendsRes, { season: 1, species: 'raikitsune', zoneId: 'mire_route', movesAt: ISO, caught: null, past: [] });
+    const caught = { season: 1, species: 'raikitsune', username: 'ash', at: ISO };
+    ok(LegendsRes, { season: 1, species: 'raikitsune', zoneId: null, movesAt: null, caught, past: [caught] });
+    bad(LegendsRes, { season: 1, species: 'raikitsune', zoneId: null, movesAt: null, caught: { ...caught, season: 0 }, past: [] });
   });
 });
 

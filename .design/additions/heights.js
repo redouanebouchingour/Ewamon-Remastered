@@ -93,7 +93,7 @@ const EWAMON_HEIGHTS = {
   blotkit: 0.4, sumistoat: 1.0, calligrave: 2.0,
 
   // legendaries
-  glacinid: 3.2, galaxion: 3.0, voltaura: 2.0, voidraxis: 4.0, sunjaw: 2.6,
+  titanox: 3.4, vespera: 2.2, necrion: 3.0, voidraxis: 4.0, sunjaw: 2.6,
   raikitsune: 2.2, bankaiser: 3.0, zenryu: 2.6, hyoryu: 3.5, astaroth: 3.2,
 
   // mythicals

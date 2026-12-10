@@ -24,10 +24,10 @@ describe('season legends', () => {
     await db.transaction(async (tx) => {
       const [a, b] = [await mkPlayer(tx, 'legend_a'), await mkPlayer(tx, 'legend_b')];
       expect(await legendRepo.of(tx, 1)).toBeNull();
-      expect(await legendRepo.claim(tx, 1, 'voltaura', a, 'legend_a', at(10))).toBe(true);
-      expect(await legendRepo.claim(tx, 1, 'voltaura', b, 'legend_b', at(11))).toBe(false);
+      expect(await legendRepo.claim(tx, 1, 'raikitsune', a, 'legend_a', at(10))).toBe(true);
+      expect(await legendRepo.claim(tx, 1, 'raikitsune', b, 'legend_b', at(11))).toBe(false);
       expect(await legendRepo.claim(tx, 2, 'sunjaw', b, 'legend_b', at(30))).toBe(true);
-      expect(await legendRepo.of(tx, 1)).toEqual({ season: 1, species: 'voltaura', playerName: 'legend_a', caughtAt: at(10) });
+      expect(await legendRepo.of(tx, 1)).toEqual({ season: 1, species: 'raikitsune', playerName: 'legend_a', caughtAt: at(10) });
       expect((await legendRepo.all(tx)).map((l) => [l.season, l.playerName])).toEqual([
         [2, 'legend_b'],
         [1, 'legend_a'],

@@ -533,7 +533,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
     npcs: [
       npc('galvan_route.lineman', 'Tam Ossory, lineman', -20, 30, 'old_classy_male', ['I do the, the. This.'], {
         when: 'saw_grid_draw',
-        react: [{ when: 'name_held', lines: ["Junction. It's a junction. I said it this morning and I said it again to make sure. Tell Wynn."] }],
+        react: [
+          { when: 'name_held', lines: ["Junction. It's a junction. I said it this morning and I said it again to make sure. Tell Wynn."] },
+          { when: 'holds_loosed', lines: ["Something's sitting on the far pylon. It said a word at me. I knew the word. First one in a year."] },
+        ],
       }),
       npc('galvan_route.span_walker', 'a span-walker', 30, -20, 'casual_male', [
         "Stormchick under the wires by day. Raidori after dark if the storm's up. Don't stand under the third pylon in rain.",
@@ -567,7 +570,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     storyRole: {
       1: null,
       2: 'The lineman who cannot name his trade; the first person the player watches forgetting.',
-      3: 'Raikitsune at the struck pylon (badge gate); Voltaura in the storm\'s eye after the title (§7).',
+      3: 'Raikitsune at the struck pylon (badge gate); Vespera, the first word, on the Span after the Spire (§7).',
     },
     harvestState: 'thinning',
   },
@@ -1000,8 +1003,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
         react: [{ when: 'act3_started', lines: ["Thirty days, the Comptroller says. To make the world not need remembering. I came up here for that and it's the loneliest thing there is."] }],
       }),
       npc('ascent_route.cirque_watcher', 'a cirque-watcher', -70, -70, 'kimono_male', [
-        "There was a winter once that didn't end. One winter. It's in the cirque still, a memory of cold that never spent itself.",
-      ]),
+        'Every step on this climb was cut by hand. Nobody wrote down whose. The cirque is where the cutting started.',
+      ], {
+        react: [{ when: 'holds_loosed', lines: ['Something big sits in the cirque now. When a climber drops a stone, it puts it back where it was cut from.'] }],
+      }),
     ],
     trainers: [
       doubles(tr('ascent_route.tamer', 'Dragon-Tamer Vir', -20, 40, 'knight_golden_male', [['scalewisp', 38], ['budwing', 39]], ['Few climb this high. Fewer descend.'], 2600)),
@@ -1014,17 +1019,17 @@ const BASE_ZONES: readonly ZoneDef[] = [
         'This is what a place looks like when it has always been nearly forgotten and is at peace with it.',
         'It is not the same as a settled Seam. Learn the difference by standing in both.',
       ]),
-      lo('lore_ascent_cirque', -86, -86, 'The Winter That Stayed', [
-        'One winter did not end. The Held could not decide it had, and so a memory of endless cold precipitated here and has never thawed.',
-        'Singular. Nil tenure. The Office has assayed it and gone home.',
-        'It answers Champions. Become one.',
+      lo('lore_ascent_cirque', -86, -86, 'What the Hands Cut', [
+        'The steps of the Ascent were cut by hand before anyone had a word for cutting. The hands are remembered. The names are not.',
+        'Singular. Nil tenure. The Office has never drawn on a deed; there is no column for one.',
+        'It answers whoever saw the name held. Be there when it is.',
       ]),
     ],
     warps: [],
     shop: null,
     healer: false,
     gym: null,
-    storyRole: { 1: null, 2: null, 3: 'The climb; Glacinid in the frozen cirque after the title (§7).' },
+    storyRole: { 1: null, 2: null, 3: 'The climb; Titanox, the first deed, in the cirque after the Spire (§7).' },
     harvestState: 'intact',
   },
 
@@ -1158,7 +1163,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
     npcs: [
       npc('umbral_observatory.bursar_quill', 'Bursar Elias Quill', 0, 40, 'suit_male', ["I write the draw before the purchase, so I can't forget to."], {
         when: 'observatory_open',
-        react: [{ when: 'spire_confronted', lines: ["She's gone up. I told her the name was held. She said 'held by whom' and I didn't know. I write the book; I don't read the Wardens'."] }],
+        react: [
+          { when: 'holds_loosed', lines: ["There's something at the great lens. It isn't in any column. I've checked every column twice."] },
+          { when: 'spire_confronted', lines: ["She's gone up. I told her the name was held. She said 'held by whom' and I didn't know. I write the book; I don't read the Wardens'."] },
+        ],
       }),
       npc('umbral_observatory.comptroller_varn', 'Comptroller Odile Varn', 0, -50, 'old_classy_female', ['Show me the column where that was wrong.'], {
         when: 'saw_holding',
@@ -1198,7 +1206,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     storyRole: {
       1: null,
       2: "The holding, the ledger, Sable's turn, the escort out.",
-      3: 'Galaxion at the great lens (gate flag:ledger_read, §7).',
+      3: 'Necrion, the first name kept, at the great lens after the Spire (gate flag:holds_loosed, §7).',
     },
     harvestState: 'harvested',
   },

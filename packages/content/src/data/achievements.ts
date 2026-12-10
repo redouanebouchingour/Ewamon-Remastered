@@ -22,10 +22,10 @@ const one = (id: string, label: string, objective: QuestObjective): QuestDef['ob
 const STATIC_FLAGS: readonly (readonly [string, string])[] = [
   ['leg_raikitsune', 'Raikitsune'],
   ['leg_bankaiser', 'Bankaiser'],
-  ['leg_galaxion', 'Galaxion'],
+  ['leg_necrion', 'Necrion'],
   ['leg_sunjaw', 'Sunjaw'],
-  ['leg_glacinid', 'Glacinid'],
-  ['leg_voltaura', 'Voltaura'],
+  ['leg_titanox', 'Titanox'],
+  ['leg_vespera', 'Vespera'],
   ['leg_zenryu', 'Zenryu'],
   ['leg_voidraxis', 'Voidraxis'],
   ['leg_hyoryu', 'Hyoryu'],

@@ -8,7 +8,8 @@
 import { fnv1a32 } from '@ewa/core';
 
 /** The season's roamer, in turn (season 1 the first). */
-export const ROAMERS: readonly string[] = Object.freeze(['voltaura', 'sunjaw', 'glacinid']);
+// raikitsune and hyoryu took the retired Voltaura's and Glacinid's turns (2026-12-10): the trio stays singular
+export const ROAMERS: readonly string[] = Object.freeze(['raikitsune', 'sunjaw', 'hyoryu']);
 export const ROAMER_LEVEL = 50;
 /** How long it stays on one route. */
 export const ROAM_PERIOD_MS = 30 * 60_000;

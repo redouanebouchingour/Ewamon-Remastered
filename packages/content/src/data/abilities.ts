@@ -44,6 +44,15 @@ export const ABILITIES: readonly AbilityDef[] = [
     hooks: [{ kind: 'modifyAttack', when: 'statused', mul: 1.5 }],
   },
   {
+    id: 'Halo Sight',
+    name: 'Halo Sight',
+    description: 'On entering battle, lowers the foe\'s Defense by one stage. Super-effective moves deal 25% more damage.',
+    hooks: [
+      { kind: 'onSwitchIn', lowerFoe: { stat: 'def', stages: 1 } },
+      { kind: 'modifyDamage', side: 'attacker', when: 'superEffective', mul: 1.25 },
+    ],
+  },
+  {
     id: 'Hustle',
     name: 'Hustle',
     description: 'Boosts Attack by 50% but lowers the accuracy of damaging moves by 20%.',
@@ -81,6 +90,15 @@ export const ABILITIES: readonly AbilityDef[] = [
     name: 'Keen Eye',
     description: 'Its accuracy cannot be lowered.',
     hooks: [{ kind: 'stageLowerImmunity', stats: ['acc'] }],
+  },
+  {
+    id: 'Last Name',
+    name: 'Last Name',
+    description: 'Super-effective moves deal 40% less damage to it. Restores a third of its max HP when it switches out.',
+    hooks: [
+      { kind: 'modifyDamage', side: 'defender', when: 'superEffective', mul: 0.6 },
+      { kind: 'onSwitchOut', action: 'healFraction', fraction: 0.3333 },
+    ],
   },
   {
     id: 'Levitate',
@@ -175,6 +193,15 @@ export const ABILITIES: readonly AbilityDef[] = [
     name: 'Thick Fat',
     description: 'Reduces damage from Fire and Ice moves',
     hooks: [{ kind: 'modifyDamage', side: 'defender', moveTypes: ['Fire', 'Ice'], mul: 0.5 }],
+  },
+  {
+    id: 'Unchained',
+    name: 'Unchained',
+    description: 'Other creatures cannot lower its Attack, Defense or Speed. It cannot be paralyzed, frozen or put to sleep.',
+    hooks: [
+      { kind: 'stageLowerImmunity', stats: ['atk', 'def', 'spd'] },
+      { kind: 'statusImmunity', statuses: ['paralyze', 'freeze', 'sleep'] },
+    ],
   },
   {
     id: 'Void Sovereign',

@@ -450,19 +450,19 @@ describe('creature textures: the world views lease the side they show and releas
     // statics: the front's static atlas while it stands; its flipbook only while the player is near
     const statics = new LegendaryViews({ ...common, descriptor: (sp, key) => ({ id: key } as never) });
     const live = (): string[] => leases.slice(2).filter((l) => !l.released).map((l) => `${l.sp}:${l.side}:${l.part ?? 'all'}`).sort();
-    statics.sync('galvan_route', new Set(['badge:circuit', 'champion:zeon:beaten']));
+    statics.sync('galvan_route', new Set(['badge:circuit', 'champion:zeon:beaten', 'holds_loosed']));
     // no viewer yet: both count as near
-    expect(live()).toEqual(['raikitsune:front:flipbook', 'raikitsune:front:still', 'voltaura:front:flipbook', 'voltaura:front:still']);
-    statics.setViewer(-84, 92);                                // beside raikitsune, ~150 m from voltaura
-    expect(live()).toEqual(['raikitsune:front:flipbook', 'raikitsune:front:still', 'voltaura:front:still']);
-    expect(statics.playing('raikitsune') && !statics.playing('voltaura')).toBe(true);
+    expect(live()).toEqual(['raikitsune:front:flipbook', 'raikitsune:front:still', 'vespera:front:flipbook', 'vespera:front:still']);
+    statics.setViewer(-84, 92);                                // beside raikitsune, ~150 m from vespera
+    expect(live()).toEqual(['raikitsune:front:flipbook', 'raikitsune:front:still', 'vespera:front:still']);
+    expect(statics.playing('raikitsune') && !statics.playing('vespera')).toBe(true);
     statics.setViewer(-84, 92 + STATIC_FLIPBOOK_NEAR_M + 4);  // between NEAR and FAR: raikitsune keeps playing (hysteresis)
     expect(statics.playing('raikitsune')).toBe(true);
     statics.setViewer(-84, 92 + STATIC_FLIPBOOK_FAR_M + 8);
     expect(statics.playing('raikitsune')).toBe(false);
-    statics.setViewer(92, -44);                                // at voltaura
-    expect(live()).toEqual(['raikitsune:front:still', 'voltaura:front:flipbook', 'voltaura:front:still']);
-    statics.sync('galvan_route', new Set(['badge:circuit', 'champion:zeon:beaten', 'leg_voltaura']));   // caught
+    statics.setViewer(92, -44);                                // at vespera
+    expect(live()).toEqual(['raikitsune:front:still', 'vespera:front:flipbook', 'vespera:front:still']);
+    statics.sync('galvan_route', new Set(['badge:circuit', 'champion:zeon:beaten', 'holds_loosed', 'leg_vespera']));   // caught
     expect(live()).toEqual(['raikitsune:front:still']);
     statics.clear();
     expect(leases.every((l) => l.released)).toBe(true);

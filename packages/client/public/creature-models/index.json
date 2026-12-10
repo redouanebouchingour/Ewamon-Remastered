@@ -303,11 +303,6 @@
       "bytes": 224208,
       "rig": true
     },
-    "galaxion": {
-      "url": "galaxion.rig.glb",
-      "bytes": 240540,
-      "rig": true
-    },
     "galeforth": {
       "url": "galeforth.rig.glb",
       "bytes": 185068,
@@ -336,11 +331,6 @@
     "glacifang": {
       "url": "glacifang.rig.glb",
       "bytes": 196156,
-      "rig": true
-    },
-    "glacinid": {
-      "url": "glacinid.rig.glb",
-      "bytes": 256492,
       "rig": true
     },
     "glimfin": {
@@ -961,11 +951,6 @@
     "voidraxis": {
       "url": "voidraxis.rig.glb",
       "bytes": 240924,
-      "rig": true
-    },
-    "voltaura": {
-      "url": "voltaura.rig.glb",
-      "bytes": 184552,
       "rig": true
     },
     "voltide": {

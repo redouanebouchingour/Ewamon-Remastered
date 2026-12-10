@@ -1,5 +1,5 @@
 // Moves added after the legacy migration, in the legacy `MOVES` row shape (power, type, pp, effect, accuracy). An addition
-// may also set `effectChance`, `contact`, `typeFromForm`, `effectOnlyBaseForm` and `description` (core MoveDef).
+// may also set `effectChance`, `contact`, `typeFromForm`, `effectOnlyBaseForm`, `hits`, `pierceDef` and `description` (core MoveDef).
 //
 // `.design/legacy/ewamon.js` stays a verbatim copy of the old game (core's fuzz reads only it). The content generator
 // (`packages/content/scripts/migrate-legacy.ts`) merges these rows into the legacy moves; `moves.ts` is sorted by id,
@@ -13,9 +13,6 @@ const EWAMON_MOVE_ADDITIONS = {
   "Hollow Crescent": { power: 110, type: "Ghost", pp: 5, effect: "crit", accuracy: 95 },
   // castlemaw's Rage Form signature move: in Rage Form, Flash Cannon becomes this. Learned by no species.
   "Vendetta Volley": { power: 110, type: "Steel", pp: 5, effect: "burn", accuracy: 90 },
-  // glacinid's signature move (a default move, patches.js): the frost dragon draws an aurora across a calm winter sky
-  // and seals the foe in ice. Learned by glacinid only.
-  "Aurora Requiem": { power: 130, type: "Ice", pp: 5, effect: "freeze", accuracy: 90 },
   // hyoryu's signature move (pinned as its newest learnable move): ice petals open across the sky around the foe and
   // close into a crimson lotus of ice. Dragon, so it keeps its STAB in the Dragon/Dark Majin form. Learned by hyoryu only.
   "Crimson Lotus Prison": { power: 120, type: "Dragon", pp: 5, effect: "freeze", accuracy: 90 },
@@ -36,6 +33,17 @@ const EWAMON_MOVE_ADDITIONS = {
   // kelvyre's signature move (pinned as its newest learnable move): the seam down its body splits open and it fires a
   // beam of absolute cold wrapped in white flame. Ice, but the shock of both can burn. Learned by kelvyre only.
   "Thermal Shock": { power: 120, type: "Ice", pp: 5, effect: "burn", accuracy: 90, contact: false },
+  // The legendary trio's signature moves (2026-12-10), each pinned as its owner's newest learnable move and learned by
+  // that owner only (client battle/signatures.ts).
+  // titanox: the broken shackles on its wrists come down on the foe. Ignores the target's raised Defense (`pierceDef`)
+  // and always lowers it.
+  "Chainbreaker": { power: 140, type: "Fighting", pp: 5, effect: "lower_def", accuracy: 100, effectChance: 100, pierceDef: true },
+  // vespera: four halos open around the foe and a hand strikes through each in turn. Four hits of 35 (`hits`), each with
+  // its own critical-hit roll; never misses.
+  "Fourfold Halo": { power: 35, type: "Psychic", pp: 5, effect: null, accuracy: null, contact: false, hits: 4 },
+  // necrion: four gold rings drop around the foe and chain it to the battle. It cannot switch out or flee and loses 1/8
+  // of its HP each turn for 4 to 5 turns.
+  "Soulchain": { power: 120, type: "Ghost", pp: 5, effect: "trap", accuracy: 100, effectChance: 100, contact: false },
 };
 
 module.exports = { EWAMON_MOVE_ADDITIONS };

@@ -3047,3 +3047,17 @@ the second isolated client (the component over the landing page: the foe and own
   knows, and `ach_original_party` simply waits for a visit with all four in.
 - The Ewadex entry shows an "OG 2022" chip (gold outline, `data-testid=dex-og`) on the twelve 2022 originals (content
   `isOg2022`).
+
+## The legendary trio's signatures (2026-12-10)
+
+- Three new cinematics replace the retired Aurora / Grace / Pyre (`sigfx/Chains.tsx`, `Halo.tsx`, `Soulchain.tsx`):
+  Chainbreaker (3000 ms, impact 1840: the shackles strain and snap, a fist of force crosses `k.line` and shatters a hex
+  ward, the Defense it ignores), Fourfold Halo (3200 ms, four halos open around the target and a hand punches through
+  each at 1760 / 1980 / 2200 / 2420, matching `MULTI_HIT_GAP_MS` 220), Soulchain (3200 ms, impact 1960: four chains run
+  to the target carrying cyan ghost fire, four rings drop and tighten).
+- An objectBoundingBox filter on a horizontal `<line>` renders nothing (its box has zero height): Soulchain's fire is
+  two unfiltered dashed strokes instead.
+- Audio `sig_chainbreaker_1`, `sig_fourfold_halo_1`, `sig_soulchain_1` (CC0 premixes from already-approved files,
+  onsets on the impacts). Move styles: Chainbreaker and Fourfold Halo `punch`, Soulchain `beam`.
+- The trio ship as stills (no flipbooks) and without 3D models: a species with no model falls back to the 2D
+  billboard. The three retired models are gone from `public/creature-models`.

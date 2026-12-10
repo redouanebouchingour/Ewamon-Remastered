@@ -1,5 +1,8 @@
 # The Three Measures: the main legendary trio (concept, 2026-12-09)
 
+Superseded 2026-12-10: the user chose their own trio, Titanox, Vespera and Necrion (Body, Mind and Soul), now in
+the game (`../body-mind-soul/README.md`, story bible §2.10). Nothing below is planned any more.
+
 Status: concept art only. Nothing in content, the atlases or the story yet. Base forms first; the forms come once
 the base designs are approved.
 

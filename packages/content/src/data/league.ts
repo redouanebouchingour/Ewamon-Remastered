@@ -214,7 +214,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
       halfHp: "Half the sky has spoken for you. The judgement isn't finished.",
       lastStand: "The shrine's last word. Hear it before you answer.",
     },
-    team: [m('serpyre', 39, 'Drake Fang'), m('budwing', 40, 'Skybud'), m('bloomdrake', 42, 'Canopymaw'), m('glacinid', 44, 'Rimefang'), m('pyrothal', 46, 'Solwyrm')],
+    team: [m('serpyre', 39, 'Drake Fang'), m('budwing', 40, 'Skybud'), m('bloomdrake', 42, 'Canopymaw'), m('blizzraak', 44, 'Rimefang'), m('pyrothal', 46, 'Solwyrm')],
     reward: 4000,
     setsFlags: [],
   },
@@ -257,7 +257,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
       halfHp: 'Half my count, spent. I am recounting you instead.',
       lastStand: 'The last of my count. Make it a number worth keeping.',
     },
-    team: [m('glimmereen', 48, 'Lightmote'), m('cirrileap', 49, 'Skyleap'), m('starwhim', 50, 'Wishfall'), m('gemknight', 51, 'Prismguard'), m('voltaura', 54, 'Voltaura')],
+    team: [m('glimmereen', 48, 'Lightmote'), m('cirrileap', 49, 'Skyleap'), m('starwhim', 50, 'Wishfall'), m('gemknight', 51, 'Prismguard'), m('stellaria', 54, 'Starbloom')],
     reward: 7000,
     setsFlags: ['elite:aurelia:beaten'],
     bands: ['tenjin'],
@@ -278,7 +278,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
       halfHp: 'Loud, yes. Half my record agrees. Now be true for the other half.',
       lastStand: 'The last count. Read it, and let it read you.',
     },
-    team: [m('nebucloak', 48, 'Duskveil'), m('auroracle', 49, 'Foreseer'), m('archonosis', 51, 'Mindarch'), m('mismagmen', 52, 'Echoeye'), m('galaxion', 55, 'Galaxion')],
+    team: [m('nebucloak', 48, 'Duskveil'), m('auroracle', 49, 'Foreseer'), m('archonosis', 51, 'Mindarch'), m('mismagmen', 52, 'Echoeye'), m('hollowolf', 55, 'Farsight')],
     reward: 8000,
     setsFlags: ['elite:kirei:beaten'],
   },
@@ -333,8 +333,8 @@ export const BADGES: readonly BadgeDef[] = [
  *   harbourmaster *and* gym; b9 needs its flag), b10 `grid_numbers` ("…then come back and beat me"), b13
  *   `the_seam` ("Beat me at the gym…"; already first by §30.4.8 step 1, gated for symmetry), b15 `grove_gone`
  *   (Nyx's `pre` — "They're reading again" — follows it; b16 needs its flag), b21 `the_requisition` (Rell's gate
- *   stand precedes the Anvil Badge in the bible's play order; §7.2 galaxion row), b24 `star_counts` ("Come and be
- *   judged."), and b30 `wardens_charge` ("Go through Veil, Aurelia, me, and then Zeon — and be told.") for the three
+ *   stand precedes the Anvil Badge in the bible's play order), b24 `star_counts` ("Come and be
+ *   judged."), and b31 `wardens_charge` ("Go through Veil, Aurelia, me, and then Zeon — and be told.") for the three
  *   Wardens and the Champion (§4.6.2: the Spire precedes the title).
  */
 export const LEAGUE_STORY_GATES: Readonly<Record<string, string>> = {
@@ -370,8 +370,10 @@ export function leagueRematchFlag(leagueId: string): string {
 
 /**
  * One rematch per league trainer: the same type flavour at Lv 65–75 — originals evolved, a few new faces of the
- * trainer's type, the ace last. A legendary appears only where the original team carries that legendary (Sylvane's
- * glacinid, the Wardens' bankaiser / voltaura / galaxion, Zeon's zenryu). Lines are new writing in each voice.
+ * trainer's type, the ace last. A legendary appears only where the original team carries that legendary (Veil's
+ * bankaiser, Zeon's zenryu). Sylvane's glacinid and the Wardens' voltaura / galaxion went with the old trio
+ * (2026-12-10): blizzraak / mesadrake, stellaria and hollowolf hold their slots; the new trio is on no team. Lines
+ * are new writing in each voice.
  */
 export const LEAGUE_REMATCH: readonly LeagueRematch[] = [
   {
@@ -425,7 +427,7 @@ export const LEAGUE_REMATCH: readonly LeagueRematch[] = [
   },
   {
     leagueId: 'draco_gym',
-    team: [m('rexaloft', 68, 'Skybud'), m('abyssrake', 69, 'Deepcoil'), m('florasage', 70, 'Canopymaw'), m('blizzraak', 70, 'Frostmaw'), m('pyrothal', 72, 'Solwyrm'), m('glacinid', 73, 'Rimefang')],
+    team: [m('rexaloft', 68, 'Skybud'), m('abyssrake', 69, 'Deepcoil'), m('florasage', 70, 'Canopymaw'), m('blizzraak', 70, 'Frostmaw'), m('pyrothal', 72, 'Solwyrm'), m('mesadrake', 73, 'Rimefang')],
     pre: ['The shrine judged you once and named you holder. Now the sky wants to judge a Champion. Come.'],
     post: ['The sky answered you again. It does not tire of it. Neither do I.'],
     reward: 6000,
@@ -439,14 +441,14 @@ export const LEAGUE_REMATCH: readonly LeagueRematch[] = [
   },
   {
     leagueId: 'aurelia',
-    team: [m('glimmereen', 70, 'Lightmote'), m('cirrileap', 70, 'Skyleap'), m('starwhim', 71, 'Wishfall'), m('gemknight', 71, 'Prismguard'), m('velvetomb', 72, 'Duskbloom'), m('voltaura', 74, 'Voltaura')],
+    team: [m('glimmereen', 70, 'Lightmote'), m('cirrileap', 70, 'Skyleap'), m('starwhim', 71, 'Wishfall'), m('gemknight', 71, 'Prismguard'), m('velvetomb', 72, 'Duskbloom'), m('stellaria', 74, 'Starbloom')],
     pre: ['I recounted. Your number went up. Mine did too. Let us add them together.'],
     post: ['Counted, whole, again. The second book has room for tomorrow.'],
     reward: 10500,
   },
   {
     leagueId: 'kirei',
-    team: [m('auroracle', 70, 'Foreseer'), m('starwhim', 70, 'Dreamcount'), m('mismagmen', 71, 'Echoeye'), m('archonosis', 72, 'Mindarch'), m('galaxion', 75, 'Galaxion')],
+    team: [m('auroracle', 70, 'Foreseer'), m('starwhim', 70, 'Dreamcount'), m('mismagmen', 71, 'Echoeye'), m('archonosis', 72, 'Mindarch'), m('hollowolf', 75, 'Farsight')],
     pre: ['Still the loudest of the twelve. Let us find out if it is still the truest.'],
     post: ['True, again. Loud and true. I will be here to read it tomorrow.'],
     reward: 12000,

@@ -1,19 +1,19 @@
 /** The effect layer of each signature cinematic (signatures.ts `fx`). */
 import type { ReactElement } from 'react';
 import type { SignatureFx } from '../signatures';
-import { AuroraFx } from './Aurora';
 import { BankaiFx } from './Bankai';
+import { ChainsFx } from './Chains';
 import { ConvergenceFx } from './Convergence';
 import { CrescentFx } from './Crescent';
 import { DescentFx } from './Descent';
 import { DevourFx } from './Devour';
 import { FoxfireFx } from './Foxfire';
-import { GraceFx } from './Grace';
+import { HaloFx } from './Halo';
 import { KamehamehaFx } from './Kamehameha';
 import { LotusFx } from './Lotus';
 import { MiracleFx } from './Miracle';
-import { PyreFx } from './Pyre';
 import { RiftFx } from './Rift';
+import { SoulchainFx } from './Soulchain';
 import { SunbreakerFx } from './Sunbreaker';
 import { ThermalFx } from './Thermal';
 import { VolleyFx } from './Volley';
@@ -22,8 +22,8 @@ import type { FxProps } from './kit';
 export const SIG_FX: Readonly<Record<SignatureFx, (p: FxProps) => ReactElement>> = {
   crescent: CrescentFx,
   volley: VolleyFx,
-  pyre: PyreFx,
-  grace: GraceFx,
+  chains: ChainsFx,
+  halo: HaloFx,
   sunbreaker: SunbreakerFx,
   foxfire: FoxfireFx,
   kamehameha: KamehamehaFx,
@@ -31,7 +31,7 @@ export const SIG_FX: Readonly<Record<SignatureFx, (p: FxProps) => ReactElement>>
   devour: DevourFx,
   bankai: BankaiFx,
   rift: RiftFx,
-  aurora: AuroraFx,
+  soulchain: SoulchainFx,
   lotus: LotusFx,
   convergence: ConvergenceFx,
   descent: DescentFx,

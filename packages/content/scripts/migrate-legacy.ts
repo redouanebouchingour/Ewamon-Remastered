@@ -54,6 +54,7 @@ const MOVE_ADDITIONS_FILE = resolve(HERE, '../../../.design/additions/moves.js')
 const PATCHES_FILE = resolve(HERE, '../../../.design/additions/patches.js');
 const ABILITY_ADDITIONS_FILE = resolve(HERE, '../../../.design/additions/abilities.js');
 const HEIGHTS_FILE = resolve(HERE, '../../../.design/additions/heights.js');
+const RETIRED_FILE = resolve(HERE, '../../../.design/additions/retired.js');
 const OUT_DIR = resolve(HERE, '../src/data');
 
 // ─── legacy shapes ──────────────────────────────────────────────────────────
@@ -186,7 +187,21 @@ function loadLegacy(): LegacyModule {
     abilities[id] = { name: a.name, desc: a.desc };
     ADDED_ABILITY_HOOKS.set(id, a.hooks);
   }
-  return { ...legacy, EWAMON_SPECIES: { ...species, ...additions }, MOVES: { ...legacy.MOVES, ...moveAdditions }, ABILITIES: abilities };
+  // legacy rows the game no longer ships (.design/additions/retired.js): dropped after the merge, ewamon.js stays verbatim
+  const ret: { exports: { EWAMON_RETIRED?: { species?: string[]; moves?: string[] } } } = { exports: {} };
+  (new Function('module', 'exports', readFileSync(RETIRED_FILE, 'utf8')) as (m: typeof ret, e: unknown) => void)(ret, ret.exports);
+  const allSpecies: Record<string, LegacySpecies> = { ...species, ...additions };
+  const allMoves: Record<string, LegacyMove> = { ...legacy.MOVES, ...moveAdditions };
+  for (const id of ret.exports.EWAMON_RETIRED?.species ?? []) {
+    if (!(id in legacy.EWAMON_SPECIES)) throw new Error(`retired: species '${id}' is not a legacy row`);
+    if (id in additions || id in (addPatches.exports.EWAMON_SPECIES_PATCHES ?? {})) throw new Error(`retired: species '${id}' still has an addition or a patch`);
+    delete allSpecies[id];
+  }
+  for (const id of ret.exports.EWAMON_RETIRED?.moves ?? []) {
+    if (!(id in legacy.MOVES)) throw new Error(`retired: move '${id}' is not a legacy row`);
+    delete allMoves[id];
+  }
+  return { ...legacy, EWAMON_SPECIES: allSpecies, MOVES: allMoves, ABILITIES: abilities };
 }
 
 /** The fields a .design/additions/patches.js row may replace on a legacy species. */
@@ -420,8 +435,14 @@ function buildParentOf(all: Readonly<Record<string, LegacySpecies>>): Map<string
 const DEX_STARTERS: readonly string[] = ['bramblecub', 'cindercap', 'glimfin'];
 
 /**
+ * The legendaries that open the legendary block, in this order: the trio of Body, Mind and Soul took the numbers of the
+ * retired Glacinid, Galaxion and Voltaura (#172 to #174), so no other dex number moved.
+ */
+const DEX_LEGENDARY_LEAD: readonly string[] = ['titanox', 'vespera', 'necrion'];
+
+/**
  * The dex order: the three starter lines first, then every other species with each evolution line kept together (lines in
- * the order their roots appear in the sources), then the legendaries and last the mythicals. A new addition therefore
+ * the order their roots appear in the sources), then the legendaries (`DEX_LEGENDARY_LEAD` first) and last the mythicals. A new addition therefore
  * lands before the legendaries without renumbering anything by hand. Returns the rows renumbered 1..n.
  */
 function dexOrder(species: readonly SpeciesDef[]): SpeciesDef[] {
@@ -431,6 +452,8 @@ function dexOrder(species: readonly SpeciesDef[]): SpeciesDef[] {
   const key = (s: SpeciesDef): [number, number, number] => {
     const root = rootOf(s);
     if (s.rarity === 'mythical') return [3, at.get(root)!, at.get(s.id)!];
+    const lead = DEX_LEGENDARY_LEAD.indexOf(s.id);
+    if (lead >= 0) return [2, lead - DEX_LEGENDARY_LEAD.length, 0];
     if (s.rarity === 'legendary' || s.legendary) return [2, at.get(root)!, at.get(s.id)!];
     const starter = DEX_STARTERS.indexOf(root);
     return starter >= 0 ? [0, starter, at.get(s.id)!] : [1, at.get(root)!, at.get(s.id)!];

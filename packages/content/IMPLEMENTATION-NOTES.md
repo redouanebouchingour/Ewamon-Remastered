@@ -1004,3 +1004,34 @@ there (17 forms rise past their species, e.g. hyoryu 3.5 → Majin 3.8 m); the r
 - `blotkit` spawns on ash_route at night (`uncommon 5`, L8 to 11; sumi ink is soot). ash_route is no ecosystem
   migration target and now has 14 species, the cap.
 - 187 species, 92 families, 102 directly placed; the "all species" achievement target is 187.
+
+## The legendary trio of Body, Mind and Soul (2026-12-10)
+
+- Titanox (Fighting/Cosmic, 150 / 180 / 145 / 105), Vespera (Psychic/Cosmic, 120 / 160 / 100 / 200) and Necrion
+  (Ghost/Cosmic, 145 / 150 / 175 / 110), 580 each: the three strongest species, above Voidraxis (540) and every battle
+  form (556 at most). The user's art (one 3 x 2 sheet) and decision; they replace the legacy Galaxion, Voltaura and
+  Glacinid completely. Story bible §2.10.
+- **Retiring a legacy row.** `ewamon.js` is verbatim and `patches.js` can only change a row, so the new
+  `.design/additions/retired.js` lists retired species and moves and `loadLegacy` drops them after the merge (the sprite
+  pipeline's `legacy.ts` does the same). `teamReplacements` maps the legacy `world.js` team names the sprite planner
+  still reads. Core's fuzz fixture reads only `ewamon.js`, so it keeps the old rows and the digests do not move.
+- **Dex numbers.** `DEX_LEGENDARY_LEAD` in the generator puts the trio first among the legendaries, so they take 172 to
+  174, the retired numbers, and no other dex number moves. Totals stay: 187 species, 201 moves (Chainbreaker, Fourfold
+  Halo, Soulchain in; Aurora Requiem, Cosmic Pyre, Sparking Grace out), 10 statics, 16 legendary flags. ABILITIES goes
+  29 → 32 (Unchained, Halo Sight, Last Name, existing hooks only).
+- **Signatures** use the two core fields added for them (core notes, `hits` / `pierceDef`): Chainbreaker Fighting 140,
+  contact, ignores raised Defense, lowers Defense; Fourfold Halo Psychic 35 x 4, never misses; Soulchain Ghost 120, the
+  existing `trap` at 100 %.
+- **Statics** take the retired statics' exact slots (glacinid's in the ascent cirque, voltaura's on galvan_route,
+  galaxion's at the great lens), so no plan, layout or heightfield changes. All three gate on `flag:holds_loosed` at
+  Lv 60, above Varn's ace (55). The season roamer is now Raikitsune, Sunjaw, Hyoryu; the trio never roams.
+- **Story.** New beat 29 `three_holds` (celestial_spire, Wynn, need `spire_confronted`, set `holds_loosed`); 34 beats.
+  Added lines in b24, the b28 after-block, b31 and b34; `holds_loosed` reacts for Tam (behind `name_held`), the cirque
+  watcher (new base line) and Quill (before `spire_confronted`, the first matching react wins); `lore_ascent_cirque`
+  rewritten in place as "What the Hands Cut" (same id and position, so the plan does not move). Optional quest
+  `q16_hands_word_name` (witness all three; 30 000 money, flag `holds_held`), auto-offered at the Spire.
+- **League.** The trio is on no team: Sylvane's glacinid became blizzraak (her rematch mesadrake), Aurelia's voltaura
+  stellaria and Kirei's galaxion hollowolf, at the same levels (easier, never harder, so the progression walker's fights
+  stay winnable).
+- **Shiny.** Titanox is pinned in `SHINY_TUNING` (cobalt with violet shackles); the derived shift turned its red muscle
+  magenta.

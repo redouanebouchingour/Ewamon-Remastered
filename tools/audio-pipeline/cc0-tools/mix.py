@@ -465,29 +465,6 @@ sfx('sig_vendetta_volley_1', [
     (KS + 'lowFrequency_explosion_000.ogg', 0.84, -10, 1.0, ''),
 ], 2.0, fout=0.4)
 
-# Cosmic Pyre (impact 0.84): five star-fires kindle, fire gathers, the comet launches and lands as a roaring pillar
-sfx('sig_cosmic_pyre_1', [
-    *[(KI + f'glass_00{i + 1}.ogg', 0.02 + 0.07 * i, -12, 1.2 + 0.1 * i, '') for i in range(5)],
-    (R3 + 'spell_fire_03.ogg', 0.10, -6, 0.8, ''),
-    (KS + 'thrusterFire_001.ogg', 0.48, -4, 0.9, ''),
-    (R5 + 'sfx100v2_air_02.ogg', 0.50, -8, 0.8, ''),
-    (R3 + 'spell_fire_06.ogg', 0.84, 0, 0.7, ''),
-    (KS + 'lowFrequency_explosion_001.ogg', 0.84, 0, 1.0, ''),
-    (KS + 'thrusterFire_003.ogg', 0.86, -6, 0.6, 'lowpass=f=2500'),
-], 2.0, fout=0.5)
-
-# Sparking Grace (impact 0.66): a sparkling rising ribbon, a dancing zap, a crackling bloom with a shimmer tail
-sfx('sig_sparking_grace_1', [
-    (KD + 'phaserUp2.ogg', 0.0, -6, 1.2, ''),
-    (MS + 'magical_5.ogg', 0.05, -8, 1.3, ''),
-    *[(KI + f'glass_00{i}.ogg', t, -14, 1.6, '') for i, t in ((2, 0.15), (4, 0.25), (6, 0.35))],
-    (KD + 'zapTwoTone.ogg', 0.42, -4, 1.0, ''),
-    (KD + 'laser4.ogg', 0.48, -8, 1.3, ''),
-    (KS + 'forceField_002.ogg', 0.66, -4, 1.4, ''),
-    (KX + 'impactGlass_light_002.ogg', 0.66, -6, 1.4, ''),
-    (MS + 'magical_3.ogg', 0.70, -8, 1.4, ''),
-], 1.6, fout=0.4)
-
 # Sunbreaker Barrage (fists land 0.55 + 0.07·i, the sun-burst 0.90): a radiant swell, six punches, a cracking blast
 sfx('sig_sunbreaker_barrage_1', [
     (MS + 'magical_7_0.ogg', 0.0, -8, 0.8, ''),
@@ -578,20 +555,6 @@ sfx('sig_rift_collapse_1', [
     *[(R5 + f'sfx100v2_glass_0{i}.ogg', t, g, 1.2, '') for i, t, g in ((1, 0.90, -10), (2, 1.00, -12), (3, 1.12, -14), (4, 1.25, -16))],
 ], 2.0, fout=0.5)
 
-# Aurora Requiem (the crystal 0.80, cracks 1.10, shatters 1.22): a cold shimmer and wind, chimes along the trail, the
-# freeze, a crack, the shatter
-sfx('sig_aurora_requiem_1', [
-    (MS + 'magical_4.ogg', 0.0, -6, 0.7, ''),
-    (A6, 0.0, -12, 0.8, 'afade=t=in:d=0.3,afade=t=out:st=0.9:d=0.6'),
-    *[(KI + f'glass_00{i}.ogg', t, -10, 1.5, '') for i, t in ((1, 0.46), (2, 0.54), (3, 0.62), (4, 0.70))],
-    (KS + 'forceField_002.ogg', 0.80, -7, 0.6, ''),
-    (KX + 'impactGlass_heavy_000.ogg', 0.80, 0, 1.3, ''),
-    (R5 + 'sfx100v2_glass_03.ogg', 1.10, -6, 0.9, ''),
-    (KX + 'impactGlass_light_001.ogg', 1.12, -8, 1.0, ''),
-    (KX + 'impactGlass_heavy_004.ogg', 1.22, 0, 1.0, ''),
-    (R5 + 'sfx100v2_glass_05.ogg', 1.24, -4, 1.0, ''),
-], 2.2, fout=0.5)
-
 # Cosmic Convergence (four element orbs wheel in over the charge 0.00-0.50 and fuse at 0.45, the sphere crosses
 # 0.50-0.80, bursts on the impact at 0.80 in four rings): a rising shimmer, one sound per element as its orb enters
 # (water, stone, fire, wind), the fusing hum, the release whoosh, a low boom with a glass strike and a bell, chimes
@@ -672,6 +635,62 @@ sfx('sig_thermal_shock_1', [
     (R5 + 'sfx100v2_air_02.ogg', 1.15, -12, 0.8, 'highpass=f=2500,afade=t=out:st=0.4:d=0.3'),
 ], 2.3, fout=0.6)
 
+
+# Chainbreaker (titanox; the shackles strain over the charge 0.00-0.44 while the red core flares, they snap at 0.46, the
+# fist crosses 0.52-0.74 and lands on the impact at 0.74, broken links scatter after): a low strain under rattling chains
+# and a short growl, a metal snap, the swing, then a heavy punch with a deep boom and a crunch, and links falling
+sfx('sig_chainbreaker_1', [
+    (KS + 'spaceEngineLow_000.ogg', 0.0, -16, 0.5, 'lowpass=f=400,afade=t=in:d=0.2,afade=t=out:st=0.4:d=0.15'),
+    (R3 + 'chain_01.ogg', 0.02, -8, 0.8, ''),
+    (R3 + 'chain_02.ogg', 0.18, -6, 0.75, ''),
+    (R2 + 'roar_06.ogg', 0.20, -15, 0.55, 'lowpass=f=1600,afade=t=out:st=0.25:d=0.08'),
+    (R3 + 'chain_03.ogg', 0.32, -5, 0.9, ''),
+    (KX + 'impactMetal_heavy_003.ogg', 0.46, -2, 1.1, ''),
+    (KX + 'impactMetal_light_002.ogg', 0.47, -6, 1.3, ''),
+    (AP + 'battle/swing2.wav', 0.52, -8, 0.7, ''),
+    (KX + 'impactPunch_heavy_004.ogg', 0.74, 0, 0.8, ''),
+    (KS + 'lowFrequency_explosion_001.ogg', 0.74, -2, 0.9, ''),
+    (KX + 'impactMetal_heavy_001.ogg', 0.75, -4, 0.7, ''),
+    (KS + 'explosionCrunch_002.ogg', 0.76, -8, 1.0, ''),
+    *[(KX + f'impactMetal_light_00{i}.ogg', 0.86 + 0.09 * k, -12 - 2 * k, 1.2 + 0.1 * k, '') for k, i in enumerate((0, 1, 3, 4))],
+], 2.0, fout=0.5)
+
+# Fourfold Halo (vespera; the brow sigil flashes at 0.00, four halos ring open 0.10-0.34, the hands launch at 0.46, one
+# strikes through each halo at 0.66, 0.88, 1.10 and 1.32: the impact and the client's MULTI_HIT_GAP_MS 220 apart): a
+# bright shimmer, four rising bell tones, a phaser rise and a whoosh, four punches each with a psychic ping, the last
+# with a low boom and a shimmering tail
+sfx('sig_fourfold_halo_1', [
+    (MS + 'magical_5.ogg', 0.0, -8, 1.0, ''),
+    (KS + 'forceField_001.ogg', 0.0, -14, 1.2, 'afade=t=out:st=0.3:d=0.1'),
+    *[(KX + f'impactBell_heavy_00{i}.ogg', 0.10 + 0.08 * k, -16, 1.4 + 0.08 * k, 'highpass=f=600') for k, i in enumerate((0, 1, 2, 3))],
+    (KD + 'phaserUp2.ogg', 0.40, -12, 0.9, ''),
+    (R5 + 'sfx100v2_air_02.ogg', 0.46, -10, 1.1, 'afade=t=out:st=0.18:d=0.04'),
+    *[(KX + f'impactPunch_heavy_00{k % 5}.ogg', t, -1 - k, 1.05 + 0.05 * k, '') for k, t in enumerate((0.66, 0.88, 1.10, 1.32))],
+    *[(KS + f'forceField_00{k}.ogg', t, -12, 1.5 + 0.1 * k, 'afade=t=out:st=0.12:d=0.06') for k, t in enumerate((0.66, 0.88, 1.10, 1.32))],
+    (KS + 'lowFrequency_explosion_000.ogg', 1.32, -6, 1.1, ''),
+    (MS + 'magical_3.ogg', 1.36, -10, 1.1, ''),
+], 2.2, fout=0.5)
+
+# Soulchain (necrion; ghost fire rises and four rings circle it over the charge 0.00-0.56, four chains whip out
+# 0.56-0.86, the rings drop round the foe and the chains snap taut on the impact at 0.86, ghost fire runs along them):
+# a reversed breath under a low ghostly swell, four dull bell tones, rattling chains and a falling phaser, then a chain
+# snap with a heavy metal hit and a boom, a lock, and a haunted ringing tail
+sfx('sig_soulchain_1', [
+    (R5 + 'sfx100v2_air_01.ogg', 0.0, -14, 0.5, 'areverse,lowpass=f=1200'),
+    (MS + 'magical_6_0.ogg', 0.0, -10, 0.6, 'afade=t=in:d=0.2'),
+    (R2 + 'breath_02.ogg', 0.10, -16, 0.6, 'lowpass=f=1500'),
+    *[(KX + f'impactBell_heavy_00{i}.ogg', 0.12 + 0.09 * k, -18, 0.9 + 0.05 * k, 'lowpass=f=3000') for k, i in enumerate((0, 1, 2, 3))],
+    (R3 + 'chain_01.ogg', 0.56, -4, 1.1, ''),
+    (KD + 'phaserDown2.ogg', 0.58, -14, 0.7, ''),
+    (R3 + 'chain_03.ogg', 0.62, -6, 1.2, ''),
+    (R3 + 'chain_02.ogg', 0.86, -2, 0.9, ''),
+    (KX + 'impactMetal_heavy_002.ogg', 0.86, -2, 0.8, ''),
+    (KS + 'lowFrequency_explosion_001.ogg', 0.86, -4, 0.9, ''),
+    (KS + 'forceField_004.ogg', 0.90, -10, 0.6, 'afade=t=out:st=0.5:d=0.3'),
+    (R3 + 'lock_02.ogg', 0.92, -6, 0.9, ''),
+    (MS + 'magical_6_0.ogg', 0.95, -12, 0.8, 'highpass=f=600,afade=t=out:st=0.6:d=0.3'),
+    (KX + 'impactBell_heavy_000.ogg', 1.00, -16, 0.5, 'lowpass=f=1200,aecho=0.8:0.7:200|450:0.4|0.25'),
+], 2.3, fout=0.6)
 
 # ─── bond cinematics (client battle/bond.ts) ─────────────────────────────────────────────────────────────────────────
 # A trainer's Majin / Tenjin transformation, from the `bond` frame (t = 0): two heartbeats that speed up and close in

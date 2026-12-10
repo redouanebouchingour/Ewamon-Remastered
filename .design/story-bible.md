@@ -71,7 +71,7 @@
 
 2.4.2 The type chart is a chart of which register overwrites which. Water over Fire is not physics; it is that a memory of a river is easier to hold than a memory of a flame, and when they meet the river is what remains. Content does not need this reading to work — the chart is the legacy chart verbatim (spine §2.2) — but every line about type advantage in the game is written from it.
 
-2.4.3 **Cosmic** is the register for things remembered *about the world itself* rather than about anything in it: the first morning, the first night, the fact that there was a before. Only three species are filed there (`lumyth`, `noxmyth`, `voidraxis`), all of them legendary or mythical. Cosmic is hit hard by Steel and Dark and resists Psychic, Fairy, Cosmic (spine §2.2, chart verbatim), and the reason is in §2.9.
+2.4.3 **Cosmic** is the register for things remembered *about the world itself* rather than about anything in it: the first morning, the first night, the fact that there was a before. The legacy filed three species there (`lumyth`, `noxmyth`, `voidraxis`), all of them legendary or mythical; the trio of Body, Mind and Soul (§2.10) is filed there too, each beside a register of its own. Cosmic is hit hard by Steel and Dark and resists Psychic, Fairy, Cosmic (spine §2.2, chart verbatim), and the reason is in §2.9.
 
 ### 2.5 Evolution is certainty
 
@@ -95,7 +95,7 @@
 
 ### 2.7 Legendaries are singular memories
 
-2.7.1 The eight legendaries are memories of things that only ever happened once: the storm that struck the pylon (`raikitsune`), the oath sworn on a sealed blade (`bankaiser`), the burning star that came down (`galaxion`), the laugh at the caldera lip (`sunjaw`), the winter that did not end (`glacinid`), the lightning that hit a fallen star (`voltaura`), the dragon that tested the first Champion (`zenryu`). One event; one memory; one body. That is why each appears exactly once, gated, in `LEGENDARY_STATICS` (roster-coverage §7) and why a KO'd legendary is gone for that player — you were the second holder and you dropped it.
+2.7.1 The eight legendaries are memories of things that only ever happened once: the storm that struck the pylon (`raikitsune`), the oath sworn on a sealed blade (`bankaiser`), the laugh at the caldera lip (`sunjaw`), the dragon that tested the first Champion (`zenryu`), and the first deed, the first word and the first name kept after its wearer was gone (`titanox`, `vespera`, `necrion`, §2.10). One event; one memory; one body. That is why each appears exactly once, gated, in `LEGENDARY_STATICS` (roster-coverage §7) and why a KO'd legendary is gone for that player — you were the second holder and you dropped it.
 
 2.7.2 The Provision has never spent a legendary. Not from scruple: a singular memory unsaid buys almost nothing, because the Held did not use it to hold anything else up. The Comptroller says this out loud in Act II and it is one of the moments the player is meant to find her reasonable.
 
@@ -112,6 +112,18 @@
 2.9.2 It has exactly two weaknesses, and both are outside the body. **Steel** is the register of the deliberately *made* — the thing that was never remembered but built, and which therefore insists on itself against memory. **Dark** is the register of the refused — what memory will not hold. A made thing and a refusal are the only two things that can be set against a memory of the world itself. This is why the Provision's field agents run Steel and Dark (§4.7) and why `voidraxis` (Cosmic/Dragon, ability `Void Sovereign`, immune to Fairy) is what waits at the Rift.
 
 2.9.3 **Voidraxis** is the memory of *before there was anything to remember*. It is not a villain and has no plan. It is at the Rift because the Rift is where the before still is. Its legacy flavour line — no trainer has seen its face and remembered it — is kept in substance (§8.3) because it was already this story.
+
+### 2.10 Hands, word, name
+
+2.10.1 A person is held in three places, and the canon already shows the order the thinning takes them in (§2.6.3, `lore_galvan_hands`): the word goes first, the hands keep the trade longest, the name goes last. The Held keeps the oldest of each as a singular memory: the **first deed** (`titanox`), the **first word** (`vespera`) and the **first name kept after its wearer was gone** (`necrion`). They are memories of what a holder is, not of any one body, which is why each is filed under Cosmic (§2.4.3) beside a register of its own: Fighting, because the body insisted; Psychic, because a word is a thing noticed and then said; Ghost, because a name is held by absence. Added 2026-12-10, in place of the legacy `galaxion`, `glacinid` and `voltaura`.
+
+2.10.2 One holding, answered three ways. All three wear gold rings and a diamond core in the chest (red, violet, cyan). Titanox's rings are shackles it broke and still wears; Vespera steers four detached hands through its four halos and never touches what it moves, the way a word never touches what it names; Necrion is still chained to its four, because a name is the last thing the Held lets go.
+
+2.10.3 Vespera is not Lumyth. Lumyth (§2.8.1) is the first morning, the first time there was light to notice anything by; Vespera is the first time someone noticed and then said so.
+
+2.10.4 In play they come loose in Act III. Varn's withdrawal at the Spire (beat 28) half-succeeds: the name holds, but the pull shakes the three oldest holds loose and they drift to the places their stories belong to: the hands up the Ascent, whose steps were cut by hand before anyone had a word for cutting (§6.16); the word to the Span, where Tam lost his (§6.8); the name to the great lens, where names are drawn (§6.19). Beat 29 `three_holds` is Wynn telling the player so. The three wait behind `flag:holds_loosed` (§7.2) and the optional quest `q16_hands_word_name` asks the player to witness all three. In the Wardens' terms (§4.5) it matters: every second place a hold is kept in makes the name harder to draw on.
+
+2.10.5 The Holder stays unnamed and unshown (§9.4). The trio are the Held's memories of holding, not the Holder, and they never speak for it.
 
 ---
 ## 3. THE INSTITUTION — THE PROVISION
@@ -282,7 +294,7 @@ Ids and names are legacy, verbatim (`LeagueTrainer.id` / `name`). Titles are rew
 | `aurelia` | **Warden Aurelia** | Fairy | The record of what is still whole — the intact zones, the unspent Seams, the hospital's real stock. She funds Teo's bed after Sable's turn (§4.3.2). | "I keep the count of what's left. You've been adding to it. Let's see how much." |
 | `kirei` | **Warden Kirei** | Psychic | The record of the records: the Attestors themselves, all twelve, and what each has witnessed. Kirei is the one who tells the player, before the Champion, exactly how many species they hold and what that number means. | "Twelve Attestors. Yours is the loudest. Let's find out if it's the truest." |
 
-4.5.3 Teams are legacy verbatim (`bankaiser`, `voltaura`, `galaxion` in their sixth slots are NPC-owned and do not count toward coverage — roster-coverage §12.4 note 3).
+4.5.3 Teams are legacy verbatim (`bankaiser` in Veil's sixth slot is NPC-owned and does not count toward coverage, roster-coverage §12.4 note 3), except the retired trio's slots (2026-12-10): Aurelia's `voltaura` is now `stellaria` and Kirei's `galaxion` is `hollowolf`, at the same levels, as Sylvane's `glacinid` (§4.4) is now `blizzraak`. The trio of §2.10 is on no team; a singular memory is not lent.
 
 ### 4.6 Champion Zeon — `zeon`
 
@@ -317,7 +329,7 @@ Trainer ids for battle beats and NPC ids per zone. Teams run Steel and Dark by d
 
 5.1.3 Flags: every `set` flag and every non-badge `need` flag is in §11. Quest flags (`harbour_witness`, `act3_started`, `grove_restored`, `mythical_night`, `mythical_morning`) are set by `QuestDef.rewards.flag` (roster-coverage §12.1) and are only ever *needed* here. `champion:zeon:beaten` is set by the server on `championWin` (30-server-netcode §30.4.4) and is also listed in `zeon.setsFlags` so the spine's validate rule ("every `need` flag appears in some `set`, quest flag or `setsFlags`") holds by data, not by special case.
 
-5.1.4 Counts: **33 beats** — Act I 9, Act II 14, Act III 10. Exactly one `starter`. Harvest transitions: `ash_route → harvested` (Act I, permanent), `mire_route → harvested` (Act II) and `mire_route → intact` (Act III), `solenne → thinning` (Act III) and `solenne → intact` (Act III). The spine's requirement (one zone gets both `harvested` and `intact` from beats) is met by `mire_route`; `solenne` is a second, thinning-only pair. Battles: 8 (`sable_mire`, `sable_tide`, `sable_deepcut`, `sable_observatory`, `reeve_observatory`, `hollis_siege`, `varn_spire`, plus none in Act I's harvest beat by design — the player has no standing to fight a lawful Assessor and the story wants that felt).
+5.1.4 Counts: **34 beats**: Act I 9, Act II 14, Act III 11. Exactly one `starter`. Harvest transitions: `ash_route → harvested` (Act I, permanent), `mire_route → harvested` (Act II) and `mire_route → intact` (Act III), `solenne → thinning` (Act III) and `solenne → intact` (Act III). The spine's requirement (one zone gets both `harvested` and `intact` from beats) is met by `mire_route`; `solenne` is a second, thinning-only pair. Battles: 8 (`sable_mire`, `sable_tide`, `sable_deepcut`, `sable_observatory`, `reeve_observatory`, `hollis_siege`, `varn_spire`, plus none in Act I's harvest beat by design — the player has no standing to fight a lawful Assessor and the story wants that felt).
 
 ### 5.2 The beats
 
@@ -351,11 +363,12 @@ Trainer ids for battle beats and NPC ids per zone. Teams run Steel and Dark by d
 | 26 | `permanence_notice` | 3 | solenne | `badge:ascend` | `act3_started` | `solenne.comptroller_varn` | - | - | false |
 | 27 | `restore_the_grove` | 3 | mire_route | `act3_started ledger_read` | `grove_reremembered` | `mire_route.wynn` | - | `mire_route→intact` | false |
 | 28 | `spire_withdrawal` | 3 | celestial_spire | `act3_started` | `spire_confronted` | `celestial_spire.comptroller_varn` | `varn_spire` — archonosis:53, velvetomb:53, necrogeist:54, glaciarm:52, rivetalon:54, aonred:55 | `solenne→thinning` | false |
-| 29 | `capital_thinning` | 3 | solenne | `spire_confronted` | `saw_capital_thinning` | `solenne.clerk_of_hall` | - | - | false |
-| 30 | `wardens_charge` | 3 | solenne | `saw_capital_thinning` | `wardens_met` | `kirei` | - | - | false |
-| 31 | `name_restored` | 3 | solenne | `champion:zeon:beaten wardens_met` | `name_held` | `zeon` | - | `solenne→intact` | false |
-| 32 | `the_new_column` | 3 | solenne | `name_held` | `new_column` | `solenne.bursar_quill` | - | - | false |
-| 33 | `rift_edge` | 3 | the_rift | `name_held` | `rift_seen` | `the_rift.wynn` | - | - | false |
+| 29 | `three_holds` | 3 | celestial_spire | `spire_confronted` | `holds_loosed` | `celestial_spire.wynn` | - | - | false |
+| 30 | `capital_thinning` | 3 | solenne | `spire_confronted` | `saw_capital_thinning` | `solenne.clerk_of_hall` | - | - | false |
+| 31 | `wardens_charge` | 3 | solenne | `saw_capital_thinning` | `wardens_met` | `kirei` | - | - | false |
+| 32 | `name_restored` | 3 | solenne | `champion:zeon:beaten wardens_met` | `name_held` | `zeon` | - | `solenne→intact` | false |
+| 33 | `the_new_column` | 3 | solenne | `name_held` | `new_column` | `solenne.bursar_quill` | - | - | false |
+| 34 | `rift_edge` | 3 | the_rift | `name_held` | `rift_seen` | `the_rift.wynn` | - | - | false |
 
 ### 5.3 Lines and after, by id
 
@@ -562,6 +575,7 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
   - "Fewer stars in every chart. Slow, then faster. The Office says: natural. The Wardens say: natural, *and* forty-one years of drawing on the thing the stars are held in."
   - "Both true. The Wardens' answer wasn't a court — there isn't one that outranks a granary. It was the Attestors. Wynn is theirs. So, now, are you."
   - "The Ascend Badge is my judgement that you're a holder worth handing the rest to. Come and be judged."
+  - "The oldest chart has three marks no star accounts for. The first keepers wrote beside them: hands, word, name."
 - after: -
 
 **25 · `shrine_of_first_night`** — eclipse_shrine, the altar-stone under the open sky, night.
@@ -599,22 +613,33 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
   - "(The lens turns. Below, in Solenne, a thousand people reach for the name of their city and find the shape of it and not the word.)"
   - "…It's held. The name. Not the common one — the one under it. It's held in a second place and the substrate won't let it go."
   - "Who. Who has it. (She reads her card, and her hand is not steady.) Odile. Varn. Who has the name."
+  - "(Three things come loose with the city's word and drift away from the Spire. None of them is the name.)"
 
-**29 · `capital_thinning`** — solenne, the Hall steps. The Clerk of the Hall, holding the public ledger and unable to read its cover.
+**29 · `three_holds`**: celestial_spire, the top step, the lens dark. Wynn, who came up behind Varn and stayed (§2.10).
+- lines:
+  - "You felt it. When her lens turned, the name held. Three other things didn't."
+  - "A person is held in three places. The hands, the word, the name. The thinning takes the word first and the name last."
+  - "The oldest of each just came loose. The first deed, the first word, the first name kept after its wearer was gone."
+  - "The hands went up the Ascent. The word went to the Span, where Tam lost his. The name went to the great lens."
+  - "They're not hers and they're not mine. Hold them if you can. Every second place makes the name harder to draw on."
+- after: -
+
+**30 · `capital_thinning`** — solenne, the Hall steps. The Clerk of the Hall, holding the public ledger and unable to read its cover.
 - lines:
   - "Attestor — Attestor. The city. Everyone's saying 'the, the'. I can't — this is the ledger of the Office of Provision of —"
   - "I've lived here fifty years."
   - "The Wardens are in the league hall. Warden Kirei says to tell you it's held, and to tell you who by, and that you have to earn being told."
 - after: -
 
-**30 · `wardens_charge`** — solenne, the league hall's antechamber. Kirei, with twelve Attestor records laid out.
+**31 · `wardens_charge`** — solenne, the league hall's antechamber. Kirei, with twelve Attestor records laid out.
 - lines:
   - "Kirei. I keep the count of the counts. Twelve devices; yours is the loudest by some way."
   - "The name is held in a person. It has been for nineteen years. The person is the Champion, and the Champion tells the name to whoever out-holds them. That's the whole of the league and always was."
   - "She can't draw on what's held in two places. Make it three. Go through Veil, Aurelia, me, and then Zeon — and be told."
+  - "Three old holds came loose at the Spire. Hands, a word, a name. Witness them if you can; a record of each makes hers harder."
 - after: -
 
-**31 · `name_restored`** — solenne, the Champion's hall, after the title. Solenne's `harvestState` returns to `intact` on line 3.
+**32 · `name_restored`** — solenne, the Champion's hall, after the title. Solenne's `harvestState` returns to `intact` on line 3.
 - lines:
   - "Nineteen years. Every one of them I've waited for someone to walk in here who'd been to enough Seams to deserve this and hadn't spent a single one of them."
   - "Lean in. It's not a secret; it's just not for shouting."
@@ -623,7 +648,7 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
   - "Now go and tell the Comptroller. She'll want it in the book."
 - after: -
 
-**32 · `the_new_column`** — solenne, the Provision Hall, the lectern. Quill with the working ledger; Varn beside him, standing very straight.
+**33 · `the_new_column`** — solenne, the Provision Hall, the lectern. Quill with the working ledger; Varn beside him, standing very straight.
 - lines:
   - "Elias Quill. Bursar. I've added a column. ATTESTED — whether what we draw on is held elsewhere first, and by whom."
   - "It's not a ban. The charter's a granary charter; it doesn't know how to ban. It's a cost that appears on paper. Costs that appear on paper get argued about. That's all I could do and I've done it."
@@ -631,18 +656,19 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
   - "(Varn:) Odile. Varn. …I didn't need the card for that one. Good."
 - after: -
 
-**33 · `rift_edge`** — the_rift, the edge. Wynn and Sable, and the black water. `voidraxis` waits at the far edge behind its own gate (§7).
+**34 · `rift_edge`** — the_rift, the edge. Wynn and Sable, and the black water. `voidraxis` waits at the far edge behind its own gate (§7).
 - lines:
   - "This is what she was buying. A world that's real without anyone holding it. Look at it."
   - "Nothing to remember and nothing remembering. Not evil. Just — the floor. What's under the Held when the Held runs out."
   - "(Sable:) There's something down there. It was here before there was a first morning to be here in. Your device can't file it under anything."
   - "She wasn't a monster. She was a clerk who found a way to feed people and never found where to stop. Neither did I, for twelve years. Write that down too."
+  - "Hands, a word, a name. That's what a holder is made of. She was buying a world that needs none of the three."
   - "Go home when you're done here. Mira wants a noon reading with your name on it."
 - after: -
 
 ### 5.4 Eligibility check, by zone
 
-For each zone, the beats in `need`/`set` order, confirming at most one is eligible at a time: mirevale `1 → 3 → 4` (3 needs `met_sable` set on mire_route; 4 needs the badge, which cannot precede 3 because the gym's `pre` conversation is gated by the league system, not by flags — content sets `verdant_gym` interaction to require `saw_thinning`, see §6.1); mire_route `2 → 27` (27 needs Act III flags); ash_route `5`; cinderhold `6`; tide_route `7`; saltmourn `8 → 9` (9 needs 8's flag); stormrook `10`; galvan_route `11`; deepcut_route `12`; marrowdig `13 → 14`; vesperveil `15 → 16`; umbral_observatory `17 → 18 → 19 → 20` (chain); forgewall `21 → 22`; siege_route `23`; skyrend `24`; eclipse_shrine `25`; solenne `26 → 29 → 30 → 31 → 32` (29 needs `spire_confronted` from the Spire; 31 needs the champion flag); celestial_spire `28`; the_rift `33`. Acyclic within every zone; every act has ≥ 1 beat; exactly one `starter`.
+For each zone, the beats in `need`/`set` order, confirming at most one is eligible at a time: mirevale `1 → 3 → 4` (3 needs `met_sable` set on mire_route; 4 needs the badge, which cannot precede 3 because the gym's `pre` conversation is gated by the league system, not by flags — content sets `verdant_gym` interaction to require `saw_thinning`, see §6.1); mire_route `2 → 27` (27 needs Act III flags); ash_route `5`; cinderhold `6`; tide_route `7`; saltmourn `8 → 9` (9 needs 8's flag); stormrook `10`; galvan_route `11`; deepcut_route `12`; marrowdig `13 → 14`; vesperveil `15 → 16`; umbral_observatory `17 → 18 → 19 → 20` (chain); forgewall `21 → 22`; siege_route `23`; skyrend `24`; eclipse_shrine `25`; solenne `26 → 30 → 31 → 32 → 33` (30 needs `spire_confronted` from the Spire; 32 needs the champion flag); celestial_spire `28 → 29` (29 needs 28's flag); the_rift `34`. Acyclic within every zone; every act has ≥ 1 beat; exactly one `starter`.
 
 ### 5.5 Where the quests sit against the beats
 
@@ -658,8 +684,9 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `q08_anvil_debt` | 21 | 22 |
 | `q09_thin_air` | 24 | 25 |
 | `q10_restore_the_grove` | 26 (needs `act3_started`) | its `restoreZone mire_route` objective is satisfied by beat 27's `harvest` completing; its flag `grove_restored` gates §6.2's post-restoration NPC lines |
-| `q11_first_night` | 31 (needs `champion:zeon:beaten`) | §7.4 |
+| `q11_first_night` | 32 (needs `champion:zeon:beaten`) | §7.4 |
 | `q12_first_morning` | q11 | §7.4 |
+| `q16_hands_word_name` (2026-12-10) | 29 (offered at celestial_spire once `holds_loosed` is set; no giver) | §7.2: witness the three statics of §2.10; its flag `holds_held` is terminal |
 
 ---
 ## 6. ZONE BIBLE
@@ -807,13 +834,13 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 ### 6.8 galvan_route — Galvan Span
 
 - route · storm · Electric · gate `current` · **Harvest:** I thinning · II thinning · III thinning. The Yr 27 pylon draw.
-- **Story role:** I - · II "The lineman who cannot name his trade; the first person the player watches forgetting." · III "Raikitsune at the struck pylon (badge gate); Voltaura in the storm's eye after the title (§7)."
+- **Story role:** I - · II "The lineman who cannot name his trade; the first person the player watches forgetting." · III "Raikitsune at the struck pylon (badge gate); Vespera, the first word, on the Span after the Spire (§7)."
 - **Signature:** `struck_pylon` — the pylon the storm hit, its crossarm fused; `raikitsune`'s static (roster-coverage §7) with a night-only glow that is a real light.
 - **NPC voices**
 
 | id | name | when / until | lines |
 |---|---|---|---|
-| `galvan_route.lineman` [b11] | Tam Ossory, lineman | `saw_grid_draw` / - | "I do the, the. This." · react `name_held`: "Junction. It's a junction. I said it this morning and I said it again to make sure. Tell Wynn." |
+| `galvan_route.lineman` [b11] | Tam Ossory, lineman | `saw_grid_draw` / - | "I do the, the. This." · react `name_held`: "Junction. It's a junction. I said it this morning and I said it again to make sure. Tell Wynn." · react `holds_loosed`: "Something's sitting on the far pylon. It said a word at me. I knew the word. First one in a year." |
 | `galvan_route.span_walker` | a span-walker | - / - | "Stormchick under the wires by day. Raidori after dark if the storm's up. Don't stand under the third pylon in rain." |
 | `galvan_route.provisioner_b` | Assessor Pim Corrow | - / - | "We don't draw here any more. Tenure's low; it'd buy nothing. We drew once and got a pylon line for it." · "Tam? Good man. Trained half the grid. Yes, we know." |
 
@@ -955,7 +982,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 ### 6.16 ascent_route — The Ascent
 
 - route · sky · Dragon · gate `anvil` · **Harvest:** I intact · II intact · III intact.
-- **Story role:** I - · II - · III "The climb; Glacinid in the frozen cirque after the title (§7)."
+- **Story role:** I - · II - · III "The climb; Titanox, the first deed, in the cirque after the Spire (§7)."
 - **Signature:** `glacier_melt` — the surf zone at altitude: a meltwater tarn under a hanging glacier, `tidalfang` in the water, the ice a real refractive material (10-render owns the shader; the story only asks that it read as ice).
 - **NPC voices**
 
@@ -963,15 +990,15 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 |---|---|---|---|
 | `ascent_route.guide` | a mountain guide | - / - | "Serpyre high up, budwing in the meadows, blizzhowl after dark. Don't fight a serpyre tired." |
 | `ascent_route.hermit` | a hermit | - / - | "Came up here to be forgotten. Turns out the Held remembers hermits very clearly. Something about the silence." · react `act3_started`: "Thirty days, the Comptroller says. To make the world not need remembering. I came up here for that and it's the loneliest thing there is." |
-| `ascent_route.cirque_watcher` | a cirque-watcher | - / - | "There was a winter once that didn't end. One winter. It's in the cirque still, a memory of cold that never spent itself." |
+| `ascent_route.cirque_watcher` | a cirque-watcher | - / - | "Every step on this climb was cut by hand. Nobody wrote down whose. The cirque is where the cutting started." · react `holds_loosed`: "Something big sits in the cirque now. When a climber drops a stone, it puts it back where it was cut from." |
 
 - **Lore tablets**
   - `lore_ascent_thin_air` — *Thin Air*: "The Held is thin up here not because it was drawn but because it was never thick. Few people; few memories; a sky and a mountain." / "This is what a place looks like when it has always been nearly forgotten and is at peace with it." / "It is not the same as a settled Seam. Learn the difference by standing in both."
-  - `lore_ascent_cirque` — *The Winter That Stayed*: "One winter did not end. The Held could not decide it had, and so a memory of endless cold precipitated here and has never thawed." / "Singular. Nil tenure. The Office has assayed it and gone home." / "It answers Champions. Become one."
+  - `lore_ascent_cirque` (rewritten 2026-12-10, same id and place) *What the Hands Cut*: "The steps of the Ascent were cut by hand before anyone had a word for cutting. The hands are remembered. The names are not." / "Singular. Nil tenure. The Office has never drawn on a deed; there is no column for one." / "It answers whoever saw the name held. Be there when it is."
 
 ### 6.17 solenne — Solenne, the Sun-City
 
-- town · capital · type `null` · gate `ascend` · **Harvest:** I intact · II intact · III **thinning** (beat 28) → **intact** (beat 31).
+- town · capital · type `null` · gate `ascend` · **Harvest:** I intact · II intact · III **thinning** (beat 28) → **intact** (beat 32).
 - **Story role:** I - · II - · III "The Provision Hall and its lectern; the Permanence notice; the league; the city that forgets its own name for a day and gets it back."
 - **Signature:** `provision_hall` — the Hall with the public ledger on a lectern under a skylight; the Grey Year memorial's original (4,100 names) along one wall; the league hall opposite across the square. In `thinning`, the Hall's carved name over the door renders as an unreadable relief.
 - **League:** `veil`, `aurelia`, `kirei`, `zeon` (spine §3.3 `zoneId: 'solenne'`).
@@ -980,8 +1007,8 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `solenne.comptroller_varn` [b26] | Comptroller Odile Varn | `badge:ascend` / `spire_confronted` | "I have never asked you to trust me. I have asked you to read." · "Thirty days." |
-| `solenne.clerk_of_hall` [b29] | the Clerk of the Hall | - / - | "The ledger's here. Anyone may read it. Nobody does." · react `saw_capital_thinning`: "The, the — I've lived here fifty years." · react `name_held`: "Solenne. Solenne! I said it to the doorman four times. He said it back four times." |
-| `solenne.bursar_quill` [b32] | Bursar Elias Quill | `name_held` / - | "I've added a column." · "Costs that appear on paper get argued about." |
+| `solenne.clerk_of_hall` [b30] | the Clerk of the Hall | - / - | "The ledger's here. Anyone may read it. Nobody does." · react `saw_capital_thinning`: "The, the — I've lived here fifty years." · react `name_held`: "Solenne. Solenne! I said it to the doorman four times. He said it back four times." |
+| `solenne.bursar_quill` [b33] | Bursar Elias Quill | `name_held` / - | "I've added a column." · "Costs that appear on paper get argued about." |
 | `solenne.hospital_nurse` | a nurse at the Provision Hospital | - / - | "Dispensary's stocked. Always has been. I've worked here twenty years." · react `sable_turned`: "Teo's bed is paid a different way now. Some Warden. He doesn't know and I'm not telling him; he's twelve." |
 | `solenne.granary_clerk` | a granary clerk | - / - | "Eleven bad years since the Office. Nobody hungry in any of them. I'm not sorry. I'm — I'd like to know what it cost. That's all. I'd like the number." |
 
@@ -1009,13 +1036,13 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 ### 6.19 umbral_observatory — Umbral Observatory
 
 - story · vesper · Ghost · gate `wraith` · **Harvest:** I **harvested** · II harvested · III harvested. The Provision's headquarters is a settled place. Forty-one years of standing beside the lens have drawn the grounds flat; the staff work in it and keep name-cards. It is the first `harvested` zone the player *enters* rather than watches settle, and the flat look is not a ruin — it is clean, swept and administered.
-- **Story role:** I - · II "The holding, the ledger, Sable's turn, the escort out." · III "Galaxion at the great lens (gate `flag:ledger_read`, §7)."
+- **Story role:** I - · II "The holding, the ledger, Sable's turn, the escort out." · III "Necrion, the first name kept, at the great lens after the Spire (gate `flag:holds_loosed`, §7)."
 - **Signature:** `great_lens` — the flattened mirror at the heart of the dome, aimed at nothing, on a mount that turns; the working ledger on its stand; the ring of orbs (the holding) in the entry hall. The third pylon line terminates here in a real, humming transformer housing with the only bright light in the zone.
 - **NPC voices**
 
 | id | name | when / until | lines |
 |---|---|---|---|
-| `umbral_observatory.bursar_quill` [b17] | Bursar Elias Quill | `observatory_open` / - | "I write the draw before the purchase, so I can't forget to." · react `spire_confronted`: "She's gone up. I told her the name was held. She said 'held by whom' and I didn't know. I write the book; I don't read the Wardens'." |
+| `umbral_observatory.bursar_quill` [b17] | Bursar Elias Quill | `observatory_open` / - | "I write the draw before the purchase, so I can't forget to." · react `holds_loosed` (listed first: the first matching react wins): "There's something at the great lens. It isn't in any column. I've checked every column twice." · react `spire_confronted`: "She's gone up. I told her the name was held. She said 'held by whom' and I didn't know. I write the book; I don't read the Wardens'." |
 | `umbral_observatory.comptroller_varn` [b18] | Comptroller Odile Varn | `saw_holding` / `act3_started` | "Show me the column where that was wrong." · react `sable_turned`: "The Junior Assessor has resigned. On the ledger. I've left the token where it lies; it's a record." |
 | `umbral_observatory.sable` [b19] | Sable | `ledger_read` / `escorted_out` | "I read it. That's all." |
 | `umbral_observatory.assessor_reeve` [b20] | Assessor Tamsin Reeve | `sable_turned` / - | "Nothing personal. It never is." · react `new_column`: "Attested. It's a good word. Quill's. I've started asking, at the Seams. Nobody's ever asked before." |
@@ -1028,14 +1055,14 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 ### 6.20 celestial_spire — The Celestial Spire
 
 - story · shrine · Cosmic · gate `ascend` · **Harvest:** I intact · II intact · III intact.
-- **Story role:** I - · II - · III "The Permanence withdrawal; where the first morning was first counted; where Lumyth comes to a holder with a hundred and twenty witnessed."
+- **Story role:** I - · II - · III "The Permanence withdrawal; where the three oldest holds came loose (§2.10); where the first morning was first counted; where Lumyth comes to a holder with a hundred and twenty witnessed."
 - **Signature:** `top_step` — an open stair to a platform above the cloud, the sun a real key light at dawn and the DOF's focal plane cutting the platform (pillar 1's showpiece). Varn's door-sized field lens stands here after beat 28, dark.
 - **NPC voices**
 
 | id | name | when / until | lines |
 |---|---|---|---|
 | `celestial_spire.comptroller_varn` [b28] | Comptroller Odile Varn | `act3_started` / `spire_confronted` | "I'd rather nobody stood there." · "Who has the name." |
-| `celestial_spire.wynn` | Prof. Wynn | `spire_confronted` / - | "She left the lens. Dark. I'll not touch it; I've touched enough of them." · react `mythical_morning`: "The first morning. In your device. I sent a child up a road with one partner and a meter reading. Look what you held." |
+| `celestial_spire.wynn` [b29] | Prof. Wynn | `spire_confronted` / - | "She left the lens. Dark. I'll not touch it; I've touched enough of them." · react `mythical_morning`: "The first morning. In your device. I sent a child up a road with one partner and a meter reading. Look what you held." |
 | `celestial_spire.sable` | Sable | `spire_confronted` / - | "Teo's coming out in the spring. Not cured. Better. The Warden pays and doesn't ask for anything and I keep waiting for her to." |
 | `celestial_spire.keeper` | the Spire-keeper | - / - | "The first morning was counted here, once, three hundred years ago. It comes to whoever has counted most. Not to be owned. To be counted again." |
 
@@ -1052,7 +1079,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 
 | id | name | when / until | lines |
 |---|---|---|---|
-| `the_rift.wynn` [b33] | Prof. Wynn | `name_held` / - | "This is what she was buying." · react `leg_voidraxis`: "You looked at it and remembered its face. Your device has an entry for a thing that was here before entries. I don't know what that means. I'd like to find out with you." |
+| `the_rift.wynn` [b34] | Prof. Wynn | `name_held` / - | "This is what she was buying." · react `leg_voidraxis`: "You looked at it and remembered its face. Your device has an entry for a thing that was here before entries. I don't know what that means. I'd like to find out with you." |
 | `the_rift.sable` | Sable | `name_held` / - | "Your device can't file it under anything." · "Don't go down to the edge. …Or do. You're the one who held a city's name. Maybe the before is afraid of you." |
 | `the_rift.rift_watch` | a Warden rift-watch | `name_held` / - | "We post a watch here in shifts. Nothing to do but count. The count here is always nought. That's the job: to notice when it isn't." |
 
@@ -1065,7 +1092,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 
 ### 7.1 The rule
 
-7.1.1 A legendary is a singular memory (§2.7). It appears once, in one place, behind one gate, as a `LegendaryStatic` (roster-coverage §4.2). The bible does not move any static, change any level, or add a ninth; it supplies the one thing roster-coverage §7 left to it — the Act II flag for `galaxion` — and the staging line each static speaks through the zone's lore tablet (§6). `LEGENDARY_STATICS` remains exactly 8 rows; `voidraxis` is the eighth.
+7.1.1 A legendary is a singular memory (§2.7). It appears once, in one place, behind one gate, as a `LegendaryStatic` (roster-coverage §4.2). The bible does not move any static or add a ninth; it supplied the one thing roster-coverage §7 left to it, the Act II flag for the old `galaxion`, and the staging line each static speaks through the zone's lore tablet (§6). Since 2026-12-10 it also owns the gate and level of the trio of §2.10 (`flag:holds_loosed`, Lv 60), which took the retired trio's slots. The bible's statics stay 8 rows; `voidraxis` is the eighth.
 
 7.1.2 Gate reading: `badge:<id>` = the badge flag; `flag:<id>` = a story flag from §11. The server re-checks the gate on every `interact { kind: 'static' }` (roster-coverage §4.2).
 
@@ -1075,12 +1102,12 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 |---|---|---|---|---|---|
 | raikitsune | galvan_route | `badge:circuit` | 30 | `leg_raikitsune` | The struck pylon looks at whoever Zia has certified can out-run a current (§6.8). |
 | bankaiser | forgewall | `badge:anvil` | 42 | `leg_bankaiser` | The oath under the bastion answers the holder Rell stood the gate with (§6.13). |
-| galaxion | umbral_observatory | **`flag:ledger_read`** | 45 | `leg_galaxion` | The star that came down drifts to the great lens once someone outside the Office has read the book under it. Replaces roster-coverage's placeholder `badge:anvil`, as §7 there invites; `ledger_read` is set by beat 18, which precedes the Anvil Badge in play order, so the static becomes available slightly earlier than the placeholder and inside its zone's band (42–48). Nothing else changes. |
+| necrion | umbral_observatory | **`flag:holds_loosed`** | 60 | `leg_necrion` | The first name kept after its wearer was gone drifts to the great lens, where names are drawn, when the Spire's pull shakes it loose (§2.10, beat 29). Galaxion's slot until 2026-12-10. |
 | sunjaw | ash_route | `flag:champion:zeon:beaten` | 55 | `leg_sunjaw` | The one laugh at the caldera lip answers a Champion, and the road it is on stays flat around it — a singular memory does not need the place to hold it (§6.4). |
-| glacinid | ascent_route | `flag:champion:zeon:beaten` | 55 | `leg_glacinid` | The winter that stayed (§6.16). |
-| voltaura | galvan_route | `flag:champion:zeon:beaten` | 55 | `leg_voltaura` | The storm's eye over the span; the second static on the one route that has two (roster-coverage §7 coordinates keep them 176 units apart). |
+| titanox | ascent_route | `flag:holds_loosed` | 60 | `leg_titanox` | The first deed climbs to the cirque where the Ascent's steps were first cut by hand (§6.16, §2.10). It wears the shackles it broke. Glacinid's slot until 2026-12-10. |
+| vespera | galvan_route | `flag:holds_loosed` | 60 | `leg_vespera` | The first word goes to the Span, where Tam lost his (§6.8, §2.10); the second static on the one route that has two (roster-coverage §7 coordinates keep them well apart). Voltaura's slot until 2026-12-10. |
 | zenryu | eclipse_shrine | `flag:champion:zeon:beaten` | 60 | `leg_zenryu` | The dragon that tested the first Champion roosts on the altar under the old sky once there is a new one (§6.18). |
-| voidraxis | the_rift | `flag:champion:zeon:beaten` | 65 | `leg_voidraxis` | The before, at the edge (§6.21). It becomes visible to a holder of the name; beat 33 places Wynn and Sable on the shelf above it. |
+| voidraxis | the_rift | `flag:champion:zeon:beaten` | 65 | `leg_voidraxis` | The before, at the edge (§6.21). It becomes visible to a holder of the name; beat 34 places Wynn and Sable on the shelf above it. |
 
 7.2.1 Battle format for all eight is `wild` with `canFlee: false` on the legendary's side and `canCatch: true` (roster-coverage §7). A KO is a dropped memory — the static never returns for that player, and `the_rift.wynn`'s `react` on `leg_voidraxis` is written to read correctly whether the player caught it or beat it ("You looked at it and remembered its face").
 
@@ -1260,9 +1287,9 @@ No legendary is spent, bought, held in the Observatory's holding, or named on a 
 | 118 | malice | Malice | Ghost/Fairy | root |
 | 119 | devourest | Devourest | Ghost/Fairy | mid |
 | 120 | necrogeist | Necrogeist | Ghost/Fairy | certain |
-| 121 | glacinid | Glacinid | Ice/Dragon | singular |
-| 122 | galaxion | Galaxion | Fire/Psychic | singular |
-| 123 | voltaura | Voltaura | Electric/Fairy | singular |
+| 121 | titanox | Titanox | Fighting/Cosmic | singular |
+| 122 | vespera | Vespera | Psychic/Cosmic | singular |
+| 123 | necrion | Necrion | Ghost/Cosmic | singular |
 | 124 | voidraxis | Voidraxis | Cosmic/Dragon | singular |
 | 125 | sunjaw | Sunjaw | Fire/Fighting | singular |
 | 126 | raikitsune | Raikitsune | Electric/Fire | singular |
@@ -1333,11 +1360,11 @@ No legendary is spent, bought, held in the Observatory's holding, or named on a 
 | **draw / drawn against** | To spend from a Seam; the ledger's second column. | Provisioners, ledger |
 | **the form** | "Let it have been that —", the charter's words for directing. | Bursars, Wynn (beat 27) |
 | **the ledger** | The two-column book; working copy at the Observatory, public copy in Solenne. | Everyone |
-| **ATTESTED** | The third column added in beat 32. | Quill, Reeve |
+| **ATTESTED** | The third column added in beat 33. | Quill, Reeve |
 | **the rate card** | Public prices by the head (§3.3.1). | Provisioners, Sable |
 | **the Grey Year** | The famine 41 years before the game; 4,100 names. | Everyone |
 | **the Permanence Provision** | Varn's plan to spend the world's name (§4.7.1). | Varn, Wardens |
-| **the name** | The recollection the Held holds the world by; carried by the Champion; spoken once (beat 31). | Wardens, Zeon, Varn |
+| **the name** | The recollection the Held holds the world by; carried by the Champion; spoken once (beat 32). | Wardens, Zeon, Varn |
 | **the Wardens / the Sky-Shrine** | The record-keeping order at Skyrend; the league's Elite and Champion. | Everyone |
 | **the great lens / field lens** | The flattened mirror at the Observatory; the hand-mirror-sized portable. | Provisioners, Zia |
 | **the first morning / the first night / the before** | Lumyth, Noxmyth, Voidraxis (§2.8, §2.9). | Wardens, tablets |
@@ -1368,7 +1395,7 @@ No legendary is spent, bought, held in the Observatory's holding, or named on a 
 | `grove_harvested` | b15 (`harvest mire_route→harvested`) | b16; npc reacts in mirevale, mire_route, vesperveil |
 | `observatory_open` | b16 | b17; npc `umbral_observatory.bursar_quill` when |
 | `saw_holding` | b17 | b18; npc `umbral_observatory.comptroller_varn` when |
-| `ledger_read` | b18 | b19, b27; static `galaxion` (`flag:ledger_read`); npc reacts in cinderhold, saltmourn, tide_route, stormrook, deepcut_route, vesperveil |
+| `ledger_read` | b18 | b19, b27; npc reacts in cinderhold, saltmourn, tide_route, stormrook, deepcut_route, vesperveil |
 | `sable_turned` | b19 | b20; npc `deepcut_route.sable` until, `cinderhold.sable_neighbour` react, `solenne.hospital_nurse` react, `umbral_observatory.comptroller_varn` react |
 | `escorted_out` | b20 | b21; npc `umbral_observatory.sable` until, `hollow_route.provisioner_a` react |
 | `saw_requisition` | b21 | b22; npc `forgewall.assessor_hollis` when |
@@ -1378,19 +1405,21 @@ No legendary is spent, bought, held in the Observatory's holding, or named on a 
 | `shrine_seen` | b25 | — |
 | `act3_started` | b26 | b27, b28; q10 objective 1 (roster-coverage §12.1: "flag `act3_started` (bible)"); npc `mirevale.wynn` until, `mire_route.wynn` when, `siege_route.sable` until, `ascent_route.hermit` react, `cinderhold.smith` react |
 | `grove_reremembered` | b27 (`harvest mire_route→intact`; satisfies q10 `restoreZone mire_route`, §5.5) | npc `mire_route.wynn` react |
-| `spire_confronted` | b28 (`harvest solenne→thinning`) | b29; npc `solenne.comptroller_varn` until, `celestial_spire.*` when, `umbral_observatory.bursar_quill` react |
-| `saw_capital_thinning` | b29 | b30; npc `solenne.clerk_of_hall` react |
-| `wardens_met` | b30 | b31 |
-| `name_held` | b31 (`harvest solenne→intact`) | b32, b33; npc `the_rift.*` when, `solenne.bursar_quill` when, `solenne.clerk_of_hall` react, `galvan_route.lineman` react |
-| `new_column` | b32 | npc `vesperveil.medium` react, `umbral_observatory.assessor_reeve` react |
-| `rift_seen` | b33 | — |
+| `spire_confronted` | b28 (`harvest solenne→thinning`) | b29, b30; npc `solenne.comptroller_varn` until, `celestial_spire.*` when, `umbral_observatory.bursar_quill` react |
+| `holds_loosed` | b29 | statics `titanox`, `vespera`, `necrion`; q16 offer and objective 1; npc `galvan_route.lineman`, `ascent_route.cirque_watcher`, `umbral_observatory.bursar_quill` react |
+| `saw_capital_thinning` | b30 | b31; npc `solenne.clerk_of_hall` react |
+| `wardens_met` | b31 | b32 |
+| `name_held` | b32 (`harvest solenne→intact`) | b33, b34; npc `the_rift.*` when, `solenne.bursar_quill` when, `solenne.clerk_of_hall` react, `galvan_route.lineman` react |
+| `new_column` | b33 | npc `vesperveil.medium` react, `umbral_observatory.assessor_reeve` react |
+| `rift_seen` | b34 | — |
 | `harbour_witness` | q04 `rewards.flag` | npc `saltmourn.harbourmaster` react, `saltmourn.diver` react |
 | `grove_restored` | q10 `rewards.flag` | npc `mirevale.archivist` react, `mire_route.forager` react |
 | `mythical_night` | q11 `rewards.flag` | q12 objective 1; npc `eclipse_shrine.shrinekeeper` react |
 | `mythical_morning` | q12 `rewards.flag` | npc `celestial_spire.wynn` react |
-| `champion:zeon:beaten` | server `championWin` (30-server-netcode §30.4.4) **and** `zeon.setsFlags` | b31; q11 objective 1; statics `sunjaw`, `glacinid`, `voltaura`, `zenryu`, `voidraxis` |
+| `holds_held` | q16 `rewards.flag` | - (terminal; available to `react`) |
+| `champion:zeon:beaten` | server `championWin` (30-server-netcode §30.4.4) **and** `zeon.setsFlags` | b32; q11 objective 1; statics `sunjaw`, `zenryu`, `voidraxis` |
 | `elite:veil:beaten`, `elite:aurelia:beaten`, `elite:kirei:beaten` | `veil` / `aurelia` / `kirei` `setsFlags` | — (registered for `react` use; the champion gate itself is the league order rule, not these flags) |
-| `leg_raikitsune`, `leg_bankaiser`, `leg_galaxion`, `leg_sunjaw`, `leg_glacinid`, `leg_voltaura`, `leg_zenryu`, `leg_voidraxis` | `LegendaryStatic.flag` on win or catch | npc `the_rift.wynn` react (`leg_voidraxis`); the static's own "never again" check |
+| `leg_raikitsune`, `leg_bankaiser`, `leg_sunjaw`, `leg_zenryu`, `leg_voidraxis`, `leg_titanox`, `leg_vespera`, `leg_necrion` | `LegendaryStatic.flag` on win or catch | npc `the_rift.wynn` react (`leg_voidraxis`); the static's own "never again" check |
 
 11.2 Badge sugar used: `badge:bloom` (b4, b5), `badge:ember` (b7, b8), `badge:current` (b9), `badge:circuit` (b12, b13; static raikitsune), `badge:fault` (b14, b15), `badge:wraith` (b16), `badge:anvil` (b23; static bankaiser), `badge:ascend` (b25, b26). All eight appear; they appear in `BadgeId` order across the beat sequence, matching the zone-gate order the spine's validate asserts.
 
@@ -1400,4 +1429,4 @@ No legendary is spent, bought, held in the Observatory's holding, or named on a 
 
 ---
 
-*End of story bible v1.0. Counts: 21 zones, 33 beats, 8 battle beats, 5 harvest transitions, 8 statics + 2 mythical rewards, 12 sample entries, a 130-row register index, 44 registered flag ids plus 8 badge sugars.*
+*End of story bible v1.0. Counts: 21 zones, 34 beats, 8 battle beats, 5 harvest transitions, 8 statics + 2 mythical rewards, 12 sample entries, a 130-row register index, 46 registered flag ids plus 8 badge sugars.*

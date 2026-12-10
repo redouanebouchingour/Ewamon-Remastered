@@ -439,16 +439,16 @@ Before the type-gap lines: 85 species placed directly, 145 obtainable, 74 famili
 
 ## 7. LEGENDARY STATICS AND MYTHICAL REWARDS
 
-`LEGENDARY_STATICS`, exactly 10 rows: the 8 legacy legendaries and the post-legacy `hyoryu` (#138, 2026-10-13) and `astaroth` (#180, 2026-10-26; its x / z are the crypt outside, the creature waits in the crypt's hall, `LegendaryStatic.interior`). Gates keep the legacy conditions where the legacy flag survives the story rewrite (badges; the champion flag `champion:zeon:beaten`, which `30-server-netcode.md` §30.4.4 sets on `championWin`). `galaxion`'s legacy gate `flag:hq_done` belonged to the retired plot; it becomes `badge:anvil` (the badge after the observatory act) until `story-bible.md` names an Act II flag, in which case the bible's flag replaces it and nothing else changes. Levels are the legacy levels except `galaxion` (38 → 45, inside its zone's band). Coordinates are authored inside RC-13 bounds; `validate.ts` snaps them.
+`LEGENDARY_STATICS`, exactly 10 rows: 5 legacy legendaries, the post-legacy `hyoryu` (#138, 2026-10-13) and `astaroth` (#180, 2026-10-26; its x / z are the crypt outside, the creature waits in the crypt's hall, `LegendaryStatic.interior`), and the trio of Body, Mind and Soul (2026-12-10: `titanox`, `vespera`, `necrion`, #172 to #174), which took the slots of the retired `glacinid`, `voltaura` and `galaxion` (`.design/additions/retired.js`) and waits behind `flag:holds_loosed` (story beat `three_holds`, Act III, before the league's elite). Gates keep the legacy conditions where the legacy flag survives the story rewrite (badges; the champion flag `champion:zeon:beaten`, which `30-server-netcode.md` §30.4.4 sets on `championWin`). Levels are the legacy levels; the trio stands at Lv 60, above Varn's ace (55). Coordinates are authored inside RC-13 bounds; `validate.ts` snaps them.
 
 | species | level | zoneId | x | z | flag | when | staging |
 |---|---|---|---|---|---|---|---|
 | raikitsune | 30 | galvan_route | -84 | 96 | `leg_raikitsune` | `badge:circuit` | lightning-struck pylon, night only visible glow |
 | bankaiser | 42 | forgewall | 52 | -60 | `leg_bankaiser` | `badge:anvil` | the sealed vault under the bastion |
-| galaxion | 45 | umbral_observatory | 0 | -72 | `leg_galaxion` | `badge:anvil` | the great lens, aimed at nothing |
+| necrion | 60 | umbral_observatory | 0 | -72 | `leg_necrion` | `flag:holds_loosed` | the great lens, where names are drawn |
 | sunjaw | 55 | ash_route | 96 | -88 | `leg_sunjaw` | `flag:champion:zeon:beaten` | the caldera lip |
-| glacinid | 55 | ascent_route | -96 | -96 | `leg_glacinid` | `flag:champion:zeon:beaten` | the frozen cirque |
-| voltaura | 55 | galvan_route | 92 | -40 | `leg_voltaura` | `flag:champion:zeon:beaten` | the storm's eye |
+| titanox | 60 | ascent_route | -96 | -96 | `leg_titanox` | `flag:holds_loosed` | the cirque where the Ascent's first step was cut |
+| vespera | 60 | galvan_route | 92 | -40 | `leg_vespera` | `flag:holds_loosed` | on the far pylon of the Span, where Tam lost his words |
 | zenryu | 60 | eclipse_shrine | 0 | -80 | `leg_zenryu` | `flag:champion:zeon:beaten` | the altar-stone |
 | voidraxis | 65 | the_rift | 0 | 84 | `leg_voidraxis` | `flag:champion:zeon:beaten` | the edge |
 | hyoryu | 60 | eclipse_shrine | -70 | -70 | `leg_hyoryu` | `flag:champion:zeon:beaten` | the frozen terrace at the head of the Ascent |
@@ -537,7 +537,7 @@ One row per evolution root (67) plus the legendary/mythical singles. `wild:` lis
 | kygra → kykaiser | wild: tide_route, saltmourn, the_rift (day, water) · raid tide_route | @45 |
 | raidori | wild: galvan_route (night) · raid galvan_route | single |
 | malice → devourest → necrogeist | wild: hollow_route, eclipse_shrine, the_rift (night); devourest wild eclipse_shrine, the_rift | @30, @50 |
-| glacinid · galaxion · voltaura · voidraxis · sunjaw · raikitsune · bankaiser · zenryu · hyoryu · astaroth | `LEGENDARY_STATICS` (§7) | single |
+| titanox · vespera · necrion · voidraxis · sunjaw · raikitsune · bankaiser · zenryu · hyoryu · astaroth | `LEGENDARY_STATICS` (§7) | single |
 | lumyth · noxmyth | quest rewards q12 / q11 (§12.1); battle-pass 50 choice | single |
 | elemutt → katamute → ravatar | quest reward q13 (§12.1), mythical | @16, @36 |
 | kelvyre | quest reward q15 (§12.1), mythical | single |
@@ -664,7 +664,7 @@ Hard ceilings: no table exceeds **16 slots** or **14 distinct species** (the per
 
 1. **130/130 at build, by closure, from the tables in this file.** Spine rule 7 plus RC-1 … RC-13 run in `validate.ts`; Appendix A is the same check run against this document. A change to any row that breaks either fails the build.
 2. **Every root spawns wild; no family needs a trade, a stone or a second account.** Registration starters included.
-3. **Legendaries appear exactly once each and only in `LEGENDARY_STATICS`.** No legendary in a table, swarm or raid pool. Gym-team legendaries (`glacinid` in Sylvane's team) are NPC-owned and do not count.
+3. **Legendaries appear exactly once each and only in `LEGENDARY_STATICS`.** No legendary in a table, swarm or raid pool. Gym-team legendaries (`bankaiser` in Veil's team, `zenryu` in Zeon's) are NPC-owned and do not count.
 4. **Ghost and Dark are night-only, everywhere, with no exceptions**, including the four story tables.
 5. **Bands are the spine's badge order.** No slot in a zone spawns above `BAND.max`; `sanitize`/clamp code in the server never raises a level to compensate.
 6. **Finals do not spawn wild** except `aonred`/`darkyon`. A raid catch window is the only other direct path to a final, and only for the four bosses in §12.4.
@@ -691,7 +691,7 @@ Hard ceilings: no table exceeds **16 slots** or **14 distinct species** (the per
 1. **A1** (story tables) must be accepted for §6.12–6.15 to export; without it `darkyon`, `aonred` and `devourest` move to `hollow_route` (`night rare`, L28–30 — below RC-5 for `devourest @30+2`, so `devourest` would fall back to evolution only) and the 55–60 band disappears from the game.
 2. **A2** (`medium`) — accept, or drop the column at transcription. Coverage is identical either way.
 3. **A3** (wild ability roll) — a one-line netcode change; recommended.
-4. `galaxion`'s gate is `badge:anvil` until `story-bible.md` names the Act II flag that replaces legacy `hq_done`.
+4. (Closed 2026-12-10: `galaxion` and its gate were retired; the trio's gate is the bible's `holds_loosed`.)
 5. Quest givers `<zone>.<role>` and trainers `ash_route.kindler` are ids the bible / zone authoring must create, or `giver` becomes `null`.
 6. Seasonal event dates assume a 2027 live year; shift the year, keep the dates.
 7. `RosterReport.directlyPlaced` is 79 for this file; the assert is on `obtainable === 130` and `unobtainable.length === 0`, not on 79, so rows may be added freely.

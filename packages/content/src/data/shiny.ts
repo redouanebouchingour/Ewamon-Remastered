@@ -35,6 +35,8 @@ export const SHINY_TUNING: Readonly<Record<string, VariantPalette>> = {
   kelvyre: { hue: -80, saturation: 1.05, lightness: 1 },
   // the blue oni line's shiny leans to the classic red oni: rust red with cyan drums (truer reds sit inside verdant's 110)
   dondon: { hue: 140, saturation: 1.4, lightness: 0.95 },
+  // the derived shift turned Titanox's red muscle a garish magenta: a cobalt titan with violet shackles instead
+  titanox: { hue: -120, saturation: 1.1, lightness: 1.05 },
 };
 
 export function shinyPaletteOf(speciesId: string): VariantPalette {

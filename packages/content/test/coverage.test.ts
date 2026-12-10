@@ -94,7 +94,7 @@ describe('roster coverage (independent)', () => {
     expect(Object.keys(r.stats.roster.paths).length).toBe(187);
     expect(r.stats.roster.paths['bramblecub']?.kind).toBe('wild');
     expect(r.stats.roster.paths['thornback']?.kind).toBe('raid');
-    expect(r.stats.roster.paths['galaxion']).toEqual({ kind: 'static', zoneId: 'umbral_observatory', when: 'flag:ledger_read' });
+    expect(r.stats.roster.paths['necrion']).toEqual({ kind: 'static', zoneId: 'umbral_observatory', when: 'flag:holds_loosed' });
     expect(r.stats.roster.paths['lumyth']).toEqual({ kind: 'quest', questId: 'q12_first_morning' });
     // Phase D3 acquisition paths
     expect(r.stats.roster.paths['magmolith']).toEqual({ kind: 'item', from: 'embrock', item: 'ember_stone' });

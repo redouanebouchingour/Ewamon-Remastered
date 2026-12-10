@@ -237,6 +237,24 @@ export const QUESTS: readonly QuestDef[] = [
     ],
     rewards: { money: 20000, items: {}, creature: { species: 'kelvyre', level: 60 }, flag: 'mythical_divided' },
   },
+  // The trio of Body, Mind and Soul (2026-12-10): the hands, the word and the name that came loose at the Spire
+  // (beat `three_holds`). Optional, like every legendary: holding all three only pays.
+  {
+    id: 'q16_hands_word_name',
+    title: 'Hands, Word, Name',
+    summary: "Three of the oldest holds came loose at the Spire. Wynn wants each of them witnessed, so the name is held in more places than one.",
+    giver: null,
+    zoneId: 'celestial_spire',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'loosed', label: 'Hear Wynn at the Spire', objective: { kind: 'flag', flag: 'holds_loosed' } },
+      { id: 'hands', label: 'Witness the hands in the cirque on the Ascent', objective: { kind: 'flag', flag: 'leg_titanox' } },
+      { id: 'word', label: 'Witness the word on the Galvan Span', objective: { kind: 'flag', flag: 'leg_vespera' } },
+      { id: 'name', label: 'Witness the name at the great lens', objective: { kind: 'flag', flag: 'leg_necrion' } },
+    ],
+    rewards: { money: 30000, items: {}, creature: null, flag: 'holds_held' },
+  },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim
   ...ACHIEVEMENTS,
 ];
