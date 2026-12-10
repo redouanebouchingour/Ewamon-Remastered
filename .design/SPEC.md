@@ -89,6 +89,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.17 The bounty board](#3.17-the-bounty-board)
     - [3.18 Followers with field powers](#3.18-followers-with-field-powers)
     - [3.19 Camp bases](#3.19-camp-bases)
+    - [3.20 The Dreamrift — a generated dream every UTC day](#3.20-the-dreamrift-a-generated-dream-every-utc-day)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -265,6 +266,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.4.8 Story beats — the runtime the bible left to this file](#30.4.8-story-beats-the-runtime-the-bible-left-to-this-file)
     - [30.4.9 Battle tower (Phase D14)](#30.4.9-battle-tower-phase-d14)
     - [30.4.10 Arena PvP — battles outside the world](#30.4.10-arena-pvp-battles-outside-the-world)
+    - [30.4.11 The Dreamrift — a crew in a generated dream](#30.4.11-the-dreamrift-a-crew-in-a-generated-dream)
     - [30.4.7 Raids](#30.4.7-raids)
   - [§30.5 AUTHORITY MATRIX](#§30.5-authority-matrix)
     - [30.5.1 Adversarial test list — expected server response](#30.5.1-adversarial-test-list-expected-server-response)
@@ -2059,6 +2061,55 @@ line each:
 - **Switch**: server env `CAMPS` (`on` default; `off` in testEnv, so the walker and every other test see today's world:
   nothing can be claimed, edited or raided and the zone shows no owner). No core change.
 
+### 3.20 The Dreamrift — a generated dream every UTC day
+<!-- added 2026-12-10: the Dreamrift (brief `.design/dreamrift.md`; story bible §2.11) -->
+`content/src/dreamrift.ts` (the day), `content/src/dreamFloor.ts` (the ground), `content/src/data/dreamrift.ts` (relics,
+caches, line banks). Every UTC day the Holder dreams a place it never held: three **strata** and **the Deep**, each a
+generated story zone built through the same plan → sculpt → heightfield pipeline as the 21 (§3.11), on the server and
+on the client alike, from the date alone. Not `the_rift` (§6.21): code says `dream` / `dreamrift`, never `rift`.
+- **Ids**: `dreamZoneId(dayKey, floor)` = `dream_<yyyymmdd>_<floor>` (floor 0..3), a branded `ZoneId` (`DreamZoneId`,
+  the package's one cast); `isDreamZoneId`, `parseDreamZoneId`. Echoes `<zoneId>.echo<n>`, caches `<zoneId>.cache<n>`,
+  lore `<zoneId>.lore`, stair `<zoneId>.stair`. A dream id resolves in `zone`, `getZoneSurface` / `getHeightfield` /
+  `zonePlan` (an LRU of 8 floors, apart from the authored cache), `encounterTableFor` / `encounterTable('enc_<id>')`,
+  `arrivalPoint` (the spawn), `harvestStateFor` (`thinning`), the interior views (none) and `staticsFor` (none); an
+  unknown id still throws `RangeError`. `SET_PIECE_BY_ZONE` stays the 21; every caller uses `setPieceFor(zoneId)`.
+- **Layout options**: `buildZoneSurface(zone, opts?)` / `planZone(…, opts?)` take `{ sculpt?, setPiece? }`; absent, the
+  authored zone's own. The 21 zones build byte-identically (every `dist/heightfields` digest, the plan fixture).
+- **The day** `dreamriftDay(dayKey)` (pure, memoised; `createRng('dreamrift:' + dayKey)`; `DREAMRIFT_FIRST_DAY`
+  2026-12-10 is #1): `title`, `floors[4]`, `boss { species, level 55 }`. Sources: three distinct zones with a table,
+  never `the_rift`, at most one town, three biomes; a stratum takes its source's biome, palette and set-piece; the Deep
+  is biome `rift`, palette `rift_rift`, set-piece `rift_maw`. Wild bands [46, 48], [48, 50], [50, 52]. Pool: the
+  source's land slots (every slot when fewer than four land species), evolved along level evolutions at the band's low
+  level, ≤ 12, as the generated table `enc_<zoneId>`. Echoes (3 a stratum, weakest first): the source's trainers and
+  its leader (a gym leader; Solenne a Warden's team under a stranger's name), "Echo of <name>", 2 / 3 / 3 creatures of
+  that trainer's species evolved at the band's high level, `bands` kept, `doubles` dropped, `reward` 0, no rematch, two
+  `DREAM_ECHO_LINES`; strangers from a bank fill a place with too few trainers. **No spoilers**: the Provision's named
+  faces, the Wardens and Champion Zeon (`DREAM_UNNAMED_TRAINERS`) are never named: their echo is a stranger with the
+  same species and no bands. Boss: `DREAMRIFT_BOSSES` = every species with a Majin form, zenryu and hyoryu weight 3.
+  Relics offered: three a stratum (one held, one run, one more), nine different over the day. Caches: two of three a
+  stratum.
+- **The ground** `dreamZone(id)` / `dreamSculpt(id)` / `dreamFloorBuild(id)`: a story zone, `links {}`, no npcs, shop or
+  healer, `harvestState: 'thinning'`. A stratum: a road from the spawn edge (−70) through two seeded bends (echo 0 and 2
+  at the ends of side trails) and the paved platform (echo 1) to the Waking Stair (66) on the far side, turned onto a
+  seeded side by an exact quarter turn; the lore 7 m off the road by the spawn; the set-piece ~14 m beside the stair;
+  one primary and one secondary landform from the biome's grammar (a bridged stream or ravine, a ruined wall with a
+  gate, a moat / chasm ring / sunken bowl / stone ring round the platform, stones / a crater / a hollow round an echo, a
+  mesa / terrace / lake holding a cache, ramps drawn from the top down); 4–7 tall-grass ellipses along the roads; crag
+  clusters and hill ridges. The Deep: a shelf the path comes down from, a sunken arena (r 30) with the boss point
+  `DREAM_BOSS_POINT` (0, 12), `rift_maw` behind it, chasms and black pools, no grass, no echoes, no stair. Coordinates on
+  the 1/4 m grid; only + − × ÷ and `sqrt / round / floor / abs / min / max` (§3.11 determinism; a test greps the files).
+- **Validation in the generator**: an attempt passes `dreamFloorProblems` (≥ 45 % walkable; spawn, echoes, caches,
+  lore, stair, every grass centre and the boss point reachable from the spawn within 3 m; ≥ 4 grass patches) or retries
+  with the attempt in every seed (up to 8), then a fallback skeleton known to pass. Validate rule 14 runs it for
+  `DREAMRIFT_SAMPLE_DAYS` (8) and, in the CLI, today. Budget: < 400 ms a floor (measured median 22 ms, max 124 ms).
+- **Relics** (`DREAM_RELICS`): six **held** relics are ordinary held `ItemDef`s with existing hooks (`price: null`,
+  never in a bag, in the content index): Lucid Fang atk ×1.2, Still Shell def ×1.25, Quickening Feather spd ×1.2,
+  Waking Fruit (berry below 1/2, heal 1/3), Fever Band atk ×1.4 + choice lock, Old Grudge (super-effective hit: atk +2).
+  Five **run** relics are server effects: Dream Spring (a won battle heals 15 %), Hush Lantern (grass half as often),
+  Second Wind (a descent wakes one fainted copy at 50 %), Deep Breath (a descent restores pp and cures status), Kinship
+  (a crewmate's echo win heals 10 %). **Caches** (`DREAM_CACHES`): spring (30 % heal), ether (pp + status), ember (one
+  fainted copy wakes at 25 %), crew-wide. No core change: the fuzz draws held items from a fixed list.
+
 ---
 
 ## §4 @ewa/protocol WIRE
@@ -2214,7 +2265,8 @@ export const CLIENT_MESSAGES = {
   raidJoin: RaidJoinMsg, raidReady: RaidReadyMsg, raidAction: RaidActionMsg, raidCatch: RaidCatchMsg, raidLeave: RaidLeaveMsg,
   handoverAck: HandoverAckMsg, fastTravel: FastTravelMsg, fish: FishMsg, rankedQueue: RankedQueueMsg, tower: TowerMsg, fieldPower: FieldPowerMsg,
   camp: CampMsg,
-} as const;   // exactly 26 keys (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s)
+  dream: DreamMsg,   // added 2026-12-10: the Dreamrift (§3.20, 30-server-netcode.md §30.4.11): pick / ready / begin / relic / descend, inside a dream room only; limit 4 per second
+} as const;   // exactly 27 keys (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -2248,6 +2300,7 @@ export type ServerMessage =
   | { readonly type: 'storyBeat'; readonly beatId: string; readonly phase: 'start' | 'complete' }                     // §3.5 runtime: the client renders the beat's `lines` on 'start' and `after` on 'complete'
   | { readonly type: 'toast'; readonly level: 'info' | 'success' | 'warn'; readonly text: string }
   | { readonly type: 'battleWatch'; readonly battleId: string; readonly turn: number; readonly events: readonly WatchEvent[] } // added 2026-10-28: a turn of a battle within 40 m, never one's own (30-server-netcode.md §30.7.2a); only what both fighters see, hp as a percentage
+  | DreamStateView   // added 2026-12-10: the Dreamrift's run (protocol dreamrift.ts `DreamStateMsg`): a full snapshot to every member of a dream room on join and on every change (30-server-netcode.md §30.4.11)
   | { readonly type: 'trainerSpotted'; readonly trainerId: string }   // amended 2026-10-20: a trainer saw the player (§30.3 trainer sight); the client walks it up and sends its interact
   | { readonly type: 'realWeather'; readonly kind: WeatherKind | null }   // added 2026-10-20: weather from real life (§30.4.3a): the weather of the player's city, on joining a zone and on change; null: no city (or no answer yet). The client shows it instead of `ZoneState.weather`
   | { readonly type: 'rankedStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly rating: number; readonly waitedMs: number; readonly window: number;
@@ -2352,7 +2405,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /guilds?search=` · `GET /guilds/:id` | — | `GuildView[]` / `GuildView & { members }` | bearer |
 | `POST /guilds` | `{ name: 3..24, tag: /^[A-Z0-9]{3,4}$/ }` (costs `GUILD.createCost` 5000, 409 `InsufficientFunds`) | `GuildCreateRes` = `GuildView & { inventoryDelta }` (`money` after the charge) | bearer |
 | `POST /guilds/:id/join` · `/leave` · `/kick` · `/promote` | `{ playerId? }` | `GuildView` | bearer |
-| `GET /leaderboard?mode=rating|dex|trainerLevel|towerStreak|daily|nuzlocke|hardcore|speedrun&page=` | - | `{ rows: LeaderboardRow[] }` (Phase D14: `towerStreak` ranks `player_streaks.best` desc, then `current`, then username, players with best > 0 only; every row carries `towerBest?` / `towerCurrent?`; `daily` (added 2026-10-20) ranks today's winners by `daily_results.turns` asc, then the earlier win, and carries `dailyTurns?` / `dailyMarks?`; `nuzlocke` / `hardcore` (added 2026-10-20) list the players holding the mode's flag: cleared runs first (earliest clear first), then runs still going, then failed ones, each by badges desc, with `challengeBadges?` / `challengeState?`; `speedrun` (added 2026-10-20) ranks the `champion` split of runs that hold the first beat's split, fastest first, with `speedrunMs?`) | bearer |
+| `GET /leaderboard?mode=rating|dex|trainerLevel|towerStreak|daily|nuzlocke|hardcore|speedrun|dreamrift&page=` | - | `{ rows: LeaderboardRow[] }` (`dreamrift` (added 2026-12-10) ranks players by their best placed Dreamrift run today, depth desc then time asc, with `dreamDepth?` / `dreamMs?`; Phase D14: `towerStreak` ranks `player_streaks.best` desc, then `current`, then username, players with best > 0 only; every row carries `towerBest?` / `towerCurrent?`; `daily` (added 2026-10-20) ranks today's winners by `daily_results.turns` asc, then the earlier win, and carries `dailyTurns?` / `dailyMarks?`; `nuzlocke` / `hardcore` (added 2026-10-20) list the players holding the mode's flag: cleared runs first (earliest clear first), then runs still going, then failed ones, each by badges desc, with `challengeBadges?` / `challengeState?`; `speedrun` (added 2026-10-20) ranks the `champion` split of runs that hold the first beat's split, fastest first, with `speedrunMs?`) | bearer |
 | `GET /players/:username` | — | `PublicProfile` (allow-list, §5.3) + `banner?: BannerView` | bearer |
 | `GET /banner` | - | `{ choice: BannerChoice; stats: BannerStats }` (trainer banners, content `data/banners.ts`) | bearer |
 | `POST /banner` | `BannerChoice` `{ frame, backdrop, pins ≤ 3, trackers ≤ 3, featuredId: uuid \| null, featuredForm: string \| null }` <!-- amended 2026-10-28: featuredForm, a Majin / Tenjin form of the featured creature (content `bannerForms`), needs that band; absent = null --> | same as `GET /banner` (`stats.bands`: the bands held); 403 `bannerLocked { reason }` when content `bannerRefusal` refuses or the form is not a band form of the creature's species (`unknownForm`) or its band is not held (`formLocked`), 404 for a creature not the caller's | bearer |
@@ -2398,6 +2451,9 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /arena/training` | `{ rules: 'standard' \| 'level50', difficulty: 'easy' \| 'normal' \| 'hard' }` | `{ seat }` (409 `busy` / `party`) | bearer |
 | `POST /arena/invite` · `POST /arena/invite/reply` | `{ username, rules }` · `{ inviteId, accept }` | `{ inviteId, expiresAt }` (409 `notFriends` / `self` / `friendOffline` / `friendBusy` / `busy` / `party`) · `{ seat \| null }` (404 `NotFound` / `expired`) | bearer |
 | `POST /arena/rejoin` | `{}` | `{ seat }` in the arena room holding the player (404 when none) | bearer |
+| `GET /dreamrift` <!-- added 2026-12-10: the Dreamrift --> | — | `DreamriftInfoRes { dayKey, number, endsAt, unlocked, lockedReason, best: { depth, cleared, timeMs, rank } \| null, runsToday, clearsToday, board: DreamriftBoardRow[≤10], live: { roomId, code } \| null, friends: { name, code, crew }[] }` (the client builds the day's card from content `dreamriftDay`) | bearer |
+| `POST /dreamrift/open` · `POST /dreamrift/join` · `POST /dreamrift/rejoin` | `{}` · `{ code }` · `{}` | `{ seat, code }` in a `dreamrift` room (409 `notAllowed` + `locked` / `busy` / `noParty` / `noCode` / `full` / `started` / `noRun`; 30-server-netcode.md §30.4.11); `POST /zone/enter` answers 409 `inDream` (+ `roomId`) while a dream room holds the player | bearer |
+| `GET /dreamrift/board?day=` | — | `{ dayKey, rows: DreamriftBoardRow[≤50] ({ rank, runId, depth, cleared, timeMs, crew }), mine }` (depth desc, time asc) | bearer |
 | `GET /admin/stats` · `GET /admin/players?q=&page=` · `GET /admin/metrics` · `POST /admin/ban` · `POST /admin/unban` | `{ username, reason: 1..200 }` | — / `ProcessMetrics` (30-server-netcode.md §30.10.2) | bearer + `is_admin` |
 | `GET /health` | — | `{ status: 'ok', time }` | none |
 
@@ -2843,6 +2899,7 @@ export interface AuditRepo { write(tx: Tx, e: { actorId: string | null; action: 
 
 export function escapeLike(s: string): string;   // escapes \ % _ ; callers add their own wildcards and `ESCAPE '\'`
 /** Phase D14 (migration 0004_player_streaks): `player_streaks (player_id uuid PK → players cascade, current int ≥ 0, best int ≥ current, updated_at)`, index on best. */
+/** The Dreamrift (migration 0030_dreamrift, added 2026-12-10): `dreamrift_runs (id uuid PK, day_key varchar(10), leader_id → players set null, crew_size 1..4, depth 0..4, cleared, time_ms ≥ 0, reason varchar(12), ended_at)`, index (day_key, depth, time_ms); `dreamrift_members (run_id → runs cascade, player_id → players cascade, name, seat, day_key)`, PK (run_id, player_id); `dreamrift_rewards` one row per (player, day, depth) paid. Repo `dreamrift`: record, board, rankOf, bestOf, counts, rewardedDepths, markRewarded, clearDays, leaderboard (banned players' runs off the board). */
 /** The daily challenge (migration 0008_daily_results): `daily_results (player_id → players cascade, day_key varchar(10), attempts int, turns smallint null, marks varchar(200) null, battle_id uuid null, won_at)`, PK (player_id, day_key). */
 /** Challenge modes (no migration: the run lives in story flags): `challengeBoard(tx, { mode, cleared, failed }, page, pageSize)` on ProgressRepo, the flags passed in by the server (persist knows no content); banned excluded. */
 /** Verified speedruns (migration 0009_play_clock): `run_splits (player_id → players cascade, split varchar(48), play_ms bigint, at)`, PK (player_id, split). The clock now is `play_ms + (now - play_started_at)`, computed in SQL so a split is written inside any transaction. */
@@ -4583,6 +4640,7 @@ Inputs: `00-spine.md`; `PLAN.md` (UI/UX, multiplayer, combat presentation paragr
 | `/play/guild` | `GuildScreen` | `GET /guilds/:id` or `GET /guilds?search=` | |
 | `/play/market` | `MarketScreen` | `GET /marketplace?<request.url searchParams>` | every filter is a URL param; back button restores it |
 | `/play/pass` | `BattlePassScreen` | `GET /battle-pass` | |
+| `/play/dreamrift` <!-- added 2026-12-10 --> | `DreamriftScreen` | `GET /dreamrift` | the day's card from content `dreamriftDay`; open / join / rejoin a crew (§20.9.9t) |
 | `/play/settings` | `SettingsScreen` | none | |
 | `/admin` | `AdminScreen` | `GET /admin/stats` | 403 → `redirect('/play')` |
 
@@ -5529,6 +5587,8 @@ Each screen: information hierarchy in one paragraph, then its states. All `/play
 
 **20.9.9s Camp bases** <!-- added 2026-10-22 -->. The campfire's target opens `/play/camp` (`screens/CampScreen.tsx`, `GET /camps`), a `Panel` titled "Camp" with "<route> · Travellers' camp" above. This camp: a free one says "Nobody holds this camp" with "Claim this camp" (sends `camp { action: 'claim' }`; disabled with the reason when the player holds one or is on a challenge run); someone else's is a camp card (a paper strip "Held by <owner>", the banner name in the big italic display face, the route and when it was claimed, its trophies as small labelled plates, the guard as sprites on their type-colour slabs with levels), the stakes in words ("A win takes 120 from bh_outlaw. A loss takes nothing. Raiding costs your lead 1 honor and darkens the route.", with ", and the camp itself" for an owner long away) and "Raid the camp" (sends `camp { action: 'raid' }` and closes the panel for the battle) or why not (the owner is in the world, on a challenge run, raided today, the player on a run). Your camp: the same card with a Banner field ("Raise banner"), the earned trophies to pick (up to three, the picked ones ringed in the hot orange, "n of 3"), "Set trophies" (`POST /camps/edit`; a refusal shows under the field, e.g. a blocked word) and "Abandon camp" (asks again: "Break camp for good"; `POST /camps/abandon`). The camp log (each raid's line and when) and Camps held (every banner in the world with its route and owner). With camps off the screen says the camps are quiet. The camp guard's battle identity is "<owner>'s guard" (title "Camp guard"); the raid's toll and the camp log come as toasts from the server.
 
+**20.9.9t The Dreamrift — a crew in a generated dream** (`/play/dreamrift`; spine §3.20, 30-server-netcode.md §30.4.11) <!-- added 2026-12-10: the Dreamrift -->. Entry: More → Dreamrift (key `N`; `J` is the Dex's). The screen (`screens/DreamriftScreen.tsx`, data `GET /dreamrift`) builds the day's card client-side from content `dreamriftDay(dayKey)`: "Dream #n", the title, each stratum in its source zone's type colour with the place and the set piece the sleeper keeps, the Deep, the boss's real sprite with type icons, a Majin tag and its level, the time until 00:00 UTC; "your best today" and the board show depth as four pips (`ui/Pips`, gold for a clear); online friends gathering (join in one click); Dream alone / Open a crew / Join with a code (5 letters, upper-cased); a locked state with its reason. **Session**: `WorldSession` kind `dream`: `enterDream(seat)` leaves the zone room (consented), consumes the seat with `ZoneState` and adopts the room like a zone once the first `dreamState` names the floor; a later snapshot with another `zoneId` is a descent (`onRoom` again with the same room, the scene reloads in place). Sendable: input, emote, chat, interact, battle*, raid* (no catch), `dream`. The session store's `zoneId` stays the world zone (map, rumours, the visited set and the way back never see a dream id). `/zone/enter` 409 `inDream` → `POST /dreamrift/rejoin`. **In the run** (`world/DreamriftOverlays.tsx`, `state/dreamrift.ts`, `app/dreamrift.ts`): the strip (stratum, run clock from the snapshot's `now` offset, the objective: "Echoes n / 3", "The Waking Stair is open", "Wake the dreamer's memory"), the crew down the right (an hp bar per copy, leader star, woken dimmed, battle / away badges), my relics, the gathering (code with copy, picks, Ready, the leader's Begin), the relic choice (a held relic asks which living copy holds it; Later keeps it pending), the descend countdown, the results card (depth pips, time, rank today, rewards, Back to world). One toast per refusal (the room's `toast`; its `error` is swallowed). The top bar reads "Dreamrift · Stratum II"; field powers, tutorials, the watch panel and the Map key are off. **The floor title card** covers the way in and every descent and lifts once the floor is built and drawn (never before its minimum); after a descent the first view waits (≤ 1.5 s) for the server's position at the new spawn, input held, and the > 4 m correction snaps the player under the card. **The world** (`scene/DreamViews.ts`): echoes say their two lines, then `interact npc`; a beaten echo flickers out; a taken cache's prompt goes ("Touch · Dream Spring" before); the stair's prompt reads "The Waking Stair (sealed)" until `stairOpen`, then "Descend" with a pulse (`interact warp`); the minimap marks standing echoes, untaken caches, the stair and the Deep's boss. `zoneSpecFor` uses content `setPieceFor` and drops the stair's `:to` marker on a dream floor. **The look**, through render's existing surfaces: strata hold the last light (time 0.82, shadow 1) under a hazy blue grade, the Deep 0.81, shadow 3, violet (`DREAM_GRADE` / `DEEP_GRADE` via `setGrade`); the room's own time / weather / shadow are ignored there. **The Deep** is the raid flow (§20.9.9 raids) without the badge gate and the catch line; its summary card says Continue and leaves the rewards to the run's card. The battle result card says Continue in a dream; echoes are named in battle ("Echo of a Courier"). Rankings gains a Dreamrift tab (`mode=dreamrift`); the Journal's `dreamrift` fact kind has a moon.
+
 **20.9.9r The bounty board** <!-- added 2026-10-21 -->. The Marshal (an interior "Talk to" NPC in each town's office hall, spine §3.17) pages through his two lines, then opens `/play/bounties` (`screens/BountyScreen.tsx`, `GET /bounties`), a `Panel` titled "Wanted" with "<town> · Marshal" above. A strip says whether a Lawlander rides with the party ("every bounty pays a quarter more") with when the board posts again and "n of 3 claims today". On the board: one poster per bounty, a carbon card under a paper "Wanted" strip (nemeses: "Wanted by you"), the creature on a slanted slab in its type colour, the target in the big italic display face, species, level and where it haunts, the record ("Beat n trainers this week." / "Rank n nemesis."), the reward in big tabular numbers with "n with a Lawlander" (brighter when the party holds one), who posted it ("Posted by the board", "Posted by <name>", "Your poster") and when it comes down. Wanted by you: the player's own nemeses from rank 2, with "Nobody else can see these posters". Post a bounty: without a Badlander, the Marshal's line; outside a town, where to post; else the ghosts haunting now (sprite on its type edge, name, zone, level, wins, "wanted"; the picked one ringed in the hot orange), a Bounty field with the cost in words ("Costs 1,000: the 800 bounty and the board's 200 cut, held until it is claimed. Unclaimed after 72 hours, all of it comes back."), "Post on <name>" and "n of 3 posters up"; a refusal shows under the field in the Marshal's words (`BOUNTY_REFUSAL_TEXT`), a post applies the money. Your posters (up until, brought in by, came down with the refund) and Brought in (the latest claims). The claim itself is a toast after the battle; the history line: "Brought in <target> on <zone> for a n bounty." (", a nemesis," for one).
 
 **20.9.9q A living ecosystem** <!-- added 2026-10-21 -->. The Dex opens with "This week on <zone>" (`screens/EcosystemPanel.tsx`, `GET /world/ecosystem/:zoneId`) between the witnessed count and the grid: a carbon board headed by a paper "This week on" strip and the zone in the big italic display face, "Season n · week n of 4 · until <date>", and a zone picker over the zones with wild creatures the player has been to (`data/ecosystem.ts` `ecoZones`; where they stand first, else the last one visited). One line says how many catches and knockouts the zone saw this week and whether that is enough to judge ("Quiet so far: below 12, nothing is scarce yet."). Four columns (the client is desktop only, 1280 px and up): Surging (the predators feeding on overhunted prey, a paper "+n%" tag with an up arrow, "Hunts <prey>"), Scarce (overhunted, a graphite "-n%" tag, "n caught · n knocked out this week", or "Gone to <zone> for the season"), Migrated in (a hot "New" tag, "From <zone>, for the season") and Honor tilt (the shadow or light line, "Clear: ..." when neither, and the creatures drawn by it). Each creature sits on a slanted slab in its type colour; one the player has not seen is a silhouette named "???" and cannot be picked; picking one opens its Dex entry. Nothing shows before the server answers, while it runs without the ecosystem, or before the player has been to a zone with wild creatures.
@@ -6312,6 +6372,74 @@ in `waiting` / `fighting` (a reload rejoins through `POST /arena/rejoin`), and t
 **Ranked seasons <!-- added 2026-10-20 -->.** Four weeks from Monday 2026-10-05 (content `seasons.ts`), the last seven days Finals week. `jobs/seasonRollover.ts` runs at boot and every 60 s (env `SEASON_ROLLOVER`, 'off' in testEnv): every ended season after the last closed one is closed (`seasons.close`; its row is the lock, so processes never close one twice): the final standings are written and every rating moves halfway back to 1000; after an outage that missed several closes only the last resets. Ratings are not otherwise touched; `peak_rating` keeps the all-time peak.
 
 **Majin vs Tenjin seasons <!-- added 2026-10-20 -->.** A trainer takes a side for a season (`POST /factions/join`, content factions.ts); it holds until the season ends. Points go to the side of a trainer who has one, in the transaction of the deed: a ranked win 3 (the winner, in either ranked path of `persistTurn`), a rewarded raid clear 2 (each rewarded participant), a daily or weekly mission claimed 1 (`POST /quests/claim`). A season's winner is the side with more points (none on a tie); it holds the sky over Solenne all the next season (`GET /factions/sky`), and the Chronicle line of each closed season is derived from its totals (`chronicleLine`). No battle changes and nothing gates the story.
+
+### 30.4.11 The Dreamrift — a crew in a generated dream <!-- added 2026-12-10: the Dreamrift -->
+
+Content §3.20 builds the day; protocol `dreamrift.ts` is the wire; server: `rooms/dreamriftRun.ts` (the pure run, no
+Colyseus), `rooms/DreamriftRoom.ts`, `rooms/dreamriftLobby.ts`, `game/dreamrift.ts` (the one door into content, rewards,
+the journal line), `rest/routes/dreamrift.ts`; persist `dreamrift_runs`, `dreamrift_members`, `dreamrift_rewards`
+(migration `0030_dreamrift`). Env `DREAMRIFT=on|off` (default on, on in testEnv; off = no room type, every route 404).
+
+**Crew and seats.** `POST /dreamrift/open` makes a `dreamrift` room (server ticket, like `arena`; the static `onAuth`
+refuses Colyseus' own matchmaking) with the opener as leader and a 5-letter code (`ewa:dream:code:<code>` → roomId in
+presence, TTL 120 s, refreshed every 30 s while gathering); `POST /dreamrift/join { code }` seats up to
+`DREAMRIFT_CREW_MAX` 4 while gathering; `POST /dreamrift/rejoin` reseats a player the room still holds. Unlock: one badge
+(`locked`). Refusals 409 `{ code: 'notAllowed', detail }`: `locked`, `busy` (a battle or trade in presence, a live arena
+or dream), `noParty`, `noCode`, `full`, `started`, `noRun`. Presence `{ roomId, zoneId: <where they stood>, dream: true }`;
+`/zone/enter` answers 409 `inDream { roomId }` while a dream room holds the player in a live phase; the arena counts a
+dreamer as busy. A dropped socket keeps the seat 60 s; a consented leave or an expired seat is out of the run (`left`).
+
+**State and movement.** The room's state is the protocol `ZoneState` (players, battles, raid; `harvestState` thinning,
+timeOfDay 0.9, weather none); every member's PlayerState is in every member's view. Movement is the zone contract
+(`validateInput` on the floor's heightfield, seq echo, the kick rule); the run goes out as `dreamState` (a full snapshot
+to every member on join, on the next tick, and after every change; `result` differs per recipient). Other zone messages
+are ignored without a kick; chat reaches the crew.
+
+**The run** (`DreamRun`). Gathering: members `dream { pick }` 1..3 distinct party creatures (not fallen) and `ready`; the
+leader `begin`s when every present member is ready (absent members are dropped). Copies: `atLevel(c, 50)` with ids
+`dream:<id>`, healed **once**; hp, pp, status and held item carry from battle to battle. Floors 0..2: three echoes
+(`interact npc` within 3 m; open → fighting, locked for the crew → beaten; a lost or void fight reopens it), two caches
+(`interact item`, crew-wide, not to a raid participant), tall grass (content's patches and the floor's table, at
+`GRASS_RATE_PER_M` regardless of `WILD_ENCOUNTERS`, ×½ with Hush Lantern, no shiny roll, a 3 m grace after a join, a
+battle or a descent; none while gathering). The last echo beaten opens the Waking Stair and offers every living member the
+floor's three relics (`dream { relic, holderId }`; a held relic goes on one of their living copies). A living member
+within 4 m of the stair (`interact warp` or `dream { descend }`) starts an 8 s countdown, refused while anyone fights;
+no battle starts while it runs; at zero an untaken offer goes to the first relic and every member stands at the next
+floor's spawn (±2 m; the client snaps on the > 4 m correction; rejections are not counted for 3 s). Run relics and
+caches per content §3.20. **Woken**: every copy fainted (a spectator). The run ends `cleared` (the boss fell), `woken`
+(every member still in the run woken), `faded` (45 min after the begin) or `abandoned`. Depth = the deepest floor
+reached, +1 for a clear (0..4).
+
+**Battles.** `BattleCoordinator.startDream`: an echo is format `trainer` against its `TrainerDef` (bands kept), the grass
+`wild` (flee allowed, `canCatch: false`); the run's copies; `noExp`; inventory `[null, null]` → `noItem`; the Majin /
+Tenjin bands read from the inventory at `begin`. A dream battle writes nothing (no transaction: no history row, flags,
+quests, dex, research, honor, creature rows); `battleEnd` carries empty rewards and the host hands the final party to
+the run.
+
+**The Deep.** A `RaidSession` on a synthetic hotspot (`dream:<runId>`, `DREAM_BOSS_POINT`, the day's boss at level 55,
+`hpMultiplier = 2 + 1.5 × members still in the run`, no badge gate, no catch window: `raidCatch` → `cannotCatch`); a
+member joins with their copies and no bag (`RaidRunner.joinWith`); the runner pays and writes nothing (`noRewards`); the
+copies follow every round. The boss is a `wild` side and takes its Majin form by itself below the line. A raid that ends
+with the boss standing opens again after its 10 s linger, the boss as it was, while a member still stands.
+
+**Raid rules for every raid** (found building the Deep). (1) A form change mid-turn runs core's `refreshDerived`, which
+reset a multiplied boss's `maxHp` to the species' own: `keepRaidHp` restores the raid's max hp and recounts hp from the
+turn's events. (2) A boss never falls before its battle form: a blow from above the line that would fell it is resolved
+again (same actions, same rng) from an hp that lands it just below the line (`holdForForm`), so the boss stands there,
+in its form. Raids have no client preview, so no digest is affected.
+
+**End.** One transaction: `dreamrift.record` (every member who began, the founding leader first); for each member still
+in the run, every depth 1..depth not yet paid to them today (`dreamrift_rewards`, `ON CONFLICT DO NOTHING`): 600 /
+1,200 / 2,000 money, a clear 4,000 + `rarecandy` + `big_nugget` + `TRAINER_EXP.eliteWin`; the flags `dreamrift:lucid`
+(a clear) and `dreamrift:deep_sleeper` (clears on 7 distinct days) → achievements `ach_lucid`, `ach_deep_sleeper`; audit
+`dreamrift.end`. The final `dreamState` carries each recipient's `result` (reason, depth, time, rank, rewards); the room
+closes 60 s later.
+
+**Board.** A run places with depth ≥ 1 and no banned member; a day's board orders depth desc, time asc
+(`GET /dreamrift/board?day=`, top 50 and the caller's best; `GET /dreamrift` top 10). `GET /leaderboard?mode=dreamrift`
+ranks players by their best placed run today (`dreamDepth`, `dreamMs`). Rumours: a world `event` fact a day ("Last night
+the one who's asleep dreamt of A, B and C. They say a <boss> waits at the bottom."). Journal: fact kind `dreamrift` from
+the day's `dreamrift.end` audits.
 
 ### 30.4.7 Raids
 

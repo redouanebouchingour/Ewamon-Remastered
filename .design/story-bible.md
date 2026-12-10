@@ -125,6 +125,16 @@
 
 2.10.5 The Holder stays unnamed and unshown (§9.4). The trio are the Held's memories of holding, not the Holder, and they never speak for it.
 
+### 2.11 The Dreamrift
+
+2.11.1 Children in Mirevale call the Holder "the one who's asleep" (§2.1.1), and they are closer to right than the scholars like. Every night it dreams a place it never held, put together from places it half-remembers. At 00:00 UTC a seam opens into the dream, the **Dreamrift**, and at the next it closes. It is never the same dream twice. Added 2026-12-10 (`.design/dreamrift.md`).
+
+2.11.2 A dream is layered. Three **strata**, each a remembered place gone slightly wrong (the lighthouse is there, but on the wrong hill; the road goes where the river was), and under them **the Deep**, where the sleeper dreams of a memory it holds tightly and dreams it badly: a creature already halfway into its Majin form. The Rift Below (`the_rift`, §2.2.3) is where the Held ends; the Dreamrift is where it wanders. They are not the same place and no line confuses them.
+
+2.11.3 Nothing in a dream is witnessed. The creatures there are not written into the Attestor and cannot be caught; a creature taken in teaches it nothing it keeps. The trainers met there are **echoes**: half-remembered trainers of the place being dreamt, who say things a little out of order ("I stood here yesterday. Or I will."). A trainer whose partners have all fallen **wakes** and is out of the dream. What comes back is the memory of having been there, and a name on the morning's board.
+
+2.11.4 Tone: quiet and strange, never horror. Nobody in the waking world treats the Dreamrift as a threat or a prophecy; the town crier reports it like weather ("Last night the one who's asleep dreamt of Ash Route and Saltmourn."). The Holder is still never shown, named or addressed (§9.4): the dream is its, the dreamer is not on screen.
+
 ---
 ## 3. THE INSTITUTION — THE PROVISION
 

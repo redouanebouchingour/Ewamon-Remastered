@@ -1678,6 +1678,55 @@ line each:
 - **Switch**: server env `CAMPS` (`on` default; `off` in testEnv, so the walker and every other test see today's world:
   nothing can be claimed, edited or raided and the zone shows no owner). No core change.
 
+### 3.20 The Dreamrift — a generated dream every UTC day
+<!-- added 2026-12-10: the Dreamrift (brief `.design/dreamrift.md`; story bible §2.11) -->
+`content/src/dreamrift.ts` (the day), `content/src/dreamFloor.ts` (the ground), `content/src/data/dreamrift.ts` (relics,
+caches, line banks). Every UTC day the Holder dreams a place it never held: three **strata** and **the Deep**, each a
+generated story zone built through the same plan → sculpt → heightfield pipeline as the 21 (§3.11), on the server and
+on the client alike, from the date alone. Not `the_rift` (§6.21): code says `dream` / `dreamrift`, never `rift`.
+- **Ids**: `dreamZoneId(dayKey, floor)` = `dream_<yyyymmdd>_<floor>` (floor 0..3), a branded `ZoneId` (`DreamZoneId`,
+  the package's one cast); `isDreamZoneId`, `parseDreamZoneId`. Echoes `<zoneId>.echo<n>`, caches `<zoneId>.cache<n>`,
+  lore `<zoneId>.lore`, stair `<zoneId>.stair`. A dream id resolves in `zone`, `getZoneSurface` / `getHeightfield` /
+  `zonePlan` (an LRU of 8 floors, apart from the authored cache), `encounterTableFor` / `encounterTable('enc_<id>')`,
+  `arrivalPoint` (the spawn), `harvestStateFor` (`thinning`), the interior views (none) and `staticsFor` (none); an
+  unknown id still throws `RangeError`. `SET_PIECE_BY_ZONE` stays the 21; every caller uses `setPieceFor(zoneId)`.
+- **Layout options**: `buildZoneSurface(zone, opts?)` / `planZone(…, opts?)` take `{ sculpt?, setPiece? }`; absent, the
+  authored zone's own. The 21 zones build byte-identically (every `dist/heightfields` digest, the plan fixture).
+- **The day** `dreamriftDay(dayKey)` (pure, memoised; `createRng('dreamrift:' + dayKey)`; `DREAMRIFT_FIRST_DAY`
+  2026-12-10 is #1): `title`, `floors[4]`, `boss { species, level 55 }`. Sources: three distinct zones with a table,
+  never `the_rift`, at most one town, three biomes; a stratum takes its source's biome, palette and set-piece; the Deep
+  is biome `rift`, palette `rift_rift`, set-piece `rift_maw`. Wild bands [46, 48], [48, 50], [50, 52]. Pool: the
+  source's land slots (every slot when fewer than four land species), evolved along level evolutions at the band's low
+  level, ≤ 12, as the generated table `enc_<zoneId>`. Echoes (3 a stratum, weakest first): the source's trainers and
+  its leader (a gym leader; Solenne a Warden's team under a stranger's name), "Echo of <name>", 2 / 3 / 3 creatures of
+  that trainer's species evolved at the band's high level, `bands` kept, `doubles` dropped, `reward` 0, no rematch, two
+  `DREAM_ECHO_LINES`; strangers from a bank fill a place with too few trainers. **No spoilers**: the Provision's named
+  faces, the Wardens and Champion Zeon (`DREAM_UNNAMED_TRAINERS`) are never named: their echo is a stranger with the
+  same species and no bands. Boss: `DREAMRIFT_BOSSES` = every species with a Majin form, zenryu and hyoryu weight 3.
+  Relics offered: three a stratum (one held, one run, one more), nine different over the day. Caches: two of three a
+  stratum.
+- **The ground** `dreamZone(id)` / `dreamSculpt(id)` / `dreamFloorBuild(id)`: a story zone, `links {}`, no npcs, shop or
+  healer, `harvestState: 'thinning'`. A stratum: a road from the spawn edge (−70) through two seeded bends (echo 0 and 2
+  at the ends of side trails) and the paved platform (echo 1) to the Waking Stair (66) on the far side, turned onto a
+  seeded side by an exact quarter turn; the lore 7 m off the road by the spawn; the set-piece ~14 m beside the stair;
+  one primary and one secondary landform from the biome's grammar (a bridged stream or ravine, a ruined wall with a
+  gate, a moat / chasm ring / sunken bowl / stone ring round the platform, stones / a crater / a hollow round an echo, a
+  mesa / terrace / lake holding a cache, ramps drawn from the top down); 4–7 tall-grass ellipses along the roads; crag
+  clusters and hill ridges. The Deep: a shelf the path comes down from, a sunken arena (r 30) with the boss point
+  `DREAM_BOSS_POINT` (0, 12), `rift_maw` behind it, chasms and black pools, no grass, no echoes, no stair. Coordinates on
+  the 1/4 m grid; only + − × ÷ and `sqrt / round / floor / abs / min / max` (§3.11 determinism; a test greps the files).
+- **Validation in the generator**: an attempt passes `dreamFloorProblems` (≥ 45 % walkable; spawn, echoes, caches,
+  lore, stair, every grass centre and the boss point reachable from the spawn within 3 m; ≥ 4 grass patches) or retries
+  with the attempt in every seed (up to 8), then a fallback skeleton known to pass. Validate rule 14 runs it for
+  `DREAMRIFT_SAMPLE_DAYS` (8) and, in the CLI, today. Budget: < 400 ms a floor (measured median 22 ms, max 124 ms).
+- **Relics** (`DREAM_RELICS`): six **held** relics are ordinary held `ItemDef`s with existing hooks (`price: null`,
+  never in a bag, in the content index): Lucid Fang atk ×1.2, Still Shell def ×1.25, Quickening Feather spd ×1.2,
+  Waking Fruit (berry below 1/2, heal 1/3), Fever Band atk ×1.4 + choice lock, Old Grudge (super-effective hit: atk +2).
+  Five **run** relics are server effects: Dream Spring (a won battle heals 15 %), Hush Lantern (grass half as often),
+  Second Wind (a descent wakes one fainted copy at 50 %), Deep Breath (a descent restores pp and cures status), Kinship
+  (a crewmate's echo win heals 10 %). **Caches** (`DREAM_CACHES`): spring (30 % heal), ether (pp + status), ember (one
+  fainted copy wakes at 25 %), crew-wide. No core change: the fuzz draws held items from a fixed list.
+
 ---
 
 ## §4 @ewa/protocol WIRE
@@ -1833,7 +1882,8 @@ export const CLIENT_MESSAGES = {
   raidJoin: RaidJoinMsg, raidReady: RaidReadyMsg, raidAction: RaidActionMsg, raidCatch: RaidCatchMsg, raidLeave: RaidLeaveMsg,
   handoverAck: HandoverAckMsg, fastTravel: FastTravelMsg, fish: FishMsg, rankedQueue: RankedQueueMsg, tower: TowerMsg, fieldPower: FieldPowerMsg,
   camp: CampMsg,
-} as const;   // exactly 26 keys (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s)
+  dream: DreamMsg,   // added 2026-12-10: the Dreamrift (§3.20, 30-server-netcode.md §30.4.11): pick / ready / begin / relic / descend, inside a dream room only; limit 4 per second
+} as const;   // exactly 27 keys (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -1867,6 +1917,7 @@ export type ServerMessage =
   | { readonly type: 'storyBeat'; readonly beatId: string; readonly phase: 'start' | 'complete' }                     // §3.5 runtime: the client renders the beat's `lines` on 'start' and `after` on 'complete'
   | { readonly type: 'toast'; readonly level: 'info' | 'success' | 'warn'; readonly text: string }
   | { readonly type: 'battleWatch'; readonly battleId: string; readonly turn: number; readonly events: readonly WatchEvent[] } // added 2026-10-28: a turn of a battle within 40 m, never one's own (30-server-netcode.md §30.7.2a); only what both fighters see, hp as a percentage
+  | DreamStateView   // added 2026-12-10: the Dreamrift's run (protocol dreamrift.ts `DreamStateMsg`): a full snapshot to every member of a dream room on join and on every change (30-server-netcode.md §30.4.11)
   | { readonly type: 'trainerSpotted'; readonly trainerId: string }   // amended 2026-10-20: a trainer saw the player (§30.3 trainer sight); the client walks it up and sends its interact
   | { readonly type: 'realWeather'; readonly kind: WeatherKind | null }   // added 2026-10-20: weather from real life (§30.4.3a): the weather of the player's city, on joining a zone and on change; null: no city (or no answer yet). The client shows it instead of `ZoneState.weather`
   | { readonly type: 'rankedStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly rating: number; readonly waitedMs: number; readonly window: number;
@@ -1971,7 +2022,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /guilds?search=` · `GET /guilds/:id` | — | `GuildView[]` / `GuildView & { members }` | bearer |
 | `POST /guilds` | `{ name: 3..24, tag: /^[A-Z0-9]{3,4}$/ }` (costs `GUILD.createCost` 5000, 409 `InsufficientFunds`) | `GuildCreateRes` = `GuildView & { inventoryDelta }` (`money` after the charge) | bearer |
 | `POST /guilds/:id/join` · `/leave` · `/kick` · `/promote` | `{ playerId? }` | `GuildView` | bearer |
-| `GET /leaderboard?mode=rating|dex|trainerLevel|towerStreak|daily|nuzlocke|hardcore|speedrun&page=` | - | `{ rows: LeaderboardRow[] }` (Phase D14: `towerStreak` ranks `player_streaks.best` desc, then `current`, then username, players with best > 0 only; every row carries `towerBest?` / `towerCurrent?`; `daily` (added 2026-10-20) ranks today's winners by `daily_results.turns` asc, then the earlier win, and carries `dailyTurns?` / `dailyMarks?`; `nuzlocke` / `hardcore` (added 2026-10-20) list the players holding the mode's flag: cleared runs first (earliest clear first), then runs still going, then failed ones, each by badges desc, with `challengeBadges?` / `challengeState?`; `speedrun` (added 2026-10-20) ranks the `champion` split of runs that hold the first beat's split, fastest first, with `speedrunMs?`) | bearer |
+| `GET /leaderboard?mode=rating|dex|trainerLevel|towerStreak|daily|nuzlocke|hardcore|speedrun|dreamrift&page=` | - | `{ rows: LeaderboardRow[] }` (`dreamrift` (added 2026-12-10) ranks players by their best placed Dreamrift run today, depth desc then time asc, with `dreamDepth?` / `dreamMs?`; Phase D14: `towerStreak` ranks `player_streaks.best` desc, then `current`, then username, players with best > 0 only; every row carries `towerBest?` / `towerCurrent?`; `daily` (added 2026-10-20) ranks today's winners by `daily_results.turns` asc, then the earlier win, and carries `dailyTurns?` / `dailyMarks?`; `nuzlocke` / `hardcore` (added 2026-10-20) list the players holding the mode's flag: cleared runs first (earliest clear first), then runs still going, then failed ones, each by badges desc, with `challengeBadges?` / `challengeState?`; `speedrun` (added 2026-10-20) ranks the `champion` split of runs that hold the first beat's split, fastest first, with `speedrunMs?`) | bearer |
 | `GET /players/:username` | — | `PublicProfile` (allow-list, §5.3) + `banner?: BannerView` | bearer |
 | `GET /banner` | - | `{ choice: BannerChoice; stats: BannerStats }` (trainer banners, content `data/banners.ts`) | bearer |
 | `POST /banner` | `BannerChoice` `{ frame, backdrop, pins ≤ 3, trackers ≤ 3, featuredId: uuid \| null, featuredForm: string \| null }` <!-- amended 2026-10-28: featuredForm, a Majin / Tenjin form of the featured creature (content `bannerForms`), needs that band; absent = null --> | same as `GET /banner` (`stats.bands`: the bands held); 403 `bannerLocked { reason }` when content `bannerRefusal` refuses or the form is not a band form of the creature's species (`unknownForm`) or its band is not held (`formLocked`), 404 for a creature not the caller's | bearer |
@@ -2017,6 +2068,9 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /arena/training` | `{ rules: 'standard' \| 'level50', difficulty: 'easy' \| 'normal' \| 'hard' }` | `{ seat }` (409 `busy` / `party`) | bearer |
 | `POST /arena/invite` · `POST /arena/invite/reply` | `{ username, rules }` · `{ inviteId, accept }` | `{ inviteId, expiresAt }` (409 `notFriends` / `self` / `friendOffline` / `friendBusy` / `busy` / `party`) · `{ seat \| null }` (404 `NotFound` / `expired`) | bearer |
 | `POST /arena/rejoin` | `{}` | `{ seat }` in the arena room holding the player (404 when none) | bearer |
+| `GET /dreamrift` <!-- added 2026-12-10: the Dreamrift --> | — | `DreamriftInfoRes { dayKey, number, endsAt, unlocked, lockedReason, best: { depth, cleared, timeMs, rank } \| null, runsToday, clearsToday, board: DreamriftBoardRow[≤10], live: { roomId, code } \| null, friends: { name, code, crew }[] }` (the client builds the day's card from content `dreamriftDay`) | bearer |
+| `POST /dreamrift/open` · `POST /dreamrift/join` · `POST /dreamrift/rejoin` | `{}` · `{ code }` · `{}` | `{ seat, code }` in a `dreamrift` room (409 `notAllowed` + `locked` / `busy` / `noParty` / `noCode` / `full` / `started` / `noRun`; 30-server-netcode.md §30.4.11); `POST /zone/enter` answers 409 `inDream` (+ `roomId`) while a dream room holds the player | bearer |
+| `GET /dreamrift/board?day=` | — | `{ dayKey, rows: DreamriftBoardRow[≤50] ({ rank, runId, depth, cleared, timeMs, crew }), mine }` (depth desc, time asc) | bearer |
 | `GET /admin/stats` · `GET /admin/players?q=&page=` · `GET /admin/metrics` · `POST /admin/ban` · `POST /admin/unban` | `{ username, reason: 1..200 }` | — / `ProcessMetrics` (30-server-netcode.md §30.10.2) | bearer + `is_admin` |
 | `GET /health` | — | `{ status: 'ok', time }` | none |
 
@@ -2462,6 +2516,7 @@ export interface AuditRepo { write(tx: Tx, e: { actorId: string | null; action: 
 
 export function escapeLike(s: string): string;   // escapes \ % _ ; callers add their own wildcards and `ESCAPE '\'`
 /** Phase D14 (migration 0004_player_streaks): `player_streaks (player_id uuid PK → players cascade, current int ≥ 0, best int ≥ current, updated_at)`, index on best. */
+/** The Dreamrift (migration 0030_dreamrift, added 2026-12-10): `dreamrift_runs (id uuid PK, day_key varchar(10), leader_id → players set null, crew_size 1..4, depth 0..4, cleared, time_ms ≥ 0, reason varchar(12), ended_at)`, index (day_key, depth, time_ms); `dreamrift_members (run_id → runs cascade, player_id → players cascade, name, seat, day_key)`, PK (run_id, player_id); `dreamrift_rewards` one row per (player, day, depth) paid. Repo `dreamrift`: record, board, rankOf, bestOf, counts, rewardedDepths, markRewarded, clearDays, leaderboard (banned players' runs off the board). */
 /** The daily challenge (migration 0008_daily_results): `daily_results (player_id → players cascade, day_key varchar(10), attempts int, turns smallint null, marks varchar(200) null, battle_id uuid null, won_at)`, PK (player_id, day_key). */
 /** Challenge modes (no migration: the run lives in story flags): `challengeBoard(tx, { mode, cleared, failed }, page, pageSize)` on ProgressRepo, the flags passed in by the server (persist knows no content); banned excluded. */
 /** Verified speedruns (migration 0009_play_clock): `run_splits (player_id → players cascade, split varchar(48), play_ms bigint, at)`, PK (player_id, split). The clock now is `play_ms + (now - play_started_at)`, computed in SQL so a split is written inside any transaction. */

@@ -643,6 +643,74 @@ in `waiting` / `fighting` (a reload rejoins through `POST /arena/rejoin`), and t
 
 **Majin vs Tenjin seasons <!-- added 2026-10-20 -->.** A trainer takes a side for a season (`POST /factions/join`, content factions.ts); it holds until the season ends. Points go to the side of a trainer who has one, in the transaction of the deed: a ranked win 3 (the winner, in either ranked path of `persistTurn`), a rewarded raid clear 2 (each rewarded participant), a daily or weekly mission claimed 1 (`POST /quests/claim`). A season's winner is the side with more points (none on a tie); it holds the sky over Solenne all the next season (`GET /factions/sky`), and the Chronicle line of each closed season is derived from its totals (`chronicleLine`). No battle changes and nothing gates the story.
 
+### 30.4.11 The Dreamrift — a crew in a generated dream <!-- added 2026-12-10: the Dreamrift -->
+
+Content §3.20 builds the day; protocol `dreamrift.ts` is the wire; server: `rooms/dreamriftRun.ts` (the pure run, no
+Colyseus), `rooms/DreamriftRoom.ts`, `rooms/dreamriftLobby.ts`, `game/dreamrift.ts` (the one door into content, rewards,
+the journal line), `rest/routes/dreamrift.ts`; persist `dreamrift_runs`, `dreamrift_members`, `dreamrift_rewards`
+(migration `0030_dreamrift`). Env `DREAMRIFT=on|off` (default on, on in testEnv; off = no room type, every route 404).
+
+**Crew and seats.** `POST /dreamrift/open` makes a `dreamrift` room (server ticket, like `arena`; the static `onAuth`
+refuses Colyseus' own matchmaking) with the opener as leader and a 5-letter code (`ewa:dream:code:<code>` → roomId in
+presence, TTL 120 s, refreshed every 30 s while gathering); `POST /dreamrift/join { code }` seats up to
+`DREAMRIFT_CREW_MAX` 4 while gathering; `POST /dreamrift/rejoin` reseats a player the room still holds. Unlock: one badge
+(`locked`). Refusals 409 `{ code: 'notAllowed', detail }`: `locked`, `busy` (a battle or trade in presence, a live arena
+or dream), `noParty`, `noCode`, `full`, `started`, `noRun`. Presence `{ roomId, zoneId: <where they stood>, dream: true }`;
+`/zone/enter` answers 409 `inDream { roomId }` while a dream room holds the player in a live phase; the arena counts a
+dreamer as busy. A dropped socket keeps the seat 60 s; a consented leave or an expired seat is out of the run (`left`).
+
+**State and movement.** The room's state is the protocol `ZoneState` (players, battles, raid; `harvestState` thinning,
+timeOfDay 0.9, weather none); every member's PlayerState is in every member's view. Movement is the zone contract
+(`validateInput` on the floor's heightfield, seq echo, the kick rule); the run goes out as `dreamState` (a full snapshot
+to every member on join, on the next tick, and after every change; `result` differs per recipient). Other zone messages
+are ignored without a kick; chat reaches the crew.
+
+**The run** (`DreamRun`). Gathering: members `dream { pick }` 1..3 distinct party creatures (not fallen) and `ready`; the
+leader `begin`s when every present member is ready (absent members are dropped). Copies: `atLevel(c, 50)` with ids
+`dream:<id>`, healed **once**; hp, pp, status and held item carry from battle to battle. Floors 0..2: three echoes
+(`interact npc` within 3 m; open → fighting, locked for the crew → beaten; a lost or void fight reopens it), two caches
+(`interact item`, crew-wide, not to a raid participant), tall grass (content's patches and the floor's table, at
+`GRASS_RATE_PER_M` regardless of `WILD_ENCOUNTERS`, ×½ with Hush Lantern, no shiny roll, a 3 m grace after a join, a
+battle or a descent; none while gathering). The last echo beaten opens the Waking Stair and offers every living member the
+floor's three relics (`dream { relic, holderId }`; a held relic goes on one of their living copies). A living member
+within 4 m of the stair (`interact warp` or `dream { descend }`) starts an 8 s countdown, refused while anyone fights;
+no battle starts while it runs; at zero an untaken offer goes to the first relic and every member stands at the next
+floor's spawn (±2 m; the client snaps on the > 4 m correction; rejections are not counted for 3 s). Run relics and
+caches per content §3.20. **Woken**: every copy fainted (a spectator). The run ends `cleared` (the boss fell), `woken`
+(every member still in the run woken), `faded` (45 min after the begin) or `abandoned`. Depth = the deepest floor
+reached, +1 for a clear (0..4).
+
+**Battles.** `BattleCoordinator.startDream`: an echo is format `trainer` against its `TrainerDef` (bands kept), the grass
+`wild` (flee allowed, `canCatch: false`); the run's copies; `noExp`; inventory `[null, null]` → `noItem`; the Majin /
+Tenjin bands read from the inventory at `begin`. A dream battle writes nothing (no transaction: no history row, flags,
+quests, dex, research, honor, creature rows); `battleEnd` carries empty rewards and the host hands the final party to
+the run.
+
+**The Deep.** A `RaidSession` on a synthetic hotspot (`dream:<runId>`, `DREAM_BOSS_POINT`, the day's boss at level 55,
+`hpMultiplier = 2 + 1.5 × members still in the run`, no badge gate, no catch window: `raidCatch` → `cannotCatch`); a
+member joins with their copies and no bag (`RaidRunner.joinWith`); the runner pays and writes nothing (`noRewards`); the
+copies follow every round. The boss is a `wild` side and takes its Majin form by itself below the line. A raid that ends
+with the boss standing opens again after its 10 s linger, the boss as it was, while a member still stands.
+
+**Raid rules for every raid** (found building the Deep). (1) A form change mid-turn runs core's `refreshDerived`, which
+reset a multiplied boss's `maxHp` to the species' own: `keepRaidHp` restores the raid's max hp and recounts hp from the
+turn's events. (2) A boss never falls before its battle form: a blow from above the line that would fell it is resolved
+again (same actions, same rng) from an hp that lands it just below the line (`holdForForm`), so the boss stands there,
+in its form. Raids have no client preview, so no digest is affected.
+
+**End.** One transaction: `dreamrift.record` (every member who began, the founding leader first); for each member still
+in the run, every depth 1..depth not yet paid to them today (`dreamrift_rewards`, `ON CONFLICT DO NOTHING`): 600 /
+1,200 / 2,000 money, a clear 4,000 + `rarecandy` + `big_nugget` + `TRAINER_EXP.eliteWin`; the flags `dreamrift:lucid`
+(a clear) and `dreamrift:deep_sleeper` (clears on 7 distinct days) → achievements `ach_lucid`, `ach_deep_sleeper`; audit
+`dreamrift.end`. The final `dreamState` carries each recipient's `result` (reason, depth, time, rank, rewards); the room
+closes 60 s later.
+
+**Board.** A run places with depth ≥ 1 and no banned member; a day's board orders depth desc, time asc
+(`GET /dreamrift/board?day=`, top 50 and the caller's best; `GET /dreamrift` top 10). `GET /leaderboard?mode=dreamrift`
+ranks players by their best placed run today (`dreamDepth`, `dreamMs`). Rumours: a world `event` fact a day ("Last night
+the one who's asleep dreamt of A, B and C. They say a <boss> waits at the bottom."). Journal: fact kind `dreamrift` from
+the day's `dreamrift.end` audits.
+
 ### 30.4.7 Raids
 
 ```ts
