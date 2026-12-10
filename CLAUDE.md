@@ -8,6 +8,13 @@ workspace (`packages/*`, `tools/*`), Node >= 22.
 Start with `HANDOFF.md` (state, open items, dev accounts, dev tips), then `.design/SPEC.md` (binding contract,
 assembled from `.design/spec/*.md`). The old game `C:\Users\Flowmatic - Redouane\Ewamon` is a read-only reference.
 
+## Resume the performance round (do this first, as soon as possible)
+
+The smoothness round of 2026-12-10 was cut short. Resume it before new feature work: `.design/perf/NEXT.md` lists what is
+left in order, how to measure it, and the saved work in progress (`.design/perf/wave2-wip.patch`: shadow-pass
+pre-compiles). When every item there is done or consciously dropped, delete this whole section from CLAUDE.md in the
+same commit.
+
 ## Commands
 
 - `pnpm check`: typecheck + lint + lint-rule tests + all tests + build (what CI runs, on Node 22 and 24). Green before
