@@ -105,6 +105,30 @@ describe('§10.9 HudLayer', () => {
     expect(hud.uploads).toBe(up + 1);
   });
 
+  it('a nameplate over the party strip or the clock is not drawn (M3-vesperveil-2)', () => {
+    const s = recordingSurface();
+    const a = anchors();
+    const hud = new CanvasHudLayer({ surface: s.factory, anchors: a });
+    hud.resize(1280, 720, 1);
+    const party: HudModel['party'] = [{ speciesId: 'mossling', variantKey: 'normal', hpFrac: 1, status: null, fainted: false }];
+    a.pos.set('p1', [60, 40]); a.pos.set('p2', [1240, 30]); a.pos.set('p3', [640, 360]);
+    a.pos.set('p4', [110, 5]);    // in the top margin above the party card, clipped by the frame's top edge (M3 re-judge)
+    hud.set({
+      party,
+      nameplates: [
+        { id: 'p1', name: 'Topleft', guildTag: '', inBattle: false },
+        { id: 'p2', name: 'Topright', guildTag: '', inBattle: false },
+        { id: 'p3', name: 'Middle', guildTag: '', inBattle: false },
+        { id: 'p4', name: 'Edge', guildTag: '', inBattle: false },
+      ],
+    });
+    hud.tick(16); hud.drawIfDirty();
+    expect(s.texts).toContain('MIDDLE');
+    expect(s.texts).not.toContain('TOPLEFT');
+    expect(s.texts).not.toContain('TOPRIGHT');
+    expect(s.texts).not.toContain('EDGE');
+  });
+
   it('battle bars tween HP (and drain the ghost of lost HP) at 30 Hz, then stop; own-side numbers only', () => {
     const s = recordingSurface();
     const a = anchors();
