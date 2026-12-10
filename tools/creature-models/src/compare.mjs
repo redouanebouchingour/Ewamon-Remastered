@@ -165,22 +165,23 @@ async function artMask(manifest, s, ground = 0) {
 }
 
 /**
- * Clears the image generator's watermark sparkle: a small blob lying wholly in the bottom-right corner of the frame
- * (the last 18 % across and down) and pale grey, unlike the coloured motes and leaves some art drops there. Left in,
+ * Clears the image generator's watermark sparkle: a small blob lying wholly in the bottom corner of the frame
+ * (the last 18 % down and the first or last 18 % across: mirrored back frames carry it bottom-left) and pale grey, unlike the coloured motes and leaves some art drops there. Left in,
  * it stretches the art's box and skews the whole comparison. `rgba` is the frame's pixels, 4 bytes each.
  */
 export function dropCornerMark(m, w, h, rgba) {
   const seen = new Uint8Array(w * h);
-  const cx = Math.floor(w * 0.82), cy = Math.floor(h * 0.82);
+  const cxR = Math.floor(w * 0.82), cxL = Math.ceil(w * 0.18), cy = Math.floor(h * 0.82);
   const maxArea = Math.max(4, Math.floor(w * h * 0.004));
   for (let s = 0; s < w * h; s++) {
     if (!m[s] || seen[s]) continue;
     const blob = [s];
     seen[s] = 1;
-    let inCorner = true;
+    let inRight = true, inLeft = true;
     for (let k = 0; k < blob.length; k++) {
       const p = blob[k], i = p % w, j = (p - i) / w;
-      if (i < cx || j < cy) inCorner = false;
+      if (i < cxR || j < cy) inRight = false;
+      if (i >= cxL || j < cy) inLeft = false;
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const a = i + di, b = j + dj;
         if (a < 0 || b < 0 || a >= w || b >= h) continue;
@@ -188,7 +189,7 @@ export function dropCornerMark(m, w, h, rgba) {
         if (m[q] && !seen[q]) { seen[q] = 1; blob.push(q); }
       }
     }
-    if (!inCorner || blob.length > maxArea) continue;
+    if (!(inRight || inLeft) || blob.length > maxArea) continue;
     let light = 0, chroma = 0;
     for (const p of blob) {
       const r = rgba[p * 4], g = rgba[p * 4 + 1], b = rgba[p * 4 + 2];
