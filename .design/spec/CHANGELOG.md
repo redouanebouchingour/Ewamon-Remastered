@@ -6,6 +6,25 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-10 the performance round. One entry. -->
+
+## 2026-12-10 · `20-client.md` §20.4.2 render interpolation + frame pacing, §20.4.5 reconcile, §20.4.6 sender-timeline stamps, §20.10 refresh during a battle; `30-server-netcode.md` §30.2.1 `PATCH_MS`, §30.2.2 steps 3 + 7, §30.2.4 rule 3, §30.2.8 steps 1–2, §30.4.11 loop, §30.10.2 `patchMs`, TICK BUDGET patch row; `10-render.md` §10.4 billboards, §10.5.7 · a smoothness round
+Why: the user asked for a full optimisation round so the game runs smoothly. A production build was profiled in headless Chrome (frame intervals, CPU and allocation profiles, pipeline-compile hooks, a 4-minute soak), the server with 50–200 real SDK bots, the client's interpolation in simulation.
+- **Client: render interpolation.** The 60 Hz fixed step drew the avatar at the last step's pose, and sampled the remotes inside the steps. A frame with no step (120 / 144 Hz displays) froze both under a camera that moves every frame, and a frame with two steps (rAF jitter) jumped them. Now the avatar is interpolated between its last two steps and the remotes are sampled at the frame's rAF time.
+- **Client: frame pacing.** A frame cap draws every n-th refresh, evenly spaced (it was a time grid: 13.9 / 20.8 ms in turn on 144 Hz).
+- **Client: sender-timeline stamps.** Remote samples are stamped `(seq + off) × 50` on the sender's input clock, with a hold at a stop instead of an overshoot.
+- **Client: refresh during a battle.** A reload's rejoin asks for an open battle in every zone, not only the Dreamrift, and movement is ignored while the room says `inBattle`. Found live: an invisible trainer battle refused every step, which snapped the player back every 50 ms.
+- **Server: the room loop.** Colyseus' `setTimestep` and `patchRate` are two Node intervals re-armed late. The room ran at 19.3–19.97 Hz, drained the walking player's dt budget (20–40 `dtBudget` snap-backs a minute under load), and let the patch wander 0–51 ms after its tick. It is now one drift-free loop, tick then patch, with the refill and `tick` counting the periods that passed.
+- **Render: the shadow pass.** Its one override per light flipped `alphaTest` across 0 at least twice a frame, re-keying every actor-map caster every frame. Alpha-tested casters now draw with a twin built as three's own.
+Evidence:
+- **Client tests:** `frame-pacing.test.ts` (even intervals at 60 / 120 / 144 / 165 Hz; the avatar's per-frame distance constant; no streak across a snap; remotes at 144 Hz; a boundary sender 46–60 % → 0 % of frames > 25 % off speed; a stop without overshoot; ± 40 ms network jitter never worse than tick stamps); `perf/alloc` covers `frame` and `interpolate`.
+- **Server tests and bench:** `timestep.test.ts`; the bench (20.00 Hz, patch 0.1–1 ms after its tick, 0 budget snaps; tick CPU p99 1.2–1.9 ms and patch CPU p99 7–11 ms at N = 200).
+- **Render tests:** `frame-garbage.test.ts` (twin keys = three's single-override keys; memoised lights key = three's forced key; dynamic key = three's source).
+- **Render measurements:** a same-page A/B with 0 px different in four views; allocation 17 → 7 and 25 → 11 MB/s; re-keys 564 / 1 001 → 0 /s.
+- **Live:** a reload mid-battle now resumes the battle by itself.
+- **Not in this file:** the render "First sight" pre-compiles and the client panel prefetch (IMPLEMENTATION-NOTES): wild battles 1–2 frames > 25 ms → 0, a crossing's post-arrival 33 ms frames → 0, no Dex hitch.
+Affects: `packages/client/src/scene/{World3D.ts,LocalPlayerController.ts,RemoteInterpolator.ts,framePacer.ts}`, `screens/{SettingsScreen.tsx,DexScreen.module.css}`, `app/{panelPrefetch.ts,PlayShell.tsx,bootProgress.ts}`, `test/{frame-pacing.test.ts,perf/*}`; `packages/server/src/{rooms/timestep.ts,rooms/ZoneRoom.ts,rooms/DreamriftRoom.ts,metrics.ts}`, `test/timestep.test.ts`; `packages/render/src/{lighting/sunShadow.ts,lighting/layout.ts,renderObjectKeys.ts,renderer.ts,sprites/billboard.ts,stage/actors.ts,stage/wiring.ts,zone/builder.ts,zone/scatter.ts}`, `test/{frame-garbage,actors,sprites}.test.ts`.
+
 <!-- 2026-12-10 the Dreamrift's balance. One entry. -->
 
 ## 2026-12-10 · `00-spine.md` §3.20 bands, echo teams, Second Wind, Balance; `30-server-netcode.md` §30.4.11 recovery, the Deep's hp, Balance and QA · the Dreamrift made winnable alone

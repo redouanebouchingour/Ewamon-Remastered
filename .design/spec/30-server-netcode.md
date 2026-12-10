@@ -160,7 +160,7 @@ export type ZoneClient = Client<{ userData: ZoneUserData; auth: ZoneAuth }>;   /
 
 export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; client: ZoneClient }> {   // amended 2026-09-25: 0.18 RoomOptions = { state, metadata, client }
   static readonly TICK_MS = 50;             // 20 Hz
-  static readonly PATCH_MS = 50;            // one schema patch per tick
+  static readonly PATCH_MS = 50;            // one schema patch per tick, sent at the end of the tick (N1, amended 2026-12-10)
   static readonly DAY_LENGTH_MS = 48 * 60_000;
   zone!: ZoneDef;
   heightfield!: Heightfield;
@@ -179,11 +179,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 **`onCreate(options: ZoneJoinOptions)`**
 1. `this.zone = ZONES_BY_ID[options.zoneId]` — throws (room creation fails) on an unknown id; content ids are validated at build, so this can only be a forged join option.
 2. `this.heightfield = getHeightfield(options.zoneId)` — content's memoised `buildHeightfield` (`00-spine.md` §3.11); the first call per process costs ≤ 40 ms per zone, then 0.
-3. `this.maxClients = env.ZONE_CAPACITY`; `this.patchRate = ZoneRoom.PATCH_MS`; `this.autoDispose = true`; `await this.setMetadata({ zoneId: options.zoneId, shard: options.shard ?? 0 })`.
+3. `this.maxClients = env.ZONE_CAPACITY`; `this.autoDispose = true` (`patchRate` is not set here: step 7's loop sends the patch, amended 2026-12-10); `await this.setMetadata({ zoneId: options.zoneId, shard: options.shard ?? 0 })`.
 4. `this.state = new ZoneState()`; `state.harvestState = zone.harvestState` (the content default only — harvest is per player, spine §3.5/§4.1; the room never changes it); `state.timeOfDay = ((clock() % DAY_LENGTH_MS) / DAY_LENGTH_MS)` (wall-clock-anchored so every shard of every zone agrees on the hour).
 5. Seed: `const root = createRng(`${env.SERVER_SEED}:${zoneId}:${shard}:${clock()}`)`; `this.worldRng = root`; `this.spawns = new SpawnDirector(zone, table, root.fork())`; `this.battles = new BattleCoordinator(root.fork(), …)`.
 6. Register every message in `CLIENT_MESSAGES` with `this.onMessage(name, handler)` — **no** validator argument: `@colyseus/core` 0.18.14 closes the client with 4002 when a Standard Schema validator rejects a payload (see the header). The handler wrapper rate-limits (§30.6.4), then `CLIENT_MESSAGES[name].safeParse(payload)`; a failure is answered with `error { code: 'invalidPayload' }` and no handler logic runs. One `'*'` handler exists and only counts unknown types (`metrics.unknownMessages`), sends nothing, and closes the client with 4003 at the 5th within 10 s (spine §4.3) — without it Colyseus disconnects on the first unknown type. <!-- amended 2026-09-25: server IMPLEMENTATION-NOTES R1, R3 --> `onCreate` and `onAuth` refuse options without the per-process join ticket (§30.2.6).
-7. `this.setTimestep((dt) => this.tick(dt), ZoneRoom.TICK_MS)`.
+7. The room loop (`rooms/timestep.ts` `RoomLoop`; amended 2026-12-10, performance round): `setTimestep` re-armed every period against a drift-free timeline (period k due at `t0 + k × TICK_MS`); each run calls `tick(periods × TICK_MS)` and then `broadcastPatch()`, and `patchRate` is `null` (no Colyseus patch timer). Colyseus' `setTimestep` and `patchRate` are each a `setInterval`, which Node re-arms from when the callback starts: the room ran at 19.3–19.97 Hz depending on load, which drained a real-time client's input budget (20–40 `dtBudget` snap-backs per walking player per minute under load), put the `tick × 50` stamps behind real time, and let the patch wander 0–51 ms after its tick. Now: 20.00 Hz, every patch 0.1–1 ms after its tick and carrying exactly one tick; a run more than half a period late counts the periods it covered once (no burst of identical patches). <!-- amended 2026-12-10: performance round — server IMPLEMENTATION-NOTES N1 -->
 
 **`onAuth(client, options, context)`** — `context.token` is the access JWT (the SDK sends it as the auth token). Verify with the same `JWT_SECRET`/algorithm as REST (`HS256`, `aud: 'ewa'`, `iss: 'ewa-server'`). Reject (`ServerError(401)`) on invalid/expired token, on `banned_at !== null`, and when `options.zoneId` is gated (`zone.gate !== null`) and the player lacks that badge in `badges` — the badge check runs here so a player cannot enter a gated room by joining it directly. Return `{ playerId, username, isAdmin }`.
 
@@ -243,7 +243,7 @@ Rules, in this order (first failure wins):
 
 1. `seq <= prev.lastSeq` → `staleSeq` (replay or reorder; dropped silently — no snap, no error, the ack will carry the real `seq`).
 2. `prev.inBattle` → `inBattle` (position is frozen during a battle; see §30.4.1).
-3. `budget = prev.budgetMs - dtMs`; if `budget < BUDGET_MIN_MS` → `dtBudget`. The tick adds `TICK_MS` to every client's budget and clamps at `BUDGET_MAX_MS`, so the sum of accepted `dtMs` can never exceed real elapsed time by more than 100 ms. This is what closes the "send dt = 100 at 30 Hz" speed hack.
+3. `budget = prev.budgetMs - dtMs`; if `budget < BUDGET_MIN_MS` → `dtBudget`. The tick adds its periods × `TICK_MS` (normally `TICK_MS`; amended 2026-12-10, N1) to every client's budget and clamps at `BUDGET_MAX_MS`, so the sum of accepted `dtMs` can never exceed real elapsed time by more than 100 ms. This is what closes the "send dt = 100 at 30 Hz" speed hack.
 4. `dist = hypot(x - prev.x, z - prev.z)`; `cap = (bike ? MAX_BIKE_STEP : running ? MAX_RUN_STEP : MAX_WALK_STEP) * dtMs / 1000` where `bike = input.bike === true && prev.canBike` (Phase D11: an unearned flag is checked against run / walk); `dist > cap + 0.02` → `speed` (0.02 m absorbs float32 quantisation on the wire).
 5. Outside the bounds of §30.2.3 → `bounds`. (Checked before walkability: the 16 m margin is `walkable = 0`, so with the opposite order `bounds` could never be observed and `movement.test.ts`'s `bounds` case could not pass; the accept set is identical — amended 2026-09-25, server IMPLEMENTATION-NOTES S3.)
 6. Not standable → `unwalkable`, where standable = `!inClosedGate && (isWalkable(h, x, z) || clearedObstacles.has(obstacleAt(h, x, z)) || (canSurf && isWater(h, x, z) && !isLava))` with `canSurf = prev.canSurf && !bike` (Phase D10: a cleared obstacle's stamped samples, content `obstacleAt`; Phase D11: a ridden segment never touches open water) <!-- amended 2026-10-06: Phase D8–D11 world systems -->. Additionally the segment `prev → new` is sampled every 0.25 m; any sample that is not standable → `unwalkable` (no tunnelling through a 0.5 m wall in one 8 cm step is possible at these caps, but the check costs nothing).
@@ -322,11 +322,11 @@ Invariant: at every instant the player exists in at least one room's `state.play
 ### 30.2.8 `tick(dtMs)` — verbatim order
 
 ```
-1. state.tick += 1; state.timeOfDay = (clock() % DAY_LENGTH_MS) / DAY_LENGTH_MS
+1. state.tick += the 50 ms periods this run stands for (1; more after a stall — amended 2026-12-10, N1); state.timeOfDay = (clock() % DAY_LENGTH_MS) / DAY_LENGTH_MS
 1a'. honor shapes the world (added 2026-10-20): once a minute, state.shadow = shadowLevel(world_honor of (season, zone)) (written only when it differs)
 1b. Phase D7 weather: when weatherBucket(now) changed, state.weather = weatherAt(SERVER_SEED, zone, now) (written only when it differs;
    env WORLD_WEATHER 'off' keeps 'none' — testEnv defaults to 'off' so room tests stay clock-independent)
-2. for each client: userData.budgetMs = min(BUDGET_MAX_MS, budgetMs + TICK_MS)
+2. for each client: userData.budgetMs = min(BUDGET_MAX_MS, budgetMs + dtMs)   (dtMs = the run's periods × TICK_MS; amended 2026-12-10, N1)
    (inputs are applied when they arrive, in onMessage('input'); the tick only refills budget)
 3. emote timers: any PlayerState with emote !== 0 whose emoteSetAt + 2000 <= now → emote = 0
 4. AOI pass (§30.2.5 steps 1–2)
@@ -666,7 +666,8 @@ and a join that finds its member gone after its awaits leaves (`consented`) with
 
 **State and movement.** The room's state is the protocol `ZoneState` (players, battles, raid; `harvestState` thinning,
 timeOfDay 0.9, weather none); every member's PlayerState is in every member's view. Movement is the zone contract
-(`validateInput` on the floor's heightfield, seq echo, the kick rule); the run goes out as `dreamState` (a full snapshot
+(`validateInput` on the floor's heightfield, seq echo, the kick rule; the zone's drift-free 20 Hz loop, tick then patch,
+§30.2.2 step 7 — amended 2026-12-10, performance round); the run goes out as `dreamState` (a full snapshot
 to every member on join, on the next tick, and after every change; `result` differs per recipient). Other zone messages
 are ignored without a kick; chat reaches the crew, moderated as the zone's (sanitise, censor; a block in either
 direction hides it between the two).
@@ -1112,7 +1113,8 @@ export interface RoomMetrics {
   players: number; spawns: number; battles: number; raid: boolean;
   msgsInPerSec: number; msgsOutPerSec: number;          // counted in onMessage / client.send wrappers; broadcast counts N
   patchBytesPerSec: number;                             // from SchemaSerializer's encoded byte length per patch × patches/s
-  tickMsP50: number; tickMsP99: number; tickOverruns: number;   // tick > 40 ms
+  tickMsP50: number; tickMsP99: number; tickOverruns: number;   // tick > 40 ms (the tick alone)
+  patchMsP50: number; patchMsP99: number; lastPatchMs: number;  // the patch the loop sends after each tick (amended 2026-12-10, N1)
   rejectedInputs: Readonly<Record<'staleSeq' | 'dtBudget' | 'speed' | 'unwalkable' | 'bounds' | 'inBattle', number>>;
   aoiAddsPerSec: number; aoiRemovesPerSec: number;
   battleFaults: number; unknownMessages: number; kicks: number;
@@ -1193,7 +1195,7 @@ Not preserved, on purpose: client-side badge awards laundered through `gymwin_<i
 | Battles: `resolveTurn` calls this tick (≤ 20, each ≤ 0.2 ms pure) | 2.0 ms | 4 ms |
 | Battles: persistence (awaited, off the tick's critical path; ≤ 20 tx in flight) | — | p99 tx 25 ms |
 | Handover / trades / challenges sweeps | 0.2 ms | 1 ms |
-| Schema patch encode + send (Colyseus, after the tick) | 4.0 ms | 8 ms |
+| Schema patch encode + send (Colyseus, in the tick's callback right after it; `patchMs`, amended 2026-12-10) | 4.0 ms | 8 ms |
 | **Total on the loop thread** | **≈ 11 ms** | **25 ms (p99, asserted by the harness)** |
 
 ## OPEN QUESTIONS FOR THE RECONCILER — RESOLVED 2026-09-18
