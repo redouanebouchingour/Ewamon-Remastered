@@ -42,8 +42,10 @@ const joints = [
 const CH = S(-10.5, 18.5);
 const CHR = [5.2, 5.6, 7];
 const thighPlate = (k) => petal([2.2, 4.4, 3.2], S(-2, 12, 3.4 * k), [20, 0, 0]);
-/** one leg (k = 1 left, -1 right): shank, ankle, three talons forward and one back, the thigh plate */
-const leg = (k) => any(limb(S(-2.5, 10.5, 3 * k), S(-2.5, 3.6, 3.2 * k), 1.8, 1.3), ell([1.3, 1.3, 1.2], S(-2.5, 3.2, 3.2 * k)),
+/** one leg (k = 1 left, -1 right): thigh to the bent-back heel, shank, ankle, three talons forward and one back, the
+ * thigh plate */
+const leg = (k) => any(limb(S(-2.5, 10.5, 3 * k), S(0.6, 6.9, 3.1 * k), 1.8, 1.35), ell([1.35, 1.35, 1.35], S(0.6, 6.9, 3.1 * k)),
+  limb(S(0.6, 6.9, 3.1 * k), S(-2.5, 3.6, 3.2 * k), 1.35, 1.2), ell([1.3, 1.3, 1.2], S(-2.5, 3.2, 3.2 * k)),
   bl(S(-2.5, 3, 3.2 * k), S(-7, 0.5, 4.6 * k), 1.5), bl(S(-2.5, 3, 3.2 * k), S(-7.6, 0.25, 3 * k), 1.5),
   bl(S(-2.5, 3, 3.2 * k), S(-6.8, 0.5, 1.7 * k), 1.4), bl(S(-2.5, 3, 3.2 * k), S(1.6, 0.5, 2.8 * k), 1.25), thighPlate(k));
 

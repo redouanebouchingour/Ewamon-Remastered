@@ -74,8 +74,10 @@ const wing = (list, root, k) => any(
   limb(root, SW(10, 29.5, 11 * k), 1.8, 1),
   limb(add(root, [-0.5 * k, -0.4, 2.6]), SW(10, 31, 11 * k), 0.4, 0.35),
 );
-/** a leg (k = 1 left, -1 right): shank, ankle cuff, three talons forward and the spur back, the thigh plate */
-const leg = (k) => any(limb(S(-3, 11, 3.6 * k), S(-2.5, 4.2, 3.8 * k), 2.2, 1.6), ell([2.1, 2.2, 1.9], S(-2.5, 4, 3.8 * k)),
+/** a leg (k = 1 left, -1 right): thigh to the bent-back heel, shank, ankle cuff, three talons forward and the spur
+ * back, the thigh plate */
+const leg = (k) => any(limb(S(-3, 11, 3.6 * k), S(1.4, 7.6, 3.7 * k), 2.2, 1.75), ell([1.75, 1.75, 1.75], S(1.4, 7.6, 3.7 * k)),
+  limb(S(1.4, 7.6, 3.7 * k), S(-2.5, 4.2, 3.8 * k), 1.75, 1.6), ell([2.1, 2.2, 1.9], S(-2.5, 4, 3.8 * k)),
   limb(S(-2.5, 3.6, 3.8 * k), S(-6.5, 1.2, 5.6 * k), 1.2, 0.25), limb(S(-2.5, 3.6, 3.8 * k), S(-7.2, 0.2, 3.8 * k), 1.3, 0.25),
   limb(S(-2.5, 3.6, 3.8 * k), S(-6.5, 1, 2.1 * k), 1.2, 0.25), limb(S(-2.5, 3.6, 3.8 * k), S(0.8, 1.2, 3.8 * k), 1.0, 0.2),
   thighPlate(k));

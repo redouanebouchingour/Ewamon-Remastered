@@ -30,7 +30,7 @@
     },
     "alloylark": {
       "url": "alloylark.rig.glb",
-      "bytes": 105816,
+      "bytes": 112796,
       "rig": true
     },
     "ampmite": {
@@ -480,17 +480,17 @@
     },
     "kygra": {
       "url": "kygra.rig.glb",
-      "bytes": 127160,
+      "bytes": 126980,
       "rig": true
     },
     "kykaiser": {
       "url": "kykaiser.rig.glb",
-      "bytes": 180964,
+      "bytes": 204168,
       "rig": true
     },
     "kykaiser_tenjin": {
       "url": "kykaiser_tenjin.rig.glb",
-      "bytes": 202548,
+      "bytes": 207832,
       "rig": true
     },
     "lawlander": {
@@ -775,7 +775,7 @@
     },
     "rivetalon": {
       "url": "rivetalon.rig.glb",
-      "bytes": 150104,
+      "bytes": 156432,
       "rig": true
     },
     "roobrawler": {

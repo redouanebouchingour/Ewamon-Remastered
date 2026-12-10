@@ -164,10 +164,13 @@ union() {
     blade(S(6, 15.8, 0.6), S(11.5, 17.8, 1.2), 1.2, steelDk, th = 0.45);
   }
 
-  // ---- Legs: thigh plates, both legs straight down under the body, three talons forward and one back.
+  // ---- Legs: thigh plates, both legs under the body in a slight crouch (the heel bent back, the art's crouch),
+  // three talons forward and one back.
   mirror_x() {
     color(steel) translate(S(-2, 12, 3.4)) rotate([20, 0, 0]) scale([2.2, 4.4, 3.2]) sphere(1, $fn = 16);
-    limb(S(-2.5, 10.5, 3), S(-2.5, 3.6, 3.2), 1.8, 1.3, darkLt);
+    limb(S(-2.5, 10.5, 3), S(0.6, 6.9, 3.1), 1.8, 1.35, darkLt);
+    ell([1.35, 1.35, 1.35], S(0.6, 6.9, 3.1), darkLt);
+    limb(S(0.6, 6.9, 3.1), S(-2.5, 3.6, 3.2), 1.35, 1.2, darkLt);
     ell([1.3, 1.3, 1.2], S(-2.5, 3.2, 3.2), darkLt);
     limb(S(-2.5, 3, 3.2), S(-7, 0.5, 4.6), 1.2, 0.3, silverMid);
     limb(S(-2.5, 3, 3.2), S(-7.6, 0.25, 3), 1.2, 0.3, silverMid);

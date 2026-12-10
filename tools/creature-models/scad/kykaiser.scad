@@ -201,6 +201,20 @@ TAIL_UP = [[[1, 15.5, 2.2, 1.5], [4.5, 18.6, 1.4, 1.0], [6.4, 21.4, 0.3, 0.3]],
 TAIL_DOWN = [[[8, 11, 3.0, 1.7], [12.5, 8, 2.2, 1.3], [15, 5.5, 1.3, 0.8], [16.9, 3, 0.3, 0.3]],
              [[4, 10, 2.6, 1.6], [8, 7, 1.6, 1.0], [10.7, 3.5, 0.3, 0.3]],
              [[0, 10, 2.5, 1.6], [-0.5, 7, 1.5, 1.0], [-1.2, 4.5, 0.3, 0.3]]];
+// The back art shows the plume broad, a fan of fronds: two side plumes splay out from the root, swung out
+// (TAIL_YAW) so their flat sides face back and tilted out about their own axis (through y 4.6, z TAIL_RZ), mirrored,
+// so the tail reads wide from behind, not edge-on.
+TAIL_RZ = 12;
+TAIL_YAW = 38;
+TAIL_TILT = 22;
+TAIL_SIDE = [[-1, 12.5, 3.4, 1.7], [4, 14.2, 4.2, 1.7], [9.5, 15.2, 3.6, 1.5], [14, 16.6, 2.3, 1.2], [17, 18.4, 1.1, 0.8], [18.8, 19.6, 0.35, 0.3]];
+TAIL_SIDE_UP = [[[3, 16.5, 1.9, 1.1], [7, 19.6, 1.1, 0.8], [9.2, 22.3, 0.3, 0.25]],
+                [[9.5, 17.2, 1.7, 1.0], [12.6, 20.2, 1.0, 0.7], [14.4, 22.4, 0.3, 0.25]]];
+mirror_x() translate([0, 4.6, TAIL_RZ]) rotate([0, 0, -TAIL_YAW]) rotate([0, TAIL_TILT, 0]) translate([0, 0, -TAIL_RZ]) rotate([0, 0, 90]) {
+  tongue(TAIL_SIDE, blue, 12);
+  tongue(streakOf(TAIL_SIDE, 0.25, 0.12, 0.3), streak, 8);
+  for (f = TAIL_SIDE_UP) { tongue(f, blueMid, 10); tongue(streakOf(f, 0.32, 0.1, 0.45), edgeC, 8); }
+}
 translate([0, 4.6, 0]) rotate([0, 0, 90]) {
   tongue(TAIL_MAIN, blueMid, 18);
   tongue(streakOf(TAIL_MAIN, 0.25, 0.12, 0.3), streak, 12);

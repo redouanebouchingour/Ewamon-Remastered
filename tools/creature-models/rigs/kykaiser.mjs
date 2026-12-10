@@ -5,7 +5,7 @@
 import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, plate, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { subFrame } from './lib/geo.mjs';
+import { subFrame, unrot } from './lib/geo.mjs';
 
 const H = [0, -1.2, 28.5];
 export const HEAD = subFrame(H);
@@ -65,6 +65,21 @@ const tailOf = (u) => (u < 5.5 ? 'tail1' : u < 12.5 ? 'tail2' : 'tail3');
 const tailParts = TAIL_FRONDS.flatMap((pts) => pts.slice(1).map((p, i) => [tailOf((p[0] + pts[i][0]) / 2),
   inFrame(TAIL, limb([pts[i][0], 0, pts[i][1]], [p[0], 0, p[1]], pts[i][2], p[2]))]));
 const TW = (u, z) => TAIL.world([u, 0, z]);
+// the two side plumes of the fan: translate([0, 4.6, 12]) rotate([0, 0, -38]) rotate([0, 22, 0]) translate([0, 0, -12])
+// rotate([0, 0, 90]), mirrored; their fronds go to the same tail joints by u (kykaiser only, the Tenjin has none)
+const sideFrame = (k) => ({
+  local: (c) => {
+    const q = unrot([0, 22, -38], [c[0] * k, c[1] - 4.6, c[2] - 12]);
+    return unrot([0, 0, 90], [q[0], q[1], q[2] + 12]);
+  },
+});
+const SIDE_FRONDS = [
+  [[-1, 12.5, 3.4], [4, 14.2, 4.2], [9.5, 15.2, 3.6], [14, 16.6, 2.3], [17, 18.4, 1.1], [18.8, 19.6, 0.35]],
+  [[3, 16.5, 1.9], [7, 19.6, 1.1], [9.2, 22.3, 0.3]],
+  [[9.5, 17.2, 1.7], [12.6, 20.2, 1.0], [14.4, 22.4, 0.3]],
+];
+const sideTailParts = [1, -1].flatMap((k) => SIDE_FRONDS.flatMap((pts) => pts.slice(1).map((p, i) => [tailOf((p[0] + pts[i][0]) / 2),
+  inFrame(sideFrame(k), limb([pts[i][0], 0, pts[i][1]], [p[0], 0, p[1]], pts[i][2], p[2]))])));
 
 export const joints = [
   { name: 'root', at: [0, 0, 0] },
@@ -158,4 +173,4 @@ export const clipsFor = (extra = {}) => {
   };
 };
 
-export default rigDef({ joints, assign: assign(parts), extras: face.extras, clips: clipsFor() });
+export default rigDef({ joints, assign: assign([...parts, ...sideTailParts]), extras: face.extras, clips: clipsFor() });
