@@ -1,0 +1,33 @@
+/* Pips (Broadcast): slanted slabs in a row, paper when lit, a hairline when not; a finished row turns gold (a clear,
+ * not a selection: orange stays for selected / press / focus). */
+
+.pips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  vertical-align: middle;
+}
+
+.pip {
+  display: block;
+  inline-size: 14px;
+  block-size: 8px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  transform: skewX(-18deg);
+}
+
+.on {
+  background: var(--text-hi);
+  box-shadow: none;
+}
+
+.done .pip {
+  background: var(--shiny-gold);
+  box-shadow: none;
+}
+
+.sm .pip {
+  inline-size: 9px;
+  block-size: 6px;
+}

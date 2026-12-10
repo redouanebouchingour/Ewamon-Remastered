@@ -13,6 +13,7 @@ import type { ApiInit } from '../net/api';
 import { isRouteUnavailable } from '../net/errors';
 import { useNotificationsStore } from '../state/notifications';
 import { useArenaStore } from '../state/arena';
+import { useDreamStore } from '../state/dreamrift';
 import { itemInfo } from '../data/content';
 import { setShopHaggle } from '../state/haggle';
 import { toProgressionDelta, useSessionStore } from '../state/session';
@@ -264,6 +265,22 @@ export async function watchLoader({ request, params }: LoaderFunctionArgs) {
  * Arena PvP `/play/pvp`: GET /arena into the arena store (rating, the week's cup, the queue) and the friend list for
  * Challenge a friend. A server without the arena routes renders the screen's "not live yet" state.
  */
+/** The Dreamrift `/play/dreamrift`: GET /dreamrift into the dream store (a server without it: the screen says so). */
+export async function dreamriftLoader({ request }: LoaderFunctionArgs) {
+  const [info] = await Promise.all([
+    loadOptional(request, 'dreamrift').catch((e: unknown) => {
+      if (e instanceof Response) throw e; // the /login redirect
+      return null; // the screen shows the error with a retry
+    }),
+    sessionReady(request.signal),
+  ]);
+  const st = useDreamStore.getState();
+  if (info === null) st.setInfoState('error');
+  else if (!info.available) st.setInfo(null, 'unavailable');
+  else st.setInfo(info.data);
+  return { available: info?.available ?? true };
+}
+
 export async function pvpLoader({ request }: LoaderFunctionArgs) {
   const [arena, friends, daily] = await Promise.all([
     loadOptional(request, 'arena'),

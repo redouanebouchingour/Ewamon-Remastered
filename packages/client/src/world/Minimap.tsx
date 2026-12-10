@@ -15,16 +15,19 @@
  * the player's eyes (`state/view.ts`); in first person, WASD walks where you look and a left-button drag looks around.
  */
 import { useEffect, useRef, useState } from 'react';
-import { interiorAt } from '@ewa/content';
+import { interiorAt, zone as zoneDef } from '@ewa/content';
 import type { PlacedInterior, ZoneId } from '@ewa/content';
 import type { PlayerState } from '@ewa/protocol';
 import { zoneName } from '../data/content';
 import { getWorldSession } from '../net/WorldSession';
 import { isTypingTarget } from '../scene/input';
+import { useDreamStore } from '../state/dreamrift';
 import { useSettingsStore } from '../state/settings';
 import { useViewStore } from '../state/view';
 import { MINIMAP_CSS_PX, MINIMAP_TICK_MS, drawBase, drawFrame, hallView, zoneView } from './minimapDraw';
-import type { Ctx2D, MinimapDot, MinimapView } from './minimapDraw';
+import type { Ctx2D, MinimapDot, MinimapMark, MinimapView } from './minimapDraw';
+import type { DreamStateView } from '@ewa/protocol';
+import { isDreamZone } from '../data/dreamrift';
 import { keyGlyph } from './TutorialCard';
 import s from './Minimap.module.css';
 
@@ -45,6 +48,8 @@ export function Minimap() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [label, setLabel] = useState<string | null>(null);
   const mapKey = useSettingsStore((st) => keyGlyph(st.keybinds.map[0]));
+  // the Dreamrift: the floor's map is here, the world map is not
+  const inDream = useDreamStore((st) => st.inDream);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -66,6 +71,31 @@ export function Minimap() {
     const others: MinimapDot[] = Array.from({ length: MAX_OTHERS }, () => ({ x: 0, z: 0, angle: 0 }));
     let count = 0;
     let selfId = '';
+    // the Dreamrift: the floor's marks, rebuilt only when the run's snapshot or the floor changes
+    let marks: readonly MinimapMark[] = [];
+    let marksFor: DreamStateView | null = null;
+    let marksRaid = '';
+    const dreamMarks = (zoneId: ZoneId, raid: { readonly id: string; readonly x: number; readonly z: number } | null): readonly MinimapMark[] => {
+      const v = useDreamStore.getState().view;
+      const raidKey = raid === null ? '' : `${raid.id}:${raid.x}:${raid.z}`;
+      if (v === marksFor && raidKey === marksRaid) return marks;
+      marksFor = v;
+      marksRaid = raidKey;
+      if (v === null || v.zoneId !== zoneId || !isDreamZone(zoneId)) return (marks = []);
+      const z = zoneDef(zoneId);
+      const out: MinimapMark[] = [];
+      for (const e of v.echoes) {
+        const t = z.trainers.find((x) => x.id === e.id);
+        if (t !== undefined && e.state !== 'beaten') out.push({ kind: e.state === 'fighting' ? 'echoBusy' : 'echo', x: t.x, z: t.z });
+      }
+      for (const c of v.caches) {
+        const i = z.items.find((x) => x.id === c.id);
+        if (i !== undefined && c.takenBy === null) out.push({ kind: 'cache', x: i.x, z: i.z });
+      }
+      for (const w of z.warps) if (w.id.endsWith('.stair')) out.push({ kind: v.stairOpen ? 'stairOpen' : 'stair', x: w.x, z: w.z });
+      if (raid !== null && raid.id !== '') out.push({ kind: 'boss', x: raid.x, z: raid.z });
+      return (marks = out);
+    };
     const collect = (p: PlayerState, id: string): void => {
       if (id === selfId || count >= MAX_OTHERS) return;
       const d = others[count++]!;
@@ -119,7 +149,8 @@ export function Minimap() {
       }
       count = 0;
       state.players.forEach(collect);
-      drawFrame(ctx as unknown as Ctx2D, baseFor(view), view, px, self, others, count);
+      const dream = isDreamZone(zoneId) ? dreamMarks(zoneId, state.raid ?? null) : [];
+      drawFrame(ctx as unknown as Ctx2D, baseFor(view), view, px, self, others, count, dream);
     };
 
     tick();
@@ -132,9 +163,11 @@ export function Minimap() {
       <canvas ref={ref} className={s.canvas} width={MINIMAP_CSS_PX} height={MINIMAP_CSS_PX} aria-hidden />
       <div className={s.strip}>
         <span className={s.label}>{label ?? ''}</span>
-        <span className={s.hint} aria-hidden>
-          Map <kbd className={s.key}>{mapKey}</kbd>
-        </span>
+        {!inDream && (
+          <span className={s.hint} aria-hidden>
+            Map <kbd className={s.key}>{mapKey}</kbd>
+          </span>
+        )}
       </div>
       <ViewToggle />
     </aside>

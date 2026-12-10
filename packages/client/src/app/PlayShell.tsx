@@ -31,7 +31,9 @@ import { TowerModal, TowerStreak } from '../world/TowerModal';
 import { TradeModal } from '../world/TradeModal';
 import { BandTutorialCard } from '../world/BandTutorialCard';
 import { ArenaHud, ArenaInvitePrompt, MatchFoundCard } from '../world/ArenaOverlays';
+import { DreamTitleCard, DreamriftOverlays } from '../world/DreamriftOverlays';
 import { useArenaStore } from '../state/arena';
+import { useDreamStore } from '../state/dreamrift';
 import { TutorialCard } from '../world/TutorialCard';
 import { setNavigator } from './navigation';
 import { installMessageRouter } from '../net/messageRouter';
@@ -67,6 +69,8 @@ const SHORTCUTS: Partial<Record<InputAction, string>> = {
   map: '/play/map',
   // arena PvP: the PvP screen (K)
   pvp: '/play/pvp',
+  // the Dreamrift: today's dream (N)
+  dreamrift: '/play/dreamrift',
   // LLM feature 5: Ask Prof. Wynn (L)
   professor: '/play/professor',
 };
@@ -120,6 +124,8 @@ function useShellHotkeys(): void {
       }
       for (const [action, to] of Object.entries(SHORTCUTS) as [InputAction, string][]) {
         if (binds[action].includes(e.code)) {
+          // the Dreamrift: no world map reaches the dream
+          if (action === 'map' && useDreamStore.getState().inDream) return;
           e.preventDefault();
           void navigate(location.pathname === to ? '/play' : to);
           return;
@@ -182,11 +188,13 @@ function PanelSkeleton({ path }: { readonly path: string }) {
 /** The key legend over the bare world (Broadcast: a black strip of paper key chips, bottom-centre). */
 function WorldHint() {
   const binds = useSettingsStore((st) => st.keybinds);
+  // the Dreamrift: no world map in a dream
+  const inDream = useDreamStore((st) => st.inDream);
   const keys: readonly (readonly [InputAction, string])[] = [
     ['party', 'Party'],
     ['bag', 'Bag'],
     ['journal', 'Dex'],
-    ['map', 'Map'],
+    ...(inDream ? [] : [['map', 'Map'] as const]),
     ['pause', 'Settings'],
   ];
   return (
@@ -212,6 +220,8 @@ export function PlayShell() {
   const inBattle = useUiStore((st) => st.battle !== null);
   // arena PvP: no zone in the arena — the minimap, the key legend and the world tutorials wait for the return
   const inArena = useArenaStore((st) => st.inArena);
+  // the Dreamrift: a dream floor is a zone (minimap, emotes), but no field powers, tutorials or battles to watch
+  const inDream = useDreamStore((st) => st.inDream);
   useWorldConnection(zoneId as ZoneId);
   useShellHotkeys();
   useBattleClosesMenus(inBattle);
@@ -229,15 +239,17 @@ export function PlayShell() {
       {/* Phase C3: the minimap draws over the live world only (no world → no canvas, as GameCanvas) */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <Minimap />}
       {/* followers with field powers: who walks behind the player and what that lead can do here */}
-      {!hasPanel && !inBattle && !inArena && worldCapability() && <FieldPowerChip />}
+      {!hasPanel && !inBattle && !inArena && !inDream && worldCapability() && <FieldPowerChip />}
       {/* the emote wheel (G / the Emotes button), over the live world, a battle too (not the arena) */}
       {!hasPanel && !inArena && worldCapability() && <EmoteWheel />}
       {/* Phase D12: Prof. Wynn's tutorial steps (live world only, like the minimap) */}
-      {worldCapability() && !inArena && <TutorialCard />}
+      {worldCapability() && !inArena && !inDream && <TutorialCard />}
       {/* Majin / Tenjin: the band cards (once a band is in the inventory), state apart from the opening tutorial */}
-      {worldCapability() && !inArena && <BandTutorialCard />}
+      {worldCapability() && !inArena && !inDream && <BandTutorialCard />}
       {/* arena PvP: the arena strip / waiting / result actions, a friend's invite, the match-found card */}
       <ArenaHud />
+      {/* the Dreamrift: the run's strip and crew, the gathering, the relic choice, the descent, the floor title card, the results */}
+      <DreamriftOverlays />
       <DialogueBox />
       {/* LLM feature 6: the talk with a party creature, and the lead's speech bubble over the live world */}
       <BuddyTalk />
@@ -256,7 +268,7 @@ export function PlayShell() {
       {/* talking to other players: the card E opens beside another trainer */}
       <PlayerCard />
       {/* watching battles: the scorebug of someone else's battle near the player */}
-      {!inArena && <WatchPanel />}
+      {!inArena && !inDream && <WatchPanel />}
       {/* Phase D14: the battle tower (picker / between fights / summary) and the counter over a tower fight */}
       <TowerModal />
       <TowerStreak />
@@ -264,6 +276,8 @@ export function PlayShell() {
       <EvolutionBanner />
       {/* breeding: the hatch moment */}
       <HatchReveal />
+      {/* the Dreamrift: the floor's title card covers the scene's reload (over everything but the connection overlay) */}
+      <DreamTitleCard />
       <ConnectionOverlay />
       <NotificationHost />
     </div>

@@ -42,6 +42,7 @@ const KIND_ICON: Readonly<Record<JournalFactKind, IconName>> = {
   haggle: 'coin',
   deed: 'social',
   zones: 'map',
+  dreamrift: 'moon',
 };
 
 const TYPES: ReadonlySet<string> = new Set(['Normal', 'Fire', 'Water', 'Grass', 'Electric', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Steel', 'Fairy', 'Dark', 'Cosmic']);
@@ -96,6 +97,8 @@ export function chipLabel(f: JournalFact): string {
       return /^I (\w+)/.exec(f.text)?.[1] ?? 'Deed';
     case 'zones':
       return `${f.count} place${f.count === 1 ? '' : 's'}`;
+    case 'dreamrift':
+      return /cleared/i.test(f.text) ? 'Dream cleared' : 'Dreamrift';
   }
 }
 

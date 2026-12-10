@@ -18,6 +18,7 @@ import { useRoomState } from '../net/useRoomState';
 import type { Primitive } from '../net/useRoomState';
 import { boardFlat, countdownLine, phaseLabel, RAID_MAX_PLAYERS, raidMinBadges, unflattenBoard } from '../battle/raid';
 import { useSessionStore } from '../state/session';
+import { useDreamStore } from '../state/dreamrift';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { HpBar } from '../ui/HpBar';
@@ -43,6 +44,8 @@ export function RaidLobby() {
   const payload = useUiStore((st) => (st.modal === 'raidLobby' && isRaidLobbyPayload(st.modalPayload) ? st.modalPayload : null));
   const raidId = payload?.raidId ?? '';
   const badges = useSessionStore((st) => st.progression?.badges.length ?? 0);
+  // the Dreamrift: the Deep's boss is the crew's alone — no badge gate, no catch try, the crew's copies fight
+  const inDream = useDreamStore((st) => st.inDream);
   const view = useRoomState(
     (st, me) => {
       const r = st.raid;
@@ -68,7 +71,7 @@ export function RaidLobby() {
   }
 
   const board = unflattenBoard(flat);
-  const minBadges = raidMinBadges(view.species, view.x, view.z);
+  const minBadges = inDream ? 0 : raidMinBadges(view.species, view.x, view.z);
   const boss = speciesName(view.species);
   const lobby = view.phase === 0;
   const full = board.length >= RAID_MAX_PLAYERS;
@@ -116,7 +119,14 @@ export function RaidLobby() {
   }
 
   return (
-    <Modal open size="md" title={`Raid · ${boss}`} description={`Lv ${view.level} · up to ${RAID_MAX_PLAYERS} trainers · 20 s rounds`} onClose={close} footer={footer}>
+    <Modal
+      open
+      size="md"
+      title={inDream ? `The Deep · ${boss}` : `Raid · ${boss}`}
+      description={inDream ? `Lv ${view.level} · the crew together · 20 s rounds · below half hp it turns Majin` : `Lv ${view.level} · up to ${RAID_MAX_PLAYERS} trainers · 20 s rounds`}
+      onClose={close}
+      footer={footer}
+    >
       <div className={s.body} data-testid="raidlobby" data-phase={view.phase} data-joined={view.joined || undefined}>
         <div className={s.status}>
           <Pill tone={view.phase === 2 ? 'danger' : view.phase === 3 ? 'warn' : lobby ? 'info' : 'neutral'}>{phaseLabel(view.phase)}</Pill>
@@ -131,7 +141,7 @@ export function RaidLobby() {
         </div>
         <section className={s.roster} aria-label="Trainers">
           <h3 className={s.heading}>
-            Trainers <span className={s.count}>{board.length} / {RAID_MAX_PLAYERS}</span>
+            {inDream ? 'The crew' : 'Trainers'} {!inDream && <span className={s.count}>{board.length} / {RAID_MAX_PLAYERS}</span>}
           </h3>
           {board.length === 0 ? (
             <p className={s.caption}>Nobody has joined yet. Be the first.</p>
@@ -158,7 +168,7 @@ export function RaidLobby() {
               ? ready
                 ? 'Waiting for the others — the fight starts when everyone is ready.'
                 : 'Ready up when your party is set. Trainers who are not ready when the fight starts are left out.'
-              : blocker ?? 'Every trainer fights the same boss. Deal damage to earn the reward and a catch try.'}
+              : blocker ?? (inDream ? 'The crew fights the same memory, with the creatures they brought. Nothing here can be caught.' : 'Every trainer fights the same boss. Deal damage to earn the reward and a catch try.')}
           </p>
         )}
         {!lobby && !view.joined && <p className={s.caption}>The fight is under way.</p>}

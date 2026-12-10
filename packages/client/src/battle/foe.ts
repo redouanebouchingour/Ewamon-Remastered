@@ -10,6 +10,7 @@ import type { LeagueTrainer } from '@ewa/content';
 import type { BattleState, TypeName } from '@ewa/core';
 import { species } from '../data/content';
 import { rivalViewFor } from '../state/rival';
+import { dreamEcho } from '../data/dreamrift';
 
 /** The rival's look when its view is not in hand (a reload mid battle): a young trainer's. */
 export const RIVAL_FALLBACK_LOOK = 'casual2_male';
@@ -87,6 +88,9 @@ export function foeIdentity(trainerId: string, leadSpecies: string | null = null
   // a recurring rival: its name rides the id, its look the view the server sent on the route
   const rival = rivalNameOf(trainerId);
   if (rival !== null) return { id: trainerId, name: rival, title: 'Rival', type: lead, look: rivalViewFor(trainerId)?.look ?? RIVAL_FALLBACK_LOOK, league: null };
+  // the Dreamrift: an echo, a half-remembered trainer of the place being dreamt
+  const echo = dreamEcho(trainerId);
+  if (echo !== null) return { id: trainerId, name: echo.name, title: 'Echo', type: lead, look: echo.look, league: null };
   const row = trainerRows().get(trainerId);
   if (row !== undefined) return { id: trainerId, name: row.name, title: null, type: lead, look: row.look, league: null };
   const tail = trainerId.slice(trainerId.lastIndexOf('.') + 1).replace(/_/g, ' ');

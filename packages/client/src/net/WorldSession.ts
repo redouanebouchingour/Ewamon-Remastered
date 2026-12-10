@@ -25,10 +25,18 @@
  * the player left. `POST /zone/enter` answering 409 `inArena` (a reload mid arena battle) rejoins the arena
  * (`POST /arena/rejoin`). While in the arena only the battle messages are sent (`ARENA_SENDABLE`); `enter()` keeps the
  * player in the arena (a remount of the shell must not forfeit a battle).
+ *
+ * The Dreamrift (protocol dreamrift.ts): a third kind, `dream`. `enterDream(seat)` retires the zone room like the arena
+ * does, consumes the dream seat with the protocol `ZoneState` and adopts it LIKE A ZONE (`room` / `zoneId` / `onRoom`),
+ * with the floor's dream zone id as the zone: the id comes from the run's `dreamState` (the first one adopts the room,
+ * a later one with another `zoneId` is a floor change: `onRoom` fires again with the same room and the new id, and the
+ * scene reloads in place). Everything a zone sends is sent there except trades, challenges, fast travel and the like
+ * (`DREAM_SENDABLE`). `returnToWorld()` leaves the dream for the zone the player left; `/zone/enter` answering 409
+ * `inDream` (a reload mid run) rejoins it (`POST /dreamrift/rejoin`); `enter()` keeps the player in the dream.
  */
 import { Client } from '@colyseus/sdk';
 import type { Room } from '@colyseus/sdk';
-import { ArenaState, CLIENT_MESSAGES, CLOSE_CODES, SERVER_MESSAGES, SERVER_MESSAGE_TYPES, ZoneState } from '@ewa/protocol';
+import { ArenaState, CLIENT_MESSAGES, CLOSE_CODES, IN_DREAM, SERVER_MESSAGES, SERVER_MESSAGE_TYPES, ZoneState } from '@ewa/protocol';
 import type { ClientMessageType, ClientPayload, SeatReservation, ServerMessage, ServerMessageOf, ZoneId } from '@ewa/protocol';
 import { toast } from '../state/notifications';
 import { useSessionStore } from '../state/session';
@@ -38,22 +46,32 @@ import { isReplayBattle } from '../battle/replayId';
 
 export type ZoneRoom = Room<unknown, ZoneState>;
 export type ArenaRoom = Room<unknown, ArenaState>;
-/** Which room the session is about: the world's zone room, or an arena (the arena's socket may already be closed). */
-export type SessionKind = 'zone' | 'arena';
+/**
+ * Which room the session is about: the world's zone room, an arena (the arena's socket may already be closed), or a
+ * Dreamrift run (a zone-like room whose zone is the floor's dream zone).
+ */
+export type SessionKind = 'zone' | 'arena' | 'dream';
 /** The client messages an arena room takes (everything else is dropped silently while in the arena). */
 export const ARENA_SENDABLE: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>(['battleAction', 'battleResync']);
+/** The client messages a dream room takes: walking, talking, battles, the Deep's raid and the run's own `dream`. */
+export const DREAM_SENDABLE: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
+  'input', 'emote', 'chat', 'interact', 'battleAction', 'battleResync', 'raidJoin', 'raidReady', 'raidAction', 'raidLeave', 'dream',
+]);
+/** A dream room that sent no `dreamState` this long after the join is adopted on its first floor anyway. */
+export const DREAM_FIRST_STATE_MS = 4000;
 
 export interface WorldSession {
-  /** the ZONE room (null while in an arena) */
+  /** the ZONE room (null while in an arena); in a dream, the dream room once its floor is known */
   readonly room: ZoneRoom | null;
   /** the arena room while in an arena and its socket is open */
   readonly arenaRoom: ArenaRoom | null;
-  /** 'arena' from `enterArena` until `returnToWorld` (or a real leave) */
+  /** 'arena' from `enterArena` / 'dream' from `enterDream` until `returnToWorld` (or a real leave) */
   readonly kind: SessionKind;
-  /** the zone the player returns to from the arena (null outside one) */
+  /** the zone the player returns to from the arena or a dream (null outside them) */
   readonly homeZone: ZoneId | null;
   /** player uuid (room.state.players key), not sessionId */
   readonly selfId: string;
+  /** the zone (in a dream: the floor's dream zone id, null until the run's first `dreamState`) */
   readonly zoneId: ZoneId | null;
   enter(zoneId: ZoneId): Promise<void>;
   /** Validates with CLIENT_MESSAGES[type] (throws in dev, drops + console.error in prod), then room.send. */
@@ -68,8 +86,15 @@ export interface WorldSession {
   handover(m: ServerMessageOf<'handover'>): Promise<void>;
   /** Moves the player into the arena room of `seat` (from the zone, or from another arena). */
   enterArena(seat: SeatReservation): Promise<void>;
-  /** Leaves the arena (a consented leave; mid-battle it forfeits) and enters the zone the player left. */
+  /** Leaves the arena or the dream (a consented leave; mid-battle it forfeits) and enters the zone the player left. */
   returnToWorld(): Promise<void>;
+  /** Moves the player into the dream room of `seat` (from the zone; a second one from a dream hops runs). */
+  enterDream?(seat: SeatReservation): Promise<void>;
+  /**
+   * Fires on dream entry (true, false), when the dream room closed under the player (true, true: disposed after the
+   * run, or a dead socket) and on the return (false, false). Optional so test fakes need not carry it.
+   */
+  onDream?(cb: (inDream: boolean, closed: boolean) => void): () => void;
   /**
    * Fires on arena entry (the room), when the arena room is retired for a hop (null, true), when it closed under the
    * player (null, true, closed = true: disposed after the battle, or a dead socket) and on the return (null, false).
@@ -90,6 +115,10 @@ export interface WorldSessionDeps {
   readonly fetchSeat: (zoneId: ZoneId) => Promise<SeatReservation>;
   /** `POST /arena/rejoin`: the seat of the arena the server still has the player in (a reload mid arena battle) */
   readonly rejoinArena: () => Promise<SeatReservation>;
+  /** `POST /dreamrift/rejoin`: the seat of the dream room the server still has the player in (a reload mid run) */
+  readonly rejoinDream?: () => Promise<SeatReservation>;
+  /** the dream zone id of today's first floor, for a dream room that sends no `dreamState` (`DREAM_FIRST_STATE_MS`) */
+  readonly firstDreamZone?: () => ZoneId | null;
   readonly refetchMe: () => Promise<void>;
   readonly accessToken: () => string | null;
   readonly selfId: () => string;
@@ -133,12 +162,16 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
   const messageListeners = new Set<(m: ServerMessage) => void>();
   const roomListeners = new Set<(room: ZoneRoom | null, zoneId: ZoneId | null) => void>();
   const arenaListeners = new Set<(room: ArenaRoom | null, inArena: boolean, closed: boolean) => void>();
+  const dreamListeners = new Set<(inDream: boolean, closed: boolean) => void>();
+  /** a dream joined but not adopted yet (waiting for its first `dreamState`) */
+  let dreamWait: ReturnType<typeof setTimeout> | null = null;
   const reconnectListeners = new Set<() => void>();
   const stateListeners = new Set<() => void>();
   /** rooms we are leaving on purpose (consented leave, handover source, arena switch): their onLeave is expected */
   const retiring = new WeakSet<object>();
 
-  const zoneRoom = (): ZoneRoom | null => (kind === 'zone' ? (active as ZoneRoom | null) : null);
+  /** the zone-like room: the zone's, or the dream's once its floor is known */
+  const zoneRoom = (): ZoneRoom | null => (kind === 'zone' || (kind === 'dream' && zoneId !== null) ? (active as ZoneRoom | null) : null);
   const arenaRoom = (): ArenaRoom | null => (kind === 'arena' ? (active as ArenaRoom | null) : null);
 
   const emitState = (): void => {
@@ -154,6 +187,22 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     for (const l of arenaListeners) l(r, kind === 'arena', closed);
     emitState();
   };
+  const emitDream = (closed = false): void => {
+    for (const l of dreamListeners) l(kind === 'dream', closed);
+    emitState();
+  };
+  const clearDreamWait = (): void => {
+    if (dreamWait !== null) clearTimeout(dreamWait);
+    dreamWait = null;
+  };
+
+  /** A dream room's floor (its first `dreamState`, or a floor change): the scene loads `z` with the same room. */
+  function dreamFloor(r: Room, z: ZoneId): void {
+    if (r !== active || kind !== 'dream' || zoneId === z) return;
+    clearDreamWait();
+    zoneId = z;
+    emitRoom();
+  }
 
   const dispatch = (m: ServerMessage): void => {
     for (const l of messageListeners) {
@@ -196,6 +245,8 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
             return;
           }
           dispatch(parsed.data as unknown as ServerMessage);
+          // a dream room: the run's floor is the zone (the store has the snapshot first: the title card covers the load)
+          if (which === 'dream' && type === 'dreamState') dreamFloor(r, (parsed.data as { readonly zoneId: string }).zoneId as ZoneId);
         }),
       );
     }
@@ -236,6 +287,16 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
         emitArena(true);
         return;
       }
+      if (which === 'dream') {
+        // the dream closed under the player (the run ended and the room went, or the socket died): the floor stays on
+        // screen until the dream flow sends them back (`onDream(true, true)`); only a takeover is an offline state
+        clearDreamWait();
+        if (code === CLOSE_CODES.replaced) ui().setConnection('offline', 0, 'replaced');
+        else ui().setConnection('connected');
+        emitRoom();
+        emitDream(true);
+        return;
+      }
       if (code === CLOSE_CODES.replaced) ui().setConnection('offline', 0, 'replaced');
       else if (code === SERVER_SHUTDOWN_CODE) ui().setConnection('offline', 0, 'restarted');
       else if (code === CLOSE_CODES.kicked && !wasReconnecting) ui().setConnection('offline', 0, 'kicked');
@@ -252,6 +313,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
 
   function adopt(r: ZoneRoom, z: ZoneId): void {
     disposeWiring();
+    clearDreamWait();
     kind = 'zone';
     home = null;
     active = r;
@@ -274,6 +336,27 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     emitArena();
   }
 
+  /**
+   * A dream room: wired at once (its `dreamState` reaches the store), adopted as the zone-like room when the first
+   * snapshot names the floor (`dreamFloor`), or after `DREAM_FIRST_STATE_MS` on today's first floor.
+   */
+  function adoptDream(r: ZoneRoom): void {
+    disposeWiring();
+    clearDreamWait();
+    kind = 'dream';
+    active = r;
+    zoneId = null;
+    configureReconnection(r);
+    disposers = wire(r, 'dream');
+    ui().setConnection('connected');
+    emitDream();
+    dreamWait = setTimeout(() => {
+      dreamWait = null;
+      const first = deps.firstDreamZone?.() ?? null;
+      if (first !== null) dreamFloor(r, first);
+    }, DREAM_FIRST_STATE_MS);
+  }
+
   function sdk(): Client {
     if (client === null) client = deps.createClient(deps.wsUrl);
     client.auth.token = deps.accessToken() ?? '';
@@ -283,14 +366,15 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
   /** Retires the open socket (a consented leave: its onLeave is expected) and tells the listeners it is gone. */
   async function retire(): Promise<void> {
     stopReconnectPoll();
+    clearDreamWait();
     const r = active;
     const was = kind;
     disposeWiring();
     active = null;
-    if (was === 'zone') zoneId = null;
+    if (was === 'zone' || was === 'dream') zoneId = null;
     if (r === null) return;
     retiring.add(r);
-    if (was === 'zone') emitRoom();
+    if (was === 'zone' || was === 'dream') emitRoom();
     else emitArena();
     try {
       await r.leave(true);
@@ -302,8 +386,10 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
   /** Into the arena of `seat`; `from` is the zone to return to. A failed join goes back to that zone. */
   async function joinArena(seat: SeatReservation, from: ZoneId | null): Promise<void> {
     home = from ?? home ?? useSessionStore.getState().zoneId;
+    const wasDream = kind === 'dream';
     await retire();
     kind = 'arena';
+    if (wasDream) emitDream();
     let r: ArenaRoom;
     try {
       r = (await sdk().consumeSeatReservation(seat, ArenaState)) as ArenaRoom;
@@ -316,12 +402,34 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     adoptArena(r);
   }
 
-  /** Out of the arena (its room already left) into the zone the player came from. */
+  /** Into the dream room of `seat`; `from` is the zone to return to. A failed join goes back to that zone. */
+  async function joinDream(seat: SeatReservation, from: ZoneId | null): Promise<void> {
+    home = from ?? home ?? useSessionStore.getState().zoneId;
+    const wasArena = kind === 'arena';
+    await retire();
+    if (wasArena) emitArena();
+    kind = 'dream';
+    let r: ZoneRoom;
+    try {
+      r = (await sdk().consumeSeatReservation(seat, ZoneState)) as ZoneRoom;
+    } catch (e) {
+      console.error('dream join failed', e);
+      toast('danger', 'The dream would not open.');
+      await backToZone();
+      return;
+    }
+    adoptDream(r);
+  }
+
+  /** Out of the arena or the dream (its room already left) into the zone the player came from. */
   async function backToZone(): Promise<void> {
     const target = home ?? useSessionStore.getState().zoneId;
+    const was = kind;
     kind = 'zone';
     home = null;
-    emitArena();
+    zoneId = null;
+    if (was === 'dream') emitDream();
+    else emitArena();
     if (target === null) {
       ui().setConnection('offline', 0, 'failed');
       return;
@@ -363,6 +471,17 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
           if (arenaSeat === null) return doEnter(target, true);
           return joinArena(arenaSeat, target);
         }
+        // the Dreamrift: a reload mid run — the server still holds the player in the dream room
+        if (e.error.code === IN_DREAM && !retried && deps.rejoinDream !== undefined) {
+          let dreamSeat: SeatReservation | null = null;
+          try {
+            dreamSeat = await deps.rejoinDream();
+          } catch (_e) {
+            dreamSeat = null; // the run ended in between: the zone takes the player again
+          }
+          if (dreamSeat === null) return doEnter(target, true);
+          return joinDream(dreamSeat, target);
+        }
         if (e.error.code === 'gated') toast('warn', 'That zone is sealed until you earn its badge.');
         else if (e.error.code === 'inBattle') toast('warn', 'Finish your battle first.');
         else toast('danger', e.error.status === 0 ? 'Cannot reach the world server.' : `Could not enter the world (${e.error.code}).`);
@@ -392,13 +511,13 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
       return kind;
     },
     get homeZone() {
-      return kind === 'arena' ? home : null;
+      return kind === 'arena' || kind === 'dream' ? home : null;
     },
     get selfId() {
       return deps.selfId();
     },
     get zoneId() {
-      return kind === 'zone' ? zoneId : null;
+      return kind === 'zone' || kind === 'dream' ? zoneId : null;
     },
 
     enter(target) {
@@ -415,6 +534,25 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
             seat = null;
           }
           if (seat !== null) await joinArena(seat, home ?? target);
+          else {
+            home = home ?? target;
+            await backToZone();
+          }
+        });
+      }
+      if (kind === 'dream') {
+        // the dream keeps the player (a shell remount must not wake them); with its socket gone the server is asked
+        // whether the run still holds them, else the zone takes them back
+        if (active !== null) return Promise.resolve();
+        return serial(async () => {
+          if (kind !== 'dream' || active !== null) return;
+          let seat: SeatReservation | null = null;
+          try {
+            seat = deps.rejoinDream === undefined ? null : await deps.rejoinDream();
+          } catch (_e) {
+            seat = null;
+          }
+          if (seat !== null) await joinDream(seat, home ?? target);
           else {
             home = home ?? target;
             await backToZone();
@@ -446,6 +584,8 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
       }
       // an arena room takes only the battle messages (prediction input, chat, interacts … wait for the world)
       if (kind === 'arena' && !ARENA_SENDABLE.has(type)) return;
+      // a dream room takes what a walk through a zone needs, and the run's own messages (no trades, no fast travel)
+      if (kind === 'dream' && !DREAM_SENDABLE.has(type)) return;
       active?.send(type, parsed.data);
     },
 
@@ -460,7 +600,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
 
     async handover(m) {
       const source = zoneRoom();
-      if (handingOver || source === null) return;
+      if (handingOver || source === null || kind !== 'zone') return;
       handingOver = true;
       try {
         const dest = (await sdk().consumeSeatReservation(m.seat, ZoneState)) as ZoneRoom;
@@ -503,15 +643,29 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
 
     returnToWorld() {
       return serial(async () => {
-        if (kind !== 'arena') return;
+        if (kind !== 'arena' && kind !== 'dream') return;
         await retire();
         await backToZone();
+      });
+    },
+
+    enterDream(seat) {
+      return serial(async () => {
+        // a pending zone entry (the shell's first enter) would adopt its room after this: let it land first
+        if (entering !== null) await entering.promise.catch(() => undefined);
+        const from = kind === 'zone' ? (zoneId ?? useSessionStore.getState().zoneId) : home;
+        await joinDream(seat, from);
       });
     },
 
     onArena(cb) {
       arenaListeners.add(cb);
       return () => arenaListeners.delete(cb);
+    },
+
+    onDream(cb) {
+      dreamListeners.add(cb);
+      return () => dreamListeners.delete(cb);
     },
 
     async leave() {
@@ -521,6 +675,10 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
         kind = 'zone';
         home = null;
         emitArena();
+      } else if (was === 'dream') {
+        kind = 'zone';
+        home = null;
+        emitDream();
       }
       zoneId = null;
       emitRoom();
@@ -546,6 +704,11 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
 
 // ---- the app singleton ------------------------------------------------------------------------------------
 
+/** Today's (UTC) first dream floor, `dream_<yyyymmdd>_0` (content `dreamZoneId(dayKey, 0)`). */
+export function firstDreamZoneNow(now = Date.now()): ZoneId {
+  return `dream_${new Date(now).toISOString().slice(0, 10).replace(/-/g, '')}_0` as ZoneId;
+}
+
 let singleton: WorldSession | null = null;
 
 export function getWorldSession(): WorldSession {
@@ -555,6 +718,8 @@ export function getWorldSession(): WorldSession {
       createClient: (url) => new Client(url),
       fetchSeat: async (zoneId) => (await apiFetch('zoneEnter', { body: { zoneId } })).seat,
       rejoinArena: async () => (await apiFetch('arenaRejoin', { body: {} })).seat,
+      rejoinDream: async () => (await apiFetch('dreamriftRejoin', { body: {} })).seat,
+      firstDreamZone: () => firstDreamZoneNow(),
       refetchMe: async () => useSessionStore.getState().hydrateFromMe(await apiFetch('me')),
       accessToken: () => useSessionStore.getState().accessToken,
       selfId: () => useSessionStore.getState().profile?.id ?? '',

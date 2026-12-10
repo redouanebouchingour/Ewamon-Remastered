@@ -9,7 +9,7 @@ export type Colorblind = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia';
 export type InputAction =
   | 'forward' | 'back' | 'left' | 'right' | 'run' | 'interact' | 'jump' | 'bike' | 'fieldPower' | 'chat'
   | 'emote1' | 'emote2' | 'emote3' | 'emote4' | 'emote5' | 'emote6'
-  | 'challenge' | 'rotateLeft' | 'rotateRight' | 'party' | 'bag' | 'journal' | 'map' | 'pvp' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'pause' | 'toggleHud';
+  | 'challenge' | 'rotateLeft' | 'rotateRight' | 'party' | 'bag' | 'journal' | 'map' | 'pvp' | 'dreamrift' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'pause' | 'toggleHud';
 
 /** Quality preset (render `quality.ts`); 'auto' = low on integrated Intel GPUs and on WebGL 2.0, else high. */
 export type GraphicsQualitySetting = 'auto' | 'low' | 'medium' | 'high';
@@ -133,6 +133,8 @@ export const DEFAULT_KEYBINDS: Keybinds = {
   map: ['KeyM'],
   // arena PvP: the PvP screen (K was free; persisted blobs without it merge this default in)
   pvp: ['KeyK'],
+  // the Dreamrift: today's dream (N for night; J was the journal's, N was free; persisted blobs without it merge this default in)
+  dreamrift: ['KeyN'],
   // LLM feature 5: Ask Prof. Wynn (L was free; persisted blobs without it merge this default in)
   professor: ['KeyL'],
   // LLM feature 6: talk to the lead walking behind you (Y was free; persisted blobs without it merge this default in)

@@ -38,3 +38,5 @@ export { KeyArt } from './KeyArt';
 export { TooltipHost } from './TooltipHost';
 export { cssVars } from './cssVars';
 export { cx } from './cx';
+export { Pips } from './Pips';
+export type { PipsProps } from './Pips';

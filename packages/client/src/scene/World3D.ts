@@ -110,6 +110,9 @@ import { isRivalTrainer, rivalTrainerId } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
 import { partingLine, prewriteTaunt, rivalScene, sendWords, tauntLine, useRivalStore, writeParting } from '../state/rival';
 import { noteZone } from '../state/rumours';
+import { useDreamStore } from '../state/dreamrift';
+import { isDreamZone } from '../data/dreamrift';
+import { DREAM_ARRIVAL_M, DreamViews, dreamLook } from './DreamViews';
 import type { RivalOutcome } from '../talk/rival';
 import { NpcStrike, PlayerStrike } from './npcStrike';
 import type { StrikeKind } from './npcStrike';
@@ -364,6 +367,8 @@ class World implements World3D {
   private field: FieldPowerSystem | null = null;
   /** camp bases: the route's travellers' camp (its fire's target, the render's banner and trophies, the camp store) */
   private readonly campViews: CampViews;
+  /** the Dreamrift: beaten echoes fade, taken caches go, the stair's words (a dream floor only) */
+  private readonly dream: DreamViews;
   /** render's actor lift (a glide carries the avatar along its arc) */
   private liftActor: ((id: string, m: number) => void) | null = null;
   /** the jump key's cosmetic hop (local only; its lift rides the same channel as a glide's) */
@@ -386,6 +391,14 @@ class World implements World3D {
     this.audio = createAudioDirector();
     this.targets = new InteractionTargets((p) => this.hudWriter.setPrompt(p));
     this.campViews = new CampViews({ targets: this.targets, interactKey: () => this.keyLabel('interact'), camps: () => (this.director as SceneDirector | undefined)?.handle?.camps ?? null });
+    this.dream = new DreamViews({
+      targets: this.targets,
+      interactKey: () => this.keyLabel('interact'),
+      actors: () => (this.ready ? this.renderer.actors : null),
+      inBattle: () => this.director.inBattle || useUiStore.getState().battle !== null,
+      fx: (kind, x, y, z) => part3Of(this.renderer)?.worldFx.field(kind, x, y, z),
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+    });
     this.capture = createInputCapture(window, canvas, {
       interact: () => this.ready && this.activate(),
       openChat: () => useUiStore.getState().setChatOpen(true),
@@ -921,12 +934,16 @@ class World implements World3D {
     this.offs.push(ws.onMessage((m) => this.onMessage(m)));
     this.offs.push(
       ws.onRoom((room, zoneId) => {
+        // the Dreamrift: the same dream room with the next floor's id — the crew was pulled down; the scene reloads in
+        // place behind the title card, the player held still until the new floor stands
+        const floorChange = room !== null && room === this.room && zoneId !== null && zoneId !== this.roomZone && isDreamZone(zoneId);
         this.detachRoom();
         this.room = room;
         this.roomZone = zoneId;
         if (room === null || zoneId === null) return;
+        if (floorChange) this.input.setEnabled(false);
         this.attachRoom(room);
-        if (this.ready) void this.enterZone(room, zoneId);
+        if (this.ready) void this.enterZone(room, zoneId, undefined, floorChange);
       }),
     );
     // arena PvP: the stadium while the session is in an arena room
@@ -948,12 +965,24 @@ class World implements World3D {
       ),
     );
     this.offs.push(useUiStore.subscribe((s) => s.battle, (b) => this.writeBattleParty(b)));
+    // the Dreamrift: the run's snapshot moves the floor's echoes / caches / stair, and the party strip shows the copies
+    this.offs.push(
+      useDreamStore.subscribe(
+        (s) => s.view,
+        (v) => {
+          this.dream.sync(v);
+          if (this.stripFrom === null) this.writeParty(useSessionStore.getState().inventory?.party ?? []);
+        },
+      ),
+    );
     this.offs.push(
       useSessionStore.subscribe(
         (s) => s.progression,
         () => {
-          this.hudWriter.setQuestHint(this.inArena ? null : questHint());
+          this.hudWriter.setQuestHint(this.inArena || this.dreamFloor() !== null ? null : questHint());
           if (this.ready && !this.inArena) this.director.refreshFlags(this.flags());
+          // the Dreamrift: the run, not the save's flags, says which caches are taken (refreshFlags re-enables items)
+          if (this.ready && this.zoneLoaded) this.dream.sync(useDreamStore.getState().view);
         },
         { fireImmediately: true },
       ),
@@ -962,7 +991,7 @@ class World implements World3D {
     this.offs.push(
       useQuestTracking.subscribe(
         (s) => s.tracked,
-        () => this.hudWriter.setQuestHint(questHint()),
+        () => this.hudWriter.setQuestHint(this.dreamFloor() !== null ? null : questHint()),
       ),
     );
     this.offs.push(
@@ -1007,6 +1036,17 @@ class World implements World3D {
   }
 
   private writeParty(party: readonly CreatureInstance[]): void {
+    // the Dreamrift: once picked, the strip is the run's copies (their hp carries from battle to battle)
+    const d = useDreamStore.getState();
+    const mine = d.inDream && d.view !== null ? d.view.crew.find((m) => m.playerId === this.ws.selfId) : undefined;
+    if (mine !== undefined && mine.picks.length > 0) {
+      const copies = mine.picks.map((c) => {
+        const own = party.find((x) => `dream:${x.id}` === c.id);
+        return { speciesId: c.speciesId, variantKey: own?.variantKey ?? 'normal', hp: c.hp, status: c.status === null ? [] : [c.status], heldItem: null };
+      });
+      this.hudWriter.setParty(partyStrip(copies, (i) => mine.picks[i]!.maxHp));
+      return;
+    }
     this.hudWriter.setParty(partyStrip(party, (i) => maxHpOf(party[i]!)));
   }
 
@@ -1131,12 +1171,15 @@ class World implements World3D {
     );
     d.push(
       $(state).listen('timeOfDay', (t: number) => {
+        // the Dreamrift: a dream floor keeps its own light (`dreamLook`)
+        if (this.dreamFloor() !== null) return;
         this.hudWriter.setTimeOfDay(t);
         if (this.ready) this.director.setTimeOfDay(t);
       }, true),
     );
     d.push(
       $(state).listen('weather', (w: string) => {
+        if (this.dreamFloor() !== null) return; // no weather reaches a dream
         // weather from real life: the player's city's weather stands in for the zone's
         if (this.ready) this.director.setWeather(useRealWeatherStore.getState().kind ?? (w as WeatherKind));
       }, true),
@@ -1145,6 +1188,7 @@ class World implements World3D {
     let shadowWas = 0;
     d.push(
       $(state).listen('shadow', (n: number) => {
+        if (this.dreamFloor() !== null) return; // a dream's dark is its own
         if (this.ready) this.director.setShadow(n);
         const zoneId = this.roomZone;
         const text = zoneId === null ? null : shadowNotice(zoneDef(zoneId).name, n, shadowWas);
@@ -1222,6 +1266,8 @@ class World implements World3D {
    */
   private prepareBootZone(r: Renderer): void {
     if (this.inArena || this.ws.kind === 'arena') return;
+    // the Dreamrift: the floor is known once the room's first snapshot names it (the session's zone is the world's)
+    if (this.ws.kind === 'dream' && this.roomZone === null) return;
     const s = useSessionStore.getState();
     if (s.progression === null) return;   // the harvest state needs the story flags
     const zoneId = this.roomZone ?? s.zoneId;
@@ -1234,9 +1280,10 @@ class World implements World3D {
   }
 
   /** A room (join / handover) is live and the renderer exists: load its zone (`label`: the overlay text, E6 recovery). */
-  private async enterZone(room: ZoneRoom, zoneId: ZoneId, label?: string): Promise<void> {
+  private async enterZone(room: ZoneRoom, zoneId: ZoneId, label?: string, floorChange = false): Promise<void> {
     if (this.director.currentZone === zoneId && this.zoneLoaded) return;
     const z = zoneDef(zoneId);
+    const dreaming = isDreamZone(zoneId);
     this.zone = z;
     // a dev-harness walk targets the old zone's coordinates: stop it at the crossing (walkTo resolves false)
     if (this.autopilotTarget !== null) {
@@ -1252,8 +1299,13 @@ class World implements World3D {
     // where the player will stand: render compiles what the first view there draws before loadZone resolves (T4). A room
     // joined with the renderer already up (back from the arena, a reconnect) has no state patch yet: wait for the one
     // that carries the player, or the first view is predicted at the zone's spawn and the real one stays gated (arrival.ts)
-    const focus = await awaitArrival(room, this.ws.selfId, { stillCurrent: () => this.room === room && !this.disposed });
-    if (this.room !== room || this.disposed) return;
+    // the Dreamrift: after a descent the room still holds the old floor's position until its next patch (the server moved
+    // the crew to the new spawn): wait for one near the spawn, else build the first view there
+    const nearSpawn = (p: { readonly x: number; readonly z: number }): boolean => Math.hypot(p.x - z.spawn.x, p.z - z.spawn.z) <= DREAM_ARRIVAL_M;
+    const focus = floorChange
+      ? ((await awaitArrival(room, this.ws.selfId, { stillCurrent: () => this.room === room && this.roomZone === zoneId && !this.disposed, accept: nearSpawn, timeoutMs: 1500 })) ?? { x: z.spawn.x, z: z.spawn.z })
+      : await awaitArrival(room, this.ws.selfId, { stillCurrent: () => this.room === room && !this.disposed });
+    if (this.room !== room || this.disposed || (dreaming && this.roomZone !== zoneId)) return;
     // the statics' flipbooks are held only until the zone's LegendaryViews lease them (sync inside loadZone)
     let preload: SpriteLease = NO_LEASE;
     try {
@@ -1272,8 +1324,15 @@ class World implements World3D {
     } finally {
       preload.release();
     }
-    if (this.room !== room) return;
+    if (this.room !== room || (dreaming && this.roomZone !== zoneId)) return;
     this.zoneLoaded = true;
+    // the Dreamrift: the floor's own light and grade, its echoes / caches / stair as the run says; the title card lifts
+    this.dream.onZone(dreaming ? z : null, dreaming ? useDreamStore.getState().view : null);
+    if (dreaming) {
+      this.applyDreamLook(zoneId);
+      this.hudWriter.setQuestHint(null);
+      useDreamStore.getState().setSceneZone(zoneId);
+    }
     const profile = useSessionStore.getState().profile;
     const selfId = this.ws.selfId;
     const me = room.state.players.get(selfId);
@@ -1287,10 +1346,12 @@ class World implements World3D {
     this.remotes.cap = Math.max(8, ACTOR_POOL_SIZE - 1 - SPECTATOR_RIGS - statics);
     // spawns already in view
     room.state.spawns.forEach((s) => this.spawns?.add(s));
-    this.director.setTimeOfDay(room.state.timeOfDay);
-    this.hudWriter.setTimeOfDay(room.state.timeOfDay);
-    this.director.setWeather(useRealWeatherStore.getState().kind ?? (room.state.weather as WeatherKind));
-    this.director.setShadow(room.state.shadow);
+    if (!dreaming) {
+      this.director.setTimeOfDay(room.state.timeOfDay);
+      this.hudWriter.setTimeOfDay(room.state.timeOfDay);
+      this.director.setWeather(useRealWeatherStore.getState().kind ?? (room.state.weather as WeatherKind));
+      this.director.setShadow(room.state.shadow);
+    }
     // Majin vs Tenjin seasons: the last season's winners hold the sky over Solenne
     const skyZone = this.roomZone;
     void factionSkyFor(skyZone).then((mood) => {
@@ -1300,6 +1361,41 @@ class World implements World3D {
     this.battle.attach(this.battleView());
     // Phase C1: a raid already open in this room (or opened while the zone built)
     this.syncRaid(room.state, true);
+    // the Dreamrift: a reload's rejoin — the room's battleResync lands before this scene listened; ask again
+    if (dreaming) this.resyncDreamBattle(room);
+  }
+
+  /** The Dreamrift: the room says this player fights but no battle is open here: ask for it (a battle, or the Deep's raid). */
+  private resyncDreamBattle(room: ZoneRoom): void {
+    const selfId = this.ws.selfId;
+    if (this.battle.active || useUiStore.getState().battle !== null) return;
+    if (room.state.players.get(selfId)?.inBattle !== true) return;
+    let id: string | null = null;
+    room.state.battles.forEach((b) => {
+      if (id === null && b.participants.includes(selfId)) id = b.id;
+    });
+    const raid = room.state.raid;
+    if (id === null && raid !== null && raid !== undefined && raid.id !== '' && raid.damageBoard.has(selfId)) id = raid.id;
+    if (id !== null && /^[0-9a-f-]{36}$/i.test(id)) this.ws.send('battleResync', { battleId: id });
+  }
+
+  /** The dream floor index of the zone the room is on, else null (the Dreamrift). */
+  private dreamFloor(): number | null {
+    const id = this.roomZone;
+    if (id === null || !isDreamZone(id)) return null;
+    const m = /_(\d)$/.exec(id);
+    return m === null ? null : Number(m[1]);
+  }
+
+  /** The Dreamrift: a floor's light — a night-ish hour, a cool grade, the Deep darker (render's own surfaces). */
+  private applyDreamLook(zoneId: ZoneId): void {
+    const floor = Number(/_(\d)$/.exec(zoneId)?.[1] ?? 0);
+    const look = dreamLook(floor);
+    this.director.setTimeOfDay(look.timeOfDay);
+    this.hudWriter.setTimeOfDay(look.timeOfDay);
+    this.director.setWeather('none');
+    this.director.setShadow(look.shadow);
+    rendererInternals(this.renderer)?.setGrade(look.grade);
   }
 
   private prepareSteps = 0;
@@ -1961,6 +2057,14 @@ class World implements World3D {
         return;
       }
       case 'trainer': {
+        // the Dreamrift: an echo says its two lines, then the fight (the server: 3 m, one crewmate at a time)
+        if (isDreamZone(z.id)) {
+          const echo = z.trainers.find((x) => x.id === t.id);
+          const fight = (): void => this.ws.send('interact', { targetId: t.id, kind: 'npc' });
+          if (echo === undefined || echo.lines.length === 0) fight();
+          else ui.setDialogue({ speaker: echo.name, lines: echo.lines, index: 0, targetId: echo.id, noTalk: true, onFinish: fight });
+          return;
+        }
         const plan = trainerPlan(z.id, t.id, this.flags());
         const club = plan.dialogue === null ? foosballPlayer(t.id) : null;
         if (club !== null) {
@@ -2214,6 +2318,8 @@ class World implements World3D {
     spot.enabled = false;
     const terrain = c?.terrain ?? null;
     if (terrain === null || this.zone === null || this.zone.biome === 'cinder' || this.input.biking || this.director.pocket !== null || (this.items()['old_rod'] ?? 0) <= 0) return;
+    // the Dreamrift: nothing bites in a dream
+    if (isDreamZone(this.zone.id)) return;
     const pose = this.input.pose;
     // followers: over a dark-water spot a Water lead dives (its E), the rod waits
     if (this.field?.diveNear(pose.x, pose.z) === true) return;
@@ -2541,6 +2647,8 @@ class World implements World3D {
     // the active pocket drops the walls facing the camera (only on a yaw change); in first person every wall stands
     if (this.director.pocket !== null) this.director.syncView(this.fpOn ? null : this.cameraYaw());
     this.backdrop?.update(frameDt);
+    // the Dreamrift: echoes fading, caches breathing, the open stair's pulse
+    if (this.zoneLoaded) this.dream.frame(now);
     // (3)
     this.hudWriter.flush();
     // (4)

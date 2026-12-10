@@ -3061,3 +3061,64 @@ the second isolated client (the component over the landing page: the foe and own
   onsets on the impacts). Move styles: Chainbreaker and Fourfold Halo `punch`, Soulchain `beam`.
 - The trio ship as stills (no flipbooks) and without 3D models: a species with no model falls back to the 2D
   billboard. The three retired models are gone from `public/creature-models`.
+
+## 2026-12-10 The Dreamrift
+
+Brief `.design/dreamrift.md` §2 / §5; wire contract protocol `dreamrift.ts`. The client side:
+
+- **Session**: `WorldSession` has a third kind, `dream`. `enterDream(seat)` retires the zone room (a consented leave,
+  like the arena), consumes the dream seat with the protocol `ZoneState` and wires it at once, but adopts it as the
+  zone-like room only when the run's first `dreamState` names the floor (`room` / `zoneId` / `onRoom` carry the dream
+  zone id `dream_<yyyymmdd>_<floor>`; after `DREAM_FIRST_STATE_MS` without one, today's floor 0). A later snapshot with
+  another `zoneId` is a descent: `onRoom` fires again with the SAME room and the new id, and the scene reloads in place.
+  `DREAM_SENDABLE` lets through a walk's messages (input, emote, chat, interact, battle*, raid* but no catch, `dream`);
+  trades, challenges, fast travel, fishing and field powers stay in the world. `returnToWorld()` serves both the arena
+  and the dream; `/zone/enter` 409 `inDream` → `POST /dreamrift/rejoin`; `enter()` keeps a dreaming player in the
+  dream (a shell remount). The session store's `zoneId` stays the WORLD zone throughout (the return, the map, the
+  rumour board and the visited set never see a dream id); only the session's own `zoneId` is the floor's.
+- **State / flow**: `state/dreamrift.ts` (GET /dreamrift info, the live snapshot, the clock offset from each snapshot's
+  `now`, the last result, the floor title card, `sceneZone`), `app/dreamrift.ts` (open / join / rejoin, `sendDream`,
+  `leaveDream`, `routeDreamMessage` first in the message router, `installDreamFlow`). The room answers a refusal with
+  its own `toast` AND `error { notAllowed, detail }`: the router swallows the error (one toast per refusal).
+- **Screen** `/play/dreamrift` (More → Dreamrift, key **N**: J is the Dex's): the day's card is built client-side from
+  content `dreamriftDay(dayKey)` — each stratum in its source zone's type colour (`data-type` → `--tc`), its place and
+  the set piece the sleeper keeps (`setPieceName`, a client word table over `SET_PIECE_BY_ZONE`), the Deep, the boss's
+  real (animated) sprite with type icons and a Majin tag. Board rows and "your best" show depth as four pips
+  (`ui/Pips`, `screens/DepthPips`: Stratum I–III and the Deep, gold for a clear). Rankings has a Dreamrift tab
+  (`mode=dreamrift`); the Journal's `dreamrift` fact kind has a moon.
+- **In the run** (`world/DreamriftOverlays.tsx`): the strip (stratum, run clock, objective), the crew down the right
+  (one hp bar per copy, leader star, woken dimmed, battle / away badges), my relics (their words on hover), the
+  gathering docked left (code, picks sent as `dream pick` on each toggle, Ready, the leader's Begin), the relic choice
+  (a held relic asks which living copy holds it; "Later" puts it aside, "Choose a relic" in the crew column brings it
+  back), the descend countdown, the results card. The canvas HUD's party strip shows the run's copies once picked.
+  PlayShell hides field powers, tutorials, the watch panel and the Map key in a dream; the Map screen says no map
+  reaches it; the top bar reads "Dreamrift · Stratum II".
+- **The floor title card** covers the way in (set on `goToDream`, today's floor 0 until the snapshot names its own)
+  and every descent. It lifts once World3D reports that floor built (`sceneZone`) and the world drew it
+  (`worldBoot.ready`), and never before `TITLE_MIN_MS`. After a descent the room still holds the old position until
+  its next patch, so `enterZone` waits (≤ 1.5 s, `awaitArrival` `accept`) for one within `DREAM_ARRIVAL_M` of the new
+  spawn, else builds the first view at the spawn; input is held from the descent to the load's end, and the server's
+  position snaps the player (> 4 m) under the card.
+- **The world** (`scene/DreamViews.ts`): a beaten echo flickers out once no battle is dressed (motes, then despawned,
+  its prompt gone; one already beaten at load is never shown); a taken cache's prompt goes and an untaken one breathes a
+  `sense` mote (ground items draw nothing else); the stair's prompt is a dynamic entry reading "The Waking Stair
+  (sealed)" until `stairOpen`, then "Descend" with a pulse. Echoes say their two lines before the fight (client dialogue,
+  then `interact npc`); the stair is `interact warp` (the room counts it as `dream descend`). `refreshFlags` re-enables
+  items from the save's flags, so the run's state is re-applied after it.
+- **The look**: through render's existing surfaces only — the floor's hour, the honor shadow and a cool lifted grade via
+  `rendererInternals().setGrade` after the load (`DREAM_GRADE` / `DEEP_GRADE`); the room's own time of day (the
+  server's 0.9) / weather / shadow are ignored on a dream floor. Found live: past sunset (0.83) the daycycle falls to an
+  unlit purple wash where nothing reads, so the strata hold the last light (0.82, shadow 1) under a hazy blue grade
+  and the Deep sits at 0.81, shadow 3, violet. `zoneSpecFor` drops the stair's `:to`
+  marker and plan `to` on dream floors (render would raise a warp room at the floor's spawn); the director plays no zone
+  banner there (the title card did).
+- Echoes are named in battle (`foeIdentity` → content's placed echo: "Echo of a Courier", title Echo, its look);
+  a floor's caches prompt "Touch · <cache name>" (content `DREAM_CACHES`); the battle result card says "Continue" in a
+  dream; the follower's chatter names a floor for the dreamt place ("Mire Route", "The Deep"), never its raw id. The
+  minimap marks the floor's standing echoes (paper diamonds, dimmed while a crewmate fights one), untaken caches (gold
+  rings), the stair (hollow square, filled once open) and the Deep's boss.
+- A reload mid battle: the room's `battleResync` on join lands before the scene listens (the page is still booting), so
+  after a dream floor loads `World3D` asks again (`resyncDreamBattle`: the room's battle summary holding this player,
+  else the Deep's raid) when the room says the player fights and no battle is open.
+- **The Deep's raid**: the existing raid flow; the lobby shows no badge gate and no catch line in a dream, the raid's
+  summary card says "Continue" and leaves the rewards to the run's card.

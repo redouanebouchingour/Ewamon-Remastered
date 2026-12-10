@@ -24,6 +24,8 @@ import s from './RankingsScreen.module.css';
 import { useClosePanel } from './shared';
 import { TrainerAvatar } from './TrainerCard';
 import { formatPlayMs } from '../data/speedrun';
+import { formatDreamTime } from '@ewa/protocol';
+import { DepthPips } from './DepthPips';
 
 export const RANKINGS_PAGE = 25;
 
@@ -40,6 +42,8 @@ const MODE_TABS: readonly { readonly key: RankingMode; readonly label: string; r
   { key: 'hardcore', label: 'Hardcore', blurb: 'Hardcore runs: cleared first, then the runs still going, then the failed, by badges.' },
   // verified speedruns: the Champion split on the server's play clock, fastest first
   { key: 'speedrun', label: 'Speedrun', blurb: 'Time to the Champion, as the server counts it: the clock runs only while the trainer is in the world.' },
+  // the Dreamrift: today's dream (UTC), deepest first, then fastest; each trainer's best run
+  { key: 'dreamrift', label: 'Dreamrift', blurb: 'Today’s dream: the deepest first, then the fastest. Each trainer’s best run.' },
 ];
 
 /** A challenge run's cell: its badges and how it stands. */
@@ -55,6 +59,18 @@ function columns(mode: RankingMode, myId: string | null): TableColumn<Leaderboar
     trainerLevel: { key: 'trainerLevel', header: 'Level', width: 80, align: 'end', render: (r) => <span className={l.mono}>{r.trainerLevel}</span> },
     towerStreak: { key: 'towerStreak', header: 'Streak', width: 96, align: 'end', render: (r) => <span className={l.mono}>{r.towerBest ?? 0}</span> },
     speedrun: { key: 'speedrun', header: 'Time', width: 110, align: 'end', render: (r) => <span className={l.mono}>{r.speedrunMs === undefined ? '-' : formatPlayMs(r.speedrunMs)}</span> },
+    dreamrift: {
+      key: 'dreamrift',
+      header: 'Depth · Time',
+      width: 190,
+      align: 'end',
+      render: (r) => (
+        <span className={s.dream}>
+          {r.dreamDepth === undefined ? '-' : <DepthPips depth={r.dreamDepth} cleared={r.dreamDepth >= 4} size="sm" />}
+          <span className={l.mono}>{r.dreamMs === undefined ? '' : formatDreamTime(r.dreamMs)}</span>
+        </span>
+      ),
+    },
     nuzlocke: { key: 'nuzlocke', header: 'Run', width: 150, align: 'end', render: (r) => <span className={l.mono}>{runLabel(r)}</span> },
     hardcore: { key: 'hardcore', header: 'Run', width: 150, align: 'end', render: (r) => <span className={l.mono}>{runLabel(r)}</span> },
     daily: {

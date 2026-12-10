@@ -18,6 +18,7 @@ import {
   createContentIndex,
   tmMoveOf,
 } from '@ewa/content';
+import { floorName } from './dreamrift';
 import type { ZoneId } from '@ewa/content';
 import { calcMaxHp, calcStat, formsOf, heldForm, itemEvolutionTarget, tradeEvolutionTarget } from '@ewa/core';
 import type { AbilityDef, BattleFormDef, ContentIndex, CreatureInstance, MoveDef, SpeciesDef, TypeName } from '@ewa/core';
@@ -204,7 +205,8 @@ export const MULTI_USE_ITEMS: ReadonlySet<string> = new Set(CONSUMABLES.filter((
 const zoneNames = new Map<string, string>(allZones().map((z) => [z.id, z.name]));
 export function zoneName(id: ZoneId | string | null | undefined): string {
   if (id === null || id === undefined) return 'Unknown';
-  return zoneNames.get(id) ?? id;
+  // the Dreamrift: a dream floor reads as its stratum ("Stratum II · the dream of Saltmourn")
+  return zoneNames.get(id) ?? floorName(id) ?? id;
 }
 
 export function zonesWithShop(): readonly ZoneId[] {

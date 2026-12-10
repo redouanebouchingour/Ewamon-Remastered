@@ -86,6 +86,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   journal: 'Open journal (dex)',
   map: 'Open world map',
   pvp: 'Open PvP (arena)',
+  dreamrift: 'Open the Dreamrift',
   professor: 'Ask Prof. Wynn',
   buddyTalk: 'Talk to your lead Ewamon',
   pushToTalk: 'Push to talk (hold, with "Speak to NPCs" on)',

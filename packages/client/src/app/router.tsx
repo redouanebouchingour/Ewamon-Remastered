@@ -217,6 +217,14 @@ export const routes: RouteObject[] = [
               return { Component: PvpScreen, loader: l.pvpLoader };
             },
           }),
+          // the Dreamrift: today's dream, the board, crews (More → Dreamrift, key N)
+          child({
+            path: 'dreamrift',
+            lazy: async () => {
+              const [{ DreamriftScreen }, l] = await Promise.all([import('../screens/DreamriftScreen'), loaders()]);
+              return { Component: DreamriftScreen, loader: l.dreamriftLoader };
+            },
+          }),
           child({
             // LLM feature 5: Ask Prof. Wynn
             path: 'professor',

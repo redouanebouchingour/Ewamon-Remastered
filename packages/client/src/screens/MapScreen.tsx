@@ -25,6 +25,8 @@ import { Pill } from '../ui/Pill';
 import { cssVars } from '../ui/cssVars';
 import { cx } from '../ui/cx';
 import { useArenaStore } from '../state/arena';
+import { useDreamStore } from '../state/dreamrift';
+import { EmptyState } from '../ui/EmptyState';
 import l from './layout.module.css';
 import s from './MapScreen.module.css';
 import { useClosePanel } from './shared';
@@ -129,6 +131,19 @@ export function shadowTitle(level: number): string {
 
 export function MapScreen() {
   const close = useClosePanel();
+  // the Dreamrift: the world map shows the waking world; nothing on it reaches the dream (no fast travel either)
+  const inDream = useDreamStore((st) => st.inDream);
+  if (inDream) {
+    return (
+      <Panel title="World map" eyebrow="Dreamrift" onClose={close}>
+        <EmptyState icon="moon" tone="unavailable" title="No map reaches the dream" hint="The waking world is still there. Wake, or reach the bottom, to walk it again." />
+      </Panel>
+    );
+  }
+  return <WorldMap close={close} />;
+}
+
+function WorldMap({ close }: { readonly close: () => void }) {
   const navigate = useNavigate();
   const current = useSessionStore((st) => st.zoneId);
   const flags = useSessionStore((st) => st.progression?.flags ?? NO_FLAGS);

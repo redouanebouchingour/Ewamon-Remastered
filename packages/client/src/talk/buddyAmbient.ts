@@ -12,6 +12,7 @@ import { SPECIES, ZONES } from '@ewa/content';
 import type { Biome } from '@ewa/content';
 import type { SpeciesDef, TypeName } from '@ewa/core';
 import { isNight, seedOf, soundOf } from './buddyFacts';
+import { dreamPlaceName } from '../data/dreamrift';
 import type { BuddyVoice } from './buddyFacts';
 
 export type AmbientKind = 'rare' | 'lowHp' | 'zone' | 'night' | 'place';
@@ -153,7 +154,8 @@ export function createAmbient(o: AmbientOptions = {}): Ambient {
       // what changed, noticed whether or not the lead may speak (a change is never said late)
       const found = new Map<AmbientKind, { event: string; vars: Record<string, string>; place?: keyof typeof PLACE_LINES; key: string }>();
       const zone = s.zoneId !== null ? zoneById.get(s.zoneId) : undefined;
-      const zoneName = zone?.name ?? s.zoneId ?? '';
+      // the Dreamrift: a floor is named for the place being dreamt (never its raw id)
+      const zoneName = zone?.name ?? dreamPlaceName(s.zoneId) ?? s.zoneId ?? '';
       if (s.zoneId !== null && s.zoneId !== prevZone) {
         if (prevZone !== null && !zonesSeen.has(s.zoneId)) found.set('zone', { event: `You just arrived in ${zoneName}, a new place.`, vars: { zone: zoneName.split(',')[0]! }, key: s.zoneId });
         zonesSeen.add(s.zoneId);

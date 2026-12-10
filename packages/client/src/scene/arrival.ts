@@ -24,6 +24,8 @@ export interface ArrivalOptions {
   readonly stepMs?: number;
   /** False once the room was replaced or the world disposed: stop waiting. */
   readonly stillCurrent?: () => boolean;
+  /** Only a position this accepts is the arrival (the Dreamrift: near the new floor's spawn after a descent). */
+  readonly accept?: (p: ArrivalPoint) => boolean;
   /** Test seam: waits `ms`. */
   readonly sleep?: (ms: number) => Promise<void>;
   /** Test seam: the clock (ms). */
@@ -48,7 +50,7 @@ export async function awaitArrival(room: ArrivalRoom, selfId: string, o: Arrival
   for (;;) {
     if (o.stillCurrent !== undefined && !o.stillCurrent()) return null;
     const a = arrivalOf(room, selfId);
-    if (a !== null) return a;
+    if (a !== null && (o.accept === undefined || o.accept(a))) return a;
     if (now() >= limit) return null;
     await sleep(o.stepMs ?? ARRIVAL_STEP_MS);
   }
