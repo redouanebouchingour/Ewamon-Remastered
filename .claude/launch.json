@@ -42,6 +42,9 @@
         "scripts/dev-alt.mjs",
         "server"
       ],
+      "env": {
+        "EWA_PG_PORT": "5433"
+      },
       "port": 4100,
       "url": "http://localhost:4100"
     },
