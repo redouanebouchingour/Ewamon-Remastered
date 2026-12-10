@@ -593,7 +593,11 @@ export function jitteredPoints(x0: number, x1: number, z0: number, z1: number, d
   return drain(jitteredPointSteps(x0, x1, z0, z1, density, salt, accept));
 }
 
-/** `jitteredPoints` as resumable steps (Handover II, steps.ts): a yield every 4 096 candidates (the same points). */
+/**
+ * `jitteredPoints` as resumable steps (Handover II, steps.ts): a yield every 256 candidates — in practice every row
+ * (the same points). Hitch round (2026-12-10): every 4 096 was 12–28 ms per step with a road / cover `accept` (a
+ * prepare slice past its 8 ms budget, a 33 ms frame each, measured arriving in Forgewall).
+ */
 export function* jitteredPointSteps(x0: number, x1: number, z0: number, z1: number, density: number, salt: number, accept: (x: number, z: number, h: number) => number): Steps<{ x: number; z: number; h: number }[]> {
   const out: { x: number; z: number; h: number }[] = [];
   let tried = 0;
@@ -602,7 +606,7 @@ export function* jitteredPointSteps(x0: number, x1: number, z0: number, z1: numb
   const i0 = Math.floor(x0 / cell); const i1 = Math.ceil(x1 / cell);
   const j0 = Math.floor(z0 / cell); const j1 = Math.ceil(z1 / cell);
   for (let j = j0; j < j1; j++) {
-    if (tried >= 4096) { tried = 0; yield 'scatter:points'; }
+    if (tried >= 256) { tried = 0; yield 'scatter:points'; }
     tried += i1 - i0;
     for (let i = i0; i < i1; i++) {
       const x = (i + hash2(i, j, salt)) * cell;

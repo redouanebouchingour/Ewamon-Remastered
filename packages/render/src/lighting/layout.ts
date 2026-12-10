@@ -148,14 +148,37 @@ export class LocalLightsNode extends Node {
   }
 }
 
-/** FNV-1a over numbers (the cache key needs no more than stable mixing). */
-function mix(values: readonly number[]): number {
-  let h = 0x811c9dc5;
-  for (const v of values) { h ^= v | 0; h = Math.imul(h, 0x01000193); h ^= (v / 4294967296) | 0; h = Math.imul(h, 0x01000193); }
-  return h >>> 0;
+/** One FNV-1a step over a number (the cache key needs no more than stable mixing); start at `FNV_SEED`, end with `>>> 0`. */
+function mixStep(h: number, v: number): number {
+  h ^= v | 0; h = Math.imul(h, 0x01000193);
+  h ^= (v / 4294967296) | 0;
+  return Math.imul(h, 0x01000193);
 }
 
+const FNV_SEED = 0x811c9dc5;
 const LAYOUT_KEY = 0x45574131;   // 'EWA1'
+
+/**
+ * Performance (2026-12-10, render IMPLEMENTATION-NOTES "Per-frame garbage"): three 0.186's `NodeManager.getCacheKey`
+ * calls `lightsNode.getCacheKey(true)` once per render call (≈ 30 a frame: shadow maps, the scene pass, every post
+ * quad), and the forced key walks the whole subtree (`Node._getChildren`: `getOwnPropertyNames`, a `Set`, arrays,
+ * `{ property, childNode }` records) — ~4 MB/s of garbage measured. The forced key is a pure function of
+ * `customCacheKey()` (the lights) and the subtree's node-valued properties, which are set once in the constructors
+ * (three's PropertyNode singletons, the local loop's uniform nodes) and never reassigned. So a forced key is computed
+ * by three's own `getCacheKey(true)` only when `customCacheKey()` or the node's `version` changed, else the last one
+ * is returned. Non-forced calls and calls inside another traversal (`ignores`) keep three's path untouched.
+ * `test/frame-garbage.test.ts` holds the memo against three's forced key.
+ */
+interface ForcedKeyMemo { key: number; custom: number; version: number; valid: boolean }
+
+function memoForcedKey(node: LightsNode, memo: ForcedKeyMemo, custom: number, compute: () => number): number {
+  if (memo.valid && memo.custom === custom && memo.version === node.version) return memo.key;
+  memo.key = compute();
+  memo.custom = custom;
+  memo.version = node.version;
+  memo.valid = true;
+  return memo.key;
+}
 
 /** The scene's lights node under the layout. */
 export class LayoutLightsNode extends LightsNode {
@@ -164,6 +187,11 @@ export class LayoutLightsNode extends LightsNode {
   readonly local: LocalLightsNode;
   /** one light node per own-path light, kept for the light's lifetime (as three's own `LightsNode` does) */
   private readonly perLight = new WeakMap<Light, Node>();
+  /** `local`'s light list, refilled in place by `setLights` (three calls it once per render call). */
+  private readonly _ewaLocalLights: Punctual[] = [];
+  // `_`-prefixed: three's `Node._getChildren` skips them, so the key's traversal is exactly the stock one
+  private readonly _ewaForced: ForcedKeyMemo = { key: 0, custom: 0, version: -1, valid: false };
+  private readonly _ewaForcedCompute = (): number => super.getCacheKey(true);
 
   constructor(maxLocal: number) {
     super();
@@ -172,16 +200,28 @@ export class LayoutLightsNode extends LightsNode {
 
   private all(): Light[] { return (this as unknown as { _lights: Light[] })._lights; }
 
-  /** Only the own-path lights' ids (the local lights are uniform data), so every zone keys like the boot. */
+  /** Only the own-path lights' ids (the local lights are uniform data), so every zone keys like the boot. No allocation. */
   override customCacheKey(): number {
-    const v: number[] = [LAYOUT_KEY];
-    for (const l of this.all()) {
+    let h = mixStep(FNV_SEED, LAYOUT_KEY);
+    const lights = this.all();
+    for (let i = 0; i < lights.length; i++) {
+      const l = lights[i]!;
       if (isLocalLight(l)) continue;
       const x = l as LightLike;
-      v.push(l.id, l.castShadow ? 1 : 0);
-      if (x.isSpotLight === true) v.push((x.map as { id?: number } | null | undefined)?.id ?? -1, x.colorNode ? x.colorNode.getCacheKey() : -1);
+      h = mixStep(h, l.id);
+      h = mixStep(h, l.castShadow ? 1 : 0);
+      if (x.isSpotLight === true) {
+        h = mixStep(h, (x.map as { id?: number } | null | undefined)?.id ?? -1);
+        h = mixStep(h, x.colorNode ? x.colorNode.getCacheKey() : -1);
+      }
     }
-    return mix(v);
+    return h >>> 0;
+  }
+
+  /** three's key; the forced one (once per render call) memoized on `customCacheKey()` and `version` (see `memoForcedKey`). */
+  override getCacheKey(force = false, ignores?: Set<Node>): number {
+    if (force !== true || ignores !== undefined && ignores !== null) return super.getCacheKey(force, ignores);
+    return memoForcedKey(this, this._ewaForced, this.customCacheKey(), this._ewaForcedCompute);
   }
 
   override setupLightsNode(builder: NodeBuilder): never[] {
@@ -207,16 +247,30 @@ export class LayoutLightsNode extends LightsNode {
 
   override setLights(lights: Light[]): this {
     super.setLights(lights);
-    this.local.setLights(lights.filter(isLocalLight) as Punctual[]);
+    const local = this._ewaLocalLights;
+    local.length = 0;
+    for (let i = 0; i < lights.length; i++) if (isLocalLight(lights[i]!)) local.push(lights[i] as Punctual);
+    this.local.setLights(local);
     return this;
   }
 
 }
 
+/** three's `LightsNode` (the light-less root of a quad / mesh render) with the forced key memoized like the layout's. */
+export class PlainLightsNode extends LightsNode {
+  private readonly _ewaForced: ForcedKeyMemo = { key: 0, custom: 0, version: -1, valid: false };
+  private readonly _ewaForcedCompute = (): number => super.getCacheKey(true);
+
+  override getCacheKey(force = false, ignores?: Set<Node>): number {
+    if (force !== true || ignores !== undefined && ignores !== null) return super.getCacheKey(force, ignores);
+    return memoForcedKey(this, this._ewaForced, this.customCacheKey(), this._ewaForcedCompute);
+  }
+}
+
 /** `renderer.lighting` for the layout: one `LayoutLightsNode` per scene (or group) rendered with lights. */
 export class LightLayout extends Lighting {
   private readonly perScene = new WeakMap<object, LayoutLightsNode>();
-  private readonly none = new LightsNode();
+  private readonly none: LightsNode = new PlainLightsNode();
 
   constructor(readonly maxLocal: number) { super(); }
 

@@ -31,7 +31,6 @@ import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, bu
 import { addPropTier, disposeProp, finish, tiers3, tower } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
 import { buildBush, buildFlowers, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTree } from './generators/nature.js';
-import { buildPondBank } from './generators/props.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
@@ -393,11 +392,13 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       for (const [px, pz] of plan.points) if (Math.hypot(px - x, pz - z) < 1.3) return false;
       return true;
     };
+    // hitch round (2026-12-10): a yield per item, not per building / per plaza (one 'dressing' step took 34 ms of a prepare)
     for (const b of spec.buildings) {
       for (const sk of skirtPlacements(b, dressing, near)) {
         const geo = buildSkirtItem(set, sk.kind, sk.seed);
         placeProp(geo, sk.x, heightClamped(h, sk.x, sk.z) - 0.02, sk.z, sk.yaw, 1, false);
         disposeProp(geo);
+        yield 'dressing:item';
       }
       yield 'dressing';
     }
@@ -415,6 +416,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
         const geo = buildClutterItem(set, c.kind, c.seed);
         placeProp(geo, c.x, heightClamped(h, c.x, c.z) - 0.02, c.z, c.yaw, 1, true);
         disposeProp(geo);
+        yield 'dressing:item';
       }
       yield 'dressing';
     }
@@ -460,7 +462,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   // 6c. Phase D10 obstacles: one object each (never merged), so a cleared one can be swapped per player
   const obstacles = buildObstacles(spec, set, mat, views, record, root);
   // 6d. camp bases: each camp's banner and one object per trophy kind per slot, all hidden until `camps.set`
-  const camps = buildCamps(spec, set, mat, views, record, root);
+  const camps = yield* buildCampSteps(spec, set, mat, views, record, root);
   releaseShapeCache();
   yield 'obstacles';
   const chunkKeys = [...staticParts.keys()].sort((a, b) => a - b);
@@ -511,7 +513,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   const digest = new Digest();
   for (let i = 0; i < built.geometries.length; i++) {
     digest.add(built.geometries[i]!.getAttribute('position').array as Float32Array);
-    if ((i & 31) === 31) yield 'digest';
+    if ((i & 7) === 7) yield 'digest';   // every 8 geometries (hitch round: 32 took up to ~18 ms)
   }
   let instances = 0;
   for (const f of fields) { digest.add(f.instanceData()); instances += f.total; }
@@ -676,11 +678,12 @@ function buildObstacles(
 /**
  * Camp bases (§10.7.10): per camp a group holding its banner pole and, for every trophy slot, one object per trophy kind
  * (the set's own prop builders and library materials), all hidden; the handle shows the banner and one kind per slot.
- * Walk-through: no collider footprint, the heightfield untouched. null when the spec has none.
+ * Walk-through: no collider footprint, the heightfield untouched. null when the spec has none. Resumable (hitch round
+ * 2026-12-10): a yield after every trophy object — one camp's slots × kinds took 27 ms in one step of a prepare.
  */
-function buildCamps(
+function* buildCampSteps(
   spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) => Material, views: BufferGeometry[], record: (g: BufferGeometry) => void, root: Group,
-): CampsHandle | null {
+): Steps<CampsHandle | null> {
   const list = spec.camps ?? [];
   if (list.length === 0) return null;
   const h = spec.heightfield;
@@ -705,11 +708,16 @@ function buildCamps(
   };
   for (const c of list) {
     const banner = place([{ geo: buildCampBanner(st, (spec.seed ^ idSeed(`${c.id}:banner`)) >>> 0), x: 0, z: 0, yaw: 0, scale: 1 }], `ewa:camp:${c.id}:banner`, c.banner.x, c.banner.z, c.banner.yaw);
-    const slots = c.slots.map((s, i) => {
+    const slots: ReadonlyMap<CampTrophyKind, Object3D>[] = [];
+    for (let i = 0; i < c.slots.length; i++) {
+      const s = c.slots[i]!;
       const byKind = new Map<CampTrophyKind, Object3D>();
-      for (const kind of TROPHY_KINDS) byKind.set(kind, place(buildTrophy(st, kind, (spec.seed ^ idSeed(`${c.id}:${i}:${kind}`)) >>> 0), `ewa:camp:${c.id}:${i}:${kind}`, s.x, s.z, s.yaw));
-      return byKind;
-    });
+      for (const kind of TROPHY_KINDS) {
+        byKind.set(kind, place(buildTrophy(st, kind, (spec.seed ^ idSeed(`${c.id}:${i}:${kind}`)) >>> 0), `ewa:camp:${c.id}:${i}:${kind}`, s.x, s.z, s.yaw));
+        yield 'camp:trophy';
+      }
+      slots.push(byKind);
+    }
     made.set(c.id, { banner, slots, shown: slots.map(() => null) });
   }
   return {
@@ -873,7 +881,8 @@ function* waterDressingSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet
   const h = spec.heightfield;
   for (const body of plan.water) {
     if (body.r > 18) continue;                      // sea / lakes: no masonry ring
-    const bank = buildPondBank(set.props, body.r + 0.3, spec.seed + body.id * 31);
+    // hitch round (2026-12-10): no `buildPondBank` here any more — its merged ring was disposed unused (the stones are
+    // re-emitted below), 18–45 ms of every pond's build in one step of a prepare
     yield 'water-dressing:bank';
     // re-emit the bank stones one by one so the boardwalk arc can be skipped and each sits on the terrain
     const t = partsAt(body.cx, body.cz, false);
@@ -892,7 +901,6 @@ function* waterDressingSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet
       if ((k & 7) === 7) yield 'water-dressing:stones';
     }
     for (const rk of rocks) disposeProp(rk);
-    disposeProp(bank);
     // pier on the boardwalk strip (both walkable and water): planks across, posts into the water, a rail
     const bw = body.boardwalk;
     if (!bw) continue;
@@ -1245,10 +1253,10 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     for (const o of obstacles) if (Math.hypot(o.x - x, o.z - z) < r + 1.4) return false;
     return true;
   };
-  const cover: CoverPoint[] = [
-    ...vergeClusters(splat.roads, dressing, { bush: bushLeaf !== null, flower: set.flower !== null }, salt, coverClear),
-    ...screeClusters(half - 1.5, dressing, salt, coverClear),
-  ];
+  // hitch round (2026-12-10): the verges and the scree are two steps (together one step of up to ~50 ms)
+  const verge = vergeClusters(splat.roads, dressing, { bush: bushLeaf !== null, flower: set.flower !== null }, salt, coverClear);
+  yield 'scatter:verge';
+  const cover: CoverPoint[] = [...verge, ...screeClusters(half - 1.5, dressing, salt, coverClear)];
   const coverOf = (k: CoverPoint['kind']): CoverPoint[] => cover.filter((c) => c.kind === k);
   yield 'scatter:cover';
   const grassTint = (hh: number): number => flower0 + flowerN + (Math.floor(hh * 131) % 4);

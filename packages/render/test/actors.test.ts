@@ -10,6 +10,7 @@ import {
   AnimationClip, Bone, BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardNodeMaterial, NumberKeyframeTrack, PerspectiveCamera, QuaternionKeyframeTrack, Skeleton,
   Quaternion, SkinnedMesh, Texture, Vector3,
 } from 'three/webgpu';
+import type { Object3D } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, emoteMs } from '../src/stage/actors.js';
 import { parseCharacterSet, resolveLook, type AccessoryTemplate, type CharacterSet, type CharacterSource, type ShapeTemplate } from '../src/stage/looks.js';
@@ -167,6 +168,33 @@ describe('CharacterPool — KayKit bodies', () => {
     expect(acc.material).toBe(pool.material);
     expect(acc.userData).toMatchObject({ ewaTile: 24, sharp: 0 });
     expect(pool.accessoryOf('a')).toBeNull();
+    pool.dispose();
+  });
+
+  it('hitch round: a loaded accessory is worn only after a keeper copy on the character material compiled', async () => {
+    const compiled: Object3D[] = [];
+    let finish!: () => void;
+    const pool = new CharacterPool({
+      harvestLevel: uniform(0), camera: camera(), viewport: () => ({ w: 1280, h: 720 }), source: source(),
+      compile: (o) => { compiled.push(o); return new Promise((r) => { finish = r; }); },
+    });
+    await pool.ready;
+    pool.spawn('b', { look: 'casual3_male', name: 'B', guildTag: '', isLocal: false });
+    await flush();
+    expect(pool.meshOf('b')).not.toBeNull();                 // the body does not wait
+    expect(compiled).toHaveLength(1);
+    const keeper = compiled[0] as Mesh;
+    expect(keeper.parent).toBeNull();
+    expect(keeper.material).toBe(pool.material);
+    expect(keeper.receiveShadow).toBe(true);
+    expect(keeper.castShadow).toBe(false);
+    expect(pool.accessoryOf('b')).toBeNull();                // not worn before its variant compiled
+    finish();
+    await flush();
+    const acc = pool.accessoryOf('b')!;
+    expect(acc.geometry).toBe(keeper.geometry);               // the same layout: the worn one finds the build
+    expect(acc.receiveShadow).toBe(keeper.receiveShadow);
+    expect(acc.layers.mask).toBe(keeper.layers.mask);
     pool.dispose();
   });
 

@@ -77,14 +77,16 @@ function build(ctx: HostContext): Part3 {
   let slowmoLeft = 0;
   let chromaAmount = 0; let chromaMs = 0; let chromaLeft = 0;
 
+  // hitch round (2026-12-10): a battler's card material and a new accessory's layout compile (pipelines async) first
+  const compile = (o: Object3D): Promise<void> => ctx.precompileObjects?.([o]) ?? Promise.resolve();
   const sprites = createSpritePool({
-    harvestLevel: harvestUniform, camera: ctx.camera3, upload: (t) => ctx.gpu.initTexture(t),
+    harvestLevel: harvestUniform, camera: ctx.camera3, upload: (t) => ctx.gpu.initTexture(t), compile,
     models: ctx.creatureModelsUrl === null ? null : createCreatureModelSource({ baseUrl: ctx.creatureModelsUrl, warn: (m) => { if (isDevBuild()) console.warn(`[@ewa/render creatures] ${m}`); } }),
   });
   // characters: KayKit 3D bodies from models.manifest.json (§10.7.7); the decal reads the sprite pool's camera uniforms
   const warnCharacters = (m: string): void => { if (isDevBuild()) console.warn(`[@ewa/render characters] ${m}`); };
   const actors = new CharacterPool({
-    harvestLevel: harvestUniform, camera: ctx.camera3, viewport, uniforms: sprites.uniforms, warn: warnCharacters,
+    harvestLevel: harvestUniform, camera: ctx.camera3, viewport, uniforms: sprites.uniforms, warn: warnCharacters, compile,
     source: ctx.modelsUrl === null ? null : createGltfCharacterSource({ baseUrl: ctx.modelsUrl, ktx2: ctx.ktx2, warn: warnCharacters }),
   });
   ctx.scene.add(actors.root);

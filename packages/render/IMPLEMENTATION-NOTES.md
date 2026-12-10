@@ -2875,3 +2875,153 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 - `NpcModelSpec.glow` (opt-in): a second material reading the vertex alpha (the build's glow mask, as on the creature
   models) as emissive × 1.35, so the desk's monitors and the house front's string lights light up at night. The
   foosball club stays on the plain material: its builds auto-marked some bright colours, which would start glowing.
+
+## Per-frame garbage (2026-12-10, performance round; not in the SPEC)
+
+Goal: less main-thread CPU and, above all, less per-frame garbage (minor GCs were stuttering the frame) without changing
+a pixel. Measured in the sandbox (`?zone=siege_route&demo=lineup` and `?zone=mirevale&demo=people`, the new `&ts=0`:
+no GPU timestamps, as the client plays), vite dev server serving three's `build/three.webgpu.js` (pre-bundled,
+unminified: the client's production code before minification), headless Chrome 158, Apple M2 Max, 1440 × 900, 60 fps;
+the machine was shared with other sessions (load average 12–15), so CPU numbers are noisy and the interleaved A/B is
+the fair one.
+
+| | siege_route lineup: before → after | mirevale people (27 actors): before → after |
+|---|---|---|
+| allocation, sampling heap profile (MB/s) | 17.2 → 6.7 | 25.5 → 10.5 |
+| JS heap growth between GCs (MB/s) | 17.6 → 7.0 | 25.5 → 11.0 |
+| render-object re-keys (`RenderObjects.get` version mismatch, /s) | 564 → 0 | 1 001 → 0 |
+| main thread `frameSteps` in the CPU profile (ms/s) | 269 → 188 | 384 → 305 |
+| interleaved A/B, same page, 1 s slices for 40 s: `frame()` ms mean / p99 | 4.14 / 6.3 → 3.37 / 5.0 | 6.42 / 9.9 → 5.96 / 9.1 |
+| … minor GCs per 20 s | 17 → 3 | 91 → 45 |
+| render calls per frame, draw calls, programs | unchanged (30; equal draws; equal programs) | unchanged |
+
+Pixels: a same-page A/B with each change switched back to three's stock path at runtime (performance.now frozen, dt 0,
+TRAA and grain off so frames are deterministic: ON vs ON differs by 0 pixels) gave **0 differing pixels** in siege_route
+(walkers, static shadows), mirevale people (24 looks + creature cards), mirevale lineup at night (the looped lamps) and
+the battle demo; the same draw and shadow-draw counts; switching adds no node build and no program (the stock path's
+own render objects, +19–24, find the same builds by key). With TRAA on, ON vs OFF differs only by TRAA's own
+frame-to-frame noise (mean |Δ| 1.08 vs 1.15 for ON vs ON).
+
+### 1. The shadow pass's alpha twin (`lighting/sunShadow.ts`, supersedes the C20 note's renderOrder band for this purpose)
+
+- three 0.186 renders a shadow map with one override material per light and copies each caster's `alphaTest` onto it
+  (`Renderer.renderObject`); a crossing of 0 bumps `version`, and every render object whose stored version differs then
+  recomputes its whole key (`getMaterialCacheKey`: a long string over every material property, `customProgramCacheKey`'s
+  node walk, `getGeometryCacheKey`; `getDynamicCacheKey`; the backend's pipeline key). The renderOrder band (C20) only
+  limits how often a list flips within a frame: any pass holding both classes flips at least twice a frame, so the
+  version changes between frames and EVERY caster re-keys every frame. The actor map holds solid actor bodies and
+  alpha-tested creature models / cards, so all of it re-keyed every frame (60 / s per caster), and every static-map
+  caster re-keyed on each static render (~6 MB/s of garbage, the biggest single source).
+- `MapShadowNode` (both maps) now wraps three's shadow render-object function: a caster with `material.alphaTest > 0`
+  is drawn with `scene.overrideMaterial` swapped to a twin override (restored right after), solid casters with three's
+  own. Neither override's `alphaTest` crosses 0 again, so no render object re-keys.
+- Output-identical: the twin is built exactly as `ShadowBaseNode`'s `_getShadowMaterial` builds three's override (same
+  properties in the same insertion order, the SAME default `colorNode` instance), and three copies the same per-caster
+  state onto whichever override is in `scene.overrideMaterial`, so each caster's material cache key, node build, program
+  and pipeline are the ones it had. `test/frame-garbage.test.ts` runs three's real `Renderer.renderObject` /
+  `_getShadowNodes` over interleaved solid / card / two-sided / wind / transparent casters and compares every caster's
+  `getMaterialCacheKey` (three's source) with the single-override path; it also asserts the versions stay put.
+- The twin is disposed with its map (`MapShadowNode.dispose`). The draw wrapper takes explicit arguments (the old
+  `skipDynamic`'s rest parameter allocated per draw).
+- The billboard renderOrder band (SPEC §10.4 "drawn in a renderOrder ≥ 1 band so the shadow pass's shared override
+  material does not flip") and the zone split's card band are harmless and kept, but no longer what prevents re-keying.
+
+### 2. The forced lights key (`lighting/layout.ts`)
+
+- three's `NodeManager.getCacheKey(scene, lightsNode)` runs once per render call id (~30 a frame) and calls
+  `lightsNode.getCacheKey(true)`: a forced walk of the whole lights subtree (`Node._getChildren`:
+  `Object.getOwnPropertyNames`, `Object.getPrototypeOf`, a `Set`, arrays and `{ property, childNode }` records; the local
+  loop's 160-row uniform array is scanned each time), ~4 MB/s.
+- `LayoutLightsNode.getCacheKey(true)` (and `PlainLightsNode`, the new light-less root for quad / mesh renders) returns
+  the last forced key while `customCacheKey()` and the node's `version` are unchanged, else runs three's own forced
+  path. The forced key is `hash(children, customCacheKey())`; the children are three's PropertyNode singletons and the
+  loop's uniform nodes, node-valued properties set once in constructors (the memo fields are `_`-prefixed, which
+  `_getChildren` skips). Non-forced calls and calls inside another walk (`ignores`) are three's path untouched.
+- `customCacheKey()` streams the same FNV-1a steps instead of building an array (same number: tested against the old
+  array version); `setLights` (three calls it once per render call) refills one array in place instead of `filter`.
+- Checked live: 384 forced calls per A/B run compared against three's stock forced key, 0 mismatches.
+
+### 3. `RenderObject.getDynamicCacheKey` without rest arrays (`renderObjectKeys.ts`, installed in the renderer)
+
+- three evaluates `renderObject.needsUpdate` for every draw, i.e. `getDynamicCacheKey()`, which calls the node utility
+  `hash(...params)` 2–3 times (rest arrays; 0.5–0.9 MB/s). `dynamicCacheKey` is that method line for line with
+  `NodeUtils.hashArray` over reused arrays (`hash(...p)` is `cyrb53(p)` = `hashArray(p)`).
+- Installed per render object (own property) by a wrapper around this renderer's `RenderObjects.createRenderObject`,
+  only when `REVISION === DYNAMIC_KEY_REVISION` ('186'); never on three's prototype. Tested against three's source for
+  every branch (40 cases incl. 53-bit node keys); checked live over every render object (780 / 1 227, 0 mismatches).
+
+### three 0.186 internals these rely on (re-check on a three upgrade)
+
+- `Renderer.renderObject`: the override copy list (`alphaTest`, `alphaMap`, displacement, `transparent`, shadow `side`,
+  `_getShadowNodes` colour / depth / position) and that it reads `scene.overrideMaterial` per call; `Material.alphaTest`
+  bumping `version` on a 0 crossing; `RenderObjects.get`'s `version !== material.version` re-key.
+- `ShadowBaseNode._getShadowMaterial`'s construction (the twin mirrors it; `frame-garbage.test.ts` compares keys).
+- `ShadowNode.updateShadow` setting `scene.overrideMaterial` and the render-object function before `renderShadow`.
+- `NodeManager.getCacheKey` calling `lightsNode.getCacheKey(true)`; `Node.getCacheKey`'s forced recursion.
+- `RenderObject.getDynamicCacheKey`'s body and `RenderObjects.createRenderObject` returning the object
+  (`DYNAMIC_KEY_REVISION` disables it on any other revision; the test fails on a new REVISION as the reminder).
+
+### What is left (three internals, not changed)
+
+After the changes (siege_route lineup, MB/s): `Bindings._update` 1.1 (a `cacheKey += texture.id + ','` string per
+sampled texture per updated bind group, every draw), `AnimationAction._update` / `Interpolant.evaluate` 0.6 (1.6 with
+27 actors; three core, reached from `actors.ts` / `creatureRig.ts` mixer updates: this is the client's "`_update`
+under World3D update"), `RenderContexts.get` 0.5 (a template-string key per render call), `WebGPUBackend.beginRender` /
+`_getRenderPassDescriptor` 0.6, `UniformsGroup` update ranges 0.4, `painterSortStable` / `Array.sort` 0.2–0.5,
+`updateSampler`, `updateTimeStampUID`, `_draw` 0.2 each. Render-owned code allocates < 0.4 MB/s in total (heap numbers
+in particles, fish, HUD layout, day cycle). Fixing the rest means replacing three methods wholesale (a pnpm patch or
+copied methods); not done.
+
+Render calls per frame stay 30 with the full graph: scene pass, actor shadow map (static map ~once a second), DOF
+(CoC, CoC blur and its 2 Gaussian passes, Blur64 near / far, Blur16 near / far, composite), 3 `convertToTexture` RTTs,
+TRAA resolve, GTAO, bloom (high pass, 5 × 2 blurs, composite), the output quad, the HUD overlay. Each writes its own
+target; none can go without changing the image.
+
+Sandbox: `&ts=0` creates the renderer without `trackTimestamp` (no timestamp resolves or per-pass bookkeeping per frame).
+
+## First sight (2026-12-10, hitch round; not in the SPEC)
+
+Measured on the production client build (`vite build --minify false`, headless Chrome on an M2 Max, the isolated pair 2)
+with a per-frame recorder: rAF intervals, three's `WebGPUBackend.createRenderPipeline` / `createProgram` and
+`NodeManager.getForRender` builds timed per call (sync vs async), long-animation-frame script attribution, and CPU
+profile samples sliced per long frame. Steady walking was already flat; these are the transitions.
+
+1. **A battler's card material compiled in the frame it first showed.** One `MeshStandardNodeMaterial` per atlas
+   (§10.4.5), and three keys node builds by node ids, so every newly bound atlas built its whole node graph
+   synchronously the first frame a card drew it: 13–24 ms (a 33–67 ms frame) at a wild battle's start, for every foe
+   species not seen yet this session. The pipeline is a cache hit (the same program as the warm-up card). Now
+   `BillboardPool` takes `compile` (wired to the host's new `HostContext.precompileObjects`, the zone compile's
+   `compileUnit` with H4 facts 1–4 on a detached object): a **battler** (`setModelScope('battle')`) resolves a set only
+   once a detached keeper card on its material (the pool's quad geometry, a rig's userData, layers and shadow flags:
+   the same build key) has compiled; until then it waits hidden, as for an unbound atlas, and is re-pointed when the
+   compile lands. The keeper stays in the pool (`keepers`) until the set's material is disposed, so three keeps the
+   build. World cards are not held: compiling at bind time was tried first and made zone crossings worse — the zone's
+   atlases (statics, flipbooks) are bound before anything draws them and many are never drawn, and three's async node
+   build runs its stages back to back on `scheduler.yield` (see 4), so the compiles landed in the crossing's frames.
+   Three wild battles in a row: no build and no pipeline in any battle frame (was one 22–24 ms build per new species).
+2. **An accessory's layout compiled on its first wearer.** The shipped accessory GLBs' attribute layouts differ from
+   the warm-up accessory's (`warmupMesh`), so the first actor holding a new kind built the non-skinned character
+   variant and created its pipeline synchronously (24.8 ms + a sync pipeline, `ewa:accessory:spellbook_closed`, in a
+   battle start's crowd). `CharacterPool` takes the same `compile`: an accessory template is worn only after a keeper
+   copy on the character material (its geometry, shadow flags, layers) compiled; the body does not wait.
+3. **Prepare steps past their slice.** The off-scene prepare runs 8 ms slices and never splits a step, so each long
+   step was a 33–50 ms frame while walking towards an edge or just after arriving. Measured in the page
+   (`prepareStats`): the longest step 34.6 ms (`obstacles`: every camp trophy built inside it) and 22.5 ms
+   (`dressing`). Now: `buildCampSteps` (a yield per trophy object), a yield per skirt / plaza dressing item,
+   `jitteredPointSteps` every 256 candidates (was 4 096), the scatter verges and scree as two steps, the digest every
+   8 geometries (was 32), and `waterDressingSteps` no longer builds `buildPondBank`'s merged ring — it was disposed
+   unused (the stones are re-emitted one by one), 18–45 ms of every pond. The digests of seven zones are unchanged
+   (built before / after in node). In the page the Forgewall prepare's longest step went 34.6 → 9.5 ms, slices
+   37.1 → 14.8 ms. Left as single steps: one set-piece's geometry (cinder caldera up to ~45 ms in node), a static
+   chunk's merge, a pocket's canopy merge (~15–25 ms in node).
+4. **Not changed (measured):**
+   - *Shadow-pass variants are not pre-compiled* (the H4 note: `ShadowNode.updateBefore` returns while compiling). The
+     first frame of every new zone built 7 `… | ShadowMaterial` variants (props LOD chunks, scatter tiers, obstacles;
+     3–7 ms each, ~30–43 ms) with 6 sync pipelines and 3 new program pairs, and walking builds more as LOD levels and
+     chunks first cast into the static map (`ewa:props:65:c:lod1:c2 | ShadowMaterial` 6.8 ms with a sync pipeline;
+     the "126 → 128 programs" frame). A battle start's dressed arena builds 5 (`Mesh` / `ewa:arena-main:curb`, ~15 ms,
+     one sync pipeline). The biggest remaining crossing hitch (a 50–67 ms frame); belongs with the shadow code.
+   - *Async node builds bunch*: three's `NodeBuilder.buildAsync` yields with `scheduler.yield()` in Chrome, whose
+     continuations run ahead of rendering, so 4–7 stages of 5–13 ms ran in one animation frame (50–70 ms frames
+     during a zone's background phase after boot / a crossing). Without `scheduler.yield` three yields on rAF (one
+     stage per frame). A frame-aligned yield for background runs would need three's builder or a global shim.

@@ -323,6 +323,37 @@ describe('§10.4.2 BillboardPool / CreatureBillboard', () => {
     pool.dispose();
   });
 
+  it('hitch round: a battler shows an atlas only once a keeper card on its material compiled; world cards do not wait', async () => {
+    const compiled: Object3D[] = [];
+    let finish!: () => void;
+    const pool = new BillboardPool({ decoder: fakeDecoder(), compile: (o) => { compiled.push(o); return new Promise((r) => { finish = r; }); } });
+    await pool.bindAtlas(fakeSet('a-010'));
+    const world = pool.acquire(desc('w', 'a-010'));
+    expect(world.bound).toBe(true);                                            // the overworld: as soon as bound
+    expect(compiled).toHaveLength(0);
+    const battler = pool.acquire(desc('b', 'a-010'));
+    battler.setModelScope('battle');
+    expect(battler.bound).toBe(false);                                         // held until its material compiled
+    expect(battler.object.children[0]!.visible).toBe(false);
+    expect(compiled).toHaveLength(1);
+    const keeper = compiled[0] as Mesh;
+    expect(keeper.parent).toBeNull();                                          // detached: never drawn
+    expect(keeper.geometry).toBe(pool.quadGeometry);                           // the cards' geometry: the same build key
+    expect(keeper.material).toBe((world.object.children[0] as Mesh).material);
+    expect(keeper.receiveShadow).toBe(true);
+    expect(keeper.layers.mask).toBe(world.object.children[0]!.layers.mask);
+    battler.setFacing('back');                                                 // asking again starts no second compile
+    expect(compiled).toHaveLength(1);
+    finish();
+    await vi.waitFor(() => expect(battler.bound).toBe(true));
+    expect(battler.object.children[0]!.visible).toBe(true);
+    const again = pool.acquire(desc('c', 'a-010'));
+    again.setModelScope('battle');
+    expect(again.bound).toBe(true);                                            // compiled once for the set
+    expect(compiled).toHaveLength(1);
+    pool.dispose();
+  });
+
   it('poses, hurt and faint are scalar writes driven by update(dt); faint 1 hides the card and its decal', async () => {
     const pool = new BillboardPool({ decoder: fakeDecoder() });
     await pool.bindAtlas(fakeSet('a-001'));

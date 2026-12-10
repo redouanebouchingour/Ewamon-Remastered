@@ -16,8 +16,8 @@
  * The static map's matrix stays paired with its texture between renders: three re-derives a shadow-casting light's
  * `shadow.matrix` only in `ShadowNode.renderShadow` (the same rule the CSM staggering leaned on).
  */
-import { Matrix4, NodeUpdateType, Object3D, RedFormat, ShadowBaseNode, ShadowNode, UnsignedShortType, Vector2, Vector3 } from 'three/webgpu';
-import type { DirectionalLight, DirectionalLightShadow, Light, Node, NodeBuilder, RenderTarget, Renderer } from 'three/webgpu';
+import { Matrix4, NodeMaterial, NodeUpdateType, Object3D, RedFormat, ShadowBaseNode, ShadowNode, UnsignedShortType, Vector2, Vector3 } from 'three/webgpu';
+import type { DirectionalLight, DirectionalLightShadow, Light, Material, Node, NodeBuilder, RenderTarget, Renderer } from 'three/webgpu';
 import { Fn, float, length, min, mix, renderGroup, shadowPositionWorld, smoothstep, uniform } from 'three/tsl';
 import { LAYERS } from '../descriptors.js';
 
@@ -76,13 +76,41 @@ class MapLight extends Object3D {
   constructor(readonly shadow: DirectionalLightShadow) { super(); this.castShadow = true; }
 }
 
-type RenderObjectFunction = (object: Object3D, ...rest: unknown[]) => void;
+/** three's render-object function (`Renderer.renderObject` signature), spelled out: a rest parameter allocates per draw. */
+type RenderObjectFunction = (
+  object: Object3D, scene: Object3D, camera: unknown, geometry: unknown, material: Material, group: unknown, lightsNode: unknown, clippingContext: unknown, passId: unknown,
+) => void;
 interface ShadowFrame { readonly renderer: Renderer; readonly scene: Object3D }
 interface LodLike extends Object3D { readonly isLOD?: boolean; autoUpdate: boolean }
+interface OverrideScene extends Object3D { overrideMaterial: Material | null }
 const baseRenderShadow = (ShadowNode.prototype as unknown as { renderShadow(frame: ShadowFrame): void }).renderShadow;
 const baseSetupRenderTarget = (ShadowNode.prototype as unknown as {
   setupRenderTarget(shadow: DirectionalLightShadow, builder: NodeBuilder): { shadowMap: RenderTarget; depthTexture: unknown };
 }).setupRenderTarget;
+
+/**
+ * The shadow pass's override material for alpha-tested casters (performance 2026-12-10, render IMPLEMENTATION-NOTES
+ * "Per-frame garbage"). three 0.186 renders a shadow map with ONE override material per light (`ShadowBaseNode`
+ * `_getShadowMaterial`) and copies each caster's `alphaTest` onto it (`Renderer.renderObject`); `Material.alphaTest`
+ * bumps `version` whenever it crosses 0, and every render object whose stored version differs recomputes its full
+ * cache key (`RenderObjects.get` → `getMaterialCacheKey`, `getDynamicCacheKey`) and its pipeline key. A pass holding
+ * both classes flips at least twice a frame, so EVERY caster of the actor map (actor bodies: solid; creature models and
+ * cards: alpha-tested) re-keyed every frame, and every static-map caster on each static render (~6 MB/s of garbage).
+ * Alpha-tested casters draw with this twin instead, solid ones with three's own: neither ever crosses 0 again.
+ * The twin is built exactly as `_getShadowMaterial` builds three's (same properties in the same order) and shares its
+ * default `colorNode` instance, and three copies the same per-caster state onto whichever override it draws with, so
+ * every caster's material cache key — hence its node build, program and pipeline — is the one it had before.
+ */
+export function createAlphaShadowTwin(base: Material): NodeMaterial {
+  const b = base as Material & { colorNode?: Node | null };
+  const m = new NodeMaterial();
+  m.colorNode = (b.colorNode ?? null) as typeof m.colorNode;
+  (m as NodeMaterial & { isShadowPassMaterial: boolean }).isShadowPassMaterial = true;
+  m.name = base.name;
+  m.blending = base.blending;
+  m.fog = (base as NodeMaterial).fog;
+  return m;
+}
 
 /**
  * A `ShadowNode` whose map has a one-channel colour target (three gives every shadow map an RGBA8 one that only the
@@ -91,16 +119,44 @@ const baseSetupRenderTarget = (ShadowNode.prototype as unknown as {
  * casters.
  * The static map also holds every `THREE.LOD` on the level the scene camera picked: three would otherwise pick it by the
  * shadow camera's distance (250 m: the last level, which some set-pieces do not cast from).
+ * Both maps draw alpha-tested casters with `createAlphaShadowTwin`'s override (no `alphaTest` flips, see there).
  */
-class MapShadowNode extends ShadowNode {
+export class MapShadowNode extends ShadowNode {
   private inner: RenderObjectFunction | null = null;
+  /** three's override for this map's pass (set by `ShadowNode.updateShadow` right before `renderShadow`). */
+  private base: Material | null = null;
+  private twin: NodeMaterial | null = null;
+  private twinBase: Material | null = null;
   private readonly held: LodLike[] = [];
-  private readonly skipDynamic = (object: Object3D, ...rest: unknown[]): void => {
-    if ((object.layers.mask & DYNAMIC_MASK) === 0) this.inner!(object, ...rest);
+  private readonly draw: RenderObjectFunction = (object, scene, camera, geometry, material, group, lightsNode, clippingContext, passId) => {
+    if (this.staticOnly && (object.layers.mask & DYNAMIC_MASK) !== 0) return;
+    const inner = this.inner!;
+    const base = this.base;
+    const s = scene as OverrideScene;
+    if (base !== null && material.alphaTest > 0 && s.overrideMaterial === base) {
+      s.overrideMaterial = this.twinOf(base);
+      try {
+        inner(object, scene, camera, geometry, material, group, lightsNode, clippingContext, passId);
+      } finally {
+        s.overrideMaterial = base;
+      }
+      return;
+    }
+    inner(object, scene, camera, geometry, material, group, lightsNode, clippingContext, passId);
   };
 
   constructor(light: MapLight, private readonly staticOnly: boolean) {
     super(light as unknown as Light, light.shadow);
+  }
+
+  /** The alpha-tested casters' override, built from three's (again if three ever replaced its own). */
+  twinOf(base: Material): NodeMaterial {
+    if (this.twin === null || this.twinBase !== base) {
+      this.twin?.dispose();
+      this.twin = createAlphaShadowTwin(base);
+      this.twinBase = base;
+    }
+    return this.twin;
   }
 
   setupRenderTarget(sh: DirectionalLightShadow, builder: NodeBuilder): { shadowMap: RenderTarget; depthTexture: unknown } {
@@ -111,20 +167,28 @@ class MapShadowNode extends ShadowNode {
   }
 
   renderShadow(frame: ShadowFrame): void {
-    if (!this.staticOnly) { baseRenderShadow.call(this, frame); return; }
     const r = frame.renderer as unknown as { getRenderObjectFunction(): RenderObjectFunction | null; setRenderObjectFunction(f: RenderObjectFunction | null): void };
     const held = this.held;
-    frame.scene.traverse((o) => { const l = o as LodLike; if (l.isLOD === true && l.autoUpdate) { l.autoUpdate = false; held.push(l); } });
+    if (this.staticOnly) frame.scene.traverse((o) => { const l = o as LodLike; if (l.isLOD === true && l.autoUpdate) { l.autoUpdate = false; held.push(l); } });
     this.inner = r.getRenderObjectFunction();
-    r.setRenderObjectFunction(this.skipDynamic);
+    this.base = (frame.scene as OverrideScene).overrideMaterial;
+    r.setRenderObjectFunction(this.inner === null ? null : this.draw);
     try {
       baseRenderShadow.call(this, frame);
     } finally {
       r.setRenderObjectFunction(this.inner);
       this.inner = null;
-      for (const l of held) l.autoUpdate = true;
+      this.base = null;
+      for (let i = 0; i < held.length; i++) held[i]!.autoUpdate = true;
       held.length = 0;
     }
+  }
+
+  override dispose(): void {
+    this.twin?.dispose();
+    this.twin = null;
+    this.twinBase = null;
+    super.dispose();
   }
 }
 

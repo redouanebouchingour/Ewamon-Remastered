@@ -232,7 +232,11 @@ export function createDecalMaterial(u: BillboardUniforms): MeshBasicNodeMaterial
 /** Which 3D-bodies switch a creature follows: the overworld (default) or the battle stage. */
 export type ModelScope = 'world' | 'battle';
 
-interface AtlasEntry { readonly textures: AtlasTextures; readonly material: MeshStandardNodeMaterial }
+/**
+ * `compiled` (hitch round): `true` once a battler may show the material (its keeper card compiled, or there is no compile
+ * hook), the pending compile while it runs, absent before anything asked.
+ */
+interface AtlasEntry { readonly textures: AtlasTextures; readonly material: MeshStandardNodeMaterial; compiled?: Promise<void> | true }
 
 interface Rig {
   readonly group: Group;
@@ -256,12 +260,28 @@ export interface BillboardPoolOptions {
   readonly camera?: PerspectiveCamera;
   /** 3D creature bodies (creatureModels.ts); absent / null = cards only. Shown once `setModels(true)`. */
   readonly models?: CreatureModelSource | null;
+  /**
+   * Hitch round (2026-12-10): compiles a detached keeper card on an atlas's material (the host's `precompileObjects`) the
+   * first time a battler (`setModelScope('battle')`) wants it; the battler stays hidden until it is compiled. Every atlas
+   * has its own material, so a battle's new foe built its whole node graph in the frame it first showed (13–24 ms,
+   * measured at wild battle starts). World cards are not held (an atlas bound for a creature that is never drawn would
+   * compile for nothing). Absent = battlers show as soon as the atlas is bound.
+   */
+  readonly compile?: (o: Object3D) => Promise<void>;
 }
 
 const _dir = new Vector3();
 const _up = new Vector3(0, 1, 0);
 const _n = new Vector3();
 const _qFlat = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
+
+/** A rig's per-object record at its defaults (a pooled card's, or a compile keeper's). */
+function rigUserData(): BillboardUserData {
+  return {
+    rect: new Vector4(0, 0, 1, 1), dissolveCells: new Vector2(B.dissolveCells, B.dissolveCells), size: new Vector2(1, 1.6), footV: 0.08, scaleY: 1, lift: 0, bob: 0,
+    hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 0, hurt: 0, dissolve: 0, sharp: 0, glow: 0, typeColor: new Color(1, 1, 1), ewaBillboard: true,
+  };
+}
 
 function createQuadGeometry(): PlaneGeometry {
   const g = new PlaneGeometry(1, 1);
@@ -286,6 +306,9 @@ export class BillboardPool implements SpritePool {
   private readonly cache: AtlasCache<AtlasEntry>;
   private readonly decoder: AtlasDecoder;
   private readonly upload: ((t: Texture) => void) | null;
+  private readonly compile: ((o: Object3D) => Promise<void>) | null;
+  /** Hitch round: the keeper card of each compiled atlas material (its render objects keep the build cached). */
+  private readonly keepers = new Map<MeshStandardNodeMaterial, Mesh>();
   private camera: PerspectiveCamera | null;
   private readonly free: Rig[] = [];
   private readonly all: Rig[] = [];
@@ -318,18 +341,19 @@ export class BillboardPool implements SpritePool {
     };
     this.decoder = o.decoder ?? browserDecoder();
     this.upload = o.upload ?? null;
+    this.compile = o.compile ?? null;
     this.camera = o.camera ?? null;
     this.quadGeometry = createQuadGeometry();
     this.decalGeometry = new PlaneGeometry(1, 1);
     this.decalGeometry.name = 'ewa:contact-decal';
     this.decalMaterial = createDecalMaterial(this.uniforms);
     const nt = neutralAtlasTextures();
-    this.neutral = { textures: nt, material: createBillboardMaterial(nt, this.uniforms, 'neutral') };
+    this.neutral = { textures: nt, material: createBillboardMaterial(nt, this.uniforms, 'neutral'), compiled: true };
     this.modelSource = o.models ?? null;
     this.modelMaterial = createCreatureModelMaterial(this.uniforms);
     this.emptyGeometry.name = 'ewa:creature-model-empty';
     this.cache = new AtlasCache<AtlasEntry>(
-      (e) => { this.overcount -= infoOvercountBytes(e.textures); e.material.dispose(); disposeAtlasTextures(e.textures); },
+      (e) => { this.overcount -= infoOvercountBytes(e.textures); this.keepers.delete(e.material); e.material.dispose(); disposeAtlasTextures(e.textures); },
       (e) => e.textures.bytes,
     );
   }
@@ -531,17 +555,39 @@ export class BillboardPool implements SpritePool {
    * billboard stays hidden and is re-pointed when the bind lands).
    * @internal
    */
-  resolve(frame: SpriteFrame, flipbook = true): { key: string; material: MeshStandardNodeMaterial; rect: readonly [number, number, number, number] | null; ready: boolean; animated: boolean } {
+  resolve(frame: SpriteFrame, flipbook = true, compiledOnly = false): { key: string; material: MeshStandardNodeMaterial; rect: readonly [number, number, number, number] | null; ready: boolean; animated: boolean } {
+    // `compiledOnly` (a battler, hitch round): a bound set whose material is not compiled yet starts its compile and
+    // answers not ready under its own key, so the billboard waits and is re-pointed once it is compiled
+    const held = (key: string, e: AtlasEntry): { key: string; material: MeshStandardNodeMaterial; rect: null; ready: false; animated: false } | null =>
+      compiledOnly && !this.compiledOrStart(key, e) ? { key, material: this.neutral.material, rect: null, ready: false, animated: false } : null;
     if (flipbook && frame.anim !== undefined && frame.anim.rects.length > 0) {
       const anim = this.cache.get(frame.anim.atlas);
-      if (anim !== null) return { key: frame.anim.atlas, material: anim.material, rect: null, ready: true, animated: true };
+      if (anim !== null) return held(frame.anim.atlas, anim) ?? { key: frame.anim.atlas, material: anim.material, rect: null, ready: true, animated: true };
     }
     const atlas = this.cache.get(frame.atlas);
-    if (atlas !== null) return { key: frame.atlas, material: atlas.material, rect: frame.rect, ready: true, animated: false };
+    if (atlas !== null) return held(frame.atlas, atlas) ?? { key: frame.atlas, material: atlas.material, rect: frame.rect, ready: true, animated: false };
     const sk = singleKey(frame.atlas, frame.px);
     const single = this.cache.get(sk);
-    if (single !== null) return { key: sk, material: single.material, rect: [0, 0, 1, 1], ready: true, animated: false };
+    if (single !== null) return held(sk, single) ?? { key: sk, material: single.material, rect: [0, 0, 1, 1], ready: true, animated: false };
     return { key: this.cache.has(sk) ? sk : frame.atlas, material: this.neutral.material, rect: null, ready: false, animated: false };
+  }
+
+  /** Hitch round: true when `e`'s material may show on a battler; else starts its keeper's compile (once) and answers false. */
+  private compiledOrStart(key: string, e: AtlasEntry): boolean {
+    if (this.compile === null || e.compiled === true) return true;
+    if (e.compiled === undefined) {
+      const keeper = new Mesh(this.quadGeometry, e.material);
+      keeper.userData = rigUserData() as unknown as Record<string, unknown>;
+      keeper.castShadow = true;
+      keeper.receiveShadow = true;
+      keeper.layers.set(LAYERS.billboards);
+      keeper.layers.enable(LAYERS.dynamicShadow);
+      keeper.name = 'ewa:billboard-keeper';
+      this.keepers.set(e.material, keeper);
+      const done = (): void => { e.compiled = true; if (!this.disposed) this.resolveWaiting(key); };
+      e.compiled = this.compile(keeper).then(done, done);
+    }
+    return false;
   }
 
   /** @internal */
@@ -572,10 +618,7 @@ export class BillboardPool implements SpritePool {
   }
 
   private makeRig(): Rig {
-    const ud: BillboardUserData = {
-      rect: new Vector4(0, 0, 1, 1), dissolveCells: new Vector2(B.dissolveCells, B.dissolveCells), size: new Vector2(1, 1.6), footV: 0.08, scaleY: 1, lift: 0, bob: 0,
-      hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 0, hurt: 0, dissolve: 0, sharp: 0, glow: 0, typeColor: new Color(1, 1, 1), ewaBillboard: true,
-    };
+    const ud = rigUserData();
     const quad = new Mesh(this.quadGeometry, this.neutral.material);
     quad.userData = ud as unknown as Record<string, unknown>;
     quad.castShadow = true;
@@ -807,6 +850,8 @@ export class CreatureBillboard {
     if (s === this.scope) return;
     this.scope = s;
     this.refreshBody();
+    // hitch round: a battler shows only a compiled material (the pool's `compile`): re-resolve the side already bound
+    if (s === 'battle' && this.ready) this.bindSide();
   }
 
   get modelScope(): ModelScope { return this.scope; }
@@ -953,7 +998,7 @@ export class CreatureBillboard {
 
   private bindSide(): void {
     const fr = this.frame();
-    const r = this.pool.resolve(fr, this.flipbookOn);
+    const r = this.pool.resolve(fr, this.flipbookOn, this.scope === 'battle');
     if (this.key !== null && this.ready) this.pool.unuse(this.key);
     this.key = r.key;
     this.ready = r.ready;
