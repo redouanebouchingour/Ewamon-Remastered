@@ -31,8 +31,8 @@ const JAW = [[4.2, 4.6, 3.6], Fb(-7.8, 14, 0)];
 const EYE_N = [0.74, -0.672];
 const EYE = add(HEAD[1], [HEAD[0][0] * EYE_N[0] * 0.93, HEAD[0][1] * EYE_N[1] * 0.93, 0.3]);
 const EYE_YAW = 46;
-const HORN_L = [Fb(-9.4, 15.8, 0), Fb(-13.5, 19.4, 0), Fb(-17, 23.6, 0), Fb(-19.2, 28.5, 0), Fb(-20.3, 33.5, 0), Fb(-20.8, 38.4, 0)];
-const HORN_LR = [2.3, 2.2, 2.0, 1.75, 1.25, 0.2];
+const HORN_L = [[0, -11.5, 16.4], [0, -17.2, 18], [0, -22.2, 21.2], [0, -25.8, 25.8], [0, -28, 31], [0, -29, 37]];
+const HORN_LR = [2.6, 2.4, 2.15, 1.85, 1.3, 0.2];
 const HORN_S = [Fb(-8.6, 22.5, 0), Fb(-10.6, 27.5, 0), Fb(-12, 31.5, 0), Fb(-12.6, 34.8, 0)];
 const HORN_SR = [1.6, 1.25, 0.85, 0.15];
 const HORN_P = [Fb(-4, 30, 0), Fb(-5.6, 34.6, 0), Fb(-7.6, 37.9, 0), Fb(-10.2, 38.9, 0), Fb(-12, 37.9, 0), Fb(-12.6, 36.8, 0)];
@@ -43,9 +43,9 @@ const FANG2 = [Fb(-9, 13.6, 1.2), Fb(-9.3, 11, 1.4), Fb(-10.2, 9.2, 1)];
 const FANG2_R = [0.8, 0.6, 0.1];
 // [hip, knee, ankle, foot tip, r], the scad's LEGS (+X side) and their mirrors.
 const LEGS_L = [
-  [Fb(-3, 14.5, 5), Fb(-4.5, 11.5, 10), Fz(-6, 5.5, 13), Fz(-8.5, 1.4, 14.5), 2.3],
-  [Fb(5, 16, 7), Fb(5.5, 12, 11.5), Fz(5.5, 5, 14.5), Fz(5.5, 1.2, 16.5), 2.5],
-  [Fb(13, 15, 7), Fb(15.5, 12, 10.5), Fz(17.5, 5.5, 13), Fz(20, 1.2, 14.5), 2.3],
+  [Fb(-3, 14.5, 5), Fb(-5, 16, 10.6), Fz(-6.5, 4.6, 11.4), Fz(-9.5, 1.1, 12.8), 2.6],     // leg1: front, under the head
+  [Fb(5, 16, 6.5), Fb(5, 16.8, 11.4), Fz(5, 4.6, 12.2), Fz(5.4, 1.1, 14.8), 2.8],       // leg2: middle
+  [Fb(13, 15, 6.5), Fb(15, 16, 10.6), Fz(17, 4.6, 11.4), Fz(20, 1.1, 12.8), 2.6],         // leg3: rear, a little back
 ];
 const LEGS = {};
 LEGS_L.forEach((L, i) => {
@@ -62,7 +62,7 @@ const legT = ([hip, knee, ankle, tip, r]) => {
   const u = mul(d, 1.1 / Math.hypot(...d));
   return any(
     limb(hip, knee, r * 1.05, r), ell(mul([r, r, r], 1.12), knee), limb(knee, ankle, r * 0.95, r * 0.85),
-    ell(mul([r, r, r], 0.88), ankle), limb(ankle, tip, r * 0.7, r * 0.45),
+    ell(mul([r, r, r], 0.88), ankle), limb(ankle, tip, r * 0.7, r * 0.5), ell(mul([r, r, r * 0.6], 0.68), tip),
     ...[-1, 1].map((s) => spike(tip, add(add(u, mul(sd, s * 0.9)), [0, 0, -0.9]), r * 0.38)),
   );
 };
@@ -98,8 +98,12 @@ const joints = [
   ...face.joints,
 ];
 
-function assign(c) {
-  return closest(parts.map(([n, t]) => [n, t(c)]));
+const LEG_C = [0.42, 0.32, 0.25];
+const legParts = parts.filter(([n]) => n.startsWith('leg'));
+function assign(c, rgb) {
+  // the femurs' bronze-brown is only on the legs: their hip ends sit in the elytra's ellipsoids, keep them off the body
+  const isLeg = rgb.every((v, i) => Math.abs(v - LEG_C[i]) < 0.03);
+  return closest((isLeg ? legParts : parts).map(([n, t]) => [n, t(c)]));
 }
 
 const base = insectClips({ face, stride: 14, lift: 12 });

@@ -155,7 +155,7 @@
     },
     "burrowyrm": {
       "url": "burrowyrm.rig.glb",
-      "bytes": 107016,
+      "bytes": 107240,
       "rig": true
     },
     "caldermole": {
@@ -255,7 +255,7 @@
     },
     "dreadmaw": {
       "url": "dreadmaw.rig.glb",
-      "bytes": 123812,
+      "bytes": 141536,
       "rig": true
     },
     "dreambud": {
@@ -380,7 +380,7 @@
     },
     "gnashfin": {
       "url": "gnashfin.rig.glb",
-      "bytes": 99812,
+      "bytes": 129948,
       "rig": true
     },
     "gravelwisp": {
@@ -390,7 +390,7 @@
     },
     "grubolt": {
       "url": "grubolt.rig.glb",
-      "bytes": 148608,
+      "bytes": 156280,
       "rig": true
     },
     "gustling": {
@@ -455,7 +455,7 @@
     },
     "ironcarab": {
       "url": "ironcarab.rig.glb",
-      "bytes": 159512,
+      "bytes": 174520,
       "rig": true
     },
     "joeyjab": {

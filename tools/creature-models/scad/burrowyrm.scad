@@ -60,9 +60,10 @@ HEAD = [
 module headBlob(g = 0) { hull() for (e = HEAD) translate(e[1]) scale(e[0] + [g, g, g]) sphere(1, $fn = 32); }
 // The muzzle: base on the face, the chin, the rounded tip.
 MUZ = [
-  [[5.3, 4.6, 4.8], [0, -1.5, -9.6]],
-  [[4.7, 4.4, 4.6], [0, -4.4, -11.2]],
-  [[4.5, 4.1, 4], [0, -8.3, -8.8]],
+  [[5.6, 4.6, 5.2], [0, -1.5, -9.2]],
+  [[5.0, 4.6, 4.8], [0, -5.4, -10.8]],
+  [[4.8, 4.4, 4.4], [0, -11.6, -8.6]],
+  [[4.4, 3.4, 3.4], [0, -13.0, -10.2]],
 ];
 module muzBlob(g = 0) { hull() for (e = MUZ) translate(e[1]) scale(e[0] + [g, g, g]) sphere(1, $fn = 28); }
 
@@ -126,13 +127,13 @@ headFrame() {
   muzFrame() {
     color(cream) muzBlob();
     // Nostrils: slanted dark slits on the muzzle's top front.
-    mirror_x() color(ink) translate([1.9, -11.4, -7.3]) rotate([0, -25, 0]) scale([0.45, 0.4, 1.0]) sphere(1, $fn = 10);
+    mirror_x() color(ink) translate([2.0, -15.2, -6.8]) rotate([0, -25, 0]) scale([0.45, 0.4, 1.0]) sphere(1, $fn = 10);
     // The smile: a dark line along the muzzle's sides (not round the tip), rising towards the corners.
     color(ink) intersection() {
       muzBlob(0.22);
       union() {
-        translate([0, -8.4, -11.0]) rotate([5, 0, 0]) translate([-10, 0, -0.2]) cube([20, 4.2, 0.4]);
-        translate([0, -4.2, -10.65]) rotate([18, 0, 0]) translate([-10, 0, -0.2]) cube([20, 3.6, 0.4]);
+        translate([0, -11.8, -11.2]) rotate([5, 0, 0]) translate([-10, 0, -0.2]) cube([20, 4.6, 0.4]);
+        translate([0, -4.2, -10.65]) rotate([10, 0, 0]) translate([-10, 0, -0.2]) cube([20, 7.8, 0.4]);
       }
     }
     // The corners curl up into the cheeks.

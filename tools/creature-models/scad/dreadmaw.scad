@@ -18,6 +18,9 @@ include <lib.scad>
 // - Arms: thick charcoal fin-arms hanging at the sides, ragged navy lower halves.
 // - Legs: short and thick, charcoal, three cream claws each.
 // - Tail: a charcoal blade rising behind, navy underside; an orange chain wound round it and a rusty anchor.
+// Polish (2026-12-10): round fin-arms (an ellipsoid hull, not a flat paddle) with a zigzag navy lower half and torn
+// tatters; bigger eyes; a 3D bone charm (two knuckles, a shaft) instead of a flat Y; the tail runs further back and
+// the anchor hangs bigger off its +X side, turned to the 3/4 camera, so it shows past the arm.
 
 char = [0.17, 0.17, 0.21];
 navy = [0.19, 0.24, 0.42];
@@ -78,8 +81,8 @@ module lowerTeeth() offset(delta = -0.2) for (i = [0 : len(LX) - 2])
 SCAR = [[2.3, 25.6], [2.65, 25.4], [5.75, 29.3], [5.4, 29.5]];
 
 // The +X eye, in the head frame: on the front of the face, turned out a little.
-EYE = [5.5, -9.9, 25.6];
-EYE_S = 2;
+EYE = [5.6, -9.6, 25.9];
+EYE_S = 2.6;
 EYE_YAW = 26;
 EYE_LID = 0.26;
 EYE_TILT = 30;
@@ -153,31 +156,39 @@ DRAPE = [[-9, 24.5], [-3, 25], [4, 24.5], [10.5, 23.5], [11.5, 21], [9.5, 17.5],
          [4.6, 14.6], [3.5, 15.3], [2, 13.4], [0.8, 14], [-0.8, 12.6], [-2, 14.6], [-3.6, 14.2], [-4.6, 16], [-6, 17],
          [-7.6, 19.5], [-9.5, 21]];
 color(bandana) intersection() { torsoVol(0.45); bprism(DRAPE, 1); }
-// The bone charm on the chest.
-BONE = [[-8.9, 15.2], [-8.2, 15.4], [-7.3, 14.7], [-6.3, 15.4], [-5.6, 15], [-6, 14.2], [-6.5, 13.6], [-6.7, 12],
-        [-7.4, 11.9], [-7.5, 13.6], [-8.6, 14.2]];
-color(bone) intersection() { torsoVol(0.65); fprism([for (p = BONE) [p[0] + 7.2, p[1]]], -2); }
+// The bone charm on the chest: a short bone hanging point down, two round knuckles at the top, a shaft and a
+// small knob at the bottom (art x -1.7..1.6, z 12..15.4), set into the bandana so it bulges a little.
+BONE_Y = -10.5;
+color(bone) {
+  for (s = [-1, 1]) translate([0.8 * s, BONE_Y - 0.15, 14.8]) scale([0.72, 0.6, 0.68]) sphere(1, $fn = 12);
+  hull() {
+    translate([0, BONE_Y - 0.2, 14.6]) scale([0.8, 0.55, 0.5]) sphere(1, $fn = 10);
+    translate([0, BONE_Y + 0.15, 12.6]) scale([0.45, 0.45, 0.45]) sphere(1, $fn = 10);
+  }
+  translate([0, BONE_Y + 0.2, 12.2]) scale([0.62, 0.5, 0.5]) sphere(1, $fn = 10);
+}
 
 // Navy ragged shoulder fins, one each side behind the head, swept back.
 SIDE_FIN = [[3, 20.5], [3, 25], [5.3, 25.8], [6.8, 25.2], [8.2, 24.6], [9.8, 24.2], [9, 23.4], [9.9, 22.6], [8.4, 22],
             [8.8, 21.2], [7.2, 21.6], [6.4, 20.4], [5.2, 21.2], [4.2, 20.2]];
 mirror_x() translate([6, 3, 22]) rotate([0, 0, 40]) translate([-3, 0, -22]) plate(SIDE_FIN, 1.3, 0.3, navy);
 
-// Arms: thick charcoal fin-arms hanging at the sides, ragged navy lower halves. Outlines from the near (+X) one on the
-// front sheet, its middle (sheet x 3.2) set at the shoulder ARM_AT and mirrored.
-ARM_L = [[1, 19], [4, 19.5], [6.2, 18.5], [7.4, 16], [7.7, 12], [7.4, 7], [6.8, 5], [6.2, 6.2], [5.6, 5.4], [4.9, 7.2],
-         [4.2, 5.8], [3.6, 6.5], [2.6, 4.8], [1.9, 6.6], [0.5, 5.8], [-0.2, 8], [-0.8, 10.5], [-1.2, 14], [-0.5, 16.8]];
-ARM_L_NAVY = [[-1.5, 11.4], [0.8, 9.8], [1.8, 11.8], [3, 9.6], [4.2, 11.6], [5, 10.4], [6, 12], [8.5, 11.6], [8.5, 3],
-              [-1.5, 3]];
-ARM_AT = [8.6, -1.5, 0];
-ARM_SWEEP = 12;
-module armFrame() translate(ARM_AT) rotate([0, 0, ARM_SWEEP]) translate([-3.2, 0, 0]) children();
-mirror_x() armFrame() {
-  slab(ARM_L, 3.4, char, 1.2);
+// Arms: thick round charcoal fin-arms hanging at the sides, a little out from the body: a shoulder ball, a wide
+// forearm and a rounded end, the lower half navy with a zigzag top edge and torn tatters hanging off the bottom.
+ARM_E = [[[3.3, 3.4, 3.3], [10.4, -1.6, 17.2]], [[3.9, 3.6, 3.4], [11.4, -2, 10]], [[3.4, 3.2, 2.2], [11.6, -2.2, 6.8]]];
+module armVol(g = 0) hull() for (e = ARM_E) translate(e[1]) scale(e[0] + [g, g, g]) sphere(1, $fn = 24);
+// the navy's zigzag top edge, in the XZ plane round the arm's x
+ARM_ZIG = concat([[16.5, 0], [6, 0]], [for (k = [0 : 8]) [6 + k * 1.3, k % 2 == 0 ? 10.2 : 12]], [[16.5, 11]]);
+// tatters: [angle round the arm's bottom, length]
+TATTERS = [[-160, 2.4], [-100, 3.2], [-40, 2.6], [20, 3.4], [80, 2.4], [140, 3]];
+mirror_x() {
+  color(char) armVol();
   color(navy) intersection() {
-    slab(ARM_L, 3.8, inset = 1.2, grow = 0.65);
-    rotate([90, 0, 0]) linear_extrude(height = 20, center = true) polygon(ARM_L_NAVY);
+    armVol(0.2);
+    rotate([90, 0, 0]) linear_extrude(height = 40, center = true) polygon(ARM_ZIG);
   }
+  for (t = TATTERS) let(a = t[0], c = ARM_E[2][1], r = ARM_E[2][0])
+    spike(c + [r[0] * 0.72 * cos(a), r[1] * 0.72 * sin(a), -1.2], [0.5 * cos(a), 0.5 * sin(a), -t[1]], 1.0, 0.1, navy);
 }
 
 // Legs: short and thick, under the body, three cream claws each.
@@ -190,8 +201,8 @@ mirror_x() color(char) translate([6, -4, 1.7]) {
 
 // Tail: a thick root out the back, then a charcoal blade in the midplane (the sheet's x runs back along +Y) with a
 // navy underside on both faces.
-TAIL_Y = 4;   // blade y = sheet x + TAIL_Y
-chain([[0, 6, 9], [0, 10.5, 10.5]], [5, 3.5], char);
+TAIL_Y = 12;  // blade y = sheet x + TAIL_Y (pushed back 8 so blade and anchor clear the arm at 3/4)
+chain([[0, 6, 9], [0, 12.5, 10.2], [0, 18.5, 11.2]], [5, 3.9, 3], char);
 TAIL_FIN = [[6.5, 13.5], [9, 15.2], [11.3, 17.2], [13.4, 19.6], [15.2, 21.6], [16.1, 21.7], [16.1, 20.3], [15, 18.2],
             [13.8, 16.5], [12.3, 14.5], [12.9, 12.8], [12.3, 10.8], [11.2, 9.2], [10.4, 7.4], [9.2, 6.6], [7.6, 7],
             [6.5, 8.5]];
@@ -209,11 +220,19 @@ color(rust) tailFrame(1.7) {
   chainPath([[9.5, 19.4], [9.1, 18], [8.8, 16.5], [9, 15], [9.6, 13.7], [10.6, 12.8], [11.7, 12], [12.7, 11.2], [13.3, 10.1]]);
   chainPath([[13.6, 12.6], [12.9, 13.6], [11.8, 13.9], [11.3, 12.7]]);
   chainPath([[7.3, 12.5], [7.5, 11], [7.9, 9.6], [8.5, 8.4], [9.3, 7.5], [10.2, 7.3], [10.6, 8.5]]);
-  // anchor: ring, shank, stock, arms and flukes
-  translate([13.3, 0, 9.4]) rotate([90, 0, 0]) rotate_extrude($fn = 10) translate([0.45, 0]) circle(0.2, $fn = 5);
-  translate([13.3, 0, 4.9]) cylinder(h = 4.1, r = 0.38, $fn = 8);
-  translate([13.3, 0, 8.2]) rotate([0, 90, 0]) cylinder(h = 2.4, r = 0.3, center = true, $fn = 8);
-  translate([13.3, 0, 6.6]) rotate([90, 0, 0]) rotate([0, 0, 180]) rotate_extrude(angle = 180, $fn = 16)
-    translate([1.8, 0]) circle(0.36, $fn = 6);
-  for (s = [-1, 1]) translate([13.3 + s * 1.8, 0, 6.5]) rotate([0, s * 35, 0]) cylinder(h = 1.1, r1 = 0.6, r2 = 0.05, $fn = 8);
+  chainPath([[13.3, 10.1], [13.8, 9.5]]);
 }
+// The anchor, hanging off the chain's end behind the +X flank: bigger than the old one, turned so its arms run along
+// the 3/4 camera's screen (60 degrees round in the tail frame). Built round its shank at the origin.
+module anchor() {
+  rotate([90, 0, 0]) translate([0, 4.5, 0]) rotate_extrude($fn = 10) translate([0.45, 0]) circle(0.2, $fn = 5);
+  cylinder(h = 4.1, r = 0.38, $fn = 8);
+  translate([0, 0, 3.3]) rotate([0, 90, 0]) cylinder(h = 2.4, r = 0.3, center = true, $fn = 8);
+  translate([0, 0, 1.7]) rotate([90, 0, 0]) rotate([0, 0, 180]) rotate_extrude(angle = 180, $fn = 16)
+    translate([1.8, 0]) circle(0.36, $fn = 6);
+  for (s = [-1, 1]) translate([s * 1.8, 0, 1.6]) rotate([0, s * 35, 0]) cylinder(h = 1.1, r1 = 0.6, r2 = 0.05, $fn = 8);
+}
+ANCHOR = [2.6, TAIL_Y + 14.4, 1.6];   // world position of the shank's foot
+ANCHOR_S = 1.4;
+color(rust) translate(ANCHOR) rotate([0, 0, 30]) scale(ANCHOR_S) anchor();
+

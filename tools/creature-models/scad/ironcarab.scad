@@ -18,6 +18,9 @@
 //    front leg reaches out past the head to the claws at (-24.7..-17, 3..5) (its top hidden behind the head), the far
 //    middle (14, 3) and the far rear leg reaching back to (23.5, 6).
 //  - underbody: dark segmented belly under the rim (z 12..21).
+//  - polish (2026-12-10): the snout horn sweeps 17 units forward before it curls up (built in scad units, not Fb, so
+//    it reads forward at the 3/4 camera instead of upright); the legs are short, thick and bent, knees up by the rim
+//    and a dark foot pad under the claws, not long tapering stilts.
 //  - stance: the art's horizontal is the body's Y (head at -Y), nothing turned; the near legs are read off the art
 //    and mirrored (the far legs' drawn mid-step reach is left to the walk clip).
 include <lib.scad>
@@ -57,8 +60,8 @@ EYE_N = [0.74, -0.672];
 EYE = HEAD[1] + [HEAD[0][0] * EYE_N[0] * 0.93, HEAD[0][1] * EYE_N[1] * 0.93, 0.3];
 EYE_YAW = 46;
 // Horns (central): the long snout sickle, the short head horn, the hooked pronotum horn.
-HORN_L = [Fb(-9.4, 15.8, 0), Fb(-13.5, 19.4, 0), Fb(-17, 23.6, 0), Fb(-19.2, 28.5, 0), Fb(-20.3, 33.5, 0), Fb(-20.8, 38.4, 0)];
-HORN_LR = [2.3, 2.2, 2.0, 1.75, 1.25, 0.2];
+HORN_L = [[0, -11.5, 16.4], [0, -17.2, 18], [0, -22.2, 21.2], [0, -25.8, 25.8], [0, -28, 31], [0, -29, 37]];
+HORN_LR = [2.6, 2.4, 2.15, 1.85, 1.3, 0.2];
 HORN_S = [Fb(-8.6, 22.5, 0), Fb(-10.6, 27.5, 0), Fb(-12, 31.5, 0), Fb(-12.6, 34.8, 0)];
 HORN_SR = [1.6, 1.25, 0.85, 0.15];
 HORN_P = [Fb(-4, 30, 0), Fb(-5.6, 34.6, 0), Fb(-7.6, 37.9, 0), Fb(-10.2, 38.9, 0), Fb(-12, 37.9, 0), Fb(-12.6, 36.8, 0)];
@@ -70,9 +73,9 @@ FANG2 = [Fb(-9, 13.6, 1.2), Fb(-9.3, 11, 1.4), Fb(-10.2, 9.2, 1)];
 FANG2_R = [0.8, 0.6, 0.1];
 // Legs [hip, knee, ankle, foot tip, r] on the +X side, mirrored: front, middle, rear.
 LEGS = [
-  [Fb(-3, 14.5, 5), Fb(-4.5, 11.5, 10), Fz(-6, 5.5, 13), Fz(-8.5, 1.4, 14.5), 2.3],   // leg1: front, splayed forward
-  [Fb(5, 16, 7), Fb(5.5, 12, 11.5), Fz(5.5, 5, 14.5), Fz(5.5, 1.2, 16.5), 2.5],       // leg2: middle, splayed out
-  [Fb(13, 15, 7), Fb(15.5, 12, 10.5), Fz(17.5, 5.5, 13), Fz(20, 1.2, 14.5), 2.3],     // leg3: rear, reaching back
+  [Fb(-3, 14.5, 5), Fb(-5, 16, 10.6), Fz(-6.5, 4.6, 11.4), Fz(-9.5, 1.1, 12.8), 2.6],     // leg1: front, under the head
+  [Fb(5, 16, 6.5), Fb(5, 16.8, 11.4), Fz(5, 4.6, 12.2), Fz(5.4, 1.1, 14.8), 2.8],       // leg2: middle
+  [Fb(13, 15, 6.5), Fb(15, 16, 10.6), Fz(17, 4.6, 11.4), Fz(20, 1.1, 12.8), 2.6],         // leg3: rear, a little back
 ];
 
 module elyVol(g = 0) hull() {
@@ -88,7 +91,8 @@ module leg(hip, knee, ankle, tip, r) {
   ell([r, r, r] * 1.12, knee, bronzeDark);
   limb(knee, ankle, r * 0.95, r * 0.85, legC);
   ell([r, r, r] * 0.88, ankle, bronzeDark);
-  limb(ankle, tip, r * 0.7, r * 0.45, bronzeDark);
+  limb(ankle, tip, r * 0.7, r * 0.5, bronzeDark);
+  color(bronzeDark) translate(tip) scale([r, r, r * 0.6] * 0.68) sphere(1, $fn = 14);   // the foot pad the claws spread from
   d = tip - ankle;
   side = [-d[1], d[0], 0] / norm([d[0], d[1]]);
   for (s = [-1, 1]) spike(tip, d / norm(d) * 1.1 + side * s * 0.9 + [0, 0, -0.9], r * 0.38, 0.05, bronzeDark);

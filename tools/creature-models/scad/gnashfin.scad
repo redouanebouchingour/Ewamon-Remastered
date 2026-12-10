@@ -15,6 +15,8 @@ include <lib.scad>
 // - Arms: the pectoral fins, navy with a light-blue leading edge and a dark tip, hanging a little out from the body.
 // - Body: navy, light-blue belly and a light-blue band round the bottom (back art).
 // - Legs: navy thighs, light-blue shins and feet. Tail out the back along +Y, a big forked fin in the midplane.
+// Polish (2026-12-10): the fins are pillowed (pfin: three stepped layers, thick in the middle, thin at the rim), not
+// flat slabs, and the tail runs further back with its fin 1.6x longer so it clears the body at the 3/4 camera.
 
 navy = [0.16, 0.26, 0.44];
 blue = [0.28, 0.56, 0.81];
@@ -35,6 +37,16 @@ module fprism2(yMax = 3) intersection() {
 }
 // A symmetric outline from its +X half (listed from x = 0 at the top round to x = 0 at the bottom).
 function sym(half) = concat(half, [for (i = [len(half) - 1 : -1 : 0]) [-half[i][0], half[i][1]]]);
+
+// A fin with a rounded cross-section: the outline in the XZ plane (facing -Y) in three stepped layers, `t` thick in
+// the middle and about 0.36 t at the rim. Not slab(): its hull would fill the notches and the tail's fork.
+module pfin(pts, t, g = 0) union() for (k = [[0.45, 0.36], [0.1, 0.62], [-0.25, 0.84], [-0.6, 1]])
+  rotate([90, 0, 0]) linear_extrude(height = t * k[1] + 2 * g, center = true) offset(r = k[0] + g) polygon(pts);
+// Paint an outline's region onto a pfin (both faces), a hair outside it.
+module pfinPaint(pts, finPts, t) intersection() {
+  pfin(finPts, t, 0.12);
+  rotate([90, 0, 0]) linear_extrude(height = 20, center = true) offset(r = 0.3) polygon(pts);
+}
 
 // ---- Head: built in its own frame, facing -Y, set at H.
 H = [0, -4, 0];
@@ -100,7 +112,7 @@ headFrame() {
   for (p = [SCAR1, SCAR2]) color(scar) intersection() { headVol(0.35); fprism(p); }
   mirror_x() sharkEye();
   // Dorsal fin in the midplane, leaning back (+Y), torn notches on the trailing edge.
-  color(navy) rotate([0, 0, 90]) plate(DORSAL, 1.5, 0.3);
+  color(navy) rotate([0, 0, 90]) pfin(DORSAL, 2.0);
 }
 
 // ---- Body.
@@ -139,22 +151,26 @@ ARM_SWEEP = 10;
 ARM_FLARE = 14;
 module armFrame() translate(SHOULDER) rotate([0, -ARM_FLARE, ARM_SWEEP]) translate([-2.5, 0, -15.6]) children();
 mirror_x() armFrame() {
-  plate(ARM, 1.8, 0.4, navy);
-  translate([0, -0.7, 0]) plate(ARM_EDGE, 0.6, 0.2, blue);
-  translate([0, -0.7, 0]) plate(ARM_TIP, 0.6, 0.2, ink);
+  color(navy) pfin(ARM, 2.2);
+  color(blue) pfinPaint(ARM_EDGE, ARM, 2.2);
+  color(ink) pfinPaint(ARM_TIP, ARM, 2.2);
 }
 
 // Shoulder fins: one each side behind the head, swept back and tipped up a little.
 SIDE_FIN = [[3, 17], [3, 24], [6, 24.6], [8.6, 24.1], [11.1, 22.6], [13.1, 20.8], [12.6, 20], [10.6, 19.5], [9.9, 18.8],
             [9, 19.2], [6.5, 17]];
-module sideFinFrame() translate([6, 4, 20.5]) rotate([0, 0, 38]) translate([-3, 0, -20.5]) children();
-mirror_x() sideFinFrame() plate(SIDE_FIN, 1.3, 0.3, navy);
+// Root moved in and the fin shortened to 0.75 (2026-12-10): built at the sheet's length and swept back, its tip read
+// at sheet x 17 and hid the tail fin; the art has it at 13.
+SIDE_S = 0.75;
+module sideFinFrame() translate([5, 2.5, 20.5]) rotate([0, 0, 38]) scale([SIDE_S, 1, 1]) translate([-3, 0, -20.5]) children();
+mirror_x() sideFinFrame() color(navy) pfin(SIDE_FIN, 1.8);
 
 // Tail: a short thick root out the back, a big forked fin in the midplane (the sheet's x runs back along +Y).
-TAIL = [[0, 5, 7], [0, 9.5, 8.5], [0, 14, 10]];
-chain(TAIL, [4.2, 3.2, 2.2], navy);
+TAIL = [[0, 5, 7], [0, 12.5, 8.2], [0, 20.5, 9.6]];
+chain(TAIL, [4.6, 3.7, 2.7], navy);
 TAIL_FIN = [[9, 14.2], [11.3, 16.8], [14, 18.8], [17.1, 19.9], [17.1, 18.8], [16, 16.4], [15.4, 15], [14.1, 15.4],
             [13.4, 14.4], [14.3, 13.5], [13.3, 12.7], [13.1, 11.2], [14.7, 7.5], [14.8, 5.6], [13.4, 6.2], [11.7, 7.9],
             [10.6, 9.4], [9, 11]];
-TAIL_Y = 4.5;   // fin y = sheet x + TAIL_Y
-color(navy) translate([0, TAIL_Y, 0]) rotate([0, 0, 90]) plate(TAIL_FIN, 1.6, 0.4);
+TAIL_Y = 20;    // the fin's root (sheet x 9) sits at this y; it runs back TAIL_S times the sheet's length
+TAIL_S = 1.6;
+color(navy) translate([0, TAIL_Y, 0]) rotate([0, 0, 90]) scale([TAIL_S, 1, 1]) translate([-9, 0, 0]) pfin(TAIL_FIN, 2.0);

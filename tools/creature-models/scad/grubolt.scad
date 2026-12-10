@@ -13,6 +13,7 @@
 //   arms           near pair at x -3..2 (z 17..23 and 10..17), far pair peeking at x -13..-9 (z 11..17)
 //   legs           near x 2..6, far x -7..-4, z 0..5
 //   tail roll      x 5..17, z 3..18 (blue plates, grey underside); drill x 11..18.5, z 13..24, banded grey
+//                  (2026-12-10 polish: the roll runs four plates back to y 27 so it clears the shell at 3/4)
 // Stance (game, not drawing): the art is near side-on; its horizontal is the body's Y. Shell, hood and head face -Y
 // straight ahead with both eyes, the belly, arms and legs face -Y, and the plated tail roll trails behind along +Y
 // with the drill pointing up and a little back. Back: horizontal plate bands z 5.5 / 11.5 / 18.5 / 25.5 / 33.
@@ -106,20 +107,21 @@ mirror_x() {
 }
 
 // Tail roll: the rear end trailing out behind (+Y) and curling up, plated.
-TAIL = [[[6, 6.5, 6.5], [0, 11, 6.6]], [[5.4, 5.8, 6], [0, 16.8, 8.8]], [[4.6, 4.8, 5], [0, 21.8, 11.8]]];
-module tailVol(g = 0) { for (i = [0 : 2]) sph(TAIL[i][0] + [g, g, g], TAIL[i][1], 32); }
+TAIL = [[[6.6, 6.6, 6.4], [0, 11, 6.4]], [[6.4, 6.2, 6.4], [0, 17, 7.0]], [[5.8, 5.6, 5.8], [0, 22.6, 8.6]],
+        [[4.8, 4.6, 5], [0, 27.2, 11.2]]];
+module tailVol(g = 0) { for (i = [0 : len(TAIL) - 1]) sph(TAIL[i][0] + [g, g, g], TAIL[i][1], 32); }
 color(plateC) tailVol();
 // Grooves between the roll's plates: thin slabs across the chain at each junction and through the big first plate.
-TG = [[TAIL[0][1] + [0, 1.5, 0], [0, 1, 0.1]], [(TAIL[0][1] + TAIL[1][1]) / 2 + [0, 0.6, 0], TAIL[1][1] - TAIL[0][1]],
-      [(TAIL[1][1] + TAIL[2][1]) / 2 + [0, 0.4, 0], TAIL[2][1] - TAIL[1][1]]];
+TG = concat([[TAIL[0][1] + [0, 1.5, 0], [0, 1, 0.1]]],
+  [for (i = [1 : len(TAIL) - 1]) [(TAIL[i - 1][1] + TAIL[i][1]) / 2 + [0, 0.5, 0], TAIL[i][1] - TAIL[i - 1][1]]]);
 color(seamC) intersection() {
   tailVol(0.2);
   for (t = TG) translate(t[0]) rotate(_dir_rot(t[1])) cylinder(h = 0.55, r = 12, center = true, $fn = 16);
 }
 
 // Drill bit: a banded cone from the end of the roll, pointing up and a little back.
-DB = [0, 23, 15];
-DT = [0, 26.5, 25.5];
+DB = [0, 28.6, 14.4];
+DT = [0, 33, 24];
 translate(DB) rotate(_dir_rot(DT - DB)) {
   L = norm(DT - DB);
   for (k = [0 : 4]) color(k % 2 == 0 ? drillC : drillDark) translate([0, 0, k * L / 5 - 0.6])

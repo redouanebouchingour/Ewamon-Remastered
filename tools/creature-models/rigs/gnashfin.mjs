@@ -32,7 +32,7 @@ const inTri = ([x, z], [a, b, c]) => {
 const UPPER = UX.slice(0, -1).map((x, i) => [[x, uz(x)], [UX[i + 1], uz(UX[i + 1])], [LX[i], uz(LX[i]) * 0.15 + lz(LX[i]) * 0.85]]);
 const LOWER = LX.slice(0, -1).map((x, i) => [[x, lz(x)], [LX[i + 1], lz(LX[i + 1])], [UX[i + 1], lz(UX[i + 1]) * 0.15 + uz(UX[i + 1]) * 0.85]]);
 
-export const TAIL = [[0, 5, 7], [0, 9.5, 8.5], [0, 14, 10]];
+export const TAIL = [[0, 5, 7], [0, 12.5, 8.2], [0, 20.5, 9.6]];
 export const tails = ['tail1', 'tail2', 'tail3'];
 
 export const eye = { side: 'L', at: [5.3, -10.1, 24.9], size: 2.7, yaw: 22, frame: HEAD };
@@ -47,9 +47,15 @@ const DORSAL = [[-4.4, 31.7], [-1.3, 36.1], [4, 39.4], [4.6, 39.6], [5.1, 39.4],
 const SHOULDER = [6.2, -1.5, 15];
 const ARM_F = subFrame(SHOULDER, [0, -14, 10]);
 const armLocal = (c) => { const l = ARM_F.local(c); return [l[0] + 2.5, l[1], l[2] + 15.6]; };
-const FIN_F = subFrame([6, 4, 20.5], [0, 0, 38]);
-const finLocal = (c) => { const l = FIN_F.local(c); return [l[0] + 3, l[1], l[2] + 20.5]; };
-const TAILFIN_F = subFrame([0, 4.5, 0], [0, 0, 90]);
+// sideFinFrame() = translate([5, 2.5, 20.5]) rotate([0, 0, 38]) scale([SIDE_S, 1, 1]) translate([-3, 0, -20.5])
+const SIDE_S = 0.75;
+const FIN_F = subFrame([5, 2.5, 20.5], [0, 0, 38]);
+const finLocal = (c) => { const l = FIN_F.local(c); return [l[0] / SIDE_S + 3, l[1], l[2] + 20.5]; };
+// the tail fin: translate([0, TAIL_Y, 0]) rotate([0, 0, 90]) scale([TAIL_S, 1, 1]) translate([-9, 0, 0])
+const TAIL_Y = 20;
+const TAIL_S = 1.6;
+const TAILFIN_F = subFrame([0, TAIL_Y, 0], [0, 0, 90]);
+const tailFinLocal = (c) => { const l = TAILFIN_F.local(c); return [l[0] / TAIL_S + 9, l[1], l[2]]; };
 const DORSAL_F = subFrame(H, [0, 0, 90]);
 
 export const joints = [
@@ -68,12 +74,12 @@ export const joints = [
 
 const headVol = blob([[[10, 10, 9.3], [0, 2, 23.5]], [[8.6, 7.5, 6.5], [0, -6, 21]], [[9, 7, 4.5], [0, -4, 17.5]], [[10.3, 6.5, 5], [0, -5, 24.5]]]);
 export const parts = [
-  ['body', any(blob([[[9.2, 8, 6.5], [0, -1, 10]], [[8, 7, 5], [0, 0, 14.5]]]), mx((c) => plate(SIDE_FIN, 1.3)(finLocal(c))))],
-  ['head', any(inFrame(HEAD, headVol), plate(DORSAL, 1.5, DORSAL_F))],
-  ['arm*', (c) => plate(ARM, 1.8)(armLocal(c))],
+  ['body', any(blob([[[9.2, 8, 6.5], [0, -1, 10]], [[8, 7, 5], [0, 0, 14.5]]]), mx((c) => plate(SIDE_FIN, 1.8)(finLocal(c))))],
+  ['head', any(inFrame(HEAD, headVol), plate(DORSAL, 2.0, DORSAL_F))],
+  ['arm*', (c) => plate(ARM, 2.2)(armLocal(c))],
   ['leg*', any(ell([3.1, 3.1, 3.3], [5.8, -1.6, 6.8]), limb([6, -2.2, 5.5], [6.3, -2.8, 2.5], 2.3, 2.1), ell([2.6, 3.8, 1.8], [6.5, -3.6, 1.8]))],
-  ...chain(tails, TAIL, [4.2, 3.2, 2.2]),
-  ['tail3', plate(TAIL_FIN, 1.6, TAILFIN_F)],
+  ...chain(tails, TAIL, [4.6, 3.7, 2.7]),
+  ['tail3', (c) => plate(TAIL_FIN, 2.0)(tailFinLocal(c))],
 ];
 
 export function assign(c, rgb) {
