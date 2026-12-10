@@ -39,13 +39,16 @@ const COVERTS = [[4, 18.4], [8, 17.3], [12, 15.6], [15.2, 13.8], [15.6, 12.6], [
   [6.4, 11.4], [4.4, 12.2]];
 const wing = (c) => { const q = wingLocal(c); return Math.min(plateD(q, FINGERS, 1.0 + 0.9), plateD(q, COVERTS, 1.7 + 0.9)); };
 
+// the bib (polish 2026-12-10): flat pointed blades, tips down, each row set in a V
 const bib = [];
-for (let row = 0; row < 3; row++) {
-  const n = row === 2 ? 4 : 5;
+const bibR = (z) => 7 * Math.sqrt(Math.max(0, 1 - ((z - 13.5) / 7.4) ** 2)) + 0.15;
+for (const [top, n, step] of [[21, 5, 24], [18.2, 4, 26], [15.4, 5, 24]]) {
   for (let k = 0; k < n; k++) {
-    const a = (((k - (n - 1) / 2) * 26 + (row % 2) * 6) * Math.PI) / 180;
-    const rr = 6.4 - row * 0.1;
-    bib.push(ell([2.3, 1.2, 2.8], [rr * Math.sin(a), 0.5 - rr * Math.cos(a), 19.2 - row * 3]));
+    const off = k - (n - 1) / 2;
+    const a = (off * step * Math.PI) / 180;
+    const zt = top + 0.55 * Math.abs(off);
+    const rr = bibR(zt - 1.6);
+    bib.push(ell([2.4, 1.4, 2.4], [rr * Math.sin(a), 0.5 - rr * Math.cos(a) - 0.3, zt - 1.6]));
   }
 }
 
@@ -54,7 +57,8 @@ const parts = [
   ['body', any(blob([[[7, 6.8, 7], [0, 0.5, 13.5]], [[6.4, 6.2, 5], [0, 0.3, 9]]]), ...bib)],
   ['head', inFrame(HF, any(blob([[[7.8, 9.4, 9.0], [0, 0.6, 0.6]], [[6.6, 8.0, 5.8], [0, -2.2, -3.8]]]),
     limb([0, -6.2, -4], [0, -11.2, -6.4], 2.5, 0.45), limb([0, -6.4, -5.6], [0, -9.4, -6.2], 1.7, 0.45)))],
-  ['crest1', inFrame(HF, any(limb([0, 2.5, 6.4], [0, 9.6, 11.2], 3.6, 0.45), limb([0, 6.5, 5.2], [0, 12, 6.6], 2.2, 0.35)))],
+  ['crest1', inFrame(HF, any(limb([0, 2.2, 7.4], [0, 6.6, 9.8], 3.0, 1.3), limb([0, 6.6, 9.8], [0, 11.8, 11.2], 1.3, 0.3),
+    limb([0, 6.8, 7.6], [0, 12.8, 8.6], 1.5, 0.3), limb([0, 7.4, 4.6], [0, 12.2, 4.8], 1.5, 0.3)))],
   ['wing*', wing],
   ['tail1', any(...[-22, 0, 22].map((a) => petal([1.6, 0.7, 4.2], [Math.sin((a * Math.PI) / 180) * 2.2, 7, 7], [-58, a, 0])))],
 ];

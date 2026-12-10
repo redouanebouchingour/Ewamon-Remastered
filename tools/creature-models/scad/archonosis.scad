@@ -188,16 +188,29 @@ flat(-3.4) {
   chain([[-12.6, 0, 21.9], [-11.6, 0, 20.6], [-10.4, 0, 20.1]], [0.35, 0.4, 0.15], flame);
 }
 
-// ---- Ghost tail: a thick violet tail out of the hem, down and back (+Y) in a gentle S, a pale streak along each side.
-// The art's S (sheet x, z) is laid along y: x' = 0.35 (x - 0.8) keeps a little of its sway, y = 0.6 (x - 0.8) + 0.9 (14.5 - z)
-// trails it behind the robe.
-TAIL = [[0, 0, 14.5], [0.98, 5.28, 10.5], [1.26, 8.1, 7.9], [0.24, 7.53, 6.6], [-0.91, 4.74, 7.5], [-1.78, 3.69, 7.0],
-        [-2.1, 5.85, 4.0], [-1.54, 8.97, 1.6], [-0.39, 11.31, 1.2], [0.77, 12.03, 2.6], [1.68, 12.96, 3.3], [2.38, 14.88, 2.5]];
-TAIL_R = [4.0, 3.1, 2.6, 2.1, 1.7, 2.0, 2.2, 1.6, 1.3, 1.0, 0.55, 0.25];
-TD = 1.0;   // the tail's radii scale
-chain(TAIL, [for (r = TAIL_R) r * TD], tailC);
-for (s = [-1, 1]) chain([for (i = [1 : len(TAIL) - 1]) TAIL[i] + [s * (TD * TAIL_R[i] - 0.12), 0, 0]],
-                        [for (i = [1 : len(TAIL) - 1]) max(0.15, min(0.42, TAIL_R[i] * 0.22))], streak);
+// ---- Ghost tail: a broad violet ribbon out of the hem, down and back (+Y) in an S, pale streaks down its front.
+// The art's S (sheet x, z) hangs under the hem: x' = 0.7 (x - 0.8) keeps most of its sway (the kept drawn feature of a
+// floating ghost), y = 0.5 (14.5 - z) + 0.2 (x - 0.8) trails it a little behind the robe. Polish 2026-12-10: the cross-section is flattened, TW wide and TT deep per unit of
+// radius, so from the front it reads as the art's broad swirl, not a column under the hem.
+TAIL = [[0, 0, 14.5], [1.96, 2.56, 10.5], [2.52, 4.02, 7.9], [0.48, 4.09, 6.6], [-1.82, 2.98, 7.5], [-3.56, 2.73, 7.0],
+        [-4.2, 4.05, 4.0], [-3.08, 5.57, 1.6], [-0.78, 6.43, 1.2], [1.54, 6.39, 2.6], [3.36, 6.56, 3.3], [4.76, 7.36, 2.5]];
+TAIL_R = [4.0, 3.3, 2.7, 2.2, 1.8, 2.0, 2.2, 1.6, 1.3, 1.0, 0.55, 0.25];
+TW = 1.45;
+TT = 0.8;
+module flatChain(pts, rs, c) {
+  for (i = [0 : len(pts) - 2]) color(c) hull() {
+    translate(pts[i]) scale([TW * rs[i], TT * rs[i], rs[i]]) sphere(1, $fn = 20);
+    translate(pts[i + 1]) scale([TW * rs[i + 1], TT * rs[i + 1], rs[i + 1]]) sphere(1, $fn = 20);
+  }
+}
+flatChain(TAIL, TAIL_R, tailC);
+// two pale streaks down the front face and one along each outer edge
+for (s = [-1, 1]) {
+  chain([for (i = [1 : len(TAIL) - 2]) TAIL[i] + [s * 0.42 * TW * TAIL_R[i], -0.86 * TT * TAIL_R[i], 0]],
+        [for (i = [1 : len(TAIL) - 2]) max(0.15, min(0.42, TAIL_R[i] * 0.2))], streak);
+  chain([for (i = [1 : len(TAIL) - 1]) TAIL[i] + [s * (TW * TAIL_R[i] - 0.15), 0, 0]],
+        [for (i = [1 : len(TAIL) - 1]) max(0.15, min(0.4, TAIL_R[i] * 0.2))], streak);
+}
 // loose wisps beside the tail
-chain([[-4.2, 4.6, 6.4], [-4.8, 5.2, 7.6], [-4.0, 5.8, 8.6]], [0.5, 0.4, 0.15], tailC);
-chain([[-4.0, 8.4, 3.2], [-3.4, 9.6, 1.6], [-2.2, 10.4, 0.8]], [0.45, 0.35, 0.15], tailC);
+chain([[-7.2, 2.6, 6.4], [-7.8, 3.0, 7.6], [-7.0, 3.4, 8.6]], [0.5, 0.4, 0.15], tailC);
+chain([[-7.0, 5.0, 3.2], [-6.4, 5.6, 1.6], [-5.2, 6.2, 0.8]], [0.45, 0.35, 0.15], tailC);

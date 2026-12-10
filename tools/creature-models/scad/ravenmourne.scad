@@ -17,7 +17,7 @@
 include <lib.scad>
 
 black = [0.12, 0.11, 0.15];
-blackHi = [0.17, 0.16, 0.21];
+blackHi = [0.2, 0.19, 0.25];
 violet = [0.22, 0.17, 0.31];
 violetHi = [0.29, 0.21, 0.41];
 bone = [0.86, 0.82, 0.70, NOGLOW];
@@ -31,11 +31,11 @@ crystal = [0.46, 0.19, 0.64, NOGLOW];
 crystalHi = [0.80, 0.55, 0.95, NOGLOW];
 
 H = [0.6, 1.5, 31];   // the head's centre
-HR = -45;             // turned towards the viewer's left
+HR = 0;               // game stance (polish 2026-12-10): the head looks straight ahead (the art turns it 45 degrees left)
 
 // ---- Head: the hood with the mask inside (authored facing -Y about its centre).
 module hoodVol(g = 0) { translate([0, -0.8, 0.4]) scale([6.4 + g, 7.4 + g, 7.0 + g]) sphere(1, $fn = 32); }
-module opening() { rotate([0, 0, 34]) translate([0, -7.4, -1.2]) scale([5.0, 4.6, 5.4]) sphere(1, $fn = 28); }
+module opening() { translate([0, -7.4, -1.2]) scale([5.0, 4.6, 5.4]) sphere(1, $fn = 28); }
 // a flat feather blade from b to t (thin across x)
 module blade(b, t, w, c) {
   color(c) hull() {
@@ -76,8 +76,8 @@ module headLocal() {
   }
   mirror_x() color(socket) translate([1.1, -7.5, -2.9]) rotate([0, 0, 20]) scale([0.35, 0.9, 0.3]) sphere(1, $fn = 10);
   color(boneDk) translate([0, -8.0, -3.9]) rotate([-38, 0, 0]) scale([1.48, 2.2, 0.14]) sphere(1, $fn = 14);
-  // eyes in the mask's sockets, the near one looking at the camera
-  mirror_x() translate([3.25, -4.6, -1.0]) rotate([0, 0, 68]) maskEye(1.6);
+  // eyes in the mask's sockets, both looking out of the hood, turned a little outwards
+  mirror_x() translate([2.8, -5.5, -0.2]) rotate([0, 0, 30]) maskEye(1.6);
 }
 translate(H) rotate([0, 0, HR]) headLocal();
 
@@ -85,24 +85,26 @@ translate(H) rotate([0, 0, HR]) headLocal();
 body = [[2, 4.5], [6.6, 5], [7.6, 7], [7.6, 10], [7.2, 14], [6.4, 18], [5.4, 22], [4.4, 25], [3.4, 27.5]];
 function bodyR(z) = lookup(z, [for (p = body) [p[1], p[0]]]);
 translate([0, 0.6, 0]) lathe(body, black, 40);
-// layered feather tongues: a tier at the hem hanging to ragged points, a shorter tier at the chest
-for (i = [0 : 13]) {
-  a = i * 360 / 14 + 8;
-  c = (i % 4 == 1) ? violet : (i % 2 == 0 ? blackHi : black);
+// Feather tiers (polish 2026-12-10): the art's cloak front is tier on tier of ragged pointed feathers, so five rows
+// of flat blades hang round the cone, each row overlapping the next with its tips flared out from the surface and its
+// lengths varied for a ragged edge; a shade lighter every third feather, violet ones on the near front.
+// rows: [top z, count, half-width, length]
+TIERS = [[22.8, 11, 1.4, 4.4], [18.6, 13, 1.55, 5.2], [13.8, 15, 1.6, 5.6], [8.8, 16, 1.6, 5.0]];
+module tierBlade(hw, L, c) {
   color(c) hull() {
-    translate([7.2 * sin(a), 0.6 - 7.2 * cos(a), 8.2]) rotate([0, 0, a]) scale([1.9, 0.5, 1.6]) sphere(1, $fn = 12);
-    translate([8.2 * sin(a), 0.6 - 8.2 * cos(a), 3.4 + (i % 3) * 0.9]) sphere(0.2, $fn = 6);
+    scale([hw, 0.42, 1.0]) sphere(1, $fn = 10);
+    translate([0, 0, -L * 0.45]) scale([hw * 0.8, 0.36, 0.6]) sphere(1, $fn = 8);
+    translate([0, 0, -L]) sphere(0.2, $fn = 6);
   }
 }
-for (i = [0 : 7]) {
-  a = i * 45 + 2;
-  translate([5.7 * sin(a), 0.6 - 5.7 * cos(a), 19.2]) rotate([0, 0, a]) rotate([-14, 0, 0])
-    color(i % 2 == 0 ? black : blackHi) hull() { scale([1.6, 0.5, 1.4]) sphere(1, $fn = 12); translate([0, -0.4, -3.2]) sphere(0.2, $fn = 6); }
-}
-for (i = [0 : 9]) {
-  a = i * 36 + 20;
-  translate([6.6 * sin(a), 0.6 - 6.6 * cos(a), 12.5]) rotate([0, 0, a]) rotate([-10, 0, 0])
-    color(i % 2 == 0 ? blackHi : black) hull() { scale([1.8, 0.5, 1.6]) sphere(1, $fn = 12); translate([0, -0.3, -3.6]) sphere(0.2, $fn = 6); }
+for (t = [0 : len(TIERS) - 1]) let(T = TIERS[t], n = T[1]) for (i = [0 : n - 1]) {
+  a = (i + (t % 2) * 0.5) * 360 / n + 6;
+  L = T[3] * (0.85 + 0.3 * ((i * 7 + t * 3) % 4) / 3);
+  r = bodyR(T[0]) + 0.15;
+  sl = max(0.12, (bodyR(max(4.5, T[0] - L)) - bodyR(T[0])) / L);
+  aa = (a + 360) % 360;
+  c = (t >= 1 && t <= 2 && aa > 20 && aa < 80 && i % 2 == 0) ? violet : ((i + t) % 3 == 0 ? blackHi : black);
+  translate([r * sin(a), 0.6 - r * cos(a), T[0]]) rotate([0, 0, a]) rotate([-(atan(sl) + 9), 0, 0]) tierBlade(T[2], L, c);
 }
 // violet feather strips on the near front of the cloak and the near shoulder, laid on the cloak's surface
 nearViolet = [[3.1, 18.7], [3.8, 16.1], [5.8, 13.6], [7.4, 12.5], [8.1, 11], [8, 10.3], [5.8, 12.1], [6.9, 7.6],

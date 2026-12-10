@@ -45,7 +45,7 @@
     },
     "archonosis": {
       "url": "archonosis.rig.glb",
-      "bytes": 178604,
+      "bytes": 177068,
       "rig": true
     },
     "astaroth": {
@@ -55,7 +55,7 @@
     },
     "augurvane": {
       "url": "augurvane.rig.glb",
-      "bytes": 134828,
+      "bytes": 161068,
       "rig": true
     },
     "auroracle": {
@@ -205,7 +205,7 @@
     },
     "corvlet": {
       "url": "corvlet.rig.glb",
-      "bytes": 114660,
+      "bytes": 118000,
       "rig": true
     },
     "craterhulk": {
@@ -305,7 +305,7 @@
     },
     "galeforth": {
       "url": "galeforth.rig.glb",
-      "bytes": 185068,
+      "bytes": 182628,
       "rig": true
     },
     "gemknight": {
@@ -705,7 +705,7 @@
     },
     "ravenmourne": {
       "url": "ravenmourne.rig.glb",
-      "bytes": 109564,
+      "bytes": 163308,
       "rig": true
     },
     "resilian": {

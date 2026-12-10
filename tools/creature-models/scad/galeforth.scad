@@ -141,23 +141,26 @@ HEAD_YAW = 0;
 EYE = [2.7, -4.1, 30.3];
 EYE_S = 1.75;
 EYE_YAW = 30;
-SWIRL = [1.9, -3.45, 34.6];
+SWIRL = [0, -4.15, 34.3];   // centred on the forehead (polish 2026-12-10: the art draws it on the near side)
 module headShape(k = 1) {
   hull() {
     translate([0, 0.3, 31.6]) scale([5, 5.6, 5.3] * k) sphere(1, $fn = 30);
     translate([0, -2.4, 30]) scale([3.7, 3.4, 3.3] * k) sphere(1, $fn = 22);
   }
 }
-CREST = [[0, -3, 35.6], [0, 1, 37.1], [0, 5.3, 38.4], [0, 9.2, 37.9], [0, 11.5, 36.4], [0, 12.5, 34.1], [0, 12.6, 32.6]];
-CREST_W = [2.1, 1.9, 1.7, 1.45, 1.15, 0.75, 0.25];
-CREST_T = [0.9, 0.8, 0.7, 0.62, 0.52, 0.4, 0.2];
+// The crest (polish 2026-12-10): the art's big cream sweep, rooted on the crown behind the swirl, arcing up and back
+// far over the head (the drawing sweeps it to the viewer's right; here it runs back along +Y), the tip hooking down.
+CREST = [[0, -1.6, 35.8], [0, 0.9, 38.2], [0, 4.6, 39.4], [0, 9, 39.5], [0, 13.4, 38.5], [0, 17, 36.2], [0, 18.9, 33.4], [0, 18.6, 31.5]];
+CREST_W = [1.9, 1.9, 1.8, 1.65, 1.45, 1.15, 0.75, 0.25];
+CREST_T = [1.75, 1.7, 1.6, 1.45, 1.25, 1.0, 0.65, 0.25];
+crestC = [1, 0.91, 0.7];   // a touch warmer than the chest cream: the blade's lit side is small
 translate(HEAD_T) rotate([0, 0, HEAD_YAW]) {
   color(tan) headShape();
   // cream lower face and cream forehead (the crest's root)
   color(cream) intersection() { headShape(1.02); translate([0, -3.2, 28.4]) scale([4.6, 3.6, 2.4]) sphere(1, $fn = 20); }
   color(cream) intersection() { headShape(1.02); translate([0, -2.2, 36.2]) scale([4, 4.8, 2.7]) sphere(1, $fn = 20); }
   // the swirl mark on the forehead: a cream disc ringed in brown
-  translate(SWIRL) rotate([0, 0, 33]) rotate([-35, 0, 0]) {
+  translate(SWIRL) rotate([-30, 0, 0]) {
     color(cream) scale([1.4, 0.25, 1.4]) sphere(1, $fn = 16);
     color(band) translate([0, -0.12, 0]) rotate([90, 0, 0]) rotate_extrude(angle = 290, $fn = 18) translate([1.05, 0]) circle(0.17, $fn = 6);
   }
@@ -183,7 +186,7 @@ translate(HEAD_T) rotate([0, 0, HEAD_YAW]) {
   for (t = [[-1.6, 34.4, cream], [1.6, 34.4, cream], [0, 32.4, tan], [0, 35.8, cream]])
     petal([0.9, 2.3, 0.6], [t[0], 5.3, t[1]], [-18, 0, 0], t[2]);
   // the crest: a long feather blade, broad in its own plane, thin sideways
-  for (i = [0 : len(CREST) - 2]) color(cream) hull() {
+  for (i = [0 : len(CREST) - 2]) color(crestC) hull() {
     translate(CREST[i]) scale([CREST_T[i], CREST_W[i], CREST_W[i]]) sphere(1, $fn = 12);
     translate(CREST[i + 1]) scale([CREST_T[i + 1], CREST_W[i + 1], CREST_W[i + 1]]) sphere(1, $fn = 12);
   }

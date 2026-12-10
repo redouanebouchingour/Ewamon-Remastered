@@ -45,17 +45,25 @@ module rimEye(size, tall = 1) {
   }
 }
 
-// A crest feather: a flat blade from `b` to `t`, the outer share `tipK` in the tip colour.
-module feather(b, t, w, tc, tipK = 0.45) {
-  m = b + (t - b) * (1 - tipK);
-  color(navy) hull() {
-    translate(b) scale([0.42 * w, 1.2 * w, w]) sphere(1, $fn = 12);
-    translate(m) scale([0.3 * w, 0.7 * w, 0.7 * w]) sphere(1, $fn = 10);
-  }
-  color(tc) hull() {
-    translate(m) scale([0.28 * w, 0.66 * w, 0.66 * w]) sphere(1, $fn = 10);
-    translate(t) sphere(0.25, $fn = 6);
-  }
+// A leaf-shaped feather blade `L` long along local +Z, `hw` its widest half-width (local X), `th` its half-thickness
+// (local Y): the root share `k` in `bc`, the rest in `tc` (polish 2026-12-10: flat blades instead of cone-like hulls).
+function _hw(z, L, hw) = z < 0.38 * L ? hw * (0.55 + 0.45 * z / (0.38 * L))
+  : z < 0.78 * L ? hw * (1 - 0.4 * (z - 0.38 * L) / (0.4 * L)) : hw * 0.6 * (L - z) / (0.22 * L) + 0.06;
+module leafBlade(L, hw, th, bc, tc, k = 0.5) {
+  zs = [0, 0.2 * L, 0.38 * L, 0.58 * L, 0.78 * L, 0.92 * L, L];
+  for (i = [0 : len(zs) - 2]) let(z0 = zs[i], z1 = zs[i + 1], c = (z0 + z1) / 2 < k * L ? bc : tc)
+    color(c) hull() {
+      translate([0, 0, z0]) scale([_hw(z0, L, hw), th, 0.3]) sphere(1, $fn = 10);
+      translate([0, 0, z1]) scale([max(0.06, _hw(z1, L, hw)), th * (z1 < L ? 1 : 0.5), 0.3]) sphere(1, $fn = 10);
+    }
+}
+// A crest feather from `b` to `t`, its flat face turned towards `n` (forward by default; one swept back then lies face
+// up), the outer share `tipK` in the tip colour.
+function _n(v) = v / norm(v);
+module feather(b, t, w, tc, tipK = 0.45, n = [0, -1, 0]) {
+  d = t - b; L = norm(d); e3 = d / L; e2 = _n(n - (n * e3) * e3); e1 = cross(e2, e3);
+  multmatrix([[e1[0], e2[0], e3[0], b[0]], [e1[1], e2[1], e3[1], b[1]], [e1[2], e2[2], e3[2], b[2]], [0, 0, 0, 1]])
+    translate([0, 0, -0.4 * w]) leafBlade(L + 0.4 * w, 0.78 * w, 0.2 * w, navy, tc, 1 - tipK);
 }
 
 module headLocal() {
@@ -63,9 +71,9 @@ module headLocal() {
   blob([[[5.4, 5.8, 6.0], [0, -0.4, 0.2]], [[4.2, 4.6, 4.2], [0, -2.2, -2.2]]], navy);
   // crest: the long feathers swept up and back, then the short jagged ones down the back of the head
   feather([0, -3.0, 3.8], [0, -5.4, 9.2], 2.2, grey, 0.4);
-  feather([0, -1.0, 4.4], [0, -2.6, 10.6], 2.6, cream);
-  feather([1.4, 1.0, 4.2], [1.0, 2.0, 10.2], 2.6, cream);
-  feather([-1.4, 1.0, 4.2], [-1.0, 1.4, 9.4], 2.3, cream);
+  feather([0, -1.0, 4.4], [0, -2.6, 10.6], 2.6, cream, 0.55);
+  feather([1.4, 1.0, 4.2], [1.0, 2.0, 10.2], 2.6, cream, 0.55);
+  feather([-1.4, 1.0, 4.2], [-1.0, 1.4, 9.4], 2.3, cream, 0.55);
   feather([0, 2.6, 3.0], [0, 8.6, 6.2], 2.6, cream, 0.5);
   feather([2.4, 2.4, 2.2], [2.8, 7.4, 4.6], 1.9, navy);
   feather([-2.4, 2.4, 2.2], [-2.8, 7.4, 4.6], 1.9, navy);
@@ -73,7 +81,7 @@ module headLocal() {
   feather([0, 2.6, -2.0], [0, 6.6, -2.8], 1.8, navy);
   mirror_x() feather([3.0, 2.0, -0.6], [4.4, 5.4, -2.0], 1.5, navy);
   // the fan's outer feathers, mirrored, so the crest spreads wide from the front as in the art
-  mirror_x() feather([2.4, -0.6, 3.6], [5.6, -1.4, 8.0], 2.1, cream, 0.4);
+  mirror_x() feather([2.4, -0.6, 3.6], [5.6, -1.4, 8.0], 2.1, cream, 0.5);
   // eyes: two either side of the beak's root, turned a little outwards, the third one tall on the forehead
   mirror_x() translate([3.3, -4.4, -0.2]) rotate([0, 0, 38]) rimEye(1.75);
   translate([0, -5.3, 3.2]) rimEye(1.8, 1.22);
@@ -101,22 +109,34 @@ for (a = [-18, 0, 18]) petal([1.5, 0.7, 5.2], [sin(a) * 2.2, 6.6, 11.5], [-18, a
 
 // ---- Wings: flat outlines read off the sheet (sheet x + 2, divided by 0.866 so they land 1:1 at y = 0).
 function wx(pts) = [for (p = pts) [(p[0] + 2) / 0.866, p[1]]];
-nearFeathers = wx([[0, 18.7], [0.7, 16.5], [2.2, 14.3], [5.4, 13.8], [8, 14], [9.3, 16.7], [10.5, 16.7], [11.4, 15],
-  [11.6, 13.9], [14.2, 12.3], [11.1, 12.3], [13.4, 11.8], [12.9, 10.5], [14.5, 7.8], [14.7, 5.9], [15.8, 5.4],
-  [14.2, 5], [11.4, 6.7], [10, 6.7], [10.5, 3.4], [8.2, 4.1], [6.7, 5], [6, 5.9], [4.4, 8.9], [2.4, 9.9], [1.6, 12.1],
-  [0.4, 13.9], [0, 16.3]]);
 nearCoverts = wx([[0, 23], [3, 24.4], [6.5, 21.5], [10.5, 17], [8, 15.6], [6, 17.2], [5.8, 14], [4.4, 15.4], [1.8, 15.4],
   [0, 18]]);
-// wings: the near wing's outline on both sides (mirrored about x = 0), swept back 18 degrees at the shoulder, three
-// grey eye markings on each front (the art hides most of the far wing behind the lantern)
+// wings (polish 2026-12-10): feathered layers instead of flat plates. The navy coverts keep the art's outline, a
+// row of short navy covert feathers hangs over their lower edge, and under them seven long cream blades fan out from
+// the wrist with navy roots, each one a step behind the last; grey eye markings on three of them. Both sides mirrored
+// about x = 0, swept back 18 degrees at the shoulder. Wing-local x runs out, z is the scad z, the front is -y.
+// [root [x, z], tip [x, z], half-width, y]
+PRIM = [[[12.6, 16.8], [19.8, 12.8], 1.9, 0.75], [[11.6, 15.8], [20.8, 9.2], 2.1, 0.5], [[10.6, 15.2], [21, 5.4], 2.2, 0.25],
+        [[9.6, 14.8], [17.6, 3.6], 2.2, 0], [[8.4, 14.8], [13.2, 2.9], 2.1, -0.25], [[6.8, 15.2], [9, 4.4], 1.9, -0.5],
+        [[5, 15.8], [5, 8.2], 1.6, -0.75]];
+// short navy covert feathers over the primaries' roots
+COV = [[[13.4, 19], [16.8, 13.4], 1.8], [[11.2, 17.8], [13.4, 11.6], 1.9], [[8.8, 17], [9.8, 10.8], 1.9], [[6.4, 17.2], [6.4, 11.6], 1.8],
+       [[4.2, 17.6], [3.8, 12.8], 1.5]];
+MARKS = [[1, 0.72], [2, 0.76], [4, 0.7]];   // [primary, share along it]
+function _ang(b, t) = atan2(t[0] - b[0], t[1] - b[1]);
+module wingBlade(b, t, hw, y, bc, tc, k) {
+  translate([b[0], y, b[1]]) rotate([0, _ang(b, t), 0]) leafBlade(norm(t - b), hw, 0.28, bc, tc, k);
+}
 mirror_x() translate([3, 0.6, 0]) rotate([0, 0, 18]) translate([-3, 0, 0]) {
-  plate(nearFeathers, 1.2, 0.3, cream);
   plate(nearCoverts, 1.9, 0.4, navy);
-  for (m = [[6.5, 11.4], [12.4, 9.2], [13.8, 6.4]]) color(grey) translate([(m[0] + 2) / 0.866, -0.62, m[1]])
-    rotate([90, 0, 0]) difference() {
-      scale([0.75, 1.1, 1]) cylinder(h = 0.12, r = 1, center = true, $fn = 14);
-      scale([0.4, 0.65, 1]) cylinder(h = 1, r = 1, center = true, $fn = 12);
-    }
+  for (f = PRIM) wingBlade(f[0], f[1], f[2], f[3], navy, cream, 0.2);
+  for (f = COV) wingBlade(f[0], f[1], f[2], -1.05, navy, navy, 1);
+  for (m = MARKS) let(f = PRIM[m[0]], L = norm(f[1] - f[0]))
+    translate([f[0][0], f[3] - 0.3, f[0][1]]) rotate([0, _ang(f[0], f[1]), 0]) translate([0, 0, m[1] * L])
+      color(grey) rotate([90, 0, 0]) difference() {
+        scale([0.62, 0.95, 1]) cylinder(h = 0.12, r = 1, center = true, $fn = 14);
+        scale([0.32, 0.55, 1]) cylinder(h = 1, r = 1, center = true, $fn = 12);
+      }
 }
 
 // ---- The right (-X) wing-hand holds the lantern out by its ring.

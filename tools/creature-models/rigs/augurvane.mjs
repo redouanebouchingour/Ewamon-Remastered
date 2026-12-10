@@ -23,7 +23,7 @@ const CREST = [[[0, -3.0, 3.8], [0, -5.4, 9.2], 2.2], [[0, -1.0, 4.4], [0, -2.6,
   [[3.0, 2.0, -0.6], [4.4, 5.4, -2.0], 1.5], [[-3.0, 2.0, -0.6], [-4.4, 5.4, -2.0], 1.5],
   [[2.4, -0.6, 3.6], [5.6, -1.4, 8.0], 2.1], [[-2.4, -0.6, 3.6], [-5.6, -1.4, 8.0], 2.1]];
 
-// the wing outlines (sheet x + 2, divided by 0.866): the near wing's on both sides,
+// the wing outlines (sheet x + 2, divided by 0.866; NEAR_F is the old cream plate's outline, kept as a catch-all), the near wing's on both sides,
 // mirror_x() translate([3, 0.6, 0]) rotate([0, 0, 18]) translate([-3, 0, 0]) plate(...)
 const wx = (pts) => pts.map(([x, z]) => [(x + 2) / 0.866, z]);
 const NEAR_F = wx([[0, 18.7], [0.7, 16.5], [2.2, 14.3], [5.4, 13.8], [8, 14], [9.3, 16.7], [10.5, 16.7], [11.4, 15],
@@ -31,11 +31,18 @@ const NEAR_F = wx([[0, 18.7], [0.7, 16.5], [2.2, 14.3], [5.4, 13.8], [8, 14], [9
   [14.2, 5], [11.4, 6.7], [10, 6.7], [10.5, 3.4], [8.2, 4.1], [6.7, 5], [6, 5.9], [4.4, 8.9], [2.4, 9.9], [1.6, 12.1],
   [0.4, 13.9], [0, 16.3]]);
 const NEAR_C = wx([[0, 23], [3, 24.4], [6.5, 21.5], [10.5, 17], [8, 15.6], [6, 17.2], [5.8, 14], [4.4, 15.4], [1.8, 15.4], [0, 18]]);
+// the feathered layers (polish 2026-12-10) in the wing's frame: [root [x, z], tip [x, z], half-width, y]
+const PRIM = [[[12.6, 16.8], [19.8, 12.8], 1.9, 0.75], [[11.6, 15.8], [20.8, 9.2], 2.1, 0.5], [[10.6, 15.2], [21, 5.4], 2.2, 0.25],
+  [[9.6, 14.8], [17.6, 3.6], 2.2, 0], [[8.4, 14.8], [13.2, 2.9], 2.1, -0.25], [[6.8, 15.2], [9, 4.4], 1.9, -0.5],
+  [[5, 15.8], [5, 8.2], 1.6, -0.75]];
+const COV = [[[13.4, 19], [16.8, 13.4], 1.8], [[11.2, 17.8], [13.4, 11.6], 1.9], [[8.8, 17], [9.8, 10.8], 1.9], [[6.4, 17.2], [6.4, 11.6], 1.8],
+  [[4.2, 17.6], [3.8, 12.8], 1.5]];
+const BLADES = [...PRIM, ...COV.map(([b, t, w]) => [b, t, w, -1.05])].map(([b, t, w, y]) => limb([b[0], y, b[1]], [t[0], y, t[1]], w, 0.4));
 const SWEEP = (18 * Math.PI) / 180;
 const wingAt = (sx) => (c) => {
   const x = sx * c[0] - 3, y = c[1] - 0.6;
   const q = [x * Math.cos(SWEEP) + y * Math.sin(SWEEP) + 3, -x * Math.sin(SWEEP) + y * Math.cos(SWEEP), c[2]];
-  return Math.min(plateD(q, NEAR_F, 2.1), plateD(q, NEAR_C, 2.8));
+  return Math.min(plateD(q, NEAR_F, 2.1), plateD(q, NEAR_C, 2.8), ...BLADES.map((t) => t(q)));
 };
 
 const joints = [
