@@ -15740,7 +15740,7 @@
         "aspect": 1,
         "bodyV": 0.8555,
         "pixelScale": 1.006857,
-        "source": "front/necrion(front).png"
+        "source": "front/necrion(front).webp"
       },
       "back": {
         "atlas": "a-055",
@@ -15760,11 +15760,373 @@
         "aspect": 1,
         "bodyV": 0.8604,
         "pixelScale": 1.006857,
-        "source": "back/necrion(back).png"
+        "source": "back/necrion(back).webp"
       },
       "sizeScale": 1.5,
       "home": "a-055",
-      "thumb": "thumbs/necrion_front.webp"
+      "thumb": "thumbs/necrion_front.webp",
+      "anim": {
+        "front": {
+          "atlas": "anim-necrion-front",
+          "frames": [
+            [
+              0,
+              0.75,
+              0.16666666666666666,
+              1
+            ],
+            [
+              0.16666666666666666,
+              0.75,
+              0.3333333333333333,
+              1
+            ],
+            [
+              0.3333333333333333,
+              0.75,
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              0.75,
+              0.6666666666666666,
+              1
+            ],
+            [
+              0.6666666666666666,
+              0.75,
+              0.8333333333333334,
+              1
+            ],
+            [
+              0.8333333333333334,
+              0.75,
+              1,
+              1
+            ],
+            [
+              0,
+              0.5,
+              0.16666666666666666,
+              0.75
+            ],
+            [
+              0.16666666666666666,
+              0.5,
+              0.3333333333333333,
+              0.75
+            ],
+            [
+              0.3333333333333333,
+              0.5,
+              0.5,
+              0.75
+            ],
+            [
+              0.5,
+              0.5,
+              0.6666666666666666,
+              0.75
+            ],
+            [
+              0.6666666666666666,
+              0.5,
+              0.8333333333333334,
+              0.75
+            ],
+            [
+              0.8333333333333334,
+              0.5,
+              1,
+              0.75
+            ],
+            [
+              0,
+              0.25,
+              0.16666666666666666,
+              0.5
+            ],
+            [
+              0.16666666666666666,
+              0.25,
+              0.3333333333333333,
+              0.5
+            ],
+            [
+              0.3333333333333333,
+              0.25,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              0.25,
+              0.6666666666666666,
+              0.5
+            ],
+            [
+              0.6666666666666666,
+              0.25,
+              0.8333333333333334,
+              0.5
+            ],
+            [
+              0.8333333333333334,
+              0.25,
+              1,
+              0.5
+            ],
+            [
+              0,
+              0,
+              0.16666666666666666,
+              0.25
+            ],
+            [
+              0.16666666666666666,
+              0,
+              0.3333333333333333,
+              0.25
+            ],
+            [
+              0.3333333333333333,
+              0,
+              0.5,
+              0.25
+            ],
+            [
+              0.5,
+              0,
+              0.6666666666666666,
+              0.25
+            ],
+            [
+              0.6666666666666666,
+              0,
+              0.8333333333333334,
+              0.25
+            ],
+            [
+              0.8333333333333334,
+              0,
+              1,
+              0.25
+            ]
+          ],
+          "delays": [
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125
+          ],
+          "staticFrame": 0,
+          "footV": 0.08,
+          "aspect": 1,
+          "pixelScale": 0.503429,
+          "source": "front/necrion(front).webp"
+        },
+        "back": {
+          "atlas": "anim-necrion-back",
+          "frames": [
+            [
+              0,
+              0.75,
+              0.16666666666666666,
+              1
+            ],
+            [
+              0.16666666666666666,
+              0.75,
+              0.3333333333333333,
+              1
+            ],
+            [
+              0.3333333333333333,
+              0.75,
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              0.75,
+              0.6666666666666666,
+              1
+            ],
+            [
+              0.6666666666666666,
+              0.75,
+              0.8333333333333334,
+              1
+            ],
+            [
+              0.8333333333333334,
+              0.75,
+              1,
+              1
+            ],
+            [
+              0,
+              0.5,
+              0.16666666666666666,
+              0.75
+            ],
+            [
+              0.16666666666666666,
+              0.5,
+              0.3333333333333333,
+              0.75
+            ],
+            [
+              0.3333333333333333,
+              0.5,
+              0.5,
+              0.75
+            ],
+            [
+              0.5,
+              0.5,
+              0.6666666666666666,
+              0.75
+            ],
+            [
+              0.6666666666666666,
+              0.5,
+              0.8333333333333334,
+              0.75
+            ],
+            [
+              0.8333333333333334,
+              0.5,
+              1,
+              0.75
+            ],
+            [
+              0,
+              0.25,
+              0.16666666666666666,
+              0.5
+            ],
+            [
+              0.16666666666666666,
+              0.25,
+              0.3333333333333333,
+              0.5
+            ],
+            [
+              0.3333333333333333,
+              0.25,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              0.25,
+              0.6666666666666666,
+              0.5
+            ],
+            [
+              0.6666666666666666,
+              0.25,
+              0.8333333333333334,
+              0.5
+            ],
+            [
+              0.8333333333333334,
+              0.25,
+              1,
+              0.5
+            ],
+            [
+              0,
+              0,
+              0.16666666666666666,
+              0.25
+            ],
+            [
+              0.16666666666666666,
+              0,
+              0.3333333333333333,
+              0.25
+            ],
+            [
+              0.3333333333333333,
+              0,
+              0.5,
+              0.25
+            ],
+            [
+              0.5,
+              0,
+              0.6666666666666666,
+              0.25
+            ],
+            [
+              0.6666666666666666,
+              0,
+              0.8333333333333334,
+              0.25
+            ],
+            [
+              0.8333333333333334,
+              0,
+              1,
+              0.25
+            ]
+          ],
+          "delays": [
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125
+          ],
+          "staticFrame": 0,
+          "footV": 0.08,
+          "aspect": 1,
+          "pixelScale": 0.503429,
+          "source": "back/necrion(back).webp"
+        }
+      }
     },
     "necrogeist": {
       "front": {
@@ -21109,7 +21471,7 @@
         "aspect": 1,
         "bodyV": 0.7656,
         "pixelScale": 1.024419,
-        "source": "front/titanox(front).png"
+        "source": "front/titanox(front).webp"
       },
       "back": {
         "atlas": "a-045",
@@ -21129,11 +21491,373 @@
         "aspect": 1,
         "bodyV": 0.8447,
         "pixelScale": 1.061446,
-        "source": "back/titanox(back).png"
+        "source": "back/titanox(back).webp"
       },
       "sizeScale": 1.55,
       "home": "a-045",
-      "thumb": "thumbs/titanox_front.webp"
+      "thumb": "thumbs/titanox_front.webp",
+      "anim": {
+        "front": {
+          "atlas": "anim-titanox-front",
+          "frames": [
+            [
+              0,
+              0.75,
+              0.16666666666666666,
+              1
+            ],
+            [
+              0.16666666666666666,
+              0.75,
+              0.3333333333333333,
+              1
+            ],
+            [
+              0.3333333333333333,
+              0.75,
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              0.75,
+              0.6666666666666666,
+              1
+            ],
+            [
+              0.6666666666666666,
+              0.75,
+              0.8333333333333334,
+              1
+            ],
+            [
+              0.8333333333333334,
+              0.75,
+              1,
+              1
+            ],
+            [
+              0,
+              0.5,
+              0.16666666666666666,
+              0.75
+            ],
+            [
+              0.16666666666666666,
+              0.5,
+              0.3333333333333333,
+              0.75
+            ],
+            [
+              0.3333333333333333,
+              0.5,
+              0.5,
+              0.75
+            ],
+            [
+              0.5,
+              0.5,
+              0.6666666666666666,
+              0.75
+            ],
+            [
+              0.6666666666666666,
+              0.5,
+              0.8333333333333334,
+              0.75
+            ],
+            [
+              0.8333333333333334,
+              0.5,
+              1,
+              0.75
+            ],
+            [
+              0,
+              0.25,
+              0.16666666666666666,
+              0.5
+            ],
+            [
+              0.16666666666666666,
+              0.25,
+              0.3333333333333333,
+              0.5
+            ],
+            [
+              0.3333333333333333,
+              0.25,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              0.25,
+              0.6666666666666666,
+              0.5
+            ],
+            [
+              0.6666666666666666,
+              0.25,
+              0.8333333333333334,
+              0.5
+            ],
+            [
+              0.8333333333333334,
+              0.25,
+              1,
+              0.5
+            ],
+            [
+              0,
+              0,
+              0.16666666666666666,
+              0.25
+            ],
+            [
+              0.16666666666666666,
+              0,
+              0.3333333333333333,
+              0.25
+            ],
+            [
+              0.3333333333333333,
+              0,
+              0.5,
+              0.25
+            ],
+            [
+              0.5,
+              0,
+              0.6666666666666666,
+              0.25
+            ],
+            [
+              0.6666666666666666,
+              0,
+              0.8333333333333334,
+              0.25
+            ],
+            [
+              0.8333333333333334,
+              0,
+              1,
+              0.25
+            ]
+          ],
+          "delays": [
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125
+          ],
+          "staticFrame": 0,
+          "footV": 0.08,
+          "aspect": 1,
+          "pixelScale": 0.512209,
+          "source": "front/titanox(front).webp"
+        },
+        "back": {
+          "atlas": "anim-titanox-back",
+          "frames": [
+            [
+              0,
+              0.75,
+              0.16666666666666666,
+              1
+            ],
+            [
+              0.16666666666666666,
+              0.75,
+              0.3333333333333333,
+              1
+            ],
+            [
+              0.3333333333333333,
+              0.75,
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              0.75,
+              0.6666666666666666,
+              1
+            ],
+            [
+              0.6666666666666666,
+              0.75,
+              0.8333333333333334,
+              1
+            ],
+            [
+              0.8333333333333334,
+              0.75,
+              1,
+              1
+            ],
+            [
+              0,
+              0.5,
+              0.16666666666666666,
+              0.75
+            ],
+            [
+              0.16666666666666666,
+              0.5,
+              0.3333333333333333,
+              0.75
+            ],
+            [
+              0.3333333333333333,
+              0.5,
+              0.5,
+              0.75
+            ],
+            [
+              0.5,
+              0.5,
+              0.6666666666666666,
+              0.75
+            ],
+            [
+              0.6666666666666666,
+              0.5,
+              0.8333333333333334,
+              0.75
+            ],
+            [
+              0.8333333333333334,
+              0.5,
+              1,
+              0.75
+            ],
+            [
+              0,
+              0.25,
+              0.16666666666666666,
+              0.5
+            ],
+            [
+              0.16666666666666666,
+              0.25,
+              0.3333333333333333,
+              0.5
+            ],
+            [
+              0.3333333333333333,
+              0.25,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              0.25,
+              0.6666666666666666,
+              0.5
+            ],
+            [
+              0.6666666666666666,
+              0.25,
+              0.8333333333333334,
+              0.5
+            ],
+            [
+              0.8333333333333334,
+              0.25,
+              1,
+              0.5
+            ],
+            [
+              0,
+              0,
+              0.16666666666666666,
+              0.25
+            ],
+            [
+              0.16666666666666666,
+              0,
+              0.3333333333333333,
+              0.25
+            ],
+            [
+              0.3333333333333333,
+              0,
+              0.5,
+              0.25
+            ],
+            [
+              0.5,
+              0,
+              0.6666666666666666,
+              0.25
+            ],
+            [
+              0.6666666666666666,
+              0,
+              0.8333333333333334,
+              0.25
+            ],
+            [
+              0.8333333333333334,
+              0,
+              1,
+              0.25
+            ]
+          ],
+          "delays": [
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125
+          ],
+          "staticFrame": 0,
+          "footV": 0.08,
+          "aspect": 1,
+          "pixelScale": 0.530723,
+          "source": "back/titanox(back).webp"
+        }
+      }
     },
     "tombdune": {
       "front": {
@@ -22146,7 +22870,7 @@
         "aspect": 1,
         "bodyV": 0.8604,
         "pixelScale": 1.07439,
-        "source": "front/vespera(front).png"
+        "source": "front/vespera(front).webp"
       },
       "back": {
         "atlas": "a-027",
@@ -22166,11 +22890,373 @@
         "aspect": 1,
         "bodyV": 0.8242,
         "pixelScale": 1.04881,
-        "source": "back/vespera(back).png"
+        "source": "back/vespera(back).webp"
       },
       "sizeScale": 1.35,
       "home": "a-027",
-      "thumb": "thumbs/vespera_front.webp"
+      "thumb": "thumbs/vespera_front.webp",
+      "anim": {
+        "front": {
+          "atlas": "anim-vespera-front",
+          "frames": [
+            [
+              0,
+              0.75,
+              0.16666666666666666,
+              1
+            ],
+            [
+              0.16666666666666666,
+              0.75,
+              0.3333333333333333,
+              1
+            ],
+            [
+              0.3333333333333333,
+              0.75,
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              0.75,
+              0.6666666666666666,
+              1
+            ],
+            [
+              0.6666666666666666,
+              0.75,
+              0.8333333333333334,
+              1
+            ],
+            [
+              0.8333333333333334,
+              0.75,
+              1,
+              1
+            ],
+            [
+              0,
+              0.5,
+              0.16666666666666666,
+              0.75
+            ],
+            [
+              0.16666666666666666,
+              0.5,
+              0.3333333333333333,
+              0.75
+            ],
+            [
+              0.3333333333333333,
+              0.5,
+              0.5,
+              0.75
+            ],
+            [
+              0.5,
+              0.5,
+              0.6666666666666666,
+              0.75
+            ],
+            [
+              0.6666666666666666,
+              0.5,
+              0.8333333333333334,
+              0.75
+            ],
+            [
+              0.8333333333333334,
+              0.5,
+              1,
+              0.75
+            ],
+            [
+              0,
+              0.25,
+              0.16666666666666666,
+              0.5
+            ],
+            [
+              0.16666666666666666,
+              0.25,
+              0.3333333333333333,
+              0.5
+            ],
+            [
+              0.3333333333333333,
+              0.25,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              0.25,
+              0.6666666666666666,
+              0.5
+            ],
+            [
+              0.6666666666666666,
+              0.25,
+              0.8333333333333334,
+              0.5
+            ],
+            [
+              0.8333333333333334,
+              0.25,
+              1,
+              0.5
+            ],
+            [
+              0,
+              0,
+              0.16666666666666666,
+              0.25
+            ],
+            [
+              0.16666666666666666,
+              0,
+              0.3333333333333333,
+              0.25
+            ],
+            [
+              0.3333333333333333,
+              0,
+              0.5,
+              0.25
+            ],
+            [
+              0.5,
+              0,
+              0.6666666666666666,
+              0.25
+            ],
+            [
+              0.6666666666666666,
+              0,
+              0.8333333333333334,
+              0.25
+            ],
+            [
+              0.8333333333333334,
+              0,
+              1,
+              0.25
+            ]
+          ],
+          "delays": [
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125
+          ],
+          "staticFrame": 0,
+          "footV": 0.08,
+          "aspect": 1,
+          "pixelScale": 0.537195,
+          "source": "front/vespera(front).webp"
+        },
+        "back": {
+          "atlas": "anim-vespera-back",
+          "frames": [
+            [
+              0,
+              0.75,
+              0.16666666666666666,
+              1
+            ],
+            [
+              0.16666666666666666,
+              0.75,
+              0.3333333333333333,
+              1
+            ],
+            [
+              0.3333333333333333,
+              0.75,
+              0.5,
+              1
+            ],
+            [
+              0.5,
+              0.75,
+              0.6666666666666666,
+              1
+            ],
+            [
+              0.6666666666666666,
+              0.75,
+              0.8333333333333334,
+              1
+            ],
+            [
+              0.8333333333333334,
+              0.75,
+              1,
+              1
+            ],
+            [
+              0,
+              0.5,
+              0.16666666666666666,
+              0.75
+            ],
+            [
+              0.16666666666666666,
+              0.5,
+              0.3333333333333333,
+              0.75
+            ],
+            [
+              0.3333333333333333,
+              0.5,
+              0.5,
+              0.75
+            ],
+            [
+              0.5,
+              0.5,
+              0.6666666666666666,
+              0.75
+            ],
+            [
+              0.6666666666666666,
+              0.5,
+              0.8333333333333334,
+              0.75
+            ],
+            [
+              0.8333333333333334,
+              0.5,
+              1,
+              0.75
+            ],
+            [
+              0,
+              0.25,
+              0.16666666666666666,
+              0.5
+            ],
+            [
+              0.16666666666666666,
+              0.25,
+              0.3333333333333333,
+              0.5
+            ],
+            [
+              0.3333333333333333,
+              0.25,
+              0.5,
+              0.5
+            ],
+            [
+              0.5,
+              0.25,
+              0.6666666666666666,
+              0.5
+            ],
+            [
+              0.6666666666666666,
+              0.25,
+              0.8333333333333334,
+              0.5
+            ],
+            [
+              0.8333333333333334,
+              0.25,
+              1,
+              0.5
+            ],
+            [
+              0,
+              0,
+              0.16666666666666666,
+              0.25
+            ],
+            [
+              0.16666666666666666,
+              0,
+              0.3333333333333333,
+              0.25
+            ],
+            [
+              0.3333333333333333,
+              0,
+              0.5,
+              0.25
+            ],
+            [
+              0.5,
+              0,
+              0.6666666666666666,
+              0.25
+            ],
+            [
+              0.6666666666666666,
+              0,
+              0.8333333333333334,
+              0.25
+            ],
+            [
+              0.8333333333333334,
+              0,
+              1,
+              0.25
+            ]
+          ],
+          "delays": [
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125,
+            125
+          ],
+          "staticFrame": 0,
+          "footV": 0.08,
+          "aspect": 1,
+          "pixelScale": 0.524405,
+          "source": "back/vespera(back).webp"
+        }
+      }
     },
     "voidraith": {
       "front": {
@@ -23837,7 +24923,7 @@
       }
     }
   },
-  "totalBytes": 56515659,
+  "totalBytes": 56515665,
   "animAtlases": [
     {
       "id": "anim-abysspark_tenjin-back",
@@ -23866,8 +24952,8 @@
           "anim/abysspark_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 501032
+        "quality": 80,
+        "bytes": 321194
       },
       "emissive": {
         "url": "anim/abysspark_tenjin-back.emissive.webp",
@@ -23909,8 +24995,8 @@
           "anim/abysspark_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 477756
+        "quality": 80,
+        "bytes": 307092
       },
       "emissive": {
         "url": "anim/abysspark_tenjin-front.emissive.webp",
@@ -23952,8 +25038,8 @@
           "anim/acier_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 297096
+        "quality": 80,
+        "bytes": 175598
       },
       "emissive": {
         "url": "anim/acier_majin-back.emissive.webp",
@@ -23995,8 +25081,8 @@
           "anim/acier_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 311782
+        "quality": 80,
+        "bytes": 183418
       },
       "emissive": {
         "url": "anim/acier_majin-front.emissive.webp",
@@ -24038,8 +25124,8 @@
           "anim/astaroth-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 177738
+        "quality": 80,
+        "bytes": 108132
       },
       "emissive": {
         "url": "anim/astaroth-back.emissive.webp",
@@ -24081,8 +25167,8 @@
           "anim/astaroth-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 330340
+        "quality": 80,
+        "bytes": 185818
       },
       "emissive": {
         "url": "anim/astaroth-front.emissive.webp",
@@ -24124,8 +25210,8 @@
           "anim/badlander_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 378584
+        "quality": 80,
+        "bytes": 198942
       },
       "emissive": {
         "url": "anim/badlander_majin-back.emissive.webp",
@@ -24167,8 +25253,8 @@
           "anim/badlander_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 389532
+        "quality": 80,
+        "bytes": 213610
       },
       "emissive": {
         "url": "anim/badlander_majin-front.emissive.webp",
@@ -24210,8 +25296,8 @@
           "anim/bankaiser-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 432112
+        "quality": 80,
+        "bytes": 239782
       },
       "emissive": {
         "url": "anim/bankaiser-back.emissive.webp",
@@ -24253,8 +25339,8 @@
           "anim/bankaiser-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 454964
+        "quality": 80,
+        "bytes": 252922
       },
       "emissive": {
         "url": "anim/bankaiser-front.emissive.webp",
@@ -24296,8 +25382,8 @@
           "anim/clementar_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 379278
+        "quality": 80,
+        "bytes": 208588
       },
       "emissive": {
         "url": "anim/clementar_majin-back.emissive.webp",
@@ -24339,8 +25425,8 @@
           "anim/clementar_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 389052
+        "quality": 80,
+        "bytes": 214700
       },
       "emissive": {
         "url": "anim/clementar_majin-front.emissive.webp",
@@ -24382,8 +25468,8 @@
           "anim/gemknight_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 286828
+        "quality": 80,
+        "bytes": 169816
       },
       "emissive": {
         "url": "anim/gemknight_tenjin-back.emissive.webp",
@@ -24425,8 +25511,8 @@
           "anim/gemknight_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 394294
+        "quality": 80,
+        "bytes": 243310
       },
       "emissive": {
         "url": "anim/gemknight_tenjin-front.emissive.webp",
@@ -24468,8 +25554,8 @@
           "anim/glimmereen_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 286436
+        "quality": 80,
+        "bytes": 175108
       },
       "emissive": {
         "url": "anim/glimmereen_tenjin-back.emissive.webp",
@@ -24511,8 +25597,8 @@
           "anim/glimmereen_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 324066
+        "quality": 80,
+        "bytes": 199510
       },
       "emissive": {
         "url": "anim/glimmereen_tenjin-front.emissive.webp",
@@ -24554,8 +25640,8 @@
           "anim/hyoryu_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 552954
+        "quality": 80,
+        "bytes": 344878
       },
       "emissive": {
         "url": "anim/hyoryu_majin-back.emissive.webp",
@@ -24597,8 +25683,8 @@
           "anim/hyoryu_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 547372
+        "quality": 80,
+        "bytes": 342050
       },
       "emissive": {
         "url": "anim/hyoryu_majin-front.emissive.webp",
@@ -24640,8 +25726,8 @@
           "anim/infernomorel_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 265972
+        "quality": 80,
+        "bytes": 142502
       },
       "emissive": {
         "url": "anim/infernomorel_majin-back.emissive.webp",
@@ -24683,8 +25769,8 @@
           "anim/infernomorel_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 285420
+        "quality": 80,
+        "bytes": 155068
       },
       "emissive": {
         "url": "anim/infernomorel_majin-front.emissive.webp",
@@ -24726,8 +25812,8 @@
           "anim/kelvyre-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 449728
+        "quality": 80,
+        "bytes": 243024
       },
       "emissive": {
         "url": "anim/kelvyre-back.emissive.webp",
@@ -24769,8 +25855,8 @@
           "anim/kelvyre-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 459544
+        "quality": 80,
+        "bytes": 247718
       },
       "emissive": {
         "url": "anim/kelvyre-front.emissive.webp",
@@ -24812,8 +25898,8 @@
           "anim/kykaiser_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 343360
+        "quality": 80,
+        "bytes": 200794
       },
       "emissive": {
         "url": "anim/kykaiser_tenjin-back.emissive.webp",
@@ -24855,8 +25941,8 @@
           "anim/kykaiser_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 376512
+        "quality": 80,
+        "bytes": 222904
       },
       "emissive": {
         "url": "anim/kykaiser_tenjin-front.emissive.webp",
@@ -24898,8 +25984,8 @@
           "anim/lawlander_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 373786
+        "quality": 80,
+        "bytes": 209570
       },
       "emissive": {
         "url": "anim/lawlander_tenjin-back.emissive.webp",
@@ -24941,8 +26027,8 @@
           "anim/lawlander_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 415742
+        "quality": 80,
+        "bytes": 245308
       },
       "emissive": {
         "url": "anim/lawlander_tenjin-front.emissive.webp",
@@ -24984,8 +26070,8 @@
           "anim/lumyth-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 303254
+        "quality": 80,
+        "bytes": 175212
       },
       "emissive": {
         "url": "anim/lumyth-back.emissive.webp",
@@ -25027,8 +26113,8 @@
           "anim/lumyth-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 294670
+        "quality": 80,
+        "bytes": 172032
       },
       "emissive": {
         "url": "anim/lumyth-front.emissive.webp",
@@ -25040,6 +26126,92 @@
         "codec": "webp-lossless",
         "quality": null,
         "bytes": 4188
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "anim-necrion-back",
+      "species": "necrion",
+      "side": "back",
+      "width": 3072,
+      "height": 2048,
+      "cell": 512,
+      "slots": 24,
+      "albedo": {
+        "url": "anim/necrion-back.albedo.webp",
+        "mips": [
+          "anim/necrion-back.albedo.m1.webp",
+          "anim/necrion-back.albedo.m2.webp",
+          "anim/necrion-back.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 1211324
+      },
+      "normal": {
+        "url": "anim/necrion-back.normal.webp",
+        "mips": [
+          "anim/necrion-back.normal.m1.webp",
+          "anim/necrion-back.normal.m2.webp",
+          "anim/necrion-back.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 299984
+      },
+      "emissive": {
+        "url": "anim/necrion-back.emissive.webp",
+        "mips": [
+          "anim/necrion-back.emissive.m1.webp",
+          "anim/necrion-back.emissive.m2.webp",
+          "anim/necrion-back.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 16090
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "anim-necrion-front",
+      "species": "necrion",
+      "side": "front",
+      "width": 3072,
+      "height": 2048,
+      "cell": 512,
+      "slots": 24,
+      "albedo": {
+        "url": "anim/necrion-front.albedo.webp",
+        "mips": [
+          "anim/necrion-front.albedo.m1.webp",
+          "anim/necrion-front.albedo.m2.webp",
+          "anim/necrion-front.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 1296522
+      },
+      "normal": {
+        "url": "anim/necrion-front.normal.webp",
+        "mips": [
+          "anim/necrion-front.normal.m1.webp",
+          "anim/necrion-front.normal.m2.webp",
+          "anim/necrion-front.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 315748
+      },
+      "emissive": {
+        "url": "anim/necrion-front.emissive.webp",
+        "mips": [
+          "anim/necrion-front.emissive.m1.webp",
+          "anim/necrion-front.emissive.m2.webp",
+          "anim/necrion-front.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 18210
       },
       "normalScale": 0.5
     },
@@ -25070,8 +26242,8 @@
           "anim/necrogeist_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 268856
+        "quality": 80,
+        "bytes": 158846
       },
       "emissive": {
         "url": "anim/necrogeist_majin-back.emissive.webp",
@@ -25113,8 +26285,8 @@
           "anim/necrogeist_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 261102
+        "quality": 80,
+        "bytes": 156992
       },
       "emissive": {
         "url": "anim/necrogeist_majin-front.emissive.webp",
@@ -25156,8 +26328,8 @@
           "anim/noxmyth-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 237260
+        "quality": 80,
+        "bytes": 138818
       },
       "emissive": {
         "url": "anim/noxmyth-back.emissive.webp",
@@ -25199,8 +26371,8 @@
           "anim/noxmyth-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 266682
+        "quality": 80,
+        "bytes": 154566
       },
       "emissive": {
         "url": "anim/noxmyth-front.emissive.webp",
@@ -25242,8 +26414,8 @@
           "anim/raidori_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 352854
+        "quality": 80,
+        "bytes": 217672
       },
       "emissive": {
         "url": "anim/raidori_tenjin-back.emissive.webp",
@@ -25285,8 +26457,8 @@
           "anim/raidori_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 357552
+        "quality": 80,
+        "bytes": 218118
       },
       "emissive": {
         "url": "anim/raidori_tenjin-front.emissive.webp",
@@ -25328,8 +26500,8 @@
           "anim/raikitsune-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 372556
+        "quality": 80,
+        "bytes": 202530
       },
       "emissive": {
         "url": "anim/raikitsune-back.emissive.webp",
@@ -25371,8 +26543,8 @@
           "anim/raikitsune-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 375150
+        "quality": 80,
+        "bytes": 207014
       },
       "emissive": {
         "url": "anim/raikitsune-front.emissive.webp",
@@ -25414,8 +26586,8 @@
           "anim/solpyre_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 567058
+        "quality": 80,
+        "bytes": 356088
       },
       "emissive": {
         "url": "anim/solpyre_tenjin-back.emissive.webp",
@@ -25457,8 +26629,8 @@
           "anim/solpyre_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 559398
+        "quality": 80,
+        "bytes": 355102
       },
       "emissive": {
         "url": "anim/solpyre_tenjin-front.emissive.webp",
@@ -25500,8 +26672,8 @@
           "anim/sunjaw-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 399528
+        "quality": 80,
+        "bytes": 226444
       },
       "emissive": {
         "url": "anim/sunjaw-back.emissive.webp",
@@ -25543,8 +26715,8 @@
           "anim/sunjaw-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 439106
+        "quality": 80,
+        "bytes": 255750
       },
       "emissive": {
         "url": "anim/sunjaw-front.emissive.webp",
@@ -25586,8 +26758,8 @@
           "anim/thornback_tenjin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 472376
+        "quality": 80,
+        "bytes": 290152
       },
       "emissive": {
         "url": "anim/thornback_tenjin-back.emissive.webp",
@@ -25629,8 +26801,8 @@
           "anim/thornback_tenjin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 483804
+        "quality": 80,
+        "bytes": 293630
       },
       "emissive": {
         "url": "anim/thornback_tenjin-front.emissive.webp",
@@ -25642,6 +26814,92 @@
         "codec": "webp-lossless",
         "quality": null,
         "bytes": 48588
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "anim-titanox-back",
+      "species": "titanox",
+      "side": "back",
+      "width": 3072,
+      "height": 2048,
+      "cell": 512,
+      "slots": 24,
+      "albedo": {
+        "url": "anim/titanox-back.albedo.webp",
+        "mips": [
+          "anim/titanox-back.albedo.m1.webp",
+          "anim/titanox-back.albedo.m2.webp",
+          "anim/titanox-back.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 942168
+      },
+      "normal": {
+        "url": "anim/titanox-back.normal.webp",
+        "mips": [
+          "anim/titanox-back.normal.m1.webp",
+          "anim/titanox-back.normal.m2.webp",
+          "anim/titanox-back.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 202926
+      },
+      "emissive": {
+        "url": "anim/titanox-back.emissive.webp",
+        "mips": [
+          "anim/titanox-back.emissive.m1.webp",
+          "anim/titanox-back.emissive.m2.webp",
+          "anim/titanox-back.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 20642
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "anim-titanox-front",
+      "species": "titanox",
+      "side": "front",
+      "width": 3072,
+      "height": 2048,
+      "cell": 512,
+      "slots": 24,
+      "albedo": {
+        "url": "anim/titanox-front.albedo.webp",
+        "mips": [
+          "anim/titanox-front.albedo.m1.webp",
+          "anim/titanox-front.albedo.m2.webp",
+          "anim/titanox-front.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 1015404
+      },
+      "normal": {
+        "url": "anim/titanox-front.normal.webp",
+        "mips": [
+          "anim/titanox-front.normal.m1.webp",
+          "anim/titanox-front.normal.m2.webp",
+          "anim/titanox-front.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 217798
+      },
+      "emissive": {
+        "url": "anim/titanox-front.emissive.webp",
+        "mips": [
+          "anim/titanox-front.emissive.m1.webp",
+          "anim/titanox-front.emissive.m2.webp",
+          "anim/titanox-front.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 25698
       },
       "normalScale": 0.5
     },
@@ -25672,8 +26930,8 @@
           "anim/toxshade_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 390462
+        "quality": 80,
+        "bytes": 213006
       },
       "emissive": {
         "url": "anim/toxshade_majin-back.emissive.webp",
@@ -25715,8 +26973,8 @@
           "anim/toxshade_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 431312
+        "quality": 80,
+        "bytes": 231088
       },
       "emissive": {
         "url": "anim/toxshade_majin-front.emissive.webp",
@@ -25728,6 +26986,92 @@
         "codec": "webp-lossless",
         "quality": null,
         "bytes": 11728
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "anim-vespera-back",
+      "species": "vespera",
+      "side": "back",
+      "width": 3072,
+      "height": 2048,
+      "cell": 512,
+      "slots": 24,
+      "albedo": {
+        "url": "anim/vespera-back.albedo.webp",
+        "mips": [
+          "anim/vespera-back.albedo.m1.webp",
+          "anim/vespera-back.albedo.m2.webp",
+          "anim/vespera-back.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 791256
+      },
+      "normal": {
+        "url": "anim/vespera-back.normal.webp",
+        "mips": [
+          "anim/vespera-back.normal.m1.webp",
+          "anim/vespera-back.normal.m2.webp",
+          "anim/vespera-back.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 191728
+      },
+      "emissive": {
+        "url": "anim/vespera-back.emissive.webp",
+        "mips": [
+          "anim/vespera-back.emissive.m1.webp",
+          "anim/vespera-back.emissive.m2.webp",
+          "anim/vespera-back.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 39642
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "anim-vespera-front",
+      "species": "vespera",
+      "side": "front",
+      "width": 3072,
+      "height": 2048,
+      "cell": 512,
+      "slots": 24,
+      "albedo": {
+        "url": "anim/vespera-front.albedo.webp",
+        "mips": [
+          "anim/vespera-front.albedo.m1.webp",
+          "anim/vespera-front.albedo.m2.webp",
+          "anim/vespera-front.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 868366
+      },
+      "normal": {
+        "url": "anim/vespera-front.normal.webp",
+        "mips": [
+          "anim/vespera-front.normal.m1.webp",
+          "anim/vespera-front.normal.m2.webp",
+          "anim/vespera-front.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 80,
+        "bytes": 207702
+      },
+      "emissive": {
+        "url": "anim/vespera-front.emissive.webp",
+        "mips": [
+          "anim/vespera-front.emissive.m1.webp",
+          "anim/vespera-front.emissive.m2.webp",
+          "anim/vespera-front.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 45276
       },
       "normalScale": 0.5
     },
@@ -25758,8 +27102,8 @@
           "anim/voidraxis-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 272612
+        "quality": 80,
+        "bytes": 154000
       },
       "emissive": {
         "url": "anim/voidraxis-back.emissive.webp",
@@ -25801,8 +27145,8 @@
           "anim/voidraxis-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 332520
+        "quality": 80,
+        "bytes": 180192
       },
       "emissive": {
         "url": "anim/voidraxis-front.emissive.webp",
@@ -25844,8 +27188,8 @@
           "anim/zenryu-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 388696
+        "quality": 80,
+        "bytes": 230144
       },
       "emissive": {
         "url": "anim/zenryu-back.emissive.webp",
@@ -25887,8 +27231,8 @@
           "anim/zenryu-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 382766
+        "quality": 80,
+        "bytes": 219360
       },
       "emissive": {
         "url": "anim/zenryu-front.emissive.webp",
@@ -25930,8 +27274,8 @@
           "anim/zenryu_majin-back.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 321674
+        "quality": 80,
+        "bytes": 188954
       },
       "emissive": {
         "url": "anim/zenryu_majin-back.emissive.webp",
@@ -25973,8 +27317,8 @@
           "anim/zenryu_majin-front.normal.m3.webp"
         ],
         "codec": "webp-lossy",
-        "quality": 92,
-        "bytes": 381282
+        "quality": 80,
+        "bytes": 225468
       },
       "emissive": {
         "url": "anim/zenryu_majin-front.emissive.webp",
@@ -25990,5 +27334,5 @@
       "normalScale": 0.5
     }
   ],
-  "animTotalBytes": 74079347
+  "animTotalBytes": 74013736
 }

@@ -1,7 +1,8 @@
 # Body, Mind and Soul: the legendary trio (2026-12-10)
 
 Titanox (Fighting/Cosmic, Body), Vespera (Psychic/Cosmic, Mind), Necrion (Ghost/Cosmic, Soul): the game's official
-legendary trio, in place of the legacy Galaxion, Voltaura and Glacinid. In the game since 2026-12-10, as stills.
+legendary trio, in place of the legacy Galaxion, Voltaura and Glacinid. In the game since 2026-12-10; their battle
+sprites are 24-page idle loops rigged from these cuts (`../../PIXEL-STYLE.md`, "Animated pixel sprites at their own grid").
 Story: `.design/story-bible.md` §2.10. Numbers, moves and statics: `packages/content/IMPLEMENTATION-NOTES.md`.
 
 The art is the user's own: one 3 x 2 sheet, fronts on top, backs below, on white, 2000 x 1332 lossy WebP. The raw

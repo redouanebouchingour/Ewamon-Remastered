@@ -141,6 +141,8 @@ With soft alpha the bottom rung was 47.3 MB, over budget; the spec's 32 MB estim
 
 The pages are not the still, so `frame-select.json` shows front 15 and back 20: of the pages whose placement fits the union, the ones closest to the old stills. `a-098` re-encoded. The anim set is **74.08 MB** of 75.50 (was 74.60): the flipbooks went from 24 + 24 to 25 + 22 pages and encode smaller. It stays at q80 / q80. Static build **55.65 MB**.
 
+2026-12-10 (later): the legendary trio (`titanox`, `vespera`, `necrion`) animate. Each side is a 24-page animated lossless WebP loop (125 ms) made from its still by `.design/imagegen/pixel-tools/anim/rig_pixel.py` + `pixel_rigs.py` (a 2D bone rig on the cut art's own 184 px grid, written out 5x on a 1060 to 1070 px canvas, the room the static placement leaves; method in `.design/imagegen/PIXEL-STYLE.md`). The stills moved to `assets-src/imagegen/trio-anim/stills/`. Page 0 is the still, so `frame-select.json` shows 0 and all 109 static atlases were kept (**56.52 MB**). The anim set is **74.01 MB** (74 013 736 B, 56 sides, 1400 frames) at q80 / q80, the rung it shipped at before the old trio was retired; the trio cost 7.73 MB (Necrion 3.16, Titanox 2.42, Vespera 2.14), and the other 50 sides came out byte-identical to that build. Their dex thumbs are 1.01 MB (`dex-anim titanox vespera necrion`). The anim ceiling has 1.48 MB left.
+
 `packages/client/public/creatures/` after the 2026-10-06 build (`PIPELINE_VERSION` 6, `SPRITE_STAGE_VERSION` 4: atlases composed from the true-colour cache), with the 2026-09-25 build (`PIPELINE_VERSION` 5, composed from the palette cache) for comparison:
 
 | Item | 2026-10-06 (v6) | 2026-09-25 (v5) |

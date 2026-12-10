@@ -1,7 +1,7 @@
 {
   "total": 424,
   "actionable": 0,
-  "informational": 196,
+  "informational": 202,
   "excluded": [
     {
       "file": "back/yaschamp(back)(fighterstyle).png",
@@ -27,7 +27,7 @@
   "counts": {
     "clipped": 76,
     "coverage": 1,
-    "multiframe": 50,
+    "multiframe": 56,
     "nonsquare": 51,
     "sidemismatch": 68
   },
@@ -994,6 +994,24 @@
       "actionable": []
     },
     {
+      "species": "necrion",
+      "side": "back",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "back/necrion(back).webp",
+      "actionable": []
+    },
+    {
+      "species": "necrion",
+      "side": "front",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "front/necrion(front).webp",
+      "actionable": []
+    },
+    {
       "species": "necrogeist",
       "side": "back",
       "flags": [
@@ -1612,6 +1630,24 @@
       "actionable": []
     },
     {
+      "species": "titanox",
+      "side": "back",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "back/titanox(back).webp",
+      "actionable": []
+    },
+    {
+      "species": "titanox",
+      "side": "front",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "front/titanox(front).webp",
+      "actionable": []
+    },
+    {
       "species": "toxshade",
       "side": "back",
       "flags": [
@@ -1717,6 +1753,24 @@
         "clipped"
       ],
       "source": "front/velvetomb(front).png",
+      "actionable": []
+    },
+    {
+      "species": "vespera",
+      "side": "back",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "back/vespera(back).webp",
+      "actionable": []
+    },
+    {
+      "species": "vespera",
+      "side": "front",
+      "flags": [
+        "multiframe"
+      ],
+      "source": "front/vespera(front).webp",
       "actionable": []
     },
     {
@@ -1977,7 +2031,7 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 56515659
+        "totalBytes": 56515665
       }
     ],
     "thumbs": {
@@ -1996,5 +2050,5 @@
       }
     }
   },
-  "totalBytes": 56515659
+  "totalBytes": 56515665
 }

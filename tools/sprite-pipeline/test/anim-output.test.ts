@@ -20,7 +20,7 @@ import { REAL_OUT_DIR, REAL_QA_DIR, REPO_ROOT } from './helpers.js';
 const MANIFEST_PATH = path.join(REAL_OUT_DIR, MANIFEST_FILE);
 const manifest: SpriteManifestV2 | null = existsSync(MANIFEST_PATH) ? (JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as SpriteManifestV2) : null;
 // the legendaries / mythicals, plus the 16 Majin / Tenjin forms since 2026-11-06; galaxion, glacinid and voltaura were
-// retired on 2026-12-10, and the trio that replaced them (titanox, vespera, necrion) ships as stills until it is animated
+// retired on 2026-12-10, and the trio that replaced them (titanox, vespera, necrion) was rigged into idle loops that day
 const ANIMATED = [
   'abysspark_tenjin',
   'acier_majin',
@@ -36,6 +36,7 @@ const ANIMATED = [
   'kykaiser_tenjin',
   'lawlander_tenjin',
   'lumyth',
+  'necrion',
   'necrogeist_majin',
   'noxmyth',
   'raidori_tenjin',
@@ -43,7 +44,9 @@ const ANIMATED = [
   'solpyre_tenjin',
   'sunjaw',
   'thornback_tenjin',
+  'titanox',
   'toxshade_majin',
+  'vespera',
   'voidraxis',
   'zenryu',
   'zenryu_majin',
@@ -95,9 +98,9 @@ describe.skipIf(!manifest?.animAtlases)('anim/ flipbooks (real output)', () => {
   const atlases = new Map((m.animAtlases ?? []).map((a) => [a.id, a]));
   const report = existsSync(REPORT) ? (JSON.parse(readFileSync(REPORT, 'utf8')) as { rung: { albedo: number; normal: number }; sides: ReportSide[] }) : null;
 
-  it('the 25 animated sprites (astaroth since 2026-10-26, kelvyre and the Majin / Tenjin forms since 2026-11-06), both sides, one atlas each, 512² cells, every map with 3 pipeline mips', () => {
+  it('the 28 animated sprites (astaroth since 2026-10-26, kelvyre and the Majin / Tenjin forms since 2026-11-06, the trio of Body, Mind and Soul since 2026-12-10), both sides, one atlas each, 512² cells, every map with 3 pipeline mips', () => {
     expect(Object.keys(m.sprites).filter((id) => m.sprites[id]!.anim).sort()).toEqual(ANIMATED);
-    expect(m.animAtlases!.length).toBe(50);
+    expect(m.animAtlases!.length).toBe(56);
     for (const a of m.animAtlases!) {
       expect(a.cell).toBe(512);
       expect(Math.max(a.width, a.height)).toBeLessThanOrEqual(8192);
@@ -184,7 +187,7 @@ describe.skipIf(!manifest?.animAtlases)('anim/ flipbooks (real output)', () => {
         expect(Math.abs(sb.y1 - (st.y1 + 1) / 2 + 1), `${id}/${side} y1`).toBeLessThanOrEqual(1);
       }
     }
-    expect(worst.length).toBe(50);
+    expect(worst.length).toBe(56);
   }, 600_000);
 
   it('the anim files live under anim/ only', () => {

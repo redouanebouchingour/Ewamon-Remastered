@@ -242,3 +242,38 @@ pixels per frame against the still were the test):
 
 Measured motion (silhouette change between the two most different frames): 19 % (Lawlander) to 47 % (Acier), most
 between 25 and 39 %. Render time is about 2 minutes per side.
+
+## Animated pixel sprites at their own grid (the legendary trio)
+
+The legendary trio of Body, Mind and Soul (2026-12-10) are cut pixel art (a 184 px canvas, shipped enlarged 5x), each
+side animated with `pixel-tools/anim/rig_pixel.py` and the bone lists in `pixel-tools/anim/pixel_rigs.py`. The same idea
+as `rig_forms.py` (no AI, no API cost, 24 frames at 125 ms, frame 0 the still, so the static atlases stay
+byte-identical), but it works on the art's own pixel grid, so every output pixel is still one art pixel:
+
+    python .design/imagegen/pixel-tools/anim/rig_pixel.py <id> <front|back> <out.webp> [--labels <png>] [--preview <gif>] [--sheet <png>]
+
+It reads `assets-src/imagegen/trio-anim/stills/<side>/<id>(<side>).png` (the 920 px source) and writes the 5x frames
+on a canvas padded to the room the static placement leaves (1060 to 1070 px square), so no moving part pushes the
+pages' union past the static cell; it asserts that and frame 0.
+
+The motion: Titanox heaves (body and shoulders breathe, the fists shift on the thighs, the broken chain ends swing);
+Vespera floats while its four hands orbit in their halos and its tail waves; Necrion floats, its upper rings swing
+from their chains, the lower rings sway and the flame wisps and tail flicker.
+
+**What it adds to `rig_forms.py`:**
+
+- 8 x 8 sub-pixels per art pixel, splatted forward; an output pixel takes the majority colour of what lands on it, is
+  opaque at 40 % coverage, and the front-most bone that covers a quarter of it wins.
+- Pieces. A bone with `comp` owns one whole 8-connected component (Vespera's floating hands); one with `claim` owns
+  every opaque pixel of its box and colour class (`gold`, `cyan`, `goldrim`, `notgold`, `notcyan`); `rigid` moves it
+  as one piece. Thin chains, links and rings blended by distance sheared into noise; as rigid pieces they swing clean.
+  Necrion's upper rings and their upper chain links are one piece turning about the point where the chain is cut.
+- An underlayer. A part with `under=d` that slides over another (Titanox's fists on its thighs, Vespera's and
+  Necrion's floating pieces over the body) carries a skin up to d px deep in the colour of the nearest part behind
+  it, so nothing tears open where it moves away.
+- The still's own gaps stay open when they are slits (opaque on both sides) or nearly enclosed; other hairline tears
+  are filled. Pixels no bone may own take the label of the nearest owned pixel, and `nobox` cuts boxes out of a bone
+  (Titanox's arms stay off the thighs).
+
+Measured motion (silhouette change between the two most different frames): Titanox 28 % (front and back; a compact
+body, so the chains and pauldrons do most of the moving), Vespera 39 / 35 %, Necrion 37 / 36 %.

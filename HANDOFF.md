@@ -143,7 +143,9 @@ fail under machine load and pass alone).
   three statics (Lv 60, in the old trio's slots: the ascent cirque, the Galvan Span, the great lens) and quest q16.
   Legacy rows are retired by `.design/additions/retired.js`; the trio took dex 172 to 174, so nothing else moved.
   The old trio's league slots went to blizzraak, stellaria and hollowolf; the roamer is Raikitsune, Sunjaw, Hyoryu.
-  Saves are remapped by persist `0029_legendary_trio.sql`. Stills only and no 3D models yet (2D billboard).
+  Saves are remapped by persist `0029_legendary_trio.sql`. Their battle sprites are 24-page idle loops bone-rigged from
+  the stills (`.design/imagegen/pixel-tools/anim/rig_pixel.py`, `PIXEL-STYLE.md`); their rigged 3D models came the
+  same day (`tools/creature-models/PROGRESS.md`).
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

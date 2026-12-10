@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-10 the legendary trio animated. One entry. -->
+
+## 2026-12-10 · `40-pipelines.md` §40.1 species set, §40.1.8 sources and ladder · Titanox, Vespera and Necrion animate
+Why: the trio replaced the animated Galaxion, Voltaura and Glacinid as stills the same morning; now their six sides are 24-page idle loops like the other legendaries. Their art is cut pixel art (184 px, enlarged 5x), so a new rig, `.design/imagegen/pixel-tools/anim/rig_pixel.py` with the bone lists in `pixel_rigs.py`, moves the still's own pixels on its art grid (8 x 8 sub-pixels, rigid pieces for the chains, rings and floating hands, an underlayer under sliding parts); no AI, no API cost. Page 0 is the still, so `frame-select.json` shows 0 and the static set is byte-identical. The anim set is back at the q80 / q80 rung it shipped at until the old trio was retired: the trio cost 7.73 MB, the old trio 7.78; the other 50 sides are byte-identical to the build before the swap. Silhouette change between the two most different frames: Titanox 28 %, Vespera 39 / 35 %, Necrion 37 / 36 %.
+Evidence: sprite-pipeline `budget` (static 56.52 MB under 55 MiB, 56 multiframe sources), `anim-output` (28 animated sprites, 56 atlases); client `spriteCatalog` (the trio left the stills set), `dexAnim` (three new dex thumbs, 1.01 MB); the build log (`anim: 56 sides, 1400 frames, 74.01 MB (74013736 B), albedo q80 / normal q80`).
+Affects: `.design/imagegen/pixel-tools/anim/{rig_pixel.py,pixel_rigs.py}`, `.design/imagegen/PIXEL-STYLE.md`; `tools/sprite-pipeline/{frame-select.json,qa/*,test/*,README.md}`; `packages/client/public/{creatures,dex-anim}`; `packages/client/test/{spriteCatalog,dexAnim}`.
+
 <!-- 2026-12-10 the legendary trio of Body, Mind and Soul. One entry. -->
 
 ## 2026-12-10 · `00-spine.md` §3.10 LEGENDARY_STATICS, QUESTS, counts; `30-server-netcode.md` roaming legendary; `40-pipelines.md` §40.1 species set, multiframe; `50-verification-budget.md` statics.test row · Titanox, Vespera and Necrion replace Galaxion, Voltaura and Glacinid
