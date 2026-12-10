@@ -248,6 +248,11 @@
       "bytes": 126076,
       "rig": true
     },
+    "dondon": {
+      "url": "dondon.rig.glb",
+      "bytes": 183920,
+      "rig": true
+    },
     "dreadmaw": {
       "url": "dreadmaw.rig.glb",
       "bytes": 123812,
@@ -683,6 +688,16 @@
       "bytes": 248348,
       "rig": true
     },
+    "raikoni": {
+      "url": "raikoni.rig.glb",
+      "bytes": 225160,
+      "rig": true
+    },
+    "raikoni_majin": {
+      "url": "raikoni_majin.rig.glb",
+      "bytes": 245672,
+      "rig": true
+    },
     "rambull": {
       "url": "rambull.rig.glb",
       "bytes": 188840,
@@ -886,6 +901,11 @@
     "thundrix": {
       "url": "thundrix.rig.glb",
       "bytes": 208936,
+      "rig": true
+    },
+    "thundrum": {
+      "url": "thundrum.rig.glb",
+      "bytes": 179248,
       "rig": true
     },
     "tidalfang": {
