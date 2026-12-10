@@ -211,6 +211,13 @@
       "when": 1796903114983,
       "tag": "0029_legendary_trio",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796927421162,
+      "tag": "0030_tower_runs",
+      "breakpoints": true
     }
   ]
 }

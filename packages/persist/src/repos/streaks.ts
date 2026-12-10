@@ -5,12 +5,21 @@
  */
 import { and, asc, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import type { Tx } from '../db';
-import { players, playerStreaks } from '../schema/index';
+import { players, playerStreaks, towerRuns } from '../schema/index';
 import type { PlayerRow } from '../schema/index';
 
 export interface StreakState {
   readonly current: number;
   readonly best: number;
+}
+
+/** A battle tower run in progress (`tower_runs`, migration 0030). */
+export interface TowerRunState {
+  readonly runId: string;
+  readonly zoneId: string;
+  readonly picks: readonly string[];
+  readonly startedAt: Date;
+  readonly updatedAt: Date;
 }
 
 export interface StreakBoardRow {
@@ -56,14 +65,32 @@ export const streakRepo = {
     return row!;
   },
 
-  /** The run ended: current = 0; best kept. Returns the new state. */
+  /** The run ended: current = 0; best kept; the `tower_runs` row (if any) is deleted. Returns the new state. */
   async endRun(tx: Tx, playerId: string, now: Date): Promise<StreakState> {
+    await tx.delete(towerRuns).where(eq(towerRuns.playerId, playerId));
     const [row] = await tx
       .insert(playerStreaks)
       .values({ playerId, current: 0, best: 0, updatedAt: now })
       .onConflictDoUpdate({ target: playerStreaks.playerId, set: { current: 0, updatedAt: now } })
       .returning({ current: playerStreaks.current, best: playerStreaks.best });
     return row!;
+  },
+
+  /** A new run (after `endRun` reset the streak): replaces any row the player had. */
+  async openRun(tx: Tx, playerId: string, run: { readonly runId: string; readonly zoneId: string; readonly picks: readonly string[] }, now: Date): Promise<void> {
+    const values = { playerId, runId: run.runId, zoneId: run.zoneId, picks: [...run.picks], startedAt: now, updatedAt: now };
+    await tx.insert(towerRuns).values(values).onConflictDoUpdate({ target: towerRuns.playerId, set: { runId: values.runId, zoneId: values.zoneId, picks: values.picks, startedAt: now, updatedAt: now } });
+  },
+
+  /** The player's run in progress, or null. */
+  async run(tx: Tx, playerId: string): Promise<TowerRunState | null> {
+    const [row] = await tx.select().from(towerRuns).where(eq(towerRuns.playerId, playerId)).limit(1);
+    return row === undefined ? null : { runId: row.runId, zoneId: row.zoneId, picks: row.picks, startedAt: row.startedAt, updatedAt: row.updatedAt };
+  },
+
+  /** Marks the run active at `now` (a win, a resume). No-op without a run. */
+  async touchRun(tx: Tx, playerId: string, now: Date): Promise<void> {
+    await tx.update(towerRuns).set({ updatedAt: now }).where(eq(towerRuns.playerId, playerId));
   },
 
   /**

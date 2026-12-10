@@ -756,6 +756,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.armRival(client).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'rival arm failed'));
     // breeding: the eggs the player carries count the steps walked here
     void this.eggs.load(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'egg load failed'));
+    // the battle tower: a stored run (a restart, a dropped socket) comes back between fights
+    void this.tower.resume(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'tower resume failed'));
   }
 
   override onDrop(client: ZoneClient, code?: number): void {
@@ -788,8 +790,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await this.battles.forfeitIfActive(playerId, 'disconnect').catch((e: unknown) => deps.log.error({ err: e }, 'forfeitIfActive failed'));
     // breeding: the metres walked here are written before the player goes
     await this.eggs.drop(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'egg drop failed'));
-    // Phase D14: leaving ends a tower run (current 0, best kept)
-    await this.tower.onLeave(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
+    // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
+    // fights keeps it stored for the next join (TowerSessions.resume)
+    await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
     this.trades.cancelFor(playerId);
     this.raid?.leave(playerId);
     for (const c of this.challenges.dropFor(playerId)) {

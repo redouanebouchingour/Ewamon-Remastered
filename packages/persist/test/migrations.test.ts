@@ -49,6 +49,7 @@ const EXPECTED_TABLES = [
   'season_results',
   'seasons',
   'story_flags',
+  'tower_runs',
   'trade_history',
   'world_honor',
 ];

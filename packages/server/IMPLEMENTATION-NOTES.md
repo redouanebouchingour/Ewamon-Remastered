@@ -1614,3 +1614,16 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   keeps a spent reset or verify link answering `used` / `expired` instead of `unknown`. Plain DELETEs: two processes
   running it at once is harmless. Decision: a timer, not a purge at issue time (issue stays one insert).
   Test: `token-purge.test.ts`.
+
+## Battle tower runs survive a restart (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- `TowerSessions` keeps the run in `tower_runs` (persist 0030): `start` resets the streak and opens the row in one
+  transaction (a fresh row of another process answers `running`); each win touches it; every end deletes it.
+- Leaving the room: mid-fight (the fight is forfeited) or by a handover / fast travel the run ends as before; any other
+  leave (a dropped socket past the reconnection window, a closed tab) and a room disposal (restart, shutdown) keep the
+  row. Joining the tower's zone calls `resume`: a row touched within `TOWER_RUN_IDLE_MS` (30 min, decision) with at
+  least one win comes back between fights as `towerState` 'won' (the last cleared fight, reward null), so the client's
+  modal offers Next fight / Retire. An idle row, one with no win yet (a restart during fight 1: nothing to keep) or one
+  of another zone is ended there, without a message. A fight cut by a restart is fought again from the same seed
+  (`<run id>:<wins>`); its result was never written.
+- Test: `postgame.test.ts` "battle tower runs are stored" (4).
