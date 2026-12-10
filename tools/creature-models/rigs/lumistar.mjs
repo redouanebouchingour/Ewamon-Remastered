@@ -9,11 +9,11 @@ import { blinks } from './lib/face.mjs';
 import { capD, isAny, near, subFrame, unrot } from './lib/geo.mjs';
 
 const HC = [0, 0, 27];
-const HF = subFrame(HC, [0, 0, 20]);
+const HF = subFrame(HC, [0, 0, 0]);
 const TH = 4.2;
 const TIPS = [[9.8, 83, 2.9], [9.6, 20, 2.9], [9.6, 160, 2.9], [8.4, -33, 2.6], [8.4, 213, 2.6]];
 const EYE_COLS = [[0.07, 0.06, 0.18], [0.13, 0.13, 0.4], [0.3, 0.47, 0.76], [1, 0.98, 0.86]];
-const SPARKS = [[-13.63, -1, 28], [16.16, -1, 34.3], [-12.7, -1, 36.3]];
+const SPARKS = [[-14.78, -1, 28], [16.16, -1, 34.3], [-12.7, -1, 36.3]];
 const TP = [[-1.2, -1.6, 9], [0.4, -1.6, 5.4], [3.4, -1.1, 3], [7, -0.5, 1.7], [10.8, 0, 1.15]];
 
 // headStar(): per tip, the hull of a squashed core and the tip, about the head frame
@@ -48,10 +48,10 @@ const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [0, 0, 12] },
   { name: 'head', parent: 'body', at: [0, 0, 21.5] },
-  { name: 'eyes', parent: 'head', at: [1.1, -4.5, 26.8] },
-  { name: 'halo', parent: 'head', at: HALO_AT, rot: [60, 0, 20] },
-  ...pair('arm*', 'body', [4.6, 0, 18.6]),
-  ...pair('hand*', 'arm*', [9.4, -0.8, 18.25]),
+  { name: 'eyes', parent: 'head', at: [0, -4.4, 26.8] },
+  { name: 'halo', parent: 'head', at: HALO_AT, rot: [60, 0, 0] },
+  ...pair('arm*', 'body', [4.6, 0, 17.8]),
+  ...pair('hand*', 'arm*', [9.4, -0.8, 17.45]),
   { name: 'tail1', parent: 'root', at: TP[1] },
   { name: 'tail2', parent: 'tail1', at: TP[3] },
   ...SPARKS.map((p, i) => ({ name: `spark${i + 1}`, parent: 'root', at: p })),
@@ -63,8 +63,8 @@ const parts = [
   ['tail2', limb(TP[3], TP[4], 0.95, 0.3)],
   ['head', headD],
   ['halo', haloD],
-  ['arm*', limb([4.6, 0, 18.6], [9.2, -0.8, 18.2], 2.1, 1.85)],
-  ['hand*', (c) => Math.min(ell([0.6, 2.3, 2.3], [9.4, -0.8, 18.25])(c), ell([1.55, 1.35, 1.9], [11, -1, 18.9])(c), ell([0.62, 0.62, 1.05], [11.7, -1.3, 20.7])(c))],
+  ['arm*', limb([4.6, 0, 17.8], [9.2, -0.8, 17.4], 2.1, 1.85)],
+  ['hand*', (c) => Math.min(ell([0.6, 2.3, 2.3], [9.4, -0.8, 17.45])(c), ell([1.55, 1.35, 1.9], [11, -1, 18.1])(c), ell([0.62, 0.62, 1.05], [11.7, -1.3, 19.9])(c))],
   ...SPARKS.map((p, i) => [`spark${i + 1}`, ell([1.4, 1.4, 1.6], p)]),
 ];
 

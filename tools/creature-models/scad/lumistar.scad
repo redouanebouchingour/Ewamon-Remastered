@@ -30,9 +30,13 @@ eyeBlue = [0.3, 0.47, 0.76];
 shine = [1, 0.98, 0.86, NOGLOW];
 sparkG = [1, 0.9, 0.55, GLOW];
 
-// ---- Head frame: the star's centre, turned towards the camera.
+// ---- Head frame: the star's centre.
 HC = [0, 0, 27];
-HY = 20;
+HY = 0;   // the star head faces -Y (the game stance)
+// The face paint is projected straight along the head's own front (FACE_TURN undoes the sheet's 30 deg view) and
+// nudged FACE_DX across, so the face sits centred on the forward-facing star; the eyes are mirrored to match.
+FACE_TURN = -30;
+FACE_DX = 1.3;
 TH = 4.2;
 // Tips: [radius, angle] in the head's XZ plane (the top leans a touch clockwise; the lower tips are short and wide).
 TIPS = [[9.8, 83, 2.9], [9.6, 20, 2.9], [9.6, 160, 2.9], [8.4, -33, 2.6], [8.4, 213, 2.6]];
@@ -48,7 +52,8 @@ module decal(g, c, g0 = 0.08) {
   color(c) intersection() {
     headFrame() difference() { headStar(g); headStar(g0); }
     headFrame() translate([-30, -30, -30]) cube([60, 30, 60]);
-    pp(0) rotate([90, 0, 0]) linear_extrude(height = 120, center = true) children();
+    translate(HC + [FACE_DX, 0, 0]) rotate([0, 0, FACE_TURN]) translate(-HC) pp(0) rotate([90, 0, 0])
+      linear_extrude(height = 120, center = true) children();
   }
 }
 
@@ -60,11 +65,11 @@ decal(0.25, cream) offset(r = 0.3) offset(delta = -0.3)
   polygon([[-1.1, 33.5], [-0.4, 33.5], [0.1, 32.8], [0.8, 31.0], [3.1, 30.8], [5.2, 30.1], [6.1, 29.8], [6.1, 28.9], [5.2, 28.1],
            [5.2, 25.5], [4.2, 24.6], [3.2, 23.7], [1.8, 23.0], [0.2, 22.6], [-2.4, 22.6], [-3.7, 23.0], [-4.6, 23.6], [-5.6, 24.4],
            [-6.4, 25.2], [-6.4, 30.1], [-5.8, 30.6], [-4.8, 31.1], [-3.1, 31.1], [-2.8, 31.5], [-2.1, 32.4], [-1.6, 33.0]]);
-EYES = [[-4.42, 26.85, 1.35, 1.9], [1.82, 26.8, 1.65, 2.15]];   // centre x, z, half width, half height
+EYES = [[-4.42, 26.85, 1.55, 2.05], [1.82, 26.85, 1.55, 2.05]];   // centre x, z, half width, half height
 decal(0.4, ink) {
   for (e = EYES) translate([e[0], e[1]]) scale([e[2], e[3]]) circle(1, $fn = 32);
   translate([-5.15, 28.45]) square([1.05, 0.8]);
-  translate([2.4, 28.55]) square([0.5, 0.75]);
+  translate([1.5, 28.45]) square([1.05, 0.8]);
   polygon([[-2.85, 24.35], [-2.45, 24.35], [-2.4, 24.0], [-0.9, 24.0], [-0.85, 24.35], [-0.45, 24.35], [-0.6, 23.85],
            [-1.1, 23.55], [-2.3, 23.55], [-2.75, 23.85]]);
 }
@@ -74,8 +79,8 @@ decal(0.6, eyeBlue) for (e = EYES) intersection() {
   translate([e[0] - 3, e[1] - 4]) square([6, 3.55]);
 }
 decal(0.7, shine) {
-  translate([-4.25, 27.45]) scale([0.48, 0.82]) circle(1, $fn = 8);
-  translate([1.15, 27.25]) scale([0.66, 0.98]) circle(1, $fn = 8);
+  translate([-4.95, 27.4]) scale([0.6, 0.9]) circle(1, $fn = 8);
+  translate([1.29, 27.4]) scale([0.6, 0.9]) circle(1, $fn = 8);
 }
 
 // ---- Halo: a lilac ring round the star in the head's own frame, tipped back 60 degrees and shallow, so its upper arc
@@ -137,10 +142,10 @@ for (s = [[-40, 11, 1.5], [-55, 14.5, 1.3], [35, 12.5, 1.6], [55, 10.8, 1.3], [3
 
 // ---- Arms: navy sleeves out to the sides, gold cuffs, teal mittens held up with the thumbs up.
 mirror_x() {
-  limb([4.6, 0, 18.6], [9.2, -0.8, 18.2], 2.1, 1.85, navy);
-  color(gold) translate([9.4, -0.8, 18.25]) rotate([0, 84, 0]) cylinder(h = 0.8, r = 2.05, center = true, $fn = 18);
-  ell([1.55, 1.35, 1.9], [11, -1, 18.9], teal);
-  ell([0.62, 0.62, 1.05], [11.7, -1.3, 20.7], teal);
+  limb([4.6, 0, 17.8], [9.2, -0.8, 17.4], 2.1, 1.85, navy);
+  color(gold) translate([9.4, -0.8, 17.45]) rotate([0, 84, 0]) cylinder(h = 0.8, r = 2.05, center = true, $fn = 18);
+  ell([1.55, 1.35, 1.9], [11, -1, 18.1], teal);
+  ell([0.62, 0.62, 1.05], [11.7, -1.3, 19.9], teal);
 }
 
 // ---- Tail: a cream wisp edged in teal, curling from under the cloak down to the right.
@@ -149,7 +154,7 @@ chain(TP, [3, 2.5, 1.7, 0.95, 0.3], teal);
 chain([for (p = TP) p + [0, -0.5, 0.35]], [2.8, 2.3, 1.55, 0.82, 0.22], tailCream);
 
 // ---- Gold sparkles floating round it (art positions).
-sparkle(fromSheet(-12.3, 28, -1), 1.3, sparkG);
+sparkle(fromSheet(-13.3, 28, -1), 1.3, sparkG);
 sparkle(fromSheet(13.5, 34.3, -1), 1.2, sparkG);
 sparkle(fromSheet(-11.5, 36.3, -1), 1, sparkG);
 sparkle(fromSheet(5.6, 4.6, -3), 0.9, sparkG);

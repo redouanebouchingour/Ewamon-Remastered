@@ -12,8 +12,8 @@ const INK = [0.1, 0.11, 0.25];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [-0.6, 0, 21.5] },
-  { name: 'eyes', parent: 'body', at: [-2.9, -4.6, 22.2] },
-  { name: 'mouth', parent: 'body', at: [-3.2, -4.6, 19.2] },
+  { name: 'eyes', parent: 'body', at: [-0.6, -4.6, 22.2] },
+  { name: 'mouth', parent: 'body', at: [-0.6, -4.6, 19.2] },
   { name: 'tail1', parent: 'root', at: [3, 1, 6] },
 ];
 
