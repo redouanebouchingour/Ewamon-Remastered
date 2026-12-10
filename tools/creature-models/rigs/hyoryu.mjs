@@ -8,10 +8,11 @@ import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { blobD, capD, chainHit, closest, isAny, subFrame } from './lib/geo.mjs';
 import { serpentClips } from './lib/serpent.mjs';
 
+// polish 2026-12-10: the loop leans out to +X and the tail sweeps out to -X into the blade beside the body
 const SP = [[0, -3.4, 28.0], [0, -2.4, 25.0], [0, -2.6, 21.5], [0, -3.4, 18.0], [0, -3.0, 13.0], [0, -1.4, 8.5],
-  [0.3, 1.0, 4.8], [0.6, 4.4, 2.8], [1.1, 8.8, 2.7], [2.0, 12.8, 4.2], [3.0, 15.4, 7.8], [3.2, 14.4, 11.4],
-  [2.4, 10.6, 12.5], [0.6, 6.6, 11.3], [-1.9, 3.8, 8.4], [-4.6, 2.8, 4.6], [-5.8, 4.2, 1.8], [-6.6, 8.4, 1.6],
-  [-6.2, 12.8, 1.5], [-4.4, 17.0, 1.45], [-1.6, 19.8, 1.6], [0.6, 21.4, 2.6], [1.4, 22.0, 4.6]];
+  [0.5, 1.0, 4.8], [1.4, 4.4, 2.8], [2.9, 8.6, 2.7], [4.9, 12.4, 4.3], [6.6, 14.8, 8.0], [6.9, 13.6, 11.6],
+  [5.0, 10.0, 12.6], [1.8, 6.4, 11.3], [-1.9, 3.8, 8.4], [-4.6, 2.8, 4.6], [-6.2, 4.0, 1.8], [-7.6, 7.4, 1.6],
+  [-8.8, 10.6, 1.6], [-10.6, 11.6, 2.0], [-12.6, 10.2, 3.4], [-13.8, 8.0, 5.4], [-14.2, 6.4, 7.8]];
 const SR = [2.1, 2.4, 3.2, 3.7, 3.7, 3.5, 3.1, 2.75, 2.65, 2.45, 2.2, 1.9, 1.7, 1.65, 1.6, 1.7, 1.75, 1.6, 1.5, 1.4,
   1.25, 1.1, 1.0];
 const AL = [[2.4, -4.6, 19.0], [3.6, -6.6, 15.4], [2.7, -8.8, 17.8], [2.5, -9.3, 18.7]];   // left arm (+X)
@@ -24,10 +25,10 @@ const spine = ['spine1', 'spine2', 'neck'];
 const tail = ['tail1', 'tail2'];
 
 export const HYORYU = {
-  body: [0.34, 0.7, 0.77],
-  wing: [[0.7, 0.88, 0.96], [0.85, 0.96, 1], [0.8, 0.84, 0.97], [0.86, 0.98, 1], [0.22, 0.55, 0.64]],
-  mane: [[0.93, 0.98, 0.99], [0.68, 0.8, 0.93]],
-  head: [[0.3, 0.52, 0.7], [0.16, 0.27, 0.44], [0.6, 0.85, 0.92], [0.62, 0.88, 0.93], [0.6, 0.95, 1], [0.95, 1, 1]],
+  body: [0.5, 0.83, 0.9],
+  wing: [[0.6, 0.88, 0.98], [0.82, 0.97, 1], [0.7, 0.84, 1], [0.93, 1, 1], [0.3, 0.68, 0.8]],
+  mane: [[0.99, 0.99, 0.99], [0.74, 0.88, 0.94]],
+  head: [[0.3, 0.55, 0.74], [0.16, 0.28, 0.46], [0.66, 0.92, 0.97], [0.7, 0.95, 0.97], [0.88, 1, 0.96], [0.6, 0.95, 1], [0.95, 1, 1]],
 };
 
 // the chain link a body triangle sits on: neck and chest up front, the coil on the root, the tail tip behind
@@ -65,7 +66,8 @@ export function hyoryuRig(col) {
   function assign(c, rgb) {
     const [x, y, z] = c;
     const S = x >= 0 ? 'L' : 'R';
-    if (y > 19.3) return 'tail2';   // the crescent blade and its barb, the tail tip
+    // the crescent blade and its barb, the tail tip (the far wing's feathers and icicles reach out over it)
+    if (x < -12.6 && y > 3.5 && y < 9.6 && z < 23 && !isAny(rgb, col.wing)) return 'tail2';
     const hit = chainHit(c, SP, SR);
     const headD = blobD(H.local(c), HEAD);
     // the feathers and the wing arm (the vein colour also paints the belly scutes)

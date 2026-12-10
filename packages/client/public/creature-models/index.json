@@ -410,12 +410,12 @@
     },
     "hyoryu": {
       "url": "hyoryu.rig.glb",
-      "bytes": 211396,
+      "bytes": 213736,
       "rig": true
     },
     "hyoryu_majin": {
       "url": "hyoryu_majin.rig.glb",
-      "bytes": 223940,
+      "bytes": 224928,
       "rig": true
     },
     "ignispectre": {
@@ -730,7 +730,7 @@
     },
     "rimeidol": {
       "url": "rimeidol.rig.glb",
-      "bytes": 229084,
+      "bytes": 243348,
       "rig": true
     },
     "rimetusk": {
@@ -940,7 +940,7 @@
     },
     "velvetomb": {
       "url": "velvetomb.rig.glb",
-      "bytes": 279456,
+      "bytes": 278584,
       "rig": true
     },
     "venobulb": {

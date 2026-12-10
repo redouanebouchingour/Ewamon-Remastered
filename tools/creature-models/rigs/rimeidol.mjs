@@ -23,6 +23,7 @@ const HF = subFrame(H, [0, 0, 0]);
 // ---- ribbon() maths, as in the scad
 const SIDE = [1, 0, 0];
 const FRONT = [0, -1, 0];
+const TILT = [0.75, 0, 0.66];   // the side bands' faces turned out and up (polish 2026-12-10)
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const mul = (a, k) => a.map((v) => v * k);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -63,33 +64,33 @@ function ribbonHit(c, samples) {
 // the scad's rows: points, widths, thickness; `links` are the control points that start a joint. `pair` rows are
 // built at +X (side L) and mirrored to -X (side R), as the scad's mirror_x() does.
 const ROWS = [
-  { name: 'wisp', parent: 'head', th: 0.8, links: [0, 1, 2, 3, 4, 5, 6],
+  { name: 'wisp', parent: 'head', th: 2.6, links: [0, 1, 2, 3, 4, 5, 6],
     P: SP([[-4, 31.5], [-1.5, 35.8], [2.5, 37.4], [6.5, 36.3], [10.5, 37], [13.5, 38.6], [16.8, 36.6], [19.8, 34]], 0, 0),
     Wv: [1.8, 2.3, 2.5, 2.6, 2.4, 2.1, 1.7, 0.3] },
-  { name: 'tail', parent: 'head', th: 0.9, links: [0, 2, 4],
+  { name: 'tail', parent: 'head', th: 2.0, links: [0, 2, 4],
     P: SP([[-3.5, 26], [1.5, 25], [6.5, 23.4], [10.5, 23.2], [14.5, 21.4], [17, 20.2]], 0, 0), Wv: [3, 3.4, 3.4, 3, 2.2, 0.3] },
-  { name: 'band', pair: true, parent: 'head', th: 0.6, links: [0, 2],
-    P: SP([[-2.5, 33], [2, 34.6], [6.5, 34], [10.5, 34.8], [14.5, 33.4]], 2, 5), Wv: [1.5, 1.9, 1.9, 1.6, 0.3] },
-  { name: 'wispB', pair: true, parent: 'head', th: 0.8, links: [0, 2, 4, 5, 6, 7],
-    P: SP([[-1.5, 28.8], [3, 29.4], [7, 29.7], [11, 30.1], [15, 29.5], [18.3, 27.2], [19.2, 23], [18.3, 18.6], [16.8, 16]], 4, 9.5),
+  { name: 'band', pair: true, N: TILT, parent: 'head', th: 1.6, links: [0, 2],
+    P: SP([[-2.5, 33], [2, 34.6], [6.5, 34], [10.5, 34.8], [14.5, 33.4]], 3, 8), Wv: [1.5, 1.9, 1.9, 1.6, 0.3] },
+  { name: 'wispB', pair: true, N: TILT, parent: 'head', th: 1.3, links: [0, 2, 4, 5, 6, 7],
+    P: SP([[-1.5, 28.8], [3, 29.4], [7, 29.7], [11, 30.1], [15, 29.5], [18.3, 27.2], [19.2, 23], [18.3, 18.6], [16.8, 16]], 5, 12.5),
     Wv: [2, 2.5, 2.6, 2.6, 2.4, 2.1, 1.8, 1.3, 0.3] },
-  { name: 'veil', pair: true, parent: 'body', th: 0.8, links: [0, 2],
-    P: SP([[-2.5, 20.5], [3, 19.6], [8, 18], [12.5, 17], [16.6, 17.6]], 5, 11), Wv: [3, 3.4, 3.2, 2.4, 0.3] },
-  { name: 'fray', pair: true, parent: 'body', th: 0.8, links: [0, 2],
-    P: SP([[0, 13.8], [5, 12.6], [10, 11.8], [14.6, 10.8], [17.6, 12.8]], 5, 10.5), Wv: [3, 3.2, 2.8, 1.9, 0.3] },
-  { name: 'frayb', pair: true, parent: 'body', th: 0.8, links: [0, 2],
-    P: SP([[-1.5, 8.6], [3, 7.4], [8, 6.6], [11.6, 5], [13.2, 2.6]], 3.6, 8), Wv: [2.8, 2.9, 2.5, 1.6, 0.3] },
-  { name: 'veilb', pair: true, parent: 'body', th: 0.8, links: [0, 2],
-    P: SP([[-1, 23.4], [4, 22.2], [9, 21], [12.6, 19.8], [14.6, 17.4]], 2.6, 6.5), Wv: [2.6, 3, 2.8, 1.9, 0.3] },
-  { name: 'veilc', pair: true, parent: 'body', th: 0.8, links: [0, 2],
-    P: SP([[0, 17], [5, 16], [10, 14.8], [13.4, 13.2], [15, 11.2]], 2.6, 7.5), Wv: [2.6, 3, 2.6, 1.6, 0.3] },
-  { name: 'veild', pair: true, parent: 'body', th: 0.8, links: [0, 2],
-    P: SP([[0.5, 11], [5, 9.8], [9.5, 8.8], [12.6, 7.6]], 1.8, 5), Wv: [2.4, 2.6, 2, 0.3] },
+  { name: 'veil', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
+    P: SP([[-2.5, 20.5], [3, 19.6], [8, 18], [12.5, 17], [16.6, 17.6]], 6.5, 14), Wv: [3, 3.4, 3.2, 2.4, 0.3] },
+  { name: 'fray', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
+    P: SP([[0, 13.8], [5, 12.6], [10, 11.8], [14.6, 10.8], [17.6, 12.8]], 6.5, 13), Wv: [3, 3.2, 2.8, 1.9, 0.3] },
+  { name: 'frayb', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
+    P: SP([[-1.5, 8.6], [3, 7.4], [8, 6.6], [11.6, 5], [13.2, 2.6]], 4.6, 11), Wv: [2.8, 2.9, 2.5, 1.6, 0.3] },
+  { name: 'veilb', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
+    P: SP([[-1, 23.4], [4, 22.2], [9, 21], [12.6, 19.8], [14.6, 17.4]], 4, 10), Wv: [2.6, 3, 2.8, 1.9, 0.3] },
+  { name: 'veilc', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
+    P: SP([[0, 17], [5, 16], [10, 14.8], [13.4, 13.2], [15, 11.2]], 4.4, 11.5), Wv: [2.6, 3, 2.6, 1.6, 0.3] },
+  { name: 'veild', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
+    P: SP([[0.5, 11], [5, 9.8], [9.5, 8.8], [12.6, 7.6]], 3.2, 8.5), Wv: [2.4, 2.6, 2, 0.3] },
 ];
 const STRANDS = ROWS.flatMap((r) => (r.pair
-  ? [{ ...r, base: r.name, name: `${r.name}L` }, { ...r, base: r.name, name: `${r.name}R`, P: mx(r.P) }]
+  ? [{ ...r, base: r.name, name: `${r.name}L` }, { ...r, base: r.name, name: `${r.name}R`, P: mx(r.P), N: r.N && [-r.N[0], r.N[1], r.N[2]] }]
   : [{ ...r, base: r.name }]))
-  .map((r) => ({ ...r, samples: sweep(r.P, r.Wv, SIDE, r.th), names: r.links.map((_, k) => `${r.name}${k + 1}`) }));
+  .map((r) => ({ ...r, samples: sweep(r.P, r.Wv, r.N ?? SIDE, r.th), names: r.links.map((_, k) => `${r.name}${k + 1}`) }));
 const strand = Object.fromEntries(STRANDS.map((r) => [r.name, r]));
 const byBase = (b) => STRANDS.filter((r) => r.base === b);
 // the dangling hem tips (ribbons of the body) and the sleeve drapes (ribbons of the arms)
@@ -102,6 +103,9 @@ const SL = [[7.4, -8.6, 13.4], [8.6, -9.4, 10.6], [9.2, -9.8, 8.2]];
 const DRAPE = { L: sweep(SL, [1.8, 1.6, 0.3], SIDE, 0.6), R: sweep(mx(SL), [1.8, 1.6, 0.3], SIDE, 0.6) };
 const M0 = [S(20, 28.5, 3), S(21.5, 31, 5.5), S(18.5, 13.5, 7), S(14, 7.5, 6.5), S(20.5, 21.5, 8.5), S(12, 3.2, 5)];
 const MOTES = [...M0, ...mx(M0)];
+// the frost mass behind the hood (scad MASS, a hull of these): it rides the body under the bands
+const MASS = [[[7.6, 5.2, 6.4], [0, -1, 21]], [[7.6, 6, 6.6], [0, 4, 17]], [[6.4, 5.4, 5.6], [0, 8.6, 12]],
+  [[6.6, 5, 4.4], [0, 2.4, 8]]];
 
 const linkOf = (r, s) => { let k = 0; r.links.forEach((l, i) => { if (s >= l) k = i; }); return r.names[k]; };
 const strandHits = (c) => STRANDS.map((r) => { const h = ribbonHit(c, r.samples); return [linkOf(r, h.s), h.d]; });
@@ -138,6 +142,7 @@ function assign(c, rgb) {
       capD(fold(h), [3.9, 2.2, 9.4], [5, 2, 15], 2.1, 0.25))],
     ['body', Math.min(
       ellD(c, [6, 5.4, 5.2], [0, -7.5, 15.5]), ellD(c, [6.6, 6, 4.4], [0, -4, 10.5]), ellD(c, [4.6, 4.8, 2.6], [0, -2, 5.8]),
+      ...MASS.map(([r, at]) => ellD(c, r, at) * 1.05),
       ...TIPS.map((t) => ribbonHit(c, t).d))],
     [`arm${sd}`, Math.min(capD(c, ARM[sd][0], ARM[sd][1], 2.1, 2.5), ribbonHit(c, DRAPE[sd]).d)],
     [`hand${sd}`, ellD(c, [2.2, 1.9, 1.7], hand)],
