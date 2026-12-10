@@ -273,13 +273,18 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    Left: the prepare takes 3–4 s and starts 48 m from an edge — a bike can outrun it (short hitch at the crossing);
    `ScatterMesh` relies on two three internals (re-check on a three upgrade).
 5. **First frame**: ~25 s on the dev iGPU (SPEC 2.5 s on the reference GPU) — mostly the synchronous shader warm-up.
-6. Smaller: the DOF speckle in 4 m close-ups (custom DOF node); two trainers fighting
-   as a doubles pair; a hall warp tile can be pressed through a wall (no line-of-sight rule); used email tokens are
-   never purged; a tower run lives in server memory. Majin / Tenjin "later": a species with both forms, the mythical
-   pair (Lumyth Tenjin, Noxmyth Majin).
-7. Arena PvP left open: never run on Redis with several server processes (tests use local presence); "busy" does not
-   see a tower run between fights or a crossing in progress (the arena start's transaction is the last guard); the
-   battle camera's narrow framing shows mostly the arena floor (the bowl shows on cut-aways); no arena spectating or
-   seasons; Weekly Cup wins earn nothing beyond pvp trainer exp (the old game's cup milestones were not carried).
+6. Smaller: the DOF speckle in 4 m close-ups (custom DOF node). Majin / Tenjin "later": a
+   species with both forms, the mythical pair (Lumyth Tenjin, Noxmyth Majin). Server side closed 2026-12-10 (server
+   IMPLEMENTATION-NOTES): two trainers fight as a doubles pair (content `TRAINER_PAIRS`: the Mire Route foosball
+   forwards; the client still draws only the trainer who spoke or spotted you), a hall warp or switch is pressed from
+   its own side only (`clearReach`), used and expired email tokens are purged hourly (`jobs/tokenPurge.ts`), a tower
+   run is stored (`tower_runs`) and survives a restart or a reconnect.
+7. Arena PvP left open: the battle camera's narrow framing shows mostly the arena floor (the bowl shows on
+   cut-aways); never run as two full server processes with the Redis matchmaker driver; the client shows no Weekly Cup
+   milestone count. Closed 2026-12-10 (server IMPLEMENTATION-NOTES "Arena across processes"): presence, the queue and
+   the pushes are tested across two processes on Redis (`docker compose up -d redis`, `EWA_TEST_REDIS_URL`, a CI
+   service); "busy" sees a tower run held between fights and a crossing in flight; Weekly Cup wins earn the old game's
+   milestones (3 / 7 / 12 wins a week: 2 crest orbs, 2 prism orbs, a rare candy, granted at the win). Spectating
+   (`/arena/live`, Watch) and ranked seasons (`/seasons`) exist since 2026-10-20.
 8. Deployment: a Strato VPS (4 cores, 8 GB, Ubuntu 26.04) with PostgreSQL, set up by hand (no Plesk); PGlite is
    gone from the repo. `LLM_THREADS` defaults to 2 so llama.cpp leaves cores for the 20 Hz tick.
