@@ -5,17 +5,17 @@
   "models": {
     "abysspark": {
       "url": "abysspark.rig.glb",
-      "bytes": 181428,
+      "bytes": 180900,
       "rig": true
     },
     "abysspark_tenjin": {
       "url": "abysspark_tenjin.rig.glb",
-      "bytes": 185432,
+      "bytes": 185464,
       "rig": true
     },
     "abyssrake": {
       "url": "abyssrake.rig.glb",
-      "bytes": 178304,
+      "bytes": 194624,
       "rig": true
     },
     "acier": {
@@ -910,7 +910,7 @@
     },
     "tidalfang": {
       "url": "tidalfang.rig.glb",
-      "bytes": 208824,
+      "bytes": 222916,
       "rig": true
     },
     "tidespine": {
@@ -1010,7 +1010,7 @@
     },
     "voltide": {
       "url": "voltide.rig.glb",
-      "bytes": 152760,
+      "bytes": 153784,
       "rig": true
     },
     "vysion": {

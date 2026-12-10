@@ -51,7 +51,12 @@ spark = [1, 0.88, 0.12, GLOW];
 
 // The fish's own frame: sheet point (sx, zs) at depth u (across the fish) -> [u, v, z] in F().
 function L(sx, zs, u = 0) = let(v = (sx - 0.42262 * u) / 0.90631) [u, v, zs + 0.1574 * u - 0.0734 * v];
-module F() children();
+// F() is the scad frame stretched along the fish by K: the side-on profile is foreshortened by the game's 3/4 camera,
+// so the fish is built longer than its profile to read long and sleek from there (polish, 2026-12-10). Round parts
+// that must stay round (the eyes, the ball and its core) sit outside F() at SK(p).
+K = 1.5;
+function SK(p) = [p[0], K * p[1], p[2]];
+module F() scale([1, K, 1]) children();
 // Inside F(): children authored in sheet coordinates (x = sheet x, z = sheet z, y = thickness) stood in the plane
 // u = u0 (parallel to the fish's midplane), so traced outlines land 1:1 on the sheet.
 module side(u0 = 0) multmatrix([[0, -1, 0, u0], [1.10338, 0, 0, -0.46631 * u0], [-0.08099, 0, 1, 0.19163 * u0], [0, 0, 0, 1]]) children();
@@ -88,8 +93,9 @@ paint([[-2.6, 14.7], [-1.8, 13.5], [-2.9, 13.5], [-4.1, 12], [-5.3, 11.6], [-3.3
 paint([[14.8, 17], [15.2, 15.5], [18.3, 15.5], [16, 13.5], [12.9, 13.9], [12.1, 13.1], [11.4, 13.9], [12.5, 15.5],
        [13.7, 15.5]], yellow);
 
-// ---- face: a big slanted almond eye, gold with a pale centre and a slit, hooded by the socket colour
-F() both() eye(L(-12.4, 15.2, 6.5), 2.6, iris = paleY, sclera = gold, pupil = socket, yaw = 45, lid = 0.22,
+// ---- face: a big slanted almond eye, gold with a pale centre and a slit, hooded by the socket colour; set proud of
+// the cheek and turned forward enough that both read from the front past the ball
+both() eye(SK(L(-12.6, 15.6, 7.2)), 2.6, iris = paleY, sclera = gold, pupil = socket, yaw = 28, lid = 0.2,
                lid_tilt = 28, lid_c = socket, squint = 0.2, slit = 0.4, shine = true);
 // small pale teeth along the snout's front, over the jaw
 F() both() for (t = [[-21.8, 19.2, 1.6], [-23.4, 16.8, 1.4], [-23.9, 14.2, 1.3]])
@@ -124,7 +130,10 @@ TAIL = [[[18.5, 18.8], [24, 23.5], [29.5, 29.4], [36, 32.5], [42.7, 34.4], [41, 
         [[20, 12.4], [24.5, 7.3], [28.7, 5.8], [33.8, 6.2], [30.3, 8.5], [29.1, 12], [24, 14.5]]];
 TAIL_D = [2.6, 2.2, 2.2];
 module tailShape(g = 0, c) for (i = [0 : 2]) slab(TAIL[i], TAIL_D[i] + 2 * g, c, inset = 1, grow = 0.45 + g);
-F() side(0) {
+// the whole tail is grown TAIL_K about its root (TAIL_AT) so the three points read past the body at 3/4
+TAIL_AT = [19, 0, 16];
+TAIL_K = 1.25;
+F() side(0) translate(TAIL_AT) scale([TAIL_K, 1, TAIL_K]) translate(-TAIL_AT) {
   tailShape(0, finCyan);
   color(blueHi) intersection() { tailShape(0.2);
     plate([[18.5, 19], [24, 23.6], [29.5, 28.5], [33, 29], [30, 24], [29, 19], [27.5, 15], [29, 12], [24, 12.5], [20, 12.4]],
@@ -154,18 +163,20 @@ PEC_PALE = [[16.4, 25.9], [17.5, 25.5], [18.3, 24.3], [16.4, 22.4], [16, 20.9], 
             [11, 19.7], [9, 21.6], [10.6, 22.4], [12.1, 24], [14.1, 24.7], [16, 25.5]];
 PEC_BOLT = [[9.8, 17.4], [11.7, 17], [12.9, 19.7], [12.5, 18.6], [11.4, 18.2], [9.4, 19.7], [9, 18.6], [8.3, 17.4],
             [7.5, 18.2], [5.9, 17.4], [4.4, 17], [4.4, 15.1], [3.2, 13.9], [4.4, 13.1], [6.7, 13.5], [9, 14.3], [10.6, 15.8]];
-// pectorals: rooted at the gill and swung out from the flank, so they stand off the body like the back art's wings
-hinged(6.4, 15, 24) {
+// pectorals: rooted at the gill and swung a little out from the flank (12 deg: further hid the rear body and the tail
+// at 3/4), so they still stand off the body like the back art's wings
+hinged(6.4, 15, 12) {
   plate(PEC, 1.6, 0.4, blue, grow = 0.4);
   color(finCyan) intersection() { plate(PEC, 1.9, 0.4, grow = 0.4); plate(PEC_CYAN, 10, 0.1); }
   color(belly) intersection() { plate(PEC, 1.9, 0.4, grow = 0.4); plate(PEC_EDGE, 10, 0.1); }
   color(paleY) intersection() { plate(PEC, 1.9, 0.4, grow = 0.4); plate(PEC_PALE, 10, 0.1); }
   color(yellow) intersection() { plate(PEC, 1.9, 0.4, grow = 0.4); plate(PEC_BOLT, 10, 0.1); }
 }
-// throat fins: forward and down under the jaw
-THROAT = [[-4, 6], [-9, 5.2], [-12.5, 6], [-17.2, 1.5], [-21.1, 0], [-23, 0], [-22.7, 2.3], [-20.7, 3.9], [-19.2, 6.6],
-          [-21.9, 7.3], [-23.6, 8.8], [-19, 9.2], [-14, 8.6], [-8, 7.8]];
-hinged(3.6, 8, -18) plate(THROAT, 1.3, 0.4, navy);
+// throat fins: forward and down under the jaw, drawn out 1.3x forward of their root so they sweep past the jaw (they
+// were stubby)
+THROAT = [for (p = [[-4, 6], [-9, 5.2], [-12.5, 6], [-17.2, 1.5], [-21.1, 0], [-23, 0], [-22.7, 2.3], [-20.7, 3.9], [-19.2, 6.6],
+          [-21.9, 7.3], [-23.6, 8.8], [-19, 9.2], [-14, 8.6], [-8, 7.8]]) [-6 + (p[0] + 6) * 1.3, p[1]]];
+hinged(3.6, 8, -24) plate(THROAT, 1.3, 0.4, navy);
 // pelvic fins: swept down and back, cyan in front, blue behind
 PELV = [[-2.5, 12.5], [3, 13], [8, 11], [10.5, 8], [13.3, 0.4], [10.5, 2.5], [8.5, 3.5], [6.5, 1.5], [4, 4.5], [1, 8],
         [-2.5, 10.5]];
@@ -176,12 +187,14 @@ hinged(5, 10, -22) {
 }
 
 // ---- the lure: a thick stalk arching from the head top down into a big glowing ball wrapped in sparks
-STALK = [[-13.5, 27], [-15, 30.8], [-17.6, 33.2], [-21, 34.3], [-24.6, 33.8], [-27.8, 32], [-30, 29.6], [-31.4, 27.6]];
+// the arch is drawn out 1.15x forward of its root so the ball hangs well in front of the jaw, as drawn
+STALK = [for (p = [[-13.5, 27], [-15, 30.8], [-17.6, 33.2], [-21, 34.3], [-24.6, 33.8], [-27.8, 32], [-30, 29.6], [-31.4, 27.6]])
+  [-13.5 + (p[0] + 13.5) * 1.15, p[1]]];
 F() chain([for (p = STALK) L(p[0], p[1])], [for (i = [0 : len(STALK) - 1]) 1.45 - i * 0.06], blue);
-LURE = L(-35, 22.7);
-F() {
-  color(bulb) translate(LURE) sphere(5.4, $fn = 32);
-  both() color(core) translate(LURE + [2.7, -0.6, 1]) scale([0.8, 1, 1]) sphere(3.2, $fn = 20);
+LURE = L(-13.5 - 21.5 * 1.15, 22.7);
+translate(SK(LURE)) {
+  color(bulb) sphere(5.4, $fn = 32);
+  both() color(core) translate([2.7, -0.6, 1]) scale([0.8, 1, 1]) sphere(3.2, $fn = 20);
 }
 // sparks: short zigzags pointing away from the ball, a few tipped out of the sheet's plane
 SPARKS = [[-37.5, 31, 0], [-33.8, 33, 0], [-29.6, 36, 0], [-25.4, 26.6, 0], [-39.6, 15.6, 0], [-35.4, 12.6, 0],
@@ -192,9 +205,10 @@ module zig(a, b, w, c) {
   pts = [a, a + d * 0.35 + n, a + d * 0.6 - n, b];
   color(c) for (i = [0 : 2]) hull() { translate(pts[i]) sphere(0.45, $fn = 8); translate(pts[i + 1]) sphere(0.38, $fn = 8); }
 }
-F() side(0) for (s = SPARKS) {
-  dir = [s[0] + 35, s[1] - 22.7];
-  a = [s[0], s[1]] - dir / norm(dir) * 1.2;
-  b = [s[0], s[1]] + dir / norm(dir) * 1.6;
-  translate([0, s[2], 0]) rotate([90, 0, 0]) zig(a, b, 0.7, spark);
+// (read round the ball's sheet centre (-35, 22.7) and hung round the ball itself, outside the stretch: [v, z] in the
+// midplane, s[2] across)
+translate(SK(LURE)) for (s = SPARKS) {
+  o = [(s[0] + 35) * 1.10338, s[1] - 22.7];
+  dir = o / norm(o);
+  translate([-s[2], 0, 0]) rotate([90, 0, 90]) zig(o - dir * 1.2, o + dir * 1.6, 0.7, spark);
 }

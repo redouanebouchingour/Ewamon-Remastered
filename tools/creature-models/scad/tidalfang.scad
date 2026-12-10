@@ -8,7 +8,8 @@
 //         straight up from the crown. Spiky pale frill fins behind the cheeks.
 //   body  an upright scaled neck and chest with a pale grey-white belly in bands, x = 0, a gentle S from hips to head.
 //   sail  a big pale fin rising behind the head along the back (the YZ plane): mint membrane, lilac towards the base,
-//         teal ribs fanning to scalloped tips, lilac veins. The art's sail width is its depth here.
+//         teal ribs fanning to scalloped tips, lilac veins. The art's sail width is its depth here; built as two
+//         mirrored leaves in a shallow V so it reads from the front too.
 //   tail  the scaled body arches up behind the back under the sail (the art's coil over the shoulder), down to the
 //         ground, trails back and ends in a spiral with a lilac fin; a pale underside inside the arch and the spiral, a
 //         pale fin hanging inside the arch, flush lighter scales on top.
@@ -118,12 +119,24 @@ sailTips = [[-6, 39.6], [-1.6, 38.2], [1.8, 39.2], [6.4, 36.6], [10.9, 32.2], [1
 sailBases = [[-7, 28], [-4.4, 25], [-1.6, 23.4], [2, 22.6], [5.4, 22.4], [8.8, 22.6]];
 SY = 5.4;
 module sailFrame() { rotate([0, 0, 90]) translate([SY, 0, 0]) scale([0.75, 1, 1]) children(); }
-translate([0, 0, -G]) sailFrame() {
+// The sail is split into two mirrored leaves (polish, 2026-12-10): one sail in the midplane was a thin edge from the
+// front. Each leaf swings SAIL_YAW out about its front root (y = SAIL_Y), so from above the two open backwards like a
+// fan, and leans SAIL_TILT out about its root line (z = SAIL_Z), so their tops flare; from the front they read as a
+// fan behind the head, from the side still as one big sail.
+SAIL_YAW = 22;
+SAIL_TILT = 12;
+SAIL_Y = -0.5;
+SAIL_Z = 20;
+module sailLeaf(s) {
+  translate([0, SAIL_Y, 0]) rotate([0, 0, -s * SAIL_YAW]) translate([0, -SAIL_Y, 0])
+    translate([0, 0, SAIL_Z]) rotate([0, s * SAIL_TILT, 0]) translate([0, 0, -SAIL_Z]) sailFrame() children();
+}
+translate([0, 0, -G]) for (s = [-1, 1]) sailLeaf(s) {
   plate(sailPts, 1, 0.3, mint);
   color(lilac) intersection() { plate(sailPts, 1.14, 0.3); rotate([90, 0, 0]) linear_extrude(height = 4, center = true) polygon(lilacPts); }
   for (s = [-1, 1]) {
     // teal ribs to the tips, on both faces, thick at the base
-    for (k = [0 : len(sailTips) - 1]) let(t = sailTips[k], b = sailBases[k]) color(rib) hull() { translate([b[0], s * 0.5, b[1]]) scale([0.75, 0.3, 0.75]) sphere(1, $fn = 8); translate([t[0], s * 0.5, t[1]]) scale([0.3, 0.25, 0.3]) sphere(1, $fn = 6); }
+    for (k = [0 : len(sailTips) - 1]) let(t = sailTips[k], b = sailBases[k]) color(rib) hull() { translate([b[0], s * 0.5, b[1]]) scale([0.75, 0.3, 0.75]) sphere(1, $fn = 6); translate([t[0], s * 0.5, t[1]]) scale([0.3, 0.25, 0.3]) sphere(1, $fn = 5); }
     // lilac veins between the ribs
     for (k = [0 : len(sailTips) - 2]) let(m = (sailTips[k] + sailTips[k + 1]) / 2) color(lilac)
       let(b = (sailBases[k] + sailBases[k + 1]) / 2) hull() { translate([b[0] + (m[0] - b[0]) * 0.3, s * 0.6, b[1] + (m[1] - b[1]) * 0.3]) sphere(0.16, $fn = 6); translate([m[0] - (m[0] - b[0]) * 0.12, s * 0.58, m[1] - (m[1] - b[1]) * 0.12]) sphere(0.14, $fn = 6); }
@@ -188,4 +201,4 @@ translate([0, 0, -G]) mirror_x() leg([3.8, 0.4, 12.2], [2.8, 3.4, 3], [4.8, 1.2,
 
 // ---------- water drops, mirrored
 translate([0, 0, -G]) mirror_x() for (d = [[10.4, -3, 25], [9, -4, 21.4], [10.2, -2, 17.6], [8.6, 3, 9.6], [4.6, 21, 17.4], [4, 31, 18.6]])
-  color(drop) translate(d) { sphere(0.75, $fn = 10); translate([0, 0, 0.35]) cylinder(h = 1.3, r1 = 0.7, r2 = 0, $fn = 10); }
+  color(drop) translate(d) { sphere(0.75, $fn = 8); translate([0, 0, 0.35]) cylinder(h = 1.3, r1 = 0.7, r2 = 0, $fn = 8); }
