@@ -1,4 +1,5 @@
 {
+  "bicycle": {"frame":5756,"wheel_rear":1876,"wheel_front":1890,"crank":196,"pedal_l":28,"pedal_r":28},
   "ewa_desk": {"desk":31106},
   "ewa_hq_front": {"front":37822},
   "ewa_mohaned": {"root":0,"pelvis":1720,"thighL":1196,"shinL":1400,"footL":1224,"thighR":1196,"shinR":1400,"footR":1224,"spine":1122,"chest":2546,"neck":956,"head":6286,"jaw":2254,"browL":104,"browR":104,"uarmL":1910,"farmL":736,"handL":856,"uarmR":1910,"farmR":736,"handR":856},

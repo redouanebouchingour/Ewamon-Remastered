@@ -342,6 +342,8 @@ class World implements World3D {
   private spectators: SpectatorViews | null = null;
   /** talking to other players: the remote players' `player` interactables, moved with their avatars each step */
   private readonly playerTargets = new Map<string, Interactable>();
+  /** Other players riding the bicycle (`PlayerState.biking`, not in a battle): re-applied when the interpolator spawns them. */
+  private readonly remoteBiking = new Set<string>();
   private readonly movePlayerTarget = (id: string, x: number, z: number, info: { readonly inBattle: boolean }): void => {
     const t = this.playerTargets.get(id);
     if (t === undefined) return;
@@ -431,7 +433,11 @@ class World implements World3D {
     });
     this.remotes = new RemoteInterpolator(
       {
-        spawn: (id, name, look, guildTag) => this.ready && this.renderer.actors.spawn(id, { look, name, guildTag, isLocal: false }),
+        spawn: (id, name, look, guildTag) => {
+          if (!this.ready) return;
+          this.renderer.actors.spawn(id, { look, name, guildTag, isLocal: false });
+          this.renderer.actors.setMount?.(id, this.remoteBiking.has(id) ? 'bike' : null);
+        },
         setTransform: (id, x, z, a, m, r) => {
           if (!this.ready) return;
           // watching battles: a fighter in a ring near the player stands at the stage's trainer slot, facing the ring
@@ -1076,11 +1082,22 @@ class World implements World3D {
       d.push(
         $(p).onChange(() => this.remotes.update(key, { name: p.name, look: lookOf(p.body), guildTag: p.guildTag, inBattle: p.inBattle, flair: p.flair })),
       );
+      // the bicycle under a rider (render "Bicycle"); off in a battle (the trainer stands at the ring)
+      const riding = (): void => {
+        const on = p.biking && !p.inBattle;
+        if (on) this.remoteBiking.add(key);
+        else this.remoteBiking.delete(key);
+        if (this.ready) this.renderer.actors.setMount?.(key, on ? 'bike' : null);
+      };
+      riding();
+      d.push($(p).listen('biking', riding));
+      d.push($(p).listen('inBattle', riding));
     };
     d.push($(state).players.onAdd(onPlayer, true));
     d.push(
       $(state).players.onRemove((_p: PlayerState, key: string) => {
         this.remotes.remove(key);
+        this.remoteBiking.delete(key);
         this.playerTargets.delete(key);
         this.targets.removeDynamic(`${PLAYER_PREFIX}${key}`);
         this.followers?.remove(key);
@@ -2525,6 +2542,8 @@ class World implements World3D {
         const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.input.pose.angle;
         this.renderer.actors.setTransform(selfId, this.input.renderX, this.input.renderZ, angle, this.input.moving, this.input.running || this.input.biking);
       }
+      // the player on the bicycle while riding (render "Bicycle"); off at a battle ring or in the arena
+      this.renderer.actors.setMount?.(selfId, this.input.biking && bf === null && !this.inArena ? 'bike' : null);
       this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);

@@ -1,4 +1,5 @@
 {
+  "bicycle": {"height":59.55,"minZ":0,"cx":0,"cy":0,"size":[48.1944,136.7239,59.55],"triangles":9774},
   "ewa_desk": {"height":124.2,"minZ":0,"cx":0,"cy":0,"size":[200.8,246.6981,124.2],"triangles":31106},
   "ewa_hq_front": {"height":250,"minZ":0,"cx":0,"cy":0,"size":[887,100.0792,250],"triangles":37822},
   "ewa_mohaned": {"height":191.7874,"minZ":0,"cx":0,"cy":0,"size":[54.1193,42.7637,191.7874],"triangles":29736},

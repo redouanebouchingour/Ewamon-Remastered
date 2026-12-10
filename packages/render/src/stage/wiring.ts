@@ -83,14 +83,17 @@ function build(ctx: HostContext): Part3 {
   });
   // characters: KayKit 3D bodies from models.manifest.json (§10.7.7); the decal reads the sprite pool's camera uniforms
   const warnCharacters = (m: string): void => { if (isDevBuild()) console.warn(`[@ewa/render characters] ${m}`); };
+  // the NPC-set models (`/npc-models/`): the set pieces, and the bicycle the characters ride (one index, one loader)
+  const warnNpc = (m: string): void => { if (isDevBuild()) console.warn(`[@ewa/render npc-models] ${m}`); };
+  const npcSource = ctx.npcModelsUrl === null ? null : createCreatureModelSource({ baseUrl: ctx.npcModelsUrl, warn: warnNpc });
   const actors = new CharacterPool({
-    harvestLevel: harvestUniform, camera: ctx.camera3, viewport, uniforms: sprites.uniforms, warn: warnCharacters,
+    harvestLevel: harvestUniform, camera: ctx.camera3, viewport, uniforms: sprites.uniforms, warn: warnCharacters, mounts: npcSource,
     source: ctx.modelsUrl === null ? null : createGltfCharacterSource({ baseUrl: ctx.modelsUrl, ktx2: ctx.ktx2, warn: warnCharacters }),
   });
   ctx.scene.add(actors.root);
   const followers = new FollowerPool(sprites, actors, ctx.camera3);
   ctx.scene.add(followers.root);
-  const npcModels = new NpcModelStage({ baseUrl: ctx.npcModelsUrl, warn: (m) => { if (isDevBuild()) console.warn(`[@ewa/render npc-models] ${m}`); } });
+  const npcModels = new NpcModelStage({ baseUrl: ctx.npcModelsUrl, warn: warnNpc, ...(npcSource !== null ? { source: npcSource } : {}) });
   ctx.scene.add(npcModels.root);
   const host = ctx as unknown as Renderer;
   // the loaded zone's collider carries the tree crowns the shot camera avoids (H11); nothing once it is disposed

@@ -2875,3 +2875,22 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 - `NpcModelSpec.glow` (opt-in): a second material reading the vertex alpha (the build's glow mask, as on the creature
   models) as emissive × 1.35, so the desk's monitors and the house front's string lights light up at night. The
   foosball club stays on the plain material: its builds auto-marked some bright colours, which would start glowing.
+
+## Bicycle (2026-12-10, not in the SPEC; the bike key of Phase D11)
+
+- `stage/mounts.ts` `BikeBody`: a red cruiser built by `tools/creature-models --npc` (`scad/npc/bicycle.scad`,
+  `rigs/npc/bicycle.mjs`) into `/npc-models/bicycle.rig.glb` (61 KiB, under the total line; the KayKit `models/` set
+  is untouched). Six joints: `frame`, `wheel_front` / `wheel_rear`, `crank` with `pedal_l` / `pedal_r`, rigid parts
+  (`seams: false`). Its `idle` / `ride` clips exist for the pipeline's contract only: the pool turns the joints itself.
+- `ActorPool.setMount?(id, 'bike' | null)` (optional in the contract, absent on fakes). The `CharacterPool` takes the
+  NPC-set source as `mounts` (wiring.ts shares one source with `NpcModelStage`), loads the bike once on the first
+  rider, and keeps freed bodies for the next. No model = the rider stays on foot with one warning.
+- Per frame, blended by the mount weight (`BIKE.blendRate`): the bike stands at the feet, turned to the facing and
+  rolled into turns (yaw rate × speed, capped); the wheels turn by the ground covered (spin capped: eight spokes alias
+  past ~22° a frame), the crank by a 2.2 gear (cadence capped), the pedals counter-turn level. The rider's root is
+  raised onto the saddle, the walk / run / emote clips are held off, and after the mixer `boneAim.ts` poses the body:
+  spine and chest lean forward, the head looks ahead, two-bone IK puts the wrists on the grips (elbows out) and the
+  ankles on the pedal joints (knees forward), the hands and feet aimed by `aimBone`.
+- The client mounts the player while `biking` and not in a battle or the arena (World3D), remote players by their
+  synced `biking` flag. `boneAim.ts` holds `aimBone` / `tiltBone` (moved out of actors.ts) and `twoBoneIk`.
+- Test: `actors.test.ts` "the bicycle".

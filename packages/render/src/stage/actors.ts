@@ -15,6 +15,11 @@
  *   ground normal; real shadows from the nearest `shadowCasters` actors within `shadowRangeM` of the camera. Phase D8:
  *   on open water (`setGround`'s water probe: a surfer) the feet ride the sampler's water level and the contact decal
  *   gives way to an instanced ripple ring (two expanding rings, its own time uniform).
+ * - Mounts (IMPLEMENTATION-NOTES "Bicycle"): `setMount(id, 'bike')` puts the actor on the NPC-set bicycle
+ *   (`mounts.ts`): the bike stands at the feet, turned to the facing and rolled into turns; its wheels turn with the
+ *   measured speed and its crank with the cadence; the rider holds the idle clip, sits on the saddle (the root raised
+ *   and moved back), leans forward, and two-bone IK (`boneAim.ts`) puts the hands on the grips and the feet on the
+ *   pedals. Emotes and hops wait while riding.
  * - LOD: beyond `accessoryRangeM` no accessory, beyond `shadowRangeM` no shadow, beyond `cullRangeM` hidden.
  * - Loading: while its shape (or the clips / atlas) loads an actor shows only its decal and nameplate; a look id the
  *   manifest lacks resolves to its base look, else to a deterministic base look (`resolveLook`).
@@ -30,13 +35,17 @@ import type { AnimationAction, AnimationClip, MeshStandardNodeMaterial, Object3D
 import { abs, fract, length, oneMinus, smoothstep, uniform, uv, vec4 } from 'three/tsl';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { ActorDescriptor, ActorPool } from '../contracts.js';
+import type { CreatureModelSource } from '../sprites/creatureModels.js';
+import type { CreatureRigTemplate } from '../sprites/creatureRig.js';
 import { LAYERS } from '../descriptors.js';
 import { isDevBuild } from '../env.js';
 import { createDecalMaterial, type BillboardUniforms } from '../sprites/billboard.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
 import { BILLBOARD, hash01 } from '../sprites/tables.js';
+import { aimBone, tiltBone, twoBoneIk } from './boneAim.js';
 import { createCharacterMaterial, type CharacterMaterial } from './characterMaterial.js';
 import { resolveLook, type AccessoryTemplate, type CharacterSet, type CharacterSource, type LookRef, type ShapeTemplate } from './looks.js';
+import { BIKE, BikeBody, createMountMaterial } from './mounts.js';
 
 // ---- numbers ---------------------------------------------------------------------------------------------------
 
@@ -260,6 +269,13 @@ interface Rig {
   acc: Mesh | null;
   accId: string | null;
   dist2: number;
+  /** what the client mounted (`setMount`), the blend toward it (0..1), the bike body once loaded */
+  mount: 'bike' | null;
+  mountW: number;
+  bike: BikeBody | null;
+  /** the bike's lean into a turn (rad) and last frame's facing (the yaw rate) */
+  roll: number;
+  prevYaw: number;
 }
 
 export interface ActorPoolOptions {
@@ -271,6 +287,8 @@ export interface ActorPoolOptions {
   readonly source?: CharacterSource | null;
   /** The sprite pool's uniforms (the decal material reads them); own ones when absent. */
   readonly uniforms?: BillboardUniforms;
+  /** The NPC-set models (`/npc-models/`): the bicycle (`mounts.ts`); absent / null = no mounts (the rider walks). */
+  readonly mounts?: CreatureModelSource | null;
   readonly warn?: (msg: string) => void;
 }
 
@@ -330,6 +348,11 @@ export class CharacterPool implements ActorPool {
   private dirtyDecals = false;
   private disposed = false;
   private shadowCount = 0;
+  /** mounts: the NPC-set source, the one material, the bike rig once loaded ('loading' / 'failed' meanwhile) */
+  private readonly mountSource: CreatureModelSource | null;
+  private readonly mountMaterial: MeshStandardNodeMaterial;
+  private bikeTemplate: CreatureRigTemplate | 'idle' | 'loading' | 'failed' = 'idle';
+  private readonly freeBikes: BikeBody[] = [];
 
   constructor(o: ActorPoolOptions) {
     this.root.name = 'ewa:actors';
@@ -373,6 +396,8 @@ export class CharacterPool implements ActorPool {
     this.root.add(this.ripples);
     for (let i = 0; i < ACTOR_POOL_SIZE; i++) { this.rigs.push(this.makeRig(i)); this.order.push(i); }
 
+    this.mountSource = o.mounts ?? null;
+    this.mountMaterial = createMountMaterial();
     this.source = o.source ?? null;
     const src = this.source;
     if (src === null) { this.ready = Promise.resolve(false); return; }
@@ -450,6 +475,7 @@ export class CharacterPool implements ActorPool {
       this.byId.set(id, r);
       r.feet.set(0, 0, 0); r.groundN.set(0, 1, 0); r.angle = 0; r.yaw = 0; r.hasYaw = false; r.moving = false; r.running = false;
       r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null;
+      r.mount = null; r.mountW = 0; r.roll = 0; r.prevYaw = 0;
       this.refreshCounts();
     }
     r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false;
@@ -478,6 +504,28 @@ export class CharacterPool implements ActorPool {
     if (r !== undefined) r.hidden = hidden;
   }
 
+  /**
+   * Mounts (IMPLEMENTATION-NOTES "Bicycle"): `'bike'` puts the actor on the bicycle (it appears once the NPC-set model
+   * has loaded; the rider blends onto it), null gets off. Kept until changed or the actor despawns.
+   */
+  setMount(id: string, mount: 'bike' | null): void {
+    const r = this.byId.get(id);
+    if (r === undefined) return;
+    const m = mount === 'bike' ? 'bike' : null;
+    if (r.mount === m) return;
+    r.mount = m;
+    if (m === 'bike') this.ensureBike(r);
+  }
+
+  /** The actor's mount, its blend (0..1) and whether the bike body is there (sandbox, tests). */
+  mountOf(id: string): { readonly mount: 'bike' | null; readonly weight: number; readonly loaded: boolean } | null {
+    const r = this.byId.get(id);
+    return r === undefined ? null : { mount: r.mount, weight: r.mountW, loaded: r.bike !== null };
+  }
+
+  /** The bike an actor rides (null when none is attached). */
+  bikeOf(id: string): BikeBody | null { return this.byId.get(id)?.bike ?? null; }
+
   /** Hops the actor in place for `ms` (villagers dancing along to a breakdance); 0 stops. */
   setHop(id: string, ms: number): void {
     const r = this.byId.get(id);
@@ -500,6 +548,8 @@ export class CharacterPool implements ActorPool {
     this.byId.delete(id);
     r.id = null;
     r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null;
+    r.mount = null; r.mountW = 0; r.roll = 0;
+    this.releaseBike(r);
     this.releaseAccessory(r);
     if (r.inst !== null) this.releaseInstance(r);
     r.lookRef = null; r.lookId = null; r.look = '';
@@ -533,7 +583,10 @@ export class CharacterPool implements ActorPool {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const r of this.rigs) { this.releaseAccessory(r); if (r.inst !== null) this.releaseInstance(r); r.id = null; }
+    for (const r of this.rigs) { this.releaseBike(r); this.releaseAccessory(r); if (r.inst !== null) this.releaseInstance(r); r.id = null; }
+    for (const b of this.freeBikes) b.dispose();
+    this.freeBikes.length = 0;
+    this.mountMaterial.dispose();
     for (const list of this.freeInst.values()) for (const g of list) disposeInstance(g);
     this.freeInst.clear();
     this.freeAcc.clear();          // clones share the template geometry (disposed by the source) and the pool material
@@ -575,6 +628,7 @@ export class CharacterPool implements ActorPool {
     const kEmote = 1 - Math.exp(-dt * C.emoteBlendRate);
     const kTurn = 1 - Math.exp(-dt * C.turnRate);
     const kSpeed = dt > 0 ? 1 - Math.exp(-dt / C.speedTau) : 0;
+    const kMount = 1 - Math.exp(-dt * BIKE.blendRate);
     const set = this.set;
     const walkV = set !== null ? Math.max(0.05, set.animations.gaitSpeed.walk * set.scale) : 0.55;
     const runV = set !== null ? Math.max(0.05, set.animations.gaitSpeed.run * set.scale) : 2.3;
@@ -589,8 +643,14 @@ export class CharacterPool implements ActorPool {
         }
         r.lastX = r.feet.x; r.lastZ = r.feet.z; r.hasLast = true;
       }
-      // the gait follows the MEASURED speed (feet must match the ground); the moving / running flags are hints only
-      const locomote = r.speed > C.standMps;
+      // mounts: the bike blends in once its body is there, and is let go once the rider is off
+      if (r.mount === 'bike' && r.bike === null) this.ensureBike(r);
+      const riding = r.mount === 'bike' && r.bike !== null;
+      r.mountW += ((riding ? 1 : 0) - r.mountW) * kMount;
+      if (!riding && r.mountW < 0.01) { r.mountW = 0; if (r.bike !== null) this.releaseBike(r); }
+      // the gait follows the MEASURED speed (feet must match the ground); the moving / running flags are hints only;
+      // a rider sits still on the saddle (the idle clip under the riding pose)
+      const locomote = r.speed > C.standMps && !riding;
       const s = r.speed;
       const runT = locomote ? smooth01(C.runFromMps, C.runToMps, s) : 0;
       r.idleW += ((locomote ? 0 : 1) - r.idleW) * kGait;
@@ -600,10 +660,12 @@ export class CharacterPool implements ActorPool {
       if (r.hasYaw) r.yaw = wrapPi(r.yaw + wrapPi(r.angle - r.yaw) * kTurn);
       // emote timer (an emote yields to walking)
       if (r.emoteLeft > 0) { r.emoteLeft = Math.max(0, r.emoteLeft - dtMs); if (r.emoteLeft === 0) r.emote = 0; }
-      const emoting = r.emote !== 0 && r.emoteLeft > 0 && !locomote && (r.emoteAction !== null || EMOTE_POSES[r.emote] !== null);
+      const emoting = r.emote !== 0 && r.emoteLeft > 0 && !locomote && !riding && (r.emoteAction !== null || EMOTE_POSES[r.emote] !== null);
       r.emoteW += ((emoting ? 1 : 0) - r.emoteW) * kEmote;
       // distance LOD
       r.dist2 = cam !== null ? cam.position.distanceToSquared(r.feet) : 0;
+      if (r.bike !== null) this.placeBike(r, dt, r.dist2 <= C.cullRangeM * C.cullRangeM);
+      r.prevYaw = r.yaw;
       const g = r.inst;
       if (g === null) continue;
       // a hidden body (first person) shows while it emotes, headless, so the player sees the hands move; it still poses
@@ -614,6 +676,8 @@ export class CharacterPool implements ActorPool {
       g.root.position.copy(r.feet);
       // x / z reset every frame: the breakdance tilts the root
       g.root.rotation.set(0, r.yaw, 0);
+      if (r.bike !== null && r.mountW > 0) this.seatRider(r, g);
+      if (r.hopLeft > 0 && riding) r.hopLeft = 0;
       if (r.hopLeft > 0) {
         r.hopLeft = Math.max(0, r.hopLeft - dtMs);
         r.hopT += dt;
@@ -644,6 +708,7 @@ export class CharacterPool implements ActorPool {
         else if (pose === 'bird') this.poseBird(g, r.emoteW, t);
         else if (pose === 'crying') this.poseCrying(g, r.emoteW, t);
       }
+      if (r.bike !== null && r.mountW > 0.002) this.poseRider(r, g, Math.min(1, r.mountW));
       // after the mixer (it skips a value that did not change, so the head's scale is restored here, not left to it)
       if (g.head !== null && fpEmote !== g.headless) { g.head.scale.setScalar(fpEmote ? FP_HEADLESS_SCALE : 1); g.headless = fpEmote; }
     }
@@ -1268,6 +1333,112 @@ export class CharacterPool implements ActorPool {
     this.arm(g, -1, ux, uy, uz, fx, fy, fz, w);
   }
 
+  // ---- mounts (IMPLEMENTATION-NOTES "Bicycle") ----------------------------------------------------------------------
+
+  /** Gives the rig a bike body once the model is loaded (requests it the first time). */
+  private ensureBike(r: Rig): void {
+    if (r.bike !== null) return;
+    const t = this.bikeTemplate;
+    if (t === 'idle') { this.requestBike(); return; }
+    if (typeof t === 'string') return;
+    const b = this.freeBikes.pop() ?? new BikeBody(t, this.mountMaterial, r.ud as unknown as Record<string, unknown>);
+    b.mesh.userData = r.ud as unknown as Record<string, unknown>;
+    b.wheelA = 0; b.crankA = 0;
+    b.root.visible = false;
+    this.root.add(b.root);
+    r.bike = b;
+  }
+
+  private requestBike(): void {
+    const src = this.mountSource;
+    if (src === null || this.bikeTemplate !== 'idle') { if (src === null) this.bikeTemplate = 'failed'; return; }
+    this.bikeTemplate = 'loading';
+    src.model(BIKE.model).then((m) => {
+      if (this.disposed) return;
+      if (m?.rig === undefined) { this.bikeTemplate = 'failed'; this.warn(`the bicycle model '${BIKE.model}' is unavailable: riders stay on foot`); return; }
+      this.bikeTemplate = m.rig;
+    }, () => { this.bikeTemplate = 'failed'; });
+  }
+
+  private releaseBike(r: Rig): void {
+    const b = r.bike;
+    if (b === null) return;
+    r.bike = null;
+    b.mesh.castShadow = false;
+    b.root.removeFromParent();
+    this.freeBikes.push(b);
+  }
+
+  /** The bike at the feet: the facing, a lean into the turn, wheels and crank turned by the ground covered. */
+  private placeBike(r: Rig, dt: number, inRange: boolean): void {
+    const b = r.bike!;
+    const B = BIKE;
+    const riding = r.mount === 'bike';
+    let want = 0;
+    if (riding && dt > 0) {
+      const rate = wrapPi(r.yaw - r.prevYaw) / dt;
+      want = Math.max(-B.rollMax, Math.min(B.rollMax, -rate * r.speed * B.rollK));
+    }
+    r.roll += (want - r.roll) * (1 - Math.exp(-dt * B.rollRate));
+    b.root.visible = inRange && r.mountW > 0.35;
+    b.root.position.copy(r.feet);
+    b.root.rotation.order = 'YXZ';
+    b.root.rotation.set(0, r.yaw, r.roll * r.mountW);
+    const s = r.speed > CHARACTER.standMps ? r.speed : 0;
+    b.wheelA = (b.wheelA + Math.min(s / B.wheelRadiusM, B.wheelMaxRad) * dt) % TWO_PI;
+    b.crankA = (b.crankA + Math.min(s / (B.wheelRadiusM * B.gear), B.crankMaxRad) * dt) % TWO_PI;
+    b.pose();
+    b.root.updateMatrixWorld(true);
+  }
+
+  /** The rider's root onto the saddle: raised and moved back in the bike's frame, rolled with it (by the blend). */
+  private seatRider(r: Rig, g: Instance): void {
+    const b = r.bike!;
+    const w = r.mountW;
+    _off.set(BIKE.seat[0], BIKE.seat[1], BIKE.seat[2]).multiplyScalar(w).applyQuaternion(b.root.quaternion);
+    g.root.position.add(_off);
+    g.root.rotation.order = 'YXZ';
+    g.root.rotation.set(0, r.yaw, r.roll * w);
+  }
+
+  /**
+   * After the mixer: the rider leans forward (spine, chest; the head back up), the hands on the grips and the feet on
+   * the pedals (two-bone IK, knees forward, elbows out), by the mount blend `w`. Zero allocation.
+   */
+  private poseRider(r: Rig, g: Instance, w: number): void {
+    const b = r.bike!;
+    const B = BIKE;
+    g.root.updateMatrixWorld(true);
+    g.root.getWorldQuaternion(_qRoot);
+    this.turnBone(g, 'spine', 1, 0, 0, B.leanSpine * w);
+    this.turnBone(g, 'chest', 1, 0, 0, B.leanChest * w);
+    this.turnBone(g, 'head', 1, 0, 0, B.headUp * w);
+    const bq = b.root.quaternion;
+    for (let k = 0; k < 2; k++) {
+      const side = k === 0 ? 1 : -1;
+      const l = side === 1;
+      // hands: the wrist above / behind the grip, the elbow out and down
+      const up = g.bones.get(l ? 'upperarml' : 'upperarmr'), lo = g.bones.get(l ? 'lowerarml' : 'lowerarmr'), wr = g.bones.get(l ? 'wristl' : 'wristr');
+      if (up !== undefined && lo !== undefined && wr !== undefined) {
+        _t.set(B.grip[0] * side, B.grip[1] + B.wristUpM, B.grip[2] - B.wristBackM);
+        b.root.localToWorld(_t);
+        _pole.set(side, -0.7, -0.4).normalize().applyQuaternion(_qRoot);
+        twoBoneIk(up, lo, wr, _t, _pole, w);
+        this.aimLimb(g, l ? 'wristl' : 'wristr', l ? 'handl' : 'handr', 0.1 * side, -0.45, 1, w);
+      }
+      // feet: the ankle above / behind the pedal, the knee forward and a little out; the foot level and forward
+      const th = g.bones.get(l ? 'upperlegl' : 'upperlegr'), sh = g.bones.get(l ? 'lowerlegl' : 'lowerlegr'), ft = g.bones.get(l ? 'footl' : 'footr');
+      const pedal = l ? b.pedalL : b.pedalR;
+      if (th !== undefined && sh !== undefined && ft !== undefined && pedal !== null) {
+        pedal.getWorldPosition(_t);
+        _t.add(_off.set(0, B.ankleUpM, -B.ankleBackM).applyQuaternion(bq));
+        _pole.set(0.2 * side, 0.15, 1).normalize().applyQuaternion(_qRoot);
+        twoBoneIk(th, sh, ft, _t, _pole, w);
+        this.aimLimb(g, l ? 'footl' : 'footr', l ? 'toesl' : 'toesr', 0, -0.3, 1, w);
+      }
+    }
+  }
+
   /** Aims a limb along a root-space direction (`_qRoot` holds the root's world rotation). */
   private aimLimb(g: Instance, upper: string, lower: string, x: number, y: number, z: number, w: number): void {
     const u = g.bones.get(upper), l = g.bones.get(lower);
@@ -1301,6 +1472,7 @@ export class CharacterPool implements ActorPool {
       if (r.id === null || r.inst === null) continue;
       const cast = n < C.shadowCasters && r.inst.root.visible && r.dist2 <= range2;
       r.inst.mesh.castShadow = cast;
+      if (r.bike !== null) r.bike.mesh.castShadow = cast;
       if (cast) n++;
     }
     this.shadowCount = n;
@@ -1389,47 +1561,22 @@ export class CharacterPool implements ActorPool {
       name: '', guildTag: '', isLocal: false, hidden: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, inst: null, acc: null, accId: null, dist2: 0,
+      mount: null, mountW: 0, bike: null, roll: 0, prevYaw: 0,
     };
   }
 }
 
 const _qRoot = new Quaternion();
 const _t = new Vector3();
-const _a = new Vector3();
-const _b = new Vector3();
+const _pole = new Vector3();
+const _off = new Vector3();
 const _qd = new Quaternion();
 const _qw = new Quaternion();
-const _qp = new Quaternion();
-const _qI = new Quaternion();
 
 /** Smoothstep on 0..1 (clamped). */
 function ease(x: number): number {
   const c = Math.min(1, Math.max(0, x));
   return c * c * (3 - 2 * c);
-}
-
-/** Rotates `bone` (in world space, by weight `w`) so the direction bone → `child` points along world `dir`. */
-function aimBone(bone: Object3D, child: Object3D, dir: Vector3, w: number): void {
-  bone.getWorldPosition(_a);
-  child.getWorldPosition(_b);
-  _b.sub(_a);
-  if (_b.lengthSq() < 1e-12 || bone.parent === null) return;
-  _qd.setFromUnitVectors(_b.normalize(), dir);
-  _qI.identity().slerp(_qd, Math.min(1, Math.max(0, w)));
-  bone.getWorldQuaternion(_qw);
-  bone.parent.getWorldQuaternion(_qp).invert();
-  bone.quaternion.copy(_qp.multiply(_qI.multiply(_qw)));
-  bone.updateWorldMatrix(false, true);
-}
-
-/** Rotates `bone` by `angle` about the world `axis` (its children follow). */
-function tiltBone(bone: Object3D, axis: Vector3, angle: number): void {
-  if (bone.parent === null) return;
-  _qd.setFromAxisAngle(axis, angle);
-  bone.getWorldQuaternion(_qw);
-  bone.parent.getWorldQuaternion(_qp).invert();
-  bone.quaternion.copy(_qp.multiply(_qd.multiply(_qw)));
-  bone.updateWorldMatrix(false, true);
 }
 
 function disposeInstance(g: Instance): void {
