@@ -261,14 +261,21 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    gym loops, derived threat / biome / night layers, creature cries, stinger starts, tiled ambience beds, arcade-ish
    synthetic Kenney sfx next to the orchestral music, the 12 `sig_*` premixes (played at +6 dB) and the 2 bond sounds.
    Raw downloads live in `assets-src/audio/cc0/` (gitignored).
-3. **M3 audit**: the independent review is done; its R.6 lists what closes the box. Answered so far: R.5 blockers 3 and 4
-   (the four towns, the tufts), pending the user's "as good as Mirevale" sign-off on the re-shot arrival views in
-   `.screenshots/audit/M3/<zone>/` (the zones' `index.json` still lists the earlier run). Still open: blocker 1 (the
-   player avatar hides the near battler), blocker 2 (explicit rig indices per row, §50.6.1 Spec answer + re-shoot),
-   blocker 5 (41 unanswered M2 findings), blocker 6 (every M3-* / R-* id answered; per-zone format as a Spec amendment),
-   and the majors in R.5 (e.g. terrain through forgewall's battle ring, eclipse_shrine and celestial_spire look the same,
-   paved galvan wilderness, tall grass alike in every biome, unhoused lights in galvan_route / siege_route /
-   umbral_observatory). The budget line (`--budget-ms 1` on the reference machine) is not met by iGPU files.
+3. **M3 audit** (answered 2026-12-10; `.design/audits/M3-render-audit.md` "Answers" and "Independent re-judge of the
+   towns"). Fixed and re-shot (all 21 zones in `.screenshots/audit/M3/<zone>/`, `index.json` current; the_rift and
+   umbral_observatory also `@intact`): the avatar no longer covers the near battler (camera-side cover, overlap 0 in
+   all 21 battle rows), explicit rig indices (Spec), the forgewall ring pad, eclipse vs celestial, galvan's grass,
+   grass blades per biome (no X tufts), housed set-piece lights, the weighted DOF (no speckle), gym-dusk at door + 4 m
+   and a level fallback, nameplates off the top HUD, the sky ring in cobble. Every M2 (41) and M3 / R id has an answer.
+   **The user's call**: the "as good as Mirevale" sign-off. The independent re-judge says no town is at the bar yet
+   (saltmourn, skyrend, stormrook, marrowdig below; cinderhold, vesperveil, forgewall, solenne close). Look at each
+   town's `spawn-noon-*-full.png` and `gym-dusk-0_-22-full.png` beside `mirevale/spawn-noon-0_6-full.png` and
+   `mirevale/gym-dusk-0_-22-full.png`; the re-judge section lists the exact frames per town. Still open: the arrival
+   framing (set-pieces cut at the top-left, no NPC in focus), dusk exposure (M3-all-10 / R-all-5: marrowdig, skyrend),
+   textures over the cap at 2560 (M3-all-7, 886 MB) and programs over 128 (peak 165, mire_route sprite-edge), the far
+   battler not drawn in five battle rows (N-1) and the_rift's battle row framing the horizon (N-2), ~20 M2 art
+   findings accepted as deferred (so the M2 art gate is not met), the raised-deck mask residual (R-all-6). The budget
+   line (`--budget-ms 1` on the reference machine) cannot be measured on the dev iGPU and is not claimed.
 4. **Handover**: preloaded 42–46 ms, cold 0.69–0.74 s, prepare worst frame 67 ms (all within SPEC on the dev iGPU).
    Closed 2026-12-10 (render IMPLEMENTATION-NOTES "First frame and bike handover"): the prepare starts by speed, within
    48 m of the edge line or 9 s from it at the closing speed (bike: 94.5 m instead of 48 m, i.e. 9 s instead of 4.6 s
