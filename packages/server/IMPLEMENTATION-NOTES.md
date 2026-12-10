@@ -1577,3 +1577,22 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   The walker's team (Lv 63 to 66 by then) beat all three Lv 60 trio members (580 base stat total) without extra
   training. act1 is unchanged and was not re-run.
 - `breeding.test` grants titanox for the "a legendary is refused at the daycare" case (glacinid before).
+
+## Trainer pairs (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- Content `TRAINER_PAIRS` (`data/trainerPairs.ts`) is a layer beside the ZoneDef, like the foosball club, so no zone
+  layout or heightfield moves. The first pair is the foosball club's team A forwards, Klaas Faak and Mr Mogu Mogu
+  (they already stand side by side and play as team-mates). `validate` refuses a story trainer, a trainer behind
+  `requires`, a trainer in two pairs and more than 6 creatures between them, so a pair is never a gate.
+- `startNpc { kind: 'trainer', partner }` puts both teams on side 1 (the faced trainer's first, synthetic ids
+  `npc:<trainer id>:<i>` each) with `actives: [0, <faced team length>]`, so core's doubles path needs nothing new and
+  both fuzz digest files are untouched. The NPC side shares one bench: a fainted position takes the lowest standing
+  bench creature (core `chooseNpcDoubles`), whichever trainer brought it.
+- `npc.partnerId` marks the pair; `npc.reward` is the sum (each halved on a rematch). A win sets both
+  `trainer:<id>:beaten` flags and sends a `defeatTrainer` quest event for each; a loss sets nothing.
+- ZoneRoom `pairPartnerFor` decides who joins: a first fight only while the mate is unbeaten (and past its `requires`),
+  a rematch only while the mate is beaten and its own `rematchDays` cooldown has passed; otherwise the faced trainer
+  fights alone. With one usable creature the faced trainer fights alone in singles (never a refusal). Trainer sight
+  pairs the same way (a story beat's fight never does).
+- The client shows side 1 by `trainerId` (the faced trainer); drawing the partner beside it is client work.
+  Test: `trainer-pairs.test.ts`.

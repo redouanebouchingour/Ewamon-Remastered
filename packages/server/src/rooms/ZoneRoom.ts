@@ -50,7 +50,7 @@ import type { Cell } from './aoi';
 import { BattleCoordinator, TERRAIN_BY_BIOME, progressionOnly } from './battleSession';
 import type { BattleHost, BattleSession } from './battleSession';
 import { ChallengeStore } from './challengeStore';
-import { findTarget, itemFlag, rangeFor, trainerBeatenFlag } from './interactables';
+import { findTarget, itemFlag, pairPartner, rangeFor, trainerBeatenFlag } from './interactables';
 import { pickZoneRoom, reserveZoneSeat, zoneRoomById } from './matchmaking';
 import { RANKED_CANCEL_TOPIC, RANKED_MATCH_TOPIC, RankedArena, rankedArenaTopic } from './matchQueue';
 import { arenaTopic } from './arenaQueue';
@@ -1552,7 +1552,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           if (setAt !== null && this.now() - setAt.getTime() < t.rematchDays * 86_400_000) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'rematchLater' });
           rematch = true;
         }
-        const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch }, null, pos);
+        const partner = await this.pairPartnerFor(ud, t, rematch);
+        const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch, ...(partner !== null ? { partner } : {}) }, null, pos);
         if (!res.ok) this.sendMsg(client, { type: 'error', code: res.code, detail: res.detail });
         return;
       }
@@ -1866,6 +1867,22 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     return true;
   }
 
+  /**
+   * The faced trainer's pair mate (content `TRAINER_PAIRS`) when it joins this fight: a first fight while the mate is
+   * unbeaten too, a rematch while the mate is due one as well (its own cooldown passed). Otherwise null: the faced
+   * trainer fights alone.
+   */
+  private async pairPartnerFor(ud: ZoneUserData, t: TrainerDef, rematch: boolean): Promise<TrainerDef | null> {
+    const mate = pairPartner(this.zone, t.id);
+    if (mate === null || isStoryTrainer(mate.id)) return null;
+    if (mate.requires !== undefined && !mate.requires.every((f) => ud.flags.has(f))) return null;
+    const flag = trainerBeatenFlag(mate.id);
+    if (!rematch) return ud.flags.has(flag) ? null : mate;
+    if (!ud.flags.has(flag) || mate.rematchDays === null) return null;
+    const setAt = await this.deps.repos.db.transaction((x) => this.deps.repos.progress.flagSetAt(x, ud.playerId, flag));
+    return setAt === null || this.now() - setAt.getTime() >= mate.rematchDays * 86_400_000 ? mate : null;
+  }
+
   private sightList: readonly TrainerDef[] | null = null;
 
   /** The zone's trainers and its halls' (world coordinates). */
@@ -1898,7 +1915,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const seat = { playerId: ud.playerId, sessionId: client.sessionId };
     const beat = storyTrainerBeat(this.zone.id, ud.flags, t.id);
     if (beat !== null) this.sendMsg(client, { type: 'storyBeat', beatId: beat.id, phase: 'start' });
-    const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch: false }, beat?.id ?? null, this.battleAt(ps.x, ps.z)).catch((e: unknown) => {
+    const partner = beat === null ? await this.pairPartnerFor(ud, t, false) : null;
+    const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch: false, ...(partner !== null ? { partner } : {}) }, beat?.id ?? null, this.battleAt(ps.x, ps.z)).catch((e: unknown) => {
       this.deps.log.error({ err: e }, 'startNpc (spotted) failed');
       return { ok: false as const, code: 'internal' as const, detail: 'startFailed' };
     });
