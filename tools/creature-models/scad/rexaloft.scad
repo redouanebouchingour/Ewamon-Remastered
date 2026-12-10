@@ -30,6 +30,7 @@ FOOT = 3.2;
 green = [0.06, 0.39, 0.28];
 greenLt = [0.10, 0.52, 0.32];
 greenPale = [0.20, 0.67, 0.41];
+greenHi = [0.38, 0.82, 0.54];   // the frill webbing's light streaks (the art's #45bf78 / #7ce09d)
 greenDk = [0.03, 0.28, 0.22];
 greenDeep = [0.03, 0.17, 0.17];
 belly = [0.48, 0.85, 0.60];
@@ -142,13 +143,16 @@ module creature() {
   translate([0, -1.4, 0]) head();
 
   // ---- Horn: from the forehead up and forward, arcing back over the head into a hook behind the frill.
+  // The hook ends well above the frill, its tip pointing down and out, so the loop reads open like the drawn one.
   chain(H, HR, greenLt);
-  limb(H[len(H) - 1], [0, 4.6, 32.6], 0.4, 0.2, greenLt);
-  spike([0, 0.4, 39.4], [0, 0, 1.2], 0.4, 0.05, green);
+  spike(H[len(H) - 1], [0, 0.5, -1.6], 0.42, 0.05, greenLt);
+  spike([0, 0.4, 39.9], [0, -0.3, 1.2], 0.4, 0.05, green);
 
   // ---- Frill: a cupped fan behind the skull, the art's scalloped edge on both sides, pale webbing on dark ribs.
   translate([0, FY, FH[1]]) scale([FS, 1, FS]) translate([0, 0, -FH[1]]) {
     memb(FRILL, greenPale, FH, 12);
+    // Light streaks down the webbing beside each rib, the art's highlights.
+    for (t = FRIB) memb(hlStreak(t), greenHi, FH, 12, 0.06, 0.06, 0.1);
     for (t = FRIB) wbone(FH, 12, [FH, t], [0.45, 0.16], greenDk);
     color(greenLt) translate(wp(FH, 12, FH)) scale([1.7, 0.6, 1.7]) sphere(1, $fn = 16);
   }
@@ -180,8 +184,8 @@ function grown(parts, g) = [for (p = parts) [p[0] + [g, g, g], p[1]]];
 BELLY = mirrorPts([[0, 23.2], [1.0, 23.0], [1.9, 21.5], [2.3, 19], [2.2, 16.5], [1.6, 15.0], [0, 14.4]]);
 DORSAL = [[0, 2.9, 14.5], [0, 2.9, 17], [0, 2.9, 19.5], [0, 2.4, 22], [0, 1.2, 24.3], [0, 0.5, 26.6]];
 // The horn, in the middle plane: up from the forehead, over the top, down to the hook.
-H = [[0, -3.6, 29.2], [0, -4.4, 32.6], [0, -4.0, 36.0], [0, -2.2, 38.4], [0, 0.4, 39.2], [0, 3.0, 38.3], [0, 4.6, 36.2], [0, 5.2, 33.6]];
-HR = [0.9, 0.8, 0.75, 0.72, 0.7, 0.68, 0.62, 0.4];
+H = [[0, -3.6, 29.2], [0, -4.9, 32.6], [0, -4.8, 36.2], [0, -2.8, 38.9], [0, 0.4, 39.8], [0, 3.6, 39.0], [0, 5.8, 37.4], [0, 6.6, 35.9]];
+HR = [0.9, 0.82, 0.76, 0.72, 0.7, 0.66, 0.6, 0.46];
 // The frill, a fan behind the skull: the hub, the scalloped outline (the front art's right half, mirrored) and the
 // tips of its long ribs.
 FY = 1.0;
@@ -189,6 +193,9 @@ FS = 1.3;   // the frill drawn a little bigger round its hub than the art's turn
 FH = [0, 27.8];
 FRILL = mirrorPts([[0, 32.2], [0.5, 33.3], [1.1, 31.4], [2.1, 31.6], [3.5, 33.0], [3.2, 31.1], [5.3, 29.7], [4.0, 28.8], [4.0, 27.2],
                    [5.4, 26.4], [4.0, 25.6], [3.4, 24.0], [2.2, 22.6], [1.0, 23.8], [0, 24.0]]);
+// A thin tapered streak along one side of a rib (mirrored for the -X ribs), from near the hub to near the tip.
+function hlStreak(t) = let(d = t - FH, L = norm(d), sg = t[0] < 0 ? -1 : 1, n = sg * [-d[1], d[0]] / L)
+  [FH + d * 0.28 + n * 0.25, FH + d * 0.86 + n * 0.2, FH + d * 0.8 + n * 0.75, FH + d * 0.3 + n * 0.55];
 FRIB = [for (t = [[0.5, 33.3], [3.5, 33.0], [5.3, 29.7], [5.4, 26.4], [2.2, 22.6]]) each [t, [-t[0], t[1]]]];
 TAIL = [[0, 2.5, 11.2], [0, 6, 10], [0, 9.5, 9.4], [0, 12.6, 10.0], [0, 14.6, 12.0], [0, 15.0, 14.6], [0, 14.0, 16.6]];
 TAIL_R = [3.3, 2.9, 2.4, 2.0, 1.6, 1.3, 0.6];

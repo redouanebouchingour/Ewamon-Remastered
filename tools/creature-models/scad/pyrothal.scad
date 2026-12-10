@@ -43,10 +43,11 @@ module fprism(pts) { rotate([90, 0, 0]) linear_extrude(height = 120, center = tr
 
 // ---- Torso: lean and upright, the gold belly laid flush on its front and up the throat to the jaw, darker gold low on
 // the belly, faint segment lines across it.
-TORSO = [[[5.0, 4.4, 5.6], [0, 0.3, 15]], [[4.6, 4.0, 4.6], [0, -0.2, 21]]];
+// A broad, deep chest over a full belly (the art's heavy torso), not a narrow tube.
+TORSO = [[[5.6, 4.8, 5.6], [0, 0.3, 15]], [[6.0, 4.6, 4.8], [0, -0.2, 21]]];
 NECK = [[[2.9, 2.9, 2.6], [0, -0.4, 25.5]], [[2.3, 2.3, 2.2], [0, -0.5, 27.5]]];
-bellyPts = [[-1.2, 8.4], [-2.6, 10.5], [-3.2, 13], [-3.4, 17], [-3.6, 20.5], [-3.0, 23.5], [-2.2, 25.5], [-2.0, 28.6],
-            [2.0, 28.6], [2.2, 25.5], [3.0, 23.5], [3.6, 20.5], [3.4, 17], [3.2, 13], [2.6, 10.5], [1.2, 8.4]];
+bellyPts = [[-1.4, 8.4], [-3.0, 10.5], [-3.7, 13], [-4.0, 17], [-4.2, 20.5], [-3.5, 23.5], [-2.4, 25.5], [-2.0, 28.6],
+            [2.0, 28.6], [2.4, 25.5], [3.5, 23.5], [4.2, 20.5], [4.0, 17], [3.7, 13], [3.0, 10.5], [1.4, 8.4]];
 // The shell grown by g; dy shifts it forward to cut out the front half (the belly's other side stays blue).
 module torsoShell(g, dy = 0) {
   blob([for (e = TORSO) [e[0] + [g, g, g], e[1] + [0, dy, 0]]], blue);
@@ -139,10 +140,20 @@ module hook(p, d1, d2, r) {
 
 // ---- Arms, thick, relaxed: hanging a little out from the body, the hands in front of the hips with three big claws
 // spread down, ice on the forearm and under the wrist; mirrored.
-ARM = [[5.0, 0, 23.5], [7.4, -0.6, 17.6], [6.6, -3.4, 13.8]];
+// The arm is muscled, not a tube: a round deltoid on the shoulder, the upper arm tapering to a narrow elbow, a forearm
+// that swells just below the elbow and narrows to the wrist, then a big fist.
+ARM = [[5.8, 0, 23.2], [8.0, -0.6, 17.6], [7.2, -3.4, 13.8]];
+DELTOID = [6.2, 0, 23.5];
+FORE_B = [7.9, -1.5, 16.4];
 mirror_x() {
-  chain(ARM, [2.3, 2.0, 1.7], blue);
-  ell([1.8, 1.9, 1.8], ARM[2], blue);
+  // one smooth hull per segment, so the swells flow into the joints instead of reading as beads
+  color(blue) hull() { translate(DELTOID) scale([2.8, 2.7, 2.7]) sphere(1, $fn = 20); translate(ARM[1]) sphere(1.7, $fn = 16); }
+  color(blue) hull() {
+    translate(ARM[1]) sphere(1.7, $fn = 16);
+    translate(FORE_B) scale([2.2, 2.25, 2.3]) sphere(1, $fn = 16);
+    translate(ARM[2]) sphere(1.35, $fn = 14);
+  }
+  ell([1.9, 2.0, 1.9], ARM[2], blue);
   hook(ARM[2] + [-1.4, -0.9, 0.4], [-0.9, -0.5, -0.6], [0.0, -0.2, -1.2], 0.55);
   hook(ARM[2] + [-0.6, -1.3, -0.9], [-0.5, -0.5, -1.0], [0.4, -0.2, -1.0], 0.55);
   hook(ARM[2] + [0.4, -1.0, -1.4], [-0.1, -0.4, -1.1], [0.6, -0.1, -0.8], 0.5);
@@ -151,7 +162,7 @@ mirror_x() {
 }
 
 // ---- Ice: a cluster on each shoulder, rows of shards down both sides of the spine.
-SHOULDER = [4.0, 2, 24];
+SHOULDER = [4.8, 2, 24];
 mirror_x() {
   shard(SHOULDER, [3.2, 1.0, 6.0], 1.4);
   shard(SHOULDER + [-0.8, 0.6, 0.5], [0.8, 1.2, 5.0], 1.1);
@@ -162,10 +173,17 @@ for (i = [0 : 3]) let(z = 28 - i * 4.4) mirror_x() shard([1.7, 4.3 + i * 0.2, z]
 
 // ---- Legs: chunky thighs, knees a little bent and out, big feet pointing forward with dark claws, a dewclaw behind,
 // ice on the shin; mirrored, the feet on the ground under the body.
+// The leg is muscled too: a big round thigh, a narrower knee, a calf bulging behind the shin, a slim ankle.
 LEG = [[4.6, -0.2, 10], [6.8, -2.2, 6.2], [6.2, -0.6, 2.2]];
+THIGH = [4.6, 0.0, 10.6];
+CALF = [6.6, -0.5, 4.8];
 mirror_x() {
-  ell([3.4, 3.6, 3.8], [4.4, 0.2, 10.6], blue);
-  chain(LEG, [3.3, 2.5, 1.7], blue);
+  color(blue) hull() { translate(THIGH) scale([3.9, 4.2, 4.2]) sphere(1, $fn = 22); translate(LEG[1]) sphere(2.1, $fn = 16); }
+  color(blue) hull() {
+    translate(LEG[1]) sphere(2.1, $fn = 16);
+    translate(CALF) scale([2.0, 2.2, 2.5]) sphere(1, $fn = 16);
+    translate(LEG[2]) sphere(1.4, $fn = 14);
+  }
   blob([[[3.0, 3.6, 1.5], [6.2, -2.6, 1.5]], [[2.3, 2.1, 1.6], [6.2, 0.4, 1.6]]], blue);
   for (a = [-32, 0, 32]) hook([6.2 + sin(a) * 2.0, -5.2, 1.3], [sin(a) * 0.4, -0.9, -0.3], [0, -0.3, -0.9], 0.5);
   hook([6.0, 2.0, 1.2], [0.1, 0.9, -0.3], [0, 0.3, -0.8], 0.42);

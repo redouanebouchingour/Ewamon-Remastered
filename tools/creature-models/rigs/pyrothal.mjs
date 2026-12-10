@@ -18,16 +18,19 @@ const CREST = [[-0.4, 2.0, 4.1, 9.1, 2.0], [1.0, 1.0, 5.8, 4.7, 1.7], [1.6, -0.2
 const CREST_SPLAY = [0, 32, 45, 55];
 
 // the left (+X) side of each mirrored part; pick() folds the right side onto it
-const ARM = [[5.0, 0, 23.5], [7.4, -0.6, 17.6], [6.6, -3.4, 13.8]];
+const ARM = [[5.8, 0, 23.2], [8.0, -0.6, 17.6], [7.2, -3.4, 13.8]];
+const DELTOID = [6.2, 0, 23.5];
+const FORE_B = [7.9, -1.5, 16.4];
+const CALF = [6.6, -0.5, 4.8];
 const LEG = [[4.6, -0.2, 10], [6.8, -2.2, 6.2], [6.2, -0.6, 2.2]];
-const THIGH = [4.4, 0.2, 10.6];
+const THIGH = [4.6, 0.0, 10.6];
 const TAIL = [[0, 3.0, 11.5], [1.6, 8.6, 8.4], [3.8, 12.4, 8.2], [6.0, 14.6, 11.4], [7.2, 15.4, 16], [8.2, 16.4, 20.2], [10.2, 18.6, 22.6]];
 const TAIL_R = [3.7, 3.3, 3.0, 2.6, 2.2, 1.5, 0.45];
 const TAIL_OUT = [[0, 0.2, -1], [0, 0.1, -1], [0, 0.6, -0.8], [0, 1, -0.2], [0, 1, 0], [0, 0.9, 0.4], [0, 0.6, 0.8]];
-const TORSO = [[[5.0, 4.4, 5.6], [0, 0.3, 15]], [[4.6, 4.0, 4.6], [0, -0.2, 21]]];
+const TORSO = [[[5.6, 4.8, 5.6], [0, 0.3, 15]], [[6.0, 4.6, 4.8], [0, -0.2, 21]]];
 const NECK = [[[2.9, 2.9, 2.6], [0, -0.4, 25.5]], [[2.3, 2.3, 2.2], [0, -0.5, 27.5]]];
 const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
-const SHOULDER = [4.0, 2, 24];
+const SHOULDER = [4.8, 2, 24];
 
 const eyeL = { side: 'L', at: [2.4, -1.7, 0.0], size: 0.82, yaw: 60, squash: 0.75, frame: H };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: BLUES[0] });
@@ -65,12 +68,12 @@ const parts = [
   ['head', any(blob(NECK.slice(1)), inFrame(H, any(blob(SKULL), horn,
     ...CREST.flatMap((b, i) => (i === 0 || i === 4 ? [crest(b, 0)] : [-1, 0, 1].map((s) => crest(b, s * CREST_SPLAY[i])))))))],
   ['jaw', inFrame(H, blob(JAW))],
-  ['arm*', limb(ARM[0], ARM[1], 2.3, 2.0)],
-  ['fore*', any(limb(ARM[1], ARM[2], 2.0, 1.7), shard(add(ARM[1], [1.0, 0.8, 0]), [1.6, 0.8, -1.2], 0.55))],
+  ['arm*', any(ell([2.8, 2.7, 2.7], DELTOID), limb(DELTOID, ARM[1], 2.7, 1.7))],
+  ['fore*', any(limb(ARM[1], FORE_B, 1.7, 2.25), limb(FORE_B, ARM[2], 2.25, 1.35), ell([2.2, 2.25, 2.3], FORE_B), shard(add(ARM[1], [1.0, 0.8, 0]), [1.6, 0.8, -1.2], 0.55))],
   ['hand*', any(ell([1.8, 1.9, 1.8], ARM[2]), hook(add(ARM[2], [-1.4, -0.9, 0.4]), [-0.9, -0.5, -0.6], 0.55),
     hook(add(ARM[2], [-0.6, -1.3, -0.9]), [-0.5, -0.5, -1.0], 0.55), hook(add(ARM[2], [0.4, -1.0, -1.4]), [-0.1, -0.4, -1.1], 0.5),
     shard(add(ARM[2], [-0.6, -0.6, -2.0]), [-0.3, -0.4, -2.2], 0.5))],
-  ['leg*', any(ell([3.4, 3.6, 3.8], THIGH), limb(LEG[0], LEG[1], 3.3, 2.5), limb(LEG[1], LEG[2], 2.5, 1.7),
+  ['leg*', any(ell([3.9, 4.2, 4.2], THIGH), limb(THIGH, LEG[1], 4.0, 2.1), limb(LEG[1], CALF, 2.1, 2.3), limb(CALF, LEG[2], 2.3, 1.4),
     blob([[[3.0, 3.6, 1.5], [6.2, -2.6, 1.5]], [[2.3, 2.1, 1.6], [6.2, 0.4, 1.6]]]), spike([6.2, -5.2, 1.3], [0, -1.2, -0.6], 2.2),
     spike([6.0, 2.0, 1.2], [0.1, 1.2, -0.6], 0.6), shard([7.8, -2.6, 6.5], [1.4, -0.9, 0.9], 0.6))],
   ...chain(tail, TAIL, TAIL_R.map((r) => r + 0.25)),

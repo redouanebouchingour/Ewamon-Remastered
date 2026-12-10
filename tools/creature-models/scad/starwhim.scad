@@ -80,7 +80,8 @@ module leg(pts, rs) {
 bodyF() {
   blob(BODY, blue);
   ell([2.5, 4.4, 1.5], [0, 1, 10.7], blueLight);   // lighter belly
-  limb([0, 9.9, 15.2], [0, 11.3, 16.4], 1.0, 0.55, blueLight);   // small upturned tail tuft
+  // small upturned tail tuft, rising off the top of the rump so its lit top, not its shaded end, faces a camera behind
+  color(blueLight) hull() { translate([0, 9.4, 15.6]) sphere(0.95, $fn = 14); translate([0, 10.5, 17.4]) sphere(0.45, $fn = 10); }
   leg(LEG_FL, FRONT_R);
   leg(LEG_FR, FRONT_R);
   leg(LEG_BL, HIND_R);
@@ -103,6 +104,18 @@ module flankLine(a, b, side) {
 CONST = [[-5.8, 19.4], [-3.9, 21], [-0.9, 18.5], [1.3, 21.2], [3.6, 22.2], [5.6, 20.4], [2.1, 17.4]];
 CLINES = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [2, 6]];
 DOTS = [[-7.2, 21.3], [-2.9, 22.2], [0.1, 20.4], [-4.8, 17.7], [4.5, 19.6], [-6.8, 17.6]];
+// A few stars and dots on the back of the rump (the back art carries the constellations round it).
+module rumpStar(p, s, c) {
+  color(c) translate(p) { scale([0.8 * s, 0.25, 0.25 * s]) sphere(1, $fn = 8); scale([0.25 * s, 0.25, 0.8 * s]) sphere(1, $fn = 8); }
+}
+function rumpPt(x, z) = let(c = BODY[2][1], r = BODY[2][0]) [x, c[1] + r[1] * sqrt(max(0.02, 1 - pow(x / r[0], 2) - pow((z - c[2]) / r[2], 2))) + 0.05, z];
+bodyF() {
+  rumpStar(rumpPt(1.6, 14.2), 1, goldS);
+  rumpStar(rumpPt(-1.9, 12.6), 0.8, goldS);
+  rumpStar(rumpPt(0.4, 11.0), 0.7, goldS);
+  color(cyan) translate(rumpPt(-0.6, 15.0)) sphere(0.28, $fn = 8);
+  color(lilac) translate(rumpPt(2.4, 11.6)) sphere(0.28, $fn = 8);
+}
 bodyF() for (side = [-1, 1]) {
   for (i = [0 : len(CONST) - 1]) flankStar(flank(CONST[i][0], CONST[i][1], side), i % 2 == 0 ? 1 : 0.8, goldS);
   for (l = CLINES) flankLine(CONST[l[0]], CONST[l[1]], side);
@@ -146,31 +159,32 @@ translate(H + [0, 0.6, 1.9]) scale(1.1) mirror_x() translate([0.25, 0, 0])
 // withers and the back, each curling at its tip; lilac or periwinkle with a cyan and a cream stripe. Each lock is a
 // run of flattened ellipsoids hulled in pairs: [points, half-widths, tilts, yaw]. The ribbon is thin along its x,
 // tilted about y (0 hangs it flat against the side, -70 lays it over the spine) and turned `yaw` about z (the front
-// locks turn their face towards the front camera). Left side (+X), mirrored.
+// locks turn their face towards the front camera). Left side (+X), mirrored. Two locks: the one hanging beside the
+// neck and the periwinkle top lock with its aqua and cream streaks laid along the lilac mass below.
 creamM = [0.98, 0.9, 0.7, NOGLOW];
 MANE_LOCKS = [
   // in front: from behind the ear down the side of the neck to the chest, curling back (beside the neck from the front)
   [[[1.4, -2.0, 24.0], [2.9, -2.2, 22.0], [3.5, -3.0, 19.6], [3.25, -3.8, 17.4], [3.7, -3.9, 15.4], [4.2, -3.0, 14.3], [4.3, -2.0, 15.0]],
    [1.6, 2.1, 2.2, 2.0, 1.6, 1.0, 0.5], [-40, -10, 5, 5, 15, 30, 30], -55],
-  // behind the jaw: down the back of the neck to the withers
-  [[[2.4, -2.6, 21.5], [2.9, -1.4, 19.8], [3.0, -0.4, 18.0], [3.1, 0.6, 16.6], [3.4, 1.6, 16.0], [3.6, 2.2, 16.8]],
-   [1.4, 1.7, 1.6, 1.2, 0.8, 0.45], [0, 0, -5, -10, -10, -10], -15],
-  // over the withers, streaming back along the flank and up into a curl past the rump
-  [[[1.0, -1.6, 24.3], [2.3, -0.2, 22.6], [2.9, 1.6, 20.2], [2.6, 3.8, 18.4], [3.0, 6.2, 17.8], [3.5, 8.6, 17.8],
-    [3.6, 10.4, 18.7], [3.1, 11.2, 20.0], [2.7, 10.6, 21.0]],
-   [1.8, 2.1, 2.1, 1.9, 1.8, 1.5, 1.1, 0.7, 0.4], [-50, -35, -30, -35, -30, -20, -10, -10, -10], 0],
   // the top: along the spine, high over the back, a curl at the tip
   [[[0.4, -1.4, 24.8], [1.0, 0.8, 23.6], [1.4, 3.4, 21.8], [1.6, 6.2, 20.6], [1.8, 9.0, 20.6], [1.8, 11.4, 21.6],
     [1.5, 12.6, 23.2], [1.2, 12.0, 24.4], [1.0, 10.8, 24.2]],
    [1.8, 2.1, 2.1, 1.8, 1.5, 1.2, 0.8, 0.5, 0.35], [-70, -65, -60, -55, -50, -45, -40, -40, -40], 0],
 ];
-MANE_COLS = [lilac, peri, peri, lilac];
+MANE_COLS = [lilac, peri];
 // One ribbon of a lock, `dx` out from its middle along the thin axis, `dz` (share of the width) across it.
 module rib(P, W, A, yaw, c, t = 0.6, dz = 0, ws = 1, dx = 0) {
   for (i = [0 : len(P) - 2]) color(c) hull() for (j = [i, i + 1])
     translate(P[j]) rotate([0, A[j], yaw]) translate([dx, 0, dz * W[j]]) scale([t, max(0.35, W[j] * 0.5), W[j] * ws])
       sphere(1, $fn = 12);
 }
+// The mane's body: one broad soft mass streaming back along the spine from the poll to the curl, under the locks, so
+// the mane reads as one sweeping mass (the art's) with the locks as its stripes, not as separate even strands.
+// [centre, half-width across, half-thickness] per station.
+MANE_MASS = [[[0, -1.6, 23.6], 2.0, 1.5], [[0, 0.6, 22.2], 3.0, 1.9], [[0, 3.3, 20.4], 3.3, 2.1], [[0, 6.2, 19.4], 3.4, 2.0],
+             [[0, 9.0, 19.6], 3.2, 1.8], [[0, 11.2, 20.6], 2.5, 1.4], [[0, 12.4, 22.2], 1.6, 1.0], [[0, 12.0, 23.8], 0.9, 0.6]];
+for (i = [0 : len(MANE_MASS) - 2]) color(lilac) hull() for (j = [i, i + 1])
+  translate(MANE_MASS[j][0]) scale([MANE_MASS[j][1], 1.3, MANE_MASS[j][2]]) sphere(1, $fn = 16);
 mirror_x() for (k = [0 : len(MANE_LOCKS) - 1]) let(L = MANE_LOCKS[k]) {
   rib(L[0], L[1], L[2], L[3], MANE_COLS[k]);
   rib(L[0], L[1], L[2], L[3], aqua, t = 0.35, dz = 0.36, ws = 0.26, dx = 0.32);

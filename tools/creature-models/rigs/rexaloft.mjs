@@ -14,6 +14,7 @@ const S = (p) => [p[0], p[1], p[2] - FOOT];
 
 const GREEN_LT = [0.10, 0.52, 0.32];
 const PALE = [0.20, 0.67, 0.41];
+const HI = [0.38, 0.82, 0.54];   // the frill's light streaks
 const RIB = [0.03, 0.28, 0.22];
 const WING = [[0.08, 0.22, 0.52], [0.08, 0.12, 0.36], [0.14, 0.28, 0.68]];
 const INK = [0.08, 0.10, 0.13];
@@ -72,8 +73,8 @@ const joints = [
   ...face.joints,
 ];
 
-const H = [[0, -3.6, 29.2], [0, -4.4, 32.6], [0, -4.0, 36.0], [0, -2.2, 38.4], [0, 0.4, 39.2], [0, 3.0, 38.3], [0, 4.6, 36.2], [0, 5.2, 33.6]];
-const HR = [0.9, 0.8, 0.75, 0.72, 0.7, 0.68, 0.62, 0.4];
+const H = [[0, -3.6, 29.2], [0, -4.9, 32.6], [0, -4.8, 36.2], [0, -2.8, 38.9], [0, 0.4, 39.8], [0, 3.6, 39.0], [0, 5.8, 37.4], [0, 6.6, 35.9]];
+const HR = [0.9, 0.82, 0.76, 0.72, 0.7, 0.66, 0.6, 0.46];
 const chainAny = (pts, rs) => any(...pts.slice(1).map((p, i) => limb(pts[i], p, rs[i], rs[i + 1])));
 
 // tests in creature() numbers (the centroid is lifted by FOOT before they run); '*' entries are the left side's
@@ -87,7 +88,7 @@ const parts = [
     ell([1.95, 1.3, 1.5], [0, -1.9, 29.3]), limb([0, -0.4, 24.8], [0, -3.2, 24.55], 2.1, 1.25),
     mx(limb([1.3, -3.0, 27.35], [2.15, -1.0, 27.25], 0.34, 0.36)), mx(spike([1.0, -2.6, 29.1], [0.2, -1.7, 0.45], 0.45)),
     spike([0, -1.0, 29.6], [0, 0.3, 3.0], 0.55))),
-    chainAny(H, HR), limb([0, 5.2, 33.6], [0, 4.6, 32.6], 0.4, 0.2), spike([0, 0.4, 39.4], [0, 0, 1.2], 0.4))],
+    chainAny(H, HR), spike([0, 6.6, 35.9], [0, 0.5, -1.6], 0.42), spike([0, 0.4, 39.9], [0, -0.3, 1.2], 0.4))],
   ['arm*', limb([2.9, -0.8, 22.5], [4.8, -1.6, 17.6], 1.9, 1.6)],
   ['fore*', limb([4.8, -1.6, 17.6], [3.9, -4.8, 13.8], 1.6, 1.3)],
   ['hand*', ell([1.35, 1.35, 1.2], [3.8, -5.1, 13.1])],
@@ -104,7 +105,7 @@ const inFrill = (c) => { const q = FRILLF.local(c); return Math.hypot(q[0] - FH[
 
 function assign(c, rgb) {
   const c0 = [c[0], c[1], c[2] + FOOT];
-  if (near(rgb, PALE) || (near(rgb, RIB) && inFrill(c0))) return 'frill';
+  if (near(rgb, PALE) || near(rgb, HI) || (near(rgb, RIB) && inFrill(c0))) return 'frill';
   if (near(rgb, RIB)) return 'body';                                                   // the chevrons on the belly
   if (isAny(rgb, EYE, 0.06)) return 'head';
   if (near(rgb, INK) && near0(c0, [0, -3.4, 25], 3.5)) return 'head';                  // the mouth line

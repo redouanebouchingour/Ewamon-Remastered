@@ -14,8 +14,8 @@ const FOOT = 6.4;
 const dz = ([x, y, z]) => [x, y, z - FOOT];
 const up = (c) => [c[0], c[1], c[2] + FOOT];
 
-const TEAL = [0.11, 0.53, 0.51];
-const TEAL_MID = [0.18, 0.63, 0.58];
+const TEAL = [0.14, 0.58, 0.56];
+const TEAL_MID = [0.20, 0.66, 0.60];
 const PURPLES = [[0.43, 0.23, 0.48], [0.62, 0.35, 0.62], [0.26, 0.14, 0.31]];
 
 const HS = 1.12;
@@ -44,7 +44,7 @@ const wingBones = any(
 );
 const wingD = (c) => wingBones(wingLocal([-Math.abs(c[0]), c[1], c[2]]));
 
-const T = [[0, 7.5, 13.8], [0, 11.5, 12.4], [0, 15.5, 11.6], [0, 19.5, 12.2], [0, 22.5, 14.2], [0, 24.2, 17.4], [0, 24.6, 21]];
+const T = [[0, 7.5, 13.8], [0, 11, 12.6], [0, 14.4, 12.2], [0, 17.2, 13.2], [0, 18.8, 15.6], [0, 19.2, 18.6], [0, 18.9, 21.6]];
 const TR = [2.3, 1.9, 1.6, 1.45, 1.4, 1.4, 1.45];
 const tail = ['tail1', 'tail2', 'tail3'];
 const tailOf = (i) => (i < 2 ? 'tail1' : i < 4 ? 'tail2' : 'tail3');

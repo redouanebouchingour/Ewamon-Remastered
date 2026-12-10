@@ -670,7 +670,7 @@
     },
     "pyrothal": {
       "url": "pyrothal.rig.glb",
-      "bytes": 199096,
+      "bytes": 196252,
       "rig": true
     },
     "raidori": {
@@ -755,7 +755,7 @@
     },
     "rexaloft": {
       "url": "rexaloft.rig.glb",
-      "bytes": 163204,
+      "bytes": 172824,
       "rig": true
     },
     "rimeidol": {
@@ -785,7 +785,7 @@
     },
     "scalewisp": {
       "url": "scalewisp.rig.glb",
-      "bytes": 147132,
+      "bytes": 148272,
       "rig": true
     },
     "scorpit": {
@@ -805,7 +805,7 @@
     },
     "serpyre": {
       "url": "serpyre.rig.glb",
-      "bytes": 176812,
+      "bytes": 184028,
       "rig": true
     },
     "shagtusk": {
@@ -865,7 +865,7 @@
     },
     "starwhim": {
       "url": "starwhim.rig.glb",
-      "bytes": 216272,
+      "bytes": 187524,
       "rig": true
     },
     "stellaria": {
@@ -1005,7 +1005,7 @@
     },
     "voidraxis": {
       "url": "voidraxis.rig.glb",
-      "bytes": 240924,
+      "bytes": 240868,
       "rig": true
     },
     "voltide": {

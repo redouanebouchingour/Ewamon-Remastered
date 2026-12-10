@@ -39,7 +39,7 @@ const FRONT_R = [2.0, 1.15, 0.8, 0.6, 0.66];
 const HIND_R = [2.4, 1.35, 0.8, 0.6, 0.66];
 const LEG_R = { legFL: FRONT_R, legFR: FRONT_R, legBL: HIND_R, legBR: HIND_R };
 const NECK = [[0, -5.2, 14.2], [0, -3.6, 19.5]];
-const TAIL = [[0, 9.9, 15.2], [0, 11.3, 16.4]];
+const TAIL = [[0, 9.4, 15.6], [0, 10.5, 17.4]];
 const local = (test) => (c) => test(BF.local(c));
 const bodyD = local((q) => { const e = bodyE(q[1]); return Math.min(ellD(q, e[0], e[1]), ellD(q, [2.5, 4.4, 1.5], [0, 1, 10.7])); });
 const legD = (name) => local((q) => {
@@ -49,7 +49,7 @@ const legD = (name) => local((q) => {
   return Math.min(chainHit(q, pts, LEG_R[name]).d, hoof);
 });
 const neckD = local((q) => capD(q, NECK[0], NECK[1], 3.1, 2.4));
-const tailD = local((q) => capD(q, TAIL[0], TAIL[1], 1.0, 0.55));
+const tailD = local((q) => capD(q, TAIL[0], TAIL[1], 0.95, 0.45));
 
 // ---- the head (head(): translate(H)), facing -Y
 const H = [0, -4.0, 21.4];
@@ -62,20 +62,26 @@ const ANT = [[2.5, 39.6], [1.6, 39.9], [0.67, 39.65], [-0.4, 38.9], [-1.36, 37.8
   [0.2, 37.4], [0.67, 38.1], [1.3, 38.7], [2.16, 39.1]].map(([x, z]) => [x - 4.2, z - 30.3]);
 const AF = subFrame([H[0], H[1] + 0.6, H[2] + 1.9], [0, 0, 0], 1.1);
 const antlerD = (c) => { const q = AF.local(c); return plateD([Math.abs(q[0]) - 0.25, q[1], q[2]], ANT, 1.6); };
-// the mane: the scad's MANE_LOCKS (points and half-widths; left side, mirrored), each a ribbon round its centre line
+// the mane: the scad's MANE_LOCKS (points and half-widths; left side, mirrored), each a ribbon round its centre line:
+// the lock beside the neck and the top lock
 const LOCKS = [
   [[[1.4, -2.0, 24.0], [2.9, -2.2, 22.0], [3.5, -3.0, 19.6], [3.25, -3.8, 17.4], [3.7, -3.9, 15.4], [4.2, -3.0, 14.3], [4.3, -2.0, 15.0]],
     [1.6, 2.1, 2.2, 2.0, 1.6, 1.0, 0.5]],
-  [[[2.4, -2.6, 21.5], [2.9, -1.4, 19.8], [3.0, -0.4, 18.0], [3.1, 0.6, 16.6], [3.4, 1.6, 16.0], [3.6, 2.2, 16.8]],
-    [1.4, 1.7, 1.6, 1.2, 0.8, 0.45]],
-  [[[1.0, -1.6, 24.3], [2.3, -0.2, 22.6], [2.9, 1.6, 20.2], [2.6, 3.8, 18.4], [3.0, 6.2, 17.8], [3.5, 8.6, 17.8],
-    [3.6, 10.4, 18.7], [3.1, 11.2, 20.0], [2.7, 10.6, 21.0]], [1.8, 2.1, 2.1, 1.9, 1.8, 1.5, 1.1, 0.7, 0.4]],
   [[[0.4, -1.4, 24.8], [1.0, 0.8, 23.6], [1.4, 3.4, 21.8], [1.6, 6.2, 20.6], [1.8, 9.0, 20.6], [1.8, 11.4, 21.6],
     [1.5, 12.6, 23.2], [1.2, 12.0, 24.4], [1.0, 10.8, 24.2]], [1.8, 2.1, 2.1, 1.8, 1.5, 1.2, 0.8, 0.5, 0.35]],
 ];
+// the scad's MANE_MASS: the broad lilac mass under the locks, a hull of flat ellipsoids along the spine (sampled
+// between the stations)
+const MASS = [[[0, -1.6, 23.6], 2.0, 1.5], [[0, 0.6, 22.2], 3.0, 1.9], [[0, 3.3, 20.4], 3.3, 2.1], [[0, 6.2, 19.4], 3.4, 2.0],
+  [[0, 9.0, 19.6], 3.2, 1.8], [[0, 11.2, 20.6], 2.5, 1.4], [[0, 12.4, 22.2], 1.6, 1.0], [[0, 12.0, 23.8], 0.9, 0.6]];
+const MASS_S = MASS.slice(1).flatMap((m, i) => [0, 0.25, 0.5, 0.75].map((t) => {
+  const a = MASS[i]; const l = (u, v) => u * (1 - t) + v * t;
+  return [[l(a[1], m[1]), 1.3, l(a[2], m[2])], a[0].map((v, k) => l(v, m[0][k]))];
+})).concat([[[0.9, 1.3, 0.6], MASS[MASS.length - 1][0]]]);
+const massD = (q) => Math.min(...MASS_S.map(([r, p]) => ellD(q, r, p)));
 const maneD = (c) => {
   const q = [Math.abs(c[0]), c[1], c[2]];
-  return Math.min(...LOCKS.map(([pts, w]) => chainHit(q, pts, w).d));
+  return Math.min(massD(q), ...LOCKS.map(([pts, w]) => chainHit(q, pts, w).d));
 };
 const MR = [0, -1.85, 22.5];   // the poll, where the locks start
 const MANE_SPLIT = 7.5;   // world y where the locks' tips (mane2) start, past the middle of the back
