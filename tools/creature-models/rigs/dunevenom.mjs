@@ -1,4 +1,4 @@
-// Dunevenom's rig: Scorpit grown up, on two pairs of big arched banded legs. The face is its own block turned 27 deg
+// Dunevenom's rig: Scorpit grown up, on two pairs of thick banded legs crouched low. The face is its own block turned 27 deg
 // to look at the viewer (the head joint, read through the same turn), the carapace and banded abdomen, two heavy C
 // pincers as the claws (the low moving finger its own pinch joint), and an eight-link tail arching over to the venom
 // bulb (the insect template's stinger). Numbers are scad/dunevenom.scad's (the sprite-match model, 2026-12).
@@ -26,9 +26,13 @@ const headTest = (c) => {
 };
 
 // legs (mirror_x): [hip, knee, ankle, foot]
-const LEGS = [[[5.6, -1.2, 13.4], [14.0, -3.0, 18.6], [19.8, -5.0, 8.0], [22.6, -6.4, 0.4]],
-  [[5.6, 5.0, 13.6], [12.4, 8.6, 18.0], [17.0, 12.0, 7.2], [17.8, 13.4, 0.4]]];
-const legT = (i) => { const [h, k, a, f] = LEGS[i]; return any(limb(h, k, 2.5, 2.4), limb(k, a, 2.4, 2.0), limb(a, f, 2.0, 0.5)); };
+const LEGS = [[[5.6, -1.2, 12.6], [12.6, -3.0, 14.6], [17.4, -5.0, 6.4], [19.6, -6.2, 0.6]],
+  [[5.6, 5.0, 12.8], [11.4, 8.2, 14.2], [15.4, 11.2, 6.2], [16.8, 12.8, 0.6]]];
+const LEG_R = [2.8, 2.7, 2.3, 0.9];
+const legT = (i) => {
+  const [h, k, a, f] = LEGS[i];
+  return any(limb(h, k, LEG_R[0], LEG_R[1]), limb(k, a, LEG_R[1], LEG_R[2]), limb(a, f, LEG_R[2], LEG_R[3]));
+};
 
 // the claws (mirror_x): arm, palm, the fixed finger and the venom ride the claw; the low moving finger is the pinch
 const SHO = [6.5, -6.5, 12.5];

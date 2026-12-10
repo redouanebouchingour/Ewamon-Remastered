@@ -137,22 +137,22 @@ color(crack) translate(ROCK) rotate([0, 0, 180]) translate(-ROCK) intersection()
 }
 color(lava) translate(ROCK + [-1.3, -0.75, 5.0]) scale([1.9, 1.9, 0.8]) sphere(1, $fn = 14);   // lit crater
 
-// ---- The flame: three stacked tongue slabs in the picture plane over the crater, each deeper than the last.
+// ---- The flame: one round S-curved tongue over the crater, built as nested hulls of ellipsoid sections along the
+// art's centre line (no flat layers, so it reads as a flame from the side too). The red skin is the widest across;
+// the orange body is narrower across but deeper, so it shows as the middle from the front and as the body from the
+// side with the red tips above it; the yellow core in the lower half is narrower still and deeper again.
 FLAME_D = -1.02;   // the rock's centre depth along the view
-flamePts = [[3.3, 25.6], [2.7, 27.9], [3.4, 28.9], [4.0, 29.8], [4.6, 30.6], [4.6, 32.3], [3.6, 33.3], [3.0, 34.2],
-            [3.0, 35.4], [3.6, 36.1], [4.1, 36.8], [5.0, 37.4], [5.6, 37.3], [5.6, 36.2], [5.2, 35.6], [5.3, 34.8],
-            [5.8, 34.0], [6.5, 33.0], [7.2, 32.3], [7.6, 31.4], [7.4, 30.3], [6.7, 29.5], [6.7, 28.4], [7.0, 27.5],
-            [6.6, 25.6]];
-corePts = [[3.6, 25.8], [3.4, 28.2], [4.2, 29.4], [4.8, 30.4], [5.3, 31.3], [5.8, 31.3], [6.2, 30.2], [6.1, 28.8],
-           [6.4, 27.6], [6.3, 25.8]];
-// a terraced pillow of a concave outline (lib slab() hulls, which would fill the S)
-module pillow(pts, depth, c, inset = 0.8, grow = 0)
-  color(c) for (k = [[0, 0.3], [0.25, 0.55], [0.5, 0.75], [0.75, 0.9], [1, 1]])
-    rotate([90, 0, 0]) linear_extrude(height = depth * k[1], center = true) offset(r = grow - inset * k[0]) polygon(pts);
+// [sheet x, z, half width] off the sheet's outline, crater to tip
+FLAME = [[4.95, 25.6, 1.65], [4.75, 28.0, 2.05], [5.4, 29.6, 1.5], [6.0, 30.6, 1.4], [6.1, 31.6, 1.5], [5.7, 32.5, 1.3],
+         [5.05, 33.3, 1.45], [4.4, 34.2, 1.4], [4.1, 35.4, 1.1], [4.6, 36.2, 1.0], [4.9, 36.9, 0.7], [5.3, 37.4, 0.15]];
+CORE = [[4.95, 25.8, 1.1], [4.9, 27.6, 1.25], [5.3, 29.4, 0.95], [5.6, 30.6, 0.6], [5.6, 31.4, 0.15]];
+// a smooth tongue: hulls of neighbouring sections, each [kx * w across, ky * w deep, a capped height]
+module ftongue(P, kx, ky, add = 0) for (i = [0 : len(P) - 2]) hull() for (q = [P[i], P[i + 1]])
+  translate([q[0], 0, q[1]]) scale([max(0.12, q[2] * kx + add), max(0.12, q[2] * ky + add), max(0.15, min(1.2, q[2] + add))]) sphere(1, $fn = 16);
 pp(FLAME_D) {
-  pillow(flamePts, 1.2, flameR, inset = 0.3, grow = 0.45);
-  pillow(flamePts, 3.2, flameO, inset = 0.6, grow = 0.1);
-  pillow(corePts, 4.0, flameY, inset = 0.5, grow = 0.25);
+  color(flameR) ftongue(FLAME, 1, 0.7, 0.45);
+  color(flameO) ftongue([for (i = [0 : 10]) FLAME[i]], 0.88, 1.25, 0.12);
+  color(flameY) ftongue(CORE, 0.95, 2.3, 0.3);
 }
 // embers: little diamond flames floating beside it
 module ember(sx, z, w, h) {

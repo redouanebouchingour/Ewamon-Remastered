@@ -29,7 +29,11 @@ const TUFTB = [[10.9, 6.5, 7.7], [12.6, 7, 4.1], 1.05];
 const trail = [['trailA1', 'trailA2', 'trailA3'], ['trailB1', 'trailB2', 'trailB3']];
 
 const WING_P = [9.4, -2.0, 12.6];
-const WING_R = [2.5, 6.6, 8.4];
+// the wing frame (translate(WING_P) rotate([0, -6, -20])): a covert ell and four teardrop flight feathers below it
+const WING_F = subFrame(WING_P, [0, -6, -20]);
+const COVERT = [[2.5, 6.6, 7.9], [0, 0, 0.5]];
+const FEATHERS = [[-4.2, 3.9, -7], [-1.4, 3.7, -2], [1.4, 3.4, 2], [4.2, 3.0, 7]];
+const featherAt = ([y]) => [2.5 * Math.sqrt(Math.max(0.05, 1 - (y / 6.6) ** 2 - (5 / 8.4) ** 2)) - 0.45, y, -5.0];
 const BODY = [[3, 4.5], [6, 5.5], [7.8, 7], [9, 10], [9.2, 13], [8.6, 16], [7.2, 19], [6, 21], [4.5, 22.5]];
 // the lathe: radial distance over the profile's radius at that height (1 on the surface)
 function bodyD([x, y, z]) {
@@ -75,7 +79,8 @@ const joints = [
 const parts = [
   ['body', any(bodyD, ell([7, 6.6, 1.7], [0, 0, 20.8]), ...RUFF)],
   ['head', any(ell([7.9, 7, 6.6], [0, 0, 26.3]), inFrame(FACE, limb([0, -5, 22.3], [0, -7.9, 21.3], 1.9, 0.35)))],
-  ['wing*', petal(WING_R, WING_P, [0, -6, -20])],
+  ['wing*', inFrame(WING_F, any(ell(COVERT[0], COVERT[1]),
+    ...FEATHERS.map((f) => petal([1.0, 2.3, f[1] + 0.4], featherAt(f), [f[2], 0, 0]))))],
   ...chain(['crest1', 'crest1', 'crest1', 'crest2', 'crest2', 'crest2', 'crest3', 'crest3', 'crest3'], PLUME, PLUME_R)
     .map(([n, t]) => [n, inFrame(PLUME_F, t)]),
   ...chain(['trailA1', 'trailA1', 'trailA2', 'trailA2'], STRA, [0.85, 0.8, 0.75, 0.75, 0.7]).map(([n, t]) => [n, inFrame(SHEET, t)]),

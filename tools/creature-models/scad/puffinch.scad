@@ -110,11 +110,23 @@ mirror_x() translate([6.5, -3.8, 0]) rotate([0, 0, 25]) {
 RIBA = [[7.3, 3, 10.8], [11, 5, 11.6], [14.5, 7, 11.6], [17, 8, 10.3], [16.3, 9, 8], [15, 10, 6.5], [17.5, 11, 4.6],
         [20, 12, 4.4], [22.6, 13, 4.0]];
 RIBB = [[6.6, 3, 8], [9, 5, 7], [12.5, 7, 6.6], [12, 8, 4.5], [11.8, 9, 2.3], [13, 10, 1.4], [15.5, 11, 1.1]];
+// Half-widths of each ribbon band at its points (the art's bands are about 3 wide with the ink, flaring at the tips).
+RIBAW = [1.55, 1.5, 1.5, 1.55, 1.5, 1.5, 1.6, 1.75, 1.9];
+RIBBW = [1.55, 1.5, 1.5, 1.5, 1.7, 2.0, 1.9];
 function rib(pts) = [for (p = pts) [p[0] + OX, p[1], max(0.6, p[2] - 0.17 * p[1])]];
-module ribbon(pts) {
+// A flat band facing the viewer: hulls of thin flat discs with crisp edges, so it reads as a ribbon, not a rope.
+module ribbon(pts, w) {
   for (i = [0 : len(pts) - 2]) color(tan) hull() {
-    translate(pts[i]) scale([1.3, 0.5, 1.3]) sphere(1, $fn = 10);
-    translate(pts[i + 1]) scale([1.3, 0.5, 1.3]) sphere(1, $fn = 10);
+    translate(pts[i]) rotate([90, 0, 0]) cylinder(r = w[i], h = 0.7, center = true, $fn = 14);
+    translate(pts[i + 1]) rotate([90, 0, 0]) cylinder(r = w[i + 1], h = 0.7, center = true, $fn = 14);
   }
 }
-pp(0) { ribbon(rib(RIBA)); ribbon(rib(RIBB)); }
+pp(0) {
+  ribbon(rib(RIBA), RIBAW);
+  ribbon(rib(RIBB), RIBBW);
+  // Forked tips: the bands split into two short flaps at their ends.
+  color(tan) for (t = [[RIBA, 1], [RIBB, 1]]) let(q = rib(t[0]), e = q[len(q) - 1]) {
+    hull() { translate(e) scale([1.2, 0.4, 1.2]) sphere(1, $fn = 10); translate(e + [0.9, 0, 1.1]) scale([0.7, 0.35, 0.7]) sphere(1, $fn = 8); }
+    hull() { translate(e) scale([1.2, 0.4, 1.2]) sphere(1, $fn = 10); translate(e + [0.9, 0, -1.0]) scale([0.7, 0.35, 0.7]) sphere(1, $fn = 8); }
+  }
+}
