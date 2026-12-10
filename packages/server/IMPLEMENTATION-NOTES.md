@@ -1596,3 +1596,13 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   pairs the same way (a story beat's fight never does).
 - The client shows side 1 by `trainerId` (the faced trainer); drawing the partner beside it is client work.
   Test: `trainer-pairs.test.ts`.
+
+## Hall warps and switches: pressed from their own side (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- A `warp` or `switch` interact whose target stands inside a hall (`interiorAt`) also needs a clear reach: movement
+  `clearReach` walks the straight line player -> target every 0.25 m with the player's own `standable` (closed gates and
+  cleared obstacles included). The line may end inside the target's own blocked footprint (a tile set in a wall) but
+  never comes back out onto standable ground after a blocked stretch; otherwise `error notAllowed notReachable`.
+- The case that was open: Vesperveil's ghost gym seals its cells with walls, and rune tile_3 (east cell) was 1.9 m from
+  the foyer through the z = 10 wall, inside the 3 m interact range. Zone door warps (`<hall>.in`, outdoors) keep the
+  range check alone. Test: `interiors.test.ts` "a warp tile behind a wall".

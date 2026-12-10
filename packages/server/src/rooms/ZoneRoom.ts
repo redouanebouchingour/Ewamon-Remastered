@@ -55,7 +55,7 @@ import { pickZoneRoom, reserveZoneSeat, zoneRoomById } from './matchmaking';
 import { RANKED_CANCEL_TOPIC, RANKED_MATCH_TOPIC, RankedArena, rankedArenaTopic } from './matchQueue';
 import { arenaTopic } from './arenaQueue';
 import type { PendingRanked, RankedCancel, RankedMatch } from './matchQueue';
-import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, isLava, onOpenWater, refillBudget, validateInput } from './movement';
+import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, clearReach, isLava, onOpenWater, refillBudget, validateInput } from './movement';
 import type { RejectReason } from './movement';
 import { SpawnDirector, isDay, rollFishing, rollWild, tuningFor } from './spawnDirector';
 import {
@@ -1476,6 +1476,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // AOI membership first: a target outside the 3×3 is notFound (same as a non-existent id)
     if (target === null || !this.inCellRange(cell, tx, tz)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
     if (!this.near(ps, tx, tz, rangeFor(target))) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    // a hall's warp tile or switch is pressed from its own side only: no wall or closed gate between (HANDOFF item 6)
+    if ((target.kind === 'warp' || target.kind === 'switch') && interiorAt(this.zone.id, tx, tz) !== null && !clearReach(this.heightfield, ps.x, ps.z, tx, tz, false, ud.closedGates, ud.clearedObstacles)) {
+      return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'notReachable' });
+    }
     // every NPC / static battle (story-beat battles included) forms at the hall's arena when started inside one
     const pos = this.battleAt(ps.x, ps.z);
     const seat = { playerId: ud.playerId, sessionId: client.sessionId };
