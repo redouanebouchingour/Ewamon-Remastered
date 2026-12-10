@@ -30,7 +30,7 @@ import { Digest, box, beam, card, lathe, releaseShapeCache, swapShapeCache, trs,
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
 import { addPropTier, disposeProp, finish, tiers3, tower } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
-import { buildBush, buildFlowers, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTree } from './generators/nature.js';
+import { buildBush, buildFlowers, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTree, grassShapeOf } from './generators/nature.js';
 import { buildPondBank } from './generators/props.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
@@ -1441,7 +1441,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
 
   // ground tufts (short grass on the ground layer) -----------------------------------------------------------
   if (set.tuft) {
-    const tuft = buildGroundTuft(set.tuft, spec.seed ^ 0x70f7);
+    const tuft = buildGroundTuft(set.tuft, spec.seed ^ 0x70f7, grassShapeOf(set.biome));
     const inst: Instance[] = [];
     for (const p of yield* jitteredPointSteps(-half + 1, half - 1, -half + 1, half - 1, set.density.tuft, salt + 601, (x, z) => {
       if (plan.plaza && Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + 0.4) return 0;
@@ -1466,7 +1466,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
 
   // tall grass in the layout's patches (2.2 / m²) ------------------------------------------------------------
   if (set.tallGrass && spec.tallGrass && plan.grassPatches.length > 0) {
-    const tg = buildTallGrass(set.tallGrass, spec.seed ^ 0x7a11);
+    const tg = buildTallGrass(set.tallGrass, spec.seed ^ 0x7a11, grassShapeOf(set.biome));
     const geo: PropGeo = { ...tg, surfaces: [set.tallGrass], groups: [] };
     const inst: Instance[] = [];
     for (const e of plan.grassPatches) {

@@ -264,43 +264,164 @@ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = {
 
 // ---- small flora -------------------------------------------------------------------------------------------
 
-/** SPEC §10.5.4 `makeTallGrass`: one tuft = 3 crossed alpha cards 0.5–0.8 m (lod1 2, lod2 1). */
-export function buildTallGrass(surface: SurfaceId, seed: number, size: readonly [number, number] = [0.5, 0.8]): GeoLod {
+/**
+ * The shape of a biome's grass (M2-sprite-edge-2 / M2-link-east-5 / M3-all-4): blade count per clump at each tier,
+ * height and width ranges, how far the blades splay out from the root and how much they bend over. The surface (and
+ * so the colour, `Palette.grassTone`) stays the biome's `tall_grass`; the shape is what tells a dune grass from a
+ * snow tussock or a cinder wire-grass.
+ */
+export interface GrassShape {
+  /** Blades per tall-grass clump (lod0, lod1); lod2 is two crossed cards. */
+  readonly blades: readonly [number, number];
+  /** Tall-grass blade height (m). */
+  readonly height: readonly [number, number];
+  /** Blade width at the root (m). */
+  readonly width: readonly [number, number];
+  /** Splay: the root lean off vertical (rad) range. */
+  readonly splay: readonly [number, number];
+  /** Bend: extra lean gained toward the tip (rad). */
+  readonly bend: readonly [number, number];
+  /** One shared wind lean added to every blade (rad; dune grass combed by the sea wind). */
+  readonly comb: number;
+  /** Ground-tuft blades (lod0) and height scale on the tall blade. */
+  readonly tuftBlades: number;
+  readonly tuftScale: number;
+}
+
+/** Per biome. `grove` is the reference lawn grass of Mirevale. */
+export const GRASS_SHAPES: Readonly<Record<string, GrassShape>> = {
+  grove: { blades: [22, 9], height: [0.5, 0.82], width: [0.05, 0.075], splay: [0.08, 0.42], bend: [0.15, 0.55], comb: 0, tuftBlades: 11, tuftScale: 0.5 },
+  capital: { blades: [20, 8], height: [0.45, 0.7], width: [0.05, 0.07], splay: [0.06, 0.34], bend: [0.1, 0.4], comb: 0, tuftBlades: 10, tuftScale: 0.46 },
+  // dune grass: tall, thin, all combed one way by the sea wind
+  salt: { blades: [16, 7], height: [0.6, 0.98], width: [0.03, 0.045], splay: [0.05, 0.25], bend: [0.3, 0.75], comb: 0.35, tuftBlades: 8, tuftScale: 0.5 },
+  // moor sedge: upright, dense, stiff
+  storm: { blades: [24, 9], height: [0.48, 0.74], width: [0.035, 0.05], splay: [0.03, 0.22], bend: [0.05, 0.25], comb: 0.12, tuftBlades: 10, tuftScale: 0.5 },
+  // marsh reeds: tall and drooping
+  vesper: { blades: [18, 8], height: [0.62, 0.95], width: [0.045, 0.065], splay: [0.05, 0.3], bend: [0.45, 0.95], comb: 0, tuftBlades: 9, tuftScale: 0.45 },
+  // wire-grass on ash: sparse, short, stiff spikes
+  cinder: { blades: [12, 6], height: [0.32, 0.55], width: [0.025, 0.04], splay: [0.15, 0.6], bend: [0.0, 0.15], comb: 0, tuftBlades: 7, tuftScale: 0.6 },
+  // dry bunch grass: splayed out from the root
+  marrow: { blades: [15, 7], height: [0.38, 0.6], width: [0.03, 0.045], splay: [0.3, 0.8], bend: [0.1, 0.35], comb: 0, tuftBlades: 8, tuftScale: 0.55 },
+  forge: { blades: [18, 8], height: [0.42, 0.66], width: [0.04, 0.06], splay: [0.1, 0.45], bend: [0.15, 0.45], comb: 0, tuftBlades: 9, tuftScale: 0.5 },
+  // alpine tussock: short, round, bent over
+  sky: { blades: [20, 8], height: [0.28, 0.46], width: [0.03, 0.045], splay: [0.35, 0.85], bend: [0.35, 0.8], comb: 0, tuftBlades: 10, tuftScale: 0.7 },
+  // star-sedge and void grass: few, narrow, straight
+  shrine: { blades: [11, 6], height: [0.45, 0.78], width: [0.02, 0.032], splay: [0.02, 0.18], bend: [0.0, 0.08], comb: 0, tuftBlades: 6, tuftScale: 0.5 },
+  rift: { blades: [11, 6], height: [0.4, 0.72], width: [0.02, 0.034], splay: [0.1, 0.4], bend: [-0.2, 0.1], comb: 0, tuftBlades: 6, tuftScale: 0.5 },
+};
+
+export function grassShapeOf(biome: string): GrassShape {
+  return GRASS_SHAPES[biome] ?? GRASS_SHAPES.grove!;
+}
+
+/**
+ * The part of the `tall_grass` card a blade samples: one column's dense lower band (the painted blades overlap there,
+ * so the alpha test keeps the strip whole and its tapered geometry is the silhouette). `v` runs root → tip, so the
+ * card's root-to-tip ramp (darker, occluded roots) and the wind / push weight (`uv.y`) still apply.
+ */
+const BLADE_V = [0.02, 0.62] as const;
+const BLADE_U = 0.05;
+
+/**
+ * One tapered blade: `segs` quads narrowing to a point, rooted at (x, y, z), leaning `lean0` rad off vertical toward
+ * `yaw` and curling `bend` rad more by the tip. Two-sided (a 5 mm twin with reversed winding, as `card`), normals bent
+ * toward up so a clump lights like the lawn under it.
+ */
+function blade(parts: Parts, surface: SurfaceId, x: number, y: number, z: number, yaw: number, h: number, w: number, lean0: number, bend: number, segs: number, u0: number): void {
+  const dx = Math.sin(yaw); const dz = Math.cos(yaw);              // lean direction
+  const rx = Math.cos(yaw); const rz = -Math.sin(yaw);             // blade right axis
+  const pts: [number, number, number][] = [];
+  const half: number[] = [];
+  let px = x; let py = y; let pz = z;
+  const step = h / segs;
+  for (let s = 0; s <= segs; s++) {
+    const t = s / segs;
+    pts.push([px, py, pz]);
+    half.push((w / 2) * (1 - t) * (1 - t * 0.15));
+    const a = lean0 + bend * (t + 0.5 / segs);
+    px += dx * Math.sin(a) * step; py += Math.cos(a) * step; pz += dz * Math.sin(a) * step;
+  }
+  const row = (s: number): { l: [number, number, number]; r: [number, number, number]; n: [number, number, number]; v: number } => {
+    const [cx, cy, cz] = pts[s]!;
+    const hw = half[s]!;
+    const a = lean0 + bend * (s / segs);
+    // face normal: the blade's forward (lean) axis tipped back by the lean, bent 55 % toward up
+    let nx = dx * Math.cos(a) * 0.45; let ny = 0.55 + Math.sin(a) * 0.45; let nz = dz * Math.cos(a) * 0.45;
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    return { l: [cx - rx * hw, cy, cz - rz * hw], r: [cx + rx * hw, cy, cz + rz * hw], n: [nx, ny, nz], v: BLADE_V[0] + (BLADE_V[1] - BLADE_V[0]) * (s / segs) };
+  };
+  const uL = u0 - BLADE_U / 2; const uR = u0 + BLADE_U / 2;
+  const emit = (P: readonly (readonly number[])[], N: readonly (readonly number[])[], UV: readonly (readonly number[])[], off: readonly number[]): void => {
+    const q = P.map((p) => [p[0]! + off[0]!, p[1]! + off[1]!, p[2]! + off[2]!]);
+    parts.tri(surface, [...q[0]!, ...q[1]!, ...q[2]!], [...N[0]!, ...N[1]!, ...N[2]!], [...UV[0]!, ...UV[1]!, ...UV[2]!]);
+  };
+  const back = [-dx * 0.005, 0, -dz * 0.005];
+  for (let s = 0; s < segs; s++) {
+    const a = row(s); const b = row(s + 1);
+    const tip = s === segs - 1;
+    const tris: [readonly number[][], readonly number[][], readonly number[][]][] = tip
+      ? [[[a.l, a.r, b.l], [a.n, a.n, b.n], [[uL, a.v], [uR, a.v], [u0, b.v]]]]
+      : [[[a.l, a.r, b.r], [a.n, a.n, b.n], [[uL, a.v], [uR, a.v], [uR, b.v]]], [[a.l, b.r, b.l], [a.n, b.n, b.n], [[uL, a.v], [uR, b.v], [uL, b.v]]]];
+    for (const [P, N, UV] of tris) {
+      emit(P, N, UV, [0, 0, 0]);
+      emit([P[0]!, P[2]!, P[1]!], [N[0]!, N[2]!, N[1]!], [UV[0]!, UV[2]!, UV[1]!], back);
+    }
+  }
+}
+
+/** The blades of one clump: roots scattered in a small disc, yaw spread round it, lean outward. */
+function bladeClump(parts: Parts, surface: SurfaceId, p: Prng, shape: GrassShape, n: number, hScale: number, segs: number, rootR: number, combYaw: number): void {
+  const a0 = p.next() * TAU;
+  for (let k = 0; k < n; k++) {
+    const a = a0 + (k * TAU * 0.618034) + (p.next() - 0.5) * 0.6;
+    const r = rootR * Math.sqrt(p.next());
+    const h = (shape.height[0] + p.next() * (shape.height[1] - shape.height[0])) * hScale;
+    const w = shape.width[0] + p.next() * (shape.width[1] - shape.width[0]);
+    const splay = shape.splay[0] + p.next() * (shape.splay[1] - shape.splay[0]);
+    const bend = shape.bend[0] + p.next() * (shape.bend[1] - shape.bend[0]);
+    // combed grass: every blade leans toward the comb yaw a little, on top of its own outward splay
+    const yaw = shape.comb > 0 ? Math.atan2(Math.sin(a) * splay + Math.sin(combYaw) * shape.comb, Math.cos(a) * splay + Math.cos(combYaw) * shape.comb) : a;
+    const lean = shape.comb > 0 ? Math.hypot(Math.sin(a) * splay + Math.sin(combYaw) * shape.comb, Math.cos(a) * splay + Math.cos(combYaw) * shape.comb) : splay;
+    const u0 = (Math.floor(p.next() * 3) + 0.2 + p.next() * 0.6) / 3;
+    blade(parts, surface, Math.sin(a) * r, -0.03, Math.cos(a) * r, yaw, h, w, lean, bend, segs, u0);
+  }
+}
+
+/**
+ * SPEC §10.5.4 `makeTallGrass`, as amended (M3 review M2-sprite-edge-2 / M3-all-4): one clump = `shape.blades[0]`
+ * tapered two-sided blade strips of 3 segments (lod0), `shape.blades[1]` of 2 (lod1), and two crossed alpha cards
+ * (lod2, the far tier where a blade is a pixel). The blades' pointed tips and gaps replace the old three flat cards
+ * whose fused painted blades read as paper fins from the −52° camera.
+ */
+export function buildTallGrass(surface: SurfaceId, seed: number, shape: GrassShape = GRASS_SHAPES.grove!): GeoLod {
   const p = createPrng(seed);
   const tiers = [new Parts(), new Parts(), new Parts()];
-  const counts = [3, 2, 1];
-  const a0 = p.next() * Math.PI;
-  const dims: [number, number][] = [];
-  for (let k = 0; k < 3; k++) dims.push([size[0] + p.next() * (size[1] - size[0]), size[0] + p.next() * (size[1] - size[0])]);
-  for (let t = 0; t < 3; t++) {
-    for (let k = 0; k < counts[t]!; k++) {
-      const [w, h] = dims[k]!;
-      const a = a0 + (k * Math.PI) / counts[t]!;
-      card(tiers[t]!, surface, Math.cos(a + 1.3) * 0.06, -0.03, Math.sin(a + 1.3) * 0.06, w * (t === 2 ? 1.3 : 1), h, a, (p.next() - 0.5) * 0.3, [0, -0.9, 0], 0.7, [0, 0, 1, 1], true);
-    }
+  const comb = p.next() * TAU;
+  const lodSeed = seed >>> 0;
+  bladeClump(tiers[0]!, surface, createPrng(lodSeed ^ 0x51), shape, shape.blades[0], 1, 3, 0.09, comb);
+  bladeClump(tiers[1]!, surface, createPrng(lodSeed ^ 0x51), shape, shape.blades[1], 1, 2, 0.09, comb);
+  const hMid = (shape.height[0] + shape.height[1]) / 2;
+  for (let k = 0; k < 2; k++) {
+    const a = comb + (k * Math.PI) / 2;
+    card(tiers[2]!, surface, 0, -0.03, 0, hMid * 1.1, hMid, a, (p.next() - 0.5) * 0.3, [0, -0.9, 0], 0.7, [0, 0, 1, 1], true);
   }
   const g = propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [surface]);
   return { lod0: g.lod0, lod1: g.lod1, lod2: g.lod2, impostorKind: null };
 }
 
 /**
- * A ground clump: 5 short two-sided cards fanned round a centre (0.55–0.85 m wide, 0.28–0.45 m tall), leaning back
- * 12–30° and sampling the dense lower band of the grass card (v 0..0.7), normals bent up so it lights like the lawn.
- * lod1 3 cards, lod2 2 (every other / every third card of the fan, widened to keep the clump's cover).
+ * A ground clump (M2-link-east-5: the five fanned cards read as an X from the −52° camera): `shape.tuftBlades`
+ * short blades of 2 segments splayed wide from one root (lod0), half of them (lod1), and two low crossed cards
+ * leaning back 30° (lod2).
  */
-export function buildGroundTuft(surface: SurfaceId, seed: number): PropGeo {
+export function buildGroundTuft(surface: SurfaceId, seed: number, shape: GrassShape = GRASS_SHAPES.grove!): PropGeo {
   const p = createPrng(seed);
   const tiers = [new Parts(), new Parts(), new Parts()];
-  const n = 5;
+  const low: GrassShape = { ...shape, splay: [Math.max(shape.splay[0], 0.35), Math.max(shape.splay[1], 0.9)], comb: 0 };
+  bladeClump(tiers[0]!, surface, createPrng((seed >>> 0) ^ 0x7f), low, shape.tuftBlades, shape.tuftScale, 2, 0.06, 0);
+  bladeClump(tiers[1]!, surface, createPrng((seed >>> 0) ^ 0x7f), low, Math.max(4, Math.ceil(shape.tuftBlades / 2)), shape.tuftScale, 1, 0.06, 0);
   const a0 = p.next() * Math.PI;
-  for (let k = 0; k < n; k++) {
-    const w = 0.55 + p.next() * 0.3; const h = 0.28 + p.next() * 0.17;
-    const a = a0 + (k * TAU) / n + (p.next() - 0.5) * 0.4;
-    const lean = -0.2 - p.next() * 0.3;
-    card(tiers[0]!, surface, Math.cos(a) * 0.12, -0.03, Math.sin(a) * 0.12, w, h, a + Math.PI / 2, lean, [0, -1.0, 0], 0.8, [0, 0, 1, 0.7], true);
-    if (k % 2 === 0) card(tiers[1]!, surface, Math.cos(a) * 0.12, -0.03, Math.sin(a) * 0.12, w * 1.3, h, a + Math.PI / 2, lean, [0, -1.0, 0], 0.8, [0, 0, 1, 0.7], true);
-    if (k % 3 === 0) card(tiers[2]!, surface, Math.cos(a) * 0.12, -0.03, Math.sin(a) * 0.12, w * 1.6, h, a + Math.PI / 2, lean, [0, -1.0, 0], 0.8, [0, 0, 1, 0.7], true);
-  }
+  for (let k = 0; k < 2; k++) card(tiers[2]!, surface, 0, -0.03, 0, 0.7, 0.32, a0 + (k * Math.PI) / 2, -0.5, [0, -1.0, 0], 0.8, [0, 0, 1, 0.7], true);
   return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [surface]);
 }
 

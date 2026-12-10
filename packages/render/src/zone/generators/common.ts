@@ -13,7 +13,7 @@ import { Parts, beam, box, lathe, propGeo } from '../geo.js';
 import { createPrng } from '../prng.js';
 import type { BiomeGenerators, PropGeo, TreeKind } from '../types.js';
 import { buildHouse } from './buildings.js';
-import { TREE_SHAPES, buildRock, buildTallGrass, buildTree } from './nature.js';
+import { TREE_SHAPES, buildRock, buildTallGrass, buildTree, grassShapeOf } from './nature.js';
 import { buildBridge, buildFence, buildLantern, buildPondBank } from './props.js';
 import { setPieceLights, type BiomeSet, type SetPieceContext } from './set.js';
 
@@ -197,7 +197,7 @@ export function generatorsFor(set: BiomeSet, material: (id: SurfaceId) => Materi
       const water = pondWater(spec, material(set.props.water ?? 'water_pond'));
       return { bank, water };
     },
-    makeTallGrass: (seed) => buildTallGrass(set.tallGrass ?? set.props.leaf, seed),
+    makeTallGrass: (seed) => buildTallGrass(set.tallGrass ?? set.props.leaf, seed, grassShapeOf(set.biome)),
     makeSetPiece: (id, seed) => {
       const b = allSetPieces[id];
       const g = b ? b({ set, seed, ground: () => 0 }) : finish(tiers3());
