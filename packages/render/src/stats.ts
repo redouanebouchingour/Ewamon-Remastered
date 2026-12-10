@@ -238,15 +238,18 @@ export function percentile(xs: readonly number[], p: number): number {
 
 /**
  * `pass_ms(p) = T_all − T_without_p` for every measured pass; `opaque` = `T_all − Σ others − simMs`
- * (measured last, as the remainder). Negative differences (noise) clamp to 0. Missing entries → null.
+ * (measured last, as the remainder). Negative differences (noise) clamp to 0. Missing entries → null. With `sigmaMs`
+ * (the frame-time standard deviation), a pass whose `T_without` exceeds `T_all + 2σ` is unresolved (null), not 0, and
+ * stays out of the opaque remainder (audit M2-spawn-noon-12: turning sprites off read 48 ms slower and clamped to 0).
  */
-export function computePassMs(tAll: number, withoutMs: Partial<Record<BudgetPass, number>>, simMs: number): Record<BudgetPass, number | null> {
+export function computePassMs(tAll: number, withoutMs: Partial<Record<BudgetPass, number>>, simMs: number, sigmaMs?: number): Record<BudgetPass, number | null> {
   const out = {} as Record<BudgetPass, number | null>;
   let sum = 0;
   for (const p of BUDGET_PASSES) {
     if (p === 'opaque') continue;
     const w = withoutMs[p];
     if (w === undefined || !Number.isFinite(w)) { out[p] = null; continue; }
+    if (sigmaMs !== undefined && w > tAll + 2 * sigmaMs) { out[p] = null; continue; }
     const d = Math.max(0, tAll - w);
     out[p] = d;
     sum += d;
@@ -300,6 +303,10 @@ export interface ZoneDump {
     readonly tier?: DumpScatterTier;
     /** True when an instanced draw draws it — an `InstancedMesh` or a scatter `ScatterMesh` (`instanced` is 1 for a plain mesh). */
     readonly instancedMesh: boolean;
+    /** The first mesh's name (or the geometry's), so a dump row names the curb, the crate, the stall (audit M2-spawn-noon-7). */
+    readonly name: string;
+    /** The first mesh's (first) material uuid, linking the row to `materials[]` (audit M2-spawn-noon-7). */
+    readonly materialUuid: string | null;
   }[];
   readonly lights: readonly { readonly id: string; readonly type: 'PointLight' | 'SpotLight'; readonly castShadow: boolean; readonly position: readonly [number, number, number]; readonly housingDistance: number }[];
   readonly sprites: readonly { readonly atlas: string; readonly magFilter: number; readonly anisotropy: number }[];
@@ -487,6 +494,8 @@ export function dumpZone(i: DumpInput): ZoneDump {
           uuid: g.uuid, type: g.type, parameters: numericParams(g), triangles: triangleCount(g),
           instanced: scatterMesh ? (o as unknown as { instances: number }).instances : isInst ? (o as unknown as InstancedMesh).count : 1,
           sharedBy: 0, kind, ...(tier === undefined ? {} : { tier }), instancedMesh: isInst,
+          name: o.name !== '' ? o.name : g.name !== '' ? g.name : kind ?? g.type,
+          materialUuid: mats[0]?.uuid ?? null,
         });
       }
       if (o.castShadow && o.visible) casters.push(o);

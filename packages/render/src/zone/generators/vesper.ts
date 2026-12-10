@@ -77,13 +77,15 @@ function umbralDome(ctx: SetPieceContext): PropGeo {
   const l = spLights('umbral_dome')[0]!;
   for (const parts of t) {
     box(parts, 'lichen_stone', l.x, ctx.ground(l.x, l.z) - 0.2, l.z, 1.0, l.y - 0.6 - ctx.ground(l.x, l.z) + 0.2, 1.0, 0, 0.05);
-    lathe(parts, 'mist_glass', [[0.001, l.y - 0.6], [0.35, l.y - 0.2], [0.3, l.y + 0.3], [0.001, l.y + 0.6]], { segments: 6, smooth: false });
+    // the lens crystal glows: it is the light's housing (M3-all-6: a non-emissive `mist_glass` lens at the dome's
+    // origin left the light 15.3 m from any housing)
+    lathe(parts, 'lightning_glass', [[0.001, l.y - 0.6], [0.35, l.y - 0.2], [0.3, l.y + 0.3], [0.001, l.y + 0.6]], { segments: 6, smooth: false }, trs(l.x, 0, l.z));
   }
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * TAU;
     beam(t[0], 'wrought_iron', [l.x + Math.cos(a) * 0.4, l.y - 0.6, l.z + Math.sin(a) * 0.4], [l.x + Math.cos(a) * 0.1, l.y + 0.7, l.z + Math.sin(a) * 0.1], 0.04, 0.04, 0.01);
   }
-  return finish(t, ['lichen_stone', 'wrought_iron', 'vesper_bark_black', 'mist_glass']);
+  return finish(t, ['lichen_stone', 'wrought_iron', 'vesper_bark_black', 'lightning_glass']);
 }
 
 export const VESPER_SET: BiomeSet = {

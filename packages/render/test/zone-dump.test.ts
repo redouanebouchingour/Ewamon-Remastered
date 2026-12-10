@@ -15,7 +15,7 @@ beforeAll(() => { warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 const counts = readBudgetCounts({ render: { drawCalls: 0, triangles: 0 }, memory: { textures: 0, texturesSize: 0, geometries: 0, programs: 0, renderTargets: 0, attributes: 0, attributesSize: 0, total: 0 } }, 0, 0, 0);
 
-async function dumpOf(id: 'mirevale' | 'mire_route') {
+async function dumpOf(id: 'mirevale' | 'mire_route' | 'galvan_route' | 'siege_route' | 'umbral_observatory') {
   const lib = await mockLibrary();
   const scene = new Scene();
   const rig = new LightRig(scene);
@@ -52,6 +52,10 @@ describe('dumpZone on the slice zones', () => {
     expect(scatter.length).toBeGreaterThan(10);
     expect(scatter.every((g) => g.instancedMesh && g.tier !== undefined && g.instanced >= 0)).toBe(true);
     expect(d.geometries.filter((g) => g.kind === null).every((g) => !g.instancedMesh && g.tier === undefined && g.sharedBy >= 1)).toBe(true);
+    // M2-spawn-noon-7: every row names its object and links its material
+    const uuids = new Set(d.materials.map((m) => m.uuid));
+    expect(d.geometries.every((g) => g.name !== '' && (g.materialUuid === null || uuids.has(g.materialUuid)))).toBe(true);
+    expect(d.geometries.every((g) => g.name !== g.type)).toBe(true);
     // the tier set of every kind (the Z2 deviation: only trees have an impostor, small kinds stop at lod1 / lod2)
     const tiers: Record<string, number[]> = {};
     for (const g of scatter) (tiers[g.kind!] ??= []).push(g.tier!);
@@ -82,6 +86,15 @@ describe('dumpZone on the slice zones', () => {
     const row = d2.lightSources.find((s) => s.id === tags[0]!.id)!;
     expect(row.lightDistance).toBeGreaterThan(4);
     expect(d.lightSources.find((s) => s.id === tags[0]!.id)!.lightDistance).toBeLessThanOrEqual(0.6);
+    h.dispose();
+  }, 60_000);
+  // M3-all-6: the galvan_span insulator crowns, the siege_trebuchet coal bed and the umbral_dome lens were built at
+  // their set-piece's origin (or non-emissive), 10.3 / 5.2 / 15.3 m from their lights
+  it.each(['galvan_route', 'siege_route', 'umbral_observatory'] as const)('%s: every set-piece light sits in its glowing housing', async (id) => {
+    const { d, h } = await dumpOf(id);
+    const sp = d.lights.filter((l) => l.id.includes('.setpiece'));
+    expect(sp.length).toBeGreaterThan(0);
+    for (const l of sp) expect(l.housingDistance, l.id).toBeLessThanOrEqual(0.6);
     h.dispose();
   }, 60_000);
 });

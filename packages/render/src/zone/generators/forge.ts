@@ -68,7 +68,8 @@ function trebuchet(ctx: SetPieceContext): PropGeo {
   lathe(L0, 'rivet_iron', [[0.001, -0.25], [0.26, -0.2], [0.3, 0], [0.26, 0.2], [0.001, 0.25]], { segments: 10, smooth: true }, trs(4.9, 7.1, 0));
   for (const l of spLights('siege_trebuchet')) {
     for (const parts of t) lathe(parts, 'castle_granite', [[0.6, -0.1], [0.62, 0.25], [0.4, 0.3], [0.001, 0.31]], { segments: 10, smooth: false }, trs(l.x, ctx.ground(l.x, l.z), l.z));
-    for (const parts of t) lathe(parts, 'coal_glow', [[0.001, l.y - 0.45], [0.36, l.y - 0.62], [0.18, l.y - 0.38], [0.001, l.y - 0.3]], { segments: 8, smooth: false });
+    // the coal bed is the fire's housing (M3-all-6: it stood at the set-piece origin, 5.2 m from the light)
+    for (const parts of t) lathe(parts, 'coal_glow', [[0.001, l.y - 0.45], [0.36, l.y - 0.62], [0.18, l.y - 0.38], [0.001, l.y - 0.3]], { segments: 8, smooth: false }, trs(l.x, 0, l.z));
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       beam(L0, 'charred_timber', [l.x + Math.cos(a) * 0.5, ctx.ground(l.x, l.z) + 0.25, l.z + Math.sin(a) * 0.5], [l.x + Math.cos(a) * 0.1, l.y - 0.4, l.z + Math.sin(a) * 0.1], 0.1, 0.1, 0.02);

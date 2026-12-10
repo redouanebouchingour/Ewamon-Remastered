@@ -70,7 +70,7 @@ describe('ZoneDump mirror (source: packages/render/src/stats.ts)', () => {
     expect(keys).toEqual(['counts', 'culledChunks', 'geometries', 'harvestLevel', 'lightIds', 'lightSources', 'lights', 'materials', 'shadowDrawCalls', 'sprites', 'zone']);
     const d = renderDump(true);
     expect(Object.keys(d.materials[0]!).sort()).toEqual(['cls', 'ktx2', 'maps', 'side', 'surface', 'uuid']);
-    expect(Object.keys(d.geometries[0]!).sort()).toEqual(['instanced', 'instancedMesh', 'kind', 'parameters', 'sharedBy', 'triangles', 'type', 'uuid']);
+    expect(Object.keys(d.geometries[0]!).sort()).toEqual(['instanced', 'instancedMesh', 'kind', 'materialUuid', 'name', 'parameters', 'sharedBy', 'triangles', 'type', 'uuid']);
     expect(Object.keys(d.lights[0]!).sort()).toEqual(['castShadow', 'housingDistance', 'id', 'position', 'type']);
     expect(Object.keys(d.counts).sort()).toEqual([
       'attributes', 'attributesSize', 'drawCalls', 'geometries', 'materials', 'nonShadowLights', 'programs', 'renderTargets',
