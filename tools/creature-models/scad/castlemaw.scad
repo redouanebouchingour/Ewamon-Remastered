@@ -3,7 +3,8 @@
 //
 // Checklist (sheet frame: height 40, feet z = 0, sheet x = 0.866 x + 0.5 y; the creature's +X side is the viewer's
 // right and nearest the camera):
-//   head      a broad badger head, three-quarter towards the viewer's left and tipped down: sheet x -10.3..1,
+//   head      a broad badger head, facing ahead and tipped down (game stance; the face paint, eyes and ears are
+//             mirrored, the art's one-sided view of them is the camera's): sheet x -10.3..1,
 //             z 27.3..37.5. Cream blaze from the crown (-7.1..-2.7, 37) down to the nose (-8.9, 30.5); a black band
 //             from the near ear through the near eye to the snout; a big cream near cheek (-3..0.9, 29.5..33.8) and a
 //             cream far cheek spot (-10, 32); small dark nose (-8.9..-7, 30.1..30.6); the mouth open in a snarl (-8.7..-2.5,
@@ -120,19 +121,7 @@ module headShape(g = 0) {
   }
 }
 module headFrame() { translate(hc) rotate([0, 0, hYaw]) rotate([hPitch, 0, 0]) children(); }
-// the half of the head that faces the camera (the paint goes there only)
-module headNear() { pp(-6.4) translate([-60, -120, -60]) cube([120, 120, 120]); }
-// face paint outlines on the sheet (the prism lands about 0.65 low at the face's depth, so it is lifted)
-facePts = [[-7.1, 37.2], [-2.7, 37.2], [-2.25, 36.2], [-1.4, 35.6], [-1.6, 34.0], [-1.0, 33.85], [0.3, 33.6],
-           [0.8, 32.7], [0.9, 31.4], [0.4, 30.3], [-0.8, 29.8], [-2.6, 29.5], [-3.4, 30.3], [-8.9, 30.3], [-9.0, 31.0],
-           [-8.3, 31.4], [-7.9, 32.75], [-7.75, 33.75], [-7.3, 35.25]];
-bandPts = [[-7.2, 30.7], [-6, 32.25], [-5.1, 33.5], [-3.75, 34.6], [-2.5, 35.4], [-2.25, 36.2], [-1.3, 35.7],
-           [-1.6, 34.0], [-2.2, 33.6], [-2.8, 32.4], [-3.6, 31.85], [-5.0, 31.55], [-6.3, 31.1]];
-farCheekPts = [[-10.2, 32.6], [-9.1, 32.7], [-8.8, 31.8], [-9.4, 31.2], [-10.3, 31.5]];
-nearRimPts = [[-2.4, 35.9], [-1.7, 37.0], [-0.4, 37.4], [0.8, 36.9], [1.1, 35.6], [0.5, 35.6], [0.2, 36.3], [-0.5, 36.6],
-              [-1.3, 36.4], [-1.8, 35.8]];
-farRimPts = [[-9.6, 35.6], [-9.4, 37.0], [-8.4, 37.4], [-7.9, 36.9], [-8.6, 36.5], [-9.0, 35.7]];
-module paint(pts) { translate([0, 0, 0.65]) prism(pts); }
+EARP = [4.2, 0.1, 3.2];   // the near ear in the head's frame (mirrored)
 // the teeth follow the jaw's U: a at -70..70 deg round from one corner to the other
 function jawU(a, w, b, f) = [w * sin(a), b - f * cos(a)];
 headFrame() {
@@ -148,28 +137,30 @@ headFrame() {
     spike([q[0], q[1], -3.5], [0, 0, L], 0.4, 0.05, cream);
   // the small dark nose on the snout tip
   color(noseC) translate([0, -7.3, 0.2]) scale([1.2, 0.6, 0.65]) sphere(1, $fn = 14);
-  // red eyes under heavy brows: the near one wide, the far one smaller and turned away
-  eye([2.8, -3.95, 1.55], 0.9, iris = red, sclera = red, pupil = ink, yaw = 36, lid = 0.26, lid_tilt = 26,
+  // red eyes under heavy brows, a mirrored pair looking straight ahead
+  mirror_x() eye([2.75, -4.1, 1.45], 0.85, iris = red, sclera = red, pupil = ink, yaw = 24, lid = 0.26, lid_tilt = 26,
       lid_c = fur, slit = 0.5, squint = 0.12, shine = true);
-  eye([-2.5, -4.35, 1.2], 0.75, iris = red, sclera = red, pupil = ink, yaw = -2, lid = 0.26, lid_tilt = 26,
-      lid_c = fur, slit = 0.5, squint = 0.12, shine = true);
-  // small round ears, the near one higher and further back on the turned head
-  color(fur) translate([4.0, 0.2, 3.3]) rotate([0, -35, 25]) scale([1.6, 0.8, 1.45]) sphere(1, $fn = 14);
-  color(fur) translate([-4.5, 0.0, 3.0]) rotate([0, 35, -25]) scale([1.4, 0.8, 1.3]) sphere(1, $fn = 14);
-}
-// the face's cream and the near ear rims, painted on the near half of the head
-color(cream) intersection() {
-  headFrame() headShape(0.2);
-  difference() { union() { paint(facePts); paint(farCheekPts); } paint(bandPts); }
-  headNear();
-}
-color(cream) intersection() {
-  headFrame() union() {
-    translate([4.0, 0.2, 3.3]) rotate([0, -35, 25]) scale([1.75, 0.95, 1.6]) sphere(1, $fn = 14);
-    translate([-4.5, 0.0, 3.0]) rotate([0, 35, -25]) scale([1.55, 0.95, 1.45]) sphere(1, $fn = 14);
+  // small round ears with cream rims (a cream ear a little bigger just behind each dark one)
+  mirror_x() {
+    color(fur) translate(EARP) rotate([0, -35, 25]) scale([1.6, 0.8, 1.45]) sphere(1, $fn = 14);
+    color(cream) translate(EARP + [0.1, 0.25, 0.05]) rotate([0, -35, 25]) scale([1.85, 0.8, 1.7]) sphere(1, $fn = 14);
   }
-  union() { paint(nearRimPts); paint(farRimPts); }
-  headNear();
+}
+// the face paint, mirrored in the head's own frame: a cream cap over the crown running down the nose ridge to the
+// nose, a black band from each ear through the eye to the side of the snout, a cream cheek under each band; the
+// paint stays on the front of the head and above the snarl
+module eyeBand() mirror_x() for (k = [[[4.4, 0.4, 3.4], [2.75, -4.1, 1.45]], [[2.75, -4.1, 1.45], [1.35, -6.6, 0.1]]])
+  hull() { translate(k[0]) scale([1.1, 1.1, 1.25]) sphere(1, $fn = 10); translate(k[1]) scale([1.0, 1.0, 1.2]) sphere(1, $fn = 10); }
+color(cream) headFrame() intersection() {
+  headShape(0.2);
+  difference() {
+    union() {
+      translate([-8, -12, 1.0]) cube([16, 13.5, 8]);                                // the cap above the bands
+      translate([-1.3, -12, -0.4]) cube([2.6, 10, 2]);                              // the blaze down the nose ridge
+      mirror_x() translate([1.7, -9, -2.0]) cube([6, 8.5, 3]);                      // the cheeks under the bands
+    }
+    eyeBand();
+  }
 }
 
 // ---- pauldrons: steel domes with a rivet and bone spikes
@@ -237,18 +228,24 @@ rxT = [[2, 10], [8, 12.5], [14, 17], [20, 19.5], [26, 19], [33, 14.5], [38, 9]];
 cxT = [[2, 9.5], [8, 9.5], [14, 6.5], [20, 3.5], [26, 2.5], [33, 1.5], [38, 1.5]];
 ryT = [[2, 5], [8, 8.5], [14, 9.5], [26, 9.5], [33, 8], [38, 5]];
 cyT = [[2, 5], [26, 5], [33, 4], [38, 4]];
+CLOAK_ROWS = [[37, 5], [32.5, 6.5], [28, 7.5], [23, 8], [18, 8.5], [13, 8], [8, 6.5], [4.5, 3.5]];
+// a repeatable pseudo-random number in [0, 1) for index i
+function rnd(i) = let(v = sin(i * 127.1 + 311.7) * 43758.5453) v - floor(v);
 function xmin(z) = z >= 24 ? -17 : -2 - (z - 2) * 0.68;   // the bare -X hip: no cloak left of this
 intersection() {
   union() {
     color(cloak) cloakMass();
-    // rows of long flat locks pointing down and a little out, lengths jittered so they do not read as rings
-    for (r = [[37, 5], [32.5, 6.5], [28, 7.5], [23, 8], [18, 8.5], [13, 8], [8, 6.5], [4.5, 3.5]])
-      let(z = r[0], len = r[1], rx = lookup(z, rxT), ry = lookup(z, ryT), cx = lookup(z, cxT), cy = lookup(z, cyT),
-          n = max(8, round((rx + ry) * 0.72)))
-      for (i = [0 : n]) let(a = -118 + 236 * i / n, j = (i * 7 + round(z)) % 4,
-                            p = [cx + rx * sin(a), cy + ry * cos(a), z + (j - 1.5) * 0.5])
+    // long flat locks pointing down and a little out, scattered rather than in rows: each row's roots jump up or
+    // down by up to 2 units, every other row is shifted half a step round, and the lengths, widths and sideways
+    // sweeps are jittered, so the long strands overlap from row to row like the art's shag
+    for (ri = [0 : len(CLOAK_ROWS) - 1]) let(r = CLOAK_ROWS[ri], z0 = r[0], len = r[1], n = max(8, round((lookup(z0, rxT) + lookup(z0, ryT)) * 0.72)))
+      for (i = [0 : n]) let(h = (i + (ri % 2) * 0.5 + (rnd(ri * 37 + i) - 0.5) * 0.4) / n, a = -118 + 236 * min(1, h),
+                            z = z0 + (rnd(ri * 53 + i * 7) - 0.5) * 4, rx = lookup(z, rxT), ry = lookup(z, ryT),
+                            cx = lookup(z, cxT), cy = lookup(z, cyT), k = rnd(ri * 71 + i * 3),
+                            p = [cx + rx * sin(a), cy + ry * cos(a), z])
         if (a > 0 || p[0] > xmin(z))
-          lock(p, -a, [((i % 3) - 1) * 0.9, 0.45, -(len * 1.25 + j * 1.2)], 2.9 + j * 0.25, (i * 3 + round(z)) % 5 == 0 ? cloakHi : cloak);
+          lock(p, -a, [(rnd(ri * 89 + i * 5) - 0.5) * 2.6, 0.45, -len * (1.1 + 0.6 * k)], 2.6 + 0.9 * rnd(ri * 97 + i),
+               rnd(ri * 13 + i * 11) < 0.22 ? cloakHi : cloak);
     // locks along the lapels (the cloak's front edges beside the chest)
     for (k = [0 : 4]) lock([8.5 + k * 0.2, -4.5, 27 - k * 4], 150, [0, 1, -4.5], 2.2, k % 2 ? cloakHi : cloak);
     for (k = [0 : 2]) lock([-7.5 - k * 0.3, -5, 27 - k * 3.5], -150, [0, 1, -4], 2.0, k % 2 ? cloakHi : cloak);

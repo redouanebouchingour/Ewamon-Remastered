@@ -18,8 +18,8 @@
 //   three blue toe beans and a big blue pad.
 // - tail: a cluster of ice crystals fanning up and out and icicles hanging down (sheet 25..34, z 4..20); built centred
 //   behind the rump (x = 0), the fan mirrored.
-// - breath: a soft cloud of merged puffs from the mouth (sheet -34.5..-17, z 3..19), white with blue-grey shading;
-//   built straight ahead of the mouth and low (game stance: the body along Y, the face looking out along -Y).
+// - breath: a wisp from the mouth swelling into a billowing cloud (sheet -34.5..-17, z 3..19), white with blue-grey
+//   shading; built straight ahead of the mouth at mouth height, clear of the chin (game stance: the body along Y).
 // - back art: the round rump, the crystal tail cluster, a hind paw's pads, the head in profile.
 include <lib.scad>
 
@@ -191,15 +191,19 @@ CRYSTALS = [
 ell([4, 4.5, 3.6], TAIL, fur);
 for (i = [0 : len(CRYSTALS) - 1]) let(k = CRYSTALS[i]) crystal(TIP, k[0], k[1], k[2], i % 2 == 0 ? ice : iceHi);
 
-// Frosty breath: a soft cloud of a few big merged puffs blown out of the mouth, straight ahead and low (under the
-// muzzle, so the face stays clear from the front), mirrored; the lower puffs a shade bluer. The art puffs it out to the
-// side because its head is drawn in three-quarter view.
-CLOUD = [[0, -35, 6.5, 4.2], [-3.6, -34.5, 5.2, 3.6], [3.6, -34.5, 5.2, 3.6], [0, -37.5, 4, 3.4], [0, -33.2, 9.2, 2.8],
-         [0, -31, 11.2, 1.6]];   // the last one ties the cloud to the mouth
+// Frosty breath: a narrow wisp blown out of the mouth that swells into a billowing cloud well ahead of the face, at
+// mouth height and clear of the chin (hung under the muzzle it read as a beard). Built straight ahead along -Y and
+// mirrored; the art blows it out to the side only because its head is drawn in three-quarter view. The underside of
+// the cloud is a shade bluer.
+color(puff) chain([[0, -30.4, 12.8], [0, -34, 12.2], [0, -37.5, 11.2], [0, -40, 10.2]], [1.0, 1.5, 2.3, 3.2], puff);
+CLOUD = [[0, -45, 8, 5.2], [0, -50, 7.6, 4.6], [0, -41, 9, 3.6], [-3.8, -46, 7, 4.2], [3.8, -46, 7, 4.2]];
 PUFFS = [
-  // [x, y, z, r, shade]: bumps round the core
-  [-6.4, -34, 6.6, 2.6, 0], [6.4, -34, 6.6, 2.6, 0], [-4.2, -35.5, 9.4, 2.3, 0], [4.2, -35.5, 9.4, 2.3, 0],
-  [-5, -36.5, 2.8, 2.6, 1], [5, -36.5, 2.8, 2.6, 1], [0, -39.5, 2.8, 2.5, 1], [0, -38.5, 8.6, 2.4, 0],
+  // [x, y, z, r, shade]: the billows round the core (half sunk, so it reads as one cloud, not a bunch of balls), big on
+  // top and at the front, bluer underneath
+  [-3, -43, 11.4, 3.2, 0], [3, -43, 11.4, 3.2, 0], [0, -47.5, 11.8, 3.4, 0], [0, -53, 8.6, 3.3, 0],
+  [-6, -47, 8.6, 3.0, 0], [6, -47, 8.6, 3.0, 0], [-4, -51.5, 11, 2.6, 0], [4, -51.5, 11, 2.6, 0],
+  [-5, -50, 4.8, 2.9, 1], [5, -50, 4.8, 2.9, 1], [0, -45.5, 3.4, 3.2, 1], [-4, -42, 4.6, 2.6, 1], [4, -42, 4.6, 2.6, 1],
+  [0, -52, 4.4, 2.8, 1],
 ];
-color(puff) hull() for (q = CLOUD) translate([q[0], q[1], q[2]]) sphere(q[3], $fn = 28);
-for (q = PUFFS) color(q[4] == 1 ? puffLo : puff) translate([q[0], q[1], q[2]]) sphere(q[3], $fn = 20);
+color(puff) hull() for (q = CLOUD) translate([q[0], q[1], q[2]]) sphere(q[3], $fn = 24);
+for (q = PUFFS) color(q[4] == 1 ? puffLo : puff) translate([q[0], q[1], q[2]]) sphere(q[3], $fn = 18);

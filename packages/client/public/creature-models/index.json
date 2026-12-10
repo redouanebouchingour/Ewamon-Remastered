@@ -175,7 +175,7 @@
     },
     "castlemaw": {
       "url": "castlemaw.rig.glb",
-      "bytes": 200980,
+      "bytes": 205804,
       "rig": true
     },
     "castlemaw_rage": {
@@ -225,7 +225,7 @@
     },
     "craterhulk": {
       "url": "craterhulk.rig.glb",
-      "bytes": 181936,
+      "bytes": 195120,
       "rig": true
     },
     "cryptorb": {
@@ -580,7 +580,7 @@
     },
     "mudbub": {
       "url": "mudbub.rig.glb",
-      "bytes": 143728,
+      "bytes": 145504,
       "rig": true
     },
     "mufflo": {
@@ -620,7 +620,7 @@
     },
     "nerohat": {
       "url": "nerohat.rig.glb",
-      "bytes": 99372,
+      "bytes": 105228,
       "rig": true
     },
     "nettlewisp": {
@@ -650,7 +650,7 @@
     },
     "prismolith": {
       "url": "prismolith.rig.glb",
-      "bytes": 207044,
+      "bytes": 180884,
       "rig": true
     },
     "puffinch": {
@@ -830,7 +830,7 @@
     },
     "slushpup": {
       "url": "slushpup.rig.glb",
-      "bytes": 122384,
+      "bytes": 128076,
       "rig": true
     },
     "smellduck": {

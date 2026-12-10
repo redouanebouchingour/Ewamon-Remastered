@@ -1,10 +1,10 @@
 // Castlemaw's rig: a hulking honey badger under a shaggy fur cloak, arms ending in cannon barrels (the forearm joint
-// is the barrel, its bone elbow cap and the claws under the muzzle with it), a badger head turned to its right with a
+// is the barrel, its bone elbow cap and the claws under the muzzle with it), a badger head looking ahead with a
 // snarling jaw. The cloak, the pauldrons and the chest skull move with the body. Numbers are scad/castlemaw.scad's;
 // castlemaw_rage.mjs (same body, recoloured, the jaw dropped) reuses this with its own jaw, colours and fidget.
 import { K, TAU, both, merge, rigDef, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, ell, inFrame, limb, pick, spike } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
+import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { isAny, subFrame } from './lib/geo.mjs';
 
 // the head block: translate(hc) rotate([0, 0, hYaw]) rotate([hPitch, 0, 0])
@@ -25,8 +25,9 @@ const headShape = blob([[[5.6, 4.8, 4.4], [0, 0.3, 0.3]], [[4.4, 3.2, 2.1], [0, 
 // the teeth follow the jaw's U (jawU() in the scad): a at -72..72 deg round from one corner to the other
 export const jawU = (a, w, b, f) => [w * Math.sin((a * Math.PI) / 180), b - f * Math.cos((a * Math.PI) / 180)];
 const upperTeeth = any(...[-72, -54, -36, -18, 0, 18, 36, 54, 72].map((a) => { const q = jawU(a, 3.2, -2.3, 4.7); return spike([q[0], q[1], -1.75], [0, 0, -1.3], 0.44); }));
+// the ears: the base's mirrored pair (EARP = [+-4.2, 0.1, 3.2], a cream rim behind each) and the rage form's own two
 export const HEAD = any(headShape, ell([1.2, 0.6, 0.65], [0, -7.3, 0.2]), ell([1.6, 0.8, 1.45], [4.0, 0.2, 3.3]), ell([1.4, 0.8, 1.3], [-4.5, 0, 3.0]),
-  upperTeeth);
+  ell([1.85, 1.0, 1.7], [4.25, 0.25, 3.2]), ell([1.85, 1.0, 1.7], [-4.25, 0.25, 3.2]), upperTeeth);
 /** jaw(drop): the gape, the lower jaw, its cream lip and lower teeth in the head's frame, `drop` units lower (the rage roars wider). */
 export const jawAt = (drop = 0) => any(ell([3.4, 2.6, 1.35 + drop / 2], [0, -3.7, -2.4 - drop / 2]), ell([3.3, 3.0, 1.1], [0, -3.6, -4.1 - drop]),
   ell([2.9, 2.8, 0.5], [0, -4.0, -3.55 - drop]),
@@ -52,9 +53,9 @@ export const parts = [
   ['foreL', cannon('L')], ['foreR', cannon('R')],
 ];
 
-// the near eye is wide and faces the camera, the far one smaller and turned away (not a mirror pair)
-const eyeL = { side: 'L', at: [2.8, -3.95, 1.55], size: 0.9, yaw: 36, frame: HEADF };
-const eyeR = { side: 'R', at: [-2.5, -4.35, 1.2], size: 0.75, yaw: -2, frame: HEADF };
+// a mirrored pair of red eyes looking straight ahead
+const eyeL = { side: 'L', at: [2.75, -4.1, 1.45], size: 0.85, yaw: 24, frame: HEADF };
+const eyeR = mirrorEye(eyeL);
 export const face = eyeKit({ eyes: [eyeL, eyeR], skin: [0.17, 0.18, 0.19] });
 
 /** The joints without the eyes' lids and strokes (castlemaw_rage.mjs adds its own face). */

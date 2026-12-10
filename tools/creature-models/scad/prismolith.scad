@@ -45,9 +45,15 @@ module crystal(p, d, r, c) {
 }
 function cc(i) = i % 3 == 0 ? crystalLight : (i % 3 == 1 ? crystalC : crystalDark);
 
-// One armour plate: a flat hexagonal slab with a bevelled top, circumradius s, `h` thick, stretched by `asp`.
-module facet(s, h, asp = 1) {
-  scale([s * asp, s / asp, h]) translate([0, 0, -0.45]) linear_extrude(height = 1, scale = 0.7) circle(1, $fn = 6);
+// A repeatable pseudo-random number in [0, 1) for index i.
+function rnd(i) = let(v = sin(i * 127.1 + 311.7) * 43758.5453) v - floor(v);
+// One armour plate: an irregular angular slab (four to six corners at uneven angles and radii, like the art's
+// broken stone plates, not a regular hexagon) with a bevelled top, radius s, `h` thick, stretched by `asp`.
+module facet(s, h, asp = 1, id = 0) {
+  k = 4 + floor(rnd(id * 3 + 1) * 3);
+  pts = [for (j = [0 : k - 1]) let(a = (j + (rnd(id * 11 + j) - 0.5) * 0.55) * 360 / k + rnd(id) * 90,
+    r = 0.86 + 0.26 * rnd(id * 17 + j * 5)) [r * cos(a), r * sin(a)]];
+  scale([s * asp, s / asp, h]) translate([0, 0, -0.45]) linear_extrude(height = 1, scale = 0.72) polygon(pts);
 }
 
 // Plate colour from the plate's up share `up` and its index.
@@ -69,40 +75,45 @@ module rockE(c, r, d = [0, 0, 1], n = 30, seed = 0, zmin = -1, f = 0.78) {
         g = [u[0] / r[0], u[1] / r[1], u[2] / r[2]];
         nn = g / norm(g);
         a = 4 * PI / n * r[0] * r[1] * r[2] * norm(g);
-        s = sqrt(f * a / 2.6);
+        s = sqrt(f * a / 2.6) * (0.85 + 0.35 * rnd(i * 5 + seed));
         color(pc(nn[2], i + seed)) translate([u[0] * r[0], u[1] * r[1], u[2] * r[2]]) rotate(_dir_rot(nn))
-          rotate([0, 0, i * 47 + seed * 11]) facet(s, 0.36 * s + 0.2, 0.85 + 0.3 * ((i * 7) % 5) / 4);
+          rotate([0, 0, i * 47 + seed * 11]) facet(s, 0.36 * s + 0.2, 0.75 + 0.6 * rnd(i * 7 + seed * 3), i * 13 + seed * 101);
       }
     }
   }
 }
 
-// A plated limb from a to b (radii r1 -> r2): a faceted dark core with rings of plates round it (brick pattern) and a
-// plate on each end. g is the plate spacing.
+// A plated limb from a to b (radii r1 -> r2): a faceted dark core wrapped in a few bands of big angular plates, each
+// plate long along the limb and wide round it (the art's limbs are segmented slabs, not a honeycomb), the bands
+// offset like brickwork, and a plate on each end. g is the band length.
 module rockL(a, b, r1, r2, seed = 0, g = 4.2, ends = [true, true]) {
   L = norm(b - a);
-  m = max(1, ceil(L / g));
+  gl = g * 1.45;
+  m = max(1, round(L / gl));
   translate(a) rotate(_dir_rot(b - a)) {
     color(mortar) hull() { sphere(r1 * 0.97, $fn = 10); translate([0, 0, L]) sphere(r2 * 0.97, $fn = 10); }
     for (j = [0 : m]) {
       t = j / m;
       r = r1 + (r2 - r1) * t;
-      k = max(5, ceil(2 * PI * r / g));
+      k = max(5, round(2 * PI * r / (g * 1.25)));
       for (q = [0 : k - 1]) {
-        ang = (q + (j % 2) * 0.5) * 360 / k + seed * 23;
         idx = j * 7 + q + seed;
+        ang = (q + (j % 2) * 0.5 + (rnd(idx * 3) - 0.5) * 0.3) * 360 / k + seed * 23;
         up = -cos(ang) * 0.5;
+        w = PI * r / k * 1.25;       // half the plate's width round the limb
+        hl = L / m * 0.7;            // half its length along the limb
+        sz = sqrt(w * hl);
         color(pc(up, idx)) translate([0, 0, t * L]) rotate([0, 0, ang]) translate([r, 0, 0]) rotate([0, 90, 0])
-          rotate([0, 0, idx * 41]) facet(0.53 * g, 0.36 * g * 0.53 + 0.2, 0.9 + 0.2 * (idx % 3) / 2);
+          rotate([0, 0, (rnd(idx * 5) - 0.5) * 24]) facet(sz, 0.3 * sz + 0.2, sqrt(hl / w), idx * 19 + seed * 7);
       }
     }
-    if (ends[0]) color(plateDark) translate([0, 0, -r1 * 0.85]) rotate([180, 0, 0]) facet(r1 * 0.75, 0.6);
-    if (ends[1]) color(plateGold) translate([0, 0, L + r2 * 0.85]) facet(r2 * 0.75, 0.6);
+    if (ends[0]) color(plateDark) translate([0, 0, -r1 * 0.85]) rotate([180, 0, 0]) facet(r1 * 0.75, 0.6, 1, seed * 5 + 1);
+    if (ends[1]) color(plateGold) translate([0, 0, L + r2 * 0.85]) facet(r2 * 0.75, 0.6, 1, seed * 5 + 2);
   }
 }
 
 // ---- Torso: a wide hunched barrel leaning forward, with a high hump behind the head.
-rockE([0, 1.5, 17.5], [9.2, 7.6, 8.8], [0, -0.25, 1], 58, 0);
+rockE([0, 1.5, 17.5], [9.2, 7.6, 8.8], [0, -0.25, 1], 44, 0, f = 0.98);
 rockE([0, -2.5, 25.5], [6.8, 5.6, 4.6], [0, -0.35, 1], 22, 3, -0.3);
 // Lilac crystal chunks set among the belly plates.
 crystal([-1.5, -6.6, 13], [0.4, -2.2, 1.2], 1.5, crystalLight);

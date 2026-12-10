@@ -53,7 +53,7 @@ const joints = [
   { name: 'earR', parent: 'head', at: [-EAR[0], EAR[1], EAR[2]] },
   { name: 'eyeL', parent: 'head', at: EYE },
   { name: 'eyeR', parent: 'head', at: [-EYE[0], EYE[1], EYE[2]] },
-  { name: 'breath', parent: 'head', at: [0, -32, 11] },
+  { name: 'breath', parent: 'head', at: [0, -30.5, 12.6] },   // at the mouth: the wisp and its cloud grow out of it
   { name: 'tail1', parent: 'body', at: TAIL },
   ...face.joints,
 ];
