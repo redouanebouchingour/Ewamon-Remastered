@@ -71,6 +71,7 @@ import { refillBudget, validateInput } from './movement';
 import type { RejectReason } from './movement';
 import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { rollWild } from './spawnDirector';
+import { RoomLoop } from './timestep';
 
 export interface DreamCreateOptions {
   /** server-only join ticket (R2) */
@@ -194,6 +195,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   private readonly blockPeers = new Map<string, Set<string>>();
   private readonly onBlocksCb = (m: BlocksPush): void => this.onBlocks(m);
   private dirty = false;
+  /** server IMPLEMENTATION-NOTES N1 (as ZoneRoom): tick, then its patch, in one callback on a drift-free 20 Hz timeline */
+  private readonly loop = new RoomLoop(this, DREAM_TICK_MS, (dtMs) => this.tick(dtMs));
   private finishing = false;
   private createdAt = 0;
   private codeRefreshedAt = 0;
@@ -270,7 +273,8 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     // anything else means nothing here (no kick: a client may flush a world message on arrival)
     this.onMessage('*', () => undefined);
     await this.presence.subscribe(BLOCKS_TOPIC, this.onBlocksCb);
-    this.clock.setInterval(() => this.tick(), DREAM_TICK_MS);
+    // N1: not `clock.setInterval` on Colyseus' own patch timer (a setInterval: ~19.5 Hz, the input budget drained)
+    this.loop.start();
   }
 
   override async onAuth(_client: Client, options: DreamJoinOptions, context: AuthContext): Promise<DreamAuth> {
@@ -443,6 +447,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   }
 
   override onDispose(): void {
+    this.loop.stop();
     this.battles?.dispose();
     this.raid?.close(this.now());
     this.raid = null;
@@ -1091,11 +1096,12 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
 
   // ─── the tick ───────────────────────────────────────────────────────────────
 
-  private tick(): void {
+  /** `dtMs`: the 50 ms periods this run stands for (N1: normally one; after a stall, every period that passed). */
+  private tick(dtMs: number): void {
     const now = this.now();
     const state = this.state;
-    state.tick += 1;
-    for (const c of this.clients) if (c.userData !== undefined) c.userData.budgetMs = refillBudget(c.userData.budgetMs, DREAM_TICK_MS);
+    state.tick += Math.max(1, Math.round(dtMs / DREAM_TICK_MS));
+    for (const c of this.clients) if (c.userData !== undefined) c.userData.budgetMs = refillBudget(c.userData.budgetMs, dtMs);
     for (const [pid, at] of this.emoteSetAt) {
       const ps = state.players.get(pid);
       if (at + (ps !== undefined ? emoteLengthMs(ps.emote) : EMOTE_MS) > now) continue;

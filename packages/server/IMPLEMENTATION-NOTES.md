@@ -1722,3 +1722,63 @@ fails the boot (`parseDreamDev`); the boot logs the options in force. Test creat
     (a race between two awaits).
 11. Open / join / rejoin answer `zoneId` (the room's current floor, from its metadata); the client's 4 s fallback and its
     entry cover use it instead of today's first floor (client `setDreamSeatZone` / `dreamSeatZone`).
+
+## 2026-12-10 The room loop: drift-free 20 Hz, the patch rides the tick (N1)
+
+Measured with real `@colyseus/sdk` bots in separate processes (N = 50 / 100 / 200 in `mire_route`, 20 inputs/s each
+with `dtMs` 50 like the client's `MOVEMENT.sendHz`, plus the client's own `RemoteInterpolator` drawing remotes at
+60 fps) against the previous loop: `setTimestep(tick, 50)` and `patchRate = 50`.
+
+- **Two independent `setInterval`s.** Node re-arms an interval from the moment its callback starts, so each period is
+  50 ms plus that timer's lateness: the tick ran at 19.3–19.7 Hz on a loaded machine (19.9–20.0 when quiet), and the
+  patch timer drifted against it (the patch left 0.1–51 ms after the tick it carried, wandering within one run).
+- **The movement budget drained.** The tick refilled a fixed 50 ms per run while a client spends 1000 ms of `dtMs` per
+  real second, so continuous walking lost 25 ms of budget a second at 19.5 Hz and hit `BUDGET_MIN_MS` after ~14 s:
+  then one input in ~2 s was refused `dtBudget` and the client snapped back. Measured 20–40 snaps per walking player
+  per minute under load (0 with this change).
+- **Stamps.** `tick × 50` ran slow against real time by the same 0.5–3 %, so the client's 32-sample median offset
+  lagged behind it.
+
+Now (`rooms/timestep.ts`, used by `ZoneRoom` and `DreamriftRoom`):
+- `RoomLoop` drives the room through Colyseus' own `setTimestep`, re-armed every period against an ideal timeline
+  (`FixedRate`: period k at `t0 + k × 50`), then sets `patchRate = null` (after the timestep exists, so Colyseus starts
+  neither its patch timer nor its 60 Hz clock timer). Each run ticks and then calls `broadcastPatch()`: every patch
+  carries exactly one tick's state, sent right after it (measured phase 0.1–1 ms; real rate 20.00 Hz).
+- **A stall is not replayed.** A run that fires late counts every 50 ms period that passed (rounded to the nearest, so a
+  run 20 ms late counts one) and calls `tick(periods × 50)` once: `state.tick += periods` (spec §30.2.8 step 1 says
+  `+= 1`) and the budget refill is `periods × 50` (step 2: `TICK_MS`). `tick × 50` stays a true server clock for the
+  client's interpolation, and missed ticks never go out as a burst of patches with identical positions.
+- `ZoneRoom.tick(dtMs)` keeps its signature (default 50); the tick's own ms stay `tickMsP50/P99` (step 10, overruns as
+  before). Additions to `RoomMetrics` (Q16): `patchMsP50`, `patchMsP99`, `lastPatchMs` = encode + send of the patch,
+  timed by the loop; the room log line carries them. The percentiles sort a shared `Float64Array` (no per-second
+  array allocation).
+- `DreamriftRoom` ticked from `clock.setInterval(tick, 50)`, which Colyseus' default patch timer drove (the same
+  ~19.5 Hz and the same budget drain); it uses `RoomLoop` too. `ArenaRoom` (battles only, a 250 ms clock interval, no
+  movement) is unchanged.
+
+Costs, same bench (wall ms; the machine also ran other agents' headless Chrome, so the outliers are its stalls):
+the ZoneRoom tick is p50 0.12 / 0.31 / 0.6–0.75 ms and p99 0.6 / 1.2–1.4 / 1.4–3 ms at N = 50 / 100 / 200, and the
+patch p50 0.6 / 1.5 / 4.6–8.5 ms, p99 1.7–4 / 4–9 / 10–37 ms. A CPU profile at N = 200: the tick is ~1 % of the
+process (AOI pass ~0.3 ms a tick, nothing quadratic), `broadcastPatch` ~9 % (Colyseus' per-view encode ~2/3, one
+socket `writev` per client ~1/3), message handling ~4 % (~15 µs an input). Nothing in the tick is worth optimising;
+the patch is Colyseus' per-client view encode.
+
+Found, not fixed:
+- **Input sampling phase.** A remote's sample at tick k holds the last input that arrived before it. With the server at
+  exactly 20 Hz and a client sending at exactly 20 Hz, each sender keeps one arrival phase; a sender whose inputs land
+  within the send + network jitter of the tick boundary stays there, and its samples alternate 0 / 2 inputs a tick
+  (measured: with ±5 ms jitter, 11–18 % of senders above 30 % irregular samples; the median sender ~1 %). The slow
+  19.5 Hz loop spread the same irregularity over every sender instead (each ~6–13 %, with a forced double step every
+  ~2 s), and the mean share is about the same either way: the client's interpolator drew 5–14 % of remote frames more
+  than 25 % off the true speed with either loop. The fix is a jitter buffer on the client: stamp a moving remote's
+  samples on the sender's own input timeline (`PlayerState.seq` advances one per 50 ms input: stamp `seq` + the
+  median of the last 16 `tick − seq`, skip samples whose `seq` did not advance). Simulated in the bench with the
+  client's own `RemoteInterpolator`: 1–1.8 % of frames off with this loop (±5 ms send jitter), 3.3–3.7 % with the old
+  one. (Only skipping the stale samples halves the large errors but leaves 5–12 %.) Server-side alternatives: a sender
+  clock field in `PlayerState` (protocol), or a per-client input queue applying one input per tick (the input buffer
+  the spec cut; it adds up to 50 ms for the senders that need it).
+- **`seq` goes to every viewer.** Only the owner needs it (reconciliation); it changes with every input, so it is one
+  of the 3–4 fields of every remote update in every client's patch (not measured on its own). A view-tagged field
+  (protocol change) would drop it for remotes.
+- **Stalls over ~300 ms** still refuse inputs: the inputs that queued behind the stall can be processed before the late
+  run refills the budget (and the refill caps at 250 ms). A refill at input time from the elapsed clock would remove it.
