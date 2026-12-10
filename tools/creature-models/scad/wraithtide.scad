@@ -96,15 +96,21 @@ module ribbon(P, Wv, N, th, c) {
 // fish coordinates [x, y, z]; the strands hang from inside the hood's underside.
 CURL = [[-1.5, 0, 20.5], [0.6, 0, 16.2], [3.4, 0, 12.6], [3.7, 0, 8.8], [2.2, 0, 6], [-0.8, 0, 4.5], [-3.3, 0, 3.4],
   [-3.6, 0, 1.7], [-2.2, 0, 0.5]];
-CURL_W = [3.6, 3.8, 3.4, 2.7, 2, 1.5, 1.1, 0.75, 0.25];
+CURL_W = [4.4, 4.4, 3.8, 2.9, 2.1, 1.5, 1.1, 0.75, 0.25];
+// Since 2026-12-10 the smoke is as wide as the head from the front (the art's broad drape): a wide curtain down the
+// middle and mirrored pairs of strands out to the head's sides (SIDE_STRANDS, built on +y and mirrored, each turned
+// a little outwards), all hanging well down before they fray.
 STRANDS = [
-  [[[-7.2, 0.6, 21.5], [-7.6, 0.6, 18.4], [-6.9, 0.6, 15.6], [-7.4, 0.6, 13.6]], [6.6, 6.4, 4.4, 0.5], smoke],
-  [[[-12.4, -1, 21], [-13, -1, 17], [-12, -1, 14], [-13, -1, 11.2], [-12.2, -1, 10.2]], [2.5, 2.4, 1.9, 1.1, 0.2], smokeDk],
-  [[[-9, -2, 20.5], [-9.9, -2, 16.5], [-8.6, -2, 13.2], [-9.7, -2, 10.8], [-10.4, -2, 10.2]], [3.2, 3.1, 2.4, 1.2, 0.2], smoke],
-  [[[-5.5, -2.6, 20.5], [-6.2, -2.6, 16.2], [-5, -2.6, 12.6], [-6.3, -2.6, 9.4], [-7.4, -2.6, 8.8]], [3.6, 3.6, 2.8, 1.4, 0.2], smokeLt],
-  [[[-7, 2.4, 20], [-4.4, 2.4, 15.4], [-1.4, 2.4, 11.8], [0.4, 2.4, 8.4], [-0.6, 2.4, 6.6]], [3.8, 3.6, 2.8, 1.5, 0.2], smokeDk],
-  [[[-11, 3, 20], [-11.6, 3, 15.6], [-10.5, 3, 12.4], [-11.3, 3, 10.4]], [2.8, 2.6, 1.7, 0.2], smoke],
+  [[[-7.2, 0.6, 23.4], [-7.6, 0.6, 19], [-6.9, 0.6, 15.6], [-7.4, 0.6, 12.6]], [5.8, 7.2, 5.4, 0.6], smoke],
+  [[[-12.4, 0, 21], [-13, 0, 17], [-12, 0, 14], [-13, 0, 11.2], [-12.2, 0, 10.2]], [3.4, 3.2, 2.4, 1.1, 0.2], smokeDk],
 ];
+SIDE_STRANDS = [
+  [[[-10, 2.4, 22.6], [-10.8, 3.8, 16.5], [-9.6, 4.2, 13.2], [-10.6, 4.4, 10.6], [-11.4, 4.4, 9.8]], [3, 3, 2.4, 1.2, 0.2], smoke],
+  [[[-5.8, 3.4, 22.6], [-6.5, 5.8, 16.4], [-5.3, 6.8, 12.6], [-6.5, 7, 9.4], [-7.6, 7, 8.6]], [3.2, 3.2, 2.6, 1.3, 0.2], smokeLt],
+  [[[-7, 2.2, 22], [-4.4, 3.4, 15.4], [-1.4, 3.8, 11.8], [0.4, 4, 8.4], [-0.6, 4, 6.6]], [3.6, 3.4, 2.8, 1.5, 0.2], smokeDk],
+  [[[-12, 3.6, 23.2], [-12.8, 6.6, 16.8], [-11.8, 7.4, 13.4], [-12.6, 7.6, 11.4]], [2.4, 2.4, 1.6, 0.2], smokeDk],
+];
+SIDE_N = [-1, 0.35, 0];
 
 // Skull (faces -Y, origin at the cranium's centre). Its place in the fish: SKULL_AT turned SKULL_YAW (-90: facing
 // the nose, -x) and scaled SKULL_S, inside the fish frame.
@@ -156,6 +162,7 @@ rotate([0, 0, FISH_RZ]) {
   color(finDk) intersection() { translate([-15, 0, 20.5]) scale([2.6, 2.8, 6]) sphere(1, $fn = 20); ppPrism(DRAPE); }
   // smoke: wavy flat strands hanging from the body, the longest curling down to the ground
   for (st = STRANDS) ribbon(st[0], st[1], CAM, 0.9, st[2]);
+  mirror_y() for (st = SIDE_STRANDS) ribbon(st[0], st[1], SIDE_N, 0.9, st[2]);
   ribbon(CURL, CURL_W, CAM, 1.1, smoke);
   // the skull face
   translate(SKULL_AT) rotate([0, 0, SKULL_YAW]) scale(SKULL_S) skull();

@@ -13,10 +13,11 @@
 //   arms  short, held forward a little out from the chest: grey stone hands with a round crystal knuckle and a crystal
 //         spike, grey claws down.
 //   legs  digitigrade, under the hips: big oval thighs, three-toed feet with grey claws and grey sole pads.
-//   sail  a fan of pale ice-crystal shards standing along the spine (z 22..40) with a big dark stone in it, grey stones
-//         round its base, dark grey spikes down the back towards the tail.
+//   sail  a fan of pale ice-crystal shards along the spine (z 22..40) with a big dark stone in it, grey stones round
+//         its base; since 2026-12-10 two fans in a shallow V so the near one reads broadside at 3/4 like the art, dark grey spikes down the back towards the tail.
 //   tail  thick, trailing behind with a cream underside and crystal tufts on top, curling up into a grey leaf-shaped
-//         fan fin with dark veins, standing along the tail and tipped with a crystal cluster.
+//         fan fin with dark veins, turned broadside (faces +-Y) and tipped with a crystal cluster; the tail is
+//         longer than before so the fan clears the sail.
 //   back  a glowing gem and grey stones on the back (the back art).
 include <lib.scad>
 
@@ -157,8 +158,8 @@ module leg(thigh, tr, knee, ankle, foot, toeDir) {
 mirror_x() leg([4.8, 2.4, 12.8], [3.8, 4.8, 6.2], [5.3, 4.4, 6.8], [5.5, 4.8, 2.4], [5.6, 2.4, 1.1], [0, -1]);
 
 // ---------- tail: trailing straight back along +Y, curling up into the fan
-tail = [[0, 5, 12], [0, 8.6, 10.4], [0, 12, 9.8], [0, 14.8, 11.2], [0, 16.4, 14.4], [0, 17.2, 18.6], [0, 17.6, 22.6],
-        [0, 18, 26.6]];
+tail = [[0, 5, 12], [0, 8.6, 10.4], [0, 13.2, 9.8], [0, 17, 11.2], [0, 19.1, 14.4], [0, 20.2, 18.6], [0, 20.8, 22.6],
+        [0, 21.3, 26.6]];
 tailR = [4.4, 3.7, 3.2, 2.7, 2.2, 1.8, 1.4, 1];
 chain(tail, tailR, blue);
 // Cream underside.
@@ -168,37 +169,50 @@ for (i = [1 : 3]) let(p = tail[i] + [0, 0, tailR[i] * 0.75]) {
   shard(p, p + [0, 0.6, 2.8 - i * 0.2], 0.65, crystalHi);
   for (s = [-1, 1]) shard(p + [s * 0.6, 0.4, 0], p + [s * 0.9, 1.2, 1.9 - i * 0.2], 0.5, crystal);
 }
-for (p = [[0, 5.8, 21.4], [0, 7.4, 19.2], [0, 10.4, 13.6], [0, 13.6, 12.8]]) spike(p, [0, 1.6, 2], 0.8, 0.08, stone);
-// Fan fin: a grey leaf standing along the tail tip (the drawing's horizontal is its depth), dark veins fanning on both
-// faces, a crystal cluster on top.
-FAN_Y = 2.4;
-fanPts = [[14.6, 19.4], [13.4, 22.6], [13.3, 26.6], [14.4, 29.4], [16.4, 31], [18.6, 31.2], [20.5, 29.6], [21.4, 26.6],
-          [21.2, 22.6], [20, 19.6], [18.2, 17.8], [16.2, 18]];
-translate([0, FAN_Y, 0]) rotate([0, 0, 90]) {
-  slab(fanPts, 1.8, fanGrey, inset = 1.2);
-  for (s = [-1, 1]) for (t = [[13.8, 25], [14.4, 28.6], [16.4, 30.6], [19.2, 30.6], [21, 27], [21, 22.6], [19.6, 19.6]])
-    color(stoneDk) hull() { translate([17.6, s * 0.72, 21]) sphere(0.3, $fn = 6); translate([t[0], s * 0.4, t[1]]) sphere(0.22, $fn = 6); }
-  shard([18.4, 0, 25.4], [20.6, 0, 31.4], 1, crystalHi);
-  shard([18.8, 0.4, 24.6], [21.4, 0.4, 29.4], 0.8, crystal);
-  shard([18, -0.4, 25.6], [19.2, -0.4, 31], 0.7, crystalDk);
+for (p = [[0, 5.8, 21.4], [0, 7.4, 19.2], [0, 11, 13.6], [0, 15.4, 12.8]]) spike(p, [0, 1.6, 2], 0.8, 0.08, stone);
+// Fan fin: a grey leaf turned broadside (it faces +-Y, centred on the tail tip, so the game's 3/4 camera and the back
+// see its whole face as the art draws it), bigger than the drawn leaf; dark veins fan up from its foot on both faces,
+// a crystal cluster on top.
+FAN_Y = 21.7;
+fanPts = [for (p = [[14.6, 19.4], [13.4, 22.6], [13.3, 26.6], [14.4, 29.4], [16.4, 31], [18.6, 31.2], [20.5, 29.6],
+          [21.4, 26.6], [21.2, 22.6], [20, 19.6], [18.2, 17.8], [16.2, 18]]) [(p[0] - 17.4) * 1.3, 17.6 + (p[1] - 17.8) * 1.12]];
+fanVeins = [[-5.2, 24.6], [-5, 28.6], [-3.4, 31.6], [-0.8, 32.6], [1.8, 32.4], [4.2, 30.6], [5.2, 27], [5, 22.6], [3.4, 19.4],
+            [-3.6, 20.6]];
+translate([0, FAN_Y, 0]) {
+  slab(fanPts, 1.9, fanGrey, inset = 1.2);
+  for (s = [-1, 1]) for (t = fanVeins)
+    color(stoneDk) hull() { translate([0, s * 0.9, 19.6]) sphere(0.34, $fn = 6); translate([t[0] * 0.86, s * 0.86, 19.6 + (t[1] - 19.6) * 0.88]) sphere(0.24, $fn = 6); }
+}
+// crystal cluster where the tail tip meets the leaf's top
+shard([0, FAN_Y, 28.4], [0.4, FAN_Y + 0.6, 36.4], 1.05, crystalHi);
+mirror_x() {
+  shard([0.8, FAN_Y, 28], [3, FAN_Y + 0.4, 34.6], 0.85, crystal);
+  shard([1.2, FAN_Y - 0.2, 27.6], [4.6, FAN_Y + 0.2, 31.6], 0.7, crystalDk);
 }
 
-// ---------- crystal sail: a fan of shards standing along the spine, a big dark stone set in it, grey stones at its base
+// ---------- crystal sail: two fans of shards in a shallow V along the spine (a mirrored pair, each yawed out SAIL_YAW
+// from a point ahead of the shoulders), so the near fan stands nearly broadside to the game's 3/4 camera like the
+// art's sail, a big dark stone set in each, grey stones round the base and dark grey spikes down the back.
 // A shard's base sits on the back (yb(z): the back's depth at that height, a little inside); its tip leans the way
-// the drawing's does, the drawing's horizontal becoming depth. The drawn depth only spreads the shards a little in x.
+// the drawing's does, the drawing's horizontal becoming depth, then swings out to the fan's side (vx(y)).
+SAIL_YAW = 26;
+SAIL_P = -4.4;
 function yb(z) = 1.0 + (25.6 - z) * 1.1 - 0.8;
-function SB(s) = [(s[5] - 1.75) * 0.32, yb(s[4]), s[4]];
-function ST(s) = [(s[2] - 1.75) * 0.75, yb(s[4]) + (s[0] - s[3]) * 0.62, s[1]];
+function vx(y) = 0.6 + max(0, y - SAIL_P) * tan(SAIL_YAW);
+function SB(s) = [0.5 + max(0, s[5]) * 0.12, yb(s[4]), s[4]];
+function STy(s) = yb(s[4]) + (s[0] - s[3]) * 0.78;
+function ST(s) = [vx(STy(s)) + (s[2] - 1.75) * 0.22, STy(s), s[4] + (s[1] - s[4]) * 1.03];
 sail = [ // [tip sheet x, tip z, tip depth, base sheet x, base z, base depth, radius, shade]
   [-5.6, 32.4, -1, -0.6, 25, -2, 1.1, 1], [-3.6, 36.6, 0, 0, 25.6, -1, 1.25, 0], [-0.8, 38.8, 2, 0.6, 25.4, 0, 1.3, 2],
-  [1.8, 40.2, 1, 1.4, 25.2, 1, 1.35, 1], [4.4, 39.6, 3, 2.2, 24.6, 2, 1.3, 0], [6.8, 37.6, 2, 3, 24, 3, 1.25, 2],
+  [1.8, 39.6, 1, 1.4, 25.2, 1, 1.35, 1], [4.4, 39.2, 3, 2.2, 24.6, 2, 1.3, 0], [6.8, 37.6, 2, 3, 24, 3, 1.25, 2],
   [8.8, 34.4, 4, 3.8, 23.4, 4, 1.2, 1], [9.8, 30.8, 5, 4.4, 22.6, 5, 1.1, 0], [9.2, 27.4, 6, 5, 21.6, 6, 1, 2],
   [-2.2, 31, -2.5, 0, 25.4, -2, 0.9, 2], [6.2, 33.2, 0, 3.2, 23.8, 1.5, 0.95, 1],
   [7.6, 30, 6, 4, 22.6, 5.5, 0.9, 1], [-0.6, 35, 4, 1, 25, 2.5, 0.95, 1]];
-for (s = sail) shard(SB(s), ST(s), s[6] * 1.45, s[7] == 0 ? crystalDk : s[7] == 1 ? crystal : crystalHi);
 mirror_x() {
-  color(stoneDk) translate([0.9, 1.2, 32.2]) scale([1.5, 2.4, 3]) sphere(1, $fn = 16);
-  color(stone) translate([1.6, 0.6, 33.2]) scale([1, 1.4, 1.6]) sphere(1, $fn = 12);
+  for (s = sail) shard(SB(s), ST(s), s[6] * 1.5, s[7] == 0 ? crystalDk : s[7] == 1 ? crystal : crystalHi);
+  // the dark stone set in the fan's outer face, a lighter stone beside it
+  color(stoneDk) translate([3.6, 3.4, 31.4]) rotate([0, 0, -SAIL_YAW]) scale([1.4, 2.6, 3.1]) sphere(1, $fn = 16);
+  color(stone) translate([4.1, 4.6, 33]) rotate([0, 0, -SAIL_YAW]) scale([0.9, 1.4, 1.6]) sphere(1, $fn = 12);
 }
 for (b = [[1.7, 25.6, 1.3], [2.1, 24.2, 1.4], [1.9, 22.6, 1.2]]) mirror_x() ell([b[2] * 0.85, b[2], b[2] * 0.85], [b[0], yb(b[1]) + 0.3, b[1]], b[2] > 1.25 ? stone : stoneHi);
 ell([1.2, 1.2, 1], [0, yb(22.8) + 1.6, 22.8], stoneHi);

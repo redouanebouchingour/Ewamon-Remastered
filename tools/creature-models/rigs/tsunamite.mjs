@@ -1,12 +1,12 @@
 // Tsunamite's rig: Tidespine grown into a crocodile-dragon, in the game stance (2026-12-09). Built like Tidespine's:
 // it stands along Y facing -Y, a thick neck into a head looking straight ahead (the scad's headFrame, authored with
 // S()) whose cream lower jaw opens, a mirrored pair of arms in purple gauntlets with a crystal on each shoulder, the
-// legs under the hips, a tail trailing behind and curling up into the paddle, and the great purple sail standing
-// along the spine on its own joint (it flares). Numbers are scad/tsunamite.scad's.
+// legs under the hips, a tail trailing behind and curling up into the broadside paddle, and the great purple sail (a
+// mirrored pair in a shallow V along the spine since 2026-12-10) on its own joint (it flares). Numbers are scad/tsunamite.scad's.
 import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, chain, ell, inFrame, limb, pick, slab, spike } from './lib/biped.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
-import { isAny, near, plateD, subFrame } from './lib/geo.mjs';
+import { fold, isAny, near, plateD, subFrame } from './lib/geo.mjs';
 
 const TEAL = [0.27, 0.55, 0.64];
 const CREAM = [0.94, 0.89, 0.64];
@@ -29,7 +29,7 @@ const face = eyeKit({ eyes, skin: TEAL });
 
 const NECK = [[0, -5, 22], [0, -7, 26.5], [0, -8.2, 29.6], [0, -9.2, 31.2]];
 const NECK_R = [6, 5.2, 4.2, 3.4];
-const TAIL = [[0, 5.5, 11], [0, 9.6, 9.6], [0, 13.2, 9], [0, 16.4, 10.4], [0, 17.8, 13.6], [0, 18.4, 17.8], [0, 18.8, 21.6], [0, 19.2, 25.4]];
+const TAIL = [[0, 5.5, 11], [0, 9.6, 9.6], [0, 14.3, 9], [0, 18.4, 10.4], [0, 20.3, 13.6], [0, 21, 17.8], [0, 21.6, 21.6], [0, 22.1, 25.4]];
 const TAIL_R = [5, 4.2, 3.6, 3, 2.4, 1.9, 1.5, 1.1];
 const mx = (p, k) => [p[0] * k, p[1], p[2]];
 const LEG = { thigh: [5.2, 2.4, 12], tr: [4.2, 5.2, 6.4], knee: [5.8, 4.4, 6.4], ankle: [6, 4.8, 2.4], foot: [6, 2.4, 1.3] };
@@ -38,15 +38,15 @@ const LEGS = { L: legOf(1), R: legOf(-1) };
 const ARM = [[3.4, -6.2, 21], [5.4, -9.8, 17.6], [6.2, -13.4, 14.6]];
 const ARMS = { L: ARM.map((p) => mx(p, 1)), R: ARM.map((p) => mx(p, -1)) };
 const ARM_R = [2.6, 2.3, 2];
-const PCX = 16.2;
-const PADDLE_PTS = Array.from({ length: 18 }, (_, i) => [PCX + 3.7 * Math.cos((i * 20 * Math.PI) / 180), 24.5 + 6.1 * Math.sin((i * 20 * Math.PI) / 180)]);
+const PADDLE_PTS = Array.from({ length: 18 }, (_, i) => [4.5 * Math.cos((i * 20 * Math.PI) / 180), 24.5 + 7 * Math.sin((i * 20 * Math.PI) / 180)]);
 const SAIL_PTS = [[-1.2, 21.6], [-3.2, 25], [-3.6, 30], [-2.6, 34.4], [-1.4, 37.8], [0, 40], [2.2, 40], [3.4, 38.8], [4.6, 38.2],
   [5.4, 36.8], [6.4, 35.2], [7, 33.8], [7.8, 32.8], [8.4, 31], [9.2, 29.4], [9.6, 27.4], [9.8, 24], [10, 19.6],
   [9.6, 15], [9.2, 12.4], [8, 10.6], [5.6, 12.4], [2.6, 16.6]];
-// the sail and the paddle stand along Y: scad translate([0, Y, 0]) rotate([0, 0, 90]) (scale([SAIL_K, 1, 1]))
-const SAILF = subFrame([0, 1.6, 0], [0, 0, 90], [0.88, 1, 1]);
-const SAIL = (c) => plateD(SAILF.local(c), SAIL_PTS, 2);
-const PADF = subFrame([0, 2.6, 0], [0, 0, 90], 1);
+// the sail is a mirrored pair in a shallow V: scad mirror_x() translate([SAIL_X, SAIL_PY, 0]) rotate([0, 0, 90 - SAIL_YAW])
+// scale([SAIL_K, 1, 1]) translate([3.6, 0, 0]); the paddle faces +-Y: translate([0, PADDLE_Y, 0])
+const SAILF = subFrame([0.6, -5, 0], [0, 0, 90 - 24], [0.97, 1, 1]);
+const SAIL = (c) => { const q = SAILF.local(fold(c)); return plateD([q[0] - 3.6, q[1], q[2]], SAIL_PTS, 2); };
+const PADF = subFrame([0, 22.6, 0], [0, 0, 0], 1);
 const add = (a, b) => a.map((v, i) => v + b[i]);
 
 const joints = [
@@ -54,7 +54,7 @@ const joints = [
   { name: 'legL', parent: 'root', at: LEGS.L.thigh },
   { name: 'legR', parent: 'root', at: LEGS.R.thigh },
   { name: 'body', parent: 'root', at: [0, 1.5, 11] },
-  { name: 'sail', parent: 'body', at: SAILF.world([4, 0, 16]) },
+  { name: 'sail', parent: 'body', at: [0, 1, 20] },
   { name: 'head', parent: 'body', at: NECK[1] },
   { name: 'jaw', parent: 'head', at: H(-8.6, 27.6) },
   { name: 'armL', parent: 'body', at: ARMS.L[0] },

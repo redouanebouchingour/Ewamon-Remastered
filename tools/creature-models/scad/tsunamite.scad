@@ -12,9 +12,10 @@
 //         on each shoulder (the art's big shoulder crystal).
 //   body  big, teal, round grey-teal studs on the flanks of the thighs; a blue gem on the back (back art).
 //   legs  thick, under the hips; dark claws.
-//   sail  a huge purple sail standing along the spine (z 11..40), dark ribs, a teal sheen in its upper middle.
+//   sail  a huge purple sail along the spine (z 11..40), dark ribs, a teal sheen in its upper middle; since
+//         2026-12-10 a mirrored pair in a shallow V so the near one reads broadside at 3/4 like the art.
 //   tail  thick, trailing behind with a cream underside, curling up into a grey-green paddle with dark purple spots
-//         and a darker rim, standing along the tail.
+//         and a darker rim, turned broadside (faces +-Y); the tail is longer so the paddle clears the sail.
 //   bubbles round it.
 include <lib.scad>
 
@@ -173,42 +174,48 @@ module leg(thigh, tr, knee, ankle, foot) {
 mirror_x() leg(TH, THR, [5.8, 4.4, 6.4], [6, 4.8, 2.4], [6, 2.4, 1.3]);
 
 // ---------- tail: trailing straight back along +Y, curling up into the paddle
-tail = [[0, 5.5, 11], [0, 9.6, 9.6], [0, 13.2, 9], [0, 16.4, 10.4], [0, 17.8, 13.6], [0, 18.4, 17.8], [0, 18.8, 21.6], [0, 19.2, 25.4]];
+tail = [[0, 5.5, 11], [0, 9.6, 9.6], [0, 14.3, 9], [0, 18.4, 10.4], [0, 20.3, 13.6], [0, 21, 17.8], [0, 21.6, 21.6], [0, 22.1, 25.4]];
 tailR = [5, 4.2, 3.6, 3, 2.4, 1.9, 1.5, 1.1];
 chain(tail, tailR, teal);
 for (i = [0 : 3]) color(cream) hull() for (j = [i, i + 1]) translate(tail[j] + [0, 0, -tailR[j] * 0.55]) scale([tailR[j] * 0.75, tailR[j] * 0.75, tailR[j] * 0.5]) sphere(1, $fn = 12);
 // Darker scutes along the top of the tail.
 for (i = [1 : 3]) for (u = [0, 0.5]) let(p = tail[i] + (tail[i + 1] - tail[i]) * u, r = tailR[i] + (tailR[i + 1] - tailR[i]) * u)
   color(tealDk) translate(p + [0, 0, r * 0.92]) scale([0.9, 1.3, 0.4]) sphere(1, $fn = 8);
-// Paddle: a grey-green oval standing along the tail tip (the drawing's horizontal is its depth), a darker rim, dark
-// purple spots on both faces.
-PADDLE_Y = 2.6;
-PCX = 16.2;
-paddlePts = [for (a = [0 : 20 : 340]) [PCX + 3.7 * cos(a), 24.5 + 6.1 * sin(a)]];
-translate([0, PADDLE_Y, 0]) rotate([0, 0, 90]) {
+// Paddle: a grey-green oval turned broadside (it faces +-Y, centred on the tail tip, so the game's 3/4 camera and the
+// back see its whole face as the art draws it), a darker rim, dark purple spots on both faces.
+PADDLE_Y = 22.6;
+PZ = 24.5;
+paddlePts = [for (a = [0 : 20 : 340]) [4.5 * cos(a), PZ + 7 * sin(a)]];
+translate([0, PADDLE_Y, 0]) {
   color(studDk) slab(paddlePts, 2.2, inset = 1.4);
-  color(paddle) scale([1, 1.06, 1]) translate([PCX * (1 - 0.9), 0, 24.5 * (1 - 0.9)]) scale([0.9, 1, 0.9]) slab(paddlePts, 2.2, inset = 1.4);
-  for (s = [-1, 1]) for (p = [[14.8, 27.2], [17.4, 28.4], [14.2, 23.4], [17.2, 25], [15.4, 20.8], [18.2, 21.6], [16, 30.2]])
-    color(purpleDk) translate([p[0], s * 1.05, p[1]]) scale([0.65, 0.3, 0.8]) sphere(1, $fn = 8);
+  color(paddle) scale([1, 1.06, 1]) translate([0, 0, PZ * 0.1]) scale([0.9, 1, 0.9]) slab(paddlePts, 2.2, inset = 1.4);
+  for (s = [-1, 1]) for (p = [[-1.6, 27.2], [1.4, 28.4], [-2.4, 23.4], [1.2, 25], [-0.9, 20.8], [2.4, 21.6], [-0.2, 30.2]])
+    color(purpleDk) translate([p[0] * 1.2 * s, s * 1.05, PZ + (p[1] - PZ) * 1.15]) scale([0.75, 0.3, 0.9]) sphere(1, $fn = 8);
 }
 
-// ---------- the sail: a huge purple fin standing along the spine, its drawn outline laid along Y (sheet x 0.88 per
-// unit of depth), its foot sunk in the back.
+// ---------- the sail: a huge purple fin along the spine, its drawn outline laid along Y. Since 2026-12-10 it is a
+// mirrored pair in a shallow V, each yawed out SAIL_YAW from its front edge behind the head, so the near one stands
+// nearly broadside to the game's 3/4 camera like the art's sail; a little longer than drawn.
 sailPts = [[-1.2, 21.6], [-3.2, 25], [-3.6, 30], [-2.6, 34.4], [-1.4, 37.8], [0, 40], [2.2, 40], [3.4, 38.8], [4.6, 38.2],
            [5.4, 36.8], [6.4, 35.2], [7, 33.8], [7.8, 32.8], [8.4, 31], [9.2, 29.4], [9.6, 27.4], [9.8, 24], [10, 19.6],
            [9.6, 15], [9.2, 12.4], [8, 10.6], [5.6, 12.4], [2.6, 16.6]];
 sheenPts = [[-1, 30], [0.6, 37.6], [3, 37.2], [6.2, 33], [7.6, 28], [4.6, 26], [1, 27]];
 sailBase = [[-1.4, 24], [0.2, 22.4], [2, 20.4], [3.8, 18.4], [5.4, 16.4], [6.8, 14.4], [7.8, 12.6], [8.4, 11.6]];
 sailTip = [[-3, 32], [-0.6, 39.4], [2.6, 39.8], [5, 37.6], [6.8, 34.6], [8.4, 31.4], [9.6, 26.6], [9.8, 19.4]];
-SAIL_Y = 1.6;
-SAIL_K = 0.88;
-translate([0, SAIL_Y, 0]) rotate([0, 0, 90]) scale([SAIL_K, 1, 1]) {
+SAIL_X = 0.6;
+SAIL_PY = -5;
+SAIL_YAW = 24;
+SAIL_K = 0.97;
+mirror_x() translate([SAIL_X, SAIL_PY, 0]) rotate([0, 0, 90 - SAIL_YAW]) scale([SAIL_K, 1, 1]) translate([3.6, 0, 0]) {
   plate(sailPts, 1.5, 0.3, purple);
   color(sheen) intersection() { plate(sailPts, 1.64, 0.3); rotate([90, 0, 0]) linear_extrude(height = 4, center = true) polygon(sheenPts); }
+  // thin dark ribs on both faces, their tips poking past the edge as spines (the art's jagged top edge)
   for (s = [-1, 1]) for (k = [0 : len(sailBase) - 1]) color(purpleDk) hull() {
-    translate([sailBase[k][0], s * 0.75, sailBase[k][1]]) scale([0.55, 0.3, 0.55]) sphere(1, $fn = 8);
-    translate([sailTip[k][0], s * 0.7, sailTip[k][1]]) scale([0.25, 0.25, 0.25]) sphere(1, $fn = 6);
+    translate([sailBase[k][0], s * 0.72, sailBase[k][1]]) scale([0.42, 0.3, 0.42]) sphere(1, $fn = 8);
+    translate([sailTip[k][0], s * 0.66, sailTip[k][1]]) scale([0.2, 0.2, 0.2]) sphere(1, $fn = 6);
   }
+  for (k = [0 : len(sailBase) - 1]) let(d = (sailTip[k] - sailBase[k]) / norm(sailTip[k] - sailBase[k]), q = sailTip[k] + d * 1.6)
+    color(purpleDk) hull() { translate([sailTip[k][0] - d[0] * 0.8, 0, sailTip[k][1] - d[1] * 0.8]) sphere(0.42, $fn = 6); translate([q[0], 0, min(q[1], 40.2)]) sphere(0.1, $fn = 4); }
 }
 
 // ---------- bubbles

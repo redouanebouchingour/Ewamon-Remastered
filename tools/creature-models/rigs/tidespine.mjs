@@ -1,7 +1,7 @@
 // Tidespine's rig: a small blue dinosaur in the game stance (2026-12-09): it stands along Y facing -Y, an ice-crystal
-// sail along its spine, a long thick neck into a head looking straight ahead (the scad's headFrame, authored with S())
+// sail along its spine (two fans in a shallow V, 2026-12-10), a long thick neck into a head looking straight ahead (the scad's headFrame, authored with S())
 // whose cream lower jaw opens, a mirrored pair of short arms with stone-and-crystal hands held forward, the legs under
-// the hips and a thick tail trailing behind, curling up into a grey fan fin that stands along it. Numbers are
+// the hips and a thick tail trailing behind, curling up into a grey fan fin turned broadside (it faces +-Y). Numbers are
 // scad/tidespine.scad's.
 import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, chain, ell, inFrame, limb, pick, slab, spike } from './lib/biped.mjs';
@@ -29,7 +29,7 @@ const face = eyeKit({ eyes, skin: BLUE });
 
 const NECK = [[0, -4, 23], [0, -6, 27.5], [0, -7.4, 31], [0, -8.4, 33.4]];
 const NECK_R = [5.6, 5, 4.2, 3.4];
-const TAIL = [[0, 5, 12], [0, 8.6, 10.4], [0, 12, 9.8], [0, 14.8, 11.2], [0, 16.4, 14.4], [0, 17.2, 18.6], [0, 17.6, 22.6], [0, 18, 26.6]];
+const TAIL = [[0, 5, 12], [0, 8.6, 10.4], [0, 13.2, 9.8], [0, 17, 11.2], [0, 19.1, 14.4], [0, 20.2, 18.6], [0, 20.8, 22.6], [0, 21.3, 26.6]];
 const TAIL_R = [4.4, 3.7, 3.2, 2.7, 2.2, 1.8, 1.4, 1];
 const mx = (p, k) => [p[0] * k, p[1], p[2]];
 const LEG = { thigh: [4.8, 2.4, 12.8], tr: [3.8, 4.8, 6.2], knee: [5.3, 4.4, 6.8], ankle: [5.5, 4.8, 2.4], foot: [5.6, 2.4, 1.1] };
@@ -38,8 +38,10 @@ const LEGS = { L: legOf(1), R: legOf(-1) };
 const ARM = [[3.4, -5.8, 21.2], [5, -8.8, 18.8], [5.6, -11.8, 17.2]];
 const ARMS = { L: ARM.map((p) => mx(p, 1)), R: ARM.map((p) => mx(p, -1)) };
 const ARM_R = [2.3, 2, 1.8];
-const FAN_PTS = [[14.6, 19.4], [13.4, 22.6], [13.3, 26.6], [14.4, 29.4], [16.4, 31], [18.6, 31.2], [20.5, 29.6], [21.4, 26.6], [21.2, 22.6], [20, 19.6], [18.2, 17.8], [16.2, 18]];
-const FANF = subFrame([0, 2.4, 0], [0, 0, 90], 1);
+// the fan fin faces +-Y, centred on the tail tip (scad translate([0, FAN_Y, 0]) slab(fanPts, 1.9))
+const FAN_PTS = [[14.6, 19.4], [13.4, 22.6], [13.3, 26.6], [14.4, 29.4], [16.4, 31], [18.6, 31.2], [20.5, 29.6], [21.4, 26.6], [21.2, 22.6], [20, 19.6], [18.2, 17.8], [16.2, 18]]
+  .map(([x, z]) => [(x - 17.4) * 1.3, 17.6 + (z - 17.8) * 1.12]);
+const FANF = subFrame([0, 21.7, 0], [0, 0, 0], 1);
 const add = (a, b) => a.map((v, i) => v + b[i]);
 
 const joints = [
@@ -81,18 +83,18 @@ const parts = [
     [`leg${s}`, legTest(LEGS[s])],
   ]),
   ...chain(['body', 'tail1', 'tail1', 'tail2', 'tail2', 'tail3', 'tail3'], TAIL, TAIL_R.map((r) => r * 1.15)),
-  ['tail1', spike([0, 10.4, 13.6], [0, 1.6, 2], 1)],
-  ['tail1', spike([0, 13.6, 12.8], [0, 1.6, 2], 1)],
-  ['tail3', slab(FAN_PTS, 1.8, 1.2, FANF)],
+  ['tail1', spike([0, 11, 13.6], [0, 1.6, 2], 1)],
+  ['tail1', spike([0, 15.4, 12.8], [0, 1.6, 2], 1)],
+  ['tail3', slab(FAN_PTS, 1.9, 1.2, FANF)],
 ];
 const only = (...names) => parts.filter(([n]) => names.includes(n));
 
 function assign(c, rgb) {
   const crystalOrStone = isAny(rgb, CRYSTALS) || isAny(rgb, STONES);
   // the fan fin's veins and crystal cluster
-  if (crystalOrStone && c[1] > 15.5 && c[2] > 16.5) return 'tail3';
-  // the sail: crystals and stones standing on the back
-  if (crystalOrStone && c[2] > 20.5 && c[1] > -4.5 && c[1] < 11 && Math.abs(c[0]) < 5.5) return 'body';
+  if (crystalOrStone && c[1] > 18 && c[2] > 16.5) return 'tail3';
+  // the sail: the V of crystal fans and its stones standing on the back
+  if (crystalOrStone && c[2] > 20.5 && c[1] > -4.5 && c[1] < 12 && Math.abs(c[0]) < 10) return 'body';
   if (near(rgb, FAN)) return 'tail3';
   if (isAny(rgb, EYES, 0.03) && c[2] > 29) return 'head';
   if (near(rgb, CREAM)) {
