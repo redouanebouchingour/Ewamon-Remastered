@@ -28,6 +28,7 @@ interface Row {
   readonly species_id: string;
   readonly ability: string;
   readonly level: number;
+  readonly hp: number;
   readonly moves: { id: string; pp: number; ppMax: number }[];
   readonly nickname: string | null;
 }
@@ -58,11 +59,13 @@ describe('0029_legendary_trio', () => {
 
       const list = async <T extends Record<string, unknown>>(q: ReturnType<typeof sql>): Promise<T[]> => [...(await tx.execute<T>(q)).rows];
       const rows = async (id: string): Promise<Row> =>
-        (await list<Row & Record<string, unknown>>(sql`select species_id, ability, level, moves, nickname from creature_instances where id = ${id}`))[0]!;
+        (await list<Row & Record<string, unknown>>(sql`select species_id, ability, level, hp, moves, nickname from creature_instances where id = ${id}`))[0]!;
       const n = await rows(galaxion);
       expect(n.species_id).toBe('necrion');
       expect(n.ability).toBe('Last Name');
       expect(n.nickname).toBe('Star');
+      // rested at the new species' max hp: floor(145 * 55 / 50) + 55 + 20
+      expect(n.hp).toBe(234);
       // its moves at Lv 55: the last four distinct learnable at or below it, newest last
       expect(n.moves).toEqual([
         { id: 'Shadow Sneak', pp: 30, ppMax: 30 },
@@ -87,9 +90,10 @@ describe('0029_legendary_trio', () => {
       expect((await list<{ flag: string }>(sql`select flag from story_flags where player_id = ${p} order by flag`)).map((r) => r.flag)).toEqual(['ledger_read', 'leg_sunjaw']);
       expect((await list<{ objective_id: string }>(sql`select objective_id from quest_progress where player_id = ${p}`)).map((r) => r.objective_id)).toEqual(['leg_sunjaw']);
       expect((await list<{ species: string }>(sql`select species from season_legends where season > 900000 order by season`)).map((r) => r.species)).toEqual(['raikitsune', 'sunjaw', 'hyoryu']);
-      const [ghost] = await list<{ party: { speciesId: string; ability: string; moves: { id: string }[] }[] }>(sql`select party from ghosts where player_id = ${p}`);
+      const [ghost] = await list<{ party: { speciesId: string; ability: string; hp: number; moves: { id: string }[] }[] }>(sql`select party from ghosts where player_id = ${p}`);
       expect(ghost!.party.map((c) => c.speciesId)).toEqual(['necrion', 'bramblecub']);
       expect(ghost!.party[0]!.ability).toBe('Last Name');
+      expect(ghost!.party[0]!.hp).toBe(Math.floor((145 * 60) / 50) + 60 + 20);
       expect(ghost!.party[0]!.moves.at(-1)!.id).toBe('Soulchain');
       // the scaffolding is gone
       expect(await list(sql`select 1 from pg_tables where tablename like 'ewa_trio%'`)).toEqual([]);

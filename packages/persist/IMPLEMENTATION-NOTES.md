@@ -395,9 +395,9 @@ migrates the dev database instead of an in-memory PGlite.
 
 - Migration 0029 (hand-written, no schema change; its snapshot is 0028's with new ids) remaps every save row that
   names a retired legendary: galaxion → necrion, voltaura → vespera, glacinid → titanox. A creature row (and a
-  creature snapshot in `camps.guard` / `ghosts.party`) keeps everything but takes the new species' one ability and its
+  creature snapshot in `camps.guard` / `ghosts.party`) keeps everything but takes the new species' one ability, its
   moves at its level, computed in SQL from a copy of content's learnset (server `movesAtLevel`), so no retired move id
-  survives. Listings, bounties, nemeses (species, ability, `memory.foeSpecies`), camp `legend:` trophies, the dex (an
+  survives, and its full hp (core `calcMaxHp`), since the old hp could exceed the new maximum. Listings, bounties, nemeses (species, ability, `memory.foeSpecies`), camp `legend:` trophies, the dex (an
   old entry is dropped where the new species already has one) and the `speciesId` of rival teams, journal facts, egg
   parents and trade summaries follow. `season_legends` takes the season's roamer under the new order (voltaura →
   raikitsune, glacinid → hyoryu). `leg_galaxion` / `leg_voltaura` / `leg_glacinid` and their achievement progress

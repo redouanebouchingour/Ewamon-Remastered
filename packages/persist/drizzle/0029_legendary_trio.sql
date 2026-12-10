@@ -1,9 +1,10 @@
 -- The legendary trio of Body, Mind and Soul (2026-12-10, content `.design/additions/retired.js`): Galaxion, Voltaura and
 -- Glacinid are no longer in the game. Every save that still names one is remapped, so no read meets an unknown id:
 --   galaxion -> necrion, voltaura -> vespera, glacinid -> titanox (each took the retired one's static slot).
--- A remapped creature keeps its id, level, exp, nickname, item and the rest, and takes the new species' one ability and
--- its moves at its level (content's learnset as of this migration; core `movesAtLevel`: the last four distinct moves
--- learnable at or below the level), so its retired signature (Cosmic Pyre, Sparking Grace, Aurora Requiem) is gone.
+-- A remapped creature keeps its id, level, exp, nickname, item and the rest, and takes the new species' one ability,
+-- its moves at its level (content's learnset as of this migration; server `movesAtLevel`: the last four distinct moves
+-- learnable at or below the level), so its retired signature (Cosmic Pyre, Sparking Grace, Aurora Requiem) is gone,
+-- and the new species' full hp (core `calcMaxHp`: floor(base * level / 50) + level + 20).
 -- The old static flags and the statics achievement's old objective rows are dropped: the new statics open on
 -- `flag:holds_loosed` (story beat 29) for everyone. A season roamer record names the season's roamer under the new
 -- order (content `roamerOf`: voltaura -> raikitsune, glacinid -> hyoryu). Battle history and shared replays are left
@@ -13,13 +14,14 @@ CREATE TABLE "ewa_trio_map" (
 	"new" varchar(32) NOT NULL,
 	"ability" varchar(32) NOT NULL,
 	"new_name" varchar(32) NOT NULL,
+	"base_hp" integer NOT NULL,
 	"roamer" varchar(32)
 );
 --> statement-breakpoint
-INSERT INTO "ewa_trio_map" ("old", "new", "ability", "new_name", "roamer") VALUES
-	('galaxion', 'necrion', 'Last Name', 'Necrion', NULL),
-	('voltaura', 'vespera', 'Halo Sight', 'Vespera', 'raikitsune'),
-	('glacinid', 'titanox', 'Unchained', 'Titanox', 'hyoryu');
+INSERT INTO "ewa_trio_map" ("old", "new", "ability", "new_name", "base_hp", "roamer") VALUES
+	('galaxion', 'necrion', 'Last Name', 'Necrion', 145, NULL),
+	('voltaura', 'vespera', 'Halo Sight', 'Vespera', 120, 'raikitsune'),
+	('glacinid', 'titanox', 'Unchained', 'Titanox', 150, 'hyoryu');
 --> statement-breakpoint
 CREATE TABLE "ewa_trio_learn" (
 	"species" varchar(32) NOT NULL,
@@ -72,7 +74,8 @@ $$;
 -- one creature snapshot (a camp guard, a ghost's party): remapped as a creature row is
 CREATE FUNCTION "ewa_trio_creature"("c" jsonb) RETURNS jsonb LANGUAGE sql STABLE AS $$
 	SELECT COALESCE(
-		(SELECT "c" || jsonb_build_object('speciesId', t."new", 'ability', t."ability", 'moves', "ewa_trio_moves"(t."new", ("c"->>'level')::integer))
+		(SELECT "c" || jsonb_build_object('speciesId', t."new", 'ability', t."ability", 'moves', "ewa_trio_moves"(t."new", ("c"->>'level')::integer),
+			'hp', (t."base_hp" * ("c"->>'level')::integer) / 50 + ("c"->>'level')::integer + 20)
 		 FROM "ewa_trio_map" t WHERE t."old" = "c"->>'speciesId'),
 		"c")
 $$;
@@ -83,7 +86,8 @@ CREATE FUNCTION "ewa_trio_ids"("arr" jsonb) RETURNS jsonb LANGUAGE sql STABLE AS
 	FROM jsonb_array_elements("arr") WITH ORDINALITY AS a(e, i) LEFT JOIN "ewa_trio_map" t ON t."old" = e->>'speciesId'
 $$;
 --> statement-breakpoint
-UPDATE "creature_instances" c SET "species_id" = t."new", "ability" = t."ability", "moves" = "ewa_trio_moves"(t."new", c."level")
+UPDATE "creature_instances" c SET "species_id" = t."new", "ability" = t."ability", "moves" = "ewa_trio_moves"(t."new", c."level"),
+	"hp" = (t."base_hp" * c."level") / 50 + c."level" + 20
 FROM "ewa_trio_map" t WHERE c."species_id" = t."old";
 --> statement-breakpoint
 UPDATE "camps" SET "guard" = (SELECT jsonb_agg("ewa_trio_creature"(e) ORDER BY i) FROM jsonb_array_elements("guard") WITH ORDINALITY AS a(e, i))
