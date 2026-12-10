@@ -2979,3 +2979,49 @@ reads `ewaInstM0..3` into a `mat4x4<f32>`, a plain mesh does not, two scatter bu
 **Left.** Duplicate pipelines in the near compile: rock_a and rock_b differ by `ewaDetail`, and cobble, grove bark and
 grove leaf compile once for the terrain or mesh layout and again for scatter. A re-measure of both items on an idle
 machine. If a bike still beats the prepare there, grow the slice budget when the ETA is short.
+
+# M3 audit answered: grass blades, weighted DOF, housed lights, camera-side cover (2026-12-10)
+
+The render half of closing `.design/audits/M3-render-audit.md` (R.5) and the open M2 findings. SPEC: CHANGELOG
+2026-12-10 "the M3 render audit's fix list". Shots: `.screenshots/audit/M3/<zone>/` (re-shot 2026-12-10).
+
+- **Set-piece lights sit in their housings** (M3-all-6). `galvan_span`'s lightning / insulator glass, the siege
+  trebuchet's coal glow and the umbral dome's lens were lathed at the set-piece origin, 5 to 15 m from the
+  `SET_PIECE_LIGHTS` points. Each now takes `trs(l.x, 0, l.z)` at its light; the umbral lens is the emissive
+  `lightning_glass` (was `mist_glass`, which does not glow). `zone-dump.test.ts` "every set-piece light sits in its
+  glowing housing" (housing distance <= 0.6 m) failed at 10.2 m on the old storm.ts and passes on all three zones.
+- **Grass blades** (M2-sprite-edge-2, M2-link-east-5, M3-all-4, the green X tufts of M3-all-3). `nature.ts`
+  `buildTallGrass` / `buildGroundTuft` build clumps of tapered two-sided blade strips (2 to 3 quads and a tip
+  triangle, a 5 mm reversed twin, normals bent up), each cut from one of the `tall_grass` texture's painted blade
+  columns (`BLADE_V`, `BLADE_U`), roots in a disc, yaw on the golden angle. `GRASS_SHAPES[biome]` sets height, blade
+  counts per tier, width, splay, bend and comb: salt is tall sparse dune grass, storm dense sedge, cinder and marrow
+  short stubble, sky low frosted tufts. Tiers: tall grass lod0 = blades x 3 segments (>= 60 tris), lod1 fewer x 2,
+  lod2 two crossed cards; tufts lod0 short blades x 2, lod1 half x 1, lod2 two cards leaning back. Same material, same
+  wind / push (`uv().y`). `grass-blades.test.ts` (14).
+- **Weighted DOF gather** (render Part 4 Open 6, Phase E3 "DOF speckle: deferred"). `post/dof.ts`
+  `WeightedDepthOfFieldNode extends DepthOfFieldNode` keeps three's passes and replaces two fragment nodes after
+  `super.setup`: blur64 weights each tap by its own CoC (floor `TAP_FLOOR` 0.02) and by `1 / (1 + luma)` (Karis),
+  normalised by the weight sum with the centre tap included; blur16 is a 17-tap mean, not the max that grew one hot
+  texel into a hard cluster. Hot / dim tap weight ratio 20 -> 4.8 (`grass-blades.test.ts` "DOF tap weight"). No new
+  render target or pass.
+- **bokehScale 7 px** (M2-spawn-noon-10, recommendation R3): the Pillar 1 prop's CoC 2.85 -> 3.33 px at `pr 1`
+  (`camera-constants.test.ts`).
+- **The camera side of the ring is cleared** (celestial_spire: golden tall grass on the camera side buried the near
+  battler). `battleStage.ts` `STAGE.camSideM / camSideInnerM / camSideOuterM` 7.0 / 4.6 / 6.2: the main arena's last
+  stage slot is a disc 7 m from the ring centre toward the battle camera (diorama yaw + `BATTLE_YAW_OFFSET`), ground
+  and small cover. `STAGE_COVER_SLOTS` 8 -> 9, `SCATTER_MASK_SLOTS` 24 -> 25 (16 creature slots kept).
+  `ground-cover.test.ts`: grass 7 and 9.5 m toward the camera hidden, the far side kept.
+- **The type rim lifts toward white** (M2-sprite-edge-4): `mix(typeColor, 1, BILLBOARD.rimLift 0.4)`, so a Grass rim
+  shows on a green creature (also helps the dark battler on a dark floor, M3-story-3, and the pale one on snow, R-all-4).
+- **Dump rows name their object** (M2-spawn-noon-7): `geometries[].name` (mesh name, else geometry name, else the
+  scatter kind) and `materialUuid`; asset-audit's parser reads both as optional. All 485 Mirevale rows are named.
+- **Unresolved passes** (M2-spawn-noon-12): `computePassMs(..., sigmaMs)` returns null for a pass whose `T_without`
+  exceeds `T_all + 2 sigma` (the harness passes the frame-time sigma) instead of clamping it to 0.
+
+Measured (Intel Gen-12 iGPU, headless Chrome, other sessions' Chromes running):
+- `harness:budget -- --zone galvan_route --set M3 --width 2560 --height 1440` (counts only): textures **886 MB** in
+  every row (cap 734 MB; 652 MB at 1440 x 900 on 2026-10-06), so M2-battle-10's prediction holds: galvan exceeds the
+  texture cap at the reference resolution. R5 (RGBA8 normal / velocity attachments) is not applied; open.
+- Programs: the same run reads 127 at boot and 132 to 134 in the shots (cap 128). This predates this work: the
+  pre-change scratch shots read 126 to 144 (galvan), 133 to 144 (forgewall), and the re-shot sidecars carry the
+  per-zone peaks. On 2026-10-06 galvan read 107 to 109. This pass adds 1. Open, for whoever owns the program budget.
