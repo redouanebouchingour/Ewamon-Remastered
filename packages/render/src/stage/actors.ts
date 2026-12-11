@@ -299,6 +299,13 @@ export interface ActorPoolOptions {
   /** The NPC-set models (`/npc-models/`): the bicycle (`mounts.ts`); absent / null = no mounts (the rider walks). */
   readonly mounts?: CreatureModelSource | null;
   readonly warn?: (msg: string) => void;
+  /**
+   * Hitch round (2026-12-10): pre-compiles a detached copy of a freshly loaded accessory on the character material before
+   * any actor wears it (the host's `precompileObjects`). The shipped accessories' geometry layouts differ from the warm-up
+   * one, so the first actor holding a new kind built that variant and took its pipeline synchronously (~25 ms measured
+   * at a battle start's crowd). Absent = no pre-compile.
+   */
+  readonly compile?: (o: Object3D) => Promise<void>;
 }
 
 const _p = new Vector3();
@@ -353,6 +360,9 @@ export class CharacterPool implements ActorPool {
   private camera: PerspectiveCamera | null;
   private readonly viewport: () => { readonly w: number; readonly h: number };
   private readonly warn: (msg: string) => void;
+  private readonly compile: ((o: Object3D) => Promise<void>) | null;
+  /** Hitch round: the pre-compiled stand-ins of loaded accessories (never drawn; they keep their builds cached). */
+  private readonly keepers: Mesh[] = [];
   private warm: Group | null = null;
   private dirtyDecals = false;
   private disposed = false;
@@ -370,6 +380,7 @@ export class CharacterPool implements ActorPool {
     this.camera = o.camera ?? null;
     this.viewport = o.viewport ?? (() => ({ w: 1, h: 1 }));
     this.warn = o.warn ?? (() => undefined);
+    this.compile = o.compile ?? null;
     this.uniforms = o.uniforms ?? {
       harvestLevel: o.harvestLevel,
       cameraYaw: uniform(0).setName('ewaCharYaw'),
@@ -955,7 +966,25 @@ export class CharacterPool implements ActorPool {
       if (t === null) return;
       for (const r of this.rigs) if (r.id !== null && r.lookRef !== null) this.bindLook(r);
     };
-    (kind === 'shape' ? src.shape(id) : src.accessory(id)).then(done, () => done(null));
+    // hitch round: an accessory is worn only once its layout's variant of the character material is compiled
+    const compiled = (t: ShapeTemplate | AccessoryTemplate | null): void => {
+      if (kind !== 'accessory' || t === null || this.compile === null || this.disposed) { done(t); return; }
+      const keeper = this.accessoryKeeper(t as AccessoryTemplate);
+      this.compile(keeper).then(() => done(t), () => done(t));
+    };
+    (kind === 'shape' ? src.shape(id) : src.accessory(id)).then(compiled, () => done(null));
+  }
+
+  /** A detached copy of accessory `t` as `bindAccessory` makes one (material, shadow flags, layers), kept alive. */
+  private accessoryKeeper(t: AccessoryTemplate): Mesh {
+    const k = new Mesh(t.mesh.geometry, this.material);
+    k.castShadow = false;
+    k.receiveShadow = true;
+    k.layers.mask = t.mesh.layers.mask;
+    k.userData = { sharp: 0, ewaTile: 0 };
+    k.name = `ewa:accessory-keeper:${t.id}`;
+    this.keepers.push(k);
+    return k;
   }
 
   private attachInstance(r: Rig, t: ShapeTemplate): void {

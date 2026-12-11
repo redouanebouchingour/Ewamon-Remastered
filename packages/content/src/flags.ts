@@ -77,6 +77,9 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   { id: 'trainer:marrowdig.house4.guardian:beaten', setBy: 'server' },
   { id: 'trainer:cinderhold.house3.guardian:beaten', setBy: 'server' },
   { id: 'trainer:skyrend.house4.guardian:beaten', setBy: 'server' },
+  // the Dreamrift (.design/dreamrift.md): a run's end transaction sets them (achievements ach_lucid, ach_deep_sleeper)
+  { id: 'dreamrift:lucid', setBy: 'server' },
+  { id: 'dreamrift:deep_sleeper', setBy: 'server' },
 ];
 
 export const FLAG_IDS: ReadonlySet<string> = new Set(FLAG_REGISTRY.map((f) => f.id));

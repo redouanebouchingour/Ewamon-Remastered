@@ -94,11 +94,23 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
       { k: 'end', winner: 0 },
     ],
   },
+  dreamState: {
+    type: 'dreamState', runId: U3, dayKey: '2026-12-10', code: 'KQZRT', phase: 'floor', floor: 1, zoneId: 'dream_20261210_1',
+    startedAt: 1_765_370_000_000, now: 1_765_370_300_000, fadesAt: 1_765_372_700_000,
+    crew: [{
+      playerId: U3, name: 'ash_k', body: 'casual_male', leader: true, ready: true, present: true, woken: false, inBattle: false,
+      picks: [{ id: 'dream:c1', speciesId: 'bramblecub', nickname: null, level: 50, hp: 88, maxHp: 140, status: null, relic: 'dream_lucid_fang' }],
+      relics: ['dream_lucid_fang'], relicPending: false,
+    }],
+    echoes: [{ id: 'dream_20261210_1.echo0', state: 'beaten', by: 'ash_k' }, { id: 'dream_20261210_1.echo1', state: 'open', by: null }],
+    caches: [{ id: 'dream_20261210_1.cache0', takenBy: null }],
+    stairOpen: false, descendAt: null, relicOffer: [], result: null,
+  },
 };
 
 describe('§4.4 ServerMessage', () => {
-  it('lists the 30 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(30); // + battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+  it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(31); // + battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

@@ -8,8 +8,8 @@
  * and hands each player their seat (`arenaStatus matched` / the REST response).
  *
  * Busy (may neither queue, be matched, invite nor be invited): presence battleId or tradeId set (an in-world battle,
- * a raid fight, a trade), a battle tower run held between fights (`tower`), a zone crossing in flight (`crossing`), or
- * seated in an arena room still `waiting` / `fighting`. Online = any presence.
+ * a raid fight, a trade), a battle tower run held between fights (`tower`), a zone crossing in flight (`crossing`),
+ * seated in an arena room still `waiting` / `fighting`, or in a live dream (the Dreamrift). Online = any presence.
  */
 import { randomUUID } from 'node:crypto';
 import { ARENA_TRAINING, cupRefusal, weeklyCup } from '@ewa/content';
@@ -25,6 +25,7 @@ import type { ArenaEntry, ArenaKV } from './arenaQueue';
 import { openArenaRoom, reserveArenaSeat, zoneRoomById } from './matchmaking';
 import type { ArenaMatch } from './matchmaking';
 import type { PresenceMirror } from './presenceMirror';
+import { DREAM_LIVE_PHASES } from './dreamriftLobby';
 
 /** The phases in which an arena room still holds its players (a reload rejoins it; they are busy). */
 export const ARENA_LIVE_PHASES: readonly string[] = ['waiting', 'fighting'];
@@ -136,6 +137,11 @@ export class ArenaLobby {
     if (p === null) return 'offline';
     if (p.battleId !== null || p.tradeId !== null || p.tower === true || p.crossing === true) return 'busy';
     if (p.arena === true && (await this.liveRoom(playerId)) !== null) return 'busy';
+    // the Dreamrift: a crew member in a live dream (gathering or on a floor) is busy for the arena
+    if (p.dream === true) {
+      const phase = ((await zoneRoomById(p.roomId))?.metadata as { phase?: string } | undefined)?.phase;
+      if (phase !== undefined && DREAM_LIVE_PHASES.includes(phase)) return 'busy';
+    }
     return null;
   }
 

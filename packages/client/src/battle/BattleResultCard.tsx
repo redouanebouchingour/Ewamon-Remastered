@@ -12,6 +12,7 @@ import { badgeDisplay } from '../data/badgeIcon';
 import { itemInfo } from '../data/content';
 import { dexHref } from '../data/dexInfo';
 import { levelLabel, useArenaStore } from '../state/arena';
+import { useDreamStore } from '../state/dreamrift';
 import { useUiStore } from '../state/ui';
 import { ARENA_KIND_LABELS } from '@ewa/protocol';
 import { navigateTo } from '../app/navigation';
@@ -36,6 +37,8 @@ export function BattleResultCard() {
   const watched = useUiStore((st) => spectatorNames(st.battle?.battleId));
   // arena PvP: the arena's kind and level head the card; its own result actions follow it
   const arena = useArenaStore((st) => (st.inArena ? st.match : null));
+  // the Dreamrift: after a dream battle the run goes on (the world is still the dream)
+  const inDream = useDreamStore((st) => st.inDream);
   // Phase C1: a raid closes with its own summary card (RaidSummaryCard)
   if (result === null || result.raid !== undefined) return null;
   const o = result.outcome;
@@ -91,7 +94,7 @@ export function BattleResultCard() {
             </Button>
           )}
           <Button variant="primary" onClick={done}>
-            {result.prompts > 0 || (arena !== null && !replay) ? 'Continue' : 'Back to the world'}
+            {result.prompts > 0 || (arena !== null && !replay) || inDream ? 'Continue' : 'Back to the world'}
           </Button>
         </>
       }

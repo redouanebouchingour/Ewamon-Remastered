@@ -65,7 +65,10 @@ export interface LocalPlayerDeps {
 
 export class LocalPlayerController {
   readonly pose: MovePose = { x: 0, z: 0, angle: 0, vx: 0, vz: 0 };
-  /** Where the avatar is drawn: pose + a linearly decaying correction offset. */
+  /**
+   * Where the avatar is drawn: the pose interpolated between the last two fixed steps by the frame's `interpolate`
+   * fraction, plus a linearly decaying correction offset.
+   */
   renderX = 0;
   renderZ = 0;
   rubberBands = 0;
@@ -129,6 +132,11 @@ export class LocalPlayerController {
   private offX = 0;
   private offZ = 0;
   private placed = false;
+  /** the pose before the last fixed step (the render pose interpolates from it) */
+  private prevX = 0;
+  private prevZ = 0;
+  /** how far the frame's time is past the last fixed step, in steps (0..1; `interpolate`) */
+  private alpha = 1;
 
   constructor(private readonly deps: LocalPlayerDeps) {}
 
@@ -251,6 +259,8 @@ export class LocalPlayerController {
 
   /** One fixed step: predict, record, and every 50 ms send. */
   step(dtMs: number): void {
+    this.prevX = this.pose.x;
+    this.prevZ = this.pose.z;
     if (this.blendLeft > 0) this.blendLeft = Math.max(0, this.blendLeft - dtMs);
     if (this.shoveLeft > 0) {
       this.shoveLeft = Math.max(0, this.shoveLeft - dtMs);
@@ -369,6 +379,9 @@ export class LocalPlayerController {
     }
     // the next message is relative to the server's pose
     this.lastSentX = Number.NaN;
+    // the render pose starts from the rebased pose: the correction is the offset below, never a lerp across it
+    this.prevX = pose.x;
+    this.prevZ = pose.z;
     const err = Math.hypot(oldX - pose.x, oldZ - pose.z);
     this.lastError = err;
     // a non-finite error (no finite render pose to blend from) snaps too
@@ -477,16 +490,32 @@ export class LocalPlayerController {
     this.placed = false;
   }
 
+  /**
+   * Once per drawn frame, after its fixed steps: `alpha` (0..1) is how far the frame's time is past the last step, in
+   * steps. The avatar is drawn that far from the previous step's pose to the current one, so a frame that ran no step
+   * (a 120 / 144 Hz display) or two (rAF jitter at 60 Hz) still moves it by exactly the time that passed. The drawn
+   * pose trails the simulation by less than one step (16.7 ms).
+   */
+  interpolate(alpha: number): void {
+    this.alpha = alpha < 0 ? 0 : alpha > 1 ? 1 : alpha;
+    this.writeRender();
+  }
+
   private writeRender(): void {
+    const a = this.alpha;
+    // the pose `alpha` of the way from the previous step's (no step yet / a non-finite previous pose: the pose itself)
+    const ix = a < 1 && Number.isFinite(this.prevX) ? this.prevX + (this.pose.x - this.prevX) * a : this.pose.x;
+    const iz = a < 1 && Number.isFinite(this.prevZ) ? this.prevZ + (this.pose.z - this.prevZ) * a : this.pose.z;
     if (this.blendLeft <= 0) {
-      // no blend: the render pose IS the pose (never `off · 0`, which keeps a NaN offset alive)
-      this.renderX = this.pose.x;
-      this.renderZ = this.pose.z;
+      // no blend: the render pose IS the (interpolated) pose (never `off · 0`, which keeps a NaN offset alive)
+      this.renderX = ix;
+      this.renderZ = iz;
       return;
     }
-    const k = this.blendLeft / RENDER_BLEND_MS;
-    this.renderX = this.pose.x + this.offX * k;
-    this.renderZ = this.pose.z + this.offZ * k;
+    // the blend's time left at the frame's time (it counts down per step; between steps by the same fraction)
+    const k = Math.max(0, this.blendLeft - a * MOVEMENT.stepMs) / RENDER_BLEND_MS;
+    this.renderX = ix + this.offX * k;
+    this.renderZ = iz + this.offZ * k;
   }
 
   private pushStep(seq: number, ax: number, az: number, running: boolean, dt: number, bike = false, glide = false): void {

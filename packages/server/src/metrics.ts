@@ -49,6 +49,11 @@ export interface RoomMetrics {
   patchFrames: number;
   patchBytes: number;
   lastTickMs: number;
+  // ---- additions (IMPLEMENTATION-NOTES N1): the schema patch rides the tick's callback, timed on its own ----
+  /** ms to encode and send one tick's schema patch (Colyseus `broadcastPatch`), p50 / p99 over the last 60 s */
+  patchMsP50: number;
+  patchMsP99: number;
+  lastPatchMs: number;
 }
 
 interface RoomWindow {
@@ -62,7 +67,15 @@ interface RoomWindow {
 }
 
 const windows = new WeakMap<RoomMetrics, RoomWindow>();
-const tickRings = new WeakMap<RoomMetrics, { buf: Float64Array; n: number; i: number }>();
+interface Ring {
+  buf: Float64Array;
+  n: number;
+  i: number;
+}
+const tickRings = new WeakMap<RoomMetrics, Ring>();
+const patchRings = new WeakMap<RoomMetrics, Ring>();
+/** one scratch for the once-a-second percentile sort (rooms roll on one thread, one at a time) */
+const sortScratch = new Float64Array(TICK_SAMPLES);
 
 export function createRoomMetrics(roomId: string, zoneId: ZoneId, shard: number): RoomMetrics {
   return {
@@ -94,6 +107,9 @@ export function createRoomMetrics(roomId: string, zoneId: ZoneId, shard: number)
     patchFrames: 0,
     patchBytes: 0,
     lastTickMs: 0,
+    patchMsP50: 0,
+    patchMsP99: 0,
+    lastPatchMs: 0,
   };
 }
 
@@ -106,17 +122,37 @@ export function percentile(values: ArrayLike<number>, q: number): number {
   return sorted[rank]!;
 }
 
-/** Records one tick duration (the ring holds the last 60 s). */
-export function recordTick(m: RoomMetrics, ms: number): void {
-  let r = tickRings.get(m);
+function pushRing(rings: WeakMap<RoomMetrics, Ring>, m: RoomMetrics, ms: number): void {
+  let r = rings.get(m);
   if (r === undefined) {
     r = { buf: new Float64Array(TICK_SAMPLES), n: 0, i: 0 };
-    tickRings.set(m, r);
+    rings.set(m, r);
   }
   r.buf[r.i] = ms;
   r.i = (r.i + 1) % TICK_SAMPLES;
   if (r.n < TICK_SAMPLES) r.n++;
+}
+
+/** p50 / p99 of a ring (nearest rank, as `percentile`), sorted in the shared typed scratch: no allocation. */
+function ringPercentiles(r: Ring | undefined): [number, number] {
+  if (r === undefined || r.n === 0) return [0, 0];
+  const s = sortScratch.subarray(0, r.n);
+  s.set(r.buf.subarray(0, r.n));
+  s.sort();
+  const at = (q: number): number => s[Math.min(r.n - 1, Math.max(0, Math.ceil(q * r.n) - 1))]!;
+  return [at(0.5), at(0.99)];
+}
+
+/** Records one tick duration (the ring holds the last 60 s). */
+export function recordTick(m: RoomMetrics, ms: number): void {
+  pushRing(tickRings, m, ms);
   m.lastTickMs = ms;
+}
+
+/** N1: records one schema patch's encode + send time (the tick's own ms stay in `recordTick`). */
+export function recordPatch(m: RoomMetrics, ms: number): void {
+  pushRing(patchRings, m, ms);
+  m.lastPatchMs = ms;
 }
 
 /** Once per RATE_WINDOW_MS: counters → per-second rates, tick p50/p99. Returns true when it rolled. */
@@ -138,11 +174,9 @@ export function rollRoomMetrics(m: RoomMetrics, now: number): boolean {
   m.framesOutPerSec = m.patchFramesPerSec + m.msgsOutPerSec;
   windows.set(m, { at: now, msgsIn: m.msgsIn, msgsOut: m.msgsOut, aoiAdds: m.aoiAdds, aoiRemoves: m.aoiRemoves, patchFrames: m.patchFrames, patchBytes: m.patchBytes });
   const r = tickRings.get(m);
-  if (r !== undefined) {
-    const sample = r.buf.subarray(0, r.n);
-    m.tickMsP50 = percentile(sample, 0.5);
-    m.tickMsP99 = percentile(sample, 0.99);
-  }
+  if (r !== undefined) [m.tickMsP50, m.tickMsP99] = ringPercentiles(r);
+  const p = patchRings.get(m);
+  if (p !== undefined) [m.patchMsP50, m.patchMsP99] = ringPercentiles(p);
   return true;
 }
 
@@ -163,6 +197,8 @@ export function roomLogLine(m: RoomMetrics): Record<string, unknown> {
     patchBytesPerSec: round(m.patchBytesPerSec),
     tickMsP50: round(m.tickMsP50),
     tickMsP99: round(m.tickMsP99),
+    patchMsP50: round(m.patchMsP50),
+    patchMsP99: round(m.patchMsP99),
     tickOverruns: m.tickOverruns,
     rejectedInputs: { ...m.rejectedInputs },
     aoiAddsPerSec: round(m.aoiAddsPerSec),

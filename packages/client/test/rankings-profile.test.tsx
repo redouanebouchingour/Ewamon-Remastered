@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { RouteObject } from 'react-router';
-import { BODIES } from '@ewa/content';
+import { ACHIEVEMENTS, BODIES } from '@ewa/content';
 import type { LeaderboardRow } from '@ewa/protocol';
 import { routes } from '../src/app/router';
 import { ACCOUNT_LINKS } from '../src/app/TopBar';
@@ -239,7 +239,7 @@ describe('/play/profile', () => {
     // Phase D5: the achievements are the kind 'achievement' rows (the shrine's First Night is a story quest again)
     expect(within(panel).getByRole('listitem', { name: /First Catch/ })).toBeTruthy();
     expect(within(panel).queryByRole('listitem', { name: /First Night/ })).toBeNull();
-    expect(within(panel).getByText('0 of 31 earned')).toBeTruthy();
+    expect(within(panel).getByText(`0 of ${ACHIEVEMENTS.length} earned`)).toBeTruthy();
 
     fireEvent.change(within(panel).getByLabelText('Title'), { target: { value: 'Witness' } });
     // the character picker: one portrait radio per content body, the saved one checked

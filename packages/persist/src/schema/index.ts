@@ -30,3 +30,4 @@ export * from './camps';
 export * from './rivals';
 export * from './journal';
 export * from './banners';
+export * from './dreamrift';

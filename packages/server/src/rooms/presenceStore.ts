@@ -20,6 +20,8 @@ export interface PresenceEntry {
   /** busy without a battle: a battle tower run is held between its fights, or a zone crossing is in flight */
   tower?: true;
   crossing?: true;
+  /** the Dreamrift: the player is in a `dreamrift` room (roomId) — outside the world; zoneId is where they stood */
+  readonly dream?: true;
 }
 
 /** The presence flags that make a player busy outside a battle or a trade (arena lobby `availability`). */

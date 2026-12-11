@@ -23,6 +23,7 @@ import { ZONE_MARGIN, ZONE_SIZE } from './types';
 import { LEAGUE } from './data/league';
 import { SCULPTS } from './data/sculpts';
 import type { SculptBridge, SculptCrag, SculptResult, SculptStructure, ZoneSculpt } from './sculpt';
+import { dreamFloorOf, isDreamZoneId } from './dreamrift';
 
 // ─── types ───────────────────────────────────────────────────────────────────
 
@@ -158,6 +159,26 @@ export const SET_PIECE_BY_ZONE: Readonly<Record<ZoneId, SetPieceId>> = {
   solenne: 'solenne_cathedral', eclipse_shrine: 'eclipse_engine', umbral_observatory: 'umbral_dome', celestial_spire: 'celestial_spire',
   the_rift: 'rift_maw',
 };
+
+/**
+ * The zone's set-piece: `SET_PIECE_BY_ZONE` for the 21 authored zones; a Dreamrift floor shows its source's (the dream
+ * of Saltmourn has the lighthouse, half-remembered) and the Deep the maw. Throws RangeError on an unknown id.
+ */
+export function setPieceFor(zoneId: ZoneId): SetPieceId {
+  if (Object.hasOwn(SET_PIECE_BY_ZONE, zoneId)) return SET_PIECE_BY_ZONE[zoneId];
+  if (!isDreamZoneId(zoneId)) throw new RangeError(`unknown zone '${zoneId}'`);
+  const source = dreamFloorOf(zoneId).source;
+  return source === null ? 'rift_maw' : SET_PIECE_BY_ZONE[source];
+}
+
+/**
+ * What a plan is laid out from besides its `ZoneDef` and base field. Absent: the authored zone's own (`SCULPTS`,
+ * `setPieceFor`). A generated zone (a Dreamrift floor) passes its own; `buildZoneSurface` does that for dream ids.
+ */
+export interface ZoneLayoutOptions {
+  readonly sculpt?: ZoneSculpt;
+  readonly setPiece?: SetPieceId;
+}
 
 export const DIRS: readonly Dir[] = ['n', 'e', 's', 'w'];
 /** Playable interior side (the field minus the 16 m margin on each side). */
@@ -1459,11 +1480,11 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
  * `fork('layout')` of `createRng(layoutSeed)`, the scatter salt from `fork('scatter')` after it; buildings, lights and
  * props from three unlabelled `fork()`s of a second `createRng(layoutSeed)`, in that order.
  */
-export function planZone(zone: ZoneDef, base: Heightfield, sculpted?: SculptResult): ZonePlan {
+export function planZone(zone: ZoneDef, base: Heightfield, sculpted?: SculptResult, opts: ZoneLayoutOptions = {}): ZonePlan {
   const seed = zone.layoutSeed >>> 0;
-  const setPieceId = SET_PIECE_BY_ZONE[zone.id];
+  const setPieceId = opts.setPiece ?? setPieceFor(zone.id);
   const water = waterBodies(base);
-  const sculpt = SCULPTS[zone.id];
+  const sculpt = opts.sculpt ?? SCULPTS[zone.id];
   const L = planLayout(zone, seed, setPieceId, water, sculpt, sculpted, base);
   const rng = createRng(zone.layoutSeed);
   const buildingRng = rng.fork();

@@ -1,6 +1,6 @@
 /**
  * Phase D14: the battle tower (post-game, Solenne). One run per player, owned by the zone room and kept in
- * `tower_runs` (migration 0030) so a server restart, a reconnect or another process does not lose it:
+ * `tower_runs` (migration 0032) so a server restart, a reconnect or another process does not lose it:
  *
  *   tower { action: 'start', picks: [3 party creature ids] }   near the attendant, champion flag held, not busy
  *     → the streak's `current` is reset (a run starts at 0), fight 1 starts at once

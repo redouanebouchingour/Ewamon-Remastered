@@ -7,13 +7,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ZONES, decodeHeightfield, encodeHeightfield, getHeightfield, validate } from '../src/index';
+import { DREAMRIFT_SAMPLE_DAYS, ZONES, decodeHeightfield, dreamriftDayKey, encodeHeightfield, getHeightfield, validate } from '../src/index';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(HERE, '../dist');
 
 const started = Date.now();
-const result = validate();
+// rule 14 also generates today's dream (the fixed sample is validate's default)
+const today = dreamriftDayKey(started);
+const dreamDays = [...DREAMRIFT_SAMPLE_DAYS, ...(DREAMRIFT_SAMPLE_DAYS.includes(today) ? [] : [today])];
+const result = validate({ dreamDays });
 const ms = Date.now() - started;
 const s = result.stats;
 
@@ -96,6 +99,7 @@ if (s.snapped.length > 0) {
     console.log(`  ${p.zoneId} ${p.what} (${p.x}, ${p.z}) → (${p.toX}, ${p.toZ}) ${Math.hypot(p.toX - p.x, p.toZ - p.z).toFixed(2)} m — ${p.cause}`);
   }
 }
+console.log(`dreamrift (rule 14): ${dreamDays.length} days × 4 floors generated and reached, today ${today}`);
 console.log(`validated in ${ms} ms → dist/content-report.json`);
 
 if (!result.ok) {

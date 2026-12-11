@@ -3086,3 +3086,104 @@ SPEC §50.6.1 as amended 2026-12-10 (CHANGELOG "the M3 render audit's fix list")
   siege_route battle rows the far battler is still not drawn (far `maskCoverage` 0 to 0.07) although `drawnMs` is 0
   (both bound before the turn) and the same species draw in other zones (Flampling in ash_route, Ampmite in
   galvan_route); cinderhold's ground there is flat, so it is not the terrain pad. Not diagnosed (M3 audit N-1).
+
+## 2026-12-10 The Dreamrift
+
+Brief `.design/dreamrift.md` §2 / §5; wire contract protocol `dreamrift.ts`. The client side:
+
+- **Session**: `WorldSession` has a third kind, `dream`. `enterDream(seat)` retires the zone room (a consented leave,
+  like the arena), consumes the dream seat with the protocol `ZoneState` and wires it at once, but adopts it as the
+  zone-like room only when the run's first `dreamState` names the floor (`room` / `zoneId` / `onRoom` carry the dream
+  zone id `dream_<yyyymmdd>_<floor>`; after `DREAM_FIRST_STATE_MS` without one, today's floor 0). A later snapshot with
+  another `zoneId` is a descent: `onRoom` fires again with the SAME room and the new id, and the scene reloads in place.
+  `DREAM_SENDABLE` lets through a walk's messages (input, emote, chat, interact, battle*, raid* but no catch, `dream`);
+  trades, challenges, fast travel, fishing and field powers stay in the world. `returnToWorld()` serves both the arena
+  and the dream; `/zone/enter` 409 `inDream` → `POST /dreamrift/rejoin`; `enter()` keeps a dreaming player in the
+  dream (a shell remount). The session store's `zoneId` stays the WORLD zone throughout (the return, the map, the
+  rumour board and the visited set never see a dream id); only the session's own `zoneId` is the floor's.
+- **State / flow**: `state/dreamrift.ts` (GET /dreamrift info, the live snapshot, the clock offset from each snapshot's
+  `now`, the last result, the floor title card, `sceneZone`), `app/dreamrift.ts` (open / join / rejoin, `sendDream`,
+  `leaveDream`, `routeDreamMessage` first in the message router, `installDreamFlow`). The room answers a refusal with
+  its own `toast` AND `error { notAllowed, detail }`: the router swallows the error (one toast per refusal).
+- **Screen** `/play/dreamrift` (More → Dreamrift, key **N**: J is the Dex's): the day's card is built client-side from
+  content `dreamriftDay(dayKey)` — each stratum in its source zone's type colour (`data-type` → `--tc`), its place and
+  the set piece the sleeper keeps (`setPieceName`, a client word table over `SET_PIECE_BY_ZONE`), the Deep, the boss's
+  real (animated) sprite with type icons and a Majin tag. Board rows and "your best" show depth as four pips
+  (`ui/Pips`, `screens/DepthPips`: Stratum I–III and the Deep, gold for a clear). Rankings has a Dreamrift tab
+  (`mode=dreamrift`); the Journal's `dreamrift` fact kind has a moon.
+- **In the run** (`world/DreamriftOverlays.tsx`): the strip (stratum, run clock, objective), the crew down the right
+  (one hp bar per copy, leader star, woken dimmed, battle / away badges), my relics (their words on hover), the
+  gathering docked left (code, picks sent as `dream pick` on each toggle, Ready, the leader's Begin), the relic choice
+  (a held relic asks which living copy holds it; "Later" puts it aside, "Choose a relic" in the crew column brings it
+  back), the descend countdown, the results card. The canvas HUD's party strip shows the run's copies once picked.
+  PlayShell hides field powers, tutorials, the watch panel and the Map key in a dream; the Map screen says no map
+  reaches it; the top bar reads "Dreamrift · Stratum II".
+- **The floor title card** covers the way in (set on `goToDream`, today's floor 0 until the snapshot names its own)
+  and every descent. It lifts once World3D reports that floor built (`sceneZone`) and the world drew it
+  (`worldBoot.ready`), and never before `TITLE_MIN_MS`. After a descent the room still holds the old position until
+  its next patch, so `enterZone` waits (≤ 1.5 s, `awaitArrival` `accept`) for one within `DREAM_ARRIVAL_M` of the new
+  spawn, else builds the first view at the spawn; input is held from the descent to the load's end, and the server's
+  position snaps the player (> 4 m) under the card.
+- **The world** (`scene/DreamViews.ts`): a beaten echo flickers out once no battle is dressed (motes, then despawned,
+  its prompt gone; one already beaten at load is never shown); a taken cache's prompt goes and an untaken one breathes a
+  `sense` mote (ground items draw nothing else); the stair's prompt is a dynamic entry reading "The Waking Stair
+  (sealed)" until `stairOpen`, then "Descend" with a pulse. Echoes say their two lines before the fight (client dialogue,
+  then `interact npc`); the stair is `interact warp` (the room counts it as `dream descend`). `refreshFlags` re-enables
+  items from the save's flags, so the run's state is re-applied after it.
+- **The look**: through render's existing surfaces only — the floor's hour, the honor shadow and a cool lifted grade via
+  `rendererInternals().setGrade` after the load (`DREAM_GRADE` / `DEEP_GRADE`); the room's own time of day (the
+  server's 0.9) / weather / shadow are ignored on a dream floor. Found live: past sunset (0.83) the daycycle falls to an
+  unlit purple wash where nothing reads, so the strata hold the last light (0.82, shadow 1) under a hazy blue grade
+  and the Deep sits at 0.81, shadow 3, violet. `zoneSpecFor` drops the stair's `:to`
+  marker and plan `to` on dream floors (render would raise a warp room at the floor's spawn); the director plays no zone
+  banner there (the title card did).
+- Echoes are named in battle (`foeIdentity` → content's placed echo: "Echo of a Courier", title Echo, its look);
+  a floor's caches prompt "Touch · <cache name>" (content `DREAM_CACHES`); the battle result card says "Continue" in a
+  dream; the follower's chatter names a floor for the dreamt place ("Mire Route", "The Deep"), never its raw id. The
+  minimap marks the floor's standing echoes (paper diamonds, dimmed while a crewmate fights one), untaken caches (gold
+  rings), the stair (hollow square, filled once open) and the Deep's boss.
+- A reload mid battle: the room's `battleResync` on join lands before the scene listens (the page is still booting), so
+  after a dream floor loads `World3D` asks again (`resyncDreamBattle`: the room's battle summary holding this player,
+  else the Deep's raid) when the room says the player fights and no battle is open.
+- **The Deep's raid**: the existing raid flow; the lobby shows no badge gate and no catch line in a dream, the raid's
+  summary card says "Continue" and leaves the rewards to the run's card.
+
+### 2026-12-10 The Dreamrift, a live run end to end (alt pair, `DREAMRIFT_DEV=short`)
+
+A solo run and a crew of two, both cleared for real in headless Chrome (echo fights, a relic with a holder, a cache,
+three descents, the Deep's raid through the Majin turn, the results, the board and the Rankings tab). What changed:
+- **Copy** follows the server's new rule: the screen and the gathering say the picks carry their wounds and a beaten
+  echo, a cache, a relic or the stair gives back what was lost. A clear's results card reads "All the way down" (was
+  "Cleared" twice). In a dream the raid lobby says "Starts when the crew is ready" until a timer runs.
+- **No bag in a dream battle**: `BattleMenu`'s Bag is disabled (rail and hotkey 3) with the title "No bag reaches a
+  dream." (the room refuses items `noItem`), as Hardcore already was.
+- **A descent never draws the snap**: from the snapshot naming the next floor until that floor is built, `World3D`
+  holds the canvas (`dreamFreeze`, no `renderer.frame`), and `attachRoom(room, floorChange)` does not place the avatar
+  from the room's stale pose (the patch moving the crew lands after the `dreamState`), so the new spawn places it
+  instead of a > 4 m snap: rubber bands 0 on every live descent (was 1 each).
+- **The Deep's den after a descent**: the raid opens with the descent, before the Deep is built; the zone load's unload
+  dropped its "Join raid" prompt. `enterZone` now rebuilds the den (`raidDen.clear()` then `syncRaid`).
+- **A crewmate's echo fight**: the echo is offered to no one else while `fighting` (`DreamViews`), and a dream room
+  offers no "Watch" on a crewmate's ring (`SpectatorViews` `watchable`; the room has no spectating and the panel is off
+  in a dream) — the ring and the crew row's "Battle" show it.
+- **Gathering picks**: quick clicks no longer overwrite each other (the latest local choice in a ref; the echo of an
+  older pick waits up to `PICK_ECHO_MS` for the newer one). Ready also needs a local pick.
+
+## Hitch round: panels and the Dex (2026-12-10)
+
+Measured on the production build in headless Chrome (render IMPLEMENTATION-NOTES "First sight" for the method):
+opening and closing every panel twice, talking to an NPC, emotes 1–6 and the wheel showed no main-thread hitch of their
+own (at most one 33 ms frame, mostly GPU-side or a GC); a battle's start frame is the `battleStart` handler (~13–20 ms:
+`onBattleStart` → `enterBattle` / `stage.dress`, the battle UI's synchronous mount through `useSyncExternalStore`, the
+message's zod parse) plus the frame itself.
+
+- **Panel chunks load in idle time** (`app/panelPrefetch.ts`, started from `PlayShell`): once the world has drawn its
+  first frame (`subscribeWorldBoot`, so never in tests or on the boot screen) and 4 s later, every /play panel's route
+  module is imported one at a time in `requestIdleCallback` slots (hotkey panels first), with router.tsx's specifiers,
+  so the same chunks; the router's `lazy` then resolves from the module map. A first open no longer waits for a chunk
+  (a network round trip in production) or evaluates it inside the key press. Module scope remembers the next module, so
+  a StrictMode remount resumes and a finished run never repeats.
+- **The Dex grid** (`DexScreen.module.css`): `.grid > li` has `content-visibility: auto` with
+  `contain-intrinsic-size: auto 164px` (a tile row is 132–176 px), so opening the Dex styles and lays out the tiles on screen instead of all ~190
+  (12 ms style + 8 ms layout traced for the first open; a 33 ms frame each open). A tile with focus is `visible`, so the
+  outer focus ring is not clipped by the containment.

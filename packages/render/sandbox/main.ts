@@ -355,7 +355,7 @@ async function main(): Promise<void> {
     canvas,
     pixelRatio: window.devicePixelRatio || 1,
     effects: ALL_EFFECTS,
-    trackTimestamp: true,
+    trackTimestamp: new URLSearchParams(location.search).get('ts') !== '0',   // `&ts=0`: no GPU timestamps, as the client plays (per-frame CPU / garbage measurements)
     transcoderPath: '/basis/',
     materialsUrl: '/materials/',
     clock: () => performance.now(),

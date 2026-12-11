@@ -29,6 +29,7 @@ import type { BattleFormat } from '@ewa/core';
 import { BATTLER_SEPARATION, BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, doorOf, fitCentre, headingYaw, trainerSlot } from '@ewa/render';
 import type { CameraRig, Renderer, Terrain, TerrainCollider, WeatherKind, ZoneHandle } from '@ewa/render';
 import { itemInfo } from '../data/content';
+import { cacheInfo, isDreamZone } from '../data/dreamrift';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { reverbKindFor } from '../audio/mixer';
 import { PUSH_IN, RELEASE, UNDRESS_MS } from '../battle/constants';
@@ -448,8 +449,12 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     }
     for (const t of z.trainers) out.push(makeInteractable(t.id, 'trainer', t.x, t.z, 'Challenge', t.name, key));
     for (const p of foosballClubIn(z.id)?.players ?? []) out.push(makeInteractable(p.trainer.id, 'trainer', p.x, p.z, 'Talk to', p.trainer.name, key));
+    const dream = isDreamZone(z.id);
     for (const i of z.items) {
-      const e = makeInteractable(i.id, 'item', i.x, i.z, 'Pick up', `${itemInfo(i.item).name}${i.qty > 1 ? ` ×${i.qty}` : ''}`, key);
+      // the Dreamrift: a floor's caches are touched, not picked up (crew-wide; their names are content's DREAM_CACHES)
+      const e = dream
+        ? makeInteractable(i.id, 'item', i.x, i.z, 'Touch', cacheInfo(i.item).name, key)
+        : makeInteractable(i.id, 'item', i.x, i.z, 'Pick up', `${itemInfo(i.item).name}${i.qty > 1 ? ` ×${i.qty}` : ''}`, key);
       e.enabled = !flags.has(`item:${z.id}:${i.id}`);
       out.push(e);
     }
@@ -512,7 +517,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     gates.sync(flags, zh.interiors);
     placeFoosballClub(id);
     d.legendaries?.()?.sync(id, flags);
-    playBanner(z.name);
+    // the Dreamrift: a floor's name is the title card's (it covered the load); no banner over the strip
+    if (!isDreamZone(id)) playBanner(z.name);
     d.audio.setTheme(d.audio.themeFor(id, z.biome), 400);
     d.audio.setReverbZone(reverbKindFor(z.kind, z.biome));
     d.audio.setHarvested(h === 'harvested');

@@ -3,7 +3,7 @@
  */
 import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, dexTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, zone as zoneById } from '@ewa/content';
 import { TRAINER_EXP, trainerLevelFor } from '@ewa/core';
-import { ChallengeReq, ChallengeRes, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
+import { ChallengeReq, ChallengeRes, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
 import type { QuestView, ZoneId } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { newCreature } from '../../game/creatures';
@@ -111,9 +111,13 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
     // POST /arena/rejoin); once that battle has ended the world takes the player back as usual
     const liveArena = await deps.arena.liveRoom(id);
     if (liveArena !== null) throw new HttpError(409, 'inArena', { roomId: liveArena.roomId });
+    // the Dreamrift: a dream room holding the player in a live phase → 409 inDream (the client rejoins it through
+    // POST /dreamrift/rejoin); once the run has ended the world takes the player back
+    const liveDream = await deps.dreamrift.liveRoom(id);
+    if (liveDream !== null) throw new HttpError(409, IN_DREAM, { roomId: liveDream.roomId });
     // P3: during a battle the seat is issued in the battle's own room (a reload rejoins it and gets battleResync
     // on join); any other zone stays 409 inBattle
-    if (presence !== null && presence.battleId !== null && presence.arena !== true) {
+    if (presence !== null && presence.battleId !== null && presence.arena !== true && presence.dream !== true) {
       if (presence.zoneId !== body.zoneId) throw new HttpError(409, 'inBattle');
       const battleRoom = await zoneRoomById(presence.roomId);
       if (battleRoom !== null) {

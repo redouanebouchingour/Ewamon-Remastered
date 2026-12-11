@@ -163,6 +163,13 @@ export interface BattleSession {
    * last meeting, the cooldown `cooldownMs`) with an audit row. A loss costs what any trainer loss costs.
    */
   readonly rival?: { readonly name: string; readonly team: readonly RivalTeamMember[]; readonly cooldownMs: number };
+  /**
+   * The Dreamrift (rooms/DreamriftRoom.ts): a battle inside a dream (format 'trainer' against an echo, 'wild' in the
+   * grass) between the run's level-50 copies (synthetic `dream:` ids) and the dream's foe. `noExp`, no items, no catch;
+   * nothing at all is written (no rewards, flags, quest events, dex marks, honor, creature rows or history): the host's
+   * `onEnd` hands the copies' final hp / pp / status back to the run. `echoId` names the echo fought (null: the grass).
+   */
+  readonly dream?: { readonly runId: string; readonly echoId: string | null };
   /** Phase D14: the tower result for side 0, set after the end transaction commits (read by the host's `onEnd`) */
   towerResult?: TowerResult;
   /**
@@ -288,6 +295,29 @@ export function arenaTrainingTeam(seed: string, difficulty: ArenaDifficulty, siz
     out.push(withSyntheticId(newCreature(content, sp.id, level, { ability }), `arena:foe:${i}`));
   }
   return out;
+}
+
+/**
+ * The Dreamrift: both sides of a dream battle (`BattleCoordinator.startDream`, and the balance simulation in
+ * game/dreamriftSim.ts): the member's run copies (`player`, flee only in the grass, no catch, their bands) against an
+ * echo's team at its levels with its authored bands (`npc`), or one wild creature (`wild`). Null without a standing copy.
+ */
+export function dreamSides(
+  playerId: string,
+  party: readonly CreatureInstance[],
+  foe: { readonly kind: 'echo'; readonly trainer: TrainerDef } | { readonly kind: 'grass'; readonly creature: CreatureInstance },
+  bands: readonly BandKind[],
+  content: ContentIndex,
+): [Omit<Side, 'mustSwitch' | 'consumedItems'>, Omit<Side, 'mustSwitch' | 'consumedItems'>] | null {
+  const battlers = party.slice(0, 6).map((c) => projectBattler(toInstance(c), content));
+  const active = battlers.findIndex((b) => b.creature.hp > 0);
+  if (active === -1) return null;
+  const wild = foe.kind === 'grass';
+  const side0: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'player', party: battlers, active, trainerId: playerId, canFlee: wild, canCatch: false, ...(bands.length > 0 ? { bands: [...bands] } : {}) };
+  if (foe.kind === 'grass') return [side0, { kind: 'wild', party: [projectBattler(foe.creature, content)], active: 0, trainerId: null, canFlee: false, canCatch: false }];
+  const t = foe.trainer;
+  const team = t.team.map((m, i) => withSyntheticId(newCreature(content, m.species, m.level), `npc:${t.id}:${i}`));
+  return [side0, { kind: 'npc', party: team.map((c) => projectBattler(c, content)), active: 0, trainerId: t.id, canFlee: false, canCatch: false, ...(t.bands !== undefined && t.bands.length > 0 ? { bands: t.bands } : {}) }];
 }
 
 /** Arena PvP: the party as it fights — the first six, each at `level` (null = own), fully healed, synthetic `arena:` ids. */
@@ -636,7 +666,8 @@ export class BattleCoordinator {
     // Phase D14: a tower fight awards no exp; the flag rides the snapshot so the history row replays alone
     // Arena PvP: healed copies fight with noExp too (no exp, no honor); the kind rides the snapshot (history rows show it)
     // Camp bases: a raid fights with noExp too (no exp, and the fight itself moves no honor: the raid's own toll is settled at the end)
-    const noExp = base.tower === true || base.arena !== undefined || base.camp !== undefined ? { noExp: true as const } : {};
+    // the Dreamrift: dream battles teach no experience either
+    const noExp = base.tower === true || base.arena !== undefined || base.camp !== undefined || base.dream !== undefined ? { noExp: true as const } : {};
     const arena = base.arena !== undefined ? { arena: base.arena.kind } : {};
     const bonus = catchBonus !== undefined ? { catchBonus } : {};
     const start = JSON.parse(JSON.stringify({ zoneId: base.zoneId, terrain, sides, ...ambient, ...slots, ...noExp, ...arena, ...bonus })) as BattleStartSnapshot;
@@ -865,6 +896,49 @@ export class BattleCoordinator {
         inventory: [null, null],
         rematch: false,
         tower: true,
+      },
+      [side0, side1],
+      this.rng.fork().snapshot(),
+    );
+    return { ok: true, session };
+  }
+
+  /**
+   * The Dreamrift: `party` are the member's run copies as they stand (hp, pp and status carried from earlier battles;
+   * synthetic `dream:` ids, never persisted). An echo is format 'trainer' against the echo's team (its authored bands
+   * kept), at the echo's levels; the grass is format 'wild' (flee allowed, no catch). `noExp`, no items (the inventory
+   * snapshot is empty: bag items are refused `noItem`); `bands` are the member's Majin / Tenjin bands (from the
+   * inventory, as in the arena). Synchronous; refusals `inBattle`, `noUsableParty`.
+   */
+  startDream(
+    p: PlayerSeat,
+    party: readonly CreatureInstance[],
+    foe: { readonly kind: 'echo'; readonly echoId: string; readonly trainer: TrainerDef } | { readonly kind: 'grass'; readonly creature: CreatureInstance },
+    o: { readonly runId: string; readonly bands: readonly BandKind[]; readonly at: BattleAt },
+  ): StartResult {
+    if (this.byPlayer.has(p.playerId)) return { ok: false, code: 'busy', detail: 'inBattle' };
+    const sides = dreamSides(p.playerId, party, foe, o.bands, this.deps.content);
+    if (sides === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
+    const [side0, side1] = sides;
+    const wild = foe.kind === 'grass';
+    const npc: BattleSession['npc'] = foe.kind === 'echo' ? { trainerId: foe.trainer.id, reward: 0, leagueId: null } : null;
+    const { session } = this.open(
+      {
+        id: randomUUID(),
+        format: wild ? 'wild' : 'trainer',
+        zoneId: this.deps.zone.id,
+        seats: [{ side: 0, playerId: p.playerId, sessionId: p.sessionId }, { side: 1, playerId: null, sessionId: null }],
+        spawnId: null,
+        npc,
+        beatId: null,
+        staticSpecies: null,
+        staticFlag: null,
+        x: o.at.x,
+        z: o.at.z,
+        yaw: o.at.yaw ?? null,
+        inventory: [null, null],
+        rematch: false,
+        dream: { runId: o.runId, echoId: foe.kind === 'echo' ? foe.echoId : null },
       },
       [side0, side1],
       this.rng.fork().snapshot(),
@@ -1391,6 +1465,15 @@ export class BattleCoordinator {
     const now = new Date(nowMs);
     const seats = session.seats.filter((s) => s.playerId !== null).sort((a, b) => (a.playerId! < b.playerId! ? -1 : 1));
     const out = new Map<string, PlayerDelta>();
+    // the Dreamrift: nothing in a dream is written (the run keeps the copies' hp / pp / status); the end pays nothing
+    if (session.dream !== undefined) {
+      for (const seat of seats) {
+        const d = emptyDelta();
+        if (next.ended !== null) d.rewards = { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null };
+        out.set(seat.playerId!, d);
+      }
+      return out;
+    }
     const roamerFirsts: { pid: string; species: string }[] = [];
     // camp bases: the camps a raid touched (their zone rooms redraw them after the commit)
     const campChanges: string[] = [];
@@ -1907,6 +1990,12 @@ export class BattleCoordinator {
       this.deps.host.send(seat.playerId, { type: 'battleEnd', battleId: session.id, outcome: { winner: 'draw' }, rewards: { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null } });
     }
     this.deps.host.onEnd(session, 'void');
+  }
+
+  /** Ends `playerId`'s battle now as a void draw: `battleEnd { winner: 'draw' }`, nothing written (the Dreamrift's end). */
+  voidFor(playerId: string): void {
+    const session = this.ofPlayer(playerId);
+    if (session !== null) this.voidBattle(session);
   }
 
   /**

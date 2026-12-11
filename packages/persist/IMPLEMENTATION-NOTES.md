@@ -407,10 +407,25 @@ migrates the dev database instead of an in-memory PGlite.
 - The scaffolding (`ewa_trio_map`, `ewa_trio_learn` and three SQL functions) is created and dropped inside the
   migration. `test/legendary-trio.test.ts` seeds old rows and runs the statements again in one transaction.
 
-## 0030 tower_runs (2026-12-10, HANDOFF item 6, not in the SPEC tables)
+## 0032 tower_runs (2026-12-10, HANDOFF item 6, not in the SPEC tables; generated as 0030, renumbered after the Dreamrift's 0030/0031 at the merge)
 
 - One row per player while a battle tower run lives: `run_id` (the foes' seed), `zone_id`, `picks` (jsonb, the three
   creature ids), `started_at`, `updated_at` (indexed). The run's wins stay `player_streaks.current`; nothing is copied.
 - `streakRepo.openRun` (upsert), `run`, `touchRun`; `endRun` now also deletes the row, so every way a run ends (a loss
   in the battle's end transaction, retiring, walking away) clears it in the same transaction as `current = 0`.
 - Tests: `streaks.test.ts` (the row's life), `migrations.test.ts` (the table list).
+
+## 2026-12-10 The Dreamrift
+
+- Migration 0030 (generated): `dreamrift_runs` (id, day_key, leader_id → players set null, crew_size 1..4, depth 0..4,
+  cleared, time_ms ≥ 0, reason, ended_at; index day/depth/time), `dreamrift_members` (run_id → runs cascade, player_id,
+  name at the time, seat 0 = leader, day_key; PK run+player; index player/day) and `dreamrift_rewards` (player, day,
+  depth 1..4, run_id, granted_at; PK player+day+depth: a depth is paid once per player per day).
+- `dreamriftRepo`: `record`, `board(day, limit, offset)` and `rankOf` / `entry` (a run places with depth ≥ 1 and no
+  banned member; order depth desc, time asc, the earlier end, id), `bestOf(player, day)` (any run, with its rank or
+  null), `counts(day)`, `rewardedDepths`, `markRewarded` (returns the depths this call was first to mark),
+  `clearDays(player)` (distinct days with a clear), `leaderboard(day, page, size)` (each player's best placed run).
+- Tests: `test/dreamrift.test.ts` (2); `migrations.test.ts` lists the three tables.
+- Migration 0031 (generated, 2026-12-10, the Dreamrift's review): `dreamrift_members.left boolean not null default
+  false`. `record` writes it per member (`members[].left`); `bestOf`, `clearDays` and `leaderboard` skip rows with
+  `left`; `board` / `entry` still list every member's name (the crew as it began). Test in `dreamrift.test.ts`.

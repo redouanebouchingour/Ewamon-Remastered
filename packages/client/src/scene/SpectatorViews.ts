@@ -48,6 +48,8 @@ export interface SpectatorDeps {
   undress(x: number, z: number): void;
   readonly targets: InteractionTargets;
   interactKey(): string;
+  /** whether a ring offers "Watch" (false in a dream room, which has no spectating: the ring is only seen) */
+  watchable?(): boolean;
 }
 
 interface Stand {
@@ -197,7 +199,9 @@ export class SpectatorViews {
     this.place(ring);
     const names = `${watchSideName(b.trainers[0])} vs ${watchSideName(b.trainers[1])}`;
     const t = this.d.targets.dynamicEntry(watchTargetId(b.id));
-    if (t === undefined || t.prompt.target !== names) {
+    if (this.d.watchable?.() === false) {
+      if (t !== undefined) this.d.targets.removeDynamic(watchTargetId(b.id));
+    } else if (t === undefined || t.prompt.target !== names) {
       this.d.targets.addDynamic(makeInteractable(watchTargetId(b.id), 'watch', b.x, b.z, 'Watch', names, this.d.interactKey(), WATCH_RANGE_M));
     }
   }

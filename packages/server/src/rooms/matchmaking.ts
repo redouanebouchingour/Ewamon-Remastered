@@ -89,3 +89,18 @@ export async function reserveArenaSeat(room: RoomCache, ticket: string): Promise
   const seat = await matchMaker.reserveSeatFor(room, { ticket }, null);
   return { ...seat };
 }
+
+// ─── the Dreamrift (rooms/DreamriftRoom.ts) ─────────────────────────────────────────────────────────────────────────
+
+export { DREAMRIFT_ROOM } from '@ewa/protocol';
+
+/** Creates a `dreamrift` room (the server ticket rides the create options; see DreamriftRoom.onCreate). */
+export async function createDreamRoom(options: Record<string, unknown>): Promise<RoomCache> {
+  return matchMaker.createRoom('dreamrift', options);
+}
+
+/** A seat in a dream room; `joinAs` (a player id) admits a new crew member while it gathers (checked in onAuth). */
+export async function reserveDreamSeat(room: RoomCache, ticket: string, joinAs?: string): Promise<SeatReservation> {
+  const seat = await matchMaker.reserveSeatFor(room, { ticket, ...(joinAs !== undefined ? { joinAs } : {}) }, null);
+  return { ...seat };
+}

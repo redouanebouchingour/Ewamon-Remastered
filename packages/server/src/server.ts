@@ -27,6 +27,10 @@ import { MatchQueue, RANKED_ARENA, RANKED_TICK_MS } from './rooms/matchQueue';
 import { ArenaLobby } from './rooms/arenaLobby';
 import { ARENA_TICK_MS } from './rooms/arenaQueue';
 import { bindArenaRoom, refuseDirectArenaMatchmaking } from './rooms/ArenaRoom';
+import { bindDreamriftRoom, refuseDirectDreamMatchmaking } from './rooms/DreamriftRoom';
+import { DreamriftLobby } from './rooms/dreamriftLobby';
+import { parseDreamDev } from './game/dreamrift';
+import { DREAMRIFT_ROOM } from '@ewa/protocol';
 import { PresenceMirror } from './rooms/presenceMirror';
 import { PresenceStore } from './rooms/presenceStore';
 import { ARENA_ROOM, ZONE_ROOM, pickZoneRoom } from './rooms/matchmaking';
@@ -84,6 +88,8 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
   const worldSeed = env.SERVER_SEED ?? String(fnv1a32(`${process.pid}:${deps.clock()}`));
   if (env.SERVER_SEED === undefined) log.info({ worldSeed }, 'SERVER_SEED absent — derived world seed');
   for (const w of envWarnings(env)) log.warn(w);
+  // the Dreamrift's dev shrink: a typo fails the boot, not the first dream room
+  if (env.DREAMRIFT_DEV !== undefined && env.NODE_ENV !== 'production') log.warn({ dreamriftDev: parseDreamDev(env.DREAMRIFT_DEV, (id) => deps.content.species(id)) }, 'DREAMRIFT_DEV: every dream room is shrunk');
 
   // 1. presence / driver — the Redis packages are imported only when Redis is configured, so a dev/test process
   //    never loads them (not the `colyseus` bundle: it pulls uWebSockets.js from a GitHub tarball that 429s)
@@ -136,6 +142,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
     mailer: deps.mailer ?? createMailer(env, log),
     matchQueue,
     arena,
+    dreamrift: new DreamriftLobby(presence, { clock: deps.clock, log: log.child({ component: 'dreamrift' }), presenceMirror, ticket }),
     realWeather: new RealWeather({ fetch: deps.fetch ?? ((url, init) => fetch(url, init)), clock: deps.clock }),
     live: new LiveBoard(presence, deps.clock),
     verifyAccess: (token) => {
@@ -176,6 +183,12 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
   const arenaRoom = bindArenaRoom(runtime);
   matchMaker.defineRoomType(ARENA_ROOM, arenaRoom);
   refuseDirectArenaMatchmaking(arenaRoom, runtime.ticket);
+  // the Dreamrift: one `dreamrift` room per crew (created by the lobby with the ticket; seats reserved server-side only)
+  if (env.DREAMRIFT === 'on') {
+    const dreamRoom = bindDreamriftRoom(runtime);
+    matchMaker.defineRoomType(DREAMRIFT_ROOM, dreamRoom);
+    refuseDirectDreamMatchmaking(dreamRoom, runtime.ticket);
+  }
   // 4.
   await colyseus.listen(env.PORT_WS);
   const wsPort = (colyseus.transport.server?.address() as AddressInfo | null)?.port ?? env.PORT_WS;

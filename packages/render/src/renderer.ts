@@ -36,6 +36,7 @@ import type { ZoneLoader } from './defaults.js';
 import { zoneSystemFor, type PreparedZone } from './zone/system.js';
 import { createSliceStats, STEPS_CANCELLED, type SliceStats } from './steps.js';
 import { isZoneMesh } from './zone/builder.js';
+import { installDynamicCacheKey } from './renderObjectKeys.js';
 import { PART3_SUBSYSTEMS } from './stage/wiring.js';
 import {
   ALL_EFFECTS, LAYERS, type Backend, type BudgetCounts, type BudgetPass, type EffectsFlags, type HarvestLevel, type RenderCaps,
@@ -312,6 +313,15 @@ export interface HostContext {
   readonly baseline: BudgetCounts;
   /** `RenderStats.materials` / light counts refresh (called after zone changes). */
   refreshSceneCounts(): void;
+  /**
+   * Hitch round (2026-12-10, IMPLEMENTATION-NOTES "First sight"): compiles detached stand-ins for what is about to appear
+   * (a battler's creature-atlas card material, a character accessory's geometry layout) as a zone unit compiles, so its
+   * first frame on screen builds no node graph and creates no pipeline synchronously (the pipeline compiles off the main
+   * thread). Keep the stand-ins alive as long as what they stand in for (their render objects hold the build in three's
+   * cache). Resolves when compiled; at once when there is nothing to compile with (no pre-compile, no `compileAsync`).
+   * Never rejects.
+   */
+  precompileObjects?(objects: readonly Object3D[]): Promise<void>;
 }
 
 /** Per-frame hooks from other subsystems (e.g. billboards: uniform writes only). */
@@ -680,6 +690,7 @@ class RendererHost implements Renderer, HostContext {
     this.installCompileAbort();
     this.installBuildKeep();
     this.installPipelineHold();
+    installDynamicCacheKey(gpu);   // per-frame garbage (renderObjectKeys.ts): three's per-draw key without its rest arrays
 
     this.resize(cssW, cssH);
   }
@@ -794,6 +805,23 @@ class RendererHost implements Renderer, HostContext {
       .catch((e: unknown) => { if (isDevBuild()) console.error('@ewa/render: deferred warm-up compile failed', e); })
       .finally(() => { if (this.warmRun === rec) this.warmRun = null; });
     this.background = Promise.all([this.background, job]).then(() => undefined);
+  }
+
+  /** HostContext `precompileObjects`: one unit per stand-in (H4 facts 1–4), no progress report, no background slot. */
+  async precompileObjects(objects: readonly Object3D[]): Promise<void> {
+    const gpu = this.renderer as WebGPURenderer & { compileAsync?: unknown };
+    if (!this.precompileEnabled || this.disposed || this.deviceLost !== null || objects.length === 0 || typeof gpu.compileAsync !== 'function') return;
+    const run: CompileRun = { cancelled: false };
+    try {
+      this.beginCompileHold();
+      try {
+        for (const object of objects) if (!this.disposed) await this.compileUnit({ object, owned: false }, run);
+      } finally {
+        this.endCompileHold();
+      }
+    } catch {
+      // a failed pre-compile leaves the build to the first frame that draws it, as before
+    }
   }
 
   /** T4: runs holding the scene pass's target + MRT on the renderer (`compileHold`); the last one restores. */

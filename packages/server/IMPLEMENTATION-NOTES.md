@@ -1651,3 +1651,208 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   Monday UTC, the same week), at the time the battle ends; pruned with the daily / weekly rows after 14 days. Not in
   GET /me yet (the client's mission list reads every synthetic quest with `missions` and would show them as dailies).
   Test: `cup-milestones.test.ts`.
+
+## 2026-12-10 The Dreamrift
+
+Brief: `.design/dreamrift.md` §2 and §4; wire contract: protocol `dreamrift.ts`.
+
+- **Files**: `rooms/dreamriftRun.ts` (the pure run: crew, picks, copies, echoes, caches, the stair, relics, the descend
+  countdown, floors, the clock, the end; `toView(player)` is the `dreamState` payload), `rooms/DreamriftRoom.ts` (the
+  `dreamrift` room), `rooms/dreamriftLobby.ts` (open / join by code / rejoin, `liveRoom`, `gathering`),
+  `game/dreamrift.ts` (the one door into content: `dreamGround(dayKey)` = content `dreamriftDay` + each floor's
+  `zone` / `getHeightfield` / `zonePlan`; rewards; the journal line), `rest/routes/dreamrift.ts`.
+- **Room**: state is the protocol `ZoneState` (harvestState from the floor's ZoneDef, `thinning`; timeOfDay fixed at
+  0.9; weather none). Every member's PlayerState is added to every member's StateView. Movement is ZoneRoom's contract
+  (validateInput on the floor's heightfield, seq echo, 30 rejections / 10 s kick); after a descent rejections are not
+  counted for 3 s (inputs still in flight from the old floor). A floor change sets every PlayerState to the new spawn
+  (crew index spread: (0,0), (+2,0), (−2,0), (0,+2), snapped walkable). The ZoneRoom's other systems (spawns, AOI,
+  handovers, trades, challenges, fishing, fast travel, camps, rivals, eggs, weather, nemeses, ecosystem, bounties) do
+  not exist here; their messages are ignored without a kick (unknown types too). Chat goes to the whole crew.
+- **Seats**: per-process ticket in the create / seat options (R2), `refuseDirectDreamMatchmaking`. A new member's seat
+  carries `joinAs` (server-side option) and is admitted only while gathering with room. A dropped socket keeps the seat
+  60 s (`present: false`); POST /dreamrift/rejoin reserves a fresh seat and the newer socket takes over (ArenaRoom's
+  `replaced` rule). A consented leave or an expired seat = out of the run (`left`; shown `woken`, `present: false`).
+  A member away from the room when the leader begins is dropped from the crew (a later reconnection is closed).
+  maxClients = 8 (a rejoin reservation beside a socket waiting out its reconnection).
+- **Codes**: `ewa:dream:code:<code>` → roomId in presence, TTL 120 s, refreshed every 30 s while gathering. Deviation:
+  the key is not deleted at `begin` (it simply stops being refreshed), so a late joiner hears `started` for up to two
+  minutes, then `noCode`; it is deleted when the crew empties or the room closes, if it still names this room.
+- **Battles**: `BattleCoordinator.startDream` (echo = format `trainer` with the echo's TrainerDef and bands; grass =
+  `wild`, flee allowed, `canCatch: false`; the run's copies; `noExp`; inventory snapshot `[null, null]` → `noItem`;
+  Majin / Tenjin bands read from the inventory once at `begin`). `BattleSession.dream = { runId, echoId }`.
+  **History: skipped.** `persistTurn` returns empty deltas for a dream battle without opening a transaction (nothing is
+  written: no history row, no `battle.end` audit, no flags, quests, dex marks, research, honor, ecosystem, nemeses,
+  creature rows); `battleEnd` carries empty rewards. The journal reads the run from the `dreamrift.end` audit instead.
+  The host's `onEnd` hands `state.sides[seat].party` (via `persistableAfterBattle`: confusion dropped) to the run; a
+  `void` / `playerLeft` end counts as not won (the echo reopens).
+- **Grass**: `inTallGrass(zonePlan(floor).grassPatches)` and `rollWild` on the floor's generated table (content
+  `DreamFloor.encounterTable`), independent of `WILD_ENCOUNTERS`; `GRASS_RATE_PER_M` (×0.5 with Hush Lantern); the
+  3 m grace after joining, after a battle and after a descent. No shiny roll in a dream.
+- **Relics**: run relic ids are the brief's five (`RUN_RELICS` in dreamriftRun.ts); every other offered id is a held
+  relic put on the chosen copy's `heldItem` (replacing its item for the run; a Waking Fruit eaten stays eaten). An offer
+  not taken when the crew is pulled down is taken for the member: the floor's first relic (a held one on their first
+  standing copy). Heals never revive; Kinship / Spring heal standing copies only.
+- **Descend**: refused while any member fights; while the countdown runs no battle starts (echo `phase`, no grass).
+  The `dream { descend }` message needs the sender within 4 m of the stair, like `interact warp`.
+- **The Deep**: a `RaidSession` on a synthetic hotspot (`dream:<runId>`, content `DREAM_BOSS_POINT` (0, 12), the
+  day's boss species / level, hpMultiplier `2 + 1.5 × crew still in the run`, minBadges 0); `RaidRunner.joinWith`
+  (the member's copies, an empty bag, no DB read); `RaidRunner` `noRewards` (nothing written; on the boss's fall every
+  participant gets `battleEnd { battleId: raidId, winner 0 }` with empty rewards); `RaidSession` `catchWindow: false`
+  (the boss beaten → phase 4 at once). `raidCatch` is refused `cannotCatch`. Copies are synced from the private
+  battles after every round; caches are refused (`inBattle`) to a raid participant. A raid that ends with the boss
+  standing (every fighter fainted or left) opens again after its 10 s linger with the boss's battler carried over, while
+  a member still stands. No bands in the raid (RaidSession sides carry none, as in zone raids).
+- **Raid fix (all raids)**: a boss that changes battle form mid-turn went through core's `refreshDerived`, which set
+  `maxHp` back to the species' own and capped hp there: a multiplied raid boss lost most of its hp and showed a full
+  bar. `keepRaidHp` (raidSession.ts) restores the raid max hp and recounts hp from the turn's events (exact `hpAfter`
+  up to the change, amounts after it). Form, stages and the form's stats were already carried (the whole battler is
+  copied in and out). Tests: `dreamrift-run.test.ts` (fails without the fix: max hp 432 → 108).
+- **A raid boss never falls before its battle form (all raids)**: core changes a form only in a standing battler, so a
+  blow from above the line straight to 0 (a crit, a Chainbreaker-lowered Defense, a 4× weakness) skipped the Majin
+  phase: in a simulation of solo Deep runs (×3.5, level 55) up to a third of the fallen bosses never changed.
+  `holdForForm` resolves such a turn again (same actions, same rng): probes from a full bar (×4, ×16 if needed) measure
+  the blow from their damage / heal events, then the turn is resolved from the hp that lands the blow just below the
+  line (from a full bar at most, unless the blow alone exceeds it): the boss stands there, in its form. The probes are
+  thrown away; the events sent are the held turn's. Tested in `dreamrift-run.test.ts` (fails without it).
+- Test option `seed` (DreamTestOptions) seeds the room's battles, raid and grass instead of `dreamrift:<runId>`.
+- **End**: one transaction: `dreamrift.record` (every member who began, the founding leader first), then for each
+  member still in the run: the depths 1..depth not yet paid today (`markRewarded`, `ON CONFLICT DO NOTHING`): 600 /
+  1,200 / 2,000 money, a clear 4,000 + `rarecandy` + `big_nugget` + trainer exp `TRAINER_EXP.eliteWin` (400; core owns
+  TRAINER_EXP, so no new key), the flags `dreamrift:lucid` (a clear) and `dreamrift:deep_sleeper` (clears on 7 distinct
+  days) with their quest progress (achievements `ach_lucid`, `ach_deep_sleeper`), the audit `dreamrift.end`; the run's
+  rank. Members who left get nothing (they are still on the board's crew). Rewards are cumulative per depth: a first
+  clear pays all four tiers. The final `dreamState` carries each recipient's `result`; the room closes 60 s later.
+- **Board / leaderboard**: a run places with depth ≥ 1 and no banned member; `GET /leaderboard?mode=dreamrift` ranks
+  players by their best placed run today (dreamDepth / dreamMs).
+- **REST refusals** answer 409 `{ code: 'notAllowed', detail }` (the server's error body; protocol's comment said
+  `{ error: { … } }` and was amended). `busy` = a battle or trade in presence, a live arena, or another live dream.
+  POST /dreamrift/open takes no test options: tests open crews through `runtime.dreamrift.open({ …, test })`, honoured
+  only under NODE_ENV=test (`DreamTestOptions`: echoesPerFloor, echoLevel, boss species / level / hpMultiplier,
+  encounterRate, descendMs, maxRunMs, lingerMs, seed).
+- **Busy elsewhere**: `ArenaLobby.availability` is `busy` for a player in a live dream (arena queue, invites);
+  `/zone/enter` answers 409 `inDream { roomId }` while a dream room holds the player live; ZoneRoom's leave treats a
+  dream like the arena (no ghost save, the arena queue kept).
+- **Rumours / journal**: a world `event` fact per day from the first dream on ("Last night the one who's asleep dreamt
+  of A, B and C. They say a <boss> waits at the bottom."), local when one of the places is near the town. Journal kind
+  `dreamrift` (protocol `JOURNAL_FACT_KINDS`, the client adds its icon): the day's deepest run from the
+  `dreamrift.end` audits ("I went 2 strata down into the Dreamrift." / "I cleared the Dreamrift in 12:04.").
+- Env `DREAMRIFT=on|off` (default on, on in testEnv): off = the room type is not defined and every /dreamrift route
+  answers 404.
+
+## 2026-12-10 The Dreamrift: balance, dev shrink, review fixes
+
+**Balance.** A headless simulation, `game/dreamriftSim.ts` (CLI `pnpm --filter @ewa/server dream:sim [--days 40]
+[--reps 5] [--grass 2] [--geometry]`; pinned loosely by `test/dreamrift-balance.test.ts`), plays whole runs from the real
+pieces: content `dreamriftDay` (the floor plan from the day alone: no heightfield), `DreamRun`, the sides `startDream`
+builds (now the pure `dreamSides` in battleSession.ts, used by both), core battles with the player side on
+`chooseNpcAction` (its own rng, as the daily's reference player), the foe by core, and the real `RaidSession` for the Deep.
+Documented route per member per stratum: half the wild fights, the echoes (the healthiest standing member first; a lost
+echo is open for the next), the first cache after the first echo won and the second after the second, the other half of
+the wild fights, the relic offer answered with its run relic if any (else the first; a held one on the first standing
+copy). Wild fights: 2 per member per stratum (`--geometry`: the strata's grass lies beside the roads: walking them meets
+0.24 at ±2 m of the centreline, 2.24 at ±4 m). Before → after (40 days × 5, AI play):
+
+| profile × crew | stratum I | stratum II | the Deep | cleared |
+|---|---|---|---|---|
+| strong × 1 | 9 → 95 % | 0 → 86 % | 0 → 68 % | 0 → 34 % |
+| weak × 1 | 8 → 94 % | 1 → 77 % | 1 → 54 % | 1 → 27 % |
+| strong × 2 | 43 → 100 % | 1 → 97 % | 0 → 89 % | 0 → 57 % |
+| strong × 4 | 87 → 100 % | 14 → 100 % | 2 → 99 % | 0 → 87 % |
+
+Rules (`DreamRules`, defaults from content `DREAMRIFT` and the Second Wind relic): `echoGiveBack` 1 (after an echo win
+each of the winner's copies regains the hp that battle took; one that fell stands again, its status cured),
+`descentFloor` 0.5 (each descent brings every copy of a living member, a fallen one too, to ≥ half its max hp; Second
+Wind's floor is 1), content's echo teams 1 / 2 / 2 and bands [40, 42] / [42, 44] / [44, 46], the Deep's boss hp ×
+(1 + 1.25 × members still standing when it opens: a woken member no longer counts). Tried and dropped: healing a share of
+the standing copies after an echo win or a descent (stratum I solo 10 → 22 %: an even fight costs a copy and fallen
+copies stayed down). `DreamRunOptions.rules` lets the simulation vary every number.
+
+**Dev shrink.** Env `DREAMRIFT_DEV` (ignored when NODE_ENV=production, unset by default) shrinks every dream room for live
+QA: `short` (one level-5 echo a stratum, a level-20 boss at ×2 hp, a 1 s descent) and / or `key=value` pairs,
+comma-separated, over `DreamTestOptions` (echoesPerFloor, echoLevel, bossLevel, bossHpMultiplier, bossSpecies, descendMs,
+encounterRate, maxRunMs, lingerMs), e.g. `DREAMRIFT_DEV=short,encounterRate=0.3 node scripts/dev-alt.mjs server`. A typo
+fails the boot (`parseDreamDev`); the boot logs the options in force. Test create options still win under NODE_ENV=test.
+
+**Review fixes** (an independent read of the committed code):
+1. The Deep's round that fells the boss is a clear even if the crew's last copy fell in it: `DreamRun.raidUpdate` counts
+   the fall (`clear`) before the copies.
+2. Members who left are recorded `left` (persist migration 0031); persist filters them from bestOf, clearDays and the
+   leaderboard. The board row still lists their name (they were in the crew).
+3. A battle still open when the run ends (a fade, the crew leaving) ends first with `battleEnd { winner: 'draw' }`
+   (`BattleCoordinator.voidFor`), then the final `dreamState`.
+4. The Deep's lobby waits for every standing member in the room before an early start (`RaidRunner` `awaiting`,
+   `RaidSession.tick(now, awaiting)`; the 90 s timer still starts it with one ready); `RaidSession` `lateJoin` lets a
+   standing member join a running fight (ready at once; `joinWith` sets them fighting and sends their battle).
+5. Crew chat goes through `sanitizeChat` / `censor`; block peers load at join and follow `BLOCKS_TOPIC`.
+6. A crew-wide effect (a cache, Kinship) reaching a member who fights is queued and lands on top of the battle's result
+   (`endBattle`; a raid participant at the first `updateCopies` after they stop fighting), if they still stand.
+7. A socket that reconnects after a rejoin took its seat is closed (`replaced`). No automated test: it needs an SDK
+   reconnection racing a rejoin.
+8. A run that did not clear is timed to the moment it reached its deepest floor (`DreamRun` keeps each floor's reach
+   time); a clear keeps the clear's time; depth 0 keeps its end (it never places).
+9. The end transaction is tried up to 3 times (250 / 500 ms apart); rewards stay once each through their PK.
+10. A member counts as present from the first moment of their join (a racing `begin` is refused `notReady`), and a join
+    that finds its member gone after its awaits leaves (`consented`) without an avatar or presence. No automated test
+    (a race between two awaits).
+11. Open / join / rejoin answer `zoneId` (the room's current floor, from its metadata); the client's 4 s fallback and its
+    entry cover use it instead of today's first floor (client `setDreamSeatZone` / `dreamSeatZone`).
+
+## 2026-12-10 The room loop: drift-free 20 Hz, the patch rides the tick (N1)
+
+Measured with real `@colyseus/sdk` bots in separate processes (N = 50 / 100 / 200 in `mire_route`, 20 inputs/s each
+with `dtMs` 50 like the client's `MOVEMENT.sendHz`, plus the client's own `RemoteInterpolator` drawing remotes at
+60 fps) against the previous loop: `setTimestep(tick, 50)` and `patchRate = 50`.
+
+- **Two independent `setInterval`s.** Node re-arms an interval from the moment its callback starts, so each period is
+  50 ms plus that timer's lateness: the tick ran at 19.3–19.7 Hz on a loaded machine (19.9–20.0 when quiet), and the
+  patch timer drifted against it (the patch left 0.1–51 ms after the tick it carried, wandering within one run).
+- **The movement budget drained.** The tick refilled a fixed 50 ms per run while a client spends 1000 ms of `dtMs` per
+  real second, so continuous walking lost 25 ms of budget a second at 19.5 Hz and hit `BUDGET_MIN_MS` after ~14 s:
+  then one input in ~2 s was refused `dtBudget` and the client snapped back. Measured 20–40 snaps per walking player
+  per minute under load (0 with this change).
+- **Stamps.** `tick × 50` ran slow against real time by the same 0.5–3 %, so the client's 32-sample median offset
+  lagged behind it.
+
+Now (`rooms/timestep.ts`, used by `ZoneRoom` and `DreamriftRoom`):
+- `RoomLoop` drives the room through Colyseus' own `setTimestep`, re-armed every period against an ideal timeline
+  (`FixedRate`: period k at `t0 + k × 50`), then sets `patchRate = null` (after the timestep exists, so Colyseus starts
+  neither its patch timer nor its 60 Hz clock timer). Each run ticks and then calls `broadcastPatch()`: every patch
+  carries exactly one tick's state, sent right after it (measured phase 0.1–1 ms; real rate 20.00 Hz).
+- **A stall is not replayed.** A run that fires late counts every 50 ms period that passed (rounded to the nearest, so a
+  run 20 ms late counts one) and calls `tick(periods × 50)` once: `state.tick += periods` (spec §30.2.8 step 1 says
+  `+= 1`) and the budget refill is `periods × 50` (step 2: `TICK_MS`). `tick × 50` stays a true server clock for the
+  client's interpolation, and missed ticks never go out as a burst of patches with identical positions.
+- `ZoneRoom.tick(dtMs)` keeps its signature (default 50); the tick's own ms stay `tickMsP50/P99` (step 10, overruns as
+  before). Additions to `RoomMetrics` (Q16): `patchMsP50`, `patchMsP99`, `lastPatchMs` = encode + send of the patch,
+  timed by the loop; the room log line carries them. The percentiles sort a shared `Float64Array` (no per-second
+  array allocation).
+- `DreamriftRoom` ticked from `clock.setInterval(tick, 50)`, which Colyseus' default patch timer drove (the same
+  ~19.5 Hz and the same budget drain); it uses `RoomLoop` too. `ArenaRoom` (battles only, a 250 ms clock interval, no
+  movement) is unchanged.
+
+Costs, same bench (wall ms; the machine also ran other agents' headless Chrome, so the outliers are its stalls):
+the ZoneRoom tick is p50 0.12 / 0.31 / 0.6–0.75 ms and p99 0.6 / 1.2–1.4 / 1.4–3 ms at N = 50 / 100 / 200, and the
+patch p50 0.6 / 1.5 / 4.6–8.5 ms, p99 1.7–4 / 4–9 / 10–37 ms. A CPU profile at N = 200: the tick is ~1 % of the
+process (AOI pass ~0.3 ms a tick, nothing quadratic), `broadcastPatch` ~9 % (Colyseus' per-view encode ~2/3, one
+socket `writev` per client ~1/3), message handling ~4 % (~15 µs an input). Nothing in the tick is worth optimising;
+the patch is Colyseus' per-client view encode.
+
+Found, not fixed:
+- **Input sampling phase.** A remote's sample at tick k holds the last input that arrived before it. With the server at
+  exactly 20 Hz and a client sending at exactly 20 Hz, each sender keeps one arrival phase; a sender whose inputs land
+  within the send + network jitter of the tick boundary stays there, and its samples alternate 0 / 2 inputs a tick
+  (measured: with ±5 ms jitter, 11–18 % of senders above 30 % irregular samples; the median sender ~1 %). The slow
+  19.5 Hz loop spread the same irregularity over every sender instead (each ~6–13 %, with a forced double step every
+  ~2 s), and the mean share is about the same either way: the client's interpolator drew 5–14 % of remote frames more
+  than 25 % off the true speed with either loop. The fix is a jitter buffer on the client: stamp a moving remote's
+  samples on the sender's own input timeline (`PlayerState.seq` advances one per 50 ms input: stamp `seq` + the
+  median of the last 16 `tick − seq`, skip samples whose `seq` did not advance). Simulated in the bench with the
+  client's own `RemoteInterpolator`: 1–1.8 % of frames off with this loop (±5 ms send jitter), 3.3–3.7 % with the old
+  one. (Only skipping the stale samples halves the large errors but leaves 5–12 %.) Server-side alternatives: a sender
+  clock field in `PlayerState` (protocol), or a per-client input queue applying one input per tick (the input buffer
+  the spec cut; it adds up to 50 ms for the senders that need it).
+- **`seq` goes to every viewer.** Only the owner needs it (reconciliation); it changes with every input, so it is one
+  of the 3–4 fields of every remote update in every client's patch (not measured on its own). A view-tagged field
+  (protocol change) would drop it for remotes.
+- **Stalls over ~300 ms** still refuse inputs: the inputs that queued behind the stall can be processed before the late
+  run refills the budget (and the refill caps at 250 ms). A refill at input time from the elapsed clock would remove it.

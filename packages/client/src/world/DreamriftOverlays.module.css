@@ -1,0 +1,836 @@
+/* The Dreamrift over a floor (Broadcast): the strip top-centre under the top bar (a paper "Dreamrift" slab on a black
+ * strip, the stratum in condensed italic caps, the clock in tabular figures), the crew down the right below the canvas
+ * HUD's clock, the gathering docked right, cards centred as black slabs headed by paper label strips, and the floor's
+ * title card full-screen black. Orange only on the primary action, a selected pick / relic and focus. No green. */
+
+/* ---- the strip ------------------------------------------------------------------------------------------------------ */
+
+.layer {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + var(--s-4));
+  inset-inline: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.strip {
+  display: flex;
+  align-items: stretch;
+  margin: 0;
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--text-1);
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.stripLabel {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--s-5) 0 var(--s-3);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-size: var(--t-body);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.stripStratum {
+  display: flex;
+  align-items: center;
+  padding: var(--s-2) var(--s-4);
+  color: var(--text-hi);
+  font-weight: 800;
+  font-style: italic;
+}
+
+.stripPlace {
+  display: flex;
+  align-items: center;
+  padding: var(--s-2) var(--s-4) var(--s-2) 0;
+  color: var(--text-1);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.stripClock {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  box-shadow: inset 1px 0 0 var(--line-1);
+  color: var(--text-hi);
+  font-weight: 800;
+}
+
+.stripGoal {
+  display: flex;
+  align-items: center;
+  padding: var(--s-2) var(--s-4);
+  box-shadow: inset 1px 0 0 var(--line-1);
+  color: var(--text-1);
+  font-size: var(--t-body);
+}
+
+.stripGoalOpen {
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-weight: 800;
+}
+
+/* ---- the crew (right, under the minimap: its 168 px square, the label strip and the view toggle) -------------------- */
+
+.side {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + 112px + 248px);
+  inset-inline-end: var(--s-5);
+  z-index: var(--z-chrome);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-3);
+  inline-size: 176px;
+  pointer-events: none;
+}
+
+.side button {
+  pointer-events: auto;
+}
+
+.crew {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.memberSelf {
+  box-shadow: inset 2px 0 0 var(--text-hi), inset 0 0 0 1px var(--line-1);
+}
+
+.memberWoken {
+  opacity: 0.45;
+}
+
+.memberAway .memberName {
+  color: var(--text-2);
+}
+
+.memberHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-inline-size: 0;
+}
+
+.leader {
+  display: inline-flex;
+  color: var(--text-hi);
+}
+
+.memberName {
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: 800;
+  font-style: italic;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge,
+.badgeDim {
+  flex: none;
+  padding: 0 var(--s-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.badge {
+  background: var(--text-hi);
+  color: var(--bg-0);
+}
+
+.badgeDim {
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-2);
+}
+
+.pips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+}
+
+/* one copy: a skewed bar filled to its hp (--p from cssVars) */
+.pip {
+  position: relative;
+  display: block;
+  block-size: 6px;
+  overflow: hidden;
+  background: var(--bg-3);
+  transform: skewX(-18deg);
+  pointer-events: auto;
+}
+
+.pip::before {
+  position: absolute;
+  inset: 0;
+  inline-size: calc(var(--p, 1) * 100%);
+  background: var(--hp-hi);
+  content: '';
+}
+
+.pipLow::before {
+  background: var(--hp-lo);
+}
+
+.pipOut {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.pipOut::before {
+  display: none;
+}
+
+.pipEmpty {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.relics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.relic {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-3) var(--s-1) var(--s-1);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  pointer-events: auto;
+}
+
+.relicKind {
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-1);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 800;
+}
+
+.relicHeld {
+  background: var(--text-hi);
+  box-shadow: none;
+  color: var(--bg-0);
+}
+
+.relicName {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.woken {
+  position: absolute;
+  inset-block-end: calc(var(--s-9) + var(--s-8));
+  inset-inline: 0;
+  z-index: var(--z-chrome);
+  justify-self: center;
+  margin-inline: auto;
+  inline-size: fit-content;
+  padding: var(--s-2) var(--s-5);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* ---- shared card parts ---------------------------------------------------------------------------------------------- */
+
+.label {
+  align-self: flex-start;
+  padding: var(--s-1) var(--s-4) var(--s-1) var(--s-3);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.caption {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-style: italic;
+}
+
+.center {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+
+.actionsEnd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-3);
+  margin-block-start: var(--s-2);
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- the gathering (docked left, under the canvas HUD's party strip) ----------------------------------------------------------------------------------- */
+
+.gather {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + var(--s-9) + var(--s-6));
+  inset-inline-start: var(--s-5);
+  z-index: var(--z-panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  inline-size: min(400px, 100vw - 2 * var(--s-5));
+  max-block-size: calc(100vh - var(--topbar-h) - var(--s-9) * 2);
+  overflow-y: auto;
+  padding: var(--s-4) var(--s-5) var(--s-5);
+  background: var(--bg-0);
+  box-shadow:
+    inset 0 0 0 1px var(--line-1),
+    var(--shadow-2);
+  animation: card-in var(--motion-banner) var(--ease-out) both;
+}
+
+.gatherHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.codeBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-1);
+}
+
+.code {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-display);
+  line-height: var(--lh-display);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+}
+
+.code:hover {
+  box-shadow: inset 0 0 0 1px var(--text-hi);
+}
+
+.code:focus-visible {
+  outline: var(--focus-ring) solid var(--accent);
+}
+
+.codeSmall {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+
+.party {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick,
+.holder {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--s-3);
+  inline-size: 100%;
+  padding: var(--s-2) var(--s-3) var(--s-2) var(--s-2);
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--text-1);
+  text-align: start;
+  cursor: pointer;
+}
+
+.pick > :first-child,
+.holder > :first-child {
+  grid-row: 1 / span 2;
+}
+
+.pick:hover:not(:disabled),
+.holder:hover {
+  box-shadow: inset 0 0 0 1px var(--text-2);
+}
+
+.pick:focus-visible,
+.holder:focus-visible {
+  outline: var(--focus-ring) solid var(--accent);
+}
+
+.pick:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.pickOn,
+.holderOn,
+.pickOn:disabled {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  opacity: 1;
+}
+
+.pickName {
+  overflow: hidden;
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pickLevel {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pickMark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 800;
+}
+
+.gatherActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+/* ---- the relic choice ----------------------------------------------------------------------------------------------- */
+
+.relicCard,
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  inline-size: min(var(--modal-lg), 100vw - 2 * var(--s-7));
+  padding: var(--s-5) var(--s-6) var(--s-5) var(--s-5);
+  background: var(--bg-0);
+  box-shadow:
+    inset 0 0 0 1px var(--line-1),
+    var(--shadow-3);
+  animation: card-in var(--motion-banner) var(--ease-out) both;
+}
+
+.results {
+  inline-size: min(var(--modal-md), 100vw - 2 * var(--s-7));
+}
+
+.relicTitle,
+.resultsTitle {
+  margin: 0;
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-display);
+  line-height: var(--lh-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.offer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.offerCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  inline-size: 100%;
+  block-size: 100%;
+  padding: var(--s-4);
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--text-1);
+  text-align: start;
+  cursor: pointer;
+}
+
+.offerCard:hover {
+  box-shadow: inset 0 0 0 1px var(--text-2);
+}
+
+.offerCard:focus-visible {
+  outline: var(--focus-ring) solid var(--accent);
+}
+
+.offerOn,
+.offerOn:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.offerKind {
+  padding: 0 var(--s-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.offerKindHeld {
+  background: var(--text-hi);
+  box-shadow: none;
+  color: var(--bg-0);
+}
+
+.offerName {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  line-height: var(--lh-h2);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.offerText {
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.holders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.holderList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- the descent ---------------------------------------------------------------------------------------------------- */
+
+.descend {
+  position: absolute;
+  inset-block-start: 32%;
+  inset-inline: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  margin-inline: auto;
+  inline-size: fit-content;
+  background: var(--bg-0);
+  box-shadow:
+    inset 0 0 0 1px var(--line-1),
+    var(--shadow-2);
+  font-family: var(--face-display);
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: card-in var(--motion-banner) var(--ease-out) both;
+}
+
+.descendLabel {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--s-6) 0 var(--s-4);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.descendTo {
+  display: flex;
+  align-items: center;
+  padding: var(--s-3) var(--s-5);
+  color: var(--text-hi);
+  font-size: var(--t-h2);
+  line-height: var(--lh-h2);
+  font-weight: 800;
+  font-style: italic;
+}
+
+.descendCount {
+  display: flex;
+  align-items: center;
+  padding: var(--s-3) var(--s-5);
+  box-shadow: inset 1px 0 0 var(--line-1);
+  color: var(--text-hi);
+  font-size: var(--t-display);
+  line-height: var(--lh-display);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the floor title card ------------------------------------------------------------------------------------------- */
+
+.title {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: grid;
+  place-items: center;
+  background: var(--bg-0);
+  animation: title-in var(--motion-banner) var(--ease-out) both;
+}
+
+.titleLeaving {
+  animation: title-out var(--motion-banner) var(--ease-in-out) both;
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes title-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.titleInner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  text-align: center;
+}
+
+.titleKicker {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.titleStratum {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-hero);
+  line-height: var(--lh-hero);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.titlePlace {
+  color: var(--text-1);
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+  font-style: italic;
+}
+
+/* ---- the results ---------------------------------------------------------------------------------------------------- */
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-7);
+  margin: 0;
+}
+
+.figures dd {
+  margin: 0;
+}
+
+.figLabel {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.figure {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h1);
+  line-height: var(--lh-h1);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.figureRow {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--lh-h1);
+}
+
+.rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reward {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.rewardValue {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  line-height: var(--lh-h2);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}

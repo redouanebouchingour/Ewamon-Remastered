@@ -1,0 +1,908 @@
+diff --git a/packages/render/src/compileYield.ts b/packages/render/src/compileYield.ts
+new file mode 100644
+index 00000000..b17f7f99
+--- /dev/null
++++ b/packages/render/src/compileYield.ts
+@@ -0,0 +1,197 @@
++/**
++ * Background compiles yield to frames (smoothness round, wave 2; render IMPLEMENTATION-NOTES "Background compiles
++ * yield to frames"). Not in the SPEC.
++ *
++ * three 0.186's async compile (`Renderer.compileAsync` → `NodeManager.getForRenderAsync` → `NodeBuilder.buildAsync`)
++ * yields between node-build stages and between objects through its `yieldToMain()`, which is `self.scheduler.yield()`
++ * where that exists (Chrome) — looked up at every call — and a `requestAnimationFrame` otherwise. A `scheduler.yield()`
++ * continuation runs ahead of other work, rendering included, so the 4–7 stages of one build (5–13 ms each) ran back to
++ * back in one animation frame: 50–70 ms frames while a zone compiled in the background.
++ *
++ * While a render-owned background compile runs (and no foreground one: a loading screen compiles at full speed), the
++ * `FrameSlicer` puts an own `yield` on the page's `scheduler` object; three's next yield then waits in a queue that is
++ * served one continuation per task, and only in the window right after a frame (`frameEnded`): within `budgetMs` of
++ * the frame's end, the next continuation runs; past it, the queue waits for the next frame. So a background compile
++ * runs about one build stage per frame, between frames, instead of all of them in one. Nothing else in the page calls
++ * `scheduler.yield` (three's `yieldToMain` is its only caller in the client bundle), and the shim is removed as soon as
++ * no background compile runs. When no frame ended within `staleMs` (a hidden tab, a loading screen that renders
++ * nothing) the queue runs on without waiting, so a compile never stalls.
++ *
++ * Relies on three 0.186's `yieldToMain` reading `self.scheduler.yield` at call time: installed only when
++ * `REVISION === COMPILE_YIELD_REVISION`. Changes timing only, never what is compiled or drawn.
++ */
++import { REVISION } from 'three/webgpu';
++
++/** The three revision whose `yieldToMain` this was checked against (re-check on a three upgrade). */
++export const COMPILE_YIELD_REVISION = '186';
++
++export const FRAME_SLICE = Object.freeze({
++  /** A queued continuation runs only this soon (ms) after the last frame ended; later ones wait for the next frame. */
++  budgetMs: 4,
++  /** No frame ended for this long (ms): frames are not running, the queue runs on. */
++  staleMs: 100,
++});
++
++/** The part of the page's `scheduler` the shim touches. */
++export interface SchedulerLike { yield?: (...a: unknown[]) => Promise<unknown> }
++
++export interface FrameSlicerDeps {
++  readonly now: () => number;
++  /** Runs `cb` in a new task (a macrotask, so a frame can come first). */
++  readonly post: (cb: () => void) => void;
++  /** Runs `cb` after `ms` (the stale-frames fallback). */
++  readonly later: (cb: () => void, ms: number) => void;
++  /** The page's `scheduler` (null: none — then three yields on requestAnimationFrame already and nothing is installed). */
++  readonly scheduler: SchedulerLike | null;
++  /** Whether three is the revision this was checked against (default: `REVISION === COMPILE_YIELD_REVISION`). */
++  readonly revisionOk?: boolean;
++}
++
++function defaultDeps(): FrameSlicerDeps {
++  const g = globalThis as { scheduler?: SchedulerLike; MessageChannel?: typeof MessageChannel; performance?: { now(): number } };
++  // a MessageChannel task (no 4 ms timer clamp), made on first use
++  let ch: MessageChannel | null = null;
++  const q: (() => void)[] = [];
++  const post = (cb: () => void): void => {
++    if (typeof g.MessageChannel !== 'function') { setTimeout(cb, 0); return; }
++    if (ch === null) {
++      ch = new g.MessageChannel();
++      ch.port1.onmessage = () => { const f = q.shift(); f?.(); };
++      (ch.port1 as MessagePort & { unref?(): void }).unref?.();   // node (tests): never keeps the process alive
++    }
++    q.push(cb);
++    ch.port2.postMessage(0);
++  };
++  return {
++    now: () => (g.performance !== undefined ? g.performance.now() : Date.now()),
++    post,
++    later: (cb, ms) => { setTimeout(cb, ms); },
++    scheduler: g.scheduler !== undefined && typeof g.scheduler.yield === 'function' ? g.scheduler : null,
++  };
++}
++
++/** Frame-aligned yields for render-owned background compiles (see the file comment). One per renderer. */
++export class FrameSlicer {
++  private readonly deps: FrameSlicerDeps;
++  private lastFrameEnd = Number.NEGATIVE_INFINITY;
++  private readonly queue: (() => void)[] = [];
++  private pumpPosted = false;
++  private staleTimer = false;
++  private sliced = 0;
++  private fast = 0;
++  /** The `yield` own property the page's scheduler had before (undefined: none), while the shim is installed. */
++  private installed: { readonly had: boolean; readonly prev: unknown } | null = null;
++  private readonly orig: ((...a: unknown[]) => Promise<unknown>) | null;
++  /** Continuations served / of them deferred to a later frame (diagnostics). */
++  readonly stats = { served: 0, deferred: 0 };
++
++  constructor(deps?: Partial<FrameSlicerDeps>) {
++    const d = { ...defaultDeps(), ...deps };
++    this.deps = d;
++    const ok = d.revisionOk ?? REVISION === COMPILE_YIELD_REVISION;
++    this.orig = ok && d.scheduler !== null && typeof d.scheduler.yield === 'function' ? d.scheduler.yield : null;
++  }
++
++  /** Whether the shim is on the scheduler right now. */
++  get active(): boolean { return this.installed !== null; }
++
++  /** The renderer's frame ended (called at the end of every `frame()`; no allocation). */
++  frameEnded(): void {
++    this.lastFrameEnd = this.deps.now();
++    if (this.queue.length > 0) this.schedule();
++  }
++
++  /** A background compile starts: its yields are frame-sliced (unless a foreground one runs). Returns its end. */
++  beginSliced(): () => void {
++    this.sliced++;
++    this.update();
++    let open = true;
++    return () => { if (!open) return; open = false; this.sliced--; this.update(); };
++  }
++
++  /** A foreground compile (a loading screen) starts: every yield runs at full speed until it ends. Returns its end. */
++  beginFast(): () => void {
++    this.fast++;
++    this.update();
++    let open = true;
++    return () => { if (!open) return; open = false; this.fast--; this.update(); };
++  }
++
++  /**
++   * A frame-aligned turn for background work outside three's yields (the slot before each background unit): resolves
++   * in the window after a frame while slicing is on; null when it is off (the caller uses its own slot).
++   */
++  slot(): Promise<void> | null {
++    if (!this.active) return null;
++    return this.enqueue();
++  }
++
++  private readonly shim = (): Promise<unknown> => {
++    if (this.fast > 0 || this.sliced === 0) return this.orig!.call(this.deps.scheduler);
++    return this.enqueue();
++  };
++
++  private enqueue(): Promise<void> {
++    return new Promise<void>((res) => { this.queue.push(res); this.schedule(); });
++  }
++
++  private update(): void {
++    const want = this.orig !== null && this.sliced > 0 && this.fast === 0;
++    const s = this.deps.scheduler as (SchedulerLike & Record<string, unknown>) | null;
++    if (want && this.installed === null && s !== null) {
++      const had = Object.prototype.hasOwnProperty.call(s, 'yield');
++      this.installed = { had, prev: had ? s.yield : undefined };
++      s.yield = this.shim;
++    } else if (!want && this.installed !== null && s !== null) {
++      const i = this.installed;
++      this.installed = null;
++      if (i.had) s.yield = i.prev as SchedulerLike['yield'];
++      else delete s.yield;
++      // whatever still waits runs on at the scheduler's own pace
++      while (this.queue.length > 0) this.serve();
++    }
++  }
++
++  private schedule(): void {
++    if (this.pumpPosted) return;
++    this.pumpPosted = true;
++    this.deps.post(this.pump);
++  }
++
++  private readonly pump = (): void => {
++    this.pumpPosted = false;
++    if (this.queue.length === 0) return;
++    const since = this.deps.now() - this.lastFrameEnd;
++    if (this.fast === 0 && since > FRAME_SLICE.budgetMs && since <= FRAME_SLICE.staleMs) {
++      // past this frame's window: the next `frameEnded` serves it; if frames stop meanwhile, the stale check does
++      this.stats.deferred++;
++      if (!this.staleTimer) {
++        this.staleTimer = true;
++        this.deps.later(this.staleCheck, FRAME_SLICE.staleMs);
++      }
++      return;
++    }
++    this.serve();
++    if (this.queue.length > 0) this.schedule();
++  };
++
++  private readonly staleCheck = (): void => {
++    this.staleTimer = false;
++    if (this.queue.length > 0) this.schedule();
++  };
++
++  private serve(): void {
++    const r = this.queue.shift();
++    if (r === undefined) return;
++    this.stats.served++;
++    r();
++  }
++
++  /** Removes the shim and lets every waiter run (renderer dispose). */
++  dispose(): void {
++    this.sliced = 0;
++    this.fast = 0;
++    this.update();
++    while (this.queue.length > 0) this.serve();
++  }
++}
+diff --git a/packages/render/src/lighting/sunShadow.ts b/packages/render/src/lighting/sunShadow.ts
+index f6d2af01..5b514444 100644
+--- a/packages/render/src/lighting/sunShadow.ts
++++ b/packages/render/src/lighting/sunShadow.ts
+@@ -17,7 +17,7 @@
+  * `shadow.matrix` only in `ShadowNode.renderShadow` (the same rule the CSM staggering leaned on).
+  */
+ import { Matrix4, NodeMaterial, NodeUpdateType, Object3D, RedFormat, ShadowBaseNode, ShadowNode, UnsignedShortType, Vector2, Vector3 } from 'three/webgpu';
+-import type { DirectionalLight, DirectionalLightShadow, Light, Material, Node, NodeBuilder, RenderTarget, Renderer } from 'three/webgpu';
++import type { DirectionalLight, DirectionalLightShadow, Light, Material, Node, NodeBuilder, OrthographicCamera, RenderTarget, Renderer } from 'three/webgpu';
+ import { Fn, float, length, min, mix, renderGroup, shadowPositionWorld, smoothstep, uniform } from 'three/tsl';
+ import { LAYERS } from '../descriptors.js';
+ 
+@@ -112,6 +112,45 @@ export function createAlphaShadowTwin(base: Material): NodeMaterial {
+   return m;
+ }
+ 
++/**
++ * A frozen copy of a shadow override in the state three 0.186 gave it for ONE caster (smoothness round, wave 2; render
++ * IMPLEMENTATION-NOTES "Shadow variants compiled ahead"). `Renderer.renderObject` copies the caster's `alphaTest`,
++ * `alphaMap`, displacement, `transparent`, shadow `side` and `_getShadowNodes` colour / depth / position onto the
++ * map's one override right before it hands the draw on, and restores part of it after: a shared, mutable state, so an
++ * async compile (whose node builds run frames later) cannot use the override itself. The copy is the same class with
++ * every own enumerable property (but `uuid`, `version`, `userData` and the `_`-private ones, which three's material key
++ * skips; `alphaTest` goes through its setter) assigned in the override's own key order, so its own keys come out in the
++ * same order with the same values: `RenderObject.getMaterialCacheKey` / `getDynamicCacheKey` give the same numbers, so
++ * the node build cached under that key is the one the real shadow draw looks up, and with it the programs and the
++ * pipeline (`test/shadow-compile.test.ts` compares the keys with three's own code). Null for an override three did not
++ * build as a plain `NodeMaterial`.
++ */
++export function freezeShadowOverride(override: Material): NodeMaterial | null {
++  if (Object.getPrototypeOf(override) !== NodeMaterial.prototype) return null;
++  const m = new NodeMaterial();
++  const src = override as unknown as Record<string, unknown>;
++  const dst = m as unknown as Record<string, unknown>;
++  for (const k of Object.keys(src)) {
++    if (k.charCodeAt(0) === 95 || k === 'uuid' || k === 'version' || k === 'userData') continue;   // 95: '_'
++    dst[k] = src[k];
++  }
++  m.alphaTest = override.alphaTest;
++  return m;
++}
++
++/** What a shadow-pass compile needs of one map (`MapShadowNode.compileTarget`). */
++export interface ShadowCompileTarget {
++  readonly map: MapShadowNode;
++  /** The map's shadow camera (three renders the pass with it; its layers decide what the pass projects). */
++  readonly camera: OrthographicCamera;
++  /** The map's render target (its formats decide the pass's render context). */
++  readonly renderTarget: RenderTarget;
++  /** A compile-only override built as three's (never drawn with; the real overrides are never touched). */
++  readonly override: NodeMaterial;
++  /** The render call depth three renders this map's pass at (part of the render context's key). */
++  readonly depth: number;
++}
++
+ /**
+  * A `ShadowNode` whose map has a one-channel colour target (three gives every shadow map an RGBA8 one that only the
+  * `transmitted` mode reads: 64 MB at 4096², this way 16) and a 16-bit depth (the ortho camera spans 500 m: ~8 mm a
+@@ -127,7 +166,10 @@ export class MapShadowNode extends ShadowNode {
+   private base: Material | null = null;
+   private twin: NodeMaterial | null = null;
+   private twinBase: Material | null = null;
++  private compileTwin: NodeMaterial | null = null;
+   private readonly held: LodLike[] = [];
++  /** The render call depth of this map's last pass (three's `Renderer._callDepth` + 1 at `renderShadow`); null before it rendered. */
++  lastCallDepth: number | null = null;
+   private readonly draw: RenderObjectFunction = (object, scene, camera, geometry, material, group, lightsNode, clippingContext, passId) => {
+     if (this.staticOnly && (object.layers.mask & DYNAMIC_MASK) !== 0) return;
+     const inner = this.inner!;
+@@ -166,8 +208,30 @@ export class MapShadowNode extends ShadowNode {
+     return out;
+   }
+ 
++  /** Whether this map's pass draws `object`: three's shadow render-object test plus the static map's dynamic-layer skip. */
++  castsFrom(object: Object3D, vsm: boolean): boolean {
++    if (this.staticOnly && (object.layers.mask & DYNAMIC_MASK) !== 0) return false;
++    return object.castShadow || (vsm && (object as Object3D & { receiveShadow?: boolean }).receiveShadow === true);
++  }
++
++  /** Whether this is the static map (every caster but the `LAYERS.dynamicShadow` ones) or the actor map. */
++  get isStatic(): boolean { return this.staticOnly; }
++
++  /**
++   * Wave 2: what a compile of this map's shadow-pass variants needs (null before three set the map up: no render
++   * target yet). `fallbackDepth`: the call depth to assume before the map's first pass.
++   */
++  compileTarget(fallbackDepth: number): ShadowCompileTarget | null {
++    const rt = (this as unknown as { shadowMap: RenderTarget | null }).shadowMap;
++    if (rt === null || rt === undefined) return null;
++    const base = this.getShadowMaterial() as Material;
++    if (this.compileTwin === null) this.compileTwin = createAlphaShadowTwin(base);
++    return { map: this, camera: (this as unknown as { shadow: DirectionalLightShadow }).shadow.camera as OrthographicCamera, renderTarget: rt, override: this.compileTwin, depth: this.lastCallDepth ?? fallbackDepth };
++  }
++
+   renderShadow(frame: ShadowFrame): void {
+-    const r = frame.renderer as unknown as { getRenderObjectFunction(): RenderObjectFunction | null; setRenderObjectFunction(f: RenderObjectFunction | null): void };
++    const r = frame.renderer as unknown as { getRenderObjectFunction(): RenderObjectFunction | null; setRenderObjectFunction(f: RenderObjectFunction | null): void; _callDepth?: unknown };
++    if (typeof r._callDepth === 'number') this.lastCallDepth = r._callDepth + 1;   // `render()` below renders one level deeper
+     const held = this.held;
+     if (this.staticOnly) frame.scene.traverse((o) => { const l = o as LodLike; if (l.isLOD === true && l.autoUpdate) { l.autoUpdate = false; held.push(l); } });
+     this.inner = r.getRenderObjectFunction();
+@@ -188,6 +252,8 @@ export class MapShadowNode extends ShadowNode {
+     this.twin?.dispose();
+     this.twin = null;
+     this.twinBase = null;
++    this.compileTwin?.dispose();
++    this.compileTwin = null;
+     super.dispose();
+   }
+ }
+@@ -259,6 +325,9 @@ export class SunShadowNode extends ShadowBaseNode {
+   /** The static map re-renders on the next frame (new or removed static content). */
+   refresh(): void { this.state.stale = true; }
+ 
++  /** Wave 2: the two maps (static, actor), for compiling their shadow-pass variants ahead (`renderer.ts`). */
++  get maps(): readonly [MapShadowNode, MapShadowNode] { return [this.staticNode, this.actorNode]; }
++
+   /**
+    * Per frame, after the sun moved (`LightRig.applyDirectional`) and before the render: places the actor map on the
+    * focus and, when due, the static one (and asks for its render). Zero allocation. (Not `update`: that is `Node`'s.)
+diff --git a/packages/render/src/renderer.ts b/packages/render/src/renderer.ts
+index b9f04cb6..5dc23a9e 100644
+--- a/packages/render/src/renderer.ts
++++ b/packages/render/src/renderer.ts
+@@ -18,8 +18,8 @@
+  * - `GPUAdapterInfo` is not kept by the backend; `device.adapterInfo` is read instead.
+  */
+ import {
+-  BufferAttribute, ColorManagement, Group, HalfFloatType, Matrix4, Mesh, NoToneMapping, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene,
+-  Vector3, WebGPURenderer,
++  BufferAttribute, ColorManagement, Group, HalfFloatType, Matrix4, Mesh, NoToneMapping, PerspectiveCamera, PlaneGeometry, Renderer as ThreeRenderer,
++  SRGBColorSpace, Scene, VSMShadowMap, Vector3, WebGPURenderer,
+ } from 'three/webgpu';
+ import { velocity } from 'three/tsl';
+ import { DEFAULT_ZOOM_STOP, DISTANCE, PITCH } from './camera/rig.js';
+@@ -27,7 +27,8 @@ import { orbitPosition, type OrbitPose } from './camera/battle.js';
+ import { hasRenderable, orderUnits, planZoneCompile, type ViewGuess } from './compilePlan.js';
+ import { isDevBuild } from './env.js';
+ import { occlusionStrength, setOcclusion } from './materials/occlusion.js';
+-import type { BufferGeometry, Camera, Object3D, RenderTarget } from 'three/webgpu';
++import type { BufferGeometry, Camera, LOD, Material, Object3D, RenderTarget } from 'three/webgpu';
++import { FrameSlicer } from './compileYield.js';
+ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+ import type {
+   ActorPool, BattleStage, CameraRig, HudLayer, ZoneHandle, ZoneSpec,
+@@ -49,6 +50,7 @@ import { WATER_DEPTH_ATTRIBUTE } from './materials/graph.js';
+ import { DayCycle, daylight, GROVE_LIGHTING, type LightingPalette } from './lighting/daycycle.js';
+ import { createHeightFog, type HeightFog } from './lighting/fog.js';
+ import { LightRig, createLightingLayout } from './lighting/rig.js';
++import { freezeShadowOverride, type ShadowCompileTarget } from './lighting/sunShadow.js';
+ import { SkyController } from './lighting/sky.js';
+ import { PrecipitationSheet, weatherParams } from './lighting/weather.js';
+ import { coerceTimeScale } from './post/effects.js';
+@@ -487,7 +489,25 @@ const SCENE_PASS_CALL_DEPTH = 2;
+ interface CompileStat { readonly objects: number; readonly ms: number | null; readonly groups: number; readonly units: number }
+ 
+ /** One compile run: the boot, or one zone's phases 1 + 2 (cancelled when that zone is disposed; T4). */
+-interface CompileRun { cancelled: boolean; /** a prepared zone's run once its zone is adopted: no background slots */ urgent?: boolean }
++interface CompileRun {
++  cancelled: boolean;
++  /** a prepared zone's run once its zone is adopted: no background slots */
++  urgent?: boolean;
++  /** wave 2: releases of the shadow-pass stand-ins its zone units made (run when the zone goes) */
++  standIns?: (() => void)[];
++}
++
++/** Which renderer state the in-flight compiles' node builds read (target + MRT): the scene pass's or a shadow map's. */
++type CompileMode = 'scene' | 'shadow';
++
++/** three's `Renderer.compileAsync`. */
++type Compile = (scene: Object3D, camera: Camera, targetScene?: Scene | null, onProgress?: ((e: { loaded: number; total: number }) => void) | null) => Promise<void>;
++
++/** three's `Renderer._createObjectPipeline` (the `_handleObjectFunction` of `compileAsync`), spelled out. */
++type CreateObjectPipeline = (
++  object: Object3D, material: Material, scene: Scene, camera: Camera, lightsNode: unknown, group: unknown, clippingContext: unknown, passId: unknown,
++) => void;
++const createObjectPipeline = (ThreeRenderer.prototype as unknown as { _createObjectPipeline?: CreateObjectPipeline })._createObjectPipeline;
+ 
+ /** What `ZoneSystem.prepare` takes from the renderer (Handover II: the sliced build's controls). */
+ interface PrepareOptions { readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats }
+@@ -575,6 +595,12 @@ class RendererHost implements Renderer, HostContext {
+   private readonly compileProjection = new Matrix4();
+   /** Last pre-compile per phase: render objects compiled and wall ms (sandbox / harness). */
+   readonly compileStats: { boot: CompileStat | null; zone: CompileStat | null; background: CompileStat | null } = { boot: null, zone: null, background: null };
++  /** Wave 2: background compiles yield to frames (`compileYield.ts`). */
++  private readonly slicer = new FrameSlicer();
++  /** Wave 2: shadow-pass variants compiled ahead — units compiled, stand-ins made / released (sandbox / harness). */
++  readonly shadowCompileStats = { units: 0, standIns: 0, released: 0 };
++  /** Wave 2: persistent objects (the arena) whose shadow-pass variants were compiled (once: their stand-ins stay with them). */
++  private readonly shadowCompiled = new WeakSet<Object3D>();
+   private readonly lightCounts: LightCountsOut = { shadow: 0, nonShadow: 0 };
+   private effectsFlags: EffectsFlags;
+   private passes: PassSwitches = ALL_PASSES_ON;
+@@ -749,15 +775,25 @@ class RendererHost implements Renderer, HostContext {
+     const gpu = this.renderer as WebGPURenderer & { compileAsync?: unknown };
+     if (!this.precompileEnabled || this.disposed || this.deviceLost !== null || objects.length === 0 || typeof gpu.compileAsync !== 'function') return;
+     const run: CompileRun = { cancelled: false };
++    const endSlice = this.slicer.beginSliced();   // wave 2: in play (a battle's start): frame-sliced
+     try {
+       this.beginCompileHold();
+       try {
+-        for (const object of objects) if (!this.disposed) await this.compileUnit({ object, owned: false }, run);
++        for (const object of objects) {
++          if (this.disposed) break;
++          const item: CompileItem = { object, owned: false };
++          await this.compileUnit(item, run);
++          // wave 2: and its shadow-pass variants (a keeper card casts into the actor map); the stand-ins go with the
++          // keeper's material
++          if (!this.disposed) await this.compileShadowUnit(item, run, null);
++        }
+       } finally {
+         this.endCompileHold();
+       }
+     } catch {
+       // a failed pre-compile leaves the build to the first frame that draws it, as before
++    } finally {
++      endSlice();
+     }
+   }
+ 
+@@ -774,6 +810,56 @@ class RendererHost implements Renderer, HostContext {
+     gpu.setMRT(pass.getMRT() as Parameters<WebGPURenderer['setMRT']>[0]);
+     VELOCITY.setProjectionMatrix(hold.velocityProjection);                                     // 4.
+     this.compileHold = hold;
++    this.compileMode = 'scene';
++  }
++
++  // ---- wave 2: the compile mode (scene pass / shadow pass) ------------------------------------------------------
++
++  /**
++   * The node builds of a compile read the renderer's target + MRT while they run (H4 fact 2), frames after its
++   * prologue: scene-pass units need the scene pass's (4 attachments, velocity), shadow-pass units a shadow map's with no
++   * MRT (three's shadow render resets it), so the two never have builds in flight together. A unit enters its mode
++   * before its prologue and leaves it once its compile resolved; a unit of the other mode waits until the running ones
++   * left (and, once one waits, no new unit of the running mode starts), then the renderer state switches.
++   */
++  private compileMode: CompileMode = 'scene';
++  private modeUsers = 0;
++  private readonly modeWaiters: { readonly mode: CompileMode; readonly go: () => void }[] = [];
++
++  private async enterMode(mode: CompileMode): Promise<void> {
++    if (this.modeUsers === 0 && this.modeWaiters.length === 0) { this.applyMode(mode); this.modeUsers = 1; return; }
++    if (this.compileMode === mode && this.modeWaiters.length === 0) { this.modeUsers++; return; }
++    await new Promise<void>((go) => { this.modeWaiters.push({ mode, go }); });
++  }
++
++  private leaveMode(): void {
++    if (--this.modeUsers > 0 || this.modeWaiters.length === 0) return;
++    const mode = this.modeWaiters[0]!.mode;
++    this.applyMode(mode);
++    for (let i = 0; i < this.modeWaiters.length;) {
++      const w = this.modeWaiters[i]!;
++      if (w.mode !== mode) { i++; continue; }
++      this.modeWaiters.splice(i, 1);
++      this.modeUsers++;
++      w.go();
++    }
++  }
++
++  /** Puts the renderer state of `mode` on the renderer (only under a compile hold: frames swap it out and back). */
++  private applyMode(mode: CompileMode): void {
++    if (this.compileHold === null || this.compileMode === mode) { this.compileMode = mode; return; }
++    this.compileMode = mode;
++    const gpu = this.renderer;
++    if (mode === 'scene') {
++      const pass = this.post.nodes.scenePass as unknown as { renderTarget: RenderTarget; getMRT(): unknown };
++      gpu.setRenderTarget(pass.renderTarget);
++      gpu.setMRT(pass.getMRT() as Parameters<WebGPURenderer['setMRT']>[0]);
++    } else {
++      // every shadow map has the same formats (R8 colour, 16-bit depth): the static one stands for both
++      const t = this.lighting.sunShadow.maps[0].compileTarget(0);
++      gpu.setRenderTarget(t?.renderTarget ?? null);
++      gpu.setMRT(null);
++    }
+   }
+ 
+   private endCompileHold(): void {
+@@ -803,15 +889,22 @@ class RendererHost implements Renderer, HostContext {
+       this.onCompileProgress?.({ phase, zone, loaded: done, total: items.length, done: fin, ms });
+     };
+     report(false);
++    // wave 2: a background queue's node builds run in the windows after frames, a foreground one (a loading screen) at full speed
++    const endSlice = background ? this.slicer.beginSliced() : this.slicer.beginFast();
+     this.beginCompileHold();
+     try {
+       const worker = async (): Promise<void> => {
+         while (!run.cancelled && next < items.length) {
+           const item = items[next++]!;
+           if (item.owned && !this.isGated(item.object)) { done++; continue; }   // compiled by another run meanwhile
+-          if (background && run.urgent !== true) await backgroundSlot();
++          if (background && run.urgent !== true) await (this.slicer.slot() ?? backgroundSlot());
+           if (run.cancelled) break;
+           objects += await this.compileUnit(item, run);
++          // wave 2: its shadow-pass variants too, before the unit is ungated (an ungated unit casts in the next static render)
++          if (!run.cancelled && this.wantsShadow(item)) {
++            if (!item.owned) this.shadowCompiled.add(item.object);
++            await this.compileShadowUnit(item, run, this.standInOwner(item, run));
++          }
+           if (!run.cancelled) this.ungate(item.object);
+           done++;
+           report(false);
+@@ -822,6 +915,7 @@ class RendererHost implements Renderer, HostContext {
+       await Promise.all(jobs);
+     } finally {
+       this.endCompileHold();
++      endSlice();
+     }
+     report(true);
+   }
+@@ -834,7 +928,15 @@ class RendererHost implements Renderer, HostContext {
+    * Returns the render objects compiled.
+    */
+   private async compileUnit(item: CompileItem, run: CompileRun): Promise<number> {
+-    type Compile = (scene: Object3D, camera: Camera, targetScene?: Scene | null, onProgress?: ((e: { loaded: number; total: number }) => void) | null) => Promise<void>;
++    await this.enterMode('scene');
++    try {
++      return await this.compileScenePass(item, run);
++    } finally {
++      this.leaveMode();
++    }
++  }
++
++  private async compileScenePass(item: CompileItem, run: CompileRun): Promise<number> {
+     const gpu = this.renderer as WebGPURenderer & { compileAsync: Compile; _renderContexts?: { get(rt: RenderTarget | null, mrt: unknown, depth?: number): unknown } };
+     const o = item.object;
+     const touched: Object3D[] = []; const state: number[] = [];
+@@ -865,6 +967,154 @@ class RendererHost implements Renderer, HostContext {
+     return total;
+   }
+ 
++  /**
++   * Wave 2 (render IMPLEMENTATION-NOTES "Shadow variants compiled ahead"): the shadow-pass variants of one unit — each of
++   * its casters × the override three draws it with × the shadow map's render context — compiled the way three's shadow
++   * render would draw them, before the unit is ungated, so its first cast into a map (the zone's first frame, a LOD
++   * level or chunk first casting while walking, a dressed arena) finds its node build and pipeline cached. One
++   * `compileAsync` per map the unit casts into, in the shadow compile mode. Returns the stand-ins made.
++   */
++  private async compileShadowUnit(item: CompileItem, run: CompileRun, owner: (() => void)[] | null): Promise<number> {
++    const gpu = this.renderer as WebGPURenderer & { compileAsync?: unknown };
++    if (typeof gpu.compileAsync !== 'function' || createObjectPipeline === undefined || gpu.shadowMap?.enabled !== true) return 0;
++    const vsm = gpu.shadowMap.type === VSMShadowMap;
++    let made = 0;
++    for (const map of this.lighting.sunShadow.maps) {
++      let casts = false;
++      item.object.traverse((x) => { if (!casts && isDrawable(x) && map.castsFrom(x, vsm)) casts = true; });
++      if (!casts || run.cancelled) continue;
++      const t = map.compileTarget((this.post.sceneCallDepth ?? SCENE_PASS_CALL_DEPTH) + 1);
++      if (t === null) continue;
++      await this.enterMode('shadow');
++      try {
++        if (!run.cancelled) made += await this.compileShadowPass(item, t, vsm, run, owner);
++      } finally {
++        this.leaveMode();
++      }
++    }
++    this.shadowCompileStats.units++;
++    return made;
++  }
++
++  /**
++   * One map's shadow pass of one unit. The prologue (synchronous inside `compileAsync`, all of it restored before this
++   * returns to the event loop) sets up what `ShadowNode.updateShadow` / `renderShadow` set for three's shadow render:
++   * the map's camera (layers: the scene camera's for the static map, as three copies them; the actor map's own) plus
++   * the gate layer, the map's render target with no MRT, no scene background, the render context at the depth three
++   * renders this map's pass at, and an override in `scene.overrideMaterial` — a compile-only twin of three's, so the
++   * real overrides are never touched. `compileAsync` sends every object through three's own `Renderer.renderObject`,
++   * which copies the caster's state onto that override and hands it to `_createObjectPipeline`; there, for the casters
++   * the map draws (`MapShadowNode.castsFrom`), the override is swapped for a frozen copy of its state at that moment
++   * (`freezeShadowOverride`): the work item three queues keeps the per-caster state, whatever frames do meanwhile, and
++   * its key is the real draw's. The stand-in render object then holds the build (and the pipeline) until its zone is
++   * disposed or its caster's material is (`trackStandIn`). Every unit object is visible and un-culled for the prologue
++   * (every LOD level, every far tier compiles), LODs inside the unit keep their level (the static pass holds them).
++   */
++  private async compileShadowPass(item: CompileItem, t: ShadowCompileTarget, vsm: boolean, run: CompileRun, owner: (() => void)[] | null): Promise<number> {
++    const gpu = this.renderer as WebGPURenderer & {
++      compileAsync: Compile; _renderContexts?: { get(rt: RenderTarget | null, mrt: unknown, depth?: number): unknown };
++      _createObjectPipeline?: CreateObjectPipeline; _currentSourceMaterial?: Material | null;
++    };
++    const scene = this.scene as Scene & { backgroundNode: unknown };
++    const o = item.object;
++    const touched: Object3D[] = []; const state: number[] = []; const lods: LOD[] = [];
++    o.traverse((x) => {
++      touched.push(x); state.push((x.visible ? 1 : 0) | (x.frustumCulled ? 2 : 0)); x.visible = true; x.frustumCulled = false; this.runOf.set(x, run);
++      const l = x as LOD;
++      if (l.isLOD === true && l.autoUpdate) { l.autoUpdate = false; lods.push(l); }
++    });
++    const cam = t.camera;
++    const mask = cam.layers.mask;
++    const contexts = gpu._renderContexts;
++    const getContext = contexts?.get;
++    const prev = { override: scene.overrideMaterial, background: scene.background, backgroundNode: scene.backgroundNode, target: gpu.getRenderTarget(), mrt: gpu.getMRT() };
++    const base = createObjectPipeline!;
++    const map = t.map;
++    let made = 0;
++    let job: Promise<void>;
++    try {
++      if (contexts && getContext) contexts.get = (rt, mrt, d) => getContext.call(contexts, rt, mrt, d ?? t.depth);
++      cam.layers.mask = (map.isStatic ? this.camera3.layers.mask : mask) | (1 << LAYERS.compileGate);
++      scene.overrideMaterial = t.override;
++      scene.background = null;
++      scene.backgroundNode = null;
++      gpu.setRenderTarget(t.renderTarget);
++      gpu.setMRT(null);
++      gpu._createObjectPipeline = (object, material, sc, camera, lightsNode, group, clippingContext, passId) => {
++        if (!map.castsFrom(object, vsm)) return;
++        let m = material;
++        if (material === t.override) {
++          const frozen = freezeShadowOverride(material);
++          if (frozen === null) return;
++          m = frozen;
++          made++;
++          this.trackStandIn(frozen, gpu._currentSourceMaterial ?? null, owner);
++        }
++        base.call(gpu, object, m, sc, camera, lightsNode, group, clippingContext, passId);
++      };
++      job = gpu.compileAsync(o, cam, this.scene);
++    } finally {
++      delete gpu._createObjectPipeline;
++      if (contexts && getContext) contexts.get = getContext;
++      cam.layers.mask = mask;
++      scene.overrideMaterial = prev.override;
++      scene.background = prev.background;
++      scene.backgroundNode = prev.backgroundNode;
++      gpu.setRenderTarget(prev.target);
++      gpu.setMRT(prev.mrt);
++      touched.forEach((x, i) => { x.visible = (state[i]! & 1) !== 0; x.frustumCulled = (state[i]! & 2) !== 0; });
++      for (const l of lods) l.autoUpdate = true;
++    }
++    try {
++      await job;
++    } catch (e) {
++      if (e !== COMPILE_ABORT) throw e;
++    }
++    if (run.cancelled && item.owned) for (const x of touched) if (isDrawable(x)) x.dispatchEvent({ type: 'dispose' } as never);
++    return made;
++  }
++
++  /**
++   * A stand-in lives until its owner (the zone's compile run) is released or its caster's material is disposed (its
++   * render object also goes with its object or geometry, as every render object does). Releasing disposes the frozen
++   * material, which disposes the stand-in render object: the build and pipeline then go with their last user.
++   */
++  private trackStandIn(frozen: Material, source: Material | null, owner: (() => void)[] | null): void {
++    this.shadowCompileStats.standIns++;
++    let live = true;
++    const onSource = (): void => { release(); };
++    const release = (): void => {
++      if (!live) return;
++      live = false;
++      source?.removeEventListener('dispose', onSource);
++      frozen.dispose();
++      this.shadowCompileStats.released++;
++    };
++    source?.addEventListener('dispose', onSource);
++    owner?.push(release);
++  }
++
++  /** Releases a compile run's shadow-pass stand-ins (its zone is disposed or dropped). */
++  private releaseStandIns(run: CompileRun): void {
++    const list = run.standIns;
++    if (list === undefined) return;
++    run.standIns = [];
++    for (const r of list) r();
++  }
++
++  /** Whether a compile unit gets its shadow-pass variants compiled: a zone unit, or a persistent object the first time. */
++  private wantsShadow(item: CompileItem): boolean {
++    if (item.owned) return true;
++    return this.persistent.includes(item.object) && !this.shadowCompiled.has(item.object);
++  }
++
++  /** The stand-in owner of a unit: its zone's run (released with the zone), none for persistent objects (they stay). */
++  private standInOwner(item: CompileItem, run: CompileRun): (() => void)[] | null {
++    if (!item.owned) return null;
++    if (run.standIns === undefined) run.standIns = [];
++    return run.standIns;
++  }
++
+   /** Zone meshes not compiled yet → the gate layer only (the scene camera skips them); `ungate` restores (T4). */
+   private readonly gated = new Map<Object3D, number>();
+ 
+@@ -1036,6 +1286,7 @@ class RendererHost implements Renderer, HostContext {
+       const mine: Object3D[] = [];
+       root.traverse((o) => { if (this.gated.has(o)) mine.push(o); });
+       if (!this.disposed) this.holdPipelines();   // Handover II: released after the next zone's phase 1
++      this.releaseStandIns(run);                   // wave 2: its shadow-pass stand-ins (their pipelines are held too)
+       dispose();
+       for (const o of mine) this.gated.delete(o);
+       if (this.heldPipelines !== null) setTimeout(() => { if (!this.loading) this.releaseHeldPipelines(); }, 0);
+@@ -1179,6 +1430,7 @@ class RendererHost implements Renderer, HostContext {
+       if (z === null) return;
+       const mine: Object3D[] = [];
+       z.handle.group.traverse((o) => { if (this.gated.has(o)) mine.push(o); });
++      this.releaseStandIns(p.run);
+       z.drop();
+       for (const o of mine) this.gated.delete(o);
+     });
+@@ -1407,7 +1659,7 @@ class RendererHost implements Renderer, HostContext {
+   frame(dtMs: number): void {
+     if (this.disposed || this.deviceLost !== null) return;
+     const hold = this.compileHold;
+-    if (hold === null) { this.frameSteps(dtMs); return; }
++    if (hold === null) { this.frameSteps(dtMs); this.slicer.frameEnded(); return; }
+     // a pre-compile is running with the scene pass's target + MRT set on the renderer (H4): render this frame with
+     // the state it had before, then put the compile's back (the frame is synchronous, the compile never sees it)
+     const gpu = this.renderer;
+@@ -1417,6 +1669,7 @@ class RendererHost implements Renderer, HostContext {
+       gpu.setRenderTarget(target); gpu.setMRT(mrt);
+       (velocity as unknown as { setProjectionMatrix(m: Matrix4 | null): void }).setProjectionMatrix(hold.velocityProjection);   // TRAA reset it
+     }
++    this.slicer.frameEnded();
+   }
+ 
+   private frameSteps(dtMs: number): void {
+@@ -1509,6 +1762,7 @@ class RendererHost implements Renderer, HostContext {
+     if (this.zone !== null) this.zone.dispose();
+     this.zone = null;
+     this.releaseHeldPipelines();
++    this.slicer.dispose();
+     for (const h of this.hooks) h.dispose?.();
+     this.post.dispose();
+     this.day.dispose();              // PMREM generator + its target, sky meshes
+diff --git a/packages/render/test/shadow-compile.test.ts b/packages/render/test/shadow-compile.test.ts
+new file mode 100644
+index 00000000..ee811c6a
+--- /dev/null
++++ b/packages/render/test/shadow-compile.test.ts
+@@ -0,0 +1,176 @@
++/**
++ * Shadow variants compiled ahead (smoothness round, wave 2; render IMPLEMENTATION-NOTES "Shadow variants compiled
++ * ahead"). The renderer compiles each unit's shadow-pass variants through three's own `Renderer.renderObject`, with a
++ * compile-only override in `scene.overrideMaterial`, and swaps that override — in the per-caster state three just gave
++ * it — for a frozen copy (`freezeShadowOverride`) before three queues the work item. The stand-in only helps when its
++ * render object's key is the one the real shadow draw computes (then three finds the node build and the pipeline in its
++ * caches); held here against three's own `RenderObject` key methods, caster by caster, pass by pass, for both maps.
++ */
++import { describe, expect, it } from 'vitest';
++import { DirectionalLight, DoubleSide, Mesh, MeshStandardNodeMaterial, NodeMaterial, PlaneGeometry, Renderer, Scene } from 'three/webgpu';
++import type { Material, Object3D } from 'three/webgpu';
++import { float, positionLocal, uv, vec4 } from 'three/tsl';
++import { MapShadowNode, SunShadowNode, freezeShadowOverride } from '../src/lighting/sunShadow.js';
++
++type KeyMethods = { getMaterialCacheKey(this: unknown): number; getDynamicCacheKey(this: unknown): number };
++/** three's own `RenderObject` (not exported from `three/webgpu`): the reference for the key methods. */
++async function threeRenderObject(): Promise<{ prototype: KeyMethods }> {
++  const spec: string = 'three/src/renderers/common/RenderObject.js';
++  return (await import(/* @vite-ignore */ spec)).default;
++}
++
++/** three's key of a render object for `object` drawn with `material` (both key halves; geometry and context fixed). */
++function roKey(RO: { prototype: KeyMethods }, object: Object3D, material: Material): string {
++  const ro = {
++    object, material, renderer: { backend: { isWebGPUBackend: true }, contextNode: { id: 7, version: 0 } },
++    clippingContextCacheKey: '', getGeometryCacheKey: () => 'g', context: { id: 1 }, camera: {}, scene: null, lightsNode: null,
++    _nodes: { getCacheKey: () => { throw new Error('a shadow-pass material never reads the lights key'); } },
++  };
++  return `${RO.prototype.getMaterialCacheKey.call(ro)}:${RO.prototype.getDynamicCacheKey.call(ro)}`;
++}
++
++/** Casters as the maps see them: solids, alpha-tested cards, two-sided, wind (positionNode), transparent, a double pass. */
++function casters(): Mesh[] {
++  const geo = new PlaneGeometry(1, 1);
++  const solid = new MeshStandardNodeMaterial();
++  solid.maskShadowNode = float(1).greaterThan(0);                 // the library's solids carry a constant mask
++  const solidTwoSided = new MeshStandardNodeMaterial(); solidTwoSided.side = DoubleSide;
++  const card = new MeshStandardNodeMaterial();
++  const a = vec4(1, 1, 1, uv().x);
++  card.colorNode = a; card.alphaTest = 0.5; card.maskShadowNode = a.a.greaterThan(0.5); card.side = DoubleSide; card.shadowSide = DoubleSide;
++  const windy = new MeshStandardNodeMaterial();
++  windy.alphaTest = 0.5; windy.colorNode = vec4(0.2, 0.6, 0.2, 1); windy.positionNode = positionLocal.add(float(0.1));
++  const overlay = new MeshStandardNodeMaterial(); overlay.alphaTest = 0.004; overlay.transparent = true;
++  const glass = new MeshStandardNodeMaterial(); glass.transparent = true; glass.side = DoubleSide;   // three draws it in two passes
++  const mats = [solid, card, solidTwoSided, windy, solid, overlay, glass, card, solid];
++  return mats.map((m, i) => {
++    const o = new Mesh(geo, m);
++    o.castShadow = true; o.receiveShadow = i % 2 === 0; o.name = `caster${i}`;
++    return o;
++  });
++}
++
++interface Fake {
++  readonly renderer: { getRenderObjectFunction(): unknown; setRenderObjectFunction(f: unknown): void; render(scene: Scene & { casters?: Mesh[] }): void };
++  readonly renderObject: (...a: unknown[]) => void;
++}
++
++/** A stand-in for the WebGPU renderer around three's real `Renderer.renderObject` / `_getShadowNodes`. */
++function fakeRenderer(onHandle: (object: Mesh, material: Material, passId: unknown) => void, shadowNodes: WeakMap<object, unknown>): Fake {
++  const proto = Renderer.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
++  let fn: ((...a: unknown[]) => void) | null = null;
++  const three = {
++    _currentSourceMaterial: null,
++    _cacheShadowNodes: shadowNodes,
++    shadowMap: { type: 1, transmitted: false },
++    _getShadowNodes: proto._getShadowNodes!,
++    _handleObjectFunction: (object: Mesh, material: Material, _s: unknown, _c: unknown, _l: unknown, _g: unknown, _cc: unknown, passId: unknown) => onHandle(object, material, passId),
++  };
++  const renderObject = (...a: unknown[]): void => { proto.renderObject!.apply(three, a); };
++  return {
++    renderObject,
++    renderer: {
++      getRenderObjectFunction: () => fn,
++      setRenderObjectFunction: (f: unknown) => { fn = f as typeof fn; },
++      render(scene) { for (const o of scene.casters ?? []) (fn ?? renderObject)(o, scene, null, o.geometry, o.material, null, null, null, null); },
++    },
++  };
++}
++
++describe('shadow-pass stand-ins (freezeShadowOverride)', () => {
++  it('copies three\'s override exactly: same class, same own keys in the same order, same values', () => {
++    const node = new SunShadowNode(new DirectionalLight());
++    const base = (node.maps[1] as unknown as { getShadowMaterial(): NodeMaterial }).getShadowMaterial();
++    // as three leaves it after a draw: the per-draw properties appended in `renderObject`'s order
++    const caster = new MeshStandardNodeMaterial(); caster.alphaTest = 0.5; caster.side = DoubleSide;
++    const live = base as unknown as Record<string, unknown>;
++    base.alphaTest = caster.alphaTest; live.alphaMap = null; live.displacementMap = null; live.displacementScale = 1; live.displacementBias = 0;
++    base.transparent = false; base.side = DoubleSide;
++    const frozen = freezeShadowOverride(base)!;
++    expect(frozen).toBeInstanceOf(NodeMaterial);
++    expect(Object.getPrototypeOf(frozen)).toBe(NodeMaterial.prototype);
++    expect(Object.keys(frozen)).toEqual(Object.keys(base));
++    for (const k of Object.keys(base)) {
++      if (k === 'uuid' || k === 'version' || k === 'userData' || k === '_listeners') continue;
++      expect((frozen as unknown as Record<string, unknown>)[k], k).toBe(live[k]);
++    }
++    expect(frozen.alphaTest).toBe(0.5);
++    expect(frozen.colorNode).toBe(base.colorNode);
++    expect(frozen.customProgramCacheKey()).toBe(base.customProgramCacheKey());
++    expect(freezeShadowOverride(new MeshStandardNodeMaterial())).toBeNull();   // only three's plain NodeMaterial override
++    node.dispose();
++  });
++
++  it('every caster\'s stand-in has the key of its real shadow draw (both maps, every pass)', async () => {
++    const RO = await threeRenderObject();
++    const node = new SunShadowNode(new DirectionalLight());
++    for (const map of node.maps) {
++      (map as unknown as { shadowMap: unknown }).shadowMap = { setSize: () => undefined, dispose: () => undefined, texture: {} };
++      const base = (map as unknown as { getShadowMaterial(): NodeMaterial }).getShadowMaterial();
++      const list = casters();
++      const shadowNodes = new WeakMap<object, unknown>();           // the renderer's one per-material shadow-node cache
++      // the real pass: three's override (and the map's alpha twin) through the map's own renderShadow, twice
++      const real = new Map<string, string>();
++      const fake = fakeRenderer((o, m, passId) => real.set(`${o.name}/${String(passId)}`, roKey(RO, o, m)), shadowNodes);
++      const scene = new Scene() as Scene & { casters?: Mesh[] };
++      scene.casters = list;
++      const shadowFn = (object: Mesh, ...rest: unknown[]): void => { if (object.castShadow) fake.renderObject(object, ...rest); };
++      for (let f = 0; f < 2; f++) {
++        scene.overrideMaterial = base;
++        fake.renderer.setRenderObjectFunction(shadowFn);
++        map.renderShadow({ renderer: fake.renderer, scene, camera: null } as never);
++      }
++      // the compile: the compile-only override in the scene, each caster through three's renderObject, frozen at hand-off
++      const t = map.compileTarget(4)!;
++      expect(t.override).not.toBe(base);
++      const frozen = new Map<string, string>();
++      const compile = fakeRenderer((o, m, passId) => {
++        expect(m).toBe(t.override);
++        const f = freezeShadowOverride(m)!;
++        frozen.set(`${o.name}/${String(passId)}`, roKey(RO, o, f));
++      }, shadowNodes);
++      const cs = new Scene();
++      cs.overrideMaterial = t.override;
++      for (const o of list) compile.renderObject(o, cs, null, o.geometry, o.material, null, null, null, null);
++      expect([...frozen.keys()].sort()).toEqual([...real.keys()].sort());
++      expect(frozen.size).toBe(list.length + 1);                      // the transparent two-sided caster: a back and a front pass
++      for (const [k, v] of real) expect(frozen.get(k), k).toBe(v);
++      // a different caster state gives a different key (the comparison above is not vacuous)
++      expect(new Set(real.values()).size).toBeGreaterThan(3);
++    }
++    node.dispose();
++  });
++
++  it('castsFrom: three\'s castShadow test, and the static map leaves the dynamic layer to the actor map', () => {
++    const node = new SunShadowNode(new DirectionalLight());
++    const [stat, actor] = node.maps as readonly [MapShadowNode, MapShadowNode];
++    expect(stat.isStatic).toBe(true);
++    expect(actor.isStatic).toBe(false);
++    const m = new Mesh(new PlaneGeometry(1, 1), new MeshStandardNodeMaterial());
++    expect(stat.castsFrom(m, false)).toBe(false);
++    m.receiveShadow = true;
++    expect(stat.castsFrom(m, false)).toBe(false);
++    expect(stat.castsFrom(m, true)).toBe(true);                       // VSM: receivers render into the map too
++    m.castShadow = true;
++    expect(stat.castsFrom(m, false)).toBe(true);
++    expect(actor.castsFrom(m, false)).toBe(true);
++    m.layers.enable(25);                                              // LAYERS.dynamicShadow
++    expect(stat.castsFrom(m, false)).toBe(false);
++    expect(actor.castsFrom(m, false)).toBe(true);
++    expect(stat.compileTarget(3)).toBeNull();                         // no render target before three set the map up
++    node.dispose();
++  });
++
++  it('the compile override is released with its map', () => {
++    const node = new SunShadowNode(new DirectionalLight());
++    const map = node.maps[0];
++    (map as unknown as { shadowMap: unknown }).shadowMap = { setSize: () => undefined, dispose: () => undefined, texture: {} };
++    const t = map.compileTarget(4)!;
++    expect(t.depth).toBe(4);
++    expect(map.compileTarget(9)!.override).toBe(t.override);          // one per map
++    let disposed = 0;
++    t.override.addEventListener('dispose', () => { disposed++; });
++    node.dispose();
++    expect(disposed).toBe(1);
++  });
++});

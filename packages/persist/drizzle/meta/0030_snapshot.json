@@ -1,5 +1,5 @@
 {
-  "id": "f582a609-55f6-4a08-8cd7-a0f766eb3d1e",
+  "id": "2cc061cd-c5cf-4f5c-8973-0e5b002c5602",
   "prevId": "7309e79a-b8f3-4714-8f2d-94e8727b54fc",
   "version": "7",
   "dialect": "postgresql",
@@ -1592,6 +1592,300 @@
         "daily_results_turns_ck": {
           "name": "daily_results_turns_ck",
           "value": "\"daily_results\".\"turns\" is null or \"daily_results\".\"turns\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dreamrift_members": {
+      "name": "dreamrift_members",
+      "schema": "",
+      "columns": {
+        "run_id": {
+          "name": "run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(40)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seat": {
+          "name": "seat",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day_key": {
+          "name": "day_key",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "dreamrift_members_player_idx": {
+          "name": "dreamrift_members_player_idx",
+          "columns": [
+            {
+              "expression": "player_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dreamrift_members_run_id_dreamrift_runs_id_fk": {
+          "name": "dreamrift_members_run_id_dreamrift_runs_id_fk",
+          "tableFrom": "dreamrift_members",
+          "tableTo": "dreamrift_runs",
+          "columnsFrom": [
+            "run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dreamrift_members_player_id_players_id_fk": {
+          "name": "dreamrift_members_player_id_players_id_fk",
+          "tableFrom": "dreamrift_members",
+          "tableTo": "players",
+          "columnsFrom": [
+            "player_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dreamrift_members_pk": {
+          "name": "dreamrift_members_pk",
+          "columns": [
+            "run_id",
+            "player_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.dreamrift_rewards": {
+      "name": "dreamrift_rewards",
+      "schema": "",
+      "columns": {
+        "player_id": {
+          "name": "player_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day_key": {
+          "name": "day_key",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "depth": {
+          "name": "depth",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "granted_at": {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dreamrift_rewards_player_id_players_id_fk": {
+          "name": "dreamrift_rewards_player_id_players_id_fk",
+          "tableFrom": "dreamrift_rewards",
+          "tableTo": "players",
+          "columnsFrom": [
+            "player_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "dreamrift_rewards_pk": {
+          "name": "dreamrift_rewards_pk",
+          "columns": [
+            "player_id",
+            "day_key",
+            "depth"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dreamrift_rewards_depth_ck": {
+          "name": "dreamrift_rewards_depth_ck",
+          "value": "\"dreamrift_rewards\".\"depth\" between 1 and 4"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dreamrift_runs": {
+      "name": "dreamrift_runs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "day_key": {
+          "name": "day_key",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "leader_id": {
+          "name": "leader_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "crew_size": {
+          "name": "crew_size",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "depth": {
+          "name": "depth",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cleared": {
+          "name": "cleared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "time_ms": {
+          "name": "time_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "varchar(12)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "dreamrift_runs_day_idx": {
+          "name": "dreamrift_runs_day_idx",
+          "columns": [
+            {
+              "expression": "day_key",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "depth",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "time_ms",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "dreamrift_runs_leader_id_players_id_fk": {
+          "name": "dreamrift_runs_leader_id_players_id_fk",
+          "tableFrom": "dreamrift_runs",
+          "tableTo": "players",
+          "columnsFrom": [
+            "leader_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "dreamrift_runs_depth_ck": {
+          "name": "dreamrift_runs_depth_ck",
+          "value": "\"dreamrift_runs\".\"depth\" between 0 and 4"
+        },
+        "dreamrift_runs_crew_ck": {
+          "name": "dreamrift_runs_crew_ck",
+          "value": "\"dreamrift_runs\".\"crew_size\" between 1 and 4"
+        },
+        "dreamrift_runs_time_ck": {
+          "name": "dreamrift_runs_time_ck",
+          "value": "\"dreamrift_runs\".\"time_ms\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -3891,87 +4185,6 @@
           "value": "\"player_streaks\".\"best\" >= \"player_streaks\".\"current\""
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.tower_runs": {
-      "name": "tower_runs",
-      "schema": "",
-      "columns": {
-        "player_id": {
-          "name": "player_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "run_id": {
-          "name": "run_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "zone_id": {
-          "name": "zone_id",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "picks": {
-          "name": "picks",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "tower_runs_updated_idx": {
-          "name": "tower_runs_updated_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "tower_runs_player_id_players_id_fk": {
-          "name": "tower_runs_player_id_players_id_fk",
-          "tableFrom": "tower_runs",
-          "tableTo": "players",
-          "columnsFrom": [
-            "player_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.run_splits": {

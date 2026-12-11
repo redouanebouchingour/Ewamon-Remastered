@@ -24,7 +24,7 @@ export const playerStreaks = pgTable(
 );
 
 /**
- * The battle tower run in progress (migration 0030, HANDOFF item 6): one row per player while a run lives, so a server
+ * The battle tower run in progress (migration 0032, HANDOFF item 6): one row per player while a run lives, so a server
  * restart, a reconnect or another process does not lose it. Its wins are `player_streaks.current`; the row holds what
  * the streak cannot: the run id (the foes' seed), the three picks and the zone. `updated_at` moves on every start, win
  * and resume; a row idle past the server's limit is ended on the next look (towerSession `TOWER_RUN_IDLE_MS`).

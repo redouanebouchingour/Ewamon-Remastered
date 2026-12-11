@@ -28,9 +28,11 @@ export interface RemotePresence {
   readonly tower?: true;
   /** a zone crossing is in flight (busy for the arena) */
   readonly crossing?: true;
+  /** the Dreamrift: `roomId` is a `dreamrift` room (the player is outside the world) */
+  readonly dream?: true;
 }
 
-function remoteOf(e: { readonly roomId: string; readonly zoneId: ZoneId; readonly shard: number; readonly battleId: string | null; readonly tradeId: string | null; readonly arena?: unknown; readonly tower?: unknown; readonly crossing?: unknown }): RemotePresence {
+function remoteOf(e: { readonly roomId: string; readonly zoneId: ZoneId; readonly shard: number; readonly battleId: string | null; readonly tradeId: string | null; readonly arena?: unknown; readonly tower?: unknown; readonly crossing?: unknown; readonly dream?: unknown }): RemotePresence {
   return {
     roomId: e.roomId,
     zoneId: e.zoneId,
@@ -40,6 +42,7 @@ function remoteOf(e: { readonly roomId: string; readonly zoneId: ZoneId; readonl
     ...(e.arena === true ? { arena: true as const } : {}),
     ...(e.tower === true ? { tower: true as const } : {}),
     ...(e.crossing === true ? { crossing: true as const } : {}),
+    ...(e.dream === true ? { dream: true as const } : {}),
   };
 }
 

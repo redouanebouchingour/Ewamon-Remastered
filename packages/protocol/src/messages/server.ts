@@ -27,6 +27,8 @@ import {
 import type { SeatReservation } from './common';
 import { ArenaInviteMsg, ArenaInviteResultMsg, ArenaStateMsg, ArenaStatusMsg } from '../arena';
 import type { ArenaServerMessage } from '../arena';
+import { DreamStateMsg } from '../dreamrift';
+import type { DreamServerMessage } from '../dreamrift';
 import { RivalMsg } from '../rival';
 import { BattleWatchMsg } from '../watch';
 import type { BattleWatchServerMessage } from '../watch';
@@ -286,6 +288,8 @@ export type ServerMessage =
     }
   /** arena PvP (../arena.ts): the queue state, a friend's invite, the invite's fate, the arena room's phase */
   | ArenaServerMessage
+  /** the Dreamrift (../dreamrift.ts): the run's full snapshot, to every member on every change */
+  | DreamServerMessage
   | { readonly type: 'error'; readonly code: ServerErrorCode; readonly detail: string | null };
 
 /** Followers: one ghost trainer a Psychic lead senses (`fieldPower` power 'sense'). */
@@ -333,6 +337,7 @@ export const SERVER_MESSAGE_TYPES = [
   'arenaInviteResult',
   'arenaState',
   'battleWatch',
+  'dreamState',
 ] as const satisfies readonly ServerMessageType[];
 
 // ---- zod (client-side validation) -------------------------------------------------------------------------
@@ -587,6 +592,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   ArenaInviteResultMsg,
   ArenaStateMsg,
   BattleWatchMsg,
+  DreamStateMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -621,6 +627,7 @@ export const SERVER_MESSAGES = {
   arenaInviteResult: ArenaInviteResultMsg,
   arenaState: ArenaStateMsg,
   battleWatch: BattleWatchMsg,
+  dreamState: DreamStateMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
 export type ServerMessageParse =

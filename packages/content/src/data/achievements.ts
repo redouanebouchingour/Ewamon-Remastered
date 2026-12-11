@@ -1,5 +1,5 @@
 /**
- * Phase D5 — achievements: 30 milestones modelled as `QuestDef { kind: 'achievement', giver: null, requires: [] }`.
+ * Phase D5 — achievements: 30 milestones (33 with the Original Party and the Dreamrift's two) modelled as `QuestDef { kind: 'achievement', giver: null, requires: [] }`.
  * They ride `QUESTS` (appended last), so the server's one quest code path auto-progresses them and
  * `POST /quests/claim` pays them. No tier requires the previous one: every tier counts from the first event, and
  * the absolute kinds (`dexCaught`, `loginStreak`) also catch up with progress made before they existed.
@@ -92,6 +92,9 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   ach('ach_streak_7', 'A Week of Mornings', 'Log in seven days in a row.', 1, one('streak', 'Reach a 7-day streak', { kind: 'loginStreak', days: 7 }), reward(1500, { superpotion: 3 })),
   ach('ach_streak_30', 'A Month of Mornings', 'Log in thirty days in a row.', 2, one('streak', 'Reach a 30-day streak', { kind: 'loginStreak', days: 30 }), reward(6000, { rarecandy: 2 })),
   ach('ach_streak_100', 'The Habit', 'Log in a hundred days in a row.', 3, one('streak', 'Reach a 100-day streak', { kind: 'loginStreak', days: 100 }), reward(15000, { rarecandy: 3, star_piece: 2 })),
+  // ---- the Dreamrift (.design/dreamrift.md): the server sets the flags in a run's end transaction ----
+  ach('ach_lucid', 'Lucid', 'Clear the Dreamrift: beat what waits in the Deep.', 3, one('lucid', 'Clear the Dreamrift', { kind: 'flag', flag: 'dreamrift:lucid' }), reward(3000, { rarecandy: 1 })),
+  ach('ach_deep_sleeper', 'Deep Sleeper', 'Clear the Dreamrift on seven different days.', 3, one('deep', 'Clear it on 7 days', { kind: 'flag', flag: 'dreamrift:deep_sleeper' }), reward(10000, { rarecandy: 2, big_nugget: 1 })),
   // ---- the easter egg: the four who built the first Ewamon (data/devTeam.ts) ----
   ach('ach_original_party', 'The Original Party', 'Somewhere in Mirevale, the people who started it all are still at their desk. Talk to each of them.', 1,
     DEV_TEAM.members.map((m) => ({ id: m.npc.id.split('.').pop()!, label: `Talk to ${m.npc.name}`, objective: { kind: 'talkTo', npcId: m.npc.id } as const })), reward(2022, { rarecandy: 1 })),

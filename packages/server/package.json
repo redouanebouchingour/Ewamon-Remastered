@@ -17,7 +17,8 @@
     "grant:item": "tsx --tsconfig tsconfig.dev.json scripts/grant-item.ts",
     "eco": "tsx --tsconfig tsconfig.dev.json scripts/eco.ts",
     "bounty": "tsx --tsconfig tsconfig.dev.json scripts/bounty.ts",
-    "camp": "tsx --tsconfig tsconfig.dev.json scripts/camp.ts"
+    "camp": "tsx --tsconfig tsconfig.dev.json scripts/camp.ts",
+    "dream:sim": "tsx --tsconfig tsconfig.dev.json scripts/dreamrift-sim.ts"
   },
   "dependencies": {
     "@colyseus/core": "^0.18.14",

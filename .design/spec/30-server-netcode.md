@@ -160,7 +160,7 @@ export type ZoneClient = Client<{ userData: ZoneUserData; auth: ZoneAuth }>;   /
 
 export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; client: ZoneClient }> {   // amended 2026-09-25: 0.18 RoomOptions = { state, metadata, client }
   static readonly TICK_MS = 50;             // 20 Hz
-  static readonly PATCH_MS = 50;            // one schema patch per tick
+  static readonly PATCH_MS = 50;            // one schema patch per tick, sent at the end of the tick (N1, amended 2026-12-10)
   static readonly DAY_LENGTH_MS = 48 * 60_000;
   zone!: ZoneDef;
   heightfield!: Heightfield;
@@ -179,11 +179,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 **`onCreate(options: ZoneJoinOptions)`**
 1. `this.zone = ZONES_BY_ID[options.zoneId]` — throws (room creation fails) on an unknown id; content ids are validated at build, so this can only be a forged join option.
 2. `this.heightfield = getHeightfield(options.zoneId)` — content's memoised `buildHeightfield` (`00-spine.md` §3.11); the first call per process costs ≤ 40 ms per zone, then 0.
-3. `this.maxClients = env.ZONE_CAPACITY`; `this.patchRate = ZoneRoom.PATCH_MS`; `this.autoDispose = true`; `await this.setMetadata({ zoneId: options.zoneId, shard: options.shard ?? 0 })`.
+3. `this.maxClients = env.ZONE_CAPACITY`; `this.autoDispose = true` (`patchRate` is not set here: step 7's loop sends the patch, amended 2026-12-10); `await this.setMetadata({ zoneId: options.zoneId, shard: options.shard ?? 0 })`.
 4. `this.state = new ZoneState()`; `state.harvestState = zone.harvestState` (the content default only — harvest is per player, spine §3.5/§4.1; the room never changes it); `state.timeOfDay = ((clock() % DAY_LENGTH_MS) / DAY_LENGTH_MS)` (wall-clock-anchored so every shard of every zone agrees on the hour).
 5. Seed: `const root = createRng(`${env.SERVER_SEED}:${zoneId}:${shard}:${clock()}`)`; `this.worldRng = root`; `this.spawns = new SpawnDirector(zone, table, root.fork())`; `this.battles = new BattleCoordinator(root.fork(), …)`.
 6. Register every message in `CLIENT_MESSAGES` with `this.onMessage(name, handler)` — **no** validator argument: `@colyseus/core` 0.18.14 closes the client with 4002 when a Standard Schema validator rejects a payload (see the header). The handler wrapper rate-limits (§30.6.4), then `CLIENT_MESSAGES[name].safeParse(payload)`; a failure is answered with `error { code: 'invalidPayload' }` and no handler logic runs. One `'*'` handler exists and only counts unknown types (`metrics.unknownMessages`), sends nothing, and closes the client with 4003 at the 5th within 10 s (spine §4.3) — without it Colyseus disconnects on the first unknown type. <!-- amended 2026-09-25: server IMPLEMENTATION-NOTES R1, R3 --> `onCreate` and `onAuth` refuse options without the per-process join ticket (§30.2.6).
-7. `this.setTimestep((dt) => this.tick(dt), ZoneRoom.TICK_MS)`.
+7. The room loop (`rooms/timestep.ts` `RoomLoop`; amended 2026-12-10, performance round): `setTimestep` re-armed every period against a drift-free timeline (period k due at `t0 + k × TICK_MS`); each run calls `tick(periods × TICK_MS)` and then `broadcastPatch()`, and `patchRate` is `null` (no Colyseus patch timer). Colyseus' `setTimestep` and `patchRate` are each a `setInterval`, which Node re-arms from when the callback starts: the room ran at 19.3–19.97 Hz depending on load, which drained a real-time client's input budget (20–40 `dtBudget` snap-backs per walking player per minute under load), put the `tick × 50` stamps behind real time, and let the patch wander 0–51 ms after its tick. Now: 20.00 Hz, every patch 0.1–1 ms after its tick and carrying exactly one tick; a run more than half a period late counts the periods it covered once (no burst of identical patches). <!-- amended 2026-12-10: performance round — server IMPLEMENTATION-NOTES N1 -->
 
 **`onAuth(client, options, context)`** — `context.token` is the access JWT (the SDK sends it as the auth token). Verify with the same `JWT_SECRET`/algorithm as REST (`HS256`, `aud: 'ewa'`, `iss: 'ewa-server'`). Reject (`ServerError(401)`) on invalid/expired token, on `banned_at !== null`, and when `options.zoneId` is gated (`zone.gate !== null`) and the player lacks that badge in `badges` — the badge check runs here so a player cannot enter a gated room by joining it directly. Return `{ playerId, username, isAdmin }`.
 
@@ -243,7 +243,7 @@ Rules, in this order (first failure wins):
 
 1. `seq <= prev.lastSeq` → `staleSeq` (replay or reorder; dropped silently — no snap, no error, the ack will carry the real `seq`).
 2. `prev.inBattle` → `inBattle` (position is frozen during a battle; see §30.4.1).
-3. `budget = prev.budgetMs - dtMs`; if `budget < BUDGET_MIN_MS` → `dtBudget`. The tick adds `TICK_MS` to every client's budget and clamps at `BUDGET_MAX_MS`, so the sum of accepted `dtMs` can never exceed real elapsed time by more than 100 ms. This is what closes the "send dt = 100 at 30 Hz" speed hack.
+3. `budget = prev.budgetMs - dtMs`; if `budget < BUDGET_MIN_MS` → `dtBudget`. The tick adds its periods × `TICK_MS` (normally `TICK_MS`; amended 2026-12-10, N1) to every client's budget and clamps at `BUDGET_MAX_MS`, so the sum of accepted `dtMs` can never exceed real elapsed time by more than 100 ms. This is what closes the "send dt = 100 at 30 Hz" speed hack.
 4. `dist = hypot(x - prev.x, z - prev.z)`; `cap = (bike ? MAX_BIKE_STEP : running ? MAX_RUN_STEP : MAX_WALK_STEP) * dtMs / 1000` where `bike = input.bike === true && prev.canBike` (Phase D11: an unearned flag is checked against run / walk); `dist > cap + 0.02` → `speed` (0.02 m absorbs float32 quantisation on the wire).
 5. Outside the bounds of §30.2.3 → `bounds`. (Checked before walkability: the 16 m margin is `walkable = 0`, so with the opposite order `bounds` could never be observed and `movement.test.ts`'s `bounds` case could not pass; the accept set is identical — amended 2026-09-25, server IMPLEMENTATION-NOTES S3.)
 6. Not standable → `unwalkable`, where standable = `!inClosedGate && (isWalkable(h, x, z) || clearedObstacles.has(obstacleAt(h, x, z)) || (canSurf && isWater(h, x, z) && !isLava))` with `canSurf = prev.canSurf && !bike` (Phase D10: a cleared obstacle's stamped samples, content `obstacleAt`; Phase D11: a ridden segment never touches open water) <!-- amended 2026-10-06: Phase D8–D11 world systems -->. Additionally the segment `prev → new` is sampled every 0.25 m; any sample that is not standable → `unwalkable` (no tunnelling through a 0.5 m wall in one 8 cm step is possible at these caps, but the check costs nothing).
@@ -322,11 +322,11 @@ Invariant: at every instant the player exists in at least one room's `state.play
 ### 30.2.8 `tick(dtMs)` — verbatim order
 
 ```
-1. state.tick += 1; state.timeOfDay = (clock() % DAY_LENGTH_MS) / DAY_LENGTH_MS
+1. state.tick += the 50 ms periods this run stands for (1; more after a stall — amended 2026-12-10, N1); state.timeOfDay = (clock() % DAY_LENGTH_MS) / DAY_LENGTH_MS
 1a'. honor shapes the world (added 2026-10-20): once a minute, state.shadow = shadowLevel(world_honor of (season, zone)) (written only when it differs)
 1b. Phase D7 weather: when weatherBucket(now) changed, state.weather = weatherAt(SERVER_SEED, zone, now) (written only when it differs;
    env WORLD_WEATHER 'off' keeps 'none' — testEnv defaults to 'off' so room tests stay clock-independent)
-2. for each client: userData.budgetMs = min(BUDGET_MAX_MS, budgetMs + TICK_MS)
+2. for each client: userData.budgetMs = min(BUDGET_MAX_MS, budgetMs + dtMs)   (dtMs = the run's periods × TICK_MS; amended 2026-12-10, N1)
    (inputs are applied when they arrive, in onMessage('input'); the tick only refills budget)
 3. emote timers: any PlayerState with emote !== 0 whose emoteSetAt + 2000 <= now → emote = 0
 4. AOI pass (§30.2.5 steps 1–2)
@@ -642,6 +642,103 @@ in `waiting` / `fighting` (a reload rejoins through `POST /arena/rejoin`), and t
 **Ranked seasons <!-- added 2026-10-20 -->.** Four weeks from Monday 2026-10-05 (content `seasons.ts`), the last seven days Finals week. `jobs/seasonRollover.ts` runs at boot and every 60 s (env `SEASON_ROLLOVER`, 'off' in testEnv): every ended season after the last closed one is closed (`seasons.close`; its row is the lock, so processes never close one twice): the final standings are written and every rating moves halfway back to 1000; after an outage that missed several closes only the last resets. Ratings are not otherwise touched; `peak_rating` keeps the all-time peak.
 
 **Majin vs Tenjin seasons <!-- added 2026-10-20 -->.** A trainer takes a side for a season (`POST /factions/join`, content factions.ts); it holds until the season ends. Points go to the side of a trainer who has one, in the transaction of the deed: a ranked win 3 (the winner, in either ranked path of `persistTurn`), a rewarded raid clear 2 (each rewarded participant), a daily or weekly mission claimed 1 (`POST /quests/claim`). A season's winner is the side with more points (none on a tie); it holds the sky over Solenne all the next season (`GET /factions/sky`), and the Chronicle line of each closed season is derived from its totals (`chronicleLine`). No battle changes and nothing gates the story.
+
+### 30.4.11 The Dreamrift — a crew in a generated dream <!-- added 2026-12-10: the Dreamrift -->
+
+Content §3.20 builds the day; protocol `dreamrift.ts` is the wire; server: `rooms/dreamriftRun.ts` (the pure run, no
+Colyseus), `rooms/DreamriftRoom.ts`, `rooms/dreamriftLobby.ts`, `game/dreamrift.ts` (the one door into content, rewards,
+the journal line), `rest/routes/dreamrift.ts`; persist `dreamrift_runs`, `dreamrift_members`, `dreamrift_rewards`
+(migrations `0030_dreamrift`, `0031_dreamrift_left`). Env `DREAMRIFT=on|off` (default on, on in testEnv; off = no room
+type, every route 404).
+
+**Crew and seats.** `POST /dreamrift/open` makes a `dreamrift` room (server ticket, like `arena`; the static `onAuth`
+refuses Colyseus' own matchmaking) with the opener as leader and a 5-letter code (`ewa:dream:code:<code>` → roomId in
+presence, TTL 120 s, refreshed every 30 s while gathering); `POST /dreamrift/join { code }` seats up to
+`DREAMRIFT_CREW_MAX` 4 while gathering; `POST /dreamrift/rejoin` reseats a player the room still holds. Each answers
+`{ seat, code, zoneId }` (`zoneId` the room's current floor). Unlock: one badge
+(`locked`). Refusals 409 `{ code: 'notAllowed', detail }`: `locked`, `busy` (a battle or trade in presence, a live arena
+or dream), `noParty`, `noCode`, `full`, `started`, `noRun`. Presence `{ roomId, zoneId: <where they stood>, dream: true }`;
+`/zone/enter` answers 409 `inDream { roomId }` while a dream room holds the player in a live phase; the arena counts a
+dreamer as busy. A dropped socket keeps the seat 60 s; a consented leave or an expired seat is out of the run (`left`).
+<!-- amended 2026-12-10: the Dreamrift's review --> A socket that reconnects after a rejoin took its seat is closed
+(`replaced`); a member counts as present from the first moment of their join (a racing `begin` is refused `notReady`),
+and a join that finds its member gone after its awaits leaves (`consented`) without an avatar.
+
+**State and movement.** The room's state is the protocol `ZoneState` (players, battles, raid; `harvestState` thinning,
+timeOfDay 0.9, weather none); every member's PlayerState is in every member's view. Movement is the zone contract
+(`validateInput` on the floor's heightfield, seq echo, the kick rule; the zone's drift-free 20 Hz loop, tick then patch,
+§30.2.2 step 7 — amended 2026-12-10, performance round); the run goes out as `dreamState` (a full snapshot
+to every member on join, on the next tick, and after every change; `result` differs per recipient). Other zone messages
+are ignored without a kick; chat reaches the crew, moderated as the zone's (sanitise, censor; a block in either
+direction hides it between the two).
+
+**The run** (`DreamRun`). Gathering: members `dream { pick }` 1..3 distinct party creatures (not fallen) and `ready`; the
+leader `begin`s when every present member is ready (absent members are dropped). Copies: `atLevel(c, 50)` with ids
+`dream:<id>`, healed **once**; hp, pp, status and held item carry from battle to battle. Floors 0..2: three echoes
+(`interact npc` within 3 m; open → fighting, locked for the crew → beaten; a lost or void fight reopens it), two caches
+(`interact item`, crew-wide, not to a raid participant), tall grass (content's patches and the floor's table, at
+`GRASS_RATE_PER_M` regardless of `WILD_ENCOUNTERS`, ×½ with Hush Lantern, no shiny roll, a 3 m grace after a join, a
+battle or a descent; none while gathering). The last echo beaten opens the Waking Stair and offers every living member the
+floor's three relics (`dream { relic, holderId }`; a held relic goes on one of their living copies). A living member
+within 4 m of the stair (`interact warp` or `dream { descend }`) starts an 8 s countdown, refused while anyone fights;
+no battle starts while it runs; at zero an untaken offer goes to the first relic and every member stands at the next
+floor's spawn (±2 m; the client snaps on the > 4 m correction; rejections are not counted for 3 s). Run relics and
+caches per content §3.20. <!-- amended 2026-12-10: the Dreamrift's balance --> **Recovery** (content `DREAMRIFT`): an
+echo won gives back what that battle took (each of the winner's copies regains the hp it lost in it; one that fell
+stands again, its status cured; a lost echo and the grass give nothing back); each descent brings every copy of a
+living member, a fallen one too, back to at least half its max hp (Second Wind: to full). A crew-wide effect (a cache,
+Kinship) that reaches a member while they fight waits and lands on top of their battle's result when it ends (a raid
+participant: once they no longer fight), if they still stand. **Woken**: every copy fainted (a spectator). The run ends `cleared` (the boss fell), `woken`
+(every member still in the run woken), `faded` (45 min after the begin) or `abandoned`. Depth = the deepest floor
+reached, +1 for a clear (0..4).
+
+**Battles.** `BattleCoordinator.startDream`: an echo is format `trainer` against its `TrainerDef` (bands kept), the grass
+`wild` (flee allowed, `canCatch: false`); the run's copies; `noExp`; inventory `[null, null]` → `noItem`; the Majin /
+Tenjin bands read from the inventory at `begin`. A dream battle writes nothing (no transaction: no history row, flags,
+quests, dex, research, honor, creature rows); `battleEnd` carries empty rewards and the host hands the final party to
+the run.
+
+**The Deep.** A `RaidSession` on a synthetic hotspot (`dream:<runId>`, `DREAM_BOSS_POINT`, the day's boss at level 55,
+`hpMultiplier = 1 + 1.25 × members still standing when it opens` <!-- amended 2026-12-10: the Dreamrift's balance -->,
+no badge gate, no catch window: `raidCatch` → `cannotCatch`); a
+member joins with their copies and no bag (`RaidRunner.joinWith`); the runner pays and writes nothing (`noRewards`); the
+copies follow every round. The lobby starts early only once every standing member in the room has joined and readied
+(else at the 90 s lobby timer with one ready), and a standing member may still join a fight already running
+(`lateJoin`, ready at once). A round that fells the boss is a clear before the copies are counted, so the crew's last
+copy falling in the same round does not wake the run. The boss is a `wild` side and takes its Majin form by itself below the line. A raid that ends
+with the boss standing opens again after its 10 s linger, the boss as it was, while a member still stands.
+
+**Raid rules for every raid** (found building the Deep). (1) A form change mid-turn runs core's `refreshDerived`, which
+reset a multiplied boss's `maxHp` to the species' own: `keepRaidHp` restores the raid's max hp and recounts hp from the
+turn's events. (2) A boss never falls before its battle form: a blow from above the line that would fell it is resolved
+again (same actions, same rng) from an hp that lands it just below the line (`holdForForm`), so the boss stands there,
+in its form. Raids have no client preview, so no digest is affected.
+
+**End.** A battle still open ends first with `battleEnd { winner: 'draw' }` (nothing written), then one transaction
+(tried up to 3 times, 250 / 500 ms apart): `dreamrift.record` (every member who began, the founding leader first, `left`
+marking those who left before the end); for each member still
+in the run, every depth 1..depth not yet paid to them today (`dreamrift_rewards`, `ON CONFLICT DO NOTHING`): 600 /
+1,200 / 2,000 money, a clear 4,000 + `rarecandy` + `big_nugget` + `TRAINER_EXP.eliteWin`; the flags `dreamrift:lucid`
+(a clear) and `dreamrift:deep_sleeper` (clears on 7 distinct days) → achievements `ach_lucid`, `ach_deep_sleeper`; audit
+`dreamrift.end`. The final `dreamState` carries each recipient's `result` (reason, depth, time, rank, rewards); the room
+closes 60 s later.
+
+**Balance and QA** <!-- added 2026-12-10: the Dreamrift's balance -->. `game/dreamriftSim.ts` plays whole runs headless
+from the real pieces (content's days, `DreamRun`, the sides `startDream` builds, core battles with the player side on
+core's trainer AI, the real `RaidSession` for the Deep; 2 wild fights per member per stratum, both caches, the run relic
+when offered). `pnpm --filter @ewa/server dream:sim` prints the table; `test/dreamrift-balance.test.ts` pins it loosely.
+Measured (40 days × 5, AI play): a strong solo crew clears stratum I 95 %, reaches the Deep 68 %, clears 34 %; a weak
+solo crew reaches the Deep 54 %; a strong crew of four clears 87 %. Env `DREAMRIFT_DEV` (never in production; `short`
+and / or `key=value` pairs) shrinks every dream room for live QA.
+
+**Board.** A run places with depth ≥ 1 and no banned member; its time is the clear's for a clear, else the moment it
+reached its deepest floor (lingering or leaving there never beats a crew that got there sooner); a day's board orders
+depth desc, time asc
+(`GET /dreamrift/board?day=`, top 50 and the caller's best; `GET /dreamrift` top 10). `GET /leaderboard?mode=dreamrift`
+ranks players by their best placed run today that they stayed in (`dreamDepth`, `dreamMs`); `bestOf` and the clear days
+behind `ach_deep_sleeper` skip runs a player left. Rumours: a world `event` fact a day ("Last night
+the one who's asleep dreamt of A, B and C. They say a <boss> waits at the bottom."). Journal: fact kind `dreamrift` from
+the day's `dreamrift.end` audits.
 
 ### 30.4.7 Raids
 
@@ -1016,7 +1113,8 @@ export interface RoomMetrics {
   players: number; spawns: number; battles: number; raid: boolean;
   msgsInPerSec: number; msgsOutPerSec: number;          // counted in onMessage / client.send wrappers; broadcast counts N
   patchBytesPerSec: number;                             // from SchemaSerializer's encoded byte length per patch × patches/s
-  tickMsP50: number; tickMsP99: number; tickOverruns: number;   // tick > 40 ms
+  tickMsP50: number; tickMsP99: number; tickOverruns: number;   // tick > 40 ms (the tick alone)
+  patchMsP50: number; patchMsP99: number; lastPatchMs: number;  // the patch the loop sends after each tick (amended 2026-12-10, N1)
   rejectedInputs: Readonly<Record<'staleSeq' | 'dtBudget' | 'speed' | 'unwalkable' | 'bounds' | 'inBattle', number>>;
   aoiAddsPerSec: number; aoiRemovesPerSec: number;
   battleFaults: number; unknownMessages: number; kicks: number;
@@ -1097,7 +1195,7 @@ Not preserved, on purpose: client-side badge awards laundered through `gymwin_<i
 | Battles: `resolveTurn` calls this tick (≤ 20, each ≤ 0.2 ms pure) | 2.0 ms | 4 ms |
 | Battles: persistence (awaited, off the tick's critical path; ≤ 20 tx in flight) | — | p99 tx 25 ms |
 | Handover / trades / challenges sweeps | 0.2 ms | 1 ms |
-| Schema patch encode + send (Colyseus, after the tick) | 4.0 ms | 8 ms |
+| Schema patch encode + send (Colyseus, in the tick's callback right after it; `patchMs`, amended 2026-12-10) | 4.0 ms | 8 ms |
 | **Total on the loop thread** | **≈ 11 ms** | **25 ms (p99, asserted by the harness)** |
 
 ## OPEN QUESTIONS FOR THE RECONCILER — RESOLVED 2026-09-18

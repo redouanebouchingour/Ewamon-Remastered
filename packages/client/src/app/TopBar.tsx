@@ -17,6 +17,8 @@ import { useRoomState } from '../net/useRoomState';
 import { ARENA_KIND_LABELS } from '@ewa/protocol';
 import { leaveArenaQueue } from './arena';
 import { levelLabel, useArenaStore } from '../state/arena';
+import { useDreamStore } from '../state/dreamrift';
+import { stratumLabel } from '../data/dreamrift';
 import { formatElapsed } from '../state/ranked';
 import { useNotificationsStore } from '../state/notifications';
 import { useSessionStore } from '../state/session';
@@ -53,6 +55,8 @@ export const NAV: readonly NavItem[] = [
   { to: '/play/quests', label: 'Quests', icon: 'quest', primary: true },
   // arena PvP: queues, the Weekly Cup, training and friend challenges (K)
   { to: '/play/pvp', label: 'PvP', icon: 'sword', primary: false, action: 'pvp' },
+  // the Dreamrift: a new dream every day, alone or with a crew (N)
+  { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', primary: false, action: 'dreamrift' },
   // LLM feature 5: ask Prof. Wynn about the save (L)
   { to: '/play/professor', label: 'Professor', icon: 'info', primary: false, action: 'professor' },
   // LLM feature 8: the rumour board of the town the player stands in (else the last one)
@@ -156,10 +160,16 @@ function ZoneChip() {
   const here = useRoomState((state) => state.players.size, 0);
   // arena PvP: the arena replaces the zone (the zone id is where the player returns)
   const arena = useArenaStore((st) => (st.inArena ? (st.match === null ? 'Arena' : `Arena · ${levelLabel(st.match.level)}`) : null));
-  const label = connection === 'connected' ? (arena !== null ? 'Connected' : here > 1 ? `${here} here` : 'Connected') : connection === 'reconnecting' ? 'Reconnecting' : 'Offline';
+  // the Dreamrift: the dream replaces the zone (the zone id is where the player wakes)
+  const dream = useDreamStore((st) => (st.inDream ? (st.view === null ? 'Dreamrift' : `Dreamrift · ${stratumLabel(st.view.floor)}`) : null));
+  const crew = useDreamStore((st) => (st.inDream && st.view !== null ? st.view.crew.length : 0));
+  const label =
+    connection === 'connected'
+      ? arena !== null ? 'Connected' : dream !== null ? (crew > 1 ? `Crew of ${crew}` : 'Alone') : here > 1 ? `${here} here` : 'Connected'
+      : connection === 'reconnecting' ? 'Reconnecting' : 'Offline';
   return (
     <div className={s.zone} title={`World connection: ${connection}`}>
-      <span className={s.zoneName}>{arena ?? zoneName(zoneId)}</span>
+      <span className={s.zoneName}>{arena ?? dream ?? zoneName(zoneId)}</span>
       <span className={s.zoneMeta}>
         <span className={cx(s.dot, s[connection])} aria-hidden />
         {label}

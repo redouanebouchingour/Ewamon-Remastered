@@ -10,7 +10,7 @@
  * primary water body. Nothing here reads Math.random, Date, or the DOM.
  *
  * Notes (IMPLEMENTATION-NOTES.md in @ewa/render, Part 2): content's `ZoneDef.signature` strings (e.g.
- * 'grove_stone') are story names, not render `SetPieceId`s, so the set-piece is content's `SET_PIECE_BY_ZONE` (one
+ * 'grove_stone') are story names, not render `SetPieceId`s, so the set-piece is content's `setPieceFor` (`SET_PIECE_BY_ZONE`, one
  * per zone, in ZONE_ORDER); `ZoneSpec.warps` carries each warp door marker plus an arrival marker `${id}:to` at
  * (toX, toZ), because `Marker` has no destination field.
  *
@@ -24,9 +24,10 @@
  * Camp bases: `spec.camps` is a route's travellers' camp (content `campOf`: its banner pole and trophy slots round the
  * fire), present only on routes; what it shows is the zone room's (`CampsHandle.set`).
  */
-import { SET_PIECE_BY_ZONE, bramblesFor, campOf, getHeightfield, hideoutBuilding, hideoutsFor, interiorsFor, zone as zoneDef, zonePlan } from '@ewa/content';
+import { SET_PIECE_BY_ZONE, bramblesFor, campOf, getHeightfield, hideoutBuilding, hideoutsFor, interiorsFor, setPieceFor, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { HarvestState, LinkDir, ZoneDef, ZoneId } from '@ewa/content';
 import { INTERIOR_SIZE, edgePoint, lightsFromPlan, waterBodies } from '@ewa/render';
+import { isDreamZone } from '../data/dreamrift';
 import type { BuildingSpec, Dir, Edge, HarvestLevel, InteriorSpec, Marker, NeighbourSpec, ObstacleSpec, WaterSpec, ZonePlanData, ZoneSpec } from '@ewa/render';
 
 /** SPEC §10.5.1 `SetPieceId`, one per zone, in ZONE_ORDER order (content's table). */
@@ -68,7 +69,7 @@ export function zoneSpecFor(zone: ZoneDef, harvest: HarvestState): ZoneSpec {
   const warps: Marker[] = [];
   for (const w of zone.warps) {
     warps.push({ id: w.id, x: w.x, z: w.z });
-    warps.push({ id: `${w.id}:to`, x: w.toX, z: w.toZ });
+    if (!isDreamZone(zone.id)) warps.push({ id: `${w.id}:to`, x: w.toX, z: w.toZ });
   }
   const actors = [
     ...zone.npcs.map((n) => ({ id: n.id, look: n.look, x: n.x, z: n.z, kind: 'npc' as const })),
@@ -76,16 +77,20 @@ export function zoneSpecFor(zone: ZoneDef, harvest: HarvestState): ZoneSpec {
   ];
   const pickups = zone.items.map((i) => ({ id: i.id, x: i.x, z: i.z }));
   const tablets = zone.lore.map((l) => ({ id: l.id, x: l.x, z: l.z }));
-  const setPiece = SET_PIECE_BY_ZONE[zone.id];
+  const setPiece = setPieceFor(zone.id);                              // a Dreamrift floor: its source's, the Deep the maw
   const tallGrass = zone.encounterTable !== null;
   const seed = zone.layoutSeed >>> 0;
 
   const buildings = buildingsOf(zone.id, plan.buildings);
   const props = plan.props.map((p) => ({ kind: p.kind, x: p.x, z: p.z, yaw: p.yaw, scale: p.scale, seed: p.seed }));
   const lights = lightsFromPlan(plan.lights, zone.biome, setPiece, zone.type);
+  // the Dreamrift: a floor's Waking Stair is a warp whose target is no room (render would raise a warp room at its
+  // `to`, the floor's spawn); the stair's end stays a door marker only
+  const dream = isDreamZone(zone.id);
   const specPlan: ZonePlanData = {
     plaza: plan.plaza, roads: plan.roads, doorPaths: plan.doorPaths, roadMeander: plan.roadMeander, grassPatches: plan.grassPatches,
-    clearings: plan.clearings, setPiece: plan.setPiece, points: plan.points, warpPairs: plan.warpPairs, bridges: plan.bridges, crags: plan.crags, structures: plan.structures,
+    clearings: plan.clearings, setPiece: plan.setPiece, points: plan.points, warpPairs: dream ? plan.warpPairs.map((w) => ({ ...w, to: null })) : plan.warpPairs,
+    bridges: plan.bridges, crags: plan.crags, structures: plan.structures,
   };
 
   // the primary water body (largest) as the WaterSpec; the builder renders every body of the heightfield mask

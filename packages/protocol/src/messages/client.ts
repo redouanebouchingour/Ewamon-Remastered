@@ -6,6 +6,7 @@
  * zod v4 `z.number()` already rejects NaN/±Infinity (`.finite()` is a deprecated no-op), so the
  * spine's `.finite()` calls are satisfied by the default. Objects STRIP unknown keys (zod default).
  */
+import { DreamMsg } from '../dreamrift';
 import { z } from 'zod';
 import { ZONE_IDS } from '../types';
 
@@ -200,7 +201,8 @@ export const CLIENT_MESSAGES = {
   tower: TowerMsg,
   fieldPower: FieldPowerMsg,
   camp: CampMsg,
-} as const; // exactly 26 keys
+  dream: DreamMsg,
+} as const; // exactly 27 keys
 
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 export type ClientPayload<T extends ClientMessageType> = z.infer<(typeof CLIENT_MESSAGES)[T]>;
@@ -210,7 +212,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 26;
+export const CLIENT_MESSAGE_COUNT = 27;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -248,6 +250,7 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   fieldPower: { max: 2, windowMs: 1_000 },
   /** camp bases: a claim or a raid on the camp here, one per 2 s */
   camp: { max: 1, windowMs: 2_000 },
+  dream: { max: 4, windowMs: 1_000 },
 };
 
 export function isClientMessageType(type: unknown): type is ClientMessageType {

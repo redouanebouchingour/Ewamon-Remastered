@@ -88,6 +88,19 @@ export const EnvSchema = z.object({
    * with no cooldown (live checks).
    */
   RIVAL: z.enum(['on', 'off', 'always']).default('on'),
+  /**
+   * The Dreamrift (`.design/dreamrift.md`): 'on' (the default, testEnv too) = a crew may open, join and run the day's
+   * dream (GET /dreamrift answers, the `dreamrift` room type is defined); 'off' = the routes answer 404 and no dream
+   * room is made.
+   */
+  DREAMRIFT: z.enum(['on', 'off']).default('on'),
+  /**
+   * Dev only (ignored when NODE_ENV=production; unset by default): every dream room is shrunk for live QA. `short`
+   * (one level-5 echo a stratum, a level-20 boss at ×2 hp, a 1 s descent) and / or `key=value` pairs, comma-separated,
+   * over server `DreamTestOptions`: echoesPerFloor, echoLevel, bossLevel, bossHpMultiplier, bossSpecies, descendMs,
+   * encounterRate, maxRunMs, lingerMs. Example: `DREAMRIFT_DEV=short,encounterRate=0.3`.
+   */
+  DREAMRIFT_DEV: z.string().optional(),
   /** not configurable in v1; present so the value is visible */
   TICK_HZ: z.literal('20').default('20'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error']).default('info'),

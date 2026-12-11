@@ -33,6 +33,7 @@ import { CONSUMABLES, ORBS } from '@ewa/content';
 import { content, displayName, move as moveDef, species } from '../data/content';
 import { COACH_LINE, TRANSFORM_KEY, bandAccountOf, useBandTutorialStore } from '../state/bandTutorial';
 import { useArenaStore } from '../state/arena';
+import { useDreamStore } from '../state/dreamrift';
 import { useSessionStore } from '../state/session';
 import { OPEN_MENU, useUiStore } from '../state/ui';
 import type { BattleUi } from '../state/ui';
@@ -345,6 +346,8 @@ export function BattleMenu() {
   const offerOn = offer?.enabled === true;
   const accountId = useSessionStore((x) => x.profile?.id ?? '');
   const hardcore = useSessionStore((x) => challengeActive(x.progression?.flags ?? []) === 'hardcore');
+  // the Dreamrift: no bag reaches a dream (the room refuses items `noItem`)
+  const dreaming = useDreamStore((x) => x.inDream);
   const coached = useBandTutorialStore((x) => bandAccountOf(x, accountId).coached);
   const markCoached = useBandTutorialStore((x) => x.coach);
   const [coach, setCoach] = useState<BandKind | null>(null);
@@ -422,7 +425,7 @@ export function BattleMenu() {
         if (k === 'run') {
           if (runNow || confirmForfeit) submit(runAction);
           else setConfirmForfeit(true);
-        } else if (!catchWindow || k === 'orbs') setMenu(k);
+        } else if ((!catchWindow || k === 'orbs') && !(k === 'bag' && (hardcore || dreaming))) setMenu(k);
       } else if (menu === 'moves' && targeting !== null) {
         const o = options[n - 1];
         if (o !== undefined) {
@@ -440,7 +443,7 @@ export function BattleMenu() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectable, st, seat, menu, back, forced, runNow, catchWindow, confirmForfeit, runAction, targeting, options, pickPos, offerOn, armed]);
+  }, [selectable, st, seat, menu, back, forced, runNow, catchWindow, confirmForfeit, runAction, targeting, options, pickPos, offerOn, armed, hardcore, dreaming]);
 
   if (b === null || st === null) return null;
   const me = chooserOf(st, seat, pickPos);
@@ -481,7 +484,7 @@ export function BattleMenu() {
     if (!selectable) return true;
     if (forced) return k !== 'party';
     // challenge modes: Hardcore takes no bag items into battle (orbs still catch)
-    if (k === 'bag' && hardcore) return true;
+    if (k === 'bag' && (hardcore || dreaming)) return true;
     return k === 'run' ? runWhy !== null : k === 'orbs' ? !st.sides[seat].canCatch : catchWindow;
   };
   const commandHints: Hint[] = !selectable
@@ -519,7 +522,7 @@ export function BattleMenu() {
               aria-current={on ? 'true' : undefined}
               aria-keyshortcuts={menu === 'root' ? String(i + 1) : undefined}
               disabled={railDisabled(r.key)}
-              title={r.key === 'run' && runWhy !== null ? runWhy : undefined}
+              title={r.key === 'run' && runWhy !== null ? runWhy : r.key === 'bag' && dreaming ? 'No bag reaches a dream.' : r.key === 'bag' && hardcore ? 'Hardcore: no bag items in battle.' : undefined}
               onClick={() => command(r.key)}
             >
               <kbd className={cx(s.key, menu !== 'root' && s.keyIdle)}>{i + 1}</kbd>

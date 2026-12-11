@@ -13,7 +13,7 @@ export interface StreakState {
   readonly best: number;
 }
 
-/** A battle tower run in progress (`tower_runs`, migration 0030). */
+/** A battle tower run in progress (`tower_runs`, migration 0032). */
 export interface TowerRunState {
   readonly runId: string;
   readonly zoneId: string;

@@ -1,0 +1,1 @@
+export default async ({ ev, shot }) => { await shot('peek'); return await ev(`const d = window.__ewaWorld.debug(); return { pose: d.pose, server: d.server, zone: d.zone, battle: d.battle, dlg: d.dialogue, modal: d.modal, toasts: d.toasts, path: location.pathname, lastError: d.lastError, rb: d.rubberBands, ls: d.lastSecond };`); };

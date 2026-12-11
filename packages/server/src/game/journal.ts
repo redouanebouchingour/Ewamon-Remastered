@@ -10,7 +10,7 @@
  * - battle history: the rival and villagers by name, league leaders lost to, route trainers, wild battles and the
  *   arena counted;
  * - audit rows: favours handed in (`npc.quest.claim`), haggles (`shop.haggle`), raids cleared (`raid.clear`), bounties
- *   brought in (`bounty.claim`);
+ *   brought in (`bounty.claim`), Dreamrift runs (`dreamrift.end`: the day's deepest);
  * - NPC memory: the deeds done to villagers that day (hit, insulted, threatened, robbed, gifts, kind words).
  * - the zones the day touched (where its battles, catches, deeds and favours happened): the game keeps no visit log, so
  *   a zone only walked through is not in it.
@@ -25,9 +25,10 @@ import { JOURNAL_FACTS_MAX, JOURNAL_TEXT_MAX, shopkeeperName, villagerNpcId } fr
 import type { JournalFact, JournalFactKind } from '@ewa/protocol';
 import { DAY_MS, dayKey } from '../liveops/schedule';
 import { npcInZone } from './npcMemory';
+import { dreamJournalText } from './dreamrift';
 
 /** The audit actions a day reads. */
-export const JOURNAL_ACTIONS: readonly string[] = ['npc.quest.claim', 'shop.haggle', 'raid.clear', 'bounty.claim'];
+export const JOURNAL_ACTIONS: readonly string[] = ['npc.quest.claim', 'shop.haggle', 'raid.clear', 'bounty.claim', 'dreamrift.end'];
 
 /** The rows one day is told from (`gatherDay`). */
 export interface JournalDayRows {
@@ -41,7 +42,7 @@ export interface JournalDayRows {
 
 export const EMPTY_DAY: JournalDayRows = Object.freeze({ events: [], battles: [], audits: [], badges: [], splits: [], memories: [] });
 
-const KIND_ORDER: readonly JournalFactKind[] = ['badge', 'champion', 'legendary', 'shiny', 'caught', 'hatched', 'evolved', 'received', 'rival', 'league', 'villager', 'trainers', 'wild', 'pvp', 'raid', 'bounty', 'nemesis', 'favour', 'haggle', 'deed', 'zones'];
+const KIND_ORDER: readonly JournalFactKind[] = ['badge', 'champion', 'legendary', 'shiny', 'caught', 'hatched', 'evolved', 'received', 'rival', 'league', 'villager', 'trainers', 'wild', 'pvp', 'raid', 'dreamrift', 'bounty', 'nemesis', 'favour', 'haggle', 'deed', 'zones'];
 
 const speciesById = new Map(SPECIES.map((s) => [s.id, s]));
 const zoneIds = new Set<string>(ZONES.map((z) => z.id));
@@ -218,7 +219,8 @@ export function buildDigest(rows: JournalDayRows, dayStart: number): JournalFact
   }
   if (pvpGames > 0) put('pvp', 'pvp', () => ({ text: `I won ${pvpWins} of ${pvpGames} arena battles.`, speciesId: null, zoneId: null, type: null }), pvpGames);
 
-  // ---- audit rows: favours, haggles, raids, bounties ----
+  // ---- audit rows: favours, haggles, raids, bounties, the Dreamrift ----
+  let dreamBest: number | null = null;
   for (const a of rows.audits) {
     const d = a.detail;
     const z = str(d['zone']);
@@ -238,6 +240,22 @@ export function buildDigest(rows: JournalDayRows, dayStart: number): JournalFact
         seenZone(h.zoneId);
         put('raid', h.id, () => ({ text: `I helped clear a ${spName(h.boss.species)} raid on ${placeName(h.zoneId)}.`, speciesId: h.boss.species, zoneId: h.zoneId, type: spType(h.boss.species) }));
       }
+    } else if (a.action === 'dreamrift.end') {
+      // the Dreamrift: the day's deepest run (a clear says it best; the fastest clear wins among clears)
+      const depth = num(d['depth']) ?? 0;
+      const timeMs = num(d['timeMs']) ?? 0;
+      const cleared = d['cleared'] === true;
+      const have = drafts.get('dreamrift:dreamrift');
+      const score = depth * 1e9 - (cleared ? timeMs : 0);
+      if (have === undefined || score > (dreamBest ?? Number.NEGATIVE_INFINITY)) {
+        dreamBest = score;
+        const text = dreamJournalText(depth, cleared, timeMs);
+        if (have === undefined) put('dreamrift', 'dreamrift', () => ({ text, speciesId: null, zoneId: null, type: null }));
+        else {
+          have.text = text;
+          have.count += 1;
+        }
+      } else have.count += 1;
     } else if (a.action === 'bounty.claim') {
       const target = str(d['target']);
       const payout = num(d['payout']);

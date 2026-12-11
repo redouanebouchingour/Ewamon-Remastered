@@ -146,6 +146,40 @@ fail under machine load and pass alone).
   Saves are remapped by persist `0029_legendary_trio.sql`. Their battle sprites are 24-page idle loops bone-rigged from
   the stills (`.design/imagegen/pixel-tools/anim/rig_pixel.py`, `PIXEL-STYLE.md`); their rigged 3D models came the
   same day (`tools/creature-models/PROGRESS.md`).
+- **The Dreamrift** (2026-12-10, a daily co-op dungeon; brief `.design/dreamrift.md`, SPEC §3.20 / §30.4.11 /
+  §20.9.9t, story bible §2.11): every UTC day the one who's asleep dreams a new place. A crew of 1 to 4 (More →
+  Dreamrift, key N; open a crew and share its 5-letter code, or dream alone) walks three generated strata, each a dream
+  of a real zone (its biome, palette, set piece, species and its trainers as "echoes"), beats three echoes to open the
+  Waking Stair, takes a relic (held relics are ordinary held items, run relics are server effects), descends together,
+  and fights the day's boss in the Deep as a raid; the boss takes its Majin form below half hp. Copies fight at level 50,
+  healed once: hp, pp and status carry (attrition). Nothing is caught, seen or written but the run's end (a daily board,
+  rewards once per depth per day, `ach_lucid`, `ach_deep_sleeper`). Code: content `dreamrift.ts` / `dreamFloor.ts`
+  (floors are plain story zones through plan → sculpt → heightfield, ids `dream_<yyyymmdd>_<floor>`, built by server and
+  client alike in ~20–120 ms), server `rooms/DreamriftRoom.ts` + `dreamriftRun.ts` (pure), migration 0030, client
+  `screens/DreamriftScreen.tsx`, `world/DreamriftOverlays.tsx`, `WorldSession` kind `dream`. It is not `the_rift`: code
+  says `dream*`. Debug a floor with `pnpm --filter @ewa/content zone-map <dir> dream_20261210_0`. Two raid rules came
+  with it for every raid (a form change keeps a multiplied boss's hp; a boss never falls before its form).
+- **Performance round: smoothness** (2026-12-10; SPEC §20.4.2 / §20.4.6 / §30.2.2 step 7, render / server / client
+  IMPLEMENTATION-NOTES "Per-frame garbage", "First sight", N1, "Hitch round"). Measured in a production build over CDP,
+  then fixed:
+  - **The client draws between fixed steps.** The avatar is interpolated between its last two steps (`input.interpolate`),
+    and remotes are sampled at the frame's own time (`remotes.frame`). A frame cap draws every n-th refresh, evenly spaced
+    (`scene/framePacer.ts`): 72 fps at a cap of 60 on 144 Hz, where frames used to alternate 13.9 and 20.8 ms.
+  - **Remote samples are stamped on the sender's input clock** (`PlayerState.seq`). A sender whose inputs straddled
+    the server tick walked in jerks.
+  - **The room loop runs at a true 20 Hz.** `rooms/timestep.ts` sends the patch with its tick. Node's `setInterval` had
+    the tick at 19.3–19.97 Hz, which drained the input budget: 20–40 snap-backs per walking player per minute under load.
+  - **Render garbage is down about 60%.** The shadow pass gets an override twin for alpha-tested casters, and the forced
+    lights key is memoised. Minor GCs are down 2–6×, at 0 changed pixels.
+  - **Hitches cut.** Battle cards and accessories compile before they first show, zone prepare steps are shorter, panel
+    chunks prefetch in idle time, and the Dex grid uses `content-visibility`.
+  - **A reload mid-battle resumes the battle in every zone** (it left an invisible fight that refused every step).
+  - **Left over**, in the order to tackle:
+    - shadow-pass shader variants still compile in their first frame (a 50–67 ms first frame in a new zone; a
+      level-of-detail chunk first casting a shadow while walking);
+    - three's async node builds bunch several stages into one frame (50–70 ms frames during a background compile);
+    - the battle-start handler takes 13–20 ms;
+    - three internals still allocate about 4–7 MB/s (`Bindings._update`, `RenderContexts.get`, the animation mixer).
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

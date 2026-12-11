@@ -41,7 +41,7 @@ import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, W
 import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
-import { LOG_EVERY_MS, createRoomMetrics, recordTick, roomLogLine, rollRoomMetrics } from '../metrics';
+import { LOG_EVERY_MS, createRoomMetrics, recordPatch, recordTick, roomLogLine, rollRoomMetrics } from '../metrics';
 import type { RoomMetrics } from '../metrics';
 import { LIMITS, allow, createLimiterState, shouldNotify } from '../rest/rateLimit';
 import type { LimitKey, RateLimiterState } from '../rest/rateLimit';
@@ -78,6 +78,7 @@ import { EggWalker } from './eggWalk';
 import { EGGS_TOPIC } from '../rest/routes/daycare';
 import { NPC_BATTLE_TOPIC } from '../rest/routes/npc';
 import { TowerSessions } from './towerSession';
+import { RoomLoop } from './timestep';
 import { advanceQuests, deliveriesFor } from '../game/quests';
 import { flairOf } from '../game/banner';
 import type { QuestEvent } from '../game/quests';
@@ -310,7 +311,7 @@ function roomLimitKey(type: ClientMessageType): LimitKey {
 
 export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; client: ZoneClient }> {
   static readonly TICK_MS = 50; // 20 Hz
-  static readonly PATCH_MS = 50; // one schema patch per tick
+  static readonly PATCH_MS = 50; // one schema patch per tick: sent at the end of the tick (IMPLEMENTATION-NOTES N1)
   static readonly DAY_LENGTH_MS = 48 * 60_000;
 
   /** Bound by `bindZoneRoom(deps)` (Colyseus constructs rooms with no arguments). */
@@ -334,6 +335,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private readonly owner = new Map<string, string>();
   private overruns = 0;
   private nextLogAt = 0;
+  /** N1: tick, then its patch, in one callback on a drift-free 20 Hz timeline (started in onCreate step 7) */
+  private readonly loop = new RoomLoop(this, ZoneRoom.TICK_MS, (dtMs) => this.tick(dtMs), (ms) => recordPatch(this.metrics, ms));
   /** per-client traffic (sessionId → schema patch frames / bytes, message frames) — the harness reads it (§30.10.3) */
   readonly traffic = new Map<string, { patchFrames: number; patchBytes: number; msgFrames: number }>();
   /** presence subscriptions held by this room, released in onDispose */
@@ -411,7 +414,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.heightfield = getHeightfield(options.zoneId);
     // 3.
     this.maxClients = deps.env.ZONE_CAPACITY;
-    this.patchRate = ZoneRoom.PATCH_MS;
+    // (patchRate: step 7 — the patch rides the tick, IMPLEMENTATION-NOTES N1)
     this.autoDispose = true;
     await this.setMetadata({ zoneId: options.zoneId, shard });
     // 4.
@@ -545,8 +548,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await this.sub(RANKED_MATCH_TOPIC, (m: RankedMatch) => void this.onRankedMatch(m));
     await this.sub(RANKED_CANCEL_TOPIC, (m: RankedCancel) => this.onRankedCancel(m));
     await this.sub(rankedArenaTopic(this.roomId), (m: RankedMatch) => this.rankedArena.add(m));
-    // 7.
-    this.setTimestep((dt) => this.tick(dt), ZoneRoom.TICK_MS);
+    // 7. the loop (IMPLEMENTATION-NOTES N1): `setTimestep` re-armed every period against a drift-free 20 Hz timeline;
+    // each run ticks (by the periods that passed: 1, or more after a stall) and sends its patch at once, so every
+    // patch carries exactly one tick; `patchRate` is null (no Colyseus patch timer)
+    this.loop.start();
   }
 
   override async onAuth(_client: Client, options: ZoneJoinOptions, context: AuthContext): Promise<ZoneAuth> {
@@ -818,7 +823,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (!movedAway) {
       void deps.matchQueue.leave(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'ranked queue leave failed'));
       // arena PvP: leaving the world for good (not for an arena room: matched players are already out of the queue)
-      if (deps.presenceStore.get(playerId)?.arena !== true) void deps.arena.queue.leave(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'arena queue leave failed'));
+      const outside = deps.presenceStore.get(playerId);
+      if (outside?.arena !== true && outside?.dream !== true) void deps.arena.queue.leave(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'arena queue leave failed'));
       const pending = this.rankedArena.involving(playerId);
       if (pending !== null) this.rankedArena.cancel(pending.match.matchId, playerId);
     }
@@ -827,8 +833,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         .transaction((tx) => deps.repos.players.setPosition(tx, playerId, this.zone.id, ps.x, ps.z, ps.angle))
         .catch((e: unknown) => deps.log.error({ err: e, playerId }, 'leave position write failed'));
     }
-    // ghost trainers: leaving the world for good (not a crossing, not an arena) leaves the party behind as a ghost here
-    if (!movedAway && deps.presenceStore.get(playerId)?.arena !== true) {
+    // ghost trainers: leaving the world for good (not a crossing, not an arena or a dream) leaves the party behind as a ghost here
+    if (!movedAway && deps.presenceStore.get(playerId)?.arena !== true && deps.presenceStore.get(playerId)?.dream !== true) {
       const name = client.auth?.username;
       if (name !== undefined) {
         await deps.repos.db
@@ -851,6 +857,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   }
 
   override onDispose(): void {
+    this.loop.stop();
     this.spawns?.dispose();
     this.battles?.dispose();
     this.trades?.dispose();
@@ -3098,12 +3105,13 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
   // ─── tick (§30.2.8, verbatim order) ─────────────────────────────────────────
 
-  tick(_dtMs: number): void {
+  /** `dtMs`: the 50 ms periods this run stands for (N1: normally one; after a stall, every period that passed). */
+  tick(dtMs: number = ZoneRoom.TICK_MS): void {
     const t0 = performance.now();
     const now = this.now();
     const state = this.state;
-    // 1.
-    state.tick += 1;
+    // 1. N1: `tick` counts 50 ms periods, so `tick × 50` stays a true server clock for the client's interpolation
+    state.tick += Math.max(1, Math.round(dtMs / ZoneRoom.TICK_MS));
     state.timeOfDay = (now % ZoneRoom.DAY_LENGTH_MS) / ZoneRoom.DAY_LENGTH_MS;
     // 1a. weather from real life: once a minute each player with a city reads the lookup cache (a stale place
     // refreshes in the background) and hears a change
@@ -3131,8 +3139,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const w = weatherAt(this.deps.worldSeed, this.zone, now);
       if (state.weather !== w) state.weather = w;
     }
-    // 2. budget refill (inputs are applied when they arrive)
-    for (const c of this.clients) if (c.userData !== undefined) c.userData.budgetMs = refillBudget(c.userData.budgetMs, ZoneRoom.TICK_MS);
+    // 2. budget refill (inputs are applied when they arrive): the run's periods, so the refill keeps pace with real time
+    for (const c of this.clients) if (c.userData !== undefined) c.userData.budgetMs = refillBudget(c.userData.budgetMs, dtMs);
     // 3. emote timers (+ S8: `moving` clears once inputs stop, so remote avatars stop their walk cycle)
     for (const [pid, at] of this.emoteSetAt) {
       const ps = state.players.get(pid);

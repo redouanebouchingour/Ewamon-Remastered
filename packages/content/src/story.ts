@@ -5,6 +5,7 @@ import type { HarvestState, StoryBeat, ZoneDef, ZoneId } from './types';
 import { LEAGUE_STORY_GATES } from './data/league';
 import { STORY } from './data/story';
 import { ZONES } from './data/zones';
+import { mustParseDreamZoneId, isDreamZoneId } from './dreamrift';
 
 const ZONE_BY_ID: ReadonlyMap<ZoneId, ZoneDef> = new Map(ZONES.map((z) => [z.id, z]));
 
@@ -41,6 +42,11 @@ export function nextStoryBeat(zoneId: ZoneId, flags: ReadonlySet<string>): Story
  */
 export function harvestStateFor(zoneId: ZoneId, flags: ReadonlySet<string>): HarvestState {
   const zone = ZONE_BY_ID.get(zoneId);
+  if (zone === undefined && isDreamZoneId(zoneId)) {
+    // a Dreamrift floor is always the dream's half-remembered look (no beat names one)
+    mustParseDreamZoneId(zoneId);
+    return 'thinning';
+  }
   if (zone === undefined) throw new RangeError(`unknown zone '${zoneId}'`);
   let state: HarvestState = zone.harvestState;
   for (const beat of STORY) {

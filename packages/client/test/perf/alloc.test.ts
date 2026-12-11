@@ -1,6 +1,6 @@
 /**
  * §50.4.7 perf/alloc (§20.10.2 rule 2): a 600-step run of the client-owned frame grows the heap by ≤ 64 KB between
- * forced GCs, and the bodies of `step | sample | flush | reconcile` in LocalPlayerController, RemoteInterpolator,
+ * forced GCs, and the bodies of `step | sample | flush | reconcile | frame | interpolate` in LocalPlayerController, RemoteInterpolator,
  * HudWriter, TimelinePlayer (and the targeting / audio steps) contain no `new `, `[]`, `{}`, `.map(`, `.filter(`
  * or `...` unless the line carries `// alloc-ok: <reason>` (≤ 3 such lines per file).
  */
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { STEP, TICK_MS, createFrame } from './harness';
 
 const FILES = ['scene/LocalPlayerController.ts', 'scene/RemoteInterpolator.ts', 'scene/HudWriter.ts', 'battle/TimelinePlayer.ts', 'scene/interaction.ts', 'audio/AudioDirector.ts'];
-const NAMES = /^\s*(?:(?:private|public|protected|readonly|static|async)\s+)*(step|sample|flush|reconcile)\s*\([^)]*\)\s*(?::\s*[\w<>[\]| ]+)?\s*\{\s*$/;
+const NAMES = /^\s*(?:(?:private|public|protected|readonly|static|async)\s+)*(step|sample|flush|reconcile|frame|interpolate)\s*\([^)]*\)\s*(?::\s*[\w<>[\]| ]+)?\s*\{\s*$/;
 const FORBIDDEN: readonly RegExp[] = [/\bnew\s+[A-Z_a-z]/, /\[\s*\]/, /\{\s*\}/, /\.map\(/, /\.filter\(/, /\.\.\./];
 
 /** The lines of every step / sample / flush / reconcile body (brace-matched; comments stripped). */

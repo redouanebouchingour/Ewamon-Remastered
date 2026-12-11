@@ -231,6 +231,55 @@ export interface MinimapDot {
  * One 4 Hz frame: blit the base, then the other players (small info dots) and the player (accent dot with a heading
  * tick; `angle` is the avatar yaw, 0 facing +z).
  */
+/**
+ * The Dreamrift: what a floor's map marks — an echo still standing (a paper diamond; dimmed while a crewmate fights
+ * it), an untaken cache (a gold ring), the Waking Stair (a hollow square, filled once open), the Deep's boss.
+ */
+export interface MinimapMark {
+  readonly kind: 'echo' | 'echoBusy' | 'cache' | 'stair' | 'stairOpen' | 'boss';
+  readonly x: number;
+  readonly z: number;
+}
+
+function drawMarks(ctx: Ctx2D, v: MinimapView, px: number, marks: readonly MinimapMark[], r: number): void {
+  for (const m of marks) {
+    const [x, y] = project(v, px, m.x, m.z);
+    if (x < 0 || y < 0 || x > px || y > px) continue;
+    ctx.lineWidth = Math.max(1, r / 2);
+    ctx.strokeStyle = COLOR['bg-0'];
+    if (m.kind === 'echo' || m.kind === 'echoBusy') {
+      ctx.fillStyle = m.kind === 'echo' ? COLOR['text-hi'] : COLOR['text-2'];
+      ctx.beginPath();
+      ctx.moveTo(x, y - r * 1.6);
+      ctx.lineTo(x + r * 1.2, y);
+      ctx.lineTo(x, y + r * 1.6);
+      ctx.lineTo(x - r * 1.2, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (m.kind === 'cache') {
+      ctx.strokeStyle = COLOR['shiny-gold'];
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.1, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (m.kind === 'boss') {
+      ctx.fillStyle = COLOR.danger;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      const s = r * 2.4;
+      ctx.strokeStyle = COLOR['text-hi'];
+      if (m.kind === 'stairOpen') {
+        ctx.fillStyle = COLOR['text-hi'];
+        ctx.fillRect(x - s / 2, y - s / 2, s, s);
+      }
+      ctx.strokeRect(x - s / 2, y - s / 2, s, s);
+    }
+  }
+}
+
 export function drawFrame(
   ctx: Ctx2D,
   base: CanvasImageSource | null,
@@ -239,10 +288,12 @@ export function drawFrame(
   self: MinimapDot | null,
   others: readonly MinimapDot[],
   othersCount: number,
+  marks: readonly MinimapMark[] = [],
 ): void {
   ctx.clearRect(0, 0, px, px);
   if (base !== null) ctx.drawImage(base, 0, 0);
   const r = Math.max(2.5, px / 64);
+  if (marks.length > 0) drawMarks(ctx, v, px, marks, r);
   ctx.fillStyle = COLOR.info;
   for (let i = 0; i < othersCount; i++) {
     const o = others[i]!;

@@ -14,7 +14,7 @@
 import { randomUUID } from 'node:crypto';
 import { CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, challengeActive, challengeMetFlag, isFallen } from '@ewa/content';
 import type { ChallengeMode, RaidHotspot, ZoneDef } from '@ewa/content';
-import { TRAINER_EXP, calcMaxHp, clampStage, createBattle, digestBattleState, projectBattler, resolveTurn, validateAction } from '@ewa/core';
+import { TRAINER_EXP, calcMaxHp, clampStage, createBattle, digestBattleState, formsOf, projectBattler, resolveTurn, validateAction } from '@ewa/core';
 import type { Action, ActionError, BattleEvent, BattleState, Battler, ContentIndex, CreatureInstance, Rng, Side, Terrain } from '@ewa/core';
 import type { Db, Repos } from '@ewa/persist';
 import type { QuestProgressEntry, RewardsSummary, ServerMessage } from '@ewa/protocol';
@@ -117,6 +117,11 @@ export class RaidSession {
     now: number,
     private readonly terrain: Terrain = 'none',
     id: string = randomUUID(),
+    /**
+     * The Dreamrift's Deep: `catchWindow: false` = the boss beaten ends the raid at once (phase 4, no catch window);
+     * `lateJoin: true` = a player may still join while the fight runs (phases 1 and 2), ready at once.
+     */
+    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean } = {},
   ) {
     this.id = id;
     this.openedAt = now;
@@ -153,7 +158,8 @@ export class RaidSession {
 
   join(playerId: string, party: readonly CreatureInstance[], badges: number, now: number): RaidJoinResult {
     if (this.participants.has(playerId)) return 'already';
-    if (this.phase !== 0) return 'started';
+    const late = this.opts.lateJoin === true && (this.phase === 1 || this.phase === 2);
+    if (this.phase !== 0 && !late) return 'started';
     if (badges < this.hotspot.minBadges) return 'badges';
     if (this.participants.size >= RAID_MAX_PLAYERS) return 'full';
     const battlers = party.slice(0, 6).map((c) => projectBattler(toInstance(c), this.content));
@@ -164,7 +170,7 @@ export class RaidSession {
       { kind: 'wild', party: [this.bossBattler], active: 0, trainerId: null, canFlee: false, canCatch: false },
     ];
     const { state } = createBattle({ id: `${this.id}:${playerId}`, format: 'raid', zoneId: this.hotspot.zoneId, terrain: this.terrain, seed: this.rng.fork().snapshot(), sides }, this.content);
-    this.participants.set(playerId, { playerId, ready: false, state, pending: null, damage: 0, caughtAttempted: false, spectator: false, catchRng: state.rng });
+    this.participants.set(playerId, { playerId, ready: late, state, pending: null, damage: 0, caughtAttempted: false, spectator: false, catchRng: state.rng });
     void now;
     return 'ok';
   }
@@ -226,8 +232,15 @@ export class RaidSession {
         continue;
       }
       const a = p.pending ?? autoAction(before, 0, this.content);
-      const result = resolveTurn(before, [a, null], this.content);
-      const after = result.state.sides[1].party[0]!;
+      const resolveFor = (b: Battler): HeldTurn => {
+        const r = resolveTurn(this.withBoss(p.state, b), [a, null], this.content);
+        return { result: r, after: keepRaidHp(b, r.state.sides[1].party[0]!, r.events) };
+      };
+      let turn = resolveFor(boss);
+      // a boss never falls before it took its battle form: a blow from above the line that would fell it lands just below
+      if (turn.after.creature.hp <= 0) turn = holdForForm(boss, this.content, resolveFor) ?? turn;
+      const { result } = turn;
+      const after = turn.after;
       const dealt = Math.max(0, boss.creature.hp - after.creature.hp);
       boss = after;
       const evs: BattleEvent[] = [...result.events];
@@ -274,6 +287,10 @@ export class RaidSession {
       if (this.phase === 1) this.phase = 2;
     }
     if (r.bossDefeated) {
+      if (this.opts.catchWindow === false) {
+        this.end(now);
+        return;
+      }
       this.phase = 3;
       this.deadlineAt = now + RAID_CATCH_WINDOW_MS;
       return;
@@ -292,12 +309,17 @@ export class RaidSession {
     this.deadlineAt = now + RAID_ROUND_MS;
   }
 
-  /** Lobby start / catch-window end — the timer-only transitions (no DB). Returns true when the phase changed. */
-  tick(now: number): boolean {
+  /**
+   * Lobby start / catch-window end — the timer-only transitions (no DB). Returns true when the phase changed. The early
+   * start (everyone joined is ready) also waits for every id of `awaiting` to have joined and readied (the Dreamrift: the
+   * crew's standing members); the lobby timer starts it anyway with one ready.
+   */
+  tick(now: number, awaiting: readonly string[] = []): boolean {
     if (this.phase === 0) {
       const present = [...this.participants.values()];
       const readyCount = present.filter((p) => p.ready).length;
-      if (present.length > 0 && (readyCount === present.length || (now >= this.openedAt + RAID_LOBBY_MS && readyCount > 0))) {
+      const everyone = readyCount === present.length && awaiting.every((id) => this.participants.get(id)?.ready === true);
+      if (present.length > 0 && (everyone || (now >= this.openedAt + RAID_LOBBY_MS && readyCount > 0))) {
         for (const p of present) if (!p.ready) this.participants.delete(p.playerId); // not ready at the start → out
         this.phase = 1;
         this.round = 1;
@@ -423,6 +445,74 @@ export class RaidSession {
   }
 }
 
+/**
+ * The shared boss after one participant's turn. Its whole battler carries on (hp, stages, status, a battle form and the
+ * form's stats), but a battle form changing mid-turn runs core's `refreshDerived`, which sets `maxHp` back to the
+ * species' own and caps hp there: the raid's multiplied hp would collapse (and read as a full bar). The raid's max hp is
+ * put back and the hp recounted from the turn's events: exact up to the change (`hpAfter`), by amounts after it. A boss
+ * the private battle saw fall stays fallen.
+ */
+export function keepRaidHp(before: Battler, after: Battler, events: readonly BattleEvent[]): Battler {
+  if (after.maxHp === before.maxHp) return after;
+  let hp = before.creature.hp;
+  let changed = false;
+  for (const e of events) {
+    if (e.t === 'formChange' && e.who.side === 1) changed = true;
+    else if (e.t === 'damage' && e.target.side === 1) hp = changed ? hp - e.amount : e.hpAfter;
+    else if (e.t === 'heal' && e.target.side === 1) hp = changed ? hp + e.amount : e.hpAfter;
+  }
+  const kept = after.creature.hp <= 0 ? 0 : Math.max(1, Math.min(before.maxHp, hp));
+  return { ...after, maxHp: before.maxHp, creature: { ...after.creature, hp: kept } };
+}
+
+/** One participant's resolved turn against the shared boss (the boss as `keepRaidHp` left it). */
+interface HeldTurn {
+  readonly result: ReturnType<typeof resolveTurn>;
+  readonly after: Battler;
+}
+
+/**
+ * The line (hpBelowPct) of the battle form the boss would still take by itself (a wild side: a Majin or automatic form,
+ * its held item in place), or null: none, or already taken.
+ */
+export function pendingFormLine(boss: Battler, content: ContentIndex): number | null {
+  if (boss.form !== undefined) return null;
+  const f = formsOf(content.species(boss.creature.speciesId)).find((x) => x.kind !== 'tenjin' && x.hpBelowPct !== undefined && (x.heldItem === undefined || x.heldItem === boss.creature.heldItem));
+  return f?.hpBelowPct ?? null;
+}
+
+/**
+ * A raid boss always shows its battle form before it falls (`.design/dreamrift.md`: the Deep is a two-phase fight). A
+ * raid boss's bar is many times its own, but a blow (a crit, a lowered Defense, a 4× weakness) can still take it from
+ * above its form line straight to 0, and core changes a form only in a battler still standing. When that happens the
+ * same turn (same actions, same rng) is resolved again from a bar big enough to survive it (the raid's, then ×4, ×16:
+ * throwaway probes that only measure the blow from their damage and heal events), and once more from the hp that lands
+ * the blow just below the line (never above a full bar unless the blow alone exceeds it): the boss stands there, in its
+ * form. Null (the first result stands) when the boss has
+ * no form left to take, was already below the line, or the held turn still fells it (a heal of the boss's own before
+ * the blow, which caps the bar).
+ */
+export function holdForForm(boss: Battler, content: ContentIndex, resolveFor: (b: Battler) => HeldTurn): HeldTurn | null {
+  const line = pendingFormLine(boss, content);
+  if (line === null || boss.creature.hp * 100 < boss.maxHp * line) return null;
+  let blow: number | null = null;
+  for (let hp = boss.maxHp, k = 0; k < 3 && blow === null; hp *= 4, k++) {
+    const probe = resolveFor({ ...boss, creature: { ...boss.creature, hp } });
+    if (probe.result.state.sides[1].party[0]!.creature.hp <= 0) continue;
+    let d = 0;
+    for (const e of probe.result.events) {
+      if (e.t === 'damage' && e.target.side === 1) d += e.amount;
+      else if (e.t === 'heal' && e.target.side === 1) d -= e.amount;
+    }
+    blow = Math.max(0, d);
+  }
+  if (blow === null) return null;
+  const below = Math.max(1, Math.ceil((boss.maxHp * line) / 100) - 1);
+  // from a full bar at most (an hp above it reads as more than full to core: only a blow past the whole bar needs it)
+  const held = resolveFor({ ...boss, creature: { ...boss.creature, hp: blow < boss.maxHp ? Math.min(boss.maxHp, blow + below) : blow + below } });
+  return held.after.creature.hp > 0 && held.after.form !== undefined ? held : null;
+}
+
 // ─── the room-side runner ─────────────────────────────────────────────────────
 
 export interface RaidHost {
@@ -433,6 +523,8 @@ export interface RaidHost {
   onInventory(playerId: string, inventory: Readonly<Record<string, number>>): void;
 }
 
+
+
 export interface RaidDeps {
   readonly repos: Repos & { readonly db: Db };
   readonly content: ContentIndex;
@@ -440,6 +532,13 @@ export interface RaidDeps {
   readonly log: Logger;
   readonly zone: ZoneDef;
   readonly host: RaidHost;
+  /**
+   * The Dreamrift's Deep: the raid pays nothing and writes nothing (no money, exp, quests, faction points or audit);
+   * when the boss falls every participant gets `battleEnd { battleId: raidId, winner 0 }` with empty rewards.
+   */
+  readonly noRewards?: boolean;
+  /** The Dreamrift's Deep: the players the lobby waits for before an early start (see `RaidSession.tick`) */
+  readonly awaiting?: () => readonly string[];
 }
 
 type RaidErr = { readonly code: 'notFound' | 'notAllowed' | 'busy' | 'internal'; readonly detail: string | null };
@@ -495,6 +594,26 @@ export class RaidRunner {
     return null;
   }
 
+  /**
+   * The Dreamrift: a join with a ready-made party (the member's run copies) and no bag (items are refused `noItem`);
+   * nothing is read from the database and no badge gate applies.
+   */
+  joinWith(playerId: string, party: readonly CreatureInstance[], now: number): RaidErr | null {
+    const r = this.session.join(playerId, party, Number.MAX_SAFE_INTEGER, now);
+    if (r !== 'ok') return { code: r === 'already' ? 'busy' : 'notAllowed', detail: r };
+    this.inventory.set(playerId, {});
+    this.challenge.delete(playerId);
+    this.catchSpent.add(playerId);
+    // a late joiner (the fight already runs): fighting at once, with its private battle to seed the view from
+    const s = this.session;
+    if (s.phase === 1 || s.phase === 2) {
+      this.deps.host.setFighting(playerId, s.id);
+      const state = s.viewFor(playerId);
+      if (state !== null) this.deps.host.send(playerId, { type: 'battleResync', battleId: s.id, state, stateDigest: digestBattleState(state) });
+    }
+    return null;
+  }
+
   ready(playerId: string): RaidErr | null {
     if (!this.session.participants.has(playerId)) return { code: 'notFound', detail: null };
     this.session.ready(playerId);
@@ -535,7 +654,7 @@ export class RaidRunner {
   async tick(now: number): Promise<void> {
     const s = this.session;
     const before = s.phase;
-    if (s.tick(now)) {
+    if (s.tick(now, this.deps.awaiting?.() ?? [])) {
       if (before === 0 && s.phase === 1) {
         for (const p of s.participants.values()) this.deps.host.setFighting(p.playerId, s.id);
         // Phase C1: each fighter's private battle, so the client has a BattleState to seed its battle view from
@@ -566,7 +685,7 @@ export class RaidRunner {
       this.releaseFighters();
       return;
     }
-    const rewardsFor = round.bossDefeated ? [...s.participants.values()].filter((p) => p.damage + (round.damage.get(p.playerId) ?? 0) > 0).map((p) => p.playerId) : [];
+    const rewardsFor = round.bossDefeated && this.deps.noRewards !== true ? [...s.participants.values()].filter((p) => p.damage + (round.damage.get(p.playerId) ?? 0) > 0).map((p) => p.playerId) : [];
     type Out = { inventory: Record<string, number>; money: number | null; updated: CreatureInstance[]; trainerExp: number | null; trainerLevel: number | null; rewards: RewardsSummary | null; quest: QuestProgressEntry[]; failed?: boolean };
     let outs: Map<string, Out>;
     try {
@@ -651,6 +770,10 @@ export class RaidRunner {
     }
     // Phase C1: the catch window opened — every participant gets its catch battle (canCatch = may still raidCatch)
     if (s.phase === 3) this.resyncAll((pid) => s.catchStateFor(pid, !this.catchSpent.has(pid)));
+    // the Dreamrift's Deep: the boss fell; the summary card closes on an empty battleEnd (the run pays its own rewards)
+    if (round.bossDefeated && this.deps.noRewards === true) {
+      for (const pid of [...s.participants.keys()].sort()) this.deps.host.send(pid, { type: 'battleEnd', battleId: s.id, outcome: { winner: 0 }, rewards: { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null } });
+    }
     for (const [pid, o] of outs) {
       // challenge modes: the run failed in this round
       if (o.failed === true) this.deps.host.send(pid, { type: 'progressionDelta', badges: null, trainerExp: null, trainerLevel: null, rating: null, dexSeen: null, dexCaught: null, flags: [CHALLENGE_FAILED_FLAG], questProgress: null });
