@@ -162,7 +162,7 @@ describe('§4.7 me / zone / profile / quests', () => {
       quests: [{ id: 'first_catch', progress: [{ questId: 'first_catch', objectiveId: 'catch_one', count: 0, done: false }], claimed: false }],
       battlePass: { trainerExp: 0, trainerLevel: 1, claimed: [], mythicalChoice: null, rewards: [] },
       presence: { roomId: null, zoneId: 'mirevale', shard: 0 }, unreadDm: { [U2]: 2 }, friendRequests: 1,
-      liveOps: { dayKey: '2026-09-20', weekKey: '2026-W38', weekdayVariant: null, loginStreak: 3, extra: 'allowed' },
+      liveOps: { dayKey: '2026-09-20', weekKey: '2026-W38', loginStreak: 3, extra: 'allowed' },
     });
     bad(MeRes, { ...profile, party: [] }); // a player always has ≥ 1 party member
     bad(MeRes, { ...profile }); // missing the extension
@@ -250,8 +250,8 @@ describe('§4.7 party / creature / items', () => {
 
 describe('§4.7 dex / shop / marketplace', () => {
   it('dex + shop', () => {
-    ok(DexRes, { seen: ['glimfin'], caught: [], variants: { glimfin: ['dawn'] }, alpha: [] });
-    bad(DexRes, { seen: [], caught: [], variants: { glimfin: ['gold'] }, alpha: [] });
+    ok(DexRes, { seen: ['glimfin'], caught: [], alpha: [] });
+    bad(DexRes, { seen: [], caught: [], alpha: [1] });
     ok(ShopTradeReq, { item: 'potion', qty: 5 });
     bad(ShopTradeReq, { item: 'potion', qty: 0 });
     bad(ShopTradeReq, { item: 'potion', qty: 100 });
@@ -297,9 +297,9 @@ describe('§4.7 dex / shop / marketplace', () => {
   });
 
   it('marketplace query coerces strings and caps pageSize at 50', () => {
-    const r = MarketQuery.safeParse({ search: 'glim', variant: 'dawn', isAlpha: 'true', levelMin: '5', levelMax: '30', sort: 'priceAsc', page: '2', pageSize: '50' });
+    const r = MarketQuery.safeParse({ search: 'glim', isAlpha: 'true', levelMin: '5', levelMax: '30', sort: 'priceAsc', page: '2', pageSize: '50' });
     expect(r.success).toBe(true);
-    if (r.success) expect(r.data).toEqual({ search: 'glim', variant: 'dawn', isAlpha: true, levelMin: 5, levelMax: 30, sort: 'priceAsc', page: 2, pageSize: 50 });
+    if (r.success) expect(r.data).toEqual({ search: 'glim', isAlpha: true, levelMin: 5, levelMax: 30, sort: 'priceAsc', page: 2, pageSize: 50 });
     const d = MarketQuery.safeParse({});
     expect(d.success).toBe(true);
     if (d.success) expect(d.data).toEqual({ sort: 'endingSoon', page: 1, pageSize: 20 });
@@ -307,7 +307,6 @@ describe('§4.7 dex / shop / marketplace', () => {
     bad(MarketQuery, { pageSize: '51' });
     bad(MarketQuery, { page: 0 });
     bad(MarketQuery, { sort: 'random' });
-    bad(MarketQuery, { variant: 'shiny' });
     bad(MarketQuery, { levelMin: 101 });
   });
 
@@ -326,7 +325,7 @@ describe('§4.7 dex / shop / marketplace', () => {
 
   it('listing views', () => {
     const listing = {
-      id: U3, sellerId: U1, creatureId: U2, speciesId: 'glimfin', level: 20, variantKey: 'dusk', isAlpha: false,
+      id: U3, sellerId: U1, creatureId: U2, speciesId: 'glimfin', level: 20, isAlpha: false,
       startingBid: 100, currentBid: null, currentBidderId: null, buyNowPrice: 500, status: 'active',
       createdAt: ISO, expiresAt: '2026-09-21T12:00:00+02:00', resolvedAt: null,
     };

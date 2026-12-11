@@ -29,7 +29,8 @@ describe('Dex research tasks', () => {
 
   it('the templates appear only where the species can complete them', () => {
     // hollowmane: a night slot on the_rift, a Majin form with a signature move
-    expect(ids('hollowmane')).toEqual(expect.arrayContaining(['seen', 'caught', 'defeated', 'seenNight', formCounter('rage'), 'signature', 'alpha', 'variant']));
+    expect(ids('hollowmane')).toEqual(expect.arrayContaining(['seen', 'caught', 'defeated', 'seenNight', formCounter('rage'), 'signature', 'alpha']));
+    expect(ids('hollowmane')).not.toContain('variant');
     expect(ids('hollowmane')).not.toContain('seenWater');
     // glimfin: a water slot
     expect(ids('glimfin')).toContain('seenWater');
@@ -37,7 +38,7 @@ describe('Dex research tasks', () => {
     for (const sp of ['dustcub', 'cryptorb']) expect(ids(sp)).toEqual(expect.arrayContaining(['honorHigh', 'honorLow', 'evolved']));
     expect(ids('lawlander')).toEqual(expect.arrayContaining(['evolvedInto']));
     expect(ids('lawlander')).not.toContain('honorHigh');
-    // a legendary: no variant or alpha (never wild), a signature move
+    // a legendary: no alpha (never wild), a signature move
     expect(ids('titanox')).toEqual(['seen', 'caught', 'defeated', 'signature']);
     // ravatar: one task per relic form
     for (const f of ['water', 'earth', 'fire', 'air', 'avatar']) expect(ids('ravatar')).toContain(formCounter(f));

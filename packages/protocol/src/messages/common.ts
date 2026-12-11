@@ -7,14 +7,13 @@
  * discriminant + the fields the client reads — rather than re-encoding all 36 event variants.
  */
 import { z } from 'zod';
-import { BADGE_IDS, VARIANT_KEYS } from '../types';
+import { BADGE_IDS } from '../types';
 
 export const STATUS_IDS = ['burn', 'poison', 'paralyze', 'sleep', 'freeze', 'confuse'] as const;
 export const BATTLE_FORMATS = ['wild', 'trainer', 'league', 'pvp', 'raid'] as const;
 export const WEATHER_KINDS = ['none', 'sun', 'rain', 'sand', 'hail'] as const;
 
 export const Uuid = z.string().uuid();
-export const VariantKeySchema = z.enum(VARIANT_KEYS);
 export const BadgeIdSchema = z.enum(BADGE_IDS);
 export const BattleFormatSchema = z.enum(BATTLE_FORMATS);
 export const StatusIdSchema = z.enum(STATUS_IDS);
@@ -41,7 +40,8 @@ export const CreatureInstanceSchema = z.object({
   status: z.array(StatusIdSchema),
   ability: z.string().min(1).max(40),
   heldItem: z.string().max(40).nullable(),
-  variantKey: VariantKeySchema,
+  /** the retired coat variant: core keeps the field (its fuzz digests hash it), the game only ever writes 'normal' */
+  variantKey: z.literal('normal'),
   isAlpha: z.boolean(),
   /** Phase D4: present (true) only on a shiny */
   isShiny: z.boolean().optional(),

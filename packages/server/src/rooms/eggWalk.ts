@@ -115,7 +115,7 @@ export class EggWalker {
         parents,
         trainer: owner.username,
       });
-      await repos.progress.markCaught(tx, playerId, born.speciesId, born.variantKey, born.isAlpha, now, born.isShiny === true);
+      await repos.progress.markCaught(tx, playerId, born.speciesId, born.isAlpha, now, born.isShiny === true);
       return { creature: toInstance(born), placement: free === -1 ? ('box' as const) : ('party' as const), parents, zoneId: egg.zoneId };
     });
     if (r === null) return;

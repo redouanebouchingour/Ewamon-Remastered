@@ -859,7 +859,8 @@ function main(): void {
     return {
       id,
       name: o.name,
-      description: o.desc,
+      // coat variants left the game (2026-12-11): the mythos orb's bonus now reads alphas only
+      description: o.desc.replace(' on Alpha or variant Ewamon', ' on Alpha Ewamon'),
       catchRate: o.catchRate,
       bonus,
       price: o.price,

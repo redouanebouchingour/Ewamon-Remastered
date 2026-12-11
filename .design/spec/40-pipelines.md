@@ -896,7 +896,7 @@ The per-zone *load* budget is a different number and is `20-client.md` §20.10.3
 | Near-lossless WebP for albedo | measured 18–24 % saving at `nearLossless q40–q60` on `mire_route-0` (5 552 → 4 223 KB); cannot reach 35 MB | lossy `q85` with the edge acceptance test |
 | Per-zone duplicated 4096² atlases and `single_<species>` files | 140 placements of 72 species + a second 2048² copy of all 130 ≈ 2.7× the bytes of storing each sprite once | 2048² zone-affinity atlases, `zones[]` bind lists, `home` crop (§40.1.4) |
 | Shipping the `animations/` sheets | no consumer in `10-render.md`; 15 MB | `CreatureBillboard` poses are uniform writes; the legendaries animate from their multiframe sources instead (§40.1.8, amended 2026-10-06) |
-| Runtime sprite variant re-baking | `00-spine.md` §3.7: palettes are uniforms | `hueShift/satMul/lightMul/alphaGlow` userData |
+| Runtime sprite palette re-baking | `00-spine.md` §3.7: palettes are uniforms | `hueShift/satMul/lightMul/alphaGlow` userData |
 | Per-species hand-tuned emissive masks as a first step | 130 × 2 masks to paint | the §40.1.2 stage-4 rule (HSV value ≥ 0.92, chroma ≥ 0.4, 8 % cap; amended 2026-09-25 — was "threshold 0.72") + `EMISSIVE_OVERRIDES` only where the contact sheet shows a miss |
 | Single-tier 1024²/2048² UASTC for all 83 surfaces | ≈ 143 MB against the ceiling | hero 1024² / field 512² tiers (§40.3.5), ≤ 85 MB |
 | Two-pass dynamic `loudnorm` | alters the envelope, breaks loop seams | measured static gain |

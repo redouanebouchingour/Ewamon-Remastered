@@ -1,6 +1,6 @@
 /**
  * One Dex entry (2026-10-26 redesign): a hero with the creature on its type slab, a view switcher (base, its battle
- * forms, the variants, shiny, alpha) and tabs bound to `?tab=`: Overview, Moves, Matchups, Habitat, Evolution and
+ * forms, shiny, alpha) and tabs bound to `?tab=`: Overview, Moves, Matchups, Habitat, Evolution and
  * Forms. What a tab shows follows `dexAccess`: a seen species shows its types, flavour, habitats and line; recording it
  * opens stats, abilities and forms; research opens moves, matchups and the evolution conditions.
  */
@@ -8,9 +8,8 @@ import { Fragment, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { RELICS, RESEARCH_LEVEL_POINTS, RESEARCH_MAX_LEVEL, isOg2022, researchProgressOf } from '@ewa/content';
-import { VARIANT_KEYS } from '@ewa/protocol';
 import { bandForms } from '@ewa/core';
-import type { BattleFormDef, SpeciesDef, TypeName, VariantKey } from '@ewa/core';
+import type { BattleFormDef, SpeciesDef, TypeName } from '@ewa/core';
 import { hushEntry, playCry, readEntry } from '../../audio/dexVoice';
 import { ability, move, speciesName, zoneName } from '../../data/content';
 import {
@@ -91,7 +90,6 @@ export interface DexEntryProps {
   readonly research?: number;
   /** the entry's research counters (GET /dex `entries`) */
   readonly counters?: Readonly<Record<string, number>>;
-  readonly variants: readonly VariantKey[];
   readonly alpha: boolean;
   readonly shiny: boolean;
   readonly recordedIn: readonly string[];
@@ -105,17 +103,16 @@ export interface DexEntryProps {
   readonly reveal?: 'seen' | 'recorded' | null;
 }
 
-/** The hero's view: the base form or one of its battle forms, a variant, shiny, alpha. */
+/** The hero's view: the base form or one of its battle forms, shiny, alpha. */
 interface View {
   readonly form: string | null;
-  readonly variant: VariantKey;
   readonly shiny: boolean;
   readonly alpha: boolean;
 }
 
-export function DexEntry({ sp, state, research, counters, variants, alpha, shiny, recordedIn, onOpen, onPrev, onNext, actions, reveal = null }: DexEntryProps) {
+export function DexEntry({ sp, state, research, counters, alpha, shiny, recordedIn, onOpen, onPrev, onNext, actions, reveal = null }: DexEntryProps) {
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<View>({ form: null, variant: 'normal', shiny: false, alpha: false });
+  const [view, setView] = useState<View>({ form: null, shiny: false, alpha: false });
   useEffect(() => hushEntry, []);
   const listen = (): void => {
     void playCry(sp).then((played) => {
@@ -180,7 +177,6 @@ export function DexEntry({ sp, state, research, counters, variants, alpha, shiny
           <CreatureSprite
             speciesId={sp.id}
             form={access.forms ? view.form : null}
-            variantKey={access.forms ? view.variant : 'normal'}
             shiny={access.forms && view.shiny}
             size="xxl"
             desaturate={state === 'seen'}
@@ -224,13 +220,13 @@ export function DexEntry({ sp, state, research, counters, variants, alpha, shiny
           </div>
         </div>
         {access.forms && (forms.length > 0 || state === 'caught') && (
-          <ViewSwitcher forms={forms} view={view} setView={setView} recordedVariants={variants} alphaRecorded={alpha} shinyRecorded={shiny} />
+          <ViewSwitcher forms={forms} view={view} setView={setView} alphaRecorded={alpha} shinyRecorded={shiny} />
         )}
       </header>
 
       <Tabs<EntryTab> tabs={tabs} value={tab} onChange={setTab} label="Entry" className={s.tabs} />
       <div className={s.panel} role="tabpanel" aria-label={tabs.find((t) => t.key === tab)?.label}>
-        {tab === 'overview' && <Overview sp={sp} form={form} state={state} access={access} variants={variants} alpha={alpha} shiny={shiny} recordedIn={recordedIn} />}
+        {tab === 'overview' && <Overview sp={sp} form={form} state={state} access={access} alpha={alpha} shiny={shiny} recordedIn={recordedIn} />}
         {tab === 'research' && research !== undefined && <ResearchTab sp={sp} level={research} counters={counters ?? {}} />}
         {tab === 'moves' && (access.moves ? <Moves sp={sp} /> : <Locked text={unlockHint(state, RESEARCH_GATE.moves)} />)}
         {tab === 'matchups' && (access.matchups ? <Matchups types={types} formName={form?.name ?? null} /> : <Locked text={unlockHint(state, RESEARCH_GATE.matchups)} />)}
@@ -293,11 +289,10 @@ function Locked({ text }: { readonly text: string }) {
 
 // ---- the view switcher ---------------------------------------------------------------------------------------------
 
-function ViewSwitcher({ forms, view, setView, recordedVariants, alphaRecorded, shinyRecorded }: {
+function ViewSwitcher({ forms, view, setView, alphaRecorded, shinyRecorded }: {
   readonly forms: readonly BattleFormDef[];
   readonly view: View;
   readonly setView: (v: View) => void;
-  readonly recordedVariants: readonly VariantKey[];
   readonly alphaRecorded: boolean;
   readonly shinyRecorded: boolean;
 }) {
@@ -313,10 +308,7 @@ function ViewSwitcher({ forms, view, setView, recordedVariants, alphaRecorded, s
         </div>
       )}
       <div className={s.switchRow}>
-        <span className={s.switchLabel}>Variant</span>
-        {VARIANT_KEYS.map((v) => (
-          <ViewChip key={v} on={view.variant === v} onClick={() => setView({ ...view, variant: v })} label={v} recorded={recordedVariants.includes(v)} dot={v} />
-        ))}
+        <span className={s.switchLabel}>Look</span>
         <ViewChip on={view.shiny} onClick={() => setView({ ...view, shiny: !view.shiny })} label="Shiny" recorded={shinyRecorded} icon="sparkle" />
         <ViewChip on={view.alpha} onClick={() => setView({ ...view, alpha: !view.alpha })} label="Alpha" recorded={alphaRecorded} icon="alpha" />
       </div>
@@ -324,19 +316,17 @@ function ViewSwitcher({ forms, view, setView, recordedVariants, alphaRecorded, s
   );
 }
 
-function ViewChip({ on, onClick, label, recorded, sigil, dot, icon }: {
+function ViewChip({ on, onClick, label, recorded, sigil, icon }: {
   readonly on: boolean;
   readonly onClick: () => void;
   readonly label: string;
   readonly recorded?: boolean;
   readonly sigil?: 'majin' | 'tenjin';
-  readonly dot?: VariantKey;
   readonly icon?: 'sparkle' | 'alpha';
 }) {
   return (
     <button type="button" className={cx(s.chip, on && s.chipOn)} aria-pressed={on} onClick={onClick} title={recorded === undefined ? label : recorded ? `${label}, recorded` : `${label}, not recorded yet`}>
       {sigil !== undefined && <FormSigil kind={sigil} size="sm" label={formMarkLabel(sigil)} />}
-      {dot !== undefined && <span className={cx(s.chipDot, s[`v_${dot}`])} aria-hidden />}
       {icon !== undefined && <Icon name={icon} size="sm" />}
       <span>{label}</span>
       {recorded === true && <Icon name="check" size="sm" className={s.chipCheck} label="recorded" />}
@@ -346,12 +336,11 @@ function ViewChip({ on, onClick, label, recorded, sigil, dot, icon }: {
 
 // ---- overview ------------------------------------------------------------------------------------------------------
 
-function Overview({ sp, form, state, access, variants, alpha, shiny, recordedIn }: {
+function Overview({ sp, form, state, access, alpha, shiny, recordedIn }: {
   readonly sp: SpeciesDef;
   readonly form: BattleFormDef | null;
   readonly state: DexState;
   readonly access: ReturnType<typeof dexAccess>;
-  readonly variants: readonly VariantKey[];
   readonly alpha: boolean;
   readonly shiny: boolean;
   readonly recordedIn: readonly string[];
@@ -407,15 +396,10 @@ function Overview({ sp, form, state, access, variants, alpha, shiny, recordedIn 
             ))}
           </section>
         )}
-        {state === 'caught' && (
+        {state === 'caught' && (alpha || shiny) && (
           <section className={l.section}>
-            <h4 className={l.sectionTitle}>Variants recorded</h4>
+            <h4 className={l.sectionTitle}>Rare catches recorded</h4>
             <div className={l.row}>
-              {VARIANT_KEYS.map((v) => (
-                <span key={v} className={cx(s.variantChip, s[`v_${v}`], variants.includes(v) && s.variantOn)} title={v}>
-                  {v}
-                </span>
-              ))}
               {alpha && (
                 <span className={s.alphaText}>
                   <Icon name="alpha" size="sm" /> Alpha

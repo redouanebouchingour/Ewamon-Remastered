@@ -78,11 +78,12 @@ describe('the shiny roll', () => {
     const h: Heightfield = { ...surface.heightfield, walkable };
     const d = new SpawnDirector(zone('mire_route'), table, createRng('d4-stream'), h, { ...ROUTE_TUNING, targetCount: 1, lifetimeMs: 0, respawnMinMs: 0, respawnMaxMs: 0 }, content);
     const spawns = rollSpawns(d, 3000);
-    const lines = spawns.map((s) => `${s.id}|${s.speciesId}|${s.level}|${s.isAlpha}|${s.variantKey}|${s.ability}|${s.x}|${s.z}`);
+    const lines = spawns.map((s) => `${s.id}|${s.speciesId}|${s.level}|${s.isAlpha}|${s.ability}|${s.x}|${s.z}`);
     // captured by running HEAD~0's (pre-D4) spawnDirector.ts with the same tuning and seed ('8880f1e7'), then re-captured
     // with the director unchanged on the sculpted mire_route terrain (the zone sculpts moved the walkable samples), and
-    // again after its edge shoulders (handover landings)
-    expect(fnv1a32(lines.join('\n')).toString(16)).toBe('3214908f');
+    // again after its edge shoulders (handover landings); re-pinned 2026-12-11 when the coat variant left the line (the
+    // retired coat draw is still taken: the old and new directors were run side by side and gave identical streams)
+    expect(fnv1a32(lines.join('\n')).toString(16)).toBe('a4a5308');
   });
 });
 
@@ -108,7 +109,7 @@ describe('a shiny spawn through battle and catch', () => {
       await repos.inventory.addMany(tx, id, { aether_orb: 1 });
       return id;
     });
-    const spawn: SpawnRecord = { id: 'mire_route:shiny', speciesId: 'mossling', level: 4, variantKey: 'dusk', isAlpha: false, isShiny: true, ability: content.species('mossling').abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
+    const spawn: SpawnRecord = { id: 'mire_route:shiny', speciesId: 'mossling', level: 4, isAlpha: false, isShiny: true, ability: content.species('mossling').abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
     const res = await c.startWild({ playerId: pid, sessionId: 's' }, spawn, { x: 0, z: 0 });
     if (!res.ok) throw new Error(res.detail);
     const foe = res.session.state.sides[1].party[0]!.creature;
@@ -118,7 +119,7 @@ describe('a shiny spawn through battle and catch', () => {
     expect(c.action(pid, res.session.id, 1, { kind: 'catch', orb: 'aether_orb' })).toBeNull();
     for (let i = 0; i < 200 && c.get(res.session.id)?.resolving; i++) await new Promise((r) => setTimeout(r, 5));
     const inv = msgs.find((m): m is Extract<ServerMessage, { type: 'inventoryDelta' }> => m.type === 'inventoryDelta' && m.creaturesAdded.length > 0)!;
-    expect(inv.creaturesAdded[0]).toMatchObject({ speciesId: 'mossling', variantKey: 'dusk', isShiny: true });
+    expect(inv.creaturesAdded[0]).toMatchObject({ speciesId: 'mossling', variantKey: 'normal', isShiny: true });
     expect(CreatureInstanceSchema.safeParse(inv.creaturesAdded[0]).success).toBe(true);
     const row = await rawQuery(db, "select is_shiny from creature_instances where owner_id = $1 and species_id = 'mossling'", [pid]);
     expect(row[0]!['is_shiny']).toBe(true);

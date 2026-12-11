@@ -125,7 +125,6 @@ describe('research in wild battles', () => {
     id: `mire_route:${uniqueName('s')}`,
     speciesId: 'mossling',
     level: 4,
-    variantKey: 'normal',
     isAlpha: false,
     isShiny: false,
     shinyRoll: 256,
@@ -183,13 +182,13 @@ describe('research in wild battles', () => {
   it('level 5: the spawn roll is read at 1/256 and the bonus is 1.5', async () => {
     const msgs: ServerMessage[] = [];
     const c = coordinator(msgs);
-    const pid = await player({ seen: 59, caught: 15, defeated: 50, variant: 3, alpha: 3 });
+    const pid = await player({ seen: 59, caught: 15, defeated: 50, alpha: 3 });
     const res = await c.startWild({ playerId: pid, sessionId: 's' }, spawn(), { x: 0, z: 0 });
     if (!res.ok) throw new Error(res.detail);
     expect(res.session.state.sides[1].party[0]!.creature.isShiny).toBe(true);
     expect(res.session.state.catchBonus).toEqual({ mossling: 1.5 });
     // a roll that is not a multiple of 256 stays plain at level 5
-    const other = await player({ seen: 59, caught: 15, defeated: 50, variant: 3, alpha: 3 });
+    const other = await player({ seen: 59, caught: 15, defeated: 50, alpha: 3 });
     const res2 = await coordinator([]).startWild({ playerId: other, sessionId: 's2' }, spawn({ shinyRoll: 128 }), { x: 0, z: 0 });
     if (!res2.ok) throw new Error(res2.detail);
     expect(res2.session.state.sides[1].party[0]!.creature.isShiny).toBeUndefined();

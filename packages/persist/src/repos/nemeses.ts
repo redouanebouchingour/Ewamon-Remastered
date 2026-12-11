@@ -2,7 +2,6 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { Tx } from '../db';
 import { nemeses } from '../schema/index';
 import type { NemesisMemoryJson, NemesisRow } from '../schema/index';
-import type { VariantKey } from '../types';
 
 export type NemesisStatus = 'active' | 'beaten' | 'caught' | 'faded';
 
@@ -17,7 +16,6 @@ export interface Nemesis {
   readonly move: string | null;
   readonly rank: number;
   readonly ability: string;
-  readonly variantKey: VariantKey;
   readonly isShiny: boolean;
   readonly isAlpha: boolean;
   readonly bornZone: string;
@@ -42,7 +40,6 @@ function toNemesis(r: NemesisRow): Nemesis {
     move: r.move,
     rank: r.rank,
     ability: r.ability,
-    variantKey: r.variantKey as VariantKey,
     isShiny: r.isShiny,
     isAlpha: r.isAlpha,
     bornZone: r.bornZone,

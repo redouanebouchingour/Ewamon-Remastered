@@ -83,15 +83,15 @@ describe('§2.15 the a formula', () => {
     expect(catchValue(low, sp(low), orb('spark_orb'))).toBe(Math.floor(((3 * M - 2) * 45) / (3 * M)));
   });
 
-  it('aether_orb (999) makes a ≥ 255 for every species at full hp; alpha_or_variant bonus fires on a variant too', () => {
+  it('aether_orb (999) makes a ≥ 255 for every species at full hp; the mythos orb bonus fires on an alpha', () => {
     for (const s of content.allSpecies()) {
       const w = battler({ species: s.id, level: 50 });
       expect(catchValue(w, s, orb('aether_orb'))).toBeGreaterThanOrEqual(255);
     }
-    const variant = battler({ species: 'bramblecub', level: 30 });
-    const dawn: Battler = { ...variant, creature: { ...variant.creature, variantKey: 'dawn' } };
-    expect(orbMultiplier(orb('mythos_orb'), dawn, sp(dawn))).toBe(6);
-    expect(orbMultiplier(orb('mythos_orb'), variant, sp(variant))).toBe(1.5);
+    const plain = battler({ species: 'bramblecub', level: 30 });
+    const alpha: Battler = { ...plain, creature: { ...plain.creature, isAlpha: true } };
+    expect(orbMultiplier(orb('mythos_orb'), alpha, sp(alpha))).toBe(6);
+    expect(orbMultiplier(orb('mythos_orb'), plain, sp(plain))).toBe(1.5);
   });
 });
 

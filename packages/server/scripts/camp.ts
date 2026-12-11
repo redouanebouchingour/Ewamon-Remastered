@@ -43,7 +43,7 @@ async function main(): Promise<void> {
       const memory = { how: 'ko' as const, zoneId: 'tide_route', foeSpecies: 'dustcub', foeName: null, move: null, orb: null };
       const { nemesis } = await repos.nemeses.rise(
         tx,
-        { ownerId: p.id, speciesId: 'brookrawl', level: 24, name: 'Murkjaw', title: 'the Drowned', scar: 'torn_ear', move: null, ability: 'torrent', variantKey: 'normal', isShiny: false, isAlpha: false, bornZone: 'tide_route', memory },
+        { ownerId: p.id, speciesId: 'brookrawl', level: 24, name: 'Murkjaw', title: 'the Drowned', scar: 'torn_ear', move: null, ability: 'torrent', isShiny: false, isAlpha: false, bornZone: 'tide_route', memory },
         3,
         now,
       );

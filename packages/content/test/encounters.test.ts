@@ -10,7 +10,7 @@
  * - the bicycle: a priced key item sold in Saltmourn, never a story gate.
  *
  * Phase E5 adds the §50.4.2 base rules: level ranges, weights, the RC-9 story-table rules, the 16-slot / 14-species /
- * |O(zone)| ≤ 16 caps with the full Z(zone) in bindSets, the medium default, the alpha / variant constants, and a
+ * |O(zone)| ≤ 16 caps with the full Z(zone) in bindSets, the medium default, the alpha / retired-coat constants, and a
  * 100 000-roll seeded sample of mire_route against each slot's weight share.
  */
 import { describe, expect, it } from 'vitest';
@@ -25,9 +25,9 @@ import {
   LEGENDARY_STATICS,
   OBSTACLE_HM,
   OBSTACLE_TYPES,
+  RETIRED_COAT_DRAW_CHANCE,
   SPECIES,
   STORY,
-  VARIANT_CHANCE,
   ZONES,
   getHeightfield,
   getZoneSurface,
@@ -259,9 +259,9 @@ describe('§50.4.2 encounter tables (Phase E5)', () => {
     expect(water).toBeGreaterThan(0);
   });
 
-  it('ALPHA_CHANCE 0.02, VARIANT_CHANCE 0.03', () => {
+  it('ALPHA_CHANCE 0.02, RETIRED_COAT_DRAW_CHANCE 0.03 (still drawn so the spawn stream holds)', () => {
     expect(ALPHA_CHANCE).toBe(0.02);
-    expect(VARIANT_CHANCE).toBe(0.03);
+    expect(RETIRED_COAT_DRAW_CHANCE).toBe(0.03);
   });
 
   it("a 100 000-roll seeded sample of mire_route lands within ±1.5 pp of each slot's weight share", () => {

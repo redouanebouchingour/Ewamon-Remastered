@@ -56,7 +56,6 @@ export interface FieldLeadInfo {
   readonly speciesId: string;
   readonly name: string;
   readonly types: readonly string[];
-  readonly variantKey: string;
   /** the form a held relic puts it in (`leadLook`), null for the species' own look */
   readonly form: string | null;
   readonly powers: readonly FieldPower[];
@@ -73,7 +72,7 @@ export function leadInfo(party: readonly CreatureInstance[], speciesOf: (species
   const look = sp === undefined ? null : leadLook(sp, c.heldItem);
   const types = look?.types ?? [];
   const form = sp === undefined || look === null || look.form === 0 ? null : (formsOf(sp)[look.form - 1]?.id ?? null);
-  return { speciesId: c.speciesId, name: c.nickname ?? speciesName(c.speciesId), types, variantKey: c.variantKey, form, powers: fieldPowersOf(types) };
+  return { speciesId: c.speciesId, name: c.nickname ?? speciesName(c.speciesId), types, form, powers: fieldPowersOf(types) };
 }
 
 /** What the chip says each power does in this zone now. Pure. */
@@ -398,7 +397,7 @@ export class FieldPowerSystem {
     const lead = this.lead;
     const on = this.d.enabled();
     const chip: FieldChip = {
-      lead: lead === null ? null : { speciesId: lead.speciesId, name: lead.name, types: lead.types, variantKey: lead.variantKey, form: lead.form },
+      lead: lead === null ? null : { speciesId: lead.speciesId, name: lead.name, types: lead.types, form: lead.form },
       enabled: on,
       hints:
         on && z !== null && lead !== null

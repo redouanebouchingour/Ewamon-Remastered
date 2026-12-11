@@ -92,7 +92,7 @@ function creature(speciesId: string, level: number, id: string): CreatureInstanc
 function signIn(party: CreatureInstance[], box: CreatureInstance[] = []): void {
   useSessionStore.setState({
     zoneId: 'mirevale',
-    progression: { badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexVariants: {}, dexAlpha: [], flags: ['met_wynn'], quests: {}, questsClaimed: [], missions: [] },
+    progression: { badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexAlpha: [], flags: ['met_wynn'], quests: {}, questsClaimed: [], missions: [] },
     inventory: { items: {}, money: 0, party, box },
   });
 }

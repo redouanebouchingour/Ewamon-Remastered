@@ -307,3 +307,12 @@ No new battle input: the fuzz digests are untouched. `transform.test.ts` "a spec
 `SpeciesDef.sizeScale` (a billboard scale, 0.5..2.2) became `heightM`, how tall the creature stands in metres, and a
 `BattleFormDef` may carry its own `heightM`. No battle rule reads either, so the fuzz digests are untouched; core's
 legacy fixture gives every species 1 m.
+
+## The coat variants retired, shiny stays (2026-12-11)
+
+The user's call: the coat variants (dawn, dusk, verdant, ember) leave the game; shiny is the one rare look.
+`VariantKey` is now the type `'normal'`, but `CreatureInstance.variantKey` stays: `digestBattleState` hashes the whole
+creature, and the pinned `fuzz-digests.json` was made with fuzz creatures that pick from all five keys. `test/fuzz.ts`
+keeps its five strings behind a cast, so the digests stay byte-identical. The `variantKey !== 'normal'` clause in
+`catch.ts` (the mythos orb bonus) is dead for real creatures but still runs for the fuzz ones, so it stays too.
+`catch.test` checks the mythos bonus on an alpha instead of a dawn creature.

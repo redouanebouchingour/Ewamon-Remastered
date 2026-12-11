@@ -616,7 +616,7 @@ class World implements World3D {
       this.spawns = new SpawnViews({
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
-        descriptor: (sp, key, v, a, s) => this.catalog?.descriptor(sp, key, v, a, s) ?? null,
+        descriptor: (sp, key, a, s) => this.catalog?.descriptor(sp, key, a, s) ?? null,
         leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
@@ -642,7 +642,7 @@ class World implements World3D {
       this.raidDen = new RaidDen({
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
-        descriptor: (sp, key) => this.catalog?.descriptor(sp, key, 'normal', true) ?? null,
+        descriptor: (sp, key) => this.catalog?.descriptor(sp, key, true) ?? null,
         leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
@@ -654,7 +654,7 @@ class World implements World3D {
       this.spectators = new SpectatorViews({
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
-        descriptor: (sp, key, v, a, sh, sprite) => this.catalog?.descriptor(sp, key, v, a, sh, sprite) ?? null,
+        descriptor: (sp, key, a, sh, sprite) => this.catalog?.descriptor(sp, key, a, sh, sprite) ?? null,
         leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         dress: (x, z) => p3.stage.dressSpectator(x, z),
@@ -668,7 +668,7 @@ class World implements World3D {
       // the renderer after a lost device (E6)
       const evoDirector = new EvolutionDirector({
         stage: p3.stage,
-        descriptor: (sp, key, v, a) => this.catalog?.descriptor(sp, key, v, a) ?? null,
+        descriptor: (sp, key, a) => this.catalog?.descriptor(sp, key, a) ?? null,
         leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
         canPlay: () => this.zoneLoaded && !this.disposed && useUiStore.getState().battle === null && !this.director.inBattle,
         position: () => ({ x: this.input.renderX, z: this.input.renderZ }),
@@ -1062,10 +1062,7 @@ class World implements World3D {
     const d = useDreamStore.getState();
     const mine = d.inDream && d.view !== null ? d.view.crew.find((m) => m.playerId === this.ws.selfId) : undefined;
     if (mine !== undefined && mine.picks.length > 0) {
-      const copies = mine.picks.map((c) => {
-        const own = party.find((x) => `dream:${x.id}` === c.id);
-        return { speciesId: c.speciesId, variantKey: own?.variantKey ?? 'normal', hp: c.hp, status: c.status === null ? [] : [c.status], heldItem: null };
-      });
+      const copies = mine.picks.map((c) => ({ speciesId: c.speciesId, hp: c.hp, status: c.status === null ? [] : [c.status], heldItem: null }));
       this.hudWriter.setParty(partyStrip(copies, (i) => mine.picks[i]!.maxHp));
       return;
     }
@@ -2460,7 +2457,7 @@ class World implements World3D {
         // the side this slot shows (the player's back, the foe's front), leased before the billboard asks for it;
         // a battle form shows its own manifest entry (`spriteId`)
         this.battleSprites.set(ref, spriteId ?? c.speciesId);
-        r.stage.setBattler(ref, cat.descriptor(c.speciesId, key, c.variantKey, c.isAlpha, c.isShiny === true, spriteId));
+        r.stage.setBattler(ref, cat.descriptor(c.speciesId, key, c.isAlpha, c.isShiny === true, spriteId));
       },
       setPose: (ref, pose, ms) => r.stage.setPose(ref, pose, ms),
       hurt: (ref, s) => r.stage.hurt(ref, s),

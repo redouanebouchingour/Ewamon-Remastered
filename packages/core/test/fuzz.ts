@@ -39,7 +39,8 @@ import { isHeldItemDef } from '../src/items';
 
 export const FORMATS: readonly BattleFormat[] = ['wild', 'trainer', 'league', 'pvp', 'raid'];
 const MAJOR: readonly MajorStatus[] = ['burn', 'poison', 'paralyze', 'sleep', 'freeze'];
-const VARIANTS: readonly VariantKey[] = ['normal', 'dawn', 'dusk', 'verdant', 'ember'];
+// the retired coat variants (types.ts VariantKey): still drawn so the pinned digests stay byte-identical
+const VARIANTS = ['normal', 'dawn', 'dusk', 'verdant', 'ember'] as readonly string[] as readonly VariantKey[];
 const ORBS: readonly string[] = ['spark_orb', 'crest_orb', 'prism_orb', 'mythos_orb', 'verdant_orb', 'ember_orb', 'tide_orb', 'dusk_orb', 'phantom_orb', 'aether_orb'];
 const BATTLE_ITEMS: readonly string[] = ['potion', 'superpotion', 'hyper_potion', 'max_potion', 'full_restore', 'revive', 'max_revive', 'full_heal', 'antidote', 'burn_heal'];
 

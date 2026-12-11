@@ -446,7 +446,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const table = encounterTableFor(this.zone.id);
     const spawnRng = root.fork();
     this.spawns = tuning === null ? null : new SpawnDirector(this.zone, table, spawnRng, this.heightfield, tuning, deps.content);
-    // §30.9.2: weekday variant, seasonal events, swarms — re-derived on every `ewa:liveops` rollover
+    // §30.9.2: seasonal events, swarms, re-derived on every `ewa:liveops` rollover
     this.spawns?.setLiveOps(liveOpsModsFor(this.zone.id, this.now()));
     this.battles = new BattleCoordinator(root.fork(), {
       repos: deps.repos,
@@ -976,7 +976,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       id: `${this.zone.id}:roamer:${season}:${this.wildCounter}`,
       speciesId,
       level: ROAMER_LEVEL,
-      variantKey: 'normal',
       isAlpha: false,
       ability: this.deps.content.species(speciesId).abilities[0]!,
       medium,
@@ -2181,7 +2180,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       id: `${this.zone.id}:nemesis:${this.wildCounter}`,
       speciesId: n.speciesId,
       level: nemesisFightLevel(n.level, lead),
-      variantKey: n.variantKey,
       isAlpha: n.isAlpha,
       ...(n.isShiny ? { isShiny: true } : {}),
       ability: n.ability,
@@ -3255,7 +3253,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     st.level = rec.level;
     st.x = rec.x;
     st.z = rec.z;
-    st.variantKey = rec.variantKey;
     st.isAlpha = rec.isAlpha;
     st.isShiny = rec.isShiny === true;
     st.engagedBy = '';

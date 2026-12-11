@@ -724,7 +724,7 @@ export class BattleCoordinator {
       nemesis !== undefined
         ? nemesisCreature(this.deps.content, nemesis, spawn.level, `wild:${spawn.id}`)
         : withSyntheticId(
-            newCreature(this.deps.content, spawn.speciesId, spawn.level, { ability: spawn.ability, variantKey: spawn.variantKey, isAlpha: spawn.isAlpha, isShiny }),
+            newCreature(this.deps.content, spawn.speciesId, spawn.level, { ability: spawn.ability, isAlpha: spawn.isAlpha, isShiny }),
             `wild:${spawn.id}`,
           );
     const side1: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'wild', party: [projectBattler(wild, this.deps.content)], active: 0, trainerId: null, canFlee: false, canCatch: false };
@@ -1563,7 +1563,7 @@ export class BattleCoordinator {
           caughtId = inserted.id;
           d.creaturesAdded.push(toInstance(inserted));
           d.placement[inserted.id] = partyIndex === -1 ? 'box' : 'party';
-          const { newSpecies } = await repos.progress.markCaught(tx, pid, wild.speciesId, wild.variantKey, wild.isAlpha, now, wild.isShiny === true);
+          const { newSpecies } = await repos.progress.markCaught(tx, pid, wild.speciesId, wild.isAlpha, now, wild.isShiny === true);
           d.dexCaught.push(wild.speciesId);
           trainerExpGain += TRAINER_EXP.catch + (newSpecies ? TRAINER_EXP.catchNewSpecies : 0);
           questEvents.push({ kind: 'catch', species: wild.speciesId, isAlpha: wild.isAlpha, isShiny: wild.isShiny === true });

@@ -66,7 +66,7 @@ export function meFixture(over: Partial<MeResponse> = {}): MeResponse {
     presence: { roomId: null, zoneId: 'mirevale', shard: 0 },
     unreadDm: {},
     friendRequests: 0,
-    liveOps: { dayKey: '2026-09-24', weekKey: '2026-W39', weekdayVariant: null, loginStreak: 0 },
+    liveOps: { dayKey: '2026-09-24', weekKey: '2026-W39', loginStreak: 0 },
     ...over,
   } as MeResponse;
 }

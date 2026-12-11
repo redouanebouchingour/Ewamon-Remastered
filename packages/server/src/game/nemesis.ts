@@ -96,7 +96,6 @@ export function riseNemesis(rng: Rng, content: ContentIndex, wild: CreatureInsta
     scar: scarOf(how, track.hardest?.type ?? null),
     move,
     ability: wild.ability,
-    variantKey: wild.variantKey,
     isShiny: wild.isShiny === true,
     isAlpha: wild.isAlpha,
     bornZone: zoneId,
@@ -116,7 +115,7 @@ export function rankUpOf(rng: Rng, n: Nemesis, track: NemesisTrack, how: 'ko' | 
 
 /** The creature an ambush fights with: its species at `level` (held near the lead), its name, look, ability and gained move. */
 export function nemesisCreature(content: ContentIndex, n: Nemesis, level: number, id: string): CreatureInstance {
-  const base = newCreature(content, n.speciesId, level, { nickname: n.name, ability: n.ability, variantKey: n.variantKey, isAlpha: n.isAlpha, isShiny: n.isShiny });
+  const base = newCreature(content, n.speciesId, level, { nickname: n.name, ability: n.ability, isAlpha: n.isAlpha, isShiny: n.isShiny });
   const moves = nemesisMoves(
     base.moves.map((m) => m.id),
     n.move,

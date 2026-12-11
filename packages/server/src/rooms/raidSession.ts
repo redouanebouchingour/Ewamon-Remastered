@@ -91,7 +91,7 @@ export interface CatchRoll {
   readonly caught: boolean;
   readonly events: readonly BattleEvent[];
   readonly stateDigest: string;
-  /** the creature a successful catch inserts (full HP, the boss's species/level/ability/variant) */
+  /** the creature a successful catch inserts (full HP, the boss's species/level/ability) */
   readonly creature: Omit<CreatureInstance, 'id'>;
 }
 
@@ -397,7 +397,7 @@ export class RaidSession {
     p.catchRng = result.state.rng;
     const caught = result.events.some((e) => e.t === 'catchResult' && e.caught);
     const b = this.bossBattler.creature;
-    const creature = newCreature(this.content, b.speciesId, b.level, { ability: b.ability, variantKey: b.variantKey, isAlpha: b.isAlpha });
+    const creature = newCreature(this.content, b.speciesId, b.level, { ability: b.ability, isAlpha: b.isAlpha });
     return { caught, events: result.events, stateDigest: digestBattleState(result.state), creature };
   }
 
@@ -838,7 +838,7 @@ export class RaidRunner {
           added.push(toInstance(inserted));
           placement[inserted.id] = idx === -1 ? 'box' : 'party';
           await repos.progress.markSeen(tx, playerId, roll.creature.speciesId, now, { zone: zone.id });
-          newDex = (await repos.progress.markCaught(tx, playerId, roll.creature.speciesId, roll.creature.variantKey, roll.creature.isAlpha, now)).newSpecies;
+          newDex = (await repos.progress.markCaught(tx, playerId, roll.creature.speciesId, roll.creature.isAlpha, now)).newSpecies;
           const exp = TRAINER_EXP.catch + (newDex ? TRAINER_EXP.catchNewSpecies : 0);
           await repos.players.addTrainerExp(tx, playerId, exp);
           quest = await advanceQuests(tx, repos, playerId, [{ kind: 'catch', species: roll.creature.speciesId, isAlpha: roll.creature.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, playerId) }], nowMs);

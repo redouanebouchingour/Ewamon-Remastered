@@ -297,7 +297,13 @@ export type StatStage = -6 | -5 | -4 | -3 | -2 | -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 // ─── §2.8 CreatureInstance ───────────────────────────────────────────────────
 
-export type VariantKey = 'normal' | 'dawn' | 'dusk' | 'verdant' | 'ember';
+/**
+ * The coat variants (dawn, dusk, verdant, ember) left the game on 2026-12-11; shiny is the one rare look. Every creature
+ * is 'normal'. The field stays on `CreatureInstance` because the pinned fuzz digests hash it: the fuzz builder still
+ * feeds the four legacy strings (cast) so those battles, and the mythos orb's legacy variant clause in `orbMultiplier`,
+ * hash byte-identical.
+ */
+export type VariantKey = 'normal';
 
 export interface MoveSlot { readonly id: string; readonly pp: number; readonly ppMax: number }
 

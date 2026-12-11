@@ -71,7 +71,7 @@ function FormPicker({ draft, party, stats, onPick }: { readonly draft: BannerCho
       <ul className={s.grid}>
         <li>
           <button type="button" className={cx(s.option, draft.featuredForm === null && s.on)} aria-pressed={draft.featuredForm === null} onClick={() => onPick(null)}>
-            <CreatureSprite speciesId={partner.speciesId} variantKey={partner.variantKey} shiny={partner.isShiny === true} size="sm" />
+            <CreatureSprite speciesId={partner.speciesId} shiny={partner.isShiny === true} size="sm" />
             <span className={s.optText}>
               <span className={s.optName}>Own look</span>
               <span className={l.caption}>{speciesName(partner.speciesId)}</span>
@@ -83,7 +83,7 @@ function FormPicker({ draft, party, stats, onPick }: { readonly draft: BannerCho
           return (
             <li key={f.id}>
               <button type="button" className={cx(s.option, draft.featuredForm === f.id && s.on)} data-band={f.kind} aria-pressed={draft.featuredForm === f.id} disabled={!open} onClick={() => onPick(f.id)}>
-                <CreatureSprite speciesId={partner.speciesId} form={f.id} variantKey={partner.variantKey} shiny={partner.isShiny === true} size="sm" />
+                <CreatureSprite speciesId={partner.speciesId} form={f.id} shiny={partner.isShiny === true} size="sm" />
                 <span className={s.optText}>
                   <span className={s.optName}>{f.name}</span>
                   <span className={s.band} data-band={f.kind}>
@@ -334,7 +334,7 @@ export function BannerEditor({ username, title, guildTag, tier }: BannerEditorPr
                 {party.map((c) => (
                   <li key={c.id}>
                     <button type="button" className={cx(s.option, draft.featuredId === c.id && s.on)} aria-pressed={draft.featuredId === c.id} onClick={() => set({ featuredId: c.id, featuredForm: draft.featuredId === c.id ? draft.featuredForm : null })}>
-                      <CreatureSprite speciesId={c.speciesId} variantKey={c.variantKey} shiny={c.isShiny === true} size="sm" />
+                      <CreatureSprite speciesId={c.speciesId} shiny={c.isShiny === true} size="sm" />
                       <span className={s.optText}>
                         <span className={s.optName}>{c.nickname ?? speciesName(c.speciesId)}</span>
                         <span className={l.caption}>Lv {c.level}</span>

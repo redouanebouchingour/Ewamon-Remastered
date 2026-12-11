@@ -1004,7 +1004,6 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
           const from = s.evolvesFrom === null ? undefined : speciesById.get(s.evolvesFrom);
           return from !== undefined && evolvesInto(from, s.id);
         }
-        case 'variant':
         case 'alpha':
           return lineWild(s);
         case 'signature': {

@@ -25,7 +25,6 @@ const egg = (ownerId: string, over: Partial<NewEgg> = {}): NewEgg => ({
   speciesId: 'dustcub',
   stepsTotal: 100,
   honor: 4,
-  variantKey: 'normal',
   ability: 'Sand Veil',
   moves: ['tackle'],
   isShiny: false,

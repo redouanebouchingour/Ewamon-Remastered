@@ -108,7 +108,7 @@ export type {
   ActorDescriptor, ActorPool, BattlerPose, BattlerRef, BattleStage, Biome, BuildingSpec, CameraRig, Dir, Edge, EvolutionHandle, EvolutionPhase,
   EvolutionRequest, GeneratorSet, HeightfieldData,
   HudLayer, HudModel, Layout, Marker, Pickup, PropPlacement, SetPieceId, ShinyPalette, SpriteAnim, SpriteDescriptor, AuraKind, SpriteFrame, Tablet, Terrain, TerrainColliderLike,
-  TypeName, VariantKey, VfxId, WaterSpec, ZoneHandle, ZoneSpec, ActorSpawn, PlanRoadData, ZonePlanData,
+  TypeName, VfxId, WaterSpec, ZoneHandle, ZoneSpec, ActorSpawn, PlanRoadData, ZonePlanData,
   HallBounds, InteriorLocalPoint, InteriorLocalRect, InteriorSpec, InteriorTemplateId, InteriorThemeId, InteriorsHandle,
   ObstacleSpec, ObstaclesHandle, NeighbourSpec, CampSlotSpec, CampSpec, CampTrophyKind, CampsHandle,
 } from './contracts.js';
@@ -124,10 +124,10 @@ export type { AnimAtlasSet, AtlasDecoder, AtlasMap, AtlasMapName, AtlasSet, Atla
 export { BillboardPool, CreatureBillboard, createBillboardMaterial, createDecalMaterial, createSpritePool } from './sprites/billboard.js';
 export type { BillboardPoolOptions, BillboardUniforms, BillboardUserData, ModelScope, SpritePool } from './sprites/billboard.js';
 export {
-  ANIM, BATTLER_POSES, BILLBOARD, FALLBACK_HEIGHT_M, POSES, VARIANT_KEYS, VARIANT_UNIFORMS, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, flipbookFrame, flipbookPhase01,
-  flipbookTotalMs, paletteFor as variantPaletteFor, poseDurationMs, samplePose,
+  ANIM, BATTLER_POSES, BILLBOARD, FALLBACK_HEIGHT_M, POSES, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, flipbookFrame, flipbookPhase01,
+  flipbookTotalMs, paletteFor as spritePaletteFor, poseDurationMs, samplePose,
 } from './sprites/tables.js';
-export type { BillboardDims, PaletteValues, PoseDef, PoseSample, VariantUniforms } from './sprites/tables.js';
+export type { BillboardDims, PaletteValues, PoseDef, PoseSample } from './sprites/tables.js';
 export { TYPE_COLORS, TYPE_NAMES, hexToLinearInto, isTypeName, validateTypeColorTable } from './sprites/typeColors.js';
 export {
   DEAD_ZONE, DEFAULT_ZOOM_STOP, DISTANCE, DioramaRig, FOV_V, HEADING_STEP, HEADING_TURN_MS, PITCH, SHAKE_AMP_MAX, SPRING_TAU, YAW_BASE, ZOOM_MS,

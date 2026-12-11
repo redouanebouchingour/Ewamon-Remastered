@@ -30,7 +30,7 @@ import {
 } from 'three/webgpu';
 import type { TextureNode } from 'three/webgpu';
 import { texture as textureNode } from 'three/tsl';
-import type { HudLayer, TypeName, VariantKey } from '../contracts.js';
+import type { HudLayer, TypeName } from '../contracts.js';
 import { TYPE_COLORS } from '../sprites/typeColors.js';
 import { TYPE_ICON_PATHS } from './typeIcons.js';
 import { isDevBuild } from '../env.js';
@@ -41,7 +41,7 @@ import { isDevBuild } from '../env.js';
 export interface Ref { readonly side: 0 | 1; readonly slot: number }
 
 export interface HudModel {
-  readonly party: readonly { readonly speciesId: string; readonly variantKey: VariantKey; readonly hpFrac: number; readonly status: string | null; readonly fainted: boolean }[]; // ≤ 6; top-left strip, 48 px thumbs
+  readonly party: readonly { readonly speciesId: string; readonly hpFrac: number; readonly status: string | null; readonly fainted: boolean }[]; // ≤ 6; top-left strip, 48 px thumbs
   readonly zoneName: string | null;            // display face 48 px, centre-top, banner timing §20.2.6; null after the banner
   readonly timeOfDay: number;                  // 0..1 -> sun/moon glyph + hh:mm in the top-right
   readonly questHint: string | null;           // one line ≤ 60 chars, below the time; from the active quest's first undone objective label
@@ -878,9 +878,9 @@ export class CanvasHudLayer implements HudLayer {
   }
 
   /**
-   * Party strip: one 48 px card per creature — a band on top (neutral; paper for a variant: the model carries no
-   * types), the initials in the display face, the HP % as a tabular number, a skewed HP bar; the lead card wears the
-   * orange ring; a status square in the corner.
+   * Party strip: one 48 px card per creature: a neutral band on top (the model carries no types), the initials in the
+   * display face, the HP % as a tabular number, a skewed HP bar; the lead card wears the orange ring; a status square
+   * in the corner.
    */
   private drawParty(): void {
     const { ctx } = this.surface;
@@ -891,7 +891,7 @@ export class CanvasHudLayer implements HudLayer {
       const p = party[i]!;
       const x = b.x + i * (HUD.thumbPx + HUD.thumbGap) * s; const y = b.y;
       ctx.fillStyle = SLAB; ctx.fillRect(x, y, T, H);
-      ctx.fillStyle = p.variantKey === 'normal' ? LINE : PAPER; ctx.fillRect(x, y, T, 4 * s);
+      ctx.fillStyle = LINE; ctx.fillRect(x, y, T, 4 * s);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.globalAlpha = p.fainted ? 0.4 : 1;
       // the creature itself (Broadcast UI, 2026-10-11: the user asked for the sprites here), pixel-crisp, contained in

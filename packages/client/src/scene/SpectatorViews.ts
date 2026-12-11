@@ -14,7 +14,7 @@ import { Vector3 } from 'three/webgpu';
 import type { Group } from 'three/webgpu';
 import { battlerSlot, trainerSlot } from '@ewa/render';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
-import { LEAD_VARIANTS, decodeLeadFlags, SPECTATE_RANGE_M, WATCH_RANGE_M } from '@ewa/protocol';
+import { decodeLeadFlags, SPECTATE_RANGE_M, WATCH_RANGE_M } from '@ewa/protocol';
 import type { WatchBattler, WatchEvent } from '@ewa/protocol';
 import { watchSideName } from '../battle/watchLines';
 import type { LeaseSprites, SpriteLease } from './creatureTextures';
@@ -41,7 +41,7 @@ export interface SpectatedBattle {
 export interface SpectatorDeps {
   readonly parent: Group;
   acquire(d: SpriteDescriptor): CreatureBillboard;
-  descriptor(speciesId: string, key: string, variant: SpriteDescriptor['variant'], isAlpha: boolean, isShiny: boolean, spriteId?: string): SpriteDescriptor | null;
+  descriptor(speciesId: string, key: string, isAlpha: boolean, isShiny: boolean, spriteId?: string): SpriteDescriptor | null;
   readonly leaseSprites: LeaseSprites;
   height(x: number, z: number): number;
   dress(x: number, z: number): void;
@@ -65,7 +65,6 @@ interface Ring {
   readonly queue: [number, WatchEvent][];
 }
 
-const VARIANTS: ReadonlySet<string> = new Set(LEAD_VARIANTS);
 const _c = new Vector3();
 const _o = new Vector3();
 const _slot: [number, number] = [0, 0];
@@ -214,8 +213,7 @@ export class SpectatorViews {
   private stand(battleId: string, w: WatchBattler, key: string): Stand | null {
     const look = decodeLeadFlags(w.flags);
     const sprite = followerSprite(w.species, look.form);
-    const variant = (VARIANTS.has(look.variantKey) ? look.variantKey : 'normal') as SpriteDescriptor['variant'];
-    const desc = this.d.descriptor(w.species, `spectate:${battleId}:${standKey(w)}`, variant, look.isAlpha, look.isShiny, sprite === w.species ? undefined : sprite);
+    const desc = this.d.descriptor(w.species, `spectate:${battleId}:${standKey(w)}`, look.isAlpha, look.isShiny, sprite === w.species ? undefined : sprite);
     if (desc === null) return null;
     const lease = this.d.leaseSprites(sprite, 'front');
     const bb = this.d.acquire(desc);

@@ -244,7 +244,6 @@ describe('the bounty board', () => {
       scar: 'burn',
       move: null,
       ability: content.species('dustcub').abilities[0]!,
-      variantKey: 'normal',
       isShiny: false,
       isAlpha: false,
       bornZone: 'mire_route',
@@ -259,7 +258,7 @@ describe('the bounty board', () => {
     expect((await api(s, 'GET', '/bounties', other.access)).body.personal).toEqual([]);
     const msgs: ServerMessage[] = [];
     const c = coordinator('ash_route', true, msgs);
-    const spawn: SpawnRecord = { id: 'ash_route:nemesis:1', speciesId: 'dustcub', level: 2, variantKey: 'normal', isAlpha: false, ability: n0.ability, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 60_000 };
+    const spawn: SpawnRecord = { id: 'ash_route:nemesis:1', speciesId: 'dustcub', level: 2, isAlpha: false, ability: n0.ability, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 60_000 };
     const before = await money(me.id);
     const res = await c.startWild({ playerId: me.id, sessionId: 's' }, spawn, { x: 0, z: 0 }, nemesis);
     if (!res.ok) throw new Error(res.detail);

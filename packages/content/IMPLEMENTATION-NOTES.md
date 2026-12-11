@@ -1141,3 +1141,14 @@ on an hp line and without a held item; the relic checks (one held item per form)
 `ach_mythic_bands` "Held and Unsaid" (act 3, 12 000 money + 2 star pieces) asks for the three mythical quest flags
 (`mythical_morning`, `mythical_night`, `mythical_divided`): 34 achievements with the Dreamrift pair. All three are quest rewards, never wild,
 never story gates. Shiny: forms share their species' family palette, so nothing new.
+
+## The coat variants retired, shiny stays (2026-12-11)
+
+Removed: `WEEKDAY_VARIANT`, `VARIANT_PALETTES`, the events' `variantBonus` (two event descriptions rewritten),
+`eggVariant`, the research `variant` counter and its "Variants caught" task (`validate` no longer knows the counter),
+the `VariantPalette(s)` / `WeekdayVariant` types and their zod schemas. `VariantPalette` is now `ShinyPalette` (same
+shape) for `shiny.ts` / `shinyDerived.ts`. `VARIANT_CHANCE` became `RETIRED_COAT_DRAW_CHANCE` (0.03): the server's spawn
+director still takes the retired roll's draws so seeded streams stay as they were. The mythos orb's description is
+alpha-only now, through the generator (`scripts/migrate-legacy.ts`), not the output; its bonus kind keeps the name
+`alpha_or_variant`. `shiny.test` checks the 30 degree gap against 0 only; the sprite pipeline still keeps clear of the
+old hues so a re-run reproduces `shinyDerived.ts`.

@@ -109,7 +109,7 @@ describe('evolution: the server confirms first', () => {
     await flush();
     expect(order).toEqual(['response', 'play']);
     expect(plays).toHaveLength(1);
-    expect(plays[0]!.req).toMatchObject({ creatureId: c.id, name: 'Bramblecub', fromSpecies: 'bramblecub', toSpecies: 'briarbear', variantKey: 'normal', isAlpha: false });
+    expect(plays[0]!.req).toMatchObject({ creatureId: c.id, name: 'Bramblecub', fromSpecies: 'bramblecub', toSpecies: 'briarbear', isAlpha: false });
     expect(useSessionStore.getState().inventory!.party[0]!.speciesId).toBe('briarbear');
     expect(useUiStore.getState().evolution).toMatchObject({ creatureId: c.id, phase: 'playing' });
     // the evolve prompt is answered; the learn-move prompt waits for the sequence
@@ -206,7 +206,7 @@ function fakeStage() {
   return { stage, skip, cancel, requests, finish: () => resolve('done'), phase: (p: EvolutionPhase) => onPhase?.(p) };
 }
 
-const REQ: EvolutionRequest = { creatureId: 'c1', name: 'Bramblecub', fromSpecies: 'bramblecub', toSpecies: 'briarbear', variantKey: 'normal', isAlpha: false };
+const REQ: EvolutionRequest = { creatureId: 'c1', name: 'Bramblecub', fromSpecies: 'bramblecub', toSpecies: 'briarbear', isAlpha: false };
 const DESC = { id: 'x' } as unknown as SpriteDescriptor;
 
 describe('EvolutionDirector: the world is locked while the sequence plays, and restored after', () => {

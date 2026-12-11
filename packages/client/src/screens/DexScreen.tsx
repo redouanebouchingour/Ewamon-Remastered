@@ -2,16 +2,16 @@
  * `/play/dex`: witnessing framing (SPEC §20.9.5). "Witnessed N / 144" in the display face with a segmented bar
  * (caught solid, seen-only hatched, unknown empty), the largest number in the UI. The entries in a sort order (dex number
  * by default): tiles, or a list with the stats as columns (`?density=list`). Unknown = silhouette `#???`, seen =
- * desaturated + name, caught = full colour with variant dots, an alpha mark and a sparkle for a shiny catch. Opening an
- * entry (`?id=`) folds the list into a rail of rows beside the entry (screens/dex/DexEntry.tsx). Filters, sort and
- * density live in the URL (screens/dex/dexList.ts); arrow keys walk the tiles, `[` / `]` the entries.
+ * desaturated + name, caught = full colour, an alpha mark and a sparkle for a shiny catch. Opening an entry (`?id=`)
+ * folds the list into a rail of rows beside the entry (screens/dex/DexEntry.tsx). Filters, sort and density live in the
+ * URL (screens/dex/dexList.ts); arrow keys walk the tiles, `[` / `]` the entries.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import type { BadgeId, Stage, ZoneId } from '@ewa/content';
 import { TYPE_NAMES, formKinds } from '@ewa/core';
-import type { Rarity, SpeciesDef, TypeName, VariantKey } from '@ewa/core';
+import type { Rarity, SpeciesDef, TypeName } from '@ewa/core';
 import { DEX_TOTAL, SPECIES_BY_DEX, zoneName } from '../data/content';
 import { HABITAT_ZONES, dexAccess, statTotal } from '../data/dexInfo';
 import type { DexState } from '../data/dexInfo';
@@ -55,7 +55,6 @@ import {
 import type { DexRow, SortKey, StateFilter } from './dex/dexList';
 
 const EMPTY: readonly string[] = [];
-const NO_VARIANTS: Readonly<Record<string, readonly VariantKey[]>> = {};
 const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary', 'mythical'];
 const STAGES: readonly Stage[] = ['base', 'mid', 'final', 'single'];
 const STAGE_LABEL: Readonly<Record<Stage, string>> = {
@@ -98,7 +97,6 @@ export function DexScreen() {
   const close = useClosePanel();
   const seen = useSessionStore((st) => st.progression?.dexSeen ?? EMPTY);
   const caught = useSessionStore((st) => st.progression?.dexCaught ?? EMPTY);
-  const variants = useSessionStore((st) => st.progression?.dexVariants ?? NO_VARIANTS);
   const alphaIds = useSessionStore((st) => st.progression?.dexAlpha ?? EMPTY);
   const shinyIds = useSessionStore((st) => st.progression?.dexShiny ?? EMPTY);
   const researchMap = useSessionStore((st) => st.progression?.dexResearch);
@@ -624,7 +622,6 @@ export function DexScreen() {
                     onKeyDown={onGridKey}
                   >
                     {rows.map(({ sp, state: st, research }) => {
-                      const v = variants[sp.id] ?? [];
                       const isSel = selectedId === sp.id;
                       return (
                         <li key={sp.id}>
@@ -697,13 +694,6 @@ export function DexScreen() {
                                 ))}
                               </span>
                             )}
-                            {selected === null && st === 'caught' && v.length > 0 && (
-                              <span className={s.dots}>
-                                {v.slice(0, 4).map((k) => (
-                                  <span key={k} className={cx(s.dot, s[`v_${k}`])} title={k} />
-                                ))}
-                              </span>
-                            )}
                           </button>
                         </li>
                       );
@@ -718,7 +708,6 @@ export function DexScreen() {
                     research={researchOf(selected.id)}
                     reveal={reveal}
                     counters={entriesMap?.[selected.id]?.counters}
-                    variants={variants[selected.id] ?? []}
                     alpha={alphaIds.includes(selected.id)}
                     shiny={shinyIds.includes(selected.id)}
                     recordedIn={recordedIn}

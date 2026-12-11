@@ -7,7 +7,6 @@ export class SpawnState extends Schema {
   @type('uint8') level = 1;
   @type('float32') x = 0;
   @type('float32') z = 0;
-  @type('string') variantKey = 'normal';
   @type('boolean') isAlpha = false;
   /** player uuid while a battle holds it; '' = free */
   @type('string') engagedBy = '';

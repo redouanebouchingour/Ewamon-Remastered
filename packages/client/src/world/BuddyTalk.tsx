@@ -9,7 +9,7 @@
  * live words fill the field and go on release. The creature's spoken lines are voice/bindVoices.ts's.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { TypeName, VariantKey } from '@ewa/core';
+import type { TypeName } from '@ewa/core';
 import { closeBuddyTalk, sayToBuddy, useBuddyTalkStore } from '../state/buddy';
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
@@ -67,7 +67,7 @@ export function BuddyTalk() {
       </div>
       <div className={`${d.slab} ${s.slab}`}>
         <figure className={s.portrait} aria-hidden="true">
-          <CreatureSprite speciesId={creature.speciesId} variantKey={creature.variantKey as VariantKey} shiny={creature.isShiny === true} size="lg" className={s.sprite} />
+          <CreatureSprite speciesId={creature.speciesId} shiny={creature.isShiny === true} size="lg" className={s.sprite} />
           <span className={s.types}>
             {profile.types.map((t) => (
               <TypeBadge key={t} type={t as TypeName} size="sm" compact />

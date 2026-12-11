@@ -115,7 +115,6 @@ export async function dexLoader({ request }: LoaderFunctionArgs) {
     toProgressionDelta({
       dexSeen: dex.seen,
       dexCaught: dex.caught,
-      dexVariants: dex.variants,
       dexAlpha: dex.alpha,
       dexShiny: dex.shiny ?? [],
       ...(dex.entries !== undefined ? { dexEntries: dex.entries } : {}),
@@ -170,7 +169,7 @@ export async function guildLoader({ request }: LoaderFunctionArgs) {
   return { q, guilds: await loadOptional(request, 'guilds', { query: { search: q } }) };
 }
 
-export const MARKET_PARAMS = ['search', 'variant', 'isAlpha', 'isShiny', 'levelMin', 'levelMax', 'sort', 'page'] as const;
+export const MARKET_PARAMS = ['search', 'isAlpha', 'isShiny', 'levelMin', 'levelMax', 'sort', 'page'] as const;
 export type MarketTab = 'browse' | 'mine' | 'bids';
 
 export async function marketLoader({ request }: LoaderFunctionArgs) {

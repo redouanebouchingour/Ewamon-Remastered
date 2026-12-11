@@ -40,7 +40,7 @@ it('party thumb stays painted while battle bars move (narrow canvas)', () => {
   };
   const hud = new CanvasHudLayer({ surface: (w, h) => (cov = coverageSurface(w, h)).surface, anchors });
   hud.resize(786, 1034, 1);
-  hud.set({ party: [0, 1, 2, 3, 4, 5].map((i) => ({ speciesId: 'ab' + i, variantKey: 'normal' as const, hpFrac: 1, status: null, fainted: false })), timeOfDay: 0.4, questHint: 'Find the Fenkeeper by the old lantern',
+  hud.set({ party: [0, 1, 2, 3, 4, 5].map((i) => ({ speciesId: 'ab' + i, hpFrac: 1, status: null, fainted: false })), timeOfDay: 0.4, questHint: 'Find the Fenkeeper by the old lantern',
     battle: { bars: [{ who: { side: 0, slot: 0 }, name: 'A', level: 1, hp: 5, maxHp: 10, status: null, stages: '', showNumbers: true }, { who: { side: 1, slot: 0 }, name: 'B', level: 1, hp: 5, maxHp: 10, status: null, stages: '', showNumbers: false }], turnLabel: 'Turn 1', shakes: 0 } });
   hud.tick(16); hud.drawIfDirty();
   expect(cov!.at(40, 40)).toBe(1);

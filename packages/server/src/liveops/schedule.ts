@@ -1,20 +1,20 @@
 /**
- * §30.9.2 seasonal variant schedule, swarms, hotspots — pure functions of (zoneId, now). All schedules are UTC:
- * "day" = UTC calendar day, "week" = ISO week (Monday 00:00 UTC).
+ * §30.9.2 seasonal events, swarms, hotspots: pure functions of (zoneId, now). All schedules are UTC:
+ * "day" = UTC calendar day, "week" = ISO week (Monday 00:00 UTC). (The weekday coat-variant schedule left with the
+ * variants, 2026-12-11.)
  *
- * - `WEEKDAY_VARIANT[weekday]` → `LiveOpsMods.variantPool` (null → the 4 non-normal keys)
- * - `SEASONAL_EVENTS` active at `now` for zones in `featuredZones` → alpha/variant bonuses; `featuredSpecies` get
- *   +0.025 variant / +0.01 alpha when rolled (legacy constants, kept) — `LiveOpsMods.featuredSpecies` (Q12)
+ * - `SEASONAL_EVENTS` active at `now` for zones in `featuredZones` → alpha bonus; `featuredSpecies` get +0.01 alpha
+ *   when rolled (legacy constant, kept), `LiveOpsMods.featuredSpecies` (Q12)
  * - `DAILY_SWARMS[weekday]` → swarmSpecies + swarmWeightBoost for that zone only
  * - `RAID_HOTSPOTS` whose UTC window is open at `now`
  */
-import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS, WEEKDAY_VARIANT } from '@ewa/content';
+import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS } from '@ewa/content';
 import type { RaidHotspot, SeasonalEvent, Weekday, ZoneId } from '@ewa/content';
-import { DEFAULT_LIVE_OPS, NON_NORMAL_VARIANTS } from '../rooms/spawnDirector';
+import { DEFAULT_LIVE_OPS } from '../rooms/spawnDirector';
 import type { LiveOpsMods } from '../rooms/spawnDirector';
 import { WEEKLY_GOALS, dailyMissionsFor } from './missions';
 
-export { FEATURED_ALPHA_BONUS, FEATURED_VARIANT_BONUS } from '../rooms/spawnDirector';
+export { FEATURED_ALPHA_BONUS } from '../rooms/spawnDirector';
 
 export const DAY_MS = 86_400_000;
 
@@ -44,24 +44,19 @@ export function activeEvents(ms: number): readonly SeasonalEvent[] {
 /** The spawn director's mods for one zone at `ms` (re-derived at every UTC day rollover). */
 export function liveOpsModsFor(zoneId: ZoneId, ms: number): LiveOpsMods {
   const weekday = weekdayOf(ms);
-  const variant = WEEKDAY_VARIANT[weekday];
   let alphaBonus = DEFAULT_LIVE_OPS.alphaBonus;
-  let variantBonus = DEFAULT_LIVE_OPS.variantBonus;
   const featured: string[] = [];
   for (const e of activeEvents(ms)) {
     if (!e.featuredZones.includes(zoneId)) continue;
     alphaBonus += e.alphaBonus;
-    variantBonus += e.variantBonus;
     for (const sp of e.featuredSpecies) if (!featured.includes(sp)) featured.push(sp);
   }
   const swarm = DAILY_SWARMS[weekday];
   const swarmHere = swarm !== undefined && swarm.zoneId === zoneId;
   return {
     alphaBonus,
-    variantBonus,
     swarmSpecies: swarmHere ? [...swarm.species] : [],
     swarmWeightBoost: swarmHere ? swarm.weightBoost : 1,
-    variantPool: variant === null ? NON_NORMAL_VARIANTS : [variant],
     featuredSpecies: featured,
   };
 }
@@ -106,7 +101,6 @@ export function liveOpsSummary(ms: number, loginStreak: number) {
   return {
     dayKey: dayKey(ms),
     weekKey: weekKey(ms),
-    weekdayVariant: WEEKDAY_VARIANT[weekday],
     loginStreak,
     dailyMissions: dailyMissionsFor(dayKey(ms)).map((m) => ({ id: m.id, title: m.title, metric: m.metric, target: m.target, reward: m.reward })),
     weeklyGoals: WEEKLY_GOALS.map((m) => ({ id: m.id, title: m.title, metric: m.metric, target: m.target, reward: m.reward })),

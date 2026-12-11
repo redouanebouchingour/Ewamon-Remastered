@@ -70,7 +70,7 @@ async function main(): Promise<void> {
         if (missingOnly && owned.has(sp.id)) continue;
         const base = newCreature(content, sp.id, level, { ownerId: player.id, moves: 'level' });
         await repos.creatures.insert(tx, shiny ? { ...base, isShiny: true } : base, { kind: 'box', index: 'nextBox' });
-        await repos.progress.markCaught(tx, player.id, sp.id, 'normal', false, now, shiny);
+        await repos.progress.markCaught(tx, player.id, sp.id, false, now, shiny);
         granted.push(sp.id);
       }
       await repos.audit.write(tx, { actorId: player.id, action: 'dev.grantCreature', subject: 'all', detail: { level, count: granted.length, missingOnly } }, now);
@@ -99,7 +99,7 @@ async function main(): Promise<void> {
     while (used.has(idx)) idx++;
     const slot = toBox || party.length >= 6 ? ({ kind: 'box', index: 'nextBox' } as const) : ({ kind: 'party', index: idx } as const);
     const row = await repos.creatures.insert(tx, c, slot);
-    await repos.progress.markCaught(tx, player.id, speciesId, 'normal', false, now, shiny);
+    await repos.progress.markCaught(tx, player.id, speciesId, false, now, shiny);
     await repos.audit.write(tx, { actorId: player.id, action: 'dev.grantCreature', subject: speciesId, detail: { level, moves: c.moves.map((m) => m.id) } }, now);
     return { player: player.username, row, slot };
   });

@@ -10,16 +10,15 @@
  * - **Moves:** its level moves, with the egg moves (moves either parent knows that the hatchling's species learns by
  *   level-up or by TM) in place of the oldest, at most four.
  * - **Inheritance:** Ewamon has no IVs (stats are base and level, spine §2.7), so the hatchling inherits what a creature
- *   does carry: the first parent's coat variant (else the second's), the ability in the first parent's ability slot,
- *   and honor = the parents' average (rounded half away from zero): a dustcub hatched from honorable parents grows
- *   into a lawlander, "born Lawlander".
+ *   does carry: the ability in the first parent's ability slot, and honor = the parents' average (rounded half away
+ *   from zero): a dustcub hatched from honorable parents grows into a lawlander, "born Lawlander".
  * - **Bandborn:** a Majin-form parent with a Tenjin-form parent always gives a bandborn egg: its line's form answers
  *   either band, each at its own hp line (core `transformError`). A bandborn whose line never reaches a form keeps the
  *   mark only.
  * - **Shiny:** the usual 1 in 512, 1 in 256 when either parent is shiny.
  */
 import { clampHonor, formKinds } from '@ewa/core';
-import type { BandKind, MoveDef, SpeciesDef, VariantKey } from '@ewa/core';
+import type { BandKind, MoveDef, SpeciesDef } from '@ewa/core';
 import type { InteriorDef, ZoneId } from '../types';
 import { evolutionRoot } from './arena';
 import { MOVES } from './moves';
@@ -103,11 +102,6 @@ export function hatchMoves(levelMoves: readonly string[], egg: readonly string[]
 export function eggHonor(a: number | undefined, b: number | undefined): number {
   const avg = ((a ?? 0) + (b ?? 0)) / 2;
   return clampHonor(Math.sign(avg) * Math.round(Math.abs(avg)));
-}
-
-/** The first parent's coat variant, else the second's. */
-export function eggVariant(a: VariantKey, b: VariantKey): VariantKey {
-  return a !== 'normal' ? a : b;
 }
 
 /** The ability in the first parent's slot (index in its species' abilities) on the hatchling, else its first ability. */

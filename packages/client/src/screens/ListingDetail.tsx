@@ -58,7 +58,7 @@ export function ListingDetail() {
         </button>
       </div>
       <div className={l.detailHead}>
-        <CreatureSprite speciesId={data.speciesId} variantKey={data.variantKey} shiny={data.isShiny === true} size="lg" />
+        <CreatureSprite speciesId={data.speciesId} shiny={data.isShiny === true} size="lg" />
         <div className={l.detailTitle}>
           <h3 className={l.h3}>{speciesName(data.speciesId)}</h3>
           <div className={l.row}>
@@ -66,7 +66,6 @@ export function ListingDetail() {
             {sp?.types.map((t) => <TypeBadge key={t} type={t} size="sm" />)}
           </div>
           <div className={l.row}>
-            {data.variantKey !== 'normal' && <Pill tone="info">{data.variantKey}</Pill>}
             {data.isAlpha && <Pill tone="danger">Alpha</Pill>}
             {data.isShiny === true && <Pill tone="warn">Shiny</Pill>}
             {own && <Pill tone="neutral">Your listing</Pill>}

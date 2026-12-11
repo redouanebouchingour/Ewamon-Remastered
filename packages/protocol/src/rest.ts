@@ -17,7 +17,6 @@ import {
   RewardsSummarySchema,
   RngStateSchema,
   Uuid,
-  VariantKeySchema,
 } from './messages/common';
 import { InventoryDeltaMsg, NEMESIS_SCAR_IDS, QuestProgressEntrySchema } from './messages/server';
 import { RivalRes, RivalWordsReq } from './rival';
@@ -164,7 +163,6 @@ export const ListingViewSchema = z.object({
   creatureId: Uuid,
   speciesId: z.string(),
   level: z.number().int().min(1).max(100),
-  variantKey: VariantKeySchema,
   isAlpha: z.boolean(),
   /** Phase D4 */
   isShiny: z.boolean().optional(),
@@ -306,7 +304,6 @@ export type BattlePassState = z.infer<typeof BattlePassStateSchema>;
 export const LiveOpsSummarySchema = z.looseObject({
   dayKey: z.string(),
   weekKey: z.string(),
-  weekdayVariant: VariantKeySchema.nullable(),
   loginStreak: z.number().int().min(0),
 });
 
@@ -470,7 +467,6 @@ export const ResearchLevelSchema = z.number().int().min(0).max(5);
 export const DexRes = z.object({
   seen: StringList,
   caught: StringList,
-  variants: z.record(z.string(), z.array(VariantKeySchema)),
   alpha: StringList,
   /** Phase D4: species of which a shiny was caught */
   shiny: StringList.optional(),
@@ -496,7 +492,6 @@ export const InventoryMoneyRes = z.object({ inventory: ItemCounts, money: Money 
 const QueryBool = z.union([z.boolean(), z.enum(['true', 'false']).transform((v) => v === 'true')]);
 export const MarketQuery = z.object({
   search: z.string().max(40).optional(),
-  variant: VariantKeySchema.optional(),
   isAlpha: QueryBool.optional(),
   /** Phase D4 */
   isShiny: QueryBool.optional(),

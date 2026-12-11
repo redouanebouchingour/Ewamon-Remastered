@@ -9,8 +9,8 @@
 
 // ---- §2.8 CreatureInstance ----------------------------------------------------------------
 
-export type VariantKey = 'normal' | 'dawn' | 'dusk' | 'verdant' | 'ember';
-export const VARIANT_KEYS: readonly VariantKey[] = ['normal', 'dawn', 'dusk', 'verdant', 'ember'];
+/** core `VariantKey`: the coat variants left the game on 2026-12-11, every creature is 'normal' (no column stores it). */
+export type VariantKey = 'normal';
 
 export type MajorStatus = 'burn' | 'poison' | 'paralyze' | 'sleep' | 'freeze';
 export type StatusId = MajorStatus | 'confuse';
@@ -136,7 +136,6 @@ export interface ListingView {
   readonly creatureId: string;
   readonly speciesId: string;
   readonly level: number;
-  readonly variantKey: VariantKey;
   readonly isAlpha: boolean;
   /** Phase D4 */
   readonly isShiny: boolean;
@@ -163,7 +162,6 @@ export type MarketSort = 'endingSoon' | 'newest' | 'priceAsc' | 'priceDesc' | 'l
 export interface MarketQuery {
   /** Species id prefix/substring; goes through escapeLike. */
   readonly search?: string;
-  readonly variant?: VariantKey;
   readonly isAlpha?: boolean;
   /** Phase D4 */
   readonly isShiny?: boolean;

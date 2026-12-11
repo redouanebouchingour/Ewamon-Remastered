@@ -75,7 +75,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.4 Quests](#3.4-quests)
     - [3.5 Story beats](#3.5-story-beats)
     - [3.6 Live-ops](#3.6-live-ops)
-    - [3.7 Variant palettes](#3.7-variant-palettes)
+    - [3.7 Palettes](#3.7-palettes)
     - [3.7a Shiny palettes](#3.7a-shiny-palettes)
     - [3.8 Shop and marketplace constants](#3.8-shop-and-marketplace-constants)
     - [3.9 Battle Pass](#3.9-battle-pass)
@@ -289,7 +289,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.8.3 Trades (room sub-state, atomic completion)](#30.8.3-trades-room-sub-state-atomic-completion)
   - [§30.9 LIVE-OPS](#§30.9-live-ops)
     - [30.9.1 Daily / weekly rewards](#30.9.1-daily-weekly-rewards)
-    - [30.9.2 Seasonal variant schedule, swarms, hotspots](#30.9.2-seasonal-variant-schedule-swarms-hotspots)
+    - [30.9.2 Seasonal events, swarms, hotspots](#30.9.2-seasonal-events-swarms-hotspots)
     - [30.9.3 Battle pass](#30.9.3-battle-pass)
     - [30.9.4 Dex research and completion rewards](#30.9.4-dex-research-and-completion-rewards)
   - [§30.10 OBSERVABILITY](#§30.10-observability)
@@ -434,7 +434,7 @@ Each pillar ends with its single acceptance test. `10-render.md` may add tests; 
 
 **Pillar 5 — The sprite is lit, not pasted.** A creature billboard is shaded by scene lights through its derived normal map, casts a real shadow from its alpha, carries a type-coloured rim light, and grounds with a contact shadow and a soft occlusion gradient at its feet. *Test:* a screenshot of the same creature under the noon and the dusk light set differ by ≥ 12 % mean luminance over the billboard's opaque pixels, and its shadow-map footprint is non-empty.
 
-**Pillar 6 — Pixels stay pixels.** Creature albedo samples with `NearestFilter` when magnified; anti-aliasing is TAA on the scene, never a bilinear smear on the sprite; variant palettes are shader uniforms, never re-baked pixels. *Test:* a 1024² sprite rendered at 1.3× magnification shows hard 1-texel edges (no intermediate alpha values along a straight opaque edge, sampled over 200 edge pixels).
+**Pillar 6 · Pixels stay pixels.** Creature albedo samples with `NearestFilter` when magnified; anti-aliasing is TAA on the scene, never a bilinear smear on the sprite; shiny and alpha palettes are shader uniforms, never re-baked pixels. *Test:* a 1024² sprite rendered at 1.3× magnification shows hard 1-texel edges (no intermediate alpha values along a straight opaque edge, sampled over 200 edge pixels).
 
 **Pillar 7 — Battles happen where you are standing.** No screen transition. The camera pushes in over 600 ms, the zone dresses itself into an arena (ring, spectators, lights), and the same light set that lit the field lights the fight. *Test:* the world scene graph remains mounted for the whole battle (no `scene.remove` of the zone root), and the battle camera's position is within 40 units of the pre-battle player position.
 
@@ -842,7 +842,7 @@ The 17 held/key items and their hooks (Sp.Atk / Sp.Def do not exist; the two "sp
 
 Machine / tutor learnability (`canLearnMachineMove`): the move is Normal-type, or shares a type with the species, or is in the species' level learnset. Moves the creature already knows are always accepted by `POST /creature/:id/moves` (a taught move stays).
 
-Orbs: the 10 legacy rows verbatim (`spark_orb 1.0`, `crest_orb 1.75`, `prism_orb 2.5`, `aether_orb 999 maxStack 1`, `mythos_orb 1.5 + alpha_or_variant ×4`, `verdant_orb / ember_orb / tide_orb / dusk_orb / phantom_orb 1.0 + type ×3` for Grass / Fire / Water / Dark / Ghost). Legacy aliases `ewamon_ball, great_ball, ultra_ball, ultraball, master_ball` are **not** carried: there is no old database.
+Orbs: the 10 legacy rows verbatim (`spark_orb 1.0`, `crest_orb 1.75`, `prism_orb 2.5`, `aether_orb 999 maxStack 1`, `mythos_orb 1.5 + alpha_or_variant ×4` (alphas only since the coat variants left on 2026-12-11; the kind keeps its name), `verdant_orb / ember_orb / tide_orb / dusk_orb / phantom_orb 1.0 + type ×3` for Grass / Fire / Water / Dark / Ghost). Legacy aliases `ewamon_ball, great_ball, ultra_ball, ultraball, master_ball` are **not** carried: there is no old database.
 
 Consumables (from `shop.js`; canonical ids, with the two legacy misspellings noted):
 
@@ -887,7 +887,7 @@ Stage table (atk/def/spd), for tests: `-6 → 2/8, -5 → 2/7, -4 → 2/6, -3 �
 ### 2.8 CreatureInstance — the persisted truth
 
 ```ts
-export type VariantKey = 'normal' | 'dawn' | 'dusk' | 'verdant' | 'ember';
+export type VariantKey = 'normal';   // amended 2026-12-11: the coat variants (dawn, dusk, verdant, ember) left the game; the field stays because the pinned fuzz digests hash it
 
 export interface MoveSlot { readonly id: string; readonly pp: number; readonly ppMax: number }
 
@@ -1504,7 +1504,7 @@ export interface EncounterTable { readonly id: string; readonly zoneId: ZoneId; 
 /** Table id convention `enc_<zoneId>`. Exactly 15: the 8 routes, the 3 town tables (saltmourn, skyrend, solenne) and the 4 story tables (eclipse_shrine, umbral_observatory, celestial_spire, the_rift). The 6 other towns have `encounterTable: null`. */
 export const ENCOUNTER_TABLES: readonly EncounterTable[];
 export const ALPHA_CHANCE = 0.02;      // per spawn roll, independent of tier weights
-export const VARIANT_CHANCE = 0.03;    // per spawn roll; palette uniform over the 4 non-normal keys
+export const RETIRED_COAT_DRAW_CHANCE = 0.03;   // amended 2026-12-11: the retired coat roll; the spawn director still takes its draws (one, plus one on a hit) and throws them away, so the seeded stream is unchanged
 
 /** `badge:<BadgeId>` or `flag:<story flag>`; the server re-checks the gate on every `interact { kind: 'static' }`. */
 export type StaticGate = `badge:${BadgeId}` | `flag:${string}`;
@@ -1661,7 +1661,7 @@ export function harvestStateFor(zoneId: ZoneId, flags: ReadonlySet<string>): Har
 export interface SeasonalEvent {
   readonly id: string; readonly name: string; readonly description: string;
   readonly startsAt: string; readonly endsAt: string;        // ISO-8601 UTC
-  readonly alphaBonus: number; readonly variantBonus: number; // added to ALPHA_CHANCE / VARIANT_CHANCE
+  readonly alphaBonus: number;                                // added to ALPHA_CHANCE (the variantBonus left with the coat variants, 2026-12-11)
   readonly featuredZones: readonly ZoneId[]; readonly featuredSpecies: readonly string[];
 }
 export interface DailySwarm { readonly id: string; readonly zoneId: ZoneId; readonly species: readonly string[]; readonly weightBoost: number }
@@ -1673,30 +1673,30 @@ export interface RaidHotspot {
 export const SEASONAL_EVENTS: readonly SeasonalEvent[];
 export const DAILY_SWARMS: readonly DailySwarm[];       // 7 entries, one per weekday index 0..6, zone in ZONE_ORDER
 export const RAID_HOTSPOTS: readonly RaidHotspot[];
-export const WEEKDAY_VARIANT: Readonly<Record<0 | 1 | 2 | 3 | 4 | 5 | 6, VariantKey | null>>; // Mon dawn, Tue dusk, Wed verdant, Thu ember
 ```
+
+The weekday coat-variant schedule (`WEEKDAY_VARIANT`) was removed with the coat variants on 2026-12-11. <!-- amended 2026-12-11: coat variants retired, shiny is the one rare look -->
 
 All keyed to `ZoneId`. The legacy tables referenced `pallet_town`, `route_21`, `victory_road` — retired ids — which is why none ever fired.
 
-### 3.7 Variant palettes
+### 3.7 Palettes <!-- amended 2026-12-11: coat variants retired, shiny is the one rare look -->
 
 ```ts
-export const VARIANT_PALETTES: Readonly<Record<VariantKey, { readonly hue: number; readonly saturation: number; readonly lightness: number } | null>>;
-// normal null · dawn { 18, 1.08, 1.04 } · dusk { 204, 1.10, 0.95 } · verdant { 110, 1.12, 1.05 } · ember { -18, 1.15, 1.02 }
+export interface ShinyPalette { readonly hue: number; readonly saturation: number; readonly lightness: number }
 ```
 
-These four triples become the sprite material's uniforms (`10-render.md`); no pixel is re-baked.
+The four coat variants (dawn, dusk, verdant, ember) and their `VARIANT_PALETTES` were removed on 2026-12-11: no creature spawns, hatches or is listed as one, and migration 0033 dropped every stored variant, so the ones already caught are plain now. Shiny (§3.7a) is the one recoloured look. A triple becomes the sprite material's per-object values (`10-render.md`); no pixel is re-baked.
 
 ### 3.7a Shiny palettes <!-- added 2026-10-26: per-species shiny colours -->
 
 ```ts
-export const SHINY_DERIVED: Readonly<Record<string, VariantPalette>>;   // one per evolution family root, generated
-export const SHINY_TUNING: Readonly<Record<string, VariantPalette>>;    // hand-tuned, by family root or species id
-export const SHINY_FALLBACK: VariantPalette;                            // { 160, 1.10, 1.00 }: a family not derived yet
-export function shinyPaletteOf(speciesId: string): VariantPalette;      // TUNING[id] ?? TUNING[root] ?? DERIVED[root] ?? FALLBACK
+export const SHINY_DERIVED: Readonly<Record<string, ShinyPalette>>;   // one per evolution family root, generated
+export const SHINY_TUNING: Readonly<Record<string, ShinyPalette>>;    // hand-tuned, by family root or species id
+export const SHINY_FALLBACK: ShinyPalette;                            // { 160, 1.10, 1.00 }: a family not derived yet
+export function shinyPaletteOf(speciesId: string): ShinyPalette;      // TUNING[id] ?? TUNING[root] ?? DERIVED[root] ?? FALLBACK
 ```
 
-A shiny wears its family's triple **in place of** its variant's (a shiny dusk creature looks like every other shiny of its species; the variant stays on the record, the dex and the market). Same shape and units as §3.7: hue in degrees (the `hue()` rotation about the grey axis), saturation and lightness multipliers; the billboard writes it through the same three per-object values, so a shiny adds no uniform, material or pixel. `pnpm --filter @ewa/sprite-pipeline shiny` derives `SHINY_DERIVED` from the committed thumbnails: the chroma-weighted dominant hue of the family's members is carried onto one of eight target hues (gold, lime, jade, cyan, azure, violet, magenta, rose), chosen by a hash of the root among those whose shift keeps ≥ 30° from every §3.7 hue (0, ±18, 110, 204); a family with mean chroma under 0.10 also gets saturation 1.6 and lightness 1.3 (dark) or 0.85 (light). Content `shiny.test.ts`: every family root derived, every resolved hue ≥ 30° from every variant hue, saturation 0.5..2.5, lightness 0.6..1.6. Battle, catch and stats are untouched (§2.8 `isShiny` keeps no battle effect).
+A shiny wears its family's triple **in place of** the plain colours. Same shape and units as §3.7: hue in degrees (the `hue()` rotation about the grey axis), saturation and lightness multipliers; the billboard writes it through the same three per-object values, so a shiny adds no uniform, material or pixel. `pnpm --filter @ewa/sprite-pipeline shiny` derives `SHINY_DERIVED` from the committed thumbnails: the chroma-weighted dominant hue of the family's members is carried onto one of eight target hues (gold, lime, jade, cyan, azure, violet, magenta, rose), chosen by a hash of the root among those whose shift keeps ≥ 30° from 0 and from the retired coat hues (±18, 110, 204; frozen in the script on 2026-12-11 so a re-run picks the same targets); a family with mean chroma under 0.10 also gets saturation 1.6 and lightness 1.3 (dark) or 0.85 (light). Content `shiny.test.ts`: every family root derived, every resolved hue ≥ 30° from 0 (the plain colours), saturation 0.5..2.5, lightness 0.6..1.6. Battle, catch and stats are untouched (§2.8 `isShiny` keeps no battle effect).
 
 ### 3.8 Shop and marketplace constants
 
@@ -1847,7 +1847,7 @@ time, one waiting at a time. Rules, chosen to read in one line each:
   first, that the hatchling's species learns by level-up at any level or by TM under `canLearnMachineMove`; at most 4)
   in place of the oldest, at most four.
 - **Inheritance**: Ewamon has no IVs (stats are base and level, §2.7), so the egg inherits what a creature carries: the
-  first parent's coat variant, else the second's (`eggVariant`); the ability in the first parent's ability slot
+  ability in the first parent's ability slot (the coat variant, `eggVariant`, left on 2026-12-11)
   (`eggAbility`); honor = the parents' average, rounded half away from zero, clamped (`eggHonor`): honorable parents hatch
   a dustcub that grows into a lawlander ("born Lawlander").
 - **Bandborn** (`isBandbornPair`): a parent whose species has a Majin form with one whose species has a Tenjin form always
@@ -2144,7 +2144,7 @@ export class PlayerState extends Schema {
   @type('boolean') surfing = false;  // Phase D8: the accepted pose is on open water (water, not walkable) — remotes ride the level
   @type('boolean') biking = false;   // Phase D11: the last accepted input was ridden (the bike cap applied)
   @type('string') lead = '';         // added 2026-10-21 (followers, §3.18): the species of the party lead walking behind this player ('' = every creature fainted); written only on a change
-  @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 the variant in core VariantKey order, bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
+  @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 unused since 2026-12-11 (they held the retired coat variant), bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
   @type('string') flair = '';        // added 2026-10-28: trainer banners, the saved banner frame's rarity ('' = common or none) for the nameplate's stripe
 }
 
@@ -2154,7 +2154,7 @@ export class SpawnState extends Schema {
   @type('uint8') level = 1;
   @type('float32') x = 0;
   @type('float32') z = 0;
-  @type('string') variantKey = 'normal';
+  // variantKey removed 2026-12-11 (coat variants retired); the fields after it moved up one index
   @type('boolean') isAlpha = false;
   @type('string') engagedBy = '';    // player uuid while a battle holds it; '' = free
   @type('uint32') despawnAtTick = 0;
@@ -2390,12 +2390,12 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /creature/:id/flags` | `{ favorite?: boolean; locked?: boolean }` | `CreatureInstance` | bearer |
 | `POST /item/use` | `{ item: string; target: string | null; qty: 1..99 }` | `{ inventory, creaturesUpdated, events }` (server-validated effect) | bearer |
 | `POST /heal` | — | `{ party }` (must be in a `healer: true` zone) | bearer |
-| `GET /dex` | - | `{ seen: string[]; caught: string[]; variants: Record<string, VariantKey[]>; alpha: string[]; shiny?: string[]; entries?: Record<string, { seenAt; caughtAt; counters; firstSeenZone; viewedAt }>; research?: Record<string, 0..5>; rewards?: string[] }` (Phase D4 `shiny`: species with a shiny catch; Dex research §30.9.4) <!-- amended 2026-10-26: Dex research --> | bearer |
+| `GET /dex` | - | `{ seen: string[]; caught: string[]; alpha: string[]; shiny?: string[]; entries?: Record<string, { seenAt; caughtAt; counters; firstSeenZone; viewedAt }>; research?: Record<string, 0..5>; rewards?: string[] }` (Phase D4 `shiny`: species with a shiny catch; Dex research §30.9.4; `variants` removed 2026-12-11) <!-- amended 2026-10-26: Dex research --> | bearer |
 | `POST /dex/viewed/:speciesId` | - | `{ speciesId; viewedAt }` (404 when not in the dex) | bearer |
 | `POST /dex/rewards/:rewardId/claim` | - | `{ rewardId; rewards: string[]; inventory; money }` (404, 409 `rewardIncomplete` / `AlreadyClaimed`) | bearer |
 | `GET /shop/:zoneId` | — | `{ stock: string[]; prices: Record<string, number> }` | bearer |
 | `POST /shop/buy` / `POST /shop/sell` | `{ item: string; qty: 1..99 }` | `{ inventory, money }` | bearer |
-| `GET /marketplace` | query `search, variant, isAlpha, isShiny (Phase D4), levelMin, levelMax, sort, page, pageSize<=50` | `{ listings: ListingView[]; total }` (`ListingView.isShiny?` present when true) | bearer |
+| `GET /marketplace` | query `search, isAlpha, isShiny (Phase D4), levelMin, levelMax, sort, page, pageSize<=50` | `{ listings: ListingView[]; total }` (`ListingView.isShiny?` present when true) | bearer |
 | `GET /marketplace/my/active` · `GET /marketplace/my/bids` · `GET /marketplace/:id` | — | `ListingView[]` / `ListingView & { bids: BidView[] }` | bearer |
 | `POST /marketplace/list` | `{ creatureId, startingBid >= 100, buyNowPrice: number | null, durationHours: 12|24|48 }` | `ListingMutationRes` = `ListingView & { inventoryDelta }` (`creaturesRemoved: [creatureId]`) (5/h; 409 `inBattle` during a battle) | bearer |
 | `POST /marketplace/:id/bid` | `{ amount }` | `ListingMutationRes` (`inventoryDelta.money` after escrow) (30/h) | bearer |
@@ -2531,7 +2531,7 @@ export const creatureInstances = pgTable('creature_instances', {
   status: jsonb('status').$type<StatusId[]>().notNull().default([]),
   ability: varchar('ability', { length: 32 }).notNull(),
   heldItem: varchar('held_item', { length: 32 }),
-  variantKey: varchar('variant_key', { length: 8 }).notNull().default('normal'),
+  // variant_key dropped by migration 0033_retire_variants (2026-12-11); the repo reads every creature back as 'normal'
   isAlpha: boolean('is_alpha').notNull().default(false),
   isShiny: boolean('is_shiny').notNull().default(false),           // migration 0003_shiny (Phase D4)
   honor: smallint('honor').notNull().default(0),                   // migration 0005_honor: the honor ledger (-10..10) <!-- amended 2026-10-08: the honor ledger, lawlander (#137) -->
@@ -2574,7 +2574,7 @@ export const dexEntries = pgTable('dex_entries', {
   speciesId: varchar('species_id', { length: 32 }).notNull(),
   seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
   caughtAt: timestamp('caught_at', { withTimezone: true }),
-  variants: jsonb('variants').$type<VariantKey[]>().notNull().default([]),
+  // variants dropped by migration 0033_retire_variants (2026-12-11), with the `variant` research counter
   alphaSeen: boolean('alpha_seen').notNull().default(false),
   shinyCaught: boolean('shiny_caught').notNull().default(false),   // migration 0003_shiny (Phase D4)
   counters: jsonb('counters').$type<Record<string, number>>().notNull().default({}), // migration 0025_dex_research (§30.9.4)
@@ -2638,7 +2638,7 @@ export const listings = pgTable('listings', {
   sellerId: uuid('seller_id').notNull().references(() => players.id),
   creatureId: uuid('creature_id').notNull().references(() => creatureInstances.id),
   speciesId: varchar('species_id', { length: 32 }).notNull(),    // denormalised for search
-  level: smallint('level').notNull(), variantKey: varchar('variant_key', { length: 8 }).notNull(), isAlpha: boolean('is_alpha').notNull(),
+  level: smallint('level').notNull(), isAlpha: boolean('is_alpha').notNull(),
   isShiny: boolean('is_shiny').notNull().default(false),           // migration 0003_shiny (Phase D4), denormalised for the filter
   startingBid: integer('starting_bid').notNull(),
   currentBid: integer('current_bid'),
@@ -2808,10 +2808,10 @@ export interface ProgressRepo {
   awardBadge(tx: Tx, playerId: string, badge: BadgeId, now: Date): Promise<boolean>;   // false if already held; audit 'badge.award'
   flags(tx: Tx, playerId: string): Promise<string[]>;
   setFlags(tx: Tx, playerId: string, flags: readonly string[], now: Date): Promise<void>;
-  dex(tx: Tx, playerId: string): Promise<{ seen: string[]; caught: string[]; variants: Record<string, VariantKey[]>; alpha: string[] }>;
+  dex(tx: Tx, playerId: string): Promise<{ seen: string[]; caught: string[]; alpha: string[] }>;
   markSeen(tx: Tx, playerId: string, speciesId: string, now: Date): Promise<boolean>;   // idempotent; true when the species was new to the dex (live-ops newSpeciesSeen)
   flagSetAt(tx: Tx, playerId: string, flag: string): Promise<Date | null>;              // trainer rematch windows (§30.4.4)
-  markCaught(tx: Tx, playerId: string, speciesId: string, variant: VariantKey, isAlpha: boolean, now: Date, isShiny?: boolean): Promise<{ newSpecies: boolean }>;   // isShiny (Phase D4) sets dex shiny_caught, never cleared
+  markCaught(tx: Tx, playerId: string, speciesId: string, isAlpha: boolean, now: Date, isShiny?: boolean): Promise<{ newSpecies: boolean }>;   // isShiny (Phase D4) sets dex shiny_caught, never cleared
   caughtCount(tx: Tx, playerId: string): Promise<number>;   // Phase D5: distinct species caught (the dexCaught achievement value)
   quest(tx: Tx, playerId: string, questId: string): Promise<{ objectiveId: string; count: number; done: boolean; claimedAt: Date | null }[]>;
   advance(tx: Tx, playerId: string, questId: string, objectiveId: string, count: number, done: boolean): Promise<void>;
@@ -2848,7 +2848,7 @@ export interface MarketRepo {
   creatureSlot(tx: Tx, creatureId: string): Promise<{ ownerId: string; slotKind: string; slotIndex: number } | null>;
 }
 export function marketFee(price: number): number;   // floor(price * MARKET.feePercent / 100)
-export interface ClosedListing { readonly id: string; readonly sold: boolean; readonly sellerId: string; readonly buyerId: string | null; readonly creatureId: string; readonly speciesId: string; readonly variantKey: VariantKey; readonly isAlpha: boolean; readonly isShiny: boolean; readonly price: number | null }
+export interface ClosedListing { readonly id: string; readonly sold: boolean; readonly sellerId: string; readonly buyerId: string | null; readonly creatureId: string; readonly speciesId: string; readonly isAlpha: boolean; readonly isShiny: boolean; readonly price: number | null }
 
 export interface SocialRepo {
   requestFriend(tx: Tx, requesterId: string, addresseeId: string, now: Date): Promise<'requested' | 'accepted'>;   // a reverse pending request is accepted, not mirrored (friendships_pair_uq); AlreadyFriends
@@ -2923,7 +2923,7 @@ export interface RunRepo {
 /** Honor shapes the world (migration 0012_world_honor): `world_honor (season int, zone_id varchar(32), light int, shadow int)`, PK (season, zone_id). Added to in the battle turn's own transaction. */
 /** Majin vs Tenjin seasons (migration 0013_season_factions): `season_factions (season int, player_id → players cascade, side varchar(8), points int, joined_at)`, PK (season, player_id). */
 /** One roaming legendary per season (migration 0014_season_legends): `season_legends (season int PK, species varchar(32), player_id → players set null, player_name varchar(20), caught_at)`. */
-/** Breeding (migration 0016_breeding): slot kind `daycare`; `creature_instances.bandborn boolean default false`; `daycare (player_id PK → players cascade, egg_at timestamptz null)`; `eggs (id uuid PK, owner_id → players cascade, place 'party' | 'box', species_id, steps_total, steps_walked (0..total), honor, variant_key, ability, moves jsonb string[] (the egg moves), is_shiny, bandborn, parents jsonb { speciesId, nickname }[], zone_id, laid_at)`. `creatures.insert(tx, c, slot, firstEvent?)`: a hatchling's history starts with `hatched { speciesId, zoneId, parents: [name, name], trainer }` in place of `met`. */
+/** Breeding (migration 0016_breeding): slot kind `daycare`; `creature_instances.bandborn boolean default false`; `daycare (player_id PK → players cascade, egg_at timestamptz null)`; `eggs (id uuid PK, owner_id → players cascade, place 'party' | 'box', species_id, steps_total, steps_walked (0..total), honor, ability (its `variant_key` dropped by 0033_retire_variants), moves jsonb string[] (the egg moves), is_shiny, bandborn, parents jsonb { speciesId, nickname }[], zone_id, laid_at)`. `creatures.insert(tx, c, slot, firstEvent?)`: a hatchling's history starts with `hatched { speciesId, zoneId, parents: [name, name], trainer }` in place of `met`. */
 export interface BreedingRepo {
   pair(tx: Tx, ownerId: string): Promise<CreatureRecord[]>;   // the `daycare` slot kind, in the order left
   eggAt(tx: Tx, ownerId: string): Promise<Date | null>;
@@ -2943,7 +2943,7 @@ export interface GhostRepo {
   report(tx: Tx, ghostId: string): Promise<GhostFight[]>;   // the fights not yet told, now marked told
   fights(tx: Tx, ghostId: string, limit: number): Promise<{ fights: GhostFight[]; won: number; lost: number }>;
 }
-/** Nemeses (migration 0017_nemeses): `nemeses (id uuid PK, owner_id → players cascade, species_id, level 1..100, name varchar(16), title varchar(32), scar varchar(16), move varchar(32) null, rank 1..5, ability, variant_key, is_shiny, is_alpha, born_zone, last_zone, memory jsonb, status 'active' | 'beaten' | 'caught' | 'faded', created_at, updated_at)`, index (owner_id, status). */
+/** Nemeses (migration 0017_nemeses): `nemeses (id uuid PK, owner_id → players cascade, species_id, level 1..100, name varchar(16), title varchar(32), scar varchar(16), move varchar(32) null, rank 1..5, ability (its `variant_key` dropped by 0033_retire_variants), is_shiny, is_alpha, born_zone, last_zone, memory jsonb, status 'active' | 'beaten' | 'caught' | 'faded', created_at, updated_at)`, index (owner_id, status). */
 export interface NemesisRepo {
   active(tx: Tx, ownerId: string): Promise<Nemesis[]>;   // newest first
   of(tx: Tx, id: string): Promise<Nemesis | null>;
@@ -3111,7 +3111,7 @@ Lock order, global, so no two transactions can deadlock: (1) `listings` row (`FO
 
 **Status:** BINDING, subordinate to `00-spine.md`. Where this file and the spine disagree, the spine wins. Where a higher-numbered section (`20-client.md`, `30-server-netcode.md`, `50-verification-budget.md`) names a render symbol, this file is the definition; the reconciler adjusts their consumed-surface lists to the names here, never the other way round (`20-client.md` §20.4.1 states the same rule).
 
-Inputs: `00-spine.md` §1 (the eight pillars, each with its acceptance test), §3.1 `ZoneDef`, §3.7 `VARIANT_PALETTES`; `PLAN.md` (rendering architecture, frame budget, the harvested-zone mechanic); `20-client.md` §20.4.1 (consumed surface), §20.4.4 (`zoneSpecFor` field mapping), §20.6 (`HudModel`), §20.8.2 (`EffectsFlags`); `30-server-netcode.md` §30.2.3 (`Heightfield`, decided to live in `@ewa/content`); `50-verification-budget.md` §50.2 (`BudgetProbe`, per-pass table, count caps) and §50.4.6 (render tests, asset-audit rules); `eslint.config.js` (`ewa/render`: `three` only — no `@ewa/*`, no react, no node builtins); the legacy `world3d-data.js` `TYPE_COLORS` and `liveOps.js` `VARIANT_PALETTES`.
+Inputs: `00-spine.md` §1 (the eight pillars, each with its acceptance test), §3.1 `ZoneDef`, §3.7a shiny palettes; `PLAN.md` (rendering architecture, frame budget, the harvested-zone mechanic); `20-client.md` §20.4.1 (consumed surface), §20.4.4 (`zoneSpecFor` field mapping), §20.6 (`HudModel`), §20.8.2 (`EffectsFlags`); `30-server-netcode.md` §30.2.3 (`Heightfield`, decided to live in `@ewa/content`); `50-verification-budget.md` §50.2 (`BudgetProbe`, per-pass table, count caps) and §50.4.6 (render tests, asset-audit rules); `eslint.config.js` (`ewa/render`: `three` only: no `@ewa/*`, no react, no node builtins); the legacy `world3d-data.js` `TYPE_COLORS` and `liveOps.js` `VARIANT_PALETTES`.
 
 Every library symbol below was read from `packages/render/node_modules/three@0.186.0` and `@types/three@0.186.0`, not from memory. Import paths as resolved by `three/package.json` `exports` (`"./webgpu"`, `"./tsl"`, `"./addons/*"` → `examples/jsm/*`):
 
@@ -3616,7 +3616,7 @@ Palette values for grove: `fogStart 15` (m of view depth before any fog), `fogDe
 
 ```ts
 // text-identical mirrors of spine §2.8 / §2.2 (render imports only `three`; 50-verification-budget.md §50.7 rule 5 allows a mirror whose declaration text is identical)
-export type VariantKey = 'normal' | 'dawn' | 'dusk' | 'verdant' | 'ember';
+// VariantKey and SpriteDescriptor.variant removed 2026-12-11: the coat variants left the game (spine §3.7)
 export type TypeName =
   | 'Normal' | 'Fire' | 'Water' | 'Grass' | 'Electric' | 'Ice' | 'Fighting' | 'Poison'
   | 'Ground' | 'Flying' | 'Psychic' | 'Bug' | 'Rock' | 'Ghost' | 'Dragon' | 'Steel'
@@ -3645,10 +3645,9 @@ export interface SpriteDescriptor {
   readonly heightM: number;                // amended 2026-10-27 (was sizeScale): how tall the creature stands (m), SpeciesDef.heightM or its form's
   readonly backFullHeight?: boolean;       // added 2026-10-27: the back stands its full heightM even when drawn wider than the front (§10.4.3)
   readonly types: readonly [TypeName] | readonly [TypeName, TypeName];
-  readonly variant: VariantKey;
   readonly isAlpha: boolean;
   readonly isShiny?: boolean;              // Phase D4 (additive): the sparkle; encoded as alphaGlow + 2 (no new per-object field)
-  readonly shinyPalette?: ShinyPalette;    // <!-- added 2026-10-26 --> spine §3.7a `shinyPaletteOf`, worn in place of the variant's triple while isShiny; absent = the variant's
+  readonly shinyPalette?: ShinyPalette;    // <!-- added 2026-10-26 --> spine §3.7a `shinyPaletteOf`, worn in place of the plain colours while isShiny; absent = the plain colours
   readonly aura?: AuraKind;                // <!-- amended 2026-10-11: battle-form auras --> a battle form's live aura on the stage (§10.7.5); absent = none
 }
 export interface ShinyPalette { readonly hue: number; readonly saturation: number; readonly lightness: number }   // degrees, multipliers (spine §3.7a)
@@ -3694,7 +3693,7 @@ export class CreatureBillboard {
   setPose(p: BattlerPose, ms: number): void;               // drives the pose uniforms over ms × timeScale
   setHurt(strength: number): void;                         // 0..1 flash, decays over 220 ms
   setFaint(progress: number): void;                        // 0..1 dissolve; 1 = invisible
-  setVariant(v: VariantKey, isAlpha: boolean): void;       // rewrites the 4 uniforms + scale
+  setLook(isAlpha: boolean, isShiny?: boolean, shinyPalette?: ShinyPalette | null): void; // amended 2026-12-11 (was setVariant): rewrites the 4 uniforms + scale
   update(dtMs: number): void;                              // idle bob, flash decay, pose tween — uniform writes only
   dispose(): void;                                         // returns the quad to the pool; idempotent
 }
@@ -3741,7 +3740,7 @@ const a   = texture(atlas.albedo, uvRect);                       // uvRect = rec
 const n   = texture(atlas.normal, uvRect);
 const em  = texture(atlas.emissive, uvRect).r;                   // 0..1 mask
 const h   = pool.uniforms.harvestLevel.clamp(0, 2).div(2);
-// variant palette — 4 uniforms via userData (per-object on a shared material)
+// shiny / alpha palette, 4 uniforms via userData (per-object on a shared material)
 const hueR = userData('hueShift', 'float'), satM = userData('satMul', 'float'), litM = userData('lightMul', 'float'), glow = userData('alphaGlow', 'float');
 let c = hue(a.rgb, hueR); c = saturation(c, satM); c = c.mul(litM);
 const flash = userData('hurt', 'float');
@@ -3776,17 +3775,9 @@ Per-object parameters through `userData(name, type)` (verified `UserDataNode.js`
 
 ### 10.4.6 Uniform tables
 
-**Variant palettes** — the spine §3.7 triples verbatim, hue converted to radians for `hue()`:
+**Palettes** <!-- amended 2026-12-11: coat variants retired -->. A plain creature writes `hueShift 0`, `satMul 1`, `lightMul 1` (render `paletteFor`). The four coat-variant rows this table held (dawn, dusk, verdant, ember) left with the variants on 2026-12-11.
 
-| variant | hueShift (deg → rad) | satMul | lightMul |
-|---|---|---|---|
-| `normal` | 0 → 0 | 1.00 | 1.00 |
-| `dawn` | 18 → 0.31416 | 1.08 | 1.04 |
-| `dusk` | 204 → 3.56047 | 1.10 | 0.95 |
-| `verdant` | 110 → 1.91986 | 1.12 | 1.05 |
-| `ember` | −18 → −0.31416 | 1.15 | 1.02 |
-
-A shiny whose descriptor carries `shinyPalette` (spine §3.7a, added 2026-10-26) writes that triple (hue → radians) into `hueShift` / `satMul` / `lightMul` instead of its variant's; `alphaGlow` keeps its +2 sparkle. `setVariant(v, isAlpha, isShiny?, shinyPalette?)` keeps the current shiny state and palette when the last two are omitted. The client's 2D thumbnails (`CreatureSprite shiny`) apply the same triple as `hue-rotate() saturate() brightness()`.
+A shiny whose descriptor carries `shinyPalette` (spine §3.7a, added 2026-10-26) writes that triple (hue → radians) into `hueShift` / `satMul` / `lightMul` instead of the plain values; `alphaGlow` keeps its +2 sparkle. `setLook(isAlpha, isShiny?, shinyPalette?)` keeps the current shiny state and palette when the last two are omitted. The client's 2D thumbnails (`CreatureSprite shiny`) apply the same triple as `hue-rotate() saturate() brightness()`.
 
 `lightMul` is a scene-linear multiply (the legacy applied an HSL lightness multiply on sRGB pixels; the difference at ±5 % is below the audit's tolerance and is accepted). `isAlpha`: `alphaGlow 1`, quad scale ×1.12, contact decal ×1.12.
 
@@ -4579,7 +4570,7 @@ Filled by the differential procedure of `50-verification-budget.md` §50.2.3 (`T
 1. One renderer, one pipeline, one scene, one camera; the zone root is never removed during a battle (Pillar 7).
 2. Every lit opaque material carries albedo + ORM + normal from KTX2 (billboards: WebP atlases with the same three roles; characters: the KTX2 look atlas, albedo only — §10.7.7); no runtime-generated texture reaches a lit material.
 3. The harvested look is `harvestLevel` — one uniform in one graph. `setHarvestLevel` allocates nothing.
-4. Billboards are lit `MeshStandardNodeMaterial` quads with `NearestFilter` magnification, a normal map, a type-coloured rim, `maskShadowNode` alpha shadows and a multiply contact decal; the variant palette is four `userData` values, never re-baked pixels.
+4. Billboards are lit `MeshStandardNodeMaterial` quads with `NearestFilter` magnification, a normal map, a type-coloured rim, `maskShadowNode` alpha shadows and a multiply contact decal; the shiny / alpha palette is four `userData` values, never re-baked pixels.
 5. The DOF focal plane passes through the followed actor's feet, tilted 24°, and the `mask.y` MRT channel keeps the player's creature and both active battlers at CoC 0.
 6. Bloom threshold 1.15 sits above the 1.10 environment ceiling (albedo ≤ 0.85 × sun 1.0 + IBL ≤ 0.25) and below the 1.35 creature-emissive floor.
 7. Lights: ≤ 8 shadow casters + ≤ 24 non-shadow per zone, each with an emissive housing within 0.6 u; the sun has 4 × 2048² cascades at 14 / 34 / 72 / 160 m.
@@ -4884,13 +4875,13 @@ All four are `create<T>()(subscribeWithSelector(...))`; `settings` additionally 
 
 ```ts
 import type { BadgeId, ZoneId } from '@ewa/content';
-import type { CreatureInstance, VariantKey, BattleState, BattleEvent, BattleFormat } from '@ewa/core';
+import type { CreatureInstance, BattleState, BattleEvent, BattleFormat } from '@ewa/core';
 import type { ServerMessage, TradeOffer } from '@ewa/protocol';
 
 export interface Profile { readonly id: string; readonly username: string; readonly title: string; readonly motto: string; readonly body: string; readonly isAdmin: boolean; readonly createdAt: number }
 export interface Progression {
   readonly badges: readonly BadgeId[]; readonly trainerExp: number; readonly trainerLevel: number; readonly rating: number;
-  readonly dexSeen: readonly string[]; readonly dexCaught: readonly string[]; readonly dexVariants: Readonly<Record<string, readonly VariantKey[]>>; readonly dexAlpha: readonly string[];
+  readonly dexSeen: readonly string[]; readonly dexCaught: readonly string[]; readonly dexAlpha: readonly string[];   // dexVariants removed 2026-12-11 (coat variants retired)
   readonly flags: readonly string[];
   readonly quests: Readonly<Record<string, Readonly<Record<string, { readonly count: number; readonly done: boolean }>>>>; // questId -> objectiveId
 }
@@ -5379,7 +5370,7 @@ A move hit that lands in a way worth naming adds a `callout` keyframe (`{ who, k
 ```ts
 // packages/client/src/scene/HudWriter.ts
 export interface HudModel {
-  readonly party: readonly { readonly speciesId: string; readonly variantKey: VariantKey; readonly hpFrac: number; readonly status: string | null; readonly fainted: boolean }[]; // ≤ 6; top-left strip of 56×76 px cards with the creature's thumbnail sprite (amended 2026-10-11)
+  readonly party: readonly { readonly speciesId: string; readonly hpFrac: number; readonly status: string | null; readonly fainted: boolean }[]; // ≤ 6; top-left strip of 56×76 px cards with the creature's thumbnail sprite (amended 2026-10-11)
   readonly zoneName: string | null;            // display face 48 px, a centre-top lower-third (2026-10-11), banner timing §20.2.6; null after the banner
   readonly timeOfDay: number;                  // 0..1 -> sun/moon glyph + hh:mm in the top-right
   readonly questHint: string | null;           // one line ≤ 60 chars, below the time; from the active quest's first undone objective label
@@ -5552,9 +5543,9 @@ Each screen: information hierarchy in one paragraph, then its states. All `/play
 
 **20.9.5 Dex** (`/play/dex`) · *witnessing framing* <!-- amended 2026-10-26: the Dex upgrade (entries, research, rewards) -->. Header: "Witnessed **N / 187** <!-- amended 2026-12-10: the ink-brush weasel line (#185 to #187) --> <!-- amended 2026-12-09: the thunder-drum oni line (#182 to #184) --> <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-26: astaroth (#180) -->" <!-- amended 2026-10-26: kykaiser (#145) --> <!-- amended 2026-10-26: the type-gap lines (#146–179) --> in display face with a segmented bar (caught solid, seen-only hatched, unknown empty): the theme's win condition, so the largest number in the UI; with an entry open it shrinks to one line and the legend hides. Below the header, tabs bound to `?view=`: **Entries** (default), **Habitat atlas** (`habitat`) and **Rewards** (`rewards`, only when GET /dex carries `rewards`).
 
-*Entries.* The weekly ecosystem board (§20.9.9q) above the list while no entry is open. The list in a sort order (`?sort=num|name|total|hp|atk|def|spd|rarity|research&dir=asc|desc`, default dex number up; stats and rarity start strongest first; a hidden value, an unknown name or an unrecorded stat, sorts last), as tiles (default: 6 columns; unknown = dark silhouette `#???`, seen = desaturated sprite with name and type icons, caught = full colour with variant dots, alpha mark, shiny sparkle, the form sigil, five research pips, a gold frame at research 5, and a NEW tag until opened) or as a list (`?density=list`, `Table` with #, species, types, HP / ATK / DEF / SPD, total, rarity, state; the headers sort). Filters in the URL: `?q=&type=&state=caught|seen|unknown|shiny` on the first toolbar row, and behind "Filters" `?zone=&rarity=&stage=single|base|mid|final&form=1&now=1&research=1..5` (`now` = a wild slot in a zone whose badge is held at the room's current hour). Filters that would tell what an unknown entry is (type, rarity, stage, form, research) drop unknown entries; zone and catchable-now keep them as silhouettes. Arrow keys walk the tiles (Home / End), Enter opens.
+*Entries.* The weekly ecosystem board (§20.9.9q) above the list while no entry is open. The list in a sort order (`?sort=num|name|total|hp|atk|def|spd|rarity|research&dir=asc|desc`, default dex number up; stats and rarity start strongest first; a hidden value, an unknown name or an unrecorded stat, sorts last), as tiles (default: 6 columns; unknown = dark silhouette `#???`, seen = desaturated sprite with name and type icons, caught = full colour, alpha mark, shiny sparkle, the form sigil, five research pips, a gold frame at research 5, and a NEW tag until opened) or as a list (`?density=list`, `Table` with #, species, types, HP / ATK / DEF / SPD, total, rarity, state; the headers sort). Filters in the URL: `?q=&type=&state=caught|seen|unknown|shiny` on the first toolbar row, and behind "Filters" `?zone=&rarity=&stage=single|base|mid|final&form=1&now=1&research=1..5` (`now` = a wild slot in a zone whose badge is held at the room's current hour). Filters that would tell what an unknown entry is (type, rarity, stage, form, research) drop unknown entries; zone and catchable-now keep them as silhouettes. Arrow keys walk the tiles (Home / End), Enter opens.
 
-*Entry* (`?id=`, tab in `?tab=`). Opening one folds the list into a rail of rows (280 px, the open row kept in view) beside a wide entry card: the creature on a 208 px slab of its type colour, `#nnn · role`, the name in display face, types, rarity, the research stamp, the verdict line ("Recorded, this one cannot be quietly lost." / "Seen, not yet recorded."), Prev / Next (and `[` / `]`) through the current order, Listen (the first type's cry, then the name and flavour read aloud in the creature's voice; master or voices at 0 silences it) and Compare. A recorded entry has a view switcher: Base or a battle form (Majin / Tenjin / rage / relic, its `<species>_<form>` thumb), a variant (dawn, dusk, verdant, ember as a CSS tint), shiny (palette + glint), alpha (scaled, red edge); recorded ones carry a check. Tabs: **Overview** (flavour, the battle-form line with its sigil and rule, relic forms, variants recorded, recorded in; base stats on skewed bars scaled to the highest base stat in the game with the form's deltas, total; abilities with descriptions; rarity, catch rate, exp yield), **Research** (when GET /dex carries research), **Moves** (by level, TMs, tutors with their town, as static `MoveButton` rows), **Matchups** (every attacking type that is not x1 grouped x4 / x2 / x½ / x¼ / x0 for the shown form's types; the types its own types hit hard), **Habitat** (the roaming-legend note §20.9.9m; each wild zone with level range, day / night, grass / water, tier, alpha, a lock when its badge is not held; other ways: the static legend, roamer, quest, raid, battle pass, evolving its parent), **Evolution** (the line as a tree from its first stage, splits bracketed, a condition chip on each edge: `Lv 16`, `Lv 30 · High Honor` / `Low Honor`, `Lv 20 · Lightning Rod` / `not Lightning Rod`, a stone's name, `Trade`; unknown stages silhouetted; known stages open their entry), **Forms** (species with forms: base thumb beside form thumb, how it opens, its types, ATK / DEF / SPD with deltas, what happens as it opens, its signature move).
+*Entry* (`?id=`, tab in `?tab=`). Opening one folds the list into a rail of rows (280 px, the open row kept in view) beside a wide entry card: the creature on a 208 px slab of its type colour, `#nnn · role`, the name in display face, types, rarity, the research stamp, the verdict line ("Recorded, this one cannot be quietly lost." / "Seen, not yet recorded."), Prev / Next (and `[` / `]`) through the current order, Listen (the first type's cry, then the name and flavour read aloud in the creature's voice; master or voices at 0 silences it) and Compare. A recorded entry has a view switcher: Base or a battle form (Majin / Tenjin / rage / relic, its `<species>_<form>` thumb), shiny (palette + glint), alpha (scaled, red edge); recorded ones carry a check. Tabs: **Overview** (flavour, the battle-form line with its sigil and rule, relic forms, variants recorded, recorded in; base stats on skewed bars scaled to the highest base stat in the game with the form's deltas, total; abilities with descriptions; rarity, catch rate, exp yield), **Research** (when GET /dex carries research), **Moves** (by level, TMs, tutors with their town, as static `MoveButton` rows), **Matchups** (every attacking type that is not x1 grouped x4 / x2 / x½ / x¼ / x0 for the shown form's types; the types its own types hit hard), **Habitat** (the roaming-legend note §20.9.9m; each wild zone with level range, day / night, grass / water, tier, alpha, a lock when its badge is not held; other ways: the static legend, roamer, quest, raid, battle pass, evolving its parent), **Evolution** (the line as a tree from its first stage, splits bracketed, a condition chip on each edge: `Lv 16`, `Lv 30 · High Honor` / `Low Honor`, `Lv 20 · Lightning Rod` / `not Lightning Rod`, a stone's name, `Trade`; unknown stages silhouetted; known stages open their entry), **Forms** (species with forms: base thumb beside form thumb, how it opens, its types, ATK / DEF / SPD with deltas, what happens as it opens, its signature move).
 
 *What an entry shows* (`dexAccess`). Unknown: number and silhouette. Seen: types, flavour, the form line, habitats, the evolution line's names. Recorded: stats, abilities, forms and the view switcher. With research data, recording plus research level 2 opens Moves; level 3 opens Matchups, the evolution conditions and Compare; level 5 the gold frame. Without research data (an older server) a recorded entry shows everything but the gold frame. A locked part names what opens it. The battle menu's effectiveness chevrons stay on *seen* (line 251).
 
@@ -5576,7 +5567,7 @@ Each screen: information hierarchy in one paragraph, then its states. All `/play
 
 **20.9.8 Guild** (`/play/guild`). No guild: search (`?q=`) + create form (name 3..24, tag `[A-Z0-9]{3,4}` validated live, the 5 000 founding cost shown on the button and disabled with "Not enough" below it) side by side. <!-- reconciled 2026-09-18: tag {3,4}, cost 5000 --> In a guild: header (name, tag, member count, MOTD editable by leader/officers), a `Table` of members (name, role, trainer level, last seen) with role actions gated by the viewer's role (`kick`/`promote`), and a `Leave` button (`danger`, confirm; leaders must promote first). Empty search: "No guilds match." Loading: skeleton. Error: retry.
 
-**20.9.9 Marketplace** (`/play/market`, `/play/market/:listingId`). Filter bar bound to URL params (`search, variant, isAlpha, isShiny, levelMin, levelMax, sort, page`; `isShiny` Phase D4); results as `Table` rows (sprite, species/level, variant/alpha/shiny chips, current bid, buy-now, time left mono, seller). Tabs `Browse · My listings · My bids`. The detail route shows the creature card, full bid history, a bid field pre-filled with `max(startingBid, currentBid + 50)` and buttons `Bid` / `Buy now` / (own) `Cancel`; list-from-box modal picks a box creature, starting bid ≥ 100, optional buy-now, duration `12 | 24 | 48` h; fee 5 % shown before confirm. Rate-limit responses (`5/h list`, `30/h bid`) render as the exact remaining-time caption. Empty: "No listings match — widen the filters." Loading: skeleton rows; the previous page stays visible under a 0.6 opacity while a new page loads. Error: retry.
+**20.9.9 Marketplace** (`/play/market`, `/play/market/:listingId`). Filter bar bound to URL params (`search, isAlpha, isShiny, levelMin, levelMax, sort, page`; `isShiny` Phase D4; the `variant` filter left with the coat variants on 2026-12-11); results as `Table` rows (sprite, species/level, alpha/shiny chips, current bid, buy-now, time left mono, seller). Tabs `Browse · My listings · My bids`. The detail route shows the creature card, full bid history, a bid field pre-filled with `max(startingBid, currentBid + 50)` and buttons `Bid` / `Buy now` / (own) `Cancel`; list-from-box modal picks a box creature, starting bid ≥ 100, optional buy-now, duration `12 | 24 | 48` h; fee 5 % shown before confirm. Rate-limit responses (`5/h list`, `30/h bid`) render as the exact remaining-time caption. Empty: "No listings match. Widen the filters." Loading: skeleton rows; the previous page stays visible under a 0.6 opacity while a new page loads. Error: retry.
 
 **20.9.9a Quest journal and achievements** (`/play/quests`, Phase B3 + D5). Two tabs (`?tab=` absent = Story, `achievements`). Story: the `STORY_QUESTS` grouped by act (cards with objectives, rewards, Track, Claim), claimed ones in a compact list. Achievements: the `ACHIEVEMENTS` rows — ready ones as cards with Claim (`POST /quests/claim`, the same route action), the rest as one row each (title, summary, a bar and `value / target`: a single-objective milestone reads its count, a multi-objective one the objectives done), then the earned list. The tab labels carry the ready counts; the panel eyebrow sums both. Achievements never drive the untracked HUD hint (a tracked one does). The profile (`/play/profile`) lists the same rows earned-first with `N of 30 earned`. Shinies (Phase D4): a shiny spawn's billboard sparkles (`SpriteDescriptor.isShiny`), its label reads `shiny …`, a shiny battler's switch-in plays `shiny_sparkle` with the line “… sparkles — it’s a shiny!”, and `CreatureCard` shows a sparkle badge.
 
@@ -6089,7 +6080,7 @@ Step 7 may `await` (one DB transaction per resolved turn). The tick callback is 
 // packages/server/src/rooms/spawnDirector.ts — verbatim; pure, no Colyseus, no Date
 export interface SpawnRecord {
   readonly id: string;              // `${zoneId}:${counter}` — counter is per-director, monotonic
-  readonly speciesId: string; readonly level: number; readonly variantKey: VariantKey; readonly isAlpha: boolean;
+  readonly speciesId: string; readonly level: number; readonly isAlpha: boolean;   // variantKey removed 2026-12-11 (coat variants retired)
   readonly isShiny?: boolean;       // Phase D4: shinyFromDraw(alpha draw) — the low 9 bits of the alpha draw's u32 are 0 (1/512); no extra draw
   readonly ability: string;         // species.abilities[rng.int(abilities.length)] — one draw at spawn (spine §3.2, roster-coverage A3)
   readonly medium: 'land' | 'water';// EncounterSlot.medium ?? 'land'
@@ -6103,7 +6094,7 @@ import { ROUTE_TUNING, TOWN_SPAWN_TUNING, STORY_TUNING, type SpawnTuning } from 
 /** Tuning by zone: route → ROUTE_TUNING; the 3 towns with a table (saltmourn · skyrend · solenne) → TOWN_SPAWN_TUNING; story → STORY_TUNING; a zone with encounterTable null runs no director. */
 export function tuningFor(zone: ZoneDef): SpawnTuning | null;
 
-export interface LiveOpsMods { readonly alphaBonus: number; readonly variantBonus: number; readonly swarmSpecies: readonly string[]; readonly swarmWeightBoost: number; readonly variantPool: readonly VariantKey[]; readonly featuredSpecies?: readonly string[] }   // featuredSpecies: §30.9.2 per-species +0.01 alpha / +0.025 variant, added to the same draws
+export interface LiveOpsMods { readonly alphaBonus: number; readonly swarmSpecies: readonly string[]; readonly swarmWeightBoost: number; readonly featuredSpecies?: readonly string[] }   // featuredSpecies: §30.9.2 per-species +0.01 alpha, added to the same draw (variantBonus / variantPool removed 2026-12-11)
 export interface SpawnTickResult { readonly spawned: readonly SpawnRecord[]; readonly despawned: readonly string[]; readonly freed: readonly string[] }   // freed: engagements stalled past engagedTimeoutMs
 
 export class SpawnDirector {
@@ -6123,7 +6114,7 @@ Rules:
 - **Roll.** Weight-proportional pick over eligible slots (weights multiplied by `swarmWeightBoost` for `swarmSpecies`, and by `WEATHER_TYPE_BOOST` for the player's real weather's types, §30.4.3a); `level = levelMin + rng.int(levelMax - levelMin + 1)`. One `rng.pick`-equivalent draw for the slot, one for the level.
 - **Alpha.** `rng.next() < ALPHA_CHANCE + alphaBonus` where `ALPHA_CHANCE = 0.02` (content §3.2) — **not** 1/120: the content constant is the source of truth and 1/120 (0.0083) is the legacy value this replaces. A slot with `tier: 'alpha'` forces `isAlpha = true`. One draw.
 - **Shiny (Phase D4).** No draw of its own: `isShiny = (u * 2^32) mod 512 === 0` where `u` is the alpha draw (`next()` is `u32 / 2^32`, exact), so P = 1/512 exactly, independent of the alpha threshold (which reads the high bits) to within 2^-23, and every seeded spawn sequence is byte-identical to pre-D4 (`shiny.test.ts` pins the digest). `SpawnState.isShiny` mirrors it; `startWild` projects it (`CreatureInstance.isShiny`); the catch persists it (`creature_instances.is_shiny`) and `markCaught(…, isShiny)` sets `dex_entries.shiny_caught`. Statics, trainers and raid bosses are never shiny.
-- **Variant.** `rng.next() < VARIANT_CHANCE + variantBonus` (0.03 base) → `rng.pick(variantPool)`; `variantPool` is `WEEKDAY_VARIANT[weekday]` when non-null, else the 4 non-normal keys. Two draws when the first succeeds, one otherwise.
+- **Retired coat draw** <!-- amended 2026-12-11: coat variants retired -->. The coat variants left the game; the director still takes their draws and throws them away (`rng.next() < RETIRED_COAT_DRAW_CHANCE` (0.03), then one more draw on a hit), so every seeded spawn sequence on a day without an event is unchanged. The event and featured-species variant bonuses are gone, so an event day's stream differs from before.
 - **Position.** Up to 8 attempts: `x = originX + 1 + rng.next() * (size - 2)`, same for `z`, accepted if (`medium === 'water' ? isWater : isWalkable`) and ≥ 6 m from every other spawn and ≥ 10 m from every player. Failure → no spawn this tick. (The 16 m margin is `walkable = 0`, so spawns never land in scenery.)
 - **Cadence.** When `all.length < targetCount` and `now >= nextSpawnAt`: spawn one, `nextSpawnAt = now + respawnMinMs + rng.int(respawnMaxMs - respawnMinMs + 1)`. At most one spawn per tick. Until the director first reaches `targetCount` the delay is not waited (one spawn per tick, so a fresh room is populated in < 1 s); the delay draw is consumed either way, so seeded sequences are unchanged (amended 2026-09-25, server IMPLEMENTATION-NOTES W1).
 - **Footprints.** Position acceptance uses the heightfield only; it cannot see building/prop footprints (spine §3.11 open gap), so until recommendation R1 lands a spawn can be placed inside a footprint the client's collider blocks.
@@ -6779,7 +6770,7 @@ Rules live in `MarketRepo` (spine §5.2) and are restated here only as the serve
 - `POST /:id/buy-now`: `market.buyNow` — FOR UPDATE; refund current bidder; `addMoney(buyer, -price)`; `transferCreature(creature, seller, buyer, 'marketSale')` (the creature is in `listing` slot for the seller; transfer rewrites owner + `box/nextBox`); `addMoney(seller, price - floor(price * MARKET.feePercent / 100))`; status `sold`; `tradeComplete` trainer exp to both; `markSeen/markCaught` for the buyer.
 - `POST /:id/cancel`: seller, active, `currentBid === null` → creature back to seller's box, status `cancelled`.
 - **Expiry job** (`jobs/marketExpiry.ts`): every **60 s**, `db.transaction(tx => market.closeExpired(tx, now, 100))` — `FOR UPDATE SKIP LOCKED` over `status = 'active' and expires_at <= now` (Drizzle `.for('update', { skipLocked: true })`), limit 100 per run; with a bid → transfer to the high bidder (money already escrowed — never re-checked) and pay the seller minus fee; without → creature back to the seller's box, `expired`. Loops until a run closes fewer than 100. Multi-process: every process runs the job; `SKIP LOCKED` makes concurrent runs partition the rows instead of colliding.
-- Search: `ILIKE` on `species_id` (escaped), filters `variant_key`, `is_alpha`, `level between`, `sort ∈ { endingSoon, priceAsc, priceDesc, levelDesc, newest }`, `page`/`pageSize ≤ 50`. `bids[]` are never in list views; `GET /marketplace/:id` includes them.
+- Search: `ILIKE` on `species_id` (escaped), filters `is_alpha`, `is_shiny`, `level between` (the `variant_key` filter left on 2026-12-11), `sort ∈ { endingSoon, priceAsc, priceDesc, levelDesc, newest }`, `page`/`pageSize ≤ 50`. `bids[]` are never in list views; `GET /marketplace/:id` includes them.
 
 ### 30.8.3 Trades (room sub-state, atomic completion)
 
@@ -6818,10 +6809,10 @@ export const LOGIN_STREAK: readonly { readonly day: number; readonly money: numb
 
 Progress lives in `quest_progress` under synthetic quest ids `daily:<dayKey>` / `weekly:<weekKey>` (objective id = mission id), advanced by the same `ProgressRepo.advance` calls that advance quests (one code path). `POST /quests/claim { questId, objectiveId? }` (spine §4.7) grants the reward once (`claimed_at`): a `QuestDef` claim requires every objective `done` and grants `rewards` (money, items, creature to party or box, flag → `progressionDelta.flags`); a daily/weekly claim names the `objectiveId` (mission id) and grants that mission's reward. <!-- reconciled 2026-09-18: the route is in the spine table --> Daily login: on the first `POST /auth/login` or room join of a UTC day, `addTrainerExp(dailyLogin)` and the streak row for `min(streak, 7)` (streak stored as `story_flags` `streak:<n>` + `streak:last:<dayKey>` — no schema change). Rows older than 14 days are deleted by the rollover job.
 
-### 30.9.2 Seasonal variant schedule, swarms, hotspots
+### 30.9.2 Seasonal events, swarms, hotspots
 
-- `WEEKDAY_VARIANT[weekday]` (content) → `LiveOpsMods.variantPool`; `null` → all four.
-- `SEASONAL_EVENTS` with `startsAt <= now < endsAt` → for zones in `featuredZones`: `alphaBonus`/`variantBonus` added; `featuredSpecies` get `+0.025 variant / +0.01 alpha` when rolled (legacy constants, kept).
+- The weekday coat-variant schedule (`WEEKDAY_VARIANT`) left with the coat variants on 2026-12-11. <!-- amended 2026-12-11: coat variants retired -->
+- `SEASONAL_EVENTS` with `startsAt <= now < endsAt` → for zones in `featuredZones`: `alphaBonus` added; `featuredSpecies` get `+0.01 alpha` when rolled (legacy constant, kept; the `+0.025 variant` and `variantBonus` left on 2026-12-11).
 - `DAILY_SWARMS[weekday]` → `swarmSpecies` + `swarmWeightBoost` for that `zoneId` only. The 7 entries are keyed to real `ZoneId`s by `validate.ts`, so they fire.
 - `RAID_HOTSPOTS`: each has `window { utcHour, minutes }`; at `utcHour:00` the zone's shard-0 room (elected by `presence.setex('ewa:raid:<hotspotId>:<dayKey>', roomId, 3600)` — first `setex` after a `get` miss wins; a `get`-then-`setex` race between two shards is resolved by re-reading and yielding when the value differs) opens a `RaidSession` at `(x, z)`; `minBadges` gates `raidJoin`. `raidJoin` requires being within 8 m of `(x, z)`.
 - `explorationDirector.js` hotspots/roaming rares are **not** carried (their zone ids were retired).
@@ -6832,7 +6823,7 @@ Progress lives in `quest_progress` under synthetic quest ids `daily:<dayKey>` / 
 
 ### 30.9.4 Dex research and completion rewards <!-- amended 2026-10-26: the Dex upgrade -->
 
-Research (content `data/research.ts`, server `game/research.ts`). Every species has tasks, each reading one counter the server keeps per player and species in `dex_entries.counters` (`seen`, `caught`, `defeated`, `seenNight`, `seenWater`, `evolved`, `evolvedInto`, `variant`, `alpha`, `signature`, `honorHigh`, `honorLow`, `form:<id>`): templates where the species can complete them (night / water only with such a slot, evolution tasks only on a line that evolves, variant and alpha only when the line is wild) plus specials (each battle form seen, its signature move seen, High / Low Honor reached on the split lines). Each tier reached gives the task's points (templates 1, specials 2; legendaries and mythicals smaller counts at 2); `researchLevel` gives 0..5 at 1 / 4 / 8 / 12 / 16 points. A battle counts every sighting (`markSeen` +1 with the zone, night and water), a catch, a foe knockout, a battle form and a signature move seen on either side, an honor line crossed on the player's side; evolving, hatching and raids count too. Each turn's counters go in the same transaction as the turn; a level-up rides `progressionDelta.research` (`{ speciesId, level }[]`). Migration 0025 backfills existing rows (viewed, seen 1, caught 1 when caught, alpha, variants).
+Research (content `data/research.ts`, server `game/research.ts`). Every species has tasks, each reading one counter the server keeps per player and species in `dex_entries.counters` (`seen`, `caught`, `defeated`, `seenNight`, `seenWater`, `evolved`, `evolvedInto`, `alpha`, `signature`, `honorHigh`, `honorLow`, `form:<id>`): templates where the species can complete them (night / water only with such a slot, evolution tasks only on a line that evolves, alpha only when the line is wild; the `variant` counter and its task left on 2026-12-11, migration 0033 strips it) plus specials (each battle form seen, its signature move seen, High / Low Honor reached on the split lines). Each tier reached gives the task's points (templates 1, specials 2; legendaries and mythicals smaller counts at 2); `researchLevel` gives 0..5 at 1 / 4 / 8 / 12 / 16 points. A battle counts every sighting (`markSeen` +1 with the zone, night and water), a catch, a foe knockout, a battle form and a signature move seen on either side, an honor line crossed on the player's side; evolving, hatching and raids count too. Each turn's counters go in the same transaction as the turn; a level-up rides `progressionDelta.research` (`{ speciesId, level }[]`). Migration 0025 backfills existing rows (viewed, seen 1, caught 1 when caught, alpha, variants; the variant counter it wrote is removed again by 0033).
 
 Perks. Research 3 and 4 give a catch multiplier of 1.25, research 5 of 1.5: the server sets the optional `BattleState.catchBonus` (species id -> multiplier) at a wild or static battle's start, core `catchValue` multiplies by it (default 1, so every existing value and both fuzz digest files are unchanged), and the client preview and a shared replay (`ReplayStartSchema.catchBonus`) read the same field. Research 5 makes that species' wild shiny odds 1/256 instead of 1/512, read from the spawn's own roll at battle start.
 
@@ -7855,7 +7846,7 @@ The per-zone *load* budget is a different number and is `20-client.md` §20.10.3
 | Near-lossless WebP for albedo | measured 18–24 % saving at `nearLossless q40–q60` on `mire_route-0` (5 552 → 4 223 KB); cannot reach 35 MB | lossy `q85` with the edge acceptance test |
 | Per-zone duplicated 4096² atlases and `single_<species>` files | 140 placements of 72 species + a second 2048² copy of all 130 ≈ 2.7× the bytes of storing each sprite once | 2048² zone-affinity atlases, `zones[]` bind lists, `home` crop (§40.1.4) |
 | Shipping the `animations/` sheets | no consumer in `10-render.md`; 15 MB | `CreatureBillboard` poses are uniform writes; the legendaries animate from their multiframe sources instead (§40.1.8, amended 2026-10-06) |
-| Runtime sprite variant re-baking | `00-spine.md` §3.7: palettes are uniforms | `hueShift/satMul/lightMul/alphaGlow` userData |
+| Runtime sprite palette re-baking | `00-spine.md` §3.7: palettes are uniforms | `hueShift/satMul/lightMul/alphaGlow` userData |
 | Per-species hand-tuned emissive masks as a first step | 130 × 2 masks to paint | the §40.1.2 stage-4 rule (HSV value ≥ 0.92, chroma ≥ 0.4, 8 % cap; amended 2026-09-25 — was "threshold 0.72") + `EMISSIVE_OVERRIDES` only where the contact sheet shows a miss |
 | Single-tier 1024²/2048² UASTC for all 83 surfaces | ≈ 143 MB against the ceiling | hero 1024² / field 512² tiers (§40.3.5), ≤ 85 MB |
 | Two-pass dynamic `loudnorm` | alters the envelope, breaks loop seams | measured static gain |
@@ -8087,7 +8078,7 @@ Every file listed must exist with at least the assertions listed. A milestone in
 | `zones.test.ts` | Links symmetric for all 4 directions; every zone reachable from `mirevale` ignoring gates; gates appear in `BadgeId` order along `ZONE_ORDER`; the gate column equals spine §3.1's table row by row; `layoutSeed` unique; `mire_route.gate === null`. |
 | `gates-reachable.test.ts` | A simulated player holding badges `[]`, `[bloom]`, `[bloom, ember]`, … in order can reach the town of gym `n + 1` with `n` badges, for `n = 0..7`, and `solenne` with all 8 — BFS over `links` honouring `gate`. |
 | `league.test.ts` | 8 gyms with the 8 badges in order, ids `verdant_gym … draco_gym`; elite `veil`, `aurelia`, `kirei`; exactly one champion, `id === 'zeon'`; gym team levels non-decreasing across `order`; every team species/ability/held item resolves. |
-| `encounters.test.ts` | `levelMin ≤ levelMax`, weights > 0, story tables satisfy RC-9 (band + Ghost/Dark night-only), ≤ 16 slots and ≤ 14 species per table, `|O(zone)| ≤ 16` (table ∪ statics) for all 21 and the full `Z(zone)` reported in `bindSets` (spine rule 11, amended 2026-09-25: `solenne` 26 and `umbral_observatory` 20 cannot meet a cap on `Z`); `medium` defaults to `'land'` and every `'water'` slot's zone has `water` samples; `ALPHA_CHANCE 0.02`, `VARIANT_CHANCE 0.03`; a 100 000-roll seeded sample of `mire_route` lands within ±1.5 percentage points of each slot's weight share. <!-- reconciled 2026-09-18: story tables allowed (roster-coverage A1) --> |
+| `encounters.test.ts` | `levelMin ≤ levelMax`, weights > 0, story tables satisfy RC-9 (band + Ghost/Dark night-only), ≤ 16 slots and ≤ 14 species per table, `|O(zone)| ≤ 16` (table ∪ statics) for all 21 and the full `Z(zone)` reported in `bindSets` (spine rule 11, amended 2026-09-25: `solenne` 26 and `umbral_observatory` 20 cannot meet a cap on `Z`); `medium` defaults to `'land'` and every `'water'` slot's zone has `water` samples; `ALPHA_CHANCE 0.02`, `RETIRED_COAT_DRAW_CHANCE 0.03` (the coat variants' retired roll, 2026-12-11); a 100 000-roll seeded sample of `mire_route` lands within ±1.5 percentage points of each slot's weight share. <!-- reconciled 2026-09-18: story tables allowed (roster-coverage A1) --> |
 | `story.test.ts` | Exactly one `starter`; every `need` flag resolvable (`badge:` or set by a beat/quest/league row — the 33 bible beats pass); acyclic per zone and at most one eligible beat per zone for every reachable flag set (BFS over the beat graph); each act has ≥ 1 beat; `mire_route` has both a `harvested` and an `intact` beat; `nextStoryBeat` returns beat 1 for an empty flag set and `null` for a zone whose beats are all done; `harvestStateFor('mire_route', {})` is the content default, `{ 'beat:grove_gone:done' }` → `harvested`, `{ …, 'beat:restore_the_grove:done' }` → `intact`; `beatDoneFlag` never collides with an authored flag. |
 | `index.test.ts` | `createContentIndex()` throws `RangeError` on an unknown id for each of the 5 lookups; `allSpecies()` sorted by `dexNumber`; the index is frozen (`Object.isFrozen` on a species). |
 | `arena.test.ts` <!-- added 2026-10-12: arena PvP --> | `weeklyCup` rotates on Monday 00:00 UTC through every cup, the Origin Grounds route is a real zone and moves on; `cupRefusal` for each rule and the party of 6; every training pool is non-legendary and ≥ 6 species. |
@@ -8213,7 +8204,7 @@ Server tests boot `@colyseus/core` in-process with repos on a scratch Postgres d
 | `perf/tick.test.ts`, `perf/alloc.test.ts` (vitest, node `--expose-gc`) | §20.10.1: 600-frame headless run with 48 remotes and a battle turn playing, client-owned total ≤ 1.5 ms p95; §20.10.2 rule 2: heap growth ≤ 64 KB between forced GCs over 600 steps and zero `new`/`[]`/`{}`/`.map(`/`.filter(`/`...` in `step|sample|flush|reconcile` bodies without an `// alloc-ok:` reason (≤ 3 per file). |
 | `hud-dirty.test.ts` | 600 idle frames → 0 `hud.set` calls; walking → ≤ 2 per second + nameplates at 2 Hz (§20.10.2 rule 3). |
 | `no-client-badge.test.ts`, `design-system.test.ts` | §50.1.13 and §50.1.14 as stated; `design-system.test.ts` additionally asserts no `font-size` below 12 px (`--t-caption`) anywhere and body text at `--t-body` 14 px (legacy-render-audit Q30), every `--motion-*` ≤ 400 ms and `0ms` under `[data-reduced="1"]`, and that no route transition blocks input (Q31: `useBlocker` appears only in `BattleOverlay` and `TradeModal`). |
-| `no-getimagedata.test.ts` | `packages/client/src` and `packages/render/src` contain no `getImageData`, no `putImageData` and no per-pixel loop over a sprite; the billboard material exposes the 4 variant uniforms (`hueShift`, `satMul`, `lightMul`, `alphaGlow`) — legacy-render-audit Q28. Amended 2026-10-06 (Phase E5): there is one allow-listed `putImageData` / `createImageData` writer, `client/src/world/minimapDraw.ts` (Phase C3). It paints the minimap base from the heightfield once per zone, reads no pixel and touches no sprite. The test also pins the HUD layer and the minimap as the only 2D contexts. The variant check runs at runtime: every variant uses one material per atlas, with the 4 values as per-object scalars. <!-- amended 2026-10-06: Phase E5 --> |
+| `no-getimagedata.test.ts` | `packages/client/src` and `packages/render/src` contain no `getImageData`, no `putImageData` and no per-pixel loop over a sprite; the billboard material exposes the 4 palette uniforms (`hueShift`, `satMul`, `lightMul`, `alphaGlow`), legacy-render-audit Q28. Amended 2026-10-06 (Phase E5): there is one allow-listed `putImageData` / `createImageData` writer, `client/src/world/minimapDraw.ts` (Phase C3). It paints the minimap base from the heightfield once per zone, reads no pixel and touches no sprite. The test also pins the HUD layer and the minimap as the only 2D contexts. The palette check runs at runtime: plain, alpha and shiny share one material per atlas, with the 4 values as per-object scalars (the coat variants it once walked left on 2026-12-11). <!-- amended 2026-10-06: Phase E5 --> |
 | `fuzz-browser.spec.ts` (Playwright) | Runs `fuzzBattles({ seeds: 1000 })` in a Web Worker and compares all 1000 digests with `packages/core/test/fuzz-digests.json`; rebuilds all 21 heightfields in the same worker and compares digests with `dist/content-report.json`. This is `PLAN.md`'s M0 exit criterion. |
 | `dof-mask.spec.ts`, `reduced-effects.spec.ts`, `alloc.spec.ts`, `readability.spec.ts` (Playwright) | §50.1.7, §50.1.8, §50.1.10, §50.1.15 as stated. Amended 2026-10-06 (Phase E5), `dof-mask.spec.ts`: "over the billboard's screen rect" means over the subject's *visible silhouette* inside that rect, because the rect also holds background. The silhouette is the set of pixels that follow the subject's DOF-sharp bit when two re-renders of the frame force it to 1 and to 0; both re-renders reuse the frame's TRAA jitter offset, and the set is eroded by 1 px. The 600 frames are 300 overworld frames on the player's figure and 300 frames of the scripted `mire_route` battle on both active battlers. The page is `test/dof-mask/`, the offline HarnessWorld. <!-- amended 2026-10-06: Phase E5 --> |
 | `no-dom-in-frame.spec.ts` (Playwright) | A `MutationObserver` on `document.body` during 10 s of overworld play with a static HUD records 0 mutations; walking and chatting record mutations only from the chat input and toasts (legacy-render-audit Q15 / A-3). Amended 2026-10-06 (Phase E5): the static-HUD window starts after two things finish: the arrival toasts expire, and the background shader-compile pill (`WorldBoot`, a loading surface) is gone. The Phase D12 tutorial card is skipped first, because it advances on events, not frames. <!-- amended 2026-10-06: Phase E5 --> |
@@ -8387,7 +8378,7 @@ The milestone is not done while any finding lacks an answer. The M2 audit is the
    Date, file, section, one-line change; then `Why`, `Evidence`, `Affects`. Newest entry at the top.
 3. Changes to `packages/core/test/fuzz-digests.json`, to any number in §50.2, to the §50.3 cut list, or to a verbatim TypeScript block in any section are SPEC changes and follow rule 2 even when the edit is one character.
 4. CI enforces rule 2 mechanically: a step in `ci.yml` (`scripts/check-spec-changelog.mjs`) fails a pull request whose diff touches `.design/spec/*.md` or `fuzz-digests.json` without touching `.design/spec/CHANGELOG.md`, and fails if the newest CHANGELOG heading's date is not the current or previous UTC day.
-5. The reconciler refuses to assemble `SPEC.md` when a lower-numbered section's TypeScript block is redefined by a higher-numbered one (same exported identifier, different text). `00-spine.md` wins; the higher section is the one edited. A **text-identical mirror** is allowed where the import graph forbids the import and the section says so (`10-render.md` mirrors `WeatherKind`, `VariantKey`, `TypeName`, `Terrain`, `Biome` because render imports only `three`; `10-render.md` restates `BudgetPass`/`BudgetProbe` from this file verbatim); the mirror carries a comment naming its source and `dispose-contract.test.ts`/`prng.test.ts`-style equality tests lock it. <!-- reconciled 2026-09-18 -->
+5. The reconciler refuses to assemble `SPEC.md` when a lower-numbered section's TypeScript block is redefined by a higher-numbered one (same exported identifier, different text). `00-spine.md` wins; the higher section is the one edited. A **text-identical mirror** is allowed where the import graph forbids the import and the section says so (`10-render.md` mirrors `WeatherKind`, `TypeName`, `Terrain`, `Biome` because render imports only `three`; `10-render.md` restates `BudgetPass`/`BudgetProbe` from this file verbatim); the mirror carries a comment naming its source and `dispose-contract.test.ts`/`prng.test.ts`-style equality tests lock it. <!-- reconciled 2026-09-18 -->
 6. A finding answered **Spec** in a §50.6 audit is the only route by which a pillar test in `00-spine.md` §1 may gain a test; none may be removed.
 
 ---
@@ -8424,7 +8415,7 @@ The milestone is not done while any finding lacks an answer. The M2 audit is the
 | 25 coordinate validation | `movement.test.ts` | `playableBounds` ±64 / ±104 / ±84; cap 4.83 / 8.05 m/s |
 | 26 interpolation | `prediction.test.ts` | 100 ms buffer, linear, ≤ 100 ms extrapolation, no reversal under jitter |
 | 27 one combat implementation | `fuzz.test.ts`, `repairs.test.ts`, `fuzz-browser.spec.ts` | 1 000 digests equal; the 11 `PLAN.md` repairs |
-| 28 variants in shader | `no-getimagedata.test.ts` | 4 uniforms, 0 `getImageData` |
+| 28 palettes in shader | `no-getimagedata.test.ts` | 4 uniforms, 0 `getImageData` |
 | 29 battle in place | `pillars.spec.ts` Pillar 7 | camera ≤ 40 u; zone root and light list unchanged |
 | 30 typography | `design-system.test.ts` | ≥ 12 px caption, ≥ 14 px body |
 | 31 transition budget | `design-system.test.ts`, `routes.test.ts` | 0 ms input block; panels 160 ms non-blocking |

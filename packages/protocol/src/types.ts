@@ -8,7 +8,7 @@
  * (the id tuples) exist because zod enums need runtime lists and protocol may import only TYPES
  * from content.
  */
-import type { Rarity, VariantKey } from '@ewa/core';
+import type { Rarity } from '@ewa/core';
 
 // ---- §3.1 ZoneId / BadgeId / HarvestState -------------------------------------------------------
 
@@ -43,8 +43,6 @@ export type BadgeId = (typeof BADGE_IDS)[number];
 export const HARVEST_STATES = ['intact', 'thinning', 'harvested'] as const;
 export type HarvestState = (typeof HARVEST_STATES)[number];
 
-/** §2.8 (core owns the type; the runtime list is needed for zod enums). */
-export const VARIANT_KEYS = ['normal', 'dawn', 'dusk', 'verdant', 'ember'] as const satisfies readonly VariantKey[];
 
 /** §4.7 `POST /auth/register` starters (the only three). */
 export const STARTERS = ['bramblecub', 'glimfin', 'cindercap'] as const;
@@ -87,7 +85,6 @@ export interface MissionProgress {
 export interface LiveOpsSummary {
   readonly dayKey: string;
   readonly weekKey: string;
-  readonly weekdayVariant: VariantKey | null;
   readonly swarm: { readonly zoneId: ZoneId; readonly species: readonly string[] } | null;
   readonly activeEvents: readonly { readonly id: string; readonly name: string; readonly endsAt: string }[];
   readonly dailyMissions: readonly MissionProgress[];

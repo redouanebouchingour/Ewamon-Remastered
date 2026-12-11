@@ -1,7 +1,7 @@
 /**
  * SPEC §10.4 (Pillars 5 and 6) — lit pixel-art creature billboards.
  *
- * - ONE `MeshStandardNodeMaterial` per atlas (§10.4.5); every per-creature value (atlas rect, size, pose, variant
+ * - ONE `MeshStandardNodeMaterial` per atlas (§10.4.5); every per-creature value (atlas rect, size, pose, shiny
  *   palette, hurt flash, dissolve, DOF-sharp bit, type colour, bob) is a `userData(name, type)` read on a
  *   preallocated per-object record, so a creature costs zero materials and zero programs.
  * - Shared `PlaneGeometry(1, 1)` quad (with a tangent attribute) shaped entirely in `positionNode`: foot-point
@@ -39,7 +39,7 @@ import {
   Fn, abs, cameraPosition, cos, dot, float, floor, hash, hue, length, mix, mrt, normalLocal, normalMap, normalView, normalWorld, oneMinus,
   positionLocal, positionWorld, pow, saturation, select, sin, smoothstep, step, tangentLocal, texture, uniform, userData, uv, vec2, vec3, vec4,
 } from 'three/tsl';
-import type { BattlerPose, ShinyPalette, SpriteAnim, SpriteDescriptor, SpriteFrame, TypeName, VariantKey } from '../contracts.js';
+import type { BattlerPose, ShinyPalette, SpriteAnim, SpriteDescriptor, SpriteFrame, TypeName } from '../contracts.js';
 import type { HarvestLevel } from '../descriptors.js';
 import { LAYERS } from '../descriptors.js';
 import {
@@ -148,7 +148,7 @@ export function createBillboardMaterial(tex: AtlasTextures, u: BillboardUniforms
   const em = texture(tex.emissive, uvRect).r;
   const h = u.harvestLevel.clamp(0, 2).div(2);
 
-  // variant palette — 4 per-object values (never re-baked pixels, Pillar 6)
+  // palette (shiny): 4 per-object values (never re-baked pixels, Pillar 6)
   let c: Node<'vec3'> = hue(a.rgb, f('hueShift')) as unknown as Node<'vec3'>;
   c = saturation(c, f('satMul')) as unknown as Node<'vec3'>;
   c = c.mul(f('lightMul'));
@@ -688,7 +688,6 @@ export class CreatureBillboard {
   private axisX = 0;
   private axisZ = 1;
   private dissolveBase = 0;
-  private variant: VariantKey;
   private isAlpha: boolean;
   private sizeMul = 1;
   private isShiny: boolean;
@@ -726,7 +725,6 @@ export class CreatureBillboard {
     this.id = d.id;
     this.phase = bobPhase(d.id);
     this.animPhase01 = flipbookPhase01(d.id);
-    this.variant = d.variant;
     this.isAlpha = d.isAlpha;
     this.isShiny = d.isShiny === true;
     this.shinyPalette = d.shinyPalette ?? null;
@@ -735,7 +733,7 @@ export class CreatureBillboard {
     this.object.name = `ewa:creature:${d.id}`;
     this.rig.ud.hurt = 0; this.rig.ud.dissolve = 0; this.rig.ud.sharp = 0; this.rig.ud.lift = 0; this.rig.ud.scaleY = 1; this.rig.ud.bob = 0; this.rig.ud.glow = 0;
     this.object.position.set(0, 0, 0);
-    this.setVariant(d.variant, d.isAlpha, this.isShiny);
+    this.setLook(d.isAlpha, this.isShiny);
     this.refreshTypeColor();
     this.modelId = d.model ?? null;
     this.bindSide();
@@ -786,12 +784,11 @@ export class CreatureBillboard {
   }
 
   /** `isShiny` (Phase D4, optional) and `shinyPalette` (2026-10-26, optional) keep the current ones when omitted. */
-  setVariant(v: VariantKey, isAlpha: boolean, isShiny: boolean = this.isShiny, shinyPalette: ShinyPalette | null = this.shinyPalette): void {
-    this.variant = v;
+  setLook(isAlpha: boolean, isShiny: boolean = this.isShiny, shinyPalette: ShinyPalette | null = this.shinyPalette): void {
     this.isAlpha = isAlpha;
     this.isShiny = isShiny;
     this.shinyPalette = shinyPalette;
-    paletteFor(v, isAlpha, _pal, isShiny, shinyPalette);
+    paletteFor(isAlpha, _pal, isShiny, shinyPalette);
     const ud = this.rig.ud;
     ud.hueShift = _pal.hueShift; ud.satMul = _pal.satMul; ud.lightMul = _pal.lightMul; ud.alphaGlow = _pal.alphaGlow;
     this.applyDims();

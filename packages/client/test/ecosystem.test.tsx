@@ -49,7 +49,7 @@ const VIEW: EcosystemView = {
 };
 
 function progression(seen: string[]) {
-  return { flags: ['visited:mire_route', 'visited:deepcut_route'], badges: [], dexSeen: seen, dexCaught: [], dexVariants: {}, dexAlpha: [], dexShiny: [] } as never;
+  return { flags: ['visited:mire_route', 'visited:deepcut_route'], badges: [], dexSeen: seen, dexCaught: [], dexAlpha: [], dexShiny: [] } as never;
 }
 
 beforeEach(() => {

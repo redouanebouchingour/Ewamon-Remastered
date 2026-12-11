@@ -122,7 +122,7 @@ describe('camp bases', () => {
   it('the owner renames and decorates it with trophies they earned; blocked words and unearned trophies are refused', async () => {
     const legend = 'raikitsune';
     expect(content.species(legend).legendary).toBe(true);
-    await tx(async (t) => s.repos.progress.markCaught(t, owner.id, legend, 'normal' as never, false, new Date(s.time.clock())));
+    await tx(async (t) => s.repos.progress.markCaught(t, owner.id, legend, false, new Date(s.time.clock())));
     await rawQuery(s.db, 'update players set peak_rating = 1300 where id = $1', [owner.id]);
     const got = await api(s, 'GET', '/camps', owner.access);
     expect(got.status).toBe(200);

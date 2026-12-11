@@ -22,8 +22,8 @@
  * a battle or a hall. The world holds the party's static atlases as a reserve hold, so a follower's flipbook may park a
  * benched creature's sheet when the budget is full; the guard may still refuse it (the card keeps its static frame).
  */
-import { FOLLOWER, MAX_SINGLES, VARIANT_KEYS } from '@ewa/render';
-import type { AtlasSet, FollowerPool, SpriteDescriptor, SpriteFrame } from '@ewa/render';
+import { FOLLOWER, MAX_SINGLES } from '@ewa/render';
+import type { AtlasSet, FollowerPool, SpriteFrame } from '@ewa/render';
 import { formsOf } from '@ewa/core';
 import { decodeLeadFlags } from '@ewa/protocol';
 import { species } from '../data/content';
@@ -71,8 +71,6 @@ interface Live {
   /** when its card turned from the side it plays (NaN: it faces that side) */
   turnAt: number;
 }
-
-const VARIANTS: ReadonlySet<string> = new Set(VARIANT_KEYS);
 
 /**
  * The manifest entry a lead walks as: `<species>_<form>` for the form its held item opens (`leadFlags` bits 5..7, the
@@ -226,9 +224,8 @@ export class FollowerViews {
     const tex = this.d.textures();
     if (pool === null || cat === null || tex === null) return;
     const look = decodeLeadFlags(w.flags);
-    const variant = (VARIANTS.has(look.variantKey) ? look.variantKey : 'normal') as SpriteDescriptor['variant'];
     const sprite = followerSprite(w.speciesId, look.form);
-    const desc = cat.descriptor(w.speciesId, `follower:${id}`, variant, look.isAlpha, look.isShiny, sprite === w.speciesId ? undefined : sprite);
+    const desc = cat.descriptor(w.speciesId, `follower:${id}`, look.isAlpha, look.isShiny, sprite === w.speciesId ? undefined : sprite);
     if (desc === null) return;
     const side = cat.sideAtlases(sprite, 'front');
     if (side === null) return;

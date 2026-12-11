@@ -31,7 +31,7 @@ async function fixture(n: number, over: { startingBid?: number; buyNowPrice?: nu
   return db.transaction(async (tx) => {
     const seller = await mkPlayer(tx, undefined, 0);
     await mkCreature(tx, seller, { kind: 'party', index: 0 });
-    const c = await mkCreature(tx, seller, { kind: 'party', index: 1 }, { speciesId: over.speciesId ?? 'glimfin', level: 30, variantKey: 'dawn' });
+    const c = await mkCreature(tx, seller, { kind: 'party', index: 1 }, { speciesId: over.speciesId ?? 'glimfin', level: 30 });
     const bidders: string[] = [];
     for (let i = 0; i < n; i++) bidders.push(await mkPlayer(tx, undefined, RICH));
     const listing = await marketRepo.create(
@@ -46,9 +46,9 @@ async function fixture(n: number, over: { startingBid?: number; buyNowPrice?: nu
 const listingById = (id: string): Promise<ListingView> => db.transaction(async (tx) => (await marketRepo.byId(tx, id))!);
 
 describe('MarketRepo.create', () => {
-  it('moves the creature into the listing slot kind and denormalises species/level/variant', async () => {
+  it('moves the creature into the listing slot kind and denormalises species/level', async () => {
     const f = await fixture(0, { buyNowPrice: 5000 });
-    expect(f.listing).toMatchObject({ sellerId: f.seller, creatureId: f.creature, speciesId: 'glimfin', level: 30, variantKey: 'dawn', isAlpha: false, startingBid: 100, currentBid: null, currentBidderId: null, buyNowPrice: 5000, status: 'active', resolvedAt: null });
+    expect(f.listing).toMatchObject({ sellerId: f.seller, creatureId: f.creature, speciesId: 'glimfin', level: 30, isAlpha: false, startingBid: 100, currentBid: null, currentBidderId: null, buyNowPrice: 5000, status: 'active', resolvedAt: null });
     expect(f.listing.expiresAt.getTime()).toBe(T0.getTime() + 12 * HOUR);
     await db.transaction(async (tx) => {
       expect(await marketRepo.creatureSlot(tx, f.creature)).toEqual({ ownerId: f.seller, slotKind: 'listing', slotIndex: 0 });
@@ -270,17 +270,16 @@ describe('MarketRepo.buyNow / cancel / closeExpired', () => {
     });
   });
 
-  it('search filters by variant / alpha / level, escapes LIKE wildcards, paginates and hides expired listings', async () => {
+  it('search filters by alpha / level, escapes LIKE wildcards, paginates and hides expired listings', async () => {
     // species ids carry a unique prefix so the assertions ignore every other listing in this file
     const f = await fixture(0, { speciesId: 'zq_glimfin', durationHours: 12 });
     await db.transaction(async (tx) => {
-      const alpha = await mkCreature(tx, f.seller, { kind: 'box', index: 'nextBox' }, { speciesId: 'zq_cindercap', level: 60, isAlpha: true, variantKey: 'ember' });
+      const alpha = await mkCreature(tx, f.seller, { kind: 'box', index: 'nextBox' }, { speciesId: 'zq_cindercap', level: 60, isAlpha: true });
       await marketRepo.create(tx, { sellerId: f.seller, creatureId: alpha.id, startingBid: 1000, buyNowPrice: null, durationHours: 48 }, T0);
       const q = { now: at(1), search: 'zq_' };
       expect((await marketRepo.search(tx, q)).total).toBe(2);
       expect((await marketRepo.search(tx, { ...q, isAlpha: true })).rows.map((r) => r.speciesId)).toEqual(['zq_cindercap']);
       expect((await marketRepo.search(tx, { ...q, isAlpha: false })).rows.map((r) => r.speciesId)).toEqual(['zq_glimfin']);
-      expect((await marketRepo.search(tx, { ...q, variant: 'dawn' })).rows.map((r) => r.speciesId)).toEqual(['zq_glimfin']);
       expect((await marketRepo.search(tx, { ...q, levelMin: 50 })).total).toBe(1);
       expect((await marketRepo.search(tx, { ...q, levelMax: 50 })).total).toBe(1);
       expect((await marketRepo.search(tx, { ...q, search: 'zq_glim' })).total).toBe(1);

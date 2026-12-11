@@ -15,7 +15,6 @@ import type { TerrainCollider } from './terrain/collider.js';
 // ---- §10.4.1 descriptors (verbatim) ----------------------------------------------------------------------
 
 // text-identical mirrors of spine §2.8 / §2.2 (render imports only `three`; 50-verification-budget.md §50.7 rule 5 allows a mirror whose declaration text is identical)
-export type VariantKey = 'normal' | 'dawn' | 'dusk' | 'verdant' | 'ember';
 export type TypeName =
   | 'Normal' | 'Fire' | 'Water' | 'Grass' | 'Electric' | 'Ice' | 'Fighting' | 'Poison'
   | 'Ground' | 'Flying' | 'Psychic' | 'Bug' | 'Rock' | 'Ghost' | 'Dragon' | 'Steel'
@@ -49,13 +48,12 @@ export interface SpriteDescriptor {
   readonly front: SpriteFrame; readonly back: SpriteFrame;
   readonly heightM: number;                // 2026-10-27 (was sizeScale): how tall the creature stands (m), SpeciesDef.heightM
   readonly types: readonly [TypeName] | readonly [TypeName, TypeName];
-  readonly variant: VariantKey;
   readonly isAlpha: boolean;
   /** Phase D4 (additive): a shiny sparkles — encoded in the same `alphaGlow` per-object value (+2), no new uniform */
   readonly isShiny?: boolean;
   /**
-   * Added 2026-10-26 (§10.4.6): the species' shiny palette (content `shinyPaletteOf`), worn in place of the variant's
-   * while `isShiny`, through the same `hueShift` / `satMul` / `lightMul`; absent = a shiny keeps its variant's colours.
+   * Added 2026-10-26 (§10.4.6): the species' shiny palette (content `shinyPaletteOf`), worn in place of the plain
+   * colours while `isShiny`, through the same `hueShift` / `satMul` / `lightMul`; absent = a shiny keeps the plain colours.
    */
   readonly shinyPalette?: ShinyPalette;
   /** A battle form's live aura on the battle stage (stage/aura.ts); absent = none. Ignored outside `BattleStage.setBattler`. */

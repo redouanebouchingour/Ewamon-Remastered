@@ -3,7 +3,7 @@
  * comes from @ewa/core (calcMaxHp, expToLevel); the server never re-implements a formula.
  */
 import { calcMaxHp, expToLevel, removeStatus } from '@ewa/core';
-import type { ContentIndex, CreatureInstance, MoveSlot, SpeciesDef, VariantKey } from '@ewa/core';
+import type { ContentIndex, CreatureInstance, MoveSlot, SpeciesDef } from '@ewa/core';
 
 export type NewCreature = Omit<CreatureInstance, 'id'>;
 
@@ -31,7 +31,6 @@ export function movesAtLevel(content: ContentIndex, sp: SpeciesDef, level: numbe
 export interface CreatureOpts {
   readonly ownerId?: string | null;
   readonly ability?: string | null;
-  readonly variantKey?: VariantKey;
   readonly isAlpha?: boolean;
   /** Phase D4: only a true value is written (absent = not shiny) */
   readonly isShiny?: boolean;
@@ -58,7 +57,7 @@ export function newCreature(content: ContentIndex, speciesId: string, level: num
     status: [],
     ability: sp.abilities.includes(ability) ? ability : sp.abilities[0]!,
     heldItem: o.heldItem ?? null,
-    variantKey: o.variantKey ?? 'normal',
+    variantKey: 'normal',
     isAlpha: o.isAlpha ?? false,
     ...(o.isShiny === true ? { isShiny: true } : {}),
     caughtAt: o.caughtAt ?? null,

@@ -103,7 +103,7 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
       const e = dex.entries[sp]!;
       entries[sp] = { seenAt: iso(e.seenAt), caughtAt: e.caughtAt === null ? null : iso(e.caughtAt), counters: e.counters, firstSeenZone: e.firstSeenZone, viewedAt: e.viewedAt === null ? null : iso(e.viewedAt) };
     }
-    return out(deps, DexRes, { seen: dex.seen, caught: dex.caught, variants: dex.variants, alpha: dex.alpha, shiny: dex.shiny, entries, research: researchLevels(dex.entries), rewards });
+    return out(deps, DexRes, { seen: dex.seen, caught: dex.caught, alpha: dex.alpha, shiny: dex.shiny, entries, research: researchLevels(dex.entries), rewards });
   });
 
   // Dex research: the player opened an entry (the client's "new" marker); 404 when the species is not in their dex
@@ -233,7 +233,7 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
         while (used.has(idx)) idx++;
         const c = newCreature(content, reward.creature.species, reward.creature.level, { ownerId: id });
         creaturesAdded.push(toInstance(await repos.creatures.insert(tx, c, partySize < 6 ? { kind: 'party', index: idx } : { kind: 'box', index: 'nextBox' })));
-        await repos.progress.markCaught(tx, id, reward.creature.species, 'normal', false, now);
+        await repos.progress.markCaught(tx, id, reward.creature.species, false, now);
       }
       await repos.audit.write(tx, { actorId: id, action: 'battlePass.claim', subject: String(body.level), detail: {} }, now);
       return { claimed: await repos.battlePass.claimedLevels(tx, id), inventory: await repos.inventory.all(tx, id), money, creaturesAdded };
@@ -265,7 +265,7 @@ export function registerCatalogRoutes(app: FastifyInstance, deps: RestDeps): voi
       const c = newCreature(content, body.species, 50, { ownerId: id, moves: 'default' });
       const inserted = toInstance(await repos.creatures.insert(tx, c, partySize < 6 ? { kind: 'party', index: idx } : { kind: 'box', index: 'nextBox' }));
       await repos.progress.markSeen(tx, id, body.species, now);
-      await repos.progress.markCaught(tx, id, body.species, 'normal', false, now);
+      await repos.progress.markCaught(tx, id, body.species, false, now);
       await repos.audit.write(tx, { actorId: id, action: 'battlePass.mythical', subject: body.species, detail: {} }, now);
       return { creaturesAdded: [inserted] };
     });

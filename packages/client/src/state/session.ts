@@ -11,7 +11,7 @@
  */
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
-import type { CreatureInstance, VariantKey } from '@ewa/core';
+import type { CreatureInstance } from '@ewa/core';
 import type { BadgeId, MeResponse, QuestProgressEntry, ServerMessageOf, ZoneId } from '@ewa/protocol';
 
 export interface Profile {
@@ -53,7 +53,6 @@ export interface Progression {
   readonly rating: number;
   readonly dexSeen: readonly string[];
   readonly dexCaught: readonly string[];
-  readonly dexVariants: Readonly<Record<string, readonly VariantKey[]>>;
   readonly dexAlpha: readonly string[];
   /** Phase D4: species of which a shiny was caught (GET /dex `shiny`) */
   readonly dexShiny?: readonly string[];
@@ -117,11 +116,10 @@ export function partyCanBattle(inv: Inventory | null): boolean {
 }
 
 /**
- * The room's `progressionDelta` plus the two REST-only dex fields GET /dex returns (variants seen per species,
- * alpha catches), which the wire variant has no slot for. Same single writer; deviation D4.
+ * The room's `progressionDelta` plus the REST-only dex fields GET /dex returns (alpha and shiny catches, research),
+ * which the wire message has no slot for. Same single writer; deviation D4.
  */
 export type ProgressionDelta = ServerMessageOf<'progressionDelta'> & {
-  readonly dexVariants?: Readonly<Record<string, readonly VariantKey[]>>;
   readonly dexAlpha?: readonly string[];
   /** Phase D4 (REST-only, like dexAlpha) */
   readonly dexShiny?: readonly string[];
@@ -247,7 +245,6 @@ export const useSessionStore = create<SessionState>()(
           // GET /me carries no dex; keep what GET /dex already delivered through applyProgressionDelta
           dexSeen: prev?.dexSeen ?? [],
           dexCaught: prev?.dexCaught ?? [],
-          dexVariants: prev?.dexVariants ?? {},
           dexAlpha: prev?.dexAlpha ?? [],
           dexShiny: prev?.dexShiny ?? [],
           ...(prev?.dexEntries !== undefined ? { dexEntries: prev.dexEntries } : {}),
@@ -281,7 +278,6 @@ export const useSessionStore = create<SessionState>()(
           rating: d.rating ?? p.rating,
           dexSeen: union(union(p.dexSeen, d.dexSeen), d.dexCaught),
           dexCaught: union(p.dexCaught, d.dexCaught),
-          dexVariants: d.dexVariants ?? p.dexVariants,
           dexAlpha: d.dexAlpha ?? p.dexAlpha,
           dexShiny: d.dexShiny ?? p.dexShiny ?? [],
           ...(d.dexEntries !== undefined || p.dexEntries !== undefined ? { dexEntries: d.dexEntries ?? p.dexEntries } : {}),
@@ -390,7 +386,6 @@ export function toInventoryDelta(res: {
 export function toProgressionDelta(res: {
   readonly dexSeen?: readonly string[];
   readonly dexCaught?: readonly string[];
-  readonly dexVariants?: Readonly<Record<string, readonly VariantKey[]>>;
   readonly dexAlpha?: readonly string[];
   readonly dexShiny?: readonly string[];
   readonly dexEntries?: Readonly<Record<string, DexEntryRecord>>;
@@ -411,7 +406,6 @@ export function toProgressionDelta(res: {
     dexCaught: res.dexCaught ?? null,
     flags: res.flags ?? null,
     questProgress: res.questProgress ?? null,
-    ...(res.dexVariants !== undefined ? { dexVariants: res.dexVariants } : {}),
     ...(res.dexAlpha !== undefined ? { dexAlpha: res.dexAlpha } : {}),
     ...(res.dexShiny !== undefined ? { dexShiny: res.dexShiny } : {}),
     ...(res.dexEntries !== undefined ? { dexEntries: res.dexEntries } : {}),

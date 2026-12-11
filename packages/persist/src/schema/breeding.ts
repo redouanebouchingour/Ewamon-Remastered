@@ -37,7 +37,6 @@ export const eggs = pgTable(
     stepsTotal: integer('steps_total').notNull(),
     stepsWalked: integer('steps_walked').notNull().default(0),
     honor: smallint('honor').notNull().default(0),
-    variantKey: varchar('variant_key', { length: 8 }).notNull().default('normal'),
     ability: varchar('ability', { length: 32 }).notNull(),
     /** the egg moves (move ids), oldest first */
     moves: jsonb('moves').$type<string[]>().notNull().default([]),

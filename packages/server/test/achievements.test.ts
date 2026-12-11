@@ -67,7 +67,7 @@ describe('event sources (repos + BattleCoordinator)', () => {
   }
 
   const spawn = (over: Partial<SpawnRecord> = {}): SpawnRecord => ({
-    id: `mire_route:${Math.floor(Math.random() * 1e9)}`, speciesId: 'mossling', level: 3, variantKey: 'normal', isAlpha: false,
+    id: `mire_route:${Math.floor(Math.random() * 1e9)}`, speciesId: 'mossling', level: 3, isAlpha: false,
     ability: content.species('mossling').abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15, ...over,
   });
 

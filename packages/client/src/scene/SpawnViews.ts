@@ -9,7 +9,6 @@
  * (client IMPLEMENTATION-NOTES "Creature textures").
  */
 import type { Group } from 'three/webgpu';
-import { VARIANT_KEYS } from '@ewa/render';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
 import { speciesName } from '../data/content';
 import { NO_LEASE, sideFor } from './creatureTextures';
@@ -23,7 +22,6 @@ export interface SpawnLike {
   readonly level: number;
   readonly x: number;
   readonly z: number;
-  readonly variantKey: string;
   readonly isAlpha: boolean;
   /** Phase D4 (SpawnState.isShiny); absent = false */
   readonly isShiny?: boolean;
@@ -33,16 +31,13 @@ export interface SpawnLike {
 export interface SpawnViewDeps {
   readonly parent: Group;
   acquire(d: SpriteDescriptor): CreatureBillboard;
-  descriptor(speciesId: string, key: string, variant: SpriteDescriptor['variant'], isAlpha: boolean, isShiny?: boolean): SpriteDescriptor | null;
+  descriptor(speciesId: string, key: string, isAlpha: boolean, isShiny?: boolean): SpriteDescriptor | null;
   /** the textures of the side a spawn shows, held while it stands (`CreatureTextures.show`) */
   readonly leaseSprites: LeaseSprites;
   height(x: number, z: number): number;
   readonly targets: InteractionTargets;
   interactKey(): string;
 }
-
-/** render's five variant keys (a string list here would spell a badge id that shares its name) */
-const VARIANTS: ReadonlySet<string> = new Set(VARIANT_KEYS);
 
 interface View { bb: CreatureBillboard | null; lease: SpriteLease; x: number; z: number; engaged: boolean }
 
@@ -59,8 +54,7 @@ export class SpawnViews {
 
   add(s: SpawnLike): void {
     this.remove(s.id);
-    const variant = (VARIANTS.has(s.variantKey) ? s.variantKey : 'normal') as SpriteDescriptor['variant'];
-    const desc = this.d.descriptor(s.speciesId, `spawn:${s.id}`, variant, s.isAlpha, s.isShiny === true);
+    const desc = this.d.descriptor(s.speciesId, `spawn:${s.id}`, s.isAlpha, s.isShiny === true);
     let bb: CreatureBillboard | null = null;
     let lease = NO_LEASE;
     if (desc !== null) {

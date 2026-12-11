@@ -1,5 +1,4 @@
 import { boolean, integer, jsonb, pgTable, primaryKey, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
-import type { VariantKey } from '../types';
 import { players } from './players';
 
 export const badges = pgTable(
@@ -35,7 +34,6 @@ export const dexEntries = pgTable(
     speciesId: varchar('species_id', { length: 32 }).notNull(),
     seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
     caughtAt: timestamp('caught_at', { withTimezone: true }),
-    variants: jsonb('variants').$type<VariantKey[]>().notNull().default([]),
     alphaSeen: boolean('alpha_seen').notNull().default(false),
     /** Phase D4 (migration 0003): a shiny of this species was caught */
     shinyCaught: boolean('shiny_caught').notNull().default(false),

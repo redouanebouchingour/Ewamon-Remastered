@@ -232,6 +232,13 @@
       "when": 1796978227024,
       "tag": "0032_tower_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796986029439,
+      "tag": "0033_retire_variants",
+      "breakpoints": true
     }
   ]
 }

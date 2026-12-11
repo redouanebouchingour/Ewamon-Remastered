@@ -2,9 +2,10 @@
  * Dex research: every species has research tasks, each with tier thresholds on one counter the server keeps per player
  * and species (`dex_entries.counters`). Every tier reached gives the task's points; the points give a research level
  * 0..5 (`researchLevel`). The tasks come from templates (see, catch, defeat, see at night, see on water, evolve, obtain
- * by evolution, record a variant) plus hand-written specials (see a battle form, see the signature move, raise one to
- * High / Low Honor, catch an alpha). A template appears only where the species can complete it: night only with a
- * night slot, water only with a water slot, a variant or an alpha only when the species or an ancestor is wild.
+ * by evolution) plus hand-written specials (see a battle form, see the signature move, raise one to High / Low Honor,
+ * catch an alpha). A template appears only where the species can complete it: night only with a night slot, water only
+ * with a water slot, an alpha only when the species or an ancestor is wild. (The "Variants caught" task left with the
+ * coat variants on 2026-12-11.)
  * Legendaries and mythicals get smaller counts at double points, so level 5 stays reachable for them.
  *
  * The server writes the counters (packages/server `game/research.ts`); the client reads the same tasks to show them.
@@ -24,7 +25,6 @@ export const RESEARCH_COUNTERS = [
   'seenWater',
   'evolved',
   'evolvedInto',
-  'variant',
   'alpha',
   'signature',
   'honorHigh',
@@ -99,7 +99,6 @@ const COMMON = {
   water: [1, 5],
   evolved: [1, 3],
   evolvedInto: [1, 3],
-  variant: [1, 3],
   points: 1,
 } as const;
 const RARE = {
@@ -110,7 +109,6 @@ const RARE = {
   water: [1],
   evolved: [1],
   evolvedInto: [1],
-  variant: [1],
   points: 2,
 } as const;
 /** Specials give 2 points per tier. */
@@ -174,7 +172,7 @@ export function researchTasksFor(sp: SpeciesDef, inputs: ResearchInputs = DEFAUL
   const byId = new Map(inputs.species.map((s) => [s.id, s]));
   const slots = inputs.tables.flatMap((t) => t.slots);
   const wild = (id: string): boolean => slots.some((s) => s.species === id);
-  // the species or one of its ancestors is wild: a variant or an alpha evolves along with the creature
+  // the species or one of its ancestors is wild: an alpha evolves along with the creature
   let lineWild = false;
   for (let cur: SpeciesDef | undefined = sp, guard = 0; cur !== undefined && guard < 8; cur = cur.evolvesFrom === null ? undefined : byId.get(cur.evolvesFrom), guard++) {
     if (wild(cur.id)) lineWild = true;
@@ -195,7 +193,6 @@ export function researchTasksFor(sp: SpeciesDef, inputs: ResearchInputs = DEFAUL
   if (sp.evolvesFrom !== null) {
     tasks.push({ id: 'evolvedInto', kind: 'template', counter: 'evolvedInto', title: 'Obtained by evolution', tiers: c.evolvedInto, points: c.points });
   }
-  if (lineWild) tasks.push({ id: 'variant', kind: 'template', counter: 'variant', title: 'Variants caught', tiers: c.variant, points: c.points });
   // ── specials ──
   for (const f of formsOfSpecies(sp)) {
     tasks.push({ id: formCounter(f.id), kind: 'special', counter: formCounter(f.id), title: `Battle form seen: ${f.name}`, tiers: FORM_TIERS, points: SPECIAL_POINTS });

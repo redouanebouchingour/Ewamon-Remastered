@@ -174,7 +174,7 @@ export function registerNpcRoutes(app: FastifyInstance, deps: RestDeps): void {
           let idx = 0;
           while (used.has(idx)) idx++;
           const added = await repos.creatures.insert(tx, c, used.size >= 6 ? { kind: 'box', index: 'nextBox' } : { kind: 'party', index: idx });
-          await repos.progress.markCaught(tx, id, slot.species, 'normal', false, now, false);
+          await repos.progress.markCaught(tx, id, slot.species, false, now, false);
           await audit({ species: slot.species, level });
           return { money: row.money, amount: 0, wallet: walletOf(key, body.npcId), creaturesAdded: [added], creaturesRemoved: [], commit: (): void => void giftAt.set(key, t + NPC_GIFT_COOLDOWN_MS) };
         }

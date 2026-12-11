@@ -96,7 +96,7 @@ describe('journal favours', () => {
 
   it('toasts a favour that turns done, with who to go back to', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ open, done: [] })));
-    useSessionStore.setState({ progression: { badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexVariants: {}, dexAlpha: [], dexShiny: [], flags: [], quests: {}, questsClaimed: [], missions: [] } as never });
+    useSessionStore.setState({ progression: { badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexAlpha: [], dexShiny: [], flags: [], quests: {}, questsClaimed: [], missions: [] } as never });
     watchNpcQuests();
     act(() => useSessionStore.getState().applyProgressionDelta(toProgressionDelta({ questProgress: [{ questId: `npc:${open[0]!.id}`, objectiveId: 'main', count: 3, done: true }] })));
     await flush();

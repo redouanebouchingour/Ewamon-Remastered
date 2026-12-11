@@ -1,5 +1,5 @@
 /**
- * §10.4 creature sprites (node, no GPU): uniform tables (variant palettes, type colours), geometry/anchoring, poses
+ * §10.4 creature sprites (node, no GPU): uniform tables (palettes, type colours), geometry/anchoring, poses
  * and animation rules, the atlas texture contract (supplied mip chain, Nearest magnification, colour spaces), the
  * refcounted atlas cache and dispose, and the billboard pool (one material per atlas, per-object userData only).
  */
@@ -13,41 +13,26 @@ import {
 import { BillboardPool } from '../src/sprites/billboard.js';
 import type { CreatureModel, CreatureModelSource } from '../src/sprites/creatureModels.js';
 import {
-  ANIM, BILLBOARD, FALLBACK_HEIGHT_M, POSES, VARIANT_KEYS, VARIANT_UNIFORMS, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, paletteFor, poseDurationMs, samplePose,
+  ANIM, BILLBOARD, FALLBACK_HEIGHT_M, POSES, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, paletteFor, poseDurationMs, samplePose,
   type PoseSample,
 } from '../src/sprites/tables.js';
 import { TYPE_COLORS, TYPE_NAMES, hexToLinearInto, validateTypeColorTable } from '../src/sprites/typeColors.js';
 import type { SpriteDescriptor } from '../src/contracts.js';
 
 describe('§10.4.6 uniform tables', () => {
-  it('variant palettes: the spine §3.7 triples, hue in radians', () => {
-    expect(VARIANT_KEYS).toEqual(['normal', 'dawn', 'dusk', 'verdant', 'ember']);
-    const rows: [string, number, number, number, number][] = [
-      ['normal', 0, 0, 1.0, 1.0], ['dawn', 18, 0.31416, 1.08, 1.04], ['dusk', 204, 3.56047, 1.1, 0.95],
-      ['verdant', 110, 1.91986, 1.12, 1.05], ['ember', -18, -0.31416, 1.15, 1.02],
-    ];
-    for (const [k, deg, rad, sat, lit] of rows) {
-      const v = VARIANT_UNIFORMS[k as keyof typeof VARIANT_UNIFORMS];
-      expect(v.hueDeg).toBe(deg);
-      expect(v.hueShift).toBeCloseTo(rad, 5);
-      expect(v.satMul).toBe(sat);
-      expect(v.lightMul).toBe(lit);
-    }
-  });
-
-  it('isAlpha: alphaGlow 1, quad and decal ×1.12', () => {
-    const p = paletteFor('dusk', true, { hueShift: 0, satMul: 0, lightMul: 0, alphaGlow: 0, scale: 0 });
-    expect(p).toMatchObject({ satMul: 1.1, lightMul: 0.95, alphaGlow: 1, scale: 1.12 });
-    expect(paletteFor('normal', false, p)).toMatchObject({ hueShift: 0, alphaGlow: 0, scale: 1 });
+  it('isAlpha: alphaGlow 1, quad and decal ×1.12; a plain creature wears 0 rad, ×1, ×1', () => {
+    const p = paletteFor(true, { hueShift: 9, satMul: 0, lightMul: 0, alphaGlow: 0, scale: 0 });
+    expect(p).toMatchObject({ hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 1, scale: 1.12 });
+    expect(paletteFor(false, p)).toMatchObject({ hueShift: 0, alphaGlow: 0, scale: 1 });
     // Phase D4: a shiny adds BILLBOARD.shinyGlow (2) to the same value; the quad scale stays the alpha rule
-    expect(paletteFor('dusk', false, p, true)).toMatchObject({ alphaGlow: 2, scale: 1 });
-    expect(paletteFor('dusk', true, p, true)).toMatchObject({ alphaGlow: 3, scale: 1.12 });
+    expect(paletteFor(false, p, true)).toMatchObject({ alphaGlow: 2, scale: 1 });
+    expect(paletteFor(true, p, true)).toMatchObject({ alphaGlow: 3, scale: 1.12 });
     expect(BILLBOARD.shinyGlow).toBe(2);
-    // 2026-10-26: a shiny with a palette wears it in place of the variant's; a non-shiny ignores it
+    // 2026-10-26: a shiny with a palette wears it in place of the plain colours; a non-shiny ignores it
     const pal = { hue: 90, saturation: 1.5, lightness: 0.8 };
-    expect(paletteFor('dusk', true, p, true, pal)).toMatchObject({ satMul: 1.5, lightMul: 0.8, alphaGlow: 3, scale: 1.12 });
+    expect(paletteFor(true, p, true, pal)).toMatchObject({ satMul: 1.5, lightMul: 0.8, alphaGlow: 3, scale: 1.12 });
     expect(p.hueShift).toBeCloseTo(Math.PI / 2, 9);
-    expect(paletteFor('dusk', false, p, false, pal)).toMatchObject({ satMul: 1.1, lightMul: 0.95, alphaGlow: 0 });
+    expect(paletteFor(false, p, false, pal)).toMatchObject({ hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 0 });
   });
 
   it('type colours: the legacy TYPE_COLORS verbatim, all 19 types', () => {
@@ -258,7 +243,7 @@ describe('atlas cache: refcount and dispose', () => {
 
 function desc(id: string, atlas = 'a-001', over: Partial<SpriteDescriptor> = {}): SpriteDescriptor {
   const f = (x: number) => ({ atlas, rect: [x, 0.5, x + 0.5, 1] as const, px: [x * 2048, 0, 1024, 1024] as const, footV: 0.08, aspect: 1 });
-  return { id, front: f(0.5), back: f(0), heightM: 1.376, types: ['Grass'], variant: 'normal', isAlpha: false, ...over };
+  return { id, front: f(0.5), back: f(0), heightM: 1.376, types: ['Grass'], isAlpha: false, ...over };
 }
 
 describe('§10.4.2 BillboardPool / CreatureBillboard', () => {
@@ -266,40 +251,40 @@ describe('§10.4.2 BillboardPool / CreatureBillboard', () => {
     const pool = new BillboardPool({ decoder: fakeDecoder() });
     await pool.bindAtlas(fakeSet('a-001'));
     const a = pool.acquire(desc('x'));
-    const b = pool.acquire(desc('y', 'a-001', { variant: 'dusk', isAlpha: true, types: ['Fire'] }));
+    const b = pool.acquire(desc('y', 'a-001', { isAlpha: true, types: ['Fire'] }));
     const qa = a.object.children[0] as unknown as { material: { uuid: string }; userData: Record<string, unknown> };
     const qb = b.object.children[0] as unknown as { material: { uuid: string }; userData: Record<string, unknown> };
     expect(qa.material.uuid).toBe(qb.material.uuid);
     expect(a.bound).toBe(true);
     expect(qa.userData.rect).toMatchObject({ x: 0.5, y: 0.5, z: 1, w: 1 });
-    expect(qb.userData.hueShift).toBeCloseTo(VARIANT_UNIFORMS.dusk.hueShift, 9);
+    expect(qb.userData.hueShift).toBe(0);
     expect(qb.userData.alphaGlow).toBe(1);
-    // Phase D4: a shiny descriptor writes +2; setVariant without the flag keeps it, with false clears it
+    // Phase D4: a shiny descriptor writes +2; setLook without the flag keeps it, with false clears it
     const sh = pool.acquire(desc('z', 'a-001', { isShiny: true }));
     const qs = sh.object.children[0] as unknown as { userData: Record<string, unknown> };
     expect(qs.userData.alphaGlow).toBe(2);
-    sh.setVariant('dawn', true);
+    sh.setLook(true);
     expect(qs.userData.alphaGlow).toBe(3);
-    sh.setVariant('dawn', false, false);
+    sh.setLook(false, false);
     expect(qs.userData.alphaGlow).toBe(0);
     sh.dispose();
-    // 2026-10-26: the descriptor's shiny palette replaces the variant's three values and survives setVariant
-    const sp = pool.acquire(desc('w', 'a-001', { variant: 'dusk', isShiny: true, shinyPalette: { hue: -60, saturation: 1.4, lightness: 1.2 } }));
+    // 2026-10-26: the descriptor's shiny palette replaces the plain three values and survives setLook
+    const sp = pool.acquire(desc('w', 'a-001', { isShiny: true, shinyPalette: { hue: -60, saturation: 1.4, lightness: 1.2 } }));
     const qp = sp.object.children[0] as unknown as { userData: Record<string, number> };
     expect(qp.userData.hueShift).toBeCloseTo(-Math.PI / 3, 9);
     expect(qp.userData).toMatchObject({ satMul: 1.4, lightMul: 1.2, alphaGlow: 2 });
-    sp.setVariant('ember', false);
+    sp.setLook(false);
     expect(qp.userData).toMatchObject({ satMul: 1.4, lightMul: 1.2 });
-    sp.setVariant('ember', false, false);
-    expect(qp.userData.satMul).toBe(1.15);
+    sp.setLook(false, false);
+    expect(qp.userData.satMul).toBe(1);
     sp.dispose();
     expect((qb.userData.size as { y: number }).y).toBeCloseTo(1.6 * 1.12, 9);
     b.setFacing('back');
     expect(qb.userData.rect).toMatchObject({ x: 0, y: 0.5, z: 0.5, w: 1 });
     a.setSharp(true);
     expect(qa.userData.sharp).toBe(1);
-    a.setVariant('ember', false);
-    expect(qa.userData.satMul).toBe(1.15);
+    a.setLook(true, false);
+    expect(qa.userData.alphaGlow).toBe(1);
     expect(pool.stats()).toMatchObject({ live: 2, atlases: 1 });
     pool.releaseAtlas('a-001');
     expect(pool.stats().atlases).toBe(1);   // still sampled by two billboards

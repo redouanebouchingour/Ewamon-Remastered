@@ -355,3 +355,11 @@ installed library that future readers should not have to re-derive. The spec its
 - `BattleSummary` gained `field`, `trainers` and `angle`, appended last. `battleWatch` is the 30th server message.
 - REST: `GET /conversations`, `GET/POST /social/prefs`, `GET /social/relation/:username`, `GET /social/blocks`,
   `POST /social/block`, `POST /social/unblock`.
+
+## The coat variants retired, shiny stays (2026-12-11)
+
+Removed: `SpawnState.variantKey` (the later fields move up one index; client and server ship together),
+`VARIANT_KEYS`, `LEAD_VARIANTS` / `LeadVariant`, `LiveOpsSummary.weekdayVariant`, `ListingView.variantKey`, the dex
+response's `variants`, the market query's `variant`. `encodeLeadFlags` leaves bits 2..4 at 0 and `decodeLeadFlags`
+returns `{ isShiny, isAlpha, form }`. `CreatureInstanceSchema.variantKey` is `z.literal('normal')`: core keeps the field
+(its fuzz digests hash it), the wire only ever carries the plain value.

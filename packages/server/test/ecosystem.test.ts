@@ -26,7 +26,6 @@ const spawn = (id: string, speciesId: string, level: number): SpawnRecord => ({
   id,
   speciesId,
   level,
-  variantKey: 'normal',
   isAlpha: false,
   ability: content.species(speciesId).abilities[0]!,
   medium: 'land',

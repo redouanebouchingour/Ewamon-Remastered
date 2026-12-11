@@ -1,5 +1,4 @@
-export { PlayerState, LEAD_VARIANTS, decodeLeadFlags, encodeLeadFlags } from './PlayerState';
-export type { LeadVariant } from './PlayerState';
+export { PlayerState, decodeLeadFlags, encodeLeadFlags } from './PlayerState';
 export { SpawnState } from './SpawnState';
 export { BattleSummary, WatchBattlerState } from './BattleSummary';
 export { RaidState } from './RaidState';

@@ -35,7 +35,7 @@ describe('CreatureInstance round-trip (§2.8)', () => {
         status: ['paralyze', 'confuse'],
         ability: 'static',
         heldItem: 'leftovers',
-        variantKey: 'dusk',
+        variantKey: 'normal',
         isAlpha: true,
         caughtAt: { zoneId: 'galvan_route', at: Date.UTC(2026, 8, 17, 8, 30, 0, 0) },
         ribbons: ['league_bloom', 'first_catch'],

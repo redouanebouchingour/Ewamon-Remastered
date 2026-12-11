@@ -480,38 +480,6 @@
   font-weight: 700;
 }
 
-.dots {
-  display: flex;
-  gap: var(--s-1);
-}
-
-.dot {
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-pill);
-  background: var(--text-2);
-}
-
-.v_normal {
-  background: var(--text-1);
-}
-
-.v_dawn {
-  background: var(--type-fairy);
-}
-
-.v_dusk {
-  background: var(--type-ghost);
-}
-
-.v_verdant {
-  background: var(--type-grass);
-}
-
-.v_ember {
-  background: var(--type-fire);
-}
-
 /* the verdict: a paper slab when recorded, graphite when only seen; slanted right edge */
 .verdict {
   display: flex;
@@ -553,31 +521,6 @@
 
 .chainArrow {
   color: var(--text-2);
-}
-
-.variantChip {
-  padding: var(--s-1) var(--s-3);
-  border: 1px solid var(--line-2);
-  border-radius: 0;
-  color: var(--text-2);
-  font-family: var(--face-display);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.55;
-}
-
-.variantChip:not(.variantOn) {
-  background: transparent;
-}
-
-.variantOn {
-  border-color: transparent;
-  color: var(--bg-0);
-  font-weight: 800;
-  opacity: 1;
 }
 
 .alpha {

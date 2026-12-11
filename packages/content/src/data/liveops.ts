@@ -1,29 +1,27 @@
 /**
- * §3.6 live-ops re-keyed to ZoneIds (roster-coverage.md §12.2–§12.4) and §3.7 variant palettes (legacy
- * liveOps.js VARIANT_PALETTES / WEEKDAY_VARIANT_SCHEDULE verbatim).
+ * §3.6 live-ops re-keyed to ZoneIds (roster-coverage.md §12.2–§12.4). The legacy coat variants (weekday schedule,
+ * palettes, event variant bonuses) were retired on 2026-12-11: shiny is the one rare look.
  */
-import type { DailySwarm, RaidHotspot, SeasonalEvent, VariantPalettes, WeekdayVariant } from '../types';
+import type { DailySwarm, RaidHotspot, SeasonalEvent } from '../types';
 
 export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
   {
     id: 'verdant_bloom',
     name: 'Verdant Bloom',
-    description: 'The hedgerows flare green at the equinox. Early routes teem with colourful variants and fresh witnesses.',
+    description: 'The hedgerows flare green at the equinox. Early routes teem with fresh witnesses.',
     startsAt: '2027-03-20T00:00:00Z',
     endsAt: '2027-04-03T00:00:00Z',
     alphaBonus: 0.008,
-    variantBonus: 0.04,
     featuredZones: ['mire_route', 'solenne'],
     featuredSpecies: ['bloomsprite', 'seedrift', 'bramblecub', 'resilian', 'snapling'],
   },
   {
     id: 'tideglass_festival',
     name: 'Tideglass Festival',
-    description: 'Midsummer on the salt coast. The basin and the boardwalk glitter with polished ocean-born variants.',
+    description: 'Midsummer on the salt coast. The basin and the boardwalk glitter with ocean-born Ewamon.',
     startsAt: '2027-06-21T00:00:00Z',
     endsAt: '2027-07-05T00:00:00Z',
     alphaBonus: 0.012,
-    variantBonus: 0.028,
     featuredZones: ['tide_route', 'saltmourn'],
     featuredSpecies: ['kygra', 'ripshell', 'glimfin', 'shiveruff', 'wraithtide'],
   },
@@ -34,7 +32,6 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
     startsAt: '2027-09-22T00:00:00Z',
     endsAt: '2027-10-06T00:00:00Z',
     alphaBonus: 0.018,
-    variantBonus: 0.03,
     featuredZones: ['galvan_route', 'celestial_spire'],
     featuredSpecies: ['raidori', 'flowbot', 'alloylark', 'stormchick', 'gustuff'],
   },
@@ -45,7 +42,6 @@ export const SEASONAL_EVENTS: readonly SeasonalEvent[] = [
     startsAt: '2027-12-21T00:00:00Z',
     endsAt: '2028-01-04T00:00:00Z',
     alphaBonus: 0.015,
-    variantBonus: 0.035,
     featuredZones: ['hollow_route', 'umbral_observatory', 'the_rift'],
     featuredSpecies: ['darkone', 'malice', 'rimeidol', 'umbrit', 'miscarmen'],
   },
@@ -73,23 +69,3 @@ export const RAID_HOTSPOTS: readonly RaidHotspot[] = [
   { id: 'raid_siege_acier', zoneId: 'siege_route', x: 70, z: -70, boss: { species: 'acier', level: 48, hpMultiplier: 18 }, minBadges: 6, window: { utcHour: 23, minutes: 30 } },
   { id: 'raid_ascent_pyrothal', zoneId: 'ascent_route', x: 0, z: 104, boss: { species: 'pyrothal', level: 56, hpMultiplier: 20 }, minBadges: 7, window: { utcHour: 0, minutes: 30 } },
 ];
-
-/** Mon dawn, Tue dusk, Wed verdant, Thu ember (legacy WEEKDAY_VARIANT_SCHEDULE). */
-export const WEEKDAY_VARIANT: WeekdayVariant = {
-  0: null,
-  1: 'dawn',
-  2: 'dusk',
-  3: 'verdant',
-  4: 'ember',
-  5: null,
-  6: null,
-};
-
-/** §3.7 — sprite material uniforms; no pixel is re-baked. */
-export const VARIANT_PALETTES: VariantPalettes = {
-  normal: null,
-  dawn: { hue: 18, saturation: 1.08, lightness: 1.04 },
-  dusk: { hue: 204, saturation: 1.1, lightness: 0.95 },
-  verdant: { hue: 110, saturation: 1.12, lightness: 1.05 },
-  ember: { hue: -18, saturation: 1.15, lightness: 1.02 },
-};

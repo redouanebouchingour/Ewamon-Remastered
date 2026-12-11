@@ -14,7 +14,6 @@ import {
   eggMoves,
   eggSpecies,
   eggSteps,
-  eggVariant,
   hatchMoves,
   isBandbornPair,
 } from '@ewa/content';
@@ -27,7 +26,7 @@ import { movesAtLevel, newCreature } from './creatures';
 import type { NewCreature } from './creatures';
 import { toInstance } from '../rooms/battleSession';
 
-type Parent = Pick<CreatureInstance, 'speciesId' | 'nickname' | 'moves' | 'honor' | 'variantKey' | 'ability' | 'isShiny'>;
+type Parent = Pick<CreatureInstance, 'speciesId' | 'nickname' | 'moves' | 'honor' | 'ability' | 'isShiny'>;
 
 /** A parent's name as the history and the egg keep it: its nickname, else its species' name. */
 export function parentName(content: ContentIndex, c: Pick<CreatureInstance, 'speciesId' | 'nickname'>): string {
@@ -59,7 +58,6 @@ export function layEgg(content: ContentIndex, ownerId: string, pair: readonly [P
     speciesId: hatch.id,
     stepsTotal: eggSteps(hatch),
     honor: eggHonor(a.honor, b.honor),
-    variantKey: eggVariant(a.variantKey, b.variantKey),
     ability: eggAbility(hatch, spA, a.ability),
     moves: eggMoves(hatch, [a.moves.map((m) => m.id), b.moves.map((m) => m.id)]),
     isShiny: rng.int(odds) === 0,
@@ -78,7 +76,6 @@ export function hatchling(content: ContentIndex, egg: Egg): NewCreature {
   const base = newCreature(content, egg.speciesId, HATCH_LEVEL, {
     ownerId: egg.ownerId,
     ability: egg.ability,
-    variantKey: egg.variantKey,
     ...(egg.isShiny ? { isShiny: true } : {}),
   });
   const ids = hatchMoves(

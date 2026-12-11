@@ -396,7 +396,7 @@ export interface DexAccess {
   readonly basics: boolean;
   readonly stats: boolean;
   readonly abilities: boolean;
-  /** the form and variant art, the form stats */
+  /** the form, shiny and alpha art, the form stats */
   readonly forms: boolean;
   readonly moves: boolean;
   readonly matchups: boolean;

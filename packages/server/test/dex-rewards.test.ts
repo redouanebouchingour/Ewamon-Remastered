@@ -28,7 +28,7 @@ describe('dex rewards', () => {
 
     const before = await api(s, 'GET', '/me', acc.access);
     await s.repos.db.transaction(async (tx) => {
-      for (const sp of zoneSpecies) await s.repos.progress.markCaught(tx, acc.id, sp, 'normal', false, new Date());
+      for (const sp of zoneSpecies) await s.repos.progress.markCaught(tx, acc.id, sp, false, new Date());
     });
     const ok = await api(s, 'POST', `/dex/rewards/${smallestZone.id}/claim`, acc.access, {});
     expect(ok.status).toBe(200);
@@ -49,7 +49,7 @@ describe('dex rewards', () => {
     expect(locked.status).toBe(403);
     expect(locked.body.code).toBe('titleLocked');
     await s.repos.db.transaction(async (tx) => {
-      for (const sp of zoneSpecies) await s.repos.progress.markCaught(tx, acc.id, sp, 'normal', false, new Date());
+      for (const sp of zoneSpecies) await s.repos.progress.markCaught(tx, acc.id, sp, false, new Date());
     });
     expect((await api(s, 'POST', `/dex/rewards/${smallestZone.id}/claim`, acc.access, {})).status).toBe(200);
     const set = await api(s, 'POST', '/profile', acc.access, { title });

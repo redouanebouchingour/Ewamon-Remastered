@@ -30,7 +30,7 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
         await repos.creatures.insert(tx, newCreature(content, body.starter, STARTER_LEVEL, { ownerId: id, moves: 'default' }), { kind: 'party', index: 0 });
         await repos.inventory.addMany(tx, id, STARTER_ITEMS);
         await repos.progress.markSeen(tx, id, body.starter, now);
-        await repos.progress.markCaught(tx, id, body.starter, 'normal', false, now);
+        await repos.progress.markCaught(tx, id, body.starter, false, now);
         await repos.audit.write(tx, { actorId: id, action: 'auth.register', subject: id, detail: { starter: body.starter, ...(body.challenge !== undefined ? { challenge: body.challenge } : {}) } }, now);
         // registration is the account's first login: day 1 of the streak (§30.9.1, IMPLEMENTATION-NOTES Q13)
         await dailyLogin(tx, repos, id, now.getTime());

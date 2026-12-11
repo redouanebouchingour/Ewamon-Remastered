@@ -94,7 +94,7 @@ function respond(url: string, init?: RequestInit): Response {
 
 function progression(over: Partial<Progression> = {}): Progression {
   return {
-    badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexVariants: {}, dexAlpha: [], flags: [],
+    badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexAlpha: [], flags: [],
     quests: {}, questsClaimed: [], missions: [],
     ...over,
   };

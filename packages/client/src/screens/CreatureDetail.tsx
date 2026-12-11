@@ -229,7 +229,6 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
     <div className={l.row}>
       {types.map((t) => <TypeBadge key={t} type={t} />)}
       {form !== null && <Pill tone="info">{form.name}</Pill>}
-      {c.variantKey !== 'normal' && <Pill tone="info">{c.variantKey}</Pill>}
       {badgesOf(c).includes('alpha') && <Pill tone="danger">Alpha</Pill>}
     </div>
   );
@@ -425,7 +424,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
   return (
     <aside className={l.detail} data-type={types[0] ?? 'Normal'} aria-label={`${name} details`}>
       <div className={l.detailHead}>
-        <CreatureSprite speciesId={c.speciesId} form={form?.id ?? null} variantKey={c.variantKey} shiny={c.isShiny === true} size="xl" />
+        <CreatureSprite speciesId={c.speciesId} form={form?.id ?? null} shiny={c.isShiny === true} size="xl" />
         <div className={l.detailTitle}>
           <h3 className={l.h2}>{name}</h3>
           <p className={l.muted}>

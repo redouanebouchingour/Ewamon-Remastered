@@ -239,7 +239,7 @@ function sameFrame(a: SpriteDescriptor['front'], b: SpriteDescriptor['front']): 
     && a.anim?.atlas === b.anim?.atlas;
 }
 
-/** Same sprite frames and size (variant / alpha may differ: those are uniform writes). */
+/** Same sprite frames and size (alpha / shiny may differ: those are uniform writes). */
 function sameSprite(a: SpriteDescriptor, b: SpriteDescriptor): boolean {
   return a === b || (sameFrame(a.front, b.front) && sameFrame(a.back, b.back) && a.heightM === b.heightM && a.types[0] === b.types[0]);
 }
@@ -559,7 +559,7 @@ export class Stage implements BattleStage {
     }
     if (have !== undefined && have.id === desc.id && sameSprite(have.bb.descriptor, desc)) {
       // the same creature (the client rebuilds descriptor objects): keep the billboard, refresh the palette
-      have.bb.setVariant(desc.variant, desc.isAlpha, desc.isShiny === true, desc.shinyPalette ?? null);
+      have.bb.setLook(desc.isAlpha, desc.isShiny === true, desc.shinyPalette ?? null);
       this.aura.set(key, have.bb, desc.aura ?? null);
       return;
     }

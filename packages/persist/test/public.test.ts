@@ -47,8 +47,8 @@ describe('toPublic() is an allow-list (§5.3)', () => {
       for (let i = 0; i < 5; i++) await mkCreature(tx, id, { kind: 'party', index: i }, { speciesId: `s${i}` });
       await progressRepo.awardBadge(tx, id, 'bloom', T0);
       await progressRepo.awardBadge(tx, id, 'ember', at(1));
-      await progressRepo.markCaught(tx, id, 'bramblecub', 'normal', false, T0);
-      await progressRepo.markCaught(tx, id, 'glimfin', 'dusk', true, T0);
+      await progressRepo.markCaught(tx, id, 'bramblecub', false, T0);
+      await progressRepo.markCaught(tx, id, 'glimfin', true, T0);
       await progressRepo.markSeen(tx, id, 'cindercap', T0); // seen only
       await socialRepo.createGuild(tx, { leaderId: id, name: 'Publics', tag: 'PUB' }, T0);
       await playerRepo.applyRating(tx, id, 300);

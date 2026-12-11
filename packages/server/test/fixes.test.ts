@@ -30,7 +30,7 @@ function roomOf(j: Joined): ZoneRoom {
 }
 
 function spawnRecord(speciesId: string, level: number): SpawnRecord {
-  return { id: `test:${Math.floor(Math.random() * 1e9)}`, speciesId, level, variantKey: 'normal', isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 6, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
+  return { id: `test:${Math.floor(Math.random() * 1e9)}`, speciesId, level, isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 6, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
 }
 
 describe('P4 / P5 constants', () => {

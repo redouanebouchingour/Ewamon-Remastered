@@ -49,19 +49,15 @@ describe('mission data (§30.9.1)', () => {
 });
 
 describe('schedule (§30.9.2)', () => {
-  it('weekday variant pool, the swarm of the day for its zone only, seasonal bonuses + featured species', () => {
-    // 2026-09-21 is a Monday → dawn; DAILY_SWARMS[1] is ash_route
+  it('the swarm of the day for its zone only, seasonal bonuses + featured species', () => {
+    // 2026-09-21 is a Monday; DAILY_SWARMS[1] is ash_route
     const monday = Date.UTC(2026, 8, 21, 12);
-    expect(liveOpsModsFor('mire_route', monday).variantPool).toEqual(['dawn']);
     expect(liveOpsModsFor('ash_route', monday)).toMatchObject({ swarmSpecies: DAILY_SWARMS[1]!.species, swarmWeightBoost: DAILY_SWARMS[1]!.weightBoost });
-    expect(liveOpsModsFor('mire_route', monday)).toMatchObject({ swarmSpecies: [], swarmWeightBoost: 1, alphaBonus: 0, variantBonus: 0 });
-    // a Friday has no weekday variant → the 4 non-normal keys
-    expect(liveOpsModsFor('mire_route', Date.UTC(2026, 8, 25, 12)).variantPool).toEqual(['dawn', 'dusk', 'verdant', 'ember']);
+    expect(liveOpsModsFor('mire_route', monday)).toEqual({ swarmSpecies: [], swarmWeightBoost: 1, alphaBonus: 0, featuredSpecies: [] });
     const bloom = SEASONAL_EVENTS.find((e) => e.id === 'verdant_bloom')!;
     const during = Date.parse(bloom.startsAt) + DAY_MS;
     const mods = liveOpsModsFor('mire_route', during);
     expect(mods.alphaBonus).toBeCloseTo(bloom.alphaBonus, 10);
-    expect(mods.variantBonus).toBeCloseTo(bloom.variantBonus, 10);
     expect(mods.featuredSpecies).toEqual(bloom.featuredSpecies);
     expect(liveOpsModsFor('ash_route', during).alphaBonus).toBe(0); // not a featured zone
     expect(liveOpsModsFor('mire_route', Date.parse(bloom.endsAt)).alphaBonus).toBe(0); // endsAt is exclusive
@@ -179,7 +175,7 @@ describe('rollover + room mods', () => {
     expect(room.spawns).not.toBeNull();
     expect(room.spawns!.liveOps).toEqual(liveOpsModsFor('mire_route', s.time.clock()));
     // a published rollover makes the room re-derive (clobber the mods first to observe it)
-    room.spawns!.setLiveOps({ alphaBonus: 9, variantBonus: 9, swarmSpecies: [], swarmWeightBoost: 1, variantPool: ['dusk'] });
+    room.spawns!.setLiveOps({ alphaBonus: 9, swarmSpecies: [], swarmWeightBoost: 1 });
     s.booted.runtime.bus.publish('ewa:liveops', { dayKey: 'x', weekKey: 'y' });
     await waitFor(() => room.spawns!.liveOps.alphaBonus !== 9, 3000);
     expect(room.spawns!.liveOps).toEqual(liveOpsModsFor('mire_route', s.time.clock()));

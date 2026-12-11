@@ -34,6 +34,7 @@ export function orbMultiplier(orb: OrbDef, wild: Battler, species: SpeciesDef): 
     // a wild battler in its battle form is caught as what it is now (formTypes)
     if (formTypes(species, wild).indexOf(orb.bonus.type) !== -1) m *= orb.bonus.multiplier;
   } else if (wild.creature.isAlpha || wild.creature.variantKey !== 'normal') {
+    // the variant half is dead in the game (every creature is 'normal'); kept for the fuzz digests (types.ts VariantKey)
     m *= orb.bonus.multiplier;
   }
   return m;

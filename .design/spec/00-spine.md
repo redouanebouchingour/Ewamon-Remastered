@@ -51,7 +51,7 @@ Each pillar ends with its single acceptance test. `10-render.md` may add tests; 
 
 **Pillar 5 — The sprite is lit, not pasted.** A creature billboard is shaded by scene lights through its derived normal map, casts a real shadow from its alpha, carries a type-coloured rim light, and grounds with a contact shadow and a soft occlusion gradient at its feet. *Test:* a screenshot of the same creature under the noon and the dusk light set differ by ≥ 12 % mean luminance over the billboard's opaque pixels, and its shadow-map footprint is non-empty.
 
-**Pillar 6 — Pixels stay pixels.** Creature albedo samples with `NearestFilter` when magnified; anti-aliasing is TAA on the scene, never a bilinear smear on the sprite; variant palettes are shader uniforms, never re-baked pixels. *Test:* a 1024² sprite rendered at 1.3× magnification shows hard 1-texel edges (no intermediate alpha values along a straight opaque edge, sampled over 200 edge pixels).
+**Pillar 6 · Pixels stay pixels.** Creature albedo samples with `NearestFilter` when magnified; anti-aliasing is TAA on the scene, never a bilinear smear on the sprite; shiny and alpha palettes are shader uniforms, never re-baked pixels. *Test:* a 1024² sprite rendered at 1.3× magnification shows hard 1-texel edges (no intermediate alpha values along a straight opaque edge, sampled over 200 edge pixels).
 
 **Pillar 7 — Battles happen where you are standing.** No screen transition. The camera pushes in over 600 ms, the zone dresses itself into an arena (ring, spectators, lights), and the same light set that lit the field lights the fight. *Test:* the world scene graph remains mounted for the whole battle (no `scene.remove` of the zone root), and the battle camera's position is within 40 units of the pre-battle player position.
 
@@ -459,7 +459,7 @@ The 17 held/key items and their hooks (Sp.Atk / Sp.Def do not exist; the two "sp
 
 Machine / tutor learnability (`canLearnMachineMove`): the move is Normal-type, or shares a type with the species, or is in the species' level learnset. Moves the creature already knows are always accepted by `POST /creature/:id/moves` (a taught move stays).
 
-Orbs: the 10 legacy rows verbatim (`spark_orb 1.0`, `crest_orb 1.75`, `prism_orb 2.5`, `aether_orb 999 maxStack 1`, `mythos_orb 1.5 + alpha_or_variant ×4`, `verdant_orb / ember_orb / tide_orb / dusk_orb / phantom_orb 1.0 + type ×3` for Grass / Fire / Water / Dark / Ghost). Legacy aliases `ewamon_ball, great_ball, ultra_ball, ultraball, master_ball` are **not** carried: there is no old database.
+Orbs: the 10 legacy rows verbatim (`spark_orb 1.0`, `crest_orb 1.75`, `prism_orb 2.5`, `aether_orb 999 maxStack 1`, `mythos_orb 1.5 + alpha_or_variant ×4` (alphas only since the coat variants left on 2026-12-11; the kind keeps its name), `verdant_orb / ember_orb / tide_orb / dusk_orb / phantom_orb 1.0 + type ×3` for Grass / Fire / Water / Dark / Ghost). Legacy aliases `ewamon_ball, great_ball, ultra_ball, ultraball, master_ball` are **not** carried: there is no old database.
 
 Consumables (from `shop.js`; canonical ids, with the two legacy misspellings noted):
 
@@ -504,7 +504,7 @@ Stage table (atk/def/spd), for tests: `-6 → 2/8, -5 → 2/7, -4 → 2/6, -3 �
 ### 2.8 CreatureInstance — the persisted truth
 
 ```ts
-export type VariantKey = 'normal' | 'dawn' | 'dusk' | 'verdant' | 'ember';
+export type VariantKey = 'normal';   // amended 2026-12-11: the coat variants (dawn, dusk, verdant, ember) left the game; the field stays because the pinned fuzz digests hash it
 
 export interface MoveSlot { readonly id: string; readonly pp: number; readonly ppMax: number }
 
@@ -1121,7 +1121,7 @@ export interface EncounterTable { readonly id: string; readonly zoneId: ZoneId; 
 /** Table id convention `enc_<zoneId>`. Exactly 15: the 8 routes, the 3 town tables (saltmourn, skyrend, solenne) and the 4 story tables (eclipse_shrine, umbral_observatory, celestial_spire, the_rift). The 6 other towns have `encounterTable: null`. */
 export const ENCOUNTER_TABLES: readonly EncounterTable[];
 export const ALPHA_CHANCE = 0.02;      // per spawn roll, independent of tier weights
-export const VARIANT_CHANCE = 0.03;    // per spawn roll; palette uniform over the 4 non-normal keys
+export const RETIRED_COAT_DRAW_CHANCE = 0.03;   // amended 2026-12-11: the retired coat roll; the spawn director still takes its draws (one, plus one on a hit) and throws them away, so the seeded stream is unchanged
 
 /** `badge:<BadgeId>` or `flag:<story flag>`; the server re-checks the gate on every `interact { kind: 'static' }`. */
 export type StaticGate = `badge:${BadgeId}` | `flag:${string}`;
@@ -1278,7 +1278,7 @@ export function harvestStateFor(zoneId: ZoneId, flags: ReadonlySet<string>): Har
 export interface SeasonalEvent {
   readonly id: string; readonly name: string; readonly description: string;
   readonly startsAt: string; readonly endsAt: string;        // ISO-8601 UTC
-  readonly alphaBonus: number; readonly variantBonus: number; // added to ALPHA_CHANCE / VARIANT_CHANCE
+  readonly alphaBonus: number;                                // added to ALPHA_CHANCE (the variantBonus left with the coat variants, 2026-12-11)
   readonly featuredZones: readonly ZoneId[]; readonly featuredSpecies: readonly string[];
 }
 export interface DailySwarm { readonly id: string; readonly zoneId: ZoneId; readonly species: readonly string[]; readonly weightBoost: number }
@@ -1290,30 +1290,30 @@ export interface RaidHotspot {
 export const SEASONAL_EVENTS: readonly SeasonalEvent[];
 export const DAILY_SWARMS: readonly DailySwarm[];       // 7 entries, one per weekday index 0..6, zone in ZONE_ORDER
 export const RAID_HOTSPOTS: readonly RaidHotspot[];
-export const WEEKDAY_VARIANT: Readonly<Record<0 | 1 | 2 | 3 | 4 | 5 | 6, VariantKey | null>>; // Mon dawn, Tue dusk, Wed verdant, Thu ember
 ```
+
+The weekday coat-variant schedule (`WEEKDAY_VARIANT`) was removed with the coat variants on 2026-12-11. <!-- amended 2026-12-11: coat variants retired, shiny is the one rare look -->
 
 All keyed to `ZoneId`. The legacy tables referenced `pallet_town`, `route_21`, `victory_road` — retired ids — which is why none ever fired.
 
-### 3.7 Variant palettes
+### 3.7 Palettes <!-- amended 2026-12-11: coat variants retired, shiny is the one rare look -->
 
 ```ts
-export const VARIANT_PALETTES: Readonly<Record<VariantKey, { readonly hue: number; readonly saturation: number; readonly lightness: number } | null>>;
-// normal null · dawn { 18, 1.08, 1.04 } · dusk { 204, 1.10, 0.95 } · verdant { 110, 1.12, 1.05 } · ember { -18, 1.15, 1.02 }
+export interface ShinyPalette { readonly hue: number; readonly saturation: number; readonly lightness: number }
 ```
 
-These four triples become the sprite material's uniforms (`10-render.md`); no pixel is re-baked.
+The four coat variants (dawn, dusk, verdant, ember) and their `VARIANT_PALETTES` were removed on 2026-12-11: no creature spawns, hatches or is listed as one, and migration 0033 dropped every stored variant, so the ones already caught are plain now. Shiny (§3.7a) is the one recoloured look. A triple becomes the sprite material's per-object values (`10-render.md`); no pixel is re-baked.
 
 ### 3.7a Shiny palettes <!-- added 2026-10-26: per-species shiny colours -->
 
 ```ts
-export const SHINY_DERIVED: Readonly<Record<string, VariantPalette>>;   // one per evolution family root, generated
-export const SHINY_TUNING: Readonly<Record<string, VariantPalette>>;    // hand-tuned, by family root or species id
-export const SHINY_FALLBACK: VariantPalette;                            // { 160, 1.10, 1.00 }: a family not derived yet
-export function shinyPaletteOf(speciesId: string): VariantPalette;      // TUNING[id] ?? TUNING[root] ?? DERIVED[root] ?? FALLBACK
+export const SHINY_DERIVED: Readonly<Record<string, ShinyPalette>>;   // one per evolution family root, generated
+export const SHINY_TUNING: Readonly<Record<string, ShinyPalette>>;    // hand-tuned, by family root or species id
+export const SHINY_FALLBACK: ShinyPalette;                            // { 160, 1.10, 1.00 }: a family not derived yet
+export function shinyPaletteOf(speciesId: string): ShinyPalette;      // TUNING[id] ?? TUNING[root] ?? DERIVED[root] ?? FALLBACK
 ```
 
-A shiny wears its family's triple **in place of** its variant's (a shiny dusk creature looks like every other shiny of its species; the variant stays on the record, the dex and the market). Same shape and units as §3.7: hue in degrees (the `hue()` rotation about the grey axis), saturation and lightness multipliers; the billboard writes it through the same three per-object values, so a shiny adds no uniform, material or pixel. `pnpm --filter @ewa/sprite-pipeline shiny` derives `SHINY_DERIVED` from the committed thumbnails: the chroma-weighted dominant hue of the family's members is carried onto one of eight target hues (gold, lime, jade, cyan, azure, violet, magenta, rose), chosen by a hash of the root among those whose shift keeps ≥ 30° from every §3.7 hue (0, ±18, 110, 204); a family with mean chroma under 0.10 also gets saturation 1.6 and lightness 1.3 (dark) or 0.85 (light). Content `shiny.test.ts`: every family root derived, every resolved hue ≥ 30° from every variant hue, saturation 0.5..2.5, lightness 0.6..1.6. Battle, catch and stats are untouched (§2.8 `isShiny` keeps no battle effect).
+A shiny wears its family's triple **in place of** the plain colours. Same shape and units as §3.7: hue in degrees (the `hue()` rotation about the grey axis), saturation and lightness multipliers; the billboard writes it through the same three per-object values, so a shiny adds no uniform, material or pixel. `pnpm --filter @ewa/sprite-pipeline shiny` derives `SHINY_DERIVED` from the committed thumbnails: the chroma-weighted dominant hue of the family's members is carried onto one of eight target hues (gold, lime, jade, cyan, azure, violet, magenta, rose), chosen by a hash of the root among those whose shift keeps ≥ 30° from 0 and from the retired coat hues (±18, 110, 204; frozen in the script on 2026-12-11 so a re-run picks the same targets); a family with mean chroma under 0.10 also gets saturation 1.6 and lightness 1.3 (dark) or 0.85 (light). Content `shiny.test.ts`: every family root derived, every resolved hue ≥ 30° from 0 (the plain colours), saturation 0.5..2.5, lightness 0.6..1.6. Battle, catch and stats are untouched (§2.8 `isShiny` keeps no battle effect).
 
 ### 3.8 Shop and marketplace constants
 
@@ -1464,7 +1464,7 @@ time, one waiting at a time. Rules, chosen to read in one line each:
   first, that the hatchling's species learns by level-up at any level or by TM under `canLearnMachineMove`; at most 4)
   in place of the oldest, at most four.
 - **Inheritance**: Ewamon has no IVs (stats are base and level, §2.7), so the egg inherits what a creature carries: the
-  first parent's coat variant, else the second's (`eggVariant`); the ability in the first parent's ability slot
+  ability in the first parent's ability slot (the coat variant, `eggVariant`, left on 2026-12-11)
   (`eggAbility`); honor = the parents' average, rounded half away from zero, clamped (`eggHonor`): honorable parents hatch
   a dustcub that grows into a lawlander ("born Lawlander").
 - **Bandborn** (`isBandbornPair`): a parent whose species has a Majin form with one whose species has a Tenjin form always
@@ -1761,7 +1761,7 @@ export class PlayerState extends Schema {
   @type('boolean') surfing = false;  // Phase D8: the accepted pose is on open water (water, not walkable) — remotes ride the level
   @type('boolean') biking = false;   // Phase D11: the last accepted input was ridden (the bike cap applied)
   @type('string') lead = '';         // added 2026-10-21 (followers, §3.18): the species of the party lead walking behind this player ('' = every creature fainted); written only on a change
-  @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 the variant in core VariantKey order, bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
+  @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 unused since 2026-12-11 (they held the retired coat variant), bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
   @type('string') flair = '';        // added 2026-10-28: trainer banners, the saved banner frame's rarity ('' = common or none) for the nameplate's stripe
 }
 
@@ -1771,7 +1771,7 @@ export class SpawnState extends Schema {
   @type('uint8') level = 1;
   @type('float32') x = 0;
   @type('float32') z = 0;
-  @type('string') variantKey = 'normal';
+  // variantKey removed 2026-12-11 (coat variants retired); the fields after it moved up one index
   @type('boolean') isAlpha = false;
   @type('string') engagedBy = '';    // player uuid while a battle holds it; '' = free
   @type('uint32') despawnAtTick = 0;
@@ -2007,12 +2007,12 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /creature/:id/flags` | `{ favorite?: boolean; locked?: boolean }` | `CreatureInstance` | bearer |
 | `POST /item/use` | `{ item: string; target: string | null; qty: 1..99 }` | `{ inventory, creaturesUpdated, events }` (server-validated effect) | bearer |
 | `POST /heal` | — | `{ party }` (must be in a `healer: true` zone) | bearer |
-| `GET /dex` | - | `{ seen: string[]; caught: string[]; variants: Record<string, VariantKey[]>; alpha: string[]; shiny?: string[]; entries?: Record<string, { seenAt; caughtAt; counters; firstSeenZone; viewedAt }>; research?: Record<string, 0..5>; rewards?: string[] }` (Phase D4 `shiny`: species with a shiny catch; Dex research §30.9.4) <!-- amended 2026-10-26: Dex research --> | bearer |
+| `GET /dex` | - | `{ seen: string[]; caught: string[]; alpha: string[]; shiny?: string[]; entries?: Record<string, { seenAt; caughtAt; counters; firstSeenZone; viewedAt }>; research?: Record<string, 0..5>; rewards?: string[] }` (Phase D4 `shiny`: species with a shiny catch; Dex research §30.9.4; `variants` removed 2026-12-11) <!-- amended 2026-10-26: Dex research --> | bearer |
 | `POST /dex/viewed/:speciesId` | - | `{ speciesId; viewedAt }` (404 when not in the dex) | bearer |
 | `POST /dex/rewards/:rewardId/claim` | - | `{ rewardId; rewards: string[]; inventory; money }` (404, 409 `rewardIncomplete` / `AlreadyClaimed`) | bearer |
 | `GET /shop/:zoneId` | — | `{ stock: string[]; prices: Record<string, number> }` | bearer |
 | `POST /shop/buy` / `POST /shop/sell` | `{ item: string; qty: 1..99 }` | `{ inventory, money }` | bearer |
-| `GET /marketplace` | query `search, variant, isAlpha, isShiny (Phase D4), levelMin, levelMax, sort, page, pageSize<=50` | `{ listings: ListingView[]; total }` (`ListingView.isShiny?` present when true) | bearer |
+| `GET /marketplace` | query `search, isAlpha, isShiny (Phase D4), levelMin, levelMax, sort, page, pageSize<=50` | `{ listings: ListingView[]; total }` (`ListingView.isShiny?` present when true) | bearer |
 | `GET /marketplace/my/active` · `GET /marketplace/my/bids` · `GET /marketplace/:id` | — | `ListingView[]` / `ListingView & { bids: BidView[] }` | bearer |
 | `POST /marketplace/list` | `{ creatureId, startingBid >= 100, buyNowPrice: number | null, durationHours: 12|24|48 }` | `ListingMutationRes` = `ListingView & { inventoryDelta }` (`creaturesRemoved: [creatureId]`) (5/h; 409 `inBattle` during a battle) | bearer |
 | `POST /marketplace/:id/bid` | `{ amount }` | `ListingMutationRes` (`inventoryDelta.money` after escrow) (30/h) | bearer |
@@ -2148,7 +2148,7 @@ export const creatureInstances = pgTable('creature_instances', {
   status: jsonb('status').$type<StatusId[]>().notNull().default([]),
   ability: varchar('ability', { length: 32 }).notNull(),
   heldItem: varchar('held_item', { length: 32 }),
-  variantKey: varchar('variant_key', { length: 8 }).notNull().default('normal'),
+  // variant_key dropped by migration 0033_retire_variants (2026-12-11); the repo reads every creature back as 'normal'
   isAlpha: boolean('is_alpha').notNull().default(false),
   isShiny: boolean('is_shiny').notNull().default(false),           // migration 0003_shiny (Phase D4)
   honor: smallint('honor').notNull().default(0),                   // migration 0005_honor: the honor ledger (-10..10) <!-- amended 2026-10-08: the honor ledger, lawlander (#137) -->
@@ -2191,7 +2191,7 @@ export const dexEntries = pgTable('dex_entries', {
   speciesId: varchar('species_id', { length: 32 }).notNull(),
   seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
   caughtAt: timestamp('caught_at', { withTimezone: true }),
-  variants: jsonb('variants').$type<VariantKey[]>().notNull().default([]),
+  // variants dropped by migration 0033_retire_variants (2026-12-11), with the `variant` research counter
   alphaSeen: boolean('alpha_seen').notNull().default(false),
   shinyCaught: boolean('shiny_caught').notNull().default(false),   // migration 0003_shiny (Phase D4)
   counters: jsonb('counters').$type<Record<string, number>>().notNull().default({}), // migration 0025_dex_research (§30.9.4)
@@ -2255,7 +2255,7 @@ export const listings = pgTable('listings', {
   sellerId: uuid('seller_id').notNull().references(() => players.id),
   creatureId: uuid('creature_id').notNull().references(() => creatureInstances.id),
   speciesId: varchar('species_id', { length: 32 }).notNull(),    // denormalised for search
-  level: smallint('level').notNull(), variantKey: varchar('variant_key', { length: 8 }).notNull(), isAlpha: boolean('is_alpha').notNull(),
+  level: smallint('level').notNull(), isAlpha: boolean('is_alpha').notNull(),
   isShiny: boolean('is_shiny').notNull().default(false),           // migration 0003_shiny (Phase D4), denormalised for the filter
   startingBid: integer('starting_bid').notNull(),
   currentBid: integer('current_bid'),
@@ -2425,10 +2425,10 @@ export interface ProgressRepo {
   awardBadge(tx: Tx, playerId: string, badge: BadgeId, now: Date): Promise<boolean>;   // false if already held; audit 'badge.award'
   flags(tx: Tx, playerId: string): Promise<string[]>;
   setFlags(tx: Tx, playerId: string, flags: readonly string[], now: Date): Promise<void>;
-  dex(tx: Tx, playerId: string): Promise<{ seen: string[]; caught: string[]; variants: Record<string, VariantKey[]>; alpha: string[] }>;
+  dex(tx: Tx, playerId: string): Promise<{ seen: string[]; caught: string[]; alpha: string[] }>;
   markSeen(tx: Tx, playerId: string, speciesId: string, now: Date): Promise<boolean>;   // idempotent; true when the species was new to the dex (live-ops newSpeciesSeen)
   flagSetAt(tx: Tx, playerId: string, flag: string): Promise<Date | null>;              // trainer rematch windows (§30.4.4)
-  markCaught(tx: Tx, playerId: string, speciesId: string, variant: VariantKey, isAlpha: boolean, now: Date, isShiny?: boolean): Promise<{ newSpecies: boolean }>;   // isShiny (Phase D4) sets dex shiny_caught, never cleared
+  markCaught(tx: Tx, playerId: string, speciesId: string, isAlpha: boolean, now: Date, isShiny?: boolean): Promise<{ newSpecies: boolean }>;   // isShiny (Phase D4) sets dex shiny_caught, never cleared
   caughtCount(tx: Tx, playerId: string): Promise<number>;   // Phase D5: distinct species caught (the dexCaught achievement value)
   quest(tx: Tx, playerId: string, questId: string): Promise<{ objectiveId: string; count: number; done: boolean; claimedAt: Date | null }[]>;
   advance(tx: Tx, playerId: string, questId: string, objectiveId: string, count: number, done: boolean): Promise<void>;
@@ -2465,7 +2465,7 @@ export interface MarketRepo {
   creatureSlot(tx: Tx, creatureId: string): Promise<{ ownerId: string; slotKind: string; slotIndex: number } | null>;
 }
 export function marketFee(price: number): number;   // floor(price * MARKET.feePercent / 100)
-export interface ClosedListing { readonly id: string; readonly sold: boolean; readonly sellerId: string; readonly buyerId: string | null; readonly creatureId: string; readonly speciesId: string; readonly variantKey: VariantKey; readonly isAlpha: boolean; readonly isShiny: boolean; readonly price: number | null }
+export interface ClosedListing { readonly id: string; readonly sold: boolean; readonly sellerId: string; readonly buyerId: string | null; readonly creatureId: string; readonly speciesId: string; readonly isAlpha: boolean; readonly isShiny: boolean; readonly price: number | null }
 
 export interface SocialRepo {
   requestFriend(tx: Tx, requesterId: string, addresseeId: string, now: Date): Promise<'requested' | 'accepted'>;   // a reverse pending request is accepted, not mirrored (friendships_pair_uq); AlreadyFriends
@@ -2540,7 +2540,7 @@ export interface RunRepo {
 /** Honor shapes the world (migration 0012_world_honor): `world_honor (season int, zone_id varchar(32), light int, shadow int)`, PK (season, zone_id). Added to in the battle turn's own transaction. */
 /** Majin vs Tenjin seasons (migration 0013_season_factions): `season_factions (season int, player_id → players cascade, side varchar(8), points int, joined_at)`, PK (season, player_id). */
 /** One roaming legendary per season (migration 0014_season_legends): `season_legends (season int PK, species varchar(32), player_id → players set null, player_name varchar(20), caught_at)`. */
-/** Breeding (migration 0016_breeding): slot kind `daycare`; `creature_instances.bandborn boolean default false`; `daycare (player_id PK → players cascade, egg_at timestamptz null)`; `eggs (id uuid PK, owner_id → players cascade, place 'party' | 'box', species_id, steps_total, steps_walked (0..total), honor, variant_key, ability, moves jsonb string[] (the egg moves), is_shiny, bandborn, parents jsonb { speciesId, nickname }[], zone_id, laid_at)`. `creatures.insert(tx, c, slot, firstEvent?)`: a hatchling's history starts with `hatched { speciesId, zoneId, parents: [name, name], trainer }` in place of `met`. */
+/** Breeding (migration 0016_breeding): slot kind `daycare`; `creature_instances.bandborn boolean default false`; `daycare (player_id PK → players cascade, egg_at timestamptz null)`; `eggs (id uuid PK, owner_id → players cascade, place 'party' | 'box', species_id, steps_total, steps_walked (0..total), honor, ability (its `variant_key` dropped by 0033_retire_variants), moves jsonb string[] (the egg moves), is_shiny, bandborn, parents jsonb { speciesId, nickname }[], zone_id, laid_at)`. `creatures.insert(tx, c, slot, firstEvent?)`: a hatchling's history starts with `hatched { speciesId, zoneId, parents: [name, name], trainer }` in place of `met`. */
 export interface BreedingRepo {
   pair(tx: Tx, ownerId: string): Promise<CreatureRecord[]>;   // the `daycare` slot kind, in the order left
   eggAt(tx: Tx, ownerId: string): Promise<Date | null>;
@@ -2560,7 +2560,7 @@ export interface GhostRepo {
   report(tx: Tx, ghostId: string): Promise<GhostFight[]>;   // the fights not yet told, now marked told
   fights(tx: Tx, ghostId: string, limit: number): Promise<{ fights: GhostFight[]; won: number; lost: number }>;
 }
-/** Nemeses (migration 0017_nemeses): `nemeses (id uuid PK, owner_id → players cascade, species_id, level 1..100, name varchar(16), title varchar(32), scar varchar(16), move varchar(32) null, rank 1..5, ability, variant_key, is_shiny, is_alpha, born_zone, last_zone, memory jsonb, status 'active' | 'beaten' | 'caught' | 'faded', created_at, updated_at)`, index (owner_id, status). */
+/** Nemeses (migration 0017_nemeses): `nemeses (id uuid PK, owner_id → players cascade, species_id, level 1..100, name varchar(16), title varchar(32), scar varchar(16), move varchar(32) null, rank 1..5, ability (its `variant_key` dropped by 0033_retire_variants), is_shiny, is_alpha, born_zone, last_zone, memory jsonb, status 'active' | 'beaten' | 'caught' | 'faded', created_at, updated_at)`, index (owner_id, status). */
 export interface NemesisRepo {
   active(tx: Tx, ownerId: string): Promise<Nemesis[]>;   // newest first
   of(tx: Tx, id: string): Promise<Nemesis | null>;

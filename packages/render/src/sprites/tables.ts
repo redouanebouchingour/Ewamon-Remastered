@@ -2,7 +2,7 @@
  * SPEC §10.4.3 / §10.4.6 / §10.4.7 numbers and the pure pose/animation math of `CreatureBillboard`.
  * No `three` import: node tests read these tables directly (`billboard.test.ts`).
  */
-import type { BattlerPose, ShinyPalette, SpriteFrame, VariantKey } from '../contracts.js';
+import type { BattlerPose, ShinyPalette, SpriteFrame } from '../contracts.js';
 
 const DEG = Math.PI / 180;
 
@@ -88,39 +88,25 @@ export const ANIM = Object.freeze({
   hurtFloor: 1e-3,
 });
 
-// ---- §10.4.6 variant palettes (spine §3.7 triples, hue in radians) --------------------------------------------
-
-export interface VariantUniforms { readonly hueDeg: number; readonly hueShift: number; readonly satMul: number; readonly lightMul: number }
-
-const v = (hueDeg: number, satMul: number, lightMul: number): VariantUniforms => Object.freeze({ hueDeg, hueShift: hueDeg * DEG, satMul, lightMul });
-
-export const VARIANT_UNIFORMS: Readonly<Record<VariantKey, VariantUniforms>> = Object.freeze({
-  normal: v(0, 1.0, 1.0),
-  dawn: v(18, 1.08, 1.04),
-  dusk: v(204, 1.1, 0.95),
-  verdant: v(110, 1.12, 1.05),
-  ember: v(-18, 1.15, 1.02),
-});
-
-export const VARIANT_KEYS: readonly VariantKey[] = Object.freeze(['normal', 'dawn', 'dusk', 'verdant', 'ember'] as const);
+// ---- §10.4.6 palettes (spine §3.7a shiny triples, hue in radians) --------------------------------------------
 
 /** The four per-object palette values (`hueShift`, `satMul`, `lightMul`, `alphaGlow`) plus the quad scale. */
 export interface PaletteValues { hueShift: number; satMul: number; lightMul: number; alphaGlow: number; scale: number }
 
 /**
- * A shiny with a `shiny` palette (2026-10-26) wears it in place of the variant's: same three values, so a shiny never
- * adds a material, a uniform or a pixel; without one it keeps the variant's colours (the Phase D4 sparkle only).
+ * A creature wears its plain colours (0 rad, ×1, ×1). A shiny with a `shiny` palette (2026-10-26) wears that instead,
+ * through the same three values, so a shiny never adds a material, a uniform or a pixel; without one it keeps the
+ * plain colours (the Phase D4 sparkle only). (The coat-variant triples left with the variants, 2026-12-11.)
  */
-export function paletteFor(variant: VariantKey, isAlpha: boolean, out: PaletteValues, isShiny = false, shiny: ShinyPalette | null = null): PaletteValues {
+export function paletteFor(isAlpha: boolean, out: PaletteValues, isShiny = false, shiny: ShinyPalette | null = null): PaletteValues {
   if (isShiny && shiny !== null) {
     out.hueShift = shiny.hue * DEG;
     out.satMul = shiny.saturation;
     out.lightMul = shiny.lightness;
   } else {
-    const p = VARIANT_UNIFORMS[variant] ?? VARIANT_UNIFORMS.normal;
-    out.hueShift = p.hueShift;
-    out.satMul = p.satMul;
-    out.lightMul = p.lightMul;
+    out.hueShift = 0;
+    out.satMul = 1;
+    out.lightMul = 1;
   }
   out.alphaGlow = (isAlpha ? 1 : 0) + (isShiny ? BILLBOARD.shinyGlow : 0);
   out.scale = isAlpha ? BILLBOARD.alphaScale : 1;

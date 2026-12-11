@@ -7,7 +7,7 @@
  *   mask in its alpha (1 = emissive, the sprites' emissive mask on the model), quantized + meshopt. A rigged GLB
  *   (`index.json` `rig: true`) adds a skin and named clips; creatureRig.ts plays them.
  * - ONE material for every model, built from the billboard's per-object record (`BillboardUserData`, the mesh shares
- *   the card's record): variant palette, hurt flash, dissolve, type rim, the sun's rim, shiny sparkle, alpha shimmer
+ *   the card's record): shiny palette, hurt flash, dissolve, type rim, the sun's rim, shiny sparkle, alpha shimmer
  *   and the evolution glow read the same names, so every billboard caller drives a model unchanged.
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, FrontSide, MeshStandardNodeMaterial } from 'three/webgpu';
@@ -141,7 +141,7 @@ export function createCreatureModelMaterial(u: BillboardUniforms): MeshStandardN
   const em = col.a;
   const h = u.harvestLevel.clamp(0, 2).div(2);
 
-  // variant palette, hurt flash — as the card
+  // shiny palette, hurt flash: as the card
   let c: Node<'vec3'> = hue(albedo, f('hueShift')) as unknown as Node<'vec3'>;
   c = saturation(c, f('satMul')) as unknown as Node<'vec3'>;
   c = c.mul(f('lightMul'));

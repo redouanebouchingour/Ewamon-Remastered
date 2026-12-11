@@ -12,7 +12,7 @@
  * the DOM banner alone tells the player. `ui.evolution` is set for the whole sequence (the banner, the hidden panel,
  * the shell's hotkeys and the queued prompts read it) and cleared when it ends.
  */
-import type { CreatureInstance, VariantKey } from '@ewa/core';
+import type { CreatureInstance } from '@ewa/core';
 import { displayName, speciesName } from '../data/content';
 import { apiFetch } from '../net/api';
 import { applyInventoryDelta, toInventoryDelta } from '../state/session';
@@ -25,7 +25,6 @@ export interface EvolutionRequest {
   readonly name: string;
   readonly fromSpecies: string;
   readonly toSpecies: string;
-  readonly variantKey: VariantKey;
   readonly isAlpha: boolean;
 }
 
@@ -120,7 +119,6 @@ export async function evolveCreature(c: CreatureInstance, into: string): Promise
     name: displayName(c),
     fromSpecies: c.speciesId,
     toSpecies: res.speciesId,
-    variantKey: res.variantKey,
     isAlpha: res.isAlpha,
   });
   return res;

@@ -7,7 +7,7 @@
  *
  * Fed by the world's `FieldPowerSystem` through `useFieldPowerStore` (written only when what it shows changes).
  */
-import type { TypeName, VariantKey } from '@ewa/core';
+import type { TypeName } from '@ewa/core';
 import { FIELD_POWER_TEXT, FIELD_POWER_TYPE } from '@ewa/content';
 import { useFieldPowerStore } from '../state/fieldPowers';
 import { useSettingsStore } from '../state/settings';
@@ -25,7 +25,7 @@ export function FieldPowerChip() {
   return (
     <aside className={s.chip} aria-label="Field powers" data-testid="field-power-chip">
       <div className={s.head}>
-        <CreatureSprite speciesId={lead.speciesId} form={lead.form} variantKey={lead.variantKey as VariantKey} size="sm" className={s.sprite} />
+        <CreatureSprite speciesId={lead.speciesId} form={lead.form} size="sm" className={s.sprite} />
         <span className={s.lead}>
           <span className={s.eyebrow}>Walking with you</span>
           <span className={s.name}>{lead.name}</span>

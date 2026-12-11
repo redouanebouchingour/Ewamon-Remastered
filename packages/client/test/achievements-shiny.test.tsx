@@ -75,7 +75,7 @@ function respond(url: string, init?: RequestInit): Response {
   const path = url.replace(/^\/api/, '').split('?')[0]!;
   if (path === '/me') return json(meFixture({ quests: ME_QUESTS }));
   if (path === '/auth/refresh') return json({ access: makeJwt(inOneHour()), refresh: 'r2' });
-  if (path === '/dex') return json({ seen: ['glimfin', 'mossling', 'bramblecub'], caught: ['glimfin', 'mossling', 'bramblecub'], variants: {}, alpha: ['glimfin'], shiny: ['mossling', 'glimfin'] });
+  if (path === '/dex') return json({ seen: ['glimfin', 'mossling', 'bramblecub'], caught: ['glimfin', 'mossling', 'bramblecub'], alpha: ['glimfin'], shiny: ['mossling', 'glimfin'] });
   if (path === '/quests/claim' && init?.method === 'POST') {
     claims.push(JSON.parse(String(init.body)));
     return json({ inventory: { potion: 8, spark_orb: 10 }, money: 3500, creaturesAdded: [], questProgress: ME_QUESTS[0]!.progress });
@@ -102,7 +102,7 @@ afterEach(() => {
 });
 
 function progression(over: Partial<Progression> = {}): Progression {
-  return { badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexVariants: {}, dexAlpha: [], flags: [], quests: {}, questsClaimed: [], missions: [], ...over };
+  return { badges: [], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexAlpha: [], flags: [], quests: {}, questsClaimed: [], missions: [], ...over };
 }
 
 describe('Phase D5 achievement model', () => {

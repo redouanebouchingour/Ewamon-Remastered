@@ -3185,3 +3185,11 @@ profile samples sliced per long frame. Steady walking was already flat; these ar
      continuations run ahead of rendering, so 4–7 stages of 5–13 ms ran in one animation frame (50–70 ms frames
      during a zone's background phase after boot / a crossing). Without `scheduler.yield` three yields on rAF (one
      stage per frame). A frame-aligned yield for background runs would need three's builder or a global shim.
+
+## The coat variants retired, shiny stays (2026-12-11)
+
+`SpriteDescriptor.variant`, `VariantKey`, `VARIANT_UNIFORMS` / `VARIANT_KEYS` are gone. `paletteFor(isAlpha, out,
+isShiny?, shiny?)` writes the plain values (hue 0, saturation 1, lightness 1) unless a shiny carries its palette, and
+`CreatureBillboard.setVariant` became `setLook(isAlpha, isShiny?, shinyPalette?)`. The index exports `paletteFor` as
+`spritePaletteFor` (the client's `no-getimagedata.test` walks plain / alpha / shiny with it). HUD party entries lost
+their `variantKey`; the band is always the neutral line.

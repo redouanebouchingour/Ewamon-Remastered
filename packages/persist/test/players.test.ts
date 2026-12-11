@@ -87,17 +87,17 @@ describe('ProgressRepo.flagSetAt', () => {
 });
 
 describe('ProgressRepo', () => {
-  it('badges are idempotent, dex tracks seen/caught/variants/alpha, quests advance and claim once', async () => {
+  it('badges are idempotent, dex tracks seen/caught/alpha, quests advance and claim once', async () => {
     await db.transaction(async (tx) => {
       const id = await mkPlayer(tx);
       expect(await progressRepo.awardBadge(tx, id, 'bloom', T0)).toBe(true);
       expect(await progressRepo.awardBadge(tx, id, 'bloom', at(1))).toBe(false);
       expect(await progressRepo.badges(tx, id)).toEqual(['bloom']);
       await progressRepo.markSeen(tx, id, 'glimfin', T0);
-      expect(await progressRepo.markCaught(tx, id, 'glimfin', 'normal', false, at(1))).toEqual({ newSpecies: true });
-      expect(await progressRepo.markCaught(tx, id, 'glimfin', 'dusk', true, at(2))).toEqual({ newSpecies: false });
-      expect(await progressRepo.markCaught(tx, id, 'cindercap', 'ember', false, at(3))).toEqual({ newSpecies: true });
-      expect(await progressRepo.dex(tx, id)).toMatchObject({ seen: ['cindercap', 'glimfin'], caught: ['cindercap', 'glimfin'], variants: { cindercap: ['ember'], glimfin: ['normal', 'dusk'] }, alpha: ['glimfin'], shiny: [] });
+      expect(await progressRepo.markCaught(tx, id, 'glimfin', false, at(1))).toEqual({ newSpecies: true });
+      expect(await progressRepo.markCaught(tx, id, 'glimfin', true, at(2))).toEqual({ newSpecies: false });
+      expect(await progressRepo.markCaught(tx, id, 'cindercap', false, at(3))).toEqual({ newSpecies: true });
+      expect(await progressRepo.dex(tx, id)).toMatchObject({ seen: ['cindercap', 'glimfin'], caught: ['cindercap', 'glimfin'], alpha: ['glimfin'], shiny: [] });
       await progressRepo.setFlags(tx, id, ['met_elder', 'met_elder', 'saw_shrine'], T0);
       expect(await progressRepo.flags(tx, id)).toEqual(['met_elder', 'saw_shrine']);
       await progressRepo.advance(tx, id, 'q1', 'catch3', 2, false);

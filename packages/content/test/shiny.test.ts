@@ -1,10 +1,10 @@
 /**
  * Shiny palettes (spine §3.7a): every evolution family has a derived palette (`shinyDerived.ts`, written by
  * `pnpm --filter @ewa/sprite-pipeline shiny` from the thumbnails), every tuning key names a species, and every shiny
- * hue keeps ≥ 30° from each variant's, so a shiny never reads as a normal / dawn / dusk / verdant / ember creature.
+ * hue keeps ≥ 30° from the plain colours, so a shiny never reads as a normal creature.
  */
 import { describe, expect, it } from 'vitest';
-import { SHINY_DERIVED, SHINY_TUNING, SPECIES, VARIANT_PALETTES, evolutionRoot, shinyPaletteOf } from '../src/index';
+import { SHINY_DERIVED, SHINY_TUNING, SPECIES, evolutionRoot, shinyPaletteOf } from '../src/index';
 
 const gap = (a: number, b: number): number => { const d = Math.abs((((a - b) % 360) + 360) % 360); return Math.min(d, 360 - d); };
 
@@ -20,11 +20,10 @@ describe('shiny palettes', () => {
     for (const k of Object.keys(SHINY_TUNING)) expect(ids.has(k), k).toBe(true);
   });
 
-  it('every shiny hue stays clear of the variant hues; multipliers stay in range', () => {
-    const variantHues = Object.values(VARIANT_PALETTES).map((p) => (p === null ? 0 : p.hue));
+  it('every shiny hue stays clear of the plain colours; multipliers stay in range', () => {
     for (const s of SPECIES) {
       const p = shinyPaletteOf(s.id);
-      for (const v of variantHues) expect(gap(p.hue, v), `${s.id} vs ${v}`).toBeGreaterThanOrEqual(30);
+      expect(gap(p.hue, 0), s.id).toBeGreaterThanOrEqual(30);
       expect(p.hue).toBeGreaterThanOrEqual(-180);
       expect(p.hue).toBeLessThanOrEqual(180);
       expect(p.saturation).toBeGreaterThan(0.5);

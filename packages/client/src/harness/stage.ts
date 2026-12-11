@@ -132,7 +132,7 @@ export async function stageEdgeScan(w: HarnessWorld, anchor: ResolvedAnchor): Pr
   w.place(anchor.x, anchor.z, facingCamera(rig));
   w.setTimeOfDay(0.5);
   await w.prepareSpecies([wild.speciesId]);
-  const desc = w.catalog.descriptor(wild.speciesId, 'harness:edge-scan', 'normal', false);
+  const desc = w.catalog.descriptor(wild.speciesId, 'harness:edge-scan', false);
   if (desc === null) throw new Error(`no sprite for ${wild.speciesId}`);
   w.renderer.stage.inspect(desc);
   const cam = w.renderer.camera.camera;

@@ -3,9 +3,9 @@
  * comes from the director's own `Rng` (the room's `worldRng.fork()`), so the sequence of spawns for a given
  * seed is reproducible by driving `tick` with synthetic `now` values.
  */
-import { ALPHA_CHANCE, ROUTE_TUNING, STORY_TUNING, TOWN_SPAWN_TUNING, VARIANT_CHANCE, interiorFootprintAt, isWalkable, isWater } from '@ewa/content';
+import { ALPHA_CHANCE, RETIRED_COAT_DRAW_CHANCE, ROUTE_TUNING, STORY_TUNING, TOWN_SPAWN_TUNING, interiorFootprintAt, isWalkable, isWater } from '@ewa/content';
 import type { EncounterSlot, EncounterTable, Heightfield, SpawnTuning, ZoneDef } from '@ewa/content';
-import type { ContentIndex, Rng, VariantKey, WeatherKind } from '@ewa/core';
+import type { ContentIndex, Rng, WeatherKind } from '@ewa/core';
 import { isLava } from './movement';
 import { WEATHER_TYPES, WEATHER_TYPE_BOOST } from '../game/realWeather';
 import { shadowDarkWeight } from '@ewa/content';
@@ -15,7 +15,6 @@ export interface SpawnRecord {
   readonly id: string;
   readonly speciesId: string;
   readonly level: number;
-  readonly variantKey: VariantKey;
   readonly isAlpha: boolean;
   /** Phase D4: the 1/512 shiny tier — the low 9 bits of the alpha draw (no extra draw; absent = false) */
   readonly isShiny?: boolean;
@@ -42,20 +41,24 @@ export interface SpawnRecord {
 
 export interface LiveOpsMods {
   readonly alphaBonus: number;
-  readonly variantBonus: number;
   readonly swarmSpecies: readonly string[];
   readonly swarmWeightBoost: number;
-  readonly variantPool: readonly VariantKey[];
-  /** Q12 (addition): an active seasonal event's featured species — +0.01 alpha / +0.025 variant when rolled */
+  /** Q12 (addition): an active seasonal event's featured species: +0.01 alpha when rolled */
   readonly featuredSpecies?: readonly string[];
 }
 
 /** §30.9.2 legacy per-species bonus for an event's featured species. */
 export const FEATURED_ALPHA_BONUS = 0.01;
-export const FEATURED_VARIANT_BONUS = 0.025;
 
-export const NON_NORMAL_VARIANTS: readonly VariantKey[] = ['dawn', 'dusk', 'verdant', 'ember'];
-export const DEFAULT_LIVE_OPS: LiveOpsMods = { alphaBonus: 0, variantBonus: 0, swarmSpecies: [], swarmWeightBoost: 1, variantPool: NON_NORMAL_VARIANTS };
+export const DEFAULT_LIVE_OPS: LiveOpsMods = { alphaBonus: 0, swarmSpecies: [], swarmWeightBoost: 1 };
+
+/**
+ * The retired coat-variant roll (variants left the game 2026-12-11): one draw, plus one more on a hit, both thrown
+ * away, so every later draw (ability, position) and the seeded spawn stream stay where they were.
+ */
+function retiredCoatDraw(rng: Rng): void {
+  if (rng.next() < RETIRED_COAT_DRAW_CHANCE) rng.next();
+}
 
 /** Phase D4: one spawn in SHINY_ODDS is shiny. */
 export const SHINY_ODDS = 512;
@@ -111,7 +114,7 @@ export function slotEligible(slot: EncounterSlot, timeOfDay: number): boolean {
 
 /**
  * Phase D9 — a bite on the Old Rod: one of `table`'s `water` slots eligible at `timeOfDay`, rolled with the same draws
- * as a spawn (slot, level, alpha + shiny, variant, ability; swarm and event bonuses included) from `rng` (the room's
+ * as a spawn (slot, level, alpha + shiny, the retired coat draw, ability; swarm and event bonuses included) from `rng` (the room's
  * fishing stream), placed at the cast point `at`. Never enters a director's population: the battle holds it and the
  * room's release of an unknown id is a no-op. null when the table has no eligible water slot (nothing bites).
  */
@@ -179,16 +182,13 @@ export function rollWild(
   const isAlpha = slot.tier === 'alpha' || alphaDraw < ALPHA_CHANCE + mods.alphaBonus + (featured ? FEATURED_ALPHA_BONUS : 0);
   const isShiny = shinyFromDraw(alphaDraw);
   const shinyRoll = shinyRollOf(alphaDraw);
-  let variantKey: VariantKey = 'normal';
-  const pool = mods.variantPool.length > 0 ? mods.variantPool : NON_NORMAL_VARIANTS;
-  if (rng.next() < VARIANT_CHANCE + mods.variantBonus + (featured ? FEATURED_VARIANT_BONUS : 0)) variantKey = rng.pick(pool);
+  retiredCoatDraw(rng);
   const species = content.species(slot.species);
   const ability = species.abilities[rng.int(species.abilities.length)]!;
   return {
     id,
     speciesId: slot.species,
     level,
-    variantKey,
     isAlpha,
     isShiny,
     shinyRoll,
@@ -239,7 +239,7 @@ export class SpawnDirector {
 
   /** Re-read from live-ops at each rollover. */
   setLiveOps(m: LiveOpsMods): void {
-    this.mods = { ...m, variantPool: m.variantPool.length > 0 ? m.variantPool : NON_NORMAL_VARIANTS };
+    this.mods = { ...m };
   }
 
   get liveOps(): LiveOpsMods {
@@ -299,16 +299,15 @@ export class SpawnDirector {
     // level: one draw
     const level = slot.levelMin + this.rng.int(slot.levelMax - slot.levelMin + 1);
     // alpha: one draw (an 'alpha' tier slot forces it)
-    // Q12: an active event's featured species get +0.01 alpha / +0.025 variant (legacy constants); draws unchanged
+    // Q12: an active event's featured species get +0.01 alpha (legacy constant); draws unchanged
     const featured = this.mods.featuredSpecies?.includes(slot.species) === true;
     const alphaDraw = this.rng.next();
     const alphaRoll = alphaDraw < ALPHA_CHANCE + this.mods.alphaBonus + (featured ? FEATURED_ALPHA_BONUS : 0);
     const isShiny = shinyFromDraw(alphaDraw);
     const shinyRoll = shinyRollOf(alphaDraw);
     const isAlpha = slot.tier === 'alpha' || alphaRoll;
-    // variant: one draw, plus one pick on success
-    let variantKey: VariantKey = 'normal';
-    if (this.rng.next() < VARIANT_CHANCE + this.mods.variantBonus + (featured ? FEATURED_VARIANT_BONUS : 0)) variantKey = this.rng.pick(this.mods.variantPool);
+    // the retired coat variant: one draw, plus one on a hit, thrown away
+    retiredCoatDraw(this.rng);
     // ability: one draw
     const species = this.content.species(slot.species);
     const ability = species.abilities[this.rng.int(species.abilities.length)]!;
@@ -343,7 +342,6 @@ export class SpawnDirector {
         id: `${this.zone.id}:${this.counter}`,
         speciesId: slot.species,
         level,
-        variantKey,
         isAlpha,
         isShiny,
         shinyRoll,

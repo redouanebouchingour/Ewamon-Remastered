@@ -1,6 +1,6 @@
 /**
  * Dex research (migration 0025_dex_research): `dex_entries.counters` / `first_seen_zone` / `viewed_at` and the
- * `dex_rewards` table. markSeen is an upsert that counts every sighting, markCaught counts catches (variants, alphas),
+ * `dex_rewards` table. markSeen is an upsert that counts every sighting, markCaught counts catches (and alphas),
  * bumpCounter(s) only touch an existing entry, rewards are claimed once.
  */
 import { readFileSync } from 'node:fs';
@@ -31,15 +31,15 @@ describe('dex research in persist', () => {
     });
   });
 
-  it('markCaught counts catches, non-normal variants and alphas; an entry it creates counts one sighting', async () => {
+  it('markCaught counts catches and alphas; an entry it creates counts one sighting', async () => {
     await db.transaction(async (tx) => {
       const p = await mkPlayer(tx);
-      await progressRepo.markCaught(tx, p, 'mossling', 'normal', false, T0);
-      await progressRepo.markCaught(tx, p, 'mossling', 'dusk', true, at(1));
-      await progressRepo.markCaught(tx, p, 'mossling', 'dusk', false, at(2));
-      expect((await progressRepo.counters(tx, p, ['mossling', 'nobody']))).toEqual({ mossling: { seen: 1, caught: 3, variant: 2, alpha: 1 } });
+      await progressRepo.markCaught(tx, p, 'mossling', false, T0);
+      await progressRepo.markCaught(tx, p, 'mossling', true, at(1));
+      await progressRepo.markCaught(tx, p, 'mossling', false, at(2));
+      expect((await progressRepo.counters(tx, p, ['mossling', 'nobody']))).toEqual({ mossling: { seen: 1, caught: 3, alpha: 1 } });
       await progressRepo.markSeen(tx, p, 'mossling', at(3));
-      expect((await progressRepo.counters(tx, p, ['mossling']))['mossling']).toEqual({ seen: 2, caught: 3, variant: 2, alpha: 1 });
+      expect((await progressRepo.counters(tx, p, ['mossling']))['mossling']).toEqual({ seen: 2, caught: 3, alpha: 1 });
     });
   });
 
@@ -81,21 +81,16 @@ describe('dex research in persist', () => {
     });
   });
 
-  it('0025 backfills the counters and viewed_at of entries that existed before it', async () => {
-    const migration = readFileSync(new URL('../drizzle/0025_dex_research.sql', import.meta.url), 'utf8');
-    const update = migration.slice(migration.indexOf('UPDATE "dex_entries"'));
+  // (The 0025 counter backfill read the Dex `variants` column, which 0033 dropped, so it can no longer be replayed here.)
+  it('0033 strips the retired variant counter and keeps the rest', async () => {
+    const migration = readFileSync(new URL('../drizzle/0033_retire_variants.sql', import.meta.url), 'utf8');
+    const update = migration.slice(migration.indexOf('UPDATE "dex_entries"'), migration.indexOf('--> statement-breakpoint'));
     await db.transaction(async (tx) => {
       const p = await mkPlayer(tx);
-      await progressRepo.markSeen(tx, p, 'glimfin', T0);
-      await progressRepo.markCaught(tx, p, 'mossling', 'dusk', true, T0);
-      await progressRepo.markCaught(tx, p, 'mossling', 'ember', false, T0);
-      await tx.execute(sql`update dex_entries set counters = '{}'::jsonb, viewed_at = null where player_id = ${p}`);
+      await progressRepo.markCaught(tx, p, 'mossling', true, T0);
+      await tx.execute(sql`update dex_entries set counters = counters || '{"variant": 2}'::jsonb where player_id = ${p}`);
       await tx.execute(sql.raw(update.replace(/;\s*$/, ` WHERE "player_id" = '${p}';`)));
-      expect(await progressRepo.counters(tx, p, ['glimfin', 'mossling'])).toEqual({ glimfin: { seen: 1 }, mossling: { seen: 1, caught: 1, alpha: 1, variant: 2 } });
-      // and every old entry counts as viewed at its latest record (no "new" markers on an old collection)
-      const entries = (await progressRepo.dex(tx, p)).entries;
-      expect(entries['glimfin']!.viewedAt).toEqual(T0);
-      expect(entries['mossling']!.viewedAt).toEqual(T0);
+      expect(await progressRepo.counters(tx, p, ['mossling'])).toEqual({ mossling: { seen: 1, caught: 1, alpha: 1 } });
     });
   });
 });

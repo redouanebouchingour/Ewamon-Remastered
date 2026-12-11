@@ -3197,3 +3197,11 @@ open at the battler's hp; `BattleController.bandOf` and the bond cinematic read 
 Kelvyre's cut-in shows the form it took (`kelvyre_majin` or `kelvyre_tenjin` portrait). The Dex entry lists both forms
 with "Still one transformation a battle: its HP decides which." Band tutorial, buddy facts and the bondfx preview
 (`?kind=`) handle two kinds. The form sprites are stills (`spriteCatalog.test` `stillForms`).
+
+## The coat variants retired, shiny stays (2026-12-11)
+
+Removed: `CreatureSprite`'s `variantKey` prop and its four CSS tints, the Dex variant switcher row (the view switcher's
+second row is now "Look": Shiny, Alpha) and the tile dots, `Progression.dexVariants`, the market's variant filter and
+chips, the variant pills on the creature and listing details, the lead/spawn variant plumbing in the scene
+(`spriteCatalog.descriptor(speciesId, key, isAlpha?, isShiny?, spriteId?)`). `no-getimagedata.test` now checks plain,
+alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `variantKey: 'normal'` (core field).

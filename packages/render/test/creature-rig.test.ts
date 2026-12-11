@@ -151,7 +151,7 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     // no atlas bound: the card waits, the body does not
     const pool = new BillboardPool({ models: src });
     const frame = { atlas: 'a-001', rect: [0, 0, 1, 1], px: [0, 0, 8, 8], footV: 0.05, aspect: 1 } as const;
-    const d = { id: 'w:1', front: frame, back: frame, heightM: 1, types: ['Electric'], variant: 'normal', isAlpha: false, model: 'flowbot' } as unknown as SpriteDescriptor;
+    const d = { id: 'w:1', front: frame, back: frame, heightM: 1, types: ['Electric'], isAlpha: false, model: 'flowbot' } as unknown as SpriteDescriptor;
     const b = pool.acquire(d);
     pool.setModels(true);
     await new Promise((r) => setTimeout(r, 0));
@@ -181,7 +181,7 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     const camera = new PerspectiveCamera(40, 16 / 9, 0.1, 400);
     const at = new Vector3(140 + 6, 3, -90 - 4);
     for (const [k, landsLater] of [[1, false], [2, true]] as const) {
-      const d = { id: `b:${k}`, front: frame, back: frame, heightM: 1.4, types: ['Electric'], variant: 'normal', isAlpha: false, model: 'flowbot' } as unknown as SpriteDescriptor;
+      const d = { id: `b:${k}`, front: frame, back: frame, heightM: 1.4, types: ['Electric'], isAlpha: false, model: 'flowbot' } as unknown as SpriteDescriptor;
       const b = pool.acquire(d);
       if (landsLater) await new Promise((r) => setTimeout(r, 0));
       b.setPoseAxis(-1, 0.5);

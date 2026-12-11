@@ -75,7 +75,7 @@ async function mkPlayer(party: { species: string; level: number }[], items: Reco
 }
 
 function spawn(speciesId: string, level: number, id = `mire_route:${Math.floor(Math.random() * 1e9)}`): SpawnRecord {
-  return { id, speciesId, level, variantKey: 'normal', isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
+  return { id, speciesId, level, isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
 }
 
 function msgsOf(host: Recorder, pid: string): ServerMessage[] {

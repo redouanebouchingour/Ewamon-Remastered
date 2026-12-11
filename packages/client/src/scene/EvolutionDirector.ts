@@ -13,7 +13,6 @@
  * cancelled (a battle's `dress`) — the input, the HUD and the listeners are restored exactly.
  */
 import type { EvolutionHandle, EvolutionPhase, SpriteDescriptor } from '@ewa/render';
-import type { VariantKey } from '@ewa/core';
 import type { EvolutionCallbacks, EvolutionRequest } from '../app/evolution';
 import { sideFor } from './creatureTextures';
 import type { LeaseSprites } from './creatureTextures';
@@ -35,7 +34,7 @@ export interface EvolutionDirectorDeps {
     /** the running sequence's creature feet (render's `Stage.evolution`) */
     readonly evolution: { readonly feet: { readonly x: number; readonly z: number } } | null;
   };
-  readonly descriptor: (speciesId: string, key: string, variant: VariantKey, isAlpha: boolean) => SpriteDescriptor | null;
+  readonly descriptor: (speciesId: string, key: string, isAlpha: boolean) => SpriteDescriptor | null;
   /** the textures of the side both forms show (the front), held while the sequence plays */
   readonly leaseSprites: LeaseSprites;
   /** a zone is loaded and no battle runs */
@@ -77,8 +76,8 @@ export class EvolutionDirector {
   play(req: EvolutionRequest, cb: EvolutionCallbacks): Promise<void> | null {
     const d = this.d;
     if (!d.canPlay()) return null;
-    const from = d.descriptor(req.fromSpecies, `evolve:${req.creatureId}:from`, req.variantKey, req.isAlpha);
-    const to = d.descriptor(req.toSpecies, `evolve:${req.creatureId}:to`, req.variantKey, req.isAlpha);
+    const from = d.descriptor(req.fromSpecies, `evolve:${req.creatureId}:from`, req.isAlpha);
+    const to = d.descriptor(req.toSpecies, `evolve:${req.creatureId}:to`, req.isAlpha);
     if (from === null || to === null) return null;
     // both forms' atlases are asked for before the sequence starts (render waits for the binds before the swap)
     const leases = [d.leaseSprites(req.fromSpecies, sideFor('evolution')), d.leaseSprites(req.toSpecies, sideFor('evolution'))];

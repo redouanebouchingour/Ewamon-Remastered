@@ -17,7 +17,6 @@ export const listings = pgTable(
     /** denormalised for search */
     speciesId: varchar('species_id', { length: 32 }).notNull(),
     level: smallint('level').notNull(),
-    variantKey: varchar('variant_key', { length: 8 }).notNull(),
     isAlpha: boolean('is_alpha').notNull(),
     /** Phase D4 (migration 0003); denormalised for the shiny filter */
     isShiny: boolean('is_shiny').notNull().default(false),

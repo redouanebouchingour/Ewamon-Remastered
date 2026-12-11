@@ -3,7 +3,7 @@
  * Pure, except `withResearch`, which reads the counters around a write in the caller's transaction to report level-ups.
  *
  * The counters are written next to the dex writes that already exist: `markSeen` counts a sighting (plus `seenNight`
- * at night and `seenWater` on water), `markCaught` a catch (plus `variant` and `alpha`), and `bumpCounters` the rest:
+ * at night and `seenWater` on water), `markCaught` a catch (plus `alpha`), and `bumpCounters` the rest:
  * a foe knocked out (`defeated`), a battle form seen on either side (`form:<id>`), a signature move used on either side
  * (`signature`), an honor-split creature reaching High / Low Honor (`honorHigh` / `honorLow`), an evolution (`evolved`
  * on the species it left, `evolvedInto` on the one it became).

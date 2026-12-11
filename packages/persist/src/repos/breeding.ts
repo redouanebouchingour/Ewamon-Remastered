@@ -3,7 +3,6 @@ import type { Tx } from '../db';
 import { fail } from '../errors';
 import { creatureInstances, daycare, eggs } from '../schema/index';
 import type { EggParent, EggRow } from '../schema/index';
-import type { VariantKey } from '../types';
 import { rowToRecord } from './creatureMap';
 import type { CreatureRecord } from './creatureMap';
 
@@ -17,7 +16,6 @@ export interface Egg {
   readonly stepsTotal: number;
   readonly stepsWalked: number;
   readonly honor: number;
-  readonly variantKey: VariantKey;
   readonly ability: string;
   readonly moves: readonly string[];
   readonly isShiny: boolean;
@@ -38,7 +36,6 @@ function toEgg(r: EggRow): Egg {
     stepsTotal: r.stepsTotal,
     stepsWalked: r.stepsWalked,
     honor: r.honor,
-    variantKey: r.variantKey as VariantKey,
     ability: r.ability,
     moves: r.moves,
     isShiny: r.isShiny,

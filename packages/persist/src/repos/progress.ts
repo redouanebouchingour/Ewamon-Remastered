@@ -3,14 +3,13 @@ import type { SQL } from 'drizzle-orm';
 import type { Tx } from '../db';
 import { badges, dexEntries, dexRewards, players, questProgress, storyFlags } from '../schema/index';
 import type { PlayerRow } from '../schema/index';
-import type { BadgeId, VariantKey } from '../types';
+import type { BadgeId } from '../types';
 import { escapeLike } from '../util';
 import { auditRepo } from './audit';
 
 export interface DexSummary {
   readonly seen: string[];
   readonly caught: string[];
-  readonly variants: Record<string, VariantKey[]>;
   readonly alpha: string[];
   /** Phase D4: species of which the player caught a shiny */
   readonly shiny: string[];
@@ -114,10 +113,9 @@ export const progressRepo = {
   // ---- dex -----------------------------------------------------------------------------------
   async dex(tx: Tx, playerId: string): Promise<DexSummary> {
     const rows = await tx.select().from(dexEntries).where(eq(dexEntries.playerId, playerId)).orderBy(asc(dexEntries.speciesId));
-    const out: { seen: string[]; caught: string[]; variants: Record<string, VariantKey[]>; alpha: string[]; shiny: string[]; entries: Record<string, DexEntryState> } = {
+    const out: { seen: string[]; caught: string[]; alpha: string[]; shiny: string[]; entries: Record<string, DexEntryState> } = {
       seen: [],
       caught: [],
-      variants: {},
       alpha: [],
       shiny: [],
       entries: {},
@@ -125,7 +123,6 @@ export const progressRepo = {
     for (const r of rows) {
       out.seen.push(r.speciesId);
       if (r.caughtAt !== null) out.caught.push(r.speciesId);
-      if (r.variants.length > 0) out.variants[r.speciesId] = [...r.variants];
       if (r.alphaSeen) out.alpha.push(r.speciesId);
       if (r.shinyCaught) out.shiny.push(r.speciesId);
       out.entries[r.speciesId] = { seenAt: r.seenAt, caughtAt: r.caughtAt, counters: { ...r.counters }, firstSeenZone: r.firstSeenZone, viewedAt: r.viewedAt };
@@ -173,25 +170,24 @@ export const progressRepo = {
   },
 
   /**
-   * Records a catch; appends the variant when new; flags alpha (and shiny, Phase D4). Dex research: counts the catch
-   * (`counters.caught`, plus `variant` for a non-normal variant and `alpha` for an alpha); an entry created here also
+   * Records a catch; flags alpha (and shiny, Phase D4). Dex research: counts the catch (`counters.caught`, plus
+   * `alpha` for an alpha); an entry created here also
    * counts as seen once. Returns whether the species was new to the caught list.
    */
-  async markCaught(tx: Tx, playerId: string, speciesId: string, variant: VariantKey, isAlpha: boolean, now: Date, isShiny = false): Promise<{ newSpecies: boolean }> {
-    const bumps = cleanBumps({ caught: 1, ...(variant !== 'normal' ? { variant: 1 } : {}), ...(isAlpha ? { alpha: 1 } : {}) });
+  async markCaught(tx: Tx, playerId: string, speciesId: string, isAlpha: boolean, now: Date, isShiny = false): Promise<{ newSpecies: boolean }> {
+    const bumps = cleanBumps({ caught: 1, ...(isAlpha ? { alpha: 1 } : {}) });
     const [existing] = await tx
       .select()
       .from(dexEntries)
       .where(and(eq(dexEntries.playerId, playerId), eq(dexEntries.speciesId, speciesId)))
       .for('update');
     if (!existing) {
-      await tx.insert(dexEntries).values({ playerId, speciesId, seenAt: now, caughtAt: now, variants: [variant], alphaSeen: isAlpha, shinyCaught: isShiny, counters: addCounters({ seen: 1 }, bumps) });
+      await tx.insert(dexEntries).values({ playerId, speciesId, seenAt: now, caughtAt: now, alphaSeen: isAlpha, shinyCaught: isShiny, counters: addCounters({ seen: 1 }, bumps) });
       return { newSpecies: true };
     }
-    const variants = existing.variants.includes(variant) ? existing.variants : [...existing.variants, variant];
     await tx
       .update(dexEntries)
-      .set({ caughtAt: existing.caughtAt ?? now, variants, alphaSeen: existing.alphaSeen || isAlpha, shinyCaught: existing.shinyCaught || isShiny, counters: addCounters(existing.counters, bumps) })
+      .set({ caughtAt: existing.caughtAt ?? now, alphaSeen: existing.alphaSeen || isAlpha, shinyCaught: existing.shinyCaught || isShiny, counters: addCounters(existing.counters, bumps) })
       .where(and(eq(dexEntries.playerId, playerId), eq(dexEntries.speciesId, speciesId)));
     return { newSpecies: existing.caughtAt === null };
   },

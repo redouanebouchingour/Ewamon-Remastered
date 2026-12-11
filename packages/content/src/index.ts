@@ -86,11 +86,9 @@ export type {
   TrainerDef,
   ValidationResult,
   ValidationStats,
-  VariantPalette,
-  VariantPalettes,
+  ShinyPalette,
   WarpDef,
   Weekday,
-  WeekdayVariant,
   ZoneDef,
   ZoneId,
   ZoneKind,
@@ -131,8 +129,8 @@ export {
   ENCOUNTER_TABLES,
   ROUTE_TUNING,
   STORY_TUNING,
+  RETIRED_COAT_DRAW_CHANCE,
   TOWN_SPAWN_TUNING,
-  VARIANT_CHANCE,
 } from './data/encounters';
 export { BATTLE_PASS_MYTHICALS, LEGENDARY_IDS, LEGENDARY_STATICS, MYTHICAL_IDS } from './data/statics';
 export { BADGERMOLE_GEM, RELICS, SKY_BISON_WHISTLE, SPIRIT_KOI_SCALE, SPIRIT_WATER_VIAL, SUN_DRAGON_EMBER } from './data/relics';
@@ -157,7 +155,7 @@ export { ACHIEVEMENTS, ACHIEVEMENT_IDS, isAchievement } from './data/achievement
 /** Phase D5: the story quests (QUESTS without the achievements). */
 export const STORY_QUESTS: readonly QuestDef[] = QUESTS.filter((q) => q.kind !== 'achievement');
 export { STORY } from './data/story';
-export { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS, VARIANT_PALETTES, WEEKDAY_VARIANT } from './data/liveops';
+export { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS } from './data/liveops';
 export { SHINY_FALLBACK, SHINY_TUNING, shinyPaletteOf } from './data/shiny';
 export { SHINY_DERIVED } from './data/shinyDerived';
 export { BATTLE_PASS } from './data/battlePass';
@@ -641,7 +639,6 @@ export {
   eggMoves,
   eggSpecies,
   eggSteps,
-  eggVariant,
   hatchMoves,
   isBandbornPair,
 } from './data/daycare';

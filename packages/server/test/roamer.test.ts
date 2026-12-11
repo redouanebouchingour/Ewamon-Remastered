@@ -83,7 +83,7 @@ describe('the roaming legendary', () => {
     const c = new BattleCoordinator(createRng('roamer'), { repos: s.repos, content, clock: s.time.clock, log: silentLogger(), zone: zone('mire_route'), host, metrics: createRoomMetrics('r', 'mire_route', 0) });
     const catchOne = async (accId: string): Promise<boolean> => {
       // a weak stand-in marked as a roamer encounter (any species: the record keeps what was caught)
-      const spawn: SpawnRecord = { id: `mire_route:roamer:${season}:1`, speciesId: 'mossling', level: 2, variantKey: 'normal', isAlpha: false, ability: content.species('mossling').abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
+      const spawn: SpawnRecord = { id: `mire_route:roamer:${season}:1`, speciesId: 'mossling', level: 2, isAlpha: false, ability: content.species('mossling').abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
       await s.repos.db.transaction((tx) => s.repos.inventory.add(tx, accId, 'aether_orb', 30));
       const res = await c.startWild({ playerId: accId, sessionId: 's' }, spawn, { x: 0, z: 0 });
       if (!res.ok) throw new Error(res.detail);

@@ -13,8 +13,12 @@ import type { EncounterSlot, EncounterTable, EncounterTier, Medium, SpawnTuning,
 
 /** per spawn roll, independent of tier weights */
 export const ALPHA_CHANCE = 0.02;
-/** per spawn roll; palette uniform over the 4 non-normal keys */
-export const VARIANT_CHANCE = 0.03;
+/**
+ * The retired coat-variant roll (variants left the game 2026-12-11). The spawn director still draws it (and one more
+ * number on a hit) and throws the result away, so the seeded spawn stream, the shiny pins and the recorded walks stay
+ * unchanged. It gives nothing.
+ */
+export const RETIRED_COAT_DRAW_CHANCE = 0.03;
 
 // 2026-10-08: denser wild spawns (were 14 / 4 / 6 alive, 8–20 s / 12–30 s, 180 s). A zone's steady population is
 // about lifetime / mean respawn delay, so the delays shrink with the targets or despawns would cap it below them.

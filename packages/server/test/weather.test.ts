@@ -69,7 +69,7 @@ describe('ZoneRoom weather', () => {
     return matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
   }
   function spawnRecord(speciesId: string): SpawnRecord {
-    return { id: `test:${Math.floor(Math.random() * 1e9)}`, speciesId, level: 3, variantKey: 'normal', isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 6, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
+    return { id: `test:${Math.floor(Math.random() * 1e9)}`, speciesId, level: 3, isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 6, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
   }
 
   it('a wild battle in the open starts under the zone weather (ambient, turns 0)', async () => {

@@ -262,7 +262,7 @@ export function DreamGathering({ view }: { readonly view: DreamStateView }) {
                 disabled={ready || (!on && picks.length >= DREAMRIFT_PICKS)}
                 onClick={() => toggle(c.id)}
               >
-                <CreatureSprite speciesId={c.speciesId} variantKey={c.variantKey} shiny={c.isShiny === true} size="sm" />
+                <CreatureSprite speciesId={c.speciesId} shiny={c.isShiny === true} size="sm" />
                 <span className={s.pickName}>{c.nickname ?? speciesName(c.speciesId)}</span>
                 <span className={s.pickLevel}>Lv {c.level}</span>
                 {on && <span className={s.pickMark}>{picks.indexOf(c.id) + 1}</span>}

@@ -1856,3 +1856,14 @@ Found, not fixed:
   (protocol change) would drop it for remotes.
 - **Stalls over ~300 ms** still refuse inputs: the inputs that queued behind the stall can be processed before the late
   run refills the budget (and the refill caps at 250 ms). A refill at input time from the elapsed clock would remove it.
+
+## The coat variants retired, shiny stays (2026-12-11)
+
+The spawn director rolls no coat variant, but `retiredCoatDraw(rng)` still takes its draws (one, plus one on a hit
+under `RETIRED_COAT_DRAW_CHANCE`) and throws them away, so the seeded streams match. Checked before the re-pin: the
+director at HEAD and the new one, side by side, gave identical streams for mire_route, ash_route and tide_route and with
+the old Monday pool. `shiny.test`'s pinned hash changed only because its line format lost the variant column (re-pinned to
+`a4a5308`). The event and featured-species variant bonuses are gone, so an event day's stream differs from before (no
+fixture pins one). `LiveOpsMods` is `{ alphaBonus, swarmSpecies, swarmWeightBoost, featuredSpecies? }`; the live-ops
+summary has no `weekdayVariant`. Creatures, eggs and nemeses are always plain; every `markCaught` caller lost the variant
+argument; the market and dex routes lost the variant filter and map.

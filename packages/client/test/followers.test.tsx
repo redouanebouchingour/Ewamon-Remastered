@@ -246,7 +246,7 @@ describe('FollowerViews', () => {
     expect(followerSprite('ravatar', 0)).toBe('ravatar');
     expect(followerSprite('flampling', 3)).toBe('flampling');
     // the HUD party strip draws the worn form's thumb too
-    const strip = partyStrip([{ speciesId: 'ravatar', heldItem: 'sun_dragon_ember', variantKey: 'normal', hp: 10, status: [] }, { speciesId: 'ravatar', heldItem: null, variantKey: 'normal', hp: 10, status: [] }], () => 10);
+    const strip = partyStrip([{ speciesId: 'ravatar', heldItem: 'sun_dragon_ember', hp: 10, status: [] }, { speciesId: 'ravatar', heldItem: null, hp: 10, status: [] }], () => 10);
     expect(strip.map((p) => p.speciesId)).toEqual(['ravatar_fire', 'ravatar']);
     h.views.setLead('me', 'ravatar', encodeLeadFlags({ form: fire }));
     expect(h.views.modeOf('me')).toBe('atlas');
@@ -470,7 +470,7 @@ describe('FieldPowerSystem', () => {
 describe('the chip, the party line, the key', () => {
   it('the chip shows the lead and a line per power, the sense key on a paper chip', () => {
     useFieldPowerStore.getState().setChip({
-      lead: { speciesId: 'zaptus', name: 'Zaptus', types: ['Psychic'], variantKey: 'normal', form: null },
+      lead: { speciesId: 'zaptus', name: 'Zaptus', types: ['Psychic'], form: null },
       enabled: true,
       hints: [{ power: 'sense', text: 'Sense the ghost trainers walking here', here: true, key: 'F' }],
     });

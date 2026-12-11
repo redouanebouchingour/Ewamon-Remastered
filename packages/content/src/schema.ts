@@ -24,7 +24,6 @@ import type {
   StatusId,
   TypeChart,
   TypeName,
-  VariantKey,
   WeatherKind,
 } from '@ewa/core';
 import type {
@@ -52,9 +51,7 @@ import type {
   StaticGate,
   StoryBeat,
   TrainerDef,
-  VariantPalettes,
   WarpDef,
-  WeekdayVariant,
   ZoneDef,
   ZoneId,
 } from './types';
@@ -704,7 +701,6 @@ export const SeasonalEventSchema: z.ZodType<SeasonalEvent> = z.object({
   startsAt: IsoUtc,
   endsAt: IsoUtc,
   alphaBonus: z.number().min(0).max(1),
-  variantBonus: z.number().min(0).max(1),
   featuredZones: z.array(ZoneIdSchema).min(1),
   featuredSpecies: z.array(SnakeId).min(1),
 });
@@ -728,30 +724,6 @@ export const RaidHotspotSchema: z.ZodType<RaidHotspot> = z.object({
   }),
   minBadges: Int.min(0).max(8),
   window: z.object({ utcHour: Int.min(0).max(23), minutes: Int.min(1).max(1440) }),
-});
-
-const VariantKeySchema: z.ZodType<VariantKey> = z.enum(['normal', 'dawn', 'dusk', 'verdant', 'ember']);
-const VariantOrNull = z.union([VariantKeySchema, z.null()]);
-
-export const WeekdayVariantSchema: z.ZodType<WeekdayVariant> = z.object({
-  0: VariantOrNull,
-  1: VariantOrNull,
-  2: VariantOrNull,
-  3: VariantOrNull,
-  4: VariantOrNull,
-  5: VariantOrNull,
-  6: VariantOrNull,
-});
-
-// ─── §3.7 Palettes ───────────────────────────────────────────────────────────
-
-const PaletteTriple = z.object({ hue: z.number(), saturation: z.number(), lightness: z.number() });
-export const VariantPalettesSchema: z.ZodType<VariantPalettes> = z.object({
-  normal: z.union([PaletteTriple, z.null()]),
-  dawn: z.union([PaletteTriple, z.null()]),
-  dusk: z.union([PaletteTriple, z.null()]),
-  verdant: z.union([PaletteTriple, z.null()]),
-  ember: z.union([PaletteTriple, z.null()]),
 });
 
 // ─── §3.9 Battle Pass ────────────────────────────────────────────────────────

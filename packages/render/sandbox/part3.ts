@@ -22,7 +22,7 @@
  */
 import { Group, Vector3 } from 'three/webgpu';
 import { SPECIES } from '@ewa/content';   // sandbox only (vite alias); the render package never imports content
-import { ARENA_BACKDROP, part3Of, rendererInternals, type Terrain, type AnimAtlasSet, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VariantKey, type VfxId } from '../src/index.js';
+import { ARENA_BACKDROP, part3Of, rendererInternals, type Terrain, type AnimAtlasSet, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
 
 interface ManifestMap { readonly url: string; readonly mips: readonly string[] }
 interface ManifestAtlas { readonly id: string; readonly species: readonly string[]; readonly size: 2048; readonly albedo: ManifestMap; readonly normal: ManifestMap; readonly emissive: ManifestMap; readonly normalScale: 0.5 | 1 }
@@ -77,14 +77,14 @@ function heightOf(key: string): number {
   return 1.2;
 }
 
-function descriptor(man: Manifest, species: string, key: string, variant: VariantKey = 'normal', isAlpha = false, aura?: AuraKind): SpriteDescriptor {
+function descriptor(man: Manifest, species: string, key: string, isAlpha = false, aura?: AuraKind): SpriteDescriptor {
   const sp = man.sprites[species]!;
   // the client adapter's mapping (spriteCatalog.ts): frames → rects, delays → delaysMs
   const f = (r: ManifestRect, a: ManifestAnimSide | undefined) => ({
     atlas: r.atlas, rect: r.uv, px: r.px, footV: r.footV, aspect: r.aspect, ...(r.bodyV !== undefined ? { bodyV: r.bodyV } : {}),
     ...(a && ANIM_ON ? { anim: { atlas: a.atlas, rects: a.frames, delaysMs: a.delays, staticFrame: a.staticFrame } } : {}),
   });
-  return { id: key, front: f(sp.front, sp.anim?.front), back: f(sp.back, sp.anim?.back), heightM: heightOf(species), types: typesOf(species), variant, isAlpha, ...(aura ? { aura } : {}), ...(species === 'astaroth' ? { backFullHeight: true } : {}), model: species };   // backFullHeight: the client's BACK_FULL_HEIGHT
+  return { id: key, front: f(sp.front, sp.anim?.front), back: f(sp.back, sp.anim?.back), heightM: heightOf(species), types: typesOf(species), isAlpha, ...(aura ? { aura } : {}), ...(species === 'astaroth' ? { backFullHeight: true } : {}), model: species };   // backFullHeight: the client's BACK_FULL_HEIGHT
 }
 
 export async function startPart3Demo(r: Renderer, mode: string, api: Record<string, unknown>): Promise<void> {
@@ -151,8 +151,8 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
   };
   p.hud.set({
     zoneName: mode === 'battle' || mode === 'arena' ? null : 'Mire Route', timeOfDay: 0.42, questHint: 'Find the Fenkeeper by the old lantern',
-    party: species.slice(0, 6).map((s, i) => ({ speciesId: s, variantKey: (i === 2 ? 'dusk' : 'normal') as VariantKey, hpFrac: 1 - i * 0.15, status: i === 3 ? 'psn' : null, fainted: i === 5 })),
-    chat: [{ name: 'Isla', text: 'anyone seen a dusk mossling?', at: 1 }, { name: 'Rowan', text: 'by the pond, just now', at: 2 }],
+    party: species.slice(0, 6).map((s, i) => ({ speciesId: s, hpFrac: 1 - i * 0.15, status: i === 3 ? 'psn' : null, fainted: i === 5 })),
+    chat: [{ name: 'Isla', text: 'anyone seen a shiny mossling?', at: 1 }, { name: 'Rowan', text: 'by the pond, just now', at: 2 }],
     nameplates: walkers.map((_, i) => ({ id: `walker${i}`, name: ['Rowan', 'Isla', 'Tamsin'][i]!, guildTag: i === 1 ? '[MIRE]' : '', inBattle: false })),
     prompt: mode === 'lineup' ? { key: 'E', verb: 'Talk to', target: 'Fenkeeper' } : null,
   });
@@ -162,10 +162,9 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     const group = new Group();
     group.name = 'sandbox:lineup';
     r.scene.add(group);
-    const variants: VariantKey[] = ['normal', 'normal', 'dawn', 'normal', 'dusk', 'normal', 'verdant', 'normal', 'ember', 'normal'];
     const cards: CreatureBillboard[] = [];
     species.slice(0, 10).forEach((s, i) => {
-      const bb = p.sprites.acquire(descriptor(man, s, `lineup:${s}`, variants[i]!, i === 5));
+      const bb = p.sprites.acquire(descriptor(man, s, `lineup:${s}`, i === 5));
       const x = focus.x - 6.75 + i * 1.5; const z = focus.z + (i % 2) * 0.6;
       bb.setPosition(x, 0, z);
       bb.setSharp(i === 4);
@@ -435,10 +434,10 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     const me = { side: 0 as const, slot: 0 }; const them = { side: 1 as const, slot: 0 };
     // battle-form auras: `&mineAura=majin|tenjin&foeAura=…`; `aura(0 | 1, kind | null)` switches one live
     const auraOf = (k: string | null): AuraKind | undefined => (k === 'majin' || k === 'tenjin' || k === 'majin_gold' ? k : undefined);
-    p.stage.setBattler(me, descriptor(man, mine, 'battler:mine', 'normal', false, auraOf(q.get('mineAura'))));
-    p.stage.setBattler(them, descriptor(man, foe, 'battler:foe', 'normal', false, auraOf(q.get('foeAura'))));
+    p.stage.setBattler(me, descriptor(man, mine, 'battler:mine', false, auraOf(q.get('mineAura'))));
+    p.stage.setBattler(them, descriptor(man, foe, 'battler:foe', false, auraOf(q.get('foeAura'))));
     out.aura = (side: 0 | 1, kind: AuraKind | null): void => {
-      p.stage.setBattler(side === 0 ? me : them, descriptor(man, side === 0 ? mine : foe, side === 0 ? 'battler:mine' : 'battler:foe', 'normal', false, kind ?? undefined));
+      p.stage.setBattler(side === 0 ? me : them, descriptor(man, side === 0 ? mine : foe, side === 0 ? 'battler:mine' : 'battler:foe', false, kind ?? undefined));
     };
     p.stage.setPose(me, 'enter', 450); p.stage.setPose(them, 'enter', 450);
     let hpMe = 58; let hpThem = 64; const maxMe = 58; const maxThem = 64;

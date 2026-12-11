@@ -118,7 +118,7 @@ describe.skipIf(!existsSync(REAL))('sprite catalog on the shipped manifest', () 
     expect(forms.length).toBeGreaterThanOrEqual(2);
     for (const id of forms) {
       const sp = id.slice(0, -'_rage'.length);
-      expect(cat.descriptor(sp, `t:${sp}`, 'normal', false, false, id)?.aura, id).toBe('majin');
+      expect(cat.descriptor(sp, `t:${sp}`, false, false, id)?.aura, id).toBe('majin');
       expect(cat.descriptor(sp, `t:${sp}`)?.aura, sp).toBeUndefined();
     }
   });
@@ -181,7 +181,7 @@ describe('sprite catalog: true heights', () => {
     expect(d.heightM).toBe(hyoryu.heightM);
     expect(d.front.bodyV).toBe(0.7);
     expect(d.back.bodyV).toBeUndefined();                             // an older manifest's side: the renderer's 0.86
-    expect(cat.descriptor('hyoryu', 'y', 'normal', false, false, 'hyoryu_majin')!.heightM).toBe(hyoryu.battleForm!.heightM);
+    expect(cat.descriptor('hyoryu', 'y', false, false, 'hyoryu_majin')!.heightM).toBe(hyoryu.battleForm!.heightM);
     expect(cat.descriptor('stray', 'z')!.heightM).toBeCloseTo(1.376, 9);   // no species: the legacy sizeScale's body
     expect(d.backFullHeight).toBeUndefined();
   });

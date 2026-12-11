@@ -152,7 +152,7 @@ export async function startGallery(r: Renderer, api: Record<string, unknown>): P
       id: `gallery:${s.id}`,
       front: { atlas: man.sprites[s.id]!.front.atlas, rect: man.sprites[s.id]!.front.uv, px: man.sprites[s.id]!.front.px, footV: man.sprites[s.id]!.front.footV, aspect: man.sprites[s.id]!.front.aspect },
       back: { atlas: man.sprites[s.id]!.back.atlas, rect: man.sprites[s.id]!.back.uv, px: man.sprites[s.id]!.back.px, footV: man.sprites[s.id]!.back.footV, aspect: man.sprites[s.id]!.back.aspect },
-      heightM: s.h, types: typesOf(s.id), variant: 'normal', isAlpha: false, model: s.id,
+      heightM: s.h, types: typesOf(s.id), isAlpha: false, model: s.id,
     };
     const bb = p.sprites.acquire(d);
     bb.setFacing('front');

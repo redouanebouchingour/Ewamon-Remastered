@@ -743,7 +743,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     const rec = rollWild(this.table, 'land', this.wildRng, this.deps.content, this.state.timeOfDay, { x: ps.x, z: ps.z }, id, this.now());
     if (rec === null) return;
     ud.encounterGraceM = ENCOUNTER_GRACE_M;
-    const creature = withSyntheticId(newCreature(this.deps.content, rec.speciesId, rec.level, { ability: rec.ability, variantKey: rec.variantKey, isAlpha: rec.isAlpha }), `wild:${id}`);
+    const creature = withSyntheticId(newCreature(this.deps.content, rec.speciesId, rec.level, { ability: rec.ability, isAlpha: rec.isAlpha }), `wild:${id}`);
     this.startBattle(client, { kind: 'grass', creature });
   }
 

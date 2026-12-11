@@ -10,7 +10,7 @@
  * applyProgressionDelta, chat per message, prompt when the nearest target changes, nameplates every 500 ms, battle
  * from the TimelinePlayer, dev at 1 Hz. React-free; `flush` is allocation-free.
  */
-import type { HudModel, VariantKey } from '@ewa/render';
+import type { HudModel } from '@ewa/render';
 import { wornForm } from '../data/content';
 
 export type HudField = keyof HudModel;
@@ -162,14 +162,14 @@ const HIDDEN: Readonly<Record<HudField, unknown>> = {
  * opens (`wornForm`): the strip's id is the thumb it draws, `<species>_<form>`.
  */
 export function partyStrip(
-  party: readonly { readonly speciesId: string; readonly heldItem?: string | null; readonly variantKey: VariantKey; readonly hp: number; readonly status: readonly string[] }[],
+  party: readonly { readonly speciesId: string; readonly heldItem?: string | null; readonly hp: number; readonly status: readonly string[] }[],
   maxHpOf: (i: number) => number,
 ): HudParty {
   return party.slice(0, 6).map((c, i) => {
     const max = Math.max(1, maxHpOf(i));
     const major = c.status.find((s) => s !== 'confuse') ?? null;
     const form = c.heldItem === undefined ? null : wornForm({ speciesId: c.speciesId, heldItem: c.heldItem });
-    return { speciesId: form === null ? c.speciesId : `${c.speciesId}_${form.id}`, variantKey: c.variantKey, hpFrac: Math.max(0, Math.min(1, c.hp / max)), status: major === null ? null : STATUS_GLYPH[major] ?? null, fainted: c.hp <= 0 };
+    return { speciesId: form === null ? c.speciesId : `${c.speciesId}_${form.id}`, hpFrac: Math.max(0, Math.min(1, c.hp / max)), status: major === null ? null : STATUS_GLYPH[major] ?? null, fainted: c.hp <= 0 };
   });
 }
 

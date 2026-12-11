@@ -434,8 +434,8 @@ describe('creature textures: the world views lease the side they show and releas
     };
     const common = { parent, acquire: () => fakeBillboard(), leaseSprites, height: () => 0, targets: new InteractionTargets(() => undefined), interactKey: () => 'E' };
     const spawns = new SpawnViews({ ...common, descriptor: (sp, key) => ({ id: key } as never) });
-    spawns.add({ id: 'w1', speciesId: 'legA', level: 5, x: 0, z: 0, variantKey: 'normal', isAlpha: false, engagedBy: '' });
-    spawns.update({ id: 'w1', speciesId: 'legA', level: 5, x: 1, z: 0, variantKey: 'normal', isAlpha: false, engagedBy: '' });
+    spawns.add({ id: 'w1', speciesId: 'legA', level: 5, x: 0, z: 0, isAlpha: false, engagedBy: '' });
+    spawns.update({ id: 'w1', speciesId: 'legA', level: 5, x: 1, z: 0, isAlpha: false, engagedBy: '' });
     expect(leases).toEqual([{ sp: 'legA', side: 'front', released: false }]);
     spawns.remove('w1');
     expect(leases[0]!.released).toBe(true);

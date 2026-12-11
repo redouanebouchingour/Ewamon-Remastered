@@ -1,10 +1,11 @@
 /**
- * §50.4.7 `no-getimagedata.test.ts` (legacy-render-audit Q28): creature variants are four per-object shader values,
+ * §50.4.7 `no-getimagedata.test.ts` (legacy-render-audit Q28): a creature's look (plain, alpha, shiny) is four per-object shader values,
  * never re-baked pixels. A static scan of `packages/client/src` and `packages/render/src` (code only — comments may
  * name the APIs) finds no `getImageData` at all, and no `putImageData` / `createImageData` / 2D-canvas pixel buffer
  * outside the allow-list below; no sprite / atlas module touches a 2D context or indexes RGBA bytes. Then, at runtime,
- * the billboard pool writes exactly the 4 variant values (`hueShift`, `satMul`, `lightMul`, `alphaGlow`) as per-object
- * scalars on one shared material per atlas — a variant never creates a material or a texture.
+ * the billboard pool writes exactly the 4 palette values (`hueShift`, `satMul`, `lightMul`, `alphaGlow`) as per-object
+ * scalars on one shared material per atlas: a shiny or alpha never creates a material or a texture. (The coat variants
+ * this once covered were retired on 2026-12-11; shiny is the one recoloured look left.)
  *
  * Exempt by location: the capture harness scripts (`packages/client/scripts/harness/*`, Node-side PNG decoding) and the
  * Playwright specs, which read pixels back on purpose; neither is under `src/`.
@@ -13,8 +14,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { BillboardPool, VARIANT_KEYS, VARIANT_UNIFORMS } from '@ewa/render';
-import type { SpriteDescriptor } from '@ewa/render';
+import { BillboardPool, spritePaletteFor } from '@ewa/render';
+import type { ShinyPalette, SpriteDescriptor } from '@ewa/render';
 
 const ROOTS = {
   client: fileURLToPath(new URL('../src', import.meta.url)),
@@ -94,7 +95,7 @@ describe('no CPU pixel work on sprites (Q28)', () => {
   });
 });
 
-// ---- the 4 variant values are per-object scalars on one material ------------------------------------------------
+// ---- the 4 palette values are per-object scalars on one material ------------------------------------------------
 
 type PoolOptions = NonNullable<ConstructorParameters<typeof BillboardPool>[0]>;
 
@@ -116,30 +117,34 @@ function atlasSet(id: string): Parameters<BillboardPool['bindAtlas']>[0] {
 
 function desc(id: string, over: Partial<SpriteDescriptor> = {}): SpriteDescriptor {
   const f = (x: number) => ({ atlas: 'a-001', rect: [x, 0.5, x + 0.5, 1] as const, px: [x * 2048, 0, 1024, 1024] as const, footV: 0.08, aspect: 1 });
-  return { id, front: f(0.5), back: f(0), heightM: 1.376, types: ['Grass'], variant: 'normal', isAlpha: false, ...over } as SpriteDescriptor;
+  return { id, front: f(0.5), back: f(0), heightM: 1.376, types: ['Grass'], isAlpha: false, ...over } as SpriteDescriptor;
 }
 
-describe('billboard variant values (Q28)', () => {
-  it('every variant is the same material; the 4 palette values live on the quad as per-object scalars', async () => {
+const SHINY: ShinyPalette = { hue: 140, saturation: 1.2, lightness: 0.9 };
+const expected = (isAlpha: boolean, isShiny: boolean) =>
+  spritePaletteFor(isAlpha, { hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 0, scale: 1 }, isShiny, SHINY);
+
+describe('billboard palette values (Q28)', () => {
+  it('plain, alpha and shiny share one material; the 4 palette values live on the quad as per-object scalars', async () => {
     const pool = new BillboardPool({ decoder: fakeDecoder() });
     await pool.bindAtlas(atlasSet('a-001'));
     const materials = new Set<string>();
     const textures = new Set<unknown>();
-    for (const variant of VARIANT_KEYS) {
+    for (const isShiny of [false, true]) {
       for (const isAlpha of [false, true]) {
-        const bb = pool.acquire(desc(`${variant}-${isAlpha}`, { variant, isAlpha }));
+        const bb = pool.acquire(desc(`${isShiny}-${isAlpha}`, { isAlpha, isShiny, shinyPalette: SHINY }));
         const quad = bb.object.children[0] as unknown as { material: { uuid: string; map?: unknown }; userData: Record<string, unknown> };
         materials.add(quad.material.uuid);
         textures.add(quad.material.map);
         const ud = quad.userData;
-        for (const k of ['hueShift', 'satMul', 'lightMul', 'alphaGlow'] as const) expect(typeof ud[k], `${variant} ${k}`).toBe('number');
-        expect(ud['hueShift']).toBeCloseTo(VARIANT_UNIFORMS[variant].hueShift, 9);
-        expect(ud['satMul']).toBeCloseTo(VARIANT_UNIFORMS[variant].satMul, 9);
-        expect(ud['lightMul']).toBeCloseTo(VARIANT_UNIFORMS[variant].lightMul, 9);
-        expect(ud['alphaGlow']).toBe(isAlpha ? 1 : 0);
-        // a variant switch rewrites the scalars in place
-        bb.setVariant('ember', isAlpha);
-        expect(ud['hueShift']).toBeCloseTo(VARIANT_UNIFORMS.ember.hueShift, 9);
+        const want = expected(isAlpha, isShiny);
+        for (const k of ['hueShift', 'satMul', 'lightMul', 'alphaGlow'] as const) {
+          expect(typeof ud[k], `${isShiny} ${isAlpha} ${k}`).toBe('number');
+          expect(ud[k], `${isShiny} ${isAlpha} ${k}`).toBeCloseTo(want[k], 9);
+        }
+        // a look switch rewrites the scalars in place
+        bb.setLook(isAlpha, !isShiny);
+        expect(ud['hueShift']).toBeCloseTo(expected(isAlpha, !isShiny).hueShift, 9);
         bb.dispose();
       }
     }
@@ -148,7 +153,7 @@ describe('billboard variant values (Q28)', () => {
     pool.dispose();
   });
 
-  it('the billboard material reads the 4 values as per-object userData nodes (never a baked texture per variant)', () => {
+  it('the billboard material reads the 4 values as per-object userData nodes (never a baked texture per look)', () => {
     const src = files.find((f) => f.path === 'render/sprites/billboard.ts')!.text;
     for (const k of ['hueShift', 'satMul', 'lightMul', 'alphaGlow']) expect(src, k).toContain(`f('${k}')`);
   });

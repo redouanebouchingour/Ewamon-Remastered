@@ -54,7 +54,7 @@ describe('world news', () => {
       await campRepo.recordRaid(tx, { zoneId: 'ash_route', ownerId: owner, raiderId: raider, raiderName: 'news_rai', won: true, cut: 10, tookOver: false, held: false }, at(10));
       expect(await worldNewsRepo.campTakeovers(tx, FROM, TO, 10)).toEqual([{ zoneId: 'mire_route', holder: 'news_rai', at: at(9) }]);
 
-      const base = { speciesId: 'dustcub', level: 9, title: 'the Unbroken', scar: 'burn', move: 'Dig', ability: 'Sand Veil', variantKey: 'normal' as const, isShiny: false, isAlpha: false, memory: { how: 'ko' as const, zoneId: 'mire_route', foeSpecies: 'pyrekit', foeName: null, move: 'Tackle', orb: null } };
+      const base = { speciesId: 'dustcub', level: 9, title: 'the Unbroken', scar: 'burn', move: 'Dig', ability: 'Sand Veil', isShiny: false, isAlpha: false, memory: { how: 'ko' as const, zoneId: 'mire_route', foeSpecies: 'pyrekit', foeName: null, move: 'Tackle', orb: null } };
       const weak = (await nemesisRepo.rise(tx, { ...base, ownerId: owner, name: 'Weakling', bornZone: 'mire_route' }, 5, at(1))).nemesis;
       const strong = (await nemesisRepo.rise(tx, { ...base, ownerId: owner, name: 'Scarjaw', bornZone: 'mire_route' }, 5, at(2))).nemesis;
       const far = (await nemesisRepo.rise(tx, { ...base, ownerId: raider, name: 'Faraway', bornZone: 'tide_route' }, 5, at(3))).nemesis;

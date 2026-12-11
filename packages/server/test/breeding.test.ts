@@ -116,7 +116,7 @@ describe('the Daycare', () => {
     expect((await api(s, 'POST', '/daycare/collect', acc.access, {})).body.code).toBe('noEgg');
     // an egg to move: laid directly
     const egg = await s.repos.db.transaction((tx) =>
-      s.repos.breeding.insertEgg(tx, { ownerId: acc.id, place: 'party', speciesId: 'dustcub', stepsTotal: 900, honor: 0, variantKey: 'normal', ability: 'Sand Veil', moves: [], isShiny: false, bandborn: false, parents: [{ speciesId: 'dustcub', nickname: null }, { speciesId: 'glimp', nickname: null }], zoneId: 'mirevale' }, new Date()),
+      s.repos.breeding.insertEgg(tx, { ownerId: acc.id, place: 'party', speciesId: 'dustcub', stepsTotal: 900, honor: 0, ability: 'Sand Veil', moves: [], isShiny: false, bandborn: false, parents: [{ speciesId: 'dustcub', nickname: null }, { speciesId: 'glimp', nickname: null }], zoneId: 'mirevale' }, new Date()),
     );
     const moved = await api(s, 'POST', `/eggs/${egg.id}/move`, acc.access, { place: 'box' });
     expect(moved.body.daycare.eggs).toEqual([expect.objectContaining({ id: egg.id, place: 'box' })]);

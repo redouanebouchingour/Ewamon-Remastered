@@ -72,7 +72,7 @@ describe('apiFetch', () => {
         await new Promise((r) => setTimeout(r, 20));
         return json({ access: fresh, refresh: 'r2' });
       }
-      return auth(init) === `Bearer ${fresh}` ? json({ seen: [], caught: [], variants: {}, alpha: [] }) : json({ code: 'unauthorized' }, 401);
+      return auth(init) === `Bearer ${fresh}` ? json({ seen: [], caught: [], alpha: [] }) : json({ code: 'unauthorized' }, 401);
     };
     const results = await Promise.all([apiFetch('dex'), apiFetch('dex'), apiFetch('dex')]);
     expect(results).toHaveLength(3);

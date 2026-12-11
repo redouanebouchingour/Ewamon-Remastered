@@ -48,9 +48,9 @@ describe('SpawnDirector', () => {
   });
 
   it('the same (seed, zone) reproduces the same spawn sequence; another seed differs', () => {
-    const a = drive(director('mire_route', 's'), 200).spawned.map((s) => [s.id, s.speciesId, s.level, s.x, s.z, s.ability, s.variantKey, s.isAlpha]);
-    const b = drive(director('mire_route', 's'), 200).spawned.map((s) => [s.id, s.speciesId, s.level, s.x, s.z, s.ability, s.variantKey, s.isAlpha]);
-    const c = drive(director('mire_route', 't'), 200).spawned.map((s) => [s.id, s.speciesId, s.level, s.x, s.z, s.ability, s.variantKey, s.isAlpha]);
+    const a = drive(director('mire_route', 's'), 200).spawned.map((s) => [s.id, s.speciesId, s.level, s.x, s.z, s.ability, s.isAlpha]);
+    const b = drive(director('mire_route', 's'), 200).spawned.map((s) => [s.id, s.speciesId, s.level, s.x, s.z, s.ability, s.isAlpha]);
+    const c = drive(director('mire_route', 't'), 200).spawned.map((s) => [s.id, s.speciesId, s.level, s.x, s.z, s.ability, s.isAlpha]);
     expect(a).toEqual(b);
     expect(a).not.toEqual(c);
   });

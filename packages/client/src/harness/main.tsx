@@ -177,7 +177,7 @@ const api: HarnessApi = {
     world.setEffects(reduced);
     const evo = world.evolution;
     setEvolutionPlayer(evo === null ? null : { play: (req, cb) => evo.play(req, cb), preload: () => undefined });
-    void playEvolution({ creatureId: 'harness-evolve', name: speciesName(from), fromSpecies: from, toSpecies: to, variantKey: 'normal', isAlpha: false });
+    void playEvolution({ creatureId: 'harness-evolve', name: speciesName(from), fromSpecies: from, toSpecies: to, isAlpha: false });
   },
   step: (ms) => {
     for (let i = 0; i < Math.max(1, Math.round(ms / STEP_MS)); i++) world.tick();

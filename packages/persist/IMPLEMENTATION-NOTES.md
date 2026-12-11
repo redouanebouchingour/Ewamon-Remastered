@@ -429,3 +429,12 @@ migrates the dev database instead of an in-memory PGlite.
 - Migration 0031 (generated, 2026-12-10, the Dreamrift's review): `dreamrift_members.left boolean not null default
   false`. `record` writes it per member (`members[].left`); `bestOf`, `clearDays` and `leaderboard` skip rows with
   `left`; `board` / `entry` still list every member's name (the crew as it began). Test in `dreamrift.test.ts`.
+
+## The coat variants retired, shiny stays (2026-12-11)
+
+Migration `0033_retire_variants`: strips the `variant` research counter from `dex_entries.counters`, then
+drops `eggs.variant_key`, `creature_instances.variant_key`, `dex_entries.variants`, `listings.variant_key` and
+`nemeses.variant_key`. Every creature already caught as a coat variant is plain after it; nothing else on the record
+changes. `creatureMap` reads every creature back with `variantKey: 'normal'`. `markCaught` lost its variant argument:
+`markCaught(tx, playerId, speciesId, isAlpha, now, isShiny?)`. `dex-research.test`'s replay of the 0025 backfill read the
+dropped `variants` column, so it is replaced by a test that 0033 strips the counter and keeps the others.

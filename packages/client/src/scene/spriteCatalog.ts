@@ -11,7 +11,7 @@
  */
 import { shinyPaletteOf } from '@ewa/content';
 import { formsOf } from '@ewa/core';
-import type { SpeciesDef, TypeName as CoreTypeName, VariantKey } from '@ewa/core';
+import type { SpeciesDef, TypeName as CoreTypeName } from '@ewa/core';
 import type { AnimAtlasSet, AtlasSet, AuraKind, SpriteAnim, SpriteDescriptor, SpriteFrame, SpritePool, TypeName } from '@ewa/render';
 
 export const CREATURE_BASE = '/creatures/';
@@ -112,7 +112,7 @@ export interface SpriteCatalog {
    * types too unless the form names its own (hyoryu's Majin Form: Dragon/Dark, so its type colour follows).
    * A Majin / Tenjin form (`FORM_AURA`) also gets its live aura (`SpriteDescriptor.aura`).
    */
-  descriptor(speciesId: string, key: string, variant?: VariantKey, isAlpha?: boolean, isShiny?: boolean, spriteId?: string): SpriteDescriptor | null;
+  descriptor(speciesId: string, key: string, isAlpha?: boolean, isShiny?: boolean, spriteId?: string): SpriteDescriptor | null;
   readonly speciesCount: number;
 }
 
@@ -172,7 +172,7 @@ export function createSpriteCatalog(m: CreatureManifest, species: (id: string) =
       return { atlas: sp[side].atlas, anim: a !== undefined && a.frames.length > 0 && animSets.has(a.atlas) ? a.atlas : null };
     },
     bytesOf: (ids) => ids.reduce((n, id) => n + (bytes.get(id) ?? 0), 0),
-    descriptor(speciesId, key, variant = 'normal', isAlpha = false, isShiny = false, spriteId) {
+    descriptor(speciesId, key, isAlpha = false, isShiny = false, spriteId) {
       const sp = m.sprites[spriteId ?? speciesId];
       if (sp === undefined) return null;
       const def = species(speciesId);
@@ -187,7 +187,7 @@ export function createSpriteCatalog(m: CreatureManifest, species: (id: string) =
       };
       const aura = auraOfSprite(speciesId, spriteId);
       return {
-        id: key, front: frame(sp.front, anim('front')), back: frame(sp.back, anim('back')), heightM: form?.heightM ?? def?.heightM ?? sp.sizeScale * LEGACY_BODY_M, types, variant, isAlpha,
+        id: key, front: frame(sp.front, anim('front')), back: frame(sp.back, anim('back')), heightM: form?.heightM ?? def?.heightM ?? sp.sizeScale * LEGACY_BODY_M, types, isAlpha,
         ...(isShiny ? { isShiny: true, shinyPalette: shinyPaletteOf(speciesId) } : {}), ...(aura !== undefined ? { aura } : {}),
         ...(BACK_FULL_HEIGHT.has(speciesId) ? { backFullHeight: true } : {}),
         model: spriteId ?? speciesId,

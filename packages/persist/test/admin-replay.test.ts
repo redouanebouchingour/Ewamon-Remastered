@@ -54,10 +54,10 @@ describe('playerRepo.leaderboard', () => {
       const top = await mkPlayer(tx, 'lb_top');
       const banned = await mkPlayer(tx, 'lb_banned');
       for (const sp of ['aa', 'bb', 'cc', 'dd', 'ee', 'ff', 'gg', 'hh', 'ii', 'jj']) {
-        await progressRepo.markCaught(tx, top, `sp_${sp}`, 'normal', false, T0);
-        await progressRepo.markCaught(tx, banned, `sp_${sp}`, 'normal', false, T0);
+        await progressRepo.markCaught(tx, top, `sp_${sp}`, false, T0);
+        await progressRepo.markCaught(tx, banned, `sp_${sp}`, false, T0);
       }
-      await progressRepo.markCaught(tx, banned, 'sp_extra', 'normal', false, T0);
+      await progressRepo.markCaught(tx, banned, 'sp_extra', false, T0);
       await playerRepo.ban(tx, banned, 'test', T0);
       return { top, banned };
     });

@@ -2,7 +2,7 @@
 
 **Status:** BINDING, subordinate to `00-spine.md`. Where this file and the spine disagree, the spine wins. Where a higher-numbered section (`20-client.md`, `30-server-netcode.md`, `50-verification-budget.md`) names a render symbol, this file is the definition; the reconciler adjusts their consumed-surface lists to the names here, never the other way round (`20-client.md` §20.4.1 states the same rule).
 
-Inputs: `00-spine.md` §1 (the eight pillars, each with its acceptance test), §3.1 `ZoneDef`, §3.7 `VARIANT_PALETTES`; `PLAN.md` (rendering architecture, frame budget, the harvested-zone mechanic); `20-client.md` §20.4.1 (consumed surface), §20.4.4 (`zoneSpecFor` field mapping), §20.6 (`HudModel`), §20.8.2 (`EffectsFlags`); `30-server-netcode.md` §30.2.3 (`Heightfield`, decided to live in `@ewa/content`); `50-verification-budget.md` §50.2 (`BudgetProbe`, per-pass table, count caps) and §50.4.6 (render tests, asset-audit rules); `eslint.config.js` (`ewa/render`: `three` only — no `@ewa/*`, no react, no node builtins); the legacy `world3d-data.js` `TYPE_COLORS` and `liveOps.js` `VARIANT_PALETTES`.
+Inputs: `00-spine.md` §1 (the eight pillars, each with its acceptance test), §3.1 `ZoneDef`, §3.7a shiny palettes; `PLAN.md` (rendering architecture, frame budget, the harvested-zone mechanic); `20-client.md` §20.4.1 (consumed surface), §20.4.4 (`zoneSpecFor` field mapping), §20.6 (`HudModel`), §20.8.2 (`EffectsFlags`); `30-server-netcode.md` §30.2.3 (`Heightfield`, decided to live in `@ewa/content`); `50-verification-budget.md` §50.2 (`BudgetProbe`, per-pass table, count caps) and §50.4.6 (render tests, asset-audit rules); `eslint.config.js` (`ewa/render`: `three` only: no `@ewa/*`, no react, no node builtins); the legacy `world3d-data.js` `TYPE_COLORS` and `liveOps.js` `VARIANT_PALETTES`.
 
 Every library symbol below was read from `packages/render/node_modules/three@0.186.0` and `@types/three@0.186.0`, not from memory. Import paths as resolved by `three/package.json` `exports` (`"./webgpu"`, `"./tsl"`, `"./addons/*"` → `examples/jsm/*`):
 
@@ -507,7 +507,7 @@ Palette values for grove: `fogStart 15` (m of view depth before any fog), `fogDe
 
 ```ts
 // text-identical mirrors of spine §2.8 / §2.2 (render imports only `three`; 50-verification-budget.md §50.7 rule 5 allows a mirror whose declaration text is identical)
-export type VariantKey = 'normal' | 'dawn' | 'dusk' | 'verdant' | 'ember';
+// VariantKey and SpriteDescriptor.variant removed 2026-12-11: the coat variants left the game (spine §3.7)
 export type TypeName =
   | 'Normal' | 'Fire' | 'Water' | 'Grass' | 'Electric' | 'Ice' | 'Fighting' | 'Poison'
   | 'Ground' | 'Flying' | 'Psychic' | 'Bug' | 'Rock' | 'Ghost' | 'Dragon' | 'Steel'
@@ -536,10 +536,9 @@ export interface SpriteDescriptor {
   readonly heightM: number;                // amended 2026-10-27 (was sizeScale): how tall the creature stands (m), SpeciesDef.heightM or its form's
   readonly backFullHeight?: boolean;       // added 2026-10-27: the back stands its full heightM even when drawn wider than the front (§10.4.3)
   readonly types: readonly [TypeName] | readonly [TypeName, TypeName];
-  readonly variant: VariantKey;
   readonly isAlpha: boolean;
   readonly isShiny?: boolean;              // Phase D4 (additive): the sparkle; encoded as alphaGlow + 2 (no new per-object field)
-  readonly shinyPalette?: ShinyPalette;    // <!-- added 2026-10-26 --> spine §3.7a `shinyPaletteOf`, worn in place of the variant's triple while isShiny; absent = the variant's
+  readonly shinyPalette?: ShinyPalette;    // <!-- added 2026-10-26 --> spine §3.7a `shinyPaletteOf`, worn in place of the plain colours while isShiny; absent = the plain colours
   readonly aura?: AuraKind;                // <!-- amended 2026-10-11: battle-form auras --> a battle form's live aura on the stage (§10.7.5); absent = none
 }
 export interface ShinyPalette { readonly hue: number; readonly saturation: number; readonly lightness: number }   // degrees, multipliers (spine §3.7a)
@@ -585,7 +584,7 @@ export class CreatureBillboard {
   setPose(p: BattlerPose, ms: number): void;               // drives the pose uniforms over ms × timeScale
   setHurt(strength: number): void;                         // 0..1 flash, decays over 220 ms
   setFaint(progress: number): void;                        // 0..1 dissolve; 1 = invisible
-  setVariant(v: VariantKey, isAlpha: boolean): void;       // rewrites the 4 uniforms + scale
+  setLook(isAlpha: boolean, isShiny?: boolean, shinyPalette?: ShinyPalette | null): void; // amended 2026-12-11 (was setVariant): rewrites the 4 uniforms + scale
   update(dtMs: number): void;                              // idle bob, flash decay, pose tween — uniform writes only
   dispose(): void;                                         // returns the quad to the pool; idempotent
 }
@@ -632,7 +631,7 @@ const a   = texture(atlas.albedo, uvRect);                       // uvRect = rec
 const n   = texture(atlas.normal, uvRect);
 const em  = texture(atlas.emissive, uvRect).r;                   // 0..1 mask
 const h   = pool.uniforms.harvestLevel.clamp(0, 2).div(2);
-// variant palette — 4 uniforms via userData (per-object on a shared material)
+// shiny / alpha palette, 4 uniforms via userData (per-object on a shared material)
 const hueR = userData('hueShift', 'float'), satM = userData('satMul', 'float'), litM = userData('lightMul', 'float'), glow = userData('alphaGlow', 'float');
 let c = hue(a.rgb, hueR); c = saturation(c, satM); c = c.mul(litM);
 const flash = userData('hurt', 'float');
@@ -667,17 +666,9 @@ Per-object parameters through `userData(name, type)` (verified `UserDataNode.js`
 
 ### 10.4.6 Uniform tables
 
-**Variant palettes** — the spine §3.7 triples verbatim, hue converted to radians for `hue()`:
+**Palettes** <!-- amended 2026-12-11: coat variants retired -->. A plain creature writes `hueShift 0`, `satMul 1`, `lightMul 1` (render `paletteFor`). The four coat-variant rows this table held (dawn, dusk, verdant, ember) left with the variants on 2026-12-11.
 
-| variant | hueShift (deg → rad) | satMul | lightMul |
-|---|---|---|---|
-| `normal` | 0 → 0 | 1.00 | 1.00 |
-| `dawn` | 18 → 0.31416 | 1.08 | 1.04 |
-| `dusk` | 204 → 3.56047 | 1.10 | 0.95 |
-| `verdant` | 110 → 1.91986 | 1.12 | 1.05 |
-| `ember` | −18 → −0.31416 | 1.15 | 1.02 |
-
-A shiny whose descriptor carries `shinyPalette` (spine §3.7a, added 2026-10-26) writes that triple (hue → radians) into `hueShift` / `satMul` / `lightMul` instead of its variant's; `alphaGlow` keeps its +2 sparkle. `setVariant(v, isAlpha, isShiny?, shinyPalette?)` keeps the current shiny state and palette when the last two are omitted. The client's 2D thumbnails (`CreatureSprite shiny`) apply the same triple as `hue-rotate() saturate() brightness()`.
+A shiny whose descriptor carries `shinyPalette` (spine §3.7a, added 2026-10-26) writes that triple (hue → radians) into `hueShift` / `satMul` / `lightMul` instead of the plain values; `alphaGlow` keeps its +2 sparkle. `setLook(isAlpha, isShiny?, shinyPalette?)` keeps the current shiny state and palette when the last two are omitted. The client's 2D thumbnails (`CreatureSprite shiny`) apply the same triple as `hue-rotate() saturate() brightness()`.
 
 `lightMul` is a scene-linear multiply (the legacy applied an HSL lightness multiply on sRGB pixels; the difference at ±5 % is below the audit's tolerance and is accepted). `isAlpha`: `alphaGlow 1`, quad scale ×1.12, contact decal ×1.12.
 
@@ -1470,7 +1461,7 @@ Filled by the differential procedure of `50-verification-budget.md` §50.2.3 (`T
 1. One renderer, one pipeline, one scene, one camera; the zone root is never removed during a battle (Pillar 7).
 2. Every lit opaque material carries albedo + ORM + normal from KTX2 (billboards: WebP atlases with the same three roles; characters: the KTX2 look atlas, albedo only — §10.7.7); no runtime-generated texture reaches a lit material.
 3. The harvested look is `harvestLevel` — one uniform in one graph. `setHarvestLevel` allocates nothing.
-4. Billboards are lit `MeshStandardNodeMaterial` quads with `NearestFilter` magnification, a normal map, a type-coloured rim, `maskShadowNode` alpha shadows and a multiply contact decal; the variant palette is four `userData` values, never re-baked pixels.
+4. Billboards are lit `MeshStandardNodeMaterial` quads with `NearestFilter` magnification, a normal map, a type-coloured rim, `maskShadowNode` alpha shadows and a multiply contact decal; the shiny / alpha palette is four `userData` values, never re-baked pixels.
 5. The DOF focal plane passes through the followed actor's feet, tilted 24°, and the `mask.y` MRT channel keeps the player's creature and both active battlers at CoC 0.
 6. Bloom threshold 1.15 sits above the 1.10 environment ceiling (albedo ≤ 0.85 × sun 1.0 + IBL ≤ 0.25) and below the 1.35 creature-emissive floor.
 7. Lights: ≤ 8 shadow casters + ≤ 24 non-shadow per zone, each with an emissive housing within 0.6 u; the sun has 4 × 2048² cascades at 14 / 34 / 72 / 160 m.

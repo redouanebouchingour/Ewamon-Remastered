@@ -325,7 +325,7 @@ export class TradeCoordinator {
             }
             added.push(c);
             if (await repos.progress.markSeen(tx, me, c.speciesId, now)) events.push({ kind: 'seen', species: c.speciesId });
-            await repos.progress.markCaught(tx, me, c.speciesId, c.variantKey, c.isAlpha, now, c.isShiny === true);
+            await repos.progress.markCaught(tx, me, c.speciesId, c.isAlpha, now, c.isShiny === true);
             if (!dex.includes(c.speciesId)) dex.push(c.speciesId);
           }
           if (get.creatureIds.length > 0) events.push({ kind: 'dex', caught: await repos.progress.caughtCount(tx, me) });

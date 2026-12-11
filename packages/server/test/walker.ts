@@ -752,7 +752,6 @@ export class Walker {
       id: `${this.zoneId}:walk${this.spawnCounter}`,
       speciesId: slot.species,
       level: lv,
-      variantKey: 'normal',
       isAlpha: false,
       ability: content.species(slot.species).abilities[0]!,
       medium: 'land',

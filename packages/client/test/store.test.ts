@@ -112,8 +112,8 @@ describe('applyInventoryDelta', () => {
   });
 
   it('REST dex extras flow through applyProgressionDelta', () => {
-    useSessionStore.getState().applyProgressionDelta(toProgressionDelta({ dexSeen: ['glimfin'], dexCaught: [], dexVariants: { glimfin: ['dusk'] }, dexAlpha: [] }));
-    expect(useSessionStore.getState().progression!.dexVariants).toEqual({ glimfin: ['dusk'] });
+    useSessionStore.getState().applyProgressionDelta(toProgressionDelta({ dexSeen: ['glimfin'], dexCaught: [], dexAlpha: [], dexShiny: ['glimfin'] }));
+    expect(useSessionStore.getState().progression!.dexShiny).toEqual(['glimfin']);
   });
 });
 

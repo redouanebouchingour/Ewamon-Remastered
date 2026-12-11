@@ -64,7 +64,7 @@ describe('honor shapes the world (server)', () => {
     return rows.length === 0 ? { light: 0, shadow: 0 } : { light: Number(rows[0]!['light']), shadow: Number(rows[0]!['shadow']) };
   };
   function weakWild(): SpawnRecord {
-    return { id: `test:${Math.floor(Math.random() * 1e9)}`, speciesId: 'mossling', level: 2, variantKey: 'normal', isAlpha: false, ability: content.species('mossling').abilities[0]!, medium: 'land', x: 0, z: 6, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
+    return { id: `test:${Math.floor(Math.random() * 1e9)}`, speciesId: 'mossling', level: 2, isAlpha: false, ability: content.species('mossling').abilities[0]!, medium: 'land', x: 0, z: 6, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
   }
 
   it('knocking a wild creature out adds shadow to the zone, in the battle turn', async () => {

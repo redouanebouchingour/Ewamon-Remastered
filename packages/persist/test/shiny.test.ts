@@ -53,11 +53,11 @@ describe('Phase D4 shinies in persist', () => {
   it('markCaught records a shiny catch once and never clears it; dex() lists the species under shiny', async () => {
     await db.transaction(async (tx) => {
       const p = await mkPlayer(tx);
-      await progressRepo.markCaught(tx, p, 'glimfin', 'normal', false, T0);
+      await progressRepo.markCaught(tx, p, 'glimfin', false, T0);
       expect((await progressRepo.dex(tx, p)).shiny).toEqual([]);
-      await progressRepo.markCaught(tx, p, 'glimfin', 'normal', false, at(1), true);
-      await progressRepo.markCaught(tx, p, 'mossling', 'dusk', false, at(2), true);
-      await progressRepo.markCaught(tx, p, 'glimfin', 'normal', false, at(3), false);
+      await progressRepo.markCaught(tx, p, 'glimfin', false, at(1), true);
+      await progressRepo.markCaught(tx, p, 'mossling', false, at(2), true);
+      await progressRepo.markCaught(tx, p, 'glimfin', false, at(3), false);
       expect((await progressRepo.dex(tx, p)).shiny).toEqual(['glimfin', 'mossling']);
     });
   });

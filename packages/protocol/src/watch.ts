@@ -29,7 +29,7 @@ export interface WatchBattler {
   /** the field position (0, or 1 in doubles) */
   readonly pos: 0 | 1;
   readonly species: string;
-  /** `encodeLeadFlags`: shiny, alpha, variant and the battle form's slot in `formsOf` */
+  /** `encodeLeadFlags`: shiny, alpha and the battle form's slot in `formsOf` */
   readonly flags: number;
   readonly level: number;
   /** 0..100, rounded up while standing (1 hp shows 1 %), 0 fainted */
@@ -89,7 +89,7 @@ function battlerAt(state: BattleState, side: 0 | 1, slot: number, pos: 0 | 1, co
     side,
     pos,
     species: c.speciesId,
-    flags: encodeLeadFlags({ isShiny: c.isShiny === true, isAlpha: c.isAlpha, variantKey: c.variantKey, form }),
+    flags: encodeLeadFlags({ isShiny: c.isShiny === true, isAlpha: c.isAlpha, form }),
     level: c.level,
     hpPct: pct(hp ?? c.hp, b.maxHp),
     status: c.status.find((s) => MAJOR.has(s)) ?? '',

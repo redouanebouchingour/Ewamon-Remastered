@@ -1,7 +1,7 @@
 /**
- * `/play/market` (SPEC §20.9.9). Tabs Browse · My listings · My bids. Every filter is a URL param (`search,
- * variant, isAlpha, isShiny (Phase D4), levelMin, levelMax, sort, page`) so the back button restores it; results as Table rows
- * (sprite, species/level, variant/alpha chips, current bid, buy-now, time left mono). `/play/market/:listingId`
+ * `/play/market` (SPEC §20.9.9). Tabs Browse · My listings · My bids. Every filter is a URL param (`search, isAlpha,
+ * isShiny (Phase D4), levelMin, levelMax, sort, page`) so the back button restores it; results as Table rows
+ * (sprite, species/level, alpha/shiny chips, current bid, buy-now, time left mono). `/play/market/:listingId`
  * renders the detail beside the table. List-from-box modal: starting bid ≥ 100, optional buy-now, 12/24/48 h,
  * the 5 % fee shown before confirm. Refresh keeps the previous page at 0.6 opacity. 404 (server part 2) → "not
  * live yet".
@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLoaderData, useNavigate, useNavigation, useParams, useSearchParams } from 'react-router';
 import { MARKET } from '@ewa/content';
-import { MARKET_SORTS, VARIANT_KEYS } from '@ewa/protocol';
+import { MARKET_SORTS } from '@ewa/protocol';
 import type { ListingView } from '@ewa/protocol';
 import type { marketLoader, MarketTab } from '../app/loaders';
 import { formatMoney } from '../app/TopBar';
@@ -45,12 +45,11 @@ export const listingColumns = (): TableColumn<ListingView>[] => [
     header: 'Creature',
     render: (r) => (
       <span className={s.creature}>
-        <CreatureSprite speciesId={r.speciesId} variantKey={r.variantKey} shiny={r.isShiny === true} size="sm" />
+        <CreatureSprite speciesId={r.speciesId} shiny={r.isShiny === true} size="sm" />
         <span className={s.creatureText}>
           <span className={s.creatureName}>{speciesName(r.speciesId)}</span>
           <span className={s.chips}>
             <span className={l.caption}>Lv {r.level}</span>
-            {r.variantKey !== 'normal' && <Pill tone="info">{r.variantKey}</Pill>}
             {r.isAlpha && <Pill tone="danger">Alpha</Pill>}
             {r.isShiny === true && <Pill tone="warn">Shiny</Pill>}
           </span>
@@ -187,13 +186,6 @@ export function MarketScreen() {
             <div className={l.toolbar}>
               <TextField label="Search" hideLabel icon="search" type="search" placeholder="Species name" value={searchDraft} onChange={setSearchDraft} className={s.search} />
               <Select
-                label="Variant"
-                hideLabel
-                value={params.get('variant') ?? ''}
-                options={[{ value: '', label: 'Any variant' }, ...VARIANT_KEYS.map((v) => ({ value: v as string, label: v }))]}
-                onChange={(v) => setParam('variant', v)}
-              />
-              <Select
                 label="Alpha"
                 hideLabel
                 value={params.get('isAlpha') ?? ''}
@@ -243,7 +235,7 @@ export function MarketScreen() {
               onRowClick={(r) => void navigate({ pathname: `/play/market/${r.id}`, search: params.toString() })}
               empty={
                 tab === 'browse' ? (
-                  <EmptyState icon="market" title="No listings match — widen the filters." action={<Button onClick={() => setParams({})}>Clear filters</Button>} />
+                  <EmptyState icon="market" title="No listings match. Widen the filters." action={<Button onClick={() => setParams({})}>Clear filters</Button>} />
                 ) : (
                   <EmptyState icon="tag" title={tab === 'mine' ? 'You have no active listings' : 'You have no active bids'} hint={tab === 'mine' ? 'List a creature from your box to start an auction.' : 'Bids you place appear here until the auction ends.'} />
                 )

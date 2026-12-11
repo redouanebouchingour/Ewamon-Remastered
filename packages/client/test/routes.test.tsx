@@ -65,7 +65,7 @@ function respond(url: string): Response {
   const o = overrides[path];
   if (o !== undefined) return o();
   if (path === '/me') return json(meFixture());
-  if (path === '/dex') return json({ seen: ['glimfin'], caught: ['bramblecub'], variants: { bramblecub: ['normal'] }, alpha: [] });
+  if (path === '/dex') return json({ seen: ['glimfin'], caught: ['bramblecub'], alpha: [] });
   if (path === '/shop/mirevale') return json({ stock: ['potion', 'spark_orb'], prices: { potion: 150, spark_orb: 200 } });
   if (path === '/battle-pass') return json(meFixture().battlePass);
   if (path === '/leaderboard') return json({ rows: [] });

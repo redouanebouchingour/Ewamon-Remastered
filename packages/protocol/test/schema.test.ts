@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { Decoder, Encoder, StateView } from '@colyseus/schema';
 import type { Iterator } from '@colyseus/schema';
-import { AOI_VIEW_FIELDS, BattleSummary, LEAD_VARIANTS, PlayerState, RaidState, SpawnState, ZoneState, decodeLeadFlags, encodeLeadFlags } from '../src/index';
+import { AOI_VIEW_FIELDS, BattleSummary, PlayerState, RaidState, SpawnState, ZoneState, decodeLeadFlags, encodeLeadFlags } from '../src/index';
 
 // Metadata keys (build/types/symbols.d.ts): plain string constants, read here so the test proves
 // the tags from the library's own bookkeeping rather than from our AOI_VIEW_FIELDS constant.
@@ -62,7 +62,6 @@ function spawn(id: string, x: number, z: number): SpawnState {
   s.level = 7;
   s.x = x;
   s.z = z;
-  s.variantKey = 'dawn';
   s.isAlpha = true;
   s.engagedBy = '';
   s.despawnAtTick = 1200;
@@ -78,7 +77,7 @@ describe('§4.1 field layout', () => {
       'id', 'name', 'x', 'z', 'angle', 'moving', 'running', 'body', 'emote', 'inBattle', 'guildTag', 'seq', 'surfing', 'biking', 'lead', 'leadFlags', 'flair',
     ]);
     expect(fieldNames(SpawnState)).toEqual([
-      'id', 'speciesId', 'level', 'x', 'z', 'variantKey', 'isAlpha', 'engagedBy', 'despawnAtTick', 'isShiny',
+      'id', 'speciesId', 'level', 'x', 'z', 'isAlpha', 'engagedBy', 'despawnAtTick', 'isShiny',
     ]);
     expect(fieldNames(BattleSummary)).toEqual(['id', 'participants', 'format', 'turn', 'x', 'z', 'field', 'trainers', 'angle']);
     expect(fieldNames(RaidState)).toEqual([
@@ -98,24 +97,22 @@ describe('§4.1 field layout', () => {
 });
 
 describe('followers: the lead look packed into PlayerState.leadFlags', () => {
-  it('round-trips shiny, alpha and every variant', () => {
-    for (const variantKey of LEAD_VARIANTS) {
-      for (const isShiny of [false, true]) {
-        for (const isAlpha of [false, true]) {
-          for (const form of [0, 1, 7]) {
-            const f = encodeLeadFlags({ isShiny, isAlpha, variantKey, form });
-            expect(f).toBeGreaterThanOrEqual(0);
-            expect(f).toBeLessThan(256);
-            expect(decodeLeadFlags(f)).toEqual({ isShiny, isAlpha, variantKey, form });
-          }
+  it('round-trips shiny, alpha and the held form', () => {
+    for (const isShiny of [false, true]) {
+      for (const isAlpha of [false, true]) {
+        for (const form of [0, 1, 7]) {
+          const f = encodeLeadFlags({ isShiny, isAlpha, form });
+          expect(f).toBeGreaterThanOrEqual(0);
+          expect(f).toBeLessThan(256);
+          expect(f & 0b11100).toBe(0); // bits 2..4 (the retired coat variant) stay clear
+          expect(decodeLeadFlags(f)).toEqual({ isShiny, isAlpha, form });
         }
       }
     }
-    expect(decodeLeadFlags(encodeLeadFlags({ variantKey: 'unknown' }))).toEqual({ isShiny: false, isAlpha: false, variantKey: 'normal', form: 0 });
     // a form slot outside 1..7 packs as none rather than spilling into the other bits
     expect(decodeLeadFlags(encodeLeadFlags({ form: 8 })).form).toBe(0);
     // flags without the form bits (a lead packed before held forms) still read as the species' own look
-    expect(decodeLeadFlags(encodeLeadFlags({ isShiny: true, variantKey: 'ember' })).form).toBe(0);
+    expect(decodeLeadFlags(encodeLeadFlags({ isShiny: true })).form).toBe(0);
   });
 });
 

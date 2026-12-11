@@ -151,7 +151,7 @@ export function TrainerBanner({ model, size = 'md', className }: TrainerBannerPr
         <div className={s.stage}>
           {f !== null ? (
             <>
-              <CreatureSprite speciesId={f.speciesId} form={form?.id ?? null} variantKey={f.variantKey} shiny={f.isShiny === true} animated size="xxl" className={s.hero} />
+              <CreatureSprite speciesId={f.speciesId} form={form?.id ?? null} shiny={f.isShiny === true} animated size="xxl" className={s.hero} />
               <p className={s.heroName}>
                 {f.nickname ?? speciesName(f.speciesId)} <span className={s.heroLevel}>Lv {f.level}</span>
               </p>

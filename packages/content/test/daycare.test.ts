@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { SpeciesDef } from '@ewa/core';
-import { DAYCARE, EGG_STEPS, SPECIES, breedRefusal, canInheritMove, eggAbility, eggHonor, eggMoves, eggSpecies, eggSteps, eggVariant, hatchMoves, interiorNpcs, interiorsFor, isBandbornPair } from '../src/index';
+import { DAYCARE, EGG_STEPS, SPECIES, breedRefusal, canInheritMove, eggAbility, eggHonor, eggMoves, eggSpecies, eggSteps, hatchMoves, interiorNpcs, interiorsFor, isBandbornPair } from '../src/index';
 import { houseHall } from '../src/data/interiors';
 
 const sp = (id: string): SpeciesDef => SPECIES.find((s) => s.id === id)!;
@@ -49,13 +49,11 @@ describe('breeding rules', () => {
     expect(hatchMoves(['Tackle', 'Crunch'], ['Crunch'])).toEqual(['Tackle', 'Crunch']);
   });
 
-  it('honor is the parents\' average; coat and ability slot come from the first parent', () => {
+  it('honor is the parents\' average; the ability slot comes from the first parent', () => {
     expect(eggHonor(6, 2)).toBe(4);
     expect(eggHonor(3, undefined)).toBe(2); // 1.5 rounds away from zero
     expect(eggHonor(-3, 0)).toBe(-2);
     expect(eggHonor(10, 10)).toBe(10);
-    expect(eggVariant('dusk', 'ember')).toBe('dusk');
-    expect(eggVariant('normal', 'ember')).toBe('ember');
     expect(eggAbility(sp('dustcub'), sp('lawlander'), sp('lawlander').abilities[1] ?? sp('lawlander').abilities[0]!)).toBe(sp('dustcub').abilities[sp('lawlander').abilities.length > 1 ? 1 : 0]);
     expect(eggAbility(sp('dustcub'), sp('lawlander'), 'not-an-ability')).toBe(sp('dustcub').abilities[0]);
     expect(eggSteps(sp('dustcub'))).toBe(EGG_STEPS.uncommon);

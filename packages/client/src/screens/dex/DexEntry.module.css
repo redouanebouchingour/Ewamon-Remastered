@@ -304,34 +304,8 @@
   box-shadow: none;
 }
 
-.chipDot {
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-pill);
-}
-
 .chipCheck {
   opacity: 0.8;
-}
-
-.v_normal {
-  background: var(--text-1);
-}
-
-.v_dawn {
-  background: var(--type-fairy);
-}
-
-.v_dusk {
-  background: var(--type-ghost);
-}
-
-.v_verdant {
-  background: var(--type-grass);
-}
-
-.v_ember {
-  background: var(--type-fire);
 }
 
 /* ---- tabs ---- */
@@ -398,30 +372,6 @@
   font-style: italic;
   font-weight: 800;
   text-transform: uppercase;
-}
-
-.variantChip {
-  padding: var(--s-1) var(--s-3);
-  border: 1px solid var(--line-2);
-  color: var(--text-2);
-  font-family: var(--face-display);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.55;
-}
-
-.variantChip:not(.variantOn) {
-  background: transparent;
-}
-
-.variantOn {
-  border-color: transparent;
-  color: var(--bg-0);
-  font-weight: 800;
-  opacity: 1;
 }
 
 .alphaText,

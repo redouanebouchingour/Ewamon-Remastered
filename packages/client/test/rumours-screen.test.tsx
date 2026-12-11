@@ -82,7 +82,7 @@ beforeEach(() => {
   useRumoursStore.setState({ town: null, lastTown: null, status: 'idle', view: null, words: {}, writing: false });
   useSessionStore.setState({
     zoneId: 'mirevale',
-    progression: { badges: ['bloom'], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexVariants: {}, dexAlpha: [], flags: [], quests: {}, questsClaimed: [], missions: [] },
+    progression: { badges: ['bloom'], trainerExp: 0, trainerLevel: 1, rating: 1000, dexSeen: [], dexCaught: [], dexAlpha: [], flags: [], quests: {}, questsClaimed: [], missions: [] },
   });
 });
 afterEach(() => {

@@ -2,7 +2,7 @@
  * @ewa/content types — .design/spec/00-spine.md §3, verbatim where the spine writes a shape.
  * The §2 definition types (SpeciesDef, MoveDef, …) come from @ewa/core; this file adds the world.
  */
-import type { BandKind, BattleFormat, Rarity, TypeName, VariantKey } from '@ewa/core';
+import type { BandKind, BattleFormat, Rarity, TypeName } from '@ewa/core';
 
 // ─── §3.1 Zone record ────────────────────────────────────────────────────────
 
@@ -620,9 +620,8 @@ export interface SeasonalEvent {
   /** ISO-8601 UTC */
   readonly startsAt: string;
   readonly endsAt: string;
-  /** added to ALPHA_CHANCE / VARIANT_CHANCE */
+  /** added to ALPHA_CHANCE */
   readonly alphaBonus: number;
-  readonly variantBonus: number;
   readonly featuredZones: readonly ZoneId[];
   readonly featuredSpecies: readonly string[];
 }
@@ -645,16 +644,15 @@ export interface RaidHotspot {
 }
 
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
-export type WeekdayVariant = Readonly<Record<Weekday, VariantKey | null>>;
 
-// ─── §3.7 Variant palettes ───────────────────────────────────────────────────
+// ─── §3.7a Shiny palettes ────────────────────────────────────────────────────
 
-export interface VariantPalette {
+/** A shiny's colour shift: hue in degrees, saturation and lightness as multipliers (sprite material uniforms). */
+export interface ShinyPalette {
   readonly hue: number;
   readonly saturation: number;
   readonly lightness: number;
 }
-export type VariantPalettes = Readonly<Record<VariantKey, VariantPalette | null>>;
 
 // ─── §3.9 Battle Pass ────────────────────────────────────────────────────────
 

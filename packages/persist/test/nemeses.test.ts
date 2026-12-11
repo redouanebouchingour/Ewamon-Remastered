@@ -26,7 +26,6 @@ const nem = (ownerId: string, name: string, over: Partial<NewNemesis> = {}): New
   scar: 'burn',
   move: 'Dig',
   ability: 'Sand Veil',
-  variantKey: 'normal',
   isShiny: false,
   isAlpha: false,
   bornZone: 'mire_route',

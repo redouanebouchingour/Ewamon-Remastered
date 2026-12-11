@@ -110,7 +110,7 @@ describe('§10.9 HudLayer', () => {
     const a = anchors();
     const hud = new CanvasHudLayer({ surface: s.factory, anchors: a });
     hud.resize(1280, 720, 1);
-    const party: HudModel['party'] = [{ speciesId: 'mossling', variantKey: 'normal', hpFrac: 1, status: null, fainted: false }];
+    const party: HudModel['party'] = [{ speciesId: 'mossling', hpFrac: 1, status: null, fainted: false }];
     a.pos.set('p1', [60, 40]); a.pos.set('p2', [1240, 30]); a.pos.set('p3', [640, 360]);
     a.pos.set('p4', [110, 5]);    // in the top margin above the party card, clipped by the frame's top edge (M3 re-judge)
     hud.set({

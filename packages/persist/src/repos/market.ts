@@ -5,7 +5,7 @@ import type { Tx } from '../db';
 import { fail } from '../errors';
 import { bids, creatureInstances, listings } from '../schema/index';
 import type { ListingRow } from '../schema/index';
-import type { BidView, ListingView, MarketQuery, VariantKey } from '../types';
+import type { BidView, ListingView, MarketQuery } from '../types';
 import { clampInt, escapeLike } from '../util';
 import { auditRepo } from './audit';
 import { creatureRepo } from './creatures';
@@ -20,7 +20,6 @@ export interface ClosedListing {
   readonly buyerId: string | null;
   readonly creatureId: string;
   readonly speciesId: string;
-  readonly variantKey: VariantKey;
   readonly isAlpha: boolean;
   /** Phase D4 */
   readonly isShiny: boolean;
@@ -43,7 +42,6 @@ function view(r: ListingRow): ListingView {
     creatureId: r.creatureId,
     speciesId: r.speciesId,
     level: r.level,
-    variantKey: r.variantKey as VariantKey,
     isAlpha: r.isAlpha,
     isShiny: r.isShiny,
     startingBid: r.startingBid,
@@ -93,7 +91,6 @@ export const marketRepo = {
   async search(tx: Tx, q: MarketQuery): Promise<{ rows: ListingView[]; total: number }> {
     const conds: SQL[] = [eq(listings.status, 'active'), gt(listings.expiresAt, q.now)];
     if (q.search && q.search.trim()) conds.push(ilike(listings.speciesId, `%${escapeLike(q.search.trim())}%`));
-    if (q.variant) conds.push(eq(listings.variantKey, q.variant));
     if (q.isAlpha !== undefined) conds.push(eq(listings.isAlpha, q.isAlpha));
     if (q.isShiny !== undefined) conds.push(eq(listings.isShiny, q.isShiny));
     if (q.levelMin !== undefined) conds.push(gte(listings.level, clampInt(q.levelMin, 1, 100)));
@@ -176,7 +173,6 @@ export const marketRepo = {
         creatureId: l.creatureId,
         speciesId: c.speciesId,
         level: c.level,
-        variantKey: c.variantKey,
         isAlpha: c.isAlpha,
         isShiny: c.isShiny === true,
         startingBid: l.startingBid,
@@ -269,7 +265,7 @@ export const marketRepo = {
       .limit(clampInt(limit, 1, 1000))
       .for('update', { skipLocked: true });
     for (const l of due) {
-      const base = { id: l.id, sellerId: l.sellerId, creatureId: l.creatureId, speciesId: l.speciesId, variantKey: l.variantKey as VariantKey, isAlpha: l.isAlpha, isShiny: l.isShiny };
+      const base = { id: l.id, sellerId: l.sellerId, creatureId: l.creatureId, speciesId: l.speciesId, isAlpha: l.isAlpha, isShiny: l.isShiny };
       if (l.currentBidderId !== null && l.currentBid !== null) {
         await playerRepo.lockMany(tx, [l.sellerId, l.currentBidderId]);
         await settleSale(tx, l, l.currentBidderId, l.currentBid, now);

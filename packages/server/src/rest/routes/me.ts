@@ -89,7 +89,7 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
       presence: presence === null ? { roomId: null, zoneId: data.row.zoneId as ZoneId, shard: 0 } : { roomId: presence.roomId, zoneId: presence.zoneId, shard: presence.shard },
       unreadDm: data.unread,
       friendRequests: data.friends.incoming.length,
-      // §30.9 summary: day/week keys, weekday variant, login streak + (loose) missions, swarm, events, raid windows
+      // §30.9 summary: day/week keys, login streak + (loose) missions, swarm, events, raid windows
       liveOps: liveOpsSummary(now, liveStreak(data.flags, now)),
     };
     return out(deps, MeRes, res);
@@ -227,7 +227,7 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
         let idx = 0;
         while (used.has(idx)) idx++;
         creaturesAdded.push(toInstance(await repos.creatures.insert(tx, c, partySize < 6 ? { kind: 'party', index: idx } : { kind: 'box', index: 'nextBox' })));
-        await repos.progress.markCaught(tx, id, quest.rewards.creature.species, 'normal', false, now);
+        await repos.progress.markCaught(tx, id, quest.rewards.creature.species, false, now);
       }
       if (quest.rewards.flag !== null) await repos.progress.setFlags(tx, id, [quest.rewards.flag], now);
       await repos.players.addTrainerExp(tx, id, TRAINER_EXP.questComplete);

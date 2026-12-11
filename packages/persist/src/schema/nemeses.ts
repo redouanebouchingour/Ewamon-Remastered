@@ -33,7 +33,6 @@ export const nemeses = pgTable(
     move: varchar('move', { length: 32 }),
     rank: smallint('rank').notNull().default(1),
     ability: varchar('ability', { length: 32 }).notNull(),
-    variantKey: varchar('variant_key', { length: 8 }).notNull().default('normal'),
     isShiny: boolean('is_shiny').notNull().default(false),
     isAlpha: boolean('is_alpha').notNull().default(false),
     /** where it rose (it never ambushes there) */

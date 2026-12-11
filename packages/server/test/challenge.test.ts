@@ -56,7 +56,7 @@ async function mkPlayer(party: { species: string; level: number }[], flags: stri
 }
 
 function spawn(speciesId: string, level: number): SpawnRecord {
-  return { id: `t:${Math.floor(Math.random() * 1e9)}`, speciesId, level, variantKey: 'normal', isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
+  return { id: `t:${Math.floor(Math.random() * 1e9)}`, speciesId, level, isAlpha: false, ability: content.species(speciesId).abilities[0]!, medium: 'land', x: 0, z: 0, bornAt: 0, engagedBy: null, engagedAt: null, despawnAt: 1e15 };
 }
 
 async function settle(c: BattleCoordinator, id: string): Promise<void> {

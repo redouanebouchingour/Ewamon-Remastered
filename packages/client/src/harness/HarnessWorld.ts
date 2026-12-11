@@ -262,7 +262,7 @@ export class HarnessWorld {
       }
       this.evolution = new EvolutionDirector({
         stage: p3.stage,
-        descriptor: (sp, key, v, a) => this.catalog?.descriptor(sp, key, v, a) ?? null,
+        descriptor: (sp, key, a) => this.catalog?.descriptor(sp, key, a) ?? null,
         leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
         canPlay: () => useUiStore.getState().battle === null && !this.director.inBattle,
         position: () => ({ x: this.input.renderX, z: this.input.renderZ }),
@@ -277,7 +277,7 @@ export class HarnessWorld {
       this.spawns = new SpawnViews({
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
-        descriptor: (sp, key, v, a) => this.catalog?.descriptor(sp, key, v, a) ?? null,
+        descriptor: (sp, key, a) => this.catalog?.descriptor(sp, key, a) ?? null,
         leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
@@ -480,7 +480,7 @@ export class HarnessWorld {
       this.spawns?.remove(WILD_ID);
       return;
     }
-    const like: SpawnLike = { id: WILD_ID, speciesId: s.speciesId, level: s.level, x: s.x, z: s.z, variantKey: 'normal', isAlpha: false, engagedBy: engaged ? SELF_ID : '' };
+    const like: SpawnLike = { id: WILD_ID, speciesId: s.speciesId, level: s.level, x: s.x, z: s.z, isAlpha: false, engagedBy: engaged ? SELF_ID : '' };
     this.spawns?.update(like);
   }
 
@@ -914,7 +914,7 @@ export class HarnessWorld {
         // a battle form shows its own manifest entry (`spriteId`, `<species>_<form>`) and its aura, as in World3D
         if (this.textures !== null) this.battleSprites.set(ref, spriteId ?? c.speciesId);
         else this.leaseSprites(spriteId ?? c.speciesId, 'front');
-        r.stage.setBattler(ref, catalog.descriptor(c.speciesId, key, c.variantKey, c.isAlpha, c.isShiny === true, spriteId));
+        r.stage.setBattler(ref, catalog.descriptor(c.speciesId, key, c.isAlpha, c.isShiny === true, spriteId));
       },
       setPose: (ref, pose, ms) => r.stage.setPose(ref, pose, ms),
       hurt: (ref, s) => r.stage.hurt(ref, s),

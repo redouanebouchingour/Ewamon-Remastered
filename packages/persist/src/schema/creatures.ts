@@ -28,7 +28,6 @@ export const creatureInstances = pgTable(
     status: jsonb('status').$type<StatusId[]>().notNull().default([]),
     ability: varchar('ability', { length: 32 }).notNull(),
     heldItem: varchar('held_item', { length: 32 }),
-    variantKey: varchar('variant_key', { length: 8 }).notNull().default('normal'),
     isAlpha: boolean('is_alpha').notNull().default(false),
     /** Phase D4 (migration 0003): the 1/512 shiny tier */
     isShiny: boolean('is_shiny').notNull().default(false),

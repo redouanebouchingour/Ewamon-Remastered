@@ -1,5 +1,5 @@
 import type { CreatureRow, NewCreatureRow } from '../schema/index';
-import type { CreatureInstance, SlotKind, VariantKey } from '../types';
+import type { CreatureInstance, SlotKind } from '../types';
 
 /** A CreatureInstance plus where it sits — what persist knows and core does not. */
 export interface CreatureRecord extends CreatureInstance {
@@ -21,7 +21,7 @@ export function rowToCreature(r: CreatureRow): CreatureInstance {
     status: r.status,
     ability: r.ability,
     heldItem: r.heldItem,
-    variantKey: r.variantKey as VariantKey,
+    variantKey: 'normal',
     isAlpha: r.isAlpha,
     ...(r.isShiny ? { isShiny: true } : {}),
     caughtAt: r.caughtZoneId !== null && r.caughtAt !== null ? { zoneId: r.caughtZoneId, at: r.caughtAt.getTime() } : null,
@@ -51,7 +51,6 @@ export function creatureToColumns(c: Omit<CreatureInstance, 'id' | 'ownerId'>): 
     status: [...c.status],
     ability: c.ability,
     heldItem: c.heldItem,
-    variantKey: c.variantKey,
     isAlpha: c.isAlpha,
     isShiny: c.isShiny === true,
     caughtZoneId: c.caughtAt?.zoneId ?? null,
