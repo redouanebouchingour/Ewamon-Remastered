@@ -7,24 +7,26 @@
     "n": 3,
     "id": "sprite-edge",
     "zone": "vesperveil",
-    "heading": 1,
+    "heading": 3,
+    "headingRule": "fixed",
     "timeOfDay": 0.5,
     "zoomStop": 0,
     "state": "wild creature in frame at 1.3x magnification (camera zoomed one step in)"
   },
   "layoutSeed": 1293811723,
+  "harvest": "intact",
   "anchor": {
     "layoutSeed": 1293811723,
     "shot": "sprite-edge",
     "zone": "vesperveil",
     "heading": {
-      "spec": 1,
+      "spec": 3,
       "rig": 3,
       "viewForward": [
         0.8192,
         0.5736
       ],
-      "convention": "words"
+      "convention": "rig"
     },
     "x": -48,
     "z": 6,
@@ -62,7 +64,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -78,7 +80,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -86,7 +88,7 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 92.3,
+        "meanLuma": 93.3,
         "blackShare": 0,
         "greyShare": 0,
         "levels": {
@@ -106,12 +108,12 @@
           "mode": "diorama",
           "position": [
             -58.086,
-            14.979,
+            15.135,
             -1.063
           ],
           "focus": [
             -48,
-            -0.781,
+            -0.625,
             6
           ],
           "shotBlend": 0
@@ -141,26 +143,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 205,
-          "triangles": 563642,
-          "texturesSize": 500197054,
-          "textures": 162,
-          "geometries": 445,
-          "programs": 115,
-          "renderTargets": 35,
-          "attributes": 1459,
-          "attributesSize": 91008640,
-          "materials": 17,
-          "shadowLights": 2,
-          "nonShadowLights": 20,
-          "beautyDrawCalls": 76,
-          "shadowDrawCalls": 129
+          "drawCalls": 94,
+          "triangles": 277777,
+          "texturesSize": 490387118,
+          "textures": 203,
+          "geometries": 487,
+          "programs": 142,
+          "renderTargets": 31,
+          "attributes": 1628,
+          "attributesSize": 114408296,
+          "materials": 26,
+          "shadowLights": 0,
+          "nonShadowLights": 23,
+          "beautyDrawCalls": 91,
+          "shadowDrawCalls": 3
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 115
+          "programs": 142
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
             682,
@@ -188,7 +191,7 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 92,
+        "meanLuma": 93.2,
         "blackShare": 0,
         "greyShare": 0.0001,
         "levels": {
@@ -208,12 +211,12 @@
           "mode": "diorama",
           "position": [
             -58.086,
-            14.979,
+            15.135,
             -1.063
           ],
           "focus": [
             -48,
-            -0.781,
+            -0.625,
             6
           ],
           "shotBlend": 0
@@ -240,26 +243,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 194,
-          "triangles": 563631,
-          "texturesSize": 424381058,
-          "textures": 150,
-          "geometries": 445,
-          "programs": 103,
-          "renderTargets": 25,
-          "attributes": 1459,
-          "attributesSize": 91008640,
-          "materials": 17,
-          "shadowLights": 2,
-          "nonShadowLights": 20,
-          "beautyDrawCalls": 65,
-          "shadowDrawCalls": 129
+          "drawCalls": 83,
+          "triangles": 277766,
+          "texturesSize": 414571122,
+          "textures": 191,
+          "geometries": 487,
+          "programs": 130,
+          "renderTargets": 21,
+          "attributes": 1628,
+          "attributesSize": 114408296,
+          "materials": 26,
+          "shadowLights": 0,
+          "nonShadowLights": 23,
+          "beautyDrawCalls": 80,
+          "shadowDrawCalls": 3
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 103
+          "programs": 130
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
             682,
@@ -287,18 +291,18 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 1.2,
-        "blackShare": 0.9952,
+        "meanLuma": 1.3,
+        "blackShare": 0.995,
         "greyShare": 1,
         "levels": {
-          "zero": 0.9952,
-          "full": 0.0048,
+          "zero": 0.995,
+          "full": 0.005,
           "mid": 0
         }
       },
       "checks": [],
       "maskCoverage": {
-        "player": 0.5454,
+        "player": 0.5594,
         "battlers": []
       },
       "stage": {
@@ -310,12 +314,12 @@
           "mode": "diorama",
           "position": [
             -58.086,
-            14.979,
+            15.135,
             -1.063
           ],
           "focus": [
             -48,
-            -0.781,
+            -0.625,
             6
           ],
           "shotBlend": 0
@@ -345,26 +349,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 205,
-          "triangles": 563642,
-          "texturesSize": 500197062,
-          "textures": 164,
-          "geometries": 445,
-          "programs": 115,
-          "renderTargets": 35,
-          "attributes": 1459,
-          "attributesSize": 91008640,
-          "materials": 17,
-          "shadowLights": 2,
-          "nonShadowLights": 20,
-          "beautyDrawCalls": 76,
-          "shadowDrawCalls": 129
+          "drawCalls": 94,
+          "triangles": 277777,
+          "texturesSize": 490387126,
+          "textures": 205,
+          "geometries": 487,
+          "programs": 142,
+          "renderTargets": 31,
+          "attributes": 1628,
+          "attributesSize": 114408296,
+          "materials": 26,
+          "shadowLights": 0,
+          "nonShadowLights": 23,
+          "beautyDrawCalls": 91,
+          "shadowDrawCalls": 3
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 115
+          "programs": 142
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
             682,
@@ -390,16 +395,16 @@
   "edgeScan": {
     "species": "nettlewisp",
     "rect": [
-      -96,
-      -280,
-      1536,
-      1103
+      -90,
+      -274,
+      1530,
+      1112
     ],
     "frameTexels": 1024,
-    "magnification": 1.351,
-    "magnificationStock": 0.371,
-    "cameraDistance": 3.997,
-    "fovDeg": 7.841,
+    "magnification": 1.354,
+    "magnificationStock": 0.252,
+    "cameraDistance": 3.998,
+    "fovDeg": 5.328,
     "frames": 53,
     "scan": {
       "rect": [
@@ -408,9 +413,9 @@
         1439,
         899
       ],
-      "silhouettePx": 605001,
-      "boundaryPx": 13431,
-      "straightPx": 11052,
+      "silhouettePx": 612582,
+      "boundaryPx": 13479,
+      "straightPx": 11086,
       "sampled": 200,
       "intermediateSampled": 0,
       "intermediateInRect": 0,

@@ -23,6 +23,8 @@ export const BILLBOARD = Object.freeze({
   metalness: 0,
   rimPower: 3.0,
   rimStrength: 0.6,
+  /** the type rim mixed this far toward white, so it reads on a creature of its own hue (audit M2-sprite-edge-4) */
+  rimLift: 0.4,
   /** §10.7.8 the sun's rim: edge power, the share it keeps when the sun is not behind the creature */
   sunRimPower: 3.4,
   sunRimSide: 0.3,

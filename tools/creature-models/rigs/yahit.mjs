@@ -46,8 +46,8 @@ function assign(c, rgb) {
   const a = ARM(S);
   return closest([
     ['head', blobD(c, LUMP)],
-    [`arm${S}`, near(rgb, SKIN, 0.03) ? capD(c, a[0], a[1], 1.7, 1.5) : 9],
-    [`fore${S}`, near(rgb, SKIN, 0.03) ? capD(c, a[1], a[2], 1.5, 1.5) : 9],
+    [`arm${S}`, near(rgb, SKIN, 0.03) ? capD(c, a[0], a[1], 2.7, 2.6) : 9],
+    [`fore${S}`, near(rgb, SKIN, 0.03) ? capD(c, a[1], a[2], 2.6, 2.5) : 9],
   ]);
 }
 

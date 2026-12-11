@@ -34,9 +34,9 @@ const FOOT_X = 7.6;
 const eyeL = { side: 'L', size: 2, flat: 0.45, yaw: 31, at: [5.53, -9.20, 25.3] };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: GREEN, lid: [1.3, 0.6, 0.6] });
 
-// the tail outline's root (sheet 4.6, 9) moved 4.3 along the outline and turned 74 deg about Z
-const TA = (74 * Math.PI) / 180;
-const TAIL_ROOT = [8.9 * Math.cos(TA), 8.9 * Math.sin(TA), 9];
+// the tail outline's root (sheet 4.6, 9) scaled 1.12, moved 5.5 along the outline and 1.4 down, turned 69 deg about Z
+const TA = (69 * Math.PI) / 180;
+const TAIL_ROOT = [(5.5 + 4.6 * 1.12) * Math.cos(TA), (5.5 + 4.6 * 1.12) * Math.sin(TA), 9 * 1.12 - 1.4];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },

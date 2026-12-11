@@ -6,10 +6,10 @@
 //   plates in meridian rows. Dark mechanical ribs under the shell between the legs.
 // - turret: a squat battlement tower on the shell's front top (x -2.5..5, z 30..40), merlons on top, a dark visor
 //   band with a glowing yellow slit.
-// - head: plated, set low at the front (z 8..26), a heavy brow plate with a gold stripe and rivets, a plated snout
+// - head: big, round and plated, at the front (z 9..33), a helmet crown, a heavy brow plate with a gold stripe and rivets, a plated snout
 //   with a gold band, angry glowing yellow slit eyes under the brow (both shown).
-// - tusks: two huge flat crescent blades from the snout sides sweeping up and forward (tips z ~34), flat in section,
-//   steel grey with a lighter inner edge, gold collars; two smaller blades along the cheeks.
+// - tusks: two huge thick crescents from the snout sides sweeping forward, then up (tips z ~31), round in section,
+//   steel grey with a lighter upper inner edge, gold collars; two smaller blades along the cheeks.
 // - shoulders: angular pauldrons behind the head with a gold rim.
 // - legs: four heavy octagonal plated pillars, a gold band, dark hooves with pale claws.
 // - tail: a stub exhaust at the back.
@@ -105,21 +105,27 @@ for (l = LEGS) for (t = [-1, 0, 1]) color(claw)
   hull() { translate([l[0] + 2.3 * t, l[1] - 4.4, 0.9]) cube([1.6, 0.6, 1.8], center = true); translate([l[0] + 2.3 * t, l[1] - 6, 0.5]) sphere(0.4, $fn = 6); }
 
 // ---- Head: plated, set low at the front of the shell, straight ahead.
-HC = [0, -11.5, 15.5];
-HS = 1.15;
-// the great tusk blade: an outline in (forward = -x, up = z) from its root, and its lighter inner edge
-BLADE = [[0.8, -2.2], [-3.5, -2.2], [-7.4, -0.4], [-10.4, 3.2], [-12, 8], [-12.3, 13], [-11.2, 18], [-9, 22],
-         [-8, 17.6], [-7.8, 13.2], [-6.9, 9.4], [-5, 6.4], [-2.4, 4.4], [0.6, 3.6]];
-EDGE = [[-9, 22], [-8, 17.6], [-7.8, 13.2], [-6.9, 9.4], [-5, 6.4], [-2.4, 4.4], [-2.8, 3.2], [-5.9, 5.4], [-8, 8.8],
-        [-9, 13], [-9.1, 17.6]];
+HC = [0, -12.2, 20];
+HS = 1.45;
+// the great tusk: a thick round crescent from the snout side, sweeping forward and a little down and out, then
+// curving up to a point a little over the brow (z ~31), tapering all the way
+TUSK = [[5.4, -5, -3.2], [6.8, -8, -5], [8, -11.6, -5.4], [9, -15, -4], [9.5, -17.6, -1.2], [9.4, -19, 2],
+        [9, -19.4, 5.2], [8.5, -18.8, 8]];
+TUSK_R = [2.2, 2.2, 2.05, 1.85, 1.6, 1.25, 0.8, 0.25];
+// the polished upper inner edge: a lighter thinner crescent showing along the top of the tusk
+TUSK_EDGE = [for (p = TUSK) p + [-0.4, -0.15, 0.5]];
 CHEEKB = [[0.5, -1], [-3, -1.2], [-6, 0.2], [-7.8, 3], [-8.4, 6.2], [-6.6, 3.4], [-4, 1.4], [-1, 1.6]];
-TUSK_AT = [6.4, -5.6, -3.4];
-TUSK_ROT = [0, 14, -4];
 CHEEK_AT = [6.1, -2.2, -2.6];
 CHEEK_ROT = [0, 10, 10];
 module blade(pts, t, c) rotate([0, 0, 90]) plate(pts, t, 0.3, c, 0.2);
 translate(HC) scale(HS) {
-  color(metal) cbox([10.5, 9, 9], 1.6);                                   // the skull
+  // the skull: a bevelled block rounded off by a faceted dome, so the head reads as a big round plated helmet
+  color(metal) hull() { translate([0, 0, -0.5]) cbox([10.5, 9, 8], 2.2); translate([0, 0.4, 0.6]) scale([5.5, 4.8, 5.2]) sphere(1, $fn = 10); }
+  // the helmet crown rising behind the brow into the shell, a gold stripe down its middle
+  translate([0, 1.8, 5.4]) {
+    color(plateHi) scale([5.2, 5.6, 3.1]) sphere(1, $fn = 10);
+    color(gold) intersection() { scale([5.35, 5.75, 3.25]) sphere(1, $fn = 10); cube([1.2, 14, 10], center = true); }
+  }
   // the brow plate, sloping down over the eyes, a gold stripe and rivets
   translate([0, -0.8, 5]) rotate([12, 0, 0]) {
     color(plateHi) cbox([11.6, 8.6, 2.8], 0.9);
@@ -127,12 +133,12 @@ translate(HC) scale(HS) {
     for (x = [-4.4, 4.4], y = [-2.8, 2.8]) color(metal) translate([x, y, 1.42]) sphere(0.42, $fn = 6);
   }
   // the snout, tapering forward and down, a gold band and a dark grille
-  color(plate) hull() { translate([0, -4.2, -2.8]) cbox([8.4, 1.6, 5.4], 0.8); translate([0, -9, -3.6]) cbox([6, 1.2, 4], 0.8); }
-  color(gold) translate([0, -7.1, -3.1]) cbox([7.5, 1, 5.2], 0.8);
+  color(plate) hull() { translate([0, -4, -2.6]) cbox([8, 1.6, 5], 0.8); translate([0, -7.6, -3.4]) cbox([5.6, 1.2, 3.8], 0.8); }
+  color(gold) translate([0, -6, -3]) cbox([7, 1, 4.8], 0.8);
   // the plated trunk hanging from the snout, a gold band on it
-  color(plate) hull() { translate([0, -9, -3.4]) cbox([5, 1.6, 3.4], 0.5); translate([0, -10.4, -7]) cbox([4.4, 2.6, 2.4], 0.5); }
-  color(plateMd) hull() { translate([0, -10.4, -7]) cbox([4.4, 2.6, 2.4], 0.5); translate([0, -11.4, -9.6]) cbox([3.8, 2.6, 1.6], 0.5); }
-  color(gold) translate([0, -10.4, -7]) cbox([4.8, 3, 1], 0.3);
+  color(plate) hull() { translate([0, -7.6, -3.4]) cbox([4.4, 1.4, 3], 0.5); translate([0, -8.8, -6.6]) cbox([3.8, 2.2, 2.2], 0.5); }
+  color(plateMd) hull() { translate([0, -8.8, -6.6]) cbox([3.8, 2.2, 2.2], 0.5); translate([0, -9.4, -9]) cbox([3.2, 2.2, 1.4], 0.5); }
+  color(gold) translate([0, -8.8, -6.6]) cbox([4.2, 2.6, 0.9], 0.3);
   // cheek guards
   mirror_x() color(plateMd) translate([5.5, 0.6, -1.2]) cbox([1.6, 6.4, 5.6], 0.5);
   // angry glowing slit eyes under the brow, in dark sockets, the inner ends lower
@@ -143,11 +149,9 @@ translate(HC) scale(HS) {
   mirror_x() {
     // the great tusks: flat crescent blades rising up and forward, a lighter inner edge, a gold collar at the root
     color(plate) translate([5.3, -4.4, -2.9]) cbox([3.2, 3.6, 4.2], 0.6);      // the tusk socket on the snout side
-    translate(TUSK_AT) rotate([0, 0, TUSK_ROT[2]]) rotate([0, TUSK_ROT[1], 0]) {
-      blade(BLADE, 1.5, tusk);
-      blade(EDGE, 1.8, tuskHi);
-      color(gold) translate([0, -0.4, 0.6]) cbox([2.8, 4, 4.4], 0.5);
-    }
+    chain(TUSK, TUSK_R, tusk);
+    chain(TUSK_EDGE, TUSK_R * 0.72, tuskHi);
+    color(gold) translate(TUSK[0] + [0.2, -0.6, 0]) rotate([0, 0, 18]) rotate([62, 0, 0]) cylinder(h = 1.4, r = 2.35, center = true, $fn = 8);
     // the smaller cheek blades sweeping forward along the face
     translate(CHEEK_AT) rotate([0, 0, CHEEK_ROT[2]]) rotate([0, CHEEK_ROT[1], 0]) {
       blade(CHEEKB, 0.9, tusk);

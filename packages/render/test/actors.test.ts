@@ -5,14 +5,17 @@
  * foot-matched time scales, facing smoothing, emotes, nearest-N shadow casters and distance LOD, recycling, anchors,
  * and an exact dispose.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  AnimationClip, Bone, BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardNodeMaterial, NumberKeyframeTrack, PerspectiveCamera, QuaternionKeyframeTrack, Skeleton,
+  AnimationClip, Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshStandardNodeMaterial, NumberKeyframeTrack, PerspectiveCamera, QuaternionKeyframeTrack, Skeleton,
   Quaternion, SkinnedMesh, Texture, Vector3,
 } from 'three/webgpu';
 import type { Object3D } from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, emoteMs } from '../src/stage/actors.js';
+import { BIKE, SURF } from '../src/stage/mounts.js';
+import type { CreatureModel, CreatureModelSource } from '../src/sprites/creatureModels.js';
 import { parseCharacterSet, resolveLook, type AccessoryTemplate, type CharacterSet, type CharacterSource, type ShapeTemplate } from '../src/stage/looks.js';
 
 const file = (url: string) => ({ url, bytes: 1, hash: 'abcdef0123456789' });
@@ -450,6 +453,140 @@ describe('CharacterPool — KayKit bodies', () => {
     expect(body.geometry.getAttribute('skinIndex').array).toBeInstanceOf(Uint8Array);
     for (const m of meshes) { expect(m.material).toBe(pool.material); expect(m.castShadow).toBe(true); }
     expect(pool.warmupMesh()).toBe(w);
+    pool.dispose();
+  });
+});
+
+/** The NPC-set bicycle like `tools/creature-models --npc` builds it: frame → wheels, crank → pedals, one skinned mesh. */
+function bikeSource(asked: string[], missing = false): CreatureModelSource {
+  const model = async (id: string): Promise<CreatureModel | null> => {
+    asked.push(id);
+    if (missing) return null;
+    const bone = (name: string, x: number, y: number, z: number): Bone => { const b = new Bone(); b.name = name; b.position.set(x, y, z); return b; };
+    const frame = bone('frame', 0, 0, 0);
+    const wr = bone('wheel_rear', 0, 0.44, -0.6), wf = bone('wheel_front', 0, 0.44, 0.79), crank = bone('crank', 0, 0.49, 0);
+    const pl = bone('pedal_l', 0.18, -0.13, 0), pr = bone('pedal_r', -0.18, 0.13, 0);
+    frame.add(wr, wf, crank); crank.add(pl, pr);
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 1, 0]), 3));
+    g.setAttribute('skinIndex', new BufferAttribute(new Uint16Array(12), 4));
+    g.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4));
+    const mesh = new SkinnedMesh(g);
+    const scene = new Group();
+    scene.add(frame, mesh);
+    scene.updateMatrixWorld(true);
+    mesh.bind(new Skeleton([frame, wr, wf, crank, pl, pr]));
+    return { geometry: g, matrix: new Matrix4(), rig: { scene, clips: [new AnimationClip('idle', 1, [])] } };
+  };
+  return { model, dispose: () => undefined };
+}
+
+describe('CharacterPool: the bicycle (mounts.ts)', () => {
+  it('setMount puts the actor on the bike: loaded once, seated, wheels and crank turning with the ground; off again releases it', async () => {
+    const asked: string[] = [];
+    const pool = new CharacterPool({ harvestLevel: uniform(0), camera: camera(), viewport: () => ({ w: 1280, h: 720 }), source: source(), mounts: bikeSource(asked) });
+    await pool.ready;
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    pool.spawn('b', { look: 'casual_male', name: 'B', guildTag: '', isLocal: false });
+    await flush();
+    pool.setMount('a', 'bike');
+    pool.setMount('b', 'bike');
+    pool.update(16);
+    await flush();
+    expect(asked).toEqual([BIKE.model]);                         // one load for every rider
+    walk(pool, 'a', 0, 40);
+    let m = pool.mountOf('a')!;
+    expect(m).toMatchObject({ mount: 'bike', loaded: true });
+    expect(m.weight).toBeGreaterThan(0.95);
+    const bike = pool.bikeOf('a')!;
+    expect(bike.root.scale.x).toBe(1);
+    expect(bike.root.children[0]!.scale.x).toBeCloseTo(BIKE.heightM);
+    // seated: the body stands on the saddle, above the feet
+    expect(pool.meshOf('a')!.parent!.position.y).toBeCloseTo(BIKE.seat[1], 2);
+    expect(bike.wheelA).toBe(0);
+    walk(pool, 'a', 4, 60);
+    expect(bike.wheelA).toBeGreaterThan(0);
+    expect(bike.crankA).toBeGreaterThan(0);
+    // the wheel spin is capped (eight spokes alias past it)
+    const before = bike.wheelA;
+    pool.setTransform('a', 100, 0, Math.PI / 2, true, true);
+    pool.update(16);
+    expect((bike.wheelA - before + Math.PI * 2) % (Math.PI * 2)).toBeLessThanOrEqual(BIKE.wheelMaxRad * 0.016 + 1e-9);
+    pool.setMount('a', null);
+    for (let i = 0; i < 60; i++) pool.update(16);
+    m = pool.mountOf('a')!;
+    expect(m).toMatchObject({ mount: null, loaded: false, weight: 0 });
+    expect(bike.root.parent).toBeNull();
+    // despawn lets the other rider's bike go too; a fresh rider reuses a freed body
+    const bikeB = pool.bikeOf('b')!;
+    pool.despawn('b');
+    expect(bikeB.root.parent).toBeNull();
+    pool.spawn('c', { look: 'casual_male', name: 'C', guildTag: '', isLocal: false });
+    await flush();
+    pool.setMount('c', 'bike');
+    pool.update(16);
+    expect(pool.bikeOf('c')).toBe(bikeB);                        // the last one freed
+    expect(pool.mountOf('c')!.loaded).toBe(true);
+    pool.dispose();
+  });
+
+  it('no bicycle model: the rider stays on foot with one warning', async () => {
+    const asked: string[] = [];
+    const warn = vi.fn();
+    const pool = new CharacterPool({ harvestLevel: uniform(0), camera: camera(), viewport: () => ({ w: 1280, h: 720 }), source: source(), mounts: bikeSource(asked, true), warn });
+    await pool.ready;
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    pool.setMount('a', 'bike');
+    for (let i = 0; i < 3; i++) { pool.update(16); await flush(); }
+    expect(pool.mountOf('a')).toMatchObject({ mount: 'bike', loaded: false, weight: 0 });
+    expect(pool.meshOf('a')!.parent!.position.y).toBe(0);
+    expect(asked).toEqual([BIKE.model]);
+    expect(warn.mock.calls.filter((c) => String(c[0]).includes('bicycle'))).toHaveLength(1);
+    pool.dispose();
+  });
+
+  it('BIKE / SURF heightM are the built model heights (frames.npc.json, cm)', () => {
+    const frames = JSON.parse(readFileSync(new URL('../../../tools/creature-models/frames.npc.json', import.meta.url), 'utf8')) as Record<string, { height: number }>;
+    expect(BIKE.heightM * 100).toBeCloseTo(frames[BIKE.model]!.height, 2);
+    expect(SURF.heightM * 100).toBeCloseTo(frames[SURF.model]!.height, 2);
+  });
+});
+
+describe('CharacterPool: the surf pose (mounts.ts SURF)', () => {
+  it('on open water the actor stands side-on on a floating board, held off walking; on land the board goes; a bike gives way to it', async () => {
+    const asked: string[] = [];
+    const pool = new CharacterPool({ harvestLevel: uniform(0), camera: camera(), viewport: () => ({ w: 1280, h: 720 }), source: source(), mounts: bikeSource(asked) });
+    await pool.ready;
+    let sea = true;
+    pool.setGround(() => 0.5, (x) => sea && x < 50);
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    pool.setMount('a', 'bike');
+    walk(pool, 'a', 0, 2);
+    await flush();
+    walk(pool, 'a', 2, 60);
+    expect(asked).toEqual(expect.arrayContaining([SURF.model, BIKE.model]));
+    expect(pool.onWater('a')).toBe(true);
+    const r = (pool as unknown as { rigs: { id: string | null; surfW: number; mountW: number; walkW: number; board: { root: { visible: boolean; position: Vector3; parent: unknown } } | null }[] }).rigs.find((x) => x.id === 'a')!;
+    expect(r.surfW).toBeGreaterThan(0.95);
+    expect(r.mountW).toBeLessThan(0.05);                         // no bike on the water
+    expect(r.walkW).toBeLessThan(0.05);                          // the board carries the surfer: no walk cycle
+    const board = r.board!;
+    expect(board.root.visible).toBe(true);
+    // the board floats round the water level; the body stands on its deck, knees bent, turned side-on
+    expect(Math.abs(board.root.position.y - (0.5 - SURF.sinkM))).toBeLessThanOrEqual(SURF.bobM + 1e-6);
+    const body = pool.meshOf('a')!.parent!;
+    expect(body.position.y - board.root.position.y).toBeCloseTo(SURF.deckM - SURF.crouchM, 1);
+    const fwd = new Vector3(0, 0, 1).applyQuaternion(body.quaternion);
+    const heading = new Vector3(Math.sin(Math.PI / 2), 0, Math.cos(Math.PI / 2));
+    expect(Math.abs(fwd.dot(heading))).toBeLessThan(0.15);       // facing across the board, not along it
+    // ashore: the board blends away and is freed; the bike comes back
+    sea = false;
+    walk(pool, 'a', 2, 80);
+    expect(r.board).toBeNull();
+    expect(board.root.parent).toBeNull();
+    expect(r.mountW).toBeGreaterThan(0.95);
     pool.dispose();
   });
 });

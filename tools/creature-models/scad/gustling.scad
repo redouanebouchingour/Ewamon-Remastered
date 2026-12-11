@@ -86,15 +86,28 @@ for (k = [0 : 11]) let(a = k * 30, s = abs(sin(a)), droop = 58 - 75 * s * s + (c
     translate([(r0 + L * cos(droop)) * sin(a), -(r0 + L * cos(droop)) * cos(a), 20.8 - L * sin(droop)]) sphere(0.25, $fn = 6);
   }
 
-// Folded wings wrapping the sides, a dark red band at the tip.
+// Folded wings wrapping the sides: a covert (the upper wing) and four flight feathers fanning out below it, so the
+// lower edge ends in separate feather tips. A dark red band crosses the feathers above their tan tips.
 WING_P = [9.4, -2.0, 12.6];
 WING_R = [2.5, 6.6, 8.4];
-mirror_x() {
-  color(tan) translate(WING_P) rotate([0, -6, -20]) scale(WING_R) sphere(1, $fn = 26);
-  color(band) intersection() {
-    translate(WING_P) rotate([0, -6, -20]) scale(WING_R * 1.02) sphere(1, $fn = 26);
-    translate([-50, -50, 2]) cube([100, 100, 4.9]);
+WING_ROT = [0, -6, -20];
+COVERT = [[2.5, 6.6, 7.9], [0, 0, 0.5]];
+// Flight feathers in the wing's frame: [y, length, fan angle]; their centres sit just under the old wing surface.
+FEATHERS = [[-4.2, 3.9, -7], [-1.4, 3.7, -2], [1.4, 3.4, 2], [4.2, 3.0, 7]];
+function featherAt(f) = let(z = -5.0, xs = 2.5 * sqrt(max(0.05, 1 - pow(f[0] / 6.6, 2) - pow(z / 8.4, 2)))) [xs - 0.45, f[0], z];
+module wingShape(k = 1) {
+  translate(WING_P) rotate(WING_ROT) {
+    translate(COVERT[1]) scale(COVERT[0] * k) sphere(1, $fn = 26);
+    // each feather a teardrop: a broad vane narrowing to a pointed tip
+    for (f = FEATHERS) translate(featherAt(f)) rotate([f[2], 0, 0]) hull() {
+      translate([0, 0, 0.6]) scale([1.0, 2.3, f[1] - 0.6] * k) sphere(1, $fn = 16);
+      translate([-0.15, 0, -f[1] * k - 0.2]) scale(k) sphere(0.6, $fn = 8);
+    }
   }
+}
+mirror_x() {
+  color(tan) wingShape();
+  color(band) intersection() { wingShape(1.03); translate([-50, -50, 5.6]) cube([100, 100, 2.1]); }
 }
 
 // Legs and feet: three toes forward, a little spur back.

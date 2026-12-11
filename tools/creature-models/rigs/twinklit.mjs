@@ -12,13 +12,13 @@ const INK = [0.1, 0.11, 0.25];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [-0.6, 0, 21.5] },
-  { name: 'eyes', parent: 'body', at: [-2.9, -4.6, 22.2] },
-  { name: 'mouth', parent: 'body', at: [-3.2, -4.6, 19.2] },
+  { name: 'eyes', parent: 'body', at: [-0.6, -4.6, 22.2] },
+  { name: 'mouth', parent: 'body', at: [-0.6, -4.6, 19.2] },
   { name: 'tail1', parent: 'root', at: [3, 1, 6] },
 ];
 
 function assign(c, rgb) {
-  if (isAny(rgb, SPARK, 0.025) && c[2] < 17) return 'tail1';
+  if (isAny(rgb, SPARK, 0.025) && c[2] < 17 && c[1] < 2) return 'tail1';   // not the two painted on the back
   if (near(rgb, INK, 0.02)) return c[2] > 20.6 ? 'eyes' : 'mouth';
   return 'body';
 }

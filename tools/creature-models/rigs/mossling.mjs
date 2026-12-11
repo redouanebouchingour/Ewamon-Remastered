@@ -38,7 +38,7 @@ const LEGS = {
   legBL: [[12, 9, 11], [15.5, 10.5, 8], [17.5, 11, 4]],
   legBR: [[-12, 9, 11], [-15, 10.5, 8], [-16, 11.5, 4]],
 };
-const legT = ([S, Kn, F]) => (c) => Math.min(limb(down(S), down(Kn), 4.6, 4.2)(c), limb(down(Kn), down(F), 4.2, 5)(c));
+const legT = ([S, Kn, F]) => (c) => Math.min(limb(down(S), down(Kn), 4.8, 5.8)(c), limb(down(Kn), down(F), 5.2, 5.6)(c));
 
 const EAR_L = [4.8, -16.7, 14.7];   // the near cheek leaves' base, pp(HD - 1)
 const EAR_R = [-7.35, -20.9, 15.2]; // the far ones, pp(HD + 1.5)
@@ -70,7 +70,8 @@ function assign(c, rgb) {
   }
   if (isAny(rgb, MUD, 0.02)) return legOf(c);
   if (near(rgb, CREAM, 0.03)) return c[2] > 8 ? 'head' : legOf(c);   // the eyes' whites, the claws
-  if (isAny(rgb, FACE, 0.02)) return 'head';
+  // the face paint, and the dark scale plates on the legs (skinDk is both): the nearest of head and legs
+  if (isAny(rgb, FACE, 0.02)) { const j = pick(c, parts); return j === 'tail1' ? 'head' : j; }
   if (c[1] > 20 && Math.abs(c[0]) < 4) return 'tail1';
   return pick(c, parts);
 }

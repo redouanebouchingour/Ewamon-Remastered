@@ -11,7 +11,8 @@
 //            with a gold diamond on the brow. The face is turned a little to the creature's right (-X).
 //   eyes     two white eyes with glowing pink cores in purple sockets, sheet (-7.2, 28.1) and (-2, 28).
 //   ooze     purple [0.49, 0.30, 0.65] with white speckles; torso sheet x -6..4, z 15..27; arms out to sheet x +-15 at
-//            z 19..23, drips hanging to z 15.5, a loose drop under each hand.
+//            z 19..23, thinning at the elbow and spreading into a splat hand, lumpy, drips with beads hanging to
+//            z 15.5, a loose drop under each hand.
 include <lib.scad>
 
 stone = [0.78, 0.63, 0.4];
@@ -109,16 +110,31 @@ color(ooze) hull() {
 color(ooze) translate([-1.4, -6.6, 17]) scale([4.2, 2.4, 2.2]) sphere(1, $fn = 20);
 // Ooze spilling over the front rim.
 limb([-1.2, -7.2, 18.2], [-1.2, -8.9, 15.6], 1.1, 0.7, ooze);
-// Arms flung wide, lumpy, dripping.
+// Arms flung wide: goo, not tubes. Each arm is a run of squashed blobs that thins at the elbow and spreads into a
+// wide splat of a hand, lumps on top, a sagging web under the shoulder, and drips that neck in and end in a bead.
 ARM = [[4, -1, 21], [9, -1.6, 22.2], [13, -1.6, 21.6], [16.6, -1, 20.6]];
-mirror_x() {
-  chain(ARM, [2.4, 1.9, 1.8, 1.4], ooze);
-  // the hand: a drooping splat with short drips for fingers
-  ell([2.3, 1.7, 1.6], [14, -1.5, 20.4], ooze);
-  for (d = [[12, 17.2, 0.6], [13.9, 16.2, 0.7], [15.8, 17.4, 0.55]]) limb([d[0], -1.6, 19.8], [d[0] + 0.3, -1.8, d[1]], 0.9, d[2], ooze);
-  limb([8, -1.8, 21], [8.2, -2, 18.8], 0.75, 0.5, ooze);
-  ell([0.7, 0.7, 0.9], [15.2, -2, 14], oozeDark);
+// [centre, radii] along the arm, shoulder to fingertips
+ARMB = [[[4, -1, 21], [2.5, 2.1, 2.4]], [[6.6, -1.3, 21.8], [1.9, 1.7, 1.75]], [[9, -1.6, 22.0], [1.6, 1.4, 1.4]],
+        [[11.2, -1.6, 21.6], [2.0, 1.5, 1.8]], [[13.6, -1.5, 20.6], [2.6, 1.8, 2.5]], [[16.2, -1.2, 19.6], [2.0, 1.4, 1.9]]];
+module goo(b) translate(b[0]) scale(b[1]) sphere(1, $fn = 20);
+// A drip from (x, z0) on the underside down to z1: a fat root, a thin neck, a bead at the end.
+module drip(x, y, z0, z1, r) {
+  m = z1 + (z0 - z1) * 0.38;
+  hull() { translate([x, y, z0]) sphere(r, $fn = 12); translate([x + 0.15, y - 0.05, m]) sphere(r * 0.42, $fn = 10); }
+  hull() { translate([x + 0.15, y - 0.05, m]) sphere(r * 0.42, $fn = 10); translate([x + 0.25, y - 0.1, z1 + r * 0.7]) sphere(r * 0.72, $fn = 12); }
 }
+DRIPS = [[11.6, 19.6, 16.6, 0.85], [13.4, 18.8, 15.2, 1.0], [15.1, 18.6, 16.0, 0.85], [16.9, 18.4, 17.0, 0.65], [8, 20.9, 18.2, 0.75]];
+mirror_x() color(ooze) {
+  for (k = [0 : len(ARMB) - 2]) hull() { goo(ARMB[k]); goo(ARMB[k + 1]); }
+  // lumps along the top
+  for (l = [[[6, -1.2, 23.1], [1.4, 1.3, 1.1]], [[10.6, -1.7, 23.1], [1.2, 1.1, 0.9]], [[14.4, -1.3, 22.7], [1.5, 1.3, 1.1]]]) goo(l);
+  // the web sagging from the torso to the elbow
+  hull() { goo([[4.4, -1, 19.2], [2.2, 1.8, 1.3]]); goo([[8.6, -1.6, 20.6], [1.2, 1.1, 0.7]]); }
+  // the splat of a hand, spreading and drooping
+  goo([[17.3, -1.1, 18.8], [1.3, 1.1, 1.2]]);
+  for (d = DRIPS) drip(d[0], -1.6, d[1], d[2], d[3]);
+}
+mirror_x() ell([0.7, 0.7, 0.9], [15.2, -2, 14], oozeDark);
 // White speckles on the ooze (its gloss in the art).
 // the hull's front between the two ellipsoids, roughly
 function hullY(x, z) = z > 23 ? 0 : (-7.4 + (z - 17.6) / 5.4 * 1.9) * sqrt(max(0.05, 1 - pow(x / 7.5, 2)));
@@ -126,7 +142,8 @@ function torsoY(x, z) = -0.5 - 4.6 * sqrt(max(0.05, 1 - pow((x + 0.5) / 5, 2) - 
 for (p = [[-2, 21.6], [0.2, 22.8], [-3.4, 24], [1.8, 20.8], [-1, 19.9], [2.6, 23.4], [-4, 21.2], [0.6, 25.2], [-2.4, 25.6],
           [-1.4, 22.6], [-2.8, 20.4], [-0.4, 21.2], [-1.8, 23.6], [-3.2, 22.4]])
   color(speck) translate([p[0], min(torsoY(p[0], p[1]), hullY(p[0], p[1])) - 0.1, p[1]]) scale([0.6, 0.35, 0.55]) sphere(1, $fn = 8);
-mirror_x() for (p = [[6.6, 22.4, -3.5], [10.2, 22.6, -3.1], [12.6, 21, -3.1], [15, 21.2, -2.9], [9, 20.8, -3.1], [14.2, 19.6, -2.9]])
+mirror_x() for (p = [[6.6, 22.4, -3.5], [10.2, 22.6, -3.1], [12.6, 21, -3.2], [15, 21.2, -3.0], [9, 20.8, -3.1], [14.2, 19.6, -3.3],
+                    [13.6, 22.3, -2.9], [11.9, 22.3, -2.8], [16, 20.9, -2.4], [15, 22.1, -2.5], [17.2, 19.6, -2.1], [12.8, 19.4, -3.2]])
   color(speck) translate([p[0], p[2], p[1]]) scale([0.55, 0.35, 0.5]) sphere(1, $fn = 8);
 
 // ---- Head: built in its own frame and turned -12 deg (the face a little to the creature's right).
@@ -162,4 +179,4 @@ headFrame() for (lx = [-3, 3]) translate([lx, maskY(lx), -0.9]) rotate([0, 0, lx
   color(eyePink) translate([0.15, -0.32, 0]) scale([0.7, 0.12, 0.7]) sphere(1, $fn = 12);
 }
 // A loose pebble floating by the mask.
-color(pebble) translate(fromSheet(-8.6, 22.6, -3)) scale([0.8, 0.7, 0.6]) sphere(1, $fn = 10);
+color(pebble) translate(fromSheet(-8.6, 22.6, -4.5)) scale([0.8, 0.7, 0.6]) sphere(1, $fn = 10);

@@ -16,8 +16,8 @@ const wingF = subFrame([6, -3, 23], [0, -6, 10]);
 // a test written in the wing's own numbers (its z is the scad z: the frame's origin is the shoulder at z 23)
 const inWing = (test) => (c) => { const l = wingF.local(c); return test([l[0], l[1], l[2] + 23]); };
 const wingW = (p) => wingF.world([p[0], p[1], p[2] - 23]);
-const CREST = [[0, -3, 35.6], [0, 1, 37.1], [0, 5.3, 38.4], [0, 9.2, 37.9], [0, 11.5, 36.4], [0, 12.5, 34.1], [0, 12.6, 32.6]];
-const CREST_W = [2.1, 1.9, 1.7, 1.45, 1.15, 0.75, 0.25];
+const CREST = [[0, -1.6, 35.8], [0, 0.9, 38.2], [0, 4.6, 39.4], [0, 9, 39.5], [0, 13.4, 38.5], [0, 17, 36.2], [0, 18.9, 33.4], [0, 18.6, 31.5]];
+const CREST_W = [1.9, 1.9, 1.8, 1.65, 1.45, 1.15, 0.75, 0.25];
 const SCARF_A = [[3.8, 3.6, 26.6], [5.2, 7, 28], [6.4, 10.5, 28.6], [7.4, 14, 29.6]];
 const SCARF_AW = [1.5, 1.8, 1.6, 1.3];
 const SCARF_B = [[3.8, 3.6, 25.6], [5, 6.8, 24.8], [6, 10, 25.2], [7, 13.5, 25.6]];
@@ -75,7 +75,7 @@ const parts = [
   ['head', inFrame(headF, any(ell([5, 5.6, 5.3], [0, 0.3, 31.6]), ell([3.7, 3.4, 3.3], [0, -2.4, 30]),
     limb([0, -4.9, 29.9], [0, -6.9, 29.5], 1.4, 0.8), limb([0, -6.9, 29.5], [0, -7.5, 28.1], 0.8, 0.3), limb([0, -5, 28.6], [0, -6.4, 28.3], 0.8, 0.4),
     ...[[-1.6, 34.4], [1.6, 34.4], [0, 32.4], [0, 35.8]].map(([x, z]) => petal([0.9, 2.3, 0.6], [x, 5.3, z], [-18, 0, 0]))))],
-  ...chain(['crest1', 'crest1', 'crest2', 'crest2', 'crest3', 'crest3'], CREST, CREST_W.map((w) => w * 0.7)).map(([n, t]) => [n, inFrame(headF, t)]),
+  ...chain(['crest1', 'crest1', 'crest2', 'crest2', 'crest3', 'crest3', 'crest3'], CREST, CREST_W.map((w) => w * 0.7)).map(([n, t]) => [n, inFrame(headF, t)]),
   ['wing*', inWing(any(slab(WING_UP, 2, 1.6), ...feathers))],
   ...ribbon(trail[0], SCARF_A, SCARF_AW),
   ...ribbon(trail[1], SCARF_B, SCARF_BW),

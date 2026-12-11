@@ -53,8 +53,8 @@ module elf(r, p, c, fn) { color(c) translate(p) scale(r) sphere(1, $fn = fn); }
 module lobe(p, d, w, c) {
   l = norm(d);
   color(c) translate(p) rotate(_dir_rot(d)) hull() {
-    translate([0, 0, l * 0.3]) scale([w, w * 0.45, l * 0.35]) sphere(1, $fn = 10);
-    translate([0, 0, l * 0.8]) scale([w * 0.5, w * 0.3, l * 0.2]) sphere(1, $fn = 8);
+    translate([0, 0, l * 0.3]) scale([w, w * 0.45, l * 0.35]) sphere(1, $fn = 9);
+    translate([0, 0, l * 0.8]) scale([w * 0.5, w * 0.3, l * 0.2]) sphere(1, $fn = 6);
   }
 }
 
@@ -79,19 +79,31 @@ function fp(root, yaw, q, sheet) = sheet ? tp(root, yaw, q) : root + [cos(yaw), 
 function nrm2(d) = [-d[1], d[0]] / max(0.001, norm(d));
 function wavy(q, ws, wav) = [for (i = [0 : len(q) - 1])
   (i == 0 || i == len(q) - 1) ? q[i] : q[i] + nrm2(q[i + 1] - q[i - 1]) * wav * ws[i] * (i % 2 == 0 ? 1 : -1)];
-module layer(root, yaw, P, W, k, th, c, m, sheet, fn = 10) {
-  color(c) for (i = [0 : m - 2]) hull() for (j = [i, i + 1])
-    translate(fp(root, yaw, P[j], sheet)) rotate([0, 0, yaw]) scale([W[j] * k, th, W[j] * k]) sphere(1, $fn = fn);
+// One cross-section of a tongue: a lens, a thin 16-sided rim in the tongue's plane (a smooth outline for few
+// triangles) and a low dome either side for the thickness; consecutive lenses are hulled.
+module lens(w, th, fn) {
+  rotate([90, 0, 0]) cylinder(r = w, h = th * 0.22, center = true, $fn = 16);
+  scale([w * 0.62, th / 2, w * 0.62]) sphere(1, $fn = fn);
+}
+// Chaikin's corner cutting, once: a tongue's few drawn points become a smooth curve (and its widths with it)
+function smooth(P) = len(P) < 3 ? P : concat([P[0]], [for (i = [0 : len(P) - 2], k = [0.3, 0.7]) P[i] * (1 - k) + P[i + 1] * k], [P[len(P) - 1]]);
+module layer(root, yaw, P0, W0, k, th, c, m, sheet, fn = 8) {
+  P = smooth([for (i = [0 : m - 1]) P0[i]]);
+  W = smooth([for (i = [0 : m - 1]) W0[i]]);
+  color(c) for (i = [0 : len(P) - 2]) hull() for (j = [i, i + 1])
+    translate(fp(root, yaw, P[j], sheet)) rotate([0, 0, yaw]) lens(W[j] * k, th, fn);
 }
 // hot: 0 mostly red and orange, 0.5 a small yellow heart, 1 a yellow heart, 2 a big yellow heart and a glowing
 // core, 3 yellow almost to the tip
 module flame(root, yaw, pts, ws, hot = 1, sheet = true, t = 1, wav = 0.25) {
   P = wavy(pts, ws, wav);
   n = len(P);
-  layer(root, yaw, P, ws, 1, 1.1 * t, red, n, sheet);
-  layer(root, yaw, P, ws, 0.9, 1.5 * t, orange, max(2, n - 1), sheet);
-  if (hot > 0) layer(root, yaw, P, ws, 0.56, 2.2 * t, yellow, max(2, round(n * (hot > 2 ? 0.7 : hot > 1 ? 0.6 : 0.45))), sheet, 8);
-  if (hot > 1) layer(root, yaw, P, ws, 0.3, 3 * t, core, 2, sheet, 8);
+  // the cross-section is a soft lens (thick in the middle, rounded at the rim), so a tongue reads as a lick of
+  // fire from every side instead of a faceted card
+  layer(root, yaw, P, ws, 1, 1.5 * t, red, n, sheet);
+  layer(root, yaw, P, ws, 0.8, 2.1 * t, orange, max(2, n - 1), sheet);
+  if (hot > 0) layer(root, yaw, P, ws, 0.56, 2.8 * t, yellow, max(2, round(n * (hot > 2 ? 0.7 : hot > 1 ? 0.6 : 0.45))), sheet, 6);
+  if (hot > 1) layer(root, yaw, P, ws, 0.36, 3.4 * t, core, 2, sheet, 6);
 }
 
 // ---- Legs: sturdy brown legs with a paw, three toes and a fluffy cream tuft over the paw.
@@ -128,8 +140,8 @@ module band(y, w, tilt, zmin, c = furDk, xmax = 20) color(c) intersection() {
   translate([xmax - 10, 0, 16]) cube([20, 40, 30], center = true);
 }
 band(-5.5, 2, -12, 9.5, ink);
-// (the stripes over the back and the far flank only: the near flank in the front art is plain)
-for (s = [[0, 1, -14, 15], [4, 0.9, -12, 15.5], [8, 0.9, -10, 16]]) band(s[0], s[1], s[2], s[3], furDk, 1.5);
+// dark stripes over the back and down both flanks, mirrored (the game stance is symmetric)
+for (s = [[0, 1, -14, 15], [4, 0.9, -12, 15.5], [8, 0.9, -10, 16]]) band(s[0], s[1], s[2], s[3], furDk);
 // ember marks on the shoulder and the haunch
 mirror_x() {
   emberMark([5.2, -10, 19.5], 1.1);
@@ -279,9 +291,9 @@ function rel(pts) = [for (q = pts) q - RS];
 around(ROOT, FTURN) for (t = concat(TONGUES, LICKS)) flame(ROOT, t[0], rel(t[1]), t[2], t[3]);
 // webs between neighbouring tongues, so the inner fan is one mass and only the tips part
 module web(i, k, th, c) color(c) hull() {
-  translate(ROOT) rotate([0, 0, 55]) scale([4 * k, th, 4 * k]) sphere(1, $fn = 10);
+  translate(ROOT) rotate([0, 0, 55]) scale([4 * k, th, 4 * k]) sphere(1, $fn = 8);
   for (j = [i, i + 1]) let(t = TONGUES[j]) translate(tp(ROOT, t[0], rel(t[1])[1] * 0.9)) rotate([0, 0, t[0]])
-    scale([t[2][1] * k, th, t[2][1] * k]) sphere(1, $fn = 10);
+    scale([t[2][1] * k, th, t[2][1] * k]) sphere(1, $fn = 8);
 }
 around(ROOT, FTURN) {
   for (i = [0 : len(TONGUES) - 2]) web(i, 0.95, 1.5, orange);

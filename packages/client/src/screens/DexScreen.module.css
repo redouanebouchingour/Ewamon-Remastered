@@ -411,6 +411,15 @@
   inset-inline-end: var(--s-2);
 }
 
+/* kelvyre has both forms: its second sigil (Tenjin) sits just above the first */
+.formMarkSecond {
+  inset-block-end: calc(var(--s-3) + var(--s-5));
+}
+
+.row .formMarkSecond {
+  margin-inline-end: var(--s-5);
+}
+
 /* the Dex entry's form line: sigil, the form's name, its rule */
 .form {
   display: flex;

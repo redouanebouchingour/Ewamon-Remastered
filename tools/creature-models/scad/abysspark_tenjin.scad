@@ -36,7 +36,11 @@ bulb = [0.98, 0.9, 0.5, GLOW];
 
 // The fish's own frame (as Abysspark): sheet point (sx, zs) at depth u -> [u, v, z] in F().
 function L(sx, zs, u = 0) = let(v = (sx - 0.42262 * u) / 0.90631) [u, v, zs + 0.1574 * u - 0.0734 * v];
-module F() children();
+// F() is the scad frame stretched along the fish by K so the side-on profile reads long enough from the game's 3/4
+// camera (polish, 2026-12-10); round parts (eyes, pearls, bulb, ring, halo) sit outside it at SK(p).
+K = 1.25;
+function SK(p) = [p[0], K * p[1], p[2]];
+module F() scale([1, K, 1]) children();
 module side(u0 = 0) multmatrix([[0, -1, 0, u0], [1.10338, 0, 0, -0.46631 * u0], [-0.08099, 0, 1, 0.19163 * u0], [0, 0, 0, 1]]) children();
 module both() { children(); mirror([1, 0, 0]) children(); }
 module hinged(u0, zh, a) F() both() translate([u0, 0, zh]) rotate([0, a, 0]) translate([-u0, 0, -zh]) side(u0) children();
@@ -72,15 +76,15 @@ paint([[5, 20.5], [7.5, 22], [8, 21], [5.5, 19.8]], teal);
 paint([[-13, 19.8], [-9, 19.6], [-9, 18.9], [-13, 19.1]], teal);
 
 // ---- face
-// glowing white eyes, almond under a hard navy lid
-F() both() eye(L(-10.2, 21.6, 4.6), 1.7, iris = eyeGlow, sclera = eyeGlow, pupil = eyeGlow, yaw = 40, lid = 0.32,
+// glowing white eyes, almond under a hard navy lid, set proud and turned forward so both read from the front
+both() eye(SK(L(-10.4, 21.8, 5.1)), 1.8, iris = eyeGlow, sclera = eyeGlow, pupil = eyeGlow, yaw = 24, lid = 0.28,
                 lid_tilt = 18, lid_c = navy, squint = 0.25);
 // the closed grin: a dark line between the jaws, pearl beads along both lips
 color(throat) F() translate(L(-11, 16.6)) scale([3.4, 4.2, 0.9]) sphere(1, $fn = 20);
-F() both() color(pearl) {
-  for (t = [0 : 1 / 7 : 1.01]) translate(L(-15.4 + 10.4 * t, 15.3 + 2.5 * t, min(5.3, 2.1 + 3.4 * t))) sphere(0.78, $fn = 12);
-  for (t = [0 : 1 / 3 : 1.01]) translate(L(-9 + 5 * t, 17.7 + 1.1 * t, 4.9 + 0.6 * t)) sphere(0.7, $fn = 12);
-  translate(L(-16, 15.4, 0.9)) sphere(0.75, $fn = 12);
+both() color(pearl) {
+  for (t = [0 : 1 / 7 : 1.01]) translate(SK(L(-15.4 + 10.4 * t, 15.3 + 2.5 * t, min(5.3, 2.1 + 3.4 * t)))) sphere(0.78, $fn = 12);
+  for (t = [0 : 1 / 3 : 1.01]) translate(SK(L(-9 + 5 * t, 17.7 + 1.1 * t, 4.9 + 0.6 * t))) sphere(0.7, $fn = 12);
+  translate(SK(L(-16, 15.4, 0.9))) sphere(0.75, $fn = 12);
 }
 
 // ---- gold spikes in two rows down the back, a few on the tail root
@@ -135,7 +139,10 @@ hinged(5, 15.5, -26) for (s = [[0, 13, -1.5, -1.6], [2.4, 11, -0.8, -2], [-1.4, 
 // throat fins: navy with gold spikes along the edge, a jade beard hanging under them
 THROATFIN = [[-16, 14.6], [-18, 15.7], [-19.5, 13.4], [-20.8, 10.8], [-19, 9.5], [-18, 3.7], [-15.5, 5.2], [-12.5, 1.1],
              [-10.8, 6], [-9.2, 9.5], [-10.6, 13.6]];
-hinged(2.2, 13, -10) {
+// grown THROAT_K about their root so they sweep long under the jaw (they were stubby)
+THROAT_AT = [-14.5, 0, 14];
+THROAT_K = 1.25;
+hinged(2.2, 13, -15) translate(THROAT_AT) scale([THROAT_K, 1, THROAT_K]) translate(-THROAT_AT) {
   plate(THROATFIN, 1.2, 0.4, paleJade, grow = 0.35);
   color(jade) intersection() { core(THROATFIN, 1.4, 1.2); rotate([90, 0, 0]) linear_extrude(height = 3, center = true) polygon([[-22, 0], [-8, 0], [-8, 8.5], [-22, 8.5]]); }
   color(navy) intersection() { core(THROATFIN, 1.4, 0.1); rotate([90, 0, 0]) linear_extrude(height = 3, center = true) polygon([[-22, 10.2], [-8, 10.2], [-8, 17], [-22, 17]]); }
@@ -148,7 +155,7 @@ hinged(2.6, 11.5, -20) plate([[-8, 11], [-5, 7.4], [-3.5, 9.5], [-1, 10.5], [-2,
 STALK = [[-7.9, 27], [-8.6, 29.5], [-9.6, 31], [-11.3, 32.6], [-13, 33.2], [-15, 32.6], [-16.6, 31.2], [-17.6, 29.7]];
 F() chain([for (p = STALK) L(p[0], p[1])], [for (i = [0 : len(STALK) - 1]) 0.72 - i * 0.03], navy);
 LURE = L(-18.6, 27.1);
-F() translate(LURE) {
+translate(SK(LURE)) {
   color(bulb) sphere(2.6, $fn = 28);
   // the ring and its rays stand in the fish's midplane (the v-z plane)
   color(gold) rotate([0, 90, 0]) rotate_extrude($fn = 32) translate([3, 0]) circle(0.38, $fn = 8);
@@ -157,7 +164,7 @@ F() translate(LURE) {
 
 // ---- the halo: a gold arch in the midplane over the head, a grey-green gem in a gold bezel at its top
 HALO = L(-7.5, 28.8);
-F() translate(HALO) {
+translate(SK(HALO)) {
   color(gold) rotate([0, 90, 0]) scale([1, 1.02, 1]) intersection() {
     rotate_extrude($fn = 40) translate([5.1, 0]) circle(0.55, $fn = 8);
     translate([-7, -7, -1]) cube([7 + 3.3, 14, 2]);

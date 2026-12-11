@@ -13,8 +13,9 @@
 //               (-1.5, 30.5): a smile
 //   throat      cream from the mouth down to z 22.4, x -22.6..-1.5, an olive drip in it at x -10..-6
 //   belly       cream x -19..-2.5, z 7.6..22.4, a few small olive spots low on it
-//   arms        near arm from the shoulder (sheet 3, 22) down across the belly, the hand on it at (-5, 14.5) with
-//               three fingers; far arm hanging at the side, x -23..-18, z 8..23
+//   arms        short and chubby (fat upper arm, swelling forearm, thin wrist): near arm from the shoulder (sheet 3,
+//               22) down across the belly, the hand on it at (-5, 14.5) with three fingers; far arm hanging at the
+//               side, x -23..-18, z 8..23
 //   legs        a big near haunch x 1..15, z 2..18; flat three-toed feet: near x -1..10, far x -23..-11.6, z 0..4.5
 //   tail        stubby paddle out to the right, sheet x 14..23.5, z 6..21.5, mostly olive
 //   colours     skin brown [0.62, 0.46, 0.34] (the sheet's darker browns are its shading), olive mottling
@@ -74,15 +75,25 @@ bellyPts = [[-3.5, 22.4], [-2.5, 19.5], [-2.6, 15], [-3, 10], [-4.8, 8.2], [-6.7
             [-17.8, 10.1], [-18.2, 13], [-18.9, 18], [-17.8, 20.5], [-14, 19.6], [-9.6, 19.4], [-7.2, 21], [-3.8, 22.2]];
 color(cream) intersection() { ell(bA[0] + [0.25, 0.25, 0.25], bA[1]); prism(bellyPts); translate([-40, -60, -1]) cube([80, 52, 40]); }
 
-// ---- arms. Near (+X) arm: down from the shoulder and across the belly, the hand resting on it, fingers pointing to
-// the creature's right. Far (-X) arm: hanging at the side, the hand by the far foot.
-nearArm = [[12, -12, 21], [11.5, -19.5, 15.5], [5.5, -25, 14.4]];
-nearArmR = [3.8, 3.2, 2.6];
-chain(nearArm, nearArmR, skin);
+// ---- arms: short and chubby, not tubes. Each is a fat upper arm swelling out of the shoulder (a hull of a big
+// shoulder lump, a bicep bulge and the elbow) and a forearm that swells and then tapers to a thin wrist, the hand a
+// soft palm with stubby fingers. Near (+X) arm: down from the shoulder and across the belly, the hand resting on it,
+// fingers pointing to the creature's right. Far (-X) arm: hanging at the side, the hand by the far foot.
+module seg(e) hull() for (q = e) translate(q[1]) scale(q[0]) sphere(1, $fn = 20);
+NEAR_UP = [[[4.6, 4.6, 4.8], [12.5, -12.5, 20.5]], [[4.2, 3.6, 3.8], [12.8, -16, 17.8]], [[3.3, 3.1, 2.9], [12, -19.5, 15.2]]];
+NEAR_FORE = [[[3.1, 2.9, 2.7], [12, -19.5, 15.2]], [[2.8, 2.5, 2.5], [9.6, -22.2, 15]], [[1.9, 1.6, 1.8], [6.2, -24.6, 14.4]]];
+FAR_UP = [[[4.6, 4.4, 4.8], [-12.5, -16.5, 20]], [[4.0, 3.6, 3.8], [-13.4, -18.4, 16.8]], [[3.2, 3.0, 3.0], [-14.2, -20, 13.5]]];
+FAR_FORE = [[[3.0, 2.9, 2.8], [-14.2, -20, 13.5]], [[2.7, 2.5, 2.4], [-14.3, -21.2, 10.6]], [[1.9, 1.8, 1.7], [-13.9, -22.2, 7.6]]];
+function grow(e, g) = [for (q = e) [q[0] + [g, g, g], q[1]]];
+module arms(g = 0) {
+  seg(grow(NEAR_UP, g)); seg(grow(NEAR_FORE, g));
+  seg(grow(FAR_UP, g)); seg(grow(FAR_FORE, g));
+}
+color(skin) arms();
 ell([2.8, 1.6, 2.0], [4.4, -26, 14.2], skin);
-for (t = [[1.2, -27.2, 15.8], [0.8, -27.4, 14.0], [1.4, -27.0, 12.3]]) limb([4.2, -26.2, 14.2], t, 0.85, 0.7, skin);
-chain([[-12, -17, 20.5], [-13.8, -20, 13.5], [-13.6, -22, 7]], [3.8, 3.3, 2.8], skin);
-for (a = [-30, 0, 30]) limb([-14, -23, 5.2], [-14 - 2.4 * sin(a + 15), -25.4 - 2 * cos(a), 4.0], 0.8, 0.7, skin);
+for (t = [[1.2, -27.2, 15.8], [0.8, -27.4, 14.0], [1.4, -27.0, 12.3]]) limb([4.2, -26.2, 14.2], t, 0.95, 0.75, skin);
+ell([2.6, 2.2, 1.4], [-14, -23.2, 5.6], skin);
+for (a = [-30, 0, 30]) limb([-14, -23, 5.2], [-14 - 2.4 * sin(a + 15), -25.4 - 2 * cos(a), 4.0], 0.95, 0.75, skin);
 
 // ---- haunches and flat three-toed feet
 mirror_x() {
@@ -132,7 +143,7 @@ module skinGrown(g) {
   headUpper(g, undef);
   mirror_x() { ell([4.2, 4.0, 4.3] + [g, g, g], [eyeX, -23, 35.2]); ell([7, 8.5, 7.8] + [g, g, g], [11.5, -6, 8.4]); }
   chain(tailP, tailR + [g, g, g]);
-  chain(nearArm, nearArmR + [g, g, g]);
+  arms(g);
 }
 // the throat drip under the mouth (front sheet x -10..-6, z 23.5..28)
 color(olive) intersection() {

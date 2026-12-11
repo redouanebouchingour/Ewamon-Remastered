@@ -1130,3 +1130,14 @@ A new dream every day: three generated strata and the Deep, each a story zone bu
   `bossHpBase` 1 + `bossHpPerFighter` 1.25. Second Wind's effect is now `descentFloor` 1 (was `reviveOnDescent`, one
   fainted creature at 50 %). Team sizes and levels never feed a floor's layout: the generated ground is unchanged, and
   the 21 zones are untouched.
+
+## The mythic band forms (2026-12-10)
+
+`.design/additions/patches.js` gives lumyth a Tenjin form (130/150/130) and noxmyth a Majin form (148/102/148, lowers
+the foes' speed); `species.js` gives kelvyre `battleForms: [majin 170/74/166 (lowers def), tenjin 152/122/148]`, the
+first species with both. `validate.ts` accepts a `battleForms` list that is exactly one Majin and one Tenjin form, each
+on an hp line and without a held item; the relic checks (one held item per form) apply only to lists with no band form.
+`daycare.ts` reads `formKinds`: a bandborn egg names its band only when the parent species has exactly one. Achievement
+`ach_mythic_bands` "Held and Unsaid" (act 3, 12 000 money + 2 star pieces) asks for the three mythical quest flags
+(`mythical_morning`, `mythical_night`, `mythical_divided`): 34 achievements with the Dreamrift pair. All three are quest rewards, never wild,
+never story gates. Shiny: forms share their species' family palette, so nothing new.

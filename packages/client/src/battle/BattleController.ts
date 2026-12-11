@@ -44,7 +44,7 @@
  * HP is never computed here: bars follow `damage.hpAfter` / `heal.hpAfter` (TimelinePlayer → BattleHud).
  * Store writes happen at message time or are deferred off the tick (setTimeout 0) — never from inside World3D.tick.
  */
-import { digestBattleState, formTypes, requiredPositions, resolveTurn, validateAction, validateSideChoice } from '@ewa/core';
+import { bandForms, digestBattleState, formTypes, requiredPositions, resolveTurn, validateAction, validateSideChoice } from '@ewa/core';
 import type { Action, BandKind, BattleEvent, BattleState, ContentIndex, CreatureInstance, Ref, StatusId, TypeName } from '@ewa/core';
 import type { ClientMessageType, ClientPayload, RewardsSummary, ServerMessageOf } from '@ewa/protocol';
 import { OPEN_MENU, useUiStore } from '../state/ui';
@@ -242,14 +242,16 @@ function typesOf(state: BattleState, r: Ref, content: ContentIndex, form?: strin
 /**
  * The band behind a battler's form change when its trainer chose it (the bond cinematic, bond.ts): any trainer's side
  * (the player, an NPC with bands, a pvp rival) whose species has a Majin / Tenjin form. A wild side's form breaks open
- * on its own and a raid boss is nobody's: null.
+ * on its own and a raid boss is nobody's: null. `form`: the form it changed into (kelvyre has a Majin and a Tenjin
+ * form, so the form names the band); absent = its first band form.
  */
-export function bandOf(state: BattleState, r: Ref, content: ContentIndex): BandKind | null {
+export function bandOf(state: BattleState, r: Ref, content: ContentIndex, form?: string): BandKind | null {
   const side = state.sides[r.side];
   const b = side?.party[r.slot];
   if (side === undefined || b === undefined || side.kind === 'wild' || state.format === 'raid') return null;
   try {
-    return content.species(b.creature.speciesId).battleForm?.kind ?? null;
+    const forms = bandForms(content.species(b.creature.speciesId));
+    return (forms.find((f) => f.id === form) ?? forms[0])?.kind ?? null;
   } catch (_e) {
     return null;
   }
@@ -622,7 +624,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     activesOf: (side) => (st.slots === 2 ? st.sides[side].actives : undefined),
     standing: (r) => (creatureAt(st, r.side, r.slot)?.hp ?? 0) > 0,
     signatureSeen: (r, move) => sigUsed.has(`${r.side}:${r.slot}:${move}`),
-    bondOf: (r) => bandOf(st, r, deps.content),
+    bondOf: (r, form) => bandOf(st, r, deps.content, form),
     seat,
     instantText: deps.instantText(),
     ...spectatorCtx(),

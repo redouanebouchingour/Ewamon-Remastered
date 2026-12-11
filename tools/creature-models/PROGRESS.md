@@ -260,3 +260,67 @@ What still differs from the art (open for a polish pass):
 - vespera: the head is rounder and plainer, the claws simple, the halos deeper; the rings cross the face in fidgets.
 - necrion: the flames are flat plates with a lighter stripe, not soft; the tail is shorter and sweeps less; the
   ribcage reads as stacked hoops; the pauldrons are rounder than the drawn angular plates.
+
+## New lines and the polish pass (2026-12-10)
+
+**New models**, in the game stance, each rigged with the full clip contract and checked from four sides:
+
+| id | triangles | IoU front / back | joints |
+| --- | --- | --- | --- |
+| blotkit | 13,830 | 0.49 / 0.51 | - |
+| sumistoat | 16,058 | 0.51 / 0.54 | - |
+| calligrave | 18,540 | 0.65 / 0.63 | - |
+| calligrave_majin | 22,422 | 0.64 / 0.62 | reuses `calligraveRig()` |
+| dondon | 23,558 | 0.75 / 0.77 | 26 |
+| thundrum | 17,370 | 0.74 / 0.69 | 25 |
+| raikoni | 23,602 | 0.70 / 0.67 | 29 |
+| raikoni_majin | 24,696 | 0.67 / 0.64 | 29, reuses `raikoniRig()` |
+
+`raikoni.scad` is `module raikoni(majin = false)` and `raikoni_majin.scad` only calls it with `majin = true`: an
+edit to `raikoni.scad` means rebuilding (with `--frames`) and re-rigging both ids.
+
+**Tool fixes** (d7b03671, 38e55bb8): `compare.mjs` drops the image generator's pale watermark star in either bottom
+corner (`dropCornerMark`), so IoU no longer counts it; `frames.mjs` and `index.mjs` write the shared JSONs under a
+file lock and atomically, so parallel rigs no longer race; `views-steps.mjs` centres the crop on the real viewport;
+`ppBack()` in `lib.scad` uses `180 + VIEW` to match the back camera. The watermark itself is still baked into 47
+shipped sprite frames (a separate task).
+
+**Polish pass**: every "still differs" note from the close tier and the stance rework was worked, 17 jobs, one commit
+each (990121de to d57d1b2f, titled "creature-models: polish, ..."). Glacinid was skipped (retired). Rig bugs fixed on
+the way: tidalfang's lilac sail went to the head, ironcarab's upper legs and dreadmaw's arms were mostly on the body,
+glimfin was remodelled as a fish along Y with a new rig. Castlemaw Rage was re-rigged with Castlemaw (its rig imports
+the base).
+
+What still differs after the polish (open, small):
+- veilpup, hollowolf (mane smaller than the wild fan), auroracle (plumes dark from behind in the preview),
+  raikitsune (fur breaks geometric)
+- dondon (sparks not modelled, ears cones), thundrum (stripes short dashes), raikoni (mane soft lobes, face small in
+  the ruff), raikoni_majin (chest cracks faint from the front)
+- blotkit (legs long, mask edge straight), sumistoat (torso a column, sash faint), calligrave (torso pillar, enso coil
+  even), calligrave_majin (jaw hidden at 3/4, 4 blade strokes vs 6)
+- moflame, moblaze (flames less ragged than the art), coalette (tongues faceted close up), caldermole (flames flat
+  layered plates, 24.8k), embrock (crescent base reads like a torch)
+- tuskling (hem fuller than the zigzag fringe), trenchtusk (head angular), kelvyre (hook trails behind), murkrat
+  (smoke darker and smoother than the art)
+- abysspark line, voltide (fins flat plates), tidalfang (sail shading flat, 24.9k), abyssrake (left loop edge-on at 3/4)
+- budwing, bloomdrake (near wing a narrow blade), smellduck (tail dark at 3/4), bloomduck (wings flat slabs),
+  bramblecub (tail hidden in the straight front view), briarvaunt (plume faceted)
+- alloylark (back IoU 0.32), rivetalon (crouch hidden at 3/4), kykaiser (fan tips spiky), kykaiser_tenjin (tail a
+  narrow plume, 24.7k)
+- burrowyrm (smile a broken line), grubolt (roll straight, not curled), ironcarab (knees round balls), gnashfin,
+  dreadmaw (tails longer than drawn)
+- scalewisp (frond a spined stalk), pyrothal (limbs smoother than the angular art), starwhim (gap between mane and
+  back), voidraxis (crossing behind the neck, 24.8k)
+- tidespine, tsunamite (from the front the paired sails stand like two fins), umbrit (cloak billows back), wraithtide
+  (strands flat ribbons), wickling (flame a symmetric crown, not one swept flame)
+- nerohat (fingers thin), slushpup (cloud lumpy, below the face from the front), prismolith (plate edges proud),
+  mudbub (far arm long), castlemaw (cloak shows flat cut faces from the side and top), craterhulk (darker and bluer
+  than the art, 24.6k)
+- zaptus (tuft symmetric), mufflo (wool cap lobes), wooltug (outline less shaggy), brookrawl (round at 3/4, thin
+  legs), coldplate (spine reads as knobs)
+- cryptorb (vortex concentric bands), cindercap (spots round and even), infernomorel (blaze shorter and spikier),
+  glimfin (dorsal spikes thin), scorpit (abdomen swings to one side: a stance fix still due)
+- dreambud, twinklit (face 2 units off the drawn spot at 3/4, the cost of a centred face), gravelwisp (hood smooth), tombdune (arms less bulky), devourest (gradient
+  concentric, not diagonal stripes)
+- puffinch (tail sweeps to +X), hoarfrowl (ears flat cards, breath pale), darkone (mist grey), dunevenom (two legs a
+  side, the art suggests three), pyremoth (lobes tidy), elemutt (bun snail-like)

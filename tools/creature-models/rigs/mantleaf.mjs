@@ -22,7 +22,7 @@ const ANT_R = [0.38, 0.32, 0.26, 0.2];
 const S = [2.3, -8.3, 18.3]; const E = [5.8, -10.2, 14.2]; const KN = [7.8, -11.6, 22.2];
 const FAR_BLADE = [[-13.8, 23.4], [-12.4, 22.6], [-12.6, 20], [-13.8, 17.2], [-14.3, 15.6], [-14.0, 14.6], [-15.1, 13.8],
   [-15.3, 12.0], [-16.0, 11.2], [-16.4, 9.0], [-17.6, 6.6], [-18.5, 9.5], [-18.5, 13.5], [-17.2, 18], [-15.3, 21.5]];
-const BLADE = FAR_BLADE.map(([x, z]) => [-(x + 13.2), z - 22.4]);
+const BLADE = FAR_BLADE.map(([x, z]) => [-(x + 13.2) * 1.45, z - 22.4]);   // BLADEW in the scad
 const bladeF = subFrame(KN, [0, 0, -15], 1);
 const AB = [[[4, 4.5, 3.4], [0, 1.5, 9.5]], [[4.6, 5, 3.2], [0, 6.5, 8.6]], [[2.6, 2.8, 2.2], [0, 11, 9.6]]];
 
@@ -35,7 +35,7 @@ const joints = [
   ...pair('leg2*', 'root', [2.5, 2.5, 9]),
   { name: 'body', parent: 'root', at: [0, -4, 9] },
   { name: 'abdomen', parent: 'body', at: [0, 0.5, 9.5] },
-  ...pair('wing*', 'body', [2, -4.4, 18.5]),
+  ...pair('wing*', 'body', [2.2, -3.6, 18.2]),
   { name: 'head', parent: 'body', at: [0, -10.3, 21.5] },
   ...['L', 'R'].flatMap((Sd) => [0, 1, 2].map((i) => ({
     name: `ant${Sd}${i + 1}`, parent: i === 0 ? 'head' : `ant${Sd}${i}`,
@@ -63,8 +63,8 @@ const parts = [
   ['body', any(limb([0, -5, 7.5], [0, -7, 13.5], 2.6, 2.5), limb([0, -7, 13.5], [0, -9, 19.5], 2.5, 2.0),
     limb([0, -9, 19.5], [0, -10.6, 21.8], 1.7, 1.4), ell([2.6, 3.2, 2.6], [0, -5, 17.5]))],
   ['head', headD],
-  ['claw*', (c) => Math.min(capD(c, S, E, 1.25, 1.35), capD(c, E, KN, 1.5, 1.15))],
-  ['pinch*', (c) => plateD(bladeF.local(c), BLADE, 1.2)],
+  ['claw*', (c) => Math.min(capD(c, S, E, 1.6, 2.0), capD(c, E, KN, 2.1, 1.6))],
+  ['pinch*', (c) => plateD(bladeF.local(c), BLADE, 2.0)],
 ];
 
 function assign(c, rgb) {

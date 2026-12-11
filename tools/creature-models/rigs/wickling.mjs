@@ -2,7 +2,8 @@
 // on the front looking straight ahead (rigged as a decal), soft stub arms, the ghost flame on the wick as a two-link
 // wisp (the bulb, the blue and cyan layers and the tongues' roots, then the tongue tips and the sparks) and the ice
 // shards and wax drops floating round it (`orbit`, whole turns per loop). Numbers are scad/wickling.scad's (the
-// 2026-12 pass: a round melting wax blob, the eye on azimuth 0, the soft layered flame).
+// 2026-12 pass: a round melting wax blob, the eye on azimuth 0, the soft layered flame; 2026-12-10: a rounder egg of a
+// body with a scalloped sheet hem, the flame's tongues broad and facing the front).
 import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { floaterClips } from './lib/floater.mjs';
 import { capD, fold, isAny, side } from './lib/geo.mjs';
@@ -13,7 +14,7 @@ const BITS = [[0.33, 0.62, 0.83], [0.82, 0.75, 0.63]];
 const EYE = [[0.67, 0.74, 0.77], [0.16, 0.2, 0.32], [0.36, 0.48, 0.68], [0.08, 0.12, 0.22], [1, 1, 1]];
 const EYE_C = [0, -8.45, 20.8];
 const F = [0, 0, 28.4];
-const ARM = [[8.4, 0.2, 17.0], [11.6, -0.3, 15.0]];
+const ARM = [[8.8, 0.2, 17.2], [12.3, -0.3, 15.2]];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
@@ -30,7 +31,7 @@ function assign(c, rgb) {
   if (isAny(rgb, BITS, 0.02)) return c[2] > 26 ? 'wisp2' : 'orbit';
   if (isAny(rgb, FLAME, 0.02) && c[2] > 27.5) return c[2] > 35 ? 'wisp2' : 'wisp1';
   if (isAny(rgb, EYE, 0.02) && c[1] < -6) return 'eyes';
-  if (isAny(rgb, WAX, 0.02) && Math.abs(c[0]) > 9.2 && capD(fold(c), ARM[0], ARM[1], 2.6, 1.6) < 1.15) return `arm${side(c)}`;
+  if (isAny(rgb, WAX, 0.02) && Math.abs(c[0]) > 10.2 && capD(fold(c), ARM[0], ARM[1], 2.6, 1.6) < 1.15) return `arm${side(c)}`;
   return 'body';
 }
 

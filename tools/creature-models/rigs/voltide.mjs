@@ -6,14 +6,14 @@
 import { K, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
 import { fishClips } from './lib/fish.mjs';
-import { chainHit, closest, ellD, isAny, plateD, rot, slabD, unrot } from './lib/geo.mjs';
+import { chainHit, closest, ellD, isAny, plateD, slabD, unrot } from './lib/geo.mjs';
 
-const YAW = 0;
-
-// the scad's L(): a sheet point at depth u -> the fish frame; F(): fish frame -> scad
+// the scad's L(): a sheet point at depth u -> the fish frame; F(): fish frame -> scad, which since the 2026-12-10
+// polish stretches the fish along v by K (the scad's K), so every distance test below runs in the unstretched frame
+const KS = 1.5;
 const L = (sx, zs, u = 0) => { const v = (sx - 0.42262 * u) / 0.90631; return [u, v, zs + 0.1574 * u - 0.0734 * v]; };
-const F = (p) => rot([0, 0, YAW], p);
-const toFish = (c) => unrot([0, 0, YAW], c);
+const F = (p) => [p[0], p[1] * KS, p[2]];
+const toFish = (c) => [c[0], c[1] / KS, c[2]];
 // side(u0)'s inverse: a fish-frame point -> the sheet-authored plate frame [x, y, z]
 const unside = ([u, v, z], u0 = 0) => { const x = (v + 0.46631 * u0) / 1.10338; return [x, u0 - u, z + 0.08099 * x - 0.19163 * u0]; };
 // hinged(u0, zh, a)'s inverse (the near side; fold the far one onto it first)
@@ -42,14 +42,15 @@ const TAIL = [[[18.5, 18.8], [24, 23.5], [29.5, 29.4], [36, 32.5], [42.7, 34.4],
   [[27, 17], [32.6, 18.6], [38, 18.9], [34.5, 14.3], [29.1, 12], [25, 13.5]],
   [[20, 12.4], [24.5, 7.3], [28.7, 5.8], [33.8, 6.2], [30.3, 8.5], [29.1, 12], [24, 14.5]]];
 const TAIL_D = [2.6, 2.2, 2.2];
-const PEC = { hinge: [6.4, 15, 24], shape: [[-4.6, 14.6], [-3.5, 16], [2, 21], [7.5, 26], [11, 29], [16, 31], [19.9, 33.4], [20.8, 33.4],
+const PEC = { hinge: [6.4, 15, 12], shape: [[-4.6, 14.6], [-3.5, 16], [2, 21], [7.5, 26], [11, 29], [16, 31], [19.9, 33.4], [20.8, 33.4],
   [20.2, 30.1], [17.4, 27.2], [20.6, 26.8], [16.4, 21], [13, 17.4], [8, 14], [3, 12.8], [-2, 13.2]], t: 1.9 };
 const PELV = { hinge: [5, 10, -22], shape: [[-2.5, 12.5], [3, 13], [8, 11], [10.5, 8], [13.3, 0.4], [10.5, 2.5], [8.5, 3.5], [6.5, 1.5],
   [4, 4.5], [1, 8], [-2.5, 10.5]], t: 1.7 };
+// the arch drawn out 1.15x forward of its root, as the scad's STALK
 const STALK = [[-13.5, 27], [-15, 30.8], [-17.6, 33.2], [-21, 34.3], [-24.6, 33.8], [-27.8, 32], [-30, 29.6], [-31.4, 27.6]]
-  .map(([x, z]) => L(x, z));
+  .map(([x, z]) => L(-13.5 + (x + 13.5) * 1.15, z));
 const STALK_R = STALK.map((_, i) => 1.45 - i * 0.06);
-const LURE = L(-35, 22.7);
+const LURE = L(-13.5 - 21.5 * 1.15, 22.7);
 const GLOWS = [[1, 0.87, 0.1], [1, 0.99, 0.88], [1, 0.88, 0.12]];
 const SOCKET = [0.02, 0.1, 0.3];
 
@@ -60,11 +61,11 @@ const A = (p, s = 1) => F([p[0] * s, p[1], p[2]]);
 const TAIL_AT = [14, 19.5, 22.5];
 const vT = TAIL_AT.map((x) => L(x, 15.5)[1]);
 
-// the eyes: lib.scad eye() inside F() at L(-12.4, 15.2, 6.5), yaw 45 in the fish frame; the lids hang off the body,
-// whose rest frame is the fish frame, so they take the fish-frame yaw
-const E = L(-12.4, 15.2, 6.5);
+// the eyes: lib.scad eye() at SK(L(-12.6, 15.6, 7.2)) (outside the stretch), yaw 28; the lids hang off the body,
+// whose rest frame is the scad frame, so they take that yaw
+const E = L(-12.6, 15.6, 7.2);
 const face = eyeKit({
-  eyes: [{ side: 'L', at: F(E), size: 2.6, yaw: 45 }, { side: 'R', at: F([-E[0], E[1], E[2]]), size: 2.6, yaw: -45 }],
+  eyes: [{ side: 'L', at: F(E), size: 2.6, yaw: 28 }, { side: 'R', at: F([-E[0], E[1], E[2]]), size: 2.6, yaw: -28 }],
   parent: 'body', skin: SOCKET,
 });
 
@@ -72,12 +73,12 @@ const pecAt = L(-1, 14.8, PEC.hinge[0]);
 const pelvAt = L(0.5, 11, PELV.hinge[0]);
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: W(-3, 16), rot: [0, 0, YAW] },
+  { name: 'body', parent: 'root', at: W(-3, 16) },
   { name: 'jaw', parent: 'body', at: W(-21, 8.6) },
-  { name: 'finL', parent: 'body', at: A(pecAt), rot: [0, 0, YAW] },
-  { name: 'finR', parent: 'body', at: A(pecAt, -1), rot: [0, 0, YAW] },
-  { name: 'fin2L', parent: 'body', at: A(pelvAt), rot: [0, 0, YAW] },
-  { name: 'fin2R', parent: 'body', at: A(pelvAt, -1), rot: [0, 0, YAW] },
+  { name: 'finL', parent: 'body', at: A(pecAt) },
+  { name: 'finR', parent: 'body', at: A(pecAt, -1) },
+  { name: 'fin2L', parent: 'body', at: A(pelvAt) },
+  { name: 'fin2R', parent: 'body', at: A(pelvAt, -1) },
   { name: 'dorsal1', parent: 'body', at: W(-4, 26.5) },
   { name: 'tail1', parent: 'body', at: W(TAIL_AT[0], 15.5) },
   { name: 'tail2', parent: 'tail1', at: W(TAIL_AT[1], 15.5) },
@@ -93,7 +94,7 @@ function assign(c, rgb) {
   const f = [Math.abs(l[0]), l[1], l[2]];
   const S = l[0] >= 0 ? 'L' : 'R';
   // the lure: the glowing ball, its core and the sparks round it (the body's yellow marks are all behind x -9)
-  if (ellD(l, [5.9, 5.9, 5.9], LURE) < 1 || (isAny(rgb, GLOWS, 0.04) && l[1] < L(-20, 0)[1])) return 'lure3';
+  if (ellD(c, [5.9, 5.9, 5.9], F(LURE)) < 1 || (isAny(rgb, GLOWS, 0.04) && l[1] < L(-20, 0)[1])) return 'lure3';
   const h = chainHit(l, STALK, STALK_R);
   if (h.d < 1.3 && l[2] > STALK[0][2] - 0.5) return lure[h.i < 2 ? 0 : h.i < 5 ? 1 : 2];
   // fins, each in its own plate frame
@@ -105,7 +106,8 @@ function assign(c, rgb) {
   const m = unside(l);
   const list = [
     ['sail', Math.min(slabD(m, SAIL, 3.3, 1.1), slabD(m, SAIL2, 2.7, 0.8))],
-    ['fork', Math.min(...TAIL.map((t, i) => slabD(m, t, TAIL_D[i] + 0.4, 1)))],
+    // the tail is grown 1.25 about (19, 16) in the scad: test the point shrunk back
+    ['fork', Math.min(...TAIL.map((t, i) => slabD([19 + (m[0] - 19) / 1.25, m[1], 16 + (m[2] - 16) / 1.25], t, TAIL_D[i] + 0.4, 1)))],
     ['vent', Math.min(...VENT.map((v) => slabD(m, v, 1.8, 0.4)))],
     ['body', chainD(l, BODY)],
     ['jaw', chainD(l, JAW)],

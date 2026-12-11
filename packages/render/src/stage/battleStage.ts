@@ -30,7 +30,7 @@ import type { EffectsFlags, HarvestLevel, WeatherKind } from '../descriptors.js'
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
 import { paintSurfaceColor } from '../materials/library.js';
-import { BATTLER_SEPARATION, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, battlerSlot, forwardOfYaw, trainerSlot } from '../camera/battle.js';
+import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, battlerSlot, forwardOfYaw, trainerSlot } from '../camera/battle.js';
 import type { DioramaRig } from '../camera/rig.js';
 import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites/typeColors.js';
@@ -63,6 +63,14 @@ export const STAGE = Object.freeze({
    * their crowns, H11).
    */
   coverHideM: 4.9, coverOuterM: 6.6, propHideM: 5.0,
+  /**
+   * The battle camera's side of the main arena (M3 review: in `celestial_spire/battle` the tall grass between the
+   * camera and the ring buried the near battler; every wild battle now starts in grass). The camera stands 12 m out at
+   * −28°, so grass and bushes 5–11 m from the centre toward it cross the ring in the frame: a disc `camSideM` from the
+   * centre toward the battle camera's yaw hides ground cover and small props inside `camSideInnerM`, back by
+   * `camSideOuterM` (mask slot `STAGE_COVER_SLOTS − 1`).
+   */
+  camSideM: 7.0, camSideInnerM: 4.6, camSideOuterM: 6.2,
   /**
    * Ground samples on the ring's rim and the curb's outer edge the arena is seated on. With a terrain pad (the zone is
    * loaded) the seat is the lowest that the 0.45 m skirt still closes on the downhill side (never above the highest
@@ -105,13 +113,16 @@ export interface PropCutawayLike { hide(slot: number, x: number, z: number, r: n
 export interface TerrainPadLike { level(slot: number, x: number, z: number, y: number, inner: number, outer: number): void; restore(slot: number): void }
 /** `COVER` bits (zone/scatter.ts), repeated so the stage does not import the zone builder. */
 const COVER_GROUND = 1; const COVER_SMALL = 2; const COVER_LARGE = 4;
-/** Mask slots owned by the stage (the rest are the creature reveal's, stage/groundCover.ts). */
-export const STAGE_COVER_SLOTS = 8;
+/** Mask slots owned by the stage: 2 per covered arena (0..7) + the main arena's camera side (8); the rest are the creature reveal's (stage/groundCover.ts). */
+export const STAGE_COVER_SLOTS = 9;
 
-/** "the biome's plaza stone" per battle terrain (cobble is the shared default). */
+/**
+ * "the biome's plaza stone" per battle terrain (cobble is the shared default). Sky takes Skyrend's plaza `cobble`, not
+ * the near-white `cloud_stone`: a pale battler on a white ring had no edge (M3 review R-all-4, 2026-12-10).
+ */
 export const TERRAIN_SURFACE: Readonly<Record<Terrain, SurfaceId>> = Object.freeze({
   none: 'cobble', grove: 'cobble', cinder: 'cinder_basalt', salt: 'wet_rock', storm: 'wet_flagstone', marrow: 'marrow_sandstone',
-  vesper: 'lichen_stone', forge: 'castle_granite', sky: 'cloud_stone', shrine: 'eclipse_stone', rift: 'void_floor',
+  vesper: 'lichen_stone', forge: 'castle_granite', sky: 'cobble', shrine: 'eclipse_stone', rift: 'void_floor',
 });
 
 /** Accent type per terrain when the zone's `accentType` was not supplied (`setAccentType`). */
@@ -938,11 +949,17 @@ export class Stage implements BattleStage {
     const i = a === this.main ? 0 : this.spectatorArenas.indexOf(a) + 1;
     if (i < 0 || i >= STAGE.coverArenas) return;
     const s = i * 2;
-    if (!on) { m.clear(s); m.clear(s + 1); this.cut?.restore(i); this.pad?.restore(i); return; }
+    const cam = STAGE_COVER_SLOTS - 1;
+    if (!on) { m.clear(s); m.clear(s + 1); if (i === 0) m.clear(cam); this.cut?.restore(i); this.pad?.restore(i); return; }
     this.cut?.hide(i, a.center.x, a.center.z, STAGE.propHideM);
     this.pad?.level(i, a.center.x, a.center.z, a.center.y, STAGE.padInnerM, STAGE.padOuterM);
     m.set(s, a.center.x, a.center.z, STAGE.coverHideM, STAGE.coverOuterM, 0, COVER_GROUND);
     m.set(s + 1, a.center.x, a.center.z, STAGE.propHideM, STAGE.propHideM + 0.05, 0, COVER_SMALL | COVER_LARGE);
+    if (i === 0) {
+      // the camera stands behind side 0 at the battle yaw (the diorama yaw + BATTLE_YAW_OFFSET): back along −forward
+      forwardOfYaw(this.d.rig.dioramaYaw + BATTLE_YAW_OFFSET * (Math.PI / 180), _fwd);
+      m.set(cam, a.center.x - _fwd.x * STAGE.camSideM, a.center.z - _fwd.z * STAGE.camSideM, STAGE.camSideInnerM, STAGE.camSideOuterM, 0, COVER_GROUND | COVER_SMALL);
+    }
   }
 
   private refreshAccent(): void {

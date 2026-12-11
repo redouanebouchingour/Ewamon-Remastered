@@ -4,7 +4,7 @@
 //
 // Game stance (2026-12-09): the art draws it turned three-quarter with the bill to the side and the head turned
 // further; the model faces -Y with the body's long axis along Y, the head, bill and both scowling eyes straight
-// ahead, the flower centred on the crown, the two wings mirrored on the flanks and the tail fan trailing behind.
+// ahead, the flower centred on the crown, the two wings half open and mirrored and the tail fan trailing behind.
 //
 // Checklist (sheet frame: height 40, feet z = 0; sizes read off the art, positions rebuilt along the axes):
 //   body        yellow-green M2 [0.71, 0.81, 0.23] egg, 19 wide, 22 long, z 4..18, widest z 9..12; thick neck into a
@@ -26,7 +26,8 @@
 //               [0.47, 0.65, 0.18] / [0.37, 0.58, 0.20] / dark [0.23, 0.43, 0.16]
 //   feet        coral webbed feet pointing forward under the body, z 0..4
 //   back        the flower from behind (dark red petals, yellow stamens), the wing tips, the tail fan
-//   not made    the back sprite's fully spread 20-unit wings and its tail dragging to the ground (different drawing)
+//   not made    the back sprite's tail dragging to the ground (a different drawing); its fully spread wings are met
+//               halfway (half open, see the wings)
 include <lib.scad>
 
 green = [0.71, 0.81, 0.23];             // the yellow-green of the head and body (M2 in the sheet)
@@ -124,13 +125,13 @@ translate([hc[0], hc[1], 0]) for (s = [-1, 1]) {
 }
 
 // ---- flower: a hibiscus worn like a hat over the crown, lying nearly flat and tipped 29 deg forward, six round
-// petals cupped a little (one to each side, two forward, two back), the dark-red undersides, a dark centre and three
+// thin petals cupped a little (one to each side, two forward, two back), the dark-red undersides, a dark centre and three
 // fat cream-yellow stamens standing up out of it
 function lobe(L, W) = [for (t = [0 : 15 : 345]) [0.5 * L + 0.5 * L * cos(t), 0.5 * W * sin(t) * (0.6 + 0.2 * (1 + cos(t)))]];
 module petal2(phi, L, W) {
   rotate([0, -phi, 0]) rotate([0, 0, -18]) {
-    slab(lobe(L, W), 2.6, pink, 1.0);
-    translate([0, 1.0, 0]) plate(lobe(L * 0.97, W * 0.95), 0.9, 0.4, red);
+    slab(lobe(L, W), 1.1, pink, 0.6);
+    translate([0, 0.5, 0]) plate(lobe(L * 0.96, W * 0.94), 0.45, 0.2, red);
   }
 }
 fc = [0, -2, 26.8];
@@ -156,25 +157,25 @@ translate([2.3, 0, 0]) {
   zig([[5.6, 30.8], [6.4, 32.5], [4.6, 33.9], [6.2, 35.0], [4.9, 36.2]]);
 }
 
-// ---- wings: the art's wing outline (sheet x -4.4..10.6, z 7.2..17.8) laid along Y on each flank, folded: a patch
-// flush on the body where it lies over the flank and a slab inside the body whose feather tips stick out behind;
-// lighter coverts along its top
+// ---- wings: half open, a compromise between the two drawings (the front folds them over the flanks, the back
+// spreads them flat out to the sides): the art's wing outline (sheet x -4.4..10.6, z 7.2..17.8) hinged at its front
+// top on the shoulder, swung out from the flank and drooping a little, mirrored; its pointed feather tips hang from
+// the trailing edge, the lighter coverts swell on both faces along the leading edge
 wingPts = [[-4.4, 12.0], [-3.0, 10.1], [-1.4, 8.5], [1.2, 7.2], [3.0, 7.2], [3.3, 8.6], [5.0, 7.6], [6.6, 7.4],
            [7.0, 7.9], [7.5, 7.2], [8.3, 8.5], [8.4, 9.4], [9.4, 10.1], [10.4, 7.8], [10.3, 10.2], [10.6, 10.5],
            [9.0, 11.6], [9.2, 13.2], [8.4, 13.9], [6.1, 15.0], [5.5, 15.9], [3.7, 16.5], [5.5, 17.6], [6.6, 17.6],
            [5.4, 17.8], [0.3, 17.4], [-4.4, 14.7]];
 covertPts = [[-4.3, 14.6], [-3.4, 12.2], [-1.0, 10.6], [2.4, 10.8], [5.4, 12.4], [6.2, 15.0], [4.0, 16.6],
              [0.3, 17.0], [-3.0, 16.4]];
-wingK = 1.3;                     // the art's sheet x along the flank becomes Y: y = (sx + 4.4) * wingK + wingY0
-wingY0 = -7;
-function alongY(pts) = [for (p = pts) [(p[0] + 4.4) * wingK + wingY0, p[1]]];
-// an [y, z] outline extruded along +X from the body's mid-plane
-module prismX(pts) { multmatrix([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0]]) linear_extrude(height = 30) polygon(pts); }
-wingX = 4.6;
-for (s = [-1, 1]) mirror([s < 0 ? 1 : 0, 0, 0]) {
-  color(teal) intersection() { shell(bc, bR, 0.8, -0.4); prismX(alongY(wingPts)); }
-  color(tealLt) intersection() { shell(bc, bR, 1.2, 0.5); prismX(alongY(covertPts)); }
-  translate([wingX, 0, 0]) rotate([0, 0, 90]) slab(alongY(wingPts), 2.4, teal, 0.8);
+wingK = 1.32;                    // the art's sheet x becomes the span u = (sx + 3) * wingK, its z the chord
+wingV = 0.82;                    // v = (z - 15.2) * wingV: opened, the wing is longer and narrower than folded
+function wingUV(pts) = [for (p = pts) [(p[0] + 3) * wingK, (p[1] - 15.2) * wingV]];
+shoulder = [6.6, -1.6, 17.6];
+wingSwing = 28;                  // the span's heading from +X towards the back (+Y); 90 would be folded flat
+wingDroop = 10;
+for (s = [-1, 1]) mirror([s < 0 ? 1 : 0, 0, 0]) translate(shoulder) rotate([0, 0, wingSwing]) rotate([0, wingDroop, 0]) {
+  slab(wingUV(wingPts), 2.0, teal, 0.7);
+  slab(wingUV(covertPts), 3.0, tealLt, 0.8, 0.2);
 }
 
 // ---- tail: pointed leaf feathers fanning back and down from the rump, a little spread sideways, the fan swung a

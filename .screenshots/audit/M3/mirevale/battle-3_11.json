@@ -8,11 +8,13 @@
     "id": "battle",
     "zone": "mirevale",
     "heading": null,
+    "headingRule": "battle",
     "timeOfDay": 0.5,
     "zoomStop": 1,
     "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
   },
   "layoutSeed": 1293811713,
+  "harvest": "intact",
   "anchor": {
     "layoutSeed": 1293811713,
     "shot": "battle",
@@ -21,7 +23,7 @@
       "spec": null,
       "rig": null,
       "viewForward": null,
-      "convention": "words"
+      "convention": "rig"
     },
     "x": 3,
     "z": 11,
@@ -55,7 +57,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -71,7 +73,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -79,9 +81,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 105.6,
+        "meanLuma": 126.1,
         "blackShare": 0,
-        "greyShare": 0.0001,
+        "greyShare": 0.0132,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -94,18 +96,18 @@
         "shot": "battle",
         "variant": "full",
         "camera": {
-          "rigHeading": 1,
+          "rigHeading": 0,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            12.808,
-            6.274,
-            15.056
+            -0.518,
+            5.82,
+            19.744
           ],
           "focus": [
-            2.613,
-            0.385,
-            10.729
+            3.493,
+            0.363,
+            10.296
           ],
           "shotBlend": 1
         },
@@ -134,50 +136,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 666,
-          "triangles": 1221187,
-          "texturesSize": 478308390,
-          "textures": 179,
-          "geometries": 519,
-          "programs": 119,
-          "renderTargets": 36,
-          "attributes": 1611,
-          "attributesSize": 102477004,
+          "drawCalls": 169,
+          "triangles": 518775,
+          "texturesSize": 401519294,
+          "textures": 158,
+          "geometries": 532,
+          "programs": 150,
+          "renderTargets": 31,
+          "attributes": 1689,
+          "attributesSize": 111869748,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 17,
-          "beautyDrawCalls": 176,
-          "shadowDrawCalls": 490
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 155,
+          "shadowDrawCalls": 14
         },
         "settle": {
           "frames": 220,
           "stable": true,
-          "programs": 119
+          "programs": 150
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            383,
-            493,
-            582,
-            882
+            -265,
+            250,
+            10,
+            624
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                459,
-                409,
-                718,
-                601
+                488,
+                501,
+                629,
+                600
               ]
             },
             {
               "side": 1,
               "rect": [
-                717,
-                79,
-                851,
-                199
+                747,
+                66,
+                812,
+                133
               ]
             }
           ]
@@ -203,6 +206,7 @@
           "cursorMs": 466.667,
           "timelineMs": 1910,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 115,
           "framesToImpact": 22,
           "afterImpactMs": 150,
@@ -212,10 +216,10 @@
             "Bramblecub used Tackle!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 1
+          "heading": 0
         },
         "notes": [],
-        "frame": 924
+        "frame": 445
       }
     },
     {
@@ -224,9 +228,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 101.3,
+        "meanLuma": 125.7,
         "blackShare": 0,
-        "greyShare": 0.0003,
+        "greyShare": 0.0123,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -239,18 +243,18 @@
         "shot": "battle",
         "variant": "reduced",
         "camera": {
-          "rigHeading": 1,
+          "rigHeading": 0,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            12.808,
-            6.274,
-            15.056
+            -0.518,
+            5.82,
+            19.744
           ],
           "focus": [
-            2.613,
-            0.385,
-            10.729
+            3.493,
+            0.363,
+            10.296
           ],
           "shotBlend": 1
         },
@@ -276,50 +280,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 655,
-          "triangles": 1221176,
-          "texturesSize": 402492394,
-          "textures": 167,
-          "geometries": 519,
-          "programs": 107,
-          "renderTargets": 26,
-          "attributes": 1611,
-          "attributesSize": 102477004,
+          "drawCalls": 158,
+          "triangles": 518764,
+          "texturesSize": 325703298,
+          "textures": 146,
+          "geometries": 532,
+          "programs": 138,
+          "renderTargets": 21,
+          "attributes": 1689,
+          "attributesSize": 111869748,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 17,
-          "beautyDrawCalls": 165,
-          "shadowDrawCalls": 490
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 144,
+          "shadowDrawCalls": 14
         },
         "settle": {
           "frames": 214,
           "stable": true,
-          "programs": 107
+          "programs": 138
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            383,
-            492,
-            582,
-            881
+            -265,
+            250,
+            9,
+            623
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                459,
-                409,
-                717,
-                601
+                488,
+                501,
+                629,
+                600
               ]
             },
             {
               "side": 1,
               "rect": [
-                717,
-                84,
-                848,
-                199
+                746,
+                72,
+                809,
+                132
               ]
             }
           ]
@@ -345,6 +350,7 @@
           "cursorMs": 516.667,
           "timelineMs": 1860,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 109,
           "framesToImpact": 22,
           "afterImpactMs": 150,
@@ -354,10 +360,10 @@
             "Bramblecub used Tackle!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 1
+          "heading": 0
         },
         "notes": [],
-        "frame": 1168
+        "frame": 689
       }
     },
     {
@@ -366,26 +372,26 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 14.1,
-        "blackShare": 0.9446,
+        "meanLuma": 1.3,
+        "blackShare": 0.9951,
         "greyShare": 1,
         "levels": {
-          "zero": 0.9446,
-          "full": 0.0554,
+          "zero": 0.9951,
+          "full": 0.0049,
           "mid": 0
         }
       },
       "checks": [],
       "maskCoverage": {
-        "player": 0.6079,
+        "player": 0,
         "battlers": [
           {
             "side": 0,
-            "full": 0.5567
+            "full": 0.4595
           },
           {
             "side": 1,
-            "full": 0.3736
+            "full": 0.0032
           }
         ]
       },
@@ -393,18 +399,18 @@
         "shot": "battle",
         "variant": "mask",
         "camera": {
-          "rigHeading": 1,
+          "rigHeading": 0,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            12.808,
-            6.274,
-            15.056
+            -0.518,
+            5.82,
+            19.744
           ],
           "focus": [
-            2.613,
-            0.385,
-            10.729
+            3.493,
+            0.363,
+            10.296
           ],
           "shotBlend": 1
         },
@@ -433,50 +439,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 666,
-          "triangles": 1221187,
-          "texturesSize": 478308398,
-          "textures": 181,
-          "geometries": 519,
-          "programs": 119,
-          "renderTargets": 36,
-          "attributes": 1611,
-          "attributesSize": 102477004,
+          "drawCalls": 169,
+          "triangles": 518775,
+          "texturesSize": 401519302,
+          "textures": 160,
+          "geometries": 532,
+          "programs": 150,
+          "renderTargets": 31,
+          "attributes": 1689,
+          "attributesSize": 111869748,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 17,
-          "beautyDrawCalls": 176,
-          "shadowDrawCalls": 490
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 155,
+          "shadowDrawCalls": 14
         },
         "settle": {
           "frames": 220,
           "stable": true,
-          "programs": 119
+          "programs": 150
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            383,
-            492,
-            582,
-            881
+            -266,
+            249,
+            9,
+            623
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                459,
-                409,
-                717,
-                601
+                487,
+                501,
+                628,
+                599
               ]
             },
             {
               "side": 1,
               "rect": [
-                717,
-                78,
-                851,
-                199
+                746,
+                65,
+                811,
+                132
               ]
             }
           ]
@@ -502,6 +509,7 @@
           "cursorMs": 466.667,
           "timelineMs": 1910,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 115,
           "framesToImpact": 22,
           "afterImpactMs": 150,
@@ -511,10 +519,10 @@
             "Bramblecub used Tackle!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 1
+          "heading": 0
         },
         "notes": [],
-        "frame": 1418
+        "frame": 939
       }
     }
   ]

@@ -136,6 +136,32 @@ export function segmentStandable(
   return true;
 }
 
+/**
+ * A hall warp / switch is pressed only from its own side (HANDOFF item 6): along the straight line player -> target,
+ * every 0.25 m, the line may run into the target's own blocked footprint (a tile set in a wall) and end there, but it
+ * never comes back out onto standable ground after a blocked stretch. A wall or a closed gate between the two refuses.
+ */
+export function clearReach(
+  h: Heightfield,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  canSurf: boolean,
+  gates: readonly RectSolid[] = NO_GATES,
+  cleared: ReadonlySet<string> = NO_CLEARED,
+): boolean {
+  const dist = Math.hypot(x1 - x0, z1 - z0);
+  const steps = Math.max(1, Math.ceil(dist / SEGMENT_SAMPLE_M));
+  let blocked = false;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (!standable(h, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, canSurf, gates, cleared)) blocked = true;
+    else if (blocked) return false;
+  }
+  return true;
+}
+
 /** Phase D8: a water sample the walkable mask does not cover (open water, not a boardwalk) — the player is surfing. */
 export function onOpenWater(h: Heightfield, x: number, z: number): boolean {
   return isWater(h, x, z) && !isWalkable(h, x, z);

@@ -77,12 +77,13 @@ describe('zone sets', () => {
       const legacy = await loadLegacyData(LEGACY_DIR);
       // 130 legacy + hollowmane, dustcub, badlander, veilpup, hollowolf, castlemaw, lawlander, hyoryu, cryptorb, ultraze, vysion
       // (.design/additions) + the hollowmane_rage and castlemaw_rage form sprites + the 18 Majin / Tenjin form sprites (6 from
-      // species.js, 12 from patches.js; raikoni_majin since 2026-12-09, calligrave_majin since 2026-12-10)
-      expect(legacy.species.size).toBe(212);
+      // species.js, 12 from patches.js; raikoni_majin since 2026-12-09, calligrave_majin since 2026-12-10) + the mythic band
+      // forms (2026-12-10: lumyth_tenjin and noxmyth_majin from patches.js, kelvyre_majin and kelvyre_tenjin from species.js)
+      expect(legacy.species.size).toBe(216);
       const forms = [...legacy.species.keys()].filter((id) => /_(majin|tenjin)$/.test(id)).sort();
       expect(forms).toEqual([
-        'abysspark_tenjin', 'acier_majin', 'badlander_majin', 'calligrave_majin', 'clementar_majin', 'gemknight_tenjin', 'glimmereen_tenjin', 'hyoryu_majin', 'infernomorel_majin', 'kykaiser_tenjin',
-        'lawlander_tenjin', 'necrogeist_majin', 'raidori_tenjin', 'raikoni_majin', 'solpyre_tenjin', 'thornback_tenjin', 'toxshade_majin', 'zenryu_majin',
+        'abysspark_tenjin', 'acier_majin', 'badlander_majin', 'calligrave_majin', 'clementar_majin', 'gemknight_tenjin', 'glimmereen_tenjin', 'hyoryu_majin', 'infernomorel_majin', 'kelvyre_majin', 'kelvyre_tenjin', 'kykaiser_tenjin',
+        'lawlander_tenjin', 'lumyth_tenjin', 'necrogeist_majin', 'noxmyth_majin', 'raidori_tenjin', 'raikoni_majin', 'solpyre_tenjin', 'thornback_tenjin', 'toxshade_majin', 'zenryu_majin',
       ]);
       // a legacy species' form (patches.js) carries the legacy species' sizeScale and the patch's sprite files
       expect(legacy.species.get('zenryu_majin')).toEqual({

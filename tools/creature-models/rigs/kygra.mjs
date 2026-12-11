@@ -7,7 +7,11 @@ import { any, bipedClips, blob, ell, inFrame, limb, pick, slab } from './lib/bip
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { subFrame } from './lib/geo.mjs';
 
-// ---- the head
+// ---- the head (the scad widens the whole helm about the neck: HP, HK, HT and headScale())
+const HP = [0, -2.6, 22];
+const HK = [1.45, 1.25, 1.1];
+const HT = (p) => p.map((v, i) => HP[i] + HK[i] * (v - HP[i]));
+const HF = subFrame(HP.map((v, i) => v - HK[i] * v), [0, 0, 0], HK);
 const FACE = [0, -3.6, 25.2];
 const FACEF = subFrame(FACE);
 const FACE_ELLS = [[[3.6, 2.6, 2.2], [0, 0.4, 4.4]], [[5.0, 3, 2.6], [0, 0, 2.0]], [[4.8, 3, 2.6], [0, -0.2, -0.6]],
@@ -15,12 +19,12 @@ const FACE_ELLS = [[[3.6, 2.6, 2.2], [0, 0.4, 4.4]], [[5.0, 3, 2.6], [0, 0, 2.0]
 const SKULL = [[4.8, 4.4, 4.6], [0, 0.4, 26.5]];
 const CREST = [[[2.8, 3.4, 2.6], [0, 4, 28.4]], [[1.4, 2.4, 1.4], [0, 8.2, 29.6]]];
 
-const eyeL = { side: 'L', at: [1.9, -2.75, -1.9], size: 0.95, yaw: 14, frame: FACEF };
+const eyeL = { side: 'L', at: HT([1.9, -6.35, 23.3]), size: 1.1, yaw: 14 };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.17, 0.33, 0.58] });
 
-// plume(h, w) at translate([x, y, z0]) rotate([0, tilt, turn]): tested as the slab of its whole box
-const plumeT = (p) => slab([[-p[4] / 2, 0], [p[4] / 2, 0], [p[4] / 2, p[3] - p[2]], [-p[4] / 2, p[3] - p[2]]], 1.7, 0.7,
-  subFrame([p[0], p[1], p[2]], [0, p[5], p[6]]));
+// plume(h, w * 1.1) at translate(HT([x, y, z0])) rotate([0, tilt, turn]): tested as the slab of its whole box
+const plumeT = (p) => slab([[-p[4] * 0.55, 0], [p[4] * 0.55, 0], [p[4] * 0.55, p[3] - p[2]], [-p[4] * 0.55, p[3] - p[2]]], 1.7, 0.7,
+  subFrame(HT([p[0], p[1], p[2]]), [0, p[5], p[6]]));
 const PLUME_FRONT = [2.1, -0.6, 28, 39.4, 3.0, 7, 12];
 const PLUME_BACK = [3.4, 3.6, 28, 38.3, 3.2, 16, 28];
 const PLUME_MID = [0, 1.6, 29, 35, 2.3, 0, 0];
@@ -49,8 +53,8 @@ export const joints = [
   { name: 'body', parent: 'root', at: [0, 0.6, 14] },
   { name: 'head', parent: 'body', at: [0, -1.8, 22.4] },
   // each side's front and back plume pivot where they leave the head
-  { name: 'earL', parent: 'head', at: [2.8, 1.4, 29.6] },
-  { name: 'earR', parent: 'head', at: [-2.8, 1.4, 29.6] },
+  { name: 'earL', parent: 'head', at: HT([2.8, 1.4, 29.6]) },
+  { name: 'earR', parent: 'head', at: HT([-2.8, 1.4, 29.6]) },
   { name: 'armL', parent: 'body', at: SH },
   { name: 'foreL', parent: 'armL', at: ROOT },
   { name: 'armR', parent: 'body', at: mirrorX(SH) },
@@ -61,8 +65,8 @@ export const joints = [
 export const parts = [
   ['body', any(blob(TORSO), limb([0, -0.6, 20], NECK, 2.4, 2.2),
     ...[-1, 0, 1, 2].map((i) => ell([1, 0.5, 3], [(i - 0.5) * 2.3, 3.8 - Math.abs(i - 0.5) * 0.3, 18.6])))],
-  ['head', any(inFrame(FACEF, blob(FACE_ELLS)), blob([SKULL, ...CREST]), inFrame(FACEF, limb([0, -2.5, -4.4], [0, -2.1, -6.8], 1, 0.35)),
-    plumeT(PLUME_MID))],
+  ['head', any(inFrame(HF, any(inFrame(FACEF, blob(FACE_ELLS)), blob([SKULL, ...CREST]),
+    inFrame(FACEF, limb([0, -2.5, -4.4], [0, -2.1, -6.8], 1, 0.35)))), plumeT(PLUME_MID))],
   ['ear*', any(plumeT(PLUME_FRONT), plumeT(PLUME_BACK))],
   ['arm*', any(ell([1.7, 1.7, 1.5], SH), limb(SH, ROOT, 1.5, 1.4))],
   ['fore*', slab(BLADE, 1.95, 0.6, BLF)],

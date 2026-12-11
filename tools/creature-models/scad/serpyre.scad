@@ -36,6 +36,7 @@ red = [0.9, 0.16, 0.12, NOGLOW];
 // round under and behind it, the arms are mirrored and the finned tail rises off the back of the coil.
 HEAD_P = [0, -2, 29.5];
 HEAD_RZ = 0;
+HEAD_PITCH = 11;   // the head dips its nose a little, so the long snout's top reads from the front and the 3/4 camera
 EYE_YAW = 62;   // the eyes sit on the sides of the head, turned forward so both look ahead
 
 // A straight prism along Y of an [x, z] outline (front-facing markings on the symmetric body).
@@ -117,57 +118,70 @@ arm(ARM_L);
 // Skull and a blunt, flat-topped snout (hull of an ellipsoid skull and four rounded corners at each snout station).
 SKULL = [[[2.9, 3.4, 3.5], [0, -0.4, 0.6]], [[0.95, 0.95, 0.95], [1.3, -4.8, 1.2]], [[0.95, 0.95, 0.95], [-1.3, -4.8, 1.2]],
          [[0.95, 0.95, 0.95], [1.35, -4.8, -1.3]], [[0.95, 0.95, 0.95], [-1.35, -4.8, -1.3]],
-         [[0.9, 0.9, 0.9], [1.05, -9.4, 0.65]], [[0.9, 0.9, 0.9], [-1.05, -9.4, 0.65]],
-         [[0.9, 0.9, 0.9], [1.1, -9.4, -1.15]], [[0.9, 0.9, 0.9], [-1.1, -9.4, -1.15]]];
+         [[0.85, 0.85, 0.85], [0.85, -10.4, 0.55]], [[0.85, 0.85, 0.85], [-0.85, -10.4, 0.55]],
+         [[0.85, 0.85, 0.85], [0.9, -10.4, -1.15]], [[0.85, 0.85, 0.85], [-0.9, -10.4, -1.15]]];
 // Lower jaw (hinged at the back of the mouth, dropped a little open), cream.
-JAW = [[[1.9, 2.2, 1.2], [0, -1.8, -3.0]], [[1.3, 1.3, 0.7], [0, -6.8, -3.0]]];
-// Mane blades in sheet coordinates: [root x, root z, tip x, tip z, root half-width, root half-thickness].
-BLADES = [[-4.2, 33.6, -4.7, 40.2, 1.8, 1.4], [-1.6, 33.4, 3.2, 39.0, 2.6, 1.6], [-0.4, 31.2, 6.9, 33.4, 2.4, 1.6],
-          [-0.4, 29.4, 5.1, 27.8, 2.0, 1.45], [-0.8, 27.6, 2.9, 25.3, 1.6, 1.3], [-1.2, 26.0, 0.4, 23.2, 1.2, 1.1],
-          [-5.8, 33.0, -7.2, 37.6, 1.2, 0.9]];
+JAW = [[[1.9, 2.2, 1.2], [0, -1.8, -3.0]], [[1.1, 1.3, 0.7], [0, -7.8, -3.0]]];
+// Mane blades in sheet coordinates: [root x, root z, tip x, tip z, root half-width, root half-thickness, bow]. Each
+// blade is a flat leaf that bows (bow = sideways bulge at its middle, in units) so the tips sweep back like the art's
+// swept mane, and their lengths and widths differ, so the mane reads as one swept mass, not a crown of even spikes.
+BLADES = [[-4.0, 33.2, -4.2, 40.4, 2.4, 0.8, 1.5], [-1.6, 32.8, 3.6, 39.2, 3.4, 0.85, 1.7], [-0.6, 30.8, 7.4, 33.0, 3.2, 0.85, 1.4],
+          [-0.6, 29.0, 5.0, 27.2, 2.6, 0.8, 0.8], [-0.8, 27.4, 2.6, 24.8, 2.0, 0.75, 0.5], [-1.2, 26.0, 0.2, 23.4, 1.5, 0.65, 0.3],
+          [-5.8, 33.0, -6.8, 36.6, 1.4, 0.6, 0.6]];
 // Orange forehead crest, an outline in the head's (y, z) plane.
 HORN = [[-8.6, 1.2], [-8.8, 3.1], [-7.8, 2.9], [-8.1, 5.1], [-7.2, 4.7], [-7.4, 7.3], [-6.6, 6.9], [-6.6, 8.7], [-5.8, 8.5],
         [-5.2, 9.3], [-4.8, 6.5], [-4.2, 5.1], [-4.0, 2.6], [-6.4, 1.4]];
 MANE_CORE = [[-4.2, 33.2], [-3.0, 34.6], [0.2, 34.8], [2.0, 32.0], [1.8, 29.8], [1.0, 27.6], [0.2, 25.4], [-1.4, 25.2],
              [-2.4, 30.0]];
-MANE_SPLAY = [30, 42, 50, 50];   // degrees each side, per back blade (up, back, nape, low nape)
+MANE_SPLAY = [24, 36, 44, 50];   // degrees each side, per back blade (up, back, nape, low nape)
+MANE_SPLAY_K = [0.72, 0.85, 0.66, 0.8];   // the splayed copies shorter than the middle row, each by its own amount
 function hq(sx, sz) = [0, sx + 3.2, sz - 29.5];
-// A blade: a flat triangle, wide at its root (two balls across the blade) and tapering to a point.
-module blade(b, x, grow = 0) {
-  r = hq(b[0], b[1]); t = hq(b[2], b[3]);
-  d = t - r; n = [0, -d[2], d[1]] / norm(d);
+// A blade: a flat bowed leaf, wide at its root (two flat balls across the blade), still broad at its bowed middle and
+// tapering to a point; k shortens it towards its root.
+function bladePts(b, k = 1) = let(r = hq(b[0], b[1]), t0 = hq(b[2], b[3]), t = r + (t0 - r) * k, d = t - r,
+  n = [0, -d[2], d[1]] / norm(d), m = r + d * 0.5 + n * b[6] * k) [r, m, t, n];
+module blade(b, x, k = 1) {
+  q = bladePts(b, k); r = q[0]; m = q[1]; t = q[2]; n = q[3];
   hull() {
-    for (k = [-1, 1]) translate(r + n * k * b[4] * 0.55 + [x, 0, 0]) scale([b[5] + grow, b[4] * 0.5 + grow, b[4] * 0.5 + grow]) sphere(1, $fn = 12);
-    translate(t + [x * 0.5, 0, 0]) sphere(0.22 + grow, $fn = 6);
+    for (s = [-1, 1]) translate(r + n * s * b[4] * 0.55 + [x, 0, 0]) scale([b[5], b[4] * 0.5, b[4] * 0.5]) sphere(1, $fn = 12);
+    for (s = [-1, 1]) translate(m + n * s * b[4] * 0.32 + [x * 0.75, 0, 0]) scale([b[5] * 0.7, b[4] * 0.3, b[4] * 0.3]) sphere(1, $fn = 10);
+  }
+  hull() {
+    for (s = [-1, 1]) translate(m + n * s * b[4] * 0.32 + [x * 0.75, 0, 0]) scale([b[5] * 0.7, b[4] * 0.3, b[4] * 0.3]) sphere(1, $fn = 10);
+    translate(t + [x * 0.5, 0, 0]) sphere(0.2, $fn = 6);
   }
 }
-// The brighter blue upper half of a blade: the half-root on its upper side out to the tip, a hair proud.
-module bladeHi(b, x) {
-  r = hq(b[0], b[1]); t = hq(b[2], b[3]);
-  d = t - r; n = [0, -d[2], d[1]] / norm(d);
+// The brighter blue upper half of a blade: its upper side out to the tip, a hair proud.
+module bladeHi(b, x, k = 1) {
+  q = bladePts(b, k); r = q[0]; m = q[1]; t = q[2]; n = q[3];
   hull() {
     translate(r + n * b[4] * 0.55 + [x, 0, 0]) scale([b[5] + 0.08, b[4] * 0.5 + 0.06, b[4] * 0.5 + 0.06]) sphere(1, $fn = 12);
     translate(r + n * b[4] * 0.05 + [x, 0, 0]) scale([b[5] + 0.08, b[4] * 0.3, b[4] * 0.3]) sphere(1, $fn = 10);
-    translate(t + n * 0.05 + [x * 0.5, 0, 0]) sphere(0.25, $fn = 6);
+    translate(m + n * b[4] * 0.32 + [x * 0.75, 0, 0]) scale([b[5] * 0.7 + 0.08, b[4] * 0.3 + 0.06, b[4] * 0.3 + 0.06]) sphere(1, $fn = 10);
+  }
+  hull() {
+    translate(m + n * b[4] * 0.32 + [x * 0.75, 0, 0]) scale([b[5] * 0.7 + 0.08, b[4] * 0.3 + 0.06, b[4] * 0.3 + 0.06]) sphere(1, $fn = 10);
+    translate(m + n * b[4] * 0.02 + [x * 0.75, 0, 0]) scale([b[5] * 0.7 + 0.08, 0.3, 0.3]) sphere(1, $fn = 8);
+    translate(t + n * 0.05 + [x * 0.5, 0, 0]) sphere(0.23, $fn = 6);
   }
 }
-translate(HEAD_P) rotate([0, 0, HEAD_RZ]) {
+translate(HEAD_P) rotate([0, 0, HEAD_RZ]) rotate([HEAD_PITCH, 0, 0]) {
   blob(SKULL, green);
-  // brighter top of the snout
-  ell([1.5, 3.2, 0.5], [0, -6.6, 1.25], greenHi);
+  // brighter top of the snout, a long tapering band from the brow to the nose, so its length reads
+  color(greenHi) hull() { ell([1.25, 1.2, 0.45], [0, -4.6, 1.8]); ell([0.7, 0.9, 0.38], [0, -10.0, 1.05]); }
   // lower jaw, cream, with the dark open mouth between the jaws
   translate([0, 0.5, -2.2]) rotate([-9, 0, 0]) translate([0, -0.5, 2.2]) {
     blob(JAW, belly);
-    ell([1.45, 3.6, 0.45], [0, -5.6, -2.25], ink);
+    ell([1.25, 4.1, 0.45], [0, -6.0, -2.25], ink);
   }
-  ell([1.6, 3.4, 0.55], [0, -6.4, -2.0], ink);
+  ell([1.3, 4.1, 0.55], [0, -6.9, -2.0], ink);
   // cream cheeks under the eyes, running back into the throat
   mirror_x() ell([0.55, 2.2, 1.0], [1.75, -1.8, -1.6], belly);
   // fangs: a small one at the snout tip, a long one at the corner of the mouth
   mirror_x() {
-    spike([1.3, -9.5, -1.9], [0, -0.1, -1.2], 0.34, 0.06, claw);
+    spike([1.0, -10.4, -1.9], [0, -0.1, -1.2], 0.34, 0.06, claw);
     spike([1.45, -4.6, -2.1], [0, 0, -2.3], 0.44, 0.07, claw);
-    ell([0.32, 0.4, 0.3], [0.95, -9.4, 0.4], ink);   // nostril
+    ell([0.3, 0.4, 0.3], [0.75, -10.5, 0.45], ink);   // nostril
   }
   // eyes: big red slanted almonds in a dark socket, a white glint at the front corner, a skin brow scowling over them
   mirror_x() {
@@ -192,14 +206,14 @@ translate(HEAD_P) rotate([0, 0, HEAD_RZ]) {
   // mane: soft tapered blades fanning up and back, navy with a brighter blue upper half; a pair splayed to each side
   // behind the middle row gives it volume from above and from the back
   // the mane's core behind the crown, filling the blades' roots out to the notches between them
-  color(mane) hull() for (q = MANE_CORE) translate(hq(q[0], q[1])) scale([1.3, 0.9, 0.9]) sphere(1, $fn = 10);
+  color(mane) hull() for (q = MANE_CORE) translate(hq(q[0], q[1])) scale([1.6, 1.2, 1.2]) sphere(1, $fn = 10);
   for (b = BLADES) {
     color(maneDk) blade(b, 0);
     color(mane) bladeHi(b, 0);
   }
   // the back blades again, splayed out to each side, so the mane fans wide from the front as the art's does
   for (s = [-1, 1], i = [1 : 4]) rotate([0, s * MANE_SPLAY[i - 1], 0]) {
-    color(maneDk) blade(BLADES[i], 0);
-    color(mane) bladeHi(BLADES[i], 0);
+    color(maneDk) blade(BLADES[i], 0, MANE_SPLAY_K[i - 1]);
+    color(mane) bladeHi(BLADES[i], 0, MANE_SPLAY_K[i - 1]);
   }
 }

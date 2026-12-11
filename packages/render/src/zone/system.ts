@@ -8,6 +8,7 @@ import type { Object3D } from 'three/webgpu';
 import type { ZoneSpec } from '../contracts.js';
 import type { HarvestLevel, LightSource } from '../descriptors.js';
 import type { PunctualHandle } from '../lighting/rig.js';
+import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
 import type { FrameHook, HostContext } from '../renderer.js';
 import { createSliceStats, nextFrame, nextSlice, type SliceStats } from '../steps.js';
@@ -104,10 +105,15 @@ export class ZoneSystem implements FrameHook {
     const keep = zoneSurfaces(spec);
     this.preparedKeep = keep;
     const clearKeep = (): void => { if (this.preparedKeep === keep) this.preparedKeep = []; };
+    // First frame / handover (2026-12-10): the field textures load while the zone builds and compiles. A library
+    // material is the same program with the placeholder set bound (a set binds by re-pointing its texture nodes), and
+    // the build reads no texture, so neither waits for them; the adopting load does (`textures`).
+    const textures = ctx.materials.preload(keep);
+    textures.catch(() => undefined);
     let handle: ZoneHandleImpl;
     try {
       handle = await loadZone(spec, {
-        materials: ctx.materials,
+        materials: texturesPending(ctx.materials),
         lighting: lights.deps,
         scene: null,
         stats: () => ctx.statsRecord,
@@ -131,6 +137,7 @@ export class ZoneSystem implements FrameHook {
     return {
       spec,
       handle,
+      textures,
       adopt: (): ZoneHandleImpl => {
         if (state !== 'prepared') throw new Error(`@ewa/render: prepared zone '${spec.id}' is ${state}`);
         state = 'adopted';
@@ -177,12 +184,19 @@ export class ZoneSystem implements FrameHook {
 export interface PreparedZone {
   readonly spec: ZoneSpec;
   readonly handle: ZoneHandleImpl;
+  /** Resolves when the zone's field textures are resident (the build and its compile did not wait for them). */
+  readonly textures: Promise<void>;
   /** Adds the root to the scene, creates its lights, applies its palette; it is the current zone from now on. */
   adopt(): ZoneHandleImpl;
   /** Lets its hero texture tier stream (after the adopting load's phase 1). */
   openHero(): void;
   /** Disposes it unless adopted (idempotent). */
   drop(): void;
+}
+
+/** `lib` with a `preload` that resolves at once: the caller started the real preload itself and awaits it elsewhere. */
+function texturesPending(lib: MaterialLibrary): MaterialLibrary {
+  return Object.create(lib, { preload: { value: (): Promise<void> => Promise.resolve() } }) as MaterialLibrary;
 }
 
 /**

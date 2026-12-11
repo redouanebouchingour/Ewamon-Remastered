@@ -51,10 +51,23 @@ module headShape(g = 0) translate(HEAD) rotate([0, 0, HEAD_YAW]) scale(HEAD_R + 
 module skinShape(g = 0) hull() { bodyShape(g); headShape(g); }
 color(tan) {
   skinShape();
-  // soft fur tufts hanging from the lower body
-  for (a = [-130 : 52 : 130]) translate(BODY + [5.2 * sin(a), -4.6 * cos(a), -4.6]) scale([1.6, 1.6, 2.0]) sphere(1, $fn = 10);
-
 }
+// ---- Ragged fur, so the egg's outline breaks up like the art's shaggy coat: broad soft lobes lying flat on the skin
+// with rounded tips hanging down (never spikes), overlapping into a ruff where the head's fur meets the chest, and a
+// few on the cheeks and down the flanks. tuft(a, r, z, s): a lobe at angle a round the body (0 = the front), its root
+// on an ellipse of half widths r at height z, size s.
+module tuft(a, r, z, s, out = 0) color(tan) translate([(r[0] + out) * sin(a), -(r[1] + out) * cos(a), z]) rotate([0, 0, -a])
+  hull() {
+    scale([1.6 * s, 0.6 * s, 0.9 * s]) sphere(1, $fn = 14);
+    translate([0, -0.2 * s, -0.95 * s]) scale([1.1, 0.7, 1]) sphere(0.72 * s, $fn = 10);
+  }
+// the ruff: overlapping lobes in a ring, a little lower at the front
+for (a = [-160 : 20 : 160]) tuft(a, [6.8, 5.8], abs(a) < 30 ? 21.0 : 21.6, 1.7);
+// cheeks
+for (a = [-100, -76, 76, 100]) tuft(a, [6.2, 5.2], 27.6, 1.3);
+// flanks, and a ragged hem of lobes round the lower body
+for (a = [-108, 108]) tuft(a, [7.3, 6.2], 16.2, 1.5);
+for (a = [-150 : 30 : 150]) tuft(a, [6.4, 5.4], 10.4, 1.5);
 
 // The dark Y stripe down the chest, painted on the front.
 chestPts = [[-7.2, 20.6], [-6.4, 20.8], [-5.2, 19.0], [-3.4, 20.5], [-2.0, 21.3], [-1.4, 20.9], [-2.6, 19.2], [-2.9, 17.0],

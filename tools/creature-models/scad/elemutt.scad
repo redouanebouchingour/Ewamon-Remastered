@@ -102,15 +102,25 @@ color(mark) intersection() {
   translate([-60, -60, 0]) cube([120, 60 + hc[1] + 1, 60]);
 }
 
-// Top-knot bun (lumpy swirl, off to +X) on a small brown hair band.
+// Top-knot bun (off to +X) on a small brown hair band: a round ball of hair with a raised strand coiled over its
+// surface from the rim to the crown, a darker core showing in the grooves, so it reads as the art's swirl and keeps
+// the bun's round top.
 ell([2.8, 2.6, 1.0], [1.6, 0.4, 32.9], band);
-color(bun) hull() {
-  translate([2.4, 1.0, 35.5]) scale([5.0, 4.2, 3.4]) sphere(1, $fn = 24);
-  translate([1.8, 0.6, 37.7]) scale([3.2, 2.9, 1.8]) sphere(1, $fn = 20);
+BUN_C = [2.2, 0.8, 36.1];
+BUN_R = [4.4, 3.8, 3.6];
+// tipped forward so the coil's face shows to the camera, as the art draws the swirl
+BUN_TIP = [28, 0, 0];
+module bunFrame() translate(BUN_C) rotate(BUN_TIP) children();
+bunFrame() color(bun) scale(BUN_R) sphere(1, $fn = 24);
+BUN_N = 36;
+// the strand: 2 turns, its polar angle running from just under the rim up to near the crown (in the bun's frame)
+function bunPt(t) = let(a = 30 + 720 * t, th = 100 - 84 * t)
+  [BUN_R[0] * sin(th) * cos(a), BUN_R[1] * sin(th) * sin(a), BUN_R[2] * cos(th)];
+function bunR(t) = 0.95 * (1 - t) + 0.7 * t;
+bunFrame() for (i = [0 : BUN_N - 1]) let(t0 = i / BUN_N, t1 = (i + 1) / BUN_N) color(bunHi) hull() {
+  translate(bunPt(t0)) sphere(bunR(t0), $fn = 10);
+  translate(bunPt(t1)) sphere(bunR(t1), $fn = 10);
 }
-// Swirl lumps in the lighter grey.
-for (b = [[0.4, -1.4, 36.5, 2.0], [3.2, -1.9, 35.1, 1.9], [4.4, -0.6, 37.1, 1.7], [1.6, -0.1, 38.0, 1.6], [5.6, 0.8, 34.7, 1.5]])
-  ell([b[3], b[3] * 0.7, b[3] * 0.45], [b[0], b[1], b[2]], bunHi);
 
 // ---- Body.
 module torso(k = 1) {
@@ -151,9 +161,11 @@ module leg(kx, fx, toe) {
   s = kx < 0 ? -1 : 1;
   limb([3.4 * s, 0, 12], [kx, -0.3, 7.6], 3, 2.6, fur);
   ell([3.2, 3.0, 3.5], [kx, -0.6, 7.4], rockDk);
-  for (n = [[kx + 2.3 * s, -1.8, 9.2, 1.3], [kx + 2.9 * s, 0.2, 7.0, 1.4], [kx + 1.8 * s, -2.6, 6.0, 1.2],
-            [kx - 0.3 * s, -3.0, 8.4, 1.1], [kx + 1.2 * s, -1.2, 10.8, 1.0], [kx + 2.6 * s, -1.4, 4.9, 1.0]])
-    color(rock) translate([n[0], n[1], n[2]]) rotate([n[2] * 20, n[0] * 10, 0]) sphere(n[3] * 1.4, $fn = 7);
+  // the rocky knee guard: four big rounded boulders wrapping the knee (ochre, one darker brown below), smooth pebbles
+  // squashed a little and turned at random, not small faceted nuggets. [dx (outwards), y, z, r]
+  for (n = [[2.3, -1.4, 9.3, 2.3], [2.6, -0.2, 6.2, 2.3], [0.0, -2.6, 7.4, 2.1], [-0.2, -1.4, 10.4, 1.7]])
+    color(rock) translate([kx + n[0] * s, n[1], n[2]]) rotate([n[2] * 23, n[0] * 31 * s, n[3] * 47]) scale([1, 0.75, 0.85]) sphere(n[3], $fn = 16);
+  color(rockDk) translate([kx + 1.2 * s, -2.4, 4.9]) rotate([30, 20 * s, 20]) scale([1, 0.75, 0.85]) sphere(1.6, $fn = 14);
   limb([kx + 0.2 * s, -0.6, 5.5], [fx, -1.0, 2.6], 2.3, 2.0, boot);
   color(boot) translate([fx + 0.4 * s, -1.3, 1.3]) rotate([0, 0, toe * s]) scale([2.7, 2.0, 1.3]) sphere(1, $fn = 20);
   d = [sin(toe) * s, -cos(toe), 0];

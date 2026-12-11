@@ -58,22 +58,29 @@ module tongue(P0, dk = 0.62, hz = 1.3, k = 1, sh = 0, dx = 0) {
 }
 
 // ---------------- mist: soft pale fire under the skirt ----------------
-// one soft wide cloud under the hem tapering to a point low left, soft lumps round its edge, the left side mid
-// blue and the right side pale
+// one big soft cloud under the hem, out in front of the skirt so it shows below the torn points (the art's mist fills
+// the whole width under the skirt and hangs to the ground in a rounded point), soft lumps all round its edge, the
+// left side mid blue and the right side pale, small flame licks rising beside the skirt
 module puff(B) hull() for (b = B) translate(S(b[0], b[1], b[2])) scale(b[3]) sphere(1, $fn = 26);
-MIST = [[-5.8, 7.0, 0.4, [2.8, 2.6, 2.0]], [3.6, 6.6, 0.4, [2.6, 2.4, 2.0]], [-0.8, 7.2, 1.0, [4.0, 3.6, 2.0]],
-  [-1.4, 3.2, -0.4, [2.6, 2.2, 2.2]], [-1.8, 0.7, -0.6, [0.9, 0.9, 0.7]]];
+MIST = [[-6.4, 7.2, -0.6, [3.0, 2.6, 2.4]], [4.4, 6.8, -0.6, [2.8, 2.4, 2.4]], [-0.8, 6.0, -1.2, [5.2, 3.8, 3.4]],
+  [-1.4, 2.6, -1.4, [3.4, 2.6, 2.6]], [-1.2, 0.9, -1.2, [1.4, 1.0, 0.9]], [3.0, 2.8, -1.0, [2.4, 1.8, 2.2]]];
 color(auraMid) puff(MIST);
-// lobes round its edge: broad soft lumps, not balls
-color(aura) puff([[-7.0, 6.8, 0.4, [2.4, 2.0, 1.6]], [-4.8, 3.8, -0.4, [2.0, 1.7, 1.6]]]);
-color(aura) puff([[-3.2, 2.4, -0.6, [1.6, 1.4, 1.3]], [-2.0, 0.9, -0.8, [0.9, 0.9, 0.7]]]);
+// lumps round its edge: [sheet x, z, y, r]
+for (l = [[-8.2, 7.4, -0.2, 1.7], [-7.4, 5.3, -0.8, 1.6], [-5.2, 3.6, -1.2, 1.7], [-3.4, 1.7, -1.4, 1.4],
+          [-6.2, 4.4, -2.2, 1.2]])
+  color(aura) translate(S(l[0], l[1], l[2])) scale([1, 0.85, 0.9]) sphere(l[3], $fn = 14);
+for (l = [[5.8, 5.6, -0.6, 1.6], [4.8, 3.4, -1.0, 1.6], [2.6, 1.8, -1.2, 1.5], [0.6, 1.0, -1.4, 1.2], [6.2, 7.8, -0.2, 1.3]])
+  color(auraPale) translate(S(l[0], l[1], l[2])) scale([1, 0.85, 0.9]) sphere(l[3], $fn = 14);
 // the pale right side of the main cloud, its edge a soft curve
 color(auraPale) intersection() {
   puff([for (b = MIST) [b[0], b[1], b[2], b[3] + [0.12, 0.12, 0.12]]]);
-  translate(S(7.5, 4, -2)) sphere(7, $fn = 32);
+  translate(S(7.5, 4, -2)) sphere(6.8, $fn = 32);
 }
 // the back of the fire, deeper blue
 color(auraDeep) puff([[-1, 6.4, 3.4, [4.4, 2.6, 2.4]], [-2.0, 3.0, 2.4, [2.2, 2.0, 2.2]]]);
+// flame licks rising beside the skirt
+color(aura) tongue([[-8.6, 6.4, 0.2, 1.5], [-9.4, 8.2, 0.4, 1.1], [-9.6, 9.6, 0.6, 0.6], [-9.2, 10.3, 0.6, 0.1]], dk = 0.8);
+color(auraPale) tongue([[6.2, 6.6, 0.2, 1.3], [6.8, 8.2, 0.4, 0.9], [6.6, 9.6, 0.6, 0.1]], dk = 0.8);
 
 // ---------------- skirt, torso ----------------
 SK = [0, -0.4, 0];
@@ -148,17 +155,22 @@ module pad() color(grey) hull() {
   translate([6.4, 0.4, 21.0]) scale([2.2, 2.6, 2.6]) sphere(1, $fn = 16);
 }
 mirror_x() pad();
-// a soft wisp: a thick tapering chain of picture-plane ellipsoids [sheet x, z, y, r], a lighter core nearer the viewer
-module wisp(P, hz = 9) {
-  color(wispC) tongue(P, dk = 0.7, hz = hz);
-  color(wispHi) tongue([for (i = [0 : len(P) - 2]) P[i]], dk = 0.7, hz = hz, k = 0.6, sh = 0.42, dx = -0.15);
+// Shoulder wisps: ragged blue flames, a mirrored pair. Each is a cluster of tongues off the pad's top that taper to
+// sharp tips: a broad main one curling out and up, a rising one and a low lick outwards; a lighter
+// core in the two big ones. Sections [x, y, z, half width] in the scad frame (the +X one, mirrored).
+module ftongue(P0, k = 1, sh = 0, hz = 1.6) {
+  P = smooth(P0);
+  for (i = [0 : len(P) - 2]) hull() for (j = [i, i + 1]) let(p = P[j])
+    translate([p[0], p[1], p[2]] + [0, -sh * p[3], 0]) scale([max(0.08, p[3] * k), max(0.08, p[3] * k * 0.72), max(0.1, min(hz, p[3] * 1.1) * k)]) sphere(1, $fn = 12);
 }
-// near: licking out sideways off the pad, curling up at the tip, a shorter tongue rising at its root
-wisp([[8.6, 24.6, 0.4, 2.2], [10.6, 25.0, 0.6, 1.7], [12.4, 25.6, 0.8, 1.0], [13.4, 26.5, 1.0, 0.5], [13.6, 27.2, 1.0, 0.15]]);
-wisp([[8.8, 25.0, 0.6, 1.4], [8.8, 26.2, 0.8, 0.8], [8.4, 27.0, 0.8, 0.15]], hz = 1.4);
-// far: one tongue rising off the pad's outer top, its tip curling out
-wisp([[-10.2, 23.4, 0.6, 2.4], [-10.5, 25.2, 0.8, 2.0], [-10.9, 27.0, 1.0, 1.3], [-11.3, 28.6, 1.2, 0.6], [-11.2, 29.5, 1.2, 0.15]], hz = 1.6);
-wisp([[-11.4, 24.4, 1.0, 1.3], [-12.0, 25.8, 1.2, 0.8], [-12.0, 26.8, 1.2, 0.15]], hz = 1.4);
+WISP_MAIN = [[9.4, 0.0, 23.8, 2.3], [10.6, 0.2, 25.4, 2.0], [12.0, 0.4, 26.6, 1.45], [13.4, 0.6, 27.4, 0.85],
+             [14.2, 0.8, 28.6, 0.4], [13.7, 0.8, 29.8, 0.05]];
+WISP_RISE = [[8.4, 0.2, 24.6, 1.7], [8.3, 0.4, 26.5, 1.2], [8.9, 0.6, 28.0, 0.6], [8.6, 0.6, 29.2, 0.05]];
+WISP_LOW = [[11.0, 0.0, 23.6, 1.3], [12.6, 0.1, 24.1, 0.85], [14.0, 0.2, 24.8, 0.4], [14.9, 0.2, 25.0, 0.05]];
+mirror_x() {
+  color(wispC) { ftongue(WISP_MAIN); ftongue(WISP_RISE); ftongue(WISP_LOW); }
+  color(wispHi) { ftongue([for (i = [0 : 3]) WISP_MAIN[i]], k = 0.55, sh = 0.45); ftongue([for (i = [0 : 2]) WISP_RISE[i]], k = 0.5, sh = 0.45); }
+}
 
 // ---------------- arms, hands, orbs ----------------
 SH = [6.0, 0.4, 17.6];

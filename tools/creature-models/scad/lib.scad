@@ -122,7 +122,7 @@ function fromSheet(sx, z, y = 0) = [(sx - sin(VIEW) * y) / cos(VIEW), y, z];
 // parts should NOT: build those in the scad frame with mirror_x() and place them with fromSheet().
 module pp(d = 0) { rotate([0, 0, VIEW]) translate([0, d, 0]) children(); }
 // The same for outlines traced from the BACK sheet (its x is screen x seen from behind, the creature's +X to the left).
-module ppBack(d = 0) { rotate([0, 0, 180 - VIEW]) translate([0, d, 0]) children(); }
+module ppBack(d = 0) { rotate([0, 0, 180 + VIEW]) translate([0, d, 0]) children(); }
 // The prism of a FRONT-sheet outline through the whole model along the view: intersect a rough volume with it to cut
 // the exact silhouette (`intersection() { blob(...); prism(pts); }`), or a body grown a little to lay a marking on it
 // flush (`color(mark) intersection() { ell(r + 0.3, p); prism(markPts); }` right after the body in the skin colour).

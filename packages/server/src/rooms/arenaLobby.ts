@@ -8,7 +8,8 @@
  * and hands each player their seat (`arenaStatus matched` / the REST response).
  *
  * Busy (may neither queue, be matched, invite nor be invited): presence battleId or tradeId set (an in-world battle,
- * a raid fight, a trade), seated in an arena room still `waiting` / `fighting`, or in a live dream (the Dreamrift). Online = any presence.
+ * a raid fight, a trade), a battle tower run held between fights (`tower`), a zone crossing in flight (`crossing`),
+ * seated in an arena room still `waiting` / `fighting`, or in a live dream (the Dreamrift). Online = any presence.
  */
 import { randomUUID } from 'node:crypto';
 import { ARENA_TRAINING, cupRefusal, weeklyCup } from '@ewa/content';
@@ -130,11 +131,11 @@ export class ArenaLobby {
     return { roomId: room.roomId };
   }
 
-  /** 'offline' (no presence), 'busy' (battle / trade / raid fight / a live arena), or null = free. */
+  /** 'offline' (no presence), 'busy' (battle / trade / raid fight / tower run / crossing / a live arena), or null = free. */
   async availability(playerId: string): Promise<'offline' | 'busy' | null> {
     const p = await this.deps.presenceMirror.lookup(playerId);
     if (p === null) return 'offline';
-    if (p.battleId !== null || p.tradeId !== null) return 'busy';
+    if (p.battleId !== null || p.tradeId !== null || p.tower === true || p.crossing === true) return 'busy';
     if (p.arena === true && (await this.liveRoom(playerId)) !== null) return 'busy';
     // the Dreamrift: a crew member in a live dream (gathering or on a floor) is busy for the arena
     if (p.dream === true) {

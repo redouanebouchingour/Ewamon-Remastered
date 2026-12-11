@@ -1,6 +1,6 @@
 // Trenchtusk's rig: an armoured war-mammoth on four heavy plated legs straight under its body, a low-poly shell of
 // riveted plates, a battlement turret on its front top (its own joint: it swivels), a plated head set low and looking
-// straight ahead (-Y) with two great flat crescent tusk blades, two cheek blades and a plated trunk, and a stub
+// straight ahead (-Y) with two great thick crescent tusks, two cheek blades and a plated trunk, and a stub
 // exhaust tail. Its eyes are glowing slits, not lib.scad eye(), so it has no lids. Numbers are
 // scad/trenchtusk.scad's.
 import { K, TAU, merge, rigDef, win } from './lib/anim.mjs';
@@ -17,8 +17,8 @@ const BR = [12, 17, 11.5];
 const TC = [0, 2.5, 30];
 const LEGS = [['legFL', 8, -1], ['legFR', -8, -1], ['legBL', 8, 21], ['legBR', -8, 21]];
 // the head block: translate(HC) scale(HS), no turn
-const HC = [0, -11.5, 15.5];
-const HS = 1.15;
+const HC = [0, -12.2, 20];
+const HS = 1.45;
 const headF = subFrame(HC, [0, 0, 0], HS);
 const W = (p) => headF.world(p);
 
@@ -38,9 +38,9 @@ const parts = [
   ['body', any(ell(BR.map((r) => r * 1.07), BC), box([4, 11, 10], [9.4, -2.5, 16.5]), box([4, 11, 10], [-9.4, -2.5, 16.5]),
     box([11, 22, 3], [0, 10, 10]))],
   ['turret', limb([TC[0], TC[1], TC[2] + 0.5], [TC[0], TC[1], TC[2] + 8], 6, 6)],
-  ['head', inHead(any(box([10.5, 9, 9]), box([11.6, 8.6, 3.4], [0, -0.8, 5]), box([8.4, 7, 6], [0, -6.5, -3.2]),
-    box([5, 5, 8], [0, -10.4, -6.8]), box([4.8, 7, 6.4], [5.4, -1, -1.6]), box([4.8, 7, 6.4], [-5.4, -1, -1.6]),
-    box([4, 10, 9], [7, -6.5, 0]), box([4, 10, 9], [-7, -6.5, 0])))],
+  ['head', inHead(any(box([11, 9.6, 10.4], [0, 0.2, 0.2]), box([11.6, 8.6, 3.4], [0, -0.8, 5]), box([10.4, 11.2, 6.4], [0, 1.8, 5.4]),
+    box([8, 5, 5.4], [0, -5.8, -3]), box([4.6, 4, 8], [0, -8.6, -6.4]), box([4.8, 7, 6.4], [5.4, -1, -1.6]),
+    box([4.8, 7, 6.4], [-5.4, -1, -1.6]), box([5, 6, 6], [6.2, -5.6, -3.6]), box([5, 6, 6], [-6.2, -5.6, -3.6])))],
   ['tail1', limb([0, 26.5, 17.5], [0, 30, 16], 2.2, 2.2)],
 ];
 

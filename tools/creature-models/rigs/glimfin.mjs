@@ -1,71 +1,76 @@
-// Glimfin's rig: a round anglerfish pup on little feet (the body is its head, its face turned 15 deg to the viewer
-// as drawn), a near fin low by the tail and a far fin sticking out, a two-spike crest, a three-pronged tail fan and an
-// angler stalk arching forward to a glowing lure. Numbers are scad/glimfin.scad's.
+// Glimfin's rig: a round anglerfish pup on little feet, built along Y facing -Y: a big round head running back into a
+// tapering body (body), the narrow tail root (tail1) and a three-pronged upright tail fan (tail2), a rayed pectoral
+// fin on each flank (finL / finR), two swept-back dorsal spikes (dorsal1, dorsal2) and an angler stalk arching forward
+// over the face to a glowing lure (lure1..3). Numbers are scad/glimfin.scad's.
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, ell, inFrame, limb, pick, plate, ppFrame } from './lib/biped.mjs';
+import { any, ell, inFrame, limb, pair, pick } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
 import { fishClips } from './lib/fish.mjs';
-import { chainHit, near, rot, subFrame } from './lib/geo.mjs';
+import { chainHit, near, subFrame } from './lib/geo.mjs';
 
 const LURE_C = [0.96, 0.8, 0.28];
 const LURE_HI = [1, 0.98, 0.9];
 
-// the body block: translate(C) rotate([0, 0, 15])
-const C = [0, -8, 15.8];
-const FISH = subFrame(C, [0, 0, 15]);
-// a picture-plane point (sheet x, depth, z) in the scad frame
-const ppAt = (sx, z, d) => { const q = rot([0, 0, 30], [sx, d, 0]); return [q[0], q[1], z]; };
+const HEAD = [[12.2, 11, 12.8], [0, -6, 15.2]];
+const TRUNK = [[9.8, 10, 10.6], [0, 6, 15.8]];
+const ROOT = [[3.6, 3.4, 5], [0, 16, 16.6]];
 
-const STALK_SHEET = [[-1.8, 29.5], [-2.3, 32.5], [-3.8, 35.6], [-6.3, 38], [-9.5, 39.3], [-12.8, 39.2], [-15.5, 37.6], [-17.6, 35.6], [-19.4, 33.6]];
-const STALK = STALK_SHEET.map(([sx, z], i) => ppAt(sx, z, -6 - (6 * i) / (STALK_SHEET.length - 1)));
-const STALK_R = STALK.map((_, i) => 1.05 - 0.02 * i);
+const STALK = [[0, -10.5, 26.5], [0, -10.4, 31.5], [0, -11.8, 35.6], [0, -14.6, 38.4], [0, -18.2, 39.2], [0, -21.4, 38], [0, -23.4, 35.8], [0, -24.2, 34.2]];
+const STALK_R = STALK.map((_, i) => 1.05 - 0.03 * i);
 const lure = ['lure1', 'lure2', 'lure3'];
-const LURE_AT = [STALK[0], STALK[4], STALK[7]];
+const LURE_AT = [STALK[0], STALK[3], STALK[6]];
 
-const eyeL = { side: 'L', at: [6.5, -11, 3.5], size: 4.1, yaw: 30, flat: 0.36, frame: FISH };
+const eyeL = { side: 'L', at: [5.6, -15.1, 18.6], size: 3.7, yaw: 22, flat: 0.36 };
 const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: [0.27, 0.8, 0.84] });
 
-const CREST = [[-1.5, 27], [-0.5, 30], [1.5, 32.5], [4.5, 35], [8, 36.6], [11.6, 37.3], [12, 36], [10.5, 33.5], [8.6, 31.4], [11, 30.4], [14, 29], [14.2, 27.8], [12, 26.5], [9.5, 24.5], [7.5, 22], [3, 23]];
-const TAIL = [[10, 21.5], [14.5, 23.5], [18, 25.2], [21.5, 26.3], [23.9, 26.1], [24.4, 24.4], [22.5, 21.8], [20, 20.2], [23, 19.9], [25.7, 18.9], [26, 17.2], [24.5, 15.8], [21.2, 15.3], [20.4, 14.4], [22.4, 12], [22.9, 9.8], [21.5, 8.2], [19.5, 9], [17, 11.5], [14, 13], [10, 14]];
-const FAR_FIN = [[-17.5, 22], [-21, 22.7], [-25, 22.6], [-26.2, 21.5], [-25.6, 19.5], [-26.4, 17.8], [-26.3, 13.5], [-24.5, 12.3], [-22, 11.8], [-19.5, 11.5], [-17, 12.8], [-16.5, 15]];
-const NEAR_FIN = [[8.3, 16.2], [10.5, 16.4], [13.5, 16.2], [16.5, 15.8], [18.3, 14.6], [18.4, 12.4], [17, 11], [16.8, 8.2], [15.2, 8], [13.5, 9.5], [11.5, 9], [9.5, 10.5], [8.3, 12.5]];
-const FOOT = [8.5, -3, 2 - C[2]];
-const foot = (k) => inFrame(subFrame(FISH.world([k * FOOT[0], FOOT[1], FOOT[2]]), [0, 0, 15 + k * 50]), ell([2.8, 4.8, 2]));
+// the dorsal spikes: root, mid, tip
+const D1 = [[0, -2.5, 25.4], [0, 4.6, 30.4], [0, 11.0, 35.0]];
+const D2 = [[0, 8.0, 23.2], [0, 13.2, 26.2], [0, 18.6, 28.6]];
+// the tail fan: the root and three prongs (inner point, tip)
+const TROOT = [0, 17.2, 16.8];
+const PRONGS = [[[0, 24.2, 24.4], [0, 30.4, 31.6]], [[0, 27.2, 17.6], [0, 35.4, 18.2]], [[0, 23.8, 10.4], [0, 29.8, 5.8]]];
+// the left pectoral fin's frame (translate(FIN) rotate([0, -6, 24])): the root at its origin, reaching along +X
+const FIN = [9.4, -1.5, 14.4];
+const FIN_FRAME = subFrame(FIN, [0, -6, 24]);
+const FIN_RAYS = [[10.2, 44], [12.4, 14], [11.6, -16], [9.2, -44]];
+const rayTip = ([l, a]) => [l * Math.cos((a * Math.PI) / 180), 0, l * Math.sin((a * Math.PI) / 180)];
+// the left foot: translate([5.6, -8, 1.9]) rotate([0, 0, -25]) scale([2.6, 4.4, 1.9])
+const FOOT = [5.6, -8, 1.9];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [...FISH.world([FOOT[0], FOOT[1], 0]).slice(0, 2), 3] },
-  { name: 'legR', parent: 'root', at: [...FISH.world([-FOOT[0], FOOT[1], 0]).slice(0, 2), 3] },
-  { name: 'body', parent: 'root', at: [C[0], C[1], 6] },
-  { name: 'finL', parent: 'body', at: ppAt(8.5, 13, -8) },
-  { name: 'finR', parent: 'body', at: ppAt(-17, 17, -3) },
-  { name: 'dorsal1', parent: 'body', at: ppAt(3, 26.5, -4) },
-  { name: 'tail1', parent: 'body', at: [2, 3, 16.5] },
-  { name: 'tail2', parent: 'tail1', at: [10, 7, 16.5] },
+  ...pair('leg*', 'root', [FOOT[0], FOOT[1], 3]),
+  { name: 'body', parent: 'root', at: [0, -2, 8] },
+  ...pair('fin*', 'body', FIN),
+  { name: 'dorsal1', parent: 'body', at: D1[0] },
+  { name: 'dorsal2', parent: 'body', at: D2[0] },
+  { name: 'tail1', parent: 'body', at: [0, 12, 16.4] },
+  { name: 'tail2', parent: 'tail1', at: TROOT },
   ...lure.map((name, i) => ({ name, parent: i === 0 ? 'body' : lure[i - 1], at: LURE_AT[i] })),
   ...face.joints,
 ];
 
 const parts = [
-  ['legL', foot(1)],
-  ['legR', foot(-1)],
-  ['body', inFrame(FISH, ell([14.5, 14, 14]))],
-  ['finL', plate(NEAR_FIN, 1.6, ppFrame(-8))],
-  ['finR', plate(FAR_FIN, 1.4, ppFrame(-3))],
-  ['dorsal1', plate(CREST, 1.8, ppFrame(-4))],
-  ['tail1', limb([2, 3, 16.5], [10, 7, 16.5], 3.6, 2.4)],
-  ['tail2', plate(TAIL, 1.6, ppFrame(1))],
+  ['leg*', inFrame(subFrame(FOOT, [0, 0, -25]), ell([2.6, 4.4, 1.9]))],
+  ['body', any(ell(HEAD[0], HEAD[1]), ell(TRUNK[0], TRUNK[1]))],
+  ['tail1', ell(ROOT[0], ROOT[1])],
+  ['tail2', any(...PRONGS.flatMap(([m, t]) => [limb(TROOT, m, 2.6, 2.0), limb(m, t, 2.0, 0.6)]))],
+  ['dorsal1', any(limb(D1[0], D1[1], 2.4, 2.2), limb(D1[1], D1[2], 2.2, 0.5))],
+  ['dorsal2', any(limb(D2[0], D2[1], 2.2, 1.9), limb(D2[1], D2[2], 1.9, 0.5))],
+  ['fin*', inFrame(FIN_FRAME, any(...FIN_RAYS.map((r) => limb([0, 0, 0], rayTip(r), 2.0, 0.8))))],
 ];
 
 function assign(c, rgb) {
   if (near(rgb, LURE_C, 0.06) || near(rgb, LURE_HI, 0.06)) return 'lure3';
   const h = chainHit(c, STALK, STALK_R);
-  if (h.d < 1.3) return lure[h.i < 4 ? 0 : h.i < 7 ? 1 : 2];
-  return pick(c, parts);
+  if (h.d < 1.3) return lure[h.i < 3 ? 0 : h.i < 6 ? 1 : 2];
+  const j = pick(c, parts);
+  // the hull's narrow back end, behind the trunk, is the tail root
+  return j === 'body' && c[1] > 11.5 ? 'tail1' : j;
 }
 
 const clips = fishClips({
-  face, tail: ['tail1', 'tail2'], dorsal: ['dorsal1'], lure, sweep: 12,
+  face, tail: ['tail1', 'tail2'], dorsal: ['dorsal1', 'dorsal2'], lure, sweep: 12,
 });
 
 // fidget: spots something, the lure lights up bobbing, then it giggles (the whole body shakes, ^ ^)

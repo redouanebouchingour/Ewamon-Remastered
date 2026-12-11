@@ -16,13 +16,19 @@ const EYE = [[1, 1, 1], [0.05, 0.04, 0.07], LID];
 // the scad's sheet offsets: sheet x = 0.866 x + 0.5 y - OX, sheet z = z - OZ
 const OX = 2.4;
 const OZ = -8.9;
-const sheet = (c) => [0.866 * c[0] + 0.5 * c[1] - OX, c[2] - OZ];
+// the scad turns the face decals FACE_TURN (-10.8 deg) about the core's axis: turn back before reading the sheet
+const FT = (10.8 * Math.PI) / 180;
+const sheet = (c) => {
+  const x = c[0] * Math.cos(FT) - c[1] * Math.sin(FT);
+  const y = c[0] * Math.sin(FT) + c[1] * Math.cos(FT);
+  return [0.866 * x + 0.5 * y - OX, c[2] - OZ];
+};
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   { name: 'body', parent: 'root', at: [0, 0, 6] },
-  { name: 'eyes', parent: 'body', at: [1.85, -10.6, 14] },
-  { name: 'moon', parent: 'body', at: [1.9, -10.1, 20.4] },
+  { name: 'eyes', parent: 'body', at: [0, -10.8, 14] },
+  { name: 'moon', parent: 'body', at: [0, -10.3, 20.4] },
   { name: 'stars', parent: 'root', at: [0, 0, 16] },
 ];
 

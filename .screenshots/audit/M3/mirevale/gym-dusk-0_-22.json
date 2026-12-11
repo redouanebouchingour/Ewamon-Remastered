@@ -1,0 +1,395 @@
+{
+  "set": "M3",
+  "zone": "mirevale",
+  "shot": "gym-dusk",
+  "n": 2,
+  "table": {
+    "n": 2,
+    "id": "gym-dusk",
+    "zone": "mirevale",
+    "heading": 0,
+    "headingRule": "faceSubject",
+    "timeOfDay": 0.8,
+    "zoomStop": 1,
+    "state": "overworld, gym beacon lit"
+  },
+  "layoutSeed": 1293811713,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811713,
+    "shot": "gym-dusk",
+    "zone": "mirevale",
+    "heading": {
+      "spec": 0,
+      "rig": 0,
+      "viewForward": [
+        0.5736,
+        -0.8192
+      ],
+      "convention": "rig"
+    },
+    "x": 0,
+    "z": -22,
+    "snapped": false,
+    "raw": [
+      0,
+      -22
+    ],
+    "rule": "doorOf(mirevale.gym) + (0, 4) in the door frame (+z = outward normal (0, 1)); rig facing the door",
+    "base": {
+      "name": "mirevale.gym door",
+      "x": 0,
+      "z": -26
+    },
+    "offset": {
+      "dx": 0,
+      "dz": 4,
+      "frame": "door"
+    },
+    "wild": null,
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "gym-dusk-0_-22-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 73.9,
+        "blackShare": 0,
+        "greyShare": 0.0016,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "gym-dusk",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            -9.181,
+            20.832,
+            -8.888
+          ],
+          "focus": [
+            0,
+            0.344,
+            -22
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.8,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 128,
+          "triangles": 380727,
+          "texturesSize": 400470623,
+          "textures": 152,
+          "geometries": 528,
+          "programs": 136,
+          "renderTargets": 31,
+          "attributes": 1669,
+          "attributesSize": 110859788,
+          "materials": 18,
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 122,
+          "shadowDrawCalls": 6
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 136
+        },
+        "lampsInFrame": 2,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "Prof. Wynn"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.8,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 105
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "gym-dusk-0_-22-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 74.2,
+        "blackShare": 0,
+        "greyShare": 0.0014,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "gym-dusk",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            -9.181,
+            20.832,
+            -8.888
+          ],
+          "focus": [
+            0,
+            0.344,
+            -22
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.8,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 117,
+          "triangles": 380716,
+          "texturesSize": 324654627,
+          "textures": 140,
+          "geometries": 528,
+          "programs": 136,
+          "renderTargets": 21,
+          "attributes": 1669,
+          "attributesSize": 110859788,
+          "materials": 18,
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 111,
+          "shadowDrawCalls": 6
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 136
+        },
+        "lampsInFrame": 2,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "Prof. Wynn"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.8,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 150
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "gym-dusk-0_-22-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 0.7,
+        "blackShare": 0.9971,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9971,
+          "full": 0.0029,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.5577,
+        "battlers": []
+      },
+      "stage": {
+        "shot": "gym-dusk",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            -9.181,
+            20.832,
+            -8.888
+          ],
+          "focus": [
+            0,
+            0.344,
+            -22
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.8,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 128,
+          "triangles": 380727,
+          "texturesSize": 400470631,
+          "textures": 154,
+          "geometries": 528,
+          "programs": 148,
+          "renderTargets": 31,
+          "attributes": 1669,
+          "attributesSize": 110859788,
+          "materials": 18,
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 122,
+          "shadowDrawCalls": 6
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 148
+        },
+        "lampsInFrame": 2,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "Prof. Wynn"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.8,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 195
+      }
+    }
+  ]
+}

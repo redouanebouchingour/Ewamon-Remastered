@@ -8,11 +8,13 @@
     "id": "battle",
     "zone": "stormrook",
     "heading": null,
+    "headingRule": "battle",
     "timeOfDay": 0.5,
     "zoomStop": 1,
     "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
   },
   "layoutSeed": 1293811719,
+  "harvest": "intact",
   "anchor": {
     "layoutSeed": 1293811719,
     "shot": "battle",
@@ -21,7 +23,7 @@
       "spec": null,
       "rig": null,
       "viewForward": null,
-      "convention": "words"
+      "convention": "rig"
     },
     "x": -47.386750490563074,
     "z": 5.080125735844609,
@@ -55,7 +57,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -71,7 +73,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -79,9 +81,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 97,
+        "meanLuma": 101,
         "blackShare": 0,
-        "greyShare": 0.0004,
+        "greyShare": 0.0015,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -94,18 +96,18 @@
         "shot": "battle",
         "variant": "full",
         "camera": {
-          "rigHeading": 0,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -52.776,
-            4.667,
-            16.314
+            -42.083,
+            4.362,
+            -5.95
           ],
           "focus": [
-            -48.964,
-            -0.521,
-            7.333
+            -45.809,
+            -0.708,
+            2.827
           ],
           "shotBlend": 1
         },
@@ -134,50 +136,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 390,
-          "triangles": 1064643,
-          "texturesSize": 507537446,
-          "textures": 181,
-          "geometries": 444,
-          "programs": 119,
-          "renderTargets": 35,
-          "attributes": 1455,
-          "attributesSize": 111011472,
-          "materials": 18,
-          "shadowLights": 2,
-          "nonShadowLights": 18,
-          "beautyDrawCalls": 135,
-          "shadowDrawCalls": 255
+          "drawCalls": 138,
+          "triangles": 475966,
+          "texturesSize": 427602539,
+          "textures": 158,
+          "geometries": 409,
+          "programs": 144,
+          "renderTargets": 31,
+          "attributes": 1402,
+          "attributesSize": 103705960,
+          "materials": 16,
+          "shadowLights": 0,
+          "nonShadowLights": 21,
+          "beautyDrawCalls": 128,
+          "shadowDrawCalls": 10
         },
         "settle": {
           "frames": 219,
           "stable": true,
-          "programs": 119
+          "programs": 144
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            572,
-            290,
-            725,
-            633
+            104,
+            187,
+            278,
+            481
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                596,
-                266,
-                828,
-                432
+                652,
+                351,
+                774,
+                412
               ]
             },
             {
               "side": 1,
               "rect": [
-                806,
-                61,
-                902,
-                143
+                838,
+                89,
+                872,
+                118
               ]
             }
           ]
@@ -200,6 +203,7 @@
           "cursorMs": 450,
           "timelineMs": 2410,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 115,
           "framesToImpact": 21,
           "afterImpactMs": 150,
@@ -209,10 +213,10 @@
             "The wild Ampmite used Bug Bite!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 0
+          "heading": 2
         },
         "notes": [],
-        "frame": 923
+        "frame": 444
       }
     },
     {
@@ -221,9 +225,9 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 93.1,
+        "meanLuma": 100.6,
         "blackShare": 0,
-        "greyShare": 0.0007,
+        "greyShare": 0.0013,
         "levels": {
           "zero": 0,
           "full": 0,
@@ -236,18 +240,18 @@
         "shot": "battle",
         "variant": "reduced",
         "camera": {
-          "rigHeading": 0,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -52.776,
-            4.667,
-            16.314
+            -42.083,
+            4.362,
+            -5.95
           ],
           "focus": [
-            -48.964,
-            -0.521,
-            7.333
+            -45.809,
+            -0.708,
+            2.827
           ],
           "shotBlend": 1
         },
@@ -273,50 +277,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 381,
-          "triangles": 1065912,
-          "texturesSize": 431721450,
-          "textures": 169,
-          "geometries": 444,
-          "programs": 107,
-          "renderTargets": 25,
-          "attributes": 1455,
-          "attributesSize": 111011472,
-          "materials": 18,
-          "shadowLights": 2,
-          "nonShadowLights": 18,
-          "beautyDrawCalls": 124,
-          "shadowDrawCalls": 257
+          "drawCalls": 127,
+          "triangles": 475955,
+          "texturesSize": 351786543,
+          "textures": 146,
+          "geometries": 409,
+          "programs": 132,
+          "renderTargets": 21,
+          "attributes": 1402,
+          "attributesSize": 103705960,
+          "materials": 16,
+          "shadowLights": 0,
+          "nonShadowLights": 21,
+          "beautyDrawCalls": 117,
+          "shadowDrawCalls": 10
         },
         "settle": {
           "frames": 213,
           "stable": true,
-          "programs": 107
+          "programs": 132
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            571,
-            288,
-            724,
-            631
+            103,
+            185,
+            277,
+            479
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                601,
-                255,
-                830,
-                430
+                657,
+                338,
+                773,
+                410
               ]
             },
             {
               "side": 1,
               "rect": [
-                805,
-                58,
-                901,
-                141
+                837,
+                86,
+                871,
+                115
               ]
             }
           ]
@@ -339,6 +344,7 @@
           "cursorMs": 500,
           "timelineMs": 2360,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 109,
           "framesToImpact": 21,
           "afterImpactMs": 150,
@@ -348,10 +354,10 @@
             "The wild Ampmite used Bug Bite!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 0
+          "heading": 2
         },
         "notes": [],
-        "frame": 1166
+        "frame": 687
       }
     },
     {
@@ -360,26 +366,26 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 9.3,
-        "blackShare": 0.9636,
+        "meanLuma": 2.7,
+        "blackShare": 0.9893,
         "greyShare": 1,
         "levels": {
-          "zero": 0.9636,
-          "full": 0.0364,
+          "zero": 0.9893,
+          "full": 0.0107,
           "mid": 0
         }
       },
       "checks": [],
       "maskCoverage": {
-        "player": 0.6988,
+        "player": 0.1905,
         "battlers": [
           {
             "side": 0,
-            "full": 0.5845
+            "full": 0.377
           },
           {
             "side": 1,
-            "full": 0.2228
+            "full": 0
           }
         ]
       },
@@ -387,18 +393,18 @@
         "shot": "battle",
         "variant": "mask",
         "camera": {
-          "rigHeading": 0,
+          "rigHeading": 2,
           "zoomStop": 1,
           "mode": "battle",
           "position": [
-            -52.776,
-            4.667,
-            16.314
+            -42.083,
+            4.362,
+            -5.95
           ],
           "focus": [
-            -48.964,
-            -0.521,
-            7.333
+            -45.809,
+            -0.708,
+            2.827
           ],
           "shotBlend": 1
         },
@@ -427,50 +433,51 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 392,
-          "triangles": 1065923,
-          "texturesSize": 507537454,
-          "textures": 183,
-          "geometries": 444,
-          "programs": 119,
-          "renderTargets": 35,
-          "attributes": 1455,
-          "attributesSize": 111011472,
-          "materials": 18,
-          "shadowLights": 2,
-          "nonShadowLights": 18,
-          "beautyDrawCalls": 135,
-          "shadowDrawCalls": 257
+          "drawCalls": 137,
+          "triangles": 475540,
+          "texturesSize": 427602547,
+          "textures": 160,
+          "geometries": 409,
+          "programs": 144,
+          "renderTargets": 31,
+          "attributes": 1402,
+          "attributesSize": 103705960,
+          "materials": 16,
+          "shadowLights": 0,
+          "nonShadowLights": 21,
+          "beautyDrawCalls": 127,
+          "shadowDrawCalls": 10
         },
         "settle": {
           "frames": 219,
           "stable": true,
-          "programs": 119
+          "programs": 144
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
-            569,
-            287,
-            722,
-            630
+            100,
+            183,
+            275,
+            478
           ],
           "battlers": [
             {
               "side": 0,
               "rect": [
-                593,
-                262,
-                825,
-                429
+                649,
+                347,
+                771,
+                409
               ]
             },
             {
               "side": 1,
               "rect": [
-                803,
-                57,
-                899,
-                140
+                835,
+                85,
+                869,
+                114
               ]
             }
           ]
@@ -493,6 +500,7 @@
           "cursorMs": 450,
           "timelineMs": 2410,
           "framesIntro": 74,
+          "drawnMs": 0,
           "framesTurn1": 115,
           "framesToImpact": 21,
           "afterImpactMs": 150,
@@ -502,10 +510,10 @@
             "The wild Ampmite used Bug Bite!"
           ],
           "turnLabel": "Turn 2",
-          "heading": 0
+          "heading": 2
         },
         "notes": [],
-        "frame": 1415
+        "frame": 936
       }
     }
   ]

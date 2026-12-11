@@ -1,0 +1,520 @@
+{
+  "set": "M3",
+  "zone": "mire_route",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "mire_route",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811714,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811714,
+    "shot": "battle",
+    "zone": "mire_route",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": -71.9036113282081,
+    "z": 11.589340564760578,
+    "snapped": false,
+    "raw": [
+      -71.9036113282081,
+      11.589340564760578
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the mossling spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "mossling spawn",
+      "x": -70.51686083764503,
+      "z": 9.509214828915969
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "mossling",
+      "level": 2,
+      "slotIndex": 0,
+      "x": -70.51686083764503,
+      "z": 9.509214828915969
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle--71.9_11.59-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 115.4,
+        "blackShare": 0,
+        "greyShare": 0.01,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -75.421,
+            5.903,
+            20.334
+          ],
+          "focus": [
+            -71.411,
+            0.446,
+            10.885
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 149,
+          "triangles": 983810,
+          "texturesSize": 501789362,
+          "textures": 164,
+          "geometries": 339,
+          "programs": 141,
+          "renderTargets": 31,
+          "attributes": 1333,
+          "attributesSize": 50091864,
+          "materials": 15,
+          "shadowLights": 0,
+          "nonShadowLights": 11,
+          "beautyDrawCalls": 132,
+          "shadowDrawCalls": 17
+        },
+        "settle": {
+          "frames": 220,
+          "stable": true,
+          "programs": 141
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -260,
+            263,
+            12,
+            635
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                488,
+                501,
+                629,
+                600
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                747,
+                66,
+                812,
+                133
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 30/31",
+            "The wild Mossling L2 14/24"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 466.667,
+          "timelineMs": 1910,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 115,
+          "framesToImpact": 22,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Mossling used Vine Lash!",
+            "It’s not very effective…",
+            "Bramblecub used Tackle!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 310
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle--71.9_11.59-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 115.2,
+        "blackShare": 0,
+        "greyShare": 0.0095,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -75.421,
+            5.903,
+            20.334
+          ],
+          "focus": [
+            -71.411,
+            0.446,
+            10.885
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 138,
+          "triangles": 983799,
+          "texturesSize": 425973366,
+          "textures": 152,
+          "geometries": 339,
+          "programs": 145,
+          "renderTargets": 21,
+          "attributes": 1333,
+          "attributesSize": 50091864,
+          "materials": 15,
+          "shadowLights": 0,
+          "nonShadowLights": 11,
+          "beautyDrawCalls": 121,
+          "shadowDrawCalls": 17
+        },
+        "settle": {
+          "frames": 214,
+          "stable": true,
+          "programs": 145
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -260,
+            262,
+            12,
+            634
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                488,
+                501,
+                629,
+                600
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                746,
+                72,
+                809,
+                132
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 30/31",
+            "The wild Mossling L2 14/24"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 516.667,
+          "timelineMs": 1860,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 109,
+          "framesToImpact": 22,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Mossling used Vine Lash!",
+            "It’s not very effective…",
+            "Bramblecub used Tackle!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 554
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle--71.9_11.59-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 1.3,
+        "blackShare": 0.9951,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9951,
+          "full": 0.0049,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.4595
+          },
+          {
+            "side": 1,
+            "full": 0.0032
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -75.421,
+            5.903,
+            20.334
+          ],
+          "focus": [
+            -71.411,
+            0.446,
+            10.885
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 149,
+          "triangles": 983810,
+          "texturesSize": 501789370,
+          "textures": 166,
+          "geometries": 339,
+          "programs": 157,
+          "renderTargets": 31,
+          "attributes": 1333,
+          "attributesSize": 50091864,
+          "materials": 15,
+          "shadowLights": 0,
+          "nonShadowLights": 11,
+          "beautyDrawCalls": 132,
+          "shadowDrawCalls": 17
+        },
+        "settle": {
+          "frames": 220,
+          "stable": true,
+          "programs": 157
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -261,
+            262,
+            12,
+            634
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                487,
+                501,
+                628,
+                599
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                746,
+                65,
+                811,
+                132
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 30/31",
+            "The wild Mossling L2 14/24"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 466.667,
+          "timelineMs": 1910,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 115,
+          "framesToImpact": 22,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Mossling used Vine Lash!",
+            "It’s not very effective…",
+            "Bramblecub used Tackle!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 804
+      }
+    }
+  ]
+}

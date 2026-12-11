@@ -86,7 +86,7 @@ describe('§10.8.1 order, realised as one graph', () => {
     const [dof] = find(all, DepthOfFieldNode);
     expect((dof!.focalLengthNode as unknown as { value: number }).value).toBe(6);
     expect(POST_PARAMS.dof.tiltDeg).toBe(24);
-    expect(POST_PARAMS.dof.bokehPx).toBe(6);
+    expect(POST_PARAMS.dof.bokehPx).toBe(7);
     expect(plan.find((s) => s.id === 'vignette')!.params.strength).toBe(0.22);
     expect(plan.find((s) => s.id === 'grain')!.params.intensity).toBe(0.052);
   });

@@ -1,7 +1,8 @@
 // Caldermole's rig: an upright magma kaiju (sprite-match model 2026-11-03, game stance 2026-12-09). The head is
 // built in the scad facing -Y and set straight on the neck (HEAD_AT); its numbers are tested in that frame. Flames
 // are plates: the crest streams back along the skull's midline (two copies splayed 10 degrees), the tail's flame
-// faces the front with a crossed copy, and the dorsal mane is a row of three-lick flames along the spine.
+// faces the front with a crossed copy, and the dorsal mane is a row of three-lick flames along the spine, each a
+// pair leaning out to either side.
 // A long plated tail runs back along the ground and rises into the tip flame. Numbers are scad/caldermole.scad's.
 import { K, TAU, both, hash, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, chain, ell, inFrame, limb, mx, pair, pick } from './lib/biped.mjs';
@@ -75,6 +76,7 @@ const tongue = (h, w, lean, n = 6) => [
   ...Array.from({ length: n - 1 }, (_, k) => { const t = (n - 1 - k) / n; return [lean * h * t * t + (w / 2) * (1 - t) ** 0.6, h * t * 0.97]; }),
 ];
 const shift = (pts, dx) => pts.map(([x, z]) => [x + dx, z]);
+const DSPLAY = 34;
 const SPINE = [
   [[0, 2, 30.4], 90, 5.5, 5.5, 0.9, 'mane'],
   [[0, 6, 28.8], 90, 6.5, 6.5, 1.0, 'mane'],
@@ -90,10 +92,11 @@ const FLAMES = [
   ['crest', crestPlane(10), [CREST], 3.0],
   ['flame', subFrame([TAIL[8][0] - 12.9, TAIL[8][1], 0]), [TAILFLAME], 3.9],
   ['flame', subFrame([TAIL[8][0], TAIL[8][1] - 12.9, 0], [0, 0, 90]), [TAILFLAME], 3.4],
-  ...SPINE.map(([p, ang, h, w, lean, j]) => {
+  // each dorsal flame is two copies leaning DSPLAY degrees out to either side of the spine (the scad's dorsal())
+  ...SPINE.flatMap(([p, ang, h, w, lean, j]) => {
     const H = h + 1.5;
-    return [j, subFrame([p[0], p[1], p[2] - 1.5], [0, 0, ang]),
-      [tongue(H, w * 0.6, lean), shift(tongue(H * 0.7, w * 0.45, lean * 1.5), w * 0.28), shift(tongue(H * 0.55, w * 0.4, lean * 0.9), -w * 0.3)], 2.8];
+    return [-1, 1].map((s) => [j, subFrame([p[0] + s * 0.4, p[1], p[2] - 1.5], [s * DSPLAY, 0, ang]),
+      [tongue(H, w * 0.6, lean), shift(tongue(H * 0.7, w * 0.45, lean * 1.5), w * 0.28), shift(tongue(H * 0.55, w * 0.4, lean * 0.9), -w * 0.3)], 2.8]);
   }),
 ];
 const flameOf = (c) => {

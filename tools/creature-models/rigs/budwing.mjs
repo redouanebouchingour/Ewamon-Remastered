@@ -36,21 +36,21 @@ const NECK_PLATES = NP.flatMap(([z, rx, ry, dy]) => [
   [[0, CH[1] + dy + ry * 0.98, z + 0.6], 2.0], [[rx * 0.62, CH[1] + dy + ry * 0.76, z], 2.0], [[rx * 0.92, CH[1] + dy + ry * 0.12, z - 0.2], 2.1],
 ]);
 const PODS = [
-  [0, 1.5, 8.7, 0, [4.0, 3.2, 3.6]],
-  [0, 4.6, 8.5, 0, [3.9, 3.1, 3.5]],
-  [0, 7.7, 8.3, 0, [3.8, 3.0, 3.4]],
-  [0, 10.7, 8.1, 0, [3.7, 3.0, 3.3]],
-  [0, 13.6, 7.8, 0, [3.5, 2.9, 3.1]],
-  [0, 16.1, 7.4, 0, [3.1, 2.6, 2.8]],
-  [0, 17.9, 6.9, 0, [2.4, 2.2, 2.3]],
+  [0, 1.5, 8.7, 0, [4.0, 4.3, 3.6]],
+  [0, 5.8, 8.5, 0, [3.9, 4.2, 3.5]],
+  [0, 10.1, 8.3, 0, [3.8, 4.05, 3.4]],
+  [0, 14.3, 8.1, 0, [3.7, 4.05, 3.3]],
+  [0, 18.3, 7.8, 0, [3.5, 3.9, 3.1]],
+  [0, 21.8, 7.4, 0, [3.1, 3.5, 2.8]],
+  [0, 24.3, 6.9, 0, [2.4, 2.95, 2.3]],
 ];
-const STALK = [[0, 17.7, 8.8], [0, 18.0, 11.2], [0, 18.4, 13.3]];
+const STALK = [[0, 24.1, 8.8], [0, 25.2, 11.2], [0, 26.4, 13.0]];
 const STALK_R = [0.75, 0.6, 0.5];
-const BUD_AT = [0, 18.45, 14.9];
-const WR = [2.4, 2.2, 17.2];
+const BUD_AT = [0, 26.7, 14.7];
+const WR = [2.4, 2.2, 18.6];
 
 // the legs as the scad's legPair() places them: hip top and foot (z 1.55), per pair and side
-const LEG_DEF = [[0, -2.3, 0, 2.6, 4.8], [0, 4.6, 0, 2.6, 5.9], [0, 9.2, 0, 2.6, 5.7], [0, 13.6, 0, 2.4, 5.3]];
+const LEG_DEF = [[0, -2.3, 0, 2.6, 4.8], [0, 5.8, 0, 2.6, 5.9], [0, 12.2, 0, 2.6, 5.7], [0, 18.3, 0, 2.4, 5.3]];
 const LEGS = LEG_DEF.flatMap(([x, y, a, o, tz], i) => [1, -1].map((sg) => {
   const n = [Math.cos(a * Math.PI / 180) * sg, -Math.sin(a * Math.PI / 180) * sg];
   const h = [x + n[0] * o, y + n[1] * o];
@@ -65,7 +65,7 @@ const joints = [
   { name: 'root', at: [0, 0, 0] },
   ...LEGS.map((l) => ({ name: l.name, parent: 'root', at: l.top })),
   { name: 'body', parent: 'root', at: [0, 1.0, 4.5] },
-  { name: 'abdomen', parent: 'body', at: [0, 9.2, 8.2] },
+  { name: 'abdomen', parent: 'body', at: [0, 12.2, 8.2] },
   { name: 'tail1', parent: 'abdomen', at: STALK[0] },
   { name: 'tail2', parent: 'tail1', at: STALK[2] },
   { name: 'head', parent: 'body', at: [0, -3.0, 19.5] },

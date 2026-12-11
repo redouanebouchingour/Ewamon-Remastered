@@ -217,7 +217,8 @@ fail under machine load and pass alone).
 - **Move motion styles**: all 166 damaging moves get one of 14 3D particle motions in their type's colours.
 - **Majin / Tenjin** (`.design/majin-tenjin.md`): a form change once per battle per trainer, with the Majin Band (below
   half hp; beat 19 `sables_turn`) or the Tenjin Band (at or above half; beat 21 `the_requisition`). 7 Majin species
-  (incl. hollowmane and castlemaw, whose Rage Forms became Majin, and zenryu's Super Saiyan form) and 6 Tenjin. Wild
+  (incl. hollowmane and castlemaw, whose Rage Forms became Majin, and zenryu's Super Saiyan form) and 6 Tenjin, and
+  since 2026-12-10 Noxmyth Majin, Lumyth Tenjin and Kelvyre with both (its hp decides which). Wild
   Majin transform alone. Trainers use it: Hollis (debut, beat 22), Wardens Veil / Aurelia, Comptroller Varn, Champion Zeon.
   Not in the Battle Tower or raids.
 - **Broadcast UI** (direction C, chosen from three mockups; see the auto-memory "Broadcast UI direction": no green,
@@ -295,25 +296,53 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    gym loops, derived threat / biome / night layers, creature cries, stinger starts, tiled ambience beds, arcade-ish
    synthetic Kenney sfx next to the orchestral music, the 12 `sig_*` premixes (played at +6 dB) and the 2 bond sounds.
    Raw downloads live in `assets-src/audio/cc0/` (gitignored).
-3. **M3 audit**: the independent review is done; its R.6 lists what closes the box. Answered so far: R.5 blockers 3 and 4
-   (the four towns, the tufts), pending the user's "as good as Mirevale" sign-off on the re-shot arrival views in
-   `.screenshots/audit/M3/<zone>/` (the zones' `index.json` still lists the earlier run). Still open: blocker 1 (the
-   player avatar hides the near battler), blocker 2 (explicit rig indices per row, §50.6.1 Spec answer + re-shoot),
-   blocker 5 (41 unanswered M2 findings), blocker 6 (every M3-* / R-* id answered; per-zone format as a Spec amendment),
-   and the majors in R.5 (e.g. terrain through forgewall's battle ring, eclipse_shrine and celestial_spire look the same,
-   paved galvan wilderness, tall grass alike in every biome, unhoused lights in galvan_route / siege_route /
-   umbral_observatory). The budget line (`--budget-ms 1` on the reference machine) is not met by iGPU files.
+3. **M3 audit** (answered 2026-12-10; `.design/audits/M3-render-audit.md` "Answers" and "Independent re-judge of the
+   towns"). Fixed and re-shot (all 21 zones in `.screenshots/audit/M3/<zone>/`, `index.json` current; the_rift and
+   umbral_observatory also `@intact`): the avatar no longer covers the near battler (camera-side cover, overlap 0 in
+   all 21 battle rows), explicit rig indices (Spec), the forgewall ring pad, eclipse vs celestial, galvan's grass,
+   grass blades per biome (no X tufts), housed set-piece lights, the weighted DOF (no speckle), gym-dusk at door + 4 m
+   and a level fallback, nameplates off the top HUD, the sky ring in cobble. Every M2 (41) and M3 / R id has an answer.
+   **The user's call**: the "as good as Mirevale" sign-off. The independent re-judge says no town is at the bar yet
+   (saltmourn, skyrend, stormrook, marrowdig below; cinderhold, vesperveil, forgewall, solenne close). Look at each
+   town's `spawn-noon-*-full.png` and `gym-dusk-0_-22-full.png` beside `mirevale/spawn-noon-0_6-full.png` and
+   `mirevale/gym-dusk-0_-22-full.png`; the re-judge section lists the exact frames per town. Still open: the arrival
+   framing (set-pieces cut at the top-left, no NPC in focus), dusk exposure (M3-all-10 / R-all-5: marrowdig, skyrend),
+   textures over the cap at 2560 (M3-all-7, 886 MB) and programs over 128 (peak 165, mire_route sprite-edge), the far
+   battler not drawn in five battle rows (N-1) and the_rift's battle row framing the horizon (N-2), ~20 M2 art
+   findings accepted as deferred (so the M2 art gate is not met), the raised-deck mask residual (R-all-6). The budget
+   line (`--budget-ms 1` on the reference machine) cannot be measured on the dev iGPU and is not claimed.
 4. **Handover**: preloaded 42–46 ms, cold 0.69–0.74 s, prepare worst frame 67 ms (all within SPEC on the dev iGPU).
-   Left: the prepare takes 3–4 s and starts 48 m from an edge — a bike can outrun it (short hitch at the crossing);
-   `ScatterMesh` relies on two three internals (re-check on a three upgrade).
-5. **First frame**: ~25 s on the dev iGPU (SPEC 2.5 s on the reference GPU) — mostly the synchronous shader warm-up.
-6. Smaller: no bicycle model or surf pose; the DOF speckle in 4 m close-ups (custom DOF node); two trainers fighting
-   as a doubles pair; a hall warp tile can be pressed through a wall (no line-of-sight rule); used email tokens are
-   never purged; a tower run lives in server memory. Majin / Tenjin "later": a species with both forms, the mythical
-   pair (Lumyth Tenjin, Noxmyth Majin).
-7. Arena PvP left open: never run on Redis with several server processes (tests use local presence); "busy" does not
-   see a tower run between fights or a crossing in progress (the arena start's transaction is the last guard); the
-   battle camera's narrow framing shows mostly the arena floor (the bowl shows on cut-aways); no arena spectating or
-   seasons; Weekly Cup wins earn nothing beyond pvp trainer exp (the old game's cup milestones were not carried).
+   Closed 2026-12-10 (render IMPLEMENTATION-NOTES "First frame and bike handover"): the prepare starts by speed, within
+   48 m of the edge line or 9 s from it at the closing speed (bike: 94.5 m instead of 48 m, i.e. 9 s instead of 4.6 s
+   for a 3–4 s prepare; `src/scene/handoverPrepare.ts`); its textures load while it builds and compiles; the two three
+   internals `ScatterMesh` relies on are guarded by `packages/render/test/three-internals.test.ts` (pinned to r186,
+   builds real WGSL). `handover-hitch.spec.ts` has two bike approaches (48 m and speed-scaled). Measured 2026-12-10
+   only under 100 % CPU from other work (every frame over 33 ms, so no timing verdict): preloaded 180 ms, cold 5.7 s,
+   bike 48 m crossing 2.9 s, bike speed-scaled 3.4 s with the prepare unfinished after 9 s (its sliced build runs one
+   8 ms slice a frame and got 5 fps). Re-measure on an idle machine; if a bike still beats it there, let the slice
+   budget grow when the ETA is short.
+5. **First frame**: ~25 s on the dev iGPU (SPEC 2.5 s on the reference GPU). Cut 2026-12-10 (render
+   IMPLEMENTATION-NOTES "First frame and bike handover"): step 8 compiles only the subsystem warm objects
+   (`deferWarmUp`, boot compile 8.5–13.4 s / 95 units → 2.8–3.3 s / 10 units), the library warm quads compile in the
+   background after the first view; the boot zone's prepare builds while its textures download. Mirevale cold,
+   `first-frame.spec.ts` under the same heavy load: 19.0–35.4 s (four runs) → 23.9 s; the critical path is now the
+   zone's ~15 near pipelines (2–4 s each on the iGPU, four at a time). Left: rocks and scatter that compile the same
+   material twice for two attribute sets (`ewaDetail` on rock_b, not rock_a; terrain vs scatter layout), a re-measure
+   on an idle machine.
+6. Smaller: the DOF speckle in 4 m close-ups (custom DOF node). Majin / Tenjin "later" closed 2026-12-10
+   (`.design/majin-tenjin.md` "The mythical pair and the one with both"): Lumyth Tenjin, Noxmyth Majin and Kelvyre with
+   both forms (its hp picks which, once a battle), sprites from Gemini snapped to pixel art, still (not animated),
+   3D models and rigs, and the achievement "Held and Unsaid". Server side closed 2026-12-10 (server
+   IMPLEMENTATION-NOTES): two trainers fight as a doubles pair (content `TRAINER_PAIRS`: the Mire Route foosball
+   forwards; the client still draws only the trainer who spoke or spotted you), a hall warp or switch is pressed from
+   its own side only (`clearReach`), used and expired email tokens are purged hourly (`jobs/tokenPurge.ts`), a tower
+   run is stored (`tower_runs`) and survives a restart or a reconnect.
+7. Arena PvP left open (the battle camera frames the stadium bowl since 2026-12-10, render notes "Arena battle
+   framing"): never run as two full server processes with the Redis matchmaker driver; the client shows no Weekly Cup
+   milestone count. Closed 2026-12-10 (server IMPLEMENTATION-NOTES "Arena across processes"): presence, the queue and
+   the pushes are tested across two processes on Redis (`docker compose up -d redis`, `EWA_TEST_REDIS_URL`, a CI
+   service); "busy" sees a tower run held between fights and a crossing in flight; Weekly Cup wins earn the old game's
+   milestones (3 / 7 / 12 wins a week: 2 crest orbs, 2 prism orbs, a rare candy, granted at the win). Spectating
+   (`/arena/live`, Watch) and ranked seasons (`/seasons`) exist since 2026-10-20.
 8. Deployment: a Strato VPS (4 cores, 8 GB, Ubuntu 26.04) with PostgreSQL, set up by hand (no Plesk); PGlite is
    gone from the repo. `LLM_THREADS` defaults to 2 so llama.cpp leaves cores for the 20 Hz tick.

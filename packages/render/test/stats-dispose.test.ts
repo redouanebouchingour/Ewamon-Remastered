@@ -57,6 +57,10 @@ describe('§10.10 stats record and counts', () => {
     const partial = computePassMs(10, { bloom: 10.3 }, 0);
     expect(partial.bloom).toBe(0);            // noise clamps to 0
     expect(partial.dof).toBeNull();
+    // M2-spawn-noon-12: above T_all + 2σ the pass is unresolved, not 0
+    const noisy = computePassMs(10, { sprites: 14, bloom: 10.3 }, 0, 0.5);
+    expect(noisy.sprites).toBeNull();
+    expect(noisy.bloom).toBe(0);
   });
 
   it('median / percentile', () => {

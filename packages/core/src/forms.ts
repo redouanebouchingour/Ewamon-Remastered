@@ -81,27 +81,69 @@ export function formLineMet(f: BattleFormDef, b: { readonly creature: { readonly
 }
 
 /**
- * Why side `s` cannot transform battler `b` (species `sp`) this turn, or null when it can: the species has a Majin /
- * Tenjin form, the side holds that band and has not transformed yet this battle, the battler is standing and not in
- * its form already, and the hp line is met.
+ * The Majin / Tenjin forms of the species: its one `battleForm` with a `kind`, or (kelvyre, the species with both) the
+ * `battleForms` entries with a `kind`, one Majin and one Tenjin. Empty for every other species.
  */
-export function transformError(s: Side, b: Battler, sp: SpeciesDef): ActionError | null {
-  const f = sp.battleForm;
-  if (f === undefined || f.kind === undefined) return 'cannotTransform';
-  if (s.transformed === true || b.form !== undefined || b.creature.hp <= 0) return 'cannotTransform';
-  const bands = s.bands ?? [];
-  if (bands.includes(f.kind) && formLineMet(f, b)) return null;
-  // a bandborn (hatched from a Majin and a Tenjin parent) also answers the other band, at that band's line
-  if (b.creature.bandborn === true) {
-    const other: BandKind = f.kind === 'majin' ? 'tenjin' : 'majin';
-    if (bands.includes(other) && formLineMet({ ...f, kind: other }, b)) return null;
-  }
-  return 'cannotTransform';
+export function bandForms(sp: SpeciesDef): readonly BattleFormDef[] {
+  const forms = formsOf(sp);
+  if (forms.length === 1) return forms[0]!.kind === undefined ? NO_FORMS : forms;
+  return forms.filter((f) => f.kind !== undefined);
 }
 
-/** The bands that can transform battler `b` (species `sp`): its form's band, and for a bandborn the other band too. */
+/** The form kinds the species has (Majin first): one for most form species, both for kelvyre, none otherwise. */
+export function formKinds(sp: SpeciesDef): readonly BandKind[] {
+  const forms = bandForms(sp);
+  const out: BandKind[] = [];
+  if (forms.some((f) => f.kind === 'majin')) out.push('majin');
+  if (forms.some((f) => f.kind === 'tenjin')) out.push('tenjin');
+  return out;
+}
+
+/**
+ * The form side `s`'s band opens for battler `b` (species `sp`) right now, or null: the first Majin / Tenjin form whose
+ * band the side holds and whose hp line is met. A species with both forms therefore goes Majin below half and Tenjin
+ * at or above it. A bandborn (hatched from a Majin and a Tenjin parent) also opens its one form with the other band, at
+ * that band's line. Ignores whether the side has transformed already (see `transformError`).
+ */
+export function transformForm(s: Side, b: Battler, sp: SpeciesDef): BattleFormDef | null {
+  const forms = bandForms(sp);
+  const bands = s.bands ?? [];
+  for (let i = 0; i < forms.length; i++) {
+    const f = forms[i]!;
+    if (bands.includes(f.kind!) && formLineMet(f, b)) return f;
+  }
+  if (b.creature.bandborn === true && forms.length === 1) {
+    const f = forms[0]!;
+    const other: BandKind = f.kind === 'majin' ? 'tenjin' : 'majin';
+    if (bands.includes(other) && formLineMet({ ...f, kind: other }, b)) return f;
+  }
+  return null;
+}
+
+/**
+ * Why side `s` cannot transform battler `b` (species `sp`) this turn, or null when it can: the species has a Majin /
+ * Tenjin form, the side holds that band and has not transformed yet this battle, the battler is standing and not in
+ * its form already, and the hp line is met (`transformForm`).
+ */
+export function transformError(s: Side, b: Battler, sp: SpeciesDef): ActionError | null {
+  if (bandForms(sp).length === 0) return 'cannotTransform';
+  if (s.transformed === true || b.form !== undefined || b.creature.hp <= 0) return 'cannotTransform';
+  return transformForm(s, b, sp) === null ? 'cannotTransform' : null;
+}
+
+/**
+ * The bands that can transform battler `b` (species `sp`): its forms' bands (both for kelvyre), and for a bandborn of
+ * a one-form species the other band too.
+ */
 export function bandsFor(sp: SpeciesDef, b: { readonly creature: { readonly bandborn?: true } }): readonly BandKind[] {
-  const k = sp.battleForm?.kind;
-  if (k === undefined) return [];
+  const kinds = formKinds(sp);
+  if (kinds.length !== 1) return kinds;
+  const k = kinds[0]!;
   return b.creature.bandborn === true ? [k, k === 'majin' ? 'tenjin' : 'majin'] : [k];
+}
+
+/** The Majin / Tenjin form of kind `k` the species has (for a bandborn answering the other band: its one form), else null. */
+export function bandFormOf(sp: SpeciesDef, k: BandKind): BattleFormDef | null {
+  const forms = bandForms(sp);
+  return forms.find((f) => f.kind === k) ?? (forms.length === 1 ? forms[0]! : null);
 }

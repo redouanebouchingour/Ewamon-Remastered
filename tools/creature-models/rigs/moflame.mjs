@@ -34,8 +34,8 @@ const flameLine = (root, L, Hh, rise, k) => {
   const ts = Array.from({ length: k + 1 }, (_, i) => (i / k) * 1.1);
   return { pts: ts.map((t) => add(root, fc(L, rise, Math.min(t, 1)).map((v, j) => (j === 1 ? L * t : v)))), rs: ts.map((t) => Math.max(fw(Hh, Math.min(t, 0.95)) * 1.9, 2.5)) };
 };
-const MANE = flameLine([0, -8.6, 32.4], 21, 9.0, 2.6, 4);
-const TAIL = flameLine([0, 12.6, 21.0], 29, 12.0, 4.4, 5);
+const MANE = flameLine([0, -8.6, 32.4], 21, 9.0, 2.8, 4);
+const TAIL = flameLine([0, 12.6, 21.0], 29, 11.5, 5.0, 5);
 const mane = ['mane1', 'mane2', 'mane3', 'mane4'];
 const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
 
@@ -54,7 +54,7 @@ const joints = [
   ...face.joints,
 ];
 
-// the head: the scad's rounded box (a hull of eight balls) and the muzzle, as ellipsoids a little past their surface
+// the head: the scad's round skull (an ellipsoid, the cheeks and a face disc) and the muzzle, as ellipsoids a little past their surface
 const headD = (h) => Math.min(ellD(h, [6.8, 5.8, 7.0], [0, -0.3, 0.1]), ellD(h, [3.8, 2.6, 2.6], [0, -3.4, -4.0]));
 const earD = (h) => capD([Math.abs(h[0]), h[1], h[2]], [5.4, 0.4, 2.0], [10.0, 0.6, 3.4], 2.4, 0.8);
 

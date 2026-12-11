@@ -18,7 +18,7 @@
  *   mark only.
  * - **Shiny:** the usual 1 in 512, 1 in 256 when either parent is shiny.
  */
-import { clampHonor } from '@ewa/core';
+import { clampHonor, formKinds } from '@ewa/core';
 import type { BandKind, MoveDef, SpeciesDef, VariantKey } from '@ewa/core';
 import type { InteriorDef, ZoneId } from '../types';
 import { evolutionRoot } from './arena';
@@ -66,7 +66,9 @@ export function eggSpecies(first: SpeciesDef): string {
 }
 
 function formKind(sp: SpeciesDef): BandKind | null {
-  return sp.battleForm?.kind ?? null;
+  // kelvyre (both kinds) is a mythical and never breeds; a one-form species has its one kind
+  const kinds = formKinds(sp);
+  return kinds.length === 1 ? kinds[0]! : null;
 }
 
 /** A Majin-form parent with a Tenjin-form parent. */

@@ -461,6 +461,8 @@ async function main(): Promise<void> {
     if (params.get('palette') !== '0') { host.setLightingPalette(ARENA_LIGHTING); host.setGrade(ARENA_GRADE); }
     (host as unknown as { hooks: { update?: (dt: number) => void }[] }).hooks.unshift({ update: (dt: number) => backdrop.update(dt / 1000) });
     (window as unknown as { __ewaArena: unknown }).__ewaArena = backdrop;
+    // the battle camera frames the bowl, as the client does with the stadium (&arenaframe=0: the plain battle framing)
+    if (params.get('arenaframe') !== '0') r.camera.setArenaFraming?.(true);
     rig.setFocus(0, 0, 0);
   } else if (params.get('demo') === 'gallery') {
     // ?demo=gallery: every 3D creature model on its own floor (gallery.ts builds it and registers the zone root)

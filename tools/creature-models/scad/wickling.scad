@@ -36,23 +36,31 @@ shardC = [0.33, 0.62, 0.83, NOGLOW];
 // Sheet point -> scad, with the body's axis on scad x = 0.
 function S(sx, z, y = 0) = fromSheet(sx + 2, z, y);
 
-// ---- Body: a soft round wax blob on a lathe, widest at the middle, rounded shoulders, a small rim lip ----
-PROF = [[5.2, 9.6], [7.2, 10.3], [8.5, 11.7], [9.3, 13.7], [9.6, 16.3], [9.5, 19], [9.0, 21.6], [8.0, 23.9], [6.6, 25.9],
-        [5.2, 27.2], [4.2, 27.8], [0, 27.9]];
+// ---- Body: a soft round wax blob on a lathe, widest a little under the middle, the shoulders a round dome up to a
+// small rim lip and the bottom rounding under (2026-12-10: no flat lid, no barrel) ----
+PROF = [[5.6, 8.9], [7.8, 9.3], [9.0, 10.2], [9.7, 11.6], [10.05, 13.4], [10.1, 15.2], [9.95, 17], [9.65, 19], [9.15, 20.8], [8.5, 22.4], [7.6, 24.2],
+        [6.3, 26], [4.8, 27.4], [3.4, 28.2], [0, 28.4]];
 module body(g = 0) { lathe([for (p = PROF) [p[0] + g, p[1]]], wax, 56); }
-body();
+difference() { body(); color(wax) hemNotches(); }
 // The rim lip round the wick and the pale pool inside it.
-color(waxLt) rotate_extrude($fn = 40) translate([4.1, 27.9]) scale([1.1, 0.75]) circle(1, $fn = 16);
-color(waxLt) translate([0, 0, 27.9]) scale([3.6, 3.6, 0.45]) sphere(1, $fn = 28);
-// The hem: soft uneven lobes all round, the front ones a little lower.
-HEM = [[0, 3.4, 1.7, 0], [44, 3.0, 1.4, 1], [90, 3.3, 1.6, 0], [136, 2.9, 1.5, 1], [180, 3.4, 1.7, 0], [224, 3.0, 1.4, 1],
-       [270, 3.3, 1.6, 0], [316, 3.0, 1.5, 1]];
-for (h = HEM) let(a = h[0]) color(h[3] == 1 ? waxShade : wax)
-  translate([5.8 * sin(a), -5.8 * cos(a), 10.4 + 0.25 * cos(a)]) scale([h[1] * 0.9, h[1] * 0.9, h[2]]) sphere(1, $fn = 20);
+color(waxLt) rotate_extrude($fn = 40) translate([3.3, 28.3]) scale([0.9, 0.6]) circle(1, $fn = 16);
+color(waxLt) translate([0, 0, 28.3]) scale([2.9, 2.9, 0.4]) sphere(1, $fn = 28);
+// The hem: the sheet's lower edge flares a little and is scalloped by notches cut up into it between soft lobes of
+// different lengths (2026-12-10: the hem is the body's own edge, not cushions under it). [azimuth, notch height]
+HEM = [[18, 9.2], [54, 8.6], [90, 9.3], [126, 8.5], [162, 9.2], [198, 8.6], [234, 9.3], [270, 8.5], [306, 9.2], [342, 8.6]];
+module hemNotches() {
+  for (h = HEM) let(a = h[0]) translate([10.2 * sin(a), -10.2 * cos(a), h[1] + 0.4]) rotate([0, 0, a]) scale([1.4, 2.8, 2.5]) sphere(1, $fn = 14);
+}
+// the lobes between the notches droop a little lower, like the sheet's soft scallops: a drop hanging off the flank,
+// flush with it, to a rounded tip just under the body
+for (k = [0 : len(HEM) - 1]) let(a = HEM[k][0] + 18, big = k % 2 == 0) color(wax) hull() {
+  translate([9.45 * sin(a), -9.45 * cos(a), 12.6]) rotate([0, 0, a]) scale([2.1, 0.9, 1.4]) sphere(1, $fn = 16);
+  translate([8.5 * sin(a), -8.5 * cos(a), big ? 9.7 : 10.2]) rotate([0, 0, a]) scale([big ? 1.6 : 1.35, 0.95, 1.2]) sphere(1, $fn = 14);
+}
 // Pale drips pooling under the hem: a run off the lobe ending in a round drop, a flattened pool where it gathers.
 // [azimuth, drop z, drop size]
-POOLS = [[12, 8.6, 1.15], [-50, 9.2, 0.9], [118, 9.0, 1.0], [205, 8.9, 1.05], [-140, 9.4, 0.8]];
-for (q = POOLS) let(a = q[0], r = 7.4) color(waxLt) {
+POOLS = [[18, 8.1, 1.15], [-54, 8.6, 0.9], [126, 8.4, 1.0], [198, 8.2, 1.05], [-126, 8.8, 0.8]];
+for (q = POOLS) let(a = q[0], r = 7.6) color(waxLt) {
   hull() {
     translate([r * sin(a), -r * cos(a), 10.6]) scale([1.1, 1.1, 0.8]) sphere(1, $fn = 14);
     translate([(r + 0.4) * sin(a), -(r + 0.4) * cos(a), q[1]]) sphere(q[2], $fn = 14);
@@ -64,7 +72,7 @@ for (q = POOLS) let(a = q[0], r = 7.4) color(waxLt) {
 color(drip) intersection() {
   body(0.25);
   difference() {
-    translate([-20, -20, 24.4]) cube([40, 40, 3.7]);
+    translate([-20, -20, 24.4]) cube([40, 40, 4.1]);
     // the uneven lower edge: scallops of different sizes and heights cut up between the runs
     for (k = [0 : 11]) let(a = k * 30 + 15, sz = 1.6 + 0.9 * ((k * 7) % 3) / 2, zz = 24.3 + 0.6 * ((k * 5) % 3))
       translate([10 * sin(a), -10 * cos(a), zz]) scale([sz, sz, 1.2 + 0.25 * sz]) sphere(1, $fn = 12);
@@ -72,7 +80,7 @@ color(drip) intersection() {
 }
 // The lip is tan where the wax spills over it.
 color(drip) intersection() {
-  rotate_extrude($fn = 40) translate([4.1, 27.9]) scale([1.25, 0.9]) circle(1, $fn = 16);
+  rotate_extrude($fn = 40) translate([3.3, 28.3]) scale([1.05, 0.75]) circle(1, $fn = 16);
   for (a = [-70, -15, 50, 140, 220]) rotate([0, 0, a]) translate([0, -8, 26]) scale([2.2, 6, 3]) sphere(1, $fn = 12);
 }
 // Surface point of the body at azimuth a (0 = front, + towards +X) and height z, pushed out by d.
@@ -109,7 +117,7 @@ translate(surf(EYE_A, EYE_Z, -0.7)) rotate([0, 0, EYE_A]) {
 }
 
 // ---- Soft round stub arms, a little out and down ----
-ARM = [[8.4, 0.2, 17.0], [11.6, -0.3, 15.0]];
+ARM = [[8.8, 0.2, 17.2], [12.3, -0.3, 15.2]];
 mirror_x() color(wax) hull() {
   translate(ARM[0]) scale([1.9, 2.3, 2.6]) sphere(1, $fn = 20);
   translate(ARM[1]) scale([1.6, 1.5, 1.5]) sphere(1, $fn = 18);
@@ -118,42 +126,45 @@ mirror_x() color(wax) hull() {
 // ---- Ghost flame: a soft wavy flame in three nested layers, violet outside, blue inside, a bright cyan core ----
 // Built at the art's height (its tip at z 40), then made a little wider about the wick to fill the drawn width.
 module flame() {
-  // A tongue: a hull of flattened balls along P (thinner across its own radial direction, so each lick is a soft leaf
-  // rather than a finger), tapering to a sharp curled tip.
-  module lick(P, R, c, flat = 0.62) {
-    phi = atan2(P[0][1], P[0][0]) - 90;
+  // A tongue: a hull of balls along P flattened front to back (2026-12-10: every lick faces the front like the drawn
+  // flame, so from the game's camera they read as broad wavy tongues, not thin horns), rising to a soft tip.
+  module lick(P, R, c, flat = 0.5) {
     color(c) for (i = [0 : len(P) - 2]) hull() {
-      translate(P[i]) rotate([0, 0, phi]) scale([R[i], R[i] * flat, R[i]]) sphere(1, $fn = 16);
-      translate(P[i + 1]) rotate([0, 0, phi]) scale([R[i + 1], R[i + 1] * flat, R[i + 1]]) sphere(1, $fn = 16);
+      translate(P[i]) scale([R[i], R[i] * flat, R[i]]) sphere(1, $fn = 16);
+      translate(P[i + 1]) scale([R[i + 1], R[i + 1] * flat, R[i + 1]]) sphere(1, $fn = 16);
     }
   }
   // the violet flame body: a tall soft teardrop on the wick, a few tongues leaving its upper half and curling up
   // (flattened front to back, so the blue and cyan layers in front of it and behind it cover most of the lower flame)
-  scale([1, 0.72, 1]) lathe([[0, 27.8], [3.0, 28.4], [4.4, 29.6], [5.0, 31.0], [4.9, 32.6], [4.4, 34.2], [3.5, 35.8],
-                            [2.4, 37.2], [1.2, 38.4], [0, 39.0]], violet, 40);
+  scale([1, 0.72, 1]) lathe([[0, 27.8], [2.8, 28.4], [4.0, 29.6], [4.5, 31.0], [4.3, 32.6], [3.6, 34.2], [2.6, 35.6],
+                            [1.4, 36.8], [0, 37.4]], violet, 40);
+  // broad wavy tongues rising out of the bulb's upper half, the tall one in the middle, licks to each side and a few
+  // in front and behind, each waving like a flame and leaning up rather than hooking out
   VIOLET = [
-    [[[0.2, 0.2, 33.4], [0.6, 0.2, 35.6], [1.4, 0.1, 37.4], [1.6, 0, 39.0], [0.8, -0.1, 40.3]], [2.6, 2.0, 1.4, 0.75, 0.15]],
-    [[[2.4, 0.1, 33.0], [4.0, 0.2, 34.2], [5.0, 0.2, 35.8], [5.2, 0.1, 37.6], [4.6, 0, 39.4]], [2.0, 1.5, 1.05, 0.6, 0.15]],
-    [[[-2.4, 0.1, 33.0], [-3.4, 0.2, 34.6], [-3.6, 0.1, 36.2], [-3.0, 0, 37.8]], [1.9, 1.3, 0.75, 0.15]],
-    [[[0.1, 2.0, 33.2], [0.0, 2.8, 35.0], [-0.6, 2.8, 36.8], [-1.0, 2.2, 38.2]], [1.8, 1.25, 0.7, 0.15]],
-    [[[-0.2, -2.0, 33.2], [-0.5, -2.8, 35.0], [-0.1, -2.8, 36.8], [0.6, -2.2, 38.0]], [1.7, 1.15, 0.65, 0.15]],
+    [[[0.2, 0, 32.6], [0.8, 0, 35], [0.2, 0, 37], [0.6, 0, 38.8], [1.4, 0, 40.2]], [3.3, 2.6, 1.8, 1.0, 0.25]],
+    [[[2.2, 0.4, 32.6], [3.4, 0.4, 34.2], [3.6, 0.3, 35.8], [4.4, 0.2, 37.4], [5.0, 0.1, 38.4]], [2.4, 1.9, 1.3, 0.7, 0.2]],
+    [[[-2.2, 0.4, 32.6], [-3.2, 0.4, 34], [-3.2, 0.3, 35.6], [-3.9, 0.2, 37], [-4.5, 0.1, 37.8]], [2.3, 1.8, 1.2, 0.65, 0.2]],
+    [[[0.8, -2.0, 33], [1.4, -2.2, 34.8], [1.0, -2.1, 36.4], [1.6, -1.8, 37.8]], [2.0, 1.5, 0.9, 0.22]],
+    [[[-1.4, -1.9, 32.8], [-2.0, -2.1, 34.4], [-1.7, -2.0, 35.8], [-2.3, -1.8, 36.8]], [1.7, 1.2, 0.7, 0.2]],
+    [[[-0.8, 2.1, 33], [-1.3, 2.3, 34.9], [-0.9, 2.2, 36.5], [-1.5, 1.9, 37.8]], [2.0, 1.5, 0.9, 0.22]],
+    [[[1.8, 1.9, 32.8], [2.5, 2.1, 34.4], [2.2, 2.0, 35.8], [2.8, 1.8, 36.8]], [1.7, 1.2, 0.7, 0.2]],
   ];
-  for (t = VIOLET) lick(t[0], t[1], violet, 0.7);
+  for (t = VIOLET) lick(t[0], t[1], violet, 0.5);
   // the blue layer inside, showing at the front and the back: a soft teardrop with a lick rising off it
   for (sy = [-1, 1]) {
     color(blue) hull() {
-      translate([0, 1.5 * sy, 31.2]) scale([3.9, 2.5, 3.2]) sphere(1, $fn = 28);
-      translate([0.3, 1.7 * sy, 34.6]) scale([1.8, 1.4, 1.7]) sphere(1, $fn = 20);
-      translate([0.9, 1.5 * sy, 37.4]) sphere(0.3, $fn = 10);
+      translate([-0.3, 1.5 * sy, 31]) scale([3.6, 2.4, 3.0]) sphere(1, $fn = 28);
+      translate([0, 1.7 * sy, 34.2]) scale([1.7, 1.4, 1.6]) sphere(1, $fn = 20);
+      translate([0.8, 1.5 * sy, 36.8]) sphere(0.3, $fn = 10);
     }
-    lick([[-2.2, 2.6 * sy, 32.8], [-3.2, 2.8 * sy, 34.4], [-3.0, 2.6 * sy, 36.0], [-2.3, 2.2 * sy, 37.0]], [1.3, 0.9, 0.5, 0.15],
-         blue, 0.55);
+    lick([[-2.0, 2.6 * sy, 32.8], [-2.8, 2.8 * sy, 34.4], [-2.8, 2.6 * sy, 35.9], [-2.3, 2.3 * sy, 36.9]], [1.5, 1.1, 0.7, 0.25],
+         blue, 0.5);
   }
   // the bright cyan core, low in the middle, poking out of the blue at the front and the back
   for (sy = [-1, 1]) color(cyan) hull() {
-    translate([-0.2, 2.4 * sy, 30.6]) scale([2.7, 2.1, 2.5]) sphere(1, $fn = 24);
-    translate([0, 2.7 * sy, 33.6]) scale([1.2, 1.1, 1.2]) sphere(1, $fn = 16);
-    translate([0.6, 2.5 * sy, 35.8]) sphere(0.25, $fn = 10);
+    translate([-0.3, 2.4 * sy, 30.4]) scale([2.4, 1.9, 2.2]) sphere(1, $fn = 24);
+    translate([-0.4, 2.7 * sy, 33.2]) scale([1.1, 1.0, 1.1]) sphere(1, $fn = 16);
+    translate([0.3, 2.5 * sy, 35.2]) sphere(0.25, $fn = 10);
   }
   // the wick, a violet stub at the core's foot
   color(violet) hull() { translate([0, 0, 27.6]) sphere(0.5, $fn = 8); translate([0, -0.6, 29.6]) sphere(0.45, $fn = 8); }

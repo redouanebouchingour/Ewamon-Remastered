@@ -13,8 +13,9 @@ const EYE = [[0.98, 0.94, 0.98], [0.93, 0.5, 0.85]];
 const PEBBLE = [0.36, 0.28, 0.24];
 const HF = subFrame([-0.5, -1, 29.5], [0, 0, -12], 1);
 const ARM = [[4, -1, 21], [9, -1.6, 22.2], [13, -1.6, 21.6], [16.6, -1, 20.6]];
-const ARM_R = [2.4, 1.9, 1.8, 1.4];
-const DRIPS = [[12, 17.2, 0.6], [13.9, 16.2, 0.7], [15.8, 17.4, 0.55]];
+const ARM_R = [2.4, 1.5, 2.1, 1.6];
+// the scad's drips under each hand: [x, top z, bottom z, root radius]
+const DRIPS = [[11.6, 19.6, 16.6, 0.85], [13.4, 18.8, 15.2, 1.0], [15.1, 18.6, 16.0, 0.85], [16.9, 18.4, 17.0, 0.65]];
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
@@ -47,10 +48,12 @@ function assign(c, rgb) {
   const body = Math.min(ellD(c, [8.2, 7.4, 2.4], [0, 0, 17.6]), ellD(c, [5.6, 5, 3.6], [-0.5, -1, 23]),
     ellD(c, [4.2, 2.4, 2.2], [-1.4, -6.6, 17]), capD(c, [-1.2, -7.2, 18.2], [-1.2, -8.9, 15.6], 1.1, 0.7));
   const head = ellD(h, [4.6, 4.4, 5], [0.8, 0.6, -0.4]);
-  const arm = capD(f, ARM[0], ARM[1], ARM_R[0], ARM_R[1]) * 1.02;
-  const hand = Math.min(chainHit(f, ARM.slice(1), ARM_R.slice(1)).d, ellD(f, [2.3, 1.7, 1.6], [14, -1.5, 20.4]),
-    ...DRIPS.map((d) => capD(f, [d[0], -1.6, 19.8], [d[0] + 0.3, -1.8, d[1]], 0.9, d[2])),
-    capD(f, [8, -1.8, 21], [8.2, -2, 18.8], 0.75, 0.5) * 1.05);
+  // the upper arm with its top lump, the web under the shoulder and the drip under the elbow
+  const arm = Math.min(capD(f, ARM[0], ARM[1], ARM_R[0], ARM_R[1]), ellD(f, [1.4, 1.3, 1.1], [6, -1.2, 23.1]),
+    capD(f, [4.4, -1, 19.2], [8.6, -1.6, 20.6], 1.6, 0.8), capD(f, [8, -1.6, 20.9], [8.3, -1.7, 18.2], 0.75, 0.5)) * 1.02;
+  const hand = Math.min(chainHit(f, ARM.slice(1), ARM_R.slice(1)).d, ellD(f, [2.6, 1.8, 2.5], [13.6, -1.5, 20.6]),
+    ellD(f, [1.3, 1.1, 1.2], [17.3, -1.1, 18.8]), ellD(f, [1.2, 1.1, 0.9], [10.6, -1.7, 23.1]), ellD(f, [1.5, 1.3, 1.1], [14.4, -1.3, 22.7]),
+    ...DRIPS.map((d) => capD(f, [d[0], -1.6, d[1]], [d[0] + 0.25, -1.7, d[2]], d[3], d[3] * 0.7)));
   return closest([['head', head], ['body', body], [`arm${S}`, arm], [`hand${S}`, hand]]);
 }
 

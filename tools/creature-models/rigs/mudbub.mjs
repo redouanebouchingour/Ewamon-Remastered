@@ -12,8 +12,8 @@ const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'body', skin: [0.62
 const TAIL = [[8, 7, 6.5], [14.5, 9.5, 11.5], [16, 11, 17]];
 const tail = ['tail1', 'tail2'];
 // the arms are posed as drawn, not mirrored: the near (left, +X) one lies across the belly, the far one hangs
-const ARM_L = [[12, -12, 21], [11.5, -19.5, 15.5], [5.5, -25, 14.4]];
-const ARM_R = [[-12, -17, 20.5], [-13.8, -20, 13.5], [-13.6, -22, 7]];
+const ARM_L = [[12.5, -12.5, 20.5], [12, -19.5, 15.2], [6.2, -24.6, 14.4]];   // shoulder, elbow, wrist
+const ARM_R = [[-12.5, -16.5, 20], [-14.2, -20, 13.5], [-13.9, -22.2, 7.6]];
 
 const joints = [
   { name: 'root', at: [0, -6, 0] },
@@ -30,9 +30,13 @@ const parts = [
   ['leg*', any(ell([7, 8.5, 7.8], [11.5, -6, 8.4]), ell([3.4, 4.6, 1.3], [9.5, -12.5, 1.3]), limb([9.5, -14, 1], [9.5, -18.6, 0.8], 3))],
   ['body', any(ell([15, 17, 12.5], [0, -8, 13]), ell([12.5, 12.5, 10.5], [0, -6, 22.5]), ell([13.5, 9, 6.5], [0, -21.5, 31.5]),
     ell([12, 7, 4.6], [0, -22, 25.6]), ell([4.2, 4.0, 4.3], [8.5, -23, 35.2]), ell([4.2, 4.0, 4.3], [-8.5, -23, 35.2]))],
-  ['armL', any(limb(ARM_L[0], ARM_L[1], 3.8, 3.2), limb(ARM_L[1], ARM_L[2], 3.2, 2.6), ell([2.8, 1.6, 2.0], [4.4, -26, 14.2]),
+  // the arms are hulls of ellipsoids in the scad (a fat upper arm, a swelling forearm, a thin wrist): capsules along them
+  ['armL', any(limb([12.5, -12.5, 20.5], [12.8, -16, 17.8], 4.6, 4.0), limb([12.8, -16, 17.8], ARM_L[1], 4.0, 3.2),
+    limb(ARM_L[1], [9.6, -22.2, 15], 3.1, 2.7), limb([9.6, -22.2, 15], ARM_L[2], 2.7, 1.8), ell([2.8, 1.6, 2.0], [4.4, -26, 14.2]),
     limb([4.2, -26.2, 14.2], [1.0, -27.2, 14], 1.6))],
-  ['armR', any(limb(ARM_R[0], ARM_R[1], 3.8, 3.3), limb(ARM_R[1], ARM_R[2], 3.3, 2.8), limb([-14, -23, 5.2], [-14, -25.4, 4], 2.2))],
+  ['armR', any(limb([-12.5, -16.5, 20], [-13.4, -18.4, 16.8], 4.6, 3.9), limb([-13.4, -18.4, 16.8], ARM_R[1], 3.9, 3.1),
+    limb(ARM_R[1], [-14.3, -21.2, 10.6], 3.0, 2.6), limb([-14.3, -21.2, 10.6], ARM_R[2], 2.6, 1.8), ell([2.6, 2.2, 1.4], [-14, -23.2, 5.6]),
+    limb([-14, -23, 5.2], [-14, -25.4, 4], 2.2))],
   ...chain(['tail1', 'tail2'], TAIL, [4, 3.4, 2.7]),
 ];
 

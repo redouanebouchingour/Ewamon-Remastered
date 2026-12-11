@@ -21,10 +21,19 @@ const HF = subFrame(W([0, -3.9, 28.6]), [15, 0, 0], 1.3);
 const eyeL = { side: 'L', at: [2.5, -2.3, 0.1], size: 1.4, yaw: 38, flat: 0.55, frame: HF };
 const face = eyeKit({ eyes: [eyeL, { ...eyeL, side: 'R', at: [-2.5, -2.3, 0.1], yaw: -38 }], skin: TEAL });
 
-// the sail: rotate([0, 0, 90]) translate([SY, 0, 0]) scale([0.75, 1, 1]), lowered (its outline's x is depth y)
+// the sail: two mirrored leaves (the scad's sailLeaf(s)): each is rotate([0, 0, 90]) translate([SY, 0, 0])
+// scale([0.75, 1, 1]), leaned s * 12 deg about z = 20 and swung -s * 22 deg about y = -0.5, then lowered (its
+// outline's x is depth y)
 const SAIL_PTS = [[-8.4, 26], [-8.2, 33], [-7.2, 37], [-6, 39.6], [-4.2, 39.8], [-1.6, 38.2], [1.8, 39.2], [3.4, 35.8], [6.4, 36.6],
   [7.9, 32.6], [10.9, 32.2], [11.4, 29.2], [12.9, 27.2], [13.2, 23.6], [10, 21], [4, 19.6], [-2, 19.6], [-6.4, 22]];
-const SAIL = inFrame(subFrame([0, 5.4, -G], [0, 0, 90], [0.75, 1, 1]), (c) => plateD(c, SAIL_PTS, 1.6));
+const SAIL_LEAF = subFrame([0, 5.4, -20], [0, 0, 90], [0.75, 1, 1]);
+const sailLeaf = (s) => {
+  const lean = subFrame([0, 0, 20], [0, s * 12, 0]);
+  const swing = subFrame([0, -0.5, -G], [0, 0, -s * 22]);
+  return (c) => plateD(SAIL_LEAF.local(lean.local(add(swing.local(c), [0, -0.5, 0]))), SAIL_PTS, 1.6);
+};
+const SAIL = any(sailLeaf(-1), sailLeaf(1));
+const SAIL_C = [[0.78, 0.97, 0.93], [0.68, 0.7, 0.84], [0.1, 0.52, 0.6]];
 // the tail's fins: rotate([0, 0, 90]) plate([[y, z], ...]), lowered
 const YZ = subFrame([0, 0, -G], [0, 0, 90], 1);
 const ARCH_FIN = inFrame(YZ, (c) => plateD(c, [[7.4, 17.8], [10.6, 19.2], [14, 18.2], [15.6, 15.2], [14, 12.2], [11.4, 11.6], [9.2, 13.6]], 1.2));
@@ -93,7 +102,10 @@ const parts = [
 
 function assign(c, rgb) {
   if (near(rgb, DROP)) return 'body';
-  if (isAny(rgb, EYES, 0.03) && c[2] > 18) return 'head';
+  // the sail's leaves ride the body whole (their front edges stand right behind the head; the lilac is within the
+  // eye test's reach of the iris colour, so this comes first)
+  if (isAny(rgb, SAIL_C, 0.03) && SAIL(c) < 1.2) return 'body';
+  if (isAny(rgb, EYES, 0.03) && c[2] > 18 && c[1] < -2) return 'head';
   return pick(c, parts);
 }
 

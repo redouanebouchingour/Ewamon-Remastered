@@ -174,20 +174,23 @@ module foot(p) {
 }
 mirror_x() foot([4.2, -4.4, 0]);
 
-// ---- Smoke: soft billowing clouds (a white hull of a few flattened spheres, lilac shade lumps under it, white lumps
-// on top): a matched pair low on the flanks and one under the front of the body.
-module cloud(core, lumps) {
-  color(white) hull() for (q = core) translate(q[0]) scale(q[1]) sphere(1, $fn = 12);
-  for (q = lumps) color(q[2]) translate(q[0]) scale(q[1]) sphere(1, $fn = 10);
+// ---- Smoke: soft billowing clouds in layers (polish 2026-12-10, they were a lumpy pile of balls): each cloud is a
+// few smooth overlapping masses, one hull of rounded ellipsoids per layer: a wide lilac underside, the big white body
+// over it with a gently rolling top, and a pale lobe rolling over its front. A matched pair low on the flanks and one
+// under the front of the body (rigs/velvetomb.mjs copies the layers).
+module cloud(layers) {
+  for (t = layers) color(t[1]) hull() for (q = t[0]) translate(q[0]) scale(q[1]) sphere(1, $fn = 14);
 }
-CLOUD_S = [[[12.4, -1, 10.4], [3.4, 3, 2.6]], [[12.8, 2.5, 13.6], [2.6, 2.4, 2.2]], [[10.6, -2.6, 6.8], [2.6, 2.4, 2]], [[12.6, 4, 7], [2.6, 2.4, 2]]];
-LUMPS_S = [[[11.2, 0, 5.6], [2.4, 2.2, 1.6], lilac], [[12, 5, 5.8], [2.2, 2, 1.6], lilac], [[11.4, 1.5, 16], [2.1, 1.9, 1.7], white],
-           [[9.6, -3.4, 12.4], [2, 1.9, 1.8], pale], [[13.6, 3, 11], [2, 1.8, 1.7], white], [[10.6, -4.4, 8.8], [2.1, 1.6, 1.9], white]];
-CLOUD_U = [[[2.4, -10.6, 7.2], [2.4, 2, 1.9]], [[-2.4, -10.6, 7.2], [2.4, 2, 1.9]], [[0, -10.8, 5.4], [2.6, 2, 1.8]]];
-LUMPS_U = [[[0, -9.4, 4.2], [2.4, 1.8, 1.3], lilac], [[4.4, -9.6, 8.6], [1.7, 1.5, 1.4], white], [[-4.4, -9.6, 8.6], [1.7, 1.5, 1.4], white],
-           [[0, -12.2, 6.2], [1.8, 1.2, 1.4], white], [[1.6, -10.6, 9.6], [1.5, 1.3, 1.3], pale], [[-1.6, -10.6, 9.6], [1.5, 1.3, 1.3], pale]];
-mirror_x() cloud(CLOUD_S, LUMPS_S);
-cloud(CLOUD_U, LUMPS_U);
+CLOUD_S = [
+  [[[[11.2, -2.8, 5.6], [3.0, 2.6, 1.6]], [[12.2, 4.0, 5.8], [2.8, 2.6, 1.6]]], lilac],
+  [[[[11.6, -1.8, 8.8], [3.2, 2.8, 3.0]], [[12.6, 3.2, 9.4], [2.8, 2.8, 3.0]], [[12.0, 0.8, 13.0], [2.6, 2.4, 2.6]]], white],
+  [[[[12.2, -2.6, 12.2], [2.3, 2.0, 1.9]], [[11.6, 0.4, 15.2], [1.9, 1.8, 1.6]]], pale]];
+CLOUD_U = [
+  [[[[3.0, -9.8, 4.6], [2.6, 2.1, 1.4]], [[-3.0, -9.8, 4.6], [2.6, 2.1, 1.4]]], lilac],
+  [[[[2.4, -10.4, 6.8], [2.4, 2.0, 2.2]], [[-2.4, -10.4, 6.8], [2.4, 2.0, 2.2]], [[0, -10.2, 8.6], [2.4, 1.8, 1.8]]], white],
+  [[[[0, -11.2, 9.2], [1.9, 1.3, 1.3]]], pale]];
+mirror_x() cloud(CLOUD_S);
+cloud(CLOUD_U);
 // Mauve wisps under the streams on the flanks.
 module puff(p, r, c) color(c) translate(p) scale([r, r * 0.85, r * 0.75]) sphere(1, $fn = 12);
 mirror_x() { puff([10.4, 4, 21], 2.2, mauve); puff([11.2, 5.5, 18], 2, robeMid); }
@@ -198,13 +201,13 @@ mirror_x() { puff([10.4, 4, 21], 2.2, mauve); puff([11.2, 5.5, 18], 2, robeMid);
 RH = SP([[-5.2, 33.6], [-2.4, 36], [0.2, 38.4], [2.4, 39.7], [3.6, 39.2], [2.8, 38.5]], 0, 0);
 WH = [2.8, 2.2, 1.5, 1, 0.6, 0.15];
 // A: the white crown running into the top stream.
-RA = SP([[-8.2, 34.2], [-5.6, 36.8], [-2, 37.8], [2, 36.8], [6, 37.4], [9.6, 37], [11.9, 38.6], [13.2, 37.6], [12.5, 36.9]], 1.8, 4);
+RA = SP([[-8.2, 34.2], [-5.6, 36.8], [-2, 37.8], [2, 36.8], [6, 37.4], [9.6, 37], [11.9, 38.6], [13.2, 37.6], [12.5, 36.9]], 2.2, 6);
 WA = [1.6, 2.4, 2.5, 2.2, 2, 1.6, 1.1, 0.6, 0.15];
 // A2: the lilac spiral under A.
 RA2 = SP([[0.5, 34.2], [5, 34.2], [8.6, 33.6], [10.9, 34.6], [10.5, 36], [9.4, 35.3]], 3, 4.6);
 WA2 = [2.2, 2.2, 1.9, 1.3, 0.8, 0.15];
 // B: mid purple to a hook at the top.
-RB = SP([[-1, 31], [4.5, 32.2], [9.4, 29.8], [13, 31.4], [15.4, 32.6], [15.2, 33.6], [14.4, 32.9]], 3.6, 6.4);
+RB = SP([[-1, 31], [4.5, 32.2], [9.4, 29.8], [13, 31.4], [15.4, 32.6], [15.2, 33.6], [14.4, 32.9]], 4.4, 9);
 WB = [2.8, 2.6, 2.2, 1.8, 1.1, 0.6, 0.15];
 // C: dark, low, down the middle to a hook at the back.
 RC = SP([[1.5, 27.4], [7, 26.6], [11, 28.2], [14.6, 27.4], [16.8, 28], [17.7, 26.9], [16.9, 26.2]], 0, 0);
@@ -213,20 +216,23 @@ WC = [3, 2.6, 2.2, 1.6, 1.1, 0.6, 0.15];
 RC2 = SP([[10.6, 25], [13.2, 24.6], [14.6, 25.9], [13.7, 27], [12.9, 26.2]], 1.1, 1.1);
 WC2 = [1.8, 1.5, 1.1, 0.7, 0.15];
 // D: the lilac swirl over each flank.
-RD = SP([[3.5, 23.4], [7.6, 24.2], [10.8, 23.8], [11.8, 22.4], [10.6, 21.8]], 5.4, 8.4);
+RD = SP([[3.5, 23.4], [7.6, 24.2], [10.8, 23.8], [11.8, 22.4], [10.6, 21.8]], 6, 10);
 WD = [2.6, 2.2, 1.6, 0.8, 0.15];
 // E: the white S tendril down each back flank, curling at its end.
 RE = [[6, 4, 22], [8.5, 5.5, 19.5], [10, 6.5, 16], [10.2, 7.5, 12.4], [9, 8.5, 10], [9.8, 9, 8], [11, 8.4, 8.6]];
 WE = [1.6, 1.8, 1.8, 1.6, 1.3, 0.8, 0.15];
 BACKN = [0.6, 0.8, 0];
 
-ribbon(RH, WH, SIDE, 0.9, robe);
-ribbon(RC, WC, SIDE, 0.9, robe);
+// Polish 2026-12-10: the streams have body (half-thickness 1.2 to 2, they were 0.7 to 0.9 and read as thin fins from
+// the front) and the pairs fan out wider, their faces turned out and up (TILT) so they show from the front and above.
+TILT = [0.75, 0, 0.66];
+ribbon(RH, WH, SIDE, 1.6, robe);
+ribbon(RC, WC, SIDE, 2.0, robe);
 mirror_x() {
-  ribbon(RA, WA, SIDE, 0.9, pale);
-  ribbon(RA2, WA2, SIDE, 0.8, mauve, 2);
-  ribbon(RB, WB, SIDE, 0.9, robeMid);
-  ribbon(RC2, WC2, SIDE, 0.7, lilac, 2);
-  ribbon(RD, WD, SIDE, 0.8, mauve, 2);
-  ribbon(RE, WE, BACKN, 0.8, pale, 2);
+  ribbon(RA, WA, TILT, 1.5, pale);
+  ribbon(RA2, WA2, TILT, 1.3, mauve, 2);
+  ribbon(RB, WB, TILT, 1.6, robeMid);
+  ribbon(RC2, WC2, SIDE, 1.1, lilac, 2);
+  ribbon(RD, WD, TILT, 1.4, mauve, 2);
+  ribbon(RE, WE, BACKN, 1.2, pale, 2);
 }

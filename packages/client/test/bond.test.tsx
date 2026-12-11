@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SPECIES, createContentIndex } from '@ewa/content';
+import { bandForms } from '@ewa/core';
 import type { BattleEvent, BattleState, Ref } from '@ewa/core';
 import { bandOf } from '../src/battle/BattleController';
 import { BOND_BURST_MS, BOND_SFX, BOND_STYLE, BOND_TOTAL_MS, bondPortraits, useBondStore } from '../src/battle/bond';
@@ -51,6 +52,12 @@ describe('bond cinematic: who plays it', () => {
     expect(bandOf(stateOf('npc'), B, content)).toBe('tenjin');
     expect(bandOf(stateOf('wild'), B, content)).toBeNull();
     expect(bandOf(stateOf('npc', 'raid'), B, content)).toBeNull();
+  });
+
+  it('kelvyre (both forms): the form it changed into names the band', () => {
+    const st = { ...stateOf('npc'), sides: [{ kind: 'player', party: [{ creature: { speciesId: 'kelvyre' } }], active: 0, trainerId: null }, stateOf('npc').sides[1]] } as unknown as BattleState;
+    expect(bandOf(st, A, content, 'majin')).toBe('majin');
+    expect(bandOf(st, A, content, 'tenjin')).toBe('tenjin');
   });
 });
 
@@ -97,10 +104,12 @@ describe('bond cinematic: timeline', () => {
 
 describe('bond cinematic: assets', () => {
   it('every Majin / Tenjin species has both cut-in portraits', () => {
-    const forms = SPECIES.filter((s) => s.battleForm?.kind !== undefined);
-    expect(forms.length).toBeGreaterThanOrEqual(13);
-    for (const s of forms) {
-      const p = bondPortraits(s.id, s.battleForm!.id);
+    const forms = SPECIES.flatMap((s) => bandForms(s).map((f) => [s.id, f.id] as const));
+    expect(forms.length).toBeGreaterThanOrEqual(19);
+    // kelvyre has both: a cut-in for each form
+    expect(forms.filter(([id]) => id === 'kelvyre').map(([, f]) => f)).toEqual(['majin', 'tenjin']);
+    for (const [id, form] of forms) {
+      const p = bondPortraits(id, form);
       for (const url of [p.before, p.after]) expect(existsSync(resolve(PUBLIC, `.${url}`)), url).toBe(true);
     }
   });

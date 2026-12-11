@@ -1,5 +1,5 @@
 // Nerohat's rig: a big round charcoal ghost-pot (the body is the head), a blue cowboy hat, long thin arms reaching
-// out to the sides (mirrored) and down to huge spidery hands standing on their fingers, facing forward. Numbers are
+// out to the sides (mirrored) and down to huge spidery hands standing on four planted fingers each, facing forward. Numbers are
 // scad/nerohat.scad's.
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
@@ -29,9 +29,9 @@ const joints = [
   { name: 'body', parent: 'root', at: [0, 0, 2] },
   { name: 'hat', parent: 'body', at: [0, 0.6, 32.0] },
   { name: 'armL', parent: 'body', at: S(12.5, 10.3) },
-  { name: 'handL', parent: 'armL', at: S(28.5, 8.2) },
+  { name: 'handL', parent: 'armL', at: S(29, 8.8) },
   { name: 'armR', parent: 'body', at: S(-12.5, 10.3) },
-  { name: 'handR', parent: 'armR', at: S(-28.5, 8.2) },
+  { name: 'handR', parent: 'armR', at: S(-29, 8.8) },
   ...face.joints,
 ];
 
@@ -39,7 +39,10 @@ function assign(c, rgb) {
   if (isAny(rgb, HAT, 0.03) && c[2] > 30) return 'hat';
   if (near(rgb, ARM, 0.02)) {
     const s = c[0] >= 0 ? 'L' : 'R';
-    return Math.abs(c[0]) > 29 ? `hand${s}` : `arm${s}`;
+    // the hand: the palm ball (scad RP = S(29, 8.8)), its fingers out past x 31 and the planted fingers below z 6.5
+    const dx = Math.abs(c[0]) - 29 / 0.866;
+    const inPalm = Math.hypot(dx, c[2] - 8.8) < 3.6;
+    return inPalm || Math.abs(c[0]) > 31 || c[2] < 6.5 ? `hand${s}` : `arm${s}`;
   }
   return 'body';
 }

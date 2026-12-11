@@ -25,8 +25,8 @@
 //   ice arm   hanging: shoulder (5.2, 25), elbow out at z 19, hand at z 13.6; ice shards on the shoulder and the
 //             forearm
 //   legs      digitigrade, mirrored: thigh, knee forward at z 10, shin back to the ankle, a long foot, three toes
-//   tail      from the back at z 13, down behind to z 3.6 and up to z 9.5 at y 18.6; ice along its length, dark-red
-//             fire with cracks over its last two links, a big flame on the tip up to z 18
+//   tail      a long thick hook: from the back at z 13, down behind to z 2.2 and up again to z 10.2 at y 20; ice
+//             along its length, dark-red fire with cracks over the rising hook, a big flame on the tip up to z 18
 //   back      the same split seen from behind (fire on the viewer's right), the seam down the spine, the tail root
 //   glow      flames, cracks, the seam and the fire eye glow; the ice never does
 include <lib.scad>
@@ -66,8 +66,11 @@ haF = [-7.4, -5.2, 20.8];
 shI = [5.2, 0.2, 25.0];
 elI = [7.2, 0.6, 19.0];
 haI = [7.0, -1.4, 13.6];
-TAIL = [[0, 2.6, 13.2], [0.8, 5.6, 10.4], [1.9, 8.6, 6.6], [3.0, 11.6, 3.8], [3.9, 14.6, 3.6], [4.4, 17.2, 5.8], [4.2, 18.4, 9.4]];
-TAILR = [1.9, 1.6, 1.5, 1.45, 1.45, 1.45, 1.3];
+TAIL = [[0, 2.6, 13.2], [1.0, 6.0, 9.4], [2.2, 9.6, 4.8], [3.4, 13.4, 2.2], [4.4, 17.4, 2.8], [4.8, 20.0, 6.2], [4.4, 19.8, 10.2]];
+TAILR = [1.9, 1.8, 1.75, 1.75, 1.8, 1.85, 1.6];
+// where the ice turns to fire: halfway up the hook's rise
+TAILM = (TAIL[4] + TAIL[5]) / 2;
+TAILRM = (TAILR[4] + TAILR[5]) / 2;
 // the head's own frame: it looks straight ahead (-Y), centred on the seam
 HC = [0, -0.4, 0];
 HY = 0;
@@ -128,8 +131,8 @@ module fireLimbs(g = 0) {
   for (k = [-1.5 : 1 : 1.5]) cap(haF + [k * 0.75, -0.4, 0.4], haF + [k * 1.0, -0.9, 2.5 - abs(k) * 0.35], 0.45 + g, 0.28 + g);
   sph(shF, [2.1 + g, 2.1 + g, 2.1 + g]);
   leg(-1, g);
-  // the tail turns to fire past its fifth joint
-  chainG([TAIL[4], TAIL[5], TAIL[6]], [TAILR[4], TAILR[5], TAILR[6]], g);
+  // the tail turns to fire halfway up its rising hook
+  chainG([TAILM, TAIL[5], TAIL[6]], [TAILRM, TAILR[5], TAILR[6]], g);
 }
 
 // The ice limbs (the creature's left, +X): the hanging arm, the leg and the tail up to its fire end
@@ -140,7 +143,7 @@ module iceLimbs(g = 0) {
   sph(haI, [1.35 + g, 1.15 + g, 1.45 + g]);
   for (k = [-1 : 1]) cap(haI + [k * 0.7, -0.3, -0.6], haI + [k * 1.0, -0.6, -2.8 + abs(k) * 0.3], 0.45 + g, 0.3 + g);
   leg(1, g);
-  chainG([TAIL[0], TAIL[1], TAIL[2], TAIL[3], TAIL[4]], [TAILR[0], TAILR[1], TAILR[2], TAILR[3], TAILR[4]], g);
+  chainG([TAIL[0], TAIL[1], TAIL[2], TAIL[3], TAIL[4], TAILM], [TAILR[0], TAILR[1], TAILR[2], TAILR[3], TAILR[4], TAILRM], g);
 }
 
 module half(s) intersection() { children(); translate([BX + s * 60, 0, 0]) cube(120, center = true); }
@@ -171,9 +174,9 @@ module iceSkin(g) { hhalf(1) headFrame() head(g); half(1) torso(g); iceLimbs(g);
 color(fireC) fireSkin(0);
 color(iceC) iceSkin(0);
 // deep-blue facets, then the molten cracks over the fire half and white facet lines over the ice half
-color(iceMid) intersection() { iceSkin(0.08); union() { shards(34, 5, 0, 11, 2.6, 1.3); shards(16, 6, -1, 6, 2.6, 1.3, [0, 3, 1], [0, 16, 14]); } }
-color(crack) intersection() { fireSkin(0.16); union() { shards(40, 7, -11, 0, 5.0, 0.2); vshards(75, 9, -11, 0, 4.4, 0.2); shards(18, 8, 1, 7, 4.0, 0.22, [0, 13, 1], [0, 21, 12]); } }
-color(iceLine) intersection() { iceSkin(0.14); union() { shards(80, 11, 0, 11, 4.6, 0.36); shards(22, 12, -1, 6, 4.6, 0.36, [0, 3, 1], [0, 16, 14]); } }
+color(iceMid) intersection() { iceSkin(0.08); union() { shards(34, 5, 0, 11, 2.6, 1.3); shards(20, 6, -1, 7, 2.6, 1.3, [0, 3, 1], [0, 21, 14]); } }
+color(crack) intersection() { fireSkin(0.16); union() { shards(40, 7, -11, 0, 5.0, 0.2); vshards(75, 9, -11, 0, 4.4, 0.2); shards(26, 8, 2, 8, 4.0, 0.22, [0, 17, 2], [0, 25, 16]); } }
+color(iceLine) intersection() { iceSkin(0.14); union() { shards(80, 11, 0, 11, 4.6, 0.36); shards(28, 12, -1, 7, 4.6, 0.36, [0, 3, 1], [0, 21, 14]); } }
 // the seam: a glowing strip down the middle, front and back (the head's on its own centre line)
 color(seamC) intersection() { torso(0.22); translate([BX, 0, 0]) cube([0.42, 40, 80], center = true); }
 color(seamC) intersection() { headFrame() head(0.22); headFrame() cube([0.42, 40, 80], center = true); }
@@ -224,7 +227,7 @@ flame(elF + [-1.2, 0.2, -1.2], 4.6, 2.6, 0, 205);
 flame(elF + (haF - elF) * 0.45 + [-1.3, 0, -0.6], 4.2, 2.4, 0, 240);
 flame(elF + (haF - elF) * 0.8 + [-1.2, 0, -0.4], 3.2, 1.8, 0, 255);
 // the flame on the tail tip, big, leaning a little in
-flame(TAIL[6] + [0, 0, -0.6], 8.6, 4.6, 0, -8);
+flame(TAIL[6] + [0, 0, -0.6], 8.2, 5.0, 0, -8);
 
 // ---- ice: faceted crystal shards (five-sided, flat-faced)
 module shard(p, d, r, c = iceHi) color(c) hull() { translate(p) rotate([0, 0, 18]) scale([1, 0.7, 1]) sphere(r, $fn = 5); translate(p + d) sphere(0.06, $fn = 4); }
@@ -248,7 +251,7 @@ shard(elI + [1.0, 0.4, -0.4], [2.0, 0.6, -0.8], 0.7);
 // small shards down the back of the ice leg, on the shin and on the tail's ridge
 shard(kneeI + [0.6, 1.0, 0.4], [1.2, 1.6, 0.6], 0.65);
 shard(kneeI + [1.2, 0.4, -1.8], [1.4, 0.6, 0.2], 0.55);
-for (i = [1 : 3]) shard(TAIL[i] + [0, 0, TAILR[i] - 0.3], [0.4, 0.3, 1.5], 0.6);
+for (i = [1 : 3]) shard(TAIL[i] + [0, 0, TAILR[i] - 0.3], [0.4, 0.3, 1.7], 0.7);
 
 // ---- the broken containment ring at the neck: molten and dripping on the fire side, grey metal on the ice side
 module ring() translate([0, -0.4, 28.0]) rotate([-12, 0, 0]) rotate_extrude($fn = 32) translate([2.25, 0]) scale([0.6, 1.0]) circle(1, $fn = 10);

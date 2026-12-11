@@ -1,0 +1,522 @@
+{
+  "set": "M3",
+  "zone": "the_rift",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "the_rift",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811733,
+  "harvest": "harvested",
+  "anchor": {
+    "layoutSeed": 1293811733,
+    "shot": "battle",
+    "zone": "the_rift",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": 18.613249509436926,
+    "z": -38.41987426415539,
+    "snapped": false,
+    "raw": [
+      18.613249509436926,
+      -38.41987426415539
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the umbrit spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "umbrit spawn",
+      "x": 20,
+      "z": -40.5
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "umbrit",
+      "level": 55,
+      "slotIndex": 0,
+      "x": 20,
+      "z": -40.5
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle-18.61_-38.42-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 134.8,
+        "blackShare": 0,
+        "greyShare": 0.0001,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            16.033,
+            7.353,
+            -30.879
+          ],
+          "focus": [
+            20.191,
+            1.696,
+            -40.673
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 120,
+          "triangles": 742085,
+          "texturesSize": 558017756,
+          "textures": 119,
+          "geometries": 228,
+          "programs": 119,
+          "renderTargets": 31,
+          "attributes": 955,
+          "attributesSize": 42348932,
+          "materials": 5,
+          "shadowLights": 0,
+          "nonShadowLights": 8,
+          "beautyDrawCalls": 111,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 362,
+          "stable": true,
+          "programs": 119
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -707,
+            1374,
+            -383,
+            1971
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                279,
+                1770,
+                475,
+                1926
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                632,
+                929,
+                827,
+                1114
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 31/31",
+            "The wild Umbrit L55 126/130"
+          ]
+        },
+        "battle": {
+          "seed": 5,
+          "move": "Nature Drain",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 1950,
+          "timelineMs": 2770,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 168,
+          "framesToImpact": 111,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Umbrit’s Attack rose!",
+            "Bramblecub used Nature Drain!",
+            "The wild Umbrit had its energy drained!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 452
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle-18.61_-38.42-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 137.4,
+        "blackShare": 0,
+        "greyShare": 0.0001,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            16.033,
+            7.353,
+            -30.879
+          ],
+          "focus": [
+            20.191,
+            1.696,
+            -40.673
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 136,
+          "triangles": 835310,
+          "texturesSize": 482201760,
+          "textures": 107,
+          "geometries": 228,
+          "programs": 115,
+          "renderTargets": 21,
+          "attributes": 955,
+          "attributesSize": 42348932,
+          "materials": 5,
+          "shadowLights": 0,
+          "nonShadowLights": 8,
+          "beautyDrawCalls": 100,
+          "shadowDrawCalls": 36
+        },
+        "settle": {
+          "frames": 359,
+          "stable": true,
+          "programs": 115
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -716,
+            1378,
+            -390,
+            1978
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                273,
+                1775,
+                470,
+                1932
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                627,
+                941,
+                819,
+                1118
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 31/31",
+            "The wild Umbrit L55 126/130"
+          ]
+        },
+        "battle": {
+          "seed": 5,
+          "move": "Nature Drain",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 2000,
+          "timelineMs": 2720,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 165,
+          "framesToImpact": 111,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Umbrit’s Attack rose!",
+            "Bramblecub used Nature Drain!",
+            "The wild Umbrit had its energy drained!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 841
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle-18.61_-38.42-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 0,
+        "blackShare": 1,
+        "greyShare": 1,
+        "levels": {
+          "zero": 1,
+          "full": 0,
+          "mid": 0
+        }
+      },
+      "checks": [
+        "mask has no DOF-sharp pixel (player / battlers not visible?)"
+      ],
+      "maskCoverage": {
+        "player": null,
+        "battlers": [
+          {
+            "side": 0,
+            "full": null
+          },
+          {
+            "side": 1,
+            "full": null
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            16.033,
+            7.353,
+            -30.879
+          ],
+          "focus": [
+            20.191,
+            1.696,
+            -40.673
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 122,
+          "triangles": 742611,
+          "texturesSize": 558017764,
+          "textures": 121,
+          "geometries": 228,
+          "programs": 127,
+          "renderTargets": 31,
+          "attributes": 955,
+          "attributesSize": 42348932,
+          "materials": 5,
+          "shadowLights": 0,
+          "nonShadowLights": 8,
+          "beautyDrawCalls": 113,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 362,
+          "stable": true,
+          "programs": 127
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -709,
+            1372,
+            -385,
+            1969
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                277,
+                1768,
+                473,
+                1924
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                630,
+                928,
+                825,
+                1112
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 31/31",
+            "The wild Umbrit L55 126/130"
+          ]
+        },
+        "battle": {
+          "seed": 5,
+          "move": "Nature Drain",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 1950,
+          "timelineMs": 2770,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 168,
+          "framesToImpact": 111,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Umbrit’s Attack rose!",
+            "Bramblecub used Nature Drain!",
+            "The wild Umbrit had its energy drained!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 1233
+      }
+    }
+  ]
+}

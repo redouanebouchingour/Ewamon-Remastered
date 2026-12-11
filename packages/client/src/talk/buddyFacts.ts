@@ -14,7 +14,7 @@
  */
 import { SPECIES, ZONES } from '@ewa/content';
 import type { ZoneDef } from '@ewa/content';
-import { calcMaxHp, tracksHonor } from '@ewa/core';
+import { calcMaxHp, formKinds, tracksHonor } from '@ewa/core';
 import type { CreatureInstance, SpeciesDef, StatusId, TypeName, WeatherKind } from '@ewa/core';
 import type { CreatureEvent, CreatureHistory } from '@ewa/protocol';
 
@@ -283,9 +283,10 @@ export function natureFacts(c: Pick<CreatureInstance, 'speciesId' | 'isShiny' | 
   const out: string[] = [];
   if (c.isShiny === true) out.push('You are shiny: your colours are rare and special.');
   if (c.isAlpha) out.push('You are an alpha, bigger than others of your kind.');
-  const form = sp?.battleForm;
-  if (form?.kind === 'majin') out.push(`In battle you can turn into your Majin form when you are hurt.`);
-  else if (form?.kind === 'tenjin') out.push(`In battle you can turn into your Tenjin form while you are strong.`);
+  const kinds = sp === undefined ? [] : formKinds(sp);
+  if (kinds.length === 2) out.push('In battle you can turn into your Majin form when you are hurt, or your Tenjin form while you are strong.');
+  else if (kinds[0] === 'majin') out.push(`In battle you can turn into your Majin form when you are hurt.`);
+  else if (kinds[0] === 'tenjin') out.push(`In battle you can turn into your Tenjin form while you are strong.`);
   if (c.bandborn === true) out.push('You were born from a Majin parent and a Tenjin parent.');
   if (sp !== undefined && tracksHonor(sp)) {
     const h = c.honor ?? 0;

@@ -9,7 +9,7 @@ import { subFrame } from './lib/geo.mjs';
 import { assign, clipsFor, face, joints as base, parts as baseParts } from './kykaiser.mjs';
 
 // the halo: translate(HALO) { a ring of radius 6 in the XZ plane, a pearl in its setting on top }
-const HALO = subFrame([0, 4.5, 34]);
+const HALO = subFrame([0, 4.5, 33]);
 const ring = (c) => Math.hypot(Math.hypot(c[0], c[2]) - 6.0, c[1]) / 0.35;
 
 // arms: shoulder, elbow, hand (scad arm()); a sword facing forward, shifted by translate([dx, dy, dz])
@@ -17,7 +17,7 @@ const shift = (pts, dx, dz) => pts.map(([x, z]) => [x + dx, z + dz]);
 const sword = (dx, dy, dz, blade, guard, grip) => {
   const F = subFrame([0, dy, 0]);
   const g = grip.map(([x, z]) => [x + dx, 0, z + dz]);
-  return inFrame(F, any(plate(shift(blade, dx, dz), 1.0), plate(shift(guard, dx, dz), 1.5), limb(g[0], g[1], 0.45, 0.4), ell([0.6, 0.6, 0.6], g[1])));
+  return inFrame(F, any(plate(shift(blade, dx, dz), 1.7), plate(shift(guard, dx, dz), 2.0), limb(g[0], g[1], 0.45, 0.4), ell([0.6, 0.6, 0.6], g[1])));
 };
 // the scad builds the far (-X) side and mirror_x()es it; pick() folds onto +X, so the tests flip x back
 const flip = (test) => (c) => test([-c[0], c[1], c[2]]);

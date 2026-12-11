@@ -2,7 +2,8 @@
 // over its claws, the near paw at its chest by a cyan spark, a big white mane over a blindfolded head with two glowing
 // eyes, tall ears and a dark brush tail with a white flame tip. The mane's lilac cascade down the back is a one-link
 // cape. Numbers are scad/veilpup.scad's (sprite-match remodel, 2026-11-06; swept-lock mane 2026-11-11; game stance
-// 2026-12-09: head straight, arms, legs, ears and mane mirrored, the tail trailing behind along +Y).
+// 2026-12-09: head straight, arms, legs, ears and mane mirrored, the tail trailing behind along +Y; soft layered mane
+// 2026-12-10).
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { any, bipedClips, chain, ell, inFrame, limb, pick } from './lib/biped.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
@@ -61,32 +62,41 @@ const ring = (a0, a1, step, cx, rx, cy, ry, z) => {
 const HEM = ring(-150, 150, 25, 0, 5.6, -1.0, 5.1, 16.2);
 const UPPER = ring(-120, 120, 30, 0, 4.4, -1.5, 4.2, 19.6);
 
-// the mane: lockPts() of the scad, each lock three tapering segments
+// the mane (polish 2026-12-10): lockAt() of the scad, each lock a ribbon laid over the skull (the fringe) or the
+// soft mass behind it
 const SK = [0, -2.8, 24.7];
 const SKR = [6.4, 5.8, 5.8];
-const sweepD = (az, el) => [Math.sin(az * D2R) * Math.cos(el * D2R), Math.cos(az * D2R) * Math.cos(el * D2R), Math.sin(el * D2R)];
-const unit = (v) => { const n = Math.hypot(...v); return v.map((x) => x / n); };
-const lockPts = ([az, el, az1, el1, az2, el2, L, , , a]) => {
-  const p0 = add(SK, [SKR[0] * Math.sin(az * D2R) * Math.cos(el * D2R), SKR[1] * Math.cos(az * D2R) * Math.cos(el * D2R), SKR[2] * Math.sin(el * D2R)]);
-  const D1 = sweepD(az1, el1); const D2 = sweepD(az2, el2);
-  const p1 = add(add(p0, D1, L * 0.35), unit(p0.map((v, i) => v - SK[i])), a);
-  const p2 = add(p1, unit(add(D1, D2)), L * 0.35);
-  return [p0, p1, p2, add(p2, D2, L * 0.3)];
+const MC = [0, 2.6, 30.6];
+const MR = [8.4, 6.6, 7.2];
+const lockAt = ([az0, el0, az1, el1, , , sT, onSk, sM], t) => {
+  const s0 = onSk ? 0.97 : 0.8;
+  const s = s0 * (1 - t) * (1 - t) + sM * 2 * t * (1 - t) + sT * t * t;
+  const az = (az0 + (az1 - az0) * t) * D2R;
+  const el = (el0 + (el1 - el0) * t) * D2R;
+  const [C, R] = onSk ? [SK, SKR] : [MC, MR];
+  return add(C, [R[0] * Math.sin(az) * Math.cos(el), R[1] * Math.cos(az) * Math.cos(el), R[2] * Math.sin(el)], s);
 };
-const lock = (q, w) => any(limb(q[0], q[1], w * 0.45, w * 0.43), limb(q[1], q[2], w * 0.43, w * 0.32), limb(q[2], q[3], w * 0.32, 0.2));
+const maneLock = (m) => {
+  const q = [0, 0.3, 0.6, 0.95].map((t) => lockAt(m, t));
+  const w = m[4];
+  return any(limb(q[0], q[1], w * 0.55, w * 0.5), limb(q[1], q[2], w * 0.5, w * 0.36), limb(q[2], q[3], w * 0.36, 0.3));
+};
+// [root az, el, tip az, el, half width, colour, tip scale, on the skull, middle scale]
 const MANE_MID = [
-  [180, 14, 0, 62, 0, 35, 15, 4.0, 0, 1.4], [0, 72, 0, 55, 0, 10, 14, 5.2, 1, 1.0], [0, 25, 0, -10, 0, -50, 13, 5.4, 2, 0.6],
+  [180, 4, 180, 92, 3.6, 0, 1.9, 1, 1.2], [0, 74, 0, 40, 4.2, 1, 1.4, 0, 1.08], [0, 42, 0, -2, 4.4, 0, 1.4, 0, 1.08],
+  [0, 10, 0, -76, 4.4, 1, 1.5, 0, 1.08],
 ];
 const MANE_SIDE = [
-  [170, 16, 18, 58, 40, 38, 14, 4.2, 1, 1.4], [168, 30, 10, 66, 30, 45, 13, 4.2, 0, 1.2],
-  [82, 22, 95, 38, 105, 58, 9.5, 4.2, 0, 0.6], [100, 6, 116, 10, 120, 25, 8.5, 3.8, 2, 0.5],
-  [50, 50, 30, 50, 45, 15, 14, 5.2, 0, 1.0], [60, 30, 50, 20, 60, -15, 12.5, 5.0, 0, 0.8],
-  [30, 22, 20, -15, 30, -55, 13, 5.4, 2, 0.5],
+  [158, 6, 132, 72, 3.6, 0, 1.95, 1, 1.2], [136, 12, 114, 44, 3.4, 1, 2.0, 1, 1.2], [150, 58, 125, 88, 3.8, 0, 1.4, 0, 1.08],
+  [128, 30, 118, 44, 3.8, 0, 1.7, 0, 1.08], [112, 50, 104, 60, 4.0, 1, 1.6, 0, 1.08], [104, 22, 98, 28, 4.0, 0, 1.8, 0, 1.08],
+  [98, 0, 94, 8, 3.8, 1, 1.75, 0, 1.08], [94, -16, 86, -24, 3.4, 2, 1.4, 0, 1.08], [80, 54, 70, 46, 4.0, 0, 1.45, 0, 1.08],
+  [56, 66, 34, 52, 4.2, 0, 1.4, 0, 1.08], [70, 30, 56, 16, 4.0, 1, 1.5, 0, 1.08], [60, -2, 46, -50, 3.8, 2, 1.45, 0, 1.08],
+  [40, 22, 30, -14, 4.2, 0, 1.45, 0, 1.08], [28, 44, 16, 14, 4.2, 0, 1.4, 0, 1.08], [24, 6, 16, -74, 4.0, 2, 1.5, 0, 1.08],
 ];
-const mirLock = (m) => [-m[0], m[1], -m[2], m[3], -m[4], m[5], ...m.slice(6)];
+const mirLock = (m) => [-m[0], m[1], -m[2], ...m.slice(3)];
 const MANE = [...MANE_MID, ...MANE_SIDE, ...MANE_SIDE.map(mirLock)];
-// the lilac locks combed down the back (leaving downwards) are the cape
-const isCape = (m) => m[3] < 0;
+// the locks combed down the back are the cape
+const isCape = (m) => m[3] < -40;
 
 // the tail: a fluffy brush, soft dark fur locks, a white tip of long tapered locks. The scad lists its numbers as read
 // off the side-on sheet and turns them in tailFrame(): TAIL_TURN about z round the rump, the rump moved to x = 0.
@@ -105,6 +115,8 @@ const FUR = [
   [[7.0, 9.6, 8.2], [9.6, 11.4, 8.0], [11.8, 12.4, 9.0], 3.8], [[10.4, 10.6, 9.4], [12.4, 12.0, 10.4], [13.8, 12.0, 12.4], 3.6],
 ];
 const furJoint = (p) => (p[0] < 6 ? 'tail1' : p[0] < 10 ? 'tail2' : 'tail3');
+// a tip lock along its four points, as tapering capsules
+const lock = (q, w) => any(limb(q[0], q[1], w * 0.45, w * 0.43), limb(q[1], q[2], w * 0.43, w * 0.32), limb(q[2], q[3], w * 0.32, 0.2));
 const TIP = [
   [[[12.2, 8.4, 11.2], [12.6, 8.4, 13.8], [11.8, 8.3, 16.0], [9.8, 8.2, 17.4]], 4.6],
   [[[13.2, 8.6, 11.0], [14.2, 8.7, 13.4], [14.2, 8.8, 15.6], [13.0, 8.8, 17.4]], 4.0],
@@ -154,8 +166,10 @@ const parts = [
       .map((c) => limb([c[0] * s, c[1], c[2]], [(c[0] + c[3]) * s, c[1] + c[4], c[2] + c[5]], 1.0, 0.3)))))],
   ['earL', ear(1)],
   ['earR', ear(-1)],
-  // the mane rides the head; the locks combed down the back are the cape
-  ...MANE.map((m) => [isCape(m) ? 'cape1' : 'head', lock(lockPts(m), m[7])]),
+  // the mane: its soft mass rides the head, the lilac fill and the locks combed down the back are the cape
+  ['head', ell(MR, MC)],
+  ['cape1', limb(add(MC, [0, 1.6, -4.5]), [0, 3.6, 19.6], 3.6, 2.4)],
+  ...MANE.map((m) => [isCape(m) ? 'cape1' : 'head', maneLock(m)]),
   // tail
   ...chain(tails, TAIL, TAIL_R),
   ...FUR.map(([a, b, c, w]) => [furJoint(a), any(limb(tf(a), tf(b), w * 0.45, w * 0.36), limb(tf(b), tf(c), w * 0.36, 0.2))]),

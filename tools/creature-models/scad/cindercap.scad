@@ -31,7 +31,9 @@ capRed = [0.92, 0.24, 0.03, NOGLOW];    // M1 cap
 capRim = [0.72, 0.05, 0.04, NOGLOW];    // M1 dark shade: the rim band
 gill = [0.66, 0.49, 0.30];              // tan underside (sampled from the art; the palette merged it into M0)
 spot = [0.99, 0.60, 0.04, NOGLOW];      // M1 #fd8902: the splotches' orange
-spotCore = [1.00, 0.88, 0.40, NOGLOW];  // M2 pale yellow hearts
+spotCore = [1.00, 0.93, 0.49, NOGLOW];  // M2 #feec7d pale yellow hearts
+spotHalo = [0.96, 0.38, 0.01, NOGLOW];  // M1 #f56102: the orange the splotches fade out through
+spotMid = [0.99, 0.83, 0.26, NOGLOW];   // M2 #fdd341
 gillDark = [0.24, 0.13, 0.08];          // the shadow line under the rim
 faceGrey = [0.34, 0.34, 0.39];          // M0 light: the face mask
 eyeRed = [0.72, 0.05, 0.04];            // M1 dark: the eyes' red rim
@@ -99,14 +101,19 @@ translate(capC) rotate([-8, 6, 0]) {
   color(gill) scale([1, 15 / 18, 1]) translate([0, 0, -4.8]) cylinder(h = 4.9, r1 = 11.6, r2 = 17.6, $fn = 44);
   color(gillDark) scale([1, 15.2 / 18, 1]) translate([0, 0, -0.9]) cylinder(h = 0.9, r1 = 17.2, r2 = 18.1, $fn = 44);
   // Splotches: [azimuth from +X, elevation, radius], laid flush on the dome (a sphere cut by a thin shell of it).
-  spots = [[-102, 51, 3.4], [-33, 46, 3.3], [-71, 37, 2.5], [-62, 80, 2.4], [-112, 22, 2.0], [-16, 12, 2.1], [-57, 15, 1.7],
-           [0, 7, 1.6], [-140, 40, 2.0], [100, 30, 2.9], [150, 42, 2.7], [60, 28, 2.5], [175, 15, 1.9], [125, 65, 2.4], [25, 20, 1.8], [-160, 65, 1.8]];
+  spots = [[-102, 51, 3.0], [-33, 46, 3.0], [-71, 37, 2.3], [-62, 80, 2.2], [-112, 22, 1.8], [-16, 12, 1.9], [-57, 15, 1.6],
+           [0, 7, 1.5], [-140, 40, 1.8], [100, 30, 2.6], [150, 42, 2.4], [60, 28, 2.2], [175, 15, 1.7], [125, 65, 2.2], [25, 20, 1.6], [-160, 65, 1.6]];
   for (s = spots) {
     az = s[0]; el = s[1]; r = s[2];
     n = [cos(el) * cos(az), cos(el) * sin(az), sin(el)];
     p = [18 * n[0], 15 * n[1], 11.5 * n[2]];
-    color(spot) intersection() { dome(18.12, 15.12, 11.62, 40); translate(p) sphere(r, $fn = 12); }
-    color(spotCore) intersection() { dome(18.22, 15.22, 11.72, 40); translate(p) sphere(r * 0.62, $fn = 10); }
+    // Soft splotches: four nested blotches fading from an orange halo to a pale yellow heart, each a cluster of
+    // three offset lobes so the edge is ragged, and each layer only a hair proud of the last (no hard rim).
+    for (L = [[spotHalo, 1.5, 0.05], [spot, 1.2, 0.09], [spotMid, 0.95, 0.13], [spotCore, 0.62, 0.17]])
+      color(L[0]) intersection() {
+        dome(18 + L[2], 15 + L[2], 11.5 + L[2], 40);
+        translate(p) for (o = [[0, 0, 0], [0.55, -0.25, -0.35], [-0.45, 0.35, 0.4]]) translate(o * r * L[1]) sphere(r * L[1] * (o == [0, 0, 0] ? 1 : 0.72), $fn = 12);
+      }
   }
 }
 

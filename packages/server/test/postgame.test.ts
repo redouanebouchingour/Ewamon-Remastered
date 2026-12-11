@@ -33,7 +33,7 @@ import { silentLogger } from '../src/log';
 import { createRoomMetrics } from '../src/metrics';
 import { BattleCoordinator, autoAction } from '../src/rooms/battleSession';
 import type { BattleHost, BattleSession } from '../src/rooms/battleSession';
-import { TowerSessions, towerAttendant, towerPosition, towerTeam } from '../src/rooms/towerSession';
+import { TOWER_RUN_IDLE_MS, TowerSessions, towerAttendant, towerPosition, towerTeam } from '../src/rooms/towerSession';
 import { api, content, enter, ofType, openRepos, placePlayer, register, startServer, uniqueName, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
 
@@ -53,11 +53,13 @@ interface Rig {
   readonly battles: BattleCoordinator;
   tower: TowerSessions;
   readonly ended: Promise<void>[];
+  /** the last `onHeld` per player */
+  readonly held: Map<string, boolean>;
 }
 function rig(zoneId: ZoneId): Rig {
   const msgs = new Map<string, ServerMessage[]>();
   const send = (pid: string, m: ServerMessage): void => void (msgs.get(pid) ?? msgs.set(pid, []).get(pid)!).push(m);
-  const r = { msgs, ended: [] as Promise<void>[] } as unknown as Rig;
+  const r = { msgs, ended: [] as Promise<void>[], held: new Map<string, boolean>() } as unknown as Rig;
   const host: BattleHost = {
     send,
     onStart: () => undefined,
@@ -68,7 +70,7 @@ function rig(zoneId: ZoneId): Rig {
     onProgress: () => undefined,
   };
   (r as { battles: BattleCoordinator }).battles = new BattleCoordinator(createRng(`d14:${zoneId}`), { repos, content, clock: () => now, log: silentLogger(), zone: zone(zoneId), host, metrics: createRoomMetrics('r', zoneId, 0) });
-  r.tower = new TowerSessions({ repos, content, clock: () => now, log: silentLogger(), zoneId, battles: r.battles, send });
+  r.tower = new TowerSessions({ repos, content, clock: () => now, log: silentLogger(), zoneId, battles: r.battles, send, onHeld: (pid, h) => void r.held.set(pid, h) });
   return r;
 }
 const msgsOf = (r: Rig, pid: string): ServerMessage[] => r.msgs.get(pid) ?? [];
@@ -316,6 +318,110 @@ describe('D14 battle tower — runs (coordinator)', () => {
     expect(r.battles.action(pid, s.id, s.state.turn + 1, { kind: 'item', item: 'potion', target: 0 })).toMatchObject({ code: 'notAllowed' });
     await r.tower.onLeave(pid);
   }, 60_000);
+});
+
+describe('battle tower runs are stored (tower_runs, HANDOFF item 6)', () => {
+  const at = towerAttendant('solenne')!;
+  const asker = (pid: string) => ({ seat: { playerId: pid, sessionId: 's' }, flags: new Set([POSTGAME_FLAG]), x: at.x, z: at.z, busy: false, at: { x: at.x, z: at.z } });
+  const stored = (pid: string) => repos.db.transaction((tx) => repos.streaks.run(tx, pid));
+  const streak = (pid: string) => repos.db.transaction((tx) => repos.streaks.get(tx, pid));
+
+  /** A run with one win, between fights. */
+  async function oneWin(r: Rig): Promise<{ pid: string; picks: string[] }> {
+    const { id: pid, creatureIds } = await mkPlayer(FIRE_100.slice(0, 3));
+    await r.tower.start(asker(pid), creatureIds);
+    await playOut(r.battles, pid, weakFoes);
+    await Promise.all(r.ended);
+    expect(last(r, pid, 'towerState')).toMatchObject({ phase: 'won', streak: 1 });
+    return { pid, picks: creatureIds };
+  }
+
+  it('a restart between fights: a new room resumes the run (same picks, wins and seed) and fights on', async () => {
+    const a = rig('solenne');
+    const { pid, picks } = await oneWin(a);
+    const row = (await stored(pid))!;
+    expect(row).toMatchObject({ zoneId: 'solenne', picks });
+    // a run held between fights marks presence busy for the arena (the room's onHeld)
+    expect(a.held.get(pid)).toBe(true);
+    a.tower.dispose(); // the process goes away: memory only
+    expect(await stored(pid)).not.toBeNull();
+    const b = rig('solenne');
+    await b.tower.resume(pid);
+    expect(b.held.get(pid)).toBe(true);
+    expect(last(b, pid, 'towerState')).toMatchObject({ phase: 'won', streak: 1, runWins: 1, best: 1, set: 1, fight: 1, picks, reward: null });
+    expect(b.tower.runOf(pid)).toMatchObject({ wins: 1, picks, battleId: null });
+    await b.tower.next(asker(pid));
+    const start = last(b, pid, 'battleStart')!;
+    expect(start.state.sides[1].party.map((x) => x.creature.speciesId)).toEqual(towerTeam(`${row.runId}:1`, 1, content).map((c) => c.speciesId));
+    await playOut(b.battles, pid, weakFoes);
+    await Promise.all(b.ended);
+    expect(last(b, pid, 'towerState')).toMatchObject({ phase: 'won', streak: 2 });
+    expect(await streak(pid)).toEqual({ current: 2, best: 2 });
+    await b.tower.quit(pid);
+    expect(b.held.get(pid)).toBe(false);
+    expect(await stored(pid)).toBeNull();
+  }, 120_000);
+
+  it('a drop between fights keeps the row; a handover or leaving mid-fight ends the run', async () => {
+    const r = rig('solenne');
+    const { pid } = await oneWin(r);
+    await r.tower.onLeave(pid);
+    expect(r.tower.runOf(pid)).toBeNull();
+    expect(await stored(pid)).not.toBeNull();
+    expect(await streak(pid)).toEqual({ current: 1, best: 1 });
+    await r.tower.resume(pid);
+    expect(r.tower.runOf(pid)).toMatchObject({ wins: 1 });
+    // walking out of the zone ends it
+    await r.tower.onLeave(pid, true);
+    expect(await stored(pid)).toBeNull();
+    expect(await streak(pid)).toEqual({ current: 0, best: 1 });
+    // leaving mid-fight ends it too
+    const s = rig('solenne');
+    const two = await oneWin(s);
+    await s.tower.next(asker(two.pid));
+    expect(s.battles.ofPlayer(two.pid)).not.toBeNull();
+    await s.tower.onLeave(two.pid);
+    expect(await stored(two.pid)).toBeNull();
+    expect((await streak(two.pid)).current).toBe(0);
+  }, 120_000);
+
+  it('a run idle past the limit, or one with no win yet, is ended on the next join without a message', async () => {
+    const r = rig('solenne');
+    const { pid } = await oneWin(r);
+    r.tower.dispose();
+    const was = now;
+    now += TOWER_RUN_IDLE_MS + 1;
+    try {
+      const b = rig('solenne');
+      await b.tower.resume(pid);
+      expect(ofType(msgsOf(b, pid), 'towerState')).toEqual([]);
+      expect(b.tower.runOf(pid)).toBeNull();
+      expect(await stored(pid)).toBeNull();
+      expect(await streak(pid)).toEqual({ current: 0, best: 1 });
+    } finally {
+      now = was;
+    }
+    // a restart during fight 1: no win to keep
+    const c = rig('solenne');
+    const { id: p2, creatureIds } = await mkPlayer(FIRE_100.slice(0, 3));
+    await c.tower.start(asker(p2), creatureIds);
+    c.tower.dispose();
+    const d = rig('solenne');
+    await d.tower.resume(p2);
+    expect(ofType(msgsOf(d, p2), 'towerState')).toEqual([]);
+    expect(await stored(p2)).toBeNull();
+  }, 120_000);
+
+  it('a fresh run stored by another process refuses a second start', async () => {
+    const a = rig('solenne');
+    const { pid, picks } = await oneWin(a);
+    const b = rig('solenne');
+    await b.tower.start(asker(pid), picks);
+    expect(ofType(msgsOf(b, pid), 'error').map((e) => e.detail)).toEqual(['running']);
+    expect(b.battles.ofPlayer(pid)).toBeNull();
+    expect(await streak(pid)).toEqual({ current: 1, best: 1 });
+    await a.tower.quit(pid);
+  }, 120_000);
 });
 
 // ─── the real room + REST ─────────────────────────────────────────────────────

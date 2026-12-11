@@ -1,6 +1,6 @@
 // Serpyre's rig: a sea serpent rearing up out of its coil, a frost ruff, a snouted head facing -Y with a separate lower
 // jaw, small mirrored clawed arms and a finned tail tip rising off the back of the coil. Numbers are scad/serpyre.scad's;
-// the head is the scad's translate(HEAD_P) block (H, no turn since the game stance), its jaw a hinged sub-block inside it.
+// the head is the scad's translate(HEAD_P) rotate([HEAD_PITCH, 0, 0]) block (H, the nose dipped 11 degrees), its jaw a hinged sub-block inside it.
 import { rigDef } from './lib/anim.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
 import { blobD, chainHit, closest, ellD, isAny, near, plateD, subFrame } from './lib/geo.mjs';
@@ -16,16 +16,17 @@ const CLAW = [0.8, 0.88, 0.94];
 const INK = [0.03, 0.08, 0.09];
 
 const HEAD_P = [0, -2, 29.5];
-const H = subFrame(HEAD_P, [0, 0, 0], 1);
+const HEAD_PITCH = 11;   // the scad's rotate([HEAD_PITCH, 0, 0]): the nose dips a little
+const H = subFrame(HEAD_P, [HEAD_PITCH, 0, 0], 1);
 // the jaw block: translate([0, 0.5, -2.2]) rotate([-9, 0, 0]) translate([0, -0.5, 2.2]) inside H
 const J = subFrame([0, 0.5, -2.2], [-9, 0, 0], 1);
 const jawLocal = (h) => { const q = J.local(h); return [q[0], q[1] + 0.5, q[2] - 2.2]; };
 const SKULL = [[[2.9, 3.4, 3.5], [0, -0.4, 0.6]], [[0.95, 0.95, 0.95], [1.3, -4.8, 1.2]], [[0.95, 0.95, 0.95], [-1.3, -4.8, 1.2]],
   [[0.95, 0.95, 0.95], [1.35, -4.8, -1.3]], [[0.95, 0.95, 0.95], [-1.35, -4.8, -1.3]],
-  [[0.9, 0.9, 0.9], [1.05, -9.4, 0.65]], [[0.9, 0.9, 0.9], [-1.05, -9.4, 0.65]],
-  [[0.9, 0.9, 0.9], [1.1, -9.4, -1.15]], [[0.9, 0.9, 0.9], [-1.1, -9.4, -1.15]],
-  [[2.2, 4.2, 1.95], [0, -6.4, -0.2]]];   // the last one stands in for the hull between the snout corners
-const JAW = [[[1.9, 2.2, 1.2], [0, -1.8, -3.0]], [[1.3, 1.3, 0.7], [0, -6.8, -3.0]]];
+  [[0.85, 0.85, 0.85], [0.85, -10.4, 0.55]], [[0.85, 0.85, 0.85], [-0.85, -10.4, 0.55]],
+  [[0.85, 0.85, 0.85], [0.9, -10.4, -1.15]], [[0.85, 0.85, 0.85], [-0.9, -10.4, -1.15]],
+  [[2.0, 4.8, 1.9], [0, -6.8, -0.25]]];   // the last one stands in for the hull between the snout corners
+const JAW = [[[1.9, 2.2, 1.2], [0, -1.8, -3.0]], [[1.1, 1.3, 0.7], [0, -7.8, -3.0]]];
 
 const COIL = [];
 for (let a = -90; a <= 240; a += 30) COIL.push([7 * Math.cos((a * Math.PI) / 180), 3 + 6 * Math.sin((a * Math.PI) / 180), 3.8]);

@@ -75,6 +75,10 @@ export interface DumpGeometry {
   readonly tier?: ScatterTier;
   /** True when the geometry is drawn by an `InstancedMesh` (render's `instanced` is 1 for a plain mesh too). Optional. */
   readonly instancedMesh?: boolean;
+  /** The drawing mesh's name (render 2026-12-10, audit M2-spawn-noon-7). Optional. */
+  readonly name?: string;
+  /** The drawing mesh's material uuid (render 2026-12-10, audit M2-spawn-noon-7). Optional. */
+  readonly materialUuid?: string | null;
 }
 
 export interface DumpLight {
@@ -207,6 +211,8 @@ function parseGeometry(v: Json, p: string): DumpGeometry {
   const sharedBy = optional(o, 'sharedBy', p, num);
   const kind = optional(o, 'kind', p, (x, q) => (x === null ? null : str(x, q)));
   const instancedMesh = optional(o, 'instancedMesh', p, bool);
+  const name = optional(o, 'name', p, str);
+  const materialUuid = optional(o, 'materialUuid', p, (x, q) => (x === null ? null : str(x, q)));
   return {
     uuid: str(o.uuid, `${p}.uuid`),
     type: str(o.type, `${p}.type`),
@@ -217,6 +223,8 @@ function parseGeometry(v: Json, p: string): DumpGeometry {
     ...(kind === undefined ? {} : { kind }),
     ...(tier === undefined ? {} : { tier }),
     ...(instancedMesh === undefined ? {} : { instancedMesh }),
+    ...(name === undefined ? {} : { name }),
+    ...(materialUuid === undefined ? {} : { materialUuid }),
   };
 }
 

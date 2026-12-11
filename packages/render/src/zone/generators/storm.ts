@@ -61,8 +61,11 @@ function galvanSpan(ctx: SetPieceContext): PropGeo {
       beam(L0, 'copper_oxide', [l.x - w, y, l.z - w], [l.x + w, y + 0.9, l.z + w], 0.05, 0.05, 0.01);
       beam(L0, 'copper_oxide', [l.x + w, y, l.z - w], [l.x - w, y + 0.9, l.z + w], 0.05, 0.05, 0.01);
     }
-    for (const parts of t) lathe(parts, 'lightning_glass', [[0.001, l.y - 0.55], [0.28, l.y - 0.3], [0.3, l.y + 0.3], [0.001, l.y + 0.5]], { segments: 6, smooth: false });
-    lathe(L0, 'insulator_glass', [[0.2, l.y - 0.75], [0.3, l.y - 0.68], [0.2, l.y - 0.6], [0.3, l.y - 0.52]], { segments: 10, smooth: true });
+    // the insulator crown is the light's housing: built at the pylon head (M3-all-6: without the translation both
+    // crowns stood at the span's origin, 10.3 m from their lights)
+    const head = trs(l.x, 0, l.z);
+    for (const parts of t) lathe(parts, 'lightning_glass', [[0.001, l.y - 0.55], [0.28, l.y - 0.3], [0.3, l.y + 0.3], [0.001, l.y + 0.5]], { segments: 6, smooth: false }, head);
+    lathe(L0, 'insulator_glass', [[0.2, l.y - 0.75], [0.3, l.y - 0.68], [0.2, l.y - 0.6], [0.3, l.y - 0.52]], { segments: 10, smooth: true }, head);
   }
   // the truss between the pylon heads
   const [a, b] = lights as [typeof lights[0], typeof lights[0]];

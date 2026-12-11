@@ -37,6 +37,7 @@ import { failIfNothingLeft, orbsOnly } from '../game/challenge';
 import { CHAMPION_SPLIT, badgeSplit } from '../game/speedrun';
 import { replayOpts } from '../game/replay';
 import { advanceQuests } from '../game/quests';
+import { recordCupWin } from '../liveops/cup';
 import type { QuestEvent } from '../game/quests';
 import type { SpawnRecord } from './spawnDirector';
 import { RESEARCH_SHINY_ODDS, SHINY_ODDS, shinyFor } from './spawnDirector';
@@ -111,7 +112,11 @@ export interface BattleSession {
   resolving: boolean;
   /** wild: the SpawnRecord it consumes */
   readonly spawnId: string | null;
-  readonly npc: { readonly trainerId: string; readonly reward: number; readonly leagueId: string | null } | null;
+  /**
+   * `partnerId`: a trainer pair (content `TRAINER_PAIRS`) fighting beside `trainerId` on side 1's position 1; one win
+   * beats both (`reward` is already the pair's sum). Absent = one trainer.
+   */
+  readonly npc: { readonly trainerId: string; readonly reward: number; readonly leagueId: string | null; readonly partnerId?: string } | null;
   /** §30.4.8: the story beat this battle completes on a side-0 win */
   readonly beatId: string | null;
   /** §30.4.6 `static`: the LegendaryStatic whose flag is set on win or catch */
@@ -363,6 +368,8 @@ interface PlayerDelta {
   bounty: ServerMessage[];
   /** Camp bases: what a won raid took (sent after `battleEnd`) */
   camp: ServerMessage[];
+  /** Weekly Cup: the milestone toasts of a cup win (sent after `battleEnd`) */
+  cup: ServerMessage[];
   /** Dex research: the research levels this turn raised (progressionDelta `research`) */
   research: ResearchLevelUp[];
 }
@@ -389,6 +396,7 @@ function emptyDelta(): PlayerDelta {
     nemesis: [],
     bounty: [],
     camp: [],
+    cup: [],
     research: [],
   };
 }
@@ -789,7 +797,8 @@ export class BattleCoordinator {
   async startNpc(
     p: PlayerSeat,
     def:
-      | { readonly kind: 'trainer'; readonly trainer: TrainerDef; readonly rematch: boolean }
+      // `partner`: the faced trainer's pair mate (content `TRAINER_PAIRS`), both fighting one doubles battle
+      | { readonly kind: 'trainer'; readonly trainer: TrainerDef; readonly rematch: boolean; readonly partner?: TrainerDef }
       // Phase D14: `rematch` = the post-game rematch row (its team and reward replace the league row's)
       | { readonly kind: 'league'; readonly league: LeagueTrainer; readonly rematch?: LeagueRematch },
     beatId: string | null,
@@ -807,22 +816,33 @@ export class BattleCoordinator {
     const loaded = await this.loadPlayers([p.playerId], team[0]!.speciesId);
     const side0 = this.playerSide(loaded.get(p.playerId)!.party, p.playerId, false, false, loaded.get(p.playerId)!.inventory);
     if (side0 === null) return { ok: false, code: 'notAllowed', detail: 'noUsableParty' };
+    const usable = side0.party.filter((b) => b.creature.hp > 0).length;
+    // a trainer pair (content TRAINER_PAIRS) fights as one side: the faced trainer's team, then the partner's, their
+    // leads on positions 0 and 1. With one usable creature the faced trainer fights alone in singles (never a refusal)
+    const partner = def.kind === 'trainer' && def.partner !== undefined && usable >= 2 ? def.partner : null;
+    const partnerLead = team.length;
+    if (partner !== null) team.push(...partner.team.map((m, i) => withSyntheticId(newCreature(content, m.species, m.level), `npc:${partner.id}:${i}`)));
     // Phase D6: a trainer authored as doubles (`doubles: true`, ≥ 2 creatures) fights 2-on-2 when the player has two
     // usable creatures; with one, the battle falls back to singles (never a refusal: doubles is never a gate)
     const authoredDoubles = (def.kind === 'trainer' ? def.trainer.doubles : def.league.doubles) === true && team.length >= 2;
-    const doubles = authoredDoubles && side0.party.filter((b) => b.creature.hp > 0).length >= 2;
+    const doubles = partner !== null || (authoredDoubles && usable >= 2);
     // Majin / Tenjin: the trainer's authored bands (content `bands`); its side transforms one creature (core chooseNpcAction)
     const npcBands = def.kind === 'trainer' ? def.trainer.bands : def.league.bands;
     const side1: Omit<Side, 'mustSwitch' | 'consumedItems'> = {
       kind: 'npc',
       party: team.map((c) => projectBattler(c, content)),
       active: 0,
+      ...(partner !== null ? { actives: [0, partnerLead] as const } : {}),
       trainerId,
       canFlee: false,
       canCatch: false,
       ...(npcBands !== undefined && npcBands.length > 0 ? { bands: npcBands } : {}),
     };
-    const reward = def.kind === 'trainer' ? (def.rematch ? Math.floor(def.trainer.reward / 2) : def.trainer.reward) : (def.rematch?.reward ?? def.league.reward);
+    const trainerReward = (t: TrainerDef, rematch: boolean): number => (rematch ? Math.floor(t.reward / 2) : t.reward);
+    const reward =
+      def.kind === 'trainer'
+        ? trainerReward(def.trainer, def.rematch) + (partner !== null ? trainerReward(partner, def.rematch) : 0)
+        : (def.rematch?.reward ?? def.league.reward);
     const { session } = this.open(
       {
         id: randomUUID(),
@@ -830,7 +850,7 @@ export class BattleCoordinator {
         zoneId: this.deps.zone.id,
         seats: [{ side: 0, playerId: p.playerId, sessionId: p.sessionId }, { side: 1, playerId: null, sessionId: null }],
         spawnId: null,
-        npc: { trainerId, reward, leagueId: def.kind === 'league' ? def.league.id : null },
+        npc: { trainerId, reward, leagueId: def.kind === 'league' ? def.league.id : null, ...(partner !== null ? { partnerId: partner.id } : {}) },
         beatId,
         staticSpecies: null,
         staticFlag: null,
@@ -1426,6 +1446,8 @@ export class BattleCoordinator {
       for (const m of d.bounty) host.send(pid, m);
       // camp bases: what a raid took
       for (const m of d.camp) host.send(pid, m);
+      // Weekly Cup: a milestone reached
+      for (const m of d.cup) host.send(pid, m);
     }
   }
 
@@ -1592,6 +1614,15 @@ export class BattleCoordinator {
                 if (ranked) ratingDelta = eloDelta(me.rating, foe.rating).winnerDelta;
                 trainerExpGain += TRAINER_EXP.pvpWin;
                 questEvents.push({ kind: 'win', format: 'pvp' });
+                // Weekly Cup milestones: 3 / 7 / 12 cup wins this week, granted at the win that reaches them
+                if (session.arena.kind === 'cup') {
+                  const cup = await recordCupWin(tx, repos, pid, nowMs, session.id);
+                  for (const m of cup.reached) {
+                    for (const [item, qty] of Object.entries(m.items)) rewardItems[item] = (rewardItems[item] ?? 0) + qty;
+                    d.cup.push({ type: 'toast', level: 'info', text: `${m.title.split(':')[0]}: ${m.wins} Weekly Cup wins this week. Milestone reward received.` });
+                  }
+                  Object.assign(d.items, cup.items);
+                }
               } else {
                 if (ranked) ratingDelta = eloDelta(foe.rating, me.rating).loserDelta;
                 trainerExpGain += TRAINER_EXP.pvpLoss;
@@ -1688,6 +1719,11 @@ export class BattleCoordinator {
             trainerExpGain += TRAINER_EXP.trainerWin;
             flagsToSet.push(`trainer:${session.npc.trainerId}:beaten`);
             questEvents.push({ kind: 'defeatTrainer', trainerId: session.npc.trainerId }, { kind: 'win', format: 'trainer' });
+            // a trainer pair: one win beats the partner too (its reward is already in npc.reward)
+            if (session.npc.partnerId !== undefined) {
+              flagsToSet.push(`trainer:${session.npc.partnerId}:beaten`);
+              questEvents.push({ kind: 'defeatTrainer', trainerId: session.npc.partnerId });
+            }
           } else if (session.format === 'league' && won && session.npc?.leagueId != null && session.rematch) {
             // Phase D14 post-game rematch: ×1.5 reward (carried in npc.reward), the stage's trainer exp, no badge and no
             // setsFlags; the cooldown flag is cleared and re-set so its set time is this win

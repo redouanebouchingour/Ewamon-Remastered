@@ -78,17 +78,17 @@ color(navy) hull() {
   translate([0.6, -8.1, 23.7]) sphere(0.3, $fn = 8);
 }
 
-// Ear tufts: flat feather leaves from the head's top corners, sweeping up, out and back; light blue lining in front.
+// Ear tufts: flat feather blades from the head's top corners, each with a tall outer point and a shorter inner one,
+// sweeping up, out and back; a light blue lining on the front face. Outline in the blade's own frame (u out, v up).
+EAR = [[-2.4, -1.5], [-2.2, 2.0], [-1.3, 5.0], [-0.4, 7.6], [0.9, 5.4], [2.0, 6.6], [4.6, 9.4], [4.3, 6.8], [4.5, 3.4],
+       [4.2, -1.5]];
+EAR_LINE = [[-0.6, 1.4], [0.2, 4.2], [1.5, 4.5], [3.2, 7.0], [3.3, 3.8], [3.0, 1.0]];
+EAR_T = [4.6, -1.6, 33.0];
+EAR_R = [-14, 16, 14];
+module earFrame() { translate(EAR_T) rotate(EAR_R) children(); }
 mirror_x() {
-  color(white) hull() {
-    translate([5.6, -0.4, 33.2]) scale([2.9, 1.1, 1.7]) sphere(1, $fn = 12);
-    translate([7.8, 2.4, 37.0]) scale([1.7, 0.7, 1.3]) sphere(1, $fn = 10);
-    translate([9.2, 5.0, 40.3]) sphere(0.3, $fn = 8);
-  }
-  color(ice) hull() {
-    translate([6.6, -1.2, 33.6]) scale([1.9, 0.5, 1.1]) sphere(1, $fn = 10);
-    translate([8.6, 2.5, 37.8]) sphere(0.25, $fn = 8);
-  }
+  earFrame() plate(EAR, t = 1.1, r = 0.5, c = white);
+  color(ice) earFrame() translate([0, -0.45, 0]) plate(EAR_LINE, t = 0.6, r = 0.3, c = ice, grow = 0.2);
 }
 
 // Wings: a pillow traced off the near wing, its plane turned 38 deg (so the mirrored far wing shows as narrow as the
@@ -126,16 +126,18 @@ mirror_x() translate([4.6, -1.5, 0]) rotate([0, 0, 12]) {
   for (a = [-35, 0, 35]) limb([sin(a) * 1.3, -1.3 - cos(a) * 0.4, 1.6], [sin(a) * 2.1, -2.4 - cos(a) * 0.6, 0.3], 0.6, 0.2, navy);
 }
 
-// Frosty breath: a puffy curl of overlapping puffs off the beak towards the viewer's left, authored on the sheet
-// (x, depth, z, radius), and a few flakes.
-BREATH = [[-6.8, -6.5, 23.9, 1.2], [-8.6, -6.3, 23.9, 1.9], [-11.0, -6.1, 24.0, 2.1], [-13.2, -5.9, 25.0, 1.8],
-          [-14.6, -5.6, 26.8, 1.4], [-14.2, -5.4, 28.4, 1.15], [-12.8, -5.1, 29.2, 1.0], [-11.7, -4.9, 30.3, 0.8],
-          [-12.1, -4.7, 31.4, 0.55]];
-pp(0) {
-  for (i = [0 : len(BREATH) - 2]) color(frost) hull() for (b = [BREATH[i], BREATH[i + 1]])
-    translate([b[0], b[1], b[2]]) scale([1, 0.6, 0.9]) sphere(b[3], $fn = 12);
-  // soft bumps along the cloud's underside
-  for (b = [[-9.6, -6.2, 22.6, 1.4], [-12.4, -6.0, 23.2, 1.3]]) color(frost) translate([b[0], b[1], b[2]]) scale([1, 0.6, 0.9]) sphere(b[3], $fn = 12);
-  for (f = [[-13.2, -4.4, 33, 0.45], [-11, -4.6, 32.6, 0.35], [-9.6, -4.8, 32.3, 0.3], [-15.8, -5, 29.6, 0.4]])
-    color(frost) translate([f[0], f[1], f[2]]) sphere(f[3], $fn = 8);
+// Frosty breath: a lumpy cloud, not a tube. A thin core along the art's curl off the beak towards the viewer's left
+// (rising and hooking over at the top), with big uneven puffs bulging off it above and below, and loose flakes.
+// Authored on the sheet: (x, depth, z, radius).
+CORE = [[-6.9, -6.5, 24.0, 0.8], [-9.5, -6.3, 24.1, 1.2], [-12.4, -6.0, 24.6, 1.3], [-14.6, -5.7, 26.6, 1.0],
+        [-14.6, -5.5, 28.8, 0.9], [-12.8, -5.2, 30.0, 0.75], [-11.4, -5.0, 29.4, 0.5]];
+PUFFS = [[-8.0, -6.4, 24.6, 1.35], [-9.4, -6.3, 23.1, 1.4], [-10.8, -6.2, 25.0, 1.85], [-12.3, -6.1, 23.3, 1.5],
+         [-13.6, -5.9, 25.5, 1.7], [-15.3, -5.7, 27.2, 1.25], [-14.4, -5.5, 29.6, 1.3], [-12.6, -5.2, 30.6, 1.05],
+         [-11.0, -5.0, 29.8, 0.75], [-7.6, -6.4, 23.3, 0.9], [-14.6, -5.9, 24.6, 1.0]];
+FLAKES = [[-13.4, -4.6, 33.0, 0.55], [-11.6, -4.6, 33.4, 0.45], [-10.4, -4.8, 32.4, 0.4], [-16.4, -5.0, 30.6, 0.45],
+          [-14.6, -4.8, 32.3, 0.35]];
+pp(0) color(frost) {
+  for (i = [0 : len(CORE) - 2]) hull() for (b = [CORE[i], CORE[i + 1]]) translate([b[0], b[1], b[2]]) scale([1, 0.6, 1]) sphere(b[3], $fn = 12);
+  for (b = PUFFS) translate([b[0], b[1], b[2]]) scale([1, 0.55, 0.85]) sphere(b[3], $fn = 14);
+  for (f = FLAKES) translate([f[0], f[1], f[2]]) scale([1, 0.6, 1]) sphere(f[3], $fn = 8);
 }

@@ -54,8 +54,8 @@ const tail = ['tail1', 'tail2', 'tail3'];
 const tailLink = (i) => (i < 2 ? 'tail1' : i < 5 ? 'tail2' : 'tail3');
 
 // the drifting motes: [centre, colour] (orbs, wisps, the leaves' middles)
-const MOTES = [[10.4, -2, 29.5], [6.9, -2, 34.3], [-13.3, -14, 22], [-14.2, -12, 14], [-10, -15, 12.5], [16.2, 4, 9.5],
-  [-12.4, -10, 10.1], [15.4, 2, 8.9], [17.1, -4, 2.5]];
+const MOTES = [[10.4, -2, 29.5], [13.3, -14, 22], [14.2, -12, 14], [15.8, 4, 9.5], [12.4, -10, 10.1], [15.4, 2, 8.9]]
+  .flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]);
 const MOTE_C = [[0.5, 0.75, 1], [0.75, 0.66, 0.95], [0.66, 0.88, 0.95], [0.42, 0.66, 0.33], [0.62, 0.45, 0.25]];
 
 const joints = [
@@ -132,8 +132,10 @@ const legD = ([h, k, f]) => (c) => minOf(
   capD(c, h, k, 3.9, 3.1), capD(c, k, f, 3.1, 2.9), ellD(c, [3.3, 3.9, 1.9], [f[0], f[1] - 0.7, f[2]]),
   ellD(c, [4.4, 1.6, 1.2], [f[0], f[1] - 3.9, 0.7]),
 );
-// the plume: a slim core and five leaf plates per point fanning in the tail's plane (normal TN)
+// the plume: a slim core and two fans of four leaf plates per point, each turned PLUME_TILT out of the tail's plane
+// (normal TN) to either side
 const TN = [1, 0, 0];
+const PLUME_TILT = 42;
 const PLUME = [];
 for (let i = 0; i <= 8; i++) {
   const p = TAIL[i];
@@ -141,10 +143,15 @@ for (let i = 0; i <= 8; i++) {
   const pc = sub3(p, TC);
   const o0 = sub3(pc, mul3(tg, dot(pc, tg)));
   const o = unit(sub3(o0, mul3(TN, dot(o0, TN))));
-  [-55, -22, 10, 40, 70].forEach((phi, j) => {
-    const f = add3(mul3(tg, Math.cos(phi * D2R)), mul3(o, Math.sin(phi * D2R)));
-    PLUME.push([tailLink(i), shingleSeg(add3(p, mul3(TN, j % 2 === 0 ? -0.45 : 0.45)), TN, f, 3.4 + TAIL_R[i] * 0.9, 0.9 + TAIL_R[i] * 0.35, 6)]);
-  });
+  for (const k of [-1, 1]) {
+    const th = k * PLUME_TILT * D2R;
+    const ot = add3(mul3(o, Math.cos(th)), mul3(TN, Math.sin(th)));
+    const nt = sub3(mul3(TN, Math.cos(th)), mul3(o, Math.sin(th)));
+    [-50, -14, 22, 58].forEach((phi) => {
+      const f = add3(mul3(tg, Math.cos(phi * D2R)), mul3(ot, Math.sin(phi * D2R)));
+      PLUME.push([tailLink(i), shingleSeg(p, nt, f, 3.6 + TAIL_R[i] * 0.9, 0.95 + TAIL_R[i] * 0.35, 6)]);
+    });
+  }
 }
 const tailD = (n) => (c) => {
   let best = Infinity;

@@ -151,35 +151,60 @@ module innerDisc(r) { translate([0, 0, -6]) scale([1, 11.5 / 14, 1]) cylinder(h 
 fireC = [0.5, -1];
 function topZ(sx) = 38 - 0.065 * (sx - 2) * (sx - 2);
 function sheetX(p) = 0.866 * p[0] + 0.5 * p[1];
-module tongue(p, r, h, c, bend = 0.3, az = 0) {
-  pts = [for (i = [0 : 4]) let(t = i / 4) [bend * h * t * t, 0, h * t * 0.93]];
-  rs = [for (i = [0 : 4]) let(t = i / 4) max(0.12, r * (1 + 0.3 * sin(180 * t)) * pow(1 - t, 0.8))];
-  translate(p) rotate([0, 0, az]) for (i = [0 : 3])
-    color(c) hull() { translate(pts[i]) sphere(rs[i], $fn = 10); translate(pts[i + 1]) sphere(rs[i + 1], $fn = 10); }
+module tongue(p, r, h, c, bend = 0.3, az = 0, wave = 0.16) {
+  n = 5;
+  pts = [for (i = [0 : n]) let(t = i / n) [bend * h * t * t + wave * h * sin(330 * t) * t, 0.06 * h * sin(250 * t), h * t * 0.95]];
+  rs = [for (i = [0 : n]) let(t = i / n) max(0.08, r * (1 + 0.2 * sin(180 * t)) * pow(1 - t, 1.1))];
+  translate(p) rotate([0, 0, az]) {
+    for (i = [0 : n - 1]) color(c) hull() {
+      translate(pts[i]) sphere(rs[i], $fn = i < n - 1 ? 10 : 6);
+      translate(pts[i + 1]) sphere(rs[i + 1], $fn = i < n - 1 ? 10 : 6);
+    }
+    if (h > 6) let(b = pts[2], m = b + [-0.18 * h, 0.03 * h, 0.2 * h], t = b + [-0.14 * h, 0, 0.42 * h])
+      color(c) { hull() { translate(b) sphere(rs[2] * 0.6, $fn = 8); translate(m) sphere(rs[2] * 0.3, $fn = 7); }
+                 hull() { translate(m) sphere(rs[2] * 0.3, $fn = 7); translate(t) sphere(0.08, $fn = 5); } }
+  }
 }
 // the bed: a red swell over the crown top
 color(red) translate([fireC[0], fireC[1] + 0.5, 25.8]) scale([9.5, 7.2, 3.2]) sphere(1, $fn = 28);
-// outer ring round the sides and back, dark crimson and red in turn
-for (k = [0 : 6]) {
-  az = -30 + k * 42;
-  p = [fireC[0] + 9.2 * cos(az), fireC[1] + 6.9 * sin(az), 24.6];
-  tongue(p, 4, topZ(sheetX(p)) - 24.6 + 0.4, k % 2 == 0 ? crimson : red, 0.45, az + (k % 2 == 0 ? 35 : -35));
+// outer ring round the sides and back, dark crimson and red in turn: slim licks, tips flicking out and round
+for (k = [0 : 9]) {
+  az = -62 + k * 32;
+  p = [fireC[0] + 9.4 * cos(az), fireC[1] + 7 * sin(az), 24.6];
+  tongue(p, 3.1 + 0.5 * (k % 2), topZ(sheetX(p)) - 24.6 + 1.0 - 1.2 * (k % 3 == 1 ? 1 : 0), k % 2 == 0 ? crimson : red, 0.3, az + (k % 2 == 0 ? 40 : -40), k % 2 ? 0.2 : -0.18);
 }
 // inner ring of bright red, a little lower than the outer at the same place
-for (az = [-150, -100, -20, 40, 100, 160]) {
-  p = [fireC[0] + 5.4 * cos(az), fireC[1] + 4.1 * sin(az), 25.2];
-  tongue(p, 3.8, (topZ(sheetX(p)) - 25.2) * 0.86, bright, 0.35, az + 40);
+for (az = [-160, -125, -90, -20, 15, 50, 95, 135]) {
+  p = [fireC[0] + 5.6 * cos(az), fireC[1] + 4.2 * sin(az), 25.2];
+  tongue(p, 3.1, (topZ(sheetX(p)) - 25.2) * 0.88, bright, 0.25, az + 40, 0.18);
 }
 // the tall heart, leaning right towards the smoke
-tongue([1.5, 0.8, 25.4], 5, 11.4, red, 0.3, 10);
-tongue([0.5, -2, 25.6], 4, 9.6, bright, 0.28, 20);
-// the magma core at the front and its light heart
-tongue([-0.6, -7, 24.6], 5, 8.2, magma, 0.2, 160);
-tongue([-0.8, -8.4, 24.8], 2.8, 5.4, magmaLt, 0.2, 160);
-// smoke: [sheet x, sheet z, radius]; puffs at depth 2, flattened a little, each turned its own way
-for (f = [[5.4, 32.8, 2.6], [7, 34.2, 3.0], [8.8, 35.4, 2.8], [10.4, 36.4, 2.6], [12, 37.4, 2.2], [13.4, 38.4, 1.7], [9.2, 37.8, 2.0],
-          [7.4, 38.4, 1.6], [11.2, 39.2, 1.4], [14.2, 36.6, 1.3], [6.2, 39.6, 0.9], [15.2, 39.2, 0.8], [4.4, 35.4, 1.4]])
-  color(smoke) translate(fromSheet(f[0] + 0.6, f[1] + 0.3, -4)) rotate([0, 0, f[0] * 37]) scale([f[2] * 1.15, f[2] * 0.75, f[2] * 0.8]) sphere(1, $fn = 10);
+tongue([1.5, 0.8, 25.4], 3.8, 11.4, red, 0.3, 10, 0.2);
+tongue([0.5, -2, 25.6], 3.2, 9.6, bright, 0.28, 20, -0.18);
+// the magma core at the front: a low swell and three licks, the light heart inside
+color(magma) translate([-0.6, -7, 26.4]) scale([5, 2.6, 3.6]) sphere(1, $fn = 20);
+tongue([-1.6, -7.4, 24.8], 3.4, 8.4, magma, 0.18, 160, 0.16);
+tongue([0.8, -7.6, 25], 3, 7.4, magma, 0.2, -20, -0.16);
+tongue([-0.8, -8.4, 25], 2.4, 5.8, magmaLt, 0.2, 160);
+
+// ---- smoke: black smoke torn off the top right of the blaze, not a stack of balls. A lumpy core mass leaning up
+// and right, and tattered tendrils curling off it in tapering ribbons with hooked tips, all in the picture plane at
+// depth -4 (sheet x, sheet z), flattened front to back like a drawn wisp.
+module wisp(pts, rs) {
+  color(smoke) for (i = [0 : len(pts) - 2]) hull() for (j = [i, i + 1])
+    translate(fromSheet(pts[j][0] + 0.6, pts[j][1] + 0.3, -4)) rotate([0, 0, 30]) scale([1, 0.5, 1]) sphere(rs[j], $fn = rs[j] > 0.6 ? 10 : 6);
+}
+// the core mass: lumps stretched up and to the right
+for (f = [[6.4, 37.4, 2.1, 1.7], [8.4, 36.6, 2.3, 2.0], [7.8, 39.0, 1.6, 1.2], [10.4, 35.4, 1.9, 1.6], [11.6, 37.0, 1.5, 1.2], [9.4, 33.8, 1.4, 1.2], [5.2, 35.4, 1.3, 1.3]])
+  color(smoke) translate(fromSheet(f[0] + 0.6, f[1] + 0.3, -4)) rotate([0, 0, 30]) rotate([0, -25, 0]) scale([f[2], 0.55 * f[3], f[3]]) sphere(1, $fn = 12);
+// tendrils
+wisp([[9.5, 37.6], [10.5, 38.6], [11.4, 39.4], [12.6, 40.2], [13.4, 39.8]], [1.2, 0.9, 0.6, 0.35, 0.12]);
+wisp([[11.4, 37.0], [12.9, 38.0], [14.0, 38.8], [14.8, 39.4], [15.3, 39.1]], [1.2, 0.9, 0.6, 0.3, 0.1]);
+wisp([[11.6, 35.6], [12.8, 36.4], [14.0, 37.3], [15.0, 37.8]], [1.0, 0.8, 0.55, 0.2]);
+wisp([[13.6, 34.8], [13.8, 34.0], [13.0, 33.0], [12.0, 31.8]], [0.25, 0.7, 0.55, 0.1]);
+wisp([[14.4, 31.8], [14.1, 31.0], [13.4, 30.5]], [0.2, 0.5, 0.15]);
+wisp([[0.7, 35.8], [1.2, 37.2], [0.9, 38.4], [1.9, 39.3], [3.0, 39.6], [3.9, 39.2]], [0.15, 0.6, 0.75, 0.65, 0.35, 0.1]);
+wisp([[15.0, 39.0], [16.0, 38.6]], [0.3, 0.08]);
 
 // ---- arms: thick, out and down; obsidian fists cracked with magma and four long orange claws.
 mirror_x() {

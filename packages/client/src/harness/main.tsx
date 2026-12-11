@@ -88,6 +88,9 @@ createRoot(layer).render(<HarnessOverlay />);
 const world = new HarnessWorld(canvas, say, params.get('residency') === 'legacy' ? 'legacy' : 'managed');
 world.backgroundCompile = params.get('bg') === '1';
 world.bootPrepare = params.get('bootprep') === '1';
+// ?harvest=intact|thinning|harvested pins the zone's harvest state (M3 review R-all-7); default: the story-start state
+const harvestPin = params.get('harvest');
+if (harvestPin === 'intact' || harvestPin === 'thinning' || harvestPin === 'harvested') world.harvestPin = harvestPin;
 
 function anchors(): ResolvedAnchor[] {
   const out: ResolvedAnchor[] = [];
@@ -196,7 +199,7 @@ async function main(): Promise<void> {
   if (typeof navigator === 'undefined' || !('gpu' in navigator)) say('navigator.gpu missing: three will fall back to WebGL2');
   const wild = new Set<string>();
   // the wild species of this zone's shots are bound before the zone is built (a species bound later pops in)
-  const spec = zoneSpecFor(zoneDef(zoneId), harvestStateFor(zoneId, new Set()));
+  const spec = zoneSpecFor(zoneDef(zoneId), world.harvestPin ?? harvestStateFor(zoneId, new Set()));
   for (const shot of shotsForZone(zoneId, auditSet)) {
     const a = resolveAnchor(shot, spec);
     if (a?.wild) wild.add(a.wild.speciesId);

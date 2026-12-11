@@ -24,12 +24,12 @@ include <lib.scad>
 
 FOOT = 6.4;
 
-teal = [0.11, 0.53, 0.51];
+teal = [0.14, 0.58, 0.56];   // the art's #1c8883, lifted a little so it does not go dark under the game light
 tealLt = [0.25, 0.71, 0.64];
-tealDk = [0.11, 0.40, 0.42];
+tealDk = [0.12, 0.46, 0.47];
 tealDeep = [0.08, 0.26, 0.33];
 tealGrey = [0.29, 0.59, 0.54];
-tealMid = [0.18, 0.63, 0.58];
+tealMid = [0.20, 0.66, 0.60];
 purple = [0.43, 0.23, 0.48];
 purpleLt = [0.62, 0.35, 0.62];
 purpleDk = [0.26, 0.14, 0.31];
@@ -149,12 +149,12 @@ module creature() {
 
   // ---- Tail: from the rump straight back, curling up into the spined frond.
   chain(T, R, teal);
-  chain(FS, [1.5, 1.4, 1.25, 1.05, 0.8, 0.45], tealMid);
-  for (i = [0 : len(FS) - 2]) let(p = FS[i], q = FS[i + 1], a = p + (q - p) * 0.5, l = 2.6 * (1 - i / 6.5)) {
+  chain(FS, [1.6, 1.55, 1.4, 1.2, 0.9, 0.5], tealMid);
+  for (i = [0 : len(FS) - 2]) let(p = FS[i], q = FS[i + 1], a = p + (q - p) * 0.5, l = 3.2 * (1 - i / 7)) {
     // the sawtooth on the frond's back edge, raking up and back
     spike(a + [0, 0.6, 0], [0, 1.0 * l, 0.8 * l], 0.6, 0.06, tealMid);
     // a row fanned out on each side, so the frond reads as a broad spined leaf from the front and the back
-    mirror_x() spike(a + [0.5, 0, 0], [1.0 * l, 0.3 * l, 0.8 * l], 0.5, 0.06, tealMid);
+    mirror_x() spike(a + [0.5, 0, 0], [1.0 * l, 0.3 * l, 0.8 * l], 0.6, 0.06, tealMid);
   }
   spike(FS[len(FS) - 1], [0, -0.6, 1.4], 0.4, 0.05, tealMid);
 }
@@ -171,11 +171,12 @@ SH = [-2.4, 0.8, 19.6];
 WSWEEP = 25;
 WLEAN = 8;
 TORSO = [[[3.4, 4, 4.3], [0, -3, 14.8]], [[3.4, 3.8, 4.0], [0, 1.5, 15.2]], [[3.6, 3.4, 3.7], [0, 6, 14.5]]];
-T = [[0, 7.5, 13.8], [0, 11.5, 12.4], [0, 15.5, 11.6], [0, 19.5, 12.2], [0, 22.5, 14.2], [0, 24.2, 17.4], [0, 24.6, 21]];
+T = [[0, 7.5, 13.8], [0, 11, 12.6], [0, 14.4, 12.2], [0, 17.2, 13.2], [0, 18.8, 15.6], [0, 19.2, 18.6], [0, 18.9, 21.6]];
 R = [2.3, 1.9, 1.6, 1.45, 1.4, 1.4, 1.45];
-// The frond's shaft, up from the tail's end, leaning forward over the back towards the tip (the art's frond).
+// The frond's shaft, up from the tail's end, standing tall and leaning forward over the back towards the tip (the
+// art's frond): it rises above the near wing's leading edge so the 3/4 camera sees it.
 // The head is drawn a little bigger than the body's scale gives it.
-FS = [[0, 24.6, 21], [0, 24.6, 24], [0, 24.0, 27], [0, 23.0, 29.8], [0, 21.7, 32.3], [0, 20.2, 34.4]];
+FS = [[0, 18.9, 21.6], [0, 18.6, 25.5], [0, 17.8, 29.4], [0, 16.4, 33], [0, 14.6, 36.2], [0, 12.6, 39]];
 HS = 1.12;
 
 translate([0, 0, -FOOT]) creature();

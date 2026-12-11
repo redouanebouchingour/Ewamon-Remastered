@@ -16,7 +16,7 @@ export const TILT_DEG = 24;
 /** Full-blur distance from the plane (m): CoC = smoothstep(0, 6, |d|). */
 export const FOCAL_LENGTH_M = 6.0;
 /** Maximum CoC in CSS px (scaled by the pixel ratio). */
-export const BOKEH_PX = 6;
+export const BOKEH_PX = 7;   // was 6; recommendation R3 (audit M2-spawn-noon-10): the Pillar 1 prop gets 3.33 px at pr 1, not 2.85
 /** `focusDistance` passed to `dof()`; the plane distance is fed as `viewZNode = −d`. */
 export const FOCUS_DISTANCE = 0;
 /** Pillar 1: a prop 12 m nearer/farther along the ground must reach CoC ≥ 3 px at 1440p. */

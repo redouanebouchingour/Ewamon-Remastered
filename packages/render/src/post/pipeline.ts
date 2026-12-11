@@ -41,11 +41,11 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { chromaticAberration } from 'three/addons/tsl/display/ChromaticAberrationNode.js';
 import type { Backend, BudgetPass, EffectsFlags } from '../descriptors.js';
 import { GROVE_GRADE, gradeNode, VIGNETTE, vignetteNode, type GradePalette } from './grade.js';
 import { grain } from './grain.js';
+import { weightedDof } from './dof.js';
 import { QUALITY_PROFILES, type GraphicsQuality } from '../quality.js';
 
 // ---- numbers that are assertions (§10.8.3) -------------------------------------------------------------
@@ -55,7 +55,7 @@ export const POST_PARAMS = Object.freeze({
   /** `skyCap`: the sky (depth at the far plane) enters the bloom clamped to this, under the threshold: Preetham radiance
    *  runs 2–6 scene-linear at noon and would otherwise bloom the whole sky over the scene. */
   bloom: Object.freeze({ strength: 0.35, radius: 0.6, threshold: 1.15, smoothWidth: 0.05, resolutionScale: 0.5, skyCap: 1.0 }),
-  dof: Object.freeze({ tiltDeg: 24, focalLength: 6.0, bokehPx: 6, focusDistance: 0 }),
+  dof: Object.freeze({ tiltDeg: 24, focalLength: 6.0, bokehPx: 7, focusDistance: 0 }),   // bokehPx 6 -> 7: R3, M2-spawn-noon-10
   chroma: Object.freeze({ scale: 1.1, rest: 0, superStrength: 0.012, superMs: 120 }),
   vignette: VIGNETTE.strength,
   /** §10.8.2 as amended 2026-10-06: the zero-mean `GrainNode` (`grain.ts`), σ ≈ 1.5 % of the value at mid-grey (was `film` 0.035). */
@@ -309,7 +309,9 @@ export function buildPostOutput(nodes: PostNodes, camera: PerspectiveCamera, u: 
     // near/far-field weight of its own — its CoC is not Gaussian-dilated into the ground around it and its colour
     // is not spread by the near-field max pass (the soft coloured halo). The composite below still restores it.
     const viewZ = opts.dofMaskedCoC === false ? planeDist.negate() : planeDist.negate().mul(oneMinus(maskT.y));
-    const blurred = dof(bloomed, viewZ, POST_PARAMS.dof.focusDistance, POST_PARAMS.dof.focalLength, u.bokehScale) as unknown as Node<'vec4'>;
+    // `weightedDof` (dof.ts): three's node with a CoC- and Karis-weighted gather and a mean fill instead of its max pass
+    // (the speckle in 4 m close-ups and the gather leak, render Part 4 Open 6)
+    const blurred = weightedDof(bloomed, viewZ, POST_PARAMS.dof.focusDistance, POST_PARAMS.dof.focalLength, u.bokehScale) as unknown as Node<'vec4'>;
     stages.push({ pass: 'dof', node: blurred });
     focused = mix(blurred, bloomed, maskT.y);
   }

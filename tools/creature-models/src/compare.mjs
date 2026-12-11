@@ -154,6 +154,7 @@ async function artMask(manifest, s, ground = 0) {
   const al = await sharp(join(ROOT, 'packages/client/public/creatures', atlas.albedo.url)).extract({ left: x, top: y, width: w, height: h }).ensureAlpha().raw().toBuffer();
   const m = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) m[i] = al[i * 4 + 3] >= 128 ? 1 : 0;
+  dropCornerMark(m, w, h, al);
   if (ground > 0) {
     let y0 = h, y1 = -1;
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (m[j * w + i]) { y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
@@ -161,6 +162,42 @@ async function artMask(manifest, s, ground = 0) {
     for (let j = Math.max(0, Math.ceil(cut)); j < h; j++) for (let i = 0; i < w; i++) m[j * w + i] = 0;
   }
   return { m, w, h };
+}
+
+/**
+ * Clears the image generator's watermark sparkle: a small blob lying wholly in the bottom corner of the frame
+ * (the last 18 % down and the first or last 18 % across: mirrored back frames carry it bottom-left) and pale grey, unlike the coloured motes and leaves some art drops there. Left in,
+ * it stretches the art's box and skews the whole comparison. `rgba` is the frame's pixels, 4 bytes each.
+ */
+export function dropCornerMark(m, w, h, rgba) {
+  const seen = new Uint8Array(w * h);
+  const cxR = Math.floor(w * 0.82), cxL = Math.ceil(w * 0.18), cy = Math.floor(h * 0.82);
+  const maxArea = Math.max(4, Math.floor(w * h * 0.004));
+  for (let s = 0; s < w * h; s++) {
+    if (!m[s] || seen[s]) continue;
+    const blob = [s];
+    seen[s] = 1;
+    let inRight = true, inLeft = true;
+    for (let k = 0; k < blob.length; k++) {
+      const p = blob[k], i = p % w, j = (p - i) / w;
+      if (i < cxR || j < cy) inRight = false;
+      if (i >= cxL || j < cy) inLeft = false;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + di, b = j + dj;
+        if (a < 0 || b < 0 || a >= w || b >= h) continue;
+        const q = b * w + a;
+        if (m[q] && !seen[q]) { seen[q] = 1; blob.push(q); }
+      }
+    }
+    if (!(inRight || inLeft) || blob.length > maxArea) continue;
+    let light = 0, chroma = 0;
+    for (const p of blob) {
+      const r = rgba[p * 4], g = rgba[p * 4 + 1], b = rgba[p * 4 + 2];
+      light += (r + g + b) / 3;
+      chroma += Math.max(r, g, b) - Math.min(r, g, b);
+    }
+    if (light / blob.length > 170 && chroma / blob.length < 24) for (const p of blob) m[p] = 0;
+  }
 }
 
 /** Trims a mask to its box and scales it to S px tall (nearest). */

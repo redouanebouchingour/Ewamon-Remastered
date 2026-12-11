@@ -1,7 +1,7 @@
 // Murkrat's rig: a big charcoal rat crouched on its long hind feet in the game stance (body along Y, head straight
 // ahead, both clawed hands reaching a little forward under the chin, the tail trailing back along +Y), so the
-// quadruped template (the front "legs" are the arms); a cloud of smoke billowing along its back on two joints that
-// roll on their own. Numbers are scad/murkrat.scad's, authored in sheet z and dropped by G.
+// quadruped template (the front "legs" are the arms); a big cloud of smoke billowing up off its back in flame-like
+// lobes, on two joints that roll on their own (the top half over the bottom). Numbers are scad/murkrat.scad's, authored in sheet z and dropped by G.
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { any, blob, chain, ell, inFrame, limb, petal, pick, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
@@ -47,8 +47,8 @@ const joints = [
   { name: 'head', parent: 'body', at: S([0, -8.5, 17.8]) },
   { name: 'earL', parent: 'head', at: headF.world([2.5, 1.4, 2.6]) },
   { name: 'earR', parent: 'head', at: headF.world([-2.5, 1.4, 2.6]) },
-  { name: 'smoke1', parent: 'body', at: S([0, 3, 21]) },
-  { name: 'smoke2', parent: 'smoke1', at: S([0.6, 3.5, 28.5]) },
+  { name: 'smoke1', parent: 'body', at: S([0, 4, 21]) },
+  { name: 'smoke2', parent: 'smoke1', at: S([0, 5, 29]) },
   ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: S(TAIL[[0, 2, 3, 4][i]]) })),
   ...face.joints,
 ];
@@ -73,7 +73,7 @@ const parts = [
 
 function assign(c, rgb) {
   // the cloud (and its pale streaks): the top rolls on smoke2
-  if (near(rgb, SMOKE, 0.02) || near(rgb, SMOKE_LT, 0.02)) return c[2] + G > 28.5 ? 'smoke2' : 'smoke1';
+  if (near(rgb, SMOKE, 0.02) || near(rgb, SMOKE_LT, 0.02)) return c[2] + G > 29 ? 'smoke2' : 'smoke1';
   if (!isAny(rgb, [FUR, FUR_DK, EAR, CLAW, TAILC, RING], 0.02)) return 'head';   // eyes, nose, mouth, teeth, drool
   return pick(c, parts.map(([n, t]) => [n, t]));
 }

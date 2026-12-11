@@ -24,6 +24,8 @@ test.use({ actionTimeout: 30_000 });
 const MB = 1024 * 1024;
 const FIRST_FRAME_MS = 2_500;
 const REFERENCE = process.env['EWA_REFERENCE_GPU'] === '1';
+/** `EWA_FF_PIPES=1`: also time every GPU render pipeline created before the mark (label, start, ms) and print the slowest. */
+const PIPES = process.env['EWA_FF_PIPES'] === '1';
 
 let stack: Stack;
 test.beforeAll(async () => {
@@ -44,6 +46,44 @@ test('first frame on mirevale at 50 Mbit/s, cold cache: phase byte budgets, hero
   await reg.close();
 
   const page = await ctx.newPage();
+  if (PIPES) {
+    await page.addInitScript(() => {
+      const recs: { label: string; t0: number; dt: number; sync: boolean }[] = [];
+      (window as unknown as { __ewaPipes: typeof recs }).__ewaPipes = recs;
+      // main-thread tasks over 100 ms (start, duration): busy or waiting on the GPU process / workers
+      const long: string[] = [];
+      (window as unknown as { __ewaLong: string[] }).__ewaLong = long;
+      try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.duration > 100) long.push(`${Math.round(e.startTime)}+${Math.round(e.duration)}`); }).observe({ type: 'longtask', buffered: true }); } catch { /* no longtask timing */ }
+      if (typeof GPUDevice === 'undefined') return;
+      // the object behind each pipeline: three's backend is wrapped once the world exposes its renderer
+      let by = '';
+      const tag = setInterval(() => {
+        const be = (window as unknown as { __ewaWorld?: { renderer?: { renderer?: { backend?: { createRenderPipeline?(ro: { object?: { type?: string; name?: string; geometry?: { attributes?: object } } }, p: unknown): unknown } } } } }).__ewaWorld?.renderer?.renderer?.backend;
+        if (be?.createRenderPipeline === undefined) return;
+        clearInterval(tag);
+        const orig = be.createRenderPipeline.bind(be);
+        be.createRenderPipeline = (ro, p) => {
+          by = `${ro.object?.type ?? '?'} '${ro.object?.name ?? ''}' [${Object.keys(ro.object?.geometry?.attributes ?? {}).sort().join(',')}]`;
+          try { return orig(ro, p); } finally { by = ''; }
+        };
+      }, 50);
+      const proto = GPUDevice.prototype as unknown as { createRenderPipelineAsync(d: { label?: string }): Promise<unknown>; createRenderPipeline(d: { label?: string }): unknown };
+      const pa = proto.createRenderPipelineAsync;
+      proto.createRenderPipelineAsync = function (this: GPUDevice, d: { label?: string }): Promise<unknown> {
+        const r = { label: `${d.label ?? ''} <- ${by}`, t0: performance.now(), dt: -1, sync: false };
+        recs.push(r);
+        return pa.call(this, d).then((x) => { r.dt = performance.now() - r.t0; return x; });
+      };
+      const ps = proto.createRenderPipeline;
+      proto.createRenderPipeline = function (this: GPUDevice, d: { label?: string }): unknown {
+        const r = { label: d.label ?? '', t0: performance.now(), dt: 0, sync: true };
+        recs.push(r);
+        const x = ps.call(this, d);
+        r.dt = performance.now() - r.t0;
+        return x;
+      };
+    });
+  }
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   // hold every hero-tier texture and audio file until the first frame: if the mark waited on one, it would never land
@@ -74,7 +114,16 @@ test('first frame on mirevale at 50 Mbit/s, cold cache: phase byte budgets, hero
       end: r.responseEnd,
       bytes: r.encodedBodySize || r.transferSize,
     }));
-    return { mark: mark === undefined ? null : mark.startTime, res };
+    // the boot's milestones (World3D, render createRenderer) and the renderer's compile phases: where the time went
+    const marks = performance.getEntriesByType('mark').filter((e) => e.name.startsWith('ewa:')).map((e) => `${e.name.slice(4)} ${Math.round(e.startTime)}`);
+    const w = (window as unknown as { __ewaWorld?: { renderer?: { compileStats?: Record<string, { ms: number | null; units: number } | null> } } }).__ewaWorld;
+    const cs = w?.renderer?.compileStats ?? {};
+    const compile = Object.entries(cs).map(([k, v]) => `${k} ${v === null ? '-' : `${Math.round(v.ms ?? 0)} ms / ${v.units} units`}`);
+    const pipes = ((window as unknown as { __ewaPipes?: { label: string; t0: number; dt: number; sync: boolean }[] }).__ewaPipes ?? [])
+      .filter((r) => mark === undefined || r.t0 <= mark.startTime)
+      .map((r) => `${Math.round(r.t0)}+${Math.round(r.dt)}${r.sync ? ' SYNC' : ''} ${r.label}`);
+    const long = (window as unknown as { __ewaLong?: string[] }).__ewaLong ?? [];
+    return { mark: mark === undefined ? null : mark.startTime, res, marks, compile, pipes, long };
   });
   expect(m.mark, 'performance.mark(ewa:first-frame) missing').not.toBeNull();
   const mark = m.mark!;
@@ -85,6 +134,9 @@ test('first frame on mirevale at 50 Mbit/s, cold cache: phase byte budgets, hero
   const heroBefore = m.res.filter((r) => before(r) && r.name.includes('.hero_')).map((r) => r.name);
   const summary = `mark ${Math.round(mark)} ms; before it: field materials ${(field / MB).toFixed(2)} MB, atlases+singles+GLB ${(sprites / MB).toFixed(2)} MB, ${m.res.filter(before).length} resources; ${held.length} hero / audio requests held until the mark`;
   console.log(`first-frame: ${summary}`);
+  const lastEnd = (f: (r: Res) => boolean): number => Math.round(Math.max(0, ...m.res.filter((r) => before(r) && f(r)).map((r) => r.end)));
+  console.log(`first-frame marks: ${m.marks.join(' · ')}; compile: ${m.compile.join(' · ')}; fetched by: field ${lastEnd((r) => r.name.includes('.field_'))}, atlases ${lastEnd((r) => r.name.startsWith('/creatures/'))}, models ${lastEnd((r) => r.name.startsWith('/models/') || r.name.includes('-models/'))}`);
+  if (PIPES) console.log(`first-frame long tasks: ${m.long.join(' ')}\nfirst-frame pipelines (${m.pipes.length}):\n${m.pipes.join('\n')}`);
   test.info().annotations.push({ type: 'first-frame', description: summary });
 
   expect(field, 'field materials before the first frame').toBeLessThanOrEqual(6 * MB);

@@ -1,0 +1,517 @@
+{
+  "set": "M3",
+  "zone": "eclipse_shrine",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "eclipse_shrine",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811730,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811730,
+    "shot": "battle",
+    "zone": "eclipse_shrine",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": 30.64897290123816,
+    "z": -17.359576617080414,
+    "snapped": false,
+    "raw": [
+      30.64897290123816,
+      -17.359576617080414
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the zaptus spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "zaptus spawn",
+      "x": 32.035723391801234,
+      "z": -19.43970235292502
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "zaptus",
+      "level": 45,
+      "slotIndex": 0,
+      "x": 32.035723391801234,
+      "z": -19.43970235292502
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle-30.65_-17.36-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 93.8,
+        "blackShare": 0,
+        "greyShare": 0.0015,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            25.346,
+            3.368,
+            -6.329
+          ],
+          "focus": [
+            29.072,
+            -1.702,
+            -15.107
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 117,
+          "triangles": 642286,
+          "texturesSize": 527740425,
+          "textures": 138,
+          "geometries": 216,
+          "programs": 134,
+          "renderTargets": 31,
+          "attributes": 882,
+          "attributesSize": 29031068,
+          "materials": 7,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 107,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 235,
+          "stable": true,
+          "programs": 134
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            109,
+            214,
+            281,
+            506
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                654,
+                361,
+                775,
+                423
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                825,
+                73,
+                889,
+                129
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Zaptus L45 106/108"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 700,
+          "timelineMs": 3130,
+          "framesIntro": 74,
+          "framesTurn1": 116,
+          "framesToImpact": 36,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub’s Attack fell!",
+            "Bramblecub used Tackle!",
+            "The wild Zaptus used Psych Wave!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 939
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle-30.65_-17.36-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 93.7,
+        "blackShare": 0,
+        "greyShare": 0.0011,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            25.346,
+            3.368,
+            -6.329
+          ],
+          "focus": [
+            29.072,
+            -1.702,
+            -15.107
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 106,
+          "triangles": 642275,
+          "texturesSize": 451924429,
+          "textures": 126,
+          "geometries": 216,
+          "programs": 122,
+          "renderTargets": 21,
+          "attributes": 882,
+          "attributesSize": 29031068,
+          "materials": 7,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 96,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 232,
+          "stable": true,
+          "programs": 122
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            106,
+            215,
+            279,
+            508
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                657,
+                352,
+                773,
+                424
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                822,
+                75,
+                887,
+                130
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Zaptus L45 106/108"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 750,
+          "timelineMs": 3080,
+          "framesIntro": 74,
+          "framesTurn1": 113,
+          "framesToImpact": 36,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub’s Attack fell!",
+            "Bramblecub used Tackle!",
+            "The wild Zaptus used Psych Wave!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 1201
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle-30.65_-17.36-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 2.6,
+        "blackShare": 0.9899,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9899,
+          "full": 0.0101,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.1823,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.3831
+          },
+          {
+            "side": 1,
+            "full": 0.1816
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            25.346,
+            3.368,
+            -6.329
+          ],
+          "focus": [
+            29.072,
+            -1.702,
+            -15.107
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 117,
+          "triangles": 642286,
+          "texturesSize": 527740433,
+          "textures": 140,
+          "geometries": 216,
+          "programs": 134,
+          "renderTargets": 31,
+          "attributes": 882,
+          "attributesSize": 29031068,
+          "materials": 7,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 107,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 235,
+          "stable": true,
+          "programs": 134
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            108,
+            213,
+            280,
+            505
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                653,
+                360,
+                774,
+                422
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                824,
+                72,
+                888,
+                128
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Zaptus L45 106/108"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 700,
+          "timelineMs": 3130,
+          "framesIntro": 74,
+          "framesTurn1": 116,
+          "framesToImpact": 36,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub’s Attack fell!",
+            "Bramblecub used Tackle!",
+            "The wild Zaptus used Psych Wave!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 1466
+      }
+    }
+  ]
+}

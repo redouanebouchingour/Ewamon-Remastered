@@ -439,6 +439,45 @@ describe('puzzle switches', () => {
     expect(ofType(out, 'progressionDelta')).toEqual([]);
     await j.room.leave(true);
   }, 120_000);
+
+  it('a warp tile behind a wall is refused (notReachable) within range; from its own cell it teleports', async () => {
+    const tiles = interiorSwitches('vesperveil');
+    const tile = tiles.find((x) => x.id === 'vesperveil.gym.tile_3')!;
+    const h = getHeightfield('vesperveil');
+    // the nearest walkable point within 2.6 m whose straight line to the tile crosses a wall (the foyer, north of it)
+    const lineWalkable = (x: number, z: number): boolean => {
+      for (let k = 1; k <= 40; k++) if (!isWalkable(h, x + ((tile.x - x) * k) / 40, z + ((tile.z - z) * k) / 40)) return false;
+      return true;
+    };
+    let foyer: { x: number; z: number } | null = null;
+    for (let dx = -2.6; dx <= 2.6; dx += 0.1) {
+      for (let dz = -2.6; dz <= 2.6; dz += 0.1) {
+        const x = tile.x + dx;
+        const z = tile.z + dz;
+        const d = Math.hypot(dx, dz);
+        if (d > 2.6 || !isWalkable(h, x, z) || lineWalkable(x, z)) continue;
+        if (foyer === null || d < Math.hypot(foyer.x - tile.x, foyer.z - tile.z)) foyer = { x, z };
+      }
+    }
+    expect(foyer).not.toBeNull();
+    const acc = await register(s);
+    await grantAllBadges(acc);
+    await grantFlags(acc, tile.requires);
+    let j = await inZone(acc, 'vesperveil', foyer!.x, foyer!.z);
+    const at0 = { x: me(j, acc).x, z: me(j, acc).z };
+    expect(Math.hypot(at0.x - tile.x, at0.z - tile.z)).toBeLessThan(3);
+    let out = await interact(j, 'switch', tile.id);
+    expect(ofType(out, 'error')).toEqual([{ type: 'error', code: 'notAllowed', detail: 'notReachable' }]);
+    expect(Math.hypot(me(j, acc).x - at0.x, me(j, acc).z - at0.z)).toBeLessThan(0.01);
+    expect(await flagsOf(acc)).not.toContain(tile.sets);
+
+    const near = (to: { x: number; z: number }) => Math.hypot(me(j, acc).x - to.x, me(j, acc).z - to.z) < 0.8;
+    j = await rejoin(j, acc, 'vesperveil', tile.x, tile.z);
+    out = await interact(j, 'switch', tile.id, () => near(tile.warpTo!));
+    expect(ofType(out, 'error')).toEqual([]);
+    expect(near(tile.warpTo!)).toBe(true);
+    await j.room.leave(true);
+  }, 120_000);
 });
 
 describe("Solenne's league hall", () => {

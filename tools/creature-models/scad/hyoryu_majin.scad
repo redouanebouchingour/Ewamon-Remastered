@@ -9,35 +9,37 @@
 // mirror about x = 0, the coil runs front to back along Y and the tail rises behind it into the blade.
 include <lib.scad>
 
-body = [0.22, 0.43, 0.6];
-bodyDark = [0.16, 0.15, 0.35];
-belly = [0.55, 0.8, 0.88, NOGLOW];
+// polish 2026-12-10: the palette raised to the art's brighter teal, blue and crimson
+body = [0.3, 0.58, 0.74];
+bodyDark = [0.2, 0.22, 0.46];
+belly = [0.66, 0.88, 0.95, NOGLOW];
 navy = [0.06, 0.05, 0.21];
-wingA = [0.17, 0.28, 0.48];
-wingB = [0.45, 0.57, 0.73];
-wingC = [0.62, 0.11, 0.24, NOGLOW];
-vein = [0.8, 0.24, 0.37, NOGLOW];
-wingArm = [0.22, 0.07, 0.22];
+wingA = [0.24, 0.4, 0.68];
+wingB = [0.56, 0.7, 0.9, NOGLOW];
+wingC = [0.8, 0.14, 0.28, NOGLOW];
+vein = [0.95, 0.3, 0.42, NOGLOW];
+wingArm = [0.36, 0.12, 0.32];
 mane = [0.78, 0.76, 0.95, NOGLOW];
-maneShade = [0.5, 0.42, 0.72];
-shardA = [0.7, 0.16, 0.3, NOGLOW];
-shardB = [0.86, 0.4, 0.52, NOGLOW];
-blade = [0.73, 0.84, 0.92, NOGLOW];
-hornA = [0.46, 0.31, 0.51];
-hornB = [0.36, 0.07, 0.22];
-finC = [0.46, 0.31, 0.51];
+maneShade = [0.62, 0.55, 0.86, NOGLOW];
+shardA = [0.88, 0.2, 0.34, NOGLOW];
+shardB = [0.95, 0.45, 0.58, NOGLOW];
+blade = [0.82, 0.92, 1, NOGLOW];
+hornA = [0.56, 0.4, 0.66];
+hornB = [0.5, 0.1, 0.28];
+finC = [0.56, 0.4, 0.66];
 claw = navy;
 eyeC = [1, 0.18, 0.12, GLOW];
 mouth = [0.5, 0.06, 0.15];
 fang = [0.9, 0.92, 0.98, NOGLOW];
 
 // ---- Spine, scad [x, y, z]: neck and chest straight down the front (0..5), down and back along the ground (6..8),
-// up the back of the big loop and over its top (9..13, leaning a little out to +X), down past the chest on the -X
-// side (14..16), the tail back along that flank (17..19), in behind the loop and up to the blade (20..22).
+// up the back of the big loop and over its top (9..13, leaning out to +X so the loop shows wide at 3/4), down past
+// the chest on the -X side (14..16), the tail back along that flank (17..18), then out to -X and up to the blade
+// (19..22), which stands clear of the body on the -X side where the art draws it (left of the head, under the wing).
 SP = [[0, -3.4, 28.0], [0, -2.4, 25.0], [0, -2.6, 21.5], [0, -3.4, 18.0], [0, -3.0, 13.0], [0, -1.4, 8.5],
-      [0.3, 1.0, 4.8], [0.6, 4.4, 2.8], [1.1, 8.8, 2.7], [2.0, 12.8, 4.2], [3.0, 15.4, 7.8], [3.2, 14.4, 11.4],
-      [2.4, 10.6, 12.5], [0.6, 6.6, 11.3], [-1.9, 3.8, 8.4], [-4.6, 2.8, 4.6], [-5.8, 4.2, 1.8], [-6.6, 8.4, 1.6],
-      [-6.2, 12.8, 1.5], [-4.4, 17.0, 1.45], [-1.6, 19.8, 1.6], [0.6, 21.4, 2.6], [1.4, 22.0, 4.6]];
+      [0.5, 1.0, 4.8], [1.4, 4.4, 2.8], [2.9, 8.6, 2.7], [4.9, 12.4, 4.3], [6.6, 14.8, 8.0], [6.9, 13.6, 11.6],
+      [5.0, 10.0, 12.6], [1.8, 6.4, 11.3], [-1.9, 3.8, 8.4], [-4.6, 2.8, 4.6], [-6.2, 4.0, 1.8], [-7.6, 7.4, 1.6],
+      [-8.8, 10.6, 1.6], [-10.6, 11.6, 2.0], [-12.6, 10.2, 3.4], [-13.8, 8.0, 5.4], [-14.2, 6.4, 7.8]];
 SR = [2.1, 2.4, 3.2, 3.7, 3.7, 3.5, 3.1, 2.75, 2.65, 2.45, 2.2, 1.9, 1.7, 1.65, 1.6, 1.7, 1.75, 1.6, 1.5, 1.4, 1.25, 1.1, 1.0];
 N = len(SP);
 // the back of each link: across the travel, in the plane the coil bends in (up on the ground, +Y on the neck)
@@ -50,8 +52,8 @@ chain([for (i = [0 : 6]) SP[i] - bk(i) * 0.46 * SR[i]], [for (i = [0 : 6]) SR[i]
 // dark dorsal stripe down the back, all the way to the tail
 chain([for (i = [0 : N - 1]) SP[i] + bk(i) * 0.62 * SR[i]], [for (r = SR) r * 0.5], bodyDark, $fn = 10);
 
-// ---- Crescent blade at the tail tip, bulging back, the hollow facing the loop, its plane turned 35 degrees off Y so
-// it shows from the front three-quarter as well as from the side.
+// ---- Crescent blade at the tail tip, rising out of the tail on the -X side, its plane across X so it shows flat
+// from the front three-quarter and from behind: the convex edge bulges out to -X, the hollow faces the body.
 bladePts = [[-15.2, 6.6], [-17.5, 8.1], [-19.6, 10.5], [-20.7, 13.5], [-20.7, 16.5], [-19.6, 19], [-17.5, 20.9],
             [-18.3, 18.2], [-18.8, 15.5], [-18.5, 13], [-17.3, 11], [-15.6, 9.7], [-14.4, 9.0]];
 // a crescent is concave, so it is two stacked extrusions (a thick core inside a thinner rim), not a hulled slab
@@ -61,22 +63,24 @@ module crescent(pts, t, c) {
     linear_extrude(height = t, center = true) offset(r = -0.15) polygon(pts);
   }
 }
-// sheet [x, z] of the drawn blade -> [-(x + 15.2), z] at the tail tip (the drawing's left becomes the back)
-module atBlade() translate([1.4, 22.0, -1.4]) rotate([0, 0, -35]) children();
+// sheet [x, z] of the drawn blade -> [-(x + 15.2), z] at the tail tip (the drawing's left becomes -X, outwards)
+module atBlade() translate([-14.2, 6.4, 1.0]) rotate([0, 0, 90]) children();
 function bl(pts) = [for (p = pts) [-(p[0] + 15.2), p[1]]];
 atBlade() crescent(bl(bladePts), 1.8, blade);
 atBlade() crescent(bl([[-19.8, 10.6], [-20.3, 13.5], [-19.9, 16.6], [-19.0, 15.8], [-18.9, 13], [-18.3, 11.2], [-17.0, 9.6], [-15.6, 8.2]]), 2.1, shardA);
 module crystal(p, d, r, c) {
   color(c) translate(p) rotate(_dir_rot(d)) scale([1, 0.45, 1]) cylinder(h = norm(d), r1 = r, r2 = 0.04, $fn = 6);
 }
-// the barb: a short crystal off the tail just before the blade, pointing forward and up
-crystal([0.7, 20.9, 3.2], [0, -1.0, 4.6], 0.75, blade);
+// the barb: a short crystal off the tail just before the blade, pointing back and down as the art draws it
+crystal([-13.6, 8.6, 4.8], [-0.4, 1.6, -2.2], 0.6, blade);
 
 // ---- Crystal shards along the top of the big loop (two staggered rows), and down the back.
 // [y, z, dy, dz, r]: along the loop top, leaning back and out of the loop.
 LS = [[5.0, 11.9, -0.5, 2.2, 0.7], [7.0, 12.7, 0.2, 3.6, 0.9], [9.0, 13.0, 0.9, 3.8, 1.0], [11.0, 13.1, 1.0, 4.2, 1.1],
       [12.8, 12.7, 1.6, 4.2, 1.1], [14.5, 12.1, 2.3, 3.2, 1.0], [15.8, 11.0, 2.5, 1.7, 0.9], [16.3, 9.5, 2.1, 0.5, 0.7]];
-for (k = [0 : len(LS) - 1]) let(s = LS[k], x = min(3.2, 0.6 + max(0, s[0] - 6.6) * 0.4)) {
+// the loop's x at depth y (it leans out to +X towards its back)
+function loopX(y) = y < 6.4 ? 1.8 - (6.4 - y) * 0.5 : y < 10 ? 1.8 + (y - 6.4) * 0.9 : min(6.9, 5.0 + (y - 10) * 0.55);
+for (k = [0 : len(LS) - 1]) let(s = LS[k], x = loopX(s[0])) {
   crystal([x + 0.5, s[0], s[1]], [0.5, s[2] * 1.2, s[3] * 1.2], s[4] * 1.6, k % 2 == 0 ? shardA : shardB);
   crystal([x - 0.6, s[0] + 0.8, s[1] - 0.2], [-0.7, s[2] * 0.8, s[3] * 0.75], s[4] * 1.2, k % 2 == 0 ? shardB : shardA);
 }
@@ -134,7 +138,8 @@ module wing() {
              [19, 29.2, 2.2], [12, 26.5, 1.8]])
     let(p = WL([ic[0], ic[1]])) color(wingC) translate(p + [0, 0.6, 0.3]) mirror([0, 0, 1]) cylinder(h = ic[2] * 1.3, r1 = 0.55, r2 = 0.04, $fn = 6);
 }
-mirror_x() translate(WR) rotate([0, 0, 25]) wing();
+// tipped back 15 degrees so the feather faces look up into the light
+mirror_x() translate(WR) rotate([0, 0, 25]) rotate([-15, 0, 0]) wing();
 
 // ---- Mane: thick soft locks swept back from the head over the neck, mirrored in two layers each side.
 // [sheet x -> y - 1.4, z, radius]

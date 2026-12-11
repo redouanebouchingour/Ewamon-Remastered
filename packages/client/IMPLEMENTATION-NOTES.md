@@ -3062,6 +3062,31 @@ the second isolated client (the component over the landing page: the foe and own
 - The trio ship as stills (no flipbooks) and without 3D models: a species with no model falls back to the 2D
   billboard. The three retired models are gone from `public/creature-models`.
 
+## M3 audit harness: fallbacks, recorded state (2026-12-10)
+
+SPEC §50.6.1 as amended 2026-12-10 (CHANGELOG "the M3 render audit's fix list").
+- `anchors.ts` gym-dusk fallback (M3-all-5): the set-piece's keep-clear extent + `GYM_FALLBACK_M` 6 m (was
+  `max(hw, hd) + 8`), trying +z, -z, +x, -x in turn, stepping out 2 m while unwalkable, and preferring a point on
+  level ground (`levelGround`: every sample 2.5 m round within 0.8 m of the feet) whose camera line is clear
+  (`cameraLineClear`: ground within 14 m behind the player stays under the feet + 1.2 m plus the 52° climb). After the
+  zone sculpts, galvan_span's +z point sat on the gorge wall under the span, walkable but 6 m below the rim, and the
+  first re-shoot lost the player there; it is now (22, -3), looking west along the span. `harness-anchors.test.ts`
+  checks all 12 fallbacks.
+- lamps-night fallback (M2-lamps-night-3 / R-all-8): the centre of the densest light cluster (`LAMP_CLUSTER_M` 9 m),
+  not the light nearest the spawn. Routes still hold one road lamp per 9 m; the check says so.
+- `stage.lampsInFrame` and a sidecar check when the night row's full variant frames fewer than 3 housings.
+- `?harvest=` / `harness:shots --harvest intact|thinning|harvested` pins the harvest state (R-all-7), written to
+  `<zone>@<state>/`; every sidecar records `harvest`.
+- `index.json` `attributesRevisit` (M2-link-east-7): attributes at the first non-battle row, and again from the same
+  spot after the last row.
+- `measure.ts` passes the frame-time sigma to `computePassMs`, so a pass slower when switched off is unresolved, not 0.
+- The battle row waits (wall time, up to 15 s, ticking frames) until both battlers draw a card or a body
+  (`HarnessWorld.waitBattlersDrawn`, sidecar `battle.drawnMs`): the harness runs frames faster than real time, so a
+  battler still loading would be missing from the capture. Open: in the cinderhold, stormrook, forgewall, solenne and
+  siege_route battle rows the far battler is still not drawn (far `maskCoverage` 0 to 0.07) although `drawnMs` is 0
+  (both bound before the turn) and the same species draw in other zones (Flampling in ash_route, Ampmite in
+  galvan_route); cinderhold's ground there is flat, so it is not the terrain pad. Not diagnosed (M3 audit N-1).
+
 ## 2026-12-10 The Dreamrift
 
 Brief `.design/dreamrift.md` §2 / §5; wire contract protocol `dreamrift.ts`. The client side:
@@ -3162,3 +3187,13 @@ message's zod parse) plus the frame itself.
   `contain-intrinsic-size: auto 164px` (a tile row is 132–176 px), so opening the Dex styles and lays out the tiles on screen instead of all ~190
   (12 ms style + 8 ms layout traced for the first open; a 33 ms frame each open). A tile with focus is `visible`, so the
   outer focus ring is not clipped by the containment.
+
+## Kelvyre's two forms in the UI (2026-12-10)
+
+A species can now carry both a Majin and a Tenjin form (core `bandForms` / `formKinds` / `bandFormOf`). `FormSigil`
+takes a list of kinds and draws one sigil per kind ("Has a Majin and a Tenjin Form"); party, box and Dex use it (the Dex
+grid stacks the second sigil, `.formMarkSecond`). The move-menu toggle (`battle/transform.ts`) offers whichever band is
+open at the battler's hp; `BattleController.bandOf` and the bond cinematic read the `formChange` event's form id, so
+Kelvyre's cut-in shows the form it took (`kelvyre_majin` or `kelvyre_tenjin` portrait). The Dex entry lists both forms
+with "Still one transformation a battle: its HP decides which." Band tutorial, buddy facts and the bondfx preview
+(`?kind=`) handle two kinds. The form sprites are stills (`spriteCatalog.test` `stillForms`).

@@ -156,7 +156,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
 
 export { auditRepo, authRepo, battlePassRepo, creatureRepo, historyRepo, inventoryRepo, marketRepo, playerRepo, progressRepo, socialRepo, streakRepo };
 export type { AuditRepo, AuthRepo, BattlePassRepo, CreatureRepo, HistoryRepo, InventoryRepo, MarketRepo, PlayerRepo, ProgressRepo, SocialRepo, StreakRepo };
-export type { StreakBoardRow, StreakState } from './streaks';
+export type { StreakBoardRow, StreakState, TowerRunState } from './streaks';
 export type { AuditEntry } from './audit';
 export { hashRefreshToken } from './auth';
 export type { EmailTokenRefusal } from './auth';

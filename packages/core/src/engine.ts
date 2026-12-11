@@ -6,7 +6,7 @@
 import { abilityHooks, hooksOfKind, stageLowerImmune, statusImmune } from './abilities';
 import { DEFAULT_VOLATILE, ZERO_STAGES } from './battler';
 import { applyExp, expGain } from './exp';
-import { formBase, formsOf, formTypes } from './forms';
+import { bandForms, formBase, formsOf, formTypes, transformForm } from './forms';
 import { HONOR_DELTAS, clampHonor, tracksHonor } from './honor';
 import { otherSide } from './side';
 import { calcMaxHp, calcStat, clampStage, ratioOf, applyRatio } from './stats';
@@ -383,7 +383,9 @@ export function checkBattleForm(ctx: Ctx, who: Ref): void {
  */
 export function transformAt(ctx: Ctx, who: Ref): void {
   const b = at(ctx, who);
-  const form = speciesOf(ctx, b).battleForm;
+  const sp = speciesOf(ctx, b);
+  // the form the side's band opens at the battler's hp line (kelvyre: Majin below half, Tenjin at or above), else its one form
+  const form = transformForm(ctx.st.sides[who.side], b, sp) ?? bandForms(sp)[0];
   if (form === undefined || b.form !== undefined || !isAlive(b)) return;   // validated; defensive
   ctx.st.sides[who.side].transformed = true;
   enterForm(ctx, who, form);

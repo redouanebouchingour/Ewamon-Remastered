@@ -14,6 +14,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { MAJIN_BAND, TENJIN_BAND } from '@ewa/content';
 import type { BandKind, BattleState } from '@ewa/core';
+import { activeForm, formKinds } from '@ewa/core';
 import { species } from '../data/content';
 import type { InputAction } from './settings';
 
@@ -105,8 +106,9 @@ export function bandsHeld(items: Readonly<Record<string, number>> | undefined): 
   return BAND_KINDS.filter((k) => (items[BAND_ITEM[k]] ?? 0) > 0);
 }
 
-function kindOf(speciesId: string): BandKind | null {
-  return species(speciesId)?.battleForm?.kind ?? null;
+function kindsOf(speciesId: string): readonly BandKind[] {
+  const sp = species(speciesId);
+  return sp === undefined ? [] : formKinds(sp);
 }
 
 /** The form kinds of the creatures on `seat`'s field (singles: the active; doubles: both positions). */
@@ -115,8 +117,8 @@ export function fieldKinds(st: BattleState, seat: 0 | 1): BandKind[] {
   const out: BandKind[] = [];
   for (const i of sd.actives ?? [sd.active]) {
     const b = sd.party[i];
-    const k = b === undefined || b.creature.hp <= 0 ? null : kindOf(b.creature.speciesId);
-    if (k !== null && !out.includes(k)) out.push(k);
+    const ks = b === undefined || b.creature.hp <= 0 ? [] : kindsOf(b.creature.speciesId);
+    for (const k of ks) if (!out.includes(k)) out.push(k);
   }
   return out;
 }
@@ -127,8 +129,9 @@ export function transformedKind(st: BattleState, seat: 0 | 1): BandKind | null {
   if (sd.transformed !== true) return null;
   for (const b of sd.party) {
     if (b.form === undefined) continue;
-    const f = species(b.creature.speciesId)?.battleForm;
-    if (f?.kind !== undefined && f.id === b.form) return f.kind;
+    const sp = species(b.creature.speciesId);
+    const f = sp === undefined ? null : activeForm(sp, b);
+    if (f?.kind !== undefined) return f.kind;
   }
   return null;
 }

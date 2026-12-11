@@ -19,8 +19,8 @@
 //   (strong on the back art), grey vine lines on the flanks.
 // - legs: thick, blue-grey lower legs with pale glowing stripes curling round them, big paws with pale lilac claws.
 // - tail: a big leafy plume (sheet x 8..19.6, z 11..30) curling down, back and up over itself, its tip curling inward;
-//   built along Y behind the rump.
-// - motes: drifting orbs, pale cyan wisps and leaves around it.
+//   built along Y behind the rump, bushy (its leaf plates fan out to both sides of its plane) so the front reads it.
+// - motes: drifting orbs, pale cyan wisps and leaves around it; mirrored pairs in the model (the stance's symmetry).
 // - back: the vein lines over the back, the tail root, the mane from behind.
 include <lib.scad>
 
@@ -164,14 +164,14 @@ module antler() {
   chain([A[2], [8.6, 1.2, 10.0], [9.0, 0.8, 12.4]], [0.65, 0.5, 0.32], wood);
   chain([A[3], [12.8, 1.6, 7.8], [14.0, 1.6, 8.6]], [0.55, 0.42, 0.28], wood);
   chain([A[1], [3.8, 0.8, 8.0], [3.6, 0.6, 9.8]], [0.6, 0.45, 0.3], wood);
-  color(orbBlue) translate([6.2, 0, 12.5]) sphere(0.85, $fn = 10);
-  color(orbCyan) translate([12.9, 1.0, 12.1]) sphere(0.75, $fn = 10);
-  color(orbLilac) translate([4.4, 0.2, 4.0]) sphere(0.9, $fn = 10);
-  color(orbLilac) translate([14.5, 1.6, 9.4]) sphere(0.7, $fn = 10);
-  color(orbCyan) translate([10.4, 0.4, 7.4]) sphere(0.75, $fn = 10);
-  color(orbMint) translate([9.2, 0.6, 13.2]) sphere(0.65, $fn = 10);
-  color(orbCyan) translate([7.4, 0.6, 5.6]) sphere(0.95, $fn = 10);
-  color(orbBlue) translate([3.5, 0.4, 10.6]) sphere(0.6, $fn = 10);
+  color(orbBlue) translate([6.2, 0, 12.5]) sphere(0.85, $fn = 8);
+  color(orbCyan) translate([12.9, 1.0, 12.1]) sphere(0.75, $fn = 8);
+  color(orbLilac) translate([4.4, 0.2, 4.0]) sphere(0.9, $fn = 8);
+  color(orbLilac) translate([14.5, 1.6, 9.4]) sphere(0.7, $fn = 8);
+  color(orbCyan) translate([10.4, 0.4, 7.4]) sphere(0.75, $fn = 8);
+  color(orbMint) translate([9.2, 0.6, 13.2]) sphere(0.65, $fn = 8);
+  color(orbCyan) translate([7.4, 0.6, 5.6]) sphere(0.95, $fn = 8);
+  color(orbBlue) translate([3.5, 0.4, 10.6]) sphere(0.6, $fn = 8);
   lobe([6.8, 1.2, 6.4], [0.2, -0.6, 1], 1.6, 0.7, 0.25, leafC, 10);
   lobe([8.8, 1.1, 10.4], [-0.8, -0.4, 0.6], 1.5, 0.6, 0.25, leafC, 10);
   lobe([11.6, 1.4, 8.8], [0.4, -0.6, 1], 1.4, 0.6, 0.25, leafC, 10);
@@ -212,31 +212,35 @@ translate(HC) rotate([0, 0, HY]) {
 TAIL = [[0.5, 14, 16.5], [1.2, 17, 13], [2, 20.5, 12.5], [2.8, 23, 15.4], [3.5, 23.6, 19.4], [4.1, 22.7, 23.2], [4.5, 20.8, 25.0],
   [4.6, 18.4, 24.2], [4.5, 17.8, 21.2], [4.3, 19.4, 19.6]];
 TAIL_R = [1.8, 2.2, 2.6, 2.9, 3.0, 2.8, 2.4, 1.9, 1.4, 1.0];
-// a slim core under a broad plume of thick leaf plates fanning along the curve, flat in the tail's plane (normal TN)
+// a slim core under a bushy plume of thick leaf plates fanning along the curve: two fans per point, each turned
+// PLUME_TILT out of the tail's plane (normal TN) to either side, so the plume has body seen from the front too
 TN = [1, 0, 0];
 TC = [3, 20.5, 19];
+PLUME_TILT = 42;
 chain(TAIL, [for (r = TAIL_R) r * 0.6], legBlue, $fn = 10);
-for (i = [0 : 8], j = [0 : 4]) {
+for (i = [0 : 8], k = [0 : 1], j = [0 : 3]) {
   p = TAIL[i];
   tg0 = TAIL[i + 1] - TAIL[max(i - 1, 0)];
   tg = tg0 / norm(tg0);
   o0 = (p - TC) - ((p - TC) * tg) * tg;
   o1 = o0 - (o0 * TN) * TN;
   o = o1 / norm(o1);
-  phi = [-55, -22, 10, 40, 70][j];
-  shingle(p + TN * (j % 2 == 0 ? -0.45 : 0.45), TN, tg * cos(phi) + o * sin(phi), 3.4 + TAIL_R[i] * 0.9, 0.9 + TAIL_R[i] * 0.35, 0.85,
-    (i + j) % 4 == 0 ? moss : ((i + j) % 4 == 1 ? paleBlue : ((i + j) % 4 == 2 ? legBlue : mossPale)), 6);
+  th = (k == 0 ? -1 : 1) * PLUME_TILT;
+  ot = o * cos(th) + TN * sin(th);
+  nt = TN * cos(th) - o * sin(th);
+  phi = [-50, -14, 22, 58][j];
+  shingle(p, nt, tg * cos(phi) + ot * sin(phi), 3.6 + TAIL_R[i] * 0.9, 0.95 + TAIL_R[i] * 0.35, 0.8,
+    (i + j + k) % 4 == 0 ? moss : ((i + j + k) % 4 == 1 ? paleBlue : ((i + j + k) % 4 == 2 ? legBlue : mossPale)), 6, 6);
 }
 lobe(TAIL[2] + [0, -1, -1.8], [0.4, -0.5, -1], 1.6, 0.7, 0.25, leafC, 10);
 lobe(TAIL[5] + [0, -1, 2], [-0.3, -0.5, 1], 1.6, 0.7, 0.25, leafC, 10);
 
-// ---- motes: drifting orbs, pale wisps and leaves (their own joint in the rig)
-color(orbLilac) translate([10.4, -2, 29.5]) sphere(1.0, $fn = 10);
-color(orbBlue) translate([6.9, -2, 34.3]) sphere(0.75, $fn = 10);
-color(orbBlue) translate([-13.3, -14, 22]) sphere(0.6, $fn = 10);
-color(wispC) translate([-14.2, -12, 14]) scale([0.9, 0.7, 1.6]) sphere(1, $fn = 10);
-color(wispC) translate([-10, -15, 12.5]) scale([0.7, 0.6, 1.2]) sphere(1, $fn = 10);
-color(wispC) translate([16.2, 4, 9.5]) scale([0.7, 0.6, 1.3]) sphere(1, $fn = 10);
-lobe([-12.7, -10, 9.4], [0.5, 0, 1], 1.6, 0.8, 0.3, leafC, 10);
-lobe([15, 2, 8.2], [0.6, 0, 1], 1.6, 0.7, 0.3, leafBrown, 10);
-lobe([16.4, -4, 2.2], [1, 0, 0.4], 1.6, 0.8, 0.3, leafC, 10);
+// ---- motes: drifting orbs, pale wisps and leaves (their own joint in the rig), mirrored pairs round it
+mirror_x() {
+  color(orbLilac) translate([10.4, -2, 29.5]) sphere(1.0, $fn = 10);
+  color(orbBlue) translate([13.3, -14, 22]) sphere(0.6, $fn = 8);
+  color(wispC) translate([14.2, -12, 14]) scale([0.9, 0.7, 1.6]) sphere(1, $fn = 8);
+  color(wispC) translate([15.8, 4, 9.5]) scale([0.7, 0.6, 1.3]) sphere(1, $fn = 8);
+  lobe([12.7, -10, 9.4], [-0.5, 0, 1], 1.6, 0.8, 0.3, leafC, 8);
+  lobe([15, 2, 8.2], [0.6, 0, 1], 1.6, 0.7, 0.3, leafBrown, 8);
+}

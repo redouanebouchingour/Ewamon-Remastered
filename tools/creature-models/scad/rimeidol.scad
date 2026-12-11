@@ -45,6 +45,7 @@ function SP(sz, x0, x1) = [for (i = [0 : len(sz) - 1]) S(sz[i][0], sz[i][1], x0 
 // dangling tip). rigs/rimeidol.mjs repeats this maths.
 SIDE = [1, 0, 0];
 FRONT = [0, -1, 0];
+TILT = [0.75, 0, 0.66];   // the side bands' faces turned out and up, so they shingle over the mass from every side
 RK = 3;   // hull steps per control segment
 function _cr(P, s) = let(n = len(P), i = min(floor(s), n - 2), t = s - i,
   p0 = P[max(i - 1, 0)], p1 = P[i], p2 = P[i + 1], p3 = P[min(i + 2, n - 1)])
@@ -116,26 +117,27 @@ mirror_x() {
 }
 
 // ---- Streamers off the hood, flowing back (rows of [sheet x, z]; rigs/rimeidol.mjs copies them). A and the drape
-// band D1 run down the middle; every other band is a mirrored pair fanned out to its side.
+// band D1 run down the middle; every other band is a mirrored pair fanned out to its side (polish 2026-12-10:
+// fanned wider, so from the front the layers stand out past the hood on both sides).
 RA = SP([[-4, 31.5], [-1.5, 35.8], [2.5, 37.4], [6.5, 36.3], [10.5, 37], [13.5, 38.6], [16.8, 36.6], [19.8, 34]], 0, 0);
 WA = [1.8, 2.3, 2.5, 2.6, 2.4, 2.1, 1.7, 0.3];
-RC = SP([[-2.5, 33], [2, 34.6], [6.5, 34], [10.5, 34.8], [14.5, 33.4]], 2, 5);
+RC = SP([[-2.5, 33], [2, 34.6], [6.5, 34], [10.5, 34.8], [14.5, 33.4]], 3, 8);
 WC = [1.5, 1.9, 1.9, 1.6, 0.3];
-RB = SP([[-1.5, 28.8], [3, 29.4], [7, 29.7], [11, 30.1], [15, 29.5], [18.3, 27.2], [19.2, 23], [18.3, 18.6], [16.8, 16]], 4, 9.5);
+RB = SP([[-1.5, 28.8], [3, 29.4], [7, 29.7], [11, 30.1], [15, 29.5], [18.3, 27.2], [19.2, 23], [18.3, 18.6], [16.8, 16]], 5, 12.5);
 WB = [2, 2.5, 2.6, 2.6, 2.4, 2.1, 1.8, 1.3, 0.3];
 RD1 = SP([[-3.5, 26], [1.5, 25], [6.5, 23.4], [10.5, 23.2], [14.5, 21.4], [17, 20.2]], 0, 0);
 WD1 = [3, 3.4, 3.4, 3, 2.2, 0.3];
-RD2 = SP([[-2.5, 20.5], [3, 19.6], [8, 18], [12.5, 17], [16.6, 17.6]], 5, 11);
+RD2 = SP([[-2.5, 20.5], [3, 19.6], [8, 18], [12.5, 17], [16.6, 17.6]], 6.5, 14);
 WD2 = [3, 3.4, 3.2, 2.4, 0.3];
-RL1 = SP([[0, 13.8], [5, 12.6], [10, 11.8], [14.6, 10.8], [17.6, 12.8]], 5, 10.5);
+RL1 = SP([[0, 13.8], [5, 12.6], [10, 11.8], [14.6, 10.8], [17.6, 12.8]], 6.5, 13);
 WL1 = [3, 3.2, 2.8, 1.9, 0.3];
-RL2 = SP([[-1.5, 8.6], [3, 7.4], [8, 6.6], [11.6, 5], [13.2, 2.6]], 3.6, 8);
+RL2 = SP([[-1.5, 8.6], [3, 7.4], [8, 6.6], [11.6, 5], [13.2, 2.6]], 4.6, 11);
 WL2 = [2.8, 2.9, 2.5, 1.6, 0.3];
-RM1 = SP([[-1, 23.4], [4, 22.2], [9, 21], [12.6, 19.8], [14.6, 17.4]], 2.6, 6.5);
+RM1 = SP([[-1, 23.4], [4, 22.2], [9, 21], [12.6, 19.8], [14.6, 17.4]], 4, 10);
 WM1 = [2.6, 3, 2.8, 1.9, 0.3];
-RM2 = SP([[0, 17], [5, 16], [10, 14.8], [13.4, 13.2], [15, 11.2]], 2.6, 7.5);
+RM2 = SP([[0, 17], [5, 16], [10, 14.8], [13.4, 13.2], [15, 11.2]], 4.4, 11.5);
 WM2 = [2.6, 3, 2.6, 1.6, 0.3];
-RM3 = SP([[0.5, 11], [5, 9.8], [9.5, 8.8], [12.6, 7.6]], 1.8, 5);
+RM3 = SP([[0.5, 11], [5, 9.8], [9.5, 8.8], [12.6, 7.6]], 3.2, 8.5);
 WM3 = [2.4, 2.6, 2, 0.3];
 // The dangling tips at the front of the hem: the middle one and a shorter pair either side.
 RF = [[0, -5.2, 6.4], [0, -6.6, 3], [0, -7.2, 0.3]];
@@ -143,18 +145,24 @@ RG = [[3.4, -4.4, 7], [3.9, -5.6, 4.2], [4.3, -6, 2.2]];
 WG = [2, 1.7, 0.3];
 WF = [2.6, 2.2, 0.4];
 
-ribbon(RA, WA, SIDE, 0.8, robeLt);
-ribbon(RD1, WD1, SIDE, 0.9, robeLt);
+// Polish 2026-12-10: the bands have body (half-thickness 1.3 to 2.6), so from the front and above they read as thick
+// layered frost, not edge-on fins; under them a dense frost mass fills the space behind the hood (MASS below).
+ribbon(RA, WA, SIDE, 2.6, robeLt);
+ribbon(RD1, WD1, SIDE, 2.0, robeLt);
 mirror_x() {
-  ribbon(RC, WC, SIDE, 0.6, wispW);
-  ribbon(RB, WB, SIDE, 0.8, robe);
-  ribbon(RD2, WD2, SIDE, 0.8, robeHi);
-  ribbon(RL1, WL1, SIDE, 0.8, robeHi);
-  ribbon(RL2, WL2, SIDE, 0.8, wispW);
-  ribbon(RM1, WM1, SIDE, 0.8, robe);
-  ribbon(RM2, WM2, SIDE, 0.8, robeLt);
-  ribbon(RM3, WM3, SIDE, 0.8, robe);
+  ribbon(RC, WC, TILT, 1.6, wispW);
+  ribbon(RB, WB, TILT, 1.3, robe);
+  ribbon(RD2, WD2, TILT, 1.8, robeHi);
+  ribbon(RL1, WL1, TILT, 1.8, robeHi);
+  ribbon(RL2, WL2, TILT, 1.8, wispW);
+  ribbon(RM1, WM1, TILT, 1.8, robe);
+  ribbon(RM2, WM2, TILT, 1.8, robeLt);
+  ribbon(RM3, WM3, TILT, 1.8, robe);
 }
+// ---- The frost mass: a soft dense body behind the hood that the bands drape over (rigs/rimeidol.mjs copies it).
+MASS = [[[7.6, 5.2, 6.4], [0, -1, 21]], [[7.6, 6, 6.6], [0, 4, 17]], [[6.4, 5.4, 5.6], [0, 8.6, 12]],
+        [[6.6, 5, 4.4], [0, 2.4, 8]]];
+blob(MASS, robe);
 ribbon(RF, WF, FRONT, 0.8, robeLt);
 mirror_x() ribbon(RG, WG, FRONT, 0.7, robe);
 

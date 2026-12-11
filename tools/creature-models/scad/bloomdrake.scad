@@ -20,7 +20,7 @@
 //             face-on from the back, so it faces along Y on the tail end and has a face on both sides
 //   back      the column of brown plates up the neck, the pods' brown scales with glowing spots, the flower at left
 // The art is side-on. Game stance: the chest and head face -Y, the body runs straight back along +Y at its drawn
-// length (the art's horizontal is the body's Y), the leg pairs stand either side, the flower stem rises off the end. S(sx, sz, y) turns an art point (sheet x, sheet z, chosen depth y) into scad.
+// length and a third (the art's horizontal is the body's Y), the leg pairs stand either side, the flower stem rises off the end. S(sx, sz, y) turns an art point (sheet x, sheet z, chosen depth y) into scad.
 include <lib.scad>
 
 skin = [0.45, 0.56, 0.32];
@@ -83,15 +83,16 @@ mirror_x() for (k = [[12.6, 1.9], [15.8, 1.7]]) translate([CH[0] + 3.0, CH[1] + 
   translate([0.85, 0, 0]) ring(k[1] * 0.6);
 }
 
-// ---- Body: pods running straight back along +Y. [x, y, z, heading (deg from +Y towards +X), [half width, half length, half height]]
+// ---- Body: pods running straight back along +Y, a third longer than drawn so the three-quarter camera reads the
+// art's long body. [x, y, z, heading (deg from +Y towards +X), [half width, half length, half height]]
 PODS = [
-  [0, 1.5, 6.1, 0, [4.0, 3.2, 3.4]],
-  [0, 4.5, 5.9, 0, [3.8, 3.0, 3.3]],
-  [0, 7.5, 5.7, 0, [3.7, 3.0, 3.25]],
-  [0, 10.5, 5.5, 0, [3.6, 2.9, 3.15]],
-  [0, 13.4, 5.2, 0, [3.4, 2.8, 3.0]],
-  [0, 16.2, 4.8, 0, [3.0, 2.6, 2.7]],
-  [0, 18.7, 4.2, 0, [2.3, 2.3, 2.2]],
+  [0, 1.5, 6.1, 0, [4.0, 4.1, 3.4]],
+  [0, 5.4, 5.9, 0, [3.8, 3.85, 3.3]],
+  [0, 9.3, 5.7, 0, [3.7, 3.85, 3.25]],
+  [0, 13.2, 5.5, 0, [3.6, 3.7, 3.15]],
+  [0, 17.0, 5.2, 0, [3.4, 3.6, 3.0]],
+  [0, 20.6, 4.8, 0, [3.0, 3.3, 2.7]],
+  [0, 23.9, 4.2, 0, [2.3, 2.95, 2.2]],
 ];
 module podFrame(p) translate([p[0], p[1], p[2]]) rotate([0, 0, -p[3]]) children();
 for (i = [0 : len(PODS) - 1]) {
@@ -113,7 +114,7 @@ for (i = [0 : len(PODS) - 1]) {
 }
 
 // ---- Legs: four pairs of short stubby nubs under the chest and the pods (the segments sit nearly on the ground). [hip x, y, heading, outward offset, ring on the outer side]; the pair stands either side.
-LEGS = [[0, -2.3, 0, 2.6, false], [0, 4.5, 0, 2.6, true], [0, 9.0, 0, 2.6, true], [0, 13.4, 0, 2.4, false]];
+LEGS = [[0, -2.3, 0, 2.6, false], [0, 5.4, 0, 2.6, true], [0, 11.2, 0, 2.6, true], [0, 17.0, 0, 2.4, false]];
 module legPair(l) {
   for (sgn = [1, -1]) {
     n = [cos(l[2]), -sin(l[2])] * sgn;     // outward
@@ -132,10 +133,10 @@ module legPair(l) {
 for (l = LEGS) legPair(l);
 
 // ---- Tail stem rising into the flower.
-FC = [0, 25.2, 9.8];   // trailing low behind the tail end, so the three-quarter view shows it under the near wing
-chain([[0, 18.7, 4.1], [0, 21.2, 5.0], [0, 23.5, 6.6], [0, 24.8, 8.8]], [2.0, 1.5, 1.15, 0.9], skin);
+FC = [0, 33.4, 7.9];   // trailing low behind the tail end, so the three-quarter view shows it under the near wing
+chain([[0, 23.9, 4.1], [0, 27.2, 4.3], [0, 30.4, 5.0], [0, 33.0, 6.6]], [2.0, 1.5, 1.15, 0.9], skin);
 // Flower: a disc facing along Y (forward and a little up, and back), petals and seed disc on both faces.
-translate(FC) rotate([70, 0, 0]) {
+translate(FC) rotate([70, 0, 0]) scale(1.1) {
   for (i = [0 : 7]) rotate([0, 0, 90 + i * 45]) color(petalO) hull() {
     translate([2.0, 0, 0]) scale([1.5, 1.65, 0.5]) sphere(1, $fn = 8);
     translate([5.7, 0, 0]) sphere(0.3, $fn = 6);
@@ -199,16 +200,17 @@ mirror_x() translate(HC + [3.1, -1.0, 3.9]) rotate([0, 0, 27]) rotate([0, -6, 0]
   for (a = ANT) limb([a[0][0], 0, a[0][1]], [a[1][0], 0, a[1][1]], a[2] * 1.3, a[3] * 1.3, antlerC);
 
 // ---- Wings: seven leaf feathers each, fanned in the wing's plane (u out along the span, v up), swept 18 degrees back.
+// The lower feathers climb from the root like the art's, leaving the flower clear under the near wing.
 // [root u, v], [tip u, v], half width, bow, depth offset (towards -Y is the front)
 WR = [2.2, 2.0, 14.6];
 FEATH = [
   [[2.0, 0.6], [23.8, 16.6], 2.4, 0.6, 0.6],
   [[3.5, 1.2], [24.3, 12.9], 2.3, 0.6, 0.3],
-  [[4.0, 0.9], [21.8, 7.4], 2.1, 0.5, 0.0],
-  [[4.0, 0.8], [19.5, 5.0], 1.9, 0.4, -0.3],
-  [[3.6, 0.3], [15.2, 2.6], 1.6, 0.3, -0.6],
-  [[3.2, -0.3], [12.8, 0.6], 1.35, 0.2, -0.85],
-  [[2.8, -0.8], [10.8, -1.6], 1.2, 0.1, -1.05],
+  [[4.0, 0.9], [21.8, 9.6], 2.1, 0.5, 0.0],
+  [[4.0, 0.8], [19.8, 7.6], 1.9, 0.4, -0.3],
+  [[3.6, 0.3], [16.4, 5.8], 1.6, 0.3, -0.6],
+  [[3.2, -0.3], [14.0, 4.6], 1.35, 0.2, -0.85],
+  [[2.8, -0.8], [11.8, 3.2], 1.2, 0.1, -1.05],
 ];
 function fprof(s) = pow(sin(180 * min(1, s * 1.1)), 0.65);
 function fpt(f, s, k) = let(r = f[0], t = f[1], d = t - r, L = norm(d), n = [-d[1], d[0]] / L,

@@ -755,9 +755,8 @@ and taught the Phase A interiors.
   never refuses — mail is optional so a deployment stays possible without a mail provider.
 - **Profile**: `PlayerProfile.emailVerified` (optional on the wire, always sent by this server) from
   `players.email_verified_at`.
-- **Not done**: no periodic purge of used/expired email tokens (persist has `authRepo.purgeEmailTokens`; refresh tokens
-  have no purge job either — one housekeeping job for both is the natural follow-up). A reset does not kick live room
-  sessions; their access tokens lapse within 15 min and the next refresh fails.
+- **Purge** (2026-12-10): `jobs/tokenPurge.ts` runs at boot and hourly; see "Token housekeeping" below. A reset does
+  not kick live room sessions; their access tokens lapse within 15 min and the next refresh fails.
 - **Tests**: `test/rest-auth.test.ts` "Phase C6" (6), `test/mailer.test.ts` (4).
 
 ## Phase D1–D3 — story grants, TMs + tutor, stone and trade evolutions (2026-10-06)
@@ -1577,6 +1576,81 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   The walker's team (Lv 63 to 66 by then) beat all three Lv 60 trio members (580 base stat total) without extra
   training. act1 is unchanged and was not re-run.
 - `breeding.test` grants titanox for the "a legendary is refused at the daycare" case (glacinid before).
+
+## Trainer pairs (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- Content `TRAINER_PAIRS` (`data/trainerPairs.ts`) is a layer beside the ZoneDef, like the foosball club, so no zone
+  layout or heightfield moves. The first pair is the foosball club's team A forwards, Klaas Faak and Mr Mogu Mogu
+  (they already stand side by side and play as team-mates). `validate` refuses a story trainer, a trainer behind
+  `requires`, a trainer in two pairs and more than 6 creatures between them, so a pair is never a gate.
+- `startNpc { kind: 'trainer', partner }` puts both teams on side 1 (the faced trainer's first, synthetic ids
+  `npc:<trainer id>:<i>` each) with `actives: [0, <faced team length>]`, so core's doubles path needs nothing new and
+  both fuzz digest files are untouched. The NPC side shares one bench: a fainted position takes the lowest standing
+  bench creature (core `chooseNpcDoubles`), whichever trainer brought it.
+- `npc.partnerId` marks the pair; `npc.reward` is the sum (each halved on a rematch). A win sets both
+  `trainer:<id>:beaten` flags and sends a `defeatTrainer` quest event for each; a loss sets nothing.
+- ZoneRoom `pairPartnerFor` decides who joins: a first fight only while the mate is unbeaten (and past its `requires`),
+  a rematch only while the mate is beaten and its own `rematchDays` cooldown has passed; otherwise the faced trainer
+  fights alone. With one usable creature the faced trainer fights alone in singles (never a refusal). Trainer sight
+  pairs the same way (a story beat's fight never does).
+- The client shows side 1 by `trainerId` (the faced trainer); drawing the partner beside it is client work.
+  Test: `trainer-pairs.test.ts`.
+
+## Hall warps and switches: pressed from their own side (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- A `warp` or `switch` interact whose target stands inside a hall (`interiorAt`) also needs a clear reach: movement
+  `clearReach` walks the straight line player -> target every 0.25 m with the player's own `standable` (closed gates and
+  cleared obstacles included). The line may end inside the target's own blocked footprint (a tile set in a wall) but
+  never comes back out onto standable ground after a blocked stretch; otherwise `error notAllowed notReachable`.
+- The case that was open: Vesperveil's ghost gym seals its cells with walls, and rune tile_3 (east cell) was 1.9 m from
+  the foyer through the z = 10 wall, inside the 3 m interact range. Zone door warps (`<hall>.in`, outdoors) keep the
+  range check alone. Test: `interiors.test.ts` "a warp tile behind a wall".
+
+## Token housekeeping (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- `jobs/tokenPurge.ts` (started by `boot`, once at boot and then hourly, `unref`'d) deletes email tokens used or
+  expired more than a day ago (`EMAIL_TOKEN_GRACE_MS`) and refresh tokens expired or revoked more than 30 days ago
+  (`REFRESH_TOKEN_GRACE_MS`), through the existing `authRepo.purgeEmailTokens` / `authRepo.purge`. The day of grace
+  keeps a spent reset or verify link answering `used` / `expired` instead of `unknown`. Plain DELETEs: two processes
+  running it at once is harmless. Decision: a timer, not a purge at issue time (issue stays one insert).
+  Test: `token-purge.test.ts`.
+
+## Battle tower runs survive a restart (2026-12-10, HANDOFF item 6, not in the SPEC)
+
+- `TowerSessions` keeps the run in `tower_runs` (persist 0030): `start` resets the streak and opens the row in one
+  transaction (a fresh row of another process answers `running`); each win touches it; every end deletes it.
+- Leaving the room: mid-fight (the fight is forfeited) or by a handover / fast travel the run ends as before; any other
+  leave (a dropped socket past the reconnection window, a closed tab) and a room disposal (restart, shutdown) keep the
+  row. Joining the tower's zone calls `resume`: a row touched within `TOWER_RUN_IDLE_MS` (30 min, decision) with at
+  least one win comes back between fights as `towerState` 'won' (the last cleared fight, reward null), so the client's
+  modal offers Next fight / Retire. An idle row, one with no win yet (a restart during fight 1: nothing to keep) or one
+  of another zone is ended there, without a message. A fight cut by a restart is fought again from the same seed
+  (`<run id>:<wins>`); its result was never written.
+- Test: `postgame.test.ts` "battle tower runs are stored" (4).
+
+## Arena across processes, busy, cup milestones (2026-12-10, HANDOFF item 7, not in the SPEC)
+
+- Busy: presence entries carry two more flags, mirrored into `ewa:presence:<id>` like the rest: `tower` (a battle
+  tower run is held in a zone room, between fights too: `TowerSessions` `onHeld`) and `crossing` (a handover is
+  reserving or waiting for the destination: set in `seatHandover`, cleared when it fails or times out; the
+  destination's fresh presence entry has no flag). `ArenaLobby.availability` answers `busy` for either, so a queued
+  pair is broken up before the arena room exists, not only by the arena start's transaction.
+- Redis: `docker compose up -d redis` (profile `redis`, opt-in) and a `redis` service in CI with
+  `EWA_TEST_REDIS_URL`. `arena-redis.test.ts` runs two "processes" in one test process (own PresenceStore,
+  PresenceMirror, ArenaLobby and RedisPresence connection each): presence lookups, the busy flags, the per-player push
+  topic and the queue (one leader, a busy side told, one match) all cross over. Skipped without the variable. Not
+  covered: two full server processes with the Redis matchmaker driver (`openArenaRoom` / seat reservations are stubbed
+  in that test).
+- Spectating (`game/liveBoard.ts`, `/arena/live`) and ranked seasons (content `seasons.ts`, `jobs/seasonRollover.ts`,
+  `/seasons`) were already built (2026-10-20); HANDOFF item 7 had them as open by mistake.
+- Weekly Cup milestones (`liveops/cup.ts`, data `CUP_MILESTONES` in `liveops/missions.ts`): the legacy liveOps.js
+  milestones, 3 / 7 / 12 cup wins in one cup week = 2 crest orbs / 2 prism orbs / 1 rare candy. Decisions: granted
+  automatically in the win's end transaction (as the old game did; no claim step), in the battle's `rewards.items`, the
+  `inventoryDelta` and a toast; the legacy profile badge ("Cup Scout"), flair and frame have no counterpart and are
+  left out. Counted per ISO week (`cup:<weekKey>` synthetic quest rows, claimed when granted; a cup runs Monday to
+  Monday UTC, the same week), at the time the battle ends; pruned with the daily / weekly rows after 14 days. Not in
+  GET /me yet (the client's mission list reads every synthetic quest with `missions` and would show them as dailies).
+  Test: `cup-milestones.test.ts`.
 
 ## 2026-12-10 The Dreamrift
 

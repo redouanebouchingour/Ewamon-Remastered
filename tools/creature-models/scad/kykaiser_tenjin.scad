@@ -27,6 +27,9 @@ band = [0.1, 0.18, 0.32];
 teal = [0.7, 0.88, 0.92];
 tealDk = [0.52, 0.72, 0.8];
 cream = [0.96, 0.97, 0.93];
+// the mane's own pale cyan (the art's [0.66, 0.84, 0.88] .. [0.76, 0.86, 0.89] locks read lighter than the armour)
+maneC = [0.8, 0.94, 0.97];
+maneDk = [0.74, 0.9, 0.95];
 gold = [0.93, 0.77, 0.4, NOGLOW];
 belly = [0.92, 0.92, 0.89];
 bellyLine = [0.56, 0.59, 0.61];
@@ -90,23 +93,24 @@ module head() {
       chain([[2.75, -1.7, -2.5], [3.4, 1.6, -1.2], [3.1, 4.8, 2.4]], [0.32, 0.32, 0.15], gold);
     }
     // the mane: a pale crest over the skull and the streaming teal and cream locks
-    blob([[[2.9, 2.8, 2.4], [0, 1.0, 3.0]], [[2.3, 3.4, 2.3], [0, 3.6, 4.6]]], teal);
+    blob([[[2.9, 2.8, 2.4], [0, 1.0, 3.0]], [[2.3, 3.4, 2.3], [0, 3.6, 4.6]]], maneC);
     rotate([0, 0, 90]) {
-      tongue(MANE1, teal);
+      tongue(MANE1, maneC);
       tongue(MANE2, cream);
-      tongue(MANE3, teal);
-      tongue(MANE4, tealDk);
+      tongue(MANE3, cream);
+      tongue(MANE4, maneDk);
       tongue(streakOf(MANE1, 0.4), cream, 10);
-      tongue(streakOf(MANE3, 0.4), cream, 10);
+      tongue(streakOf(MANE3, 0.4), maneC, 10);
     }
-    mirror_x() translate([1.9, 0, 0]) rotate([0, 0, 90]) tongue(MANE_SIDE, tealDk);
+    mirror_x() translate([1.9, 0, 0]) rotate([0, 0, 90]) tongue(MANE_SIDE, maneDk);
   }
 }
 head();
 
 // ---------------- Halo ----------------
-// a thin gold ring standing behind the head (the mane streams back through it), a pearl in a gold setting at its top
-HALO = [0, 4.5, 34];
+// a thin gold ring standing behind the head (the mane streams back through it), a pearl in a gold setting at its top;
+// its top level with the trident's centre prong, as the art has it
+HALO = [0, 4.5, 33];
 translate(HALO) {
   color(gold) rotate([90, 0, 0]) rotate_extrude($fn = 40) translate([6.0, 0]) circle(0.28, $fn = 6);
   color(gold) translate([0, 0, 6]) rotate([90, 0, 0]) cylinder(h = 0.6, r = 0.95, center = true, $fn = 12);
@@ -176,12 +180,19 @@ mirror_x() arm(FAR_ARM);
 FAR_FIN = [[-8.4, 13.6], [-9.6, 13.8], [-9.8, 19.5], [-8.3, 17.2]];
 mirror_x() pp(3.4) { plate(FAR_FIN, 0.5, 0.15, gold, grow = 0.3); plate(FAR_FIN, 0.8, 0.15, finC, grow = -0.15); }
 
-// a sword in its picture plane: the blade (gold rim, silver face, a gold vein), the crossguard and the hilt
+// a sword in its picture plane: a forged blade (a thin gold edge round a silver body that swells to a ridge down its
+// middle), a gold vein laid flush on both faces, the crossguard and the hilt
+SW_D = 1.7;     // the blade's thickness at its ridge
+SW_IN = 1.0;    // how far in from the edge it reaches that thickness
 module sword(blade, vein, guard, grip) {
-  plate(blade, 0.7, 0.2, gold, grow = 0.35);
-  plate(blade, 1.0, 0.2, silver, grow = -0.3);
-  color(gold) for (i = [0 : len(vein) - 2]) hull() for (p = [vein[i], vein[i + 1]]) translate([p[0], 0, p[1]]) sphere(0.2, $fn = 6);
-  plate(guard, 1.5, 0.2, gold, grow = 0.2);
+  plate(blade, 0.45, 0.15, gold, grow = 0.35);
+  slab(blade, SW_D, silver, inset = SW_IN, grow = -0.2);
+  intersection() {
+    slab(blade, SW_D + 0.14, gold, inset = SW_IN, grow = -0.15);
+    color(gold) rotate([90, 0, 0]) linear_extrude(height = 4, center = true)
+      for (i = [0 : len(vein) - 2]) hull() for (p = [vein[i], vein[i + 1]]) translate(p) circle(0.24, $fn = 6);
+  }
+  slab(guard, 2.0, gold, inset = 0.5, grow = 0.2);
   color(gold) hull() { translate([grip[0][0], 0, grip[0][1]]) sphere(0.45, $fn = 10); translate([grip[1][0], 0, grip[1][1]]) sphere(0.4, $fn = 10); }
   color(gold) translate([grip[1][0], 0, grip[1][1]]) sphere(0.6, $fn = 10);   // pommel
 }

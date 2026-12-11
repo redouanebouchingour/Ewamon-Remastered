@@ -1,0 +1,526 @@
+{
+  "set": "M3",
+  "zone": "solenne",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "solenne",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811729,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811729,
+    "shot": "battle",
+    "zone": "solenne",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": 34.43195139785085,
+    "z": 20.00803055354922,
+    "snapped": false,
+    "raw": [
+      34.43195139785085,
+      20.00803055354922
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the glimp spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "glimp spawn",
+      "x": 35.818701888413926,
+      "z": 17.927904817704608
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "glimp",
+      "level": 40,
+      "slotIndex": 0,
+      "x": 35.818701888413926,
+      "z": 17.927904817704608
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle-34.43_20.01-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 107,
+        "blackShare": 0,
+        "greyShare": 0.0011,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            22.547,
+            6.263,
+            18.056
+          ],
+          "focus": [
+            34.432,
+            -0.141,
+            20.008
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 133,
+          "triangles": 409041,
+          "texturesSize": 571782071,
+          "textures": 182,
+          "geometries": 460,
+          "programs": 147,
+          "renderTargets": 31,
+          "attributes": 1493,
+          "attributesSize": 107520044,
+          "materials": 20,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 123,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 232,
+          "stable": true,
+          "programs": 147
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            21,
+            185,
+            191,
+            454
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                467,
+                446,
+                604,
+                497
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                855,
+                139,
+                905,
+                181
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "a nurse at the Provision Hospital"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Glimp L40 98/100"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 650,
+          "timelineMs": 3070,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 116,
+          "framesToImpact": 33,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Glimp’s Defense rose!",
+            "Bramblecub used Tackle!",
+            "The wild Glimp used Dazzling Gleam!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 457
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle-34.43_20.01-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 106.4,
+        "blackShare": 0,
+        "greyShare": 0.0014,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            22.547,
+            6.263,
+            18.056
+          ],
+          "focus": [
+            34.432,
+            -0.141,
+            20.008
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 122,
+          "triangles": 410590,
+          "texturesSize": 495966075,
+          "textures": 170,
+          "geometries": 460,
+          "programs": 135,
+          "renderTargets": 21,
+          "attributes": 1493,
+          "attributesSize": 107520044,
+          "materials": 20,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 112,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 229,
+          "stable": true,
+          "programs": 135
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            -3,
+            197,
+            167,
+            467
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                457,
+                449,
+                582,
+                510
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                833,
+                154,
+                883,
+                195
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "a nurse at the Provision Hospital"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Glimp L40 98/100"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 700,
+          "timelineMs": 3020,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 113,
+          "framesToImpact": 33,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Glimp’s Defense rose!",
+            "Bramblecub used Tackle!",
+            "The wild Glimp used Dazzling Gleam!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 716
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle-34.43_20.01-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 3.2,
+        "blackShare": 0.9874,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9874,
+          "full": 0.0126,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.2835,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.3509
+          },
+          {
+            "side": 1,
+            "full": 0.0688
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            22.547,
+            6.263,
+            18.056
+          ],
+          "focus": [
+            34.432,
+            -0.141,
+            20.008
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 133,
+          "triangles": 409041,
+          "texturesSize": 571782079,
+          "textures": 184,
+          "geometries": 460,
+          "programs": 147,
+          "renderTargets": 31,
+          "attributes": 1493,
+          "attributesSize": 107520044,
+          "materials": 20,
+          "shadowLights": 0,
+          "nonShadowLights": 22,
+          "beautyDrawCalls": 123,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 232,
+          "stable": true,
+          "programs": 147
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            10,
+            175,
+            181,
+            445
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                458,
+                437,
+                595,
+                488
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                846,
+                131,
+                896,
+                172
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [
+            "a nurse at the Provision Hospital"
+          ],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Glimp L40 98/100"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 650,
+          "timelineMs": 3070,
+          "framesIntro": 74,
+          "drawnMs": 0,
+          "framesTurn1": 116,
+          "framesToImpact": 33,
+          "afterImpactMs": 150,
+          "log": [
+            "The wild Glimp’s Defense rose!",
+            "Bramblecub used Tackle!",
+            "The wild Glimp used Dazzling Gleam!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 978
+      }
+    }
+  ]
+}

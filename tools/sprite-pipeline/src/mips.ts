@@ -176,6 +176,11 @@ export function buildAlphaMipChain(level0: RgbaImage, levels: number, cell: numb
  * footprint alpha. Binary level-0 alpha makes footprint means take only 5 values, so ties are
  * the rule: they are broken by the 3×3 neighbourhood mean (a texel inside the silhouette wins
  * over one on its rim), then by raster position. Texels with a zero footprint never qualify.
+ *
+ * Island pass (audit M2-sprite-edge-6): an opaque texel with no opaque 8-neighbour (a component under
+ * `MIP_ISLAND_MIN` texels) is an outline texel the downsample left floating outside the silhouette. It is
+ * dropped and its cell's next candidate that touches an opaque texel takes its place, so the per-cell
+ * coverage stays exactly k.
  */
 export function selectBinaryCoverage(level: FloatAlphaImage, cell: number, cellsX: number, cellsY: number, targets: Float32Array): RgbaImage {
   const { width, height, alpha, rgb } = level;
@@ -193,6 +198,7 @@ export function selectBinaryCoverage(level: FloatAlphaImage, cell: number, cells
     }
     return s;
   };
+  const lists: Array<{ cand: Array<{ p: number; a: number; n: number }> }> = [];
   for (let cy = 0; cy < cellsY; cy++) {
     for (let cx = 0; cx < cellsX; cx++) {
       const cand: Array<{ p: number; a: number; n: number }> = [];
@@ -206,9 +212,54 @@ export function selectBinaryCoverage(level: FloatAlphaImage, cell: number, cells
       cand.sort((u, v) => v.a - u.a || v.n - u.n || u.p - v.p);
       const k = Math.min(cand.length, Math.round(targets[cy * cellsX + cx]! * cell * cell));
       for (let i = 0; i < k; i++) out.data[cand[i]!.p * 4 + 3] = 255;
+      lists.push({ cand });
     }
   }
+  dropIslands(out, lists);
   return out;
+}
+
+/** Components smaller than this many opaque texels (8-connected) are dropped from a mip level. */
+export const MIP_ISLAND_MIN = 2;
+
+function opaqueNeighbours(img: RgbaImage, p: number): number {
+  const { width, height, data } = img;
+  const x = p % width; const y = (p - x) / width;
+  let n = 0;
+  for (let dy = -1; dy <= 1; dy++) {
+    const yy = y + dy;
+    if (yy < 0 || yy >= height) continue;
+    for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx;
+      if ((dx === 0 && dy === 0) || xx < 0 || xx >= width) continue;
+      if (data[(yy * width + xx) * 4 + 3] === 255) n++;
+    }
+  }
+  return n;
+}
+
+/**
+ * In place: every opaque texel with no opaque 8-neighbour is cleared, and in its cell the best unselected
+ * candidate that touches an opaque texel is set instead (none left: the cell loses that texel). Repeats
+ * until no island is left, at most a few rounds (a replacement always touches the silhouette).
+ */
+function dropIslands(img: RgbaImage, lists: ReadonlyArray<{ cand: ReadonlyArray<{ p: number }> }>): void {
+  for (let round = 0; round < 4; round++) {
+    let any = false;
+    for (const { cand } of lists) {
+      let lost = 0;
+      for (const { p } of cand) {
+        if (img.data[p * 4 + 3] === 255 && opaqueNeighbours(img, p) < MIP_ISLAND_MIN - 1) { img.data[p * 4 + 3] = 0; lost++; }
+      }
+      if (lost === 0) continue;
+      any = true;
+      for (const { p } of cand) {
+        if (lost === 0) break;
+        if (img.data[p * 4 + 3] !== 255 && opaqueNeighbours(img, p) > 0) { img.data[p * 4 + 3] = 255; lost--; }
+      }
+    }
+    if (!any) return;
+  }
 }
 
 /** Normalises every texel's encoded normal in place; transparent texels become (128,128,255). */

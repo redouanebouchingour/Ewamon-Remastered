@@ -67,14 +67,14 @@ describe('§10.7.1 DioramaCamera constants', () => {
     expect(dof.BOKEH_PX).toBe(POST_PARAMS.dof.bokehPx);
     const d = dof.groundOffPlaneM(dof.PILLAR1_OFFSET_M, 52);
     expect(d).toBeCloseTo(2.90, 2);                         // 12 · cos 76° = 12 · 0.2419
-    // SPEC §10.7.3 states smoothstep(0, 6, 2.90) = 0.518 → 3.1 px; the formula gives 0.475 → 2.85 px at pr 1.
-    expect(dof.circleOfConfusionPx(d)).toBeCloseTo(2.85, 2);
-    // the ≥ 3 px requirement holds from pixel ratio 1.06 up (e.g. 1440p at pr 1.5 → 4.3 px)
-    expect(dof.circleOfConfusionPx(d, 1.06)).toBeGreaterThanOrEqual(dof.PILLAR1_MIN_COC_PX);
-    expect(dof.circleOfConfusionPx(d, 1.5)).toBeCloseTo(4.28, 1);
-    expect(dof.circleOfConfusionPx(4)).toBeCloseTo(4.44, 1);   // 4 m above the plane (SPEC: 4.1)
+    // smoothstep(0, 6, 2.90) = 0.475; × 7 px (R3, audit M2-spawn-noon-10; was 6 → 2.85 px) = 3.33 px at pr 1
+    expect(dof.circleOfConfusionPx(d)).toBeCloseTo(3.33, 2);
+    // the ≥ 3 px requirement holds at pr 1, the reference machine's 1440p
+    expect(dof.circleOfConfusionPx(d)).toBeGreaterThanOrEqual(dof.PILLAR1_MIN_COC_PX);
+    expect(dof.circleOfConfusionPx(d, 1.5)).toBeCloseTo(4.99, 1);
+    expect(dof.circleOfConfusionPx(4)).toBeCloseTo(5.18, 1);   // 4 m above the plane
     expect(dof.circleOfConfusionPx(0)).toBe(0);
-    expect(dof.circleOfConfusionPx(9)).toBe(6);
+    expect(dof.circleOfConfusionPx(9)).toBe(7);
   });
 });
 

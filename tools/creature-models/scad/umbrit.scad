@@ -29,10 +29,13 @@ HEAD_RZ = 0;
 module headFrame() { translate(HEAD_AT) rotate([0, 0, HEAD_RZ]) children(); }
 
 // ---- Hood (head frame: centre at the origin, face towards -Y) ----
+// Its lower edge (2026-12-10) rounds in to a thin cloth rim on the shoulders, a little lower at the back, just over
+// the narrow top of the cloak: no rounded lip, no ring, a waist between the round hood and the flaring cloak.
 module cowl(g = 0) {
   hull() {
     scale([9.3 + g, 8.6 + g, 9.3 + g]) sphere(1, $fn = 40);
-    translate([0.4, 1.2, -7.6]) scale([7.9 + g, 7.6 + g, 2 + g]) sphere(1, $fn = 36);
+    translate([0, 0.8, -6.4]) scale([8.9 + g, 8.4 + g, 1]) cylinder(r = 1, h = 0.2, $fn = 40);
+    translate([0, 1, -9.2]) rotate([-5, 0, 0]) scale([7.7 + g, 7.6 + g, 1]) cylinder(r = 1, h = 0.2, $fn = 40);
   }
 }
 // The face opening: round at the top, pointed at the bottom.
@@ -84,13 +87,17 @@ headFrame() {
 
 // ---- Cloak: a wide bell under the hood that billows back and up at the hem ----
 HC = [0, 3.4, 4.6];      // hem centre
-HR = [10.6, 11.4];       // hem radii
+HR = [12.4, 12.8];       // hem radii
 HT = [12, 0];            // hem tilt: back up (about X), level side to side
+// The bell starts narrow inside the hood and flares out to a wide hem: a smooth turned profile down to z 12.4 (its
+// side curves out like the art's cloth instead of a straight pillar), then a hull to the tilted hem.
+BELL = [[6.5, 23.6], [6.62, 21.5], [6.9, 19.5], [7.3, 17.5], [7.85, 15.6], [8.45, 13.9], [9, 12.4]];
 module bell(g = 0) {
+  translate([0, 0.6, 0]) scale([1, 0.98, 1]) rotate_extrude($fn = 40)
+    polygon(concat([[0, 12.4]], [for (i = [len(BELL) - 1 : -1 : 0]) [BELL[i][0] + g, BELL[i][1]]], [[0, 23.6]]));
   hull() {
-    translate([0, -0.7, 21.4]) scale([7.9 + g, 7.6 + g, 1.6]) sphere(1, $fn = 32);
-    translate([0, 0.8, 14]) scale([9.6 + g, 9.4 + g, 1]) cylinder(r = 1, h = 0.2, $fn = 36);
-    translate(HC) rotate([HT[0], HT[1], 0]) scale([HR[0] + g, HR[1] + g, 1]) cylinder(r = 1, h = 0.3, $fn = 36);
+    translate([0, 0.6, 12.4]) scale([9 + g, 8.82 + g, 1]) cylinder(r = 1, h = 0.2, $fn = 40);
+    translate(HC) rotate([HT[0], HT[1], 0]) scale([HR[0] + g, HR[1] + g, 1]) cylinder(r = 1, h = 0.3, $fn = 40);
   }
 }
 // A point on the hem's rim at angle a (0 = +X, -90 = front), k = share of the radius.
@@ -113,7 +120,7 @@ for (f = [[-70, -5, 4], [-44, 6, -5], [-18, -8, 6], [8, 6, -4], [36, -7, 5], [66
   color(fold) intersection() {
     bell(0.12);
     translate([0, 0.8, 0]) rotate([0, 0, f[0] - 90]) translate([0, 0, 6]) rotate([f[1], f[2], 0])
-      hull() { translate([0, -0.25, 11]) cube([30, 0.5, 0.1]); translate([0, -0.7, 0]) cube([30, 1.4, 0.1]); }
+      hull() { translate([0, -0.2, f[1] > 0 ? 16.5 : 12]) cube([30, 0.4, 0.1]); translate([0, -0.7, 0]) cube([30, 1.4, 0.1]); }
   }
 }
 // Long tattered flaps where the hem billows out behind: flat cloth strips swept back.

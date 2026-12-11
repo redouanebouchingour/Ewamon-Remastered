@@ -13,14 +13,14 @@
 //            pink with frayed claws to z 7.
 //   tail     the egg's bottom runs into a thick S tail to the right, hooking down to z 0, then a thin curl to (13, 5).
 //   wings    flat, from behind the shoulders to sheet x +-20, tips at z 39.5, three points on the trailing edge; dark
-//            indigo inside a wide pink rim with a light edge, a pink curl at each root.
+//            indigo at the root shading through purple and magenta to pink tips and a light edge, a pink curl at
+//            each root.
 include <lib.scad>
 
 body = [0.24, 0.21, 0.41];
 handC = [0.62, 0.36, 0.68];
 claw = [0.9, 0.6, 0.86, NOGLOW];
 wingDk = [0.27, 0.21, 0.44];
-wingPink = [0.74, 0.42, 0.72, NOGLOW];
 wingEdge = [0.96, 0.72, 0.92, NOGLOW];
 yellow = [0.95, 0.9, 0.64, GLOW];
 sigil = [0.91, 0.62, 0.86, NOGLOW];
@@ -78,14 +78,22 @@ WING = [[4.85, 20.1], [10.74, 20.3], [11.32, 21.4], [10.74, 23.6], [15.36, 23.6]
         [15.36, 27], [19.75, 29.7], [21.25, 31.6], [21.25, 32.7], [18.59, 31.8], [17.32, 32], [21.36, 36.2],
         [21.82, 39], [21.25, 39.4], [17.55, 36.8], [9.58, 34.2], [7.27, 32.3], [5.31, 27.1], [3.58, 25.5], [0.8, 24],
         [1.2, 20.5]];
-WING_IN = [[5.98, 26.6], [9.58, 33.5], [15.24, 34], [13.51, 30.5], [16.05, 30.3], [15.36, 28.1], [12.82, 27.1],
-           [13.51, 24.4], [9.58, 24], [10.05, 21.8], [4.27, 20.8], [1, 21], [1, 24.5]];
+// The gradient bands inside the light edge, magenta tips to the indigo root: [outline grow, disc radius round WING_ROOT, colour].
+WING_ROOT = [2, 23];
+WING_BANDS = [[-0.35, 100, [0.8, 0.37, 0.73, NOGLOW]], [-0.7, 19, [0.66, 0.34, 0.66]], [-1.1, 16, [0.52, 0.31, 0.6]],
+              [-1.5, 13, [0.41, 0.28, 0.56]], [-1.9, 10, [0.32, 0.24, 0.49]], [-2.3, 7.5, wingDk]];
 mirror_x() translate([0, 0.6, 1.4]) scale([1.12, 1, 1]) {
+  // a light edge, then the wing darkening step by step from the pink tips and trailing points in to the indigo root:
+  // each band is the outline shrunk a little more and cut to a smaller disc round the root, a hair thicker than the
+  // one under it so it shows on top
   plate(WING, 0.5, 0.3, wingEdge);
-  plate(WING, 0.8, 0.3, wingPink, grow = -0.35);
-  plate(WING_IN, 1.1, 0.3, wingDk, grow = 0.2);
+  for (k = [0 : len(WING_BANDS) - 1]) let(b = WING_BANDS[k])
+    color(b[2]) rotate([90, 0, 0]) linear_extrude(height = 0.62 + 0.12 * k, center = true) intersection() {
+      offset(r = 0.3 + b[0]) offset(delta = -0.3) polygon(WING);
+      translate(WING_ROOT) circle(b[1], $fn = 64);
+    }
   // the pink curl at the wing root, both faces
-  for (s = [-1, 1]) color(swirl) translate([7.4, s * 0.5, 23.6]) rotate([90, 0, 0]) linear_extrude(0.2, center = true) curl(0.5);
+  for (s = [-1, 1]) color(swirl) translate([7.4, s * 0.7, 23.6]) rotate([90, 0, 0]) linear_extrude(0.2, center = true) curl(0.5);
 }
 
 // ---- Head: built in its own frame, turned 22 deg (the face a little towards +X).

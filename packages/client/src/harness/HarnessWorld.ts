@@ -95,7 +95,11 @@ export interface HandoverResult {
     readonly ms: number; readonly frames: number; readonly maxFrameMs: number; readonly framesOver33: number; readonly framesOver100: number;
     /** render Handover II: the prepare's sliced build (slices, work ms, the longest slice and step) */
     readonly build: { readonly slices: number; readonly workMs: number; readonly maxSliceMs: number; readonly maxStepMs: number; readonly maxStepLabel: string } | null;
+    /** `approachMs` only: whether the prepare (build + compile) had finished when the rider reached the edge */
+    readonly done?: boolean;
   } | null;
+  /** `approachMs`: the ride from the prepare's trigger point to the edge (the crossing came then, prepared or not) */
+  readonly approachMs?: number;
   readonly backgroundCompile: boolean;
 }
 
@@ -122,6 +126,8 @@ export class HarnessWorld {
   zone!: ZoneDef;
   spec!: ZoneSpec;
   harvest: HarvestState = 'intact';
+  /** `?harvest=`: pin the zone's harvest state instead of reading it from the story flags (M3 review R-all-7) */
+  harvestPin: HarvestState | null = null;
   /** the story flags the zone reads (harvest state, legendary statics' gates); the texture runs set them */
   readonly flags = new Set<string>();
   /** Phase B1 legendary statics, synced by the director like World3D's */
@@ -288,7 +294,7 @@ export class HarnessWorld {
       });
     }
     this.zone = zoneDef(zoneId);
-    this.harvest = harvestStateFor(zoneId, this.flags);
+    this.harvest = this.harvestPin ?? harvestStateFor(zoneId, this.flags);
     this.spec = zoneSpecFor(this.zone, this.harvest);
     const preload = await this.bindZone(zoneId, extraSpecies);
     this.legendaries?.setViewer(this.zone.spawn.x, this.zone.spawn.z);
@@ -406,7 +412,7 @@ export class HarnessWorld {
     const preload = await this.bindZone(zoneId, []);
     this.legendaries?.setViewer(zoneDef(zoneId).spawn.x, zoneDef(zoneId).spawn.z);   // the arrival point, as World3D
     this.zone = zoneDef(zoneId);
-    this.harvest = harvestStateFor(zoneId, this.flags);
+    this.harvest = this.harvestPin ?? harvestStateFor(zoneId, this.flags);
     this.spec = zoneSpecFor(this.zone, this.harvest);
     try {
       await this.director.loadZone(zoneId, this.harvest);
@@ -547,6 +553,30 @@ export class HarnessWorld {
     return { frames: n, stable: false, programs: last };
   }
 
+  /**
+   * Ticks frames until both active battlers draw a card or a body, up to `maxMs` of wall time, and returns the wait in
+   * ms (-1 if one never drew). The harness runs frames faster than real time, so a battler whose atlas or GLB is still
+   * in flight would be missing from the capture; the wait rules that out and the sidecar records it (`drawnMs`).
+   */
+  async waitBattlersDrawn(maxMs: number): Promise<number> {
+    const p3 = part3Of(this.renderer);
+    if (p3 === undefined) return 0;
+    const t0 = performance.now();
+    for (;;) {
+      let ok = true;
+      for (const side of [0, 1] as const) {
+        const bb = p3.stage.battler({ side, slot: 0 });
+        if (bb !== null && !bb.bound && !bb.hasBody) ok = false;
+      }
+      const ms = performance.now() - t0;
+      if (ok) return Math.round(ms);
+      if (ms > maxMs) return -1;
+      this.tick();
+      await this.gpuIdle();
+      await new Promise((res) => setTimeout(res, 16));
+    }
+  }
+
   /** Runs frames while `cond` holds (or until `maxFrames`); returns the frames run. */
   async runWhile(cond: () => boolean, maxFrames: number): Promise<number> {
     let n = 0;
@@ -636,6 +666,17 @@ export class HarnessWorld {
     return [(v.x * 0.5 + 0.5) * rect.width, (-v.y * 0.5 + 0.5) * rect.height];
   }
 
+  /** Zone lights whose housing (the light point, within 0.6 m of it by Pillar 4) projects inside the frame. */
+  lampsInFrame(): number {
+    const cam = this.renderer.camera.camera;
+    let n = 0;
+    for (const l of this.spec.lights) {
+      const v = new Vector3(l.position[0], l.position[1], l.position[2]).project(cam);
+      if (v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) n++;
+    }
+    return n;
+  }
+
   private selfLook = 'casual_male';
 
   /**
@@ -707,7 +748,7 @@ export class HarnessWorld {
    * A requestAnimationFrame loop ticks the world throughout and records every frame gap. `preload`: the destination's
    * field materials and creature atlases are made resident first (§20.10.3 phase 5 complete).
    */
-  async handover(to: ZoneId, o: { readonly preload: boolean; readonly framesAfter?: number }): Promise<HandoverResult> {
+  async handover(to: ZoneId, o: { readonly preload: boolean; readonly framesAfter?: number; readonly approachMs?: number }): Promise<HandoverResult> {
     const from = this.zone;
     const dir = (['n', 'e', 's', 'w'] as const).find((d) => from.links[d] === to);
     if (dir === undefined) throw new Error(`${to} is not linked to ${from.id}`);
@@ -726,7 +767,25 @@ export class HarnessWorld {
     const [ax0, az0] = edgePoint(next.kind, opp);
     const [aix, aiz] = inward(opp, 8);
     const arrival = { x: ax0 + aix, z: az0 + aiz };
-    if (o.preload) {
+    if (o.approachMs !== undefined) {
+      // a rider approaching the edge (World3D `handoverPrepare.ts`): the prepare starts at the trigger point with nothing
+      // of the destination resident (its textures load inside the prepare), and the crossing comes `approachMs` later,
+      // whether the prepare finished or not (an unfinished build is then hurried by the adopting load)
+      const pg: number[] = [];
+      let pl = performance.now();
+      let ticking = true;
+      const tickLoop = (now: number): void => { if (!ticking) return; pg.push(now - pl); pl = now; this.tick(); requestAnimationFrame(tickLoop); };
+      requestAnimationFrame(tickLoop);
+      const tp = performance.now();
+      let doneMs: number | null = null;
+      void this.director.prepareZone(to, harvest, arrival).then(() => { doneMs = performance.now() - tp; }, () => undefined);
+      await new Promise<void>((res) => setTimeout(res, o.approachMs));
+      ticking = false;
+      const bs = (this.renderer as Renderer & { readonly prepareStats?: { slices: number; workMs: number; maxSliceMs: number; maxStepMs: number; maxStepLabel: string } | null }).prepareStats ?? null;
+      const build = bs === null ? null : { slices: bs.slices, workMs: Math.round(bs.workMs), maxSliceMs: Math.round(bs.maxSliceMs * 10) / 10, maxStepMs: Math.round(bs.maxStepMs * 10) / 10, maxStepLabel: bs.maxStepLabel };
+      const ms: number | null = doneMs;
+      prepare = { ms: Math.round(ms ?? performance.now() - tp), frames: pg.length, maxFrameMs: Math.round(Math.max(0, ...pg) * 10) / 10, framesOver33: pg.filter((g) => g > 33).length, framesOver100: pg.filter((g) => g > 100).length, build, done: ms !== null };
+    } else if (o.preload) {
       await this.renderer.materials.preload(zoneSurfaces(withNeighbours(zoneSpecFor(next, harvest), next)));
       preloaded = await this.bindZone(to, []);
       // handover (b): the destination built and compiled off the scene while this zone is up (World3D does it near an
@@ -786,6 +845,7 @@ export class HarnessWorld {
       from: from.id, to, preloaded: o.preload, firstFrameMs: firstFrameAt === null ? null : r1(firstFrameAt - t0), loadMs: r1(loadMs), frames: gaps.length,
       maxFrameMs: r1(sorted[sorted.length - 1] ?? 0), p95FrameMs: r1(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] ?? 0),
       framesOver33: gaps.filter((g) => g > 33).length, fade: false, zone: this.director.currentZone, programs, programsBefore, programsSettled, prepare,
+      ...(o.approachMs !== undefined ? { approachMs: o.approachMs } : {}),
       backgroundCompile: this.backgroundCompile,
     };
   }

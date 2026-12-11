@@ -101,6 +101,15 @@ export interface RendererOptions {
    */
   readonly backgroundCompile?: boolean;
   /**
+   * First frame (2026-12-10): true → step 8 compiles only the warm-up objects a zone's first view can draw (billboard and
+   * decal, character, creature body, world effects, VFX); the library quads, the subsystem objects flagged
+   * `ewaCompileDeferred` (the beacon housing) and the persistent arena compile in the background once the first zone's
+   * phase 1 is done, or right after the boot when no zone is on its way. Their pipelines were most of step 8's wall time
+   * and no first view draws them. The programs baseline is then captured without them. Default false (the harness and
+   * the sandbox keep the full step 8 and its baseline); needs `backgroundCompile`.
+   */
+  readonly deferWarmUp?: boolean;
+  /**
    * Phase E6: the WebGPU device was lost (driver reset, GPU process crash, TDR). Called once; from then on `frame()`
    * renders nothing and `deviceLost` holds the info. The renderer cannot be revived: the owner disposes it and creates
    * a new one (client: World3D re-runs the renderer boot and reloads the current zone). Never called for the device
@@ -420,6 +429,7 @@ export async function createRenderer(o: RendererOptions, subsystems: RendererSub
   } catch (e) {
     throw new RenderInitError('no-gpu', e instanceof Error ? e.message : String(e));
   }
+  bootMark('ewa:gpu-init');
   // 3.
   const backend: Backend = (gpu.backend as unknown as BackendLike).isWebGPUBackend === true ? 'webgpu' : 'webgl2';
   if (gpu.samples > 0) {   // §10.8.3: TRAA forbids MSAA
@@ -460,6 +470,16 @@ export async function createRenderer(o: RendererOptions, subsystems: RendererSub
   await host.warmUp();
   INTERNALS.set(host, host);
   return host;
+}
+
+/** T4: a subsystem warm object needed by a battle, not by a zone's first view (compiled in a background phase). */
+function isCompileDeferred(o: Object3D): boolean {
+  return (o.userData as { ewaCompileDeferred?: boolean }).ewaCompileDeferred === true;
+}
+
+/** A boot milestone on the page's performance timeline (the client's first-frame breakdown); no-op without one. */
+function bootMark(name: string): void {
+  try { globalThis.performance?.mark?.(name); } catch { /* no timeline */ }
 }
 
 /** A tiny quad carrying every attribute zone geometry carries (position/normal/uv/color + water depth). */
@@ -566,6 +586,12 @@ class RendererHost implements Renderer, HostContext {
   private readonly warmSubsystem = new Set<Object3D>();
   /** Scene objects hidden until used (the arena), compiled with every light set (T4). */
   private readonly persistent: Object3D[] = [];
+  /** First frame: step 8 compiles only the first-view warm objects (`RendererOptions.deferWarmUp`). */
+  private readonly deferWarm: boolean;
+  /** First frame: the warm objects and the persistent arena step 8 left out, until a background run takes them. */
+  private warmPending: CompileItem[] | null = null;
+  /** The background run of `warmPending` and its items (cancelled by a zone load, which takes the items back, or dispose). */
+  private warmRun: { readonly run: CompileRun; readonly items: CompileItem[] } | null = null;
   /** The step-8 warm-up group (kept, detached): recompiled against every zone's light set (H4). */
   private warmGroup: Group | null = null;
   private warmGeometry: BufferGeometry | null = null;
@@ -617,6 +643,7 @@ class RendererHost implements Renderer, HostContext {
     // measurement renderers (`trackTimestamp`: the budget / shot harness) compile a zone fully before `loadZone`
     // resolves unless they ask otherwise, so a capture never runs while far units are still gated (T4)
     this.backgroundEnabled = o.backgroundCompile ?? o.trackTimestamp !== true;
+    this.deferWarm = o.deferWarmUp === true && this.backgroundEnabled && this.precompileEnabled;
 
     // 6.
     const cssW = o.canvas.clientWidth || o.canvas.width || 1;
@@ -671,6 +698,7 @@ class RendererHost implements Renderer, HostContext {
   /** §10.1.2 step 8: one frame through the real pipeline with every library material on screen. */
   async warmUp(): Promise<void> {
     await this.materials.ready;
+    bootMark('ewa:materials-ready');
     const geo = createWarmupGeometry();
     const group = new Group();
     group.name = 'ewa:warmup';
@@ -693,13 +721,29 @@ class RendererHost implements Renderer, HostContext {
     // One frame without the warm group first: it builds the post chain and records the scene pass's render depth
     // (H4 point 3). Then the day cycle has baked the PMREM environment, which is part of every lit program's source.
     this.frame(0);
-    if (this.precompileEnabled) await this.precompile('boot', [group]);
+    bootMark('ewa:warmup-post');
+    // First frame: with `deferWarmUp` the library quads and the battle-only objects wait for the background
+    const later = this.deferWarm ? group.children.filter((o) => !this.warmSubsystem.has(o) || isCompileDeferred(o)) : [];
+    const skip = new Set(later);
+    if (this.precompileEnabled) await this.precompile('boot', group.children.filter((o) => !skip.has(o)), later.length > 0 ? [] : this.persistent);
+    bootMark('ewa:warmup-compiled');
+    const shown = later.map((o) => o.visible);
+    for (const o of later) o.visible = false;   // not drawn by the warm-up frame either (it would compile them synchronously)
     this.scene.add(group);
     const rainWasVisible = this.precipitation.object.visible;
     this.precipitation.object.visible = true;
     this.frame(0);
     this.precipitation.object.visible = rainWasVisible;
     this.scene.remove(group);
+    later.forEach((o, i) => { o.visible = shown[i]!; });
+    if (later.length > 0) {
+      // battle readiness first (the housing, the arena), the library quads last: planZone's background order
+      const sub = later.filter((o) => this.warmSubsystem.has(o));
+      const quads = later.filter((o) => !this.warmSubsystem.has(o));
+      this.warmPending = [...sub, ...this.persistent, ...quads].map((object) => ({ object, owned: false }));
+      // no zone on its way (an arena boot): compile them now, in the background
+      setTimeout(() => { if (!this.loading && this.prepared === null && this.zone === null) this.runWarmPending(); }, 0);
+    }
     // The warm meshes are kept (never `dispose`d): their render objects keep the compiled programs alive.
     this.warmObjects.push(...group.children);
     this.warmGroup = group;
@@ -707,6 +751,7 @@ class RendererHost implements Renderer, HostContext {
     // by every zone pre-compile of the warm group — 5 attributes / 192 B nothing freed again.
     this.warmGeometry = geo;
     this.captureBaseline();
+    bootMark('ewa:warmup-frame');
   }
 
   /**
@@ -736,12 +781,30 @@ class RendererHost implements Renderer, HostContext {
    * props compile too). Not covered (built by the first real render): shadow-pass variants (`ShadowNode.updateBefore`
    * returns while pre-compiling) and the post chain's own quads.
    */
-  /** Boot (step 8): every warm-up object (the detached warm group) and the persistent scene objects, blocking. */
-  private async precompile(phase: 'boot', containers: readonly Object3D[]): Promise<void> {
+  /** Boot (step 8): the warm-up objects (children of the detached warm group) and the persistent scene objects, blocking. */
+  private async precompile(phase: 'boot', objects: readonly Object3D[], persistent: readonly Object3D[]): Promise<void> {
     const items: CompileItem[] = [];
-    for (const c of containers) for (const o of c.children) if (hasRenderable(o)) items.push({ object: o, owned: false });
-    for (const o of this.persistent) items.push({ object: o, owned: false });
+    for (const o of objects) if (hasRenderable(o)) items.push({ object: o, owned: false });
+    for (const o of persistent) items.push({ object: o, owned: false });
     await this.compileQueue(phase, null, items, COMPILE_CONCURRENCY, { cancelled: false }, false);
+  }
+
+  /**
+   * First frame: compiles what step 8 left out (`deferWarmUp`) in background slots, alongside the current background
+   * phase (`compileIdle()` waits for both). Called once the first zone's phase 1 is done (an adopted prepare), or after
+   * the boot when no zone comes; a cold `loadZone` and the zone-less re-key list these objects themselves.
+   */
+  private runWarmPending(): void {
+    const items = this.warmPending;
+    if (items === null || this.disposed) return;
+    this.warmPending = null;
+    const run: CompileRun = { cancelled: false };
+    const rec = { run, items };
+    this.warmRun = rec;
+    const job = this.compileQueue('background', null, items, BACKGROUND_CONCURRENCY, run, true)
+      .catch((e: unknown) => { if (isDevBuild()) console.error('@ewa/render: deferred warm-up compile failed', e); })
+      .finally(() => { if (this.warmRun === rec) this.warmRun = null; });
+    this.background = Promise.all([this.background, job]).then(() => undefined);
   }
 
   /** HostContext `precompileObjects`: one unit per stand-in (H4 facts 1–4), no progress report, no background slot. */
@@ -1015,7 +1078,7 @@ class RendererHost implements Renderer, HostContext {
     const quads: CompileItem[] = [];
     for (const o of this.warmGroup?.children ?? []) {
       if (!this.warmSubsystem.has(o)) quads.push({ object: o, owned: false });
-      else if ((o.userData as { ewaCompileDeferred?: boolean }).ewaCompileDeferred === true) far.push({ object: o, owned: false });
+      else if (isCompileDeferred(o)) far.push({ object: o, owned: false });
       else near.push({ object: o, owned: false });
     }
     for (const o of this.persistent) far.push({ object: o, owned: false });
@@ -1067,6 +1130,7 @@ class RendererHost implements Renderer, HostContext {
     setTimeout(() => {
       if (run.cancelled || this.disposed || this.loading || (this.zone !== null && !isDisposedHandle(this.zone))) { settle(); return; }
       const items: CompileItem[] = [];
+      this.warmPending = null;   // this run compiles every warm object and the arena
       for (const o of this.warmGroup?.children ?? []) items.push({ object: o, owned: false });
       for (const o of this.persistent) items.push({ object: o, owned: false });
       void prev
@@ -1153,6 +1217,7 @@ class RendererHost implements Renderer, HostContext {
     });
     const done = ready.then(async (z) => {
       if (z === null || run.cancelled) return;
+      if (eager) bootMark('ewa:boot-prepare-built');
       // every unit gated (a frame after the adoption never compiles one synchronously), nearest the arrival first
       const units = planZoneCompile(z.handle.group, this.predictView(z.handle, opts.focus ?? null));
       for (const u of units) this.gate(u.object);
@@ -1161,6 +1226,7 @@ class RendererHost implements Renderer, HostContext {
       if (eager) {
         // the first view at full concurrency (no frames to protect), the rest in background slots as usual
         await this.compileQueue('background', next.id, near, COMPILE_CONCURRENCY, run, false);
+        if (!run.cancelled) bootMark('ewa:boot-prepare-near');
         if (!run.cancelled) await this.compileQueue('background', next.id, far, BACKGROUND_CONCURRENCY, run, true);
       } else {
         await this.compileQueue('background', next.id, [...near, ...far], BACKGROUND_CONCURRENCY, run, true);
@@ -1191,6 +1257,8 @@ class RendererHost implements Renderer, HostContext {
     }
     this.loading = true;
     if (this.rekeyRun !== null) { this.rekeyRun.cancelled = true; this.rekeyRun = null; }   // E3: the new zone re-keys them
+    // first frame: a post-boot run of the deferred warm objects yields to the zone's phase 1 (the zone takes them back)
+    if (this.warmRun !== null) { this.warmRun.run.cancelled = true; this.warmPending ??= this.warmRun.items; this.warmRun = null; }
     try {
       // handover (b): adopt the zone prepared off-scene for this spec (any other prepared zone is dropped)
       const prepared = this.prepared !== null && sameZone(this.prepared.spec, spec) ? this.prepared : null;
@@ -1210,6 +1278,7 @@ class RendererHost implements Renderer, HostContext {
       // sets are retired, not disposed, since H5c, so a re-point during phase 2 re-initialises nothing).
       try {
         if (this.precompileEnabled) {
+          this.warmPending = null;   // planZone's background list holds the warm objects step 8 left out
           const plan = this.planZone(handle, opts.focus ?? null);
           await this.compileQueue('zone', spec.id, plan.near, COMPILE_CONCURRENCY, run, false);
           if (plan.far.length > 0) {
@@ -1238,6 +1307,7 @@ class RendererHost implements Renderer, HostContext {
    * without background slots, units it already compiled are skipped), then `loadZone` resolves as usual.
    */
   private async adoptPrepared(spec: ZoneSpec, prepared: PreparedRecord, pz: PreparedZone, opts: LoadZoneOptions): Promise<ZoneHandle> {
+    await pz.textures;   // the prepare built and compiled while its field textures loaded; the first frame shows them
     const handle = pz.adopt();
     this.zone = handle;
     const run = prepared.run;
@@ -1247,6 +1317,7 @@ class RendererHost implements Renderer, HostContext {
       const view = this.backgroundEnabled ? this.predictView(handle, opts.focus ?? null) : null;
       const near = planZoneCompile(handle.group, view).filter((u) => (view === null || u.near) && this.isGated(u.object));
       await this.compileQueue('zone', spec.id, orderUnits(near).map((u) => ({ object: u.object, owned: true })), COMPILE_CONCURRENCY, run, false);
+      this.runWarmPending();   // first frame: what step 8 left out, now that the first view is compiled
       if (!this.backgroundEnabled) await prepared.done;
       else this.background = Promise.all([this.background, prepared.done]).then(() => undefined);
     } finally {
@@ -1502,6 +1573,7 @@ class RendererHost implements Renderer, HostContext {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.warmRun !== null) this.warmRun.run.cancelled = true;
     this.hud.dispose();
     this.stage.dispose();
     this.actors.dispose();

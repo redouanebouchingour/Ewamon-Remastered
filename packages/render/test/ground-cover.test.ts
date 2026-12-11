@@ -11,6 +11,7 @@ import type { Object3D } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { DioramaRig } from '../src/camera/rig.js';
+import { BATTLE_YAW_OFFSET } from '../src/camera/battle.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
 import type { AtlasDecoder } from '../src/sprites/atlas.js';
 import { VfxSystem } from '../src/stage/vfx.js';
@@ -150,7 +151,7 @@ describe('T1 scatter mask', () => {
 describe('T1 Pillar 7: the arena clears the ground cover and the props in its ring for its duration', () => {
   it('dress hides grass / props inside the ring through the zone mask; the root, its children and the lights stay; undress restores', async () => {
     const { root, field, rocks, chunks, inst, pg } = zone();
-    const { stage, scene, lib } = await stageFor(root);
+    const { stage, scene, lib, rig } = await stageFor(root);
     const cut = new PropCutaway(); cut.setRoot(root);
     stage.setGroundCover(scatterMaskFor(root), cut);
     const children = [...root.children];
@@ -162,6 +163,19 @@ describe('T1 Pillar 7: the arena clears the ground cover and the props in its ri
     field.sync(chunks); rocks.sync(chunks);
     const g = written(field, inst.length);
     inst.forEach((it, i) => { if (Math.hypot(it.x, it.z) < STAGE.coverHideM - 0.01) expect(g[i]![0]).toBe(0); });
+    // the battle camera's side (M3 review, celestial_spire/battle): grass 5–11 m toward the camera is hidden, the far
+    // side at the same distance keeps its grass
+    const yaw = rig.dioramaYaw + BATTLE_YAW_OFFSET * (Math.PI / 180);
+    const bx = Math.sin(yaw); const bz = Math.cos(yaw);              // toward the camera (−forward)
+    const near = (d: number, sgn: number): number => {
+      let best = -1; let bd = Infinity;
+      inst.forEach((it, i) => { const e = Math.hypot(it.x - sgn * bx * d, it.z - sgn * bz * d); if (e < bd) { bd = e; best = i; } });
+      return best;
+    };
+    for (const d of [7, 9.5]) {
+      expect(g[near(d, 1)]![0], `camera side ${d} m`).toBe(0);
+      expect(g[near(d, -1)]![0], `far side ${d} m`).not.toBe(0);
+    }
     const idx = Array.from(pg.getIndex()!.array);
     expect(idx.slice(0, 3)).toEqual([0, 0, 0]);                  // the post inside the ring: degenerate
     expect(idx.slice(3)).toEqual([3, 4, 5]);                     // the one at 20 m: untouched

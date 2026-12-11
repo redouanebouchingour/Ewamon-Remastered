@@ -1,0 +1,517 @@
+{
+  "set": "M3",
+  "zone": "tide_route",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "tide_route",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811718,
+  "harvest": "thinning",
+  "anchor": {
+    "layoutSeed": 1293811718,
+    "shot": "battle",
+    "zone": "tide_route",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": -47.9128534475161,
+    "z": 15.966449294405441,
+    "snapped": false,
+    "raw": [
+      -47.9128534475161,
+      15.966449294405441
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the mudbub spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "mudbub spawn",
+      "x": -46.526102956953025,
+      "z": 13.886323558560832
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "mudbub",
+      "level": 11,
+      "slotIndex": 0,
+      "x": -46.526102956953025,
+      "z": 13.886323558560832
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle--47.91_15.97-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 158.4,
+        "blackShare": 0,
+        "greyShare": 0.0032,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -59.35,
+            5.607,
+            10.491
+          ],
+          "focus": [
+            -50.166,
+            0.302,
+            14.389
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 136,
+          "triangles": 548848,
+          "texturesSize": 585281946,
+          "textures": 174,
+          "geometries": 351,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1319,
+          "attributesSize": 44543212,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 126,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 231,
+          "stable": true,
+          "programs": 138
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            127,
+            192,
+            293,
+            477
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                657,
+                399,
+                773,
+                458
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                800,
+                82,
+                907,
+                174
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 15/31",
+            "The wild Mudbub L11 42/46"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 600,
+          "timelineMs": 3460,
+          "framesIntro": 74,
+          "framesTurn1": 118,
+          "framesToImpact": 30,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub’s Defense fell!",
+            "Bramblecub used Tackle!",
+            "The wild Mudbub used Scald!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 935
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle--47.91_15.97-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 155.6,
+        "blackShare": 0,
+        "greyShare": 0.0016,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -59.35,
+            5.607,
+            10.491
+          ],
+          "focus": [
+            -50.166,
+            0.302,
+            14.389
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 127,
+          "triangles": 555365,
+          "texturesSize": 509465950,
+          "textures": 162,
+          "geometries": 351,
+          "programs": 126,
+          "renderTargets": 21,
+          "attributes": 1319,
+          "attributesSize": 44543212,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 117,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 228,
+          "stable": true,
+          "programs": 126
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            124,
+            194,
+            290,
+            479
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                660,
+                391,
+                770,
+                460
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                797,
+                84,
+                904,
+                176
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 15/31",
+            "The wild Mudbub L11 42/46"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 650,
+          "timelineMs": 3360,
+          "framesIntro": 74,
+          "framesTurn1": 115,
+          "framesToImpact": 30,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub used Tackle!",
+            "The wild Mudbub used Scald!",
+            "It’s not very effective…"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 1193
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle--47.91_15.97-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 3.4,
+        "blackShare": 0.9866,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9866,
+          "full": 0.0134,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.2284,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.4004
+          },
+          {
+            "side": 1,
+            "full": 0.2793
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -59.35,
+            5.607,
+            10.491
+          ],
+          "focus": [
+            -50.166,
+            0.302,
+            14.389
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 136,
+          "triangles": 548848,
+          "texturesSize": 585281954,
+          "textures": 176,
+          "geometries": 351,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1319,
+          "attributesSize": 44543212,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 126,
+          "shadowDrawCalls": 10
+        },
+        "settle": {
+          "frames": 231,
+          "stable": true,
+          "programs": 138
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            126,
+            191,
+            291,
+            476
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                656,
+                398,
+                772,
+                457
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                799,
+                81,
+                906,
+                173
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 15/31",
+            "The wild Mudbub L11 42/46"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 600,
+          "timelineMs": 3460,
+          "framesIntro": 74,
+          "framesTurn1": 118,
+          "framesToImpact": 30,
+          "afterImpactMs": 150,
+          "log": [
+            "Bramblecub’s Defense fell!",
+            "Bramblecub used Tackle!",
+            "The wild Mudbub used Scald!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 1454
+      }
+    }
+  ]
+}

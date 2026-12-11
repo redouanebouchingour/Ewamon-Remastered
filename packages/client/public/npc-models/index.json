@@ -3,6 +3,11 @@
   "heightMeters": 1,
   "facing": "+z",
   "models": {
+    "bicycle": {
+      "url": "bicycle.rig.glb",
+      "bytes": 62676,
+      "rig": true
+    },
     "ewa_desk": {
       "url": "ewa_desk.rig.glb",
       "bytes": 211392,
@@ -66,6 +71,11 @@
     "foosball_table": {
       "url": "foosball_table.rig.glb",
       "bytes": 170008,
+      "rig": true
+    },
+    "surfboard": {
+      "url": "surfboard.rig.glb",
+      "bytes": 19116,
       "rig": true
     }
   }

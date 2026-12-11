@@ -1,6 +1,7 @@
 // Mufflo: a round lamb that is almost all fleece.
 // Checklist (front sheet, 40 units tall):
-// - body: a big cream fleece ball, sheet x -19..18, z 3..31, soft lumpy outline (pillows, not beads); legs: four
+// - body: a big cream fleece ball, sheet x -19..18, z 3..31, soft lumpy outline (one seamless rippled surface, no
+//   round pillows), wavy strand creases over it; legs: four
 //   short pink stubs, sheet x -11, -2.5, 3, 9, z 0..5.
 // - head: up front at the upper left, sheet x -20..4, z 21..40, TURNED to the viewer's left: a lumpy wool cap
 //   (z 33..40) with a scalloped brim (locks dipping to z 31.5 at x -13 and z 31 at x -5) over a big round pink face
@@ -24,24 +25,45 @@ earIn = [0.72, 0.7, 0.66];
 leg = [0.9, 0.72, 0.65];
 hoof = [0.95, 0.82, 0.76];
 curl = [0.55, 0.42, 0.34];
+strandC = [0.93, 0.85, 0.7];
 
-// Soft flat pillows of wool over an ellipsoid shell (radii r, centre c), rows of [azimuth, elevation, size].
-module pillows(r, c, rows, col, f = 0.36) {
-  for (p = rows) {
-    az = p[0]; el = p[1];
-    color(col) translate(c + [r[0] * cos(el) * cos(az), r[1] * cos(el) * sin(az), r[2] * sin(el)])
-      rotate([0, 90 - el, az]) scale([1, 1, f]) sphere(p[2], $fn = 18);
-  }
-}
-function ring(n, el, s, off = 0) = [for (i = [0 : n - 1]) [i * 360 / n + off, el, s]];
-
-// Fleece body.
+// Fleece body: ONE seamless lumpy surface (a polyhedron), so the wool reads as soft fleece and not as round tiles: the
+// body ellipsoid and the chest fleece under the head blended into one radius per direction, then rippled into soft
+// rolls whose creases wave round the body like the art's strand lines, and a scalloped hem low down.
 BC = [0, 2, 16];
 BR = [17, 20, 13.3];
-color(wool) translate(BC) scale(BR) sphere(1, $fn = 40);
-pillows(BR * 0.8, BC, concat(ring(11, -26, 5), ring(7, 34, 6.4, 10)), wool, 0.9);
-color(wool) translate([-3, -9, 15]) scale([13.5, 10, 11.5]) sphere(1, $fn = 32);   // the chest fleece under the head
-
+C2 = [-3, -9, 15];
+R2 = [13.5, 10, 11.5];
+function dir(az, el) = [cos(el) * cos(az), cos(el) * sin(az), sin(el)];
+function ediv(v, r) = [v[0] / r[0], v[1] / r[1], v[2] / r[2]];
+function tBody(u) = 1 / norm(ediv(u, BR));
+function tChest(u) = let(du = ediv(u, R2), dd = ediv(BC - C2, R2), A = du * du, B = 2 * (dd * du), C = dd * dd - 1,
+  disc = B * B - 4 * A * C) disc < 0 ? 0 : max(0, (-B + sqrt(disc)) / (2 * A));
+function tBlend(u) = pow(pow(tBody(u), 6) + pow(tChest(u), 6), 1 / 6);
+// soft fleece rolls: tiers round the body whose creases wave up and down (the art's drooping strand lines), and a
+// scalloped hem low down
+function lump(az, el) = let(hem = el < 0 ? -sin(el) : 0)
+  1 + 0.05 * abs(sin(4 * el + 14 * sin(4 * az + 20) + 9 * sin(9 * az))) + 0.035 * hem * sin(13 * az + 10) - 0.03;
+// the ripple fades out at the poles, so the top and bottom close smoothly with no pinch
+function fade(el) = min(1, 2.5 * cos(el));
+function fleeceP(az, el, flat = false) = let(u = dir(az, el)) BC + u * (tBlend(u) * (1 + ((flat ? 1 + L0 : lump(az, el)) - 1) * fade(el)));
+// the creases (ripple under L0) are a warmer cream: the art's strand lines
+L0 = -0.021;
+NA = 72;
+NE = 36;
+function elAt(i) = -86 + i * 172 / (NE - 1);
+module fleece(flat = false) {
+  pts = concat([for (i = [0 : NE - 1], j = [0 : NA - 1]) fleeceP(j * 360 / NA, elAt(i), flat)],
+               [fleeceP(0, -90, flat), fleeceP(0, 90, flat)]);
+  bot = NE * NA;
+  faces = concat(
+    [for (i = [0 : NE - 2], j = [0 : NA - 1]) [i * NA + j, (i + 1) * NA + j, (i + 1) * NA + (j + 1) % NA, i * NA + (j + 1) % NA]],
+    [for (j = [0 : NA - 1]) [j, (j + 1) % NA, bot]],
+    [for (j = [0 : NA - 1]) [(NE - 1) * NA + j, bot + 1, (NE - 1) * NA + (j + 1) % NA]]);
+  polyhedron(pts, faces);
+}
+color(wool) difference() { fleece(); fleece(true); }
+color(strandC) intersection() { fleece(); fleece(true); }
 // Legs: short pink stubs.
 mirror_x() for (y = [-9, 9]) {
   limb([7, y, 7], [7, y, 1.5], 2.6, 2.4, leg);

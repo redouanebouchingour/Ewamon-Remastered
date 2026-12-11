@@ -166,11 +166,13 @@ module head() {
     translate([0, 1.5, -2.4]) scale([6.8, 5.2, 2.8]) sphere(1, $fn = 24);
     translate([0, -8.4, -1.6]) scale([4.6, 2.8, 1.9]) sphere(1, $fn = 20);
   }
-  // Throat pouch: dark brown, sagging under the jaw towards the chest.
+  // Throat pouch: a big dark brown dewlap, as in the art (x -16..-6, z 22..28 on the sheet): it fills the whole
+  // underside of the jaw from under the snout back to the neck and sags low towards the chest.
   color(throat) hull() {
-    translate([0, -1, -4.2]) scale([5.4, 5.2, 3.2]) sphere(1, $fn = 22);
-    translate([0, -6.5, -3.2]) scale([3.8, 2.6, 2]) sphere(1, $fn = 18);
-    translate([0, 3.5, -5.6]) scale([4.8, 3.6, 3]) sphere(1, $fn = 18);
+    translate([0, -1.5, -5.0]) scale([6.3, 5.6, 4.0]) sphere(1, $fn = 24);
+    translate([0, -7.0, -3.4]) scale([4.4, 3.0, 2.4]) sphere(1, $fn = 18);
+    translate([0, 3.0, -6.8]) scale([5.6, 4.2, 4.0]) sphere(1, $fn = 20);
+    translate([0, -2.5, -8.2]) scale([3.8, 3.4, 2.4]) sphere(1, $fn = 16);
   }
   // Mouth: a long dark seam from cheek to cheek round the snout, turned up a little at the cheek.
   color(ink) for (s = [-1, 1]) chain(
@@ -249,18 +251,22 @@ for (i = [1 : len(tailPts) - 2])
 // Rock scales along the tail's top.
 for (i = [0 : len(tailPts) - 2]) let(m = (tailPts[i] + tailPts[i + 1]) / 2, r = (tailR[i] + tailR[i + 1]) / 2)
   color(i % 2 == 0 ? rockHi : rock) translate(m + [0, 0, r * 0.82]) scale([r * 0.55, r * 0.6, r * 0.3]) sphere(1, $fn = 9);
-// The molten crescent: rising from the tail end, curling over and hooking back to a point; bright where it leaves the
-// stone, deep red along the outer edge and at the point.
-tip = [[2.5, 20.5, 21], [2.4, 20.8, 24.6], [2.6, 23.4, 27.2], [3, 26.6, 27.6], [3.2, 29.6, 26]];
-tipW = [3.2, 3.6, 3.1, 2.1, 0.35];
-for (i = [0 : len(tip) - 2]) color(i < 2 ? lava : lavaDeep) hull() {
-  translate(tip[i]) scale([0.7, 1, 1]) sphere(tipW[i], $fn = 14);
-  translate(tip[i + 1]) scale([0.7, 1, 1]) sphere(tipW[i + 1], $fn = 14);
+// The molten crescent: rising from the tail end, curling over and hooking back to a sharp point; bright where it
+// leaves the stone, deep red towards the point, a dark red rim along its outer (upper) edge. The drawn points are
+// smoothed twice (Chaikin) so the hull chain bends as one smooth horn instead of a few blocky links.
+function chaikin(P) = concat([P[0]], [for (i = [0 : len(P) - 2], k = [0.25, 0.75]) P[i] * (1 - k) + P[i + 1] * k], [P[len(P) - 1]]);
+tip = [[2.5, 20.5, 21], [2.4, 20.6, 24.8], [2.6, 23.2, 27.6], [3, 26.8, 28.2], [3.2, 30.2, 26.6], [3.3, 31.6, 24.6]];
+tipW = [3.2, 3.7, 3.3, 2.4, 1.0, 0.2];
+T2 = chaikin(chaikin(tip));
+W2 = chaikin(chaikin(tipW));
+for (i = [0 : len(T2) - 2]) color(i < len(T2) * 0.42 ? lava : lavaDeep) hull() {
+  translate(T2[i]) scale([0.62, 1, 1]) sphere(max(0.12, W2[i]), $fn = 14);
+  translate(T2[i + 1]) scale([0.62, 1, 1]) sphere(max(0.12, W2[i + 1]), $fn = 14);
 }
-// Outer rim of the crescent in dark red.
-for (i = [0 : len(tip) - 2]) color(lavaDark) hull() {
-  translate(tip[i] + [0, 0.5, 0.9]) scale([0.6, 0.85, 0.85]) sphere(tipW[i], $fn = 12);
-  translate(tip[i + 1] + [0, 0.5, 0.9]) scale([0.6, 0.85, 0.85]) sphere(tipW[i + 1], $fn = 12);
+// Outer rim of the crescent in dark red, along the top of the curl.
+for (i = [2 : len(T2) - 2]) color(lavaDark) hull() {
+  translate(T2[i] + [0, 0.45, 0.75] * W2[i] / 3) scale([0.5, 0.85, 0.85]) sphere(max(0.1, W2[i]), $fn = 12);
+  translate(T2[i + 1] + [0, 0.45, 0.75] * W2[i + 1] / 3) scale([0.5, 0.85, 0.85]) sphere(max(0.1, W2[i + 1]), $fn = 12);
 }
 // Embers dripping off the point.
-for (e = [[3.4, 30, 23.4, 0.45], [3.6, 30.4, 21.4, 0.35]]) color(lavaDeep) translate([e[0], e[1], e[2]]) cube(e[3] * 2, center = true);
+for (e = [[3.4, 31.2, 22.4, 0.45], [3.6, 31.4, 20.4, 0.35]]) color(lavaDeep) translate([e[0], e[1], e[2]]) cube(e[3] * 2, center = true);

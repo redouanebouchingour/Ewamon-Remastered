@@ -27,17 +27,29 @@ lava = [0.98, 0.60, 0.22, GLOW];
 island = [0.34, 0.31, 0.36];
 lavaRed = [0.87, 0.25, 0.20, NOGLOW];
 
-// A crater on the surface of the ellipsoid (radii r, centre p) in direction d: a lit rim disc under a dark dimple.
+// A crater on the surface of the ellipsoid (radii r, centre p) in direction d: a lit dish, not a flat dot. A raised
+// pale rim ring catches the light round a dark floor set down inside it, and the floor's lower lip is lit too (the
+// art's craters are bright-rimmed bowls). Small ones (on the pebbles) keep a plain rim disc to save triangles.
+craterLit = [0.52, 0.48, 0.51];
 module dimple(r, p, d, s) {
   n = d / norm(d);
   q = p + [n[0] * r[0], n[1] * r[1], n[2] * r[2]];
-  color(rockLit) translate(q * 0.985 + p * 0.015) rotate(_dir_rot(n)) scale([1, 1, 0.3]) sphere(s * 1.3, $fn = 10);
-  color(crater) translate(q * 0.99 + p * 0.01) rotate(_dir_rot(n)) scale([1, 1, 0.42]) sphere(s, $fn = 10);
+  // the lit lip faces down the slope: world -Z laid into the crater's plane, in the crater's own frame
+  R = _dir_rot(n);
+  translate(q) rotate(R) {
+    if (s > 0.6) {
+      color(craterLit) rotate_extrude($fn = 12) translate([s, 0]) scale([0.3, 0.34]) circle(s, $fn = 5);
+      color(crater) translate([0, 0, -0.3 * s]) cylinder(h = 0.42 * s, r1 = 0.96 * s, r2 = 0.9 * s, $fn = 10);
+    } else {
+      color(craterLit) scale([1, 1, 0.3]) sphere(s * 1.3, $fn = 10);
+      color(crater) translate([0, 0, 0.02]) scale([1, 1, 0.42]) sphere(s, $fn = 10);
+    }
+  }
 }
 // A cratered boulder: ellipsoid r at p with craters at [azimuth, elevation, size share] (azimuth 0 = -Y, the front).
 module boulder(r, p, craters = [], c = rock, fn = 22) {
   color(c) translate(p) scale(r) sphere(1, $fn = fn);
-  for (k = craters) dimple(r, p, [sin(k[0]) * cos(k[1]), -cos(k[0]) * cos(k[1]), sin(k[1])], min(r) * (k[2] == undef ? 0.3 : k[2]));
+  for (k = craters) dimple(r, p, [sin(k[0]) * cos(k[1]), -cos(k[0]) * cos(k[1]), sin(k[1])], min(r) * 1.15 * (k[2] == undef ? 0.3 : k[2]));
 }
 module star5(r, th, c) {
   color(c) linear_extrude(height = th, center = true)
@@ -45,7 +57,7 @@ module star5(r, th, c) {
 }
 
 // ---- Head: one big boulder, craters on the crown.
-boulder([6.3, 5.8, 5.8], [0, -1.5, 34.2], [[-10, 70, 0.4], [-55, 40, 0.2], [60, 55, 0.2], [150, 40, 0.25], [-150, 15, 0.28], [180, 55, 0.2]], rock, 28);
+boulder([6.3, 5.8, 5.8], [0, -1.5, 34.2], [[-10, 56, 0.34], [-55, 40, 0.2], [60, 55, 0.2], [150, 40, 0.25], [-150, 15, 0.28], [180, 55, 0.2]], rock, 28);
 // Chin plate under the eyes, between the shoulders.
 color(rock) translate([0, -4.6, 29.4]) scale([4.4, 2.8, 2.1]) sphere(1, $fn = 20);
 // Angry glowing eyes: wide, the top edge cut on a slant (inner end low) under a V brow, in dark sockets joined by a

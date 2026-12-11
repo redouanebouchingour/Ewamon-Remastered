@@ -1,0 +1,517 @@
+{
+  "set": "M3",
+  "zone": "galvan_route",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "galvan_route",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811720,
+  "harvest": "thinning",
+  "anchor": {
+    "layoutSeed": 1293811720,
+    "shot": "battle",
+    "zone": "galvan_route",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": -56.53025846883508,
+    "z": 18.885791598427737,
+    "snapped": false,
+    "raw": [
+      -56.53025846883508,
+      18.885791598427737
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the ampmite spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "ampmite spawn",
+      "x": -55.143507978272005,
+      "z": 16.805665862583126
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "ampmite",
+      "level": 15,
+      "slotIndex": 0,
+      "x": -55.143507978272005,
+      "z": 16.805665862583126
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle--56.53_18.89-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 112,
+        "blackShare": 0,
+        "greyShare": 0.0011,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -61.834,
+            5.192,
+            29.916
+          ],
+          "focus": [
+            -58.108,
+            0.122,
+            21.138
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 133,
+          "triangles": 624152,
+          "texturesSize": 580038900,
+          "textures": 168,
+          "geometries": 316,
+          "programs": 145,
+          "renderTargets": 31,
+          "attributes": 1199,
+          "attributesSize": 34109260,
+          "materials": 13,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 124,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 219,
+          "stable": true,
+          "programs": 145
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            99,
+            139,
+            275,
+            436
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                652,
+                321,
+                773,
+                383
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                838,
+                58,
+                872,
+                88
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Ampmite L15 49/51"
+          ]
+        },
+        "battle": {
+          "seed": 5,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 450,
+          "timelineMs": 2410,
+          "framesIntro": 74,
+          "framesTurn1": 115,
+          "framesToImpact": 21,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "Bramblecub used Tackle!",
+            "The wild Ampmite used Bug Bite!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 923
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle--56.53_18.89-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 109.4,
+        "blackShare": 0,
+        "greyShare": 0.001,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -61.834,
+            5.192,
+            29.916
+          ],
+          "focus": [
+            -58.108,
+            0.122,
+            21.138
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 122,
+          "triangles": 624141,
+          "texturesSize": 504222904,
+          "textures": 156,
+          "geometries": 316,
+          "programs": 133,
+          "renderTargets": 21,
+          "attributes": 1199,
+          "attributesSize": 34109260,
+          "materials": 13,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 113,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 213,
+          "stable": true,
+          "programs": 133
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            98,
+            137,
+            274,
+            434
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                657,
+                310,
+                773,
+                382
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                837,
+                57,
+                871,
+                86
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Ampmite L15 49/51"
+          ]
+        },
+        "battle": {
+          "seed": 5,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 500,
+          "timelineMs": 2360,
+          "framesIntro": 74,
+          "framesTurn1": 109,
+          "framesToImpact": 21,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "Bramblecub used Tackle!",
+            "The wild Ampmite used Bug Bite!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 1166
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle--56.53_18.89-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 2.9,
+        "blackShare": 0.9884,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9884,
+          "full": 0.0116,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.2012,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.3898
+          },
+          {
+            "side": 1,
+            "full": 0.2353
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 0,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -61.834,
+            5.192,
+            29.916
+          ],
+          "focus": [
+            -58.108,
+            0.122,
+            21.138
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 133,
+          "triangles": 624152,
+          "texturesSize": 580038908,
+          "textures": 170,
+          "geometries": 316,
+          "programs": 145,
+          "renderTargets": 31,
+          "attributes": 1199,
+          "attributesSize": 34109260,
+          "materials": 13,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 124,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 219,
+          "stable": true,
+          "programs": 145
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            96,
+            136,
+            273,
+            433
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                650,
+                319,
+                771,
+                381
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                836,
+                56,
+                870,
+                86
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Ampmite L15 49/51"
+          ]
+        },
+        "battle": {
+          "seed": 5,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 450,
+          "timelineMs": 2410,
+          "framesIntro": 74,
+          "framesTurn1": 115,
+          "framesToImpact": 21,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "Bramblecub used Tackle!",
+            "The wild Ampmite used Bug Bite!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 0
+        },
+        "notes": [],
+        "frame": 1415
+      }
+    }
+  ]
+}

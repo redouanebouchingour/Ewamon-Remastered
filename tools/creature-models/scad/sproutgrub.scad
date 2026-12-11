@@ -31,10 +31,10 @@ leafC = [0.78, 0.84, 0.26, NOGLOW];
 stemC = [0.6, 0.72, 0.18];
 ink = [0.05, 0.1, 0.15];
 
-BC = [0, 2, 15];        // body ball (the leaf sleeping bag), long along Y
-BR = [16, 19, 15];
-HC = [0, -14, 20];      // seed head, centred in the bag's front opening
-HR = [10.5, 9.5, 8.2];
+BC = [0, 1, 15.5];      // body ball (the leaf sleeping bag), long along Y
+BR = [16, 17, 15.5];
+HC = [0, -14.8, 20];  // seed head, centred in the bag's front opening
+HR = [12, 10.6, 9.4];   // polish pass: bigger and further out of the bag, so the face reads at the 3/4 camera
 G = [0.25, 0.25, 0.25];
 
 // The two views' frames: local x = sheet x, local +y = away from that view's camera.
@@ -99,8 +99,14 @@ module leaf(len, wid, t, c) {
 
 // ---- Body: the leaf ball; the grub's tail end curls round at the back (the lobe low on the back).
 color(green) bodyShape();
+// The blanket's front lobe wrapping under the chin (the art's lobe under the face, x -18.8..3, z 1..13): the paws
+// rest on its lip.
+LOBE_R = [12.5, 9.5, 6.2];
+LOBE_C = [0, -12.6, 6.2];
+color(green) hull() { ell(LOBE_R, LOBE_C); ell([14, 6, 6], [0, -3, 7]); }   // merged into the bag's underside
+paint2(fold, 0.5) { ell(LOBE_R + [0.25, 0.25, 0.25], LOBE_C); stroke([[-17, 6.2], [-12, 5.2], [-6, 4.8], [-1, 5.4], [2, 6.4]], 0.6); }
 // The curled tail end: a rolled leaf whose round end faces backwards (+Y), low on the back.
-TC = [0, 16.5, 7.4];
+TC = [0, 15, 7.4];
 color(greenDk) translate(TC) rotate([-90, 0, 0]) hull() {
   translate([0, 0, -3]) scale([6, 6.6, 1.4]) sphere(1, $fn = 32);
   translate([0, 0, 1.6]) scale([5.4, 6, 1.2]) sphere(1, $fn = 32);
@@ -133,15 +139,25 @@ paint(spot, circ(9.2, 7.6, 1.7, 2.1), -1, true) bodyShape(0.25);
 
 // ---- Head: the brown seed, its heart-shaped face straight ahead, the shut eyes, the spots on both sides.
 ell(HR, HC, brown);
-faceMask = [[-8.8, 21], [-8.2, 23], [-6.5, 24.5], [-4.3, 24.4], [-2.4, 23], [0, 19.4], [2.4, 23], [4.3, 24.4],
+faceMask0 = [[-8.8, 21], [-8.2, 23], [-6.5, 24.5], [-4.3, 24.4], [-2.4, 23], [0, 19.4], [2.4, 23], [4.3, 24.4],
   [6.5, 24.5], [8.2, 23], [8.8, 21], [8.8, 16.5], [7.7, 13.6], [5.4, 11.6], [2, 10.8], [-2, 10.8], [-5.4, 11.6],
   [-7.7, 13.6], [-8.8, 16.5]];
-fpaint(face, faceMask, HC[1] - 3) ell(HR + [0.2, 0.2, 0.2], HC);
-mirror_x() fpaint(ink, uArc(3.9, 16.6, 2.4, 1.6, 0.9), HC[1] - 3) ell(HR + [0.4, 0.4, 0.4], HC);
+// the art's mask covers most of the seed's front: grown 1.16 wide and 1.1 tall about its middle, wrapping the sides
+faceMask = [for (p = faceMask0) [p[0] * 1.16, 17.4 + (p[1] - 17.6) * 1.1]];
+fpaint(face, faceMask, HC[1] - 2.5) ell(HR + [0.2, 0.2, 0.2], HC);
+mirror_x() fpaint(ink, uArc(4.5, 16.2, 2.8, 1.8, 1.0), HC[1] - 3) ell(HR + [0.4, 0.4, 0.4], HC);
 mirror_x() { dot(HR, HC, 58, 30, 2.1); dot(HR, HC, 82, 2, 1.6); }
-// Paws over the blanket's edge, under the chin.
-mirror_x() ell([1.6, 1.4, 1.5], [3.4, -16.4, 11.2], brown);
+// Paws over the blanket's edge, under the chin (polish pass: stubby paws curled over the lip, wider than tall,
+// with two toe grooves, not round nubs).
+PAW = [4.6, -19.6, 10.8];
+mirror_x() {
+  color(brown) hull() {
+    translate(PAW + [0, 1.2, 1.6]) scale([1.5, 1.4, 1.3]) sphere(1, $fn = 18);   // the wrist, up under the chin
+    translate(PAW) scale([2.1, 1.5, 1.15]) sphere(1, $fn = 20);                 // the pad over the lip
+  }
+  for (dx = [-0.7, 0.7]) color(ink) translate(PAW + [dx, -1.28, -0.25]) rotate([-20, 0, 0]) scale([0.16, 0.3, 0.65]) sphere(1, $fn = 8);
+}
 
 // ---- Sprout: the stem and its two cupped leaves in a V.
-chain([[0, -14, 27.6], [0, -13.6, 30], [0, -13.2, 32.4]], [0.95, 0.8, 0.7], stemC);
-mirror_x() translate([0.2, -13.2, 32.5]) rotate([0, -30, 0]) rotate([65, 0, 0]) leaf(5.2, 2.4, 0.9, leafC);
+chain([[0, -14.8, 28.8], [0, -14.4, 31.4], [0, -14, 33.8]], [0.95, 0.8, 0.7], stemC);
+mirror_x() translate([0.2, -14, 33.9]) rotate([0, -30, 0]) rotate([65, 0, 0]) leaf(6.4, 3.0, 0.9, leafC);

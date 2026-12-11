@@ -37,29 +37,34 @@ coreHalo = [0.57, 0.17, 0.1, NOGLOW];
 crack = [0.9, 0.36, 0.08, GLOW];
 crackDim = [0.9, 0.36, 0.08, NOGLOW];
 
-// ---- Flames: soft tongues built from circles along a curved path, layered red / orange / yellow (each layer a bit
-// thicker so it shows on both faces), and crossed with a second one turned 90 degrees so they read from every side.
-// `fork` adds a second, shorter tip branching off the side (+1 right, -1 left, 0 none): ragged, not a cone.
-module tongue2d(h, w, lean, bend, fork = 1) {
-  rs = [1, 0.95, 0.72, 0.42, 0.06];
-  function at(s) = [lean * s * s + bend * sin(180 * s), h * s];
-  for (i = [0 : 3]) hull() for (k = [i, i + 1]) translate(at(k / 4)) circle(r = max(0.08, w * rs[k]), $fn = 8);
+// ---- Flames: soft round tongues, not cards. Each layer is a chain of flattened balls along a curved path, thick
+// at the root and narrowing to a point; the layers nest (red tip and rim, orange body, yellow heart), each a little fuller
+// front to back than the last so the colours band on both faces and the tongue has a rounded lens section that
+// reads from the front, the side and above. `fork` adds a second, shorter tip branching off the side (+1 right,
+// -1 left, 0 none): ragged, not a cone.
+FRS = [0.85, 1, 0.78, 0.45, 0.06];
+function fat(h, lean, bend, s) = [lean * s * s + bend * sin(180 * s), 0, h * s];
+module tongueLayer(h, w, lean, bend, d, fork, fn = 10) {
+  for (i = [0 : 3]) hull() for (k = [i, i + 1])
+    translate(fat(h, lean, bend, k / 4)) scale([1, d, 1]) sphere(max(0.12, w * FRS[k]), $fn = fn);
   if (fork != 0) hull() {
-    translate(at(0.4)) circle(r = w * 0.55, $fn = 6);
-    translate(at(0.62) + [fork * w * 1.25, -h * 0.02]) circle(r = 0.08, $fn = 6);
+    translate(fat(h, lean, bend, 0.4)) scale([1, d, 1]) sphere(w * 0.55, $fn = fn);
+    translate(fat(h, lean, bend, 0.62) + [fork * w * 1.25, 0, -h * 0.02]) sphere(0.12, $fn = 6);
   }
 }
-module tongue(h, w, lean, bend, t, layers = 3, fork = 1) {
-  color(fRed) rotate([90, 0, 0]) linear_extrude(height = t, center = true) tongue2d(h, w, lean, bend, fork);
-  color(fOrange) rotate([90, 0, 0]) linear_extrude(height = t + 0.5, center = true) tongue2d(h * 0.74, w * 0.68, lean * 0.6, bend * 0.8, -fork);
-  if (layers > 2) color(fYellow) rotate([90, 0, 0]) linear_extrude(height = t + 1, center = true)
-    translate([0, h * 0.04]) tongue2d(h * 0.46, w * 0.42, lean * 0.3, bend * 0.5, 0);
+// t: the old card thickness, kept as the tongue's depth scale (a tongue t deep at the root)
+module tongue(h, w0, lean, bend, t, layers = 3, fork = 1) {
+  w = w0 * 1.45;   // broad licks, as drawn (the old cards' w was their half-width at the ink line)
+  dd = max(0.5, min(0.8, t / (2 * w) + 0.25));
+  color(fRed) tongueLayer(h, w, lean, bend, dd, fork);
+  color(fOrange) translate([0, 0, h * 0.02]) tongueLayer(h * 0.84, w * 0.95, lean * 0.75, bend * 0.85, dd * 1.12, -fork);
+  if (layers > 2) color(fYellow) translate([0, 0, h * 0.04]) tongueLayer(h * 0.6, w * 0.66, lean * 0.4, bend * 0.6, dd * 1.75, 0, 8);
 }
-// A flame at p, its face turned to the front, plus the crossed copy.
+// A flame at p: a round tongue with a smaller one licking up beside it, turned across, so it is full from every side.
 module flame(p, h, w, lean = 0, bend = 0, t = 1.6, fork = 1) {
   translate(p) {
     tongue(h, w, lean, bend, t, 3, fork);
-    rotate([0, 0, 90]) tongue(h * 0.9, w * 0.8, 0, bend * 0.5, t, 2, -fork);
+    rotate([0, 0, 90]) translate([0, 0, 0]) tongue(h * 0.7, w * 0.7, 0, bend * 0.5, t, 2, 0);
   }
 }
 
@@ -124,8 +129,25 @@ color(crack) intersection() {
   }
 }
 
-// ---- Head (centre H): big cranium, broad flat face, blunt muzzle, a maroon lower jaw.
+// ---- Head (centre H): big cranium, broad flat face, blunt muzzle, a maroon lower jaw. The art's head is big for
+// the body (a baby kaiju): everything on it is built at H and grown HS about H by headT(), lifted a little so the
+// bigger jaw clears the shoulders.
 H = [0, -9.5, 20.6];
+HS = 1.22;
+HUP = [0, -0.3, 0.6];
+module headT() translate(H + HUP) scale(HS) translate(-H) children();
+eyeR = 1.35;
+eyeL = H + [2.9, -5.1, 0.9];
+eyeRt = H + [-2.9, -5.1, 0.9];
+// Brow ridge over an eye at p (size s, same yaw), the inner end (side * -x) dropping towards the nose: a scowl.
+module brow(p, s, side, yaw) {
+  color(coalDk) translate(p) rotate([0, 0, yaw]) hull() {
+    translate([side * s * 1.0, s * 0.1, s * 0.85]) scale([s * 0.55, s * 0.62, s * 0.42]) sphere(1, $fn = 10);
+    translate([-side * s * 0.85, -s * 0.15, s * 0.45]) scale([s * 0.5, s * 0.6, s * 0.38]) sphere(1, $fn = 10);
+    translate([0, s * 0.2, s * 0.95]) scale([s * 1.05, s * 0.75, s * 0.5]) sphere(1, $fn = 10);
+  }
+}
+headT() {
 head = [[[4.6, 4.6, 4.8], H + [0, 0.8, 0.6]], [[4.6, 3.4, 3.6], H + [0, -3, -0.8]], [[3.4, 3.2, 2.6], H + [0, -5.6, -1.6]]];
 blob(head, coal);
 ell([3.0, 3.0, 1.3], H + [0, -3.6, -3.7], maroon);
@@ -141,21 +163,15 @@ color(ink) intersection() {
 }
 // Nostrils.
 mirror_x() color(ink) translate([1.15, 0, 0] + [0, H[1] - 8.45, H[2] - 0.6]) scale([0.45, 0.3, 0.32]) sphere(1, $fn = 8);
-// Brow ridge over an eye at p (size s, same yaw), the inner end (side * -x) dropping towards the nose: a scowl.
-module brow(p, s, side, yaw) {
-  color(coalDk) translate(p) rotate([0, 0, yaw]) hull() {
-    translate([side * s * 1.0, s * 0.1, s * 0.85]) scale([s * 0.55, s * 0.62, s * 0.42]) sphere(1, $fn = 10);
-    translate([-side * s * 0.85, -s * 0.15, s * 0.45]) scale([s * 0.5, s * 0.6, s * 0.38]) sphere(1, $fn = 10);
-    translate([0, s * 0.2, s * 0.95]) scale([s * 1.05, s * 0.75, s * 0.5]) sphere(1, $fn = 10);
-  }
-}
-eyeR = 1.35;
-eyeL = H + [2.9, -5.1, 0.9];
-eyeRt = H + [-2.9, -5.1, 0.9];
 for (e = [[eyeL, 18, 1], [eyeRt, -18, -1]]) {
   eye(e[0], eyeR, iris = [0.98, 0.76, 0.24, NOGLOW], sclera = [0.93, 0.5, 0.06, NOGLOW], pupil = ink, yaw = e[1],
       lid = 0.26, lid_tilt = 24, lid_c = coalDk, slit = 0.3);
   brow(e[0], eyeR, e[2], e[1]);
+}
+// the three flames on the brow ride the head
+flame([-1.8, -12.2, 24.2], 9, 1.7, -0.6, -0.6, fork = -1);
+flame([1.8, -12.2, 24.2], 9, 1.7, 0.6, 0.6);
+flame([0, -8.6, 25.6], 10, 1.8, 0.4, 0.5);
 }
 
 // ---- Arms: short and stocky, held a little out and forward with the claws open (the reach is a clip).
@@ -185,10 +201,7 @@ for (i = [0 : len(tail) - 2]) color(coal) hull() {
   translate(tail[i] + (tail[i + 1] - tail[i]) * 0.8) sphere(tailR[i + 1] * 1.03, $fn = 16);
 }
 
-// ---- Flames along the ridge: head, back, tail.
-flame([-1.8, -12.2, 24.2], 9, 1.7, -0.6, -0.6, fork = -1);
-flame([1.8, -12.2, 24.2], 9, 1.7, 0.6, 0.6);
-flame([0, -8.6, 25.6], 10, 1.8, 0.4, 0.5);
+// ---- Flames along the ridge: back and tail (the brow's three are in headT() above).
 flame([0, -4.2, 22], 7, 1.6, -0.4, 0.5, fork = -1);
 flame([0, 1.5, 19.8], 8, 1.7, 0.6, -0.5);
 flame([0, 5.5, 16.5], 5.5, 1.4, -0.3, 0.3, fork = -1);

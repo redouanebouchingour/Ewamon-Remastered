@@ -68,7 +68,8 @@ import type { Heightfield, ZoneSurface } from './heightfield';
 import { TOWN_LAYOUT, footprintDistance, solidContains } from './plan';
 import { checkInterior, interiorDefFor, trainersOf, warpsOf } from './interiors';
 import { beatDoneFlag, BEAT_DONE_PREFIX } from './story';
-import { interiorFootprintAt, interiorsFor } from './interiorIndex';
+import { interiorFootprintAt, interiorTrainers as interiorTrainersOf, interiorsFor } from './interiorIndex';
+import { TRAINER_PAIRS, TRAINER_PAIR_MAX_TEAM } from './data/trainerPairs';
 import { hideoutBounds, hideoutDoor, hideoutsFor } from './data/hideouts';
 import { OBSTACLE_INTERACT_M } from './obstacles';
 import { arrivalPointFor } from './arrival';
@@ -220,11 +221,18 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const s of species) {
     for (const m of s.moves) if (!moveIds.has(m)) err(`species ${s.id}: default move '${m}' not in MOVES`);
     for (const e of s.learnableMoves) if (!moveIds.has(e.move)) err(`species ${s.id}: learnable move '${e.move}' not in MOVES`);
-    // relic forms (ravatar): never beside a battleForm, unique ids, each opened by a known held item and never a band
+    // relic forms (ravatar): never beside a battleForm, unique ids, each opened by a known held item and never a band.
+    // Or the one with both (kelvyre): exactly one Majin and one Tenjin form, each on an hp line, no held item.
     if (s.battleForms !== undefined) {
       if (s.battleForm !== undefined) err(`species ${s.id}: battleForm and battleForms are exclusive`);
       if (new Set(s.battleForms.map((f) => f.id)).size !== s.battleForms.length) err(`species ${s.id}: duplicate battle form ids`);
-      for (const f of s.battleForms) {
+      const banded = s.battleForms.filter((f) => f.kind !== undefined);
+      if (banded.length > 0) {
+        const kinds = banded.map((f) => f.kind).sort().join(',');
+        if (banded.length !== s.battleForms.length || kinds !== 'majin,tenjin') err(`species ${s.id}: banded battleForms must be exactly one Majin and one Tenjin form`);
+        for (const f of banded) if (f.hpBelowPct === undefined || f.heldItem !== undefined) err(`species ${s.id}: form ${f.id} needs an hp line and no held item`);
+      }
+      for (const f of banded.length > 0 ? [] : s.battleForms) {
         const held = f.heldItem === undefined ? undefined : [...items, ...RELICS].find((i) => i.id === f.heldItem);
         if (held === undefined || held.slot !== 'held') err(`species ${s.id}: form ${f.id} needs a known held item (has '${f.heldItem}')`);
         if (f.kind !== undefined) err(`species ${s.id}: relic form ${f.id} cannot answer a band`);
@@ -1035,6 +1043,39 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (RESEARCH_LEVEL_POINTS[i]! <= RESEARCH_LEVEL_POINTS[i - 1]!) err('RESEARCH_LEVEL_POINTS must ascend');
     }
     if (RESEARCH_LEVEL_POINTS.length !== RESEARCH_MAX_LEVEL) err(`RESEARCH_LEVEL_POINTS needs ${RESEARCH_MAX_LEVEL} entries`);
+  }
+
+  // trainer pairs (data/trainerPairs.ts): two distinct trainers of the pair's zone (zone, hall or foosball club), each in
+  // one pair at most, never a story trainer or one behind flags (a pair is never a gate), and one party between them
+  {
+    const storyTrainers = new Set(STORY.flatMap((b) => (b.battle === null ? [] : [b.battle.trainerId])));
+    const paired = new Set<string>();
+    const pairIds = new Set<string>();
+    for (const p of TRAINER_PAIRS) {
+      if (pairIds.has(p.id)) err(`trainer pair ${p.id}: duplicate id`);
+      pairIds.add(p.id);
+      const z = zoneById.get(p.zoneId);
+      if (z === undefined) {
+        err(`trainer pair ${p.id}: zone '${p.zoneId}' unknown`);
+        continue;
+      }
+      const all = [...z.trainers, ...interiorTrainersOf(p.zoneId), ...foosballTrainers(p.zoneId)];
+      if (p.trainers[0] === p.trainers[1]) err(`trainer pair ${p.id}: a trainer cannot pair with itself`);
+      let team = 0;
+      for (const id of p.trainers) {
+        if (paired.has(id)) err(`trainer pair ${p.id}: ${id} is already in another pair`);
+        paired.add(id);
+        const t = all.find((x) => x.id === id);
+        if (t === undefined) {
+          err(`trainer pair ${p.id}: trainer '${id}' not in ${p.zoneId}`);
+          continue;
+        }
+        if (storyTrainers.has(id)) err(`trainer pair ${p.id}: ${id} is a story trainer (a pair is never a gate)`);
+        if (t.requires !== undefined) err(`trainer pair ${p.id}: ${id} waits behind flags (a pair is never a gate)`);
+        team += t.team.length;
+      }
+      if (team > TRAINER_PAIR_MAX_TEAM) err(`trainer pair ${p.id}: ${team} creatures between them, max ${TRAINER_PAIR_MAX_TEAM}`);
+    }
   }
 
   // ── 14. the Dreamrift: each sampled day's plan is real data, and each of its floors passes inside the generator ──

@@ -7,24 +7,26 @@
     "n": 6,
     "id": "link-east",
     "zone": "mirevale",
-    "heading": 1,
+    "heading": 3,
+    "headingRule": "fixed",
     "timeOfDay": 0.5,
     "zoomStop": 1,
     "state": "overworld; the neighbouring zone streaming in must be visible"
   },
   "layoutSeed": 1293811713,
+  "harvest": "intact",
   "anchor": {
     "layoutSeed": 1293811713,
     "shot": "link-east",
     "zone": "mirevale",
     "heading": {
-      "spec": 1,
+      "spec": 3,
       "rig": 3,
       "viewForward": [
         0.8192,
         0.5736
       ],
-      "convention": "words"
+      "convention": "rig"
     },
     "x": 58,
     "z": 0,
@@ -56,7 +58,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -72,7 +74,7 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
+  "chrome": "Chrome/158.0.8127.108",
   "variants": [
     {
       "variant": "full",
@@ -80,7 +82,7 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 111.6,
+        "meanLuma": 108.8,
         "blackShare": 0,
         "greyShare": 0,
         "levels": {
@@ -100,12 +102,12 @@
           "mode": "diorama",
           "position": [
             44.888,
-            19.785,
+            19.848,
             -9.181
           ],
           "focus": [
             58,
-            -0.703,
+            -0.641,
             0
           ],
           "shotBlend": 0
@@ -135,26 +137,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 155,
-          "triangles": 528697,
-          "texturesSize": 478308402,
-          "textures": 182,
-          "geometries": 519,
-          "programs": 119,
-          "renderTargets": 36,
-          "attributes": 1611,
-          "attributesSize": 102477004,
+          "drawCalls": 87,
+          "triangles": 314177,
+          "texturesSize": 401519346,
+          "textures": 171,
+          "geometries": 532,
+          "programs": 150,
+          "renderTargets": 31,
+          "attributes": 1689,
+          "attributesSize": 111869748,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 17,
-          "beautyDrawCalls": 78,
-          "shadowDrawCalls": 77
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 85,
+          "shadowDrawCalls": 2
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 119
+          "programs": 150
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
             691,
@@ -184,7 +187,7 @@
       "png": {
         "width": 1440,
         "height": 900,
-        "meanLuma": 109.6,
+        "meanLuma": 109.5,
         "blackShare": 0,
         "greyShare": 0,
         "levels": {
@@ -204,12 +207,12 @@
           "mode": "diorama",
           "position": [
             44.888,
-            19.785,
+            19.848,
             -9.181
           ],
           "focus": [
             58,
-            -0.703,
+            -0.641,
             0
           ],
           "shotBlend": 0
@@ -236,26 +239,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 144,
-          "triangles": 528686,
-          "texturesSize": 402492406,
-          "textures": 170,
-          "geometries": 519,
-          "programs": 107,
-          "renderTargets": 26,
-          "attributes": 1611,
-          "attributesSize": 102477004,
+          "drawCalls": 76,
+          "triangles": 314166,
+          "texturesSize": 325703350,
+          "textures": 159,
+          "geometries": 532,
+          "programs": 138,
+          "renderTargets": 21,
+          "attributes": 1689,
+          "attributesSize": 111869748,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 17,
-          "beautyDrawCalls": 67,
-          "shadowDrawCalls": 77
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 74,
+          "shadowDrawCalls": 2
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 107
+          "programs": 138
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
             691,
@@ -296,7 +300,7 @@
       },
       "checks": [],
       "maskCoverage": {
-        "player": 0.5586,
+        "player": 0.5581,
         "battlers": []
       },
       "stage": {
@@ -308,12 +312,12 @@
           "mode": "diorama",
           "position": [
             44.888,
-            19.785,
+            19.848,
             -9.181
           ],
           "focus": [
             58,
-            -0.703,
+            -0.641,
             0
           ],
           "shotBlend": 0
@@ -343,26 +347,27 @@
           "output"
         ],
         "counts": {
-          "drawCalls": 155,
-          "triangles": 528697,
-          "texturesSize": 478308410,
-          "textures": 184,
-          "geometries": 519,
-          "programs": 119,
-          "renderTargets": 36,
-          "attributes": 1611,
-          "attributesSize": 102477004,
+          "drawCalls": 87,
+          "triangles": 314177,
+          "texturesSize": 401519354,
+          "textures": 173,
+          "geometries": 532,
+          "programs": 150,
+          "renderTargets": 31,
+          "attributes": 1689,
+          "attributesSize": 111869748,
           "materials": 18,
-          "shadowLights": 3,
-          "nonShadowLights": 17,
-          "beautyDrawCalls": 78,
-          "shadowDrawCalls": 77
+          "shadowLights": 0,
+          "nonShadowLights": 24,
+          "beautyDrawCalls": 85,
+          "shadowDrawCalls": 2
         },
         "settle": {
           "frames": 45,
           "stable": true,
-          "programs": 119
+          "programs": 150
         },
+        "lampsInFrame": 0,
         "rects": {
           "player": [
             691,

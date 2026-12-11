@@ -91,16 +91,24 @@ color(hatBand) translate([0, 0.6, 33.0]) scale([6.08, 5.08, 1]) cylinder(r = 1, 
 // ---- arms: long thin chains out to the sides (in the scad frame, y = 0: x = sheet x / 0.866), mirrored: the +X arm
 // runs out level to its palm; the drawing's dipping -X arm is a pose for the clips
 function S(sx, z, y = 0) = fromSheet(sx, z, y);
-RP = S(28.5, 8.2);    // the palm
+RP = S(29, 8.8);      // the palm
 
-// ---- hands: huge and spidery, standing in the XZ plane facing forward (the drawing's 30 deg turn is the camera's)
-// each finger [tip offset from the palm, bend]: a three-point chain bowed sideways by `bend`
-module hand(p, fingers) translate(p) color(armC) {
-  scale([2.9, 1.6, 2.7]) sphere(1, $fn = 20);
-  for (f = fingers) let(t = f[0], n = [-t[1], t[0]] / norm(t), m = t * 0.55 + n * f[1])
-    chain([[0, 0, 0], [m[0], 0, m[1]], [t[0], 0, t[1]]], [1.3, 1.1, 0.8], armC);
+// ---- hands: huge and spidery, standing in the XZ plane facing forward (the drawing's 30 deg turn is the camera's).
+// One finger up, one out sideways, and four planted fingers fanned out under the palm: each runs down to a knuckle-
+// less tip lying ON the ground with a short toe along it, a little forward or back, so the hand stands on them.
+// Each finger is a chain of [x, y, z] offsets from the palm.
+module hand(p) translate(p) color(armC) {
+  scale([3.4, 2.0, 3.1]) sphere(1, $fn = 20);
+  g = -p[2] + 0.95;   // a toe of r 0.95 resting on z = 0
+  chain([[0, 0, 0], [-1.2, 0, 4.8], [-0.4, 0, 9.6]], [1.45, 1.2, 0.95], armC);           // up
+  chain([[0, 0, 0], [5.4, 0, 2.4], [10.2, 0, 2.6]], [1.45, 1.2, 0.95], armC);           // out sideways
+  for (f = [[[6.0, -0.3, -2.0], [8.8, -0.8, g], [10.0, -1.1, g]],
+            [[3.0, -0.8, -3.2], [4.6, -1.6, g], [5.6, -2.4, g]],
+            [[-0.4, -0.8, -3.6], [-0.6, -1.6, g], [-1.0, -2.8, g]],
+            [[-3.6, -0.3, -2.8], [-5.4, -0.8, g], [-6.6, -1.0, g]]])
+    chain([[0, 0, 0], f[0], f[1], f[2]], [1.45, 1.2, 1.0, 0.95], armC);
 }
 mirror_x() {
-  chain([S(11.5, 10.4), S(15, 10.1), S(19, 9.5), S(22.8, 8.4), S(25.6, 7.6), RP], [1.1, 1.0, 0.95, 0.95, 1.0, 1.2], armC);
-  hand(RP, [[[-0.4, 9.0], -0.8], [[10.2, 2.6], 0.7], [[7.6, -4.6], -0.6], [[4.4, -7.4], 0.6], [[-0.6, -7.4], -0.6], [[-3.8, -7.0], 0.6]]);
+  chain([S(11.5, 10.4), S(15, 10.1), S(19, 9.5), S(22.8, 9.0), S(26, 8.8), RP], [1.1, 1.0, 0.95, 0.95, 1.0, 1.2], armC);
+  hand(RP);
 }

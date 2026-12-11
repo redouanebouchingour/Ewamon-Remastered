@@ -219,6 +219,16 @@ describe('transformOffer (pure) and the doubles rule', () => {
     expect(moveAction('Tackle')).toEqual({ kind: 'move', move: 'Tackle' });
   });
 
+  it('kelvyre (both forms): the toggle names the band whose line is met, Majin hurt and Tenjin healthy', () => {
+    const { state } = doubles(['majin', 'tenjin']);
+    const k = projectBattler(mon('kelvyre', 'k-0', 'p0'), content);
+    expect(transformOffer(state, 0, k)).toEqual({ kind: 'tenjin', enabled: true, reason: null });
+    const hurt = { ...k, creature: { ...k.creature, hp: 1 } };
+    expect(transformOffer(state, 0, hurt)).toEqual({ kind: 'majin', enabled: true, reason: null });
+    // with the Majin Band alone a healthy kelvyre waits for the line
+    expect(transformOffer(doubles(['majin']).state, 0, k)).toEqual({ kind: 'majin', enabled: false, reason: LINE_REASON.majin });
+  });
+
   it('doubles: position 0 arms and picks; position 1’s toggle is disabled; both actions go out, only one transforms', () => {
     const t = controller();
     const { state, events } = doubles(['majin']);

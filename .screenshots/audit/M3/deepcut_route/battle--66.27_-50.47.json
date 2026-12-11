@@ -1,0 +1,517 @@
+{
+  "set": "M3",
+  "zone": "deepcut_route",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "deepcut_route",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811722,
+  "harvest": "intact",
+  "anchor": {
+    "layoutSeed": 1293811722,
+    "shot": "battle",
+    "zone": "deepcut_route",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": -66.26563651253758,
+    "z": -50.46650652784951,
+    "snapped": false,
+    "raw": [
+      -66.26563651253758,
+      -50.46650652784951
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the pebblit spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "pebblit spawn",
+      "x": -64.87888602197451,
+      "z": -52.54663226369412
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "pebblit",
+      "level": 20,
+      "slotIndex": 0,
+      "x": -64.87888602197451,
+      "z": -52.54663226369412
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle--66.27_-50.47-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 132.4,
+        "blackShare": 0,
+        "greyShare": 0.0001,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -77.296,
+            5.347,
+            -55.77
+          ],
+          "focus": [
+            -68.518,
+            0.277,
+            -52.044
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 163,
+          "triangles": 731940,
+          "texturesSize": 552907245,
+          "textures": 174,
+          "geometries": 329,
+          "programs": 134,
+          "renderTargets": 31,
+          "attributes": 1253,
+          "attributesSize": 37125604,
+          "materials": 11,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 116,
+          "shadowDrawCalls": 47
+        },
+        "settle": {
+          "frames": 271,
+          "stable": true,
+          "programs": 134
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            98,
+            163,
+            274,
+            462
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                655,
+                383,
+                776,
+                445
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                829,
+                102,
+                886,
+                151
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Pebblit L20 62/63"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 650,
+          "timelineMs": 4050,
+          "framesIntro": 74,
+          "framesTurn1": 155,
+          "framesToImpact": 33,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "The wild Pebblit used Ancient Power!",
+            "The wild Pebblit’s Attack rose!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 975
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle--66.27_-50.47-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 134.5,
+        "blackShare": 0,
+        "greyShare": 0.0002,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -77.296,
+            5.347,
+            -55.77
+          ],
+          "focus": [
+            -68.518,
+            0.277,
+            -52.044
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 114,
+          "triangles": 662537,
+          "texturesSize": 477091249,
+          "textures": 162,
+          "geometries": 329,
+          "programs": 122,
+          "renderTargets": 21,
+          "attributes": 1253,
+          "attributesSize": 37125604,
+          "materials": 11,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 105,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 268,
+          "stable": true,
+          "programs": 122
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            94,
+            165,
+            270,
+            464
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                657,
+                375,
+                773,
+                447
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                825,
+                105,
+                882,
+                154
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Pebblit L20 62/63"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 700,
+          "timelineMs": 4000,
+          "framesIntro": 74,
+          "framesTurn1": 152,
+          "framesToImpact": 33,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "The wild Pebblit used Ancient Power!",
+            "The wild Pebblit’s Attack rose!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 1273
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle--66.27_-50.47-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 3.3,
+        "blackShare": 0.9871,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9871,
+          "full": 0.0129,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.2262,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.3748
+          },
+          {
+            "side": 1,
+            "full": 0.2607
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -77.296,
+            5.347,
+            -55.77
+          ],
+          "focus": [
+            -68.518,
+            0.277,
+            -52.044
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 125,
+          "triangles": 662548,
+          "texturesSize": 552907253,
+          "textures": 176,
+          "geometries": 329,
+          "programs": 134,
+          "renderTargets": 31,
+          "attributes": 1253,
+          "attributesSize": 37125604,
+          "materials": 11,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 116,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 271,
+          "stable": true,
+          "programs": 134
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            96,
+            162,
+            272,
+            461
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                653,
+                382,
+                775,
+                443
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                827,
+                101,
+                884,
+                150
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Pebblit L20 62/63"
+          ]
+        },
+        "battle": {
+          "seed": 1,
+          "move": "Tackle",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 650,
+          "timelineMs": 4050,
+          "framesIntro": 74,
+          "framesTurn1": 155,
+          "framesToImpact": 33,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "The wild Pebblit used Ancient Power!",
+            "The wild Pebblit’s Attack rose!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 1574
+      }
+    }
+  ]
+}

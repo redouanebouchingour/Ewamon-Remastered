@@ -1,7 +1,7 @@
 {
-  "total": 424,
+  "total": 432,
   "actionable": 0,
-  "informational": 202,
+  "informational": 203,
   "excluded": [
     {
       "file": "back/yaschamp(back)(fighterstyle).png",
@@ -25,7 +25,7 @@
     }
   ],
   "counts": {
-    "clipped": 76,
+    "clipped": 77,
     "coverage": 1,
     "multiframe": 56,
     "nonsquare": 51,
@@ -1109,6 +1109,15 @@
       "actionable": []
     },
     {
+      "species": "noxmyth_majin",
+      "side": "back",
+      "flags": [
+        "clipped"
+      ],
+      "source": "back/noxmyth_majin(back).png",
+      "actionable": []
+    },
+    {
       "species": "pebblit",
       "side": "back",
       "flags": [
@@ -2031,12 +2040,12 @@
       {
         "albedo": 88,
         "normal": 92,
-        "totalBytes": 56515665
+        "totalBytes": 57544422
       }
     ],
     "thumbs": {
-      "count": 212,
-      "bytes": 1148930,
+      "count": 216,
+      "bytes": 1170326,
       "rungs": {
         "q32/aq100/a8": 2,
         "q40/aq100/a8": 4,
@@ -2044,11 +2053,11 @@
         "q56/aq100/a8": 3,
         "q64/aq100/a8": 4,
         "q72/aq100/a8": 25,
-        "q80/aq100/a16": 110,
-        "q80/aq100/a8": 10,
+        "q80/aq100/a16": 113,
+        "q80/aq100/a8": 11,
         "q80/aq90": 50
       }
     }
   },
-  "totalBytes": 56515665
+  "totalBytes": 57544422
 }

@@ -41,7 +41,12 @@ spark = [0.98, 0.95, 0.32, GLOW];
 
 // The fish's own frame: sheet point (sx, zs) at depth u (across the fish) -> [u, v, z] in F().
 function L(sx, zs, u = 0) = let(v = (sx - 0.42262 * u) / 0.90631) [u, v, zs + 0.1574 * u - 0.0734 * v];
-module F() children();
+// F() is the scad frame stretched along the fish's length by K: the side-on profile is foreshortened by the game's
+// 3/4 camera, so the fish is built longer than the profile's own length to read long and low from there (polish,
+// 2026-12-10). Round parts that must stay round (the eyes, the bulb) sit outside F() at SK(p).
+K = 1.3;
+function SK(p) = [p[0], K * p[1], p[2]];
+module F() scale([1, K, 1]) children();
 // Inside F(): children authored in sheet coordinates (x = sheet x, z = sheet z, y = thickness) stood in the plane
 // u = u0 (parallel to the fish's midplane), so traced outlines land 1:1 on the sheet.
 module side(u0 = 0) multmatrix([[0, -1, 0, u0], [1.10338, 0, 0, -0.46631 * u0], [-0.08099, 0, 1, 0.19163 * u0], [0, 0, 0, 1]]) children();
@@ -84,15 +89,17 @@ paint([[-2.4, 13.2], [-0.2, 14.8], [0.4, 14], [-1.8, 12.6]], teal);
 paint([[-9, 27.6], [-7.4, 29.8], [-6.6, 29.2], [-8.2, 27.2]], teal);
 
 // ---- face
-// brow ridge: a light-blue band from the snout up to the crest, and a short ledge hooding the eye
+// brow ridge: a light-blue band from the snout up to the crest, and a short ledge just over the eye (it sits above
+// the eye, not in front of it, so the eyes read from the front)
 paint([[-20.8, 20.4], [-20.2, 22.6], [-13.8, 27.8], [-7.6, 32.2], [-5.4, 31.4], [-12.2, 25.9], [-19.2, 20.4]], navyHi);
 F() both() color(navyHi) hull() {
-  translate(L(-15.6, 26.2, 3.2)) scale([0.6, 1, 0.45]) sphere(1, $fn = 12);
-  translate(L(-11.8, 28, 3.4)) scale([0.7, 1.2, 0.5]) sphere(1, $fn = 12);
+  translate(L(-14.2, 27.6, 3.6)) scale([0.5, 0.8, 0.4]) sphere(1, $fn = 12);
+  translate(L(-11.6, 28.6, 3.6)) scale([0.6, 1.1, 0.45]) sphere(1, $fn = 12);
 }
-// small fierce eyes: pale with a yellow iris and a slit, hooded by the ridge
-F() both() eye(L(-13.4, 25.3, 3.8), 1.5, iris = iris, sclera = pearl, pupil = throat, yaw = 40, lid = 0.38,
-                lid_tilt = 22, lid_c = navy, slit = 0.4, shine = true);
+// small fierce eyes: pale with a yellow iris and a slit, set proud of the cheek and turned forward enough that both
+// show from the front
+both() eye(SK(L(-13.6, 25.5, 4.3)), 1.6, iris = iris, sclera = pearl, pupil = throat, yaw = 24, lid = 0.32,
+           lid_tilt = 22, lid_c = navy, slit = 0.45, shine = true);
 // the gape: a dark throat and red gums between the jaws
 color(throat) F() translate(L(-12.5, 18.2)) scale([3.1, 4, 1.5]) sphere(1, $fn = 20);
 color(gum) F() translate(L(-14.4, 17.6)) scale([2.6, 3.2, 1.2]) sphere(1, $fn = 16);
@@ -120,10 +127,13 @@ F() both() {
   for (s = [[13.2, 18.6, 1.4], [15.8, 18.4, 0.9]]) spike(L(s[0], s[1], s[2]), [1.3, 2.8, 1.2], 0.75, 0.06, yellow);
 }
 
-// ---- tail: a forked shark tail, both lobes pillows with a yellow stripe painted through on both faces
+// ---- tail: a forked shark tail, both lobes pillows with a yellow stripe painted through on both faces, grown TAIL_K
+// about its root (TAIL_AT) so the fork reads past the body at 3/4
+TAIL_AT = [15.5, 0, 17.5];
+TAIL_K = 1.3;
 TAIL_UP = [[14.6, 19.2], [20, 21.8], [30.2, 26.4], [26.4, 21], [22.8, 15.6], [15.6, 15.4]];
 TAIL_LO = [[15.6, 16.2], [21.6, 15.6], [26.1, 10.8], [21, 11.8], [16.4, 13]];
-F() side(0) {
+F() side(0) translate(TAIL_AT) scale([TAIL_K, 1, TAIL_K]) translate(-TAIL_AT) {
   slab(TAIL_UP, 2.4, navy, inset = 1.2);
   slab(TAIL_LO, 2, navy, inset = 1);
   color(yellow) intersection() { slab(TAIL_UP, 2.7, inset = 1.2, grow = 0.6);
@@ -148,23 +158,29 @@ hinged(4.6, 16.6, -36) {
   for (p = [[21.4, 4.4], [14.8, 1.2], [8, 2.4], [4.4, 4.2]])
     color(cyan) intersection() { plate(PEC, 1.7, 0.5); translate([p[0], 0, p[1]]) rotate([90, 0, 0]) cylinder(h = 10, r = 1, center = true, $fn = 10); }
 }
-// throat fins: forward and down under the jaw
-hinged(2.2, 14.4, -16) {
-  plate([[-18.4, 15.6], [-25.5, 5.8], [-17.2, 10.5], [-15, 7.4], [-12.8, 11], [-11.1, 9.9], [-10.6, 13.6], [-14, 15]], 1.2, 0.4, navy);
-  color(yellow) intersection() { plate([[-18.4, 15.6], [-25.5, 5.8], [-17.2, 10.5], [-15, 7.4], [-12.8, 11], [-11.1, 9.9], [-10.6, 13.6], [-14, 15]], 1.5, 0.4);
-    plate([[-21.6, 10.4], [-19.2, 13.2], [-18.2, 12.6], [-20.6, 10]], 10, 0.1); }
+// throat fins: forward and down under the jaw, the art's outline grown THROAT_K about its root so they sweep long and
+// read past the jaw (they were stubby)
+THROAT_K = 1.25;
+function throatK(pts) = [for (p = pts) [-14.5, 15] + (p - [-14.5, 15]) * THROAT_K];
+THROAT = throatK([[-18.4, 15.6], [-25.5, 5.8], [-17.2, 10.5], [-15, 7.4], [-12.8, 11], [-11.1, 9.9], [-10.6, 13.6], [-14, 15]]);
+hinged(2.2, 14.4, -18) {
+  plate(THROAT, 1.2, 0.4, navy);
+  color(yellow) intersection() { plate(THROAT, 1.5, 0.4);
+    plate(throatK([[-21.6, 10.4], [-19.2, 13.2], [-18.2, 12.6], [-20.6, 10]]), 10, 0.1); }
 }
-// ---- the lure: a thin stalk arching up from the head top and down to a pale glowing bulb in a spray of lightning
-STALK = [[-7.5, 30.5], [-8, 34.5], [-9.5, 37.8], [-12, 39.4], [-15, 39.5], [-18, 38.3], [-20.8, 36], [-22.8, 33.6], [-23.6, 32.2]];
+// ---- the lure: a thin stalk arching up from the head top and down to a pale glowing bulb in a spray of lightning,
+// the arch drawn out 1.15x forward of its root so the bulb hangs well in front of the snout, as drawn
+STALK = [for (p = [[-7.5, 30.5], [-8, 34.5], [-9.5, 37.8], [-12, 39.4], [-15, 39.5], [-18, 38.3], [-20.8, 36], [-22.8, 33.6], [-23.6, 32.2]])
+  [-7.5 + (p[0] + 7.5) * 1.15, p[1]]];
 F() chain([for (p = STALK) L(p[0], p[1])], [for (i = [0 : len(STALK) - 1]) 0.62 - i * 0.022], navy);
-LURE = L(-23.8, 30.1);
-F() {
-  color(bulb) translate(LURE) sphere(1.95, $fn = 24);
-  color(navy) translate(LURE + [0, 0.5, 1.6]) scale([0.9, 0.9, 0.6]) sphere(1, $fn = 12);
+LURE = L(-7.5 - 16.3 * 1.15, 30.1);
+translate(SK(LURE)) {
+  color(bulb) sphere(1.95, $fn = 24);
+  color(navy) translate([0, 0.5, 1.6]) scale([0.9, 0.9, 0.6]) sphere(1, $fn = 12);
   // lightning bolts: zigzags radiating from the bulb, most in the sheet's plane, a few out to the sides
   for (b = [[0, 0, 160], [0, 0, 205], [0, 0, 120], [0, 0, 245], [0, 0, 320], [0, 0, 20], [0, 0, 75],
             [55, 0, 180], [-55, 0, 180], [60, 0, 60], [-60, 0, 290], [70, 0, 250]])
-    translate(LURE) rotate([0, 0, 90 + b[0]]) rotate([0, -b[2], 0]) {
+    rotate([0, 0, 90 + b[0]]) rotate([0, -b[2], 0]) {
       // local +X is the bolt's direction: b[2] round the fish's v-z plane (0 = to the tail, 90 = up), b[0] out of it
       pts = [[1.6, 0, 0], [3.2, 0, 0.9], [4.4, 0, -0.5], [5.9, 0, 0.6], [7, 0, 0]];
       color(spark) for (i = [0 : 3]) hull() { translate(pts[i]) sphere(0.5 - i * 0.08, $fn = 8); translate(pts[i + 1]) sphere(0.42 - i * 0.09, $fn = 8); }

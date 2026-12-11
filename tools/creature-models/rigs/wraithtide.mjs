@@ -28,8 +28,8 @@ const W = (p) => P.world(p);
 // the long smoke ribbon's control points (the scad's CURL, pp coordinates)
 const CURL = [[-1.5, 0, 20.5], [0.6, 0, 16.2], [3.4, 0, 12.6], [3.7, 0, 8.8], [2.2, 0, 6], [-0.8, 0, 4.5], [-3.3, 0, 3.4],
   [-3.6, 0, 1.7], [-2.2, 0, 0.5]];
-// the one strand that hangs as low as the curl's top (the scad's STRANDS[4])
-const LOW_STRAND = [[-7, 2.4, 20], [-4.4, 2.4, 15.4], [-1.4, 2.4, 11.8], [0.4, 2.4, 8.4], [-0.6, 2.4, 6.6]];
+// the mirrored pair of strands that hang as low as the curl's top (the scad's SIDE_STRANDS[2]; only x and z count)
+const LOW_STRAND = [[-7, 2.2, 22], [-4.4, 3.4, 15.4], [-1.4, 3.8, 11.8], [0.4, 4, 8.4], [-0.6, 4, 6.6]];
 // distance from q to a polyline in the fish's xz plane (the curtains are wide across y)
 const xzD = (q, pts) => {
   let best = Infinity;

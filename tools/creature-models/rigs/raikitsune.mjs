@@ -27,8 +27,9 @@ const TAILS = [
   [0, 40, 4.0, 0, 12], [10.3, 38.6, 4.1, -1.0, 11], [18.8, 35.5, 4.3, -1.2, 9], [22.3, 27.5, 4.4, -1.8, 6.5],
   [22.4, 12.5, 3.9, -1.2, 4.5],
 ];
-const US = [0, 0.2, 0.5, 0.76, 0.88, 1];
-const RS = [0.5, 0.85, 1, 0.9, 0.6, 0.14];
+// the stations of the scad's tball() chain, plus the shaggy brush running on past the tip (polish 2026-12-10)
+const US = [0, 0.2, 0.5, 0.76, 0.88, 1, 1.12];
+const RS = [0.5, 0.85, 1, 0.9, 0.7, 0.45, 0.2];
 const tailPts = (t) => {
   const dx = t[0] - RT[0]; const dz = t[1] - RT[2];
   const L = Math.hypot(dx, dz);

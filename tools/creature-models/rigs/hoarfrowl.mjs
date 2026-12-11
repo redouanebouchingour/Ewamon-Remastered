@@ -2,7 +2,7 @@
 // tail fan and a curl of frosty breath off its beak. Numbers are scad/hoarfrowl.scad's.
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
-import { any, ell, limb, pair, petal, pick, ppFrame, slab, inFrame } from './lib/biped.mjs';
+import { any, ell, limb, pair, petal, pick, plate, ppFrame, slab, inFrame } from './lib/biped.mjs';
 import { blinks, eyeKit } from './lib/face.mjs';
 import { near, rot, subFrame } from './lib/geo.mjs';
 
@@ -22,6 +22,11 @@ const WING = [[4.5, 23.4], [6.5, 23.7], [9, 23.2], [10.7, 21.5], [12.3, 19], [13
 // wingFrame(): rotate([0, 0, 38]) translate([-1, -7, 0])
 const WING_F = subFrame(rot([0, 0, 38], [-1, -7, 0]), [0, 0, 38]);
 const PP = ppFrame(0);
+// the ear tufts: flat feather blades, earFrame() = translate(EAR_T) rotate(EAR_R)
+const EAR = [[-2.4, -1.5], [-2.2, 2.0], [-1.3, 5.0], [-0.4, 7.6], [0.9, 5.4], [2.0, 6.6], [4.6, 9.4], [4.3, 6.8], [4.5, 3.4],
+  [4.2, -1.5]];
+const EAR_T = [4.6, -1.6, 33.0];
+const EAR_F = subFrame(EAR_T, [-14, 16, 14]);
 const BREATH = [[-6.8, -6.5, 23.9, 1.2], [-8.6, -6.3, 23.9, 1.9], [-11.0, -6.1, 24.0, 2.1], [-13.2, -5.9, 25.0, 1.8],
   [-14.6, -5.6, 26.8, 1.4], [-14.2, -5.4, 28.4, 1.15], [-12.8, -5.1, 29.2, 1.0], [-11.7, -4.9, 30.3, 0.8], [-12.1, -4.7, 31.4, 0.55]];
 
@@ -39,7 +44,7 @@ const joints = [
   ...pair('leg*', 'root', [4.5, -1.2, 4.5]),
   { name: 'body', parent: 'root', at: [0, 0, 4] },
   { name: 'head', parent: 'body', at: [0, 0, 22] },
-  ...pair('ear*', 'head', [5.6, -0.4, 33.2]),
+  ...pair('ear*', 'head', EAR_T),
   { name: 'breath', parent: 'head', at: PP.world(BREATH[0].slice(0, 3)) },
   ...pair('wing*', 'body', [7.5, -3, 22]),
   { name: 'tail1', parent: 'body', at: [0, 6.5, 5.5] },
@@ -50,7 +55,7 @@ const parts = [
   ['leg*', ell([2.6, 2.6, 2.9], [4.54, -1.21, 3.6])],
   ['body', ell([8, 7.5, 10.5], [0, 0, 12.5])],
   ['head', any(headD, limb([0.5, -7.1, 25.7], [0.6, -8.1, 23.7], 1.25, 0.3))],
-  ['ear*', limb([5.6, -0.4, 33.2], [9.2, 5.0, 40.3], 2.2, 0.5)],
+  ['ear*', inFrame(EAR_F, plate(EAR, 1.6))],
   ['wing*', inFrame(WING_F, slab(WING, 3.6, 1.4))],
   ['tail1', any(...[-25, 0, 25].map((a) => petal([1.6, 0.9, 4], [Math.sin((a * Math.PI) / 180) * 2.2, 7.2, 4.5], [-50, a, 0])))],
 ];

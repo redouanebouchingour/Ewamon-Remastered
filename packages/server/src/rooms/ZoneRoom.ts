@@ -50,12 +50,12 @@ import type { Cell } from './aoi';
 import { BattleCoordinator, TERRAIN_BY_BIOME, progressionOnly } from './battleSession';
 import type { BattleHost, BattleSession } from './battleSession';
 import { ChallengeStore } from './challengeStore';
-import { findTarget, itemFlag, rangeFor, trainerBeatenFlag } from './interactables';
+import { findTarget, itemFlag, pairPartner, rangeFor, trainerBeatenFlag } from './interactables';
 import { pickZoneRoom, reserveZoneSeat, zoneRoomById } from './matchmaking';
 import { RANKED_CANCEL_TOPIC, RANKED_MATCH_TOPIC, RankedArena, rankedArenaTopic } from './matchQueue';
 import { arenaTopic } from './arenaQueue';
 import type { PendingRanked, RankedCancel, RankedMatch } from './matchQueue';
-import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, isLava, onOpenWater, refillBudget, validateInput } from './movement';
+import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, clearReach, isLava, onOpenWater, refillBudget, validateInput } from './movement';
 import type { RejectReason } from './movement';
 import { SpawnDirector, isDay, rollFishing, rollWild, tuningFor } from './spawnDirector';
 import {
@@ -507,6 +507,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       zoneId: this.zone.id,
       battles: this.battles,
       send: (playerId, msg) => this.sendTo(playerId, msg),
+      onHeld: (playerId, held) => deps.presenceMirror.setFlag(playerId, 'tower', held),
     });
     // 6. messages (R1: zod safeParse in the wrapper; R3: '*' counts unknown types)
     for (const type of Object.keys(CLIENT_MESSAGES) as ClientMessageType[]) {
@@ -761,6 +762,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.armRival(client).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'rival arm failed'));
     // breeding: the eggs the player carries count the steps walked here
     void this.eggs.load(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'egg load failed'));
+    // the battle tower: a stored run (a restart, a dropped socket) comes back between fights
+    void this.tower.resume(playerId).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'tower resume failed'));
   }
 
   override onDrop(client: ZoneClient, code?: number): void {
@@ -793,8 +796,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await this.battles.forfeitIfActive(playerId, 'disconnect').catch((e: unknown) => deps.log.error({ err: e }, 'forfeitIfActive failed'));
     // breeding: the metres walked here are written before the player goes
     await this.eggs.drop(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'egg drop failed'));
-    // Phase D14: leaving ends a tower run (current 0, best kept)
-    await this.tower.onLeave(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
+    // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
+    // fights keeps it stored for the next join (TowerSessions.resume)
+    await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
     this.trades.cancelFor(playerId);
     this.raid?.leave(playerId);
     for (const c of this.challenges.dropFor(playerId)) {
@@ -1483,6 +1487,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // AOI membership first: a target outside the 3×3 is notFound (same as a non-existent id)
     if (target === null || !this.inCellRange(cell, tx, tz)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
     if (!this.near(ps, tx, tz, rangeFor(target))) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    // a hall's warp tile or switch is pressed from its own side only: no wall or closed gate between (HANDOFF item 6)
+    if ((target.kind === 'warp' || target.kind === 'switch') && interiorAt(this.zone.id, tx, tz) !== null && !clearReach(this.heightfield, ps.x, ps.z, tx, tz, false, ud.closedGates, ud.clearedObstacles)) {
+      return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'notReachable' });
+    }
     // every NPC / static battle (story-beat battles included) forms at the hall's arena when started inside one
     const pos = this.battleAt(ps.x, ps.z);
     const seat = { playerId: ud.playerId, sessionId: client.sessionId };
@@ -1559,7 +1567,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           if (setAt !== null && this.now() - setAt.getTime() < t.rematchDays * 86_400_000) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'rematchLater' });
           rematch = true;
         }
-        const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch }, null, pos);
+        const partner = await this.pairPartnerFor(ud, t, rematch);
+        const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch, ...(partner !== null ? { partner } : {}) }, null, pos);
         if (!res.ok) this.sendMsg(client, { type: 'error', code: res.code, detail: res.detail });
         return;
       }
@@ -1873,6 +1882,22 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     return true;
   }
 
+  /**
+   * The faced trainer's pair mate (content `TRAINER_PAIRS`) when it joins this fight: a first fight while the mate is
+   * unbeaten too, a rematch while the mate is due one as well (its own cooldown passed). Otherwise null: the faced
+   * trainer fights alone.
+   */
+  private async pairPartnerFor(ud: ZoneUserData, t: TrainerDef, rematch: boolean): Promise<TrainerDef | null> {
+    const mate = pairPartner(this.zone, t.id);
+    if (mate === null || isStoryTrainer(mate.id)) return null;
+    if (mate.requires !== undefined && !mate.requires.every((f) => ud.flags.has(f))) return null;
+    const flag = trainerBeatenFlag(mate.id);
+    if (!rematch) return ud.flags.has(flag) ? null : mate;
+    if (!ud.flags.has(flag) || mate.rematchDays === null) return null;
+    const setAt = await this.deps.repos.db.transaction((x) => this.deps.repos.progress.flagSetAt(x, ud.playerId, flag));
+    return setAt === null || this.now() - setAt.getTime() >= mate.rematchDays * 86_400_000 ? mate : null;
+  }
+
   private sightList: readonly TrainerDef[] | null = null;
 
   /** The zone's trainers and its halls' (world coordinates). */
@@ -1905,7 +1930,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const seat = { playerId: ud.playerId, sessionId: client.sessionId };
     const beat = storyTrainerBeat(this.zone.id, ud.flags, t.id);
     if (beat !== null) this.sendMsg(client, { type: 'storyBeat', beatId: beat.id, phase: 'start' });
-    const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch: false }, beat?.id ?? null, this.battleAt(ps.x, ps.z)).catch((e: unknown) => {
+    const partner = beat === null ? await this.pairPartnerFor(ud, t, false) : null;
+    const res = await this.battles.startNpc(seat, { kind: 'trainer', trainer: t, rematch: false, ...(partner !== null ? { partner } : {}) }, beat?.id ?? null, this.battleAt(ps.x, ps.z)).catch((e: unknown) => {
       this.deps.log.error({ err: e }, 'startNpc (spotted) failed');
       return { ok: false as const, code: 'internal' as const, detail: 'startFailed' };
     });
@@ -2965,6 +2991,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const deps = this.deps;
     const ud = client.userData!;
     ud.handover = 'reserving';
+    // busy for the arena until the destination seats the player (its presence entry starts clean) or this fails
+    deps.presenceMirror.setFlag(ud.playerId, 'crossing', true);
     try {
       // 2. reserve on the destination (shard 0 by preference; Phase D13: a ranked match names its arena room)
       const room = roomId !== undefined ? await zoneRoomById(roomId) : await pickZoneRoom(destId, deps.ticket);
@@ -2985,6 +3013,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     } catch (e) {
       deps.log.error({ err: e, playerId: ud.playerId, dest: destId }, 'handover reservation failed');
       ud.handover = null;
+      deps.presenceMirror.setFlag(ud.playerId, 'crossing', false);
       return false;
     }
   }
@@ -3246,6 +3275,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (h !== null && h !== 'reserving' && now - h.sentAt > HANDOVER_TIMEOUT_MS) {
         // the destination never confirmed: clear, push 1 m back inside, let them try again
         ud.handover = null;
+        this.deps.presenceMirror.setFlag(ud.playerId, 'crossing', false);
         const ps = this.state.players.get(ud.playerId);
         const dir = ps === undefined ? null : crossedLink(this.zone, this.heightfield, ps.x, ps.z);
         if (ps !== undefined && dir !== null) {

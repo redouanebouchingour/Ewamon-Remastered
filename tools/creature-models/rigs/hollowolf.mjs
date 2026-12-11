@@ -2,7 +2,7 @@
 // (R) with three orbs floating over it that circle it (the `orbit` joint), the mane's cascade down the back as a
 // two-link cape, a big brush tail trailing behind and two glowing eyes in the blindfold. Numbers are
 // scad/hollowolf.scad's (sprite-match remodel, 2026-11-04; game stance 2026-12-09: head straight, limbs, ears and
-// mane mirrored, the tail along +Y).
+// mane mirrored, the tail along +Y; soft layered mane 2026-12-10).
 import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, chain, ell, inFrame, limb, pick, spike } from './lib/biped.mjs';
 import { subFrame } from './lib/geo.mjs';
@@ -73,26 +73,44 @@ const joints = [
   ...face.joints,
 ];
 
-// a plock(p0, p1, p2, w) of the scad as two tapering capsules
+// a tail plume lock (p0, p1, p2, w) as two tapering capsules
 const lock = (m) => any(limb(m[0], m[1], m[3] * 0.45, m[3] * 0.36), limb(m[1], m[2], m[3] * 0.36, 0.3));
-// the swept mane: [root, azimuth, elevation, length, width, colour, arch] -> sweepPts() of the scad
-const MANE_ROOTS = [[0, -2, 33.5], [0, 0, 32], [0, 2.5, 29.5], [3.4, -3.6, 30.0], [-3.4, -3.6, 30.0]];
-const MANE_MID = [[0, 0, 45, 10, 4.8, 0, 0.6], [1, 0, 30, 12, 4.8, 0, 0.6], [2, 0, -60, 17, 4.6, 2, 0.4]];
-const MANE_SIDE = [
-  [0, 35, 55, 8.5, 4.6, 0, 0.5], [0, 70, 34, 9.5, 4.8, 1, 0.6],
-  [1, 55, 10, 11, 5.0, 0, 0.8], [1, 80, -12, 11, 4.8, 1, 0.8],
-  [2, 35, -40, 13.5, 4.6, 2, 0.4], [2, 70, -35, 11.5, 4.4, 2, 0.4],
-  [3, 85, 22, 9.8, 3.8, 0, 0.3], [3, 100, -8, 7.8, 3.6, 1, 0.3],
-];
-const MANE = [...MANE_MID, ...MANE_SIDE, ...MANE_SIDE.map((m) => [m[0] === 3 ? 4 : m[0], -m[1], ...m.slice(2)])];
+// the mane (polish 2026-12-10): lockAt() of the scad, each lock a ribbon over one of three shells: the crown mass
+// (0), the skull (1, the fringe) and the tall back (2, the cascade)
+const SHELL_C = [[0, 1.8, 32.2], [0, -3.5, 27.9], [0, 2.6, 23.5]];
+const SHELL_R = [[6.6, 5.4, 6.0], [3.4, 3.8, 3.5], [3.8, 4.0, 9.0]];
+const SHELL_S0 = [0.8, 0.97, 0.85];
 const D2R = Math.PI / 180;
-const sweep = ([ri, az, el, L, w, , arch]) => {
-  const r = MANE_ROOTS[ri];
-  const d = [Math.sin(az * D2R) * Math.cos(el * D2R), Math.cos(az * D2R) * Math.cos(el * D2R), Math.sin(el * D2R)];
-  const l = L * 1.12;
-  return [r, r.map((v, i) => v + d[i] * l * 0.5 + (i === 2 ? arch : 0)), r.map((v, i) => v + d[i] * l), w * 0.82];
+const lockAt = ([az0, el0, az1, el1, , , sT, sh, sM], t) => {
+  const s0 = SHELL_S0[sh];
+  const s = s0 * (1 - t) * (1 - t) + sM * 2 * t * (1 - t) + sT * t * t;
+  const az = (az0 + (az1 - az0) * t) * D2R;
+  const el = (el0 + (el1 - el0) * t) * D2R;
+  const R = SHELL_R[sh];
+  return SHELL_C[sh].map((v, i) => v + [R[0] * Math.sin(az) * Math.cos(el), R[1] * Math.cos(az) * Math.cos(el), R[2] * Math.sin(el)][i] * s);
 };
-const MANE_PTS = MANE.map(sweep);
+// a lock as tapering capsules between its points at t = 0, 0.3, 0.6, 0.95
+const lockPts = (m) => [0, 0.3, 0.6, 0.95].map((t) => lockAt(m, t));
+const lockSegs = (q, w) => [limb(q[0], q[1], w * 0.6, w * 0.55), limb(q[1], q[2], w * 0.55, w * 0.4), limb(q[2], q[3], w * 0.4, 0.3)];
+// [root az, el, tip az, el, half width, colour, tip scale, shell, middle scale]
+const MANE_MID = [
+  [180, 22, 180, 125, 2.8, 0, 2.5, 1, 1.15], [0, 74, 0, 40, 3.6, 1, 1.65, 0, 1.08], [0, 40, 0, 0, 3.8, 0, 1.65, 0, 1.08],
+  [0, 55, 0, -80, 3.4, 0, 1.24, 2, 1.16],
+];
+const MANE_SIDE = [
+  [156, 24, 140, 115, 2.6, 1, 2.5, 1, 1.15], [150, 58, 100, 85, 3.0, 0, 1.8, 0, 1.08], [125, 30, 85, 50, 3.6, 0, 2.2, 0, 1.1],
+  [110, 50, 70, 62, 3.6, 1, 2.0, 0, 1.08], [100, 20, 70, 20, 3.6, 0, 2.1, 0, 1.1], [95, -2, 65, -20, 3.2, 1, 2.0, 0, 1.1],
+  [80, 54, 45, 50, 3.6, 0, 1.9, 0, 1.08], [56, 66, 25, 50, 3.6, 0, 1.7, 0, 1.08], [70, 30, 40, 10, 3.4, 1, 1.9, 0, 1.08],
+  [26, 58, 30, -68, 3.2, 2, 1.22, 2, 1.16], [14, 30, 22, -84, 2.6, 1, 1.26, 2, 1.18], [50, 50, 62, -60, 3.0, 0, 1.24, 2, 1.16],
+  [76, 42, 90, -44, 2.8, 2, 1.2, 2, 1.16],
+];
+const MANE = [...MANE_MID, ...MANE_SIDE, ...MANE_SIDE.map((m) => [-m[0], m[1], -m[2], ...m.slice(3)])];
+// crown and fringe locks ride the head; the cascade's segments are the cape, cape2 below z 22
+const maneParts = (m) => {
+  const q = lockPts(m);
+  if (m[7] !== 2) return [['head', any(...lockSegs(q, m[4]))]];
+  return lockSegs(q, m[4]).map((seg, i) => [(q[i][2] + q[i + 1][2]) / 2 > 22 ? 'cape1' : 'cape2', seg]);
+};
 // tail flame locks and fluff, in the sheet's numbers (tf() places them)
 const TIP = [
   [[13, 9.8, 14.5], [12.8, 9.8, 17.5], [12, 9.8, 19.5], 4.4], [[14.4, 9.8, 14.5], [15.2, 9.8, 17], [15.6, 9.8, 18.6], 3.0],
@@ -134,15 +152,12 @@ const parts = [
     ell([0.75, 0.6, 0.55], [0, -6.6, -1.75]), ell([1.1, 0.6, 1.2], EYE), ell([1.1, 0.6, 1.2], [-EYE[0], EYE[1], EYE[2]])))],
   ['earL', inFrame(hf, spike(EAR[0], EAR[1], 1.6))],
   ['earR', inFrame(hf, spike([-EAR[0][0], EAR[0][1], EAR[0][2]], [-EAR[1][0], EAR[1][1], EAR[1][2]], 1.6))],
-  // the white crown rides the head, the back of the mane and its lilac cascade are the cape
-  ['head', any(ell([4.2, 4.2, 3.6], [0, -0.5, 32.5]), ell([3.4, 3, 2.4], [0, -4, 31.6]))],
-  ['cape1', any(ell([5, 4.5, 4.5], [0, 3, 30]), ell([5, 4, 4.5], [0, 5, 25]))],
-  ['cape2', ell([3.6, 3, 3.2], [0, 6, 18.5])],
-  // crown and forelock locks ride the head; the locks from the back of the head are the cape, the long low ones its
-  // second link
-  ...MANE_PTS.flatMap((q, i) => (MANE[i][0] === 2
-    ? [['cape1', limb(q[0], q[1], q[3] * 0.45, q[3] * 0.36)], ['cape2', limb(q[1], q[2], q[3] * 0.36, 0.3)]]
-    : [[MANE[i][0] === 1 ? 'cape1' : 'head', lock(q)]])),
+  // the mane: the white crown mass and the fringe ride the head, the lilac fill and the cascade down the back are
+  // the cape
+  ['head', ell(SHELL_R[0], SHELL_C[0])],
+  ['cape1', ell([3.6, 2.8, 3.6], [0, 4.0, 26])],
+  ['cape2', ell([2.6, 2.0, 2.6], [0, 4.6, 19.5])],
+  ...MANE.flatMap(maneParts),
   // +X arm, the hand curled
   ['armL', any(ell([2.1, 2.1, 2.1], SN), limb(SN, EN, 1.9, 1.6))],
   ['foreL', any(limb(EN, WN, 1.6, 1.3), ell([1.5, 1.6, 1.4], HAND_N),

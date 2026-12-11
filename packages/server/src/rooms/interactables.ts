@@ -7,7 +7,7 @@
  * coordinates). A league trainer is challenged where it stands in its hall (`interiorLeaders` x/z, checked at 4 m).
  * `LEAGUE_MARKER` (0, −26) is only the fallback for a league trainer with no hall (IMPLEMENTATION-NOTES R5).
  */
-import { DEV_TEAM_NPC_IDS, OBSTACLE_INTERACT_M, foosballTrainers, leaderSpot, LEAGUE, interiorItems, interiorNpcs, interiorLeaders, interiorSwitches, interiorTrainers, interiorWarps, staticsFor } from '@ewa/content';
+import { DEV_TEAM_NPC_IDS, OBSTACLE_INTERACT_M, foosballTrainers, trainerPartnerId, leaderSpot, LEAGUE, interiorItems, interiorNpcs, interiorLeaders, interiorSwitches, interiorTrainers, interiorWarps, staticsFor } from '@ewa/content';
 import type { GroundItemDef, LeagueTrainer, LegendaryStatic, LoreTabletDef, NpcDef, ObstacleDef, TrainerDef, WarpDef, WorldSwitch, ZoneDef } from '@ewa/content';
 import type { InteractKind } from '@ewa/protocol';
 
@@ -103,4 +103,15 @@ export function itemFlag(zone: ZoneDef, item: GroundItemDef): string {
 
 export function trainerBeatenFlag(trainerId: string): string {
   return `trainer:${trainerId}:beaten`;
+}
+
+/** A trainer of the zone by id: the zone's own, its halls' or the foosball club's; null when none. */
+export function zoneTrainer(zone: ZoneDef, trainerId: string): TrainerDef | null {
+  return zone.trainers.find((t) => t.id === trainerId) ?? interiorTrainers(zone.id).find((t) => t.id === trainerId) ?? foosballTrainers(zone.id).find((t) => t.id === trainerId) ?? null;
+}
+
+/** The trainer who fights beside `trainerId` as a doubles pair (content `TRAINER_PAIRS`), or null. */
+export function pairPartner(zone: ZoneDef, trainerId: string): TrainerDef | null {
+  const id = trainerPartnerId(trainerId);
+  return id === null ? null : zoneTrainer(zone, id);
 }

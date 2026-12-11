@@ -28,12 +28,15 @@ irisDk = [0.09, 0.28, 0.47];
 foot = [0.36, 0.37, 0.4];
 toe = [0.5, 0.51, 0.54];
 
-// A soft fur lock: a flat rounded tongue hanging from p, its flat face outward (local -Y turned to azimuth az,
-// 0 = -Y, 90 = +X), `len` long, `w` wide, the tip flaring out by `tilt` degrees.
+// A soft shaggy tuft: a fat rounded clump hanging from p, its face outward (local -Y turned to azimuth az,
+// 0 = -Y, 90 = +X), reaching `len` down (plus its rounded end), `w` wide, the end flaring out by `tilt` degrees.
+// The end stays wide and round and the clump is smooth, so a row of them reads as a scalloped fur fringe, not as
+// shards or fingers.
+LOCK_TIP = 0.72;
 module lock(p, az, len, w, col, tilt = 14) {
   color(col) translate(p) rotate([0, 0, az]) rotate([-tilt, 0, 0]) hull() {
-    scale([w, w * 0.8, w]) sphere(1, $fn = 12);
-    translate([0, 0, -len]) scale([w * 0.48, w * 0.48, w * 0.48]) sphere(1, $fn = 8);
+    scale([w * 1.08, w * 0.78, w]) sphere(1, $fn = 16);
+    translate([0, -0.12 * w, -(len - 0.24 * w)]) scale([w * LOCK_TIP, w * 0.56, w * LOCK_TIP]) sphere(1, $fn = 14);
   }
 }
 function pick3(i, a, b, c) = (i % 3 == 0) ? a : ((i % 3 == 1) ? b : c);
@@ -45,8 +48,9 @@ CHEST = [[9.8, 9, 9], [0, -4, 13.2]];
 RUMP = [[9.2, 8.5, 8.2], [0, 11.5, 12.6]];
 blob([CHEST, RUMP], fur);
 
-// the belly under the coat: a low flat mass the fringe hangs over, so its edge is all ragged tips
-blob([[[8.4, 8.4, 3.4], [0, -4, 8.8]], [[8, 7.6, 3.4], [0, 11.5, 8.8]]], fur);
+// the coat: the shaggy fur hanging round the barrel, a little wider than the body, its hem low over the legs
+COAT = [[[10.2, 9.6, 4.4], [0, -4, 11.4]], [[9.6, 9, 4.2], [0, 11.5, 11]]];
+blob(COAT, fur);
 
 // ---- Head: big and round, straight ahead, merging into the chest through a thick neck.
 HC = [0, -2, 26.5];
@@ -56,19 +60,23 @@ blob([NECK, CHEST], fur);
 ell(HR, HC, fur);
 ell([7, 5.5, 4.5], HC + [0, -10.5, -7.5], fur);          // the jaw under the trunk
 
-// ---- Fur fringes: ragged soft locks growing out of the body's lower flanks all round the belly, a dark chest ruff
-// under the jaw, the head's lower rim. Their tops sit inside the body so the shag reads as one coat; lengths vary
-// so the edge reads ragged.
-for (s = [-1, 1]) for (i = [0 : 6]) {
-  j = i * 2 + (s > 0 ? 0 : 17);
-  y = -10 + i * 4.1 + 1.4 * (rnd(j) - 0.5);
-  lock([s * 7.4, y, 10.8 + rnd(j + 3)], s * 90 + 16 * (rnd(j + 5) - 0.5), 4.2 + 2.4 * rnd(j + 1), 3 + 0.7 * rnd(j + 2),
-       (rnd(j + 7) > 0.72) ? furDk : fur, 8 + 8 * rnd(j + 4));
-  if (i % 2 == 1) lock([s * 8.2, y + 1.6 * (rnd(j + 9) - 0.5), 14.6 + 1.6 * rnd(j + 6)], s * 90, 3 + 1.4 * rnd(j + 8), 2.8, furLt, 14);
+// ---- Fur: the coat's hem is a ring of soft rounded tufts round the belly whose ends hang just below the coat
+// (scallops, not tongues: only their round ends show), staggered in length so the edge reads ragged, a few in the
+// dark shade; over the flanks a second, sparser layer of short tufts breaks up the smooth barrel into shag.
+// Ring positions: a rounded rectangle round the barrel (t = 0 at the front, 90 at +X).
+function ringP(t, rx, ry, cy, e = 0.55) = [rx * sign(sin(t)) * pow(abs(sin(t)), e), cy - ry * sign(cos(t)) * pow(abs(cos(t)), e)];
+HEM_N = 20;
+for (i = [0 : HEM_N - 1]) {
+  t = i * 360 / HEM_N + 4 * (rnd(i + 40) - 0.5);
+  q = ringP(t, 8.4, 14.8, 3.6);
+  lock([q[0], q[1], 10.6], t, 3.4 + 1.6 * rnd(i + 3), 3.2 + 0.5 * rnd(i + 2), (rnd(i + 7) > 0.7) ? furDk : fur, 18 + 8 * rnd(i + 4));
 }
-for (a = [-45, 0, 45]) {
-  lock([7.4 * sin(a), 11.5 + 7 * cos(a), 10.2], 180 - a, pick3(a / 45 + 1, 4.4, 3.4, 4.8), 3.3, fur);
-  lock([7.8 * sin(a), -4 - 7.6 * cos(a), 10.2], a, pick3(a / 45 + 2, 4.2, 5.2, 3.8), 3.3, furDk);
+// flank shag: short tufts in two staggered rows on the barrel's sides and rump
+for (s = [-1, 1]) for (r = [0 : 1]) for (i = [0 : 3]) {
+  j = i * 3 + r * 13 + (s > 0 ? 0 : 29);
+  y = -7 + i * 5.6 + r * 2.8 + 1.2 * (rnd(j) - 0.5);
+  lock([s * (r == 0 ? 7.9 : 6.6), y, (r == 0 ? 15.4 : 18.6) + rnd(j + 1)], s * (90 + 10 * (rnd(j + 2) - 0.5)), 2.4 + 1 * rnd(j + 3), 2.5,
+       (rnd(j + 5) > 0.55) ? furLt : furDk, 12);
 }
 // the head's lower rim: cheek and jaw fringe hanging over the neck
 for (s = [-1, 1]) for (k = [0 : 2]) {

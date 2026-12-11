@@ -46,18 +46,26 @@ module flameP(pts, t, orange = undef, yellow = undef) {
 function tongue(h, w, lean, n = 6) = concat(
   [for (i = [0 : n]) let(t = i / n) [lean * h * t * t - w / 2 * pow(1 - t, 0.8), h * t]],
   [for (i = [n - 1 : -1 : 1]) let(t = i / n) [lean * h * t * t + w / 2 * pow(1 - t, 0.6), h * t * 0.97]]);
-// Red outlines, orange bodies and yellow cores as lists of outlines (a flame of several licks).
+// Red outlines, orange bodies and yellow cores as lists of outlines (a flame of several licks). Each colour's licks
+// are merged in 2D first and extruded once (plate() per lick would cut seams where they overlap).
+module platesU(list, t, r, c, grow) {
+  color(c) rotate([90, 0, 0]) linear_extrude(height = t, center = true) offset(r = r + grow) offset(delta = -r)
+    union() for (o = list) polygon(o);
+}
 module flameL(reds, oranges, yellows, t) {
-  for (o = reds) plate(o, t, 0.3, flRed, 0.35);
-  for (o = oranges) plate(o, t + 0.7, 0.2, flOrange, 0.1);
-  for (o = yellows) plate(o, t + 1.4, 0.2, flYellow, 0.1);
+  platesU(reds, t, 0.3, flRed, 0.35);
+  platesU(oranges, t + 0.7, 0.2, flOrange, 0.1);
+  platesU(yellows, t + 1.4, 0.2, flYellow, 0.1);
 }
 function shift(pts, dx) = [for (q = pts) q + [dx, 0]];
 // A dorsal flame on point p, its plane turned `ang` about Z (90 = along the spine), sunk 1.5 into the hide: a main
 // tongue with a long lick swept back and a short one in front, an orange body and a yellow core nested at its foot.
+// Two copies lean out DSPLAY degrees to either side of the spine (a V seen from the front), so the row has width
+// from the front and the back instead of reading as one thin red line.
+DSPLAY = 34;
 module dorsal(p, ang, h, w, lean, t = 1.4) {
   H = h + 1.5;
-  translate(p) rotate([0, 0, ang]) translate([0, 0, -1.5]) flameL(
+  for (s = [-1, 1]) translate(p + [s * 0.4, 0, -1.5]) rotate([s * DSPLAY, 0, ang]) flameL(
     [tongue(H, w * 0.6, lean), shift(tongue(H * 0.7, w * 0.45, lean * 1.5), w * 0.28), shift(tongue(H * 0.55, w * 0.4, lean * 0.9), -w * 0.3)],
     [tongue(H * 0.78, w * 0.4, lean * 1.05), shift(tongue(H * 0.5, w * 0.28, lean * 1.5), w * 0.28)],
     [tongue(H * 0.5, w * 0.28, lean)], t);
@@ -79,7 +87,7 @@ TORSO = [
   [[0, 4.5, 20], [7, 8, 8.5]],
   [[0, 3, 26.5], [6.5, 7, 5]],
 ];
-module torso(g = 0) hull() for (e = TORSO) translate(e[0]) scale(e[1] + [g, g, g]) sphere(1, $fn = 28);
+module torso(g = 0) hull() for (e = TORSO) translate(e[0]) scale(e[1] + [g, g, g]) sphere(1, $fn = 24);
 // Where a ray from (0, 2, z) at azimuth az (0 = -Y front, 90 = +X) leaves the torso: lays cracks flush on the hull.
 function rayE(z, az, e) = let(c = e[0], r = e[1], h = (z - c[2]) / r[2]) abs(h) >= 1 ? 0 :
   let(s = sqrt(1 - h * h), a = r[0] * s, b = r[1] * s, dx = sin(az), dy = -cos(az), oy = 2 - c[1],
@@ -236,10 +244,10 @@ mirror_x() {
 TAIL = [[0, 5, 10.5], [0.3, 10, 9.2], [1, 14.5, 8.6], [2, 18.3, 9.2], [3, 21, 11.8], [3.6, 22, 15.8],
         [4, 21.6, 19.9], [4, 20.6, 23.5], [4, 19.6, 26.8]];
 TAIL_R = [6.4, 5.5, 4.8, 4.2, 3.7, 3.2, 2.7, 2.0, 1.2];
-chain(TAIL, TAIL_R, coal, $fn = 22);
+chain(TAIL, TAIL_R, coal, $fn = 18);
 // dark seams between the tail's plates
 for (i = [2 : len(TAIL) - 2])
-  color(coalDark) translate(TAIL[i]) rotate(_dir_rot(TAIL[i + 1] - TAIL[i - 1])) scale([1, 1, 0.07]) sphere(TAIL_R[i] + 0.12, $fn = 16);
+  color(coalDark) translate(TAIL[i]) rotate(_dir_rot(TAIL[i + 1] - TAIL[i - 1])) scale([1, 1, 0.07]) sphere(TAIL_R[i] + 0.12, $fn = 14);
 // one lava crack running along the tail's top and front
 function tnorm(t) = let(u = [0, -0.25, 1], n = u - t * (u * t)) n / norm(n);
 crackline([for (i = [1 : len(TAIL) - 2]) let(t = TAIL[i + 1] - TAIL[i - 1], n = tnorm(t / norm(t))) TAIL[i] + n * (TAIL_R[i] + 0.05)], 0.28);

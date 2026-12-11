@@ -1,5 +1,6 @@
 /**
- * Phase D14 — the battle tower (post-game, Solenne). One run per player, in memory, owned by the zone room:
+ * Phase D14: the battle tower (post-game, Solenne). One run per player, owned by the zone room and kept in
+ * `tower_runs` (migration 0032) so a server restart, a reconnect or another process does not lose it:
  *
  *   tower { action: 'start', picks: [3 party creature ids] }   near the attendant, champion flag held, not busy
  *     → the streak's `current` is reset (a run starts at 0), fight 1 starts at once
@@ -10,7 +11,10 @@
  *     every `TOWER.setLength` wins, `towerSetReward(set)` (money + items) in the same transaction; a loss or a draw →
  *     current 0 and the run is over
  *   tower { action: 'next' } → the next fight; tower { action: 'quit' } → the run ends (current 0, best kept)
- *   leaving the room (or a void / abandoned battle) ends the run the same way
+ *   a void / abandoned battle, leaving mid-fight or walking out of the zone (a handover) ends the run the same way
+ *   leaving between fights (a dropped socket, a closed tab, a server restart) keeps the row: joining the zone again
+ *     within `TOWER_RUN_IDLE_MS` resumes the run (`towerState` 'won', the last cleared fight); later, the run is ended
+ *     on that join instead. A fight cut by a restart is fought again from the same seed (its wins were never written).
  *
  * Every state change reaches the client as `towerState`. Refusals are `error { code, detail: TowerRefusal }` with a
  * toast. No Colyseus import: the room is a `TowerHost`.
@@ -33,6 +37,8 @@ export const TOWER_TRAINER_ID = TOWER.trainerId;
 export const TOWER_RANGE_M = 3;
 /** `next` may be sent from a little further (the player may step aside between fights). */
 export const TOWER_NEXT_RANGE_M = 8;
+/** A stored run idle (no start, win or resume) for longer than this is over (HANDOFF item 6: 30 minutes). */
+export const TOWER_RUN_IDLE_MS = 30 * 60_000;
 
 export interface TowerDeps {
   readonly repos: Repos & { readonly db: Db };
@@ -42,6 +48,8 @@ export interface TowerDeps {
   readonly zoneId: ZoneId;
   readonly battles: BattleCoordinator;
   readonly send: (playerId: string, msg: ServerMessage) => void;
+  /** a run is now held (true) or no longer held (false) in this room: the room marks presence busy for the arena */
+  readonly onHeld?: (playerId: string, held: boolean) => void;
 }
 
 /** What the room knows about the asking player. */
@@ -116,16 +124,23 @@ export class TowerSessions {
     if (Math.hypot(a.x - where.x, a.z - where.z) > TOWER_RANGE_M) return this.refuse(pid, 'tooFar', 'Talk to the Tower Attendant to start a run.');
     if (new Set(picks).size !== TOWER.teamSize || picks.length !== TOWER.teamSize) return this.refuse(pid, 'badPicks', `Choose ${TOWER.teamSize} different creatures.`);
     const { repos, clock } = this.deps;
+    const runId = randomUUID();
     const r = await repos.db.transaction(async (tx) => {
       const party = await repos.creatures.party(tx, pid);
       // a fallen creature (challenge modes) never fights again, not even as a tower copy
       if (!picks.every((id) => party.some((c) => c.id === id && !isFallen(c)))) return null;
-      return repos.streaks.endRun(tx, pid, new Date(clock()));
+      // a run stored by another process (or one this room has not resumed) is still running
+      const stored = await repos.streaks.run(tx, pid);
+      if (stored !== null && clock() - stored.updatedAt.getTime() <= TOWER_RUN_IDLE_MS) return 'running' as const;
+      const now = new Date(clock());
+      const streak = await repos.streaks.endRun(tx, pid, now);
+      await repos.streaks.openRun(tx, pid, { runId, zoneId: this.deps.zoneId, picks }, now);
+      return streak;
     });
     if (r === null) return this.refuse(pid, 'badPicks', `Choose ${TOWER.teamSize} creatures from your party.`);
-    if (this.runs.has(pid)) return this.refuse(pid, 'running', 'You are already on a tower run.');
-    const run: Run = { id: randomUUID(), picks: [...picks], wins: 0, best: r.best, battleId: null };
-    this.runs.set(pid, run);
+    if (r === 'running' || this.runs.has(pid)) return this.refuse(pid, 'running', 'You are already on a tower run.');
+    const run: Run = { id: runId, picks: [...picks], wins: 0, best: r.best, battleId: null };
+    this.hold(pid, run);
     await this.fight(pid, run, a);
   }
 
@@ -147,11 +162,41 @@ export class TowerSessions {
     await this.end(playerId, run, 'ended');
   }
 
-  /** The player left the room: the run ends quietly. */
-  async onLeave(playerId: string): Promise<void> {
+  /**
+   * The player left the room. Mid-fight (the fight is forfeited) or walking out of the zone (`handover`): the run ends
+   * quietly. Otherwise (a dropped socket, a closed tab) the stored row stays for `resume`.
+   */
+  async onLeave(playerId: string, handover = false): Promise<void> {
     const run = this.runs.get(playerId);
     if (run === undefined) return;
-    await this.end(playerId, run, null);
+    if (handover || run.battleId !== null) return this.end(playerId, run, null);
+    this.drop(playerId);
+  }
+
+  /**
+   * The player joined this zone: a stored run comes back between fights (`towerState` 'won': the last cleared fight,
+   * Next fight / Retire). A run idle past `TOWER_RUN_IDLE_MS`, one with no win yet (nothing to keep) or one of another
+   * zone's tower is ended instead (current 0, best kept), without a message.
+   */
+  async resume(playerId: string): Promise<void> {
+    if (this.runs.has(playerId) || towerAttendant(this.deps.zoneId) === null) return;
+    const { repos, clock } = this.deps;
+    const now = clock();
+    const got = await repos.db.transaction(async (tx) => {
+      const stored = await repos.streaks.run(tx, playerId);
+      if (stored === null) return null;
+      const streak = await repos.streaks.get(tx, playerId);
+      if (now - stored.updatedAt.getTime() > TOWER_RUN_IDLE_MS || streak.current < 1 || stored.zoneId !== this.deps.zoneId) {
+        await repos.streaks.endRun(tx, playerId, new Date(now));
+        return null;
+      }
+      await repos.streaks.touchRun(tx, playerId, new Date(now));
+      return { stored, streak };
+    });
+    if (got === null || this.runs.has(playerId)) return;
+    const run: Run = { id: got.stored.runId, picks: [...got.stored.picks], wins: got.streak.current, best: got.streak.best, battleId: null };
+    this.hold(playerId, run);
+    this.state(playerId, run, 'won', null);
   }
 
   /**
@@ -171,14 +216,18 @@ export class TowerSessions {
     }
     run.best = res.streak.best;
     if (!res.won) {
-      this.runs.delete(pid);
+      this.drop(pid);
       this.state(pid, run, 'lost', null);
       return;
     }
     run.wins = res.streak.current;
+    // the stored row stays fresh while the run is being fought (its wins are the streak, already written)
+    const { repos, clock, log } = this.deps;
+    await repos.db.transaction((tx) => repos.streaks.touchRun(tx, pid, new Date(clock()))).catch((e: unknown) => log.warn({ err: e, playerId: pid }, 'tower touchRun failed'));
     this.state(pid, run, 'won', res.reward);
   }
 
+  /** The room is going away (a shutdown or a restart): memory only, the stored runs stay for `resume`. */
   dispose(): void {
     this.runs.clear();
   }
@@ -206,8 +255,17 @@ export class TowerSessions {
     this.state(pid, run, 'fighting', null);
   }
 
+  private hold(pid: string, run: Run): void {
+    this.runs.set(pid, run);
+    this.deps.onHeld?.(pid, true);
+  }
+
+  private drop(pid: string): void {
+    if (this.runs.delete(pid)) this.deps.onHeld?.(pid, false);
+  }
+
   private async end(pid: string, run: Run, phase: 'ended' | 'lost' | null): Promise<void> {
-    this.runs.delete(pid);
+    this.drop(pid);
     const { repos, clock, log } = this.deps;
     const r = await repos.db.transaction((tx) => repos.streaks.endRun(tx, pid, new Date(clock()))).catch((e: unknown) => {
       log.error({ err: e, playerId: pid }, 'tower endRun failed');

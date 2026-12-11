@@ -318,6 +318,8 @@ export interface CameraRig {
   cue(kind: 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw', ms: number): void;   // reconciled 2026-09-18: 'throw' added for the orb sequence
   /** Phase A: the diorama yaw base in degrees (headings are base + 90°·k); null restores the default diagonal −35°. Inside a hall the client sets the hall axis. */
   setYawBase(deg: number | null): void;
+  /** The PvP arena stadium (render IMPLEMENTATION-NOTES "Arena battle framing"): battle shots frame the bowl behind the battlers through a wider lens; absent on fakes. */
+  setArenaFraming?(on: boolean): void;
   /** First-person view (render IMPLEMENTATION-NOTES): the look (diorama yaw convention, pitch in radians) or null = the diorama. */
   setFirstPerson(view: { readonly yaw: number; readonly pitch: number } | null): void;
   update(dtMs: number): void;                               // called by frame(); zero allocation
@@ -394,6 +396,7 @@ export interface ActorPool {
   setHidden(id: string, hidden: boolean): void;              // first-person view: hide the player's own body; it shows headless while it emotes (render IMPLEMENTATION-NOTES)
   setEmote(id: string, n: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14): void;    // 0 clears; 1..6 = wave happy sad alert heart cool (spine §4.1) — a 2 s card over the head; 7..14 = the emote wheel (breakdance 6 s, IMPLEMENTATION-NOTES)
   setHop(id: string, ms: number): void;                        // hop in place for ms (villagers dancing along; IMPLEMENTATION-NOTES)
+  setMount?(id: string, mount: 'bike' | null): void;          // ride the bicycle / get off (IMPLEMENTATION-NOTES "Bicycle"); absent on fakes
   despawn(id: string): void;
   feetOf(id: string, out: Vector3): Vector3 | null;            // for CameraRig.follow and the DOF focus
   screenPositions(out: Float32Array): number;                  // xy pairs in CSS px for HudLayer nameplates; returns count

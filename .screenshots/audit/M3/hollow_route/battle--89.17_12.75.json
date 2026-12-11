@@ -1,0 +1,517 @@
+{
+  "set": "M3",
+  "zone": "hollow_route",
+  "shot": "battle",
+  "n": 5,
+  "table": {
+    "n": 5,
+    "id": "battle",
+    "zone": "hollow_route",
+    "heading": null,
+    "headingRule": "battle",
+    "timeOfDay": 0.5,
+    "zoomStop": 1,
+    "state": "turn 2 of a scripted wild battle, HUD live, a damage cue mid-flight"
+  },
+  "layoutSeed": 1293811724,
+  "harvest": "thinning",
+  "anchor": {
+    "layoutSeed": 1293811724,
+    "shot": "battle",
+    "zone": "hollow_route",
+    "heading": {
+      "spec": null,
+      "rig": null,
+      "viewForward": null,
+      "convention": "rig"
+    },
+    "x": -89.1712521251161,
+    "z": 12.749233285694002,
+    "snapped": false,
+    "raw": [
+      -89.1712521251161,
+      12.749233285694002
+    ],
+    "rule": "BattleSummary.x/z = the engaging player's position: from the sprite-edge anchor toward the nettlewisp spawn, stopping 2.5 m from it (ENGAGE_RANGE_M 3.0)",
+    "base": {
+      "name": "nettlewisp spawn",
+      "x": -87.78450163455302,
+      "z": 10.669107549849393
+    },
+    "offset": null,
+    "wild": {
+      "speciesId": "nettlewisp",
+      "level": 25,
+      "slotIndex": 0,
+      "x": -87.78450163455302,
+      "z": 10.669107549849393
+    },
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "battle--89.17_12.75-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 114.8,
+        "blackShare": 0,
+        "greyShare": 0.0003,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -100.202,
+            4.944,
+            7.446
+          ],
+          "focus": [
+            -91.424,
+            -0.126,
+            11.172
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 133,
+          "triangles": 462252,
+          "texturesSize": 546615540,
+          "textures": 165,
+          "geometries": 329,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1284,
+          "attributesSize": 40257644,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 13,
+          "beautyDrawCalls": 124,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 317,
+          "stable": true,
+          "programs": 138
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            103,
+            193,
+            278,
+            488
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                654,
+                373,
+                775,
+                435
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                818,
+                73,
+                897,
+                141
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Nettlewisp L25 74/75"
+          ]
+        },
+        "battle": {
+          "seed": 2,
+          "move": "Nature Drain",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 700,
+          "timelineMs": 3130,
+          "framesIntro": 74,
+          "framesTurn1": 198,
+          "framesToImpact": 36,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "The wild Nettlewisp had its energy drained!",
+            "The wild Nettlewisp used Hex!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 1021
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "battle--89.17_12.75-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 112.4,
+        "blackShare": 0,
+        "greyShare": 0.0003,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "battle",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -100.202,
+            4.944,
+            7.446
+          ],
+          "focus": [
+            -91.424,
+            -0.126,
+            11.172
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 122,
+          "triangles": 462241,
+          "texturesSize": 470799544,
+          "textures": 153,
+          "geometries": 329,
+          "programs": 126,
+          "renderTargets": 21,
+          "attributes": 1284,
+          "attributesSize": 40257644,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 13,
+          "beautyDrawCalls": 113,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 314,
+          "stable": true,
+          "programs": 126
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            101,
+            195,
+            275,
+            490
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                657,
+                365,
+                773,
+                437
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                815,
+                75,
+                894,
+                143
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Nettlewisp L25 74/75"
+          ]
+        },
+        "battle": {
+          "seed": 2,
+          "move": "Nature Drain",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 750,
+          "timelineMs": 3080,
+          "framesIntro": 74,
+          "framesTurn1": 195,
+          "framesToImpact": 36,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "The wild Nettlewisp had its energy drained!",
+            "The wild Nettlewisp used Hex!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 1365
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "battle--89.17_12.75-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 3.2,
+        "blackShare": 0.9876,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9876,
+          "full": 0.0124,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.2041,
+        "battlers": [
+          {
+            "side": 0,
+            "full": 0.3875
+          },
+          {
+            "side": 1,
+            "full": 0.3252
+          }
+        ]
+      },
+      "stage": {
+        "shot": "battle",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 3,
+          "zoomStop": 1,
+          "mode": "battle",
+          "position": [
+            -100.202,
+            4.944,
+            7.446
+          ],
+          "focus": [
+            -91.424,
+            -0.126,
+            11.172
+          ],
+          "shotBlend": 1
+        },
+        "timeOfDay": 0.5,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 133,
+          "triangles": 462252,
+          "texturesSize": 546615548,
+          "textures": 167,
+          "geometries": 329,
+          "programs": 138,
+          "renderTargets": 31,
+          "attributes": 1284,
+          "attributesSize": 40257644,
+          "materials": 12,
+          "shadowLights": 0,
+          "nonShadowLights": 13,
+          "beautyDrawCalls": 124,
+          "shadowDrawCalls": 9
+        },
+        "settle": {
+          "frames": 317,
+          "stable": true,
+          "programs": 138
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            102,
+            192,
+            276,
+            487
+          ],
+          "battlers": [
+            {
+              "side": 0,
+              "rect": [
+                653,
+                372,
+                774,
+                434
+              ]
+            },
+            {
+              "side": 1,
+              "rect": [
+                817,
+                72,
+                896,
+                140
+              ]
+            }
+          ]
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.5,
+          "battleBars": [
+            "Bramblecub L5 0/31",
+            "The wild Nettlewisp L25 74/75"
+          ]
+        },
+        "battle": {
+          "seed": 2,
+          "move": "Nature Drain",
+          "turn": 2,
+          "phase": "playing",
+          "cursorMs": 700,
+          "timelineMs": 3130,
+          "framesIntro": 74,
+          "framesTurn1": 198,
+          "framesToImpact": 36,
+          "afterImpactMs": 150,
+          "log": [
+            "It’s not very effective…",
+            "The wild Nettlewisp had its energy drained!",
+            "The wild Nettlewisp used Hex!"
+          ],
+          "turnLabel": "Turn 2",
+          "heading": 3
+        },
+        "notes": [],
+        "frame": 1712
+      }
+    }
+  ]
+}

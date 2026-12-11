@@ -49,6 +49,21 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # Redis for a multi-process server (REDIS_URL + PUBLIC_ADDRESS, server.ts) and the cross-process arena test
+  # (packages/server/test/arena-redis.test.ts, EWA_TEST_REDIS_URL=redis://localhost:6379). Opt-in: a plain
+  # `docker compose up` leaves it off; `docker compose up -d redis` starts it.
+  redis:
+    image: redis:7-alpine
+    profiles: ["redis"]
+    ports:
+      - "127.0.0.1:${EWA_REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
   server:
     build:
       context: .

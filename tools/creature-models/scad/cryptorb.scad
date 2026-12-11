@@ -35,6 +35,8 @@ bitRed = [0.75, 0.15, 0.20, NOGLOW];
 bitOrange = [0.81, 0.42, 0.34];
 wire = [0.81, 0.42, 0.34];
 slate = [0.44, 0.49, 0.49];
+facet = [0.35, 0.38, 0.39];
+hair = [0.36, 0.38, 0.41];
 
 V = [-1, 20.4];  // centre of the vortex on the sheet
 
@@ -87,11 +89,20 @@ SHARDS = [
 ];
 function cen(pts) = [for (k = [0, 1]) (max([for (p = pts) p[k]]) + min([for (p = pts) p[k]])) / 2];
 module halfPlane(o, u) { translate(o) rotate([0, 0, atan2(u[1], u[0])]) translate([0, -60]) square([60, 120]); }
+// A blade: the outline at full size on its knife edge, tapering on both faces to a narrow ridge (`s` of the outline,
+// scaled about its middle), so it reads as a sharp faceted shard and not a slab cut from a board.
+module blade(pts, c, t, s, g = 0) {
+  rotate([90, 0, 0]) translate([c[0], c[1], 0]) for (m = [0, 1]) mirror([0, 0, m])
+    linear_extrude(height = t / 2, scale = s) translate(-c) offset(delta = g) polygon(pts);
+}
 for (s = SHARDS) let(pts = s[0], c = cen(pts), d = c - V, u = d / norm(d), pr = [for (p = pts) (p - c) * u])
   sheet(s[1]) {
-    color(shard) stand(0.9) offset(r = 0.25) polygon(pts);
-    color(shardHi) stand(1.15) intersection() { offset(r = 0.25) polygon(pts); halfPlane(c + u * (max(pr) - 1.2), u); }
-    color(rust) stand(1.15) intersection() { offset(r = 0.25) polygon(pts); halfPlane(c + u * (min(pr) + 0.8), -u); }
+    color(shard) blade(pts, c, 1.3, 0.3, 0.25);
+    // the pale top edge and the light facet behind it on the outer side, the rust underside on the inner side
+    color(shardHi) intersection() { blade(pts, c, 1.38, 0.3, 0.3); rotate([90, 0, 0]) linear_extrude(height = 4, center = true) halfPlane(c + u * (max(pr) - 0.75), u); }
+    color(facet) intersection() { blade(pts, c, 1.34, 0.3, 0.28); rotate([90, 0, 0]) linear_extrude(height = 4, center = true)
+      intersection() { halfPlane(c + u * (max(pr) - 1.7), u); halfPlane(c + u * (max(pr) - 0.7), -u); } }
+    color(rust) intersection() { blade(pts, c, 1.38, 0.3, 0.3); rotate([90, 0, 0]) linear_extrude(height = 4, center = true) halfPlane(c + u * (min(pr) + 0.8), -u); }
   }
 
 // ---- Binary digits: a "1" is a bar, a "0" a little frame. digits(text, x0, z0, height, colour).
@@ -129,3 +140,28 @@ for (w = [[[-17.0, 20.2], [-15.6, 21.3], [-14.6, 20.2], [-13.6, 21.0]], [[13.5, 
     translate([w[i][0], 0, w[i][1]]) sphere(0.25, $fn = 6);
     translate([w[i + 1][0], 0, w[i + 1][1]]) sphere(0.25, $fn = 6);
   }
+
+// ---- Hairline streaks: the thin broken lines the art scratches through the field (a grey filament trailing off the
+// top-left shard, teal speed lines behind the top-right shard and round the vortex, dashes under it).
+module hairline(pts, r = 0.13, c) {
+  color(c) for (i = [0 : len(pts) - 2]) hull() {
+    translate([pts[i][0], 0, pts[i][1]]) sphere(r, $fn = 5);
+    translate([pts[i + 1][0], 0, pts[i + 1][1]]) sphere(r, $fn = 5);
+  }
+}
+sheet(-0.9) {
+  hairline([[-6.3, 35.9], [-5.2, 35.3], [-3.6, 35.4], [-2.4, 35.9], [-1.2, 36.0], [-0.4, 35.3], [0.6, 34.9], [1.4, 34.9]], 0.15, hair);
+  hairline([[3.2, 33.4], [3.9, 34.0], [5.0, 34.1]], 0.13, hair);
+  hairline([[5.6, 33.6], [5.7, 34.4], [6.6, 34.6]], 0.13, hair);
+  // speed lines behind the top-right shard
+  for (l = [[11.0, 16.4, 36.6], [12.4, 15.6, 35.6], [13.6, 15.4, 34.7], [16.9, 17.6, 36.7], [16.3, 16.8, 35.6]])
+    hairline([[l[0], l[2]], [l[1], l[2]]], 0.17, armHi);
+  // a broken arc off the vortex's right edge and the dashes beyond it
+  hairline([[3.8, 29.8], [5.6, 29.0], [7.0, 27.4], [8.0, 25.4], [8.5, 23.2]], 0.15, armA);
+  hairline([[6.2, 28.2], [7.6, 26.3], [8.2, 24.4]], 0.13, armB);
+  for (l = [[7.6, 10.4, 27.6], [9.6, 11.6, 26.4], [11.6, 13.4, 25.6]]) hairline([[l[0], l[2]], [l[1], l[2]]], 0.15, armB);
+  // dashes and scratches under the vortex and on its left
+  for (l = [[-4.2, -2.2, 10.3], [-1.6, 0.6, 9.4], [2.8, 5.0, 11.2], [6.2, 8.4, 10.6], [-9.4, -8.6, 11.6]]) hairline([[l[0], l[2]], [l[1], l[2]]], 0.14, armB);
+  hairline([[-9.6, 22.4], [-9.9, 20.0], [-9.6, 17.6], [-9.1, 15.6]], 0.15, armA);
+  hairline([[-9.9, 24.6], [-8.8, 23.0]], 0.14, armHi);
+}

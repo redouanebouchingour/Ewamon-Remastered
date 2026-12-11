@@ -407,6 +407,14 @@ migrates the dev database instead of an in-memory PGlite.
 - The scaffolding (`ewa_trio_map`, `ewa_trio_learn` and three SQL functions) is created and dropped inside the
   migration. `test/legendary-trio.test.ts` seeds old rows and runs the statements again in one transaction.
 
+## 0032 tower_runs (2026-12-10, HANDOFF item 6, not in the SPEC tables; generated as 0030, renumbered after the Dreamrift's 0030/0031 at the merge)
+
+- One row per player while a battle tower run lives: `run_id` (the foes' seed), `zone_id`, `picks` (jsonb, the three
+  creature ids), `started_at`, `updated_at` (indexed). The run's wins stay `player_streaks.current`; nothing is copied.
+- `streakRepo.openRun` (upsert), `run`, `touchRun`; `endRun` now also deletes the row, so every way a run ends (a loss
+  in the battle's end transaction, retiring, walking away) clears it in the same transaction as `current = 0`.
+- Tests: `streaks.test.ts` (the row's life), `migrations.test.ts` (the table list).
+
 ## 2026-12-10 The Dreamrift
 
 - Migration 0030 (generated): `dreamrift_runs` (id, day_key, leader_id → players set null, crew_size 1..4, depth 0..4,

@@ -1,0 +1,389 @@
+{
+  "set": "M3",
+  "zone": "galvan_route",
+  "shot": "gym-dusk",
+  "n": 2,
+  "table": {
+    "n": 2,
+    "id": "gym-dusk",
+    "zone": "galvan_route",
+    "heading": 0,
+    "headingRule": "faceSubject",
+    "timeOfDay": 0.8,
+    "zoomStop": 1,
+    "state": "overworld, gym beacon lit"
+  },
+  "layoutSeed": 1293811720,
+  "harvest": "thinning",
+  "anchor": {
+    "layoutSeed": 1293811720,
+    "shot": "gym-dusk",
+    "zone": "galvan_route",
+    "heading": {
+      "spec": 0,
+      "rig": 1,
+      "viewForward": [
+        -0.8192,
+        -0.5736
+      ],
+      "convention": "rig"
+    },
+    "x": 22,
+    "z": -3,
+    "snapped": false,
+    "raw": [
+      22,
+      -3
+    ],
+    "rule": "fallback: no gym: set-piece galvan_span + (18, 0) world (its keep-clear extent + 6 m or more, the first side of +z, -z, +x, -x with a walkable point on level ground with a clear camera line); rig facing it",
+    "base": {
+      "name": "galvan_span",
+      "x": 4,
+      "z": -3
+    },
+    "offset": {
+      "dx": 18,
+      "dz": 0,
+      "frame": "world"
+    },
+    "wild": null,
+    "worldReading": null
+  },
+  "resolution": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "cores": 16,
+    "memoryGB": 24,
+    "os": "win32 10.0.26300",
+    "node": "v24.14.0"
+  },
+  "adapter": {
+    "backend": "webgpu",
+    "timestampQuery": true,
+    "maxTextureSize": 8192,
+    "ktx2": "bc7",
+    "adapter": "Intel(R) UHD Graphics"
+  },
+  "adapterInfo": {
+    "vendor": "intel",
+    "architecture": "gen-12lp",
+    "device": "0xa7a8",
+    "description": "Intel(R) UHD Graphics"
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "variants": [
+    {
+      "variant": "full",
+      "file": "gym-dusk-22_-3-full.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 94.5,
+        "blackShare": 0,
+        "greyShare": 0,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "gym-dusk",
+        "variant": "full",
+        "camera": {
+          "rigHeading": 1,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            35.112,
+            20.676,
+            6.181
+          ],
+          "focus": [
+            22,
+            0.188,
+            -3
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.8,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 89,
+          "triangles": 505440,
+          "texturesSize": 575844212,
+          "textures": 143,
+          "geometries": 308,
+          "programs": 132,
+          "renderTargets": 31,
+          "attributes": 1164,
+          "attributesSize": 32793160,
+          "materials": 13,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 87,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 132
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.8,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 105
+      }
+    },
+    {
+      "variant": "reduced",
+      "file": "gym-dusk-22_-3-reduced.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 94.2,
+        "blackShare": 0,
+        "greyShare": 0,
+        "levels": {
+          "zero": 0,
+          "full": 0,
+          "mid": 1
+        }
+      },
+      "checks": [],
+      "maskCoverage": null,
+      "stage": {
+        "shot": "gym-dusk",
+        "variant": "reduced",
+        "camera": {
+          "rigHeading": 1,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            35.112,
+            20.676,
+            6.181
+          ],
+          "focus": [
+            22,
+            0.188,
+            -3
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.8,
+        "effects": {
+          "dof": false,
+          "bloom": true,
+          "grain": false,
+          "chroma": false,
+          "shake": false,
+          "hitstop": false,
+          "slowmo": false,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "aces",
+          "grade",
+          "vignette",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 78,
+          "triangles": 505429,
+          "texturesSize": 500028216,
+          "textures": 131,
+          "geometries": 308,
+          "programs": 131,
+          "renderTargets": 21,
+          "attributes": 1164,
+          "attributesSize": 32793160,
+          "materials": 13,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 76,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 131
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.8,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 150
+      }
+    },
+    {
+      "variant": "mask",
+      "file": "gym-dusk-22_-3-mask.png",
+      "png": {
+        "width": 1440,
+        "height": 900,
+        "meanLuma": 0.7,
+        "blackShare": 0.9973,
+        "greyShare": 1,
+        "levels": {
+          "zero": 0.9973,
+          "full": 0.0027,
+          "mid": 0
+        }
+      },
+      "checks": [],
+      "maskCoverage": {
+        "player": 0.5109,
+        "battlers": []
+      },
+      "stage": {
+        "shot": "gym-dusk",
+        "variant": "mask",
+        "camera": {
+          "rigHeading": 1,
+          "zoomStop": 1,
+          "mode": "diorama",
+          "position": [
+            35.112,
+            20.676,
+            6.181
+          ],
+          "focus": [
+            22,
+            0.188,
+            -3
+          ],
+          "shotBlend": 0
+        },
+        "timeOfDay": 0.8,
+        "effects": {
+          "dof": true,
+          "bloom": true,
+          "grain": true,
+          "chroma": true,
+          "shake": true,
+          "hitstop": true,
+          "slowmo": true,
+          "taa": true
+        },
+        "postPlan": [
+          "scene",
+          "gtao",
+          "traa",
+          "bloom",
+          "dof",
+          "chroma",
+          "aces",
+          "grade",
+          "vignette",
+          "grain",
+          "output"
+        ],
+        "counts": {
+          "drawCalls": 89,
+          "triangles": 505440,
+          "texturesSize": 575844220,
+          "textures": 145,
+          "geometries": 308,
+          "programs": 143,
+          "renderTargets": 31,
+          "attributes": 1164,
+          "attributesSize": 32793160,
+          "materials": 13,
+          "shadowLights": 0,
+          "nonShadowLights": 12,
+          "beautyDrawCalls": 87,
+          "shadowDrawCalls": 2
+        },
+        "settle": {
+          "frames": 45,
+          "stable": true,
+          "programs": 143
+        },
+        "lampsInFrame": 0,
+        "rects": {
+          "player": [
+            691,
+            356,
+            749,
+            472
+          ],
+          "battlers": []
+        },
+        "hud": {
+          "partySlots": 1,
+          "nameplates": [],
+          "prompt": null,
+          "timeOfDay": 0.8,
+          "battleBars": null
+        },
+        "battle": null,
+        "notes": [],
+        "frame": 195
+      }
+    }
+  ]
+}

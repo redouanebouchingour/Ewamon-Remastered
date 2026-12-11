@@ -21,7 +21,8 @@ import type { PerspectiveCamera } from 'three/webgpu';
 import type { CameraRig } from '../contracts.js';
 import type { EffectsFlags } from '../descriptors.js';
 import {
-  BATTLER_SEPARATION, CAMERA_WORK, FRAME_BOTTOM_GAP, FRAMING_EASE_MS, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION, battleFraming, battlePose,
+  ARENA_FOV_V, BATTLER_SEPARATION, CAMERA_WORK, FRAME_BOTTOM_GAP, FRAMING_EASE_MS, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION, arenaFraming,
+  battleFraming, battlePose,
   cueEnvelope, cueInMs, cueTotalMs,
   forwardOfYaw, inspectPose, orbitPosition, type CameraWork, type CueKind, type Framing, type OrbitPose,
 } from './battle.js';
@@ -236,6 +237,9 @@ export class DioramaRig implements CameraRig {
   private frameFromD = 0; private frameToD = 0; private frameFromTilt = 0; private frameToTilt = 0; private frameT = 1;
   private frameMs: number = FRAMING_EASE_MS;
   private cueScale = 1;
+  // the PvP arena (setArenaFraming): its battle framing and wider lens; the lens of the current / last shot
+  private arena = false;
+  private shotFov: number = FOV_V;
   // cue
   private cueWork: CameraWork | null = null;
   private cueT = 0;
@@ -367,8 +371,9 @@ export class DioramaRig implements CameraRig {
   pushIn(target: { readonly x: number; readonly z: number }, ms: number): void {
     _pos.set(target.x, this.focus.y, target.z);
     battlePose(_pos, this.yawTo, this.shot);
-    // T2: pulled back / tilted so both battlers sit in the screen band above the DOM battle panel
-    battleFraming(this.camera.fov, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
+    // T2: pulled back / tilted so both battlers sit in the screen band above the DOM battle panel (the arena: the bowl too)
+    this.shotFov = this.arena ? ARENA_FOV_V : FOV_V;
+    this.solveFraming();
     this.shot.distance = this.framing.distance;
     this.shotTilt = this.framing.tilt;
     this.frameT = 1;
@@ -465,6 +470,8 @@ export class DioramaRig implements CameraRig {
     // above the DOM panel (T2 / M2-battle-5: the impact push had put the near battler below the frame)
     const b = this.blend;
     let k = 1;
+    // the shot's lens (the arena's wider one) blends with the shot; first person sets its own below
+    if (!this.fpLens) this.setFov(FOV_V + (this.shotFov - FOV_V) * b);
     this.composePose(b, orbit, push, aim);
     const banded = this.mode === 'battle' && b > 0;
     if (w !== null && banded && this.bandSlack() < 0) {
@@ -639,6 +646,12 @@ export class DioramaRig implements CameraRig {
     p.set(c.x + (p.x - c.x) * f, c.y + (p.y - c.y) * f, c.z + (p.z - c.z) * f);
   }
 
+  private setFov(fov: number): void {
+    if (fov === this.camera.fov) return;
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+  }
+
   setAspect(aspect: number): void {
     if (!(aspect > 0)) return;
     this.camera.aspect = aspect;
@@ -685,8 +698,25 @@ export class DioramaRig implements CameraRig {
   get battleFramingNow(): Readonly<Framing> { return this.framing; }
   get tiltNow(): number { return this.mode === 'battle' ? this.shotTilt : 0; }
 
+  /** The battle framing for the current insets, subjects and venue (the arena's own, at its lens). */
+  private solveFraming(): void {
+    if (this.arena) arenaFraming(ARENA_FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
+    else battleFraming(FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
+  }
+
+  /**
+   * The PvP arena (IMPLEMENTATION-NOTES "Arena battle framing"): battle shots use the arena framing (`arenaFraming`, the
+   * stadium bowl in view behind the battlers) through the wider `ARENA_FOV_V` lens, blended in with the shot. The client
+   * turns it on with the stadium backdrop and off when it goes; a battle in progress keeps its lens until its next push-in.
+   */
+  setArenaFraming(on: boolean): void {
+    if (on === this.arena) return;
+    this.arena = on;
+    if (this.mode === 'battle') { this.shotFov = on ? ARENA_FOV_V : FOV_V; this.reframe(); }
+  }
+
   private reframe(): void {
-    battleFraming(this.camera.fov, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
+    this.solveFraming();
     if (this.mode !== 'battle') return;
     this.frameFromD = this.shot.distance; this.frameFromTilt = this.shotTilt;
     this.frameToD = this.framing.distance; this.frameToTilt = this.framing.tilt;
@@ -704,6 +734,7 @@ export class DioramaRig implements CameraRig {
     this.shotTilt = 0;
     this.frameT = 1;
     this.shotFocus.copy(aim);
+    this.shotFov = FOV_V;
     this.enterShot('inspect', ms);
   }
 

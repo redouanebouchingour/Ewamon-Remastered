@@ -1120,6 +1120,7 @@ export class CanvasHudLayer implements HudLayer {
       const cut = h * TAN12;
       const w = Math.min(260 * s, edge + pad + gw + nw + pad + cut);
       const x0 = x - w / 2; const y0 = y - 18 * s; const cy = y0 + h / 2 + 1 * s;
+      if (this.overTopHud(x0, y0, w, h)) continue;
       this.slab(x0, y0, w, h, SLAB);
       // a trainer banner's flair: a stripe in the frame's rarity under the slab (legendary and mythic: over it too)
       const flair = p.flair === undefined ? undefined : FLAIR[p.flair];
@@ -1134,6 +1135,21 @@ export class CanvasHudLayer implements HudLayer {
       this.text(name, x0 + edge + pad + gw, cy, PAPER);
     }
     if (this.emoteActive && this.anchors?.emotes) this.anchors.emotes(this.emoteDrawVisitor);
+  }
+
+  /**
+   * True when a world label's box (canvas px) crosses the party strip (top left) or the clock / quest hint box (top
+   * right), the same boxes `placeBars` keeps the battle bars out of, each reaching up to the frame's top edge (a plate in
+   * the margin above the cards counts). A nameplate there is not drawn: an actor at the frame's top corner loses its label instead of printing it over the HUD (M3 audit M3-vesperveil-2, Pillar 8).
+   */
+  private overTopHud(x: number, y: number, w: number, h: number): boolean {
+    const s = this.s(); const W = this.surface.canvas.width;
+    const M = HUD.margin * s; const g = HUD.barGap * s;
+    if (y > M + 60 * s + g && y > M + (HUD.thumbPx + 20) * s + g) return false;
+    const np = Math.min(HUD.partyMax, this.model.party.length);
+    if (np > 0 && x < M + np * (HUD.thumbPx + HUD.thumbGap) * s + g && y < M + (HUD.thumbPx + 20) * s + g && y + h > 0) return true;
+    const top = M + (this.model.questHint !== null ? 60 : 34) * s + g;
+    return x + w > W - M - HUD.topRightW * s - g && y < top && y + h > 0;
   }
 
   private readonly emoteDrawVisitor = (id: string, emote: number, left: number): void => {

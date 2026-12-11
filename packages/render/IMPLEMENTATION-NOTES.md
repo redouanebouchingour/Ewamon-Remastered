@@ -2886,6 +2886,156 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   models) as emissive × 1.35, so the desk's monitors and the house front's string lights light up at night. The
   foosball club stays on the plain material: its builds auto-marked some bright colours, which would start glowing.
 
+## Bicycle (2026-12-10, not in the SPEC; the bike key of Phase D11)
+
+- `stage/mounts.ts` `BikeBody`: a red cruiser built by `tools/creature-models --npc` (`scad/npc/bicycle.scad`,
+  `rigs/npc/bicycle.mjs`) into `/npc-models/bicycle.rig.glb` (61 KiB, under the total line; the KayKit `models/` set
+  is untouched). Six joints: `frame`, `wheel_front` / `wheel_rear`, `crank` with `pedal_l` / `pedal_r`, rigid parts
+  (`seams: false`). Its `idle` / `ride` clips exist for the pipeline's contract only: the pool turns the joints itself.
+- `ActorPool.setMount?(id, 'bike' | null)` (optional in the contract, absent on fakes). The `CharacterPool` takes the
+  NPC-set source as `mounts` (wiring.ts shares one source with `NpcModelStage`), loads the bike once on the first
+  rider, and keeps freed bodies for the next. No model = the rider stays on foot with one warning.
+- Per frame, blended by the mount weight (`BIKE.blendRate`): the bike stands at the feet, turned to the facing and
+  rolled into turns (yaw rate × speed, capped); the wheels turn by the ground covered (spin capped: eight spokes alias
+  past ~22° a frame), the crank by a 2.2 gear (cadence capped), the pedals counter-turn level. The rider's root is
+  raised onto the saddle, the walk / run / emote clips are held off, and after the mixer `boneAim.ts` poses the body:
+  spine and chest lean forward, the head looks ahead, two-bone IK puts the wrists on the grips (elbows out) and the
+  ankles on the pedal joints (knees forward), the hands and feet aimed by `aimBone`.
+- The client mounts the player while `biking` and not in a battle or the arena (World3D), remote players by their
+  synced `biking` flag. `boneAim.ts` holds `aimBone` / `tiltBone` (moved out of actors.ts) and `twoBoneIk`.
+- Test: `actors.test.ts` "the bicycle".
+
+## Surf pose (2026-12-10, not in the SPEC; Phase D8 surfing)
+
+- On open water (`setGround`'s water probe, the same test that lays the ripple ring) every actor stands on a surfboard:
+  `stage/mounts.ts` `BoardBody`, an NPC-set model (`tools/creature-models` `scad/npc/surfboard.scad`, a one-joint
+  `rigs/npc/surfboard.mjs`) in `/npc-models/surfboard.rig.glb` (19 KiB): a 130 cm sky-blue fun board with a coral
+  rail, a cream stringer and a tail pad. Loaded once on the first surfer, freed bodies kept for the next; no model =
+  the old flat stand on the water with one warning. No client change: the pool sees the water itself.
+- Per frame, blended by `SURF.blendRate`: the board floats at the water level (`sinkM` under it) with a slow swell
+  (bob, pitch, roll; each slot out of step), its nose up with speed. The body stands on the deck, lowered
+  `crouchM` (bent knees) and turned side-on (`stanceYaw`, left foot to the nose); the walk / run / emote clips are
+  held off (the board carries the surfer). After the mixer: a small forward lean, the head turned to look along the
+  travel, the arms out for balance (`arm`), and two-bone IK puts the ankles on two deck spots fore and aft of the
+  centre, knees forward and out. A bike gives way on water (the mount comes back ashore).
+- Test: `actors.test.ts` "the surf pose".
+
+## Arena battle framing (2026-12-10, not in the SPEC; deviates from §10.7.4's 28° battle lens in the PvP arena)
+
+- The plain battle framing (T2) looks ~16° down at its frame top, so in the stadium (see "Arena backdrop") it showed
+  mostly the ring's floor and the bowl only on cut-aways. `CameraRig.setArenaFraming?(on)` (optional in the contract)
+  switches battle shots to `camera/battle.ts` `arenaFraming` through a wider lens, `ARENA_FOV_V` = 44°.
+- The camera stays where the stands were built for it: the −28° cone (BATTLE_PITCH), 12–22 m out, every cue as
+  before, so the backdrop's corridor guarantee holds. Only the lens and the view's tilt change: `arenaFraming` keeps
+  both battlers in the same band above the DOM panel as `battleFraming`, tilts the view no lower than the near feet
+  need, and takes the smallest distance at which the frame's top also shows `ARENA_BOWL_*` (the seated heads about
+  four rows up behind the far battler) with a 1.5° margin. At the nominal 1.6 m battlers that is ~13 m, the near
+  battler ~17 % of the frame height (the plain framing: ~25 % at 14 m, no crowd).
+- The lens blends with the shot (28° → 44° over the push-in, back over the release); an inspector shot and the diorama
+  keep 28°; first person sets its own. The client turns it on in `mountArenaBackdrop` and off in its dispose; the
+  sandbox's `?demo=arena` does the same (`&arenaframe=0` shows the plain framing for comparison).
+- Tests: `battle-framing.test.ts` "Arena battle framing", client `arena-backdrop-camera.test.ts`.
+
+## First frame and bike handover (2026-12-10; deviates from §10.1.2 step 8, amends "Handover prepare")
+
+HANDOFF open items 4 and 5. Spec amendments: `10-render.md` §10.1.2 step 8 and "Handover prepare", `20-client.md`
+§20.10.3 "Handover prepare" (CHANGELOG 2026-12-10).
+
+**Where the first frame went.** `first-frame.spec.ts` now prints the boot marks (`ewa:boot`, `ewa:gpu-init`,
+`ewa:materials-ready`, `ewa:warmup-*`, `ewa:renderer-ready`, `ewa:boot-prepare*`, `ewa:zone-*`), the
+renderer's compile stats and, with `EWA_FF_PIPES=1`, every `createRenderPipeline(Async)` with its duration and the
+mesh it was for, plus long tasks. Mirevale cold, 50 Mbit, dev iGPU, under heavy machine load (other sessions): page and
+`/me` 2.3 s, step 8's compile 8.5–13.4 s for 95 units, renderer ready to zone load 2.4 s, the zone's phase 1 3.8 s for
+78 units; total 19.0–35.4 s over four runs. Step 8 created only about 20 real pipelines; the slow ones were the library
+warm quads (grove bark, leaf, moss and cobble about 3 s each, water_pond 4.7–5.4 s, lantern_metal 1.6 s), on a quad
+layout no zone mesh shares, so the zone compiled its own pipelines for the same materials anyway.
+
+**`RendererOptions.deferWarmUp`** (the client sets it; the harness and the sandbox keep the full step 8 and the
+programs baseline the leak tests read). Step 8 pre-compiles and draws only the subsystem warm objects; the library
+quads, the objects flagged `ewaCompileDeferred` (beacon housing) and the persistent arena are kept in `warmPending`
+and hidden during the warm-up frame. They compile through the background queue after the boot zone's phase 1 (or an
+adopted prepare's phase 1), are handed back when a `loadZone` interrupts them, and are dropped when a cold
+`loadZone` or `scheduleWarmRekey` covers them with its own far phase. Boot compile 2.8–3.3 s for 10 units.
+
+**Textures during the prepare.** `ZoneSystem.prepare` starts `materials.preload(keep)` and builds with a library
+view whose `preload` resolves at once, so the build and its compile run with the placeholder set bound while the
+`field` files download; `PreparedZone.textures` is that load and `adoptPrepared` awaits it before its phase 1.
+Binding re-points texture nodes (`bindSet`), so the programs are the same: the pipeline log shows no zone-material
+pipeline created after adoption. The boot zone goes through the same prepare (`beforeWarmUp`), so its build now
+overlaps the download: boot prepare built at 12.1 s from navigation (was 16.5–19.8 s), first frame 23.9 s under the same
+load (was 28.9–33.0 s with `deferWarmUp` alone). The critical path is now the zone's near compile, about 15
+pipelines at 2–4 s each, four at a time.
+
+**The prepare trigger** (`packages/client/src/scene/handoverPrepare.ts`, World3D `prepareNearEdge`). Every 15
+fixed steps the velocity comes from the pose change; a link qualifies when the player is within 48 m of its edge line
+(was: of its edge point) or reaches it within 9 s at the closing speed. Soonest ETA wins; the prepared zone stays while
+it qualifies unless the player closes on another edge and not on its own. Bike (10.5 m/s): 94.5 m, 9 s, against a
+3–4 s prepare measured on an idle machine. Test: `packages/client/test/handover-prepare.test.ts` (6).
+`handover-hitch.spec.ts` adds two bike approaches: `HarnessWorld.handover(to, { approachMs })` starts the prepare
+without awaiting it, ticks frames for the ride's duration (48 m: 4.6 s; speed-scaled: 9 s), then crosses, and records
+the prepare's frames and whether it finished. On the reference GPU the speed-scaled one asserts a finished prepare, a
+first frame within 250 ms and no frame over 33 ms. Measured here only under 100 % CPU (every frame over 33 ms, 5 fps):
+preloaded 180 ms, cold 5.7 s, bike 48 m 2.9 s, bike 95 m 3.4 s with the prepare unfinished (one 8 ms slice a frame).
+
+**three internals guard** (`packages/render/test/three-internals.test.ts`). `ScatterMesh` relies on (1) the
+render-object cache key adding `object.uuid` only for `isInstancedMesh` or `count > 1`, so every scatter draw of a
+material and layout shares one node build, and (2) `NodeMaterial.setupVertex` calling `this.setupPosition(builder)`
+with `builder.geometry` set, where the scatter patch reads its instance attributes. The test pins `REVISION` to 186
+with a message listing what to re-check, computes real cache keys (two scatter meshes equal, two InstancedMesh
+different, tinted vs untinted different), and builds real WGSL in node (a stub canvas): the scatter vertex shader
+reads `ewaInstM0..3` into a `mat4x4<f32>`, a plain mesh does not, two scatter builds are identical. Disabling the
+`setupPosition` patch makes it fail.
+
+**Left.** Duplicate pipelines in the near compile: rock_a and rock_b differ by `ewaDetail`, and cobble, grove bark and
+grove leaf compile once for the terrain or mesh layout and again for scatter. A re-measure of both items on an idle
+machine. If a bike still beats the prepare there, grow the slice budget when the ETA is short.
+
+# M3 audit answered: grass blades, weighted DOF, housed lights, camera-side cover (2026-12-10)
+
+The render half of closing `.design/audits/M3-render-audit.md` (R.5) and the open M2 findings. SPEC: CHANGELOG
+2026-12-10 "the M3 render audit's fix list". Shots: `.screenshots/audit/M3/<zone>/` (re-shot 2026-12-10).
+
+- **Set-piece lights sit in their housings** (M3-all-6). `galvan_span`'s lightning / insulator glass, the siege
+  trebuchet's coal glow and the umbral dome's lens were lathed at the set-piece origin, 5 to 15 m from the
+  `SET_PIECE_LIGHTS` points. Each now takes `trs(l.x, 0, l.z)` at its light; the umbral lens is the emissive
+  `lightning_glass` (was `mist_glass`, which does not glow). `zone-dump.test.ts` "every set-piece light sits in its
+  glowing housing" (housing distance <= 0.6 m) failed at 10.2 m on the old storm.ts and passes on all three zones.
+- **Grass blades** (M2-sprite-edge-2, M2-link-east-5, M3-all-4, the green X tufts of M3-all-3). `nature.ts`
+  `buildTallGrass` / `buildGroundTuft` build clumps of tapered two-sided blade strips (2 to 3 quads and a tip
+  triangle, a 5 mm reversed twin, normals bent up), each cut from one of the `tall_grass` texture's painted blade
+  columns (`BLADE_V`, `BLADE_U`), roots in a disc, yaw on the golden angle. `GRASS_SHAPES[biome]` sets height, blade
+  counts per tier, width, splay, bend and comb: salt is tall sparse dune grass, storm dense sedge, cinder and marrow
+  short stubble, sky low frosted tufts. Tiers: tall grass lod0 = blades x 3 segments (>= 60 tris), lod1 fewer x 2,
+  lod2 two crossed cards; tufts lod0 short blades x 2, lod1 half x 1, lod2 two cards leaning back. Same material, same
+  wind / push (`uv().y`). `grass-blades.test.ts` (14).
+- **Weighted DOF gather** (render Part 4 Open 6, Phase E3 "DOF speckle: deferred"). `post/dof.ts`
+  `WeightedDepthOfFieldNode extends DepthOfFieldNode` keeps three's passes and replaces two fragment nodes after
+  `super.setup`: blur64 weights each tap by its own CoC (floor `TAP_FLOOR` 0.02) and by `1 / (1 + luma)` (Karis),
+  normalised by the weight sum with the centre tap included; blur16 is a 17-tap mean, not the max that grew one hot
+  texel into a hard cluster. Hot / dim tap weight ratio 20 -> 4.8 (`grass-blades.test.ts` "DOF tap weight"). No new
+  render target or pass.
+- **bokehScale 7 px** (M2-spawn-noon-10, recommendation R3): the Pillar 1 prop's CoC 2.85 -> 3.33 px at `pr 1`
+  (`camera-constants.test.ts`).
+- **The camera side of the ring is cleared** (celestial_spire: golden tall grass on the camera side buried the near
+  battler). `battleStage.ts` `STAGE.camSideM / camSideInnerM / camSideOuterM` 7.0 / 4.6 / 6.2: the main arena's last
+  stage slot is a disc 7 m from the ring centre toward the battle camera (diorama yaw + `BATTLE_YAW_OFFSET`), ground
+  and small cover. `STAGE_COVER_SLOTS` 8 -> 9, `SCATTER_MASK_SLOTS` 24 -> 25 (16 creature slots kept).
+  `ground-cover.test.ts`: grass 7 and 9.5 m toward the camera hidden, the far side kept.
+- **The type rim lifts toward white** (M2-sprite-edge-4): `mix(typeColor, 1, BILLBOARD.rimLift 0.4)`, so a Grass rim
+  shows on a green creature (also helps the dark battler on a dark floor, M3-story-3, and the pale one on snow, R-all-4).
+- **Dump rows name their object** (M2-spawn-noon-7): `geometries[].name` (mesh name, else geometry name, else the
+  scatter kind) and `materialUuid`; asset-audit's parser reads both as optional. All 485 Mirevale rows are named.
+- **Unresolved passes** (M2-spawn-noon-12): `computePassMs(..., sigmaMs)` returns null for a pass whose `T_without`
+  exceeds `T_all + 2 sigma` (the harness passes the frame-time sigma) instead of clamping it to 0.
+
+Measured (Intel Gen-12 iGPU, headless Chrome, other sessions' Chromes running):
+- `harness:budget -- --zone galvan_route --set M3 --width 2560 --height 1440` (counts only): textures **886 MB** in
+  every row (cap 734 MB; 652 MB at 1440 x 900 on 2026-10-06), so M2-battle-10's prediction holds: galvan exceeds the
+  texture cap at the reference resolution. R5 (RGBA8 normal / velocity attachments) is not applied; open.
+- Programs: the same run reads 127 at boot and 132 to 134 in the shots (cap 128). This predates this work: the
+  pre-change scratch shots read 126 to 144 (galvan), 133 to 144 (forgewall), and the re-shot sidecars carry the
+  per-zone peaks. On 2026-10-06 galvan read 107 to 109. This pass adds 1. Open, for whoever owns the program budget.
+
 ## Per-frame garbage (2026-12-10, performance round; not in the SPEC)
 
 Goal: less main-thread CPU and, above all, less per-frame garbage (minor GCs were stuttering the frame) without changing

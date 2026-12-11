@@ -52,27 +52,45 @@ function lerp_r(R, n) = concat([for (i = [0 : len(R) - 2]) for (k = [0 : n - 1])
 function unit(v) = v / norm(v);
 
 // The body path (scad coordinates, sheet height), head end first: the neck arches over behind the head and drops to
-// the ground (0..5), runs back and makes the first upright loop (6..13), runs on back along the ground and makes the
-// second (14..19), the tail tip tucking forward into the first loop (20, 21). The first loop leans to +X and the second
-// to -X, so from the front the coils show on both sides of the neck as in the art.
-CTRL = [[0, 0.4, 31.5], [0, 3.7, 31.8], [0, 4.7, 28.5], [0, 3, 22], [0, 1.4, 15.5], [0, 0.6, 10],
-        [2.5, 5.5, 7.2], [3.5, 10.5, 6.9], [3.8, 15.6, 8.6], [3.4, 17.4, 13], [2.6, 15, 17.5], [1.6, 10.6, 17.6],
-        [0.4, 8.6, 13], [-1.2, 9.6, 8.6], [-2.6, 14, 6.5], [-3.4, 19, 6.4], [-3.6, 23.4, 6.8], [-3.2, 25.4, 10.4],
-        [-2.6, 23.2, 14], [-1.8, 19.8, 14.2], [-0.6, 17.6, 12.8], [0.4, 16.4, 11.4]];
-CTRL_R = [3, 3.4, 3.8, 4.4, 4.6, 4.8, 3.2, 2.9, 3, 3.2, 3.2, 3.3, 3, 2.6, 2.3, 2.2, 2.2, 2.4, 2.9, 2.4, 1.6, 0.6];
+// the ground (0..5); the body runs back along the ground on the -X side and makes the first big upright loop there
+// (6..14, a turn of a helix drifting out to -X so the front pass clears the bottom one), runs on back outside it
+// (15, 16), crosses behind both loops (17, 18) and comes forward along the ground on the +X side into the second
+// loop (19..25), the tail tip tucking into it (26, 27). The two loops stand side by side behind the neck, a loop on
+// each side as in the art, so both read from the front and at 3/4 and the coil is as wide as drawn (polish,
+// 2026-12-10: the loops were small and one behind the other, the second hidden at 3/4).
+// Each loop is then grown LOOP_K about its centre (CR / CL, in y and z, lifted LOOP_UP) and yawed LOOP_YAW about it
+// so its outer face turns towards the front: from the front the two rings show their faces like the art's coils.
+LOOP_K = 1.15;
+LOOP_UP = 1;
+LOOP_YAW = 24;
+function rz(a, v) = [v[0] * cos(a) - v[1] * sin(a), v[0] * sin(a) + v[1] * cos(a), v[2]];
+function loopT(p, c, a) = let(d = [p[0] - c[0], (p[1] - c[1]) * LOOP_K, (p[2] - c[2]) * LOOP_K]) [c[0], c[1], c[2] + LOOP_UP] + rz(a, d);
+CTRL0 = [[0, 0.4, 31.5], [0, 3.7, 31.8], [0, 4.7, 28.5], [0, 3, 22], [0, 1.4, 15.5], [0, 0.6, 10],
+        [-2.5, 3.5, 7.6], [-4.5, 9, 7.4], [-5.8, 14.6, 9.4], [-6.6, 16.8, 14.2], [-7.2, 14.6, 19.4], [-7.6, 9.6, 21.2],
+        [-8, 4.8, 19], [-8.4, 3, 14.2], [-9.2, 4.8, 9.6], [-10.2, 11, 7.4], [-8.6, 17.6, 7.2],
+        [-3.6, 21, 7], [3.6, 21, 7],
+        [8.4, 17, 7.2], [9.2, 10.4, 7.4], [9.6, 4.6, 10.6], [9.8, 4, 15.8], [9.8, 7.4, 20.2], [9.6, 12.6, 20.6],
+        [9.2, 15.8, 16.4], [8.6, 14.4, 12], [7.8, 10.8, 11.2]];
+CTRL_R = [3, 3.4, 3.8, 4.4, 4.6, 4.8, 4.2, 3.9, 3.8, 3.8, 3.8, 3.8, 3.7, 3.6, 3.5, 3.4, 3.3, 3.2, 3.2,
+          3.2, 3.2, 3.2, 3.1, 3, 2.9, 2.5, 1.7, 0.7];
+CR0 = [-7.2, 9.8, 14.2];   // first loop centre (before the grow and the yaw)
+CL0 = [9.4, 10, 14];       // second loop centre
+CTRL = [for (i = [0 : len(CTRL0) - 1]) i >= 7 && i <= 15 ? loopT(CTRL0[i], CR0, LOOP_YAW)
+        : i >= 20 ? loopT(CTRL0[i], CL0, -LOOP_YAW) : CTRL0[i]];
+CR = CR0 + [0, 0, LOOP_UP];
+CL = CL0 + [0, 0, LOOP_UP];
 S = 3;
 PTS = spline(CTRL, S);
 RS = lerp_r(CTRL_R, S);
 NP = len(PTS);
-CR = [2.6, 12.8, 12.2];     // first loop centre
-CL = [-3, 21.6, 10.4];     // second loop centre
-D = [1, 0, 0];            // the loops' flanks look along X
 function seg(i) = floor(i / S);
+// the flanks look along X on the neck and along each loop's yawed normal on the coils
+function D(i) = seg(i) <= 5 ? [1, 0, 0] : seg(i) <= 16 ? rz(LOOP_YAW, [1, 0, 0]) : rz(-LOOP_YAW, [1, 0, 0]);
 function tang(i) = unit(PTS[min(i + 1, NP - 1)] - PTS[max(i - 1, 0)]);
-function side(i) = unit(cross(tang(i), D));   // in-plane normal: the neck's ventral (front) side
-function inPlane(v) = unit([0, v[1], v[2]]);
+function side(i) = unit(cross(tang(i), D(i)));   // in-plane normal: the neck's ventral (front) side
+function inPlane(v, n) = unit(v - n * (v * n));
 // the belly side: the neck's ventral side faces forward, each loop's faces its own centre
-function belly(i) = seg(i) <= 5 ? side(i) : inPlane((seg(i) <= 13 ? CR : CL) - PTS[i]);
+function belly(i) = seg(i) <= 5 ? side(i) : inPlane((seg(i) <= 16 ? CR : CL) - PTS[i], D(i));
 
 // slate belly: a strip down the ventral side, the neck's broad, the coils' on the inside of the loop, banded by
 // darker scale lines
@@ -93,19 +111,21 @@ translate([0, 0, -G]) {
   chain(PTS, RS, navy, $fn = 14);
 
   bellyRun(1, 5 * S, 0.15, 0.95);
-  bellyRun(6 * S, 13 * S, 0.25, 0.85);
-  bellyRun(14 * S, 19 * S, 0.25, 0.85);
+  bellyRun(6 * S, 14 * S, 0.25, 0.85);
+  bellyRun(19 * S, 26 * S, 0.25, 0.85);
 
   // glowing cyan spots: two rows down the neck's dorsal flanks, two rows on each flank of the coils
   for (i = [2 : NP - 5]) for (s = [-1, 1]) for (h = [-1, 0, 1]) if ((i + h) % 2 == 0 && (h != 0 || seg(i) > 5)) {
-    n = seg(i) <= 5 ? unit(-side(i) * (h > 0 ? 0.95 : 0.3) + D * s * 0.85) : unit(D * s + side(i) * h * 0.62);
+    n = seg(i) <= 5 ? unit(-side(i) * (h > 0 ? 0.95 : 0.3) + D(i) * s * 0.85) : unit(D(i) * s + side(i) * h * 0.62);
     color(glow) translate(PTS[i] + n * RS[i] * 0.98) rotate(_dir_rot(n)) scale([0.62, 0.5, 0.2]) sphere(1, $fn = 6);
   }
 
-  // little teal ridge fins along the loops' tops, standing in the YZ plane: [x, y, z, lean back, size]
-  for (f = [[3.2, 19.8, 16.6, 55, 1], [2.7, 16.4, 20, 25, 1.2], [1.8, 12.6, 20.6, -5, 1.1], [0.8, 9.4, 19.4, -35, 0.9],
-            [-3.2, 27.4, 12.8, 65, 0.8], [-2.8, 25.4, 16, 30, 1], [-2.1, 22, 16.8, -10, 0.9]])
-    translate([f[0], f[1] - 0.8 * sin(f[3]), f[2] - 0.8 * cos(f[3])]) rotate([0, 0, 90]) rotate([0, f[3], 0]) scale(f[4])
+  // little teal ridge fins along the loops' tops, standing in each loop's plane: [x, y, z, lean back, size] read off
+  // the loops before their grow and yaw (loopT), sunk back by the tube's share of the grow
+  for (f = [[-6.8, 19.4, 16.2, 55, 1.1], [-7.2, 17, 21.4, 25, 1.3], [-7.6, 12, 23.8, -5, 1.2], [-8, 6.8, 22.4, -35, 1],
+            [9.4, 18.4, 18.4, 60, 1], [9.6, 14.6, 22.2, 25, 1.2], [9.8, 10, 23.4, -5, 1.1], [9.8, 5.4, 21.4, -35, 0.9]])
+    let(a = f[0] < 0 ? LOOP_YAW : -LOOP_YAW, c = f[0] < 0 ? CR0 : CL0, q = [f[0], f[1] - 1.3 * sin(f[3]), f[2] - 1.3 * cos(f[3])])
+    translate(loopT(q, c, a)) rotate([0, 0, 90 + a]) rotate([0, f[3], 0]) scale(f[4])
       plate([[-0.9, -1], [-0.4, 0.6], [0.2, 2], [0.9, -1]], 0.7, 0.15, ridgeCol, grow = 0.1);
 
   // ---- the great dorsal fin: a teal fan off the back of the neck in the YZ plane (a plate 1.6 thick),

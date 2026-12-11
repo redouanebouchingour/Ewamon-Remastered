@@ -2,7 +2,7 @@
 // hunched shoulders (it turns a little), a grinning jaw, thick fin-arms with ragged navy fringes hanging at the sides,
 // and a tail blade trailing behind with a rusty chain and anchor on its +X side. Numbers are scad/dreadmaw.scad's.
 import { K, TAU, both, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, plate, slab } from './lib/biped.mjs';
+import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, plate, slab, spike } from './lib/biped.mjs';
 import { eyeKit, mirrorEye, blinks } from './lib/face.mjs';
 import { near, subFrame } from './lib/geo.mjs';
 
@@ -33,23 +33,28 @@ const inTri = ([x, z], [a, b, c]) => {
 const UPPER = UX.slice(0, -1).map((x, i) => [[x, uz(x)], [UX[i + 1], uz(UX[i + 1])], [LX[i], uz(LX[i]) * 0.15 + lz(LX[i]) * 0.85]]);
 const LOWER = LX.slice(0, -1).map((x, i) => [[x, lz(x)], [LX[i + 1], lz(LX[i + 1])], [UX[i + 1], lz(UX[i + 1]) * 0.15 + uz(UX[i + 1]) * 0.85]]);
 
-const TAIL = [[0, 6, 9], [0, 10.5, 10.5]];
+const TAIL = [[0, 6, 9], [0, 12.5, 10.2], [0, 18.5, 11.2]];
+const TAIL_R = [5, 3.9, 3];
 const tails = ['tail1', 'tail2'];
 
-const eye = { side: 'L', at: [5.5, -9.9, 25.6], size: 2, yaw: 26, frame: HEAD };
+const eye = { side: 'L', at: [5.6, -9.6, 25.9], size: 2.6, yaw: 26, frame: HEAD };
 const face = eyeKit({ eyes: [eye, mirrorEye(eye)], skin: CHAR });
 
-const ARM_L = [[1, 19], [4, 19.5], [6.2, 18.5], [7.4, 16], [7.7, 12], [7.4, 7], [6.8, 5], [6.2, 6.2], [5.6, 5.4], [4.9, 7.2], [4.2, 5.8], [3.6, 6.5], [2.6, 4.8], [1.9, 6.6], [0.5, 5.8], [-0.2, 8], [-0.8, 10.5], [-1.2, 14], [-0.5, 16.8]];
+// the round fin-arm (+X side): an ellipsoid hull, and the tatters off its bottom ([angle, length])
+const ARM_E = [[[3.3, 3.4, 3.3], [10.4, -1.6, 17.2]], [[3.9, 3.6, 3.4], [11.4, -2, 10]], [[3.4, 3.2, 2.2], [11.6, -2.2, 6.8]]];
+const TATTERS = [[-160, 2.4], [-100, 3.2], [-40, 2.6], [20, 3.4], [80, 2.4], [140, 3]];
+const DEG = Math.PI / 180;
+const tatter = ([a, len]) => {
+  const [r, c] = [ARM_E[2][0], ARM_E[2][1]];
+  return spike([c[0] + r[0] * 0.72 * Math.cos(a * DEG), c[1] + r[1] * 0.72 * Math.sin(a * DEG), c[2] - 1.2], [0.5 * Math.cos(a * DEG), 0.5 * Math.sin(a * DEG), -len], 1.0);
+};
 const SIDE_FIN = [[3, 20.5], [3, 25], [5.3, 25.8], [6.8, 25.2], [8.2, 24.6], [9.8, 24.2], [9, 23.4], [9.9, 22.6], [8.4, 22], [8.8, 21.2], [7.2, 21.6], [6.4, 20.4], [5.2, 21.2], [4.2, 20.2]];
 const TAIL_FIN = [[6.5, 13.5], [9, 15.2], [11.3, 17.2], [13.4, 19.6], [15.2, 21.6], [16.1, 21.7], [16.1, 20.3], [15, 18.2], [13.8, 16.5], [12.3, 14.5], [12.9, 12.8], [12.3, 10.8], [11.2, 9.2], [10.4, 7.4], [9.2, 6.6], [7.6, 7], [6.5, 8.5]];
 const DORSAL = [[-7.6, 30.5], [-5.2, 36.4], [-3.6, 37.5], [0.6, 40.1], [0.4, 31.3], [1.8, 30.5], [0, 27.5], [-6, 27.5]].map(([x, z]) => [(x + 1.9) / 0.907, z]);
 // plate frames as the scad nests them
-const ARM_AT = [8.6, -1.5, 0];
-const ARM_F = subFrame(ARM_AT, [0, 0, 12]);
-const armLocal = (c) => { const l = ARM_F.local(c); return [l[0] + 3.2, l[1], l[2]]; };
 const FIN_F = subFrame([6, 3, 22], [0, 0, 40]);
 const finLocal = (c) => { const l = FIN_F.local(c); return [l[0] + 3, l[1], l[2] + 22]; };
-const TAILFIN_F = subFrame([0, 4, 0], [0, 0, 90]);
+const TAILFIN_F = subFrame([0, 12, 0], [0, 0, 90]);
 const DORSAL_F = subFrame(H, [0, 0, 90]);
 const foot = (p) => inFrame(subFrame(p), any(ell([3.4, 4.4, 1.7]), limb([0, -4, -0.5], [0, -5.4, -0.8], 0.8, 0.3)));
 
@@ -60,10 +65,10 @@ const joints = [
   { name: 'body', parent: 'root', at: [0, 0, 6] },
   { name: 'head', parent: 'body', at: [0, -3, 20] },
   { name: 'jaw', parent: 'head', at: HEAD.world([0, 2, 21.5]) },
-  { name: 'armL', parent: 'body', at: [8.6, -1.5, 18.5] },
-  { name: 'armR', parent: 'body', at: [-8.6, -1.5, 18.5] },
+  { name: 'armL', parent: 'body', at: ARM_E[0][1] },
+  { name: 'armR', parent: 'body', at: [-ARM_E[0][1][0], ARM_E[0][1][1], ARM_E[0][1][2]] },
   { name: 'tail1', parent: 'body', at: TAIL[0] },
-  { name: 'tail2', parent: 'tail1', at: TAIL[1] },
+  { name: 'tail2', parent: 'tail1', at: TAIL[2] },
   ...face.joints,
 ];
 
@@ -71,9 +76,9 @@ const headVol = blob([[[9.5, 7, 7], [0, 1.5, 25]], [[7.5, 7, 5.5], [0, -6, 24.5]
 const parts = [
   ['body', any(blob([[[10, 8.5, 7], [0, -2, 11.5]], [[9, 8, 6], [0, -1, 17]]]), mx((c) => plate(SIDE_FIN, 1.3)(finLocal(c))))],
   ['head', any(inFrame(HEAD, headVol), plate(DORSAL, 1.6, DORSAL_F), mx(inFrame(HEAD, limb([6, 2.5, 27], [7.6, 6.8, 28.8], 1.6, 0.4))))],
-  ['arm*', (c) => slab(ARM_L, 3.8, 1.2)(armLocal(c))],
+  ['arm*', any(blob(ARM_E), ...TATTERS.map(tatter))],
   ['leg*', any(ell([4, 4, 3.8], [5.5, -2.7, 5]), foot([6, -4, 1.7]))],
-  ['tail1', limb(TAIL[0], TAIL[1], 5, 3.5)],
+  ['tail1', any(limb(TAIL[0], TAIL[1], TAIL_R[0], TAIL_R[1]), limb(TAIL[1], TAIL[2], TAIL_R[1], TAIL_R[2]))],
   ['tail2', slab(TAIL_FIN, 2.4, 1, TAILFIN_F)],
 ];
 

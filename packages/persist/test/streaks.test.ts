@@ -73,4 +73,20 @@ describe('Phase D14 player_streaks', () => {
       void d;
     });
   });
+
+  it('tower_runs (0030): openRun replaces, run reads it back, touchRun moves updated_at, endRun deletes it', async () => {
+    await db.transaction(async (tx) => {
+      const p = await mkPlayer(tx);
+      expect(await streakRepo.run(tx, p)).toBeNull();
+      await streakRepo.openRun(tx, p, { runId: '00000000-0000-4000-8000-000000000001', zoneId: 'solenne', picks: ['a', 'b', 'c'] }, T0);
+      expect(await streakRepo.run(tx, p)).toEqual({ runId: '00000000-0000-4000-8000-000000000001', zoneId: 'solenne', picks: ['a', 'b', 'c'], startedAt: T0, updatedAt: T0 });
+      await streakRepo.openRun(tx, p, { runId: '00000000-0000-4000-8000-000000000002', zoneId: 'solenne', picks: ['d', 'e', 'f'] }, at(1000));
+      expect(await streakRepo.run(tx, p)).toMatchObject({ runId: '00000000-0000-4000-8000-000000000002', picks: ['d', 'e', 'f'], startedAt: at(1000) });
+      await streakRepo.touchRun(tx, p, at(5000));
+      expect((await streakRepo.run(tx, p))!.updatedAt).toEqual(at(5000));
+      await streakRepo.recordWin(tx, p, at(6000));
+      expect(await streakRepo.endRun(tx, p, at(7000))).toEqual({ current: 0, best: 1 });
+      expect(await streakRepo.run(tx, p)).toBeNull();
+    });
+  });
 });

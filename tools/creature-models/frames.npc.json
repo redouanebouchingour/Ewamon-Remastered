@@ -1,4 +1,5 @@
 {
+  "bicycle": {"height":59.55,"minZ":0,"cx":0,"cy":0,"size":[48.1944,136.7239,59.55],"triangles":9774},
   "ewa_desk": {"height":124.2,"minZ":0,"cx":0,"cy":0,"size":[200.8,246.6981,124.2],"triangles":31106},
   "ewa_hq_front": {"height":250,"minZ":0,"cx":0,"cy":0,"size":[887,100.0792,250],"triangles":37822},
   "ewa_mohaned": {"height":191.7874,"minZ":0,"cx":0,"cy":0,"size":[54.1193,42.7637,191.7874],"triangles":29736},
@@ -11,5 +12,6 @@
   "fb_mogu_mogu": {"height":186.1096,"minZ":0,"cx":0,"cy":0,"size":[56.8745,37.1433,186.1096],"triangles":27626},
   "fb_mr_mercedes": {"height":195.6993,"minZ":0,"cx":0,"cy":0,"size":[56.5801,41.3198,195.6993],"triangles":34498},
   "fb_mr_motor": {"height":192.9066,"minZ":0,"cx":0,"cy":0,"size":[57.5159,47.8847,192.9066],"triangles":32356},
-  "foosball_table": {"height":95.6,"minZ":0,"cx":0,"cy":0,"size":[194,134.1444,95.6],"triangles":20090}
+  "foosball_table": {"height":95.6,"minZ":0,"cx":0,"cy":0,"size":[194,134.1444,95.6],"triangles":20090},
+  "surfboard": {"height":13.9736,"minZ":0.0136,"cx":0,"cy":0,"size":[42.2328,134.6673,13.9736],"triangles":3106}
 }

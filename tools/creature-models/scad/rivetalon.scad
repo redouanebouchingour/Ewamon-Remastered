@@ -205,11 +205,13 @@ union() {
   for (b = TAILC) blade(b[0], b[1], b[2], COLS[b[3]], roll = 90, th = 0.6, tipc = b[4] ? cyan : undef);
   mirror_x() for (b = TAIL) blade(b[0], b[1], b[2], COLS[b[3]], roll = TAILROLL, th = 0.6, tipc = b[4] ? cyan : undef);
 
-  // ---- Legs: steel thigh plates, dark shanks straight down under the body, steel ankle cuffs, silver talons (three
-  // forward, a spur back).
+  // ---- Legs: steel thigh plates, dark shanks under the body in a slight crouch (the heel bent back, the art's
+  // crouch), steel ankle cuffs, silver talons (three forward, a spur back).
   mirror_x() {
     color(steel) translate(S(-2.5, 13, 4)) rotate([15, 0, 0]) scale([2.6, 3.8, 4]) sphere(1, $fn = 18);
-    limb(S(-3, 11, 3.6), S(-2.5, 4.2, 3.8), 2.2, 1.6, dark);
+    limb(S(-3, 11, 3.6), S(1.4, 7.6, 3.7), 2.2, 1.75, dark);
+    color(dark) translate(S(1.4, 7.6, 3.7)) sphere(1.75, $fn = 14);
+    limb(S(1.4, 7.6, 3.7), S(-2.5, 4.2, 3.8), 1.75, 1.6, dark);
     color(steelLt) translate(S(-2.5, 4, 3.8)) scale([2.1, 2.2, 1.9]) sphere(1, $fn = 14);
     limb(S(-2.5, 3.6, 3.8), S(-6.5, 1.2, 5.6), 1.2, 0.25, white);
     limb(S(-2.5, 3.6, 3.8), S(-7.2, 0.2, 3.8), 1.3, 0.25, white);

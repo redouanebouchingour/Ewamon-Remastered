@@ -136,14 +136,16 @@ module claw() {
 }
 mirror_x() claw();
 
-// ---------------- legs: two big arched legs a side, splayed out, bent high at the knee, tips planted wide --------
-// [hip, knee, ankle, foot]
-LEGS = [[[5.6, -1.2, 13.4], [14.0, -3.0, 18.6], [19.8, -5.0, 8.0], [22.6, -6.4, 0.4]],
-  [[5.6, 5.0, 13.6], [12.4, 8.6, 18.0], [17.0, 12.0, 7.2], [17.8, 13.4, 0.4]]];
+// ---------------- legs: two thick banded legs a side, crouched low beside the body ----------------
+// Short, heavy crab-like segments: the knee stays under the carapace's top, the foot short and blunt and planted
+// close to the body (long thin legs arching over the back read as a spider's). [hip, knee, ankle, foot]
+LEGS = [[[5.6, -1.2, 12.6], [12.6, -3.0, 14.6], [17.4, -5.0, 6.4], [19.6, -6.2, 0.6]],
+  [[5.6, 5.0, 12.8], [11.4, 8.2, 14.2], [15.4, 11.2, 6.2], [16.8, 12.8, 0.6]]];
+LEG_R = [2.8, 2.7, 2.3, 0.9];
 mirror_x() for (L = LEGS) {
-  bandLimb(L[0], L[1], 2.5, 2.4, 0.6, $fn = 14);
-  bandLimb(L[1], L[2], 2.4, 2.0, 0.6, $fn = 14);
-  limb(L[2], L[3], 2.0, 0.5, gold, $fn = 14);
+  bandLimb(L[0], L[1], LEG_R[0], LEG_R[1], 0.6, $fn = 14);
+  bandLimb(L[1], L[2], LEG_R[1], LEG_R[2], 0.6, $fn = 14);
+  bandLimb(L[2], L[3], LEG_R[2], LEG_R[3], 0.45, $fn = 14);
 }
 
 // ---------------- tail ----------------

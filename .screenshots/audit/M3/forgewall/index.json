@@ -2,7 +2,7 @@
   "set": "M3",
   "zone": "forgewall",
   "layoutSeed": 1293811725,
-  "generatedAt": "2026-10-06T17:06:12.738Z",
+  "generatedAt": "2026-12-10T20:17:10.509Z",
   "resolution": {
     "width": 1440,
     "height": 900,
@@ -12,7 +12,7 @@
     "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
     "cores": 16,
     "memoryGB": 24,
-    "os": "win32 10.0.26200",
+    "os": "win32 10.0.26300",
     "node": "v24.14.0"
   },
   "adapter": {
@@ -28,10 +28,15 @@
     "device": "0xa7a8",
     "description": "Intel(R) UHD Graphics"
   },
-  "chrome": "Chrome/154.0.8037.98",
-  "bootMs": 30838,
+  "chrome": "Chrome/158.0.8127.108",
+  "bootMs": 20664,
   "harvest": "intact",
-  "headingConvention": "words",
+  "headingConvention": "rig",
+  "attributesRevisit": {
+    "shot": "spawn-noon",
+    "first": 1583,
+    "after": 1618
+  },
   "shots": [
     {
       "shot": "spawn-noon",
@@ -51,30 +56,30 @@
       "shot": "gym-dusk",
       "n": 2,
       "x": 0,
-      "z": -18,
+      "z": -22,
       "layoutSeed": 1293811725,
       "files": [
-        "gym-dusk-0_-18-full.png",
-        "gym-dusk-0_-18-reduced.png",
-        "gym-dusk-0_-18-mask.png"
+        "gym-dusk-0_-22-full.png",
+        "gym-dusk-0_-22-reduced.png",
+        "gym-dusk-0_-22-mask.png"
       ],
-      "sidecar": "gym-dusk-0_-18.json",
+      "sidecar": "gym-dusk-0_-22.json",
       "checks": []
     },
     {
       "shot": "sprite-edge",
       "n": 3,
-      "x": -48,
+      "x": -48.5,
       "z": 6,
       "layoutSeed": 1293811725,
       "files": [
-        "sprite-edge--48_6-full.png",
-        "sprite-edge--48_6-reduced.png",
-        "sprite-edge--48_6-mask.png",
-        "sprite-edge--48_6-edgemask.png",
-        "sprite-edge--48_6-output.png"
+        "sprite-edge--48.5_6-full.png",
+        "sprite-edge--48.5_6-reduced.png",
+        "sprite-edge--48.5_6-mask.png",
+        "sprite-edge--48.5_6-edgemask.png",
+        "sprite-edge--48.5_6-output.png"
       ],
-      "sidecar": "sprite-edge--48_6.json",
+      "sidecar": "sprite-edge--48.5_6.json",
       "checks": []
     },
     {
@@ -94,15 +99,15 @@
     {
       "shot": "battle",
       "n": 5,
-      "x": -47.386750490563074,
-      "z": 5.080125735844609,
+      "x": -48,
+      "z": 5,
       "layoutSeed": 1293811725,
       "files": [
-        "battle--47.39_5.08-full.png",
-        "battle--47.39_5.08-reduced.png",
-        "battle--47.39_5.08-mask.png"
+        "battle--48_5-full.png",
+        "battle--48_5-reduced.png",
+        "battle--48_5-mask.png"
       ],
-      "sidecar": "battle--47.39_5.08.json",
+      "sidecar": "battle--48_5.json",
       "checks": []
     },
     {
@@ -118,6 +123,15 @@
       ],
       "sidecar": "link-east-58_0.json",
       "checks": []
+    }
+  ],
+  "partialRuns": [
+    {
+      "generatedAt": "2026-12-10T20:56:08.231Z",
+      "shots": [
+        "gym-dusk",
+        "battle"
+      ]
     }
   ]
 }

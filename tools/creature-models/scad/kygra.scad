@@ -43,6 +43,11 @@ module bladeSlab(pts, c, core, ins = 1.1) {
 function shift(pts, d) = [for (p = pts) p - d];
 
 // ---- Head: the face shield (front), the skull and the crest wedge swept back.
+// The whole helm is widened about the neck (HP, HK): the art's head is as wide as the hunched body and more.
+HP = [0, -2.6, 22];
+HK = [1.45, 1.25, 1.1];
+function HT(p) = [for (i = [0 : 2]) HP[i] + HK[i] * (p[i] - HP[i])];
+module headScale() translate(HP) scale(HK) translate(-HP) children();
 FACE = [0, -3.6, 25.2];
 // The face (x across, -y forward): a shield, broad at the brow, narrowing to the beak.
 FACE_ELLS = [[[3.6, 2.6, 2.2], [0, 0.4, 4.4]], [[5.0, 3, 2.6], [0, 0, 2.0]], [[4.8, 3, 2.6], [0, -0.2, -0.6]],
@@ -58,33 +63,33 @@ module skull(g = 0) {
     for (c = CREST) translate(c[0]) scale(c[1] + [g, g, g]) sphere(1, $fn = 20);
   }
 }
-face();
-skull();
+headScale() { face(); skull(); }
 // Gold trident laid on the front of the face: beak point, the U round the chin, three prongs.
 TRIDENT = sym([[0, 18.3], [1.6, 19.0], [2.8, 20.0], [3.6, 21.3], [4.1, 22.6], [4.3, 23.8], [4.3, 28.4], [3.7, 30],
                [3.0, 28.4], [3.0, 23.8], [2.6, 22.4], [1.8, 21.5], [0.85, 21.7], [0.8, 24.5], [0.85, 27.6], [0.5, 30.4], [0, 31.8]]);
-color(gold) intersection() {
+headScale() color(gold) intersection() {
   union() { face(0.35); skull(0.35); }
   fprism(TRIDENT);
   frontOf(FACE[1] + 0.4);
 }
 // Light blue face plates between the prongs.
-color(faceB) intersection() {
+headScale() color(faceB) intersection() {
   union() { face(0.2); skull(0.2); }
   mirror_x() fprism([[0.95, 22.1], [1.8, 21.6], [2.5, 22.4], [2.9, 23.8], [2.9, 28.3], [2.5, 29.4], [1.3, 28.4], [0.95, 27.6], [0.9, 24.5]]);
   frontOf(FACE[1] + 0.4);
 }
 // The beak point under the trident's U.
-color(gold) translate(FACE) hull() {
+headScale() color(gold) translate(FACE) hull() {
   translate([0, -2.5, -4.4]) scale([1.1, 0.9, 0.8]) sphere(1, $fn = 14);
   translate([0, -2.1, -6.8]) sphere(0.35, $fn = 8);
 }
 // Eyes: small, white, glaring from under a dark brow, low on the face plates by the side prongs' feet (the art's
 // near eye sits at its prong's foot; facing forward both show).
 FACE_EYE = [1.9, -2.75, -1.9];
-translate(FACE) mirror_x()
-  translate(FACE_EYE) rotate([-10, 0, 0])
-    eye([0, 0, 0], 0.95, iris = white, pupil = ink, slit = 0.8, sclera = white, yaw = 14, lid = 0.4, lid_tilt = 26, lid_c = blueDk,
+// The eyes sit where the widened face puts them, a little bigger, unscaled themselves.
+mirror_x()
+  translate(HT(FACE + FACE_EYE)) rotate([-10, 0, 0])
+    eye([0, 0, 0], 1.1, iris = white, pupil = ink, slit = 0.8, sclera = white, yaw = 14, lid = 0.4, lid_tilt = 26, lid_c = blueDk,
         squint = 0.12, shine = true);
 
 // ---- Crown: five flat plumes with forked tips, fanned over the head and back along the crest.
@@ -99,9 +104,10 @@ module plume(h, w, fork = true) {
 // [x, y, z0, z1, width, tilt out, turn out]
 PLUME_FRONT = [2.1, -0.6, 28, 39.4, 3.0, 7, 12];
 PLUME_BACK = [3.4, 3.6, 28, 38.3, 3.2, 16, 28];
-module plumeAt(p) { translate([p[0], p[1], p[2]]) rotate([0, p[5], p[6]]) plume(p[3] - p[2], p[4]); }
+// (their feet moved with the widened helm, the plumes themselves a little wider, not taller)
+module plumeAt(p) { translate(HT([p[0], p[1], p[2]])) rotate([0, p[5], p[6]]) plume(p[3] - p[2], p[4] * 1.1); }
 mirror_x() { plumeAt(PLUME_FRONT); plumeAt(PLUME_BACK); }
-translate([0, 1.6, 29]) plume(6, 2.3, false);
+translate(HT([0, 1.6, 29])) plume(6, 2.5, false);
 
 // ---- Torso: hunched; a grey bib with white feathers on the chest.
 TORSO = [[[4, 3.6, 4.4], [0, 0.6, 16.2]], [[3.6, 3.2, 2.8], [0, -0.6, 19.4]]];
