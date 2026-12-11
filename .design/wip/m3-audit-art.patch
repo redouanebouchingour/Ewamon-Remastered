@@ -1,5 +1,5 @@
 diff --git a/packages/render/IMPLEMENTATION-NOTES.md b/packages/render/IMPLEMENTATION-NOTES.md
-index f43826ec..510a2a02 100644
+index 669885df..bdc0939b 100644
 --- a/packages/render/IMPLEMENTATION-NOTES.md
 +++ b/packages/render/IMPLEMENTATION-NOTES.md
 @@ -2895,36 +2895,51 @@ The user's call: most of a zone never moves, so only the player, villagers and c
@@ -81,7 +81,7 @@ index f43826ec..510a2a02 100644
  
  ## First frame and bike handover (2026-12-10; deviates from §10.1.2 step 8, amends "Handover prepare")
  
-@@ -2980,48 +2995,33 @@ reads `ewaInstM0..3` into a `mat4x4<f32>`, a plain mesh does not, two scatter bu
+@@ -2980,51 +2995,36 @@ reads `ewaInstM0..3` into a `mat4x4<f32>`, a plain mesh does not, two scatter bu
  grove leaf compile once for the terrain or mesh layout and again for scatter. A re-measure of both items on an idle
  machine. If a bike still beats the prepare there, grow the slice budget when the ETA is short.
  
@@ -157,8 +157,11 @@ index f43826ec..510a2a02 100644
 +  keep 28°; first person sets its own. The client turns it on in `mountArenaBackdrop` and off in its dispose; the
 +  sandbox's `?demo=arena` does the same (`&arenaframe=0` shows the plain framing for comparison).
 +- Tests: `battle-framing.test.ts` "Arena battle framing", client `arena-backdrop-camera.test.ts`.
+ 
+ ## Per-frame garbage (2026-12-10, performance round; not in the SPEC)
+ 
 diff --git a/packages/render/src/lighting/layout.ts b/packages/render/src/lighting/layout.ts
-index 147f636f..6adf57dc 100644
+index 41a12d5b..b6a66490 100644
 --- a/packages/render/src/lighting/layout.ts
 +++ b/packages/render/src/lighting/layout.ts
 @@ -23,10 +23,17 @@
@@ -282,12 +285,12 @@ index 147f636f..6adf57dc 100644
 +
 +const _m = new Matrix4();
 +
- /** FNV-1a over numbers (the cache key needs no more than stable mixing). */
- function mix(values: readonly number[]): number {
-   let h = 0x811c9dc5;
-@@ -165,9 +218,9 @@ export class LayoutLightsNode extends LightsNode {
-   /** one light node per own-path light, kept for the light's lifetime (as three's own `LightsNode` does) */
-   private readonly perLight = new WeakMap<Light, Node>();
+ /** One FNV-1a step over a number (the cache key needs no more than stable mixing); start at `FNV_SEED`, end with `>>> 0`. */
+ function mixStep(h: number, v: number): number {
+   h ^= v | 0; h = Math.imul(h, 0x01000193);
+@@ -193,9 +246,9 @@ export class LayoutLightsNode extends LightsNode {
+   private readonly _ewaForced: ForcedKeyMemo = { key: 0, custom: 0, version: -1, valid: false };
+   private readonly _ewaForcedCompute = (): number => super.getCacheKey(true);
  
 -  constructor(maxLocal: number) {
 +  constructor(maxLocal: number, lanterns: LanternShadows | null = null) {
@@ -297,9 +300,9 @@ index 147f636f..6adf57dc 100644
    }
  
    private all(): Light[] { return (this as unknown as { _lights: Light[] })._lights; }
-@@ -218,10 +271,11 @@ export class LightLayout extends Lighting {
+@@ -272,10 +325,11 @@ export class LightLayout extends Lighting {
    private readonly perScene = new WeakMap<object, LayoutLightsNode>();
-   private readonly none = new LightsNode();
+   private readonly none: LightsNode = new PlainLightsNode();
  
 -  constructor(readonly maxLocal: number) { super(); }
 +  /** `lanterns`: the lantern shadow slots every scene's loop samples (null = none, the loop has no shadow block). */

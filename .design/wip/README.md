@@ -6,9 +6,8 @@ they could restore it. Their work is kept here so it is not lost; neither patch 
 
 - `m3-audit-art.patch`: the M3 render audit's last three agents (audit items "surfaces and road", "prop and
   foliage geometry", "lantern shadows"): `lighting/layout.ts`, `lighting/rig.ts`, the new `lighting/lanternShadow.ts`,
-  the grove and vesper surface recipes, the nature and props generators, render IMPLEMENTATION-NOTES. Unfinished:
-  `lanternShadow.ts` does not typecheck (TS2554 at two call sites), and the layout.ts and IMPLEMENTATION-NOTES hunks
-  conflict with HEAD (the smoothness round changed them since). Apply with `git apply -3` and resolve.
+  the grove and vesper surface recipes, the nature and props generators, render IMPLEMENTATION-NOTES, already merged onto the smoothness round. Unfinished:
+  `lanternShadow.ts` does not typecheck yet (TS2554 at two call sites). Applies cleanly to HEAD.
 - `progression-walk.patch`: the progression-walk session's walker and fixture changes (`walker.ts`,
   `progression.ts`, the act tests, a partly re-recorded `fixtures/progression/act1.json`). The Act I re-record was cut
   off mid-run, so the fixture is not complete. Applies cleanly to HEAD.
