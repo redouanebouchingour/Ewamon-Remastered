@@ -47,6 +47,19 @@ export class TrainerApproach {
     return this.id;
   }
 
+  /** Where the trainer stands now and its heading (its partner walks beside it, `PartnerViews.follow`). */
+  get poseX(): number {
+    return this.x;
+  }
+
+  get poseZ(): number {
+    return this.z;
+  }
+
+  get poseAngle(): number {
+    return this.angle;
+  }
+
   /** The trainer at `from` saw the player at (px, pz): the "!" now, the walk after ALERT_MS. */
   start(id: string, from: { readonly x: number; readonly z: number }, px: number, pz: number, onArrive: () => void): void {
     this.id = id;

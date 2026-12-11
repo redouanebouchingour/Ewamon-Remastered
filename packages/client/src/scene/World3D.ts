@@ -54,6 +54,9 @@ import { createBuddyLogger, resetBuddyAmbient, setBubbleAnchor, setBuddyPlace, s
 import { bubbleAnchor, buddySnapshot, pageAnchor } from './buddyWatch';
 import { BANTER_NEAR_M, DEV_TEAM_BANTER_REST_MS, clearBanterLine, createBanterClock, setBanterAnchor, showBanterLine } from '../state/foosballBanter';
 import { PocketPetViews } from './PocketPetViews';
+import { PartnerViews } from './PartnerViews';
+import { AmbientCreatureViews } from './AmbientCreatureViews';
+import type { StandingDeps } from './standingCreature';
 import type { BattleController, BattleView } from '../battle/BattleController';
 import { setBattleActions } from '../battle/controllerRef';
 import { foeIdentity } from '../battle/foe';
@@ -397,6 +400,10 @@ class World implements World3D {
   private teamModels: { readonly pocket: string; readonly away: string | null; readonly models: readonly DevTeamModel[] } | null = null;
   /** Team Ewamon HQ: each member's Ewamon beside their chair */
   private pocketPets: PocketPetViews | null = null;
+  /** trainers' partners and league leaders' aces beside them (client "Creatures standing in the world") */
+  private partners: PartnerViews | null = null;
+  /** Ewamon living in the zone as dressing (content `ambientFor`) */
+  private ambient: AmbientCreatureViews | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.audio = createAudioDirector();
@@ -574,6 +581,8 @@ class World implements World3D {
       blockers: () => this.stepCollider,
       legendaries: () => this.legendaries,
       pocketPets: () => this.pocketPets,
+      partners: () => this.partners,
+      ambient: () => this.ambient,
       obstacles: () => this.stepCollider,
     });
     this.hudWriter.bind(r.hud);
@@ -638,6 +647,16 @@ class World implements World3D {
         leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
       });
+      const standing: StandingDeps = {
+        parent: group,
+        acquire: (d) => p3.sprites.acquire(d),
+        descriptor: (sp, key) => this.catalog?.descriptor(sp, key) ?? null,
+        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
+        models: () => useSettingsStore.getState().graphics.creaturesWorld === '3d',
+      };
+      this.partners = new PartnerViews(standing);
+      this.ambient = new AmbientCreatureViews(standing);
       // Phase C1: the boss in the alpha treatment (glow rim) marks the den
       this.raidDen = new RaidDen({
         parent: group,
@@ -782,11 +801,15 @@ class World implements World3D {
     this.spawns?.clear();
     this.legendaries?.clear();
     this.pocketPets?.clear();
+    this.partners?.clear();
+    this.ambient?.clear();
     this.raidDen?.clear();
     this.spectators?.clear();
     this.spawns = null;
     this.legendaries = null;
     this.pocketPets = null;
+    this.partners = null;
+    this.ambient = null;
     this.raidDen = null;
     this.spectators = null;
     // followers: the pool lived on the dead renderer (attachRoom re-feeds the leads to the rebuilt one)
@@ -1351,6 +1374,8 @@ class World implements World3D {
       // the statics near the arrival point play their flipbooks from the first frame; the far ones stand still (no
       // arrival point: every static counts as near until the first nameplate pass)
       this.legendaries?.setViewer(focus?.x ?? Number.NaN, focus?.z ?? Number.NaN);
+      this.partners?.setViewer(focus?.x ?? Number.NaN, focus?.z ?? Number.NaN);
+      this.ambient?.setViewer(focus?.x ?? Number.NaN, focus?.z ?? Number.NaN);
       setWorldBoot({ label: `Building ${z.name}`, loadedBytes: null, totalBytes: null });
       await nextFrame();
       this.zoneLoaded = false;
@@ -2424,6 +2449,8 @@ class World implements World3D {
         // the legendary statics step aside too: a static's battle copy stands on the stage (in a hall, on the same spot)
         this.legendaries?.setHidden(true);
         this.pocketPets?.setHidden(true);
+        this.partners?.setHidden(true);
+        this.ambient?.setHidden(true);
         // arena PvP: the stadium's own floor under the ring
         void this.director.enterBattle(this.inArena ? { ...s, terrain: this.backdrop?.terrain ?? ARENA_FALLBACK.terrain } : s);
         // render §10.7.8: a wild battle bursts the tall grass (or sprays the water) round the player as the push-in starts
@@ -2442,6 +2469,8 @@ class World implements World3D {
         this.raidDen?.setHidden(false);
         this.legendaries?.setHidden(false);
         this.pocketPets?.setHidden(false);
+        this.partners?.setHidden(false);
+        this.ambient?.setHidden(false);
         void this.director.exitBattle();
         // the stage disposed its battlers: their sides and the teams' atlases idle (released after the grace period)
         this.battleSprites.end();
@@ -2659,6 +2688,8 @@ class World implements World3D {
       } else if (this.approach?.active === true) {
         // trainer sight: the player stands and turns toward the trainer walking up (input is locked meanwhile)
         this.approach.update(frameDt);
+        const tid = this.approach.trainerId;
+        if (tid !== null) this.partners?.follow(tid, this.approach.poseX, this.approach.poseZ, this.approach.poseAngle);
         const rx = this.input.renderX;
         const rz = this.input.renderZ;
         this.renderer.actors.setTransform(selfId, rx, rz, this.approach.facePlayer(rx, rz), false, false);
@@ -2686,6 +2717,8 @@ class World implements World3D {
       }
       // the player on the bicycle while riding (render "Bicycle"); off at a battle ring or in the arena
       this.renderer.actors.setMount?.(selfId, this.input.biking && bf === null && !this.inArena ? 'bike' : null);
+      // a trainer's partner that walked up with it goes back with it (a no-op unless one moved)
+      if (this.approach?.active !== true) this.partners?.home();
       this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
@@ -3026,6 +3059,8 @@ class World implements World3D {
     const sz = this.input.pose.z;
     // the legendary statics near the player play their flipbooks; the far ones let theirs go (2 Hz)
     this.legendaries?.setViewer(sx, sz);
+    this.partners?.setViewer(sx, sz);
+    this.ambient?.setViewer(sx, sz);
     this.syncSpectators();
     this.syncFollowers();
     this.stepBuddy(sx, sz);

@@ -41,6 +41,8 @@ import { npcVisible } from './dialogue';
 import type { GateBlockers } from './collider';
 import { FloorIndex, GateSync, hallBoundsOf, interiorInteractables, leaderSpots, pocketActors, pocketYawDeg, refreshInteriorTargets } from './interiors';
 import type { PocketActor } from './interiors';
+import { partnerSpecies } from './PartnerViews';
+import type { PartnerOwner } from './PartnerViews';
 
 /** `Renderer.npcModels` id of the foosball table, and the club's blocker id. */
 export const FOOSBALL_TABLE_ID = 'foosball:table';
@@ -229,6 +231,10 @@ export interface SceneDirectorDeps {
   readonly obstacles?: () => ObstacleSink | null;
   /** Team Ewamon HQ: the team's pets (`PocketPetViews`), synced on entering / leaving a pocket. */
   readonly pocketPets?: () => { sync(p: PlacedInterior | null): void } | null;
+  /** Trainers' partners (`PartnerViews`): synced whenever the trainers standing in the world change. */
+  readonly partners?: () => { sync(zoneId: ZoneId | null, owners: readonly PartnerOwner[]): void } | null;
+  /** Ambient creatures (`AmbientCreatureViews`, content `ambientFor`): synced on load / flags / unload like the statics. */
+  readonly ambient?: () => { sync(zoneId: ZoneId | null, flags: ReadonlySet<string>): void } | null;
   /** Team Ewamon HQ's kapsalon roll, once per visit (content `devTeamAwayRoll`); default Math.random */
   readonly random?: () => number;
 }
@@ -382,6 +388,22 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     for (const s of statics) d.renderer.actors.despawn(s.id);
     statics = [];
     activeActors = [];
+    syncPartners();
+  }
+
+  /** Every trainer standing now (zone + pocket) with its partner's species; NPCs and teamless trainers have none. */
+  function syncPartners(): void {
+    const sink = d.partners?.() ?? null;
+    if (sink === null) return;
+    const owners: PartnerOwner[] = [];
+    if (current !== null) {
+      for (const s of statics) {
+        if (s.npc) continue;
+        const species = partnerSpecies(current, s.id);
+        if (species !== null) owners.push({ id: s.id, species, x: s.x, z: s.z, angle: s.angle });
+      }
+    }
+    sink.sync(current, owners);
   }
 
   /** Puts every static actor back where it stands (a battle restaged the foe trainer behind its creature). */
@@ -412,6 +434,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     // empty when the first pocket is entered before the first flag refresh)
     activeActors = pocketActors(z, p, d.flags());
     for (const a of activeActors) spawnStatic(a.id, a.look, a.name, a.x, a.z, a.angle, a.kind === 'npc', true);
+    syncPartners();
     placeDevTeam(p);
   }
 
@@ -423,6 +446,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     }
     statics = keep;
     activeActors = [];
+    syncPartners();
   }
 
   function leavePocket(): void {
@@ -509,6 +533,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     d.setAccentType(z.type);
     const flags = d.flags();
     spawnStatics(z, flags);
+    syncPartners();
     d.targets.setStatics(interactables(z, flags));
     d.onZone(zh, z);
     syncObstacles(z, flags, true);
@@ -517,6 +542,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     gates.sync(flags, zh.interiors);
     placeFoosballClub(id);
     d.legendaries?.()?.sync(id, flags);
+    d.ambient?.()?.sync(id, flags);
     // the Dreamrift: a floor's name is the title card's (it covered the load); no banner over the strip
     if (!isDreamZone(id)) playBanner(z.name);
     d.audio.setTheme(d.audio.themeFor(id, z.biome), 400);
@@ -533,6 +559,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     despawnStatics();
     placeFoosballClub(null);
     d.legendaries?.()?.sync(null, lastFlags);
+    d.ambient?.()?.sync(null, lastFlags);
     d.targets.clear();
     d.onZone(null, null);
     handle?.dispose();
@@ -716,8 +743,10 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
         }
         activeActors = activeActors.map((a) => (a.id === id ? { ...a, x: at.x, z: at.z } : a));
       }
+      syncPartners();
       gates?.sync(flags, handle?.interiors);
       d.legendaries?.()?.sync(z.id, flags);
+      d.ambient?.()?.sync(z.id, flags);
       const h = harvestStateFor(z.id, flags);
       director.setHarvest(h);
     },

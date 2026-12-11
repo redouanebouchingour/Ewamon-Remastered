@@ -32,7 +32,7 @@ import { HudWriter } from '../src/scene/HudWriter';
 import { InteractionTargets } from '../src/scene/interaction';
 import { FloorIndex, pcId, pocketYawDeg, splitLabel } from '../src/scene/interiors';
 import { createSceneDirector } from '../src/scene/SceneDirector';
-import type { SceneDirector } from '../src/scene/SceneDirector';
+import type { SceneDirector, SceneDirectorDeps } from '../src/scene/SceneDirector';
 
 function fakeWorld() {
   const log: string[] = [];
@@ -89,13 +89,13 @@ function fakeBlockers() {
   return { b, live };
 }
 
-async function director(zoneId: 'mirevale' | 'solenne', flags: { current: Set<string> }, blockers: GateBlockers | null = null) {
+async function director(zoneId: 'mirevale' | 'solenne', flags: { current: Set<string> }, blockers: GateBlockers | null = null, partners: SceneDirectorDeps['partners'] = undefined) {
   const w = fakeWorld();
   const targets = new InteractionTargets(() => undefined);
   const d: SceneDirector = createSceneDirector({
     renderer: w.r, hud: new HudWriter(null), audio: createAudioDirector({ createContext: () => null }), targets, selfId: () => 'me',
     flags: () => flags.current, interactKey: () => 'E', onZone: () => undefined, setInputEnabled: () => undefined, setAccentType: () => undefined,
-    reducedMotion: () => false, blockers: () => blockers,
+    reducedMotion: () => false, blockers: () => blockers, partners,
   });
   await d.loadZone(zoneId, 'intact');
   return { d, targets, ...w };
@@ -158,6 +158,20 @@ describe('Phase A interiors (client)', () => {
     const league = gymOf('solenne');
     expect(league.def.template).toBe('league_hall');
     expect(targets.staticEntries().filter((e) => e.kind === 'healer').map((e) => e.id)).toContain(`healer:${league.def.id}.nurse`);
+  });
+
+  it('entering the gym hall feeds its trainers and the leader to the partner views (the leader with its ace); leaving drops them', async () => {
+    let last: string[] = [];
+    const sink = { sync: (_z: unknown, owners: readonly { id: string; species: string }[]) => { last = owners.map((o) => `${o.id}:${o.species}`).sort(); } };
+    const { d } = await director('mirevale', { current: new Set() }, null, () => sink);
+    expect(last).toEqual([]);   // Mirevale has no outdoor trainers
+    const [ex, ez] = entryOf(gymOf('mirevale'));
+    d.updatePocket(ex, ez);
+    const mira = LEAGUE.find((l) => l.id === 'verdant_gym')!;
+    const gymTrainers = interiorTrainers('mirevale').filter((t) => t.id.startsWith('mirevale.gym.')).map((t) => `${t.id}:${t.team[0]!.species}`);
+    expect(last).toEqual([...gymTrainers, `verdant_gym:${mira.team[mira.team.length - 1]!.species}`].sort());
+    d.updatePocket(0, 0);
+    expect(last).toEqual([]);
   });
 
   it('a player already holding wardens_met finds Kirei in her chamber, not the foyer, on entering the league hall', async () => {

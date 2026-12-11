@@ -3198,6 +3198,30 @@ Kelvyre's cut-in shows the form it took (`kelvyre_majin` or `kelvyre_tenjin` por
 with "Still one transformation a battle: its HP decides which." Band tutorial, buddy facts and the bondfx preview
 (`?kind=`) handle two kinds. The form sprites are stills (`spriteCatalog.test` `stillForms`).
 
+## Creatures standing in the world (2026-12-11, SPEC §20.4.10)
+
+- **What:** trainers' partners (`PartnerViews`: a zone or gym hall trainer's `team[0]`, a league leader's ace, the last
+  of its team), and ambient creatures (`AmbientCreatureViews`, content `ambientFor`). Both build on `StandingCreature`
+  (`scene/standingCreature.ts`), one billboard on the renderer's sprite pool with a fixed body heading.
+- **Distance gate:** the same 40 m / 52 m hysteresis as the legendary statics (`STATIC_FLIPBOOK_NEAR_M` / `_FAR_M`), but a
+  far creature also sleeps its rig (`setRigAwake(false)`) and leases no card textures at all (a legendary static keeps its
+  still atlas). With 3D bodies on, nothing is leased: the body needs no atlas (`CreatureBillboard.applyVisibility` shows a
+  body without one). Switching the setting is picked up at the next 2 Hz viewer pass.
+- **Partners:** fed by the `SceneDirector` from its static actors (`syncPartners` after spawning or despawning statics, in
+  and out of a pocket, and after a leader moves with a flag), so a pocket's gym trainers bring theirs and take them away
+  again. `partnerSpot`: 1.3 m to the right (half the body width + 0.6 m for a wide one), 0.35 m back, snapped within 3 m.
+  The sight walk-up (`TrainerApproach.poseX/Z/Angle`) moves the partner beside the walking trainer each frame
+  (`follow`); every frame without a walk-up calls `home()`, a no-op unless one walked. A partner is no walker for the
+  world effects and has no collision: the player walks through it, like a follower.
+- **Ambient:** a hall's creature shows only while the player stands in that hall (`interiorAt` on every viewer pass,
+  re-applied only when the hall changes); `when` flags are honoured on every flag refresh.
+- **Atlases (2D mode):** a partner's card binds its species' atlas when the zone's planned set lacks it (the planner
+  reads the legacy trainer list), costing a bind when near. Atlases are never planned for ambient species; same
+  fallback. A Dreamrift echo trainer is a zone trainer of its floor, so it gets a partner too.
+- **Settings:** "Ewamons overworld" defaults to `'3d'`; `migrateSettings` (version 3) turns a stored `'2d'` into `'3d'`
+  once, the same way version 2 moved `detailDistance` off its old default.
+- **Tests:** `standing-creatures.test.ts`, `settings-migrate.test.ts`.
+
 ## The coat variants retired, shiny stays (2026-12-11)
 
 Removed: `CreatureSprite`'s `variantKey` prop and its four CSS tints, the Dex variant switcher row (the view switcher's

@@ -1,0 +1,105 @@
+/**
+ * Ambient creatures (content `ambientFor`, client IMPLEMENTATION-NOTES "Creatures standing in the world"): Ewamon living
+ * in the zone as dressing. A pet beside a townsperson, one at the water's edge, one resting by the road, a helper beside
+ * each healer. No interactable, no collision, nothing the server knows of.
+ *
+ * Each is a `StandingCreature`: past the far distance it holds still and leases nothing. A creature in a hall shows only
+ * while the player stands in that hall (halls are roofless and sit in the outer band, like the Sunken Crypt's static);
+ * one with a `when` flag only once the player holds it. A battle hides them all. The SceneDirector syncs them on zone
+ * load, on every flag refresh and on unload, beside the legendary statics.
+ */
+import { ambientFor, interiorAt } from '@ewa/content';
+import type { AmbientCreature, ZoneId } from '@ewa/content';
+import { StandingCreature } from './standingCreature';
+import type { StandingDeps } from './standingCreature';
+
+interface AmbientView {
+  readonly def: AmbientCreature;
+  readonly c: StandingCreature;
+}
+
+/** A stable key per authored creature (its zone, species and spot). */
+function keyOf(c: AmbientCreature): string {
+  return `ambient:${c.zoneId}:${c.species}:${c.x},${c.z}`;
+}
+
+export class AmbientCreatureViews {
+  private readonly views = new Map<string, AmbientView>();
+  private zoneId: ZoneId | null = null;
+  private hidden = false;
+  private viewerX = Number.NaN;
+  private viewerZ = Number.NaN;
+  /** the hall the player stands in (null = outdoors), re-read on every viewer move */
+  private hall: string | null = null;
+
+  constructor(private readonly d: StandingDeps) {}
+
+  /** Spawns the zone's creatures these flags show and despawns the rest (null zone = clear). */
+  sync(zoneId: ZoneId | null, flags: ReadonlySet<string>): void {
+    if (zoneId !== this.zoneId) this.clear();
+    this.zoneId = zoneId;
+    if (zoneId === null) return;
+    const want = new Map<string, AmbientCreature>();
+    for (const c of ambientFor(zoneId)) if (c.when === undefined || flags.has(c.when)) want.set(keyOf(c), c);
+    for (const [k, v] of [...this.views]) {
+      if (want.has(k)) continue;
+      v.c.dispose();
+      this.views.delete(k);
+    }
+    for (const [k, def] of want) {
+      if (this.views.has(k)) continue;
+      const c = new StandingCreature(this.d, def.species, k, def.x, def.z, def.facing ?? null);
+      const v = { def, c };
+      this.views.set(k, v);
+      this.apply(v);
+      c.setViewer(this.viewerX, this.viewerZ);
+    }
+  }
+
+  /** The player moved (2 Hz): near creatures play, far ones hold still; a hall's creatures show while the player is in it. */
+  setViewer(x: number, z: number): void {
+    this.viewerX = x;
+    this.viewerZ = z;
+    const hall = this.zoneId === null || !Number.isFinite(x) ? null : (interiorAt(this.zoneId, x, z)?.def.id ?? null);
+    const hallChanged = hall !== this.hall;
+    this.hall = hall;
+    for (const v of this.views.values()) {
+      if (hallChanged) this.apply(v);
+      v.c.setViewer(x, z);
+    }
+  }
+
+  /** Hidden while a battle is on (World3D `enterBattle` / `exitBattle`). */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    for (const v of this.views.values()) this.apply(v);
+  }
+
+  get size(): number {
+    return this.views.size;
+  }
+
+  /** How many are shown right now (tests / debug). */
+  get shownCount(): number {
+    let n = 0;
+    for (const v of this.views.values()) if (v.c.isShown && v.c.bb !== null) n++;
+    return n;
+  }
+
+  /** How many play (near: flipbook + rig awake) right now (tests / debug). */
+  get awakeCount(): number {
+    let n = 0;
+    for (const v of this.views.values()) if (v.c.isNear) n++;
+    return n;
+  }
+
+  clear(): void {
+    for (const v of this.views.values()) v.c.dispose();
+    this.views.clear();
+  }
+
+  private apply(v: AmbientView): void {
+    const inHall = v.def.interior === undefined || v.def.interior === this.hall;
+    v.c.setShown(!this.hidden && inHall);
+  }
+}

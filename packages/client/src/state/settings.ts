@@ -48,6 +48,23 @@ export interface GraphicsSettings {
   /** "Ewamons in battle": battlers (yours, and watched battles) as 3D models or the 2D sprite cards */
   readonly creaturesBattle: CreatureLook;
 }
+/** The persisted settings' version (`migrateSettings`). */
+export const SETTINGS_VERSION = 3;
+
+/**
+ * Older stored settings, brought up to `SETTINGS_VERSION`:
+ * - 2: detail distance gained 'auto' (the new default); a stored 'max' was the old default, so it becomes 'auto'.
+ * - 3: "Ewamons overworld" defaults to the 3D bodies (2026-12-11, every creature has one); a stored '2d' was the old
+ *   default, so it becomes '3d'. The toggle stays, and a '2d' chosen from here on is kept.
+ */
+export function migrateSettings(persisted: unknown, version: number): Partial<SettingsData> {
+  const p = (persisted ?? {}) as Partial<SettingsData>;
+  let g = p.graphics;
+  if (g !== undefined && version < 2 && g.detailDistance === 'max') g = { ...g, detailDistance: 'auto' };
+  if (g !== undefined && version < 3 && g.creaturesWorld === '2d') g = { ...g, creaturesWorld: '3d' };
+  return g === p.graphics ? p : { ...p, graphics: g };
+}
+
 export interface AccessibilitySettings {
   readonly reducedMotion: 'system' | 'on' | 'off';
   readonly colorblind: Colorblind;
@@ -149,7 +166,7 @@ export const DEFAULT_KEYBINDS: Keybinds = {
 export const INPUT_ACTIONS = Object.keys(DEFAULT_KEYBINDS) as InputAction[];
 
 export const DEFAULT_SETTINGS: SettingsData = {
-  graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, creaturesWorld: '2d', creaturesBattle: '2d' },
+  graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, creaturesWorld: '3d', creaturesBattle: '2d' },
   accessibility: { reducedMotion: 'system', colorblind: 'none', uiScale: 1, battleTextSpeed: 'normal', screenFlash: true, speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true },
   audio: { master: 0.8, music: 0.1, sfx: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
   keybinds: DEFAULT_KEYBINDS,
@@ -226,13 +243,8 @@ export const useSettingsStore = create<SettingsState>()(
       }),
       {
         name: 'ewa.settings',
-        // 2: detail distance gained 'auto' (the new default); a stored 'max' was the old default, so it becomes 'auto'
-        version: 2,
-        migrate: (persisted, version) => {
-          const p = (persisted ?? {}) as Partial<SettingsData>;
-          if (version < 2 && p.graphics?.detailDistance === 'max') return { ...p, graphics: { ...p.graphics, detailDistance: 'auto' } } as SettingsState;
-          return p as SettingsState;
-        },
+        version: SETTINGS_VERSION,
+        migrate: (persisted, version) => migrateSettings(persisted, version) as SettingsState,
         storage: createJSONStorage(safeLocalStorage),
         partialize: (s): SettingsData => ({ graphics: s.graphics, accessibility: s.accessibility, audio: s.audio, keybinds: s.keybinds, social: s.social }),
         // a partial or older blob never drops a new default
