@@ -217,7 +217,8 @@ fail under machine load and pass alone).
 - **Move motion styles**: all 166 damaging moves get one of 14 3D particle motions in their type's colours.
 - **Majin / Tenjin** (`.design/majin-tenjin.md`): a form change once per battle per trainer, with the Majin Band (below
   half hp; beat 19 `sables_turn`) or the Tenjin Band (at or above half; beat 21 `the_requisition`). 7 Majin species
-  (incl. hollowmane and castlemaw, whose Rage Forms became Majin, and zenryu's Super Saiyan form) and 6 Tenjin. Wild
+  (incl. hollowmane and castlemaw, whose Rage Forms became Majin, and zenryu's Super Saiyan form) and 6 Tenjin, and
+  since 2026-12-10 Noxmyth Majin, Lumyth Tenjin and Kelvyre with both (its hp decides which). Wild
   Majin transform alone. Trainers use it: Hollis (debut, beat 22), Wardens Veil / Aurelia, Comptroller Varn, Champion Zeon.
   Not in the Battle Tower or raids.
 - **Broadcast UI** (direction C, chosen from three mockups; see the auto-memory "Broadcast UI direction": no green,
@@ -328,8 +329,10 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    zone's ~15 near pipelines (2–4 s each on the iGPU, four at a time). Left: rocks and scatter that compile the same
    material twice for two attribute sets (`ewaDetail` on rock_b, not rock_a; terrain vs scatter layout), a re-measure
    on an idle machine.
-6. Smaller: the DOF speckle in 4 m close-ups (custom DOF node). Majin / Tenjin "later": a
-   species with both forms, the mythical pair (Lumyth Tenjin, Noxmyth Majin). Server side closed 2026-12-10 (server
+6. Smaller: the DOF speckle in 4 m close-ups (custom DOF node). Majin / Tenjin "later" closed 2026-12-10
+   (`.design/majin-tenjin.md` "The mythical pair and the one with both"): Lumyth Tenjin, Noxmyth Majin and Kelvyre with
+   both forms (its hp picks which, once a battle), sprites from Gemini snapped to pixel art, still (not animated),
+   3D models and rigs, and the achievement "Held and Unsaid". Server side closed 2026-12-10 (server
    IMPLEMENTATION-NOTES): two trainers fight as a doubles pair (content `TRAINER_PAIRS`: the Mire Route foosball
    forwards; the client still draws only the trainer who spoke or spotted you), a hall warp or switch is pressed from
    its own side only (`clearReach`), used and expired email tokens are purged hourly (`jobs/tokenPurge.ts`), a tower

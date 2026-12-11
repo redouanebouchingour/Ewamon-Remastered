@@ -283,6 +283,17 @@ The user's form-change gimmick (`.design/majin-tenjin.md`; spine §2.3 `BattleFo
   content's `leadLook` (the follower and its field powers) and the client's screens, never by the engine, so battles and
   both fuzz digests are unchanged.
 
+## A species with both band forms (2026-12-10)
+
+Kelvyre carries `battleForms: [majin, tenjin]`, the first species with both. `forms.ts` grew the band helpers the engine
+and the client share: `bandForms(sp)` (the Majin / Tenjin forms, empty for relic forms and a plain rage form),
+`formKinds(sp)` (majin first), `bandFormOf(sp, kind)` and `transformForm(side, battler, sp)` (the first band form whose
+band the side holds and whose hp line is met). `transformError` and the engine's `transformAt` go through
+`transformForm`, so a species with one form behaves exactly as before (bandborn included; the bandborn fallback only
+applies to one-form species, and a mythical never breeds anyway). Still once per side per battle. A wild Majin's own
+change (`checkBattleForm`) reads only the form on the hp line, so a wild Kelvyre would rage into Majin, never Tenjin.
+No new battle input: the fuzz digests are untouched. `transform.test.ts` "a species with both forms (kelvyre)".
+
 ## Dex research catch bonus (2026-10-26)
 
 - `BattleState.catchBonus?` (species id to multiplier) and `CreateBattleOpts.catchBonus?`: `createBattle` copies a

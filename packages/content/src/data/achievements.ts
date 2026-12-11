@@ -32,6 +32,13 @@ const STATIC_FLAGS: readonly (readonly [string, string])[] = [
   ['leg_astaroth', 'Astaroth'],
 ];
 
+/** The quest flags of the three mythicals with Majin / Tenjin forms (content quests q12, q11, q15). */
+const MYTHIC_BAND_FLAGS: readonly (readonly [string, string])[] = [
+  ['mythical_morning', 'Lumyth'],
+  ['mythical_night', 'Noxmyth'],
+  ['mythical_divided', 'Kelvyre'],
+];
+
 /** The 12 league trainers (content `LEAGUE[].id`) with their display names. */
 const LEAGUE_IDS: readonly (readonly [string, string])[] = [
   ['verdant_gym', 'Verdant Gym'],
@@ -81,6 +88,9 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   // ---- the legendaries ----
   ach('ach_statics_all', 'Ten Old Powers', 'Defeat or catch all ten legendary statics.', 3,
     STATIC_FLAGS.map(([flag, name]) => ({ id: flag, label: `Face ${name}`, objective: { kind: 'flag', flag } as const })), reward(20000, { mythos_orb: 1 })),
+  // the three mythicals that answer the bands (.design/majin-tenjin.md): Lumyth (Tenjin), Noxmyth (Majin), Kelvyre (both)
+  ach('ach_mythic_bands', 'Held and Unsaid', 'Be trusted with the three mythicals that answer the bands: Lumyth, Noxmyth and Kelvyre.', 3,
+    MYTHIC_BAND_FLAGS.map(([flag, name]) => ({ id: flag, label: `Receive ${name}`, objective: { kind: 'flag', flag } as const })), reward(12000, { star_piece: 2 })),
   // ---- trades, raids ----
   ach('ach_trade_1', 'Fair Exchange', 'Complete a trade with another player.', 1, one('trade', 'Complete 1 trade', { kind: 'completeTrades', count: 1 }), reward(500, { potion: 3 })),
   ach('ach_trade_10', 'Known at the Market Cross', 'Complete 10 trades.', 2, one('trade', 'Complete 10 trades', { kind: 'completeTrades', count: 10 }), reward(3000, { nugget: 1 })),

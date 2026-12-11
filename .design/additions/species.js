@@ -1046,6 +1046,14 @@ const EWAMON_SPECIES_ADDITIONS = {
     frontSprite: "kelvyre(front).png",
     backSprite: "kelvyre(back).png",
     habitat: [], evolvesInto: null, evolvesAt: null,
+    // The one with both (2026-12-10, .design/majin-tenjin.md "Later"): two cores that never mixed, so it answers both
+    // bands. Below half the fire core refuses and the seam cracks crimson (Majin, breaks foes' def); at or above half the
+    // seam is mended with gold and the torn containment ring comes back whole as a halo (Tenjin). Still one
+    // transformation per battle; the hp line picks which (core `transformForm`).
+    battleForms: [
+      { id: "majin", name: "Majin Form", kind: "majin", hpBelowPct: 50, baseAtk: 170, baseDef: 74, baseSpd: 166, onEnter: { clearNegativeStages: true, lowerFoes: { stat: "def", stages: 1 } }, frontSprite: "kelvyre_majin(front).png", backSprite: "kelvyre_majin(back).png" },
+      { id: "tenjin", name: "Tenjin Form", kind: "tenjin", hpBelowPct: 50, baseAtk: 152, baseDef: 122, baseSpd: 148, onEnter: { clearNegativeStages: true, lowerFoes: null, cureStatus: true, healFraction: 0.2 }, frontSprite: "kelvyre_tenjin(front).png", backSprite: "kelvyre_tenjin(back).png" },
+    ],
   },
 
   // The thunder-drum oni line (2026-12-09): the first Electric/Fighting family, an imp with a drum for a belly that

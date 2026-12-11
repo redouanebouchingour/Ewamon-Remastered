@@ -23,6 +23,8 @@ const TENJIN: BattleFormDef = {
 // mufflo (HP 55 / Atk 40 / Def 50 / Spd 45): max hp 125 at L50, so 62 is the last hp at or above half
 content.withSpecies({ ...content.species('mufflo'), id: 'T:majin', name: 'Majinmon', battleForm: MAJIN });
 content.withSpecies({ ...content.species('mufflo'), id: 'T:tenjin', name: 'Tenjinmon', battleForm: TENJIN });
+// the one with both (kelvyre's shape): a Majin and a Tenjin form in `battleForms`
+content.withSpecies({ ...content.species('mufflo'), id: 'T:both', name: 'Bothmon', battleForms: [MAJIN, TENJIN] });
 
 const sure = (base: string, id: string, patch: Partial<MoveDef> = {}): MoveDef => customMove(base, id, { effectChance: 100, accuracy: null, ...patch });
 const NOOP = sure('Growl', 'T:noop', { effect: null });
@@ -31,6 +33,7 @@ const MOVES = [TACKLE.id, NOOP.id];
 
 const P = (extra: Partial<CreatureSpec> = {}): CreatureSpec => ({ species: 'bramblecub', level: 50, ability: 'Chlorophyll', moves: MOVES, ...extra });
 const M = (extra: Partial<CreatureSpec> = {}): CreatureSpec => ({ species: 'T:majin', level: 50, ability: 'Natural Cure', moves: MOVES, ...extra });
+const B = (extra: Partial<CreatureSpec> = {}): CreatureSpec => ({ species: 'T:both', level: 50, ability: 'Natural Cure', moves: MOVES, ...extra });
 const T = (extra: Partial<CreatureSpec> = {}): CreatureSpec => ({ species: 'T:tenjin', level: 50, ability: 'Natural Cure', moves: MOVES, ...extra });
 
 interface Opts { readonly aBands?: readonly BandKind[]; readonly bBands?: readonly BandKind[]; readonly format?: 'trainer' | 'wild'; readonly seed?: string }
@@ -148,5 +151,37 @@ describe('bandborn (breeding: a Majin parent and a Tenjin parent)', () => {
     const r = resolveTurn(st, [tmove(NOOP.id), move(NOOP.id)], content);
     expect(r.state.sides[0].transformed).toBe(true);
     expect(validateAction(r.state, 0, tmove(TACKLE.id), content)).toBe('cannotTransform');
+  });
+});
+
+describe('a species with both forms (kelvyre)', () => {
+  it('goes Majin below the line with the Majin Band and Tenjin at or above it with the Tenjin Band', () => {
+    const hurt = start(B({ hp: 60 }), P(), { aBands: ['majin', 'tenjin'] });
+    expect(validateAction(hurt, 0, tmove(TACKLE.id), content)).toBeNull();
+    const r1 = resolveTurn(hurt, [tmove(NOOP.id), move(NOOP.id)], content);
+    expect(activeOf(r1.state, 0).form).toBe('majin');
+    expect(activeOf(r1.state, 1).stages.atk).toBe(-1);
+    const healthy = start(B({ hp: 80, status: ['burn'] }), P(), { aBands: ['majin', 'tenjin'] });
+    const r2 = resolveTurn(healthy, [tmove(NOOP.id), move(NOOP.id)], content);
+    const me = activeOf(r2.state, 0);
+    expect(me.form).toBe('tenjin');
+    expect(me.creature.status).toEqual([]);
+    expect([me.atk, me.def, me.spd]).toEqual([calcStat(60, 50), calcStat(90, 50), calcStat(60, 50)]);
+  });
+
+  it('each form needs its own band, and it is still one transformation per battle', () => {
+    expect(validateAction(start(B({ hp: 80 }), P(), { aBands: ['majin'] }), 0, tmove(TACKLE.id), content)).toBe('cannotTransform');
+    expect(validateAction(start(B({ hp: 60 }), P(), { aBands: ['tenjin'] }), 0, tmove(TACKLE.id), content)).toBe('cannotTransform');
+    expect(validateAction(start(B({ hp: 60 }), P()), 0, tmove(TACKLE.id), content)).toBe('cannotTransform');
+    const st = start(B({ hp: 80 }), P(), { aBands: ['majin', 'tenjin'] });
+    const r = resolveTurn(st, [tmove(NOOP.id), move(NOOP.id)], content);
+    expect(validateAction(r.state, 0, tmove(TACKLE.id), content)).toBe('cannotTransform');
+  });
+
+  it('a wild one rages on its own below the line (its Majin form), never into Tenjin', () => {
+    const hurt = resolveTurn(start(P(), B({ hp: 60 }), { format: 'wild' }), [move(NOOP.id), move(NOOP.id)], content);
+    expect(activeOf(hurt.state, 1).form).toBe('majin');
+    const healthy = resolveTurn(start(P(), B({ hp: 80 }), { format: 'wild' }), [move(NOOP.id), move(NOOP.id)], content);
+    expect(activeOf(healthy.state, 1).form).toBeUndefined();
   });
 });

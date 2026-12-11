@@ -221,11 +221,18 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const s of species) {
     for (const m of s.moves) if (!moveIds.has(m)) err(`species ${s.id}: default move '${m}' not in MOVES`);
     for (const e of s.learnableMoves) if (!moveIds.has(e.move)) err(`species ${s.id}: learnable move '${e.move}' not in MOVES`);
-    // relic forms (ravatar): never beside a battleForm, unique ids, each opened by a known held item and never a band
+    // relic forms (ravatar): never beside a battleForm, unique ids, each opened by a known held item and never a band.
+    // Or the one with both (kelvyre): exactly one Majin and one Tenjin form, each on an hp line, no held item.
     if (s.battleForms !== undefined) {
       if (s.battleForm !== undefined) err(`species ${s.id}: battleForm and battleForms are exclusive`);
       if (new Set(s.battleForms.map((f) => f.id)).size !== s.battleForms.length) err(`species ${s.id}: duplicate battle form ids`);
-      for (const f of s.battleForms) {
+      const banded = s.battleForms.filter((f) => f.kind !== undefined);
+      if (banded.length > 0) {
+        const kinds = banded.map((f) => f.kind).sort().join(',');
+        if (banded.length !== s.battleForms.length || kinds !== 'majin,tenjin') err(`species ${s.id}: banded battleForms must be exactly one Majin and one Tenjin form`);
+        for (const f of banded) if (f.hpBelowPct === undefined || f.heldItem !== undefined) err(`species ${s.id}: form ${f.id} needs an hp line and no held item`);
+      }
+      for (const f of banded.length > 0 ? [] : s.battleForms) {
         const held = f.heldItem === undefined ? undefined : [...items, ...RELICS].find((i) => i.id === f.heldItem);
         if (held === undefined || held.slot !== 'held') err(`species ${s.id}: form ${f.id} needs a known held item (has '${f.heldItem}')`);
         if (f.kind !== undefined) err(`species ${s.id}: relic form ${f.id} cannot answer a band`);

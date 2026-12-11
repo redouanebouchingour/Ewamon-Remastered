@@ -58,7 +58,7 @@ export interface MomentLookups {
   /** a battler's plain name */
   readonly nameOf: (r: Ref) => string;
   /** the band behind a battler's form change (bond.ts), null for a wild or raid form */
-  readonly bandOf: (r: Ref) => BandKind | null;
+  readonly bandOf: (r: Ref, form?: string) => BandKind | null;
 }
 
 const key = (r: Ref): string => `${r.side}:${r.slot}`;
@@ -107,7 +107,7 @@ export function momentsOf(events: readonly BattleEvent[], from: BattleState, loo
         out.push({ kind: 'status', side: sideOf(e.target), name: look.nameOf(e.target), other: e.source === null ? null : look.nameOf(e.source), status: e.status });
         break;
       case 'formChange': {
-        const band = look.bandOf(e.who);
+        const band = look.bandOf(e.who, e.form);
         if (band !== null) out.push({ kind: 'transform', side: sideOf(e.who), name: look.nameOf(e.who), other: null, band });
         break;
       }

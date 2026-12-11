@@ -129,7 +129,7 @@ describe.skipIf(!existsSync(REAL))('sprite catalog on the shipped manifest', () 
     expect(cat.descriptor('kygra', 't:kygra')!.backFullHeight).toBeUndefined();
   });
 
-  it('the 7 legacy legendaries / mythicals left, the trio of Body, Mind and Soul, astaroth, kelvyre and 16 of the 18 Majin / Tenjin forms animate on both sides; nothing else does (hyoryu, the Elemutt line, raikoni_majin and calligrave_majin came as stills)', () => {
+  it('the 7 legacy legendaries / mythicals left, the trio of Body, Mind and Soul, astaroth, kelvyre and 16 of the 22 Majin / Tenjin forms animate on both sides; nothing else does (hyoryu, the Elemutt line, raikoni_majin, calligrave_majin and the mythic band forms came as stills)', () => {
     const animated = Object.keys(m.sprites).filter((id) => cat.animAtlasesOf(id).length > 0).sort();
     // hyoryu (post-legacy legendary) was delivered as still sprites: it ships static until animated art exists
     // the Elemutt line (mythicals) likewise came as stills; kelvyre's stills were animated on 2026-11-06 (48 pages a side)
@@ -138,7 +138,8 @@ describe.skipIf(!existsSync(REAL))('sprite catalog on the shipped manifest', () 
     const stills = new Set(['hyoryu', 'elemutt', 'katamute', 'ravatar']);
     // raikoni_majin (the thunder-drum oni line, 2026-12-09) and calligrave_majin (the ink-brush weasel line, 2026-12-10)
     // ship as still pixel sprites until the anim budget has room
-    const stillForms = new Set(['raikoni_majin', 'calligrave_majin']);
+    // and the mythic band forms (lumyth_tenjin, noxmyth_majin, kelvyre_majin, kelvyre_tenjin, 2026-12-10) likewise
+    const stillForms = new Set(['raikoni_majin', 'calligrave_majin', 'lumyth_tenjin', 'noxmyth_majin', 'kelvyre_majin', 'kelvyre_tenjin']);
     const forms = Object.keys(m.sprites).filter((id) => /_(majin|tenjin)$/.test(id) && !stillForms.has(id));
     expect(forms.length).toBe(16);
     for (const id of stillForms) expect(m.sprites[id], id).toBeDefined();

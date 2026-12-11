@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-11 the mythic band forms (HANDOFF item 6, Majin / Tenjin "later"). One entry. -->
+
+## 2026-12-11 · `00-spine.md` §2.3 `battleForms`, §2.11 step 5b, §3 `QUESTS` / `ACHIEVEMENTS`; `40-pipelines.md` §40.1 species set and accounting, §40.6 `creatures/` ceiling 56 MiB; `50-verification-budget.md` `transform.test.ts` row · Lumyth Tenjin, Noxmyth Majin and Kelvyre with both forms
+Why: the last Majin / Tenjin "later" line. The mythical pair gets one form each (Lumyth Tenjin, Noxmyth Majin), and one species gets both: Kelvyre, whose story already is the band argument (two cores forced into one body, a seam, a containment ring it tore off), a mythical that never breeds, so the bandborn rule stays as it is. Still one transformation per battle; the hp line picks the form (`transformForm`). Achievement `ach_mythic_bands` asks for all three mythicals. The four form sheets came from Gemini in the user's browser and were snapped to pixel art; they cost 1.20 MB of static atlas and put the set 0.16 MB over 55 MiB on disk, and the user chose a raise to 56 MiB over a lower rung. The forms ship as stills.
+Evidence: `packages/core/test/transform.test.ts` "a species with both forms (kelvyre)" (fuzz digests unchanged); content `validate`, `achievements.test`, `counts.test`; client `majin-tenjin.test`, `bond.test` (both portraits for kelvyre), `spriteCatalog.test` (`stillForms`), `achievements-shiny.test`; sprite-pipeline `budget` (216 entries, 111 atlases, 57 827 890 B on disk), `zones`; asset-audit `rules`.
+Affects: `packages/core/src/{forms,engine,index}.ts`; `.design/additions/{species,patches}.js`, `packages/content/src/{validate.ts,data/{species,achievements,daycare}.ts}`; `packages/client/src/{ui/FormSigil.tsx,battle/{transform,BattleController,moments,timeline,commentator}.ts,screens/{PartyScreen,DexScreen,dex/DexEntry}.tsx,state/bandTutorial.ts,talk/buddyFacts.ts,dev/bondfxPreview.tsx}`; `packages/client/public/{creatures,signature,creature-models}`; `tools/sprite-pipeline/src/types.ts`, `tools/asset-audit/src/bytes.ts`; `tools/creature-models/{scad,rigs}/{lumyth_tenjin,noxmyth_majin,kelvyre_majin,kelvyre_tenjin}`; `.design/majin-tenjin.md`.
+
 <!-- 2026-12-10 first frame and bike handover (HANDOFF open items 4 and 5). One entry. -->
 
 ## 2026-12-10 · `10-render.md` §10.1.2 step 8 (`deferWarmUp`), "Handover prepare" (textures load during the build, three internals guard); `20-client.md` §20.10.3 "Handover prepare" (speed-scaled trigger) · a shorter first frame and a prepare a bike cannot outrun

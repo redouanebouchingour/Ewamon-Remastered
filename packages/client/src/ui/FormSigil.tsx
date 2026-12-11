@@ -4,6 +4,7 @@
  * colour comes from the kind's class, never from the orange accent. Used as the party / box / Dex mark on species with
  * a form, and as the battle menu's transform toggle glyph. Decorative unless `label` is passed.
  */
+import { formKinds } from '@ewa/core';
 import type { BandKind } from '@ewa/core';
 import { species } from '../data/content';
 import { cx } from './cx';
@@ -17,14 +18,21 @@ const TENJIN_D = 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 15a3 3 0 1 0 0-6 3 3 
 /** "Majin" / "Tenjin" */
 export const FORM_KIND_NAME: Readonly<Record<BandKind, string>> = { majin: 'Majin', tenjin: 'Tenjin' };
 
-/** The accessible label of a species' mark: "Has a Majin Form". */
-export function formMarkLabel(kind: BandKind): string {
-  return `Has a ${FORM_KIND_NAME[kind]} Form`;
+/** The accessible label of a species' mark: "Has a Majin Form"; kelvyre's two kinds: "Has a Majin and a Tenjin Form". */
+export function formMarkLabel(kind: BandKind | readonly BandKind[]): string {
+  const kinds: readonly BandKind[] = typeof kind === 'string' ? [kind] : kind;
+  return `Has ${kinds.map((k) => `a ${FORM_KIND_NAME[k]}`).join(' and ')} Form`;
 }
 
-/** The form kind of a species (null: no form, or an automatic form with no kind). */
+/** The form kinds of a species, Majin first: none, one, or (kelvyre) both. Automatic forms with no kind are left out. */
+export function formKindsOf(speciesId: string): readonly BandKind[] {
+  const sp = species(speciesId);
+  return sp === undefined ? [] : formKinds(sp);
+}
+
+/** The first form kind of a species (null: no form, or an automatic form with no kind). */
 export function formKindOf(speciesId: string): BandKind | null {
-  return species(speciesId)?.battleForm?.kind ?? null;
+  return formKindsOf(speciesId)[0] ?? null;
 }
 
 export interface FormSigilProps {
@@ -56,13 +64,15 @@ export function FormSigil({ kind, size = 'sm', label, className }: FormSigilProp
   );
 }
 
-/** A species' mark (party, box, Dex): the sigil labelled "Has a … Form", or nothing for a species without one. */
+/** A species' mark (party, box, Dex): the sigil labelled "Has a … Form" (kelvyre: both sigils), or nothing for a species without one. */
 export function FormMark({ speciesId, size = 'sm', className }: { readonly speciesId: string; readonly size?: 'sm' | 'md' | 'lg'; readonly className?: string }) {
-  const kind = formKindOf(speciesId);
-  if (kind === null) return null;
+  const kinds = formKindsOf(speciesId);
+  if (kinds.length === 0) return null;
   return (
-    <span className={cx(s.mark, className)} title={formMarkLabel(kind)}>
-      <FormSigil kind={kind} size={size} label={formMarkLabel(kind)} />
+    <span className={cx(s.mark, className)} title={formMarkLabel(kinds)}>
+      {kinds.map((k) => (
+        <FormSigil key={k} kind={k} size={size} label={formMarkLabel(k)} />
+      ))}
     </span>
   );
 }

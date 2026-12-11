@@ -20,7 +20,7 @@ import { CreatureSprite } from '../ui/CreatureSprite';
 import { cssVars } from '../ui/cssVars';
 import { cx } from '../ui/cx';
 import { EmptyState } from '../ui/EmptyState';
-import { FormSigil, formKindOf, formMarkLabel } from '../ui/FormSigil';
+import { FormSigil, formKindsOf, formMarkLabel } from '../ui/FormSigil';
 import { StatusChip, hpTone } from '../ui/HpBar';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
@@ -63,14 +63,14 @@ function LineupCard({ creature: c, slot, selected, leads, onSelect }: { readonly
   const fainted = c.hp <= 0;
   const marks = badgesOf(c);
   // Majin / Tenjin: the species' form sigil joins the marks (the button's label says it)
-  const formKind = formKindOf(c.speciesId);
+  const formKinds = formKindsOf(c.speciesId);
   return (
     <button
       type="button"
       className={cx(s.card, selected && s.selected, fainted && s.fainted)}
       data-type={types[0] ?? 'Normal'}
       aria-pressed={selected}
-      aria-label={`${name}${form !== null ? ` in ${form.name}` : ''}, level ${c.level}, ${c.hp} of ${max} HP${fainted ? ', fainted' : ''}${formKind !== null ? `, ${formMarkLabel(formKind).toLowerCase()}` : ''}, ${powerText}${leads ? ', walking with you' : ''}`}
+      aria-label={`${name}${form !== null ? ` in ${form.name}` : ''}, level ${c.level}, ${c.hp} of ${max} HP${fainted ? ', fainted' : ''}${formKinds.length > 0 ? `, ${formMarkLabel(formKinds).toLowerCase()}` : ''}, ${powerText}${leads ? ', walking with you' : ''}`}
       onClick={onSelect}
     >
       <span className={s.art}>
@@ -78,18 +78,18 @@ function LineupCard({ creature: c, slot, selected, leads, onSelect }: { readonly
           {String(slot).padStart(2, '0')}
         </span>
         <CreatureSprite speciesId={c.speciesId} form={form?.id ?? null} variantKey={c.variantKey} shiny={c.isShiny === true} size="xl" className={s.sprite} />
-        {(marks.length > 0 || formKind !== null) && (
+        {(marks.length > 0 || formKinds.length > 0) && (
           <span className={s.marks} aria-hidden>
             {marks.map((b) => (
               <span key={b} className={s.mark} title={MARK[b].label}>
                 <Icon name={MARK[b].icon} size="sm" />
               </span>
             ))}
-            {formKind !== null && (
-              <span className={s.mark} title={formMarkLabel(formKind)} data-form={formKind}>
-                <FormSigil kind={formKind} size="sm" />
+            {formKinds.map((k) => (
+              <span key={k} className={s.mark} title={formMarkLabel(k)} data-form={k}>
+                <FormSigil kind={k} size="sm" />
               </span>
-            )}
+            ))}
           </span>
         )}
         {c.heldItem !== null && (

@@ -473,6 +473,16 @@
       "bytes": 228780,
       "rig": true
     },
+    "kelvyre_majin": {
+      "url": "kelvyre_majin.rig.glb",
+      "bytes": 247408,
+      "rig": true
+    },
+    "kelvyre_tenjin": {
+      "url": "kelvyre_tenjin.rig.glb",
+      "bytes": 210172,
+      "rig": true
+    },
     "kindlegrub": {
       "url": "kindlegrub.rig.glb",
       "bytes": 126828,
@@ -521,6 +531,11 @@
     "lumyth": {
       "url": "lumyth.rig.glb",
       "bytes": 253108,
+      "rig": true
+    },
+    "lumyth_tenjin": {
+      "url": "lumyth_tenjin.rig.glb",
+      "bytes": 276444,
       "rig": true
     },
     "luxtrik": {
@@ -631,6 +646,11 @@
     "noxmyth": {
       "url": "noxmyth.rig.glb",
       "bytes": 283612,
+      "rig": true
+    },
+    "noxmyth_majin": {
+      "url": "noxmyth_majin.rig.glb",
+      "bytes": 334240,
       "rig": true
     },
     "pebblit": {

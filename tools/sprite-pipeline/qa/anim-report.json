@@ -7,40 +7,40 @@
     {
       "albedo": 88,
       "normal": 92,
-      "animTotalBytes": 98280642
+      "animTotalBytes": 98249924
     },
     {
       "albedo": 85,
       "normal": 92,
-      "animTotalBytes": 90561773
+      "animTotalBytes": 90533387
     },
     {
       "albedo": 82,
       "normal": 92,
-      "animTotalBytes": 85874602
+      "animTotalBytes": 85845148
     },
     {
       "albedo": 80,
       "normal": 92,
-      "animTotalBytes": 82794596
+      "animTotalBytes": 82769524
     },
     {
       "albedo": 80,
       "normal": 90,
-      "animTotalBytes": 80662284
+      "animTotalBytes": 80635920
     },
     {
       "albedo": 80,
       "normal": 85,
-      "animTotalBytes": 76534318
+      "animTotalBytes": 76509838
     },
     {
       "albedo": 80,
       "normal": 80,
-      "animTotalBytes": 74013736
+      "animTotalBytes": 73989788
     }
   ],
-  "animTotalBytes": 74013736,
+  "animTotalBytes": 73989788,
   "sides": [
     {
       "species": "abysspark_tenjin",
@@ -88,10 +88,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1592418,
-        "normal": 321194,
+        "albedo": 1591332,
+        "normal": 320548,
         "emissive": 55472,
-        "total": 1969084
+        "total": 1967352
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -193,10 +193,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1604056,
-        "normal": 307092,
+        "albedo": 1602282,
+        "normal": 306702,
         "emissive": 64750,
-        "total": 1975898
+        "total": 1973734
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -298,10 +298,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 855566,
-        "normal": 175598,
+        "albedo": 855556,
+        "normal": 175618,
         "emissive": 30926,
-        "total": 1062090
+        "total": 1062100
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -403,10 +403,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 898970,
-        "normal": 183418,
+        "albedo": 899014,
+        "normal": 183362,
         "emissive": 33138,
-        "total": 1115526
+        "total": 1115514
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -508,10 +508,10 @@
         2560
       ],
       "bytes": {
-        "albedo": 344200,
-        "normal": 108132,
+        "albedo": 344042,
+        "normal": 108138,
         "emissive": 710,
-        "total": 453042
+        "total": 452890
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -615,10 +615,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 681096,
-        "normal": 185818,
+        "albedo": 680848,
+        "normal": 185786,
         "emissive": 1746,
-        "total": 868660
+        "total": 868380
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -736,10 +736,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1033858,
-        "normal": 198942,
+        "albedo": 1033834,
+        "normal": 198914,
         "emissive": 5932,
-        "total": 1238732
+        "total": 1238680
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -841,10 +841,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1150048,
-        "normal": 213610,
+        "albedo": 1149984,
+        "normal": 213590,
         "emissive": 7432,
-        "total": 1371090
+        "total": 1371006
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -946,10 +946,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1127428,
-        "normal": 239782,
+        "albedo": 1127430,
+        "normal": 239752,
         "emissive": 6210,
-        "total": 1373420
+        "total": 1373392
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1261,10 +1261,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1086752,
-        "normal": 214700,
+        "albedo": 1086732,
+        "normal": 214742,
         "emissive": 22892,
-        "total": 1324344
+        "total": 1324366
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1366,10 +1366,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 762516,
-        "normal": 169816,
+        "albedo": 762296,
+        "normal": 169822,
         "emissive": 9330,
-        "total": 941662
+        "total": 941448
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1471,10 +1471,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1116056,
-        "normal": 243310,
+        "albedo": 1115124,
+        "normal": 242980,
         "emissive": 13428,
-        "total": 1372794
+        "total": 1371532
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1576,10 +1576,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 696184,
-        "normal": 175108,
+        "albedo": 693434,
+        "normal": 174968,
         "emissive": 23248,
-        "total": 894540
+        "total": 891650
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1681,10 +1681,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 785520,
-        "normal": 199510,
+        "albedo": 784208,
+        "normal": 199198,
         "emissive": 31216,
-        "total": 1016246
+        "total": 1014622
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1786,10 +1786,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1654182,
-        "normal": 344878,
+        "albedo": 1652270,
+        "normal": 343970,
         "emissive": 9952,
-        "total": 2009012
+        "total": 2006192
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1891,10 +1891,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1670944,
-        "normal": 342050,
+        "albedo": 1669070,
+        "normal": 341814,
         "emissive": 13680,
-        "total": 2026674
+        "total": 2024564
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -1996,10 +1996,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 767598,
-        "normal": 142502,
+        "albedo": 767590,
+        "normal": 142618,
         "emissive": 27216,
-        "total": 937316
+        "total": 937424
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2101,10 +2101,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 866088,
-        "normal": 155068,
+        "albedo": 866180,
+        "normal": 155014,
         "emissive": 41948,
-        "total": 1063104
+        "total": 1063142
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2206,10 +2206,10 @@
         3072
       ],
       "bytes": {
-        "albedo": 1549390,
-        "normal": 243024,
+        "albedo": 1549242,
+        "normal": 242908,
         "emissive": 96190,
-        "total": 1888604
+        "total": 1888340
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2359,10 +2359,10 @@
         3072
       ],
       "bytes": {
-        "albedo": 1592336,
-        "normal": 247718,
+        "albedo": 1592076,
+        "normal": 247646,
         "emissive": 91538,
-        "total": 1931592
+        "total": 1931260
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2512,10 +2512,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1130700,
-        "normal": 200794,
+        "albedo": 1130712,
+        "normal": 200842,
         "emissive": 41490,
-        "total": 1372984
+        "total": 1373044
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2617,10 +2617,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1263308,
-        "normal": 222904,
+        "albedo": 1263322,
+        "normal": 222846,
         "emissive": 38378,
-        "total": 1524590
+        "total": 1524546
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2722,10 +2722,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1108284,
-        "normal": 209570,
+        "albedo": 1107708,
+        "normal": 209528,
         "emissive": 15834,
-        "total": 1333688
+        "total": 1333070
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2827,10 +2827,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1295898,
-        "normal": 245308,
+        "albedo": 1294932,
+        "normal": 245090,
         "emissive": 21382,
-        "total": 1562588
+        "total": 1561404
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -2932,10 +2932,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 774948,
-        "normal": 175212,
+        "albedo": 774922,
+        "normal": 175218,
         "emissive": 5224,
-        "total": 955384
+        "total": 955364
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3037,10 +3037,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 766710,
-        "normal": 172032,
+        "albedo": 766530,
+        "normal": 171870,
         "emissive": 4188,
-        "total": 942930
+        "total": 942588
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3142,10 +3142,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1211324,
-        "normal": 299984,
+        "albedo": 1211262,
+        "normal": 299970,
         "emissive": 16090,
-        "total": 1527398
+        "total": 1527322
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3247,10 +3247,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1296522,
-        "normal": 315748,
+        "albedo": 1296568,
+        "normal": 315530,
         "emissive": 18210,
-        "total": 1630480
+        "total": 1630308
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3352,10 +3352,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 796208,
-        "normal": 158846,
+        "albedo": 796240,
+        "normal": 158842,
         "emissive": 2016,
-        "total": 957070
+        "total": 957098
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3457,10 +3457,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 823184,
-        "normal": 156992,
+        "albedo": 823148,
+        "normal": 156972,
         "emissive": 7438,
-        "total": 987614
+        "total": 987558
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3562,10 +3562,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 516268,
-        "normal": 138818,
+        "albedo": 515676,
+        "normal": 138604,
         "emissive": 516,
-        "total": 655602
+        "total": 654796
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3667,10 +3667,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 630424,
-        "normal": 154566,
+        "albedo": 629958,
+        "normal": 154914,
         "emissive": 872,
-        "total": 785862
+        "total": 785744
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3772,10 +3772,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 973430,
-        "normal": 217672,
+        "albedo": 973180,
+        "normal": 217820,
         "emissive": 58330,
-        "total": 1249432
+        "total": 1249330
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3877,10 +3877,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 985836,
-        "normal": 218118,
+        "albedo": 985356,
+        "normal": 218238,
         "emissive": 48090,
-        "total": 1252044
+        "total": 1251684
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -3982,10 +3982,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1107376,
-        "normal": 202530,
+        "albedo": 1107052,
+        "normal": 202488,
         "emissive": 56936,
-        "total": 1366842
+        "total": 1366476
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4087,10 +4087,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1089396,
-        "normal": 207014,
+        "albedo": 1089208,
+        "normal": 207026,
         "emissive": 59908,
-        "total": 1356318
+        "total": 1356142
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4192,10 +4192,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1616094,
-        "normal": 356088,
+        "albedo": 1617028,
+        "normal": 355714,
         "emissive": 59272,
-        "total": 2031454
+        "total": 2032014
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4297,10 +4297,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1635792,
-        "normal": 355102,
+        "albedo": 1634948,
+        "normal": 355064,
         "emissive": 63010,
-        "total": 2053904
+        "total": 2053022
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4402,10 +4402,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1176750,
+        "albedo": 1176686,
         "normal": 226444,
         "emissive": 63106,
-        "total": 1466300
+        "total": 1466236
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4507,10 +4507,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1349638,
-        "normal": 255750,
+        "albedo": 1349590,
+        "normal": 255686,
         "emissive": 67562,
-        "total": 1672950
+        "total": 1672838
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4612,10 +4612,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1444540,
-        "normal": 290152,
+        "albedo": 1443846,
+        "normal": 289558,
         "emissive": 44532,
-        "total": 1779224
+        "total": 1777936
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4717,10 +4717,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1532408,
-        "normal": 293630,
+        "albedo": 1531588,
+        "normal": 293502,
         "emissive": 48588,
-        "total": 1874626
+        "total": 1873678
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4823,9 +4823,9 @@
       ],
       "bytes": {
         "albedo": 942168,
-        "normal": 202926,
+        "normal": 202868,
         "emissive": 20642,
-        "total": 1165736
+        "total": 1165678
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -4927,10 +4927,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1015404,
-        "normal": 217798,
+        "albedo": 1015492,
+        "normal": 217758,
         "emissive": 25698,
-        "total": 1258900
+        "total": 1258948
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5032,10 +5032,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 889082,
-        "normal": 213006,
+        "albedo": 889068,
+        "normal": 213108,
         "emissive": 3522,
-        "total": 1105610
+        "total": 1105698
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5137,10 +5137,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 980420,
-        "normal": 231088,
+        "albedo": 980350,
+        "normal": 231046,
         "emissive": 11728,
-        "total": 1223236
+        "total": 1223124
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5452,10 +5452,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 724666,
-        "normal": 154000,
+        "albedo": 724408,
+        "normal": 154092,
         "emissive": 588,
-        "total": 879254
+        "total": 879088
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5557,10 +5557,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 844682,
-        "normal": 180192,
+        "albedo": 844710,
+        "normal": 180198,
         "emissive": 3088,
-        "total": 1027962
+        "total": 1027996
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5662,10 +5662,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1061646,
-        "normal": 230144,
+        "albedo": 1061408,
+        "normal": 230126,
         "emissive": 15046,
-        "total": 1306836
+        "total": 1306580
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5767,10 +5767,10 @@
         2048
       ],
       "bytes": {
-        "albedo": 1072180,
-        "normal": 219360,
+        "albedo": 1072166,
+        "normal": 219370,
         "emissive": 20670,
-        "total": 1312210
+        "total": 1312206
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5872,10 +5872,10 @@
         1024
       ],
       "bytes": {
-        "albedo": 824500,
-        "normal": 188954,
+        "albedo": 824388,
+        "normal": 188764,
         "emissive": 48984,
-        "total": 1062438
+        "total": 1062136
       },
       "staticFrameBottom": 470,
       "frameBottoms": [
@@ -5973,10 +5973,10 @@
         2560
       ],
       "bytes": {
-        "albedo": 992066,
-        "normal": 225468,
+        "albedo": 991832,
+        "normal": 225410,
         "emissive": 54380,
-        "total": 1271914
+        "total": 1271622
       },
       "staticFrameBottom": 470,
       "frameBottoms": [

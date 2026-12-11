@@ -287,7 +287,7 @@ export function createCommentator(deps: CommentatorDeps): Commentator {
 
     timeline(events, from) {
       if (!active || info === null) return;
-      const ms = momentsOf(events, from, { seat: info.seat, nameOf: nameIn(from), bandOf: (r) => bandOf(from, r, deps.content) });
+      const ms = momentsOf(events, from, { seat: info.seat, nameOf: nameIn(from), bandOf: (r, form) => bandOf(from, r, deps.content, form) });
       if (opening !== null) {
         ms.unshift(opening);
         opening = null;

@@ -110,7 +110,7 @@ export interface TimelineCtx {
    * The band behind this battler's form change when its trainer chose it (Majin / Tenjin, bond.ts): the bond cinematic
    * plays before the burst. null (a wild form, a raid boss) or absent: the plain burst.
    */
-  readonly bondOf?: (r: Ref) => BandKind | null;
+  readonly bondOf?: (r: Ref, form?: string) => BandKind | null;
   /** Spectator mode: a side's player name; the end then names the winner instead of "You won / lost". Absent: a player's view. */
   readonly playerName?: (side: 0 | 1) => string;
 }
@@ -568,7 +568,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         const cue = FORM_CUE[e.form] ?? FORM_CUE_DEFAULT;
         // a trainer's band: the bond cinematic first, uncompressed (its sound carries the crack / bell and the roar /
         // choir on the burst, so the form's own sound is not played)
-        const band = ctx.bondOf?.(e.who) ?? null;
+        const band = ctx.bondOf?.(e.who, e.form) ?? null;
         if (band !== null) {
           push({ at: t, k: 'bond', who: e.who, kind: band, form: e.form });
           push({ at: t, k: 'sfx', id: BOND_STYLE[band].sfx, at3d: null });

@@ -4,11 +4,12 @@
  * Forms. What a tab shows follows `dexAccess`: a seen species shows its types, flavour, habitats and line; recording it
  * opens stats, abilities and forms; research opens moves, matchups and the evolution conditions.
  */
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { RELICS, RESEARCH_LEVEL_POINTS, RESEARCH_MAX_LEVEL, isOg2022, researchProgressOf } from '@ewa/content';
 import { VARIANT_KEYS } from '@ewa/protocol';
+import { bandForms } from '@ewa/core';
 import type { BattleFormDef, SpeciesDef, TypeName, VariantKey } from '@ewa/core';
 import { hushEntry, playCry, readEntry } from '../../audio/dexVoice';
 import { ability, move, speciesName, zoneName } from '../../data/content';
@@ -366,26 +367,31 @@ function Overview({ sp, form, state, access, variants, alpha, shiny, recordedIn 
     <div className={s.overview}>
       <div className={s.col}>
         <p className={l.bodyLg}>{sp.flavor}</p>
-        {sp.battleForm?.kind !== undefined && (
+        {bandForms(sp).length > 0 && (
           <section className={l.section} data-testid="dex-form">
-            <h4 className={l.sectionTitle}>Battle form</h4>
-            <p className={cx(l.body, s.formLine)}>
-              <FormSigil kind={sp.battleForm.kind} size="md" label={formMarkLabel(sp.battleForm.kind)} />
-              <span>
-                <b className={s.formName}>{sp.battleForm.name}</b> · {FORM_RULE[sp.battleForm.kind]}
-              </span>
-            </p>
-            {sp.battleForm.types !== undefined && (
-              <p className={cx(l.body, s.formTypes)} data-testid="dex-form-types">
-                <span>In this form it becomes</span>
-                {sp.battleForm.types.map((t) => (
-                  <TypeBadge key={t} type={t} size="sm" />
-                ))}
-              </p>
-            )}
+            <h4 className={l.sectionTitle}>{bandForms(sp).length > 1 ? 'Battle forms' : 'Battle form'}</h4>
+            {bandForms(sp).map((f) => (
+              <Fragment key={f.id}>
+                <p className={cx(l.body, s.formLine)}>
+                  <FormSigil kind={f.kind!} size="md" label={formMarkLabel(f.kind!)} />
+                  <span>
+                    <b className={s.formName}>{f.name}</b> · {FORM_RULE[f.kind!]}
+                  </span>
+                </p>
+                {f.types !== undefined && (
+                  <p className={cx(l.body, s.formTypes)} data-testid="dex-form-types">
+                    <span>In this form it becomes</span>
+                    {f.types.map((t) => (
+                      <TypeBadge key={t} type={t} size="sm" />
+                    ))}
+                  </p>
+                )}
+              </Fragment>
+            ))}
+            {bandForms(sp).length > 1 && <p className={l.body}>Still one transformation a battle: its HP decides which.</p>}
           </section>
         )}
-        {sp.battleForms !== undefined && (
+        {sp.battleForms !== undefined && bandForms(sp).length === 0 && (
           <section className={l.section} data-testid="dex-relic-forms">
             <h4 className={l.sectionTitle}>Relic forms</h4>
             {sp.battleForms.map((f) => (

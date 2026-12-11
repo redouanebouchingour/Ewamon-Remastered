@@ -70,11 +70,16 @@ const EWAMON_SPECIES_PATCHES = {
     moves: ["Celestial Burst", "Draco Impact", "Mach Punch"],
     learnLevels: { "Kamehameha": 39 },
   },
+  // 2026-12-10: the mythical pair (.design/majin-tenjin.md "Later"): Lumyth, the first morning, is held (Tenjin); Noxmyth,
+  // the first night, refuses to be unsaid (Majin). One each, so the pair keeps the "never both" rule as a matched set.
   lumyth: {
+    battleForm: { id: "tenjin", name: "Tenjin Form", kind: "tenjin", hpBelowPct: 50, baseAtk: 130, baseDef: 150, baseSpd: 130, onEnter: { clearNegativeStages: true, lowerFoes: null, cureStatus: true, healFraction: 0.2 }, frontSprite: "lumyth_tenjin(front).png", backSprite: "lumyth_tenjin(back).png" },
     moves: ["Starfall", "Psych Wave", "Calm Mind"],
     learnLevels: { "Cosmic Miracle": 39 },
   },
+  // the dark before the first morning slows everything: foes' spd
   noxmyth: {
+    battleForm: { id: "majin", name: "Majin Form", kind: "majin", hpBelowPct: 50, baseAtk: 148, baseDef: 102, baseSpd: 148, onEnter: { clearNegativeStages: true, lowerFoes: { stat: "spd", stages: 1 } }, frontSprite: "noxmyth_majin(front).png", backSprite: "noxmyth_majin(back).png" },
     moves: ["Eclipse Void", "Dark Pulse", "Nasty Plot"],
     learnLevels: { "Stellar Devour": 39 },
   },

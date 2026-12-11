@@ -4,7 +4,7 @@
 // (they echo the upper pair a beat later at a smaller swing); the bat-feather wings wingL / wingR (beating through
 // `add`); the dark-red robe flaps flapL / flapR and three loose shadow strands strand1..3 swaying off the body; the
 // shadow tail out of the belly a hanging chain whose last link carries the coil and the orb.
-// Numbers are scad/noxmyth.scad's.
+// Numbers are scad/noxmyth.scad's. Noxmyth Majin shares the body and passes its own colours (noxmyth_majin.mjs).
 import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
 import { floaterClips } from './lib/floater.mjs';
@@ -14,18 +14,18 @@ const C30 = Math.cos(Math.PI / 6);
 const OX = 1.5;
 const S = (sx, z, y = 0) => [(sx + OX - 0.5 * y) / C30, y, z];   // scad's S(): the art sheet point at depth y
 
-const HOOD_C = [0.12, 0.1, 0.21];
-const FACE_C = [0.2, 0.23, 0.38];
-const INK = [0.04, 0.03, 0.08];
-const CROWN = [[0.3, 0.3, 0.36], [0.82, 0.34, 0.2]];
-const EYEC = [[0.7, 0.48, 1], [0.48, 0.24, 0.9], [0.97, 0.78, 1], [1, 1, 1]];
-const GOLD = [0.96, 0.72, 0.42];
-const VOID = [0.03, 0.02, 0.05];
-const HAND = [0.3, 0.32, 0.56];
-const ROBE = [0.3, 0.06, 0.1];
-const WINGC = [[0.13, 0.14, 0.28], [0.4, 0.09, 0.12], [0.68, 0.17, 0.15]];
-const TAIL_C = [0.08, 0.08, 0.17];
-const TAIL_RED = [0.55, 0.12, 0.14];
+// the colours the assign rules read; Noxmyth Majin (noxmyth_majin.mjs) passes its own
+export const NOXMYTH = {
+  face: [0.2, 0.23, 0.38],
+  ink: [0.04, 0.03, 0.08],
+  crown: [[0.3, 0.3, 0.36], [0.82, 0.34, 0.2]],
+  eye: [[0.7, 0.48, 1], [0.48, 0.24, 0.9], [0.97, 0.78, 1], [1, 1, 1]],
+  gold: [0.96, 0.72, 0.42],   // the eclipse suns' ring and the chest crescent
+  void: [0.03, 0.02, 0.05],
+  hand: [0.3, 0.32, 0.56],
+  robe: [0.3, 0.06, 0.1],
+  wing: [[0.13, 0.14, 0.28], [0.4, 0.09, 0.12], [0.68, 0.17, 0.15]],
+};
 
 const HOOD = [[5.6, 4.9, 5.6], [0, 0.2, 30.8]];
 const FACE = [[3.9, 3.4, 4.0], [0, -1.8, 29.6]];
@@ -70,140 +70,146 @@ const tail = TAIL_AT.map((_, i) => `tail${i + 1}`);
 const WISP_AT = [0, 2, 4];
 const wisp = WISP_AT.map((_, i) => `wisp${i + 1}`);
 
-const eyeL = { side: 'L', at: [2.17, -4.25, 29.05], size: 0.95, yaw: 26 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FACE_C });
+export function noxmythRig(pal) {
+  const eyeL = { side: 'L', at: [2.17, -4.25, 29.05], size: 0.95, yaw: 26 };
+  const FACE_C = pal.face; const INK = pal.ink; const CROWN = pal.crown; const EYEC = pal.eye; const GOLD = pal.gold;
+  const VOID = pal.void; const HAND = pal.hand; const ROBE = pal.robe; const WINGC = pal.wing;
+  const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FACE_C });
 
-const mx = (p) => [-p[0], p[1], p[2]];
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 0, 18] },
-  { name: 'head', parent: 'body', at: [0, -0.2, 26.2] },
-  { name: 'armL', parent: 'body', at: SH1 },
-  { name: 'handL', parent: 'armL', at: EL1 },
-  { name: 'armR', parent: 'body', at: mx(SH1) },
-  { name: 'handR', parent: 'armR', at: mx(EL1) },
-  { name: 'arm2L', parent: 'body', at: SH2 },
-  { name: 'hand2L', parent: 'arm2L', at: EL2 },
-  { name: 'arm2R', parent: 'body', at: mx(SH2) },
-  { name: 'hand2R', parent: 'arm2R', at: mx(EL2) },
-  { name: 'wingL', parent: 'body', at: WROOT },
-  { name: 'wingR', parent: 'body', at: mx(WROOT) },
-  { name: 'flapL', parent: 'body', at: FLAP1[0] },
-  { name: 'flapR', parent: 'body', at: mx(FLAP1[0]) },
-  ...strands.map((name, i) => ({ name, parent: 'body', at: STR[i][0][0] })),
-  ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: COL[TAIL_AT[i]] })),
-  ...wisp.map((name, i) => ({ name, parent: i === 0 ? 'head' : wisp[i - 1], at: CURL[WISP_AT[i]] })),
-  ...face.joints,
-];
+  const mx = (p) => [-p[0], p[1], p[2]];
+  const joints = [
+    { name: 'root', at: [0, 0, 0] },
+    { name: 'body', parent: 'root', at: [0, 0, 18] },
+    { name: 'head', parent: 'body', at: [0, -0.2, 26.2] },
+    { name: 'armL', parent: 'body', at: SH1 },
+    { name: 'handL', parent: 'armL', at: EL1 },
+    { name: 'armR', parent: 'body', at: mx(SH1) },
+    { name: 'handR', parent: 'armR', at: mx(EL1) },
+    { name: 'arm2L', parent: 'body', at: SH2 },
+    { name: 'hand2L', parent: 'arm2L', at: EL2 },
+    { name: 'arm2R', parent: 'body', at: mx(SH2) },
+    { name: 'hand2R', parent: 'arm2R', at: mx(EL2) },
+    { name: 'wingL', parent: 'body', at: WROOT },
+    { name: 'wingR', parent: 'body', at: mx(WROOT) },
+    { name: 'flapL', parent: 'body', at: FLAP1[0] },
+    { name: 'flapR', parent: 'body', at: mx(FLAP1[0]) },
+    ...strands.map((name, i) => ({ name, parent: 'body', at: STR[i][0][0] })),
+    ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: COL[TAIL_AT[i]] })),
+    ...wisp.map((name, i) => ({ name, parent: i === 0 ? 'head' : wisp[i - 1], at: CURL[WISP_AT[i]] })),
+    ...face.joints,
+  ];
 
-const linkTo = (names, at, i) => { let k = 0; for (let j = 0; j < at.length; j++) if (i >= at[j]) k = j; return names[k]; };
-const flatHit = (c, pts, ws) => chainHit([c[0], c[1] * 0.4, c[2]], pts.map((p) => [p[0], p[1] * 0.4, p[2]]), ws);
+  const linkTo = (names, at, i) => { let k = 0; for (let j = 0; j < at.length; j++) if (i >= at[j]) k = j; return names[k]; };
+  const flatHit = (c, pts, ws) => chainHit([c[0], c[1] * 0.4, c[2]], pts.map((p) => [p[0], p[1] * 0.4, p[2]]), ws);
 
-function assign(c, rgb) {
-  const L = side(c);
-  const f = fold(c);
-  const ax = f[0];
-  if (isAny(rgb, CROWN, 0.03) || isAny(rgb, EYEC, 0.03) || near(rgb, FACE_C, 0.03)) return 'head';
-  if (near(rgb, INK, 0.02)) return c[2] > 26 ? 'head' : 'body';
-  if (isAny(rgb, WINGC, 0.03)) return `wing${L}`;
-  // the suns on the wings (gold ring, void disc)
-  if ((near(rgb, GOLD, 0.03) || near(rgb, VOID, 0.02)) && ax > 6 && c[2] > 21 && c[2] < 31) return `wing${L}`;
-  if (near(rgb, GOLD, 0.03)) return c[2] > 27 ? 'head' : 'body';
-  if (near(rgb, HAND, 0.03)) return c[2] > 22 ? `hand${L}` : `hand2${L}`;
-  if (near(rgb, ROBE, 0.03)) return `flap${L}`;
+  function assign(c, rgb) {
+    const L = side(c);
+    const f = fold(c);
+    const ax = f[0];
+    if (isAny(rgb, CROWN, 0.03) || isAny(rgb, EYEC, 0.03) || near(rgb, FACE_C, 0.03)) return 'head';
+    if (near(rgb, INK, 0.02)) return c[2] > 26 ? 'head' : 'body';
+    if (isAny(rgb, WINGC, 0.03)) return `wing${L}`;
+    // the suns on the wings (gold ring, void disc)
+    if ((near(rgb, GOLD, 0.03) || near(rgb, VOID, 0.02)) && ax > 6 && c[2] > 21 && c[2] < 31) return `wing${L}`;
+    if (near(rgb, GOLD, 0.03)) return c[2] > 27 ? 'head' : 'body';
+    if (near(rgb, HAND, 0.03)) return c[2] > 22 ? `hand${L}` : `hand2${L}`;
+    if (near(rgb, ROBE, 0.03)) return `flap${L}`;
 
-  const col = chainHit([c[0], c[1] / COL_SY, c[2]], COL, COL_R);
-  const up = chainHit(c, UP, UP_R);
-  const hits = STR.map(([p, r]) => chainHit(c, p, r.map((x) => x + 0.15)));
-  const cw = chainHit(c, CURL, CURL_R);
-  const head = Math.min(ellD(c, HOOD[0], HOOD[1]), ellD(c, FACE[0], FACE[1]), blobD(c, DRAPE), chainHit(f, LOCK, LOCK_R).d,
-    c[2] > 34.4 && Math.hypot(c[0], c[1] + 0.4) < 5.2 ? 0.5 : 9);
-  // the back cape and the robe skirt
-  const cape = c[1] > 0.8 && c[2] > 12.8 && c[2] < 26 && ax < 7.6 && ellD(c, [8, 5.5, 8], [0, 2.6, 18]) < 1.05 ? 1.0 : 9;
-  const body = Math.min(blobD(c, TORSO), ellD(f, [2.3, 2.2, 1.8], PAUL) * 1.02, ellD(c, [3.5, 3.4, 1.2], [0, 0.2, 26.2]),
-    ellD(c, [4.3, 4.3, 3.6], [0, 0, 16.6]), ellD(c, [1.9, 1.4, 2.1], HOLE), cape);
-  const flap = Math.min(flatHit(f, FLAP1, [1.8, 1.9, 1.5, 0.9, 0.15]).d, flatHit(f, FLAP2, [1.7, 1.5, 0.8, 0.12]).d,
-    flatHit(f, FLAP3, [1.3, 1.1, 0.6, 0.1]).d);
-  return closest([
-    ['head', head],
-    [wisp[Math.min(wisp.length - 1, WISP_AT.filter((a) => cw.i >= a).length - 1)], cw.d],
-    ['body', body],
-    [`arm${L}`, capD(f, SH1, EL1, 0.85, 0.75)],
-    [`hand${L}`, Math.min(capD(f, EL1, HA1, 0.8, 0.7), ellD(f, [1.6, 1.4, 1.8], HA1))],
-    [`arm2${L}`, capD(f, SH2, EL2, 0.85, 0.75)],
-    [`hand2${L}`, Math.min(capD(f, EL2, HA2, 0.8, 0.7), ellD(f, [1.6, 1.4, 1.6], HA2))],
-    [`flap${L}`, flap * 1.02],
-    [linkTo(tail, TAIL_AT, col.i), col.d],
-    [up.i < 3 ? tail[1] : tail[2], up.d],
-    [tail[tail.length - 1], orbD(c)],
-    ...strands.map((n, i) => [n, hits[i].d]),
-  ]);
+    const col = chainHit([c[0], c[1] / COL_SY, c[2]], COL, COL_R);
+    const up = chainHit(c, UP, UP_R);
+    const hits = STR.map(([p, r]) => chainHit(c, p, r.map((x) => x + 0.15)));
+    const cw = chainHit(c, CURL, CURL_R);
+    const head = Math.min(ellD(c, HOOD[0], HOOD[1]), ellD(c, FACE[0], FACE[1]), blobD(c, DRAPE), chainHit(f, LOCK, LOCK_R).d,
+      c[2] > 34.4 && Math.hypot(c[0], c[1] + 0.4) < 5.2 ? 0.5 : 9);
+    // the back cape and the robe skirt
+    const cape = c[1] > 0.8 && c[2] > 12.8 && c[2] < 26 && ax < 7.6 && ellD(c, [8, 5.5, 8], [0, 2.6, 18]) < 1.05 ? 1.0 : 9;
+    const body = Math.min(blobD(c, TORSO), ellD(f, [2.3, 2.2, 1.8], PAUL) * 1.02, ellD(c, [3.5, 3.4, 1.2], [0, 0.2, 26.2]),
+      ellD(c, [4.3, 4.3, 3.6], [0, 0, 16.6]), ellD(c, [1.9, 1.4, 2.1], HOLE), cape);
+    const flap = Math.min(flatHit(f, FLAP1, [1.8, 1.9, 1.5, 0.9, 0.15]).d, flatHit(f, FLAP2, [1.7, 1.5, 0.8, 0.12]).d,
+      flatHit(f, FLAP3, [1.3, 1.1, 0.6, 0.1]).d);
+    return closest([
+      ['head', head],
+      [wisp[Math.min(wisp.length - 1, WISP_AT.filter((a) => cw.i >= a).length - 1)], cw.d],
+      ['body', body],
+      [`arm${L}`, capD(f, SH1, EL1, 0.85, 0.75)],
+      [`hand${L}`, Math.min(capD(f, EL1, HA1, 0.8, 0.7), ellD(f, [1.6, 1.4, 1.8], HA1))],
+      [`arm2${L}`, capD(f, SH2, EL2, 0.85, 0.75)],
+      [`hand2${L}`, Math.min(capD(f, EL2, HA2, 0.8, 0.7), ellD(f, [1.6, 1.4, 1.6], HA2))],
+      [`flap${L}`, flap * 1.02],
+      [linkTo(tail, TAIL_AT, col.i), col.d],
+      [up.i < 3 ? tail[1] : tail[2], up.d],
+      [tail[tail.length - 1], orbD(c)],
+      ...strands.map((n, i) => [n, hits[i].d]),
+    ]);
+  }
+
+  // the wings beat about the vertical (rz > 0 sweeps a +X wing back); the flaps and strands sway
+  const beat = (amp, cycles, u, open = 0) => both('wing', { r: [0, -open, amp * osc(u, cycles)] });
+  const sway = (u, amp, cycles) => ({
+    ...both('flap', { r: [amp * 0.5 * osc(u, cycles, 0.1), amp * 0.6 * osc(u, cycles, 0.3), 0] }, { r: [amp * 0.5 * osc(u, cycles, 0.4), amp * 0.6 * osc(u, cycles, 0.6), 0] }),
+    strand1: { r: [amp * osc(u, cycles, 0.2), 0, amp * 0.6 * osc(u, cycles, 0.45)] },
+    strand2: { r: [amp * osc(u, cycles, 0.55), 0, amp * 0.6 * osc(u, cycles, 0.8)] },
+    strand3: { r: [amp * osc(u, cycles, 0.35), 0, -amp * 0.6 * osc(u, cycles, 0.6)] },
+  });
+  const fx = {
+    idle: (t, u) => merge(beat(6, 2, u), sway(u, 6, 2)),
+    walk: (t, u) => merge(beat(14, 2, u), sway(u, 10, 2)),
+    idle_spin: (t, u) => merge(beat(10, 3, u), sway(u, 12, 3)),
+    windup: (t, u) => merge(beat(0, 1, u, -14 * smooth(u / 0.8)), sway(u, 4, 1)),
+    lunge: (t, u) => merge(beat(10, 1, u, 10 * win(u, 0.2, 0.7, 0.1)), sway(u, 10, 1)),
+    hurt: (t, u) => merge(beat(12, 3, u, 16 * K(u, [[0, 0], [0.2, 1], [1, 0.4]])), sway(u, 14, 3)),
+    recoil: (t, u) => merge(beat(6, 1, u, -8), sway(u, 6, 1)),
+    faint: (t, u) => merge(beat(0, 1, u, -20 * smooth((u - 0.2) / 0.6)), sway(u, 4, 1)),
+    celebrate: (t, u) => merge(beat(22, 3, u, 12), sway(u, 14, 3)),
+    enter: (t, u) => merge(beat(14, 1, u, 10 * win(u, 0.4, 0.95, 0.12)), sway(u, 10, 2)),
+    exit: (t, u) => merge(beat(12, 2, u), sway(u, 10, 2)),
+  };
+  const base = floaterClips({ face, tail, wisp, bob: 0.6, add: fx });
+  delete base.idle_cackle;   // a stern face: no grin to cackle with
+
+  // the lower arms echo the upper pair a beat later at 60 % of the swing
+  const echo = (clip) => ({
+    ...clip,
+    pose: (t, u) => {
+      const lag = Math.min(0.06, clip.seconds * 0.15);
+      const p = clip.pose(Math.max(0, t - lag), Math.max(0, u - lag / clip.seconds));
+      const now = clip.pose(t, u);
+      const k = (q) => (q && q.r ? { r: q.r.map((v) => v * 0.6) } : undefined);
+      const out = { ...now };
+      for (const S2 of ['L', 'R']) {
+        const a = k(p[`arm${S2}`]); const h = k(p[`hand${S2}`]);
+        if (a) out[`arm2${S2}`] = a;
+        if (h) out[`hand2${S2}`] = h;
+      }
+      return out;
+    },
+  });
+
+  const clips = {
+    ...Object.fromEntries(Object.entries(base).map(([n, c]) => [n, echo(c)])),
+
+    // fidget: holds out all four palms, the orb drawing a slow orbit, the wings fanning, eyes half shut in focus
+    idle_gravity: {
+      seconds: 2.8,
+      pose: (t, u) => {
+        const on = K(u, [[0, 0], [0.18, 1], [0.78, 1], [0.92, 0]]);
+        const orbit = Math.sin(TAU * u * 2) * on;
+        return merge({
+          ...face.pose('open', 0.5 * on),
+          body: { p: [0, 0, 0.6 + 0.5 * on] },
+          head: { r: [8 * on, 0, 0] },
+          ...both('arm', { r: [-20 * on, -10 * on, 0] }),
+          ...both('hand', { r: [-15 * on, 0, 10 * on] }),
+          ...both('arm2', { r: [-10 * on, 12 * on, -8 * on] }),
+          ...both('hand2', { r: [0, -12 * on, 0] }),
+          tail2: { r: [6 * orbit, 0, 0] },
+          tail4: { r: [0, 8 * orbit, 0] },
+        }, beat(8, 4, u, 8 * on), sway(u, 8 * on, 2));
+      },
+    },
+  };
+
+  return rigDef({ joints, assign, extras: face.extras, clips });
 }
 
-// the wings beat about the vertical (rz > 0 sweeps a +X wing back); the flaps and strands sway
-const beat = (amp, cycles, u, open = 0) => both('wing', { r: [0, -open, amp * osc(u, cycles)] });
-const sway = (u, amp, cycles) => ({
-  ...both('flap', { r: [amp * 0.5 * osc(u, cycles, 0.1), amp * 0.6 * osc(u, cycles, 0.3), 0] }, { r: [amp * 0.5 * osc(u, cycles, 0.4), amp * 0.6 * osc(u, cycles, 0.6), 0] }),
-  strand1: { r: [amp * osc(u, cycles, 0.2), 0, amp * 0.6 * osc(u, cycles, 0.45)] },
-  strand2: { r: [amp * osc(u, cycles, 0.55), 0, amp * 0.6 * osc(u, cycles, 0.8)] },
-  strand3: { r: [amp * osc(u, cycles, 0.35), 0, -amp * 0.6 * osc(u, cycles, 0.6)] },
-});
-const fx = {
-  idle: (t, u) => merge(beat(6, 2, u), sway(u, 6, 2)),
-  walk: (t, u) => merge(beat(14, 2, u), sway(u, 10, 2)),
-  idle_spin: (t, u) => merge(beat(10, 3, u), sway(u, 12, 3)),
-  windup: (t, u) => merge(beat(0, 1, u, -14 * smooth(u / 0.8)), sway(u, 4, 1)),
-  lunge: (t, u) => merge(beat(10, 1, u, 10 * win(u, 0.2, 0.7, 0.1)), sway(u, 10, 1)),
-  hurt: (t, u) => merge(beat(12, 3, u, 16 * K(u, [[0, 0], [0.2, 1], [1, 0.4]])), sway(u, 14, 3)),
-  recoil: (t, u) => merge(beat(6, 1, u, -8), sway(u, 6, 1)),
-  faint: (t, u) => merge(beat(0, 1, u, -20 * smooth((u - 0.2) / 0.6)), sway(u, 4, 1)),
-  celebrate: (t, u) => merge(beat(22, 3, u, 12), sway(u, 14, 3)),
-  enter: (t, u) => merge(beat(14, 1, u, 10 * win(u, 0.4, 0.95, 0.12)), sway(u, 10, 2)),
-  exit: (t, u) => merge(beat(12, 2, u), sway(u, 10, 2)),
-};
-const base = floaterClips({ face, tail, wisp, bob: 0.6, add: fx });
-delete base.idle_cackle;   // a stern face: no grin to cackle with
-
-// the lower arms echo the upper pair a beat later at 60 % of the swing
-const echo = (clip) => ({
-  ...clip,
-  pose: (t, u) => {
-    const lag = Math.min(0.06, clip.seconds * 0.15);
-    const p = clip.pose(Math.max(0, t - lag), Math.max(0, u - lag / clip.seconds));
-    const now = clip.pose(t, u);
-    const k = (q) => (q && q.r ? { r: q.r.map((v) => v * 0.6) } : undefined);
-    const out = { ...now };
-    for (const S2 of ['L', 'R']) {
-      const a = k(p[`arm${S2}`]); const h = k(p[`hand${S2}`]);
-      if (a) out[`arm2${S2}`] = a;
-      if (h) out[`hand2${S2}`] = h;
-    }
-    return out;
-  },
-});
-
-const clips = {
-  ...Object.fromEntries(Object.entries(base).map(([n, c]) => [n, echo(c)])),
-
-  // fidget: holds out all four palms, the orb drawing a slow orbit, the wings fanning, eyes half shut in focus
-  idle_gravity: {
-    seconds: 2.8,
-    pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.18, 1], [0.78, 1], [0.92, 0]]);
-      const orbit = Math.sin(TAU * u * 2) * on;
-      return merge({
-        ...face.pose('open', 0.5 * on),
-        body: { p: [0, 0, 0.6 + 0.5 * on] },
-        head: { r: [8 * on, 0, 0] },
-        ...both('arm', { r: [-20 * on, -10 * on, 0] }),
-        ...both('hand', { r: [-15 * on, 0, 10 * on] }),
-        ...both('arm2', { r: [-10 * on, 12 * on, -8 * on] }),
-        ...both('hand2', { r: [0, -12 * on, 0] }),
-        tail2: { r: [6 * orbit, 0, 0] },
-        tail4: { r: [0, 8 * orbit, 0] },
-      }, beat(8, 4, u, 8 * on), sway(u, 8 * on, 2));
-    },
-  },
-};
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default noxmythRig(NOXMYTH);

@@ -3187,3 +3187,13 @@ message's zod parse) plus the frame itself.
   `contain-intrinsic-size: auto 164px` (a tile row is 132–176 px), so opening the Dex styles and lays out the tiles on screen instead of all ~190
   (12 ms style + 8 ms layout traced for the first open; a 33 ms frame each open). A tile with focus is `visible`, so the
   outer focus ring is not clipped by the containment.
+
+## Kelvyre's two forms in the UI (2026-12-10)
+
+A species can now carry both a Majin and a Tenjin form (core `bandForms` / `formKinds` / `bandFormOf`). `FormSigil`
+takes a list of kinds and draws one sigil per kind ("Has a Majin and a Tenjin Form"); party, box and Dex use it (the Dex
+grid stacks the second sigil, `.formMarkSecond`). The move-menu toggle (`battle/transform.ts`) offers whichever band is
+open at the battler's hp; `BattleController.bandOf` and the bond cinematic read the `formChange` event's form id, so
+Kelvyre's cut-in shows the form it took (`kelvyre_majin` or `kelvyre_tenjin` portrait). The Dex entry lists both forms
+with "Still one transformation a battle: its HP decides which." Band tutorial, buddy facts and the bondfx preview
+(`?kind=`) handle two kinds. The form sprites are stills (`spriteCatalog.test` `stillForms`).

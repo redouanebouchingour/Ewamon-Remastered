@@ -172,6 +172,36 @@ describe('mip chain', () => {
     }
   });
 
+  it('leaves no detached single texel in any level, at the same coverage (M2-sprite-edge-6)', () => {
+    // a body plus a 1-texel outline ring 2 texels outside it: the downsample used to leave ring texels floating
+    const level0 = createRgba(64, 64);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const r = Math.hypot(x - 31.5, y - 31.5);
+        if (r < 18 || (r >= 20 && r < 21 && (x + y) % 3 !== 0)) level0.data.set([40, 40, 40, 255], (y * 64 + x) * 4);
+      }
+    }
+    const chain = buildAlphaMipChain(level0, 3, 64);
+    const c0 = coverageFraction(toFloatAlpha(level0).alpha, 64, 0, 0, 64, 64);
+    for (const level of chain) {
+      const w = level.width;
+      let islands = 0;
+      for (let y = 0; y < w; y++) {
+        for (let x = 0; x < w; x++) {
+          if (alphaAt(level, x, y) !== 255) continue;
+          let n = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if ((dx || dy) && x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < w && alphaAt(level, x + dx, y + dy) === 255) n++;
+          }
+          if (n === 0) islands++;
+        }
+      }
+      expect(islands, `level ${w}`).toBe(0);
+      const c = coverageFraction(toFloatAlpha(level).alpha, w, 0, 0, w, w);
+      expect(Math.abs(c - c0) / c0, `level ${w}`).toBeLessThanOrEqual(0.02);
+    }
+  });
+
   it('the mask chain stays two-valued', () => {
     const mask = createGray(8, 8);
     for (let p = 0; p < 64; p++) mask.data[p] = p % 3 === 0 ? 255 : 0;

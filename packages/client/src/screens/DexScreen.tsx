@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import type { BadgeId, Stage, ZoneId } from '@ewa/content';
-import { TYPE_NAMES } from '@ewa/core';
+import { TYPE_NAMES, formKinds } from '@ewa/core';
 import type { Rarity, SpeciesDef, TypeName, VariantKey } from '@ewa/core';
 import { DEX_TOTAL, SPECIES_BY_DEX, zoneName } from '../data/content';
 import { HABITAT_ZONES, dexAccess, statTotal } from '../data/dexInfo';
@@ -68,8 +68,8 @@ const NO_BADGES: readonly BadgeId[] = [];
 
 function entryLabel(sp: SpeciesDef, st: DexState): string {
   if (st === 'unknown') return `Unknown entry ${sp.dexNumber}`;
-  const form =
-    sp.battleForm?.kind !== undefined ? `, ${formMarkLabel(sp.battleForm.kind).toLowerCase()}` : '';
+  const kinds = formKinds(sp);
+  const form = kinds.length > 0 ? `, ${formMarkLabel(kinds).toLowerCase()}` : '';
   return `${sp.name}, ${st === 'caught' ? 'recorded' : 'seen'}${form}`;
 }
 
@@ -665,14 +665,16 @@ export function DexScreen() {
                                 label="Shiny recorded"
                               />
                             )}
-                            {st !== 'unknown' && sp.battleForm?.kind !== undefined && (
-                              <FormSigil
-                                kind={sp.battleForm.kind}
-                                size="sm"
-                                className={s.formMark}
-                                label={formMarkLabel(sp.battleForm.kind)}
-                              />
-                            )}
+                            {st !== 'unknown' &&
+                              formKinds(sp).map((k, i) => (
+                                <FormSigil
+                                  key={k}
+                                  kind={k}
+                                  size="sm"
+                                  className={cx(s.formMark, i > 0 && s.formMarkSecond)}
+                                  label={formMarkLabel(k)}
+                                />
+                              ))}
                             <CreatureSprite
                               speciesId={sp.id}
                               size={selected === null ? 'lg' : 'sm'}

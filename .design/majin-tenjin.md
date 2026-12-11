@@ -12,7 +12,8 @@ the Battle Tower or in raids; no story flags were added (the client keys its ban
 ## 1. The idea in one paragraph
 
 Some Ewamon can transform mid-battle into a **Majin Form** (魔人, "demon person") and others into a **Tenjin Form**
-(天人, "heavenly being"). **A species is one or the other, never both.** To transform, the trainer needs the matching
+(天人, "heavenly being"). **A species is one or the other, never both**, with one exception: Kelvyre (§4, "The one with
+both", added 2026-12-10). To transform, the trainer needs the matching
 key item, the **Majin Band** or the **Tenjin Band**. Each trainer may transform **once per battle**. Majin opens only
 when the creature is **below half hp** (a comeback). Tenjin opens only when it is **at or above half hp** (taking
 control). Both bands come in Act II, from the two sides of the story's argument.
@@ -112,12 +113,35 @@ logic touches the forms.
 The starters split 2 Tenjin / 1 Majin. That's fine because the Majin Band comes first (§5), so the Majin starter isn't
 left waiting.
 
-### Later (not now)
+### The mythical pair and the one with both (built 2026-12-10)
 
-- **The one with both:** a special Ewamon that can take either form. (Zenryu was the first idea; it is now Majin
-  only, its Super Saiyan form.)
-- **The mythical pair:** Lumyth (first morning) → Tenjin, Noxmyth (first night) → Majin. One each, so it fits the
-  "never both" rule and makes the two mythicals a matched set.
+Once "Later", now built. All three are mythical quest rewards at L60 (Lumyth q12, Noxmyth q11, Kelvyre q15), never
+wild, so only a trainer's band opens them; the achievement **Held and Unsaid** (`ach_mythic_bands`) asks for all three.
+
+| Species | Types | Base atk/def/spd → form | On enter | Why |
+|---|---|---|---|---|
+| **lumyth** (first morning) | Cosmic/Psychic | 120/120/120 → Tenjin **130/150/130** | the Tenjin template | the first light is what a held memory looks like: its star crown closes into the whole gold ring, its nebula turns to dawn, gold seams through the swirls |
+| **noxmyth** (first night) | Cosmic/Dark | 120/120/120 → Majin **148/102/148** | lowers foes' spd | the first night, told to be unsaid, refuses: the eclipse on its hood cracks into the broken crimson ring; the dark before morning slows everything |
+| **kelvyre** Majin | Fire/Ice | 142/92/138 → **170/74/166** | lowers foes' def | below half the fire core refuses: the white seam cracks open crimson, the ice half splits, the torn containment ring burns as the cracked ring |
+| **kelvyre** Tenjin | Fire/Ice | 142/92/138 → **152/122/148** | the Tenjin template | at or above half the seam is mended with gold and the containment ring it tore off comes back whole, as a halo it chose |
+
+**The one with both is Kelvyre.** Of every species it is the one whose whole story is the band argument already: two
+cores forced into one body that never mixed, a seam between them, and a containment ring it tore off. The bands are
+the Provision's assay ring cracked or whole; Kelvyre literally wore a ring, broke it, and is split down the middle.
+Majin is the fire core winning the fight with the ice (the ring breaks again); Tenjin is the two held together (the
+ring comes back as a halo, kintsugi along the seam). It is a mythical and never breeds, so it never muddles the
+bandborn rule, and Zenryu, the first idea, is Majin only.
+
+How it plays: Kelvyre has `battleForms: [majin, tenjin]` (species.js). It is still **one transformation per battle**:
+the hp line picks the door (Majin below half with the Majin Band, Tenjin at or above with the Tenjin Band; core
+`transformForm`). The move-menu toggle names whichever band is open; the party, box and Dex show both sigils; a wild
+one (there are none today) would rage only into Majin.
+
+The art: the four form sheets (front and back on one image each) came from Gemini in the user's browser, each from a
+reference sheet of the base sprites, then keyed off flat green and snapped to the art's pixel grid
+(`assets-src/imagegen/mythic-forms/process.py`: about 3.5 px a pixel for Lumyth and Noxmyth, whose bases are painted
+pixel art, 11.35 px for Kelvyre's chunky 92 x 122 grid). They ship as stills: the base Lumyth, Noxmyth and Kelvyre
+animate, their forms do not yet (client `spriteCatalog.test` `stillForms`).
 
 ## 5. Story: where the bands come from
 

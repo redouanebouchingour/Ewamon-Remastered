@@ -2,7 +2,7 @@
   "version": 2,
   "encoding": "webp",
   "spriteSize": 1024,
-  "pipelineVersion": "6",
+  "pipelineVersion": "7",
   "atlases": [
     {
       "id": "a-000",
@@ -64,7 +64,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 343012
+        "bytes": 343006
       },
       "normal": {
         "url": "atlases/a-001.normal.webp",
@@ -75,7 +75,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 138072
+        "bytes": 138060
       },
       "emissive": {
         "url": "atlases/a-001.emissive.webp",
@@ -107,7 +107,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 373844
+        "bytes": 373540
       },
       "normal": {
         "url": "atlases/a-002.normal.webp",
@@ -118,7 +118,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 172190
+        "bytes": 172176
       },
       "emissive": {
         "url": "atlases/a-002.emissive.webp",
@@ -193,7 +193,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 379116
+        "bytes": 379080
       },
       "normal": {
         "url": "atlases/a-004.normal.webp",
@@ -204,7 +204,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 187588
+        "bytes": 187638
       },
       "emissive": {
         "url": "atlases/a-004.emissive.webp",
@@ -236,7 +236,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 205126
+        "bytes": 205090
       },
       "normal": {
         "url": "atlases/a-005.normal.webp",
@@ -279,7 +279,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 320206
+        "bytes": 320114
       },
       "normal": {
         "url": "atlases/a-006.normal.webp",
@@ -290,7 +290,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 133188
+        "bytes": 133232
       },
       "emissive": {
         "url": "atlases/a-006.emissive.webp",
@@ -365,7 +365,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 251510
+        "bytes": 251436
       },
       "normal": {
         "url": "atlases/a-008.normal.webp",
@@ -376,7 +376,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 100954
+        "bytes": 100984
       },
       "emissive": {
         "url": "atlases/a-008.emissive.webp",
@@ -408,7 +408,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 244552
+        "bytes": 244550
       },
       "normal": {
         "url": "atlases/a-009.normal.webp",
@@ -419,7 +419,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 110154
+        "bytes": 110070
       },
       "emissive": {
         "url": "atlases/a-009.emissive.webp",
@@ -451,7 +451,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 287162
+        "bytes": 287222
       },
       "normal": {
         "url": "atlases/a-010.normal.webp",
@@ -462,7 +462,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 158412
+        "bytes": 158420
       },
       "emissive": {
         "url": "atlases/a-010.emissive.webp",
@@ -494,7 +494,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 279160
+        "bytes": 279094
       },
       "normal": {
         "url": "atlases/a-011.normal.webp",
@@ -505,7 +505,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 127924
+        "bytes": 127930
       },
       "emissive": {
         "url": "atlases/a-011.emissive.webp",
@@ -634,7 +634,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 119634
+        "bytes": 119626
       },
       "emissive": {
         "url": "atlases/a-014.emissive.webp",
@@ -677,7 +677,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 120598
+        "bytes": 120604
       },
       "emissive": {
         "url": "atlases/a-015.emissive.webp",
@@ -709,7 +709,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 253560
+        "bytes": 253526
       },
       "normal": {
         "url": "atlases/a-016.normal.webp",
@@ -720,7 +720,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 100352
+        "bytes": 100304
       },
       "emissive": {
         "url": "atlases/a-016.emissive.webp",
@@ -763,7 +763,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 120182
+        "bytes": 120190
       },
       "emissive": {
         "url": "atlases/a-017.emissive.webp",
@@ -795,7 +795,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 273224
+        "bytes": 272996
       },
       "normal": {
         "url": "atlases/a-018.normal.webp",
@@ -806,7 +806,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 147218
+        "bytes": 147200
       },
       "emissive": {
         "url": "atlases/a-018.emissive.webp",
@@ -838,7 +838,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 264122
+        "bytes": 264064
       },
       "normal": {
         "url": "atlases/a-019.normal.webp",
@@ -849,7 +849,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 113114
+        "bytes": 113034
       },
       "emissive": {
         "url": "atlases/a-019.emissive.webp",
@@ -924,7 +924,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 230776
+        "bytes": 230702
       },
       "normal": {
         "url": "atlases/a-021.normal.webp",
@@ -935,7 +935,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 111478
+        "bytes": 111508
       },
       "emissive": {
         "url": "atlases/a-021.emissive.webp",
@@ -967,7 +967,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 336028
+        "bytes": 336032
       },
       "normal": {
         "url": "atlases/a-022.normal.webp",
@@ -978,7 +978,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 130632
+        "bytes": 130514
       },
       "emissive": {
         "url": "atlases/a-022.emissive.webp",
@@ -1010,7 +1010,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 321880
+        "bytes": 321904
       },
       "normal": {
         "url": "atlases/a-023.normal.webp",
@@ -1021,7 +1021,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 131178
+        "bytes": 131138
       },
       "emissive": {
         "url": "atlases/a-023.emissive.webp",
@@ -1053,7 +1053,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 333360
+        "bytes": 333376
       },
       "normal": {
         "url": "atlases/a-024.normal.webp",
@@ -1064,7 +1064,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 130826
+        "bytes": 130820
       },
       "emissive": {
         "url": "atlases/a-024.emissive.webp",
@@ -1139,7 +1139,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 339216
+        "bytes": 339166
       },
       "normal": {
         "url": "atlases/a-026.normal.webp",
@@ -1150,7 +1150,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 146670
+        "bytes": 146700
       },
       "emissive": {
         "url": "atlases/a-026.emissive.webp",
@@ -1225,7 +1225,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 308980
+        "bytes": 308942
       },
       "normal": {
         "url": "atlases/a-028.normal.webp",
@@ -1236,7 +1236,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 143298
+        "bytes": 143240
       },
       "emissive": {
         "url": "atlases/a-028.emissive.webp",
@@ -1268,7 +1268,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 247796
+        "bytes": 247754
       },
       "normal": {
         "url": "atlases/a-029.normal.webp",
@@ -1279,7 +1279,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 121084
+        "bytes": 121052
       },
       "emissive": {
         "url": "atlases/a-029.emissive.webp",
@@ -1397,7 +1397,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 292800
+        "bytes": 292816
       },
       "normal": {
         "url": "atlases/a-032.normal.webp",
@@ -1408,7 +1408,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 126002
+        "bytes": 126016
       },
       "emissive": {
         "url": "atlases/a-032.emissive.webp",
@@ -1440,7 +1440,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 319418
+        "bytes": 319408
       },
       "normal": {
         "url": "atlases/a-033.normal.webp",
@@ -1451,7 +1451,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 141216
+        "bytes": 141218
       },
       "emissive": {
         "url": "atlases/a-033.emissive.webp",
@@ -1483,7 +1483,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 192120
+        "bytes": 192128
       },
       "normal": {
         "url": "atlases/a-034.normal.webp",
@@ -1494,7 +1494,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 100990
+        "bytes": 100992
       },
       "emissive": {
         "url": "atlases/a-034.emissive.webp",
@@ -1569,7 +1569,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 297510
+        "bytes": 297308
       },
       "normal": {
         "url": "atlases/a-036.normal.webp",
@@ -1580,7 +1580,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 122074
+        "bytes": 122036
       },
       "emissive": {
         "url": "atlases/a-036.emissive.webp",
@@ -1612,7 +1612,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 112356
+        "bytes": 112342
       },
       "normal": {
         "url": "atlases/a-037.normal.webp",
@@ -1623,7 +1623,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 65898
+        "bytes": 65868
       },
       "emissive": {
         "url": "atlases/a-037.emissive.webp",
@@ -1666,7 +1666,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 57498
+        "bytes": 57484
       },
       "emissive": {
         "url": "atlases/a-038.emissive.webp",
@@ -1709,7 +1709,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 131198
+        "bytes": 131174
       },
       "emissive": {
         "url": "atlases/a-039.emissive.webp",
@@ -1752,7 +1752,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 210610
+        "bytes": 210598
       },
       "emissive": {
         "url": "atlases/a-040.emissive.webp",
@@ -1784,7 +1784,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 350446
+        "bytes": 350306
       },
       "normal": {
         "url": "atlases/a-041.normal.webp",
@@ -1795,7 +1795,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 159334
+        "bytes": 159308
       },
       "emissive": {
         "url": "atlases/a-041.emissive.webp",
@@ -1924,7 +1924,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 148906
+        "bytes": 148918
       },
       "emissive": {
         "url": "atlases/a-044.emissive.webp",
@@ -1956,7 +1956,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 391082
+        "bytes": 391072
       },
       "normal": {
         "url": "atlases/a-045.normal.webp",
@@ -1967,7 +1967,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 158762
+        "bytes": 158754
       },
       "emissive": {
         "url": "atlases/a-045.emissive.webp",
@@ -2042,7 +2042,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 324830
+        "bytes": 324796
       },
       "normal": {
         "url": "atlases/a-047.normal.webp",
@@ -2053,7 +2053,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 147652
+        "bytes": 147446
       },
       "emissive": {
         "url": "atlases/a-047.emissive.webp",
@@ -2139,7 +2139,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 183358
+        "bytes": 183356
       },
       "emissive": {
         "url": "atlases/a-049.emissive.webp",
@@ -2182,7 +2182,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 147742
+        "bytes": 147734
       },
       "emissive": {
         "url": "atlases/a-050.emissive.webp",
@@ -2225,7 +2225,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 161362
+        "bytes": 161344
       },
       "emissive": {
         "url": "atlases/a-051.emissive.webp",
@@ -2257,7 +2257,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 581934
+        "bytes": 581844
       },
       "normal": {
         "url": "atlases/a-052.normal.webp",
@@ -2268,7 +2268,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 225260
+        "bytes": 225272
       },
       "emissive": {
         "url": "atlases/a-052.emissive.webp",
@@ -2300,7 +2300,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 502586
+        "bytes": 502498
       },
       "normal": {
         "url": "atlases/a-053.normal.webp",
@@ -2311,7 +2311,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 192614
+        "bytes": 192598
       },
       "emissive": {
         "url": "atlases/a-053.emissive.webp",
@@ -2343,7 +2343,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 455756
+        "bytes": 455736
       },
       "normal": {
         "url": "atlases/a-054.normal.webp",
@@ -2354,7 +2354,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 203018
+        "bytes": 203014
       },
       "emissive": {
         "url": "atlases/a-054.emissive.webp",
@@ -2386,7 +2386,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 460208
+        "bytes": 460180
       },
       "normal": {
         "url": "atlases/a-055.normal.webp",
@@ -2397,7 +2397,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 188714
+        "bytes": 188734
       },
       "emissive": {
         "url": "atlases/a-055.emissive.webp",
@@ -2429,7 +2429,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 467038
+        "bytes": 466944
       },
       "normal": {
         "url": "atlases/a-056.normal.webp",
@@ -2440,7 +2440,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 197216
+        "bytes": 197288
       },
       "emissive": {
         "url": "atlases/a-056.emissive.webp",
@@ -2472,7 +2472,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 382824
+        "bytes": 382752
       },
       "normal": {
         "url": "atlases/a-057.normal.webp",
@@ -2483,7 +2483,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 158862
+        "bytes": 158792
       },
       "emissive": {
         "url": "atlases/a-057.emissive.webp",
@@ -2515,7 +2515,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 367598
+        "bytes": 367660
       },
       "normal": {
         "url": "atlases/a-058.normal.webp",
@@ -2526,7 +2526,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 153444
+        "bytes": 153216
       },
       "emissive": {
         "url": "atlases/a-058.emissive.webp",
@@ -2558,7 +2558,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 523898
+        "bytes": 523836
       },
       "normal": {
         "url": "atlases/a-059.normal.webp",
@@ -2569,7 +2569,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 218458
+        "bytes": 218424
       },
       "emissive": {
         "url": "atlases/a-059.emissive.webp",
@@ -2601,7 +2601,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 353452
+        "bytes": 353432
       },
       "normal": {
         "url": "atlases/a-060.normal.webp",
@@ -2612,7 +2612,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 168112
+        "bytes": 167974
       },
       "emissive": {
         "url": "atlases/a-060.emissive.webp",
@@ -2644,7 +2644,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 326698
+        "bytes": 326678
       },
       "normal": {
         "url": "atlases/a-061.normal.webp",
@@ -2655,7 +2655,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 154164
+        "bytes": 154054
       },
       "emissive": {
         "url": "atlases/a-061.emissive.webp",
@@ -2687,7 +2687,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 587736
+        "bytes": 587678
       },
       "normal": {
         "url": "atlases/a-062.normal.webp",
@@ -2698,7 +2698,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 231192
+        "bytes": 231070
       },
       "emissive": {
         "url": "atlases/a-062.emissive.webp",
@@ -2730,7 +2730,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 470770
+        "bytes": 470736
       },
       "normal": {
         "url": "atlases/a-063.normal.webp",
@@ -2741,7 +2741,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 204320
+        "bytes": 204216
       },
       "emissive": {
         "url": "atlases/a-063.emissive.webp",
@@ -2773,7 +2773,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 416154
+        "bytes": 416156
       },
       "normal": {
         "url": "atlases/a-064.normal.webp",
@@ -2816,7 +2816,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 608302
+        "bytes": 607926
       },
       "normal": {
         "url": "atlases/a-065.normal.webp",
@@ -2827,7 +2827,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 190504
+        "bytes": 190468
       },
       "emissive": {
         "url": "atlases/a-065.emissive.webp",
@@ -2859,7 +2859,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 537364
+        "bytes": 537302
       },
       "normal": {
         "url": "atlases/a-066.normal.webp",
@@ -2870,7 +2870,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 202690
+        "bytes": 202642
       },
       "emissive": {
         "url": "atlases/a-066.emissive.webp",
@@ -2913,7 +2913,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 172064
+        "bytes": 172052
       },
       "emissive": {
         "url": "atlases/a-067.emissive.webp",
@@ -2945,7 +2945,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 387824
+        "bytes": 387754
       },
       "normal": {
         "url": "atlases/a-068.normal.webp",
@@ -2956,7 +2956,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 159952
+        "bytes": 159944
       },
       "emissive": {
         "url": "atlases/a-068.emissive.webp",
@@ -2988,7 +2988,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 533396
+        "bytes": 533436
       },
       "normal": {
         "url": "atlases/a-069.normal.webp",
@@ -2999,7 +2999,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 205920
+        "bytes": 205854
       },
       "emissive": {
         "url": "atlases/a-069.emissive.webp",
@@ -3085,7 +3085,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 117180
+        "bytes": 117174
       },
       "emissive": {
         "url": "atlases/a-071.emissive.webp",
@@ -3117,7 +3117,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 283300
+        "bytes": 283234
       },
       "normal": {
         "url": "atlases/a-072.normal.webp",
@@ -3128,7 +3128,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 131128
+        "bytes": 131202
       },
       "emissive": {
         "url": "atlases/a-072.emissive.webp",
@@ -3160,7 +3160,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 372362
+        "bytes": 371966
       },
       "normal": {
         "url": "atlases/a-073.normal.webp",
@@ -3171,7 +3171,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 160770
+        "bytes": 160476
       },
       "emissive": {
         "url": "atlases/a-073.emissive.webp",
@@ -3203,7 +3203,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 289594
+        "bytes": 289460
       },
       "normal": {
         "url": "atlases/a-074.normal.webp",
@@ -3214,7 +3214,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 118414
+        "bytes": 118372
       },
       "emissive": {
         "url": "atlases/a-074.emissive.webp",
@@ -3246,7 +3246,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 474544
+        "bytes": 474520
       },
       "normal": {
         "url": "atlases/a-075.normal.webp",
@@ -3257,7 +3257,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 205382
+        "bytes": 205342
       },
       "emissive": {
         "url": "atlases/a-075.emissive.webp",
@@ -3289,7 +3289,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 597528
+        "bytes": 597308
       },
       "normal": {
         "url": "atlases/a-076.normal.webp",
@@ -3300,7 +3300,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 228730
+        "bytes": 228520
       },
       "emissive": {
         "url": "atlases/a-076.emissive.webp",
@@ -3343,7 +3343,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 188386
+        "bytes": 188418
       },
       "emissive": {
         "url": "atlases/a-077.emissive.webp",
@@ -3375,7 +3375,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 335886
+        "bytes": 335878
       },
       "normal": {
         "url": "atlases/a-078.normal.webp",
@@ -3386,7 +3386,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 135326
+        "bytes": 135264
       },
       "emissive": {
         "url": "atlases/a-078.emissive.webp",
@@ -3429,7 +3429,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 164918
+        "bytes": 164914
       },
       "emissive": {
         "url": "atlases/a-079.emissive.webp",
@@ -3461,7 +3461,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 590086
+        "bytes": 590040
       },
       "normal": {
         "url": "atlases/a-080.normal.webp",
@@ -3472,7 +3472,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 205728
+        "bytes": 205730
       },
       "emissive": {
         "url": "atlases/a-080.emissive.webp",
@@ -3504,7 +3504,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 254164
+        "bytes": 254168
       },
       "normal": {
         "url": "atlases/a-081.normal.webp",
@@ -3515,7 +3515,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 110102
+        "bytes": 110112
       },
       "emissive": {
         "url": "atlases/a-081.emissive.webp",
@@ -3547,7 +3547,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 382394
+        "bytes": 382382
       },
       "normal": {
         "url": "atlases/a-082.normal.webp",
@@ -3558,7 +3558,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 167500
+        "bytes": 167488
       },
       "emissive": {
         "url": "atlases/a-082.emissive.webp",
@@ -3590,7 +3590,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 306462
+        "bytes": 306450
       },
       "normal": {
         "url": "atlases/a-083.normal.webp",
@@ -3601,7 +3601,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 123544
+        "bytes": 123518
       },
       "emissive": {
         "url": "atlases/a-083.emissive.webp",
@@ -3633,7 +3633,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 406706
+        "bytes": 406652
       },
       "normal": {
         "url": "atlases/a-084.normal.webp",
@@ -3644,7 +3644,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 162072
+        "bytes": 162044
       },
       "emissive": {
         "url": "atlases/a-084.emissive.webp",
@@ -3676,7 +3676,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 381314
+        "bytes": 381334
       },
       "normal": {
         "url": "atlases/a-085.normal.webp",
@@ -3687,7 +3687,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 141412
+        "bytes": 141328
       },
       "emissive": {
         "url": "atlases/a-085.emissive.webp",
@@ -3805,7 +3805,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 639240
+        "bytes": 639154
       },
       "normal": {
         "url": "atlases/a-088.normal.webp",
@@ -3816,7 +3816,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 255202
+        "bytes": 254986
       },
       "emissive": {
         "url": "atlases/a-088.emissive.webp",
@@ -3848,7 +3848,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 554380
+        "bytes": 554346
       },
       "normal": {
         "url": "atlases/a-089.normal.webp",
@@ -3859,7 +3859,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 223330
+        "bytes": 223320
       },
       "emissive": {
         "url": "atlases/a-089.emissive.webp",
@@ -3891,7 +3891,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 383622
+        "bytes": 383634
       },
       "normal": {
         "url": "atlases/a-090.normal.webp",
@@ -3902,7 +3902,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 169240
+        "bytes": 169214
       },
       "emissive": {
         "url": "atlases/a-090.emissive.webp",
@@ -3988,7 +3988,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 183524
+        "bytes": 183548
       },
       "emissive": {
         "url": "atlases/a-092.emissive.webp",
@@ -4020,7 +4020,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 572816
+        "bytes": 572778
       },
       "normal": {
         "url": "atlases/a-093.normal.webp",
@@ -4031,7 +4031,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 199654
+        "bytes": 199614
       },
       "emissive": {
         "url": "atlases/a-093.emissive.webp",
@@ -4063,7 +4063,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 451238
+        "bytes": 451220
       },
       "normal": {
         "url": "atlases/a-094.normal.webp",
@@ -4074,7 +4074,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 193210
+        "bytes": 193110
       },
       "emissive": {
         "url": "atlases/a-094.emissive.webp",
@@ -4106,7 +4106,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 420666
+        "bytes": 420660
       },
       "normal": {
         "url": "atlases/a-095.normal.webp",
@@ -4117,7 +4117,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 192166
+        "bytes": 192248
       },
       "emissive": {
         "url": "atlases/a-095.emissive.webp",
@@ -4149,7 +4149,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 452656
+        "bytes": 452684
       },
       "normal": {
         "url": "atlases/a-096.normal.webp",
@@ -4160,7 +4160,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 181928
+        "bytes": 181850
       },
       "emissive": {
         "url": "atlases/a-096.emissive.webp",
@@ -4192,7 +4192,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 526726
+        "bytes": 526686
       },
       "normal": {
         "url": "atlases/a-097.normal.webp",
@@ -4203,7 +4203,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 218616
+        "bytes": 218716
       },
       "emissive": {
         "url": "atlases/a-097.emissive.webp",
@@ -4246,7 +4246,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 171352
+        "bytes": 171388
       },
       "emissive": {
         "url": "atlases/a-098.emissive.webp",
@@ -4277,7 +4277,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 113348
+        "bytes": 113326
       },
       "normal": {
         "url": "atlases/a-099.normal.webp",
@@ -4288,7 +4288,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 57054
+        "bytes": 57072
       },
       "emissive": {
         "url": "atlases/a-099.emissive.webp",
@@ -4319,7 +4319,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 212792
+        "bytes": 212790
       },
       "normal": {
         "url": "atlases/a-100.normal.webp",
@@ -4330,7 +4330,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 85568
+        "bytes": 85556
       },
       "emissive": {
         "url": "atlases/a-100.emissive.webp",
@@ -4372,7 +4372,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 79414
+        "bytes": 79426
       },
       "emissive": {
         "url": "atlases/a-101.emissive.webp",
@@ -4403,7 +4403,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 295126
+        "bytes": 295166
       },
       "normal": {
         "url": "atlases/a-102.normal.webp",
@@ -4487,7 +4487,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 178596
+        "bytes": 178584
       },
       "normal": {
         "url": "atlases/a-104.normal.webp",
@@ -4627,7 +4627,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 92,
-        "bytes": 84542
+        "bytes": 84538
       },
       "emissive": {
         "url": "atlases/a-107.emissive.webp",
@@ -4659,7 +4659,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 88,
-        "bytes": 290296
+        "bytes": 290286
       },
       "normal": {
         "url": "atlases/a-108.normal.webp",
@@ -4682,6 +4682,92 @@
         "codec": "webp-lossless",
         "quality": null,
         "bytes": 1072
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "a-109",
+      "species": [
+        "kelvyre_majin",
+        "kelvyre_tenjin"
+      ],
+      "size": 2048,
+      "slots": 4,
+      "albedo": {
+        "url": "atlases/a-109.albedo.webp",
+        "mips": [
+          "atlases/a-109.albedo.m1.webp",
+          "atlases/a-109.albedo.m2.webp",
+          "atlases/a-109.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 348904
+      },
+      "normal": {
+        "url": "atlases/a-109.normal.webp",
+        "mips": [
+          "atlases/a-109.normal.m1.webp",
+          "atlases/a-109.normal.m2.webp",
+          "atlases/a-109.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 106164
+      },
+      "emissive": {
+        "url": "atlases/a-109.emissive.webp",
+        "mips": [
+          "atlases/a-109.emissive.m1.webp",
+          "atlases/a-109.emissive.m2.webp",
+          "atlases/a-109.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 18966
+      },
+      "normalScale": 0.5
+    },
+    {
+      "id": "a-110",
+      "species": [
+        "lumyth_tenjin",
+        "noxmyth_majin"
+      ],
+      "size": 2048,
+      "slots": 4,
+      "albedo": {
+        "url": "atlases/a-110.albedo.webp",
+        "mips": [
+          "atlases/a-110.albedo.m1.webp",
+          "atlases/a-110.albedo.m2.webp",
+          "atlases/a-110.albedo.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 88,
+        "bytes": 378240
+      },
+      "normal": {
+        "url": "atlases/a-110.normal.webp",
+        "mips": [
+          "atlases/a-110.normal.m1.webp",
+          "atlases/a-110.normal.m2.webp",
+          "atlases/a-110.normal.m3.webp"
+        ],
+        "codec": "webp-lossy",
+        "quality": 92,
+        "bytes": 152974
+      },
+      "emissive": {
+        "url": "atlases/a-110.emissive.webp",
+        "mips": [
+          "atlases/a-110.emissive.m1.webp",
+          "atlases/a-110.emissive.m2.webp",
+          "atlases/a-110.emissive.m3.webp"
+        ],
+        "codec": "webp-lossless",
+        "quality": null,
+        "bytes": 2442
       },
       "normalScale": 0.5
     }
@@ -13465,6 +13551,96 @@
         }
       }
     },
+    "kelvyre_majin": {
+      "front": {
+        "atlas": "a-109",
+        "px": [
+          1024,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 7.104839,
+        "source": "front/kelvyre_majin(front).png"
+      },
+      "back": {
+        "atlas": "a-109",
+        "px": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0.5,
+          0.5,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 7.221311,
+        "source": "back/kelvyre_majin(back).png"
+      },
+      "sizeScale": 1.35,
+      "home": "a-109",
+      "thumb": "thumbs/kelvyre_majin_front.webp"
+    },
+    "kelvyre_tenjin": {
+      "front": {
+        "atlas": "a-109",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 6.674242,
+        "source": "front/kelvyre_tenjin(front).png"
+      },
+      "back": {
+        "atlas": "a-109",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 6.674242,
+        "source": "back/kelvyre_tenjin(back).png"
+      },
+      "sizeScale": 1.35,
+      "home": "a-109",
+      "thumb": "thumbs/kelvyre_tenjin_front.webp"
+    },
     "kindlegrub": {
       "front": {
         "atlas": "a-012",
@@ -15000,6 +15176,51 @@
           "source": "back/lumyth(back).webp"
         }
       }
+    },
+    "lumyth_tenjin": {
+      "front": {
+        "atlas": "a-110",
+        "px": [
+          1024,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 2.394022,
+        "source": "front/lumyth_tenjin(front).png"
+      },
+      "back": {
+        "atlas": "a-110",
+        "px": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0.5,
+          0.5,
+          1
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 2.191542,
+        "source": "back/lumyth_tenjin(back).png"
+      },
+      "sizeScale": 1.15,
+      "home": "a-110",
+      "thumb": "thumbs/lumyth_tenjin_front.webp"
     },
     "luxtrik": {
       "front": {
@@ -17076,6 +17297,51 @@
           "source": "back/noxmyth(back).webp"
         }
       }
+    },
+    "noxmyth_majin": {
+      "front": {
+        "atlas": "a-110",
+        "px": [
+          1024,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0.5,
+          0,
+          1,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 2.433702,
+        "source": "front/noxmyth_majin(front).png"
+      },
+      "back": {
+        "atlas": "a-110",
+        "px": [
+          0,
+          1024,
+          1024,
+          1024
+        ],
+        "uv": [
+          0,
+          0,
+          0.5,
+          0.5
+        ],
+        "footV": 0.08,
+        "aspect": 1,
+        "bodyV": 0.8604,
+        "pixelScale": 2.36193,
+        "source": "back/noxmyth_majin(back).png"
+      },
+      "sizeScale": 1.35,
+      "home": "a-110",
+      "thumb": "thumbs/noxmyth_majin_front.webp"
     },
     "pebblit": {
       "front": {
@@ -24923,7 +25189,7 @@
       }
     }
   },
-  "totalBytes": 56515665,
+  "totalBytes": 57544422,
   "animAtlases": [
     {
       "id": "anim-abysspark_tenjin-back",
@@ -24942,7 +25208,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1592418
+        "bytes": 1591332
       },
       "normal": {
         "url": "anim/abysspark_tenjin-back.normal.webp",
@@ -24953,7 +25219,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 321194
+        "bytes": 320548
       },
       "emissive": {
         "url": "anim/abysspark_tenjin-back.emissive.webp",
@@ -24985,7 +25251,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1604056
+        "bytes": 1602282
       },
       "normal": {
         "url": "anim/abysspark_tenjin-front.normal.webp",
@@ -24996,7 +25262,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 307092
+        "bytes": 306702
       },
       "emissive": {
         "url": "anim/abysspark_tenjin-front.emissive.webp",
@@ -25028,7 +25294,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 855566
+        "bytes": 855556
       },
       "normal": {
         "url": "anim/acier_majin-back.normal.webp",
@@ -25039,7 +25305,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 175598
+        "bytes": 175618
       },
       "emissive": {
         "url": "anim/acier_majin-back.emissive.webp",
@@ -25071,7 +25337,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 898970
+        "bytes": 899014
       },
       "normal": {
         "url": "anim/acier_majin-front.normal.webp",
@@ -25082,7 +25348,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 183418
+        "bytes": 183362
       },
       "emissive": {
         "url": "anim/acier_majin-front.emissive.webp",
@@ -25114,7 +25380,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 344200
+        "bytes": 344042
       },
       "normal": {
         "url": "anim/astaroth-back.normal.webp",
@@ -25125,7 +25391,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 108132
+        "bytes": 108138
       },
       "emissive": {
         "url": "anim/astaroth-back.emissive.webp",
@@ -25157,7 +25423,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 681096
+        "bytes": 680848
       },
       "normal": {
         "url": "anim/astaroth-front.normal.webp",
@@ -25168,7 +25434,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 185818
+        "bytes": 185786
       },
       "emissive": {
         "url": "anim/astaroth-front.emissive.webp",
@@ -25200,7 +25466,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1033858
+        "bytes": 1033834
       },
       "normal": {
         "url": "anim/badlander_majin-back.normal.webp",
@@ -25211,7 +25477,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 198942
+        "bytes": 198914
       },
       "emissive": {
         "url": "anim/badlander_majin-back.emissive.webp",
@@ -25243,7 +25509,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1150048
+        "bytes": 1149984
       },
       "normal": {
         "url": "anim/badlander_majin-front.normal.webp",
@@ -25254,7 +25520,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 213610
+        "bytes": 213590
       },
       "emissive": {
         "url": "anim/badlander_majin-front.emissive.webp",
@@ -25286,7 +25552,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1127428
+        "bytes": 1127430
       },
       "normal": {
         "url": "anim/bankaiser-back.normal.webp",
@@ -25297,7 +25563,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 239782
+        "bytes": 239752
       },
       "emissive": {
         "url": "anim/bankaiser-back.emissive.webp",
@@ -25415,7 +25681,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1086752
+        "bytes": 1086732
       },
       "normal": {
         "url": "anim/clementar_majin-front.normal.webp",
@@ -25426,7 +25692,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 214700
+        "bytes": 214742
       },
       "emissive": {
         "url": "anim/clementar_majin-front.emissive.webp",
@@ -25458,7 +25724,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 762516
+        "bytes": 762296
       },
       "normal": {
         "url": "anim/gemknight_tenjin-back.normal.webp",
@@ -25469,7 +25735,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 169816
+        "bytes": 169822
       },
       "emissive": {
         "url": "anim/gemknight_tenjin-back.emissive.webp",
@@ -25501,7 +25767,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1116056
+        "bytes": 1115124
       },
       "normal": {
         "url": "anim/gemknight_tenjin-front.normal.webp",
@@ -25512,7 +25778,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 243310
+        "bytes": 242980
       },
       "emissive": {
         "url": "anim/gemknight_tenjin-front.emissive.webp",
@@ -25544,7 +25810,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 696184
+        "bytes": 693434
       },
       "normal": {
         "url": "anim/glimmereen_tenjin-back.normal.webp",
@@ -25555,7 +25821,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 175108
+        "bytes": 174968
       },
       "emissive": {
         "url": "anim/glimmereen_tenjin-back.emissive.webp",
@@ -25587,7 +25853,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 785520
+        "bytes": 784208
       },
       "normal": {
         "url": "anim/glimmereen_tenjin-front.normal.webp",
@@ -25598,7 +25864,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 199510
+        "bytes": 199198
       },
       "emissive": {
         "url": "anim/glimmereen_tenjin-front.emissive.webp",
@@ -25630,7 +25896,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1654182
+        "bytes": 1652270
       },
       "normal": {
         "url": "anim/hyoryu_majin-back.normal.webp",
@@ -25641,7 +25907,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 344878
+        "bytes": 343970
       },
       "emissive": {
         "url": "anim/hyoryu_majin-back.emissive.webp",
@@ -25673,7 +25939,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1670944
+        "bytes": 1669070
       },
       "normal": {
         "url": "anim/hyoryu_majin-front.normal.webp",
@@ -25684,7 +25950,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 342050
+        "bytes": 341814
       },
       "emissive": {
         "url": "anim/hyoryu_majin-front.emissive.webp",
@@ -25716,7 +25982,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 767598
+        "bytes": 767590
       },
       "normal": {
         "url": "anim/infernomorel_majin-back.normal.webp",
@@ -25727,7 +25993,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 142502
+        "bytes": 142618
       },
       "emissive": {
         "url": "anim/infernomorel_majin-back.emissive.webp",
@@ -25759,7 +26025,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 866088
+        "bytes": 866180
       },
       "normal": {
         "url": "anim/infernomorel_majin-front.normal.webp",
@@ -25770,7 +26036,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 155068
+        "bytes": 155014
       },
       "emissive": {
         "url": "anim/infernomorel_majin-front.emissive.webp",
@@ -25802,7 +26068,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1549390
+        "bytes": 1549242
       },
       "normal": {
         "url": "anim/kelvyre-back.normal.webp",
@@ -25813,7 +26079,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 243024
+        "bytes": 242908
       },
       "emissive": {
         "url": "anim/kelvyre-back.emissive.webp",
@@ -25845,7 +26111,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1592336
+        "bytes": 1592076
       },
       "normal": {
         "url": "anim/kelvyre-front.normal.webp",
@@ -25856,7 +26122,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 247718
+        "bytes": 247646
       },
       "emissive": {
         "url": "anim/kelvyre-front.emissive.webp",
@@ -25888,7 +26154,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1130700
+        "bytes": 1130712
       },
       "normal": {
         "url": "anim/kykaiser_tenjin-back.normal.webp",
@@ -25899,7 +26165,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 200794
+        "bytes": 200842
       },
       "emissive": {
         "url": "anim/kykaiser_tenjin-back.emissive.webp",
@@ -25931,7 +26197,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1263308
+        "bytes": 1263322
       },
       "normal": {
         "url": "anim/kykaiser_tenjin-front.normal.webp",
@@ -25942,7 +26208,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 222904
+        "bytes": 222846
       },
       "emissive": {
         "url": "anim/kykaiser_tenjin-front.emissive.webp",
@@ -25974,7 +26240,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1108284
+        "bytes": 1107708
       },
       "normal": {
         "url": "anim/lawlander_tenjin-back.normal.webp",
@@ -25985,7 +26251,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 209570
+        "bytes": 209528
       },
       "emissive": {
         "url": "anim/lawlander_tenjin-back.emissive.webp",
@@ -26017,7 +26283,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1295898
+        "bytes": 1294932
       },
       "normal": {
         "url": "anim/lawlander_tenjin-front.normal.webp",
@@ -26028,7 +26294,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 245308
+        "bytes": 245090
       },
       "emissive": {
         "url": "anim/lawlander_tenjin-front.emissive.webp",
@@ -26060,7 +26326,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 774948
+        "bytes": 774922
       },
       "normal": {
         "url": "anim/lumyth-back.normal.webp",
@@ -26071,7 +26337,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 175212
+        "bytes": 175218
       },
       "emissive": {
         "url": "anim/lumyth-back.emissive.webp",
@@ -26103,7 +26369,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 766710
+        "bytes": 766530
       },
       "normal": {
         "url": "anim/lumyth-front.normal.webp",
@@ -26114,7 +26380,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 172032
+        "bytes": 171870
       },
       "emissive": {
         "url": "anim/lumyth-front.emissive.webp",
@@ -26146,7 +26412,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1211324
+        "bytes": 1211262
       },
       "normal": {
         "url": "anim/necrion-back.normal.webp",
@@ -26157,7 +26423,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 299984
+        "bytes": 299970
       },
       "emissive": {
         "url": "anim/necrion-back.emissive.webp",
@@ -26189,7 +26455,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1296522
+        "bytes": 1296568
       },
       "normal": {
         "url": "anim/necrion-front.normal.webp",
@@ -26200,7 +26466,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 315748
+        "bytes": 315530
       },
       "emissive": {
         "url": "anim/necrion-front.emissive.webp",
@@ -26232,7 +26498,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 796208
+        "bytes": 796240
       },
       "normal": {
         "url": "anim/necrogeist_majin-back.normal.webp",
@@ -26243,7 +26509,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 158846
+        "bytes": 158842
       },
       "emissive": {
         "url": "anim/necrogeist_majin-back.emissive.webp",
@@ -26275,7 +26541,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 823184
+        "bytes": 823148
       },
       "normal": {
         "url": "anim/necrogeist_majin-front.normal.webp",
@@ -26286,7 +26552,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 156992
+        "bytes": 156972
       },
       "emissive": {
         "url": "anim/necrogeist_majin-front.emissive.webp",
@@ -26318,7 +26584,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 516268
+        "bytes": 515676
       },
       "normal": {
         "url": "anim/noxmyth-back.normal.webp",
@@ -26329,7 +26595,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 138818
+        "bytes": 138604
       },
       "emissive": {
         "url": "anim/noxmyth-back.emissive.webp",
@@ -26361,7 +26627,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 630424
+        "bytes": 629958
       },
       "normal": {
         "url": "anim/noxmyth-front.normal.webp",
@@ -26372,7 +26638,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 154566
+        "bytes": 154914
       },
       "emissive": {
         "url": "anim/noxmyth-front.emissive.webp",
@@ -26404,7 +26670,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 973430
+        "bytes": 973180
       },
       "normal": {
         "url": "anim/raidori_tenjin-back.normal.webp",
@@ -26415,7 +26681,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 217672
+        "bytes": 217820
       },
       "emissive": {
         "url": "anim/raidori_tenjin-back.emissive.webp",
@@ -26447,7 +26713,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 985836
+        "bytes": 985356
       },
       "normal": {
         "url": "anim/raidori_tenjin-front.normal.webp",
@@ -26458,7 +26724,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 218118
+        "bytes": 218238
       },
       "emissive": {
         "url": "anim/raidori_tenjin-front.emissive.webp",
@@ -26490,7 +26756,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1107376
+        "bytes": 1107052
       },
       "normal": {
         "url": "anim/raikitsune-back.normal.webp",
@@ -26501,7 +26767,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 202530
+        "bytes": 202488
       },
       "emissive": {
         "url": "anim/raikitsune-back.emissive.webp",
@@ -26533,7 +26799,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1089396
+        "bytes": 1089208
       },
       "normal": {
         "url": "anim/raikitsune-front.normal.webp",
@@ -26544,7 +26810,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 207014
+        "bytes": 207026
       },
       "emissive": {
         "url": "anim/raikitsune-front.emissive.webp",
@@ -26576,7 +26842,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1616094
+        "bytes": 1617028
       },
       "normal": {
         "url": "anim/solpyre_tenjin-back.normal.webp",
@@ -26587,7 +26853,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 356088
+        "bytes": 355714
       },
       "emissive": {
         "url": "anim/solpyre_tenjin-back.emissive.webp",
@@ -26619,7 +26885,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1635792
+        "bytes": 1634948
       },
       "normal": {
         "url": "anim/solpyre_tenjin-front.normal.webp",
@@ -26630,7 +26896,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 355102
+        "bytes": 355064
       },
       "emissive": {
         "url": "anim/solpyre_tenjin-front.emissive.webp",
@@ -26662,7 +26928,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1176750
+        "bytes": 1176686
       },
       "normal": {
         "url": "anim/sunjaw-back.normal.webp",
@@ -26705,7 +26971,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1349638
+        "bytes": 1349590
       },
       "normal": {
         "url": "anim/sunjaw-front.normal.webp",
@@ -26716,7 +26982,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 255750
+        "bytes": 255686
       },
       "emissive": {
         "url": "anim/sunjaw-front.emissive.webp",
@@ -26748,7 +27014,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1444540
+        "bytes": 1443846
       },
       "normal": {
         "url": "anim/thornback_tenjin-back.normal.webp",
@@ -26759,7 +27025,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 290152
+        "bytes": 289558
       },
       "emissive": {
         "url": "anim/thornback_tenjin-back.emissive.webp",
@@ -26791,7 +27057,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1532408
+        "bytes": 1531588
       },
       "normal": {
         "url": "anim/thornback_tenjin-front.normal.webp",
@@ -26802,7 +27068,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 293630
+        "bytes": 293502
       },
       "emissive": {
         "url": "anim/thornback_tenjin-front.emissive.webp",
@@ -26845,7 +27111,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 202926
+        "bytes": 202868
       },
       "emissive": {
         "url": "anim/titanox-back.emissive.webp",
@@ -26877,7 +27143,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1015404
+        "bytes": 1015492
       },
       "normal": {
         "url": "anim/titanox-front.normal.webp",
@@ -26888,7 +27154,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 217798
+        "bytes": 217758
       },
       "emissive": {
         "url": "anim/titanox-front.emissive.webp",
@@ -26920,7 +27186,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 889082
+        "bytes": 889068
       },
       "normal": {
         "url": "anim/toxshade_majin-back.normal.webp",
@@ -26931,7 +27197,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 213006
+        "bytes": 213108
       },
       "emissive": {
         "url": "anim/toxshade_majin-back.emissive.webp",
@@ -26963,7 +27229,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 980420
+        "bytes": 980350
       },
       "normal": {
         "url": "anim/toxshade_majin-front.normal.webp",
@@ -26974,7 +27240,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 231088
+        "bytes": 231046
       },
       "emissive": {
         "url": "anim/toxshade_majin-front.emissive.webp",
@@ -27092,7 +27358,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 724666
+        "bytes": 724408
       },
       "normal": {
         "url": "anim/voidraxis-back.normal.webp",
@@ -27103,7 +27369,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 154000
+        "bytes": 154092
       },
       "emissive": {
         "url": "anim/voidraxis-back.emissive.webp",
@@ -27135,7 +27401,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 844682
+        "bytes": 844710
       },
       "normal": {
         "url": "anim/voidraxis-front.normal.webp",
@@ -27146,7 +27412,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 180192
+        "bytes": 180198
       },
       "emissive": {
         "url": "anim/voidraxis-front.emissive.webp",
@@ -27178,7 +27444,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1061646
+        "bytes": 1061408
       },
       "normal": {
         "url": "anim/zenryu-back.normal.webp",
@@ -27189,7 +27455,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 230144
+        "bytes": 230126
       },
       "emissive": {
         "url": "anim/zenryu-back.emissive.webp",
@@ -27221,7 +27487,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 1072180
+        "bytes": 1072166
       },
       "normal": {
         "url": "anim/zenryu-front.normal.webp",
@@ -27232,7 +27498,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 219360
+        "bytes": 219370
       },
       "emissive": {
         "url": "anim/zenryu-front.emissive.webp",
@@ -27264,7 +27530,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 824500
+        "bytes": 824388
       },
       "normal": {
         "url": "anim/zenryu_majin-back.normal.webp",
@@ -27275,7 +27541,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 188954
+        "bytes": 188764
       },
       "emissive": {
         "url": "anim/zenryu_majin-back.emissive.webp",
@@ -27307,7 +27573,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 992066
+        "bytes": 991832
       },
       "normal": {
         "url": "anim/zenryu_majin-front.normal.webp",
@@ -27318,7 +27584,7 @@
         ],
         "codec": "webp-lossy",
         "quality": 80,
-        "bytes": 225468
+        "bytes": 225410
       },
       "emissive": {
         "url": "anim/zenryu_majin-front.emissive.webp",
@@ -27334,5 +27600,5 @@
       "normalScale": 0.5
     }
   ],
-  "animTotalBytes": 74013736
+  "animTotalBytes": 73989788
 }
