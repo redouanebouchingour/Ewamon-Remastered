@@ -1,0 +1,1593 @@
+diff --git a/packages/render/IMPLEMENTATION-NOTES.md b/packages/render/IMPLEMENTATION-NOTES.md
+index f43826ec..510a2a02 100644
+--- a/packages/render/IMPLEMENTATION-NOTES.md
++++ b/packages/render/IMPLEMENTATION-NOTES.md
+@@ -2895,36 +2895,51 @@ The user's call: most of a zone never moves, so only the player, villagers and c
+   synced `biking` flag. `boneAim.ts` holds `aimBone` / `tiltBone` (moved out of actors.ts) and `twoBoneIk`.
+ - Test: `actors.test.ts` "the bicycle".
+ 
+-## Surf pose (2026-12-10, not in the SPEC; Phase D8 surfing)
++# M3 audit answered: grass blades, weighted DOF, housed lights, camera-side cover (2026-12-10)
+ 
+-- On open water (`setGround`'s water probe, the same test that lays the ripple ring) every actor stands on a surfboard:
+-  `stage/mounts.ts` `BoardBody`, an NPC-set model (`tools/creature-models` `scad/npc/surfboard.scad`, a one-joint
+-  `rigs/npc/surfboard.mjs`) in `/npc-models/surfboard.rig.glb` (19 KiB): a 130 cm sky-blue fun board with a coral
+-  rail, a cream stringer and a tail pad. Loaded once on the first surfer, freed bodies kept for the next; no model =
+-  the old flat stand on the water with one warning. No client change: the pool sees the water itself.
+-- Per frame, blended by `SURF.blendRate`: the board floats at the water level (`sinkM` under it) with a slow swell
+-  (bob, pitch, roll; each slot out of step), its nose up with speed. The body stands on the deck, lowered
+-  `crouchM` (bent knees) and turned side-on (`stanceYaw`, left foot to the nose); the walk / run / emote clips are
+-  held off (the board carries the surfer). After the mixer: a small forward lean, the head turned to look along the
+-  travel, the arms out for balance (`arm`), and two-bone IK puts the ankles on two deck spots fore and aft of the
+-  centre, knees forward and out. A bike gives way on water (the mount comes back ashore).
+-- Test: `actors.test.ts` "the surf pose".
++The render half of closing `.design/audits/M3-render-audit.md` (R.5) and the open M2 findings. SPEC: CHANGELOG
++2026-12-10 "the M3 render audit's fix list". Shots: `.screenshots/audit/M3/<zone>/` (re-shot 2026-12-10).
+ 
+-## Arena battle framing (2026-12-10, not in the SPEC; deviates from §10.7.4's 28° battle lens in the PvP arena)
++- **Set-piece lights sit in their housings** (M3-all-6). `galvan_span`'s lightning / insulator glass, the siege
++  trebuchet's coal glow and the umbral dome's lens were lathed at the set-piece origin, 5 to 15 m from the
++  `SET_PIECE_LIGHTS` points. Each now takes `trs(l.x, 0, l.z)` at its light; the umbral lens is the emissive
++  `lightning_glass` (was `mist_glass`, which does not glow). `zone-dump.test.ts` "every set-piece light sits in its
++  glowing housing" (housing distance <= 0.6 m) failed at 10.2 m on the old storm.ts and passes on all three zones.
++- **Grass blades** (M2-sprite-edge-2, M2-link-east-5, M3-all-4, the green X tufts of M3-all-3). `nature.ts`
++  `buildTallGrass` / `buildGroundTuft` build clumps of tapered two-sided blade strips (2 to 3 quads and a tip
++  triangle, a 5 mm reversed twin, normals bent up), each cut from one of the `tall_grass` texture's painted blade
++  columns (`BLADE_V`, `BLADE_U`), roots in a disc, yaw on the golden angle. `GRASS_SHAPES[biome]` sets height, blade
++  counts per tier, width, splay, bend and comb: salt is tall sparse dune grass, storm dense sedge, cinder and marrow
++  short stubble, sky low frosted tufts. Tiers: tall grass lod0 = blades x 3 segments (>= 60 tris), lod1 fewer x 2,
++  lod2 two crossed cards; tufts lod0 short blades x 2, lod1 half x 1, lod2 two cards leaning back. Same material, same
++  wind / push (`uv().y`). `grass-blades.test.ts` (14).
++- **Weighted DOF gather** (render Part 4 Open 6, Phase E3 "DOF speckle: deferred"). `post/dof.ts`
++  `WeightedDepthOfFieldNode extends DepthOfFieldNode` keeps three's passes and replaces two fragment nodes after
++  `super.setup`: blur64 weights each tap by its own CoC (floor `TAP_FLOOR` 0.02) and by `1 / (1 + luma)` (Karis),
++  normalised by the weight sum with the centre tap included; blur16 is a 17-tap mean, not the max that grew one hot
++  texel into a hard cluster. Hot / dim tap weight ratio 20 -> 4.8 (`grass-blades.test.ts` "DOF tap weight"). No new
++  render target or pass.
++- **bokehScale 7 px** (M2-spawn-noon-10, recommendation R3): the Pillar 1 prop's CoC 2.85 -> 3.33 px at `pr 1`
++  (`camera-constants.test.ts`).
++- **The camera side of the ring is cleared** (celestial_spire: golden tall grass on the camera side buried the near
++  battler). `battleStage.ts` `STAGE.camSideM / camSideInnerM / camSideOuterM` 7.0 / 4.6 / 6.2: the main arena's last
++  stage slot is a disc 7 m from the ring centre toward the battle camera (diorama yaw + `BATTLE_YAW_OFFSET`), ground
++  and small cover. `STAGE_COVER_SLOTS` 8 -> 9, `SCATTER_MASK_SLOTS` 24 -> 25 (16 creature slots kept).
++  `ground-cover.test.ts`: grass 7 and 9.5 m toward the camera hidden, the far side kept.
++- **The type rim lifts toward white** (M2-sprite-edge-4): `mix(typeColor, 1, BILLBOARD.rimLift 0.4)`, so a Grass rim
++  shows on a green creature (also helps the dark battler on a dark floor, M3-story-3, and the pale one on snow, R-all-4).
++- **Dump rows name their object** (M2-spawn-noon-7): `geometries[].name` (mesh name, else geometry name, else the
++  scatter kind) and `materialUuid`; asset-audit's parser reads both as optional. All 485 Mirevale rows are named.
++- **Unresolved passes** (M2-spawn-noon-12): `computePassMs(..., sigmaMs)` returns null for a pass whose `T_without`
++  exceeds `T_all + 2 sigma` (the harness passes the frame-time sigma) instead of clamping it to 0.
+ 
+-- The plain battle framing (T2) looks ~16° down at its frame top, so in the stadium (see "Arena backdrop") it showed
+-  mostly the ring's floor and the bowl only on cut-aways. `CameraRig.setArenaFraming?(on)` (optional in the contract)
+-  switches battle shots to `camera/battle.ts` `arenaFraming` through a wider lens, `ARENA_FOV_V` = 44°.
+-- The camera stays where the stands were built for it: the −28° cone (BATTLE_PITCH), 12–22 m out, every cue as
+-  before, so the backdrop's corridor guarantee holds. Only the lens and the view's tilt change: `arenaFraming` keeps
+-  both battlers in the same band above the DOM panel as `battleFraming`, tilts the view no lower than the near feet
+-  need, and takes the smallest distance at which the frame's top also shows `ARENA_BOWL_*` (the seated heads about
+-  four rows up behind the far battler) with a 1.5° margin. At the nominal 1.6 m battlers that is ~13 m, the near
+-  battler ~17 % of the frame height (the plain framing: ~25 % at 14 m, no crowd).
+-- The lens blends with the shot (28° → 44° over the push-in, back over the release); an inspector shot and the diorama
+-  keep 28°; first person sets its own. The client turns it on in `mountArenaBackdrop` and off in its dispose; the
+-  sandbox's `?demo=arena` does the same (`&arenaframe=0` shows the plain framing for comparison).
+-- Tests: `battle-framing.test.ts` "Arena battle framing", client `arena-backdrop-camera.test.ts`.
++Measured (Intel Gen-12 iGPU, headless Chrome, other sessions' Chromes running):
++- `harness:budget -- --zone galvan_route --set M3 --width 2560 --height 1440` (counts only): textures **886 MB** in
++  every row (cap 734 MB; 652 MB at 1440 x 900 on 2026-10-06), so M2-battle-10's prediction holds: galvan exceeds the
++  texture cap at the reference resolution. R5 (RGBA8 normal / velocity attachments) is not applied; open.
++- Programs: the same run reads 127 at boot and 132 to 134 in the shots (cap 128). This predates this work: the
++  pre-change scratch shots read 126 to 144 (galvan), 133 to 144 (forgewall), and the re-shot sidecars carry the
++  per-zone peaks. On 2026-10-06 galvan read 107 to 109. This pass adds 1. Open, for whoever owns the program budget.
+ 
+ ## First frame and bike handover (2026-12-10; deviates from §10.1.2 step 8, amends "Handover prepare")
+ 
+@@ -2980,48 +2995,33 @@ reads `ewaInstM0..3` into a `mat4x4<f32>`, a plain mesh does not, two scatter bu
+ grove leaf compile once for the terrain or mesh layout and again for scatter. A re-measure of both items on an idle
+ machine. If a bike still beats the prepare there, grow the slice budget when the ETA is short.
+ 
+-# M3 audit answered: grass blades, weighted DOF, housed lights, camera-side cover (2026-12-10)
++## Surf pose (2026-12-10, not in the SPEC; Phase D8 surfing)
+ 
+-The render half of closing `.design/audits/M3-render-audit.md` (R.5) and the open M2 findings. SPEC: CHANGELOG
+-2026-12-10 "the M3 render audit's fix list". Shots: `.screenshots/audit/M3/<zone>/` (re-shot 2026-12-10).
++- On open water (`setGround`'s water probe, the same test that lays the ripple ring) every actor stands on a surfboard:
++  `stage/mounts.ts` `BoardBody`, an NPC-set model (`tools/creature-models` `scad/npc/surfboard.scad`, a one-joint
++  `rigs/npc/surfboard.mjs`) in `/npc-models/surfboard.rig.glb` (19 KiB): a 130 cm sky-blue fun board with a coral
++  rail, a cream stringer and a tail pad. Loaded once on the first surfer, freed bodies kept for the next; no model =
++  the old flat stand on the water with one warning. No client change: the pool sees the water itself.
++- Per frame, blended by `SURF.blendRate`: the board floats at the water level (`sinkM` under it) with a slow swell
++  (bob, pitch, roll; each slot out of step), its nose up with speed. The body stands on the deck, lowered
++  `crouchM` (bent knees) and turned side-on (`stanceYaw`, left foot to the nose); the walk / run / emote clips are
++  held off (the board carries the surfer). After the mixer: a small forward lean, the head turned to look along the
++  travel, the arms out for balance (`arm`), and two-bone IK puts the ankles on two deck spots fore and aft of the
++  centre, knees forward and out. A bike gives way on water (the mount comes back ashore).
++- Test: `actors.test.ts` "the surf pose".
+ 
+-- **Set-piece lights sit in their housings** (M3-all-6). `galvan_span`'s lightning / insulator glass, the siege
+-  trebuchet's coal glow and the umbral dome's lens were lathed at the set-piece origin, 5 to 15 m from the
+-  `SET_PIECE_LIGHTS` points. Each now takes `trs(l.x, 0, l.z)` at its light; the umbral lens is the emissive
+-  `lightning_glass` (was `mist_glass`, which does not glow). `zone-dump.test.ts` "every set-piece light sits in its
+-  glowing housing" (housing distance <= 0.6 m) failed at 10.2 m on the old storm.ts and passes on all three zones.
+-- **Grass blades** (M2-sprite-edge-2, M2-link-east-5, M3-all-4, the green X tufts of M3-all-3). `nature.ts`
+-  `buildTallGrass` / `buildGroundTuft` build clumps of tapered two-sided blade strips (2 to 3 quads and a tip
+-  triangle, a 5 mm reversed twin, normals bent up), each cut from one of the `tall_grass` texture's painted blade
+-  columns (`BLADE_V`, `BLADE_U`), roots in a disc, yaw on the golden angle. `GRASS_SHAPES[biome]` sets height, blade
+-  counts per tier, width, splay, bend and comb: salt is tall sparse dune grass, storm dense sedge, cinder and marrow
+-  short stubble, sky low frosted tufts. Tiers: tall grass lod0 = blades x 3 segments (>= 60 tris), lod1 fewer x 2,
+-  lod2 two crossed cards; tufts lod0 short blades x 2, lod1 half x 1, lod2 two cards leaning back. Same material, same
+-  wind / push (`uv().y`). `grass-blades.test.ts` (14).
+-- **Weighted DOF gather** (render Part 4 Open 6, Phase E3 "DOF speckle: deferred"). `post/dof.ts`
+-  `WeightedDepthOfFieldNode extends DepthOfFieldNode` keeps three's passes and replaces two fragment nodes after
+-  `super.setup`: blur64 weights each tap by its own CoC (floor `TAP_FLOOR` 0.02) and by `1 / (1 + luma)` (Karis),
+-  normalised by the weight sum with the centre tap included; blur16 is a 17-tap mean, not the max that grew one hot
+-  texel into a hard cluster. Hot / dim tap weight ratio 20 -> 4.8 (`grass-blades.test.ts` "DOF tap weight"). No new
+-  render target or pass.
+-- **bokehScale 7 px** (M2-spawn-noon-10, recommendation R3): the Pillar 1 prop's CoC 2.85 -> 3.33 px at `pr 1`
+-  (`camera-constants.test.ts`).
+-- **The camera side of the ring is cleared** (celestial_spire: golden tall grass on the camera side buried the near
+-  battler). `battleStage.ts` `STAGE.camSideM / camSideInnerM / camSideOuterM` 7.0 / 4.6 / 6.2: the main arena's last
+-  stage slot is a disc 7 m from the ring centre toward the battle camera (diorama yaw + `BATTLE_YAW_OFFSET`), ground
+-  and small cover. `STAGE_COVER_SLOTS` 8 -> 9, `SCATTER_MASK_SLOTS` 24 -> 25 (16 creature slots kept).
+-  `ground-cover.test.ts`: grass 7 and 9.5 m toward the camera hidden, the far side kept.
+-- **The type rim lifts toward white** (M2-sprite-edge-4): `mix(typeColor, 1, BILLBOARD.rimLift 0.4)`, so a Grass rim
+-  shows on a green creature (also helps the dark battler on a dark floor, M3-story-3, and the pale one on snow, R-all-4).
+-- **Dump rows name their object** (M2-spawn-noon-7): `geometries[].name` (mesh name, else geometry name, else the
+-  scatter kind) and `materialUuid`; asset-audit's parser reads both as optional. All 485 Mirevale rows are named.
+-- **Unresolved passes** (M2-spawn-noon-12): `computePassMs(..., sigmaMs)` returns null for a pass whose `T_without`
+-  exceeds `T_all + 2 sigma` (the harness passes the frame-time sigma) instead of clamping it to 0.
++## Arena battle framing (2026-12-10, not in the SPEC; deviates from §10.7.4's 28° battle lens in the PvP arena)
+ 
+-Measured (Intel Gen-12 iGPU, headless Chrome, other sessions' Chromes running):
+-- `harness:budget -- --zone galvan_route --set M3 --width 2560 --height 1440` (counts only): textures **886 MB** in
+-  every row (cap 734 MB; 652 MB at 1440 x 900 on 2026-10-06), so M2-battle-10's prediction holds: galvan exceeds the
+-  texture cap at the reference resolution. R5 (RGBA8 normal / velocity attachments) is not applied; open.
+-- Programs: the same run reads 127 at boot and 132 to 134 in the shots (cap 128). This predates this work: the
+-  pre-change scratch shots read 126 to 144 (galvan), 133 to 144 (forgewall), and the re-shot sidecars carry the
+-  per-zone peaks. On 2026-10-06 galvan read 107 to 109. This pass adds 1. Open, for whoever owns the program budget.
++- The plain battle framing (T2) looks ~16° down at its frame top, so in the stadium (see "Arena backdrop") it showed
++  mostly the ring's floor and the bowl only on cut-aways. `CameraRig.setArenaFraming?(on)` (optional in the contract)
++  switches battle shots to `camera/battle.ts` `arenaFraming` through a wider lens, `ARENA_FOV_V` = 44°.
++- The camera stays where the stands were built for it: the −28° cone (BATTLE_PITCH), 12–22 m out, every cue as
++  before, so the backdrop's corridor guarantee holds. Only the lens and the view's tilt change: `arenaFraming` keeps
++  both battlers in the same band above the DOM panel as `battleFraming`, tilts the view no lower than the near feet
++  need, and takes the smallest distance at which the frame's top also shows `ARENA_BOWL_*` (the seated heads about
++  four rows up behind the far battler) with a 1.5° margin. At the nominal 1.6 m battlers that is ~13 m, the near
++  battler ~17 % of the frame height (the plain framing: ~25 % at 14 m, no crowd).
++- The lens blends with the shot (28° → 44° over the push-in, back over the release); an inspector shot and the diorama
++  keep 28°; first person sets its own. The client turns it on in `mountArenaBackdrop` and off in its dispose; the
++  sandbox's `?demo=arena` does the same (`&arenaframe=0` shows the plain framing for comparison).
++- Tests: `battle-framing.test.ts` "Arena battle framing", client `arena-backdrop-camera.test.ts`.
+diff --git a/packages/render/src/lighting/layout.ts b/packages/render/src/lighting/layout.ts
+index 147f636f..6adf57dc 100644
+--- a/packages/render/src/lighting/layout.ts
++++ b/packages/render/src/lighting/layout.ts
+@@ -23,10 +23,17 @@
+  * (colour × intensity > 0) and, with a range, a range sphere inside the camera frustum. The loop runs over the packed
+  * count, so the zone's lamps cost nothing by day (§10.3.5 multiplier 0) and off-screen lamps nothing at night. Measured
+  * on a GTX 1650 at 1362 × 752 in mirevale at noon: 21 dark lamps looped by every lit fragment were ~4.3 ms of GPU.
++ *
++ * Lantern shadows (2026-12-10, audit M2-lamps-night-6, `lanternShadow.ts`): a light holding one of the
++ * `LANTERN_SHADOWS.slots` shadow slots carries its slot in row 3 (`y`, −1 = none); the slots' view → clip matrices sit
++ * after the lights' rows in the same array (4 `vec4` columns each). The loop's one shadow block projects the fragment
++ * into that slot and takes a 4-tap hardware PCF from the depth array. Every lit program carries that block (built when
++ * `renderer.shadowMap.enabled`, as three's own shadow nodes), whichever lights hold the slots: no program change.
+  */
+ import { Frustum, Lighting, LightsNode, Matrix4, Node, Sphere, Vector3, Vector4 } from 'three/webgpu';
+ import type { Light, NodeBuilder, NodeFrame, Object3D, PointLight, SpotLight } from 'three/webgpu';
+-import { Loop, NodeUpdateType, getDistanceAttenuation, positionView, renderGroup, smoothstep, uniform, uniformArray, vec3 } from 'three/tsl';
++import { If, Loop, NodeUpdateType, float, getDistanceAttenuation, int, mat4, normalView, positionView, renderGroup, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
++import { LANTERN_SHADOWS, type LanternShadows } from './lanternShadow.js';
+ 
+ /** vec4 rows per local light: [view pos, cutoff] [view axis (target → light), decay] [colour × intensity, cos outer] [cos inner, –] */
+ export const LOCAL_LIGHT_VEC4 = 4;
+@@ -66,9 +73,10 @@ export class LocalLightsNode extends Node {
+   private readonly dataNode;
+   private readonly countNode;
+ 
+-  constructor(readonly maxCount: number) {
++  constructor(readonly maxCount: number, readonly lanterns: LanternShadows | null = null) {
+     super();
+-    this.rows = Array.from({ length: maxCount * LOCAL_LIGHT_VEC4 }, () => new Vector4());
++    const slotRows = lanterns === null ? 0 : LANTERN_SHADOWS.slots * 4;
++    this.rows = Array.from({ length: maxCount * LOCAL_LIGHT_VEC4 + slotRows }, () => new Vector4());
+     this.dataNode = uniformArray(this.rows, 'vec4').setGroup(renderGroup);
+     this.countNode = uniform(0, 'int').setGroup(renderGroup);
+     this.updateType = NodeUpdateType.RENDER;
+@@ -91,6 +99,7 @@ export class LocalLightsNode extends Node {
+     _vp.multiplyMatrices(camera.projectionMatrix, view);
+     _frustum.setFromProjectionMatrix(_vp, camera.coordinateSystem, camera.reversedDepth);
+     const total = this.count;
++    const lan = this.lanterns;
+     let n = 0;
+     for (let j = 0; j < total; j++) {
+       const l = this.lights[j]!;
+@@ -107,14 +116,23 @@ export class LocalLightsNode extends Node {
+         _p.sub(_t).transformDirection(view);
+         r[k + 1]!.set(_p.x, _p.y, _p.z, l.decay);
+         r[k + 2]!.set(l.color.r * l.intensity, l.color.g * l.intensity, l.color.b * l.intensity, Math.cos(s.angle));
+-        r[k + 3]!.set(Math.cos(s.angle * (1 - s.penumbra)), 0, 0, 0);
++        r[k + 3]!.set(Math.cos(s.angle * (1 - s.penumbra)), lan === null ? -1 : lan.slotOf(l), 0, 0);
+       } else {
+         r[k + 1]!.set(0, 1, 0, l.decay);
+         r[k + 2]!.set(l.color.r * l.intensity, l.color.g * l.intensity, l.color.b * l.intensity, -2);   // cone factor 1
+-        r[k + 3]!.set(-1, 0, 0, 0);
++        r[k + 3]!.set(-1, -1, 0, 0);
+       }
+     }
+     this.countNode.value = n;
++    if (lan !== null) {
++      // the slots' view → clip matrices, column by column (WGSL mat4x4 from 4 column vectors)
++      const base = this.maxCount * LOCAL_LIGHT_VEC4;
++      for (let s = 0; s < LANTERN_SHADOWS.slots; s++) {
++        if (lan.lights[s] === null) continue;
++        const e = lan.slotMatrix(s, camera.matrixWorld, _m).elements;
++        for (let c = 0; c < 4; c++) this.rows[base + s * 4 + c]!.set(e[c * 4]!, e[c * 4 + 1]!, e[c * 4 + 2]!, e[c * 4 + 3]!);
++      }
++    }
+     return undefined;
+   }
+ 
+@@ -128,6 +146,9 @@ export class LocalLightsNode extends Node {
+     const diffuse = vec3(0).toVar('ewaLocalDiffuse');
+     const specular = vec3(0).toVar('ewaLocalSpecular');
+     const data = this.dataNode;
++    const lan = this.lanterns;
++    const shadowed = lan !== null && (builder.renderer as unknown as { shadowMap?: { enabled?: boolean } }).shadowMap?.enabled === true && (builder as unknown as { shaderStage?: string }).shaderStage !== 'vertex';
++    const slotBase = this.maxCount * LOCAL_LIGHT_VEC4;
+     Loop(this.countNode, ({ i }: { i: Node<'int'> }) => {
+       const k = i.mul(LOCAL_LIGHT_VEC4);
+       const row = (j: number): Node<'vec4'> => data.element(j === 0 ? k : k.add(j)) as unknown as Node<'vec4'>;
+@@ -139,7 +160,8 @@ export class LocalLightsNode extends Node {
+       const lightDirection = lightVector.normalize().toVar();
+       const cone = smoothstep(r2.w, r3.x, lightDirection.dot(r1.xyz));
+       const attenuation = getDistanceAttenuation({ lightDistance: lightVector.length(), cutoffDistance: r0.w, decayExponent: r1.w });
+-      const lightColor = r2.xyz.mul(cone).mul(attenuation).toVar();
++      const lit = r2.xyz.mul(cone).mul(attenuation);
++      const lightColor = (shadowed ? lit.mul(lanternShadow(lan!, data as unknown as ArrayLike, r3.y, slotBase, surface, lightDirection)) : lit).toVar();
+       ctx.lightingModel.direct({ lightDirection, lightColor, lightNode: { light: {}, shadowNode: null }, reflectedLight: { directDiffuse: diffuse, directSpecular: specular } }, builder);
+     });
+     ctx.reflectedLight.directDiffuse.addAssign(diffuse);
+@@ -148,6 +170,37 @@ export class LocalLightsNode extends Node {
+   }
+ }
+ 
++type ArrayLike = { element(i: Node<'int'> | number): Node<'vec4'> };
++
++/**
++ * The lantern shadow factor of one looped light (1 = lit): when its slot (`slot`, row 3 `y`) is ≥ 0, the fragment moved
++ * `biasM` toward the light and `normalBiasM` along its normal, projected into the slot, 4 hardware-PCF taps of the depth
++ * array (`LANTERN_SHADOWS.pcfTexels` apart); 1 outside the slot's frustum. The branch reads uniforms only (uniform
++ * control flow for `textureSampleCompare`).
++ */
++function lanternShadow(lan: LanternShadows, data: ArrayLike, slot: Node<'float'>, slotBase: number, surface: Node<'vec3'>, lightDirection: Node<'vec3'>): Node<'float'> {
++  const S = LANTERN_SHADOWS;
++  const shadow = float(1).toVar('ewaLanternShadow');
++  If(slot.greaterThanEqual(0), () => {
++    const si = int(slot).toVar();
++    const b = si.mul(4).add(slotBase);
++    const m = mat4(data.element(b), data.element(b.add(1)), data.element(b.add(2)), data.element(b.add(3)));
++    const p = surface.add(lightDirection.mul(S.biasM)).add((normalView as unknown as Node<'vec3'>).mul(S.normalBiasM));
++    const clip = m.mul(vec4(p, 1)).toVar();
++    const ndc = clip.xyz.div(clip.w).toVar();
++    const uv = vec2(ndc.x.mul(0.5).add(0.5), ndc.y.mul(-0.5).add(0.5)).toVar();
++    const o = S.pcfTexels / S.mapSize;
++    const tex = lan.depthTexture;
++    const tap = (dx: number, dy: number): Node<'float'> => texture(tex, uv.add(vec2(dx, dy))).depth(si).compare(ndc.z) as unknown as Node<'float'>;
++    const pcf = tap(-o, -o).add(tap(o, -o)).add(tap(-o, o)).add(tap(o, o)).mul(0.25);
++    const inside = clip.w.greaterThan(0).and(uv.x.greaterThan(0)).and(uv.x.lessThan(1)).and(uv.y.greaterThan(0)).and(uv.y.lessThan(1)).and(ndc.z.lessThanEqual(1));
++    shadow.assign(inside.select(pcf, float(1)));
++  });
++  return shadow;
++}
++
++const _m = new Matrix4();
++
+ /** FNV-1a over numbers (the cache key needs no more than stable mixing). */
+ function mix(values: readonly number[]): number {
+   let h = 0x811c9dc5;
+@@ -165,9 +218,9 @@ export class LayoutLightsNode extends LightsNode {
+   /** one light node per own-path light, kept for the light's lifetime (as three's own `LightsNode` does) */
+   private readonly perLight = new WeakMap<Light, Node>();
+ 
+-  constructor(maxLocal: number) {
++  constructor(maxLocal: number, lanterns: LanternShadows | null = null) {
+     super();
+-    this.local = new LocalLightsNode(maxLocal);
++    this.local = new LocalLightsNode(maxLocal, lanterns);
+   }
+ 
+   private all(): Light[] { return (this as unknown as { _lights: Light[] })._lights; }
+@@ -218,10 +271,11 @@ export class LightLayout extends Lighting {
+   private readonly perScene = new WeakMap<object, LayoutLightsNode>();
+   private readonly none = new LightsNode();
+ 
+-  constructor(readonly maxLocal: number) { super(); }
++  /** `lanterns`: the lantern shadow slots every scene's loop samples (null = none, the loop has no shadow block). */
++  constructor(readonly maxLocal: number, readonly lanterns: LanternShadows | null = null) { super(); }
+ 
+   override createNode(lights: Light[] = []): LightsNode {
+-    return new LayoutLightsNode(this.maxLocal).setLights(lights);
++    return new LayoutLightsNode(this.maxLocal, this.lanterns).setLights(lights);
+   }
+ 
+   override getNode(scene: Object3D): LightsNode {
+diff --git a/packages/render/src/lighting/rig.ts b/packages/render/src/lighting/rig.ts
+index 3661c8d0..b715ecaf 100644
+--- a/packages/render/src/lighting/rig.ts
++++ b/packages/render/src/lighting/rig.ts
+@@ -16,11 +16,15 @@
+  *   renders a shadow map. The 2 shadow-casting spot slots a zone borrowed are gone; a `castShadow` source is a looped
+  *   local light like the rest (it still counts against the content budget's 8). Each shadowed spot light was ~88
+  *   lines of every lit fragment shader whether lit or not, and shader compiles were most of the load time.
++ * - 2026-12-10 (audit M2-lamps-night-6, render IMPLEMENTATION-NOTES "Lantern shadows"): the lit lamps nearest the
++ *   focus cast shadows again through `LanternShadows` (`lanternShadow.ts`): 4 slots of one depth array the layout's
++ *   loop samples, a static-caster cache, re-chosen as the player moves. The lights stay looped local lights.
+  */
+ import { DirectionalLight, HemisphereLight, Object3D, PointLight, SpotLight } from 'three/webgpu';
+-import type { Scene, Vector3 } from 'three/webgpu';
++import type { Camera, Renderer, Scene, Vector3 } from 'three/webgpu';
+ import { SunShadowNode } from './sunShadow.js';
+ import { LightLayout } from './layout.js';
++import { LanternShadows } from './lanternShadow.js';
+ import { LIGHT_BUDGET, type LightKind, type LightSource } from '../descriptors.js';
+ import { isDevBuild } from '../env.js';
+ 
+@@ -52,9 +56,12 @@ export const LIGHT_DECAY = 2;
+  */
+ export const LIGHT_LAYOUT = Object.freeze({ maxLocalLights: 40 });
+ 
+-/** The renderer's `lighting` (set at §10.1.2 step 4): non-shadow lights looped from one uniform array (`layout.ts`). */
+-export function createLightingLayout(): LightLayout {
+-  return new LightLayout(LIGHT_LAYOUT.maxLocalLights);
++/**
++ * The renderer's `lighting` (set at §10.1.2 step 4): non-shadow lights looped from one uniform array (`layout.ts`), with
++ * the lantern shadow slots (`lanterns: false` = none, the loop then has no shadow block).
++ */
++export function createLightingLayout(o: { readonly lanterns?: boolean } = {}): LightLayout {
++  return new LightLayout(LIGHT_LAYOUT.maxLocalLights, o.lanterns === false ? null : new LanternShadows());
+ }
+ 
+ const SPOT_KINDS: ReadonlySet<LightKind> = new Set<LightKind>(['lamp', 'lantern', 'beacon', 'window']);
+@@ -111,8 +118,12 @@ export class LightRig {
+   private punctualMul = 1;
+   private punctualOn = true;
+   private disposed = false;
++  /** the spot handles the lantern slots choose from (rebuilt when the handles change) */
++  private readonly spots: { light: SpotLight; kind: string }[] = [];
++  private spotsDirty = true;
+ 
+-  constructor(private readonly scene: Scene) {
++  /** `lanterns`: the layout's lantern shadow slots (`createLightingLayout().lanterns`), driven by `updateLanternShadows`. */
++  constructor(private readonly scene: Scene, readonly lanterns: LanternShadows | null = null) {
+     const sun = new DirectionalLight(0xffffff, 1.0);   // colour/intensity driven per frame by §10.3.5
+     sun.name = 'ewa:sun';
+     sun.castShadow = true;
+@@ -156,9 +167,25 @@ export class LightRig {
+     this.sunShadow.setMapSizes(staticSize, actorSize);
+   }
+ 
+-  /** The static shadow map re-renders on the next frame (static casters added or removed). */
++  /** The static shadow maps (the sun's, the lanterns' cache) re-render on the next frame (static casters added or removed). */
+   refreshShadows(): void {
+     this.sunShadow.refresh();
++    this.lanterns?.refresh();
++  }
++
++  /**
++   * Per frame, before the render: the lantern shadow slots follow `focus` (the lit lamp / lantern / beacon spots nearest
++   * it) and their maps render (`LanternShadows.update`). Nothing renders by day or with no lamp near.
++   */
++  updateLanternShadows(renderer: Renderer, camera: Camera, focus: Vector3): void {
++    const lan = this.lanterns;
++    if (lan === null || this.disposed) return;
++    if (this.spotsDirty) {
++      this.spots.length = 0;
++      for (const h of this.handles) if ((h.light as SpotLight).isSpotLight === true) this.spots.push({ light: h.light as SpotLight, kind: h.source.kind });
++      this.spotsDirty = false;
++    }
++    lan.update(renderer, this.scene, camera, this.spots, focus);
+   }
+ 
+   /** Per frame, after the day cycle moved the sun and before the render: places the shadow maps (`SunShadowNode.track`). */
+@@ -211,6 +238,7 @@ export class LightRig {
+       this.handles.push(h);
+       out.push(h);
+     }
++    this.spotsDirty = true;
+     this.writeIntensities(0);
+     return out;
+   }
+@@ -221,6 +249,7 @@ export class LightRig {
+       const i = this.handles.indexOf(h);
+       if (i < 0) continue;
+       this.handles.splice(i, 1);
++      this.spotsDirty = true;
+       h.light.removeFromParent();
+       h.target?.removeFromParent();
+       h.light.dispose();
+@@ -254,6 +283,7 @@ export class LightRig {
+     this.releasePunctuals([...this.handles]);
+     this.scene.remove(this.sun, this.sun.target, this.hemi);
+     this.sunShadow.dispose();
++    this.lanterns?.dispose();
+     this.sun.dispose();
+     this.hemi.dispose();
+   }
+diff --git a/packages/render/src/surfaces/recipes/grove.ts b/packages/render/src/surfaces/recipes/grove.ts
+index 0cffded9..c28ec649 100644
+--- a/packages/render/src/surfaces/recipes/grove.ts
++++ b/packages/render/src/surfaces/recipes/grove.ts
+@@ -3,7 +3,7 @@
+  * pixel numbers are at the reference size (1024 for hero surfaces, 512 otherwise, see `refSize`).
+  * Axis convention: u across, v along (v = 0 is the first texture row; for trunks and cards v = 0 is the base).
+  */
+-import type { SurfaceRecipe } from '../recipe';
++import type { Noise, SurfaceRecipe } from '../recipe';
+ import { card, leafLayout, timberHeight } from './families';
+ import {
+   TAU, aux, clamp, courses, crackWalk, each, hex, hueShift, makeAshlar, mix, mix3, normalize01, sat, scale3, sdRoundRect,
+@@ -138,20 +138,33 @@ const grove_moss: SurfaceRecipe = {
+     normalize01(h.data);
+   },
+   albedo(rgb, h, c) {
+-    const base = hex('#4a6b33');
++    // M2-sprite-edge-1: not one mint value. Three growths in patches (deep cushion moss, yellow-green sward, dry olive
++    // tufts) at 1 m and 0.4 m, a 1.5 m value drift, bare soil in the thinnest hollows, and dome tips only a little
++    // lighter (the old pale tip read as a white fleck on felt).
++    const deep = hex('#3d6430'), sward = hex('#5e7434'), dry = hex('#6b6a3a'), soil = hex('#4a3d2c');
+     const tint = tiled(c.noise, 3, 3, 9);
+     const patch = tiled(c.noise, 7, 7, 10);
+-    const tip = hueShift(scale3(base, 1.15), 14);
++    const drift = tiled(c.noise, 2, 2, 14);
++    const clump = tiled(c.noise, 28, 28, 15);
++    const bareA = aux(h, 'bare');
+     each(rgb, (u, v, i) => {
+       const hh = h.data[i]!;
+-      const valley = 0.8 + 0.2 * smoothstep(0.25, 0.6, hh);          // −20 % in the valleys
+-      const t = tint.fbm(u, v, 3), p = patch.fbm(u, v, 3);
+-      let col = hueShift(base, (t - 0.5) * 18);
+-      col = mix3(col, tip, smoothstep(0.62, 0.95, hh) * 0.6);
+-      setRgb(rgb, i, col, valley * (0.86 + 0.26 * t) * (0.9 + 0.2 * p));
++      const t = tint.fbm(u, v, 3), p = patch.fbm(u, v, 3), d = drift.fbm(u, v, 3), k = clump.value(u, v);
++      let col = mix3(deep, sward, smoothstep(0.38, 0.66, t));
++      col = mix3(col, dry, smoothstep(0.56, 0.74, p) * 0.75);
++      col = hueShift(col, (d - 0.5) * 14 + (k - 0.5) * 6);
++      col = mix3(col, hueShift(scale3(col, 1.1), 6), smoothstep(0.7, 0.95, hh) * 0.4);          // dome tips
++      const bare = smoothstep(0.6, 0.78, p + (0.5 - hh) * 0.5) * (1 - smoothstep(0.2, 0.42, hh));
++      col = mix3(col, soil, bare * 0.7);
++      const valley = 0.74 + 0.26 * smoothstep(0.2, 0.6, hh);                                     // −26 % in the valleys
++      setRgb(rgb, i, col, valley * (0.8 + 0.4 * d) * (0.9 + 0.2 * k));
++      bareA[i] = bare;
+     });
+   },
+-  orm(o) { o.rough.fill(0.88); },
++  orm(o, h) {
++    const bare = aux(h, 'bare');
++    for (let i = 0; i < o.rough.length; i++) o.rough[i] = 0.84 + 0.08 * (1 - h.data[i]!) - 0.04 * bare[i]!;
++  },
+ };
+ 
+ // ─── path_gravel ───────────────────────────────────────────────────────────────────────────────
+@@ -164,10 +177,13 @@ const path_gravel: SurfaceRecipe = {
+     const grit = tiled(c.noise, 96, 96, 3);
+     const fall = (3 / 1024) * GRAVEL_CELLS;                            // 3 px edge falloff in cell units
+     const dens = tiled(c.noise, 3, 3, 6);
+-    const peb = aux(h, 'pebble'), pid = aux(h, 'pid');
++    // M2-sprite-edge-1: gravel lies in drifts (stony 0.3 m patches between bare packed sand) instead of one even speckle
++    const drift = tiled(c.noise, 10, 10, 7);
++    const peb = aux(h, 'pebble'), pid = aux(h, 'pid'), dr = aux(h, 'drift');
+     each(h, (u, v, i) => {
+       const w = cells.worley(u, v, 0.9);
+-      const r = 0.35 * (0.8 + 0.4 * w.id) * (0.7 + 0.6 * dens.fbm(u, v, 3));   // sandier and stonier patches
++      const dd = smoothstep(0.3, 0.62, 0.55 * dens.fbm(u, v, 3) + 0.45 * drift.fbm(u, v, 3));
++      const r = 0.35 * (0.7 + 0.6 * w.id) * (0.55 + 0.6 * dd);                  // sandier and stonier patches
+       const t = r - w.f1;
+       const hc = 0.4 + 0.6 * ((w.id * 7.31) % 1);
+       const p = t > 0 ? hc * smoothstep(0, fall, t) * (0.8 + 0.2 * Math.sqrt(sat(t / r))) : 0;
+@@ -175,68 +191,94 @@ const path_gravel: SurfaceRecipe = {
+       h.data[i] = Math.max(s, 0.08 + p);
+       peb[i] = smoothstep(0, fall, t);
+       pid[i] = w.id;
++      dr[i] = dd;
+     });
+   },
+   albedo(rgb, h, c) {
+-    const base = hex('#8d8272'), sandCol = scale3(hueShift(hex('#8d8272'), 8), 0.78);
++    const base = hex('#8d8272'), sandCol = scale3(hueShift(hex('#8d8272'), 8), 0.8);
++    const fams: readonly Vec3[] = [hex('#8d8272'), hex('#7d7f80'), hex('#9a8463'), hex('#8a6a4e')];   // tan, blue-grey, ochre, rust
+     const mott = tiled(c.noise, 8, 8, 4);
+-    const peb = aux(h, 'pebble'), pid = aux(h, 'pid');
++    const packed = tiled(c.noise, 5, 5, 9);
++    const peb = aux(h, 'pebble'), pid = aux(h, 'pid'), dr = aux(h, 'drift');
+     each(rgb, (u, v, i) => {
+       const id = pid[i]!;
+-      const jitter = (1 + (id - 0.5) * 0.24) * ((id * 31.3) % 1 < 0.15 ? 0.72 : 1);   // ±12 % per pebble, a few dark ones
+-      const hueJ = ((id * 13.7) % 1 - 0.5) * 22;
+-      const stone = scale3(hueShift(base, hueJ), jitter * (0.9 + 0.2 * mott.fbm(u, v, 2)));
+-      const s = scale3(sandCol, 0.85 + 0.3 * h.data[i]!);
++      const fam = fams[Math.floor(((id * 23.9) % 1) * fams.length)] ?? base;
++      const jitter = (1 + (id - 0.5) * 0.36) * ((id * 31.3) % 1 < 0.15 ? 0.68 : 1);   // ±18 % per pebble, a few dark ones
++      const hueJ = ((id * 13.7) % 1 - 0.5) * 14;
++      const stone = scale3(hueShift(fam, hueJ), jitter * (0.9 + 0.2 * mott.fbm(u, v, 2)));
++      // packed sand: darker and browner where it is bare and compacted, a little paler under the drifts
++      const pk = packed.fbm(u, v, 3);
++      const s = scale3(hueShift(sandCol, (pk - 0.5) * 10), (0.8 + 0.3 * h.data[i]!) * (0.85 + 0.3 * pk) * (0.92 + 0.16 * dr[i]!));
+       setRgb(rgb, i, mix3(s, stone, peb[i]!));
+     });
+   },
+   orm(o, h) {
+-    const peb = aux(h, 'pebble');
+-    for (let i = 0; i < o.rough.length; i++) o.rough[i] = mix(0.92, 0.8, peb[i]!);
++    const peb = aux(h, 'pebble'), dr = aux(h, 'drift');
++    for (let i = 0; i < o.rough.length; i++) o.rough[i] = mix(0.9 - 0.06 * (1 - dr[i]!), 0.78, peb[i]!);
+   },
+ };
+ 
+ // ─── cobble ────────────────────────────────────────────────────────────────────────────────────
+ const px1024 = (n: number): number => n / 1024;
++/** Decorrelated hashes of one element (stone, slate) keyed on its id in [0, 1): `hs(id, k)` for property k. */
++const stoneHash = (n: Noise) => (id: number, k: number): number => n.hash21(Math.floor(id * 16777216), 1013 + k * 7);
+ const cobble: SurfaceRecipe = {
+   id: 'cobble', hero: true, metres: 2, normalStrength: 0.85, wrap: 'repeat', rdo: 4,
+   height(h, c) {
+     const top = tiled(c.noise, 16, 16, 1);
+     const wob = tiled(c.noise, 24, 24, 2);
+     const mortarN = tiled(c.noise, 64, 64, 4);
+-    const prof = aux(h, 'stone'), sid = aux(h, 'sid');
++    const prof = aux(h, 'stone'), sid = aux(h, 'sid'), wear = aux(h, 'wear');
+     const mortar = px1024(6), corner = px1024(14), bevel = px1024(18);
++    const hs = stoneHash(c.noise);
+     each(h, (u, v, i) => {
+-      const cc = courses(u, v, 8, 8, 0.5, 0, (a, b) => c.noise.hash21(a, b));
+-      const sz = 0.9 + 0.1 * ((cc.id * 3.7) % 1);                       // stones are not all the same size
+-      const ox = (((cc.id * 11.3) % 1) - 0.5) * px1024(8), oy = (((cc.id * 17.9) % 1) - 0.5) * px1024(8);
++      // M2-spawn-noon-1: the joints wander (±15 % of a stone per joint, each course shifted), so stones differ in length
++      const cc = courses(u, v, 8, 8, 0.5, 0.3, (a, b) => c.noise.hash21(a, b));
++      const sz = 0.88 + 0.12 * hs(cc.id, 0);                                   // and in footprint
++      const ox = (hs(cc.id, 6) - 0.5) * px1024(10), oy = (hs(cc.id, 7) - 0.5) * px1024(10);
+       const lx = (cc.cu - 0.5) * cc.w - ox, ly = (cc.cv - 0.5) * cc.h - oy;
+-      const irregular = (wob.fbm(u, v, 3) - 0.5) * px1024(9);
+-      const d = sdRoundRect(lx, ly, (cc.w / 2 - mortar / 2) * sz, (cc.h / 2 - mortar / 2) * sz, corner) + irregular;
++      const irregular = (wob.fbm(u, v, 3) - 0.5) * px1024(11);
++      const d = sdRoundRect(lx, ly, (cc.w / 2 - mortar / 2) * sz, (cc.h / 2 - mortar / 2) * sz, corner * (0.7 + 0.8 * hs(cc.id, 8))) + irregular;
+       const p = d < 0 ? Math.pow(smoothstep(0, bevel, -d), 0.7) : 0;
+-      const tilt = ((cc.id * 5.3) % 1 - 0.5) * 0.12 * (cc.cu - 0.5) + ((cc.id * 9.1) % 1 - 0.5) * 0.12 * (cc.cv - 0.5);
++      const tilt = (hs(cc.id, 9) - 0.5) * 0.16 * (cc.cu - 0.5) + (hs(cc.id, 10) - 0.5) * 0.16 * (cc.cv - 0.5);
+       const r2 = Math.min(1, (lx / (cc.w / 2)) ** 2 + (ly / (cc.h / 2)) ** 2);
+-      const stoneTop = 0.72 + top.fbm(u, v, 4) * 0.2 + tilt + 0.1 * (1 - r2);   // domed, worn tops
++      const lift = (hs(cc.id, 1) - 0.5) * 0.14;                                 // per-stone height ±1 cm (relief 0.1 … 1 ≈ 7 cm)
++      const stoneTop = 0.7 + lift + top.fbm(u, v, 4) * 0.2 + tilt + 0.1 * (1 - r2);   // domed, worn tops
+       h.data[i] = clamp(0.1 + mortarN.value(u, v) * 0.04 + (stoneTop - 0.1) * p, 0, 1);
+-      prof[i] = p; sid[i] = cc.id;
++      prof[i] = p; sid[i] = cc.id; wear[i] = p * smoothstep(0.35, 0.95, 1 - r2);
+     });
+   },
+   albedo(rgb, h, c) {
+-    const base = hex('#6f6a63'), mortarCol = hex('#4c4843');
++    // per stone (keyed on the stone id): value ±8 % perceptual (a few stones further out), hue ±3°; grime toward each
++    // stone's edge, moss and dark grime in the joints in patches, worn tops a little paler
++    const base = hex('#6f6a63'), mortarCol = hex('#4c4843'), moss = hex('#3b4f2a'), grime = hex('#3a3530');
+     const mott = tiled(c.noise, 12, 12, 5);
+-    const prof = aux(h, 'stone'), sid = aux(h, 'sid');
++    const jointMoss = tiled(c.noise, 5, 5, 6);
++    const fine = tiled(c.noise, 48, 48, 7);
++    const prof = aux(h, 'stone'), sid = aux(h, 'sid'), wear = aux(h, 'wear'), mossA = aux(h, 'moss');
++    const hs = stoneHash(c.noise);
+     each(rgb, (u, v, i) => {
+-      const id = sid[i]!;
+-      const st = scale3(hueShift(base, ((id * 7.7) % 1 - 0.5) * 10), (1 + (id - 0.5) * 0.2) * (0.84 + 0.32 * mott.fbm(u, v, 4)));
+-      const edgeDark = 0.78 + 0.22 * prof[i]! * (0.8 + 0.2 * h.data[i]!);
+-      setRgb(rgb, i, mix3(mortarCol, scale3(st, edgeDark), smoothstep(0, 0.35, prof[i]!)));
++      const id = sid[i]!, p = prof[i]!;
++      const o = hs(id, 3);
++      const val = (1 + (hs(id, 2) - 0.5) * 0.16) * (o < 0.12 ? 0.88 : o > 0.92 ? 1.08 : 1);
++      let st = scale3(hueShift(base, (hs(id, 4) - 0.5) * 6), Math.pow(val, 2.2) * (0.86 + 0.28 * mott.fbm(u, v, 4)));
++      st = scale3(st, 1 + 0.1 * wear[i]!);
++      st = mix3(st, grime, (1 - smoothstep(0.05, 0.7, p)) * 0.4);
++      const f = fine.value(u, v);
++      const jm = smoothstep(0.46, 0.68, jointMoss.fbm(u, v, 4) + (f - 0.5) * 0.16);
++      const joint = mix3(scale3(mix3(mortarCol, grime, 0.4), 0.8 + 0.3 * f), scale3(moss, 0.8 + 0.4 * fine.value(v, u)), jm * 0.85);
++      const s = smoothstep(0, 0.35, p);
++      setRgb(rgb, i, mix3(joint, st, s));
++      mossA[i] = jm * (1 - s);
+     });
+   },
+-  orm(o, h) {
+-    const prof = aux(h, 'stone');
++  orm(o, h, c) {
++    const prof = aux(h, 'stone'), sid = aux(h, 'sid'), wear = aux(h, 'wear'), mossA = aux(h, 'moss');
++    const hs = stoneHash(c.noise);
+     for (let i = 0; i < o.rough.length; i++) {
+       const p = prof[i]!;
+-      o.rough[i] = mix(0.75, 0.55, p);
++      const stone = 0.56 + (hs(sid[i]!, 5) - 0.5) * 0.2 - 0.06 * wear[i]!;        // roughness ±0.1 per stone, polished tops
++      o.rough[i] = mix(0.8 + 0.1 * mossA[i]!, stone, p);
+       o.ao[i] = mix(0.5, 1, smoothstep(0, 0.5, p));
+     }
+   },
+@@ -272,22 +314,36 @@ const plaster: SurfaceRecipe = {
+ 
+ // ─── timber ────────────────────────────────────────────────────────────────────────────────────
+ const timber: SurfaceRecipe = {
+-  id: 'timber', hero: true, metres: 2, normalStrength: 0.5, wrap: 'repeat',
+-  height(h, c) { timberHeight(h, c, 'timber', 4, 3, 1024); },
+-  albedo(rgb, h) {
+-    const base = hex('#6b4a2e');
+-    const pl = aux(h, 'plank'), gr = aux(h, 'grain'), kn = aux(h, 'knot');
+-    each(rgb, (_u, _v, i) => {
+-      const hh = h.data[i]!;
+-      let col = scale3(base, (0.85 + 0.3 * gr[i]!) * (0.92 + 0.16 * pl[i]!));
+-      col = scale3(col, 1 - 0.35 * kn[i]!);
+-      col = scale3(col, 0.45 + 0.55 * smoothstep(0, 0.3, hh));      // gaps read dark
++  id: 'timber', hero: true, metres: 2, normalStrength: 0.5, wrap: 'repeat', rdo: 4,
++  height(h, c) {
++    timberHeight(h, c, 'timber', 4, 3, 1024, 10);
++    // M2-battle-2: fine latewood lines along the plank (about 70 per 2 m across it), wandering with the grain, cut a
++    // little into the surface so the normal map carries them too
++    const lines = tiled(c.noise, 3, 70, 21);
++    const gr = aux(h, 'grain'), st = aux(h, 'streak');
++    each(h, (u, v, i) => {
++      const s = smoothstep(0.5, 0.72, lines.fbm(u, v + (gr[i]! - 0.5) * 0.03, 2));
++      st[i] = s;
++      h.data[i] = sat(h.data[i]! - 0.07 * s * smoothstep(0, 0.3, h.data[i]!));
++    });
++  },
++  albedo(rgb, h, c) {
++    const base = hex('#6b4a2e'), late = hex('#432c1c'), silver = hex('#77716a');
++    const weather = tiled(c.noise, 3, 6, 22);
++    const pl = aux(h, 'plank'), gr = aux(h, 'grain'), kn = aux(h, 'knot'), st = aux(h, 'streak');
++    each(rgb, (u, v, i) => {
++      const hh = h.data[i]!, g = gr[i]!;
++      let col = scale3(hueShift(base, (pl[i]! - 0.5) * 8), (0.72 + 0.56 * g) * (0.86 + 0.28 * pl[i]!));
++      col = mix3(col, scale3(late, 0.85 + 0.3 * g), st[i]! * 0.6);                       // latewood lines
++      col = scale3(col, 1 - 0.55 * kn[i]!);                                                // dark knots
++      col = mix3(col, silver, smoothstep(0.6, 0.85, weather.fbm(u, v, 3)) * 0.1);        // faintly weathered grey patches
++      col = scale3(col, 0.45 + 0.55 * smoothstep(0, 0.3, hh));                             // gaps read dark
+       setRgb(rgb, i, col);
+     });
+   },
+   orm(o, h) {
+-    const gr = aux(h, 'grain');
+-    for (let i = 0; i < o.rough.length; i++) o.rough[i] = 0.62 + 0.08 * gr[i]!;
++    const gr = aux(h, 'grain'), st = aux(h, 'streak'), kn = aux(h, 'knot');
++    for (let i = 0; i < o.rough.length; i++) o.rough[i] = 0.6 + 0.1 * gr[i]! + 0.1 * st[i]! - 0.08 * kn[i]!;
+   },
+ };
+ 
+@@ -299,12 +355,15 @@ const slate_roof: SurfaceRecipe = {
+     const edgeN = tiled(c.noise, 48, 6, 2);
+     const sid = aux(h, 'sid'), gapA = aux(h, 'gap');
+     const step = 1.5 / 512;
++    const hs = stoneHash(c.noise);
+     each(h, (u, v, i) => {
+       const rows = 6;
+       const ragged = (edgeN.fbm(u, v, 3) - 0.5) * 0.12;                 // chipped lower edges
+       const cc = courses(u, v + 0.5 / rows - ragged / rows, rows, 6, 0.5, 0.12, (a, b) => c.noise.hash21(a, b));   // course edges off the tile edge
+       const t = cc.cv;                                                   // 0 = exposed lower edge … 1 = under the next course
+-      const slope = 0.4 + 0.45 * (1 - t);
++      // M2-lamps-night-1: every slate sits at its own slight tilt (sideways up to 0.25 of the course rise across it, its
++      // pitch ±0.1), so a lamp or the moon catches some slates and not their neighbours
++      const slope = 0.4 + (0.45 + (hs(cc.id, 2) - 0.5) * 0.2) * (1 - t) + (hs(cc.id, 1) - 0.5) * 0.5 * (cc.cu - 0.5);
+       const eu = Math.min(cc.cu, 1 - cc.cu) * cc.w;                      // distance to the vertical joint
+       const joint = smoothstep(step * 0.5, step * 1.5, eu);
+       const lowerLip = smoothstep(0, step, t * cc.h);                    // 1.5 px stepped edge
+@@ -313,16 +372,27 @@ const slate_roof: SurfaceRecipe = {
+       sid[i] = cc.id; gapA[i] = joint * lowerLip;
+     });
+   },
+-  albedo(rgb, h) {
++  albedo(rgb, h, c) {
+     const base = hex('#3f444c');
+     const sid = aux(h, 'sid'), gapA = aux(h, 'gap');
++    const hs = stoneHash(c.noise);
+     each(rgb, (_u, _v, i) => {
+       const id = sid[i]!;
+-      const col = hueShift(base, ((id * 3.3) % 1 - 0.5) * 6);
+-      setRgb(rgb, i, col, (1 + (id - 0.5) * 0.16) * (0.8 + 0.3 * h.data[i]!) * mix(0.6, 1, gapA[i]!));
++      const col = hueShift(base, (hs(id, 4) - 0.5) * 6);                          // hue ±3°
++      const val = Math.pow(1 + (hs(id, 3) - 0.5) * 0.16, 2.2);                     // value ±8 % perceptual
++      setRgb(rgb, i, col, val * (0.8 + 0.3 * h.data[i]!) * mix(0.6, 1, gapA[i]!));
++    });
++  },
++  orm(o, h, c) {
++    // roughness 0.45–0.6 per slate (a few fresh-split slates at the smooth end), ±0.03 cleavage texture, joints rough
++    const sid = aux(h, 'sid'), gapA = aux(h, 'gap');
++    const hs = stoneHash(c.noise);
++    const n = tiled(c.noise, 20, 3, 5);
++    each(o, (u, v, i) => {
++      const slate = 0.45 + 0.15 * hs(sid[i]!, 5) + (n.fbm(u, v, 3) - 0.5) * 0.06;
++      o.rough[i] = mix(0.72, slate, gapA[i]!);
+     });
+   },
+-  orm(o) { o.rough.fill(0.42); },
+ };
+ 
+ // ─── thatch ────────────────────────────────────────────────────────────────────────────────────
+diff --git a/packages/render/src/surfaces/recipes/vesper.ts b/packages/render/src/surfaces/recipes/vesper.ts
+index 98a14feb..a7cf4113 100644
+--- a/packages/render/src/surfaces/recipes/vesper.ts
++++ b/packages/render/src/surfaces/recipes/vesper.ts
+@@ -1,6 +1,8 @@
+ /** Vesper biome (vesperveil, hollow_route, umbral_observatory): black bark, grave moss, iron, wax, mist glass, willows, bog. */
+ import type { SurfaceRecipe } from '../recipe';
+ import { foliage, glass, metal, rock, water, wood } from './families';
++import { aux, blur, each, hex, mix3, normalize01, sat, setRgb, smoothstep, tiled } from './lib';
++import type { Vec3 } from './lib';
+ 
+ export const FILE = 'recipes/vesper.ts';
+ 
+@@ -16,6 +18,56 @@ export const VESPER_RECIPES: readonly SurfaceRecipe[] = [
+   foliage({ id: 'willow_leaf', hero: false, metres: 1, strength: 0.4, rdo: 4, kind: 'willow', base: '#56703f', rough: 0.65, count: 26 }),
+   water({ id: 'bog_water', hero: false, metres: 3, strength: 0.25, base: '#2c3326', rough: 0.08, waves: [[4, 1, 0.5], [-1, 5, 0.5]], chop: 0.08,
+     scum: { color: '#4a5a2a', amount: 0.7 } }),
+-  rock({ id: 'lichen_stone', hero: true, metres: 3, strength: 0.7, rdo: 4, base: '#6e7166', dark: '#44463f', light: '#7e8176',
+-    rough: [0.8, 0.92], cells: 4, crack: 0.4, freq: 4, speck: 0.2, lichen: { color: '#9aa56a', amount: 0.45 } }),
++  lichenStone(),
+ ];
++
++/**
++ * `lichen_stone` (audit M2-link-east-3): the rock family with 16 crack cells per 3 m tile (a quarter of the old 4-cell
++ * net, which read as a tortoise shell on the boulders) and 6 bedding strata, then two passes of its own: each cell is a
++ * low rounded cushion (weathered, not a flat plate, so the facets soften in the normal), about half the crack net is
++ * healed so the cracks run and stop, and edge wear pales the convex
++ * rims while grime sits in the hollows.
++ */
++function lichenStone(): SurfaceRecipe {
++  const CELLS = 16;
++  const base = rock({ id: 'lichen_stone', hero: true, metres: 3, strength: 0.7, rdo: 4, base: '#6e7166', dark: '#44463f', light: '#7e8176',
++    rough: [0.8, 0.92], cells: CELLS, crack: 0.3, crackWidth: 0.08, strata: 6, strataAmp: 0.14, freq: 4, speck: 0.2,
++    lichen: { color: '#9aa56a', amount: 0.45 } });
++  return {
++    ...base,
++    height(h, c) {
++      base.height(h, c);
++      const cells = tiled(c.noise, CELLS, CELLS, 3);                  // the family's crack cells (same salt, same cells)
++      const heal = tiled(c.noise, 5, 5, 11);
++      const crack = aux(h, 'crack'), heal1 = aux(h, 'open');
++      each(h, (u, v, i) => {
++        const w = cells.worley(u, v, 0.9);
++        const d = sat(1 - w.f1 / 0.8);
++        // about half the crack net is healed (filled back in, no dark line), so the cracks run and stop like real joints
++        const open = smoothstep(0.38, 0.6, heal.fbm(u, v, 3));
++        h.data[i] = h.data[i]! + 0.08 * d * d * (3 - 2 * d) + 0.2 * crack[i]! * (1 - open);
++        crack[i] = crack[i]! * open;
++        heal1[i] = open;
++      });
++      // where healed, the plate steps between cells melt into one surface (a local blur), so no cell outline remains
++      const melted = blur(h.data, h.width, h.height, (5 * h.width) / 1024, true, 2);
++      for (let i = 0; i < h.data.length; i++) h.data[i] = melted[i]! + (h.data[i]! - melted[i]!) * heal1[i]!;
++      normalize01(h.data);
++      const soft = blur(h.data, h.width, h.height, (6 * h.width) / 1024, true, 2);
++      const conv = aux(h, 'convex');
++      for (let i = 0; i < h.data.length; i++) conv[i] = h.data[i]! - soft[i]!;
++    },
++    albedo(rgb, h, c) {
++      base.albedo(rgb, h, c);
++      const worn = hex('#8e9086'), grime = hex('#34362f');
++      const conv = aux(h, 'convex');
++      each(rgb, (_u, _v, i) => {
++        const k = conv[i]! * 12;
++        let col: Vec3 = [rgb.data[i * 3]!, rgb.data[i * 3 + 1]!, rgb.data[i * 3 + 2]!];
++        col = mix3(col, worn, smoothstep(0.1, 0.6, k) * 0.45);
++        col = mix3(col, grime, smoothstep(0.1, 0.7, -k) * 0.4);
++        setRgb(rgb, i, col);
++      });
++    },
++  };
++}
+diff --git a/packages/render/src/zone/generators/nature.ts b/packages/render/src/zone/generators/nature.ts
+index 7f9de2e9..f070ba61 100644
+--- a/packages/render/src/zone/generators/nature.ts
++++ b/packages/render/src/zone/generators/nature.ts
+@@ -52,16 +52,79 @@ const _q = new Quaternion();
+ const _s = new Vector3(1, 1, 1);
+ 
+ /**
+- * A curved root arm: leaves the trunk at `origin` heading outward along `angle` (radians about +Y), dips `drop`
+- * metres over its `length` into the ground (quadratic bend), tapering from `r` to a point.
++ * The centreline of a root arm (M2-link-east-4): it leaves `origin` heading out along `angle` (radians about +Y),
++ * turns `curl` radians sideways over its `length` (≥ 25° for every tree, so no arm reads as a straight spike from the
++ * play camera) and sinks `drop` metres, steepening toward the tip so the last third dives under the terrain. Rows
++ * every ≤ 0.2 m: no straight segment is longer than that.
+  */
+-export function rootArm(parts: Parts, bark: SurfaceId, origin: readonly [number, number, number], angle: number, length: number, r: number, drop: number, seg = 7): void {
+-  const dir = new Vector3(Math.cos(angle), -0.08, Math.sin(angle)).normalize();
+-  const down = new Vector3(0, -1, 0).addScaledVector(dir, dir.y).normalize();
+-  const z = new Vector3().crossVectors(down, dir).normalize();
+-  const m = new Matrix4().makeBasis(down, dir, z).setPosition(origin[0], origin[1], origin[2]);
+-  const prof: [number, number][] = [[r, 0], [r * 0.78, length * 0.22], [r * 0.52, length * 0.5], [r * 0.28, length * 0.78], [r * 0.08, length * 0.95], [0.01, length]];
+-  lathe(parts, bark, prof, { segments: seg, axis: (y) => [drop * (y / length) * (y / length), 0], radial: (a) => 1 + 0.12 * Math.cos(2 * a) }, m);
++export function rootCentreline(origin: readonly [number, number, number], angle: number, length: number, drop: number, curl: number): [number, number, number][] {
++  const n = Math.max(6, Math.ceil(length / 0.2));
++  const pts: [number, number, number][] = [[origin[0], origin[1], origin[2]]];
++  let x = origin[0]; let z = origin[2];
++  const step = length / n;
++  for (let i = 1; i <= n; i++) {
++    const t = (i - 0.5) / n;
++    const h = angle + curl * t * (0.6 + 0.4 * t);           // the turn grows toward the tip
++    x += Math.cos(h) * step; z += Math.sin(h) * step;
++    const tt = i / n;
++    pts.push([x, origin[1] - drop * (0.55 * tt + 0.45 * tt * tt * tt), z]);
++  }
++  return pts;
++}
++
++/** A stable pseudo-random curl (±25–40°) for callers that pass none, from the arm's angle alone. */
++function defaultCurl(angle: number): number {
++  const h = Math.sin(angle * 12.9898 + 78.233) * 43758.5453;
++  const f = h - Math.floor(h);
++  return (f < 0.5 ? -1 : 1) * (0.45 + 0.25 * ((f * 2) % 1));
++}
++
++/**
++ * A curved root arm swept along `rootCentreline`: a flattened (wider than tall) section tapering from `r` to a point,
++ * leaving the trunk at `origin`, turning `curl` rad sideways and diving `drop` m into the ground. UVs as a lathe (u
++ * around, v along), smooth normals.
++ */
++export function rootArm(parts: Parts, bark: SurfaceId, origin: readonly [number, number, number], angle: number, length: number, r: number, drop: number, seg = 7, curl = defaultCurl(angle)): void {
++  const pts = rootCentreline(origin, angle, length, drop, curl);
++  const rows = pts.length; const cols = seg + 1;
++  const pos = new Float32Array(rows * cols * 3);
++  const uv = new Float32Array(rows * cols * 2);
++  const up = new Vector3(0, 1, 0); const T = new Vector3(); const S = new Vector3(); const N = new Vector3();
++  let vAcc = 0;
++  for (let j = 0; j < rows; j++) {
++    const a = pts[Math.max(0, j - 1)]!; const b = pts[Math.min(rows - 1, j + 1)]!;
++    T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
++    S.crossVectors(T, up).normalize(); N.crossVectors(S, T).normalize();
++    if (j > 0) vAcc += Math.hypot(pts[j]![0] - pts[j - 1]![0], pts[j]![1] - pts[j - 1]![1], pts[j]![2] - pts[j - 1]![2]);
++    const t = j / (rows - 1);
++    const rr = Math.max(0.008, r * Math.pow(1 - t, 0.85) * (1 - 0.1 * t));
++    for (let i = 0; i < cols; i++) {
++      const q = ((i % seg) / seg) * TAU;
++      const c = Math.cos(q) * rr * 1.25; const sn = Math.sin(q) * rr * (0.72 + 0.1 * Math.cos(2 * q));
++      const k = j * cols + i;
++      pos[k * 3] = pts[j]![0] + S.x * c + N.x * sn; pos[k * 3 + 1] = pts[j]![1] + S.y * c + N.y * sn; pos[k * 3 + 2] = pts[j]![2] + S.z * c + N.z * sn;
++      uv[k * 2] = (i / seg) * TAU * Math.max(0.02, r * 0.6); uv[k * 2 + 1] = vAcc;
++    }
++  }
++  const index: number[] = [];
++  for (let j = 0; j + 1 < rows; j++) for (let i = 0; i < seg; i++) {
++    const a = j * cols + i; const b = a + 1; const c = a + cols; const d = c + 1;
++    index.push(a, c, b, b, c, d);
++  }
++  const g = new BufferGeometry();
++  g.setAttribute('position', new BufferAttribute(pos, 3));
++  g.setAttribute('uv', new BufferAttribute(uv, 2));
++  g.setIndex(index);
++  g.computeVertexNormals();
++  const n = g.getAttribute('normal') as BufferAttribute;
++  for (let j = 0; j < rows; j++) {
++    const a = j * cols; const b = a + seg;
++    const x = n.getX(a) + n.getX(b); const y = n.getY(a) + n.getY(b); const z = n.getZ(a) + n.getZ(b);
++    const l = Math.hypot(x, y, z) || 1;
++    n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
++  }
++  parts.add(bark, g);
++  g.dispose();
+ }
+ 
+ /** Places a +Y-built part at `origin` pointing along `dir`. */
+@@ -94,12 +157,25 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
+   const trunkTop = shape.conifer ? H * 0.98 : H * 0.8;
+   const rows = [0, 0.08, 0.2, 0.36, 0.6, 1.1, 1.9, 2.8, 3.8, 4.9, 6.0].map((f) => (f / 6) * trunkTop).filter((y, i, a) => i === 0 || y > a[i - 1]! + 0.02);
+   const profile = rows.map((y) => [rAt(y), y] as const);
++  // M2-link-east-4: 3–5 root arms at uneven angles (their own stream, so the branch / canopy draws below are unchanged)
++  // and one trunk-base lobe under each, so the flare blends into the arms instead of five equal buttresses
++  const rp = createPrng((seed ^ 0x2007f) >>> 0);
++  const nRoots = shape.roots === 0 ? 0 : Math.min(shape.roots, 3 + Math.floor(rp.next() * 3));
++  const rootAngles: number[] = [];
++  for (let k = 0; k < nRoots; k++) rootAngles.push(lobePhase + ((k + (rp.next() - 0.5) * 0.7) * TAU) / nRoots);
++  const lobeAt = (a: number): number => {
++    let best = 0;
++    for (const ra of rootAngles) {
++      const d = Math.atan2(Math.sin(a - ra), Math.cos(a - ra));
++      best = Math.max(best, Math.pow(Math.max(0, Math.cos(d * 2.2)), 2));
++    }
++    return best;
++  };
+   const lobes = (a: number, _j: number, y: number): number => {
+     const noise = 1 + 0.05 * Math.sin(a * 3 + y * 2.1 + lobePhase);
+     if (y >= 0.6) return noise;
+-    const lobe = Math.pow(Math.max(0, Math.cos(5 * (a - lobePhase))), 2);
+     const f = Math.pow(1 - y / 0.6, 1.6);
+-    return noise * (1 + (0.5 / 0.32 - 1) * f * (0.25 + 0.75 * lobe));
++    return noise * (1 + (0.5 / 0.32 - 1) * f * (0.25 + 0.75 * lobeAt(a)));
+   };
+ 
+   const tiers: Parts[] = [new Parts(), new Parts(), new Parts()];
+@@ -109,12 +185,13 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
+     lathe(tiers[t]!, bark, prof, { segments: radialByTier[t]!, radial: lobes, axis, capTop: true, phase: lobePhase });
+   }
+ 
+-  // root arms (lod0 only): curved, tapering, diving into the ground between the lobes' peaks
+-  for (let k = 0; k < shape.roots; k++) {
+-    const a = lobePhase + (k * TAU) / shape.roots + (p.next() - 0.5) * 0.3;
+-    const len = (0.8 + p.next() * 0.6) * s * g;
+-    rootArm(tiers[0]!, bark, [Math.cos(a) * 0.2 * s * g, 0.28 * s, Math.sin(a) * 0.2 * s * g], a, len, 0.15 * s * g, 0.3 * s, 6);
+-  }
++  // root arms (lod0 only): each leaves its trunk lobe, curls 25–40° sideways and dives under the terrain
++  for (let k = 0; k < shape.roots; k++) { p.next(); p.next(); }      // the old per-arm draws: the branches keep their seeds
++  rootAngles.forEach((a, k) => {
++    const len = (0.75 + rp.next() * 0.65) * s * g;
++    const curl = (rp.next() < 0.5 ? -1 : 1) * (0.46 + rp.next() * 0.24);
++    rootArm(tiers[0]!, bark, [Math.cos(a) * 0.2 * s * g, 0.3 * s, Math.sin(a) * 0.2 * s * g], a, len, (0.15 + (k % 2) * 0.02) * s * g, 0.42 * s, 6, curl);
++  });
+ 
+   // branches + clump centres
+   const clumps: [number, number, number, number][] = [];
+@@ -190,12 +267,17 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
+ 
+ // ---- rocks -------------------------------------------------------------------------------------------------
+ 
++/** lod0 rock resolution (M2-gym-dusk-3): 14 profile rows × 32 radial = 832 triangles (was 10 × 16 = 288, faceted). */
++export const ROCK_LOD0_ROWS = 14;
++export const ROCK_LOD0_SEGMENTS = 32;
++
+ export interface RockShape { readonly size: number; readonly squash: number; readonly elongate: number; readonly cuts: readonly [number, number] }
+ 
+ /**
+- * SPEC §10.5.4 `makeRock`: lathed 10-point profile (16 radial), 3–5 planar cuts with prng normals (vertices beyond a
+- * cut plane are projected onto it), fBm displacement ±0.06 r; unwelded (flat facets). lod1 = 8 radial, lod2 = 6
+- * radial without cuts. Bottom sunk 18 % below y = 0.
++ * SPEC §10.5.4 `makeRock`: lathed 10-point profile, 3–5 planar cuts with prng normals (vertices beyond a cut plane
++ * are projected onto it), fBm displacement ±0.06 r; unwelded (flat facets). lod0 is the same arc at 14 points × 32
++ * radial (832 triangles, M2-gym-dusk-3; was 16 radial, 288), lod1 = 8 radial, lod2 = 6 radial without cuts. Bottom
++ * sunk 18 % below y = 0.
+  */
+ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = { size: 1, squash: 0.62, elongate: 1.25, cuts: [3, 5] }): PropGeo {
+   const p = createPrng(seed);
+@@ -203,13 +285,19 @@ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = {
+   const squash = shape.squash * (0.85 + p.next() * 0.3);
+   const elong = 1 + (shape.elongate - 1) * p.next();
+   const rot = p.next() * TAU;
+-  const prof: [number, number][] = [];
+-  for (let j = 0; j < 10; j++) {
+-    const t = j / 9;
+-    const a = -0.28 * Math.PI + t * 0.78 * Math.PI;      // from below the equator over the top
+-    prof.push([Math.max(0.02, Math.cos(a)) * R, Math.sin(a) * R * squash + R * squash * 0.1]);
+-  }
+-  prof[9] = [0.001, prof[9]![1]];
++  // the 10-point profile (lod1 / lod2) and a 14-point one over the same arc for lod0 (M2-gym-dusk-3: ≥ 800 triangles)
++  const profileOf = (rows: number): [number, number][] => {
++    const out: [number, number][] = [];
++    for (let j = 0; j < rows; j++) {
++      const t = j / (rows - 1);
++      const a = -0.28 * Math.PI + t * 0.78 * Math.PI;      // from below the equator over the top
++      out.push([Math.max(0.02, Math.cos(a)) * R, Math.sin(a) * R * squash + R * squash * 0.1]);
++    }
++    out[rows - 1] = [0.001, out[rows - 1]![1]];
++    return out;
++  };
++  const prof10 = profileOf(10);
++  const prof14 = profileOf(ROCK_LOD0_ROWS);
+   const nc = shape.cuts[0] + Math.floor(p.next() * (shape.cuts[1] - shape.cuts[0] + 1));
+   const cuts: [number, number, number, number][] = [];
+   for (let k = 0; k < nc; k++) {
+@@ -218,7 +306,7 @@ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = {
+     cuts.push([nx, ny, nz, R * (0.5 + p.next() * 0.3)]);
+   }
+   const salt = seed & 0xffff;
+-  const tier = (seg: number, doCuts: boolean): Parts => {
++  const tier = (seg: number, doCuts: boolean, prof: readonly (readonly [number, number])[]): Parts => {
+     const rows = prof.length; const cols = seg + 1;
+     const pos = new Float32Array(rows * cols * 3);
+     for (let j = 0; j < rows; j++) {
+@@ -259,7 +347,7 @@ export function buildRock(surface: SurfaceId, seed: number, shape: RockShape = {
+     g.dispose(); flat.dispose();
+     return parts;
+   };
+-  return propGeo(tier(16, true), tier(8, true), tier(6, false), null, [surface]);
++  return propGeo(tier(ROCK_LOD0_SEGMENTS, true, prof14), tier(8, true, prof10), tier(6, false, prof10), null, [surface]);
+ }
+ 
+ // ---- small flora -------------------------------------------------------------------------------------------
+@@ -425,21 +513,44 @@ export function buildGroundTuft(surface: SurfaceId, seed: number, shape: GrassSh
+   return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [surface]);
+ }
+ 
+-/** A leafy bush: cards on a squashed half-sphere (lod0 16 / lod1 8 / lod2 3). */
++/** Bush cards per tier: inner volume cards + the outer leaf-card shell (each card two-sided = 4 triangles). */
++export const BUSH_CARDS = { inner: [24, 12, 4], shell: [80, 28, 8] } as const;
++
++/**
++ * A leafy bush (M2-gym-dusk-3: 16 cards / 64 triangles read as a low blob): large inner cards on a squashed
++ * half-sphere give the volume, and a shell of smaller cards on a golden spiral over the dome, laid nearly tangent to
++ * it and facing out, gives the leafy edge and silhouette. lod0 104 cards (416 triangles), lod1 40, lod2 12.
++ */
+ export function buildBush(leaf: SurfaceId, seed: number, size = 1): PropGeo {
+   const p = createPrng(seed);
+   const R = size * (0.75 + p.next() * 0.45);
+   const tiers = [new Parts(), new Parts(), new Parts()];
+-  const counts = [16, 8, 3];
+   for (let t = 0; t < 3; t++) {
+     const cp = createPrng(seed ^ (t * 104729 + 17));
+-    for (let k = 0; k < counts[t]!; k++) {
++    const grow = t === 0 ? 1 : t === 1 ? 1.35 : 1.9;
++    for (let k = 0; k < BUSH_CARDS.inner[t]!; k++) {
+       const a = cp.next() * TAU; const e = cp.next() * 1.2;
+       const dx = Math.cos(a) * Math.cos(e); const dz = Math.sin(a) * Math.cos(e); const dy = Math.sin(e);
+-      const d = R * (0.35 + 0.5 * cp.next());
+-      const sz = (1.0 + cp.next() * 0.5) * R * (t === 0 ? 1 : t === 1 ? 1.35 : 1.9);
++      const d = R * (0.25 + 0.4 * cp.next());
++      const sz = (0.9 + cp.next() * 0.4) * R * grow;
+       card(tiers[t]!, leaf, dx * d, R * 0.45 + dy * d * 0.7 - sz * 0.5, dz * d, sz, sz, Math.atan2(dx, dz), -(0.3 + dy * 0.6), [0, R * 0.2, 0], 0.72, [0, 0, 1, 1], true);
+     }
++    // the shell: golden-spiral points over the dome (elevation 0 … 75°), each card's foot on the surface, tipped out
++    const n = BUSH_CARDS.shell[t]!;
++    const rot = cp.next() * TAU;
++    const shellGrow = t === 0 ? 1 : t === 1 ? 1.5 : 2.3;
++    for (let k = 0; k < n; k++) {
++      const f = (k + 0.5) / n;
++      const e = Math.asin(f * 0.96);                              // even area over the dome
++      const a = rot + k * 2.399963 + (cp.next() - 0.5) * 0.3;
++      const ce = Math.cos(e); const se = Math.sin(e);
++      const rr = R * (0.92 + cp.next() * 0.16);
++      const x = Math.cos(a) * ce * rr; const z = Math.sin(a) * ce * rr; const y = R * 0.12 + se * rr * 0.72;
++      const sz = (0.42 + cp.next() * 0.22) * R * shellGrow;
++      // tangent to the dome, leaning out: tilt 0 = upright card facing out, more = facing up
++      const tilt = -(0.15 + e * 0.95) - cp.next() * 0.2;
++      card(tiers[t]!, leaf, x, y - sz * 0.35, z, sz, sz, Math.atan2(Math.cos(a), Math.sin(a)) + (cp.next() - 0.5) * 0.5, tilt, [0, R * 0.15, 0], 0.75, [0, 0, 1, 1], true);
++    }
+   }
+   return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [leaf]);
+ }
+diff --git a/packages/render/src/zone/generators/props.ts b/packages/render/src/zone/generators/props.ts
+index 106b0b68..c9aadf4a 100644
+--- a/packages/render/src/zone/generators/props.ts
++++ b/packages/render/src/zone/generators/props.ts
+@@ -5,11 +5,11 @@
+  * crate, barrel, cart, stall, signpost, garden plot, and the pond bank ring. Every housing is built so its glowing
+  * part is centred on `HOUSING_LOCAL[generator]` — the light position the planner wrote into the spec.
+  */
+-import { Matrix4, Shape, Vector3 } from 'three/webgpu';
++import { BufferAttribute, BufferGeometry, Matrix4, Shape, Vector3 } from 'three/webgpu';
+ import type { SurfaceId } from '../../materials/surfaces.js';
+ import { HOUSING_LOCAL } from '../layout.js';
+ import { Parts, beam, box, card, extrude, lathe, propGeo, trs, type V3 } from '../geo.js';
+-import { createPrng } from '../prng.js';
++import { createPrng, type Prng } from '../prng.js';
+ import type { PropGeo } from '../types.js';
+ import { buildRock } from './nature.js';
+ 
+@@ -37,6 +37,124 @@ function tiered(build: (p: Parts, tier: number) => void, order?: readonly Surfac
+   return propGeo(t[0]!, t[1]!, t[2]!, null, order);
+ }
+ 
++// ---- timber helpers (M2-sprite-edge-3, M2-battle-2, M2-spawn-noon-5) ---------------------------------------------
++
++/** Adds raw non-indexed triangles (positions, uvs; flat normals computed) to `parts`, transformed by `m`. */
++function addSoup(parts: Parts, surface: SurfaceId, pos: readonly number[], uv: readonly number[], m?: Matrix4): void {
++  const g = new BufferGeometry();
++  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
++  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
++  g.computeVertexNormals();
++  parts.add(surface, g, m);
++  g.dispose();
++}
++
++/**
++ * End-grain UVs for a cut timber face (M2-battle-2): the timber texture's grain runs along u, so a face whose v grows
++ * with the distance from the pith (and whose u is a plain planar coordinate) shows the grain lines as growth rings.
++ * `rho` is the distance from the pith (m); `END_GRAIN_V0` keeps the rings clear of the texture's plank joints.
++ */
++const END_GRAIN_V0 = 0.3;
++const END_GRAIN_RING = 3;
++function endGrainUv(x: number, rho: number): [number, number] { return [x * 0.5 + 0.37, END_GRAIN_V0 + rho * END_GRAIN_RING]; }
++
++/**
++ * A timber post (local +y from 0 to `h`): an `seg`-gon (flats on the axes) with the grain along its length, a 1–2 cm
++ * chamfer round the top and a cut top face with end-grain UVs (rings). Replaces the square box posts.
++ */
++export function timberPost(parts: Parts, surface: SurfaceId, m: Matrix4, r: number, h: number, seg = 8, bevel = 0.014): void {
++  const pos: number[] = []; const uv: number[] = [];
++  const ph = Math.PI / seg;
++  const ring = (rr: number, y: number, k: number): [number, number, number] => { const a = ph + (k / seg) * TAU; return [Math.cos(a) * rr, y, Math.sin(a) * rr]; };
++  const side = (r0: number, y0: number, r1: number, y1: number, u0: number, u1: number): void => {
++    for (let k = 0; k < seg; k++) {
++      const a0 = ring(r0, y0, k); const b0 = ring(r0, y0, k + 1); const a1 = ring(r1, y1, k); const b1 = ring(r1, y1, k + 1);
++      const v0 = k * (TAU * r / seg); const v1 = v0 + TAU * r / seg;
++      // grain along the post: u = height
++      pos.push(...a0, ...a1, ...b0, ...b0, ...a1, ...b1);
++      uv.push(u0, v0, u1, v0, u0, v1, u0, v1, u1, v0, u1, v1);
++    }
++  };
++  const b = Math.min(bevel, r * 0.4, h * 0.2);
++  side(r, 0, r, h - b, 0, h - b);
++  side(r, h - b, r - b, h, h - b, h);
++  const rt = r - b;
++  for (let k = 0; k < seg; k++) {
++    const a = ring(rt, h, k); const c = ring(rt, h, k + 1);
++    pos.push(0, h, 0, ...c, ...a);
++    uv.push(...endGrainUv(0, 0), ...endGrainUv(c[0], rt), ...endGrainUv(a[0], rt));
++  }
++  addSoup(parts, surface, pos, uv, m);
++}
++
++/** One split rail: an irregular pentagon section (local y up, z out), its roll, sag and the jitter of its ends. */
++export interface RailSpec {
++  readonly a: V3;
++  readonly b: V3;
++  /** Pentagon corners in the section plane (y, z), m. */
++  readonly section: readonly (readonly [number, number])[];
++  /** Roll about the rail axis (rad). */
++  readonly roll: number;
++  /** Mid-span sag (m, 1–2 cm). */
++  readonly sag: number;
++}
++
++/** A split rail's section: five corners at uneven angles and radii round an ellipse of `w` (tall) × `t` (thick). */
++export function railSection(p: Prng, w: number, t: number): [number, number][] {
++  const out: [number, number][] = [];
++  const a0 = p.next() * TAU;
++  for (let k = 0; k < 5; k++) {
++    const a = a0 + ((k + (p.next() - 0.5) * 0.45) / 5) * TAU;
++    const rr = 0.78 + p.next() * 0.34;
++    out.push([Math.cos(a) * (w / 2) * rr, Math.sin(a) * (t / 2) * rr]);
++  }
++  return out;
++}
++
++export function railSpec(p: Prng, a: V3, b: V3, w: number, t: number): RailSpec {
++  return { a, b, section: railSection(p, w, t), roll: (p.next() - 0.5) * 0.5, sag: 0.01 + p.next() * 0.01 };
++}
++
++/** Sweeps a `RailSpec` in `segs` straight pieces along its sagging axis; grain along u; cut ends with end-grain UVs. */
++export function splitRail(parts: Parts, surface: SurfaceId, r: RailSpec, segs: number): void {
++  const A = new Vector3(r.a[0], r.a[1], r.a[2]); const B = new Vector3(r.b[0], r.b[1], r.b[2]);
++  const L = A.distanceTo(B);
++  if (L < 1e-3) return;
++  const X = B.clone().sub(A).divideScalar(L);
++  const Z = new Vector3(0, 1, 0).cross(X); if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1);
++  Z.normalize();
++  const Y = new Vector3().crossVectors(Z, X).normalize();
++  const m = new Matrix4().makeBasis(X, Y, Z).setPosition(A);
++  const cr = Math.cos(r.roll); const sr = Math.sin(r.roll);
++  const sec = r.section.map(([y, z]) => [y * cr - z * sr, y * sr + z * cr] as const);
++  const n = sec.length;
++  const per: number[] = [0];
++  for (let k = 0; k < n; k++) { const q = sec[k]!; const w = sec[(k + 1) % n]!; per.push(per[k]! + Math.hypot(w[0] - q[0], w[1] - q[1])); }
++  const at = (i: number): [number, number] => { const t = i / segs; return [t * L, -r.sag * 4 * t * (1 - t)]; };
++  const pos: number[] = []; const uv: number[] = [];
++  for (let i = 0; i < segs; i++) {
++    const [x0, d0] = at(i); const [x1, d1] = at(i + 1);
++    for (let k = 0; k < n; k++) {
++      const q = sec[k]!; const w = sec[(k + 1) % n]!;
++      const p00 = [x0, q[0] + d0, q[1]]; const p01 = [x0, w[0] + d0, w[1]];
++      const p10 = [x1, q[0] + d1, q[1]]; const p11 = [x1, w[0] + d1, w[1]];
++      pos.push(...p00, ...p01, ...p10, ...p10, ...p01, ...p11);
++      const v0 = per[k]!; const v1 = per[k + 1]!;
++      uv.push(x0, v0, x0, v1, x1, v0, x1, v0, x0, v1, x1, v1);
++    }
++  }
++  // cut ends (fans over the pentagon), end-grain UVs
++  for (const [end, x] of [[0, 0], [1, L]] as const) {
++    const d = end === 0 ? 0 : at(segs)[1];
++    for (let k = 1; k + 1 < n; k++) {
++      const q0 = sec[0]!; const q1 = sec[k]!; const q2 = sec[k + 1]!;
++      const tri = end === 0 ? [q0, q2, q1] : [q0, q1, q2];
++      for (const q of tri) { pos.push(x, q[0] + d, q[1]); uv.push(...endGrainUv(q[1], Math.hypot(q[0], q[1]))); }
++    }
++  }
++  addSoup(parts, surface, pos, uv, m);
++}
++
+ /** SPEC §10.5.4 `makeLantern`: post 8-radial lathe to 2.4 m, bracket scrolls, hexagonal chamfered cage (0.28 m) with an inner `glass_warm` pane. */
+ export function buildLantern(st: PropStyle, seed: number): PropGeo & { readonly housingLocal: readonly [number, number, number] } {
+   const p = createPrng(seed);
+@@ -126,9 +244,38 @@ export function buildCandle(st: PropStyle, _seed: number): PropGeo {
+   }, [st.metal, st.candle]);
+ }
+ 
+-/** SPEC §10.5.4 `makeFence`: posts every 1.8 m along `path`, two chamfered rails; merged. */
++/**
++ * The rails of a `buildFence` run (M2-sprite-edge-3): one split rail per post span and height (0.42 m, 0.86 m), each
++ * with its own irregular pentagon section, roll and 1–2 cm sag, from a stream of its own (so every tier draws the
++ * same rails). Exported for the rail test.
++ */
++export function fenceRails(path: readonly (readonly [number, number])[], seed: number): RailSpec[] {
++  const p = createPrng((seed ^ 0x5a11) >>> 0);
++  const out: RailSpec[] = [];
++  for (let s = 0; s + 1 < path.length; s++) {
++    const a = path[s]!; const b = path[s + 1]!;
++    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
++    const n = Math.max(1, Math.round(len / 1.8));
++    for (let k = 0; k < n; k++) {
++      const t0 = k / n; const t1 = (k + 1) / n;
++      const x0 = a[0] + (b[0] - a[0]) * t0; const z0 = a[1] + (b[1] - a[1]) * t0;
++      const x1 = a[0] + (b[0] - a[0]) * t1; const z1 = a[1] + (b[1] - a[1]) * t1;
++      for (const y of [0.42, 0.86]) {
++        const dy0 = (p.next() - 0.5) * 0.04; const dy1 = (p.next() - 0.5) * 0.04;
++        out.push(railSpec(p, [x0, y + dy0, z0], [x1, y + dy1, z1], 0.115, 0.07));
++      }
++    }
++  }
++  return out;
++}
++
++/**
++ * SPEC §10.5.4 `makeFence`: posts every 1.8 m along `path` (octagonal timber posts with end-grain tops), split rails
++ * between them (irregular pentagon sections, 1–2 cm sag, per-rail roll; M2-sprite-edge-3); merged.
++ */
+ export function buildFence(st: PropStyle, path: readonly (readonly [number, number])[], seed: number): PropGeo {
+   const p = createPrng(seed);
++  const rails = fenceRails(path, seed);
+   return tiered((parts, tier) => {
+     for (let s = 0; s + 1 < path.length; s++) {
+       const a = path[s]!; const b = path[s + 1]!;
+@@ -139,14 +286,11 @@ export function buildFence(st: PropStyle, path: readonly (readonly [number, numb
+         const t = k / n;
+         const x = a[0] + (b[0] - a[0]) * t; const z = a[1] + (b[1] - a[1]) * t;
+         const h = 1.05 + (p.next() - 0.5) * 0.08;
+-        box(parts, st.wood, x, -0.25, z, 0.13, h + 0.25, 0.13, Math.atan2(b[0] - a[0], b[1] - a[1]) + (p.next() - 0.5) * 0.12, 0.025);
+-        if (tier === 0) lathe(parts, st.wood, [[0.075, h], [0.05, h + 0.06], [0.001, h + 0.08]], { segments: 4, smooth: false, phase: Math.PI / 4 }, trs(x, 0, z, Math.atan2(b[0] - a[0], b[1] - a[1])));
+-      }
+-      if (tier < 2) {
+-        const face: V3 = [-(b[1] - a[1]) / len, 0, (b[0] - a[0]) / len];
+-        for (const y of [0.42, 0.86]) beam(parts, st.wood, [a[0], y, a[1]], [b[0], y + (p.next() - 0.5) * 0.04, b[1]], 0.11, 0.06, 0.02, face);
++        const yaw = Math.atan2(b[0] - a[0], b[1] - a[1]) + (p.next() - 0.5) * 0.12;
++        timberPost(parts, st.wood, trs(x, -0.25, z, yaw), 0.064, h + 0.25, tier === 0 ? 8 : tier === 1 ? 6 : 4, tier === 2 ? 0.005 : 0.016);
+       }
+     }
++    if (tier < 2) for (const r of rails) splitRail(parts, st.wood, r, tier === 0 ? 3 : 1);
+   }, [st.wood]);
+ }
+ 
+@@ -168,7 +312,7 @@ export function buildBridge(st: PropStyle, a: readonly [number, number], b: read
+     for (const s of [-1, 1]) {
+       for (let k = 0; k <= 3; k++) {
+         const t = k / 3;
+-        box(parts, st.wood, s * (W / 2 - 0.05), -0.4, t * len, 0.14, y(t) + 1.35, 0.14, 0, 0.025, m);
++        timberPost(parts, st.wood, m.clone().multiply(trs(s * (W / 2 - 0.05), -0.4, t * len)), 0.07, y(t) + 1.35, tier === 0 ? 8 : 6);
+       }
+       if (tier < 2) for (const hy of [0.55, 1.0]) {
+         for (let k = 0; k < 6; k++) {
+@@ -290,16 +434,32 @@ export function buildCampfire(st: PropStyle, seed: number): PropGeo {
+   }, [st.stone, st.glow, st.wood]);
+ }
+ 
++/**
++ * A plank crate (M2-spawn-noon-5: the plain chamfered cube read as a cube at 26 m): a recessed body, three proud side
++ * planks per face with 1.2 cm seams, a lid of three boards with a 2.5 cm lip all round, and (lod0) corner battens and
++ * a diagonal brace per face. lod1 keeps the lid lip and the side seams as plank bands; lod2 body + lid.
++ */
+ export function buildCrate(st: PropStyle, seed: number): PropGeo {
+   const p = createPrng(seed);
+   const s = 0.7 + p.next() * 0.25;
++  const lidH = 0.055; const lip = 0.025; const gap = 0.012;
++  const bodyH = s - lidH;
+   return tiered((parts, tier) => {
+-    box(parts, st.wood, 0, 0, 0, s, s, s, 0, 0.03);
++    box(parts, st.wood, 0, 0, 0, s - 0.02, bodyH, s - 0.02, 0, 0.012);
++    // lid with a lip: one slab (lod1 / lod2) or three boards with seams (lod0)
+     if (tier === 0) {
+-      for (const [dx, dz, yaw] of [[0, s / 2, 0], [0, -s / 2, 0], [s / 2, 0, Math.PI / 2], [-s / 2, 0, Math.PI / 2]] as const) {
+-        const m = trs(dx, 0, dz, yaw);
+-        for (const y of [0.04, s - 0.12]) box(parts, st.wood, 0, y, 0, s + 0.02, 0.08, 0.04, 0, 0.012, m);
+-        beam(parts, st.wood, [-s / 2 + 0.06, 0.1, 0.01], [s / 2 - 0.06, s - 0.12, 0.01], 0.08, 0.035, 0.01, [0, 0, 1], m);
++      const bw = (s + 2 * lip - 2 * gap) / 3;
++      for (let k = 0; k < 3; k++) box(parts, st.wood, -s / 2 - lip + bw / 2 + k * (bw + gap), bodyH, 0, bw, lidH, s + 2 * lip, 0, 0.01, undefined, { swapUV: true });
++    } else box(parts, st.wood, 0, bodyH, 0, s + 2 * lip, lidH, s + 2 * lip, 0, 0.012);
++    if (tier === 2) return;
++    // three planks proud of the body on each face, seams between them
++    const ph = (bodyH - 0.02 - 2 * gap) / 3;
++    for (const [dx, dz, yaw] of [[0, s / 2, 0], [0, -s / 2, 0], [s / 2, 0, Math.PI / 2], [-s / 2, 0, Math.PI / 2]] as const) {
++      const m = trs(dx, 0, dz, yaw);
++      for (let k = 0; k < 3; k++) box(parts, st.wood, 0, 0.01 + k * (ph + gap), 0, s - 0.01, ph, 0.024, 0, 0.006, m, { swapUV: true });
++      if (tier === 0) {
++        for (const y of [0.03, bodyH - 0.11]) box(parts, st.wood, 0, y, 0, s + 0.03, 0.08, 0.05, 0, 0.012, m, { swapUV: true });
++        beam(parts, st.wood, [-s / 2 + 0.06, 0.1, 0.02], [s / 2 - 0.06, bodyH - 0.12, 0.02], 0.08, 0.035, 0.01, [0, 0, 1], m);
+       }
+     }
+   }, [st.wood]);
+diff --git a/packages/render/src/lighting/lanternShadow.ts b/packages/render/src/lighting/lanternShadow.ts
+new file mode 100644
+index 00000000..0e99c911
+--- /dev/null
++++ b/packages/render/src/lighting/lanternShadow.ts
+@@ -0,0 +1,305 @@
++/**
++ * Lantern shadows (audit M2-lamps-night-6, 2026-12-10; restores §10.3.2's lantern shadow casters after the 2026-10-25
++ * performance pass removed every punctual shadow map, render IMPLEMENTATION-NOTES "Lantern shadows").
++ *
++ * The `LANTERN_SHADOWS.slots` lit lamp / lantern / beacon spots nearest the focus cast a shadow map, re-chosen as the
++ * player moves. They stay LOCAL lights (`castShadow` false, the layout's loop, `layout.ts`): a slot is uniform data,
++ * so no light gets its own light node, no zone changes a program, and the lit shaders grow by ONE shadow block inside
++ * the loop instead of ~88 lines per shadowed spot (what the 2026-10-25 pass removed).
++ *
++ * The maps are layers of one depth-array texture (`live`, `slots` layers of `mapSize`²), sampled by the loop with a
++ * 4-tap hardware PCF. A static-caster cache keeps them cheap:
++ * - `cache`: the same array, every caster except the moving ones (`LAYERS.dynamicShadow`), each `THREE.LOD` held on
++ *   the level the scene camera picked (as the sun's static map, `sunShadow.ts`). A layer re-renders only when its slot
++ *   takes a new light, on `refresh()` (zone, compile ungate), or when it is `maxAgeFrames` old (one layer a frame);
++ * - per frame, while a slot is taken: `cache` is copied into `live` (one copy of every layer, a few MB) and the moving
++ *   casters (player, NPCs, followers, billboards) are drawn over it, per slot, with depth kept.
++ * By day the lamps are dark (§10.3.5 multiplier 0): no slot is taken and nothing renders.
++ */
++import {
++  Box3, DepthTexture, LessEqualCompare, LinearFilter, Object3D, PerspectiveCamera, RedFormat, RenderTarget, RendererUtils, ShadowBaseNode,
++  UnsignedShortType, Vector3,
++} from 'three/webgpu';
++import type { Camera, Light, Matrix4, Renderer, Scene, SpotLight } from 'three/webgpu';
++import { LAYERS } from '../descriptors.js';
++
++export const LANTERN_SHADOWS = Object.freeze({
++  /** shadow-casting lanterns at once (the slots of the depth array) */
++  slots: 4,
++  /** edge of one slot's map (texels); a 3 m lamp's pool is ~7 m across: ~1.4 cm a texel */
++  mapSize: 512,
++  /** light kinds that may take a slot (spot lights pointing down) */
++  kinds: Object.freeze(['lamp', 'lantern', 'beacon']) as readonly string[],
++  /** a lamp farther than this from the focus (horizontal m) never takes a slot */
++  maxDistanceM: 30,
++  /** a lamp holding a slot keeps it until another is this much nearer (m): no swapping at equal distances */
++  hysteresisM: 1.5,
++  /**
++   * the near plane (m): the lamp's own housing (within 0.6 m of the light, Pillar 4) and the post's top plate are
++   * nearer than this and never shadow their own pool
++   */
++  nearM: 0.5,
++  /** extra cone (radians) on the spot's full angle, so the penumbra edge is inside the map */
++  coneMarginRad: 0.06,
++  /** a cached layer re-renders at least this often (frames), one layer a frame */
++  maxAgeFrames: 120,
++  /** the receiver is moved this far toward the light (m) and along its normal (m) before the compare */
++  biasM: 0.05,
++  normalBiasM: 0.04,
++  /** PCF tap offset (texels) of the 4 hardware-filtered taps */
++  pcfTexels: 0.75,
++});
++
++/** A candidate lamp: anything with a world position (the rig's spot lights; plain points in tests). */
++export interface LanternCandidate { readonly x: number; readonly z: number }
++
++const _best: number[] = [];
++const _score: number[] = [];
++
++/**
++ * Chooses the lamps that hold the slots: the `slots.length` nearest `cands` to (fx, fz) within `maxDistanceM`, a lamp
++ * that already holds a slot scored `hysteresisM` nearer. A chosen lamp keeps its slot; the others fill the freed ones in
++ * order of distance. Only the first `count` candidates are read. Writes `slots` (an index into `cands` per slot, -1 = free) and returns the bit mask of the slots
++ * that took a new lamp. Pure apart from `slots`; no allocation.
++ */
++export function chooseLanterns(
++  cands: readonly LanternCandidate[], fx: number, fz: number, slots: number[],
++  o: { readonly maxDistanceM: number; readonly hysteresisM: number } = LANTERN_SHADOWS, count: number = cands.length,
++): number {
++  const n = slots.length;
++  _best.length = 0; _score.length = 0;
++  for (let i = 0; i < Math.min(count, cands.length); i++) {
++    const c = cands[i]!;
++    const d = Math.hypot(c.x - fx, c.z - fz);
++    if (!(d <= o.maxDistanceM)) continue;
++    const s = slots.includes(i) ? d - o.hysteresisM : d;
++    // insertion into the n best (ascending score; ties keep the earlier candidate)
++    let k = _best.length;
++    while (k > 0 && _score[k - 1]! > s) k--;
++    if (k >= n) continue;
++    _best.splice(k, 0, i); _score.splice(k, 0, s);
++    if (_best.length > n) { _best.pop(); _score.pop(); }
++  }
++  let fresh = 0;
++  for (let s = 0; s < n; s++) if (slots[s]! >= 0 && !_best.includes(slots[s]!)) slots[s] = -1;
++  for (const i of _best) {
++    if (slots.includes(i)) continue;
++    const free = slots.indexOf(-1);
++    if (free < 0) break;
++    slots[free] = i;
++    fresh |= 1 << free;
++  }
++  return fresh;
++}
++
++type RenderObjectFunction = (object: Object3D, ...rest: unknown[]) => void;
++interface LodLike extends Object3D { readonly isLOD?: boolean; autoUpdate: boolean }
++interface ShadowHelper { getShadowMaterial(): unknown; getShadowRenderObjectFunction(renderer: Renderer, shadow: { camera: Camera }): RenderObjectFunction }
++
++const DYNAMIC_MASK = 1 << LAYERS.dynamicShadow;
++const _p = new Vector3();
++const _t = new Vector3();
++
++function layeredTarget(name: string): RenderTarget {
++  const { mapSize: S, slots } = LANTERN_SHADOWS;
++  const rt = new RenderTarget(S, S, { format: RedFormat, depth: slots, useArrayDepthTexture: true, depthBuffer: true });
++  rt.texture.name = 'ShadowMap';   // the renderer's pass classification: these renders are the `shadows` row (§50.2.1)
++  const d = new DepthTexture(S, S, UnsignedShortType, undefined, undefined, undefined, LinearFilter, LinearFilter, undefined, undefined, slots);
++  d.compareFunction = LessEqualCompare;
++  d.name = `ewa:${name}`;
++  rt.depthTexture = d;
++  return rt;
++}
++
++/** The slots, their cameras and the two depth arrays. One per renderer (`createLightingLayout`). */
++export class LanternShadows {
++  /** sampled by the lit shaders: the cache plus the moving casters of this frame */
++  readonly live: RenderTarget;
++  /** the static casters of each slot */
++  readonly cache: RenderTarget;
++  readonly cameras: readonly PerspectiveCamera[];
++  /** the light holding each slot (null = free) */
++  readonly lights: (SpotLight | null)[];
++  /** layer renders so far (diagnostics, tests): static layers, moving-caster passes */
++  staticRenders = 0;
++  liveRenders = 0;
++
++  private readonly slotIdx: number[];
++  private readonly age: number[];
++  private readonly stale: boolean[];
++  private readonly slotOfLight = new Map<Light, number>();
++  private readonly cands: SpotLight[] = [];
++  private readonly candPos: { x: number; z: number }[] = [];
++  private readonly shadowLike: { camera: Camera };
++  private readonly helper: ShadowHelper;
++  private readonly helperLight = new Object3D();
++  private readonly copyBox: Box3;
++  private state: unknown = undefined;
++  private inner: RenderObjectFunction | null = null;
++  private readonly held: LodLike[] = [];
++  private readonly skipDynamic = (object: Object3D, ...rest: unknown[]): void => {
++    if ((object.layers.mask & DYNAMIC_MASK) === 0) this.inner!(object, ...rest);
++  };
++  private disposed = false;
++
++  constructor() {
++    const { slots, mapSize } = LANTERN_SHADOWS;
++    this.live = layeredTarget('lantern-shadows');
++    this.cache = layeredTarget('lantern-shadow-cache');
++    this.cameras = Array.from({ length: slots }, (_, k) => { const c = new PerspectiveCamera(90, 1, LANTERN_SHADOWS.nearM, 12); c.name = `ewa:lantern-shadow:${k}`; return c; });
++    this.lights = new Array<SpotLight | null>(slots).fill(null);
++    this.slotIdx = new Array<number>(slots).fill(-1);
++    this.age = new Array<number>(slots).fill(0);
++    this.stale = new Array<boolean>(slots).fill(true);
++    this.shadowLike = { camera: this.cameras[0]! };
++    this.helperLight.name = 'ewa:lantern-shadow-helper';
++    this.helper = new ShadowBaseNode(this.helperLight as unknown as Light) as unknown as ShadowHelper;
++    this.copyBox = new Box3(new Vector3(0, 0, 0), new Vector3(mapSize, mapSize, slots));
++  }
++
++  get depthTexture(): DepthTexture { return this.live.depthTexture as DepthTexture; }
++
++  /** The slot `l` holds this frame, -1 for none (read by the layout's loop per render call). */
++  slotOf(l: Light): number { return this.slotOfLight.get(l) ?? -1; }
++
++  /** Slots holding a lamp now. */
++  get active(): number { let n = 0; for (const l of this.lights) if (l !== null) n++; return n; }
++
++  /** Every cached layer re-renders on the next update (zone loaded, units ungated). */
++  refresh(): void { this.stale.fill(true); }
++
++  /** `out` = the slot's view-projection times `viewToWorld` (view space → the slot's clip space). */
++  slotMatrix(slot: number, viewToWorld: Matrix4, out: Matrix4): Matrix4 {
++    const c = this.cameras[slot]!;
++    return out.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).multiply(viewToWorld);
++  }
++
++  /**
++   * Per frame, before the scene pass: re-chooses the slots among `spots` (lit ones of `LANTERN_SHADOWS.kinds`) around
++   * `focus`, re-renders the cached layers that are due and draws the moving casters into `live`. Nothing renders when
++   * no lamp is lit near the focus or `renderer.shadowMap.enabled` is false (the budget's `shadows` switch).
++   */
++  update(renderer: Renderer, scene: Scene, sceneCamera: Camera, spots: readonly { readonly light: SpotLight; readonly kind: string }[], focus: Vector3): void {
++    if (this.disposed) return;
++    const enabled = (renderer as unknown as { shadowMap: { enabled: boolean } }).shadowMap.enabled;
++    const cands = this.cands; const pos = this.candPos;
++    cands.length = 0;
++    if (enabled) {
++      for (const s of spots) {
++        const l = s.light;
++        if (!LANTERN_SHADOWS.kinds.includes(s.kind) || !(l.intensity > 0) || l.color.r + l.color.g + l.color.b <= 0 || !l.visible) continue;
++        l.getWorldPosition(_p);
++        const k = cands.length;
++        cands.push(l);
++        if (pos.length <= k) pos.push({ x: 0, z: 0 });
++        pos[k]!.x = _p.x; pos[k]!.z = _p.z;
++      }
++    }
++    // map last frame's lights onto this frame's candidate indices, so a lamp keeps its slot
++    for (let s = 0; s < this.slotIdx.length; s++) this.slotIdx[s] = this.lights[s] === null ? -1 : cands.indexOf(this.lights[s]!);
++    const fresh = chooseLanterns(pos, focus.x, focus.z, this.slotIdx, LANTERN_SHADOWS, cands.length);
++    this.slotOfLight.clear();
++    let any = false;
++    for (let s = 0; s < this.slotIdx.length; s++) {
++      const i = this.slotIdx[s]!;
++      const l = i < 0 ? null : cands[i]!;
++      this.lights[s] = l;
++      if (l === null) continue;
++      any = true;
++      this.slotOfLight.set(l, s);
++      if ((fresh & (1 << s)) !== 0) { this.stale[s] = true; this.place(s, l, sceneCamera); }
++    }
++    if (!any) return;
++    // the cached layers: every stale one now, else the oldest one past its age
++    let oldest = -1;
++    for (let s = 0; s < this.lights.length; s++) {
++      if (this.lights[s] === null) continue;
++      this.age[s]!++;
++      if (!this.stale[s] && this.age[s]! >= LANTERN_SHADOWS.maxAgeFrames && (oldest < 0 || this.age[s]! > this.age[oldest]!)) oldest = s;
++    }
++    if (oldest >= 0) this.stale[oldest] = true;
++    const r = renderer as unknown as {
++      getRenderObjectFunction(): RenderObjectFunction | null; setRenderObjectFunction(f: RenderObjectFunction | null): void;
++      setRenderTarget(rt: RenderTarget | null, layer?: number): void; setClearColor(c: number, a: number): void; autoClear: boolean;
++      render(scene: Scene, camera: Camera): void; copyTextureToTexture(a: unknown, b: unknown, box?: Box3 | null): void;
++    };
++    this.state = RendererUtils.resetRendererAndSceneState(renderer as never, scene as never, this.state as never);
++    const prevOverride = scene.overrideMaterial;
++    scene.overrideMaterial = this.helper.getShadowMaterial() as Scene['overrideMaterial'];
++    const shadowFn = this.helper.getShadowRenderObjectFunction(renderer, this.shadowLike);
++    r.setClearColor(0x000000, 0);
++    try {
++      // static casters, LODs held on the scene camera's level
++      let lodsHeld = false;
++      for (let s = 0; s < this.lights.length; s++) {
++        if (this.lights[s] === null || !this.stale[s]) continue;
++        if (!lodsHeld) { scene.traverse(this.holdLod); lodsHeld = true; }
++        const cam = this.cameras[s]!;
++        cam.layers.mask = sceneCamera.layers.mask;
++        this.shadowLike.camera = cam;
++        this.inner = shadowFn;
++        r.setRenderObjectFunction(this.skipDynamic);
++        r.setRenderTarget(this.cache, s);
++        r.autoClear = true;
++        r.render(scene, cam);
++        this.stale[s] = false;
++        this.age[s] = 0;
++        this.staticRenders++;
++      }
++      if (lodsHeld) { for (const l of this.held) l.autoUpdate = true; this.held.length = 0; }
++      // this frame's maps: the cache, then the moving casters over it
++      r.copyTextureToTexture(this.cache.depthTexture, this.live.depthTexture, this.copyBox);
++      r.setRenderObjectFunction(shadowFn);
++      r.autoClear = false;
++      for (let s = 0; s < this.lights.length; s++) {
++        if (this.lights[s] === null) continue;
++        const cam = this.cameras[s]!;
++        cam.layers.set(LAYERS.dynamicShadow);
++        this.shadowLike.camera = cam;
++        r.setRenderTarget(this.live, s);
++        r.render(scene, cam);
++        this.liveRenders++;
++      }
++    } finally {
++      for (const l of this.held) l.autoUpdate = true;
++      this.held.length = 0;
++      this.inner = null;
++      scene.overrideMaterial = prevOverride;
++      RendererUtils.restoreRendererAndSceneState(renderer as never, scene as never, this.state as never);
++    }
++  }
++
++  private readonly holdLod = (o: Object3D): void => {
++    const l = o as LodLike;
++    if (l.isLOD === true && l.autoUpdate) { l.autoUpdate = false; this.held.push(l); }
++  };
++
++  /** Points slot `s`'s camera down the spot's axis, its frustum the spot's cone (plus a margin) out to its range. */
++  private place(s: number, l: SpotLight, sceneCamera: Camera): void {
++    const c = this.cameras[s]!;
++    c.coordinateSystem = sceneCamera.coordinateSystem;
++    l.updateWorldMatrix(true, false);
++    l.target.updateWorldMatrix(true, false);
++    l.getWorldPosition(_p);
++    l.target.getWorldPosition(_t);
++    c.position.copy(_p);
++    // a camera looking straight down needs an up that is not its axis
++    c.up.set(0, 1, 0);
++    if (Math.abs(_t.x - _p.x) + Math.abs(_t.z - _p.z) < 1e-4) c.up.set(0, 0, -1);
++    c.lookAt(_t);
++    c.fov = Math.min(170, ((2 * l.angle + LANTERN_SHADOWS.coneMarginRad) * 180) / Math.PI);
++    c.near = LANTERN_SHADOWS.nearM;
++    c.far = l.distance > 0 ? l.distance + 1 : 20;
++    c.updateProjectionMatrix();
++    c.updateMatrixWorld(true);
++  }
++
++  dispose(): void {
++    if (this.disposed) return;
++    this.disposed = true;
++    this.live.dispose();
++    this.cache.dispose();
++    this.lights.fill(null);
++    this.slotOfLight.clear();
++  }
++}
