@@ -70,6 +70,7 @@ import { checkInterior, interiorDefFor, trainersOf, warpsOf } from './interiors'
 import { beatDoneFlag, BEAT_DONE_PREFIX } from './story';
 import { interiorFootprintAt, interiorTrainers as interiorTrainersOf, interiorsFor } from './interiorIndex';
 import { TRAINER_PAIRS, TRAINER_PAIR_MAX_TEAM } from './data/trainerPairs';
+import { ambientProblems } from './ambientCheck';
 import { hideoutBounds, hideoutDoor, hideoutsFor } from './data/hideouts';
 import { OBSTACLE_INTERACT_M } from './obstacles';
 import { arrivalPointFor } from './arrival';
@@ -1076,6 +1077,9 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (team > TRAINER_PAIR_MAX_TEAM) err(`trainer pair ${p.id}: ${team} creatures between them, max ${TRAINER_PAIR_MAX_TEAM}`);
     }
   }
+
+  // ambient creatures (data/ambientCreatures.ts): dressing on walkable ground, clear of every authored point (ambientCheck)
+  for (const pr of ambientProblems(undefined, opts.skipHeightfields === true)) err(pr);
 
   // ── 14. the Dreamrift: each sampled day's plan is real data, and each of its floors passes inside the generator ──
   for (const dayKey of opts.dreamDays ?? DREAMRIFT_SAMPLE_DAYS) {

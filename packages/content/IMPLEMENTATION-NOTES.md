@@ -1142,6 +1142,20 @@ on an hp line and without a held item; the relic checks (one held item per form)
 (`mythical_morning`, `mythical_night`, `mythical_divided`): 34 achievements with the Dreamrift pair. All three are quest rewards, never wild,
 never story gates. Shiny: forms share their species' family palette, so nothing new.
 
+## Ambient creatures (2026-12-11, not in the SPEC's content part; client §20.4.10)
+
+- `data/ambientCreatures.ts` (`AMBIENT_CREATURES`, `ambientFor`): 75 creatures over the 9 towns and 8 routes, none in the
+  story zones. A layer beside `ZoneDef` like `statics.ts` / `trainerPairs.ts`, so the plan, sculpt and heightfield (and
+  their fixtures) never see it. Fields: zone, species, world x / z, optional `facing`, `interior` (hall id), `near` (the
+  NPC a pet belongs to), `when` (flag).
+- Spots were found with a throwaway scan of `zonePlan` (authored points, roads and door paths, grass patches, water
+  bodies, the spawn's walkable component): water's edge, 3 to 9 m off a road, or 1.4 m beside an NPC facing the origin.
+  Species from the zone's encounter table, a town's from its route and gym type; no legendary, mythical or quest species.
+- `ambientCheck.ts` `ambientProblems` (run by `validate`; data checks only with `skipHeightfields`): known zone and
+  species, not legendary or mythical, walkable dry ground, reachable from the spawn, outside the tall grass (it would
+  read as a wild spawn), in its stated hall or the open, within `AMBIENT_NEAR_M` 2.5 m of its NPC, at least
+  `AMBIENT_CLEAR_M` 2 m from every other authored point. Test: `ambientCreatures.test.ts`.
+
 ## The coat variants retired, shiny stays (2026-12-11)
 
 Removed: `WEEKDAY_VARIANT`, `VARIANT_PALETTES`, the events' `variantBonus` (two event descriptions rewritten),
