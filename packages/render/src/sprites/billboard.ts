@@ -714,6 +714,8 @@ export class CreatureBillboard {
   private moved = 0;
   /** `setHeading`: the body's yaw (walkers); null = the pose axis, else facing the camera. */
   private heading: number | null = null;
+  /** `setRigAwake(false)`: a rigged body holds its pose (a far creature standing in the world: no mixer step). */
+  private rigAwake = true;
   /** Whether `setPoseAxis` was called (the battle stage): the body faces along it. */
   private axisSet = false;
   private scope: ModelScope = 'world';
@@ -810,7 +812,7 @@ export class CreatureBillboard {
       this.applyPose();
       if (this.poseElapsed >= this.poseMs) this.poseMs = 0;
     }
-    if (this.player !== null) this.player.update(dt / 1000, this.moved);
+    if (this.player !== null && this.rigAwake) this.player.update(dt / 1000, this.moved);
     this.moved = 0;
     if (this.body !== null) this.applyBody();
   }
@@ -931,6 +933,16 @@ export class CreatureBillboard {
     this.flipbookOn = on;
     if (!this.disposed) this.bindSide();
   }
+
+  /**
+   * Whether a rigged body steps its clips (default true). `false` holds the pose it stands in and skips the mixer, so a
+   * creature standing far from the player (a trainer's partner, an ambient creature) costs no per-frame animation. The
+   * card's flipbook is `setFlipbook`; the client turns both off together past its far distance.
+   */
+  setRigAwake(on: boolean): void { this.rigAwake = on; }
+
+  /** Whether a rigged body steps its clips (`setRigAwake`). */
+  get rigIsAwake(): boolean { return this.rigAwake; }
 
   /** Uniform scale of the card about its foot point (the evolution sequence's silhouette "pop"); 1 = the §10.4.3 size. */
   setSizeMul(k: number): void {

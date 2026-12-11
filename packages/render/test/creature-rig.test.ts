@@ -165,6 +165,29 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     b.dispose(); pool.dispose();
   });
 
+  it('setRigAwake(false) holds a far body in its pose: no mixer step until it wakes', async () => {
+    const t = template(ALL);
+    const src: CreatureModelSource = { model: () => Promise.resolve({ geometry: new BufferGeometry(), matrix: new Matrix4(), rig: t }), dispose: () => {} };
+    const pool = new BillboardPool({ models: src });
+    const frame = { atlas: 'a-001', rect: [0, 0, 1, 1], px: [0, 0, 8, 8], footV: 0.05, aspect: 1 } as const;
+    const d = { id: 'p:1', front: frame, back: frame, heightM: 1, types: ['Grass'], isAlpha: false, model: 'flowbot' } as unknown as SpriteDescriptor;
+    const b = pool.acquire(d);
+    pool.setModels(true);
+    await new Promise((r) => setTimeout(r, 0));
+    const rp = b.rigPlayer!;
+    let steps = 0;
+    const real = rp.update.bind(rp);
+    rp.update = (dt: number, moved: number): void => { steps++; real(dt, moved); };
+    expect(b.rigIsAwake).toBe(true);
+    b.setRigAwake(false);
+    for (let i = 0; i < 10; i++) pool.update(50);
+    expect(steps).toBe(0);
+    b.setRigAwake(true);
+    pool.update(50);
+    expect(steps).toBe(1);
+    b.dispose(); pool.dispose();
+  });
+
   it('a body swapped in away from the origin keeps culling bounds around itself, updated before its first render', async () => {
     // the switch-in order of a battle or a follower: the body is built (a model already loaded, or landing between
     // frames) and the frame hook updates it before any render ran `updateMatrixWorld` on it

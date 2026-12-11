@@ -2853,6 +2853,10 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 - **No card bob on a rigged body:** the card's idle bob (`bobOffset`) stays off a rigged body; on top of the clips'
   own motion it read as shaking.
 - **Not yet:** the skinned program is not in the warm-up frame (the first rigged body on screen compiles it); no LOD.
+- **A far body sleeps (2026-12-11):** `CreatureBillboard.setRigAwake(false)` skips the clip player's step, so the body
+  holds the pose it stands in and its mixer costs nothing per frame. The client turns it off with `setFlipbook(false)`
+  for creatures standing far from the player (trainers' partners, leaders' aces, ambient creatures; client
+  "Creatures standing in the world"). Default on: battlers and followers never sleep.
 - **More rigs (2026-10-28):** Joeyjab, Moflame, Puffinch, Malice and Serpyre, one per body-plan template
   (`tools/creature-models/rigs/lib/`: biped, quadruped, bird, floater, serpent; ANIMATING.md).
 - **Tests / check:** `creature-rig.test.ts` (clone per body, walk / idle, poses, holds, fidgets, the pool swap, no
