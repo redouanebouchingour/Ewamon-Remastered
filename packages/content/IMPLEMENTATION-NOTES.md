@@ -1151,10 +1151,13 @@ never story gates. Shiny: forms share their species' family palette, so nothing 
 - Spots were found with a throwaway scan of `zonePlan` (authored points, roads and door paths, grass patches, water
   bodies, the spawn's walkable component): water's edge, 3 to 9 m off a road, or 1.4 m beside an NPC facing the origin.
   Species from the zone's encounter table, a town's from its route and gym type; no legendary, mythical or quest species.
+  None under `AMBIENT_MIN_HEIGHT_M` 0.5 m (2026-12-11, the user's call after the live check): at true size a puffinch
+  (0.25 m) was a speck beside a trainer, so 25 small ones became their evolved forms or another zone species (puffinch
+  to gustling, the healers' dreambud to starwhim, wickling to ignispectre, ...).
 - `ambientCheck.ts` `ambientProblems` (run by `validate`; data checks only with `skipHeightfields`): known zone and
   species, not legendary or mythical, walkable dry ground, reachable from the spawn, outside the tall grass (it would
   read as a wild spawn), in its stated hall or the open, within `AMBIENT_NEAR_M` 2.5 m of its NPC, at least
-  `AMBIENT_CLEAR_M` 2 m from every other authored point. Test: `ambientCreatures.test.ts`.
+  `AMBIENT_CLEAR_M` 2 m from every other authored point, at least `AMBIENT_MIN_HEIGHT_M` tall. Test: `ambientCreatures.test.ts`.
 
 ## The coat variants retired, shiny stays (2026-12-11)
 

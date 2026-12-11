@@ -315,7 +315,7 @@ export type { FoosballBanterLine, FoosballClub, FoosballModel, FoosballPlayer } 
 export { TRAINER_PAIRS, TRAINER_PAIR_MAX_TEAM, trainerPairOf, trainerPartnerId } from './data/trainerPairs';
 export type { TrainerPair } from './data/trainerPairs';
 // ─── ambient creatures (a layer beside ZoneDef: Ewamon living in towns and on routes as dressing) ──────
-export { AMBIENT_CLEAR_M, AMBIENT_CREATURES, AMBIENT_NEAR_M, ambientFor } from './data/ambientCreatures';
+export { AMBIENT_CLEAR_M, AMBIENT_CREATURES, AMBIENT_MIN_HEIGHT_M, AMBIENT_NEAR_M, ambientFor } from './data/ambientCreatures';
 export type { AmbientCreature } from './data/ambientCreatures';
 export { ambientProblems } from './ambientCheck';
 // ─── Team Ewamon HQ (Mirevale house 5 redressed: the original team at their desk) ─────────

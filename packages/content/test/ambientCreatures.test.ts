@@ -24,7 +24,7 @@ describe('ambient creatures', () => {
     }
   });
 
-  it('the checks catch an unknown species, a legendary, a spot in water or a wall, a wrong hall, a far owner and a crowded spot', () => {
+  it('the checks catch an unknown species, a legendary, a speck-sized species, a spot in water or a wall, a wrong hall, a far owner and a crowded spot', () => {
     const ok = AMBIENT_CREATURES.find((c) => c.near === 'mirevale.gardener')!;
     const bad: AmbientCreature[] = [
       { ...ok, species: 'nobody' },
@@ -33,6 +33,7 @@ describe('ambient creatures', () => {
       { ...ok, interior: 'mirevale.shop' },
       { ...ok, x: ok.x + 30 },
       { ...ok, near: undefined, x: ok.x - 1.1, z: ok.z },
+      { ...ok, species: 'puffinch' },
     ];
     const problems = bad.map((c) => ambientProblems([c]));
     for (const [i, p] of problems.entries()) expect(p.length, `case ${i}`).toBeGreaterThan(0);
@@ -40,6 +41,7 @@ describe('ambient creatures', () => {
     expect(problems[1]!.join()).toContain('legendary');
     expect(problems[3]!.join()).toContain('says mirevale.shop');
     expect(problems[5]!.join()).toContain('mirevale.gardener');
+    expect(problems[6]!.join()).toContain('under 0.5 m');
   });
 
   it('is a layer beside ZoneDef: no zone carries it', () => {

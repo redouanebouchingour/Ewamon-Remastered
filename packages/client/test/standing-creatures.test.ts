@@ -63,12 +63,13 @@ describe('trainer partners', () => {
     }
   });
 
-  it('every partner species has a 3D body (the overworld default is 3D)', () => {
+  it('every partner and ambient species has a 3D body (the overworld default is 3D)', () => {
     const index = JSON.parse(readFileSync(new URL('../public/creature-models/index.json', import.meta.url), 'utf8')) as Record<string, unknown>;
     const ids = new Set(Object.keys((index['models'] ?? index) as Record<string, unknown>));
     const missing = new Set<string>();
     for (const z of ZONES) for (const t of [...z.trainers, ...interiorTrainers(z.id)]) if (!ids.has(t.team[0]!.species)) missing.add(t.team[0]!.species);
     for (const l of LEAGUE) if (!ids.has(l.team[l.team.length - 1]!.species)) missing.add(l.team[l.team.length - 1]!.species);
+    for (const z of ZONES) for (const c of ambientFor(z.id)) if (!ids.has(c.species)) missing.add(c.species);
     expect([...missing]).toEqual([]);
   });
 
