@@ -619,6 +619,25 @@ room's `campOwner` / `campName` / `campTrophies` (listened to on every room) go 
 they change). A state for another zone than the one shown (a handover in flight) waits until that zone is the one shown.
 `zoneSpecFor` adds `spec.camps` on routes only (content `campOf`).
 
+### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
+
+Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a
+`StandingCreature` (`scene/standingCreature.ts`) on the renderer's sprite pool: its 3D body while "Ewamons overworld" is
+`'3d'` (the default since 2026-12-11; settings version 3 turns a stored `'2d'` into `'3d'` once), the card otherwise.
+- **Distance gate**: within `STATIC_FLIPBOOK_NEAR_M` 40 m of the player it plays (card flipbook, rigged body awake); past
+  `STATIC_FLIPBOOK_FAR_M` 52 m it holds its still frame, its body holds its pose (render `setRigAwake(false)`, §10.7.9) and
+  it leases no card textures. With 3D bodies on it never leases card textures. Re-checked at 2 Hz with the nameplates.
+- **Trainers' partners** (`scene/PartnerViews.ts`): beside every trainer the `SceneDirector` stands (zone trainers, gym
+  hall trainers, league leaders in their hall) its creature waits: a trainer's `team[0]`, a league leader's ace (the last of
+  its team). It stands 1.3 m to the trainer's right (more for a wide body) and 0.35 m back, facing the trainer's way,
+  snapped to walkable ground within 3 m. The director re-feeds the trainers on every change of its static actors (zone in /
+  out, pocket in / out, a leader moving with a flag). It walks beside its trainer on a sight walk-up and goes back with it.
+- **Ambient creatures** (`scene/AmbientCreatureViews.ts`, content `ambientFor`, a layer beside `ZoneDef` so no layout
+  moves): a pet beside a townsperson, one at the water's edge, one resting by the road, a helper beside each healer; 2 to
+  8 per town and route, none in story zones. One in a hall shows only while the player stands in that hall; one with a
+  `when` flag only once it is held. Synced with the legendary statics (zone load, every flag refresh, unload).
+- A battle hides both (`enterBattle` / `exitBattle`), like the legendary statics and the HQ pets.
+
 ---
 
 ## §20.5 BATTLE PRESENTATION

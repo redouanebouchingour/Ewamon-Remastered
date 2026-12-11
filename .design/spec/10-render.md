@@ -1212,6 +1212,10 @@ part-3 bundle as `Part3.followers`, updated in the frame hook after the actor po
 Budget: + 0 draw calls and programs at rest (a follower is a creature billboard on its atlas's material, the light is a
 local light); each follower is one billboard draw.
 
+A creature standing far from the player (client §20.4.10: trainers' partners, ambient creatures) holds its pose:
+`CreatureBillboard.setRigAwake(false)` skips its rigged body's clip step (no mixer update), `true` resumes it; default
+true, so battlers and followers always animate. <!-- added 2026-12-11 -->
+
 ### 10.7.10 Camp bases <!-- added 2026-10-22: camp bases (spine §3.19) -->
 
 `ZoneSpec.camps?: CampSpec[]` (a route's travellers' camp: `{ id, banner: CampSlotSpec, slots: CampSlotSpec[] }`, each

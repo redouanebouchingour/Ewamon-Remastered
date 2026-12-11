@@ -246,6 +246,12 @@ fail under machine load and pass alone).
   proves reachability). The sandbox's `&far=<m>` gives a survey camera. A handover keeps the lateral coordinate, so
   where a neighbour's entry line is cut off the edge is closed with `shoulder` (SPEC §3.11 "Handover landings");
   `npx vitest run packages/server/test/handover-landing.test.ts` checks every link both ways in seconds.
+- **Creatures standing in the world** (2026-12-11): every trainer stands with its lead (`team[0]`), every league leader
+  with its ace, and towns and routes have hand-placed ambient creatures (content `data/ambientCreatures.ts`, a layer
+  beside `ZoneDef`: add one there, then `npx vitest run packages/content/test/ambientCreatures.test.ts`; the finder that
+  placed them used `zonePlan` points, roads, grass and water). Dressing only, the server never sees them. "Ewamons
+  overworld" defaults to 3D. Past 52 m their rigs sleep (render `setRigAwake`). SPEC §20.4.10; client
+  `scene/{PartnerViews,AmbientCreatureViews,standingCreature}.ts`.
 
 ## LLM features (branch `uniforcemusic/llm`, 2026-10-24)
 

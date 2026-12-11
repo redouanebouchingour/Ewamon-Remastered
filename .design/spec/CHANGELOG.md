@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-11 creatures standing in the world. One entry. -->
+
+## 2026-12-11 · `20-client.md` §20.4.10 (new) creatures standing in the world; `10-render.md` §10.7.9 `setRigAwake` · trainers' partners, leaders' aces, ambient creatures and the 3D overworld by default
+Why: every creature now has a rigged 3D body, but the overworld showed few of them: the legendary statics, the followers and the HQ pets, all as 2D cards by default. The user asked for creatures that make the world feel inhabited, like a trainer's partner beside them and the visible legendaries, not wild spawns. Trainers now stand with their lead, league leaders with their ace, towns and routes get hand-placed ambient creatures (a separate content layer, so no zone layout moves), and "Ewamons overworld" defaults to 3D. Past 52 m a standing creature's rig sleeps and it leases no textures, so the cost stays flat however many stand in a zone.
+Evidence: `packages/render/test/creature-rig.test.ts` "setRigAwake(false) holds a far body"; `packages/client/test/standing-creatures.test.ts` (partner species, spot, distance gate, walk-up, battle hide, director feed, ambient hall gating), `settings-migrate.test.ts`; `packages/content/test/ambientCreatures.test.ts` and content `validate` (`ambientProblems`).
+Affects: `packages/render/src/sprites/billboard.ts`; `packages/client/src/scene/{standingCreature,PartnerViews,AmbientCreatureViews,SceneDirector,World3D,trainerApproach}.ts`, `packages/client/src/state/settings.ts`; `packages/content/src/{data/ambientCreatures,ambientCheck,validate,index}.ts`.
+
 <!-- 2026-12-11 the coat variants retired, shiny stays. One entry. -->
 
 ## 2026-12-11 · `00-spine.md` Pillar 6, §2.8 `VariantKey`, §3.2 `RETIRED_COAT_DRAW_CHANCE`, §3.6, §3.7, §3.7a, breeding inheritance, `SpawnState`, `leadFlags`, §4.7 `GET /dex` + `GET /marketplace`, persist schema + `markCaught`; `10-render.md` §10.4.1, §10.4.6; `20-client.md` `Progression`, HUD party, §20.9.5 Dex, §20.9.9 Marketplace; `30-server-netcode.md` §30.3, §30.8 search, §30.9.2, §30.9.4; `40-pipelines.md` fence table; `50-verification-budget.md` `encounters.test`, `no-getimagedata.test`, mirror list · the coat variants (dawn, dusk, verdant, ember) leave the game; shiny is the one rare look
