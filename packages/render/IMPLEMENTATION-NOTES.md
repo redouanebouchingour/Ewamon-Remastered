@@ -2835,7 +2835,16 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   `AnimationMixer`; geometry shared) into the body group in place of the static mesh, with the pool's one model
   material and the card's per-object record, so palettes, hurt flash, dissolve, rims and glow work unchanged (the
   skinning node runs before them, so the dissolve holes ride on the moving parts). The card's own lift / squash /
-  lunge still move the body as a whole on top. The skinned bounds are computed once and padded × 1.5.
+  lunge still move the body as a whole on top. The culling sphere is the template's skin in its rest pose, measured
+  once per rig and padded × 1.5 (`RIG.boundsPad`); every body gets a copy.
+- **Invisible after a switch (fixed 2026-12-11):** each body used to measure its own skinned bounds on its first
+  update. three's `computeBoundingSphere` skins with the bones' world matrices and maps back with `bindMatrixInverse`,
+  which only `SkinnedMesh.updateMatrixWorld` refreshes (`updateWorldMatrix` does not). A body swapped in (a battle
+  switch, a new follower) is updated by the frame hook before its first render, so the inverse was still the
+  template's: the sphere landed 7 to 16 m off the creature (sandbox battle, 8 species) and the body was culled for
+  good whenever the camera did not happen to see that spot. A body appearing mid `enter` (a floater's starts at a
+  quarter of its size) would also have measured too small. The rest-pose sphere depends on neither, and the per-body
+  CPU skinning of every vertex is gone from the switch-in frame.
 - **Flowbot:** 23 joints (pelvis, legs, torso, monitor head, face, three eye sets, mouth, two 3-joint arms, six
   lightning bolts), 13 clips, 142 KiB (the static GLB is 108 KiB). Its hover drum is gone from
   the scad (2026-10-28, with the other creatures' platforms), so Flowbot stands on its own feet; its clips keep the
@@ -2847,7 +2856,8 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 - **More rigs (2026-10-28):** Joeyjab, Moflame, Puffinch, Malice and Serpyre, one per body-plan template
   (`tools/creature-models/rigs/lib/`: biped, quadruped, bird, floater, serpent; ANIMATING.md).
 - **Tests / check:** `creature-rig.test.ts` (clone per body, walk / idle, poses, holds, fidgets, the pool swap, no
-  card bob, `splitClips`).
+  card bob, `splitClips`, the rest-pose sphere, a body swapped in away from the origin stays in the frustum).
+  Sandbox `?demo=battle&auto=0`: `part3.swap(side, species)` switches a battler as the client does.
   Sandbox `?demo=rig&species=flowbot` (a button per clip, a second one gliding round; `part3.rig.scrub(clip, t)`
   freezes a frame for screenshots).
 

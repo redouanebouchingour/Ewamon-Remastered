@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  AnimationClip, Bone, BufferAttribute, BufferGeometry, Group, Matrix4, MeshStandardNodeMaterial, NumberKeyframeTrack, QuaternionKeyframeTrack, Skeleton,
-  SkinnedMesh,
+  AnimationClip, Bone, BufferAttribute, BufferGeometry, Frustum, Group, Matrix4, MeshStandardNodeMaterial, NumberKeyframeTrack, PerspectiveCamera,
+  QuaternionKeyframeTrack, Scene, Skeleton, SkinnedMesh, Vector3,
 } from 'three/webgpu';
 import { CreatureRigPlayer, RIG, splitClips, type CreatureRigTemplate } from '../src/sprites/creatureRig.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
@@ -72,6 +72,21 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     expect(a.mesh.userData).toBe(ud);
     expect(a.clipNames).toEqual(ALL);
     expect(a.playing).toBe('idle');
+    a.dispose(); b.dispose();
+  });
+
+  it('every body of a rig culls with the rest-pose sphere, grown for the clips, whatever clip it appears in', () => {
+    const t = template(ALL);
+    const a = new CreatureRigPlayer(t, new MeshStandardNodeMaterial(), {}, 'a', 1, 2);
+    const b = new CreatureRigPlayer(t, new MeshStandardNodeMaterial(), {}, 'b', 1, 2);
+    b.setPose('windup', 250);   // the head 5 m off: a first-frame measure would take this pose for the body's size
+    step(a, 0.1); step(b, 0.1);
+    const rest = t.scene.children.find((n) => (n as SkinnedMesh).isSkinnedMesh === true) as SkinnedMesh;
+    rest.geometry.computeBoundingSphere();
+    expect(a.mesh.boundingSphere).not.toBe(b.mesh.boundingSphere);
+    expect(a.mesh.boundingSphere!.equals(b.mesh.boundingSphere!)).toBe(true);
+    expect(a.mesh.boundingSphere!.radius).toBeGreaterThan(rest.geometry.boundingSphere!.radius * (RIG.boundsPad - 0.01));
+    expect(a.mesh.boundingSphere!.radius).toBeLessThan(0.6 * RIG.boundsPad);
     a.dispose(); b.dispose();
   });
 
@@ -148,5 +163,45 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     pool.setModels(false);
     expect(b.rigPlayer).toBeNull();
     b.dispose(); pool.dispose();
+  });
+
+  it('a body swapped in away from the origin keeps culling bounds around itself, updated before its first render', async () => {
+    // the switch-in order of a battle or a follower: the body is built (a model already loaded, or landing between
+    // frames) and the frame hook updates it before any render ran `updateMatrixWorld` on it
+    const t = template(ALL);
+    const src: CreatureModelSource = { model: () => Promise.resolve({ geometry: new BufferGeometry(), matrix: new Matrix4(), rig: t }), dispose: () => {} };
+    const pool = new BillboardPool({ models: src });
+    pool.setModels(true);
+    const frame = { atlas: 'a-001', rect: [0, 0, 1, 1], px: [0, 0, 8, 8], footV: 0.05, aspect: 1 } as const;
+    const scene = new Scene();
+    const arena = new Group();
+    arena.position.set(140, 3, -90);
+    scene.add(arena);
+    scene.updateMatrixWorld(true);
+    const camera = new PerspectiveCamera(40, 16 / 9, 0.1, 400);
+    const at = new Vector3(140 + 6, 3, -90 - 4);
+    for (const [k, landsLater] of [[1, false], [2, true]] as const) {
+      const d = { id: `b:${k}`, front: frame, back: frame, heightM: 1.4, types: ['Electric'], variant: 'normal', isAlpha: false, model: 'flowbot' } as unknown as SpriteDescriptor;
+      const b = pool.acquire(d);
+      if (landsLater) await new Promise((r) => setTimeout(r, 0));
+      b.setPoseAxis(-1, 0.5);
+      b.setPosition(6, 0, -4);
+      arena.add(b.object);
+      if (!landsLater) await new Promise((r) => setTimeout(r, 0));
+      expect(b.rigPlayer).not.toBeNull();
+      pool.update(16);                         // the frame hook, before the render
+      scene.updateMatrixWorld();               // the render's own matrix pass
+      camera.position.set(at.x + 3, at.y + 2, at.z + 4);
+      camera.lookAt(at.x, at.y + 0.6, at.z);
+      camera.updateMatrixWorld(true);
+      const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const mesh = b.rigPlayer!.mesh;
+      expect(frustum.intersectsObject(mesh)).toBe(true);
+      const s = mesh.boundingSphere!.clone().applyMatrix4(mesh.matrixWorld);
+      expect(s.center.distanceTo(at)).toBeLessThan(2);
+      expect(s.radius).toBeGreaterThan(0.3);
+      b.dispose();
+    }
+    pool.dispose();
   });
 });

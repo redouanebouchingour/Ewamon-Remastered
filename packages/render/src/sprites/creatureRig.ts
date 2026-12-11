@@ -15,7 +15,7 @@
  * with the pool's one model material and the card's per-object record, like a static body.
  */
 import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat } from 'three/webgpu';
-import type { AnimationAction, Interpolant, KeyframeTrack, Material, Object3D, SkinnedMesh } from 'three/webgpu';
+import type { AnimationAction, Interpolant, KeyframeTrack, Material, Object3D, SkinnedMesh, Sphere } from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { BattlerPose } from '../contracts.js';
 
@@ -44,6 +44,37 @@ export const RIG = Object.freeze({
   /** The skinned bounds (computed once in the rest pose) grow by this much for the clips' reach. */
   boundsPad: 1.5,
 });
+
+/** Each template's culling sphere (`restBounds`), measured once and copied into every body. */
+const REST_BOUNDS = new WeakMap<CreatureRigTemplate, Sphere>();
+
+/**
+ * A rig's culling sphere in the skinned mesh's own space: the template's skin in its rest pose, grown by
+ * `RIG.boundsPad` for the clips' reach. Every body shares it, so it never depends on where a body stands or which clip
+ * it plays when it appears.
+ *
+ * Measuring each body on its first frame went wrong in two ways. `computeBoundingSphere` skins with the bones' world
+ * matrices and maps back with `bindMatrixInverse`, which only `SkinnedMesh.updateMatrixWorld` refreshes. A body swapped
+ * in (a battle switch, a new follower) is updated before its first render, so that inverse still belonged to the
+ * template: the sphere landed the creature's world offset away, and the body was culled for good. And a body appearing
+ * mid `enter` (a floater's starts at a quarter of its size) measured too small. The template is never placed or
+ * posed, so its rest pose gives the full sphere.
+ */
+function restBounds(t: CreatureRigTemplate): Sphere {
+  let s = REST_BOUNDS.get(t);
+  if (s === undefined) {
+    let mesh: SkinnedMesh | null = null;
+    t.scene.traverse((n) => { if (mesh === null && (n as SkinnedMesh).isSkinnedMesh === true) mesh = n as SkinnedMesh; });
+    if (mesh === null) throw new Error('@ewa/render: rigged creature without a skinned mesh');
+    const m = mesh as SkinnedMesh;
+    t.scene.updateMatrixWorld(true);   // the bones' world matrices and the bind inverse together
+    m.computeBoundingSphere();
+    s = m.boundingSphere!.clone();
+    s.radius *= RIG.boundsPad;
+    REST_BOUNDS.set(t, s);
+  }
+  return s;
+}
 
 /**
  * A GLB's animations as named clips: one with a clip table in its extras (`userData.ewaClips`, `{ name: [start, end] }`
@@ -109,7 +140,6 @@ export class CreatureRigPlayer {
   private fidgetInS: number;
   private fidgetCount = 0;
   private speed = 0;
-  private boundsDone = false;
   private disposed = false;
 
   constructor(t: CreatureRigTemplate, material: Material, userData: Record<string, unknown>, id: string, layers: number, shadowLayer: number) {
@@ -127,6 +157,7 @@ export class CreatureRigPlayer {
     this.mesh.layers.set(layers);
     this.mesh.layers.enable(shadowLayer);
     this.mesh.name = 'ewa:creature-model';
+    this.mesh.boundingSphere = restBounds(t).clone();
     this.mixer = new AnimationMixer(this.root);
     for (const c of t.clips) {
       this.actions.set(c.name, this.mixer.clipAction(c));
@@ -222,7 +253,6 @@ export class CreatureRigPlayer {
       this.fidgetInS = this.nextFidgetS();
     }
     this.mixer.update(dtS);
-    if (!this.boundsDone) this.fitBounds();
   }
 
   dispose(): void {
@@ -262,14 +292,5 @@ export class CreatureRigPlayer {
 
   private nextFidgetS(): number {
     return RIG.fidgetS[0] + hash01(this.seed, this.fidgetCount + 0.25) * RIG.fidgetS[1];
-  }
-
-  /** The skinned bounds once the body sits in a scene graph (the culling sphere, grown for the clips' reach). */
-  private fitBounds(): void {
-    if (this.root.parent === null) return;
-    this.boundsDone = true;
-    this.root.updateWorldMatrix(true, true);
-    this.mesh.computeBoundingSphere();
-    this.mesh.boundingSphere!.radius *= RIG.boundsPad;
   }
 }

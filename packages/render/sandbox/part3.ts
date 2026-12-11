@@ -489,7 +489,15 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     let paused = false;
     const loop = async (): Promise<void> => { for (;;) { if (paused) { await new Promise((res) => setTimeout(res, 100)); continue; } await turn(n++); } };
     out.pause = (on: boolean) => { paused = on; };
-    Object.assign(out, { at, turn, loop, battlers: () => [p.stage.battler(me), p.stage.battler(them)] });
+    // a switch, as the client plays one: the slot takes another species (its atlases bound first, its 3D body loading
+    // or cached) and plays `enter`; `swap(side, species, bind = true)`
+    const swap = async (side: 0 | 1, sp: string, bind = true): Promise<void> => {
+      if (bind) await bindSpecies([sp]);
+      const ref = side === 0 ? me : them;
+      p.stage.setBattler(ref, descriptor(man, sp, `battler:${side}:${sp}`));
+      p.stage.setPose(ref, 'enter', 450);
+    };
+    Object.assign(out, { at, turn, loop, swap, battlers: () => [p.stage.battler(me), p.stage.battler(them)] });
     if (new URLSearchParams(location.search).get('auto') !== '0') void loop();
   }
 
