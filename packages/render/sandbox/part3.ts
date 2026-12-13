@@ -496,8 +496,26 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
       p.stage.setBattler(ref, descriptor(man, sp, `battler:${side}:${sp}`));
       p.stage.setPose(ref, 'enter', 450);
     };
-    Object.assign(out, { at, turn, loop, swap, battlers: () => [p.stage.battler(me), p.stage.battler(them)] });
-    if (new URLSearchParams(location.search).get('auto') !== '0') void loop();
+    // 3D signature moves (stage/signature.ts): `signature(fx, side = 0, at?)` plays one from `side` at the other; with
+    // `at` (ms on the full clock) it holds there (screenshots); `sigSeek(ms)` moves a held one. `&sig=halo` pauses the
+    // turn loop and plays it every 4 s.
+    let sigHeld = -1;
+    const stageImpl = p.stage as unknown as { signature(fx: string, from: typeof me, to: typeof me, o: { skipMs: number; clock?: (() => number) | null }): boolean };
+    const signature = (fx: string, side: 0 | 1 = 0, atMs?: number, cue: 'wide' | 'attacker' | 'defender' | 'impact' = 'wide'): boolean => {
+      sigHeld = atMs ?? -1;
+      p.rig.cue(cue, 0);
+      p.stage.setPose(side === 0 ? me : them, 'windup', 600);
+      return stageImpl.signature(fx, side === 0 ? me : them, side === 0 ? them : me, { skipMs: 0, clock: atMs === undefined ? null : () => sigHeld });
+    };
+    const sigSeek = (ms: number): void => { sigHeld = ms; };
+    Object.assign(out, { at, turn, loop, swap, signature, sigSeek, battlers: () => [p.stage.battler(me), p.stage.battler(them)] });
+    const sigQ = q.get('sig');
+    if (sigQ !== null) {
+      paused = true;
+      const side = (q.get('sigSide') === '1' ? 1 : 0) as 0 | 1;
+      const again = (): void => { signature(sigQ, side); setTimeout(again, 4000); };
+      if (q.get('sigAuto') !== '0') setTimeout(again, 1500);
+    } else if (new URLSearchParams(location.search).get('auto') !== '0') void loop();
   }
 
   if (mode === 'evolve') {

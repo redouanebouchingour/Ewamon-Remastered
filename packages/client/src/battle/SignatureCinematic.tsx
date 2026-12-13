@@ -97,9 +97,10 @@ export function SignatureCinematic() {
   const Fx = SIG_FX[sig.fx];
   return (
     <div key={cue.id} ref={rootRef} className={classes} style={cssVars(cinematicVars(cue, sig, vw, vh))} data-testid="signaturecinematic" data-move={cue.move} data-mode={cue.mode} aria-hidden="true">
-      <div className={s.dim} />
+      {/* a 3D effect: the world dims itself round the arena (render stage/signature.ts), the overlay keeps its band */}
+      {cue.fx3d !== true && <div className={s.dim} />}
       <div className={s.tint} />
-      {!cue.reduced && <Fx k={KIT} />}
+      {!cue.reduced && cue.fx3d !== true && <Fx k={KIT} />}
       {cue.mode === 'full' && (
         <div className={s.cutin}>
           <div className={s.band}>

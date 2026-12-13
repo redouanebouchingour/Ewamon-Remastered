@@ -218,6 +218,20 @@ describe('signature cinematics: overlay', () => {
     expect(root.querySelector('svg use[href="#ewa-sig-blade-art"]')).toBeNull();
   });
 
+  it('a 3D effect (drawn in the arena by the world) keeps the band and drops the SVG layer and the dim', () => {
+    render(<SignatureCinematic />);
+    act(() => useCinematicStore.getState().show(cue({ move: 'Fourfold Halo' })));
+    let root = screen.getByTestId('signaturecinematic');
+    expect(root.querySelector('#ewa-sig-halo-hand')).not.toBeNull();
+    const layers = root.querySelectorAll(':scope > div').length;
+    act(() => useCinematicStore.getState().show(cue({ id: 2, move: 'Fourfold Halo', fx3d: true })));
+    root = screen.getByTestId('signaturecinematic');
+    expect(root.querySelector('img')?.getAttribute('src')).toBe('/signature/vespera.webp');
+    expect(root.textContent).toContain('Halo');
+    expect(root.querySelector('#ewa-sig-halo-hand')).toBeNull();
+    expect(root.querySelectorAll(':scope > div')).toHaveLength(layers - 1);
+  });
+
   it('aims along the line between the battlers (the far attacker’s fallback mirrors the layout)', () => {
     const c = signatureOf('Hollow Crescent')!;
     const v = cinematicVars(cue({ from: { x: 100, y: 500, h: 500 }, to: { x: 500, y: 500, h: 300 } }), c, 1600, 900);

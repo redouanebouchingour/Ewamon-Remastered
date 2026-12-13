@@ -3229,3 +3229,17 @@ second row is now "Look": Shiny, Alpha) and the tile dots, `Progression.dexVaria
 chips, the variant pills on the creature and listing details, the lead/spawn variant plumbing in the scene
 (`spriteCatalog.descriptor(speciesId, key, isAlpha?, isShiny?, spriteId?)`). `no-getimagedata.test` now checks plain,
 alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `variantKey: 'normal'` (core field).
+
+## Signature moves in 3D (2026-12-13)
+
+- `BattleView.signature?(fx, from, to, skipMs, clock)` / `stopSignature?()`: at a signature's `cinematic` `start`
+  BattleController asks the world to draw the move's effect in the arena (render `stage/signature.ts`, by the
+  cinematic's `fx`) on the same clock the overlay uses (`player.clock()`, plus `skipMs` for a short cinematic). True
+  sets `CinematicCue.fx3d`: `SignatureCinematic` keeps the cut-in band, the letterbox, the tint and the flash and drops
+  the SVG layer (`sigfx/*`) and its dim (the world dims itself). False (an effect not built in 3D yet), no
+  `signature` (recorders) or reduced motion keep the overlay as before. `cinematic('clear')` stops the 3D effect.
+- World3D and HarnessWorld call `part3Of(r).stage.signature` / `stopSignature`.
+- All sixteen signatures are drawn in 3D; the `sigfx/*` SVG layers stay as the fallback (reduced motion keeps the
+  overlay but drops the effect layer as before; a view without `signature` keeps it).
+- Tests: `test/signature-3d.test.ts` (the controller's call, the fallbacks, the stop), `signatures.test.tsx` (the
+  overlay without its effect layer and dim).

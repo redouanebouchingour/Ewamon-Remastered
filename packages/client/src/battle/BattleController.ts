@@ -64,6 +64,7 @@ import type { BondCue } from './bond';
 import type { CinematicCue, CinematicPoint } from './cinematic';
 import { createMoveAnimRegistry } from './moveAnims';
 import type { MoveAnimRegistry } from './moveAnims';
+import { signatureOf, skipMs } from './signatures';
 import { isReplayBattle, spectatorNames } from './replayId';
 import type { RaidInfo } from './raid';
 import { buildTimeline, statusGlyph, vfxIdsIn } from './timeline';
@@ -118,6 +119,15 @@ export interface BattleView {
    * (viewport) and returns true, or false when it is not on screen. Optional: without it the overlay uses its layout.
    */
   project?(ref: StageRef, out: Float32Array): boolean;
+  /**
+   * A signature move's effect built in 3D in the arena (render `stage/signature.ts`, by its `fx` id) from `from` at `to`,
+   * on the cinematic's full clock: `clock()` is the timeline's ms since the `start` frame, a short cinematic starts
+   * `skipMs` in. True when it plays: the overlay then keeps its cut-in band and drops its SVG layer and its dim.
+   * Optional: without it, or on false, the overlay draws the effect.
+   */
+  signature?(fx: string, from: StageRef, to: StageRef | null, skipMs: number, clock: () => number): boolean;
+  /** Ends a 3D signature at once (a timeline cut short). */
+  stopSignature?(): void;
   /**
    * Phase B7: the result card is up (the final timeline has played). `foeWon`: true when the other side won, false
    * when the player did, null for no winner (caught, fled, draw). The world plays the cheer / sad emotes.
@@ -720,6 +730,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     cinematic: (phase, move, from, to, mode) => {
       // the store writes are deferred off the World3D tick, like the banners
       if (phase === 'clear') {
+        view?.stopSignature?.();
         defer(() => {
           useCinematicStore.getState().clear();
           useBondStore.getState().clear();
@@ -730,7 +741,12 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       const d = pointOf(to);
       const forBattle = battleId;
       if (phase === 'start') {
-        const cue: CinematicCue = { id: ++cinematicId, move, mode, fromNear: from?.side === 0, from: a, to: d, reduced: deps.reduced(), clock: player.clock() };
+        const clock = player.clock();
+        const reduced = deps.reduced();
+        // the effect in 3D in the arena when the world draws it (reduced motion: no effect layer at all)
+        const sig = signatureOf(move);
+        const fx3d = !reduced && sig !== undefined && from !== null && view?.signature?.(sig.fx, from, to, skipMs(sig, mode), clock) === true;
+        const cue: CinematicCue = { id: ++cinematicId, move, mode, fromNear: from?.side === 0, from: a, to: d, reduced, clock, fx3d };
         defer(() => {
           if (battleId === forBattle) useCinematicStore.getState().show(cue);
         });

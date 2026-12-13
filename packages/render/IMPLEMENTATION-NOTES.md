@@ -3197,3 +3197,55 @@ isShiny?, shiny?)` writes the plain values (hue 0, saturation 1, lightness 1) un
 `CreatureBillboard.setVariant` became `setLook(isAlpha, isShiny?, shinyPalette?)`. The index exports `paletteFor` as
 `spritePaletteFor` (the client's `no-getimagedata.test` walks plain / alpha / shiny with it). HUD party entries lost
 their `variantKey`; the band is always the neutral line.
+
+## Signature moves in 3D (2026-12-13)
+
+User request: the signature moves were a flat SVG layer over the canvas; all sixteen move into the arena as real 3D
+effects (Vespera's Fourfold Halo first, then the other fifteen).
+- `stage/signature.ts` `SignatureSystem` (owned by `Stage` as `signatures`): an effect per signature, built at
+  construction and hidden. Each effect is its own file under `stage/signatures/` (a `SigEffect`: `begin` places it
+  once, `frame(t, prev)` poses it at clock `t`, a beat at x fires when `prev < x <= t`), registered in
+  `signatures/index.ts`; `stage/signatureKit.ts` holds what they share, `signatures/parts.ts` the shared pieces (a
+  gauntleted fist, a jagged bolt, growing rings). The kit: unit tori, discs, spheres, a gem, boxes, capsules, beams,
+  rods, cones, planes, and two
+  materials (`ewa:signature-glow`: additive, fresnel-shaded, `overlayMrt(true)`; `ewa:signature-solid`: opaque, unlit,
+  fresnel rim) that read each mesh's colour and alpha through `userData`, so a signature adds no program mid-battle
+  (C13) and no punctual light. Both are in the warm-up frame (`warmupObjects`, `ewaCompileDeferred`). Particles go
+  through the pooled `VfxSystem.spawnRecipe` (one phase per beat: the 8 emitters are shared with the move's own VFX).
+- Deviation (no §10.7.5 change; `BattleStage` in contracts.ts is untouched): `Stage.signature(fx, from, to, { skipMs,
+  clock })` / `stopSignature()`, called through `part3Of(r).stage`. It returns false when `fx` has no 3D effect
+  (`SIGNATURE_3D_IDS`, all sixteen today) or a battler is missing; the client then keeps its SVG layer. The clock is the client's
+  cinematic clock (the timeline's ms since the `start` frame plus the skipped band), so the beats land on the damage
+  frames however slowly the world steps; without one the system counts scaled frame time (the sandbox). It ends at the
+  effect's total, on `stopSignature`, `syncFrom`, `undress`, `dress` and `dispose`.
+- The world dims itself while a signature plays (post exposure × 0.62, vignette up to 0.5; in 200 ms from the play,
+  out over 400 ms ending 100 ms before the total; the saved values are restored exactly), because the client's DOM dim
+  would darken the 3D effect with the scene.
+- Placement is fixed at the play: both battlers' feet / height / width and the camera's frame. The effect scales with
+  the target, at least 1.4 m, so a small target still carries a readable effect in the wide shot. A few effects build
+  their own geometry (the crescent blade, the rift's lens, hex wards, shards, flame tongues) and free it in `dispose`;
+  none adds a material.
+- Fourfold Halo (`halo`, clock 3200 ms, blows 1760 / 1980 / 2200 / 2420): a gold-rimmed gem on the brow and psychic
+  rings off it (1100), four gold halos at the target's corners, two behind it and two in front, facing it (1150 to
+  1360), a gold ray to the target (1560), a violet gauntleted fist (box, four finger capsules, thumb, gold cuff, a
+  glowing forearm) through each halo in turn, drawing back and striking, a shock ring and a burst per blow, then a gold
+  and violet sphere, two shockwaves, a ground ring and sparks; the halos close by 2720.
+- The other fifteen follow their client `sigfx/*.module.css` beats ms for ms (each file's header lists them): Hollow
+  Crescent (a black crescent blade, 1780), Vendetta Volley (eight tracer rounds from both cannons, 1940, a skull mark),
+  Chainbreaker (shackles burst, a fist of force through a hex ward, 1840), Sunbreaker Barrage (a sun behind it, six
+  fists, a solar disc that cracks and breaks, 2000 / 2240), Foxfire Voltage (nine wisps, arcs, a cage of lightning,
+  1940), Kamehameha (a ki sphere, a beam, 2100), Cosmic Miracle (a constellation thrown up and falling as shooting
+  stars, a nova, motes back to a healing glow, 2000), Stellar Devour (a black hole with an accretion disc that flies
+  over and swallows, 1940, pops at 2440), Bankai Sever (a pillar of black flame tongues, a flash-step, a cross cut that
+  splits open, 1740 / 1765), Rift Collapse (cracks, a jagged black lens that tears open and slams shut, 1900), Soulchain
+  (four rings drop round the target, four chains snap taut on them, 1960), Crimson Lotus Prison (a sky flower, an ice
+  dragon, a lotus that closes and shatters, 1900 / 2320), Cosmic Convergence (four element orbs fuse into a sphere,
+  1900), Demon Lord's Descent (smoke, a clover sigil, a crimson pillar, a dark figure dropping, an X cut, 2040 / 2070),
+  Thermal Shock (fire and ice cores, a helix, a split blast, 2100). What a flat layer could do and a scene cannot: the
+  "screen darkens round the target" beats rely on the shared dim; an additive glow cannot darken, so dark pieces (the
+  crescent's wound, the rift's void, smoke, the black hole's core) are solid.
+- Sandbox: `?demo=battle&mine=snapling&foe=vespera&sig=halo` (any fx id with its owner as `foe`) plays it every 4 s (`&sigSide=1` from the far side,
+  `&sigAuto=0` waits); `part3.signature(fx, side, atMs?, cue?)` holds it at `atMs`, `part3.sigSeek(ms)` moves it.
+- Test: `test/signature.test.ts` (the halo's beats in detail; every one of the sixteen plays, draws in the arena, fires
+  its particles, stays finite and near the fight, ends at its total and leaves lights, materials and exposure as they
+  were).

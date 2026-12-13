@@ -29,6 +29,8 @@ export interface CinematicCue {
    * ended or been replaced. Absent (dev preview, tests): the overlay runs on the wall clock.
    */
   readonly clock?: () => number;
+  /** the world draws the move's effect in 3D in the arena (render stage/signature.ts): no SVG layer, no dim */
+  readonly fx3d?: boolean;
 }
 
 interface CinematicState {

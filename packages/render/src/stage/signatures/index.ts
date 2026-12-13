@@ -1,0 +1,40 @@
+/**
+ * Every signature move drawn in 3D (stage/signature.ts), by the client's `SignatureFx` id. An fx missing here stays
+ * on the client's SVG layer.
+ */
+import type { SigFactory } from '../signatureKit.js';
+import { BankaiEffect } from './bankai.js';
+import { ChainsEffect } from './chains.js';
+import { ConvergenceEffect } from './convergence.js';
+import { CrescentEffect } from './crescent.js';
+import { DescentEffect } from './descent.js';
+import { DevourEffect } from './devour.js';
+import { FoxfireEffect } from './foxfire.js';
+import { HaloEffect } from './halo.js';
+import { KamehamehaEffect } from './kamehameha.js';
+import { LotusEffect } from './lotus.js';
+import { MiracleEffect } from './miracle.js';
+import { RiftEffect } from './rift.js';
+import { SoulchainEffect } from './soulchain.js';
+import { SunbreakerEffect } from './sunbreaker.js';
+import { ThermalEffect } from './thermal.js';
+import { VolleyEffect } from './volley.js';
+
+export const SIGNATURE_EFFECTS: readonly SigFactory[] = [
+  { id: 'crescent', create: (k) => new CrescentEffect(k) },
+  { id: 'volley', create: (k) => new VolleyEffect(k) },
+  { id: 'chains', create: (k) => new ChainsEffect(k) },
+  { id: 'sunbreaker', create: (k) => new SunbreakerEffect(k) },
+  { id: 'foxfire', create: (k) => new FoxfireEffect(k) },
+  { id: 'kamehameha', create: (k) => new KamehamehaEffect(k) },
+  { id: 'miracle', create: (k) => new MiracleEffect(k) },
+  { id: 'devour', create: (k) => new DevourEffect(k) },
+  { id: 'bankai', create: (k) => new BankaiEffect(k) },
+  { id: 'rift', create: (k) => new RiftEffect(k) },
+  { id: 'soulchain', create: (k) => new SoulchainEffect(k) },
+  { id: 'lotus', create: (k) => new LotusEffect(k) },
+  { id: 'convergence', create: (k) => new ConvergenceEffect(k) },
+  { id: 'descent', create: (k) => new DescentEffect(k) },
+  { id: 'thermal', create: (k) => new ThermalEffect(k) },
+  { id: 'halo', create: (k) => new HaloEffect(k) },
+];

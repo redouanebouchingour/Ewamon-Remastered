@@ -254,9 +254,11 @@ function warmupObjects(ctx: HostContext): Object3D[] {
   housing.position.set(2, 0, -2);
   const aura = p.stage.aura.warmupObjects();                   // the battle-form aura's flames + floor sigil materials
   aura.forEach((o, i) => o.position.set(3 + i, 0.5, -2));
+  const sig = p.stage.signatures.warmupObjects();              // the 3D signature moves' glow + solid materials
+  sig.forEach((o, i) => o.position.set(5 + i, 0.5, -2));
   const world = p.worldFx.warmupObjects();                   // the world effects' particle + footprint materials
   world.forEach((o, i) => o.position.set(-2 - i, 0.2, -2));
-  return [bb, fx, character, housing, ...aura, ...world];
+  return [bb, fx, character, housing, ...aura, ...sig, ...world];
 }
 
 /** The subsystem factories part 3 provides (merged into `DEFAULT_SUBSYSTEMS`). */

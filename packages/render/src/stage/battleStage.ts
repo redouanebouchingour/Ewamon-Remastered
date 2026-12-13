@@ -37,6 +37,7 @@ import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites
 import { AuraSystem } from './aura.js';
 import type { CharacterPool } from './actors.js';
 import { EvolutionSequence } from './evolution.js';
+import { SignatureSystem, type SignatureAnchor, type SignaturePlayOptions } from './signature.js';
 import { isVfxId, type VfxAnchor, type VfxSystem } from './vfx.js';
 
 // ---- numbers -------------------------------------------------------------------------------------------------------
@@ -332,6 +333,8 @@ export class Stage implements BattleStage {
   readonly root = new Group();
   /** Battle-form auras (`SpriteDescriptor.aura`): flames, a floor sigil and a rim glow per battler holding a form. */
   readonly aura: AuraSystem;
+  /** Signature moves drawn in 3D (stage/signature.ts): the client's cinematic plays one through `signature()`. */
+  readonly signatures: SignatureSystem;
   readonly beaconLights: readonly SpotLight[];
   private readonly beaconTargets: readonly Object3D[];
   private readonly housingColor: UniformNode<'vec3', Vector3>;
@@ -362,6 +365,7 @@ export class Stage implements BattleStage {
     this.root.name = 'ewa:arena';
     d.parent.add(this.root);
     this.aura = new AuraSystem({ parent: this.root, clock: d.vfx.clock, sizeScale: d.vfx.sizeScale });
+    this.signatures = new SignatureSystem({ parent: this.root, vfx: d.vfx, camera: d.camera, post: d.post ?? null });
     this.geo = {
       ring: new Map(), curb: curbGeometry(), post: postGeometry(), pylon: pylonGeometry(), housing: housingGeometry(), cap: capGeometry(),
       ropes: STAGE.ropeHeights.map((h) => ropeGeometry(h)),
@@ -427,6 +431,7 @@ export class Stage implements BattleStage {
   dress(at: { readonly x: number; readonly z: number }, terrain: Terrain, participants: readonly string[], hall?: HallBounds): void {
     if (this.disposed) return;
     this.cancelEvolution();            // a battle owns the camera, the beacons and the VFX pool
+    this.signatures.stop();
     this.terrain = terrain;
     this.refreshAccent();
     const yaw = this.d.rig.dioramaYaw;
@@ -543,6 +548,7 @@ export class Stage implements BattleStage {
       this.spectators.length = 0;
       this.d.vfx.clear();
       this.aura.clear();
+      this.signatures.stop();
       return;
     }
     for (const a of this.spectatorArenas) if (a.dressed) this.sinkArena(a, ms);
@@ -620,6 +626,30 @@ export class Stage implements BattleStage {
 
   prewarm(ids: readonly VfxId[]): void { this.d.vfx.prewarm(ids); }
 
+  /**
+   * A signature move's effect in 3D (stage/signature.ts) from battler `from` at `to`, on the cinematic's clock. Returns
+   * false (nothing plays) when `fx` has no 3D effect or a battler is missing: the client then draws its SVG layer.
+   */
+  signature(fx: string, from: BattlerRef, to: BattlerRef | null, o: SignaturePlayOptions): boolean {
+    if (this.disposed || !this.signatures.has(fx)) return false;
+    const fb = this.battlers.get(refKey(from));
+    const tb = to !== null ? this.battlers.get(refKey(to)) : undefined;
+    if (fb === undefined || tb === undefined) return false;
+    return this.signatures.play(fx, this.sigAnchor(fb, this.sigFrom), this.sigAnchor(tb, this.sigTo), o);
+  }
+
+  /** Ends a running 3D signature at once (a timeline cut short). */
+  stopSignature(): void { this.signatures.stop(); }
+
+  private readonly sigFrom = { feet: new Vector3(), height: 1.6, width: 1.6 };
+  private readonly sigTo = { feet: new Vector3(), height: 1.6, width: 1.6 };
+  private sigAnchor(b: Battler, out: { feet: Vector3; height: number; width: number }): SignatureAnchor {
+    b.bb.feet(out.feet);
+    out.height = b.bb.heightM;
+    out.width = b.bb.widthM;
+    return out;
+  }
+
   syncFrom(hp: readonly { readonly ref: BattlerRef; readonly hpFrac: number }[]): void {
     for (const e of hp) {
       const b = this.battlers.get(refKey(e.ref));
@@ -630,6 +660,7 @@ export class Stage implements BattleStage {
       if (e.hpFrac <= 0) this.aura.set(refKey(e.ref), null, null);
     }
     this.d.vfx.clear();
+    this.signatures.stop();
   }
 
   setTypeColors(table: Readonly<Record<TypeName, string>>): void {
@@ -716,6 +747,7 @@ export class Stage implements BattleStage {
     this.cancelEvolution();
     this.disposed = true;
     this.aura.dispose();
+    this.signatures.dispose();
     for (const b of this.battlerList) b.bb.dispose();
     this.battlers.clear(); this.battlerList.length = 0;
     this.inspected?.dispose(); this.inspected = null;
@@ -748,6 +780,7 @@ export class Stage implements BattleStage {
     const I = STAGE.beaconIntensity * this.beaconLevel * (1 + this.pulse * STAGE.pulseGain) * on;
     for (let i = 0; i < this.beaconLights.length; i++) this.beaconLights[i]!.intensity = I;
     this.aura.update(dtScaledMs, dtRealMs, this.d.camera);
+    this.signatures.update(dtScaledMs);
     (this.housingMaterial.userData.harvest as UniformNode<'float', number>).value = harvest;
     // the evolution sequence borrows beacon 0 (written after the arena's own beacon values) and restores it at its end
     if (this.evo !== null) {

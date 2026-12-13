@@ -2529,6 +2529,9 @@ class World implements World3D {
         out[3] = rect.top + (-feet.y * 0.5 + 0.5) * rect.height;
         return true;
       },
+      // a signature move's effect in 3D in the arena (render stage/signature.ts)
+      signature: (fx, from, to, skipMs, clock) => p3?.stage.signature(fx, from, to, { skipMs, clock }) ?? false,
+      stopSignature: () => p3?.stage.stopSignature(),
     };
   }
 

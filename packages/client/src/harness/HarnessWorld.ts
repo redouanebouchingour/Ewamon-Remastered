@@ -943,6 +943,8 @@ export class HarnessWorld {
         out[3] = rect.top + fy;
         return true;
       },
+      signature: (fx, from, to, skipMs, clock) => part3Of(r)?.stage.signature(fx, from, to, { skipMs, clock }) ?? false,
+      stopSignature: () => part3Of(r)?.stage.stopSignature(),
     };
   }
 
