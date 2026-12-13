@@ -58,7 +58,8 @@ export const FieldRefSchema = z.object({ side: z.union([z.literal(0), z.literal(
 export const BattleActionSchema = z.discriminatedUnion('kind', [
   // Phase D6: `target` (doubles only, optional; ignored in singles) — the foe or ally position a single-target move aims at
   // Majin / Tenjin: `transform` (optional) — the battler transforms before the move (core validateAction checks band, line, once)
-  z.object({ kind: z.literal('move'), move: z.string().min(1).max(40), target: FieldRefSchema.optional(), transform: z.literal(true).optional() }),
+  // Gigantify: `gigantify` (optional, raids only): the battler grows giant before the move (core gigantifyError checks raid, once, no transform)
+  z.object({ kind: z.literal('move'), move: z.string().min(1).max(40), target: FieldRefSchema.optional(), transform: z.literal(true).optional(), gigantify: z.literal(true).optional() }),
   z.object({ kind: z.literal('switch'), to: z.number().int().min(0).max(5) }),
   z.object({
     kind: z.literal('item'),

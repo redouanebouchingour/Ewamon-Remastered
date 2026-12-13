@@ -938,6 +938,7 @@ export interface Volatile {
   readonly weaknessPolicyUsed: boolean;
   readonly lastMove: string | null;
   readonly movedThisTurn: boolean;
+  readonly giant?: { readonly turns: number; readonly baseMaxHp: number }; // <!-- amended 2026-12-14: Gigantify --> present while giant (§2.11 step 5c): turns left incl. the current one, the max hp it grew from; absent otherwise
 }
 
 export interface Battler {
@@ -971,6 +972,7 @@ export interface Side {
   readonly actives?: readonly [number, number]; // Phase D6, doubles only: party index on field position 0 / 1; `active` mirrors actives[0]
   readonly bands?: readonly BandKind[];  // <!-- amended 2026-10-11: Majin / Tenjin --> the bands this side holds (player: key items majin_band / tenjin_band; NPC: content `bands`); absent = none, state shape unchanged
   readonly transformed?: true;           // <!-- amended 2026-10-11: Majin / Tenjin --> present once this side has used its one transformation this battle
+  readonly gigantified?: true;           // <!-- amended 2026-12-14: Gigantify --> present once this side has grown giant this battle (raids only)
 }
 
 export type Terrain = 'none' | 'grove' | 'cinder' | 'salt' | 'storm' | 'marrow' | 'vesper' | 'forge' | 'sky' | 'shrine' | 'rift';
@@ -1020,7 +1022,7 @@ export function createBattle(o: CreateBattleOpts, content: ContentIndex): TurnRe
 export interface FieldRef { readonly side: 0 | 1; readonly pos: 0 | 1 } // Phase D6: a field position (NOT a party index)
 
 export type Action =
-  | { readonly kind: 'move'; readonly move: string; readonly target?: FieldRef; readonly transform?: true } // must be in active.creature.moves with pp > 0; target: doubles only (foe or ally position; absent = first standing foe); transform (<!-- amended 2026-10-11: Majin / Tenjin -->): the battler transforms first (§2.11 step 5b)
+  | { readonly kind: 'move'; readonly move: string; readonly target?: FieldRef; readonly transform?: true; readonly gigantify?: true } // must be in active.creature.moves with pp > 0; target: doubles only (foe or ally position; absent = first standing foe); transform (<!-- amended 2026-10-11: Majin / Tenjin -->): the battler transforms first (§2.11 step 5b); gigantify (<!-- amended 2026-12-14: Gigantify -->): the battler grows giant first (§2.11 step 5c)
   | { readonly kind: 'switch'; readonly to: number }          // party index, not active, hp > 0
   | { readonly kind: 'item'; readonly item: string; readonly target?: number } // consumable id; target = party index (default active)
   | { readonly kind: 'catch'; readonly orb: string }
@@ -1033,7 +1035,8 @@ export type ActionError =
   | 'unknownItem' | 'itemNotUsableInBattle' | 'badItemTarget'
   | 'cannotCatch' | 'unknownOrb' | 'cannotFlee' | 'cannotForfeit' | 'mustSwitch' | 'actionNotRequired'
   | 'badTarget'    // Phase D6: a doubles move target at the user itself / not a field position
-  | 'cannotTransform'; // <!-- amended 2026-10-11: Majin / Tenjin --> transform without a Majin / Tenjin form, without that band, already transformed (battler or side), or the line not met; doubles: two positions of one side in one turn
+  | 'cannotTransform' // <!-- amended 2026-10-11: Majin / Tenjin --> transform without a Majin / Tenjin form, without that band, already transformed (battler or side), or the line not met; doubles: two positions of one side in one turn; <!-- amended 2026-12-14: Gigantify --> a side that grew giant
+  | 'cannotGigantify'; // <!-- amended 2026-12-14: Gigantify --> gigantify outside a raid (or in doubles), on a side that is not a player's, a second time this battle, on a side that transformed or together with `transform`
 
 /** Phase D6: one side's input to resolveTurn — singles an Action / null; doubles one entry per field position (a bare Action = position 0). */
 export type SideChoice = Action | null | readonly [Action | null, Action | null];
@@ -1097,7 +1100,9 @@ The §2.20 fuzz digest committed in `packages/core/test/fuzz-digests.json` is, p
 5. **Catch** (side 0 only). Resolve §2.15; on success `ended: { winner: 'caught' }`, return after step 7's end-of-turn is *skipped*. On failure the wild side still acts in step 6.
 5b. **Transformations** <!-- amended 2026-10-11: Majin / Tenjin --> — every `move` action carrying `transform: true` (validated: core `transformError`), ordered by effective speed (rng tiebreak only on a full tie), before any move: the side's `transformed` is set, then `formChange` and the form's `onEnter` (negative stages to 0, foes lowered, Tenjin's `statusCured` and `heal { cause: 'form' }`). Move order and priority are then computed from the transformed battler (a signature move's priority, the new speed). Doubles: the same step between items and moves. NPC trainers holding a band transform as soon as `transformError` is null (`chooseNpcAction`, no rng draw); wild sides never choose (a wild Majin changes on its own). <!-- amended 2026-10-21: breeding --> A **bandborn** battler (`creature.bandborn`) also transforms with the other band when that band's hp line is met (a bandborn Majin species at or above half with the Tenjin Band, a bandborn Tenjin species below half with the Majin Band); it changes into its own form either way, once per side as always; `bandsFor(sp, b)` lists the bands that can open it. <!-- amended 2026-12-10: the mythic band forms --> A species with both forms (kelvyre) changes into the form whose band the side holds and whose line is met (`transformForm`): Majin below half, Tenjin at or above; still once per side; a wild one changes on its own only into its Majin form.
 6. **Moves**, ordered by `priority` desc, then effective speed desc, then `rng.int(2)`. For each actor in order, if still able: pre-action checks in this order — fainted (skip) → `flinched` (emit `flinch`, skip) → `sleepTurns > 0` (decrement; if still > 0 emit `statusTick { status: 'sleep' }`, skip; if 0 emit `statusCured`) → `freeze` (20 % thaw → `statusCured`; else `statusTick`, skip) → `paralyze` full-para 25 % (`statusTick`, skip) → `confusedTurns > 0` (decrement; if now 0 `statusCured { 'confuse' }`; else 33 % self-hit: `damage { cause: 'confusion' }`, skip). Then PP −1, `moveUsed`, accuracy roll (§2.12), damage (§2.14), effect (§2.4 table), contact hooks, `onSuperEffectiveHit` items, faint checks. The second actor's move is skipped if its own battler fainted; it still resolves if the *target* fainted (retargeting is not needed — the target simply takes no damage and the move emits `moveFailed { reason: 'noTarget' }`).
-7. **End of turn**, exactly this order: weather damage (`sand`: 1/16 to non-Rock/Ground/Steel; `hail`: 1/16 to non-Ice) → burn chip 1/16 → poison chip 1/8 → trap chip 1/8 and `trappedTurns − 1` → berries (`Sitrus`, `Oran`) → `Speed Boost` → weather `turns − 1` (at 0 → `weatherEnd`, kind `none`) → faint checks → `mustSwitch` computation → `turn + 1` → `turnEnd`.
+5c. **Gigantify** <!-- amended 2026-12-14: Gigantify --> (`core/src/giant.ts`) · every `move` action carrying `gigantify: true` (validated: core `gigantifyError`: format `raid` only, singles, a player side, once per side per battle, never on a side that transformed nor with `transform`; one gimmick per battle), side 0 first, before any move: the side's `gigantified` is set, the battler's max hp becomes `floor(max × 3/2)` and its hp is carried by ratio (`carryHp`: floored, a standing battler keeps ≥ 1), `volatile.giant = { turns: GIANT_TURNS (3), baseMaxHp }`, event `giantStart { who, hp, maxHp, turns }`. While giant: a damaging move's power is `floor(power × 13/10)` (§2.14 step `P`), it never flinches. It shrinks back (`giantEnd { who, hp, maxHp }`, max hp restored, hp by ratio) when it leaves the field (before `switchOut`), at end of turn when it is down or its last turn ends (after `Speed Boost`, before the weather countdown), and for every giant battler before `battleEnd`, so a finished battle's state is never giant. A form change while giant keeps the ×1.5 on the new max hp. No rng is drawn. A battle that never uses it has the exact state shape and events it had before (fuzz digests unchanged); a server persisting a running battle while a battler is giant writes `creatureOutsideGiant(b)` (hp by ratio to the base max).
+
+7. **End of turn**, exactly this order: weather damage (`sand`: 1/16 to non-Rock/Ground/Steel; `hail`: 1/16 to non-Ice) → burn chip 1/16 → poison chip 1/8 → trap chip 1/8 and `trappedTurns − 1` → berries (`Sitrus`, `Oran`) → `Speed Boost` → Gigantify countdown (step 5c) → weather `turns − 1` (at 0 → `weatherEnd`, kind `none`) → faint checks → `mustSwitch` computation → `turn + 1` → `turnEnd`.
 8. **Battle end** check: a side with no `hp > 0` battler loses; both → `draw`. Raid: the boss side never has `mustSwitch`; `raid` end conditions are in `30-server-netcode.md` (the room aggregates many players' `resolveTurn` calls against one boss `Side`).
 
 Faint chip damage that KOs is applied in the listed order; a battler that faints from burn does not take the later poison/trap ticks (it cannot hold both anyway) and does not trigger berries.
@@ -1287,6 +1292,8 @@ export type BattleEvent =
   | { readonly t: 'flinch'; readonly who: Ref }
   // <!-- amended 2026-10-08: battle forms (hollowmane's rage form) --> a battle form (§2.3 BattleFormDef): the new unstaged stats; its onEnter statStage events follow
   | { readonly t: 'formChange'; readonly who: Ref; readonly form: string; readonly atk: number; readonly def: number; readonly spd: number }
+  | { readonly t: 'giantStart'; readonly who: Ref; readonly hp: number; readonly maxHp: number; readonly turns: number } // <!-- amended 2026-12-14: Gigantify --> §2.11 step 5c
+  | { readonly t: 'giantEnd'; readonly who: Ref; readonly hp: number; readonly maxHp: number }                           // <!-- amended 2026-12-14: Gigantify -->
   | { readonly t: 'statStage'; readonly target: Ref; readonly stat: StatKey; readonly delta: number; readonly after: StatStage;
       readonly clamped: boolean; readonly source: Ref | null; readonly cause: 'move' | 'ability' | 'item' }
   | { readonly t: 'weatherSet'; readonly kind: WeatherKind; readonly turns: number; readonly source: Ref | null }
@@ -2235,7 +2242,8 @@ export const BattleActionMsg = z.object({ battleId: z.string().uuid(), turn: z.n
   action: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('move'), move: z.string().min(1).max(40),
       target: z.object({ side: z.union([z.literal(0), z.literal(1)]), pos: z.union([z.literal(0), z.literal(1)]) }).optional(), // Phase D6
-      transform: z.literal(true).optional() }), // <!-- amended 2026-10-11: Majin / Tenjin --> Majin / Tenjin; the server's player side carries the bands of its inventory snapshot
+      transform: z.literal(true).optional(), // <!-- amended 2026-10-11: Majin / Tenjin --> Majin / Tenjin; the server's player side carries the bands of its inventory snapshot
+      gigantify: z.literal(true).optional() }), // <!-- amended 2026-12-14: Gigantify --> raids only (§2.11 step 5c)
     z.object({ kind: z.literal('switch'), to: z.number().int().min(0).max(5) }),
     z.object({ kind: z.literal('item'), item: z.string().min(1).max(40), target: z.number().int().min(0).max(5).optional() }),
     z.object({ kind: z.literal('catch'), orb: z.string().min(1).max(40) }),

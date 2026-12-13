@@ -585,6 +585,26 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         advance(FORM_MS * 0.6, 'other');
         break;
       }
+      case 'giantStart': {
+        // Gigantify (raids): the battler grows giant; its hp bar takes the new max (hp and max from the event)
+        flush();
+        maxSeen.set(key(e.who), e.maxHp);
+        push({ at: t, k: 'flash', who: e.who, color: '#ff3d6e', ms: 300 });
+        push({ at: t, k: 'sfx', id: 'raid_roar', at3d: e.who });
+        if (!reduced) push({ at: t, k: 'shake', amp: SHAKE_AMP(1), ms: SHAKE_MS * 3 });
+        hpFrame(e.who, e.hp, e.maxHp, 0);
+        log(`${cap(name(e.who))} grew giant!`, tone(e.who, true));
+        advance(FORM_MS, 'other');
+        break;
+      }
+      case 'giantEnd':
+        flush();
+        maxSeen.set(key(e.who), e.maxHp);
+        push({ at: t, k: 'flash', who: e.who, color: '#ffffff', ms: 200 });
+        hpFrame(e.who, e.hp, e.maxHp, 0);
+        log(`${cap(name(e.who))} shrank back.`, 'neutral');
+        advance(STATUS_MS * 0.6, 'status');
+        break;
       case 'flinch':
         push({ at: t, k: 'vfx', id: 'flinch', from: e.who, to: e.who, ms: 400, type: typeOf(e.who) });
         log(`${cap(name(e.who))} flinched and couldn’t move!`, tone(e.who, false));

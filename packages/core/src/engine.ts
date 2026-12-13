@@ -7,6 +7,7 @@ import { abilityHooks, hooksOfKind, stageLowerImmune, statusImmune } from './abi
 import { DEFAULT_VOLATILE, ZERO_STAGES } from './battler';
 import { applyExp, expGain } from './exp';
 import { bandForms, formBase, formsOf, formTypes, transformForm } from './forms';
+import { GIANT_TURNS, carryHp, giantMaxHp } from './giant';
 import { HONOR_DELTAS, clampHonor, tracksHonor } from './honor';
 import { otherSide } from './side';
 import { calcMaxHp, calcStat, clampStage, ratioOf, applyRatio } from './stats';
@@ -73,6 +74,8 @@ export interface MSide {
   bands?: readonly BandKind[];
   /** Majin / Tenjin: true once this side has transformed this battle; absent before */
   transformed?: true;
+  /** Gigantify: true once this side has grown giant this battle; absent before */
+  gigantified?: true;
 }
 export interface MState {
   id: string;
@@ -136,6 +139,7 @@ export function cloneSide(s: Side): MSide {
   // Majin / Tenjin: the keys exist only when the side holds a band / has transformed (same rule)
   if (s.bands !== undefined) out.bands = s.bands.slice();
   if (s.transformed === true) out.transformed = true;
+  if (s.gigantified === true) out.gigantified = true;
   return out;
 }
 
@@ -391,6 +395,42 @@ export function transformAt(ctx: Ctx, who: Ref): void {
   enterForm(ctx, who, form);
 }
 
+/**
+ * Gigantify: battler `who` grows giant (`Action.gigantify`, validated by `gigantifyError`) for GIANT_TURNS turns, the
+ * side's one this battle: max hp x1.5, hp by ratio. Consumes no rng.
+ */
+export function gigantifyAt(ctx: Ctx, who: Ref): void {
+  const b = at(ctx, who);
+  if (!isAlive(b) || b.volatile.giant !== undefined) return;   // validated; defensive
+  ctx.st.sides[who.side].gigantified = true;
+  const base = b.maxHp;
+  const grown = giantMaxHp(base);
+  b.creature.hp = carryHp(b.creature.hp, base, grown);
+  b.maxHp = grown;
+  b.volatile.giant = { turns: GIANT_TURNS, baseMaxHp: base };
+  emit(ctx, { t: 'giantStart', who, hp: b.creature.hp, maxHp: b.maxHp, turns: GIANT_TURNS });
+}
+
+/** Gigantify: battler `who` shrinks back (max hp restored, hp by ratio). No-op when it is not giant. */
+export function endGiant(ctx: Ctx, who: Ref): void {
+  const b = at(ctx, who);
+  const g = b.volatile.giant;
+  if (g === undefined) return;
+  b.creature.hp = carryHp(b.creature.hp, b.maxHp, g.baseMaxHp);
+  b.maxHp = g.baseMaxHp;
+  delete b.volatile.giant;
+  emit(ctx, { t: 'giantEnd', who, hp: b.creature.hp, maxHp: b.maxHp });
+}
+
+/** Gigantify, end of turn: a giant battler that is down shrinks at once; a standing one counts a turn down. */
+export function giantCountdown(ctx: Ctx, who: Ref): void {
+  const b = at(ctx, who);
+  const g = b.volatile.giant;
+  if (g === undefined) return;
+  if (!isAlive(b) || g.turns <= 1) endGiant(ctx, who);
+  else b.volatile.giant = { turns: g.turns - 1, baseMaxHp: g.baseMaxHp };
+}
+
 /** The change itself: the form's stats (`formChange`), then its `onEnter` effects in a fixed order. */
 function enterForm(ctx: Ctx, who: Ref, form: BattleFormDef): void {
   const b = at(ctx, who);
@@ -534,6 +574,12 @@ export function refreshDerived(ctx: Ctx, b: MBattler): void {
   const sp = speciesOf(ctx, b);
   const base = formBase(sp, b);
   b.maxHp = calcMaxHp(sp.baseHp, b.creature.level);
+  // Gigantify: a giant battler keeps its x1.5 on the new max hp (a form change mid-giant)
+  const g = b.volatile.giant;
+  if (g !== undefined) {
+    b.volatile.giant = { turns: g.turns, baseMaxHp: b.maxHp };
+    b.maxHp = giantMaxHp(b.maxHp);
+  }
   b.atk = calcStat(base.baseAtk, b.creature.level);
   b.def = calcStat(base.baseDef, b.creature.level);
   b.spd = calcStat(base.baseSpd, b.creature.level);
@@ -633,6 +679,8 @@ export function switchOutAt(ctx: Ctx, who: Ref, reason: 'action' | 'faint', pos:
       }
     }
   }
+  // Gigantify: a giant battler shrinks back as it leaves (before the volatile reset drops what it grew from)
+  endGiant(ctx, who);
   emit(ctx, pos === null ? { t: 'switchOut', who, reason } : { t: 'switchOut', who, reason, pos });
   resetOnLeave(b);
   // Trap is cleared when either side's active battler leaves the field (doubles: every foe on the field).

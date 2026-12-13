@@ -14,6 +14,7 @@ export { TYPE_NAMES, typeMultiplier } from './typechart';
 
 // §2.3 SpeciesDef
 export type { Rarity, SpeciesRole, LearnEntry, Evolution, SpeciesDef, BattleFormDef, BandKind, HonorReason } from './types';
+export { GIANT_HP, GIANT_POWER, GIANT_TURNS, carryHp, creatureOutsideGiant, giantMaxHp, giantPower, gigantifyError } from './giant';
 export { activeForm, bandFormOf, bandForms, bandsFor, formBase, formKinds, formLineMet, formMove, formMoveId, formsOf, formTypes, heldForm, transformError, transformForm } from './forms';
 export { HONOR_DELTAS, HONOR_MAX, HONOR_MIN, clampHonor, tracksHonor } from './honor';
 

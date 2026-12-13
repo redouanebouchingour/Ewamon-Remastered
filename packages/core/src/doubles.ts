@@ -237,6 +237,8 @@ export function validateDoublesAction(
       if (err !== null) return err;
       const t = action.target;
       if (t !== undefined && (!isFieldRef(t) || (t.side === side && t.pos === pos))) return 'badTarget';
+      // Gigantify is a raid gimmick and raids are singles: never in doubles
+      if (action.gigantify === true) return 'cannotGigantify';
       if (action.transform === true && content !== null) return transformError(s, b, content.species(b.creature.speciesId));
       return null;
     }

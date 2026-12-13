@@ -12,6 +12,7 @@ import {
 } from './abilities';
 import { heldHooks, statMultipliers, typeBoostMultipliers } from './items';
 import { formBase, formTypes } from './forms';
+import { giantPower } from './giant';
 import { applyRatio, calcStat, mulFloor, stageRatio } from './stats';
 import { hasStatus, majorStatus } from './status';
 import { otherSide } from './side';
@@ -64,7 +65,8 @@ export function damageAmount(
   const atkItems = heldHooks(attacker, content);
   const defItems = heldHooks(defender, content);
   const L = attacker.creature.level;
-  const P = move.power;
+  // Gigantify: a giant attacker's damaging move hits x1.3 (`giant.ts`; a battler that is not giant: the power itself)
+  const P = giantPower(attacker, move.power);
 
   // 1. A and D
   let A = calcStat(formBase(atkSp, attacker).baseAtk, L);

@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-14 Gigantify, the giant raids' gimmick (step 1 of the giant raids and the Giant Den). One entry. -->
+
+## 2026-12-14 · `00-spine.md` §2.9 `Volatile.giant`, `Side.gigantified`, §2.10 `Action.gigantify` + `cannotGigantify`, §2.11 step 5c (new) and step 7, §2.12 `giantStart` / `giantEnd`, the protocol action schema · Gigantify: a trainer's battler grows giant for three turns, once per raid
+Why: the user asked for a Dynamax-style feature: giant raids for four players and a den of giant fights. The first piece is the players' own gimmick: in a raid (and later the den, which fights through raids) a trainer may grow their battler giant once per fight, for 3 turns: max hp x1.5 with hp by ratio, damaging moves x1.3, no flinch. One gimmick per battle: a side that transformed (Majin / Tenjin) cannot grow, and the other way round. It is core rules so the server's raid rounds and any later preview compute the same numbers; it never applies outside a raid, so wild, trainer, league and PvP battles are untouched.
+Evidence: `packages/core/test/giant.test.ts` (raid-only validation, one gimmick a battle, the 3-turn window and the hp ratio both ways, x1.3 with the same rolls, no flinch, a switch and the battle end shrink it, `creatureOutsideGiant`, a battle that never grows keeps its shape); `fuzz-digests.json` and `doubles-fuzz-digests.json` unchanged.
+Affects: `packages/core/src/{giant,types,engine,turn,damage,effects,doubles,index}.ts`; `packages/protocol/src/messages/client.ts`; `packages/client/src/battle/{timeline,labels}.ts`.
+
 <!-- 2026-12-13 the battle camera sweeps and can be turned. One entry. -->
 
 ## 2026-12-13 · `10-render.md` §10.7.2 `CameraRig` (`orbitBy`, `setBattleSweep`), §10.7.4 battle camera · an idle sweep around the arena and a drag that turns the battle camera

@@ -60,7 +60,8 @@ export const EFFECT_HANDLERS: Readonly<Record<MoveEffect, EffectHandler>> = {
   flinch: (ctx, _atk, def) => {
     if (def === null) return;
     const foe = at(ctx, def);
-    if (!isAlive(foe) || foe.volatile.movedThisTurn) return;
+    // Gigantify: a giant battler never flinches
+    if (!isAlive(foe) || foe.volatile.movedThisTurn || foe.volatile.giant !== undefined) return;
     foe.volatile.flinched = true;
   },
   burn: inflict('burn'),

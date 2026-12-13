@@ -355,6 +355,12 @@ export interface Volatile {
   readonly movedThisTurn: boolean;
   /** stages gained from an `afterMoveUsed` hook since the battler came in; absent until the first one */
   readonly stanceGained?: Readonly<Partial<Record<StatKey, number>>>;
+  /**
+   * Gigantify (giant raids, `giant.ts`): present while the battler is giant. `turns` = turns left including the
+   * current one; `baseMaxHp` = its max hp before it grew (restored when it ends). Absent otherwise, so every other
+   * battler keeps its exact shape.
+   */
+  readonly giant?: { readonly turns: number; readonly baseMaxHp: number };
 }
 
 export interface Battler {
@@ -396,6 +402,8 @@ export interface Side {
   readonly bands?: readonly BandKind[];
   /** Present (true) once this side has used its one transformation this battle; absent before. */
   readonly transformed?: true;
+  /** Gigantify: present (true) once this side has grown giant this battle (raids only); absent before. */
+  readonly gigantified?: true;
 }
 
 export type Terrain = 'none' | 'grove' | 'cinder' | 'salt' | 'storm' | 'marrow' | 'vesper' | 'forge' | 'sky' | 'shrine' | 'rift';
@@ -469,7 +477,9 @@ export type Action =
   // single-target move aims at — absent = the first standing foe; spread / self / field moves take none.
   // `transform` (Majin / Tenjin): the battler changes into its battle form at the start of the turn, before any move,
   // then uses `move` in the new form. Once per side per battle; needs the band and the hp line (validateAction).
-  | { readonly kind: 'move'; readonly move: string; readonly target?: FieldRef; readonly transform?: true }
+  // `gigantify` (giant raids only, `giant.ts`): the battler grows giant at the start of the turn, before any move, for
+  // GIANT_TURNS turns. Once per side per battle, never with `transform` (one gimmick per battle).
+  | { readonly kind: 'move'; readonly move: string; readonly target?: FieldRef; readonly transform?: true; readonly gigantify?: true }
   | { readonly kind: 'switch'; readonly to: number }          // party index, not active, hp > 0
   | { readonly kind: 'item'; readonly item: string; readonly target?: number } // consumable id; target = party index (default active)
   | { readonly kind: 'catch'; readonly orb: string }
@@ -485,7 +495,9 @@ export type ActionError =
   | 'badTarget'
   // Majin / Tenjin: no band of the form's kind, no form of that kind, already transformed (this battler or this side
   // this battle), or the hp line not met
-  | 'cannotTransform';
+  | 'cannotTransform'
+  // Gigantify: not a raid, not a player side, already used this battle, or the side transformed (one gimmick a battle)
+  | 'cannotGigantify';
 
 /**
  * Phase D6: what one side submits to resolveTurn. Singles: one Action (or null). Doubles: one entry per field position
@@ -559,6 +571,9 @@ export type BattleEvent =
   | { readonly t: 'flinch'; readonly who: Ref }
   // a battle form (SpeciesDef.battleForm): the battler's new unstaged stats; followed by the onEnter statStage events
   | { readonly t: 'formChange'; readonly who: Ref; readonly form: string; readonly atk: number; readonly def: number; readonly spd: number }
+  // Gigantify: the battler grew giant (hp and maxHp after) / shrank back (hp and maxHp after)
+  | { readonly t: 'giantStart'; readonly who: Ref; readonly hp: number; readonly maxHp: number; readonly turns: number }
+  | { readonly t: 'giantEnd'; readonly who: Ref; readonly hp: number; readonly maxHp: number }
   | { readonly t: 'statStage'; readonly target: Ref; readonly stat: StatKey; readonly delta: number; readonly after: StatStage;
       readonly clamped: boolean; readonly source: Ref | null; readonly cause: 'move' | 'ability' | 'item' }
   | { readonly t: 'weatherSet'; readonly kind: WeatherKind; readonly turns: number; readonly source: Ref | null }

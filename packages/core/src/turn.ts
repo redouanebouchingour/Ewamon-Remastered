@@ -21,9 +21,12 @@ import {
   cureStatus,
   dealDamage,
   emit,
+  endGiant,
   fireAfterMoveHooks,
   fireSwitchInHooks,
   firstAlive,
+  giantCountdown,
+  gigantifyAt,
   placeActive,
   fractionOfMax,
   healBattler,
@@ -45,6 +48,7 @@ import { otherSide } from './side';
 import { createDoubles, resolveDoublesTurn, validateDoublesAction } from './doubles';
 import { effectiveSpeed } from './speed';
 import { formBase, formMove, formMoveId, formTypes, transformError } from './forms';
+import { gigantifyError } from './giant';
 import { applyRatio, calcStat, ratioOf, stageRatio } from './stats';
 import { hasStatus } from './status';
 import type {
@@ -92,6 +96,12 @@ export class InvalidActionError extends Error {
 }
 
 export function endBattle(ctx: Ctx, outcome: BattleOutcome): void {
+  // Gigantify: every giant battler shrinks back before the end (the state a server persists is never giant)
+  for (let i = 0; i < SIDES.length; i++) {
+    const side = SIDES[i]!;
+    const party = ctx.st.sides[side].party;
+    for (let slot = 0; slot < party.length; slot++) if (party[slot]!.volatile.giant !== undefined) endGiant(ctx, ref(side, slot));
+  }
   ctx.st.ended = outcome;
   ctx.st.sides[0].mustSwitch = false;
   ctx.st.sides[1].mustSwitch = false;
@@ -211,7 +221,11 @@ export function validateAction(
   switch (action.kind) {
     case 'move': {
       const err = validateMoveChoice(b, action.move, content);
-      if (err !== null || action.transform !== true || content === null) return err;
+      if (err !== null) return err;
+      // Gigantify (raids only); one gimmick per battle: a side that grew giant never transforms
+      if (action.gigantify === true) return gigantifyError(state, side, action);
+      if (action.transform !== true || content === null) return null;
+      if (s.gigantified === true) return 'cannotTransform';
       return transformError(s, b, content.species(b.creature.speciesId));
     }
     case 'switch':
@@ -630,6 +644,8 @@ export function endOfTurnAt(ctx: Ctx, field: readonly Ref[]): void {
       changeStage(ctx, who, h.raise.stat, h.raise.stages, who, 'ability');
     }
   }
+  // Gigantify countdown (raids only; no-op for a battler that is not giant)
+  for (let i = 0; i < field.length; i++) giantCountdown(ctx, field[i]!);
   // weather countdown (turns 0 = ambient zone weather, Phase D7: no countdown, no tick)
   if (st.field.weather.kind !== 'none' && st.field.weather.turns > 0) {
     const kind = st.field.weather.kind;
@@ -824,6 +840,13 @@ export function resolveTurn(
   }
   const orderedTransformers = order(ctx, transformers);
   for (let i = 0; i < orderedTransformers.length; i++) transformAt(ctx, activeRef(ctx, orderedTransformers[i]!.side));
+
+  // 5c. Gigantify (raids only): the battler grows giant before any move, then uses its move giant
+  for (let i = 0; i < SIDES.length; i++) {
+    const side = SIDES[i]!;
+    const a = acts[side];
+    if (a !== null && a.kind === 'move' && a.gigantify === true) gigantifyAt(ctx, activeRef(ctx, side));
+  }
 
   // 6. Moves
   const movers: Actor[] = [];

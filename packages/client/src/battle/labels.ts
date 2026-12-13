@@ -24,6 +24,7 @@ export const ACTION_ERROR_LABEL: Readonly<Record<ActionError, string>> = {
   actionNotRequired: 'Waiting',
   badTarget: 'Not a target', // Phase D6 (doubles): a move aimed at its own user
   cannotTransform: 'Can’t transform now', // Majin / Tenjin: no band / form, already transformed, or the hp line not met
+  cannotGigantify: 'Can’t grow giant now', // Gigantify: raids only, once per fight, never after a transformation
 };
 
 export function actionErrorLabel(e: ActionError | null): string | null {
