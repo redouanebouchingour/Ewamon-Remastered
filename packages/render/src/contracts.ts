@@ -303,11 +303,16 @@ export interface ZoneHandle {
 
 export interface CameraRig {
   setHeading(h: 0 | 1 | 2 | 3): void;
-  /** A canvas drag in the diorama: turns the yaw by rad (radians) at once; the heading index follows the nearest 90° step. */
+  /**
+   * A canvas drag in the diorama: turns the yaw by rad (radians) at once; the heading index follows the nearest 90° step.
+   * In a battle shot it turns the camera around the arena centre instead, within 70° of the battle pose (§10.7.4).
+   */
   orbitBy?(rad: number): void;
+  /** §10.7.4: the battle camera's slow idle sweep around the arena; off by default, the client turns it on unless reduced motion is in effect. */
+  setBattleSweep?(on: boolean): void;
   setZoomStop(z: 0 | 1 | 2): void;
   follow(actorId: string | null): void;                     // null = hold position
-  /** Pillar 7: eases from the current pose to the battle pose (§10.7.4) over ms; input to the rig is ignored until release. */
+  /** Pillar 7: eases from the current pose to the battle pose (§10.7.4) over ms; input to the rig is ignored until release, except `orbitBy` (the battle drag). */
   pushIn(target: { readonly x: number; readonly z: number }, ms: number): void;
   release(ms: number): void;                                // back to the diorama pose
   /** Additive rotational shake: amplitude in world units at the focus distance (20-client.md SHAKE_AMP ≤ 0.5), decays over ms; ignored when effects.shake is false. */

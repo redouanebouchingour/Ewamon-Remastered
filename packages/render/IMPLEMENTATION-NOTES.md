@@ -2392,6 +2392,26 @@ pool; `Part3.worldFx`).
   current index but an off-grid yaw now eases back onto the grid instead of returning early. The placeholder rig has
   no `orbitBy`.
 
+## Battle camera sweep and drag (2026-12-13, SPEC §10.7.4)
+
+- One more yaw offset (`battleOrbit`) sits on top of the battle pose in `composePose`, before the cue's orbit, so the
+  band re-tilt, the cue bisection, the crown pull-in and the shake all see the turned camera. A push-in zeroes it,
+  `inspect` zeroes it, and a release keeps it while the shot blends out (no jump on the way back to the diorama).
+- `orbitBy(rad)` in a battle shot adds to it, clamped to ±`BATTLE_DRAG_MAX_DEG` (70°), and restarts the hold
+  (`BATTLE_DRAG_HOLD_MS`, 4 s). Past the hold, with `setBattleSweep(true)`, it eases (exp, `BATTLE_SWEEP_EASE_MS`
+  1.4 s) toward `BATTLE_SWEEP_CENTER_DEG + BATTLE_SWEEP_AMP_DEG · sin(2π t / BATTLE_SWEEP_PERIOD_MS)` (8° ± 8°, 18 s).
+  The sweep is off by default so every older rig test keeps the stock pose; the client turns it on with
+  `!effective.reduced`.
+- Why 0°…16°: a probe of `battle-trainer.test.ts`'s cover measure over the offset found the side-0 trainer covering a
+  2.69 m doubles battler's card 3.3 % at +16°, 5.4 % at +20°, 7.6 % at +24° and 12 % at +32°; the other way is clear
+  of the trainer but crosses the battle axis at −12°, where the near battler eclipses the foe (11 % of a same-size card
+  at 0°, 1 % at +16°). The cover measure is a screen-rect overlap that ignores depth, so part of what it counts is the
+  trainer standing behind its creature; a depth-aware measure (or trainers a step further back) would allow a wider
+  sweep. The drag is not held to it: the player chooses that view.
+- Live (isolated pair, AI Training, Necrion lead, 1440×900): the offset swung 0.9° to 15.1° over 18 s; a 375 px drag
+  reached the 70° limit at once and showed both battlers side by side; 6 s later the sweep had taken it back to 22.5°
+  on its way down.
+
 ## Followers (2026-10-21)
 
 - `stage/followers.ts` `FollowerPool` (`Part3.followers`): one creature billboard per owner trailing its path history,

@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-13 the battle camera sweeps and can be turned. One entry. -->
+
+## 2026-12-13 · `10-render.md` §10.7.2 `CameraRig` (`orbitBy`, `setBattleSweep`), §10.7.4 battle camera · an idle sweep around the arena and a drag that turns the battle camera
+Why: the user's playtest: in a 3D battle a big near battler (Necrion) stood in front of the foe and the camera could not be moved, and they asked for a camera that turns, by itself like a console creature battle or by hand. The battle shot now swings slowly from the stock pose to 16° past it (reduced motion keeps it still) and a drag over the canvas turns it up to 70° either way, easing back into the sweep 4 s after the last drag. The sweep's range is what the trainers allow: further along, the player's trainer starts to cover its own creature in doubles; the other way crosses the battle axis, where the near battler eclipses the foe.
+Evidence: `packages/render/test/camera-rig.test.ts` "the battle camera sweep and drag" (off by default, the range, the drag clamp and hold, the reset at push-in, the inspector ignores it); `packages/render/test/battle-trainer.test.ts` "the battle camera idle sweep keeps it < 5 % over a whole swing"; `packages/client/test/first-person.test.tsx` "a battle: blocked world actions still let the drag turn the battle camera"; live on the isolated pair (AI Training, Necrion lead): the offset swung 0.9° to 15.1° over 18 s, a 375 px drag hit the 70° limit at once and the sweep resumed after the hold.
+Affects: `packages/render/src/{camera/rig.ts,contracts.ts}`; `packages/client/src/scene/{World3D,input}.ts`.
+
 <!-- 2026-12-11 creatures standing in the world. One entry. -->
 
 ## 2026-12-11 · `20-client.md` §20.4.10 (new) creatures standing in the world; `10-render.md` §10.7.9 `setRigAwake` · trainers' partners, leaders' aces, ambient creatures and the 3D overworld by default

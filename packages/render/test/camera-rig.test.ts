@@ -7,7 +7,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS, type EffectsFlags } from '../src/descriptors.js';
 import { applyReducedEffects } from '../src/post/effects.js';
-import { DioramaRig, DISTANCE, HEADING_TURN_MS, PITCH, ZOOM_MS, headingYaw, springStep } from '../src/camera/rig.js';
+import {
+  BATTLE_DRAG_HOLD_MS, BATTLE_DRAG_MAX_DEG, BATTLE_SWEEP_AMP_DEG, BATTLE_SWEEP_CENTER_DEG, BATTLE_SWEEP_PERIOD_MS,
+  DioramaRig, DISTANCE, HEADING_TURN_MS, PITCH, ZOOM_MS, headingYaw, springStep,
+} from '../src/camera/rig.js';
 import { BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, BATTLER_SEPARATION, PILLAR7_RADIUS, battlerSlot, cueEnvelope } from '../src/camera/battle.js';
 
 const DEG = Math.PI / 180;
@@ -182,6 +185,88 @@ describe('pushIn / release (Pillar 7) and input lock', () => {
     expect(a.distanceTo(b)).toBeCloseTo(BATTLER_SEPARATION, 9);
     const camPos = new Vector3(c.x + Math.sin(yaw) * 10, 5, c.z + Math.cos(yaw) * 10);
     expect(a.distanceTo(camPos)).toBeLessThan(b.distanceTo(camPos));
+  });
+});
+
+describe('the battle camera sweep and drag (IMPLEMENTATION-NOTES "Battle camera sweep and drag")', () => {
+  function battleRig(sweep: boolean) {
+    const m = makeRig();
+    m.r.setFocus(0, 0, 0);
+    m.r.update(0);
+    m.r.setBattleSweep(sweep);
+    m.r.setShotInsets(0, 0);
+    m.r.pushIn({ x: 0, z: 0 }, 600);
+    run(m.r, 600 + FRAME);
+    return { ...m, base: m.r.dioramaYaw + BATTLE_YAW_OFFSET * DEG };
+  }
+
+  it('is off by default: the battle pose holds its yaw', () => {
+    const { r, base } = battleRig(false);
+    run(r, BATTLE_SWEEP_PERIOD_MS, 100);
+    expect(r.orbit.yaw).toBeCloseTo(base, 9);
+    expect(r.battleOrbitNow).toBe(0);
+  });
+
+  it('on, it swings within centre ± amplitude, never back toward the battle axis, and really moves', () => {
+    const { r, base } = battleRig(true);
+    run(r, 3 * BATTLE_SWEEP_PERIOD_MS / 2, 50);        // past the ease-in
+    let lo = Infinity; let hi = -Infinity;
+    for (let t = 0; t < BATTLE_SWEEP_PERIOD_MS; t += 50) {
+      r.update(50);
+      const off = (r.orbit.yaw - base) / DEG;
+      lo = Math.min(lo, off); hi = Math.max(hi, off);
+    }
+    expect(lo).toBeGreaterThanOrEqual(BATTLE_SWEEP_CENTER_DEG - BATTLE_SWEEP_AMP_DEG - 0.01);
+    expect(hi).toBeLessThanOrEqual(BATTLE_SWEEP_CENTER_DEG + BATTLE_SWEEP_AMP_DEG + 0.01);
+    expect(lo).toBeGreaterThanOrEqual(-0.01);          // never back from the stock pose toward the axis (the foe eclipsed)
+    expect(hi - lo).toBeGreaterThan(BATTLE_SWEEP_AMP_DEG);
+  });
+
+  it('a drag turns the battle camera at once, clamps at the limit, holds, then eases back into the sweep', () => {
+    const { r, base } = battleRig(true);
+    const before = r.battleOrbitNow;
+    r.orbitBy(30 * DEG);
+    r.update(FRAME);
+    expect(r.battleOrbitNow).toBeCloseTo(before + 30 * DEG, 9);
+    r.orbitBy(200 * DEG);
+    r.update(FRAME);
+    expect(r.battleOrbitNow).toBeCloseTo(BATTLE_DRAG_MAX_DEG * DEG, 9);
+    expect(r.orbit.yaw).toBeCloseTo(base + BATTLE_DRAG_MAX_DEG * DEG, 6);
+    run(r, BATTLE_DRAG_HOLD_MS - 2 * FRAME);
+    expect(r.battleOrbitNow).toBeCloseTo(BATTLE_DRAG_MAX_DEG * DEG, 9);   // held while the player looks
+    run(r, 3 * BATTLE_SWEEP_PERIOD_MS / 2, 50);
+    expect(r.battleOrbitNow / DEG).toBeLessThanOrEqual(BATTLE_SWEEP_CENTER_DEG + BATTLE_SWEEP_AMP_DEG + 0.5);
+    r.orbitBy(-500 * DEG);
+    r.update(FRAME);
+    expect(r.battleOrbitNow).toBeCloseTo(-BATTLE_DRAG_MAX_DEG * DEG, 9);
+  });
+
+  it('with the sweep off a drag stays where the player left it; the next push-in starts from the battle pose', () => {
+    const { r, base } = battleRig(false);
+    r.orbitBy(-25 * DEG);
+    run(r, BATTLE_DRAG_HOLD_MS + BATTLE_SWEEP_PERIOD_MS, 100);
+    expect(r.orbit.yaw).toBeCloseTo(base - 25 * DEG, 6);
+    r.release(0);
+    r.update(FRAME);
+    r.orbitBy(10 * DEG);                                    // the diorama's own orbit
+    r.update(FRAME);
+    r.pushIn({ x: 0, z: 0 }, 0);
+    r.update(FRAME);
+    expect(r.battleOrbitNow).toBe(0);
+    expect(r.orbit.yaw).toBeCloseTo(r.dioramaYaw + BATTLE_YAW_OFFSET * DEG, 6);
+  });
+
+  it('an inspector shot ignores the drag', () => {
+    const { r } = makeRig();
+    r.setFocus(0, 0, 0);
+    r.update(0);
+    r.inspect(new Vector3(0, 1, 0), 0);
+    r.update(FRAME);
+    const yaw = r.orbit.yaw;
+    r.orbitBy(30 * DEG);
+    r.update(FRAME);
+    expect(r.orbit.yaw).toBeCloseTo(yaw, 9);
+    expect(r.battleOrbitNow).toBe(0);
   });
 });
 

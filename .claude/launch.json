@@ -20,7 +20,8 @@
         "start"
       ],
       "env": {
-        "DATABASE_URL": "postgres://ewa:ewa@localhost:5433/ewa"
+        "DATABASE_URL": "postgres://ewa:ewa@localhost:5433/ewa",
+        "JWT_SECRET": "dev-main-secret-dev-main-secret-0123456789ab"
       },
       "port": 4000,
       "url": "http://localhost:4000"
@@ -65,6 +66,9 @@
         "server",
         "2"
       ],
+      "env": {
+        "EWA_PG_PORT": "5433"
+      },
       "port": 4200,
       "url": "http://localhost:4200"
     },

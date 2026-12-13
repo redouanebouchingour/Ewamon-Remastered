@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * First-person view, the client half: the toggle under the minimap (and F) flips `state/view.ts`; in first person a
- * left-button drag goes to `look` (not the heading turn), in the diorama the drag orbits the camera (`orbit`).
+ * left-button drag goes to `look` (not the heading turn), in the diorama the drag orbits the camera (`orbit`), and in a
+ * battle it turns the battle camera (`battleOrbit` lets it past `blocked`).
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -68,6 +69,21 @@ describe('drag to look', () => {
     const cap = createInputCapture(window, canvas, cb);
     drag(canvas, 12, 0);
     expect(orbit).toHaveBeenCalledWith(12);
+    expect(cb.rotate).not.toHaveBeenCalled();
+    cap.dispose();
+  });
+
+  it('a battle: blocked world actions still let the drag turn the battle camera, only while battleOrbit allows it', () => {
+    const canvas = document.createElement('div');
+    const orbit = vi.fn();
+    let battle = true;
+    const cb = { ...callbacks(() => false), orbit, blocked: () => true, battleOrbit: () => battle };
+    const cap = createInputCapture(window, canvas, cb);
+    drag(canvas, -18, 0);
+    expect(orbit).toHaveBeenCalledWith(-18);
+    battle = false;                                   // a dialogue or modal over the battle
+    drag(canvas, 25, 0);
+    expect(orbit).toHaveBeenCalledTimes(1);
     expect(cb.rotate).not.toHaveBeenCalled();
     cap.dispose();
   });

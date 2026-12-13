@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
-import { DioramaRig, HEADING_TURN_MS, headingYaw } from '../src/camera/rig.js';
+import { BATTLE_SWEEP_PERIOD_MS, DioramaRig, HEADING_TURN_MS, headingYaw } from '../src/camera/rig.js';
 import { BATTLER_SEPARATION, TRAINER_SLOT_M, battlerSlot, forwardOfYaw, trainerSlot } from '../src/camera/battle.js';
 import { HUD } from '../src/hud/layer.js';
 
@@ -119,6 +119,22 @@ describe('R-all-1: the player avatar never covers its own creature in the battle
       }
     });
   }
+
+  it('the battle camera idle sweep keeps it < 5 % over a whole swing (every size, singles + doubles)', () => {
+    for (const [hm, aspect] of SIZES) {
+      const { r, cam } = rigAt(1440, 900, 0, hm, 1.6);
+      r.setBattleSweep(true);
+      let worst = 0;
+      for (let t = 0; t < 2 * BATTLE_SWEEP_PERIOD_MS; t += 100) {
+        r.update(100);
+        for (const count of [1, 2]) {
+          const c = worstCover(r, cam, count, hm, aspect);
+          worst = Math.max(worst, count === 2 && hm > 2.69 ? c * (0.05 / GIANT_DOUBLES_COVER) : c);
+        }
+      }
+      expect(worst, `${hm} m × ${aspect}`).toBeLessThan(0.05);
+    }
+  });
 
   it('every frame of the attacker / defender / impact / wide / ko / throw cues keeps it < 5 %', () => {
     for (const count of [1, 2]) {

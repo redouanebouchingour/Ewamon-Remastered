@@ -426,6 +426,7 @@ class World implements World3D {
       zoom: (dir) => this.ready && !this.fpOn && this.renderer.camera.setZoomStop(Math.max(0, Math.min(2, this.zoomStop() + dir)) as 0 | 1 | 2),
       look: (dx, dy) => this.look(dx, dy),
       orbit: (dx) => this.ready && !this.fpOn && this.renderer.camera.orbitBy?.(-dx * LOOK_RAD_PER_PX),
+      battleOrbit: () => this.ready && (this.director.inBattle || useUiStore.getState().battle !== null) && !this.worldBlocked({ battle: false }),
       jump: () => this.jump(),
       toggleBike: () => this.toggleBike(),
       fieldPower: () => {
@@ -594,6 +595,8 @@ class World implements World3D {
         // first person: the diorama's tilt-shift DOF would blur everything past a few metres
         r.setEffects(this.fpOn ? { ...s.effects, dof: false } : s.effects);
         r.hud.setScale(s.uiScale);
+        // the battle camera's slow idle sweep around the arena (render §10.7.4); reduced motion keeps it still
+        r.camera.setBattleSweep?.(!s.reduced);
         r.stage.setTypeColors(TYPE_COLORS[s.colorblind === 'none' ? 'default' : s.colorblind]);
       }),
     );

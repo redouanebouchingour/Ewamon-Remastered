@@ -6,7 +6,8 @@
  *   critically damped (τ = 0.12 s, semi-implicit Euler at the render dt) toward a goal that moves only when the
  *   followed feet leave a 0.8 m dead zone. `focus` (the DOF plane anchor) is the followed actor's feet exactly.
  * - `pushIn` / `release` blend the orbit parameters (centre, yaw, pitch, distance) between the diorama pose and
- *   the battle pose (§10.7.4) with smoothstep; rig input is ignored while a battle (or inspector) shot is active.
+ *   the battle pose (§10.7.4) with smoothstep; rig input is ignored while a battle (or inspector) shot is active, except `orbitBy`, which turns a battle shot
+ *   around the arena centre (within 70°), and the battle's idle sweep (`setBattleSweep`), both on top of the pose.
  * - `cue(kind, ms)` plays the §10.7.4 `CAMERA_WORK` row on top of the battle pose (dolly toward the cue target,
  *   orbit about the arena centre, shake, slow-mo request), then eases back.
  * - `shake` is a rotation about the camera's right and up axes after the pose plus a roll of amp · 0.4°, decaying
@@ -53,6 +54,27 @@ export const ZOOM_MS = 260;
 const HEADINGS = 4;
 /** A yaw within this many radians of a heading counts as on the grid. */
 const ON_GRID_RAD = 1e-6;
+// #endregion
+
+// #region constants: the battle camera's own orbit (implementation values, IMPLEMENTATION-NOTES "Battle camera sweep and drag")
+/**
+ * While a battle shot holds, the camera swings slowly around the arena centre on top of the battle pose, the way a
+ * console creature battle's idle camera does: offset = centre + amplitude · sin(2π t / period), in degrees off the
+ * battle pose's yaw (itself the diorama yaw + 12°). The swing runs from the stock pose to 16° past it: further along,
+ * the player's trainer starts to cover its own creature in doubles (`battle-trainer.test.ts`), and the other way the
+ * camera would cross the battle axis, where the near battler eclipses the foe. At the far end a 2.69 m near battler
+ * hides about 1 % of a same-size foe's card against 11 % in the stock pose. Off unless the client turns it on
+ * (`setBattleSweep`; reduced motion keeps it off).
+ */
+export const BATTLE_SWEEP_CENTER_DEG = 8;
+export const BATTLE_SWEEP_AMP_DEG = 8;
+export const BATTLE_SWEEP_PERIOD_MS = 18000;
+/** The orbit eases toward the sweep with this time constant (ms), so a push-in or the end of a drag never jumps. */
+export const BATTLE_SWEEP_EASE_MS = 1400;
+/** A drag (`orbitBy` in a battle) turns the camera within this many degrees of the battle pose either way. */
+export const BATTLE_DRAG_MAX_DEG = 70;
+/** After the last drag the camera stays put this long (ms) before it eases back into the sweep. */
+export const BATTLE_DRAG_HOLD_MS = 4000;
 // #endregion
 
 // #region constants — follow spring integration (implementation value)
@@ -237,6 +259,11 @@ export class DioramaRig implements CameraRig {
   private frameFromD = 0; private frameToD = 0; private frameFromTilt = 0; private frameToTilt = 0; private frameT = 1;
   private frameMs: number = FRAMING_EASE_MS;
   private cueScale = 1;
+  // the battle camera's own orbit on top of the battle pose (rad): the idle sweep and the player's drag
+  private sweepOn = false;
+  private battleOrbit = 0;
+  private sweepClock = 0;
+  private sinceDrag: number = BATTLE_DRAG_HOLD_MS;
   // the PvP arena (setArenaFraming): its battle framing and wider lens; the lens of the current / last shot
   private arena = false;
   private shotFov: number = FOV_V;
@@ -319,7 +346,15 @@ export class DioramaRig implements CameraRig {
    * heading index follows the nearest 90° step, so the rotate keys and the hall / interior logic keep working.
    */
   orbitBy(rad: number): void {
-    if (this.mode !== 'diorama' || !Number.isFinite(rad) || rad === 0) return;
+    if (!Number.isFinite(rad) || rad === 0) return;
+    if (this.mode === 'battle') {
+      // a battle shot: the drag turns the camera around the arena centre, within BATTLE_DRAG_MAX_DEG of the battle pose
+      const lim = BATTLE_DRAG_MAX_DEG * DEG;
+      this.battleOrbit = Math.min(lim, Math.max(-lim, this.battleOrbit + rad));
+      this.sinceDrag = 0;
+      return;
+    }
+    if (this.mode !== 'diorama') return;
     this.yaw = this.yawTo + rad;
     this.yawFrom = this.yawTo = this.yaw;
     this.yawT = 1;
@@ -379,6 +414,7 @@ export class DioramaRig implements CameraRig {
     this.frameT = 1;
     this.clearShotYaw();
     this.shotFocus.copy(_pos);
+    this.battleOrbit = 0; this.sweepClock = 0; this.sinceDrag = BATTLE_DRAG_HOLD_MS;
     this.enterShot('battle', ms);
     this.cueWork = null;
     for (const k of ['attacker', 'defender', 'ko', 'throw'] as const) this.cueTargets[k].copy(_pos);
@@ -451,6 +487,16 @@ export class DioramaRig implements CameraRig {
     if (this.blendT < 1) {
       this.blendT = this.blendMs > 0 ? Math.min(1, this.blendT + dt / this.blendMs) : 1;
       this.blend = this.blendFrom + (this.blendTo - this.blendFrom) * smooth(this.blendT);
+    }
+
+    // the battle camera's own orbit: the player's drag holds, then it eases into the idle sweep (when on)
+    if (this.mode === 'battle') {
+      this.sinceDrag += dt;
+      if (this.sweepOn && this.sinceDrag >= BATTLE_DRAG_HOLD_MS) {
+        this.sweepClock += dt;
+        const goal = (BATTLE_SWEEP_CENTER_DEG + BATTLE_SWEEP_AMP_DEG * Math.sin((TAU * this.sweepClock) / BATTLE_SWEEP_PERIOD_MS)) * DEG;
+        this.battleOrbit += (goal - this.battleOrbit) * (1 - Math.exp(-dt / BATTLE_SWEEP_EASE_MS));
+      }
     }
 
     // cue on top of the shot
@@ -558,7 +604,7 @@ export class DioramaRig implements CameraRig {
 
   /** The orbit pose, camera position (crown-avoided), look-at and band tilt for blend `b` and cue components. */
   private composePose(b: number, orbit: number, push: number, aim: number): void {
-    const shotYaw = this.shot.yaw + orbit;
+    const shotYaw = this.shot.yaw + this.battleOrbit + orbit;
     this.pose.yaw = this.yaw + angleDelta(this.yaw, shotYaw) * b;
     this.pose.pitch = PITCH * DEG + (this.shot.pitch - PITCH * DEG) * b;
     this.pose.distance = this.dist + (this.shot.distance - this.dist) * b;
@@ -735,6 +781,7 @@ export class DioramaRig implements CameraRig {
     this.frameT = 1;
     this.shotFocus.copy(aim);
     this.shotFov = FOV_V;
+    this.battleOrbit = 0;
     this.enterShot('inspect', ms);
   }
 
@@ -749,6 +796,16 @@ export class DioramaRig implements CameraRig {
     this.frameMs = Number.isFinite(ms) && ms > 0 ? ms : FRAMING_EASE_MS;
     this.frameT = 0;
   }
+
+  /**
+   * The battle camera's idle sweep (IMPLEMENTATION-NOTES "Battle camera sweep and drag"): on, a battle shot swings
+   * slowly around the arena centre (BATTLE_SWEEP_*) whenever the player has not dragged it for BATTLE_DRAG_HOLD_MS.
+   * Off by default; the client turns it on unless reduced motion is in effect. Turned off, the camera stays where it is.
+   */
+  setBattleSweep(on: boolean): void { this.sweepOn = on; }
+
+  /** The battle camera's own orbit on top of the battle pose (rad; the sweep and the drag; 0 outside a battle shot). */
+  get battleOrbitNow(): number { return this.battleOrbit; }
 
   /** The current shot's orbit distance (m; the inspector's 4 m, a battle framing, a dolly in progress). */
   get shotDistance(): number { return this.shot.distance; }

@@ -4,7 +4,8 @@
  * Held keys (movement, run) are latched into a preallocated `Uint8Array` the LocalPlayerController samples once per
  * frame. Edge actions (interact, chat, emotes, challenge, camera heading, zoom, dev HUD) are dispatched from the
  * keydown / wheel / pointer handlers themselves — outside World3D.tick — to the callbacks World3D provides. In the
- * first-person view a left-button drag looks around (`look`); in the diorama a drag orbits the camera smoothly (`orbit`).
+ * first-person view a left-button drag looks around (`look`); in the diorama a drag orbits the camera smoothly (`orbit`),
+ * and in a battle it turns the battle camera around the arena (`battleOrbit` lets it past `blocked`).
  * Nothing fires while a DOM input has focus; world actions are also gated by `blocked()` (battle, dialogue, modal,
  * chat open).
  */
@@ -33,6 +34,11 @@ export interface InputCallbacks {
   look?(dx: number, dy: number): boolean;
   /** Diorama view: a drag over the canvas orbits the camera by dx CSS px (continuous, no 90° steps). */
   orbit?(dx: number): void;
+  /**
+   * true while a battle shot may be turned by a drag over the canvas although world actions are blocked (a battle with
+   * no dialogue, modal or chat on top): the drag then goes to `orbit` (render §10.7.4 battle drag).
+   */
+  battleOrbit?(): boolean;
   /** true while world actions must not fire (battle, dialogue, modal, chat) */
   blocked(): boolean;
 }
@@ -141,7 +147,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
         return;
       }
     }
-    if (dragX === null || cb.blocked()) return;
+    if (dragX === null || (cb.blocked() && cb.battleOrbit?.() !== true)) return;
     const dx = e.clientX - dragX;
     dragX = e.clientX;
     if (cb.orbit !== undefined) cb.orbit(dx);
