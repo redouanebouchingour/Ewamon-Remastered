@@ -1052,6 +1052,7 @@ export class CreatureBillboard {
     billboardDims(this.frame(), this.d.heightM, this.isAlpha, this.dims, cardBodyV(this.d.front, this.d.back, this.side, this.d.backFullHeight === true));
     const ud = this.rig.ud;
     ud.size.set(this.dims.widthM * this.sizeMul, this.dims.heightM * this.sizeMul);
+    this.rig.quad.frustumCulled = this.dims.heightM * this.sizeMul * (this.isAlpha ? B.alphaScale : 1) <= B.cullMaxM;
     ud.footV = this.frame().footV;
     this.rig.decal.scale.set(this.dims.decalM, this.dims.decalM, 1);
   }

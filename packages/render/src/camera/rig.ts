@@ -22,8 +22,8 @@ import type { PerspectiveCamera } from 'three/webgpu';
 import type { CameraRig } from '../contracts.js';
 import type { EffectsFlags } from '../descriptors.js';
 import {
-  ARENA_FOV_V, BATTLER_SEPARATION, CAMERA_WORK, FRAME_BOTTOM_GAP, FRAMING_EASE_MS, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION, arenaFraming,
-  battleFraming, battlePose,
+  ARENA_FOV_V, CAMERA_WORK, FRAME_BOTTOM_GAP, FRAMING_EASE_MS, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION, arenaFraming,
+  BATTLE_PITCH, GIANT_FOV_V, GIANT_PITCH, battleFraming, battlePose, giantFraming, shotAlong,
   cueEnvelope, cueInMs, cueTotalMs,
   forwardOfYaw, inspectPose, orbitPosition, type CameraWork, type CueKind, type Framing, type OrbitPose,
 } from './battle.js';
@@ -266,6 +266,9 @@ export class DioramaRig implements CameraRig {
   private sinceDrag: number = BATTLE_DRAG_HOLD_MS;
   // the PvP arena (setArenaFraming): its battle framing and wider lens; the lens of the current / last shot
   private arena = false;
+  // a giant raid (setGiantFraming): the low look-up shot at the giant through GIANT_FOV_V
+  private giant = false;
+  private readonly along: [number, number] = [0, 0];
   private shotFov: number = FOV_V;
   // cue
   private cueWork: CameraWork | null = null;
@@ -406,8 +409,9 @@ export class DioramaRig implements CameraRig {
   pushIn(target: { readonly x: number; readonly z: number }, ms: number): void {
     _pos.set(target.x, this.focus.y, target.z);
     battlePose(_pos, this.yawTo, this.shot);
+    if (this.giant) this.shot.pitch = GIANT_PITCH * DEG;
     // T2: pulled back / tilted so both battlers sit in the screen band above the DOM battle panel (the arena: the bowl too)
-    this.shotFov = this.arena ? ARENA_FOV_V : FOV_V;
+    this.shotFov = this.lens();
     this.solveFraming();
     this.shot.distance = this.framing.distance;
     this.shotTilt = this.framing.tilt;
@@ -649,11 +653,12 @@ export class DioramaRig implements CameraRig {
 
   /** NDC y of the lower feet and the higher top of the two battlers for the current camera (into `_rows`). */
   private bandRows(): void {
-    const c = this.shot.center; const half = BATTLER_SEPARATION / 2;
+    const c = this.shot.center;
+    shotAlong(this.giant, this.along);
     forwardOfYaw(this.yawTo, _fwdBand);
     _rows.feet = Number.POSITIVE_INFINITY; _rows.top = Number.NEGATIVE_INFINITY; _rows.side = 0;
     for (let side = 0; side < 2; side++) {
-      const s = side === 0 ? -half : half;
+      const s = side === 0 ? -this.along[0] : this.along[1];
       _band.set(c.x + _fwdBand.x * s, c.y, c.z + _fwdBand.z * s).project(this.camera);
       if (_band.y < _rows.feet) _rows.feet = _band.y;
       _rows.side = Math.max(_rows.side, Math.abs(_band.x));
@@ -746,7 +751,8 @@ export class DioramaRig implements CameraRig {
 
   /** The battle framing for the current insets, subjects and venue (the arena's own, at its lens). */
   private solveFraming(): void {
-    if (this.arena) arenaFraming(ARENA_FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
+    if (this.giant) giantFraming(GIANT_FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
+    else if (this.arena) arenaFraming(ARENA_FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
     else battleFraming(FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
   }
 
@@ -758,8 +764,25 @@ export class DioramaRig implements CameraRig {
   setArenaFraming(on: boolean): void {
     if (on === this.arena) return;
     this.arena = on;
-    if (this.mode === 'battle') { this.shotFov = on ? ARENA_FOV_V : FOV_V; this.reframe(); }
+    if (this.mode === 'battle') { this.shotFov = this.lens(); this.reframe(); }
   }
+
+  /**
+   * A giant raid (IMPLEMENTATION-NOTES "Giant raid stage"): battle shots look up at the giant from low behind the near
+   * row (`giantFraming`, `GIANT_PITCH`, `GIANT_FOV_V`); takes effect at the next push-in, or at once in a battle shot.
+   */
+  setGiantFraming(on: boolean): void {
+    if (on === this.giant) return;
+    this.giant = on;
+    if (this.mode === 'battle') {
+      this.shot.pitch = (on ? GIANT_PITCH : BATTLE_PITCH) * DEG;
+      this.shotFov = this.lens();
+      this.reframe();
+    }
+  }
+
+  /** The battle lens for the venue: a giant raid's, the arena's, or the diorama's. */
+  private lens(): number { return this.giant ? GIANT_FOV_V : this.arena ? ARENA_FOV_V : FOV_V; }
 
   private reframe(): void {
     this.solveFraming();

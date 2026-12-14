@@ -9,7 +9,8 @@ import { ALL_EFFECTS } from '../src/descriptors.js';
 import { DioramaRig, headingYaw } from '../src/camera/rig.js';
 import {
   ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M, ARENA_FOV_V, BATTLE_DISTANCE, BATTLE_DISTANCE_MAX, BATTLER_SEPARATION, FRAME_BOTTOM_GAP, PANEL_DEFAULT_FRACTION,
-  arenaFraming, battleFraming, forwardOfYaw,
+  GIANT_BOSS_ALONG_M, GIANT_BOSS_MAX_M, GIANT_BOSS_MIN_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING,
+  arenaFraming, battleFraming, forwardOfYaw, giantBossHeight, giantFraming, giantSlot,
 } from '../src/camera/battle.js';
 import { CanvasHudLayer, HUD, type HudSurface } from '../src/hud/layer.js';
 
@@ -173,5 +174,67 @@ describe('Arena battle framing (IMPLEMENTATION-NOTES "Arena battle framing")', (
     r.pushIn({ x: 0, z: 0 }, 0);
     r.update(FRAME);
     expect(cam.fov).toBe(28);
+  });
+});
+
+describe('Giant raid framing (IMPLEMENTATION-NOTES "Giant raid stage")', () => {
+  const rows = (cam: PerspectiveCamera, centre: Vector3, yaw: number, nearH: number, bossH: number) => {
+    const f = forwardOfYaw(yaw, new Vector3());
+    const y = (x: number, yy: number, z: number): number => (1 - new Vector3(x, yy, z).project(cam).y) / 2;
+    const nx = centre.x - f.x * GIANT_NEAR_ALONG_M; const nz = centre.z - f.z * GIANT_NEAR_ALONG_M;
+    const bx = centre.x + f.x * GIANT_BOSS_ALONG_M; const bz = centre.z + f.z * GIANT_BOSS_ALONG_M;
+    return { nearFeet: y(nx, centre.y, nz), bossFeet: y(bx, centre.y, bz), bossTop: y(bx, centre.y + bossH, bz), nearTop: y(nx, centre.y + nearH, nz) };
+  };
+
+  it('giantBossHeight: five times the creature, 9..15 m', () => {
+    expect(giantBossHeight(0.4)).toBe(GIANT_BOSS_MIN_M);
+    expect(giantBossHeight(2.4)).toBe(12);
+    expect(giantBossHeight(8)).toBe(GIANT_BOSS_MAX_M);
+  });
+
+  it('giantSlot: the near row in front of the centre, slot 0 centre-left, the giant alone far beyond', () => {
+    const c = new Vector3(0, 0, 0); const yaw = 0;   // forward = −z, right = +x
+    const at = (side: 0 | 1, slot: number, n: number): Vector3 => giantSlot(c, yaw, side, slot, n, new Vector3());
+    expect(at(1, 0, 1).z).toBeCloseTo(-GIANT_BOSS_ALONG_M, 9);
+    expect(at(1, 0, 1).x).toBeCloseTo(0, 9);
+    for (let s = 0; s < 4; s++) expect(at(0, s, 4).z).toBeCloseTo(GIANT_NEAR_ALONG_M, 9);
+    const xs = [0, 1, 2, 3].map((s) => at(0, s, 4).x);
+    expect(new Set(xs.map((x) => x.toFixed(3))).size).toBe(4);
+    expect(xs[0]).toBeCloseTo(-GIANT_SLOT_SPACING / 2, 9);      // centre-left
+    expect(xs[1]).toBeCloseTo(-GIANT_SLOT_SPACING * 1.5, 9);
+    expect(at(0, 0, 1).x).toBeCloseTo(0, 9);                    // alone: on the axis
+  });
+
+  it('a giant that fits is framed whole above the panel; one that does not keeps the near feet and cuts the giant', () => {
+    const top = 0.06; const bottom = PANEL_DEFAULT_FRACTION;
+    const cam = new PerspectiveCamera(28, 1440 / 900, 0.5, 400);
+    const r = new DioramaRig(cam, { effects: () => ALL_EFFECTS });
+    r.setShotInsets(top, bottom);
+    r.setGiantFraming(true);
+    r.setBattleSubjects(1.4, 9);
+    r.setFocus(0, 0, 0);
+    r.pushIn({ x: 0, z: 0 }, 0);
+    run(r, 400);
+    expect(cam.fov).toBeCloseTo(GIANT_FOV_V, 6);
+    const a = rows(cam, new Vector3(0, 0, 0), r.dioramaYaw, 1.4, 9);
+    expect(a.nearFeet).toBeLessThan(1 - bottom);
+    expect(a.bossTop).toBeGreaterThan(top - 0.01);
+    expect(a.bossFeet).toBeLessThan(a.nearFeet);
+    // the camera sits low: the giant's crown is above the camera
+    expect(cam.position.y).toBeLessThan(9);
+    const fit = giantFraming(GIANT_FOV_V, top, bottom, 1.4, 9, { distance: 0, tilt: 0, fits: false });
+    expect(fit.fits).toBe(true);
+    const huge = giantFraming(GIANT_FOV_V, top, bottom, 1.4, 60, { distance: 0, tilt: 0, fits: false });
+    expect(huge.fits).toBe(false);
+    r.setBattleSubjects(1.4, 60);
+    run(r, 400);
+    const b = rows(cam, new Vector3(0, 0, 0), r.dioramaYaw, 1.4, 60);
+    expect(b.nearFeet).toBeLessThan(1 - bottom + 0.005);   // the feet win
+    expect(b.bossTop).toBeLessThan(0);                      // the giant runs out of the frame
+    // off again: the normal battle lens and pitch at the next push-in
+    r.setGiantFraming(false);
+    r.pushIn({ x: 0, z: 0 }, 0);
+    run(r, 400);
+    expect(cam.fov).toBeCloseTo(28, 6);
   });
 });

@@ -30,7 +30,7 @@ import type { EffectsFlags, HarvestLevel, WeatherKind } from '../descriptors.js'
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
 import { paintSurfaceColor } from '../materials/library.js';
-import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, battlerSlot, forwardOfYaw, trainerSlot } from '../camera/battle.js';
+import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, GIANT_GROW, battlerSlot, forwardOfYaw, giantBossHeight, giantSlot, trainerSlot } from '../camera/battle.js';
 import type { DioramaRig } from '../camera/rig.js';
 import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites/typeColors.js';
@@ -44,6 +44,8 @@ import { isVfxId, type VfxAnchor, type VfxSystem } from './vfx.js';
 
 export const STAGE = Object.freeze({
   ringRadius: RING_DIAMETER / 2,
+  /** Gigantify's rim (HDR red-violet): a giant battler's silhouette glows in it. */
+  giantRim: [2.4, 0.25, 1.1] as const,
   ringTop: 0.06,
   ringChamfer: 0.04,
   ringSkirt: 0.45,
@@ -167,7 +169,11 @@ export interface StageDeps {
   readonly post?: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number> } | null;
 }
 
-interface Battler { readonly ref: BattlerRef; bb: CreatureBillboard; id: string; hpFrac: number }
+/**
+ * `grow`: Gigantify's size factor now (1 = normal) and where it eases to (`setGiant`), per real ms over `growMs`;
+ * `base`: the layout's own factor (a giant raid's boss stands at `giantBossHeight`).
+ */
+interface Battler { readonly ref: BattlerRef; bb: CreatureBillboard; id: string; hpFrac: number; grow: number; growTo: number; growMs: number; base: number }
 
 interface Arena {
   readonly root: Group;
@@ -360,6 +366,7 @@ export class Stage implements BattleStage {
   private pulse = 0;
   private evo: EvolutionSequence | null = null;
   private disposed = false;
+  private giantLayout = false;
 
   constructor(private readonly d: StageDeps) {
     this.root.name = 'ewa:arena';
@@ -549,6 +556,7 @@ export class Stage implements BattleStage {
       this.d.vfx.clear();
       this.aura.clear();
       this.signatures.stop();
+      if (this.giantLayout) { this.giantLayout = false; this.d.rig.setGiantFraming(false); }
       return;
     }
     for (const a of this.spectatorArenas) if (a.dressed) this.sinkArena(a, ms);
@@ -575,11 +583,36 @@ export class Stage implements BattleStage {
     bb.setFacing(ref.side === 0 ? 'back' : 'front');
     bb.setSharp(true);                      // active battlers are DOF-sharp (Pillar 1)
     this.main.root.add(bb.object);
-    const b: Battler = { ref: { side: ref.side, slot: ref.slot }, bb, id: desc.id, hpFrac: 1 };
+    const b: Battler = { ref: { side: ref.side, slot: ref.slot }, bb, id: desc.id, hpFrac: 1, grow: 1, growTo: 1, growMs: 1, base: 1 };
     this.battlers.set(key, b);
     this.battlerList.push(b);
     this.layoutSide(ref.side);
     this.aura.set(key, bb, desc.aura ?? null);
+  }
+
+  /**
+   * Giant raids (IMPLEMENTATION-NOTES "Giant raid stage"): side 0 is a near row of up to four, the boss stands alone
+   * `GIANT_BOSS_ALONG_M` beyond the centre at `giantBossHeight`, and the rig frames it with `setGiantFraming`.
+   */
+  setGiantLayout(on: boolean): void {
+    if (on === this.giantLayout) return;
+    this.giantLayout = on;
+    this.d.rig.setGiantFraming(on);
+    this.layoutSide(0); this.layoutSide(1);
+  }
+
+  /** Gigantify: `ref` grows to `GIANT_GROW` × its size with a red-violet rim, or shrinks back, over ms. */
+  setGiant(ref: BattlerRef, on: boolean, ms: number): void {
+    const b = this.battlers.get(refKey(ref));
+    if (b === undefined) return;
+    const to = on ? GIANT_GROW : 1;
+    if (to === b.growTo) return;
+    b.growTo = to;
+    b.growMs = Math.max(1, ms);
+    if (on) b.bb.setRimColor(STAGE.giantRim[0], STAGE.giantRim[1], STAGE.giantRim[2]);
+    else b.bb.refreshTypeColor();
+    if (ms <= 0) { b.grow = to; this.applySize(b); }
+    this.reportSubjects();
   }
 
   setPose(ref: BattlerRef, pose: BattlerPose, ms: number): void {
@@ -780,6 +813,14 @@ export class Stage implements BattleStage {
     const I = STAGE.beaconIntensity * this.beaconLevel * (1 + this.pulse * STAGE.pulseGain) * on;
     for (let i = 0; i < this.beaconLights.length; i++) this.beaconLights[i]!.intensity = I;
     this.aura.update(dtScaledMs, dtRealMs, this.d.camera);
+    // Gigantify: the grow / shrink eases in real time
+    for (let i = 0; i < this.battlerList.length; i++) {
+      const b = this.battlerList[i]!;
+      if (b.grow === b.growTo) continue;
+      const step = (Math.abs(GIANT_GROW - 1) * dtRealMs) / b.growMs;
+      b.grow = b.grow < b.growTo ? Math.min(b.growTo, b.grow + step) : Math.max(b.growTo, b.grow - step);
+      this.applySize(b);
+    }
     this.signatures.update(dtScaledMs);
     (this.housingMaterial.userData.harvest as UniformNode<'float', number>).value = harvest;
     // the evolution sequence borrows beacon 0 (written after the arena's own beacon values) and restores it at its end
@@ -847,17 +888,33 @@ export class Stage implements BattleStage {
     for (const b of this.battlerList) if (b.ref.side === side) count = Math.max(count, b.ref.slot + 1);
     const yaw = this.d.rig.dioramaYaw;
     forwardOfYaw(yaw, _fwd);
+    const giant = this.giantLayout;
     for (const b of this.battlerList) {
       if (b.ref.side !== side) continue;
-      battlerSlot(this.main.center, yaw, side, b.ref.slot, count, _v);
-      // relative to the arena root (the ring centre): the feet stand on the flat ring top and rise with the arena
-      b.bb.setPosition(_v.x - this.main.center.x, STAGE.ringTop, _v.z - this.main.center.z);
+      if (giant) giantSlot(this.main.center, yaw, side, b.ref.slot, count, _v);
+      else battlerSlot(this.main.center, yaw, side, b.ref.slot, count, _v);
+      // relative to the arena root (the ring centre): the feet stand on the flat ring top and rise with the arena; a
+      // giant raid's row and its giant stand off the ring, on the ground itself
+      const off = giant && side === 1;
+      const y = giant ? this.groundAt(_v.x, _v.z) - this.main.center.y : STAGE.ringTop;
+      b.bb.setPosition(_v.x - this.main.center.x, y, _v.z - this.main.center.z);
       b.bb.setPoseAxis(side === 0 ? _fwd.x : -_fwd.x, side === 0 ? _fwd.z : -_fwd.z);
       b.bb.setGroundNormal(0, 1, 0);
+      b.base = off ? giantBossHeight(b.bb.heightM) / Math.max(1e-3, b.bb.heightM) : 1;
+      this.applySize(b);
     }
-    // T2: the battle framing fits the tallest creature of each side above the DOM panel
+    this.reportSubjects();
+  }
+
+  private applySize(b: Battler): void { b.bb.setSizeMul(b.base * b.grow); }
+
+  /** T2: the battle framing fits the tallest creature of each side above the DOM panel (giant sizes included, at their targets). */
+  private reportSubjects(): void {
     let near = 0; let far = 0;
-    for (const b of this.battlerList) { if (b.ref.side === 0) near = Math.max(near, b.bb.heightM); else far = Math.max(far, b.bb.heightM); }
+    for (const b of this.battlerList) {
+      const h = b.bb.heightM * b.base * b.growTo;
+      if (b.ref.side === 0) near = Math.max(near, h); else far = Math.max(far, h);
+    }
     this.d.rig.setBattleSubjects(near, far);
   }
 

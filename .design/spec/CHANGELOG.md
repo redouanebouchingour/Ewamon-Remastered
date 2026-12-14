@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-14 · `10-render.md` §10.7.4 giant raids: `BattleStage.setGiantLayout?` / `setGiant?`, `CameraRig.setGiantFraming?`, `BILLBOARD.cullMaxM` · a giant boss far beyond the ring, four creatures in front, a low look-up shot
+Why: the user's Dynamax-style raids need the boss truly giant and in 3D with four trainers' creatures before it. The stock battle shot cannot hold a creature taller than ~5 m above the battle panel, and a card taller than its shared bounds could be culled. The raid layout puts the near row 5 m toward the camera and the boss 9 m beyond the centre at 9 to 15 m tall; the shot looks up at it from low (−12°, 46° lens) at the smallest distance that holds both, cutting the giant only when nothing fits. Gigantify grows a battler 2.2 × with a red-violet rim.
+Evidence: render `battle-framing.test.ts` "Giant raid framing", `doubles.test.ts` "Giant raid stage", `camera-constants.test.ts` (the new numbers live in a constants region); the stock and arena framing tests unchanged; sandbox `?demo=raid` screenshots at 1440 x 900 (a 9 m thornback over four mid-size creatures, one Gigantified).
+Affects: `packages/render/src/{camera/battle.ts,camera/rig.ts,stage/battleStage.ts,sprites/billboard.ts,sprites/tables.ts,contracts.ts,index.ts}`, `packages/render/sandbox/part3.ts`.
+
 <!-- 2026-12-14 giant raids on the server (step 2 of the giant raids and the Giant Den). One entry. -->
 
 ## 2026-12-14 · `00-spine.md` §4.1 `RaidSeat` / `RaidState.seats`, server message `raidFeed`; `30-server-netcode.md` §30.4.7 giant raids, env `RAID_OPEN_NOW` · four trainers against a giant: seats, a round feed and a bar sized by who came

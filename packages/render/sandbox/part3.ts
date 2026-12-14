@@ -1,5 +1,5 @@
 /**
- * Sandbox demos for render part 3 (`?demo=lineup` | `?demo=battle` | `?demo=wild` | `?demo=people`), on top of whatever scene main.ts built
+ * Sandbox demos for render part 3 (`?demo=lineup` | `?demo=battle` | `?demo=raid` | `?demo=wild` | `?demo=people`), on top of whatever scene main.ts built
  * (the part-1 diorama, or a real zone with `?zone=`). Uses the REAL creature output
  * (`/creatures/creatures.manifest.json`, SpriteManifestV2) adapted exactly as the client's adapter will:
  * `uv → rect`, `px`, `footV`, `aspect`, atlas maps with their mip files. Species types come from content's
@@ -516,6 +516,70 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
       const again = (): void => { signature(sigQ, side); setTimeout(again, 4000); };
       if (q.get('sigAuto') !== '0') setTimeout(again, 1500);
     } else if (new URLSearchParams(location.search).get('auto') !== '0') void loop();
+  }
+
+  // `?demo=raid` (2026-12-14, giant raids): four creatures in the near row against a giant boss far beyond the ring
+  // (`&boss=`, `&near=a,b,c,d`); `giant(slot, on)` Gigantifies one, `hit(slot)` plays a near creature's move at the boss,
+  // `roar()` the boss's move at the row; `&auto=0` holds still (screenshots).
+  if (mode === 'raid') {
+    const q = new URLSearchParams(location.search);
+    const at = { x: Number(q.get('ax') ?? focus.x - 0.4), z: Number(q.get('az') ?? focus.z + 9) };
+    if (q.get('panel') !== '0') {
+      const panel = document.createElement('div');
+      panel.id = 'sandbox-battle-panel';
+      panel.textContent = 'battle panel (DOM stand-in)';
+      Object.assign(panel.style, { position: 'fixed', left: '24px', right: '24px', bottom: '24px', height: '28vh', background: 'rgba(20, 24, 22, 0.86)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: '12px', color: '#9aa39c', font: '12px system-ui', padding: '16px', boxSizing: 'border-box', pointerEvents: 'none' });
+      document.body.appendChild(panel);
+      const measure = (): void => { const rc = panel.getBoundingClientRect(); p.setBattleInsets(0, Math.max(0, window.innerHeight - rc.top)); };
+      measure();
+      new ResizeObserver(measure).observe(panel);
+    }
+    p.stage.dress(at, 'grove', ['walker0']);
+    const stageG = p.stage as unknown as { setGiantLayout(on: boolean): void; setGiant(ref: { side: 0 | 1; slot: number }, on: boolean, ms: number): void };
+    stageG.setGiantLayout(true);
+    p.rig.pushIn(at, 600);
+    const pick = (i: number): string => species[i % species.length]!;
+    const nearIds = (q.get('near') ?? '').split(',').filter((x) => x !== '');
+    const row = [0, 1, 2, 3].map((i) => nearIds[i] ?? pick(i + 2));
+    const bossId = q.get('boss') ?? (species.includes('snapling') ? 'snapling' : pick(1));
+    await bindSpecies([...row, bossId]);
+    const refs = row.map((_, slot) => ({ side: 0 as const, slot }));
+    const boss = { side: 1 as const, slot: 0 };
+    row.forEach((sp, slot) => { p.stage.setBattler(refs[slot]!, descriptor(man, sp, `raid:${slot}:${sp}`)); p.stage.setPose(refs[slot]!, 'enter', 450); });
+    p.stage.setBattler(boss, descriptor(man, bossId, `raid:boss:${bossId}`));
+    p.stage.setPose(boss, 'enter', 450);
+    const typeVfx = (sp: string): VfxId => `type_${typesOf(sp)[0].toLowerCase()}` as VfxId;
+    const wait = (ms: number) => new Promise((res) => setTimeout(res, ms));
+    const hit = async (slot: number): Promise<void> => {
+      const r = refs[slot]!;
+      p.stage.setPose(r, 'lunge', 300);
+      await wait(160);
+      p.stage.vfx(typeVfx(row[slot]!), r, boss, 700);
+      await wait(400);
+      p.stage.vfx('impact_normal', r, boss, 300);
+      p.stage.setPose(boss, 'hurt', 240);
+    };
+    const roar = async (): Promise<void> => {
+      p.stage.setPose(boss, 'windup', 300); p.rig.cue('wide', 0);
+      await wait(300);
+      for (const r of refs) p.stage.vfx(typeVfx(bossId), boss, r, 700);
+      await wait(420);
+      for (const r of refs) p.stage.setPose(r, 'hurt', 240);
+      p.rig.shake(0.4, 260);
+    };
+    const giant = (slot: number, on: boolean): void => { stageG.setGiant(refs[slot]!, on, 900); if (on) p.rig.shake(0.3, 400); };
+    Object.assign(out, { at, hit, roar, giant, battlers: () => [...refs.map((r) => p.stage.battler(r)), p.stage.battler(boss)] });
+    if (q.get('auto') !== '0') {
+      void (async () => {
+        for (let n = 0; ; n++) {
+          await wait(900);
+          await hit(n % 4);
+          if (n % 4 === 3) { await wait(600); await roar(); }
+          if (n === 2) giant(0, true);
+          if (n === 14) giant(0, false);
+        }
+      })();
+    }
   }
 
   if (mode === 'evolve') {

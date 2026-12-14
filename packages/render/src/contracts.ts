@@ -323,6 +323,8 @@ export interface CameraRig {
   setYawBase(deg: number | null): void;
   /** The PvP arena stadium (render IMPLEMENTATION-NOTES "Arena battle framing"): battle shots frame the bowl behind the battlers through a wider lens; absent on fakes. */
   setArenaFraming?(on: boolean): void;
+  /** A giant raid (render IMPLEMENTATION-NOTES "Giant raid stage"): battle shots look up at the giant from low behind the near row; absent on fakes. */
+  setGiantFraming?(on: boolean): void;
   /** First-person view (render IMPLEMENTATION-NOTES): the look (diorama yaw convention, pitch in radians) or null = the diorama. */
   setFirstPerson(view: { readonly yaw: number; readonly pitch: number } | null): void;
   update(dtMs: number): void;                               // called by frame(); zero allocation
@@ -358,6 +360,10 @@ export interface BattleStage {
   dressSpectator(x: number, z: number): void;           // ring + beacons only
   undress(ms: number): void;                            // fades and removes the dressing; disposes nothing shared
   setBattler(ref: BattlerRef, d: SpriteDescriptor | null): void;   // null = empty slot; the active refs get sharp = true (Phase D6: slot = field position 0 / 1, two per side in doubles)
+  /** Giant raids: the near row of up to four (side 0, slots 0..3) and the boss alone far beyond the ring at giant size; off = the normal layout. Absent on fakes. */
+  setGiantLayout?(on: boolean): void;
+  /** Gigantify: battler `ref` grows to `GIANT_GROW` × its size (red-violet rim) or shrinks back, over ms. Absent on fakes. */
+  setGiant?(ref: BattlerRef, on: boolean, ms: number): void;
   setPose(ref: BattlerRef, pose: BattlerPose, ms: number): void;
   hurt(ref: BattlerRef, strength: number): void;
   faint(ref: BattlerRef, ms: number): void;

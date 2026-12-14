@@ -104,6 +104,32 @@ export const ARENA_BOWL_UP_M = 3.5;
 export const ARENA_BOWL_MARGIN_DEG = 1.5;
 // #endregion
 
+// #region constants: giant raids (implementation values, IMPLEMENTATION-NOTES "Giant raid stage")
+/**
+ * A giant raid's battle shot: a low camera behind the near row looking up at the giant (wider lens, shallow pitch), the
+ * up to four trainers' creatures in one row on the near half, the giant alone far beyond the ring.
+ */
+export const GIANT_FOV_V = 46;
+export const GIANT_PITCH = -12;
+/** The near row stands this far (m) from the arena centre toward the camera; the giant this far beyond it. */
+export const GIANT_NEAR_ALONG_M = 5;
+export const GIANT_BOSS_ALONG_M = 9;
+/** Lateral spacing (m) of the near row (four creatures, the player's centre-left). */
+export const GIANT_SLOT_SPACING = 2.6;
+/** The near row's positions by slot: slot 0 (the player's own) stands centre-left, the others fill out from it. */
+export const GIANT_SEAT_ORDER: readonly number[] = [1, 0, 2, 3];
+/** The giant shot's distance range (m). */
+export const GIANT_DISTANCE_MIN = 12;
+export const GIANT_DISTANCE_MAX = 30;
+/** The raid boss stands its own height × this, clamped to [MIN, MAX] m. */
+export const GIANT_BOSS_SCALE = 5;
+export const GIANT_BOSS_MIN_M = 9;
+export const GIANT_BOSS_MAX_M = 15;
+/** Gigantify: a trainer's creature grows this much (× its size) over this long (ms). */
+export const GIANT_GROW = 2.2;
+export const GIANT_GROW_MS = 900;
+// #endregion
+
 /** A battle framing: the camera distance and the extra downward tilt (rad) of the view (T2). */
 export interface Framing { distance: number; tilt: number; fits: boolean }
 
@@ -117,7 +143,35 @@ export interface Framing { distance: number; tilt: number; fits: boolean }
  * When nothing fits up to BATTLE_DISTANCE_MAX the farthest pose is used, centred in the band. Pure, allocation-free.
  */
 export function battleFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, out: Framing): Framing {
-  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, false, out);
+  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, false, STANDARD_SHOT, out);
+}
+
+/**
+ * A giant raid's battle framing (IMPLEMENTATION-NOTES "Giant raid stage"): the near row's feet above the DOM panel and
+ * the giant's crown under the band's top, at `GIANT_PITCH` from `GIANT_DISTANCE_MIN` out to `GIANT_DISTANCE_MAX`. When
+ * the giant cannot fit even there, the near feet win and the frame cuts the giant (the "it does not fit" shot). Meant for
+ * `GIANT_FOV_V`. Pure, allocation-free.
+ */
+export function giantFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, bossH: number, out: Framing): Framing {
+  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, bossH, false, GIANT_SHOT, out);
+}
+
+/** The geometry a framing solves for: pitch (deg), near / far feet along the axis (m), the distance range (m). */
+interface ShotGeometry { readonly pitchDeg: number; readonly near: number; readonly far: number; readonly dMin: number; readonly dMax: number; readonly feetWin: boolean }
+const STANDARD_SHOT: ShotGeometry = { pitchDeg: BATTLE_PITCH, near: BATTLER_SEPARATION / 2, far: BATTLER_SEPARATION / 2, dMin: BATTLE_DISTANCE, dMax: BATTLE_DISTANCE_MAX, feetWin: false };
+const GIANT_SHOT: ShotGeometry = { pitchDeg: GIANT_PITCH, near: GIANT_NEAR_ALONG_M, far: GIANT_BOSS_ALONG_M, dMin: GIANT_DISTANCE_MIN, dMax: GIANT_DISTANCE_MAX, feetWin: true };
+
+/** The along-axis feet offsets (m) the rig's band test uses: near (toward the camera) and far. */
+export function shotAlong(giant: boolean, out: [number, number]): [number, number] {
+  const g = giant ? GIANT_SHOT : STANDARD_SHOT;
+  out[0] = g.near; out[1] = g.far;
+  return out;
+}
+
+/** The raid boss's standing height (m) for its creature height: `clamp(h × GIANT_BOSS_SCALE, MIN, MAX)`. */
+export function giantBossHeight(heightM: number): number {
+  const h = heightM > 0 ? heightM : NOMINAL_BATTLER_HEIGHT_M;
+  return Math.min(GIANT_BOSS_MAX_M, Math.max(GIANT_BOSS_MIN_M, h * GIANT_BOSS_SCALE));
 }
 
 /**
@@ -127,40 +181,41 @@ export function battleFraming(fovDeg: number, topFrac: number, bottomFrac: numbe
  * battler (`ARENA_BOWL_*`). Meant for `ARENA_FOV_V`. Pure, allocation-free.
  */
 export function arenaFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, out: Framing): Framing {
-  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, true, out);
+  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, true, STANDARD_SHOT, out);
 }
 
-function solveFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, bowl: boolean, out: Framing): Framing {
+function solveFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, bowl: boolean, g: ShotGeometry, out: Framing): Framing {
   const t = Math.tan((fovDeg * DEG) / 2);
   const edge = Math.atan(t) - ARENA_BOWL_MARGIN_DEG * DEG;   // the frame's top, less the margin
   const top = Math.min(1, Math.max(0, topFrac) + FRAME_SHAKE_MARGIN);
   const bot = Math.max(top + FRAME_BOTTOM_GAP, 1 - Math.max(0, bottomFrac) - FRAME_BOTTOM_GAP - FRAME_SHAKE_MARGIN);
   const phiTop = Math.atan((1 - 2 * top) * t);           // NDC y = 1 − 2·(y px / H)
   const phiBot = Math.atan((1 - 2 * bot) * t);
-  const th = BATTLE_YAW_OFFSET * DEG; const p = BATTLE_PITCH * DEG;
+  const th = BATTLE_YAW_OFFSET * DEG; const p = g.pitchDeg * DEG;
   const cp = Math.cos(p);
   // view basis for a camera at d·(cp·sin θ, sin(−p), cp·cos θ) looking at the arena centre (lookAt with +y up)
   const wx = -cp * Math.sin(th); const wy = -Math.sin(-p); const wz = -cp * Math.cos(th);
   const rn = Math.hypot(wz, wx);
   const rx = -wz / rn; const rz = wx / rn;                  // right = normalize(w × up)
   const ux = -rz * wy; const uy = rz * wx - rx * wz; const uz = rx * wy;   // up = right × w
-  const half = BATTLER_SEPARATION / 2;
+  const zn = g.near; const zf = g.far;
   const hn = nearH > 0 ? nearH : NOMINAL_BATTLER_HEIGHT_M; const hf = farH > 0 ? farH : NOMINAL_BATTLER_HEIGHT_M;
   const angle = (d: number, z: number, y: number): number => {
     const vx = -d * cp * Math.sin(th); const vy = y - d * Math.sin(-p); const vz = z - d * cp * Math.cos(th);
     return Math.atan2(vx * ux + vy * uy + vz * uz, vx * wx + vy * wy + vz * wz);
   };
-  let d = BATTLE_DISTANCE;
+  let d = g.dMin;
   for (; ; d += FRAMING_STEP_M) {
-    const low = Math.min(angle(d, half, 0), angle(d, -half, 0));        // near feet (z = +half faces the camera), far feet
-    const high = Math.max(angle(d, half, hn), angle(d, -half, hf));
+    const low = Math.min(angle(d, zn, 0), angle(d, -zf, 0));          // near feet (z = +near faces the camera), far feet
+    const high = Math.max(angle(d, zn, hn), angle(d, -zf, hf));
     const aB = phiBot - low; const aT = phiTop - high;                 // tilt ≥ aB lifts the feet into the band, ≤ aT keeps the tops in
-    const last = d + FRAMING_STEP_M > BATTLE_DISTANCE_MAX;
+    const last = d + FRAMING_STEP_M > g.dMax;
     // the arena: the lowest tilt the feet allow, and the bowl point under the frame's top at that tilt
     const ok = aB <= aT && (!bowl || angle(d, -ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M) + aB <= edge);
     if (ok || last) {
       out.distance = d;
-      out.tilt = bowl ? Math.min(aB, aT) : (aB + aT) / 2;
+      // a giant that does not fit: the near feet win (the tilt the feet need) and the frame cuts the giant
+      out.tilt = bowl ? Math.min(aB, aT) : g.feetWin && !ok ? aB : (aB + aT) / 2;
       out.fits = ok;
       return out;
     }
@@ -209,6 +264,24 @@ export function battlerSlot(center: Vector3, dioramaYaw: number, side: 0 | 1, sl
   const n = Math.max(1, count);
   const lateral = (Math.min(Math.max(0, slot), n - 1) - (n - 1) / 2) * SLOT_SPACING * (side === 0 ? 1 : -1);
   return out.set(center.x + fx * along + rx * lateral, center.y, center.z + fz * along + rz * lateral);
+}
+
+/**
+ * A giant raid's feet positions (IMPLEMENTATION-NOTES "Giant raid stage"): side 0 is the near row of up to four
+ * (`GIANT_SLOT_SPACING` apart, `GIANT_NEAR_ALONG_M` toward the camera, slot 0 centre-left by `GIANT_SEAT_ORDER`), side 1
+ * the giant `GIANT_BOSS_ALONG_M` beyond the centre on the axis. Pure, allocation-free.
+ */
+export function giantSlot(center: Vector3, dioramaYaw: number, side: 0 | 1, slot: number, count: number, out: Vector3): Vector3 {
+  const fx = -Math.sin(dioramaYaw); const fz = -Math.cos(dioramaYaw);
+  const rx = Math.cos(dioramaYaw); const rz = -Math.sin(dioramaYaw);
+  if (side === 1) return out.set(center.x + fx * GIANT_BOSS_ALONG_M, center.y, center.z + fz * GIANT_BOSS_ALONG_M);
+  const n = Math.min(GIANT_SEAT_ORDER.length, Math.max(1, count));
+  const s = Math.min(Math.max(0, slot), n - 1);
+  // the seat order compacted to the n positions present (slot 0 stays nearest the middle)
+  let pos = 0;
+  for (let i = 0; i < n; i++) if (GIANT_SEAT_ORDER[i]! < GIANT_SEAT_ORDER[s]!) pos++;
+  const lateral = (pos - (n - 1) / 2) * GIANT_SLOT_SPACING;
+  return out.set(center.x - fx * GIANT_NEAR_ALONG_M + rx * lateral, center.y, center.z - fz * GIANT_NEAR_ALONG_M + rz * lateral);
 }
 
 /**

@@ -9,7 +9,7 @@ import { Group, PerspectiveCamera, Texture, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { DioramaRig, headingYaw } from '../src/camera/rig.js';
-import { BATTLER_SEPARATION, SLOT_SPACING, battlerSlot } from '../src/camera/battle.js';
+import { BATTLER_SEPARATION, GIANT_BOSS_ALONG_M, GIANT_BOSS_MIN_M, GIANT_GROW, GIANT_GROW_MS, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING, SLOT_SPACING, battlerSlot, forwardOfYaw, giantBossHeight } from '../src/camera/battle.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
 import type { AtlasDecoder, AtlasSet } from '../src/sprites/atlas.js';
 import { VfxSystem } from '../src/stage/vfx.js';
@@ -135,6 +135,48 @@ describe('Phase D6: BattleStage with four battlers', () => {
     expect(near.distanceTo(feet[0]!)).toBeCloseTo(0, 6);     // the other side is untouched
     stage.undress(0);
     stage.dispose();
+    lib.disposeAll();
+  });
+});
+
+describe('Giant raid stage (IMPLEMENTATION-NOTES "Giant raid stage")', () => {
+  it('four near creatures in a row, the boss alone far beyond the ring at giant size (never culled), Gigantify grows and shrinks', async () => {
+    const { lib, stage, rig } = await makeStage();
+    stage.dress({ x: 6, z: 2 }, 'grove', []);
+    stage.setGiantLayout(true);
+    for (let i = 0; i < 40; i++) stage.update(16, 16);
+    const near = [0, 1, 2, 3].map((slot) => ({ side: 0 as const, slot }));
+    const boss = { side: 1 as const, slot: 0 };
+    for (const r of near) stage.setBattler(r, desc(`n${r.slot}`));
+    stage.setBattler(boss, desc('boss'));
+    const c = stage.arenaCenter;
+    const f = forwardOfYaw(rig.dioramaYaw, new Vector3());
+    const along = (v: Vector3): number => (v.x - c.x) * f.x + (v.z - c.z) * f.z;
+    const feet = near.map((r) => stage.battler(r)!.feet(new Vector3()));
+    for (const p of feet) expect(along(p)).toBeCloseTo(-GIANT_NEAR_ALONG_M, 6);
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(feet[i]!.distanceTo(feet[j]!)).toBeGreaterThan(GIANT_SLOT_SPACING - 1e-6);
+    const bb = stage.battler(boss)!;
+    expect(along(bb.feet(new Vector3()))).toBeCloseTo(GIANT_BOSS_ALONG_M, 6);
+    expect(bb.userDataRecord.size.y).toBeCloseTo(giantBossHeight(bb.heightM), 6);
+    expect(bb.userDataRecord.size.y).toBeGreaterThanOrEqual(GIANT_BOSS_MIN_M);
+    expect(bb.object.children.find((o) => o.name === 'ewa:billboard')!.frustumCulled).toBe(false);
+    const mine = stage.battler(near[0]!)!;
+    expect(mine.object.children.find((o) => o.name === 'ewa:billboard')!.frustumCulled).toBe(true);
+    // Gigantify: grows over GIANT_GROW_MS of real time to GIANT_GROW ×, then shrinks back
+    const h0 = mine.userDataRecord.size.y;
+    stage.setGiant(near[0]!, true, GIANT_GROW_MS);
+    stage.update(GIANT_GROW_MS / 2, GIANT_GROW_MS / 2);
+    expect(mine.userDataRecord.size.y).toBeGreaterThan(h0);
+    expect(mine.userDataRecord.size.y).toBeLessThan(h0 * GIANT_GROW);
+    stage.update(GIANT_GROW_MS, GIANT_GROW_MS);
+    expect(mine.userDataRecord.size.y).toBeCloseTo(h0 * GIANT_GROW, 6);
+    stage.setGiant(near[0]!, false, 0);
+    expect(mine.userDataRecord.size.y).toBeCloseTo(h0, 6);
+    // undress ends the giant layout: the next battle is a normal one
+    stage.undress(0);
+    stage.dress({ x: 6, z: 2 }, 'grove', []);
+    stage.setBattler(boss, desc('boss'));
+    expect(stage.battler(boss)!.userDataRecord.size.y).toBeCloseTo(h0, 6);
     lib.disposeAll();
   });
 });

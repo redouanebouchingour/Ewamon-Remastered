@@ -18,6 +18,11 @@ export const BILLBOARD = Object.freeze({
   texelsPerMetre: 640,
   /** `isAlpha`: quad scale ×1.12, contact decal ×1.12, `alphaGlow 1`. */
   alphaScale: 1.12,
+  /**
+   * The shared card quad's fixed bounds hold a card up to this tall (m); a taller one (a raid giant, a Gigantified
+   * creature) is never frustum-culled instead (its card is shaped in the vertex stage, the bounds cannot follow).
+   */
+  cullMaxM: 3.9,
   alphaTest: 0.5,
   roughness: 0.85,
   metalness: 0,

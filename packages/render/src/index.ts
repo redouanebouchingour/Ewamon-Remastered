@@ -137,6 +137,7 @@ export type { DioramaRigOptions, FeetResolver } from './camera/rig.js';
 export {
   BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, BATTLER_SEPARATION, CAMERA_WORK, CUE_KINDS, INSPECT_DISTANCE, PILLAR7_RADIUS, PUSH_IN_MS,
   RELEASE_MS, RING_DIAMETER, TRAINER_SIDE_DEG, TRAINER_SLOT_M, battlePose, battlerSlot, orbitPosition, trainerSlot,
+  GIANT_BOSS_MAX_M, GIANT_BOSS_MIN_M, GIANT_GROW, GIANT_GROW_MS, giantBossHeight, giantFraming, giantSlot,
 } from './camera/battle.js';
 export type { CameraWork, CueKind, OrbitPose } from './camera/battle.js';
 export { BOKEH_PX, FOCAL_LENGTH_M, TILT_DEG, TiltShiftDOF, circleOfConfusionPx, groundOffPlaneM } from './camera/dof.js';

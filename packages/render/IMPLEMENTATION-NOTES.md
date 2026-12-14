@@ -3269,3 +3269,25 @@ effects (Vespera's Fourfold Halo first, then the other fifteen).
 - Test: `test/signature.test.ts` (the halo's beats in detail; every one of the sixteen plays, draws in the arena, fires
   its particles, stays finite and near the fight, ends at its total and leaves lights, materials and exposure as they
   were).
+
+## Giant raid stage (2026-12-14, spec §10.7.4 "Giant raids")
+
+- Why: the user asked for Dynamax-style raids where the boss is really giant and 3D, with four trainers fighting it
+  together. The stock battle shot (12 to 22 m, −28°, 28° lens) cannot hold anything taller than ~5 m above the panel.
+- `camera/battle.ts`: `solveFraming` now takes a shot geometry (pitch, near / far feet along the axis, distance range,
+  and whether the feet win when nothing fits); `battleFraming` and `arenaFraming` pass the stock one, so their numbers
+  are unchanged (the T2 and arena tests are the gate). `giantFraming` passes the giant one; `shotAlong` gives the rig's
+  band check the same offsets. `giantSlot` places the near row (seat order `[1, 0, 2, 3]`: the player's own creature
+  centre-left) and the boss.
+- The near row first stood 3 m out (on the ring). In the sandbox at 1440 x 900 the camera settles ~18 m out for a 9 m
+  giant, and 0.4 to 1 m creatures were specks; at 5 m (off the ring, toward the camera) mid-size creatures read well
+  and the giant still fits. The ring stays as the arena's floor marker between the row and the giant.
+- Gigantify is a size ease plus a rim colour, not a new aura kind: the aura shader packs its three kinds into one
+  material, and a fourth would mean new branches in it. A Majin / Tenjin aura keeps writing its own rim over the giant
+  one (the gimmicks never combine in one battle: core allows one per side).
+- Not done here: per-cue VFX scaling to a giant target (the type effects travel to its feet and read fine at 9 to
+  15 m in the sandbox), and a `giantWide` CameraWork (the boss's turn uses the stock `wide` cue). The boss's world HP
+  bar is the client's call (it passes no bar for the boss in a giant raid).
+- Tests: `battle-framing.test.ts` "Giant raid framing" (the boss height clamp, the row and the boss positions, a
+  fitting giant framed whole above the panel, a 60 m one cut with the near feet kept, the lens back to 28° after),
+  `doubles.test.ts` "Giant raid stage" (positions, boss size, culling flags, the grow and shrink, undress resets).
