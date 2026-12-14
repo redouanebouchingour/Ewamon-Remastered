@@ -69,7 +69,6 @@
     "status": [],
     "ability": "Intimidate",
     "held_item": null,
-    "variant_key": "normal",
     "is_alpha": false,
     "caught_zone_id": "mire_route",
     "caught_at": "2026-10-20T10:36:04.736Z",
@@ -118,7 +117,6 @@
     "status": [],
     "ability": "Chlorophyll",
     "held_item": null,
-    "variant_key": "normal",
     "is_alpha": false,
     "caught_zone_id": "mire_route",
     "caught_at": "2026-10-20T10:35:52.661Z",
@@ -167,7 +165,6 @@
     "status": [],
     "ability": "Intimidate",
     "held_item": null,
-    "variant_key": "normal",
     "is_alpha": false,
     "caught_zone_id": "ash_route",
     "caught_at": "2026-10-20T10:44:51.653Z",
@@ -216,7 +213,6 @@
     "status": [],
     "ability": "Competitive",
     "held_item": null,
-    "variant_key": "normal",
     "is_alpha": false,
     "caught_zone_id": "galvan_route",
     "caught_at": "2026-12-10T11:54:00.168Z",
@@ -265,7 +261,6 @@
     "status": [],
     "ability": "Flame Body",
     "held_item": null,
-    "variant_key": "normal",
     "is_alpha": false,
     "caught_zone_id": null,
     "caught_at": null,
@@ -314,7 +309,6 @@
     "status": [],
     "ability": "Competitive",
     "held_item": null,
-    "variant_key": "normal",
     "is_alpha": false,
     "caught_zone_id": "tide_route",
     "caught_at": "2026-10-20T11:03:27.174Z",
@@ -1161,7 +1155,6 @@
     "species_id": "abyssrake",
     "seen_at": "2026-12-10T12:27:01.272Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1176,7 +1169,6 @@
     "species_id": "acier",
     "seen_at": "2026-12-10T12:15:00.238Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1191,7 +1183,6 @@
     "species_id": "alloylark",
     "seen_at": "2026-12-10T12:14:44.669Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1206,7 +1197,6 @@
     "species_id": "ampmite",
     "seen_at": "2026-12-10T11:48:13.492Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1222,7 +1212,6 @@
     "species_id": "aonred",
     "seen_at": "2026-12-10T12:08:33.535Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1238,7 +1227,6 @@
     "species_id": "archonosis",
     "seen_at": "2026-12-10T12:23:10.000Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1253,7 +1241,6 @@
     "species_id": "astaroth",
     "seen_at": "2026-12-10T12:32:03.282Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1269,9 +1256,6 @@
     "species_id": "auroracle",
     "seen_at": "2026-12-10T12:09:21.197Z",
     "caught_at": "2026-12-10T12:09:21.197Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1288,7 +1272,6 @@
     "species_id": "bankaiser",
     "seen_at": "2026-12-10T12:16:14.522Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1304,9 +1287,6 @@
     "species_id": "blizzhowl",
     "seen_at": "2026-12-10T11:52:33.469Z",
     "caught_at": "2026-12-10T11:52:33.469Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1323,7 +1303,6 @@
     "species_id": "blizzraak",
     "seen_at": "2026-12-10T12:17:29.826Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1338,7 +1317,6 @@
     "species_id": "bloomdrake",
     "seen_at": "2026-12-10T12:17:23.733Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1353,9 +1331,6 @@
     "species_id": "bloomduck",
     "seen_at": "2026-10-20T10:47:24.755Z",
     "caught_at": "2026-10-20T10:47:24.755Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1367,7 +1342,6 @@
     "species_id": "bloomsprite",
     "seen_at": "2026-10-20T10:36:31.993Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1379,7 +1353,6 @@
     "species_id": "bogmaw",
     "seen_at": "2026-12-10T11:58:36.588Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1395,7 +1368,6 @@
     "species_id": "bramblecub",
     "seen_at": "2026-10-20T10:41:34.458Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1407,7 +1379,6 @@
     "species_id": "briarbear",
     "seen_at": "2026-10-20T10:41:44.111Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1419,7 +1390,6 @@
     "species_id": "budwing",
     "seen_at": "2026-12-10T12:17:23.360Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1434,7 +1404,6 @@
     "species_id": "caldermole",
     "seen_at": "2026-12-10T11:58:35.871Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1450,7 +1419,6 @@
     "species_id": "castlemaw",
     "seen_at": "2026-12-10T12:07:27.168Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1466,7 +1434,6 @@
     "species_id": "chrysotox",
     "seen_at": "2026-12-10T12:13:14.172Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1481,9 +1448,6 @@
     "species_id": "cindercap",
     "seen_at": "2026-10-20T10:34:44.200Z",
     "caught_at": "2026-10-20T10:34:44.200Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1495,7 +1459,6 @@
     "species_id": "coalette",
     "seen_at": "2026-10-20T10:36:17.886Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1507,7 +1470,6 @@
     "species_id": "fedoraith",
     "seen_at": "2026-12-10T12:06:56.979Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1523,7 +1485,6 @@
     "species_id": "florasage",
     "seen_at": "2026-12-10T12:27:00.008Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1538,7 +1499,6 @@
     "species_id": "flowbot",
     "seen_at": "2026-12-10T11:53:21.557Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1554,9 +1514,6 @@
     "species_id": "gemknight",
     "seen_at": "2026-12-10T12:00:44.400Z",
     "caught_at": "2026-12-10T12:00:44.400Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1573,9 +1530,6 @@
     "species_id": "geoboxer",
     "seen_at": "2026-10-20T11:01:27.034Z",
     "caught_at": "2026-10-20T11:01:27.034Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1587,7 +1541,6 @@
     "species_id": "glaciarm",
     "seen_at": "2026-12-10T12:13:15.178Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1602,7 +1555,6 @@
     "species_id": "glimfin",
     "seen_at": "2026-10-20T10:55:15.864Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1614,7 +1566,6 @@
     "species_id": "glimmereen",
     "seen_at": "2026-12-10T11:58:36.275Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1631,7 +1582,6 @@
     "species_id": "glimp",
     "seen_at": "2026-10-20T10:36:19.361Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1643,7 +1593,6 @@
     "species_id": "hollowolf",
     "seen_at": "2026-12-10T12:26:49.105Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1658,7 +1607,6 @@
     "species_id": "hyoryu",
     "seen_at": "2026-12-10T12:28:52.716Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1675,7 +1623,6 @@
     "species_id": "ignispectre",
     "seen_at": "2026-12-10T12:12:32.513Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1690,9 +1637,6 @@
     "species_id": "infernomorel",
     "seen_at": "2026-10-20T10:59:22.838Z",
     "caught_at": "2026-10-20T10:59:22.838Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1704,7 +1648,6 @@
     "species_id": "ironcarab",
     "seen_at": "2026-12-10T12:15:26.514Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1719,7 +1662,6 @@
     "species_id": "lithokrysm",
     "seen_at": "2026-12-10T11:57:31.545Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1735,7 +1677,6 @@
     "species_id": "luxtrik",
     "seen_at": "2026-12-10T11:48:21.665Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1751,7 +1692,6 @@
     "species_id": "miscarmen",
     "seen_at": "2026-12-10T12:06:04.038Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1767,7 +1707,6 @@
     "species_id": "mismagmen",
     "seen_at": "2026-12-10T12:06:57.269Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1783,7 +1722,6 @@
     "species_id": "moflame",
     "seen_at": "2026-10-20T10:43:30.160Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1795,7 +1733,6 @@
     "species_id": "mudbub",
     "seen_at": "2026-10-20T11:03:22.128Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1807,9 +1744,6 @@
     "species_id": "mufflo",
     "seen_at": "2026-10-20T10:36:01.917Z",
     "caught_at": "2026-10-20T10:36:04.736Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1821,7 +1755,6 @@
     "species_id": "murmink",
     "seen_at": "2026-12-10T12:12:31.672Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1836,7 +1769,6 @@
     "species_id": "nebucloak",
     "seen_at": "2026-12-10T12:26:46.725Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1851,7 +1783,6 @@
     "species_id": "necrion",
     "seen_at": "2026-12-10T12:33:04.925Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1867,7 +1798,6 @@
     "species_id": "necrogeist",
     "seen_at": "2026-12-10T12:23:11.245Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1882,7 +1812,6 @@
     "species_id": "nerohat",
     "seen_at": "2026-12-10T12:05:52.849Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1898,7 +1827,6 @@
     "species_id": "nettlewisp",
     "seen_at": "2026-12-10T12:06:04.416Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1914,7 +1842,6 @@
     "species_id": "pebblit",
     "seen_at": "2026-12-10T11:57:21.513Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1930,9 +1857,6 @@
     "species_id": "pebfist",
     "seen_at": "2026-10-20T10:44:50.821Z",
     "caught_at": "2026-10-20T10:44:51.653Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1944,7 +1868,6 @@
     "species_id": "prismolith",
     "seen_at": "2026-12-10T11:57:49.987Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1960,9 +1883,6 @@
     "species_id": "pyrecap",
     "seen_at": "2026-10-20T10:38:01.661Z",
     "caught_at": "2026-10-20T10:38:01.661Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -1974,7 +1894,6 @@
     "species_id": "pyrothal",
     "seen_at": "2026-12-10T12:17:30.132Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -1989,7 +1908,6 @@
     "species_id": "raidori",
     "seen_at": "2026-12-10T11:48:21.286Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2005,7 +1923,6 @@
     "species_id": "raikitsune",
     "seen_at": "2026-12-10T11:56:29.341Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2021,9 +1938,6 @@
     "species_id": "rambull",
     "seen_at": "2026-12-10T12:00:04.141Z",
     "caught_at": "2026-12-10T12:00:04.141Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2039,7 +1953,6 @@
     "species_id": "rexaloft",
     "seen_at": "2026-12-10T12:27:01.830Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2054,7 +1967,6 @@
     "species_id": "rivetalon",
     "seen_at": "2026-12-10T12:14:45.060Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2069,7 +1981,6 @@
     "species_id": "scraphog",
     "seen_at": "2026-12-10T12:14:31.618Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2084,7 +1995,6 @@
     "species_id": "serpyre",
     "seen_at": "2026-12-10T12:17:16.484Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2099,9 +2009,6 @@
     "species_id": "shardling",
     "seen_at": "2026-12-10T11:53:59.323Z",
     "caught_at": "2026-12-10T11:54:00.168Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2118,9 +2025,6 @@
     "species_id": "shiveruff",
     "seen_at": "2026-10-20T11:03:26.302Z",
     "caught_at": "2026-10-20T11:03:27.174Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2137,9 +2041,6 @@
     "species_id": "smellduck",
     "seen_at": "2026-10-20T10:35:45.531Z",
     "caught_at": "2026-10-20T10:35:52.661Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -2151,7 +2052,6 @@
     "species_id": "snapling",
     "seen_at": "2026-10-20T10:35:00.715Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -2163,7 +2063,6 @@
     "species_id": "starwhim",
     "seen_at": "2026-12-10T12:26:34.420Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2178,7 +2077,6 @@
     "species_id": "stellaria",
     "seen_at": "2026-12-10T12:26:34.980Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2193,7 +2091,6 @@
     "species_id": "sunjaw",
     "seen_at": "2026-12-10T12:41:06.931Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2209,7 +2106,6 @@
     "species_id": "thornback",
     "seen_at": "2026-12-10T11:57:31.940Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2225,7 +2121,6 @@
     "species_id": "tidespine",
     "seen_at": "2026-10-20T10:55:33.678Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -2237,7 +2132,6 @@
     "species_id": "titanox",
     "seen_at": "2026-12-10T12:29:48.855Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2253,7 +2147,6 @@
     "species_id": "toxshade",
     "seen_at": "2026-12-10T12:13:14.870Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2269,7 +2162,6 @@
     "species_id": "trenchtusk",
     "seen_at": "2026-12-10T12:14:59.678Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2284,7 +2176,6 @@
     "species_id": "velvetomb",
     "seen_at": "2026-12-10T12:23:10.672Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2299,7 +2190,6 @@
     "species_id": "vespera",
     "seen_at": "2026-12-10T12:39:06.013Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2316,7 +2206,6 @@
     "species_id": "voidraith",
     "seen_at": "2026-12-10T12:26:21.983Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2331,7 +2220,6 @@
     "species_id": "voidraxis",
     "seen_at": "2026-12-10T12:38:04.932Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2347,7 +2235,6 @@
     "species_id": "voltide",
     "seen_at": "2026-10-20T10:55:34.074Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {},
@@ -2359,9 +2246,6 @@
     "species_id": "wooltug",
     "seen_at": "2026-10-20T10:46:05.351Z",
     "caught_at": "2026-10-20T10:46:05.351Z",
-    "variants": [
-     "normal"
-    ],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2375,7 +2259,6 @@
     "species_id": "yahit",
     "seen_at": "2026-12-10T11:59:04.471Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2391,7 +2274,6 @@
     "species_id": "yaschamp",
     "seen_at": "2026-12-10T12:35:23.118Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {
@@ -2407,7 +2289,6 @@
     "species_id": "zenryu",
     "seen_at": "2026-12-10T12:27:02.955Z",
     "caught_at": null,
-    "variants": [],
     "alpha_seen": false,
     "shiny_caught": false,
     "counters": {

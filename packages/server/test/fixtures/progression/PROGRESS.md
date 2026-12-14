@@ -57,4 +57,23 @@ Live notes so the work can resume after an interruption. Newest at the bottom.
   - act3c: PASS 220 s (1471 m, 12 handovers, 2 battles / 5 turns, desyncs 0), act3c.json re-written.
   - progression-halls: 9/9 pass (197 s).
 
-## State: DONE (nothing running). Fixtures act1, act2, act3a, act3b, act3c re-recorded on the sculpted terrain.
+## Session 4 (2026-12-14): green again after the hall reach check and the variant retirement
+- Three harness causes, none a game regression:
+  - Vesperveil (halls, act2): `walker: switch vesperveil.gym.decoy_1 refused: notAllowed notReachable`. The room's
+    reach check (bb363d2d) is right: the walker pressed the decoy through the chamber wall. `pressGoal()` now picks a
+    stand point within range whose straight line to the tile is clear (movement `clearReach`, as the room checks it),
+    and `hop()` is a breadth-first search over the warp tiles. The second visit (every tile set, start in the foyer)
+    goes tile_1 -> tile_2 -> tile_3; the old walker pressed tile_3 through the foyer wall instead.
+  - act1: `cinderhold.gym.t2` lost three times. The walker's `matchup()` ignored abilities, so it led with its all-Fire
+    pyrecap into Smelter Oda's Flash Fire moflame and never switched out (a core simulation of that fight: 24 % won
+    with pyrecap leading, 98 % with mufflo). Battle seeds follow the wall clock, so it flipped from run to run.
+    `matchup()` now zeroes moves a typeImmunity ability absorbs, `leadFor` reads the foe's real ability, and in a fight
+    the walker switches out when none of its active's moves can hurt the foe.
+  - act2 to act3c failed at `loadSnapshot`: the fixtures still held the columns migration 0033 dropped
+    (`creature_instances.variant_key`, `dex_entries.variants`). The fixture rows were migrated the way 0033 migrates the
+    database (those keys removed, nothing else), so the recorded walks were not re-recorded.
+- `pnpm test:progression`: 6/6 files in 2434 s, act1 520 s, act2 752 s, act3a 264 s, act3b 473 s, act3c 198 s,
+  halls 9/9 (188 s), desyncs 0 in every leg.
+
+## State: DONE (nothing running). Fixtures act1, act2, act3a, act3b, act3c as recorded on the sculpted terrain (act2 to
+act3c re-recorded 2026-12-10), with the 0033 columns removed (2026-12-14).

@@ -45,7 +45,7 @@ import { ZoneState } from '@ewa/protocol';
 import type { RewardsSummary, SeatReservation, ServerMessage } from '@ewa/protocol';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { GYM_RANGE_M, INTERACT_RANGE_M, LEAGUE_MARKER, findTarget } from '../src/rooms/interactables';
-import { MAX_RUN_STEP, NO_GATES, QUANTISATION_SLACK } from '../src/rooms/movement';
+import { MAX_RUN_STEP, NO_GATES, QUANTISATION_SLACK, clearReach, standable } from '../src/rooms/movement';
 import { isDay } from '../src/rooms/spawnDirector';
 import type { SpawnRecord } from '../src/rooms/spawnDirector';
 import { api, content, sleep, waitFor } from './helpers';
@@ -193,10 +193,13 @@ export class Walker {
   }
 
   /** Puts the party member that matches `foes` best in front (POST /party/reorder). */
-  async leadFor(foes: readonly { readonly species: string; readonly level: number }[]): Promise<void> {
+  async leadFor(foes: readonly { readonly species: string; readonly level: number; readonly ability?: string | null }[]): Promise<void> {
     const party = await this.party();
     const lead = foes[0]!;
-    const scored = party.map((c) => ({ c, v: c.hp > 0 ? matchup(c.speciesId, c.level, c.moves.map((m) => m.id), lead.species, lead.level) : -1 }));
+    // the room builds an NPC creature with the member's ability when its species has it, else abilities[0] (newCreature)
+    const abilities = content.species(lead.species).abilities;
+    const foeAbility = lead.ability != null && abilities.includes(lead.ability) ? lead.ability : abilities[0]!;
+    const scored = party.map((c) => ({ c, v: c.hp > 0 ? matchup(c.speciesId, c.level, c.moves.map((m) => m.id), lead.species, lead.level, c.ability, foeAbility) : -1 }));
     scored.sort((a, b) => b.v - a.v);
     const order = scored.map((x) => x.c.id);
     if (order.join() === party.map((c) => c.id).join()) return;
@@ -361,6 +364,37 @@ export class Walker {
     return findPath(this.zone, this.h, from, goal, gates) !== null;
   }
 
+  /**
+   * Where to stand to press the hall tile / switch at (x, z): within interaction range AND on its own side, since the
+   * room refuses a press through a wall or a closed gate (`notReachable`, movement `clearReach`). Outside a hall the
+   * plain range goal; null when no clear stand point can be walked to from here.
+   */
+  private pressGoal(x: number, z: number, gates: readonly RectSolid[], from: Pt = [this.me().x, this.me().z]): Goal | null {
+    if (interiorAt(this.zoneId, x, z) === null) return { kind: 'point', x, z, radius: INTERACT_RANGE_M - 0.5 };
+    const r = INTERACT_RANGE_M - 0.8;
+    const st = this.h.step;
+    const spots: { x: number; z: number; d: number }[] = [];
+    // heightfield sample centres (the nodes paths end on) within r whose straight line to the target is clear
+    const c0 = Math.round((x - this.h.originX) / st);
+    const r0 = Math.round((z - this.h.originZ) / st);
+    const n = Math.ceil(r / st);
+    for (let dr = -n; dr <= n; dr++) {
+      for (let dc = -n; dc <= n; dc++) {
+        const sx = this.h.originX + (c0 + dc) * st;
+        const sz = this.h.originZ + (r0 + dr) * st;
+        const d = Math.hypot(sx - x, sz - z);
+        if (d > r || !standable(this.h, sx, sz, false, gates) || !clearReach(this.h, sx, sz, x, z, false, gates)) continue;
+        spots.push({ x: sx, z: sz, d });
+      }
+    }
+    spots.sort((a, b) => a.d - b.d);
+    for (const p of spots.slice(0, 12)) {
+      const g: Goal = { kind: 'point', x: p.x, z: p.z, radius: 0.3 };
+      if (this.reachable(from, g, gates)) return g;
+    }
+    return null;
+  }
+
   /** Where the room puts a teleport to (x, z): that point when walkable, else the nearest walkable sample. */
   private landing(x: number, z: number): Pt {
     if (isWalkable(this.h, x, z)) return [x, z];
@@ -405,26 +439,48 @@ export class Walker {
   }
 
   /**
-   * One warp tile toward any of `goals`: a usable switch with `warpTo` the player can walk to, whose landing reaches a
-   * goal (the Vesperveil cells are joined only by tiles; its decoys land where no goal is reachable and are skipped).
+   * The fewest warp tiles toward any of `goals`, taken one after another: a breadth-first search over the landings of
+   * the usable switches with `warpTo`, each pressed from its own side (pressGoal). The Vesperveil cells are joined only
+   * by tiles, so a second visit with every tile set goes foyer -> tile_1 -> west cell -> tile_2 -> east cell -> tile_3
+   * -> the leader; the decoys land where no goal is reachable and drop out of the search.
    */
   private async hop(p: PlacedInterior, goals: readonly Goal[]): Promise<boolean> {
     const flags = await this.flagSet();
     const gates = await this.closedGates(flags);
+    const tiles = interiorSwitches(this.zoneId).filter((sw) => sw.interior === p.def.id && sw.warpTo !== null && sw.requires.every((f) => flags.has(f)));
+    type Node = { readonly at: Pt; readonly chain: readonly WorldSwitch[] };
     const me = this.me();
-    for (const sw of interiorSwitches(this.zoneId)) {
-      if (sw.interior !== p.def.id || sw.warpTo === null || !sw.requires.every((f) => flags.has(f))) continue;
-      const near: Goal = { kind: 'point', x: sw.x, z: sw.z, radius: INTERACT_RANGE_M - 0.5 };
-      if (!this.reachable([me.x, me.z], near, gates)) continue;
-      const land = this.landing(sw.warpTo.x, sw.warpTo.z);
-      if (this.reachable([me.x, me.z], { kind: 'point', x: land[0], z: land[1], radius: 1 }, gates)) continue; // lands where we can walk anyway
-      if (!goals.some((g) => this.reachable(land, g, gates))) continue;
-      await this.walk(near);
-      await this.teleportVia('switch', sw.id, sw.warpTo.x, sw.warpTo.z);
-      this.note(`warp tile ${sw.id}`);
-      return true;
+    let frontier: Node[] = [{ at: [me.x, me.z], chain: [] }];
+    const used = new Set<string>();
+    let found: readonly WorldSwitch[] | null = null;
+    for (let depth = 0; depth < tiles.length && found === null && frontier.length > 0; depth++) {
+      const next: Node[] = [];
+      for (const node of frontier) {
+        for (const sw of tiles) {
+          if (used.has(sw.id) || this.pressGoal(sw.x, sw.z, gates, node.at) === null) continue;
+          const land = this.landing(sw.warpTo!.x, sw.warpTo!.z);
+          if (this.reachable(node.at, { kind: 'point', x: land[0], z: land[1], radius: 1 }, gates)) continue; // lands where we can walk anyway
+          used.add(sw.id);
+          const chain = [...node.chain, sw];
+          if (goals.some((g) => this.reachable(land, g, gates))) {
+            found = chain;
+            break;
+          }
+          next.push({ at: land, chain });
+        }
+        if (found !== null) break;
+      }
+      frontier = next;
     }
-    return false;
+    if (found === null) return false;
+    for (const sw of found) {
+      const near = this.pressGoal(sw.x, sw.z, gates);
+      if (near === null) throw new Error(`walker: warp tile ${sw.id} cannot be pressed from (${this.me().x.toFixed(1)}, ${this.me().z.toFixed(1)})`);
+      await this.walk(near);
+      await this.teleportVia('switch', sw.id, sw.warpTo!.x, sw.warpTo!.z);
+      this.note(`warp tile ${sw.id}`);
+    }
+    return true;
   }
 
   /** Beats one gym trainer in its hall (healed, best lead first); a loss heals and tries again. */
@@ -479,14 +535,21 @@ export class Walker {
         return { kind: 'point', x: q.x, z: q.z, radius: INTERACT_RANGE_M - 0.5 };
       };
       todo.sort((a, b) => rank(idOf(a)) - rank(idOf(b)));
-      const next = todo.find((st) => this.reachable([me.x, me.z], at(st), gates));
+      // a switch counts only where it can be pressed from its own side (pressGoal); a trainer from anywhere in range
+      const press = new Map<string, Goal>();
+      const next = todo.find((st) => {
+        if (st.kind === 'trainer') return this.reachable([me.x, me.z], at(st), gates);
+        const g = this.pressGoal(st.sw.x, st.sw.z, gates);
+        if (g !== null) press.set(st.sw.id, g);
+        return g !== null;
+      });
       if (next?.kind === 'trainer') {
         await this.beatTrainer(next.t);
         continue;
       }
       if (next?.kind === 'switch') {
         const sw = next.sw;
-        await this.walk(at(next));
+        await this.walk(press.get(sw.id)!);
         if (sw.warpTo !== null) await this.teleportVia('switch', sw.id, sw.warpTo.x, sw.warpTo.z);
         else {
           const n = this.msgs.length;
@@ -676,6 +739,22 @@ export class Walker {
       return { kind: 'switch', to: best };
     }
     const active = me.party[me.active]!;
+    // none of the active's moves can hurt this foe (a Fire lead into Flash Fire): the bench member that fares best
+    // comes in instead of the active stalling on absorbed moves until it faints (a trainer fight never switches else)
+    if (mode.kind !== 'catch' && active.volatile.trappedTurns === 0 && battlerMatchup(active, opp) === 0) {
+      let best = -1;
+      let bestV = 0;
+      for (let i = 0; i < me.party.length; i++) {
+        const b = me.party[i]!;
+        if (i === me.active || b.creature.hp <= 0) continue;
+        const v = battlerMatchup(b, opp);
+        if (v > bestV) {
+          bestV = v;
+          best = i;
+        }
+      }
+      if (best !== -1) return { kind: 'switch', to: best };
+    }
     if (mode.kind === 'train') {
       // exp goes to every battler that was active and stands at the end: bring each healthy one in once, then let
       // the strongest standing member finish (the newcomers take one hit each, not the whole fight)
@@ -907,7 +986,13 @@ function statsOf(species: string, level: number): { hp: number; atk: number; def
   return { hp: calcMaxHp(sp.baseHp, level), atk: calcStat(sp.baseAtk, level), def: calcStat(sp.baseDef, level) };
 }
 
-function bestPressure(attacker: string, level: number, moves: readonly string[], defender: string, defLevel: number): number {
+/** The move type the defender's ability makes it immune to (Flash Fire: Fire, Water Absorb: Water, ...), or none. */
+function immuneTo(ability: string | null | undefined, moveType: string): boolean {
+  if (ability == null) return false;
+  return content.ability(ability).hooks.some((h) => h.kind === 'typeImmunity' && h.moveType === moveType);
+}
+
+function bestPressure(attacker: string, level: number, moves: readonly string[], defender: string, defLevel: number, defAbility?: string | null): number {
   const a = content.species(attacker);
   const d = content.species(defender);
   const as = statsOf(attacker, level);
@@ -915,7 +1000,7 @@ function bestPressure(attacker: string, level: number, moves: readonly string[],
   let best = 0;
   for (const id of moves) {
     const m = content.move(id);
-    if (m.power <= 0) continue;
+    if (m.power <= 0 || immuneTo(defAbility, m.type)) continue;
     const eff = typeMultiplier(content.typeChart, m.type, d.types);
     const v = (m.power * (a.types.includes(m.type) ? 1.5 : 1) * eff * as.atk) / Math.max(1, ds.def) / ds.hp;
     if (v > best) best = v;
@@ -923,15 +1008,18 @@ function bestPressure(attacker: string, level: number, moves: readonly string[],
   return best;
 }
 
-/** How well `species` at `level` with `moves` fares against `foe`: its pressure over the foe's (both as HP fractions). */
-export function matchup(species: string, level: number, moves: readonly string[], foe: string, foeLevel: number): number {
+/**
+ * How well `species` at `level` with `moves` fares against `foe`: its pressure over the foe's (both as HP fractions).
+ * An ability that makes one side immune to a move type (Flash Fire, Water Absorb) zeroes that type's moves against it.
+ */
+export function matchup(species: string, level: number, moves: readonly string[], foe: string, foeLevel: number, ability?: string | null, foeAbility?: string | null): number {
   const foeMoves = content.species(foe).learnableMoves.filter((e) => e.level <= foeLevel).map((e) => e.move);
-  return bestPressure(species, level, moves, foe, foeLevel) / Math.max(0.01, bestPressure(foe, foeLevel, foeMoves, species, level));
+  return bestPressure(species, level, moves, foe, foeLevel, foeAbility) / Math.max(0.01, bestPressure(foe, foeLevel, foeMoves, species, level, ability));
 }
 
 function battlerMatchup(b: Battler, opp: Battler): number {
   const mine = b.creature.moves.filter((m) => m.pp > 0).map((m) => m.id);
-  return matchup(b.creature.speciesId, b.creature.level, mine, opp.creature.speciesId, opp.creature.level) * (b.creature.hp / b.maxHp);
+  return matchup(b.creature.speciesId, b.creature.level, mine, opp.creature.speciesId, opp.creature.level, b.creature.ability, opp.creature.ability) * (b.creature.hp / b.maxHp);
 }
 
 function roughDamage(att: Battler, def: Battler, moveId: string): number {
