@@ -1,14 +1,16 @@
 /*
  * The lead's speech bubble (LLM feature 6): paper white with carbon ink and a hard square tail, the line in the text
  * face, over the follower's head (`--bx` / `--by` from World3D, page px). Not anchored: above the player in the centre.
- * Broadcast look: hard edges, no glow, no glass; it never takes the pointer.
+ * Broadcast look: hard edges, no glow, no glass; it never takes the pointer. It belongs to the world, so it sits at
+ * the world HUD's layer: under every panel, card, scrim and the top bar (the Giant Den's and the Dreamrift's run cards
+ * covered it at the overlay layer).
  */
 
 .bubble {
   position: fixed;
   inset-block-start: 38%;
   inset-inline-start: 50%;
-  z-index: var(--z-overlay);
+  z-index: var(--z-chrome);
   max-inline-size: 260px;
   margin: 0;
   padding: var(--s-2) var(--s-3);
