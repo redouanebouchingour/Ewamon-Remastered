@@ -336,6 +336,9 @@
   display: grid;
   place-items: center;
   background: var(--scrim);
+  /* the play shell lets clicks through to the world (pointer-events: none); a card takes them back, and its scrim
+     keeps them from the world behind it */
+  pointer-events: auto;
 }
 
 .actionsEnd {
@@ -376,6 +379,8 @@
     inset 0 0 0 1px var(--line-1),
     var(--shadow-2);
   animation: card-in var(--motion-banner) var(--ease-out) both;
+  /* the play shell lets clicks through to the world; the gathering's picks, Ready and Begin take them back */
+  pointer-events: auto;
 }
 
 .gatherHead {
