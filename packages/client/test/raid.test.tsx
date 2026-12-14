@@ -29,7 +29,7 @@ import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession, ZoneRoom } from '../src/net/WorldSession';
 import { InteractionTargets, RANGE } from '../src/scene/interaction';
 import type { HudPrompt } from '../src/scene/HudWriter';
-import { RAID_DEN_SCALE, RAID_PREFIX, RaidDen, raidTargetId } from '../src/scene/RaidViews';
+import { RAID_PREFIX, RaidDen, denBossHeight, raidTargetId } from '../src/scene/RaidViews';
 import { NO_LEASE } from '../src/scene/creatureTextures';
 import type { RaidDenDeps } from '../src/scene/RaidViews';
 import { useNotificationsStore } from '../src/state/notifications';
@@ -183,7 +183,10 @@ describe('raid den', () => {
     expect(descriptors).toEqual([`thornback ${key}`]);
     expect(live.get(key)).toEqual({ visible: true, pos: [60, 1.5, -40] });
     // the glowing boss stands larger than its species, inside the spectator ring + beacons
-    expect(scales).toEqual([1.25 * RAID_DEN_SCALE]);
+    expect(scales).toEqual([denBossHeight(1.25)]);
+    expect(denBossHeight(1.25)).toBe(4);
+    expect(denBossHeight(2)).toBe(6);
+    expect(denBossHeight(9)).toBe(7);
     expect(rings).toEqual(['dress 60 -40']);
     expect(den.dressed).toBe(true);
     const e = targets.dynamicEntry(key)!;

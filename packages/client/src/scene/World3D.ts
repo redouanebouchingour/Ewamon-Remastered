@@ -38,7 +38,7 @@ import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
 import { EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
-import { ACTOR_POOL_SIZE, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
+import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
 import type { CompileProgress, CreatureBillboard, DetailDistance as RenderDetailDistance, EmoteId, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
 import type { AudioDirector } from '../audio/AudioDirector';
@@ -63,7 +63,8 @@ import { foeIdentity } from '../battle/foe';
 import { STEP_MS } from '../battle/constants';
 import { TIMELINE_SFX } from '../battle/timeline';
 import { MOVE_ANIMS } from '../battle/moveAnims';
-import { battleSpriteIds, content, maxHpOf, species as speciesDef, wornForm } from '../data/content';
+import { battleSpriteIds, content, maxHpOf, move as moveDef, species as speciesDef, wornForm } from '../data/content';
+import { RaidCompanions } from './raidCompanions';
 import { apiFetch } from '../net/api';
 import { getWorldSession } from '../net/WorldSession';
 import type { WorldSession, ZoneRoom } from '../net/WorldSession';
@@ -261,6 +262,30 @@ class World implements World3D {
   private readonly ws: WorldSession = getWorldSession();
   private readonly capture: InputCapture;
   private catalog: SpriteCatalog | null = null;
+  /**
+   * Giant raids: the other trainers' creatures at stage {0, 1..3} from `RaidState.seats`, and their turns from
+   * `raidFeed` (scene/raidCompanions.ts). Bound to the stage while the renderer is up.
+   */
+  private readonly companions = new RaidCompanions({
+    setBattler: (ref, look, key) => {
+      const r = this.ready ? this.renderer : null;
+      const cat = this.catalog;
+      if (r === null || look === null || cat === null) {
+        r?.stage.setBattler(ref, null);
+        this.battleSprites.set(ref, null);
+        return;
+      }
+      const spriteId = look.form !== '' ? `${look.species}_${look.form}` : undefined;
+      this.battleSprites.set(ref, spriteId ?? look.species);
+      r.stage.setBattler(ref, cat.descriptor(look.species, key, false, look.shiny, spriteId));
+    },
+    setGiant: (ref, on) => { if (this.ready) this.renderer.stage.setGiant?.(ref, on, GIANT_GROW_MS); },
+    setPose: (ref, pose, ms) => { if (this.ready) this.renderer.stage.setPose(ref, pose, ms); },
+    vfx: (id, from, to, ms, type) => { if (this.ready) this.renderer.stage.vfx(id as VfxId, from, to, ms, type as TypeName | undefined); },
+    moveType: (id) => moveDef(id)?.type ?? null,
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+  });
   private spawns: SpawnViews | null = null;
   /** Phase B1: legendary statics (the director syncs them on load / flags / unload) */
   private legendaries: LegendaryViews | null = null;
@@ -1265,6 +1290,7 @@ class World implements World3D {
       this.remotes.observeTick(state.tick);
       state.players.forEach(this.pushSample);
       this.syncRaid(state, false);
+      this.companions.sync(state, this.ws.selfId);
     };
     this.pushSampleState = state;
     room.onStateChange(onPatch);
@@ -1737,6 +1763,10 @@ class World implements World3D {
       case 'raidEvents':
         // Phase C1: a raid round's (or the catch roll's) events drive the battle view
         this.battle.onRaidEvents(m);
+        return;
+      case 'raidFeed':
+        // giant raids: the other trainers' turns of the round on the shared arena
+        this.companions.feed(m.raidId, m.hits, this.ws.selfId);
         return;
       case 'trainerSpotted':
         this.onTrainerSpotted(m.trainerId);
@@ -2456,6 +2486,12 @@ class World implements World3D {
         this.ambient?.setHidden(true);
         // arena PvP: the stadium's own floor under the ring
         void this.director.enterBattle(this.inArena ? { ...s, terrain: this.backdrop?.terrain ?? ARENA_FALLBACK.terrain } : s);
+        // giant raids: the giant beyond the ring, the four trainers' creatures before it, the other three from the seats
+        r.stage.setGiantLayout?.(s.format === 'raid');
+        if (s.format === 'raid') {
+          this.companions.setRaid(s.battleId);
+          if (this.room !== null) this.companions.sync(this.room.state, this.ws.selfId);
+        }
         // render §10.7.8: a wild battle bursts the tall grass (or sprays the water) round the player as the push-in starts
         const feet = s.format === 'wild' && !this.inArena ? r.actors.feetOf(this.ws.selfId, new Vector3()) : null;
         if (feet !== null) p3?.worldFx.encounterAt(feet.x, feet.y, feet.z);
@@ -2468,6 +2504,7 @@ class World implements World3D {
       },
       exitBattle: () => {
         this.traceArena('exitBattle');
+        this.companions.setRaid(null);
         this.foe.end();
         this.raidDen?.setHidden(false);
         this.legendaries?.setHidden(false);
@@ -2492,6 +2529,7 @@ class World implements World3D {
         r.stage.setBattler(ref, cat.descriptor(c.speciesId, key, c.isAlpha, c.isShiny === true, spriteId));
       },
       setPose: (ref, pose, ms) => r.stage.setPose(ref, pose, ms),
+      setGiant: (ref, on) => r.stage.setGiant?.(ref, on, GIANT_GROW_MS),
       hurt: (ref, s) => r.stage.hurt(ref, s),
       vfx: (id, from, to, ms, type) => r.stage.vfx(id as VfxId, from, to, ms, type as TypeName | undefined),
       prewarm: (ids) => r.stage.prewarm(ids as readonly VfxId[]),

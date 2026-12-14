@@ -1,6 +1,6 @@
 /**
  * Phase C1 — the raid den in the world. While `room.state.raid` is open (phases 0–3) its boss stands at the hotspot
- * `(x, z)` as a glowing billboard (the renderer's alpha treatment: `alphaGlow` rim, at `RAID_DEN_SCALE` × its size)
+ * `(x, z)` as a glowing billboard (the renderer's alpha treatment: `alphaGlow` rim; giant raids: `denBossHeight` tall)
  * inside a spectator ring (render `dressSpectator`: the 7 m ring + the two glowing beacon pylons — no new render code),
  * with a `raid` interactable of range 8 m (the server's `RAID_JOIN_RANGE_M`,
  * measured from the same unsnapped hotspot point): "Join raid" in the lobby, "View raid" once the fight is on. `E`
@@ -19,8 +19,19 @@ import type { InteractionTargets } from './interaction';
 import { makeInteractable } from './interaction';
 
 export const RAID_PREFIX = 'raid:';
-/** the den's boss stands this much larger than the species' own billboard */
-export const RAID_DEN_SCALE = 1.8;
+/**
+ * Giant raids: the den's boss stands `RAID_DEN_SCALE` × the species' own billboard, at least `RAID_DEN_MIN_M` and at
+ * most `RAID_DEN_MAX_M` tall: a giant seen from the route (the arena's copy stands taller still, render
+ * `giantBossHeight`), kept under what the diorama camera can show beside the player.
+ */
+export const RAID_DEN_SCALE = 3;
+export const RAID_DEN_MIN_M = 4;
+export const RAID_DEN_MAX_M = 7;
+
+/** The den boss's billboard height (m) for the species' own. */
+export function denBossHeight(heightM: number): number {
+  return Math.min(RAID_DEN_MAX_M, Math.max(RAID_DEN_MIN_M, heightM * RAID_DEN_SCALE));
+}
 
 /** The raid id of a den interactable id. */
 export function raidTargetId(interactableId: string): string {
@@ -97,7 +108,7 @@ export class RaidDen {
     const base = this.d.descriptor(info.bossSpecies, `${RAID_PREFIX}${info.id}`);
     if (base !== null) {
       this.lease = this.d.leaseSprites(info.bossSpecies, sideFor('raid'));
-      const bb = this.d.acquire({ ...base, heightM: base.heightM * RAID_DEN_SCALE });
+      const bb = this.d.acquire({ ...base, heightM: denBossHeight(base.heightM) });
       bb.setFacing(sideFor('raid'));
       bb.setPosition(info.x, this.d.height(info.x, info.z), info.z);
       bb.object.visible = !this.hidden;

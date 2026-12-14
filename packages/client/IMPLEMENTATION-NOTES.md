@@ -3243,3 +3243,24 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   overlay but drops the effect layer as before; a view without `signature` keeps it).
 - Tests: `test/signature-3d.test.ts` (the controller's call, the fallbacks, the stop), `signatures.test.tsx` (the
   overlay without its effect layer and dim).
+
+## Giant raids (2026-12-14, SPEC §20.5 "Giant raids")
+
+- Why: the user's Dynamax-style raids: four trainers on one arena against a giant they can catch. The server already
+  ran each fighter's private 1v1 against the shared boss; it now broadcasts `RaidState.seats` and sends `raidFeed`,
+  and the client draws the other three on its own arena from those (presentation only: their turns never touch the
+  battle state or the digest, which stays the player's own).
+- Companions live in `scene/raidCompanions.ts` behind a small deps object (stage writes, timers), so the node tests
+  drive it with a fake stage and fake timers. World3D owns one, opens it in `enterBattle` for format 'raid', syncs it
+  from the patch handler and closes it in `exitBattle`.
+- Gigantify's key is X: G was already the emote wheel inside a battle (the battle deck's hints show "G Emote").
+- The stage grow is a timeline frame (`giant`), not a side effect of `patchFromEvents`, so it lands with the log line
+  and the flash. A reload mid-giant restores the state without the grow (the battler stands normal size until its
+  giant turns end); the hp numbers are right either way.
+- The world den boss grew from 1.8 × to `clamp(3 × h, 4, 7)` m: a giant seen from the route without filling the
+  diorama camera beside the player. The light pillar the plan mentioned is not built (no render effect for it yet);
+  the den's spectator ring and its two glowing pylons mark it.
+- Tests: `giant-raid.test.tsx` (the offer, the toggle and its key, `moveAction`, the giant events and the timeline
+  frame, the companions' slots / giant / out / clearing, the feed's order and skips, the seats round-trip),
+  `raid.test.tsx` (the lobby's 1 / 4, the den height).
+

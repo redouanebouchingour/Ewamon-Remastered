@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-14 · `20-client.md` §20.5 giant raids: companions from `RaidState.seats`, `raidFeed` playback, the Gigantify toggle (key X), the raid panel's seats · the other three trainers on the player's arena
+Why: the user's Dynamax-style raids are four trainers fighting one giant together; until now each saw only a private 1v1 and a damage list. The client dresses the giant layout for every raid battle, stands the other fighters' creatures beside the player's own from the broadcast seats, plays their turns from the round feed, lets the player Gigantify once (X, beside the Majin / Tenjin toggle, one gimmick per battle), and shows each seat's creature, hp and giant state in the raid panel. The world den boss stands 4 to 7 m tall.
+Evidence: client `giant-raid.test.tsx`, `raid.test.tsx`; render and server evidence in their own entries; `pnpm check`.
+Affects: `packages/client/src/{battle/giant.ts,battle/BattleMenu.tsx,battle/BattleMenu.module.css,battle/BattleController.ts,battle/timeline.ts,battle/TimelinePlayer.ts,battle/raid.ts,battle/RaidPanel.tsx,battle/RaidPanel.module.css,scene/raidCompanions.ts,scene/World3D.ts,scene/RaidViews.ts}`.
+
 ## 2026-12-14 · `10-render.md` §10.7.4 giant raids: `BattleStage.setGiantLayout?` / `setGiant?`, `CameraRig.setGiantFraming?`, `BILLBOARD.cullMaxM` · a giant boss far beyond the ring, four creatures in front, a low look-up shot
 Why: the user's Dynamax-style raids need the boss truly giant and in 3D with four trainers' creatures before it. The stock battle shot cannot hold a creature taller than ~5 m above the battle panel, and a card taller than its shared bounds could be culled. The raid layout puts the near row 5 m toward the camera and the boss 9 m beyond the centre at 9 to 15 m tall; the shot looks up at it from low (−12°, 46° lens) at the smallest distance that holds both, cutting the giant only when nothing fits. Gigantify grows a battler 2.2 × with a red-violet rim.
 Evidence: render `battle-framing.test.ts` "Giant raid framing", `doubles.test.ts` "Giant raid stage", `camera-constants.test.ts` (the new numbers live in a constants region); the stock and arena framing tests unchanged; sandbox `?demo=raid` screenshots at 1440 x 900 (a 9 m thornback over four mid-size creatures, one Gigantified).

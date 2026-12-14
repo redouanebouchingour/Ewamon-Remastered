@@ -544,6 +544,11 @@
   opacity: 0.45;
 }
 
+/* Gigantify (giant raids): the grow glyph in the danger red while the slab is idle */
+.giantBtn:not(.armed) .transformSigil {
+  color: var(--danger);
+}
+
 /* armed: the 'selected' slab — orange, its chip inverted, the sigil in the slab's ink */
 .armed,
 .armed:hover:not(:disabled),

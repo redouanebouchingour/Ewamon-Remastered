@@ -60,6 +60,8 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'stage'; readonly who: Ref; readonly stat: string; readonly delta: number }
   // a battle form: the battler's sprite becomes the form's (`<species>_<form>` in the creature manifest)
   | { readonly at: number; readonly k: 'form'; readonly who: Ref; readonly form: string }
+  // Gigantify (raids): the battler grows giant on the stage, or shrinks back
+  | { readonly at: number; readonly k: 'giant'; readonly who: Ref; readonly on: boolean }
   | { readonly at: number; readonly k: 'log'; readonly text: string; readonly tone: LogTone }
   // §20.5.8 the hit callout over the arena (crit, super effective …), in the move's type colour
   | { readonly at: number; readonly k: 'callout'; readonly who: Ref; readonly kinds: readonly CalloutKind[]; readonly type: TypeName }
@@ -591,6 +593,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         maxSeen.set(key(e.who), e.maxHp);
         push({ at: t, k: 'flash', who: e.who, color: '#ff3d6e', ms: 300 });
         push({ at: t, k: 'sfx', id: 'raid_roar', at3d: e.who });
+        push({ at: t, k: 'giant', who: e.who, on: true });
         if (!reduced) push({ at: t, k: 'shake', amp: SHAKE_AMP(1), ms: SHAKE_MS * 3 });
         hpFrame(e.who, e.hp, e.maxHp, 0);
         log(`${cap(name(e.who))} grew giant!`, tone(e.who, true));
@@ -601,6 +604,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         flush();
         maxSeen.set(key(e.who), e.maxHp);
         push({ at: t, k: 'flash', who: e.who, color: '#ffffff', ms: 200 });
+        push({ at: t, k: 'giant', who: e.who, on: false });
         hpFrame(e.who, e.hp, e.maxHp, 0);
         log(`${cap(name(e.who))} shrank back.`, 'neutral');
         advance(STATUS_MS * 0.6, 'status');

@@ -41,6 +41,8 @@ export interface TimelineTargets {
   stage(who: Ref, stat: string, delta: number): void;
   /** a battle form: the battler's sprite becomes the form's */
   form(who: Ref, form: string): void;
+  /** Gigantify (raids): the battler grows giant on the stage, or shrinks back. Optional: recorders skip it. */
+  giant?(ref: BattlerRef, on: boolean): void;
   orb(phase: 'throw' | 'shake' | 'catch' | 'break', n: number): void;
   /**
    * A signature move's cinematic overlay (signatures.ts): 'start' mounts it, 'aim' re-reads the battlers' screen
@@ -310,6 +312,9 @@ export class TimelinePlayer {
         return;
       case 'form':
         t.form(f.who, f.form);
+        return;
+      case 'giant':
+        t.giant?.(this.ref(f.who), f.on);
         return;
       case 'log':
         t.log(f.text, f.tone);

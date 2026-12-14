@@ -92,6 +92,40 @@ export function boardFlat(state: ZoneState, selfId: string, raidId = ''): readon
 }
 const NO_BOARD: readonly Primitive[] = [];
 
+/** Giant raids: one fighter's seat (`RaidState.seats`): the active creature, its hp share, giant, out. */
+export interface RaidSeatRow {
+  readonly playerId: string;
+  readonly species: string;
+  readonly form: string;
+  readonly shiny: boolean;
+  readonly hpPct: number;
+  readonly giant: boolean;
+  readonly fainted: boolean;
+}
+
+/** The seats flattened for `useRoomState`: `[playerId, species, form, shiny, hpPct, giant, fainted, …]`. */
+export function seatsFlat(state: ZoneState, raidId = ''): readonly Primitive[] {
+  const r = state.raid;
+  if (r === null || r === undefined || (raidId !== '' && r.id !== raidId)) return NO_BOARD;
+  const out: Primitive[] = [];
+  r.seats.forEach((s, pid) => {
+    out.push(pid, s.species, s.form, s.shiny, Math.round(Math.max(0, Math.min(1, s.hpPct)) * 1000) / 1000, s.giant, s.fainted);
+  });
+  return out;
+}
+
+export function unflattenSeats(flat: readonly Primitive[]): Map<string, RaidSeatRow> {
+  const out = new Map<string, RaidSeatRow>();
+  for (let i = 0; i + 6 < flat.length; i += 7) {
+    const playerId = String(flat[i]);
+    out.set(playerId, {
+      playerId, species: String(flat[i + 1]), form: String(flat[i + 2]), shiny: flat[i + 3] === true, hpPct: Number(flat[i + 4]),
+      giant: flat[i + 5] === true, fainted: flat[i + 6] === true,
+    });
+  }
+  return out;
+}
+
 export function unflattenBoard(flat: readonly Primitive[]): RaidBoardRow[] {
   const rows: RaidBoardRow[] = [];
   for (let i = 0; i + 3 < flat.length; i += 4) {
@@ -113,7 +147,7 @@ export function formatCountdown(ms: number): string {
 export function countdownLine(phase: number, ms: number): string {
   switch (phase) {
     case 0:
-      return `Starts in ${formatCountdown(ms)} — or as soon as everyone is ready`;
+      return `Starts in ${formatCountdown(ms)}, or as soon as everyone is ready`;
     case 1:
     case 2:
       return `Round ends in ${formatCountdown(ms)}`;

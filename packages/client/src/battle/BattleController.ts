@@ -98,6 +98,8 @@ export interface BattleView {
    */
   setBattler(ref: StageRef, c: CreatureInstance | null, key: string, spriteId?: string): void;
   setPose(ref: StageRef, pose: Pose, ms: number): void;
+  /** Gigantify (raids): the battler grows giant on the stage, or shrinks back (render `setGiant`). Optional: recorders skip it. */
+  setGiant?(ref: StageRef, on: boolean): void;
   hurt(ref: StageRef, strength: number): void;
   /** `type`: the colours of a `style_*` effect (render §10.7.5) */
   vfx(id: string, from: StageRef | null, to: StageRef | null, ms: number, type?: string): void;
@@ -398,6 +400,23 @@ export function patchFromEvents(state: BattleState, events: readonly BattleEvent
         if (sd.kind !== 'wild') sides[e.who.side] = { ...sd, transformed: true };
         break;
       }
+      case 'giantStart': {
+        // Gigantify (raids): the battler's hp and max hp grow; the side has used its one Gigantify
+        const sd = sides[e.who.side];
+        const b = sd?.party[e.who.slot];
+        if (sd === undefined || b === undefined) break;
+        sd.party[e.who.slot] = { ...b, maxHp: e.maxHp, creature: { ...b.creature, hp: e.hp }, volatile: { ...b.volatile, giant: { turns: e.turns, baseMaxHp: b.maxHp } } };
+        sides[e.who.side] = { ...sd, gigantified: true };
+        break;
+      }
+      case 'giantEnd': {
+        const sd = sides[e.who.side];
+        const b = sd?.party[e.who.slot];
+        if (sd === undefined || b === undefined) break;
+        const { giant: _gone, ...volatile } = b.volatile;
+        sd.party[e.who.slot] = { ...b, maxHp: e.maxHp, creature: { ...b.creature, hp: e.hp }, volatile };
+        break;
+      }
       case 'switchRequired':
         mustSwitch[e.side] = true;
         break;
@@ -691,6 +710,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       if (pos >= 0 && displayed[who.side][pos] === who.slot) hud.addStage(who.side, stat, delta, pos as 0 | 1);
     },
     orb: (phase, n) => hud.setShakes(phase === 'throw' ? 0 : n),
+    giant: (ref, on) => view?.setGiant?.(ref, on),
     form: (who, form) => {
       if (who.side === seat) {
         formNow.set(who.slot, form);

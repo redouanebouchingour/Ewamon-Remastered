@@ -118,8 +118,8 @@
 
 .row {
   display: grid;
-  grid-template-columns: 2ch minmax(0, 1fr) auto;
-  align-items: baseline;
+  grid-template-columns: 2ch auto minmax(0, 1fr) auto auto;
+  align-items: center;
   gap: var(--s-3);
   color: var(--text-1);
   font-family: var(--face-display);
@@ -151,4 +151,42 @@
 .damage {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* giant raids: each seat's creature, its hp under the name, the GIANT / OUT slabs */
+.sprite {
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-inline-size: 0;
+}
+
+.giant,
+.outTag {
+  align-self: center;
+  padding: 0 var(--s-2);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.giant {
+  background: var(--danger);
+  color: var(--bg-0);
+}
+
+.outTag {
+  color: var(--text-2);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+
+.out {
+  color: var(--text-2);
 }

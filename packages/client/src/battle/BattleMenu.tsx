@@ -46,6 +46,8 @@ import type { Effectiveness } from '../ui/MoveButton';
 import { battleActions } from './controllerRef';
 import { transformOffer } from './transform';
 import type { TransformOffer } from './transform';
+import { GIGANTIFY_KEY, GIGANTIFY_NAME, gigantifyOffer } from './giant';
+import type { GiantOffer } from './giant';
 import s from './BattleMenu.module.css';
 import { challengeActive } from '@ewa/content';
 
@@ -84,9 +86,12 @@ function firstFoeOf(st: BattleState, seat: 0 | 1): Battler | undefined {
   return sd.party[sd.actives[0]];
 }
 
-/** A move action; `transform` (Majin / Tenjin) when the toggle is armed. */
-export function moveAction(move: string, target?: FieldRef, transform = false): Action {
-  return { kind: 'move', move, ...(target !== undefined ? { target } : {}), ...(transform ? { transform: true as const } : {}) };
+/** A move action; `transform` (Majin / Tenjin) or `gigantify` (raids) when that toggle is armed. */
+export function moveAction(move: string, target?: FieldRef, transform = false, gigantify = false): Action {
+  return {
+    kind: 'move', move, ...(target !== undefined ? { target } : {}), ...(transform ? { transform: true as const } : {}),
+    ...(gigantify && !transform ? { gigantify: true as const } : {}),
+  };
 }
 
 /** Phase D6: whether a doubles move asks for a target (single-target: power > 0 or target 'foe', not spread). */
@@ -303,6 +308,41 @@ function TransformToggle({ offer, armed, pulse, onToggle }: { readonly offer: Tr
   );
 }
 
+const GIANT_WHY_ID = 'battle-giant-why';
+
+/**
+ * Gigantify (giant raids): the toggle beside the transform one: the key chip, the grow glyph and its name; armed it is
+ * the orange 'selected' slab. Disabled, the reason sits beside it as a caption.
+ */
+function GiantToggle({ offer, armed, onToggle }: { readonly offer: GiantOffer; readonly armed: boolean; readonly onToggle: () => void }) {
+  return (
+    <div className={s.transform}>
+      {offer.reason !== null && (
+        <span id={GIANT_WHY_ID} className={cx(s.why, s.transformWhy)}>
+          {offer.reason}
+        </span>
+      )}
+      <button
+        type="button"
+        className={cx(s.transformBtn, s.giantBtn, armed && s.armed)}
+        data-testid="giant-toggle"
+        aria-pressed={armed}
+        aria-keyshortcuts={GIGANTIFY_KEY}
+        aria-describedby={offer.reason !== null ? GIANT_WHY_ID : undefined}
+        title={armed ? `${GIGANTIFY_NAME}: the next move grows giant first` : `${GIGANTIFY_NAME}: grow giant for three turns before the move`}
+        disabled={!offer.enabled}
+        onClick={onToggle}
+      >
+        <kbd className={s.key}>{GIGANTIFY_KEY}</kbd>
+        <svg className={s.transformSigil} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M12 3l6 7h-4v5h-4v-5H6z M5 19h14v2H5z" fill="currentColor" />
+        </svg>
+        <span className={s.cmdLabel}>{GIGANTIFY_NAME}</span>
+      </button>
+    </div>
+  );
+}
+
 const ROOT: readonly { readonly key: Menu | 'run'; readonly label: string }[] = [
   { key: 'moves', label: 'Fight' },
   { key: 'party', label: 'Party' },
@@ -342,6 +382,19 @@ export function BattleMenu() {
   const offer = st !== null && phase === 'selecting' ? transformOffer(st, seat, chooser, otherPick) : null;
   const [armedRaw, setArmed] = useState(false);
   const armed = armedRaw && offer?.enabled === true;
+  // Gigantify (raids): its toggle, exclusive with the transform one
+  const giant = st !== null && phase === 'selecting' ? gigantifyOffer(st, seat, armed) : null;
+  const [giantRaw, setGiantArmed] = useState(false);
+  const giantArmed = giantRaw && giant?.enabled === true;
+  const giantOn = giant?.enabled === true;
+  const toggleTransform = (): void => {
+    setGiantArmed(false);
+    setArmed((x) => !x);
+  };
+  const toggleGiant = (): void => {
+    setArmed(false);
+    setGiantArmed((x) => !x);
+  };
   const offerKind: BandKind | null = offer?.kind ?? null;
   const offerOn = offer?.enabled === true;
   const accountId = useSessionStore((x) => x.profile?.id ?? '');
@@ -365,6 +418,7 @@ export function BattleMenu() {
   const turn = st?.turn ?? 0;
   useEffect(() => {
     setArmed(false);
+    setGiantArmed(false);
   }, [turn, pickPos, phase]);
 
   // the coach mark: the first time the toggle is enabled in the moves menu, once per kind per account
@@ -379,7 +433,7 @@ export function BattleMenu() {
 
   /** a move from the grid: doubles single-target moves ask for their target first */
   const pickMove = (id: string): void => {
-    const a = moveAction(id, undefined, armed);
+    const a = moveAction(id, undefined, armed, giantArmed);
     if (st === null || pickPos === null) {
       if (reason(a) === null) submit(a);
       return;
@@ -413,7 +467,14 @@ export function BattleMenu() {
       if (e.key.toUpperCase() === TRANSFORM_KEY && menu === 'moves' && targeting === null) {
         if (offerOn) {
           e.preventDefault();
-          setArmed((x) => !x);
+          toggleTransform();
+        }
+        return;
+      }
+      if (e.key.toUpperCase() === GIGANTIFY_KEY && menu === 'moves' && targeting === null) {
+        if (giantOn) {
+          e.preventDefault();
+          toggleGiant();
         }
         return;
       }
@@ -443,7 +504,7 @@ export function BattleMenu() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectable, st, seat, menu, back, forced, runNow, catchWindow, confirmForfeit, runAction, targeting, options, pickPos, offerOn, armed, hardcore, dreaming]);
+  }, [selectable, st, seat, menu, back, forced, runNow, catchWindow, confirmForfeit, runAction, targeting, options, pickPos, offerOn, armed, giantOn, giantArmed, hardcore, dreaming]);
 
   if (b === null || st === null) return null;
   const me = chooserOf(st, seat, pickPos);
@@ -496,7 +557,9 @@ export function BattleMenu() {
           ? [[`1–${Math.max(1, options.length)}`, 'Target'], ['Esc', 'Back']]
           : offer !== null && offer.enabled
             ? [['1–4', 'Move'], [TRANSFORM_KEY, FORM_KIND_NAME[offer.kind]], ['Esc', 'Commands']]
-            : [['1–4', 'Move'], ['Esc', 'Commands']]
+            : giant !== null && giant.enabled
+              ? [['1–4', 'Move'], [GIGANTIFY_KEY, GIGANTIFY_NAME], ['Esc', 'Commands']]
+              : [['1–4', 'Move'], ['Esc', 'Commands']]
         : forced
           ? []
           : [['Esc', 'Back']];
@@ -546,8 +609,9 @@ export function BattleMenu() {
             )}
             {status !== null && <p className={s.prompt}>{status}</p>}
             {menu === 'moves' && targeting === null && offer !== null && (
-              <TransformToggle offer={offer} armed={armed} pulse={coach === offer.kind} onToggle={() => setArmed((x) => !x)} />
+              <TransformToggle offer={offer} armed={armed} pulse={coach === offer.kind} onToggle={toggleTransform} />
             )}
+            {menu === 'moves' && targeting === null && giant !== null && <GiantToggle offer={giant} armed={giantArmed} onToggle={toggleGiant} />}
           </div>
         )}
         {menu === 'moves' && coach !== null && offer !== null && coach === offer.kind && (
