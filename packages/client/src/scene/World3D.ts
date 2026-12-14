@@ -36,7 +36,7 @@ import { Group, Vector3 } from 'three/webgpu';
 import { BIKE_ITEM, BODIES, HOLLOWED_FLAG, POSTGAME_FLAG, SHADOW_MAX, devTeamBanter, devTeamIn, devTeamMember, devTeamModels, foosballClubIn, foosballPlayer, harvestStateFor, interiorNpcs, interiorTrainers, interiorsFor, obstacleRefusal, obstacleRefusalText, shadowNotice, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
-import { EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, emoteLengthMs } from '@ewa/protocol';
+import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
 import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
 import type { CompileProgress, CreatureBillboard, DetailDistance as RenderDetailDistance, EmoteId, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
@@ -117,6 +117,7 @@ import { partingLine, prewriteTaunt, rivalScene, sendWords, tauntLine, useRivalS
 import { noteZone } from '../state/rumours';
 import { useDreamStore } from '../state/dreamrift';
 import { isDreamZone } from '../data/dreamrift';
+import { isDenZone, isRunFloor } from '../data/giantDen';
 import { DREAM_ARRIVAL_M, DreamViews, dreamLook } from './DreamViews';
 import type { RivalOutcome } from '../talk/rival';
 import { NpcStrike, PlayerStrike } from './npcStrike';
@@ -1008,7 +1009,7 @@ class World implements World3D {
       ws.onRoom((room, zoneId) => {
         // the Dreamrift: the same dream room with the next floor's id — the crew was pulled down; the scene reloads in
         // place behind the title card, the player held still until the new floor stands
-        const floorChange = room !== null && room === this.room && zoneId !== null && zoneId !== this.roomZone && isDreamZone(zoneId);
+        const floorChange = room !== null && room === this.room && zoneId !== null && zoneId !== this.roomZone && isRunFloor(zoneId);
         this.detachRoom();
         this.room = room;
         this.roomZone = zoneId;
@@ -1052,7 +1053,7 @@ class World implements World3D {
       useSessionStore.subscribe(
         (s) => s.progression,
         () => {
-          this.hudWriter.setQuestHint(this.inArena || this.dreamFloor() !== null ? null : questHint());
+          this.hudWriter.setQuestHint(this.inArena || this.dreamFloor() !== null || this.onDenFloor() ? null : questHint());
           if (this.ready && !this.inArena) this.director.refreshFlags(this.flags());
           // the Dreamrift: the run, not the save's flags, says which caches are taken (refreshFlags re-enables items)
           if (this.ready && this.zoneLoaded) this.dream.sync(useDreamStore.getState().view);
@@ -1064,7 +1065,7 @@ class World implements World3D {
     this.offs.push(
       useQuestTracking.subscribe(
         (s) => s.tracked,
-        () => this.hudWriter.setQuestHint(this.dreamFloor() !== null ? null : questHint()),
+        () => this.hudWriter.setQuestHint(this.dreamFloor() !== null || this.onDenFloor() ? null : questHint()),
       ),
     );
     this.offs.push(
@@ -1258,14 +1259,14 @@ class World implements World3D {
     d.push(
       $(state).listen('timeOfDay', (t: number) => {
         // the Dreamrift: a dream floor keeps its own light (`dreamLook`)
-        if (this.dreamFloor() !== null) return;
+        if (this.dreamFloor() !== null || this.onDenFloor()) return;
         this.hudWriter.setTimeOfDay(t);
         if (this.ready) this.director.setTimeOfDay(t);
       }, true),
     );
     d.push(
       $(state).listen('weather', (w: string) => {
-        if (this.dreamFloor() !== null) return; // no weather reaches a dream
+        if (this.dreamFloor() !== null || this.onDenFloor()) return; // no weather reaches a dream (or a den)
         // weather from real life: the player's city's weather stands in for the zone's
         if (this.ready) this.director.setWeather(useRealWeatherStore.getState().kind ?? (w as WeatherKind));
       }, true),
@@ -1274,7 +1275,7 @@ class World implements World3D {
     let shadowWas = 0;
     d.push(
       $(state).listen('shadow', (n: number) => {
-        if (this.dreamFloor() !== null) return; // a dream's dark is its own
+        if (this.dreamFloor() !== null || this.onDenFloor()) return; // a dream's dark is its own (a den's too)
         if (this.ready) this.director.setShadow(n);
         const zoneId = this.roomZone;
         const text = zoneId === null ? null : shadowNotice(zoneDef(zoneId).name, n, shadowWas);
@@ -1372,6 +1373,9 @@ class World implements World3D {
     if (this.director.currentZone === zoneId && this.zoneLoaded) return;
     const z = zoneDef(zoneId);
     const dreaming = isDreamZone(zoneId);
+    // the Giant Den: a chamber is a generated floor like a dream's (reloads in place, its own light)
+    const denning = isDenZone(zoneId);
+    const runFloor = dreaming || denning;
     this.zone = z;
     // a dev-harness walk targets the old zone's coordinates: stop it at the crossing (walkTo resolves false)
     if (this.autopilotTarget !== null) {
@@ -1394,7 +1398,7 @@ class World implements World3D {
     const focus = floorChange
       ? ((await awaitArrival(room, this.ws.selfId, { stillCurrent: () => this.room === room && this.roomZone === zoneId && !this.disposed, accept: nearSpawn, timeoutMs: 1500 })) ?? { x: z.spawn.x, z: z.spawn.z })
       : await awaitArrival(room, this.ws.selfId, { stillCurrent: () => this.room === room && !this.disposed });
-    if (this.room !== room || this.disposed || (dreaming && this.roomZone !== zoneId)) return;
+    if (this.room !== room || this.disposed || (runFloor && this.roomZone !== zoneId)) return;
     if (!this.firstFrame) performance.mark('ewa:zone-arrival');
     // the statics' flipbooks are held only until the zone's LegendaryViews lease them (sync inside loadZone)
     let preload: SpriteLease = NO_LEASE;
@@ -1419,7 +1423,7 @@ class World implements World3D {
     } finally {
       preload.release();
     }
-    if (this.room !== room || (dreaming && this.roomZone !== zoneId)) return;
+    if (this.room !== room || (runFloor && this.roomZone !== zoneId)) return;
     this.zoneLoaded = true;
     this.dreamFreeze = false;
     // the Dreamrift: the floor's own light and grade, its echoes / caches / stair as the run says; the title card lifts
@@ -1428,6 +1432,10 @@ class World implements World3D {
       this.applyDreamLook(zoneId);
       this.hudWriter.setQuestHint(null);
       useDreamStore.getState().setSceneZone(zoneId);
+    }
+    if (denning) {
+      this.applyDenLook();
+      this.hudWriter.setQuestHint(null);
     }
     const profile = useSessionStore.getState().profile;
     const selfId = this.ws.selfId;
@@ -1442,7 +1450,7 @@ class World implements World3D {
     this.remotes.cap = Math.max(8, ACTOR_POOL_SIZE - 1 - SPECTATOR_RIGS - statics);
     // spawns already in view
     room.state.spawns.forEach((s) => this.spawns?.add(s));
-    if (!dreaming) {
+    if (!runFloor) {
       this.director.setTimeOfDay(room.state.timeOfDay);
       this.hudWriter.setTimeOfDay(room.state.timeOfDay);
       this.director.setWeather(useRealWeatherStore.getState().kind ?? (room.state.weather as WeatherKind));
@@ -1486,6 +1494,21 @@ class World implements World3D {
     if (id === null || !isDreamZone(id)) return null;
     const m = /_(\d)$/.exec(id);
     return m === null ? null : Number(m[1]);
+  }
+
+  /** The Giant Den: the room is on a den chamber. */
+  private onDenFloor(): boolean {
+    return isDenZone(this.roomZone);
+  }
+
+  /** The Giant Den: a chamber's light is the Dreamrift Deep's (a dark hour, the deep grade). */
+  private applyDenLook(): void {
+    const look = dreamLook(DREAMRIFT_FLOORS - 1);
+    this.director.setTimeOfDay(look.timeOfDay);
+    this.hudWriter.setTimeOfDay(look.timeOfDay);
+    this.director.setWeather('none');
+    this.director.setShadow(look.shadow);
+    rendererInternals(this.renderer)?.setGrade(look.grade);
   }
 
   /** The Dreamrift: a floor's light — a night-ish hour, a cool grade, the Deep darker (render's own surfaces). */
@@ -2433,8 +2456,8 @@ class World implements World3D {
     spot.enabled = false;
     const terrain = c?.terrain ?? null;
     if (terrain === null || this.zone === null || this.zone.biome === 'cinder' || this.input.biking || this.director.pocket !== null || (this.items()['old_rod'] ?? 0) <= 0) return;
-    // the Dreamrift: nothing bites in a dream
-    if (isDreamZone(this.zone.id)) return;
+    // the Dreamrift: nothing bites in a dream (nor in the Giant Den)
+    if (isRunFloor(this.zone.id)) return;
     const pose = this.input.pose;
     // followers: over a dark-water spot a Water lead dives (its E), the rod waits
     if (this.field?.diveNear(pose.x, pose.z) === true) return;

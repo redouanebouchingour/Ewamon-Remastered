@@ -36,15 +36,17 @@ export const GIANT_DEN = Object.freeze({
   minBadges: 4,
   /**
    * A chamber giant's hp: its own max hp × `GIANT_SEAT_HP`-style shares by the crew still standing (server raid
-   * `seatScaledHp`), × this: a den giant stands a little softer than a route's, three of them in a row.
+   * `seatScaledHp`), × this: a den giant stands much softer than a route's, three of them in a row with wounds carried.
+   * Tuned live 2026-12-14: at × 10 a crew of two Lv 55 trios did not get a Lv 58 giant below half; at × 4 one
+   * Gigantified hit felled a solo-scaled one.
    */
-  bossHpMultiplier: 10,
-  legendHpMultiplier: 14,
+  bossHpMultiplier: 6,
+  legendHpMultiplier: 9,
   /** Den Orbs a member gets for each beaten chamber's catch (catch ×5, they exist only for that catch) */
   orbsPerCatch: 1,
   orbMultiplier: 5,
   /** after a chamber is won, each copy is healed by this share of its max hp (the den's breath) */
-  chamberHeal: 0.25,
+  chamberHeal: 0.5,
 });
 
 // ─── weeks ───────────────────────────────────────────────────────────────────

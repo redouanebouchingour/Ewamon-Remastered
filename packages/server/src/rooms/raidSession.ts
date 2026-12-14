@@ -127,6 +127,8 @@ export class RaidSession {
   endedAt: number | null = null;
   readonly participants = new Map<string, RaidParticipant>();
   private readonly openedAt: number;
+  /** `lobbyFromFirstJoin`: when the first trainer joined (the lobby timer's start), null before */
+  private firstJoinAt: number | null = null;
 
   constructor(
     readonly hotspot: RaidHotspot,
@@ -138,12 +140,15 @@ export class RaidSession {
     /**
      * The Dreamrift's Deep: `catchWindow: false` = the boss beaten ends the raid at once (phase 4, no catch window);
      * `lateJoin: true` = a player may still join while the fight runs (phases 1 and 2), ready at once.
+     * `lobbyFromFirstJoin: true` (the Dreamrift's Deep, the Giant Den: raids opened when the floor loads, long before the
+     * crew walks up) = the lobby timer runs from the first join, not from the opening, so the first ready does not
+     * start the fight alone and drop the crewmates still in the lobby.
      * `seatScaledHp: true` (route raids) = the boss's max hp is set when the fight starts by the fighters present
      * (`GIANT_SEAT_HP`).
      * `catchAll: true` (the Giant Den) = every participant may catch in the window, whether or not their turn dealt damage
      * (the giant often falls before the last fighter's turn).
      */
-    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean; readonly seatScaledHp?: boolean; readonly catchAll?: boolean } = {},
+    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean; readonly seatScaledHp?: boolean; readonly catchAll?: boolean; readonly lobbyFromFirstJoin?: boolean } = {},
   ) {
     this.id = id;
     this.openedAt = now;
@@ -193,7 +198,10 @@ export class RaidSession {
     ];
     const { state } = createBattle({ id: `${this.id}:${playerId}`, format: 'raid', zoneId: this.hotspot.zoneId, terrain: this.terrain, seed: this.rng.fork().snapshot(), sides }, this.content);
     this.participants.set(playerId, { playerId, ready: late, state, pending: null, damage: 0, caughtAttempted: false, spectator: false, catchRng: state.rng });
-    void now;
+    if (this.phase === 0 && this.firstJoinAt === null && this.opts.lobbyFromFirstJoin === true) {
+      this.firstJoinAt = now;
+      this.deadlineAt = now + RAID_LOBBY_MS;
+    }
     return 'ok';
   }
 
@@ -341,7 +349,8 @@ export class RaidSession {
       const present = [...this.participants.values()];
       const readyCount = present.filter((p) => p.ready).length;
       const everyone = readyCount === present.length && awaiting.every((id) => this.participants.get(id)?.ready === true);
-      if (present.length > 0 && (everyone || (now >= this.openedAt + RAID_LOBBY_MS && readyCount > 0))) {
+      const lobbyFrom = this.opts.lobbyFromFirstJoin === true ? (this.firstJoinAt ?? now) : this.openedAt;
+      if (present.length > 0 && (everyone || (now >= lobbyFrom + RAID_LOBBY_MS && readyCount > 0))) {
         for (const p of present) if (!p.ready) this.participants.delete(p.playerId); // not ready at the start → out
         if (this.opts.seatScaledHp === true) this.scaleBossToSeats();
         this.phase = 1;

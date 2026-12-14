@@ -8,6 +8,7 @@ import type { ServerMessage } from '@ewa/protocol';
 import { installArenaFlow, routeArenaMessage } from '../app/arena';
 import type { ArenaSession } from '../app/arena';
 import { installDreamFlow, routeDreamMessage } from '../app/dreamrift';
+import { installDenFlow, routeDenMessage } from '../app/giantDen';
 import { queueTradeEvolutions } from '../app/itemUseFeedback';
 import { speciesName } from '../data/content';
 import { useDaycareStore } from '../state/daycare';
@@ -75,6 +76,8 @@ export function challengeResultText(m: Extract<ServerMessage, { type: 'challenge
 export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'handover' | 'selfId'> & Partial<ArenaSession>): void {
   // the Dreamrift (app/dreamrift.ts): the run's snapshot, and its refusals in the dream's words
   if (routeDreamMessage(m)) return;
+  // the Giant Den (app/giantDen.ts): the run's snapshot, and its refusals already toasted by the room
+  if (routeDenMessage(m)) return;
   // arena PvP (app/arena.ts): the queue, invites, the arena room's phase; battleEnd is observed there and played here
   if (ws.enterArena !== undefined && ws.returnToWorld !== undefined && routeArenaMessage(m, ws as ArenaSession)) return;
   switch (m.type) {
@@ -186,10 +189,13 @@ export function installMessageRouter(ws: WorldSession): () => void {
   const offArena = installArenaFlow(ws);
   // the Dreamrift: the dream store follows the session; a dream that came apart sends the player back
   const offDream = installDreamFlow(ws);
+  // the Giant Den: the den store follows the session the same way
+  const offDen = installDenFlow(ws);
   return () => {
     offMessages();
     offRoom();
     offArena();
     offDream();
+    offDen();
   };
 }

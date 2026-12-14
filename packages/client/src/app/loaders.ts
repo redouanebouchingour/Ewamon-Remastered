@@ -14,6 +14,7 @@ import { isRouteUnavailable } from '../net/errors';
 import { useNotificationsStore } from '../state/notifications';
 import { useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
+import { useDenStore } from '../state/giantDen';
 import { itemInfo } from '../data/content';
 import { setShopHaggle } from '../state/haggle';
 import { toProgressionDelta, useSessionStore } from '../state/session';
@@ -274,6 +275,22 @@ export async function dreamriftLoader({ request }: LoaderFunctionArgs) {
     sessionReady(request.signal),
   ]);
   const st = useDreamStore.getState();
+  if (info === null) st.setInfoState('error');
+  else if (!info.available) st.setInfo(null, 'unavailable');
+  else st.setInfo(info.data);
+  return { available: info?.available ?? true };
+}
+
+/** The Giant Den `/play/den`: GET /den into the den store (a server without it: the screen says so). */
+export async function denLoader({ request }: LoaderFunctionArgs) {
+  const [info] = await Promise.all([
+    loadOptional(request, 'den').catch((e: unknown) => {
+      if (e instanceof Response) throw e;
+      return null;
+    }),
+    sessionReady(request.signal),
+  ]);
+  const st = useDenStore.getState();
   if (info === null) st.setInfoState('error');
   else if (!info.available) st.setInfo(null, 'unavailable');
   else st.setInfo(info.data);

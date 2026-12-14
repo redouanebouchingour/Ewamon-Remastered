@@ -27,7 +27,7 @@
 import { SET_PIECE_BY_ZONE, bramblesFor, campOf, getHeightfield, hideoutBuilding, hideoutsFor, interiorsFor, setPieceFor, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { HarvestState, LinkDir, ZoneDef, ZoneId } from '@ewa/content';
 import { INTERIOR_SIZE, edgePoint, lightsFromPlan, waterBodies } from '@ewa/render';
-import { isDreamZone } from '../data/dreamrift';
+import { isRunFloor } from '../data/giantDen';
 import type { BuildingSpec, Dir, Edge, HarvestLevel, InteriorSpec, Marker, NeighbourSpec, ObstacleSpec, WaterSpec, ZonePlanData, ZoneSpec } from '@ewa/render';
 
 /** SPEC §10.5.1 `SetPieceId`, one per zone, in ZONE_ORDER order (content's table). */
@@ -69,7 +69,7 @@ export function zoneSpecFor(zone: ZoneDef, harvest: HarvestState): ZoneSpec {
   const warps: Marker[] = [];
   for (const w of zone.warps) {
     warps.push({ id: w.id, x: w.x, z: w.z });
-    if (!isDreamZone(zone.id)) warps.push({ id: `${w.id}:to`, x: w.toX, z: w.toZ });
+    if (!isRunFloor(zone.id)) warps.push({ id: `${w.id}:to`, x: w.toX, z: w.toZ });
   }
   const actors = [
     ...zone.npcs.map((n) => ({ id: n.id, look: n.look, x: n.x, z: n.z, kind: 'npc' as const })),
@@ -86,7 +86,7 @@ export function zoneSpecFor(zone: ZoneDef, harvest: HarvestState): ZoneSpec {
   const lights = lightsFromPlan(plan.lights, zone.biome, setPiece, zone.type);
   // the Dreamrift: a floor's Waking Stair is a warp whose target is no room (render would raise a warp room at its
   // `to`, the floor's spawn); the stair's end stays a door marker only
-  const dream = isDreamZone(zone.id);
+  const dream = isRunFloor(zone.id);
   const specPlan: ZonePlanData = {
     plaza: plan.plaza, roads: plan.roads, doorPaths: plan.doorPaths, roadMeander: plan.roadMeander, grassPatches: plan.grassPatches,
     clearings: plan.clearings, setPiece: plan.setPiece, points: plan.points, warpPairs: dream ? plan.warpPairs.map((w) => ({ ...w, to: null })) : plan.warpPairs,

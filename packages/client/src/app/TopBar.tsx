@@ -19,6 +19,8 @@ import { leaveArenaQueue } from './arena';
 import { levelLabel, useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
 import { stratumLabel } from '../data/dreamrift';
+import { chamberLabel } from '../data/giantDen';
+import { useDenStore } from '../state/giantDen';
 import { formatElapsed } from '../state/ranked';
 import { useNotificationsStore } from '../state/notifications';
 import { useSessionStore } from '../state/session';
@@ -57,6 +59,8 @@ export const NAV: readonly NavItem[] = [
   { to: '/play/pvp', label: 'PvP', icon: 'sword', primary: false, action: 'pvp' },
   // the Dreamrift: a new dream every day, alone or with a crew (N)
   { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', primary: false, action: 'dreamrift' },
+  // the Giant Den: a crew against giants, the week's legend at the bottom
+  { to: '/play/den', label: 'Giant Den', icon: 'orb', primary: false },
   // LLM feature 5: ask Prof. Wynn about the save (L)
   { to: '/play/professor', label: 'Professor', icon: 'info', primary: false, action: 'professor' },
   // LLM feature 8: the rumour board of the town the player stands in (else the last one)
@@ -161,8 +165,13 @@ function ZoneChip() {
   // arena PvP: the arena replaces the zone (the zone id is where the player returns)
   const arena = useArenaStore((st) => (st.inArena ? (st.match === null ? 'Arena' : `Arena · ${levelLabel(st.match.level)}`) : null));
   // the Dreamrift: the dream replaces the zone (the zone id is where the player wakes)
-  const dream = useDreamStore((st) => (st.inDream ? (st.view === null ? 'Dreamrift' : `Dreamrift · ${stratumLabel(st.view.floor)}`) : null));
-  const crew = useDreamStore((st) => (st.inDream && st.view !== null ? st.view.crew.length : 0));
+  const dreamLabel = useDreamStore((st) => (st.inDream ? (st.view === null ? 'Dreamrift' : `Dreamrift · ${stratumLabel(st.view.floor)}`) : null));
+  const dreamCrew = useDreamStore((st) => (st.inDream && st.view !== null ? st.view.crew.length : 0));
+  // the Giant Den: the den replaces the zone too
+  const denLabel = useDenStore((st) => (st.inDen ? (st.view === null ? 'Giant Den' : `Giant Den · ${chamberLabel(st.view.chamber)}`) : null));
+  const denCrew = useDenStore((st) => (st.inDen && st.view !== null ? st.view.crew.length : 0));
+  const dream = dreamLabel ?? denLabel;
+  const crew = dreamLabel !== null ? dreamCrew : denCrew;
   const label =
     connection === 'connected'
       ? arena !== null ? 'Connected' : dream !== null ? (crew > 1 ? `Crew of ${crew}` : 'Alone') : here > 1 ? `${here} here` : 'Connected'

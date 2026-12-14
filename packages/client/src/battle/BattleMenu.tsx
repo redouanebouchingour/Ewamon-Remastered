@@ -34,6 +34,7 @@ import { content, displayName, move as moveDef, species } from '../data/content'
 import { COACH_LINE, TRANSFORM_KEY, bandAccountOf, useBandTutorialStore } from '../state/bandTutorial';
 import { useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
+import { useDenStore } from '../state/giantDen';
 import { useSessionStore } from '../state/session';
 import { OPEN_MENU, useUiStore } from '../state/ui';
 import type { BattleUi } from '../state/ui';
@@ -238,7 +239,11 @@ function PartyList({ st, seat, forced }: { readonly st: BattleState; readonly se
 function Bag({ st, seat, orbs }: { readonly st: BattleState; readonly seat: 0 | 1; readonly orbs: boolean }) {
   const items = useSessionStore(useShallow((x) => x.inventory?.items ?? NO_ITEMS));
   const side = st.sides[seat];
-  const rows = orbs
+  // the Giant Den: the den hands every fighter its own orb (the server throws it whatever is named); the bag stays shut
+  const inDen = useDenStore((x) => x.inDen);
+  const rows = orbs && inDen
+    ? [{ id: DEN_ORB_ID, name: 'Den orb', desc: 'The den’s own orb. It never misses.', n: 1 }]
+    : orbs
     ? ORBS.filter((o) => (items[o.id] ?? 0) > 0).map((o) => ({ id: o.id, name: o.name, desc: o.description, n: items[o.id] ?? 0 }))
     : CONSUMABLES.filter((c) => c.usableInBattle && (items[c.id] ?? 0) > 0).map((c) => ({ id: c.id, name: c.name, desc: c.description, n: items[c.id] ?? 0 }));
   if (rows.length === 0) return <p className={s.empty}>{orbs ? 'No orbs in the bag.' : 'No usable items.'}</p>;
@@ -271,6 +276,8 @@ function Bag({ st, seat, orbs }: { readonly st: BattleState; readonly seat: 0 | 
 }
 
 const NO_ITEMS: Readonly<Record<string, number>> = {};
+/** The Giant Den's orb (server rooms/DenRoom.ts `DEN_ORB`). */
+const DEN_ORB_ID = 'aether_orb';
 
 const TRANSFORM_WHY_ID = 'battle-transform-why';
 
@@ -400,7 +407,10 @@ export function BattleMenu() {
   const accountId = useSessionStore((x) => x.profile?.id ?? '');
   const hardcore = useSessionStore((x) => challengeActive(x.progression?.flags ?? []) === 'hardcore');
   // the Dreamrift: no bag reaches a dream (the room refuses items `noItem`)
-  const dreaming = useDreamStore((x) => x.inDream);
+  const inDreamRun = useDreamStore((x) => x.inDream);
+  // the Giant Den: no bag either (the den's giants are fought with the copies alone)
+  const inDenRun = useDenStore((x) => x.inDen);
+  const dreaming = inDreamRun || inDenRun;
   const coached = useBandTutorialStore((x) => bandAccountOf(x, accountId).coached);
   const markCoached = useBandTutorialStore((x) => x.coach);
   const [coach, setCoach] = useState<BandKind | null>(null);
@@ -585,7 +595,7 @@ export function BattleMenu() {
               aria-current={on ? 'true' : undefined}
               aria-keyshortcuts={menu === 'root' ? String(i + 1) : undefined}
               disabled={railDisabled(r.key)}
-              title={r.key === 'run' && runWhy !== null ? runWhy : r.key === 'bag' && dreaming ? 'No bag reaches a dream.' : r.key === 'bag' && hardcore ? 'Hardcore: no bag items in battle.' : undefined}
+              title={r.key === 'run' && runWhy !== null ? runWhy : r.key === 'bag' && dreaming ? (inDenRun ? 'No bag reaches the den.' : 'No bag reaches a dream.') : r.key === 'bag' && hardcore ? 'Hardcore: no bag items in battle.' : undefined}
               onClick={() => command(r.key)}
             >
               <kbd className={cx(s.key, menu !== 'root' && s.keyIdle)}>{i + 1}</kbd>

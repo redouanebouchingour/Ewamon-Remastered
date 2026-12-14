@@ -1752,11 +1752,11 @@ at 4 badges; never a story gate.
   shown at the fork, at levels 58 / 60 / 62; then the legend. Four chamber floors `den_<key>_<0..3>`, generated like the
   Dreamrift's Deep (a sunken arena, the giant at `DREAM_BOSS_POINT`).
 - **Party**: each member picks 1..3 party creatures; the run fights with copies at exactly level 55 (core `atLevel`),
-  id `den:<creatureId>`. hp, pp and status carry over; a chamber won heals every copy by 25 % of its max hp (a fainted
+  id `den:<creatureId>`. hp, pp and status carry over; a chamber won heals every copy by 50 % of its max hp (a fainted
   copy stands again). The party rows never change.
 - **Forks**: the crew votes a tunnel; most votes win, a tie goes to the leader's vote, no vote to the first tunnel;
   the vote closes when everyone voted or after 30 s.
-- **Chambers**: the giant is a raid (30-server-netcode.md §30.4.7): seat-scaled hp x10 (the legend x14),
+- **Chambers**: the giant is a raid (30-server-netcode.md §30.4.7): seat-scaled hp x6 (the legend x9),
   Gigantify allowed, a catch window. Every member who fought may throw once with the den's own orb (`aether_orb`,
   a sure catch, never taken from the bag): the catch is a real creature at the giant's level, into the party or the box.
   The legend is caught at most once per player per week (`den_legend_catches`). After a catch below the legend the

@@ -9,6 +9,7 @@
 import { speciesName } from '../data/content';
 import { useUiStore } from '../state/ui';
 import { useDreamStore } from '../state/dreamrift';
+import { useDenStore } from '../state/giantDen';
 import type { RaidSummary } from '../state/ui';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -24,7 +25,13 @@ export function raidSummaryTitle(r: RaidSummary): string {
   return 'The raid is over';
 }
 
-function catchLine(r: RaidSummary, boss: string, dream = false): string | null {
+function catchLine(r: RaidSummary, boss: string, dream = false, den = false): string | null {
+  // the Giant Den: every fighter throws the den's orb, which never misses
+  if (den) {
+    if (r.caught === true) return `${boss} joins your party, or your box when the party is full.`;
+    if (!r.cleared) return r.fainted ? 'The crew fights on without you.' : null;
+    return 'Throw the den’s orb: it never misses.';
+  }
   // the Dreamrift: the Deep's memory is never caught; the run's own card follows
   if (dream) return r.cleared ? `${boss} comes apart like a dream does.` : r.fainted ? 'The crew fights on without you.' : null;
   if (!r.cleared) return r.fainted ? 'The fight goes on without you — if the boss falls and you dealt damage, you still get a catch try.' : null;
@@ -36,6 +43,7 @@ function catchLine(r: RaidSummary, boss: string, dream = false): string | null {
 export function RaidSummaryCard() {
   const result = useUiStore((st) => (st.battle?.format === 'raid' ? (st.battle.result ?? null) : null));
   const inDream = useDreamStore((st) => st.inDream);
+  const inDen = useDenStore((st) => st.inDen);
   const r = result?.raid;
   if (result === null || r === undefined) return null;
   const boss = speciesName(r.bossSpecies);
@@ -43,7 +51,7 @@ export function RaidSummaryCard() {
   if (result.rewards.money > 0) rewards.push({ value: `+${result.rewards.money.toLocaleString()}`, label: 'money' });
   if (result.rewards.trainerExp > 0) rewards.push({ value: `+${result.rewards.trainerExp}`, label: 'trainer EXP' });
   const done = (): void => battleActions()?.dismissResult();
-  const line = catchLine(r, boss, inDream);
+  const line = catchLine(r, boss, inDream, inDen);
   return (
     <Modal
       open
@@ -53,7 +61,7 @@ export function RaidSummaryCard() {
       description={`${boss} · Lv ${r.bossLevel}`}
       footer={
         <Button variant="primary" onClick={done}>
-          {result.prompts > 0 || inDream ? 'Continue' : 'Back to the world'}
+          {result.prompts > 0 || inDream || inDen ? 'Continue' : 'Back to the world'}
         </Button>
       }
     >
@@ -89,7 +97,7 @@ export function RaidSummaryCard() {
             ))}
           </ul>
         ) : (
-          <p className={s.none}>{inDream ? 'What you bring back is on the run’s card.' : r.cleared && r.damage > 0 ? 'Rewards are on their way.' : 'No rewards this time.'}</p>
+          <p className={s.none}>{inDream || inDen ? 'What you bring back is on the run’s card.' : r.cleared && r.damage > 0 ? 'Rewards are on their way.' : 'No rewards this time.'}</p>
         )}
       </div>
     </Modal>

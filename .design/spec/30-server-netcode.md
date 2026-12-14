@@ -703,7 +703,7 @@ the run.
 no badge gate, no catch window: `raidCatch` → `cannotCatch`); a
 member joins with their copies and no bag (`RaidRunner.joinWith`); the runner pays and writes nothing (`noRewards`); the
 copies follow every round. The lobby starts early only once every standing member in the room has joined and readied
-(else at the 90 s lobby timer with one ready), and a standing member may still join a fight already running
+(else at the 90 s lobby timer with one ready, counted from the first join: `lobbyFromFirstJoin`, since the raid opens when the floor loads <!-- amended 2026-12-14: found in the Giant Den's live run -->), and a standing member may still join a fight already running
 (`lateJoin`, ready at once). A round that fells the boss is a clear before the copies are counted, so the crew's last
 copy falling in the same round does not wake the run. The boss is a `wild` side and takes its Majin form by itself below the line. A raid that ends
 with the boss standing opens again after its 10 s linger, the boss as it was, while a member still stands.
@@ -758,7 +758,7 @@ Rules in `00-spine.md` §3.21. The room is `giantDen` (`rooms/DenRoom.ts`), one 
   hold this week's legend in one transaction and makes the level-55 copies.
 - **Forks**: `den { vote, tunnel }`; closed by the last vote or the 30 s tick; the crew is moved to the chamber floor's
   spawn when the floor changes (movement rejects get a 3 s grace).
-- **Chambers**: a `RaidSession` on the floor's boss point with `{ catchWindow, lateJoin, seatScaledHp, catchAll }`:
+- **Chambers**: a `RaidSession` on the floor's boss point with `{ catchWindow, lateJoin, seatScaledHp, catchAll, lobbyFromFirstJoin }` (the lobby timer from the first join, as the Deep's):
   `catchAll` lets every participant throw, not only those whose turn dealt damage (the giant often falls before the
   last fighter acts). `RaidRunner.joinWith(id, copies, now, { catchOrb: 'aether_orb' })` gives each member one catch
   with the den's orb; `virtualOrbs` never touches the bag; `beforeCatch` claims the legend

@@ -34,6 +34,8 @@ import { ArenaHud, ArenaInvitePrompt, MatchFoundCard } from '../world/ArenaOverl
 import { DreamTitleCard, DreamriftOverlays } from '../world/DreamriftOverlays';
 import { useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
+import { useDenStore } from '../state/giantDen';
+import { DenOverlays } from '../world/DenOverlays';
 import { TutorialCard } from '../world/TutorialCard';
 import { setNavigator } from './navigation';
 import { schedulePanelPrefetch } from './panelPrefetch';
@@ -126,7 +128,7 @@ function useShellHotkeys(): void {
       for (const [action, to] of Object.entries(SHORTCUTS) as [InputAction, string][]) {
         if (binds[action].includes(e.code)) {
           // the Dreamrift: no world map reaches the dream
-          if (action === 'map' && useDreamStore.getState().inDream) return;
+          if (action === 'map' && (useDreamStore.getState().inDream || useDenStore.getState().inDen)) return;
           e.preventDefault();
           void navigate(location.pathname === to ? '/play' : to);
           return;
@@ -189,8 +191,10 @@ function PanelSkeleton({ path }: { readonly path: string }) {
 /** The key legend over the bare world (Broadcast: a black strip of paper key chips, bottom-centre). */
 function WorldHint() {
   const binds = useSettingsStore((st) => st.keybinds);
-  // the Dreamrift: no world map in a dream
-  const inDream = useDreamStore((st) => st.inDream);
+  // the Dreamrift: no world map in a dream (nor in the Giant Den)
+  const dreaming = useDreamStore((st) => st.inDream);
+  const denning = useDenStore((st) => st.inDen);
+  const inDream = dreaming || denning;
   const keys: readonly (readonly [InputAction, string])[] = [
     ['party', 'Party'],
     ['bag', 'Bag'],
@@ -221,8 +225,11 @@ export function PlayShell() {
   const inBattle = useUiStore((st) => st.battle !== null);
   // arena PvP: no zone in the arena — the minimap, the key legend and the world tutorials wait for the return
   const inArena = useArenaStore((st) => st.inArena);
-  // the Dreamrift: a dream floor is a zone (minimap, emotes), but no field powers, tutorials or battles to watch
-  const inDream = useDreamStore((st) => st.inDream);
+  // the Dreamrift: a dream floor is a zone (minimap, emotes), but no field powers, tutorials or battles to watch; a den
+  // chamber the same
+  const dreaming = useDreamStore((st) => st.inDream);
+  const denning = useDenStore((st) => st.inDen);
+  const inDream = dreaming || denning;
   useWorldConnection(zoneId as ZoneId);
   useShellHotkeys();
   useBattleClosesMenus(inBattle);
@@ -253,6 +260,8 @@ export function PlayShell() {
       <ArenaHud />
       {/* the Dreamrift: the run's strip and crew, the gathering, the relic choice, the descent, the floor title card, the results */}
       <DreamriftOverlays />
+      {/* the Giant Den: the strip and crew, the gathering, the fork vote, the swap, the results */}
+      <DenOverlays />
       <DialogueBox />
       {/* LLM feature 6: the talk with a party creature, and the lead's speech bubble over the live world */}
       <BuddyTalk />

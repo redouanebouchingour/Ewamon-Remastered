@@ -18,7 +18,7 @@ import { useUiStore } from '../state/ui';
 import { navigateTo } from './navigation';
 
 /** The session slice the flow drives (tests pass a fake). */
-export type DreamSession = Pick<WorldSession, 'returnToWorld' | 'kind' | 'send'> & Partial<Pick<WorldSession, 'enterDream' | 'onDream'>>;
+export type DreamSession = Pick<WorldSession, 'returnToWorld' | 'kind' | 'send'> & Partial<Pick<WorldSession, 'enterDream' | 'onDream' | 'runKind'>>;
 
 /** The REST refusals (409 `notAllowed` + detail). */
 export const DREAMRIFT_REST_TEXT: Readonly<Record<DreamriftRestRefusal, string>> = {
@@ -169,7 +169,8 @@ export function installDreamFlow(ws: DreamSession): () => void {
   if (ws.onDream === undefined) return () => undefined;
   return ws.onDream((inDream, closed) => {
     const st = useDreamStore.getState();
-    if (!inDream) {
+    // a den run rides the same session kind: the Giant Den's own flow (app/giantDen.ts) takes it
+    if (!inDream || ws.runKind === 'den') {
       if (st.inDream) st.setInDream(false);
       return;
     }

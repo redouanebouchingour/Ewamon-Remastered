@@ -959,7 +959,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       window: { utcHour: 0, minutes: 0 },
     };
     this.raidSerial += 1;
-    const session = new RaidSession(hotspot, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[g.zone.biome], undefined, { catchWindow: false, lateJoin: true });
+    const session = new RaidSession(hotspot, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[g.zone.biome], undefined, { catchWindow: false, lateJoin: true, lobbyFromFirstJoin: true });
     if (carry !== null) session.bossBattler = carry;
     this.raid = new RaidRunner(session, {
       repos: this.deps.repos,

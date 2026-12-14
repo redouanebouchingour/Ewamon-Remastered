@@ -3264,3 +3264,17 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   frame, the companions' slots / giant / out / clearing, the feed's order and skips, the seats round-trip),
   `raid.test.tsx` (the lobby's 1 / 4, the den height).
 
+## The Giant Den (2026-12-14, SPEC §20.9.9u)
+
+- The den rides the Dreamrift's session kind (`dream`) with a `runKind` of `den` instead of a fourth kind: seats,
+  adoption by the snapshot's zone id, the in-place reload on a chamber change, the sendable set and Back to world are
+  the same code. `installDreamFlow` returns early for a den run, `installDenFlow` takes it.
+- No `DenViews.ts`: the plan's sealed rock gates, fork sigils on tunnel mouths and light pillars are not built. The
+  server's den has no walked maze (the fork is a vote overlay and each chamber a Deep-style floor with the giant at the
+  boss point), so the scene reuses the Deep's raid den and look (`dreamLook(DREAMRIFT_FLOORS - 1)`).
+- There is no cave-mouth entrance in the world: the way in is More → Giant Den (the server has no den entrance in a
+  ZoneDef either).
+- The Orbs list in a den shows one row for the den's orb (`aether_orb`, the server's `DEN_ORB`) whatever the bag
+  holds; the server throws its own orb anyway and never touches the bag.
+- Den depth on the screen and the results counts giants beaten (`DenPips`), not the floor reached as the Dreamrift's
+  `DepthPips` does.

@@ -14,7 +14,7 @@ import { TRAINER_EXP, calcMaxHp, createRng, creatureOutsideGiant, digestBattleSt
 import type { Action, CreatureInstance } from '@ewa/core';
 import { RaidState } from '@ewa/protocol';
 import { newCreature } from '../src/game/creatures';
-import { GIANT_SEAT_HP, RAID_CATCH_WINDOW_MS, RAID_ENRAGE_HP, RAID_MAX_PLAYERS, RAID_MONEY_PER_LEVEL, RaidSession, raidFeedHits } from '../src/rooms/raidSession';
+import { GIANT_SEAT_HP, RAID_CATCH_WINDOW_MS, RAID_ENRAGE_HP, RAID_LOBBY_MS, RAID_MAX_PLAYERS, RAID_MONEY_PER_LEVEL, RaidSession, raidFeedHits } from '../src/rooms/raidSession';
 import type { RaidPhase } from '../src/rooms/raidSession';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, content, enter, ofType, placePlayer, rawQuery, register, sleep, startServer, waitFor } from './helpers';
@@ -140,6 +140,38 @@ describe('RaidSession (pure)', () => {
     expect(t.join('p9', party('000000000009', 'bramblecub', 10), 0, 0)).toBe('full');
     const fainted = party('000000000010', 'bramblecub', 10).map((c) => ({ ...c, hp: 0 }));
     expect(new RaidSession(WEAK_BOSS, createRng('g'), content, 0).join('z', fainted, 0, 0)).toBe('noParty');
+  });
+});
+
+describe('crew raids (pure)', () => {
+  it('lobbyFromFirstJoin: a raid opened long before anyone came waits for the crew; the timer runs from the first join', () => {
+    const a = '00000000-0000-4000-8000-00000000000a';
+    const b = '00000000-0000-4000-8000-00000000000b';
+    const late = RAID_LOBBY_MS * 3;
+    // a plain lobby: the timer ran out before anyone came, so the first ready starts alone and drops the other
+    const plain = new RaidSession(WEAK_BOSS, createRng('c'), content, 0, undefined, undefined, { lateJoin: true });
+    plain.join(a, party(a, 'bramblecub', 40), 0, late);
+    plain.join(b, party(b, 'glimfin', 40), 0, late);
+    plain.ready(a);
+    expect(plain.tick(late + 1, [a, b])).toBe(true);
+    expect([...plain.participants.keys()]).toEqual([a]);
+    // a crew lobby: the same ready waits for the crewmate until the timer has run from the first join
+    const crew = new RaidSession(WEAK_BOSS, createRng('c'), content, 0, undefined, undefined, { lateJoin: true, lobbyFromFirstJoin: true });
+    crew.join(a, party(a, 'bramblecub', 40), 0, late);
+    crew.join(b, party(b, 'glimfin', 40), 0, late + 1000);
+    crew.ready(a);
+    expect(crew.tick(late + 2000, [a, b])).toBe(false);
+    expect(crew.toState(late + 2000).roundEndsInMs).toBe(Math.min(0xffff, RAID_LOBBY_MS - 2000));
+    crew.ready(b);
+    expect(crew.tick(late + 3000, [a, b])).toBe(true);
+    expect([...crew.participants.keys()].sort()).toEqual([a, b]);
+    // and the timer still starts it with one ready once it has run from the first join
+    const slow = new RaidSession(WEAK_BOSS, createRng('c'), content, 0, undefined, undefined, { lateJoin: true, lobbyFromFirstJoin: true });
+    slow.join(a, party(a, 'bramblecub', 40), 0, late);
+    slow.join(b, party(b, 'glimfin', 40), 0, late);
+    slow.ready(a);
+    expect(slow.tick(late + RAID_LOBBY_MS - 1, [a, b])).toBe(false);
+    expect(slow.tick(late + RAID_LOBBY_MS, [a, b])).toBe(true);
   });
 });
 

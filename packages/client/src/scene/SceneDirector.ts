@@ -30,6 +30,7 @@ import { BATTLER_SEPARATION, BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, d
 import type { CameraRig, Renderer, Terrain, TerrainCollider, WeatherKind, ZoneHandle } from '@ewa/render';
 import { itemInfo } from '../data/content';
 import { cacheInfo, isDreamZone } from '../data/dreamrift';
+import { isRunFloor } from '../data/giantDen';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { reverbKindFor } from '../audio/mixer';
 import { PUSH_IN, RELEASE, UNDRESS_MS } from '../battle/constants';
@@ -544,7 +545,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     d.legendaries?.()?.sync(id, flags);
     d.ambient?.()?.sync(id, flags);
     // the Dreamrift: a floor's name is the title card's (it covered the load); no banner over the strip
-    if (!isDreamZone(id)) playBanner(z.name);
+    if (!isRunFloor(id)) playBanner(z.name);
     d.audio.setTheme(d.audio.themeFor(id, z.biome), 400);
     d.audio.setReverbZone(reverbKindFor(z.kind, z.biome));
     d.audio.setHarvested(h === 'harvested');

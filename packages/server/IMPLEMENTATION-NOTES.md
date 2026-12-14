@@ -1893,3 +1893,12 @@ Spec §30.4.12. Deviations from the plan and why:
   `legendSpecies`, `hpMultiplier`, `voteMs`, `maxRunMs`, `lingerMs`.
 - `raidMirror.ts` (`mirrorRaidView`) is the one copy of the `RaidState` mirror for the world, the Dreamrift Deep (which
   now mirrors seats too) and the den.
+
+- Found in the live run (2026-12-14, two trainers over CDP on the isolated pair): a den or Deep raid opens when the floor
+  loads, so its 90 s lobby timer had long run out by the time the crew walked up, and the first ready started the fight
+  alone and dropped the crewmate still in the lobby. RaidSession option `lobbyFromFirstJoin` (the den and the Deep)
+  counts the timer from the first join. Route raids keep the old timer.
+- Den giants are `bossHpMultiplier` 6 and `legendHpMultiplier` 9 (content), tuned from two live runs: at 10 a duo of
+  Lv 55 trios lost the first giant with it still above half; at 4 one Gigantified hit felled a solo-scaled one. A won
+  chamber heals half (was a quarter).
+

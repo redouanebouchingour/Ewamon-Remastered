@@ -225,6 +225,14 @@ export const routes: RouteObject[] = [
               return { Component: DreamriftScreen, loader: l.dreamriftLoader };
             },
           }),
+          // the Giant Den: the week's legend, crews down a den of giants (More → Giant Den)
+          child({
+            path: 'den',
+            lazy: async () => {
+              const [{ GiantDenScreen }, l] = await Promise.all([import('../screens/GiantDenScreen'), loaders()]);
+              return { Component: GiantDenScreen, loader: l.denLoader };
+            },
+          }),
           child({
             // LLM feature 5: Ask Prof. Wynn
             path: 'professor',

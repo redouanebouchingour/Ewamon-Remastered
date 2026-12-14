@@ -681,7 +681,7 @@ export class DenRoom extends Room<{ state: ZoneState; metadata: DenMeta; client:
       minBadges: 0,
       window: { utcHour: 0, minutes: 0 },
     };
-    const session = new RaidSession(hotspot, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[zone.biome], undefined, { catchWindow: true, lateJoin: true, seatScaledHp: carry === null, catchAll: true });
+    const session = new RaidSession(hotspot, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[zone.biome], undefined, { catchWindow: true, lateJoin: true, seatScaledHp: carry === null, catchAll: true, lobbyFromFirstJoin: true });
     if (carry !== null) session.bossBattler = carry;
     const deps = this.deps;
     const week = this.plan.week;

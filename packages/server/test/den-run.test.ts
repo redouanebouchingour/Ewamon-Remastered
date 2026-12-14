@@ -116,7 +116,7 @@ describe('the Giant Den run', () => {
     expect(run.outcome()).toEqual({ reason: 'cleared', depth: 4, cleared: true, timeMs: 49_000 });
   });
 
-  it('a won chamber heals every copy by a quarter and stands the fainted; a lost one ends the run with its depth', () => {
+  it('a won chamber heals every copy by half and stands the fainted; a lost one ends the run with its depth', () => {
     const { run } = begun();
     run.vote('a', 0, 0);
     run.vote('b', 0, 0);
@@ -126,9 +126,9 @@ describe('the Giant Den run', () => {
     run.chamberOver(true, 5_000);
     const max0 = calcMaxHp(content.species(c0!.speciesId).baseHp, 55);
     const max1 = calcMaxHp(content.species(c1!.speciesId).baseHp, 55);
-    expect(run.member('a')!.copies[0]!.hp).toBe(Math.floor(max0 * 0.25));
+    expect(run.member('a')!.copies[0]!.hp).toBe(Math.floor(max0 * GIANT_DEN.chamberHeal));
     expect(run.member('a')!.copies[0]!.status).toEqual([]);
-    expect(run.member('a')!.copies[1]!.hp).toBe(Math.min(max1, 10 + Math.floor(max1 * 0.25)));
+    expect(run.member('a')!.copies[1]!.hp).toBe(Math.min(max1, 10 + Math.floor(max1 * GIANT_DEN.chamberHeal)));
     run.vote('a', 1, 6_000);
     run.vote('b', 1, 6_000);
     run.chamberOver(false, 9_000);

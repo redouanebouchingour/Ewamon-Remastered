@@ -18,6 +18,7 @@ const PANEL_MODULES: readonly (() => Promise<unknown>)[] = [
   () => import('../screens/JournalScreen'),
   () => import('../screens/PvpScreen'),
   () => import('../screens/DreamriftScreen'),
+  () => import('../screens/GiantDenScreen'),
   () => import('../screens/ProfessorScreen'),
   () => import('../screens/BoxScreen'),
   () => import('../screens/ShopScreen'),

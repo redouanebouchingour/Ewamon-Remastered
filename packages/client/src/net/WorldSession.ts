@@ -33,10 +33,13 @@
  * scene reloads in place). Everything a zone sends is sent there except trades, challenges, fast travel and the like
  * (`DREAM_SENDABLE`). `returnToWorld()` leaves the dream for the zone the player left; `/zone/enter` answering 409
  * `inDream` (a reload mid run) rejoins it (`POST /dreamrift/rejoin`); `enter()` keeps the player in the dream.
+ *
+ * The Giant Den (protocol giantDen.ts) rides the same `dream` kind with `runKind` 'den': its room is zone-like too, the
+ * chamber floor comes from `denState`, `inDen` rejoins through `POST /den/rejoin`.
  */
 import { Client } from '@colyseus/sdk';
 import type { Room } from '@colyseus/sdk';
-import { ArenaState, CLIENT_MESSAGES, CLOSE_CODES, IN_DREAM, SERVER_MESSAGES, SERVER_MESSAGE_TYPES, ZoneState } from '@ewa/protocol';
+import { ArenaState, CLIENT_MESSAGES, CLOSE_CODES, IN_DEN, IN_DREAM, SERVER_MESSAGES, SERVER_MESSAGE_TYPES, ZoneState } from '@ewa/protocol';
 import type { ClientMessageType, ClientPayload, SeatReservation, ServerMessage, ServerMessageOf, ZoneId } from '@ewa/protocol';
 import { toast } from '../state/notifications';
 import { useSessionStore } from '../state/session';
@@ -53,10 +56,15 @@ export type ArenaRoom = Room<unknown, ArenaState>;
 export type SessionKind = 'zone' | 'arena' | 'dream';
 /** The client messages an arena room takes (everything else is dropped silently while in the arena). */
 export const ARENA_SENDABLE: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>(['battleAction', 'battleResync']);
-/** The client messages a dream room takes: walking, talking, battles, the Deep's raid and the run's own `dream`. */
+/**
+ * The client messages a dream room takes: walking, talking, battles, the Deep's raid and the run's own `dream`; a den
+ * room (the same kind) also takes the run's `den` and the giants' catch.
+ */
 export const DREAM_SENDABLE: ReadonlySet<ClientMessageType> = new Set<ClientMessageType>([
-  'input', 'emote', 'chat', 'interact', 'battleAction', 'battleResync', 'raidJoin', 'raidReady', 'raidAction', 'raidLeave', 'dream',
+  'input', 'emote', 'chat', 'interact', 'battleAction', 'battleResync', 'raidJoin', 'raidReady', 'raidAction', 'raidLeave', 'dream', 'den', 'raidCatch',
 ]);
+/** Which run a `dream`-kind session is in: the Dreamrift or the Giant Den. */
+export type RunKind = 'dream' | 'den';
 /** A dream room that sent no `dreamState` this long after the join is adopted on its first floor anyway. */
 export const DREAM_FIRST_STATE_MS = 4000;
 
@@ -67,6 +75,8 @@ export interface WorldSession {
   readonly arenaRoom: ArenaRoom | null;
   /** 'arena' from `enterArena` / 'dream' from `enterDream` until `returnToWorld` (or a real leave) */
   readonly kind: SessionKind;
+  /** in a `dream`-kind session: the Dreamrift or the Giant Den (optional so test fakes need not carry it) */
+  readonly runKind?: RunKind;
   /** the zone the player returns to from the arena or a dream (null outside them) */
   readonly homeZone: ZoneId | null;
   /** player uuid (room.state.players key), not sessionId */
@@ -88,8 +98,8 @@ export interface WorldSession {
   enterArena(seat: SeatReservation): Promise<void>;
   /** Leaves the arena or the dream (a consented leave; mid-battle it forfeits) and enters the zone the player left. */
   returnToWorld(): Promise<void>;
-  /** Moves the player into the dream room of `seat` (from the zone; a second one from a dream hops runs). */
-  enterDream?(seat: SeatReservation): Promise<void>;
+  /** Moves the player into the dream room of `seat` (from the zone; a second one from a dream hops runs); `run` 'den' for a den room. */
+  enterDream?(seat: SeatReservation, run?: RunKind): Promise<void>;
   /**
    * Fires on dream entry (true, false), when the dream room closed under the player (true, true: disposed after the
    * run, or a dead socket) and on the return (false, false). Optional so test fakes need not carry it.
@@ -119,6 +129,10 @@ export interface WorldSessionDeps {
   readonly rejoinDream?: () => Promise<SeatReservation>;
   /** the dream zone id of today's first floor, for a dream room that sends no `dreamState` (`DREAM_FIRST_STATE_MS`) */
   readonly firstDreamZone?: () => ZoneId | null;
+  /** `POST /den/rejoin`: the seat of the den room the server still has the player in (a reload mid run) */
+  readonly rejoinDen?: () => Promise<SeatReservation>;
+  /** the chamber floor the last den seat named, for a den room that sends no `denState` in time */
+  readonly firstDenZone?: () => ZoneId | null;
   readonly refetchMe: () => Promise<void>;
   readonly accessToken: () => string | null;
   readonly selfId: () => string;
@@ -150,6 +164,8 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
   /** the open socket of either kind (`kind` says which) */
   let active: Room | null = null;
   let kind: SessionKind = 'zone';
+  /** the run a `dream`-kind session is in */
+  let runKind: RunKind = 'dream';
   let zoneId: ZoneId | null = null;
   /** arena: the zone to return to */
   let home: ZoneId | null = null;
@@ -246,7 +262,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
           }
           dispatch(parsed.data as unknown as ServerMessage);
           // a dream room: the run's floor is the zone (the store has the snapshot first: the title card covers the load)
-          if (which === 'dream' && type === 'dreamState') dreamFloor(r, (parsed.data as { readonly zoneId: string }).zoneId as ZoneId);
+          if (which === 'dream' && (type === 'dreamState' || type === 'denState')) dreamFloor(r, (parsed.data as { readonly zoneId: string }).zoneId as ZoneId);
         }),
       );
     }
@@ -352,7 +368,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     emitDream();
     dreamWait = setTimeout(() => {
       dreamWait = null;
-      const first = deps.firstDreamZone?.() ?? null;
+      const first = (runKind === 'den' ? deps.firstDenZone?.() : deps.firstDreamZone?.()) ?? null;
       if (first !== null) dreamFloor(r, first);
     }, DREAM_FIRST_STATE_MS);
   }
@@ -403,18 +419,25 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
   }
 
   /** Into the dream room of `seat`; `from` is the zone to return to. A failed join goes back to that zone. */
-  async function joinDream(seat: SeatReservation, from: ZoneId | null): Promise<void> {
+  async function joinDream(seat: SeatReservation, from: ZoneId | null, run: RunKind = 'dream'): Promise<void> {
     home = from ?? home ?? useSessionStore.getState().zoneId;
     const wasArena = kind === 'arena';
+    const wasRun = kind === 'dream' && runKind !== run;
     await retire();
     if (wasArena) emitArena();
+    // a hop from the Dreamrift into a den (or back): the old run's flow hears it left first
+    if (wasRun) {
+      kind = 'zone';
+      emitDream();
+    }
     kind = 'dream';
+    runKind = run;
     let r: ZoneRoom;
     try {
       r = (await sdk().consumeSeatReservation(seat, ZoneState)) as ZoneRoom;
     } catch (e) {
       console.error('dream join failed', e);
-      toast('danger', 'The dream would not open.');
+      toast('danger', run === 'den' ? 'The den would not open.' : 'The dream would not open.');
       await backToZone();
       return;
     }
@@ -482,6 +505,17 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
           if (dreamSeat === null) return doEnter(target, true);
           return joinDream(dreamSeat, target);
         }
+        // the Giant Den: the same for a den run (`POST /den/rejoin`)
+        if (e.error.code === IN_DEN && !retried && deps.rejoinDen !== undefined) {
+          let denSeat: SeatReservation | null = null;
+          try {
+            denSeat = await deps.rejoinDen();
+          } catch (_e) {
+            denSeat = null;
+          }
+          if (denSeat === null) return doEnter(target, true);
+          return joinDream(denSeat, target, 'den');
+        }
         if (e.error.code === 'gated') toast('warn', 'That zone is sealed until you earn its badge.');
         else if (e.error.code === 'inBattle') toast('warn', 'Finish your battle first.');
         else toast('danger', e.error.status === 0 ? 'Cannot reach the world server.' : `Could not enter the world (${e.error.code}).`);
@@ -509,6 +543,9 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     },
     get kind() {
       return kind;
+    },
+    get runKind() {
+      return runKind;
     },
     get homeZone() {
       return kind === 'arena' || kind === 'dream' ? home : null;
@@ -547,12 +584,13 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
         return serial(async () => {
           if (kind !== 'dream' || active !== null) return;
           let seat: SeatReservation | null = null;
+          const rejoin = runKind === 'den' ? deps.rejoinDen : deps.rejoinDream;
           try {
-            seat = deps.rejoinDream === undefined ? null : await deps.rejoinDream();
+            seat = rejoin === undefined ? null : await rejoin();
           } catch (_e) {
             seat = null;
           }
-          if (seat !== null) await joinDream(seat, home ?? target);
+          if (seat !== null) await joinDream(seat, home ?? target, runKind);
           else {
             home = home ?? target;
             await backToZone();
@@ -649,12 +687,12 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
       });
     },
 
-    enterDream(seat) {
+    enterDream(seat, run = 'dream') {
       return serial(async () => {
         // a pending zone entry (the shell's first enter) would adopt its room after this: let it land first
         if (entering !== null) await entering.promise.catch(() => undefined);
         const from = kind === 'zone' ? (zoneId ?? useSessionStore.getState().zoneId) : home;
-        await joinDream(seat, from);
+        await joinDream(seat, from, run);
       });
     },
 
@@ -722,6 +760,12 @@ export function dreamSeatZone(): ZoneId {
   return seatDreamZone ?? firstDreamZoneNow();
 }
 
+/** The chamber floor the last den seat named (POST /den/open, join and rejoin): the floor until the first `denState`. */
+let denSeatZone: ZoneId | null = null;
+export function setDenSeatZone(zoneId: string | null | undefined): void {
+  denSeatZone = zoneId === undefined || zoneId === null || zoneId === '' ? null : (zoneId as ZoneId);
+}
+
 let singleton: WorldSession | null = null;
 
 export function getWorldSession(): WorldSession {
@@ -737,6 +781,12 @@ export function getWorldSession(): WorldSession {
         return res.seat;
       },
       firstDreamZone: () => dreamSeatZone(),
+      rejoinDen: async () => {
+        const res = await apiFetch('denRejoin', { body: {} });
+        setDenSeatZone(res.zoneId);
+        return res.seat;
+      },
+      firstDenZone: () => denSeatZone,
       refetchMe: async () => useSessionStore.getState().hydrateFromMe(await apiFetch('me')),
       accessToken: () => useSessionStore.getState().accessToken,
       selfId: () => useSessionStore.getState().profile?.id ?? '',

@@ -693,7 +693,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         flush();
         catchTarget = e.target;
         shakesSeen = 0;
-        log(`You threw a ${itemName(e.orb)}!`);
+        log(`You threw ${/^[aeiou]/i.test(itemName(e.orb)) ? 'an' : 'a'} ${itemName(e.orb)}!`);
         const thrower: Ref = { side: e.target.side === 0 ? 1 : 0, slot: active[e.target.side === 0 ? 1 : 0] };
         push({ at: t, k: 'orb', phase: 'throw', n: 0 });
         push({ at: t, k: 'vfx', id: 'orb_throw', from: thrower, to: e.target, ms: ORB_THROW, type: 'Normal' });
