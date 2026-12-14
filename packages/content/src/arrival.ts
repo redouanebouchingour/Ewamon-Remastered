@@ -33,6 +33,8 @@ import { LEGENDARY_STATICS } from './data/statics';
 import { RAID_HOTSPOTS } from './data/liveops';
 import { isDreamZoneId } from './dreamrift';
 import { dreamFloorBuild } from './dreamFloor';
+import { isDenZoneId } from './giantDen';
+import { denFloorBuild } from './denFloor';
 
 export interface ArrivalPoint {
   readonly zoneId: ZoneId;
@@ -143,6 +145,11 @@ export function arrivalPoint(zoneId: ZoneId): ArrivalPoint {
   // a Dreamrift floor (a story zone): its spawn, not memoised here (the floor's own LRU holds it)
   if (isDreamZoneId(zoneId) && !ZONE_BY_ID.has(zoneId)) {
     const b = dreamFloorBuild(zoneId);
+    return arrivalPointFor(b.zone, b.surface);
+  }
+  // a Giant Den chamber: the same, through the den's generator
+  if (isDenZoneId(zoneId)) {
+    const b = denFloorBuild(zoneId);
     return arrivalPointFor(b.zone, b.surface);
   }
   const zone = ZONE_BY_ID.get(zoneId);

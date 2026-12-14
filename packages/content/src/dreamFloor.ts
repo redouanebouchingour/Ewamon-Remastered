@@ -976,8 +976,21 @@ function draftStratum(zoneId: ZoneId, floor: DreamFloor, attempt: number, fallba
 
 // ─── the Deep ────────────────────────────────────────────────────────────────
 
-function draftDeep(zoneId: ZoneId, floor: DreamFloor, day: DreamriftDay, attempt: number, fallback: boolean): DreamFloorDraft {
-  const rng = createRng(`dreamdeep:${zoneId}:${fallback ? 'fallback' : attempt}`);
+/** The Deep's ground (also a Giant Den chamber's, `denFloor.ts`): where its points stand and how it is sculpted. */
+export interface SunkenArenaGround {
+  readonly sculpt: ZoneSculpt;
+  readonly spawn: readonly [number, number];
+  readonly lore: readonly [number, number];
+  readonly caches: readonly (readonly [number, number])[];
+  readonly landforms: readonly string[];
+}
+
+/**
+ * A terrace the road comes down from, a sunken arena round the boss point `DREAM_BOSS_POINT`, the maw behind it,
+ * chasms and black pools about; every draw from `createRng(rngKey)`.
+ */
+export function sunkenArenaGround(rngKey: string, fallback: boolean): SunkenArenaGround {
+  const rng = createRng(rngKey);
   const d = newDraft();
   const laid: string[] = [];
   const spawn: P = [0, -70];
@@ -1034,7 +1047,6 @@ function draftDeep(zoneId: ZoneId, floor: DreamFloor, day: DreamriftDay, attempt
     }
     placeDressing(d, rng, FLAVOURS.rift);
   }
-  const bossName = SPECIES.find((s) => s.id === day.boss.species)?.name ?? day.boss.species;
   const sculpt: ZoneSculpt = {
     rough: fallback ? 0.6 : 1,
     ponds: 0,
@@ -1045,6 +1057,14 @@ function draftDeep(zoneId: ZoneId, floor: DreamFloor, day: DreamriftDay, attempt
     roads: d.roads.map((r) => ({ id: r.id, kind: r.kind, width: r.width, points: r.ctrl })),
     setPiece: { x: maw[0], z: maw[1], yaw: 0 },
   };
+  return { sculpt, spawn, lore, caches: [cacheA, cacheB], landforms: laid };
+}
+
+function draftDeep(zoneId: ZoneId, floor: DreamFloor, day: DreamriftDay, attempt: number, fallback: boolean): DreamFloorDraft {
+  const g = sunkenArenaGround(`dreamdeep:${zoneId}:${fallback ? 'fallback' : attempt}`, fallback);
+  const { sculpt, spawn, lore } = g;
+  const [cacheA, cacheB] = g.caches as readonly [readonly [number, number], readonly [number, number]];
+  const bossName = SPECIES.find((s) => s.id === day.boss.species)?.name ?? day.boss.species;
   const zone: ZoneDef = {
     id: zoneId,
     name: floor.name,
@@ -1069,7 +1089,7 @@ function draftDeep(zoneId: ZoneId, floor: DreamFloor, day: DreamriftDay, attempt
     storyRole: { 1: null, 2: null, 3: null },
     harvestState: 'thinning',
   };
-  return { zone, sculpt, landforms: laid };
+  return { zone, sculpt, landforms: g.landforms };
 }
 
 // ─── validation, generation, memo ────────────────────────────────────────────

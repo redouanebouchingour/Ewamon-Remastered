@@ -77,6 +77,8 @@ import { arrivalPointFor } from './arrival';
 import { DREAMRIFT, DREAM_POOL_MAX, dreamriftDay } from './dreamrift';
 import type { DreamriftDay } from './dreamrift';
 import { dreamFloorBuild } from './dreamFloor';
+import { DEN_GIANTS, DEN_LEGENDS, GIANT_DEN, denKeyOf, denPlan } from './giantDen';
+import { denFloorBuild } from './denFloor';
 import { DREAM_CACHES, DREAM_HELD_RELICS, DREAM_RELICS } from './data/dreamrift';
 import { BRAMBLES, BRAMBLE_SOLID_HALF, DIG_LOOT, DIG_SPOTS, DIVE_LOOT, DIVE_SPOTS, FIELD_INTERACT_M, LAVA_BIOMES, bramblesFor, digSpotsFor, diveSpotsFor, diveWater } from './fieldPowers';
 
@@ -1114,6 +1116,26 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (b.fallback) err(`${ft}: no attempt passed (fallback): ${b.rejected.join('; ')}`);
       for (const pr of b.problems) err(`${ft}: ${pr}`);
       if (b.zone.trainers.length !== f.echoes.length || b.zone.items.length !== DREAMRIFT.cachesPerFloor) err(`${ft}: placed ${b.zone.trainers.length} echoes, ${b.zone.items.length} caches`);
+    }
+  }
+  // the Giant Den: the pools, a few runs' plans and their chamber floors (the boss point reachable from the spawn)
+  if (DEN_LEGENDS.length === 0) err('giant den: no legends');
+  if (DEN_GIANTS.length < GIANT_DEN.forks * 2) err(`giant den: only ${DEN_GIANTS.length} giants`);
+  for (const seed of [0, 1, 0xdeadbeef, 0x7fffffff]) {
+    const plan = denPlan(denKeyOf(seed), seed % 97);
+    const seen = new Set<string>();
+    for (const [a, b] of plan.forks) {
+      for (const t of [a, b]) {
+        if (!speciesById.has(t.species) || seen.has(t.species)) err(`giant den ${plan.key}: giant '${t.species}' unknown or twice`);
+        seen.add(t.species);
+      }
+    }
+    if (!speciesById.has(plan.legend.species)) err(`giant den ${plan.key}: legend '${plan.legend.species}' unknown`);
+    if (opts.skipHeightfields) continue;
+    for (const id of plan.chambers) {
+      const b = denFloorBuild(id);
+      if (b.fallback) err(`giant den ${id}: no attempt passed (fallback)`);
+      for (const pr of b.problems) err(`giant den ${id}: ${pr}`);
     }
   }
   errors.push(...schemaErrors('DREAM_HELD_RELICS', ItemDefSchema, DREAM_HELD_RELICS, idOf));

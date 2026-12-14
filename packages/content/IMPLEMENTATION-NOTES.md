@@ -1169,3 +1169,23 @@ director still takes the retired roll's draws so seeded streams stay as they wer
 alpha-only now, through the generator (`scripts/migrate-legacy.ts`), not the output; its bonus kind keeps the name
 `alpha_or_variant`. `shiny.test` checks the 30 degree gap against 0 only; the sprite pipeline still keeps clear of the
 old hues so a re-run reproduces `shinyDerived.ts`.
+
+## The Giant Den (2026-12-14, spec §30.4.12)
+
+- Why: the user's Dynamax-style den. A crew of one to four goes down three forks (two tunnels each, every tunnel
+  showing its giant's first type) to the week's legend, the way Sword and Shield's Max Lair does: a path map between
+  giant raids, not a maze to walk.
+- `giantDen.ts` is the run's plan, pure from an 8-hex run key and the week (`denWeek`: weeks from the first Monday of
+  1970, so the legend changes Monday 00:00 UTC). Legends: the ten `rarity: 'legendary'` species in dex order (the
+  mythicals stay out). Fork giants: every fully evolved non-legendary species (`evolution === null`); no giant twice
+  in a run, the two of a fork of different first types when the pool allows.
+- Chamber floors (`denFloor.ts`, ids `den_<key>_<0..3>`) are the Dreamrift Deep's sunken arena. Its ground was moved
+  out of `draftDeep` into `sunkenArenaGround(rngKey, fallback)` with the same draws in the same order, so every dream
+  floor stays byte-identical (the Deep still seeds `dreamdeep:<id>:<attempt>`); a den chamber seeds
+  `giantden:<id>:<attempt>`, has no caches, echoes, grass or warps, one lore tablet, `signature: 'giant_den'`, and
+  validates with `dreamFloorProblems` (the boss point reachable from the spawn).
+- Den ids resolve at the same accessors as dream ids (`zone`, `getZoneSurface`, `buildZoneSurface`, `arrivalPoint`,
+  `encounterTableFor` null, `setPieceFor` 'rift_maw', `harvestStateFor` 'thinning', `interiorsFor` none, `staticsFor`
+  none). `isDreamZoneId` stays false for them: a den is not a dream.
+- The validate gate draws four runs' plans and builds their sixteen chamber floors.
+- No den entrance was added to any `ZoneDef` (that would reshuffle the zone's layout); the den opens from its screen.

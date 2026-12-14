@@ -15,6 +15,8 @@ import { RELICS } from './data/relics';
 import { DREAM_HELD_RELICS } from './data/dreamrift';
 import { dreamFloorOf, isDreamZoneId } from './dreamrift';
 import { dreamZone } from './dreamFloor';
+import { isDenZoneId } from './giantDen';
+import { denZone } from './denFloor';
 import { TYPE_CHART } from './data/typechart';
 import { ZONES } from './data/zones';
 import { ENCOUNTER_TABLES } from './data/encounters';
@@ -288,6 +290,28 @@ export {
   DREAM_WAKING_FRUIT,
 } from './data/dreamrift';
 
+// ─── the Giant Den (2026-12-14: a crew walks a den of giants to the week's legend) ───
+export type { DenPlan, DenTunnel, DenZoneId } from './giantDen';
+export {
+  DEN_GIANTS,
+  DEN_LEGENDS,
+  GIANT_DEN,
+  denKeyOf,
+  denLegend,
+  denPlan,
+  denWeek,
+  denWeekStartMs,
+  denZoneId,
+  isDenKey,
+  isDenZoneId,
+  mustParseDenZoneId,
+  parseDenZoneId,
+} from './giantDen';
+export type { DenFloorBuild } from './denFloor';
+export { DEN_CHAMBER_NAMES, DEN_FLOOR_LRU, DEN_LORE_TITLE, denFloorBuild, denSculpt, denZone, generateDenFloor } from './denFloor';
+export type { SunkenArenaGround } from './dreamFloor';
+export { sunkenArenaGround } from './dreamFloor';
+
 // ─── town arrival point (fast travel, escape rope, fallback join; M3 audit §1) ───
 export type { ArrivalPoint } from './arrival';
 export { ARRIVAL_CLEARANCE_M, ARRIVAL_RIM_INSET_M, arrivalPoint, arrivalPointFor } from './arrival';
@@ -451,6 +475,7 @@ function must<T>(map: ReadonlyMap<string, T>, kind: string, id: string): T {
 /** throws RangeError on unknown id; a Dreamrift floor id (`dream_<yyyymmdd>_<floor>`) resolves through the generator */
 export function zone(id: ZoneId): ZoneDef {
   if (isDreamZoneId(id) && !zoneById.has(id)) return dreamZone(id);
+  if (isDenZoneId(id)) return denZone(id);
   return must(zoneById, 'zone', id);
 }
 /** in ZONE_ORDER */
@@ -471,6 +496,7 @@ export function encounterTable(id: string): EncounterTable {
 /** the zone's table, or null when it has none (a Dreamrift floor: its generated table; the Deep: null) */
 export function encounterTableFor(zoneId: ZoneId): EncounterTable | null {
   if (isDreamZoneId(zoneId) && !zoneById.has(zoneId)) return dreamFloorOf(zoneId).encounterTable;
+  if (isDenZoneId(zoneId)) return null;
   const z = zone(zoneId);
   return z.encounterTable === null ? null : encounterTable(z.encounterTable);
 }
@@ -485,7 +511,7 @@ const staticsMemo = new Map<ZoneId, readonly LegendaryStatic[]>();
 export function staticsFor(zoneId: ZoneId): readonly LegendaryStatic[] {
   const hit = staticsMemo.get(zoneId);
   if (hit !== undefined) return hit;
-  if (isDreamZoneId(zoneId)) return [];   // nothing legendary stands in a dream (and no memo entry per dream day)
+  if (isDreamZoneId(zoneId) || isDenZoneId(zoneId)) return [];   // nothing legendary stands in a dream or a den (and no memo entry per run)
   const out = LEGENDARY_STATICS.filter((s) => s.zoneId === zoneId).map((s) => {
     if (s.interior === undefined) return s;
     const { building, lx, lz } = s.interior;

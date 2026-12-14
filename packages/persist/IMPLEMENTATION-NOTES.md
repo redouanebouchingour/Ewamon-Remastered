@@ -438,3 +438,11 @@ drops `eggs.variant_key`, `creature_instances.variant_key`, `dex_entries.variant
 changes. `creatureMap` reads every creature back with `variantKey: 'normal'`. `markCaught` lost its variant argument:
 `markCaught(tx, playerId, speciesId, isAlpha, now, isShiny?)`. `dex-research.test`'s replay of the 0025 backfill read the
 dropped `variants` column, so it is replaced by a test that 0033 strips the counter and keeps the others.
+
+## The Giant Den (migration 0034, 2026-12-14)
+
+- `den_runs` / `den_members` mirror the Dreamrift's run and crew tables, keyed by the legend's week (content
+  `denWeek`) instead of a day. No board yet: `bestOf` per player per week is what the den screen shows.
+- `den_rewards`: once per player per UTC day per depth, `ON CONFLICT DO NOTHING` as for the Dreamrift.
+- `den_legend_catches`: the week's legend is caught at most once per player per week. The room claims the row in the
+  catch's own transaction before it inserts the creature; a claim that is not first turns the catch into a miss.

@@ -239,6 +239,13 @@
       "when": 1796986029439,
       "tag": "0033_retire_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797239747062,
+      "tag": "0034_giant_den",
+      "breakpoints": true
     }
   ]
 }

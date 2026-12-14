@@ -30,6 +30,8 @@ import { LEGENDARY_STATICS } from './data/statics';
 import { RAID_HOTSPOTS } from './data/liveops';
 import { isDreamZoneId } from './dreamrift';
 import { dreamFloorBuild, dreamSculpt } from './dreamFloor';
+import { isDenZoneId } from './giantDen';
+import { denFloorBuild, denSculpt } from './denFloor';
 
 export interface Heightfield {
   readonly zoneId: ZoneId;
@@ -281,7 +283,7 @@ export function buildHeightfield(zone: ZoneDef): Heightfield {
  * generator passes each attempt's sculpt explicitly.
  */
 export function buildZoneSurface(zone: ZoneDef, opts: ZoneLayoutOptions = {}): ZoneSurface {
-  const sculpt = opts.sculpt ?? (isDreamZoneId(zone.id) ? dreamSculpt(zone.id) : SCULPTS[zone.id]);
+  const sculpt = opts.sculpt ?? (isDreamZoneId(zone.id) ? dreamSculpt(zone.id) : isDenZoneId(zone.id) ? denSculpt(zone.id) : SCULPTS[zone.id]);
   const setPiece = opts.setPiece ?? setPieceFor(zone.id);
   const { field: base, sculpted } = buildTerrainField(zone, sculpt);
   const plan = planZone(zone, base, sculpted, sculpt === undefined ? { setPiece } : { sculpt, setPiece });
@@ -493,6 +495,7 @@ export function getZoneSurface(zoneId: ZoneId): ZoneSurface {
   const hit = cache.get(zoneId);
   if (hit !== undefined) return hit;
   if (isDreamZoneId(zoneId)) return dreamFloorBuild(zoneId).surface;
+  if (isDenZoneId(zoneId)) return denFloorBuild(zoneId).surface;
   const zone = ZONE_BY_ID.get(zoneId);
   if (zone === undefined) throw new RangeError(`unknown zone '${zoneId}'`);
   const s = buildZoneSurface(zone);

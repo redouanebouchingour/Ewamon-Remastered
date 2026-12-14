@@ -19,6 +19,7 @@ import {
 import type { PlacedInterior, WorldGate, WorldLeader, WorldSwitch } from './interiors';
 import type { NpcDef, TrainerDef, WarpDef, ZoneId } from './types';
 import { isDreamZoneId, mustParseDreamZoneId } from './dreamrift';
+import { isDenZoneId } from './giantDen';
 import { ZONE_ORDER } from './types';
 
 interface ZoneInteriors {
@@ -40,6 +41,7 @@ const AUTHORED: ReadonlySet<string> = new Set(ZONE_ORDER);
 function of(zoneId: ZoneId): ZoneInteriors {
   const hit = memo.get(zoneId);
   if (hit !== undefined) return hit;
+  if (isDenZoneId(zoneId)) return NONE;   // a Giant Den chamber has no halls
   if (!AUTHORED.has(zoneId) && isDreamZoneId(zoneId)) {
     mustParseDreamZoneId(zoneId);   // a malformed dream id still throws as an unknown zone
     return NONE;

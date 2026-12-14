@@ -6,6 +6,7 @@ import { LEAGUE_STORY_GATES } from './data/league';
 import { STORY } from './data/story';
 import { ZONES } from './data/zones';
 import { mustParseDreamZoneId, isDreamZoneId } from './dreamrift';
+import { isDenZoneId } from './giantDen';
 
 const ZONE_BY_ID: ReadonlyMap<ZoneId, ZoneDef> = new Map(ZONES.map((z) => [z.id, z]));
 
@@ -42,6 +43,7 @@ export function nextStoryBeat(zoneId: ZoneId, flags: ReadonlySet<string>): Story
  */
 export function harvestStateFor(zoneId: ZoneId, flags: ReadonlySet<string>): HarvestState {
   const zone = ZONE_BY_ID.get(zoneId);
+  if (zone === undefined && isDenZoneId(zoneId)) return 'thinning';   // a Giant Den chamber, like a dream's Deep
   if (zone === undefined && isDreamZoneId(zoneId)) {
     // a Dreamrift floor is always the dream's half-remembered look (no beat names one)
     mustParseDreamZoneId(zoneId);

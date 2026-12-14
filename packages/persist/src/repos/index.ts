@@ -41,6 +41,8 @@ import type { WorldNewsRepo } from './worldNews';
 import { journalRepo } from './journal';
 import { dreamriftRepo } from './dreamrift';
 import type { DreamriftRepo } from './dreamrift';
+import { giantDenRepo } from './giantDen';
+import type { GiantDenRepo } from './giantDen';
 import type { JournalRepo } from './journal';
 import type { CampRepo } from './camps';
 import type { DailyRepo } from './daily';
@@ -111,6 +113,7 @@ export interface Repos {
   readonly banners: BannerRepo;
   /** the Dreamrift (migration 0030): finished runs, their crews, the day's board, the rewards paid per depth */
   readonly dreamrift: DreamriftRepo;
+  readonly giantDen: GiantDenRepo;
 }
 
 /**
@@ -151,6 +154,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     journal: journalRepo,
     banners: bannerRepo,
     dreamrift: dreamriftRepo,
+    giantDen: giantDenRepo,
   };
 }
 
@@ -192,3 +196,4 @@ export { JOURNAL_READ_MAX } from './journal';
 export type { JournalAudit, JournalBattle, JournalCreatureEvent, JournalEntry, JournalMemory } from './journal';
 export type { BannerCounts, SavedBanner } from './banners';
 export type { DreamriftBest, DreamriftBoardEntry, NewDreamriftRun } from './dreamrift';
+export type { DenBest, NewDenRun } from './giantDen';

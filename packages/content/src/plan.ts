@@ -24,6 +24,7 @@ import { LEAGUE } from './data/league';
 import { SCULPTS } from './data/sculpts';
 import type { SculptBridge, SculptCrag, SculptResult, SculptStructure, ZoneSculpt } from './sculpt';
 import { dreamFloorOf, isDreamZoneId } from './dreamrift';
+import { isDenZoneId } from './giantDen';
 
 // ─── types ───────────────────────────────────────────────────────────────────
 
@@ -166,6 +167,7 @@ export const SET_PIECE_BY_ZONE: Readonly<Record<ZoneId, SetPieceId>> = {
  */
 export function setPieceFor(zoneId: ZoneId): SetPieceId {
   if (Object.hasOwn(SET_PIECE_BY_ZONE, zoneId)) return SET_PIECE_BY_ZONE[zoneId];
+  if (isDenZoneId(zoneId)) return 'rift_maw';
   if (!isDreamZoneId(zoneId)) throw new RangeError(`unknown zone '${zoneId}'`);
   const source = dreamFloorOf(zoneId).source;
   return source === null ? 'rift_maw' : SET_PIECE_BY_ZONE[source];
