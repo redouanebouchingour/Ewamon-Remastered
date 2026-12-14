@@ -7,6 +7,7 @@
  * spine's `.finite()` calls are satisfied by the default. Objects STRIP unknown keys (zod default).
  */
 import { DreamMsg } from '../dreamrift';
+import { DenMsg } from '../giantDen';
 import { z } from 'zod';
 import { ZONE_IDS } from '../types';
 
@@ -203,7 +204,8 @@ export const CLIENT_MESSAGES = {
   fieldPower: FieldPowerMsg,
   camp: CampMsg,
   dream: DreamMsg,
-} as const; // exactly 27 keys
+  den: DenMsg,
+} as const; // exactly 28 keys
 
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 export type ClientPayload<T extends ClientMessageType> = z.infer<(typeof CLIENT_MESSAGES)[T]>;
@@ -213,7 +215,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 27;
+export const CLIENT_MESSAGE_COUNT = 28;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -252,6 +254,7 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   /** camp bases: a claim or a raid on the camp here, one per 2 s */
   camp: { max: 1, windowMs: 2_000 },
   dream: { max: 4, windowMs: 1_000 },
+  den: { max: 4, windowMs: 1_000 },
 };
 
 export function isClientMessageType(type: unknown): type is ClientMessageType {

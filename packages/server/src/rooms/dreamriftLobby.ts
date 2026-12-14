@@ -83,7 +83,7 @@ export class DreamriftLobby {
   /** The dream room holding this player in a live phase (presence `dream`), or null. */
   async liveRoom(playerId: string): Promise<{ readonly roomId: string; readonly code: string; readonly phase: string; readonly zoneId: string } | null> {
     const p = await this.deps.presenceMirror.lookup(playerId);
-    if (p === null || p.dream !== true) return null;
+    if (p === null || p.dream !== true || p.den === true) return null;
     const live = await this.liveListing(p.roomId);
     if (live === null || !live.meta.members.includes(playerId)) return null;
     return { roomId: live.roomId, code: live.meta.code, phase: live.meta.phase, zoneId: live.meta.zoneId ?? '' };

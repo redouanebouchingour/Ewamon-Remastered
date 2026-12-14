@@ -29,8 +29,10 @@ import { ARENA_TICK_MS } from './rooms/arenaQueue';
 import { bindArenaRoom, refuseDirectArenaMatchmaking } from './rooms/ArenaRoom';
 import { bindDreamriftRoom, refuseDirectDreamMatchmaking } from './rooms/DreamriftRoom';
 import { DreamriftLobby } from './rooms/dreamriftLobby';
+import { bindDenRoom, refuseDirectDenMatchmaking } from './rooms/DenRoom';
+import { DenLobby } from './rooms/denLobby';
 import { parseDreamDev } from './game/dreamrift';
-import { DREAMRIFT_ROOM } from '@ewa/protocol';
+import { DEN_ROOM, DREAMRIFT_ROOM } from '@ewa/protocol';
 import { PresenceMirror } from './rooms/presenceMirror';
 import { PresenceStore } from './rooms/presenceStore';
 import { ARENA_ROOM, ZONE_ROOM, pickZoneRoom } from './rooms/matchmaking';
@@ -143,6 +145,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
     matchQueue,
     arena,
     dreamrift: new DreamriftLobby(presence, { clock: deps.clock, log: log.child({ component: 'dreamrift' }), presenceMirror, ticket }),
+    den: new DenLobby(presence, { clock: deps.clock, log: log.child({ component: 'giantDen' }), presenceMirror, ticket }),
     realWeather: new RealWeather({ fetch: deps.fetch ?? ((url, init) => fetch(url, init)), clock: deps.clock }),
     live: new LiveBoard(presence, deps.clock),
     verifyAccess: (token) => {
@@ -188,6 +191,12 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
     const dreamRoom = bindDreamriftRoom(runtime);
     matchMaker.defineRoomType(DREAMRIFT_ROOM, dreamRoom);
     refuseDirectDreamMatchmaking(dreamRoom, runtime.ticket);
+  }
+  // the Giant Den: one `giantDen` room per crew (created by the lobby with the ticket; seats reserved server-side only)
+  if (env.GIANT_DEN === 'on') {
+    const denRoom = bindDenRoom(runtime);
+    matchMaker.defineRoomType(DEN_ROOM, denRoom);
+    refuseDirectDenMatchmaking(denRoom, runtime.ticket);
   }
   // 4.
   await colyseus.listen(env.PORT_WS);

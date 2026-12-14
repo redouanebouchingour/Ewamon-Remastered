@@ -1867,3 +1867,29 @@ the old Monday pool. `shiny.test`'s pinned hash changed only because its line fo
 fixture pins one). `LiveOpsMods` is `{ alphaBonus, swarmSpecies, swarmWeightBoost, featuredSpecies? }`; the live-ops
 summary has no `weekdayVariant`. Creatures, eggs and nemeses are always plain; every `markCaught` caller lost the variant
 argument; the market and dex routes lost the variant filter and map.
+
+## The Giant Den (2026-12-14)
+
+Spec §30.4.12. Deviations from the plan and why:
+
+- **No crew-lobby extraction.** The plan said to pull a shared `crewLobby.ts` out of the Dreamrift lobby. `denLobby.ts`
+  is a copy instead, with its own presence key (`ewa:den:code:`), so the Dreamrift's tested code did not move. The
+  presence entry gets `den: true` beside `dream: true` (out of the world like a dream); `DreamriftLobby.liveRoom` skips
+  `den` entries.
+- **No walked maze.** Forks are a vote in the `denState` overlay and each chamber is its own generated floor (the
+  Dreamrift Deep's sunken arena); the crew walks to the giant at `DREAM_BOSS_POINT` and joins its raid with E. The plan's
+  one cave with tunnels and sealed gates would have needed a new floor generator for no change in play.
+- **A sure catch, no Den Orb item.** Every member throws once with `aether_orb` (catch rate 999), as in a Max Lair,
+  through `RaidRunner.joinWith(..., { catchOrb })` + `virtualOrbs` (the bag is never read or written).
+  `GIANT_DEN.orbsPerCatch` / `orbMultiplier` are unused for now. `catchAll` lets every fighter throw: in a crew the giant
+  usually falls during the first fighter's turn, so "damage > 0" would leave the others out.
+- **The legend once a week** is claimed by `beforeCatch` in the catch's own transaction (`claimLegend` returns false on
+  a second claim and the hook throws, which rolls the catch back). A member who already holds it fights without a catch.
+- **The catch window** closes 4 s after the last member who may catch has thrown (`DEN_CATCH_GRACE_MS`), not after the
+  full minute.
+- **A raid nobody fought** (the lobby timed out empty) opens again with the giant as it stood; a fought raid that ends
+  with the giant standing ends the run as `lost`.
+- **Test create options** (`DenTestOptions`, NODE_ENV=test only): `giantSpecies`, `giantLevel` (the legend too),
+  `legendSpecies`, `hpMultiplier`, `voteMs`, `maxRunMs`, `lingerMs`.
+- `raidMirror.ts` (`mirrorRaidView`) is the one copy of the `RaidState` mirror for the world, the Dreamrift Deep (which
+  now mirrors seats too) and the den.

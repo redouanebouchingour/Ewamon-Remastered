@@ -38,6 +38,7 @@ import {
   DailyRes,
 } from './arena';
 import { DreamriftBoardQuery, DreamriftBoardRes, DreamriftInfoRes, DreamriftJoinReq, DreamriftSeatRes } from './dreamrift';
+import { DenInfoRes, DenJoinReq, DenSeatRes } from './giantDen';
 
 // ---- primitives ----------------------------------------------------------------------------------------
 
@@ -1580,6 +1581,11 @@ export const ROUTES = {
   dreamriftJoin: route({ method: 'POST', path: '/dreamrift/join', auth: 'bearer', request: DreamriftJoinReq, response: DreamriftSeatRes }),
   dreamriftRejoin: route({ method: 'POST', path: '/dreamrift/rejoin', auth: 'bearer', request: Nothing, response: DreamriftSeatRes }),
   dreamriftBoard: route({ method: 'GET', path: '/dreamrift/board', auth: 'bearer', query: DreamriftBoardQuery, response: DreamriftBoardRes }),
+  // the Giant Den (giantDen.ts): the week's screen, open / join a crew (a den room seat), the reload rejoin
+  den: route({ method: 'GET', path: '/den', auth: 'bearer', response: DenInfoRes }),
+  denOpen: route({ method: 'POST', path: '/den/open', auth: 'bearer', request: Nothing, response: DenSeatRes }),
+  denJoin: route({ method: 'POST', path: '/den/join', auth: 'bearer', request: DenJoinReq, response: DenSeatRes }),
+  denRejoin: route({ method: 'POST', path: '/den/rejoin', auth: 'bearer', request: Nothing, response: DenSeatRes }),
   // the daily challenge (arena.ts): today's puzzle and best, and the start (an arena seat)
   daily: route({ method: 'GET', path: '/daily', auth: 'bearer', response: DailyRes }),
   // ranked seasons: the season now and the latest closed ones, one closed season's standings, a trainer's titles

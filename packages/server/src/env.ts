@@ -94,6 +94,8 @@ export const EnvSchema = z.object({
    * room is made.
    */
   DREAMRIFT: z.enum(['on', 'off']).default('on'),
+  /** the Giant Den (rooms/DenRoom.ts, rest/routes/den.ts) */
+  GIANT_DEN: z.enum(['on', 'off']).default('on'),
   /**
    * Dev only (ignored when NODE_ENV=production; unset by default): every dream room is shrunk for live QA. `short`
    * (one level-5 echo a stratum, a level-20 boss at ×2 hp, a 1 s descent) and / or `key=value` pairs, comma-separated,

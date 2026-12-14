@@ -37,7 +37,7 @@ import {
 import type { BadgeId, EncounterTable, Ecosystem, Heightfield, LinkDir, PlanEllipse, RaidHotspot, RectSolid, TrainerDef, ZoneDef, ZoneId } from '@ewa/content';
 import { createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, Rng, WeatherKind } from '@ewa/core';
-import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidSeat, RaidState, SpawnState, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
+import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
 import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
@@ -73,6 +73,7 @@ import {
 import type { SpawnRecord } from './spawnDirector';
 import { beatFor, completeBeatInTx, flagSet, isStoryTrainer, storyTrainerBeat } from './storyBeats';
 import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
+import { mirrorRaidView } from './raidMirror';
 import { TradeCoordinator } from './tradeSession';
 import { EggWalker } from './eggWalk';
 import { EGGS_TOPIC } from '../rest/routes/daycare';
@@ -2650,33 +2651,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const raid = this.raid;
     const rs = this.state.raid;
     if (raid === null || rs === null) return;
-    const v = raid.session.toState(now);
-    if (rs.id !== v.id) rs.id = v.id;
-    if (rs.bossSpecies !== v.bossSpecies) rs.bossSpecies = v.bossSpecies;
-    if (rs.bossLevel !== v.bossLevel) rs.bossLevel = v.bossLevel;
-    if (Math.abs(rs.hpPct - v.hpPct) > 1e-7) rs.hpPct = v.hpPct;
-    if (rs.phase !== v.phase) rs.phase = v.phase;
-    // whole seconds: the countdown patches once a second, not every tick
-    const ends = Math.ceil(v.roundEndsInMs / 1000) * 1000;
-    if (rs.roundEndsInMs !== Math.min(0xffff, ends)) rs.roundEndsInMs = Math.min(0xffff, ends);
-    if (rs.x !== v.x) rs.x = v.x;
-    if (rs.z !== v.z) rs.z = v.z;
-    for (const [pid, dmg] of Object.entries(v.damageBoard)) if (rs.damageBoard.get(pid) !== dmg) rs.damageBoard.set(pid, dmg);
-    for (const pid of [...rs.damageBoard.keys()]) if (!(pid in v.damageBoard)) rs.damageBoard.delete(pid);
-    // giant raids: each fighter's seat (the name from the player's row while they are in the room)
-    for (const [pid, seat] of Object.entries(v.seats)) {
-      let row = rs.seats.get(pid);
-      if (row === undefined) { row = new RaidSeat(); rs.seats.set(pid, row); }
-      const name = this.state.players.get(pid)?.name ?? row.name;
-      if (row.name !== name) row.name = name;
-      if (row.species !== seat.species) row.species = seat.species;
-      if (row.form !== seat.form) row.form = seat.form;
-      if (row.shiny !== seat.shiny) row.shiny = seat.shiny;
-      if (Math.abs(row.hpPct - seat.hpPct) > 1e-4) row.hpPct = seat.hpPct;
-      if (row.giant !== seat.giant) row.giant = seat.giant;
-      if (row.fainted !== seat.fainted) row.fainted = seat.fainted;
-    }
-    for (const pid of [...rs.seats.keys()]) if (!(pid in v.seats)) rs.seats.delete(pid);
+    mirrorRaidView(rs, raid.session.toState(now), (pid) => this.state.players.get(pid)?.name);
   }
 
   /** Dev only: the hotspot `RAID_OPEN_NOW` names (never in production), else null. */

@@ -22,6 +22,8 @@ export interface PresenceEntry {
   crossing?: true;
   /** the Dreamrift: the player is in a `dreamrift` room (roomId) — outside the world; zoneId is where they stood */
   readonly dream?: true;
+  /** the Giant Den: with `dream`, the player is in a `giantDen` room (outside the world like a dream) */
+  readonly den?: true;
 }
 
 /** The presence flags that make a player busy outside a battle or a trade (arena lobby `availability`). */

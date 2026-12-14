@@ -9,6 +9,7 @@ import type { Logger } from './log';
 import type { Mailer } from './mail/mailer';
 import type { MetricsRegistry } from './metrics';
 import type { ArenaLobby } from './rooms/arenaLobby';
+import type { DenLobby } from './rooms/denLobby';
 import type { DreamriftLobby } from './rooms/dreamriftLobby';
 import type { MatchQueue } from './rooms/matchQueue';
 import type { PresenceMirror } from './rooms/presenceMirror';
@@ -71,6 +72,8 @@ export interface Runtime {
   readonly arena: ArenaLobby;
   /** the Dreamrift: crews, codes, the reload rejoin, who a live dream holds (rooms/dreamriftLobby.ts) */
   readonly dreamrift: DreamriftLobby;
+  /** the Giant Den: crews, codes, the reload rejoin, who a live den holds (rooms/denLobby.ts) */
+  readonly den: DenLobby;
   /** weather from real life: the cached Open-Meteo lookups (game/realWeather.ts) */
   readonly realWeather: RealWeather;
   /** spectator mode: the live arena matches in the shared presence store (game/liveBoard.ts) */

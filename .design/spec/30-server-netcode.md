@@ -740,6 +740,40 @@ behind `ach_deep_sleeper` skip runs a player left. Rumours: a world `event` fact
 the one who's asleep dreamt of A, B and C. They say a <boss> waits at the bottom."). Journal: fact kind `dreamrift` from
 the day's `dreamrift.end` audits.
 
+### 30.4.12 The Giant Den: a crew down a den of giants <!-- added 2026-12-14: the Giant Den -->
+
+Rules in `00-spine.md` §3.21. The room is `giantDen` (`rooms/DenRoom.ts`), one per crew; the run is the pure `DenRun`
+(`rooms/denRun.ts`, no Colyseus, no I/O); the lobby is `rooms/denLobby.ts`, the routes `rest/routes/den.ts`; env
+`GIANT_DEN=on|off` (default on; off answers 404 and registers no room).
+
+- **Seats** as the Dreamrift's (§30.4.11): the lobby creates the room with the server ticket and reserves every seat
+  server-side; Colyseus' own matchmaking routes are refused without the ticket. Codes are 5 letters, kept in presence
+  under `ewa:den:code:<code>` (120 s, refreshed while gathering). Presence `{ roomId, zoneId: the world zone, dream:
+  true, den: true }`: out of the world like a dream; the Dreamrift's lookups skip `den`. A dropped socket keeps the seat
+  60 s; a reload rejoins through `POST /den/rejoin`; `POST /zone/enter` answers 409 `inDen` while the run lives.
+- **State**: the protocol `ZoneState` on the chamber's floor (players, `raid`), so the client's zone code reads it;
+  the run goes to each member as `denState` (its own `legendCaught` and `result`).
+- **Gathering**: `den { pick }` (1..3 party ids, checked against the party read then), `ready`, `begin` (leader only,
+  every present member ready; members not in the room are dropped). `begin` reads every member's party and whether they
+  hold this week's legend in one transaction and makes the level-55 copies.
+- **Forks**: `den { vote, tunnel }`; closed by the last vote or the 30 s tick; the crew is moved to the chamber floor's
+  spawn when the floor changes (movement rejects get a 3 s grace).
+- **Chambers**: a `RaidSession` on the floor's boss point with `{ catchWindow, lateJoin, seatScaledHp, catchAll }`:
+  `catchAll` lets every participant throw, not only those whose turn dealt damage (the giant often falls before the
+  last fighter acts). `RaidRunner.joinWith(id, copies, now, { catchOrb: 'aether_orb' })` gives each member one catch
+  with the den's orb; `virtualOrbs` never touches the bag; `beforeCatch` claims the legend
+  (`giantDen.claimLegend`) inside the catch's own transaction and refuses a second claim; `onCaught` hands the creature
+  to the run (the swap offer). A member who already holds the legend fights it without a catch. The window closes 4 s
+  after the last member who may catch has thrown, else after 60 s. A raid nobody fought opens again with the giant as
+  it stood; a raid fought and lost ends the run. Each round's copies flow back into the run (hp, pp, status).
+- **End**: one transaction (3 tries with backoff): `den_runs` + `den_members`, each staying member's depths not yet paid
+  today (`den_rewards`, the Dreamrift's money / items / trainer exp table), audit `den.end`; then the final `denState`
+  carries each member's `result`. The room lingers 60 s.
+- Tables (migration 0034_giant_den): `den_runs`, `den_members`, `den_rewards (player, day, depth)`,
+  `den_legend_catches (player, week)` PK.
+- Tests: `den-run.test.ts` (the pure run), `den.test.ts` (a crew of two clears a shrunk den live: votes, four catches
+  with the den orb, a swap, the legend, rewards once, REST refusals and `inDen`).
+
 ### 30.4.7 Raids
 
 ```ts

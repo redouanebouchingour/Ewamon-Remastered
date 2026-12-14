@@ -140,8 +140,10 @@ export class RaidSession {
      * `lateJoin: true` = a player may still join while the fight runs (phases 1 and 2), ready at once.
      * `seatScaledHp: true` (route raids) = the boss's max hp is set when the fight starts by the fighters present
      * (`GIANT_SEAT_HP`).
+     * `catchAll: true` (the Giant Den) = every participant may catch in the window, whether or not their turn dealt damage
+     * (the giant often falls before the last fighter's turn).
      */
-    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean; readonly seatScaledHp?: boolean } = {},
+    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean; readonly seatScaledHp?: boolean; readonly catchAll?: boolean } = {},
   ) {
     this.id = id;
     this.openedAt = now;
@@ -367,7 +369,7 @@ export class RaidSession {
   /** Participants eligible for the catch window: damage > 0. */
   catchAttempt(playerId: string, orb: string): 'ok' | 'noWindow' | 'already' | 'notParticipant' | 'unknownOrb' {
     const p = this.participants.get(playerId);
-    if (p === undefined || p.damage <= 0) return 'notParticipant';
+    if (p === undefined || (p.damage <= 0 && this.opts.catchAll !== true)) return 'notParticipant';
     if (this.phase !== 3) return 'noWindow';
     if (p.caughtAttempted) return 'already';
     try {
@@ -396,7 +398,7 @@ export class RaidSession {
   catchStateFor(playerId: string, allowed = true): BattleState | null {
     const p = this.participants.get(playerId);
     if (p === undefined) return null;
-    return this.catchState(p, allowed && p.damage > 0 && !p.caughtAttempted);
+    return this.catchState(p, allowed && (p.damage > 0 || this.opts.catchAll === true) && !p.caughtAttempted);
   }
 
   private catchState(p: RaidParticipant, canCatch: boolean): BattleState {
@@ -588,6 +590,8 @@ export interface RaidHost {
   setFighting(playerId: string, raidId: string | null): void;
   /** refresh the room's per-player inventory cache */
   onInventory(playerId: string, inventory: Readonly<Record<string, number>>): void;
+  /** the Giant Den: a catch inserted this creature (after its transaction committed) */
+  onCaught?(playerId: string, creature: CreatureInstance): void;
 }
 
 
@@ -606,6 +610,12 @@ export interface RaidDeps {
   readonly noRewards?: boolean;
   /** The Dreamrift's Deep: the players the lobby waits for before an early start (see `RaidSession.tick`) */
   readonly awaiting?: () => readonly string[];
+  /**
+   * The Giant Den: the catch orb is the den's own (`joinWith` `catchOrb`), never taken from the bag; `beforeCatch` runs
+   * in a successful catch's transaction before the creature is inserted and may throw to refuse it (the week's legend).
+   */
+  readonly virtualOrbs?: boolean;
+  readonly beforeCatch?: (tx: Parameters<Parameters<Db['transaction']>[0]>[0], playerId: string, creature: Omit<CreatureInstance, 'id'>) => Promise<void>;
 }
 
 type RaidErr = { readonly code: 'notFound' | 'notAllowed' | 'busy' | 'internal'; readonly detail: string | null };
@@ -665,12 +675,14 @@ export class RaidRunner {
    * The Dreamrift: a join with a ready-made party (the member's run copies) and no bag (items are refused `noItem`);
    * nothing is read from the database and no badge gate applies.
    */
-  joinWith(playerId: string, party: readonly CreatureInstance[], now: number): RaidErr | null {
+  joinWith(playerId: string, party: readonly CreatureInstance[], now: number, opts: { readonly catchOrb?: string } = {}): RaidErr | null {
     const r = this.session.join(playerId, party, Number.MAX_SAFE_INTEGER, now);
     if (r !== 'ok') return { code: r === 'already' ? 'busy' : 'notAllowed', detail: r };
-    this.inventory.set(playerId, {});
+    // the Giant Den: one catch with the den's orb (the Dreamrift: nothing to catch)
+    this.inventory.set(playerId, opts.catchOrb !== undefined ? { [opts.catchOrb]: 1 } : {});
     this.challenge.delete(playerId);
-    this.catchSpent.add(playerId);
+    if (opts.catchOrb !== undefined) this.catchSpent.delete(playerId);
+    else this.catchSpent.add(playerId);
     // a late joiner (the fight already runs): fighting at once, with its private battle to seed the view from
     const s = this.session;
     if (s.phase === 1 || s.phase === 2) {
@@ -890,12 +902,13 @@ export class RaidRunner {
         await repos.players.lock(tx, playerId);
         // challenge modes: the attempt spends the zone's first encounter of the run
         if (this.challenge.has(playerId)) await repos.progress.setFlags(tx, playerId, [challengeMetFlag(zone.id)], now);
-        const left = await repos.inventory.add(tx, playerId, orb, -1);
+        const left = this.deps.virtualOrbs === true ? 0 : await repos.inventory.add(tx, playerId, orb, -1);
         const added: CreatureInstance[] = [];
         const placement: Record<string, 'party' | 'box'> = {};
         let newDex = false;
         let quest: QuestProgressEntry[] = [];
         if (roll.caught) {
+          if (this.deps.beforeCatch !== undefined) await this.deps.beforeCatch(tx, playerId, roll.creature);
           const records = await repos.creatures.byOwner(tx, playerId);
           const used = new Set(records.filter((c) => c.slotKind === 'party').map((c) => c.slotIndex));
           let idx = -1;
@@ -915,13 +928,13 @@ export class RaidRunner {
           quest = await advanceQuests(tx, repos, playerId, [{ kind: 'catch', species: roll.creature.speciesId, isAlpha: roll.creature.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, playerId) }], nowMs);
         }
         await repos.audit.write(tx, { actorId: playerId, action: 'raid.catch', subject: s.id, detail: { orb, caught: roll.caught } }, now);
-        return { inventory: { [orb]: left }, added, placement, newDex, quest };
+        return { inventory: this.deps.virtualOrbs === true ? {} : { [orb]: left }, added, placement, newDex, quest };
       });
     } catch (e) {
       this.deps.log.info({ err: e, raidId: s.id }, 'raid catch transaction failed');
       return { code: 'notAllowed', detail: 'noOrb' };
     }
-    const inv2 = { ...(this.inventory.get(playerId) ?? {}), ...outcome.inventory };
+    const inv2 = this.deps.virtualOrbs === true ? { ...(this.inventory.get(playerId) ?? {}), [orb]: 0 } : { ...(this.inventory.get(playerId) ?? {}), ...outcome.inventory };
     this.inventory.set(playerId, inv2);
     this.deps.host.onInventory(playerId, inv2);
     this.deps.host.send(playerId, { type: 'raidEvents', raidId: s.id, round: Math.max(1, s.round), events: roll.events, stateDigest: roll.stateDigest });
@@ -938,6 +951,8 @@ export class RaidRunner {
         flags: null,
         questProgress: outcome.quest.length > 0 ? outcome.quest : null,
       });
+      const caught = outcome.added[0];
+      if (caught !== undefined) this.deps.host.onCaught?.(playerId, caught);
     }
     return null;
   }

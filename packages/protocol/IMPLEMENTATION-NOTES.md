@@ -363,3 +363,10 @@ Removed: `SpawnState.variantKey` (the later fields move up one index; client and
 response's `variants`, the market query's `variant`. `encodeLeadFlags` leaves bits 2..4 at 0 and `decodeLeadFlags`
 returns `{ isShiny, isAlpha, form }`. `CreatureInstanceSchema.variantKey` is `z.literal('normal')`: core keeps the field
 (its fuzz digests hash it), the wire only ever carries the plain value.
+
+## The Giant Den (2026-12-14)
+
+`giantDen.ts`: client message `den` (pick / ready / begin / vote / swap), server message `denState` (a full snapshot per
+member), routes `den`, `denOpen`, `denJoin`, `denRejoin`; `IN_DEN` is the `/zone/enter` 409 code. Codes reuse the
+Dreamrift's `DreamCodeSchema` (5 letters). Copies carry `shiny` where the Dreamrift's carry a relic. Client messages: 28,
+server messages: 33, routes: 141.

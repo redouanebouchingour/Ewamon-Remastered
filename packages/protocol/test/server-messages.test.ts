@@ -107,11 +107,30 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
     caches: [{ id: 'dream_20261210_1.cache0', takenBy: null }],
     stairOpen: false, descendAt: null, relicOffer: [], result: null,
   },
+  denState: {
+    type: 'denState', runId: U3, code: 'KQZRT', week: 2914, phase: 'chamber', chamber: 1, zoneId: 'den_0a1b2c3d_1',
+    startedAt: 1_765_370_000_000, now: 1_765_370_300_000, closesAt: 1_765_372_700_000,
+    forks: [
+      { tunnels: [{ type: 'Fire', level: 58, species: 'pyrothal' }, { type: 'Water', level: 58, species: null }], chosen: 0 },
+      { tunnels: [{ type: 'Grass', level: 60, species: 'thornback' }, { type: 'Ice', level: 60, species: null }], chosen: 0 },
+      { tunnels: [{ type: 'Dark', level: 62, species: null }, { type: 'Steel', level: 62, species: null }], chosen: null },
+    ],
+    legend: { species: 'zenryu', type: 'Dragon', level: 65 },
+    voteEndsAt: null,
+    giant: { species: 'thornback', level: 60 },
+    crew: [{
+      playerId: U3, name: 'ash_k', body: 'casual_male', leader: true, ready: true, present: true, out: false, inBattle: true,
+      picks: [{ id: 'den:c1', speciesId: 'bramblecub', nickname: null, level: 55, hp: 88, maxHp: 150, status: null, shiny: false }],
+      vote: null, caught: [{ speciesId: 'pyrothal', level: 58, shiny: false, chamber: 0 }], swapOffer: null,
+    }],
+    legendCaught: false,
+    result: null,
+  },
 };
 
 describe('§4.4 ServerMessage', () => {
   it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(32); // + raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(33); // + denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

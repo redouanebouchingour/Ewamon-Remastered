@@ -70,6 +70,7 @@ import { INTERACT_RANGE_M } from './interactables';
 import { refillBudget, validateInput } from './movement';
 import type { RejectReason } from './movement';
 import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
+import { mirrorRaidView } from './raidMirror';
 import { rollWild } from './spawnDirector';
 import { RoomLoop } from './timestep';
 
@@ -1005,18 +1006,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
     const raid = this.raid;
     const rs = this.state.raid;
     if (raid === null || rs === null) return;
-    const v = raid.session.toState(now);
-    if (rs.id !== v.id) rs.id = v.id;
-    if (rs.bossSpecies !== v.bossSpecies) rs.bossSpecies = v.bossSpecies;
-    if (rs.bossLevel !== v.bossLevel) rs.bossLevel = v.bossLevel;
-    if (Math.abs(rs.hpPct - v.hpPct) > 1e-7) rs.hpPct = v.hpPct;
-    if (rs.phase !== v.phase) rs.phase = v.phase;
-    const ends = Math.min(0xffff, Math.ceil(v.roundEndsInMs / 1000) * 1000);
-    if (rs.roundEndsInMs !== ends) rs.roundEndsInMs = ends;
-    if (rs.x !== v.x) rs.x = v.x;
-    if (rs.z !== v.z) rs.z = v.z;
-    for (const [pid, dmg] of Object.entries(v.damageBoard)) if (rs.damageBoard.get(pid) !== dmg) rs.damageBoard.set(pid, dmg);
-    for (const pid of [...rs.damageBoard.keys()]) if (!(pid in v.damageBoard)) rs.damageBoard.delete(pid);
+    mirrorRaidView(rs, raid.session.toState(now), (pid) => this.state.players.get(pid)?.name);
   }
 
   private async onRaidMessage(client: DreamClient, type: ClientMessageType, data: unknown): Promise<void> {

@@ -29,6 +29,8 @@ import { ArenaInviteMsg, ArenaInviteResultMsg, ArenaStateMsg, ArenaStatusMsg } f
 import type { ArenaServerMessage } from '../arena';
 import { DreamStateMsg } from '../dreamrift';
 import type { DreamServerMessage } from '../dreamrift';
+import { DenStateMsg } from '../giantDen';
+import type { DenServerMessage } from '../giantDen';
 import { RivalMsg } from '../rival';
 import { BattleWatchMsg } from '../watch';
 import type { BattleWatchServerMessage } from '../watch';
@@ -306,6 +308,8 @@ export type ServerMessage =
   | ArenaServerMessage
   /** the Dreamrift (../dreamrift.ts): the run's full snapshot, to every member on every change */
   | DreamServerMessage
+  /** the Giant Den (../giantDen.ts): the run's full snapshot, to every member on every change */
+  | DenServerMessage
   | { readonly type: 'error'; readonly code: ServerErrorCode; readonly detail: string | null };
 
 /** Followers: one ghost trainer a Psychic lead senses (`fieldPower` power 'sense'). */
@@ -355,6 +359,7 @@ export const SERVER_MESSAGE_TYPES = [
   'arenaState',
   'battleWatch',
   'dreamState',
+  'denState',
 ] as const satisfies readonly ServerMessageType[];
 
 // ---- zod (client-side validation) -------------------------------------------------------------------------
@@ -625,6 +630,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   ArenaStateMsg,
   BattleWatchMsg,
   DreamStateMsg,
+  DenStateMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -661,6 +667,7 @@ export const SERVER_MESSAGES = {
   arenaState: ArenaStateMsg,
   battleWatch: BattleWatchMsg,
   dreamState: DreamStateMsg,
+  denState: DenStateMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
 export type ServerMessageParse =

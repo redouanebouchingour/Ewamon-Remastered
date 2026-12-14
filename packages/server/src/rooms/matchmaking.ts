@@ -9,6 +9,7 @@
 import { matchMaker } from '@colyseus/core';
 import type { ZoneId } from '@ewa/content';
 import type { ArenaDifficulty, ArenaKind, ArenaSeatView, SeatReservation } from '@ewa/protocol';
+import { DEN_ROOM } from '@ewa/protocol';
 
 export const ZONE_ROOM = 'zone';
 
@@ -101,6 +102,19 @@ export async function createDreamRoom(options: Record<string, unknown>): Promise
 
 /** A seat in a dream room; `joinAs` (a player id) admits a new crew member while it gathers (checked in onAuth). */
 export async function reserveDreamSeat(room: RoomCache, ticket: string, joinAs?: string): Promise<SeatReservation> {
+  const seat = await matchMaker.reserveSeatFor(room, { ticket, ...(joinAs !== undefined ? { joinAs } : {}) }, null);
+  return { ...seat };
+}
+
+// ─── the Giant Den (rooms/DenRoom.ts) ───────────────────────────────────────────────────────────────────────────────
+
+/** Creates a `giantDen` room (the server ticket rides the create options; see DenRoom.onCreate). */
+export async function createDenRoom(options: Record<string, unknown>): Promise<RoomCache> {
+  return matchMaker.createRoom(DEN_ROOM, options);
+}
+
+/** A seat in a den room; `joinAs` admits a new crew member while it gathers. */
+export async function reserveDenSeat(room: RoomCache, ticket: string, joinAs?: string): Promise<SeatReservation> {
   const seat = await matchMaker.reserveSeatFor(room, { ticket, ...(joinAs !== undefined ? { joinAs } : {}) }, null);
   return { ...seat };
 }

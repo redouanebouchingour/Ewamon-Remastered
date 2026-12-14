@@ -3,7 +3,7 @@
  */
 import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, dexTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, zone as zoneById } from '@ewa/content';
 import { TRAINER_EXP, trainerLevelFor } from '@ewa/core';
-import { ChallengeReq, ChallengeRes, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
+import { ChallengeReq, ChallengeRes, IN_DEN, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
 import type { QuestView, ZoneId } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { newCreature } from '../../game/creatures';
@@ -115,6 +115,9 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
     // POST /dreamrift/rejoin); once the run has ended the world takes the player back
     const liveDream = await deps.dreamrift.liveRoom(id);
     if (liveDream !== null) throw new HttpError(409, IN_DREAM, { roomId: liveDream.roomId });
+    // the Giant Den: the same for a live den room (POST /den/rejoin)
+    const liveDen = await deps.den.liveRoom(id);
+    if (liveDen !== null) throw new HttpError(409, IN_DEN, { roomId: liveDen.roomId });
     // P3: during a battle the seat is issued in the battle's own room (a reload rejoins it and gets battleResync
     // on join); any other zone stays 409 inBattle
     if (presence !== null && presence.battleId !== null && presence.arena !== true && presence.dream !== true) {

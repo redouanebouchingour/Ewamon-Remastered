@@ -1741,6 +1741,30 @@ on the client alike, from the date alone. Not `the_rift` (§6.21): code says `dr
   member still standing, a fallen one too, back to at least half its hp; a woken member stays woken), the Deep's boss
   hp `bossHpBase` 1 + `bossHpPerFighter` 1.25 × the members still standing when it opens.
 
+### 3.21 The Giant Den: a crew down a den of giants <!-- added 2026-12-14: the Giant Den -->
+
+A Max Lair style run for 1..4 trainers (content `giantDen.ts` `GIANT_DEN`, server 30-server-netcode.md §30.4.12). Unlocks
+at 4 badges; never a story gate.
+
+- **The week** (`denWeek`, weeks start Monday 00:00 UTC): one legend per week from `DEN_LEGENDS` (the legendary
+  species in dex order), at level 65. Each crew draws its own den (`denPlan(key, week)`, `key` = 8 hex from the run id):
+  three forks of two tunnels, each tunnel a giant (a fully evolved, non-legendary, non-mythical species) with its type
+  shown at the fork, at levels 58 / 60 / 62; then the legend. Four chamber floors `den_<key>_<0..3>`, generated like the
+  Dreamrift's Deep (a sunken arena, the giant at `DREAM_BOSS_POINT`).
+- **Party**: each member picks 1..3 party creatures; the run fights with copies at exactly level 55 (core `atLevel`),
+  id `den:<creatureId>`. hp, pp and status carry over; a chamber won heals every copy by 25 % of its max hp (a fainted
+  copy stands again). The party rows never change.
+- **Forks**: the crew votes a tunnel; most votes win, a tie goes to the leader's vote, no vote to the first tunnel;
+  the vote closes when everyone voted or after 30 s.
+- **Chambers**: the giant is a raid (30-server-netcode.md §30.4.7): seat-scaled hp x10 (the legend x14),
+  Gigantify allowed, a catch window. Every member who fought may throw once with the den's own orb (`aether_orb`,
+  a sure catch, never taken from the bag): the catch is a real creature at the giant's level, into the party or the box.
+  The legend is caught at most once per player per week (`den_legend_catches`). After a catch below the legend the
+  member may swap one copy for a level-55 copy of what they caught.
+- **The end**: `cleared` (the legend beaten), `lost` (a chamber's raid ended with the giant standing), `faded` (45
+  minutes), `abandoned` (everyone left). depth = chambers beaten (0..4). Catches are kept whatever the end. Rewards are
+  the Dreamrift's table by depth, once per player per UTC day per depth.
+
 ---
 
 ## §4 @ewa/protocol WIRE
@@ -1909,7 +1933,8 @@ export const CLIENT_MESSAGES = {
   handoverAck: HandoverAckMsg, fastTravel: FastTravelMsg, fish: FishMsg, rankedQueue: RankedQueueMsg, tower: TowerMsg, fieldPower: FieldPowerMsg,
   camp: CampMsg,
   dream: DreamMsg,   // added 2026-12-10: the Dreamrift (§3.20, 30-server-netcode.md §30.4.11): pick / ready / begin / relic / descend, inside a dream room only; limit 4 per second
-} as const;   // exactly 27 keys (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+  den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
+} as const;   // exactly 28 keys (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -1945,6 +1970,7 @@ export type ServerMessage =
   | { readonly type: 'toast'; readonly level: 'info' | 'success' | 'warn'; readonly text: string }
   | { readonly type: 'battleWatch'; readonly battleId: string; readonly turn: number; readonly events: readonly WatchEvent[] } // added 2026-10-28: a turn of a battle within 40 m, never one's own (30-server-netcode.md §30.7.2a); only what both fighters see, hp as a percentage
   | DreamStateView   // added 2026-12-10: the Dreamrift's run (protocol dreamrift.ts `DreamStateMsg`): a full snapshot to every member of a dream room on join and on every change (30-server-netcode.md §30.4.11)
+  | DenStateView   // added 2026-12-14: the Giant Den's run (protocol giantDen.ts `DenStateMsg`): a full snapshot to every member of a den room on join and on every change (30-server-netcode.md §30.4.12)
   | { readonly type: 'trainerSpotted'; readonly trainerId: string }   // amended 2026-10-20: a trainer saw the player (§30.3 trainer sight); the client walks it up and sends its interact
   | { readonly type: 'realWeather'; readonly kind: WeatherKind | null }   // added 2026-10-20: weather from real life (§30.4.3a): the weather of the player's city, on joining a zone and on change; null: no city (or no answer yet). The client shows it instead of `ZoneState.weather`
   | { readonly type: 'rankedStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly rating: number; readonly waitedMs: number; readonly window: number;
@@ -2097,6 +2123,8 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /arena/rejoin` | `{}` | `{ seat }` in the arena room holding the player (404 when none) | bearer |
 | `GET /dreamrift` <!-- added 2026-12-10: the Dreamrift --> | — | `DreamriftInfoRes { dayKey, number, endsAt, unlocked, lockedReason, best: { depth, cleared, timeMs, rank } \| null, runsToday, clearsToday, board: DreamriftBoardRow[≤10], live: { roomId, code } \| null, friends: { name, code, crew }[] }` (the client builds the day's card from content `dreamriftDay`) | bearer |
 | `POST /dreamrift/open` · `POST /dreamrift/join` · `POST /dreamrift/rejoin` | `{}` · `{ code }` · `{}` | `{ seat, code, zoneId? }` in a `dreamrift` room (`zoneId`: the floor the room stands on, the client's floor before the first `dreamState`; amended 2026-12-10) (409 `notAllowed` + `locked` / `busy` / `noParty` / `noCode` / `full` / `started` / `noRun`; 30-server-netcode.md §30.4.11); `POST /zone/enter` answers 409 `inDream` (+ `roomId`) while a dream room holds the player | bearer |
+| `GET /den` <!-- added 2026-12-14: the Giant Den --> | - | `DenInfoRes { week, endsAt, legend: { species, type, level }, unlocked, lockedReason, best: { depth, cleared, timeMs } \| null, legendCaught, rewardedToday: number[], live: { roomId, code } \| null, friends: { name, code, crew }[] }` | bearer |
+| `POST /den/open` · `POST /den/join` · `POST /den/rejoin` | `{}` · `{ code }` · `{}` | `{ seat, code, zoneId? }` in a `giantDen` room (409 `notAllowed` + `locked` / `busy` / `noParty` / `noCode` / `full` / `started` / `noRun`; 30-server-netcode.md §30.4.12); `POST /zone/enter` answers 409 `inDen` (+ `roomId`) while a den room holds the player | bearer |
 | `GET /dreamrift/board?day=` | — | `{ dayKey, rows: DreamriftBoardRow[≤50] ({ rank, runId, depth, cleared, timeMs, crew }), mine }` (depth desc, time asc) | bearer |
 | `GET /admin/stats` · `GET /admin/players?q=&page=` · `GET /admin/metrics` · `POST /admin/ban` · `POST /admin/unban` | `{ username, reason: 1..200 }` | — / `ProcessMetrics` (30-server-netcode.md §30.10.2) | bearer + `is_admin` |
 | `GET /health` | — | `{ status: 'ok', time }` | none |
