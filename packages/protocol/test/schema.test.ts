@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { Decoder, Encoder, StateView } from '@colyseus/schema';
 import type { Iterator } from '@colyseus/schema';
-import { AOI_VIEW_FIELDS, BattleSummary, PlayerState, RaidState, SpawnState, ZoneState, decodeLeadFlags, encodeLeadFlags } from '../src/index';
+import { AOI_VIEW_FIELDS, BattleSummary, PlayerState, RaidSeat, RaidState, SpawnState, ZoneState, decodeLeadFlags, encodeLeadFlags } from '../src/index';
 
 // Metadata keys (build/types/symbols.d.ts): plain string constants, read here so the test proves
 // the tags from the library's own bookkeeping rather than from our AOI_VIEW_FIELDS constant.
@@ -81,7 +81,7 @@ describe('§4.1 field layout', () => {
     ]);
     expect(fieldNames(BattleSummary)).toEqual(['id', 'participants', 'format', 'turn', 'x', 'z', 'field', 'trainers', 'angle']);
     expect(fieldNames(RaidState)).toEqual([
-      'id', 'bossSpecies', 'bossLevel', 'hpPct', 'phase', 'roundEndsInMs', 'damageBoard', 'x', 'z',
+      'id', 'bossSpecies', 'bossLevel', 'hpPct', 'phase', 'roundEndsInMs', 'damageBoard', 'seats', 'x', 'z',
     ]);
     expect(fieldNames(ZoneState)).toEqual([
       'tick', 'timeOfDay', 'weather', 'harvestState', 'shadow', 'players', 'spawns', 'battles', 'raid', 'fieldPowers', 'campOwner', 'campName', 'campTrophies',
@@ -139,6 +139,9 @@ describe('§4.1 encode/decode round-trip (broadcast fields)', () => {
     raid.phase = 2;
     raid.roundEndsInMs = 17000;
     raid.damageBoard.set(UUID_A, 4321);
+    const seat = new RaidSeat();
+    seat.name = 'misty'; seat.species = 'glimfin'; seat.hpPct = 0.5; seat.giant = true;
+    raid.seats.set(UUID_A, seat);
     raid.x = 40;
     raid.z = 41;
     state.raid = raid;
@@ -159,7 +162,7 @@ describe('§4.1 encode/decode round-trip (broadcast fields)', () => {
     });
     expect(client.raid?.toJSON()).toEqual({
       id: 'raid-1', bossSpecies: 'noxmyth', bossLevel: 60, hpPct: 0.5, phase: 2, roundEndsInMs: 17000,
-      damageBoard: { [UUID_A]: 4321 }, x: 40, z: 41,
+      damageBoard: { [UUID_A]: 4321 }, seats: { [UUID_A]: { name: 'misty', species: 'glimfin', form: '', shiny: false, hpPct: 0.5, giant: true, fainted: false } }, x: 40, z: 41,
     });
     // @view()-tagged collections do not leak to a viewless client
     expect(client.players.size).toBe(0);

@@ -43,6 +43,20 @@ export interface ResearchLevelUp {
   readonly level: number;
 }
 
+/**
+ * Giant raids: one fighter's turn of a resolved round, as every participant sees it (`raidFeed`): the move its battler
+ * used (null: a switch or an item), what it took off the boss, whether its battler grew giant this turn / is giant now.
+ */
+export interface RaidFeedHit {
+  readonly playerId: string;
+  readonly move: string | null;
+  readonly damage: number;
+  readonly crit: boolean;
+  readonly effectiveness: number;
+  readonly grew: boolean;
+  readonly giant: boolean;
+}
+
 export interface TradeOffer {
   readonly playerId: string;
   readonly creatureIds: readonly string[];
@@ -170,6 +184,8 @@ export type ServerMessage =
       readonly offerHash: string;
     }
   | { readonly type: 'raidEvents'; readonly raidId: string; readonly round: number; readonly events: readonly BattleEvent[]; readonly stateDigest: string }
+  /** giant raids: every fighter's turn of the round just resolved, to every participant (the shared arena plays the others) */
+  | { readonly type: 'raidFeed'; readonly raidId: string; readonly round: number; readonly hits: readonly RaidFeedHit[] }
   /** overworld chat, AOI-scoped, censored, never persisted (30-server-netcode.md §30.6.5) */
   | { readonly type: 'chat'; readonly id: string; readonly name: string; readonly text: string }
   /** a persisted DM pushed live (30-server-netcode.md §30.7.2) */
@@ -318,6 +334,7 @@ export const SERVER_MESSAGE_TYPES = [
   'challengeResult',
   'tradeUpdate',
   'raidEvents',
+  'raidFeed',
   'chat',
   'dm',
   'storyBeat',
@@ -450,6 +467,20 @@ export const RaidEventsMsg = z.object({
   events: BattleEvents,
   stateDigest: Digest,
 });
+export const RaidFeedMsg = z.object({
+  type: z.literal('raidFeed'),
+  raidId: z.string().min(1),
+  round: z.number().int().min(1),
+  hits: z.array(z.object({
+    playerId: z.string().min(1),
+    move: z.string().min(1).max(40).nullable(),
+    damage: z.number().int().min(0),
+    crit: z.boolean(),
+    effectiveness: z.number().min(0).max(4),
+    grew: z.boolean(),
+    giant: z.boolean(),
+  })).max(8),
+});
 export const ChatServerMsg = z.object({
   type: z.literal('chat'),
   id: z.string().min(1),
@@ -573,6 +604,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   ChallengeResultMsg,
   TradeUpdateMsg,
   RaidEventsMsg,
+  RaidFeedMsg,
   ChatServerMsg,
   DmMsg,
   StoryBeatMsg,
@@ -608,6 +640,7 @@ export const SERVER_MESSAGES = {
   challengeResult: ChallengeResultMsg,
   tradeUpdate: TradeUpdateMsg,
   raidEvents: RaidEventsMsg,
+  raidFeed: RaidFeedMsg,
   chat: ChatServerMsg,
   dm: DmMsg,
   storyBeat: StoryBeatMsg,

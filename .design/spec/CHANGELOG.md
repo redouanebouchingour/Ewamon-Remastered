@@ -6,6 +6,13 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+<!-- 2026-12-14 giant raids on the server (step 2 of the giant raids and the Giant Den). One entry. -->
+
+## 2026-12-14 · `00-spine.md` §4.1 `RaidSeat` / `RaidState.seats`, server message `raidFeed`; `30-server-netcode.md` §30.4.7 giant raids, env `RAID_OPEN_NOW` · four trainers against a giant: seats, a round feed and a bar sized by who came
+Why: the user's Dynamax-style raids are four players fighting one giant together, but a raid was eight private 1v1s that only shared a damage board. The cap is now four; every client gets each fighter's active creature (`seats`) and every fighter's turn after each round (`raidFeed`), so the shared arena can show the other three trainers' creatures attacking. A route raid's bar is set when the fight starts by how many fighters came (45 / 65 / 85 / 100 %), so a solo or duo raid stays winnable. Gigantify rides `raidAction`; the creature row is written with its hp outside the giant form. `RAID_OPEN_NOW` opens a raid on demand for live checks.
+Evidence: `packages/server/test/raid.test.ts` (4 at most, the seat-scaled bar and the Deep's unscaled one, the seats view, a Gigantify round with `raidFeedHits` and `creatureOutsideGiant`, in the room: `raidFeed` to both fighters and not to a bystander, seats with names); protocol `schema.test.ts` (field layout, round-trip with a seat), `server-messages.test.ts`.
+Affects: `packages/server/src/{env.ts,rooms/raidSession.ts,rooms/ZoneRoom.ts,rooms/DreamriftRoom.ts}`; `packages/protocol/src/{state/RaidState.ts,state/index.ts,index.ts,messages/server.ts}`; `packages/client/src/battle/raid.ts`.
+
 <!-- 2026-12-14 Gigantify, the giant raids' gimmick (step 1 of the giant raids and the Giant Den). One entry. -->
 
 ## 2026-12-14 · `00-spine.md` §2.9 `Volatile.giant`, `Side.gigantified`, §2.10 `Action.gigantify` + `cannotGigantify`, §2.11 step 5c (new) and step 7, §2.12 `giantStart` / `giantEnd`, the protocol action schema · Gigantify: a trainer's battler grows giant for three turns, once per raid

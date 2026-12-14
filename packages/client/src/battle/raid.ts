@@ -13,8 +13,8 @@ import type { Primitive } from '../net/useRoomState';
 
 /** server `RAID_JOIN_RANGE_M`: `raidJoin` is refused farther than this from the hotspot */
 export const RAID_JOIN_RANGE_M = 8;
-/** server `RAID_MAX_PLAYERS` */
-export const RAID_MAX_PLAYERS = 8;
+/** server `RAID_MAX_PLAYERS` (giant raids: four trainers) */
+export const RAID_MAX_PLAYERS = 4;
 
 /** 0 lobby · 1 fight · 2 enraged (hpPct < 0.3) · 3 catch window · 4 over (protocol `RaidState.phase`) */
 export type RaidPhaseId = 0 | 1 | 2 | 3 | 4;

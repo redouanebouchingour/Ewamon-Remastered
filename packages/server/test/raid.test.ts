@@ -10,11 +10,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
 import { FACTION_POINTS, RAID_HOTSPOTS, getHeightfield, nearestWalkable, seasonAt } from '@ewa/content';
 import type { RaidHotspot } from '@ewa/content';
-import { TRAINER_EXP, calcMaxHp, createRng, digestBattleState } from '@ewa/core';
+import { TRAINER_EXP, calcMaxHp, createRng, creatureOutsideGiant, digestBattleState } from '@ewa/core';
 import type { Action, CreatureInstance } from '@ewa/core';
 import { RaidState } from '@ewa/protocol';
 import { newCreature } from '../src/game/creatures';
-import { RAID_CATCH_WINDOW_MS, RAID_ENRAGE_HP, RAID_MONEY_PER_LEVEL, RaidSession } from '../src/rooms/raidSession';
+import { GIANT_SEAT_HP, RAID_CATCH_WINDOW_MS, RAID_ENRAGE_HP, RAID_MAX_PLAYERS, RAID_MONEY_PER_LEVEL, RaidSession, raidFeedHits } from '../src/rooms/raidSession';
 import type { RaidPhase } from '../src/rooms/raidSession';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, content, enter, ofType, placePlayer, rawQuery, register, sleep, startServer, waitFor } from './helpers';
@@ -38,7 +38,7 @@ describe('RaidSession (pure)', () => {
     expect(s.bossBattler.maxHp).toBe(Math.floor(calcMaxHp(content.species('mossling').baseHp, 5) * 200));
     const v = s.toState(0);
     expect(v.hpPct).toBe(1);
-    expect(Object.keys(v).sort()).toEqual(['bossLevel', 'bossSpecies', 'damageBoard', 'hpPct', 'id', 'phase', 'roundEndsInMs', 'x', 'z']);
+    expect(Object.keys(v).sort()).toEqual(['bossLevel', 'bossSpecies', 'damageBoard', 'hpPct', 'id', 'phase', 'roundEndsInMs', 'seats', 'x', 'z']);
     const schemaKeys = Object.keys(new RaidState().toJSON());
     expect(schemaKeys.some((k) => /^(hp|maxHp|bossHp)$/i.test(k))).toBe(false);
   });
@@ -131,14 +131,67 @@ describe('RaidSession (pure)', () => {
     expect(s.catchAttempt(a, 'spark_orb')).toBe('notParticipant');
   });
 
-  it('minBadges gates join; 8 participants at most; an unfit party is refused', () => {
+  it('minBadges gates join; 4 participants at most (giant raids); an unfit party is refused', () => {
     const s = new RaidSession({ ...WEAK_BOSS, minBadges: 2 }, createRng('g'), content, 0);
     expect(s.join('p', party('000000000001', 'bramblecub', 10), 1, 0)).toBe('badges');
     const t = new RaidSession(WEAK_BOSS, createRng('g'), content, 0);
-    for (let i = 0; i < 8; i++) expect(t.join(`p${i}`, party(`00000000000${i}`, 'bramblecub', 10), 0, 0)).toBe('ok');
+    expect(RAID_MAX_PLAYERS).toBe(4);
+    for (let i = 0; i < 4; i++) expect(t.join(`p${i}`, party(`00000000000${i}`, 'bramblecub', 10), 0, 0)).toBe('ok');
     expect(t.join('p9', party('000000000009', 'bramblecub', 10), 0, 0)).toBe('full');
     const fainted = party('000000000010', 'bramblecub', 10).map((c) => ({ ...c, hp: 0 }));
     expect(new RaidSession(WEAK_BOSS, createRng('g'), content, 0).join('z', fainted, 0, 0)).toBe('noParty');
+  });
+});
+
+describe('giant raids (pure)', () => {
+  const ids = ['00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000c3'];
+  const start = (n: number, scaled: boolean): RaidSession => {
+    const s = new RaidSession(WEAK_BOSS, createRng('seats'), content, 0, 'none', undefined, scaled ? { seatScaledHp: true } : {});
+    for (const pid of ids.slice(0, n)) {
+      s.join(pid, party(pid, 'bramblecub', 50), 0, 0);
+      s.ready(pid);
+    }
+    s.tick(1);
+    return s;
+  };
+
+  it('seatScaledHp: the boss bar at the fight start follows the fighters present (GIANT_SEAT_HP), full', () => {
+    const base = calcMaxHp(content.species('mossling').baseHp, 5) * 200;
+    for (const n of [1, 2, 3]) {
+      const s = start(n, true);
+      expect(s.bossBattler.maxHp).toBe(Math.floor(base * GIANT_SEAT_HP[n - 1]!));
+      expect(s.bossBattler.creature.hp).toBe(s.bossBattler.maxHp);
+    }
+    // without the option (the Dreamrift's Deep) the bar stays the hotspot's own
+    expect(start(1, false).bossBattler.maxHp).toBe(Math.floor(base));
+  });
+
+  it('the view carries every fighter\'s seat: species, hp share, giant, out', () => {
+    const s = start(2, true);
+    const v = s.toState(2);
+    expect(Object.keys(v.seats).sort()).toEqual(ids.slice(0, 2));
+    expect(v.seats[ids[0]!]).toEqual({ species: 'bramblecub', form: '', shiny: false, hpPct: 1, giant: false, fainted: false });
+  });
+
+  it('Gigantify in a raid round: the seat reads giant, raidFeedHits says who grew, the creature row keeps its own hp', () => {
+    const s = start(2, true);
+    const [a, b] = [ids[0]!, ids[1]!];
+    const move = firstMove(s, a) as Extract<Action, { kind: 'move' }>;
+    expect(s.action(a, 1, { ...move, gigantify: true })).toBeNull();
+    expect(s.action(b, 1, firstMove(s, b))).toBeNull();
+    const r = s.prepareRound();
+    const hits = raidFeedHits(r);
+    expect(hits.map((h) => h.playerId)).toEqual([a, b]);
+    expect(hits[0]).toMatchObject({ playerId: a, move: move.move, grew: true, giant: true });
+    expect(hits[0]!.damage).toBe(r.damage.get(a));
+    expect(hits[1]).toMatchObject({ playerId: b, grew: false, giant: false });
+    s.commitRound(r, 3);
+    const me = s.participants.get(a)!.state.sides[0].party[0]!;
+    expect(me.volatile.giant).toBeDefined();
+    expect(creatureOutsideGiant(me).hp).toBeLessThanOrEqual(calcMaxHp(content.species('bramblecub').baseHp, 50));
+    expect(s.toState(3).seats[a]!.giant).toBe(true);
+    // once per raid
+    expect(s.action(a, 2, { ...(firstMove(s, a) as Extract<Action, { kind: 'move' }>), gigantify: true })).toBe('cannotGigantify');
   });
 });
 
@@ -231,6 +284,14 @@ describe('raids in the room (§30.4.7)', () => {
     expect(evs.length).toBeGreaterThan(0);
     for (const e of evs) expect(e.stateDigest).toMatch(/^[0-9a-f]{8}$/);
     expect(evs.at(-1)!.stateDigest).toBe(digestBattleState(runner.session.participants.get(a.acc.id)!.state));
+    // giant raids: every participant hears every fighter's turn (raidFeed), and the seats carry both creatures
+    const feed = ofType(a.j.msgs, 'raidFeed');
+    expect(feed.length).toBeGreaterThan(0);
+    expect(new Set(feed.flatMap((f) => f.hits.map((h) => h.playerId)))).toEqual(new Set([a.acc.id, b.acc.id]));
+    expect(ofType(b.j.msgs, 'raidFeed').length).toBe(feed.length);
+    expect([...a.j.room.state.raid!.seats.keys()].sort()).toEqual([a.acc.id, b.acc.id].sort());
+    expect(a.j.room.state.raid!.seats.get(b.acc.id)!.name).toBe(b.j.room.state.players.get(b.acc.id)!.name);
+    expect(ofType(far.j.msgs, 'raidFeed')).toHaveLength(0);
     // rewards: battleEnd with battleId = raidId to every participant with damage > 0; money + raidClear exp persisted
     const damaged = [a, b].filter((p) => runner.session.participants.get(p.acc.id)!.damage > 0);
     expect(damaged.length).toBeGreaterThan(0);

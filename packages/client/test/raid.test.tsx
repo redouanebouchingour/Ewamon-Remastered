@@ -241,7 +241,7 @@ describe('raid lobby', () => {
     expect(screen.getByTestId('raidlobby').dataset['phase']).toBe('0');
     expect(screen.getByTestId('raidlobby-countdown').textContent).toMatch(/^Starts in 1:30/);
     expect(screen.getByTestId('raidlobby-roster').textContent).toContain('Bryn');
-    expect(screen.getByText('1 / 8')).toBeTruthy();
+    expect(screen.getByText('1 / 4')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Join raid' }));
     expect(sent).toEqual([{ type: 'raidJoin', payload: { raidId: RAID } }]);
     // the server took us: the board lists us

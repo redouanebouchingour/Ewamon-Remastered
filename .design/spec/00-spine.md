@@ -1800,6 +1800,16 @@ export class BattleSummary extends Schema {
   @type('float32') angle = 0;
 }
 
+export class RaidSeat extends Schema {   // <!-- amended 2026-12-14: giant raids --> one fighter's seat on the shared arena (every client draws the other trainers' creatures)
+  @type('string') name = '';
+  @type('string') species = '';      // the active creature
+  @type('string') form = '';         // its battle form ('' none)
+  @type('boolean') shiny = false;
+  @type('float32') hpPct = 1;
+  @type('boolean') giant = false;    // Gigantify (§2.11 step 5c)
+  @type('boolean') fainted = false;  // every creature down, or left
+}
+
 export class RaidState extends Schema {
   @type('string') id = '';
   @type('string') bossSpecies = '';
@@ -1808,6 +1818,7 @@ export class RaidState extends Schema {
   @type('uint8') phase = 0;          // 0 lobby · 1 fight · 2 enraged (hpPct < 0.3) · 3 catchWindow · 4 over
   @type('uint16') roundEndsInMs = 0;
   @type({ map: 'uint32' }) damageBoard = new MapSchema<number>(); // player uuid -> total damage
+  @type({ map: RaidSeat }) seats = new MapSchema<RaidSeat>();     // <!-- amended 2026-12-14: giant raids --> player uuid -> seat (at most 4)
   @type('float32') x = 0;
   @type('float32') z = 0;
 }
@@ -1927,6 +1938,7 @@ export type ServerMessage =
   | { readonly type: 'tradeUpdate'; readonly tradeId: string; readonly phase: 'requested' | 'open' | 'confirming' | 'complete' | 'cancelled';
       readonly offers: readonly [TradeOffer, TradeOffer]; readonly offerHash: string }
   | { readonly type: 'raidEvents'; readonly raidId: string; readonly round: number; readonly events: readonly BattleEvent[]; readonly stateDigest: string }
+  | { readonly type: 'raidFeed'; readonly raidId: string; readonly round: number; readonly hits: readonly RaidFeedHit[] } // <!-- amended 2026-12-14: giant raids --> every fighter's turn of the round (`RaidFeedHit { playerId, move | null, damage, crit, effectiveness, grew, giant }`), to every participant
   | { readonly type: 'chat'; readonly id: string; readonly name: string; readonly text: string }                       // overworld chat, AOI-scoped, censored, never persisted (30-server-netcode.md §30.6.5)
   | { readonly type: 'dm'; readonly id: number; readonly fromId: string; readonly fromName: string; readonly text: string; readonly sentAt: number } // a persisted DM pushed live (30-server-netcode.md §30.7.2)
   | { readonly type: 'storyBeat'; readonly beatId: string; readonly phase: 'start' | 'complete' }                     // §3.5 runtime: the client renders the beat's `lines` on 'start' and `after` on 'complete'

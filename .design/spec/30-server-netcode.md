@@ -746,7 +746,8 @@ the day's `dreamrift.end` audits.
 // packages/server/src/rooms/raidSession.ts — verbatim
 export const RAID_ROUND_MS = 20_000;
 export const RAID_LOBBY_MS = 90_000;
-export const RAID_MAX_PLAYERS = 8;
+export const RAID_MAX_PLAYERS = 4;           // <!-- amended 2026-12-14: giant raids --> was 8: four trainers face a giant
+export const GIANT_SEAT_HP: readonly number[] = [0.45, 0.65, 0.85, 1];   // <!-- amended 2026-12-14: giant raids --> the boss bar's share by fighters at the start (seatScaledHp)
 export const RAID_CATCH_WINDOW_MS = 60_000;
 export const RAID_ENRAGE_HP = 0.30;          // phase 2 below this hpPct
 export const RAID_ENRAGE_ATK_STAGES = 2;     // applied once when phase 2 begins
@@ -775,6 +776,7 @@ Mechanics:
 - Participant faints all six → they remain in the lobby as spectators (`damageBoard` kept, no catch window unless `damage > 0`, which it will be).
 - All participants leave/faint before the boss → phase 4 `over`, no rewards. Boss defeat → `RewardsSummary` per participant with `damage > 0`.
 - One raid per zone room at a time (`state.raid`), opened by `liveops` when the hotspot's UTC window begins (§30.9) and closed at phase 4 or when the window ends with no fight started.
+- **Giant raids** <!-- amended 2026-12-14: giant raids --> (the user's Dynamax-style request). At most `RAID_MAX_PLAYERS` = 4 trainers. A route raid opens with `seatScaledHp`: when the lobby starts the fight, the boss's max hp becomes `floor(calcMaxHp × hpMultiplier × GIANT_SEAT_HP[n − 1])` for the `n` fighters who start, full (the content multipliers are tuned for four; the Dreamrift's Deep keeps its own formula). A fighter may Gigantify once (`raidAction` with `gigantify: true`, spine §2.11 step 5c, checked by core); the creature row written each round is `creatureOutsideGiant(b)` (hp by ratio to its own max), the Deep's copies too. `RaidState.seats` mirrors each participant's active creature (species, form, shiny, hpPct, giant, out) with the player's name, written only on change. After each committed round every participant gets `raidFeed { raidId, round, hits }` (`raidFeedHits`: per fighter in round order, the move used or null, the damage it took off the boss, crit, effectiveness, `grew` this turn, `giant` now), so each client plays the other trainers' turns on its own arena. Dev only: env `RAID_OPEN_NOW=<hotspotId>` opens that hotspot now and again every 10 minutes, whatever its window (ignored in production).
 
 ---
 

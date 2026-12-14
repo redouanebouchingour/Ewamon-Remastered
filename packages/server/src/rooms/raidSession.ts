@@ -14,10 +14,10 @@
 import { randomUUID } from 'node:crypto';
 import { CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, challengeActive, challengeMetFlag, isFallen } from '@ewa/content';
 import type { ChallengeMode, RaidHotspot, ZoneDef } from '@ewa/content';
-import { TRAINER_EXP, calcMaxHp, clampStage, createBattle, digestBattleState, formsOf, projectBattler, resolveTurn, validateAction } from '@ewa/core';
+import { TRAINER_EXP, calcMaxHp, clampStage, createBattle, creatureOutsideGiant, digestBattleState, formsOf, projectBattler, resolveTurn, validateAction } from '@ewa/core';
 import type { Action, ActionError, BattleEvent, BattleState, Battler, ContentIndex, CreatureInstance, Rng, Side, Terrain } from '@ewa/core';
 import type { Db, Repos } from '@ewa/persist';
-import type { QuestProgressEntry, RewardsSummary, ServerMessage } from '@ewa/protocol';
+import type { QuestProgressEntry, RaidFeedHit, RewardsSummary, ServerMessage } from '@ewa/protocol';
 import { failIfNothingLeft } from '../game/challenge';
 import { isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { advanceQuests } from '../game/quests';
@@ -27,7 +27,13 @@ import { FACTION_POINTS, seasonAt } from '@ewa/content';
 
 export const RAID_ROUND_MS = 20_000;
 export const RAID_LOBBY_MS = 90_000;
-export const RAID_MAX_PLAYERS = 8;
+/** giant raids: four trainers face the boss (2026-12-14; was 8) */
+export const RAID_MAX_PLAYERS = 4;
+/**
+ * Giant raids: the boss's hp share by the fighters present when the fight starts (1..4). The content's multipliers are
+ * tuned for four; a solo or duo raid meets a smaller bar so it stays winnable (`seatScaledHp`).
+ */
+export const GIANT_SEAT_HP: readonly number[] = [0.45, 0.65, 0.85, 1];
 export const RAID_CATCH_WINDOW_MS = 60_000;
 /** phase 2 below this hpPct */
 export const RAID_ENRAGE_HP = 0.3;
@@ -57,6 +63,16 @@ export interface RaidParticipant {
   catchRng: BattleState['rng'];
 }
 
+/** One fighter's seat as every client draws it (giant raids: the other trainers' creatures on the shared arena). */
+export interface RaidSeatView {
+  readonly species: string;
+  readonly form: string;
+  readonly shiny: boolean;
+  readonly hpPct: number;
+  readonly giant: boolean;
+  readonly fainted: boolean;
+}
+
 /** The plain mirror of protocol's `RaidState` schema (the room copies it into `state.raid`). */
 export interface RaidView {
   readonly id: string;
@@ -66,6 +82,8 @@ export interface RaidView {
   readonly phase: RaidPhase;
   readonly roundEndsInMs: number;
   readonly damageBoard: Readonly<Record<string, number>>;
+  /** giant raids: each participant's active creature (player id -> seat) */
+  readonly seats: Readonly<Record<string, RaidSeatView>>;
   readonly x: number;
   readonly z: number;
 }
@@ -120,8 +138,10 @@ export class RaidSession {
     /**
      * The Dreamrift's Deep: `catchWindow: false` = the boss beaten ends the raid at once (phase 4, no catch window);
      * `lateJoin: true` = a player may still join while the fight runs (phases 1 and 2), ready at once.
+     * `seatScaledHp: true` (route raids) = the boss's max hp is set when the fight starts by the fighters present
+     * (`GIANT_SEAT_HP`).
      */
-    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean } = {},
+    private readonly opts: { readonly catchWindow?: boolean; readonly lateJoin?: boolean; readonly seatScaledHp?: boolean } = {},
   ) {
     this.id = id;
     this.openedAt = now;
@@ -321,6 +341,7 @@ export class RaidSession {
       const everyone = readyCount === present.length && awaiting.every((id) => this.participants.get(id)?.ready === true);
       if (present.length > 0 && (everyone || (now >= this.openedAt + RAID_LOBBY_MS && readyCount > 0))) {
         for (const p of present) if (!p.ready) this.participants.delete(p.playerId); // not ready at the start → out
+        if (this.opts.seatScaledHp === true) this.scaleBossToSeats();
         this.phase = 1;
         this.round = 1;
         this.deadlineAt = now + RAID_ROUND_MS;
@@ -333,6 +354,14 @@ export class RaidSession {
       return true;
     }
     return false;
+  }
+
+  /** Giant raids: the boss's bar for the fighters who start (`GIANT_SEAT_HP`), full. */
+  private scaleBossToSeats(): void {
+    const n = Math.max(1, Math.min(GIANT_SEAT_HP.length, this.participants.size));
+    const sp = this.content.species(this.hotspot.boss.species);
+    const maxHp = Math.max(1, Math.floor(calcMaxHp(sp.baseHp, this.hotspot.boss.level) * this.hotspot.boss.hpMultiplier * GIANT_SEAT_HP[n - 1]!));
+    this.bossBattler = { ...this.bossBattler, maxHp, creature: { ...this.bossBattler.creature, hp: maxHp } };
   }
 
   /** Participants eligible for the catch window: damage > 0. */
@@ -430,6 +459,18 @@ export class RaidSession {
   toState(now: number): RaidView {
     const damageBoard: Record<string, number> = {};
     for (const p of this.participants.values()) damageBoard[p.playerId] = p.damage;
+    const seats: Record<string, RaidSeatView> = {};
+    for (const p of this.participants.values()) {
+      const s0 = p.state.sides[0];
+      const b = s0.party[s0.active];
+      if (b === undefined) continue;
+      const out = s0.party.every((x) => x.creature.hp <= 0);
+      seats[p.playerId] = {
+        species: b.creature.speciesId, form: b.form ?? '', shiny: b.creature.isShiny === true,
+        hpPct: b.maxHp > 0 ? Math.max(0, Math.min(1, b.creature.hp / b.maxHp)) : 0,
+        giant: b.volatile.giant !== undefined, fainted: out || p.spectator,
+      };
+    }
     const until = this.phase === 4 ? 0 : Math.max(0, this.deadlineAt - now);
     return {
       id: this.id,
@@ -439,10 +480,36 @@ export class RaidSession {
       phase: this.phase,
       roundEndsInMs: Math.min(0xffff, Math.round(until)),
       damageBoard,
+      seats,
       x: this.hotspot.x,
       z: this.hotspot.z,
     };
   }
+}
+
+/**
+ * Giant raids: one hit per fighter of a resolved round (round order): the move its battler used, what it took off the
+ * boss, and whether its battler grew giant or is giant. A fighter that used no move (a switch, an item) still gets a
+ * row with `move: null`, so its seat can show it acted.
+ */
+export function raidFeedHits(round: RaidRound): RaidFeedHit[] {
+  const hits: RaidFeedHit[] = [];
+  for (const pid of round.order) {
+    const evs = round.events.get(pid) ?? [];
+    let move: string | null = null;
+    let crit = false;
+    let effectiveness = 1;
+    let grew = false;
+    for (const e of evs) {
+      if (e.t === 'moveUsed' && e.who.side === 0 && move === null) move = e.move;
+      else if (e.t === 'damage' && e.target.side === 1 && e.cause === 'move') { crit = crit || e.crit; effectiveness = e.effectiveness; }
+      else if (e.t === 'giantStart' && e.who.side === 0) grew = true;
+    }
+    const st = round.states.get(pid);
+    const me = st === undefined ? undefined : st.sides[0].party[st.sides[0].active];
+    hits.push({ playerId: pid, move, damage: round.damage.get(pid) ?? 0, crit, effectiveness, grew, giant: me?.volatile.giant !== undefined });
+  }
+  return hits;
 }
 
 /**
@@ -700,8 +767,9 @@ export class RaidRunner {
           if (st !== undefined && prev !== undefined) {
             // creature rows: only the fields battle may change (the row is the truth between rounds)
             for (let i = 0; i < st.sides[0].party.length; i++) {
-              const a = st.sides[0].party[i]!.creature;
-              const b = prev.sides[0].party[i]?.creature;
+              // Gigantify: a giant battler's row gets its hp outside the giant form (by ratio to its own max hp)
+              const a = creatureOutsideGiant(st.sides[0].party[i]!);
+              const b = prev.sides[0].party[i] === undefined ? undefined : creatureOutsideGiant(prev.sides[0].party[i]!);
               if (!isPersistedId(a.id) || (b !== undefined && JSON.stringify(a) === JSON.stringify(b))) continue;
               const row = await repos.creatures.recordById(tx, a.id);
               if (row === null || row.ownerId !== pid) continue;
@@ -763,11 +831,14 @@ export class RaidRunner {
     }
     // commit succeeded: only now does the raid advance
     s.commitRound(round, now);
+    // giant raids: what every fighter did this round, so each client plays the OTHER trainers' turns on its arena
+    const hits = raidFeedHits(round);
     for (const pid of round.order) {
       const st = round.states.get(pid)!;
       this.deps.host.send(pid, { type: 'raidEvents', raidId: s.id, round: round.round, events: round.events.get(pid) ?? [], stateDigest: digestBattleState(st) });
       if (round.spectators.has(pid)) this.deps.host.setFighting(pid, null);
     }
+    if (hits.length > 0) for (const pid of [...s.participants.keys()].sort()) this.deps.host.send(pid, { type: 'raidFeed', raidId: s.id, round: round.round, hits });
     // Phase C1: the catch window opened — every participant gets its catch battle (canCatch = may still raidCatch)
     if (s.phase === 3) this.resyncAll((pid) => s.catchStateFor(pid, !this.catchSpent.has(pid)));
     // the Dreamrift's Deep: the boss fell; the summary card closes on an empty battleEnd (the run pays its own rewards)

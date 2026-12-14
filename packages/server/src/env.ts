@@ -101,6 +101,12 @@ export const EnvSchema = z.object({
    * encounterRate, maxRunMs, lingerMs. Example: `DREAMRIFT_DEV=short,encounterRate=0.3`.
    */
   DREAMRIFT_DEV: z.string().optional(),
+  /**
+   * Dev only (ignored when NODE_ENV=production; unset by default): a raid hotspot id (content `RAID_HOTSPOTS`) whose raid
+   * opens now and again every 10 minutes whatever its UTC window, for live checks of the giant raids. Example:
+   * `RAID_OPEN_NOW=raid_mire_thornback`.
+   */
+  RAID_OPEN_NOW: z.string().optional(),
   /** not configurable in v1; present so the value is visible */
   TICK_HZ: z.literal('20').default('20'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error']).default('info'),

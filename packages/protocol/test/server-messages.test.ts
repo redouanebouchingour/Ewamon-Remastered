@@ -49,6 +49,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
     offerHash: tradeOfferHash([{ playerId: U1, creatureIds: [U2], money: 0, confirmed: false }, { playerId: U2, creatureIds: [], money: 500, confirmed: false }]),
   },
   raidEvents: { type: 'raidEvents', raidId: U3, round: 2, events: [{ t: 'damage', target: { side: 1, slot: 0 }, amount: 40 }], stateDigest: digest },
+  raidFeed: { type: 'raidFeed', raidId: U3, round: 2, hits: [{ playerId: U2, move: 'tackle', damage: 40, crit: false, effectiveness: 1, grew: true, giant: true }] },
   chat: { type: 'chat', id: U2, name: 'misty', text: 'hi!' },
   dm: { type: 'dm', id: 17, fromId: U2, fromName: 'misty', text: 'trade later?', sentAt: 1_758_369_600_000 },
   storyBeat: { type: 'storyBeat', beatId: 'first_witness', phase: 'start' },
@@ -110,7 +111,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
 
 describe('§4.4 ServerMessage', () => {
   it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(31); // + battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(32); // + raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

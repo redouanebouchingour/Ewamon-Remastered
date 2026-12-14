@@ -32,7 +32,7 @@ import type { AuthContext, Client } from '@colyseus/core';
 import { StateView } from '@colyseus/schema';
 import { isWalkable, nearestWalkable } from '@ewa/content';
 import type { EncounterTable, Heightfield, PlanEllipse, RaidHotspot, ZoneId } from '@ewa/content';
-import { createRng, digestBattleState } from '@ewa/core';
+import { createRng, creatureOutsideGiant, digestBattleState } from '@ewa/core';
 import type { BandKind, BattleState, Battler, CreatureInstance, Rng } from '@ewa/core';
 import { BattleSummary, CLIENT_MESSAGES, CLOSE_CODES, DREAMRIFT_CREW_MAX, NPC_TRAINER_PREFIX, PlayerState, RaidState, WatchBattlerState, ZoneState, emoteLengthMs, watchField } from '@ewa/protocol';
 import type { ClientMessageType, ClientPayload, DreamRefusal, DreamResult, RewardsSummary, ServerMessage } from '@ewa/protocol';
@@ -1066,7 +1066,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
   private syncRaidCopies(now: number, bossFell = false): void {
     const raid = this.raid;
     if (raid === null || raid.session.phase === 0) return;
-    const parts = [...raid.session.participants.values()].map((p) => ({ playerId: p.playerId, after: p.state.sides[0].party.map((b) => persistableAfterBattle(b.creature)) }));
+    const parts = [...raid.session.participants.values()].map((p) => ({ playerId: p.playerId, after: p.state.sides[0].party.map((b) => persistableAfterBattle(creatureOutsideGiant(b))) }));
     // the boss's fall first: a crew whose last copy fell in the round that felled it has still cleared the dream
     const ended = this.run.raidUpdate(parts, bossFell && this.run.phase === 'deep', now);
     for (const p of parts) this.setLead(p.playerId);

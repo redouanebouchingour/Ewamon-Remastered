@@ -1,7 +1,7 @@
 export { PlayerState, decodeLeadFlags, encodeLeadFlags } from './PlayerState';
 export { SpawnState } from './SpawnState';
 export { BattleSummary, WatchBattlerState } from './BattleSummary';
-export { RaidState } from './RaidState';
+export { RaidSeat, RaidState } from './RaidState';
 export { ZoneState } from './ZoneState';
 export { ArenaState } from './ArenaState';
 
