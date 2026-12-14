@@ -7,6 +7,7 @@
  * A Dreamrift floor id (`dream_<yyyymmdd>_<floor>`, e.g. `dream_20261210_0`) draws the generated floor: echoes
  * (orange), caches (cyan), the lore tablet (blue), the Waking Stair (violet ring), the Deep's boss point (black);
  * `<dream id>@<attempt>` draws that attempt of the generator unvalidated (diagnostics).
+ * A Giant Den chamber id (`den_<8 hex>_<0..3>`, e.g. `den_0badc0de_0`) draws that chamber's generated floor.
  *
  *   npx tsx packages/content/scripts/zone-map.ts <out dir> [zone id ...]
  */
@@ -18,6 +19,8 @@ import type { ZoneSurface } from '../src/heightfield';
 import { setPieceFor } from '../src/plan';
 import { DREAM_BOSS_POINT, isDreamZoneId } from '../src/dreamrift';
 import { dreamFloorBuild, dreamFloorProblems, draftDreamFloor } from '../src/dreamFloor';
+import { isDenZoneId } from '../src/giantDen';
+import { denFloorBuild } from '../src/denFloor';
 import type { ZoneDef, ZoneId } from '../src/types';
 
 const out = process.argv[2]!;
@@ -46,7 +49,13 @@ for (const id of dreamIds) {
   const surface = buildZoneSurface(dr.zone, { sculpt: dr.sculpt, setPiece: setPieceFor(id) });
   drafts.set(id, { zone: dr.zone, surface, label: ` draft @${at} [${dr.landforms.join(', ')}] problems: ${dreamFloorProblems(dr.zone, surface).join('; ') || 'none'}` });
 }
-const zones: ZoneDef[] = [...ZONES.filter((z) => ids.length === 0 || ids.includes(z.id)), ...dreamIds.map((id) => drafts.get(id)!.zone)];
+// a Giant Den chamber (`den_<8 hex>_<0..3>`) draws its generated floor
+const denIds = ids.filter((id) => isDenZoneId(id));
+for (const id of denIds) {
+  const b = denFloorBuild(id as never);
+  drafts.set(id, { zone: b.zone, surface: b.surface, label: ` attempt ${b.attempt}${b.fallback ? ' FALLBACK' : ''}${b.problems.length > 0 ? ` problems: ${b.problems.join('; ')}` : ''}` });
+}
+const zones: ZoneDef[] = [...ZONES.filter((z) => ids.length === 0 || ids.includes(z.id)), ...dreamIds.map((id) => drafts.get(id)!.zone), ...denIds.map((id) => drafts.get(id)!.zone)];
 for (const z of zones) {
   const surf = drafts.get(z.id)?.surface ?? getZoneSurface(z.id);
   const h = surf.heightfield; const plan = surf.plan;

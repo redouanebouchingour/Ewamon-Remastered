@@ -159,6 +159,23 @@ fail under machine load and pass alone).
   `screens/DreamriftScreen.tsx`, `world/DreamriftOverlays.tsx`, `WorldSession` kind `dream`. It is not `the_rift`: code
   says `dream*`. Debug a floor with `pnpm --filter @ewa/content zone-map <dir> dream_20261210_0`. Two raid rules came
   with it for every raid (a form change keeps a multiplied boss's hp; a boss never falls before its form).
+- **Giant raids and the Giant Den** (2026-12-14, a Dynamax-style feature; SPEC §2.10 Gigantify, §3.21, §4.1
+  `RaidState.seats`, §10.7.4, §20.5 "Giant raids", §20.9.9u, §30.4.7, §30.4.12). Route raids are now giant raids: at
+  most 4 trainers, the boss 9 to 15 m tall beyond the ring with the four fighters' creatures before it (the others' from
+  `RaidState.seats`, their turns played from `raidFeed`), a bar sized by who came (45 / 65 / 85 / 100 %), and each
+  trainer may Gigantify once per raid (key X; 3 turns, hp x1.5, damaging moves x1.3, no flinch; one gimmick per battle
+  with Majin / Tenjin; core `giant.ts`, absent outside `format: 'raid'`, fuzz digests unchanged). Open a raid on demand
+  with `RAID_OPEN_NOW=<hotspot id>` (dev and test only, e.g. `raid_mire_thornback`). **The Giant Den** (More → Giant
+  Den, 4 badges): a crew of 1 to 4 brings up to 3 creatures each as Lv 55 copies, votes at three forks of two tunnels
+  (the giant's type shows), fights each chamber's giant as a raid, then the week's legend (Monday 00:00 UTC rotation).
+  Every giant beaten can be caught with the den's own orb, which never misses and never touches the bag (real
+  creatures at the giant's level; the legend once per player per week); a catch below the legend offers a swap into the
+  crew. Rewards once per depth per day. Code: content `giantDen.ts` (plan, chamber floors `den_<8 hex>_<0..3>`), persist
+  `0034_giant_den.sql`, server `rooms/DenRoom.ts` + `denRun.ts` (pure) + `denLobby.ts`, routes `/den`, env
+  `GIANT_DEN=on|off`, client `screens/GiantDenScreen.tsx`, `world/DenOverlays.tsx`, `WorldSession` kind `dream` with
+  `runKind` `den`. Debug a chamber with `pnpm --filter @ewa/content zone-map <dir> den_0badc0de_0`. Deviations from the
+  plan (no walked maze, no world entrance or light pillar, a sure orb instead of x5) are in the server and client
+  IMPLEMENTATION-NOTES "The Giant Den".
 - **Performance round: smoothness** (2026-12-10; SPEC §20.4.2 / §20.4.6 / §30.2.2 step 7, render / server / client
   IMPLEMENTATION-NOTES "Per-frame garbage", "First sight", N1, "Hitch round"). Measured in a production build over CDP,
   then fixed:
