@@ -3298,3 +3298,5 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   `throwResult`, World3D plays the orb sounds. Ctrl could not be the sneak key: the input layer drops modified keys.
 - 2026-12-19 M5 + M7: `utopiaSetPieces` (landmarks + untaken stars through the NPC set, re-placed when a star is taken),
   `World3D.syncRegionWeather` (2 Hz with the nameplates), giants at 2.2x.
+- 2026-12-19 M8: the big landmarks block the walk client-side (`SceneDirector` `LANDMARK_FOOTPRINT`, stricter than the
+  server like the foosball table); `dexInfo` counts `UTOPIA_TABLE` as a habitat.

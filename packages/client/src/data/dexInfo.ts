@@ -17,6 +17,7 @@ import {
   SPECIES,
   TM_MOVES,
   TYPE_CHART,
+  UTOPIA_TABLE,
   ZONES,
   ZONE_ORDER,
   canLearnMachineMove,
@@ -111,7 +112,8 @@ const habitatIndex = new Map<string, Habitat[]>();
 {
   type Acc = { min: number; max: number; time: DayTime | null; land: boolean; water: boolean; tier: Habitat['tier'] | null; alpha: boolean };
   const acc = new Map<string, Map<ZoneId, Acc>>();
-  for (const t of ENCOUNTER_TABLES) {
+  // Ewa Utopia's roaming table counts as a habitat too (its levels: the eight-badge band; content data/utopia.ts)
+  for (const t of [...ENCOUNTER_TABLES, UTOPIA_TABLE]) {
     for (const s of t.slots) {
       const zones = acc.get(s.species) ?? new Map<ZoneId, Acc>();
       acc.set(s.species, zones);
@@ -156,7 +158,7 @@ export function zoneRoster(zoneId: ZoneId): readonly { readonly sp: SpeciesDef; 
 }
 
 /** The zones with a wild roster, in story order. */
-export const HABITAT_ZONES: readonly ZoneId[] = ZONE_ORDER.filter((z) => ENCOUNTER_TABLES.some((t) => t.zoneId === z));
+export const HABITAT_ZONES: readonly ZoneId[] = ZONE_ORDER.filter((z) => z === UTOPIA_TABLE.zoneId || ENCOUNTER_TABLES.some((t) => t.zoneId === z));
 
 /** Ways to get a species other than meeting it in the wild. */
 export type Origin =

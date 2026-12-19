@@ -254,6 +254,16 @@ export function utopiaSetPieces(flags: ReadonlySet<string>): NpcModelSpec[] {
   ];
 }
 
+/**
+ * The half extents (m, along the model's own x and z) of the part of a landmark that blocks the walk: its solid heart,
+ * not its scattered rubble, flowers or the bowl it sits in. Landmarks a player should walk through or under are absent.
+ */
+const LANDMARK_FOOTPRINT: Readonly<Record<string, readonly [number, number]>> = {
+  synthezoid: [2.4, 2.1], drone_throne: [2.6, 1.8], gravity_crater: [1.9, 1.9], sunlion_wreck: [1, 1],
+  nine_tail_seal: [1.2, 1.2], cleaver_hill: [0.8, 0.4], five_leaf: [0.4, 0.4], split_lab: [2, 1.4],
+  blindfold_watcher: [0.8, 0.8], skull_bunker: [2.2, 1.5],
+};
+
 function starsKey(flags: ReadonlySet<string>): string {
   return UTOPIA_STAR_STONES.map((st) => (flags.has(utopiaStarFlag(st.n)) ? '1' : '0')).join('');
 }
@@ -369,6 +379,13 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       if (front !== null) b?.addBlocker(`${DEV_TEAM_FRONT_BLOCKER}:${i}`, s);
       else b?.removeBlocker(`${DEV_TEAM_FRONT_BLOCKER}:${i}`);
     });
+    // Ewa Utopia: the solid heart of each big landmark blocks the walk (client only, as the club's table)
+    for (const l of UTOPIA_LANDMARKS) {
+      const f = LANDMARK_FOOTPRINT[l.id];
+      if (f === undefined) continue;
+      if (id === 'ewa_utopia') b?.addBlocker(`utopia:lm:${l.id}`, { x: l.x, z: l.z, hw: f[0] + 0.35, hd: f[1] + 0.35, yaw: l.yaw });
+      else b?.removeBlocker(`utopia:lm:${l.id}`);
+    }
   }
 
   /**

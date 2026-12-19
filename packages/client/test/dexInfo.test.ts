@@ -4,7 +4,7 @@
  * get a species, defensive matchups and learnsets. Expected values come from content here, not from the module.
  */
 import { describe, expect, it } from 'vitest';
-import { ENCOUNTER_TABLES, LEGENDARY_STATICS, QUESTS, SPECIES, TM_MOVES, TYPE_CHART } from '@ewa/content';
+import { ENCOUNTER_TABLES, UTOPIA_TABLE, LEGENDARY_STATICS, QUESTS, SPECIES, TM_MOVES, TYPE_CHART } from '@ewa/content';
 import { TYPE_NAMES, typeMultiplier } from '@ewa/core';
 import type { TypeName } from '@ewa/core';
 import {
@@ -77,12 +77,14 @@ describe('evolutionTree', () => {
 
 describe('habitatsOf', () => {
   it('lists every zone a species has a non-alpha slot in, levels spanning its slots', () => {
+    // Ewa Utopia's roaming table is a habitat too
+    const tables = [...ENCOUNTER_TABLES, UTOPIA_TABLE];
     for (const s of SPECIES.slice(0, 40)) {
-      const zones = new Set(ENCOUNTER_TABLES.filter((t) => t.slots.some((x) => x.species === s.id && x.tier !== 'alpha')).map((t) => t.zoneId));
+      const zones = new Set(tables.filter((t) => t.slots.some((x) => x.species === s.id && x.tier !== 'alpha')).map((t) => t.zoneId));
       const hs = habitatsOf(s.id);
       expect(new Set(hs.map((h) => h.zoneId))).toEqual(zones);
       for (const h of hs) {
-        const slots = ENCOUNTER_TABLES.find((t) => t.zoneId === h.zoneId)!.slots.filter((x) => x.species === s.id && x.tier !== 'alpha');
+        const slots = tables.find((t) => t.zoneId === h.zoneId)!.slots.filter((x) => x.species === s.id && x.tier !== 'alpha');
         expect(h.levelMin).toBe(Math.min(...slots.map((x) => x.levelMin)));
         expect(h.levelMax).toBe(Math.max(...slots.map((x) => x.levelMax)));
       }

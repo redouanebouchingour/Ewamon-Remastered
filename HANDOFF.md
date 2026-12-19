@@ -227,9 +227,13 @@ fail under machine load and pass alone).
     Stars, the wish), five fan campers.
   - **Not built yet** (from the plan): updraft gliding, riding your Ewamon, fast-travel points inside Utopia (fast
     travel reaches its gate), Utopia raid dens, per-region new looks (fungal, crystal, cloud: the regions reuse the
-    existing biomes), Utopia in the Dex habitat pages. The landmarks have no collision yet.
+    existing biomes).
   - Debug: `pnpm --filter @ewa/content zone-map <dir> ewa_utopia`; sandbox `?zone=ewa_utopia&x=..&z=..`; seed a
     trainer with 4+ badges and set `players.zone_id = 'ewa_utopia'` while they are offline.
+  - The progression walk was re-run after deepcut_route gained its north spur: 6/6 files green in 2333 s (act1 497 s,
+    act2 741 s, act3a 256 s, act3b 450 s, act3c 198 s, halls 191 s); no fixture moved.
+  - The big landmarks block the walk on the client only (`LANDMARK_FOOTPRINT`, like the foosball table); the Dex lists
+    Utopia as a habitat (its eight-badge levels).
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig
