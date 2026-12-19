@@ -8,7 +8,7 @@
  * - refusals are a warn toast + `error notAllowed <reason>`: notVisited, notTown, travelGated, travelBusy (in battle), travelCooldown.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { arrivalPoint, getHeightfield, isWalkable, nearestWalkable, visitedFlag, zone } from '@ewa/content';
+import { UTOPIA_CAMPS, arrivalPoint, getHeightfield, isWalkable, nearestWalkable, utopiaCampFlag, visitedFlag, zone } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { SeatReservation, ServerMessage } from '@ewa/protocol';
 import { pickZoneRoom, reserveZoneSeat } from '../src/rooms/matchmaking';
@@ -45,9 +45,9 @@ const visitedDeltas = (msgs: readonly ServerMessage[]): string[][] =>
     .filter((f) => f.length > 0);
 
 /** Sends `fastTravel` and waits for the answer (a handover, an error, or a toast for a same-zone hop). */
-async function travel(j: Joined, zoneId: ZoneId): Promise<ServerMessage[]> {
+async function travel(j: Joined, zoneId: ZoneId, camp?: string): Promise<ServerMessage[]> {
   const n = j.msgs.length;
-  j.room.send('fastTravel', { zoneId });
+  j.room.send('fastTravel', camp === undefined ? { zoneId } : { zoneId, camp });
   await waitFor(() => j.msgs.slice(n).some((m) => m.type === 'handover' || m.type === 'error' || m.type === 'toast'), 5000);
   await sleep(100);
   return j.msgs.slice(n);
@@ -209,4 +209,39 @@ describe('Phase C3 fast travel', () => {
     await b.j.room.leave(true);
     await a.j.room.leave(true);
   }, 90_000);
+
+  it('Ewa Utopia (SPEC §3.22): walking up to a camp finds it; fast travel reaches a found camp, never an unfound one or the bare zone', async () => {
+    const acc = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, acc.id, b, new Date()));
+    const gate = UTOPIA_CAMPS.find((c) => c.id === 'gate')!;
+    const frost = UTOPIA_CAMPS.find((c) => c.id === 'frostline')!;
+    const { j } = await inZone('ewa_utopia', gate.land.x, gate.land.z, acc);
+    await waitFor(() => ofType(j.msgs, 'progressionDelta').some((m) => m.flags?.includes(utopiaCampFlag('gate')) === true), 10_000);
+    expect(ofType(j.msgs, 'toast').some((t) => t.text.includes(gate.name))).toBe(true);
+    s.time.advance(3_100);
+    // the frost camp is not found yet; the bare zone is not a stop
+    let out = await travel(j, 'ewa_utopia', 'frostline');
+    expect(ofType(out, 'error')).toEqual([{ type: 'error', code: 'notAllowed', detail: 'campUnfound' }]);
+    s.time.advance(3_100);
+    out = await travel(j, 'ewa_utopia');
+    expect(ofType(out, 'error')).toEqual([{ type: 'error', code: 'notAllowed', detail: 'notTown' }]);
+    // found: a same-zone hop lands beside the fire
+    await grantFlags(acc, [utopiaCampFlag('frostline')]);
+    await j.room.leave(true);
+    await sleep(250);
+    const k = await enter(s, acc, 'ewa_utopia');
+    s.time.advance(3_100);
+    out = await travel(k, 'ewa_utopia', 'frostline');
+    expect(ofType(out, 'error')).toEqual([]);
+    await waitFor(() => Math.hypot(k.room.state.players.get(acc.id)!.x - frost.land.x, k.room.state.players.get(acc.id)!.z - frost.land.z) < 0.01, 5000);
+    await k.room.leave(true);
+    // from another zone: a handover onto the camp's landing
+    await sleep(250);
+    const { j: m } = await inZone('mirevale', 0, 6, acc);
+    s.time.advance(3_100);
+    out = await travel(m, 'ewa_utopia', 'gate');
+    expect(ofType(out, 'error')).toEqual([]);
+    expect(ofType(out, 'handover')[0]).toMatchObject({ zoneId: 'ewa_utopia', x: gate.land.x, z: gate.land.z });
+    await m.room.leave(true);
+  }, 120_000);
 });

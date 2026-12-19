@@ -244,6 +244,26 @@
   line-height: var(--lh-caption);
 }
 
+/* Ewa Utopia: the camps found, each a fast-travel stop */
+.camps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.camp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  color: var(--text-1);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+}
+
 .gate {
   display: inline-flex;
   align-items: center;

@@ -8,10 +8,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { SHADOW_MAX } from '@ewa/content';
-import type { ZoneId } from '@ewa/content';
+import type { UtopiaCamp, ZoneId } from '@ewa/content';
 import type { BadgeId } from '@ewa/protocol';
 import { BADGE_GLYPH } from '../data/badgeIcon';
-import { KIND_LABEL, MAP_LINKS, MAP_NODES, MAP_SIZE, badgeName, badgeShortName, canTravelTo, visitedSet } from '../data/worldMap';
+import { KIND_LABEL, MAP_LINKS, MAP_NODES, MAP_SIZE, badgeName, badgeShortName, campsFound, canTravelTo, visitedSet } from '../data/worldMap';
 import type { MapNode } from '../data/worldMap';
 import { apiFetch } from '../net/api';
 import { speciesName } from '../data/content';
@@ -53,6 +53,9 @@ function ZoneNode({
   onTravel,
   shadow,
   roamer,
+  camps,
+  canTravelCamp,
+  onTravelCamp,
 }: {
   readonly n: MapNode;
   readonly visited: boolean;
@@ -64,6 +67,10 @@ function ZoneNode({
   readonly shadow: number;
   /** one roaming legendary per season: the roamer's name while it is on this route (null elsewhere) */
   readonly roamer: string | null;
+  /** Ewa Utopia: the camps of this wild zone the trainer has found (fast-travel stops; empty elsewhere) */
+  readonly camps: readonly UtopiaCamp[];
+  readonly canTravelCamp: boolean;
+  readonly onTravelCamp: (id: ZoneId, camp: string) => void;
 }) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -108,6 +115,20 @@ function ZoneNode({
           <span className={s.roamer} title={`${roamer} roams here until it moves on. The first trainer to catch it this season is remembered.`}>
             {roamer} seen here
           </span>
+        )}
+        {camps.length > 0 && (
+          <ul className={s.camps} aria-label={`${n.name} camps`}>
+            {camps.map((c) => (
+              <li key={c.id} className={s.camp}>
+                <span>{c.name}</span>
+                {canTravelCamp && (
+                  <Button size="sm" variant="secondary" onClick={() => onTravelCamp(n.id, c.id)} ariaLabel={`Travel to ${c.name}`}>
+                    Travel
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
         <div className={s.nodeFoot}>
           {current && <Pill tone="accent">You are here</Pill>}
@@ -172,6 +193,10 @@ function WorldMap({ close }: { readonly close: () => void }) {
     getWorldSession().send('fastTravel', { zoneId });
     void navigate('/play'); // watch the crossing; a refusal arrives as a toast
   };
+  const travelCamp = (zoneId: ZoneId, camp: string): void => {
+    getWorldSession().send('fastTravel', { zoneId, camp });
+    void navigate('/play');
+  };
 
   return (
     <Panel title="World map" eyebrow={`${visited.size} of ${MAP_NODES.length} explored`} onClose={close} bodyClassName={s.body}>
@@ -191,7 +216,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
         <span className={s.legendItem}>
           <span className={cx(s.swatch, s.swatchShadow)} /> Shadow: cruel fights darken a zone
         </span>
-        <span className={s.legendHint}>Fast travel is free between towns you have visited.</span>
+        <span className={s.legendHint}>Fast travel is free between towns you have visited and the Ewa Utopia camps you have found.</span>
       </div>
       <div className={s.scroller} tabIndex={0} aria-label="World map, scrolls sideways">
         <div className={s.board} style={cssVars({ '--cols': MAP_SIZE.cols, '--rows': MAP_SIZE.rows })}>
@@ -225,6 +250,9 @@ function WorldMap({ close }: { readonly close: () => void }) {
                 onTravel={travel}
                 shadow={shadows.get(n.id) ?? 0}
                 roamer={roamer !== null && roamer.zoneId === n.id ? roamer.name : null}
+                camps={visited.has(n.id) ? campsFound(n, flags) : []}
+                canTravelCamp={!inBattle}
+                onTravelCamp={travelCamp}
               />
             ))}
           </ol>

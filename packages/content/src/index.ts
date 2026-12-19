@@ -868,3 +868,5 @@ export {
   temperamentOf, utopiaBand, utopiaCatchCap, utopiaFoundFlag, utopiaLevel, utopiaRegionTier, utopiaStarFlag,
 } from './data/utopia';
 export type { Temperament, UtopiaLandmark, UtopiaSlot, UtopiaStarStone, UtopiaTier } from './data/utopia';
+export { CAMP_FIND_M, UTOPIA_CAMPS, UTOPIA_CAMP_PREFIX, utopiaCamp, utopiaCampFlag } from './data/utopiaTravel';
+export type { UtopiaCamp } from './data/utopiaTravel';

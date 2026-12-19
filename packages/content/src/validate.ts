@@ -49,6 +49,8 @@ import { TYPE_CHART } from './data/typechart';
 import { ZONES } from './data/zones';
 import { ENCOUNTER_BANDS, ENCOUNTER_TABLES } from './data/encounters';
 import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
+import { UTOPIA_SCULPT } from './data/utopiaSculpt';
+import { CAMP_FIND_M, UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
 import { regionMapOf } from './regions';
 import { RELICS } from './data/relics';
 import { SHRINES, shrineGuardianId } from './data/shrines';
@@ -235,11 +237,27 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const st of UTOPIA_STAR_STONES) setFlags.add(utopiaStarFlag(st.n));
   setFlags.add('utopia:cartographer');
   setFlags.add('utopia:wishgranted');
+  for (const c of UTOPIA_CAMPS) setFlags.add(utopiaCampFlag(c.id));
   {
     // every landmark and star stone stands on reachable ground in the playable field
     const uh = getZoneSurface('ewa_utopia').heightfield;
     for (const p of [...UTOPIA_LANDMARKS.map((l) => ({ id: l.id, x: l.x, z: l.z })), ...UTOPIA_STAR_STONES.map((st) => ({ id: `star_${st.n}`, x: st.x, z: st.z }))]) {
       if (nearestWalkable(uh, p.x, p.z, 4) === null) err(`ewa_utopia: ${p.id} (${p.x}, ${p.z}) has no walkable ground within 4 m`);
+    }
+    // the traversal layer (data/utopiaTravel.ts): every point a trainer is set down on is walkable and the gate reaches it
+    const uz = zoneById.get('ewa_utopia');
+    const ureach = uz === undefined ? null : walkableComponent(uh, uz.spawn.x, uz.spawn.z);
+    const landing = (what: string, x: number, zz: number): void => {
+      const i = Math.round((zz - uh.originZ) / uh.step) * uh.res + Math.round((x - uh.originX) / uh.step);
+      if (!isWalkable(uh, x, zz)) err(`ewa_utopia: ${what} (${x}, ${zz}) is not walkable`);
+      else if (ureach !== null && ureach[i] !== 1) err(`ewa_utopia: ${what} (${x}, ${zz}) is not reachable from the gate`);
+    };
+    const fires = (UTOPIA_SCULPT.props ?? []).filter((p) => p.kind === 'campfire');
+    if (new Set(UTOPIA_CAMPS.map((c) => c.id)).size !== UTOPIA_CAMPS.length) err('ewa_utopia: duplicate camp ids');
+    for (const c of UTOPIA_CAMPS) {
+      if (!fires.some((f) => f.x === c.x && f.z === c.z)) err(`ewa_utopia: camp ${c.id} (${c.x}, ${c.z}) is not one of the sculpt's campfires`);
+      if (Math.hypot(c.land.x - c.x, c.land.z - c.z) > CAMP_FIND_M - 2) err(`ewa_utopia: camp ${c.id}'s landing is not beside its fire`);
+      landing(`camp ${c.id} landing`, c.land.x, c.land.z);
     }
   }
   const flagResolvable = (f: string): boolean => f.startsWith('badge:') || VISITED_FLAGS.has(f) || setFlags.has(f);

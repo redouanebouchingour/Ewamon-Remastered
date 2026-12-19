@@ -98,7 +98,7 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
-import { BADGE_ORDER, DISCOVER_M, ORBS, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
+import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, ORBS, UTOPIA_CAMPS, utopiaCamp, utopiaCampFlag, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -3079,7 +3079,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.sendMsg(client, { type: 'toast', level: 'warn', text });
       this.sendMsg(client, { type: 'error', code: 'notAllowed', detail });
     };
-    if (dest.kind !== 'town') return refuse('notTown', 'Fast travel only goes to towns.');
+    // Ewa Utopia: a wild zone is reached at one of its camps the trainer has found (SPEC §3.22), never at its gate
+    const camp = dest.kind === 'wild' && m.camp !== undefined ? utopiaCamp(m.camp) : null;
+    if (dest.kind !== 'town' && camp === null) return refuse('notTown', 'Fast travel only goes to towns and the camps you have found.');
+    if (camp !== null && !ud.flags.has(utopiaCampFlag(camp.id))) return refuse('campUnfound', `You have not found ${camp.name} yet.`);
     if (!ud.flags.has(visitedFlag(dest.id))) return refuse('notVisited', `You have not been to ${dest.name} yet.`);
     if (dest.gate !== null && !ud.badges.includes(dest.gate)) return refuse('travelGated', `The way is barred. Badge required: ${dest.gate}`);
     if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || this.raid?.isParticipant(ud.playerId) === true) {
@@ -3087,11 +3090,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     }
     if (now < ud.fastTravelReadyAt) return refuse('travelCooldown', 'Catch your breath before travelling again.');
     ud.fastTravelReadyAt = now + FAST_TRAVEL_COOLDOWN_MS;
-    const land = arrivalPoint(dest.id);
+    const land = camp !== null ? camp.land : arrivalPoint(dest.id);
     if (dest.id === this.zone.id) {
       if (!this.teleport(ud, ps, land.x, land.z)) return refuse('travelBlocked', 'Something blocks the way.');
       ps.angle = land.angle;
-      this.sendMsg(client, { type: 'toast', level: 'info', text: `Back at ${dest.name}.` });
+      this.sendMsg(client, { type: 'toast', level: 'info', text: `Back at ${camp?.name ?? dest.name}.` });
       return;
     }
     if (!(await this.seatHandover(client, dest.id, land))) refuse('travelFailed', 'Travel failed — staying here.');
@@ -3416,6 +3419,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (ps === undefined) continue;
       const fresh: string[] = [];
       const said: string[] = [];
+      const camps: string[] = [];
+      // a camp's fire, found once: fast travel can bring the trainer back to it (SPEC §3.22)
+      for (const cp of UTOPIA_CAMPS) {
+        const f = utopiaCampFlag(cp.id);
+        if (!ud.flags.has(f) && Math.hypot(cp.x - ps.x, cp.z - ps.z) <= CAMP_FIND_M) { fresh.push(f); camps.push(cp.name); }
+      }
       for (const l of UTOPIA_LANDMARKS) {
         const f = utopiaFoundFlag(l.id);
         if (!ud.flags.has(f) && Math.hypot(l.x - ps.x, l.z - ps.z) <= DISCOVER_M) { fresh.push(f); said.push(l.name); }
@@ -3429,11 +3438,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (!after.has(UTOPIA_CARTOGRAPHER_FLAG) && UTOPIA_LANDMARKS.every((l) => after.has(utopiaFoundFlag(l.id)))) fresh.push(UTOPIA_CARTOGRAPHER_FLAG);
       if (!after.has(UTOPIA_WISH_FLAG) && UTOPIA_STAR_STONES.every((st) => after.has(utopiaStarFlag(st.n)))) fresh.push(UTOPIA_WISH_FLAG);
       this.discovering.add(ud.playerId);
-      void this.writeDiscovery(c, fresh, said).finally(() => this.discovering.delete(ud.playerId));
+      void this.writeDiscovery(c, fresh, said, camps).finally(() => this.discovering.delete(ud.playerId));
     }
   }
 
-  private async writeDiscovery(client: ZoneClient, fresh: readonly string[], said: readonly string[]): Promise<void> {
+  private async writeDiscovery(client: ZoneClient, fresh: readonly string[], said: readonly string[], camps: readonly string[] = []): Promise<void> {
     const ud = client.userData!;
     const repos = this.deps.repos;
     const now = this.now();
@@ -3452,6 +3461,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const found = UTOPIA_LANDMARKS.filter((l) => ud.flags.has(utopiaFoundFlag(l.id))).length;
     const stars = UTOPIA_STAR_STONES.filter((st) => ud.flags.has(utopiaStarFlag(st.n))).length;
     for (const name of said) this.sendMsg(client, { type: 'toast', level: 'success', text: `Discovered: ${name} (${found} of ${UTOPIA_LANDMARKS.length} landmarks).` });
+    for (const name of camps) this.sendMsg(client, { type: 'toast', level: 'success', text: `${name} found: the world map's fast travel can bring you back here.` });
     if (fresh.some((f) => f.startsWith('utopia:star:'))) this.sendMsg(client, { type: 'toast', level: 'success', text: `A star stone, warm in your hand (${stars} of ${UTOPIA_STAR_STONES.length}).` });
     if (fresh.includes(UTOPIA_CARTOGRAPHER_FLAG)) this.sendMsg(client, { type: 'toast', level: 'success', text: 'Every landmark of Ewa Utopia, mapped. Far to the north, the Starlit Grove stirs.' });
     if (fresh.includes(UTOPIA_WISH_FLAG)) this.sendMsg(client, { type: 'toast', level: 'success', text: 'Seven stars together, and the air hums: your wish is granted. Claim it with your achievements.' });

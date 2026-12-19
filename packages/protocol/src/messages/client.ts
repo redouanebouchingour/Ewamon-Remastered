@@ -109,13 +109,17 @@ export const RaidCatchMsg = z.object({ raidId: z.string().uuid(), orb: z.string(
 export const RaidLeaveMsg = z.object({ raidId: z.string().uuid() });
 /** seat = the destination sessionId from the SeatReservation */
 export const HandoverAckMsg = z.object({ roomId: z.string().min(1), seat: z.string().min(1) });
-/** Phase C3: free fast travel to a visited town — the server answers with a `handover` to that zone's spawn. */
-export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS) });
+/**
+ * Phase C3: free fast travel to a visited town; the server answers with a `handover` to that zone's spawn. Ewa Utopia
+ * (SPEC §3.22): `camp` names one of the wild zone's camps the trainer has found (content `UTOPIA_CAMPS`); the landing
+ * is beside its fire. A camp is the only way fast travel reaches a `wild` zone.
+ */
+export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS), camp: z.string().min(1).max(32).optional() });
 /**
  * Phase C3: the `error { code: 'notAllowed', detail }` reasons a `fastTravel` can be refused with (each with a warn
  * toast of its own, so the client does not toast the error again).
  */
-export const FAST_TRAVEL_REFUSALS = ['notTown', 'notVisited', 'travelGated', 'travelBusy', 'travelCooldown', 'travelBlocked', 'travelFailed'] as const;
+export const FAST_TRAVEL_REFUSALS = ['notTown', 'notVisited', 'travelGated', 'travelBusy', 'travelCooldown', 'travelBlocked', 'travelFailed', 'campUnfound'] as const;
 export type FastTravelRefusal = (typeof FAST_TRAVEL_REFUSALS)[number];
 /**
  * Phase D9: a successful cast of the Old Rod (the client's timing prompt). `angle` is the heading the line was cast

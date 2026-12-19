@@ -9,10 +9,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { RouteObject } from 'react-router';
-import { ZONES, interiorWarps, interiorsFor, visitedFlag } from '@ewa/content';
+import { ZONES, interiorWarps, interiorsFor, utopiaCampFlag, visitedFlag } from '@ewa/content';
 import { routes } from '../src/app/router';
 import { NAV } from '../src/app/TopBar';
-import { MAP_LINKS, MAP_NODES, canTravelTo, visitedSet } from '../src/data/worldMap';
+import { MAP_LINKS, MAP_NODES, campsFound, canTravelTo, visitedSet } from '../src/data/worldMap';
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
@@ -111,6 +111,15 @@ describe('world map model', () => {
     expect(canTravelTo(node('mire_route'), v, 'mire_route')).toBe(false); // a route, and current
     expect(canTravelTo(node('saltmourn'), v, 'mire_route')).toBe(false); // never visited
     expect(canTravelTo(node('cinderhold'), v, 'cinderhold')).toBe(false); // you are here
+  });
+
+  it('Ewa Utopia: the wild zone lists the camps found (its fast-travel stops); no other zone has any', () => {
+    const node = (id: string) => MAP_NODES.find((n) => n.id === id)!;
+    const flags = [visitedFlag('ewa_utopia'), utopiaCampFlag('gate'), utopiaCampFlag('frostline'), 'utopia:camp:nowhere'];
+    expect(campsFound(node('ewa_utopia'), flags).map((c) => c.id)).toEqual(['gate', 'frostline']);
+    expect(campsFound(node('ewa_utopia'), [])).toEqual([]);
+    expect(campsFound(node('mirevale'), flags)).toEqual([]);
+    expect(canTravelTo(node('ewa_utopia'), visitedSet(flags, 'mirevale'), 'mirevale')).toBe(false); // only its camps
   });
 
   it('the nav lists the map; M opens it and is bound to nothing else', () => {

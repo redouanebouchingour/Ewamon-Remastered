@@ -4,8 +4,8 @@
  * the server's `visited:<zone>` flags (GET /me, then the room's progressionDelta) plus the zone the session stands in;
  * the client never writes it. Fast travel is offered on visited towns only — the server re-checks everything.
  */
-import { BADGES, allZones, visitedFlag, zoneMapPositions, zoneMapSize } from '@ewa/content';
-import type { BadgeId, LinkDir, ZoneId, ZoneKind } from '@ewa/content';
+import { BADGES, UTOPIA_CAMPS, allZones, utopiaCampFlag, visitedFlag, zoneMapPositions, zoneMapSize } from '@ewa/content';
+import type { BadgeId, LinkDir, UtopiaCamp, ZoneId, ZoneKind } from '@ewa/content';
 
 export interface MapNode {
   readonly id: ZoneId;
@@ -71,4 +71,14 @@ export function visitedSet(flags: readonly string[] | null, current: ZoneId | nu
 /** Fast travel is offered on a visited town other than the one you stand in. */
 export function canTravelTo(node: MapNode, visited: ReadonlySet<ZoneId>, current: ZoneId | null): boolean {
   return node.kind === 'town' && visited.has(node.id) && node.id !== current;
+}
+
+/**
+ * Ewa Utopia (SPEC §3.22): the camps of a wild zone the trainer has found (`utopia:camp:<id>` flags), each a fast-travel
+ * stop; empty for every other zone. Travelling to a camp of the zone you stand in moves you across it.
+ */
+export function campsFound(node: MapNode, flags: readonly string[] | null): readonly UtopiaCamp[] {
+  if (node.kind !== 'wild' || flags === null) return [];
+  const have = new Set(flags);
+  return UTOPIA_CAMPS.filter((c) => have.has(utopiaCampFlag(c.id)));
 }

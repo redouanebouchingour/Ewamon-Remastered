@@ -7,6 +7,7 @@
 import type { BadgeId, ZoneId } from './types';
 import { BADGE_ORDER, ZONE_ORDER } from './types';
 import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
+import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
 
 export interface FlagEntry {
   readonly id: string;
@@ -87,6 +88,8 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   ...UTOPIA_STAR_STONES.map((st) => ({ id: utopiaStarFlag(st.n), setBy: 'server' })),
   { id: UTOPIA_CARTOGRAPHER_FLAG, setBy: 'server' },
   { id: UTOPIA_WISH_FLAG, setBy: 'server' },
+  // Ewa Utopia's camps (data/utopiaTravel.ts): the room sets one as the trainer first walks up to its fire (fast travel)
+  ...UTOPIA_CAMPS.map((c) => ({ id: utopiaCampFlag(c.id), setBy: 'server' })),
 ];
 
 export const FLAG_IDS: ReadonlySet<string> = new Set(FLAG_REGISTRY.map((f) => f.id));
