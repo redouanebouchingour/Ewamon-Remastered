@@ -104,6 +104,10 @@ export const WORLD_BURSTS = Object.freeze({
   wanted: B({ count: 2, color: '#ff5b1f', color2: '#ffb36b', shape: 'puff', alpha: 1, glow: 1, lifeMs: 1600, spreadMs: 300, size: 0.24, sizeEnd: 1.9, speed: 0.05, up: 0.18, gravity: -0.05, drag: 1.2, radius: 0.25, height: 0.06, spread: 6.3 }),
   wantedRing: B({ count: 1, color: '#ff5b1f', shape: 'ring', alpha: 1, glow: 1, lifeMs: 1400, size: 0.5, sizeEnd: 4.8, speed: 0, up: 0, gravity: 0, drag: 1, radius: 0, height: 0.05 }),
   /** Flying takes off: a gust off the cliff edge */
+  /** Ewa Utopia's updraft columns: pale wisps rising fast round the column, a faint ring at its foot, a burst on take-off */
+  updraft: B({ count: 4, color: '#eef8ff', color2: '#a9dcff', shape: 'puff', alpha: 0.42, glow: 0.35, lifeMs: 2600, spreadMs: 400, size: 0.3, sizeEnd: 1.6, speed: 0.15, up: 7.5, gravity: -0.4, drag: 0.25, radius: 1.5, height: 0.3, spread: 6.3 }),
+  updraftRing: B({ count: 1, color: '#bfe6ff', shape: 'ring', alpha: 0.5, glow: 0.6, lifeMs: 1600, size: 0.6, sizeEnd: 4.2, speed: 0, up: 0, gravity: 0, drag: 1, radius: 0, height: 0.05 }),
+  updraftLift: B({ count: 26, color: '#f4fbff', color2: '#b6e2ff', shape: 'spark', alpha: 1.2, glow: 0.9, lifeMs: 1500, spreadMs: 300, size: 0.07, sizeEnd: 0.35, speed: 0.6, up: 9, gravity: -1, drag: 0.6, radius: 1.2, height: 0.4, spread: 6.3 }),
   gust: B({ count: 12, color: '#eef4ff', color2: '#cfdcef', shape: 'puff', alpha: 0.5, lifeMs: 900, spreadMs: 80, size: 0.2, sizeEnd: 2.6, speed: 2.2, up: 0.6, gravity: 0, drag: 2.2, radius: 0.5, height: 0.6, spread: 1.6 }),
 });
 export type WorldBurstId = keyof typeof WORLD_BURSTS;

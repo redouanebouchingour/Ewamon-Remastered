@@ -107,6 +107,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
     caches: [{ id: 'dream_20261210_1.cache0', takenBy: null }],
     stairOpen: false, descendAt: null, relicOffer: [], result: null,
   },
+  updraft: { type: 'updraft', id: 'storm_east', ms: 7_200 },
   throwResult: {
     type: 'throwResult', spawnId: 'ewa_utopia:w12', orb: 'prism_orb', outcome: 'brokeFree', shakes: 2, awareness: 'behind', speciesId: 'mufflo', level: 33, cap: 35,
   },
@@ -133,7 +134,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
 
 describe('§4.4 ServerMessage', () => {
   it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(34); // + throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(35); // + updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

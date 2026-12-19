@@ -50,7 +50,7 @@ import { ZONES } from './data/zones';
 import { ENCOUNTER_BANDS, ENCOUNTER_TABLES } from './data/encounters';
 import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_SCULPT } from './data/utopiaSculpt';
-import { ALL_RAID_DENS, CAMP_FIND_M, UTOPIA_CAMPS, UTOPIA_DENS, utopiaCampFlag } from './data/utopiaTravel';
+import { ALL_RAID_DENS, CAMP_FIND_M, UPDRAFT, UTOPIA_CAMPS, UTOPIA_DENS, UTOPIA_UPDRAFTS, utopiaCampFlag } from './data/utopiaTravel';
 import { regionMapOf } from './regions';
 import { RELICS } from './data/relics';
 import { SHRINES, shrineGuardianId } from './data/shrines';
@@ -267,6 +267,17 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       ...UTOPIA_LANDMARKS.map((l) => [l.id, l.x, l.z] as const), ...UTOPIA_STAR_STONES.map((st) => [`star_${st.n}`, st.x, st.z] as const),
       ...UTOPIA_CAMPS.map((c) => [`camp ${c.id}`, c.x, c.z] as const),
     ];
+    // the updraft columns: a foot and a landing on ground the gate reaches (the walk reaches every landing: never the
+    // only way), clear of the dens and the hunt's points
+    if (new Set(UTOPIA_UPDRAFTS.map((u) => u.id)).size !== UTOPIA_UPDRAFTS.length) err('ewa_utopia: duplicate updraft ids');
+    for (const u of UTOPIA_UPDRAFTS) {
+      landing(`updraft ${u.id} foot`, u.x, u.z);
+      landing(`updraft ${u.id} landing`, u.to.x, u.to.z);
+      if (Math.hypot(u.to.x - u.x, u.to.z - u.z) < 40) err(`updraft ${u.id}: a flight of under 40 m`);
+      for (const [what, px, pz] of [...hunt, ...UTOPIA_DENS.map((r) => [r.id, r.x, r.z] as const)]) {
+        if (Math.hypot(px - u.x, pz - u.z) < 12 + UPDRAFT.useM) err(`updraft ${u.id}: its foot within ${12 + UPDRAFT.useM} m of ${what}`);
+      }
+    }
     const minutes = new Uint8Array(1440);
     for (const r of UTOPIA_DENS) {
       if (r.zoneId !== 'ewa_utopia') err(`den ${r.id}: not in ewa_utopia`);

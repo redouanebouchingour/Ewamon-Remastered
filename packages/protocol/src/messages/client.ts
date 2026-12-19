@@ -57,6 +57,14 @@ export const InteractMsg = z.object({ targetId: z.string().min(1).max(64), kind:
 export const EngageSpawnMsg = z.object({ spawnId: z.string().min(1).max(64) });
 /** Ewa Utopia (SPEC §30.3.10): an orb thrown at a roamer from up to 15 m, outside any battle. */
 export const ThrowOrbMsg = z.object({ spawnId: z.string().min(1).max(64), orb: z.string().min(1).max(40) });
+/**
+ * Ewa Utopia (SPEC §3.22): ride the updraft column `id` (content `UTOPIA_UPDRAFTS`) from its foot. The server answers
+ * `updraft { id, ms }` (the trainer is set down at the landing and held for `ms`) or a toast and
+ * `error { code: 'notAllowed', detail: UpdraftRefusal }`.
+ */
+export const UpdraftMsg = z.object({ id: z.string().min(1).max(32) });
+export const UPDRAFT_REFUSALS = ['noUpdraft', 'updraftFar', 'updraftBusy'] as const;
+export type UpdraftRefusal = (typeof UPDRAFT_REFUSALS)[number];
 
 /** Phase D6: a field position — the doubles move target (`pos` 0/1 is a position on the field, not a party index). */
 export const FieldRefSchema = z.object({ side: z.union([z.literal(0), z.literal(1)]), pos: z.union([z.literal(0), z.literal(1)]) });
@@ -191,6 +199,7 @@ export const CLIENT_MESSAGES = {
   interact: InteractMsg,
   engageSpawn: EngageSpawnMsg,
   throwOrb: ThrowOrbMsg,
+  updraft: UpdraftMsg,
   battleAction: BattleActionMsg,
   battleResync: BattleResyncMsg,
   challenge: ChallengeMsg,
@@ -214,7 +223,7 @@ export const CLIENT_MESSAGES = {
   camp: CampMsg,
   dream: DreamMsg,
   den: DenMsg,
-} as const; // exactly 28 keys
+} as const; // exactly 30 keys
 
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 export type ClientPayload<T extends ClientMessageType> = z.infer<(typeof CLIENT_MESSAGES)[T]>;
@@ -224,7 +233,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 29;
+export const CLIENT_MESSAGE_COUNT = 30;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -237,6 +246,8 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   interact: { max: 4, windowMs: 1_000 },
   engageSpawn: { max: 2, windowMs: 1_000 },
   throwOrb: { max: 1, windowMs: 1_000 },
+  /** Ewa Utopia: one updraft a second (a flight holds the trainer far longer) */
+  updraft: { max: 1, windowMs: 1_000 },
   battleAction: { max: 4, windowMs: 1_000 },
   battleResync: { max: 4, windowMs: 1_000 },
   challenge: { max: 3, windowMs: 5_000 },

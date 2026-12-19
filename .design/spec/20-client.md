@@ -636,6 +636,17 @@ and re-places them when a star is taken. Every 500 ms (with the nameplates) the 
 it stands in (`ZoneState.regionWeather`; a player's real-life weather still wins). A region giant (tier `overlevel`)
 draws at 2.2x size.
 
+### 20.4.13 Ewa Utopia's updrafts <!-- added 2026-12-20: Ewa Utopia, M4 updrafts -->
+
+`scene/updrafts.ts` `UpdraftViews`: in `ewa_utopia` each column of `UTOPIA_UPDRAFTS` is an `E` target at its foot (kind
+`updraft`, range 2.6 m inside the server's 3 m: "Ride the updraft") and, while the player is within `SHOW_M` 90 m, a
+column of pale wisps and a faint ring at its foot every `WISP_MS` 420 ms (render field effect `updraft`). `E` sends
+`updraft { id }`; the reply `updraft { id, ms }` starts the flight: a burst at the foot (`updraftLift`), then every frame
+the avatar is drawn at content `updraftPose` (the foot's and the landing's ground heights taken once) and lifted off the
+ground by render's actor lift (the diorama camera follows the lift), the player's own follower hidden, movement held
+(`movementBlocked`) until `ms` has passed. The server already set the trainer down at the landing, so the prediction
+snapped there on the ack and nothing is sent when the flight ends. A battle start drops the flight.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

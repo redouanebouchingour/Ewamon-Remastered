@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-20 · `00-spine.md` §3.22 updrafts, §4.3 `updraft`, §4.4 `updraft`; `20-client.md` §20.4.13 (new); `10-render.md` §10.7.9 field effects `updraft`, `updraftLift` · Ewa Utopia's updrafts to the Skywell isles
+Why: the user chose updraft gliding among the wild area's ways about. The protocol has no free height, so a flight is a scripted path like a door warp: the server sets the trainer down at the landing and holds their input while the client draws the rise and the glide. The walk still reaches every landing (the plateau road and the rope bridges).
+Evidence: content `utopia-travel.test.ts` (columns in the Thunderhead and Mirrorlake regions, landings on the north isles walkable and reachable, the drawn path) and validate; server `utopia-room.test.ts` (live: `updraftFar`, a flight to the landing with its ms, `updraftBusy` and held input mid-flight, walking on after it); client `updrafts.test.ts` (targets in Utopia only, the flight drawn and ended, the wisps); protocol `payloads.test.ts` (30 client messages), `server-messages.test.ts` (35 server messages).
+Affects: `packages/content/src/{data/utopiaTravel.ts,validate.ts,index.ts}`; `packages/protocol/src/messages/{client.ts,server.ts}`; `packages/server/src/rooms/ZoneRoom.ts`; `packages/render/src/worldfx/{index.ts,particles.ts}`; `packages/client/src/{scene/updrafts.ts,scene/World3D.ts,scene/interaction.ts,net/messageRouter.ts}`.
+
 ## 2026-12-20 · `00-spine.md` §3.22 raid dens; `30-server-netcode.md` §30.9.2 Utopia's dens · Ewa Utopia's raid dens
 Why: the user chose raid dens and visible giants for the wild area (the reference game's dens); the route hotspots are one per route with a hard count of eight, so Utopia's dens are a list of their own on the same raid session and scheduler.
 Evidence: content `utopia-travel.test.ts` (eight dens in eight regions, finals, windows every three hours) and validate (reachable, clear, no overlap); server `liveops.test.ts` (`hotspotsFor('ewa_utopia')`), `utopia-room.test.ts` (live: the scheduler lights a den at its window).

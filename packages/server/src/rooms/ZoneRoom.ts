@@ -38,7 +38,7 @@ import type { BadgeId, EncounterTable, Ecosystem, Heightfield, LinkDir, PlanElli
 import { TRAINER_EXP, createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, Rng, WeatherKind } from '@ewa/core';
 import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
-import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf } from '@ewa/protocol';
+import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf, UpdraftRefusal } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
 import { LOG_EVERY_MS, createRoomMetrics, recordPatch, recordTick, roomLogLine, rollRoomMetrics } from '../metrics';
@@ -98,7 +98,7 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
-import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, ORBS, UTOPIA_CAMPS, utopiaCamp, utopiaCampFlag, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
+import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, ORBS, UPDRAFT, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -227,6 +227,8 @@ export interface ZoneUserData {
   sneaking?: boolean;
   /** Ewa Utopia: no orb throw before this (ms) */
   throwAt?: number;
+  /** Ewa Utopia: riding an updraft until this time (ms): the trainer is already at the landing, input is held */
+  flightUntil?: number;
   /** trainer sight is quiet until this time (a spotted fight that could not start) */
   sightQuietUntil: number;
   /** followers (SPEC §3.18): the lead walking behind the player (null: every creature fainted), refreshed on party changes */
@@ -1352,6 +1354,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onEngageSpawn(client, data);
         case 'throwOrb':
           return this.onThrowOrb(client, data);
+        case 'updraft':
+          return this.onUpdraft(client, data as ClientPayload<'updraft'>);
         case 'battleAction':
           return this.onBattleAction(client, data);
         case 'battleResync':
@@ -1422,7 +1426,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const canGlide = this.deps.env.FIELD_POWERS === 'on' && (ud.glide !== null || (leadCan(ud.lead, 'glide') && interiorAt(this.zone.id, ps.x, ps.z) === null));
     const verdict = validateInput(
       {
-        x: ps.x, z: ps.z, lastSeq: ud.lastSeq, budgetMs: ud.budgetMs, inBattle: ud.battleId !== null || ud.spotted !== null, canSurf: (ud.inventory[SURF_ITEM] ?? 0) > 0,
+        x: ps.x, z: ps.z, lastSeq: ud.lastSeq, budgetMs: ud.budgetMs, inBattle: ud.battleId !== null || ud.spotted !== null || this.flying(ud), canSurf: (ud.inventory[SURF_ITEM] ?? 0) > 0,
         closedGates: ud.closedGates, clearedObstacles: ud.clearedObstacles, canBike,
         ...(canGlide ? { canGlide, glide: ud.glide, reach: reachFromSpawn(this.zone.id) } : {}),
       },
@@ -3371,7 +3375,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const ps = this.state.players.get(ud.playerId);
       if (ps === undefined) continue;
       viewers.push({
-        id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null,
+        id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || this.flying(ud),
         groveOpen: ud.flags.has(UTOPIA_CARTOGRAPHER_FLAG),
       });
     }
@@ -3403,6 +3407,39 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       void this.engageWild(c, e.spawnId, true);
     }
     this.metrics.spawns = this.spawnStates.size;
+  }
+
+  /** Ewa Utopia: the trainer is riding an updraft now (already at the landing, input held). */
+  private flying(ud: ZoneUserData): boolean {
+    return ud.flightUntil !== undefined && this.now() < ud.flightUntil;
+  }
+
+  /**
+   * Ewa Utopia's updrafts (SPEC §3.22): a scripted flight like a door warp. From within `UPDRAFT.useM` of a column's foot
+   * (the accepted position), free (no battle, trade, crossing, trainer's hold, raid, glide or flight), the trainer is set
+   * down at the column's landing at once and their input is held for `updraftFlightMs` while the client draws the rise
+   * and the glide. Refused with a toast and `error notAllowed <UpdraftRefusal>`.
+   */
+  private onUpdraft(client: ZoneClient, m: ClientPayload<'updraft'>): void {
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    if (ps === undefined) return;
+    const refuse = (detail: UpdraftRefusal, text: string): void => {
+      this.sendMsg(client, { type: 'toast', level: 'warn', text });
+      this.sendMsg(client, { type: 'error', code: 'notAllowed', detail });
+    };
+    const u = this.zone.kind === 'wild' ? utopiaUpdraft(m.id) : null;
+    if (u === null) return refuse('noUpdraft', 'There is no updraft here.');
+    if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.raid?.isParticipant(ud.playerId) === true) {
+      return refuse('updraftBusy', 'You cannot ride the updraft right now.');
+    }
+    if (Math.hypot(ps.x - u.x, ps.z - u.z) > UPDRAFT.useM) return refuse('updraftFar', 'Step into the updraft first.');
+    if (!this.teleport(ud, ps, u.to.x, u.to.z)) return refuse('updraftBusy', 'The wind dies down. Try again.');
+    const ms = updraftFlightMs(u);
+    ps.angle = updraftHeading(u);
+    ud.flightUntil = this.now() + ms;
+    ud.sneaking = false;
+    this.sendMsg(client, { type: 'updraft', id: u.id, ms });
   }
 
   /**

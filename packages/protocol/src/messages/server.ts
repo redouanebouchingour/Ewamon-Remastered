@@ -310,6 +310,8 @@ export type ServerMessage =
   | DreamServerMessage
   /** the Giant Den (../giantDen.ts): the run's full snapshot, to every member on every change */
   | DenServerMessage
+  // Ewa Utopia (SPEC §3.22): an updraft carries the trainer (already at the landing) for `ms`
+  | { readonly type: 'updraft'; readonly id: string; readonly ms: number }
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
       readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: 'caught' | 'brokeFree' | 'tooStrong';
@@ -366,6 +368,7 @@ export const SERVER_MESSAGE_TYPES = [
   'dreamState',
   'denState',
   'throwResult',
+  'updraft',
 ] as const satisfies readonly ServerMessageType[];
 
 // ---- zod (client-side validation) -------------------------------------------------------------------------
@@ -622,6 +625,13 @@ export const ThrowResultMsg = z.object({
   cap: z.number().int().min(1).max(100),
 });
 
+/** Ewa Utopia (SPEC §3.22): the updraft `id` carries the trainer; they stand at its landing, held for `ms`. */
+export const UpdraftFlightMsg = z.object({
+  type: z.literal('updraft'),
+  id: z.string().min(1).max(32),
+  ms: z.number().int().min(1).max(60_000),
+});
+
 export const ServerMessageSchema = z.discriminatedUnion('type', [
   BattleStartMsg,
   BattleEventsMsg,
@@ -657,6 +667,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   DreamStateMsg,
   DenStateMsg,
   ThrowResultMsg,
+  UpdraftFlightMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -695,6 +706,7 @@ export const SERVER_MESSAGES = {
   dreamState: DreamStateMsg,
   denState: DenStateMsg,
   throwResult: ThrowResultMsg,
+  updraft: UpdraftFlightMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
 export type ServerMessageParse =

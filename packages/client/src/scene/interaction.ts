@@ -6,7 +6,7 @@
  */
 import type { HudPrompt } from './HudWriter';
 
-export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch';
+export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft';
 
 /**
  * Client ranges stay inside the server's (3 m for npc / item / warp / switch, 4 m for a league trainer at its
@@ -36,6 +36,8 @@ export const RANGE: Readonly<Record<InteractableKind, number>> = {
   player: 3,
   // watching battles: a spectator ring's centre (protocol WATCH_RANGE_M; SpectatorViews passes it)
   watch: 9,
+  // Ewa Utopia: an updraft column's foot (server UPDRAFT.useM = 3)
+  updraft: 2.6,
 };
 /** `C` challenges the nearest player within this (the walk-up challenge). */
 export const PLAYER_RANGE = 6;

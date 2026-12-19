@@ -1217,7 +1217,9 @@ part-3 bundle as `Part3.followers`, updated in the frame hook after the actor po
 - **Field effects** (`WorldFx.field(kind, x, y, z, dx?, dz?)`, recipes in `WORLD_BURSTS`, the same particle pool and
   program): `burn` flames, smoke and embers; `dig` soil and dust; `dive` a column of spray and a ring; `diveMark` a slow
   dark ring and bubbles (a dark-water spot); `sense` / `wanted` a glowing mote on a ghost's haunt and `senseRing` /
-  `wantedRing` where it walks now (pink; a wanted ghost the hot orange); `gust` a glide's take-off.
+  `wantedRing` where it walks now (pink; a wanted ghost the hot orange); `gust` a glide's take-off; <!-- added 2026-12-20:
+  Ewa Utopia's updrafts --> `updraft` an updraft column's rising wisps (fast, pale, half glowing) and a ring at its foot,
+  `updraftLift` the sparks and gust as a trainer rides one.
 - **Brambles** (§10.5 builder): `ObstacleSpec.kind` gains `'bramble'`: a knot of four of the biome's bushes on its own
   object; cleared (burnt), it is gone. Movement is not render's business: the client's collider blocks an unburnt one.
 

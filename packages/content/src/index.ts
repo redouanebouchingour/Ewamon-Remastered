@@ -868,5 +868,8 @@ export {
   temperamentOf, utopiaBand, utopiaCatchCap, utopiaFoundFlag, utopiaLevel, utopiaRegionTier, utopiaStarFlag,
 } from './data/utopia';
 export type { Temperament, UtopiaLandmark, UtopiaSlot, UtopiaStarStone, UtopiaTier } from './data/utopia';
-export { ALL_RAID_DENS, CAMP_FIND_M, UTOPIA_CAMPS, UTOPIA_CAMP_PREFIX, UTOPIA_DENS, utopiaCamp, utopiaCampFlag } from './data/utopiaTravel';
-export type { UtopiaCamp } from './data/utopiaTravel';
+export {
+  ALL_RAID_DENS, CAMP_FIND_M, UPDRAFT, UTOPIA_CAMPS, UTOPIA_CAMP_PREFIX, UTOPIA_DENS, UTOPIA_UPDRAFTS, updraftFlightMs, updraftGlideMs, updraftHeading,
+  updraftPose, utopiaCamp, utopiaCampFlag, utopiaUpdraft,
+} from './data/utopiaTravel';
+export type { UtopiaCamp, UtopiaUpdraft } from './data/utopiaTravel';

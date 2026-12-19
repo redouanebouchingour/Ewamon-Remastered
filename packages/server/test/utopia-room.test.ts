@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { UTOPIA_DENS, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, getHeightfield, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
+import { UTOPIA_DENS, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_UPDRAFTS, getHeightfield, updraftFlightMs, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
 import { WILD_TIERS } from '@ewa/protocol';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { enter, ofType, placePlayer, register, startServer, waitFor } from './helpers';
@@ -143,6 +143,42 @@ describe('Ewa Utopia (live)', () => {
       room.raid = null;
       room.state.raid = null;
     }
+    await j.room.leave(true);
+  }, 60_000);
+
+  it('updrafts (SPEC §3.22): from the column foot a trainer is set down at the landing and held for the flight; too far or mid-flight is refused', async () => {
+    const a = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, b, new Date()));
+    const u = UTOPIA_UPDRAFTS.find((x) => x.id === 'storm_east')!;
+    const h = getHeightfield('ewa_utopia');
+    const far = nearestWalkable(h, u.x + 8, u.z, 3)!;
+    await placePlayer(s, a.id, 'ewa_utopia', far[0], far[1]);
+    const j = await enter(s, a, 'ewa_utopia');
+    const room = matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
+    // too far from the foot
+    j.room.send('updraft', { id: u.id });
+    await waitFor(() => ofType(j.msgs, 'error').length > 0, 5000);
+    expect(ofType(j.msgs, 'error')[0]).toEqual({ type: 'error', code: 'notAllowed', detail: 'updraftFar' });
+    // at the foot: set down at the landing at once, the flight's length announced
+    const ps = room.state.players.get(a.id)!;
+    ps.x = u.x + 1; ps.z = u.z;
+    await new Promise((r) => setTimeout(r, 1100)); // the one-a-second limit
+    j.room.send('updraft', { id: u.id });
+    await waitFor(() => ofType(j.msgs, 'updraft').length > 0, 5000);
+    expect(ofType(j.msgs, 'updraft')[0]).toEqual({ type: 'updraft', id: u.id, ms: updraftFlightMs(u) });
+    expect(Math.hypot(ps.x - u.to.x, ps.z - u.to.z)).toBeLessThan(0.01);
+    // mid-flight: a second ride is refused and input is held (refused like a battle, no kick)
+    await new Promise((r) => setTimeout(r, 1100));
+    j.room.send('updraft', { id: u.id });
+    await waitFor(() => ofType(j.msgs, 'error').length > 1, 5000);
+    expect(ofType(j.msgs, 'error')[1]!.detail).toBe('updraftBusy');
+    j.room.send('input', { seq: 5, x: u.to.x + 0.3, z: u.to.z, angle: 0, running: false, dtMs: 100 });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(Math.hypot(ps.x - u.to.x, ps.z - u.to.z)).toBeLessThan(0.01);
+    // landed: walking on from the landing is accepted again
+    s.time.advance(updraftFlightMs(u) + 100);
+    j.room.send('input', { seq: 6, x: u.to.x + 0.3, z: u.to.z, angle: 0, running: false, dtMs: 100 });
+    await waitFor(() => Math.abs(ps.x - (u.to.x + 0.3)) < 0.01, 5000);
     await j.room.leave(true);
   }, 60_000);
 });

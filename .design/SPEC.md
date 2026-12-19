@@ -211,6 +211,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.9 Camp bases](#20.4.9-camp-bases)
     - [20.4.11 Ewa Utopia's roamers](#20.4.11-ewa-utopias-roamers)
     - [20.4.12 Ewa Utopia's landmarks and weather](#20.4.12-ewa-utopias-landmarks-and-weather)
+    - [20.4.13 Ewa Utopia's updrafts](#20.4.13-ewa-utopias-updrafts)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -2195,6 +2196,19 @@ story gate.
   (§30.9.2), the client's badge lookup and the Dex's raid habitats read it. Validate: each boss a non-legendary final,
   reachable from the gate within the raid range, 12 m clear of the landmarks, star stones and camps, no two windows
   overlapping.
+- **Updrafts** <!-- added 2026-12-20: Ewa Utopia, M4 updrafts -->: content `UTOPIA_UPDRAFTS` (`data/utopiaTravel.ts`), three
+  columns of rising air: the Thunderhead east (110, -140) and west (-110, -140) and the Mirrorlake shore (-62, 120), each
+  carrying a trainer across the Skywell chasm to a landing on the north isles ((100, -312), (-100, -312)). A scripted
+  flight like a door warp, never the only way: the plateau road and the rope bridges walk to every landing (validate:
+  foot and landing walkable and reachable from the gate, a flight of 40 m or more, the foot 15 m clear of the dens and the
+  hunt's points). `updraft { id }` (§4.3) from within `UPDRAFT.useM` 3 m of the foot (the accepted position), the trainer
+  free (no battle, trade, crossing, trainer's hold, raid, glide or flight): the room sets them down at the landing at
+  once, facing the glide (`updraftHeading`), holds their input for `updraftFlightMs` (`UPDRAFT.riseMs` 2.4 s plus the glide
+  at `glideMps` 30 m/s, within 3..11 s; inputs meanwhile are refused like a battle's, no kick), roamers neither see nor
+  charge them, and answers `updraft { id, ms }` (§4.4). Refusals: a toast and `error notAllowed` with `UPDRAFT_REFUSALS`
+  (`noUpdraft`, `updraftFar`, `updraftBusy`). `updraftPose(u, ms, g0, g1)` is the drawn path: a spiral up the column to
+  `peakM` 30 m over its foot, then a straight glide that sinks onto the landing. Other trainers see the flier jump to the
+  landing (no flight on the wire).
 
 ---
 
@@ -2366,6 +2380,7 @@ export const CampMsg = z.object({ action: z.enum(['claim', 'raid']) });   // add
 export const CLIENT_MESSAGES = {
   input: InputMsg, emote: EmoteMsg, chat: ChatMsg, interact: InteractMsg, engageSpawn: EngageSpawnMsg,
   throwOrb: ThrowOrbMsg,   // Ewa Utopia (2026-12-19, 30-server-netcode.md §30.3.10): { spawnId, orb }; InputMsg gains `sneak?: boolean`; the reply is `throwResult`
+  updraft: UpdraftMsg,   // Ewa Utopia (2026-12-20, §3.22): { id } an updraft column; the reply is `updraft { id, ms }` (ServerMessage) or a toast + error notAllowed UpdraftRefusal; 1/s
   battleAction: BattleActionMsg, battleResync: BattleResyncMsg, challenge: ChallengeMsg, challengeReply: ChallengeReplyMsg,
   tradeRequest: TradeRequestMsg, tradeReply: TradeReplyMsg, tradeOffer: TradeOfferMsg, tradeConfirm: TradeConfirmMsg, tradeCancel: TradeCancelMsg,
   raidJoin: RaidJoinMsg, raidReady: RaidReadyMsg, raidAction: RaidActionMsg, raidCatch: RaidCatchMsg, raidLeave: RaidLeaveMsg,
@@ -2378,7 +2393,7 @@ export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
 <!-- reconciled 2026-09-18: battleResync (named in §4.5 prose) is now in the block; 50-verification-budget.md §50.4.3 counts 20 -->
-Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003; the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
+Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `updraft` 1/s, `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003; the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
 
 ### 4.4 Server → client messages
 
@@ -2428,6 +2443,7 @@ export type ServerMessage =
       readonly item: string | null; readonly qty: number;
       readonly ghosts: readonly { readonly name: string; readonly wanted: boolean; readonly x: number; readonly z: number; readonly path: readonly (readonly [number, number])[] }[] }
       // added 2026-10-21 (followers, §3.18): a power worked: burn / dig / dive name the spot and what it gave (after its inventoryDelta and progressionDelta); sense lists the ghosts walking here (at most 8, nearest first) and where the player stood; after nemesisNews in SERVER_MESSAGE_TYPES (28 variants)
+  | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
   // arena PvP (30-server-netcode.md §30.4.10; protocol `arena.ts`) <!-- amended 2026-10-11: arena PvP --> — after towerState (22 variants)
   | { readonly type: 'arenaStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly kind: ArenaKind | null; readonly waitedMs: number; readonly window: number;
       readonly opponent: { readonly name: string; readonly rating: number } | null; readonly seat: SeatReservation | null;   // seat only while `matched`: the arena room
@@ -4431,7 +4447,9 @@ part-3 bundle as `Part3.followers`, updated in the frame hook after the actor po
 - **Field effects** (`WorldFx.field(kind, x, y, z, dx?, dz?)`, recipes in `WORLD_BURSTS`, the same particle pool and
   program): `burn` flames, smoke and embers; `dig` soil and dust; `dive` a column of spray and a ring; `diveMark` a slow
   dark ring and bubbles (a dark-water spot); `sense` / `wanted` a glowing mote on a ghost's haunt and `senseRing` /
-  `wantedRing` where it walks now (pink; a wanted ghost the hot orange); `gust` a glide's take-off.
+  `wantedRing` where it walks now (pink; a wanted ghost the hot orange); `gust` a glide's take-off; <!-- added 2026-12-20:
+  Ewa Utopia's updrafts --> `updraft` an updraft column's rising wisps (fast, pale, half glowing) and a ring at its foot,
+  `updraftLift` the sparks and gust as a trainer rides one.
 - **Brambles** (§10.5 builder): `ObstacleSpec.kind` gains `'bramble'`: a knot of four of the biome's bushes on its own
   object; cleared (burnt), it is gone. Movement is not render's business: the client's collider blocks an unburnt one.
 
@@ -5362,6 +5380,17 @@ NPC set (`utopiaSetPieces`; GLBs from `tools/creature-models --npc`, `ulm_*`), a
 and re-places them when a star is taken. Every 500 ms (with the nameplates) the client draws the weather of the region
 it stands in (`ZoneState.regionWeather`; a player's real-life weather still wins). A region giant (tier `overlevel`)
 draws at 2.2x size.
+
+### 20.4.13 Ewa Utopia's updrafts <!-- added 2026-12-20: Ewa Utopia, M4 updrafts -->
+
+`scene/updrafts.ts` `UpdraftViews`: in `ewa_utopia` each column of `UTOPIA_UPDRAFTS` is an `E` target at its foot (kind
+`updraft`, range 2.6 m inside the server's 3 m: "Ride the updraft") and, while the player is within `SHOW_M` 90 m, a
+column of pale wisps and a faint ring at its foot every `WISP_MS` 420 ms (render field effect `updraft`). `E` sends
+`updraft { id }`; the reply `updraft { id, ms }` starts the flight: a burst at the foot (`updraftLift`), then every frame
+the avatar is drawn at content `updraftPose` (the foot's and the landing's ground heights taken once) and lifted off the
+ground by render's actor lift (the diorama camera follows the lift), the player's own follower hidden, movement held
+(`movementBlocked`) until `ms` has passed. The server already set the trainer down at the landing, so the prediction
+snapped there on the ack and nothing is sent when the flight ends. A battle start drops the flight.
 
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 

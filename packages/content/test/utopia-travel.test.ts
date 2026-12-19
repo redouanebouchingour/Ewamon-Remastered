@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  ALL_RAID_DENS, CAMP_FIND_M, FLAG_IDS, RAID_HOTSPOTS, SPECIES, UTOPIA_CAMPS, UTOPIA_DENS, getZoneSurface, isWalkable, reachFromSpawn, regionAt,
-  utopiaCamp, utopiaCampFlag,
+  ALL_RAID_DENS, CAMP_FIND_M, FLAG_IDS, RAID_HOTSPOTS, SPECIES, UPDRAFT, UTOPIA_CAMPS, UTOPIA_DENS, UTOPIA_UPDRAFTS, getZoneSurface, isWalkable,
+  reachFromSpawn, regionAt, updraftFlightMs, updraftHeading, updraftPose, utopiaCamp, utopiaCampFlag, utopiaUpdraft,
 } from '../src/index';
 import { UTOPIA_SCULPT } from '../src/data/utopiaSculpt';
 
@@ -58,3 +58,45 @@ describe('Ewa Utopia raid dens', () => {
     for (const d of UTOPIA_DENS) expect(d.window.minutes).toBeLessThan(180);
   });
 });
+
+describe('Ewa Utopia updrafts', () => {
+  it('columns on the Thunderhead plateau and the Mirrorlake shore carry a trainer to the Skywell isles; the walk reaches every landing', () => {
+    expect(UTOPIA_UPDRAFTS.map((u) => regionAt('ewa_utopia', u.x, u.z)!.id)).toEqual(expect.arrayContaining(['thunderhead', 'mirrorlake']));
+    for (const u of UTOPIA_UPDRAFTS) {
+      expect(['skywell', 'grove']).toContain(regionAt('ewa_utopia', u.to.x, u.to.z)!.id);
+      expect(u.to.z).toBeLessThan(-290); // across the Skywell chasm, on the north isles
+      for (const [x, z] of [[u.x, u.z], [u.to.x, u.to.z]] as const) {
+        expect(isWalkable(h, x, z), u.id).toBe(true);
+        expect(reached(x, z), u.id).toBe(true);
+      }
+      expect(utopiaUpdraft(u.id)).toBe(u);
+    }
+    expect(utopiaUpdraft('nowhere')).toBeNull();
+  });
+
+  it('a flight rises up the column, then glides onto the landing; its length is bounded', () => {
+    for (const u of UTOPIA_UPDRAFTS) {
+      const ms = updraftFlightMs(u);
+      expect(ms).toBeGreaterThanOrEqual(UPDRAFT.riseMs + UPDRAFT.glideMinMs);
+      expect(ms).toBeLessThanOrEqual(UPDRAFT.riseMs + UPDRAFT.glideMaxMs);
+      const p = { x: 0, y: 0, z: 0, heading: 0 };
+      updraftPose(u, 0, 2, 9, p);
+      expect([p.x, p.y, p.z]).toEqual([u.x, 2, u.z]);
+      let last = p.y;
+      for (let t = 100; t < UPDRAFT.riseMs; t += 100) {
+        updraftPose(u, t, 2, 9, p);
+        expect(p.y).toBeGreaterThan(last);
+        expect(Math.hypot(p.x - u.x, p.z - u.z)).toBeLessThanOrEqual(UPDRAFT.spiralM + 1e-9);
+        last = p.y;
+      }
+      updraftPose(u, UPDRAFT.riseMs, 2, 9, p);
+      expect(p.y).toBeCloseTo(2 + UPDRAFT.peakM, 6);
+      expect(p.heading).toBeCloseTo(updraftHeading(u), 9);
+      updraftPose(u, ms, 2, 9, p);
+      expect(p.x).toBeCloseTo(u.to.x, 9);
+      expect(p.z).toBeCloseTo(u.to.z, 9);
+      expect(p.y).toBeCloseTo(9, 9);
+    }
+  });
+});
+

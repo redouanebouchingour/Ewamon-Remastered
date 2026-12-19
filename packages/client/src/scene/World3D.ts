@@ -129,6 +129,7 @@ import type { SceneDirector } from './SceneDirector';
 import { SpawnViews } from './SpawnViews';
 import { FollowerViews } from './FollowerViews';
 import { FieldPowerSystem } from './fieldPowers';
+import { UpdraftViews } from './updrafts';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
 import { getHeightfield, glideAltitude, interiorAt } from '@ewa/content';
@@ -401,6 +402,8 @@ class World implements World3D {
   private followers: FollowerViews | null = null;
   /** followers with field powers: the lead's powers on this zone's spots, the glide rule, the light, the sense trails */
   private field: FieldPowerSystem | null = null;
+  /** Ewa Utopia: the updraft columns and the flight being drawn */
+  private updrafts: UpdraftViews | null = null;
   /** camp bases: the route's travellers' camp (its fire's target, the render's banner and trophies, the camp store) */
   private readonly campViews: CampViews;
   /** the Dreamrift: beaten echoes fade, taken caches go, the stair's words (a dream floor only) */
@@ -863,6 +866,8 @@ class World implements World3D {
     this.followerPool = null;
     this.field?.dispose();
     this.field = null;
+    this.updrafts?.clear();
+    this.updrafts = null;
     this.liftActor = null;
     this.input.glider = null;
     // the creature atlases lived on the dead sprite pool: the residency goes with it (the rebuild makes a new one and
@@ -1587,6 +1592,8 @@ class World implements World3D {
     // followers with field powers: this zone's spots, its brambles, and the glide rule over the new collider
     this.field?.onZone(h === null ? null : z);
     this.input.glider = this.field?.glider() ?? null;
+    // Ewa Utopia: the updraft columns of a wild zone
+    this.updrafts?.setZone(h === null ? null : z);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
@@ -1743,6 +1750,7 @@ class World implements World3D {
     switch (m.type) {
       case 'battleStart':
         this.input.setEnabled(false);
+        this.updrafts?.cancel();
         this.fishing.cancel();
         this.endApproach(false);
         // a recurring rival: the battle's foe actor stands in for the one that walked up
@@ -1826,6 +1834,13 @@ class World implements World3D {
       case 'fieldPower':
         // followers with field powers: the flames, the soil, the splash, the ghosts' haunts
         if (this.ready) this.field?.onMessage(m, performance.now());
+        return;
+      case 'updraft':
+        // Ewa Utopia: the server set the trainer down at the landing; the rise and the glide are drawn from here
+        if (this.ready && this.zoneLoaded) {
+          this.updrafts?.start(m.id, m.ms, performance.now());
+          this.hop.cancel();
+        }
         return;
       case 'realWeather':
         // weather from real life (messageRouter keeps the store): null goes back to the zone's weather
@@ -2313,6 +2328,10 @@ class World implements World3D {
         // followers with field powers: burn, dig, dive (the server re-checks the lead, the range, the day)
         this.field?.activate(t);
         return;
+      case 'updraft':
+        // Ewa Utopia: ride the updraft (the server re-checks the range and that the trainer is free)
+        this.updrafts?.activate(t);
+        return;
       case 'obstacle': {
         // Phase D10: the server re-checks; the same rule here saves a round trip and words the refusal
         const o = z.obstacles?.find((x) => x.id === t.id);
@@ -2414,6 +2433,8 @@ class World implements World3D {
     // the server holds this player in a battle and refuses every input (`inBattle`): a predicted step would only snap back,
     // every 50 ms, until the battle shows (a rejoin's resync in flight)
     if (this.room?.state.players.get(this.ws.selfId)?.inBattle === true) return true;
+    // Ewa Utopia: riding an updraft (the server holds every input until the landing)
+    if (this.updrafts?.flying === true) return true;
     return this.worldBlocked();
   }
 
@@ -2798,6 +2819,8 @@ class World implements World3D {
     if (this.zoneLoaded) {
       const selfId = this.ws.selfId;
       const bf = this.director.battleFrame;
+      // Ewa Utopia: an updraft flight being drawn (the wisps of the columns near the player go out here too)
+      const flying = this.updrafts?.frame(frameDt, now) === true && bf === null;
       if (bf !== null) {
         // each trainer stands beside and behind their own creature, out of the battle camera's ray to it (render
         // `trainerSlot`, M3 review R-all-1), facing the arena (a pvp foe's remote interpolator wrote its server pose this
@@ -2830,6 +2853,10 @@ class World implements World3D {
         const rx = this.input.renderX;
         const rz = this.input.renderZ;
         this.renderer.actors.setTransform(selfId, rx, rz, this.strikeFx.facePlayer(rx, rz), false, false);
+      } else if (flying) {
+        // Ewa Utopia: up the column and across to the landing (render lifts the feet; the camera follows the lift)
+        const p = this.updrafts!.pose;
+        this.renderer.actors.setTransform(selfId, p.x, p.z, p.heading, false, false);
       } else if (this.evolution?.active === true) {
         // the evolution sequence: the trainer turns to the creature beside them (input is locked meanwhile)
         const rx = this.input.renderX;
@@ -2844,7 +2871,7 @@ class World implements World3D {
       this.renderer.actors.setMount?.(selfId, this.input.biking && bf === null && !this.inArena ? 'bike' : null);
       // a trainer's partner that walked up with it goes back with it (a no-op unless one moved)
       if (this.approach?.active !== true) this.partners?.home();
-      this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true);
+      this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && !flying, flying);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
       // a recurring rival walking off after its parting line
@@ -3049,6 +3076,15 @@ class World implements World3D {
       selfId: () => this.ws.selfId,
       player: () => this.input.pose,
     });
+    this.updrafts = new UpdraftViews({
+      targets: this.targets,
+      interactKey: () => this.keyLabel('interact'),
+      send: (id) => this.ws.send('updraft', { id }),
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+      fx: (kind, x, y, z) => p3.worldFx.field(kind, x, y, z),
+      player: () => this.input.pose,
+    });
+    if (this.zone !== null && this.zoneLoaded) this.updrafts.setZone(this.zone);
     // a take-off: a gust off the edge
     this.input.onGlide = (g) => p3.worldFx.field('gust', g.x0, (this.stepCollider?.height(g.x0, g.z0) ?? 0) + 0.6, g.z0, g.dx, g.dz);
     // the room joined before the renderer (or the renderer was rebuilt): the leads already in view
@@ -3059,11 +3095,15 @@ class World implements World3D {
    * Per rendered frame: the avatar rides its glide's arc (render lifts its feet), and the player's own follower walks
    * only outdoors, out of battles, the arena, a trainer's walk-up and an evolution.
    */
-  private stepFollowers(selfId: string, outdoorsFree: boolean): void {
+  private stepFollowers(selfId: string, outdoorsFree: boolean, flying = false): void {
     const g = this.input.gliding;
     const zone = this.zone;
     let lift = 0;
-    if (g !== null && zone !== null) {
+    if (flying && this.updrafts !== null) {
+      const p = this.updrafts.pose;
+      lift = Math.max(0, p.y - (this.stepCollider?.height(p.x, p.z) ?? 0));
+      this.hop.cancel();
+    } else if (g !== null && zone !== null) {
       const rx = this.input.renderX;
       const rz = this.input.renderZ;
       lift = Math.max(0, glideAltitude(getHeightfield(zone.id), g, this.input.glideAt) - (this.stepCollider?.height(rx, rz) ?? 0));
