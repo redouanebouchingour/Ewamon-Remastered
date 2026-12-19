@@ -38,6 +38,9 @@ This file is the single entry point for whoever continues the build. Read it, th
 - Database: PostgreSQL only (PGlite was removed 2026-10-27). `docker compose up -d postgres` runs it on
   localhost:5432 (`ewa`/`ewa`); `pnpm dev`, the dev scripts and `pnpm test` (a scratch database per test file) all use
   it. Production sets `DATABASE_URL`.
+- The admin page (`/admin`, Admin in the top-bar menu for an `is_admin` account) does all of the below from the browser on
+  any server: inspect a player, give creatures and items, story jump (offline players only), kick, announce, and read
+  the audit log. Make an account admin with `update players set is_admin = true where username_lower = '<name>'`.
 - Dev accounts (the scripts take `DATABASE_URL`, default the dev database `ewa`; the alt pair's is `ewa_alt`):
   - At any story point: `DATABASE_URL=postgres://ewa:ewa@localhost:5432/ewa_alt pnpm --filter @ewa/server seed:progression <act1|act2|act3a|act3b|act3c>
     <username> --password <pw>`.

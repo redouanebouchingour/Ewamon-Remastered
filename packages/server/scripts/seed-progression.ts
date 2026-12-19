@@ -3,7 +3,9 @@
  * minutes instead of replaying the story.
  *
  * The fixtures are the end states the headless walk writes (packages/server/test/fixtures/progression/<leg>.json,
- * `pnpm test:progression` with EWA_PROGRESSION_WRITE=1): the player's rows in the eight progression tables.
+ * `pnpm test:progression` with EWA_PROGRESSION_WRITE=1): the player's rows in the eight progression tables. The admin
+ * page's story jump (`POST /admin/story`) does the same for an existing account; both go through
+ * `src/game/storyJump.ts` and persist `seedRepo`.
  *
  *   leg     ends at        holds
  *   act1    tide_route     3 badges (bloom ember current), Act I done
@@ -27,38 +29,22 @@
  * `correct horse battery`). Creature ids are fresh uuids, so one fixture can seed several accounts.
  */
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { DEV_DATABASE_URL, createDb, runMigrations } from '@ewa/persist';
+import { DEV_DATABASE_URL, createDb, createRepos, runMigrations, seedRepo } from '@ewa/persist';
 import type { AnyDb } from '@ewa/persist';
+import { STORY_LEGS } from '@ewa/protocol';
+import type { StoryLeg } from '@ewa/protocol';
+import { loadStoryFixture, storyFixturePath } from '../src/game/storyJump';
 import { hashPassword } from '../src/rest/auth';
 
-const LEGS = ['act1', 'act2', 'act3a', 'act3b', 'act3c'] as const;
-type Leg = (typeof LEGS)[number];
-/** the per-player tables a fixture carries besides `players` (all keyed by `player_id`, creatures by `owner_id`) */
-const TABLES = ['creature_instances', 'inventory_items', 'badges', 'story_flags', 'dex_entries', 'quest_progress', 'battle_pass'] as const;
-/** the `players` columns that are progression (copied from the fixture); login, look, admin and history stay */
-const PLAYER_PROGRESS = ['money', 'zone_id', 'x', 'z', 'angle', 'title', 'trainer_exp'] as const;
 const DEFAULT_PASSWORD = 'correct horse battery';
-
-interface Fixture {
-  readonly leg: Leg;
-  readonly username: string;
-  readonly rows: Record<'players' | (typeof TABLES)[number], Record<string, unknown>[]>;
-}
-
-type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
-
-const HERE = dirname(fileURLToPath(import.meta.url));
 
 function usage(msg?: string): never {
   if (msg !== undefined) console.error(`seed-progression: ${msg}`);
-  console.error(`usage: seed-progression <${LEGS.join('|')}> <username> [--password <pw>]  (env: DATABASE_URL)`);
+  console.error(`usage: seed-progression <${STORY_LEGS.join('|')}> <username> [--password <pw>]  (env: DATABASE_URL)`);
   process.exit(2);
 }
 
-function parseArgs(argv: readonly string[]): { leg: Leg; username: string; password: string } {
+function parseArgs(argv: readonly string[]): { leg: StoryLeg; username: string; password: string } {
   const pos: string[] = [];
   let password = DEFAULT_PASSWORD;
   for (let i = 0; i < argv.length; i++) {
@@ -73,72 +59,16 @@ function parseArgs(argv: readonly string[]): { leg: Leg; username: string; passw
   }
   const [leg, username] = pos;
   if (leg === undefined || username === undefined || pos.length > 2) usage();
-  if (!(LEGS as readonly string[]).includes(leg)) usage(`unknown leg '${leg}'`);
-  if (!/^[a-z0-9_]{3,20}$/i.test(username)) usage(`'${username}' is not a valid username (3–20 letters, digits, _)`);
-  return { leg: leg as Leg, username, password };
-}
-
-/** One SQL transaction over a pooled pg connection. */
-async function inTransaction<T>(db: AnyDb, fn: (q: Query) => Promise<T>): Promise<T> {
-  const conn = await db.pool.connect();
-  try {
-    await conn.query('begin');
-    const out = await fn(async (text, params = []) => (await conn.query(text, params)).rows as Record<string, unknown>[]);
-    await conn.query('commit');
-    return out;
-  } catch (e) {
-    await conn.query('rollback').catch(() => undefined);
-    throw e;
-  } finally {
-    conn.release();
-  }
-}
-
-const ISO_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
-
-/**
- * The walk's server clock runs ahead of the wall clock (it is advanced for the rate-limit windows), so a fixture can
- * hold timestamps in the future. Every timestamp is shifted by the same amount so the latest is now (order kept:
- * GET /me lists badges by earned_at; flag times drive rematch windows).
- */
-function shiftToNow(fx: Fixture, now: number): Fixture {
-  let latest = 0;
-  for (const rows of Object.values(fx.rows)) for (const r of rows) for (const v of Object.values(r)) if (typeof v === 'string' && ISO_TS.test(v)) latest = Math.max(latest, Date.parse(v));
-  if (latest <= now) return fx;
-  const d = latest - now;
-  const shift = (r: Record<string, unknown>): Record<string, unknown> =>
-    Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' && ISO_TS.test(v) ? new Date(Date.parse(v) - d).toISOString() : v]));
-  return { ...fx, rows: Object.fromEntries(Object.entries(fx.rows).map(([t, rows]) => [t, rows.map(shift)])) as Fixture['rows'] };
-}
-
-/** JSON columns (moves, status, ribbons, …) go in as JSON text; everything else verbatim. */
-function sqlValue(v: unknown): unknown {
-  return v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
-}
-
-async function columnsOf(q: Query, table: string): Promise<Set<string>> {
-  const rows = await q(`select column_name from information_schema.columns where table_schema = current_schema() and table_name = $1`, [table]);
-  return new Set(rows.map((r) => String(r['column_name'])));
-}
-
-async function insertRow(q: Query, table: string, live: ReadonlySet<string>, row: Record<string, unknown>): Promise<void> {
-  // columns the live schema no longer has are dropped; columns it gained take their defaults
-  const cols = Object.keys(row).filter((c) => live.has(c));
-  const ph = cols.map((_, i) => `$${i + 1}`).join(', ');
-  await q(`insert into "${table}" (${cols.map((c) => `"${c}"`).join(', ')}) values (${ph})`, cols.map((c) => sqlValue(row[c])));
+  if (!(STORY_LEGS as readonly string[]).includes(leg)) usage(`unknown leg '${leg}'`);
+  if (!/^[a-z0-9_]{3,20}$/i.test(username)) usage(`'${username}' is not a valid username (3 to 20 letters, digits, _)`);
+  return { leg: leg as StoryLeg, username, password };
 }
 
 async function main(): Promise<void> {
   const { leg, username, password } = parseArgs(process.argv.slice(2));
-  const file = join(HERE, '..', 'test', 'fixtures', 'progression', `${leg}.json`);
-  let fx: Fixture;
-  try {
-    fx = shiftToNow(JSON.parse(readFileSync(file, 'utf8')) as Fixture, Date.now());
-  } catch {
-    usage(`no fixture ${file} — record it with EWA_PROGRESSION_WRITE=1 pnpm test:progression progression-${leg}`);
-  }
-  const src = fx.rows.players[0];
-  if (src === undefined) usage(`${file} has no players row`);
+  const fx = loadStoryFixture(leg, Date.now());
+  if (fx === null) usage(`no fixture ${storyFixturePath(leg)}: record it with EWA_PROGRESSION_WRITE=1 pnpm test:progression progression-${leg}`);
+  const src = fx.rows.players[0]!;
 
   const env = process.env['DATABASE_URL'];
   const url = env !== undefined && env !== '' ? env : DEV_DATABASE_URL;
@@ -147,16 +77,17 @@ async function main(): Promise<void> {
   try {
     await runMigrations(db);
     const pwHash = await hashPassword(password);
-    const result = await inTransaction(db, async (q) => {
-      const found = await q('select id from players where username_lower = $1', [username.toLowerCase()]);
+    const repos = createRepos(db);
+    const result = await db.transaction(async (tx) => {
+      const found = await repos.players.byUsername(tx, username.toLowerCase());
       let id: string;
       let created = false;
-      if (found.length === 0) {
+      if (found === null) {
         id = randomUUID();
         created = true;
-        const live = await columnsOf(q, 'players');
+        const live = await seedRepo.columnsOf(tx, 'players');
         const now = new Date().toISOString();
-        await insertRow(q, 'players', live, {
+        await seedRepo.insertRow(tx, 'players', live, {
           ...src,
           id,
           username,
@@ -169,28 +100,8 @@ async function main(): Promise<void> {
           created_at: now,
           last_seen_at: now,
         });
-      } else {
-        id = String(found[0]!['id']);
-        const cols = PLAYER_PROGRESS.filter((c) => c in src);
-        await q(`update players set ${cols.map((c, i) => `"${c}" = $${i + 2}`).join(', ')} where id = $1`, [id, ...cols.map((c) => sqlValue(src[c]))]);
-      }
-      for (const t of TABLES) {
-        const key = t === 'creature_instances' ? 'owner_id' : 'player_id';
-        await q(`delete from "${t}" where "${key}" = $1`, [id]);
-        const live = await columnsOf(q, t);
-        for (const row of fx.rows[t] ?? []) {
-          const r: Record<string, unknown> = { ...row, [key]: id };
-          if (t === 'creature_instances') {
-            r['id'] = randomUUID();
-            // the walk's own catches name the walk's account as their original trainer (migration 0007): this one now
-            if (r['original_trainer_id'] === src['id']) {
-              r['original_trainer_id'] = id;
-              r['original_trainer_name'] = username;
-            }
-          }
-          await insertRow(q, t, live, r);
-        }
-      }
+      } else id = found.id;
+      await seedRepo.replaceProgression(tx, id, username, fx.rows);
       return { id, created };
     });
     const badges = fx.rows.badges.map((b) => String(b['badge_id']));
@@ -199,7 +110,7 @@ async function main(): Promise<void> {
       [
         `seeded '${username}' (${result.created ? `created, password '${password}'` : 'existing account, progression replaced'}) with fixture ${leg} in ${where}`,
         `  zone ${String(src['zone_id'])} at (${String(src['x'])}, ${String(src['z'])}), money ${String(src['money'])}`,
-        `  badges (${badges.length}) ${badges.join(' ') || '—'}`,
+        `  badges (${badges.length}) ${badges.join(' ') || '-'}`,
         `  story flags ${fx.rows.story_flags.length}, creatures ${fx.rows.creature_instances.length}`,
         `  party ${party.map((c) => `${String(c['species_id'])} L${String(c['level'])}`).join(', ')}`,
       ].join('\n'),

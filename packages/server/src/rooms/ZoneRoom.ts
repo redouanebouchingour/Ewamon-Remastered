@@ -120,6 +120,8 @@ import type { FieldLead } from '../game/fieldPowers';
 import { BLOCKS_TOPIC } from '../rest/blocksTopic';
 import type { BlocksPush } from '../rest/blocksTopic';
 import { PARTY_TOPIC } from '../rest/partyTopic';
+import { ADMIN_ANNOUNCE_TOPIC, ADMIN_GRANT_TOPIC } from '../rest/adminTopics';
+import type { AdminAnnouncePush, AdminGrantPush } from '../rest/adminTopics';
 import { CAMP_TOPIC, raidedToday, trophyKinds } from '../game/camps';
 import { CAMP_RANGE_M, CAMP_REFUSAL_TEXT, campOf, campWelcome, challengeActive, claimRefusal, defaultCampName, nearCamp, raidRefusal } from '@ewa/content';
 import type { CampRefusal } from '@ewa/content';
@@ -516,7 +518,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     }
     this.onMessage('*', (client: ZoneClient) => this.onUnknownMessage(client));
     // cross-room channels (unsubscribed in onDispose)
-    await this.sub('ewa:kick', (m: { playerId: string; exceptRoomId?: string }) => this.onKick(m));
+    await this.sub('ewa:kick', (m: { playerId: string; exceptRoomId?: string; notice?: string }) => this.onKick(m));
+    // the admin page: a grant reached a player here (bag copy + one inventoryDelta), an announcement for everyone
+    await this.sub(ADMIN_GRANT_TOPIC, (m: AdminGrantPush) => this.onAdminGrant(m));
+    await this.sub(ADMIN_ANNOUNCE_TOPIC, (m: AdminAnnouncePush) => {
+      for (const c of this.clients) if ((c as ZoneClient).userData !== undefined) this.sendMsg(c as ZoneClient, { type: 'toast', level: 'info', text: `Announcement: ${m.text}` });
+    });
     await this.sub(`ewa:handover:done:${this.roomId}`, (m: { playerId: string }) => this.onHandoverDone(m.playerId));
     await this.sub('ewa:profile', (m: { playerId: string }) => void this.onProfile(m.playerId));
     await this.sub(BLOCKS_TOPIC, (m: BlocksPush) => this.onBlocks(m));
@@ -3095,12 +3102,30 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     c.leave(CLOSE_CODES.handoverComplete);
   }
 
-  private onKick(m: { playerId: string; exceptRoomId?: string }): void {
+  /** A takeover or ban (`replaced`), or an admin kick (`notice`: a toast, then `kicked`, so no reconnection window). */
+  private onKick(m: { playerId: string; exceptRoomId?: string; notice?: string }): void {
     if (m.exceptRoomId === this.roomId) return;
     const c = this.clientOf(m.playerId);
     if (c?.userData === undefined) return;
+    if (m.notice !== undefined) {
+      this.sendMsg(c, { type: 'toast', level: 'warn', text: m.notice });
+      c.leave(CLOSE_CODES.kicked);
+      return;
+    }
     this.sendMsg(c, { type: 'error', code: 'busy', detail: 'replaced' });
     c.leave(CLOSE_CODES.replaced);
+  }
+
+  /** An admin grant for a player in this room: the bag copy (HM walkability, rods) follows, the client hears it. */
+  private onAdminGrant(m: AdminGrantPush): void {
+    const c = this.clientOf(m.playerId);
+    if (c?.userData === undefined) return;
+    for (const [item, qty] of Object.entries(m.items)) {
+      if (qty > 0) c.userData.inventory[item] = qty;
+      else delete c.userData.inventory[item];
+    }
+    this.sendMsg(c, { type: 'inventoryDelta', items: { ...m.items }, money: null, creaturesAdded: [...m.creaturesAdded], creaturesRemoved: [], creaturesUpdated: [], placement: { ...m.placement } });
+    this.sendMsg(c, { type: 'toast', level: 'success', text: m.text });
   }
 
   // ─── tick (§30.2.8, verbatim order) ─────────────────────────────────────────

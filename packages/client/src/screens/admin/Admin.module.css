@@ -1,0 +1,222 @@
+/* The admin page's tabs (inspector, grants, audit, live ops): Broadcast cards on hairlines, no washes, no green. */
+
+.tabsRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  border-bottom: 1px solid var(--line-1);
+}
+
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.inspectorHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+.name {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  line-height: 1;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--s-3);
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-3);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.factValue {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h3);
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.party {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.boxGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--s-2);
+  max-block-size: 320px;
+  overflow: auto;
+}
+
+.boxCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-2);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--text-2);
+  font-size: var(--t-caption);
+  text-align: center;
+}
+
+.shiny {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.bag {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--s-1) var(--s-4);
+  max-block-size: 240px;
+  overflow: auto;
+}
+
+.bagRow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) 0;
+  border-bottom: 1px solid var(--line-1);
+  color: var(--text-1);
+  font-size: var(--t-body);
+}
+
+.bagName {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qty {
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* pickers: a search field over a short list of matches */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--s-1);
+  max-block-size: 220px;
+  overflow: auto;
+}
+
+.match {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-2);
+  border: 0;
+  background: var(--bg-2);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--t-body);
+  text-align: start;
+  cursor: pointer;
+}
+
+.match:hover {
+  color: var(--text-hi);
+}
+
+.match[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--text-hi);
+}
+
+.matchName {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.warning {
+  padding: var(--s-3);
+  box-shadow: inset 4px 0 0 var(--danger), inset 0 0 0 1px var(--line-1);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+/* audit log */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--s-3);
+}
+
+.detail {
+  color: var(--text-2);
+  font-size: var(--t-caption);
+}
+
+.detail summary {
+  cursor: pointer;
+}
+
+.detail pre {
+  max-inline-size: 420px;
+  margin: var(--s-1) 0 0;
+  overflow: auto;
+  color: var(--text-1);
+  font-family: var(--face-mono);
+  white-space: pre-wrap;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+}
+
+/* live ops */
+.liveGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s-6);
+  align-items: start;
+}

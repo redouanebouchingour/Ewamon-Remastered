@@ -158,6 +158,8 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
   };
 }
 
+export { SEED_PLAYER_COLUMNS, SEED_TABLES, seedRepo } from './seed';
+export type { SeedRepo, SeedRows, SeedTable } from './seed';
 export { auditRepo, authRepo, battlePassRepo, creatureRepo, historyRepo, inventoryRepo, marketRepo, playerRepo, progressRepo, socialRepo, streakRepo };
 export type { AuditRepo, AuthRepo, BattlePassRepo, CreatureRepo, HistoryRepo, InventoryRepo, MarketRepo, PlayerRepo, ProgressRepo, SocialRepo, StreakRepo };
 export type { StreakBoardRow, StreakState, TowerRunState } from './streaks';

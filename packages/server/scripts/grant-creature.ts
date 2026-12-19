@@ -13,6 +13,7 @@
  */
 import { SPECIES, createContentIndex } from '@ewa/content';
 import { DEV_DATABASE_URL, createDb, createRepos, runMigrations } from '@ewa/persist';
+import { grantCreature } from '../src/game/adminGrants';
 import { newCreature } from '../src/game/creatures';
 
 function usage(msg?: string): never {
@@ -87,27 +88,15 @@ async function main(): Promise<void> {
   const out = await db.transaction(async (tx) => {
     const player = await repos.players.byUsername(tx, username.toLowerCase());
     if (player === null) return null;
-    const base = newCreature(content, speciesId, level, { ownerId: player.id, moves: 'level' });
-    const c = {
-      ...base,
-      ...(moveIds !== null ? { moves: moveIds.map((m) => ({ id: m, pp: content.move(m).pp, ppMax: content.move(m).pp })) } : {}),
-      ...(shiny ? { isShiny: true } : {}),
-    };
-    const party = await repos.creatures.party(tx, player.id);
-    const used = new Set((await repos.creatures.byOwner(tx, player.id)).filter((r) => r.slotKind === 'party').map((r) => r.slotIndex));
-    let idx = 0;
-    while (used.has(idx)) idx++;
-    const slot = toBox || party.length >= 6 ? ({ kind: 'box', index: 'nextBox' } as const) : ({ kind: 'party', index: idx } as const);
-    const row = await repos.creatures.insert(tx, c, slot);
-    await repos.progress.markCaught(tx, player.id, speciesId, false, now, shiny);
-    await repos.audit.write(tx, { actorId: player.id, action: 'dev.grantCreature', subject: speciesId, detail: { level, moves: c.moves.map((m) => m.id) } }, now);
-    return { player: player.username, row, slot };
+    const g = await grantCreature(tx, repos, content, player.id, { speciesId, level, shiny, toBox, ...(moveIds !== null ? { moves: moveIds } : {}) }, now);
+    await repos.audit.write(tx, { actorId: player.id, action: 'dev.grantCreature', subject: speciesId, detail: { level, moves: g.creature.moves.map((m) => m.id) } }, now);
+    return { player: player.username, row: g.creature, placement: g.placement, slotIndex: g.placement === 'party' ? (await repos.creatures.recordById(tx, g.creature.id))?.slotIndex : undefined };
   });
   if (out === null) {
     console.error(`grant-creature: no player '${username}'`);
     process.exit(1);
   }
-  console.log(`granted ${speciesId} L${level} to ${out.player} (${out.slot.kind}${out.slot.kind === 'party' ? ` ${out.slot.index}` : ''}), moves: ${out.row.moves.map((m) => m.id).join(', ')}`);
+  console.log(`granted ${speciesId} L${level} to ${out.player} (${out.placement}${out.slotIndex !== undefined ? ` ${out.slotIndex}` : ''}), moves: ${out.row.moves.map((m) => m.id).join(', ')}`);
   process.exit(0);
 }
 

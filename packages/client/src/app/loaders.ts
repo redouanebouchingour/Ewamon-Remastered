@@ -338,7 +338,19 @@ export async function playerLoader({ request, params }: LoaderFunctionArgs) {
 
 // ---- /admin -------------------------------------------------------------------------------------------------
 
-/** Not a /play child: no canvas. Non-admins (and a 403) go back to /play. */
+export const ADMIN_TABS = ['players', 'audit', 'live'] as const;
+export type AdminTab = (typeof ADMIN_TABS)[number];
+
+/** A player id the inspector cannot find (a stale link): the page shows the list without it. */
+function notFoundAsNull(e: unknown): null {
+  if (e instanceof ApiFailure && (e.error.status === 404 || e.error.status === 400)) return null;
+  throw e;
+}
+
+/**
+ * Not a /play child: no canvas. Non-admins (and a 403) go back to /play. `?tab=players|audit|live`; the players tab
+ * takes `?q=&page=` and `?player=<id>` (the inspector), the audit tab `?action=&who=&before=`.
+ */
 export async function adminLoader({ request }: LoaderFunctionArgs) {
   await requireSession(request);
   let profile = useSessionStore.getState().profile;
@@ -348,15 +360,25 @@ export async function adminLoader({ request }: LoaderFunctionArgs) {
   }
   if (profile === null || !profile.isAdmin) throw redirect('/play');
   const sp = new URL(request.url).searchParams;
+  const tab = ADMIN_TABS.find((t) => t === sp.get('tab')) ?? 'players';
   const q = sp.get('q') ?? '';
   const page = Number(sp.get('page') ?? '1') || 1;
+  const playerId = sp.get('player');
+  const audit = { action: sp.get('action') ?? '', who: sp.get('who') ?? '', before: Number(sp.get('before') ?? '') || null };
+  const auditQuery = {
+    ...(audit.action.trim().length > 0 ? { action: audit.action.trim() } : {}),
+    ...(audit.who.trim().length > 0 ? { username: audit.who.trim().toLowerCase() } : {}),
+    ...(audit.before !== null ? { before: audit.before } : {}),
+  };
   try {
-    const [stats, players, metrics] = await Promise.all([
+    const [stats, players, metrics, player, log] = await Promise.all([
       loadOptional(request, 'adminStats'),
-      loadOptional(request, 'adminPlayers', { query: { q, page } }),
+      tab === 'players' ? loadOptional(request, 'adminPlayers', { query: { q, page } }) : Promise.resolve({ available: false as const }),
       loadOptional(request, 'adminMetrics'),
+      tab === 'players' && playerId !== null ? loadOptional(request, 'adminPlayer', { params: { id: playerId } }).catch(notFoundAsNull) : Promise.resolve(null),
+      tab === 'audit' ? loadOptional(request, 'adminAudit', { query: auditQuery }) : Promise.resolve({ available: false as const }),
     ]);
-    return { q, page, stats, players, metrics };
+    return { tab, q, page, stats, players, metrics, playerId, player, audit, log };
   } catch (e) {
     if (e instanceof ApiFailure && e.error.status === 403) throw redirect('/play');
     throw e;

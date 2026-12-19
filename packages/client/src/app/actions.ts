@@ -7,9 +7,9 @@
 import { data, redirect } from 'react-router';
 import type { ActionFunctionArgs } from 'react-router';
 import { RegisterReq } from '@ewa/protocol';
-import type { InventoryDeltaBody } from '@ewa/protocol';
+import type { InventoryDeltaBody, StoryLeg } from '@ewa/protocol';
 import type { CreatureInstance } from '@ewa/core';
-import { displayName, itemInfo, wornForm } from '../data/content';
+import { displayName, itemInfo, speciesName, wornForm, zoneName } from '../data/content';
 import { ApiFailure, apiFetch, storeTokens } from '../net/api';
 import { describeError, statusOf, toActionError } from '../net/errors';
 import type { ActionError } from '../net/errors';
@@ -395,5 +395,39 @@ export const adminAction = runner({
     const reason = str(p['reason']).trim();
     await apiFetch('adminUnban', { body: { username: str(p['username']).trim().toLowerCase(), ...(reason.length > 0 ? { reason } : {}) } });
     toast('success', `Unbanned ${str(p['username'])}.`);
+  },
+  async grantCreature(p) {
+    const moves = Array.isArray(p['moves']) ? (p['moves'] as unknown[]).map(str).filter((m) => m.length > 0) : [];
+    const r = await apiFetch('adminGrantCreature', {
+      body: {
+        username: str(p['username']).trim().toLowerCase(),
+        speciesId: str(p['speciesId']),
+        level: num(p['level']),
+        shiny: p['shiny'] === true,
+        toBox: p['toBox'] === true,
+        ...(moves.length > 0 ? { moves } : {}),
+      },
+    });
+    toast('success', `Sent ${speciesName(r.creature.speciesId)} (Lv ${r.creature.level}) to ${str(p['username'])}'s ${r.placement}.`);
+    return r;
+  },
+  async grantItem(p) {
+    const r = await apiFetch('adminGrantItem', { body: { username: str(p['username']).trim().toLowerCase(), itemId: str(p['itemId']), qty: num(p['qty']), set: p['set'] === true } });
+    toast('success', `${str(p['username'])}: ${itemInfo(r.itemId).name} ${r.before} to ${r.after}.`);
+    return r;
+  },
+  async story(p) {
+    const r = await apiFetch('adminStory', { body: { username: str(p['username']).trim().toLowerCase(), leg: str(p['leg']) as StoryLeg } });
+    toast('success', `${str(p['username'])} is now at ${str(p['leg'])}: ${r.badges} badges, ${r.creatures} creatures, in ${zoneName(r.zoneId)}.`);
+    return r;
+  },
+  async kick(p) {
+    const reason = str(p['reason']).trim();
+    await apiFetch('adminKick', { body: { username: str(p['username']).trim().toLowerCase(), ...(reason.length > 0 ? { reason } : {}) } });
+    toast('success', `Kicked ${str(p['username'])}.`);
+  },
+  async announce(p) {
+    await apiFetch('adminAnnounce', { body: { text: str(p['text']).trim() } });
+    toast('success', 'Announcement sent to every zone.');
   },
 });

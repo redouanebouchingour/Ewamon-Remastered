@@ -1902,3 +1902,26 @@ Spec §30.4.12. Deviations from the plan and why:
   Lv 55 trios lost the first giant with it still above half; at 4 one Gigantified hit felled a solo-scaled one. A won
   chamber heals half (was a quarter).
 
+
+## The admin page's tools (2026-12-19, SPEC §4.7, §20.9.12)
+
+- Seven routes in `rest/routes/admin.ts`: `GET /admin/players/:id` (inspector), `POST /admin/grant/creature`,
+  `POST /admin/grant/item`, `POST /admin/story`, `POST /admin/kick`, `POST /admin/announce`, `GET /admin/audit`. Same
+  guard as ban/unban (`requireAdmin`: `is_admin` re-read from the row). They work on every server; each write is one
+  transaction with an `admin.*` audit row (actor = the admin, subject = the player id).
+- One copy of the rules: `game/adminGrants.ts` (party slot, dex mark, the 999 cap) and `game/storyJump.ts` (fixture
+  load, time shift) with persist `seedRepo` (the table replace) serve the routes and the `grant:creature`,
+  `grant:item` and `seed:progression` scripts alike. The scripts keep their CLI and their `dev.*` audit actions.
+- Grants reach an online player at once over the bus: `ewa:adminGrant` (`rest/adminTopics.ts`) makes the zone room
+  holding them update its bag copy and send one `inventoryDelta` (with `placement`) and a toast; a party grant also
+  publishes `ewa:party` so the follower can change. A player in a battle gets the creature in the box. Offline players
+  see it on their next login.
+- The story jump refuses an online player (409 `playerOnline`), since a live session saves over the replaced rows on
+  leave; the admin kicks first. Fixtures are read from `test/fixtures/progression/<leg>.json` where the walk writes
+  them; a server without them answers 503 `noFixture`.
+- Kick reuses `ewa:kick` with a `notice`: the room sends the toast, then closes with `kicked` (no reconnection
+  window; the client shows "Disconnected by the server"). Ban still closes with `replaced`. Another admin is not
+  kickable (409).
+- Announce publishes `ewa:announce`; only zone rooms listen, so players in an arena, Dreamrift or Giant Den room miss it.
+- `audit.recent` gained `playerId` (actor or subject), `beforeId` and `byId`; the audit route pages by id (100 a page)
+  so the cursor and the order agree even when a clock was advanced.

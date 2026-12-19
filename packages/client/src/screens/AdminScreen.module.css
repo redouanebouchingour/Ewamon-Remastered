@@ -170,3 +170,11 @@
   padding: var(--s-2) 0;
   border-bottom: 1px solid var(--line-1);
 }
+
+/* a player open in the inspector: the list and the inspector share the width */
+.gridInspect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--s-6);
+  align-items: start;
+}

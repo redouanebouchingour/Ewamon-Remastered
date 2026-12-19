@@ -3278,3 +3278,12 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   holds; the server throws its own orb anyway and never touches the bag.
 - Den depth on the screen and the results counts giants beaten (`DenPips`), not the floor reached as the Dreamrift's
   `DepthPips` does.
+
+## The admin page's tabs (2026-12-19, SPEC §20.9.12)
+
+- `/admin` is three tabs (`?tab=players|audit|live`): the player list with the inspector (`?player=<id>`), the audit
+  log (`?action=&who=&before=`), live ops (announcement, rooms). Components under `screens/admin/`; the dialogs in
+  `AdminModals.tsx`. The loader only fetches what the open tab shows.
+- The "Verified" stat card is gone: `/admin/stats` never sent a verified count, so it always showed a placeholder.
+- An admin granting to themselves sees it in the world only through the zone room's push; the page itself does not
+  touch the session store.

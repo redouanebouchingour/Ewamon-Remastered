@@ -445,10 +445,12 @@ describe('route table', () => {
       'POST /guilds/:id/promote', 'GET /leaderboard', 'GET /players/:username', 'GET /battle-pass', 'POST /battle-pass/claim',
       'POST /battle-pass/mythical-choice', 'GET /history/battles', 'GET /history/trades', 'GET /admin/stats', 'GET /admin/players',
       'GET /admin/metrics', 'POST /admin/ban', 'POST /admin/unban', 'GET /health',
+      'GET /admin/players/:id', 'POST /admin/grant/creature', 'POST /admin/grant/item', 'POST /admin/story', 'POST /admin/kick',
+      'POST /admin/announce', 'GET /admin/audit',
     ]) {
       expect(paths, must).toContain(must);
     }
-    expect(ROUTE_KEYS).toHaveLength(141); // the 4 /den routes (Giant Den) + the 5 /dreamrift routes + GET + POST /banner + GET /conversations + the 6 /social routes (prefs, relation, blocks) + POST /dex/rewards/:rewardId/claim + POST /dex/viewed/:speciesId + GET /journal + GET + POST /journal/day/:day + GET /world/rumours/:zoneId + GET + POST /rival/words + POST /shop/haggle + the 5 /npc/quests routes + GET + POST /npc/memory + POST /npc/act + GET /camps + POST /camps/edit + /camps/abandon + GET + POST /bounties + GET /world/ecosystem/:zoneId + GET /nemeses + the 5 daycare / egg routes + GET /ghost + GET /legends + the 3 faction routes + GET /world/shadow + the 3 season routes + the 2 live routes + the 3 weather routes + GET /speedrun + /speedrun/:username + POST /challenge + 60 of §4.7 + the four Phase C6 email routes + Phase D2 POST /creature/:id/tutor + the 7 arena routes + the 2 replay routes + GET /creature/:id/history + the 2 daily routes
+    expect(ROUTE_KEYS).toHaveLength(148); // the 7 admin-page routes (inspector, grants, story, kick, announce, audit) + the 4 /den routes (Giant Den) + the 5 /dreamrift routes + GET + POST /banner + GET /conversations + the 6 /social routes (prefs, relation, blocks) + POST /dex/rewards/:rewardId/claim + POST /dex/viewed/:speciesId + GET /journal + GET + POST /journal/day/:day + GET /world/rumours/:zoneId + GET + POST /rival/words + POST /shop/haggle + the 5 /npc/quests routes + GET + POST /npc/memory + POST /npc/act + GET /camps + POST /camps/edit + /camps/abandon + GET + POST /bounties + GET /world/ecosystem/:zoneId + GET /nemeses + the 5 daycare / egg routes + GET /ghost + GET /legends + the 3 faction routes + GET /world/shadow + the 3 season routes + the 2 live routes + the 3 weather routes + GET /speedrun + /speedrun/:username + POST /challenge + 60 of §4.7 + the four Phase C6 email routes + Phase D2 POST /creature/:id/tutor + the 7 arena routes + the 2 replay routes + GET /creature/:id/history + the 2 daily routes
     expect(paths).toContain('GET /daily');
     expect(paths).toContain('POST /challenge');
     expect(paths).toContain('POST /daily/start');

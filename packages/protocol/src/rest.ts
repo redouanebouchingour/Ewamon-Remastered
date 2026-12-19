@@ -1450,6 +1450,70 @@ export const AdminPlayerRowSchema = z.object({
 export const AdminPlayersRes = z.object({ rows: z.array(AdminPlayerRowSchema), total: z.number().int().min(0) });
 export const BanReq = z.object({ username: Username, reason: z.string().min(1).max(200) });
 export const UnbanReq = z.object({ username: Username, reason: z.string().min(1).max(200).optional() });
+
+/** The admin page's player inspector (`GET /admin/players/:id`): the save as it is in the database. */
+export const AdminPlayerParams = z.object({ id: Uuid });
+export const AdminPlayerDetailRes = z.object({
+  player: AdminPlayerRowSchema.extend({
+    money: Money,
+    trainerExp: z.number().int().min(0),
+    trainerLevel: z.number().int().min(1),
+    zoneId: z.string(),
+    title: z.string().nullable(),
+  }),
+  /** null = not in presence (offline) */
+  online: z.object({ zoneId: z.string(), roomId: z.string(), battleId: z.string().nullable() }).nullable(),
+  party: z.array(CreatureInstanceSchema).max(6),
+  box: z.array(CreatureInstanceSchema),
+  inventory: ItemCounts,
+  badges: StringList,
+  dex: z.object({ seen: z.number().int().min(0), caught: z.number().int().min(0), shiny: z.number().int().min(0) }),
+  flags: z.number().int().min(0),
+});
+/** Admin grants (the `grant:creature` / `grant:item` scripts, from the page). */
+export const AdminGrantCreatureReq = z.object({
+  username: Username,
+  speciesId: z.string().min(1).max(64),
+  level: z.number().int().min(1).max(100),
+  shiny: z.boolean().default(false),
+  toBox: z.boolean().default(false),
+  /** 1..4 moves; absent = the moves the species knows at that level */
+  moves: z.array(z.string().min(1).max(64)).min(1).max(4).optional(),
+});
+export const AdminGrantCreatureRes = z.object({ creature: CreatureInstanceSchema, placement: z.enum(['party', 'box']) });
+export const AdminGrantItemReq = z.object({
+  username: Username,
+  itemId: z.string().min(1).max(64),
+  qty: z.number().int().min(0).max(999),
+  /** true: the bag holds exactly `qty` (0 empties it); false: adds `qty` (1..999, capped at 999 held) */
+  set: z.boolean().default(false),
+});
+export const AdminGrantItemRes = z.object({ itemId: z.string(), before: z.number().int().min(0), after: z.number().int().min(0) });
+/** The story points `seed:progression` knows (the headless walk's end states). */
+export const STORY_LEGS = ['act1', 'act2', 'act3a', 'act3b', 'act3c'] as const;
+export type StoryLeg = (typeof STORY_LEGS)[number];
+export const AdminStoryReq = z.object({ username: Username, leg: z.enum(STORY_LEGS) });
+export const AdminStoryRes = z.object({ zoneId: z.string(), badges: z.number().int().min(0), creatures: z.number().int().min(0), flags: z.number().int().min(0) });
+export const AdminKickReq = z.object({ username: Username, reason: z.string().max(200).optional() });
+export const AdminAnnounceReq = z.object({ text: z.string().trim().min(1).max(200) });
+export const AdminAuditQuery = z.object({
+  action: z.string().max(48).optional(),
+  /** rows where this player is the actor or the subject */
+  username: Username.optional(),
+  /** id cursor: rows older than this id */
+  before: z.coerce.number().int().min(1).optional(),
+});
+export const AdminAuditRowSchema = z.object({
+  id: z.number().int().min(1),
+  at: IsoDate,
+  action: z.string(),
+  actorId: Uuid.nullable(),
+  actorName: z.string().nullable(),
+  subject: z.string().nullable(),
+  subjectName: z.string().nullable(),
+  detail: z.record(z.string(), z.unknown()),
+});
+export const AdminAuditRes = z.object({ rows: z.array(AdminAuditRowSchema), next: z.number().int().min(1).nullable() });
 /** 30-server-netcode.md §30.10.2 — loose: an observability shape the client only displays. */
 export const ProcessMetricsSchema = z.looseObject({
   rooms: z.array(z.looseObject({ roomId: z.string(), zoneId: ZoneIdSchema, shard: z.number().int().min(0), players: z.number().int().min(0) })),
@@ -1647,6 +1711,13 @@ export const ROUTES = {
   adminMetrics: route({ method: 'GET', path: '/admin/metrics', auth: 'admin', response: ProcessMetricsSchema }),
   adminBan: route({ method: 'POST', path: '/admin/ban', auth: 'admin', request: BanReq, response: null }),
   adminUnban: route({ method: 'POST', path: '/admin/unban', auth: 'admin', request: UnbanReq, response: null }),
+  adminPlayer: route({ method: 'GET', path: '/admin/players/:id', auth: 'admin', params: AdminPlayerParams, response: AdminPlayerDetailRes }),
+  adminGrantCreature: route({ method: 'POST', path: '/admin/grant/creature', auth: 'admin', request: AdminGrantCreatureReq, response: AdminGrantCreatureRes }),
+  adminGrantItem: route({ method: 'POST', path: '/admin/grant/item', auth: 'admin', request: AdminGrantItemReq, response: AdminGrantItemRes }),
+  adminStory: route({ method: 'POST', path: '/admin/story', auth: 'admin', request: AdminStoryReq, response: AdminStoryRes }),
+  adminKick: route({ method: 'POST', path: '/admin/kick', auth: 'admin', request: AdminKickReq, response: null }),
+  adminAnnounce: route({ method: 'POST', path: '/admin/announce', auth: 'admin', request: AdminAnnounceReq, response: null }),
+  adminAudit: route({ method: 'GET', path: '/admin/audit', auth: 'admin', query: AdminAuditQuery, response: AdminAuditRes }),
   health: route({ method: 'GET', path: '/health', auth: 'none', response: HealthRes }),
 } as const satisfies Record<string, RouteDef>;
 

@@ -162,6 +162,8 @@ export function itemSpriteUrl(id: string): string | null {
 }
 
 export const HELD_ITEMS: readonly ItemInfo[] = [...itemMap.values()].filter((i) => i.kind === 'held');
+/** Every item the bag can hold, by name (the admin page's grant picker). */
+export const ALL_ITEMS: readonly ItemInfo[] = [...itemMap.values()].sort((a, b) => a.name.localeCompare(b.name));
 
 /** Consumable effects the server applies to one creature outside battle (`POST /item/use` with a target). */
 const CREATURE_EFFECTS: ReadonlySet<string> = new Set(['healHp', 'revive', 'cureStatus', 'fullRestore', 'restorePp', 'rareCandy', 'evolutionStone']);
