@@ -311,6 +311,8 @@ export class BillboardPool implements SpritePool {
   private readonly compile: ((o: Object3D) => Promise<void>) | null;
   /** Hitch round: the keeper card of each compiled atlas material (its render objects keep the build cached). */
   private readonly keepers = new Map<MeshStandardNodeMaterial, Mesh>();
+  /** Perf round wave 2: the compile keeper of each rigged body (its render objects keep the build cached). */
+  private readonly modelKeepers = new Map<string, CreatureRigPlayer>();
   private camera: PerspectiveCamera | null;
   private readonly free: Rig[] = [];
   private readonly all: Rig[] = [];
@@ -385,7 +387,12 @@ export class BillboardPool implements SpritePool {
     const list = this.modelWaiting.get(id);
     if (list !== undefined) { if (!list.includes(b)) list.push(b); return null; }
     this.modelWaiting.set(id, [b]);
-    void this.modelSource!.model(id).then((m) => {
+    void this.modelSource!.model(id).then(async (m) => {
+      if (this.disposed) return;
+      // perf round wave 2: a rigged body's programs (skinned layout, bone count) and its shadow-pass variants compile
+      // on a keeper clone before any creature wears it, so its first frame builds nothing synchronously; the card
+      // shows meanwhile, as while the GLB loaded
+      if (m?.rig !== undefined && this.compile !== null) await this.compileModelKeeper(id, m);
       if (this.disposed) return;
       this.models.set(id, m);
       const waiting = this.modelWaiting.get(id) ?? [];
@@ -466,6 +473,8 @@ export class BillboardPool implements SpritePool {
     this.neutral.material.dispose();
     disposeAtlasTextures(this.neutral.textures);
     this.decalMaterial.dispose();
+    for (const k of this.modelKeepers.values()) k.dispose();
+    this.modelKeepers.clear();
     this.modelMaterial.dispose();
     this.modelSource?.dispose();
     this.emptyGeometry.dispose();
@@ -572,6 +581,18 @@ export class BillboardPool implements SpritePool {
     const single = this.cache.get(sk);
     if (single !== null) return held(sk, single) ?? { key: sk, material: single.material, rect: [0, 0, 1, 1], ready: true, animated: false };
     return { key: this.cache.has(sk) ? sk : frame.atlas, material: this.neutral.material, rect: null, ready: false, animated: false };
+  }
+
+  /**
+   * Perf round wave 2: compiles a detached keeper of rigged body `id` (the model material, a default per-object record,
+   * the billboard layers) and keeps it, so the node builds and pipelines stay cached for every creature of that body.
+   */
+  private async compileModelKeeper(id: string, m: CreatureModel): Promise<void> {
+    if (m.rig === undefined || this.compile === null || this.modelKeepers.has(id)) return;
+    const keeper = new CreatureRigPlayer(m.rig, this.modelMaterial, rigUserData() as unknown as Record<string, unknown>, `keeper:${id}`, LAYERS.billboards, LAYERS.dynamicShadow);
+    keeper.root.updateMatrixWorld(true);
+    this.modelKeepers.set(id, keeper);
+    try { await this.compile(keeper.root); } catch { /* the first frame builds it, as before */ }
   }
 
   /** Hitch round: true when `e`'s material may show on a battler; else starts its keeper's compile (once) and answers false. */

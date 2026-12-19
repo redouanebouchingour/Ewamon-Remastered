@@ -184,9 +184,15 @@ describe('CharacterPool — KayKit bodies', () => {
     await pool.ready;
     pool.spawn('b', { look: 'casual3_male', name: 'B', guildTag: '', isLocal: false });
     await flush();
-    expect(pool.meshOf('b')).not.toBeNull();                 // the body does not wait
+    // perf round wave 2: the body shape's first instance compiles first (scene + shadow pass), detached
+    expect(pool.meshOf('b')).toBeNull();
     expect(compiled).toHaveLength(1);
-    const keeper = compiled[0] as Mesh;
+    expect(compiled[0]!.parent).toBeNull();
+    finish();
+    await flush();
+    expect(pool.meshOf('b')).not.toBeNull();                 // the compiled instance is the first actor's
+    expect(compiled).toHaveLength(2);
+    const keeper = compiled[1] as Mesh;
     expect(keeper.parent).toBeNull();
     expect(keeper.material).toBe(pool.material);
     expect(keeper.receiveShadow).toBe(true);

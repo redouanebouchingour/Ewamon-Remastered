@@ -13,6 +13,7 @@
  * that the build's auto rule marked never start glowing.
  */
 import { Group, MeshStandardNodeMaterial } from 'three/webgpu';
+import type { Object3D } from 'three/webgpu';
 import { attribute, float } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import { LAYERS } from '../descriptors.js';
@@ -55,6 +56,11 @@ export interface NpcModelStageOptions {
   readonly baseUrl: string | null;
   readonly source?: CreatureModelSource;
   readonly warn?: (msg: string) => void;
+  /**
+   * Perf round wave 2: compiles a model's scene and shadow-pass variants (the host's `precompileObjects`) before it is
+   * added, so its first frame builds nothing synchronously. Absent = added as soon as it loads.
+   */
+  readonly compile?: (o: Object3D) => Promise<void>;
 }
 
 export class NpcModelStage implements NpcModels {
@@ -68,8 +74,10 @@ export class NpcModelStage implements NpcModels {
   /** bumped by `set`: a model that loads after a newer `set` is dropped */
   private generation = 0;
   private disposed = false;
+  private readonly compile: ((o: Object3D) => Promise<void>) | null;
 
   constructor(o: NpcModelStageOptions) {
+    this.compile = o.compile ?? null;
     this.root.name = 'ewa:npc-models';
     this.source = o.source ?? (o.baseUrl === null ? null : createCreatureModelSource({ baseUrl: o.baseUrl, ...(o.warn !== undefined ? { warn: o.warn } : {}) }));
     const m = new MeshStandardNodeMaterial();
@@ -108,13 +116,21 @@ export class NpcModelStage implements NpcModels {
       this.placeY(p);
       this.root.add(root);
       this.placed.push(p);
-      void this.source?.model(spec.model).then((m) => {
+      void this.source?.model(spec.model).then(async (m) => {
         if (m?.rig === undefined || gen !== this.generation || this.disposed) return;
-        p.player = new CreatureRigPlayer(m.rig, spec.glow === true ? this.glowMaterial : this.material, {}, spec.id, LAYERS.default, LAYERS.dynamicShadow);
+        const player = new CreatureRigPlayer(m.rig, spec.glow === true ? this.glowMaterial : this.material, {}, spec.id, LAYERS.default, LAYERS.dynamicShadow);
         // never culled: the skinned bounds (bone matrices in world space) land off the model once it sits in a moved,
         // scaled group, and a handful of set pieces cost nothing to draw
-        p.player.mesh.frustumCulled = false;
-        root.add(p.player.root);
+        player.mesh.frustumCulled = false;
+        if (this.compile !== null) {
+          root.add(player.root);
+          root.updateMatrixWorld(true);
+          root.remove(player.root);
+          try { await this.compile(player.root); } catch { /* the first frame builds it, as before */ }
+        }
+        if (gen !== this.generation || this.disposed) { player.dispose(); return; }
+        p.player = player;
+        root.add(player.root);
       });
     }
   }

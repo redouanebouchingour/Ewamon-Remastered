@@ -194,12 +194,17 @@ fail under machine load and pass alone).
   - **Hitches cut.** Battle cards and accessories compile before they first show, zone prepare steps are shorter, panel
     chunks prefetch in idle time, and the Dex grid uses `content-visibility`.
   - **A reload mid-battle resumes the battle in every zone** (it left an invisible fight that refused every step).
-  - **Left over**, in the order to tackle:
-    - shadow-pass shader variants still compile in their first frame (a 50–67 ms first frame in a new zone; a
-      level-of-detail chunk first casting a shadow while walking);
-    - three's async node builds bunch several stages into one frame (50–70 ms frames during a background compile);
-    - the battle-start handler takes 13–20 ms;
-    - three internals still allocate about 4–7 MB/s (`Bindings._update`, `RenderContexts.get`, the animation mixer).
+  - **Wave 2 (2026-12-19), the round closed** (`.design/perf/NEXT.md` is now history):
+    - shadow-pass variants compile ahead with every zone unit, and rigged creature bodies, NPC set pieces, character
+      body shapes, ambient motes and fish compile before they first show: 0 synchronous node builds on load, walk and
+      battle start in six sandbox zones (render IMPLEMENTATION-NOTES "Shadow variants compiled ahead");
+    - inputs credit the dt budget from elapsed time, so a stalled tick no longer refuses the inputs queued behind it
+      (server IMPLEMENTATION-NOTES 2026-12-19);
+    - dropped with reasons: frame-sliced background compiles (measured worse here), the battle-start handler and the
+      other hitches that sit under a wipe or overlay, and three's per-draw garbage (needs patching three; GC is healthy);
+    - still open: Colyseus patch p99 at 200 players (10 to 60 ms against 8 ms; look at what each view carries), and the
+      owner's product calls: the default frame cap (60 vs "Display"), the 313 KB entry chunk, a 30 fps world under
+      panels.
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

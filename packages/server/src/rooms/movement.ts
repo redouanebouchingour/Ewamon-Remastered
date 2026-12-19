@@ -233,3 +233,24 @@ export function validateInput(prev: MovePrev, input: z.infer<typeof InputMsg>, h
 export function refillBudget(budgetMs: number, tickMs: number): number {
   return Math.min(BUDGET_MAX_MS, budgetMs + tickMs);
 }
+
+/** A player's share of the refill already paid out since the last tick (`creditOnInput` / `creditOnTick`). */
+export interface BudgetCredit { budgetMs: number; creditedMs: number }
+
+/**
+ * Perf round (NEXT.md item 5): an input credits the time elapsed since the last tick that has not been credited yet,
+ * so inputs queued behind a stalled tick (an event-loop stall over ~300 ms) find the budget their real time earned
+ * instead of the one the late tick has not refilled yet. `sinceTickMs` is the room clock minus the last tick's.
+ */
+export function creditOnInput(c: BudgetCredit, sinceTickMs: number): void {
+  const extra = sinceTickMs - c.creditedMs;
+  if (extra <= 0) return;
+  c.budgetMs = refillBudget(c.budgetMs, extra);
+  c.creditedMs += extra;
+}
+
+/** The tick pays the rest of its period (never twice what an input already credited) and starts a new one. */
+export function creditOnTick(c: BudgetCredit, tickMs: number): void {
+  c.budgetMs = refillBudget(c.budgetMs, Math.max(0, tickMs - c.creditedMs));
+  c.creditedMs = 0;
+}

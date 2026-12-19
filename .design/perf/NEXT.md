@@ -1,3 +1,7 @@
+> **Closed 2026-12-19.** Item 1 is done, item 2 was dropped (measured worse), items 3, 4 and 6 were dropped or left to
+> the owner, item 5's input stall is fixed and its 200-player patch time is still open: HANDOFF "Performance round:
+> smoothness", render IMPLEMENTATION-NOTES "Shadow variants compiled ahead". The rest of this file is the history.
+
 # Smoothness round — what is left (resume from here)
 
 Written 2026-12-10 at the end of the first performance round. Wave 1 is on `main` (`65dc7344` server room loop,

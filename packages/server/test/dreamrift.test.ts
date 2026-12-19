@@ -214,14 +214,22 @@ describe('the Dreamrift (live)', () => {
         await waitFor(() => lastDream(ja)?.caches[0]?.takenBy === b.username, 5000);
         // relics: a held one on a's first copy, a run one for b
         const offer = open.relicOffer;
-        const heldRelic = offer.find((r) => !['dream_spring', 'dream_hush_lantern', 'dream_second_wind', 'dream_deep_breath', 'dream_kinship'].includes(r));
-        const runRelic = offer.find((r) => r !== heldRelic)!;
+        const isRun = (r: string): boolean => ['dream_spring', 'dream_hush_lantern', 'dream_second_wind', 'dream_deep_breath', 'dream_kinship'].includes(r);
+        const heldRelic = offer.find((r) => !isRun(r));
+        // b takes another one: a run relic when the day offers one, else a second held relic on b's own first copy
+        // (an offer of two held relics made this test fail on such days)
+        const other = offer.find((r) => r !== heldRelic)!;
         if (heldRelic !== undefined) {
           await send(ja, 'dream', { action: 'relic', relicId: heldRelic, holderId: open.crew[0]!.picks[0]!.id });
           await waitFor(() => lastDream(ja)?.crew[0]?.picks[0]?.relic === heldRelic, 5000);
         }
-        await send(jb, 'dream', { action: 'relic', relicId: runRelic, holderId: null });
-        await waitFor(() => lastDream(ja)?.crew[1]?.relics.includes(runRelic) === true, 5000);
+        if (isRun(other)) {
+          await send(jb, 'dream', { action: 'relic', relicId: other, holderId: null });
+          await waitFor(() => lastDream(ja)?.crew[1]?.relics.includes(other) === true, 5000);
+        } else {
+          await send(jb, 'dream', { action: 'relic', relicId: other, holderId: open.crew[1]!.picks[0]!.id });
+          await waitFor(() => lastDream(ja)?.crew[1]?.picks[0]?.relic === other, 5000);
+        }
       }
       // the stair: too far, then at it
       const stair = zone.warps.find((w) => w.id === `${zid}.stair`)!;

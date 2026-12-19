@@ -17,7 +17,7 @@
  * `shadow.matrix` only in `ShadowNode.renderShadow` (the same rule the CSM staggering leaned on).
  */
 import { Matrix4, NodeMaterial, NodeUpdateType, Object3D, RedFormat, ShadowBaseNode, ShadowNode, UnsignedShortType, Vector2, Vector3 } from 'three/webgpu';
-import type { DirectionalLight, DirectionalLightShadow, Light, Material, Node, NodeBuilder, RenderTarget, Renderer } from 'three/webgpu';
+import type { DirectionalLight, DirectionalLightShadow, Light, Material, Node, NodeBuilder, OrthographicCamera, RenderTarget, Renderer } from 'three/webgpu';
 import { Fn, float, length, min, mix, renderGroup, shadowPositionWorld, smoothstep, uniform } from 'three/tsl';
 import { LAYERS } from '../descriptors.js';
 
@@ -113,6 +113,45 @@ export function createAlphaShadowTwin(base: Material): NodeMaterial {
 }
 
 /**
+ * A frozen copy of a shadow override in the state three 0.186 gave it for ONE caster (smoothness round, wave 2; render
+ * IMPLEMENTATION-NOTES "Shadow variants compiled ahead"). `Renderer.renderObject` copies the caster's `alphaTest`,
+ * `alphaMap`, displacement, `transparent`, shadow `side` and `_getShadowNodes` colour / depth / position onto the
+ * map's one override right before it hands the draw on, and restores part of it after: a shared, mutable state, so an
+ * async compile (whose node builds run frames later) cannot use the override itself. The copy is the same class with
+ * every own enumerable property (but `uuid`, `version`, `userData` and the `_`-private ones, which three's material key
+ * skips; `alphaTest` goes through its setter) assigned in the override's own key order, so its own keys come out in the
+ * same order with the same values: `RenderObject.getMaterialCacheKey` / `getDynamicCacheKey` give the same numbers, so
+ * the node build cached under that key is the one the real shadow draw looks up, and with it the programs and the
+ * pipeline (`test/shadow-compile.test.ts` compares the keys with three's own code). Null for an override three did not
+ * build as a plain `NodeMaterial`.
+ */
+export function freezeShadowOverride(override: Material): NodeMaterial | null {
+  if (Object.getPrototypeOf(override) !== NodeMaterial.prototype) return null;
+  const m = new NodeMaterial();
+  const src = override as unknown as Record<string, unknown>;
+  const dst = m as unknown as Record<string, unknown>;
+  for (const k of Object.keys(src)) {
+    if (k.charCodeAt(0) === 95 || k === 'uuid' || k === 'version' || k === 'userData') continue;   // 95: '_'
+    dst[k] = src[k];
+  }
+  m.alphaTest = override.alphaTest;
+  return m;
+}
+
+/** What a shadow-pass compile needs of one map (`MapShadowNode.compileTarget`). */
+export interface ShadowCompileTarget {
+  readonly map: MapShadowNode;
+  /** The map's shadow camera (three renders the pass with it; its layers decide what the pass projects). */
+  readonly camera: OrthographicCamera;
+  /** The map's render target (its formats decide the pass's render context). */
+  readonly renderTarget: RenderTarget;
+  /** A compile-only override built as three's (never drawn with; the real overrides are never touched). */
+  readonly override: NodeMaterial;
+  /** The render call depth three renders this map's pass at (part of the render context's key). */
+  readonly depth: number;
+}
+
+/**
  * A `ShadowNode` whose map has a one-channel colour target (three gives every shadow map an RGBA8 one that only the
  * `transmitted` mode reads: 64 MB at 4096², this way 16) and a 16-bit depth (the ortho camera spans 500 m: ~8 mm a
  * step, far under the 20 cm bias; 32 MB at 4096² instead of 64), and that can leave out the `LAYERS.dynamicShadow`
@@ -127,7 +166,10 @@ export class MapShadowNode extends ShadowNode {
   private base: Material | null = null;
   private twin: NodeMaterial | null = null;
   private twinBase: Material | null = null;
+  private compileTwin: NodeMaterial | null = null;
   private readonly held: LodLike[] = [];
+  /** The render call depth of this map's last pass (three's `Renderer._callDepth` + 1 at `renderShadow`); null before it rendered. */
+  lastCallDepth: number | null = null;
   private readonly draw: RenderObjectFunction = (object, scene, camera, geometry, material, group, lightsNode, clippingContext, passId) => {
     if (this.staticOnly && (object.layers.mask & DYNAMIC_MASK) !== 0) return;
     const inner = this.inner!;
@@ -166,8 +208,30 @@ export class MapShadowNode extends ShadowNode {
     return out;
   }
 
+  /** Whether this map's pass draws `object`: three's shadow render-object test plus the static map's dynamic-layer skip. */
+  castsFrom(object: Object3D, vsm: boolean): boolean {
+    if (this.staticOnly && (object.layers.mask & DYNAMIC_MASK) !== 0) return false;
+    return object.castShadow || (vsm && (object as Object3D & { receiveShadow?: boolean }).receiveShadow === true);
+  }
+
+  /** Whether this is the static map (every caster but the `LAYERS.dynamicShadow` ones) or the actor map. */
+  get isStatic(): boolean { return this.staticOnly; }
+
+  /**
+   * Wave 2: what a compile of this map's shadow-pass variants needs (null before three set the map up: no render
+   * target yet). `fallbackDepth`: the call depth to assume before the map's first pass.
+   */
+  compileTarget(fallbackDepth: number): ShadowCompileTarget | null {
+    const rt = (this as unknown as { shadowMap: RenderTarget | null }).shadowMap;
+    if (rt === null || rt === undefined) return null;
+    const base = this.getShadowMaterial() as Material;
+    if (this.compileTwin === null) this.compileTwin = createAlphaShadowTwin(base);
+    return { map: this, camera: (this as unknown as { shadow: DirectionalLightShadow }).shadow.camera as OrthographicCamera, renderTarget: rt, override: this.compileTwin, depth: this.lastCallDepth ?? fallbackDepth };
+  }
+
   renderShadow(frame: ShadowFrame): void {
-    const r = frame.renderer as unknown as { getRenderObjectFunction(): RenderObjectFunction | null; setRenderObjectFunction(f: RenderObjectFunction | null): void };
+    const r = frame.renderer as unknown as { getRenderObjectFunction(): RenderObjectFunction | null; setRenderObjectFunction(f: RenderObjectFunction | null): void; _callDepth?: unknown };
+    if (typeof r._callDepth === 'number') this.lastCallDepth = r._callDepth + 1;   // `render()` below renders one level deeper
     const held = this.held;
     if (this.staticOnly) frame.scene.traverse((o) => { const l = o as LodLike; if (l.isLOD === true && l.autoUpdate) { l.autoUpdate = false; held.push(l); } });
     this.inner = r.getRenderObjectFunction();
@@ -188,6 +252,8 @@ export class MapShadowNode extends ShadowNode {
     this.twin?.dispose();
     this.twin = null;
     this.twinBase = null;
+    this.compileTwin?.dispose();
+    this.compileTwin = null;
     super.dispose();
   }
 }
@@ -258,6 +324,9 @@ export class SunShadowNode extends ShadowBaseNode {
 
   /** The static map re-renders on the next frame (new or removed static content). */
   refresh(): void { this.state.stale = true; }
+
+  /** Wave 2: the two maps (static, actor), for compiling their shadow-pass variants ahead (`renderer.ts`). */
+  get maps(): readonly [MapShadowNode, MapShadowNode] { return [this.staticNode, this.actorNode]; }
 
   /**
    * Per frame, after the sun moved (`LightRig.applyDirectional`) and before the render: places the actor map on the

@@ -95,7 +95,7 @@ function build(ctx: HostContext): Part3 {
   ctx.scene.add(actors.root);
   const followers = new FollowerPool(sprites, actors, ctx.camera3);
   ctx.scene.add(followers.root);
-  const npcModels = new NpcModelStage({ baseUrl: ctx.npcModelsUrl, warn: warnNpc, ...(npcSource !== null ? { source: npcSource } : {}) });
+  const npcModels = new NpcModelStage({ baseUrl: ctx.npcModelsUrl, warn: warnNpc, compile, ...(npcSource !== null ? { source: npcSource } : {}) });
   ctx.scene.add(npcModels.root);
   const host = ctx as unknown as Renderer;
   // the loaded zone's collider carries the tree crowns the shot camera avoids (H11); nothing once it is disposed
@@ -270,7 +270,9 @@ export const PART3_SUBSYSTEMS: Pick<RendererSubsystems, 'camera' | 'stage' | 'hu
   npcModels: (ctx) => part3For(ctx).npcModels,
   hooks: (ctx) => [part3For(ctx).hook],
   warmup: (ctx) => warmupObjects(ctx),
-  // T4: the main arena (hidden until a battle) compiles at boot and in every zone's background phase
-  persistent: (ctx) => [part3For(ctx).stage.arenaRoot],
+  // T4: the main arena (hidden until a battle) compiles at boot and in every zone's background phase; perf round wave
+  // 2: so do the ambient motes and the fish shadows (instanced / counted draws key on their own object, so a warm-up
+  // stand-in cannot cache them; they first showed with a synchronous build)
+  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.worldFx.ambient.object, p.worldFx.fish.mesh]; },
 };
 

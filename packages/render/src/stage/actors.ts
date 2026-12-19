@@ -968,6 +968,25 @@ export class CharacterPool implements ActorPool {
     };
     // hitch round: an accessory is worn only once its layout's variant of the character material is compiled
     const compiled = (t: ShapeTemplate | AccessoryTemplate | null): void => {
+      // perf round wave 2: a body shape's first instance compiles (scene and shadow pass) before anyone wears it, then
+      // waits in the free pool as the first actor's instance (a shape's skinned layout keys its own build)
+      if (kind === 'shape' && t !== null && this.compile !== null && !this.disposed) {
+        const g = this.createInstance(t as ShapeTemplate);
+        g.mesh.userData = { sharp: 0, ewaTile: 0, ewaActor: '' };
+        g.mesh.castShadow = true;   // so its shadow-pass variant compiles too (actors cast once placed)
+        g.root.updateMatrixWorld(true);
+        const pool = (): void => {
+          if (this.disposed) { disposeInstance(g); return; }
+          g.root.visible = false;
+          g.mesh.castShadow = false;
+          let list = this.freeInst.get(g.shape);
+          if (list === undefined) { list = []; this.freeInst.set(g.shape, list); }
+          list.push(g);
+          done(t);
+        };
+        this.compile(g.root).then(pool, pool);
+        return;
+      }
       if (kind !== 'accessory' || t === null || this.compile === null || this.disposed) { done(t); return; }
       const keeper = this.accessoryKeeper(t as AccessoryTemplate);
       this.compile(keeper).then(() => done(t), () => done(t));

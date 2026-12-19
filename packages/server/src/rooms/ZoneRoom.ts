@@ -55,7 +55,7 @@ import { pickZoneRoom, reserveZoneSeat, zoneRoomById } from './matchmaking';
 import { RANKED_CANCEL_TOPIC, RANKED_MATCH_TOPIC, RankedArena, rankedArenaTopic } from './matchQueue';
 import { arenaTopic } from './arenaQueue';
 import type { PendingRanked, RankedCancel, RankedMatch } from './matchQueue';
-import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, clearReach, isLava, onOpenWater, refillBudget, validateInput } from './movement';
+import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, clearReach, creditOnInput, creditOnTick, isLava, onOpenWater, validateInput } from './movement';
 import type { RejectReason } from './movement';
 import { SpawnDirector, isDay, rollFishing, rollWild, tuningFor } from './spawnDirector';
 import {
@@ -170,6 +170,8 @@ export interface ZoneUserData {
   lastSeq: number;
   /** §30.2.4 dt budget */
   budgetMs: number;
+  /** the refill this player's inputs already took since the last tick (`creditOnInput`) */
+  creditedMs: number;
   /** clock ms */
   lastInputAt: number;
   battleId: string | null;
@@ -403,6 +405,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private now(): number {
     return this.deps.clock();
   }
+
+  /** The room clock at the last tick (null before the first): inputs credit the budget from it (`creditOnInput`). */
+  private lastTickAt: number | null = null;
 
   // ─── lifecycle ──────────────────────────────────────────────────────────────
 
@@ -697,6 +702,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       cell: null,
       lastSeq: 0,
       budgetMs: 0,
+      creditedMs: 0,
       lastInputAt: this.now(),
       battleId: this.battles.ofPlayer(playerId)?.id ?? null,
       tradeId: null,
@@ -1384,6 +1390,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private onInput(client: ZoneClient, input: ClientPayload<'input'>): void {
     const ud = client.userData!;
     const ps = this.state.players.get(ud.playerId);
+    if (this.lastTickAt !== null) creditOnInput(ud, this.now() - this.lastTickAt);
     if (ps === undefined) return;
     // Phase D11: the bike cap needs the bicycle and an outdoor start (halls are interiors)
     const canBike = input.bike === true && (ud.inventory[BIKE_ITEM] ?? 0) > 0 && interiorAt(this.zone.id, ps.x, ps.z) === null;
@@ -3134,6 +3141,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   tick(dtMs: number = ZoneRoom.TICK_MS): void {
     const t0 = performance.now();
     const now = this.now();
+    this.lastTickAt = now;
     const state = this.state;
     // 1. N1: `tick` counts 50 ms periods, so `tick × 50` stays a true server clock for the client's interpolation
     state.tick += Math.max(1, Math.round(dtMs / ZoneRoom.TICK_MS));
@@ -3165,7 +3173,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (state.weather !== w) state.weather = w;
     }
     // 2. budget refill (inputs are applied when they arrive): the run's periods, so the refill keeps pace with real time
-    for (const c of this.clients) if (c.userData !== undefined) c.userData.budgetMs = refillBudget(c.userData.budgetMs, dtMs);
+    for (const c of this.clients) if (c.userData !== undefined) creditOnTick(c.userData, dtMs);
     // 3. emote timers (+ S8: `moving` clears once inputs stop, so remote avatars stop their walk cycle)
     for (const [pid, at] of this.emoteSetAt) {
       const ps = state.players.get(pid);

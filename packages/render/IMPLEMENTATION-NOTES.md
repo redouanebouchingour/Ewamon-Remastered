@@ -3291,3 +3291,40 @@ effects (Vespera's Fourfold Halo first, then the other fifteen).
 - Tests: `battle-framing.test.ts` "Giant raid framing" (the boss height clamp, the row and the boss positions, a
   fitting giant framed whole above the panel, a 60 m one cut with the near feet kept, the lens back to 28° after),
   `doubles.test.ts` "Giant raid stage" (positions, boss size, culling flags, the grow and shrink, undress resets).
+
+## Shadow variants compiled ahead (2026-12-19, performance round wave 2; not in the SPEC)
+
+The last large hitch of the smoothness round (`.design/perf/NEXT.md` item 1): a shadow render object is the object x the
+shadow override material x the shadow map's render context, and three only creates it on the first real shadow render,
+so a zone's first frame, a LOD chunk first casting while walking and a dressed arena built shadow-pass node graphs
+synchronously (3 to 7 ms each, several per frame).
+
+- **Zone units and persistent objects** (`renderer.ts` `compileShadowUnit` / `compileShadowPass`, `lighting/sunShadow.ts`
+  `freezeShadowOverride`, `MapShadowNode.compileTarget`): after a unit's scene-pass compile and before it is ungated,
+  each map it casts into compiles its shadow pass through three's own `compileAsync` with the map's camera, target, no
+  MRT and the render context at the depth three renders that pass at. The per-caster override state three writes onto
+  the shared override is frozen into a stand-in material whose cache keys equal the real draw's
+  (`test/shadow-compile.test.ts` checks the keys with three's code), so the node build and pipeline are cached when the
+  real draw comes. Stand-ins live with their zone's compile run (released on dispose / drop) or their caster's material.
+  A compile mode (`enterMode` / `leaveMode`) keeps scene-pass and shadow-pass builds from running at the same time,
+  because node builds read the renderer's target + MRT frames after their prologue.
+- **Models that arrive after the zone compile** were the sync builds left once that worked: rigged creature bodies
+  (`BillboardPool.compileModelKeeper`: a keeper clone per body id compiles before any creature wears it; the card shows
+  meanwhile, as while the GLB loads), NPC set pieces (`NpcModelStage` takes `compile`, adds a model once compiled),
+  character body shapes (`CharacterPool.request`: a shape's first instance compiles, then waits in the free pool) and
+  the ambient motes and fish shadows (instanced / counted draws key on their own object, so they joined
+  `PART3_SUBSYSTEMS.persistent` and compile with the arena).
+- **Measured** in the render sandbox over CDP (a `getForRender` hook counting node builds that miss the cache; the
+  sandbox now calls `window.__ewaEarly(renderer)` right after `createRenderer` for such hooks): synchronous builds
+  during load + a walk across the zone: mire_route 10 (4 shadow) -> 0; mirevale, cinderhold, saltmourn, ascent_route,
+  the_rift 0; `?demo=battle` 2 -> 0. Left: `?demo=people`'s world sprite cards build on first sight (6, 3 shadow) on
+  purpose, as the hitch round decided (world cards are not held; with 3D bodies on they only show while a body loads).
+- **Cost**: programs after load on mire_route 141 -> 148 (shadow variants of LOD tiers and casters compiled though
+  this view never drew them). Both are over the 128 cap already (HANDOFF open item 3).
+- **Not proven pixel-identical**: the sandbox's frames are not deterministic under a frozen clock (900k of 972k pixels
+  differ between two frozen shots of the same page), and building the same-page stock-path switch of the garbage round
+  for compile timing was not worth it: stand-ins are never drawn and the real objects compile exactly as their first
+  frame would have built them. Screenshots look unchanged.
+- **Dropped: frame-sliced background compiles** (NEXT.md item 2, the WIP `compileYield.ts` shim on `scheduler.yield`).
+  On this machine (Intel gen-12 iGPU, headless) it made mire_route's background compile 70 % longer (3.1 s -> 5.5 s)
+  and did not cut long frames (frames over 50 ms during it: 2 to 3 without, 4 to 8 with). Removed, not shipped.

@@ -369,6 +369,8 @@ async function main(): Promise<void> {
   programNamesAtBaseline = programNames(r);
   await gpuIdle(r);
   timing.createRendererMs = Math.round(performance.now() - tBoot);
+  // debug hook for CDP scripts that must wrap renderer internals before the zone loads (perf investigations)
+  (window as unknown as { __ewaEarly?: (r: unknown) => void }).__ewaEarly?.(r);
   timing.programsAfterWarmup = r.renderer.info.memory.programs;
   const host = rendererInternals(r)!;
   const probe = createBudgetProbe(r, 'sandbox');

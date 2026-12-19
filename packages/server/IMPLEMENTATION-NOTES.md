@@ -1925,3 +1925,12 @@ Spec §30.4.12. Deviations from the plan and why:
 - Announce publishes `ewa:announce`; only zone rooms listen, so players in an arena, Dreamrift or Giant Den room miss it.
 - `audit.recent` gained `playerId` (actor or subject), `beforeId` and `byId`; the audit route pages by id (100 a page)
   so the cursor and the order agree even when a clock was advanced.
+
+## 2026-12-19 Inputs credit the dt budget from elapsed time (performance round, NEXT.md item 5; amends §30.2.4)
+
+Inputs queued behind an event-loop stall (over ~300 ms) were applied before the late tick refilled the budget, so a
+walking player saw `dtBudget` rejections (snap-backs) after every long stall. Now an input first credits the time since
+the last tick that no input has credited yet (`movement.ts` `creditOnInput`), and the tick pays only the rest of its
+period (`creditOnTick`): over a tick period the refill is the same, never paid twice, capped at `BUDGET_MAX_MS` as
+before. `ZoneRoom` only (the den and Dreamrift rooms keep the tick refill). Tests: `movement.test.ts` "budget credit"
+(a 400 ms stall: 7 inputs of 50 ms accepted where 2 were).

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { getHeightfield, isWalkable, isWater, playableBounds } from '@ewa/content';
 import type { Heightfield } from '@ewa/content';
 import { MOVEMENT } from '@ewa/protocol';
-import { BUDGET_MAX_MS, BUDGET_MIN_MS, MAX_RUN_STEP, MAX_WALK_STEP, RUN_SPEED, WALK_SPEED, isLava, refillBudget, standable, validateInput } from '../src/rooms/movement';
+import { BUDGET_MAX_MS, BUDGET_MIN_MS, creditOnInput, creditOnTick, MAX_RUN_STEP, MAX_WALK_STEP, RUN_SPEED, WALK_SPEED, isLava, refillBudget, standable, validateInput } from '../src/rooms/movement';
 import type { MovePrev } from '../src/rooms/movement';
 
 const h = getHeightfield('mire_route');
@@ -192,5 +192,34 @@ describe('lava (audit L2-25): cinder water is never standable, HM Surf or not', 
     const [x0, z0] = water!;
     expect(isLava(h, x0 + 0.5, z0)).toBe(false);
     expect(standable(h, x0 + 0.5, z0, true)).toBe(true);
+  });
+});
+
+describe('budget credit (perf round, NEXT.md item 5)', () => {
+  it('inputs queued behind a stalled tick find the budget their real time earned', () => {
+    // a 400 ms stall: the old path held the budget at its last refill until the late tick
+    const c = { budgetMs: 0, creditedMs: 0 };
+    let accepted = 0;
+    for (let i = 1; i <= 8; i++) {
+      creditOnInput(c, 400);
+      if (c.budgetMs - 50 >= BUDGET_MIN_MS) { c.budgetMs -= 50; accepted++; }
+    }
+    expect(accepted).toBe(7);   // 250 (cap) + 100 (min slack) = 350 ms of inputs
+  });
+  it('never pays a period twice', () => {
+    const c = { budgetMs: 0, creditedMs: 0 };
+    creditOnInput(c, 20);
+    creditOnInput(c, 35);
+    expect(c.budgetMs).toBe(35);
+    creditOnTick(c, 50);
+    expect(c.budgetMs).toBe(50);
+    expect(c.creditedMs).toBe(0);
+    creditOnTick(c, 50);
+    expect(c.budgetMs).toBe(100);
+  });
+  it('a tick alone refills as before, capped', () => {
+    const c = { budgetMs: 240, creditedMs: 0 };
+    creditOnTick(c, 50);
+    expect(c.budgetMs).toBe(BUDGET_MAX_MS);
   });
 });
