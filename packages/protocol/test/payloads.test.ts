@@ -68,6 +68,10 @@ const CASES: Record<ClientMessageType, Case> = {
     valid: { spawnId: 'spawn-12' },
     invalid: [{ spawnId: '' }, { spawnId: long(65) }, { spawnId: null }, {}],
   },
+  throwOrb: {
+    valid: { spawnId: 'ewa_utopia:w12', orb: 'prism_orb' },
+    invalid: [{ spawnId: '', orb: 'prism_orb' }, { spawnId: 'ewa_utopia:w12', orb: '' }, { spawnId: 'ewa_utopia:w12' }, { orb: 'prism_orb' }],
+  },
   battleAction: {
     valid: { battleId: U1, turn: 1, action: { kind: 'move', move: 'tackle' } },
     invalid: [
@@ -194,11 +198,11 @@ const CASES: Record<ClientMessageType, Case> = {
 };
 
 describe('§4.3 CLIENT_MESSAGES', () => {
-  it('has exactly 28 keys, in the spine order', () => {
-    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(28);
-    expect(CLIENT_MESSAGE_COUNT).toBe(28);
+  it('has exactly 29 keys, in the spine order', () => {
+    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(29);
+    expect(CLIENT_MESSAGE_COUNT).toBe(29);
     expect(CLIENT_MESSAGE_TYPES).toEqual([
-      'input', 'emote', 'chat', 'interact', 'engageSpawn',
+      'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb',
       'battleAction', 'battleResync', 'challenge', 'challengeReply',
       'tradeRequest', 'tradeReply', 'tradeOffer', 'tradeConfirm', 'tradeCancel',
       'raidJoin', 'raidReady', 'raidAction', 'raidCatch', 'raidLeave',

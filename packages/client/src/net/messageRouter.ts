@@ -33,6 +33,11 @@ const ERROR_TEXT: Readonly<Record<string, string>> = {
 
 /** Phase C1: refusal details with their own copy (the raid flow's raidJoin / raidCatch answers among them) */
 const DETAIL_TEXT: Readonly<Record<string, string>> = {
+  // Ewa Utopia's thrown orb
+  throwCooldown: 'Catch your breath before the next throw.',
+  noLine: "You can't get a clear throw from here.",
+  unknownOrb: 'That is not an orb.',
+  noRoamers: 'Nothing roams here to throw at.',
   tooFar: 'You are too far away — walk closer.',
   badges: 'You need more badges for that.',
   full: 'That raid is full.',
@@ -99,6 +104,15 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
     case 'toast':
       toast(m.level, m.text);
       return;
+    case 'throwResult': {
+      // Ewa Utopia (SPEC §30.3.10): what the throw did, and why
+      const who = `${speciesName(m.speciesId)} (Lv ${m.level})`;
+      const how = m.awareness === 'asleep' ? ' It never woke.' : m.awareness === 'behind' ? ' It never saw you coming.' : '';
+      if (m.outcome === 'caught') toast('success', `Gotcha! ${who} was caught.${how}`);
+      else if (m.outcome === 'tooStrong') toast('warn', `${who} is too strong to catch yet: your badges hold up to Lv ${m.cap}. It noticed you.`);
+      else toast('info', `${who} broke free after ${m.shakes} ${m.shakes === 1 ? 'shake' : 'shakes'}!${m.awareness === 'alert' ? ' It was watching you.' : ''}`);
+      return;
+    }
     case 'error':
       if (m.code === 'rateLimited') return; // one per window; the UI already disables repeat actions
       if (m.detail !== null && EXPLAINED_DETAILS.has(m.detail)) return; // found live: two toasts for one gym refusal

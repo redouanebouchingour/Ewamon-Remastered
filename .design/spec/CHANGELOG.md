@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-19 · `30-server-netcode.md` §30.3.10 (new); `00-spine.md` §4.3 `throwOrb`, `InputMsg.sneak`, §4.4 `throwResult` · Ewa Utopia: sneaking and the thrown orb
+Why: the user chose a Palworld-style catch for the wild area: aim at a roaming creature and throw, with a bonus for one that never saw it coming, the catch cap of the reference game's Wild Area, and creatures that turn on a bad throw.
+Evidence: server `utopia-room.test.ts` (live: the sure orb catches a sleeping roamer into the party, the orb spent, the roamer gone; the cooldown); `wild-director.test.ts` (awareness, bonuses, the sight line); client `settings.test.ts` (Z and O bound); a headless live run (a Briarbear broke free at 0 shakes, a Budwing at 3 and then charged into a battle).
+Affects: `packages/protocol/src/messages/{client.ts,server.ts}` (29 client, 34 server messages); `packages/server/src/rooms/{throwCatch.ts,wildDirector.ts,ZoneRoom.ts}` (the throw resolves through core's one catch step: a one-turn wild battle with `catchBonus`, PLAN.md's one-catch-formula repair stands); `packages/client/src/{scene/World3D.ts,scene/input.ts,scene/LocalPlayerController.ts,net/messageRouter.ts,state/settings.ts,screens/SettingsScreen.tsx}`.
+
 ## 2026-12-19 · `30-server-netcode.md` §30.3.9 (new); `20-client.md` §20.4.11 (new); `00-spine.md` §4.1 `SpawnState` · Ewa Utopia's roaming creatures
 Why: the user's wild area has its creatures roam visibly with their own behaviour (the reference game's Wild Area and open-world creature games): herds, sleepers, predators, chargers, shy runners, levels scaled by badges, a catch cap, shared by everyone in the zone.
 Evidence: server `wild-director.test.ts` (7: bubble and ring, determinism, region rosters without legendaries, walking and leaving, charges only at a free trainer, engage / flee / catch, levels and caps); `utopia-room.test.ts` (live: roamers spawn and sync with their tier, a touch starts a wild battle at the badge-scaled level); a headless live run on the alt pair (21 roamers round the gate, a walk-in battle with a wild Thornback).

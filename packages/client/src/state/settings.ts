@@ -9,7 +9,8 @@ export type Colorblind = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia';
 export type InputAction =
   | 'forward' | 'back' | 'left' | 'right' | 'run' | 'interact' | 'jump' | 'bike' | 'fieldPower' | 'chat'
   | 'emote1' | 'emote2' | 'emote3' | 'emote4' | 'emote5' | 'emote6'
-  | 'challenge' | 'rotateLeft' | 'rotateRight' | 'party' | 'bag' | 'journal' | 'map' | 'pvp' | 'dreamrift' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'pause' | 'toggleHud';
+  | 'challenge' | 'rotateLeft' | 'rotateRight' | 'party' | 'bag' | 'journal' | 'map' | 'pvp' | 'dreamrift' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'pause' | 'toggleHud'
+  | 'sneak' | 'throwOrb';
 
 /** Quality preset (render `quality.ts`); 'auto' = low on integrated Intel GPUs and on WebGL 2.0, else high. */
 export type GraphicsQualitySetting = 'auto' | 'low' | 'medium' | 'high';
@@ -134,6 +135,9 @@ export const DEFAULT_KEYBINDS: Keybinds = {
   bike: ['KeyV'],
   // followers with field powers: the lead's power that needs no spot (a Psychic lead's sense); F was free
   fieldPower: ['KeyF'],
+  // Ewa Utopia: creep up on roamers (hold; Z was free, Ctrl is a browser modifier) and throw an orb at one (O was free)
+  sneak: ['KeyZ'],
+  throwOrb: ['KeyO'],
   chat: ['KeyT'],
   emote1: ['Digit1'],
   emote2: ['Digit2'],

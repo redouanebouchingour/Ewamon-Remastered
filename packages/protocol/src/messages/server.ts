@@ -310,6 +310,11 @@ export type ServerMessage =
   | DreamServerMessage
   /** the Giant Den (../giantDen.ts): the run's full snapshot, to every member on every change */
   | DenServerMessage
+  // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
+  | {
+      readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: 'caught' | 'brokeFree' | 'tooStrong';
+      readonly shakes: number; readonly awareness: 'asleep' | 'behind' | 'front' | 'alert'; readonly speciesId: string; readonly level: number; readonly cap: number;
+    }
   | { readonly type: 'error'; readonly code: ServerErrorCode; readonly detail: string | null };
 
 /** Followers: one ghost trainer a Psychic lead senses (`fieldPower` power 'sense'). */
@@ -360,6 +365,7 @@ export const SERVER_MESSAGE_TYPES = [
   'battleWatch',
   'dreamState',
   'denState',
+  'throwResult',
 ] as const satisfies readonly ServerMessageType[];
 
 // ---- zod (client-side validation) -------------------------------------------------------------------------
@@ -597,6 +603,25 @@ export const ErrorMsg = z.object({
   detail: z.string().max(200).nullable(),
 });
 
+/**
+ * Ewa Utopia (SPEC §30.3.10): how a thrown orb went. `caught` (the creature is in the party or the box: an
+ * `inventoryDelta` and a `progressionDelta` follow), `brokeFree` (after `shakes`; the orb is spent and the creature
+ * reacts), `tooStrong` (its level for this trainer is over their catch cap: the orb bounces off, nothing spent).
+ */
+export const ThrowResultMsg = z.object({
+  type: z.literal('throwResult'),
+  spawnId: z.string().min(1).max(64),
+  orb: z.string().min(1).max(40),
+  outcome: z.enum(['caught', 'brokeFree', 'tooStrong']),
+  shakes: z.number().int().min(0).max(4),
+  /** what the creature knew: the bonus the throw had */
+  awareness: z.enum(['asleep', 'behind', 'front', 'alert']),
+  speciesId: z.string().min(1),
+  level: z.number().int().min(1).max(100),
+  /** the trainer's catch cap (the reason for `tooStrong`) */
+  cap: z.number().int().min(1).max(100),
+});
+
 export const ServerMessageSchema = z.discriminatedUnion('type', [
   BattleStartMsg,
   BattleEventsMsg,
@@ -631,6 +656,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   BattleWatchMsg,
   DreamStateMsg,
   DenStateMsg,
+  ThrowResultMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -668,6 +694,7 @@ export const SERVER_MESSAGES = {
   battleWatch: BattleWatchMsg,
   dreamState: DreamStateMsg,
   denState: DenStateMsg,
+  throwResult: ThrowResultMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
 export type ServerMessageParse =

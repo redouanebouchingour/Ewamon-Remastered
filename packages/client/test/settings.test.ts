@@ -87,7 +87,7 @@ describe('ui scale and key remapping (§20.8.4/§20.8.5)', () => {
   it('reports a conflict with the action that holds the key', () => {
     expect(bindingConflict(DEFAULT_KEYBINDS, 'jump', 'KeyW')).toBe('forward');
     expect(bindingConflict(DEFAULT_KEYBINDS, 'forward', 'KeyW')).toBeNull();
-    expect(bindingConflict(DEFAULT_KEYBINDS, 'jump', 'KeyZ')).toBeNull();
+    expect(bindingConflict(DEFAULT_KEYBINDS, 'jump', 'KeyU')).toBeNull();   // Z is Sneak since Ewa Utopia; U is free
   });
 
   it('resetKeybinds restores the §20.4.5 table', () => {

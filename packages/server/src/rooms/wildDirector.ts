@@ -230,6 +230,22 @@ export class WildDirector {
     this.pendingDespawn.push(spawnId);
   }
 
+  /**
+   * An orb missed it (SPEC §30.3.10): free again, it turns on the thrower by temperament: the aggressive and the
+   * territorial charge, the curious come and look, the rest run.
+   */
+  startle(spawnId: string, playerId: string, now: number): void {
+    const r = this.records.get(spawnId);
+    if (r === undefined) return;
+    r.engagedBy = null;
+    r.engagedAt = null;
+    r.calm.delete(playerId);
+    r.focus = playerId;
+    if (r.temperament === 'aggressive' || r.temperament === 'territorial') { r.mode = 'alert'; r.modeUntil = now + 500; }
+    else if (r.temperament === 'curious') { r.mode = 'alert'; r.modeUntil = now + 400; }
+    else { r.mode = 'flee'; r.modeUntil = now + 6000; }
+  }
+
   /** A trainer's level for a creature: the tier band of their badges (overlevel: fixed). */
   levelFor(r: WildRecord, badges: number, champion: boolean): number {
     return utopiaLevel(r.tier, r.levelRoll, badges, champion);

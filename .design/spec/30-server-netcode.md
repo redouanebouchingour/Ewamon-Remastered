@@ -429,6 +429,23 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
   `battles.startWild` with that level; the battle's weather is the region's.
 - **Weather** per region (`regionWeatherAt`): one draw per 6-minute bucket per region from its weights.
 
+### 30.3.10 Sneaking and the thrown orb (Ewa Utopia) <!-- added 2026-12-19: Ewa Utopia, M3 -->
+
+- **Sneak**: `InputMsg.sneak` (the client creeps at 45 % of its speed, never running or riding); the room keeps the
+  last accepted input's flag and roamers notice a sneaking trainer at half their sight and hearing distances.
+- **`throwOrb { spawnId, orb }`** (one a second; a trainer throws at most once per 1.2 s): refused unless the zone is
+  `wild`, the trainer is free, the roamer exists and is free, it is within 15 m, the ground leaves a clear arc
+  (`throwLineClear`: from 1.3 m above the hand to 0.5 m above the roamer, the arc allowed 1.5 m of lift), the orb is an
+  orb and in the bag. Above the trainer's catch cap (`utopiaCatchCap`) it bounces off: `throwResult tooStrong`, nothing
+  spent, the roamer reacts. Otherwise the roamer is held, a creature is made at the trainer's level for it and core's
+  one catch step rolls it (`rollThrow`: a one-turn wild battle at full hp whose only act is the throw, `catchBonus` = the
+  awareness bonus) (`throwAwareness`: asleep x2, unaware from behind x2.5,
+  unaware from the front x1.5, alert x0.5; the alpha's halved rate stands); its own stream `…:throws`. One transaction
+  spends the orb, marks the species seen, and on a catch inserts the creature (party, else box), marks it caught, pays
+  trainer exp and advances quests; an audit row `utopia.throw` either way. Then `throwResult` (`caught` / `brokeFree`,
+  the shakes, the awareness, the level and the cap), `inventoryDelta` and `progressionDelta`. A miss frees the roamer
+  and turns it on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run.
+
 ## §30.4 BATTLE SUB-STATE
 
 ### 30.4.1 Session

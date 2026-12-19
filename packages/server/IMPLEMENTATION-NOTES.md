@@ -1945,3 +1945,11 @@ before. `ZoneRoom` only (the den and Dreamrift rooms keep the tick refill). Test
   reaches 22 m from home.
 - Not done yet (later milestones): sneaking (the `sneaking` flag exists, nothing sets it), the orb throw, the zone-wide
   `weather` field still follows the zone's biome (the client does not draw region weather yet).
+
+## 2026-12-19 Ewa Utopia: sneaking and the thrown orb (SPEC §30.3.10)
+
+`rooms/throwCatch.ts` (awareness, bonus, sight line) and `ZoneRoom.onThrowOrb` (the raid catch's transaction shape:
+orb, seen, creature, caught, exp, quests, audit). The roamer is held by `engage` for the transaction so no touch races
+it; a miss calls `WildDirector.startle`. The roll goes through core's battle engine (`rollThrow`: a one-turn wild battle
+whose only act is the throw, `catchBonus` = the awareness bonus), because core keeps one catch resolution and exports
+no catch formula (core `repairs.test`).

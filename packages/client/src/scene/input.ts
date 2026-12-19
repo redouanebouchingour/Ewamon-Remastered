@@ -12,7 +12,7 @@
 import { useSettingsStore } from '../state/settings';
 import type { InputAction } from '../state/settings';
 
-export const HELD = { forward: 0, back: 1, left: 2, right: 3, run: 4 } as const;
+export const HELD = { forward: 0, back: 1, left: 2, right: 3, run: 4, sneak: 5 } as const;
 
 export interface InputCallbacks {
   interact(): void;
@@ -26,6 +26,8 @@ export interface InputCallbacks {
   toggleBike(): void;
   /** followers with field powers: the lead's power that needs no spot (a Psychic lead senses ghost trainers) */
   fieldPower(): void;
+  /** Ewa Utopia: throw an orb at the roamer ahead (absent: the key does nothing) */
+  throwOrb?(): void;
   toggleDev(): void;
   /**
    * First-person view: a left-button drag over the canvas turns the view by (dx, dy) CSS px. Returns false when the
@@ -50,7 +52,7 @@ export interface InputCapture {
   dispose(): void;
 }
 
-const EDGE: readonly InputAction[] = ['interact', 'chat', 'emote1', 'emote2', 'emote3', 'emote4', 'emote5', 'emote6', 'challenge', 'rotateLeft', 'rotateRight', 'jump', 'bike', 'fieldPower'];
+const EDGE: readonly InputAction[] = ['interact', 'chat', 'emote1', 'emote2', 'emote3', 'emote4', 'emote5', 'emote6', 'challenge', 'rotateLeft', 'rotateRight', 'jump', 'bike', 'fieldPower', 'throwOrb'];
 
 export function isTypingTarget(el: Element | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -58,7 +60,7 @@ export function isTypingTarget(el: Element | null): boolean {
 }
 
 export function createInputCapture(target: Window, canvas: HTMLElement | null, cb: InputCallbacks): InputCapture {
-  const held = new Uint8Array(5);
+  const held = new Uint8Array(6);
   const typing = (): boolean => (typeof document !== 'undefined' ? isTypingTarget(document.activeElement) : false);
 
   const heldIndex = (code: string): number => {
@@ -68,6 +70,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     if (b.left.includes(code)) return HELD.left;
     if (b.right.includes(code)) return HELD.right;
     if (b.run.includes(code) || code === 'ShiftRight') return HELD.run;
+    if (b.sneak.includes(code)) return HELD.sneak;
     return -1;
   };
 
@@ -103,6 +106,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
       case 'jump': cb.jump(); return;
       case 'bike': cb.toggleBike(); return;
       case 'fieldPower': cb.fieldPower(); return;
+      case 'throwOrb': cb.throwOrb?.(); return;
       default: {
         const n = Number(a.slice('emote'.length));
         if (n >= 1 && n <= 6) cb.emote(n as 1 | 2 | 3 | 4 | 5 | 6);

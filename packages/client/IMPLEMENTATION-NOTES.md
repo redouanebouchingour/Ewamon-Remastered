@@ -3293,3 +3293,6 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - `zoneSpecFor` passes a `wild` zone's regions (`regionsFor`) to render. `SpawnViews` glides roamers between server
   positions, faces them, tints their rim by mode and labels them at the player's level; walking into one engages it.
 - The world map labels the kind 'Wild Area'; the audio manifest themes Utopia with the grove music for now.
+- 2026-12-19 M3: Z (hold) sneaks (`HELD.sneak`, the controller scales the step to 45 % and sends `sneak`), O throws the
+  best orb in the bag (a type bonus first, the sure orb last) at the roamer most in front within 15 m; the router toasts
+  `throwResult`, World3D plays the orb sounds. Ctrl could not be the sneak key: the input layer drops modified keys.

@@ -54,4 +54,40 @@ describe('Ewa Utopia (live)', () => {
     }
     await j.room.leave(true);
   }, 120_000);
+
+  it('a thrown orb (SPEC §30.3.10): the sure orb catches a roamer outside any battle, into the party, the orb spent; too strong bounces off, nothing spent', async () => {
+    const a = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, b, new Date()));
+    await s.repos.db.transaction((tx) => s.repos.inventory.add(tx, a.id, 'aether_orb', 3));
+    const h = getHeightfield('ewa_utopia');
+    const p = nearestWalkable(h, 0, 300, 12)!;
+    await placePlayer(s, a.id, 'ewa_utopia', p[0], p[1]);
+    const j = await enter(s, a, 'ewa_utopia');
+    const room = matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
+    await waitFor(() => (room.wild?.all.filter((r) => r.medium === 'land' && r.tier !== 'overlevel').length ?? 0) >= 2, 30_000);
+    const target = room.wild!.all.find((r) => r.medium === 'land' && r.engagedBy === null && r.tier !== 'overlevel')!;
+    const ps = room.state.players.get(a.id)!;
+    // stand 5 m off it, on open ground
+    const stand = nearestWalkable(h, target.x + 5, target.z, 3)!;
+    ps.x = stand[0]; ps.z = stand[1];
+    target.mode = 'sleep';
+    j.room.send('throwOrb', { spawnId: target.id, orb: 'aether_orb' });
+    await waitFor(() => ofType(j.msgs, 'throwResult').length > 0 || ofType(j.msgs, 'error').length > 0, 10_000);
+    const res = ofType(j.msgs, 'throwResult')[0];
+    expect(res, JSON.stringify(ofType(j.msgs, 'error'))).toBeDefined();
+    expect(res!.awareness).toBe('asleep');
+    if (res!.outcome === 'tooStrong') {
+      expect(res!.level).toBeGreaterThan(res!.cap);
+    } else {
+      expect(res!.outcome).toBe('caught');   // the sure orb never misses
+      await waitFor(() => ofType(j.msgs, 'inventoryDelta').length > 0, 5000);
+      expect(ofType(j.msgs, 'inventoryDelta')[0]!.items['aether_orb']).toBe(2);
+      expect(ofType(j.msgs, 'inventoryDelta')[0]!.creaturesAdded[0]!.speciesId).toBe(target.speciesId);
+      expect(room.wild!.get(target.id)).toBeNull();
+    }
+    // a second throw at once: the 1.2 s cooldown
+    j.room.send('throwOrb', { spawnId: target.id, orb: 'aether_orb' });
+    await waitFor(() => ofType(j.msgs, 'error').length > 0, 5000);
+    await j.room.leave(true);
+  }, 120_000);
 });

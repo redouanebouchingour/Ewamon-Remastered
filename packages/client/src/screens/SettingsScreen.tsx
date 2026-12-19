@@ -71,6 +71,8 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   jump: 'Jump',
   bike: 'Bicycle (ride / fold)',
   fieldPower: "Lead's field power (Psychic: sense ghosts)",
+  sneak: 'Sneak (hold; Ewa Utopia)',
+  throwOrb: 'Throw an orb at a roaming Ewamon',
   chat: 'Open chat',
   emote1: 'Emote: wave',
   emote2: 'Emote: happy',

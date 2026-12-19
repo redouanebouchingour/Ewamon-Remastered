@@ -35,7 +35,7 @@ import {
   zonePlan,
 } from '@ewa/content';
 import type { BadgeId, EncounterTable, Ecosystem, Heightfield, LinkDir, PlanEllipse, RaidHotspot, RectSolid, TrainerDef, ZoneDef, ZoneId } from '@ewa/content';
-import { createRng } from '@ewa/core';
+import { TRAINER_EXP, createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, Rng, WeatherKind } from '@ewa/core';
 import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
 import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf } from '@ewa/protocol';
@@ -47,7 +47,8 @@ import { LIMITS, allow, createLimiterState, shouldNotify } from '../rest/rateLim
 import type { LimitKey, RateLimiterState } from '../rest/rateLimit';
 import { AoiGrid, cellOf } from './aoi';
 import type { Cell } from './aoi';
-import { BattleCoordinator, TERRAIN_BY_BIOME, progressionOnly } from './battleSession';
+import { BattleCoordinator, TERRAIN_BY_BIOME, progressionOnly, toInstance } from './battleSession';
+import { newCreature, withSyntheticId } from '../game/creatures';
 import type { BattleHost, BattleSession } from './battleSession';
 import { ChallengeStore } from './challengeStore';
 import { findTarget, itemFlag, pairPartner, rangeFor, trainerBeatenFlag } from './interactables';
@@ -59,6 +60,7 @@ import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, clearReach, creditOnInput, 
 import type { RejectReason } from './movement';
 import { SpawnDirector, isDay, rollFishing, rollWild, tuningFor } from './spawnDirector';
 import { WildDirector } from './wildDirector';
+import { THROW, rollThrow, throwAwareness, throwFactor, throwLineClear } from './throwCatch';
 import type { WildRecord, WildViewer } from './wildDirector';
 import {
   ENCOUNTER_GRACE_M,
@@ -96,7 +98,7 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
-import { BADGE_ORDER, regionAt, regionById } from '@ewa/content';
+import { BADGE_ORDER, ORBS, regionAt, regionById, utopiaCatchCap } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -117,7 +119,7 @@ import {
 } from '@ewa/content';
 import type { GlidePlan } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
-import type { FieldPowerRefusal } from '@ewa/protocol';
+import type { FieldPowerRefusal, QuestProgressEntry } from '@ewa/protocol';
 import { POWER_OF_ACTION, fieldLeadOf, fieldRefusalText, hauntingNear, leadCan, senseGhosts } from '../game/fieldPowers';
 import type { FieldLead } from '../game/fieldPowers';
 import { BLOCKS_TOPIC } from '../rest/blocksTopic';
@@ -221,8 +223,10 @@ export interface ZoneUserData {
    * the room starts the fight itself after SPOT_TIMEOUT_MS). `checking` while the party read is in flight.
    */
   spotted: { readonly trainerId: string; at: number; checking: boolean } | null;
-  /** Ewa Utopia (M3): crouching, so roamers notice them at half the distance */
+  /** Ewa Utopia: crouching (the last accepted input's `sneak`), so roamers notice them at half the distance */
   sneaking?: boolean;
+  /** Ewa Utopia: no orb throw before this (ms) */
+  throwAt?: number;
   /** trainer sight is quiet until this time (a spotted fight that could not start) */
   sightQuietUntil: number;
   /** followers (SPEC §3.18): the lead walking behind the player (null: every creature fainted), refreshed on party changes */
@@ -333,6 +337,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   spawns: SpawnDirector | null = null;
   /** Ewa Utopia (SPEC §3.22): a `wild` zone's roaming creatures, in place of the spawn director and the grass roll */
   wild: WildDirector | null = null;
+  /** Ewa Utopia: throws so far in this room (each throw's battle seed) */
+  private throwCount = 0;
   battles!: BattleCoordinator;
   trades!: TradeCoordinator;
   /** §30.4.7: one raid per zone room at a time, opened by the hotspot scheduler */
@@ -1341,6 +1347,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onInteract(client, data);
         case 'engageSpawn':
           return this.onEngageSpawn(client, data);
+        case 'throwOrb':
+          return this.onThrowOrb(client, data);
         case 'battleAction':
           return this.onBattleAction(client, data);
         case 'battleResync':
@@ -1421,6 +1429,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     ud.budgetMs = verdict.budgetMs;
     if (verdict.ok) {
       ud.glide = verdict.glide;
+      ud.sneaking = input.sneak === true;
       const dist = Math.hypot(verdict.x - ps.x, verdict.z - ps.z);
       ps.x = verdict.x;
       ps.z = verdict.z;
@@ -3416,6 +3425,95 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (st !== undefined) st.engagedBy = '';
       this.sendMsg(client, { type: 'error', code: res.code, detail: res.detail });
     }
+  }
+
+  /**
+   * Ewa Utopia's thrown orb (SPEC §30.3.10): at a free roamer within 15 m and in sight, from the bag, at most one a
+   * trainer per 1.2 s. Above the trainer's catch cap it bounces off (nothing spent). Otherwise core `resolveCatch` at
+   * full hp with the awareness bonus; the orb is spent either way, a catch lands like a battle catch (party or box,
+   * dex, trainer exp, quests, audit) in one transaction, and a miss makes the creature react to the thrower.
+   */
+  private async onThrowOrb(client: ZoneClient, m: ClientPayload<'throwOrb'>): Promise<void> {
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    const wild = this.wild;
+    if (ps === undefined) return;
+    if (wild === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noRoamers' });
+    if (ud.battleId !== null || ud.tradeId !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
+    const now = this.now();
+    if (now < (ud.throwAt ?? 0)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'throwCooldown' });
+    const rec = wild.get(m.spawnId);
+    if (rec === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (rec.engagedBy !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'engaged' });
+    if (Math.hypot(rec.x - ps.x, rec.z - ps.z) > THROW.rangeM) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    if (!throwLineClear(this.heightfield, ps.x, ps.z, rec.x, rec.z)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noLine' });
+    const orb = ORBS.some((o) => o.id === m.orb) ? this.deps.content.orb(m.orb) : null;
+    if (orb === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'unknownOrb' });
+    if ((ud.inventory[orb.id] ?? 0) < 1) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
+    ud.throwAt = now + THROW.cooldownMs;
+    const { badges, champion } = this.badgesOf(ud);
+    const level = wild.levelFor(rec, badges, champion);
+    const cap = utopiaCatchCap(badges, champion);
+    const awareness = throwAwareness(rec, ps.x, ps.z);
+    const base = { type: 'throwResult' as const, spawnId: rec.id, orb: orb.id, awareness, speciesId: rec.speciesId, level, cap };
+    if (level > cap) {
+      wild.startle(rec.id, ud.playerId, now);
+      return this.sendMsg(client, { ...base, outcome: 'tooStrong', shakes: 0 });
+    }
+    // held for the transaction: nobody engages it meanwhile
+    if (wild.engage(rec.id, ud.playerId, now) !== 'ok') return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'engaged' });
+    const content = this.deps.content;
+    const isShiny = rec.isShiny === true;
+    const creature = newCreature(content, rec.speciesId, level, { ability: rec.ability, isAlpha: rec.isAlpha, isShiny });
+    this.throwCount += 1;
+    const roll = rollThrow(content, withSyntheticId(creature, `throw:${rec.id}`), orb.id, throwFactor(awareness), `${this.deps.worldSeed}:${this.zone.id}:${this.roomId}:throw:${this.throwCount}`, this.zone.id, TERRAIN_BY_BIOME[this.zone.biome]);
+    const repos = this.deps.repos;
+    const nowDate = new Date(now);
+    let outcome: { left: number; added: CreatureInstance[]; placement: Record<string, 'party' | 'box'>; newDex: boolean; quest: QuestProgressEntry[] };
+    try {
+      outcome = await repos.db.transaction(async (tx) => {
+        await repos.players.lock(tx, ud.playerId);
+        const left = await repos.inventory.add(tx, ud.playerId, orb.id, -1);
+        const added: CreatureInstance[] = [];
+        const placement: Record<string, 'party' | 'box'> = {};
+        let newDex = false;
+        let quest: QuestProgressEntry[] = [];
+        await repos.progress.markSeen(tx, ud.playerId, rec.speciesId, nowDate, { zone: this.zone.id });
+        if (roll.caught) {
+          const records = await repos.creatures.byOwner(tx, ud.playerId);
+          const used = new Set(records.filter((c) => c.slotKind === 'party').map((c) => c.slotIndex));
+          let idx = -1;
+          for (let i = 0; i < 6; i++) if (!used.has(i)) { idx = i; break; }
+          const inserted = await repos.creatures.insert(tx, { ...creature, ownerId: ud.playerId, caughtAt: { zoneId: this.zone.id, at: now } }, idx === -1 ? { kind: 'box', index: 'nextBox' } : { kind: 'party', index: idx });
+          added.push(toInstance(inserted));
+          placement[inserted.id] = idx === -1 ? 'box' : 'party';
+          newDex = (await repos.progress.markCaught(tx, ud.playerId, rec.speciesId, rec.isAlpha, nowDate)).newSpecies;
+          await repos.players.addTrainerExp(tx, ud.playerId, TRAINER_EXP.catch + (newDex ? TRAINER_EXP.catchNewSpecies : 0));
+          quest = await advanceQuests(tx, repos, ud.playerId, [{ kind: 'catch', species: rec.speciesId, isAlpha: rec.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, ud.playerId) }], now);
+        }
+        await repos.audit.write(tx, { actorId: ud.playerId, action: 'utopia.throw', subject: rec.id, detail: { orb: orb.id, species: rec.speciesId, level, awareness, caught: roll.caught } }, nowDate);
+        return { left, added, placement, newDex, quest };
+      });
+    } catch (e) {
+      this.deps.log.info({ err: e, spawnId: rec.id }, 'throw transaction failed');
+      wild.release(rec.id, 'playerLeft', this.now());
+      return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
+    }
+    ud.inventory[orb.id] = outcome.left;
+    if (roll.caught) {
+      wild.release(rec.id, 'caught', this.now());
+    } else {
+      wild.startle(rec.id, ud.playerId, this.now());
+      const st = this.spawnStates.get(rec.id);
+      if (st !== undefined) st.engagedBy = '';
+    }
+    this.sendMsg(client, { ...base, outcome: roll.caught ? 'caught' : 'brokeFree', shakes: roll.shakes });
+    this.sendMsg(client, { type: 'inventoryDelta', items: { [orb.id]: outcome.left }, money: null, creaturesAdded: outcome.added, creaturesRemoved: [], creaturesUpdated: [], placement: outcome.placement });
+    this.sendMsg(client, {
+      type: 'progressionDelta', badges: null, trainerExp: null, trainerLevel: null, rating: null,
+      dexSeen: [rec.speciesId], dexCaught: roll.caught ? [rec.speciesId] : [], flags: null,
+      questProgress: outcome.quest.length > 0 ? outcome.quest : null,
+    });
   }
 
   /** §30.2.8 step 6. */

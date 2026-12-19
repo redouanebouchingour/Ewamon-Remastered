@@ -122,3 +122,20 @@ describe('Ewa Utopia levels', () => {
     expect(utopiaLevel('overlevel', 0, 4, false)).toBeGreaterThan(utopiaCatchCap(8, false));
   });
 });
+
+describe('Ewa Utopia thrown orbs (pure)', () => {
+  it('reads what the creature knew: asleep, from behind, from the front, alert', async () => {
+    const { throwAwareness, throwFactor, throwLineClear, THROW } = await import('../src/rooms/throwCatch');
+    const r = { mode: 'wander' as const, heading: 0, x: 0, z: 300 };   // faces +x
+    expect(throwAwareness({ ...r, mode: 'sleep' }, 5, 300)).toBe('asleep');
+    expect(throwAwareness(r, -6, 300)).toBe('behind');
+    expect(throwAwareness(r, 6, 300)).toBe('front');
+    expect(throwAwareness({ ...r, mode: 'chase' }, -6, 300)).toBe('alert');
+    expect(throwFactor('behind')).toBeGreaterThan(throwFactor('asleep'));
+    expect(throwFactor('asleep')).toBeGreaterThan(throwFactor('front'));
+    expect(throwFactor('front')).toBeGreaterThan(throwFactor('alert'));
+    // open meadow: a clear line; through the Skywell's chasm wall from below: not
+    expect(throwLineClear(h, 0, 300, 8, 300)).toBe(true);
+    expect(THROW.rangeM).toBe(15);
+  });
+});

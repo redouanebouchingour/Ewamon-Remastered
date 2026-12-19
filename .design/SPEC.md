@@ -258,6 +258,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.2.8 `tick(dtMs)` — verbatim order](#30.2.8-tickdtms-verbatim-order)
   - [§30.3 SPAWN DIRECTOR (server-owned wild spawns)](#§30.3-spawn-director-server-owned-wild-spawns)
     - [30.3.9 Ewa Utopia's roaming creatures](#30.3.9-ewa-utopias-roaming-creatures)
+    - [30.3.10 Sneaking and the thrown orb (Ewa Utopia)](#30.3.10-sneaking-and-the-thrown-orb-ewa-utopia)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
     - [30.4.1 Session](#30.4.1-session)
     - [30.4.2 Message → action](#30.4.2-message-action)
@@ -2347,6 +2348,7 @@ export const CampMsg = z.object({ action: z.enum(['claim', 'raid']) });   // add
 
 export const CLIENT_MESSAGES = {
   input: InputMsg, emote: EmoteMsg, chat: ChatMsg, interact: InteractMsg, engageSpawn: EngageSpawnMsg,
+  throwOrb: ThrowOrbMsg,   // Ewa Utopia (2026-12-19, 30-server-netcode.md §30.3.10): { spawnId, orb }; InputMsg gains `sneak?: boolean`; the reply is `throwResult`
   battleAction: BattleActionMsg, battleResync: BattleResyncMsg, challenge: ChallengeMsg, challengeReply: ChallengeReplyMsg,
   tradeRequest: TradeRequestMsg, tradeReply: TradeReplyMsg, tradeOffer: TradeOfferMsg, tradeConfirm: TradeConfirmMsg, tradeCancel: TradeCancelMsg,
   raidJoin: RaidJoinMsg, raidReady: RaidReadyMsg, raidAction: RaidActionMsg, raidCatch: RaidCatchMsg, raidLeave: RaidLeaveMsg,
@@ -2359,7 +2361,7 @@ export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
 <!-- reconciled 2026-09-18: battleResync (named in §4.5 prose) is now in the block; 50-verification-budget.md §50.4.3 counts 20 -->
-Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003 — the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
+Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003 — the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
 
 ### 4.4 Server → client messages
 
@@ -6305,6 +6307,23 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
   badge to 55, the Champion 100; overlevel 62..70 fixed). `engageSpawn` (3.2 m) and a charge both start
   `battles.startWild` with that level; the battle's weather is the region's.
 - **Weather** per region (`regionWeatherAt`): one draw per 6-minute bucket per region from its weights.
+
+### 30.3.10 Sneaking and the thrown orb (Ewa Utopia) <!-- added 2026-12-19: Ewa Utopia, M3 -->
+
+- **Sneak**: `InputMsg.sneak` (the client creeps at 45 % of its speed, never running or riding); the room keeps the
+  last accepted input's flag and roamers notice a sneaking trainer at half their sight and hearing distances.
+- **`throwOrb { spawnId, orb }`** (one a second; a trainer throws at most once per 1.2 s): refused unless the zone is
+  `wild`, the trainer is free, the roamer exists and is free, it is within 15 m, the ground leaves a clear arc
+  (`throwLineClear`: from 1.3 m above the hand to 0.5 m above the roamer, the arc allowed 1.5 m of lift), the orb is an
+  orb and in the bag. Above the trainer's catch cap (`utopiaCatchCap`) it bounces off: `throwResult tooStrong`, nothing
+  spent, the roamer reacts. Otherwise the roamer is held, a creature is made at the trainer's level for it and core's
+  one catch step rolls it (`rollThrow`: a one-turn wild battle at full hp whose only act is the throw, `catchBonus` = the
+  awareness bonus) (`throwAwareness`: asleep x2, unaware from behind x2.5,
+  unaware from the front x1.5, alert x0.5; the alpha's halved rate stands); its own stream `…:throws`. One transaction
+  spends the orb, marks the species seen, and on a catch inserts the creature (party, else box), marks it caught, pays
+  trainer exp and advances quests; an audit row `utopia.throw` either way. Then `throwResult` (`caught` / `brokeFree`,
+  the shakes, the awareness, the level and the cap), `inventoryDelta` and `progressionDelta`. A miss frees the roamer
+  and turns it on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run.
 
 ## §30.4 BATTLE SUB-STATE
 

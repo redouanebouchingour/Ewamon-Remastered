@@ -31,6 +31,8 @@ export const InputMsg = z.object({
    * until the flier lands. Absent = no glide.
    */
   glide: z.object({ x: z.number(), z: z.number(), dx: z.number().min(-1).max(1), dz: z.number().min(-1).max(1) }).optional(),
+  /** Ewa Utopia (SPEC §30.3.10): the trainer creeps (half speed); roamers notice them at half the distance. Absent = false. */
+  sneak: z.boolean().optional(),
 });
 /** Emote 7 is the breakdance (not in the spine; protocol IMPLEMENTATION-NOTES): it plays for BREAKDANCE_MS, not 2 s. */
 export const EMOTE_BREAKDANCE = 7;
@@ -53,6 +55,8 @@ export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', '
 export type InteractKind = (typeof INTERACT_KINDS)[number];
 export const InteractMsg = z.object({ targetId: z.string().min(1).max(64), kind: z.enum(INTERACT_KINDS) });
 export const EngageSpawnMsg = z.object({ spawnId: z.string().min(1).max(64) });
+/** Ewa Utopia (SPEC §30.3.10): an orb thrown at a roamer from up to 15 m, outside any battle. */
+export const ThrowOrbMsg = z.object({ spawnId: z.string().min(1).max(64), orb: z.string().min(1).max(40) });
 
 /** Phase D6: a field position — the doubles move target (`pos` 0/1 is a position on the field, not a party index). */
 export const FieldRefSchema = z.object({ side: z.union([z.literal(0), z.literal(1)]), pos: z.union([z.literal(0), z.literal(1)]) });
@@ -182,6 +186,7 @@ export const CLIENT_MESSAGES = {
   chat: ChatMsg,
   interact: InteractMsg,
   engageSpawn: EngageSpawnMsg,
+  throwOrb: ThrowOrbMsg,
   battleAction: BattleActionMsg,
   battleResync: BattleResyncMsg,
   challenge: ChallengeMsg,
@@ -215,7 +220,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 28;
+export const CLIENT_MESSAGE_COUNT = 29;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -227,6 +232,7 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   chat: { max: 4, windowMs: 4_000 },
   interact: { max: 4, windowMs: 1_000 },
   engageSpawn: { max: 2, windowMs: 1_000 },
+  throwOrb: { max: 1, windowMs: 1_000 },
   battleAction: { max: 4, windowMs: 1_000 },
   battleResync: { max: 4, windowMs: 1_000 },
   challenge: { max: 3, windowMs: 5_000 },

@@ -112,7 +112,7 @@ import { createSceneDirector, trainerPose } from './SceneDirector';
 import { TrainerApproach } from './trainerApproach';
 import { RIVAL_ACTOR_ID, RivalExit, partingStand } from './rivalExit';
 import { isRivalTrainer, rivalTrainerId } from '@ewa/content';
-import { BADGE_ORDER, utopiaLevel } from '@ewa/content';
+import { BADGE_ORDER, ORBS, utopiaLevel } from '@ewa/content';
 import type { UtopiaTier } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
 import { partingLine, prewriteTaunt, rivalScene, sendWords, tauntLine, useRivalStore, writeParting } from '../state/rival';
@@ -460,6 +460,7 @@ class World implements World3D {
       fieldPower: () => {
         if (this.ready && this.zoneLoaded) this.field?.usePower();
       },
+      throwOrb: () => this.throwOrb(),
       toggleDev: () => {
         if (!this.dev) return;
         this.devOn = !this.devOn;
@@ -1798,6 +1799,10 @@ class World implements World3D {
         if (lines !== null) this.showAfterBattle(lines, `beat:${m.beatId}:after`);
         return;
       }
+      case 'throwResult':
+        // Ewa Utopia: the shakes and the click (the router toasts the words)
+        this.audio.play(m.outcome === 'caught' ? 'orb_catch' : m.outcome === 'tooStrong' ? 'orb_break' : 'orb_shake', null);
+        return;
       case 'raidEvents':
         // Phase C1: a raid round's (or the catch roll's) events drive the battle view
         this.battle.onRaidEvents(m);
@@ -2438,6 +2443,43 @@ class World implements World3D {
     if (this.director.pocket !== null) return 'No riding indoors.';
     if (this.stepCollider?.onWater(this.input.pose.x, this.input.pose.z) === true) return 'You cannot ride on water.';
     return null;
+  }
+
+  /**
+   * Ewa Utopia (SPEC §30.3.10): throws an orb at the roamer most in front of the player within 15 m (a 50° cone, the
+   * nearest first): the best orb in the bag for it (a type bonus, else the highest rate; the sure orb only when nothing
+   * else is left). The server judges the throw; the result arrives as `throwResult`.
+   */
+  private throwOrb(): void {
+    const room = this.room;
+    if (!this.ready || room === null || this.zone?.kind !== 'wild' || useUiStore.getState().battle !== null) return;
+    const px = this.input.renderX; const pz = this.input.renderZ;
+    const a = this.input.pose.angle;
+    const fx = Math.sin(a); const fz = Math.cos(a);
+    let best: SpawnState | null = null; let bestScore = Infinity;
+    for (const sp of room.state.spawns.values()) {
+      if (sp.engagedBy !== '' || sp.tier === 0) continue;
+      const dx = sp.x - px; const dz = sp.z - pz;
+      const d = Math.hypot(dx, dz);
+      if (d > 15 || d < 0.3) continue;
+      const cos = (dx * fx + dz * fz) / d;
+      if (cos < Math.cos(0.87)) continue;
+      const score = d * (2 - cos);
+      if (score < bestScore) { bestScore = score; best = sp; }
+    }
+    if (best === null) { toast('info', 'No roaming Ewamon in front of you to throw at.'); return; }
+    const items = useSessionStore.getState().inventory?.items ?? {};
+    const types: readonly string[] = speciesDef(best.speciesId)?.types ?? [];
+    const owned = ORBS.filter((o) => (items[o.id] ?? 0) > 0);
+    if (owned.length === 0) { toast('warn', 'You have no orbs to throw.'); return; }
+    const value = (o: (typeof ORBS)[number]): number => {
+      if (o.id === 'aether_orb') return -1;                       // keep the sure orb for last
+      const bonus = o.bonus !== null && o.bonus.kind === 'type' && types.includes(o.bonus.type) ? o.bonus.multiplier : 1;
+      return o.catchRate * bonus;
+    };
+    const orb = [...owned].sort((x, y) => value(y) - value(x) || (x.id < y.id ? -1 : 1))[0]!;
+    this.audio.play('orb_throw', null);
+    this.ws.send('throwOrb', { spawnId: best.id, orb: orb.id });
   }
 
   private toggleBike(): void {

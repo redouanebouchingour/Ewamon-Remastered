@@ -34,6 +34,9 @@ import type { MoveInput, MovePose } from '@ewa/protocol';
 import type { StepCollider } from './collider';
 import { HELD } from './input';
 
+/** Ewa Utopia: a sneaking trainer moves at this share of their speed. */
+export const SNEAK_SCALE = 0.45;
+
 export const PENDING_CAPACITY = 64;
 export const SENT_CAPACITY = 32;
 export const SEND_INTERVAL_MS = 1000 / MOVEMENT.sendHz;
@@ -42,7 +45,7 @@ export const SNAP_DISTANCE = 4.0;
 export const RENDER_BLEND_MS = 100;
 
 /** The mutable input payload (validated and sent by WorldSession.send). `bike` (Phase D11): the window was ridden. */
-export interface InputPayload { seq: number; x: number; z: number; angle: number; running: boolean; dtMs: number; bike: boolean; glide?: { x: number; z: number; dx: number; dz: number } }
+export interface InputPayload { seq: number; x: number; z: number; angle: number; running: boolean; dtMs: number; bike: boolean; glide?: { x: number; z: number; dx: number; dz: number }; sneak?: boolean }
 
 /** Followers: a refused glide rests the take-off this many fixed steps (3 s), so a refusal never loops. */
 export const GLIDE_REST_STEPS = 180;
@@ -252,10 +255,16 @@ export class LocalPlayerController {
       ax /= m;
       az /= m;
     }
-    inp.ax = ax;
-    inp.az = az;
-    inp.running = h[HELD.run] === 1;
+    // Ewa Utopia: sneaking creeps at 45 % of the walk (the server reads `sneak` for how far roamers notice)
+    this.sneaking = h[HELD.sneak] === 1 && !this.bike;
+    const k = this.sneaking ? SNEAK_SCALE : 1;
+    inp.ax = ax * k;
+    inp.az = az * k;
+    inp.running = !this.sneaking && h[HELD.run] === 1;
   }
+
+  /** Ewa Utopia: the sneak key is held (creeping, half as noticeable to roamers). */
+  sneaking = false;
 
   /** One fixed step: predict, record, and every 50 ms send. */
   step(dtMs: number): void {
@@ -569,6 +578,7 @@ export class LocalPlayerController {
     p.running = running;
     p.dtMs = dt;
     p.bike = bike;
+    if (this.sneaking) p.sneak = true; else delete p.sneak;
     // remember the pose sent under this seq
     let slot: number;
     if (this.sentCount < SENT_CAPACITY) {
