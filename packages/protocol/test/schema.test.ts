@@ -84,7 +84,7 @@ describe('§4.1 field layout', () => {
       'id', 'bossSpecies', 'bossLevel', 'hpPct', 'phase', 'roundEndsInMs', 'damageBoard', 'seats', 'x', 'z',
     ]);
     expect(fieldNames(ZoneState)).toEqual([
-      'tick', 'timeOfDay', 'weather', 'harvestState', 'shadow', 'players', 'spawns', 'battles', 'raid', 'fieldPowers', 'campOwner', 'campName', 'campTrophies',
+      'tick', 'timeOfDay', 'weather', 'harvestState', 'shadow', 'players', 'spawns', 'battles', 'raid', 'fieldPowers', 'campOwner', 'campName', 'campTrophies', 'regionWeather',
     ]);
   });
 

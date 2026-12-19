@@ -112,7 +112,7 @@ import { createSceneDirector, trainerPose } from './SceneDirector';
 import { TrainerApproach } from './trainerApproach';
 import { RIVAL_ACTOR_ID, RivalExit, partingStand } from './rivalExit';
 import { isRivalTrainer, rivalTrainerId } from '@ewa/content';
-import { BADGE_ORDER, ORBS, utopiaLevel } from '@ewa/content';
+import { BADGE_ORDER, ORBS, regionAt, utopiaLevel } from '@ewa/content';
 import type { UtopiaTier } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
 import { partingLine, prewriteTaunt, rivalScene, sendWords, tauntLine, useRivalStore, writeParting } from '../state/rival';
@@ -3178,12 +3178,31 @@ class World implements World3D {
     f.sync(ids);
   }
 
+  /** Ewa Utopia: draws the weather of the player's region when it differs from what is drawn (2 Hz with the nameplates). */
+  private syncRegionWeather(x: number, z: number): void {
+    const room = this.room;
+    if (this.zone?.kind !== 'wild') { this.regionWeatherDrawn = null; return; }
+    if (!this.ready || room === null || room.state.regionWeather === '' || this.dreamFloor() !== null) return;
+    const region = regionAt(this.zone.id, x, z);
+    if (region === null) return;
+    const pair = room.state.regionWeather.split(',').find((p) => p.startsWith(`${region.id}=`));
+    const kind = (useRealWeatherStore.getState().kind ?? pair?.slice(region.id.length + 1) ?? 'none') as WeatherKind;
+    if (kind === this.regionWeatherDrawn) return;
+    this.regionWeatherDrawn = kind;
+    this.director.setWeather(kind);
+  }
+
+  /** Ewa Utopia: the region weather last drawn (null: the zone's) */
+  private regionWeatherDrawn: WeatherKind | null = null;
+
   /** ≤ 16 nearest players + NPCs, every 500 ms (the one allocating HUD write outside chat / party). */
   private updateNameplates(): void {
     const sx = this.input.pose.x;
     const sz = this.input.pose.z;
     // the legendary statics near the player play their flipbooks; the far ones let theirs go (2 Hz)
     this.legendaries?.setViewer(sx, sz);
+    // Ewa Utopia: the weather of the region the player stands in (the server's `regionWeather`; real weather still wins)
+    this.syncRegionWeather(sx, sz);
     this.partners?.setViewer(sx, sz);
     this.ambient?.setViewer(sx, sz);
     this.syncSpectators();

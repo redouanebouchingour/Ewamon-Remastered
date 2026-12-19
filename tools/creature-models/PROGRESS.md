@@ -324,3 +324,11 @@ What still differs after the polish (open, small):
   concentric, not diagonal stripes)
 - puffinch (tail sweeps to +X), hoarfrowl (ears flat cards, breath pale), darkone (mist grey), dunevenom (two legs a
   side, the art suggests three), pyremoth (lobes tidy), elemutt (bun snail-like)
+
+## 2026-12-19 Ewa Utopia landmarks (NPC set, `--npc`)
+
+Fifteen static set pieces, one root joint each: `ulm_synthezoid`, `ulm_drone_throne`, `ulm_gravity_pod`,
+`ulm_sunlion_figurehead`, `ulm_nine_tail_seal`, `ulm_cleaver_hill`, `ulm_ice_lotus`, `ulm_five_leaf_grimoire`,
+`ulm_split_lab`, `ulm_blindfold_watcher`, `ulm_skull_bunker`, `ulm_outlaw_camp`, `ulm_three_pillars`,
+`ulm_kapsalon_scooter` (the team logo from `_ewa_screens.scad`) and `ulm_star_stone`. Original designs that nod to the
+homage Ewamon; each header says which. Built with `OPENSCAD=.cache/openscad/openscad.exe node src/build.mjs --npc <id>`.

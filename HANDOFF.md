@@ -205,6 +205,31 @@ fail under machine load and pass alone).
     - still open: Colyseus patch p99 at 200 players (10 to 60 ms against 8 ms; look at what each view carries), and the
       owner's product calls: the default frame cap (60 vs "Display"), the 313 KB entry chunk, a 30 fps world under
       panels.
+- **Ewa Utopia, the wild area** (2026-12-19; brief `.design/ewa-utopia.md`, SPEC §3.22, §10.5.12, §20.4.11 / 12,
+  §30.3.9 to 11). Zone 22 `ewa_utopia`, kind `wild`, 768 m sampled every 1 m, north of deepcut_route through a 28 m
+  canyon mouth (gate `circuit`); never a story gate. Eleven regions (content `regions.ts`, a warped Voronoi read through
+  one 1 m raster): Verdant Commons, Mirrorlake (two basins and a causeway), Lanternwood, Sunscar Mesa, Prism Canyon,
+  Ashen Flats (a lava river), Emberfall Caldera (a lava lake in the crater, a ramp down to it), Thunderhead Plateau,
+  Frosthorn Glacier, the Skywell Isles (chasms round the Well, four bridges) and the Starlit Grove. Each region has its
+  own biome set, palette, water (lava burns per region), weather (`ZoneState.regionWeather`) and roster.
+  - **Roamers** (server `rooms/wildDirector.ts`): no grass roll here; creatures spawn 16..60 m round trainers from
+    `UTOPIA_SLOTS` (finals included, never a legendary), wander, graze, sleep, herd, hunt their prey and meet trainers
+    by temperament (charge, flee, come and look). A touch or a charge starts the battle at the level the trainer's
+    badges give the roamer's tier (`utopiaLevel`); region giants are fixed L62..70.
+  - **Sneak** Z, **throw** O (`throwOrb`): asleep x2, from behind x2.5, front x1.5, alert x0.5, the badge catch cap
+    (35 at four badges, +5 a badge to 55, the Champion any), resolved through core's one catch step.
+  - **The hunt**: 14 landmark set pieces (`tools/creature-models/scad/npc/ulm_*.scad`, original designs nodding to the
+    homage Ewamon: the Fallen Synthezoid, the Drone Throne, the Gravity Crater, the Sunlion Wreck, the Nine-Tail Seal,
+    the Cleaver Hill, the Ice-Lotus Garden, the Five-Leaf Grimoire, the Split Lab, the Blindfolded Watcher, the Skull
+    Bunker, the Outlaw Camp, the Three Pillars, the Kapsalon Scooter), discovered by walking up (achievement Utopia
+    Cartographer; all found opens the Starlit Grove's spawns), secret spawns at six of them (vysion by day, ultraze at
+    night, hollowmane / acier, castlemaw, lawlander / badlander, hollowolf), seven star stones (achievement Seven
+    Stars, the wish), five fan campers.
+  - **Not built yet** (from the plan): updraft gliding, riding your Ewamon, fast-travel points inside Utopia (fast
+    travel reaches its gate), Utopia raid dens, per-region new looks (fungal, crystal, cloud: the regions reuse the
+    existing biomes), Utopia in the Dex habitat pages. The landmarks have no collision yet.
+  - Debug: `pnpm --filter @ewa/content zone-map <dir> ewa_utopia`; sandbox `?zone=ewa_utopia&x=..&z=..`; seed a
+    trainer with 4+ badges and set `players.zone_id = 'ewa_utopia'` while they are offline.
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

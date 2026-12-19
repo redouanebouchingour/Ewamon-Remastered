@@ -64,6 +64,8 @@ const TOUCH_M = 1.3;
 const TOUCH_COOLDOWN_MS = 1500;
 /** `WILD_MODES` indices the views care about (protocol SpawnState). */
 const MODE = { sleep: 2, alert: 3, chase: 4, flee: 5 } as const;
+/** `WILD_TIERS` index of `overlevel` (the region giants). */
+const GIANT_TIER = 5;
 
 const SIDE = sideFor('wild');
 
@@ -99,6 +101,8 @@ export class SpawnViews {
     const view: View = { bb, lease, x: s.x, z: s.z, engaged: s.engagedBy !== '', roamer, tx: s.x, tz: s.z, heading: s.heading ?? 0, mode: s.mode ?? 0 };
     this.views.set(s.id, view);
     if (roamer) { bb?.setHeading(yawOf(view.heading)); this.applyMode(view); }
+    // a region giant (tier `overlevel`): twice and more the size, seen from across the plain
+    if (s.tier === GIANT_TIER) bb?.setSizeMul(2.2);
     const level = roamer && this.d.levelOf !== undefined ? this.d.levelOf(s.tier!, s.levelRoll ?? 0) : s.level;
     const label = `${s.isShiny === true ? 'shiny ' : ''}${s.isAlpha ? 'alpha ' : ''}${speciesName(s.speciesId)} Lv ${level}`;
     const e = makeInteractable(s.id, 'spawn', s.x, s.z, 'Battle the wild', label, this.d.interactKey());

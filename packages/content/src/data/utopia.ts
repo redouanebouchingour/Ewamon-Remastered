@@ -214,24 +214,59 @@ export function nocturnal(types: readonly string[], slotTime: 'day' | 'night' | 
   return slotTime === 'night' || types.includes('Ghost') || types.includes('Dark');
 }
 
-// ─── landmarks (easter eggs, M7) ─────────────────────────────────────────────
+// ─── landmarks and star stones (easter eggs, M7) ─────────────────────────────
 
-/** A landmark's place: its secret slots spawn only within `r` metres of it. Original designs; see the brief. */
-export interface UtopiaLandmark { readonly id: string; readonly name: string; readonly x: number; readonly z: number; readonly r: number }
+/**
+ * A landmark: an original set piece (`tools/creature-models` `scad/npc/<model>.scad`, drawn by render's NPC set) that nods
+ * to one of the game's homage Ewamon. Its secret slots spawn only within `r` metres; walking within `DISCOVER_M` of it
+ * discovers it (`utopiaFoundFlag`). The real inspirations live in the scad headers and the brief, never in game text.
+ */
+export interface UtopiaLandmark {
+  readonly id: string;
+  readonly name: string;
+  readonly x: number;
+  readonly z: number;
+  /** its secret slots' radius (m) */
+  readonly r: number;
+  readonly model: string;
+  /** three's rotation.y (the model's front is +Z) */
+  readonly yaw: number;
+  /** how tall it stands (m): the GLB is 1 m tall */
+  readonly heightM: number;
+}
 
 export const UTOPIA_LANDMARKS: readonly UtopiaLandmark[] = Object.freeze([
-  { id: 'synthezoid', name: 'The Fallen Synthezoid', x: -95, z: 285, r: 34 },
-  { id: 'drone_throne', name: 'The Drone Throne', x: 120, z: -20, r: 34 },
-  { id: 'gravity_crater', name: 'The Gravity Crater', x: 150, z: 255, r: 30 },
-  { id: 'sunlion_wreck', name: 'The Sunlion Wreck', x: 40, z: 118, r: 26 },
-  { id: 'nine_tail_seal', name: 'The Nine-Tail Seal', x: -255, z: -95, r: 28 },
-  { id: 'cleaver_hill', name: 'The Cleaver Hill', x: 300, z: 110, r: 34 },
-  { id: 'ice_lotus', name: 'The Ice-Lotus Garden', x: -300, z: -220, r: 26 },
-  { id: 'five_leaf', name: 'The Five-Leaf Grimoire', x: -320, z: 20, r: 24 },
-  { id: 'split_lab', name: 'The Split Lab', x: 320, z: 250, r: 26 },
-  { id: 'blindfold_watcher', name: 'The Blindfolded Watcher', x: 40, z: -355, r: 24 },
-  { id: 'skull_bunker', name: 'The Skull Bunker', x: 320, z: -100, r: 28 },
-  { id: 'outlaw_camp', name: 'The Outlaw Camp', x: -240, z: 205, r: 30 },
-  { id: 'three_pillars', name: 'The Three Pillars', x: 100, z: -160, r: 22 },
-  { id: 'kapsalon_scooter', name: 'The Kapsalon Scooter', x: 40, z: 320, r: 18 },
+  { id: 'synthezoid', name: 'The Fallen Synthezoid', x: -95, z: 285, r: 34, model: 'ulm_synthezoid', yaw: 0.4, heightM: 6.5 },
+  { id: 'drone_throne', name: 'The Drone Throne', x: 178, z: 20, r: 34, model: 'ulm_drone_throne', yaw: -1.4, heightM: 6 },
+  { id: 'gravity_crater', name: 'The Gravity Crater', x: 150, z: 255, r: 30, model: 'ulm_gravity_pod', yaw: 3.0, heightM: 4.5 },
+  { id: 'sunlion_wreck', name: 'The Sunlion Wreck', x: 46, z: 128, r: 26, model: 'ulm_sunlion_figurehead', yaw: 2.6, heightM: 4 },
+  { id: 'nine_tail_seal', name: 'The Nine-Tail Seal', x: -255, z: -95, r: 28, model: 'ulm_nine_tail_seal', yaw: 0.8, heightM: 4.5 },
+  { id: 'cleaver_hill', name: 'The Cleaver Hill', x: 300, z: 110, r: 34, model: 'ulm_cleaver_hill', yaw: -0.6, heightM: 8 },
+  { id: 'ice_lotus', name: 'The Ice-Lotus Garden', x: -250, z: -200, r: 26, model: 'ulm_ice_lotus', yaw: 0.6, heightM: 5 },
+  { id: 'five_leaf', name: 'The Five-Leaf Grimoire', x: -320, z: 20, r: 24, model: 'ulm_five_leaf_grimoire', yaw: 1.2, heightM: 1.7 },
+  { id: 'split_lab', name: 'The Split Lab', x: 320, z: 250, r: 26, model: 'ulm_split_lab', yaw: -2.4, heightM: 3.6 },
+  { id: 'blindfold_watcher', name: 'The Blindfolded Watcher', x: 40, z: -355, r: 24, model: 'ulm_blindfold_watcher', yaw: 3.1, heightM: 4.5 },
+  { id: 'skull_bunker', name: 'The Skull Bunker', x: 320, z: -100, r: 28, model: 'ulm_skull_bunker', yaw: -1.9, heightM: 3 },
+  { id: 'outlaw_camp', name: 'The Outlaw Camp', x: -240, z: 205, r: 30, model: 'ulm_outlaw_camp', yaw: 0.9, heightM: 1.4 },
+  { id: 'three_pillars', name: 'The Three Pillars', x: 100, z: -160, r: 22, model: 'ulm_three_pillars', yaw: 3.1, heightM: 4.2 },
+  { id: 'kapsalon_scooter', name: 'The Kapsalon Scooter', x: 40, z: 320, r: 18, model: 'ulm_kapsalon_scooter', yaw: 3.3, heightM: 1.8 },
 ]);
+
+/** Seven amber star stones hidden across the reserve (one model, `ulm_star_stone`); walking up to one takes it. */
+export interface UtopiaStarStone { readonly n: number; readonly x: number; readonly z: number }
+
+export const UTOPIA_STAR_STONES: readonly UtopiaStarStone[] = Object.freeze([
+  { n: 1, x: -175, z: 330 }, { n: 2, x: 12, z: 40 }, { n: 3, x: -330, z: -60 }, { n: 4, x: -200, z: 262 },
+  { n: 5, x: 300, z: 330 }, { n: 6, x: 240, z: -262 }, { n: 7, x: 60, z: -300 },
+]);
+
+/** Walking within this of a landmark discovers it; within `STAR_TAKE_M` of a star stone takes it. */
+export const DISCOVER_M = 12;
+export const STAR_TAKE_M = 2.5;
+
+export const utopiaFoundFlag = (id: string): string => `utopia:found:${id}`;
+export const utopiaStarFlag = (n: number): string => `utopia:star:${n}`;
+/** Every landmark found (the Cartographer achievement's reward): the Starlit Grove's rarest wake for this trainer. */
+export const UTOPIA_CARTOGRAPHER_FLAG = 'utopia:cartographer';
+/** All seven stars brought together (the Seven Stars achievement's reward): the wish was made. */
+export const UTOPIA_WISH_FLAG = 'utopia:wishgranted';

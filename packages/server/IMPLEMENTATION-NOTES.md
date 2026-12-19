@@ -1953,3 +1953,5 @@ orb, seen, creature, caught, exp, quests, audit). The roamer is held by `engage`
 it; a miss calls `WildDirector.startle`. The roll goes through core's battle engine (`rollThrow`: a one-turn wild battle
 whose only act is the throw, `catchBonus` = the awareness bonus), because core keeps one catch resolution and exports
 no catch formula (core `repairs.test`).
+- 2026-12-19 M5 + M7 (SPEC §30.3.11): `ZoneRoom.discoveryPass` (1 Hz, one write in flight per trainer), the grove seal
+  (`WildViewer.groveOpen`), `ZoneState.regionWeather` per weather bucket.

@@ -98,7 +98,7 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
-import { BADGE_ORDER, ORBS, regionAt, regionById, utopiaCatchCap } from '@ewa/content';
+import { BADGE_ORDER, DISCOVER_M, ORBS, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -339,6 +339,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   wild: WildDirector | null = null;
   /** Ewa Utopia: throws so far in this room (each throw's battle seed) */
   private throwCount = 0;
+  /** Ewa Utopia: the next discovery pass (ms), and the trainers whose discovery is being written */
+  private discoveryAt = 0;
+  private readonly discovering = new Set<string>();
   battles!: BattleCoordinator;
   trades!: TradeCoordinator;
   /** §30.4.7: one raid per zone room at a time, opened by the hotspot scheduler */
@@ -3198,6 +3201,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.weatherBucketAt = bucket;
       const w = weatherAt(this.deps.worldSeed, this.zone, now);
       if (state.weather !== w) state.weather = w;
+      // Ewa Utopia: each region's own weather, for the clients to draw where they stand
+      const map = this.zone.kind === 'wild' ? regionMapOf(this.zone.id) : null;
+      if (map !== null) {
+        const rw = map.regions.map((r) => `${r.id}=${this.regionWeather(r.id)}`).join(',');
+        if (state.regionWeather !== rw) state.regionWeather = rw;
+      }
     }
     // 2. budget refill (inputs are applied when they arrive): the run's periods, so the refill keeps pace with real time
     for (const c of this.clients) if (c.userData !== undefined) creditOnTick(c.userData, dtMs);
@@ -3356,8 +3365,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (ud === undefined || ud.replaced) continue;
       const ps = this.state.players.get(ud.playerId);
       if (ps === undefined) continue;
-      viewers.push({ id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null });
+      viewers.push({
+        id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null,
+        groveOpen: ud.flags.has(UTOPIA_CARTOGRAPHER_FLAG),
+      });
     }
+    this.discoveryPass(now);
     const r = wild.tick(now, this.state.timeOfDay, viewers);
     for (const rec of r.spawned) this.addSpawn(rec, now);
     for (const id of r.despawned) {
@@ -3385,6 +3398,63 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       void this.engageWild(c, e.spawnId, true);
     }
     this.metrics.spawns = this.spawnStates.size;
+  }
+
+  /**
+   * Ewa Utopia's hunt (SPEC §30.3.11): once a second, a trainer within `DISCOVER_M` of a landmark discovers it, within
+   * `STAR_TAKE_M` of a star stone takes it (story flags, written once, advancing the achievements Utopia Cartographer and
+   * Seven Stars); the last landmark also sets `UTOPIA_CARTOGRAPHER_FLAG` (the Starlit Grove wakes for them), the last
+   * star `UTOPIA_WISH_FLAG`.
+   */
+  private discoveryPass(now: number): void {
+    if (now < this.discoveryAt) return;
+    this.discoveryAt = now + 1000;
+    for (const c of this.clients) {
+      const ud = c.userData;
+      if (ud === undefined || ud.replaced || this.discovering.has(ud.playerId) || ud.battleId !== null) continue;
+      const ps = this.state.players.get(ud.playerId);
+      if (ps === undefined) continue;
+      const fresh: string[] = [];
+      const said: string[] = [];
+      for (const l of UTOPIA_LANDMARKS) {
+        const f = utopiaFoundFlag(l.id);
+        if (!ud.flags.has(f) && Math.hypot(l.x - ps.x, l.z - ps.z) <= DISCOVER_M) { fresh.push(f); said.push(l.name); }
+      }
+      for (const st of UTOPIA_STAR_STONES) {
+        const f = utopiaStarFlag(st.n);
+        if (!ud.flags.has(f) && Math.hypot(st.x - ps.x, st.z - ps.z) <= STAR_TAKE_M) fresh.push(f);
+      }
+      if (fresh.length === 0) continue;
+      const after = new Set([...ud.flags, ...fresh]);
+      if (!after.has(UTOPIA_CARTOGRAPHER_FLAG) && UTOPIA_LANDMARKS.every((l) => after.has(utopiaFoundFlag(l.id)))) fresh.push(UTOPIA_CARTOGRAPHER_FLAG);
+      if (!after.has(UTOPIA_WISH_FLAG) && UTOPIA_STAR_STONES.every((st) => after.has(utopiaStarFlag(st.n)))) fresh.push(UTOPIA_WISH_FLAG);
+      this.discovering.add(ud.playerId);
+      void this.writeDiscovery(c, fresh, said).finally(() => this.discovering.delete(ud.playerId));
+    }
+  }
+
+  private async writeDiscovery(client: ZoneClient, fresh: readonly string[], said: readonly string[]): Promise<void> {
+    const ud = client.userData!;
+    const repos = this.deps.repos;
+    const now = this.now();
+    let quest: QuestProgressEntry[];
+    try {
+      quest = await repos.db.transaction(async (tx) => {
+        await repos.progress.setFlags(tx, ud.playerId, [...fresh], new Date(now));
+        return advanceQuests(tx, repos, ud.playerId, [{ kind: 'flags', flags: [...fresh] }], now);
+      });
+    } catch (e) {
+      this.deps.log.info({ err: e }, 'utopia discovery write failed');
+      return;
+    }
+    for (const f of fresh) ud.flags.add(f);
+    this.sendMsg(client, { type: 'progressionDelta', badges: null, trainerExp: null, trainerLevel: null, rating: null, dexSeen: null, dexCaught: null, flags: [...fresh], questProgress: quest.length > 0 ? quest : null });
+    const found = UTOPIA_LANDMARKS.filter((l) => ud.flags.has(utopiaFoundFlag(l.id))).length;
+    const stars = UTOPIA_STAR_STONES.filter((st) => ud.flags.has(utopiaStarFlag(st.n))).length;
+    for (const name of said) this.sendMsg(client, { type: 'toast', level: 'success', text: `Discovered: ${name} (${found} of ${UTOPIA_LANDMARKS.length} landmarks).` });
+    if (fresh.some((f) => f.startsWith('utopia:star:'))) this.sendMsg(client, { type: 'toast', level: 'success', text: `A star stone, warm in your hand (${stars} of ${UTOPIA_STAR_STONES.length}).` });
+    if (fresh.includes(UTOPIA_CARTOGRAPHER_FLAG)) this.sendMsg(client, { type: 'toast', level: 'success', text: 'Every landmark of Ewa Utopia, mapped. Far to the north, the Starlit Grove stirs.' });
+    if (fresh.includes(UTOPIA_WISH_FLAG)) this.sendMsg(client, { type: 'toast', level: 'success', text: 'Seven stars together, and the air hums: your wish is granted. Claim it with your achievements.' });
   }
 
   /**

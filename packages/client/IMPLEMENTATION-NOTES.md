@@ -3296,3 +3296,5 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - 2026-12-19 M3: Z (hold) sneaks (`HELD.sneak`, the controller scales the step to 45 % and sends `sneak`), O throws the
   best orb in the bag (a type bonus first, the sure orb last) at the roamer most in front within 15 m; the router toasts
   `throwResult`, World3D plays the orb sounds. Ctrl could not be the sneak key: the input layer drops modified keys.
+- 2026-12-19 M5 + M7: `utopiaSetPieces` (landmarks + untaken stars through the NPC set, re-placed when a star is taken),
+  `World3D.syncRegionWeather` (2 Hz with the nameplates), giants at 2.2x.

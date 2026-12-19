@@ -446,6 +446,18 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
   the shakes, the awareness, the level and the cap), `inventoryDelta` and `progressionDelta`. A miss frees the roamer
   and turns it on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run.
 
+### 30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather <!-- added 2026-12-19: Ewa Utopia, M5 + M7 -->
+
+- **Landmarks and star stones** (content `UTOPIA_LANDMARKS`, `UTOPIA_STAR_STONES`): once a second a trainer within
+  `DISCOVER_M` 12 m of a landmark discovers it (`utopia:found:<id>`), within `STAR_TAKE_M` 2.5 m of a star stone takes it
+  (`utopia:star:<n>`): story flags written once in a transaction that advances quests (the achievements Utopia
+  Cartographer and Seven Stars read them), a `progressionDelta` with the flags and a toast. The last landmark also sets
+  `utopia:cartographer`, the last star `utopia:wishgranted` (the server's flags: achievements pay money and items only).
+- **The Starlit Grove** spawns round a trainer only once they hold `utopia:cartographer` (its rarest finals; the grove
+  is open to walk in before, but asleep).
+- **Region weather**: every weather bucket the room writes `ZoneState.regionWeather` (`<region>=<kind>` pairs); battles
+  fight in the weather of the region they start in (§30.3.9).
+
 ## §30.4 BATTLE SUB-STATE
 
 ### 30.4.1 Session

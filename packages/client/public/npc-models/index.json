@@ -77,6 +77,81 @@
       "url": "surfboard.rig.glb",
       "bytes": 19116,
       "rig": true
+    },
+    "ulm_blindfold_watcher": {
+      "url": "ulm_blindfold_watcher.rig.glb",
+      "bytes": 26616,
+      "rig": true
+    },
+    "ulm_cleaver_hill": {
+      "url": "ulm_cleaver_hill.rig.glb",
+      "bytes": 19772,
+      "rig": true
+    },
+    "ulm_drone_throne": {
+      "url": "ulm_drone_throne.rig.glb",
+      "bytes": 94776,
+      "rig": true
+    },
+    "ulm_five_leaf_grimoire": {
+      "url": "ulm_five_leaf_grimoire.rig.glb",
+      "bytes": 11908,
+      "rig": true
+    },
+    "ulm_gravity_pod": {
+      "url": "ulm_gravity_pod.rig.glb",
+      "bytes": 30492,
+      "rig": true
+    },
+    "ulm_ice_lotus": {
+      "url": "ulm_ice_lotus.rig.glb",
+      "bytes": 138156,
+      "rig": true
+    },
+    "ulm_kapsalon_scooter": {
+      "url": "ulm_kapsalon_scooter.rig.glb",
+      "bytes": 28856,
+      "rig": true
+    },
+    "ulm_nine_tail_seal": {
+      "url": "ulm_nine_tail_seal.rig.glb",
+      "bytes": 123312,
+      "rig": true
+    },
+    "ulm_outlaw_camp": {
+      "url": "ulm_outlaw_camp.rig.glb",
+      "bytes": 9680,
+      "rig": true
+    },
+    "ulm_skull_bunker": {
+      "url": "ulm_skull_bunker.rig.glb",
+      "bytes": 46396,
+      "rig": true
+    },
+    "ulm_split_lab": {
+      "url": "ulm_split_lab.rig.glb",
+      "bytes": 14824,
+      "rig": true
+    },
+    "ulm_star_stone": {
+      "url": "ulm_star_stone.rig.glb",
+      "bytes": 12116,
+      "rig": true
+    },
+    "ulm_sunlion_figurehead": {
+      "url": "ulm_sunlion_figurehead.rig.glb",
+      "bytes": 38224,
+      "rig": true
+    },
+    "ulm_synthezoid": {
+      "url": "ulm_synthezoid.rig.glb",
+      "bytes": 35692,
+      "rig": true
+    },
+    "ulm_three_pillars": {
+      "url": "ulm_three_pillars.rig.glb",
+      "bytes": 10996,
+      "rig": true
     }
   }
 }

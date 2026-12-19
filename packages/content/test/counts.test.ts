@@ -50,7 +50,7 @@ describe('counts', () => {
     expect(LEGENDARY_STATICS.length).toBe(10);
     expect(LEAGUE.length).toBe(12);
     expect(QUESTS.filter((q) => q.kind !== 'achievement').length).toBe(16);
-    expect(QUESTS.filter((q) => q.kind === 'achievement').length).toBe(34);
+    expect(QUESTS.filter((q) => q.kind === 'achievement').length).toBe(36);
     expect(STORY.length).toBeGreaterThanOrEqual(24);
     expect(STORY.length).toBe(34);
     expect(SEASONAL_EVENTS.length).toBe(4);

@@ -1351,6 +1351,28 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('ewa_utopia.frost_guide', 'a frost guide', -198, -118, 'old_classy_male', [
         "The melt runs from the glacier through the gorge to the lake. Follow the water and you never get lost. Follow the hail and you do.",
       ]),
+      // the fan campers: each camps by the landmark of the legend they grew up on (data/utopia.ts UTOPIA_LANDMARKS)
+      npc('ewa_utopia.hermit', 'Hermit Goro', 136, 270, 'kimono_male', [
+        "I train in that pod at ten times my weight. Some days I lift the pod. Most days the pod lifts me.",
+        "There are seven stones out here, little amber suns with stars inside. Find them all and the reserve owes you a wish.",
+        "One of them sits on the Heart Isle. One in the Grove's shadow. Where the rest are, ask your feet.",
+      ]),
+      npc('ewa_utopia.sailor', 'Sailor Rubio', 28, 136, 'pirate_male', [
+        "That figurehead? A sun-lion. Smiling, like the captain who wore that hat. I'll be king of this lake one day. Or at least of the causeway.",
+        "Meat on the fire, a hat on the lion, and the whole lake to the north. What more does a crew want?",
+      ]),
+      npc('ewa_utopia.noodle_chef', 'Noodle-maker Teo', -240, -108, 'old_classy_male', [
+        "Nine tails round one seal, and a bowl of noodles for whoever sits a while. The fox in the stone likes the smell, I'm sure of it.",
+        "Believe it or not, the strongest trainers I ever served all ate here twice.",
+      ]),
+      npc('ewa_utopia.blade_keeper', 'Blade-keeper Shiro', 286, 96, 'ninja_male', [
+        "Nobody pulls that cleaver out. Something with a white mask comes for it at night, and it fights like it has two souls.",
+        "By day a sword-collector of a creature prowls round it. It wants the blade. So does everyone.",
+      ]),
+      npc('ewa_utopia.android_scholar', 'Dr. Vey', -80, 300, 'suit_male', [
+        "A synthetic mind, buried to the brow, and a gem that still hums. It chose a side once. Look across the lake: the other choice built a throne.",
+        "Raise yours honest and it might answer you here by day. Raise it ruthless and it waits on the throne by night.",
+      ]),
     ],
     trainers: [],
     items: [

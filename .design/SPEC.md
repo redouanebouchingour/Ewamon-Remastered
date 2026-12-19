@@ -210,6 +210,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.8 Followers and field powers](#20.4.8-followers-and-field-powers)
     - [20.4.9 Camp bases](#20.4.9-camp-bases)
     - [20.4.11 Ewa Utopia's roamers](#20.4.11-ewa-utopias-roamers)
+    - [20.4.12 Ewa Utopia's landmarks and weather](#20.4.12-ewa-utopias-landmarks-and-weather)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -259,6 +260,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
   - [§30.3 SPAWN DIRECTOR (server-owned wild spawns)](#§30.3-spawn-director-server-owned-wild-spawns)
     - [30.3.9 Ewa Utopia's roaming creatures](#30.3.9-ewa-utopias-roaming-creatures)
     - [30.3.10 Sneaking and the thrown orb (Ewa Utopia)](#30.3.10-sneaking-and-the-thrown-orb-ewa-utopia)
+    - [30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather](#30.3.11-ewa-utopias-hunt-the-starlit-grove-and-the-region-weather)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
     - [30.4.1 Session](#30.4.1-session)
     - [30.4.2 Message → action](#30.4.2-message-action)
@@ -2282,6 +2284,7 @@ export class ZoneState extends Schema {
   @type('string') campOwner = '';                  // added 2026-10-22 (camp bases, §3.19): the holder of this zone's travellers' camp ('' = free, no camp, or CAMPS off)
   @type('string') campName = '';                   // its banner
   @type('string') campTrophies = '';               // its trophy kinds in slot order, comma-separated (TROPHY_KINDS; '' = none)
+  @type('string') regionWeather = '';   // Ewa Utopia (2026-12-19): a wild zone's '<region>=<kind>' pairs joined by ','; '' elsewhere
 }
 
 // <!-- amended 2026-10-11: arena PvP --> the state of an `arena` room (30-server-netcode.md §30.4.10): one battle outside the world;
@@ -2361,7 +2364,7 @@ export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
 <!-- reconciled 2026-09-18: battleResync (named in §4.5 prose) is now in the block; 50-verification-budget.md §50.4.3 counts 20 -->
-Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003 — the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
+Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003; the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
 
 ### 4.4 Server → client messages
 
@@ -5338,6 +5341,14 @@ mode (amber noticed, red charging, blue asleep). Its label's level is the player
 flags). A charge within 18 m plays the trainer-sight sting. Walking into a roamer (1.3 m, once per 1.5 s) sends
 `engageSpawn`, as does `E`.
 
+### 20.4.12 Ewa Utopia's landmarks and weather <!-- added 2026-12-19: Ewa Utopia, M5 + M7 -->
+
+The `SceneDirector` places Utopia's landmark set pieces and the star stones the player has not taken through render's
+NPC set (`utopiaSetPieces`; GLBs from `tools/creature-models --npc`, `ulm_*`), all glowing where their builds mark it,
+and re-places them when a star is taken. Every 500 ms (with the nameplates) the client draws the weather of the region
+it stands in (`ZoneState.regionWeather`; a player's real-life weather still wins). A region giant (tier `overlevel`)
+draws at 2.2x size.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a
@@ -6324,6 +6335,18 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
   trainer exp and advances quests; an audit row `utopia.throw` either way. Then `throwResult` (`caught` / `brokeFree`,
   the shakes, the awareness, the level and the cap), `inventoryDelta` and `progressionDelta`. A miss frees the roamer
   and turns it on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run.
+
+### 30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather <!-- added 2026-12-19: Ewa Utopia, M5 + M7 -->
+
+- **Landmarks and star stones** (content `UTOPIA_LANDMARKS`, `UTOPIA_STAR_STONES`): once a second a trainer within
+  `DISCOVER_M` 12 m of a landmark discovers it (`utopia:found:<id>`), within `STAR_TAKE_M` 2.5 m of a star stone takes it
+  (`utopia:star:<n>`): story flags written once in a transaction that advances quests (the achievements Utopia
+  Cartographer and Seven Stars read them), a `progressionDelta` with the flags and a toast. The last landmark also sets
+  `utopia:cartographer`, the last star `utopia:wishgranted` (the server's flags: achievements pay money and items only).
+- **The Starlit Grove** spawns round a trainer only once they hold `utopia:cartographer` (its rarest finals; the grove
+  is open to walk in before, but asleep).
+- **Region weather**: every weather bucket the room writes `ZoneState.regionWeather` (`<region>=<kind>` pairs); battles
+  fight in the weather of the region they start in (§30.3.9).
 
 ## §30.4 BATTLE SUB-STATE
 

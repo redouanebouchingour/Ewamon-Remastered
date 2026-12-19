@@ -13,5 +13,20 @@
   "fb_mr_mercedes": {"height":195.6993,"minZ":0,"cx":0,"cy":0,"size":[56.5801,41.3198,195.6993],"triangles":34498},
   "fb_mr_motor": {"height":192.9066,"minZ":0,"cx":0,"cy":0,"size":[57.5159,47.8847,192.9066],"triangles":32356},
   "foosball_table": {"height":95.6,"minZ":0,"cx":0,"cy":0,"size":[194,134.1444,95.6],"triangles":20090},
-  "surfboard": {"height":13.9736,"minZ":0.0136,"cx":0,"cy":0,"size":[42.2328,134.6673,13.9736],"triangles":3106}
+  "surfboard": {"height":13.9736,"minZ":0.0136,"cx":0,"cy":0,"size":[42.2328,134.6673,13.9736],"triangles":3106},
+  "ulm_blindfold_watcher": {"height":429.2752,"minZ":0,"cx":0,"cy":0,"size":[273.8363,233.8363,429.2752],"triangles":3694},
+  "ulm_cleaver_hill": {"height":697.0075,"minZ":-69.6769,"cx":0,"cy":0,"size":[370.0243,195.3275,697.0075],"triangles":2204},
+  "ulm_drone_throne": {"height":515.3227,"minZ":0.3693,"cx":0,"cy":0,"size":[455.0643,335.4451,515.3227],"triangles":18138},
+  "ulm_five_leaf_grimoire": {"height":156.8848,"minZ":0,"cx":0,"cy":0,"size":[120,120,156.8848],"triangles":1296},
+  "ulm_gravity_pod": {"height":380.1578,"minZ":-10.4789,"cx":0,"cy":0,"size":[408,547.8279,380.1578],"triangles":4908},
+  "ulm_ice_lotus": {"height":515.4246,"minZ":-19.9239,"cx":0,"cy":0,"size":[518.0212,438.3257,515.4246],"triangles":23174},
+  "ulm_kapsalon_scooter": {"height":174.8,"minZ":0,"cx":0,"cy":0,"size":[260,224.7114,174.8],"triangles":3286},
+  "ulm_nine_tail_seal": {"height":371.21,"minZ":-33.4835,"cx":0,"cy":0,"size":[494.7324,613.8337,371.21],"triangles":23902},
+  "ulm_outlaw_camp": {"height":110,"minZ":0,"cx":0,"cy":0,"size":[310,169.6307,110],"triangles":858},
+  "ulm_skull_bunker": {"height":260,"minZ":-10,"cx":0,"cy":0,"size":[491.5773,453.731,260],"triangles":8986},
+  "ulm_split_lab": {"height":283.2234,"minZ":-1.3945,"cx":0,"cy":0,"size":[404.1445,312.5731,283.2234],"triangles":1492},
+  "ulm_star_stone": {"height":59.9163,"minZ":0,"cx":0,"cy":0,"size":[52,49.4549,59.9163],"triangles":1456},
+  "ulm_sunlion_figurehead": {"height":359.9321,"minZ":-13.3467,"cx":0,"cy":0,"size":[344.5494,331.8312,359.9321],"triangles":5460},
+  "ulm_synthezoid": {"height":411.7212,"minZ":-69.7842,"cx":0,"cy":0,"size":[697.8422,538.3354,411.7212],"triangles":5908},
+  "ulm_three_pillars": {"height":412.7986,"minZ":-19.1059,"cx":0,"cy":0,"size":[456.1059,241.4726,412.7986],"triangles":924}
 }

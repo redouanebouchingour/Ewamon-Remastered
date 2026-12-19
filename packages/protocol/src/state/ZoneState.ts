@@ -40,4 +40,9 @@ export class ZoneState extends Schema {
   @type('string') campOwner = '';
   @type('string') campName = '';
   @type('string') campTrophies = '';
+  /**
+   * Ewa Utopia (SPEC §30.3.9): a `wild` zone's weather per region, `<region id>=<WeatherKind>` pairs joined by ','
+   * ('' elsewhere). Each client draws the weather of the region it stands in; `weather` stays the zone's.
+   */
+  @type('string') regionWeather = '';
 }

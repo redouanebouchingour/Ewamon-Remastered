@@ -56,6 +56,8 @@ export const UTOPIA_SCULPT: ZoneSculpt = {
     { circle: { x: 270, z: -270, r: 34 }, h: -10, edge: 5, ragged: 3 },
     // Prism Canyon: the canyon floor sinks between crystal walls
     { poly: [[160, 210], [300, 190], [368, 230], [368, 368], [180, 368], [150, 300]], h: -4, edge: 4, ragged: 4 },
+    // the Gravity Crater: a shallow, perfect bowl round the training pod
+    { circle: { x: 150, z: 255, r: 20 }, h: -2.5, edge: 7, ragged: 0.5 },
     // Lanternwood: the wood lies low, a hollow under the mushroom caps
     { poly: ring(-270, 10, 80, 120, 14, 0.12, 4), h: -2.5, edge: 10, ragged: 5 },
   ],

@@ -79,6 +79,8 @@ export interface WildViewer {
   readonly sneaking: boolean;
   /** in a battle, a trade or a crossing: never charged, never spawned round */
   readonly busy: boolean;
+  /** has mapped every landmark (`UTOPIA_CARTOGRAPHER_FLAG`): the Starlit Grove's rarest spawn round them; absent = false */
+  readonly groveOpen?: boolean;
 }
 
 export interface WildRecord extends SpawnRecord {
@@ -274,6 +276,8 @@ export class WildDirector {
       if (viewers.some((o) => Math.hypot(o.x - x, o.z - z) < WILD.clearOfPlayers)) continue;
       const region = regionAt(this.zone.id, x, z);
       if (region === null) continue;
+      // the Starlit Grove sleeps until the trainer has mapped the reserve (SPEC §30.3.11)
+      if (region.id === 'grove' && v.groveOpen !== true) continue;
       const slot = this.pickSlot(region.id, timeOfDay, x, z);
       if (slot === null) continue;
       const medium = slot.medium ?? 'land';

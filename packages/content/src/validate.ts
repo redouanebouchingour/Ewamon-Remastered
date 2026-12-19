@@ -48,7 +48,7 @@ import { EVOLUTION_STONES, KEY_ITEMS, TM_MOVES, tmItemId, tmMoveOf } from './dat
 import { TYPE_CHART } from './data/typechart';
 import { ZONES } from './data/zones';
 import { ENCOUNTER_BANDS, ENCOUNTER_TABLES } from './data/encounters';
-import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_TABLE } from './data/utopia';
+import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { regionMapOf } from './regions';
 import { RELICS } from './data/relics';
 import { SHRINES, shrineGuardianId } from './data/shrines';
@@ -230,6 +230,18 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const s of SHRINES) setFlags.add(interiorTrainerFlag(shrineGuardianId(s)));
   // the Dreamrift: the server writes its achievements' flags when a run ends (a clear; clears on seven days)
   for (const f of ['dreamrift:lucid', 'dreamrift:deep_sleeper']) setFlags.add(f);
+  // Ewa Utopia: the room writes a landmark's and a star stone's flag as the trainer reaches it
+  for (const l of UTOPIA_LANDMARKS) setFlags.add(utopiaFoundFlag(l.id));
+  for (const st of UTOPIA_STAR_STONES) setFlags.add(utopiaStarFlag(st.n));
+  setFlags.add('utopia:cartographer');
+  setFlags.add('utopia:wishgranted');
+  {
+    // every landmark and star stone stands on reachable ground in the playable field
+    const uh = getZoneSurface('ewa_utopia').heightfield;
+    for (const p of [...UTOPIA_LANDMARKS.map((l) => ({ id: l.id, x: l.x, z: l.z })), ...UTOPIA_STAR_STONES.map((st) => ({ id: `star_${st.n}`, x: st.x, z: st.z }))]) {
+      if (nearestWalkable(uh, p.x, p.z, 4) === null) err(`ewa_utopia: ${p.id} (${p.x}, ${p.z}) has no walkable ground within 4 m`);
+    }
+  }
   const flagResolvable = (f: string): boolean => f.startsWith('badge:') || VISITED_FLAGS.has(f) || setFlags.has(f);
   const checkFlag = (where: string, f: string): void => {
     if (!isKnownFlag(f)) err(`${where}: flag '${f}' is not in the §11 registry`);

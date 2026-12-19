@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { getHeightfield, nearestWalkable, utopiaLevel } from '@ewa/content';
+import { UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, getHeightfield, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
 import { WILD_TIERS } from '@ewa/protocol';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { enter, ofType, placePlayer, register, startServer, waitFor } from './helpers';
@@ -88,6 +88,32 @@ describe('Ewa Utopia (live)', () => {
     // a second throw at once: the 1.2 s cooldown
     j.room.send('throwOrb', { spawnId: target.id, orb: 'aether_orb' });
     await waitFor(() => ofType(j.msgs, 'error').length > 0, 5000);
+    await j.room.leave(true);
+  }, 120_000);
+
+  it('the hunt (SPEC §30.3.11): walking up to a landmark discovers it once, a star stone is taken; both are flags the achievements read', async () => {
+    const a = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, b, new Date()));
+    const h = getHeightfield('ewa_utopia');
+    const lm = UTOPIA_LANDMARKS.find((l) => l.id === 'kapsalon_scooter')!;
+    const p = nearestWalkable(h, lm.x + 4, lm.z, 4)!;
+    await placePlayer(s, a.id, 'ewa_utopia', p[0], p[1]);
+    const j = await enter(s, a, 'ewa_utopia');
+    await waitFor(() => ofType(j.msgs, 'progressionDelta').some((m) => m.flags?.includes(utopiaFoundFlag(lm.id)) === true), 10_000);
+    expect(ofType(j.msgs, 'toast').some((t) => t.text.includes(lm.name))).toBe(true);
+    // the star stone on the Heart Isle
+    const room = matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
+    const st = UTOPIA_STAR_STONES[1]!;
+    const ps = room.state.players.get(a.id)!;
+    ps.x = st.x + 1; ps.z = st.z;
+    await waitFor(() => ofType(j.msgs, 'progressionDelta').some((m) => m.flags?.includes(utopiaStarFlag(st.n)) === true), 10_000);
+    const flags = await s.repos.db.transaction((tx) => s.repos.progress.flags(tx, a.id));
+    expect(flags).toEqual(expect.arrayContaining([utopiaFoundFlag(lm.id), utopiaStarFlag(st.n)]));
+    // once only
+    const before = ofType(j.msgs, 'progressionDelta').length;
+    await new Promise((r) => setTimeout(r, 2500));
+    expect(ofType(j.msgs, 'progressionDelta').filter((m) => m.flags?.includes(utopiaStarFlag(st.n)) === true)).toHaveLength(1);
+    expect(ofType(j.msgs, 'progressionDelta').length).toBe(before);
     await j.room.leave(true);
   }, 120_000);
 });

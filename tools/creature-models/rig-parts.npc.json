@@ -13,5 +13,20 @@
   "fb_mr_mercedes": {"root":0,"pelvis":1720,"thighL":1240,"shinL":1448,"footL":1224,"thighR":1240,"shinR":1448,"footR":1224,"spine":966,"chest":2202,"neck":956,"head":10398,"jaw":2322,"browL":98,"browR":124,"uarmL":1924,"farmL":1104,"handL":916,"uarmR":1924,"farmR":1104,"handR":916},
   "fb_mr_motor": {"root":0,"pelvis":1720,"thighL":1196,"shinL":1400,"footL":1224,"thighR":1196,"shinR":1400,"footR":1224,"spine":966,"chest":2756,"neck":956,"head":8482,"jaw":2136,"browL":32,"browR":32,"uarmL":1834,"farmL":1068,"handL":916,"uarmR":1834,"farmR":1068,"handR":916},
   "foosball_table": {"cabinet":5840,"rod_a_goalie":842,"rod_a_defence":1352,"rod_b_attack":1882,"rod_a_mid":2882,"rod_b_mid":2902,"rod_a_attack":1862,"rod_b_defence":1372,"rod_b_goalie":862,"ball":166,"score_red":64,"score_blue":64},
-  "surfboard": {"board":3106}
+  "surfboard": {"board":3106},
+  "ulm_blindfold_watcher": {"root":3694},
+  "ulm_cleaver_hill": {"root":2204},
+  "ulm_drone_throne": {"root":18138},
+  "ulm_five_leaf_grimoire": {"root":1296},
+  "ulm_gravity_pod": {"root":4908},
+  "ulm_ice_lotus": {"root":23174},
+  "ulm_kapsalon_scooter": {"root":3286},
+  "ulm_nine_tail_seal": {"root":23902},
+  "ulm_outlaw_camp": {"root":858},
+  "ulm_skull_bunker": {"root":8986},
+  "ulm_split_lab": {"root":1492},
+  "ulm_star_stone": {"root":1456},
+  "ulm_sunlion_figurehead": {"root":5460},
+  "ulm_synthezoid": {"root":5908},
+  "ulm_three_pillars": {"root":924}
 }

@@ -8,6 +8,7 @@
 import { BADGE_ORDER } from '../types';
 import type { QuestDef, QuestObjective } from '../types';
 import { DEV_TEAM } from './devTeam';
+import { UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, utopiaFoundFlag, utopiaStarFlag } from './utopia';
 
 type Reward = QuestDef['rewards'];
 const reward = (money: number, items: Readonly<Record<string, number>> = {}): Reward => ({ money, items, creature: null, flag: null });
@@ -108,6 +109,13 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   // ---- the easter egg: the four who built the first Ewamon (data/devTeam.ts) ----
   ach('ach_original_party', 'The Original Party', 'Somewhere in Mirevale, the people who started it all are still at their desk. Talk to each of them.', 1,
     DEV_TEAM.members.map((m) => ({ id: m.npc.id.split('.').pop()!, label: `Talk to ${m.npc.name}`, objective: { kind: 'talkTo', npcId: m.npc.id } as const })), reward(2022, { rarecandy: 1 })),
+  // ---- Ewa Utopia's hunt (data/utopia.ts): every landmark, and the seven star stones ----
+  ach('ach_utopia_cartographer', 'Utopia Cartographer', 'Find every landmark of Ewa Utopia. The Starlit Grove stirs for whoever maps it all.', 3,
+    UTOPIA_LANDMARKS.map((l) => ({ id: l.id, label: `Find ${l.name}`, objective: { kind: 'flag', flag: utopiaFoundFlag(l.id) } as const })),
+    reward(14000, { rarecandy: 2, prism_orb: 5 })),
+  ach('ach_seven_stars', 'Seven Stars', 'Gather the seven star stones hidden across Ewa Utopia and make a wish.', 3,
+    UTOPIA_STAR_STONES.map((st) => ({ id: `star_${st.n}`, label: `The ${['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'][st.n - 1]} star stone`, objective: { kind: 'flag', flag: utopiaStarFlag(st.n) } as const })),
+    reward(7777, { rarecandy: 3, aether_orb: 1 })),
 ];
 
 export const ACHIEVEMENT_IDS: ReadonlySet<string> = new Set(ACHIEVEMENTS.map((a) => a.id));

@@ -628,6 +628,14 @@ mode (amber noticed, red charging, blue asleep). Its label's level is the player
 flags). A charge within 18 m plays the trainer-sight sting. Walking into a roamer (1.3 m, once per 1.5 s) sends
 `engageSpawn`, as does `E`.
 
+### 20.4.12 Ewa Utopia's landmarks and weather <!-- added 2026-12-19: Ewa Utopia, M5 + M7 -->
+
+The `SceneDirector` places Utopia's landmark set pieces and the star stones the player has not taken through render's
+NPC set (`utopiaSetPieces`; GLBs from `tools/creature-models --npc`, `ulm_*`), all glowing where their builds mark it,
+and re-places them when a star is taken. Every 500 ms (with the nameplates) the client draws the weather of the region
+it stands in (`ZoneState.regionWeather`; a player's real-life weather still wins). A region giant (tier `overlevel`)
+draws at 2.2x size.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

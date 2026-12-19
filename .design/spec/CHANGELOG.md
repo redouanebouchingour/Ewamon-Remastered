@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-19 · `30-server-netcode.md` §30.3.11 (new); `20-client.md` §20.4.12 (new); `00-spine.md` §4.1 `ZoneState.regionWeather`, §4.3 rate-limit line reworded · Ewa Utopia's easter-egg hunt, the Starlit Grove and region weather
+Why: the user asked for easter eggs to the game's famous homage Ewamon as landmarks, secret spawns, fan NPCs and a hidden hunt, a sealed hidden grove, and weather per land. Fourteen original landmark set pieces (OpenSCAD, `tools/creature-models/scad/npc/ulm_*.scad`) nod to them; finding them all opens the grove's rarest spawns; seven star stones make a wish. The §4.3 line only loses an em-dash (the user's style rule).
+Evidence: content validate (the registry and the setters of every Utopia flag, every landmark and star on walkable ground); content `achievements.test` (36 achievements); server `utopia-room.test.ts` (live: a landmark discovered once, a star taken, both flags persisted); a headless live run (Discovered: The Kapsalon Scooter, 1 of 14).
+Affects: `packages/content/src/{data/utopia.ts,data/achievements.ts,data/zones.ts,data/utopiaSculpt.ts,flags.ts,validate.ts,index.ts}`; `packages/protocol/src/state/ZoneState.ts`; `packages/server/src/rooms/{ZoneRoom.ts,wildDirector.ts}`; `packages/client/src/scene/{SceneDirector.ts,World3D.ts,SpawnViews.ts}`; `tools/creature-models/{scad,rigs}/npc/ulm_*`, `packages/client/public/npc-models/`.
+
 ## 2026-12-19 · `30-server-netcode.md` §30.3.10 (new); `00-spine.md` §4.3 `throwOrb`, `InputMsg.sneak`, §4.4 `throwResult` · Ewa Utopia: sneaking and the thrown orb
 Why: the user chose a Palworld-style catch for the wild area: aim at a roaming creature and throw, with a bonus for one that never saw it coming, the catch cap of the reference game's Wild Area, and creatures that turn on a bad throw.
 Evidence: server `utopia-room.test.ts` (live: the sure orb catches a sleeping roamer into the party, the orb spent, the roamer gone; the cooldown); `wild-director.test.ts` (awareness, bonuses, the sight line); client `settings.test.ts` (Z and O bound); a headless live run (a Briarbear broke free at 0 shakes, a Budwing at 3 and then charged into a battle).

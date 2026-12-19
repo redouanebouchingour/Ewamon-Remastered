@@ -6,6 +6,7 @@
  */
 import type { BadgeId, ZoneId } from './types';
 import { BADGE_ORDER, ZONE_ORDER } from './types';
+import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 
 export interface FlagEntry {
   readonly id: string;
@@ -80,6 +81,12 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   // the Dreamrift (.design/dreamrift.md): a run's end transaction sets them (achievements ach_lucid, ach_deep_sleeper)
   { id: 'dreamrift:lucid', setBy: 'server' },
   { id: 'dreamrift:deep_sleeper', setBy: 'server' },
+  // Ewa Utopia (data/utopia.ts): the room sets a landmark's and a star stone's as the trainer reaches them, and the
+  // last two when the last landmark / star is found (the achievements Utopia Cartographer and Seven Stars pay out)
+  ...UTOPIA_LANDMARKS.map((l) => ({ id: utopiaFoundFlag(l.id), setBy: 'server' })),
+  ...UTOPIA_STAR_STONES.map((st) => ({ id: utopiaStarFlag(st.n), setBy: 'server' })),
+  { id: UTOPIA_CARTOGRAPHER_FLAG, setBy: 'server' },
+  { id: UTOPIA_WISH_FLAG, setBy: 'server' },
 ];
 
 export const FLAG_IDS: ReadonlySet<string> = new Set(FLAG_REGISTRY.map((f) => f.id));

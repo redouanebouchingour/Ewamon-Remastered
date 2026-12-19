@@ -864,6 +864,7 @@ export { REGION_MAPS, UTOPIA_REGIONS, regionAt, regionBoxes, regionById, regionI
 export type { RegionBox, RegionDef, RegionMap, RegionTier, RegionWater } from './regions';
 export { heightStepFor, WILD_HEIGHTFIELD_STEP } from './heightfield';
 export {
-  UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_TABLE, nocturnal, roamSpeeds, temperamentOf, utopiaBand, utopiaCatchCap, utopiaLevel, utopiaRegionTier,
+  DISCOVER_M, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, UTOPIA_WISH_FLAG, nocturnal, roamSpeeds,
+  temperamentOf, utopiaBand, utopiaCatchCap, utopiaFoundFlag, utopiaLevel, utopiaRegionTier, utopiaStarFlag,
 } from './data/utopia';
-export type { Temperament, UtopiaLandmark, UtopiaSlot, UtopiaTier } from './data/utopia';
+export type { Temperament, UtopiaLandmark, UtopiaSlot, UtopiaStarStone, UtopiaTier } from './data/utopia';

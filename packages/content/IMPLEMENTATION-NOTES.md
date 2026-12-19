@@ -1208,3 +1208,6 @@ old hues so a re-run reproduces `shinyDerived.ts`.
   planner, the roster rules, the Dex habitat and research read that list); `validate.ts` checks its own rules for it.
 - Deviation from the plan: per-region biomes reuse the eleven existing biomes (grove, salt, vesper, marrow, shrine, forge,
   cinder, storm, sky); the new looks (fungal, crystal, mesa, cloud) are a later art pass.
+- 2026-12-19 M7: `UTOPIA_LANDMARKS` (14 original set pieces with models `ulm_*`, heights and yaws), `UTOPIA_STAR_STONES`
+  (7), the discovery flags in the registry (`setBy: 'server'`, as the Dreamrift's), the achievements Utopia Cartographer
+  and Seven Stars (36 achievements), five fan campers in Utopia's NPCs, and the Gravity Crater's bowl in the sculpt.

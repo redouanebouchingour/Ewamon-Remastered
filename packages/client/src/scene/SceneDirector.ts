@@ -23,11 +23,11 @@
  * and the prediction collider re-opens its stamped samples (`ObstacleSink.setObstacles`) — on load and on every flag
  * change, only when the cleared set changed.
  */
-import { DEV_TEAM, DEV_TEAM_FRONT, devTeamAwayRoll, devTeamFrontIn, devTeamIn, devTeamModels, foosballClubIn, getHeightfield, harvestStateFor, interiorAt, interiorsFor, obstacleAt, obstacleFlag, zone as zoneDef } from '@ewa/content';
+import { DEV_TEAM, DEV_TEAM_FRONT, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, utopiaStarFlag, devTeamAwayRoll, devTeamFrontIn, devTeamIn, devTeamModels, foosballClubIn, getHeightfield, harvestStateFor, interiorAt, interiorsFor, obstacleAt, obstacleFlag, zone as zoneDef } from '@ewa/content';
 import type { HarvestState, PlacedInterior, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleFormat } from '@ewa/core';
 import { BATTLER_SEPARATION, BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, doorOf, fitCentre, headingYaw, trainerSlot } from '@ewa/render';
-import type { CameraRig, Renderer, Terrain, TerrainCollider, WeatherKind, ZoneHandle } from '@ewa/render';
+import type { CameraRig, NpcModelSpec, Renderer, Terrain, TerrainCollider, WeatherKind, ZoneHandle } from '@ewa/render';
 import { itemInfo } from '../data/content';
 import { cacheInfo, isDreamZone } from '../data/dreamrift';
 import { isRunFloor } from '../data/giantDen';
@@ -246,6 +246,18 @@ export interface ObstacleSink {
 }
 
 /** Phase D10: the ids of `zone`'s obstacles `flags` say the player cleared. */
+/** Ewa Utopia's set pieces: every landmark, and each star stone this player has not taken. */
+export function utopiaSetPieces(flags: ReadonlySet<string>): NpcModelSpec[] {
+  return [
+    ...UTOPIA_LANDMARKS.map((l) => ({ id: `utopia:${l.id}`, model: l.model, x: l.x, z: l.z, yaw: l.yaw, heightM: l.heightM, glow: true })),
+    ...UTOPIA_STAR_STONES.filter((st) => !flags.has(utopiaStarFlag(st.n))).map((st) => ({ id: `utopia:star:${st.n}`, model: 'ulm_star_stone', x: st.x, z: st.z, yaw: 0, heightM: 0.9, glow: true })),
+  ];
+}
+
+function starsKey(flags: ReadonlySet<string>): string {
+  return UTOPIA_STAR_STONES.map((st) => (flags.has(utopiaStarFlag(st.n)) ? '1' : '0')).join('');
+}
+
 export function clearedObstacles(zone: ZoneDef, flags: ReadonlySet<string>): ReadonlySet<string> {
   const out = new Set<string>();
   for (const o of zone.obstacles ?? []) if (flags.has(obstacleFlag(zone.id, o.id))) out.add(o.id);
@@ -269,6 +281,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
   let handle: ZoneHandle | null = null;
   let loading: Promise<void> | null = null;
   let lastFlags: ReadonlySet<string> = new Set();
+  /** Ewa Utopia: which star stones the placed set pieces leave out (`starsKey`) */
+  let placedStars = '';
   let statics: StaticActor[] = [];
   let bannerTimer: ReturnType<typeof setTimeout> | null = null;
   let inBattle = false;
@@ -333,10 +347,13 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
    * Team Ewamon HQ's outside (content `DEV_TEAM_FRONT`) is the same kind of set piece in Mirevale, its bike rack and
    * bench blocking the same way.
    */
-  function placeFoosballClub(id: ZoneId | null): void {
+  function placeFoosballClub(id: ZoneId | null, flags: ReadonlySet<string> = lastFlags): void {
     const club = id === null ? null : foosballClubIn(id);
     const front = id === null ? null : devTeamFrontIn(id);
+    placedStars = id === 'ewa_utopia' ? starsKey(flags) : '';
     d.renderer.npcModels?.set([
+      // Ewa Utopia (content data/utopia.ts): the landmarks, and the star stones not yet taken; they glow
+      ...(id === 'ewa_utopia' ? utopiaSetPieces(flags) : []),
       ...(club === null ? [] : [
         { id: FOOSBALL_TABLE_ID, ...club.table },
         ...club.players.map((p) => ({ id: p.trainer.id, model: p.model, x: p.x, z: p.z, yaw: p.yaw, heightM: p.heightM })),
@@ -541,7 +558,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     floors = new FloorIndex(interiorsFor(id));
     gates = new GateSync(id, d.blockers?.() ?? null);
     gates.sync(flags, zh.interiors);
-    placeFoosballClub(id);
+    placeFoosballClub(id, flags);
     d.legendaries?.()?.sync(id, flags);
     d.ambient?.()?.sync(id, flags);
     // the Dreamrift: a floor's name is the title card's (it covered the load); no banner over the strip
@@ -733,6 +750,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       syncObstacles(z, flags, false);
       refreshInteriorTargets(z.id, d.targets.staticEntries(), flags);
       lastFlags = flags;
+      // Ewa Utopia: a taken star stone leaves the world
+      if (z.id === 'ewa_utopia' && starsKey(flags) !== placedStars && !placedDevTeam) placeFoosballClub(z.id, flags);
       // a hall leader who greets until a story flag (Kirei in the league foyer) moves to her chamber once it is held
       for (const [id, at] of leaderSpots(z.id, flags)) {
         for (const e of d.targets.staticEntries()) if (e.kind === 'gym' && e.id === id) { e.x = at.x; e.z = at.z; }
