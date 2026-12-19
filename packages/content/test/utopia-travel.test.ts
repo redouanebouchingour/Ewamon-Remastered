@@ -1,10 +1,11 @@
 /**
- * Ewa Utopia's traversal layer (SPEC §3.22, `data/utopiaTravel.ts`): the camps fast travel reaches. A layer of its own:
- * nothing here moves the zone's heightfield.
+ * Ewa Utopia's traversal layer (SPEC §3.22, `data/utopiaTravel.ts`): the camps fast travel reaches and the raid dens. A
+ * layer of its own: nothing here moves the zone's heightfield.
  */
 import { describe, expect, it } from 'vitest';
 import {
-  CAMP_FIND_M, FLAG_IDS, UTOPIA_CAMPS, getZoneSurface, isWalkable, reachFromSpawn, utopiaCamp, utopiaCampFlag,
+  ALL_RAID_DENS, CAMP_FIND_M, FLAG_IDS, RAID_HOTSPOTS, SPECIES, UTOPIA_CAMPS, UTOPIA_DENS, getZoneSurface, isWalkable, reachFromSpawn, regionAt,
+  utopiaCamp, utopiaCampFlag,
 } from '../src/index';
 import { UTOPIA_SCULPT } from '../src/data/utopiaSculpt';
 
@@ -31,5 +32,29 @@ describe('Ewa Utopia camps', () => {
       expect(utopiaCamp(c.id)).toBe(c);
     }
     expect(utopiaCamp('nowhere')).toBeNull();
+  });
+});
+
+describe('Ewa Utopia raid dens', () => {
+  it('eight dens of their own (the routes keep their eight), each a non-legendary final giant in a different region', () => {
+    expect(UTOPIA_DENS).toHaveLength(8);
+    expect(RAID_HOTSPOTS).toHaveLength(8);
+    expect(ALL_RAID_DENS).toEqual([...RAID_HOTSPOTS, ...UTOPIA_DENS]);
+    const regions = new Set<string>();
+    for (const d of UTOPIA_DENS) {
+      const sp = SPECIES.find((x) => x.id === d.boss.species)!;
+      expect(sp.legendary, d.id).toBe(false);
+      expect(sp.evolution, d.id).toBeNull();
+      expect(d.boss.level).toBeGreaterThanOrEqual(60);
+      expect(d.minBadges).toBe(4);
+      regions.add(regionAt('ewa_utopia', d.x, d.z)!.id);
+    }
+    expect(regions.size).toBe(8);
+  });
+
+  it('one den is lit at a time: the windows never overlap and open every three hours', () => {
+    const starts = UTOPIA_DENS.map((d) => d.window.utcHour).sort((a, b) => a - b);
+    for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBe(3);
+    for (const d of UTOPIA_DENS) expect(d.window.minutes).toBeLessThan(180);
   });
 });

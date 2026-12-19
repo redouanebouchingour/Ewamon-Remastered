@@ -50,7 +50,7 @@ import { ZONES } from './data/zones';
 import { ENCOUNTER_BANDS, ENCOUNTER_TABLES } from './data/encounters';
 import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_SCULPT } from './data/utopiaSculpt';
-import { CAMP_FIND_M, UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
+import { ALL_RAID_DENS, CAMP_FIND_M, UTOPIA_CAMPS, UTOPIA_DENS, utopiaCampFlag } from './data/utopiaTravel';
 import { regionMapOf } from './regions';
 import { RELICS } from './data/relics';
 import { SHRINES, shrineGuardianId } from './data/shrines';
@@ -258,6 +258,30 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (!fires.some((f) => f.x === c.x && f.z === c.z)) err(`ewa_utopia: camp ${c.id} (${c.x}, ${c.z}) is not one of the sculpt's campfires`);
       if (Math.hypot(c.land.x - c.x, c.land.z - c.z) > CAMP_FIND_M - 2) err(`ewa_utopia: camp ${c.id}'s landing is not beside its fire`);
       landing(`camp ${c.id} landing`, c.land.x, c.land.z);
+    }
+    // the raid dens: Utopia's own list (never RAID_HOTSPOTS), region giants, one window at a time, reachable, clear of
+    // the hunt's points and the camps
+    errors.push(...schemaErrors('UTOPIA_DENS', RaidHotspotSchema, UTOPIA_DENS, idOf));
+    if (new Set(ALL_RAID_DENS.map((r) => r.id)).size !== ALL_RAID_DENS.length) err('raid dens: duplicate ids');
+    const hunt: (readonly [string, number, number])[] = [
+      ...UTOPIA_LANDMARKS.map((l) => [l.id, l.x, l.z] as const), ...UTOPIA_STAR_STONES.map((st) => [`star_${st.n}`, st.x, st.z] as const),
+      ...UTOPIA_CAMPS.map((c) => [`camp ${c.id}`, c.x, c.z] as const),
+    ];
+    const minutes = new Uint8Array(1440);
+    for (const r of UTOPIA_DENS) {
+      if (r.zoneId !== 'ewa_utopia') err(`den ${r.id}: not in ewa_utopia`);
+      const sp = speciesById.get(r.boss.species);
+      if (sp === undefined) err(`den ${r.id}: boss '${r.boss.species}' unknown`);
+      else if (sp.legendary || sp.evolution !== null) err(`den ${r.id}: boss '${r.boss.species}' is not a non-legendary final`);
+      if (r.minBadges < 4) err(`den ${r.id}: minBadges under the zone's gate (4)`);
+      if (Math.abs(r.x) > 368 || Math.abs(r.z) > 368) err(`den ${r.id}: outside the playable field`);
+      if (ureach !== null && !reachableWithin(uh, ureach, r.x, r.z, RAID_RANGE_M)) err(`den ${r.id}: not reachable from the gate within ${RAID_RANGE_M} m`);
+      for (const [what, px, pz] of hunt) if (Math.hypot(px - r.x, pz - r.z) < 12) err(`den ${r.id}: within 12 m of ${what}`);
+      for (let m = 0; m < r.window.minutes; m++) {
+        const k = (r.window.utcHour * 60 + m) % 1440;
+        if (minutes[k] === 1) { err(`den ${r.id}: its window overlaps another den's`); break; }
+        minutes[k] = 1;
+      }
     }
   }
   const flagResolvable = (f: string): boolean => f.startsWith('badge:') || VISITED_FLAGS.has(f) || setFlags.has(f);

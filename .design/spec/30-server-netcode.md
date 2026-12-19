@@ -1178,6 +1178,7 @@ Progress lives in `quest_progress` under synthetic quest ids `daily:<dayKey>` / 
 - `SEASONAL_EVENTS` with `startsAt <= now < endsAt` → for zones in `featuredZones`: `alphaBonus` added; `featuredSpecies` get `+0.01 alpha` when rolled (legacy constant, kept; the `+0.025 variant` and `variantBonus` left on 2026-12-11).
 - `DAILY_SWARMS[weekday]` → `swarmSpecies` + `swarmWeightBoost` for that `zoneId` only. The 7 entries are keyed to real `ZoneId`s by `validate.ts`, so they fire.
 - `RAID_HOTSPOTS`: each has `window { utcHour, minutes }`; at `utcHour:00` the zone's shard-0 room (elected by `presence.setex('ewa:raid:<hotspotId>:<dayKey>', roomId, 3600)` — first `setex` after a `get` miss wins; a `get`-then-`setex` race between two shards is resolved by re-reading and yielding when the value differs) opens a `RaidSession` at `(x, z)`; `minBadges` gates `raidJoin`. `raidJoin` requires being within 8 m of `(x, z)`.
+- Ewa Utopia's dens (`UTOPIA_DENS`, spine §3.22) <!-- added 2026-12-20: Ewa Utopia's raid dens --> are scheduled the same way: `hotspotsFor(zoneId)` reads `ALL_RAID_DENS` (the routes' eight, then Utopia's eight), so the wild zone's shard-0 room elects and opens them like a route's. A den fights on the terrain of its region's biome (content `regionAt`), not the zone's.
 - `explorationDirector.js` hotspots/roaming rares are **not** carried (their zone ids were retired).
 
 ### 30.9.3 Battle pass

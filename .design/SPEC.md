@@ -2187,6 +2187,14 @@ story gate.
   for a trainer who walks within `CAMP_FIND_M` of its fire (the hunt's once-a-second pass, §30.3.11: story flag
   `utopia:camp:<id>`, a `progressionDelta` and a toast). Fast travel (§4.6) reaches a found camp's landing; it never
   reaches a `wild` zone otherwise. The world map lists the camps found under the zone with a Travel button each.
+- **Raid dens** <!-- added 2026-12-20: Ewa Utopia, M5 dens -->: content `UTOPIA_DENS` (`data/utopiaTravel.ts`), eight
+  giant-raid hotspots of their own (never `RAID_HOTSPOTS`, whose count of eight and plan points stay the routes'), one
+  per region (Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Thunderhead, Frosthorn), each a
+  non-legendary final at L60..65, `hpMultiplier` 20, `minBadges` 4; their 90-minute windows start every three hours
+  (01:00, 04:00, .. 22:00 UTC), so one den at a time is lit. `ALL_RAID_DENS` is both lists: the server's scheduling
+  (§30.9.2), the client's badge lookup and the Dex's raid habitats read it. Validate: each boss a non-legendary final,
+  reachable from the gate within the raid range, 12 m clear of the landmarks, star stones and camps, no two windows
+  overlapping.
 
 ---
 
@@ -7074,6 +7082,7 @@ Progress lives in `quest_progress` under synthetic quest ids `daily:<dayKey>` / 
 - `SEASONAL_EVENTS` with `startsAt <= now < endsAt` → for zones in `featuredZones`: `alphaBonus` added; `featuredSpecies` get `+0.01 alpha` when rolled (legacy constant, kept; the `+0.025 variant` and `variantBonus` left on 2026-12-11).
 - `DAILY_SWARMS[weekday]` → `swarmSpecies` + `swarmWeightBoost` for that `zoneId` only. The 7 entries are keyed to real `ZoneId`s by `validate.ts`, so they fire.
 - `RAID_HOTSPOTS`: each has `window { utcHour, minutes }`; at `utcHour:00` the zone's shard-0 room (elected by `presence.setex('ewa:raid:<hotspotId>:<dayKey>', roomId, 3600)` — first `setex` after a `get` miss wins; a `get`-then-`setex` race between two shards is resolved by re-reading and yielding when the value differs) opens a `RaidSession` at `(x, z)`; `minBadges` gates `raidJoin`. `raidJoin` requires being within 8 m of `(x, z)`.
+- Ewa Utopia's dens (`UTOPIA_DENS`, spine §3.22) <!-- added 2026-12-20: Ewa Utopia's raid dens --> are scheduled the same way: `hotspotsFor(zoneId)` reads `ALL_RAID_DENS` (the routes' eight, then Utopia's eight), so the wild zone's shard-0 room elects and opens them like a route's. A den fights on the terrain of its region's biome (content `regionAt`), not the zone's.
 - `explorationDirector.js` hotspots/roaming rares are **not** carried (their zone ids were retired).
 
 ### 30.9.3 Battle pass

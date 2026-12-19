@@ -1794,6 +1794,14 @@ story gate.
   for a trainer who walks within `CAMP_FIND_M` of its fire (the hunt's once-a-second pass, §30.3.11: story flag
   `utopia:camp:<id>`, a `progressionDelta` and a toast). Fast travel (§4.6) reaches a found camp's landing; it never
   reaches a `wild` zone otherwise. The world map lists the camps found under the zone with a Travel button each.
+- **Raid dens** <!-- added 2026-12-20: Ewa Utopia, M5 dens -->: content `UTOPIA_DENS` (`data/utopiaTravel.ts`), eight
+  giant-raid hotspots of their own (never `RAID_HOTSPOTS`, whose count of eight and plan points stay the routes'), one
+  per region (Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Thunderhead, Frosthorn), each a
+  non-legendary final at L60..65, `hpMultiplier` 20, `minBadges` 4; their 90-minute windows start every three hours
+  (01:00, 04:00, .. 22:00 UTC), so one den at a time is lit. `ALL_RAID_DENS` is both lists: the server's scheduling
+  (§30.9.2), the client's badge lookup and the Dex's raid habitats read it. Validate: each boss a non-legendary final,
+  reachable from the gate within the raid range, 12 m clear of the landmarks, star stones and camps, no two windows
+  overlapping.
 
 ---
 

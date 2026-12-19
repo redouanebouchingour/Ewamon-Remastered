@@ -11,7 +11,7 @@ import {
   LEGENDARY_STATICS,
   MYTHICAL_IDS,
   QUESTS,
-  RAID_HOTSPOTS,
+  ALL_RAID_DENS,
   ROAMERS,
   ROAM_ZONES,
   SPECIES,
@@ -178,7 +178,7 @@ export function originsOf(speciesId: string): readonly Origin[] {
     const c = q.rewards.creature;
     if (c?.species === speciesId) out.push({ kind: 'quest', title: q.title, level: c.level });
   }
-  for (const r of RAID_HOTSPOTS) if (r.boss.species === speciesId) out.push({ kind: 'raid', zoneId: r.zoneId, level: r.boss.level });
+  for (const r of ALL_RAID_DENS) if (r.boss.species === speciesId) out.push({ kind: 'raid', zoneId: r.zoneId, level: r.boss.level });
   for (const b of BATTLE_PASS) {
     if (b.creature?.species === speciesId || (b.mythicalChoice?.includes(speciesId) ?? false)) out.push({ kind: 'battlePass', level: b.level });
   }

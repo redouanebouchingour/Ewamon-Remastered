@@ -3,7 +3,7 @@
  * split by when and where they turn up (day, night, any hour, water), unknown ones as silhouettes, a "recorded x / y"
  * bar per zone, plus the legend that waits there and the raid boss. A pick opens the entry.
  */
-import { LEGENDARY_STATICS, RAID_HOTSPOTS } from '@ewa/content';
+import { ALL_RAID_DENS, LEGENDARY_STATICS } from '@ewa/content';
 import type { BadgeId, ZoneId } from '@ewa/content';
 import type { SpeciesDef } from '@ewa/core';
 import { species, zoneName } from '../../data/content';
@@ -47,7 +47,7 @@ function zoneOpen(zoneId: ZoneId, badges: readonly BadgeId[]): boolean {
 function ZoneCard({ zoneId, stateOf, open, onPick }: { readonly zoneId: ZoneId; readonly stateOf: (id: string) => DexState; readonly open: boolean; readonly onPick: (id: string) => void }) {
   const roster = zoneRoster(zoneId);
   const legends = LEGENDARY_STATICS.filter((st) => st.zoneId === zoneId).map((st) => species(st.species)).filter((x): x is SpeciesDef => x !== undefined);
-  const raids = RAID_HOTSPOTS.filter((r) => r.zoneId === zoneId).map((r) => species(r.boss.species)).filter((x): x is SpeciesDef => x !== undefined);
+  const raids = ALL_RAID_DENS.filter((r) => r.zoneId === zoneId).map((r) => species(r.boss.species)).filter((x): x is SpeciesDef => x !== undefined);
   const recorded = roster.filter((r) => stateOf(r.sp.id) === 'caught').length;
   const seen = roster.filter((r) => stateOf(r.sp.id) !== 'unknown').length;
   const done = recorded === roster.length;

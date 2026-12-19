@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, getHeightfield, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
+import { UTOPIA_DENS, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, getHeightfield, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
 import { WILD_TIERS } from '@ewa/protocol';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { enter, ofType, placePlayer, register, startServer, waitFor } from './helpers';
@@ -116,4 +116,34 @@ describe('Ewa Utopia (live)', () => {
     expect(ofType(j.msgs, 'progressionDelta').length).toBe(before);
     await j.room.leave(true);
   }, 120_000);
+
+  it('raid dens (SPEC §3.22): the scheduler lights a Utopia den at its window in the shard-0 room', async () => {
+    const a = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, b, new Date()));
+    const den = UTOPIA_DENS[0]!;
+    const h = getHeightfield('ewa_utopia');
+    const p = nearestWalkable(h, den.x + 4, den.z, 4)!;
+    await placePlayer(s, a.id, 'ewa_utopia', p[0], p[1]);
+    const j = await enter(s, a, 'ewa_utopia');
+    const room = matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
+    room.raid = null;
+    room.state.raid = null;
+    const now = s.time.clock();
+    const d = new Date(now);
+    let start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), den.window.utcHour, 0, 5);
+    if (start <= now) start += 86_400_000;
+    s.time.advance(start - now);
+    try {
+      await waitFor(() => room.raid !== null && j.room.state.raid?.id === room.raid.id, 5000);
+      expect(room.raid!.session.hotspot.id).toBe(den.id);
+      expect(j.room.state.raid!.bossSpecies).toBe(den.boss.species);
+      expect(j.room.state.raid!.x).toBe(den.x);
+    } finally {
+      s.time.advance(-(s.time.clock() - now));
+      room.raid = null;
+      room.state.raid = null;
+    }
+    await j.room.leave(true);
+  }, 60_000);
 });
+

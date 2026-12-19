@@ -2646,7 +2646,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   /** Opens a raid at `h` (the scheduler, after winning the election; tests call it directly). */
   openRaid(h: RaidHotspot, now: number): RaidRunner {
     // giant raids: the boss's bar is set by the fighters present when the fight starts (GIANT_SEAT_HP)
-    const session = new RaidSession(h, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[this.zone.biome], undefined, { seatScaledHp: true });
+    // Ewa Utopia: a den fights on the ground of the region it stands in
+    const biome = regionAt(this.zone.id, h.x, h.z)?.biome ?? this.zone.biome;
+    const session = new RaidSession(h, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[biome], undefined, { seatScaledHp: true });
     const runner = new RaidRunner(session, {
       repos: this.deps.repos,
       content: this.deps.content,

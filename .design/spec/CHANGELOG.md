@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-20 · `00-spine.md` §3.22 raid dens; `30-server-netcode.md` §30.9.2 Utopia's dens · Ewa Utopia's raid dens
+Why: the user chose raid dens and visible giants for the wild area (the reference game's dens); the route hotspots are one per route with a hard count of eight, so Utopia's dens are a list of their own on the same raid session and scheduler.
+Evidence: content `utopia-travel.test.ts` (eight dens in eight regions, finals, windows every three hours) and validate (reachable, clear, no overlap); server `liveops.test.ts` (`hotspotsFor('ewa_utopia')`), `utopia-room.test.ts` (live: the scheduler lights a den at its window).
+Affects: `packages/content/src/{data/utopiaTravel.ts,validate.ts,index.ts}`; `packages/server/src/{liveops/schedule.ts,rooms/ZoneRoom.ts}`; `packages/client/src/{battle/raid.ts,data/dexInfo.ts,screens/dex/HabitatAtlas.tsx}`.
+
 ## 2026-12-20 · `00-spine.md` §3.22 camps, §4.6 fast travel (`fastTravel.camp`, refusal `campUnfound`) · Ewa Utopia's camps are fast-travel stops
 Why: the user chose "bike and camps" among the wild area's ways to get about; fast travel only reached the zone's gate, 300 m or more from most regions. The four camps of the sculpt become stops a trainer unlocks by walking up to them, like the landmarks.
 Evidence: content `utopia-travel.test.ts` (four camps on the sculpt's fires, landings reachable, flags registered) and validate; server `fast-travel.test.ts` (live: a camp found on walking up, `campUnfound`, the bare zone refused, a same-zone hop to a found camp, a handover from Mirevale onto the gate camp's landing); client `world-map.test.tsx` (`campsFound`).

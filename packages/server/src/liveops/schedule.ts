@@ -6,9 +6,9 @@
  * - `SEASONAL_EVENTS` active at `now` for zones in `featuredZones` → alpha bonus; `featuredSpecies` get +0.01 alpha
  *   when rolled (legacy constant, kept), `LiveOpsMods.featuredSpecies` (Q12)
  * - `DAILY_SWARMS[weekday]` → swarmSpecies + swarmWeightBoost for that zone only
- * - `RAID_HOTSPOTS` whose UTC window is open at `now`
+ * - `RAID_HOTSPOTS` (and Ewa Utopia's dens, `ALL_RAID_DENS`) whose UTC window is open at `now`
  */
-import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS } from '@ewa/content';
+import { ALL_RAID_DENS, DAILY_SWARMS, SEASONAL_EVENTS } from '@ewa/content';
 import type { RaidHotspot, SeasonalEvent, Weekday, ZoneId } from '@ewa/content';
 import { DEFAULT_LIVE_OPS } from '../rooms/spawnDirector';
 import type { LiveOpsMods } from '../rooms/spawnDirector';
@@ -91,7 +91,7 @@ export function hotspotDayKey(h: RaidHotspot, ms: number): string {
 }
 
 export function hotspotsFor(zoneId: ZoneId): readonly RaidHotspot[] {
-  return RAID_HOTSPOTS.filter((h) => h.zoneId === zoneId);
+  return ALL_RAID_DENS.filter((h) => h.zoneId === zoneId);
 }
 
 /** `GET /me.liveOps` (spine LiveOpsSummary is open — loose schema): the §30.9 summary for the client. */
@@ -106,6 +106,6 @@ export function liveOpsSummary(ms: number, loginStreak: number) {
     weeklyGoals: WEEKLY_GOALS.map((m) => ({ id: m.id, title: m.title, metric: m.metric, target: m.target, reward: m.reward })),
     swarm: swarm === null ? null : { zoneId: swarm.zoneId, species: [...swarm.species], weightBoost: swarm.weightBoost },
     events: activeEvents(ms).map((e) => ({ id: e.id, name: e.name, endsAt: e.endsAt, featuredZones: [...e.featuredZones], featuredSpecies: [...e.featuredSpecies] })),
-    raids: RAID_HOTSPOTS.map((h) => ({ id: h.id, zoneId: h.zoneId, x: h.x, z: h.z, boss: h.boss.species, level: h.boss.level, minBadges: h.minBadges, utcHour: h.window.utcHour, minutes: h.window.minutes, open: hotspotOpen(h, ms) })),
+    raids: ALL_RAID_DENS.map((h) => ({ id: h.id, zoneId: h.zoneId, x: h.x, z: h.z, boss: h.boss.species, level: h.boss.level, minBadges: h.minBadges, utcHour: h.window.utcHour, minutes: h.window.minutes, open: hotspotOpen(h, ms) })),
   };
 }

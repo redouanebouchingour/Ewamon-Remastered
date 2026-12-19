@@ -7,7 +7,7 @@
  * The server constants live in `packages/server/src/rooms/raidSession.ts`; the client may not import the server, so
  * the two it needs are mirrored here.
  */
-import { RAID_HOTSPOTS } from '@ewa/content';
+import { ALL_RAID_DENS } from '@ewa/content';
 import type { ZoneState } from '@ewa/protocol';
 import type { Primitive } from '../net/useRoomState';
 
@@ -158,11 +158,11 @@ export function countdownLine(phase: number, ms: number): string {
   }
 }
 
-/** The badge requirement of the hotspot a raid opened at (content `RAID_HOTSPOTS`; matched by boss and position). */
+/** The badge requirement of the hotspot a raid opened at (content `ALL_RAID_DENS`: the routes' and Ewa Utopia's; matched by boss and position). */
 export function raidMinBadges(bossSpecies: string, x: number, z: number): number {
   let best: number | null = null;
   let bd = Number.POSITIVE_INFINITY;
-  for (const h of RAID_HOTSPOTS) {
+  for (const h of ALL_RAID_DENS) {
     if (h.boss.species !== bossSpecies) continue;
     const d = Math.hypot(h.x - x, h.z - z);
     if (d < bd) {

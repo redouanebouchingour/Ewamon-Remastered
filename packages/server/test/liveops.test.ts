@@ -5,14 +5,14 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS } from '@ewa/content';
+import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS, UTOPIA_DENS } from '@ewa/content';
 import type { RaidHotspot } from '@ewa/content';
 import { TRAINER_EXP } from '@ewa/core';
 import { advanceQuests } from '../src/game/quests';
 import { liveStreak, streakFromFlags } from '../src/liveops/login';
 import { DAILY_MISSIONS, LOGIN_STREAK, WEEKLY_GOALS, dailyMissionsFor, streakReward } from '../src/liveops/missions';
 import { rolloverTick } from '../src/liveops/rollover';
-import { DAY_MS, dayKey, hotspotClosesAt, hotspotOpen, liveOpsModsFor, weekKey } from '../src/liveops/schedule';
+import { DAY_MS, dayKey, hotspotClosesAt, hotspotOpen, hotspotsFor, liveOpsModsFor, weekKey } from '../src/liveops/schedule';
 import { silentLogger } from '../src/log';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { START_MONEY, api, content, enter, placePlayer, register, startServer, waitFor } from './helpers';
@@ -61,6 +61,11 @@ describe('schedule (§30.9.2)', () => {
     expect(mods.featuredSpecies).toEqual(bloom.featuredSpecies);
     expect(liveOpsModsFor('ash_route', during).alphaBonus).toBe(0); // not a featured zone
     expect(liveOpsModsFor('mire_route', Date.parse(bloom.endsAt)).alphaBonus).toBe(0); // endsAt is exclusive
+  });
+
+  it('Ewa Utopia: the wild zone schedules its own dens; the routes keep theirs', () => {
+    expect(hotspotsFor('ewa_utopia').map((h) => h.id)).toEqual(UTOPIA_DENS.map((h) => h.id));
+    expect(hotspotsFor('mire_route').map((h) => h.id)).toEqual(['raid_mire_thornback']);
   });
 
   it('hotspot windows open at utcHour:00 for `minutes`, wrap midnight, and report their close time', () => {
