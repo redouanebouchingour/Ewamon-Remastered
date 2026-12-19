@@ -6,6 +6,7 @@
  */
 import type { ZoneId } from '../types';
 import type { SVec2, SculptLift, ZoneSculpt } from '../sculpt';
+import { UTOPIA_SCULPT } from './utopiaSculpt';
 
 /**
  * A rock face along a linked edge, over the lateral coordinates `from`..`to` (`half`: the playable half-extent). A
@@ -30,6 +31,7 @@ function shoulder(dir: 'n' | 'e' | 's' | 'w', half: number, from: number, to: nu
 }
 
 export const SCULPTS: Readonly<Partial<Record<ZoneId, ZoneSculpt>>> = {
+  ewa_utopia: UTOPIA_SCULPT,
   // The fen: the road leaves Mirevale between hedgerows, crosses the mire on the boardwalk causeway, then bridges the
   // Pell stream and climbs out east. A hedge-topped bluff walls the north (a ramp up to the thicket), wet meadow south.
   mire_route: {
@@ -193,6 +195,9 @@ export const SCULPTS: Readonly<Partial<Record<ZoneId, ZoneSculpt>>> = {
     ponds: 0,
     lifts: [
       { line: { points: [[-125, 0], [-92, 0], [-70, 4], [-46, -6], [-22, -10], [0, -6], [22, 2], [44, 0], [66, -6], [88, -4], [125, 0]], width: 22 }, h: -6.5, edge: 3, ragged: 2.5 },
+      // Ewa Utopia's gate is a 28 m canyon mouth: the rest of the north edge is rock (its entry line is closed there)
+      shoulder('n', 104, -130, -14),
+      shoulder('n', 104, 14, 130),
     ],
     roads: [
       { id: 'road_main', kind: 'road', width: 3.5, points: [[-120, 0], [-92, 0], [-70, 4], [-46, -6], [-22, -10], [0, -6], [22, 2], [44, 0], [66, -6], [88, -4], [120, 0]] },
@@ -200,6 +205,8 @@ export const SCULPTS: Readonly<Partial<Record<ZoneId, ZoneSculpt>>> = {
       { id: 'ramp_sw', kind: 'path', width: 2.2, points: [[-14, -6], [-18, 8], [-22, 24], [-22, 40]] },
       { id: 'ramp_ne', kind: 'path', width: 2.2, points: [[32, 2], [30, -12], [24, -24], [30, -40], [48, -40]] },
       { id: 'ramp_se', kind: 'path', width: 2.2, points: [[56, -3], [56, 10], [52, 22], [60, 40], [76, 54]] },
+      // the canyon road north to Ewa Utopia's gate (2026-12-19): out of the cutting west of the arch, then straight up
+      { id: 'road_n', kind: 'road', width: 3.5, points: [[-16, -9], [-14, -28], [-6, -52], [-2, -80], [0, -104], [0, -120]] },
     ],
     setPiece: { x: 0, z: -6, yaw: 0.05 },
     grass: [

@@ -7,7 +7,7 @@
  * elsewhere is refused; `NPC_TOOLS=off` turns it off.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BADGE_ORDER, SPECIES, ZONES, encounterTableFor, zone } from '@ewa/content';
+import { BADGE_ORDER, SPECIES, ZONES, encounterTableFor, wildTableFor, zone } from '@ewa/content';
 import type { BadgeId, ZoneId } from '@ewa/content';
 import {
   NPC_DEED_DELTA,
@@ -59,7 +59,7 @@ describe('planNpcQuest', () => {
           if (plan!.reward.item !== null) expect(NPC_QUEST_REWARD_ITEMS).toContain(plan!.reward.item.id);
           if (o.kind === 'catch') expect(questSlots(o.zoneId).map((x) => x.species)).toContain(o.species);
           if (o.kind === 'show') expect(questSlots(o.zoneId).some((x) => SPECIES.find((sp) => sp.id === x.species)!.types[0] === o.type && x.levelMax === o.level)).toBe(true);
-          if (o.kind === 'defeat') expect(encounterTableFor(o.zoneId)).not.toBeNull();
+          if (o.kind === 'defeat') expect(encounterTableFor(o.zoneId) ?? wildTableFor(o.zoneId)).not.toBeNull();
           if (o.kind === 'deliver') {
             expect(NPC_QUEST_DELIVER_ITEMS).toContain(o.item);
             expect(zone(o.zoneId).shop).toContain(o.item);

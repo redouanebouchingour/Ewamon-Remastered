@@ -399,6 +399,36 @@ The director's rng is `worldRng.fork()`; the sequence of spawns for a given `(SE
 
 ---
 
+### 30.3.9 Ewa Utopia's roaming creatures <!-- added 2026-12-19: Ewa Utopia, M2 -->
+
+A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the grass: its `WildDirector`
+(`rooms/wildDirector.ts`, pure, its own seed `…:roamers`) keeps creatures round the trainers, from Utopia's one table
+`enc_ewa_utopia` (content `data/utopia.ts`, kept out of `ENCOUNTER_TABLES`), slot by region.
+
+- **Spawning**: every 350 ms, round the trainer with the fewest creatures within 80 m (if fewer than 22, the zone below
+  260): a point 16..60 m out, never within 14 m of anyone, on ground (water for a `water` slot, never lava), the slot
+  drawn from the region there by weight, by time of day, by the region's weather (`weather` slots), and a landmark's
+  secret slots only within its radius (they win half the draws there). A shy or docile lead brings a herd of 2..4 with
+  chance 0.35. Alpha 2 %; an alpha in a `high` or `top` region is a region giant half the time (tier `overlevel`).
+- **Leaving**: 9 minutes after birth, or 15 s beyond 150 m of every trainer, unless engaged; a stalled engagement frees
+  after 90 s.
+- **Brains** at 5 Hz within 130 m of a trainer: wander round home (4..22 m), graze, sleep through their off half of the
+  day (`nocturnal`: Ghost, Dark or a night slot), herd behind the leader, hunt prey of their food chain within 18 m (a
+  caught prey is taken with chance 0.3). A trainer is noticed within the temperament's sight (shy 17, aggressive 15,
+  curious 13, territorial 12, docile 6 m) inside a ±1.2 rad cone, or within 4 m all round; sneaking halves both, a
+  sleeper wakes within 3 m. Then: `aggressive` (and `territorial` within 14 m of home) alert 0.9 s and charge at its run
+  speed (`roamSpeeds`, under a trainer's 7 m/s), giving up past 30 m, after 12 s or 22 m from home; contact within 1.8 m
+  engages it for that trainer and the room starts the battle. `shy` flee 5 s, `curious` come within 4.5 m and look for
+  10 s, `docile` step aside within 3 m. Busy trainers (battle, trade, crossing, spotted) are neither charged nor
+  spawned round. After a charge or a flight it ignores that trainer for 9 s (18 s after a battle they fled).
+- **Sync**: `SpawnState` gains `heading`, `mode` (`WILD_MODES`), `tier` (`WILD_TIERS`), `levelRoll` and `herd` (appended;
+  zero on other spawns). A move patches x / z / heading / mode and re-places the spawn in the AOI grid.
+- **Levels**: a roamer's `level` field is its level at eight badges; each trainer meets it at
+  `utopiaLevel(tier, levelRoll, badges, champion)` (bands under the catch cap `utopiaCatchCap`: 35 at four badges, +5 a
+  badge to 55, the Champion 100; overlevel 62..70 fixed). `engageSpawn` (3.2 m) and a charge both start
+  `battles.startWild` with that level; the battle's weather is the region's.
+- **Weather** per region (`regionWeatherAt`): one draw per 6-minute bucket per region from its weights.
+
 ## §30.4 BATTLE SUB-STATE
 
 ### 30.4.1 Session

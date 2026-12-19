@@ -19,6 +19,7 @@ import { createRng, fnv1a32 } from '@ewa/core';
 import type { Rng, RngState } from '@ewa/core';
 import type { Heightfield } from './heightfield';
 import type { Biome, ZoneDef, ZoneId, ZoneKind } from './types';
+import { regionBoxes, regionIn, regionMapOf, type RegionMap } from './regions';
 import { ZONE_MARGIN, ZONE_SIZE } from './types';
 import { LEAGUE } from './data/league';
 import { SCULPTS } from './data/sculpts';
@@ -159,6 +160,8 @@ export const SET_PIECE_BY_ZONE: Readonly<Record<ZoneId, SetPieceId>> = {
   forgewall: 'forge_great_gate', siege_route: 'siege_trebuchet', skyrend: 'sky_shrine', ascent_route: 'ascent_stair',
   solenne: 'solenne_cathedral', eclipse_shrine: 'eclipse_engine', umbral_observatory: 'umbral_dome', celestial_spire: 'celestial_spire',
   the_rift: 'rift_maw',
+  // Ewa Utopia: the Sunlion Wreck on Mirrorlake's shore (the sculpt places it; `.design/ewa-utopia.md`)
+  ewa_utopia: 'tide_wreck',
 };
 
 /**
@@ -184,7 +187,7 @@ export interface ZoneLayoutOptions {
 
 export const DIRS: readonly Dir[] = ['n', 'e', 's', 'w'];
 /** Playable interior side (the field minus the 16 m margin on each side). */
-export const INTERIOR_SIZE: Readonly<Record<ZoneKind, number>> = { town: 128, route: 208, story: 168 };
+export const INTERIOR_SIZE: Readonly<Record<ZoneKind, number>> = { town: 128, route: 208, story: 168, wild: 736 };
 
 export const TOWN_LAYOUT = Object.freeze({
   plazaR: 14, ringMin: 22, ringMax: 30, gap: 4, roadWidth: 3.5, laneWidth: 3.0, pathWidth: 1.6,
@@ -687,7 +690,8 @@ function planLayout(zone: ZoneDef, seed: number, setPieceId: SetPieceId, water: 
   const ih = half - ZONE_MARGIN;
   const interior: Bounds = { minX: -ih, maxX: ih, minZ: -ih, maxZ: ih };
   const points = authoredPoints(zone);
-  const tallGrass = zone.encounterTable !== null;
+  // a wild zone's tall grass is scenery (its creatures roam): the sculpt's patches are drawn all the same
+  const tallGrass = zone.encounterTable !== null || zone.kind === 'wild';
   const has = (d: Dir): boolean => zone.links[d] !== undefined;
   const roads: PlanRoad[] = [];
   const grassPatches: PlanEllipse[] = [];
@@ -814,6 +818,14 @@ function planLayout(zone: ZoneDef, seed: number, setPieceId: SetPieceId, water: 
         clearings.push({ x, z, r });
         break;
       }
+    }
+  } else if (layout === 'wild') {
+    // Ewa Utopia: no plaza and no generated roads; every road, path and grass patch is the sculpt's
+    for (const dir of DIRS) {
+      if (!has(dir)) continue;
+      const own = sculptRoad(`road_${dir}`);
+      if (own === null) throw new RangeError(`${zone.id}: a wild zone needs a sculpted road_${dir} for its ${dir} link`);
+      roads.push(own);
     }
   } else {
     plaza = { x: 0, z: 0, r: STORY_LAYOUT.platformR };
@@ -1414,6 +1426,11 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
     if (wetNear(h, x, z, r + 0.6)) return false;
     return true;
   };
+  const regionMap = zone.kind === 'wild' ? regionMapOf(zone.id) : null;
+  if (regionMap !== null) {
+    wildSolids(regionMap, L, roads, scatterClear, scatterSalt & 0x7fffffff, h, out);
+    return out;
+  }
   const dens = BIOME_SOLID_SCATTER[zone.biome] ?? BIOME_SOLID_SCATTER.grove;
   const half = L.half;
   const ih = half - ZONE_MARGIN;
@@ -1472,6 +1489,64 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
     if (big && s > 0.8) out.push({ source: 'rock', ref: `rock@${p.x.toFixed(2)},${p.z.toFixed(2)}`, shape: { kind: 'circle', x: p.x, z: p.z, r: 0.75 * s + R * 0.6 } });
   }
   return out;
+}
+
+/**
+ * A `wild` zone's scatter solids (Ewa Utopia): per region, the region's own tree, willow and rock densities over the
+ * region's box (`regionBoxes`), each point kept only where the region map says it is that region. Render's
+ * `scatterSteps` runs the same grids with the same masks and salts (its `wild` branch), so the drawn trees and rocks
+ * are exactly these solids. Trees clump like a route's (no corridor); the margin forest is render's alone.
+ */
+function wildSolids(m: RegionMap, L: LayoutCore, roads: readonly PlanRoad[], scatterClear: (x: number, z: number, r: number, allowPatches: boolean) => boolean, salt: number, h: Heightfield, out: PlanSolid[]): void {
+  const R = MOVER_RADIUS;
+  const half = L.half;
+  const ih = half - ZONE_MARGIN;
+  const reachTrees = 26;
+  const inPlay = (x: number, z: number): boolean => Math.abs(x) < ih && Math.abs(z) < ih;
+  const clumpy = (x: number, z: number, s: number): number => fbm2(x * 0.045, z * 0.045, 3, salt + s);
+  const boxes = regionBoxes(m, half, reachTrees);
+  m.regions.forEach((region, ri) => {
+    const dens = BIOME_SOLID_SCATTER[region.biome] ?? BIOME_SOLID_SCATTER.grove;
+    const box = boxes[ri]!;
+    const mine = (x: number, z: number): boolean => regionIn(m, x, z).id === region.id;
+    const marginDensity = Math.max(dens.treeMargin, dens.treeInterior);
+    for (const p of jitteredPoints(box.x0, box.x1, box.z0, box.z1, marginDensity, salt + 101, (x, z) => {
+      if (!inPlay(x, z) || !mine(x, z)) return 0;
+      if (!scatterClear(x, z, 1.4, false)) return 0;
+      if (roadDistance(roads, x, z) < 3.2) return 0;
+      if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) return 0;
+      for (const c of L.clearings) if (Math.hypot(c.x - x, c.z - z) < c.r) return 0;
+      return (clumpy(x, z, 11) > 0.05 ? 1 : 0.18) * (dens.treeInterior / marginDensity);
+    })) {
+      const s = 0.85 + hash2(Math.round(p.x * 8), Math.round(p.z * 8), salt + 3) * 0.35;
+      out.push({ source: 'tree', ref: `tree@${p.x.toFixed(2)},${p.z.toFixed(2)}`, shape: { kind: 'circle', x: p.x, z: p.z, r: 0.42 * s + R } });
+    }
+    if (dens.willows) {
+      for (const body of L.water) {
+        if (!mine(body.cx, body.cz)) continue;
+        const n = Math.max(2, Math.round(body.r * 0.6));
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2 + hash2(k, body.id, salt + 41) * 0.8;
+          if (body.boardwalk && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.6) continue;
+          const rr = body.r * 1.25 + 2.2 + hash2(k, body.id, salt + 42) * 2.5;
+          const x = body.cx + Math.cos(a) * rr; const z = body.cz + Math.sin(a) * rr;
+          if (!scatterClear(x, z, 1.2, true) || roadDistance(roads, x, z) < 2.5) continue;
+          if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) continue;
+          if (inPlay(x, z)) out.push({ source: 'willow', ref: `willow@${body.id}.${k}`, shape: { kind: 'circle', x, z, r: 0.5 + R } });
+        }
+      }
+    }
+    // render's rock grid spans the field ± 20 m, clipped to the box: the same grid here
+    const rb = { x0: Math.max(box.x0, -half - 20), x1: Math.min(box.x1, half + 20), z0: Math.max(box.z0, -half - 20), z1: Math.min(box.z1, half + 20) };
+    for (const p of jitteredPoints(rb.x0, rb.x1, rb.z0, rb.z1, dens.rock * 1.6, salt + 201, (x, z) => {
+      if (!inPlay(x, z) || !mine(x, z)) return 0;
+      return scatterClear(x, z, 1.2, false) && roadDistance(roads, x, z) > 1.5 && slopeAt(h, x, z) <= SCATTER_MAX_SLOPE ? 0.6 : 0;
+    })) {
+      const big = p.h < 0.45;
+      const s = big ? 0.7 + p.h * 1.5 : 0.6 + p.h * 0.8;
+      if (big && s > 0.8) out.push({ source: 'rock', ref: `rock@${p.x.toFixed(2)},${p.z.toFixed(2)}`, shape: { kind: 'circle', x: p.x, z: p.z, r: 0.75 * s + R * 0.6 } });
+    }
+  });
 }
 
 // ─── the plan ────────────────────────────────────────────────────────────────

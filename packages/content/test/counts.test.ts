@@ -41,8 +41,8 @@ describe('counts', () => {
     expect(TYPE_NAMES.length).toBe(19);
     expect(Object.keys(TYPE_CHART).sort()).toEqual([...TYPE_NAMES].sort());
   });
-  it('21 zones in ZONE_ORDER', () => {
-    expect(ZONES.length).toBe(21);
+  it('22 zones in ZONE_ORDER (21 + Ewa Utopia)', () => {
+    expect(ZONES.length).toBe(22);
     expect(ZONES.map((z) => z.id)).toEqual([...ZONE_ORDER]);
   });
   it('15 encounter tables, 10 statics, 12 league, 16 story quests + 34 achievements (Phase D5 + the Original Party + the Dreamrift pair + the mythic bands), ≥ 24 beats (34), live-ops 4/7/8, 100 battle-pass levels', () => {
@@ -59,8 +59,8 @@ describe('counts', () => {
     expect(BATTLE_PASS.length).toBe(100);
     expect(BODIES.length).toBeGreaterThanOrEqual(10);
   });
-  it('21 heightfields build, one per zone, with the §3.11 resolutions', () => {
-    const res = { town: 321, route: 481, story: 401 } as const;
+  it('22 heightfields build, one per zone, with the §3.11 resolutions', () => {
+    const res = { town: 321, route: 481, story: 401, wild: 769 } as const;
     let n = 0;
     for (const z of ZONES) {
       const h = getHeightfield(z.id);
@@ -69,6 +69,6 @@ describe('counts', () => {
       expect(h.heights.length).toBe(h.res * h.res);
       n++;
     }
-    expect(n).toBe(21);
+    expect(n).toBe(22);
   });
 });

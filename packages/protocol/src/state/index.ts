@@ -1,5 +1,5 @@
 export { PlayerState, decodeLeadFlags, encodeLeadFlags } from './PlayerState';
-export { SpawnState } from './SpawnState';
+export { SpawnState, WILD_MODES, WILD_TIERS } from './SpawnState';
 export { BattleSummary, WatchBattlerState } from './BattleSummary';
 export { RaidSeat, RaidState } from './RaidState';
 export { ZoneState } from './ZoneState';

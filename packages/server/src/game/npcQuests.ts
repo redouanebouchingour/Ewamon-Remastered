@@ -14,7 +14,7 @@
  * - Progress comes from real events (`advanceNpcQuests`, called by `advanceQuests`): a catch, a wild win in the zone,
  *   a crossing into the zone. A creature to show and items to bring are checked when the quest is handed in.
  */
-import { CONSUMABLES, ORBS, SPECIES, encounterTableFor, zone as zoneById } from '@ewa/content';
+import { CONSUMABLES, ORBS, SPECIES, encounterTableFor, wildTableFor, zone as zoneById } from '@ewa/content';
 import type { BadgeId, EncounterSlot, ZoneDef, ZoneId } from '@ewa/content';
 import { createRng } from '@ewa/core';
 import type { NpcQuest, Repos, Tx } from '@ewa/persist';
@@ -60,7 +60,8 @@ export function reachableZones(zoneId: ZoneId, badges: readonly BadgeId[]): Zone
 
 /** Slots a favour may ask about: land, common or uncommon, out day and night (else any land slot below rare). */
 export function questSlots(zoneId: ZoneId): readonly EncounterSlot[] {
-  const land = encounterTableFor(zoneId)?.slots.filter((s) => (s.medium ?? 'land') === 'land') ?? [];
+  // Ewa Utopia: its roaming table (only its common, any-time land slots make a favour)
+  const land = (encounterTableFor(zoneId) ?? wildTableFor(zoneId))?.slots.filter((s) => (s.medium ?? 'land') === 'land') ?? [];
   const easy = land.filter((s) => (s.tier === 'common' || s.tier === 'uncommon') && s.timeOfDay === 'any');
   return easy.length > 0 ? easy : land.filter((s) => s.tier === 'common' || s.tier === 'uncommon');
 }

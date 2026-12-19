@@ -61,3 +61,23 @@ export function weatherAt(worldSeed: string, zone: Pick<ZoneDef, 'id' | 'biome'>
 
 /** The formats that fight under the zone's weather (outside interiors). */
 export const WEATHER_FORMATS: ReadonlySet<string> = new Set(['wild', 'trainer', 'league']);
+
+/**
+ * Ewa Utopia (SPEC §3.22): a `wild` zone's weather is its regions': each region draws from its own weights, one draw
+ * per bucket from a rng of (world, zone, region, bucket). The zone-wide `weather` field carries the region the most
+ * trainers stand in (the room decides); battles fight in the weather of the region they start in.
+ */
+export function regionWeatherAt(worldSeed: string, zoneId: string, region: { readonly id: string; readonly weather: WeatherWeights }, nowMs: number): WeatherKind {
+  const weights = region.weather;
+  let total = 0;
+  for (const k of ORDER) total += weights[k] ?? 0;
+  if (total <= 0) return 'none';
+  let at = createRng(`${worldSeed}:weather:${zoneId}:${region.id}:${weatherBucket(nowMs)}`).next() * total;
+  for (const k of ORDER) {
+    const w = weights[k] ?? 0;
+    if (w <= 0) continue;
+    at -= w;
+    if (at < 0) return k;
+  }
+  return 'none';
+}

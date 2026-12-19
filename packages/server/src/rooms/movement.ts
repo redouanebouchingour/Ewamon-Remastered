@@ -3,7 +3,7 @@
  * speed cap derived from protocol's MOVEMENT table, the dt budget, the content heightfield and the playable
  * bounds. No Colyseus, DB or clock import (NON-NEGOTIABLE 12).
  */
-import { BIKE_ITEM, GLIDE, allZones, glideProgress, isWalkable, isWater, obstacleAt, planGlide, playableBounds, solidContains } from '@ewa/content';
+import { BIKE_ITEM, GLIDE, allZones, glideProgress, isWalkable, isWater, obstacleAt, planGlide, playableBounds, regionAt, solidContains } from '@ewa/content';
 import type { Biome, GlidePlan, Heightfield, RectSolid, ZoneId } from '@ewa/content';
 import { MOVEMENT, MOVEMENT_VALIDATION, wrapAngle } from '@ewa/protocol';
 import type { InputMsg } from '@ewa/protocol';
@@ -91,7 +91,10 @@ const LAVA_ZONES: ReadonlySet<ZoneId> = new Set(allZones().filter((z) => LAVA_BI
 
 /** A water sample of a lava zone. Open lava is `walkable = 0` in content; HM Surf never makes it standable. */
 export function isLava(h: Heightfield, x: number, z: number): boolean {
-  return LAVA_ZONES.has(h.zoneId) && isWater(h, x, z);
+  if (LAVA_ZONES.has(h.zoneId)) return isWater(h, x, z);
+  // Ewa Utopia: a wild zone's water is lava where its region says so (the caldera, the Ashen Flats)
+  const r = regionAt(h.zoneId as ZoneId, x, z);
+  return r !== null && r.water === 'lava' && isWater(h, x, z);
 }
 
 /**

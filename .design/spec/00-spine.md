@@ -1017,7 +1017,7 @@ export type ZoneId =
   | 'stormrook' | 'galvan_route' | 'marrowdig' | 'deepcut_route' | 'vesperveil' | 'hollow_route'
   | 'forgewall' | 'siege_route' | 'skyrend' | 'ascent_route' | 'solenne' | 'eclipse_shrine'
   | 'umbral_observatory' | 'celestial_spire' | 'the_rift';
-export const ZONE_ORDER: readonly ZoneId[]; // the 21 above, in that order
+export const ZONE_ORDER: readonly ZoneId[]; // the 21 above, in that order, then `ewa_utopia` (§3.22)
 
 export type Biome = 'grove' | 'cinder' | 'salt' | 'storm' | 'marrow' | 'vesper' | 'forge' | 'sky' | 'capital' | 'shrine' | 'rift';
 export type BadgeId = 'bloom' | 'ember' | 'current' | 'circuit' | 'fault' | 'wraith' | 'anvil' | 'ascend';
@@ -1765,6 +1765,30 @@ at 4 badges; never a story gate.
   minutes), `abandoned` (everyone left). depth = chambers beaten (0..4). Catches are kept whatever the end. Rewards are
   the Dreamrift's table by depth, once per player per UTC day per depth.
 
+### 3.22 Ewa Utopia: the wild area <!-- added 2026-12-19: Ewa Utopia, M0 + M1 -->
+
+Prof. Wynn's research reserve, a Sword-and-Shield style wild area (brief `.design/ewa-utopia.md`). Optional: never a
+story gate.
+
+- **The zone.** `ewa_utopia` is the 22nd entry of `ZONE_ORDER`, of the new kind `wild`: `ZONE_SIZE.wild = 768`
+  (`INTERIOR_SIZE` 736, the usual 16 m margin), linked south to `deepcut_route` (`deepcut_route.links.n`), gate
+  `circuit`. deepcut_route's sculpt carries the spur `road_n` and closes its north edge with two shoulders but for a
+  28 m canyon mouth at x = 0; Utopia's south edge is rock but for the same mouth.
+- **Heightfield step per kind.** `heightStepFor(kind)`: 0.5 m, but 1 m in a `wild` zone (769 samples a side, 2.6x a
+  route's count). `Heightfield.step` is a number; every reader already goes through `step`.
+- **Regions** (`regions.ts`): a `wild` zone's map of regions, each with `biome`, `palette`, `tier`, `weather`, `water`
+  (`pond | lava | sea | bog`) and sites. A point belongs to the region of the nearest site after a seeded two-octave
+  domain warp; every caller reads one 1 m raster of that answer (`regionIndexIn`), so content, server, client and
+  render agree to the sample. Zones without a map answer null and behave as before. Utopia has eleven: Verdant
+  Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Emberfall Caldera, Thunderhead Plateau,
+  Frosthorn Glacier, the Skywell Isles and the Starlit Grove.
+- **Layout.** A `wild` zone has no plaza and no generated road: each link needs a sculpted `road_<dir>`, and every
+  road, path and grass patch is the sculpt's (`data/utopiaSculpt.ts`). Its scatter solids are planned per region
+  (`wildSolids`): the region's own tree, willow and rock densities over the region's box (`regionBoxes`), masked to the
+  region; render's scatter runs the same grids with the same boxes, masks and salts.
+- **Lava** is decided per region in a `wild` zone (server `isLava`: the region's `water`), per zone elsewhere.
+- **Camps**: a `wild` zone has no camp base (`campOf` null); its camps are rest stops.
+
 ---
 
 ## §4 @ewa/protocol WIRE
@@ -1807,6 +1831,12 @@ export class SpawnState extends Schema {
   @type('string') engagedBy = '';    // player uuid while a battle holds it; '' = free
   @type('uint32') despawnAtTick = 0;
   @type('boolean') isShiny = false;   // Phase D4; appended last so the earlier field indexes are unchanged
+  // Ewa Utopia roamers (2026-12-19, 30-server-netcode.md §30.3.9), appended; zero on every other spawn
+  @type('float32') heading = 0;       // atan2(dz, dx)
+  @type('uint8') mode = 0;            // WILD_MODES index
+  @type('uint8') tier = 0;            // WILD_TIERS index; 0 = not a roamer (level is its level)
+  @type('float32') levelRoll = 0;     // 0..1 in its tier's band (content utopiaLevel)
+  @type('string') herd = '';          // its herd's id, '' alone
 }
 
 export class BattleSummary extends Schema {

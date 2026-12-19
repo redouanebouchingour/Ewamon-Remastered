@@ -14,7 +14,7 @@ import { heightClamped, waterAt, type WaterBody } from '../terrain/field.js';
 const _c = new Vector3();
 
 export function buildWaterMesh(h: HeightfieldData, body: WaterBody, surface: SurfaceId, material: Material): Mesh | null {
-  const step = 0.5;
+  const step = Math.min(0.5, h.step);
   const pad = 1.5;
   const x0 = body.x0 - pad; const x1 = body.x1 + pad; const z0 = body.z0 - pad; const z1 = body.z1 + pad;
   const nx = Math.round((x1 - x0) / step); const nz = Math.round((z1 - z0) / step);

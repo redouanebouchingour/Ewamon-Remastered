@@ -58,7 +58,7 @@ describe('zones', () => {
       const z = byId.get(id)!;
       for (const d of Object.keys(z.links).sort() as LinkDir[]) q.push(z.links[d]!);
     }
-    expect(seen.size).toBe(21);
+    expect(seen.size).toBe(22);
   });
 
   it('gates are reachable in badge order: with k badges the (k+1)-th gym town is reachable', () => {
@@ -96,6 +96,6 @@ describe('zones', () => {
   });
 
   it('layout seeds are unique', () => {
-    expect(new Set(ZONES.map((z) => z.layoutSeed)).size).toBe(21);
+    expect(new Set(ZONES.map((z) => z.layoutSeed)).size).toBe(ZONES.length);
   });
 });

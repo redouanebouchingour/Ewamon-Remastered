@@ -27,4 +27,5 @@ export const ZONE_BIOME: Readonly<Record<string, Biome>> = {
   umbral_observatory: 'vesper',
   celestial_spire: 'shrine',
   the_rift: 'rift',
+  ewa_utopia: 'grove',
 };

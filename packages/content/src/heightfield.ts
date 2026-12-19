@@ -38,8 +38,9 @@ export interface Heightfield {
   /** metres per side (square). town 160 · route 240 · story 200 (§3.1 extents) */
   readonly size: number;
   /** metres between samples */
-  readonly step: 0.5;
-  /** samples per side = size / step + 1 (town 321, route 481, story 401) */
+  /** metres between samples: 0.5 (`HEIGHTFIELD_STEP`), 1 in a `wild` zone (`heightStepFor`) */
+  readonly step: number;
+  /** samples per side = size / step + 1 (town 321, route 481, story 401, wild 769) */
   readonly res: number;
   /** world x of sample column 0 = -size / 2 */
   readonly originX: number;
@@ -56,6 +57,13 @@ export interface Heightfield {
 }
 
 export const HEIGHTFIELD_STEP = 0.5 as const;
+/** A `wild` zone (768 m) samples every metre: 769² samples, 2.6x a route, instead of 10x at 0.5 m. */
+export const WILD_HEIGHTFIELD_STEP = 1 as const;
+
+/** The sample step of a zone kind. */
+export function heightStepFor(kind: ZoneKind): number {
+  return kind === 'wild' ? WILD_HEIGHTFIELD_STEP : HEIGHTFIELD_STEP;
+}
 /** tan(35°) — slopes steeper than this are not walkable. */
 const MAX_SLOPE = 0.7002;
 /** Heights are quantised to this grid (exact in Float32). */
@@ -65,7 +73,7 @@ export function zoneSizeFor(kind: ZoneKind): number {
   return ZONE_SIZE[kind];
 }
 export function heightfieldResFor(kind: ZoneKind): number {
-  return ZONE_SIZE[kind] / HEIGHTFIELD_STEP + 1;
+  return ZONE_SIZE[kind] / heightStepFor(kind) + 1;
 }
 
 // ─── biome parameters ────────────────────────────────────────────────────────
@@ -303,7 +311,8 @@ export function buildZoneSurface(zone: ZoneDef, opts: ZoneLayoutOptions = {}): Z
 function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { field: Heightfield; sculpted: SculptResult } {
   const size = ZONE_SIZE[zone.kind];
   const half = size / 2;
-  const res = size / HEIGHTFIELD_STEP + 1;
+  const STEP = heightStepFor(zone.kind);
+  const res = size / STEP + 1;
   const originX = -half;
   const originZ = -half;
   const n2 = res * res;
@@ -328,9 +337,9 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
   const featureR = zone.kind === 'town' ? 22 : zone.kind === 'story' ? 26 : 0;
   const featureH = coarse(0, 0);
   for (let row = 0; row < res; row++) {
-    const z = originZ + row * HEIGHTFIELD_STEP;
+    const z = originZ + row * STEP;
     for (let col = 0; col < res; col++) {
-      const x = originX + col * HEIGHTFIELD_STEP;
+      const x = originX + col * STEP;
       let h = base(x, z);
       if (sculptedRoute) {
         // the sculpt's own road does the flattening
@@ -349,7 +358,7 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
 
   // 1b. the zone's sculpt: lifts, hills, lakes, rivers, then its roads (ramps through cliffs, bridges over water)
   const sculpted: SculptResult = sculpt !== undefined
-    ? applySculpt({ res, originX, originZ, step: HEIGHTFIELD_STEP }, raw, water, boardwalk, sculpt, (x, z) => noise2(noise, x, z), [
+    ? applySculpt({ res, originX, originZ, step: STEP }, raw, water, boardwalk, sculpt, (x, z) => noise2(noise, x, z), [
       ...points,
       ...LEGENDARY_STATICS.filter((st) => st.zoneId === zone.id && st.interior === undefined).map((st) => [st.x, st.z] as const),
       ...RAID_HOTSPOTS.filter((rh) => rh.zoneId === zone.id).map((rh) => [rh.x, rh.z] as const),
@@ -358,15 +367,15 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
 
   // 2. ponds: bowl depression + water mask; a boardwalk strip from the centre to the east rim
   for (const p of ponds) {
-    const rimH = raw[Math.round((p.cz - originZ) / HEIGHTFIELD_STEP) * res + Math.round((p.cx - originX) / HEIGHTFIELD_STEP)]!;
-    const c0 = Math.max(0, Math.floor((p.cx - p.r - 4 - originX) / HEIGHTFIELD_STEP));
-    const c1 = Math.min(res - 1, Math.ceil((p.cx + p.r + 4 - originX) / HEIGHTFIELD_STEP));
-    const r0 = Math.max(0, Math.floor((p.cz - p.r - 4 - originZ) / HEIGHTFIELD_STEP));
-    const r1 = Math.min(res - 1, Math.ceil((p.cz + p.r + 4 - originZ) / HEIGHTFIELD_STEP));
+    const rimH = raw[Math.round((p.cz - originZ) / STEP) * res + Math.round((p.cx - originX) / STEP)]!;
+    const c0 = Math.max(0, Math.floor((p.cx - p.r - 4 - originX) / STEP));
+    const c1 = Math.min(res - 1, Math.ceil((p.cx + p.r + 4 - originX) / STEP));
+    const r0 = Math.max(0, Math.floor((p.cz - p.r - 4 - originZ) / STEP));
+    const r1 = Math.min(res - 1, Math.ceil((p.cz + p.r + 4 - originZ) / STEP));
     for (let row = r0; row <= r1; row++) {
-      const z = originZ + row * HEIGHTFIELD_STEP;
+      const z = originZ + row * STEP;
       for (let col = c0; col <= c1; col++) {
-        const x = originX + col * HEIGHTFIELD_STEP;
+        const x = originX + col * STEP;
         const dx = x - p.cx;
         const dz = z - p.cz;
         const d2 = dx * dx + dz * dz;
@@ -393,19 +402,20 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
 
   // 3. clearings around authored points: flat within 4 m, blended to 8 m, dry
   for (const [px, pz] of points) {
-    const pc = Math.round((px - originX) / HEIGHTFIELD_STEP);
-    const pr = Math.round((pz - originZ) / HEIGHTFIELD_STEP);
+    const pc = Math.round((px - originX) / STEP);
+    const pr = Math.round((pz - originZ) / STEP);
     if (pc < 0 || pr < 0 || pc >= res || pr >= res) continue;
     const ph = raw[pr * res + pc]!;
     const R = 8;
-    const c0 = Math.max(0, pc - R * 2);
-    const c1 = Math.min(res - 1, pc + R * 2);
-    const r0 = Math.max(0, pr - R * 2);
-    const r1 = Math.min(res - 1, pr + R * 2);
+    const W = Math.ceil(R / STEP);
+    const c0 = Math.max(0, pc - W);
+    const c1 = Math.min(res - 1, pc + W);
+    const r0 = Math.max(0, pr - W);
+    const r1 = Math.min(res - 1, pr + W);
     for (let row = r0; row <= r1; row++) {
-      const z = originZ + row * HEIGHTFIELD_STEP;
+      const z = originZ + row * STEP;
       for (let col = c0; col <= c1; col++) {
-        const x = originX + col * HEIGHTFIELD_STEP;
+        const x = originX + col * STEP;
         const dx = x - px;
         const dz = z - pz;
         const d2 = dx * dx + dz * dz;
@@ -429,7 +439,7 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
   }
 
   // 5. walkable: margin, slope, open water
-  const innerLo = ZONE_MARGIN / HEIGHTFIELD_STEP; // first interior sample index
+  const innerLo = ZONE_MARGIN / STEP; // first interior sample index
   const innerHi = res - 1 - innerLo; // last interior sample index
   for (let row = 0; row < res; row++) {
     for (let col = 0; col < res; col++) {
@@ -438,8 +448,8 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
         walkable[i] = 0;
         continue;
       }
-      const hx = (heights[i + 1]! - heights[i - 1]!) / (2 * HEIGHTFIELD_STEP);
-      const hz = (heights[i + res]! - heights[i - res]!) / (2 * HEIGHTFIELD_STEP);
+      const hx = (heights[i + 1]! - heights[i - 1]!) / (2 * STEP);
+      const hz = (heights[i + res]! - heights[i - res]!) / (2 * STEP);
       const slope2 = hx * hx + hz * hz;
       if (slope2 > MAX_SLOPE * MAX_SLOPE) {
         walkable[i] = 0;
@@ -453,7 +463,7 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
     }
   }
 
-  return { field: { zoneId: zone.id, size, step: HEIGHTFIELD_STEP, res, originX, originZ, heights, walkable, water, digest: '' }, sculpted };
+  return { field: { zoneId: zone.id, size, step: STEP, res, originX, originZ, heights, walkable, water, digest: '' }, sculpted };
 }
 
 // ─── digest ──────────────────────────────────────────────────────────────────
@@ -684,7 +694,7 @@ export function waterRatio(h: Heightfield): number {
 export interface HeightfieldJson {
   readonly zoneId: ZoneId;
   readonly size: number;
-  readonly step: 0.5;
+  readonly step: number;
   readonly res: number;
   readonly originX: number;
   readonly originZ: number;
@@ -834,7 +844,7 @@ export function decodeHeightfield(j: HeightfieldJson): Heightfield {
   return {
     zoneId: j.zoneId,
     size: j.size,
-    step: 0.5,
+    step: j.step,
     res: j.res,
     originX: j.originX,
     originZ: j.originZ,

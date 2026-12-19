@@ -1934,3 +1934,14 @@ the last tick that no input has credited yet (`movement.ts` `creditOnInput`), an
 period (`creditOnTick`): over a tick period the refill is the same, never paid twice, capped at `BUDGET_MAX_MS` as
 before. `ZoneRoom` only (the den and Dreamrift rooms keep the tick refill). Tests: `movement.test.ts` "budget credit"
 (a 400 ms stall: 7 inputs of 50 ms accepted where 2 were).
+
+## 2026-12-19 Ewa Utopia: roaming creatures (SPEC §30.3.9)
+
+- `rooms/wildDirector.ts` replaces the spawn director in a `wild` zone (its own seed, so the root's forks stay put); the
+  room never rolls the grass there. `ZoneRoom.wildPass` feeds it the trainers each tick and patches moved roamers;
+  `engageWild` starts a battle on a touch or a charge, at the level the trainer's badges give the roamer's tier.
+- Lava in a `wild` zone is the region's (`isLava`), battle weather the region's (`regionWeatherAt`).
+- Tuned live: the spawn ring is 16..60 m (it was 35..85 m and the diorama camera never showed anyone) and wandering
+  reaches 22 m from home.
+- Not done yet (later milestones): sneaking (the `sneaking` flag exists, nothing sets it), the orb throw, the zone-wide
+  `weather` field still follows the zone's biome (the client does not draw region weather yet).

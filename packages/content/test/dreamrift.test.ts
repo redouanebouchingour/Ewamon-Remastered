@@ -347,7 +347,7 @@ describe('the authored zones are untouched', () => {
   it('build to the committed heightfields, with or without the layout options spelled out', () => {
     const dir = fileURLToPath(new URL('../dist/heightfields/', import.meta.url));
     const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
-    expect(files).toHaveLength(21);
+    expect(files).toHaveLength(22);
     for (const z of ZONES) {
       const json = JSON.parse(readFileSync(`${dir}${z.id}.json`, 'utf8')) as HeightfieldJson;
       expect(getHeightfield(z.id).digest, z.id).toBe(json.digest);

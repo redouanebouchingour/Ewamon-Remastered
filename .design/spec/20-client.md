@@ -620,6 +620,14 @@ room's `campOwner` / `campName` / `campTrophies` (listened to on every room) go 
 they change). A state for another zone than the one shown (a handover in flight) waits until that zone is the one shown.
 `zoneSpecFor` adds `spec.camps` on routes only (content `campOf`).
 
+### 20.4.11 Ewa Utopia's roamers <!-- added 2026-12-19: Ewa Utopia, M2 -->
+
+`SpawnViews` draws a roamer (`SpawnState.tier > 0`) like any spawn, plus: it glides to each server position (rate 7/s,
+a jump past 9 m) so its 3D body walks, faces the way it moves or the server's heading when still, and tints its rim by
+mode (amber noticed, red charging, blue asleep). Its label's level is the player's (`utopiaLevel` over their badge
+flags). A charge within 18 m plays the trainer-sight sting. Walking into a roamer (1.3 m, once per 1.5 s) sends
+`engageSpawn`, as does `E`.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

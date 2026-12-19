@@ -11,10 +11,10 @@ describe('ambient creatures', () => {
     expect(ambientProblems()).toEqual([]);
   });
 
-  it('every town and route has 2 to 8 of them, outdoors at least 2; story zones none', () => {
+  it('every town and route has 2 to 8 of them, outdoors at least 2; story zones and Ewa Utopia (its creatures roam) none', () => {
     for (const z of ZONES) {
       const list = ambientFor(z.id);
-      if (z.kind === 'story') {
+      if (z.kind === 'story' || z.kind === 'wild') {
         expect(list, z.id).toEqual([]);
         continue;
       }

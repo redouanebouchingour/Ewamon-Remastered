@@ -1492,3 +1492,15 @@ Filled by the differential procedure of `50-verification-budget.md` §50.2.3 (`T
 2. `30-server-netcode.md` §30.2.3 → **done**: the `Heightfield` block moved to `00-spine.md` §3.11 (content owns it; `water` added); `validate.ts` commits `dist/heightfields/<zoneId>.json` for every zone (spine §3.10), and `collider.test.ts` reads `mirevale.json`.
 3. `40-pipelines.md` → **done, in 40's favour for creatures**: material texture sets are KTX2 UASTC in two tiers (§10.2.1 here, §40.3 there); creature atlases are WebP 2048² zone-affinity sets, ≤ 8 per zone, singles are runtime crops (§10.4.1 here = SpriteManifestV2 there); the placeholder set, meshopt GLBs (KTX2 maps on legendaries only) and `public/basis/` are as §40.2/§40.3.4/§40.6 state.
 4. `50-verification-budget.md` → **done**: §50.4.6 now names the pre-TRAA `output` read for Pillar 6, the `mask` read for Pillar 1, the rules `materials.albedoCeiling`, `shadows.drawCalls`, `harvest.same`, `geometry.noOutlineShells`, `scatter.instanced`, the bloom-gap shot, `renderTargets` steady state 20 ≤ 24 and `programs` constant across cycles (superseded 2026-09-25: `renderTargets ≤ 41`, `programs ≤ 128`, programs back to baseline after unload — §10.10.2, §10.5.9).
+
+### 10.5.12 A wild zone's regions <!-- added 2026-12-19: Ewa Utopia -->
+
+`ZoneSpec.regions` (optional; the client fills it for a `wild` zone from content's region map) lists each region's
+biome, generator set, palette, water kind and scatter box, plus `at(x, z)`, the region index of a point. The builder:
+binds every region's surfaces (`zoneSurfaces`); gives each terrain triangle the four layers of the region its centroid
+lies in, with one buffer per surface so a chunk draws once per surface it holds; draws each water body with its region's
+water (lava, bog, sea, or the region's own pond water); and runs the scatter once per region with that region's biome
+set over its box, every point kept only inside the region (content's tree and rock solids match). A `wild` field is
+768 m at a 1 m step; it builds whole (about 3.5 s of CPU in node, 7x a route) behind the crossing's travel overlay, and
+the diorama camera sees about as many chunks as on a route (70 to 120 draws measured).
+

@@ -91,6 +91,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.19 Camp bases](#3.19-camp-bases)
     - [3.20 The Dreamrift — a generated dream every UTC day](#3.20-the-dreamrift-a-generated-dream-every-utc-day)
     - [3.21 The Giant Den: a crew down a den of giants](#3.21-the-giant-den-a-crew-down-a-den-of-giants)
+    - [3.22 Ewa Utopia: the wild area](#3.22-ewa-utopia-the-wild-area)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -179,6 +180,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
   - [§10.11 CUT DELIBERATELY](#§10.11-cut-deliberately)
   - [NON-NEGOTIABLES (this file)](#non-negotiables-this-file)
   - [OPEN QUESTIONS FOR OTHER SECTIONS — RESOLVED 2026-09-18](#open-questions-for-other-sections-resolved-2026-09-18)
+    - [10.5.12 A wild zone's regions](#10.5.12-a-wild-zones-regions)
 - **20-client.md** — EWAMON REMASTERED — SPEC §20: @ewa/client
   - [§20.0 THE FIVE RULES OF THE CLIENT](#§20.0-the-five-rules-of-the-client)
   - [§20.1 APP SHELL AND ROUTES](#§20.1-app-shell-and-routes)
@@ -207,6 +209,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.7 Interaction targeting](#20.4.7-interaction-targeting)
     - [20.4.8 Followers and field powers](#20.4.8-followers-and-field-powers)
     - [20.4.9 Camp bases](#20.4.9-camp-bases)
+    - [20.4.11 Ewa Utopia's roamers](#20.4.11-ewa-utopias-roamers)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -254,6 +257,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.2.7 Handover — zero visible hitch](#30.2.7-handover-zero-visible-hitch)
     - [30.2.8 `tick(dtMs)` — verbatim order](#30.2.8-tickdtms-verbatim-order)
   - [§30.3 SPAWN DIRECTOR (server-owned wild spawns)](#§30.3-spawn-director-server-owned-wild-spawns)
+    - [30.3.9 Ewa Utopia's roaming creatures](#30.3.9-ewa-utopias-roaming-creatures)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
     - [30.4.1 Session](#30.4.1-session)
     - [30.4.2 Message → action](#30.4.2-message-action)
@@ -1403,7 +1407,7 @@ export type ZoneId =
   | 'stormrook' | 'galvan_route' | 'marrowdig' | 'deepcut_route' | 'vesperveil' | 'hollow_route'
   | 'forgewall' | 'siege_route' | 'skyrend' | 'ascent_route' | 'solenne' | 'eclipse_shrine'
   | 'umbral_observatory' | 'celestial_spire' | 'the_rift';
-export const ZONE_ORDER: readonly ZoneId[]; // the 21 above, in that order
+export const ZONE_ORDER: readonly ZoneId[]; // the 21 above, in that order, then `ewa_utopia` (§3.22)
 
 export type Biome = 'grove' | 'cinder' | 'salt' | 'storm' | 'marrow' | 'vesper' | 'forge' | 'sky' | 'capital' | 'shrine' | 'rift';
 export type BadgeId = 'bloom' | 'ember' | 'current' | 'circuit' | 'fault' | 'wraith' | 'anvil' | 'ascend';
@@ -2151,6 +2155,30 @@ at 4 badges; never a story gate.
   minutes), `abandoned` (everyone left). depth = chambers beaten (0..4). Catches are kept whatever the end. Rewards are
   the Dreamrift's table by depth, once per player per UTC day per depth.
 
+### 3.22 Ewa Utopia: the wild area <!-- added 2026-12-19: Ewa Utopia, M0 + M1 -->
+
+Prof. Wynn's research reserve, a Sword-and-Shield style wild area (brief `.design/ewa-utopia.md`). Optional: never a
+story gate.
+
+- **The zone.** `ewa_utopia` is the 22nd entry of `ZONE_ORDER`, of the new kind `wild`: `ZONE_SIZE.wild = 768`
+  (`INTERIOR_SIZE` 736, the usual 16 m margin), linked south to `deepcut_route` (`deepcut_route.links.n`), gate
+  `circuit`. deepcut_route's sculpt carries the spur `road_n` and closes its north edge with two shoulders but for a
+  28 m canyon mouth at x = 0; Utopia's south edge is rock but for the same mouth.
+- **Heightfield step per kind.** `heightStepFor(kind)`: 0.5 m, but 1 m in a `wild` zone (769 samples a side, 2.6x a
+  route's count). `Heightfield.step` is a number; every reader already goes through `step`.
+- **Regions** (`regions.ts`): a `wild` zone's map of regions, each with `biome`, `palette`, `tier`, `weather`, `water`
+  (`pond | lava | sea | bog`) and sites. A point belongs to the region of the nearest site after a seeded two-octave
+  domain warp; every caller reads one 1 m raster of that answer (`regionIndexIn`), so content, server, client and
+  render agree to the sample. Zones without a map answer null and behave as before. Utopia has eleven: Verdant
+  Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Emberfall Caldera, Thunderhead Plateau,
+  Frosthorn Glacier, the Skywell Isles and the Starlit Grove.
+- **Layout.** A `wild` zone has no plaza and no generated road: each link needs a sculpted `road_<dir>`, and every
+  road, path and grass patch is the sculpt's (`data/utopiaSculpt.ts`). Its scatter solids are planned per region
+  (`wildSolids`): the region's own tree, willow and rock densities over the region's box (`regionBoxes`), masked to the
+  region; render's scatter runs the same grids with the same boxes, masks and salts.
+- **Lava** is decided per region in a `wild` zone (server `isLava`: the region's `water`), per zone elsewhere.
+- **Camps**: a `wild` zone has no camp base (`campOf` null); its camps are rest stops.
+
 ---
 
 ## §4 @ewa/protocol WIRE
@@ -2193,6 +2221,12 @@ export class SpawnState extends Schema {
   @type('string') engagedBy = '';    // player uuid while a battle holds it; '' = free
   @type('uint32') despawnAtTick = 0;
   @type('boolean') isShiny = false;   // Phase D4; appended last so the earlier field indexes are unchanged
+  // Ewa Utopia roamers (2026-12-19, 30-server-netcode.md §30.3.9), appended; zero on every other spawn
+  @type('float32') heading = 0;       // atan2(dz, dx)
+  @type('uint8') mode = 0;            // WILD_MODES index
+  @type('uint8') tier = 0;            // WILD_TIERS index; 0 = not a roamer (level is its level)
+  @type('float32') levelRoll = 0;     // 0..1 in its tier's band (content utopiaLevel)
+  @type('string') herd = '';          // its herd's id, '' alone
 }
 
 export class BattleSummary extends Schema {
@@ -4654,6 +4688,17 @@ Filled by the differential procedure of `50-verification-budget.md` §50.2.3 (`T
 3. `40-pipelines.md` → **done, in 40's favour for creatures**: material texture sets are KTX2 UASTC in two tiers (§10.2.1 here, §40.3 there); creature atlases are WebP 2048² zone-affinity sets, ≤ 8 per zone, singles are runtime crops (§10.4.1 here = SpriteManifestV2 there); the placeholder set, meshopt GLBs (KTX2 maps on legendaries only) and `public/basis/` are as §40.2/§40.3.4/§40.6 state.
 4. `50-verification-budget.md` → **done**: §50.4.6 now names the pre-TRAA `output` read for Pillar 6, the `mask` read for Pillar 1, the rules `materials.albedoCeiling`, `shadows.drawCalls`, `harvest.same`, `geometry.noOutlineShells`, `scatter.instanced`, the bloom-gap shot, `renderTargets` steady state 20 ≤ 24 and `programs` constant across cycles (superseded 2026-09-25: `renderTargets ≤ 41`, `programs ≤ 128`, programs back to baseline after unload — §10.10.2, §10.5.9).
 
+### 10.5.12 A wild zone's regions <!-- added 2026-12-19: Ewa Utopia -->
+
+`ZoneSpec.regions` (optional; the client fills it for a `wild` zone from content's region map) lists each region's
+biome, generator set, palette, water kind and scatter box, plus `at(x, z)`, the region index of a point. The builder:
+binds every region's surfaces (`zoneSurfaces`); gives each terrain triangle the four layers of the region its centroid
+lies in, with one buffer per surface so a chunk draws once per surface it holds; draws each water body with its region's
+water (lava, bog, sea, or the region's own pond water); and runs the scatter once per region with that region's biome
+set over its box, every point kept only inside the region (content's tree and rock solids match). A `wild` field is
+768 m at a 1 m step; it builds whole (about 3.5 s of CPU in node, 7x a route) behind the crossing's travel overlay, and
+the diorama camera sees about as many chunks as on a route (70 to 120 draws measured).
+
 ---
 
 
@@ -5282,6 +5327,14 @@ room's `campOwner` / `campName` / `campTrophies` (listened to on every room) go 
 (the banner and the trophy kinds, nothing for a free camp), the prompt and `state/camp.ts` (the Camp screen re-reads when
 they change). A state for another zone than the one shown (a handover in flight) waits until that zone is the one shown.
 `zoneSpecFor` adds `spec.camps` on routes only (content `campOf`).
+
+### 20.4.11 Ewa Utopia's roamers <!-- added 2026-12-19: Ewa Utopia, M2 -->
+
+`SpawnViews` draws a roamer (`SpawnState.tier > 0`) like any spawn, plus: it glides to each server position (rate 7/s,
+a jump past 9 m) so its 3D body walks, faces the way it moves or the server's heading when still, and tints its rim by
+mode (amber noticed, red charging, blue asleep). Its label's level is the player's (`utopiaLevel` over their badge
+flags). A charge within 18 m plays the trainer-sight sting. Walking into a roamer (1.3 m, once per 1.5 s) sends
+`engageSpawn`, as does `E`.
 
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
@@ -6222,6 +6275,36 @@ The director's rng is `worldRng.fork()`; the sequence of spawns for a given `(SE
 **Trainer sight** <!-- amended 2026-10-20: old-game trainer battles are not optional, the user's call -->: with `TRAINER_SIGHT = 'on'` (the default), after each accepted move (before the grass roll) the nearest trainer of the zone or its halls within `SIGHT_M` (6 m) that the player has not beaten (`trainer:<id>:beaten` absent; a story trainer only while §30.4.8 rule 6 names it) and whose line to the player is clear (every 0.5 m sample walkable or water, outside every gate still shut for the player; a hall's trainers see only inside their hall) holds the player: `ud.spotted` is set, movement is refused like `inBattle`, and once the party read finds a usable creature the room sends `trainerSpotted { trainerId }` (none → the hold drops and sight is quiet for `SPOT_QUIET_MS`, 10 s). While held, only `interact { kind: 'npc', targetId: <that trainer> }` is accepted (anything else: `busy`, detail `spotted`), from any distance; it runs the trainer's beat battle (rule 6, `storyBeat start` first) or its plain fight. The client sends it after the trainer's lines; after `SPOT_TIMEOUT_MS` (45 s) without it the room starts the fight itself. A failed start drops the hold and quiets sight for `SPOT_QUIET_MS`.
 
 ---
+
+### 30.3.9 Ewa Utopia's roaming creatures <!-- added 2026-12-19: Ewa Utopia, M2 -->
+
+A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the grass: its `WildDirector`
+(`rooms/wildDirector.ts`, pure, its own seed `…:roamers`) keeps creatures round the trainers, from Utopia's one table
+`enc_ewa_utopia` (content `data/utopia.ts`, kept out of `ENCOUNTER_TABLES`), slot by region.
+
+- **Spawning**: every 350 ms, round the trainer with the fewest creatures within 80 m (if fewer than 22, the zone below
+  260): a point 16..60 m out, never within 14 m of anyone, on ground (water for a `water` slot, never lava), the slot
+  drawn from the region there by weight, by time of day, by the region's weather (`weather` slots), and a landmark's
+  secret slots only within its radius (they win half the draws there). A shy or docile lead brings a herd of 2..4 with
+  chance 0.35. Alpha 2 %; an alpha in a `high` or `top` region is a region giant half the time (tier `overlevel`).
+- **Leaving**: 9 minutes after birth, or 15 s beyond 150 m of every trainer, unless engaged; a stalled engagement frees
+  after 90 s.
+- **Brains** at 5 Hz within 130 m of a trainer: wander round home (4..22 m), graze, sleep through their off half of the
+  day (`nocturnal`: Ghost, Dark or a night slot), herd behind the leader, hunt prey of their food chain within 18 m (a
+  caught prey is taken with chance 0.3). A trainer is noticed within the temperament's sight (shy 17, aggressive 15,
+  curious 13, territorial 12, docile 6 m) inside a ±1.2 rad cone, or within 4 m all round; sneaking halves both, a
+  sleeper wakes within 3 m. Then: `aggressive` (and `territorial` within 14 m of home) alert 0.9 s and charge at its run
+  speed (`roamSpeeds`, under a trainer's 7 m/s), giving up past 30 m, after 12 s or 22 m from home; contact within 1.8 m
+  engages it for that trainer and the room starts the battle. `shy` flee 5 s, `curious` come within 4.5 m and look for
+  10 s, `docile` step aside within 3 m. Busy trainers (battle, trade, crossing, spotted) are neither charged nor
+  spawned round. After a charge or a flight it ignores that trainer for 9 s (18 s after a battle they fled).
+- **Sync**: `SpawnState` gains `heading`, `mode` (`WILD_MODES`), `tier` (`WILD_TIERS`), `levelRoll` and `herd` (appended;
+  zero on other spawns). A move patches x / z / heading / mode and re-places the spawn in the AOI grid.
+- **Levels**: a roamer's `level` field is its level at eight badges; each trainer meets it at
+  `utopiaLevel(tier, levelRoll, badges, champion)` (bands under the catch cap `utopiaCatchCap`: 35 at four badges, +5 a
+  badge to 55, the Champion 100; overlevel 62..70 fixed). `engageSpawn` (3.2 m) and a charge both start
+  `battles.startWild` with that level; the battle's weather is the region's.
+- **Weather** per region (`regionWeatherAt`): one draw per 6-minute bucket per region from its weights.
 
 ## §30.4 BATTLE SUB-STATE
 

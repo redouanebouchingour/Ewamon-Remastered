@@ -26,6 +26,11 @@ export interface SpawnLike {
   /** Phase D4 (SpawnState.isShiny); absent = false */
   readonly isShiny?: boolean;
   readonly engagedBy: string;
+  // Ewa Utopia roamers (SpawnState, SPEC §3.22): absent / 0 on every other spawn
+  readonly heading?: number;
+  readonly mode?: number;
+  readonly tier?: number;
+  readonly levelRoll?: number;
 }
 
 export interface SpawnViewDeps {
@@ -37,14 +42,40 @@ export interface SpawnViewDeps {
   height(x: number, z: number): number;
   readonly targets: InteractionTargets;
   interactKey(): string;
+  /** a roamer's level for this player (their badges; `tier` / `levelRoll` from the state); absent: `level` as sent */
+  levelOf?(tier: number, levelRoll: number): number;
+  /** a roamer turned to charge or flee from someone (the client plays its cry; the world may mark it) */
+  onMode?(id: string, mode: number, x: number, z: number): void;
+  /** the player walked into a roamer (`TOUCH_M`): the world sends `engageSpawn` (once per `TOUCH_COOLDOWN_MS`) */
+  onTouch?(id: string): void;
 }
 
-interface View { bb: CreatureBillboard | null; lease: SpriteLease; x: number; z: number; engaged: boolean }
+interface View {
+  bb: CreatureBillboard | null; lease: SpriteLease; x: number; z: number; engaged: boolean;
+  /** a roamer: where the server has it (x / z glide there each frame), its mode */
+  roamer: boolean; tx: number; tz: number; heading: number; mode: number;
+}
+
+/** A roamer glides toward its server position at this rate (1/s); farther than `SNAP_M` it jumps (a respawn, a teleport). */
+const GLIDE_RATE = 7;
+const SNAP_M = 9;
+/** Walking into a roamer this close starts its battle (as the reference game's symbol encounters). */
+const TOUCH_M = 1.3;
+const TOUCH_COOLDOWN_MS = 1500;
+/** `WILD_MODES` indices the views care about (protocol SpawnState). */
+const MODE = { sleep: 2, alert: 3, chase: 4, flee: 5 } as const;
 
 const SIDE = sideFor('wild');
 
+/** The server's heading (atan2(dz, dx)) as a body yaw (0 faces +Z: atan2(dx, dz)). */
+function yawOf(heading: number): number {
+  return Math.atan2(Math.cos(heading), Math.sin(heading));
+}
+
 export class SpawnViews {
   private readonly views = new Map<string, View>();
+  /** no touch-engage before this time (ms) */
+  private touchAt = 0;
 
   constructor(private readonly d: SpawnViewDeps) {}
 
@@ -64,9 +95,12 @@ export class SpawnViews {
       bb.setPosition(s.x, this.d.height(s.x, s.z), s.z);
       this.d.parent.add(bb.object);
     }
-    const view: View = { bb, lease, x: s.x, z: s.z, engaged: s.engagedBy !== '' };
+    const roamer = (s.tier ?? 0) > 0;
+    const view: View = { bb, lease, x: s.x, z: s.z, engaged: s.engagedBy !== '', roamer, tx: s.x, tz: s.z, heading: s.heading ?? 0, mode: s.mode ?? 0 };
     this.views.set(s.id, view);
-    const label = `${s.isShiny === true ? 'shiny ' : ''}${s.isAlpha ? 'alpha ' : ''}${speciesName(s.speciesId)} Lv ${s.level}`;
+    if (roamer) { bb?.setHeading(yawOf(view.heading)); this.applyMode(view); }
+    const level = roamer && this.d.levelOf !== undefined ? this.d.levelOf(s.tier!, s.levelRoll ?? 0) : s.level;
+    const label = `${s.isShiny === true ? 'shiny ' : ''}${s.isAlpha ? 'alpha ' : ''}${speciesName(s.speciesId)} Lv ${level}`;
     const e = makeInteractable(s.id, 'spawn', s.x, s.z, 'Battle the wild', label, this.d.interactKey());
     e.enabled = !view.engaged;
     this.d.targets.addDynamic(e);
@@ -79,7 +113,17 @@ export class SpawnViews {
       this.add(s);
       return;
     }
-    if (s.x !== v.x || s.z !== v.z) {
+    if (v.roamer) {
+      v.tx = s.x; v.tz = s.z;
+      if (Math.hypot(s.x - v.x, s.z - v.z) > SNAP_M) { v.x = s.x; v.z = s.z; v.bb?.setPosition(s.x, this.d.height(s.x, s.z), s.z); }
+      v.heading = s.heading ?? v.heading;
+      const mode = s.mode ?? 0;
+      if (mode !== v.mode) {
+        v.mode = mode;
+        this.applyMode(v);
+        if (mode === MODE.chase || mode === MODE.flee || mode === MODE.alert) this.d.onMode?.(s.id, mode, v.x, v.z);
+      }
+    } else if (s.x !== v.x || s.z !== v.z) {
       v.x = s.x;
       v.z = s.z;
       v.bb?.setPosition(s.x, this.d.height(s.x, s.z), s.z);
@@ -106,6 +150,38 @@ export class SpawnViews {
     v.lease.release();
     this.views.delete(id);
     this.d.targets.removeDynamic(id);
+  }
+
+  /**
+   * Per frame: roamers glide to their server position (their 3D body walks while its feet move) and face the way they
+   * go, or the server's heading when they stand. Their interaction point follows.
+   */
+  frame(dtMs: number, px = Number.NaN, pz = Number.NaN, nowMs = 0): void {
+    const k = 1 - Math.exp(-GLIDE_RATE * Math.min(0.25, dtMs / 1000));
+    for (const [id, v] of this.views) {
+      if (!v.roamer || v.engaged) continue;
+      if (this.d.onTouch !== undefined && nowMs >= this.touchAt && Math.hypot(v.x - px, v.z - pz) < TOUCH_M) {
+        this.touchAt = nowMs + TOUCH_COOLDOWN_MS;
+        this.d.onTouch(id);
+      }
+      const dx = v.tx - v.x; const dz = v.tz - v.z;
+      if (Math.abs(dx) < 0.002 && Math.abs(dz) < 0.002) { v.bb?.setHeading(yawOf(v.heading)); continue; }
+      v.x += dx * k; v.z += dz * k;
+      v.bb?.setPosition(v.x, this.d.height(v.x, v.z), v.z);
+      v.bb?.setHeading(Math.hypot(dx, dz) > 0.05 ? Math.atan2(dx, dz) : yawOf(v.heading));
+      const e = this.d.targets.dynamicEntry(id);
+      if (e !== undefined) { e.x = v.x; e.z = v.z; }
+    }
+  }
+
+  /** A roamer's mode shows on its rim: amber when it noticed someone, red on a charge, cool and dim asleep. */
+  private applyMode(v: View): void {
+    const bb = v.bb;
+    if (bb === null) return;
+    if (v.mode === MODE.chase) bb.setRimColor(1, 0.25, 0.15);
+    else if (v.mode === MODE.alert) bb.setRimColor(1, 0.75, 0.2);
+    else if (v.mode === MODE.sleep) bb.setRimColor(0.35, 0.45, 0.9);
+    else bb.refreshTypeColor();
   }
 
   /** Re-lays every billboard on the ground (a new zone collider). */

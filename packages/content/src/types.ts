@@ -28,6 +28,7 @@ export const ZONE_ORDER = [
   'umbral_observatory',
   'celestial_spire',
   'the_rift',
+  'ewa_utopia',
 ] as const;
 
 export type ZoneId = (typeof ZONE_ORDER)[number];
@@ -59,7 +60,8 @@ export type BadgeId = (typeof BADGE_ORDER)[number];
 
 export type HarvestState = 'intact' | 'thinning' | 'harvested';
 export type Act = 1 | 2 | 3;
-export type ZoneKind = 'town' | 'route' | 'story';
+/** `wild`: Ewa Utopia, one giant zone of many regions (`regions.ts`, `.design/ewa-utopia.md`). */
+export type ZoneKind = 'town' | 'route' | 'story' | 'wild';
 
 export interface NpcDef {
   readonly id: string;
@@ -376,7 +378,7 @@ export interface ZoneDef {
 }
 
 /** §3.1 extents: field side in metres per zone kind. */
-export const ZONE_SIZE: Readonly<Record<ZoneKind, number>> = { town: 160, route: 240, story: 200 };
+export const ZONE_SIZE: Readonly<Record<ZoneKind, number>> = { town: 160, route: 240, story: 200, wild: 768 };
 /** §3.1: the outer 16 m on every side is scenery with walkable = 0. */
 export const ZONE_MARGIN = 16;
 

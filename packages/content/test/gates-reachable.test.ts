@@ -46,8 +46,8 @@ describe('gates-reachable (§50.4.2, 0..8 badges)', () => {
       }
     });
   }
-  it('with all 8 badges every one of the 21 zones is reachable', () => {
-    expect(reachable(BADGE_ORDER).size).toBe(21);
+  it('with all 8 badges every one of the 22 zones is reachable', () => {
+    expect(reachable(BADGE_ORDER).size).toBe(22);
   });
 });
 

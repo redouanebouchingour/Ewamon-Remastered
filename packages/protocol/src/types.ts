@@ -34,6 +34,7 @@ export const ZONE_IDS = [
   'umbral_observatory',
   'celestial_spire',
   'the_rift',
+  'ewa_utopia',
 ] as const;
 export type ZoneId = (typeof ZONE_IDS)[number];
 

@@ -11,7 +11,7 @@ import { createMaterialLibraryWith, type MaterialLibrary } from '../src/material
 import type { MaterialsManifest } from '../src/materials/manifest.js';
 import { SURFACE_IDS } from '../src/materials/surfaces.js';
 import type { Dir, Edge, HeightfieldData, InteriorSpec, Marker, ZonePlanData, ZoneSpec } from '../src/contracts.js';
-import { SET_PIECE_BY_ZONE, getHeightfield, interiorsFor, zone as contentZone, zonePlan, type ZoneId } from '@ewa/content';
+import { SET_PIECE_BY_ZONE, getHeightfield, interiorsFor, regionBoxes, regionIndexIn, regionMapOf, zone as contentZone, zonePlan, type ZoneId } from '@ewa/content';
 import { INTERIOR_SIZE, edgePoint, lightsFromPlan } from '../src/zone/layout.js';
 
 type Attr = BufferAttribute | InterleavedBufferAttribute;
@@ -178,7 +178,16 @@ export function realSpec(id: ZoneId, harvestLevel: 0 | 1 | 2 = 0): ZoneSpec {
     id: z.id, seed, biome: z.biome, palette: z.palette, generators: z.biome, layout, size: { w: INTERIOR_SIZE[layout], d: INTERIOR_SIZE[layout] }, heightfield,
     warps, setPiece, edges, buildings, props, lights, actors, pickups, tablets, tallGrass, water: null, accentType: z.type, harvestLevel, plan,
     interiors: interiorSpecsFor(z.id),
+    ...regionsOf(z.id),
   };
+}
+
+/** A wild zone's regions (the client adapter's `regionsFor`, repeated: render tests may not import the client). */
+function regionsOf(id: ZoneId): Pick<ZoneSpec, 'regions'> {
+  const m = regionMapOf(id);
+  if (m === null) return {};
+  const boxes = regionBoxes(m, m.half, 26);
+  return { regions: { list: m.regions.map((r, i) => ({ id: r.id, biome: r.biome, generators: r.biome, palette: r.palette, water: r.water, box: boxes[i]! })), at: (x, zz) => regionIndexIn(m, x, zz) } };
 }
 
 /** Content's placed pockets as render `InteriorSpec`s (the client adapter's `interiorSpecsFor`, repeated: render tests may not import the client). */

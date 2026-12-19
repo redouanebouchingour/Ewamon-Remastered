@@ -81,7 +81,7 @@ export type BattlerPose = 'idle' | 'lunge' | 'windup' | 'hurt' | 'recoil' | 'fai
 // ---- §10.5.1 ZoneSpec / ZoneHandle (verbatim) ---------------------------------------------------------------
 
 export type Biome = 'grove' | 'cinder' | 'salt' | 'storm' | 'marrow' | 'vesper' | 'forge' | 'sky' | 'capital' | 'shrine' | 'rift';   // text-identical mirror of spine §3.1
-export type Layout = 'town' | 'route' | 'story';
+export type Layout = 'town' | 'route' | 'story' | 'wild';   // wild: Ewa Utopia, one 768 m zone of regions
 export type Dir = 'n' | 'e' | 's' | 'w';
 export type GeneratorSet = 'grove' | 'cinder' | 'salt' | 'storm' | 'marrow' | 'vesper' | 'forge' | 'sky' | 'capital' | 'shrine' | 'rift';   // BIOME_GENERATORS keys = Biome
 export type SetPieceId =
@@ -91,7 +91,7 @@ export type SetPieceId =
   | 'umbral_dome' | 'celestial_spire' | 'rift_maw';                                        // exactly 21; one per zone
 
 export interface HeightfieldData {          // structurally identical to @ewa/content Heightfield (00-spine.md §3.11); the client passes content's object as-is
-  readonly zoneId: string; readonly size: number; readonly step: 0.5; readonly res: number;
+  readonly zoneId: string; readonly size: number; readonly step: number; readonly res: number;   // step 0.5 m (1 m in a wild zone)
   readonly originX: number; readonly originZ: number;
   readonly heights: Float32Array; readonly walkable: Uint8Array; readonly water: Uint8Array; readonly digest: string;
 }
@@ -139,6 +139,27 @@ export interface ZoneSpec {
    * props, no collider), so the world continues into the next zone instead of the generic hills. Absent → hills.
    */
   readonly neighbours?: Readonly<Partial<Record<Dir, NeighbourSpec>>>;
+  /**
+   * Ewa Utopia (2026-12-19): a `wild` zone's regions (content `regions.ts`). The builder draws each region's ground
+   * layers, water and scatter from its own biome set and palette; `at` names the region (an index into `list`) of any
+   * world point, `box` bounds each region's scatter grids (content's solids use the same boxes). Absent: one region.
+   */
+  readonly regions?: ZoneRegions;
+}
+
+export interface ZoneRegion {
+  readonly id: string;
+  readonly biome: Biome;
+  readonly generators: GeneratorSet;
+  readonly palette: string;
+  /** what its open water is: lava burns, a bog is dark, the sea is salt, a pond is clear */
+  readonly water: 'pond' | 'lava' | 'sea' | 'bog';
+  readonly box: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
+}
+
+export interface ZoneRegions {
+  readonly list: readonly ZoneRegion[];
+  readonly at: (x: number, z: number) => number;
 }
 
 /**

@@ -3328,3 +3328,10 @@ synchronously (3 to 7 ms each, several per frame).
 - **Dropped: frame-sliced background compiles** (NEXT.md item 2, the WIP `compileYield.ts` shim on `scheduler.yield`).
   On this machine (Intel gen-12 iGPU, headless) it made mire_route's background compile 70 % longer (3.1 s -> 5.5 s)
   and did not cut long frames (frames over 50 ms during it: 2 to 3 without, 4 to 8 with). Removed, not shipped.
+
+## A wild zone's regions (2026-12-19, SPEC §10.5.12)
+
+`ZoneSpec.regions`: per-triangle region ground (buffers shared per surface), per-body water (lava / bog / sea / the
+region's pond), and one scatter pass per region over its box with a mask (`ScatterScope`; content's solids match). The
+768 m field builds whole (3.5 s CPU in node) behind the travel overlay; no streaming was needed because the diorama
+camera sees as many chunks as on a route (70 to 120 draws measured in the sandbox).

@@ -102,7 +102,7 @@ export interface TerrainChunk { readonly mesh: Mesh; readonly geometry: BufferGe
 
 const _c = new Vector3();
 
-function finishGeometry(bufs: readonly LayerBuf[], layers: TerrainLayers, material: (id: SurfaceId) => Material): { geometry: BufferGeometry; materials: Material[]; triangles: number } | null {
+function finishGeometry(bufs: readonly LayerBuf[], layers: readonly SurfaceId[], material: (id: SurfaceId) => Material): { geometry: BufferGeometry; materials: Material[]; triangles: number } | null {
   let verts = 0; let tris = 0;
   for (const b of bufs) { verts += b.pos.length / 3; tris += b.idx.length / 3; }
   if (tris === 0) return null;
@@ -137,12 +137,22 @@ function finishGeometry(bufs: readonly LayerBuf[], layers: TerrainLayers, materi
  * Builds the terrain chunk meshes of the field. Each chunk covers its 32 m cell ∩ the field at the heightfield's
  * 0.5 m step; neighbouring chunks share their border sample rows (identical positions and normals).
  */
-export function buildTerrainChunks(h: HeightfieldData, grid: ChunkGrid, splat: SplatContext, layers: TerrainLayers, material: (id: SurfaceId) => Material): TerrainChunk[] {
-  return drain(terrainChunkSteps(h, grid, splat, layers, material));
+export function buildTerrainChunks(h: HeightfieldData, grid: ChunkGrid, splat: SplatContext, layers: TerrainLayers, material: (id: SurfaceId) => Material, regions: RegionLayers | null = null): TerrainChunk[] {
+  return drain(terrainChunkSteps(h, grid, splat, layers, material, regions));
+}
+
+/**
+ * A wild zone's ground (Ewa Utopia): `at` names the region of a point, `layers[region]` its four layers. Every
+ * triangle takes the layers of the region its centroid lies in; buffers are shared per surface, so a chunk still draws
+ * once per surface it holds (a border chunk holds two regions' grounds).
+ */
+export interface RegionLayers {
+  readonly at: (x: number, z: number) => number;
+  readonly layers: readonly TerrainLayers[];
 }
 
 /** `buildTerrainChunks` as resumable steps (Handover II, steps.ts): a yield every 8 sample rows and after each chunk. */
-export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: SplatContext, layers: TerrainLayers, material: (id: SurfaceId) => Material): Steps<TerrainChunk[]> {
+export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: SplatContext, layers: TerrainLayers, material: (id: SurfaceId) => Material, regions: RegionLayers | null = null): Steps<TerrainChunk[]> {
   const out: TerrainChunk[] = [];
   const res = h.res; const step = h.step;
   const f: SplatFields = { plaza: 0, path: 0, detail: 0 };
@@ -175,6 +185,24 @@ export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: S
       const r1 = Math.min(res - 1, Math.floor((z0 + grid.cell - h.originZ) / step + 1e-6));
       if (c1 <= c0 || r1 <= r0) continue;
       const bufs = [new LayerBuf(PLAZA_UV_SCALE), new LayerBuf(), new LayerBuf(), new LayerBuf()];
+      let surfaces: SurfaceId[] = [...layers];
+      // a wild zone: one buffer per surface, and each region's four layers point at its surfaces' buffers
+      let regionBufs: LayerBuf[][] | null = null;
+      if (regions !== null) {
+        const bySurface = new Map<SurfaceId, LayerBuf>();
+        const all: LayerBuf[] = []; surfaces = [];
+        regionBufs = regions.layers.map((ls) => ls.map((id, layer) => {
+          let b = bySurface.get(id);
+          if (b === undefined) { b = new LayerBuf(layer === 0 ? PLAZA_UV_SCALE : 1); bySurface.set(id, b); all.push(b); surfaces.push(id); }
+          return b;
+        }));
+        bufs.length = 0; bufs.push(...all);
+      }
+      const tri = (p: V[]): void => {
+        if (regionBufs === null) { processPoly(bufs, p, 0); return; }
+        const cx = (p[0]!.x + p[1]!.x + p[2]!.x) / 3; const cz = (p[0]!.z + p[1]!.z + p[2]!.z) / 3;
+        processPoly(regionBufs[regions!.at(cx, cz)] ?? regionBufs[0]!, p, 0);
+      };
       const cache = new Map<number, V>();
       const get = (r: number, c: number): V => {
         const k = r * res + c;
@@ -186,11 +214,11 @@ export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: S
         for (let c = c0; c < c1; c++) {
           const a = get(r, c); const b = get(r, c + 1); const cc = get(r + 1, c); const d = get(r + 1, c + 1);
           // alternate the diagonal so the mesh has no directional bias
-          if (((r + c) & 1) === 0) { processPoly(bufs, [a, cc, b], 0); processPoly(bufs, [b, cc, d], 0); }
-          else { processPoly(bufs, [a, cc, d], 0); processPoly(bufs, [a, d, b], 0); }
+          if (((r + c) & 1) === 0) { tri([a, cc, b]); tri([b, cc, d]); }
+          else { tri([a, cc, d]); tri([a, d, b]); }
         }
       }
-      const built = finishGeometry(bufs, layers, material);
+      const built = finishGeometry(bufs, surfaces, material);
       if (built === null) continue;
       const mesh = new Mesh(built.geometry, built.materials);
       mesh.name = `ewa:terrain:${cx},${cz}`;

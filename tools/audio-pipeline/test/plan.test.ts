@@ -89,9 +89,9 @@ describe('plan — one job per manifest entry', () => {
 });
 
 describe('plan — zoneThemes validated against @ewa/content ZONE_ORDER', () => {
-  it('maps exactly the 21 zones, each to its biome theme', () => {
+  it('maps exactly the 22 zones (21 + Ewa Utopia), each to its biome theme', () => {
     expect(Object.keys(manifest.zoneThemes).sort()).toEqual([...ZONE_ORDER].sort());
-    expect(ZONE_ORDER).toHaveLength(21);
+    expect(ZONE_ORDER).toHaveLength(22);
     for (const t of Object.values(manifest.zoneThemes)) expect(THEME_IDS).toContain(t);
     // 21 zones share 11 biome themes; the 6 cue themes are never a zone theme
     expect(new Set(Object.values(manifest.zoneThemes)).size).toBe(11);

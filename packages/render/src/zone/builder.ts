@@ -14,7 +14,7 @@
  */
 import { Color, Group, LOD, Mesh } from 'three/webgpu';
 import type { BufferGeometry, Material, Object3D , Vector3 } from 'three/webgpu';
-import type { BuildingSpec, CampTrophyKind, CampsHandle, HeightfieldData, ObstaclesHandle, ZoneHandle, ZoneSpec } from '../contracts.js';
+import type { BuildingSpec, CampTrophyKind, CampsHandle, HeightfieldData, ObstaclesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
 import { TROPHY_KINDS, buildCampBanner, buildTrophy } from './generators/trophies.js';
 import type { LightSource, RenderStats } from '../descriptors.js';
 import type { MaterialLibrary } from '../materials/library.js';
@@ -186,6 +186,12 @@ export function zoneSurfaces(spec: ZoneSpec): SurfaceId[] {
   const set = BIOME_GENERATORS[spec.generators] ?? BIOME_GENERATORS.grove;
   const pal = paletteFor(spec.palette, spec.biome);
   const out = new Set<SurfaceId>([...setSurfaces(set), ...pal.terrainLayers, pal.plaza, ...interiorSurfaces(spec.interiors ?? [], set, pal)]);
+  // a wild zone's regions bring their own sets, ground layers and water (Ewa Utopia)
+  for (const r of spec.regions?.list ?? []) {
+    const rs = BIOME_GENERATORS[r.generators] ?? BIOME_GENERATORS.grove;
+    const rp = paletteFor(r.palette, r.biome);
+    for (const id of [...setSurfaces(rs), ...rp.terrainLayers, rp.plaza, regionWaterSurface(r, rs)]) out.add(id);
+  }
   if (spec.buildings.length > 0) out.add(DOORWAY_SURFACE);
   return [...out].sort();
 }
@@ -270,7 +276,12 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
 
   // 1. terrain chunks + 2. skirt
   const layers: TerrainLayers = [palette.plaza, palette.terrainLayers[1], palette.terrainLayers[2], palette.terrainLayers[0]];
-  for (const c of yield* terrainChunkSteps(h, grid, splat, layers, mat)) {
+  // a wild zone's regions each lay their own ground (every triangle takes the layers of the region it lies in)
+  const regionLayers = spec.regions === undefined ? null : {
+    at: spec.regions.at,
+    layers: spec.regions.list.map((r): TerrainLayers => { const rp = paletteFor(r.palette, r.biome); return [rp.plaza, rp.terrainLayers[1], rp.terrainLayers[2], rp.terrainLayers[0]]; }),
+  };
+  for (const c of yield* terrainChunkSteps(h, grid, splat, layers, mat, regionLayers)) {
     root.add(c.mesh); record(c.geometry); built.triangles += c.triangles;
     chunks.at(c.centre[0], c.centre[1]).always.push(c.mesh);
   }
@@ -292,7 +303,11 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   // 3. water
   const waterSurface: SurfaceId = set.props.water ?? 'water_pond';
   for (const body of plan.water) {
-    const w = buildWaterMesh(h, body, waterSurface, mat(waterSurface));
+    // a wild zone: each body is the water of the region it lies in (the caldera's lake and river are lava)
+    const ri = spec.regions === undefined ? -1 : spec.regions.at(body.cx, body.cz);
+    const r = ri < 0 ? null : spec.regions!.list[ri]!;
+    const surface = r === null ? waterSurface : regionWaterSurface(r, BIOME_GENERATORS[r.generators] ?? BIOME_GENERATORS.grove);
+    const w = buildWaterMesh(h, body, surface, mat(surface));
     if (w) { root.add(w); record(w.geometry); }
     yield 'water';
   }
@@ -487,7 +502,20 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   // 7. scatter
   const tints = [...palette.scatterTints, ...FLOWER_TINTS, ...dressing.grassTints].map((hex) => new Color(hex));
   const flowerTint0 = palette.scatterTints.length;
-  const scatterKinds = yield* scatterSteps(spec, plan, set, dressing, splat, collider, skirtY, mat, views, (scatterRng.next() * 4294967296) >>> 0, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear);
+  const scatterSeed = (scatterRng.next() * 4294967296) >>> 0;
+  const scatterKinds: ScatterOut[] = [];
+  if (spec.regions === undefined) {
+    scatterKinds.push(...yield* scatterSteps(spec, plan, set, dressing, splat, collider, skirtY, mat, views, scatterSeed, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear));
+  } else {
+    // Ewa Utopia: each region scatters its own biome set over its box, masked to the region (content's solids match)
+    const regions = spec.regions;
+    for (let ri = 0; ri < regions.list.length; ri++) {
+      const r = regions.list[ri]!;
+      const rs = BIOME_GENERATORS[r.generators] ?? BIOME_GENERATORS.grove;
+      const scope: ScatterScope = { box: r.box, mine: (x, z) => regions.at(x, z) === ri };
+      scatterKinds.push(...yield* scatterSteps(spec, plan, rs, dressingFor(rs.biome), splat, collider, skirtY, mat, views, scatterSeed, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear, scope));
+    }
+  }
   for (const [kind, e] of [...propFoliage].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const into = scatterKinds.find((sk) => sk.kind.name === kind);
     if (into !== undefined) { into.instances.push(...e.instances); continue; }
@@ -1225,7 +1253,39 @@ function addCrowns(collider: TerrainCollider, shape: CrownShape | null, instance
   }
 }
 
-function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dressing: DressingStyle, splat: SplatContext, collider: TerrainCollider, skirtY: (x: number, z: number) => number, mat: (id: SurfaceId) => Material, views: BufferGeometry[], seed: number, flower0: number, flowerN: number, foliageN: number, skirtClear: (x: number, z: number) => boolean = () => true): Steps<ScatterOut[]> {
+/** The water surface of a wild zone's region: lava, bog and sea take those biomes' water; a pond takes its own set's. */
+function regionWaterSurface(r: ZoneRegion, rs: BiomeSet): SurfaceId {
+  const of = (b: keyof typeof BIOME_GENERATORS): SurfaceId => BIOME_GENERATORS[b]?.props.water ?? 'water_pond';
+  if (r.water === 'lava') return of('cinder');
+  if (r.water === 'bog') return of('vesper');
+  if (r.water === 'sea') return of('salt');
+  const own = rs.props.water ?? 'water_pond';
+  return own === of('cinder') ? 'water_pond' : own;
+}
+
+/** One region's share of a wild zone's scatter (`scatterSteps`). */
+export interface ScatterScope {
+  readonly box: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
+  readonly mine: (x: number, z: number) => boolean;
+}
+
+function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dressing: DressingStyle, splat: SplatContext, collider: TerrainCollider, skirtY: (x: number, z: number) => number, mat: (id: SurfaceId) => Material, views: BufferGeometry[], seed: number, flower0: number, flowerN: number, foliageN: number, skirtClear: (x: number, z: number) => boolean = () => true, scope: ScatterScope | null = null): Steps<ScatterOut[]> {
+  // a wild zone's region (Ewa Utopia): every grid runs over the region's box clipped to its own bounds, each point kept
+  // only inside the region; content's `planSolids` runs the trees and rocks the same way (same boxes, masks, salts)
+  const B = scope?.box ?? null;
+  const mine = scope?.mine ?? ((): boolean => true);
+  type Accept = (x: number, z: number, hh: number) => number;
+  const clip = (x0: number, x1: number, z0: number, z1: number): [number, number, number, number] =>
+    B === null ? [x0, x1, z0, z1] : [Math.max(x0, B.x0), Math.min(x1, B.x1), Math.max(z0, B.z0), Math.min(z1, B.z1)];
+  const masked = (acc: Accept): Accept => (B === null ? acc : (x, z, hh) => (mine(x, z) ? acc(x, z, hh) : 0));
+  const jps = (x0: number, x1: number, z0: number, z1: number, d: number, sl: number, acc: Accept) => {
+    const [a, b, c, e] = clip(x0, x1, z0, z1);
+    return jitteredPointSteps(a, b, c, e, d, sl, masked(acc));
+  };
+  const jp = (x0: number, x1: number, z0: number, z1: number, d: number, sl: number, acc: Accept) => {
+    const [a, b, c, e] = clip(x0, x1, z0, z1);
+    return jitteredPoints(a, b, c, e, d, sl, masked(acc));
+  };
   const out: ScatterOut[] = [];
   const h = spec.heightfield;
   const half = h.size / 2;
@@ -1247,6 +1307,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const obstacles = spec.obstacles ?? [];
   const coverClear = (x: number, z: number, r: number): boolean => {
     if (Math.max(Math.abs(x), Math.abs(z)) > half - 1.5) return false;
+    if (!mine(x, z)) return false;
     if (!scatterClear(splat, x, z, r, false) || !free(x, z) || wetNear(h, x, z, r + 0.4)) return false;
     for (const pp of spec.props) if (Math.hypot(pp.x - x, pp.z - z) < r + (PROP_BLOCKER[pp.kind] ?? 0.3) + 0.5) return false;
     for (const l of spec.lights) if (Math.hypot(l.position[0] - x, l.position[2] - z) < r + 0.6) return false;
@@ -1268,7 +1329,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const treeGeos = treeKinds.map((t, k) => buildTree(t.bark, t.leaf, t.shape, (spec.seed ^ 0x7ee5) + k * 977));
   yield 'scatter:tree-geometry';
   const treeInst: Instance[][] = treeKinds.map(() => []);
-  const interiorDensity = spec.layout === 'route' ? set.density.treeInterior : spec.layout === 'town' ? 0.009 : 0.012;
+  const routeLike = spec.layout === 'route' || spec.layout === 'wild';
+  const interiorDensity = routeLike ? set.density.treeInterior : spec.layout === 'town' ? 0.009 : 0.012;
   const pickTree = (hh: number): number => {
     let acc = 0;
     for (let k = 0; k < treeKinds.length; k++) { acc += treeKinds[k]!.weight / wsum; if (hh < acc) return k; }
@@ -1286,6 +1348,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     if (roadDistance(splat.roads, x, z) < 3.2) return 0;
     if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) return 0;
     for (const c of plan.clearings) if (Math.hypot(c.x - x, c.z - z) < c.r) return 0;
+    if (spec.layout === 'wild') return clumpy(x, z, 11) > 0.05 ? 1 : 0.18;   // content `wildSolids`: no corridor
     if (spec.layout === 'route') {
       if (plan.corridor(x, z) < 9) return 0.08;
       const n = clumpy(x, z, 11);
@@ -1293,8 +1356,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     }
     return 1;
   };
-  const marginDensity = Math.max(set.density.treeMargin, spec.layout === 'route' ? set.density.treeInterior : set.density.treeMargin);
-  for (const p of yield* jitteredPointSteps(-half - reachTrees, half + reachTrees, -half - reachTrees, half + reachTrees, marginDensity, salt + 101, (x, z, hh) => {
+  const marginDensity = Math.max(set.density.treeMargin, routeLike ? set.density.treeInterior : set.density.treeMargin);
+  for (const p of yield* jps(-half - reachTrees, half + reachTrees, -half - reachTrees, half + reachTrees, marginDensity, salt + 101, (x, z, hh) => {
     const a = treeAccept(x, z);
     if (a <= 0) return 0;
     if (inPlay(x, z)) return a * (interiorDensity / marginDensity);
@@ -1312,6 +1375,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   if (willow && plan.water.length > 0) {
     const wInst: Instance[] = [];
     for (const body of plan.water) {
+      if (!mine(body.cx, body.cz)) continue;
       const n = Math.max(2, Math.round(body.r * 0.6));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2 + hash2(k, body.id, salt + 41) * 0.8;
@@ -1343,7 +1407,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const rockA = buildRock(set.rock, spec.seed ^ 0x40c1, { size: 1.05, squash: 0.62, elongate: 1.3, cuts: [3, 5] });
   const rockB = buildRock(set.rock, spec.seed ^ 0x40c2, { size: 0.6, squash: 0.55, elongate: 1.4, cuts: [3, 5] });
   const aInst: Instance[] = []; const bInst: Instance[] = [];
-  for (const p of yield* jitteredPointSteps(-half - 20, half + 20, -half - 20, half + 20, set.density.rock * 1.6, salt + 201, (x, z) => {
+  for (const p of yield* jps(-half - 20, half + 20, -half - 20, half + 20, set.density.rock * 1.6, salt + 201, (x, z) => {
     if (Math.max(Math.abs(x), Math.abs(z)) > half + 20) return 0;
     if (inPlay(x, z)) return scatterClear(splat, x, z, 1.2, false) && !wetNear(h, x, z, 1.8) && roadDistance(splat.roads, x, z) > 1.5 && slopeAt(h, x, z) <= SCATTER_MAX_SLOPE ? 0.6 : 0;
     if (wetNear(h, x, z, 1.5)) return 0;
@@ -1370,7 +1434,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
         const off = r.width / 2 + 0.1 + hash2(k, i, salt + 303) * 0.5;
         const x = a[0] + (b[0] - a[0]) * t + px * side * off; const z = a[1] + (b[1] - a[1]) * t + pz * side * off;
         if (Math.max(Math.abs(x), Math.abs(z)) > half - 1) continue;
-        if (!free(x, z)) continue;
+        if (!free(x, z) || !mine(x, z)) continue;
         if (plan.plaza && Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + 0.6) continue;
         let blocked = false;
         for (const bb of spec.buildings) if (footprintDistance(bb, x, z) < 0.6) { blocked = true; break; }
@@ -1387,7 +1451,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   {
     const cliffRock = buildRock(set.rock, spec.seed ^ 0xc11f, { size: 0.95, squash: 0.85, elongate: 1.35, cuts: [3, 5] });
     const cInst: Instance[] = [];
-    for (const p of yield* jitteredPointSteps(-half + 0.5, half - 0.5, -half + 0.5, half - 0.5, 0.55, salt + 251, (x, z) => {
+    for (const p of yield* jps(-half + 0.5, half - 0.5, -half + 0.5, half - 0.5, 0.55, salt + 251, (x, z) => {
       const sl = slopeAt(h, x, z);
       if (sl < CLIFF_ROCK_SLOPE) return 0;
       if (plan.plaza && Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + 1) return 0;
@@ -1407,7 +1471,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     const bush = buildBush(bushLeaf, spec.seed ^ 0xb005);
     const inst: Instance[] = [];
     const bushDensity = set.density.bush > 0 ? set.density.bush : dressing.bushDensity;
-    for (const p of yield* jitteredPointSteps(-half - 6, half + 6, -half - 6, half + 6, bushDensity * 1.4, salt + 401, (x, z) => {
+    for (const p of yield* jps(-half - 6, half + 6, -half - 6, half + 6, bushDensity * 1.4, salt + 401, (x, z) => {
       const d = Math.max(Math.abs(x), Math.abs(z));
       if (d > half + 6) return 0;
       if (d > ih && d < ih + 3.5) return roadDistance(splat.roads, x, z) < 3 ? 0 : spec.layout === 'town' ? 0.9 : 1;   // the hedge line
@@ -1431,7 +1495,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   if (set.flower) {
     const fl = buildFlowers(set.flower, spec.seed ^ 0xf10e);
     const inst: Instance[] = [];
-    for (const p of yield* jitteredPointSteps(-ih, ih, -ih, ih, set.density.flower * 3, salt + 501, (x, z) => {
+    for (const p of yield* jps(-ih, ih, -ih, ih, set.density.flower * 3, salt + 501, (x, z) => {
       if (!scatterClear(splat, x, z, 0.7, false) || wetNear(h, x, z, 1.0)) return 0;
       splatAt(splat, x, z, f);
       if (f.path > -0.3 || f.detail > 0.1) return 0;
@@ -1451,7 +1515,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   if (set.tuft) {
     const tuft = buildGroundTuft(set.tuft, spec.seed ^ 0x70f7, grassShapeOf(set.biome));
     const inst: Instance[] = [];
-    for (const p of yield* jitteredPointSteps(-half + 1, half - 1, -half + 1, half - 1, set.density.tuft, salt + 601, (x, z) => {
+    for (const p of yield* jps(-half + 1, half - 1, -half + 1, half - 1, set.density.tuft, salt + 601, (x, z) => {
       if (plan.plaza && Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + 0.4) return 0;
       splatAt(splat, x, z, f);
       if (f.path > -0.15 || f.plaza > -0.2) return 0;
@@ -1478,8 +1542,9 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     const geo: PropGeo = { ...tg, surfaces: [set.tallGrass], groups: [] };
     const inst: Instance[] = [];
     for (const e of plan.grassPatches) {
+      if (!mine(e.x, e.z)) continue;
       const R = Math.max(e.rx, e.rz) + 1;
-      for (const p of jitteredPoints(e.x - R, e.x + R, e.z - R, e.z + R, set.density.tallGrass, salt + 701 + Math.round(e.x), (x, z) => {
+      for (const p of jp(e.x - R, e.x + R, e.z - R, e.z + R, set.density.tallGrass, salt + 701 + Math.round(e.x), (x, z) => {
         if (!inEllipse(e, x, z)) return inEllipse(e, x, z, 0.9) ? 0.35 : 0;
         const dx = x - e.x; const dz = z - e.z;
         const edge = Math.hypot(dx / e.rx, dz / e.rz);
@@ -1497,7 +1562,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const stump = buildStump(set.trees[0]?.bark ?? set.props.wood, set.props.wood, spec.seed ^ 0x5709);
   const log = buildLog(set.trees[0]?.bark ?? set.props.wood, set.props.wood, spec.seed ^ 0x1066);
   const sInst: Instance[] = []; const lInst: Instance[] = [];
-  for (const p of jitteredPoints(-half, half, -half, half, 0.0016, salt + 801, (x, z) => {
+  for (const p of jp(-half, half, -half, half, 0.0016, salt + 801, (x, z) => {
     if (wetNear(h, x, z, 1.5)) return 0;
     if (inPlay(x, z)) return spec.layout === 'town' ? 0 : scatterClear(splat, x, z, 1.5, false) && roadDistance(splat.roads, x, z) > 3 ? 0.5 : 0;
     return 1;

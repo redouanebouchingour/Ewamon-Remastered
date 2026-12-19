@@ -77,7 +77,7 @@ describe('§4.1 field layout', () => {
       'id', 'name', 'x', 'z', 'angle', 'moving', 'running', 'body', 'emote', 'inBattle', 'guildTag', 'seq', 'surfing', 'biking', 'lead', 'leadFlags', 'flair',
     ]);
     expect(fieldNames(SpawnState)).toEqual([
-      'id', 'speciesId', 'level', 'x', 'z', 'isAlpha', 'engagedBy', 'despawnAtTick', 'isShiny',
+      'id', 'speciesId', 'level', 'x', 'z', 'isAlpha', 'engagedBy', 'despawnAtTick', 'isShiny', 'heading', 'mode', 'tier', 'levelRoll', 'herd',
     ]);
     expect(fieldNames(BattleSummary)).toEqual(['id', 'participants', 'format', 'turn', 'x', 'z', 'field', 'trainers', 'angle']);
     expect(fieldNames(RaidState)).toEqual([

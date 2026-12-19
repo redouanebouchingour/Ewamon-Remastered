@@ -1,5 +1,5 @@
 /**
- * SPEC §20.4.4 — `zoneSpecFor` is pure: the same (zone, harvest) gives a byte-identical ZoneSpec (all 21 zones × 3
+ * SPEC §20.4.4: `zoneSpecFor` is pure: the same (zone, harvest) gives a byte-identical ZoneSpec (all 22 zones × 3
  * harvest states, compared by a canonical digest and against a committed snapshot), and the seeded decisions hold
  * their invariants (server gym door, light budget, authored points never covered, edges at the interior midpoints).
  *
@@ -27,7 +27,7 @@ function fnv(s: string): string {
 }
 
 describe('§20.4.4 zoneSpecFor', () => {
-  it('is deterministic for all 21 zones × 3 harvest states (and matches the committed snapshot)', () => {
+  it('is deterministic for all 22 zones × 3 harvest states (and matches the committed snapshot)', () => {
     const digests: Record<string, string> = {};
     for (const z of allZones()) {
       for (const h of HARVESTS) {
@@ -38,7 +38,7 @@ describe('§20.4.4 zoneSpecFor', () => {
         digests[`${z.id}:${h}`] = fnv(canonical(a));
       }
     }
-    expect(Object.keys(digests)).toHaveLength(63);
+    expect(Object.keys(digests)).toHaveLength(66);
     expect(digests).toMatchSnapshot();
   });
 
@@ -73,7 +73,7 @@ describe('§20.4.4 zoneSpecFor', () => {
       expect(s.setPiece).toBe(SET_PIECE_BY_ZONE[z.id]);
       expect(s.harvestLevel).toBe(1);
       expect(s.accentType).toBe(z.type);
-      expect(s.tallGrass).toBe(z.encounterTable !== null);
+      expect(s.tallGrass).toBe(z.encounterTable !== null || z.kind === 'wild');   // a wild zone's grass is scenery
       expect(s.actors.length).toBe(z.npcs.length + z.trainers.length);
       expect(s.pickups.map((p) => p.id)).toEqual(z.items.map((i) => i.id));
       expect(s.tablets.map((t) => t.id)).toEqual(z.lore.map((l) => l.id));

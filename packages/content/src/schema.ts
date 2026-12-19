@@ -500,7 +500,7 @@ export const WarpDefSchema: z.ZodType<WarpDef> = z.object({
 export const ZoneDefSchema: z.ZodType<ZoneDef> = z.object({
   id: ZoneIdSchema,
   name: z.string().min(1),
-  kind: z.enum(['town', 'route', 'story']),
+  kind: z.enum(['town', 'route', 'story', 'wild']),
   biome: BiomeSchema,
   type: z.union([TypeNameSchema, z.null()]),
   palette: SnakeId,

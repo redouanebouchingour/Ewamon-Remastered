@@ -75,7 +75,7 @@ export function perceptual(gain01: number): number {
 }
 
 /** The reverb kind of a zone: story zones are caves / shrines, towns have a plaza, routes are outdoor. */
-export function reverbKindFor(kind: 'town' | 'route' | 'story', biome: string): 'outdoor' | 'plaza' | 'interior' | 'cave' {
+export function reverbKindFor(kind: 'town' | 'route' | 'story' | 'wild', biome: string): 'outdoor' | 'plaza' | 'interior' | 'cave' {
   if (kind === 'story' || biome === 'shrine' || biome === 'rift') return 'cave';
   return kind === 'town' ? 'plaza' : 'outdoor';
 }

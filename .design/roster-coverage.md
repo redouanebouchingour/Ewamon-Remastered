@@ -79,6 +79,8 @@ Also dead, and rewritten here against real `ZoneId`s: 8 quests keyed to `bloom-r
 
 Rule 7 of the spine (closure ⊇ 130) is the outcome; RC-1 … RC-13 are why it stays true when someone edits a row.
 
+**Ewa Utopia (2026-12-19, SPEC §3.22).** The wild zone's table `enc_ewa_utopia` (content `data/utopia.ts`) is kept out of `ENCOUNTER_TABLES` and out of these rules on purpose: finals roam there (RC-6 does not apply), its slots repeat species across regions (RC-11 is per region), its levels scale with badges (RC-2 reads the eight-badge band), and the sprite budget per table (§13) does not apply because every Utopia species is leased on demand. RC-4 (no legendary or mythical) and RC-7 (Ghost / Dark at night) do apply, checked by `validate.ts`.
+
 ---
 
 ## 4. INTERFACES

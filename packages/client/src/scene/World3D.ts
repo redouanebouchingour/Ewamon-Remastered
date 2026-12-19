@@ -36,7 +36,7 @@ import { Group, Vector3 } from 'three/webgpu';
 import { BIKE_ITEM, BODIES, HOLLOWED_FLAG, POSTGAME_FLAG, SHADOW_MAX, devTeamBanter, devTeamIn, devTeamMember, devTeamModels, foosballClubIn, foosballPlayer, harvestStateFor, interiorNpcs, interiorTrainers, interiorsFor, obstacleRefusal, obstacleRefusalText, shadowNotice, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
-import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, emoteLengthMs } from '@ewa/protocol';
+import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, WILD_MODES, WILD_TIERS, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
 import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
 import type { CompileProgress, CreatureBillboard, DetailDistance as RenderDetailDistance, EmoteId, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
@@ -112,6 +112,8 @@ import { createSceneDirector, trainerPose } from './SceneDirector';
 import { TrainerApproach } from './trainerApproach';
 import { RIVAL_ACTOR_ID, RivalExit, partingStand } from './rivalExit';
 import { isRivalTrainer, rivalTrainerId } from '@ewa/content';
+import { BADGE_ORDER, utopiaLevel } from '@ewa/content';
+import type { UtopiaTier } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
 import { partingLine, prewriteTaunt, rivalScene, sendWords, tauntLine, useRivalStore, writeParting } from '../state/rival';
 import { noteZone } from '../state/rumours';
@@ -659,6 +661,19 @@ class World implements World3D {
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
+        // Ewa Utopia: a roamer's level is the one this player's badges give its tier (SPEC §3.22)
+        levelOf: (tier, roll) => {
+          const f = this.flags();
+          let badges = 0;
+          for (const b of BADGE_ORDER) if (f.has(`badge:${b}`)) badges++;
+          return utopiaLevel((WILD_TIERS[tier] || 'mid') as UtopiaTier, roll, badges, f.has('champion:zeon:beaten'));
+        },
+        onMode: (_id, mode, x, z) => {
+          // a roamer charging nearby roars at you (the trainer-sight sting)
+          if (WILD_MODES[mode] !== 'chase') return;
+          if (Math.hypot(x - this.input.renderX, z - this.input.renderZ) < 18) this.audio.play('spotted', null);
+        },
+        onTouch: (id) => { if (this.ready && useUiStore.getState().battle === null) this.ws.send('engageSpawn', { spawnId: id }); },
       });
       this.legendaries = new LegendaryViews({
         parent: group,
@@ -2737,6 +2752,7 @@ class World implements World3D {
     // frame's own time — so motion is even whatever the display's rate and however many steps this frame ran
     this.input.interpolate(this.acc / STEP_MS);
     this.remotes.frame(now);
+    this.spawns?.frame(frameDt, this.input.renderX, this.input.renderZ, now);
     if (this.zoneLoaded) {
       const selfId = this.ws.selfId;
       const bf = this.director.battleFrame;

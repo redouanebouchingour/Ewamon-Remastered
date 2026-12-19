@@ -53,7 +53,7 @@ export function badgeShortName(id: BadgeId): string {
   return badgeName(id).replace(/ Badge$/, '');
 }
 
-export const KIND_LABEL: Readonly<Record<ZoneKind, string>> = { town: 'Town', route: 'Route', story: 'Landmark' };
+export const KIND_LABEL: Readonly<Record<ZoneKind, string>> = { town: 'Town', route: 'Route', story: 'Landmark', wild: 'Wild Area' };
 
 /** The zones this player has been to: the server's `visited:` flags, plus the zone the session stands in. */
 export function visitedSet(flags: readonly string[] | null, current: ZoneId | null): ReadonlySet<ZoneId> {

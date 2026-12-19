@@ -88,7 +88,8 @@ export type ZoneId =
   | 'eclipse_shrine'
   | 'umbral_observatory'
   | 'celestial_spire'
-  | 'the_rift';
+  | 'the_rift'
+  | 'ewa_utopia';
 
 export type BadgeId = 'bloom' | 'ember' | 'current' | 'circuit' | 'fault' | 'wraith' | 'anvil' | 'ascend';
 

@@ -27,9 +27,9 @@ export interface Road { readonly id: string; readonly points: readonly Vec2[]; r
 export const DIRS: readonly Dir[] = ['n', 'e', 's', 'w'];
 
 /** Field sizes (spine §3.1 extents). */
-export const FIELD_SIZE: Readonly<Record<Layout, number>> = { town: 160, route: 240, story: 200 };
+export const FIELD_SIZE: Readonly<Record<Layout, number>> = { town: 160, route: 240, story: 200, wild: 768 };
 /** Playable interior `ZoneSpec.size` (field minus the 16 m margin on each side). */
-export const INTERIOR_SIZE: Readonly<Record<Layout, number>> = { town: 128, route: 208, story: 168 };
+export const INTERIOR_SIZE: Readonly<Record<Layout, number>> = { town: 128, route: 208, story: 168, wild: 736 };
 
 export const TOWN_LAYOUT = Object.freeze({
   plazaR: 14, ringMin: 22, ringMax: 30, gap: 4, roadWidth: 3.5, laneWidth: 3.0, pathWidth: 1.6,

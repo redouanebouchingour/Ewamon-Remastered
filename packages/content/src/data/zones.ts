@@ -645,7 +645,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     layoutSeed: 0x4d1e000a,
     signature: 'the_cutting',
     spawn: { x: -92, z: 0 },
-    links: { w: 'marrowdig', e: 'vesperveil' },
+    links: { w: 'marrowdig', e: 'vesperveil', n: 'ewa_utopia' },
     gate: 'circuit',
     encounterTable: 'enc_deepcut_route',
     npcs: [
@@ -1317,9 +1317,68 @@ const BASE_ZONES: readonly ZoneDef[] = [
     storyRole: { 1: null, 2: null, 3: 'What Varn was buying, shown; Voidraxis at the edge after the title (§7).' },
     harvestState: 'harvested',
   },
+
+  // ───────────────────────── Ewa Utopia (2026-12-19, `.design/ewa-utopia.md`) ─────────────────────────
+  // Prof. Wynn's research reserve north of the Deepcut: one 768 m wild zone of eleven regions (`regions.ts`), shaped by
+  // `data/utopiaSculpt.ts`. Optional: nothing in the story needs it.
+  {
+    id: 'ewa_utopia',
+    name: 'Ewa Utopia',
+    kind: 'wild',
+    biome: 'grove',
+    type: 'Normal',
+    palette: 'grove_mire',
+    layoutSeed: 0x4d1e0016,
+    signature: 'the_reserve',
+    spawn: { x: 0, z: 340 },
+    links: { s: 'deepcut_route' },
+    gate: 'circuit',
+    // its creatures roam (data/utopia.ts `UTOPIA_TABLE`, `wildTableFor`): no grass table of the roster's fifteen
+    encounterTable: null,
+    npcs: [
+      npc('ewa_utopia.warden', 'Reserve Warden Halvard', -12, 334, 'cowboy_female', [
+        "Welcome to Ewa Utopia. Professor Wynn's reserve: nothing here has ever been drawn, so everything here is whole.",
+        "They roam free. Some will run, some will come and look at you, and some will charge. Keep your eyes up.",
+        "The deeper you go, the stronger they get. North is the Thunderhead; past it, the Skywell. Mind the bridges.",
+      ]),
+      npc('ewa_utopia.researcher', 'a reserve researcher', -34, 150, 'suit_male', [
+        "I count herds for the professor. Yesterday a whole family of them walked the causeway like they owned it. They do.",
+        "Things evolve out here on their own. Nobody watches it happen. It happens anyway.",
+      ]),
+      npc('ewa_utopia.camper', 'a camper at the ash camp', 240, 52, 'viking_male', [
+        "Don't stand downwind of the river. It's lava. I know it looks like a river. It's lava.",
+      ]),
+      npc('ewa_utopia.frost_guide', 'a frost guide', -198, -118, 'old_classy_male', [
+        "The melt runs from the glacier through the gorge to the lake. Follow the water and you never get lost. Follow the hail and you do.",
+      ]),
+    ],
+    trainers: [],
+    items: [
+      it('eu1', 150, 300, 'prism_orb'), it('eu2', -290, 70, 'revive'), it('eu3', 300, 60, 'big_nugget'),
+      it('eu4', -208, -176, 'prism_orb'), it('eu5', 70, -270, 'aether_orb'),
+    ],
+    lore: [
+      lo('lore_utopia_charter', 8, 352, 'The Reserve', [
+        'Ewa Utopia. Held by the Wardens on behalf of no one. Professor Wynn, keeper.',
+        'Nothing within these walls has been drawn, leased, counted for sale or settled. Everything here is remembered whole.',
+        'Walk softly. Catch fairly. Leave the land as you found it: certain of itself.',
+      ]),
+      lo('lore_utopia_wynn', -5, 30, 'The Heart Isle', [
+        'I came here to find out what a creature is when nobody has taken anything from it. (W.)',
+        'The answer, so far: more. More of everything. Stronger, stranger, kinder, wilder.',
+        'If you are reading this, you found the isle. The rest of the reserve is bigger than it looks. So is everything.',
+      ]),
+    ],
+    warps: [],
+    shop: null,
+    healer: false,
+    gym: null,
+    storyRole: { 1: null, 2: null, 3: null },
+    harvestState: 'intact',
+  },
 ];
 
-/** The 21 zones; Phase D10 merges each zone's Cut / Strength obstacles (data/obstacles.ts) — absent where none. */
+/** The 22 zones; Phase D10 merges each zone's Cut / Strength obstacles (data/obstacles.ts), absent where none. */
 export const ZONES: readonly ZoneDef[] = BASE_ZONES.map((z) => {
   const obstacles = OBSTACLES[z.id];
   return obstacles === undefined ? z : { ...z, obstacles };

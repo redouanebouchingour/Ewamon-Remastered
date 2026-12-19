@@ -20,6 +20,7 @@ import { denZone } from './denFloor';
 import { TYPE_CHART } from './data/typechart';
 import { ZONES } from './data/zones';
 import { ENCOUNTER_TABLES } from './data/encounters';
+import { UTOPIA_TABLE } from './data/utopia';
 import { LEGENDARY_STATICS } from './data/statics';
 import { localToWorld } from './interiors';
 import { interiorsFor } from './interiorIndex';
@@ -461,7 +462,8 @@ export type { ContentTables, ValidateOptions } from './validate';
 // ─── accessors ───────────────────────────────────────────────────────────────
 
 const zoneById: ReadonlyMap<ZoneId, ZoneDef> = new Map(ZONES.map((z) => [z.id, z]));
-const tableById: ReadonlyMap<string, EncounterTable> = new Map(ENCOUNTER_TABLES.map((t) => [t.id, t]));
+// Ewa Utopia's table is looked up by id but kept out of ENCOUNTER_TABLES (the sprite planner and the roster rules read that list)
+const tableById: ReadonlyMap<string, EncounterTable> = new Map([...ENCOUNTER_TABLES, UTOPIA_TABLE].map((t) => [t.id, t]));
 const leagueById: ReadonlyMap<string, LeagueTrainer> = new Map(LEAGUE.map((l) => [l.id, l]));
 const questById: ReadonlyMap<string, QuestDef> = new Map(QUESTS.map((q) => [q.id, q]));
 const beatById: ReadonlyMap<string, StoryBeat> = new Map(STORY.map((b) => [b.id, b]));
@@ -494,6 +496,11 @@ export function encounterTable(id: string): EncounterTable {
   return must(tableById, 'encounter table', id);
 }
 /** the zone's table, or null when it has none (a Dreamrift floor: its generated table; the Deep: null) */
+/** A `wild` zone's roaming table (Ewa Utopia: `UTOPIA_TABLE`), or null. Not a grass table: `encounterTableFor` is null there. */
+export function wildTableFor(zoneId: ZoneId): EncounterTable | null {
+  return zoneId === 'ewa_utopia' ? UTOPIA_TABLE : null;
+}
+
 export function encounterTableFor(zoneId: ZoneId): EncounterTable | null {
   if (isDreamZoneId(zoneId) && !zoneById.has(zoneId)) return dreamFloorOf(zoneId).encounterTable;
   if (isDenZoneId(zoneId)) return null;
@@ -852,3 +859,11 @@ export {
 export type { RivalArc, RivalIdentity, RivalRecord, RivalTemperament } from './data/rival';
 export { DEX_REWARDS, DEX_STAMPS, DEX_TITLES, dexRewardById, dexRewardProgress, dexRewardReady, dexStampsOf, dexTitlesOf } from './data/dexRewards';
 export type { DexRewardCtx, DexRewardDef, DexRewardNeed, DexStamp } from './data/dexRewards';
+// Ewa Utopia (2026-12-19): regions inside a zone
+export { REGION_MAPS, UTOPIA_REGIONS, regionAt, regionBoxes, regionById, regionIn, regionIndexIn, regionMapOf, warpPoint } from './regions';
+export type { RegionBox, RegionDef, RegionMap, RegionTier, RegionWater } from './regions';
+export { heightStepFor, WILD_HEIGHTFIELD_STEP } from './heightfield';
+export {
+  UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_TABLE, nocturnal, roamSpeeds, temperamentOf, utopiaBand, utopiaCatchCap, utopiaLevel, utopiaRegionTier,
+} from './data/utopia';
+export type { Temperament, UtopiaLandmark, UtopiaSlot, UtopiaTier } from './data/utopia';

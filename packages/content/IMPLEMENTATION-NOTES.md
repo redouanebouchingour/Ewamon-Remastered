@@ -1189,3 +1189,22 @@ old hues so a re-run reproduces `shinyDerived.ts`.
   none). `isDreamZoneId` stays false for them: a den is not a dream.
 - The validate gate draws four runs' plans and builds their sixteen chamber floors.
 - No den entrance was added to any `ZoneDef` (that would reshuffle the zone's layout); the den opens from its screen.
+
+## Ewa Utopia: the wild zone (2026-12-19; SPEC §3.22, brief `.design/ewa-utopia.md`)
+
+- `ewa_utopia` is zone 22 of `ZONE_ORDER`, kind `wild` (768 m, interior 736, sampled every 1 m: `heightStepFor`).
+  `Heightfield.step` and `HeightfieldJson.step` are numbers now (0.5 everywhere else). deepcut_route gains `links.n`, the
+  sculpted spur `road_n` and two north shoulders (a 28 m canyon mouth at x = 0); its committed heightfield changed.
+- `regions.ts`: region maps (Voronoi of sites after a two-octave domain warp), read through one 1 m raster per map so every
+  caller agrees; `regionBoxes` bound each region's scatter. `data/utopiaSculpt.ts` is the landform; the Skywell's isles
+  are plateau cut by chasm rivers that drain into the Well, so roads over them become bridge decks (a bridged lift only
+  levels a road, it makes no deck; decks need water).
+- `plan.ts`: a `wild` layout has no plaza or generated road (a link needs a sculpted `road_<dir>`); `wildSolids` plans
+  trees, willows and rocks per region (render's scatter mirrors it; the rock grid is clipped to ±(half + 20) like
+  render's). `campOf` is null for a `wild` zone.
+- `data/utopia.ts`: the roster (`UTOPIA_SLOTS`, 200+ slots tagged with region, some with weather or landmark), the badge
+  bands (`utopiaBand`, `utopiaLevel`, `utopiaCatchCap`), temperaments, roaming speeds and the landmark positions.
+  `UTOPIA_TABLE` resolves through `encounterTable('enc_ewa_utopia')` but stays out of `ENCOUNTER_TABLES` (the sprite
+  planner, the roster rules, the Dex habitat and research read that list); `validate.ts` checks its own rules for it.
+- Deviation from the plan: per-region biomes reuse the eleven existing biomes (grove, salt, vesper, marrow, shrine, forge,
+  cinder, storm, sky); the new looks (fungal, crystal, mesa, cloud) are a later art pass.

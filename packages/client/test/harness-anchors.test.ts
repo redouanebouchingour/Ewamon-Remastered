@@ -183,7 +183,7 @@ describe('M3 audit set (§50.5 M3: six shots in every zone)', () => {
       expect(levelGround(h, g.x, g.z), `${z.id} level`).toBe(true);
       expect(cameraLineClear(h, g.x, g.z, g.heading.rig!), `${z.id} camera line`).toBe(true);
     }
-    expect(fallbacks).toBe(12);
+    expect(fallbacks).toBe(13);   // 12 + Ewa Utopia (no gym)
   });
 
   it('a link-east fallback turns the view toward the edge it uses', () => {

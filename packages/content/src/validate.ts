@@ -48,6 +48,8 @@ import { EVOLUTION_STONES, KEY_ITEMS, TM_MOVES, tmItemId, tmMoveOf } from './dat
 import { TYPE_CHART } from './data/typechart';
 import { ZONES } from './data/zones';
 import { ENCOUNTER_BANDS, ENCOUNTER_TABLES } from './data/encounters';
+import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_TABLE } from './data/utopia';
+import { regionMapOf } from './regions';
 import { RELICS } from './data/relics';
 import { SHRINES, shrineGuardianId } from './data/shrines';
 import { interiorTrainerFlag } from './data/interiors';
@@ -63,7 +65,7 @@ import { BODIES, LOOKS, TITLES } from './data/bodies';
 import { SHOP_STOCK_DEFAULT } from './data/shop';
 import { FLAG_REGISTRY, VISITED_FLAGS, badgeFlag, isKnownFlag } from './flags';
 import { computeRosterReport } from './roster';
-import { getZoneSurface, isWalkable, nearestWalkable, playableBounds, reachableWithin, walkableComponent, walkableRatio, waterRatio } from './heightfield';
+import { getZoneSurface, heightStepFor, isWalkable, nearestWalkable, playableBounds, reachableWithin, walkableComponent, walkableRatio, waterRatio } from './heightfield';
 import type { Heightfield, ZoneSurface } from './heightfield';
 import { TOWN_LAYOUT, footprintDistance, solidContains } from './plan';
 import { checkInterior, interiorDefFor, trainersOf, warpsOf } from './interiors';
@@ -195,7 +197,21 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   const stoneIds = new Set(stones.filter((c) => c.effect.kind === 'evolutionStone').map((c) => c.id));
   const anyItem = (id: string): boolean => itemIds.has(id) || orbIds.has(id) || consumableIds.has(id);
   const zoneById = new Map(zones.map((z) => [z.id, z]));
-  const tableIds = new Set(ENCOUNTER_TABLES.map((t) => t.id));
+  const tableIds = new Set([...ENCOUNTER_TABLES, UTOPIA_TABLE].map((t) => t.id));
+  // Ewa Utopia's roaming slots: known, never legendary or mythical, in a region of its map, at a known landmark
+  {
+    const utopia = regionMapOf('ewa_utopia');
+    for (const sl of UTOPIA_SLOTS) {
+      const sp = speciesById.get(sl.species);
+      if (sp === undefined) { err(`enc_ewa_utopia: unknown species '${sl.species}'`); continue; }
+      if (sp.legendary) err(`enc_ewa_utopia: ${sl.species} is legendary or mythical`);
+      if (utopia === null || !utopia.regions.some((r) => r.id === sl.region)) err(`enc_ewa_utopia: ${sl.species} in unknown region '${sl.region}'`);
+      if (sl.landmark !== undefined && !UTOPIA_LANDMARKS.some((l) => l.id === sl.landmark)) err(`enc_ewa_utopia: ${sl.species} at unknown landmark '${sl.landmark}'`);
+      if (!(sl.weight > 0) || sl.levelMin > sl.levelMax) err(`enc_ewa_utopia: ${sl.species} weight / levels invalid`);
+      if ((sp.types.includes('Ghost') || sp.types.includes('Dark')) && sl.timeOfDay !== 'night') err(`enc_ewa_utopia: ${sl.species} (${sp.types.join('/')}) must be a night slot (RC-7)`);
+    }
+    for (const l of UTOPIA_LANDMARKS) if (Math.abs(l.x) > 368 || Math.abs(l.z) > 368) err(`landmark ${l.id} outside the playable field`);
+  }
   const leagueIds = new Set(LEAGUE.map((l) => l.id));
   // Team Ewamon HQ's four (data/devTeam.ts) are interior NPCs the server resolves for talkTo (achievement ach_original_party)
   const npcIds = new Set([...zones.flatMap((z) => z.npcs.map((n) => n.id)), ...DEV_TEAM_NPC_IDS]);
@@ -451,7 +467,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   if (ABILITIES.length !== 32) err(`ABILITIES.length ${ABILITIES.length} !== 32`);
   if (items.length !== 17) err(`ITEMS.length ${items.length} !== 17`);
   if (orbs.length !== 10) err(`ORBS.length ${orbs.length} !== 10`);
-  if (zones.length !== 21) err(`ZONES.length ${zones.length} !== 21`);
+  if (zones.length !== ZONE_ORDER.length) err(`ZONES.length ${zones.length} !== ${ZONE_ORDER.length}`);
   if (LEAGUE.length !== 12) err(`LEAGUE.length ${LEAGUE.length} !== 12`);
   if (BATTLE_PASS.length !== 100) err(`BATTLE_PASS.length ${BATTLE_PASS.length} !== 100`);
   BATTLE_PASS.forEach((b, i) => {
@@ -787,7 +803,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
         solids: surface.plan.solids.length,
       };
       if (wr < 0.45) err(`zone ${z.id}: walkable ${(wr * 100).toFixed(1)}% < 45%`);
-      const expectRes = ZONE_SIZE[z.kind] / 0.5 + 1;
+      const expectRes = ZONE_SIZE[z.kind] / heightStepFor(z.kind) + 1;
       if (h.res !== expectRes) err(`zone ${z.id}: heightfield res ${h.res} !== ${expectRes}`);
       // every authored coordinate is walkable after the nearestWalkable(h, x, z, 8) snap; each moved one is reported
       const snap = (what: string, x: number, zz: number): readonly [number, number] | null => {

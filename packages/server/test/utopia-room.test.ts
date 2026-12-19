@@ -1,0 +1,57 @@
+/**
+ * Ewa Utopia live (SPEC §3.22): a trainer in the wild zone sees roamers come and go round them, touches one and fights
+ * it at the level their badges give its tier; the room never rolls the grass and keeps no spawn director.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { matchMaker } from '@colyseus/core';
+import { getHeightfield, nearestWalkable, utopiaLevel } from '@ewa/content';
+import { WILD_TIERS } from '@ewa/protocol';
+import type { ZoneRoom } from '../src/rooms/ZoneRoom';
+import { enter, ofType, placePlayer, register, startServer, waitFor } from './helpers';
+import type { TestServer } from './helpers';
+
+let s: TestServer;
+
+beforeAll(async () => {
+  s = await startServer();
+}, 120_000);
+afterAll(async () => {
+  await s?.stop();
+}, 60_000);
+
+describe('Ewa Utopia (live)', () => {
+  it('roamers spawn round the trainer and move; a touch starts a wild battle at the badge-scaled level', async () => {
+    const a = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, b, new Date()));
+    const h = getHeightfield('ewa_utopia');
+    const p = nearestWalkable(h, 0, 300, 12)!;
+    await placePlayer(s, a.id, 'ewa_utopia', p[0], p[1]);
+    const j = await enter(s, a, 'ewa_utopia');
+    const room = matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
+    expect(room.spawns).toBeNull();
+    expect(room.wild).not.toBeNull();
+    await waitFor(() => (room.wild?.all.length ?? 0) >= 8, 30_000);
+    // a roamer the client sees carries its tier (the client works out its level from its own badges)
+    await waitFor(() => room.wild!.all.some((r) => j.room.state.spawns.has(r.id)), 10_000);
+    const r0 = room.wild!.all.find((r) => j.room.state.spawns.has(r.id))!;
+    expect(WILD_TIERS[j.room.state.spawns.get(r0.id)!.tier]).toBe(r0.tier);
+    // walk-in: put the trainer next to a land roamer that is not charging and touch it
+    const target = room.wild!.all.find((r) => r.medium === 'land' && r.engagedBy === null && j.room.state.spawns.has(r.id))
+      ?? room.wild!.all.find((r) => r.medium === 'land' && r.engagedBy === null)!;
+    const stand = nearestWalkable(h, target.x + 1, target.z, 1.5)!;
+    const ps = room.state.players.get(a.id)!;
+    ps.x = stand[0]; ps.z = stand[1];
+    target.x = stand[0] + 0.8; target.z = stand[1];
+    j.room.send('engageSpawn', { spawnId: target.id });
+    await waitFor(() => ofType(j.msgs, 'battleStart').length > 0 || ofType(j.msgs, 'error').length > 0, 10_000);
+    const start = ofType(j.msgs, 'battleStart')[0];
+    if (start === undefined) {
+      // the director may have engaged it for a charge in the same tick: then the battle is the charger's, still one
+      expect(ofType(j.msgs, 'error')[0]?.detail).toBe('inBattle');
+    } else {
+      const foe = (start as unknown as { state: { sides: { party: { creature: { level: number } }[] }[] } }).state.sides[1]!.party[0]!.creature;
+      expect(foe.level).toBe(utopiaLevel(target.tier, target.levelRoll, 4, false));
+    }
+    await j.room.leave(true);
+  }, 120_000);
+});

@@ -37,7 +37,7 @@ import {
 import type { BadgeId, EncounterTable, Ecosystem, Heightfield, LinkDir, PlanEllipse, RaidHotspot, RectSolid, TrainerDef, ZoneDef, ZoneId } from '@ewa/content';
 import { createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, Rng, WeatherKind } from '@ewa/core';
-import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
+import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
 import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
@@ -58,6 +58,8 @@ import type { PendingRanked, RankedCancel, RankedMatch } from './matchQueue';
 import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, clearReach, creditOnInput, creditOnTick, isLava, onOpenWater, validateInput } from './movement';
 import type { RejectReason } from './movement';
 import { SpawnDirector, isDay, rollFishing, rollWild, tuningFor } from './spawnDirector';
+import { WildDirector } from './wildDirector';
+import type { WildRecord, WildViewer } from './wildDirector';
 import {
   ENCOUNTER_GRACE_M,
   ENCOUNTER_REFUSED_GRACE_M,
@@ -85,7 +87,7 @@ import { flairOf } from '../game/banner';
 import type { QuestEvent } from '../game/quests';
 import { STREAK_LAST_PREFIX, dailyLogin } from '../liveops/login';
 import { dayKey, hotspotDayKey, hotspotOpen, hotspotsFor, liveOpsModsFor } from '../liveops/schedule';
-import { WEATHER_FORMATS, weatherAt, weatherBucket } from '../game/weather';
+import { WEATHER_FORMATS, regionWeatherAt, weatherAt, weatherBucket } from '../game/weather';
 import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
 import type { Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
@@ -94,6 +96,7 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
+import { BADGE_ORDER, regionAt, regionById } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -218,6 +221,8 @@ export interface ZoneUserData {
    * the room starts the fight itself after SPOT_TIMEOUT_MS). `checking` while the party read is in flight.
    */
   spotted: { readonly trainerId: string; at: number; checking: boolean } | null;
+  /** Ewa Utopia (M3): crouching, so roamers notice them at half the distance */
+  sneaking?: boolean;
   /** trainer sight is quiet until this time (a spotted fight that could not start) */
   sightQuietUntil: number;
   /** followers (SPEC §3.18): the lead walking behind the player (null: every creature fainted), refreshed on party changes */
@@ -326,6 +331,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   heightfield!: Heightfield;
   aoi!: AoiGrid<PlayerState | SpawnState>;
   spawns: SpawnDirector | null = null;
+  /** Ewa Utopia (SPEC §3.22): a `wild` zone's roaming creatures, in place of the spawn director and the grass roll */
+  wild: WildDirector | null = null;
   battles!: BattleCoordinator;
   trades!: TradeCoordinator;
   /** §30.4.7: one raid per zone room at a time, opened by the hotspot scheduler */
@@ -449,11 +456,15 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.roamRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:roam`);
     this.ghostRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:ghost`);
     this.nemesisRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:nemesis`);
-    this.grassPatches = deps.env.WILD_ENCOUNTERS === 'grass' && this.zone.encounterTable !== null ? zonePlan(this.zone.id).grassPatches : [];
+    this.grassPatches = deps.env.WILD_ENCOUNTERS === 'grass' && this.zone.encounterTable !== null && this.zone.kind !== 'wild' ? zonePlan(this.zone.id).grassPatches : [];
     const tuning = tuningFor(this.zone);
     const table = encounterTableFor(this.zone.id);
     const spawnRng = root.fork();
-    this.spawns = tuning === null ? null : new SpawnDirector(this.zone, table, spawnRng, this.heightfield, tuning, deps.content);
+    this.spawns = tuning === null || this.zone.kind === 'wild' ? null : new SpawnDirector(this.zone, table, spawnRng, this.heightfield, tuning, deps.content);
+    // its own seed, so the root's forks (battles, raids) stay what they were
+    this.wild = this.zone.kind === 'wild'
+      ? new WildDirector(this.zone, createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:roamers`), this.heightfield, deps.content, (region) => this.regionWeather(region))
+      : null;
     // §30.9.2: seasonal events, swarms, re-derived on every `ewa:liveops` rollover
     this.spawns?.setLiveOps(liveOpsModsFor(this.zone.id, this.now()));
     this.battles = new BattleCoordinator(root.fork(), {
@@ -469,7 +480,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (!WEATHER_FORMATS.has(format) || interiorAt(this.zone.id, at.x, at.z) !== null) return 'none';
         // weather from real life: a player who picked a city fights in its weather (a PvE battle has one player)
         const own = players.length === 1 ? (this.clientOf(players[0]!)?.userData?.realWeather ?? null) : null;
-        return own ?? (this.state.weather as WeatherKind);
+        // Ewa Utopia: the weather of the region the fight starts in
+        const region = this.zone.kind === 'wild' ? regionAt(this.zone.id, at.x, at.z) : null;
+        return own ?? (region !== null ? this.regionWeather(region.id) : (this.state.weather as WeatherKind));
       },
       // nemeses: on unless NEMESES=off; a darker zone (honor shapes the world) promotes more often
       nemeses: () => (deps.env.NEMESES === 'off' ? null : { always: deps.env.NEMESES === 'always', shadow: this.state.shadow }),
@@ -2404,6 +2417,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ps === undefined) return;
     if (ud.battleId !== null || ud.tradeId !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
     const cell = ud.cell ?? cellOf(ps.x, ps.z);
+    if (this.wild !== null) return this.engageWild(client, m.spawnId, false);
     const rec = this.spawns?.get(m.spawnId) ?? null;
     if (rec === null || !this.aoi.isNear(cell, rec.id)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
     if (rec.medium === 'water' && !isWater(this.heightfield, ps.x, ps.z)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'needSurf' });
@@ -2550,10 +2564,14 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (c?.userData !== undefined) c.userData.encounterGraceM = Math.max(c.userData.encounterGraceM, ENCOUNTER_GRACE_M);
       this.deps.presenceMirror.setBattle(seat.playerId, null);
     }
-    if (session.spawnId !== null && this.spawns !== null) {
+    if (session.spawnId !== null && (this.spawns !== null || this.wild !== null)) {
       const release =
         outcome === 'playerLeft' ? 'playerLeft' : outcome === 'void' ? 'timeout' : outcome.winner === 'caught' ? 'caught' : outcome.winner === 'fled' ? 'fled' : 'ko';
-      this.spawns.release(session.spawnId, release, this.now());
+      (this.wild ?? this.spawns)!.release(session.spawnId, release, this.now());
+      if (this.wild !== null && release === 'fled') {
+        const st = this.spawnStates.get(session.spawnId);
+        if (st !== undefined) st.engagedBy = '';
+      }
       if (release === 'playerLeft') {
         const st = this.spawnStates.get(session.spawnId);
         if (st !== undefined) st.engagedBy = '';
@@ -3262,6 +3280,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
   /** §30.2.8 step 5 + §30.2.5 step 3. R8: `state.spawns.set` precedes `view.add` (schema 5 refuses detached adds). */
   spawnPass(now: number): void {
+    if (this.wild !== null) { this.wildPass(now); return; }
     // WILD_ENCOUNTERS=grass: no creature stands in the overworld (the director stays for the live-ops mods it carries)
     if (this.spawns === null || this.deps.env.WILD_ENCOUNTERS === 'grass') return;
     const players = [...this.state.players.values()].map((p) => ({ x: p.x, z: p.z }));
@@ -3292,10 +3311,111 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     st.isShiny = rec.isShiny === true;
     st.engagedBy = '';
     st.despawnAtTick = this.state.tick + Math.ceil((rec.despawnAt - now) / ZoneRoom.TICK_MS);
+    if ('tier' in rec) {
+      // Ewa Utopia: a roamer (its level is the viewer's to work out from the tier and the roll)
+      const w = rec as WildRecord;
+      st.heading = w.heading; st.mode = WILD_MODES.indexOf(w.mode); st.tier = WILD_TIERS.indexOf(w.tier); st.levelRoll = w.levelRoll; st.herd = w.herd;
+    }
     this.state.spawns.set(rec.id, st);
     this.spawnStates.set(rec.id, st);
     const { entered } = this.aoi.place(st);
     for (const v of entered) this.clientOf(v)?.view?.add(st);
+  }
+
+  // ─── Ewa Utopia: roaming creatures (SPEC §3.22) ────────────────────────────
+
+  /** The weather of a region of this wild zone now (`WORLD_WEATHER=off`: none). */
+  regionWeather(regionId: string): WeatherKind {
+    if (this.deps.env.WORLD_WEATHER === 'off') return 'none';
+    const r = regionById(this.zone.id, regionId);
+    return r === null ? 'none' : regionWeatherAt(this.deps.worldSeed, this.zone.id, r, this.now());
+  }
+
+  /** Badges and the Champion title of a trainer (their level for a roamer: `utopiaLevel`). */
+  private badgesOf(ud: { readonly flags: ReadonlySet<string> }): { readonly badges: number; readonly champion: boolean } {
+    let badges = 0;
+    for (const b of BADGE_ORDER) if (ud.flags.has(`badge:${b}`)) badges++;
+    return { badges, champion: ud.flags.has('champion:zeon:beaten') };
+  }
+
+  /** The director's step: spawns, moves, leaves and the chargers that reached someone. */
+  private wildPass(now: number): void {
+    const wild = this.wild!;
+    const viewers: WildViewer[] = [];
+    for (const c of this.clients) {
+      const ud = c.userData;
+      if (ud === undefined || ud.replaced) continue;
+      const ps = this.state.players.get(ud.playerId);
+      if (ps === undefined) continue;
+      viewers.push({ id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null });
+    }
+    const r = wild.tick(now, this.state.timeOfDay, viewers);
+    for (const rec of r.spawned) this.addSpawn(rec, now);
+    for (const id of r.despawned) {
+      const st = this.spawnStates.get(id);
+      if (st === undefined) continue;
+      for (const v of this.aoi.removeEntity(st)) this.clientOf(v)?.view?.remove(st);
+      this.state.spawns.delete(id);
+      this.spawnStates.delete(id);
+    }
+    for (const id of r.freed) {
+      const st = this.spawnStates.get(id);
+      if (st !== undefined) st.engagedBy = '';
+    }
+    for (const rec of r.moved) {
+      const st = this.spawnStates.get(rec.id);
+      if (st === undefined) continue;
+      st.x = rec.x; st.z = rec.z; st.heading = rec.heading; st.mode = WILD_MODES.indexOf(rec.mode);
+      const { entered, left } = this.aoi.place(st);
+      for (const v of entered) this.clientOf(v)?.view?.add(st);
+      for (const v of left) this.clientOf(v)?.view?.remove(st);
+    }
+    for (const e of r.engage) {
+      const c = this.clientOf(e.playerId);
+      if (c === undefined) { wild.release(e.spawnId, 'playerLeft', now); continue; }
+      void this.engageWild(c, e.spawnId, true);
+    }
+    this.metrics.spawns = this.spawnStates.size;
+  }
+
+  /**
+   * A battle with a roamer: the trainer touched it (`engageSpawn`) or it charged them (`charged`: the director already
+   * holds it for them). The creature fights at the level the trainer's badges give its tier.
+   */
+  private async engageWild(client: ZoneClient, spawnId: string, charged: boolean): Promise<void> {
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    const wild = this.wild!;
+    const rec = wild.get(spawnId);
+    if (ps === undefined || rec === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (ud.battleId !== null || ud.tradeId !== null) {
+      if (charged) wild.release(spawnId, 'playerLeft', this.now());
+      return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
+    }
+    if (!charged) {
+      const cell = ud.cell ?? cellOf(ps.x, ps.z);
+      if (!this.aoi.isNear(cell, rec.id)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+      if (rec.medium === 'water' && !isWater(this.heightfield, ps.x, ps.z) && Math.hypot(rec.x - ps.x, rec.z - ps.z) > 2.5) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'needSurf' });
+      const verdict = wild.engage(rec.id, ud.playerId, this.now(), { x: ps.x, z: ps.z });
+      if (verdict === 'notFound') return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+      if (verdict === 'tooFar') return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+      if (verdict === 'engaged') return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'engaged' });
+    }
+    const st = this.spawnStates.get(rec.id);
+    if (st !== undefined) { st.engagedBy = ud.playerId; st.mode = WILD_MODES.indexOf('alert'); }
+    const { badges, champion } = this.badgesOf(ud);
+    const foe: WildRecord = { ...rec, level: wild.levelFor(rec, badges, champion) };
+    ud.battleId = 'pending';
+    const res = await this.battles.startWild({ playerId: ud.playerId, sessionId: client.sessionId }, foe, { x: ps.x, z: ps.z }).catch((e: unknown) => {
+      this.deps.log.error({ err: e }, 'startWild failed');
+      return { ok: false as const, code: 'internal' as const, detail: 'startFailed' };
+    });
+    if (!res.ok) {
+      if (ud.battleId === 'pending') ud.battleId = null;
+      wild.release(rec.id, 'playerLeft', this.now());
+      if (st !== undefined) st.engagedBy = '';
+      this.sendMsg(client, { type: 'error', code: res.code, detail: res.detail });
+    }
   }
 
   /** §30.2.8 step 6. */

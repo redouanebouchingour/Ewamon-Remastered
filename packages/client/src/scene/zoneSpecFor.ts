@@ -24,11 +24,11 @@
  * Camp bases: `spec.camps` is a route's travellers' camp (content `campOf`: its banner pole and trophy slots round the
  * fire), present only on routes; what it shows is the zone room's (`CampsHandle.set`).
  */
-import { SET_PIECE_BY_ZONE, bramblesFor, campOf, getHeightfield, hideoutBuilding, hideoutsFor, interiorsFor, setPieceFor, zone as zoneDef, zonePlan } from '@ewa/content';
+import { SET_PIECE_BY_ZONE, bramblesFor, campOf, getHeightfield, hideoutBuilding, hideoutsFor, interiorsFor, regionBoxes, regionIndexIn, regionMapOf, setPieceFor, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { HarvestState, LinkDir, ZoneDef, ZoneId } from '@ewa/content';
 import { INTERIOR_SIZE, edgePoint, lightsFromPlan, waterBodies } from '@ewa/render';
 import { isRunFloor } from '../data/giantDen';
-import type { BuildingSpec, Dir, Edge, HarvestLevel, InteriorSpec, Marker, NeighbourSpec, ObstacleSpec, WaterSpec, ZonePlanData, ZoneSpec } from '@ewa/render';
+import type { BuildingSpec, Dir, Edge, HarvestLevel, InteriorSpec, Marker, NeighbourSpec, ObstacleSpec, WaterSpec, ZonePlanData, ZoneRegions, ZoneSpec } from '@ewa/render';
 
 /** SPEC §10.5.1 `SetPieceId`, one per zone, in ZONE_ORDER order (content's table). */
 export { SET_PIECE_BY_ZONE };
@@ -78,7 +78,7 @@ export function zoneSpecFor(zone: ZoneDef, harvest: HarvestState): ZoneSpec {
   const pickups = zone.items.map((i) => ({ id: i.id, x: i.x, z: i.z }));
   const tablets = zone.lore.map((l) => ({ id: l.id, x: l.x, z: l.z }));
   const setPiece = setPieceFor(zone.id);                              // a Dreamrift floor: its source's, the Deep the maw
-  const tallGrass = zone.encounterTable !== null;
+  const tallGrass = zone.encounterTable !== null || zone.kind === 'wild';
   const seed = zone.layoutSeed >>> 0;
 
   const buildings = buildingsOf(zone.id, plan.buildings);
@@ -133,6 +133,20 @@ export function zoneSpecFor(zone: ZoneDef, harvest: HarvestState): ZoneSpec {
     interiors: interiorSpecsFor(zone.id),
     ...(obstacles.length > 0 ? { obstacles } : {}),
     ...(camp !== null ? { camps: [{ id: zone.id, banner: camp.banner, slots: camp.slots }] } : {}),
+    ...regionsFor(zone.id),
+  };
+}
+
+/** A wild zone's regions for render (Ewa Utopia): content's region map, its boxes (as content's solids use) and lookup. */
+export function regionsFor(id: ZoneId): { regions?: ZoneRegions } {
+  const m = regionMapOf(id);
+  if (m === null) return {};
+  const boxes = regionBoxes(m, m.half, 26);
+  return {
+    regions: {
+      list: m.regions.map((r, i) => ({ id: r.id, biome: r.biome, generators: r.biome, palette: r.palette, water: r.water, box: boxes[i]! })),
+      at: (x, z) => regionIndexIn(m, x, z),
+    },
   };
 }
 

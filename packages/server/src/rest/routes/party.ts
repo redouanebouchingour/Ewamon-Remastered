@@ -348,7 +348,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
       if (body.qty !== 1) throw new HttpError(409, 'oneAtATime');
       const zone = presenceZone(deps, id);
       if (zone === null) throw new HttpError(409, 'notUsableHere');
-      if (effect.kind === 'escapeRope' && zone.kind !== 'route') throw new HttpError(409, 'notUsableHere');
+      if (effect.kind === 'escapeRope' && zone.kind !== 'route' && zone.kind !== 'wild') throw new HttpError(409, 'notUsableHere');
       const now = new Date(clock());
       const inventory = await repos.db.transaction(async (tx) => {
         await repos.players.lock(tx, id);

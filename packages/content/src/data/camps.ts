@@ -23,6 +23,7 @@
  */
 import { DIG_SPOTS } from './fieldPowers';
 import { SCULPTS } from './sculpts';
+import { ZONES } from './zones';
 import type { ZoneId } from '../types';
 
 /** Trophy slots round a camp's fire. */
@@ -290,6 +291,8 @@ const CAMP_CACHE = new Map<ZoneId, CampDef | null>();
 /** The travellers' camp of a zone (every route has one), or null (a zone without a sculpt, a Dreamrift floor among them). */
 export function campOf(zoneId: ZoneId): CampDef | null {
   if (!Object.hasOwn(SCULPTS, zoneId)) return null;   // nothing to build, and no memo entry per generated floor
+  // Ewa Utopia's camps are rest stops and fast-travel points, not camp bases (`.design/ewa-utopia.md`)
+  if (ZONES.find((z) => z.id === zoneId)?.kind === 'wild') return null;
   if (!CAMP_CACHE.has(zoneId)) CAMP_CACHE.set(zoneId, buildCamp(zoneId));
   return CAMP_CACHE.get(zoneId)!;
 }

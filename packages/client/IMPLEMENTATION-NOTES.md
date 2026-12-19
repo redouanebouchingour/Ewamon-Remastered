@@ -3287,3 +3287,9 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - The "Verified" stat card is gone: `/admin/stats` never sent a verified count, so it always showed a placeholder.
 - An admin granting to themselves sees it in the world only through the zone room's push; the page itself does not
   touch the session store.
+
+## 2026-12-19 Ewa Utopia (SPEC §20.4.11)
+
+- `zoneSpecFor` passes a `wild` zone's regions (`regionsFor`) to render. `SpawnViews` glides roamers between server
+  positions, faces them, tints their rim by mode and labels them at the player's level; walking into one engages it.
+- The world map labels the kind 'Wild Area'; the audio manifest themes Utopia with the grove music for now.

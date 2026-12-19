@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`§20.4.4 zoneSpecFor > is deterministic for all 21 zones × 3 harvest states (and matches the committed snapshot) 1`] = `
+exports[`§20.4.4 zoneSpecFor > is deterministic for all 22 zones × 3 harvest states (and matches the committed snapshot) 1`] = `
 {
   "ascent_route:harvested": "250975a2",
   "ascent_route:intact": "59367e5c",
@@ -14,12 +14,15 @@ exports[`§20.4.4 zoneSpecFor > is deterministic for all 21 zones × 3 harvest s
   "cinderhold:harvested": "c79f9d3f",
   "cinderhold:intact": "769f8995",
   "cinderhold:thinning": "c2a81b0a",
-  "deepcut_route:harvested": "d42a234f",
-  "deepcut_route:intact": "f415c839",
-  "deepcut_route:thinning": "3b9dc556",
+  "deepcut_route:harvested": "3d11e48c",
+  "deepcut_route:intact": "8c03b746",
+  "deepcut_route:thinning": "539c0a7d",
   "eclipse_shrine:harvested": "f6ea919a",
   "eclipse_shrine:intact": "6471fdc8",
   "eclipse_shrine:thinning": "0dc1c8e9",
+  "ewa_utopia:harvested": "0f47b826",
+  "ewa_utopia:intact": "49853624",
+  "ewa_utopia:thinning": "00add37d",
   "forgewall:harvested": "84296095",
   "forgewall:intact": "fa865dd3",
   "forgewall:thinning": "e53cb29e",

@@ -7,7 +7,7 @@
  */
 
 // §4.1 / §4.2 — schema classes + the AOI view rule
-export { PlayerState, SpawnState, BattleSummary, WatchBattlerState, RaidSeat, RaidState, ZoneState, ArenaState, AOI_VIEW_FIELDS, decodeLeadFlags, encodeLeadFlags } from './state/index';
+export { PlayerState, SpawnState, WILD_MODES, WILD_TIERS, BattleSummary, WatchBattlerState, RaidSeat, RaidState, ZoneState, ArenaState, AOI_VIEW_FIELDS, decodeLeadFlags, encodeLeadFlags } from './state/index';
 export {
   AOI_CELL,
   AOI_RADIUS,
