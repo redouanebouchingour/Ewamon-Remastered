@@ -36,6 +36,8 @@ export class PlayerState extends Schema {
   @type('uint8') leadFlags = 0;
   /** Trainer banners: the rarity of the banner frame ('' = common), so the nameplate can carry it */
   @type('string') flair = '';
+  /** Ewa Utopia (SPEC §3.22): the last accepted input was ridden on the lead (the follower carries its trainer) */
+  @type('boolean') riding = false;
 }
 
 /**

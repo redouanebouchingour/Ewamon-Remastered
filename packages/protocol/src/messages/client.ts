@@ -33,6 +33,12 @@ export const InputMsg = z.object({
   glide: z.object({ x: z.number(), z: z.number(), dx: z.number().min(-1).max(1), dz: z.number().min(-1).max(1) }).optional(),
   /** Ewa Utopia (SPEC §30.3.10): the trainer creeps (half speed); roamers notice them at half the distance. Absent = false. */
   sneak: z.boolean().optional(),
+  /**
+   * Ewa Utopia (SPEC §3.22): the window was ridden on the trainer's own lead (content `canRideSpecies`), at the bicycle's
+   * cap over any land of a `wild` zone, outdoors. The server grants it only there and only to a rideable lead; otherwise
+   * the run / walk cap applies. Absent = false.
+   */
+  ride: z.boolean().optional(),
 });
 /** Emote 7 is the breakdance (not in the spine; protocol IMPLEMENTATION-NOTES): it plays for BREAKDANCE_MS, not 2 s. */
 export const EMOTE_BREAKDANCE = 7;

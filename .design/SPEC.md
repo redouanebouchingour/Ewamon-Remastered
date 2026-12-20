@@ -212,6 +212,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.11 Ewa Utopia's roamers](#20.4.11-ewa-utopias-roamers)
     - [20.4.12 Ewa Utopia's landmarks and weather](#20.4.12-ewa-utopias-landmarks-and-weather)
     - [20.4.13 Ewa Utopia's updrafts](#20.4.13-ewa-utopias-updrafts)
+    - [20.4.14 Riding your own Ewamon (Ewa Utopia)](#20.4.14-riding-your-own-ewamon-ewa-utopia)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -2209,6 +2210,16 @@ story gate.
   (`noUpdraft`, `updraftFar`, `updraftBusy`). `updraftPose(u, ms, g0, g1)` is the drawn path: a spiral up the column to
   `peakM` 30 m over its foot, then a straight glide that sinks onto the landing. Other trainers see the flier jump to the
   landing (no flight on the wire).
+- **Riding your own Ewamon** <!-- added 2026-12-20: Ewa Utopia, M4 riding -->: content `RIDEABLE_SPECIES`
+  (`data/utopiaRide.ts`): fifteen big land finals (thornback, clementar, florasage, verdatide, pyrothal, blizzraak,
+  resilithorn, darkyon, aonred, hollowmane, castlemaw, hollowolf, rimetusk, craterhulk, mesadrake; validate: each a
+  non-legendary final of 1.5 m or more). In a `wild` zone, outdoors, on land, a trainer whose walking lead (`fieldLead`)
+  is one of them may ride it: inputs flagged `ride` get the bicycle's cap (`MOVEMENT.bikeSpeed` x 1.15) over any land,
+  never on water, never gliding (§30.2.4); `PlayerState.riding` tells the others (§4.1). **Trails**: `onTrail(zone, x, z)`
+  is a 1 m raster of the sculpt's roads, paths and lanes, each widened by `TRAIL.slackM` 1.5 m, for a zone with a region
+  map (Utopia; every other zone answers true everywhere). There the bicycle keeps its cap only on a message whose segment
+  touches a trail (`segmentOnTrail`, every 0.25 m, both ends); off the trails it rolls at the run cap. So the bike is
+  for the roads and the ridden Ewamon for the rough ground.
 
 ---
 
@@ -2239,6 +2250,7 @@ export class PlayerState extends Schema {
   @type('string') lead = '';         // added 2026-10-21 (followers, §3.18): the species of the party lead walking behind this player ('' = every creature fainted); written only on a change
   @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 unused since 2026-12-11 (they held the retired coat variant), bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
   @type('string') flair = '';        // added 2026-10-28: trainer banners, the saved banner frame's rarity ('' = common or none) for the nameplate's stripe
+  @type('boolean') riding = false;   // added 2026-12-20 (Ewa Utopia, §3.22): the last accepted input was ridden on the lead; remotes seat the trainer on their follower
 }
 
 export class SpawnState extends Schema {
@@ -2334,7 +2346,8 @@ import { z } from 'zod';
 
 export const InputMsg = z.object({ seq: z.number().int().min(0).max(0xffffffff), x: z.number(), z: z.number(),   // zod 4: z.number() rejects NaN/±Infinity; .finite() is a deprecated no-op
   angle: z.number(), running: z.boolean(), dtMs: z.number().int().min(1).max(100),
-  bike: z.boolean().optional(),   // Phase D11: the window was ridden: the bike cap only for an owner outdoors on land, else run / walk (30-server-netcode.md §30.2.4)
+  bike: z.boolean().optional(),   // Phase D11: the window was ridden: the bike cap only for an owner outdoors on land, else run / walk (30-server-netcode.md §30.2.4); in a zone with trails (§3.22) only when the segment touches one, else the run cap
+  ride: z.boolean().optional(),   // added 2026-12-20 (Ewa Utopia, §3.22): the window was ridden on the lead: the bike cap over any land of a `wild` zone, for a rideable lead outdoors, else run / walk
   glide: z.object({ x: z.number(), z: z.number(), dx: z.number().min(-1).max(1), dz: z.number().min(-1).max(1) }).optional() });   // added 2026-10-21 (followers, §3.18): the window glided; the take-off and unit direction the server re-plans from (30-server-netcode.md §30.2.4)
 export const EmoteMsg = z.object({ emote: z.number().int().min(1).max(6) });
 export const ChatMsg = z.object({ text: z.string().min(1).max(120) });
@@ -4450,6 +4463,12 @@ part-3 bundle as `Part3.followers`, updated in the frame hook after the actor po
   `wantedRing` where it walks now (pink; a wanted ghost the hot orange); `gust` a glide's take-off; <!-- added 2026-12-20:
   Ewa Utopia's updrafts --> `updraft` an updraft column's rising wisps (fast, pale, half glowing) and a ring at its foot,
   `updraftLift` the sparks and gust as a trainer rides one.
+- **Riding** <!-- added 2026-12-20: Ewa Utopia's riding --> (IMPLEMENTATION-NOTES "Riding"): `FollowerPool.setRidden(owner,
+  on)` walks the follower under its owner's feet, facing where they go (its card turns its back walking away, its 3D
+  body heads along), and `seatOf(owner)` is its card height x `FOLLOWER.seatFrac` 0.58; `ActorPool.setMount(id, 'ride')`
+  with `setSeat(id, m)` raises the actor by the seat (at most `RIDE_SEAT_MAX_M` 2.4 m) by the mount's blend, holds the
+  gait clips and poses it astride after the mixer (thighs forward and apart, shins down the flanks, hands on the
+  shoulders).
 - **Brambles** (§10.5 builder): `ObstacleSpec.kind` gains `'bramble'`: a knot of four of the biome's bushes on its own
   object; cleared (burnt), it is gone. Movement is not render's business: the client's collider blocks an unburnt one.
 
@@ -5392,6 +5411,17 @@ ground by render's actor lift (the diorama camera follows the lift), the player'
 (`movementBlocked`) until `ms` has passed. The server already set the trainer down at the landing, so the prediction
 snapped there on the ack and nothing is sent when the flight ends. A battle start drops the flight.
 
+### 20.4.14 Riding your own Ewamon (Ewa Utopia) <!-- added 2026-12-20: Ewa Utopia, M4 riding -->
+
+The mount key (V, the bike's) climbs onto the lead in a `wild` zone when the lead is rideable (content
+`canRideSpecies`), outdoors and on land; otherwise it is the bicycle's, as before (a small lead's refusal names it and
+suggests a big one). `LocalPlayerController.setRide(true)` steps at the bike speed (gait 2, so a replay rides too) and
+flags the window `ride`; a dismount standing still is sent once so the others see it. The controller's `trail` is the
+zone's `onTrail` (null without a trail map): a bicycle step off a trail is a run (gait 1). Riding ends on a new lead,
+indoors or out of the zone; no surfing, fishing or gliding while astride. Drawn: the player's own follower walks under
+them (render `FollowerPool.setRidden`) and the actor sits on its back (`setMount 'ride'`, `setSeat` = `seatOf`), the same
+for other players by `PlayerState.riding`.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a
@@ -6177,7 +6207,7 @@ Rules, in this order (first failure wins):
 1. `seq <= prev.lastSeq` → `staleSeq` (replay or reorder; dropped silently — no snap, no error, the ack will carry the real `seq`).
 2. `prev.inBattle` → `inBattle` (position is frozen during a battle; see §30.4.1).
 3. `budget = prev.budgetMs - dtMs`; if `budget < BUDGET_MIN_MS` → `dtBudget`. The tick adds its periods × `TICK_MS` (normally `TICK_MS`; amended 2026-12-10, N1) to every client's budget and clamps at `BUDGET_MAX_MS`, so the sum of accepted `dtMs` can never exceed real elapsed time by more than 100 ms. This is what closes the "send dt = 100 at 30 Hz" speed hack.
-4. `dist = hypot(x - prev.x, z - prev.z)`; `cap = (bike ? MAX_BIKE_STEP : running ? MAX_RUN_STEP : MAX_WALK_STEP) * dtMs / 1000` where `bike = input.bike === true && prev.canBike` (Phase D11: an unearned flag is checked against run / walk); `dist > cap + 0.02` → `speed` (0.02 m absorbs float32 quantisation on the wire).
+4. `dist = hypot(x - prev.x, z - prev.z)`; `cap = (bike ? MAX_BIKE_STEP : running ? MAX_RUN_STEP : MAX_WALK_STEP) * dtMs / 1000` where `bike = input.bike === true && prev.canBike` (Phase D11: an unearned flag is checked against run / walk); `dist > cap + 0.02` → `speed` (0.02 m absorbs float32 quantisation on the wire). <!-- amended 2026-12-20: Ewa Utopia's riding and trails --> Ewa Utopia (spine §3.22): `ride = input.ride === true && prev.canRide` (a `wild` zone, a rideable lead, outdoors) takes the bike cap over any land and wins over `bike`; with `prev.trail` set (a zone with trails) the bike cap applies only when `segmentOnTrail(trail, prev, new)`, otherwise a bike input takes the run cap; `canSurf` and gliding are off for a ridden segment too.
 5. Outside the bounds of §30.2.3 → `bounds`. (Checked before walkability: the 16 m margin is `walkable = 0`, so with the opposite order `bounds` could never be observed and `movement.test.ts`'s `bounds` case could not pass; the accept set is identical — amended 2026-09-25, server IMPLEMENTATION-NOTES S3.)
 6. Not standable → `unwalkable`, where standable = `!inClosedGate && (isWalkable(h, x, z) || clearedObstacles.has(obstacleAt(h, x, z)) || (canSurf && isWater(h, x, z) && !isLava))` with `canSurf = prev.canSurf && !bike` (Phase D10: a cleared obstacle's stamped samples, content `obstacleAt`; Phase D11: a ridden segment never touches open water) <!-- amended 2026-10-06: Phase D8–D11 world systems -->. Additionally the segment `prev → new` is sampled every 0.25 m; any sample that is not standable → `unwalkable` (no tunnelling through a 0.5 m wall in one 8 cm step is possible at these caps, but the check costs nothing).
 6a. <!-- added 2026-10-21: followers with field powers (spine §3.18) --> The glide, between 5 and 6, only with `canGlide` (never on the bike): an input carrying `glide { x, z, dx, dz }` whose take-off lies within this message's reach of the accepted position is a take-off (unless it names the plan in flight): refused `unwalkable` while another glide flies, `speed` when prev → take-off → new exceeds the cap, `unwalkable` when the take-off or the segment to it is not standable or content's `planGlide` (over this player's own `standable`, from `reach`) answers null; a take-off point beyond reach is the last window of a glide that already landed and is ignored. With a plan (new or in flight): the new position on its line (off it by at most `GLIDE.laneM` 0.3 m, between the take-off and the landing, never back behind where the player was) is `ok`, and the plan is kept until a position at the landing on standable ground ends it (`glide: null`); a position off the line is checked by rule 6 as an ordinary step (standable ground ends the glide; a cliff face is `unwalkable`).

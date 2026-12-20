@@ -55,6 +55,8 @@ export const FOLLOWER = Object.freeze({
   lightRangeM: 14,
   lightLiftM: 1.1,
   lightColor: '#ff9a3c',
+  /** Ewa Utopia's riding: the rider sits at this share of the ridden creature's card height */
+  seatFrac: 0.58,
 });
 
 interface Entry {
@@ -78,6 +80,8 @@ interface Entry {
   stillS: number;
   readonly ownerLast: Vector3;
   ownerSpeed: number;
+  /** Ewa Utopia: the owner rides it (it walks under them instead of behind) */
+  ridden: boolean;
 }
 
 /** What the pool reads from the owners (the `CharacterPool`). */
@@ -164,7 +168,7 @@ export class FollowerPool {
     const e: Entry = {
       owner, slot, bb: this.makeCard(d), frontOnly, shown: true, pos: new Vector3(), normal: new Vector3(0, 1, 0),
       hist: new Float32Array(FOLLOWER.historyN * 3), head: 0, count: 0, placed: false, speed: 0, yaw: 0, hop: 0, stillS: 0,
-      ownerLast: new Vector3(), ownerSpeed: 0,
+      ownerLast: new Vector3(), ownerSpeed: 0, ridden: false,
     };
     e.bb.setShown(false);
     this.slots[slot] = e;
@@ -183,6 +187,23 @@ export class FollowerPool {
   }
 
   has(owner: string): boolean { return this.entries.has(owner); }
+
+  /**
+   * Ewa Utopia's riding: `owner` rides its follower. While ridden it stands under its owner's feet, faces where they go
+   * and carries them (the actor pool's `setSeat` takes `seatOf`); let go, it falls back behind them.
+   */
+  setRidden(owner: string, on: boolean): void {
+    const e = this.entries.get(owner);
+    if (e === undefined || e.ridden === on) return;
+    e.ridden = on;
+    if (!on) { e.count = 0; e.placed = false; }
+  }
+
+  /** The height (m) of the back `owner` sits on while riding its follower (null: no follower). */
+  seatOf(owner: string): number | null {
+    const e = this.entries.get(owner);
+    return e === undefined ? null : e.bb.heightM * FOLLOWER.seatFrac;
+  }
 
   /** The follower's feet (null: none, or not placed yet). */
   positionOf(owner: string, out: Vector3): Vector3 | null {
@@ -222,6 +243,7 @@ export class FollowerPool {
       const e = this.slots[i];
       if (e === null || e === undefined || !e.shown) continue;
       if (this.owners.feetOf(e.owner, _o) === null) { if (e.placed) { e.placed = false; e.count = 0; e.bb.setShown(false); } continue; }
+      if (e.ridden) { this.carry(e, _o, dt); continue; }
       if (!e.placed || e.count === 0) { this.place(e, _o); continue; }
       // the owner's pace and path
       if (dt > 0) {
@@ -309,6 +331,33 @@ export class FollowerPool {
     e.bb.dispose();
     this.entries.delete(e.owner);
     this.slots[e.slot] = null;
+  }
+
+  /** Ridden: under the owner's feet, facing where they go, its walk while they move. */
+  private carry(e: Entry, owner: Vector3, dt: number): void {
+    const dx = owner.x - e.ownerLast.x;
+    const dz = owner.z - e.ownerLast.z;
+    const d = Math.hypot(dx, dz);
+    if (dt > 0) e.ownerSpeed = d < FOLLOWER.snapM ? d / dt : 0;
+    if (d > 0.02 && d < FOLLOWER.snapM) e.yaw = Math.atan2(dx, dz);
+    e.ownerLast.copy(owner);
+    e.pos.set(owner.x, owner.y, owner.z);
+    const g = this.owners.groundAt(owner.x, owner.z);
+    if (Number.isFinite(g)) e.pos.y = g;
+    e.speed = e.ownerSpeed;
+    e.placed = true;
+    const walking = e.speed > FOLLOWER.standMps;
+    e.stillS = walking ? 0 : e.stillS + dt;
+    this.normalAt(e);
+    e.bb.setGroundNormal(e.normal.x, e.normal.y, e.normal.z);
+    e.bb.setPosition(e.pos.x, e.pos.y, e.pos.z);
+    e.bb.setShown(e.shown);
+    if (!e.frontOnly && this.camera !== null) {
+      const away = Math.sin(e.yaw) * _dir.x + Math.cos(e.yaw) * _dir.z;
+      if (away > 0.35) e.bb.setFacing('back');
+      else if (away < -0.1) e.bb.setFacing('front');
+    }
+    e.bb.setHeading(e.yaw);
   }
 
   /** Straight behind the owner (its facing unknown: the history is reset, the follower appears a gap back toward the camera side). */

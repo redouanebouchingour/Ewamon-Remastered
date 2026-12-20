@@ -647,6 +647,17 @@ ground by render's actor lift (the diorama camera follows the lift), the player'
 (`movementBlocked`) until `ms` has passed. The server already set the trainer down at the landing, so the prediction
 snapped there on the ack and nothing is sent when the flight ends. A battle start drops the flight.
 
+### 20.4.14 Riding your own Ewamon (Ewa Utopia) <!-- added 2026-12-20: Ewa Utopia, M4 riding -->
+
+The mount key (V, the bike's) climbs onto the lead in a `wild` zone when the lead is rideable (content
+`canRideSpecies`), outdoors and on land; otherwise it is the bicycle's, as before (a small lead's refusal names it and
+suggests a big one). `LocalPlayerController.setRide(true)` steps at the bike speed (gait 2, so a replay rides too) and
+flags the window `ride`; a dismount standing still is sent once so the others see it. The controller's `trail` is the
+zone's `onTrail` (null without a trail map): a bicycle step off a trail is a run (gait 1). Riding ends on a new lead,
+indoors or out of the zone; no surfing, fishing or gliding while astride. Drawn: the player's own follower walks under
+them (render `FollowerPool.setRidden`) and the actor sits on its back (`setMount 'ride'`, `setSeat` = `seatOf`), the same
+for other players by `PlayerState.riding`.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

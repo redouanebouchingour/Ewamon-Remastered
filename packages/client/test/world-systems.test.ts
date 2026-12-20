@@ -284,6 +284,55 @@ describe('Phase D11 bike (LocalPlayerController)', () => {
     expect(sent.at(-1)!.bike).toBe(false);
   });
 
+  it('Ewa Utopia: riding the lead runs at bike speed off the trails and flags `ride`; the bicycle off a trail rolls at a run', () => {
+    const { c, held, sent } = controller();
+    c.trail = () => false; // rough ground everywhere
+    held[HELD.forward] = 1;
+    c.setRide(true);
+    expect(c.riding).toBe(true);
+    expect(c.biking).toBe(false);
+    for (let i = 0; i < 120; i++) {
+      c.sample();
+      c.step(MOVEMENT.stepMs);
+    }
+    expect(Math.hypot(c.pose.vx, c.pose.vz)).toBeCloseTo(MOVEMENT.bikeSpeed, 6);
+    for (const m of sent.slice(-5)) expect(m).toMatchObject({ ride: true, bike: false });
+    // the bicycle on the same rough ground: a run, still flagged as ridden (the server caps it at the run)
+    c.setBike(true);
+    expect(c.riding).toBe(false);
+    for (let i = 0; i < 120; i++) {
+      c.sample();
+      c.step(MOVEMENT.stepMs);
+    }
+    expect(Math.hypot(c.pose.vx, c.pose.vz)).toBeCloseTo(MOVEMENT.runSpeed, 6);
+    const last = sent.at(-1)!;
+    expect(last.bike).toBe(true);
+    expect(last.ride).toBeUndefined();
+    expect(Math.hypot(last.x - sent.at(-2)!.x, last.z - sent.at(-2)!.z)).toBeLessThanOrEqual(maxStep(true, last.dtMs));
+    // back on a trail: the bike's speed again
+    c.trail = () => true;
+    for (let i = 0; i < 60; i++) {
+      c.sample();
+      c.step(MOVEMENT.stepMs);
+    }
+    expect(Math.hypot(c.pose.vx, c.pose.vz)).toBeCloseTo(MOVEMENT.bikeSpeed, 6);
+  });
+
+  it('a dismount standing still is told to the server once (the remotes see the rider get off)', () => {
+    const { c, held, sent } = controller();
+    held[HELD.forward] = 1;
+    c.setRide(true);
+    for (let i = 0; i < 30; i++) { c.sample(); c.step(MOVEMENT.stepMs); }
+    held[HELD.forward] = 0;
+    for (let i = 0; i < 30; i++) { c.sample(); c.step(MOVEMENT.stepMs); }
+    const n = sent.length;
+    expect(sent.at(-1)!.ride).toBe(true);
+    c.setRide(false);
+    for (let i = 0; i < 30; i++) { c.sample(); c.step(MOVEMENT.stepMs); }
+    expect(sent.length).toBe(n + 1);
+    expect(sent.at(-1)!.ride).toBeUndefined();
+  });
+
   it('a correction replays unsent ridden steps at bike speed', () => {
     const { c, held, sent } = controller();
     held[HELD.forward] = 1;

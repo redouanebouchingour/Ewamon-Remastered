@@ -33,13 +33,13 @@
  */
 import { getStateCallbacks } from '@colyseus/sdk';
 import { Group, Vector3 } from 'three/webgpu';
-import { BIKE_ITEM, BODIES, HOLLOWED_FLAG, POSTGAME_FLAG, SHADOW_MAX, devTeamBanter, devTeamIn, devTeamMember, devTeamModels, foosballClubIn, foosballPlayer, harvestStateFor, interiorNpcs, interiorTrainers, interiorsFor, obstacleRefusal, obstacleRefusalText, shadowNotice, zone as zoneDef } from '@ewa/content';
+import { BIKE_ITEM, BODIES, canRideSpecies, fieldLead, hasTrails, onTrail, HOLLOWED_FLAG, POSTGAME_FLAG, SHADOW_MAX, devTeamBanter, devTeamIn, devTeamMember, devTeamModels, foosballClubIn, foosballPlayer, harvestStateFor, interiorNpcs, interiorTrainers, interiorsFor, obstacleRefusal, obstacleRefusalText, shadowNotice, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
 import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, WILD_MODES, WILD_TIERS, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
 import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
-import type { CompileProgress, CreatureBillboard, DetailDistance as RenderDetailDistance, EmoteId, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
+import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { loadAudioManifest, validateAudioManifest } from '../audio/manifest';
@@ -382,6 +382,8 @@ class World implements World3D {
   private readonly playerTargets = new Map<string, Interactable>();
   /** Other players riding the bicycle (`PlayerState.biking`, not in a battle): re-applied when the interpolator spawns them. */
   private readonly remoteBiking = new Set<string>();
+  /** Ewa Utopia: other players riding their lead (`PlayerState.riding`, not in a battle); seated on it every frame. */
+  private readonly remoteRiding = new Set<string>();
   private readonly movePlayerTarget = (id: string, x: number, z: number, info: { readonly inBattle: boolean }): void => {
     const t = this.playerTargets.get(id);
     if (t === undefined) return;
@@ -420,7 +422,7 @@ class World implements World3D {
   private readonly hop = new Hop();
   private selfFollowerShown = true;
   /** LLM feature 6: the follower pool (its billboard anchors the lead's speech bubble) */
-  private followerPool: { billboardOf(owner: string): CreatureBillboard | null } | null = null;
+  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf'> | null = null;
   private readonly bubbleVec = new Vector3();
   /** the foosball club's banter: which line shows (-1: none) */
   private readonly banterClock = createBanterClock();
@@ -498,7 +500,7 @@ class World implements World3D {
         spawn: (id, name, look, guildTag) => {
           if (!this.ready) return;
           this.renderer.actors.spawn(id, { look, name, guildTag, isLocal: false });
-          this.renderer.actors.setMount?.(id, this.remoteBiking.has(id) ? 'bike' : null);
+          this.renderer.actors.setMount?.(id, this.remoteRiding.has(id) ? 'ride' : this.remoteBiking.has(id) ? 'bike' : null);
         },
         setTransform: (id, x, z, a, m, r) => {
           if (!this.ready) return;
@@ -1216,12 +1218,20 @@ class World implements World3D {
       // the bicycle under a rider (render "Bicycle"); off in a battle (the trainer stands at the ring)
       const riding = (): void => {
         const on = p.biking && !p.inBattle;
+        // Ewa Utopia: a trainer on their lead sits on it (the follower walks under them)
+        const astride = p.riding && !p.inBattle;
         if (on) this.remoteBiking.add(key);
         else this.remoteBiking.delete(key);
-        if (this.ready) this.renderer.actors.setMount?.(key, on ? 'bike' : null);
+        if (astride) this.remoteRiding.add(key);
+        else this.remoteRiding.delete(key);
+        if (this.ready) {
+          this.renderer.actors.setMount?.(key, astride ? 'ride' : on ? 'bike' : null);
+          this.followerPool?.setRidden(key, astride);
+        }
       };
       riding();
       d.push($(p).listen('biking', riding));
+      d.push($(p).listen('riding', riding));
       d.push($(p).listen('inBattle', riding));
     };
     d.push($(state).players.onAdd(onPlayer, true));
@@ -1229,6 +1239,7 @@ class World implements World3D {
       $(state).players.onRemove((_p: PlayerState, key: string) => {
         this.remotes.remove(key);
         this.remoteBiking.delete(key);
+        this.remoteRiding.delete(key);
         this.playerTargets.delete(key);
         this.targets.removeDynamic(`${PLAYER_PREFIX}${key}`);
         this.followers?.remove(key);
@@ -1592,8 +1603,10 @@ class World implements World3D {
     // followers with field powers: this zone's spots, its brambles, and the glide rule over the new collider
     this.field?.onZone(h === null ? null : z);
     this.input.glider = this.field?.glider() ?? null;
-    // Ewa Utopia: the updraft columns of a wild zone
+    // Ewa Utopia: the updraft columns of a wild zone, and its trails (off them the bicycle rolls at a run)
     this.updrafts?.setZone(h === null ? null : z);
+    const trailZone = h !== null && z !== null && hasTrails(z.id) ? z.id : null;
+    this.input.trail = trailZone === null ? null : (x: number, zz: number) => onTrail(trailZone, x, zz);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
@@ -1667,6 +1680,7 @@ class World implements World3D {
     this.autopilotTarget = null;
     this.input.override = null;
     if (this.input.biking) this.input.setBike(false);
+    if (this.input.riding) this.input.setRide(false);
     this.input.setEnabled(false);
     if (this.firstFrame) {
       this.awaitingZoneFrame = true;
@@ -2455,7 +2469,7 @@ class World implements World3D {
 
   /** Phase D8: prediction surfs where the server lets this player (HM Surf, water that is not lava, not riding). */
   private canSurf(): boolean {
-    return (this.items()['HM Surf'] ?? 0) > 0 && this.zone !== null && this.zone.biome !== 'cinder' && !this.input.biking;
+    return (this.items()['HM Surf'] ?? 0) > 0 && this.zone !== null && this.zone.biome !== 'cinder' && !this.input.biking && !this.input.riding;
   }
 
   /** Phase D11: why the bike cannot come out here (null = it can): the server's bike cap rules. */
@@ -2503,8 +2517,43 @@ class World implements World3D {
     this.ws.send('throwOrb', { spawnId: best.id, orb: orb.id });
   }
 
+  /**
+   * Ewa Utopia (SPEC §3.22): why the lead cannot carry the player here (null = it can), the server's rules: a `wild`
+   * zone, a rideable lead (`canRideSpecies`), outdoors, on land.
+   */
+  private rideRefusal(): string | null {
+    if (this.zone?.kind !== 'wild') return 'Ewamon can only be ridden in Ewa Utopia.';
+    const lead = fieldLead(useSessionStore.getState().inventory?.party ?? []);
+    if (lead === null || !canRideSpecies(lead.speciesId)) return lead === null ? 'No Ewamon to ride.' : `${speciesDef(lead.speciesId)?.name ?? lead.speciesId} is too small to ride. Lead with a big Ewamon (a Thornback, a Rimetusk, a Mesadrake...).`;
+    if (this.director.pocket !== null) return 'No riding indoors.';
+    if (this.stepCollider?.onWater(this.input.pose.x, this.input.pose.z) === true) return 'You cannot ride on water.';
+    return null;
+  }
+
+  /** The species the player would ride now (the lead), or null. */
+  private rideLead(): string | null {
+    const lead = fieldLead(useSessionStore.getState().inventory?.party ?? []);
+    return lead !== null && canRideSpecies(lead.speciesId) ? lead.speciesId : null;
+  }
+
   private toggleBike(): void {
     if (!this.ready || !this.zoneLoaded) return;
+    // Ewa Utopia: the mount key climbs onto a rideable lead first (it outpaces the bicycle off the trails)
+    if (this.input.riding) {
+      this.input.setRide(false);
+      toast('info', 'You climb down.');
+      return;
+    }
+    if (this.zone?.kind === 'wild' && this.rideLead() !== null && !this.input.biking) {
+      const why = this.rideRefusal();
+      if (why === null) {
+        this.input.setRide(true);
+        toast('info', `You climb onto ${speciesDef(this.rideLead()!)?.name ?? 'your Ewamon'}.`);
+        return;
+      }
+      toast('info', why);
+      return;
+    }
     if (this.input.biking) {
       this.input.setBike(false);
       toast('info', 'You fold the bicycle.');
@@ -2528,12 +2577,17 @@ class World implements World3D {
       this.input.setBike(false);
       setTimeout(() => toast('info', 'You fold the bicycle.'), 0);
     }
+    // Ewa Utopia: off the lead where riding stops (a new lead, a zone change, indoors)
+    if (this.input.riding && (this.zone?.kind !== 'wild' || this.director.pocket !== null || this.rideLead() === null)) {
+      this.input.setRide(false);
+      setTimeout(() => toast('info', 'You climb down.'), 0);
+    }
     const c = this.stepCollider;
     if (c !== null) c.setSurf(this.canSurf());
     const spot = this.fishSpot;
     spot.enabled = false;
     const terrain = c?.terrain ?? null;
-    if (terrain === null || this.zone === null || this.zone.biome === 'cinder' || this.input.biking || this.director.pocket !== null || (this.items()['old_rod'] ?? 0) <= 0) return;
+    if (terrain === null || this.zone === null || this.zone.biome === 'cinder' || this.input.biking || this.input.riding || this.director.pocket !== null || (this.items()['old_rod'] ?? 0) <= 0) return;
     // the Dreamrift: nothing bites in a dream (nor in the Giant Den)
     if (isRunFloor(this.zone.id)) return;
     const pose = this.input.pose;
@@ -2865,10 +2919,15 @@ class World implements World3D {
       } else {
         // first person: the body under the camera faces where the player looks
         const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.input.pose.angle;
-        this.renderer.actors.setTransform(selfId, this.input.renderX, this.input.renderZ, angle, this.input.moving, this.input.running || this.input.biking);
+        this.renderer.actors.setTransform(selfId, this.input.renderX, this.input.renderZ, angle, this.input.moving, this.input.running || this.input.biking || this.input.riding);
       }
       // the player on the bicycle while riding (render "Bicycle"); off at a battle ring or in the arena
-      this.renderer.actors.setMount?.(selfId, this.input.biking && bf === null && !this.inArena ? 'bike' : null);
+      // Ewa Utopia: astride the lead (render "Riding"): the follower walks under the player, who sits on its back
+      const astride = this.input.riding && bf === null && !this.inArena;
+      this.renderer.actors.setMount?.(selfId, astride ? 'ride' : this.input.biking && bf === null && !this.inArena ? 'bike' : null);
+      this.followerPool?.setRidden(selfId, astride);
+      if (astride) this.renderer.actors.setSeat?.(selfId, this.followerPool?.seatOf(selfId) ?? 0);
+      for (const id of this.remoteRiding) this.renderer.actors.setSeat?.(id, this.followerPool?.seatOf(id) ?? 0);
       // a trainer's partner that walked up with it goes back with it (a no-op unless one moved)
       if (this.approach?.active !== true) this.partners?.home();
       this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && !flying, flying);

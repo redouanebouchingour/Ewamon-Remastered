@@ -13,7 +13,7 @@ import {
 } from 'three/webgpu';
 import type { Object3D } from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, emoteMs } from '../src/stage/actors.js';
+import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, RIDE_SEAT_MAX_M, emoteMs } from '../src/stage/actors.js';
 import { BIKE, SURF } from '../src/stage/mounts.js';
 import type { CreatureModel, CreatureModelSource } from '../src/sprites/creatureModels.js';
 import { parseCharacterSet, resolveLook, type AccessoryTemplate, type CharacterSet, type CharacterSource, type ShapeTemplate } from '../src/stage/looks.js';
@@ -533,6 +533,29 @@ describe('CharacterPool: the bicycle (mounts.ts)', () => {
     pool.update(16);
     expect(pool.bikeOf('c')).toBe(bikeB);                        // the last one freed
     expect(pool.mountOf('c')!.loaded).toBe(true);
+    pool.dispose();
+  });
+
+  it('Ewa Utopia: mount `ride` sits the actor astride at the seat height it is given; off again it stands on the ground', async () => {
+    const pool = new CharacterPool({ harvestLevel: uniform(0), camera: camera(), viewport: () => ({ w: 1280, h: 720 }), source: source() });
+    await pool.ready;
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    pool.setMount('a', 'ride');
+    pool.setSeat('a', 1.2);
+    walk(pool, 'a', 0, 60);
+    expect(pool.mountOf('a')).toMatchObject({ mount: 'ride', loaded: true });
+    expect(pool.mountOf('a')!.weight).toBeGreaterThan(0.95);
+    expect(pool.meshOf('a')!.parent!.position.y).toBeCloseTo(1.2, 1);
+    expect(pool.bikeOf('a')).toBeNull();
+    // a giant's card is capped
+    pool.setSeat('a', 9);
+    walk(pool, 'a', 0, 2);
+    expect(pool.meshOf('a')!.parent!.position.y).toBeLessThanOrEqual(RIDE_SEAT_MAX_M + 1e-6);
+    pool.setMount('a', null);
+    for (let i = 0; i < 90; i++) pool.update(16);
+    expect(pool.mountOf('a')).toMatchObject({ mount: null, weight: 0 });
+    expect(pool.meshOf('a')!.parent!.position.y).toBeCloseTo(0, 2);
     pool.dispose();
   });
 

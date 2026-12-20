@@ -1,0 +1,97 @@
+/**
+ * Riding your own Ewamon in Ewa Utopia (`.design/ewa-utopia.md` M4, SPEC §3.22), and the trails that decide where the
+ * bicycle keeps its speed there.
+ *
+ * - **Rideable**: the party lead walking behind the trainer (`fieldLead`), when it is one of `RIDEABLE_SPECIES` (big land
+ *   finals with a back to sit on), carries them in a `wild` zone at the bicycle's speed over any land.
+ * - **Trails**: in a `wild` zone the bicycle keeps its speed only on the sculpt's roads, paths and lanes (`onTrail`, their
+ *   width plus `TRAIL.slackM`); on the rough ground between them it rolls no faster than a run. Every other zone has no
+ *   trail map (`onTrail` is true everywhere), so the bike is as it always was there.
+ *
+ * Pure and deterministic: the server's movement check and the client's prediction read the same raster.
+ */
+import { SCULPTS } from './sculpts';
+import { regionMapOf } from '../regions';
+import type { ZoneId } from '../types';
+
+/** The species a trainer can ride (their lead): finals, never legendary, 1.5 m or taller, with a back to sit on (validate). */
+export const RIDEABLE_SPECIES: readonly string[] = Object.freeze([
+  'thornback', 'clementar', 'florasage', 'verdatide', 'pyrothal', 'blizzraak', 'resilithorn', 'darkyon', 'aonred', 'hollowmane',
+  'castlemaw', 'hollowolf', 'rimetusk', 'craterhulk', 'mesadrake',
+]);
+
+const RIDEABLE = new Set(RIDEABLE_SPECIES);
+
+/** A trainer can ride a lead of this species (in a `wild` zone, outdoors, on land). */
+export function canRideSpecies(speciesId: string): boolean {
+  return RIDEABLE.has(speciesId);
+}
+
+export const RIDE = Object.freeze({
+  /** where the rider sits on the creature: this share of its height */
+  seatFrac: 0.58,
+});
+
+export const TRAIL = Object.freeze({
+  /** a trail reaches this far (m) past its drawn edge (a wheel on the verge still rolls) */
+  slackM: 1.5,
+});
+
+interface TrailRaster { readonly half: number; readonly res: number; readonly bits: Uint8Array }
+
+const RASTERS = new Map<ZoneId, TrailRaster | null>();
+
+/** A `wild` zone's trail raster (1 m cells over the zone's field), null for every other zone. Built once. */
+function trailRaster(zoneId: ZoneId): TrailRaster | null {
+  const hit = RASTERS.get(zoneId);
+  if (hit !== undefined) return hit;
+  const map = regionMapOf(zoneId);
+  const roads = SCULPTS[zoneId]?.roads ?? [];
+  if (map === null || roads.length === 0) {
+    RASTERS.set(zoneId, null);
+    return null;
+  }
+  const half = map.half;
+  const res = half * 2 + 1;
+  const bits = new Uint8Array(res * res);
+  for (const road of roads) {
+    const reach = road.width / 2 + TRAIL.slackM;
+    for (let k = 1; k < road.points.length; k++) {
+      const [ax, az] = road.points[k - 1]!;
+      const [bx, bz] = road.points[k]!;
+      const x0 = Math.max(-half, Math.floor(Math.min(ax, bx) - reach));
+      const x1 = Math.min(half, Math.ceil(Math.max(ax, bx) + reach));
+      const z0 = Math.max(-half, Math.floor(Math.min(az, bz) - reach));
+      const z1 = Math.min(half, Math.ceil(Math.max(az, bz) + reach));
+      const dx = bx - ax;
+      const dz = bz - az;
+      const len2 = dx * dx + dz * dz;
+      for (let z = z0; z <= z1; z++) {
+        for (let x = x0; x <= x1; x++) {
+          const t = len2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2)) : 0;
+          const px = ax + dx * t - x;
+          const pz = az + dz * t - z;
+          if (px * px + pz * pz <= reach * reach) bits[(z + half) * res + (x + half)] = 1;
+        }
+      }
+    }
+  }
+  const r = { half, res, bits };
+  RASTERS.set(zoneId, r);
+  return r;
+}
+
+/** The zone has a trail map (a `wild` zone): off its trails the bicycle rolls at a run. */
+export function hasTrails(zoneId: ZoneId): boolean {
+  return trailRaster(zoneId) !== null;
+}
+
+/** (x, z) lies on a trail of the zone (its nearest 1 m cell); true everywhere in a zone without a trail map. */
+export function onTrail(zoneId: ZoneId, x: number, z: number): boolean {
+  const r = trailRaster(zoneId);
+  if (r === null) return true;
+  const cx = Math.round(x) + r.half;
+  const cz = Math.round(z) + r.half;
+  if (cx < 0 || cz < 0 || cx >= r.res || cz >= r.res) return false;
+  return r.bits[cz * r.res + cx] === 1;
+}

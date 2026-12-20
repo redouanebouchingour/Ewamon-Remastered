@@ -33,6 +33,8 @@ export type RejectReason = 'staleSeq' | 'dtBudget' | 'speed' | 'unwalkable' | 'b
 export type InputVerdict =
   | {
       readonly ok: true; readonly x: number; readonly z: number; readonly angle: number; readonly running: boolean; readonly budgetMs: number; readonly bike: boolean;
+      /** Ewa Utopia: the message was ridden on the trainer's lead */
+      readonly ride: boolean;
       /** followers: the glide still in flight after this input (null: on the ground) */
       readonly glide: GlidePlan | null;
     }
@@ -70,6 +72,27 @@ export interface MovePrev {
   readonly glide?: GlidePlan | null;
   /** the walkable ground the zone's spawn reaches (content `reachFromSpawn`): where a glide may land */
   readonly reach?: Uint8Array;
+  /**
+   * Ewa Utopia (SPEC §3.22): the lead can carry the player here (a `wild` zone, a rideable lead, outdoors): an input
+   * flagged `ride` gets the bike cap over any land.
+   */
+  readonly canRide?: boolean;
+  /**
+   * Ewa Utopia: the zone's trails (content `onTrail`; absent = a zone without a trail map). A `bike` input gets the bike
+   * cap only when its segment touches a trail; on rough ground the bicycle rolls at a run.
+   */
+  readonly trail?: (x: number, z: number) => boolean;
+}
+
+/** Some 0.25 m sample of prev -> next (both ends included) lies on a trail. */
+export function segmentOnTrail(trail: (x: number, z: number) => boolean, x0: number, z0: number, x1: number, z1: number): boolean {
+  const dist = Math.hypot(x1 - x0, z1 - z0);
+  const steps = Math.max(1, Math.ceil(dist / SEGMENT_SAMPLE_M));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    if (trail(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)) return true;
+  }
+  return false;
 }
 
 export const NO_GATES: readonly RectSolid[] = [];
@@ -190,17 +213,20 @@ export function validateInput(prev: MovePrev, input: z.infer<typeof InputMsg>, h
   if (budget < BUDGET_MIN_MS) return { ok: false, reason: 'dtBudget', budgetMs: prev.budgetMs };
   const dist = Math.hypot(input.x - prev.x, input.z - prev.z);
   // Phase D11: the bike cap only for an owner outdoors; an unearned `bike` flag is checked against run / walk
-  const bike = input.bike === true && prev.canBike === true;
-  const cap = ((bike ? MAX_BIKE_STEP : input.running ? MAX_RUN_STEP : MAX_WALK_STEP) * input.dtMs) / 1000;
+  // Ewa Utopia: a rideable lead carries its trainer at the bike cap over any land; the bicycle keeps it only on a trail
+  const ride = input.ride === true && prev.canRide === true;
+  const bike = !ride && input.bike === true && prev.canBike === true;
+  const fast = ride || (bike && (prev.trail === undefined || segmentOnTrail(prev.trail, prev.x, prev.z, input.x, input.z)));
+  const cap = ((fast ? MAX_BIKE_STEP : input.running || bike ? MAX_RUN_STEP : MAX_WALK_STEP) * input.dtMs) / 1000;
   if (!(dist <= cap + QUANTISATION_SLACK)) return { ok: false, reason: 'speed', budgetMs: budget };
   if (!inBounds(h, input.x, input.z)) return { ok: false, reason: 'bounds', budgetMs: budget };
-  // a ridden segment never touches open water (no surfing on the bike)
-  const canSurf = prev.canSurf === true && !bike;
+  // a ridden segment never touches open water (no surfing on the bike, nor on a ridden lead)
+  const canSurf = prev.canSurf === true && !bike && !ride;
   const gates = prev.closedGates ?? NO_GATES;
   const cleared = prev.clearedObstacles ?? NO_CLEARED;
-  const ok = (glide: GlidePlan | null): InputVerdict => ({ ok: true, x: input.x, z: input.z, angle: wrapAngle(input.angle), running: input.running, budgetMs: budget, bike, glide });
+  const ok = (glide: GlidePlan | null): InputVerdict => ({ ok: true, x: input.x, z: input.z, angle: wrapAngle(input.angle), running: input.running, budgetMs: budget, bike, ride, glide });
   // followers: a Flying lead glides off a cliff (a take-off, or the glide already in flight)
-  const canGlide = prev.canGlide === true && !bike && prev.reach !== undefined;
+  const canGlide = prev.canGlide === true && !bike && !ride && prev.reach !== undefined;
   let plan: GlidePlan | null = canGlide ? (prev.glide ?? null) : null;
   // a take-off point beyond this message's reach is a glide that already landed (its last window): ignored
   if (canGlide && input.glide !== undefined && Math.hypot(input.glide.x - prev.x, input.glide.z - prev.z) <= cap + QUANTISATION_SLACK) {

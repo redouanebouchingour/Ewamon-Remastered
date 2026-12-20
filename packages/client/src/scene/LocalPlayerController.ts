@@ -19,6 +19,10 @@
  * ridden (the server's per-message cap is the bike cap only for an owner outdoors — World3D enforces the same rules
  * before it turns the bike on, and turns it off when they stop holding).
  *
+ * Ewa Utopia's riding (SPEC §3.22): `setRide(true)` rides the lead at the bike's speed over any land (stored as gait 2
+ * like the bike, so a replay rides too; a window with a ridden step carries `ride: true`). In a zone with trails
+ * (`trail` set: content `onTrail`) the bicycle keeps its speed only on a trail; a bike step off one is a run (gait 1).
+ *
  * Followers with field powers (SPEC §3.18): with a `glider` set (World3D: FIELD_POWERS on in this room, a Flying lead,
  * outdoors, on foot), a step the collider would stop at a drop asks content's `planGlide` (the server's rule, over the
  * collider's own `passable`) and, when it answers, the controller glides: every step moves along the plan's line at
@@ -45,7 +49,7 @@ export const SNAP_DISTANCE = 4.0;
 export const RENDER_BLEND_MS = 100;
 
 /** The mutable input payload (validated and sent by WorldSession.send). `bike` (Phase D11): the window was ridden. */
-export interface InputPayload { seq: number; x: number; z: number; angle: number; running: boolean; dtMs: number; bike: boolean; glide?: { x: number; z: number; dx: number; dz: number }; sneak?: boolean }
+export interface InputPayload { seq: number; x: number; z: number; angle: number; running: boolean; dtMs: number; bike: boolean; glide?: { x: number; z: number; dx: number; dz: number }; sneak?: boolean; ride?: boolean }
 
 /** Followers: a refused glide rests the take-off this many fixed steps (3 s), so a refusal never loops. */
 export const GLIDE_REST_STEPS = 180;
@@ -84,6 +88,14 @@ export class LocalPlayerController {
   private enabled = true;
   /** Phase D11: riding the bicycle */
   private bike = false;
+  /** Ewa Utopia: riding the lead */
+  private ride = false;
+  /** Ewa Utopia: the zone's trails (null: a zone without a trail map, the bike keeps its speed everywhere) */
+  trail: ((x: number, z: number) => boolean) | null = null;
+  /** one fixed step's gait (the sampled input, with the bike slowed off a trail) */
+  private readonly stepInput: { ax: number; az: number; running: boolean; bike: boolean } = { ax: 0, az: 0, running: false, bike: false };
+  private rodeInWindow = false;
+  private lastSentRide = false;
   private readonly input: { ax: number; az: number; running: boolean; bike: boolean } = { ax: 0, az: 0, running: false, bike: false };
   private readonly replayInput: { ax: number; az: number; running: boolean; bike: boolean } = { ax: 0, az: 0, running: false, bike: false };
   private readonly payload: InputPayload = { seq: 0, x: 0, z: 0, angle: 0, running: false, dtMs: 1, bike: false };
@@ -166,6 +178,10 @@ export class LocalPlayerController {
   get biking(): boolean {
     return this.bike;
   }
+  /** Ewa Utopia: riding the lead. */
+  get riding(): boolean {
+    return this.ride;
+  }
   /** Followers: the glide in flight (null on the ground) and how far along it the pose is (m). */
   get gliding(): GlidePlan | null {
     return this.glide;
@@ -177,6 +193,13 @@ export class LocalPlayerController {
   /** Phase D11: mounts / dismounts (World3D checks ownership, indoors and water first). */
   setBike(on: boolean): void {
     this.bike = on;
+    if (on) this.ride = false;
+  }
+
+  /** Ewa Utopia: climbs onto the lead / gets off (World3D checks the zone, the lead, indoors and water first). */
+  setRide(on: boolean): void {
+    this.ride = on;
+    if (on) this.bike = false;
   }
 
   setCollider(c: StepCollider | null): void {
@@ -221,7 +244,7 @@ export class LocalPlayerController {
   /** DOM key state → the input frame (camera-relative, normalised). */
   sample(): void {
     const inp = this.input;
-    inp.bike = this.bike;
+    inp.bike = this.bike || this.ride;
     if (this.enabled && this.shoveLeft > 0) {
       inp.ax = this.shoveDir.ax;
       inp.az = this.shoveDir.az;
@@ -256,7 +279,7 @@ export class LocalPlayerController {
       az /= m;
     }
     // Ewa Utopia: sneaking creeps at 45 % of the walk (the server reads `sneak` for how far roamers notice)
-    this.sneaking = h[HELD.sneak] === 1 && !this.bike;
+    this.sneaking = h[HELD.sneak] === 1 && !this.bike && !this.ride;
     const k = this.sneaking ? SNEAK_SCALE : 1;
     inp.ax = ax * k;
     inp.az = az * k;
@@ -285,12 +308,21 @@ export class LocalPlayerController {
     }
     if (this.glideRest > 0) this.glideRest--;
     if (this.enabled) {
-      const inp = this.input;
+      // this step's gait: the lead carries its rider anywhere at the bike's speed; the bicycle only on a trail
+      const inp = this.stepInput;
+      const src = this.input;
+      inp.ax = src.ax; inp.az = src.az; inp.running = src.running; inp.bike = src.bike;
+      if (inp.bike && !this.ride && this.trail !== null && !this.trail(this.pose.x, this.pose.z)) {
+        inp.bike = false;
+        inp.running = true;
+      }
       const glided = this.glide !== null ? this.glideStep(dtMs) : this.walkStep(inp, dtMs);
       if (!glided) {
         this.pushStep(this.nextSeq, inp.ax, inp.az, inp.running, dtMs, inp.bike);
         if (inp.running) this.ranInWindow = true;
-        if (inp.bike) this.bikedInWindow = true;
+        if (inp.bike && this.ride) this.rodeInWindow = true;
+        else if (inp.bike) this.bikedInWindow = true;
+        else if (src.bike && !this.ride) this.bikedInWindow = true;
       }
       this.accumMs += dtMs;
       if (this.accumMs >= SEND_INTERVAL_MS - 0.001) this.maybeSend();
@@ -553,7 +585,10 @@ export class LocalPlayerController {
     // Phase D11: any ridden step in the window claims the bike cap for the whole message
     const bike = this.bikedInWindow;
     this.bikedInWindow = false;
-    const moved = !(pose.x === this.lastSentX && pose.z === this.lastSentZ && pose.angle === this.lastSentAngle && running === this.lastSentRunning && bike === this.lastSentBike);
+    // Ewa Utopia: any step ridden on the lead claims its cap (and a dismount is told even standing still)
+    const ride = this.rodeInWindow || (this.ride && this.lastSentRide);
+    this.rodeInWindow = false;
+    const moved = !(pose.x === this.lastSentX && pose.z === this.lastSentZ && pose.angle === this.lastSentAngle && running === this.lastSentRunning && bike === this.lastSentBike && ride === this.lastSentRide);
     const dt = Math.max(1, Math.min(MOVEMENT.maxDtMs, Math.round(this.accumMs)));
     this.accumMs = 0;
     const glided = this.glideWindow;
@@ -579,6 +614,7 @@ export class LocalPlayerController {
     p.dtMs = dt;
     p.bike = bike;
     if (this.sneaking) p.sneak = true; else delete p.sneak;
+    if (ride) p.ride = true; else delete p.ride;
     // remember the pose sent under this seq
     let slot: number;
     if (this.sentCount < SENT_CAPACITY) {
@@ -600,6 +636,7 @@ export class LocalPlayerController {
     this.lastSentAngle = pose.angle;
     this.lastSentRunning = running;
     this.lastSentBike = bike;
+    this.lastSentRide = ride;
     this.sentVx = pose.vx;
     this.sentVz = pose.vz;
     this.deps.send(p);

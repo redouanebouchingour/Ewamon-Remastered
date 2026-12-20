@@ -50,6 +50,7 @@ import { ZONES } from './data/zones';
 import { ENCOUNTER_BANDS, ENCOUNTER_TABLES } from './data/encounters';
 import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_SCULPT } from './data/utopiaSculpt';
+import { RIDEABLE_SPECIES, onTrail } from './data/utopiaRide';
 import { ALL_RAID_DENS, CAMP_FIND_M, UPDRAFT, UTOPIA_CAMPS, UTOPIA_DENS, UTOPIA_UPDRAFTS, utopiaCampFlag } from './data/utopiaTravel';
 import { regionMapOf } from './regions';
 import { RELICS } from './data/relics';
@@ -278,6 +279,14 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
         if (Math.hypot(px - u.x, pz - u.z) < 12 + UPDRAFT.useM) err(`updraft ${u.id}: its foot within ${12 + UPDRAFT.useM} m of ${what}`);
       }
     }
+    // riding: every rideable species a non-legendary final standing 1.5 m or taller; the trail map covers the gate road
+    for (const id of RIDEABLE_SPECIES) {
+      const sp = speciesById.get(id);
+      if (sp === undefined) err(`rideable '${id}' unknown`);
+      else if (sp.legendary || sp.evolution !== null || sp.heightM < 1.5) err(`rideable '${id}' is not a non-legendary final of 1.5 m or more`);
+    }
+    if (new Set(RIDEABLE_SPECIES).size !== RIDEABLE_SPECIES.length) err('rideable: duplicate species');
+    if (!onTrail('ewa_utopia', 0, 300) || onTrail('ewa_utopia', 200, 300)) err('ewa_utopia: the trail map misses the gate road or covers the meadow');
     const minutes = new Uint8Array(1440);
     for (const r of UTOPIA_DENS) {
       if (r.zoneId !== 'ewa_utopia') err(`den ${r.id}: not in ewa_utopia`);

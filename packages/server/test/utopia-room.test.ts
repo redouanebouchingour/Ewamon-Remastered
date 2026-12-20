@@ -4,10 +4,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { UTOPIA_DENS, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_UPDRAFTS, getHeightfield, updraftFlightMs, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
+import { UTOPIA_DENS, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_UPDRAFTS, getHeightfield, isWalkable, onTrail, updraftFlightMs, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
 import { WILD_TIERS } from '@ewa/protocol';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
-import { enter, ofType, placePlayer, register, startServer, waitFor } from './helpers';
+import { content, enter, ofType, placePlayer, register, sleep, startServer, waitFor } from './helpers';
+import { newCreature } from '../src/game/creatures';
 import type { TestServer } from './helpers';
 
 let s: TestServer;
@@ -180,6 +181,54 @@ describe('Ewa Utopia (live)', () => {
     j.room.send('input', { seq: 6, x: u.to.x + 0.3, z: u.to.z, angle: 0, running: false, dtMs: 100 });
     await waitFor(() => Math.abs(ps.x - (u.to.x + 0.3)) < 0.01, 5000);
     await j.room.leave(true);
+  }, 60_000);
+
+  it('riding (SPEC §3.22): a rideable lead carries its trainer at the bike speed over rough ground; a small lead does not', async () => {
+    const a = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, b, new Date()));
+    const lead = async (species: string): Promise<void> => {
+      await s.repos.db.transaction(async (t) => {
+        const cur = (await s.repos.creatures.party(t, a.id))[0]!;
+        const fresh = newCreature(content, species, 40, { ownerId: a.id, moves: 'level' });
+        await s.repos.creatures.update(t, { ...cur, speciesId: species, level: 40, exp: fresh.exp, hp: fresh.hp, moves: fresh.moves, ability: fresh.ability });
+      });
+    };
+    await lead('thornback');
+    const h = getHeightfield('ewa_utopia');
+    // open meadow off every trail
+    let start: readonly [number, number] | null = null;
+    for (let x = 150; x < 220 && start === null; x += 1) {
+      if (!onTrail('ewa_utopia', x, 300) && [0, 0.3, 0.6, 1.2].every((d) => isWalkable(h, x + d, 300) && !onTrail('ewa_utopia', x + d, 300))) start = [x, 300];
+    }
+    expect(start).not.toBeNull();
+    await placePlayer(s, a.id, 'ewa_utopia', start![0], start![1]);
+    const j = await enter(s, a, 'ewa_utopia');
+    const room = matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
+    await waitFor(() => room.state.players.get(a.id)?.lead === 'thornback', 5000);
+    const ps = room.state.players.get(a.id)!;
+    // 0.55 m in 50 ms: over the run cap, under the bike cap
+    j.room.send('input', { seq: 1, x: start![0] + 0.55, z: start![1], angle: 0, running: true, dtMs: 50, ride: true });
+    await waitFor(() => ps.seq === 1, 5000);
+    expect(ps.x).toBeCloseTo(start![0] + 0.55, 3);
+    expect(ps.riding).toBe(true);
+    // the bicycle on the same rough ground rolls at a run: the same stride is refused
+    await s.repos.db.transaction((tx) => s.repos.inventory.add(tx, a.id, 'bike', 1));
+    await j.room.leave(true);
+    await sleep(250);
+    await lead('bramblecub');
+    const k = await enter(s, a, 'ewa_utopia');
+    const room2 = matchMaker.getLocalRoomById(k.room.roomId) as unknown as ZoneRoom;
+    const ps2 = room2.state.players.get(a.id)!;
+    const x0 = ps2.x;
+    k.room.send('input', { seq: 1, x: x0 + 0.55, z: ps2.z, angle: 0, running: true, dtMs: 50, bike: true });
+    await waitFor(() => ps2.seq === 1, 5000);
+    expect(ps2.x).toBeCloseTo(x0, 3);
+    // a small lead cannot carry anyone
+    k.room.send('input', { seq: 2, x: x0 + 0.55, z: ps2.z, angle: 0, running: true, dtMs: 50, ride: true });
+    await waitFor(() => ps2.seq === 2, 5000);
+    expect(ps2.x).toBeCloseTo(x0, 3);
+    expect(ps2.riding).toBe(false);
+    await k.room.leave(true);
   }, 60_000);
 });
 

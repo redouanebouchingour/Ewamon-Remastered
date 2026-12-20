@@ -1220,6 +1220,12 @@ part-3 bundle as `Part3.followers`, updated in the frame hook after the actor po
   `wantedRing` where it walks now (pink; a wanted ghost the hot orange); `gust` a glide's take-off; <!-- added 2026-12-20:
   Ewa Utopia's updrafts --> `updraft` an updraft column's rising wisps (fast, pale, half glowing) and a ring at its foot,
   `updraftLift` the sparks and gust as a trainer rides one.
+- **Riding** <!-- added 2026-12-20: Ewa Utopia's riding --> (IMPLEMENTATION-NOTES "Riding"): `FollowerPool.setRidden(owner,
+  on)` walks the follower under its owner's feet, facing where they go (its card turns its back walking away, its 3D
+  body heads along), and `seatOf(owner)` is its card height x `FOLLOWER.seatFrac` 0.58; `ActorPool.setMount(id, 'ride')`
+  with `setSeat(id, m)` raises the actor by the seat (at most `RIDE_SEAT_MAX_M` 2.4 m) by the mount's blend, holds the
+  gait clips and poses it astride after the mixer (thighs forward and apart, shins down the flanks, hands on the
+  shoulders).
 - **Brambles** (§10.5 builder): `ObstacleSpec.kind` gains `'bramble'`: a knot of four of the biome's bushes on its own
   object; cleared (burnt), it is gone. Movement is not render's business: the client's collider blocks an unburnt one.
 

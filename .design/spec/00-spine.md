@@ -1815,6 +1815,16 @@ story gate.
   (`noUpdraft`, `updraftFar`, `updraftBusy`). `updraftPose(u, ms, g0, g1)` is the drawn path: a spiral up the column to
   `peakM` 30 m over its foot, then a straight glide that sinks onto the landing. Other trainers see the flier jump to the
   landing (no flight on the wire).
+- **Riding your own Ewamon** <!-- added 2026-12-20: Ewa Utopia, M4 riding -->: content `RIDEABLE_SPECIES`
+  (`data/utopiaRide.ts`): fifteen big land finals (thornback, clementar, florasage, verdatide, pyrothal, blizzraak,
+  resilithorn, darkyon, aonred, hollowmane, castlemaw, hollowolf, rimetusk, craterhulk, mesadrake; validate: each a
+  non-legendary final of 1.5 m or more). In a `wild` zone, outdoors, on land, a trainer whose walking lead (`fieldLead`)
+  is one of them may ride it: inputs flagged `ride` get the bicycle's cap (`MOVEMENT.bikeSpeed` x 1.15) over any land,
+  never on water, never gliding (§30.2.4); `PlayerState.riding` tells the others (§4.1). **Trails**: `onTrail(zone, x, z)`
+  is a 1 m raster of the sculpt's roads, paths and lanes, each widened by `TRAIL.slackM` 1.5 m, for a zone with a region
+  map (Utopia; every other zone answers true everywhere). There the bicycle keeps its cap only on a message whose segment
+  touches a trail (`segmentOnTrail`, every 0.25 m, both ends); off the trails it rolls at the run cap. So the bike is
+  for the roads and the ridden Ewamon for the rough ground.
 
 ---
 
@@ -1845,6 +1855,7 @@ export class PlayerState extends Schema {
   @type('string') lead = '';         // added 2026-10-21 (followers, §3.18): the species of the party lead walking behind this player ('' = every creature fainted); written only on a change
   @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 unused since 2026-12-11 (they held the retired coat variant), bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
   @type('string') flair = '';        // added 2026-10-28: trainer banners, the saved banner frame's rarity ('' = common or none) for the nameplate's stripe
+  @type('boolean') riding = false;   // added 2026-12-20 (Ewa Utopia, §3.22): the last accepted input was ridden on the lead; remotes seat the trainer on their follower
 }
 
 export class SpawnState extends Schema {
@@ -1940,7 +1951,8 @@ import { z } from 'zod';
 
 export const InputMsg = z.object({ seq: z.number().int().min(0).max(0xffffffff), x: z.number(), z: z.number(),   // zod 4: z.number() rejects NaN/±Infinity; .finite() is a deprecated no-op
   angle: z.number(), running: z.boolean(), dtMs: z.number().int().min(1).max(100),
-  bike: z.boolean().optional(),   // Phase D11: the window was ridden: the bike cap only for an owner outdoors on land, else run / walk (30-server-netcode.md §30.2.4)
+  bike: z.boolean().optional(),   // Phase D11: the window was ridden: the bike cap only for an owner outdoors on land, else run / walk (30-server-netcode.md §30.2.4); in a zone with trails (§3.22) only when the segment touches one, else the run cap
+  ride: z.boolean().optional(),   // added 2026-12-20 (Ewa Utopia, §3.22): the window was ridden on the lead: the bike cap over any land of a `wild` zone, for a rideable lead outdoors, else run / walk
   glide: z.object({ x: z.number(), z: z.number(), dx: z.number().min(-1).max(1), dz: z.number().min(-1).max(1) }).optional() });   // added 2026-10-21 (followers, §3.18): the window glided; the take-off and unit direction the server re-plans from (30-server-netcode.md §30.2.4)
 export const EmoteMsg = z.object({ emote: z.number().int().min(1).max(6) });
 export const ChatMsg = z.object({ text: z.string().min(1).max(120) });

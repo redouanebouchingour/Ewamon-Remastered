@@ -181,6 +181,26 @@ describe('FollowerPool', () => {
   });
 });
 
+describe('FollowerPool riding (Ewa Utopia)', () => {
+  it('a ridden follower walks under its owner, faces where they go, gives a seat at its share of its height; let go, it trails again', () => {
+    const t = setup();
+    t.pool.set('me', desc('f:me'));
+    t.pool.update(16);
+    expect(t.pool.seatOf('me')).toBeCloseTo(t.pool.billboardOf('me')!.heightM * FOLLOWER.seatFrac, 6);
+    expect(t.pool.seatOf('nobody')).toBeNull();
+    t.pool.setRidden('me', true);
+    walk(t, 1, 0, 10.5, 1000);
+    const p = t.pool.positionOf('me', new Vector3())!;
+    expect(Math.hypot(t.owner.x - p.x, t.owner.z - p.z)).toBeLessThan(1e-6);
+    expect(p.y).toBeCloseTo(0.1 * p.x, 5);
+    t.pool.setRidden('me', false);
+    walk(t, 1, 0, 4.2, 1500);
+    const q = t.pool.positionOf('me', new Vector3())!;
+    expect(Math.hypot(t.owner.x - q.x, t.owner.z - q.z)).toBeGreaterThan(FOLLOWER.gapM * 0.7);
+    expect(q.x).toBeLessThan(t.owner.x);
+  });
+});
+
 describe('CharacterPool lift (a glide)', () => {
   it('raises the feet over the ground, keeps the shadow down, and leaves the world-effects walkers', () => {
     const actors = new CharacterPool({ harvestLevel: uniform(0) });

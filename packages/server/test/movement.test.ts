@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { getHeightfield, isWalkable, isWater, playableBounds } from '@ewa/content';
 import type { Heightfield } from '@ewa/content';
 import { MOVEMENT } from '@ewa/protocol';
-import { BUDGET_MAX_MS, BUDGET_MIN_MS, creditOnInput, creditOnTick, MAX_RUN_STEP, MAX_WALK_STEP, RUN_SPEED, WALK_SPEED, isLava, refillBudget, standable, validateInput } from '../src/rooms/movement';
+import { BUDGET_MAX_MS, BUDGET_MIN_MS, creditOnInput, creditOnTick, MAX_BIKE_STEP, MAX_RUN_STEP, MAX_WALK_STEP, RUN_SPEED, WALK_SPEED, isLava, refillBudget, segmentOnTrail, standable, validateInput } from '../src/rooms/movement';
 import type { MovePrev } from '../src/rooms/movement';
 
 const h = getHeightfield('mire_route');
@@ -85,6 +85,30 @@ describe('validateInput', () => {
     expect(walkOver).toMatchObject({ ok: false, reason: 'speed' });
     const atCap = validateInput(prev(), { seq: 1, x: wx + 0.39, z: wz, angle: 0, running: true, dtMs: 50 }, h);
     expect(atCap.ok).toBe(true);
+  });
+
+  it('Ewa Utopia: a ridden lead gets the bike cap anywhere; the bicycle only on a trail, a run off it; ride needs canRide', () => {
+    const fast = (MAX_BIKE_STEP * 50) / 1000 - 0.05; // over the run cap, under the bike cap
+    expect(fast).toBeGreaterThan((MAX_RUN_STEP * 50) / 1000 + 0.02);
+    const step = { seq: 1, x: wx + fast, z: wz, angle: 0, running: true, dtMs: 50 };
+    const flat = (x: number): boolean => isWalkable(h, x, wz);
+    // the whole stretch must be walkable for this check (a mire_route field)
+    expect([0, 0.25, 0.5, fast].every((d) => flat(wx + d))).toBe(true);
+    const rode = validateInput(prev({ canRide: true }), { ...step, ride: true }, h);
+    expect(rode).toMatchObject({ ok: true, ride: true, bike: false });
+    expect(validateInput(prev(), { ...step, ride: true }, h)).toMatchObject({ ok: false, reason: 'speed' });
+    // the bicycle: on a trail (the segment touches one) the bike cap, on rough ground the run cap
+    expect(validateInput(prev({ canBike: true, trail: () => true }), { ...step, bike: true }, h)).toMatchObject({ ok: true, bike: true, ride: false });
+    expect(validateInput(prev({ canBike: true, trail: () => false }), { ...step, bike: true }, h)).toMatchObject({ ok: false, reason: 'speed' });
+    expect(validateInput(prev({ canBike: true, trail: () => false }), { ...step, x: wx + 0.3, bike: true }, h)).toMatchObject({ ok: true, bike: true });
+    // a zone without trails: the bike as ever
+    expect(validateInput(prev({ canBike: true }), { ...step, bike: true }, h)).toMatchObject({ ok: true, bike: true });
+  });
+
+  it('segmentOnTrail samples both ends and every 0.25 m between', () => {
+    expect(segmentOnTrail((x) => x >= 10, 9, 0, 10, 0)).toBe(true);
+    expect(segmentOnTrail((x) => x > 9.4 && x < 9.6, 9, 0, 10, 0)).toBe(true);
+    expect(segmentOnTrail(() => false, 9, 0, 10, 0)).toBe(false);
   });
 
   it('teleport: 64 units in one 50 ms input → speed', () => {

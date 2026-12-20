@@ -275,8 +275,11 @@ interface Rig {
   accId: string | null;
   dist2: number;
   /** what the client mounted (`setMount`), the blend toward it (0..1), the bike body once loaded */
-  mount: 'bike' | null;
+  mount: 'bike' | 'ride' | null;
   mountW: number;
+  /** Ewa Utopia: sitting on a creature (`mount 'ride'`): the blend toward the seat and the seat's height (m) */
+  rideW: number;
+  seatM: number;
   bike: BikeBody | null;
   /** the bike's lean into a turn (rad) and last frame's facing (the yaw rate) */
   roll: number;
@@ -325,6 +328,9 @@ function wrapPi(a: number): number {
   return x;
 }
 const smooth01 = (e0: number, e1: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+
+/** Riding: the highest seat a ridden creature gives (m); a giant's card is capped here. */
+export const RIDE_SEAT_MAX_M = 2.4;
 
 export class CharacterPool implements ActorPool {
   readonly root = new Group();
@@ -497,7 +503,7 @@ export class CharacterPool implements ActorPool {
       this.byId.set(id, r);
       r.feet.set(0, 0, 0); r.groundN.set(0, 1, 0); r.angle = 0; r.yaw = 0; r.hasYaw = false; r.moving = false; r.running = false;
       r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null;
-      r.mount = null; r.mountW = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
+      r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
     }
     r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false;
@@ -530,19 +536,29 @@ export class CharacterPool implements ActorPool {
    * Mounts (IMPLEMENTATION-NOTES "Bicycle"): `'bike'` puts the actor on the bicycle (it appears once the NPC-set model
    * has loaded; the rider blends onto it), null gets off. Kept until changed or the actor despawns.
    */
-  setMount(id: string, mount: 'bike' | null): void {
+  setMount(id: string, mount: 'bike' | 'ride' | null): void {
     const r = this.byId.get(id);
     if (r === undefined) return;
-    const m = mount === 'bike' ? 'bike' : null;
+    const m = mount === 'bike' || mount === 'ride' ? mount : null;
     if (r.mount === m) return;
     r.mount = m;
     if (m === 'bike') this.ensureBike(r);
   }
 
-  /** The actor's mount, its blend (0..1) and whether the bike body is there (sandbox, tests). */
-  mountOf(id: string): { readonly mount: 'bike' | null; readonly weight: number; readonly loaded: boolean } | null {
+  /**
+   * Riding (IMPLEMENTATION-NOTES "Riding"): the height (m) of the creature's back the actor sits on while mounted
+   * `'ride'` (the follower pool's `seatOf`); the rider straddles it, lifted by the seat times the mount's blend.
+   */
+  setSeat(id: string, m: number): void {
     const r = this.byId.get(id);
-    return r === undefined ? null : { mount: r.mount, weight: r.mountW, loaded: r.bike !== null };
+    if (r === undefined) return;
+    r.seatM = Number.isFinite(m) && m > 0 ? Math.min(RIDE_SEAT_MAX_M, m) : 0;
+  }
+
+  /** The actor's mount, its blend (0..1) and whether the bike body is there (sandbox, tests). */
+  mountOf(id: string): { readonly mount: 'bike' | 'ride' | null; readonly weight: number; readonly loaded: boolean } | null {
+    const r = this.byId.get(id);
+    return r === undefined ? null : { mount: r.mount, weight: r.mount === 'ride' ? r.rideW : r.mountW, loaded: r.mount === 'ride' ? r.seatM > 0 : r.bike !== null };
   }
 
   /** The bike an actor rides (null when none is attached). */
@@ -570,7 +586,7 @@ export class CharacterPool implements ActorPool {
     this.byId.delete(id);
     r.id = null;
     r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null;
-    r.mount = null; r.mountW = 0; r.roll = 0; r.surfW = 0;
+    r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
     this.releaseBike(r);
     this.releaseBoard(r);
     this.releaseAccessory(r);
@@ -680,9 +696,13 @@ export class CharacterPool implements ActorPool {
       const surfing = wet && r.board !== null;
       r.surfW += ((surfing ? 1 : 0) - r.surfW) * kSurf;
       if (!surfing && r.surfW < 0.01) { r.surfW = 0; if (r.board !== null) this.releaseBoard(r); }
+      // Ewa Utopia: astride the lead (its back at `seatM`), never on open water
+      const astride = r.mount === 'ride' && r.seatM > 0 && !wet;
+      r.rideW += ((astride ? 1 : 0) - r.rideW) * kMount;
+      if (!astride && r.rideW < 0.01) r.rideW = 0;
       // the gait follows the MEASURED speed (feet must match the ground); the moving / running flags are hints only;
       // a rider sits still on the saddle (the idle clip under the riding pose)
-      const locomote = r.speed > C.standMps && !riding && !surfing;
+      const locomote = r.speed > C.standMps && !riding && !surfing && !astride;
       const s = r.speed;
       const runT = locomote ? smooth01(C.runFromMps, C.runToMps, s) : 0;
       r.idleW += ((locomote ? 0 : 1) - r.idleW) * kGait;
@@ -692,7 +712,7 @@ export class CharacterPool implements ActorPool {
       if (r.hasYaw) r.yaw = wrapPi(r.yaw + wrapPi(r.angle - r.yaw) * kTurn);
       // emote timer (an emote yields to walking)
       if (r.emoteLeft > 0) { r.emoteLeft = Math.max(0, r.emoteLeft - dtMs); if (r.emoteLeft === 0) r.emote = 0; }
-      const emoting = r.emote !== 0 && r.emoteLeft > 0 && !locomote && !riding && !surfing && (r.emoteAction !== null || EMOTE_POSES[r.emote] !== null);
+      const emoting = r.emote !== 0 && r.emoteLeft > 0 && !locomote && !riding && !surfing && !astride && (r.emoteAction !== null || EMOTE_POSES[r.emote] !== null);
       r.emoteW += ((emoting ? 1 : 0) - r.emoteW) * kEmote;
       // distance LOD
       r.dist2 = cam !== null ? cam.position.distanceToSquared(r.feet) : 0;
@@ -711,7 +731,8 @@ export class CharacterPool implements ActorPool {
       g.root.rotation.set(0, r.yaw, 0);
       if (r.bike !== null && r.mountW > 0) this.seatRider(r, g);
       if (r.board !== null && r.surfW > 0) this.standSurfer(r, g);
-      if (r.hopLeft > 0 && (riding || surfing)) r.hopLeft = 0;
+      if (r.rideW > 0) g.root.position.y += r.seatM * r.rideW;
+      if (r.hopLeft > 0 && (riding || surfing || astride)) r.hopLeft = 0;
       if (r.hopLeft > 0) {
         r.hopLeft = Math.max(0, r.hopLeft - dtMs);
         r.hopT += dt;
@@ -744,6 +765,7 @@ export class CharacterPool implements ActorPool {
       }
       if (r.bike !== null && r.mountW > 0.002) this.poseRider(r, g, Math.min(1, r.mountW));
       if (r.board !== null && r.surfW > 0.002) this.poseSurfer(r, g, Math.min(1, r.surfW));
+      if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW));
       // after the mixer (it skips a value that did not change, so the head's scale is restored here, not left to it)
       if (g.head !== null && fpEmote !== g.headless) { g.head.scale.setScalar(fpEmote ? FP_HEADLESS_SCALE : 1); g.headless = fpEmote; }
     }
@@ -1595,6 +1617,25 @@ export class CharacterPool implements ActorPool {
     }
   }
 
+  /**
+   * Riding (IMPLEMENTATION-NOTES "Riding"): after the mixer, the rider sits astride the creature: thighs forward and
+   * apart round its back, shins down its flanks, the torso a little forward, the hands down on its shoulders. By the
+   * blend `w`. Zero allocation.
+   */
+  private poseAstride(g: Instance, w: number): void {
+    g.root.updateMatrixWorld(true);
+    g.root.getWorldQuaternion(_qRoot);
+    this.turnBone(g, 'spine', 1, 0, 0, 0.12 * w);
+    this.turnBone(g, 'head', 1, 0, 0, -0.1 * w);
+    for (let k = 0; k < 2; k++) {
+      const side: 1 | -1 = k === 0 ? 1 : -1;
+      const l = side === 1;
+      this.aimLimb(g, l ? 'upperlegl' : 'upperlegr', l ? 'lowerlegl' : 'lowerlegr', 0.55 * side, -0.3, 0.78, w);
+      this.aimLimb(g, l ? 'lowerlegl' : 'lowerlegr', l ? 'footl' : 'footr', 0.3 * side, -1, 0.05, w);
+      this.arm(g, side, 0.25, -0.75, 0.6, 0.05, -0.55, 0.85, w);
+    }
+  }
+
   /** Aims a limb along a root-space direction (`_qRoot` holds the root's world rotation). */
   private aimLimb(g: Instance, upper: string, lower: string, x: number, y: number, z: number, w: number): void {
     const u = g.bones.get(upper), l = g.bones.get(lower);
@@ -1717,7 +1758,7 @@ export class CharacterPool implements ActorPool {
       name: '', guildTag: '', isLocal: false, hidden: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, inst: null, acc: null, accId: null, dist2: 0,
-      mount: null, mountW: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
+      mount: null, mountW: 0, rideW: 0, seatM: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };
   }
 }

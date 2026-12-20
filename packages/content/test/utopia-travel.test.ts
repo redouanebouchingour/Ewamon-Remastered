@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALL_RAID_DENS, CAMP_FIND_M, FLAG_IDS, RAID_HOTSPOTS, SPECIES, UPDRAFT, UTOPIA_CAMPS, UTOPIA_DENS, UTOPIA_UPDRAFTS, getZoneSurface, isWalkable,
-  reachFromSpawn, regionAt, updraftFlightMs, updraftHeading, updraftPose, utopiaCamp, utopiaCampFlag, utopiaUpdraft,
+  RIDEABLE_SPECIES, canRideSpecies, hasTrails, onTrail, reachFromSpawn, regionAt, updraftFlightMs, updraftHeading, updraftPose, utopiaCamp, utopiaCampFlag, utopiaUpdraft,
 } from '../src/index';
 import { UTOPIA_SCULPT } from '../src/data/utopiaSculpt';
 
@@ -97,6 +97,33 @@ describe('Ewa Utopia updrafts', () => {
       expect(p.z).toBeCloseTo(u.to.z, 9);
       expect(p.y).toBeCloseTo(9, 9);
     }
+  });
+});
+
+describe('Ewa Utopia riding and trails', () => {
+  it('the rideable species are big non-legendary finals; a small one is not', () => {
+    expect(RIDEABLE_SPECIES.length).toBeGreaterThanOrEqual(10);
+    for (const id of RIDEABLE_SPECIES) {
+      const sp = SPECIES.find((x) => x.id === id)!;
+      expect(sp, id).toBeDefined();
+      expect(sp.legendary).toBe(false);
+      expect(sp.evolution).toBeNull();
+      expect(sp.heightM).toBeGreaterThanOrEqual(1.5);
+      expect(canRideSpecies(id)).toBe(true);
+    }
+    expect(canRideSpecies('bramblecub')).toBe(false);
+  });
+
+  it('the trails are the sculpt roads and paths (plus their verge); only a wild zone has them', () => {
+    expect(hasTrails('ewa_utopia')).toBe(true);
+    expect(hasTrails('mire_route')).toBe(false);
+    expect(onTrail('mire_route', 50, 50)).toBe(true);
+    expect(onTrail('ewa_utopia', 0, 300)).toBe(true);      // the gate road
+    expect(onTrail('ewa_utopia', 0, -30)).toBe(true);      // the causeway
+    expect(onTrail('ewa_utopia', 3.2, 280)).toBe(true);    // within its 2 m half-width and the 1.5 m verge
+    expect(onTrail('ewa_utopia', 5, 280)).toBe(false);
+    expect(onTrail('ewa_utopia', 200, 300)).toBe(false);   // the meadow
+    expect(onTrail('ewa_utopia', 999, 0)).toBe(false);
   });
 });
 

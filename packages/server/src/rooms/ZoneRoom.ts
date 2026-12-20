@@ -98,7 +98,7 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
-import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, ORBS, UPDRAFT, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
+import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, ORBS, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -1415,6 +1415,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
   // ─── input / emote / chat ───────────────────────────────────────────────────
 
+  /** Ewa Utopia: this zone's trails (content `onTrail`), bound once for the movement check. */
+  private readonly trail = (x: number, z: number): boolean => onTrail(this.zone.id, x, z);
+
   private onInput(client: ZoneClient, input: ClientPayload<'input'>): void {
     const ud = client.userData!;
     const ps = this.state.players.get(ud.playerId);
@@ -1422,12 +1425,15 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ps === undefined) return;
     // Phase D11: the bike cap needs the bicycle and an outdoor start (halls are interiors)
     const canBike = input.bike === true && (ud.inventory[BIKE_ITEM] ?? 0) > 0 && interiorAt(this.zone.id, ps.x, ps.z) === null;
+    // Ewa Utopia: a rideable lead carries its trainer over the wild zone's land; the bicycle keeps its speed on its trails
+    const canRide = input.ride === true && this.zone.kind === 'wild' && ud.lead !== null && canRideSpecies(ud.lead.speciesId) && interiorAt(this.zone.id, ps.x, ps.z) === null;
+    const trail = canBike && hasTrails(this.zone.id) ? this.trail : undefined;
     // followers: a Flying lead may glide off a cliff (FIELD_POWERS on, outdoors); a glide in flight stays its own
     const canGlide = this.deps.env.FIELD_POWERS === 'on' && (ud.glide !== null || (leadCan(ud.lead, 'glide') && interiorAt(this.zone.id, ps.x, ps.z) === null));
     const verdict = validateInput(
       {
         x: ps.x, z: ps.z, lastSeq: ud.lastSeq, budgetMs: ud.budgetMs, inBattle: ud.battleId !== null || ud.spotted !== null || this.flying(ud), canSurf: (ud.inventory[SURF_ITEM] ?? 0) > 0,
-        closedGates: ud.closedGates, clearedObstacles: ud.clearedObstacles, canBike,
+        closedGates: ud.closedGates, clearedObstacles: ud.clearedObstacles, canBike, canRide, ...(trail !== undefined ? { trail } : {}),
         ...(canGlide ? { canGlide, glide: ud.glide, reach: reachFromSpawn(this.zone.id) } : {}),
       },
       input,
@@ -1446,6 +1452,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const surfing = onOpenWater(this.heightfield, verdict.x, verdict.z);
       if (ps.surfing !== surfing) ps.surfing = surfing;
       if (ps.biking !== verdict.bike) ps.biking = verdict.bike;
+      if (ps.riding !== verdict.ride) ps.riding = verdict.ride;
       ps.moving = dist > 0.001;
       ps.seq = input.seq;
       ud.lastSeq = input.seq;

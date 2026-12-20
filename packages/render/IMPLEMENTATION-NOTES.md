@@ -2929,6 +2929,16 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   synced `biking` flag. `boneAim.ts` holds `aimBone` / `tiltBone` (moved out of actors.ts) and `twoBoneIk`.
 - Test: `actors.test.ts` "the bicycle".
 
+## Riding (2026-12-20, SPEC §10.7.9 "Riding"; Ewa Utopia)
+
+- No mount model: the ridden creature is the trainer's own follower. `FollowerPool.setRidden(owner, true)` drops the
+  trailing path and stands the follower at the owner's feet each frame (`carry`), heading where the owner moves; let go,
+  its history is cleared so it re-places behind the owner. `seatOf` reads the card's height (a 3D body is scaled to it).
+- `CharacterPool` mount `'ride'`: `rideW` blends at the bike's rate toward 1 while a seat is set and the actor is not on
+  open water; the root rises by `seatM x rideW`, the gait clips are held off (the rider sits still), and `poseAstride`
+  aims the legs round the back and the arms down to the shoulders with `aimLimb` / `arm`. No bike body is touched.
+- Tests: `actors.test.ts` (seated at the seat, capped, standing again), `followers.test.ts` "riding".
+
 ## Surf pose (2026-12-10, not in the SPEC; Phase D8 surfing)
 
 - On open water (`setGround`'s water probe, the same test that lays the ripple ring) every actor stands on a surfboard:
