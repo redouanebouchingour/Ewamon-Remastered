@@ -2,6 +2,7 @@
 // a violet hood (game stance: looking straight ahead) with the bone plague mask inside, a gold chain with swinging charms and
 // dark legs under the hem. The mask's eyes blink under dark lids (eyeKit) and flare by scaling (gemL / gemR).
 // Numbers are scad/ravenmourne.scad's (the sprite-match model, 2026-12).
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { any, ell, inFrame, limb } from './lib/biped.mjs';
@@ -119,4 +120,5 @@ const clips = {
 delete clips.idle_preen;
 delete clips.idle_flap;
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { wingRest: [0, -45, 0], up: 32, down: 38, beats: 3, seconds: 1.2, pitch: 16 });

@@ -2,6 +2,7 @@
 // wisps floating under each wing ride on it), a crown of fire (crest1), crimson tail feathers (tail1) and the flame
 // plume curling out from them (tail2). The rig is built by `solpyreRig(colours)` so Solpyre Tenjin (the same body in
 // its ascended colours, with a halo) reuses it. Numbers are scad/solpyre.scad's.
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, hash, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
@@ -124,4 +125,5 @@ export function solpyreRig(C, { extra = null } = {}) {
   return rigDef({ joints, assign, extras: face.extras, clips });
 }
 
-export default solpyreRig(SOLPYRE);
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(solpyreRig(SOLPYRE), { wingRest: [0, -40, 0], up: 32, down: 36, beats: 2, seconds: 1.2, pitch: 18 });

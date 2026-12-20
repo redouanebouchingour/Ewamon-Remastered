@@ -685,7 +685,8 @@ Riding a flyable lead (§20.4.14, content `canFlySpecies`) in a `wild` zone, the
 held jump key climbs, the sneak key sinks, neither drifts slowly down; no collider, the zone's edge band and the
 ceiling hold it. A flown step is gait 10 + boost x 3 + (climb + 1) in the step ring (a replay flies too); a flown window
 carries `fly` and `y`; sinking onto the ground lands (that window is the landing). The rider and the lead under them are
-lifted by the height over the ground with a slow wingbeat bob (render `setLift`, `FollowerPool.setCarryLift`), the camera
+lifted by the height over the ground with a slow wingbeat bob (render `setLift`, `FollowerPool.setCarryLift`; more than
+0.6 m up the lead's rig loops its `fly` clip, the wing beat, through `CreatureBillboard.setFlying`), the camera
 holds the flier centred at the far zoom stop (restored on landing), wind streaks follow a boost. Other trainers fly the
 same from `PlayerState.flying` / `alt`. No throw, strike, touch battle or updraft from the air; the mount key refuses
 to climb down mid-air.

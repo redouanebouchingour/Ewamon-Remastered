@@ -36,6 +36,7 @@ IMPLEMENTATION-NOTES "Rigged creatures").
 | `walk` | loop while the feet move faster than 0.35 m/s; its speed follows the walk speed |
 | `idle_*` | fidgets: one at random every 6 to 13 s while idling, never while walking |
 | `windup` `lunge` `hurt` `recoil` `faint` `celebrate` `enter` `exit` | once, on the battle pose, stretched to its ms |
+| `fly` | loop while the creature carries a rider in the air (Ewa Utopia's free flight); `withFly()` in `rigs/lib/fly.mjs` writes it for any rig with `wingL` / `wingR` |
 
 - Battle poses are short: windup 250 ms, lunge 300, hurt 260, recoil 250, celebrate 600, enter 450, exit 350, faint
   900. Author each clip at exactly that length (`seconds`), then the stretch factor is 1.

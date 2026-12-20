@@ -3,6 +3,7 @@
 // [0, 0, -45], authored with S()) and carries the crest, the beak and the darker lower bill (the jaw). Feathered wings
 // hang from arms held out sideways, and a short tail sweeps back to the ground (three links). Numbers are
 // scad/petraptor.scad's.
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
@@ -148,4 +149,5 @@ const clips = {
 };
 delete clips.idle_preen;
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { wingRest: [0, -40, 0], up: 30, down: 34, beats: 2, seconds: 1.4, pitch: 16 });

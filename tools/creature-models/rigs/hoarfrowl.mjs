@@ -1,5 +1,6 @@
 // Hoarfrowl's rig: a standing snowy owl with feather-tuft ears, long wings hanging in front of its sides, a short
 // tail fan and a curl of frosty breath off its beak. Numbers are scad/hoarfrowl.scad's.
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { any, ell, limb, pair, petal, pick, plate, ppFrame, slab, inFrame } from './lib/biped.mjs';
@@ -118,4 +119,5 @@ clips.idle_sigh = {
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { wingRest: [0, -45, 0], up: 32, down: 38, beats: 3, seconds: 1.2, pitch: 12 });

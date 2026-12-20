@@ -2228,9 +2228,9 @@ story gate.
   map (Utopia; every other zone answers true everywhere). There the bicycle keeps its cap only on a message whose segment
   touches a trail (`segmentOnTrail`, every 0.25 m, both ends); off the trails it rolls at the run cap. So the bike is
   for the roads and the ridden Ewamon for the rough ground.
-- **Free flight** <!-- added 2026-12-20: Ewa Utopia, flight -->: content `FLYABLE_SPECIES` (`data/utopiaRide.ts`): eleven
-  winged finals (rexaloft, solpyre, pyrothal, blizzraak, petraptor, hoarfrowl, galeforth, ravenmourne, rivetalon,
-  thundrix, augurvane; validate: each a Flying or Dragon non-legendary final of 1.3 m or more), all rideable too
+- **Free flight** <!-- added 2026-12-20: Ewa Utopia, flight -->: content `FLYABLE_SPECIES` (`data/utopiaRide.ts`): ten
+  winged finals (rexaloft, solpyre, blizzraak, petraptor, hoarfrowl, galeforth, ravenmourne, rivetalon, thundrix,
+  augurvane; <!-- amended 2026-12-20: pyrothal has no wings, it is ridden only; each flier's rig loops `fly` in the air --> validate: each a Flying or Dragon non-legendary final of 1.3 m or more), all rideable too
   (`canRideSpecies`). Ridden in a `wild` zone, outdoors, a flier takes off with the jump key: inputs flagged `fly` carry the
   height `y` (world m) and are checked against the flight caps (`MOVEMENT.flyBoostSpeed` 19 m/s over the ground, the
   faster of `climbRate` 7 and `sinkRate` 9 m/s up or down, both x 1.15), between the ground under them and
@@ -5512,7 +5512,8 @@ Riding a flyable lead (§20.4.14, content `canFlySpecies`) in a `wild` zone, the
 held jump key climbs, the sneak key sinks, neither drifts slowly down; no collider, the zone's edge band and the
 ceiling hold it. A flown step is gait 10 + boost x 3 + (climb + 1) in the step ring (a replay flies too); a flown window
 carries `fly` and `y`; sinking onto the ground lands (that window is the landing). The rider and the lead under them are
-lifted by the height over the ground with a slow wingbeat bob (render `setLift`, `FollowerPool.setCarryLift`), the camera
+lifted by the height over the ground with a slow wingbeat bob (render `setLift`, `FollowerPool.setCarryLift`; more than
+0.6 m up the lead's rig loops its `fly` clip, the wing beat, through `CreatureBillboard.setFlying`), the camera
 holds the flier centred at the far zoom stop (restored on landing), wind streaks follow a boost. Other trainers fly the
 same from `PlayerState.flying` / `alt`. No throw, strike, touch battle or updraft from the air; the mount key refuses
 to climb down mid-air.

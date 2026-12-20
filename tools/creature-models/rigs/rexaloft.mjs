@@ -4,6 +4,7 @@
 // creature() terms (the scad drops the whole model by FOOT, the rig's joints too): the head is translate([0, -1.4, 0]),
 // the frill translate([0, FY, FH[1]]) scale([FS, 1, FS]) translate([0, 0, -FH[1]]), each wing the art's +X wing in its
 // sheet frame stood on the shoulder by wingFrame() (the right one mirrored).
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, spike } from './lib/biped.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
@@ -175,4 +176,5 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { up: 34, down: 26, beats: 2, seconds: 1.6, pitch: 14, tuck: 30 });

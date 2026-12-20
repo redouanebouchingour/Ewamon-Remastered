@@ -1,6 +1,7 @@
 // Augurvane's rig: a standing raven seer (game stance: the head looks straight ahead) under a swept-back crest, a third
 // eye on the forehead, big low mirrored wings (navy coverts over cream blades) and a gold lantern held out by the right
 // (-X) wing-hand. Numbers are scad/augurvane.scad's (the sprite-match model, 2026-12).
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { any, blob, ell, inFrame, limb, petal, pick } from './lib/biped.mjs';
@@ -132,4 +133,5 @@ clips.idle_ruffle = {
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { wingRest: [0, -45, 0], up: 32, down: 38, beats: 3, seconds: 1.2, pitch: 14 });

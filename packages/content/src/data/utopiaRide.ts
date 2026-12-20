@@ -22,10 +22,11 @@ export const RIDEABLE_SPECIES: readonly string[] = Object.freeze([
 
 /**
  * The species a trainer can fly on (their lead, SPEC §3.22 free flight): winged finals (Flying, or a dragon with
- * wings), never legendary, 1.3 m or taller (validate). Every flier can be ridden on the ground too.
+ * wings), never legendary, 1.3 m or taller (validate). Every flier can be ridden on the ground too, and its rig has a
+ * `fly` clip (its wing beat, tools/creature-models `rigs/lib/fly.mjs`). Pyrothal is a wingless dragon: ridden, not flown.
  */
 export const FLYABLE_SPECIES: readonly string[] = Object.freeze([
-  'rexaloft', 'solpyre', 'pyrothal', 'blizzraak', 'petraptor', 'hoarfrowl', 'galeforth', 'ravenmourne', 'rivetalon', 'thundrix', 'augurvane',
+  'rexaloft', 'solpyre', 'blizzraak', 'petraptor', 'hoarfrowl', 'galeforth', 'ravenmourne', 'rivetalon', 'thundrix', 'augurvane',
 ]);
 
 const RIDEABLE = new Set([...RIDEABLE_SPECIES, ...FLYABLE_SPECIES]);

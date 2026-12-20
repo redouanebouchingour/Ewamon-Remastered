@@ -3,6 +3,7 @@
 // side and rises in a tall crystal blade beside the head. Built with Glacifang's drakeRig(); numbers are
 // scad/blizzraak.scad's. The scad models everything at the art's sheet height and lowers it by G (the rock in the
 // art), so the tests lift a point by G (`up`) and the joint positions drop by G (`dn`).
+import { withFly } from './lib/fly.mjs';
 import { blobD, capD, ellD, fold, subFrame } from './lib/geo.mjs';
 import { drakeRig } from './glacifang.mjs';
 
@@ -98,4 +99,5 @@ rig.clips = Object.fromEntries(Object.entries(rig.clips).map(([name, c]) => [nam
   },
 }]));
 
-export default rig;
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rig, { up: 30, down: 28, beats: 2, seconds: 1.6, pitch: 6, tuck: 25 });

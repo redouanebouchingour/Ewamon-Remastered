@@ -1,6 +1,7 @@
 // Rivetalon's rig: a steel raptor, huge blade wings half open and raised, a crown of blade crests, a gold hooked beak,
 // a blade tail fanned straight back. Numbers are scad/rivetalon.scad's (game stance, 2026-12-09): the bird is built
 // straight along Y and mirrored about x = 0 (the right wing is the left one's mirror), so the joints need no rest turn.
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { any, ell, limb, petal, pick } from './lib/biped.mjs';
@@ -127,4 +128,5 @@ clips.idle_display = {
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { wingRest: [0, -45, 0], up: 32, down: 38, beats: 3, seconds: 1.2, pitch: 16 });

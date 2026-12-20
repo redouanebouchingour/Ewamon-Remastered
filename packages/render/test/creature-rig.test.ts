@@ -99,6 +99,26 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     p.dispose();
   });
 
+  it('in the air a flier loops its fly clip whatever its speed; a rig without one keeps walking (Ewa Utopia free flight)', () => {
+    const p = player([...ALL, 'fly']);
+    expect(p.canFly).toBe(true);
+    p.setFlying(true);
+    step(p, 0.5, 0);
+    expect(p.playing).toBe('fly');
+    step(p, 0.5, 12);
+    expect(p.playing).toBe('fly');
+    p.setFlying(false);
+    step(p, 0.5, 0);
+    expect(p.playing).toBe('idle');
+    p.dispose();
+    const q = player();
+    expect(q.canFly).toBe(false);
+    q.setFlying(true);
+    step(q, 0.5, 0);
+    expect(q.playing).toBe('walk');
+    q.dispose();
+  });
+
   it('a battle pose plays its clip once, stretched to the ms, then the loop returns; faint holds', () => {
     const p = player();
     p.setPose('lunge', 600);

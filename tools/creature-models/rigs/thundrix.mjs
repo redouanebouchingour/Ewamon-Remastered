@@ -3,6 +3,7 @@
 // on a golden head, a fanned tail and talons, the far one gripping a lightning bolt. Numbers are scad/thundrix.scad's.
 // The wings are authored there in a sheet frame (u = sheet x, v = depth, w = z) stood in the scad by `WM`; the rig
 // takes each point back to that frame to find the nearest feather.
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, both, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { eyeKit, mirrorEye } from './lib/face.mjs';
@@ -255,4 +256,5 @@ const clips = {
 };
 delete clips.idle_preen;
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { wingRest: [0, -45, 0], up: 32, down: 38, beats: 3, seconds: 1.2, pitch: 16 });

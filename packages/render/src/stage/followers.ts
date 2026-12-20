@@ -210,6 +210,8 @@ export class FollowerPool {
     const e = this.entries.get(owner);
     if (e === undefined) return;
     e.carryLift = Number.isFinite(m) && m > 0 ? m : 0;
+    // in the air (more than a hop up) its wings beat
+    e.bb.setFlying(e.carryLift > 0.6);
   }
 
   /**

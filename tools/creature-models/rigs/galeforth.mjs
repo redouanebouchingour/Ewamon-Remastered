@@ -3,6 +3,7 @@
 // scad/galeforth.scad's (sprite-matched 2026-11-04): the head block is `translate(HEAD_T) rotate([0, 0, HEAD_YAW])`,
 // each wing `translate(WING_AT + [0, 0, WING_PIV]) rotate([0, WING_TILT, WING_YAW]) translate([0, 0, -WING_PIV])`
 // with its pillow outline and feathers in that frame.
+import { withFly } from './lib/fly.mjs';
 import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { birdClips } from './lib/bird.mjs';
 import { any, chain, ell, inFrame, limb, pair, petal, pick, slab } from './lib/biped.mjs';
@@ -131,4 +132,5 @@ clips.idle_scarf = {
   },
 };
 
-export default rigDef({ joints, assign: (c) => pick(c, parts), extras: face.extras, clips });
+// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
+export default withFly(rigDef({ joints, assign: (c) => pick(c, parts), extras: face.extras, clips }), { wingRest: [0, -45, 0], up: 32, down: 38, beats: 3, seconds: 1.2, pitch: 16 });

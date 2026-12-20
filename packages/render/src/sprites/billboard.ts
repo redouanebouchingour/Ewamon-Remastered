@@ -961,6 +961,8 @@ export class CreatureBillboard {
    * card's flipbook is `setFlipbook`; the client turns both off together past its far distance.
    */
   setRigAwake(on: boolean): void { this.rigAwake = on; }
+  /** Ewa Utopia's free flight: a rigged body loops its `fly` clip (its wings beat) while `on`. */
+  setFlying(on: boolean): void { this.player?.setFlying(on); }
 
   /** Whether a rigged body steps its clips (`setRigAwake`). */
   get rigIsAwake(): boolean { return this.rigAwake; }
