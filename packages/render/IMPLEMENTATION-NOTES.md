@@ -3345,3 +3345,26 @@ synchronously (3 to 7 ms each, several per frame).
 region's pond), and one scatter pass per region over its box with a mask (`ScatterScope`; content's solids match). The
 768 m field builds whole (3.5 s CPU in node) behind the travel overlay; no streaming was needed because the diorama
 camera sees as many chunks as on a route (70 to 120 draws measured in the sandbox).
+
+## Region looks (2026-12-20, SPEC §10.5.12)
+
+Lanternwood (`fungal`), Prism Canyon (`crystal`) and the Skywell (`cloud`) draw their own looks over their biomes
+(`zone/generators/looks.ts`, `zone/cloudSea.ts`, `worldfx/regionAir.ts`). Decisions and limits:
+- **No new biome, no new surface.** A new content `Biome` would ripple into validation, battle stages, interiors and the
+  roster rules; a new `SurfaceId` needs a bake, the §10.2.2 table and the 83-row counts. The looks reuse rows the zone
+  already binds where it could: Utopia sits at 44 materials of the 48 cap without them and 46 with them (the first cut,
+  with `dragon_scale_tile`, `lightning_glass` and `ring_light`, hit 49 and the sandbox's `MaterialBudget` threw).
+- **The glow is constant.** Emissive rows glow by day too (as lava and candles do); against the dark vesper palette and
+  at dusk and night they read as light. A night-only glow would need a per-look emissive uniform (a material variant).
+- **Same points.** Each look's set keeps its base biome's densities and the tree / rock grids are the same calls, so the
+  instances stand exactly on content's solids (`region-looks.test.ts` compares the positions with and without the looks).
+  Only the kind picked at each point changes. A built tree's far impostor is its own lod2 (leaf cards would be squares).
+- **Shadows of open shells**: an open mushroom dome cast only its far rim (the shadow pass draws back faces, and the
+  emissive gills cast nothing): the cap has a closed underside of its own surface over the gills.
+- **The cloud sea** is opaque, so the scene pass's normal / velocity / mask targets take its own values (a transparent
+  carpet would need the overlay MRT and would overwrite them). Billow, normal and crest weight are computed per vertex
+  (`varying`), three noise octaves, three evaluations for the normal; 2 m grid over the low cells of the Skywell's box.
+- **Budget**: programs on Utopia's sandbox 132 without the looks, 133 to 138 with them depending on the view (the cloud
+  sea's program, the mushroom and crystal kinds' instanced variants). The zone was already over the 128 line (HANDOFF open
+  item 3), as mire_route is.
+- **Sandbox**: `&looks=0` strips the looks for an A/B.

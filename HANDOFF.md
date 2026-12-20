@@ -235,9 +235,15 @@ fail under machine load and pass alone).
       trainer down on the north isles and holds input for the flight; the client draws the spiral and the glide.
     - **Riding** (V with a rideable lead, `RIDEABLE_SPECIES`, 15 big finals): bike speed over any land in Utopia; the
       bicycle there keeps its speed only on the trails (`onTrail`, the sculpt's roads and paths), a run elsewhere.
-  - **Not built yet**: per-region new looks (fungal Lanternwood, crystal Prism Canyon, cloud Skywell: the regions reuse
-    the existing biomes; a new biome touches content's `Biome`, render's surface recipes, model sets, dressing and battle
-    stages). Other trainers see an updraft flier jump to the landing (no flight on the wire).
+  - **Region looks** (2026-12-20, SPEC §10.5.12, content `RegionDef.look`, render `zone/generators/looks.ts`,
+    `zone/cloudSea.ts`, `worldfx/regionAir.ts`): a render layer over each region's biome, on content's own scatter
+    points (no solid, digest or fixture moved). Lanternwood `fungal`: giant parasol mushrooms with glowing gills and
+    spots, violet glowing clumps, lantern-bell mushrooms by the water, a violet spore fog. Prism Canyon `crystal`: crystal
+    spires and crystal-studded rocks, crystal clusters in every steep face (the outcrop spires and canyon walls glow),
+    a dark stone floor. Skywell `cloud`: a billowing cloud sea 13 m under the isles' rim in the chasms and the Well. In
+    Utopia the motes and the heat haze now follow the region under the camera. Existing surfaces only (Utopia binds 46 of
+    the 48 materials; ask before adding a material there). Sandbox A/B `&looks=0`.
+  - Not built: other trainers see an updraft flier jump to the landing (no flight on the wire).
   - Live checks: roamers charge often (a Briarbear herd by the gate keeps a trainer busy); `__ewaWorld.walkTo` before
     `debug().zoneLoaded` predicts with no collider and the server kicks the client for movement (wait for the zone after
     every page load).

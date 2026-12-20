@@ -30,11 +30,13 @@ import { Digest, box, beam, card, lathe, releaseShapeCache, swapShapeCache, trs,
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
 import { addPropTier, disposeProp, finish, tiers3, tower } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
-import { buildBush, buildFlowers, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTree, grassShapeOf } from './generators/nature.js';
+import { buildBush, buildFlowers, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, grassShapeOf } from './generators/nature.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
-import { setSurfaces, type BiomeSet } from './generators/set.js';
+import { rockGeoOf, setSurfaces, treeGeoOf, type BiomeSet } from './generators/set.js';
+import { REGION_LOOKS, lookSurfaces } from './generators/looks.js';
+import { buildCloudSea } from './cloudSea.js';
 import {
   FIELD_SIZE, HOUSING_LOCAL, createSplatContext, footprintDistance, inEllipse, inPocket, inSetPiece, layoutOf, roadDistance, scatterClear, splatAt, toWorld,
   type PocketRect, type SplatContext, type SplatFields, type ZoneLayoutPlan,
@@ -188,9 +190,10 @@ export function zoneSurfaces(spec: ZoneSpec): SurfaceId[] {
   const out = new Set<SurfaceId>([...setSurfaces(set), ...pal.terrainLayers, pal.plaza, ...interiorSurfaces(spec.interiors ?? [], set, pal)]);
   // a wild zone's regions bring their own sets, ground layers and water (Ewa Utopia)
   for (const r of spec.regions?.list ?? []) {
-    const rs = BIOME_GENERATORS[r.generators] ?? BIOME_GENERATORS.grove;
+    const rs = regionSetOf(r);
     const rp = paletteFor(r.palette, r.biome);
     for (const id of [...setSurfaces(rs), ...rp.terrainLayers, rp.plaza, regionWaterSurface(r, rs)]) out.add(id);
+    if (r.look !== undefined) for (const id of lookSurfaces(r.look)) out.add(id);
   }
   if (spec.buildings.length > 0) out.add(DOORWAY_SURFACE);
   return [...out].sort();
@@ -279,7 +282,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   // a wild zone's regions each lay their own ground (every triangle takes the layers of the region it lies in)
   const regionLayers = spec.regions === undefined ? null : {
     at: spec.regions.at,
-    layers: spec.regions.list.map((r): TerrainLayers => { const rp = paletteFor(r.palette, r.biome); return [rp.plaza, rp.terrainLayers[1], rp.terrainLayers[2], rp.terrainLayers[0]]; }),
+    layers: spec.regions.list.map((r): TerrainLayers => { const rp = paletteFor(r.palette, r.biome); const g = regionGround(r, rp.terrainLayers); return [rp.plaza, g[1], g[2], g[0]]; }),
   };
   for (const c of yield* terrainChunkSteps(h, grid, splat, layers, mat, regionLayers)) {
     root.add(c.mesh); record(c.geometry); built.triangles += c.triangles;
@@ -306,10 +309,18 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     // a wild zone: each body is the water of the region it lies in (the caldera's lake and river are lava)
     const ri = spec.regions === undefined ? -1 : spec.regions.at(body.cx, body.cz);
     const r = ri < 0 ? null : spec.regions!.list[ri]!;
-    const surface = r === null ? waterSurface : regionWaterSurface(r, BIOME_GENERATORS[r.generators] ?? BIOME_GENERATORS.grove);
+    const surface = r === null ? waterSurface : regionWaterSurface(r, regionSetOf(r));
     const w = buildWaterMesh(h, body, surface, mat(surface));
     if (w) { root.add(w); record(w.geometry); }
     yield 'water';
+  }
+  // 3b. a region look's cloud sea (the Skywell): a carpet of cloud over the region's low ground, under its chasms' rims
+  for (const r of spec.regions?.list ?? []) {
+    const sea = r.look === undefined ? null : REGION_LOOKS[r.look].cloudSea;
+    if (sea === null) continue;
+    const m = buildCloudSea(h, r.box, sea.y, sea.cell, (deps.materials as Partial<Pick<MaterialLibrary, 'uniforms'>>).uniforms);
+    if (m !== null) { m.name = `ewa:cloudsea:${r.id}`; root.add(m); record(m.geometry); }
+    yield 'cloud-sea';
   }
 
   // 4. buildings (THREE.LOD each)
@@ -511,7 +522,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     const regions = spec.regions;
     for (let ri = 0; ri < regions.list.length; ri++) {
       const r = regions.list[ri]!;
-      const rs = BIOME_GENERATORS[r.generators] ?? BIOME_GENERATORS.grove;
+      const rs = regionSetOf(r);
       const scope: ScatterScope = { box: r.box, mine: (x, z) => regions.at(x, z) === ri };
       scatterKinds.push(...yield* scatterSteps(spec, plan, rs, dressingFor(rs.biome), splat, collider, skirtY, mat, views, scatterSeed, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear, scope));
     }
@@ -650,7 +661,7 @@ function buildObstacles(
     let standing: Object3D;
     let cleared: Object3D | null = null;
     if (o.kind === 'tree' && tree !== undefined) {
-      const geo = buildTree(tree.bark, tree.leaf, tree.shape, seed);
+      const geo = treeGeoOf(tree, seed);
       standing = objectFromGeo(geo, 0, material, `ewa:obstacle:${o.id}`, views, true);
       standing.scale.setScalar(OBSTACLE_TREE_SCALE);
       standing.position.set(o.x, y - 0.06, o.z);
@@ -1253,6 +1264,16 @@ function addCrowns(collider: TerrainCollider, shape: CrownShape | null, instance
   }
 }
 
+/** A wild zone region's generator set: its look's (`looks.ts`), else its biome's. */
+function regionSetOf(r: ZoneRegion): BiomeSet {
+  return r.look !== undefined ? REGION_LOOKS[r.look].set : (BIOME_GENERATORS[r.generators] ?? BIOME_GENERATORS.grove);
+}
+
+/** A wild zone region's terrain layers [ground, path, detail]: its look's, else its palette's. */
+function regionGround(r: ZoneRegion, palette: readonly [SurfaceId, SurfaceId, SurfaceId]): readonly [SurfaceId, SurfaceId, SurfaceId] {
+  return (r.look !== undefined ? REGION_LOOKS[r.look].ground : null) ?? palette;
+}
+
 /** The water surface of a wild zone's region: lava, bog and sea take those biomes' water; a pond takes its own set's. */
 function regionWaterSurface(r: ZoneRegion, rs: BiomeSet): SurfaceId {
   const of = (b: keyof typeof BIOME_GENERATORS): SurfaceId => BIOME_GENERATORS[b]?.props.water ?? 'water_pond';
@@ -1326,7 +1347,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   // trees ---------------------------------------------------------------------------------------------------
   const treeKinds = set.trees.filter((t) => t.weight > 0);
   const wsum = treeKinds.reduce((a, t) => a + t.weight, 0);
-  const treeGeos = treeKinds.map((t, k) => buildTree(t.bark, t.leaf, t.shape, (spec.seed ^ 0x7ee5) + k * 977));
+  const treeGeos = treeKinds.map((t, k) => treeGeoOf(t, (spec.seed ^ 0x7ee5) + k * 977));
   yield 'scatter:tree-geometry';
   const treeInst: Instance[][] = treeKinds.map(() => []);
   const routeLike = spec.layout === 'route' || spec.layout === 'wild';
@@ -1390,22 +1411,22 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
       }
     }
     if (wInst.length > 0) {
-      const g = buildTree(willow.bark, willow.leaf, willow.shape, spec.seed ^ 0x3111);
+      const g = treeGeoOf(willow, spec.seed ^ 0x3111);
       addCrowns(collider, crownShape(g, willow.leaf), wInst);
-      out.push({ ...kindFrom('tree_willow', g, mat, views, true, 3, impostorFor(g, willow.leaf)), instances: wInst });
+      out.push({ ...kindFrom('tree_willow', g, mat, views, true, 3, willow.build ? g.lod2 : impostorFor(g, willow.leaf)), instances: wInst });
     }
   }
   for (let k = 0; k < treeKinds.length; k++) {
     const t = treeKinds[k]!;
     if (treeInst[k]!.length === 0) continue;
     addCrowns(collider, crownShape(treeGeos[k]!, t.leaf), treeInst[k]!);
-    out.push({ ...kindFrom(t.kind, treeGeos[k]!, mat, views, true, 3, impostorFor(treeGeos[k]!, t.leaf)), instances: treeInst[k]! });
+    out.push({ ...kindFrom(t.kind, treeGeos[k]!, mat, views, true, 3, t.build ? treeGeos[k]!.lod2 : impostorFor(treeGeos[k]!, t.leaf)), instances: treeInst[k]! });
     yield 'scatter:tree-kind';
   }
 
   // rocks + pebbles ------------------------------------------------------------------------------------------
-  const rockA = buildRock(set.rock, spec.seed ^ 0x40c1, { size: 1.05, squash: 0.62, elongate: 1.3, cuts: [3, 5] });
-  const rockB = buildRock(set.rock, spec.seed ^ 0x40c2, { size: 0.6, squash: 0.55, elongate: 1.4, cuts: [3, 5] });
+  const rockA = rockGeoOf(set, 'a', spec.seed ^ 0x40c1, { size: 1.05, squash: 0.62, elongate: 1.3, cuts: [3, 5] });
+  const rockB = rockGeoOf(set, 'b', spec.seed ^ 0x40c2, { size: 0.6, squash: 0.55, elongate: 1.4, cuts: [3, 5] });
   const aInst: Instance[] = []; const bInst: Instance[] = [];
   for (const p of yield* jps(-half - 20, half + 20, -half - 20, half + 20, set.density.rock * 1.6, salt + 201, (x, z) => {
     if (Math.max(Math.abs(x), Math.abs(z)) > half + 20) return 0;
@@ -1449,7 +1470,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   // cliff faces (the sculpt's scarps, ravine walls, crater rims): faceted boulders bedded into every steep slope so a
   // cliff reads as rock from the play camera, not as stretched ground. Walk-through: they stand on unwalkable samples.
   {
-    const cliffRock = buildRock(set.rock, spec.seed ^ 0xc11f, { size: 0.95, squash: 0.85, elongate: 1.35, cuts: [3, 5] });
+    const cliffRock = rockGeoOf(set, 'cliff', spec.seed ^ 0xc11f, { size: 0.95, squash: 0.85, elongate: 1.35, cuts: [3, 5] });
     const cInst: Instance[] = [];
     for (const p of yield* jps(-half + 0.5, half - 0.5, -half + 0.5, half - 0.5, 0.55, salt + 251, (x, z) => {
       const sl = slopeAt(h, x, z);

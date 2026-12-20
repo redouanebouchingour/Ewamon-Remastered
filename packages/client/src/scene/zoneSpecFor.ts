@@ -144,7 +144,7 @@ export function regionsFor(id: ZoneId): { regions?: ZoneRegions } {
   const boxes = regionBoxes(m, m.half, 26);
   return {
     regions: {
-      list: m.regions.map((r, i) => ({ id: r.id, biome: r.biome, generators: r.biome, palette: r.palette, water: r.water, box: boxes[i]! })),
+      list: m.regions.map((r, i) => ({ id: r.id, biome: r.biome, generators: r.biome, palette: r.palette, water: r.water, ...(r.look !== undefined ? { look: r.look } : {}), box: boxes[i]! })),
       at: (x, z) => regionIndexIn(m, x, z),
     },
   };

@@ -861,7 +861,7 @@ export { DEX_REWARDS, DEX_STAMPS, DEX_TITLES, dexRewardById, dexRewardProgress, 
 export type { DexRewardCtx, DexRewardDef, DexRewardNeed, DexStamp } from './data/dexRewards';
 // Ewa Utopia (2026-12-19): regions inside a zone
 export { REGION_MAPS, UTOPIA_REGIONS, regionAt, regionBoxes, regionById, regionIn, regionIndexIn, regionMapOf, warpPoint } from './regions';
-export type { RegionBox, RegionDef, RegionMap, RegionTier, RegionWater } from './regions';
+export type { RegionBox, RegionDef, RegionLook, RegionMap, RegionTier, RegionWater } from './regions';
 export { heightStepFor, WILD_HEIGHTFIELD_STEP } from './heightfield';
 export {
   DISCOVER_M, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, UTOPIA_WISH_FLAG, nocturnal, roamSpeeds,

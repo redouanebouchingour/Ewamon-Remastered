@@ -136,6 +136,7 @@ function build(ctx: HostContext): Part3 {
     clouds: ctx.materials.uniforms.clouds,
     frost: ctx.materials.uniforms.frost,
     haze: { amount: ctx.post.uniforms.haze, time: ctx.post.uniforms.hazeTime },
+    regionAir: (air) => ctx.day.setRegionAir(air),
   });
   ctx.scene.add(worldFx.root);
   const cutaway = new PropCutaway();

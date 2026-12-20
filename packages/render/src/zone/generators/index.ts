@@ -5,14 +5,14 @@
 import type { GeneratorSet, SetPieceId } from '../../contracts.js';
 import type { SurfaceId } from '../../materials/surfaces.js';
 import type { PropGeo } from '../types.js';
-import { buildBush, buildFlowers, buildLog, buildRock, buildStump, buildTree, TREE_SHAPES } from './nature.js';
+import { buildBush, buildFlowers, buildLog, buildRock, buildStump, TREE_SHAPES } from './nature.js';
 import {
   buildBarrel, buildBeacon, buildBench, buildBrazier, buildCampfire, buildCandle, buildCart, buildCrate, buildCrystal, buildFence, buildGarden, buildLantern,
   buildPlanter, buildSign, buildStall, buildTent, buildWell,
 } from './props.js';
 import { GROVE_SET } from './grove.js';
 import { OTHER_SETS } from './biomes.js';
-import type { BiomeSet, SetPieceBuilder } from './set.js';
+import { treeGeoOf, type BiomeSet, type SetPieceBuilder } from './set.js';
 
 export const BIOME_GENERATORS: Readonly<Record<GeneratorSet, BiomeSet>> = { grove: GROVE_SET, ...OTHER_SETS };
 
@@ -37,7 +37,7 @@ export function buildPropKind(set: BiomeSet, kind: string, seed: number): PropGe
   const st = set.props;
   const tree = (name: string): PropGeo => {
     const t = set.trees.find((x) => x.kind === name) ?? set.trees[0]!;
-    return buildTree(t.bark, t.leaf, t.shape, seed);
+    return treeGeoOf(t, seed);
   };
   switch (kind) {
     case 'tree_oak': case 'tree_birch': case 'tree_willow': case 'tree_pine': case 'tree_dead': return tree(kind);

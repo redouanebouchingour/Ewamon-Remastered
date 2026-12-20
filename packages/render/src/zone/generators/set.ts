@@ -11,10 +11,18 @@ import { SET_PIECE_LIGHTS } from '../layout.js';
 import type { Parts } from '../geo.js';
 import type { PropGeo, TreeKind } from '../types.js';
 import type { BuildingStyle } from './buildings.js';
-import type { TreeShape } from './nature.js';
+import { buildRock, buildTree, type RockShape, type TreeShape } from './nature.js';
 import type { PropStyle } from './props.js';
 
-export interface ScatterTree { readonly kind: string; readonly shape: TreeShape; readonly bark: SurfaceId; readonly leaf: SurfaceId; readonly weight: number; readonly nearWater?: boolean }
+export interface ScatterTree {
+  readonly kind: string; readonly shape: TreeShape; readonly bark: SurfaceId; readonly leaf: SurfaceId; readonly weight: number; readonly nearWater?: boolean;
+  /**
+   * A region look's own tree (a giant mushroom, a crystal spire; `looks.ts`): built by this instead of `buildTree`, on
+   * the same scatter points (content's tree solids). `leaf` then names its crown surface (the camera's crown sphere);
+   * its far impostor is its own lod2, not leaf cards.
+   */
+  readonly build?: (seed: number) => PropGeo;
+}
 
 /** Densities per m² (§10.5.4: trees 0.028 town margin / 0.045 route, rocks 0.006, bushes 0.02, flowers 0.012, tall grass 2.2 in patches). */
 export interface ScatterDensity {
@@ -54,6 +62,22 @@ export interface BiomeSet {
   /** Emissive surface for the gym's type emblem (null = none). */
   readonly accent: SurfaceId | null;
   readonly setPieces: Partial<Readonly<Record<SetPieceId, SetPieceBuilder>>>;
+  /**
+   * A region look's own rocks (`looks.ts`): the scatter's two rock kinds and the cliff-face boulders, built by this
+   * instead of `buildRock(set.rock, ..)` on the same points. `role` says which: `a` the big rock, `b` the small one,
+   * `cliff` the boulders bedded in steep faces.
+   */
+  readonly rockGeo?: (role: 'a' | 'b' | 'cliff', seed: number, shape: RockShape) => PropGeo;
+}
+
+/** A scatter tree's geometry: the look's own builder, else the shared `buildTree`. */
+export function treeGeoOf(t: ScatterTree, seed: number): PropGeo {
+  return t.build ? t.build(seed) : buildTree(t.bark, t.leaf, t.shape, seed);
+}
+
+/** A scatter rock's geometry: the look's own builder, else `buildRock` with the set's rock surface. */
+export function rockGeoOf(s: BiomeSet, role: 'a' | 'b' | 'cliff', seed: number, shape: RockShape): PropGeo {
+  return s.rockGeo ? s.rockGeo(role, seed, shape) : buildRock(s.rock, seed, shape);
 }
 
 /** Every surface a set may bind (for `MaterialLibrary.preload`). */

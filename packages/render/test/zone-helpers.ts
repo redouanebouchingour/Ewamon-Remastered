@@ -187,7 +187,7 @@ function regionsOf(id: ZoneId): Pick<ZoneSpec, 'regions'> {
   const m = regionMapOf(id);
   if (m === null) return {};
   const boxes = regionBoxes(m, m.half, 26);
-  return { regions: { list: m.regions.map((r, i) => ({ id: r.id, biome: r.biome, generators: r.biome, palette: r.palette, water: r.water, box: boxes[i]! })), at: (x, zz) => regionIndexIn(m, x, zz) } };
+  return { regions: { list: m.regions.map((r, i) => ({ id: r.id, biome: r.biome, generators: r.biome, palette: r.palette, water: r.water, ...(r.look !== undefined ? { look: r.look } : {}), box: boxes[i]! })), at: (x, zz) => regionIndexIn(m, x, zz) } };
 }
 
 /** Content's placed pockets as render `InteriorSpec`s (the client adapter's `interiorSpecsFor`, repeated: render tests may not import the client). */

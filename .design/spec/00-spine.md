@@ -1781,7 +1781,11 @@ story gate.
   domain warp; every caller reads one 1 m raster of that answer (`regionIndexIn`), so content, server, client and
   render agree to the sample. Zones without a map answer null and behave as before. Utopia has eleven: Verdant
   Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Emberfall Caldera, Thunderhead Plateau,
-  Frosthorn Glacier, the Skywell Isles and the Starlit Grove.
+  Frosthorn Glacier, the Skywell Isles and the Starlit Grove. <!-- added 2026-12-20: region looks --> A region may carry a `look`
+  (`RegionLook`: `fungal | crystal | cloud`), a look of its own drawn over its biome in render (§10.5.12): Lanternwood is
+  `fungal` (giant glowing mushrooms, spore fog), Prism Canyon `crystal` (glowing crystal spires) and the Skywell Isles
+  `cloud` (a cloud sea in the chasms). The look is render's alone: the biome still decides the solids, spawns, battle
+  stage and rules, and no heightfield or plan moves.
 - **Layout.** A `wild` zone has no plaza and no generated road: each link needs a sculpted `road_<dir>`, and every
   road, path and grass patch is the sculpt's (`data/utopiaSculpt.ts`). Its scatter solids are planned per region
   (`wildSolids`): the region's own tree, willow and rock densities over the region's box (`regionBoxes`), masked to the

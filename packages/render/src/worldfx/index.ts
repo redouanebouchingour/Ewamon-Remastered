@@ -11,7 +11,7 @@
 import type { Object3D, PerspectiveCamera, UniformNode, Vector3, Vector4 } from 'three/webgpu';
 import { Group, InstancedMesh, Mesh, Sprite, Vector3 as V3 } from 'three/webgpu';
 import type { EffectsFlags, WeatherKind } from '../descriptors.js';
-import type { Biome, ZoneHandle } from '../contracts.js';
+import type { Biome, ZoneHandle, ZoneRegions } from '../contracts.js';
 import type { ZoneHandleImpl } from '../zone/builder.js';
 import { WORLD_BURSTS, WorldParticles } from './particles.js';
 import { FootprintDecals } from './prints.js';
@@ -19,6 +19,7 @@ import { Footsteps, type WalkerSource } from './footsteps.js';
 import { classify, type GroundSource } from './ground.js';
 import { GrassPush } from './grass.js';
 import { AmbientMotes } from './ambient.js';
+import { REGION_AIR } from './regionAir.js';
 import { SunShafts, shaftLevel } from './shafts.js';
 import { FishShadows } from './fish.js';
 import { setClouds } from '../materials/clouds.js';
@@ -47,6 +48,8 @@ export interface WorldFxDeps {
   readonly haze?: { readonly amount: UniformNode<'float', number>; readonly time: UniformNode<'float', number> };
   /** the shared grass pushers (`SharedUniforms.push`); null = no push field */
   readonly push: readonly UniformNode<'vec4', Vector4>[] | null;
+  /** a wild zone's region air (SPEC §10.5.12): the fog of the region the focus stands in (null = the palette's) */
+  readonly regionAir?: (air: { readonly fog: readonly [string, string]; readonly mix: number; readonly densityMul: number } | null) => void;
 }
 
 /** The ground a zone handle describes, or null when it carries no plan (a test zone, the arena). */
@@ -95,6 +98,10 @@ export class WorldFx {
   readonly fish: FishShadows;
   private weather: WeatherKind = 'none';
   private biome: Biome | null = null;
+  /** a wild zone's regions (null elsewhere) and the one the focus stood in at the last frame (-1 = none yet) */
+  private regions: ZoneRegions | null = null;
+  private zoneBiome: Biome | null = null;
+  private regionNow = -1;
   private hazeNow = 0;
   private ground: GroundSource | null = null;
   private disposed = false;
@@ -117,7 +124,12 @@ export class WorldFx {
     this.ground = groundOf(z);
     this.steps.setGround(this.ground, h?.spec?.biome === 'cinder');
     this.biome = h?.spec?.biome ?? null;
+    this.zoneBiome = this.biome;
+    this.regions = h?.spec?.regions ?? null;
+    this.regionNow = -1;
     this.ambient.setBiome(this.biome);
+    this.ambient.setLook(null);
+    this.d.regionAir?.(null);
     this.fish.setWater(this.ground);
     this.particles.clear();
     this.prints.clear();
@@ -130,6 +142,7 @@ export class WorldFx {
     this.particles.update(dtScaledMs, this.d.camera);
     this.d.light(this.particles.light.value);
     const focus = this.d.focus();
+    this.syncRegion(focus);
     this.steps.update(dtScaledMs / 1000, this.d.walkers, focus, this.d.wetness());
     this.grass.update(dtScaledMs / 1000, this.d.walkers, focus);
     const daylight = this.d.daylight();
@@ -152,6 +165,24 @@ export class WorldFx {
       hz.amount.value = this.hazeNow * HAZE_UV;
       hz.time.value = (hz.time.value + dtS) % 3600;
     }
+  }
+
+  /**
+   * A wild zone (SPEC §10.5.12): the region under the focus decides the motes (its biome's, or its look's) and the
+   * heat haze, and a look's air its fog. Acts only when the focus crosses into another region (one raster read a frame).
+   */
+  private syncRegion(focus: Vector3): void {
+    const rs = this.regions;
+    if (rs === null) return;
+    const i = rs.at(focus.x, focus.z);
+    if (i === this.regionNow) return;
+    this.regionNow = i;
+    const r = i >= 0 ? rs.list[i] ?? null : null;
+    this.biome = r?.biome ?? this.zoneBiome;
+    this.ambient.setBiome(this.biome);
+    const look = r?.look ?? null;
+    this.ambient.setLook(look);
+    this.d.regionAir?.(look === null ? null : REGION_AIR[look]);
   }
 
   /** The zone's weather, honor shadow and sky mood, and whether the air moves at all (off indoors): the motes. */

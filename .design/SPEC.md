@@ -2176,7 +2176,11 @@ story gate.
   domain warp; every caller reads one 1 m raster of that answer (`regionIndexIn`), so content, server, client and
   render agree to the sample. Zones without a map answer null and behave as before. Utopia has eleven: Verdant
   Commons, Mirrorlake, Lanternwood, Sunscar Mesa, Prism Canyon, Ashen Flats, Emberfall Caldera, Thunderhead Plateau,
-  Frosthorn Glacier, the Skywell Isles and the Starlit Grove.
+  Frosthorn Glacier, the Skywell Isles and the Starlit Grove. <!-- added 2026-12-20: region looks --> A region may carry a `look`
+  (`RegionLook`: `fungal | crystal | cloud`), a look of its own drawn over its biome in render (§10.5.12): Lanternwood is
+  `fungal` (giant glowing mushrooms, spore fog), Prism Canyon `crystal` (glowing crystal spires) and the Skywell Isles
+  `cloud` (a cloud sea in the chasms). The look is render's alone: the biome still decides the solids, spawns, battle
+  stage and rules, and no heightfield or plan moves.
 - **Layout.** A `wild` zone has no plaza and no generated road: each link needs a sculpted `road_<dir>`, and every
   road, path and grass patch is the sculpt's (`data/utopiaSculpt.ts`). Its scatter solids are planned per region
   (`wildSolids`): the region's own tree, willow and rock densities over the region's box (`regionBoxes`), masked to the
@@ -4756,6 +4760,40 @@ water (lava, bog, sea, or the region's own pond water); and runs the scatter onc
 set over its box, every point kept only inside the region (content's tree and rock solids match). A `wild` field is
 768 m at a 1 m step; it builds whole (about 3.5 s of CPU in node, 7x a route) behind the crossing's travel overlay, and
 the diorama camera sees about as many chunks as on a route (70 to 120 draws measured).
+
+**Region looks** <!-- added 2026-12-20: Ewa Utopia's region looks -->. A region may carry a look
+(`ZoneRegion.look`: `fungal | crystal | cloud`, content `RegionDef.look`), drawn over its biome. The biome still decides
+everything content and the server read (the scatter solids, the spawns, the battle stage, the rules); the look decides
+what stands on the region's scatter points and what the air over it is. `REGION_LOOKS` (`zone/generators/looks.ts`) gives
+each look a generator set built on the biome's (the same densities and kinds' points, so every tree and rock stands
+exactly on content's solid: a test compares the instance positions with and without the looks), the region's terrain
+layers (or the palette's), and an optional cloud sea. A set's tree may bring its own builder (`ScatterTree.build`, its far
+impostor its own lod2, its crown sphere from its `leaf` surface) and a set its own rocks (`BiomeSet.rockGeo` for the big
+and small rock and the cliff boulders). Every surface is an existing library row (no bake); the glow is the emissive
+rows' own, so it reads as light once the day falls. Utopia binds 46 materials with the looks (44 without; the §10.2.7 cap
+is 48), and its programs rise from 132 to 136 (the zone was already over the 128 line, an open budget item).
+- **`fungal`** (Lanternwood, over `vesper`): giant parasol mushrooms (7 to 10 m, a dark scaled cap of 2.6 to 3.4 m
+  radius with teal glowing gills and warm glowing spots, a closed underside so the cap casts a full shadow), clumps of
+  three or four mushrooms with violet glowing caps, and lantern-bell mushrooms (a warm glowing bell on a bent stem) where
+  the willows stood by the water.
+- **`crystal`** (Prism Canyon, over `shrine`): crystal spires (4.5 to 7 m, five splayed shards, violet and teal or teal
+  and gold) where the dead trees stood; the big rock a dark stone studded with crystals, the small one a shard clump;
+  and in place of the cliff boulders, clusters of long crystals bedded in every steep face, so the sculpt's outcrop
+  spires and the canyon walls read as glowing crystal. Ground: `eclipse_stone`, `canyon_dust` paths, `obsidian` patches.
+- **`cloud`** (the Skywell Isles, over `sky`): the sky set as it is, and a **cloud sea** (`zone/cloudSea.ts`): one mesh
+  over the region's box on a 2 m grid at 5 m below zero (13 m under the isles' rim), kept where the ground lies below it
+  (dilated a cell), so it fills the chasms and the Well under the rope bridges. Its material lifts the carpet by up to
+  6.5 m in the vertex stage (three octaves of noise drifting with the wind), lights it with the billows' own normal,
+  shades the troughs blue-grey and glows faintly; opaque (no overlay MRT), casts no shadow, takes the walls'. Nothing walks
+  on it: the heightfield under it is the chasm.
+
+**Region air** (`worldfx/regionAir.ts`). In a `wild` zone the world effects read the region under the camera focus once a
+frame and act when it changes: the ambient motes follow that region's biome (embers over the caldera, snow on the
+glacier) or its look's day and night profiles, the heat haze follows its biome, and a look's air goes to
+`DayCycle.setRegionAir`: the fog colour (a night / noon pair mixed over the palette's) and density, eased in and out over
+about two seconds. `fungal`: a violet spore fog at three times the zone's density, drifting spores by day, glowing spores
+at night; `crystal`: a clear air with a faint violet tint (0.8 times the density), glints by day, a prism shimmer of coloured motes at night; `cloud`: a pale wet
+air at 1.6 times the density, wisps of cloud blowing over the isles.
 
 ---
 

@@ -339,6 +339,7 @@ const _lin: [number, number, number] = [1, 1, 1];
 const _sky: [number, number, number] = [1, 1, 1];
 const _ground: [number, number, number] = [0, 0, 0];
 const _sun: [number, number, number] = [1, 1, 1];
+const _air: [number, number, number] = [1, 1, 1];
 
 /**
  * Owns time-of-day + weather state and writes it out each frame. The client calls `setTime` (from the
@@ -358,6 +359,11 @@ export class DayCycle {
   /** Majin vs Tenjin seasons: the sky mood (null = none) */
   private mood: SkyMoodParams = skyMoodParams(null);
   private moodFog: readonly [number, number, number] | null = null;
+  /** the region air (`setRegionAir`): its fog pair, the eased weight and its target, its density multiplier */
+  private airFog: readonly [readonly [number, number, number], readonly [number, number, number]] | null = null;
+  private airNow = 0;
+  private airTarget = 0;
+  private airDensityMul = 1;
   private moodSky: readonly [number, number, number] | null = null;
   private weatherKind: WeatherKind = 'none';
   private readonly day = createDaySample();
@@ -406,6 +412,21 @@ export class DayCycle {
     this.bake.forced = true;
   }
 
+  /**
+   * A wild zone's region air (SPEC §10.5.12, `worldfx/regionAir.ts`): the fog of the region the focus stands in, as a
+   * night / noon pair mixed over the palette's by `mix`, and its density scaled by `densityMul`. Eased in over about
+   * two seconds (and out again on null), so a border crossing breathes in, never cuts.
+   */
+  setRegionAir(air: { readonly fog: readonly [night: string, noon: string]; readonly mix: number; readonly densityMul: number } | null): void {
+    if (air === null) { this.airTarget = 0; return; }
+    this.airFog = [hexToSrgb(air.fog[0]), hexToSrgb(air.fog[1])];
+    this.airTarget = Math.max(0, Math.min(1, air.mix));
+    this.airDensityMul = air.densityMul;
+  }
+
+  /** The region air's eased weight 0..1 (tests). */
+  get regionAirWeight(): number { return this.airNow; }
+
   /** Forces a PMREM bake on the next update (harvest level / palette change). */
   invalidateEnvironment(): void { this.bake.forced = true; }
 
@@ -450,6 +471,15 @@ export class DayCycle {
     rig.setHemisphere(_sky, _ground, day.hemi * w.envMul * sh.envMul);
 
     mixSrgbToLinear(p.fogNight, p.fogNoon, lit, _lin);
+    // a wild zone's region air: its own fog, eased in (the spore fog of Lanternwood, the canyon's violet haze)
+    this.airNow += (this.airTarget - this.airNow) * (1 - Math.exp(-Math.max(0, scaledDtS) * 1.5));
+    if (this.airNow < 1e-3 && this.airTarget === 0) this.airNow = 0;
+    const air = this.airFog !== null ? this.airNow : 0;
+    if (air > 0) {
+      mixSrgbToLinear(this.airFog![0], this.airFog![1], lit, _air);
+      for (let c = 0; c < 3; c++) _lin[c] = lerp(_lin[c]!, _air[c]!, air);
+    }
+    const airDensity = 1 + (this.airDensityMul - 1) * air;
     // golden hours: the haze takes the low sun's colour (up to 45 % of the fog)
     if (day.golden > 0) {
       const g = day.golden * 0.45;
@@ -467,8 +497,8 @@ export class DayCycle {
       for (let c = 0; c < 3; c++) _lin[c] = lerp(_lin[c]!, srgbToLinear(this.shadowFog[c]!), sh.fogMix);
     }
     fog.uniforms.fogColor.value.setRGB(_lin[0], _lin[1], _lin[2]);
-    fog.uniforms.fogDensity.value = this.palette.fogDensity * w.fogDensityMul * sh.fogDensityMul;
-    fog.uniforms.fogStart.value = (this.palette.fogStart ?? FOG_START_M) / Math.max(1, w.fogDensityMul);
+    fog.uniforms.fogDensity.value = this.palette.fogDensity * w.fogDensityMul * sh.fogDensityMul * airDensity;
+    fog.uniforms.fogStart.value = (this.palette.fogStart ?? FOG_START_M) / Math.max(1, w.fogDensityMul) / Math.max(1, 1 + (airDensity - 1) * 0.4);
     fog.uniforms.fogBase.value = this.palette.fogBase;
     fog.uniforms.fogFalloff.value = this.palette.fogFalloff;
 

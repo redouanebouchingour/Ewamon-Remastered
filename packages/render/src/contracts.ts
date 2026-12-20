@@ -147,6 +147,9 @@ export interface ZoneSpec {
   readonly regions?: ZoneRegions;
 }
 
+/** A region's own look over its biome (content `RegionLook`, render `REGION_LOOKS`, SPEC §10.5.12). */
+export type RegionLook = 'fungal' | 'crystal' | 'cloud';
+
 export interface ZoneRegion {
   readonly id: string;
   readonly biome: Biome;
@@ -154,6 +157,8 @@ export interface ZoneRegion {
   readonly palette: string;
   /** what its open water is: lava burns, a bog is dark, the sea is salt, a pond is clear */
   readonly water: 'pond' | 'lava' | 'sea' | 'bog';
+  /** the region's own look (its scatter, ground, air and a cloud sea), drawn over `generators`; absent = none */
+  readonly look?: RegionLook;
   readonly box: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
 }
 

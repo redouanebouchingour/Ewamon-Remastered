@@ -16,6 +16,14 @@ export type RegionTier = 'low' | 'mid' | 'high' | 'top';
 /** What a region's open water is: a lake or river (surfable), lava (never walkable), or none to speak of. */
 export type RegionWater = 'pond' | 'lava' | 'sea' | 'bog';
 
+/**
+ * A region's own look in render (2026-12-20), drawn over its biome: the biome still decides the scatter solids, the
+ * spawns, the battle stage and every rule; the look only changes what is drawn there and the air (render
+ * `REGION_LOOKS`). `fungal`: giant glowing mushrooms and spore fog; `crystal`: glowing crystal spires; `cloud`: a cloud
+ * sea in the chasms.
+ */
+export type RegionLook = 'fungal' | 'crystal' | 'cloud';
+
 export interface RegionDef {
   readonly id: string;
   readonly name: string;
@@ -27,6 +35,8 @@ export interface RegionDef {
   /** relative weights of the region's weather (server `weatherAt` per region) */
   readonly weather: Readonly<Partial<Record<WeatherKind, number>>>;
   readonly water: RegionWater;
+  /** the region's own look over its biome (render only; absent = the biome's look) */
+  readonly look?: RegionLook;
   /** sites (x, z) in zone metres; the region owns the points nearest to one of them after the warp */
   readonly sites: readonly (readonly [number, number])[];
 }
@@ -51,11 +61,11 @@ export const UTOPIA_REGIONS: readonly RegionDef[] = [
     sites: [[0, 280], [-70, 230], [80, 225], [0, 190]] },
   { id: 'mirrorlake', name: 'Mirrorlake', biome: 'salt', palette: 'salt_tide', tier: 'low', weather: { none: 45, rain: 40, sun: 15 }, water: 'pond',
     sites: [[0, 70], [-80, 40], [80, 40], [0, 0]] },
-  { id: 'lanternwood', name: 'Lanternwood', biome: 'vesper', palette: 'vesper_hollow', tier: 'mid', weather: { none: 55, rain: 45 }, water: 'bog',
+  { id: 'lanternwood', name: 'Lanternwood', biome: 'vesper', palette: 'vesper_hollow', tier: 'mid', weather: { none: 55, rain: 45 }, water: 'bog', look: 'fungal',
     sites: [[-280, -20], [-250, 70], [-200, 0]] },
   { id: 'mesa', name: 'Sunscar Mesa', biome: 'marrow', palette: 'marrow_deepcut', tier: 'mid', weather: { none: 45, sun: 25, sand: 30 }, water: 'pond',
     sites: [[-280, 280], [-200, 310], [-260, 200]] },
-  { id: 'prism', name: 'Prism Canyon', biome: 'shrine', palette: 'shrine_spire', tier: 'mid', weather: { none: 75, sun: 25 }, water: 'pond',
+  { id: 'prism', name: 'Prism Canyon', biome: 'shrine', palette: 'shrine_spire', tier: 'mid', weather: { none: 75, sun: 25 }, water: 'pond', look: 'crystal',
     sites: [[280, 280], [210, 310], [270, 200]] },
   { id: 'ashen', name: 'Ashen Flats', biome: 'forge', palette: 'forge_siege', tier: 'mid', weather: { none: 45, sun: 35, sand: 20 }, water: 'lava',
     sites: [[280, 40], [250, -60], [200, 60]] },
@@ -65,7 +75,7 @@ export const UTOPIA_REGIONS: readonly RegionDef[] = [
     sites: [[0, -140], [-80, -110], [80, -110]] },
   { id: 'glacier', name: 'Frosthorn Glacier', biome: 'sky', palette: 'sky_ascent', tier: 'high', weather: { none: 35, hail: 55, sun: 10 }, water: 'pond',
     sites: [[-280, -280], [-210, -300], [-290, -190]] },
-  { id: 'skywell', name: 'Skywell Isles', biome: 'sky', palette: 'sky_skyrend', tier: 'high', weather: { none: 60, sun: 40 }, water: 'pond',
+  { id: 'skywell', name: 'Skywell Isles', biome: 'sky', palette: 'sky_skyrend', tier: 'high', weather: { none: 60, sun: 40 }, water: 'pond', look: 'cloud',
     sites: [[-90, -250], [0, -240], [90, -250]] },
   { id: 'grove', name: 'Starlit Grove', biome: 'shrine', palette: 'shrine_eclipse', tier: 'top', weather: { none: 100 }, water: 'pond',
     sites: [[0, -335]] },

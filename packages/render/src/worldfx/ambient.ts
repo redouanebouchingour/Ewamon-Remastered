@@ -14,13 +14,14 @@
 import { Color, CustomBlending, InstancedBufferAttribute, OneFactor, OneMinusSrcAlphaFactor, PointsNodeMaterial, Sprite, Vector3, Vector4 } from 'three/webgpu';
 import type { Node, PerspectiveCamera, UniformNode } from 'three/webgpu';
 import { Discard, Fn, cos, float, instancedBufferAttribute, length, mix, mod, sin, smoothstep, step, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
-import type { Biome } from '../contracts.js';
+import type { Biome, RegionLook } from '../contracts.js';
 import type { WeatherKind } from '../descriptors.js';
 import { LAYERS } from '../descriptors.js';
 import { overlayMrt } from '../sprites/overlayMrt.js';
 import { hexToLinearInto } from '../sprites/typeColors.js';
 import { mulberry32 } from '../stage/vfx.js';
 import { detailState } from '../zone/detail.js';
+import { REGION_AIR } from './regionAir.js';
 
 /** Motes in the field: the biome layer, then the mood layer. */
 export const AMBIENT_MOTES = 720;
@@ -69,6 +70,12 @@ export const AMBIENT_PROFILES = Object.freeze({
   snow: P({ color: '#ffffff', color2: '#e8f0fa', density: 0.45, size: 0.045, alpha: 0.85, vel: [0.15, -0.35, 0.08], wander: 0.35, wanderHz: 0.4, yMin: 0, yMax: 7 }),
   stars: P({ color: '#bfe8ff', color2: '#ffffff', density: 0.35, size: 0.07, alpha: 3, glow: 1, vel: [0, 0.12, 0], wander: 0.3, wanderHz: 0.3, blink: 0.6, yMin: 0, yMax: 4.5 }),
   void: P({ color: '#b07cff', color2: '#6a46c0', density: 0.45, size: 0.09, alpha: 2.6, glow: 1, vel: [0, 0.08, 0], wander: 0.5, wanderHz: 0.25, blink: 0.3, yMin: 0, yMax: 4 }),
+  // a region look's air (SPEC §10.5.12, `regionAir.ts`)
+  sporeFog: P({ color: '#e2d8f4', color2: '#c4d8b4', density: 0.85, size: 0.09, alpha: 0.55, vel: [0.06, 0.05, 0.04], wander: 0.55, wanderHz: 0.22, yMin: 0.2, yMax: 5 }),
+  sporeGlow: P({ color: '#7be0d0', color2: '#c48aff', density: 0.8, size: 0.11, alpha: 3.4, glow: 1, vel: [0.03, 0.07, 0.02], wander: 0.6, wanderHz: 0.2, blink: 0.45, yMin: 0.2, yMax: 5.5 }),
+  glints: P({ color: '#ffffff', color2: '#dff4ff', density: 0.25, size: 0.04, alpha: 2.4, glow: 1, vel: [0, 0.02, 0], wander: 0.2, wanderHz: 0.3, blink: 0.97, yMin: 0.2, yMax: 3.5 }),
+  prism: P({ color: '#b46bff', color2: '#7be0d0', density: 0.55, size: 0.08, alpha: 3.2, glow: 1, vel: [0, 0.1, 0], wander: 0.45, wanderHz: 0.2, blink: 0.7, yMin: 0.2, yMax: 5 }),
+  cloudWisp: P({ color: '#ffffff', color2: '#e4ecf6', density: 0.5, size: 0.42, alpha: 0.32, vel: [0.9, 0.05, 0.35], wander: 0.6, wanderHz: 0.15, yMin: 0, yMax: 6 }),
   // the mood layer
   ash: P({ color: '#3a3440', color2: '#6a6074', density: 0.2, size: 0.05, alpha: 0.75, vel: [0.06, -0.14, 0.03], wander: 0.3, wanderHz: 0.3, yMin: 0, yMax: 7 }),
   majin: P({ color: '#ff3a4a', color2: '#ff8a5a', density: 0.4, size: 0.08, alpha: 3, glow: 1, vel: [0.05, 0.3, 0.03], wander: 0.35, wanderHz: 0.5, blink: 0.5, yMin: 0, yMax: 6 }),
@@ -76,9 +83,13 @@ export const AMBIENT_PROFILES = Object.freeze({
 });
 export type AmbientProfileId = keyof typeof AMBIENT_PROFILES;
 
-/** The biome layer's profile for a biome at a daylight 0..1 (night below 0.35). Pure. */
-export function biomeProfile(biome: Biome | null, daylight: number): AmbientProfileId {
+/**
+ * The biome layer's profile for a biome at a daylight 0..1 (night below 0.35); a region look's air wins over the biome
+ * (`regionAir.ts`). Pure.
+ */
+export function biomeProfile(biome: Biome | null, daylight: number, look: RegionLook | null = null): AmbientProfileId {
   const night = daylight < 0.35;
+  if (look !== null) return REGION_AIR[look].motes[night ? 1 : 0];
   switch (biome) {
     case 'grove': case 'capital': return night ? 'fireflies' : 'pollen';
     case 'vesper': return night ? 'wisps' : 'spores';
@@ -131,6 +142,7 @@ export class AmbientMotes {
   private readonly seeds: InstancedBufferAttribute;     // x, y, z in 0..1, phase
   private readonly extra: InstancedBufferAttribute;     // density draw, colour mix, layer (0 / 1), size jitter
   private biome: Biome | null = null;
+  private look: RegionLook | null = null;
   private shadow = 0;
   private mood: 'majin' | 'tenjin' | null = null;
   private weather: WeatherKind = 'none';
@@ -174,6 +186,8 @@ export class AmbientMotes {
   }
 
   setBiome(b: Biome | null): void { this.biome = b; }
+  /** A wild zone: the look of the region the focus stands in (null = its biome's motes). */
+  setLook(l: RegionLook | null): void { this.look = l; }
   setShadow(level: number): void { this.shadow = Number.isFinite(level) ? level : 0; }
   setSkyMood(m: 'majin' | 'tenjin' | null): void { this.mood = m; }
   setWeather(w: WeatherKind): void { this.weather = w; }
@@ -192,7 +206,7 @@ export class AmbientMotes {
     this.clock.value = this.nowS;
     this.focus.value.copy(focus);
     if (camera !== null) this.sizeScale.value = 1 / Math.tan((camera.fov * Math.PI / 180) / 2);
-    const a = biomeProfile(this.biome, daylight);
+    const a = biomeProfile(this.biome, daylight, this.look);
     const m = moodProfile(this.shadow, this.mood);
     const targets = [this.on ? AMBIENT_PROFILES[a].density * weatherThins(this.weather) : 0, this.on ? m.density : 0];
     const want: [AmbientProfileId, AmbientProfileId] = [a, m.id];

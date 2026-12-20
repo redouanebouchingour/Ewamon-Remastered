@@ -376,7 +376,7 @@ async function main(): Promise<void> {
   const probe = createBudgetProbe(r, 'sandbox');
 
   // ?zone=<ZoneId>: the REAL zone through the client adapter (SPEC §20.4.4) and renderer.loadZone (§10.5).
-  // Optional: &x=&z= focus, &h=0..3 heading, &zoom=0..2, &t=hours, &harvest=intact|thinning|harvested.
+  // Optional: &x=&z= focus, &h=0..3 heading, &zoom=0..2, &t=hours, &harvest=intact|thinning|harvested, &looks=0.
   const params = new URLSearchParams(location.search);
   const zoneId = params.get('zone') as ZoneId | null;
   let zoneHandle: ZoneHandleImpl | null = null;
@@ -387,7 +387,11 @@ async function main(): Promise<void> {
     // E3: the linked neighbours' terrain in the skirt, as the client builds it (`&neighbours=0`: the hills only, A/B)
     const spec0 = params.get('neighbours') === '0' ? zoneSpecFor(def, harvest) : withNeighbours(zoneSpecFor(def, harvest), def);
     // `&interiors=0`: the zone without its Phase A pockets (A/B for the program / draw counts)
-    const spec = params.get('interiors') === '0' ? { ...spec0, interiors: [] } : spec0;
+    const spec1 = params.get('interiors') === '0' ? { ...spec0, interiors: [] } : spec0;
+    // `&looks=0`: a wild zone's regions without their looks (A/B for the region looks, SPEC §10.5.12)
+    const spec = params.get('looks') === '0' && spec1.regions !== undefined
+      ? { ...spec1, regions: { ...spec1.regions, list: spec1.regions.list.map(({ look: _look, ...r }) => r) } }
+      : spec1;
     // Phase A: `&interior=<pocket id>` (e.g. mirevale.gym) shows that pocket's hall (setActive), turns the camera to the
     // hall axis (setYawBase) and frames the hall (`&at=arena` frames the first battle room's arena instead)
     const interior = spec.interiors?.find((p) => p.id === params.get('interior')) ?? null;
