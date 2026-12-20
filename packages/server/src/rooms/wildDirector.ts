@@ -67,9 +67,13 @@ export const WILD = Object.freeze({
   takeChance: 0.3,
   /** region giants: chance an alpha of a high or top region is a giant (fixed level, overlevel tier) */
   giantChance: 0.5,
+  /** a struck creature heals this share of its hp per second while nobody fights it */
+  healPerS: 1 / 60,
+  /** a struck creature that does not run stands and fights this long (ms) */
+  fightMs: 10_000,
 } as const);
 
-export type WildMode = 'wander' | 'graze' | 'sleep' | 'alert' | 'chase' | 'flee' | 'curious' | 'hunt';
+export type WildMode = 'wander' | 'graze' | 'sleep' | 'alert' | 'chase' | 'flee' | 'curious' | 'hunt' | 'fight';
 
 /** What the room needs to know of a trainer this tick. */
 export interface WildViewer {
@@ -110,6 +114,8 @@ export interface WildRecord extends SpawnRecord {
   readonly calm: Map<string, number>;
   /** last time a trainer was within `goneR` */
   seenAt: number;
+  /** its hp now, a share of its max (1 full): a lead's strikes lower it, it heals back alone (SPEC §30.3.10) */
+  hpFrac: number;
 }
 
 export interface WildTickResult extends SpawnTickResult {
@@ -188,6 +194,8 @@ export class WildDirector {
       const day = isDay(timeOfDay);
       for (const r of this.records.values()) {
         if (r.engagedBy !== null) continue;
+        // a struck creature heals back while nobody fights it
+        if (r.hpFrac < 1 && r.mode !== 'fight') r.hpFrac = Math.min(1, r.hpFrac + dt * WILD.healPerS);
         let near: WildViewer | null = null; let d = Infinity;
         for (const v of viewers) { const dv = Math.hypot(v.x - r.x, v.z - r.z); if (dv < d) { d = dv; near = v; } }
         if (near === null || d > WILD.simR) continue;
@@ -246,6 +254,20 @@ export class WildDirector {
     if (r.temperament === 'aggressive' || r.temperament === 'territorial') { r.mode = 'alert'; r.modeUntil = now + 500; }
     else if (r.temperament === 'curious') { r.mode = 'alert'; r.modeUntil = now + 400; }
     else { r.mode = 'flee'; r.modeUntil = now + 6000; }
+  }
+
+  /**
+   * A trainer's lead struck it (SPEC §30.3.10): its hp is now `hpFrac`; the shy run from the trainer, the rest stand and
+   * fight the lead, facing them, for `WILD.fightMs`.
+   */
+  strike(spawnId: string, playerId: string, hpFrac: number, now: number): void {
+    const r = this.records.get(spawnId);
+    if (r === undefined) return;
+    r.hpFrac = Math.min(1, Math.max(0, hpFrac));
+    r.calm.delete(playerId);
+    r.focus = playerId;
+    if (r.temperament === 'shy') { r.mode = 'flee'; r.modeUntil = now + 6000; }
+    else { r.mode = 'fight'; r.modeUntil = now + WILD.fightMs; }
   }
 
   /** A trainer's level for a creature: the tier band of their badges (overlevel: fixed). */
@@ -346,7 +368,7 @@ export class WildDirector {
       ability, medium: slot.medium ?? 'land', x, z, bornAt: now, engagedBy: null, engagedAt: null, despawnAt: now + WILD.lifetimeMs,
       region, tier, levelRoll, temperament: giant ? 'territorial' : temperamentOf(sp), nocturnal: nocturnal(sp.types, slot.timeOfDay),
       walk: speeds.walk, run: speeds.run, herd, leader, homeX: x, homeZ: z, heading, mode: 'wander', modeUntil: now + 1500 + rng.int(3000),
-      focus: '', targetX: x, targetZ: z, calm: new Map(), seenAt: now,
+      focus: '', targetX: x, targetZ: z, calm: new Map(), seenAt: now, hpFrac: 1,
     };
   }
 
@@ -369,7 +391,7 @@ export class WildDirector {
       // noticing the nearest trainer
       const calmUntil = r.calm.get(v.id) ?? 0;
       const notices = !v.busy && now >= calmUntil && this.notices(r, v, d);
-      const busyMode = r.mode === 'chase' || r.mode === 'flee' || r.mode === 'alert' || r.mode === 'curious';
+      const busyMode = r.mode === 'chase' || r.mode === 'flee' || r.mode === 'alert' || r.mode === 'curious' || r.mode === 'fight';
       if (notices && !busyMode) this.react(r, v, d, now);
       switch (r.mode) {
         case 'alert': {
@@ -409,6 +431,13 @@ export class WildDirector {
           const fd = Math.hypot(f.x - r.x, f.z - r.z);
           if (fd > 4.5) this.step(r, f.x, f.z, r.walk, dt);
           else if (fd < 2.2) { const a = Math.atan2(r.z - f.z, r.x - f.x); this.step(r, r.x + Math.cos(a) * 3, r.z + Math.sin(a) * 3, r.walk, dt); }
+          r.heading = Math.atan2(f.z - r.z, f.x - r.x);
+          break;
+        }
+        case 'fight': {
+          // struck by a trainer's lead: it stands its ground facing them until they stop (SPEC §30.3.10)
+          const f = viewers.find((o) => o.id === r.focus);
+          if (f === undefined || now >= r.modeUntil) { r.mode = 'wander'; r.modeUntil = now + 2000; break; }
           r.heading = Math.atan2(f.z - r.z, f.x - r.x);
           break;
         }

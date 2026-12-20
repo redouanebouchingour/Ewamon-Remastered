@@ -353,6 +353,10 @@ export interface CameraRig {
   setGiantFraming?(on: boolean): void;
   /** First-person view (render IMPLEMENTATION-NOTES): the look (diorama yaw convention, pitch in radians) or null = the diorama. */
   setFirstPerson(view: { readonly yaw: number; readonly pitch: number } | null): void;
+  /** Ewa Utopia's aim: over the shoulder along `view` (diorama yaw convention), null = back; absent on fakes. */
+  setShoulder?(view: { readonly yaw: number; readonly pitch: number } | null): void;
+  /** Ewa Utopia's catch: lean in toward a point (a wobbling orb), null = back; absent on fakes. */
+  setWatch?(p: { readonly x: number; readonly y: number; readonly z: number } | null): void;
   update(dtMs: number): void;                               // called by frame(); zero allocation
   readonly focus: Readonly<Vector3>;                        // the point the DOF plane passes through (feet of the followed actor)
   readonly camera: PerspectiveCamera;

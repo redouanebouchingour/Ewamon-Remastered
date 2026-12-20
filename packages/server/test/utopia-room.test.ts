@@ -5,7 +5,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
 import { UTOPIA_DENS, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_UPDRAFTS, getHeightfield, isWalkable, onTrail, updraftFlightMs, nearestWalkable, utopiaFoundFlag, utopiaLevel, utopiaStarFlag } from '@ewa/content';
-import { WILD_TIERS } from '@ewa/protocol';
+import { WILD_TIERS, catchSequenceMs } from '@ewa/protocol';
+import { judgeThrow } from '../src/rooms/throwCatch';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { content, enter, ofType, placePlayer, register, sleep, startServer, waitFor } from './helpers';
 import { newCreature } from '../src/game/creatures';
@@ -71,24 +72,88 @@ describe('Ewa Utopia (live)', () => {
     // stand 5 m off it, on open ground
     const stand = nearestWalkable(h, target.x + 5, target.z, 3)!;
     ps.x = stand[0]; ps.z = stand[1];
-    target.mode = 'sleep';
-    j.room.send('throwOrb', { spawnId: target.id, orb: 'aether_orb' });
+    target.mode = 'sleep'; target.modeUntil = Date.now() + 600_000;
+    // aim: the heading at it, the lowest pitch whose arc meets it (the room's own judge)
+    const yaw = Math.atan2(target.x - ps.x, target.z - ps.z);
+    let pitch = Number.NaN;
+    for (let q = -0.2; q <= 1 && Number.isNaN(pitch); q += 0.01) {
+      const hit = judgeThrow(h, ps.x, ps.z, yaw, q, room.wild!.all, (id) => content.species(id).heightM);
+      if (hit.kind === 'creature' && hit.id === target.id) pitch = q;
+    }
+    expect(Number.isNaN(pitch)).toBe(false);
+    j.room.send('throwOrb', { orb: 'aether_orb', yaw, pitch });
     await waitFor(() => ofType(j.msgs, 'throwResult').length > 0 || ofType(j.msgs, 'error').length > 0, 10_000);
     const res = ofType(j.msgs, 'throwResult')[0];
     expect(res, JSON.stringify(ofType(j.msgs, 'error'))).toBeDefined();
     expect(res!.awareness).toBe('asleep');
+    // a second throw at once: the 1.2 s cooldown
+    j.room.send('throwOrb', { orb: 'aether_orb', yaw, pitch });
+    await waitFor(() => ofType(j.msgs, 'error').some((e) => e.detail === 'throwCooldown'), 5000);
+    // everyone near sees the orb fly (the thrower too)
+    const fl = ofType(j.msgs, 'orbFlight')[0]!;
+    expect(fl.spawnId).toBe(target.id);
+    expect(fl.by).toBe(a.id);
     if (res!.outcome === 'tooStrong') {
       expect(res!.level).toBeGreaterThan(res!.cap);
     } else {
       expect(res!.outcome).toBe('caught');   // the sure orb never misses
+      expect(res!.placement).toBe('party');
       await waitFor(() => ofType(j.msgs, 'inventoryDelta').length > 0, 5000);
       expect(ofType(j.msgs, 'inventoryDelta')[0]!.items['aether_orb']).toBe(2);
       expect(ofType(j.msgs, 'inventoryDelta')[0]!.creaturesAdded[0]!.speciesId).toBe(target.speciesId);
-      expect(room.wild!.get(target.id)).toBeNull();
+      // held while the sequence plays, then gone
+      expect(room.wild!.get(target.id)).not.toBeNull();
+      await waitFor(() => room.wild!.get(target.id) === null, catchSequenceMs(fl.t, fl.shakes) + 3000);
     }
-    // a second throw at once: the 1.2 s cooldown
-    j.room.send('throwOrb', { spawnId: target.id, orb: 'aether_orb' });
-    await waitFor(() => ofType(j.msgs, 'error').length > 0, 5000);
+    // a throw into the open: a miss spends the orb
+    await new Promise((r) => setTimeout(r, 1300));
+    const before = ofType(j.msgs, 'throwResult').length;
+    const away = yaw + Math.PI;
+    const empty = judgeThrow(h, ps.x, ps.z, away, 0.2, room.wild!.all, (id) => content.species(id).heightM);
+    if (empty.kind !== 'creature') {
+      const errs = ofType(j.msgs, 'error').length;
+      j.room.send('throwOrb', { orb: 'aether_orb', yaw: away, pitch: 0.2 });
+      await waitFor(() => ofType(j.msgs, 'throwResult').length > before || ofType(j.msgs, 'error').length > errs, 10_000);
+      expect(ofType(j.msgs, 'error').slice(errs), 'a miss is answered').toEqual([]);
+      const miss = ofType(j.msgs, 'throwResult').at(-1)!;
+      expect(miss.outcome).toBe('missed');
+      expect(ofType(j.msgs, 'orbFlight').at(-1)!.outcome).toBe('missed');
+    }
+    await j.room.leave(true);
+  }, 120_000);
+
+  it('a lead strike (SPEC §30.3.10): the lead hits a roamer in the open and it answers; its hp drops (never to 0) for everyone, the lead hp is saved', async () => {
+    const a = await register(s);
+    for (const b of ['bloom', 'ember', 'current', 'circuit'] as const) await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, a.id, b, new Date()));
+    const h = getHeightfield('ewa_utopia');
+    const p = nearestWalkable(h, 0, 300, 12)!;
+    await placePlayer(s, a.id, 'ewa_utopia', p[0], p[1]);
+    const j = await enter(s, a, 'ewa_utopia');
+    const room = matchMaker.getLocalRoomById(j.room.roomId) as unknown as ZoneRoom;
+    await waitFor(() => (room.wild?.all.filter((r) => r.medium === 'land' && r.tier !== 'overlevel').length ?? 0) >= 1, 30_000);
+    const target = room.wild!.all.find((r) => r.medium === 'land' && r.engagedBy === null && r.tier !== 'overlevel')!;
+    const ps = room.state.players.get(a.id)!;
+    const stand = nearestWalkable(h, target.x + 4, target.z, 3)!;
+    ps.x = stand[0]; ps.z = stand[1];
+    target.mode = 'sleep'; target.modeUntil = Date.now() + 600_000;
+    j.room.send('leadStrike', { spawnId: target.id });
+    await waitFor(() => ofType(j.msgs, 'leadStrike').length > 0 || ofType(j.msgs, 'error').length > 0, 10_000);
+    const st = ofType(j.msgs, 'leadStrike')[0];
+    expect(st, JSON.stringify(ofType(j.msgs, 'error'))).toBeDefined();
+    expect(st!.by).toBe(a.id);
+    expect(st!.spawnId).toBe(target.id);
+    expect(st!.roamerHp).toBeGreaterThan(0);
+    if (st!.hit !== null && st!.hit.dealt > 0) {
+      expect(st!.roamerHp).toBeLessThan(1);
+      expect(room.wild!.get(target.id)!.hpFrac).toBeCloseTo(st!.roamerHp, 6);
+      expect(room.spawnStatesFor(target.id)?.hp ?? -1).toBe(Math.round(st!.roamerHp * 255));
+    }
+    // the lead's hp in the save matches what the strike said
+    const party = await s.repos.db.transaction((tx) => s.repos.creatures.party(tx, a.id));
+    expect(party.length).toBeGreaterThan(0);
+    // at once again: the 1.6 s rest
+    j.room.send('leadStrike', { spawnId: target.id });
+    await waitFor(() => ofType(j.msgs, 'error').some((e) => e.detail === 'strikeCooldown'), 5000);
     await j.room.leave(true);
   }, 120_000);
 

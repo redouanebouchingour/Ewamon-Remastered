@@ -22,6 +22,7 @@ import { AmbientMotes } from './ambient.js';
 import { REGION_AIR } from './regionAir.js';
 import { SunShafts, shaftLevel } from './shafts.js';
 import { FishShadows } from './fish.js';
+import { ThrownOrbs } from './thrownOrb.js';
 import { setClouds } from '../materials/clouds.js';
 import { stepFrost } from '../materials/weatherSurface.js';
 import { weatherParams } from '../lighting/weather.js';
@@ -86,6 +87,8 @@ export function hazeLevel(biome: Biome | null, daylight: number, w: WeatherKind)
 
 /** What `WorldFx.field` can play (followers with field powers, §10.7.9). */
 export type FieldFxKind = 'burn' | 'dig' | 'dive' | 'diveMark' | 'sense' | 'senseRing' | 'wanted' | 'wantedRing' | 'gust' | 'updraft' | 'updraftLift';
+/** Ewa Utopia's orb and strike effects (`WorldFx.catchFx`). */
+export type CatchFxKind = 'trail' | 'flash' | 'capture' | 'click' | 'caught' | 'burst' | 'thud' | 'aimRing' | 'strike' | 'wind';
 
 export class WorldFx {
   readonly root = new Group();
@@ -96,6 +99,8 @@ export class WorldFx {
   readonly ambient: AmbientMotes;
   readonly shafts: SunShafts;
   readonly fish: FishShadows;
+  /** Ewa Utopia: the thrown orbs and the aim's arc (posed by the client every frame) */
+  readonly orbs: ThrownOrbs;
   private weather: WeatherKind = 'none';
   private biome: Biome | null = null;
   /** a wild zone's regions (null elsewhere) and the one the focus stood in at the last frame (-1 = none yet) */
@@ -115,7 +120,8 @@ export class WorldFx {
     this.ambient = new AmbientMotes(this.particles.light);
     this.shafts = new SunShafts();
     this.fish = new FishShadows(this.particles.clock, d.harvestLevel);
-    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh);
+    this.orbs = new ThrownOrbs();
+    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object);
   }
 
   /** The loaded zone (null while none is): the footsteps' ground, a clean slate of particles and prints. */
@@ -134,6 +140,7 @@ export class WorldFx {
     this.particles.clear();
     this.prints.clear();
     this.grass.clear();
+    this.orbs.clear();
   }
 
   /** Per frame (the part-3 hook, after the actor pool): scaled ms. Zero allocation. */
@@ -246,6 +253,29 @@ export class WorldFx {
     }
   }
 
+  /**
+   * Ewa Utopia's thrown orb and the lead's strike (§10.7.8): `trail` behind a flying orb, `flash` where it strikes,
+   * `capture` round a creature pulled into it, `click` a wobble, `caught` the star burst, `burst` an orb breaking open,
+   * `thud` a miss landing, `aimRing` the aimed creature's ring, `strike` a lead's hit, `wind` a flier's streaks.
+   */
+  catchFx(kind: CatchFxKind, x: number, y: number, z: number): void {
+    const s = this.d.effects().shake ? 1 : 0.4;
+    const W = WORLD_BURSTS;
+    const p = this.particles;
+    switch (kind) {
+      case 'trail': p.emit(W.orbTrail, x, y, z, 0, 0, 1); break;
+      case 'flash': p.emit(W.orbFlash, x, y, z, 0, 0, 1); p.emit(W.orbClick, x, y, z, 0, 0, s); break;
+      case 'capture': p.emit(W.capture, x, y, z, 0, 0, s); break;
+      case 'click': p.emit(W.orbClick, x, y, z, 0, 0, s); break;
+      case 'caught': p.emit(W.catchStars, x, y, z, 0, 0, s); p.emit(W.catchRing, x, y, z, 0, 0, 1); break;
+      case 'burst': p.emit(W.orbBurst, x, y, z, 0, 0, s); p.emit(W.orbFlash, x, y, z, 0, 0, 1); break;
+      case 'thud': p.emit(W.dust, x, y, z, 0, 0, 2 * s); p.emit(W.orbClick, x, y, z, 0, 0, 0.5 * s); break;
+      case 'aimRing': p.emit(W.aimRing, x, y, z, 0, 0, 1); break;
+      case 'strike': p.emit(W.strike, x, y, z, 0, 0, s); p.emit(W.dust, x, y, z, 0, 0, 2 * s); break;
+      case 'wind': p.emit(W.windStreak, x, y, z, 0, 0, s); break;
+    }
+  }
+
   /** The warm-up frame's objects (§10.1.2 step 8): the particle material and the print material. */
   warmupObjects(): Object3D[] {
     const fx = new Sprite(this.particles.material);
@@ -255,7 +285,7 @@ export class WorldFx {
     motes.count = 1;
     const shafts = new Mesh(this.shafts.mesh.geometry, this.shafts.material);
     const fish = new InstancedMesh(this.fish.mesh.geometry, this.fish.material, 1);
-    return [fx, print, motes, shafts, fish];
+    return [fx, print, motes, shafts, fish, ...this.orbs.warmupObjects()];
   }
 
   dispose(): void {
@@ -266,6 +296,7 @@ export class WorldFx {
     this.ambient.dispose();
     this.shafts.dispose();
     this.fish.dispose();
+    this.orbs.dispose();
     this.root.removeFromParent();
   }
 }

@@ -22,6 +22,9 @@ import { EvolutionBanner } from '../world/EvolutionBanner';
 import { HatchReveal } from '../world/HatchReveal';
 import { FishingPrompt } from '../world/FishingPrompt';
 import { Minimap } from '../world/Minimap';
+import { AimReticle } from '../world/AimReticle';
+import { CatchCard } from '../world/CatchCard';
+import { StrikePops } from '../world/StrikePops';
 import { FieldPowerChip } from '../world/FieldPowerChip';
 import { PostBattlePrompts } from '../world/PostBattlePrompts';
 import { RaidLobby } from '../world/RaidLobby';
@@ -250,6 +253,10 @@ export function PlayShell() {
       {!hasPanel && !inBattle && !inArena && worldCapability() && <Minimap />}
       {/* followers with field powers: who walks behind the player and what that lead can do here */}
       {!hasPanel && !inBattle && !inArena && !inDream && worldCapability() && <FieldPowerChip />}
+      {/* Ewa Utopia: the aim reticle while an orb is held, and the card a catch in the open earns */}
+      {!hasPanel && !inBattle && !inArena && worldCapability() && <AimReticle />}
+      {!inBattle && !inArena && worldCapability() && <CatchCard />}
+      {!hasPanel && !inBattle && !inArena && worldCapability() && <StrikePops />}
       {/* the emote wheel (G / the Emotes button), over the live world, a battle too (not the arena) */}
       {!hasPanel && !inArena && worldCapability() && <EmoteWheel />}
       {/* Phase D12: Prof. Wynn's tutorial steps (live world only, like the minimap) */}

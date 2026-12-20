@@ -3,9 +3,9 @@
  * speed cap derived from protocol's MOVEMENT table, the dt budget, the content heightfield and the playable
  * bounds. No Colyseus, DB or clock import (NON-NEGOTIABLE 12).
  */
-import { BIKE_ITEM, GLIDE, allZones, glideProgress, isWalkable, isWater, obstacleAt, planGlide, playableBounds, regionAt, solidContains } from '@ewa/content';
+import { BIKE_ITEM, FLIGHT, GLIDE, allZones, sampleHeight, glideProgress, isWalkable, isWater, obstacleAt, planGlide, playableBounds, regionAt, solidContains } from '@ewa/content';
 import type { Biome, GlidePlan, Heightfield, RectSolid, ZoneId } from '@ewa/content';
-import { MOVEMENT, MOVEMENT_VALIDATION, wrapAngle } from '@ewa/protocol';
+import { MOVEMENT, MOVEMENT_VALIDATION, flyCaps, wrapAngle } from '@ewa/protocol';
 import type { InputMsg } from '@ewa/protocol';
 import type { z } from 'zod';
 
@@ -17,6 +17,9 @@ export const MAX_RUN_STEP = RUN_SPEED * SPEED_TOLERANCE; // 8.05 m/s
 /** Phase D11: the bicycle (`InputMsg.bike`, granted only to an owner riding outdoors on land) */
 export const BIKE_SPEED = MOVEMENT.bikeSpeed; // 10.5 m/s
 export const MAX_BIKE_STEP = BIKE_SPEED * SPEED_TOLERANCE; // 12.075 m/s
+/** Ewa Utopia's free flight: the boost over the ground and the faster of the climb and the sink, with the tolerance */
+export const MAX_FLY_STEP = flyCaps().horizontal * SPEED_TOLERANCE; // 21.85 m/s
+export const MAX_FLY_RISE = flyCaps().vertical * SPEED_TOLERANCE; // 10.35 m/s
 export const BUDGET_MIN_MS = MOVEMENT_VALIDATION.budgetMinMs; // -100
 export const BUDGET_MAX_MS = MOVEMENT_VALIDATION.budgetMaxMs; // 250
 /** 0.02 m absorbs float32 quantisation on the wire */
@@ -37,6 +40,9 @@ export type InputVerdict =
       readonly ride: boolean;
       /** followers: the glide still in flight after this input (null: on the ground) */
       readonly glide: GlidePlan | null;
+      /** Ewa Utopia: in free flight after this input, at height `y` (world metres; the ground's when not flying) */
+      readonly fly?: boolean;
+      readonly y?: number;
     }
   | { readonly ok: false; readonly reason: RejectReason; readonly budgetMs: number };
 
@@ -82,6 +88,16 @@ export interface MovePrev {
    * cap only when its segment touches a trail; on rough ground the bicycle rolls at a run.
    */
   readonly trail?: (x: number, z: number) => boolean;
+  /**
+   * Ewa Utopia (SPEC §3.22): the player may fly here (a `wild` zone, a flyable lead, outdoors): an input flagged `fly`
+   * is checked against the flight caps, the ceiling over the ground and `flyLimit` (|x|, |z|) instead of walkability.
+   */
+  readonly canFly?: boolean;
+  /** the last accepted input was flown, at height `y` */
+  readonly airborne?: boolean;
+  readonly y?: number;
+  /** a flier stays inside |x|, |z| <= this (m) */
+  readonly flyLimit?: number;
 }
 
 /** Some 0.25 m sample of prev -> next (both ends included) lies on a trail. */
@@ -212,6 +228,9 @@ export function validateInput(prev: MovePrev, input: z.infer<typeof InputMsg>, h
   const budget = prev.budgetMs - input.dtMs;
   if (budget < BUDGET_MIN_MS) return { ok: false, reason: 'dtBudget', budgetMs: prev.budgetMs };
   const dist = Math.hypot(input.x - prev.x, input.z - prev.z);
+  // Ewa Utopia's free flight: its own caps, the ceiling and the edge instead of walkability; leaving it is a landing
+  const flown = validateFlight(prev, input, h, dist, budget);
+  if (flown !== null) return flown;
   // Phase D11: the bike cap only for an owner outdoors; an unearned `bike` flag is checked against run / walk
   // Ewa Utopia: a rideable lead carries its trainer at the bike cap over any land; the bicycle keeps it only on a trail
   const ride = input.ride === true && prev.canRide === true;
@@ -256,6 +275,37 @@ export function validateInput(prev: MovePrev, input: z.infer<typeof InputMsg>, h
     return { ok: false, reason: 'unwalkable', budgetMs: budget };
   }
   return ok(null);
+}
+
+/**
+ * Ewa Utopia's free flight (SPEC §3.22), or null when the input is neither flown nor a landing. A flown input needs
+ * `canFly`, a height, a displacement and a climb inside the flight caps, a place inside `flyLimit` and a height between
+ * the ground under it and `FLIGHT.ceilingM` over it. The first input without `fly` after a flight is a landing: inside
+ * the flight cap, from no higher than `FLIGHT.landSlackM` plus one message's sink, onto standable ground.
+ */
+function validateFlight(prev: MovePrev, input: z.infer<typeof InputMsg>, h: Heightfield, dist: number, budget: number): InputVerdict | null {
+  const dt = input.dtMs / 1000;
+  if (input.fly === true) {
+    if (prev.canFly !== true || input.y === undefined) return { ok: false, reason: 'unwalkable', budgetMs: budget };
+    if (!(dist <= MAX_FLY_STEP * dt + QUANTISATION_SLACK)) return { ok: false, reason: 'speed', budgetMs: budget };
+    const y0 = prev.airborne === true && prev.y !== undefined ? prev.y : sampleHeight(h, prev.x, prev.z);
+    // a take-off may start a little off the ground (the client lifts off before its first message)
+    const slack = prev.airborne === true ? 0.05 : 1;
+    if (!(Math.abs(input.y - y0) <= MAX_FLY_RISE * dt + slack)) return { ok: false, reason: 'speed', budgetMs: budget };
+    const lim = prev.flyLimit ?? 0;
+    if (!(Math.abs(input.x) <= lim && Math.abs(input.z) <= lim)) return { ok: false, reason: 'bounds', budgetMs: budget };
+    const g = sampleHeight(h, input.x, input.z);
+    if (!(input.y >= g - 0.5 && input.y <= g + FLIGHT.ceilingM + 1)) return { ok: false, reason: 'unwalkable', budgetMs: budget };
+    return { ok: true, x: input.x, z: input.z, angle: wrapAngle(input.angle), running: true, budgetMs: budget, bike: false, ride: true, glide: null, fly: true, y: input.y };
+  }
+  if (prev.airborne !== true) return null;
+  // a landing
+  if (!(dist <= MAX_FLY_STEP * dt + QUANTISATION_SLACK)) return { ok: false, reason: 'speed', budgetMs: budget };
+  const high = (prev.y ?? sampleHeight(h, prev.x, prev.z)) - sampleHeight(h, prev.x, prev.z);
+  if (high > FLIGHT.landSlackM + MAX_FLY_RISE * dt) return { ok: false, reason: 'unwalkable', budgetMs: budget };
+  if (!inBounds(h, input.x, input.z)) return { ok: false, reason: 'bounds', budgetMs: budget };
+  if (!standable(h, input.x, input.z, false, prev.closedGates ?? NO_GATES, prev.clearedObstacles ?? NO_CLEARED)) return { ok: false, reason: 'unwalkable', budgetMs: budget };
+  return { ok: true, x: input.x, z: input.z, angle: wrapAngle(input.angle), running: input.running, budgetMs: budget, bike: false, ride: input.ride === true && prev.canRide === true, glide: null, fly: false, y: sampleHeight(h, input.x, input.z) };
 }
 
 /** The tick's refill (§30.2.8 step 2): +TICK_MS, clamped at BUDGET_MAX_MS. */

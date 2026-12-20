@@ -10,7 +10,7 @@ export type InputAction =
   | 'forward' | 'back' | 'left' | 'right' | 'run' | 'interact' | 'jump' | 'bike' | 'fieldPower' | 'chat'
   | 'emote1' | 'emote2' | 'emote3' | 'emote4' | 'emote5' | 'emote6'
   | 'challenge' | 'rotateLeft' | 'rotateRight' | 'party' | 'bag' | 'journal' | 'map' | 'pvp' | 'dreamrift' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'pause' | 'toggleHud'
-  | 'sneak' | 'throwOrb';
+  | 'sneak' | 'throwOrb' | 'cycleOrb' | 'leadStrike';
 
 /** Quality preset (render `quality.ts`); 'auto' = low on integrated Intel GPUs and on WebGL 2.0, else high. */
 export type GraphicsQualitySetting = 'auto' | 'low' | 'medium' | 'high';
@@ -138,6 +138,9 @@ export const DEFAULT_KEYBINDS: Keybinds = {
   // Ewa Utopia: creep up on roamers (hold; Z was free, Ctrl is a browser modifier) and throw an orb at one (O was free)
   sneak: ['KeyZ'],
   throwOrb: ['KeyO'],
+  // Ewa Utopia: while aiming, the next orb (U was free; the wheel cycles too), and the lead's strike at a roamer (X was free)
+  cycleOrb: ['KeyU'],
+  leadStrike: ['KeyX'],
   chat: ['KeyT'],
   emote1: ['Digit1'],
   emote2: ['Digit2'],

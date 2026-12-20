@@ -39,6 +39,13 @@ export const InputMsg = z.object({
    * the run / walk cap applies. Absent = false.
    */
   ride: z.boolean().optional(),
+  /**
+   * Ewa Utopia (SPEC §3.22): the trainer is in free flight on a flyable lead (content `canFlySpecies`) at height `y`
+   * (world metres). The server checks the flight caps (protocol `flyCaps`), the ceiling over the ground and the zone's
+   * edge instead of walkability; a message without `fly` after a flight is a landing (standable, near the ground).
+   */
+  fly: z.boolean().optional(),
+  y: z.number().finite().min(-1000).max(5000).optional(),
 });
 /** Emote 7 is the breakdance (not in the spine; protocol IMPLEMENTATION-NOTES): it plays for BREAKDANCE_MS, not 2 s. */
 export const EMOTE_BREAKDANCE = 7;
@@ -61,8 +68,21 @@ export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', '
 export type InteractKind = (typeof INTERACT_KINDS)[number];
 export const InteractMsg = z.object({ targetId: z.string().min(1).max(64), kind: z.enum(INTERACT_KINDS) });
 export const EngageSpawnMsg = z.object({ spawnId: z.string().min(1).max(64) });
-/** Ewa Utopia (SPEC §30.3.10): an orb thrown at a roamer from up to 15 m, outside any battle. */
-export const ThrowOrbMsg = z.object({ spawnId: z.string().min(1).max(64), orb: z.string().min(1).max(40) });
+/**
+ * Ewa Utopia (SPEC §30.3.10): an orb thrown from the trainer's hand along `yaw` (the movement heading) and `pitch`
+ * (radians above level, protocol `ORB_ARC` limits), outside any battle. The server walks the same arc (`orbHit`) over
+ * its own positions and answers everyone near with `orbFlight`.
+ */
+export const ThrowOrbMsg = z.object({
+  orb: z.string().min(1).max(40),
+  yaw: z.number().finite().min(-10).max(10),
+  pitch: z.number().finite().min(-0.25).max(1.05),
+});
+/**
+ * Ewa Utopia (SPEC §30.3.10): the trainer's lead attacks the roamer `spawnId` in the open (it fights back), to weaken it
+ * before a throw. The server answers everyone near with `leadStrike`.
+ */
+export const LeadStrikeMsg = z.object({ spawnId: z.string().min(1).max(64) });
 /**
  * Ewa Utopia (SPEC §3.22): ride the updraft column `id` (content `UTOPIA_UPDRAFTS`) from its foot. The server answers
  * `updraft { id, ms }` (the trainer is set down at the landing and held for `ms`) or a toast and
@@ -205,6 +225,7 @@ export const CLIENT_MESSAGES = {
   interact: InteractMsg,
   engageSpawn: EngageSpawnMsg,
   throwOrb: ThrowOrbMsg,
+  leadStrike: LeadStrikeMsg,
   updraft: UpdraftMsg,
   battleAction: BattleActionMsg,
   battleResync: BattleResyncMsg,
@@ -239,7 +260,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 30;
+export const CLIENT_MESSAGE_COUNT = 31;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -252,6 +273,8 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   interact: { max: 4, windowMs: 1_000 },
   engageSpawn: { max: 2, windowMs: 1_000 },
   throwOrb: { max: 1, windowMs: 1_000 },
+  /** Ewa Utopia: a lead's strike rests 1.6 s anyway */
+  leadStrike: { max: 2, windowMs: 1_000 },
   /** Ewa Utopia: one updraft a second (a flight holds the trainer far longer) */
   updraft: { max: 1, windowMs: 1_000 },
   battleAction: { max: 4, windowMs: 1_000 },

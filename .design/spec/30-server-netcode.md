@@ -433,18 +433,35 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
 
 - **Sneak**: `InputMsg.sneak` (the client creeps at 45 % of its speed, never running or riding); the room keeps the
   last accepted input's flag and roamers notice a sneaking trainer at half their sight and hearing distances.
-- **`throwOrb { spawnId, orb }`** (one a second; a trainer throws at most once per 1.2 s): refused unless the zone is
-  `wild`, the trainer is free, the roamer exists and is free, it is within 15 m, the ground leaves a clear arc
-  (`throwLineClear`: from 1.3 m above the hand to 0.5 m above the roamer, the arc allowed 1.5 m of lift), the orb is an
-  orb and in the bag. Above the trainer's catch cap (`utopiaCatchCap`) it bounces off: `throwResult tooStrong`, nothing
-  spent, the roamer reacts. Otherwise the roamer is held, a creature is made at the trainer's level for it and core's
-  one catch step rolls it (`rollThrow`: a one-turn wild battle at full hp whose only act is the throw, `catchBonus` = the
-  awareness bonus) (`throwAwareness`: asleep x2, unaware from behind x2.5,
-  unaware from the front x1.5, alert x0.5; the alpha's halved rate stands); its own stream `…:throws`. One transaction
-  spends the orb, marks the species seen, and on a catch inserts the creature (party, else box), marks it caught, pays
-  trainer exp and advances quests; an audit row `utopia.throw` either way. Then `throwResult` (`caught` / `brokeFree`,
-  the shakes, the awareness, the level and the cap), `inventoryDelta` and `progressionDelta`. A miss frees the roamer
-  and turns it on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run.
+- **`throwOrb { orb, yaw, pitch }`** <!-- amended 2026-12-20: the aimed throw --> (one a second; a trainer throws at
+  most once per 1.2 s, never mounted, flying or in a battle). The trainer aims; the room walks the shared arc (protocol
+  `orbHit`: `ORB_ARC` 19 m/s, gravity 14, from 1.4 m over their feet, 1/60 s steps, 2.4 s at most) over the heightfield
+  and the free roamers within 40 m (`judgeThrow`: each a capsule from its species height, `orbBody`, widened by the
+  0.55 m aim assist). **A miss** (the ground, or nothing): one transaction spends the orb (audit `utopia.throw`), the
+  free roamers within 6 m of where it lands are startled. **A struck roamer** above the trainer's catch cap
+  (`utopiaCatchCap`) bounces it off: nothing spent, the roamer reacts. Otherwise the roamer is held
+  (`engagedBy = 'throw:<player>'`: clients keep drawing it), a creature is made at the trainer's level for it at the hp
+  share it has now (a lead's strikes), and core's one catch step rolls it (`rollThrow`: a one-turn wild battle whose
+  only act is the throw, `catchBonus` = the awareness bonus, content `throwAwareness`: asleep x2, unaware from behind
+  x2.5, unaware from the front x1.5, alert x0.5; the alpha's halved rate stands). One transaction spends the orb, marks
+  the species seen, and on a catch inserts the creature whole (party, else box), marks it caught, pays trainer exp and
+  advances quests; an audit row either way. Every trainer within 96 m gets **`orbFlight`** (the thrower, the orb, the
+  arc's start, heading, pitch and time, where it ended, the roamer, the outcome, the shakes); the thrower also gets
+  `throwResult` (`caught` / `brokeFree` / `tooStrong` / `missed`, the shakes, the awareness, the level and cap, and on a
+  catch the card: shiny, alpha, party or box, new in the Dex, orbs left), `inventoryDelta` and `progressionDelta`. The
+  struck roamer stays held for `catchSequenceMs(t, shakes)` (the flight, `CATCH_BEATS` pull 750, drop 650, 850 a shown
+  shake, end 1100 ms) so every client's sequence ends as it is let go: a caught one leaves, a free one breaks out and
+  turns on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run. Core
+  exports `catchOdds` (the four-shake chance from the same `catchValue`), only for the aim reticle's preview.
+- **`leadStrike { spawnId }`** <!-- added 2026-12-20: weakening a roamer --> (2/s; one per trainer per 1.6 s, never
+  mounted, flying or in a battle): within 12 m of a free roamer, the party's first standing creature (read fresh) attacks
+  it. One core battle turn (`resolveStrike`: `createBattle` + `resolveTurn`, each side's plain move picked by
+  `chooseNpcAction`): the roamer's hp share after (at least 1 hp: the open never knocks it out) goes to its record and
+  `SpawnState.hp`; the lead's new hp is saved in one transaction (`inventoryDelta` updates it; a fainted lead hands the
+  walk to the next). The shy run, the rest stand and fight (`fight` mode, facing the trainer, 10 s), and a struck roamer
+  heals 1/60 of its hp a second while nobody fights it. A battle with it (a touch, a charge) starts from that hp. Every
+  trainer within 96 m gets `leadStrike` (the trainer, the roamer, the lead's species, each side's blow: move, hp share
+  dealt, crit, type factor, and both hp shares after).
 
 ### 30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather <!-- added 2026-12-19: Ewa Utopia, M5 + M7 -->
 

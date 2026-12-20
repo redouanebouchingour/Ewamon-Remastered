@@ -125,7 +125,7 @@ describe('Ewa Utopia levels', () => {
 
 describe('Ewa Utopia thrown orbs (pure)', () => {
   it('reads what the creature knew: asleep, from behind, from the front, alert', async () => {
-    const { throwAwareness, throwFactor, throwLineClear, THROW } = await import('../src/rooms/throwCatch');
+    const { throwAwareness, throwFactor, THROW } = await import('../src/rooms/throwCatch');
     const r = { mode: 'wander' as const, heading: 0, x: 0, z: 300 };   // faces +x
     expect(throwAwareness({ ...r, mode: 'sleep' }, 5, 300)).toBe('asleep');
     expect(throwAwareness(r, -6, 300)).toBe('behind');
@@ -134,8 +134,63 @@ describe('Ewa Utopia thrown orbs (pure)', () => {
     expect(throwFactor('behind')).toBeGreaterThan(throwFactor('asleep'));
     expect(throwFactor('asleep')).toBeGreaterThan(throwFactor('front'));
     expect(throwFactor('front')).toBeGreaterThan(throwFactor('alert'));
-    // open meadow: a clear line; through the Skywell's chasm wall from below: not
-    expect(throwLineClear(h, 0, 300, 8, 300)).toBe(true);
-    expect(THROW.rangeM).toBe(15);
+    expect(THROW.cooldownMs).toBeGreaterThan(0);
+  });
+
+  it('judges an aimed throw on the arc: the roamer it meets, else the ground', async () => {
+    const { judgeThrow } = await import('../src/rooms/throwCatch');
+    const { sampleHeight } = await import('@ewa/content');
+    const { orbBody } = await import('@ewa/protocol');
+    // a roamer 8 m due +z of the trainer on the open meadow, a pitch that reaches its middle
+    const g0 = sampleHeight(h, 0, 300); const g1 = sampleHeight(h, 0, 308);
+    const mk = (id: string, x: number, z: number, engagedBy: string | null = null) => ({ id, speciesId: 'mufflo', x, z, engagedBy }) as unknown as WildRecord;
+    const heightOf = (): number => 1;
+    let best = -1;
+    for (let p = -0.2; p <= 0.9 && best < 0; p += 0.01) {
+      const r = judgeThrow(h, 0, 300, 0, p, [mk('a', 0, 308)], heightOf);
+      if (r.kind === 'creature') best = p;
+    }
+    expect(best).toBeGreaterThan(-0.2);
+    expect(Math.abs(g1 - g0)).toBeLessThan(4);
+    // aimed the other way it lands on the ground; a held roamer lets the orb pass
+    expect(judgeThrow(h, 0, 300, Math.PI, best, [mk('a', 0, 308)], heightOf).kind).not.toBe('creature');
+    expect(judgeThrow(h, 0, 300, 0, best, [mk('a', 0, 308, 'someone')], heightOf).kind).not.toBe('creature');
+    expect(orbBody(1).r).toBeGreaterThan(0.4);
+  });
+});
+
+describe('Ewa Utopia lead strikes (pure)', () => {
+  it('one exchange: the lead hits, the roamer answers, the roamer never drops below 1 hp; seeded', async () => {
+    const { resolveStrike } = await import('../src/rooms/leadStrike');
+    const { newCreature, withSyntheticId } = await import('../src/game/creatures');
+    const lead = withSyntheticId(newCreature(content, 'pyrothal', 70, {}), 'lead');
+    const foe = withSyntheticId(newCreature(content, 'bramblecub', 12, {}), 'foe');
+    const a = resolveStrike(content, lead, foe, 'seed-1', 'ewa_utopia', 'grass');
+    const b = resolveStrike(content, lead, foe, 'seed-1', 'ewa_utopia', 'grass');
+    expect(a).toEqual(b);
+    expect(a.hit).not.toBeNull();
+    // a level-70 fire lead against a level-12 grass cub: a heavy blow, but it stays catchable
+    expect(a.roamerHp).toBeGreaterThan(0);
+    expect(a.roamerHp).toBeLessThan(1);
+    expect(a.leadHp).toBeLessThanOrEqual(a.leadMaxHp);
+  });
+
+  it('a struck roamer stands and fights (or runs if shy), then heals while left alone', () => {
+    const { h: hh } = { h };
+    const dir = new WildDirector(zone('ewa_utopia'), createRng('strike-heal'), hh, content);
+    const v: WildViewer = { id: 'p1', x: 0, z: 300, sneaking: false, busy: false };
+    let rec: WildRecord | null = null;
+    for (let t = 0; t < 30_000 && rec === null; t += 100) {
+      const r = dir.tick(t, 0.5, [v]);
+      rec = (r.spawned as WildRecord[]).find((x) => x.temperament !== 'shy') ?? null;
+    }
+    expect(rec).not.toBeNull();
+    dir.strike(rec!.id, 'p1', 0.4, 40_000);
+    expect(dir.get(rec!.id)!.mode).toBe('fight');
+    expect(dir.get(rec!.id)!.hpFrac).toBeCloseTo(0.4, 6);
+    // after the fight it heals back over time
+    for (let t = 40_000; t < 100_000; t += 200) dir.tick(t, 0.5, [{ ...v, x: rec!.x + 30 }]);
+    const after = dir.get(rec!.id);
+    if (after !== null) expect(after.hpFrac).toBeGreaterThan(0.4);
   });
 });

@@ -39,8 +39,14 @@ export {
   createPose,
   wrapAngle,
   stepMovement,
+  stepFlight,
+  flyCaps,
 } from './movement';
-export type { MoveInput, MovePose, Collider } from './movement';
+export type { MoveInput, MovePose, Collider, FlyInput, FlyPose } from './movement';
+
+// Ewa Utopia (SPEC §30.3.10): the aimed orb's flight and the catch sequence's beats
+export { ORB_ARC, CATCH_BEATS, orbBody, clampPitch, orbAt, orbHit, catchSequenceMs } from './throwArc';
+export type { OrbTarget, OrbHit } from './throwArc';
 
 // §4.7 — REST
 export * from './rest';

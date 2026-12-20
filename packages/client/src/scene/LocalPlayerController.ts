@@ -30,11 +30,18 @@
  * so a replay glides too; every message of a glide window carries `glide { x, z, dx, dz }` (the take-off the server
  * re-plans from). The probe must stay blocked for `GLIDE_INTENT_STEPS` steps (a push toward the drop, not a slide along a
  * ledge). Any correction mid-glide ends the glide and rests take-offs for 3 s, so a refusal never loops.
+ *
+ * Ewa Utopia's free flight (SPEC §3.22): `setFly(true)` (World3D: a flyable lead ridden in the wild zone) flies with
+ * protocol's `stepFlight`: the keys steer over the ground, Shift boosts, the jump key climbs, the sneak key sinks,
+ * nothing drifts slowly down; no collider, the zone's edge (`flyLimit`) and the ceiling over the ground hold it. A flown
+ * step is stored as gait 10 + boost * 3 + (climb + 1), so a replay flies too; a window of flown steps carries
+ * `fly: true` and the height `y`. Sinking onto the ground lands (the next message, without `fly`, is the landing).
  */
 import { GLIDE } from '@ewa/content';
 import type { GlidePlan } from '@ewa/content';
-import { MOVEMENT, stepMovement, wrapAngle } from '@ewa/protocol';
-import type { MoveInput, MovePose } from '@ewa/protocol';
+import { MOVEMENT, stepFlight, stepMovement, wrapAngle } from '@ewa/protocol';
+import type { FlyPose, MoveInput, MovePose } from '@ewa/protocol';
+import { FLIGHT } from '@ewa/content';
 import type { StepCollider } from './collider';
 import { HELD } from './input';
 
@@ -49,7 +56,7 @@ export const SNAP_DISTANCE = 4.0;
 export const RENDER_BLEND_MS = 100;
 
 /** The mutable input payload (validated and sent by WorldSession.send). `bike` (Phase D11): the window was ridden. */
-export interface InputPayload { seq: number; x: number; z: number; angle: number; running: boolean; dtMs: number; bike: boolean; glide?: { x: number; z: number; dx: number; dz: number }; sneak?: boolean; ride?: boolean }
+export interface InputPayload { seq: number; x: number; z: number; angle: number; running: boolean; dtMs: number; bike: boolean; glide?: { x: number; z: number; dx: number; dz: number }; sneak?: boolean; ride?: boolean; fly?: boolean; y?: number }
 
 /** Followers: a refused glide rests the take-off this many fixed steps (3 s), so a refusal never loops. */
 export const GLIDE_REST_STEPS = 180;
@@ -90,6 +97,14 @@ export class LocalPlayerController {
   private bike = false;
   /** Ewa Utopia: riding the lead */
   private ride = false;
+  /** Ewa Utopia: in free flight on a flyable lead, at height `flyY` (world m) */
+  private fly = false;
+  private flyY = 0;
+  private flewInWindow = false;
+  /** a flier stays inside |x|, |z| <= this (the zone's half minus the edge band; World3D sets it per zone) */
+  flyLimit = 0;
+  private readonly flyInput = { ax: 0, az: 0, boost: false, climb: 0 };
+  private readonly flyPose: FlyPose = { x: 0, z: 0, angle: 0, vx: 0, vz: 0, y: 0 };
   /** Ewa Utopia: the zone's trails (null: a zone without a trail map, the bike keeps its speed everywhere) */
   trail: ((x: number, z: number) => boolean) | null = null;
   /** one fixed step's gait (the sampled input, with the bike slowed off a trail) */
@@ -182,6 +197,33 @@ export class LocalPlayerController {
   get riding(): boolean {
     return this.ride;
   }
+  /** Ewa Utopia: in free flight on the lead. */
+  get flying(): boolean {
+    return this.fly;
+  }
+  /** Ewa Utopia: the flier's height (world m; meaningful while `flying`). */
+  get altitude(): number {
+    return this.flyY;
+  }
+
+  /**
+   * Ewa Utopia: takes off from where the player stands (World3D checks the zone, a flyable lead ridden, outdoors) or
+   * ends a flight where it is (a battle, a zone change: the next message is a landing).
+   */
+  setFly(on: boolean): void {
+    if (on === this.fly) return;
+    this.fly = on;
+    if (on) {
+      this.flyY = this.ground(this.pose.x, this.pose.z) + 0.3;
+      this.ride = true;
+      this.bike = false;
+    }
+  }
+
+  private ground(x: number, z: number): number {
+    return this.collider?.height(x, z) ?? 0;
+  }
+  private readonly groundFn = (x: number, z: number): number => this.ground(x, z);
   /** Followers: the glide in flight (null on the ground) and how far along it the pose is (m). */
   get gliding(): GlidePlan | null {
     return this.glide;
@@ -255,6 +297,7 @@ export class LocalPlayerController {
       inp.ax = 0;
       inp.az = 0;
       inp.running = false;
+      this.flyInput.ax = 0; this.flyInput.az = 0; this.flyInput.climb = 0; this.flyInput.boost = false;
       return;
     }
     const o = this.override;
@@ -278,6 +321,9 @@ export class LocalPlayerController {
       ax /= m;
       az /= m;
     }
+    // Ewa Utopia: a flier climbs with the jump key, sinks with the sneak key, boosts with run
+    const fi = this.flyInput;
+    fi.ax = ax; fi.az = az; fi.boost = h[HELD.run] === 1; fi.climb = (h[HELD.climb] === 1 ? 1 : 0) - (h[HELD.sneak] === 1 ? 1 : 0);
     // Ewa Utopia: sneaking creeps at 45 % of the walk (the server reads `sneak` for how far roamers notice)
     this.sneaking = h[HELD.sneak] === 1 && !this.bike && !this.ride;
     const k = this.sneaking ? SNEAK_SCALE : 1;
@@ -316,7 +362,7 @@ export class LocalPlayerController {
         inp.bike = false;
         inp.running = true;
       }
-      const glided = this.glide !== null ? this.glideStep(dtMs) : this.walkStep(inp, dtMs);
+      const glided = this.fly ? this.flyStep(dtMs) : this.glide !== null ? this.glideStep(dtMs) : this.walkStep(inp, dtMs);
       if (!glided) {
         this.pushStep(this.nextSeq, inp.ax, inp.az, inp.running, dtMs, inp.bike);
         if (inp.running) this.ranInWindow = true;
@@ -404,6 +450,15 @@ export class LocalPlayerController {
       inp.ax = this.stepData[i]!;
       inp.az = this.stepData[i + 1]!;
       const gait = this.stepData[i + 2]!;
+      if (gait > 9.5) {
+        // a flown step replays in the air (the height runs on from where it is: the server echoes no height)
+        const fp = this.flyPose;
+        fp.x = pose.x; fp.z = pose.z; fp.angle = pose.angle; fp.vx = pose.vx; fp.vz = pose.vz; fp.y = this.flyY;
+        const code = Math.round(gait) - 10;
+        stepFlight(fp, { ax: inp.ax, az: inp.az, boost: code >= 3, climb: (code % 3) - 1 }, this.stepData[i + 3]!, this.groundFn, FLIGHT.ceilingM, this.flyLimit);
+        pose.x = fp.x; pose.z = fp.z; pose.angle = fp.angle; pose.vx = fp.vx; pose.vz = fp.vz; this.flyY = fp.y;
+        continue;
+      }
       if (gait > 2.5 && this.glide !== null) {
         // a glide step replays along its line
         const g = this.glide;
@@ -499,6 +554,32 @@ export class LocalPlayerController {
     return true;
   }
 
+  /**
+   * Ewa Utopia: one flown step (`stepFlight`), recorded as gait 10 + boost * 3 + (climb + 1). Sinking onto the ground
+   * lands: the flight ends and the window's message is the landing.
+   */
+  private flyStep(dtMs: number): boolean {
+    const fp = this.flyPose; const pose = this.pose; const fi = this.flyInput;
+    fp.x = pose.x; fp.z = pose.z; fp.angle = pose.angle; fp.vx = pose.vx; fp.vz = pose.vz; fp.y = this.flyY;
+    stepFlight(fp, fi, dtMs, this.groundFn, FLIGHT.ceilingM, this.flyLimit);
+    pose.x = fp.x; pose.z = fp.z; pose.angle = fp.angle; pose.vx = fp.vx; pose.vz = fp.vz; this.flyY = fp.y;
+    const climb = fi.climb > 0 ? 1 : fi.climb < 0 ? -1 : 0;
+    this.pushFlown(this.nextSeq, fi.ax, fi.az, fi.boost, climb, dtMs);
+    this.flewInWindow = true;
+    // down on the ground (not climbing): landed, walking on the lead again
+    if (climb <= 0 && this.flyY <= this.ground(pose.x, pose.z) + FLIGHT.landM) {
+      this.fly = false;
+      pose.vx *= 0.3; pose.vz *= 0.3;
+    }
+    return true;
+  }
+
+  private pushFlown(seq: number, ax: number, az: number, boost: boolean, climb: number, dt: number): void {
+    this.pushStep(seq, ax, az, true, dt, false, false);
+    const slot = (this.stepHead + this.stepCount - 1) % PENDING_CAPACITY;
+    this.stepData[slot * 4 + 2] = 10 + (boost ? 3 : 0) + (climb + 1);
+  }
+
   /** Followers: ends a glide and rests take-offs (a refusal, a zone change). */
   cancelGlide(rest = GLIDE_REST_STEPS): void {
     this.glide = null;
@@ -508,6 +589,8 @@ export class LocalPlayerController {
 
   /** Reconnect / zone change: clears the rings; the next server position places the avatar. */
   clear(): void {
+    this.fly = false;
+    this.flewInWindow = false;
     this.glide = null;
     this.glideT = 0;
     this.glideWindow = null;
@@ -588,7 +671,11 @@ export class LocalPlayerController {
     // Ewa Utopia: any step ridden on the lead claims its cap (and a dismount is told even standing still)
     const ride = this.rodeInWindow || (this.ride && this.lastSentRide);
     this.rodeInWindow = false;
-    const moved = !(pose.x === this.lastSentX && pose.z === this.lastSentZ && pose.angle === this.lastSentAngle && running === this.lastSentRunning && bike === this.lastSentBike && ride === this.lastSentRide);
+    // Ewa Utopia: a window flown (or a flight still on) is sent with its height; the first one after it is the landing
+    const flew = this.flewInWindow && this.fly;
+    const landed = this.flewInWindow && !this.fly;
+    this.flewInWindow = false;
+    const moved = flew || landed || !(pose.x === this.lastSentX && pose.z === this.lastSentZ && pose.angle === this.lastSentAngle && running === this.lastSentRunning && bike === this.lastSentBike && ride === this.lastSentRide);
     const dt = Math.max(1, Math.min(MOVEMENT.maxDtMs, Math.round(this.accumMs)));
     this.accumMs = 0;
     const glided = this.glideWindow;
@@ -614,7 +701,8 @@ export class LocalPlayerController {
     p.dtMs = dt;
     p.bike = bike;
     if (this.sneaking) p.sneak = true; else delete p.sneak;
-    if (ride) p.ride = true; else delete p.ride;
+    if (ride || flew || landed) p.ride = true; else delete p.ride;
+    if (flew) { p.fly = true; p.y = this.flyY; p.running = true; } else { delete p.fly; delete p.y; }
     // remember the pose sent under this seq
     let slot: number;
     if (this.sentCount < SENT_CAPACITY) {

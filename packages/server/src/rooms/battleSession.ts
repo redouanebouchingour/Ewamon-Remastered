@@ -724,7 +724,7 @@ export class BattleCoordinator {
       nemesis !== undefined
         ? nemesisCreature(this.deps.content, nemesis, spawn.level, `wild:${spawn.id}`)
         : withSyntheticId(
-            newCreature(this.deps.content, spawn.speciesId, spawn.level, { ability: spawn.ability, isAlpha: spawn.isAlpha, isShiny }),
+            weakened(newCreature(this.deps.content, spawn.speciesId, spawn.level, { ability: spawn.ability, isAlpha: spawn.isAlpha, isShiny }), spawn.hpFrac),
             `wild:${spawn.id}`,
           );
     const side1: Omit<Side, 'mustSwitch' | 'consumedItems'> = { kind: 'wild', party: [projectBattler(wild, this.deps.content)], active: 0, trainerId: null, canFlee: false, canCatch: false };
@@ -2120,4 +2120,10 @@ function researchSpeciesOf(events: readonly BattleEvent[], next: BattleState, si
     }
   }
   return [...out].sort();
+}
+
+/** Ewa Utopia: a roamer a trainer's lead struck in the open starts its battle at the hp it has left (at least 1). */
+function weakened<T extends { readonly hp: number }>(c: T, hpFrac: number | undefined): T {
+  if (hpFrac === undefined || !(hpFrac < 1)) return c;
+  return { ...c, hp: Math.max(1, Math.round(c.hp * Math.max(0, hpFrac))) };
 }

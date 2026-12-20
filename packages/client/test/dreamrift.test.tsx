@@ -170,7 +170,7 @@ describe('dream store', () => {
     useDreamStore.getState().setInDream(false);
     useNotificationsStore.getState().clear();
     routeServerMessage(err('tooFar'), { handover: async () => undefined, selfId: PLAYER_ID });
-    expect(toasts()).toEqual(['You are too far away — walk closer.']);
+    expect(toasts()).toEqual(['You are too far away: walk closer.']);
   });
 
   it('crew codes: five letters of the code alphabet, typed in any case', () => {

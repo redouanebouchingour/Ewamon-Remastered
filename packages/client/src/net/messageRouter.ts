@@ -38,7 +38,8 @@ const DETAIL_TEXT: Readonly<Record<string, string>> = {
   noLine: "You can't get a clear throw from here.",
   unknownOrb: 'That is not an orb.',
   noRoamers: 'Nothing roams here to throw at.',
-  tooFar: 'You are too far away — walk closer.',
+  mounted: 'Get down to throw an orb.',
+  tooFar: 'You are too far away: walk closer.',
   badges: 'You need more badges for that.',
   full: 'That raid is full.',
   started: 'That raid has already started.',
@@ -105,12 +106,8 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       toast(m.level, m.text);
       return;
     case 'throwResult': {
-      // Ewa Utopia (SPEC §30.3.10): what the throw did, and why
-      const who = `${speciesName(m.speciesId)} (Lv ${m.level})`;
-      const how = m.awareness === 'asleep' ? ' It never woke.' : m.awareness === 'behind' ? ' It never saw you coming.' : '';
-      if (m.outcome === 'caught') toast('success', `Gotcha! ${who} was caught.${how}`);
-      else if (m.outcome === 'tooStrong') toast('warn', `${who} is too strong to catch yet: your badges hold up to Lv ${m.cap}. It noticed you.`);
-      else toast('info', `${who} broke free after ${m.shakes} ${m.shakes === 1 ? 'shake' : 'shakes'}!${m.awareness === 'alert' ? ' It was watching you.' : ''}`);
+      // Ewa Utopia (SPEC §30.3.10): the catch plays in the world (the orb, the wobbles, the card); only a bounce needs words
+      if (m.outcome === 'tooStrong') toast('warn', `${speciesName(m.speciesId)} (Lv ${m.level}) is too strong to catch yet: your badges hold up to Lv ${m.cap}. It noticed you.`);
       return;
     }
     case 'error':

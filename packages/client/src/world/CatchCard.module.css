@@ -1,0 +1,106 @@
+/*
+ * Ewa Utopia's caught card (SPEC §20.4.15): upper centre, clear of the minimap and the prompt. A black slab with a
+ * hairline, the gold eyebrow as its accent, the sprite large on a lighter tile; it slides down in and fades.
+ */
+
+.card {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + var(--s-7));
+  inset-inline-start: 50%;
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 380px;
+  translate: -50% 0;
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--line-1), var(--shadow-2);
+  color: var(--text-hi);
+  cursor: pointer;
+  z-index: var(--z-overlay);
+  animation: arrive var(--motion-panel) var(--ease-out) both;
+}
+
+.art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 128px;
+  background: var(--bg-2);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-4);
+}
+
+.eyebrow {
+  color: var(--shiny-gold);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.name {
+  font-family: var(--face-display);
+  font-size: var(--t-h1);
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text-1);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mark {
+  color: var(--shiny-gold);
+}
+
+.fresh {
+  padding: 0 var(--s-2);
+  background: var(--shiny-gold);
+  color: var(--bg-0);
+  font-size: var(--t-caption);
+  font-weight: 800;
+}
+
+.where {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: -50% -16px;
+  }
+
+  to {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

@@ -120,6 +120,26 @@ export const FP_NEAR_M = 0.08;
 export const FP_PITCH_MAX = 80;
 // #endregion
 
+// #region constants: Ewa Utopia's aim and catch camera (render IMPLEMENTATION-NOTES "Aim and catch camera")
+/**
+ * Over the shoulder while a trainer aims an orb: the eye this far behind the feet, to the right and up (m), looking
+ * `SHOULDER_LOOK_M` ahead along the aim; its lens; the ease in and out (ms).
+ */
+export const SHOULDER_BACK_M = 4.4;
+export const SHOULDER_SIDE_M = 1.5;
+export const SHOULDER_UP_M = 2.6;
+export const SHOULDER_LOOK_M = 12;
+export const SHOULDER_LOOK_UP_M = 1.1;
+export const SHOULDER_FOV_V = 48;
+/** How much of the aim's pitch tilts the look (the rest the arc shows). */
+export const SHOULDER_PITCH_GAIN = 0.5;
+export const SHOULDER_EASE_MS = 240;
+/** Watching an orb wobble: the orbit centre pulled this share toward it, the distance eased to `WATCH_DISTANCE_M`. */
+export const WATCH_PULL = 1;
+export const WATCH_DISTANCE_M = 9;
+export const WATCH_EASE_MS = 600;
+// #endregion
+
 // #region constants — §10.7.2 shake (amp · 0.4° roll; oscillator rates/phases are implementation values)
 /** Roll added to a shake: amp · 0.4 degrees per world unit. */
 export const SHAKE_ROLL_DEG = 0.4;
@@ -219,6 +239,8 @@ const _band = new Vector3();
 const _rows = { feet: 0, top: 0, side: 0 };
 const _clear = new Vector3();
 const _fwdBand = new Vector3();
+const _eye = new Vector3();
+const _look = new Vector3();
 
 export class DioramaRig implements CameraRig {
   readonly focus = new Vector3();
@@ -290,6 +312,14 @@ export class DioramaRig implements CameraRig {
   private fpLens = false;
   private fpActive = false;   // whether the last update posed the eye in first person (the occluder fade is off then)
   private dioramaNear = 0;
+  // Ewa Utopia: the aim over the shoulder (diorama yaw convention) and the watched point (an orb), each eased in and out
+  private shoulder: { yaw: number; pitch: number } | null = null;
+  private shoulderK = 0;
+  private readonly watchPoint = new Vector3();
+  private shoulderYaw = 0;
+  private shoulderPitch = 0;
+  private watching = false;
+  private watchK = 0;
   // blended pose (exposed for tests / HUD)
   private readonly pose: OrbitPose = { center: new Vector3(), yaw: 0, pitch: PITCH * DEG, distance: DISTANCE[DEFAULT_ZOOM_STOP] };
 
@@ -324,6 +354,55 @@ export class DioramaRig implements CameraRig {
   get firstPerson(): boolean { return this.fp !== null; }
   /** True when the last `update` posed the eye in first person (a look is set, diorama mode, no shot, a followed actor). */
   get firstPersonActive(): boolean { return this.fpActive; }
+
+  /**
+   * Ewa Utopia's aim (render IMPLEMENTATION-NOTES "Aim and catch camera"): over the followed actor's right shoulder,
+   * looking along `view` (diorama yaw convention: forward is (−sin yaw, −cos yaw); pitch in radians, up positive);
+   * null eases back to the diorama. Only in the diorama pose (a battle shot or first person win).
+   */
+  setShoulder(view: { readonly yaw: number; readonly pitch: number } | null): void {
+    if (view === null || !Number.isFinite(view.yaw) || !Number.isFinite(view.pitch)) { this.shoulder = null; return; }
+    if (this.shoulder === null) this.shoulder = { yaw: view.yaw, pitch: view.pitch };
+    else { this.shoulder.yaw = view.yaw; this.shoulder.pitch = view.pitch; }
+  }
+
+  /** Ewa Utopia's catch: the diorama leans in toward `p` (an orb wobbling on the ground); null eases back. */
+  setWatch(p: { readonly x: number; readonly y: number; readonly z: number } | null): void {
+    if (p === null || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) { this.watching = false; return; }
+    this.watchPoint.set(p.x, p.y, p.z);
+    this.watching = true;
+  }
+
+  /** The aim (`shoulder`) and the watch (`watch`) on top of the composed diorama pose (b = 0 only). Zero allocation. */
+  private applyAimAndWatch(dt: number): void {
+    this.shoulderK = Math.max(0, Math.min(1, this.shoulderK + (this.shoulder !== null ? 1 : -1) * dt / SHOULDER_EASE_MS));
+    this.watchK = Math.max(0, Math.min(1, this.watchK + (this.watching ? 1 : -1) * dt / WATCH_EASE_MS));
+    if (this.watchK > 0) {
+      const k = smooth(this.watchK);
+      this.pose.center.lerp(this.watchPoint, WATCH_PULL * k);
+      this.pose.distance += (WATCH_DISTANCE_M - this.pose.distance) * k;
+      orbitPosition(this.pose, this.camera.position);
+      this.camera.lookAt(this.pose.center);
+    }
+    if (this.shoulderK > 0 && this.followed !== null) {
+      const k = smooth(this.shoulderK);
+      const v = this.shoulder;
+      if (v !== null) { this.shoulderYaw = v.yaw; this.shoulderPitch = v.pitch; }
+      const fx = -Math.sin(this.shoulderYaw); const fz = -Math.cos(this.shoulderYaw);
+      const base = this.focus.y + this.followLift;
+      _eye.set(this.focus.x - fx * SHOULDER_BACK_M - fz * SHOULDER_SIDE_M, base + SHOULDER_UP_M, this.focus.z - fz * SHOULDER_BACK_M + fx * SHOULDER_SIDE_M);
+      _look.set(this.focus.x + fx * SHOULDER_LOOK_M, base + SHOULDER_LOOK_UP_M + Math.tan(this.shoulderPitch) * SHOULDER_LOOK_M * SHOULDER_PITCH_GAIN, this.focus.z + fz * SHOULDER_LOOK_M);
+      _pos.copy(this.camera.position);
+      this.camera.position.lerpVectors(_pos, _eye, k);
+      _dolly.copy(this.pose.center).lerp(_look, k);
+      this.camera.lookAt(_dolly);
+      this.setFov(FOV_V + (SHOULDER_FOV_V - FOV_V) * k);
+    }
+    this.camera.updateMatrixWorld();
+  }
+
+  /** True while the aim camera is (even partly) in. */
+  get aiming(): boolean { return this.shoulderK > 0; }
 
   /** Switches the lens between the diorama's (28°, near 0.5 m) and first person's (70°, near 0.08 m). */
   private applyLens(fp: boolean): void {
@@ -536,6 +615,9 @@ export class DioramaRig implements CameraRig {
     }
     aim *= k;
     this.cueScale = k;
+    // Ewa Utopia: the aim over the shoulder and the watched orb, in the plain diorama only
+    if (b === 0 && this.mode === 'diorama' && this.fp === null) this.applyAimAndWatch(dt);
+    else { this.shoulderK = 0; this.watchK = 0; }
     // the shake may use what is left of the band (a rotation of α moves NDC y by ≈ α / tan(fov/2))
     const shakeRoom = banded ? Math.max(0, this.bandSlack()) * Math.tan((this.camera.fov * DEG) / 2) / SHAKE_BAND_SAFETY : Number.POSITIVE_INFINITY;
 

@@ -3,10 +3,10 @@
  * `mire_route` and protocol's MOVEMENT table (no Colyseus).
  */
 import { describe, expect, it } from 'vitest';
-import { getHeightfield, isWalkable, isWater, playableBounds } from '@ewa/content';
+import { FLIGHT, getHeightfield, isWalkable, isWater, playableBounds, sampleHeight } from '@ewa/content';
 import type { Heightfield } from '@ewa/content';
 import { MOVEMENT } from '@ewa/protocol';
-import { BUDGET_MAX_MS, BUDGET_MIN_MS, creditOnInput, creditOnTick, MAX_BIKE_STEP, MAX_RUN_STEP, MAX_WALK_STEP, RUN_SPEED, WALK_SPEED, isLava, refillBudget, segmentOnTrail, standable, validateInput } from '../src/rooms/movement';
+import { BUDGET_MAX_MS, BUDGET_MIN_MS, creditOnInput, creditOnTick, MAX_BIKE_STEP, MAX_FLY_RISE, MAX_FLY_STEP, MAX_RUN_STEP, MAX_WALK_STEP, RUN_SPEED, WALK_SPEED, isLava, refillBudget, segmentOnTrail, standable, validateInput } from '../src/rooms/movement';
 import type { MovePrev } from '../src/rooms/movement';
 
 const h = getHeightfield('mire_route');
@@ -245,5 +245,41 @@ describe('budget credit (perf round, NEXT.md item 5)', () => {
     const c = { budgetMs: 240, creditedMs: 0 };
     creditOnTick(c, 50);
     expect(c.budgetMs).toBe(BUDGET_MAX_MS);
+  });
+});
+
+describe('Ewa Utopia free flight (SPEC §3.22)', () => {
+  const u = getHeightfield('ewa_utopia');
+  const g = (x: number, z: number): number => sampleHeight(u, x, z);
+  // the gate meadow: walkable ground to take off from and land on
+  const x0 = 0; const z0 = 300;
+  const base = (o: Partial<MovePrev> = {}): MovePrev => ({ x: x0, z: z0, lastSeq: 0, budgetMs: 250, inBattle: false, canFly: true, flyLimit: 358, ...o });
+  const msg = (o: Record<string, unknown>) => ({ seq: 1, x: x0, z: z0, angle: 0, running: true, dtMs: 50, bike: false, ...o });
+
+  it('takes off and flies inside the caps, over any ground, under the ceiling, inside the edge', () => {
+    expect(isWalkable(u, x0, z0)).toBe(true);
+    const up = validateInput(base(), msg({ fly: true, y: g(x0, z0) + 0.3, z: z0 + 0.9 }) as never, u);
+    expect(up.ok && up.fly).toBe(true);
+    // in the air: a boost's reach in one message, any ground below
+    const prev = base({ airborne: true, y: g(x0, z0) + 40 });
+    const ok = validateInput(prev, msg({ fly: true, y: g(x0, z0) + 40.4, z: z0 + MAX_FLY_STEP * 0.05 * 0.95 }) as never, u);
+    expect(ok.ok).toBe(true);
+    // too fast, too steep, too high, past the edge, without a flyable lead
+    expect(validateInput(prev, msg({ fly: true, y: g(x0, z0) + 40, z: z0 + MAX_FLY_STEP * 0.05 * 1.3 }) as never, u)).toMatchObject({ ok: false, reason: 'speed' });
+    expect(validateInput(prev, msg({ fly: true, y: g(x0, z0) + 40 + MAX_FLY_RISE * 0.05 * 2 }) as never, u)).toMatchObject({ ok: false, reason: 'speed' });
+    const high = base({ airborne: true, y: g(x0, z0) + FLIGHT.ceilingM + 0.9 });
+    expect(validateInput(high, msg({ fly: true, y: g(x0, z0) + FLIGHT.ceilingM + 1.3 }) as never, u)).toMatchObject({ ok: false, reason: 'unwalkable' });
+    const edge = base({ airborne: true, x: 357.5, y: g(357.5, z0) + 20 });
+    expect(validateInput(edge, msg({ fly: true, x: 358.5, y: g(357.5, z0) + 20 }) as never, u)).toMatchObject({ ok: false, reason: 'bounds' });
+    expect(validateInput(base({ canFly: false }), msg({ fly: true, y: g(x0, z0) + 0.3 }) as never, u)).toMatchObject({ ok: false });
+  });
+
+  it('lands only from near the ground onto standable ground', () => {
+    const low = base({ airborne: true, y: g(x0, z0) + 0.5 });
+    const land = validateInput(low, msg({ z: z0 + 0.5 }) as never, u);
+    expect(land.ok).toBe(true);
+    if (land.ok) expect(land.fly).toBe(false);
+    const high = base({ airborne: true, y: g(x0, z0) + 30 });
+    expect(validateInput(high, msg({ z: z0 + 0.5 }) as never, u)).toMatchObject({ ok: false, reason: 'unwalkable' });
   });
 });

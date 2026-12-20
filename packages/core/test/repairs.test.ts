@@ -233,7 +233,8 @@ describe('PLAN.md combat repairs', () => {
   it('repair: one catch formula — core exports a single catch surface (CATCH_B) and one resolution, the Gen curve with a status bonus', () => {
     const exported = Object.keys(core).sort();
     const catchExports = exported.filter((k) => /catch/i.test(k));
-    expect(catchExports).toEqual(['CATCH_B']);
+    // CATCH_B and the read-only preview `catchOdds` (Ewa Utopia's aim reticle, built on the same `catchValue` arithmetic)
+    expect(catchExports).toEqual(['CATCH_B', 'catchOdds']);
     expect(exported).not.toContain('calcCatch');
     expect(exported).not.toContain('catchChance');
     expect(exported).not.toContain('resolveCatch');

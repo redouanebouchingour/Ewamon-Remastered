@@ -12,7 +12,8 @@
 import { useSettingsStore } from '../state/settings';
 import type { InputAction } from '../state/settings';
 
-export const HELD = { forward: 0, back: 1, left: 2, right: 3, run: 4, sneak: 5 } as const;
+/** `climb` (Ewa Utopia's free flight): the jump key held, latched besides its own jump edge. */
+export const HELD = { forward: 0, back: 1, left: 2, right: 3, run: 4, sneak: 5, climb: 6 } as const;
 
 export interface InputCallbacks {
   interact(): void;
@@ -26,8 +27,20 @@ export interface InputCallbacks {
   toggleBike(): void;
   /** followers with field powers: the lead's power that needs no spot (a Psychic lead senses ghost trainers) */
   fieldPower(): void;
-  /** Ewa Utopia: throw an orb at the roamer ahead (absent: the key does nothing) */
+  /** Ewa Utopia: the throw key went down (aim; absent: the key does nothing) */
   throwOrb?(): void;
+  /** Ewa Utopia: the throw key came up (throw what is aimed) */
+  throwRelease?(): void;
+  /** Ewa Utopia: true while an orb is aimed (the mouse aims, the wheel picks the orb, a right click / Esc puts it away) */
+  aiming?(): boolean;
+  /** Ewa Utopia: the mouse moved while aiming (CSS px) */
+  aimMove?(dx: number, dy: number): void;
+  /** Ewa Utopia: another orb while aiming */
+  aimCycle?(dir: 1 | -1): void;
+  /** Ewa Utopia: put the aimed orb away */
+  aimCancel?(): void;
+  /** Ewa Utopia: the lead attacks the roamer ahead (or the aimed one) */
+  leadStrike?(): void;
   toggleDev(): void;
   /**
    * First-person view: a left-button drag over the canvas turns the view by (dx, dy) CSS px. Returns false when the
@@ -52,7 +65,7 @@ export interface InputCapture {
   dispose(): void;
 }
 
-const EDGE: readonly InputAction[] = ['interact', 'chat', 'emote1', 'emote2', 'emote3', 'emote4', 'emote5', 'emote6', 'challenge', 'rotateLeft', 'rotateRight', 'jump', 'bike', 'fieldPower', 'throwOrb'];
+const EDGE: readonly InputAction[] = ['interact', 'chat', 'emote1', 'emote2', 'emote3', 'emote4', 'emote5', 'emote6', 'challenge', 'rotateLeft', 'rotateRight', 'jump', 'bike', 'fieldPower', 'throwOrb', 'cycleOrb', 'leadStrike'];
 
 export function isTypingTarget(el: Element | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -60,7 +73,7 @@ export function isTypingTarget(el: Element | null): boolean {
 }
 
 export function createInputCapture(target: Window, canvas: HTMLElement | null, cb: InputCallbacks): InputCapture {
-  const held = new Uint8Array(6);
+  const held = new Uint8Array(7);
   const typing = (): boolean => (typeof document !== 'undefined' ? isTypingTarget(document.activeElement) : false);
 
   const heldIndex = (code: string): number => {
@@ -87,6 +100,8 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
       return;
     }
     if (typing() || e.ctrlKey || e.metaKey || e.altKey) return;
+    // the jump key also latches `climb` (a flier rises while it is held); its edge still fires below
+    if (useSettingsStore.getState().keybinds.jump.includes(e.code)) held[HELD.climb] = 1;
     const h = heldIndex(e.code);
     if (h >= 0) {
       held[h] = 1;
@@ -107,6 +122,8 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
       case 'bike': cb.toggleBike(); return;
       case 'fieldPower': cb.fieldPower(); return;
       case 'throwOrb': cb.throwOrb?.(); return;
+      case 'cycleOrb': if (cb.aiming?.() === true) cb.aimCycle?.(1); return;
+      case 'leadStrike': cb.leadStrike?.(); return;
       default: {
         const n = Number(a.slice('emote'.length));
         if (n >= 1 && n <= 6) cb.emote(n as 1 | 2 | 3 | 4 | 5 | 6);
@@ -116,15 +133,34 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
   const onKeyUp = (e: KeyboardEvent): void => {
     const h = heldIndex(e.code);
     if (h >= 0) held[h] = 0;
+    if (useSettingsStore.getState().keybinds.jump.includes(e.code)) held[HELD.climb] = 0;
+    // Ewa Utopia: letting the throw key go throws what is aimed
+    if (cb.aiming?.() === true && useSettingsStore.getState().keybinds.throwOrb.includes(e.code)) cb.throwRelease?.();
   };
   const onBlur = (): void => {
     held.fill(0);
+    cb.aimCancel?.();
+  };
+  // an aimed orb is put away with Esc before anything else hears it (the pause menu stays shut)
+  const onKeyDownCapture = (e: KeyboardEvent): void => {
+    if (e.code !== 'Escape' || cb.aiming?.() !== true) return;
+    e.preventDefault();
+    e.stopPropagation();
+    cb.aimCancel?.();
   };
 
   // wheel → zoom stop; horizontal drag → a continuous orbit (≥ 80 px → heading without `orbit`, §20.4.5)
   let wheelAcc = 0;
   const onWheel = (e: WheelEvent): void => {
     if (cb.blocked()) return;
+    if (cb.aiming?.() === true) {
+      // while aiming the wheel picks the orb (not the zoom)
+      wheelAcc += e.deltaY;
+      if (Math.abs(wheelAcc) < 60) return;
+      cb.aimCycle?.(wheelAcc > 0 ? 1 : -1);
+      wheelAcc = 0;
+      return;
+    }
     wheelAcc += e.deltaY;
     if (Math.abs(wheelAcc) < 60) return;
     cb.zoom(wheelAcc > 0 ? 1 : -1);
@@ -134,6 +170,12 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
   let lookX: number | null = null;
   let lookY = 0;
   const onDown = (e: PointerEvent): void => {
+    if (cb.aiming?.() === true) {
+      // aiming: a right click puts the orb away, a left click throws it
+      if (e.button === 2) cb.aimCancel?.();
+      else if (e.button === 0) cb.throwRelease?.();
+      return;
+    }
     if (e.button === 0 || e.button === 2) dragX = e.clientX;
     if (e.button === 0) {
       lookX = e.clientX;
@@ -141,6 +183,10 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     }
   };
   const onMove = (e: PointerEvent): void => {
+    if (cb.aiming?.() === true) {
+      cb.aimMove?.(e.movementX, e.movementY);
+      return;
+    }
     if (lookX !== null && cb.look !== undefined) {
       const ldx = e.clientX - lookX;
       const ldy = e.clientY - lookY;
@@ -162,6 +208,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     lookX = null;
   };
 
+  target.addEventListener('keydown', onKeyDownCapture, true);
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);
   target.addEventListener('blur', onBlur);
@@ -174,6 +221,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     held,
     typing,
     dispose() {
+      target.removeEventListener('keydown', onKeyDownCapture, true);
       target.removeEventListener('keydown', onKeyDown);
       target.removeEventListener('keyup', onKeyUp);
       target.removeEventListener('blur', onBlur);

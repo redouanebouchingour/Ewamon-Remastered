@@ -33,11 +33,11 @@
  */
 import { getStateCallbacks } from '@colyseus/sdk';
 import { Group, Vector3 } from 'three/webgpu';
-import { BIKE_ITEM, BODIES, canRideSpecies, fieldLead, hasTrails, onTrail, HOLLOWED_FLAG, POSTGAME_FLAG, SHADOW_MAX, devTeamBanter, devTeamIn, devTeamMember, devTeamModels, foosballClubIn, foosballPlayer, harvestStateFor, interiorNpcs, interiorTrainers, interiorsFor, obstacleRefusal, obstacleRefusalText, shadowNotice, zone as zoneDef } from '@ewa/content';
+import { BIKE_ITEM, BODIES, FLIGHT, canFlySpecies, canRideSpecies, fieldLead, regionMapOf, hasTrails, onTrail, HOLLOWED_FLAG, POSTGAME_FLAG, SHADOW_MAX, devTeamBanter, devTeamIn, devTeamMember, devTeamModels, foosballClubIn, foosballPlayer, harvestStateFor, interiorNpcs, interiorTrainers, interiorsFor, obstacleRefusal, obstacleRefusalText, shadowNotice, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, DevTeamModel, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleState, CreatureInstance } from '@ewa/core';
 import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, WILD_MODES, WILD_TIERS, emoteLengthMs } from '@ewa/protocol';
-import type { PlayerState, ServerMessage, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
+import type { PlayerState, ServerMessage, ServerMessageOf, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
 import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, heroSurfaces, part3Of } from '@ewa/render';
 import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, Renderer, SurfaceId, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
@@ -112,7 +112,11 @@ import { createSceneDirector, trainerPose } from './SceneDirector';
 import { TrainerApproach } from './trainerApproach';
 import { RIVAL_ACTOR_ID, RivalExit, partingStand } from './rivalExit';
 import { isRivalTrainer, rivalTrainerId } from '@ewa/content';
-import { BADGE_ORDER, ORBS, regionAt, utopiaLevel } from '@ewa/content';
+import { BADGE_ORDER, ORBS, regionAt, utopiaCatchCap, utopiaLevel } from '@ewa/content';
+import { calcMaxHp, catchOdds } from '@ewa/core';
+import { ThrowDirector } from './throwDirector';
+import type { RoamerInfo } from './throwDirector';
+import { useThrowUiStore } from '../state/throwUi';
 import type { UtopiaTier } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
 import { partingLine, prewriteTaunt, rivalScene, sendWords, tauntLine, useRivalStore, writeParting } from '../state/rival';
@@ -406,6 +410,15 @@ class World implements World3D {
   private field: FieldPowerSystem | null = null;
   /** Ewa Utopia: the updraft columns and the flight being drawn */
   private updrafts: UpdraftViews | null = null;
+  /** Ewa Utopia: the aimed throw and every catch near the player (SPEC §30.3.10) */
+  private throws: ThrowDirector | null = null;
+  private readonly roamerScratch: RoamerInfo[] = [];
+  private readonly scratchV = new Vector3();
+  /** Ewa Utopia's free flight: the zoom stop before take-off (restored on landing; -1 = not flying) */
+  private flightZoomFrom = -1;
+  private windAt = 0;
+  /** Ewa Utopia: other trainers in free flight, metres over the ground */
+  private readonly remoteAlt = new Map<string, number>();
   /** camp bases: the route's travellers' camp (its fire's target, the render's banner and trophies, the camp store) */
   private readonly campViews: CampViews;
   /** the Dreamrift: beaten echoes fade, taken caches go, the stair's words (a dream floor only) */
@@ -422,7 +435,7 @@ class World implements World3D {
   private readonly hop = new Hop();
   private selfFollowerShown = true;
   /** LLM feature 6: the follower pool (its billboard anchors the lead's speech bubble) */
-  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf'> | null = null;
+  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf' | 'positionOf' | 'setCarryLift' | 'dashTo'> | null = null;
   private readonly bubbleVec = new Vector3();
   /** the foosball club's banter: which line shows (-1: none) */
   private readonly banterClock = createBanterClock();
@@ -465,7 +478,13 @@ class World implements World3D {
       fieldPower: () => {
         if (this.ready && this.zoneLoaded) this.field?.usePower();
       },
-      throwOrb: () => this.throwOrb(),
+      throwOrb: () => this.aimStart(),
+      throwRelease: () => { this.throws?.release(); },
+      aiming: () => this.throws?.aiming === true,
+      aimMove: (dx, dy) => this.throws?.move(dx, dy),
+      aimCycle: (dir) => this.throws?.cycle(dir),
+      aimCancel: () => this.throws?.cancel(),
+      leadStrike: () => this.leadStrike(),
       toggleDev: () => {
         if (!this.dev) return;
         this.devOn = !this.devOn;
@@ -679,8 +698,9 @@ class World implements World3D {
           if (WILD_MODES[mode] !== 'chase') return;
           if (Math.hypot(x - this.input.renderX, z - this.input.renderZ) < 18) this.audio.play('spotted', null);
         },
-        onTouch: (id) => { if (this.ready && useUiStore.getState().battle === null) this.ws.send('engageSpawn', { spawnId: id }); },
+        onTouch: (id) => { if (this.ready && useUiStore.getState().battle === null && !this.input.flying) this.ws.send('engageSpawn', { spawnId: id }); },
       });
+      this.throws = this.makeThrowDirector(p3);
       this.legendaries = new LegendaryViews({
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
@@ -849,6 +869,7 @@ class World implements World3D {
     this.stepCollider = null;
     this.input.setCollider(null);
     this.spawns?.clear();
+    this.throws?.clear();
     this.legendaries?.clear();
     this.pocketPets?.clear();
     this.partners?.clear();
@@ -856,6 +877,7 @@ class World implements World3D {
     this.raidDen?.clear();
     this.spectators?.clear();
     this.spawns = null;
+    this.throws = null;
     this.legendaries = null;
     this.pocketPets = null;
     this.partners = null;
@@ -1233,6 +1255,14 @@ class World implements World3D {
       d.push($(p).listen('biking', riding));
       d.push($(p).listen('riding', riding));
       d.push($(p).listen('inBattle', riding));
+      // Ewa Utopia: another trainer in free flight, drawn at their height over the ground
+      const airborne = (): void => {
+        if (p.flying && !p.inBattle) this.remoteAlt.set(key, p.alt);
+        else if (this.remoteAlt.has(key)) this.remoteAlt.set(key, 0);
+      };
+      airborne();
+      d.push($(p).listen('flying', airborne));
+      d.push($(p).listen('alt', airborne));
     };
     d.push($(state).players.onAdd(onPlayer, true));
     d.push(
@@ -1240,6 +1270,7 @@ class World implements World3D {
         this.remotes.remove(key);
         this.remoteBiking.delete(key);
         this.remoteRiding.delete(key);
+        this.remoteAlt.delete(key);
         this.playerTargets.delete(key);
         this.targets.removeDynamic(`${PLAYER_PREFIX}${key}`);
         this.followers?.remove(key);
@@ -1368,6 +1399,7 @@ class World implements World3D {
     this.raidSeenHp = -1;
     this.remotes.clear();
     this.spawns?.clear();
+    this.throws?.clear();
     this.input.clear();
     this.spectators?.clear();
     for (const id of this.playerTargets.keys()) this.targets.removeDynamic(id);
@@ -1607,6 +1639,10 @@ class World implements World3D {
     this.updrafts?.setZone(h === null ? null : z);
     const trailZone = h !== null && z !== null && hasTrails(z.id) ? z.id : null;
     this.input.trail = trailZone === null ? null : (x: number, zz: number) => onTrail(trailZone, x, zz);
+    // Ewa Utopia's free flight: a flier stays inside the zone's edge band (it lands to leave)
+    const half = h !== null && z !== null ? regionMapOf(z.id)?.half ?? 0 : 0;
+    this.input.flyLimit = Math.max(0, half - FLIGHT.edgeM);
+    if (this.input.flying) this.input.setFly(false);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
@@ -1699,6 +1735,7 @@ class World implements World3D {
     this.partyHold = null;
     this.remotes.clear();
     this.spawns?.clear();
+    this.throws?.clear();
     this.raidDen?.clear();
     this.spectators?.clear();
     this.backdrop?.dispose();
@@ -1822,8 +1859,16 @@ class World implements World3D {
         return;
       }
       case 'throwResult':
-        // Ewa Utopia: the shakes and the click (the router toasts the words)
-        this.audio.play(m.outcome === 'caught' ? 'orb_catch' : m.outcome === 'tooStrong' ? 'orb_break' : 'orb_shake', null);
+        // Ewa Utopia: the thrower's caught card waits for the sequence's star burst (the router toasts the rest)
+        this.throws?.onResult(m, ORBS.find((o) => o.id === m.orb)?.name ?? 'Orb');
+        return;
+      case 'leadStrike':
+        // Ewa Utopia: a lead fought a roamer near the player
+        if (this.zoneLoaded) this.onLeadStrike(m);
+        return;
+      case 'orbFlight':
+        // Ewa Utopia: an orb in the air near the player (theirs or anyone's): the flight and the catch play here
+        if (this.zoneLoaded) this.throws?.onFlight(m, performance.now());
         return;
       case 'raidEvents':
         // Phase C1: a raid round's (or the catch roll's) events drive the battle view
@@ -2433,14 +2478,25 @@ class World implements World3D {
     this.ws.send('challenge', { targetId: b.id }); // the server confirms with its own "Challenge sent" toast
   }
 
-  private keyLabel(action: 'interact'): string {
-    const code = useSettingsStore.getState().keybinds[action][0] ?? 'KeyE';
+  private keyLabel(action: 'interact' | 'jump' | 'sneak'): string {
+    const code = useSettingsStore.getState().keybinds[action][0] ?? (action === 'interact' ? 'KeyE' : action === 'jump' ? 'Space' : 'KeyZ');
     return code.replace(/^Key|^Digit/, '');
   }
 
   /** The jump key: a cosmetic hop on land while nothing else holds the avatar (first person: the eye rides it). */
   private jump(): void {
     if (!this.ready || !this.zoneLoaded || this.movementBlocked() || this.input.gliding !== null) return;
+    // Ewa Utopia's free flight: on a flyable lead the jump key takes off (held, it climbs)
+    if (this.input.flying) return;
+    if (this.input.riding && this.canTakeOff()) {
+      this.input.setFly(true);
+      this.flightZoomFrom = this.zoomStop();
+      this.renderer.camera.setZoomStop(2);
+      const p3 = part3Of(this.renderer);
+      p3?.worldFx.field('updraftLift', this.input.renderX, this.stepCollider?.height(this.input.renderX, this.input.renderZ) ?? 0, this.input.renderZ);
+      this.audio.play('orb_throw', null);
+      return;
+    }
     if (this.stepCollider?.onWater(this.input.pose.x, this.input.pose.z) === true) return;
     this.hop.start(performance.now());
   }
@@ -2484,40 +2540,156 @@ class World implements World3D {
   }
 
   /**
-   * Ewa Utopia (SPEC §30.3.10): throws an orb at the roamer most in front of the player within 15 m (a 50° cone, the
-   * nearest first): the best orb in the bag for it (a type bonus, else the highest rate; the sure orb only when nothing
-   * else is left). The server judges the throw; the result arrives as `throwResult`.
+   * Ewa Utopia (SPEC §30.3.10): the throw key went down: aim (the director swings the arc onto the roamer ahead), or a
+   * toast saying why not.
    */
-  private throwOrb(): void {
-    const room = this.room;
-    if (!this.ready || room === null || this.zone?.kind !== 'wild' || useUiStore.getState().battle !== null) return;
-    const px = this.input.renderX; const pz = this.input.renderZ;
-    const a = this.input.pose.angle;
-    const fx = Math.sin(a); const fz = Math.cos(a);
-    let best: SpawnState | null = null; let bestScore = Infinity;
-    for (const sp of room.state.spawns.values()) {
-      if (sp.engagedBy !== '' || sp.tier === 0) continue;
-      const dx = sp.x - px; const dz = sp.z - pz;
-      const d = Math.hypot(dx, dz);
-      if (d > 15 || d < 0.3) continue;
-      const cos = (dx * fx + dz * fz) / d;
-      if (cos < Math.cos(0.87)) continue;
-      const score = d * (2 - cos);
-      if (score < bestScore) { bestScore = score; best = sp; }
+  private aimStart(): void {
+    if (!this.ready || this.throws === null) return;
+    const why = this.throws.start();
+    if (why !== null) toast('info', why);
+  }
+
+  /**
+   * Ewa Utopia (SPEC §30.3.10): the lead attacks a roamer: the one the aim's arc meets, else the nearest free one ahead
+   * within reach (12 m, a 60° cone). The server answers everyone near with `leadStrike`.
+   */
+  private leadStrike(): void {
+    if (!this.ready || !this.zoneLoaded || this.zone?.kind !== 'wild' || this.spawns === null) return;
+    if (useUiStore.getState().battle !== null || this.input.biking || this.input.riding || this.input.flying) return;
+    const aimed = this.throws?.aimedId ?? null;
+    let best: string | null = aimed;
+    if (best === null) {
+      const px = this.input.renderX; const pz = this.input.renderZ;
+      const a = this.input.pose.angle; const fx = Math.sin(a); const fz = Math.cos(a);
+      let bestD = Infinity;
+      for (const r of this.spawns.roamers(this.roamerScratch, WILD_MODES)) {
+        if (r.held) continue;
+        const dx = r.x - px; const dz = r.z - pz; const d = Math.hypot(dx, dz);
+        if (d > 12 || d < 0.3 || (dx * fx + dz * fz) / d < Math.cos(1.05)) continue;
+        if (d < bestD) { bestD = d; best = r.id; }
+      }
     }
-    if (best === null) { toast('info', 'No roaming Ewamon in front of you to throw at.'); return; }
-    const items = useSessionStore.getState().inventory?.items ?? {};
-    const types: readonly string[] = speciesDef(best.speciesId)?.types ?? [];
-    const owned = ORBS.filter((o) => (items[o.id] ?? 0) > 0);
-    if (owned.length === 0) { toast('warn', 'You have no orbs to throw.'); return; }
-    const value = (o: (typeof ORBS)[number]): number => {
-      if (o.id === 'aether_orb') return -1;                       // keep the sure orb for last
-      const bonus = o.bonus !== null && o.bonus.kind === 'type' && types.includes(o.bonus.type) ? o.bonus.multiplier : 1;
-      return o.catchRate * bonus;
+    if (best === null) { toast('info', 'No roaming Ewamon in reach of your lead. Face one within 12 m.'); return; }
+    this.ws.send('leadStrike', { spawnId: best });
+  }
+
+  /** The screen point (CSS px of the canvas) of a world point, or null behind the camera. */
+  private screenOf(x: number, y: number, z: number): { x: number; y: number } | null {
+    const cam = this.renderer.camera.camera;
+    this.scratchV.set(x, y, z).project(cam);
+    if (this.scratchV.z > 1) return null;
+    const r = this.canvas.getBoundingClientRect();
+    return { x: (this.scratchV.x * 0.5 + 0.5) * r.width, y: (-this.scratchV.y * 0.5 + 0.5) * r.height };
+  }
+
+  /**
+   * Ewa Utopia: a lead's strike near the player (theirs or anyone's): the lead lunges, the blow lands on the roamer
+   * (a burst, its hurt pose, the number and its hp bar), then the roamer answers (its lunge, a burst on the lead).
+   */
+  private onLeadStrike(m: ServerMessageOf<'leadStrike'>): void {
+    const p3 = part3Of(this.renderer);
+    const spawns = this.spawns;
+    if (p3 === undefined || spawns === null) return;
+    const ground = (x: number, z: number): number => this.stepCollider?.height(x, z) ?? 0;
+    const leadAt = (): { x: number; z: number } | null => {
+      const v = this.followerPool?.positionOf(m.by, this.scratchV);
+      if (v !== null && v !== undefined) return { x: v.x, z: v.z };
+      const me = m.by === this.ws.selfId;
+      return me ? { x: this.input.renderX, z: this.input.renderZ } : null;
     };
-    const orb = [...owned].sort((x, y) => value(y) - value(x) || (x.id < y.id ? -1 : 1))[0]!;
-    this.audio.play('orb_throw', null);
-    this.ws.send('throwOrb', { spawnId: best.id, orb: orb.id });
+    const pct = (d: number): string => `-${Math.max(1, Math.round(d * 100))}%`;
+    const sfx = (b: { crit: boolean; effectiveness: number }): string => (b.crit ? 'hit_crit' : b.effectiveness >= 2 ? 'hit_super' : b.effectiveness < 1 ? 'hit_weak' : 'hit_normal');
+    // the lead dashes at the roamer and back (its lunge on arrival); the blow lands as it gets there
+    const target = spawns.positionOf(m.spawnId);
+    if (target !== null) this.followerPool?.dashTo(m.by, target.x, target.z, 1100);
+    setTimeout(() => { if (!this.disposed && this.zoneLoaded) this.followerPool?.billboardOf(m.by)?.setPose('lunge', 360); }, 300);
+    setTimeout(() => {
+      if (this.disposed || !this.zoneLoaded) return;
+      const at = spawns.positionOf(m.spawnId);
+      if (at === null) return;
+      const y = ground(at.x, at.z);
+      p3.worldFx.catchFx('strike', at.x, y, at.z);
+      spawns.strikePose(m.spawnId, 'hurt');
+      if (m.hit !== null) this.audio.play(sfx(m.hit), null);
+      const sp = this.screenOf(at.x, y + 1.6, at.z);
+      if (sp !== null) useThrowUiStore.getState().addPop({ x: sp.x, y: sp.y, text: m.hit === null ? 'Missed' : m.hit.dealt > 0 ? pct(m.hit.dealt) : 'No effect', kind: 'hit', crit: m.hit?.crit === true, hp: m.roamerHp }, performance.now());
+    }, 450);
+    if (m.counter === null) return;
+    const counter = m.counter;
+    setTimeout(() => {
+      if (this.disposed || !this.zoneLoaded) return;
+      spawns.strikePose(m.spawnId, 'lunge');
+    }, 600);
+    setTimeout(() => {
+      if (this.disposed || !this.zoneLoaded) return;
+      const at = leadAt();
+      if (at === null) return;
+      const y = ground(at.x, at.z);
+      p3.worldFx.catchFx('strike', at.x, y, at.z);
+      // the answer lands on the lead while it is still at the roamer
+      this.followerPool?.billboardOf(m.by)?.setHurt(1);
+      this.audio.play(sfx(counter), null);
+      const sp = this.screenOf(at.x, y + 1.4, at.z);
+      if (sp !== null) useThrowUiStore.getState().addPop({ x: sp.x, y: sp.y, text: counter.dealt > 0 ? pct(counter.dealt) : 'Missed', kind: 'counter', crit: counter.crit, hp: m.by === this.ws.selfId ? m.leadHp : null }, performance.now());
+      if (m.by === this.ws.selfId && m.leadHp <= 0) toast('warn', 'Your lead fainted. The next one in your party steps up.');
+    }, 720);
+  }
+
+  /** Ewa Utopia: why no orb can be aimed now (null: one can). */
+  private aimRefusal(): string | null {
+    if (this.zone?.kind !== 'wild') return 'Orbs are thrown in Ewa Utopia.';
+    if (!this.zoneLoaded || useUiStore.getState().battle !== null || this.director.inBattle) return 'Not now.';
+    if (this.input.biking) return 'Get off the bike to throw.';
+    if (this.input.riding || this.input.flying) return 'Get down from your Ewamon to throw.';
+    if (this.updrafts?.flying === true) return 'Not while you fly.';
+    if (this.fpOn) return 'Leave the first-person view to aim.';
+    return null;
+  }
+
+  /** Ewa Utopia: the aimed throw's world, as the director needs it. */
+  private makeThrowDirector(p3: NonNullable<ReturnType<typeof part3Of>>): ThrowDirector {
+    const badges = (): { n: number; champion: boolean } => {
+      const f = this.flags();
+      let n = 0;
+      for (const b of BADGE_ORDER) if (f.has(`badge:${b}`)) n++;
+      return { n, champion: f.has('champion:zeon:beaten') };
+    };
+    return new ThrowDirector({
+      orbs: () => p3.worldFx.orbs,
+      fx: (kind, x, y, z) => p3.worldFx.catchFx(kind, x, y, z),
+      ground: (x, z) => this.stepCollider?.height(x, z) ?? this.director.handle?.collider.sample(x, z) ?? 0,
+      player: () => ({ x: this.input.renderX, z: this.input.renderZ, angle: this.input.pose.angle }),
+      selfId: () => this.ws.selfId,
+      roamers: () => this.spawns?.roamers(this.roamerScratch, WILD_MODES) ?? [],
+      capture: (id, c) => this.spawns?.setCapture(id, c),
+      bag: () => {
+        const items = useSessionStore.getState().inventory?.items ?? {};
+        const out: { id: string; name: string; count: number }[] = [];
+        // the sure orb last: it is the one a trainer keeps for a giant
+        for (const o of [...ORBS].sort((a, b) => (a.id === 'aether_orb' ? 1 : 0) - (b.id === 'aether_orb' ? 1 : 0) || a.catchRate - b.catchRate || (a.id < b.id ? -1 : 1))) {
+          const n = items[o.id] ?? 0;
+          if (n > 0) out.push({ id: o.id, name: o.name, count: n });
+        }
+        return out;
+      },
+      odds: (r, orbId, bonus) => {
+        const sp = speciesDef(r.speciesId);
+        const orb = ORBS.find((o) => o.id === orbId);
+        if (sp === undefined || orb === undefined) return 0;
+        const maxHp = calcMaxHp(sp.baseHp, r.level);
+        return catchOdds({ maxHp, hp: Math.max(1, Math.round(maxHp * r.hp)), species: sp, isAlpha: r.isAlpha, orb, bonus });
+      },
+      catchCap: () => { const b = badges(); return utopiaCatchCap(b.n, b.champion); },
+      sound: (id) => this.audio.play(id, null),
+      setAim: (a) => useThrowUiStore.getState().setAim(a),
+      setCard: (c) => useThrowUiStore.getState().setCard(c),
+      shoulder: (v) => this.renderer.camera.setShoulder?.(v),
+      watch: (p) => this.renderer.camera.setWatch?.(p),
+      send: (orb, yaw, pitch) => this.ws.send('throwOrb', { orb, yaw, pitch }),
+      refusal: () => this.aimRefusal(),
+      moving: () => this.input.moving,
+      name: (id) => speciesDef(id)?.name ?? id,
+    });
   }
 
   /**
@@ -2533,6 +2705,29 @@ class World implements World3D {
     return null;
   }
 
+  /** Ewa Utopia's free flight, per frame: the camera's zoom back after a landing, the wind streaks at a boost. */
+  private stepFlightLook(): void {
+    if (!this.input.flying) {
+      if (this.flightZoomFrom >= 0) {
+        this.renderer.camera.setZoomStop(this.flightZoomFrom as 0 | 1 | 2);
+        this.flightZoomFrom = -1;
+      }
+      return;
+    }
+    const now = performance.now();
+    const speed = Math.hypot(this.input.pose.vx, this.input.pose.vz);
+    if (speed > 11 && now - this.windAt > 90) {
+      this.windAt = now;
+      part3Of(this.renderer)?.worldFx.catchFx('wind', this.input.renderX, this.input.altitude + 1.2, this.input.renderZ);
+    }
+  }
+
+  /** Ewa Utopia: the lead ridden now can fly, here (a wild zone, outdoors, the flight limit set). */
+  private canTakeOff(): boolean {
+    const lead = this.rideLead();
+    return lead !== null && canFlySpecies(lead) && this.zone?.kind === 'wild' && this.director.pocket === null && this.input.flyLimit > 0;
+  }
+
   /** The species the player would ride now (the lead), or null. */
   private rideLead(): string | null {
     const lead = fieldLead(useSessionStore.getState().inventory?.party ?? []);
@@ -2543,6 +2738,7 @@ class World implements World3D {
     if (!this.ready || !this.zoneLoaded) return;
     // Ewa Utopia: the mount key climbs onto a rideable lead first (it outpaces the bicycle off the trails)
     if (this.input.riding) {
+      if (this.input.flying) { toast('info', `Land first: hold ${this.keyLabel('sneak')} to sink to the ground.`); return; }
       this.input.setRide(false);
       toast('info', 'You climb down.');
       return;
@@ -2551,7 +2747,8 @@ class World implements World3D {
       const why = this.rideRefusal();
       if (why === null) {
         this.input.setRide(true);
-        toast('info', `You climb onto ${speciesDef(this.rideLead()!)?.name ?? 'your Ewamon'}.`);
+        const flies = canFlySpecies(this.rideLead()!);
+        toast('info', `You climb onto ${speciesDef(this.rideLead()!)?.name ?? 'your Ewamon'}.${flies ? ` Press ${this.keyLabel('jump')} to take off.` : ''}`);
         return;
       }
       toast('info', why);
@@ -2873,6 +3070,7 @@ class World implements World3D {
     this.input.interpolate(this.acc / STEP_MS);
     this.remotes.frame(now);
     this.spawns?.frame(frameDt, this.input.renderX, this.input.renderZ, now);
+    if (this.zoneLoaded) this.throws?.frame(now);
     if (this.zoneLoaded) {
       const selfId = this.ws.selfId;
       const bf = this.director.battleFrame;
@@ -2921,7 +3119,8 @@ class World implements World3D {
         this.renderer.actors.setTransform(selfId, rx, rz, this.evolution.faceAngle(rx, rz), false, false);
       } else {
         // first person: the body under the camera faces where the player looks
-        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.input.pose.angle;
+        // Ewa Utopia: aiming an orb, the body faces the aim
+        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.throws?.aiming === true ? this.throws.aimAngle : this.input.pose.angle;
         this.renderer.actors.setTransform(selfId, this.input.renderX, this.input.renderZ, angle, this.input.moving, this.input.running || this.input.biking || this.input.riding);
       }
       // the player on the bicycle while riding (render "Bicycle"); off at a battle ring or in the arena
@@ -2935,7 +3134,8 @@ class World implements World3D {
       if (this.approach?.active !== true) this.partners?.home();
       this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && !flying, flying);
       // an updraft glides far faster than the diorama camera's easing follows: it holds the flier centred until the landing
-      if (flying) this.renderer.camera.follow(selfId);
+      // (free flight too: a boosted flier outruns the spring)
+      if (flying || this.input.flying) this.renderer.camera.follow(selfId);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
       // a recurring rival walking off after its parting line
@@ -3172,10 +3372,23 @@ class World implements World3D {
       const rz = this.input.renderZ;
       lift = Math.max(0, glideAltitude(getHeightfield(zone.id), g, this.input.glideAt) - (this.stepCollider?.height(rx, rz) ?? 0));
       this.hop.cancel();
+    } else if (this.input.flying) {
+      // Ewa Utopia's free flight: the rider and the lead under them ride the flier's height, a slow wingbeat bob on top
+      const rx = this.input.renderX; const rz = this.input.renderZ;
+      lift = Math.max(0, this.input.altitude - (this.stepCollider?.height(rx, rz) ?? 0)) + Math.sin(performance.now() / 260) * 0.18;
+      this.hop.cancel();
     } else {
       lift = this.hop.lift(performance.now());
     }
     this.liftActor?.(selfId, lift);
+    // a ridden lead carries its rider up with them (free flight), and every other flier near
+    this.followerPool?.setCarryLift(selfId, this.input.flying ? lift : 0);
+    for (const [id, alt] of this.remoteAlt) {
+      const bob = alt > 0 ? alt + Math.sin(performance.now() / 260 + id.length) * 0.18 : 0;
+      this.liftActor?.(id, bob);
+      this.followerPool?.setCarryLift(id, bob);
+    }
+    this.stepFlightLook();
     const shown = outdoorsFree && this.director.pocket === null;
     if (shown !== this.selfFollowerShown) {
       this.selfFollowerShown = shown;

@@ -3368,3 +3368,18 @@ Lanternwood (`fungal`), Prism Canyon (`crystal`) and the Skywell (`cloud`) draw 
   sea's program, the mushroom and crystal kinds' instanced variants). The zone was already over the 128 line (HANDOFF open
   item 3), as mire_route is.
 - **Sandbox**: `&looks=0` strips the looks for an A/B.
+
+## 2026-12-20 Thrown orbs, the aim and catch camera, carried fliers, the lead's dash
+
+- **Thrown orbs** (`worldfx/thrownOrb.ts`): one `MeshStandardNodeMaterial` (vertex colours times the instance colour,
+  a faint emissive so an orb reads at night) and three instanced meshes (coloured top shells, white lower shells with the
+  dark band and button, the aim arc's dots). The client poses them each frame (`begin`, `pose`, `dot`, `commit`); the top
+  shell hinges open on the band. Under the world effects root (outside the zone's 48-material budget), in
+  `warmupObjects`. New bursts: `orbTrail`, `orbFlash`, `capture`, `orbClick`, `catchStars`, `catchRing`, `orbBurst`,
+  `aimRing`, `strike`, `windStreak` (`WorldFx.catchFx`).
+- **Aim and catch camera** (`camera/rig.ts`): `setShoulder(view)` eases the eye over the followed actor's right shoulder
+  looking along the aim (diorama yaw convention), `setWatch(p)` leans the diorama in on a point (the wobbling orb); both
+  only in the plain diorama (a battle shot or first person win), applied after the pose and the cue fit. Constants in
+  their own `#region constants` block.
+- **Followers**: `setCarryLift(owner, m)` lifts a ridden follower with its flying rider; `dashTo(owner, x, z, ms)` runs a
+  lead out to a struck roamer and back (out 40 %, a beat, back), its heading along the run.

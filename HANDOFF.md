@@ -243,7 +243,18 @@ fail under machine load and pass alone).
     a dark stone floor. Skywell `cloud`: a billowing cloud sea 13 m under the isles' rim in the chasms and the Well. In
     Utopia the motes and the heat haze now follow the region under the camera. Existing surfaces only (Utopia binds 46 of
     the 48 materials; ask before adding a material there). Sandbox A/B `&looks=0`.
-  - Not built: other trainers see an updraft flier jump to the landing (no flight on the wire).
+  - **Aimed throw, lead strikes, free flight** (2026-12-20, SPEC §3.22, §20.4.15, §20.4.16, §30.3.10, after the user
+    played it): hold O to aim over the shoulder (mouse aims, wheel or U picks the orb, release or left click throws,
+    right click or Esc cancels); the shared arc (protocol `throwArc.ts`) can miss; everyone near sees the orb fly, the
+    roamer pulled in, the wobbles and the burst (`orbFlight`, client `throwDirector.ts`, render `worldfx/thrownOrb.ts`,
+    rig `setShoulder` / `setWatch`); the thrower gets a caught card. X: the lead dashes at a roamer and one core turn
+    resolves both blows (server `leadStrike.ts`), the roamer's hp share on `SpawnState.hp` (never below 1, heals 1/60 a
+    second, carried into a battle or a throw). Free flight: ride one of the 11 `FLYABLE_SPECIES` (V), Space takes off and
+    climbs, Z sinks, Shift boosts; protocol `stepFlight`, server `validateFlight` (caps, 90 m ceiling, 26 m edge band,
+    landing near the ground), `PlayerState.flying` / `alt`. Core exports `catchOdds` (the reticle's %), allowed by the
+    repairs test next to `CATCH_B`.
+  - Not built: other trainers see an updraft flier jump to the landing (no flight on the wire). Fliers have no wing clip
+    (their walk clip plays in the air).
   - Live checks: roamers charge often (a Briarbear herd by the gate keeps a trainer busy); `__ewaWorld.walkTo` before
     `debug().zoneLoaded` predicts with no collider and the server kicks the client for movement (wait for the zone after
     every page load).

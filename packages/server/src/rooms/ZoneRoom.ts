@@ -37,7 +37,7 @@ import {
 import type { BadgeId, EncounterTable, Ecosystem, Heightfield, LinkDir, PlanEllipse, RaidHotspot, RectSolid, TrainerDef, ZoneDef, ZoneId } from '@ewa/content';
 import { TRAINER_EXP, createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, Rng, WeatherKind } from '@ewa/core';
-import { BattleSummary, CLIENT_MESSAGES, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
+import { BattleSummary, CLIENT_MESSAGES, ORB_ARC, catchSequenceMs, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
 import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf, UpdraftRefusal } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
@@ -60,7 +60,8 @@ import { BIKE_ITEM, NO_CLEARED, NO_GATES, SURF_ITEM, clearReach, creditOnInput, 
 import type { RejectReason } from './movement';
 import { SpawnDirector, isDay, rollFishing, rollWild, tuningFor } from './spawnDirector';
 import { WildDirector } from './wildDirector';
-import { THROW, rollThrow, throwAwareness, throwFactor, throwLineClear } from './throwCatch';
+import { THROW, judgeThrow, rollThrow, throwAwareness, throwFactor } from './throwCatch';
+import { STRIKE, resolveStrike } from './leadStrike';
 import type { WildRecord, WildViewer } from './wildDirector';
 import {
   ENCOUNTER_GRACE_M,
@@ -98,7 +99,7 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
-import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, ORBS, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
+import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
   DIG_LOOT,
@@ -227,8 +228,16 @@ export interface ZoneUserData {
   sneaking?: boolean;
   /** Ewa Utopia: no orb throw before this (ms) */
   throwAt?: number;
+  /** Ewa Utopia: no lead strike before this (ms) */
+  strikeAt?: number;
   /** Ewa Utopia: riding an updraft until this time (ms): the trainer is already at the landing, input is held */
   flightUntil?: number;
+  /** Ewa Utopia: in free flight on a flyable lead (the last accepted input was flown), at height `flyY` */
+  airborne?: boolean;
+  flyY?: number;
+  /** Ewa Utopia: the last place they stood on the ground (a disconnect mid-flight saves it) */
+  groundX?: number;
+  groundZ?: number;
   /** trainer sight is quiet until this time (a spotted fight that could not start) */
   sightQuietUntil: number;
   /** followers (SPEC §3.18): the lead walking behind the player (null: every creature fainted), refreshed on party changes */
@@ -278,6 +287,8 @@ export const EMOTE_MS = 2_000;
 /** S8: `PlayerState.moving` is cleared this long after the last accepted input. */
 export const IDLE_MS = 250;
 export const RECONNECT_S = 20;
+/** Ewa Utopia: an orb or a lead's strike is shown to trainers this close (m). */
+export const NEAR_M = 96;
 export const CHALLENGE_RANGE_M = 12;
 /** Phase C3: the fast-travel cooldown (after an accepted travel, and after arriving by any handover). */
 export const FAST_TRAVEL_COOLDOWN_MS = 3_000;
@@ -341,6 +352,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   wild: WildDirector | null = null;
   /** Ewa Utopia: throws so far in this room (each throw's battle seed) */
   private throwCount = 0;
+  /** Ewa Utopia: lead strikes so far in this room (each strike's battle seed) */
+  private strikeCount = 0;
+  /** Ewa Utopia: roamers held while their catch sequence plays (`throwHoldPass`) */
+  private throwHolds: { readonly spawnId: string; readonly playerId: string; readonly caught: boolean; readonly at: number }[] = [];
   /** Ewa Utopia: the next discovery pass (ms), and the trainers whose discovery is being written */
   private discoveryAt = 0;
   private readonly discovering = new Set<string>();
@@ -867,8 +882,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (pending !== null) this.rankedArena.cancel(pending.match.matchId, playerId);
     }
     if (ps !== undefined && !movedAway) {
+      // Ewa Utopia: a trainer who left mid-flight is saved where they last stood on the ground
+      const ud0 = client.userData;
+      const sx = ud0?.airborne === true && ud0.groundX !== undefined ? ud0.groundX : ps.x;
+      const sz = ud0?.airborne === true && ud0.groundZ !== undefined ? ud0.groundZ : ps.z;
       await deps.repos.db
-        .transaction((tx) => deps.repos.players.setPosition(tx, playerId, this.zone.id, ps.x, ps.z, ps.angle))
+        .transaction((tx) => deps.repos.players.setPosition(tx, playerId, this.zone.id, sx, sz, ps.angle))
         .catch((e: unknown) => deps.log.error({ err: e, playerId }, 'leave position write failed'));
     }
     // ghost trainers: leaving the world for good (not a crossing, not an arena or a dream) leaves the party behind as a ghost here
@@ -1354,6 +1373,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onEngageSpawn(client, data);
         case 'throwOrb':
           return this.onThrowOrb(client, data);
+        case 'leadStrike':
+          return this.onLeadStrike(client, data as ClientPayload<'leadStrike'>);
         case 'updraft':
           return this.onUpdraft(client, data as ClientPayload<'updraft'>);
         case 'battleAction':
@@ -1430,11 +1451,15 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const trail = canBike && hasTrails(this.zone.id) ? this.trail : undefined;
     // followers: a Flying lead may glide off a cliff (FIELD_POWERS on, outdoors); a glide in flight stays its own
     const canGlide = this.deps.env.FIELD_POWERS === 'on' && (ud.glide !== null || (leadCan(ud.lead, 'glide') && interiorAt(this.zone.id, ps.x, ps.z) === null));
+    // Ewa Utopia: a flyable lead takes its trainer up in the wild zone (outdoors); a flight stays inside the edge
+    const half = regionMapOf(this.zone.id)?.half ?? 0;
+    const canFly = this.zone.kind === 'wild' && half > 0 && ud.lead !== null && canFlySpecies(ud.lead.speciesId) && (ud.airborne === true || interiorAt(this.zone.id, ps.x, ps.z) === null);
     const verdict = validateInput(
       {
         x: ps.x, z: ps.z, lastSeq: ud.lastSeq, budgetMs: ud.budgetMs, inBattle: ud.battleId !== null || ud.spotted !== null || this.flying(ud), canSurf: (ud.inventory[SURF_ITEM] ?? 0) > 0,
         closedGates: ud.closedGates, clearedObstacles: ud.clearedObstacles, canBike, canRide, ...(trail !== undefined ? { trail } : {}),
         ...(canGlide ? { canGlide, glide: ud.glide, reach: reachFromSpawn(this.zone.id) } : {}),
+        ...(canFly || ud.airborne === true ? { canFly, airborne: ud.airborne === true, ...(ud.flyY !== undefined ? { y: ud.flyY } : {}), flyLimit: half - FLIGHT.edgeM } : {}),
       },
       input,
       this.heightfield,
@@ -1453,6 +1478,14 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (ps.surfing !== surfing) ps.surfing = surfing;
       if (ps.biking !== verdict.bike) ps.biking = verdict.bike;
       if (ps.riding !== verdict.ride) ps.riding = verdict.ride;
+      // Ewa Utopia's free flight: in the air at `y`, drawn `alt` over the ground for everyone; the ground place kept
+      const flying = verdict.fly === true;
+      ud.airborne = flying;
+      ud.flyY = verdict.y;
+      if (ps.flying !== flying) ps.flying = flying;
+      const alt = flying && verdict.y !== undefined ? Math.max(0, verdict.y - sampleHeight(this.heightfield, verdict.x, verdict.z)) : 0;
+      if (Math.abs(ps.alt - alt) > 0.05) ps.alt = alt;
+      if (!flying) { ud.groundX = verdict.x; ud.groundZ = verdict.z; }
       ps.moving = dist > 0.001;
       ps.seq = input.seq;
       ud.lastSeq = input.seq;
@@ -1468,7 +1501,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         }
       }
       // a trainer who sees the player goes first; otherwise the grass (or the water) may roll (never mid-glide)
-      if (ud.glide === null && !this.checkSight(client, ud, ps) && !this.rivalStep(client, ud, ps, dist)) this.wildStep(client, ud, ps, dist);
+      if (ud.glide === null && !flying && !this.checkSight(client, ud, ps) && !this.rivalStep(client, ud, ps, dist)) this.wildStep(client, ud, ps, dist);
       return;
     }
     const reason: RejectReason = verdict.reason;
@@ -3382,11 +3415,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const ps = this.state.players.get(ud.playerId);
       if (ps === undefined) continue;
       viewers.push({
-        id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || this.flying(ud),
+        id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || this.flying(ud) || (ud.airborne === true && ps.alt > 6),
         groveOpen: ud.flags.has(UTOPIA_CARTOGRAPHER_FLAG),
       });
     }
     this.discoveryPass(now);
+    this.throwHoldPass(now);
     const r = wild.tick(now, this.state.timeOfDay, viewers);
     for (const rec of r.spawned) this.addSpawn(rec, now);
     for (const id of r.despawned) {
@@ -3408,12 +3442,29 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       for (const v of entered) this.clientOf(v)?.view?.add(st);
       for (const v of left) this.clientOf(v)?.view?.remove(st);
     }
+    // a struck roamer's hp (and its healing) on the wire
+    for (const rec of wild.all) {
+      const st = this.spawnStates.get(rec.id);
+      if (st === undefined) continue;
+      const hp = Math.round(Math.min(1, Math.max(0, rec.hpFrac)) * 255);
+      if (st.hp !== hp) st.hp = hp;
+    }
     for (const e of r.engage) {
       const c = this.clientOf(e.playerId);
       if (c === undefined) { wild.release(e.spawnId, 'playerLeft', now); continue; }
       void this.engageWild(c, e.spawnId, true);
     }
     this.metrics.spawns = this.spawnStates.size;
+  }
+
+  /** Test surface: the synced state of a spawn (or null). */
+  spawnStatesFor(id: string): SpawnState | null {
+    return this.spawnStates.get(id) ?? null;
+  }
+
+  /** Ewa Utopia: the trainer is in free flight on their lead (SPEC §3.22). */
+  private airborne(ud: ZoneUserData): boolean {
+    return ud.airborne === true;
   }
 
   /** Ewa Utopia: the trainer is riding an updraft now (already at the landing, input held). */
@@ -3437,7 +3488,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     };
     const u = this.zone.kind === 'wild' ? utopiaUpdraft(m.id) : null;
     if (u === null) return refuse('noUpdraft', 'There is no updraft here.');
-    if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.raid?.isParticipant(ud.playerId) === true) {
+    if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.airborne(ud) || this.raid?.isParticipant(ud.playerId) === true) {
       return refuse('updraftBusy', 'You cannot ride the updraft right now.');
     }
     if (Math.hypot(ps.x - u.x, ps.z - u.z) > UPDRAFT.useM) return refuse('updraftFar', 'Step into the updraft first.');
@@ -3527,6 +3578,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (charged) wild.release(spawnId, 'playerLeft', this.now());
       return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
     }
+    // Ewa Utopia: nobody battles a roamer from the air (land first)
+    if (this.airborne(ud) && ps.alt > 2) {
+      if (charged) wild.release(spawnId, 'playerLeft', this.now());
+      return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'mounted' });
+    }
     if (!charged) {
       const cell = ud.cell ?? cellOf(ps.x, ps.z);
       if (!this.aoi.isNear(cell, rec.id)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
@@ -3554,10 +3610,13 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   }
 
   /**
-   * Ewa Utopia's thrown orb (SPEC §30.3.10): at a free roamer within 15 m and in sight, from the bag, at most one a
-   * trainer per 1.2 s. Above the trainer's catch cap it bounces off (nothing spent). Otherwise core `resolveCatch` at
-   * full hp with the awareness bonus; the orb is spent either way, a catch lands like a battle catch (party or box,
-   * dex, trainer exp, quests, audit) in one transaction, and a miss makes the creature react to the thrower.
+   * Ewa Utopia's thrown orb (SPEC §30.3.10): the trainer aims (`yaw`, `pitch`) and the room walks the shared arc from
+   * their hand (`judgeThrow`) over the heightfield and the free roamers, at most one throw a trainer per 1.2 s, never
+   * from a mount or in a battle. A miss spends the orb and startles the roamers where it lands. A struck roamer above
+   * the trainer's catch cap bounces it off (nothing spent). Otherwise core's catch at the roamer's hp now with the
+   * awareness bonus; the orb is spent either way, a catch lands like a battle catch (party or box, dex, trainer exp,
+   * quests, audit) in one transaction, and everyone near sees the flight (`orbFlight`). The struck roamer is held for
+   * the sequence (`catchSequenceMs`, `throwHolds`), then leaves (caught) or breaks out and reacts.
    */
   private async onThrowOrb(client: ZoneClient, m: ClientPayload<'throwOrb'>): Promise<void> {
     const ud = client.userData!;
@@ -3566,31 +3625,58 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ps === undefined) return;
     if (wild === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noRoamers' });
     if (ud.battleId !== null || ud.tradeId !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
+    if (ps.biking || ps.riding || this.flying(ud) || this.airborne(ud)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'mounted' });
     const now = this.now();
     if (now < (ud.throwAt ?? 0)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'throwCooldown' });
-    const rec = wild.get(m.spawnId);
-    if (rec === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
-    if (rec.engagedBy !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'engaged' });
-    if (Math.hypot(rec.x - ps.x, rec.z - ps.z) > THROW.rangeM) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
-    if (!throwLineClear(this.heightfield, ps.x, ps.z, rec.x, rec.z)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noLine' });
     const orb = ORBS.some((o) => o.id === m.orb) ? this.deps.content.orb(m.orb) : null;
     if (orb === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'unknownOrb' });
     if ((ud.inventory[orb.id] ?? 0) < 1) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
     ud.throwAt = now + THROW.cooldownMs;
+    ps.angle = m.yaw;
+    const content = this.deps.content;
+    const hit = judgeThrow(this.heightfield, ps.x, ps.z, m.yaw, m.pitch, wild.all, (id) => content.species(id).heightM);
+    const from = { x: ps.x, y: sampleHeight(this.heightfield, ps.x, ps.z) + ORB_ARC.handM, z: ps.z };
+    const flight = { type: 'orbFlight' as const, by: ud.playerId, orb: orb.id, from, yaw: m.yaw, pitch: m.pitch, t: hit.t, to: { x: hit.x, y: hit.y, z: hit.z } };
+    const rec = hit.kind === 'creature' ? wild.get(hit.id) : null;
     const { badges, champion } = this.badgesOf(ud);
-    const level = wild.levelFor(rec, badges, champion);
     const cap = utopiaCatchCap(badges, champion);
+    if (rec === null) {
+      // a miss: the orb is spent where it lands, and the roamers there look up
+      let left = ud.inventory[orb.id] ?? 0;
+      try {
+        left = await this.deps.repos.db.transaction(async (tx) => {
+          await this.deps.repos.players.lock(tx, ud.playerId);
+          const n = await this.deps.repos.inventory.add(tx, ud.playerId, orb.id, -1);
+          await this.deps.repos.audit.write(tx, { actorId: ud.playerId, action: 'utopia.throw', subject: 'miss', detail: { orb: orb.id, caught: false } }, new Date(now));
+          return n;
+        });
+      } catch (e) {
+        this.deps.log.info({ err: e }, 'throw transaction failed');
+        return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
+      }
+      ud.inventory[orb.id] = left;
+      for (const r of wild.all) if (r.engagedBy === null && Math.hypot(r.x - hit.x, r.z - hit.z) <= THROW.startleM) wild.startle(r.id, ud.playerId, now);
+      this.sendNear(ps.x, ps.z, { ...flight, spawnId: '', outcome: 'missed', shakes: 0, speciesId: '', isShiny: false });
+      this.sendMsg(client, { type: 'throwResult', spawnId: '', orb: orb.id, outcome: 'missed', shakes: 0, awareness: 'front', speciesId: '', level: 0, cap, left });
+      this.sendMsg(client, { type: 'inventoryDelta', items: { [orb.id]: left }, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [], placement: {} });
+      return;
+    }
+    const level = wild.levelFor(rec, badges, champion);
     const awareness = throwAwareness(rec, ps.x, ps.z);
+    const isShiny = rec.isShiny === true;
     const base = { type: 'throwResult' as const, spawnId: rec.id, orb: orb.id, awareness, speciesId: rec.speciesId, level, cap };
+    const look = { spawnId: rec.id, speciesId: rec.speciesId, isShiny };
     if (level > cap) {
       wild.startle(rec.id, ud.playerId, now);
+      this.sendNear(ps.x, ps.z, { ...flight, ...look, outcome: 'tooStrong', shakes: 0 });
       return this.sendMsg(client, { ...base, outcome: 'tooStrong', shakes: 0 });
     }
-    // held for the transaction: nobody engages it meanwhile
+    // held from now: nobody engages it while the transaction runs and the sequence plays
     if (wild.engage(rec.id, ud.playerId, now) !== 'ok') return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'engaged' });
-    const content = this.deps.content;
-    const isShiny = rec.isShiny === true;
-    const creature = newCreature(content, rec.speciesId, level, { ability: rec.ability, isAlpha: rec.isAlpha, isShiny });
+    const st0 = this.spawnStates.get(rec.id);
+    if (st0 !== undefined) st0.engagedBy = `throw:${ud.playerId}`;
+    const made = newCreature(content, rec.speciesId, level, { ability: rec.ability, isAlpha: rec.isAlpha, isShiny });
+    const creature = { ...made, hp: Math.max(1, Math.round(made.hp * Math.min(1, Math.max(0, rec.hpFrac)))) };
     this.throwCount += 1;
     const roll = rollThrow(content, withSyntheticId(creature, `throw:${rec.id}`), orb.id, throwFactor(awareness), `${this.deps.worldSeed}:${this.zone.id}:${this.roomId}:throw:${this.throwCount}`, this.zone.id, TERRAIN_BY_BIOME[this.zone.biome]);
     const repos = this.deps.repos;
@@ -3610,36 +3696,127 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           const used = new Set(records.filter((c) => c.slotKind === 'party').map((c) => c.slotIndex));
           let idx = -1;
           for (let i = 0; i < 6; i++) if (!used.has(i)) { idx = i; break; }
-          const inserted = await repos.creatures.insert(tx, { ...creature, ownerId: ud.playerId, caughtAt: { zoneId: this.zone.id, at: now } }, idx === -1 ? { kind: 'box', index: 'nextBox' } : { kind: 'party', index: idx });
+          // a catch is whole again (as after a battle catch): the overworld scratches do not follow it home
+          const inserted = await repos.creatures.insert(tx, { ...made, ownerId: ud.playerId, caughtAt: { zoneId: this.zone.id, at: now } }, idx === -1 ? { kind: 'box', index: 'nextBox' } : { kind: 'party', index: idx });
           added.push(toInstance(inserted));
           placement[inserted.id] = idx === -1 ? 'box' : 'party';
           newDex = (await repos.progress.markCaught(tx, ud.playerId, rec.speciesId, rec.isAlpha, nowDate)).newSpecies;
           await repos.players.addTrainerExp(tx, ud.playerId, TRAINER_EXP.catch + (newDex ? TRAINER_EXP.catchNewSpecies : 0));
           quest = await advanceQuests(tx, repos, ud.playerId, [{ kind: 'catch', species: rec.speciesId, isAlpha: rec.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, ud.playerId) }], now);
         }
-        await repos.audit.write(tx, { actorId: ud.playerId, action: 'utopia.throw', subject: rec.id, detail: { orb: orb.id, species: rec.speciesId, level, awareness, caught: roll.caught } }, nowDate);
+        await repos.audit.write(tx, { actorId: ud.playerId, action: 'utopia.throw', subject: rec.id, detail: { orb: orb.id, species: rec.speciesId, level, awareness, caught: roll.caught, hp: rec.hpFrac } }, nowDate);
         return { left, added, placement, newDex, quest };
       });
     } catch (e) {
       this.deps.log.info({ err: e, spawnId: rec.id }, 'throw transaction failed');
       wild.release(rec.id, 'playerLeft', this.now());
+      const st = this.spawnStates.get(rec.id);
+      if (st !== undefined) st.engagedBy = '';
       return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
     }
     ud.inventory[orb.id] = outcome.left;
-    if (roll.caught) {
-      wild.release(rec.id, 'caught', this.now());
-    } else {
-      wild.startle(rec.id, ud.playerId, this.now());
-      const st = this.spawnStates.get(rec.id);
-      if (st !== undefined) st.engagedBy = '';
-    }
-    this.sendMsg(client, { ...base, outcome: roll.caught ? 'caught' : 'brokeFree', shakes: roll.shakes });
+    this.throwHolds.push({ spawnId: rec.id, playerId: ud.playerId, caught: roll.caught, at: now + catchSequenceMs(hit.t, roll.shakes) });
+    this.sendNear(ps.x, ps.z, { ...flight, ...look, outcome: roll.caught ? 'caught' : 'brokeFree', shakes: roll.shakes });
+    const placed = outcome.added[0] === undefined ? undefined : outcome.placement[outcome.added[0].id];
+    this.sendMsg(client, {
+      ...base, outcome: roll.caught ? 'caught' : 'brokeFree', shakes: roll.shakes, isShiny, isAlpha: rec.isAlpha, left: outcome.left,
+      ...(roll.caught ? { newDex: outcome.newDex, ...(placed === undefined ? {} : { placement: placed }) } : {}),
+    });
     this.sendMsg(client, { type: 'inventoryDelta', items: { [orb.id]: outcome.left }, money: null, creaturesAdded: outcome.added, creaturesRemoved: [], creaturesUpdated: [], placement: outcome.placement });
     this.sendMsg(client, {
       type: 'progressionDelta', badges: null, trainerExp: null, trainerLevel: null, rating: null,
       dexSeen: [rec.speciesId], dexCaught: roll.caught ? [rec.speciesId] : [], flags: null,
       questProgress: outcome.quest.length > 0 ? outcome.quest : null,
     });
+  }
+
+  /**
+   * Ewa Utopia's lead strike (SPEC §30.3.10): the trainer's lead (the party's first standing creature, read fresh)
+   * attacks a free roamer within `STRIKE.rangeM`, at most one strike a trainer per 1.6 s, never mounted or in a battle.
+   * One core battle turn (`resolveStrike`): the roamer keeps at least 1 hp (it stays catchable), the lead's new hp is
+   * saved in one transaction; the shy run, the rest stand and fight (`WildDirector.strike`). Everyone near hears it
+   * (`leadStrike`).
+   */
+  private async onLeadStrike(client: ZoneClient, m: ClientPayload<'leadStrike'>): Promise<void> {
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    const wild = this.wild;
+    if (ps === undefined) return;
+    if (wild === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noRoamers' });
+    if (ud.battleId !== null || ud.tradeId !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
+    if (ps.biking || ps.riding || this.flying(ud) || this.airborne(ud)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'mounted' });
+    const now = this.now();
+    if (now < (ud.strikeAt ?? 0)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'strikeCooldown' });
+    const rec = wild.get(m.spawnId);
+    if (rec === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (rec.engagedBy !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'engaged' });
+    if (Math.hypot(rec.x - ps.x, rec.z - ps.z) > STRIKE.rangeM) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    ud.strikeAt = now + STRIKE.cooldownMs;
+    const content = this.deps.content;
+    const repos = this.deps.repos;
+    const { badges, champion } = this.badgesOf(ud);
+    const level = wild.levelFor(rec, badges, champion);
+    const made = newCreature(content, rec.speciesId, level, { ability: rec.ability, isAlpha: rec.isAlpha, isShiny: rec.isShiny === true });
+    const foe = withSyntheticId({ ...made, hp: Math.max(1, Math.round(made.hp * Math.min(1, Math.max(0, rec.hpFrac)))) }, `strike:${rec.id}`);
+    this.strikeCount += 1;
+    const seed = `${this.deps.worldSeed}:${this.zone.id}:${this.roomId}:strike:${this.strikeCount}`;
+    let done: { lead: CreatureInstance; res: ReturnType<typeof resolveStrike> } | null;
+    try {
+      done = await repos.db.transaction(async (tx) => {
+        await repos.players.lock(tx, ud.playerId);
+        const lead = fieldLead(await repos.creatures.party(tx, ud.playerId));
+        if (lead === null) return null;
+        const res = resolveStrike(content, lead, foe, seed, this.zone.id, TERRAIN_BY_BIOME[this.zone.biome]);
+        const after = { ...lead, hp: res.leadHp };
+        if (after.hp !== lead.hp) await repos.creatures.update(tx, after);
+        return { lead: after, res };
+      });
+    } catch (e) {
+      this.deps.log.info({ err: e, spawnId: rec.id }, 'lead strike failed');
+      return this.sendMsg(client, { type: 'error', code: 'internal', detail: null });
+    }
+    if (done === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noLead' });
+    const { lead, res } = done;
+    // the roamer may have been taken meanwhile (a throw, a charge): its hp only if it is still free
+    if (wild.get(rec.id)?.engagedBy === null) wild.strike(rec.id, ud.playerId, res.roamerHp, now);
+    const st = this.spawnStates.get(rec.id);
+    if (st !== undefined) { st.hp = Math.round(res.roamerHp * 255); st.mode = WILD_MODES.indexOf(rec.temperament === 'shy' ? 'flee' : 'fight'); }
+    this.sendNear(ps.x, ps.z, {
+      type: 'leadStrike', by: ud.playerId, spawnId: rec.id, leadSpecies: lead.speciesId, hit: res.hit, counter: res.counter,
+      roamerHp: res.roamerHp, leadHp: res.leadMaxHp > 0 ? Math.min(1, res.leadHp / res.leadMaxHp) : 0,
+    });
+    this.sendMsg(client, { type: 'inventoryDelta', items: {}, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [lead], placement: {} });
+    // a fainted lead: the next standing one walks behind them
+    if (res.leadHp <= 0) void this.refreshLead(ud.playerId);
+  }
+
+  /**
+   * Ewa Utopia: the struck roamers whose catch sequence has played out: a caught one leaves, a free one breaks out and
+   * turns on the thrower by temperament (`WildDirector.startle`).
+   */
+  private throwHoldPass(now: number): void {
+    const wild = this.wild;
+    if (wild === null || this.throwHolds.length === 0) return;
+    const due = this.throwHolds.filter((h) => now >= h.at);
+    if (due.length === 0) return;
+    this.throwHolds = this.throwHolds.filter((h) => now < h.at);
+    for (const h of due) {
+      if (h.caught) { wild.release(h.spawnId, 'caught', now); continue; }
+      wild.startle(h.spawnId, h.playerId, now);
+      const st = this.spawnStates.get(h.spawnId);
+      if (st !== undefined) st.engagedBy = '';
+    }
+  }
+
+  /** A message to every trainer within `NEAR_M` of (x, z) (an orb, a strike: what the people around should see). */
+  private sendNear(x: number, z: number, msg: ServerMessage): void {
+    for (const c of this.clients) {
+      const ud = c.userData;
+      if (ud === undefined || ud.replaced) continue;
+      const p = this.state.players.get(ud.playerId);
+      if (p === undefined || Math.hypot(p.x - x, p.z - z) > NEAR_M) continue;
+      this.sendMsg(c, msg);
+    }
   }
 
   /** §30.2.8 step 6. */

@@ -10,7 +10,8 @@
  */
 import type { Group } from 'three/webgpu';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
-import { speciesName } from '../data/content';
+import { species as speciesDef, speciesName } from '../data/content';
+import type { CapturePose, RoamerInfo } from './throwDirector';
 import { NO_LEASE, sideFor } from './creatureTextures';
 import type { LeaseSprites, SpriteLease } from './creatureTextures';
 import type { InteractionTargets } from './interaction';
@@ -31,6 +32,8 @@ export interface SpawnLike {
   readonly mode?: number;
   readonly tier?: number;
   readonly levelRoll?: number;
+  /** hp share 0..255 (255 full; a lead's strikes lower it) */
+  readonly hp?: number;
 }
 
 export interface SpawnViewDeps {
@@ -54,6 +57,12 @@ interface View {
   bb: CreatureBillboard | null; lease: SpriteLease; x: number; z: number; engaged: boolean;
   /** a roamer: where the server has it (x / z glide there each frame), its mode */
   roamer: boolean; tx: number; tz: number; heading: number; mode: number;
+  /** Ewa Utopia: held by a thrown orb (`throw:` engagements stay drawn: the catch plays on them) */
+  held: boolean;
+  /** a catch sequence's pose in place of its own (null: its own) */
+  capture: boolean;
+  readonly speciesId: string; readonly isAlpha: boolean; readonly isShiny: boolean; readonly heightM: number;
+  level: number; hp: number; sizeMul: number;
 }
 
 /** A roamer glides toward its server position at this rate (1/s); farther than `SNAP_M` it jumps (a respawn, a teleport). */
@@ -98,13 +107,17 @@ export class SpawnViews {
       this.d.parent.add(bb.object);
     }
     const roamer = (s.tier ?? 0) > 0;
-    const view: View = { bb, lease, x: s.x, z: s.z, engaged: s.engagedBy !== '', roamer, tx: s.x, tz: s.z, heading: s.heading ?? 0, mode: s.mode ?? 0 };
+    const level0 = roamer && this.d.levelOf !== undefined ? this.d.levelOf(s.tier!, s.levelRoll ?? 0) : s.level;
+    const view: View = {
+      bb, lease, x: s.x, z: s.z, engaged: s.engagedBy !== '', roamer, tx: s.x, tz: s.z, heading: s.heading ?? 0, mode: s.mode ?? 0,
+      held: s.engagedBy.startsWith('throw:'), capture: false, speciesId: s.speciesId, isAlpha: s.isAlpha, isShiny: s.isShiny === true,
+      heightM: speciesDef(s.speciesId)?.heightM ?? 1, level: level0, hp: (s.hp ?? 255) / 255, sizeMul: s.tier === GIANT_TIER ? 2.2 : 1,
+    };
     this.views.set(s.id, view);
     if (roamer) { bb?.setHeading(yawOf(view.heading)); this.applyMode(view); }
     // a region giant (tier `overlevel`): twice and more the size, seen from across the plain
     if (s.tier === GIANT_TIER) bb?.setSizeMul(2.2);
-    const level = roamer && this.d.levelOf !== undefined ? this.d.levelOf(s.tier!, s.levelRoll ?? 0) : s.level;
-    const label = `${s.isShiny === true ? 'shiny ' : ''}${s.isAlpha ? 'alpha ' : ''}${speciesName(s.speciesId)} Lv ${level}`;
+    const label = `${s.isShiny === true ? 'shiny ' : ''}${s.isAlpha ? 'alpha ' : ''}${speciesName(s.speciesId)} Lv ${level0}`;
     const e = makeInteractable(s.id, 'spawn', s.x, s.z, 'Battle the wild', label, this.d.interactKey());
     e.enabled = !view.engaged;
     this.d.targets.addDynamic(e);
@@ -137,7 +150,9 @@ export class SpawnViews {
         e.z = s.z;
       }
     }
+    v.hp = (s.hp ?? 255) / 255;
     const engaged = s.engagedBy !== '';
+    v.held = s.engagedBy.startsWith('throw:');
     if (engaged !== v.engaged) {
       v.engaged = engaged;
       const e = this.d.targets.dynamicEntry(s.id);
@@ -163,7 +178,7 @@ export class SpawnViews {
   frame(dtMs: number, px = Number.NaN, pz = Number.NaN, nowMs = 0): void {
     const k = 1 - Math.exp(-GLIDE_RATE * Math.min(0.25, dtMs / 1000));
     for (const [id, v] of this.views) {
-      if (!v.roamer || v.engaged) continue;
+      if (!v.roamer || v.engaged || v.capture) continue;
       if (this.d.onTouch !== undefined && nowMs >= this.touchAt && Math.hypot(v.x - px, v.z - pz) < TOUCH_M) {
         this.touchAt = nowMs + TOUCH_COOLDOWN_MS;
         this.d.onTouch(id);
@@ -176,6 +191,59 @@ export class SpawnViews {
       const e = this.d.targets.dynamicEntry(id);
       if (e !== undefined) { e.x = v.x; e.z = v.z; }
     }
+  }
+
+  /** Where a spawn stands now (its drawn place), or null. */
+  positionOf(id: string): { readonly x: number; readonly z: number } | null {
+    const v = this.views.get(id);
+    return v === undefined ? null : { x: v.x, z: v.z };
+  }
+
+  /** Ewa Utopia's lead strike: the roamer takes a blow (`hurt`) or throws its own (`lunge`). */
+  strikePose(id: string, pose: 'hurt' | 'lunge'): void {
+    const bb = this.views.get(id)?.bb ?? null;
+    if (bb === null) return;
+    bb.setPose(pose, pose === 'hurt' ? 420 : 460);
+    if (pose === 'hurt') bb.setHurt(1);
+  }
+
+  /** The roamers as the aim sees them (Ewa Utopia's thrown orb), into `out` (cleared first). */
+  roamers(out: RoamerInfo[], modes: readonly string[]): RoamerInfo[] {
+    out.length = 0;
+    for (const [id, v] of this.views) {
+      if (!v.roamer) continue;
+      out.push({
+        id, x: v.x, z: v.z, speciesId: v.speciesId, heading: v.heading, mode: modes[v.mode] ?? 'wander', level: v.level,
+        isAlpha: v.isAlpha, isShiny: v.isShiny, hp: v.hp, heightM: v.heightM, held: v.engaged,
+      });
+    }
+    return out;
+  }
+
+  /**
+   * A catch sequence poses the roamer (pulled into the orb, popping back out); null gives it its own pose again. The
+   * view's own place and look come back when the sequence lets go.
+   */
+  setCapture(id: string, c: CapturePose | null): void {
+    const v = this.views.get(id);
+    if (v === undefined || v.bb === null) return;
+    const bb = v.bb;
+    if (c === null) {
+      if (!v.capture) return;
+      v.capture = false;
+      bb.setSizeMul(v.sizeMul);
+      bb.setGlow(0);
+      this.applyMode(v);
+      bb.setPosition(v.x, this.d.height(v.x, v.z), v.z);
+      this.applyVisibility(v);
+      return;
+    }
+    v.capture = true;
+    bb.setPosition(c.x, c.y, c.z);
+    bb.setSizeMul(v.sizeMul * Math.max(0.02, c.scale));
+    bb.setGlow(c.glow);
+    bb.setRimColor(c.rim[0], c.rim[1], c.rim[2]);
+    bb.object.visible = c.shown;
   }
 
   /** A roamer's mode shows on its rim: amber when it noticed someone, red on a charge, cool and dim asleep. */
@@ -198,6 +266,7 @@ export class SpawnViews {
   }
 
   private applyVisibility(v: View): void {
-    if (v.bb !== null) v.bb.object.visible = !v.engaged;
+    // a battle holds it on an arena (hidden here); a thrown orb holds it in place (the catch plays on it)
+    if (v.bb !== null && !v.capture) v.bb.object.visible = !v.engaged || v.held;
   }
 }

@@ -214,6 +214,32 @@ export function nocturnal(types: readonly string[], slotTime: 'day' | 'night' | 
   return slotTime === 'night' || types.includes('Ghost') || types.includes('Dark');
 }
 
+// ─── the thrown orb's awareness bonus (SPEC §30.3.10) ─────────────────────────
+
+/** The catch bonus by what the creature knew when the orb left the hand. */
+export const THROW_AWARENESS = Object.freeze({ asleep: 2, behind: 2.5, front: 1.5, alert: 0.5 } as const);
+export type ThrowAwareness = keyof typeof THROW_AWARENESS;
+/** Behind: the trainer stands more than this far (rad) off the way the creature faces. */
+export const THROW_BEHIND_RAD = 1.9;
+/** The roamer modes (protocol `WILD_MODES`) in which it is watching. */
+const WATCHING: ReadonlySet<string> = new Set(['alert', 'chase', 'curious', 'flee', 'fight']);
+
+/**
+ * What a roamer knew when the orb left the hand: asleep, watching, or unaware from behind or in front. `heading` is
+ * the creature's facing (atan2(dz, dx)); the server judges with it, the client's reticle shows the same.
+ */
+export function throwAwareness(r: { readonly mode: string; readonly heading: number; readonly x: number; readonly z: number }, px: number, pz: number): ThrowAwareness {
+  if (r.mode === 'sleep') return 'asleep';
+  if (WATCHING.has(r.mode)) return 'alert';
+  const toPlayer = Math.atan2(pz - r.z, px - r.x);
+  const d = Math.atan2(Math.sin(toPlayer - r.heading), Math.cos(toPlayer - r.heading));
+  return Math.abs(d) > THROW_BEHIND_RAD ? 'behind' : 'front';
+}
+
+export function throwFactor(a: ThrowAwareness): number {
+  return THROW_AWARENESS[a];
+}
+
 // ─── landmarks and star stones (easter eggs, M7) ─────────────────────────────
 
 /**

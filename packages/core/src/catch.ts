@@ -28,13 +28,18 @@ export const CATCH_B: readonly number[] = [
 
 /** Orb multiplier against this wild battler: catchRate × bonus multiplier when the bonus matches. */
 export function orbMultiplier(orb: OrbDef, wild: Battler, species: SpeciesDef): number {
+  // a wild battler in its battle form is caught as what it is now (formTypes); the variant half is dead in the game
+  // (every creature is 'normal'), kept for the fuzz digests (types.ts VariantKey)
+  return orbMul(orb, formTypes(species, wild), wild.creature.isAlpha || wild.creature.variantKey !== 'normal');
+}
+
+/** The orb's multiplier for a creature of these types (`special`: an alpha, for the variant bonus). */
+function orbMul(orb: OrbDef, types: readonly string[], special: boolean): number {
   let m = orb.catchRate;
   if (orb.bonus === null) return m;
   if (orb.bonus.kind === 'type') {
-    // a wild battler in its battle form is caught as what it is now (formTypes)
-    if (formTypes(species, wild).indexOf(orb.bonus.type) !== -1) m *= orb.bonus.multiplier;
-  } else if (wild.creature.isAlpha || wild.creature.variantKey !== 'normal') {
-    // the variant half is dead in the game (every creature is 'normal'); kept for the fuzz digests (types.ts VariantKey)
+    if (types.indexOf(orb.bonus.type) !== -1) m *= orb.bonus.multiplier;
+  } else if (special) {
     m *= orb.bonus.multiplier;
   }
   return m;
@@ -53,12 +58,37 @@ export function catchStatusBonus(wild: Battler): number {
  * perk (`BattleState.catchBonus`); the default 1 leaves every value exactly as before (a product with 1 is exact).
  */
 export function catchValue(wild: Battler, species: SpeciesDef, orb: OrbDef, bonus = 1): number {
-  const M = wild.maxHp;
-  const H = wild.creature.hp;
-  let rate = species.catchRate;
-  if (wild.creature.isAlpha) rate = Math.max(3, Math.floor(rate / 2));
-  const a = Math.floor(((3 * M - 2 * H) * rate * orbMultiplier(orb, wild, species) * catchStatusBonus(wild) * bonus) / (3 * M));
+  return catchA(wild.maxHp, wild.creature.hp, species.catchRate, wild.creature.isAlpha, orbMultiplier(orb, wild, species), catchStatusBonus(wild), bonus);
+}
+
+/** §2.15's `a` from its parts: the one place the formula is written (the product keeps its order, so floats round as before). */
+function catchA(M: number, H: number, catchRate: number, isAlpha: boolean, orb: number, status: number, bonus: number): number {
+  let rate = catchRate;
+  if (isAlpha) rate = Math.max(3, Math.floor(rate / 2));
+  const a = Math.floor(((3 * M - 2 * H) * rate * orb * status * bonus) / (3 * M));
   return Math.max(1, a);
+}
+
+/** A creature outside a battle, as a thrown orb meets it (Ewa Utopia, SPEC §30.3.10): no status, its own types. */
+export interface CatchOddsInput {
+  readonly maxHp: number;
+  readonly hp: number;
+  readonly species: SpeciesDef;
+  readonly isAlpha: boolean;
+  readonly orb: OrbDef;
+  /** the throw's awareness bonus (`BattleState.catchBonus` of the one-turn throw) */
+  readonly bonus?: number;
+}
+
+/**
+ * The chance (0..1) that an orb holds: four passed shakes against `CATCH_B[a]`, `a` from the same formula
+ * `resolveCatch` rolls (no rng; a preview for the aim reticle, never a second resolution).
+ */
+export function catchOdds(o: CatchOddsInput): number {
+  const a = catchA(o.maxHp, Math.max(1, Math.min(o.maxHp, o.hp)), o.species.catchRate, o.isAlpha, orbMul(o.orb, o.species.types, o.isAlpha), 1, o.bonus ?? 1);
+  if (a >= 255) return 1;
+  const p = CATCH_B[a]! / 65536;
+  return p * p * p * p;
 }
 
 export interface CatchRoll {

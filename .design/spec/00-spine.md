@@ -1831,6 +1831,20 @@ story gate.
   map (Utopia; every other zone answers true everywhere). There the bicycle keeps its cap only on a message whose segment
   touches a trail (`segmentOnTrail`, every 0.25 m, both ends); off the trails it rolls at the run cap. So the bike is
   for the roads and the ridden Ewamon for the rough ground.
+- **Free flight** <!-- added 2026-12-20: Ewa Utopia, flight -->: content `FLYABLE_SPECIES` (`data/utopiaRide.ts`): eleven
+  winged finals (rexaloft, solpyre, pyrothal, blizzraak, petraptor, hoarfrowl, galeforth, ravenmourne, rivetalon,
+  thundrix, augurvane; validate: each a Flying or Dragon non-legendary final of 1.3 m or more), all rideable too
+  (`canRideSpecies`). Ridden in a `wild` zone, outdoors, a flier takes off with the jump key: inputs flagged `fly` carry the
+  height `y` (world m) and are checked against the flight caps (`MOVEMENT.flyBoostSpeed` 19 m/s over the ground, the
+  faster of `climbRate` 7 and `sinkRate` 9 m/s up or down, both x 1.15), between the ground under them and
+  `FLIGHT.ceilingM` 90 m over it, inside `FLIGHT.edgeM` 26 m of the zone's edge (a flier never crosses a link), never
+  walkability (§30.2.4). The first input without `fly` is a landing: from no more than `FLIGHT.landSlackM` 3 m up, onto
+  standable ground. `PlayerState.flying` / `alt` (metres over the ground) tell the others; roamers ignore a flier more
+  than 6 m up; nobody throws, strikes, battles a roamer or rides an updraft from the air; a trainer who leaves mid-flight
+  is saved where they last stood.
+- **Weakening a roamer** <!-- added 2026-12-20: Ewa Utopia, lead strikes -->: the trainer's lead attacks a roamer in the
+  open (`leadStrike`, §30.3.10); it fights back. Its hp share rides on `SpawnState.hp` (0..255) for everyone; the
+  overworld never knocks it out (at least 1 hp), it heals back alone, and a battle or a throw starts from the hp it has.
 
 ---
 
@@ -1862,6 +1876,8 @@ export class PlayerState extends Schema {
   @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 unused since 2026-12-11 (they held the retired coat variant), bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
   @type('string') flair = '';        // added 2026-10-28: trainer banners, the saved banner frame's rarity ('' = common or none) for the nameplate's stripe
   @type('boolean') riding = false;   // added 2026-12-20 (Ewa Utopia, §3.22): the last accepted input was ridden on the lead; remotes seat the trainer on their follower
+  @type('boolean') flying = false;   // added 2026-12-20 (Ewa Utopia, §3.22 free flight): the last accepted input was flown
+  @type('float32') alt = 0;          // added 2026-12-20: a flier's height over the ground under them (m); remotes lift the trainer and their follower
 }
 
 export class SpawnState extends Schema {
@@ -1881,6 +1897,7 @@ export class SpawnState extends Schema {
   @type('uint8') tier = 0;            // WILD_TIERS index; 0 = not a roamer (level is its level)
   @type('float32') levelRoll = 0;     // 0..1 in its tier's band (content utopiaLevel)
   @type('string') herd = '';          // its herd's id, '' alone
+  @type('uint8') hp = 255;            // added 2026-12-20 (Ewa Utopia, §3.22): its hp share 0..255 (a lead's strikes lower it; it heals back alone)
 }
 
 export class BattleSummary extends Schema {
@@ -1959,6 +1976,8 @@ export const InputMsg = z.object({ seq: z.number().int().min(0).max(0xffffffff),
   angle: z.number(), running: z.boolean(), dtMs: z.number().int().min(1).max(100),
   bike: z.boolean().optional(),   // Phase D11: the window was ridden: the bike cap only for an owner outdoors on land, else run / walk (30-server-netcode.md §30.2.4); in a zone with trails (§3.22) only when the segment touches one, else the run cap
   ride: z.boolean().optional(),   // added 2026-12-20 (Ewa Utopia, §3.22): the window was ridden on the lead: the bike cap over any land of a `wild` zone, for a rideable lead outdoors, else run / walk
+  fly: z.boolean().optional(),    // added 2026-12-20 (Ewa Utopia, §3.22 free flight): the window was flown on a flyable lead; `y` the height (world m)
+  y: z.number().finite().optional(),
   glide: z.object({ x: z.number(), z: z.number(), dx: z.number().min(-1).max(1), dz: z.number().min(-1).max(1) }).optional() });   // added 2026-10-21 (followers, §3.18): the window glided; the take-off and unit direction the server re-plans from (30-server-netcode.md §30.2.4)
 export const EmoteMsg = z.object({ emote: z.number().int().min(1).max(6) });
 export const ChatMsg = z.object({ text: z.string().min(1).max(120) });
@@ -2003,7 +2022,8 @@ export const CampMsg = z.object({ action: z.enum(['claim', 'raid']) });   // add
 
 export const CLIENT_MESSAGES = {
   input: InputMsg, emote: EmoteMsg, chat: ChatMsg, interact: InteractMsg, engageSpawn: EngageSpawnMsg,
-  throwOrb: ThrowOrbMsg,   // Ewa Utopia (2026-12-19, 30-server-netcode.md §30.3.10): { spawnId, orb }; InputMsg gains `sneak?: boolean`; the reply is `throwResult`
+  throwOrb: ThrowOrbMsg,   // Ewa Utopia (2026-12-19, 30-server-netcode.md §30.3.10): { orb, yaw, pitch } since 2026-12-20 (an aimed throw); InputMsg gains `sneak?: boolean`; the replies are `orbFlight` (everyone near) and `throwResult`
+  leadStrike: LeadStrikeMsg,   // Ewa Utopia (2026-12-20, §30.3.10): { spawnId } the lead attacks a roamer; the reply is `leadStrike` (everyone near); 2/s plus a 1.6 s cooldown
   updraft: UpdraftMsg,   // Ewa Utopia (2026-12-20, §3.22): { id } an updraft column; the reply is `updraft { id, ms }` (ServerMessage) or a toast + error notAllowed UpdraftRefusal; 1/s
   battleAction: BattleActionMsg, battleResync: BattleResyncMsg, challenge: ChallengeMsg, challengeReply: ChallengeReplyMsg,
   tradeRequest: TradeRequestMsg, tradeReply: TradeReplyMsg, tradeOffer: TradeOfferMsg, tradeConfirm: TradeConfirmMsg, tradeCancel: TradeCancelMsg,
@@ -2017,7 +2037,7 @@ export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
 <!-- reconciled 2026-09-18: battleResync (named in §4.5 prose) is now in the block; 50-verification-budget.md §50.4.3 counts 20 -->
-Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `updraft` 1/s, `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003; the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
+Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `leadStrike` 2/s (plus a 1.6 s cooldown), `updraft` 1/s, `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003; the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
 
 ### 4.4 Server → client messages
 
@@ -2068,6 +2088,7 @@ export type ServerMessage =
       readonly ghosts: readonly { readonly name: string; readonly wanted: boolean; readonly x: number; readonly z: number; readonly path: readonly (readonly [number, number])[] }[] }
       // added 2026-10-21 (followers, §3.18): a power worked: burn / dig / dive name the spot and what it gave (after its inventoryDelta and progressionDelta); sense lists the ghosts walking here (at most 8, nearest first) and where the player stood; after nemesisNews in SERVER_MESSAGE_TYPES (28 variants)
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
+  | OrbFlightMsg | LeadStrikeOutcome   // added 2026-12-20 (Ewa Utopia, §30.3.10): an orb in the air and a lead's strike, to everyone near; `throwResult` gains `missed` and the caught card's fields (37 variants)
   // arena PvP (30-server-netcode.md §30.4.10; protocol `arena.ts`) <!-- amended 2026-10-11: arena PvP --> — after towerState (22 variants)
   | { readonly type: 'arenaStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly kind: ArenaKind | null; readonly waitedMs: number; readonly window: number;
       readonly opponent: { readonly name: string; readonly rating: number } | null; readonly seat: SeatReservation | null;   // seat only while `matched`: the arena room

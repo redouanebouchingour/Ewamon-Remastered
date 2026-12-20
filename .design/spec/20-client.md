@@ -659,6 +659,37 @@ indoors or out of the zone; no surfing, fishing or gliding while astride. Drawn:
 them (render `FollowerPool.setRidden`) and the actor sits on its back (`setMount 'ride'`, `setSeat` = `seatOf`), the same
 for other players by `PlayerState.riding`.
 
+### 20.4.15 The aimed throw and the catch you see (Ewa Utopia) <!-- added 2026-12-20: Ewa Utopia, the aimed throw -->
+
+Hold the throw key (O) to aim: the camera eases over the right shoulder (render `setShoulder`), the mouse turns the aim
+and sets its pitch, the wheel or the orb key (U) picks the orb, a left click or letting go throws, a right click or
+Esc puts it away. At aim start the arc swings onto the nearest free roamer ahead within 26 m (`pitchFor`). Each frame
+the client walks the shared arc (protocol `orbHit`) over the roamers it draws: dots up to where it ends (white, or the
+chance's colour), a ring under the roamer it meets, and the reticle (`AimReticle`): sprite, name, level, hp, the chance
+this orb holds it (core `catchOdds` with the awareness bonus) in white, amber or gold (red when too strong), what it
+knows ("From behind x2.5"), the orb, its count and the keys. `orbFlight` (anyone's) plays the catch on everyone's screen
+(`ThrowDirector`): the orb (render `ThrownOrbs`, its shell in the orb's colour) flies the arc with a trail; struck, a
+flash, the roamer glows in the orb's colour, shrinks and is pulled in; the orb drops and bounces, wobbles once a shake
+(a click, sparks), then a star burst or bursts open and the roamer pops out. A miss bounces, rolls and fizzles; a bounce
+off a too-strong roamer flies back. The thrower's camera stays over the shoulder through the flight and the pull-in,
+then leans in on the orb (render `setWatch`) until the end or until they move; a catch shows the card (`CatchCard`:
+sprite, name, level, shiny / alpha, party or box, new in the Dex). The lead strike (X; at the aimed roamer while
+aiming, else the nearest ahead within 12 m): `leadStrike` (anyone's) makes the lead dash at the roamer and back
+(render `FollowerPool.dashTo`), a burst and the hurt pose on the roamer with a rising number and its hp bar
+(`StrikePops`), then the roamer's lunge and its answer on the lead.
+
+### 20.4.16 Free flight (Ewa Utopia) <!-- added 2026-12-20: Ewa Utopia, flight -->
+
+Riding a flyable lead (§20.4.14, content `canFlySpecies`) in a `wild` zone, the jump key takes off
+(`LocalPlayerController.setFly`): protocol `stepFlight` steers over the ground at the cruise speed (Shift boosts), the
+held jump key climbs, the sneak key sinks, neither drifts slowly down; no collider, the zone's edge band and the
+ceiling hold it. A flown step is gait 10 + boost x 3 + (climb + 1) in the step ring (a replay flies too); a flown window
+carries `fly` and `y`; sinking onto the ground lands (that window is the landing). The rider and the lead under them are
+lifted by the height over the ground with a slow wingbeat bob (render `setLift`, `FollowerPool.setCarryLift`), the camera
+holds the flier centred at the far zoom stop (restored on landing), wind streaks follow a boost. Other trainers fly the
+same from `PlayerState.flying` / `alt`. No throw, strike, touch battle or updraft from the air; the mount key refuses
+to climb down mid-air.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

@@ -314,10 +314,42 @@ export type ServerMessage =
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
-      readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: 'caught' | 'brokeFree' | 'tooStrong';
+      readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: ThrowOutcome;
       readonly shakes: number; readonly awareness: 'asleep' | 'behind' | 'front' | 'alert'; readonly speciesId: string; readonly level: number; readonly cap: number;
+      readonly isShiny?: boolean; readonly isAlpha?: boolean; readonly placement?: 'party' | 'box'; readonly newDex?: boolean; readonly left?: number;
+    }
+  // Ewa Utopia (SPEC §30.3.10): a trainer's lead struck a roamer and it answered, to everyone near (`LeadStrikeOutcome`)
+  | LeadStrikeOutcome
+  // Ewa Utopia (SPEC §30.3.10): an orb in the air, to everyone near the thrower (the catch sequence everyone sees)
+  | {
+      readonly type: 'orbFlight'; readonly by: string; readonly orb: string;
+      readonly from: { readonly x: number; readonly y: number; readonly z: number }; readonly yaw: number; readonly pitch: number; readonly t: number;
+      readonly to: { readonly x: number; readonly y: number; readonly z: number };
+      readonly spawnId: string; readonly outcome: ThrowOutcome; readonly shakes: number; readonly speciesId: string; readonly isShiny: boolean;
     }
   | { readonly type: 'error'; readonly code: ServerErrorCode; readonly detail: string | null };
+
+/** One blow of a lead's strike: the move, the hp it took as a share of the target's max, a crit, the type factor. */
+export interface StrikeBlowView { readonly move: string; readonly dealt: number; readonly crit: boolean; readonly effectiveness: number }
+
+/** Ewa Utopia (SPEC §30.3.10): a lead's strike at a roamer and the roamer's answer. */
+export interface LeadStrikeOutcome {
+  readonly type: 'leadStrike';
+  /** the trainer (player uuid) */
+  readonly by: string;
+  readonly spawnId: string;
+  /** the lead's species (far viewers draw its lunge) */
+  readonly leadSpecies: string;
+  readonly hit: StrikeBlowView | null;
+  readonly counter: StrikeBlowView | null;
+  /** the roamer's hp after, a share 0..1 */
+  readonly roamerHp: number;
+  /** the lead's hp after, a share 0..1 (0: it fainted) */
+  readonly leadHp: number;
+}
+
+/** Ewa Utopia: how a thrown orb ended. */
+export type ThrowOutcome = 'caught' | 'brokeFree' | 'tooStrong' | 'missed';
 
 /** Followers: one ghost trainer a Psychic lead senses (`fieldPower` power 'sense'). */
 export interface SensedGhost {
@@ -368,6 +400,8 @@ export const SERVER_MESSAGE_TYPES = [
   'dreamState',
   'denState',
   'throwResult',
+  'orbFlight',
+  'leadStrike',
   'updraft',
 ] as const satisfies readonly ServerMessageType[];
 
@@ -613,16 +647,52 @@ export const ErrorMsg = z.object({
  */
 export const ThrowResultMsg = z.object({
   type: z.literal('throwResult'),
-  spawnId: z.string().min(1).max(64),
+  /** the struck roamer ('' when the orb missed) */
+  spawnId: z.string().max(64),
   orb: z.string().min(1).max(40),
-  outcome: z.enum(['caught', 'brokeFree', 'tooStrong']),
+  outcome: z.enum(['caught', 'brokeFree', 'tooStrong', 'missed']),
   shakes: z.number().int().min(0).max(4),
   /** what the creature knew: the bonus the throw had */
   awareness: z.enum(['asleep', 'behind', 'front', 'alert']),
-  speciesId: z.string().min(1),
-  level: z.number().int().min(1).max(100),
+  /** '' when the orb missed */
+  speciesId: z.string(),
+  level: z.number().int().min(0).max(100),
   /** the trainer's catch cap (the reason for `tooStrong`) */
   cap: z.number().int().min(1).max(100),
+  // the caught card (optional: absent unless caught)
+  isShiny: z.boolean().optional(),
+  isAlpha: z.boolean().optional(),
+  /** where the catch went */
+  placement: z.enum(['party', 'box']).optional(),
+  /** a species new to the trainer's Dex */
+  newDex: z.boolean().optional(),
+  /** orbs of this kind left in the bag */
+  left: z.number().int().min(0).optional(),
+});
+
+/**
+ * Ewa Utopia (SPEC §30.3.10): an orb in the air, to everyone near the thrower, so all of them see the same catch. The
+ * arc is the shared `orbAt` from `from` along `yaw` / `pitch` for `t` seconds, ending at `to`; then, if it struck
+ * `spawnId`, the catch sequence plays (`CATCH_BEATS`, `shakes` wobbles) and the server holds the roamer as long.
+ */
+export const OrbFlightMsg = z.object({
+  type: z.literal('orbFlight'),
+  /** the thrower (player uuid) */
+  by: z.string().min(1).max(64),
+  orb: z.string().min(1).max(40),
+  from: z.object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() }),
+  yaw: z.number().finite(),
+  pitch: z.number().finite(),
+  /** seconds in the air */
+  t: z.number().finite().min(0).max(5),
+  to: z.object({ x: z.number().finite(), y: z.number().finite(), z: z.number().finite() }),
+  /** the struck roamer ('' = a miss) */
+  spawnId: z.string().max(64),
+  outcome: z.enum(['caught', 'brokeFree', 'tooStrong', 'missed']),
+  shakes: z.number().int().min(0).max(4),
+  /** the roamer's species and look, so far viewers can draw the pull-in ('' on a miss) */
+  speciesId: z.string().max(40),
+  isShiny: z.boolean(),
 });
 
 /** Ewa Utopia (SPEC §3.22): the updraft `id` carries the trainer; they stand at its landing, held for `ms`. */
@@ -630,6 +700,19 @@ export const UpdraftFlightMsg = z.object({
   type: z.literal('updraft'),
   id: z.string().min(1).max(32),
   ms: z.number().int().min(1).max(60_000),
+});
+
+const StrikeBlowSchema = z.object({ move: z.string().min(1).max(40), dealt: z.number().min(0).max(1), crit: z.boolean(), effectiveness: z.number().min(0).max(4) });
+/** Ewa Utopia (SPEC §30.3.10): a lead's strike at a roamer and its answer. */
+export const LeadStrikeOutMsg = z.object({
+  type: z.literal('leadStrike'),
+  by: z.string().min(1).max(64),
+  spawnId: z.string().min(1).max(64),
+  leadSpecies: z.string().min(1).max(40),
+  hit: StrikeBlowSchema.nullable(),
+  counter: StrikeBlowSchema.nullable(),
+  roamerHp: z.number().min(0).max(1),
+  leadHp: z.number().min(0).max(1),
 });
 
 export const ServerMessageSchema = z.discriminatedUnion('type', [
@@ -667,6 +750,8 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   DreamStateMsg,
   DenStateMsg,
   ThrowResultMsg,
+  OrbFlightMsg,
+  LeadStrikeOutMsg,
   UpdraftFlightMsg,
 ]);
 
@@ -706,6 +791,8 @@ export const SERVER_MESSAGES = {
   dreamState: DreamStateMsg,
   denState: DenStateMsg,
   throwResult: ThrowResultMsg,
+  orbFlight: OrbFlightMsg,
+  leadStrike: LeadStrikeOutMsg,
   updraft: UpdraftFlightMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 

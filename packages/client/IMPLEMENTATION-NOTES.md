@@ -3300,3 +3300,17 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   `World3D.syncRegionWeather` (2 Hz with the nameplates), giants at 2.2x.
 - 2026-12-19 M8: the big landmarks block the walk client-side (`SceneDirector` `LANDMARK_FOOTPRINT`, stricter than the
   server like the foosball table); `dexInfo` counts `UTOPIA_TABLE` as a habitat.
+
+## 2026-12-20 Ewa Utopia: the aimed throw, lead strikes, free flight
+
+- `scene/throwDirector.ts` owns the aim (walks protocol `orbHit` over `SpawnViews.roamers`, writes `useThrowUiStore.aim`
+  at most every 80 ms and only on a change) and every `orbFlight` near the player (one sequence each; the beats are
+  protocol `CATCH_BEATS`, so the server's hold and the drawing end together). It poses roamers through
+  `SpawnViews.setCapture` (a `throw:` engagement stays drawn) and keeps the thrower's camera over the shoulder until the
+  pull-in ends. The reticle's chance is core `catchOdds` at `calcMaxHp(baseHp, level)` and the roamer's hp share.
+- Input: the throw key is hold-to-aim (keyup throws); while aiming the pointer's `movementX/Y` aim (no pointer lock),
+  the wheel picks the orb, a right click and Esc (a capture-phase listener, so the pause menu stays shut) cancel. The
+  jump key also latches `HELD.climb` for flight (its hop edge still fires on the ground).
+- Free flight lives in `LocalPlayerController` (gait 10..15 in the step ring); a replay after a correction flies the
+  stored steps from the current height (the server echoes no height). Strike numbers are DOM (`StrikePops`) placed
+  where the world projected the creature when the blow landed.

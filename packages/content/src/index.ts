@@ -864,13 +864,13 @@ export { REGION_MAPS, UTOPIA_REGIONS, regionAt, regionBoxes, regionById, regionI
 export type { RegionBox, RegionDef, RegionLook, RegionMap, RegionTier, RegionWater } from './regions';
 export { heightStepFor, WILD_HEIGHTFIELD_STEP } from './heightfield';
 export {
-  DISCOVER_M, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, UTOPIA_WISH_FLAG, nocturnal, roamSpeeds,
+  DISCOVER_M, STAR_TAKE_M, THROW_AWARENESS, THROW_BEHIND_RAD, throwAwareness, throwFactor, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, UTOPIA_WISH_FLAG, nocturnal, roamSpeeds,
   temperamentOf, utopiaBand, utopiaCatchCap, utopiaFoundFlag, utopiaLevel, utopiaRegionTier, utopiaStarFlag,
 } from './data/utopia';
-export type { Temperament, UtopiaLandmark, UtopiaSlot, UtopiaStarStone, UtopiaTier } from './data/utopia';
+export type { Temperament, ThrowAwareness, UtopiaLandmark, UtopiaSlot, UtopiaStarStone, UtopiaTier } from './data/utopia';
 export {
   ALL_RAID_DENS, CAMP_FIND_M, UPDRAFT, UTOPIA_CAMPS, UTOPIA_CAMP_PREFIX, UTOPIA_DENS, UTOPIA_UPDRAFTS, updraftFlightMs, updraftGlideMs, updraftHeading,
   updraftPose, utopiaCamp, utopiaCampFlag, utopiaUpdraft,
 } from './data/utopiaTravel';
 export type { UtopiaCamp, UtopiaUpdraft } from './data/utopiaTravel';
-export { RIDE, RIDEABLE_SPECIES, TRAIL, canRideSpecies, hasTrails, onTrail } from './data/utopiaRide';
+export { FLIGHT, FLYABLE_SPECIES, RIDE, RIDEABLE_SPECIES, TRAIL, canFlySpecies, canRideSpecies, hasTrails, onTrail } from './data/utopiaRide';

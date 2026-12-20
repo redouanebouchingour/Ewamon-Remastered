@@ -82,6 +82,12 @@ interface Entry {
   ownerSpeed: number;
   /** Ewa Utopia: the owner rides it (it walks under them instead of behind) */
   ridden: boolean;
+  /** Ewa Utopia's free flight: a ridden follower carries its rider this high over the ground (m) */
+  carryLift: number;
+  /** Ewa Utopia's lead strike: a dash to (x, z) and back over `ms` (elapsed `t`); null = none */
+  dash: { x: number; z: number; t: number; ms: number } | null;
+  dashFromX?: number | undefined;
+  dashFromZ?: number | undefined;
 }
 
 /** What the pool reads from the owners (the `CharacterPool`). */
@@ -168,7 +174,7 @@ export class FollowerPool {
     const e: Entry = {
       owner, slot, bb: this.makeCard(d), frontOnly, shown: true, pos: new Vector3(), normal: new Vector3(0, 1, 0),
       hist: new Float32Array(FOLLOWER.historyN * 3), head: 0, count: 0, placed: false, speed: 0, yaw: 0, hop: 0, stillS: 0,
-      ownerLast: new Vector3(), ownerSpeed: 0, ridden: false,
+      ownerLast: new Vector3(), ownerSpeed: 0, ridden: false, carryLift: 0, dash: null,
     };
     e.bb.setShown(false);
     this.slots[slot] = e;
@@ -197,6 +203,26 @@ export class FollowerPool {
     if (e === undefined || e.ridden === on) return;
     e.ridden = on;
     if (!on) { e.count = 0; e.placed = false; }
+  }
+
+  /** Ewa Utopia's free flight: the ridden follower flies `m` metres over the ground with its rider (0 = on it). */
+  setCarryLift(owner: string, m: number): void {
+    const e = this.entries.get(owner);
+    if (e === undefined) return;
+    e.carryLift = Number.isFinite(m) && m > 0 ? m : 0;
+  }
+
+  /**
+   * Ewa Utopia's lead strike: `owner`'s follower dashes at (x, z), stopping short by `stopM`, lunges there and runs back
+   * to its place behind them, all over `ms`. Ignored while ridden or not placed.
+   */
+  dashTo(owner: string, x: number, z: number, ms: number, stopM = 1.4): void {
+    const e = this.entries.get(owner);
+    if (e === undefined || e.ridden || !e.placed) return;
+    const dx = x - e.pos.x; const dz = z - e.pos.z; const d = Math.hypot(dx, dz);
+    const k = d > stopM ? (d - stopM) / d : 0;
+    e.dash = { x: e.pos.x + dx * k, z: e.pos.z + dz * k, t: 0, ms: Math.max(1, ms) };
+    e.yaw = Math.atan2(dx, dz);
   }
 
   /** The height (m) of the back `owner` sits on while riding its follower (null: no follower). */
@@ -244,6 +270,7 @@ export class FollowerPool {
       if (e === null || e === undefined || !e.shown) continue;
       if (this.owners.feetOf(e.owner, _o) === null) { if (e.placed) { e.placed = false; e.count = 0; e.bb.setShown(false); } continue; }
       if (e.ridden) { this.carry(e, _o, dt); continue; }
+      if (e.dash !== null && e.placed) { this.dashStep(e, dt); continue; }
       if (!e.placed || e.count === 0) { this.place(e, _o); continue; }
       // the owner's pace and path
       if (dt > 0) {
@@ -334,6 +361,27 @@ export class FollowerPool {
   }
 
   /** Ridden: under the owner's feet, facing where they go, its walk while they move. */
+  /** A lead strike's dash: out along the line (eased), a beat at the target, then back to where it set off. */
+  private dashStep(e: Entry, dt: number): void {
+    const d = e.dash!;
+    d.t += dt * 1000;
+    const u = Math.min(1, d.t / d.ms);
+    // out in the first 40 %, hold to 55 %, back by the end
+    const k = u < 0.4 ? Math.sin((u / 0.4) * Math.PI * 0.5) : u < 0.55 ? 1 : Math.cos(((u - 0.55) / 0.45) * Math.PI * 0.5);
+    const px = e.pos.x; const pz = e.pos.z;
+    const hx = e.dashFromX ?? px; const hz = e.dashFromZ ?? pz;
+    if (e.dashFromX === undefined) { e.dashFromX = px; e.dashFromZ = pz; }
+    const nx = hx + (d.x - hx) * k; const nz = hz + (d.z - hz) * k;
+    const g = this.owners.groundAt(nx, nz);
+    const y = (Number.isFinite(g) ? g : e.pos.y) + Math.sin(Math.min(1, u / 0.4) * Math.PI) * 0.6 * (u < 0.4 ? 1 : 0);
+    if (Math.hypot(nx - px, nz - pz) > 0.01) e.yaw = u < 0.55 ? Math.atan2(d.x - hx, d.z - hz) : Math.atan2(hx - d.x, hz - d.z);
+    e.pos.set(nx, Number.isFinite(g) ? g : e.pos.y, nz);
+    e.speed = dt > 0 ? Math.hypot(nx - px, nz - pz) / dt : 0;
+    e.bb.setPosition(nx, y, nz);
+    e.bb.setHeading(e.yaw);
+    if (u >= 1) { e.dash = null; e.dashFromX = undefined; e.dashFromZ = undefined; }
+  }
+
   private carry(e: Entry, owner: Vector3, dt: number): void {
     const dx = owner.x - e.ownerLast.x;
     const dz = owner.z - e.ownerLast.z;
@@ -343,7 +391,7 @@ export class FollowerPool {
     e.ownerLast.copy(owner);
     e.pos.set(owner.x, owner.y, owner.z);
     const g = this.owners.groundAt(owner.x, owner.z);
-    if (Number.isFinite(g)) e.pos.y = g;
+    if (Number.isFinite(g)) e.pos.y = g + e.carryLift;
     e.speed = e.ownerSpeed;
     e.placed = true;
     const walking = e.speed > FOLLOWER.standMps;

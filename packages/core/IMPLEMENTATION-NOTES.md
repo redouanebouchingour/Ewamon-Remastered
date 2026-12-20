@@ -316,3 +316,13 @@ creature, and the pinned `fuzz-digests.json` was made with fuzz creatures that p
 keeps its five strings behind a cast, so the digests stay byte-identical. The `variantKey !== 'normal'` clause in
 `catch.ts` (the mythos orb bonus) is dead for real creatures but still runs for the fuzz ones, so it stays too.
 `catch.test` checks the mythos bonus on an alpha instead of a dawn creature.
+
+## 2026-12-20 `catchOdds` (Ewa Utopia's aim reticle)
+
+The repairs test allowed one catch export (`CATCH_B`) so nobody writes a second catch formula. The aim reticle needs
+the chance before the throw, so core now exports `catchOdds({ maxHp, hp, species, isAlpha, orb, bonus })`: the
+probability of four passed shakes, `(CATCH_B[a] / 65536)^4` (1 at `a >= 255`), with `a` from the same arithmetic as
+`catchValue` (`catchA`, the product kept in its old order so floats round exactly as before; the type half of
+`orbMultiplier` shared as `orbMul`). No rng, no status (a roamer in the open has none), never called by a battle: the
+fuzz digests are unchanged. `repairs.test` now expects exactly `['CATCH_B', 'catchOdds']` and still forbids `calcCatch`,
+`catchChance` and `resolveCatch`.

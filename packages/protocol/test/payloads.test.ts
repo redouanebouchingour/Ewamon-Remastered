@@ -69,8 +69,12 @@ const CASES: Record<ClientMessageType, Case> = {
     invalid: [{ spawnId: '' }, { spawnId: long(65) }, { spawnId: null }, {}],
   },
   throwOrb: {
-    valid: { spawnId: 'ewa_utopia:w12', orb: 'prism_orb' },
-    invalid: [{ spawnId: '', orb: 'prism_orb' }, { spawnId: 'ewa_utopia:w12', orb: '' }, { spawnId: 'ewa_utopia:w12' }, { orb: 'prism_orb' }],
+    valid: { orb: 'prism_orb', yaw: 1.2, pitch: 0.3 },
+    invalid: [{ orb: '', yaw: 0, pitch: 0 }, { orb: 'prism_orb', yaw: 0, pitch: 2 }, { orb: 'prism_orb', yaw: Number.NaN, pitch: 0 }, { orb: 'prism_orb' }],
+  },
+  leadStrike: {
+    valid: { spawnId: 'ewa_utopia:w12' },
+    invalid: [{}, { spawnId: '' }, { spawnId: long(65) }, { spawnId: 3 }],
   },
   updraft: {
     valid: { id: 'storm_east' },
@@ -202,11 +206,11 @@ const CASES: Record<ClientMessageType, Case> = {
 };
 
 describe('§4.3 CLIENT_MESSAGES', () => {
-  it('has exactly 30 keys, in the spine order', () => {
-    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(30);
-    expect(CLIENT_MESSAGE_COUNT).toBe(30);
+  it('has exactly 31 keys, in the spine order', () => {
+    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(31);
+    expect(CLIENT_MESSAGE_COUNT).toBe(31);
     expect(CLIENT_MESSAGE_TYPES).toEqual([
-      'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'updraft',
+      'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'leadStrike', 'updraft',
       'battleAction', 'battleResync', 'challenge', 'challengeReply',
       'tradeRequest', 'tradeReply', 'tradeOffer', 'tradeConfirm', 'tradeCancel',
       'raidJoin', 'raidReady', 'raidAction', 'raidCatch', 'raidLeave',

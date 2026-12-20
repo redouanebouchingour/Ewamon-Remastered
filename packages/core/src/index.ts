@@ -63,7 +63,8 @@ export type { DamageResult } from './types';
 export { calcDamage } from './damage';
 
 // §2.15 Catch (the committed table; the formula runs inside resolveTurn)
-export { CATCH_B } from './catch';
+export type { CatchOddsInput } from './catch';
+export { CATCH_B, catchOdds } from './catch';
 
 // §2.16 EXP, levels, evolution
 export type { LevelUpResult } from './types';

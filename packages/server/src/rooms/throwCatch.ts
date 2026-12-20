@@ -1,74 +1,58 @@
 /**
- * Ewa Utopia's thrown orb (SPEC §30.3.10): the rules a throw at a roamer is judged by, pure. The room checks the range,
- * the sight line and the bag, then `rollThrow` resolves it through core's one catch resolution (a one-turn wild battle
- * whose only act is the throw, `catchBonus` = the awareness bonus): a creature that never saw it coming (asleep, or from
- * behind) is far easier than one that is watching.
+ * Ewa Utopia's thrown orb (SPEC §30.3.10): the rules a throw at a roamer is judged by, pure. The trainer aims (a
+ * heading and a pitch); the room walks the shared arc (protocol `orbHit`) from their hand over the heightfield and the
+ * free roamers, and a struck one is rolled by `rollThrow` through core's one catch resolution (a one-turn wild battle
+ * whose only act is the throw, `catchBonus` = the awareness bonus, content `throwAwareness`): a creature that never
+ * saw it coming (asleep, or from behind) is far easier than one that is watching, and a weakened one (its overworld hp)
+ * easier still.
  */
+import { orbBody, ORB_ARC, orbHit } from '@ewa/protocol';
+import type { OrbHit, OrbTarget } from '@ewa/protocol';
 import { sampleHeight } from '@ewa/content';
 import type { Heightfield } from '@ewa/content';
 import { createBattle, projectBattler, resolveTurn } from '@ewa/core';
 import type { ContentIndex, CreatureInstance, Terrain } from '@ewa/core';
 import type { WildRecord } from './wildDirector';
 
+export { throwAwareness, throwFactor } from '@ewa/content';
+export type { ThrowAwareness } from '@ewa/content';
+
 export const THROW = Object.freeze({
-  /** how far an orb flies (m) */
-  rangeM: 15,
   /** one throw per trainer this often (ms) */
   cooldownMs: 1200,
-  /** the bonus by awareness */
-  factor: { asleep: 2, behind: 2.5, front: 1.5, alert: 0.5 } as const,
-  /** behind: the trainer stands more than this far (rad) off the way the creature faces */
-  behindRad: 1.9,
-  /** the arc's ends above the ground (m) for the sight line: the hand, the creature's middle */
-  handM: 1.3,
-  targetM: 0.5,
-  /** sight line sample spacing (m) */
-  stepM: 0.5,
+  /** roamers farther than this (m) are not tested against the arc (it cannot reach them) */
+  considerM: 40,
+  /** a missed orb startles free roamers this close to where it lands (m) */
+  startleM: 6,
 } as const);
 
-export type ThrowAwareness = keyof typeof THROW.factor;
-
-const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
-
-/** What the creature knew when the orb left the hand. */
-export function throwAwareness(r: Pick<WildRecord, 'mode' | 'heading' | 'x' | 'z'>, px: number, pz: number): ThrowAwareness {
-  if (r.mode === 'sleep') return 'asleep';
-  if (r.mode === 'alert' || r.mode === 'chase' || r.mode === 'curious' || r.mode === 'flee') return 'alert';
-  const toPlayer = Math.atan2(pz - r.z, px - r.x);
-  return Math.abs(wrap(toPlayer - r.heading)) > THROW.behindRad ? 'behind' : 'front';
-}
-
-/** The catch bonus for an awareness. */
-export function throwFactor(a: ThrowAwareness): number {
-  return THROW.factor[a];
-}
-
-/** Whether the ground leaves a clear line from the hand at (ax, az) to the creature at (bx, bz). */
-export function throwLineClear(h: Heightfield, ax: number, az: number, bx: number, bz: number): boolean {
-  const ya = sampleHeight(h, ax, az) + THROW.handM;
-  const yb = sampleHeight(h, bx, bz) + THROW.targetM;
-  const d = Math.hypot(bx - ax, bz - az);
-  const n = Math.max(1, Math.ceil(d / THROW.stepM));
-  for (let k = 1; k < n; k++) {
-    const t = k / n;
-    // the orb flies in an arc: allow it a lift of up to 1.5 m at the middle of a long throw
-    const arc = Math.sin(t * Math.PI) * Math.min(1.5, d / 10);
-    if (sampleHeight(h, ax + (bx - ax) * t, az + (bz - az) * t) > ya + (yb - ya) * t + arc) return false;
+/**
+ * Walks the orb's arc from the trainer at (px, pz) over the ground and the free roamers near them. `heightOf` gives a
+ * species' height (m); records held by anyone are passed through (the orb flies past a battle).
+ */
+export function judgeThrow(h: Heightfield, px: number, pz: number, yaw: number, pitch: number, roamers: readonly WildRecord[], heightOf: (speciesId: string) => number): OrbHit {
+  const targets: OrbTarget[] = [];
+  for (const r of roamers) {
+    if (r.engagedBy !== null) continue;
+    if (Math.hypot(r.x - px, r.z - pz) > THROW.considerM) continue;
+    const b = orbBody(heightOf(r.speciesId));
+    targets.push({ id: r.id, x: r.x, y: sampleHeight(h, r.x, r.z), z: r.z, r: b.r, h: b.h });
   }
-  return true;
+  const from = { x: px, y: sampleHeight(h, px, pz) + ORB_ARC.handM, z: pz };
+  return orbHit(from, yaw, pitch, targets, (x, z) => sampleHeight(h, x, z));
 }
 
 /**
  * Rolls a throw through core's battle engine (its catch step is the game's only catch resolution, PLAN.md repairs): a
- * wild battle of the creature at full hp against a stand-in that only throws, `catchBonus` = the awareness bonus. Pure
- * and seeded.
+ * wild battle of the creature (at the hp it has now) against a stand-in that only throws, `catchBonus` = the awareness
+ * bonus. Pure and seeded.
  */
 export function rollThrow(content: ContentIndex, wild: CreatureInstance, orb: string, factor: number, seed: string, zoneId: string, terrain: Terrain): { readonly caught: boolean; readonly shakes: number } {
   const battler = projectBattler(wild, content);
   const start = createBattle({
     id: `throw:${wild.id}`, format: 'wild', zoneId, terrain, seed,
     sides: [
-      { kind: 'player', party: [projectBattler({ ...wild, id: `thrower:${wild.id}` }, content)], active: 0, trainerId: null, canFlee: true, canCatch: true },
+      { kind: 'player', party: [projectBattler({ ...wild, id: `thrower:${wild.id}`, hp: Math.max(1, wild.hp) }, content)], active: 0, trainerId: null, canFlee: true, canCatch: true },
       { kind: 'wild', party: [battler], active: 0, trainerId: null, canFlee: false, canCatch: false },
     ],
     catchBonus: { [wild.speciesId]: factor },

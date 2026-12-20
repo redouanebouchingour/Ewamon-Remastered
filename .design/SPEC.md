@@ -213,6 +213,8 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.12 Ewa Utopia's landmarks and weather](#20.4.12-ewa-utopias-landmarks-and-weather)
     - [20.4.13 Ewa Utopia's updrafts](#20.4.13-ewa-utopias-updrafts)
     - [20.4.14 Riding your own Ewamon (Ewa Utopia)](#20.4.14-riding-your-own-ewamon-ewa-utopia)
+    - [20.4.15 The aimed throw and the catch you see (Ewa Utopia)](#20.4.15-the-aimed-throw-and-the-catch-you-see-ewa-utopia)
+    - [20.4.16 Free flight (Ewa Utopia)](#20.4.16-free-flight-ewa-utopia)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -2226,6 +2228,20 @@ story gate.
   map (Utopia; every other zone answers true everywhere). There the bicycle keeps its cap only on a message whose segment
   touches a trail (`segmentOnTrail`, every 0.25 m, both ends); off the trails it rolls at the run cap. So the bike is
   for the roads and the ridden Ewamon for the rough ground.
+- **Free flight** <!-- added 2026-12-20: Ewa Utopia, flight -->: content `FLYABLE_SPECIES` (`data/utopiaRide.ts`): eleven
+  winged finals (rexaloft, solpyre, pyrothal, blizzraak, petraptor, hoarfrowl, galeforth, ravenmourne, rivetalon,
+  thundrix, augurvane; validate: each a Flying or Dragon non-legendary final of 1.3 m or more), all rideable too
+  (`canRideSpecies`). Ridden in a `wild` zone, outdoors, a flier takes off with the jump key: inputs flagged `fly` carry the
+  height `y` (world m) and are checked against the flight caps (`MOVEMENT.flyBoostSpeed` 19 m/s over the ground, the
+  faster of `climbRate` 7 and `sinkRate` 9 m/s up or down, both x 1.15), between the ground under them and
+  `FLIGHT.ceilingM` 90 m over it, inside `FLIGHT.edgeM` 26 m of the zone's edge (a flier never crosses a link), never
+  walkability (§30.2.4). The first input without `fly` is a landing: from no more than `FLIGHT.landSlackM` 3 m up, onto
+  standable ground. `PlayerState.flying` / `alt` (metres over the ground) tell the others; roamers ignore a flier more
+  than 6 m up; nobody throws, strikes, battles a roamer or rides an updraft from the air; a trainer who leaves mid-flight
+  is saved where they last stood.
+- **Weakening a roamer** <!-- added 2026-12-20: Ewa Utopia, lead strikes -->: the trainer's lead attacks a roamer in the
+  open (`leadStrike`, §30.3.10); it fights back. Its hp share rides on `SpawnState.hp` (0..255) for everyone; the
+  overworld never knocks it out (at least 1 hp), it heals back alone, and a battle or a throw starts from the hp it has.
 
 ---
 
@@ -2257,6 +2273,8 @@ export class PlayerState extends Schema {
   @type('uint8') leadFlags = 0;      // added 2026-10-21: the lead's look packed (`encodeLeadFlags`: bit 0 shiny, bit 1 alpha, bits 2..4 unused since 2026-12-11 (they held the retired coat variant), bits 5..7 the 1-based slot in core `formsOf` of its worn relic form, 0 = none <!-- amended 2026-10-25: held relic forms outside a battle -->)
   @type('string') flair = '';        // added 2026-10-28: trainer banners, the saved banner frame's rarity ('' = common or none) for the nameplate's stripe
   @type('boolean') riding = false;   // added 2026-12-20 (Ewa Utopia, §3.22): the last accepted input was ridden on the lead; remotes seat the trainer on their follower
+  @type('boolean') flying = false;   // added 2026-12-20 (Ewa Utopia, §3.22 free flight): the last accepted input was flown
+  @type('float32') alt = 0;          // added 2026-12-20: a flier's height over the ground under them (m); remotes lift the trainer and their follower
 }
 
 export class SpawnState extends Schema {
@@ -2276,6 +2294,7 @@ export class SpawnState extends Schema {
   @type('uint8') tier = 0;            // WILD_TIERS index; 0 = not a roamer (level is its level)
   @type('float32') levelRoll = 0;     // 0..1 in its tier's band (content utopiaLevel)
   @type('string') herd = '';          // its herd's id, '' alone
+  @type('uint8') hp = 255;            // added 2026-12-20 (Ewa Utopia, §3.22): its hp share 0..255 (a lead's strikes lower it; it heals back alone)
 }
 
 export class BattleSummary extends Schema {
@@ -2354,6 +2373,8 @@ export const InputMsg = z.object({ seq: z.number().int().min(0).max(0xffffffff),
   angle: z.number(), running: z.boolean(), dtMs: z.number().int().min(1).max(100),
   bike: z.boolean().optional(),   // Phase D11: the window was ridden: the bike cap only for an owner outdoors on land, else run / walk (30-server-netcode.md §30.2.4); in a zone with trails (§3.22) only when the segment touches one, else the run cap
   ride: z.boolean().optional(),   // added 2026-12-20 (Ewa Utopia, §3.22): the window was ridden on the lead: the bike cap over any land of a `wild` zone, for a rideable lead outdoors, else run / walk
+  fly: z.boolean().optional(),    // added 2026-12-20 (Ewa Utopia, §3.22 free flight): the window was flown on a flyable lead; `y` the height (world m)
+  y: z.number().finite().optional(),
   glide: z.object({ x: z.number(), z: z.number(), dx: z.number().min(-1).max(1), dz: z.number().min(-1).max(1) }).optional() });   // added 2026-10-21 (followers, §3.18): the window glided; the take-off and unit direction the server re-plans from (30-server-netcode.md §30.2.4)
 export const EmoteMsg = z.object({ emote: z.number().int().min(1).max(6) });
 export const ChatMsg = z.object({ text: z.string().min(1).max(120) });
@@ -2398,7 +2419,8 @@ export const CampMsg = z.object({ action: z.enum(['claim', 'raid']) });   // add
 
 export const CLIENT_MESSAGES = {
   input: InputMsg, emote: EmoteMsg, chat: ChatMsg, interact: InteractMsg, engageSpawn: EngageSpawnMsg,
-  throwOrb: ThrowOrbMsg,   // Ewa Utopia (2026-12-19, 30-server-netcode.md §30.3.10): { spawnId, orb }; InputMsg gains `sneak?: boolean`; the reply is `throwResult`
+  throwOrb: ThrowOrbMsg,   // Ewa Utopia (2026-12-19, 30-server-netcode.md §30.3.10): { orb, yaw, pitch } since 2026-12-20 (an aimed throw); InputMsg gains `sneak?: boolean`; the replies are `orbFlight` (everyone near) and `throwResult`
+  leadStrike: LeadStrikeMsg,   // Ewa Utopia (2026-12-20, §30.3.10): { spawnId } the lead attacks a roamer; the reply is `leadStrike` (everyone near); 2/s plus a 1.6 s cooldown
   updraft: UpdraftMsg,   // Ewa Utopia (2026-12-20, §3.22): { id } an updraft column; the reply is `updraft { id, ms }` (ServerMessage) or a toast + error notAllowed UpdraftRefusal; 1/s
   battleAction: BattleActionMsg, battleResync: BattleResyncMsg, challenge: ChallengeMsg, challengeReply: ChallengeReplyMsg,
   tradeRequest: TradeRequestMsg, tradeReply: TradeReplyMsg, tradeOffer: TradeOfferMsg, tradeConfirm: TradeConfirmMsg, tradeCancel: TradeCancelMsg,
@@ -2412,7 +2434,7 @@ export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
 <!-- reconciled 2026-09-18: battleResync (named in §4.5 prose) is now in the block; 50-verification-budget.md §50.4.3 counts 20 -->
-Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `updraft` 1/s, `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003; the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
+Rate limits (per client, sliding window; excess is dropped with one `error { code: 'rateLimited' }` per window): `input` 30/s, `emote` 1 per 1.5 s, `chat` 4 per 4 s, `interact` 4/s, `engageSpawn` 2/s, `throwOrb` 1/s (plus a 1.2 s cooldown per trainer), `leadStrike` 2/s (plus a 1.6 s cooldown), `updraft` 1/s, `battleAction`/`battleResync` 4/s (Phase D6: in a doubles battle a `battleAction` with `pos: 1` counts in its own 4/s window, so a turn's two back-to-back actions never starve each other; singles unchanged), `challenge`/`tradeRequest` 3 per 5 s, raid messages 4/s, `fastTravel` 4/s (plus its own 3 s server cooldown, §4.6), `fish` 1 per 1.5 s (Phase D9), `rankedQueue` 4 per 5 s (Phase D13), `tower` 4/s (Phase D14). A message whose `type` is not a `CLIENT_MESSAGES` key gets no reply: the room's `'*'` handler only counts it (`metrics.unknownMessages`) and 5 within 10 s disconnect the client with code 4003; the `'*'` handler must exist, because `@colyseus/core` 0.18.14 closes the socket with 4002 on the first message that has no handler outside dev mode (`src/RoomMessages.ts` lines 334–342). `invalidPayload` is for a known type with a malformed body; the zod check therefore runs inside the handler wrapper (`safeParse`), never as the `onMessage` validator argument, which disconnects with 4002 on a rejected payload (`src/RoomMessages.ts` lines 189–196). <!-- amended 2026-09-25: "Colyseus drops it … there is no '*' handler" was false for 0.18.14; packages/server IMPLEMENTATION-NOTES R1, R3 -->
 
 ### 4.4 Server → client messages
 
@@ -2463,6 +2485,7 @@ export type ServerMessage =
       readonly ghosts: readonly { readonly name: string; readonly wanted: boolean; readonly x: number; readonly z: number; readonly path: readonly (readonly [number, number])[] }[] }
       // added 2026-10-21 (followers, §3.18): a power worked: burn / dig / dive name the spot and what it gave (after its inventoryDelta and progressionDelta); sense lists the ghosts walking here (at most 8, nearest first) and where the player stood; after nemesisNews in SERVER_MESSAGE_TYPES (28 variants)
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }   // added 2026-12-20 (Ewa Utopia, §3.22): the updraft `id` carries the trainer, already set down at its landing and held for `ms`; after throwResult in SERVER_MESSAGE_TYPES (35 variants)
+  | OrbFlightMsg | LeadStrikeOutcome   // added 2026-12-20 (Ewa Utopia, §30.3.10): an orb in the air and a lead's strike, to everyone near; `throwResult` gains `missed` and the caught card's fields (37 variants)
   // arena PvP (30-server-netcode.md §30.4.10; protocol `arena.ts`) <!-- amended 2026-10-11: arena PvP --> — after towerState (22 variants)
   | { readonly type: 'arenaStatus'; readonly state: 'idle' | 'queued' | 'matched'; readonly kind: ArenaKind | null; readonly waitedMs: number; readonly window: number;
       readonly opponent: { readonly name: string; readonly rating: number } | null; readonly seat: SeatReservation | null;   // seat only while `matched`: the arena room
@@ -5463,6 +5486,37 @@ indoors or out of the zone; no surfing, fishing or gliding while astride. Drawn:
 them (render `FollowerPool.setRidden`) and the actor sits on its back (`setMount 'ride'`, `setSeat` = `seatOf`), the same
 for other players by `PlayerState.riding`.
 
+### 20.4.15 The aimed throw and the catch you see (Ewa Utopia) <!-- added 2026-12-20: Ewa Utopia, the aimed throw -->
+
+Hold the throw key (O) to aim: the camera eases over the right shoulder (render `setShoulder`), the mouse turns the aim
+and sets its pitch, the wheel or the orb key (U) picks the orb, a left click or letting go throws, a right click or
+Esc puts it away. At aim start the arc swings onto the nearest free roamer ahead within 26 m (`pitchFor`). Each frame
+the client walks the shared arc (protocol `orbHit`) over the roamers it draws: dots up to where it ends (white, or the
+chance's colour), a ring under the roamer it meets, and the reticle (`AimReticle`): sprite, name, level, hp, the chance
+this orb holds it (core `catchOdds` with the awareness bonus) in white, amber or gold (red when too strong), what it
+knows ("From behind x2.5"), the orb, its count and the keys. `orbFlight` (anyone's) plays the catch on everyone's screen
+(`ThrowDirector`): the orb (render `ThrownOrbs`, its shell in the orb's colour) flies the arc with a trail; struck, a
+flash, the roamer glows in the orb's colour, shrinks and is pulled in; the orb drops and bounces, wobbles once a shake
+(a click, sparks), then a star burst or bursts open and the roamer pops out. A miss bounces, rolls and fizzles; a bounce
+off a too-strong roamer flies back. The thrower's camera stays over the shoulder through the flight and the pull-in,
+then leans in on the orb (render `setWatch`) until the end or until they move; a catch shows the card (`CatchCard`:
+sprite, name, level, shiny / alpha, party or box, new in the Dex). The lead strike (X; at the aimed roamer while
+aiming, else the nearest ahead within 12 m): `leadStrike` (anyone's) makes the lead dash at the roamer and back
+(render `FollowerPool.dashTo`), a burst and the hurt pose on the roamer with a rising number and its hp bar
+(`StrikePops`), then the roamer's lunge and its answer on the lead.
+
+### 20.4.16 Free flight (Ewa Utopia) <!-- added 2026-12-20: Ewa Utopia, flight -->
+
+Riding a flyable lead (§20.4.14, content `canFlySpecies`) in a `wild` zone, the jump key takes off
+(`LocalPlayerController.setFly`): protocol `stepFlight` steers over the ground at the cruise speed (Shift boosts), the
+held jump key climbs, the sneak key sinks, neither drifts slowly down; no collider, the zone's edge band and the
+ceiling hold it. A flown step is gait 10 + boost x 3 + (climb + 1) in the step ring (a replay flies too); a flown window
+carries `fly` and `y`; sinking onto the ground lands (that window is the landing). The rider and the lead under them are
+lifted by the height over the ground with a slow wingbeat bob (render `setLift`, `FollowerPool.setCarryLift`), the camera
+holds the flier centred at the far zoom stop (restored on landing), wind streaks follow a boost. Other trainers fly the
+same from `PlayerState.flying` / `alt`. No throw, strike, touch battle or updraft from the air; the mount key refuses
+to climb down mid-air.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a
@@ -6437,18 +6491,35 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
 
 - **Sneak**: `InputMsg.sneak` (the client creeps at 45 % of its speed, never running or riding); the room keeps the
   last accepted input's flag and roamers notice a sneaking trainer at half their sight and hearing distances.
-- **`throwOrb { spawnId, orb }`** (one a second; a trainer throws at most once per 1.2 s): refused unless the zone is
-  `wild`, the trainer is free, the roamer exists and is free, it is within 15 m, the ground leaves a clear arc
-  (`throwLineClear`: from 1.3 m above the hand to 0.5 m above the roamer, the arc allowed 1.5 m of lift), the orb is an
-  orb and in the bag. Above the trainer's catch cap (`utopiaCatchCap`) it bounces off: `throwResult tooStrong`, nothing
-  spent, the roamer reacts. Otherwise the roamer is held, a creature is made at the trainer's level for it and core's
-  one catch step rolls it (`rollThrow`: a one-turn wild battle at full hp whose only act is the throw, `catchBonus` = the
-  awareness bonus) (`throwAwareness`: asleep x2, unaware from behind x2.5,
-  unaware from the front x1.5, alert x0.5; the alpha's halved rate stands); its own stream `…:throws`. One transaction
-  spends the orb, marks the species seen, and on a catch inserts the creature (party, else box), marks it caught, pays
-  trainer exp and advances quests; an audit row `utopia.throw` either way. Then `throwResult` (`caught` / `brokeFree`,
-  the shakes, the awareness, the level and the cap), `inventoryDelta` and `progressionDelta`. A miss frees the roamer
-  and turns it on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run.
+- **`throwOrb { orb, yaw, pitch }`** <!-- amended 2026-12-20: the aimed throw --> (one a second; a trainer throws at
+  most once per 1.2 s, never mounted, flying or in a battle). The trainer aims; the room walks the shared arc (protocol
+  `orbHit`: `ORB_ARC` 19 m/s, gravity 14, from 1.4 m over their feet, 1/60 s steps, 2.4 s at most) over the heightfield
+  and the free roamers within 40 m (`judgeThrow`: each a capsule from its species height, `orbBody`, widened by the
+  0.55 m aim assist). **A miss** (the ground, or nothing): one transaction spends the orb (audit `utopia.throw`), the
+  free roamers within 6 m of where it lands are startled. **A struck roamer** above the trainer's catch cap
+  (`utopiaCatchCap`) bounces it off: nothing spent, the roamer reacts. Otherwise the roamer is held
+  (`engagedBy = 'throw:<player>'`: clients keep drawing it), a creature is made at the trainer's level for it at the hp
+  share it has now (a lead's strikes), and core's one catch step rolls it (`rollThrow`: a one-turn wild battle whose
+  only act is the throw, `catchBonus` = the awareness bonus, content `throwAwareness`: asleep x2, unaware from behind
+  x2.5, unaware from the front x1.5, alert x0.5; the alpha's halved rate stands). One transaction spends the orb, marks
+  the species seen, and on a catch inserts the creature whole (party, else box), marks it caught, pays trainer exp and
+  advances quests; an audit row either way. Every trainer within 96 m gets **`orbFlight`** (the thrower, the orb, the
+  arc's start, heading, pitch and time, where it ended, the roamer, the outcome, the shakes); the thrower also gets
+  `throwResult` (`caught` / `brokeFree` / `tooStrong` / `missed`, the shakes, the awareness, the level and cap, and on a
+  catch the card: shiny, alpha, party or box, new in the Dex, orbs left), `inventoryDelta` and `progressionDelta`. The
+  struck roamer stays held for `catchSequenceMs(t, shakes)` (the flight, `CATCH_BEATS` pull 750, drop 650, 850 a shown
+  shake, end 1100 ms) so every client's sequence ends as it is let go: a caught one leaves, a free one breaks out and
+  turns on the thrower (`startle`): the aggressive and territorial charge, the curious come close, the rest run. Core
+  exports `catchOdds` (the four-shake chance from the same `catchValue`), only for the aim reticle's preview.
+- **`leadStrike { spawnId }`** <!-- added 2026-12-20: weakening a roamer --> (2/s; one per trainer per 1.6 s, never
+  mounted, flying or in a battle): within 12 m of a free roamer, the party's first standing creature (read fresh) attacks
+  it. One core battle turn (`resolveStrike`: `createBattle` + `resolveTurn`, each side's plain move picked by
+  `chooseNpcAction`): the roamer's hp share after (at least 1 hp: the open never knocks it out) goes to its record and
+  `SpawnState.hp`; the lead's new hp is saved in one transaction (`inventoryDelta` updates it; a fainted lead hands the
+  walk to the next). The shy run, the rest stand and fight (`fight` mode, facing the trainer, 10 s), and a struck roamer
+  heals 1/60 of its hp a second while nobody fights it. A battle with it (a touch, a charge) starts from that hp. Every
+  trainer within 96 m gets `leadStrike` (the trainer, the roamer, the lead's species, each side's blow: move, hp share
+  dealt, crit, type factor, and both hp shares after).
 
 ### 30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather <!-- added 2026-12-19: Ewa Utopia, M5 + M7 -->
 

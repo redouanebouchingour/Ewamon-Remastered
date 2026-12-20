@@ -109,6 +109,19 @@ export const WORLD_BURSTS = Object.freeze({
   updraftRing: B({ count: 1, color: '#bfe6ff', shape: 'ring', alpha: 0.5, glow: 0.6, lifeMs: 1600, size: 0.6, sizeEnd: 4.2, speed: 0, up: 0, gravity: 0, drag: 1, radius: 0, height: 0.05 }),
   updraftLift: B({ count: 26, color: '#f4fbff', color2: '#b6e2ff', shape: 'spark', alpha: 1.2, glow: 0.9, lifeMs: 1500, spreadMs: 300, size: 0.07, sizeEnd: 0.35, speed: 0.6, up: 9, gravity: -1, drag: 0.6, radius: 1.2, height: 0.4, spread: 6.3 }),
   gust: B({ count: 12, color: '#eef4ff', color2: '#cfdcef', shape: 'puff', alpha: 0.5, lifeMs: 900, spreadMs: 80, size: 0.2, sizeEnd: 2.6, speed: 2.2, up: 0.6, gravity: 0, drag: 2.2, radius: 0.5, height: 0.6, spread: 1.6 }),
+  // Ewa Utopia's thrown orb (SPEC §10.7.8): its trail, the strike, the pull-in, each wobble's click, the catch and the break
+  orbTrail: B({ count: 2, color: '#ffffff', color2: '#ffe7a3', shape: 'spark', alpha: 1.3, glow: 0.8, lifeMs: 380, spreadMs: 20, size: 0.07, sizeEnd: 0.2, speed: 0.05, up: 0.05, gravity: 0, drag: 2, radius: 0.04, height: 0, spread: 6.3 }),
+  orbFlash: B({ count: 1, color: '#ffffff', shape: 'ring', alpha: 1.2, glow: 1, lifeMs: 380, size: 0.4, sizeEnd: 5, speed: 0, up: 0, gravity: 0, drag: 1, radius: 0, height: 0 }),
+  capture: B({ count: 34, color: '#fff3c9', color2: '#ffffff', shape: 'spark', alpha: 1.5, glow: 1, lifeMs: 700, spreadMs: 420, size: 0.08, sizeEnd: 0.3, speed: 0.9, up: 1.4, gravity: -0.6, drag: 1.4, radius: 0.7, height: 0.6, spread: 6.3 }),
+  orbClick: B({ count: 9, color: '#ffffff', color2: '#ffe08a', shape: 'spark', alpha: 1.4, glow: 1, lifeMs: 420, spreadMs: 30, size: 0.06, sizeEnd: 0.25, speed: 1.6, up: 1.3, gravity: 3, drag: 1.4, radius: 0.12, height: 0.15, spread: 6.3 }),
+  catchStars: B({ count: 46, color: '#ffd85a', color2: '#ffffff', shape: 'spark', alpha: 1.8, glow: 1, lifeMs: 1300, spreadMs: 120, size: 0.11, sizeEnd: 0.4, speed: 2.6, up: 3.4, gravity: 2.4, drag: 1, radius: 0.15, height: 0.2, spread: 6.3 }),
+  catchRing: B({ count: 1, color: '#ffe08a', shape: 'ring', alpha: 1.2, glow: 1, lifeMs: 900, size: 0.5, sizeEnd: 6, speed: 0, up: 0, gravity: 0, drag: 1, radius: 0, height: 0.05 }),
+  orbBurst: B({ count: 60, color: '#ffffff', color2: '#ff8f7a', shape: 'spark', alpha: 1.6, glow: 1, lifeMs: 650, spreadMs: 40, size: 0.09, sizeEnd: 0.3, speed: 4.2, up: 2.4, gravity: 3, drag: 1.2, radius: 0.2, height: 0.2, spread: 6.3 }),
+  aimRing: B({ count: 1, color: '#ffffff', shape: 'ring', alpha: 0.7, glow: 0.6, lifeMs: 650, size: 0.6, sizeEnd: 2.4, speed: 0, up: 0, gravity: 0, drag: 1, radius: 0, height: 0.06 }),
+  // a lead's strike in the open: the impact and the dust it kicks up
+  strike: B({ count: 30, color: '#ffffff', color2: '#ffd2a0', shape: 'spark', alpha: 1.6, glow: 1, lifeMs: 480, spreadMs: 30, size: 0.08, sizeEnd: 0.32, speed: 3.6, up: 1.8, gravity: 4, drag: 1.4, radius: 0.3, height: 0.7, spread: 6.3 }),
+  // free flight: the wind off a flier's wings
+  windStreak: B({ count: 2, color: '#f2f8ff', color2: '#d8e6f4', shape: 'spark', alpha: 0.55, glow: 0.2, lifeMs: 520, spreadMs: 40, size: 0.05, sizeEnd: 0.9, speed: 0.4, up: 0, gravity: 0, drag: 0.5, radius: 1.2, height: 0.6, spread: 6.3 }),
 });
 export type WorldBurstId = keyof typeof WORLD_BURSTS;
 

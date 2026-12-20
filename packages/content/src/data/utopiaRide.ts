@@ -20,12 +20,39 @@ export const RIDEABLE_SPECIES: readonly string[] = Object.freeze([
   'castlemaw', 'hollowolf', 'rimetusk', 'craterhulk', 'mesadrake',
 ]);
 
-const RIDEABLE = new Set(RIDEABLE_SPECIES);
+/**
+ * The species a trainer can fly on (their lead, SPEC §3.22 free flight): winged finals (Flying, or a dragon with
+ * wings), never legendary, 1.3 m or taller (validate). Every flier can be ridden on the ground too.
+ */
+export const FLYABLE_SPECIES: readonly string[] = Object.freeze([
+  'rexaloft', 'solpyre', 'pyrothal', 'blizzraak', 'petraptor', 'hoarfrowl', 'galeforth', 'ravenmourne', 'rivetalon', 'thundrix', 'augurvane',
+]);
 
-/** A trainer can ride a lead of this species (in a `wild` zone, outdoors, on land). */
+const RIDEABLE = new Set([...RIDEABLE_SPECIES, ...FLYABLE_SPECIES]);
+const FLYABLE = new Set(FLYABLE_SPECIES);
+
+/** A trainer can ride a lead of this species (in a `wild` zone, outdoors, on land): the big ones and every flier. */
 export function canRideSpecies(speciesId: string): boolean {
   return RIDEABLE.has(speciesId);
 }
+
+/** A trainer can take off on a lead of this species (in a `wild` zone, outdoors; free flight). */
+export function canFlySpecies(speciesId: string): boolean {
+  return FLYABLE.has(speciesId);
+}
+
+/**
+ * Free flight (SPEC §3.22): how high a flier may climb over the ground under it (m), and how far inside the zone's
+ * edge it must stay (m: a flier never crosses a zone link; it lands to leave).
+ */
+export const FLIGHT = Object.freeze({
+  ceilingM: 90,
+  edgeM: 26,
+  /** a flier lands when it sinks this close to the ground (m) */
+  landM: 0.35,
+  /** a landing message may start this high above the ground (m): the last window's sink */
+  landSlackM: 3,
+});
 
 export const RIDE = Object.freeze({
   /** where the rider sits on the creature: this share of its height */

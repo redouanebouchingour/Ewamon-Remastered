@@ -109,7 +109,16 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
   },
   updraft: { type: 'updraft', id: 'storm_east', ms: 7_200 },
   throwResult: {
-    type: 'throwResult', spawnId: 'ewa_utopia:w12', orb: 'prism_orb', outcome: 'brokeFree', shakes: 2, awareness: 'behind', speciesId: 'mufflo', level: 33, cap: 35,
+    type: 'throwResult', spawnId: 'ewa_utopia:w12', orb: 'prism_orb', outcome: 'caught', shakes: 4, awareness: 'behind', speciesId: 'mufflo', level: 33, cap: 35,
+    isShiny: false, isAlpha: false, placement: 'box', newDex: true, left: 4,
+  },
+  leadStrike: {
+    type: 'leadStrike', by: U3, spawnId: 'ewa_utopia:w12', leadSpecies: 'thornback',
+    hit: { move: 'tackle', dealt: 0.31, crit: false, effectiveness: 1 }, counter: { move: 'ember', dealt: 0.08, crit: false, effectiveness: 2 }, roamerHp: 0.69, leadHp: 0.92,
+  },
+  orbFlight: {
+    type: 'orbFlight', by: U3, orb: 'prism_orb', from: { x: 1, y: 12.4, z: 300 }, yaw: 0.4, pitch: 0.3, t: 0.82,
+    to: { x: 6.2, y: 11, z: 313 }, spawnId: 'ewa_utopia:w12', outcome: 'brokeFree', shakes: 2, speciesId: 'mufflo', isShiny: false,
   },
   denState: {
     type: 'denState', runId: U3, code: 'KQZRT', week: 2914, phase: 'chamber', chamber: 1, zoneId: 'den_0a1b2c3d_1',
@@ -134,7 +143,7 @@ const EXAMPLES: { [K in ServerMessageType]: Extract<ServerMessage, { type: K }> 
 
 describe('§4.4 ServerMessage', () => {
   it('lists the 31 variants of the §4.4 block (Phase D13 rankedStatus, Phase D14 towerState, the 4 arena messages, trainerSpotted, rival, realWeather, eggHatched, nemesisAmbush, nemesisNews, fieldPower, battleWatch, dreamState), and SERVER_MSG names them', () => {
-    expect(SERVER_MESSAGE_TYPES).toHaveLength(35); // + updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
+    expect(SERVER_MESSAGE_TYPES).toHaveLength(37); // + leadStrike, orbFlight, updraft, throwResult (Ewa Utopia), denState (Giant Den), raidFeed (giant raids), battleWatch, rival, nemesisAmbush, nemesisNews, eggHatched, arenaStatus, arenaInvite, arenaInviteResult, arenaState, trainerSpotted, realWeather, fieldPower
     expect(Object.keys(SERVER_MESSAGES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     expect(Object.keys(EXAMPLES).sort()).toEqual([...SERVER_MESSAGE_TYPES].sort());
     for (const t of SERVER_MESSAGE_TYPES) expect(SERVER_MSG[t]).toBe(t);

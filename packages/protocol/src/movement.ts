@@ -26,6 +26,13 @@ export const MOVEMENT = {
   sendHz: 20,
   /** matches InputMsg.dtMs max */
   maxDtMs: 100,
+  /** Ewa Utopia's free flight (SPEC §3.22): cruise and boost speed (m/s) over the ground plane */
+  flySpeed: 13,
+  flyBoostSpeed: 19,
+  /** vertical speeds (m/s): up with the climb key, down with the sink key (and a gentle drift down with neither) */
+  climbRate: 7,
+  sinkRate: 9,
+  driftRate: 0.6,
 } as const;
 
 /**
@@ -155,4 +162,61 @@ export function stepMovement(pose: MovePose, input: MoveInput, dtMs: number, col
   pose.x += pose.vx * dt;
   pose.z += pose.vz * dt;
   collider.resolve(pose, MOVEMENT.radius);
+}
+
+/** Ewa Utopia's free flight: one step's input (camera-relative ground direction, boost, climb -1 / 0 / 1). */
+export interface FlyInput {
+  readonly ax: number;
+  readonly az: number;
+  readonly boost: boolean;
+  /** 1 climbs, -1 sinks, 0 drifts gently down */
+  readonly climb: number;
+}
+
+/** A flier's place: the ground pose plus its height `y` (world metres, not over the ground). */
+export interface FlyPose extends MovePose {
+  y: number;
+}
+
+/** The fastest a flier moves over the ground (m/s, boost) and up or down (m/s): what the server caps. */
+export function flyCaps(): { readonly horizontal: number; readonly vertical: number } {
+  return { horizontal: MOVEMENT.flyBoostSpeed, vertical: Math.max(MOVEMENT.climbRate, MOVEMENT.sinkRate) };
+}
+
+/**
+ * Ewa Utopia's free flight (SPEC §3.22): advances a flier in place by `dtMs`. Horizontal motion as `stepMovement`
+ * (accelerating toward the input at the cruise or boost speed, heading turning toward it) with no collider; vertical
+ * motion at the climb / sink rate (a slow drift down with neither), kept between the ground under it (`ground`) and
+ * `ceiling` metres over it, and inside the square `|x|, |z| <= limit`. Deterministic, allocation-free.
+ */
+export function stepFlight(pose: FlyPose, input: FlyInput, dtMs: number, ground: (x: number, z: number) => number, ceiling: number, limit: number): void {
+  if (!(dtMs > 0) || !Number.isFinite(dtMs)) return;
+  const dt = (dtMs > MOVEMENT.maxDtMs ? MOVEMENT.maxDtMs : dtMs) / 1000;
+  let ax = input.ax; let az = input.az;
+  let mag = Math.hypot(ax, az);
+  if (!Number.isFinite(mag)) { ax = 0; az = 0; mag = 0; }
+  else if (mag > 1) { ax /= mag; az /= mag; mag = 1; }
+  const speed = input.boost ? MOVEMENT.flyBoostSpeed : MOVEMENT.flySpeed;
+  const tvx = ax * speed; const tvz = az * speed;
+  const dvx = tvx - pose.vx; const dvz = tvz - pose.vz;
+  const dv = Math.hypot(dvx, dvz);
+  // a flier eases more than a walker: half the ground's acceleration
+  const maxDv = MOVEMENT.accel * 0.5 * dt;
+  if (dv <= maxDv) { pose.vx = tvx; pose.vz = tvz; }
+  else { pose.vx += (dvx / dv) * maxDv; pose.vz += (dvz / dv) * maxDv; }
+  pose.x += pose.vx * dt;
+  pose.z += pose.vz * dt;
+  if (pose.x > limit) pose.x = limit; else if (pose.x < -limit) pose.x = -limit;
+  if (pose.z > limit) pose.z = limit; else if (pose.z < -limit) pose.z = -limit;
+  if (mag > 1e-6) {
+    const want = Math.atan2(ax, az);
+    const d = wrapAngle(want - pose.angle);
+    const maxTurn = MOVEMENT.turnRate * dt;
+    pose.angle = wrapAngle(Math.abs(d) <= maxTurn ? want : pose.angle + Math.sign(d) * maxTurn);
+  }
+  const c = input.climb > 0 ? 1 : input.climb < 0 ? -1 : 0;
+  pose.y += (c > 0 ? MOVEMENT.climbRate : c < 0 ? -MOVEMENT.sinkRate : -MOVEMENT.driftRate) * dt;
+  const g = ground(pose.x, pose.z);
+  if (pose.y < g) pose.y = g;
+  if (pose.y > g + ceiling) pose.y = g + ceiling;
 }

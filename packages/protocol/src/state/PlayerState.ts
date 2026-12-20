@@ -38,6 +38,9 @@ export class PlayerState extends Schema {
   @type('string') flair = '';
   /** Ewa Utopia (SPEC §3.22): the last accepted input was ridden on the lead (the follower carries its trainer) */
   @type('boolean') riding = false;
+  /** Ewa Utopia (SPEC §3.22): in free flight on the lead, `alt` metres over the ground under them (fields appended) */
+  @type('boolean') flying = false;
+  @type('float32') alt = 0;
 }
 
 /**

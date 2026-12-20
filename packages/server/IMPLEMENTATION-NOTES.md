@@ -1955,3 +1955,20 @@ whose only act is the throw, `catchBonus` = the awareness bonus), because core k
 no catch formula (core `repairs.test`).
 - 2026-12-19 M5 + M7 (SPEC §30.3.11): `ZoneRoom.discoveryPass` (1 Hz, one write in flight per trainer), the grove seal
   (`WildViewer.groveOpen`), `ZoneState.regionWeather` per weather bucket.
+
+## 2026-12-20 Ewa Utopia: the aimed throw, lead strikes, free flight (SPEC §30.3.10, §3.22)
+
+- `throwOrb` carries `{ orb, yaw, pitch }` instead of a spawn id: the room judges the arc itself (`judgeThrow` over
+  protocol `orbHit`) from the trainer's accepted position, so a client cannot claim a hit it did not aim. The 15 m range
+  and `throwLineClear` are gone (the arc's own reach and its ground test replace them). A struck roamer is held with
+  `engagedBy = 'throw:<player>'` until `catchSequenceMs` has passed (`throwHolds`, read in the wild pass), so the
+  catch every client draws ends as the server lets go. A miss now spends the orb.
+- `leadStrike` reads the party fresh in its transaction (the lead is the first standing creature, as `fieldLead`),
+  resolves one core turn with both sides' moves from `chooseNpcAction` (plain moves: no transform, no gimmick) and saves
+  only the lead's hp. The roamer's hp is a share on its `WildRecord.hpFrac`, synced to `SpawnState.hp` in the wild pass
+  only on a change; `SpawnRecord.hpFrac` (optional) carries it into `startWild`.
+- Free flight is its own branch of `validateInput` (`validateFlight`) before the walk checks: a flown input never meets
+  walkability, only the caps, the ceiling and `flyLimit`; a take-off may start 1 m off the ground (the client lifts off
+  before its first message); the first input without `fly` is a landing. `ZoneUserData.groundX/Z` is saved on a leave
+  mid-flight. A high flier counts as busy for the roamers (no notice, no spawn round them); `engageWild` refuses above
+  2 m.

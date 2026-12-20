@@ -32,6 +32,8 @@ export interface SpawnRecord {
   readonly z: number;
   /** ms */
   readonly bornAt: number;
+  /** Ewa Utopia: its hp as a share of its max when a battle starts (absent: full; a lead's strikes lower a roamer's) */
+  readonly hpFrac?: number;
   /** player uuid */
   engagedBy: string | null;
   engagedAt: number | null;

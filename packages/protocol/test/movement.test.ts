@@ -11,6 +11,8 @@ import {
   maxStep,
   speedCap,
   stepMovement,
+  stepFlight,
+  flyCaps,
   wrapAngle,
 } from '../src/index';
 import type { Collider, MoveInput, MovePose } from '../src/index';
@@ -54,8 +56,28 @@ describe('MOVEMENT constants', () => {
     expect(MOVEMENT.stepMs).toBeCloseTo(16.6667, 3);
     expect(MOVEMENT.sendHz).toBe(20);
     expect(MOVEMENT.maxDtMs).toBe(100);
-    // Phase D11 added bikeSpeed (9 keys)
-    expect(Object.isFrozen(MOVEMENT) || Object.keys(MOVEMENT).length === 9).toBe(true);
+    // Phase D11 added bikeSpeed (9 keys); Ewa Utopia's free flight five more (14)
+    expect(Object.isFrozen(MOVEMENT) || Object.keys(MOVEMENT).length === 14).toBe(true);
+  });
+
+  it('stepFlight (Ewa Utopia): flies at the cruise or boost speed, climbs and sinks at its rates, stays over the ground, under the ceiling and inside the edge', () => {
+    const pose = { x: 0, z: 0, angle: 0, vx: 0, vz: 0, y: 10 };
+    const flat = (): number => 5;
+    for (let i = 0; i < 120; i++) stepFlight(pose, { ax: 0, az: 1, boost: false, climb: 0 }, MOVEMENT.stepMs, flat, 90, 360);
+    expect(Math.hypot(pose.vx, pose.vz)).toBeCloseTo(MOVEMENT.flySpeed, 6);
+    expect(pose.y).toBeLessThan(10);
+    const y0 = pose.y;
+    for (let i = 0; i < 60; i++) stepFlight(pose, { ax: 0, az: 1, boost: true, climb: 1 }, MOVEMENT.stepMs, flat, 90, 360);
+    expect(pose.y - y0).toBeCloseTo(MOVEMENT.climbRate, 1);
+    for (let i = 0; i < 600; i++) stepFlight(pose, { ax: 0, az: 0, boost: false, climb: -1 }, MOVEMENT.stepMs, flat, 90, 360);
+    expect(pose.y).toBe(5);
+    for (let i = 0; i < 2000; i++) stepFlight(pose, { ax: 0, az: 0, boost: false, climb: 1 }, MOVEMENT.stepMs, flat, 90, 360);
+    expect(pose.y).toBe(95);
+    for (let i = 0; i < 2000; i++) stepFlight(pose, { ax: 1, az: 0, boost: true, climb: 0 }, MOVEMENT.stepMs, flat, 90, 360);
+    expect(pose.x).toBe(360);
+    const caps = flyCaps();
+    expect(caps.horizontal).toBe(MOVEMENT.flyBoostSpeed);
+    expect(caps.vertical).toBe(Math.max(MOVEMENT.climbRate, MOVEMENT.sinkRate));
   });
 
   it('§30.2.4 validation companions: +15 %, budget -100..250, 0.02 m slack', () => {
