@@ -49,12 +49,12 @@ export function utopiaCamp(id: string): UtopiaCamp | null {
  * lit; a room holds one raid at a time, as on the routes. A den needs the zone's own gate badges (four).
  */
 export const UTOPIA_DENS: readonly RaidHotspot[] = Object.freeze([
-  { id: 'den_commons_rambull', zoneId: 'ewa_utopia', x: 80, z: 280, boss: { species: 'rambull', level: 60, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 1, minutes: 90 } },
-  { id: 'den_mirror_kykaiser', zoneId: 'ewa_utopia', x: -112, z: 124, boss: { species: 'kykaiser', level: 62, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 4, minutes: 90 } },
+  { id: 'den_commons_rambull', zoneId: 'ewa_utopia', x: 79, z: 279, boss: { species: 'rambull', level: 60, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 1, minutes: 90 } },
+  { id: 'den_mirror_kykaiser', zoneId: 'ewa_utopia', x: -109, z: 126, boss: { species: 'kykaiser', level: 62, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 4, minutes: 90 } },
   { id: 'den_lantern_chrysotox', zoneId: 'ewa_utopia', x: -270, z: -30, boss: { species: 'chrysotox', level: 62, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 7, minutes: 90 } },
-  { id: 'den_mesa_mesadrake', zoneId: 'ewa_utopia', x: -160, z: 330, boss: { species: 'mesadrake', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 10, minutes: 90 } },
-  { id: 'den_prism_craterhulk', zoneId: 'ewa_utopia', x: 250, z: 300, boss: { species: 'craterhulk', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 13, minutes: 90 } },
-  { id: 'den_ashen_infernomorel', zoneId: 'ewa_utopia', x: 290, z: -10, boss: { species: 'infernomorel', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 16, minutes: 90 } },
+  { id: 'den_mesa_mesadrake', zoneId: 'ewa_utopia', x: -157, z: 330, boss: { species: 'mesadrake', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 10, minutes: 90 } },
+  { id: 'den_prism_craterhulk', zoneId: 'ewa_utopia', x: 251, z: 300, boss: { species: 'craterhulk', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 13, minutes: 90 } },
+  { id: 'den_ashen_infernomorel', zoneId: 'ewa_utopia', x: 289, z: -10, boss: { species: 'infernomorel', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 16, minutes: 90 } },
   { id: 'den_storm_raikoni', zoneId: 'ewa_utopia', x: -60, z: -100, boss: { species: 'raikoni', level: 65, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 19, minutes: 90 } },
   { id: 'den_glacier_rimetusk', zoneId: 'ewa_utopia', x: -230, z: -330, boss: { species: 'rimetusk', level: 65, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 22, minutes: 90 } },
 ]);
@@ -82,9 +82,9 @@ export interface UtopiaUpdraft {
 }
 
 export const UTOPIA_UPDRAFTS: readonly UtopiaUpdraft[] = Object.freeze([
-  { id: 'storm_east', name: 'the Thunderhead east updraft', x: 110, z: -140, to: { x: 100, z: -312 } },
-  { id: 'storm_west', name: 'the Thunderhead west updraft', x: -110, z: -140, to: { x: -100, z: -312 } },
-  { id: 'mirrorlake', name: 'the Mirrorlake updraft', x: -62, z: 120, to: { x: -100, z: -312 } },
+  { id: 'storm_east', name: 'the Thunderhead east updraft', x: 110, z: -140, to: { x: 99, z: -310 } },
+  { id: 'storm_west', name: 'the Thunderhead west updraft', x: -111, z: -142, to: { x: -99, z: -312 } },
+  { id: 'mirrorlake', name: 'the Mirrorlake updraft', x: -60, z: 114, to: { x: -99, z: -312 } },
 ]);
 
 export const UPDRAFT = Object.freeze({

@@ -643,7 +643,8 @@ draws at 2.2x size.
 column of pale wisps and a faint ring at its foot every `WISP_MS` 420 ms (render field effect `updraft`). `E` sends
 `updraft { id }`; the reply `updraft { id, ms }` starts the flight: a burst at the foot (`updraftLift`), then every frame
 the avatar is drawn at content `updraftPose` (the foot's and the landing's ground heights taken once) and lifted off the
-ground by render's actor lift (the diorama camera follows the lift), the player's own follower hidden, movement held
+ground by render's actor lift (the diorama camera is re-centred on the flier every frame: its easing cannot keep up
+with a 30 m/s glide), the player's own follower hidden, a bicycle or a ridden lead let go, movement held
 (`movementBlocked`) until `ms` has passed. The server already set the trainer down at the landing, so the prediction
 snapped there on the ack and nothing is sent when the flight ends. A battle start drops the flight.
 

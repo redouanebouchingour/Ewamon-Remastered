@@ -1854,6 +1854,9 @@ class World implements World3D {
         if (this.ready && this.zoneLoaded) {
           this.updrafts?.start(m.id, m.ms, performance.now());
           this.hop.cancel();
+          // off the bicycle or the lead: the wind carries the trainer alone
+          if (this.input.biking) this.input.setBike(false);
+          if (this.input.riding) this.input.setRide(false);
         }
         return;
       case 'realWeather':
@@ -2931,6 +2934,8 @@ class World implements World3D {
       // a trainer's partner that walked up with it goes back with it (a no-op unless one moved)
       if (this.approach?.active !== true) this.partners?.home();
       this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && !flying, flying);
+      // an updraft glides far faster than the diorama camera's easing follows: it holds the flier centred until the landing
+      if (flying) this.renderer.camera.follow(selfId);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
       // a recurring rival walking off after its parting line

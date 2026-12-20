@@ -253,12 +253,25 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (!isWalkable(uh, x, zz)) err(`ewa_utopia: ${what} (${x}, ${zz}) is not walkable`);
       else if (ureach !== null && ureach[i] !== 1) err(`ewa_utopia: ${what} (${x}, ${zz}) is not reachable from the gate`);
     };
+    // the scatter (trees, rocks) is planned before this layer: every point of it stands in a clearing of its own
+    const usolids = getZoneSurface('ewa_utopia').plan.solids;
+    const clearing = (what: string, x: number, zz: number, r: number): void => {
+      for (let rr = 0; rr <= r; rr += 0.5) {
+        for (let a = 0; a < 16; a++) {
+          const px = x + Math.cos((a / 16) * Math.PI * 2) * rr;
+          const pz = zz + Math.sin((a / 16) * Math.PI * 2) * rr;
+          const hit = usolids.find((so) => so.source !== 'prop' && solidContains(so.shape, px, pz));
+          if (hit !== undefined) { err(`ewa_utopia: ${what} (${x}, ${zz}) has ${hit.source} ${hit.ref} within ${r} m`); return; }
+        }
+      }
+    };
     const fires = (UTOPIA_SCULPT.props ?? []).filter((p) => p.kind === 'campfire');
     if (new Set(UTOPIA_CAMPS.map((c) => c.id)).size !== UTOPIA_CAMPS.length) err('ewa_utopia: duplicate camp ids');
     for (const c of UTOPIA_CAMPS) {
       if (!fires.some((f) => f.x === c.x && f.z === c.z)) err(`ewa_utopia: camp ${c.id} (${c.x}, ${c.z}) is not one of the sculpt's campfires`);
       if (Math.hypot(c.land.x - c.x, c.land.z - c.z) > CAMP_FIND_M - 2) err(`ewa_utopia: camp ${c.id}'s landing is not beside its fire`);
       landing(`camp ${c.id} landing`, c.land.x, c.land.z);
+      clearing(`camp ${c.id} landing`, c.land.x, c.land.z, 1.5);
     }
     // the raid dens: Utopia's own list (never RAID_HOTSPOTS), region giants, one window at a time, reachable, clear of
     // the hunt's points and the camps
@@ -274,6 +287,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     for (const u of UTOPIA_UPDRAFTS) {
       landing(`updraft ${u.id} foot`, u.x, u.z);
       landing(`updraft ${u.id} landing`, u.to.x, u.to.z);
+      clearing(`updraft ${u.id} foot`, u.x, u.z, 4);
+      clearing(`updraft ${u.id} landing`, u.to.x, u.to.z, 3);
       if (Math.hypot(u.to.x - u.x, u.to.z - u.z) < 40) err(`updraft ${u.id}: a flight of under 40 m`);
       for (const [what, px, pz] of [...hunt, ...UTOPIA_DENS.map((r) => [r.id, r.x, r.z] as const)]) {
         if (Math.hypot(px - u.x, pz - u.z) < 12 + UPDRAFT.useM) err(`updraft ${u.id}: its foot within ${12 + UPDRAFT.useM} m of ${what}`);
@@ -296,6 +311,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (r.minBadges < 4) err(`den ${r.id}: minBadges under the zone's gate (4)`);
       if (Math.abs(r.x) > 368 || Math.abs(r.z) > 368) err(`den ${r.id}: outside the playable field`);
       if (ureach !== null && !reachableWithin(uh, ureach, r.x, r.z, RAID_RANGE_M)) err(`den ${r.id}: not reachable from the gate within ${RAID_RANGE_M} m`);
+      clearing(`den ${r.id}`, r.x, r.z, 3);
       for (const [what, px, pz] of hunt) if (Math.hypot(px - r.x, pz - r.z) < 12) err(`den ${r.id}: within 12 m of ${what}`);
       for (let m = 0; m < r.window.minutes; m++) {
         const k = (r.window.utcHour * 60 + m) % 1440;

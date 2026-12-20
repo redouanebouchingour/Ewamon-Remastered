@@ -225,9 +225,22 @@ fail under machine load and pass alone).
     Cartographer; all found opens the Starlit Grove's spawns), secret spawns at six of them (vysion by day, ultraze at
     night, hollowmane / acier, castlemaw, lawlander / badlander, hollowolf), seven star stones (achievement Seven
     Stars, the wish), five fan campers.
-  - **Not built yet** (from the plan): updraft gliding, riding your Ewamon, fast-travel points inside Utopia (fast
-    travel reaches its gate), Utopia raid dens, per-region new looks (fungal, crystal, cloud: the regions reuse the
-    existing biomes).
+  - **Traversal and dens** (2026-12-20, content `data/utopiaTravel.ts`, `data/utopiaRide.ts`; a layer of its own, no
+    heightfield digest moved; validate keeps every point walkable, reachable and in a clearing of the scatter):
+    - **Camps** (Gate, Lakeshore, Ashfall, Frostline): found by walking within 10 m of the fire (`utopia:camp:<id>`), then
+      world-map fast travel (`fastTravel { zoneId, camp }`) lands beside the fire. The bare zone is never a stop.
+    - **Raid dens** (`UTOPIA_DENS`, eight, one per region, L60..65 finals, 90 min every 3 h UTC from 01:00): the route
+      raid scheduler reads `ALL_RAID_DENS`; `RAID_OPEN_NOW=den_commons_rambull` forces one in dev.
+    - **Updrafts** (Thunderhead east / west, Mirrorlake shore; E at the foot): `updraft { id }`, the server sets the
+      trainer down on the north isles and holds input for the flight; the client draws the spiral and the glide.
+    - **Riding** (V with a rideable lead, `RIDEABLE_SPECIES`, 15 big finals): bike speed over any land in Utopia; the
+      bicycle there keeps its speed only on the trails (`onTrail`, the sculpt's roads and paths), a run elsewhere.
+  - **Not built yet**: per-region new looks (fungal Lanternwood, crystal Prism Canyon, cloud Skywell: the regions reuse
+    the existing biomes; a new biome touches content's `Biome`, render's surface recipes, model sets, dressing and battle
+    stages). Other trainers see an updraft flier jump to the landing (no flight on the wire).
+  - Live checks: roamers charge often (a Briarbear herd by the gate keeps a trainer busy); `__ewaWorld.walkTo` before
+    `debug().zoneLoaded` predicts with no collider and the server kicks the client for movement (wait for the zone after
+    every page load).
   - Debug: `pnpm --filter @ewa/content zone-map <dir> ewa_utopia`; sandbox `?zone=ewa_utopia&x=..&z=..`; seed a
     trainer with 4+ badges and set `players.zone_id = 'ewa_utopia'` while they are offline.
   - The progression walk was re-run after deepcut_route gained its north spur: 6/6 files green in 2333 s (act1 497 s,

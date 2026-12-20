@@ -1803,11 +1803,13 @@ story gate.
   reachable from the gate within the raid range, 12 m clear of the landmarks, star stones and camps, no two windows
   overlapping.
 - **Updrafts** <!-- added 2026-12-20: Ewa Utopia, M4 updrafts -->: content `UTOPIA_UPDRAFTS` (`data/utopiaTravel.ts`), three
-  columns of rising air: the Thunderhead east (110, -140) and west (-110, -140) and the Mirrorlake shore (-62, 120), each
-  carrying a trainer across the Skywell chasm to a landing on the north isles ((100, -312), (-100, -312)). A scripted
+  columns of rising air: the Thunderhead east (110, -140) and west (-111, -142) and the Mirrorlake shore (-60, 114), each
+  carrying a trainer across the Skywell chasm to a landing on the north isles ((99, -310), (-99, -312)). A scripted
   flight like a door warp, never the only way: the plateau road and the rope bridges walk to every landing (validate:
   foot and landing walkable and reachable from the gate, a flight of 40 m or more, the foot 15 m clear of the dens and the
-  hunt's points). `updraft { id }` (§4.3) from within `UPDRAFT.useM` 3 m of the foot (the accepted position), the trainer
+  hunt's points). <!-- amended 2026-12-20: the live check --> The zone's scatter (trees, rocks) is planned before this
+  layer, so validate also keeps a clearing round each point of it: no plan solid but a camp prop within 4 m of a column's
+  foot, 3 m of a landing or a den, 1.5 m of a camp's landing. `updraft { id }` (§4.3) from within `UPDRAFT.useM` 3 m of the foot (the accepted position), the trainer
   free (no battle, trade, crossing, trainer's hold, raid, glide or flight): the room sets them down at the landing at
   once, facing the glide (`updraftHeading`), holds their input for `updraftFlightMs` (`UPDRAFT.riseMs` 2.4 s plus the glide
   at `glideMps` 30 m/s, within 3..11 s; inputs meanwhile are refused like a battle's, no kick), roamers neither see nor
