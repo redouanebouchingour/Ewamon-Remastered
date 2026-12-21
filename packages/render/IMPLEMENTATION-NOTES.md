@@ -3383,3 +3383,20 @@ Lanternwood (`fungal`), Prism Canyon (`crystal`) and the Skywell (`cloud`) draw 
   their own `#region constants` block.
 - **Followers**: `setCarryLift(owner, m)` lifts a ridden follower with its flying rider; `dashTo(owner, x, z, ms)` runs a
   lead out to a struck roamer and back (out 40 %, a beat, back), its heading along the run.
+
+## Battle catch (2026-12-21, SPEC §20.4.15 "The same catch in battle")
+
+- `stage/battleCatch.ts` (`Stage.catcher`): its own `ThrownOrbs` under the main arena root (the battlers' space), in the
+  renderer's warm-up list (instanced draws key on their own object). `Stage.catchOrb(phase, target, o)` drives it:
+  `throw` takes the trainer spot of the other side (`trainerSpot`) plus 1.25 m as the hand, strikes in front of the
+  creature toward the trainer at about its middle (0.35 to 2.2 m up), rests on the ground under the strike. Each phase
+  runs on the stage's scaled clock over the ms it is given and waits at its end for the next one; a later phase arriving
+  early (a skipped timeline) jumps to it.
+- The creature's card is posed directly (`setPosition` / `setSizeMul` / `setGlow` / `setRimColor` / `setShown`), as
+  `SpawnViews.setCapture` does in the world; `setPose` is ignored while the catch holds it. A catch leaves it hidden
+  (`held`) until `syncFrom`, a new creature at that place, `undress` or `dispose` releases it; a break-out restores it
+  (layout, Gigantify rim or type rim, idle pose).
+- The orb's effects are the existing `orb_throw` / `orb_shake` / `orb_catch` / `orb_break` recipes, spawned at the orb
+  with zero-height anchors (an anchor of height 0 puts a fractional phase height exactly on its feet).
+- The orb scales with the creature (`BATTLE_CATCH.scale*`: 0.45 + 0.15 per metre of height, 0.55 to 0.9): the overworld
+  orb read bigger than a small creature at the battle camera's distance.

@@ -5505,6 +5505,16 @@ aiming, else the nearest ahead within 12 m): `leadStrike` (anyone's) makes the l
 (render `FollowerPool.dashTo`), a burst and the hurt pose on the roamer with a rising number and its hp bar
 (`StrikePops`), then the roamer's lunge and its answer on the lead.
 
+**The same catch in battle** <!-- added 2026-12-21: the battle catch you see -->. A battle's `catchThrow` /
+`catchShake` / `catchResult` play the same orb on the arena (render `Stage.catchOrb`, `stage/battleCatch.ts`): the orb in
+its colour flies an arc from the thrower's trainer spot (`ORB_THROW`), strikes in front of the creature (a white flash),
+opens and pulls it in as light in the orb's colour, drops to the ring and bounces (`ORB_PULL`); each `catchShake` wobbles
+it; a catch is the star burst and ring, the orb hops and fades and the creature stays inside; a break-out bursts the
+orb and the creature pops out big and settles on its spot. The orb's size follows the creature (0.55 to 0.9 of the
+overworld orb). The timeline's `orb` frame carries the creature, the orb and the phase's ms; the stage draws the orb's
+own effects (no `orb_*` VFX frames) and holds the creature's poses while the orb has it. Skipping a turn applies every
+phase at once and the stage still ends where the sequence would.
+
 ### 20.4.16 Free flight (Ewa Utopia) <!-- added 2026-12-20: Ewa Utopia, flight -->
 
 Riding a flyable lead (§20.4.14, content `canFlySpecies`) in a `wild` zone, the jump key takes off
@@ -5572,7 +5582,7 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'log'; readonly text: string; readonly tone: 'neutral' | 'good' | 'bad' }
   | { readonly at: number; readonly k: 'sfx'; readonly id: string; readonly at3d: Ref | null }
   | { readonly at: number; readonly k: 'weather'; readonly kind: string }
-  | { readonly at: number; readonly k: 'orb'; readonly phase: 'throw' | 'shake' | 'catch' | 'break'; readonly n: number }
+  | { readonly at: number; readonly k: 'orb'; readonly phase: 'throw' | 'shake' | 'catch' | 'break'; readonly n: number; readonly who: Ref | null; readonly orb: string; readonly ms: number; readonly pullMs: number }   // amended 2026-12-21: the battle catch you see
   | { readonly at: number; readonly k: 'inputLock'; readonly locked: boolean }
   | { readonly at: number; readonly k: 'end' };
 
@@ -5619,7 +5629,7 @@ Every `vfx` value in `MOVE_ANIMS`/`DEFAULT_BY_TYPE`, and every `vfx` id the buil
 | `STATUS_MS` | 500 | `statusApplied`/`statusCured`/`statusTick` |
 | `STAGE_MS` | 400 | `statStage` |
 | `LOG_DWELL_MIN` | 600 | every `log` frame keeps the line visible ≥ 600 before the next log frame |
-| `ORB_THROW` / `ORB_SHAKE` / `ORB_GAP` / `ORB_RESULT` | 600 / 700 / 400 / 900 | `catchThrow`, each `catchShake`, `catchResult` |
+| `ORB_THROW` / `ORB_PULL` / `ORB_SHAKE` / `ORB_GAP` / `ORB_RESULT` | 600 / 1 000 / 700 / 400 / 900 | `catchThrow` (the flight, then the pull-in and the drop), each `catchShake`, `catchResult` (amended 2026-12-21: `ORB_PULL`, §20.4.15) |
 | `WEATHER_MS` | 700 | `weatherSet`/`weatherEnd` |
 | `TURN_BUDGET` | 9 000 | if the built duration exceeds it, every `recoverMs`, `STATUS_MS`, `STAGE_MS` and `LOG_DWELL_MIN` is scaled by `9000 / duration` down to a floor of 0.5×; hitstop, `KO_HOLD` and `ORB_*` never compress |
 | `PUSH_IN` / `RELEASE` | 600 / 600 | `SceneDirector.enterBattle`/`exitBattle` (spine Pillar 7) |

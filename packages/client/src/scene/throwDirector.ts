@@ -19,6 +19,7 @@ import { THROW_AWARENESS, throwAwareness } from '@ewa/content';
 import type { ThrowAwareness } from '@ewa/content';
 import type { AimTarget, AimView, CatchCardView } from '../state/throwUi';
 import { chanceBand, sameAim } from '../state/throwUi';
+import { orbColor } from '../data/orbColors';
 
 /** A roamer as the aim sees it. */
 export interface RoamerInfo {
@@ -87,12 +88,7 @@ export interface ThrowDeps {
   name(speciesId: string): string;
 }
 
-/** The orbs' shell colours (the top half; the rest of the orb is white). */
-export const ORB_COLOR: Readonly<Record<string, string>> = {
-  aether_orb: '#c9b6ff', crest_orb: '#e7bf4f', dusk_orb: '#4f3f86', ember_orb: '#ff6a36', mythos_orb: '#b23a8c',
-  phantom_orb: '#6a58d8', prism_orb: '#6fd0ff', spark_orb: '#e8443a', tide_orb: '#2f86d8', verdant_orb: '#4fae52',
-};
-const orbColor = (id: string): string => ORB_COLOR[id] ?? '#e8443a';
+export { ORB_COLOR } from '../data/orbColors';
 const rgbOf = (hex: string): [number, number, number] => {
   const n = Number.parseInt(hex.slice(1), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];

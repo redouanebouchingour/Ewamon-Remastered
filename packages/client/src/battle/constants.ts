@@ -42,6 +42,8 @@ export const STAGE_MS = 400;
 export const LOG_DWELL_MIN = 600;
 
 export const ORB_THROW = 600;
+/** After the orb strikes: it pulls the creature in as light, drops to the ring and bounces (render "Battle catch"). */
+export const ORB_PULL = 1000;
 export const ORB_SHAKE = 700;
 export const ORB_GAP = 400;
 export const ORB_RESULT = 900;

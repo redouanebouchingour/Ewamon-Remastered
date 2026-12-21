@@ -35,6 +35,7 @@ import type { DioramaRig } from '../camera/rig.js';
 import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites/typeColors.js';
 import { AuraSystem } from './aura.js';
+import { BattleCatch, type CatchPhase } from './battleCatch.js';
 import type { CharacterPool } from './actors.js';
 import { EvolutionSequence } from './evolution.js';
 import { SignatureSystem, type SignatureAnchor, type SignaturePlayOptions } from './signature.js';
@@ -198,6 +199,7 @@ const DEG = Math.PI / 180;
 function refKey(r: BattlerRef): string { return `${r.side}:${r.slot}`; }
 
 const _fitOut: [number, number] = [0, 0];
+const _hand = new Vector3();
 const _slotOut: [number, number] = [0, 0];
 
 /** Whether a disc of radius `r` at world (x, z) lies on the hall's floor rectangle. */
@@ -341,6 +343,8 @@ export class Stage implements BattleStage {
   readonly aura: AuraSystem;
   /** Signature moves drawn in 3D (stage/signature.ts): the client's cinematic plays one through `signature()`. */
   readonly signatures: SignatureSystem;
+  /** The catch on the stage (stage/battleCatch.ts): the orb, the pull-in, the wobbles, the burst or the break-out. */
+  readonly catcher: BattleCatch;
   readonly beaconLights: readonly SpotLight[];
   private readonly beaconTargets: readonly Object3D[];
   private readonly housingColor: UniformNode<'vec3', Vector3>;
@@ -396,6 +400,16 @@ export class Stage implements BattleStage {
     this.housingMaterial = hm;
 
     this.main = this.makeArena('ewa:arena-main');
+    this.catcher = new BattleCatch({
+      parent: this.main.root,
+      fx: (id, from, to, ms) => {
+        if (this.disposed) return;
+        this.anchorFeetA.copy(from); this.anchorA.height = 0;
+        this.anchorFeetB.copy(to); this.anchorB.height = 0;
+        const r = this.d.vfx.spawn(id, this.anchorA, this.anchorB, this.main.dressed ? this.main.center : this.d.rig.focus, ms, null);
+        if (r.beaconPulse > 0 && this.main.dressed) this.pulse = Math.max(this.pulse, r.beaconPulse);
+      },
+    });
     // the two reserved beacon lights (exist from construction; intensity 0 until dressed)
     const lights: SpotLight[] = []; const targets: Object3D[] = [];
     for (let i = 0; i < 2; i++) {
@@ -548,6 +562,7 @@ export class Stage implements BattleStage {
       this.sinkArena(this.main, ms);
       this.beaconTarget = 0;
       this.beaconFadeMs = Math.max(1, ms);
+      this.catcher.release();
       for (const b of this.battlerList) b.bb.dispose();
       this.battlers.clear();
       this.battlerList.length = 0;
@@ -566,6 +581,7 @@ export class Stage implements BattleStage {
     if (this.disposed) return;
     const key = refKey(ref);
     const have = this.battlers.get(key);
+    if (have !== undefined && this.catcher.holds(have.bb) && (desc === null || have.id !== desc.id)) this.catcher.release();
     if (desc === null) {
       if (have !== undefined) { have.bb.dispose(); this.battlers.delete(key); this.removeFromList(have); this.layoutSide(ref.side); }
       this.aura.set(key, null, null);
@@ -618,6 +634,7 @@ export class Stage implements BattleStage {
   setPose(ref: BattlerRef, pose: BattlerPose, ms: number): void {
     const b = this.battlers.get(refKey(ref));
     if (b === undefined) return;
+    if (this.catcher.holding === b.bb) return;   // the catch poses it (an exit into the orb, an enter out of it)
     b.bb.setPose(pose, ms);
     if (pose === 'lunge' || pose === 'windup') this.d.rig.setCueTarget('attacker', b.bb.feet(_v));
     else if (pose === 'hurt' || pose === 'recoil') this.d.rig.setCueTarget('defender', b.bb.feet(_v));
@@ -641,6 +658,41 @@ export class Stage implements BattleStage {
   }
 
   setWeather(w: WeatherKind): void { this.d.weather?.(w); }
+
+  /**
+   * The catch (render IMPLEMENTATION-NOTES "Battle catch"): `throw` from the other side's trainer at `target` (`color` the
+   * orb's shell, `ms` the flight, `pullMs` the pull-in and the drop), `shake` the `n`th wobble, then `catch` or `break`,
+   * each over `ms`. Draws its own VFX (the timeline sends none for the orb).
+   */
+  catchOrb(phase: CatchPhase, target: BattlerRef, o: { readonly ms: number; readonly color?: string; readonly pullMs?: number; readonly n?: number }): void {
+    if (this.disposed) return;
+    const b = this.battlers.get(refKey(target));
+    if (b === undefined) return;
+    if (phase === 'throw') {
+      this.trainerSpot(target.side === 0 ? 1 : 0, _hand);
+      this.catcher.throwAt({
+        bb: b.bb,
+        size: () => b.base * b.grow,
+        restore: () => this.restoreBattler(b),
+      }, _hand, o.color ?? '#e8443a', o.ms, o.pullMs ?? 0);
+      this.d.rig.setCueTarget('throw', b.bb.feet(_v));
+      return;
+    }
+    if (!this.catcher.holds(b.bb)) return;
+    if (phase === 'shake') this.catcher.shake(o.n ?? 1, o.ms);
+    else this.catcher.result(phase === 'catch', o.ms);
+  }
+
+  /** A caught or freed battler's own place, size, rim and pose again. */
+  private restoreBattler(b: Battler): void {
+    if (b.bb.isDisposed || this.battlers.get(refKey(b.ref)) !== b) return;
+    b.bb.setGlow(0);
+    b.bb.setShown(true);
+    if (b.growTo !== 1) b.bb.setRimColor(STAGE.giantRim[0], STAGE.giantRim[1], STAGE.giantRim[2]);
+    else b.bb.refreshTypeColor();
+    this.layoutSide(b.ref.side);
+    b.bb.setPose('idle', 0);
+  }
 
   vfx(id: VfxId, from: BattlerRef | null, to: BattlerRef | null, ms: number, type?: TypeName): void {
     if (this.disposed) return;
@@ -684,6 +736,7 @@ export class Stage implements BattleStage {
   }
 
   syncFrom(hp: readonly { readonly ref: BattlerRef; readonly hpFrac: number }[]): void {
+    this.catcher.release();
     for (const e of hp) {
       const b = this.battlers.get(refKey(e.ref));
       if (b === undefined) continue;
@@ -781,6 +834,7 @@ export class Stage implements BattleStage {
     this.disposed = true;
     this.aura.dispose();
     this.signatures.dispose();
+    this.catcher.dispose();
     for (const b of this.battlerList) b.bb.dispose();
     this.battlers.clear(); this.battlerList.length = 0;
     this.inspected?.dispose(); this.inspected = null;
@@ -822,6 +876,7 @@ export class Stage implements BattleStage {
       this.applySize(b);
     }
     this.signatures.update(dtScaledMs);
+    this.catcher.update(dtScaledMs);
     (this.housingMaterial.userData.harvest as UniformNode<'float', number>).value = harvest;
     // the evolution sequence borrows beacon 0 (written after the arena's own beacon values) and restores it at its end
     if (this.evo !== null) {

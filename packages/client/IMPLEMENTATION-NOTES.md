@@ -3326,3 +3326,11 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - Spec §20.9.9k / §20.9.9m read "tags each shadowed zone" / "tags the route the roamer is on": on the region the tag
   text lives in the selected place's card; the map itself shows a violet ring (shadow) and an orange "!" (roamer),
   with the tag text kept as hidden text in the zone's list item. Travel buttons are in the card, one place at a time.
+
+## The battle catch you see (2026-12-21)
+
+- The timeline's `orb` frames carry the creature, the orb id and the ms (a throw also `ORB_PULL`); the controller sets
+  the HUD pips as before and calls the view's optional `catchOrb` (render `Stage.catchOrb`) with the orb's shell colour
+  from `data/orbColors.ts` (shared with Ewa Utopia's `throwDirector`). The `orb_*` VFX frames are gone from the timeline;
+  the stage draws them at the orb. The `exit` / `enter` poses stay in the timeline (the stage ignores them while the orb
+  holds the creature) so a recorder or a skipped turn still ends with a caught creature gone.

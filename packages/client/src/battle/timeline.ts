@@ -23,7 +23,7 @@
  */
 import type { BandKind, BattleEvent, ContentIndex, HonorReason, MoveDef, Ref, StatKey, StatusId, TypeName, WeatherKind } from '@ewa/core';
 import {
-  CHROMA_SUPER, COMPRESS_FLOOR, CRIT_SLOWMO, FORM_MS, HITSTOP_MS, HP_DRAIN, KO_HOLD, LOG_DWELL_MIN, ORB_GAP, ORB_RESULT, ORB_SHAKE, ORB_THROW, SHAKE_AMP,
+  CHROMA_SUPER, COMPRESS_FLOOR, CRIT_SLOWMO, FORM_MS, HITSTOP_MS, HP_DRAIN, KO_HOLD, LOG_DWELL_MIN, ORB_GAP, ORB_PULL, ORB_RESULT, ORB_SHAKE, ORB_THROW, SHAKE_AMP,
   SHAKE_MS, SHINY_MS, STAGE_MS, STATUS_MS, SWITCH_IN_MS, SWITCH_OUT_MS, TURN_BUDGET, WEATHER_MS,
 } from './constants';
 import type { MoveAnimDef, MoveAnimRegistry } from './moveAnims';
@@ -67,7 +67,9 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'callout'; readonly who: Ref; readonly kinds: readonly CalloutKind[]; readonly type: TypeName }
   | { readonly at: number; readonly k: 'sfx'; readonly id: string; readonly at3d: Ref | null }
   | { readonly at: number; readonly k: 'weather'; readonly kind: string }
-  | { readonly at: number; readonly k: 'orb'; readonly phase: 'throw' | 'shake' | 'catch' | 'break'; readonly n: number }
+  // the catch: the HUD's shake pips and the orb on the stage (`who` the creature, `orb` the orb's item id on a throw, `ms`
+  // the phase's length; a throw's `pullMs` the pull-in and the drop after its flight)
+  | { readonly at: number; readonly k: 'orb'; readonly phase: 'throw' | 'shake' | 'catch' | 'break'; readonly n: number; readonly who: Ref | null; readonly orb: string; readonly ms: number; readonly pullMs: number }
   | { readonly at: number; readonly k: 'inputLock'; readonly locked: boolean }
   // a signature move's cinematic overlay (signatures.ts): 'start' with the cut-in, 'aim' as the charge begins (the
   // camera has settled: the overlay re-reads the battlers' screen positions)
@@ -694,27 +696,25 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         catchTarget = e.target;
         shakesSeen = 0;
         log(`You threw ${/^[aeiou]/i.test(itemName(e.orb)) ? 'an' : 'a'} ${itemName(e.orb)}!`);
-        const thrower: Ref = { side: e.target.side === 0 ? 1 : 0, slot: active[e.target.side === 0 ? 1 : 0] };
-        push({ at: t, k: 'orb', phase: 'throw', n: 0 });
-        push({ at: t, k: 'vfx', id: 'orb_throw', from: thrower, to: e.target, ms: ORB_THROW, type: 'Normal' });
-        push({ at: t, k: 'camera', shot: 'throw', ms: ORB_THROW + ORB_SHAKE });
+        // the stage draws the orb from the other side's trainer, and its effects (render "Battle catch")
+        push({ at: t, k: 'orb', phase: 'throw', n: 0, who: e.target, orb: e.orb, ms: ORB_THROW, pullMs: ORB_PULL });
+        push({ at: t, k: 'camera', shot: 'throw', ms: ORB_THROW + ORB_PULL + ORB_SHAKE });
         push({ at: t, k: 'sfx', id: 'orb_throw', at3d: e.target });
         advance(ORB_THROW, 'fixed');
         push({ at: t, k: 'pose', who: e.target, pose: 'exit' });
+        advance(ORB_PULL, 'fixed');
         break;
       }
       case 'catchShake':
         if (shakesSeen > 0) advance(ORB_GAP, 'fixed');
         shakesSeen += 1;
-        push({ at: t, k: 'orb', phase: 'shake', n: e.n });
-        push({ at: t, k: 'vfx', id: 'orb_shake', from: catchTarget, to: catchTarget, ms: ORB_SHAKE, type: 'Normal' });
+        push({ at: t, k: 'orb', phase: 'shake', n: e.n, who: catchTarget, orb: '', ms: ORB_SHAKE, pullMs: 0 });
         push({ at: t, k: 'sfx', id: 'orb_shake', at3d: catchTarget });
         advance(ORB_SHAKE, 'fixed');
         break;
       case 'catchResult':
         advance(ORB_GAP, 'fixed');
-        push({ at: t, k: 'orb', phase: e.caught ? 'catch' : 'break', n: e.shakes });
-        push({ at: t, k: 'vfx', id: e.caught ? 'orb_catch' : 'orb_break', from: e.target, to: e.target, ms: ORB_RESULT, type: 'Normal' });
+        push({ at: t, k: 'orb', phase: e.caught ? 'catch' : 'break', n: e.shakes, who: e.target, orb: '', ms: ORB_RESULT, pullMs: 0 });
         push({ at: t, k: 'sfx', id: e.caught ? 'orb_catch' : 'orb_break', at3d: e.target });
         if (!e.caught) push({ at: t, k: 'pose', who: e.target, pose: 'enter' });
         push({ at: t, k: 'log', text: e.caught ? `Gotcha! ${cap(name(e.target))} was caught!` : 'Oh no! It broke free!', tone: e.caught ? 'good' : 'bad' });

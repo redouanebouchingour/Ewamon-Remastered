@@ -2888,6 +2888,7 @@ class World implements World3D {
       hurt: (ref, s) => r.stage.hurt(ref, s),
       vfx: (id, from, to, ms, type) => r.stage.vfx(id as VfxId, from, to, ms, type as TypeName | undefined),
       prewarm: (ids) => r.stage.prewarm(ids as readonly VfxId[]),
+      catchOrb: (phase, ref, o) => r.stage.catchOrb?.(phase, ref, o),
       syncFrom: (hp) => r.stage.syncFrom(hp),
       setWeather: (k) => r.stage.setWeather(k as WeatherKind),
       cue: (shot, ms) => r.camera.cue(shot, ms),

@@ -43,7 +43,11 @@ export interface TimelineTargets {
   form(who: Ref, form: string): void;
   /** Gigantify (raids): the battler grows giant on the stage, or shrinks back. Optional: recorders skip it. */
   giant?(ref: BattlerRef, on: boolean): void;
-  orb(phase: 'throw' | 'shake' | 'catch' | 'break', n: number): void;
+  /**
+   * The catch: the HUD's pips, and the orb on the stage (`c`: the creature's stage ref, the orb's item id on a throw, the
+   * phase's ms, a throw's pull-in + drop ms). Recorders may ignore `c`.
+   */
+  orb(phase: 'throw' | 'shake' | 'catch' | 'break', n: number, c?: { readonly who: BattlerRef | null; readonly orb: string; readonly ms: number; readonly pullMs: number }): void;
   /**
    * A signature move's cinematic overlay (signatures.ts): 'start' mounts it, 'aim' re-reads the battlers' screen
    * positions as the charge begins, 'clear' drops it (a timeline finished early or stopped). Optional: recorders skip it.
@@ -329,7 +333,7 @@ export class TimelinePlayer {
         t.setWeather(f.kind);
         return;
       case 'orb':
-        t.orb(f.phase, f.n);
+        t.orb(f.phase, f.n, { who: this.refOrNull(f.who), orb: f.orb, ms: f.ms, pullMs: f.pullMs });
         return;
       case 'inputLock':
         t.inputLock(f.locked);

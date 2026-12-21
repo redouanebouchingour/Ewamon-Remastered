@@ -153,6 +153,8 @@ export { FOLLOWER, FollowerPool, combinedWalkers } from './stage/followers.js';
 export type { FollowerOwners } from './stage/followers.js';
 export type { CatchFxKind, FieldFxKind } from './worldfx/index.js';
 export { ORB_RADIUS_M, ORB_SLOTS, ARC_DOTS } from './worldfx/thrownOrb.js';
+export { BATTLE_CATCH, BattleCatch } from './stage/battleCatch.js';
+export type { CatchPhase, CatchSubject } from './stage/battleCatch.js';
 export type { OrbPose } from './worldfx/thrownOrb.js';
 export { CHARACTER_MATERIAL, createCharacterMaterial } from './stage/characterMaterial.js';
 export type { CharacterMaterial, CharacterMaterialUniforms } from './stage/characterMaterial.js';

@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-21 · `20-client.md` §20.4.15, §20.5 the `orb` keyframe and `ORB_PULL` · The catch you see, in battle
+Why: the user asked for Ewa Utopia's catch animation in battle catches too: there the throw was a particle arc and a few star bursts, with no orb and nothing pulled in. The battle stage now plays the same orb (render `ThrownOrbs`) and beats: the arc from the trainer, the flash, the pull-in as light, the drop, a wobble per shake, the star burst or the break-out. The timeline gains a 1 s `ORB_PULL` after the flight; its `orb` frame carries the creature, the orb and the ms; the `orb_*` VFX frames go (the stage draws them at the orb).
+Evidence: render `battle-catch.test.ts` (throw, pull-in, shakes, catch and break-out, poses held, a skipped timeline, a resync and a new battler let go); client `timeline.test.ts` snapshot (+1 000 ms per catch, the orb vfx frames gone); a live harness battle over CDP with a caught aether orb and a spark orb that broke free (screenshots of every beat).
+Affects: `packages/render/src/{stage/battleCatch.ts,stage/battleStage.ts,stage/wiring.ts,contracts.ts,index.ts}`; `packages/client/src/{battle/timeline.ts,battle/TimelinePlayer.ts,battle/BattleController.ts,battle/constants.ts,data/orbColors.ts,scene/throwDirector.ts,scene/World3D.ts,harness/HarnessWorld.ts}`.
+
 ## 2026-12-21 · `00-spine.md` §3.22 the fliers · Hyoryu flies
 Why: the user asked for Hyoryu to be flyable. Fliers were never legendary; content `FLYABLE_LEGENDARIES` now names the exceptions (Hyoryu alone), and validate holds every other flier to the old rule. Hyoryu's rig gets the shared `fly` loop (a serpent: the crystal wings beat, the head and tail follow; no body or legs to pitch or tuck). Hyoryu Majin is a battle form and keeps no `fly` clip.
 Evidence: `node src/rig.mjs hyoryu` (14 clips, `fly` among them); a scrubbed contact sheet of `fly` in the render sandbox (`?demo=rig&species=hyoryu`, front and side); content validate; `pnpm check`.
