@@ -22,12 +22,17 @@ export const RIDEABLE_SPECIES: readonly string[] = Object.freeze([
 
 /**
  * The species a trainer can fly on (their lead, SPEC §3.22 free flight): winged finals (Flying, or a dragon with
- * wings), never legendary, 1.3 m or taller (validate). Every flier can be ridden on the ground too, and its rig has a
- * `fly` clip (its wing beat, tools/creature-models `rigs/lib/fly.mjs`). Pyrothal is a wingless dragon: ridden, not flown.
+ * wings), never legendary (save the `FLYABLE_LEGENDARIES`), 1.3 m or taller (validate). Every flier can be ridden on the
+ * ground too, and its rig has a `fly` clip (its wing beat, tools/creature-models `rigs/lib/fly.mjs`). Pyrothal is a
+ * wingless dragon: ridden, not flown.
  */
 export const FLYABLE_SPECIES: readonly string[] = Object.freeze([
   'rexaloft', 'solpyre', 'blizzraak', 'petraptor', 'hoarfrowl', 'galeforth', 'ravenmourne', 'rivetalon', 'thundrix', 'augurvane',
+  'hyoryu',
 ]);
+
+/** The legendaries a trainer may still fly on (the user's pick, 2026-12-21): Hyoryu, the ice serpent on crystal wings. */
+export const FLYABLE_LEGENDARIES: readonly string[] = Object.freeze(['hyoryu']);
 
 const RIDEABLE = new Set([...RIDEABLE_SPECIES, ...FLYABLE_SPECIES]);
 const FLYABLE = new Set(FLYABLE_SPECIES);

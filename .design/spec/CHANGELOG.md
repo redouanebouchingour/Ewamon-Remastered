@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-21 · `00-spine.md` §3.22 the fliers · Hyoryu flies
+Why: the user asked for Hyoryu to be flyable. Fliers were never legendary; content `FLYABLE_LEGENDARIES` now names the exceptions (Hyoryu alone), and validate holds every other flier to the old rule. Hyoryu's rig gets the shared `fly` loop (a serpent: the crystal wings beat, the head and tail follow; no body or legs to pitch or tuck). Hyoryu Majin is a battle form and keeps no `fly` clip.
+Evidence: `node src/rig.mjs hyoryu` (14 clips, `fly` among them); a scrubbed contact sheet of `fly` in the render sandbox (`?demo=rig&species=hyoryu`, front and side); content validate; `pnpm check`.
+Affects: `packages/content/src/{data/utopiaRide.ts,validate.ts,index.ts}`; `tools/creature-models/rigs/hyoryu.mjs`; `packages/client/public/creature-models/{hyoryu.rig.glb,index.json}`.
+
 ## 2026-12-20 · `00-spine.md` §3.22 the fliers; `20-client.md` §20.4.16 the wing beat · Fliers beat their wings
 Why: the user asked for wing flap animations: a flier in the air played its walk clip. Each winged flier's rig gets a `fly` loop (a hard downstroke, a softer upstroke, the body pitched into the flight, legs tucked, the tail streaming) from one shared helper, and the render's rig player loops it while the ridden lead is in the air. Pyrothal has no wings in its sprite or its model, so it leaves the fliers (still rideable).
 Evidence: `node src/rig.mjs` for the ten fliers (each now lists `fly`); scrubbed contact sheets of the clip in the render sandbox (`?demo=rig`, five phases each); render `creature-rig.test.ts` (the fly loop wins in the air, a rig without one keeps walking); content validate.

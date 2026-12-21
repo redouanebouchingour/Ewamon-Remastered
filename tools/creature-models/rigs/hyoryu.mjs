@@ -5,6 +5,7 @@
 // shares the body and passes its own colours (hyoryu_majin.mjs).
 import { both, merge, osc, rigDef, win } from './lib/anim.mjs';
 import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
+import { withFly } from './lib/fly.mjs';
 import { blobD, capD, chainHit, closest, isAny, subFrame } from './lib/geo.mjs';
 import { serpentClips } from './lib/serpent.mjs';
 
@@ -122,4 +123,6 @@ export function hyoryuRig(col) {
   return rigDef({ joints, assign, extras: face.extras, clips });
 }
 
-export default hyoryuRig(HYORYU);
+// Ewa Utopia's free flight (2026-12-21): the crystal wings beat slow and wide in the air (lib/fly.mjs; a serpent has no
+// body or legs to tuck, so the wings, the head and the tail carry it). Hyoryu Majin is a battle form: it never flies.
+export default withFly(hyoryuRig(HYORYU), { up: 30, down: 26, beats: 2, seconds: 1.8, pitch: 6, tail: tail });

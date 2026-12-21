@@ -249,12 +249,13 @@ fail under machine load and pass alone).
     roamer pulled in, the wobbles and the burst (`orbFlight`, client `throwDirector.ts`, render `worldfx/thrownOrb.ts`,
     rig `setShoulder` / `setWatch`); the thrower gets a caught card. X: the lead dashes at a roamer and one core turn
     resolves both blows (server `leadStrike.ts`), the roamer's hp share on `SpawnState.hp` (never below 1, heals 1/60 a
-    second, carried into a battle or a throw). Free flight: ride one of the 10 `FLYABLE_SPECIES` (V), Space takes off and
+    second, carried into a battle or a throw). Free flight: ride one of the 11 `FLYABLE_SPECIES` (V), Space takes off and
     climbs, Z sinks, Shift boosts; protocol `stepFlight`, server `validateFlight` (caps, 90 m ceiling, 26 m edge band,
     landing near the ground), `PlayerState.flying` / `alt`. Core exports `catchOdds` (the reticle's %), allowed by the
     repairs test next to `CATCH_B`.
   - Fliers loop a `fly` clip in the air (their wing beat, `tools/creature-models/rigs/lib/fly.mjs`, added to each flier's
-    rig with `withFly`). Pyrothal is wingless: rideable, not a flier.
+    rig with `withFly`). Pyrothal is wingless: rideable, not a flier. Hyoryu is the one legendary flier (the user's pick,
+    `FLYABLE_LEGENDARIES`; validate keeps every other flier non-legendary).
   - Not built: other trainers see an updraft flier jump to the landing (no flight on the wire).
   - Live checks: roamers charge often (a Briarbear herd by the gate keeps a trainer busy); `__ewaWorld.walkTo` before
     `debug().zoneLoaded` predicts with no collider and the server kicks the client for movement (wait for the zone after

@@ -1831,9 +1831,9 @@ story gate.
   map (Utopia; every other zone answers true everywhere). There the bicycle keeps its cap only on a message whose segment
   touches a trail (`segmentOnTrail`, every 0.25 m, both ends); off the trails it rolls at the run cap. So the bike is
   for the roads and the ridden Ewamon for the rough ground.
-- **Free flight** <!-- added 2026-12-20: Ewa Utopia, flight -->: content `FLYABLE_SPECIES` (`data/utopiaRide.ts`): ten
+- **Free flight** <!-- added 2026-12-20: Ewa Utopia, flight -->: content `FLYABLE_SPECIES` (`data/utopiaRide.ts`): eleven
   winged finals (rexaloft, solpyre, blizzraak, petraptor, hoarfrowl, galeforth, ravenmourne, rivetalon, thundrix,
-  augurvane; <!-- amended 2026-12-20: pyrothal has no wings, it is ridden only; each flier's rig loops `fly` in the air --> validate: each a Flying or Dragon non-legendary final of 1.3 m or more), all rideable too
+  augurvane, hyoryu; <!-- amended 2026-12-20: pyrothal has no wings, it is ridden only; each flier's rig loops `fly` in the air --> <!-- amended 2026-12-21: hyoryu, the one legendary flier, named in `FLYABLE_LEGENDARIES` --> validate: each a Flying or Dragon final of 1.3 m or more, non-legendary unless named in `FLYABLE_LEGENDARIES`), all rideable too
   (`canRideSpecies`). Ridden in a `wild` zone, outdoors, a flier takes off with the jump key: inputs flagged `fly` carry the
   height `y` (world m) and are checked against the flight caps (`MOVEMENT.flyBoostSpeed` 19 m/s over the ground, the
   faster of `climbRate` 7 and `sinkRate` 9 m/s up or down, both x 1.15), between the ground under them and

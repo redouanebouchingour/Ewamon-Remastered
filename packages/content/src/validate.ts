@@ -50,7 +50,7 @@ import { ZONES } from './data/zones';
 import { ENCOUNTER_BANDS, ENCOUNTER_TABLES } from './data/encounters';
 import { UTOPIA_LANDMARKS, UTOPIA_SLOTS, UTOPIA_STAR_STONES, UTOPIA_TABLE, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_SCULPT } from './data/utopiaSculpt';
-import { FLYABLE_SPECIES, RIDEABLE_SPECIES, onTrail } from './data/utopiaRide';
+import { FLYABLE_LEGENDARIES, FLYABLE_SPECIES, RIDEABLE_SPECIES, onTrail } from './data/utopiaRide';
 import { ALL_RAID_DENS, CAMP_FIND_M, UPDRAFT, UTOPIA_CAMPS, UTOPIA_DENS, UTOPIA_UPDRAFTS, utopiaCampFlag } from './data/utopiaTravel';
 import { regionMapOf } from './regions';
 import { RELICS } from './data/relics';
@@ -301,11 +301,14 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       else if (sp.legendary || sp.evolution !== null || sp.heightM < 1.5) err(`rideable '${id}' is not a non-legendary final of 1.5 m or more`);
     }
     if (new Set(RIDEABLE_SPECIES).size !== RIDEABLE_SPECIES.length) err('rideable: duplicate species');
-    // free flight: every flier a winged (Flying or Dragon) non-legendary final standing 1.3 m or taller
+    // free flight: every flier a winged (Flying or Dragon) final standing 1.3 m or taller, legendary only by name
+    for (const id of FLYABLE_LEGENDARIES) {
+      if (!FLYABLE_SPECIES.includes(id) || speciesById.get(id)?.legendary !== true) err(`flyable legendary '${id}' is not a legendary flier`);
+    }
     for (const id of FLYABLE_SPECIES) {
       const sp = speciesById.get(id);
       if (sp === undefined) err(`flyable '${id}' unknown`);
-      else if (sp.legendary || sp.evolution !== null || sp.heightM < 1.3 || !(sp.types.includes('Flying') || sp.types.includes('Dragon'))) err(`flyable '${id}' is not a winged non-legendary final of 1.3 m or more`);
+      else if ((sp.legendary && !FLYABLE_LEGENDARIES.includes(id)) || sp.evolution !== null || sp.heightM < 1.3 || !(sp.types.includes('Flying') || sp.types.includes('Dragon'))) err(`flyable '${id}' is not a winged non-legendary final of 1.3 m or more`);
     }
     if (new Set(FLYABLE_SPECIES).size !== FLYABLE_SPECIES.length) err('flyable: duplicate species');
     if (!onTrail('ewa_utopia', 0, 300) || onTrail('ewa_utopia', 200, 300)) err('ewa_utopia: the trail map misses the gate road or covers the meadow');

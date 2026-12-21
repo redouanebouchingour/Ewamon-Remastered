@@ -873,4 +873,4 @@ export {
   updraftPose, utopiaCamp, utopiaCampFlag, utopiaUpdraft,
 } from './data/utopiaTravel';
 export type { UtopiaCamp, UtopiaUpdraft } from './data/utopiaTravel';
-export { FLIGHT, FLYABLE_SPECIES, RIDE, RIDEABLE_SPECIES, TRAIL, canFlySpecies, canRideSpecies, hasTrails, onTrail } from './data/utopiaRide';
+export { FLIGHT, FLYABLE_LEGENDARIES, FLYABLE_SPECIES, RIDE, RIDEABLE_SPECIES, TRAIL, canFlySpecies, canRideSpecies, hasTrails, onTrail } from './data/utopiaRide';
