@@ -3396,7 +3396,23 @@ Lanternwood (`fungal`), Prism Canyon (`crystal`) and the Skywell (`cloud`) draw 
   `SpawnViews.setCapture` does in the world; `setPose` is ignored while the catch holds it. A catch leaves it hidden
   (`held`) until `syncFrom`, a new creature at that place, `undress` or `dispose` releases it; a break-out restores it
   (layout, Gigantify rim or type rim, idle pose).
+- `catchOrb('throw', ..., { orb })` takes the content orb id: the orb's own design, its gem colour for the light.
 - The orb's effects are the existing `orb_throw` / `orb_shake` / `orb_catch` / `orb_break` recipes, spawned at the orb
   with zero-height anchors (an anchor of height 0 puts a fractional phase height exactly on its feet).
 - The orb scales with the creature (`BATTLE_CATCH.scale*`: 0.45 + 0.15 per metre of height, 0.55 to 0.9): the overworld
   orb read bigger than a small creature at the battle camera's distance.
+
+## Orb designs (2026-12-21, SPEC §20.4.15 "The orbs' look")
+
+- `worldfx/thrownOrb.ts` replaces the tinted two-shell ball (hemispheres, band, button: it read as a Pokéball) with ten
+  designs after the item icons: a pentagon-cut gem (a dodecahedron turned face-front, pressed to 0.72 deep, flat facets
+  shaded toward the icons' top-left light, opal hue jitter on mythos / aether) in a torus ring with a dark bezel on both
+  faces, plus the orb's trim, all built from three primitives at construction and merged per kind.
+- Two materials for every orb (`ewa:orb-ring`, `ewa:orb-gem` with `flatShading`), colour from the vertex `color`,
+  emissive `color × (ewaGlow + 0.1)` so lava, runes, stars and wisps glow; no instance colour (the arc dots keep theirs).
+  Per kind one instanced ring mesh and one gem mesh (`ORB_SLOTS` each), hidden while unused; `warmupObjects` returns one
+  of each (21 objects with the dots).
+- `pose(p, orb)` takes the content orb id (unknown: spark). `open` no longer hinges a shell: the gem lifts `0.95 U`
+  along the orb's facing and grows 22 %. `ORB_GEM_COLOR` / `orbGemColor` are the gem colours (the client's catch light
+  re-exports them as `ORB_COLOR`).
+- The sandbox's `?demo=orbs&scale=4` shows all ten in two rows (`part3.orbs.open(v)`, `face(yaw)`, `turn(on)`).

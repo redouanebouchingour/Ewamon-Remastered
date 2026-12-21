@@ -55,7 +55,8 @@ export interface CapturePose {
 
 export interface OrbPoser {
   begin(): void;
-  pose(p: { x: number; y: number; z: number; yaw: number; roll: number; spin: number; open: number; scale: number }, color: string): void;
+  /** `orb`: the content orb id (its own design) */
+  pose(p: { x: number; y: number; z: number; yaw: number; roll: number; spin: number; open: number; scale: number }, orb: string): void;
   dot(x: number, y: number, z: number, k: number, color: string): void;
   commit(): void;
 }
@@ -401,7 +402,7 @@ export class ThrowDirector {
       orbAt(m.from, m.yaw, m.pitch, e / 1000, P);
       P.spin = (e / 1000) * 16;
       if (e - s.lastTrail >= 35) { s.lastTrail = e; this.d.fx('trail', P.x, P.y, P.z); }
-      o?.pose(P, s.color);
+      o?.pose(P, s.m.orb);
       return;
     }
     if (fire(B.flash)) {
@@ -419,7 +420,7 @@ export class ThrowDirector {
       P.y = this.d.ground(P.x, P.z) + 0.2 + hop;
       P.spin = u * 18;
       P.scale = u > 0.75 ? 1 - smooth((u - 0.75) / 0.25) : 1;
-      o?.pose(P, s.color);
+      o?.pose(P, s.m.orb);
       return;
     }
     if (m.outcome === 'tooStrong') {
@@ -430,7 +431,7 @@ export class ThrowDirector {
       P.y = m.to.y + Math.sin(u * Math.PI) * 1.2 - u * u * Math.max(0, m.to.y - this.d.ground(P.x, P.z));
       P.spin = -u * 20;
       P.scale = u > 0.7 ? 1 - smooth((u - 0.7) / 0.3) : 1;
-      o?.pose(P, s.color);
+      o?.pose(P, s.m.orb);
       return;
     }
     // struck: the pull-in
@@ -444,7 +445,7 @@ export class ThrowDirector {
       C.x = s.cx + (m.to.x - s.cx) * k; C.z = s.cz + (m.to.z - s.cz) * k; C.y = s.cy + (m.to.y - 0.3 - s.cy) * k;
       C.scale = Math.max(0.02, 1 - k * 0.98); C.glow = Math.min(1, u * 3); C.rim = s.rim; C.shown = u < 0.86;
       if (m.spawnId !== '') this.d.capture(m.spawnId, C);
-      o?.pose(P, s.color);
+      o?.pose(P, s.m.orb);
       return;
     }
     if (m.spawnId !== '' && e < T.shakesEnd + 1) { C.shown = false; C.scale = 0.02; C.glow = 1; this.d.capture(m.spawnId, C); }
@@ -455,7 +456,7 @@ export class ThrowDirector {
       P.x = m.to.x; P.z = m.to.z;
       P.y = u < 0.55 ? top + (g - top) * (u / 0.55) * (u / 0.55) : g + Math.sin(((u - 0.55) / 0.45) * Math.PI) * 0.3;
       if (u >= 0.55 && fire(B.land)) this.d.fx('click', P.x, g, P.z);
-      o?.pose(P, s.color);
+      o?.pose(P, s.m.orb);
       return;
     }
     P.x = m.to.x; P.z = m.to.z; P.y = s.ground + 0.2;
@@ -464,7 +465,7 @@ export class ThrowDirector {
       const u = ((e - T.dropEnd) % CATCH_BEATS.shakeMs) / CATCH_BEATS.shakeMs;
       if (fire(B.shake0 << i)) { this.d.sound('orb_shake'); this.d.fx('click', P.x, P.y, P.z); }
       P.roll = u < 0.6 ? Math.sin((u / 0.6) * Math.PI * 2) * 0.5 * (i % 2 === 0 ? 1 : -1) : 0;
-      o?.pose(P, s.color);
+      o?.pose(P, s.m.orb);
       return;
     }
     const u = (e - T.shakesEnd) / CATCH_BEATS.endMs;
@@ -476,13 +477,13 @@ export class ThrowDirector {
       }
       P.y += u < 0.25 ? Math.sin((u / 0.25) * Math.PI) * 0.35 : 0;
       P.scale = u > 0.7 ? 1 - smooth((u - 0.7) / 0.3) : 1;
-      o?.pose(P, s.color);
+      o?.pose(P, s.m.orb);
       return;
     }
     // broke free: the orb bursts open, the creature pops out big and settles
     if (fire(B.end)) { this.d.fx('burst', P.x, P.y + 0.2, P.z); this.d.sound('orb_break'); }
     P.open = 1; P.scale = 1 - smooth(u / 0.25);
-    if (P.scale > 0.01) o?.pose(P, s.color);
+    if (P.scale > 0.01) o?.pose(P, s.m.orb);
     if (m.spawnId !== '') {
       if (u < 0.5) {
         const k = u / 0.5;

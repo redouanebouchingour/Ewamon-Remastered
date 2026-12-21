@@ -17,12 +17,15 @@
  * baseline), `&side=back`. Controls on `part3.legends`: `frames()` (each card's flipbook page), `facing(side)`,
  * `pose(i, pose, ms)`, `faint(i)`, `inspect(i | null)`, `bindAnim()`, `stats()`. `?demo=battle&mine=&foe=` puts any two
  * species in the arena; `?demo=arena` (same controls, `&terrain=`, `&h=0..3`) fights it in the PvP stadium with no zone (their atlases, flipbooks included, are bound first).
+ * `?demo=orbs` (2026-12-21): the ten thrown orbs (render `ThrownOrbs`, each after its item icon) in a row at the focus,
+ * `&scale=` times their size (default 3), turning slowly. Controls on `part3.orbs`: `open(v)` (the gem lifted 0..1),
+ * `turn(on)`, `face(yaw)`, `roll(rad)`.
  * `?demo=rig&species=flowbot` (2026-10-28): a rigged 3D body big at the focus with a button per clip, and a second one
  * gliding round it (controls on `part3.rig`, see the block).
  */
 import { Group, Vector3 } from 'three/webgpu';
 import { SPECIES } from '@ewa/content';   // sandbox only (vite alias); the render package never imports content
-import { ARENA_BACKDROP, part3Of, rendererInternals, type Terrain, type AnimAtlasSet, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
+import { ARENA_BACKDROP, ORB_KINDS, part3Of, rendererInternals, type Terrain, type AnimAtlasSet, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
 
 interface ManifestMap { readonly url: string; readonly mips: readonly string[] }
 interface ManifestAtlas { readonly id: string; readonly species: readonly string[]; readonly size: 2048; readonly albedo: ManifestMap; readonly normal: ManifestMap; readonly emissive: ManifestMap; readonly normalScale: 0.5 | 1 }
@@ -157,6 +160,35 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     prompt: mode === 'lineup' ? { key: 'E', verb: 'Talk to', target: 'Fenkeeper' } : null,
   });
   p.actors.setEmote('walker1', 1);
+
+  if (mode === 'orbs') {
+    const q = new URLSearchParams(location.search);
+    const scale = Number(q.get('scale') ?? '3');
+    const orbs = p.worldFx.orbs;
+    const st = { open: 0, turn: true, yaw: 0, roll: 0 };
+    walkersOn = false;
+    for (let i = 0; i < walkers.length; i++) p.actors.setHidden(`walker${i}`, true);
+    const pose = { x: 0, y: 0, z: 0, yaw: 0, roll: 0, spin: 0, open: 0, scale };
+    extraTicks.push((dt) => {
+      if (st.turn) st.yaw += dt / 2600;
+      orbs.begin();
+      ORB_KINDS.forEach((k, i) => {
+        pose.x = focus.x + (i % 5 - 2) * 0.66 * scale; pose.z = focus.z + (i < 5 ? -0.3 : 0.3) * scale;
+        pose.y = focus.y + 0.35 * scale + (i < 5 ? 0.66 * scale : 0);
+        pose.yaw = st.yaw; pose.roll = st.roll; pose.open = st.open;
+        orbs.pose(pose, k);
+      });
+      orbs.commit();
+    });
+    out.orbs = {
+      kinds: ORB_KINDS,
+      open: (v: number) => { st.open = v; },
+      turn: (on: boolean) => { st.turn = on; },
+      face: (yaw: number) => { st.turn = false; st.yaw = yaw; },
+      roll: (rad: number) => { st.roll = rad; },
+      counts: () => orbs.counts(),
+    };
+  }
 
   if (mode === 'lineup') {
     const group = new Group();

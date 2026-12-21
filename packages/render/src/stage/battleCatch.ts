@@ -13,7 +13,7 @@ import { Vector3 } from 'three/webgpu';
 import type { Object3D } from 'three/webgpu';
 import type { VfxId } from '../contracts.js';
 import type { CreatureBillboard } from '../sprites/billboard.js';
-import { ORB_RADIUS_M, ThrownOrbs } from '../worldfx/thrownOrb.js';
+import { ORB_RADIUS_M, ThrownOrbs, orbGemColor } from '../worldfx/thrownOrb.js';
 import type { OrbPose } from '../worldfx/thrownOrb.js';
 
 export type CatchPhase = 'throw' | 'shake' | 'catch' | 'break';
@@ -77,7 +77,7 @@ export class BattleCatch {
   private pullMs = 1;
   private shakeN = 0;
   private fired = 0;
-  private color = '#e8443a';
+  private orb = 'spark_orb';
   private readonly rim: [number, number, number] = [1, 0.3, 0.25];
   /** the hand, the strike, the rest on the ring, the creature's feet (arena-root space) */
   private readonly hand = new Vector3();
@@ -104,14 +104,14 @@ export class BattleCatch {
   get currentPhase(): CatchPhase | 'held' | 'idle' { return this.phase; }
 
   /**
-   * The orb leaves the trainer's hand at `handFeet` (world) for `subject`: `flightMs` in the air, then `pullMs` for the
-   * pull-in and the drop. `color` is the orb's shell colour.
+   * The orb `orb` (a content orb id: its own design, its gem's colour for the light) leaves the trainer's hand at
+   * `handFeet` (world) for `subject`: `flightMs` in the air, then `pullMs` for the pull-in and the drop.
    */
-  throwAt(subject: CatchSubject, handFeet: Vector3, color: string, flightMs: number, pullMs: number): void {
+  throwAt(subject: CatchSubject, handFeet: Vector3, orb: string, flightMs: number, pullMs: number): void {
     if (this.subject !== null && this.subject !== subject) this.release();
     this.subject = subject;
-    this.color = color;
-    rgbOf(color, this.rim);
+    this.orb = orb;
+    rgbOf(orbGemColor(orb), this.rim);
     const p = this.d.parent;
     p.updateWorldMatrix(true, false);
     subject.bb.feet(this.feet); p.worldToLocal(this.feet);
@@ -175,7 +175,7 @@ export class BattleCatch {
     this.orbs.begin();
     const shown = this.step(s);
     this.pose.scale *= this.size;
-    if (shown) this.orbs.pose(this.pose, this.color);
+    if (shown) this.orbs.pose(this.pose, this.orb);
     this.orbs.commit();
     this.posed = true;
     if (this.e >= this.ms) this.endPhase(s);

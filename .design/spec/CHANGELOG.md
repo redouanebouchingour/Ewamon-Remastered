@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-21 · `20-client.md` §20.4.15 the orbs' look · Our own orbs, each one its own
+Why: the user found the thrown orb too much like a Pokéball (two hemispheres, a band, a button, one shape tinted per orb) and asked for our own original orbs, all of them unique. Each orb is now its item icon in 3D: a faceted pentagon gem in a thick ring, with its own ring and trim (rivets, a dial, beads, a crescent, lava cracks, pearls and coral, vines, wisps, runes and horns, claws), and the gem lifts out of the ring to pull a creature in.
+Evidence: render `thrown-orbs.test.ts` (ten designs, one pair of meshes each, the gem lifts toward the facing, unknown ids draw as spark), `battle-catch.test.ts` (the tide orb's own mesh); the render sandbox `?demo=orbs` lineup closed, open and side-on; a harness battle with an ember orb over CDP.
+Affects: `packages/render/src/{worldfx/thrownOrb.ts,stage/battleCatch.ts,stage/battleStage.ts,contracts.ts,index.ts}`, `packages/render/sandbox/part3.ts`; `packages/client/src/{scene/throwDirector.ts,data/orbColors.ts,battle/BattleController.ts}`.
+
 ## 2026-12-21 · `20-client.md` §20.4.15, §20.5 the `orb` keyframe and `ORB_PULL` · The catch you see, in battle
 Why: the user asked for Ewa Utopia's catch animation in battle catches too: there the throw was a particle arc and a few star bursts, with no orb and nothing pulled in. The battle stage now plays the same orb (render `ThrownOrbs`) and beats: the arc from the trainer, the flash, the pull-in as light, the drop, a wobble per shake, the star burst or the break-out. The timeline gains a 1 s `ORB_PULL` after the flight; its `orb` frame carries the creature, the orb and the ms; the `orb_*` VFX frames go (the stage draws them at the orb).
 Evidence: render `battle-catch.test.ts` (throw, pull-in, shakes, catch and break-out, poses held, a skipped timeline, a resync and a new battler let go); client `timeline.test.ts` snapshot (+1 000 ms per catch, the orb vfx frames gone); a live harness battle over CDP with a caught aether orb and a spark orb that broke free (screenshots of every beat).

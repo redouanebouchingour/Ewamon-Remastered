@@ -660,11 +660,11 @@ export class Stage implements BattleStage {
   setWeather(w: WeatherKind): void { this.d.weather?.(w); }
 
   /**
-   * The catch (render IMPLEMENTATION-NOTES "Battle catch"): `throw` from the other side's trainer at `target` (`color` the
-   * orb's shell, `ms` the flight, `pullMs` the pull-in and the drop), `shake` the `n`th wobble, then `catch` or `break`,
+   * The catch (render IMPLEMENTATION-NOTES "Battle catch"): `throw` from the other side's trainer at `target` (`orb` the
+   * content orb id, its design; `ms` the flight, `pullMs` the pull-in and the drop), `shake` the `n`th wobble, then `catch` or `break`,
    * each over `ms`. Draws its own VFX (the timeline sends none for the orb).
    */
-  catchOrb(phase: CatchPhase, target: BattlerRef, o: { readonly ms: number; readonly color?: string; readonly pullMs?: number; readonly n?: number }): void {
+  catchOrb(phase: CatchPhase, target: BattlerRef, o: { readonly ms: number; readonly orb?: string; readonly pullMs?: number; readonly n?: number }): void {
     if (this.disposed) return;
     const b = this.battlers.get(refKey(target));
     if (b === undefined) return;
@@ -674,7 +674,7 @@ export class Stage implements BattleStage {
         bb: b.bb,
         size: () => b.base * b.grow,
         restore: () => this.restoreBattler(b),
-      }, _hand, o.color ?? '#e8443a', o.ms, o.pullMs ?? 0);
+      }, _hand, o.orb ?? 'spark_orb', o.ms, o.pullMs ?? 0);
       this.d.rig.setCueTarget('throw', b.bb.feet(_v));
       return;
     }

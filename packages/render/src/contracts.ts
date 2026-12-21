@@ -401,8 +401,8 @@ export interface BattleStage {
   /** `type`: the move's type — the colour of a `style_*` effect (default Normal); a `type_*` effect keeps its own type's colour. */
   vfx(id: VfxId, from: BattlerRef | null, to: BattlerRef | null, ms: number, type?: TypeName): void;
   prewarm(ids: readonly VfxId[]): void;                 // compiles/instantiates the pooled effects (20-client.md preview rule 1)
-  /** The catch on the stage (render IMPLEMENTATION-NOTES "Battle catch"): `throw` (the orb's `color`, `ms` flight, `pullMs` pull-in + drop), `shake` (`n`), then `catch` / `break`, each over `ms`. Absent on fakes. */
-  catchOrb?(phase: 'throw' | 'shake' | 'catch' | 'break', target: BattlerRef, o: { readonly ms: number; readonly color?: string; readonly pullMs?: number; readonly n?: number }): void;
+  /** The catch on the stage (render IMPLEMENTATION-NOTES "Battle catch"): `throw` (the content `orb` id, `ms` flight, `pullMs` pull-in + drop), `shake` (`n`), then `catch` / `break`, each over `ms`. Absent on fakes. */
+  catchOrb?(phase: 'throw' | 'shake' | 'catch' | 'break', target: BattlerRef, o: { readonly ms: number; readonly orb?: string; readonly pullMs?: number; readonly n?: number }): void;
   syncFrom(hp: readonly { readonly ref: BattlerRef; readonly hpFrac: number }[]): void;   // after battleResync: poses reset, no animation
   setTypeColors(table: Readonly<Record<TypeName, string>>): void;   // colourblind palettes (20-client.md §20.8.3)
   inspect(d: SpriteDescriptor | null): void;            // 4 m close-up pose for the party/dex inspector; null exits

@@ -5495,9 +5495,18 @@ the client walks the shared arc (protocol `orbHit`) over the roamers it draws: d
 chance's colour), a ring under the roamer it meets, and the reticle (`AimReticle`): sprite, name, level, hp, the chance
 this orb holds it (core `catchOdds` with the awareness bonus) in white, amber or gold (red when too strong), what it
 knows ("From behind x2.5"), the orb, its count and the keys. `orbFlight` (anyone's) plays the catch on everyone's screen
-(`ThrowDirector`): the orb (render `ThrownOrbs`, its shell in the orb's colour) flies the arc with a trail; struck, a
-flash, the roamer glows in the orb's colour, shrinks and is pulled in; the orb drops and bounces, wobbles once a shake
-(a click, sparks), then a star burst or bursts open and the roamer pops out. A miss bounces, rolls and fizzles; a bounce
+(`ThrowDirector`): the orb (render `ThrownOrbs`, that orb's own design) flies the arc with a trail; struck, a
+flash, its gem lifts out of the ring, the roamer glows in the gem's colour, shrinks and is pulled in; the orb drops and
+bounces, wobbles once a shake (a click, sparks), then a star burst or bursts open and the roamer pops out.
+
+**The orbs' look** <!-- added 2026-12-21: our own orbs -->. Each orb is its item icon (`client/public/items/orbs`) in
+3D, never a two-halved ball with a band and a button: a faceted pentagon gem set in a thick ring, the ring and its trim
+the orb's own. Spark: copper, a waist seam, rivets. Crest: silver, a dial of ticks. Prism: gold, a beaded inner rim, a
+glint. Dusk: midnight blue, a crescent on top, stars. Ember: basalt, glowing lava cracks, flames on top. Tide:
+sea-glass, pearls, pink coral. Verdant: mossy bark, vine wraps, a two-leaf sprout. Phantom: pewter, pale wisps. Mythos:
+old gold, glowing runes, two horns. Aether: a pearly ring shifting through pastel hues, four claws holding an opal gem.
+The gem lifts out of the ring toward the creature to pull it in (Ewa Utopia and battle alike); the light it turns to
+is the gem's colour (render `ORB_GEM_COLOR`). A miss bounces, rolls and fizzles; a bounce
 off a too-strong roamer flies back. The thrower's camera stays over the shoulder through the flight and the pull-in,
 then leans in on the orb (render `setWatch`) until the end or until they move; a catch shows the card (`CatchCard`:
 sprite, name, level, shiny / alpha, party or box, new in the Dex). The lead strike (X; at the aimed roamer while
@@ -5506,9 +5515,9 @@ aiming, else the nearest ahead within 12 m): `leadStrike` (anyone's) makes the l
 (`StrikePops`), then the roamer's lunge and its answer on the lead.
 
 **The same catch in battle** <!-- added 2026-12-21: the battle catch you see -->. A battle's `catchThrow` /
-`catchShake` / `catchResult` play the same orb on the arena (render `Stage.catchOrb`, `stage/battleCatch.ts`): the orb in
-its colour flies an arc from the thrower's trainer spot (`ORB_THROW`), strikes in front of the creature (a white flash),
-opens and pulls it in as light in the orb's colour, drops to the ring and bounces (`ORB_PULL`); each `catchShake` wobbles
+`catchShake` / `catchResult` play the same orb on the arena (render `Stage.catchOrb`, `stage/battleCatch.ts`): the orb
+thrown (its own design) flies an arc from the thrower's trainer spot (`ORB_THROW`), strikes in front of the creature (a white flash),
+lifts its gem and pulls the creature in as light in the gem's colour, drops to the ring and bounces (`ORB_PULL`); each `catchShake` wobbles
 it; a catch is the star burst and ring, the orb hops and fades and the creature stays inside; a break-out bursts the
 orb and the creature pops out big and settles on its spot. The orb's size follows the creature (0.55 to 0.9 of the
 overworld orb). The timeline's `orb` frame carries the creature, the orb and the phase's ms; the stage draws the orb's

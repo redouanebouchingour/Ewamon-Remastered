@@ -55,9 +55,10 @@ async function makeStage() {
 const FOE = { side: 1 as const, slot: 0 };
 const OWN = { side: 0 as const, slot: 0 };
 const run = (stage: Stage, ms: number, step = 16): void => { for (let t = 0; t < ms; t += step) stage.update(step, step); };
+/** orbs drawn on the arena: every kind's ring mesh's count */
 const orbCount = (scene: Scene): number => {
   let n = 0;
-  scene.traverse((o) => { if (o.parent?.name === 'ewa:battle-catch-orbs' && (o as InstancedMesh).isInstancedMesh === true && n === 0) n = (o as InstancedMesh).count; });
+  scene.traverse((o) => { if (o.parent?.name === 'ewa:battle-catch-orbs' && o.name.startsWith('ewa:orb:') && (o as InstancedMesh).isInstancedMesh === true) n += (o as InstancedMesh).count; });
   return n;
 };
 const feetOf = (stage: Stage): Vector3 => stage.battler(FOE)!.feet(new Vector3());
@@ -68,10 +69,11 @@ describe('battle catch', () => {
     const bb = stage.battler(FOE)!;
     const home = feetOf(stage);
     expect(orbCount(scene)).toBe(0);
-    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, color: '#2f86d8' });
+    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, orb: 'tide_orb' });
     run(stage, 300);
-    // in the air: one orb, the creature still where it stood
+    // in the air: one orb, the tide orb's own design, the creature still where it stood
     expect(orbCount(scene)).toBe(1);
+    expect(stage.catcher.orbs.counts()).toEqual({ tide_orb: 1 });
     expect(bb.object.visible).toBe(true);
     expect(feetOf(stage).distanceTo(home)).toBeLessThan(1e-6);
     // poses wait while the orb holds it
@@ -102,7 +104,7 @@ describe('battle catch', () => {
     const { scene, stage } = await makeStage();
     const bb = stage.battler(FOE)!;
     const home = feetOf(stage);
-    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, color: '#e8443a' });
+    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, orb: 'spark_orb' });
     run(stage, 1700);
     stage.catchOrb('break', FOE, { ms: 900 });
     run(stage, 200);
@@ -120,13 +122,13 @@ describe('battle catch', () => {
   it('every phase at once (a skipped timeline) still ends right; a new battler lets go', async () => {
     const { scene, stage } = await makeStage();
     const bb = stage.battler(FOE)!;
-    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, color: '#4fae52' });
+    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, orb: 'verdant_orb' });
     stage.catchOrb('shake', FOE, { ms: 700, n: 1 });
     stage.catchOrb('break', FOE, { ms: 900 });
     run(stage, 1000);
     expect(bb.object.visible).toBe(true);
     expect(orbCount(scene)).toBe(0);
-    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, color: '#4fae52' });
+    stage.catchOrb('throw', FOE, { ms: 600, pullMs: 1000, orb: 'verdant_orb' });
     run(stage, 1400);
     expect(bb.object.visible).toBe(false);
     stage.setBattler(FOE, desc('another'));

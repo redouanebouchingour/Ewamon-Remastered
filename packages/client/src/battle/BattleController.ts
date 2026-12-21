@@ -54,7 +54,6 @@ import { toast } from '../state/notifications';
 import { BattleHud, STAGE_REFS, STAGE_REFS_DOUBLES } from './BattleHud';
 import type { BattleHudModel } from './BattleHud';
 import { LOG_DWELL_MIN } from './constants';
-import { orbColor } from '../data/orbColors';
 import { actionErrorLabel } from './labels';
 import { foeIdentity, foeOfState } from './foe';
 import { encounterFxOf } from './encounter';
@@ -106,10 +105,10 @@ export interface BattleView {
   vfx(id: string, from: StageRef | null, to: StageRef | null, ms: number, type?: string): void;
   prewarm(ids: readonly string[]): void;
   /**
-   * The catch on the stage (render `catchOrb`, "Battle catch"): the orb thrown at `ref` in `color`, its wobbles, the
+   * The catch on the stage (render `catchOrb`, "Battle catch"): the orb `orb` (its own design) thrown at `ref`, its wobbles, the
    * burst or the break-out. Optional: recorders skip it.
    */
-  catchOrb?(phase: 'throw' | 'shake' | 'catch' | 'break', ref: StageRef, o: { readonly ms: number; readonly color?: string; readonly pullMs?: number; readonly n?: number }): void;
+  catchOrb?(phase: 'throw' | 'shake' | 'catch' | 'break', ref: StageRef, o: { readonly ms: number; readonly orb?: string; readonly pullMs?: number; readonly n?: number }): void;
   syncFrom(hp: readonly { readonly ref: StageRef; readonly hpFrac: number }[]): void;
   setWeather(kind: string): void;
   cue(shot: Cue, ms: number): void;
@@ -718,7 +717,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     orb: (phase, n, c) => {
       hud.setShakes(phase === 'throw' ? 0 : n);
       if (c === undefined || c.who === null) return;
-      view?.catchOrb?.(phase, c.who, phase === 'throw' ? { ms: c.ms, pullMs: c.pullMs, color: orbColor(c.orb) } : { ms: c.ms, n });
+      view?.catchOrb?.(phase, c.who, phase === 'throw' ? { ms: c.ms, pullMs: c.pullMs, orb: c.orb } : { ms: c.ms, n });
     },
     giant: (ref, on) => view?.setGiant?.(ref, on),
     form: (who, form) => {
