@@ -1,17 +1,23 @@
 /**
- * Phase C3 `/play/map` — the world map. Every zone sits at its content map cell (a BFS over the 4-neighbour links,
- * `zoneMapPositions`), links are drawn between neighbours, badge gates show earned / locked, zones the player has been
- * to (server `visited:<zone>` flags) are lit, the current zone is marked, and visited towns carry a Travel button that
- * sends `fastTravel { zoneId }` — the server answers with the usual `handover` (or a refusal toast). The board scrolls
- * sideways; it opens centred on the current zone.
+ * `/play/map` (key M): the region map. The region is painted once as pixel art (`data/regionMap.ts`: land, sea,
+ * biomes, mountains, forests, the river and the roads) and scaled up crisp; every zone sits on it as a marker at its
+ * hand-placed spot, towns and landmarks carry their names, and a cursor picks one place at a time. The card beside
+ * the map tells that place's story: what it is, whether you have been there, its services, its badge gate, this
+ * season's shadow and roamer, and, for visited towns and found Ewa Utopia camps, a Travel button that sends
+ * `fastTravel` (the server answers with the usual `handover`, or a refusal toast).
+ *
+ * "Visited" is read only from the server's `visited:<zone>` flags plus the zone the session stands in. The arrow keys
+ * move the cursor along the road that leaves that way, or else to the nearest place in that direction.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { SHADOW_MAX } from '@ewa/content';
-import type { UtopiaCamp, ZoneId } from '@ewa/content';
+import { SHADOW_MAX, allZones } from '@ewa/content';
+import type { Biome, LinkDir, UtopiaCamp, ZoneId } from '@ewa/content';
 import type { BadgeId } from '@ewa/protocol';
 import { BADGE_GLYPH } from '../data/badgeIcon';
-import { KIND_LABEL, MAP_LINKS, MAP_NODES, MAP_SIZE, badgeName, badgeShortName, campsFound, canTravelTo, visitedSet } from '../data/worldMap';
+import { CAMP_SPOTS, REGION_H, REGION_SPOTS, REGION_W, paintRegion } from '../data/regionMap';
+import { KIND_LABEL, MAP_LINKS, MAP_NODES, badgeName, badgeShortName, campsFound, canTravelTo, visitedSet } from '../data/worldMap';
 import type { MapNode } from '../data/worldMap';
 import { apiFetch } from '../net/api';
 import { speciesName } from '../data/content';
@@ -27,7 +33,6 @@ import { cx } from '../ui/cx';
 import { useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
 import { EmptyState } from '../ui/EmptyState';
-import l from './layout.module.css';
 import s from './MapScreen.module.css';
 import { useClosePanel } from './shared';
 
@@ -35,6 +40,27 @@ const NO_FLAGS: readonly string[] = [];
 const NO_BADGES: readonly BadgeId[] = [];
 
 const byId = new Map(MAP_NODES.map((n) => [n.id, n]));
+const BIOME: ReadonlyMap<ZoneId, Biome> = new Map(allZones().map((z) => [z.id, z.biome]));
+
+/** One line of what the land is like, by biome (the wild area has its own). */
+const BIOME_BLURB: Readonly<Record<Biome, string>> = {
+  grove: 'Mossy woods and slow green water.',
+  cinder: 'Ash fields under a smoking cone.',
+  salt: 'Salt flats and a working harbour.',
+  storm: 'Slate cliffs where the weather breaks first.',
+  marrow: 'Quarried badlands, dug deep for ore and bone.',
+  vesper: 'Dusk woods that never quite reach morning.',
+  forge: 'Iron country of walls and furnaces.',
+  sky: 'Thin air and snow on the high peaks.',
+  capital: 'Gold fields round the Sun-City.',
+  shrine: 'Old stone and older vows.',
+  rift: 'A wound in the ground, and something below it.',
+};
+const WILD_BLURB = 'Open wild country: snowfields, ash, a mesa and a lake, with camps and dens to find.';
+
+function blurb(n: MapNode): string {
+  return n.kind === 'wild' ? WILD_BLURB : BIOME_BLURB[BIOME.get(n.id) ?? 'grove'];
+}
 
 function services(n: MapNode): string {
   const out: string[] = [];
@@ -44,110 +70,68 @@ function services(n: MapNode): string {
   return out.join(' · ');
 }
 
-function ZoneNode({
-  n,
-  visited,
-  current,
-  earned,
-  canTravel,
-  onTravel,
-  shadow,
-  roamer,
-  camps,
-  canTravelCamp,
-  onTravelCamp,
-}: {
-  readonly n: MapNode;
-  readonly visited: boolean;
-  readonly current: boolean;
-  readonly earned: readonly BadgeId[];
-  readonly canTravel: boolean;
-  readonly onTravel: (id: ZoneId) => void;
-  /** honor shapes the world: the zone's shadow level this season (0 = clear) */
-  readonly shadow: number;
-  /** one roaming legendary per season: the roamer's name while it is on this route (null elsewhere) */
-  readonly roamer: string | null;
-  /** Ewa Utopia: the camps of this wild zone the trainer has found (fast-travel stops; empty elsewhere) */
-  readonly camps: readonly UtopiaCamp[];
-  readonly canTravelCamp: boolean;
-  readonly onTravelCamp: (id: ZoneId, camp: string) => void;
-}) {
-  const ref = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    // open centred on where you stand (jsdom has no scrollIntoView)
-    if (current) ref.current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [current]);
-  const gateOpen = n.gate === null || earned.includes(n.gate as BadgeId);
-  const state = current ? 'you are here' : visited ? 'visited' : 'unexplored';
-  return (
-    <li
-      ref={ref}
-      className={s.cell}
-      style={cssVars({ '--col': n.col + 1, '--row': n.row + 1 })}
-      aria-label={`${n.name}, ${KIND_LABEL[n.kind].toLowerCase()}, ${state}`}
-      data-zone={n.id}
-    >
-      <div className={cx(s.node, s[n.kind], visited && s.visited, current && s.current)}>
-        <div className={s.nodeHead}>
-          <span className={s.kindMark} aria-hidden />
-          <span className={s.name}>{n.name}</span>
-        </div>
-        <span className={l.caption}>{visited ? KIND_LABEL[n.kind] : `${KIND_LABEL[n.kind]} · unexplored`}</span>
-        {n.kind === 'town' && visited && services(n) !== '' && <span className={s.services}>{services(n)}</span>}
-        {n.gate !== null && (
-          <span className={cx(s.gate, gateOpen && s.gateOpen)} title={gateOpen ? `Gate: ${badgeName(n.gate)} (earned)` : `Needs the ${badgeName(n.gate)}`}>
-            <span aria-hidden>{BADGE_GLYPH[n.gate as BadgeId] ?? '•'}</span>
-            {gateOpen ? (
-              badgeShortName(n.gate)
-            ) : (
-              <>
-                <Icon name="lock" size="sm" /> {badgeShortName(n.gate)}
-              </>
-            )}
-          </span>
-        )}
-        {shadow > 0 && (
-          <span className={s.shadow} title={shadowTitle(shadow)}>
-            {shadow >= SHADOW_MAX ? 'Hollowed' : `Shadow ${shadow}`}
-          </span>
-        )}
-        {roamer !== null && (
-          <span className={s.roamer} title={`${roamer} roams here until it moves on. The first trainer to catch it this season is remembered.`}>
-            {roamer} seen here
-          </span>
-        )}
-        {camps.length > 0 && (
-          <ul className={s.camps} aria-label={`${n.name} camps`}>
-            {camps.map((c) => (
-              <li key={c.id} className={s.camp}>
-                <span>{c.name}</span>
-                {canTravelCamp && (
-                  <Button size="sm" variant="secondary" onClick={() => onTravelCamp(n.id, c.id)} ariaLabel={`Travel to ${c.name}`}>
-                    Travel
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className={s.nodeFoot}>
-          {current && <Pill tone="accent">You are here</Pill>}
-          {canTravel && (
-            <Button size="sm" variant="primary" onClick={() => onTravel(n.id)} ariaLabel={`Travel to ${n.name}`}>
-              Travel
-            </Button>
-          )}
-        </div>
-      </div>
-    </li>
-  );
-}
-
 /** What the shadow tag says on hover. */
 export function shadowTitle(level: number): string {
   return level >= SHADOW_MAX
     ? 'Hollowed: the cruellest fights of the season were fought here. Catch, spare and win fair to bring the light back.'
     : `A shadow (level ${level} of ${SHADOW_MAX}): too many fights here were won the cruel way. Catches and fair wins lift it.`;
+}
+
+function shadowText(level: number): string {
+  return level >= SHADOW_MAX ? 'Hollowed' : `Shadow ${level}`;
+}
+
+const LINKS: ReadonlyMap<ZoneId, Readonly<Partial<Record<LinkDir, ZoneId>>>> = new Map(allZones().map((z) => [z.id, z.links]));
+const ARROW_DIR = { ArrowUp: 'n', ArrowDown: 's', ArrowLeft: 'w', ArrowRight: 'e' } as const;
+
+const pct = (v: number, of: number): string => `${((v / of) * 100).toFixed(3)}%`;
+
+/** The place the cursor moves to from `from` for an arrow key: the nearest one that way, straight lines first. */
+export function nextPlace(from: ZoneId, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): ZoneId | null {
+  // a road that leaves that way wins: up from Deepcut is the wild area, not the town next door
+  const road = LINKS.get(from)?.[ARROW_DIR[key]];
+  if (road !== undefined) return road;
+  const a = REGION_SPOTS[from];
+  const [ux, uy] = key === 'ArrowUp' ? [0, -1] : key === 'ArrowDown' ? [0, 1] : key === 'ArrowLeft' ? [-1, 0] : [1, 0];
+  let best: ZoneId | null = null;
+  let bestScore = Infinity;
+  for (const n of MAP_NODES) {
+    if (n.id === from) continue;
+    const b = REGION_SPOTS[n.id];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const along = dx * ux + dy * uy;
+    if (along <= 0) continue;
+    const across = Math.abs(dx * uy - dy * ux);
+    if (across > along * 2) continue;
+    const score = along + across * 2;
+    if (score < bestScore) {
+      bestScore = score;
+      best = n.id;
+    }
+  }
+  return best;
+}
+
+/** The painted region, drawn once into a canvas the size of the art (CSS scales it up, nearest-neighbour). */
+function RegionCanvas() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (canvas === null || typeof canvas.getContext !== 'function') return;
+    let ctx: CanvasRenderingContext2D | null = null;
+    try {
+      ctx = canvas.getContext('2d');
+    } catch (_e) {
+      return; // jsdom: no 2D context
+    }
+    if (ctx === null) return;
+    const art = paintRegion();
+    const img = ctx.createImageData(art.width, art.height);
+    img.data.set(art.data);
+    ctx.putImageData(img, 0, 0);
+  }, []);
+  return <canvas ref={ref} className={s.canvas} width={REGION_W} height={REGION_H} aria-hidden />;
 }
 
 export function MapScreen() {
@@ -189,6 +173,19 @@ function WorldMap({ close }: { readonly close: () => void }) {
     return () => ctl.abort();
   }, []);
 
+  const [selected, setSelected] = useState<ZoneId>(current ?? MAP_NODES[0]!.id);
+  const buttons = useRef(new Map<ZoneId, HTMLButtonElement>());
+  const select = (id: ZoneId, focus: boolean): void => {
+    setSelected(id);
+    if (focus) buttons.current.get(id)?.focus();
+  };
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>, id: ZoneId): void => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const to = nextPlace(id, e.key);
+    if (to !== null) select(to, true);
+  };
+
   const travel = (zoneId: ZoneId): void => {
     getWorldSession().send('fastTravel', { zoneId });
     void navigate('/play'); // watch the crossing; a refusal arrives as a toast
@@ -198,66 +195,230 @@ function WorldMap({ close }: { readonly close: () => void }) {
     void navigate('/play');
   };
 
+  const camps = useMemo(() => campsFound(byId.get('ewa_utopia')!, flags), [flags]);
+  const node = byId.get(selected)!;
+
   return (
     <Panel title="World map" eyebrow={`${visited.size} of ${MAP_NODES.length} explored`} onClose={close} bodyClassName={s.body}>
-      <div className={s.legend} aria-hidden>
-        <span className={s.legendItem}>
-          <span className={cx(s.swatch, s.swatchTown)} /> Town
-        </span>
-        <span className={s.legendItem}>
-          <span className={cx(s.swatch, s.swatchRoute)} /> Route
-        </span>
-        <span className={s.legendItem}>
-          <span className={cx(s.swatch, s.swatchStory)} /> Landmark
-        </span>
-        <span className={s.legendItem}>
-          <span className={cx(s.swatch, s.swatchCurrent)} /> You are here
-        </span>
-        <span className={s.legendItem}>
-          <span className={cx(s.swatch, s.swatchShadow)} /> Shadow: cruel fights darken a zone
-        </span>
-        <span className={s.legendHint}>Fast travel is free between towns you have visited and the Ewa Utopia camps you have found.</span>
-      </div>
-      <div className={s.scroller} tabIndex={0} aria-label="World map, scrolls sideways">
-        <div className={s.board} style={cssVars({ '--cols': MAP_SIZE.cols, '--rows': MAP_SIZE.rows })}>
-          <svg className={s.links} viewBox={`0 0 ${MAP_SIZE.cols} ${MAP_SIZE.rows}`} preserveAspectRatio="none" aria-hidden>
-            {MAP_LINKS.map((k) => {
-              const a = byId.get(k.from)!;
-              const b = byId.get(k.to)!;
-              const known = visited.has(a.id) || visited.has(b.id);
-              return (
-                <line
-                  key={`${k.from}-${k.to}`}
-                  className={cx(s.link, known && s.linkKnown)}
-                  x1={a.col + 0.5}
-                  y1={a.row + 0.5}
-                  x2={b.col + 0.5}
-                  y2={b.row + 0.5}
-                  vectorEffect="non-scaling-stroke"
-                />
-              );
+      <div className={s.layout}>
+        <div className={s.mapCol}>
+          <div className={s.frame}>
+            <RegionCanvas />
+            <span className={s.compass} aria-hidden>
+              <span className={s.compassNeedle} />N
+            </span>
+            {camps.map((c) => {
+              const p = CAMP_SPOTS.get(c.id)!;
+              return <span key={c.id} className={s.camp} style={cssVars({ '--x': pct(p.x, REGION_W), '--y': pct(p.y, REGION_H) })} title={c.name} aria-hidden />;
             })}
-          </svg>
-          <ol className={s.nodes} aria-label="Zones">
-            {MAP_NODES.map((n) => (
-              <ZoneNode
-                key={n.id}
-                n={n}
-                visited={visited.has(n.id)}
-                current={n.id === current}
-                earned={earned}
-                canTravel={!inBattle && canTravelTo(n, visited, current)}
-                onTravel={travel}
-                shadow={shadows.get(n.id) ?? 0}
-                roamer={roamer !== null && roamer.zoneId === n.id ? roamer.name : null}
-                camps={visited.has(n.id) ? campsFound(n, flags) : []}
-                canTravelCamp={!inBattle}
-                onTravelCamp={travelCamp}
-              />
-            ))}
-          </ol>
+            <ol className={s.markers} aria-label="Zones">
+              {MAP_NODES.map((n) => {
+                const spot = REGION_SPOTS[n.id];
+                const isVisited = visited.has(n.id);
+                const isCurrent = n.id === current;
+                const shadow = shadows.get(n.id) ?? 0;
+                const roams = roamer !== null && roamer.zoneId === n.id ? roamer.name : null;
+                const state = isCurrent ? 'you are here' : isVisited ? 'visited' : 'unexplored';
+                return (
+                  <li
+                    key={n.id}
+                    className={cx(s.place, s[n.kind], isVisited && s.visited, isCurrent && s.current, n.id === selected && s.selected, shadow > 0 && s.shadowed)}
+                    style={cssVars({ '--x': pct(spot.x, REGION_W), '--y': pct(spot.y, REGION_H) })}
+                    aria-label={`${n.name}, ${KIND_LABEL[n.kind].toLowerCase()}, ${state}`}
+                    data-zone={n.id}
+                  >
+                    <button
+                      ref={(el) => {
+                        if (el === null) buttons.current.delete(n.id);
+                        else buttons.current.set(n.id, el);
+                      }}
+                      type="button"
+                      className={s.marker}
+                      tabIndex={n.id === selected ? 0 : -1}
+                      aria-pressed={n.id === selected}
+                      onClick={() => select(n.id, false)}
+                      onKeyDown={(e) => onKey(e, n.id)}
+                    >
+                      <span className="visually-hidden">{n.name}</span>
+                    </button>
+                    <span className={cx(s.label, s[`label_${spot.label}`])} aria-hidden>
+                      {n.name}
+                    </span>
+                    {n.id === selected && <span className={s.cursor} aria-hidden />}
+                    {roams !== null && (
+                      <span className={s.roamerMark} title={`${roams} roams here`}>
+                        <span aria-hidden>!</span>
+                        <span className="visually-hidden">{roams} seen here</span>
+                      </span>
+                    )}
+                    {shadow > 0 && <span className="visually-hidden">{shadowText(shadow)}</span>}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+          <div className={s.legend} aria-hidden>
+            <span className={s.legendItem}>
+              <span className={cx(s.swatch, s.swatchTown)} /> Town
+            </span>
+            <span className={s.legendItem}>
+              <span className={cx(s.swatch, s.swatchRoute)} /> Route
+            </span>
+            <span className={s.legendItem}>
+              <span className={cx(s.swatch, s.swatchStory)} /> Landmark
+            </span>
+            <span className={s.legendItem}>
+              <span className={cx(s.swatch, s.swatchWild)} /> Wild area
+            </span>
+            <span className={s.legendItem}>
+              <span className={cx(s.swatch, s.swatchCurrent)} /> You are here
+            </span>
+            <span className={s.legendItem}>
+              <span className={cx(s.swatch, s.swatchShadow)} /> Shadow
+            </span>
+            <span className={s.legendHint}>Arrow keys move the cursor</span>
+          </div>
         </div>
+        <PlaceCard
+          n={node}
+          visited={visited.has(node.id)}
+          current={node.id === current}
+          earned={earned}
+          shadow={shadows.get(node.id) ?? 0}
+          roamer={roamer !== null && roamer.zoneId === node.id ? roamer.name : null}
+          camps={visited.has(node.id) ? campsFound(node, flags) : []}
+          canTravel={!inBattle && canTravelTo(node, visited, current)}
+          canTravelCamp={!inBattle}
+          onTravel={travel}
+          onTravelCamp={travelCamp}
+          onPick={(id) => select(id, true)}
+        />
       </div>
     </Panel>
   );
+}
+
+function PlaceCard({
+  n,
+  visited,
+  current,
+  earned,
+  shadow,
+  roamer,
+  camps,
+  canTravel,
+  canTravelCamp,
+  onTravel,
+  onTravelCamp,
+  onPick,
+}: {
+  readonly n: MapNode;
+  readonly visited: boolean;
+  readonly current: boolean;
+  readonly earned: readonly BadgeId[];
+  /** honor shapes the world: the zone's shadow level this season (0 = clear) */
+  readonly shadow: number;
+  /** one roaming legendary per season: the roamer's name while it is on this route (null elsewhere) */
+  readonly roamer: string | null;
+  /** Ewa Utopia: the camps of this wild zone the trainer has found (fast-travel stops; empty elsewhere) */
+  readonly camps: readonly UtopiaCamp[];
+  readonly canTravel: boolean;
+  readonly canTravelCamp: boolean;
+  readonly onTravel: (id: ZoneId) => void;
+  readonly onTravelCamp: (id: ZoneId, camp: string) => void;
+  readonly onPick: (id: ZoneId) => void;
+}) {
+  const gateOpen = n.gate === null || earned.includes(n.gate as BadgeId);
+  const roads = MAP_LINKS.flatMap((k) => (k.from === n.id ? [k.to] : k.to === n.id ? [k.from] : []));
+  const svc = services(n);
+  return (
+    <aside className={s.card} aria-label="Selected place">
+      <div className={s.cardHead}>
+        <span className={cx(s.cardKind, s[`kind_${n.kind}`])}>{KIND_LABEL[n.kind]}</span>
+        {current ? <Pill tone="accent">You are here</Pill> : <span className={s.cardState}>{visited ? 'Visited' : 'Unexplored'}</span>}
+      </div>
+      <h3 className={s.cardName}>{n.name}</h3>
+      <p className={s.cardBlurb}>{blurb(n)}</p>
+
+      <dl className={s.facts}>
+        {n.kind === 'town' && (
+          <div className={s.fact}>
+            <dt>Services</dt>
+            <dd>{visited ? (svc === '' ? 'None' : svc) : 'Visit to find out'}</dd>
+          </div>
+        )}
+        {n.gate !== null && (
+          <div className={s.fact}>
+            <dt>Gate</dt>
+            <dd>
+              <span className={cx(s.gate, gateOpen && s.gateOpen)} title={gateOpen ? `Gate: ${badgeName(n.gate)} (earned)` : `Needs the ${badgeName(n.gate)}`}>
+                <span aria-hidden>{BADGE_GLYPH[n.gate as BadgeId] ?? '•'}</span>
+                {!gateOpen && <Icon name="lock" size="sm" />}
+                {badgeShortName(n.gate)}
+              </span>
+            </dd>
+          </div>
+        )}
+        {roads.length > 0 && (
+          <div className={s.fact}>
+            <dt>Roads to</dt>
+            <dd className={s.roads}>
+              {roads.map((id) => (
+                <button key={id} type="button" className={s.road} onClick={() => onPick(id)}>
+                  {byId.get(id)!.name}
+                </button>
+              ))}
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {(shadow > 0 || roamer !== null) && (
+        <div className={s.tags}>
+          {shadow > 0 && (
+            <span className={s.shadow} title={shadowTitle(shadow)}>
+              {shadowText(shadow)}
+            </span>
+          )}
+          {roamer !== null && (
+            <span className={s.roamer} title={`${roamer} roams here until it moves on. The first trainer to catch it this season is remembered.`}>
+              {roamer} seen here
+            </span>
+          )}
+        </div>
+      )}
+
+      {camps.length > 0 && (
+        <ul className={s.camps} aria-label={`${n.name} camps`}>
+          {camps.map((c) => (
+            <li key={c.id} className={s.campRow}>
+              <span>{c.name}</span>
+              {canTravelCamp && (
+                <Button size="sm" variant="secondary" onClick={() => onTravelCamp(n.id, c.id)} ariaLabel={`Travel to ${c.name}`}>
+                  Travel
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className={s.cardFoot}>
+        {canTravel ? (
+          <Button variant="primary" onClick={() => onTravel(n.id)} ariaLabel={`Travel to ${n.name}`}>
+            Travel
+          </Button>
+        ) : (
+          <span className={s.footHint}>{travelHint(n, visited, current)}</span>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+function travelHint(n: MapNode, visited: boolean, current: boolean): string {
+  if (current) return 'You are standing here.';
+  if (n.kind === 'wild') return visited ? 'Fast travel to the camps you have found.' : 'Find its camps to travel back to them.';
+  if (n.kind !== 'town') return 'Fast travel stops at towns only.';
+  return visited ? 'No fast travel from here right now.' : 'Visit this town once to travel back to it.';
 }

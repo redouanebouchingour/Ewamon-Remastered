@@ -13,6 +13,8 @@ import { ZONES, interiorWarps, interiorsFor, utopiaCampFlag, visitedFlag } from 
 import { routes } from '../src/app/router';
 import { NAV } from '../src/app/TopBar';
 import { MAP_LINKS, MAP_NODES, campsFound, canTravelTo, visitedSet } from '../src/data/worldMap';
+import { REGION_H, REGION_SPOTS, REGION_W, paintRegion } from '../src/data/regionMap';
+import { nextPlace } from '../src/screens/MapScreen';
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
@@ -122,6 +124,30 @@ describe('world map model', () => {
     expect(canTravelTo(node('ewa_utopia'), visitedSet(flags, 'mirevale'), 'mirevale')).toBe(false); // only its camps
   });
 
+  it('the region: every zone has a spot on the art, inside it, none on top of another; the art is the size it says', () => {
+    for (const n of MAP_NODES) {
+      const p = REGION_SPOTS[n.id];
+      expect(p.x, n.id).toBeGreaterThan(4);
+      expect(p.x, n.id).toBeLessThan(REGION_W - 4);
+      expect(p.y, n.id).toBeGreaterThan(4);
+      expect(p.y, n.id).toBeLessThan(REGION_H - 4);
+      for (const m of MAP_NODES) {
+        if (m.id !== n.id) expect(Math.hypot(REGION_SPOTS[m.id].x - p.x, REGION_SPOTS[m.id].y - p.y), `${n.id} / ${m.id}`).toBeGreaterThan(9);
+      }
+    }
+    const art = paintRegion();
+    expect(art.data.length).toBe(REGION_W * REGION_H * 4);
+    expect(paintRegion()).toBe(art); // painted once
+  });
+
+  it('the arrow keys move the cursor to the nearest place that way', () => {
+    expect(nextPlace('mirevale', 'ArrowRight')).toBe('mire_route');
+    expect(nextPlace('mirevale', 'ArrowLeft')).toBeNull();
+    expect(nextPlace('deepcut_route', 'ArrowUp')).toBe('ewa_utopia');
+    expect(nextPlace('marrowdig', 'ArrowDown')).toBe('the_rift');
+    expect(nextPlace('solenne', 'ArrowUp')).toBe('celestial_spire');
+  });
+
   it('the nav lists the map; M opens it and is bound to nothing else', () => {
     expect(NAV.map((n) => n.to)).toContain('/play/map');
     expect(DEFAULT_KEYBINDS.map).toEqual(['KeyM']);
@@ -151,7 +177,22 @@ describe('/play/map', () => {
     await waitFor(() => expect(within(zones).getByRole('listitem', { name: 'Tide Route, route, unexplored' }).textContent).toContain('Raikitsune seen here'));
     expect(within(zones).getByRole('listitem', { name: 'Mire Route, route, visited' }).textContent).not.toContain('seen here');
 
-    const buttons = within(zones).getAllByRole('button', { name: /^Travel to / });
+    // the card shows the picked place: it opens on where you stand (no Travel there), a visited town offers Travel,
+    // a visited route and an unexplored town do not
+    const card = within(panel).getByRole('complementary', { name: 'Selected place' });
+    expect(within(card).getByText('Mirevale')).toBeTruthy();
+    expect(within(panel).queryAllByRole('button', { name: /^Travel to / })).toHaveLength(0);
+    fireEvent.click(within(zones).getByRole('button', { name: 'Mire Route' }));
+    expect(within(card).getByText('Mire Route')).toBeTruthy();
+    expect(within(panel).queryAllByRole('button', { name: /^Travel to / })).toHaveLength(0);
+    fireEvent.click(within(zones).getByRole('button', { name: 'Saltmourn' }));
+    expect(within(panel).queryAllByRole('button', { name: /^Travel to / })).toHaveLength(0);
+    // the arrow keys walk the cursor across the region: east of Mirevale is its route
+    fireEvent.click(within(zones).getByRole('button', { name: 'Mirevale' }));
+    fireEvent.keyDown(within(zones).getByRole('button', { name: 'Mirevale' }), { key: 'ArrowRight' });
+    expect(within(card).getByText('Mire Route')).toBeTruthy();
+    fireEvent.click(within(zones).getByRole('button', { name: 'Cinderhold' }));
+    const buttons = within(panel).getAllByRole('button', { name: /^Travel to / });
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Travel to Cinderhold']);
 
     fireEvent.click(buttons[0]!);

@@ -1,25 +1,363 @@
 /*
- * Phase C3 world map: a legend row, then a sideways-scrolling board. The board is a gapless grid of fixed cells
- * (--cols / --rows arrive through cssVars) so the SVG link layer, drawn in cell units, lines up with cell centres.
- * Broadcast (2026-10-11): flat carbon board, hard-edged nodes; a visited town carries a paper band, a visited
- * landmark an info band; "you are here" is the only orange (ring + lift). Known roads are solid fog, unknown dashed.
+ * The region map: the painted region (a 256 x 160 pixel-art canvas, scaled up nearest-neighbour) in a hard-edged
+ * frame, the places on top as markers, and the selected place's card beside it. Inside the frame one map pixel is
+ * 100cqw / 256 (the frame is the size container), so markers and the cursor scale with the art.
+ * Broadcast: carbon panels, paper text, the one orange for "you are here" and the cursor; names sit on black chips.
  */
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
 }
 
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 248px;
+  gap: var(--s-5);
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mapCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-inline-size: 0;
+}
+
+.frame {
+  position: relative;
+  container-type: inline-size;
+  inline-size: 100%;
+  aspect-ratio: 256 / 160;
+  overflow: hidden;
+  background: #1e4560;
+  box-shadow:
+    inset 0 0 0 2px var(--bg-0),
+    0 0 0 1px var(--line-2);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  image-rendering: pixelated;
+}
+
+/* north arrow, top right */
+.compass {
+  position: absolute;
+  inset-block-start: 3%;
+  inset-inline-end: 2%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-1) var(--s-2);
+  background: rgb(13 13 15 / 0.78);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.compassNeedle {
+  inline-size: 0;
+  block-size: 0;
+  border-inline: 5px solid transparent;
+  border-block-end: 9px solid var(--text-hi);
+}
+
+/* found Ewa Utopia camps: little tents in the wild area */
+.camp {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: 0;
+  block-size: 0;
+  border-inline: calc(100cqw / 256 * 2.5) solid transparent;
+  border-block-end: calc(100cqw / 256 * 3.5) solid var(--text-hi);
+  transform: translate(-50%, -60%);
+  filter: drop-shadow(0 1px 0 var(--bg-0));
+  pointer-events: none;
+}
+
+.markers {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: 0;
+  block-size: 0;
+}
+
+.place:hover,
+.selected {
+  z-index: 2;
+}
+
+/* the marker: a town square, a route diamond, a landmark disc, the wild area's ring */
+.marker {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: calc(100cqw / 256 * 7);
+  block-size: calc(100cqw / 256 * 7);
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--bg-0);
+  border-radius: 0;
+  background: var(--line-2);
+  box-shadow: 0 2px 0 rgb(13 13 15 / 0.55);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+/* a bigger hit area than the drawn marker */
+.marker::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.marker:hover {
+  transform: translate(-50%, -50%) scale(1.15);
+}
+
+.marker:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.route .marker {
+  inline-size: calc(100cqw / 256 * 4.5);
+  block-size: calc(100cqw / 256 * 4.5);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.route .marker:hover {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1.2);
+}
+
+.story .marker {
+  inline-size: calc(100cqw / 256 * 6);
+  block-size: calc(100cqw / 256 * 6);
+  border-radius: 50%;
+}
+
+.wild .marker {
+  inline-size: calc(100cqw / 256 * 9);
+  block-size: calc(100cqw / 256 * 9);
+  border: 3px solid var(--line-2);
+  border-radius: 50%;
+  background: rgb(13 13 15 / 0.35);
+  box-shadow:
+    0 0 0 2px var(--bg-0),
+    0 2px 0 2px rgb(13 13 15 / 0.55);
+}
+
+.visited .marker {
+  background: var(--text-hi);
+}
+
+.visited.story .marker {
+  background: var(--info);
+}
+
+.visited.wild .marker {
+  border-color: var(--text-hi);
+  background: rgb(13 13 15 / 0.35);
+}
+
+.current .marker,
+.current.story .marker {
+  background: var(--accent);
+}
+
+.current.wild .marker {
+  border-color: var(--accent);
+}
+
+/* you are here: a ring that keeps calling */
+.current::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: calc(100cqw / 256 * 7);
+  block-size: calc(100cqw / 256 * 7);
+  border: 2px solid var(--accent);
+  transform: translate(-50%, -50%);
+  animation: here 1.6s var(--ease-out) infinite;
+  pointer-events: none;
+}
+
+@keyframes here {
+  from {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.4);
+  }
+}
+
+/* a shadowed zone: a violet ring round the marker (the world dims towards the Dark type) */
+.shadowed .marker {
+  outline: 2px solid var(--type-dark);
+  outline-offset: 1px;
+}
+
+/* the cursor: four orange corners round the selected place */
+.cursor {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+  inline-size: calc(100cqw / 256 * 12);
+  block-size: calc(100cqw / 256 * 12);
+  background:
+    linear-gradient(var(--accent), var(--accent)) top left / calc(100cqw / 256 * 3) 3px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 3px calc(100cqw / 256 * 3) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / calc(100cqw / 256 * 3) 3px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 3px calc(100cqw / 256 * 3) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / calc(100cqw / 256 * 3) 3px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / 3px calc(100cqw / 256 * 3) no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / calc(100cqw / 256 * 3) 3px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 3px calc(100cqw / 256 * 3) no-repeat;
+  transform: translate(-50%, -50%);
+  animation: cursor 0.9s steps(2, jump-none) infinite alternate;
+  pointer-events: none;
+}
+
+.wild .cursor {
+  inline-size: calc(100cqw / 256 * 14);
+  block-size: calc(100cqw / 256 * 14);
+}
+
+@keyframes cursor {
+  from {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .current::after,
+  .cursor {
+    animation: none;
+  }
+}
+
+/* names on black chips; routes show theirs only on hover or when picked */
+.label {
+  position: absolute;
+  padding: 0 var(--s-2);
+  background: rgb(13 13 15 / 0.82);
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: 1.2;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.visited .label {
+  color: var(--text-hi);
+}
+
+.current .label,
+.selected .label {
+  background: var(--text-hi);
+  color: var(--bg-0);
+}
+
+.label_n {
+  inset-block-end: calc(100cqw / 256 * 5);
+  inset-inline-start: 0;
+  transform: translateX(-50%);
+}
+
+.label_s {
+  inset-block-start: calc(100cqw / 256 * 5);
+  inset-inline-start: 0;
+  transform: translateX(-50%);
+}
+
+.label_e {
+  inset-inline-start: calc(100cqw / 256 * 5);
+  inset-block-start: 0;
+  transform: translateY(-50%);
+}
+
+.label_w {
+  inset-inline-end: calc(100cqw / 256 * 5);
+  inset-block-start: 0;
+  transform: translateY(-50%);
+}
+
+.route .label {
+  display: none;
+}
+
+.route:hover .label,
+.route.selected .label {
+  display: block;
+}
+
+.wild .label_n {
+  inset-block-end: calc(100cqw / 256 * 8.5);
+}
+
+/* the season's roamer: an orange "!" over its route */
+.roamerMark {
+  position: absolute;
+  inset-inline-start: calc(100cqw / 256 * 2);
+  inset-block-end: calc(100cqw / 256 * 2.5);
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  background: var(--accent);
+  color: var(--bg-0);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: 1;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--bg-0);
+}
+
+/* legend */
 .legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s-5);
+  gap: var(--s-2) var(--s-5);
   color: var(--text-2);
   font-family: var(--face-display);
-  font-size: var(--t-body);
-  line-height: var(--lh-body);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -34,244 +372,198 @@
 .legendHint {
   margin-inline-start: auto;
   font-family: var(--face-text);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
 }
 
 .swatch {
-  inline-size: 12px;
-  block-size: 12px;
-  border: 1px solid var(--line-2);
-  border-radius: 0;
-  background: var(--bg-2);
-}
-
-.swatchTown {
-  border-color: var(--text-hi);
+  inline-size: 11px;
+  block-size: 11px;
+  border: 2px solid var(--bg-0);
   background: var(--text-hi);
+  box-shadow: 0 0 0 1px var(--line-2);
 }
 
 .swatchRoute {
-  border-radius: var(--r-pill);
+  inline-size: 9px;
+  block-size: 9px;
+  transform: rotate(45deg);
 }
 
 .swatchStory {
-  border-color: var(--info);
+  border-radius: 50%;
   background: var(--info);
+}
+
+.swatchWild {
+  border: 2px solid var(--text-hi);
+  border-radius: 50%;
+  background: transparent;
 }
 
 .swatchCurrent {
-  border-color: var(--accent);
   background: var(--accent);
 }
 
-.scroller {
-  overflow-x: auto;
-  overflow-y: hidden;
-  border: none;
-  border-radius: 0;
-  background: var(--bg-1);
+.swatchShadow {
+  background: var(--line-2);
+  outline: 2px solid var(--type-dark);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+/* the selected place */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-block-size: 100%;
+  padding: var(--s-5);
+  background: var(--bg-2);
   box-shadow: inset 0 0 0 1px var(--line-1);
 }
 
-.scroller:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-.board {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(var(--cols), 148px);
-  grid-template-rows: repeat(var(--rows), 168px);
-  inline-size: max-content;
-  padding: var(--s-4);
-}
-
-.links {
-  position: absolute;
-  inset: var(--s-4);
-  inline-size: calc(100% - 2 * var(--s-4));
-  block-size: calc(100% - 2 * var(--s-4));
-  pointer-events: none;
-}
-
-.link {
-  stroke: var(--line-2);
-  stroke-width: 3;
-  stroke-dasharray: 4 6;
-  stroke-linecap: butt;
-}
-
-.linkKnown {
-  stroke: var(--text-2);
-  stroke-width: 4;
-  stroke-dasharray: none;
-}
-
-.nodes {
-  display: contents;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cell {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  grid-column: var(--col);
-  grid-row: var(--row);
-  padding: var(--s-3);
-}
-
-.node {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-  inline-size: 100%;
-  min-block-size: 112px;
-  padding: var(--s-3);
-  border: 1px solid var(--line-1);
-  border-radius: 0;
-  background: var(--bg-1);
-  color: var(--text-2);
-  transition:
-    transform var(--motion-fast) var(--ease-out),
-    background-color var(--motion-ui) var(--ease-out);
-}
-
-.node:hover {
-  background: var(--bg-2);
-}
-
-.town {
-  border-top: 4px solid var(--line-2);
-}
-
-.route {
-  min-block-size: 76px;
-  padding-inline: var(--s-4);
-}
-
-.visited {
-  border-color: var(--line-2);
-  background: var(--bg-2);
-  color: var(--text-1);
-}
-
-.visited:hover {
-  background: var(--bg-3);
-}
-
-.town.visited {
-  border-top-color: var(--text-hi);
-}
-
-.story.visited {
-  border-top: 4px solid var(--info);
-}
-
-.current {
-  border-color: var(--line-2);
-  background: var(--bg-2);
-  box-shadow: 0 0 0 2px var(--accent);
-  transform: translateY(-4px);
-}
-
-.nodeHead {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-inline-size: 0;
-}
-
-.kindMark {
-  flex: none;
-  inline-size: 8px;
-  block-size: 8px;
-  border-radius: var(--r-pill);
-  background: var(--line-2);
-}
-
-.town .kindMark,
-.story .kindMark {
-  border-radius: 0;
-}
-
-.visited.town .kindMark {
-  background: var(--text-hi);
-}
-
-.visited.story .kindMark {
-  background: var(--info);
-}
-
-.visited.route .kindMark {
-  background: var(--text-2);
-}
-
-.current .kindMark,
-.visited.current .kindMark {
-  background: var(--accent);
-}
-
-.name {
-  min-inline-size: 0;
-  color: var(--text-2);
-  font-family: var(--face-display);
-  font-size: var(--t-body-lg);
-  line-height: var(--lh-body);
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-.visited .name {
-  color: var(--text-hi);
-}
-
-.services {
-  color: var(--text-1);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
-}
-
-/* Ewa Utopia: the camps found, each a fast-travel stop */
-.camps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.camp {
+.cardHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-2);
-  color: var(--text-1);
+}
+
+.cardKind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text-2);
+  font-family: var(--face-display);
   font-size: var(--t-caption);
   line-height: var(--lh-caption);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cardKind::before {
+  content: '';
+  inline-size: 9px;
+  block-size: 9px;
+  background: var(--text-hi);
+}
+
+.kind_route::before {
+  inline-size: 7px;
+  block-size: 7px;
+  transform: rotate(45deg);
+}
+
+.kind_story::before {
+  border-radius: 50%;
+  background: var(--info);
+}
+
+.kind_wild::before {
+  border: 2px solid var(--text-hi);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.cardState {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cardName {
+  margin: 0;
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  line-height: 1.05;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.cardBlurb {
+  margin: 0;
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding-block-start: var(--s-3);
+  border-block-start: 1px solid var(--line-1);
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--s-2);
+  align-items: baseline;
+}
+
+.fact dt {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fact dd {
+  margin: 0;
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.roads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+}
+
+.road {
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--t-caption);
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.road:hover {
+  border-color: var(--text-hi);
+  color: var(--text-hi);
+}
+
+.road:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .gate {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: var(--s-1);
   padding: 0 var(--s-2);
-  border: 1px solid var(--line-1);
-  border-radius: 0;
+  border: 1px solid var(--line-2);
   color: var(--text-2);
   font-family: var(--face-display);
   font-size: var(--t-caption);
@@ -288,20 +580,14 @@
   color: var(--bg-0);
 }
 
-.nodeFoot {
+.tags {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: var(--s-2);
-  margin-block-start: auto;
 }
 
-.nodeFoot:empty {
-  display: none;
-}
-
-/* honor shapes the world: a shadowed zone's tag, in the Dark type's colour (the world dims towards violet) */
+/* honor shapes the world: a shadowed zone's tag, in the Dark type's colour */
 .shadow {
-  align-self: flex-start;
   padding: 0 var(--s-2);
   background: var(--type-dark);
   box-shadow: inset 0 0 0 1px var(--type-ghost);
@@ -313,14 +599,8 @@
   text-transform: uppercase;
 }
 
-.swatchShadow {
-  background: var(--type-dark);
-  box-shadow: inset 0 0 0 1px var(--type-ghost);
-}
-
-/* one roaming legendary per season: the route the season's roamer is on (the accent: something to go and find) */
+/* one roaming legendary per season (the accent: something to go and find) */
 .roamer {
-  align-self: flex-start;
   padding: 0 var(--s-2);
   box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--accent);
@@ -329,4 +609,38 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+/* Ewa Utopia: the camps found, each a fast-travel stop */
+.camps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-3) 0 0;
+  border-block-start: 1px solid var(--line-1);
+  list-style: none;
+}
+
+.campRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  margin-block-start: auto;
+  padding-block-start: var(--s-3);
+}
+
+.footHint {
+  color: var(--text-2);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
 }

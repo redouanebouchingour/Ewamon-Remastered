@@ -3314,3 +3314,15 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - Free flight lives in `LocalPlayerController` (gait 10..15 in the step ring); a replay after a correction flies the
   stored steps from the current height (the server echoes no height). Strike numbers are DOM (`StrikePops`) placed
   where the world projected the creature when the blow landed.
+
+## World map as a painted region (2026-12-21)
+
+- `/play/map` no longer lays the zones out as cards on the content map grid (`zoneMapPositions` stays, the grid still
+  checks the links). The zones sit on a pixel-art region (`data/regionMap.ts`): a hand-placed spot per zone
+  (`REGION_SPOTS`, typed `Record<ZoneId, ...>` so a new zone does not compile without one) and a deterministic
+  256 x 160 painter (land from summed anchor falloffs minus bays, biome by nearest anchor, relief dither, mountains,
+  forests, the river under Galvan Span, the Rift, roads along `MAP_LINKS`). It is painted once and scaled up with
+  `image-rendering: pixelated`; markers, names and the cursor are DOM on top, sized in map pixels via `cqw`.
+- Spec §20.9.9k / §20.9.9m read "tags each shadowed zone" / "tags the route the roamer is on": on the region the tag
+  text lives in the selected place's card; the map itself shows a violet ring (shadow) and an orange "!" (roamer),
+  with the tag text kept as hidden text in the zone's list item. Travel buttons are in the card, one place at a time.

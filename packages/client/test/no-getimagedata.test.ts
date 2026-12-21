@@ -26,10 +26,12 @@ const ROOTS = {
  * The only writers of 2D pixel buffers, each with its reason. Neither reads pixels back and neither touches a sprite.
  * - client world/minimapDraw.ts (Phase C3): `createImageData` + `putImageData` once per zone to paint the minimap base
  *   from the heightfield (walkable / water / height shading); the 4 Hz tick only blits it.
+ * - client screens/MapScreen.tsx (2026-12-21): `createImageData` + `putImageData` once per open to show the world map's
+ *   region art (`data/regionMap.ts` paints land, sea and terrain from noise and the zone layout, no sprite involved).
  */
-const PIXEL_WRITERS = new Set(['client/world/minimapDraw.ts']);
-/** 2D contexts that draw text / shapes only: the HUD layer and the minimap canvas. */
-const CONTEXT_2D = new Set(['render/hud/layer.ts', 'client/world/Minimap.tsx', 'client/world/minimapDraw.ts']);
+const PIXEL_WRITERS = new Set(['client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx']);
+/** 2D contexts that draw text / shapes only: the HUD layer and the minimap canvas, plus the world map's region art. */
+const CONTEXT_2D = new Set(['render/hud/layer.ts', 'client/world/Minimap.tsx', 'client/world/minimapDraw.ts', 'client/screens/MapScreen.tsx']);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -74,7 +76,7 @@ describe('no CPU pixel work on sprites (Q28)', () => {
     }
   });
 
-  it("getContext('2d') only in the HUD layer and the minimap", () => {
+  it("getContext('2d') only in the HUD layer, the minimap and the world map", () => {
     const hits = files.filter((f) => /getContext\(\s*['"]2d['"]/.test(f.text)).map((f) => f.path);
     expect(hits.filter((p) => !CONTEXT_2D.has(p))).toEqual([]);
   });
