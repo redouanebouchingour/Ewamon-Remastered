@@ -70,15 +70,19 @@ async function teleport(j: Joined, id: string, x: number, z: number): Promise<vo
   await waitFor(() => Math.hypot((j.room.state.players.get(id)?.x ?? 1e9) - x, (j.room.state.players.get(id)?.z ?? 1e9) - z) < 0.01, 3000);
 }
 
-/** The strongest standing move, or a switch to the first standing bench creature. */
+/**
+ * The strongest move the active creature may pick, or a switch to the first standing bench creature. A held relic can
+ * be a Choice item: once its locked move runs out of pp nothing else may be picked (there is no Struggle), so it
+ * switches, as core's npc does.
+ */
 function chooseAction(st: BattleState): Action {
   const side = st.sides[0];
-  if (side.mustSwitch) {
-    const to = side.party.findIndex((b, i) => i !== side.active && b.creature.hp > 0);
-    return { kind: 'switch', to };
-  }
+  const toBench = (): Action => ({ kind: 'switch', to: side.party.findIndex((b, i) => i !== side.active && b.creature.hp > 0) });
+  if (side.mustSwitch) return toBench();
   const active = side.party[side.active]!;
-  const moves = active.creature.moves.filter((m) => m.pp > 0);
+  const locked = active.volatile.choiceLockedMove;
+  const moves = active.creature.moves.filter((m) => m.pp > 0 && (locked === null || m.id === locked));
+  if (moves.length === 0) return toBench();
   moves.sort((a, b) => (content.move(b.id).power ?? 0) - (content.move(a.id).power ?? 0));
   return { kind: 'move', move: moves[0]!.id };
 }
