@@ -392,3 +392,46 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `solpyre_tenjin` | 29,488 | 234 | no burning rock (scenery), chest feathers more regular; gained `fly` |
 | `thornback_tenjin` | 29,860 | 241 | stands instead of sitting, blossoms cool white |
 | `toxshade_majin` | 28,485 | 245 | no ground smoke (scenery), back cracks mostly under fur |
+
+### Wave 1 of the other 171 (2026-12-22): 38 sculpted
+
+| id | triangles | KiB | still differs from the art |
+| --- | --- | --- | --- |
+| `bramblecub` | 20,713 | 165 | stands upright on two legs like both sprites |
+| `briarbear` | 26,457 | 198 | the tail ends in the berry bud, the cream head shows as a patch on the skull |
+| `thornback` | 25,268 | 198 | head faces ahead, leaf thatch tidier |
+| `cindercap` | 19,041 | 158 | gills hardly show at rest, the cap tips back for the face |
+| `pyrecap` | 25,371 | 206 | smoke is solid billows, blue-grey in the game |
+| `infernomorel` | 24,965 | 204 | flame bed fuller, long claws where the art has thick fingers |
+| `flampling` | 15,763 | 130 | hovers, the fire under it is scenery; the pale mask turns a little tan |
+| `solpyre` | 29,072 | 224 | burning rock is scenery, the medallion is smooth rings; keeps fly |
+| `glimfin` | 20,082 | 167 | soft toes instead of flippers, the pale heart on the back sits lower |
+| `voltide` | 19,580 | 162 | shorter body, the sail is thin seen head-on |
+| `abysspark` | 26,710 | 205 | hovers like its Tenjin, no cyan flame on the tail or halo round the lamp |
+| `fennorange` | 22,938 | 181 | the right paw lies beside the orange |
+| `berkest` | 28,096 | 238 | the light arcs are smooth instead of broken into flecks |
+| `clementar` | 29,937 | 257 | the hood closes the neck, the tartan on the sleeves is softer |
+| `glimp` | 12,863 | 110 | the bubbles are opaque, the face paler in the game |
+| `glimmereen` | 16,862 | 132 | wings bluer than the near-white art, the bead only reaches the bow |
+| `shardling` | 15,602 | 149 | the rainbow aura is ten floating slivers instead of a flame outline |
+| `gemknight` | 24,409 | 209 | the burst behind the helm is a fan of slivers, no rays off the sword, one cape sweep |
+| `murkrat` | 22,312 | 186 | a pup with a bigger head and eyes, the smoke is rolled tongues, the tail curls up |
+| `toxshade` | 28,826 | 251 | no ground smoke, the Majin's body |
+| `malice` | 12,860 | 119 | very close, pink under the fingers as on the back sprite |
+| `devourest` | 17,378 | 144 | the scrollwork on the back is simpler |
+| `necrogeist` | 24,068 | 185 | the light burst behind it is not modelled |
+| `raidori` | 25,286 | 266 | white patches on all four legs, both front wrists lilac |
+| `acier` | 28,720 | 202 | the longsword is shorter than drawn so it clears the ground, two white sparks in the hollow face |
+| `kygra` | 18,608 | 149 | upright instead of the hunched twist, eyes bigger with gold irises |
+| `kykaiser` | 28,556 | 224 | breastplate scrolls simplified, the mane is separate ribbons from behind |
+| `dondon` | 17,893 | 166 | the bolts flicker, the drum's commas are longer and thinner |
+| `thundrum` | 22,775 | 182 | square on both fists, chest slabs fainter |
+| `raikoni` | 29,968 | 256 | the beard is fuller and hides the chest, the right fist rises in the idles |
+| `hollowmane` | 28,832 | 247 | the mane is spikier and more even, the chin partly covers the heart |
+| `dustcub` | 23,637 | 182 | bigger head and eyes, left fist by the hip |
+| `badlander` | 29,053 | 232 | faces forward, duster flares less, pelt in larger locks |
+| `lawlander` | 29,232 | 227 | faces forward, cape corner shorter, embroidery simplified, revolvers small |
+| `castlemaw` | 26,696 | 230 | coat edges smooth cloth, steel leans blue, cloak in larger locks |
+| `blotkit` | 16,729 | 142 | taller on its legs, shorter in the body |
+| `sumistoat` | 18,760 | 160 | eyes a little sterner, sash broad on the front |
+| `calligrave` | 23,503 | 190 | the coil ends in a point, hands larger, the seal is a spiral |

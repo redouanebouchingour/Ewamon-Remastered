@@ -6,10 +6,11 @@
 // slow to start and hard to stop: planted feet, short stomps, weight behind every blow.
 import { A, J, SWORD } from '../sculpt/acier_majin.mjs';
 import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
-import { euler, matR, mm, mv, tr, turn, unit } from './lib/limbs.mjs';
+import { add, cross, dot, euler, matR, mm, mul, mv, sub, tr, turn, unit } from './lib/limbs.mjs';
 import { armPoser, planted } from './lib/pose.mjs';
 
 const SIDES = ['L', 'R'];
+const across = (v, t) => unit(sub(v, mul(t, dot(v, t))));
 const joints = [
   { name: 'root', at: [0, 0, 0] },
   ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
@@ -39,7 +40,7 @@ const LOW = {
   cut: [[0.95, -0.55, -0.12], [0.6, -0.9, 0.12]],
   guard2: [[0.8, -0.5, -0.4], [0.25, -0.75, 0.5]],
   wide: [[1, -0.1, -0.05], [0.85, -0.35, 0.3]],
-  hang: [[0.62, -0.25, -0.75], [0.4, -0.5, -0.7]],
+  prop: [[0.92, -0.3, -0.2], [0.82, -0.55, 0.12]],        // beaten: the lower fists held off the ground, wide
 };
 const U = armPoser(A.U, UP); const D = armPoser(A.D, LOW);
 const low = (q) => Object.fromEntries(Object.entries(q).map(([k, v]) => [k.replace(/^(arm|fore)/, '$12'), v]));
@@ -61,6 +62,30 @@ const facing = (pose, n) => { const R = matR(pose[n]?.r ?? [0, 0, 0]); return PA
 function aim(pose, k, dirs) {
   const out = { ...pose };
   for (const [w, d] of Object.entries(dirs)) { const t = w[0] === 'U' ? '' : '2'; const s = w[1]; out[`hand${t}${s}`] = { r: euler(turn(SWORD[w].dir, mv(tr(facing(pose, `fore${t}${s}`)), unit(d)), k)) }; }
+  return out;
+}
+/** Rolls the lower right sword about its own blade, `deg` degrees: the long crossbar lies flat instead of digging in. */
+function roll(pose, deg) {
+  const q = across([0, 0, 1], SWORD.DR.dir); const e = cross(SWORD.DR.dir, q); const a = (deg * Math.PI) / 180; const f = [q, e, SWORD.DR.dir]; const g = [add(mul(q, Math.cos(a)), mul(e, Math.sin(a))), add(mul(e, Math.cos(a)), mul(q, -Math.sin(a))), SWORD.DR.dir];
+  return { ...pose, hand2R: { ...pose.hand2R, r: euler(mm(matR(pose.hand2R.r), mm(tr(g), f))) } };
+}
+const AT = new Map(joints.map((j) => [j.name, j.at]));
+/** Where a joint's pivot is in the world in this pose. */
+function pivot(pose, n) {
+  const up = PARENT.get(n); const at = add(sub(AT.get(n), up ? AT.get(up) : [0, 0, 0]), pose[n]?.p ?? [0, 0, 0]);
+  return up ? add(pivot(pose, up), mv(facing(pose, up), at)) : at;
+}
+/** The ground under the claws, and how far each lower sword reaches from the wrist: to its point, and back to its pommel. */
+const FLOOR = 4.35; const REACH = { DL: [14.2, 5.6], DR: [18.8, 6.0] };
+/** No sword goes through the floor: a lower wrist gives just enough to keep the point above it, and the pommel if it can. */
+function clear(pose) {
+  const out = { ...pose };
+  for (const [w, [tip, back]] of Object.entries(REACH)) {
+    const n = `hand2${w[1]}`; const R = facing(pose, n); const d = mv(R, SWORD[w].dir); const h = pivot(pose, n)[2] - FLOOR - 0.6;
+    const z = Math.min(0.98, Math.max(-0.98, Math.max(Math.min(d[2], h / back), -h / tip))); if (Math.abs(z - d[2]) < 1e-4) continue;
+    const goal = add(mul(unit([d[0], d[1], 0]), Math.sqrt(1 - z * z)), [0, 0, z]);
+    out[n] = { ...pose[n], r: euler(mm(tr(facing(pose, PARENT.get(n))), mm(turn(d, goal), R))) };
+  }
   return out;
 }
 const hands = (l, r, l2 = [0, 0, 0], r2 = [0, 0, 0]) => ({ handL: { r: l }, handR: { r }, hand2L: { r: l2 }, hand2R: { r: r2 } });
@@ -151,8 +176,8 @@ const clips = {
     seconds: 0.9,
     pose: (t, u) => {
       const j = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
-      return aim({ ...stance([0.6 * sway, 1.1 * j + 0.8 * d, -0.3 - 2.9 * d], [2 * d, 2 * sway - 3 * d, 0], { R: { p: [-0.4 * d, 1.6 * d, 0], r: [0, 0, -8 * d] }, L: { p: [0.5 * d, -0.6 * d, 0], r: [0, 0, 8 * d] } }), body: { r: [-5 * j + 13 * d, 0, 0] }, chest: { r: [-5 * j + 13 * d, -3 * d, 3 * sway] }, head: { r: [-10 * j + 19 * d, 7 * d, 4 * sway] },
-        ...ups(u, [[0, 'guard'], [0.14, 'wide'], [0.74, 'hang']]),  ...los(u, [[0, 'guard'], [0.14, 'wide'], [0.74, 'hang']]), ...hang(u, { g: 1 - 0.7 * d }) }, d, { UL: [0.75, -0.75, -0.16], UR: [-0.75, -0.75, -0.16], DL: [1, -0.1, -0.02], DR: [-1, -0.1, 0.02] });
+      return roll(aim({ ...stance([0.6 * sway, 1.1 * j + 0.8 * d, -0.3 - 2.9 * d], [2 * d, 2 * sway - 3 * d, 0], { R: { p: [-0.4 * d, 1.6 * d, 0], r: [0, 0, -8 * d] }, L: { p: [0.5 * d, -0.6 * d, 0], r: [0, 0, 8 * d] } }), body: { r: [-5 * j + 13 * d, 0, 0] }, chest: { r: [-5 * j + 13 * d, -3 * d, 3 * sway] }, head: { r: [-10 * j + 19 * d, 7 * d, 4 * sway] },
+        ...ups(u, [[0, 'guard'], [0.14, 'wide'], [0.74, 'hang']]),  ...los(u, [[0, 'guard'], [0.14, 'wide'], [0.74, 'prop']]), ...hang(u, { g: 1 - 0.7 * d }) }, d, { UL: [0.75, -0.75, -0.16], UR: [-0.75, -0.75, -0.16], DL: [1, -0.1, -0.02], DR: [-1, -0.1, 0.02] }), -35 * d);
     },
   },
 
@@ -165,7 +190,7 @@ const clips = {
   // sent out: it lands like a boulder, blades crossed over it, and opens
   enter: {
     seconds: 0.45,
-    pose: (t, u) => { const c = 1 - smooth((u - 0.22) / 0.5); const o = win(u, 0.55, 0.98, 0.16); return { ...stance([0, -0.2 * c, -0.3 - 3.0 * c + 0.4 * o]), body: { r: [12 * c - 2 * o, 0, 0] }, chest: { r: [10 * c - 4 * o, 0, 0] }, head: { r: [8 * c - 4 * o, 0, 0] }, ...ups(u, [[0, 'cross'], [0.3, 'cross'], [0.62, 'wide'], [1, 'guard']]), ...los(u, [[0, 'guard2'], [0.3, 'guard2'], [0.62, 'wide'], [1, 'guard']]), ...hang(u, { g: 1.4, c: 1, back: 8 * c }) }; },
+    pose: (t, u) => { const c = 1 - smooth((u - 0.22) / 0.5); const o = win(u, 0.55, 0.98, 0.16); return { ...stance([0, -0.2 * c, -0.3 - 3.0 * c + 0.4 * o]), body: { r: [12 * c - 2 * o, 0, 0] }, chest: { r: [10 * c - 4 * o, 0, 0] }, head: { r: [8 * c - 4 * o, 0, 0] }, ...ups(u, [[0, 'cross'], [0.3, 'cross'], [0.62, 'wide'], [1, 'guard']]), ...los(u, [[0, 'guard2'], [0.3, 'guard2'], [0.62, 'wide'], [1, 'guard']], [0, 0, 0.35 * c]), ...hang(u, { g: 1.4, c: 1, back: 8 * c }) }; },
   },
 
   // recalled: the upper blades cross in salute
@@ -175,4 +200,4 @@ const clips = {
   },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => clear(merge(c.pose(t, u))) }])) });

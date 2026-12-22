@@ -1,148 +1,126 @@
-// Voltide's rig: a sleek electric anglerfish resting on its belly fins, built in its own frame (the scad's F(), u
-// across, v along to the tail), which since the game-stance rework (2026-12-09) is the scad frame itself: the fish
-// faces -Y. An underbite jaw rising before the snout, two pectoral fins swept up the flanks, two pelvic fins, a
-// swept dorsal sail, a three-link tail ending in the three-pointed fin and a thick angler stalk arching to the
-// crackling lure. Numbers are scad/voltide.scad's.
-import { K, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { fishClips } from './lib/fish.mjs';
-import { chainHit, closest, ellD, isAny, plateD, slabD, unrot } from './lib/geo.mjs';
+// Voltide's rig: the young electric anglerfish. The model is a sculpt (sculpt/voltide.mjs) with its own smooth weights; the pivots
+// come from it.
+//
+// It stands on its pelvic fins (legL / legR, off the root) and moves like a mudskipper with a temper: the head leads, a wave runs down
+// the tail to the fork, the great pectorals beat with their tips late, the sail leans after, and the lamp swings behind everything
+// (lure1..3), its sparks jumping on joints of their own. The jaw hangs a little open whenever it is up to something.
+import { J, TAIL_JOINTS, eyeFrame } from '../sculpt/voltide.mjs';
+import { HIDE, K, TAU, both, hash, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { eyeSlits as eyes } from './lib/kit.mjs';
+import { euler, tr } from './lib/limbs.mjs';
 
-// the scad's L(): a sheet point at depth u -> the fish frame; F(): fish frame -> scad, which since the 2026-12-10
-// polish stretches the fish along v by K (the scad's K), so every distance test below runs in the unstretched frame
-const KS = 1.5;
-const L = (sx, zs, u = 0) => { const v = (sx - 0.42262 * u) / 0.90631; return [u, v, zs + 0.1574 * u - 0.0734 * v]; };
-const F = (p) => [p[0], p[1] * KS, p[2]];
-const toFish = (c) => [c[0], c[1] / KS, c[2]];
-// side(u0)'s inverse: a fish-frame point -> the sheet-authored plate frame [x, y, z]
-const unside = ([u, v, z], u0 = 0) => { const x = (v + 0.46631 * u0) / 1.10338; return [x, u0 - u, z + 0.08099 * x - 0.19163 * u0]; };
-// hinged(u0, zh, a)'s inverse (the near side; fold the far one onto it first)
-const unhinge = (l, u0, zh, a) => { const q = unrot([0, a, 0], [l[0] - u0, l[1], l[2] - zh]); return unside([q[0] + u0, q[1], q[2] + zh], u0); };
-const ellAt = (l, s) => ellD(l, [s[2], s[3], s[4]], L(s[0], s[1]));
-// a hull of two sections: the nearest point on the segment between their centres, radii blended
-const hullD = (l, a, b) => {
-  const pa = L(a[0], a[1]); const pb = L(b[0], b[1]);
-  const d = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
-  const t = Math.min(1, Math.max(0, ((l[0] - pa[0]) * d[0] + (l[1] - pa[1]) * d[1] + (l[2] - pa[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2)));
-  const r = [2, 3, 4].map((i) => a[i] + (b[i] - a[i]) * t);
-  return ellD(l, r, [pa[0] + d[0] * t, pa[1] + d[1] * t, pa[2] + d[2] * t]);
-};
-const chainD = (l, secs) => Math.min(...secs.slice(0, -1).map((s, i) => hullD(l, s, secs[i + 1])), ellAt(l, secs[0]));
-
-const BODY = [[-23.6, 15.4, 2.6, 1.4, 5], [-19, 16.5, 5.6, 3, 8.8], [-11, 17, 7.6, 4.5, 11.4], [-2, 16.5, 7.4, 4, 10.4],
-  [6, 16, 6, 3.5, 8.4], [13, 15.5, 4.2, 3, 6], [19, 15.5, 2.4, 2, 3.5], [22.5, 15.5, 1.5, 1.2, 2.3]];
-// the jaw chain as sections [sx, sz, half-width, r, r]
-const JAW = [[-20.5, 8.2, 3, 1.6], [-24, 9.6, 2.6, 1.5], [-25.9, 12.6, 2.1, 1.3], [-26.3, 16.5, 1.7, 1.1], [-26.2, 20, 1.3, 0.9],
-  [-25.7, 21.6, 0.9, 0.6]].map(([x, z, u, r]) => [x, z, u, r, r]);
-const SAIL = [[-14, 26], [-12, 28.6], [-8, 31.6], [-5.3, 35.6], [-1, 37.6], [3.2, 39.4], [4.8, 39.8], [0.3, 32.5], [-1, 27], [-8, 25]];
-const SAIL2 = [[-1, 29], [0.3, 32.5], [5.6, 32.1], [2.9, 27.4], [0, 25.5]];
-const VENT = [[[8, 9.6], [9.5, 7.2], [13, 7.6], [13, 11.5]], [[12, 11.5], [13, 7.6], [14.4, 6.6], [15.5, 11.8]],
-  [[14, 11.6], [13.9, 8.6], [17.5, 8.1], [18, 12.5]], [[17, 12.5], [17.2, 10.6], [19.5, 11.5], [21.4, 12.8], [19, 14]]];
-const TAIL = [[[18.5, 18.8], [24, 23.5], [29.5, 29.4], [36, 32.5], [42.7, 34.4], [41, 33], [37.5, 27.5], [32.6, 18.6], [28, 15], [21, 14.5]],
-  [[27, 17], [32.6, 18.6], [38, 18.9], [34.5, 14.3], [29.1, 12], [25, 13.5]],
-  [[20, 12.4], [24.5, 7.3], [28.7, 5.8], [33.8, 6.2], [30.3, 8.5], [29.1, 12], [24, 14.5]]];
-const TAIL_D = [2.6, 2.2, 2.2];
-const PEC = { hinge: [6.4, 15, 12], shape: [[-4.6, 14.6], [-3.5, 16], [2, 21], [7.5, 26], [11, 29], [16, 31], [19.9, 33.4], [20.8, 33.4],
-  [20.2, 30.1], [17.4, 27.2], [20.6, 26.8], [16.4, 21], [13, 17.4], [8, 14], [3, 12.8], [-2, 13.2]], t: 1.9 };
-const PELV = { hinge: [5, 10, -22], shape: [[-2.5, 12.5], [3, 13], [8, 11], [10.5, 8], [13.3, 0.4], [10.5, 2.5], [8.5, 3.5], [6.5, 1.5],
-  [4, 4.5], [1, 8], [-2.5, 10.5]], t: 1.7 };
-// the arch drawn out 1.15x forward of its root, as the scad's STALK
-const STALK = [[-13.5, 27], [-15, 30.8], [-17.6, 33.2], [-21, 34.3], [-24.6, 33.8], [-27.8, 32], [-30, 29.6], [-31.4, 27.6]]
-  .map(([x, z]) => L(-13.5 + (x + 13.5) * 1.15, z));
-const STALK_R = STALK.map((_, i) => 1.45 - i * 0.06);
-const LURE = L(-13.5 - 21.5 * 1.15, 22.7);
-const GLOWS = [[1, 0.87, 0.1], [1, 0.99, 0.88], [1, 0.88, 0.12]];
-const SOCKET = [0.02, 0.1, 0.3];
-
-const lure = ['lure1', 'lure2', 'lure3'];
-const tail = ['tail1', 'tail2', 'tail3'];
-const W = (sx, z, u = 0) => F(L(sx, z, u));
-const A = (p, s = 1) => F([p[0] * s, p[1], p[2]]);
-const TAIL_AT = [14, 19.5, 22.5];
-const vT = TAIL_AT.map((x) => L(x, 15.5)[1]);
-
-// the eyes: lib.scad eye() at SK(L(-12.6, 15.6, 7.2)) (outside the stretch), yaw 28; the lids hang off the body,
-// whose rest frame is the scad frame, so they take that yaw
-const E = L(-12.6, 15.6, 7.2);
-const face = eyeKit({
-  eyes: [{ side: 'L', at: F(E), size: 2.6, yaw: 28 }, { side: 'R', at: F([-E[0], E[1], E[2]]), size: 2.6, yaw: -28 }],
-  parent: 'body', skin: SOCKET,
-});
-
-const pecAt = L(-1, 14.8, PEC.hinge[0]);
-const pelvAt = L(0.5, 11, PELV.hinge[0]);
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: W(-3, 16) },
-  { name: 'jaw', parent: 'body', at: W(-21, 8.6) },
-  { name: 'finL', parent: 'body', at: A(pecAt) },
-  { name: 'finR', parent: 'body', at: A(pecAt, -1) },
-  { name: 'fin2L', parent: 'body', at: A(pelvAt) },
-  { name: 'fin2R', parent: 'body', at: A(pelvAt, -1) },
-  { name: 'dorsal1', parent: 'body', at: W(-4, 26.5) },
-  { name: 'tail1', parent: 'body', at: W(TAIL_AT[0], 15.5) },
-  { name: 'tail2', parent: 'tail1', at: W(TAIL_AT[1], 15.5) },
-  { name: 'tail3', parent: 'tail2', at: W(TAIL_AT[2], 15.5) },
-  { name: 'lure1', parent: 'body', at: F(STALK[0]) },
-  { name: 'lure2', parent: 'lure1', at: F(STALK[3]) },
-  { name: 'lure3', parent: 'lure2', at: F(STALK[6]) },
-  ...face.joints,
+  ...SIDES.map((s) => ({ name: `leg${s}`, parent: 'root', at: J.leg[s] })),
+  { name: 'body', parent: 'root', at: J.body },
+  { name: 'head', parent: 'body', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw },
+  ...SIDES.map((s) => ({ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: euler(tr(eyeFrame(s))) })),
+  ...SIDES.flatMap((s) => [{ name: `fin${s}`, parent: 'body', at: J.fin[s] }, { name: `tip${s}`, parent: `fin${s}`, at: J.tip[s] }]),
+  { name: 'sail', parent: 'body', at: J.sail },
+  ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'body', at: J.tail[i] })), { name: 'fork', parent: tails[TAIL_JOINTS - 1], at: J.fork },
+  { name: 'lure1', parent: 'head', at: J.lure[0] }, { name: 'lure2', parent: 'lure1', at: J.lure[1] }, { name: 'lure3', parent: 'lure2', at: J.lure[2] },
+  { name: 'sparkA', parent: 'lure3', at: J.lamp }, { name: 'sparkB', parent: 'lure3', at: J.lamp },
 ];
 
-function assign(c, rgb) {
-  const l = toFish(c);
-  const f = [Math.abs(l[0]), l[1], l[2]];
-  const S = l[0] >= 0 ? 'L' : 'R';
-  // the lure: the glowing ball, its core and the sparks round it (the body's yellow marks are all behind x -9)
-  if (ellD(c, [5.9, 5.9, 5.9], F(LURE)) < 1 || (isAny(rgb, GLOWS, 0.04) && l[1] < L(-20, 0)[1])) return 'lure3';
-  const h = chainHit(l, STALK, STALK_R);
-  if (h.d < 1.3 && l[2] > STALK[0][2] - 0.5) return lure[h.i < 2 ? 0 : h.i < 5 ? 1 : 2];
-  // fins, each in its own plate frame
-  const [pu, pz, pa] = PEC.hinge;
-  if (plateD(unhinge(f, pu, pz, pa), PEC.shape, PEC.t) < 1.4 && f[0] > pu - 1) return `fin${S}`;
-  const [vu, vz, va] = PELV.hinge;
-  if (plateD(unhinge(f, vu, vz, va), PELV.shape, PELV.t) < 1.4 && f[0] > vu - 1 && l[2] < vz + 4) return `fin2${S}`;
-  // the midline parts and the body: the sail on the dorsal joint, the fork on the last tail link, the rest by length
-  const m = unside(l);
-  const list = [
-    ['sail', Math.min(slabD(m, SAIL, 3.3, 1.1), slabD(m, SAIL2, 2.7, 0.8))],
-    // the tail is grown 1.25 about (19, 16) in the scad: test the point shrunk back
-    ['fork', Math.min(...TAIL.map((t, i) => slabD([19 + (m[0] - 19) / 1.25, m[1], 16 + (m[2] - 16) / 1.25], t, TAIL_D[i] + 0.4, 1)))],
-    ['vent', Math.min(...VENT.map((v) => slabD(m, v, 1.8, 0.4)))],
-    ['body', chainD(l, BODY)],
-    ['jaw', chainD(l, JAW)],
-  ];
-  const pick = closest(list);
-  if (pick === 'jaw') return 'jaw';
-  if (pick === 'sail') return 'dorsal1';
-  if (pick === 'fork' || l[1] > vT[2] + 0.5) return 'tail3';
-  if (l[1] > vT[1]) return 'tail2';
-  if (l[1] > vT[0]) return 'tail1';
-  return 'body';
-}
+// ---- pieces ---------------------------------------------------------------------------------------------------------------
 
-// the long stalk: the template's limp lure (24 deg per link, compounding) would drop the big ball onto the jaw, so
-// faint only lets it sag a little
-const sag = (t, u) => { const down = smooth((u - 0.2) / 0.5); return { lure1: { r: [-16 * down, 0, 0] }, lure2: { r: [-20 * down, 0, 0] }, lure3: { r: [-24 * down, 0, 0] } }; };
-const clips = fishClips({ face, tail, dorsal: ['dorsal1'], lure, sweep: 10, add: { faint: sag } });
+/** The wave down its length: `g` × `c`; `side` curls the tail, `up` lifts it. */
+const swim = (u, { g = 1, c = 1, side = 0, up = 0 } = {}) => ({
+  ...Object.fromEntries(tails.map((n, i) => [n, { r: [up * (0.7 + 0.2 * i), 0, side + (5 + 2.4 * i) * g * osc(u, c, -0.08 - 0.1 * i)] }])),
+  fork: { r: [2 * g * osc(u, 2 * c, 0.2), 0, side * 0.6 + 13 * g * osc(u, c, -0.42)] }, sail: { r: [1.2 * g * osc(u, c, 0.3), 3 * g * osc(u, c, -0.1), 0] },
+});
+/** The pectorals: `up` raises them, `back` folds them along the flanks (minus spreads them forward), `g` × `c` beats. */
+const fins = (u, { g = 5, c = 2, up = 0, back = 0 } = {}) => merge(both('fin', { r: [0, -up - g * osc(u, c), back + 0.5 * g * osc(u, c, 0.25)] }), both('tip', { r: [0, -0.4 * up - 1.4 * g * osc(u, c, -0.14), 0.4 * back + 0.6 * g * osc(u, c, 0.1)] }));
+/** The lamp: `r` bends the stalk, `k` swells it, `z` how wildly the sparks jump. */
+const lamp = (u, { g = 1, c = 1, r = [0, 0, 0], k = 0, z = 0 } = {}) => {
+  const j = (n) => (hash(Math.floor(u * 24) % 24 + n) - 0.5) * z;
+  return {
+    lure1: { r: [0.6 * r[0] + 2 * g * osc(u, c, 0.1), 0.6 * r[1] + 2 * g * osc(u, c, 0.35), 0.6 * r[2] + 2.4 * g * osc(u, c, 0.55)] }, lure2: { r: [r[0] + 3.4 * g * osc(u, c, -0.05), r[1] + 3.4 * g * osc(u, c, 0.2), r[2] + 3.4 * g * osc(u, c, 0.4)] },
+    lure3: { r: [-0.6 * r[0] + 6 * g * osc(u, c, -0.2), -0.6 * r[1] + 6 * g * osc(u, c, 0.05), 0], s: 1 + k },
+    sparkA: { r: [0, 14 * osc(u, c) + 40 * j(3), 0], s: Math.max(0.05, 0.92 + 0.14 * osc(u, 4 * c) + 0.5 * z * Math.abs(j(7)) + k) }, sparkB: { r: [0, -14 * osc(u, c) + 40 * j(11), 0], s: Math.max(0.05, 0.92 - 0.14 * osc(u, 4 * c) + 0.5 * z * Math.abs(j(17)) + k) },
+  };
+};
+const legs = (l, r = l) => ({ legL: { r: l[0], p: l[1] ?? [0, 0, 0] }, legR: { r: [r[0][0], -r[0][1], -r[0][2]], p: r[1] ? [-r[1][0], r[1][1], r[1][2]] : [0, 0, 0] } });
+const jaw = (a) => ({ jaw: { r: [a, 0, 0] } });
 
-// fidget: a charge builds (the fins shiver, the lure jitters), then a crackle runs down the body and the jaw snaps
-clips.idle_charge = {
-  seconds: 2.2,
-  pose: (t, u) => {
-    const build = K(u, [[0, 0], [0.55, 1], [0.62, 1], [0.7, 0]]);
-    const zap = win(u, 0.6, 0.78, 0.03);
-    const jit = osc(u, 22) * build;
-    return merge({
-      body: { r: [-3 * build, 2 * osc(u, 30) * zap, 0], s: 1 + 0.02 * zap },
-      jaw: { r: [16 * zap, 0, 0] },
-      ...face.pose(zap > 0.3 ? 'squeeze' : 'open', blinks(u, [[0.88, 0.93]])),
-      finL: { r: [0, -6 * jit - 20 * zap, 0] },
-      finR: { r: [0, 6 * jit + 20 * zap, 0] },
-      lure3: { r: [8 * jit, 0, 10 * jit], s: 1 + 0.25 * zap },
-      tail1: { r: [0, 0, 10 * osc(u, 8) * zap] },
-    });
+// ---- clips ------------------------------------------------------------------------------------------------------------------
+
+const clips = {
+  // propped on its fins, breathing through its gills, the tail idling, a hard look to either side
+  idle: {
+    seconds: 4,
+    pose: (t, u) => { const br = osc(u, 2); const look = K(u, [[0, 0], [0.16, 0], [0.25, 1], [0.46, 1], [0.57, -0.9], [0.8, -0.9], [0.92, 0]]); return merge({ body: { p: [0, 0, 0.35 * br], r: [1 * br, 1.2 * osc(u, 1), 3 * look], s: [1 + 0.014 * br, 1, 1 + 0.01 * br] }, head: { r: [-1.4 * osc(u, 2, 0.2), 3 * look, 11 * look] } }, jaw(2.5 + 2 * osc(u, 2, 0.1)), eyes(blinks(u, [[0.32, 0.36], [0.86, 0.9]])), fins(u, { g: 4.5, c: 2 }), swim(u, { g: 0.9, side: -2 * look }), lamp(u, { r: [0, 0, -5 * look], z: 0.35 })); },
   },
+
+  // it rows itself along, fin over fin, the whole body snaking
+  walk: {
+    seconds: 0.72,
+    pose: (t, u) => {
+      const s = osc(u, 1, 0.2); const step = (ph) => { const v = (((u + ph) % 1) + 1) % 1; const up = Math.max(0, Math.sin(TAU * v)); return [[-8 * up, -7 * up, 20 * Math.cos(TAU * v)], [0, 1.3 * Math.cos(TAU * v), 1.8 * up]]; };
+      return merge(legs(step(0), step(0.5)), { body: { p: [0.5 * s, 0, 0.5 * Math.abs(osc(u, 1, 0.1))], r: [-2, 4 * s, 7 * s] }, head: { r: [1, -2 * s, -9 * s] } }, jaw(4), eyes(0.1), fins(u, { g: 13, c: 1, up: 4, back: 8 }), swim(u, { g: 2.1 }), lamp(u, { g: 1.6, r: [-6, 0, 0], z: 0.5 }));
+    },
+  },
+
+  // fidget: it cranes round at a sound, one fin flaring
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]); return merge({ body: { r: [-1 * on, 3 * on, 8 * on], p: [0, 0, 0.4 * on] }, head: { r: [-3 * on, 10 * on, 19 * on] } }, jaw(3 + 4 * win(u, 0.4, 0.62, 0.08)), eyes(0.15 * on + blinks(u, [[0.3, 0.34], [0.86, 0.9]])), fins(u, { g: 4, c: 2 }), { finL: { r: [0, -16 * on, -10 * on] }, tipL: { r: [0, -9 * on, 0] } }, swim(u, { g: 0.9, side: -5 * on }), lamp(u, { r: [-3 * on, 0, -9 * on], z: 0.4 })); },
+  },
+
+  // fidget: a charge builds, the fins shiver, the lamp jitters, then it cracks through the whole fish and the jaw snaps
+  idle_charge: {
+    seconds: 2.4,
+    pose: (t, u) => {
+      const build = K(u, [[0, 0], [0.5, 1], [0.6, 1], [0.7, 0]]); const zap = win(u, 0.58, 0.8, 0.035); const j = osc(u, 26) * build; const q = osc(u, 30) * zap;
+      return merge({ body: { r: [-4 * build + 3 * zap, 2.4 * q, 0], p: [0, 0, -0.7 * build + 1.2 * zap], s: 1 + 0.02 * zap }, head: { r: [5 * build - 13 * zap, 2 * q, 0] } }, jaw(2 + 25 * zap), eyes(0.4 * build * (1 - zap)), fins(u, { g: 3 + 2 * build, c: 2, up: 4 * build + 16 * zap + 1.6 * j, back: 14 * build - 24 * zap }), swim(u, { g: 0.8, up: 5 * zap, side: 3 * q }), lamp(u, { g: 0.7, r: [-8 * build + 1.4 * j, 0, 1.4 * j], k: 0.2 * build + 0.18 * zap, z: 0.4 + 1.6 * build }));
+    },
+  },
+
+  // fidget: it dangles the lamp before its nose to tempt something, and snaps
+  idle_lure: {
+    seconds: 2.8,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.2, 1], [0.6, 1], [0.7, 0]]); const sw = osc(u, 4) * win(u, 0.18, 0.6, 0.06); const snap = K(u, [[0.56, 0], [0.63, 1], [0.69, 0.1], [0.84, 0]]); return merge({ body: { r: [4 * on, 0, -3 * sw], p: [0, -1.4 * snap, -0.5 * on] }, head: { r: [5 * on - 11 * snap, 0, -5 * on + 4 * sw] } }, jaw(2 + 28 * snap), eyes(0.35 * on), fins(u, { g: 3, c: 3, back: 8 * on - 18 * snap }), swim(u, { g: 0.7 + 0.7 * on, c: 2 }), lamp(u, { g: 0.6, r: [9 * on - 10 * snap, 0, 9 * on + 7 * sw], k: 0.12 * on, z: 0.4 })); },
+  },
+
+  // battle: it coils back on its fins, everything swept up, the jaw parting
+  windup: { seconds: 0.25, pose: (t, u) => { const w = smooth(u / 0.85); return merge({ root: { p: [0, 1.6 * w, 0] }, body: { r: [-10 * w, 0, -7 * w], p: [0, 0, -0.6 * w] }, head: { r: [6 * w, 0, 5 * w] } }, legs([[-10 * w, 0, 0]]), jaw(3 + 13 * w), eyes(0.3 * w), fins(u, { g: 0, up: 17 * w, back: -16 * w }), swim(u, { g: 0, side: 9 * w, up: 4 * w }), lamp(u, { g: 0, r: [-15 * w, 0, 0], k: 0.15 * w, z: 1.2 * w })); } },
+
+  // battle: a leaping bite, the tail whipped straight behind it; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const pre = K(u, [[0, 1], [0.24, 0]]); const go = K(u, [[0.04, 0], [0.32, 1], [0.6, 0.9], [1, 0]]); const air = win(u, 0.06, 0.5, 0.16); const open = K(u, [[0, 16], [0.26, 34], [0.42, 1], [0.62, 1], [1, 2]]); const l = [[26 * go, 0, 0]];
+      return merge({ root: { p: [0, 1.6 * pre - 6 * go, 2.2 * air] }, body: { r: [-10 * pre + 8 * go, 0, -7 * pre], p: [0, 0, -0.6 * pre] }, head: { r: [6 * pre - 5 * go, 0, 5 * pre] } }, legs(l), jaw(open), eyes(0.2), fins(u, { g: 0, up: 17 * pre - 6 * go, back: -16 * pre + 24 * go }), swim(u, { g: 1.4 * go, c: 2, side: 9 * pre - 5 * go }), lamp(u, { g: 0, r: [-15 * pre - 14 * go, 0, 0], k: 0.15 * pre + 0.2 * go, z: 1.6 }));
+    },
+  },
+
+  // battle: hit. The head snaps back, the fins fly out, the lamp whips round
+  hurt: { seconds: 0.26, pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const q = shake(u, 5); return merge({ root: { p: [0.4 * q, 2.0 * k, 0.3 * k] }, body: { r: [-6 * k, 6 * k + 4 * q, 4 * q] }, head: { r: [-13 * k, 5 * q, 8 * k + 5 * q] } }, legs([[-9 * k, -8 * k, 0]]), jaw(3 + 20 * k), eyes(u > 0.06 ? 1 : 0), fins(u, { g: 5 * k, c: 3, up: 22 * k, back: -12 * k }), swim(u, { g: 1.6, c: 2, side: -7 * k }), lamp(u, { g: 1.6, c: 2, r: [12 * k, 0, 13 * k], k: -0.1 * k, z: 1.4 })); } },
+
+  // battle: a smaller blow; it ducks behind its fins
+  recoil: { seconds: 0.25, pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge({ root: { p: [0, 1.4 * k, 0] }, body: { r: [2 * k, 0, 5 * k], p: [0, 0, -0.8 * k] }, head: { r: [8 * k, 0, 4 * k] } }, jaw(2), eyes(0.8 * k), fins(u, { g: 0, up: 5 * k, back: -34 * k }), swim(u, { g: 0.6, side: 5 * k }), lamp(u, { g: 0.4, r: [-8 * k, 0, -5 * k], z: 0.4 })); } },
+
+  // battle: knocked out. It heels over, the fins spread flat, and the lamp goes dim on the ground
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const j = win(u, 0, 0.22, 0.06); const d = smooth((u - 0.16) / 0.56); const q = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return merge({ root: { p: [0, 0.8 * j, 1.4 * j] }, body: { r: [-5 * j + 3 * d, 13 * d + 4 * q, 5 * d], p: [0, 0, -3.4 * d] }, head: { r: [-9 * j + 9 * d, 6 * d, 5 * q + 6 * d] } }, legs([[0, -22 * d, 10 * d]]), jaw(3 + 14 * j + 7 * d), eyes(Math.max(j, 1.5 * d)), fins(u, { g: 3 * (1 - d), up: 16 * j - 26 * d, back: 12 * d }), swim(u, { g: 1 - d, side: 7 * d, up: 1.5 * d }), lamp(u, { g: 1 - d, r: [10 * d - 6 * j, 0, 0], k: -0.24 * d, z: 1 - d }), { sparkA: { s: Math.max(HIDE, 1 - 1.3 * d) }, sparkB: { s: Math.max(HIDE, 1 - 1.3 * d) } });
+    },
+  },
+
+  // battle / evolution: it rears, fins wide, the lamp blazing, jaws open to the sky
+  celebrate: { seconds: 0.6, pose: (t, u) => { const g = win(u, 0, 0.24, 0.1); const h = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.16) / 0.7)))); const k = K(u, [[0.14, 0], [0.34, 1], [0.84, 1], [1, 0]]); return merge({ root: { p: [0, 0, 4.0 * h] }, body: { r: [5 * g - 13 * k, 0, 3 * osc(u, 2) * k], p: [0, 0, -1.0 * g] }, head: { r: [4 * g - 9 * k, 0, 0] } }, legs([[18 * h, -10 * h, 0]]), jaw(3 + 18 * k), eyes(0.5 * g), fins(u, { g: 11 * k, c: 3, up: 12 * k, back: -14 * k }), swim(u, { g: 1 + k, c: 3, up: 7 * k }), lamp(u, { g: 1, c: 2, r: [-9 * k, 0, 0], k: 0.28 * k, z: 0.6 + 1.6 * k })); } },
+
+  // sent out: a flash, it slaps down on its belly and pushes itself up
+  enter: { seconds: 0.45, pose: (t, u) => { const c = 1 - smooth((u - 0.2) / 0.42); const o = win(u, 0.52, 0.98, 0.16); return merge({ body: { r: [4 * c - 4 * o, 0, -8 * c], p: [0, 0, -3.0 * c + 0.5 * o] }, head: { r: [9 * c - 8 * o, 0, -5 * c] } }, legs([[0, -20 * c, 6 * c]]), jaw(3 + 12 * o), eyes(u < 0.28 ? 1 : 0), fins(u, { g: 0, up: -16 * c + 15 * o, back: 14 * c - 10 * o }), swim(u, { g: 1.2, c: 2, side: 7 * c, up: 2 * c }), lamp(u, { g: 0.8, r: [-9 * c - 4 * o, 0, 0], k: 0.35 * win(u, 0, 0.5, 0.12) + 0.12 * o, z: 1.6 * (1 - u) })); } },
+
+  // recalled: a dip of the head, the lamp with it, and one fin flicked
+  exit: { seconds: 0.35, pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return merge({ body: { r: [3 * k, 0, 3 * k], p: [0, 0, -0.6 * k] }, head: { r: [8 * k, 0, 4 * k] } }, jaw(2), eyes(k), fins(u, { g: 3, c: 1 }), { finL: { r: [0, (-15 - 8 * osc(u, 2)) * k, 0] } }, swim(u, { g: 1 }), lamp(u, { g: 0.5, r: [5 * k, 0, 0], z: 0.4 })); } },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+// the game looks down on it: the head is carried a little high in every clip
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u), { head: { r: [-6, 0, 0] } }) }])) });

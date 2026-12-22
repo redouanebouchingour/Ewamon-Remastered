@@ -1,107 +1,83 @@
-// Infernomorel's rig: a hunched charcoal brute under a broad smouldering cap. Short bowed legs, heavy arms hanging
-// forward to huge claws, and the crown of fire on the cap (the `flame` joint) flickering and flaring; it only ever grows
-// (a flame smaller than at rest would open the cap's hidden top). Numbers are scad/infernomorel.scad's (the Majin form
-// imports the pieces).
-import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, limb, pair, pick } from './lib/biped.mjs';
-import { isAny, subFrame } from './lib/geo.mjs';
+// Infernomorel's rig: the charcoal brute under a burning cap. The model is a sculpt (sculpt/infernomorel.mjs) with its own skin weights; the
+// clips are the shared brawler's (rigs/lib/kit.mjs fighter()) made heavy, the way its Majin form moves: short legs, long arms, claws that rake. The
+// cap nods on the head, the crown of fire (flame1, flame2) flickers and flares with every blow, sparks drift off it. Its own fidgets: it stokes
+// its crown, eyes its claws one hand after the other, and roars until the fire stands up.
+import { EYE_AXES, HAND_AXES, J } from '../sculpt/infernomorel.mjs';
+import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
+import { euler } from './lib/limbs.mjs';
+import { armPoser, eyeSlits as eyes, fighter, planted } from './lib/kit.mjs';
 
-export const CAP = subFrame([0, -1, 24.8], [-8, 0, 0]);
-export const HEAD = subFrame([0, -3, 0], [0, 0, 20]);
-// the blaze's red, orange, pale yellow and soft yellow (the cap's own streaks use other shades, so colour alone tells
-// them apart)
-export const FLAMES = [[0.93, 0.23, 0.01], [0.98, 0.4, 0.01], [0.99, 0.91, 0.33], [0.99, 0.86, 0.3]];
-
-export const joints = [
+const SIDES = ['L', 'R'];
+const rotOf = ([x, y, z]) => euler([0, 1, 2].map((i) => [x[i], y[i], z[i]]));
+const joints = [
   { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [5, 0.5, 9]),
-  { name: 'body', parent: 'root', at: [0, 0, 9] },
-  { name: 'head', parent: 'body', at: [0, -3, 19] },
-  { name: 'cap', parent: 'head', at: CAP.world([0, 0, 0]), rot: [-8, 0, 0] },
-  { name: 'flame', parent: 'cap', at: CAP.world([0, -1, 4.5]), rot: [-8, 0, 0] },
-  ...pair('arm*', 'body', [9.5, -1, 19.5]),
-  ...pair('fore*', 'arm*', [14, -2, 13.5]),
-  ...pair('hand*', 'fore*', [17.5, -2, 9.5]),
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw },
+  ...SIDES.map((s) => ({ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: rotOf(EYE_AXES[s]) })),
+  { name: 'cap', parent: 'head', at: J.cap }, { name: 'flame1', parent: 'cap', at: J.flame[0] }, { name: 'flame2', parent: 'flame1', at: J.flame[1] }, { name: 'spark', parent: 'cap', at: J.spark },
+  ...SIDES.flatMap((s) => [{ name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }, { name: `fing${s}`, parent: `hand${s}`, at: J.fing[s], rot: rotOf(HAND_AXES[s]) }]),
 ];
 
-// the cap's parts, tested in its own (tilted) frame: the brim, the dome and the dark underside
-const capD = (c) => { const q = CAP.local(c); return Math.min(ell([18.5, 14, 1.6])(q), ell([16.6, 12.6, 5.4])(q), ell([17.8, 13.4, 1], [0, 0, -1.6])(q)); };
-// the head, in its own (turned) frame
-const headD = (c) => { const q = HEAD.local(c); return Math.min(ell([8.5, 7, 5], [0, 0, 21])(q), ell([7, 6, 3.2], [0, -1.5, 17])(q)); };
-
-export const parts = [
-  ['body', blob([[[9, 7.5, 4.5], [0, 0, 8.5]], [[11.2, 8, 5.2], [0, 0.5, 19]]])],
-  ['head', headD],
-  ['cap', capD],
-  ['arm*', limb([9.5, -1, 19.5], [14, -2, 13.5], 3.8, 3.3)],
-  ['fore*', limb([14, -2, 13.5], [17.5, -2, 9.5], 3.3, 3.6)],
-  ['hand*', any(ell([4.8, 4.6, 4.3], [18, -2.5, 9.5]), limb([18.5, -3.6, 7.8], [19.8, -6, 3], 1.4, 0.5), limb([21, -3.6, 7.5], [22.5, -5.5, 3], 1.4, 0.5), limb([16, -3.6, 7.5], [16.5, -6, 3], 1.4, 0.5))],
-  ['leg*', any(limb([5, 0.5, 9], [10.5, 2, 4.5], 4, 3.6), blob([[[4, 3.6, 2.8], [11, 2.5, 2.8]], [[3.4, 2.8, 2], [11.5, -3.5, 2]]]), limb([11.5, -6, 1.3], [11.5, -8.2, 0.6], 2.4, 0.6), ell([1.4, 1, 0.8], [11.5, 6.2, 1.4]))],
-];
-
-export function assign(c, rgb) {
-  if (isAny(rgb, FLAMES) && c[2] > 25) return 'flame';
-  return pick(c, parts);
+const stand = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** The same, but a foot that tips onto its toes or heel is raised by as much as they swing down, so nothing sinks into the ground. */
+function stance(p, r, feet = {}) {
+  const clear = (s, f) => { const a = ((f.r?.[0] ?? 0) * Math.PI) / 180; const q = f.p ?? [0, 0, 0]; const drop = (a > 0 ? 7.0 : -3.0) * Math.sin(a) - J.ankle[s][2] * (1 - Math.cos(a)); return { ...f, p: [q[0], q[1], Math.max(q[2], drop)] }; };
+  return stand(p, r, Object.fromEntries(Object.entries(feet).map(([s, f]) => [s, clear(s, f)])));
 }
-
-/** The crown of fire: scales of 1 and up only, whole cycles per clip so loops close. */
-export const fire = (u, k = 1, cyc = [3, 7, 11]) => {
-  const f = (a, b) => 0.5 + 0.5 * Math.sin(TAU * (a * u) + b);
-  return { flame: { s: [1 + 0.04 * k * f(cyc[0], 0.3), 1 + 0.04 * k * f(cyc[1], 1.1), 1 + k * (0.06 * f(cyc[0], 0) + 0.05 * f(cyc[1], 2) + 0.03 * f(cyc[2], 4))] } };
-};
-
-export const add = {
-  idle: (t, u) => ({ ...fire(u, 1, [6, 14, 22]), cap: { r: [0.8 * osc(u, 2, 0.1), 0, 0] } }),
-  walk: (t, u) => ({ ...fire(u, 1.2, [1, 2, 3]), cap: { r: [-2 + 1.5 * osc(u, 2, 0.2), 0, 1.5 * osc(u, 1, 0.3)] } }),
-  idle_look: (t, u) => fire(u, 1, [3, 7, 11]),
-  windup: (t, u) => fire(u, 1.5 + 2 * smooth(u)),
-  lunge: (t, u) => ({ ...fire(u, 2 + 2.5 * K(u, [[0, 0], [0.4, 1], [1, 0.3]]), [1, 2, 3]), cap: { r: [-6 * K(u, [[0.1, 0], [0.4, 1], [1, 0]]), 0, 0] } }),
-  hurt: (t, u) => ({ ...fire(u, 2, [2, 3, 5]), cap: { r: [8 * K(u, [[0, 0], [0.2, 1], [1, 0.3]]), 0, 0] } }),
-  // the cap is wide: the head droops less than the template's so it does not plough into the ground
-  faint: (t, u) => ({ ...fire(u, 1.4 * (1 - smooth(u)), [2, 4, 6]), head: { r: [-16 * smooth((u - 0.18) / 0.55), 0, 0] } }),
-  celebrate: (t, u) => ({ ...fire(u, 4 * win(u, 0, 1, 0.15), [2, 4, 6]), cap: { r: [0, 0, 4 * osc(u, 2)] } }),
-  enter: (t, u) => ({ ...fire(u, 4 * win(u, 0.35, 0.95, 0.15), [1, 2, 3]), head: { r: [-10 * (1 - smooth((u - 0.2) / 0.35)), 0, 0] } }),
-};
-
-export const baseClips = (o = {}) => bipedClips({
-  hipH: 9, stride: 15, armSwing: 12, hopScale: 0.25, hopH: 2.5,
-  punch: { arm: [-62, 6, 0], fore: [-24, 0, 0] },
-  cheer: { arm: [-8, -50, 0], fore: [-6, -20, 0] },
-  add,
-  ...o,
+const { arm, arms } = armPoser(J, {
+  high: [[0.98, 0.15, -0.08], [0.85, -0.35, 0.35]], rake: [[0.12, -0.98, 0.06], [-0.35, -0.93, 0.14]], low: [[0.92, -0.4, 0.1], [0.5, -0.8, 0.45]], block: [[0.5, -0.8, 0.0], [-0.55, -0.6, 0.55]],
+  wide: [[0.97, -0.05, -0.02], [0.66, -0.5, 0.5]], flung: [[0.92, 0.1, 0.0], [0.8, -0.5, 0.25]], salute: [[0.6, -0.72, -0.4], [-0.75, -0.62, 0.15]], open: [[0.75, -0.5, -0.35], [0.3, -0.9, 0.1]],
+  look: [[0.5, -0.8, 0.0], [-0.12, -0.75, 0.6]],
 });
+const grip = (l, r = l) => ({ fingL: { r: [-48 * l, 0, 0] }, fingR: { r: [-48 * r, 0, 0] } });
+/** The blaze: `n` flickers a clip, `k` how high it burns, `lean` how far it streams back. */
+function fire(u, n = 3, k = 1, lean = 0) {
+  const f = (p, a) => a * (0.6 * osc(u, n, p) + 0.4 * osc(u, n * 2, p * 1.7 + 0.3)); const S = (x) => Math.max(1e-3, x);
+  return {
+    flame1: { s: [S(Math.min(1, 0.55 + 0.45 * k) + f(0.1, 0.03)), S(Math.min(1, 0.55 + 0.45 * k) + f(0.45, 0.03)), S(k * (1 + f(0, 0.09)))], r: [-lean * 0.4 + 1.5 * osc(u, n, 0.2), 1.8 * osc(u, n, 0.55), 0] },
+    flame2: { s: [S(1 + f(0.6, 0.05)), S(1 + f(0.9, 0.05)), S(1 + f(0.35, 0.1))], r: [-lean * 0.6 + 2.5 * osc(u, n, -0.1), 3.5 * osc(u, n, 0.3), 0] },
+    spark: { p: [0.6 * osc(u, 1, 0.1), -0.06 * lean, 1.1 * osc(u, 1, 0.35) + 2.5 * (k - 1)], r: [-lean * 0.4, 4 * osc(u, 1), 7 * osc(u, 1, 0.2)] },
+  };
+}
+// `loose` stands in for hair and tail: it only knows how lively and how far back, so the fire is laid over each clip below
+const loose = (u, { back = 0, g = 1, cycles = 2 } = {}) => ({ cap: { r: [-back * 0.18 + 0.9 * g * osc(u, cycles, 0.1), 0.7 * g * osc(u, cycles, 0.35), 0] } });
+const base = fighter({ J, stance, arm, arms, grip, loose, h: 0.72, tailUp: () => ({}) });
+delete base.idle_swish;   // no tail to look round at
 
-export const fidgets = {
-  // fidget: it stokes its crown: head ducks, the fire roars up tall, then it shakes out the sparks
+const burn = {
+  idle: (u) => fire(u, 6), walk: (u) => fire(u, 1, 1, 10), idle_look: (u) => fire(u, 4), idle_roar: (u) => fire(u, 5, 1 + 0.35 * win(u, 0.25, 0.8, 0.12) - 0.2 * win(u, 0.02, 0.24, 0.1)),
+  windup: (u) => fire(u, 1, 1 - 0.18 * smooth(u), -5 * smooth(u)), lunge: (u) => fire(u, 1, 0.82 + 0.6 * win(u, 0.1, 1.2, 0.3), 16 * win(u, 0.1, 0.95, 0.25)),
+  hurt: (u) => fire(u, 1, 1 - 0.3 * win(u, 0, 1.4, 0.2), -10 * win(u, 0, 1.4, 0.2)), recoil: (u) => fire(u, 1, 1 - 0.2 * win(u, 0, 1, 0.3), -6 * win(u, 0, 1, 0.3)),
+  faint: (u) => { const d = smooth((u - 0.12) / 0.7); return merge(fire(u, 2, 1 - 0.45 * d), { flame1: { r: [-22 * d, 0, 0] } }); }, celebrate: (u) => fire(u, 2, 1 + 0.45 * win(u, 0.2, 0.98, 0.15) - 0.2 * win(u, 0, 0.26, 0.12)),
+  enter: (u) => fire(u, 1, K(u, [[0, 0.5], [0.55, 1.3], [1, 1]])), exit: (u) => fire(u, 1), idle_stoke: (u) => fire(u, 5, 1 + 0.5 * win(u, 0.22, 0.72, 0.14)), idle_claws: (u) => fire(u, 5),
+};
+// the cap is wide: where the brawler bows its head this one only dips, so the rim stays off the ground and its arms
+const lift = { faint: (u) => ({ head: { r: [-33 * smooth((u - 0.16) / 0.6), 0, 0] } }), enter: (u) => ({ head: { r: [-15 * (1 - smooth((u - 0.22) / 0.5)), 0, 0] } }), exit: (u) => ({ head: { r: [-5 * win(u, 0, 1.2, 0.38), 0, 0] } }), recoil: (u) => ({ head: { r: [-6 * win(u, 0, 1, 0.35), 0, 0] } }) };
+
+const clips = {
+  ...base,
+  // fidget: it stokes its crown: the head ducks, the fire roars up tall, and it shakes out the sparks
   idle_stoke: {
-    seconds: 2.4,
+    seconds: 2.6,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.2, 1], [0.6, 1], [0.8, 0]]);
-      const shk = Math.sin(TAU * 8 * u) * win(u, 0.62, 0.9, 0.04);
+      const on = K(u, [[0, 0], [0.2, 1], [0.6, 1], [0.84, 0]]); const shk = Math.sin(TAU * 8 * u) * win(u, 0.62, 0.92, 0.06);
       return {
-        body: { r: [6 * on, 0, 0] },
-        head: { r: [10 * on, 0, 4 * shk] },
-        cap: { r: [0, 3 * shk, 0] },
-        ...fire(u, 1 + 5 * on, [4, 9, 13]),
-        ...both('arm', { r: [-6 * on, -10 * on, 0] }),
-        ...both('fore', { r: [-14 * on, 0, 0] }),
+        ...stance([0, 0, -0.4 - 1.2 * on]), body: { r: [5 * on, 0, 0] }, chest: { r: [5 * on, 0, 2 * shk] }, head: { r: [4 * on, 0, 5 * shk] }, jaw: { r: [2 + 12 * win(u, 0.3, 0.62, 0.1), 0, 0] }, ...eyes(0.08 + 0.6 * on),
+        ...arms(on, [[0, 'guard'], [1, 'open']], [0, 0, 0.03 * shk]), ...grip(-0.25 * on), cap: { r: [-3 * on, 3 * shk, 0] },
       };
     },
   },
-  // fidget: flexes the claws open and shut one hand after the other, eyeing them
+  // fidget: it flexes its claws, one hand after the other, eyeing them
   idle_claws: {
-    seconds: 2,
+    seconds: 2.8,
     pose: (t, u) => {
-      const a = win(u, 0.1, 0.45, 0.08);
-      const b = win(u, 0.45, 0.8, 0.08);
+      const a = win(u, 0.06, 0.47, 0.11); const b = win(u, 0.5, 0.93, 0.11);
       return {
-        head: { r: [8 * (a + b), 0, 14 * a - 14 * b] },
-        armL: { r: [-30 * a, 0, 0] }, foreL: { r: [-40 * a, 0, 0] }, handL: { r: [-20 * a + 15 * a * osc(u, 6), 0, 0] },
-        armR: { r: [-30 * b, 0, 0] }, foreR: { r: [-40 * b, 0, 0] }, handR: { r: [-20 * b + 15 * b * osc(u, 6), 0, 0] },
-        ...fire(u, 1, [4, 8, 12]),
+        ...stance([0.5 * (a - b), 0, -0.4 - 0.3 * (a + b)]), body: { r: [2 * (a + b), 0, 0] }, chest: { r: [2 * (a + b), 0, 5 * (a - b)] }, head: { r: [3 * (a + b), 0, 17 * (a - b)] }, jaw: { r: [2 + 4 * (a + b), 0, 0] }, ...eyes(0.08 + 0.3 * (a + b)),
+        ...arm('L', a, [[0, 'guard'], [1, 'look']]), ...arm('R', b, [[0, 'guard'], [1, 'look']]), ...grip(a * (0.3 + 0.6 * osc(u, 6)), b * (0.3 + 0.6 * osc(u, 6))), cap: { r: [0.8 * osc(u, 2), 0, 0] },
       };
     },
   },
 };
 
-export default rigDef({ joints, assign, clips: { ...baseClips(), ...fidgets } });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u), burn[n](u), lift[n]?.(u)) }])) });

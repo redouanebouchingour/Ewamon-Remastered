@@ -3,9 +3,10 @@
 // arm and the way the blade falls. The jaw hangs GAPE degrees open in the model and the rig closes it from there. The mane has a crest, two
 // sides and three links down the back; the blades behind the shoulders rake and flare; the fire licks on four joints of its own.
 // It keeps what the old rigs did: the blades drawn past each other, and the fury that boils over.
-import { GAPE, J } from '../sculpt/hollowmane_rage.mjs';
+import { EDGE, GAPE, J } from '../sculpt/hollowmane_rage.mjs';
 import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
+import { add, euler, matR, mm, mul, mv, sub, tr, turn, unit } from './lib/limbs.mjs';
 import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
 
 const SIDES = ['L', 'R'];
@@ -32,6 +33,23 @@ const { arm, arms } = armPoser(J, {
   low: [[0.6, -0.55, -0.6], [0.15, -0.9, -0.45]],
   whetA: [[0.28, -0.9, -0.4], [-0.86, -0.5, -0.12]], whetB: [[0.34, -0.93, -0.1], [-0.6, -0.78, -0.12]],
 });
+const AT = new Map(joints.map((j) => [j.name, j]));
+/** How a joint is turned and where its pivot is in this pose: { R, p }. */
+function world(pose, n) {
+  const j = AT.get(n); const q = pose[n] ?? {}; const up = j.parent ? world(pose, j.parent) : { R: matR([0, 0, 0]), p: [0, 0, 0] }; const from = j.parent ? AT.get(j.parent).at : [0, 0, 0];
+  return { R: mm(up.R, matR(q.r ?? [0, 0, 0])), p: add(up.p, mv(up.R, add(sub(j.at, from), q.p ?? [0, 0, 0]))) };
+}
+/** No scythe goes through the floor: the forearm it grows from swings up just enough, the way the blade already leans. */
+function clear(pose) {
+  const out = { ...pose };
+  for (const s of SIDES) {
+    const n = `fore${s}`; const m = s === 'L' ? 1 : -1; const { R, p } = world(pose, n); const v = mv(R, sub([EDGE.at(-1)[0] * m, ...EDGE.at(-1).slice(1)], J.elbow[s])); const L = Math.hypot(...v); const d = mul(v, 1 / L);
+    const z = Math.max(-0.98, Math.min(0.98, -(p[2] - 0.3) / L)); if (d[2] >= z) continue;
+    const goal = add(mul(unit([d[0], d[1], 0]), Math.sqrt(1 - z * z)), [0, 0, z]);
+    out[n] = { ...pose[n], r: euler(mm(tr(world(pose, `arm${s}`).R), mm(turn(d, goal), R))) };
+  }
+  return out;
+}
 /** The jaw: 0 shut, 1 as wide as it hangs in the model, a little more in a roar. */
 const jaw = (open) => ({ jaw: { r: [GAPE * (open - 1), 0, 0] } });
 /** Mane, spines and fire: `g` strength, `back` streams it behind, `rise` bristles it, `rake` flares the spines, `burn` the fire. */
@@ -148,4 +166,4 @@ const clips = {
   exit: { seconds: 0.35, pose: (t, u) => { const k = smooth(u / 0.6); return { ...stance([0, 0.4 * k, -0.6 - 0.8 * k]), body: { r: [4 * k, 0, 0] }, chest: { r: [6 * k, 0, 0] }, head: { r: [8 * k, 0, 0] }, ...jaw(0.6 * (1 - k) + 0.04), ...eyes(0.8 * k), ...arms(k, [[0, 'guard'], [1, 'cross']]), ...wild(u, { g: 0.6, cycles: 1, rake: -6 * k, burn: 1 - 0.8 * k }) }; } },
 };
 
-export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => clear(merge(c.pose(t, u))) }])) });

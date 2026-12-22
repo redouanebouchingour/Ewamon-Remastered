@@ -30,6 +30,7 @@ const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], 
 
 /** [upper arm, forearm] directions for the left arm; the right mirrors x. */
 const ARMS = {
+  down: [[0.8, -0.6, -0.35], [0.15, -0.95, 0.15]],   // fainted: the hands lie on the floor, not in it
   cocked: [[0.95, 0.4, 0.35], [0.3, -0.45, 0.95]],
   swipe: [[0.35, -1, -0.25], [-0.45, -1, -0.35]],
   block: [[0.7, -0.75, -0.1], [-0.6, -0.6, 0.55]],
@@ -48,7 +49,7 @@ function leaves(u, { g = 1, back = 0, cycles = 2, puff = 0, swing = 0 } = {}) {
   return {
     manL: { r: [2 * g * o(cycles, 0) + back * 0.4, -2 * g * o(cycles, 0.2) - puff, 1.5 * g * o(c1, 0.1)] }, manR: { r: [2 * g * o(cycles, 0.5) + back * 0.4, 2 * g * o(cycles, 0.7) + puff, -1.5 * g * o(c1, 0.6)] },
     manB: { r: [2 * g * o(cycles, 0.3) + back * 0.5 + puff, 0, g * o(c1, 0)] }, tuft: { r: [3 * g * o(cycles, 0.15) - back * 0.8 + puff * 0.4, 2.5 * g * o(c1, 0.3), 0] },
-    ...merge(wave(trains, u, { cycles: c1, lag: 0.13, amp: [1.4 * g, 0, 3 * g], grow: 0.35 }), Object.fromEntries(trains.map((n, i) => [n, { r: [back * (0.4 + 0.25 * i), 0, swing * (0.6 + 0.3 * i)] }]))),
+    ...merge(wave(trains, u, { cycles: c1, lag: 0.13, amp: [1.4 * g, 0, 3 * g], grow: 0.35 }), Object.fromEntries(trains.map((n, i) => [n, { r: [(Math.abs(back) + 0.7 * puff) * (0.4 + 0.25 * i), 0, swing * (0.6 + 0.3 * i)] }]))),
     halo: { p: [0, 0, 0.3 * o(c1, 0.1)], r: [1.4 * g * o(c1, 0.3), 1.6 * g * o(c1, 0), 0] },
     loose1: { p: [0.8 * o(c1, 0), 0.6 * o(c1, 0.25), 0.9 * o(cycles, 0)], r: [0, 5 * o(c1, 0.1), 5 * o(c1, 0.2)] }, loose2: { p: [0.8 * o(c1, 0.5), 0.6 * o(c1, 0.75), 0.9 * o(cycles, 0.5)], r: [0, 5 * o(c1, 0.6), 5 * o(c1, 0.7)] },
   };
@@ -172,7 +173,7 @@ const clips = {
       const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
       return {
         ...stance([1.0 * sway, 1.0 * jolt + 0.6 * d, -0.35 - 2.9 * d], [2 * d, 3.5 * sway - 3 * d, 0], { R: { p: [-0.6 * d, 1.2 * d, 0], r: [0, 0, -8 * d] }, L: { p: [0.6 * d, -0.4 * d, 0], r: [0, 0, 8 * d] } }), body: { r: [-5 * jolt + 10 * d, 0, 0] }, chest: { r: [-5 * jolt + 14 * d, -3 * d, 4 * sway] }, head: { r: [-11 * jolt + 16 * d, 9 * d, 6 * sway] }, jaw: { r: [14 * jolt + 4 * d, 0, 0] }, ...eyes(Math.max(d * 1.6, jolt)), ...ears(-14 * jolt + 14 * d),
-        ...arms(u, [[0, 'guard'], [0.14, 'wide'], [0.72, 'low']]), ...merge(leaves(u, { g: 1 - d, back: -6 * jolt }), { manL: { r: [0, 5 * d, 0] }, manR: { r: [0, -5 * d, 0] }, tuft: { r: [14 * d, 0, 0] }, halo: { p: [0, 0, -3.4 * d], r: [-8 * d, 12 * d, 0] }, loose1: { p: [0, 0, -7 * d] }, loose2: { p: [0, 0, -9 * d] } }), heart: { s: 1 - 0.14 * d }, heartB: { s: 1 - 0.14 * d },
+        ...arms(u, [[0, 'guard'], [0.14, 'wide'], [0.72, 'down']]), ...merge(leaves(u, { g: 1 - d, back: -6 * jolt }), { manL: { r: [0, 5 * d, 0] }, manR: { r: [0, -5 * d, 0] }, tuft: { r: [14 * d, 0, 0] }, halo: { p: [0, 0, -3.4 * d], r: [-8 * d, 12 * d, 0] }, loose1: { p: [0, 0, -7 * d] }, loose2: { p: [0, 0, -5 * d] } }), heart: { s: 1 - 0.14 * d }, heartB: { s: 1 - 0.14 * d },
       };
     },
   },

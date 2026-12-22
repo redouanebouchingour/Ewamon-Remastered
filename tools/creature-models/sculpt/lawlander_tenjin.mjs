@@ -67,7 +67,7 @@ function legW(p) {
 }
 
 /** Cloth or leather lying on a field: its skin pushed out by `th` (plus `folds`) and kept where `cut` is negative. */
-function drape(S, name, f, { lo, hi, h = 0.22, th = 0.35, folds = null, cut, tris, m = 'cream', paint = null, skin, crease = 0.8, ao = 0.45 }) {
+export function drape(S, name, f, { lo, hi, h = 0.22, th = 0.35, folds = null, cut, tris, m = 'cream', paint = null, skin, crease = 0.8, ao = 0.45 }) {
   const g = field(lo, hi, h); const [nx, ny, nz] = g.n; let o = 0;
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, o++) { const p = [lo[0] + i * h, lo[1] + j * h, lo[2] + k * h]; const c = cut(...p); g.v[o] = c > 1.2 ? c : Math.max(f.at(...p) - th - (folds ? folds(...p) : 0), c); }
   S.surface(name, g, { tris, crease, ao, skin, paint: paint ?? ((p, n, { cav, ridge }) => ({ m, s: 0.66 - 0.9 * cav + 0.5 * (ridge - 0.3) + 0.14 * n[2] })) });

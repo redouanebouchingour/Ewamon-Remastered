@@ -1,132 +1,70 @@
-// Hollowmane's rig: a lean armoured werewolf-demon in a low crouch, its ram skull thrust forward on a long neck (the
-// neck goes with the head), a jaw that gapes, bone scythes on the forearms and the huge white mane on the back as a
-// two-link cape (the crown and the face locks stay on the body). Numbers are scad/hollowmane.scad's; Hollowmane Rage
-// (scad/hollowmane_rage.scad, the same body) builds its rig with hollowRig() and its own extra parts.
-import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, chain, ell, limb, mx, pair, pick, spike } from './lib/biped.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { isAny, subFrame } from './lib/geo.mjs';
+// Hollowmane's rig: the demon with the dead man's grin. The model is a sculpt (sculpt/hollowmane.mjs) with its own skin weights. It stands
+// on the same pivots as its Rage form, so the skeleton and most clips come from rigs/hollowmane_rage.mjs. What differs is the temper: the Rage
+// heaves and gapes, this one stalks. Its breath is slow, its teeth stay clenched but for a howl, a blow or the end, and between two looks it is dead still.
+// Where the Rage form burns, a few embers drift; its own fidget is the silent howl it always had.
+import { HEAD, J } from '../sculpt/hollowmane.mjs';
+import { GAPE } from '../sculpt/hollowmane_rage.mjs';
+import rage from './hollowmane_rage.mjs';
+import { HIDE, K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
+import { armPoser, planted } from './lib/kit.mjs';
 
-export const BONE = [0.9, 0.88, 0.79];
-export const MANE = [[0.95, 0.95, 0.97], [0.68, 0.67, 0.71]];
-// the skull's frame: translate(HC) rotate([0, 0, HEAD_YAW])
-export const H = subFrame([0, -10.8, 30], [0, 0, 20]);
-export const inHead = (test) => (c) => test(H.local(c));
-export const inHeadMx = (test) => (c) => { const l = H.local(c); return test([Math.abs(l[0]), l[1], l[2]]); };
-const deg = Math.PI / 180;
+const SIDES = ['L', 'R'];
+const OWN = { jaw: { at: J.jaw }, eyeL: { at: J.eye.L, rot: [HEAD.pitch, -26, 0] }, eyeR: { at: J.eye.R, rot: [HEAD.pitch, 26, 0] } };
+const joints = rage.joints.filter((j) => !/^(spine|hand)/.test(j.name)).map((j) => ({ ...j, ...OWN[j.name] }));
 
-// lib.scad eye(EYE, EYE_SIZE, yaw = 22, …) inside the skull frame, mirrored
-const eyeL = { side: 'L', at: [1.55, -2.75, 0.75], size: 1, yaw: 22, frame: H };
-export const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'head', skin: BONE });
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** Arm poses of its own: the scythe carries on from the forearm, so a pose is where a blade points. */
+const { arm, arms } = armPoser(J, { spread: [[0.95, 0.2, -0.3], [0.75, -0.1, -0.35]], droop: [[0.75, -0.2, -0.6], [0.8, -0.55, -0.12]], brow: [[0.7, -0.75, 0.05], [-0.35, -0.55, 0.75]] });
 
-export const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  ...pair('leg*', 'root', [3.4, 1.2, 13.5]),
-  { name: 'body', parent: 'root', at: [0, 1, 14] },
-  { name: 'head', parent: 'body', at: [0, -2, 23.5] },
-  { name: 'jaw', parent: 'head', at: H.world([0, -0.8, -2.6]) },
-  ...pair('arm*', 'body', [8.4, 0.2, 25.5]),
-  ...pair('fore*', 'arm*', [13.2, -0.5, 21]),
-  { name: 'cape1', parent: 'body', at: [0, 6, 29] },
-  { name: 'cape2', parent: 'cape1', at: [0, 9.5, 19] },
-  ...face.joints,
-];
-
-// the grin's teeth, as the scad lays them out (head numbers): the upper row on the skull, the lower on the jaw
-const upperTeeth = []; for (let a = 195; a <= 345; a += 15) upperTeeth.push(ell([0.21, 0.17, 0.45], [1.9 * Math.cos(a * deg), -2.6 + 1.75 * Math.sin(a * deg), -2.25]));
-const lowerTeeth = []; for (let a = 200; a <= 340; a += 20) lowerTeeth.push(ell([0.19, 0.16, 0.38], [1.6 * Math.cos(a * deg), -2.5 + 1.62 * Math.sin(a * deg), -2.95]));
-
-export const parts = [
-  ['leg*', any(limb([3.4, 1.2, 13.5], [7.8, 0.5, 9.9], 2.8, 2.2), limb([3, 1.9, 13], [7.3, 1.3, 9.6], 2.6, 2), ell([2.2, 2.2, 1.9], [7.9, 0.3, 9.9]),
-    spike([8, -1.4, 10.3], [1.6, -3.4, 1.9], 1.05), limb([7.9, 0.5, 9.6], [8.8, 4, 5], 1.9, 1.45), limb([8, -0.7, 8.8], [8.9, 2.9, 5.3], 1.45, 1.1),
-    spike([8, 2.4, 8.6], [0.3, 2.4, 1.8], 0.75), ell([1.5, 1.5, 1.5], [8.8, 4, 5]), spike([8.9, 5, 4.6], [0.2, 2.4, -0.4], 0.7),
-    limb([8.8, 4, 5], [10, 0.6, 1.4], 1.4, 1.3), ell([2, 2.1, 1.15], [10, 0.2, 1.15]),
-    ...[-1.2, 0, 1.2].map((dx) => spike([10 + dx, -1.4, 1.2], [dx * 0.5, -2.5, -0.9], 0.6)),
-    ell([0.22, 0.22, 0.85], [13.4, -3, 7.2]), ell([0.22, 0.22, 0.85], [6, -3.8, 5]), ell([0.22, 0.22, 0.85], [12.6, 2, 3.5]))],
-  ['body', any(blob2([[[6, 4, 3.8], [0, -1.2, 21.5]], [[6.5, 3.8, 3.2], [0, 0.5, 24]]]), limb([0, -0.3, 19], [0, 0.6, 14.5], 3.4, 3),
-    ell([4.4, 3.3, 2.5], [0, 1, 13.3]), ell([1.7, 0.8, 1.7], [0, -2.1, 13]), mx(ell([2.8, 1.2, 1.9], [2.9, -4, 22.6])),
-    ell([1.8, 0.8, 1.8], [0, -4.9, 21.2]), ell([1.3, 0.8, 1.3], [0, -5.2, 21.2]), ell([0.45, 0.4, 0.45], [0.25, -5.85, 21.5]),
-    ell([3.4, 2.95, 0.35], [0, -0.25, 17.1]), ell([3.25, 2.8, 0.35], [0, 0.2, 15.6]))],
-  ['arm*', any(ell([3.5, 3.4, 3], [8.4, 0.2, 26.4]), ell([3.6, 3.3, 1.1], [8.6, 0.2, 24.5]), spike([8.2, 0.5, 28.6], [0.4, 0.6, 4.2], 1.2),
-    spike([10.4, -0.5, 27], [2.3, -1.6, 2.3], 1), spike([8.6, 2.6, 27.5], [0.5, 2.5, 2.5], 0.85), limb([8.4, 0.2, 25.5], [13.2, -0.5, 21], 2.3, 1.9))],
-  ['fore*', any(ell([1.95, 1.95, 1.95], [13.2, -0.5, 21]), spike([13.7, 1, 21.6], [0.5, 2.4, 1.4], 0.65), limb([13.2, -0.5, 21], [15.2, -1, 17.2], 1.9, 1.6),
-    spike([14.9, 0.075, 20.85], [1.3, 0.8, 1.5], 0.55), spike([15.6, -0.1, 19.52], [1.3, 0.8, 1.5], 0.55), ell([1.8, 1.8, 1.2], [15.1, -1, 17.6]),
-    ell([0.22, 0.22, 0.85], [21.8, -1.5, 15.5]))],
-  ...chain(['fore*'], [[15, -1, 18.6], [17, -1.2, 15.8], [18.8, -1.4, 12.4], [19.8, -1.5, 9], [20.1, -1.5, 6], [19.6, -1.4, 3.9], [18.8, -1.3, 2.9]],
-    [1, 1.2, 1.15, 1, 0.72, 0.38, 0.08]),
-  ...chain(['fore*'], [[16.3, -1.8, 15.6], [17.9, -2, 12.4], [18.9, -2.1, 9], [19.2, -2.1, 6.2]], [0.55, 0.6, 0.5, 0.28]),
-  ['head', any(limb([0, -2, 23.5], [0, -9, 28.5], 2.5, 1.9), ...[0.25, 0.5, 0.75].map((t) => ell([2.1 - t * 0.4, 1, 1], [0, -2 - 7 * t, 22.4 + 5 * t])),
-    inHead(any(ell([3, 2.9, 2.8], [0, 0.6, 1.7]), blob2([[[2.5, 2, 2.1], [0, -1.3, 0.6]], [[1.5, 1.4, 1.5], [0, -2.6, -2.7]]]),
-      ell([1.85, 1.7, 0.33], [0, -2.6, -2.6]), ...upperTeeth)),
-    inHeadMx(any(ell([1, 0.45, 1.15], [1.55, -2.75, 0.75]), ell([0.3, 0.25, 0.55], [0.5, -3.75, -1.1]),
-      (l) => Math.min(...chain(['h'], [[2, 1, 3], [3.8, 1.4, 4.4], [5.9, 1.4, 3.9], [7.2, 1, 1.8], [7.2, 0.2, -0.6], [6.3, -0.6, -2.4], [5, -1.2, -2.7], [4.3, -1.4, -1.9]],
-        [1.3, 1.4, 1.3, 1.15, 1, 0.8, 0.55, 0.2]).map(([, t]) => t(l))))))],
-  ['jaw', inHead(any(ell([1.5, 1.65, 0.85], [0, -2.5, -3.5]), ...lowerTeeth))],
-];
-function blob2(ps) { return (c) => Math.min(...ps.map(([r, p]) => ell(r, p)(c))); }
-
-// The mane by colour: the crown, the face locks and the front of the mass stay on the body; the back hangs as a cape
-// from the top of the shoulders (cape1) down to the curtain (cape2).
-export function maneJoint(c) {
-  if (c[1] < 3 || c[2] > 30) return 'body';
-  return c[2] > 19 ? 'cape1' : 'cape2';
+/** How wide the form's clips may open the jaw here, and how much of the wind and fire is left. The jaw is modelled shut. */
+const LOUD = { lunge: 0.75, hurt: 0.8, faint: 0.7, celebrate: 1, enter: 0.5 };
+function calm(n, u, pose) {
+  const out = {}; for (const [j, q] of Object.entries(pose)) if (!/^(spine|hand)/.test(j)) out[j] = q;
+  const open = Math.max(0, (out.jaw?.r[0] ?? 0) + GAPE) / GAPE;   // 0 shut, 1 as the Rage form hangs
+  out.jaw = { r: [22 * (LOUD[n] ?? 0) * Math.max(0, open - 0.3), 0, 0] };
+  for (const s of SIDES) { const e = out[`eye${s}`]; if (Array.isArray(e?.s) && e.s[2] < 0.35) out[`eye${s}`] = { s: HIDE }; }   // a skull has no lids: the light in its sockets goes out
+  // embers: they rise a little, shrink and turn, each foot and blade on its own beat
+  ['footL', 'footR', 'bladeL', 'bladeR'].forEach((k, i) => { const s = out[`fire_${k}`]?.s?.[2] ?? 1; const c = 2; out[`fire_${k}`] = { p: [0.25 * osc(u, 1, i * 0.27), 0, 0.5 * osc(u, c, i * 0.31)], r: [0, 5 * osc(u, 1, i * 0.4), 0], s: Math.max(1e-3, Math.min(1.25, s) * (0.92 + 0.12 * osc(u, c, 0.2 + i * 0.17))) }; });
+  return out;
 }
 
-/** The rig's assign(): the mane colours (plus `maneCols`) by maneJoint(), the rest by the nearest primitive. */
-export const makeAssign = (list, maneCols = []) => (c, rgb) => (isAny(rgb, [...MANE, ...maneCols], 0.03) ? maneJoint(c) : pick(c, list));
+const clips = {
+  ...rage.clips,
 
-export const add = {
-  // keep the scythe tips off the ground as the body folds, and the long-necked skull droops less
-  faint: (t, u) => ({ ...both('arm', { r: [0, -14 * smooth((u - 0.18) / 0.55), 0] }), head: { r: [-14 * smooth((u - 0.18) / 0.55), 0, 0] } }),
-  enter: (t, u) => ({ head: { r: [-10 * (1 - smooth((u - 0.2) / 0.35)), 0, 0] } }),
-  lunge: (t, u) => ({ jaw: { r: [16 * K(u, [[0.1, 0], [0.4, 1], [0.7, 1], [1, 0]]), 0, 0] } }),
-  hurt: (t, u) => ({ jaw: { r: [10 * K(u, [[0, 0], [0.2, 1], [1, 0.4]]), 0, 0] } }),
-};
-
-export const baseClips = (o = {}) => bipedClips({
-  face, hipH: 13.5, stride: 14, armSwing: 10, hopScale: 0.3, hopH: 3, cape: ['cape1', 'cape2'], droop: 0.6,
-  punch: { arm: [-55, 22, 0], fore: [-30, 0, 0] },
-  cheer: { arm: [-15, -70, 0], fore: [-10, 10, 0] },
-  ...o,
-});
-
-export const fidgets = {
-  // fidget: it whets one scythe on the other in front of its chest, skull cocked
-  idle_whet: {
-    seconds: 2.6,
+  // it stands dead still but for a slow breath; the grin turns, stops, tilts a little
+  idle: {
+    seconds: 4,
     pose: (t, u) => {
-      const on = win(u, 0.06, 0.88, 0.12);
-      const s = osc(u, 4) * on;
+      const br = osc(u, 1); const look = K(u, [[0, 0], [0.16, 0], [0.23, 15], [0.46, 15], [0.54, -12], [0.78, -12], [0.88, 0]]); const tilt = win(u, 0.3, 0.44, 0.04) * 7 - win(u, 0.62, 0.76, 0.04) * 6;
       return {
-        body: { r: [4 * on, 0, 0] },
-        head: { r: [6 * on, 8 * on, -6 * on] },
-        jaw: { r: [3 * on, 0, 0] },
-        ...both('arm', { r: [-28 * on, 20 * on, 0] }),
-        ...both('fore', { r: [-16 * on + 6 * s, 0, 10 * on] }, { r: [-16 * on - 6 * s, 0, 10 * on] }),
-        ...face.pose('open', 0),
+        ...rage.clips.idle.pose(t, u), ...stance([0.5 * osc(u, 1, 0.1), 0, -0.6 - 0.35 * osc(u, 1, 0.25)], [0, 0.5 * osc(u, 1, 0.1), 0]), body: { r: [0.9 * br, 0, 1.0 * osc(u, 1, 0.2)] }, chest: { r: [-2.0 * osc(u, 1, 0.06), 0, 0.1 * look], s: [1 + 0.014 * br, 1 + 0.022 * br, 1] },
+        head: { r: [1.4 * osc(u, 1, 0.35), tilt, look] }, eyeL: { s: 1 }, eyeR: { s: 1 },
+        ...arm('L', 0, [[0, 'guard']], [0.05 * osc(u, 1, 0.2), 0, 0.05 * osc(u, 1, 0.3)]), ...arm('R', 0, [[0, 'guard']], [-0.05 * osc(u, 1, 0.45), 0, 0.05 * osc(u, 1, 0.5)]),
       };
     },
   },
-  // fidget: a jerk of the skull back with the jaw dropping in a silent howl; the mane flies
+
+  // fidget: a silent howl: the skull goes back, the jaw drops, the blades fall open, the whole mane lifts
   idle_howl: {
-    seconds: 2.4,
+    seconds: 3,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.22, 1], [0.7, 1], [0.92, 0]]);
-      const tr = Math.sin(TAU * 10 * u) * win(u, 0.25, 0.7, 0.05);
-      return {
-        body: { r: [-6 * on, 0, 0] },
-        head: { r: [-18 * on + 1.5 * tr, 0, 0] },
-        jaw: { r: [22 * on, 0, 0] },
-        ...both('arm', { r: [6 * on, -14 * on, 0] }),
-        cape1: { r: [-8 * on + 2 * tr, 0, 0] }, cape2: { r: [-6 * on, 0, 0] },
-        ...face.pose('open', 0),
-      };
+      const pre = win(u, 0.02, 0.26, 0.11); const on = K(u, [[0.2, 0], [0.34, 1], [0.72, 1], [0.94, 0]]); const q = Math.sin(TAU * 21 * u) * win(u, 0.34, 0.72, 0.05); const base = rage.clips.idle.pose((t * 4) / 3, u);
+      const wind = Object.fromEntries(Object.entries(base).filter(([j]) => /^(crest|mane|fire)/.test(j)));
+      return merge({ ...wind, ...stance([0.08 * q, 0.6 * pre - 0.2 * on, -0.6 - 1.5 * pre - 0.3 * on]), body: { r: [5 * pre - 6 * on, 0, 0.4 * q] }, chest: { r: [8 * pre - 11 * on, 0, 0.6 * q], s: [1 + 0.04 * on, 1 + 0.04 * on, 1] }, head: { r: [8 * pre - 9 * on, 0, 1.0 * q] }, ...arms(u, [[0, 'guard'], [0.18, 'droop'], [0.36, 'spread'], [0.72, 'spread'], [0.96, 'guard']], [0, 0, 0.015 * q]) },
+        { crest: { r: [-12 * on, 0, 0] }, maneL: { r: [0, -7 * on, 0] }, maneR: { r: [0, 7 * on, 0] }, mane1: { r: [-7 * on, 0, 0] }, mane2: { r: [-6 * on + q, 0, 0] }, mane3: { r: [-8 * on + 2 * q, 0, 0] } });
     },
   },
 };
+delete clips.idle_fury;
 
-/** The rig for Hollowmane's body: `list` the [joint, test] parts (default this file's), `maneCols` extra mane colours. */
-export const hollowRig = ({ list = parts, maneCols = [], clips }) =>
-  rigDef({ joints, extras: face.extras, assign: makeAssign(list, maneCols), clips });
+/** What the shared clips need on this body: its skull is upright, so it bows less; its blades reach the ground before its hands would. */
+const over = {
+  faint: (u) => { const d = smooth((u - 0.16) / 0.6); return { head: { r: [-10 * d, 0, 0] } }; }, enter: (u) => { const c = 1 - smooth((u - 0.22) / 0.5); return { head: { r: [-12 * c, 0, 0] } }; },
+};
+const instead = {
+  faint: (u) => arms(u, [[0, 'guard'], [0.16, 'spread'], [0.74, 'droop']]), enter: (u) => arms(u, [[0, 'droop'], [0.3, 'droop'], [0.62, 'spread'], [1, 'guard']]),
+};
+/** The howl opens the jaw itself. */
+const howl = (u) => ({ jaw: { r: [24 * K(u, [[0.22, 0], [0.35, 1], [0.7, 1], [0.9, 0]]), 0, 0] } });
 
-export default hollowRig({ clips: { ...baseClips({ add }), ...fidgets } });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => ({ ...calm(n, u, merge(c.pose(t, u), over[n]?.(u))), ...instead[n]?.(u), ...(n === 'idle_howl' ? howl(u) : {}) }) }])) });

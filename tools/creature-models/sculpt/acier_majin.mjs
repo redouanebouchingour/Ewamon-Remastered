@@ -53,7 +53,7 @@ const RIGHT = placeAt([0, 0, 0], [[-1, 0, 0], [0, 1, 0], [0, 0, 1]]);
 
 const h3 = (i, j, k, n) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + n * 53.3) * 43758.5453; return s - Math.floor(s); };
 /** Voronoi cells of size c: how far the point is from the seam between its two nearest, and whether that seam is lit. */
-function cell(p, c, seed) {
+export function cell(p, c, seed) {
   const g = p.map((v) => v / c); const f = g.map(Math.floor); let d1 = 9; let d2 = 9; let a = 0; let b = 0;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
     const q = [f[0] + i, f[1] + j, f[2] + k]; const d = Math.hypot(q[0] + 0.15 + 0.7 * h3(...q, seed) - g[0], q[1] + 0.15 + 0.7 * h3(...q, seed + 1) - g[1], q[2] + 0.15 + 0.7 * h3(...q, seed + 2) - g[2]);
@@ -62,7 +62,7 @@ function cell(p, c, seed) {
   const pair = (a + b) * 7.31; return { gap: (d2 - d1) * c * 0.6, lit: pair - Math.floor(pair), tone: a };
 }
 /** Cuts the cells into a field, and paints it: dark seams, most of them running with lava. */
-function crack(S, name, f, { c = 2.8, seed = 1, lit = 0.7, m = 'stone', tone = 0, w = 0.115, where = null, carve = false, ...o }) {
+export function crack(S, name, f, { c = 2.8, seed = 1, lit = 0.7, m = 'stone', tone = 0, w = 0.115, where = null, carve = false, ...o }) {
   f.warp(f.lo, f.hi, (x, y, z, d) => { if (Math.abs(d) > 0.6 || (carve && !where([x, y, z]))) return 0; const q = cell([x, y, z], c, seed); return -0.2 * ss(w * 2.4, 0, q.gap) + 0.16 * (q.tone - 0.5); });
   S.surface(name, f, {
     crease: 0.7, ao: 0.45, colour: 2.4, error: 0.055, ...o,

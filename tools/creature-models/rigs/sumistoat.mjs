@@ -1,127 +1,211 @@
-// Sumistoat's rig: an upright ink-weasel on its hind legs (the biped template, the short arms held up in front as
-// its guard), a paper sash with the seal and a scroll riding on the body, and a long S tail back along the ground and
-// up to a brush tip with two ink drops (five links, the drops on the tip). Numbers are scad/sumistoat.scad's (new
-// model, 2026-12-10).
-import { K, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { bipedClips } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, ellD, fold, isAny, near, petalD, side } from './lib/geo.mjs';
+// Sumistoat's rig: the apprentice scribe. The model is a sculpt (sculpt/sumistoat.mjs) with its own skin weights; this file has the skeleton (its
+// pivots) and the clips. Upright on planted feet (IK), a long supple back in three links (body, chest, neck), short arms held before it, and a tail of seven links that
+// is its real writing hand. Seal, scroll, the sash's loose end and the falling drops each follow on a joint of their own. The face swaps parts:
+// eyes, shut (∪) and happy (∩) lines, the smile and the open mouth, the ones not in use shrunk away.
+import { EYES, J, TAIL_JOINTS } from '../sculpt/sumistoat.mjs';
+import { HIDE, K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { armPoser, planted } from './lib/kit.mjs';
 
-const FUR = [0.26, 0.27, 0.41];
-const CREAM = [0.93, 0.88, 0.77];
-const PAPER = [0.77, 0.69, 0.59];
-const SCROLL_END = [0.43, 0.34, 0.31];
-const EAR_IN = [0.61, 0.49, 0.44];
-const BRUSH = [0.15, 0.12, 0.17];
-const INK = [0.15, 0.09, 0.23];
-
-const HEAD = [[[6, 5.8, 5], [0, -3, 34.4]], [[2.9, 3.8, 2.3], [0, -8.2, 32.3]], [[5.4, 4.2, 3.2], [0, -4.6, 31.7]]];
-const TORSO = [[[6, 4.8, 6], [0, -1, 22]], [[6.8, 5.8, 6], [0, 0.5, 13]], [[7.5, 6.5, 5], [0, 1.5, 8]]];
-const ARM = [[4.6, -2.4, 24], [5, -5.4, 19.6], [3.5, -7.3, 17.4]];
-const PAW = [[1.5, 1.6, 1.4], [3.2, -7.8, 16.8]];
-const HAUNCH = [[4.5, 5.6, 5.6], [5.4, 1.4, 8.2]];
-const EAR = [4.6, -1.6, 38.6];
-// the tail: the fur S, the cream band and the brush, as one point list
-const TAIL = [[0, 5, 6], [0, 11, 4], [0, 18, 5.5], [0, 22, 10], [0, 21.5, 16], [0, 18, 21], [0, 15.5, 26], [0, 16, 30.5],
-  [0, 17.8, 33], [0, 20.5, 34.4], [0, 23.5, 34.8], [0, 26.5, 33], [0, 28, 30.4]];
-const TAIL_R = [2.6, 2.4, 2.3, 2.3, 2.2, 2.1, 2.1, 2.2, 2.4, 2.3, 2, 1.2, 0.3];
-// tail link index -> joint: the ground run, the rise, the upper S, the cream band, the brush
-const LINK = ['tail1', 'tail1', 'tail2', 'tail2', 'tail3', 'tail3', 'tail4', 'tail4', 'tail4', 'tail5', 'tail5', 'tail5'];
-const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
-
-const eyeL = { side: 'L', at: [3, -7.4, 34.7], size: 1.85, yaw: 30, flat: 0.5 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FUR });
-
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
+const eyeRot = (s) => [EYES[s].pitch, 0, -EYES[s].yaw];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [5.4, 1.4, 8.2] },
-  { name: 'legR', parent: 'root', at: [-5.4, 1.4, 8.2] },
-  { name: 'body', parent: 'root', at: [0, 1, 8] },
-  { name: 'head', parent: 'body', at: [0, -1.8, 29.5] },
-  { name: 'earL', parent: 'head', at: [4.4, -1.4, 37.2] },
-  { name: 'earR', parent: 'head', at: [-4.4, -1.4, 37.2] },
-  { name: 'armL', parent: 'body', at: ARM[0] },
-  { name: 'foreL', parent: 'armL', at: ARM[1] },
-  { name: 'handL', parent: 'foreL', at: ARM[2] },
-  { name: 'armR', parent: 'body', at: [-ARM[0][0], ARM[0][1], ARM[0][2]] },
-  { name: 'foreR', parent: 'armR', at: [-ARM[1][0], ARM[1][1], ARM[1][2]] },
-  { name: 'handR', parent: 'foreR', at: [-ARM[2][0], ARM[2][1], ARM[2][2]] },
-  { name: 'tail1', parent: 'body', at: TAIL[0] },
-  { name: 'tail2', parent: 'tail1', at: TAIL[2] },
-  { name: 'tail3', parent: 'tail2', at: TAIL[4] },
-  { name: 'tail4', parent: 'tail3', at: TAIL[6] },
-  { name: 'tail5', parent: 'tail4', at: TAIL[9] },
-  ...face.joints,
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'neck', parent: 'chest', at: J.neck }, { name: 'head', parent: 'neck', at: J.head },
+  ...SIDES.flatMap((s) => [
+    { name: `eye${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s) }, { name: `shut${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s), scale: HIDE }, { name: `happy${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s), scale: HIDE },
+    { name: `ear${s}`, parent: 'head', at: J.ear[s] },
+    { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] },
+  ]),
+  { name: 'smile', parent: 'head', at: J.mouth }, { name: 'mouth', parent: 'head', at: J.mouth, scale: HIDE },
+  { name: 'seal', parent: 'chest', at: J.seal }, { name: 'scroll', parent: 'body', at: J.scroll }, { name: 'ribbon', parent: 'chest', at: J.ribbon },
+  ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'body', at: J.tail[i] })), { name: 'drop', parent: tails[TAIL_JOINTS - 1], at: J.drop },
 ];
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** [upper arm, forearm] directions for the left arm; the right mirrors x. */
+const { arm, arms } = armPoser(J, {
+  strike: [[0.35, -1, 0.1], [-0.1, -1, 0.0]],
+  cocked: [[0.75, 0.5, -0.3], [0.1, -0.7, 0.55]],
+  block: [[0.5, -0.85, 0.1], [-0.35, -0.4, 0.95]],
+  wide: [[1, -0.1, 0.05], [0.75, -0.4, 0.45]],
+  up: [[0.75, -0.3, 0.6], [0.35, -0.2, 0.95]],
+  low: [[0.55, -0.2, -0.85], [0.2, -0.45, -0.95]],
+  seal: [[0.6, -0.65, -0.55], [-0.75, -0.6, 0.45]],      // a paw on the seal
+  scroll: [[0.55, 0.0, -0.9], [0.1, -0.5, -0.65]],       // down to the scroll at its hip
+  palms: [[0.55, -0.6, -0.6], [-0.65, -0.65, 0.4]],
+});
 
-function assign(c, rgb) {
-  const f = fold(c);
-  const S = side(c);
-  if (isAny(rgb, [BRUSH, INK], 0.03) && c[1] > 18) return 'tail5';
-  if (near(rgb, INK, 0.03)) return f[2] > 10 ? `hand${S}` : `leg${S}`;   // the claws
-  if (isAny(rgb, [PAPER, SCROLL_END], 0.03)) return 'body';               // the sash, the knot and the scroll
-  if (near(rgb, EAR_IN, 0.03)) return `ear${S}`;
-  if (near(rgb, CREAM, 0.03) && c[1] > 10) return chainHit(c, TAIL, TAIL_R).i >= 9 ? 'tail5' : 'tail4';
-  if (near(rgb, CREAM, 0.03) && c[2] > 36.6 && f[0] > 3.2) return `ear${S}`;
-  if (!isAny(rgb, [FUR, CREAM], 0.03)) return c[2] > 29 ? 'head' : 'body';   // eyes, nose, mouth; the seal
-  const t = chainHit(c, TAIL, TAIL_R);
-  const j = closest([
-    [`ear${S}`, f[2] > 36 ? petalD(f, [2.3, 1, 2.5], EAR, [-6, 24, 10]) * 0.98 : 9],
-    ['head', blobD(c, HEAD)],
-    ['body', Math.min(blobD(c, TORSO), capD(c, [0, -2.2, 30], [0, -1, 24], 4.2, 4.8))],
-    [`arm${S}`, capD(f, ARM[0], ARM[1], 1.9, 1.5)],
-    [`fore${S}`, capD(f, ARM[1], ARM[2], 1.5, 1.3)],
-    [`hand${S}`, ellD(f, ...PAW)],
-    [`leg${S}`, Math.min(ellD(f, ...HAUNCH), capD(f, [5, 2.5, 5], [4.8, 2.6, 2], 2.2, 1.6),
-      blobD(f, [[[1.7, 1.8, 1.3], [4.7, 2.4, 1.3]], [[1.6, 1.5, 1.1], [4.8, -4.6, 1.1]]]))],
-    [LINK[t.i], t.d],
-  ]);
-  return j === 'body' && c[2] > 29.6 ? 'head' : j;
+/** The face: eyes open (`blink` 0..1), 'shut' or 'happy'; the mouth open by `o`. */
+function face(kind = 'open', blink = 0, o = 0) {
+  const line = kind === 'happy' ? 'happy' : kind === 'shut' || blink > 0.7 ? 'shut' : null;
+  return {
+    ...Object.fromEntries(SIDES.flatMap((s) => [[`eye${s}`, { s: line ? HIDE : [1, 1, 1 - 0.75 * blink] }], [`shut${s}`, { s: line === 'shut' ? 1 : HIDE }], [`happy${s}`, { s: line === 'happy' ? 1 : HIDE }]])),
+    smile: { s: o > 0.15 ? HIDE : 1 }, mouth: { s: o > 0.15 ? [0.7 + 0.3 * o, 1, 0.35 + 0.7 * o] : HIDE },
+  };
 }
+const ears = (up, turn = 0) => ({ earL: { r: [-6 * up, -8 * up, turn] }, earR: { r: [-6 * up, 8 * up, turn] } });
+/** Tail and trappings. The tail swings about the upright, more towards the brush; `curl` winds it in (> 0, towards the creature); `back` streams the paper behind. */
+const loose = (u, { amp = 3, cycles = 1, curl = 0, back = 0, g = 1, drip = 6 } = {}) => merge(
+  wave(tails, u, { cycles, lag: 0.09, amp: [0.4 * amp, 0.8 * amp, 0.7 * amp], grow: 0.1 }), Object.fromEntries(tails.slice(2).map((n) => [n, { r: [0, -curl, 0] }])),
+  { seal: { r: [2 * g * osc(u, cycles * 2, 0.2) - back * 0.3, 0, 3 * g * osc(u, cycles * 2, 0.45)] }, scroll: { r: [2 * g * osc(u, cycles * 2, 0.3) + back * 0.4, 1.5 * g * osc(u, cycles * 2, 0.6), 0] }, ribbon: { r: [back + 5 * g * osc(u, cycles * 2, 0.15), 6 * g * osc(u, cycles * 2, 0.4), 0] },
+    drop: { r: [drip * osc(u, cycles, -0.6), drip * 1.4 * osc(u, cycles, -0.75), 0] } },
+);
 
 const clips = {
-  ...bipedClips({
-    face, tail, hipH: 8.2, stride: 20, guard: true, armSwing: 8,
-    punch: { arm: [-40, 0, 0], fore: [-20, 0, 0] },
-    cheer: { arm: [-120, 30, 0], fore: [40, 0, 0] },
-  }),
-
-  // fidget: it flicks the brush tail up over its head and writes a quick stroke in the air, eyes narrowed in focus
-  idle_write: {
-    seconds: 2.6,
+  // straight-backed and attentive, the tail tracing slow curves; it looks up from its thoughts to either side
+  idle: {
+    seconds: 4,
     pose: (t, u) => {
-      const up = K(u, [[0, 0], [0.18, 1], [0.78, 1], [0.95, 0]]);
-      const stroke = win(u, 0.22, 0.74, 0.05);
-      const s = osc(u, 3) * stroke;
-      return merge({
-        body: { r: [-3 * up, 0, 4 * s] },
-        head: { r: [-10 * up, 0, -6 * s] },
-        tail2: { r: [10 * up, 0, 0] },
-        tail3: { r: [16 * up, 0, 10 * s] },
-        tail4: { r: [24 * up, 0, 18 * s] },
-        tail5: { r: [20 * up, 0, 22 * osc(u, 3, 0.1) * stroke] },
-        ...both('arm', { r: [-6 * up, 0, 0] }),
-        ...face.pose('open', 0.35 * up + blinks(u, [[0.86, 0.9]])),
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.15, 0], [0.25, 14], [0.46, 14], [0.58, -12], [0.8, -12], [0.92, 0]]);
+      return merge(stance([0.4 * osc(u, 1), 0.1 * osc(u, 1, 0.25), -0.25 - 0.2 * osc(u, 2, 0.25)], [0, 0.6 * osc(u, 1), 0]), loose(u), {
+        body: { r: [0.6 * br, -0.6 * osc(u, 1), 1.2 * osc(u, 1, 0.1)] }, chest: { r: [-1.0 * osc(u, 2, 0.1), 0.6 * osc(u, 1, 0.2), look * 0.12], s: [1 + 0.012 * br, 1 + 0.02 * br, 1] }, neck: { r: [1.0 * osc(u, 2, 0.3), look * 0.12, look * 0.3] }, head: { r: [1.2 * osc(u, 2, 0.45), look * 0.2, look * 0.65] },
+        ...face('open', blinks(u, [[0.34, 0.37], [0.84, 0.87]])), ...ears(0.25 * osc(u, 2, 0.1), 0.2 * look), ...arm('L', u, [[0, 'guard']], [0, 0, 0.07 * osc(u, 2, 0.1)]), ...arm('R', u, [[0, 'guard']], [0, 0, 0.07 * osc(u, 2, 0.35)]),
       });
     },
   },
 
-  // fidget: it pats the scroll at its hip and looks down at the seal on its chest, pleased ^ ^
-  idle_scroll: {
-    seconds: 2.2,
+  // a light, quick step on its long feet, the back rippling
+  walk: {
+    seconds: 0.62,
     pose: (t, u) => {
-      const look = K(u, [[0, 0], [0.15, 1], [0.8, 1], [0.95, 0]]);
-      const pat = Math.max(0, osc(u, 4)) * win(u, 0.15, 0.7, 0.05);
-      const proud = win(u, 0.5, 0.85, 0.05);
-      return merge({
-        head: { r: [18 * look, 0, 8 * look] },
-        armL: { r: [12 * look + 10 * pat, 10 * look, 0] },
-        foreL: { r: [-10 * pat, 0, 0] },
-        ...both('ear', { r: [-8 * proud, 0, 0] }),
-        ...face.pose(proud > 0.4 ? 'happy' : 'open'),
+      const foot = (s) => {
+        const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.55; const A = 3.5; const x = (s === 'L' ? -1 : 1) * 1.7; const y0 = 1.3 - J.ankle[s][1];
+        // toes down lifts the heel: the ankle rises with them
+        const rise = (r) => (r > 0 ? 5.6 * Math.sin(r * Math.PI / 180) : 0);
+        if (v < down) { const q = v / down; const r = -7 * smooth(1 - q / 0.16) + 18 * smooth((q - 0.7) / 0.3); return { p: [x, y0 + A * (2 * q - 1), rise(r) * 0.8], r: [r, 0, 0] }; }
+        const q = (v - down) / (1 - down); const r = K(q, [[0, 18], [0.35, 24], [0.8, -6], [1, -7]]);
+        return { p: [x * (1 - 0.2 * Math.sin(Math.PI * q)), y0 + A * (1 - 2 * smooth(q)), rise(r) * 0.8 + 1.6 * Math.sin(Math.PI * q)], r: [r, 0, 0] };
+      };
+      const s = osc(u, 1, 0.22);
+      return merge(stance([0.6 * osc(u, 1, 0.02), -0.2, -0.6 + 0.35 * osc(u, 2, -0.05)], [3, 1.8 * s, 3 * s], { L: foot('L'), R: foot('R') }), loose(u, { amp: 4, back: 9, g: 1.5, drip: 10 }), {
+        body: { r: [4, -1.5 * s, -3 * s] }, chest: { r: [2, 1.2 * osc(u, 1, 0.05), -4 * s] }, neck: { r: [-4 + 1.2 * osc(u, 2, 0.15), 0, 2 * s] }, head: { r: [-5 + 1.4 * osc(u, 2, 0.3), 0, 3 * s] }, ...face('open'), ...ears(0.3 * osc(u, 2, 0.2)),
+        ...arm('L', u, [[0, 'guard']], [0, 0.3 * s, 0.05 * osc(u, 2)]), ...arm('R', u, [[0, 'guard']], [0, -0.3 * s, 0.05 * osc(u, 2)]),
       });
     },
+  },
+
+  // fidget: it stretches up to its full height to look over something, ears pricked, sniffing
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]); const sniff = Math.max(0, osc(u, 10)) * win(u, 0.24, 0.66, 0.06); const side = K(u, [[0.16, 0.6], [0.4, 1], [0.52, -0.7], [0.74, -0.7], [0.94, 0]]) * on;
+      return merge(stance([0, -0.2 * on, -0.25 + 0.7 * on]), loose(u, { cycles: 2 }), {
+        body: { r: [-3 * on, 0, 0] }, chest: { r: [-2 * on, 0, 5 * side] }, neck: { r: [3 * on, 0, 7 * side], p: [0, 0, 0.5 * on] }, head: { r: [2 * on - 3 * sniff, 5 * side, 14 * side], p: [0, 0, 0.4 * on] }, ...face('open', blinks(u, [[0.45, 0.49], [0.86, 0.9]])), ...ears(1.2 * on, 3 * side),
+        ...arms(u, [[0, 'guard'], [0.2, 'low'], [0.76, 'low'], [0.96, 'guard']], [0, -0.5 * on, 0.35 * on]),
+      });
+    },
+  },
+
+  // fidget: the brush comes round before it and writes a line of characters in the air; it watches the tip, eyes narrowed, and nods
+  idle_write: {
+    seconds: 3.4,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.95, 0]]); const w = win(u, 0.2, 0.7, 0.05); const x = Math.sin(TAU * 7 * u) * w; const y = Math.cos(TAU * 7 * u) * w; const go = K(u, [[0.18, -1], [0.7, 1]]) * on; const nod = win(u, 0.72, 0.9, 0.06);
+      return merge(stance([-0.5 * on, 0, -0.25 - 0.3 * on]), loose(u, { amp: 1.5, drip: 10 }), {
+        tail1: { r: [0, 0, 5 * on] }, tail2: { r: [0, 0, 6 * on] }, tail4: { r: [5 * on, 2 * x - 2 * go, 0] }, tail5: { r: [7 * on + 3 * y, 4 * x - 3 * go, 0] }, tail6: { r: [6 * on + 5 * y, 7 * x - 3 * go, 0] }, tail7: { r: [8 * y, 10 * x, 0] },
+        body: { r: [1 * on, 0, 3 * on] }, chest: { r: [2 * on, 0, 5 * on] }, neck: { r: [2 * on, 0, 7 * on] }, head: { r: [3 * on + 1.5 * y + 9 * nod, -4 * on, 17 * on + 2 * x] }, ...face(nod > 0.6 ? 'happy' : 'open', 0.4 * w), ...ears(0.4 * on, 3 * on),
+        ...arm('R', u, [[0, 'guard'], [0.2, 'seal'], [0.76, 'seal'], [0.97, 'guard']]), ...arm('L', u, [[0, 'guard'], [0.2, 'scroll'], [0.76, 'scroll'], [0.97, 'guard']]),
+      });
+    },
+  },
+
+  // fidget: it pats the scroll (still there), then the seal, and lifts its chin, proud
+  idle_scroll: {
+    seconds: 2.8,
+    pose: (t, u) => {
+      const a = win(u, 0.06, 0.44, 0.1); const b = win(u, 0.44, 0.9, 0.1); const pat = Math.max(0, osc(u, 9)) * win(u, 0.16, 0.38, 0.04); const pat2 = Math.max(0, osc(u, 9)) * win(u, 0.52, 0.66, 0.03);
+      return merge(stance([0.4 * a, 0, -0.25]), loose(u, { cycles: 2 }), {
+        body: { r: [1 * a, 0, 3 * a] }, chest: { r: [3 * a - 4 * b, 0, 5 * a] }, neck: { r: [4 * a - 2 * b, 0, 6 * a] }, head: { r: [9 * a - 4 * b, 5 * a, 12 * a] }, ...face(b > 0.5 ? 'happy' : 'open', blinks(u, [[0.42, 0.47]])), ...ears(0.8 * b - 0.3 * a),
+        ...arm('L', u, [[0, 'guard'], [0.16, 'scroll'], [0.38, 'scroll'], [0.52, 'guard']], [0, 0, 0.2 * pat]), ...arm('R', u, [[0, 'guard'], [0.42, 'guard'], [0.52, 'seal'], [0.82, 'seal'], [0.97, 'guard']], [0, 0, 0.12 * pat2]), scroll: { r: [0, 5 * pat, 0] }, seal: { s: 1 - 0.06 * pat2 },
+      });
+    },
+  },
+
+  // battle: it winds itself up like a spring, the brush drawn back behind it
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const w = smooth(u / 0.85);
+      return merge(stance([0.5 * w, 1.0 * w, -0.25 - 1.0 * w], [0, 0, 4 * w]), loose(u, { amp: 1, back: -5 * w, curl: -3 * w }), {
+        body: { r: [-3 * w, 0, 8 * w] }, chest: { r: [-3 * w, 0, 13 * w] }, neck: { r: [4 * w, 0, -9 * w] }, head: { r: [5 * w, 0, -14 * w] }, ...face('open', 0.35 * w), ...ears(-0.8 * w), tail1: { r: [0, 0, 9 * w] }, tail2: { r: [0, 0, 8 * w] }, ...arm('R', u, [[0, 'guard'], [0.85, 'block']]), ...arm('L', u, [[0, 'guard'], [0.85, 'cocked']]),
+      });
+    },
+  },
+
+  // battle: one stroke: the whole body whips round and the left paw goes out, the brush sweeping after it; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const h = K(u, [[0.05, 0], [0.38, 1], [0.62, 1], [1, 0]]); const pre = K(u, [[0, 1], [0.3, 0]]); const step = K(u, [[0.02, 0], [0.34, 1], [0.66, 1], [1, 0]]); const air = win(u, 0.02, 0.34, 0.14) + win(u, 0.68, 0.98, 0.14); const tw = 21 * pre - 34 * h;
+      return merge(stance([0.5 * pre, 1.0 * pre - 2.8 * h, -0.25 - 1.0 * pre - 0.8 * h], [5 * h, 0, 0], { L: { p: [0, -3.2 * step, 1.1 * air], r: [-9 * air, 0, 0] } }), loose(u, { amp: 1, back: 16 * h, curl: -3 * pre + 3 * h, drip: 14 }), {
+        body: { r: [7 * h - 3 * pre, 0, 0.38 * tw] }, chest: { r: [6 * h - 3 * pre, 0, 0.62 * tw] }, neck: { r: [4 * pre - 3 * h, 0, -0.4 * tw] }, head: { r: [5 * pre - 7 * h, 0, -0.5 * tw] }, ...face('open', 0.35, h), ...ears(-0.8), tail1: { r: [0, 0, 9 * pre - 10 * h] }, tail2: { r: [0, 0, 8 * pre - 10 * h] }, tail3: { r: [0, 0, -9 * h] },
+        ...arm('L', u, [[0, 'cocked'], [0.08, 'cocked'], [0.38, 'strike'], [0.62, 'strike'], [1, 'guard']]), ...arm('R', u, [[0, 'block'], [0.36, 'cocked'], [0.62, 'cocked'], [1, 'guard']]), handL: { s: 1 + 0.18 * h },
+      });
+    },
+  },
+
+  // battle: hit: the long back whips, a squeak, eyes screwed shut
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const q = shake(u, 5);
+      return merge(stance([0.4 * q, 1.4 * k, -0.25 - 0.9 * k], [-3 * k, 0, 2 * q]), loose(u, { amp: 5, cycles: 2, back: -8 * k, g: 2, drip: 18 }), {
+        body: { r: [-6 * k, 3 * q, 0] }, chest: { r: [-6 * k, 0, 4 * q] }, neck: { r: [-7 * k, 4 * q, 4 * k] }, head: { r: [-7 * k, 6 * q, 6 * q + 5 * k] }, ...face(u > 0.06 ? 'shut' : 'open', 0, 0.8 * k), ...ears(-1.7 * k), ...arms(k, [[0, 'guard'], [1, 'wide']]),
+      });
+    },
+  },
+
+  // battle: a smaller blow, both paws up
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+      return merge(stance([0, 1.0 * k, -0.25 - 1.0 * k]), loose(u, { amp: 2, back: -5 * k, curl: 2 * k }), { body: { r: [2 * k, 0, 0] }, chest: { r: [3 * k, 0, 0] }, neck: { r: [4 * k, 0, 0] }, head: { r: [5 * k, 0, 4 * k] }, ...face(k > 0.4 ? 'shut' : 'open'), ...ears(-1.4 * k), ...arms(k, [[0, 'guard'], [1, 'block']]) });
+    },
+  },
+
+  // battle: knocked out: it sways, sinks on its haunches and nods off over its own seal
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const j = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const w = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return merge(stance([0.8 * w, 1.0 * j + 0.8 * d, -0.25 - 2.4 * d], [1 * d, 3 * w - 3 * d, 0], { L: { p: [0.8 * d, -0.8 * d, 0], r: [0, 0, 10 * d] }, R: { p: [-0.8 * d, -0.5 * d, 0], r: [0, 0, -10 * d] } }), loose(u, { amp: 3 * (1 - d), g: 1 - d, drip: 8 * (1 - d) }), {
+        body: { r: [-6 * j + 9 * d, 0, 0] }, chest: { r: [-5 * j + 11 * d, -4 * d, 4 * w] }, neck: { r: [-5 * j + 8 * d, 2 * d, 2 * w] }, head: { r: [-6 * j + 5 * d, 12 * d, 5 * w + 6 * d] }, ...face(u > 0.05 ? 'shut' : 'open', 0, 0.7 * j), ...ears(-0.8 * j - 1.6 * d), ...arms(u, [[0, 'guard'], [0.14, 'wide'], [0.72, 'low']]),
+        tail1: { r: [2 * d, -3 * d, 0] }, tail3: { r: [0, 9 * d, 0] }, tail4: { r: [0, 13 * d, 0] }, tail5: { r: [0, 13 * d, 0] }, tail6: { r: [0, 9 * d, 0] },
+      });
+    },
+  },
+
+  // battle / evolution: a leap of joy, paws up, the brush drawing a ring
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.22, 0.1) + win(u, 0.82, 1, 0.08); const h = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.16) / 0.68)))); const k = K(u, [[0.1, 0], [0.3, 1], [0.86, 1], [1, 0]]); const a = TAU * u; const f = (o) => ({ p: [0.4 * o * h, -0.3 * h, 3.6 * h], r: [26 * h, 0, 0] });
+      return merge(stance([0, 0, -0.25 - 0.9 * g + 4.0 * h], [0, 3 * osc(u, 1), 0], { L: f(1), R: f(-1) }), loose(u, { amp: 1, g: 2, drip: 18 }), {
+        body: { r: [4 * g - 4 * k, 0, 0] }, chest: { r: [4 * g - 6 * k, 0, 0] }, neck: { r: [3 * g - 3 * k, 0, 0] }, head: { r: [3 * g - 2 * k, 5 * osc(u, 2) * k, 0] }, ...face(k > 0.3 ? 'happy' : 'open', 0, k), ...ears(1.1 * h - 0.4 * g), ...arms(u, [[0, 'guard'], [0.14, 'low'], [0.36, 'up'], [0.82, 'up'], [1, 'guard']]),
+        ...Object.fromEntries(tails.slice(2).map((n, i) => [n, { r: [(2 + i) * Math.sin(a) * k, (3 + 1.5 * i) * Math.cos(a) * k, 0] }])),
+      });
+    },
+  },
+
+  // sent out: it uncurls from a crouch, up to its full height
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const c = 1 - smooth((u - 0.2) / 0.42); const over = win(u, 0.5, 0.98, 0.16);
+      return merge(stance([0, 0.4 * c, -0.25 - 2.2 * c + 0.5 * over]), loose(u, { amp: 2, curl: 5 * c, g: 1.5 }), {
+        body: { r: [10 * c - 2 * over, 0, 0] }, chest: { r: [12 * c - 4 * over, 0, 0] }, neck: { r: [9 * c - 2 * over, 0, 0] }, head: { r: [-3 * c - 3 * over, 0, 0] }, ...face(u < 0.3 ? 'shut' : over > 0.5 ? 'happy' : 'open', 0, 0.6 * over), ...ears(-1.2 * c + 0.9 * over), ...arms(u, [[0, 'low'], [0.3, 'low'], [0.62, 'wide'], [1, 'guard']]),
+      });
+    },
+  },
+
+  // recalled: paws together and a scholar's bow
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return merge(stance([0, 0.4 * k, -0.25 - 0.2 * k]), loose(u, { amp: 1.5 }), { body: { r: [8 * k, 0, 0] }, chest: { r: [9 * k, 0, 0] }, neck: { r: [6 * k, 0, 0] }, head: { r: [2 * k, 0, 0] }, ...face(k > 0.4 ? 'shut' : 'open'), ...ears(-0.4 * k), ...arms(u, [[0, 'guard'], [0.5, 'palms']]) }); },
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

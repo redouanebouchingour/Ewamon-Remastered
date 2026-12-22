@@ -109,25 +109,40 @@ Stop your Chrome when you are done, before any test run.
   `whole: true, occludes: false`.
 - **Drawn roaring:** sculpt the jaw open and let the clips close it, so the roar is not stretched.
 
-### Where the shared pieces live
+- **Two colours with a clean edge** (masks, bellies, caps, waistcoats): painted borders come out as saw teeth. Copy the field, push it
+  out 0.05 to 0.35, cut it with a shape (`and`), make it its own surface; paint the body under it in the same colour. On a
+  swept tail: a thin skin whose rim is the edge (`tail` in `sculpt/blotkit.mjs`).
+- **Eyes that shut:** never paint the socket on the head. The dark rim belongs to the lens, over a shallow bulge in skin colour, so
+  the shut eye has a real lid; the lash line is a dark curve on it. Flatten a glowing eye in depth too, or hide it: from 30
+  degrees up a slit still shines.
+- **A mouth that fits:** copy the head's field, cut both copies along one lip surface, subtract the same cavity from each. A throat
+  piece weighted half head, half jaw; a redder ramp than looks right, the rim light turns dark mouths green.
+- **Short fur:** flat locks grown out of the skin's own field, pointing along the skin (`tuft` in `sculpt/bramblecub.mjs`), starting and
+  ending in the hide's mid-tone, colour patches by position. Random colour per lock reads as leaves.
+- **Fire:** a few S-curved licks blended into one field, coloured by how far up its own lick a point lies (`flames` in
+  `sculpt/flampling.mjs`, `crown` in `sculpt/infernomorel.mjs`). **Smoke:** many thin tongues that taper early; its foot on its own joint.
+- **Cut stone:** an ellipsoid cut by one plane per direction, seams as decal strips, one joint per block (`hull` in `sculpt/shardling.mjs`).
+- **Faces of light:** two stacked decals, a rim and a heart, each expression on its own joint; yellow at `glow` 0.2.
+- **Fins and ears:** full, and never edge-on to the camera: the leading ray back and up, the trailing one out and forward; an ear stands
+  up as much as out, or it reads as a card stuck on the head.
+- **Calm base, roaring form:** keep the form's clips and remap the jaw in a wrapper (`calm` in `rigs/castlemaw.mjs`).
 
-The 43 sculpts after Zenryu import helpers from each other, so **editing one of these files changes others**: rebuild and
-compare every importer (`grep -rln "'./<id>.mjs'" sculpt rigs`).
+### The kit
 
-| File | Worth knowing (`*` = local to the file, export it when you need it) |
+**Import helpers from `sculpt/lib/kit.mjs` and `rigs/lib/kit.mjs`, never from another creature's file.** (The first 45 still borrow from
+each other: editing one of those files changes its importers, so rebuild and compare them, `grep -rln "'./<id>.mjs'" sculpt rigs`.)
+
+| For | Helpers |
 | --- | --- |
-| `sculpt/lib/parts.mjs` | `lock`, `clump`, `wrap`, `pastBend`, `chainW` |
-| `sculpt/sunjaw.mjs` | `skinBy(bones, soft)` (weights by nearest shape: replaces nearly all hand-written weights), `flameLock`, `flameClump` |
-| `sculpt/raidori_tenjin.mjs`, `raikoni_majin.mjs` | `snap`, `crackLine` |
-| `sculpt/hyoryu.mjs` | `pushMesh`, `blade`, `shard`, `even` (points at even distances) |
-| `sculpt/kelvyre.mjs` | `facet` + `mark`, `fire`, `hit`*, `vein`*, `cracks`* |
-| `sculpt/lumyth.mjs` | `kit(S, ramps)`: `sheet`, `star`, `push`; `onto`, `skyRamps` + `sky`, `rope`, `disc` |
-| `sculpt/ravatar.mjs` | `strand`, `lockOf`, `stream`, `decal`, `shell` + `rim`, `plate`, `panel`, `gem`, `rock`, `curl`, `wisp`, `settleOn` |
-| `sculpt/lawlander_tenjin.mjs`, `ravatar_fire.mjs` | `drape`* (cloth); `tongue`, `blaze` (flames) |
-| `rigs/ravatar.mjs` | `fighter()` (all clips of a standing brawler), `makeRig()` with `upright` joints |
-| `rigs/astaroth.mjs` | `striker`: arms by pose, plus where the weapon points |
-| `rigs/raidori_tenjin.mjs` | `stand()`*: four planted paws |
-
+| Weights | `skinBy(bones, soft)` (by nearest bone: start here, it replaces nearly all hand-written weights), `chainW` (tails, chains of joints), `pastBend`, `scaleW` |
+| Fur, hair, plumage | `strand` / `lockOf` (soft fur), `lock` / `clump` (Zenryu's), `flameLock` / `flameClump` (manes that lick), `stream` (fur, water, cloud or fire along a path), `feather` |
+| Leaves, wood, stone | `leaf`, `bark`, `plate`, `rock`, `cell` + `crack` (cracked stone) |
+| Ice, crystal, metal | `shard`, `blade`, `facet` + `mark`, `gem`, `shell` + `rim` (armour off the body's own field), `panel`, `chain` |
+| Lines on the skin | `decal`, `vein`, `cracks`, `crackLine`; points on it: `snap`, `settleOn`, `onto`, `hit` |
+| Sheets | `kit(S, ramps)`: `sheet` (cape, wing, membrane, fin), `star`, `push`; `drape` (cloth off the body), `disc`, `skyRamps` + `sky` |
+| Fire, smoke, curls | `tongue`, `blaze`, `fire`, `wisp`, `curl`, `arc`, `spiral`, `rope` |
+| Faces | `mouthOf` + `throat` (a mouth that opens as one muzzle) |
+| Rig | `planted` (two feet), `fourPaws` (any number of legs), `armPoser`, `striker` (arms that also aim a weapon), `fighter` (every clip of a standing brawler), `eyeSlits`; body plans in `rigs/lib/` (`bird`, `fish`, `floater`, `insect`, `quadruped`, `serpent`, `biped`, `fly`) |
 
 ## Rig
 
@@ -147,6 +162,12 @@ compare every importer (`grep -rln "'./<id>.mjs'" sculpt rigs`).
   its first two links only. Nothing may hang below the soles at rest: the frame stands the creature on its lowest point.
 - Digitigrade feet: raise the ankle by how far the toes swing down. Always shoot the walk **from the side**.
 - Weapons: `aimArm` turns a fist the shortest way, so say where the blade points and let the wrist make up the difference.
+- **The floor:** `node src/check/ground.mjs <id>` finds hands, swords and tails that dip under it; the sheets cannot show it. Solid parts
+  at most 1.5 deep. In a deep bow point the arms forward and slightly up in the chest's frame; `clear` in `rigs/acier.mjs` turns a
+  wrist just enough for a blade. It names only the lowest part: a drip can hide a hand. Loose props hang off `root`: give back in
+  `faint` what the root sinks.
+- Knuckle-walkers: plant the fists with `legIk` through the chest's transform (`fists` in `rigs/thundrum.mjs`). Tails run along +Y: `rx > 0` lifts.
+- Pivots are static: anything set inside `build()` is undefined for the rig, and a failed rig step leaves the old GLB: read the output.
 - Flames on a hand need an `upright` joint that undoes the turns above it. Hovering creatures need no IK: export `GROUND`.
 - Before replacing a `rigs/<id>.mjs`, check who imports it (`grep -rn "'./<id>.mjs'" rigs`): a form's rig may reuse it. Move what the
   other still needs into its own file first and re-rig it; its GLB must come out byte-identical.
@@ -154,8 +175,8 @@ compare every importer (`grep -rln "'./<id>.mjs'" sculpt rigs`).
 ## Budget
 
 - **At most 30,000 triangles and about 290 KB for `<id>.rig.glb`** (Zenryu's 39k / 340 KB was the pilot; the build refuses over
-  40k). The client's public folder is nearly at its ceiling and raising it is the user's call. Spend triangles on the face and
-  the silhouette; `tris` per surface and `seg` per sweep are the knobs, and `look.mjs` prints the count per part.
+  40k). A small, simple creature needs far less: 12,000 to 20,000 is plenty for a first stage. The public folder's ceiling is the
+  user's call (247 of 320 MB on 2026-12-22, before the last 171). Spend triangles on the face and the silhouette; `tris` per surface and `seg` per sweep are the knobs, and `look.mjs` prints the count per part.
 - Animation is a fifth of the file: at most about 45 joints and 13 clips.
 
 ## Mistakes already made (do not repeat them)
@@ -188,6 +209,17 @@ compare every importer (`grep -rln "'./<id>.mjs'" sculpt rigs`).
 | A disc of thin sweeps is see-through | Make it one field with a height profile |
 | `tris` ignored, 11k triangles for eight drums | High `colour` keeps every colour edge. Lay patterns on as strips |
 | Black blotches at elbows and horns | Occlusion from shards growing there. `ao` about 0.3 and a floor under `s` |
+| Sunglasses or empty sockets when it shuts its eyes | A dark patch painted on the head. See "Eyes that shut" |
+| Make-up on a beast | Almond eyes, a lash line, a round iris. A small wedge of light under a heavy brow |
+| Tiers of a skirt, garlic, chips instead of a mane | Rows of equal, broad blades. Scatter them: narrow, S-curved, very different lengths, some crossing; gold on the back faces too |
+| A hole in a surface | The shape reaches the edge of its field's box |
+| Parts left behind when it moves | Filtering `skinBy` left only slivers of weight, which the kernel drops. Normalise after filtering |
+| Vertical seams in a ragged paint edge | The zigzag is not 0 where two teeth meet |
+| A stitched grin on a breast | A pale band with teeth right under the beak. Lower, feathery |
+| An aubergine on its back | Fat smooth smoke tongues that merge. Thin, layered, with gaps |
+| A dark hole and spike ends at the back of a head | Spikes pointing straight back. Lay them down like shingles |
+| Armour that looks damaged at the joints | Seams drawn on one bending skin. One closed plate per bone over a dark hose, seams on the facet edges |
+| Cloth tears when a fist lifts | A resting fist needs its own arm field, a vest takes trunk weights only |
 | A clown or a cartoon ape | Ball cheeks, round pupils, gappy teeth. Slanted slit eyes, a heavy brow, clenched flush teeth |
 | A plate under the belt that reads as anatomy | A single cone between the legs. Use a broad band |
 | A goatee instead of breath | White strands off a chin read as hair. Saturated, glowing, few, rooted inside the mouth |

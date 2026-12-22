@@ -5,7 +5,7 @@
   "models": {
     "abysspark": {
       "url": "abysspark.rig.glb",
-      "bytes": 180900,
+      "bytes": 210232,
       "rig": true
     },
     "abysspark_tenjin": {
@@ -20,12 +20,12 @@
     },
     "acier": {
       "url": "acier.rig.glb",
-      "bytes": 152048,
+      "bytes": 207240,
       "rig": true
     },
     "acier_majin": {
       "url": "acier_majin.rig.glb",
-      "bytes": 196580,
+      "bytes": 197864,
       "rig": true
     },
     "alloylark": {
@@ -50,7 +50,7 @@
     },
     "astaroth": {
       "url": "astaroth.rig.glb",
-      "bytes": 243544,
+      "bytes": 243520,
       "rig": true
     },
     "augurvane": {
@@ -65,7 +65,7 @@
     },
     "badlander": {
       "url": "badlander.rig.glb",
-      "bytes": 211484,
+      "bytes": 237184,
       "rig": true
     },
     "badlander_majin": {
@@ -80,7 +80,7 @@
     },
     "berkest": {
       "url": "berkest.rig.glb",
-      "bytes": 225896,
+      "bytes": 243348,
       "rig": true
     },
     "blighthex": {
@@ -120,7 +120,7 @@
     },
     "blotkit": {
       "url": "blotkit.rig.glb",
-      "bytes": 125600,
+      "bytes": 145224,
       "rig": true
     },
     "bogmaw": {
@@ -130,12 +130,12 @@
     },
     "bramblecub": {
       "url": "bramblecub.rig.glb",
-      "bytes": 135824,
+      "bytes": 168524,
       "rig": true
     },
     "briarbear": {
       "url": "briarbear.rig.glb",
-      "bytes": 206260,
+      "bytes": 202464,
       "rig": true
     },
     "briarvaunt": {
@@ -165,7 +165,7 @@
     },
     "calligrave": {
       "url": "calligrave.rig.glb",
-      "bytes": 178680,
+      "bytes": 194896,
       "rig": true
     },
     "calligrave_majin": {
@@ -175,7 +175,7 @@
     },
     "castlemaw": {
       "url": "castlemaw.rig.glb",
-      "bytes": 205804,
+      "bytes": 235236,
       "rig": true
     },
     "castlemaw_rage": {
@@ -190,7 +190,7 @@
     },
     "cindercap": {
       "url": "cindercap.rig.glb",
-      "bytes": 190252,
+      "bytes": 161820,
       "rig": true
     },
     "cirrileap": {
@@ -200,7 +200,7 @@
     },
     "clementar": {
       "url": "clementar.rig.glb",
-      "bytes": 200804,
+      "bytes": 263584,
       "rig": true
     },
     "clementar_majin": {
@@ -245,12 +245,12 @@
     },
     "devourest": {
       "url": "devourest.rig.glb",
-      "bytes": 142520,
+      "bytes": 147100,
       "rig": true
     },
     "dondon": {
       "url": "dondon.rig.glb",
-      "bytes": 183920,
+      "bytes": 170160,
       "rig": true
     },
     "dreadmaw": {
@@ -275,7 +275,7 @@
     },
     "dustcub": {
       "url": "dustcub.rig.glb",
-      "bytes": 182452,
+      "bytes": 186056,
       "rig": true
     },
     "elemutt": {
@@ -295,7 +295,7 @@
     },
     "fennorange": {
       "url": "fennorange.rig.glb",
-      "bytes": 156988,
+      "bytes": 185480,
       "rig": true
     },
     "fibrostis": {
@@ -305,7 +305,7 @@
     },
     "flampling": {
       "url": "flampling.rig.glb",
-      "bytes": 117224,
+      "bytes": 132748,
       "rig": true
     },
     "florasage": {
@@ -330,12 +330,12 @@
     },
     "gemknight": {
       "url": "gemknight.rig.glb",
-      "bytes": 159168,
+      "bytes": 213660,
       "rig": true
     },
     "gemknight_tenjin": {
       "url": "gemknight_tenjin.rig.glb",
-      "bytes": 199712,
+      "bytes": 199704,
       "rig": true
     },
     "geoboxer": {
@@ -355,12 +355,12 @@
     },
     "glimfin": {
       "url": "glimfin.rig.glb",
-      "bytes": 105528,
+      "bytes": 170876,
       "rig": true
     },
     "glimmereen": {
       "url": "glimmereen.rig.glb",
-      "bytes": 102980,
+      "bytes": 135172,
       "rig": true
     },
     "glimmereen_tenjin": {
@@ -370,7 +370,7 @@
     },
     "glimp": {
       "url": "glimp.rig.glb",
-      "bytes": 133468,
+      "bytes": 112668,
       "rig": true
     },
     "glowtent": {
@@ -415,12 +415,12 @@
     },
     "hollowmane": {
       "url": "hollowmane.rig.glb",
-      "bytes": 232736,
+      "bytes": 252556,
       "rig": true
     },
     "hollowmane_rage": {
       "url": "hollowmane_rage.rig.glb",
-      "bytes": 267716,
+      "bytes": 267812,
       "rig": true
     },
     "hollowolf": {
@@ -445,12 +445,12 @@
     },
     "infernomorel": {
       "url": "infernomorel.rig.glb",
-      "bytes": 196116,
+      "bytes": 209124,
       "rig": true
     },
     "infernomorel_majin": {
       "url": "infernomorel_majin.rig.glb",
-      "bytes": 220728,
+      "bytes": 220568,
       "rig": true
     },
     "ironcarab": {
@@ -490,12 +490,12 @@
     },
     "kygra": {
       "url": "kygra.rig.glb",
-      "bytes": 126980,
+      "bytes": 152692,
       "rig": true
     },
     "kykaiser": {
       "url": "kykaiser.rig.glb",
-      "bytes": 204168,
+      "bytes": 229076,
       "rig": true
     },
     "kykaiser_tenjin": {
@@ -505,7 +505,7 @@
     },
     "lawlander": {
       "url": "lawlander.rig.glb",
-      "bytes": 209000,
+      "bytes": 232444,
       "rig": true
     },
     "lawlander_tenjin": {
@@ -550,7 +550,7 @@
     },
     "malice": {
       "url": "malice.rig.glb",
-      "bytes": 102688,
+      "bytes": 121628,
       "rig": true
     },
     "mantleaf": {
@@ -605,7 +605,7 @@
     },
     "murkrat": {
       "url": "murkrat.rig.glb",
-      "bytes": 196208,
+      "bytes": 190544,
       "rig": true
     },
     "murmink": {
@@ -625,7 +625,7 @@
     },
     "necrogeist": {
       "url": "necrogeist.rig.glb",
-      "bytes": 119820,
+      "bytes": 189412,
       "rig": true
     },
     "necrogeist_majin": {
@@ -680,7 +680,7 @@
     },
     "pyrecap": {
       "url": "pyrecap.rig.glb",
-      "bytes": 215232,
+      "bytes": 211104,
       "rig": true
     },
     "pyremoth": {
@@ -695,7 +695,7 @@
     },
     "raidori": {
       "url": "raidori.rig.glb",
-      "bytes": 182104,
+      "bytes": 272272,
       "rig": true
     },
     "raidori_tenjin": {
@@ -710,7 +710,7 @@
     },
     "raikoni": {
       "url": "raikoni.rig.glb",
-      "bytes": 225160,
+      "bytes": 262640,
       "rig": true
     },
     "raikoni_majin": {
@@ -840,7 +840,7 @@
     },
     "shardling": {
       "url": "shardling.rig.glb",
-      "bytes": 148388,
+      "bytes": 152868,
       "rig": true
     },
     "shiveruff": {
@@ -870,7 +870,7 @@
     },
     "solpyre": {
       "url": "solpyre.rig.glb",
-      "bytes": 220960,
+      "bytes": 229084,
       "rig": true
     },
     "solpyre_tenjin": {
@@ -900,7 +900,7 @@
     },
     "sumistoat": {
       "url": "sumistoat.rig.glb",
-      "bytes": 144368,
+      "bytes": 163904,
       "rig": true
     },
     "sunjaw": {
@@ -910,12 +910,12 @@
     },
     "thornback": {
       "url": "thornback.rig.glb",
-      "bytes": 221380,
+      "bytes": 202720,
       "rig": true
     },
     "thornback_tenjin": {
       "url": "thornback_tenjin.rig.glb",
-      "bytes": 247012,
+      "bytes": 247456,
       "rig": true
     },
     "thundrix": {
@@ -925,7 +925,7 @@
     },
     "thundrum": {
       "url": "thundrum.rig.glb",
-      "bytes": 179248,
+      "bytes": 186212,
       "rig": true
     },
     "tidalfang": {
@@ -955,12 +955,12 @@
     },
     "toxshade": {
       "url": "toxshade.rig.glb",
-      "bytes": 241868,
+      "bytes": 256756,
       "rig": true
     },
     "toxshade_majin": {
       "url": "toxshade_majin.rig.glb",
-      "bytes": 250424,
+      "bytes": 250364,
       "rig": true
     },
     "trenchtusk": {
@@ -1030,7 +1030,7 @@
     },
     "voltide": {
       "url": "voltide.rig.glb",
-      "bytes": 153784,
+      "bytes": 166304,
       "rig": true
     },
     "vysion": {

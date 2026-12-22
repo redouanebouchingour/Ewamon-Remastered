@@ -1,205 +1,52 @@
-// Raikoni's rig: a huge thunder oni ringed with eight taiko drums. Biped template, heavy (no hops, a bounce in the
-// knees). The drum ring is its own joint behind the shoulders and each drum rides it on its own joint, so the ring
-// turns like a wheel and the drums swell one after another as if beaten. Its attack is a pointing punch, the ring
-// spinning up through the windup and every drum booming on the hit; it celebrates with a double flex while the ring
-// whirls, and fidgets with a drum roll round the ring (looking up at it) and a slow flex. raikoniRig() is shared
-// with the Majin form (rigs/raikoni_majin.mjs), which passes its own colours. Numbers are scad/raikoni.scad's.
-import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb, mx, pick } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { isAny, near, subFrame } from './lib/geo.mjs';
+// Raikoni's rig: the thunder oni with its ring of eight drums. The model is a sculpt (sculpt/raikoni.mjs) with its own skin weights. It
+// stands on the same pivots as its Majin form and is the same mountain in motion, so the skeleton and the battle clips come from
+// rigs/raikoni_majin.mjs. What differs is its temper: the Majin is modelled roaring and pants, this one keeps its mouth shut (the jaw
+// is modelled closed and opens only for a blow or a laugh) and stands with one fist raised, weighing it, as the sprite does.
+import { DRUMS, HEAD, J } from '../sculpt/raikoni.mjs';
+import majin from './raikoni_majin.mjs';
+import { HIDE, K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
+import { armPoser } from './lib/kit.mjs';
+import { add } from './lib/limbs.mjs';
 
-// ---- the scad's numbers
-const H = [0, -5.6, 24.2];
-const HS = 1.12;
-const S = [10.4, 1, 22.8];
-const E = [15.4, 2, 16.8];
-const F = [15.8, -3.6, 14.2];
-const HP = [5.6, 2, 11.6];
-const KN = [9.6, -1.6, 7.4];
-const AN = [7.6, 0.6, 3];
-const RC = [0, 7.2, 26.2];
-const RR = 11.4;
-const ringAt = (k) => [RC[0] + RR * Math.cos(((90 + 45 * k) * Math.PI) / 180), RC[1], RC[2] + RR * Math.sin(((90 + 45 * k) * Math.PI) / 180)];
-const DRUMS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [`drum${k + 1}`, ringAt(k)]);
-const add = (a, b) => a.map((v, i) => v + b[i]);
-const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const headF = subFrame(H, [0, 0, 0], HS);
-const W = lerp(E, F, 0.78);
+const OWN = { jaw: { at: J.jaw }, eyeL: { at: J.eye.L, rot: [HEAD.pitch, -30, 0] }, eyeR: { at: J.eye.R, rot: [HEAD.pitch, 30, 0] }, maneT: { at: J.maneT }, beard: { at: J.beard } };
+const joints = majin.joints.map((j) => ({ ...j, ...OWN[j.name] }));
 
-const BASE = {
-  skins: [[0.29, 0.32, 0.62], [0.21, 0.22, 0.44], [0.42, 0.48, 0.78]],
-  horn: [[0.99, 0.81, 0.26], [0.76, 0.56, 0.24]],
-  drum: [[0.99, 0.81, 0.26], [0.95, 0.9, 0.76], [0.53, 0.38, 0.26], [0.26, 0.19, 0.2]],
+/** [upper arm, forearm] directions for the left arm; the right mirrors x. */
+const { arm, arms } = armPoser(J, { raised: [[0.92, -0.42, -0.62], [0.18, -0.72, 0.86]], up: [[0.9, -0.5, -0.4], [0.12, -0.6, 1]], flung: [[1, 0.2, 0.05], [0.8, -0.4, 0.4]], slack: [[0.85, -0.3, -0.75], [0.25, -0.85, -0.42]] });
+/** The right fist held up and weighed: `on` 0..1 from the guard, `beat` a small lift of the forearm. */
+const weigh = (u, on, beat = 0) => arm('R', on, [[0, 'guard'], [1, 'raised']], [0, 0.04 * beat, 0.1 * beat]);
+
+/** How far the form's jaw may open here: the Majin's roar is 0, its rest half open; this one is shut unless the clip is a loud one. */
+const LOUD = { lunge: 1, celebrate: 1, hurt: 0.8, faint: 0.5, enter: 0.8, idle_point: 0.75, idle_drumroll: 0.5 };
+const TOP = 23;   // degrees between the Majin's modelled roar and its shut mouth
+const quiet = (n, pose) => {
+  const { jaw, eyeL, ...rest } = pose; const open = Math.max(0, TOP + (jaw?.r[0] ?? 0)); const k = LOUD[n] ?? 0;
+  const shut = eyeL && eyeL.s[2] < 0.24 ? { eyeL: { s: HIDE }, eyeR: { s: HIDE } } : { eyeL, eyeR: pose.eyeR };   // shut for good: put away, and the drawn lash under them shows
+  // the commas stay upright while the ring turns under them, so every drum looks like the next
+  for (let i = 1; i <= 8; i++) { const d = rest[`drum${i}`]; rest[`drum${i}`] = { ...d, r: add(d?.r ?? [0, 0, 0], [0, -(rest.ring?.r[1] ?? 0), 0]) }; }
+  return { ...rest, ...shut, jaw: { r: [k * Math.max(0, open - (k < 1 ? 8 : 0)) * 1.05, 0, 0] } };
 };
-const MANE = [[0.95, 0.92, 0.8], [0.78, 0.72, 0.62]];
-const ROPE = [0.82, 0.74, 0.6];
-const CLOTH = [[0.95, 0.74, 0.27], [0.16, 0.15, 0.27], [0.97, 0.95, 0.86]];
-const CRACK = [0.86, 0.17, 0.26];
 
-export function raikoniRig(col = BASE) {
-  const eyeL = { side: 'L', at: [1.6, -3.15, 0.45], size: 0.92, yaw: 14, flat: 0.2, frame: headF };
-  const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: col.skins[0] });
+const own = {
+  // it stands with a fist up, clenching it, breathing slowly through its nose
+  // (the ring only rocks here: a turn that stops short of a full circle would jump where the loop closes)
+  idle: (u, p) => ({ ...p, ring: { ...p.ring, r: [p.ring.r[0], 9 * osc(u, 1), p.ring.r[2]] }, ...Object.fromEntries(DRUMS.map((_, i) => [`drum${i + 1}`, { ...p[`drum${i + 1}`], r: [0, -9 * osc(u, 1), 0] }])), ...weigh(u, 1, osc(u, 2, 0.15)), handR: { s: 1 + 0.025 * Math.max(0, osc(u, 4, 0.1)), r: [0, 0, 4 * osc(u, 1, 0.3)] } }),
+  faint: (u, p) => ({ ...merge(p, { head: { r: [-17 * smooth((u - 0.16) / 0.6), 0, 0] } }), ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.72, 'slack']]) }),   // fists on the ground, not in it
+  idle_look: (u, p) => ({ ...p, ...weigh(u, 1 - K(u, [[0, 0], [0.2, 1], [0.76, 1], [0.95, 0]]) * 0.55) }),
+};
 
-  const joints = [
-    { name: 'root', at: [0, 0, 0] },
-    { name: 'legL', parent: 'root', at: HP },
-    { name: 'legR', parent: 'root', at: [-HP[0], HP[1], HP[2]] },
-    { name: 'body', parent: 'root', at: [0, 1.2, 11.6] },
-    { name: 'head', parent: 'body', at: [0, -3, 21.6] },
-    { name: 'jaw', parent: 'head', at: headF.world([0, -0.6, -1.4]) },
-    { name: 'ring', parent: 'body', at: RC },
-    ...DRUMS.map(([name, at]) => ({ name, parent: 'ring', at })),
-    ...['L', 'R'].flatMap((sd) => {
-      const m = (p) => (sd === 'L' ? p : [-p[0], p[1], p[2]]);
-      return [
-        { name: `arm${sd}`, parent: 'body', at: m(S) },
-        { name: `fore${sd}`, parent: `arm${sd}`, at: m(E) },
-        { name: `hand${sd}`, parent: `fore${sd}`, at: m(W) },
-      ];
-    }),
-    ...face.joints,
-  ];
+const clips = {
+  ...majin.clips,
 
-  // ---- assign
-  const inHead = (test) => inFrame(headF, test);
-  const parts = [
-    ['body', any(blob([[[9.2, 6.4, 6.2], [0, 0.6, 21.4]], [[8.2, 5.6, 4], [0, 2.2, 24.6]], [[7.2, 5.6, 4], [0, 1.2, 14.4]]]),
-      mx(ell([4.4, 4, 3.2], [5.8, 2, 25.4])), mx(ell([4.7, 2.6, 3.6], [4.3, -4.7, 21.6])), ell([3.6, 2.6, 2], [0, -4.2, 15.6]),
-      mx(ell([1.5, 1, 0.95], [1.5, -5.1, 16])), mx(ell([1.5, 1, 0.95], [1.5, -5.1, 17.9])))],
-    ['head', inHead(any(ell([3.7, 3.5, 3.5], [0, 0.2, 0.2]), mx(ell([1.7, 1.1, 0.75], [1.6, -2.9, 1.5])), ell([2.7, 1.7, 1.5], [0, -2.6, -0.7]),
-      ell([1.35, 0.8, 0.65], [0, -4.1, -0.3]), mx(limb([3.3, -0.6, 0.2], [5.4, 0, 1.6], 1.2, 0.2))))],
-    ['jaw', inHead(ell([3.4, 2.6, 2.1], [0, -1.4, -2.3]))],
-    ['arm*', any(ell([4.4, 4.4, 4.4], S), limb(S, E, 4.2, 3.6), ell([3, 2.8, 3.8], add(lerp(S, E, 0.5), [0.3, -2.4, 0])))],
-    ['fore*', any(ell([3.6, 3.6, 3.6], E), limb(E, F, 3.6, 3), ell([3.4, 3.2, 3.6], add(lerp(E, F, 0.35), [0.6, -0.4, 0.2])))],
-    ['hand*', any(ell([3.4, 3.6, 3.4], add(F, [0, -0.8, -0.6])), ell([2.6, 1.2, 1.2], add(F, [0, -4, 0])), ell([1.1, 1.6, 1.1], add(F, [-2.6, -2.6, 1.1])))],
-    ['leg*', any(ell([4.6, 4.4, 4.4], HP), limb(HP, KN, 4.4, 3.6), ell([3.6, 3.6, 3.6], KN), limb(KN, AN, 3.4, 2.6),
-      ell([2.8, 2.6, 3.2], add(lerp(KN, AN, 0.35), [0.3, 1, 0])), blob([[[3, 4, 1.6], [7.4, -2, 1.6]], [[2.6, 2.6, 2], add(AN, [0, 0.4, -0.4])]]),
-      limb([5.7, -5.6, 0.95], [9.1, -5.6, 0.95], 1))],
-  ];
-  const nearestDrum = (c) => DRUMS.reduce((b, d) => (dist(c, d[1]) < dist(c, b[1]) ? d : b))[0];
-  const onDrum = (c) => DRUMS.some(([, d]) => dist(c, d) < 3.9);
-  // a mark on a drum's face (the mitsudomoe, the Majin's cracked star): inside a face, not on the body behind it
-  const onFace = (c) => DRUMS.some(([, d]) => Math.hypot(c[0] - d[0], c[2] - d[2]) < 2.6 && Math.abs(c[1] - d[1]) < 1.8);
-  const onRing = (c) => Math.abs(Math.hypot(c[0] - RC[0], c[2] - RC[2]) - RR) < 1 && Math.abs(c[1] - RC[1]) < 1;
-  const headish = (c) => {
-    const l = headF.local(c);
-    return l[2] < -2.6 ? 'jaw' : 'head';
-  };
-
-  function assign(c, rgb) {
-    const sd = c[0] >= 0 ? 'L' : 'R';
-    const m = (p) => (sd === 'L' ? p : [-p[0], p[1], p[2]]);
-    // the horns share the drum faces' gold: only what lies on a drum is a drum
-    if ((onDrum(c) && isAny(rgb, col.drum, 0.02)) || (onFace(c) && (near(rgb, CRACK, 0.03) || near(rgb, [0.11, 0.11, 0.19], 0.03)))) return nearestDrum(c);
-    if (isAny(rgb, [ROPE, MANE[1]], 0.02) && onRing(c)) return 'ring';
-    if (isAny(rgb, CLOTH, 0.02)) return 'body';
-    if (isAny(rgb, [ROPE, MANE[1]], 0.02) && dist(c, H) > 8) {
-      if (Math.hypot(c[0] - m(W)[0], c[1] - m(W)[1], c[2] - m(W)[2]) < 5.4) return `fore${sd}`;
-      return 'body';                                                    // the belt
-    }
-    if (near(rgb, CRACK, 0.03)) {
-      const l = headF.local(c);
-      if (l[2] > 1.6 && Math.abs(l[0]) < 5 && l[1] < 1) return 'head';      // the brow sigil and the horns' seams
-    }
-    if (isAny(rgb, col.horn, 0.02) || isAny(rgb, MANE, 0.02)) return headish(c) === 'jaw' && c[1] < H[1] - 1 ? 'jaw' : 'head';
-    if (!isAny(rgb, col.skins, 0.02) && !near(rgb, CRACK, 0.03)) return dist(c, H) < 8 ? headish(c) : pick(c, parts);
-    const j = pick(c, parts);
-    if (j === 'jaw' && headF.local(c)[2] > -2.2) return 'head';
-    return j;
-  }
-
-  // ---- the clips
-  const Fc = (kind, blink = 0) => face.pose(kind, blink);
-  /** A wave of beats round the ring: drum k swells when the wave passes it. */
-  const roll = (u, n, amp) => Object.fromEntries(DRUMS.map(([name], k) => {
-    const ph = (((u * n - k / 8) % 1) + 1) % 1;
-    return [name, { s: 1 + amp * Math.max(0, 1 - ph * 5) }];
-  }));
-  const boom = (k) => Object.fromEntries(DRUMS.map(([name]) => [name, { s: 1 + 0.18 * k }]));
-  const spin = (deg) => ({ ring: { r: [0, deg, 0] } });
-
-  const base = bipedClips({
-    face, hipH: 11.6, stride: 16, armSwing: 14, hopScale: 0, droop: 0.6,
-    punch: { arm: [-80, 0, 20], fore: [-10, 0, 0] },
-    cheer: { arm: [-8, -95, 0], fore: [-70, 10, 0] },
-    add: {
-      idle: (t, u) => merge(spin(4 * osc(u, 1)), roll(u, 1, 0.06), { jaw: { r: [2 * win(u, 0.6, 0.7, 0.04), 0, 0] } }),
-      walk: (t, u) => merge(spin(5 * osc(u, 1)), { ring: { p: [0, 0, 0.3 * Math.abs(osc(u, 2))] }, body: { r: [3, 0, 4 * osc(u, 1)] } }),
-      hurt: (t, u) => merge(spin(-12 * K(u, [[0, 0], [0.2, 1], [1, 0.3]])), { jaw: { r: [10 * K(u, [[0, 0], [0.2, 1], [1, 0]]), 0, 0] } }),
-      faint: (t, u) => merge(spin(-30 * smooth(u)), { ring: { p: [0, 0, -1.6 * smooth((u - 0.3) / 0.6)] } }),
-      enter: (t, u) => merge(spin(-90 * (1 - smooth(u / 0.7))), boom(win(u, 0.55, 0.85, 0.08)), { jaw: { r: [12 * win(u, 0.5, 0.9, 0.1), 0, 0] } }),
-      exit: (t, u) => merge(spin(40 * smooth(u)), roll(u, 2, 0.1)),
-      windup: (t, u) => merge(spin(-60 * smooth(u / 0.9)), roll(u, 2, 0.12), { jaw: { r: [8 * smooth(u), 0, 0] } }),
-      lunge: (t, u) => {
-        const hit = win(u, 0.36, 0.6, 0.04);
-        return merge(spin(-60 + 60 * smooth(u)), boom(hit), { jaw: { r: [14 * hit, 0, 0] } });
-      },
-      recoil: (t, u) => spin(-8 * K(u, [[0, 0], [0.4, 1], [1, 0]])),
+  // fidget: a slow flex: the raised fist goes up beside its head, the arm swells, a drum answers each squeeze
+  idle_flex: {
+    seconds: 3,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.2, 1], [0.78, 1], [0.96, 0]]); const sq = Math.max(0, osc(u, 4)) * win(u, 0.22, 0.78, 0.04); const base = majin.clips.idle.pose((t * 4) / 3, u); const { handR, ...rest } = base; void handR;
+      const p = merge(rest, { chest: { r: [-3 * on, 0, -7 * on] }, head: { r: [-3 * on, -4 * on, -14 * on] } });
+      return { ...p, ...arm('R', on, [[0, 'raised'], [1, 'up']], [0, 0.05 * sq, 0.12 * sq]), armR: { ...arm('R', on, [[0, 'raised'], [1, 'up']], [0, 0.05 * sq, 0.12 * sq]).armR, s: 1 + 0.05 * sq }, handR: { s: 1 + 0.05 * sq }, ...Object.fromEntries([1, 8, 7].map((i) => [`drum${i}`, { s: 1 + 0.2 * sq * Math.abs(Math.sin(TAU * i * 0.17)) + 0.05 * sq, p: [0, -0.8 * sq, 0] }])) };
     },
-  });
+  },
+};
 
-  const clips = {
-    ...base,
-
-    // victory: a double-biceps flex and a roar while the ring whirls and every drum booms in turn
-    celebrate: {
-      seconds: 0.6,
-      pose: (t, u) => {
-        const up = win(u, 0, 1, 0.18);
-        const pump = Math.abs(Math.sin(TAU * u));
-        return {
-          root: { p: [0, 0, -0.3 * pump * up] },
-          body: { r: [-6 * up, 0, 0], p: [0, 0, 0.25 * pump * up] },
-          head: { r: [-12 * up, 0, 0] },
-          jaw: { r: [16 * up, 0, 0] },
-          ...Fc('squeeze'),
-          ...both('arm', { r: [-8 * up, -95 * up + 8 * pump * up, 0] }),
-          ...both('fore', { r: [-70 * up - 12 * pump * up, 10 * up, 0] }),
-          ...both('hand', { s: 1 + 0.1 * pump * up }),
-          ...merge(spin(180 * u), roll(u, 2, 0.2)),
-        };
-      },
-    },
-
-    // fidget: a drum roll runs round the ring; it looks up at it, then nods, satisfied
-    idle_drumroll: {
-      seconds: 2.4,
-      pose: (t, u) => {
-        const on = K(u, [[0, 0], [0.15, 1], [0.75, 1], [0.9, 0]]);
-        const nod = win(u, 0.78, 0.9, 0.03);
-        return {
-          body: { r: [-4 * on, 0, 0] },
-          head: { r: [-16 * on + 10 * nod, 0, 6 * on] },
-          ...Fc('open', blinks(u, [[0.82, 0.86]])),
-          ...merge(spin(45 * smooth((u - 0.1) / 0.7)), roll(u, 4, 0.22 * on)),
-          ...both('fore', { r: [-6 * on, 0, 0] }),
-        };
-      },
-    },
-
-    // fidget: it raises its near fist and points at the sky, the drums booming once
-    idle_point: {
-      seconds: 2.4,
-      pose: (t, u) => {
-        const on = K(u, [[0, 0], [0.22, 1], [0.7, 1], [0.88, 0]]);
-        const flash = win(u, 0.4, 0.5, 0.03);
-        return {
-          body: { r: [-4 * on, 0, -4 * on] },
-          head: { r: [-14 * on, 0, 8 * on] },
-          jaw: { r: [6 * flash, 0, 0] },
-          ...Fc('open', 0.3 * on),
-          armL: { r: [-150 * on, -10 * on, 0] },
-          foreL: { r: [-10 * on, 0, 0] },
-          handL: { s: 1 + 0.08 * on },
-          ...merge(spin(10 * on), boom(flash)),
-        };
-      },
-    },
-  };
-
-  return rigDef({ joints, assign, extras: face.extras, clips });
-}
-
-export default raikoniRig();
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => { const p = quiet(n, c.pose(t, u)); return own[n] ? own[n](u, p) : p; } }])) });

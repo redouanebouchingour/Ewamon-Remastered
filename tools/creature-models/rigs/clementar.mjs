@@ -1,161 +1,160 @@
-// Clementar's rig: an elder fennec in a long plaid djellaba, a cluster of oranges held up on each open palm, a bushy
-// tail lying along the ground. The robe below the sash is its own joint (skirt, on the root) so the hem stays on the
-// ground while the body sways; the feet only peek out, so the walk is a small shuffle. Each wide sleeve is one hull
-// from shoulder to wrist, so it moves as one arm joint and the hand (palm + fruit) bends at the wrist. The far arm
-// sits 1.8 further out than a mirror of the near one (the scad's `translate([1.8, 0, 0])`). Numbers are
-// scad/clementar.scad's.
-import { K, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, ell, limb, mx, pick, ppFrame, fromSheet, plate } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { subFrame } from './lib/geo.mjs';
+// Clementar's rig: the keeper of the orchard. The model is a sculpt (sculpt/clementar.mjs) with its own skin weights; this file has the
+// skeleton and the clips. It is the elder of its line and moves like one: feet planted by IK, never a wasted step, both palms kept under
+// their fruit through named arm poses. The two lower oranges of a heap ride on fruitL / fruitR, the crown orange with its leaves on
+// topL / topR, so the hands can toss them. Sleeves (cuff), the robe's front and back (skirtF / skirtB), the belt's ends (sash1, sash2),
+// ears, tassel and brush all come after. Each eye has its own slit, for the wink.
+import { EYES, J, SASH, TAIL_JOINTS } from '../sculpt/clementar.mjs';
+import { HIDE, K, TAU, both, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { armPoser, planted } from './lib/kit.mjs';
 
-const TAN = [0.82, 0.68, 0.38];
-
-// the near (left, +X) arm's numbers; the far one is x -> -(x + 1.8)
-const far = ([x, y, z]) => [-(x + 1.8), y, z];
-const SHOULDER = [6.2, -1.2, 23.0];
-const WRIST = [12.3, -2.8, 19.6];
-// the ears: mirror_x() translate(EAR_AT) rotate(EAR_ROT) plates of earPts (x outward, z up from the root), the bands
-// 0.42 to 0.5 in front and the back panel 0.42 behind; the pivot where the ear's inner base meets the skull
-const EAR = subFrame([6.0, -2.5, 31.3], [-6, 13, 16]);
-const earPts = [[-4.0, 1.4], [-3.6, 2.6], [-2.9, 4.0], [-0.5, 6.0], [1.4, 7.7], [2.6, 8.9], [3.6, 9.3], [4.5, 8.8], [4.7, 6.0],
-  [4.4, 3.2], [3.4, 1.2], [1.6, -0.4], [-0.4, -0.9], [-2.6, -0.3]];
-const EAR_PIVOT = EAR.world([-2.0, 0, 0.6]);
-const sashEndPts = [[-7.6, 16.0], [-9.6, 13.8], [-12.2, 12.2], [-14.4, 11.1], [-14.2, 10.2], [-12.4, 9.5], [-12.1, 7.6],
-  [-11.0, 7.6], [-10.6, 9.4], [-9.0, 11.2], [-7.4, 13.2]];
-// the tail's spine (sheet x, sheet z, depth, radius), 1.3 low like the scad; its segments are scaled 0.9 in y
-const TAIL = [[4.8, 11.6, 4.8, 3.2], [7.9, 9.2, 6.4, 4.2], [11.4, 8.7, 7.4, 4.7], [14.4, 10.6, 7.8, 4.3],
-  [15.3, 13.9, 7.8, 3.6], [16.4, 16.8, 7.6, 2.7], [17.6, 18.7, 7.4, 1.7], [19.1, 19.2, 7.2, 0.7]].map(([sx, z, d, r]) => [fromSheet(sx, z - 1.3, d), r]);
-
-// the head (scad SKULL, JAW, RUFF, MUZ1 / MUZ2, NOSE, FEZ)
-const SKULL = [[0, -2.6, 30.2], [5.2, 4.3, 3.3]];
-const JAW = [[0, -4.6, 27.3], [2.9, 2.8, 2.1]];
-const RUFF = [[3.5, -3.8, 28.3], [1.8, 1.7, 1.45]];
-const FEZ = [0, -3.4, 32.2];
-
-// two eyes, each eye() squashed about its centre by EYE_SQ: translate(EYE) scale(EYE_SQ) translate(-EYE) eye(EYE, ...)
-const EYE = [2.4, -6.3, 30.3];
-const EYE_SQ = [1.3, 1, 0.62];
-const eyeAt = (k) => {
-  const at = [k * EYE[0], EYE[1], EYE[2]];
-  return { side: k > 0 ? 'L' : 'R', at, size: 1.05, yaw: k * 24, flat: 0.5,
-    frame: subFrame(at.map((v, i) => v * (1 - EYE_SQ[i])), [0, 0, 0], EYE_SQ) };
-};
-// the lid ellipsoid flattened to the almond eye (the frame scales its size by 1.3 all round)
-const face = eyeKit({ eyes: [eyeAt(1), eyeAt(-1)], skin: TAN, lid: [1.1, 1.05, 0.62] });
-
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
+const eyeRot = (s) => [EYES[s].pitch, 0, -EYES[s].yaw];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [4.8, -1.6, 3.4] },
-  { name: 'legR', parent: 'root', at: [-5.2, -3.6, 3.4] },
-  { name: 'skirt', parent: 'root', at: [0, 0, 14.5] },
-  { name: 'body', parent: 'root', at: [0, 0, 14.5] },
-  { name: 'head', parent: 'body', at: [0, -2, 26.5] },
-  { name: 'earL', parent: 'head', at: EAR_PIVOT },
-  { name: 'earR', parent: 'head', at: [-EAR_PIVOT[0], EAR_PIVOT[1], EAR_PIVOT[2]] },
-  { name: 'armL', parent: 'body', at: SHOULDER },
-  { name: 'armR', parent: 'body', at: far(SHOULDER) },
-  { name: 'handL', parent: 'armL', at: WRIST },
-  { name: 'handR', parent: 'armR', at: far(WRIST) },
-  { name: 'tail1', parent: 'skirt', at: TAIL[0][0] },
-  { name: 'tail2', parent: 'tail1', at: TAIL[3][0] },
-  ...face.joints,
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw }, { name: 'tassel', parent: 'head', at: J.tassel },
+  ...SIDES.flatMap((s) => [
+    { name: `eye${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s) }, { name: `shut${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s), scale: HIDE }, { name: `happy${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s), scale: HIDE },
+    { name: `ear${s}a`, parent: 'head', at: J.ear[s] }, { name: `ear${s}b`, parent: `ear${s}a`, at: J.earTip[s] },
+    { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }, { name: `cuff${s}`, parent: `arm${s}`, at: J.cuff[s] },
+    { name: `fruit${s}`, parent: `hand${s}`, at: J.fruit[s] }, { name: `top${s}`, parent: `fruit${s}`, at: J.fruitTop[s] },
+  ]),
+  { name: 'skirtF', parent: 'body', at: J.skirtF }, { name: 'skirtB', parent: 'body', at: J.skirtB },
+  ...SASH.flatMap((P, i) => [{ name: `sash${i + 1}a`, parent: 'body', at: P[0] }, { name: `sash${i + 1}b`, parent: `sash${i + 1}a`, at: P[2] }]),
+  ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'body', at: J.tail[i] })),
 ];
 
-// the robe's hull: [z, rx, ry, y centre] rings, linear between them
-const ROBE = [[4.8, 9.2, 7.2, -0.4], [10, 8.0, 6.4, -0.2], [15.5, 7.4, 5.8, 0], [21.5, 7.4, 5.8, 0], [24.5, 7.0, 5.4, 0.3], [28, 4.5, 3.6, 2.2]];
-const robe = (c) => {
-  const z = Math.min(ROBE[ROBE.length - 1][0], Math.max(ROBE[0][0], c[2]));
-  let i = 0;
-  while (i < ROBE.length - 2 && z > ROBE[i + 1][0]) i++;
-  const [z0, ...a] = ROBE[i]; const [z1, ...b] = ROBE[i + 1];
-  const k = (z - z0) / (z1 - z0);
-  const [rx, ry, cy] = a.map((v, j) => v + (b[j] - v) * k);
-  const over = Math.abs(c[2] - z) / 1.4;
-  return Math.hypot(c[0] / rx, (c[1] - cy) / ry) + over;
+// ---- pieces ---------------------------------------------------------------------------------------------------------------
+
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** [upper arm, forearm] for the left arm, the right mirrors x; 'guard' is the rest: both hands out, offering the fruit. */
+const { arm, arms } = armPoser(J, {
+  cock: [[0.8, 0.5, -0.25], [0.45, -0.25, 0.9]],
+  give: [[0.4, -0.95, -0.15], [-0.05, -1, 0.2]],      // the harvest pushed out before it
+  sky: [[0.9, -0.15, 0.3], [0.35, -0.25, 1]],
+  near: [[0.6, -0.5, -0.65], [-0.1, -0.8, 0.65]],     // a heap under its own nose
+  flung: [[0.95, 0, -0.05], [0.8, -0.3, 0.5]],
+  ward: [[0.65, -0.8, -0.4], [-0.1, -0.85, 0.6]],
+  limp: [[0.7, -0.5, -0.6], [0.45, -0.85, 0.15]],
+});
+const face = (l = 'open', blink = 0, o = 0, r = l) => {
+  const e = { jaw: { r: [o, 0, 0] } }; for (const [s, kind] of [['L', l], ['R', r]]) { const k = kind === 'open' && blink > 0.7 ? 'shut' : kind; e[`eye${s}`] = { s: k === 'open' ? [1, 1, 1 - 0.75 * blink] : HIDE }; e[`shut${s}`] = { s: k === 'shut' ? 1 : HIDE }; e[`happy${s}`] = { s: k === 'happy' ? 1 : HIDE }; }
+  return e;
 };
-const sleeve = (m) => any(limb(m(SHOULDER), m(WRIST), 2.7, 2.2), limb(m(SHOULDER), m([5.8, -1.0, 16.1]), 2.7, 1.0),
-  limb(m(WRIST), m([13.0, -2.4, 15.9]), 2.2, 1.0), limb(m([5.8, -1.0, 16.1]), m([13.0, -2.4, 15.9]), 1.3), limb(m([9.8, -2.6, 17.4]), m([9, -1.8, 20.5]), 2.2));
-const hand = (m) => any(limb(m([14.0, -4.8, 19.5]), m([16.6, -5.4, 19.8]), 2.1, 1.1), limb(m([13.4, -5.0, 20.2]), m([12.0, -6.2, 21.8]), 0.7),
-  ...[[17.0, -5.0, 21.2], [16.2, -7.0, 20.9], [14.6, -7.4, 20.7]].map((p) => limb(m([15.0, -5.4, 20.0]), m(p), 0.7)),
-  ...[[10.2, 25.5, -4.6], [8.0, 22.6, -4.8], [12.4, 23.2, -5.4], [12.6, 28.4, -4.4], [14.2, 24.6, -4.6], [6.6, 25.3, -4.6], [10.0, 28.0, -4.6]]
-    .map(([sx, z, d], i) => ell(i < 3 ? [2.3, 2.1, 2.0] : [1.4, 1.4, 1.4], m(fromSheet(sx, z, d)))));
-const foot = (ankle, toe) => any(limb([ankle[0], ankle[1], 2.4], [ankle[0], ankle[1], 7], 1.5, 1.4), limb([ankle[0], ankle[1], 2.4], [toe[0], toe[1], 1.2], 1.5, 1.4));
-const id = (p) => p;
+const ears = (down, back = 0, tip = down * 0.7) => ({ earLa: { r: [-back, down, 0] }, earRa: { r: [-back, -down, 0] }, earLb: { r: [-back * 0.5, tip, 0] }, earRb: { r: [-back * 0.5, -tip, 0] } });
+/** Everything that hangs: `back` streams it behind, `up` lifts the hems, `amp` the brush's wag, `lift` how high it is carried. */
+const cloth = (u, { g = 1, back = 0, up = 0, cycles = 2, amp = 3.6, lift = 0 } = {}) => merge(wave(tails, u, { cycles: Math.max(1, Math.round(cycles / 2)), lag: 0.11, amp: [0.9 * g, 0, amp], grow: 0.2 }), {
+  tail1: { r: [lift, 0, 0] }, tail2: { r: [lift * 0.6, 0, 0] },
+  skirtF: { r: [1.6 * g * osc(u, cycles, 0.1) + back * 0.5 - up * 0.6, 1.1 * g * osc(u, cycles, 0.35), 0] }, skirtB: { r: [1.6 * g * osc(u, cycles, 0.3) + back + up, 1.1 * g * osc(u, cycles, 0.6), 0] },
+  ...both('cuff', { r: [2.4 * g * osc(u, cycles, 0.2) + back * 0.8, -2.4 * g * osc(u, cycles, 0.45) - up * 0.6, 0] }, { r: [2.4 * g * osc(u, cycles, 0.7) + back * 0.8, -2.4 * g * osc(u, cycles, 0.95) - up * 0.6, 0] }),
+  sash1a: { r: [back + 2.6 * g * osc(u, cycles, 0.05), up + 3.6 * g * osc(u, cycles, 0.3), 0] }, sash1b: { r: [back + 4.4 * g * osc(u, cycles, -0.12), up + 6 * g * osc(u, cycles, 0.12), 4 * g * osc(u, cycles, 0.2)] },
+  sash2a: { r: [back + 2.6 * g * osc(u, cycles, 0.45), up * 0.8 + 3.6 * g * osc(u, cycles, 0.7), 0] }, sash2b: { r: [back + 4.4 * g * osc(u, cycles, 0.28), up + 6 * g * osc(u, cycles, 0.52), 4 * g * osc(u, cycles, 0.6)] },
+  tassel: { r: [4 * g * osc(u, cycles, 0.15) - 0.6 * back, 4.5 * g * osc(u, cycles, 0.4), 0] },
+});
+const Z = -0.4;
+/** How far the ankle must rise for toes that point down by `r` degrees to stay on the ground. */
+const rise = (r) => (r > 0 ? 4.8 * Math.sin((r * Math.PI) / 180) - 2.6 * (1 - Math.cos((r * Math.PI) / 180)) : 0);
 
-const parts = [
-  ['body', any(robe, ell([2.4, 1.5, 2.4], [0, -4.2, 24.8]), plate(sashEndPts, 1.2, ppFrame(3.2)))],
-  ['head', any(ell(SKULL[1], SKULL[0]), ell(JAW[1], JAW[0]), mx(ell(RUFF[1], RUFF[0])),
-    ell([2.4, 2.3, 2.1], [0, -5.7, 28.4]), ell([1.2, 1.1, 1.0], [0, -8.8, 27.9]), limb([0, -5.7, 28.4], [0, -8.8, 27.9], 2.0, 1.0),
-    ell([0.75, 0.6, 0.55], [0, -9.8, 28.2]), mx(ell([1.45, 0.75, 0.8], EYE)),
-    limb(FEZ, [FEZ[0], FEZ[1], FEZ[2] + 5.5], 2.95, 2.5), limb([0, -3.4, 37.75], [2.0, -2.9, 37.5], 0.3), limb([2.0, -2.9, 37.5], [2.75, -3.1, 34.8], 0.35))],
-  ['ear*', plate(earPts, 1.4, EAR)],
-  ['armL', sleeve(id)], ['armR', sleeve(far)],
-  ['handL', hand(id)], ['handR', hand(far)],
-  ['legL', foot([4.8, -1.6], [7.2, -5.8])], ['legR', foot([-5.2, -3.6], [-7.4, -7.4])],
-  ['tail1', any(...TAIL.slice(0, 3).map(([p, r], i) => limb(p, TAIL[i + 1][0], r, TAIL[i + 1][1])))],
-  ['tail2', any(...TAIL.slice(3, -1).map(([p, r], i) => limb(p, TAIL[i + 4][0], r, TAIL[i + 4][1])))],
-];
-
-/** assign(): nearest primitive; the robe and the sash end below the sash's lower edge hang on the skirt. */
-const assign = (c) => {
-  const j = pick(c, parts);
-  return j === 'body' && c[2] < 14.5 ? 'skirt' : j;
-};
-
-// the hem sways a little behind the shuffle
-const hem = (u, cycles, amp) => ({ skirt: { r: [0.4 * amp * osc(u, cycles * 2, 0.2), 0, amp * osc(u, cycles, 0.15)] } });
+// ---- clips ----------------------------------------------------------------------------------------------------------------
 
 const clips = {
-  ...bipedClips({
-    face, tail: ['tail1', 'tail2'], hipH: 4, stride: 12, armSwing: 5, hopScale: 0.5, hopH: 1.5,
-    punch: { arm: [-40, 0, -10] },
-    cheer: { arm: [-10, -35, 0] },
-    add: {
-      idle: (t, u) => hem(u, 1, 0.6),
-      walk: (t, u) => hem(u, 1, 2.5),
-      idle_look: (t, u) => hem(u, 1, 0.8),
-      celebrate: (t, u) => merge(hem(u, 2, 2), both('hand', { r: [0, 0, 20 * osc(u, 2)] })),
-      lunge: (t, u) => hem(u, 1, 1.5),
-      hurt: (t, u) => ({ skirt: { r: [-2 * K(u, [[0, 0], [0.2, 1], [1, 0]]), 0, 0] } }),
+  // it stands as a tree stands, weighing one handful against the other, a slow look to either side
+  idle: {
+    seconds: 4,
+    pose: (t, u) => {
+      const br = osc(u, 2); const w = osc(u, 1, 0.05); const look = K(u, [[0, 0], [0.16, 0], [0.27, 1], [0.46, 1], [0.6, -0.9], [0.8, -0.9], [0.94, 0]]);
+      return merge(stance([0.5 * w, 0.15 * osc(u, 1, 0.25), Z - 0.18 * osc(u, 2, 0.25)], [0, 0.8 * w, 0]), cloth(u), ears(1.6 * osc(u, 2, 0.2), 0, 2.4 * osc(u, 2, 0.05)), face('open', blinks(u, [[0.35, 0.39], [0.86, 0.9]]), 0), {
+        body: { r: [0.6 * br, -1.0 * w, 1.0 * osc(u, 1, 0.15)] }, chest: { r: [-1.3 * osc(u, 2, 0.1), 0, 1.2 * osc(u, 1, 0.15)], s: [1 + 0.012 * br, 1 + 0.018 * br, 1] }, head: { r: [1.4 * osc(u, 2, 0.4), 3 * look, 10 * look] }, earLa: { r: [0, 0, 6 * look] }, earRa: { r: [0, 0, 6 * look] },
+        ...arm('L', u, [[0, 'guard']], [0, 0, 0.09 * w]), ...arm('R', u, [[0, 'guard']], [0, 0, -0.09 * w]), handL: { r: [2 * osc(u, 2, 0.3), 0, 3 * osc(u, 1, 0.2)] }, handR: { r: [2 * osc(u, 2, 0.45), 0, 3 * osc(u, 1, 0.6)] },
+      });
     },
-  }),
+  },
 
-  // fidget: juggles. Each palm tosses its oranges up in turn and catches them, the eye following
+  // an unhurried stride under the robe, the hands level as if carrying water
+  walk: {
+    seconds: 0.86,
+    pose: (t, u) => {
+      const foot = (s) => {
+        const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.56; const A = 3.9; const x = (s === 'L' ? -1 : 1) * 1.7; const y0 = 0.6 - J.ankle[s][1];
+        if (v < down) { const q = v / down; const r = -9 * smooth(1 - q / 0.18) + 18 * smooth((q - 0.7) / 0.3); return { p: [x, y0 + A * (2 * q - 1), rise(r)], r: [r, 0, 0] }; }
+        const q = (v - down) / (1 - down); const r = K(q, [[0, 18], [0.35, 27], [0.8, -8], [1, -9]]); return { p: [x, y0 + A * (1 - 2 * smooth(q)), rise(r) + 1.2 * Math.sin(Math.PI * q)], r: [r, 0, 0] };
+      };
+      const s = osc(u, 1, 0.22);
+      return merge(stance([0.5 * osc(u, 1, 0.02), -0.2, Z - 0.4 + 0.3 * osc(u, 2, -0.05)], [2, 1.6 * s, 3 * s], { L: foot('L'), R: foot('R') }), cloth(u, { g: 1.5, back: 6, amp: 5.5 }), ears(1.5 * osc(u, 2, 0.15), 6, 3 * osc(u, 2, -0.02)), face('open'), { body: { r: [2, -1.4 * s, -3 * s] }, chest: { r: [1, 0, -3 * s] }, head: { r: [-3 + 1.2 * osc(u, 2, 0.1), 0, 3 * s] }, ...arm('L', u, [[0, 'guard']], [0, 0.08 * s, 0.05 * osc(u, 2, 0.2)]), ...arm('R', u, [[0, 'guard']], [0, -0.08 * s, 0.05 * osc(u, 2, 0.3)]) });
+    },
+  },
+
+  // fidget: the ears turn first, one side and then the other; the head follows in its own time
+  idle_look: {
+    seconds: 3,
+    pose: (t, u) => { const e = K(u, [[0, 0], [0.08, 1], [0.46, 1], [0.56, -1], [0.82, -1], [0.95, 0]]); const a = K(u, [[0.08, 0], [0.26, 1], [0.5, 1], [0.68, -0.9], [0.84, -0.9], [0.98, 0]]); const on = win(u, 0.03, 0.96, 0.12); return merge(stance([0.5 * a, 0, Z - 0.2 * on]), cloth(u, { g: 0.9 }), ears(-2 * on), face('open', blinks(u, [[0.32, 0.36], [0.72, 0.76]])), arms(0, [[0, 'guard']], [0, 0, -0.05 * on]), { earLa: { r: [0, 0, 22 * e] }, earRa: { r: [0, 0, 22 * e] }, body: { r: [0, 0, 3 * a] }, chest: { r: [1 * on, 0, 5 * a] }, head: { r: [1 * on, 6 * a, 19 * a] } }); },
+  },
+
+  // fidget: it tosses the crown orange off each heap in turn, lets it spin, and catches it without looking
   idle_juggle: {
-    seconds: 2.4,
+    seconds: 2.8,
     pose: (t, u) => {
-      const toss = (u0) => { const x = (u - u0) / 0.3; return x > 0 && x < 1 ? Math.sin(Math.PI * x) : 0; };
-      const l = toss(0.12); const r = toss(0.5);
-      return {
-        head: { r: [-8 * (l + r), 0, 10 * l - 10 * r] },
-        handL: { p: [0, 0, 3 * l], r: [-10 * l, -12 * l, 0] },
-        handR: { p: [0, 0, 3 * r], r: [-10 * r, 12 * r, 0] },
-        armL: { r: [0, -6 * win(u, 0.06, 0.24, 0.04), 0] },
-        armR: { r: [0, 6 * win(u, 0.44, 0.62, 0.04), 0] },
-        ...face.pose('open', blinks(u, [[0.9, 0.95]])),
-        ...hem(u, 2, 0.8),
-      };
+      const toss = (a, b) => { const f = Math.min(1, Math.max(0, (u - a) / (b - a))); return { h: 4 * f * (1 - f), f, dip: win(u, a - 0.09, a + 0.03, 0.05) + win(u, b - 0.02, b + 0.1, 0.05) }; };
+      const l = toss(0.14, 0.44); const r = toss(0.52, 0.82); const side = l.h - r.h;
+      return merge(stance([0.4 * side, 0, Z - 0.3 * (l.dip + r.dip)]), cloth(u, { g: 1.2 }), ears(-2 * (l.h + r.h)), face('open', blinks(u, [[0.9, 0.94]]), 0), arm('L', u, [[0, 'guard']], [0, 0, 0.12 * l.h - 0.12 * l.dip]), arm('R', u, [[0, 'guard']], [0, 0, 0.12 * r.h - 0.12 * r.dip]), {
+        topL: { p: [0.6 * l.h, 0, 10.5 * l.h], r: [0, 360 * smooth(l.f), 0] }, topR: { p: [-0.6 * r.h, 0, 10.5 * r.h], r: [0, -360 * smooth(r.f), 0] }, chest: { r: [-2 * (l.h + r.h), 0, 3 * side] }, head: { r: [-7 * (l.h + r.h), 4 * side, 13 * side] },
+      });
     },
   },
 
-  // fidget: the sly one. A slow knowing tilt of the head and a wink: the near eye shuts to a smug ∩ while the far one
-  // stays half-lidded, ears tip back
+  // fidget: the sly one. A slow tilt of the head and a wink: the near eye shuts to a smile, the far one never leaves you
   idle_wink: {
-    seconds: 2.2,
+    seconds: 2.4,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.24, 1], [0.74, 1], [0.95, 0]]); const wink = win(u, 0.38, 0.62, 0.03); const nod = win(u, 0.36, 0.66, 0.1); return merge(stance([0.6 * on, 0, Z - 0.2 * on], [0, 1.2 * on, 0]), cloth(u, { amp: 3.6 + 3 * on }), ears(2 * on + 3 * wink), face(wink > 0.5 ? 'happy' : 'open', 0.25 * on, 4 * nod, 'open'), arm('L', u, [[0, 'guard']], [0.05 * on, -0.12 * on, 0.1 * on]), arm('R', u, [[0, 'guard']], [0, 0, -0.06 * on]), { body: { r: [0, 0, 4 * on] }, chest: { r: [-1 * on, 0, 5 * on] }, head: { r: [2 * on + 3 * nod, 12 * on, 9 * on] } }); },
+  },
+
+  // battle: it draws the right handful back over the shoulder, eyes narrowing
+  windup: { seconds: 0.25, pose: (t, u) => { const w = smooth(u / 0.85); return merge(stance([-0.5 * w, 1.3 * w, Z - 1.0 * w], [0, 0, -4 * w]), cloth(u, { g: 0.5, cycles: 1, back: -4 * w, lift: 3 * w }), ears(0, 16 * w), face('open', 0.35 * w), arm('R', u, [[0, 'guard'], [0.85, 'cock']]), arm('L', u, [[0, 'guard'], [0.85, 'guard']], [-0.1 * w, -0.3 * w, 0]), { body: { r: [-2 * w, 0, -9 * w] }, chest: { r: [-1 * w, 0, -14 * w] }, head: { r: [3 * w, 0, 21 * w] }, topR: { p: [0, 0, 0.8 * w] } }); } },
+
+  // battle: it steps through and gives the foe the whole harvest; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.2, 1], [0.75, 1], [0.95, 0]]);
-      return {
-        body: { r: [0, 0, 4 * on] },
-        head: { r: [-4 * on, 10 * on, 14 * on] },
-        ...both('ear', { r: [10 * on, -6 * on, 0] }),
-        ...face.pose('open', 0.3 * on),
-        ...(u > 0.3 && u < 0.7 ? { lidL: { s: [1, 1, 1] }, happyL: { s: 1 } } : {}),
-        ...both('hand', { r: [-6 * on, 0, 0] }),
-        ...hem(u, 1, 0.5),
-      };
+      const pre = K(u, [[0, 1], [0.28, 0]]); const hit = K(u, [[0.06, 0], [0.38, 1], [0.62, 1], [1, 0]]); const step = K(u, [[0.02, 0], [0.34, 1], [0.66, 1], [1, 0]]); const air = win(u, 0.02, 0.34, 0.14) + win(u, 0.68, 0.98, 0.14); const tw = 28 * hit - 23 * pre;
+      return merge(stance([-0.5 * pre + 0.4 * hit, 1.3 * pre - 3.2 * hit, Z - 1.0 * pre - 1.2 * hit], [5 * hit, 0, 0], { R: { p: [0, -3.6 * step, 1.1 * air], r: [-9 * air, 0, 0] } }), cloth(u, { g: 0.6, cycles: 1, back: 18 * hit - 4 * pre, lift: 3 * pre }), ears(0, 16 * pre + 14 * hit), face('open', 0.3, 13 * hit), arm('R', u, [[0, 'cock'], [0.08, 'cock'], [0.38, 'give'], [0.62, 'give'], [1, 'guard']]), arm('L', u, [[0, 'guard'], [0.38, 'cock'], [0.62, 'cock'], [1, 'guard']]), {
+        body: { r: [6 * hit - 2 * pre, 0, 0.38 * tw] }, chest: { r: [5 * hit - 1 * pre, 0, 0.62 * tw] }, head: { r: [-8 * hit, 0, -0.85 * tw] }, handR: { r: [-46 * hit, 0, 0] }, fruitR: { p: [0, -2.4 * hit, 0.6 * hit], s: 1 + 0.16 * hit }, topR: { p: [0, -1.4 * hit, 0.4 * hit] },
+      });
     },
   },
+
+  // battle: hit. Rocked back on its heels, the fruit jumping off its palms
+  hurt: { seconds: 0.26, pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const q = shake(u, 5); return merge(stance([0.4 * q, 1.6 * k, Z - 0.8 * k], [-4 * k, 0, 2 * q]), cloth(u, { g: 1.7, back: -12 * k, up: 5 * k, lift: 3 * k }), ears(24 * k, 10 * k, 16 * k), face(u > 0.06 ? 'shut' : 'open', 0, 14 * k), arms(k, [[0, 'guard'], [1, 'flung']]), { body: { r: [-6 * k, 2 * q, 0] }, chest: { r: [-6 * k, 0, 4 * q] }, head: { r: [-10 * k, 6 * q, 6 * q + 6 * k] }, fruitL: { p: [0, 0, 0.8 * k] }, fruitR: { p: [0, 0, 0.8 * k] }, topL: { p: [0.6 * k, 0, 2.6 * k], r: [0, 20 * q, 0] }, topR: { p: [-0.6 * k, 0, 2.6 * k], r: [0, -20 * q, 0] } }); } },
+
+  // battle: a smaller blow, met with both sleeves
+  recoil: { seconds: 0.25, pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge(stance([0, 1.0 * k, Z - 0.9 * k]), cloth(u, { g: 0.8, cycles: 1, back: -5 * k }), ears(4 * k, 16 * k), face(k > 0.5 ? 'shut' : 'open'), arms(k, [[0, 'guard'], [1, 'ward']]), { body: { r: [2 * k, 0, 0] }, chest: { r: [3 * k, 0, 0] }, head: { r: [6 * k, 0, 5 * k] } }); } },
+
+  // battle: knocked out. The knees go, the robe spreads, and it sinks with its fruit still in its hands
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const j = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const q = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return merge(stance([0.6 * q, 1.0 * j + 0.8 * d, Z - 3.0 * d], [2 * d, 2 * q + 2 * d, 0], { L: { p: [0.5 * d, 0.3 * d, 0], r: [0, 0, 8 * d] }, R: { p: [-0.5 * d, -0.3 * d, 0], r: [0, 0, -8 * d] } }), cloth(u, { g: 1 - d, back: -6 * j, up: 3 * d, amp: 3 * (1 - d), lift: 5 * d }), ears(10 * j + 24 * d, 18 * d, 15 * d), face(u > 0.05 ? 'shut' : 'open', 0, 11 * j + 2 * d), arms(u, [[0, 'guard'], [0.14, 'flung'], [0.74, 'limp']]), {
+        body: { r: [-5 * j + 9 * d, 0, 0] }, chest: { r: [-5 * j + 11 * d, 3 * d, 3 * q] }, head: { r: [-10 * j + 13 * d, -8 * d, 5 * q] }, tassel: { r: [-14 * d, 0, 0] }, skirtF: { r: [-24 * d, 0, 0] }, topL: { p: [0, 0, 2 * j] }, topR: { p: [0, 0, 2 * j] },
+      });
+    },
+  },
+
+  // battle / evolution: both hands to the sky, and the crown of each heap flies higher still
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.24, 0.11); const k = K(u, [[0.14, 0], [0.34, 1], [0.84, 1], [1, 0]]); const f = Math.min(1, Math.max(0, (u - 0.26) / 0.54)); const h = 4 * f * (1 - f);
+      return merge(stance([0, 0, Z - 1.1 * g + 0.3 * k]), cloth(u, { g: 1.4, cycles: 3, up: 6 * k, amp: 7, lift: 2 * k }), ears(5 * g - 3 * k), face(k > 0.3 ? 'happy' : 'open', 0, 14 * k), arms(u, [[0, 'guard'], [0.16, 'near'], [0.36, 'sky'], [0.82, 'sky'], [1, 'guard']]), { body: { r: [4 * g - 3 * k, 0, 0] }, chest: { r: [5 * g - 7 * k, 0, 0] }, head: { r: [5 * g - 7 * k, 3 * osc(u, 2) * k, 0] }, topL: { p: [0, 0, 9 * h], r: [0, 360 * smooth(f), 0] }, topR: { p: [0, 0, 9 * h], r: [0, -360 * smooth(f), 0] } });
+    },
+  },
+
+  // sent out: a deep bow over its fruit, unfolding to its full height, ears last
+  enter: { seconds: 0.45, pose: (t, u) => { const c = 1 - smooth((u - 0.2) / 0.5); const o = win(u, 0.56, 0.98, 0.16); return merge(stance([0, -0.3 * c, Z - 2.6 * c + 0.2 * o]), cloth(u, { g: 1, cycles: 1, up: 9 * c, lift: 3 * c }), ears(16 * c - 4 * o, 14 * c, 14 * c - 7 * o), face(u < 0.3 ? 'shut' : 'open', 0, 5 * o), arms(u, [[0, 'near'], [0.28, 'near'], [0.66, 'flung'], [1, 'guard']]), { body: { r: [10 * c - 2 * o, 0, 0] }, chest: { r: [10 * c - 4 * o, 0, 0] }, head: { r: [6 * c - 4 * o, 0, 0] }, skirtF: { r: [-14 * c, 0, 0] }, topL: { p: [0, 0, 1.6 * o] }, topR: { p: [0, 0, 1.6 * o] } }); } },
+
+  // recalled: it bows its head and offers the left hand
+  exit: { seconds: 0.35, pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return merge(stance([0, 0.4 * k, Z - 0.3 * k]), cloth(u, { g: 0.7, cycles: 1 }), ears(3 * k, 5 * k), face(k > 0.45 ? 'shut' : 'open'), arm('L', u, [[0, 'guard'], [0.5, 'give']]), arm('R', u, [[0, 'guard']]), { body: { r: [5 * k, 0, 0] }, chest: { r: [6 * k, 0, 0] }, head: { r: [7 * k, 0, 4 * k] } }); } },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

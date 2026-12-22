@@ -61,7 +61,7 @@ export function build() {
 }
 
 /** One feather: a flat blade with a round tip and a quill, `root` to `tip`, bowed by `bow`; `col(t)` its place on the ramp. */
-function feather(S, name, { root, tip, W, bow = [0, 0, 0], face, skin, m = 'quill', col, seg = 7, T = 0.16, sharp = 2.6, tone = 0, ao = 0.55 }) {
+export function feather(S, name, { root, tip, W, bow = [0, 0, 0], face, skin, m = 'quill', col, seg = 7, T = 0.16, sharp = 2.6, tone = 0, ao = 0.55 }) {
   const mid = add(lerp3(root, tip, 0.5), bow);
   S.sweep(name, {
     pts: [root, add(lerp3(root, tip, 0.25), mul(bow, 0.75)), mid, add(lerp3(root, tip, 0.76), mul(bow, 0.7)), tip], seg, sides: 6, up: face, round: 0.25, caps: false, ease: (u) => 1 - (1 - u) ** 1.25, ao,

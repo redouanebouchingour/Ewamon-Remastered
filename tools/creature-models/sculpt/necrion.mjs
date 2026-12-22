@@ -94,7 +94,7 @@ function ring(S, name, c, ax, R, w, t, skin, seg = 26) {
   });
 }
 /** Links hung from a to b with `sag`; each keeps its shape and follows both ends by its share of the way. */
-function chain(S, name, a, b, sag, n, ja, jb, k = 0.62) {
+export function chain(S, name, a, b, sag, n, ja, jb, k = 0.62) {
   const at = (u) => add(lerp3(a, b, u), mul(sag, Math.sin(Math.PI * u)));
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n; const c = at(u); const d = unit(sub(at(Math.min(1, u + 0.04)), at(Math.max(0, u - 0.04)))); const f = across(i % 2 ? [0, 0, 1] : [0, 1, 0.2], d); const x = cross(d, f);

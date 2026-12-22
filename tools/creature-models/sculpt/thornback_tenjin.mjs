@@ -63,7 +63,7 @@ const headW = () => [['head', 1]];
 
 /** Bark: the plane parted into rounded plates. 0 in the seams, 1 on a plate's crown. */
 const h3 = (x, y, z, k) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 53.3) * 43758.5453; return s - Math.floor(s); };
-function bark(x, y, z, size = 3.0) {
+export function bark(x, y, z, size = 3.0) {
   const [a, b, c] = [x / size, y / size, z / (size * 1.35)]; const [i, j, k] = [Math.floor(a), Math.floor(b), Math.floor(c)]; let d1 = 9; let d2 = 9;
   for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (let w = -1; w < 2; w++) { const [p, q, r] = [i + u, j + v, k + w]; const d = Math.hypot(p + 0.15 + 0.7 * h3(p, q, r, 1) - a, q + 0.15 + 0.7 * h3(p, q, r, 2) - b, r + 0.15 + 0.7 * h3(p, q, r, 3) - c); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
   return ss(0, 0.42, d2 - d1);
@@ -200,7 +200,7 @@ function antlers(S, jit) {
 }
 
 /** One leaf: a pointed blade, its margins sage, its heart cream or peach, a broken midrib. */
-function leaf(S, name, { root, tip, W, bow = [0, 0, 0], face, skin, m = 'leaf', tone = 0, seg = 6, ao = 0.55, hue = 0 }) {
+export function leaf(S, name, { root, tip, W, bow = [0, 0, 0], face, skin, m = 'leaf', tone = 0, seg = 6, ao = 0.55, hue = 0 }) {
   S.sweep(name, {
     pts: [root, add(lerp3(root, tip, 0.33), mul(bow, 0.9)), add(lerp3(root, tip, 0.68), mul(bow, 0.8)), tip], seg, sides: 6, up: face, round: 0.3, caps: false, ao,
     width: (t) => W * Math.sin(Math.PI * clamp(0.12 + 0.88 * t)) ** 0.72 + 0.01, thick: (t) => 0.24 * W * (1 - 0.7 * t),

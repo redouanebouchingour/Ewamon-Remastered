@@ -36,6 +36,7 @@ const ARMS = {
   wide: [[1, -0.1, 0.0], [0.75, -0.4, 0.55]],
   high: [[0.9, -0.2, 0.5], [0.3, -0.35, 1]],
   low: [[0.55, -0.4, -1], [0.1, -0.85, -0.75]],
+  ground: [[0.8, -0.6, -0.3], [0.1, -1, 0.1]],            // on its hands, for when the body is down: the claws rest on the floor, not in it
   wash: [[0.5, -1, -0.45], [-0.75, -0.75, 0.2]],      // rubbing its muzzle
 };
 const { arm, arms } = armPoser(J, ARMS);
@@ -74,8 +75,8 @@ const clips = {
     pose: (t, u) => {
       const foot = (s) => {
         const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.55; const A = 3.6; const x = (s === 'L' ? -1 : 1) * 1.0; const y0 = -(s === 'L' ? -0.7 : 0.8);
-        if (v < down) { const q = v / down; return { p: [x, y0 + A * (2 * q - 1), 0.7 * smooth((q - 0.74) / 0.26)], r: [-6 * smooth(1 - q / 0.16) + 24 * smooth((q - 0.7) / 0.3), 0, 0] }; }
-        const q = (v - down) / (1 - down); return { p: [x, y0 + A * (1 - 2 * smooth(q)), 0.7 * (1 - q) + 1.9 * Math.sin(Math.PI * q)], r: [K(q, [[0, 24], [0.35, 30], [0.8, -4], [1, -6]]), 0, 0] };
+        if (v < down) { const q = v / down; return { p: [x, y0 + A * (2 * q - 1), 1.7 * smooth((q - 0.74) / 0.26)], r: [-6 * smooth(1 - q / 0.16) + 24 * smooth((q - 0.7) / 0.3), 0, 0] }; }
+        const q = (v - down) / (1 - down); return { p: [x, y0 + A * (1 - 2 * smooth(q)), 1.7 * (1 - q) + 1.9 * Math.sin(Math.PI * q)], r: [K(q, [[0, 24], [0.35, 30], [0.8, -4], [1, -6]]), 0, 0] };
       };
       const s = osc(u, 1, 0.22);
       return {
@@ -149,7 +150,7 @@ const clips = {
       const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
       return {
         ...stance([0.5 * sh, 1.8 * k, -0.25 - 0.9 * k], [-4 * k, 0, 2 * sh]), body: { r: [-6 * k, 2 * sh, 0] }, chest: { r: [-7 * k, 0, 4 * sh - 7 * k] }, head: { r: [-15 * k, 7 * sh, 7 * sh + 7 * k] }, jaw: { r: [28 * k, 0, 0] }, ...eyes(u > 0.06 ? 1 : 0), ...ears(-34 * k), ...arms(k, [[0, 'guard'], [1, 'wide']]),
-        ...shade(u, { g: 1.5, back: -16 * k, up: 10 * k }), ...tail(u, { amp: 8, cycles: 2 }), ...core(u, 3, 0.3, 1 - 0.2 * k),
+        ...shade(u, { g: 1.5, back: -16 * k, up: 10 * k }), ...tail(u, { amp: 8, cycles: 2, lift: 7 * k }), ...core(u, 3, 0.3, 1 - 0.2 * k),
       };
     },
   },
@@ -170,7 +171,7 @@ const clips = {
       const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
       return {
         ...stance([0.8 * sway, 1.2 * jolt + 0.8 * d, -0.25 - 2.6 * d], [2 * d, 3 * sway - 4 * d, 0]), body: { r: [-6 * jolt + 9 * d, 0, 0] }, chest: { r: [-6 * jolt + 17 * d, -4 * d, 4 * sway] }, head: { r: [-14 * jolt + 9 * d, 14 * d, 6 * sway + 6 * d] }, jaw: { r: [20 * jolt + 8 * d, 0, 0] }, ...eyes(Math.max(d * 1.6, jolt)), ...ears(-20 * jolt + 18 * d),
-        ...arms(u, [[0, 'guard'], [0.14, 'wide'], [0.72, 'low']]), ...merge(shade(u, { g: 1 - d, back: -8 * jolt }), { wisp1: { s: 1 - 0.75 * d }, wisp2: { s: 1 - 0.75 * d }, wisp3: { s: 1 - 0.75 * d } }), ...tail(u, { amp: 5 * (1 - d), curl: 5 * d }), ...core(u, 5, 0.2 * (1 - d), 1 - 0.55 * d),
+        ...arms(u, [[0, 'guard'], [0.14, 'wide'], [0.72, 'ground']]), ...merge(shade(u, { g: 1 - d, back: -8 * jolt }), { wisp1: { s: 1 - 0.75 * d }, wisp2: { s: 1 - 0.75 * d }, wisp3: { s: 1 - 0.75 * d } }), ...tail(u, { amp: 5 * (1 - d), curl: 5 * d }), ...core(u, 5, 0.2 * (1 - d), 1 - 0.55 * d),
       };
     },
   },
@@ -193,7 +194,7 @@ const clips = {
     pose: (t, u) => {
       const c = 1 - smooth((u - 0.22) / 0.5); const over = win(u, 0.55, 0.98, 0.16);
       return {
-        ...stance([0, -0.3 * c, -0.25 - 2.4 * c + 0.4 * over]), body: { r: [8 * c - 2 * over, 0, 0] }, chest: { r: [13 * c - 4 * over, 0, 0] }, head: { r: [6 * c - 6 * over, 0, 0] }, jaw: { r: [1.4 + 14 * over, 0, 0] }, ...eyes(u < 0.24 ? 1 : 0), ...ears(-26 * c), ...arms(u, [[0, 'low'], [0.3, 'low'], [0.8, 'guard']]),
+        ...stance([0, -0.3 * c, -0.25 - 2.4 * c + 0.4 * over]), body: { r: [8 * c - 2 * over, 0, 0] }, chest: { r: [13 * c - 4 * over, 0, 0] }, head: { r: [6 * c - 6 * over, 0, 0] }, jaw: { r: [1.4 + 14 * over, 0, 0] }, ...eyes(u < 0.24 ? 1 : 0), ...ears(-26 * c), ...arms(u, [[0, 'ground'], [0.3, 'ground'], [0.8, 'guard']]),
         ...merge(shade(u, { g: 1, cycles: 1, back: 4 * c, up: 10 * c }), { wisp1: { s: 1 + 0.7 * c }, wisp2: { s: 1 + 0.7 * c }, wisp3: { s: 1 + 0.7 * c } }), ...tail(u, { amp: 5, curl: 6 * c }), ...core(u, 2, 0.2, 1 + 0.4 * c),
       };
     },

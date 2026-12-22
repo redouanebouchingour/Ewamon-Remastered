@@ -1,193 +1,200 @@
-// Gemknight's rig: a crystal knight in a wide stance, a long crystal blade held low and out in the right hand, a kite
-// shield on the left arm (handL), a rainbow cape billowing out to both sides behind it (two links: collar to billow,
-// billow to hem) and a burst of light behind the helm that breathes. The scad builds everything in the sheet's frame
-// and lowers it by G = 2.8 at the end, so every number here goes through low(). Numbers are scad/gemknight.scad's.
-// 2026-11-11 sprite match (second pass: a bulkier knight, the cape a cloth hanging behind it and blown out to -X
-// instead of a bell round the hips): the helm turned 22 deg towards the viewer, the eye glints on their own joint (they blink,
-// flare in the windup and go narrow when hurt), bigger pauldrons and legs, a cut-crystal shield face, soft folds in
-// the cape and a lavender cowl on its back, a bigger corona whose layers now share one depth.
-import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
+// Gemknight's rig: the crystal knight. The model is a sculpt (sculpt/gemknight.mjs) with its own smooth weights; the pivots come from it.
+// Planted feet by IK, arms by direction (`striker`): a pose is [upper arm, forearm, where the blade points], for the shield arm the third
+// is where the shield's face looks. The form (rigs/gemknight_tenjin.mjs) moves the same way, calmer; this one is the younger knight:
+// quicker, on its toes, its cape bigger in the wind. The burst of light behind the helm breathes and flares, the two glints in the visor
+// blink and narrow, slivers of colour drift at its sides. It keeps the old rig's fidgets: the raised shield and the flourish.
+import { FACE, J, SWORD } from '../sculpt/gemknight.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
 import { blinks } from './lib/face.mjs';
-import { any, bipedClips, ell, fromSheet, limb, mx, pick, plate, ppFrame } from './lib/biped.mjs';
-import { ellD, plateD } from './lib/geo.mjs';
+import { planted, striker } from './lib/kit.mjs';
+import { sub, unit } from './lib/limbs.mjs';
 
-const G = 2.8;
-const low = ([x, y, z]) => [x, y, z - G];
-const fs = (sx, z, y) => low(fromSheet(sx, z, y));
-const add3 = (a, b) => a.map((v, i) => v + b[i]);
-const lowF = (f) => ({ local: (c) => f.local([c[0], c[1], c[2] + G]) });
-
-const LEGS = {
-  L: [fs(2.6, 16.5, -0.2), fs(4.7, 12.8, -1), fs(7.2, 6.6, -1), fs(9.4, 3.4, -2.2)],
-  R: [fs(-1.6, 16.5, 0.4), fs(-3.9, 12.6, -0.4), fs(-6, 6.6, -0.4), fs(-9, 3.4, -2.6)],
-};
-const ARMS = {
-  L: [[5.3, 0.5, 30.2], [8.6, -0.2, 26.4], [11.4, 0.6, 23.4]].map(low),
-  R: [[-5.3, 0.5, 30.2], [-7.4, -0.6, 25.6], [-7.7, -2.2, 20.3]].map(low),
-};
-const H = low([0.6, -0.3, 35.4]);
-const bladePts = [[-9.05, 20.45], [-7.75, 19.35], [-17.6, 8.7], [-20.4, 6.8], [-18.9, 9.8]];
-const kite = [[10.6, 33.6], [16.0, 27.0], [15.6, 20.0], [10.6, 12.9], [6.0, 19.6], [5.0, 27.2]];
-
-const FOLD = [0, 0.7, 1.1];
-// the cape hangs behind the knight: the scad's columns [collar, billow, hem] as scad [x, y, z] (sheet z), subdivided
-// four times like capePt(), the billow and hem rippling in depth
-const capeKeys = [
-  [[-5.5, 2.4, 30.3], [-24.0, 4.0, 28.0], [-24.5, 4.6, 18.6]],
-  [[-4.4, 3.0, 30.8], [-18.5, 4.8, 24.5], [-18.5, 5.2, 16.0]],
-  [[-3.0, 3.4, 31.0], [-12.5, 5.2, 20.5], [-12.5, 5.5, 13.0]],
-  [[-1.0, 3.6, 31.2], [-6.0, 5.6, 18.5], [-6.5, 6.0, 11.0]],
-  [[1.0, 3.6, 31.2], [0.5, 5.8, 18.0], [0.5, 6.2, 10.5]],
-  [[3.0, 3.4, 31.0], [5.5, 5.6, 18.5], [6.5, 6.0, 11.0]],
-  [[4.4, 3.0, 30.8], [9.5, 5.0, 19.5], [11.0, 5.4, 11.0]],
-  [[5.5, 2.4, 30.3], [12.5, 4.0, 21.0], [14.0, 4.4, 12.0]],
-];
-const capeCols = Array.from({ length: (capeKeys.length - 1) * 4 + 1 }, (_, i) => [0, 1, 2].map((row) => {
-  const k = Math.min(Math.floor(i / 4), capeKeys.length - 1);
-  const u = (i % 4) / 4;
-  const a = capeKeys[k][row]; const b = capeKeys[Math.min(k + 1, capeKeys.length - 1)][row];
-  const q = a.map((v, j) => v + (b[j] - v) * u);
-  return low([q[0], q[1] + FOLD[row] * Math.sin((i * Math.PI) / 2), q[2]]);
-}));
-const capeLink = (row) => any(...capeCols.flatMap((col, i) => [limb(col[row], col[row + 1], 1.1),
-  ...(i + 1 < capeCols.length ? [limb(col[row], capeCols[i + 1][row + 1], 1.1)] : [])]));
-
-// the light burst: three nested flame stars round sheet (1, 28.8) at pp depth 8 (0.4, 0.8, 1.2 thick), streaks at depth 9
-const coronaR = [10.2, 6.4, 9.2, 5.8, 11.0, 6.2, 8.5, 6.0, 9.9, 5.8, 9.0, 6.4];
-const star = (k) => [[1, 27.5], ...Array.from({ length: 25 }, (_, i) => {
-  const a = ((-8 + (196 * i) / 24) * Math.PI) / 180;
-  const r = coronaR[i % coronaR.length] * k;
-  return [1 + r * Math.cos(a), 28.8 + r * Math.sin(a)];
-})];
-const corona = (c) => Math.min(...[0, 1, 2].map((l) => plateD(lowF(ppFrame(8)).local(c), star(1 - 0.17 * l), 0.4 + 0.4 * l)));
-const streaks = (c) => {
-  const q = lowF(ppFrame(9)).local(c);
-  const r = Math.hypot(q[0] - 0.5, q[2] - 22);
-  return Math.abs(q[1]) < 0.4 && r > 9 && r < 21.5 ? 0.9 : 9;
-};
-const AURA_C = low(ppFrame(8).world([1, 0, 28.8]));
-
-const shieldF = lowF(ppFrame(-6.3));
-const legTest = ([hip, knee, ankle, toe]) => any(limb(hip, knee, 2.6, 2.3), limb(knee, ankle, 2.2, 1.9), ell([2.3, 2, 2], add3(knee, [0, -0.9, 0])),
-  limb(add3(ankle, [0, 0, -2]), add3(toe, [0, 0, 0.35]), 2, 1.2), limb(add3(ankle, [0, 0, -3.2]), add3(toe, [0, 0, -0.6]), 1.7, 1));
-
-// the eye glints: the scad's two glints at H + (+-0.95, -3.09, -0.95), turned 22 deg round the helm's axis
-const TURN = (22 * Math.PI) / 180;
-const turn = ([x, y, z]) => [x * Math.cos(TURN) - y * Math.sin(TURN), x * Math.sin(TURN) + y * Math.cos(TURN), z];
-const GLINTS = [[0.95, 0.62], [-0.95, 0.5]].map(([x, r]) => [add3(H, turn([x, -3.086, -0.95])), r]);
-const EYES = GLINTS[0][0].map((v, i) => (v + GLINTS[1][0][i]) / 2);
-
+const SIDES = ['L', 'R'];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: LEGS.L[0] },
-  { name: 'legR', parent: 'root', at: LEGS.R[0] },
-  { name: 'body', parent: 'root', at: low([0, 0, 17.5]) },
-  { name: 'head', parent: 'body', at: low([0.6, -0.3, 31.9]) },
-  { name: 'eyes', parent: 'head', at: EYES },
-  ...['L', 'R'].flatMap((S) => [
-    { name: `arm${S}`, parent: 'body', at: ARMS[S][0] },
-    { name: `fore${S}`, parent: `arm${S}`, at: ARMS[S][1] },
-    { name: `hand${S}`, parent: `fore${S}`, at: ARMS[S][2] },
-  ]),
-  { name: 'cape1', parent: 'body', at: low([0, 1.8, 30.9]) },
-  { name: 'cape2', parent: 'cape1', at: low([0.5, 5.8, 18]) },
-  { name: 'aura', parent: 'body', at: AURA_C },
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'halo', parent: 'chest', at: J.halo }, { name: 'eyes', parent: 'head', at: J.eyes },
+  ...SIDES.flatMap((s) => [{ name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }]),
+  { name: 'sword', parent: 'handR', at: J.grip.R }, { name: 'shield', parent: 'handL', at: J.grip.L },
+  { name: 'cape1', parent: 'chest', at: J.cape }, { name: 'cape2', parent: 'cape1', at: J.cape2 }, ...SIDES.map((s) => ({ name: `cape${s}`, parent: 'cape1', at: J[`cape${s}`] })),
+  ...J.motes.map((at, i) => ({ name: `motes${i + 1}`, parent: 'root', at })),
 ];
 
-const parts = [
-  ['legL', legTest(LEGS.L)], ['legR', legTest(LEGS.R)],
-  ['body', any(ell([4.4, 3.2, 3.4], low([0, 0.2, 28.2])), ell([3.7, 2.8, 2.3], low([0, 0, 23.8])), ell([3.85, 3, 0.8], low([0, 0, 21.4])),
-    ell([4, 3, 1.5], low([0, 0, 20.2])), ell([4.3, 3.1, 1.3], low([0, 0.1, 17.6])), ell([1.2, 0.7, 3], low([0, -2.9, 18.2])),
-    mx(ell([1.3, 1.9, 2.2], low([4.1, 0.2, 18.2]))), mx(ell([1.8, 0.8, 2.4], low([2.6, -2.3, 18.3]))),
-    mx(ell([3.6, 3.4, 3], low([6.2, 0.5, 31.6]))), mx(ell([2.9, 2.7, 1.6], low([6.2, 0.1, 33.3]))), mx(ell([3.3, 3.1, 1], low([6.5, 0.5, 29]))),
-    mx(ell([3, 2.9, 0.9], low([6.8, 0.5, 27.8]))), mx(ell([2.2, 1.1, 1.6], low([6.4, -2.6, 31]))), ell([3, 2.8, 1.2], low([0.3, 0, 31.4])),
-    limb(low([-4.6, 2.6, 30.9]), low([4.6, 2.6, 30.9]), 1.2))],
-  ['head', any(ell([3.25, 3.25, 3.48], H), ell([2.7, 2.7, 1], low([0.6, -0.3, 32])), limb(H, low([0.6, -0.3, 32.2]), 3.1))],
-  ...['L', 'R'].flatMap((S) => [
-    [`arm${S}`, limb(ARMS[S][0], ARMS[S][1], 2, 1.85)],
-    [`fore${S}`, any(limb(ARMS[S][1], ARMS[S][2], 1.85, 2.1), ell([1.95, 1.85, 1.6], ARMS[S][1]))],
-  ]),
-  ['handL', (c) => plateD(shieldF.local(c), kite, 3.4)],
-  ['eyes', (c) => Math.min(...GLINTS.map(([p, r]) => ellD(c, [r + 0.25, 0.55, 0.55], p)))],
-  ['handR', any(ell([1.75, 1.65, 1.5], ARMS.R[2]), ell([2.25, 1.85, 1.4], add3(ARMS.R[2], [0, 0, 1.7])),
-    (c) => plateD(lowF(ppFrame(1.6)).local(c), bladePts, 1.4), limb(low(ppFrame(1.6).world([-9.1, 0, 21.2])), low(ppFrame(1.6).world([-6.5, 0, 22.2])), 0.9))],
-  ['cape1', any(capeLink(0), limb(low([-6.5, 2.6, 30.2]), low([-24, 4, 28]), 1.1), limb(low([-23.6, 3.6, 25]), low([-23.9, 4, 20]), 1),
-    ...[-4.4, 4.4].map((x) => limb(low([x, 3.8, 29.6]), low([0, 5.9, 23.4]), 1)), limb(low([-4.4, 3.8, 29.6]), low([4.4, 3.8, 29.6]), 1))],
-  ['cape2', capeLink(1)],
-  ['aura', (c) => Math.min(corona(c), streaks(c))],
-];
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+const REST = Object.fromEntries(SIDES.map((s) => [s, [unit(sub(J.elbow[s], J.shoulder[s])), unit(sub(J.wrist[s], J.elbow[s])), ...(s === 'R' ? [SWORD] : [FACE, [0, 0, 1]])]]));
+const strike = striker(J, REST, {
+  R: {
+    guard: REST.R,
+    drawn: [[-0.75, 0.55, 0.1], [-0.35, -0.3, 0.9], [-0.1, 0.6, 0.8]],
+    high: [[-0.6, -0.3, 0.7], [0.1, -0.5, 0.85], [0.1, 0.25, 1]],
+    cut: [[-0.1, -0.98, -0.15], [0.45, -0.9, -0.05], [0.3, -0.92, -0.05]],
+    salute: [[-0.35, -0.55, -0.75], [0.6, -0.55, 0.6], [0.1, -0.12, 1]],       // the blade upright before the visor
+    arc: [[-0.75, -0.55, 0.2], [-0.4, -0.75, 0.6], [-0.75, -0.35, 0.65]],
+    low: [[-0.35, -0.2, -1], [-0.15, -0.6, -0.75], [-0.35, -0.85, -0.15]],
+    flung: [[-0.85, 0.2, -0.25], [-0.75, -0.3, 0.35], [-0.8, 0.1, 0.55]],
+    plant: [[-0.35, -0.7, -0.6], [0.55, -0.75, -0.2], [-0.1, -0.9, -0.7]],     // point down before it, both hands' worth of calm
+    sky: [[-0.5, -0.2, 0.85], [-0.05, -0.15, 1], [0.0, 0.05, 1]],
+  },
+  L: {
+    guard: REST.L,
+    raised: [[0.3, -0.85, 0.05], [-0.35, -0.6, 0.6], [0.12, -1, 0.1]],        // up before the helm
+    brace: [[0.25, -0.95, -0.1], [-0.4, -0.8, 0.35], [0.05, -1, 0.02]],
+    open: [[0.7, 0.05, -0.6], [0.5, -0.75, 0.2], [0.85, -0.6, 0.05]],
+    flung: [[0.85, 0.0, -0.1], [0.7, -0.6, 0.3], [0.9, -0.35, 0.3]],
+    low: [[0.4, -0.3, -1], [0.1, -0.9, -0.35], [0.35, -0.9, 0.3], [-0.2, 0.3, 1]],
+    lift: [[0.75, -0.35, 0.3], [0.45, -0.6, 0.6], [0.4, -0.9, 0.1], [0.25, 0, 1]],
+  },
+});
+const both = (u, r, l, sway) => ({ ...strike('R', u, r, sway), ...strike('L', u, l, sway) });
 
-const assign = (c) => pick(c, parts);
+/** The cape: `g` its strength, `back` streams it behind, `blow` lifts its right side like the art's, `flare` spreads both. */
+const cape = (u, { g = 1, back = 0, blow = 0, flare = 0, cycles = 2 } = {}) => ({
+  cape1: { r: [back * 0.5 + flare * 0.25 + 1.4 * g * osc(u, cycles, 0.05), 0, 1.0 * g * osc(u, cycles, 0.2)] }, cape2: { r: [back * 0.9 + flare * 0.3 + 3 * g * osc(u, cycles, -0.12), 1.2 * g * osc(u, cycles, 0.1), 0] },
+  capeL: { r: [back * 0.8 + 2.4 * g * osc(u, cycles, 0.3), -flare - 3.2 * g * osc(u, cycles, 0.12), back * 0.3] }, capeR: { r: [back * 0.8 + 3 * g * osc(u, cycles, 0.05), flare + blow + 4.2 * g * osc(u, cycles, -0.1), -back * 0.3] },
+});
+/** The burst behind the helm (`s` its size, `z` lifts it), the glints (`eye` 1 open, 0 shut) and the slivers in the air. */
+const light = (u, { cycles = 2, s = 1, z = 0, tip = 0, turn = 0, motes = 1, eye = 1 } = {}) => ({
+  halo: { p: [0, 0, z], r: [tip, 5 * osc(u, cycles / 2, 0.25), 0], s: s * (1 + 0.045 * osc(u, cycles)) }, eyes: { s: [0.9 + 0.1 * eye, 1, Math.max(0.12, eye)] },
+  motes1: { p: [0.6 * osc(u, 1, 0.1), 0.6 * osc(u, 1, 0.35), 0.9 * osc(u, cycles, 0.15) + z], r: [0, 0, 14 * osc(u, 1) + turn], s: Math.max(1e-3, motes * (1 + 0.1 * osc(u, cycles * 2))) },
+  motes2: { p: [0.6 * osc(u, 1, 0.6), 0.6 * osc(u, 1, 0.85), 0.9 * osc(u, cycles, 0.65) + z], r: [0, 0, -14 * osc(u, 1, 0.3) - turn], s: Math.max(1e-3, motes * (1 + 0.1 * osc(u, cycles * 2, 0.5))) },
+});
 
-// the aura breathes and turns a little
-const auraPulse = (u, cycles, amp = 1) => ({ aura: { s: 1 + 0.04 * amp * osc(u, cycles), r: [0, 4 * amp * osc(u, cycles / 2, 0.25), 0] } });
-
-// the glints: a squash is a blink (never below 0.3: the glint sits in the slit, shrinking it far opens a hole)
-const glint = (sz, s = 1) => ({ eyes: { s: [s, 1, s * sz] } });
-const blink = (u, at) => glint(1 - 0.65 * blinks(u, at));
-
-const clipsFor = (extra = {}) => {
-  const add = {
-    idle: (t, u) => merge(auraPulse(u, 2), blink(u, [[0.42, 0.47]])),
-    walk: (t, u) => auraPulse(u, 2, 0.6),
-    windup: (t, u) => ({ aura: { s: 1 + 0.1 * smooth(u / 0.8) }, ...glint(1, 1 + 0.3 * smooth(u / 0.6)) }),
-    lunge: (t, u) => { const hit = K(u, [[0.1, 0], [0.4, 1], [1, 0]]); return { aura: { s: 1.1 + 0.12 * hit }, handL: { r: [-10 * hit, 0, 0] }, ...glint(1, 1.3 - 0.3 * smooth((u - 0.5) / 0.5)) }; },
-    hurt: (t, u) => ({ aura: { s: 1 - 0.15 * K(u, [[0, 0], [0.18, 1], [1, 0.3]]) }, ...glint(1 - 0.65 * K(u, [[0, 0], [0.15, 1], [0.7, 1], [1, 0.3]])) }),
-    recoil: (t, u) => glint(1 - 0.6 * K(u, [[0, 0], [0.3, 1], [1, 0]])),
-    faint: (t, u) => ({ aura: { s: 1 - 0.6 * smooth((u - 0.1) / 0.7) }, ...glint(1 - 0.68 * smooth((u - 0.2) / 0.5)) }),
-    celebrate: (t, u) => ({ aura: { s: 1.12 + 0.08 * Math.sin(TAU * 2 * u), r: [0, 30 * smooth(u), 0] } }),
-    enter: (t, u) => ({ aura: { s: 0.3 + 0.7 * smooth((u - 0.2) / 0.5) + 0.1 * win(u, 0.5, 0.9, 0.1) } }),
-    exit: (t, u) => auraPulse(u, 2),
-  };
-  for (const [k, f] of Object.entries(extra)) { const a = add[k]; add[k] = (t, u) => merge(a?.(t, u), f(t, u)); }
-  const base = bipedClips({
-    hipH: 13.7, stride: 16, armSwing: 10, hopScale: 0.3, hopH: 3,
-    cape: ['cape1', 'cape2'],
-    punch: { arm: [-70, 0, 20], fore: [-25, 0, 0] },
-    cheer: { arm: [-10, -115, 0], fore: [-10, 10, 0] },
-    add,
-  });
-  const clips = {
-    ...base,
-
-    // fidget: raises the shield in front of the helm and peers over it, then lowers it
-    idle_shield: {
-      seconds: 2.4,
-      pose: (t, u) => {
-        const on = K(u, [[0, 0], [0.18, 1], [0.75, 1], [0.92, 0]]);
-        const peek = win(u, 0.35, 0.65, 0.06);
-        return merge({
-          body: { r: [2 * on, 0, 6 * on] },
-          head: { r: [6 * on - 6 * peek, 0, -8 * on + 12 * peek] },
-          armL: { r: [-35 * on, 0, -12 * on] },
-          foreL: { r: [-40 * on, 0, 0] },
-          armR: { r: [8 * on, 0, 0] },
-        }, auraPulse(u, 2));
-      },
+const clips = {
+  // the watch: still, upright, breathing inside the plate; only the visor and the cape move
+  idle: {
+    seconds: 4,
+    pose: (t, u) => {
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.2, 0], [0.3, 12], [0.48, 12], [0.6, -14], [0.82, -14], [0.94, 0]]);
+      return {
+        ...stance([0.5 * osc(u, 1), 0, -0.4 - 0.24 * osc(u, 2, 0.25)], [0, 0.4 * osc(u, 1), 0]), body: { r: [0.5 * br, -0.5 * osc(u, 1), 0.8 * osc(u, 1, 0.1)] }, chest: { r: [-1.1 * osc(u, 2, 0.08), 0, 1.0 * osc(u, 1, 0.1)] }, head: { r: [1.0 * osc(u, 2, 0.35), 0, look] },
+        ...both(0, [[0, 'guard']], [[0, 'guard']], [0.012 * osc(u, 1, 0.3), 0, 0.03 * osc(u, 2, 0.2)]), ...cape(u, { g: 1.5, blow: 4 }), ...light(u, { eye: 1 - 0.9 * blinks(u, [[0.24, 0.28], [0.7, 0.74]]) }),
+      };
     },
+  },
 
-    // fidget: brings the sword up in a forward arc, the blade catching the light, and back down
-    idle_flourish: {
-      seconds: 2.2,
-      pose: (t, u) => {
-        const up = K(u, [[0, 0], [0.25, 1], [0.6, 1], [0.85, 0]]);
-        const tw = win(u, 0.3, 0.6, 0.06);
-        return merge({
-          body: { r: [0, 0, -6 * up] },
-          head: { r: [-6 * up, 0, -12 * up] },
-          armR: { r: [-40 * up, 0, 14 * up] },
-          foreR: { r: [-30 * up, 0, 0] },
-          handR: { r: [-50 * up, 0, 30 * tw * Math.sin(TAU * 2 * (u - 0.3))] },
-        }, auraPulse(u, 2, 1.5));
-      },
+  // a measured march behind the shield
+  walk: {
+    seconds: 0.8,
+    pose: (t, u) => {
+      const foot = (s) => {
+        const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.58; const A = 4.8; const x = (s === 'L' ? -1 : 1) * 1.9; const y0 = (J.ankle.L[1] + J.ankle.R[1]) / 2 - J.ankle[s][1];
+        if (v < down) { const q = v / down; return { p: [x, y0 + A * (2 * q - 1), 0.7 * smooth((q - 0.78) / 0.22)], r: [-11 * smooth(1 - q / 0.16) + 18 * smooth((q - 0.74) / 0.26), 0, 0] }; }
+        const q = (v - down) / (1 - down); return { p: [x * (1 - 0.3 * Math.sin(Math.PI * q)), y0 + A * (1 - 2 * smooth(q)), 0.7 * (1 - q) + 2.4 * Math.sin(Math.PI * q)], r: [K(q, [[0, 18], [0.4, 28], [0.85, -9], [1, -11]]), 0, 0] };
+      };
+      const s = osc(u, 1, 0.22);
+      return {
+        ...stance([0.45 * osc(u, 1, 0.02), -0.3, -0.6 + 0.35 * osc(u, 2, -0.05)], [2, 1.0 * s, 2.5 * s], { L: foot('L'), R: foot('R') }), body: { r: [1.5, -0.8 * s, -2.5 * s] }, chest: { r: [1.5, 0, -4 * s] }, head: { r: [-3 + 1.0 * osc(u, 2, 0.1), 0, 4 * s] },
+        ...strike('R', 0, [[0, 'guard']], [0, 0.16 * s, 0.04 * osc(u, 2, 0.2)]), ...strike('L', 0, [[0, 'guard']], [0, -0.07 * s, 0.03 * osc(u, 2, 0.3)]), ...cape(u, { g: 1.3, back: 9, blow: 4 }), ...light(u, { tip: -3 }),
+      };
     },
-  };
-  // the form's layers on the fidgets too (the template clips took them through `add`)
-  for (const k of ['idle_shield', 'idle_flourish']) {
-    const f = clips[k].pose;
-    if (extra[k]) clips[k].pose = (t, u) => merge(f(t, u), extra[k](t, u));
-  }
-  return clips;
+  },
+
+  // fidget: the visor turns to a sound; the shield comes half up
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]);
+      return { ...stance([0.5 * on, -0.3 * on, -0.25 - 0.45 * on + 0.1 * osc(u, 2)]), body: { r: [1 * on, 0, 5 * on] }, chest: { r: [1.5 * on, 0, 7 * on] }, head: { r: [2 * on, 5 * on, 22 * on] }, ...strike('R', 0, [[0, 'guard']], [0, 0, 0.05 * on]), ...strike('L', 0.45 * on, [[0, 'guard'], [1, 'raised']]), ...cape(u, { blow: 2 }), ...light(u) };
+    },
+  },
+
+  // fidget: the shield goes up before the helm; the knight waits, looks over the rim, and lowers it
+  idle_shield: {
+    seconds: 2.8,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.78, 1], [0.94, 0]]); const peek = win(u, 0.4, 0.7, 0.08);
+      return { ...stance([0.3 * on, 0.5 * on, -0.25 - 1.3 * on + 0.7 * peek]), body: { r: [2 * on, 0, 5 * on] }, chest: { r: [3 * on - 3 * peek, 0, 4 * on] }, head: { r: [5 * on - 9 * peek, -9 * peek, -7 * on + 14 * peek] }, ...both(on, [[0, 'guard'], [1, 'arc']], [[0, 'guard'], [1, 'raised']], [0, 0, -0.12 * peek]), ...cape(u, { blow: 2 * on }), ...light(u, { s: 1 + 0.05 * on }) };
+    },
+  },
+
+  // fidget: the blade rises to a salute before the visor, circles once in the light, and comes back to its side
+  idle_flourish: {
+    seconds: 3,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.2, 1], [0.82, 1], [0.96, 0]]); const spin = 360 * smooth((u - 0.46) / 0.26);
+      const r = strike('R', u, [[0, 'guard'], [0.2, 'salute'], [0.44, 'salute'], [0.54, 'arc'], [0.72, 'arc'], [0.95, 'guard']]);
+      return { ...stance([-0.2 * on, 0, -0.25 + 0.2 * on]), body: { r: [-1 * on, 0, -4 * on] }, chest: { r: [-2 * on, 0, -4 * on] }, head: { r: [8 * win(u, 0.14, 0.46, 0.08), 0, -4 * on] }, ...r, sword: { r: [spin, 0, 0] }, ...strike('L', on, [[0, 'guard'], [1, 'open']]), ...cape(u, { flare: 6 * on, blow: 3 }), ...light(u, { s: 1 + 0.06 * on, turn: 90 * smooth(u) * on }) };
+    },
+  },
+
+  // battle: it sinks behind the shield, the blade drawn back over the shoulder
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const w = smooth(u / 0.85);
+      return { ...stance([-0.6 * w, 1.5 * w, -0.25 - 1.5 * w], [-2 * w, 0, -4 * w]), body: { r: [-1 * w, 0, -10 * w] }, chest: { r: [1 * w, 0, -18 * w] }, head: { r: [2 * w, 0, 26 * w] }, ...both(u, [[0, 'guard'], [0.9, 'drawn']], [[0, 'guard'], [0.9, 'brace']]), ...cape(u, { g: 0.4, back: -4 * w, cycles: 1 }), ...light(u, { s: 1 + 0.12 * w, eye: 1 + 0.35 * w }) };
+    },
+  },
+
+  // battle: the shield sweeps aside and the light comes down; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const hit = K(u, [[0.08, 0], [0.4, 1], [0.64, 1], [1, 0]]); const pre = K(u, [[0, 1], [0.3, 0]]); const step = K(u, [[0.02, 0], [0.34, 1], [0.68, 1], [1, 0]]); const air = win(u, 0.02, 0.34, 0.14) + win(u, 0.7, 0.98, 0.14); const tw = 26 * hit - 28 * pre;
+      return {
+        ...stance([-0.6 * pre, 1.5 * pre - 3.6 * hit, -0.25 - 1.5 * pre - 1.8 * hit], [-2 * pre + 6 * hit, 0, 0], { R: { p: [0, -4.8 * step, 1.3 * air], r: [-10 * air, 0, 0] } }), body: { r: [-1 * pre + 6 * hit, 0, 0.35 * tw] }, chest: { r: [1 * pre + 7 * hit, 0, 0.65 * tw] }, head: { r: [2 * pre - 12 * hit, 0, -0.85 * tw] },
+        ...both(u, [[0, 'drawn'], [0.08, 'drawn'], [0.22, 'high'], [0.4, 'cut'], [0.64, 'cut'], [1, 'guard']], [[0, 'brace'], [0.4, 'open'], [0.64, 'open'], [1, 'guard']]), ...cape(u, { g: 0.6, back: 18 * hit, blow: 8 * hit, cycles: 1 }), ...light(u, { s: 1.08 + 0.06 * hit, tip: -6 * hit }), sword: { s: 1 + 0.08 * hit },
+      };
+    },
+  },
+
+  // battle: hit. The guard is broken open, the halo rings like a struck bell
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+      return { ...stance([0.4 * sh, 1.9 * k, -0.25 - 1.3 * k], [-4 * k, 0, 2 * sh]), body: { r: [-7 * k, 2 * sh, 0] }, chest: { r: [-7 * k, 0, 4 * sh + 6 * k] }, head: { r: [-13 * k, 6 * sh, 5 * sh - 9 * k] }, ...both(k, [[0, 'guard'], [1, 'flung']], [[0, 'guard'], [1, 'flung']]), ...cape(u, { back: -9 * k, flare: 6 * k }), halo: { r: [0, 9 * sh, 0], p: [0, 0.8 * k, 0], s: 1 - 0.3 * k }, eyes: { s: [1, 1, 1 - 0.8 * k] }, motes1: { p: [-1.5 * k, 1.5 * k, 1 * k] }, motes2: { p: [1.5 * k, 1.5 * k, 1 * k] } };
+    },
+  },
+
+  // battle: a smaller blow, dead on the pearl
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+      return { ...stance([0, 1.4 * k, -0.25 - 1.6 * k]), body: { r: [3 * k, 0, 0] }, chest: { r: [4 * k, 0, 6 * k] }, head: { r: [8 * k, 0, -4 * k] }, ...both(k, [[0, 'guard'], [1, 'low']], [[0, 'guard'], [1, 'raised']]), ...cape(u, { g: 0.6, back: -6 * k, cycles: 1 }), ...light(u, { s: 1 - 0.1 * k, eye: 1 - 0.7 * k }) };
+    },
+  },
+
+  // battle: knocked out. It goes down on both knees over blade and shield, and the light leaves the ring
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return {
+        ...stance([0.7 * sway, 1.2 * jolt + 1.2 * d, -0.25 - 6.0 * d], [2 * d, 2 * sway, 0], { R: { p: [-0.5 * d, 2.2 * d, 0.2 * d], r: [10 * d, 0, -8 * d] }, L: { p: [0.6 * d, 0.4 * d, 0], r: [0, 0, 8 * d] } }),
+        body: { r: [-5 * jolt + 9 * d, 0, 0] }, chest: { r: [-6 * jolt + 13 * d, 0, 3 * sway] }, head: { r: [-11 * jolt + 21 * d, 7 * d, 5 * sway] }, ...both(u, [[0, 'guard'], [0.16, 'flung'], [0.74, 'low']], [[0, 'guard'], [0.16, 'flung'], [0.74, 'low']]), ...cape(u, { g: 1 - d, back: -6 * jolt - 3 * d }),
+        halo: { r: [0, 12 * d, 0], s: Math.max(1e-3, 1 + 0.15 * jolt - smooth((u - 0.2) / 0.55)) }, eyes: { s: [1, 1, Math.max(0.1, 1 - 1.1 * smooth((u - 0.3) / 0.4))] }, motes1: { p: [0, 0, -6 * d], s: Math.max(1e-3, 1 - d) }, motes2: { p: [0, 0, -7 * d], s: Math.max(1e-3, 1 - d) },
+      };
+    },
+  },
+
+  // battle / evolution: the blade to the sky, the ring wide, the motes rising
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.36, 1], [0.86, 1], [1, 0]]);
+      return { ...stance([0, 0, -0.25 - 1.6 * g + 0.25 * k]), body: { r: [4 * g - 3 * k, 0, 0] }, chest: { r: [6 * g - 7 * k, 0, -3 * k] }, head: { r: [9 * g - 11 * k, 0, 0] }, ...both(u, [[0, 'guard'], [0.17, 'salute'], [0.38, 'sky'], [0.84, 'sky'], [1, 'guard']], [[0, 'guard'], [0.36, 'lift'], [0.84, 'lift'], [1, 'guard']]), ...cape(u, { g: 1.4, cycles: 3, flare: 14 * k, blow: 7 * k }), ...light(u, { s: 1 + 0.32 * k, z: 0.4 * k, eye: 1 + 0.3 * k, turn: 110 * smooth(u) * k, motes: 1 + 0.4 * k }) };
+    },
+  },
+
+  // sent out: it rises from one knee as the ring lights behind its helm
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const c = 1 - smooth((u - 0.2) / 0.52); const over = win(u, 0.52, 0.98, 0.18); const lit = smooth((u - 0.15) / 0.5);
+      return { ...stance([0, 0.4 * c, -0.25 - 5.0 * c + 0.25 * over]), body: { r: [8 * c - 1 * over, 0, 0] }, chest: { r: [10 * c - 3 * over, 0, 0] }, head: { r: [16 * c - 4 * over, 0, 0] }, ...both(u, [[0, 'plant'], [0.3, 'plant'], [0.88, 'guard']], [[0, 'brace'], [0.3, 'brace'], [0.88, 'guard']]), ...cape(u, { g: 0.8, cycles: 1, flare: 9 * over - 4 * c, blow: 5 * over }), ...light(u, { s: Math.max(0.05, lit * (1 + 0.12 * over)), motes: lit, eye: lit }) };
+    },
+  },
+
+  // recalled: a salute
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => {
+      const k = smooth(u / 0.6);
+      return { ...stance([0, 0.2 * k, -0.25]), body: { r: [2 * k, 0, 0] }, chest: { r: [3 * k, 0, 0] }, head: { r: [11 * k, 0, 0] }, ...both(k, [[0, 'guard'], [1, 'salute']], [[0, 'guard'], [1, 'brace']]), ...cape(u, { g: 0.6, cycles: 1 }), ...light(u, { s: 1 + 0.05 * k }) };
+    },
+  },
 };
 
-export default rigDef({ joints, assign, clips: clipsFor() });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

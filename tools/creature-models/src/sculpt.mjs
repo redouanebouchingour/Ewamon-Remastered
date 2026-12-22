@@ -225,7 +225,9 @@ export function sculpture(ramps) {
     const base = M.pos.length / 3;
     for (const q of v) {
       M.pos.push(...q.p); M.nrm.push(...unit(q.n)); M.mat.push(names.indexOf(q.m)); M.s.push(q.s ?? 0.9); M.glow.push(q.glow ?? 0); M.ao.push(q.ao ?? ao);
-      const w = q.skin.filter((x) => x[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const all = q.skin.reduce((a, x) => a + x[1], 0);   // a filtered skin may hold slivers only: judge them by their share
+      if (!(all > 0)) throw new Error(`${name}: a vertex without weights`);
+      const w = q.skin.filter((x) => x[1] > 0.004 * all).sort((a, b) => b[1] - a[1]).slice(0, 4);
       const sum = w.reduce((a, x) => a + x[1], 0) || 1;
       M.skin.push(w.map(([j, x]) => [j, x / sum]));
     }
