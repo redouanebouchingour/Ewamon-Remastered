@@ -1,124 +1,132 @@
-// Ravenmourne's rig: a tall raven wrapped in its feather cloak (the body), the wings hanging like a cape at its sides,
-// a violet hood (game stance: looking straight ahead) with the bone plague mask inside, a gold chain with swinging charms and
-// dark legs under the hem. The mask's eyes blink under dark lids (eyeKit) and flare by scaling (gemL / gemR).
-// Numbers are scad/ravenmourne.scad's (the sprite-match model, 2026-12).
+// Ravenmourne's rig: the mourner, slow and heavy in its cloak. The model is a sculpt (sculpt/ravenmourne.mjs) with its own skin weights; this
+// file has the skeleton (its pivots) and the clips. The feet are planted by IK; chest, neck and head move one after another, so the long beak
+// swings like a censer. The wings hang as a cape and are two joints each: thrown open, the whole cloak opens. Every charm on the chain hangs
+// plumb on a joint of its own and swings after the body. `fly` is what a rider sees in the air.
+// The face swaps parts: the panes of light, shut and happy lines on the bone; the lower half of the beak opens.
+import { EYES, J } from '../sculpt/ravenmourne.mjs';
+import { HIDE, K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
 import { withFly } from './lib/fly.mjs';
-import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { birdClips } from './lib/bird.mjs';
-import { any, ell, inFrame, limb } from './lib/biped.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { closest, isAny, near, plateD, side, subFrame } from './lib/geo.mjs';
+import { planted } from './lib/kit.mjs';
+import { euler, matR, mm, tr } from './lib/limbs.mjs';
 
-const LEG = [[0.20, 0.19, 0.22], [0.36, 0.35, 0.37]];
-const CHARM = [[0.85, 0.65, 0.30], [0.55, 0.40, 0.18], [0.46, 0.19, 0.64], [0.80, 0.55, 0.95]];
-const EYE = [[0.98, 0.97, 0.98], [0.46, 0.19, 0.64], [0.80, 0.55, 0.95], [1, 1, 1]];
-const SOCKET = [0.06, 0.05, 0.07];
-
-// the head block: translate(H) rotate([0, 0, HR]) headLocal(), HR = 0 since the game-stance pass (2026-12-10)
-const HF = subFrame([0.6, 1.5, 31], [0, 0, 0]);
-const eyeL = { side: 'L', at: [2.8, -5.5, -0.2], size: 1.6, yaw: 30, frame: HF };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: SOCKET });
-const GEM_L = HF.world(eyeL.at);
-const GEM_R = HF.world([-eyeL.at[0], eyeL.at[1], eyeL.at[2]]);
+const TOE = 7.0; const HEEL = 5.0; const JAW = [-10, 14];   // the beak: shut, wide open (it is modelled ajar)
+const SIDES = ['L', 'R'];
+const eyeRot = (s) => euler([0, 1, 2].map((i) => EYES[s].axes.map((a) => a[i])));
+const stand = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** The whole bird moved by `p` and leaned by `r` over planted feet; a foot that tips onto its toes or heel is raised by as much as they swing down. */
+function stance(p = [0, 0, 0], r = [0, 0, 0], feet = {}) {
+  const clear = (s, f) => { const a = ((f.r?.[0] ?? 0) * Math.PI) / 180; const q = f.p ?? [0, 0, 0]; const drop = (a > 0 ? TOE : -HEEL) * Math.sin(a) - J.ankle[s][2] * (1 - Math.cos(a)); return { ...f, p: [q[0], q[1], Math.max(q[2], drop)] }; };
+  return stand(p, r, Object.fromEntries(Object.entries(feet).map(([s, f]) => [s, clear(s, f)])));
+}
+/** Both feet in the air with the body: tucked up by `t`, trailing back by `b`. */
+const airborne = (h, t = 0.8, b = 0) => Object.fromEntries(SIDES.map((s) => [s, { p: [0, b, h + t], r: [Math.min(1, h) * 24, 0, 0] }]));
+/** One foot's step in a walk of stride `A`, lifted by `lift`: flat on the ground for `down` of the cycle. */
+function step(u, s, { A = 2.6, lift = 2.0, down = 0.56, inn = 0.8 } = {}) {
+  const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const x = (s === 'L' ? -1 : 1) * inn;
+  if (v < down) { const q = v / down; return { p: [x, A * (2 * q - 1), 0.4 * smooth((q - 0.76) / 0.24)], r: [-6 * smooth(1 - q / 0.16) + 24 * smooth((q - 0.72) / 0.28), 0, 0] }; }
+  const q = (v - down) / (1 - down); return { p: [x, A * (1 - 2 * smooth(q)), 0.4 * (1 - q) + lift * Math.sin(Math.PI * q)], r: [K(q, [[0, 24], [0.35, 42], [0.8, -4], [1, -6]]), 0, 0] };
+}
+/** The face: eyes 'open' (`blink` 0..1 squashes them), 'shut' or 'happy'; the beak open by `o` (0..1). */
+function face(kind = 'open', blink = 0, o = 0) {
+  const line = kind === 'happy' ? 'happy' : kind === 'shut' || blink > 0.7 ? 'shut' : null; const e = line ? HIDE : [1, 1, 1 - 0.75 * blink]; const on = (k) => ({ s: line === k ? 1 : HIDE });
+  return { eyeL: { s: e }, eyeR: { s: e }, shutL: on('shut'), shutR: on('shut'), happyL: on('happy'), happyR: on('happy'), jaw: { r: [JAW[0] + (JAW[1] - JAW[0]) * o, 0, 0] } };
+}
+/** The wings: `up` lifts them (degrees), `back` sweeps them behind, `beat` a flap of that many degrees, `n` flaps a clip, the hand lagging; `fold` curls the hand down, `r` adds to one side. */
+function wings(u, { up = 0, back = 0, beat = 0, n = 2, fold = 0, r = {} } = {}) {
+  const out = {};
+  for (const s of SIDES) { const k = s === 'L' ? -1 : 1; const a = up + (r[s] ?? 0) + beat * osc(u, n); const b = beat * 0.7 * osc(u, n, -0.14) - fold; out[`wing${s}`] = { r: [0, k * a, -k * back] }; out[`wing2${s}`] = { r: [0, k * b, -k * back * 0.5] }; }
+  return out;
+}
+const legJoints = SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]);
+const faceJoints = (parent) => [{ name: 'jaw', parent, at: J.jaw }, ...SIDES.flatMap((s) => [{ name: `eye${s}`, parent, at: J.eye[s], rot: eyeRot(s) }, { name: `shut${s}`, parent, at: J.eye[s], rot: eyeRot(s), scale: HIDE }, { name: `happy${s}`, parent, at: J.eye[s], rot: eyeRot(s), scale: HIDE }])];
+const wingJoints = (parent) => SIDES.flatMap((s) => [{ name: `wing${s}`, parent, at: J.wing[s] }, { name: `wing2${s}`, parent: `wing${s}`, at: J.wing2[s] }]);
+/** The trunk: each a rotation; `br` a breath into the chest. */
+const trunk = (body = [0, 0, 0], chest = [0, 0, 0], neck = [0, 0, 0], head = [0, 0, 0], br = 0) => ({ body: { r: body }, chest: { r: chest, s: [1 + 0.015 * br, 1 + 0.03 * br, 1] }, neck: { r: neck }, head: { r: head } });
 
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [3.2, 0.8, 7.5] },
-  { name: 'legR', parent: 'root', at: [-3.2, 0.8, 7.5] },
-  { name: 'body', parent: 'root', at: [0, 1, 4] },
-  { name: 'head', parent: 'body', at: [0.6, 1.5, 25] },
-  { name: 'gemL', parent: 'head', at: GEM_L },
-  { name: 'gemR', parent: 'head', at: GEM_R },
-  { name: 'charm', parent: 'body', at: [-0.4, -5.6, 22.6] },
-  { name: 'wingL', parent: 'body', at: [4.0, 1.5, 25] },
-  { name: 'wingR', parent: 'body', at: [-4.6, 1.5, 24.5] },
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, ...legJoints, { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'neck', parent: 'chest', at: J.neck }, { name: 'head', parent: 'neck', at: J.head }, ...faceJoints('head'), ...wingJoints('chest'),
+  { name: 'plume1', parent: 'head', at: J.plume[0] }, { name: 'plume2', parent: 'plume1', at: J.plume[1] }, { name: 'tail1', parent: 'body', at: J.tail }, ...['c1', 'c2', 'c3', 'c4'].map((n) => ({ name: n, parent: 'chest', at: J[n] })),
 ];
 
-// the cape plates (sheet x - 0.75, divided by 0.866) at y 1.5
-const wx = (pts) => pts.map(([x, z]) => [(x - 0.75) / 0.866, z]);
-const NEAR = wx([[2.4, 25.6], [4.5, 27.7], [8.7, 24.8], [7.4, 24.1], [10.7, 20.8], [9.1, 20.1], [12, 15.2], [10.5, 15.6],
-  [12.3, 11.9], [10, 12.3], [13.1, 7.9], [10.3, 7.9], [14.1, 4.1], [10.5, 4.7], [11.4, 2.9], [7.2, 5], [7.8, 3],
-  [3.4, 7.4], [3, 12]]);
-const FAR = wx([[-3.4, 25.6], [-6.2, 24.7], [-10, 21.2], [-8.7, 20.5], [-12.4, 15.9], [-11.6, 15.2], [-14, 9.2],
-  [-12.4, 10.5], [-13.5, 5.8], [-11.1, 7.9], [-10.6, 6.7], [-9.1, 9.6], [-8.2, 7.9], [-6.2, 9], [-5.1, 6.5], [-4, 12]]);
-const capeD = (pts) => (c) => plateD([c[0], c[1] - 1.5, c[2]], pts, 2.4);
-
-const headTest = inFrame(HF, any(ell([6.4, 7.4, 7.0], [0, -0.8, 0.4]), limb([0, 1.2, 5], [0, 3.6, 9.4], 3.2, 0.4),
-  limb([0, 4, 0], [0, 7.8, 0], 3, 0.3), ell([3.9, 4.0, 3.8], [0, -3.6, 0.4]), limb([0, -5.4, -1.4], [0, -11, -7.2], 2.4, 0.35)));
-// the cloak's cone (the scad's lathe profile) grown by the feather tiers' flare (polish 2026-12-10)
-const BODY_R = [[4.5, 2], [5, 6.6], [7, 7.6], [10, 7.6], [14, 7.2], [18, 6.4], [22, 5.4], [25, 4.4], [27.5, 3.4]];
-const bodyR = (z) => {
-  if (z <= BODY_R[0][0]) return BODY_R[0][1];
-  for (let i = 1; i < BODY_R.length; i++) {
-    const [z1, r1] = BODY_R[i], [z0, r0] = BODY_R[i - 1];
-    if (z <= z1) return r0 + ((r1 - r0) * (z - z0)) / (z1 - z0);
-  }
-  return BODY_R[BODY_R.length - 1][1];
-};
-const tiers = (c) => (c[2] > 1.5 && c[2] < 24 ? Math.hypot(c[0], c[1] - 0.6) / (bodyR(Math.max(c[2], 5)) + 2.2) : Infinity);
-const bodyTest = any(ell([7.9, 7.9, 6], [0, 0.6, 7]), ell([7.4, 7.4, 6], [0, 0.6, 13]), ell([6, 6, 6], [0, 0.6, 19]),
-  ell([4.6, 4.6, 4], [0, 0.6, 25]), tiers);
-
-function assign(c, rgb) {
-  const S = side(c);
-  if (isAny(rgb, LEG, 0.03) && c[2] < 9) return `leg${S}`;
-  if (isAny(rgb, EYE, 0.03) && c[2] > 27) return c[0] >= 0.6 ? 'gemL' : 'gemR';
-  if (isAny(rgb, CHARM, 0.03) && c[1] < 0 && c[2] < 21.6) return 'charm';
-  if (near(rgb, SOCKET, 0.02) && c[2] > 24) return 'head';
-  return closest([['head', headTest(c)], ['body', bodyTest(c)], ['wingL', capeD(NEAR)(c)], ['wingR', capeD(FAR)(c)]]);
+const plume = (u, { n = 2, g = 1, tip = 0, tail = 0 } = {}) => ({ plume1: { r: [tip + 1.2 * g * osc(u, n, 0.1), 0, 1.5 * g * osc(u, n, 0.3)] }, plume2: { r: [tip * 1.3 + 2.4 * g * osc(u, n, -0.05), 0, 2.5 * g * osc(u, n, 0.15)] }, tail1: { r: [tail + 1.2 * g * osc(u, n, 0.2), 0, 1.2 * g * osc(u, 1, 0.1)] } });
+/** The charms hang plumb: each undoes the turns of the trunk above it and swings by `sw` = [out from the breast, sideways], one after another. */
+function plumb(q, sw) {
+  const o = [0, 0, 0]; const M = mm(mm(matR(q.root?.r ?? o), matR(q.body?.r ?? o)), matR(q.chest?.r ?? o)); const yaw = (Math.atan2(M[1][0], M[0][0]) * 180) / Math.PI; const out = { ...q };
+  for (const [i, n] of ['c1', 'c2', 'c3', 'c4'].entries()) { const [f, s] = sw(i * 0.07); out[n] = { r: euler(mm(tr(M), matR([n === 'c4' ? Math.max(0, f) : Math.min(0, f), s, yaw]))) }; }
+  return out;
 }
 
-// the eyes: the template's faces close the dark lids; the gems flare bigger; the charms swing
-const gems = (k) => ({ gemL: { s: k }, gemR: { s: k } });
-const swing = (a, cycles, u, ph = 0) => ({ charm: { r: [0, 0, a * osc(u, cycles, ph)] } });
-
-const base = birdClips({
-  face, flapUp: 45,
-  add: {
-    idle: (t, u) => swing(4, 1, u),
-    walk: (t, u) => merge(swing(10, 1, u, 0.2), { charm: { r: [8, 0, 0] } }),
-    windup: (t, u) => gems(1 + 0.3 * smooth(u)),
-    lunge: (t, u) => merge(gems(1.3), swing(12, 1, u)),
-    hurt: (t, u) => swing(16, 2, u),
-    faint: (t, u) => swing(10, 1.5, u),
-    celebrate: (t, u) => merge(gems(1.2), swing(14, 2, u)),
-  },
-});
-
 const clips = {
-  ...base,
+  // it stands as if at a graveside, the lights in the mask turning slowly from one to another
+  idle: {
+    seconds: 5, swing: (u) => (l) => [2 * osc(u, 2, -l), 4 * osc(u, 2, -l)],
+    pose: (t, u) => {
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.12, 0], [0.24, 20], [0.44, 20], [0.58, -18], [0.78, -18], [0.92, 0]]); const tilt = K(u, [[0, 0], [0.28, 0], [0.34, 8], [0.42, 8], [0.48, 0]]);
+      return { ...stance([0.4 * osc(u, 1), 0, -0.3 - 0.15 * osc(u, 2, 0.25)], [0, 1 * osc(u, 1), 0]), ...trunk([1 * br, 0, 0], [0.8 * br, 0, look * 0.1], [1.5 * osc(u, 2, 0.3), 0, look * 0.35], [1 * osc(u, 2, 0.2), tilt, look * 0.55], br), ...face('open', blinks(u, [[0.2, 0.23], [0.5, 0.53], [0.86, 0.89]])), ...wings(u, { beat: 1.3, up: 1 }), ...plume(u) };
+    },
+  },
 
-  // fidget: throws its wings wide like a cape, the gems flare, then wraps them back round itself
+  // a slow, bowed walk, the cloak swaying
+  walk: {
+    seconds: 0.95, swing: (u) => (l) => [6 * osc(u, 2, -l), 8 * osc(u, 1, 0.1 - l)],
+    pose: (t, u) => { const s = osc(u, 1, 0.22); const pump = osc(u, 2, 0.1); return { ...stance([0.7 * osc(u, 1, 0.02), 0, -0.55 + 0.3 * osc(u, 2, -0.05)], [4, 2.6 * s, 0], { L: step(u, 'L', { A: 3.0, lift: 2.2 }), R: step(u, 'R', { A: 3.0, lift: 2.2 }) }), ...trunk([1, 1 * s, -3 * s], [2, 0, -3 * s], [3 + 4 * pump, 0, 3 * s], [-5 - 4 * pump, -2 * s, 3 * s]), ...face('open'), ...wings(u, { up: 5, beat: 2.5, n: 2, back: 8, r: { L: 2 * s, R: -2 * s } }), ...plume(u, { tip: -5, g: 1.3 }) }; },
+  },
+
+  // fidget: the mask tips over, one light on you
+  idle_look: {
+    seconds: 3, swing: (u) => (l) => [0, 6 * osc(u, 3, -l) * (1 - u)],
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.14, 1], [0.78, 1], [0.93, 0]]); const flip = K(u, [[0, 1], [0.42, 1], [0.54, -1], [1, -1]]); return { ...stance([0.5 * on * flip, -0.3 * on, -0.3 - 0.3 * on]), ...trunk([2 * on, 0, 0], [3 * on, 0, 4 * on * flip], [5 * on, 0, 9 * on * flip], [1 * on, 23 * on * flip, 11 * on * flip]), ...face('open', blinks(u, [[0.24, 0.27], [0.48, 0.52], [0.7, 0.73]])), ...wings(u, { beat: 1, up: 2 * on }), ...plume(u) }; },
+  },
+
+  // fidget: it throws the cloak wide, holds it there, and folds it round itself again
   idle_cloak: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const open = K(u, [[0, 0], [0.22, 1], [0.6, 1], [0.8, 0]]);
-      return merge({
-        body: { r: [-4 * open, 0, 0] },
-        head: { r: [-8 * open, 0, 0] },
-        wingL: { r: [0, -55 * open, -10 * open] },
-        wingR: { r: [0, 55 * open, 10 * open] },
-      }, gems(1 + 0.35 * open), swing(6, 2, u));
-    },
+    seconds: 3.2, swing: (u) => (l) => [-14 * win(u, 0.2, 0.4, 0.08) + 3 * osc(u, 4, -l), 8 * osc(u, 4, -l)],
+    pose: (t, u) => { const g = win(u, 0.03, 0.22, 0.08); const k = K(u, [[0.18, 0], [0.32, 1], [0.6, 1], [0.78, 0]]); const wrap = win(u, 0.74, 0.97, 0.08); const tr0 = osc(u, 18) * win(u, 0.34, 0.58, 0.06); return { ...stance([0, 0.3 * k, -0.3 - 0.8 * g + 0.4 * k - 0.6 * wrap]), ...trunk([4 * g - 3 * k + 3 * wrap, 0, 0], [6 * g - 5 * k + 4 * wrap, 0, 0], [8 * g - 6 * k + 5 * wrap, 0, 0], [2 * g + 1 * k, 0, 1 * tr0], 1.6 * k), ...face('open', 0.5 * wrap, 0.7 * k), ...wings(u, { up: 76 * k + 1.5 * tr0 - 2 * wrap, fold: -12 * k, back: -8 * g - 6 * k - 24 * wrap }), ...plume(u, { tip: -10 * k }) }; },
   },
 
-  // fidget: three slow, deep caws: the masked head bows and rises, the pendant jolting each time
+  // fidget: three deep, slow caws; the charms jolt at each
   idle_caw: {
-    seconds: 2.4,
-    pose: (t, u) => {
-      const caw = Math.max(0, Math.sin(TAU * 3 * ((u - 0.1) / 0.75))) * win(u, 0.1, 0.85, 0.04);
-      return merge({
-        body: { r: [6 * caw, 0, 0] },
-        head: { r: [-14 * caw, 0, 0] },
-        wingL: { r: [0, -10 * caw, 0] },
-        wingR: { r: [0, 10 * caw, 0] },
-      }, gems(1 + 0.2 * caw), swing(8, 3, u));
-    },
+    seconds: 3, swing: (u) => (l) => { const c = (a) => win(u - l * 0.3, a, a + 0.16, 0.04); return [-18 * (c(0.18) + c(0.4) + c(0.62)), 5 * osc(u, 5, -l)]; },
+    pose: (t, u) => { const c = win(u, 0.16, 0.3, 0.05) + win(u, 0.38, 0.52, 0.05) + win(u, 0.6, 0.76, 0.05); const on = win(u, 0.06, 0.88, 0.08); return { ...stance([0, 0.3 * on, -0.3 - 0.5 * on + 0.5 * c]), ...trunk([4 * on - 5 * c, 0, 0], [4 * on - 5 * c, 0, 0], [9 * on - 13 * c, 0, 0], [2 * on - 6 * c, 0, 0], 1.4 * c), ...face('open', 0.35 * c, c), ...wings(u, { up: 5 * on + 9 * c, back: 6 * c }), ...plume(u, { tip: -8 * c }) }; },
   },
-};
-delete clips.idle_preen;
-delete clips.idle_flap;
 
-// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
-export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { wingRest: [0, -45, 0], up: 32, down: 38, beats: 3, seconds: 1.2, pitch: 16 });
+  // battle: it gathers the dark: low, cloak lifted behind
+  windup: { seconds: 0.25, swing: (u) => () => [-8 * smooth(u), 0], pose: (t, u) => { const w = smooth(u / 0.85); return { ...stance([0, 1.0 * w, -0.3 - 1.5 * w], [-3 * w, 0, 0]), ...trunk([-2 * w, 0, 0], [-3 * w, 0, 0], [-4 * w, 0, 0], [9 * w, 0, 0]), ...face('open', 0.25 * w, 0.1 * w), ...wings(u, { up: 66 * w, back: 22 * w, fold: -8 * w }), ...plume(u, { n: 1, g: 0.4, tip: -5 * w }) }; } },
+
+  // battle: the beak comes down like a scythe behind the closing cloak; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3, swing: (u) => () => [-30 * win(u, 0.1, 0.9, 0.2), 0],
+    pose: (t, u) => { const pre = K(u, [[0, 1], [0.24, 0]]); const hit = K(u, [[0.05, 0], [0.38, 1], [0.62, 1], [1, 0]]); const air = K(u, [[0.04, 0], [0.26, 1], [0.5, 0.2], [0.9, 0]]); return { ...stance([0, 1.0 * pre - 2.8 * hit, -0.3 - 1.5 * pre + 1.4 * air - 0.5 * hit], [-3 * pre + 8 * hit, 0, 0], { L: { p: [0, -2.4 * hit + 0.8 * air, 2.0 * air], r: [22 * air, 0, 0] }, R: { p: [0, -2.4 * hit + 1.4 * air, 1.6 * air], r: [22 * air, 0, 0] } }), ...trunk([-2 * pre + 6 * hit, 0, 0], [-3 * pre + 6 * hit, 0, 0], [-4 * pre + 10 * hit, 0, 0], [9 * pre - 4 * hit, 0, 0]), ...face('open', 0.2, 0.1 * pre + 0.8 * hit), ...wings(u, { up: 66 * pre + 26 * hit, back: 22 * pre - 48 * hit, fold: -8 * pre }), ...plume(u, { n: 1, g: 0.4, tip: -5 * pre - 10 * hit }) }; },
+  },
+
+  // battle: hit: the hood snaps back, the cloak flies
+  hurt: { seconds: 0.26, swing: (u) => (l) => [-26 * win(u, 0, 1.4, 0.2), 20 * shake(u, 3) * (1 - l)], pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5); return { ...stance([0.4 * sh, 1.4 * k, -0.3 - 0.9 * k], [-5 * k, 0, 2 * sh]), ...trunk([-4 * k, 2 * sh, 0], [-3 * k, 0, 3 * sh], [-9 * k, 0, 5 * sh], [-4 * k, 8 * sh, 7 * sh + 6 * k]), ...face(u > 0.06 ? 'shut' : 'open', 0, 0.9 * k), ...wings(u, { up: 38 * k, beat: 6, n: 2 }), ...plume(u, { n: 1, tip: 12 * k }) }; } },
+
+  // battle: a smaller blow, taken in the folds of the cloak
+  recoil: { seconds: 0.25, swing: (u) => () => [0, 8 * osc(u, 1)], pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return { ...stance([0, 0.8 * k, -0.3 - 0.9 * k]), ...trunk([1 * k, 0, 5 * k], [3 * k, 0, 6 * k], [4 * k, 0, 0], [3 * k, 0, 4 * k]), ...face(k > 0.4 ? 'shut' : 'open'), ...wings(u, { up: 14 * k, back: -40 * k }), ...plume(u, { n: 1, g: 0.5, tip: 4 * k }) }; } },
+
+  // battle: knocked out: it goes down on its knees and the cloak settles round it
+  faint: {
+    seconds: 0.9, swing: (u) => (l) => [-10 * smooth((u - 0.2) / 0.5), 10 * osc(u, 2, -l) * (1 - smooth(u / 0.8))],
+    pose: (t, u) => { const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d); return { ...stance([0.7 * sway, 0.7 * jolt + 0.8 * d, -0.3 - 2.6 * d], [-4 * jolt + 4 * d, 3 * sway + 3 * d, 0]), ...trunk([-3 * jolt + 6 * d, 0, 0], [7 * d, 0, 3 * sway], [-8 * jolt + 7 * d, 0, 5 * sway + 5 * d], [-4 * jolt - 1 * d, 11 * d, 5 * sway + 5 * d]), ...face(u > 0.05 ? 'shut' : 'open', 0, 0.8 * jolt + 0.1 * d), ...wings(u, { up: 20 * jolt + 20 * d, beat: 3 * (1 - d), fold: -14 * d, back: 4 * d }), ...plume(u, { g: 1 - d, tip: 9 * d }) }; },
+  },
+
+  // battle / evolution: the cloak goes up like a storm cloud
+  celebrate: {
+    seconds: 0.6, swing: (u) => (l) => [-10 * win(u, 0.1, 0.9, 0.2), 14 * osc(u, 3, -l)],
+    pose: (t, u) => { const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.34, 1], [0.86, 1], [1, 0]]); const tr0 = Math.sin(TAU * 6 * u) * k; return { ...stance([0, 0, -0.3 - 1.2 * g + 0.5 * k]), ...trunk([3 * g - 4 * k, 0, 0.5 * tr0], [4 * g - 5 * k, 0, 0.6 * tr0], [6 * g - 9 * k, 0, 0], [5 * g - 5 * k, 0, 1.2 * tr0], 1.6 * k), ...face(k > 0.5 ? 'happy' : 'open', 0.4 * g, k), ...wings(u, { up: 84 * k - 3 * g, beat: 7 * k, n: 4, fold: -14 * k }), ...plume(u, { n: 3, g: 1.5, tip: -10 * k }) }; },
+  },
+
+  // sent out: a dark bundle, two lights open in it, then the cloak
+  enter: { seconds: 0.45, swing: (u) => (l) => [-12 * win(u, 0.3, 0.9, 0.2), 8 * osc(u, 2, -l)], pose: (t, u) => { const c = 1 - smooth((u - 0.2) / 0.45); const over = win(u, 0.5, 0.98, 0.18); return { ...stance([0, 0, -0.3 - 2.0 * c + 0.4 * over]), ...trunk([5 * c, 0, 0], [6 * c - 3 * over, 0, 0], [7 * c - 5 * over, 0, 0], [-2 * c - 2 * over, 0, 0]), ...face(u < 0.26 ? 'shut' : 'open', 0, 0.4 * over), ...wings(u, { up: 58 * over, back: -34 * c, fold: -8 * over }), ...plume(u, { n: 1, tip: 8 * c - 8 * over }) }; } },
+
+  // recalled: a slow bow into the dark
+  exit: { seconds: 0.35, swing: (u) => () => [-8 * win(u, 0, 1.2, 0.38), 0], pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return { ...stance([0, 0.3 * k, -0.3 - 0.5 * k]), ...trunk([6 * k, 0, 0], [6 * k, 0, 0], [7 * k, 0, 0], [2 * k, 0, 0]), ...face(k > 0.4 ? 'shut' : 'open'), ...wings(u, { up: 3 * k, back: -26 * k }), ...plume(u, { n: 1, g: 0.5, tip: 4 * k }) }; } },
+};
+
+const def = rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, { swing, ...c }]) => [n, { ...c, pose: (t, u) => plumb(merge(c.pose(t, u)), swing(u)) }])) });
+// free flight: the cloak turns level and the hands open out, then it beats, slower than a smaller bird
+const flying = withFly(def, { wingRest: [58, -26, -8], up: 32, down: 30, beats: 2, seconds: 1.4, pitch: 22, tuck: 42, tail: ['tail1'] });
+const air = flying.clips.fly.pose;
+export default { ...flying, clips: { ...flying.clips, fly: { ...flying.clips.fly, pose: (t, u) => plumb(merge(air(t, u), { wing2L: { r: [0, -46, 0] }, wing2R: { r: [0, 46, 0] }, shinL: { r: [44, 0, 0] }, shinR: { r: [44, 0, 0] }, footL: { r: [30, 0, 0] }, footR: { r: [30, 0, 0] }, jaw: { r: [JAW[0], 0, 0] }, plume1: { r: [-8 + 3 * osc(u, 2), 0, 0] } }), (l) => [16 + 6 * osc(u, 2, -l), 6 * osc(u, 1, -l)]) } } };

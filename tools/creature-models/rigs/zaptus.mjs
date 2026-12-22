@@ -1,124 +1,151 @@
-// Zaptus's rig: a purple egg on two stubby feet (the egg is the head too), drooping flipper arms, a dark tuft with a
-// curling horn on the crown and the lightning beside it (`spark`: the zigzag bolt and the specks, `spark2`: the thin
-// squiggle over the horn). Big painted-on oval eyes get eyeKit lids. It hops instead of walking. Numbers are
-// scad/zaptus.scad's (sprite-match rebuild).
-import { K, TAU, both, hash, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { bipedClips } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { fold, isAny, near, petalD, side } from './lib/geo.mjs';
+// Zaptus's rig: a plump egg that hops, its horn a live wire. The model is a sculpt (sculpt/zaptus.mjs) with its own skin weights; this file has
+// the skeleton (its pivots) and the clips. Head and body are one, so it looks by turning all of itself and squashes and stretches like a ball
+// full of water; the feet hang off the root and stay down; the flippers have two links, the horn two, and the lightning jumps on its own
+// joints. The face swaps parts: eyes, shut and happy lines, the dot of a mouth and the open one, those not in use shrunk away. It keeps the old
+// fidgets: the charge that builds up until it fizzes, and the wobble.
+import { EYES, J } from '../sculpt/zaptus.mjs';
+import { HIDE, K, TAU, hash, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { euler } from './lib/limbs.mjs';
 
-const BODY = [0.41, 0.28, 0.6];
-const FOOT = [0.3, 0.17, 0.46];
-const TUFT = [[0.24, 0.15, 0.35], [0.33, 0.22, 0.5], [0.44, 0.32, 0.62]];
-const BOLT = [0.67, 0.77, 0.92];
-const BOLT_DK = [0.55, 0.62, 0.75];
-
-// the lathe profile [radius, z] of the egg
-const PROF = [[4.5, 2.4], [7.5, 3.8], [9.6, 6.4], [10.8, 9.5], [11.2, 13], [11, 16.5], [10.3, 20], [9.1, 23.5], [7.3, 26.2],
-  [4.6, 28], [0.01, 28.8]];
-const rAt = (z) => {
-  if (z <= PROF[0][1]) return PROF[0][0];
-  for (let i = 0; i < PROF.length - 1; i++) {
-    const [r0, z0] = PROF[i]; const [r1, z1] = PROF[i + 1];
-    if (z <= z1) return r0 + ((z - z0) / (z1 - z0)) * (r1 - r0);
-  }
-  return 0;
-};
-
-const face = eyeKit({
-  eyes: [
-    { side: 'L', at: [7.18, -7.7, 17.6], size: 2.6, yaw: 43, flat: 0.3 },
-    { side: 'R', at: [-2.18, -10.26, 17.8], size: 2.6, yaw: -12, flat: 0.3 },
-  ],
-  parent: 'body', skin: BODY,
-});
-const FLIP = { r: [4.5, 1.8, 2.3], p: [11.6, -0.5, 11.8], rot: [0, 26, -8] };
-
+const SIDES = ['L', 'R'];
+const eyeRot = (s) => euler([0, 1, 2].map((i) => EYES[s].axes.map((a) => a[i])));
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [2.7, -1.6, 2.4] },
-  { name: 'legR', parent: 'root', at: [-2.7, -1.6, 2.4] },
-  { name: 'body', parent: 'root', at: [0, 0, 3] },
-  { name: 'armL', parent: 'body', at: [8.4, -0.5, 12.8] },
-  { name: 'armR', parent: 'body', at: [-8.4, -0.5, 12.8] },
-  { name: 'wick', parent: 'body', at: [0, 0.4, 28.4] },
-  { name: 'spark', parent: 'wick', at: [6.47, 0, 30.6] },
-  { name: 'spark2', parent: 'wick', at: [4.16, 0, 37.1] },
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, { name: 'body', parent: 'root', at: J.body },
+  ...SIDES.flatMap((s) => [
+    { name: `eye${s}`, parent: 'body', at: J.eye[s], rot: eyeRot(s) }, { name: `shut${s}`, parent: 'body', at: J.eye[s], rot: eyeRot(s), scale: HIDE }, { name: `happy${s}`, parent: 'body', at: J.eye[s], rot: eyeRot(s), scale: HIDE },
+    { name: `leg${s}`, parent: 'root', at: J.leg[s] }, { name: `foot${s}`, parent: `leg${s}`, at: J.foot[s] }, { name: `arm${s}`, parent: 'body', at: J.arm[s] }, { name: `arm2${s}`, parent: `arm${s}`, at: J.arm2[s] },
+  ]),
+  { name: 'dot', parent: 'body', at: J.mouth }, { name: 'mouth', parent: 'body', at: J.mouth, scale: HIDE },
+  { name: 'horn1', parent: 'body', at: J.horn1 }, { name: 'horn2', parent: 'horn1', at: J.horn2 }, { name: 'bolt', parent: 'horn1', at: J.bolt }, { name: 'spark', parent: 'horn2', at: J.spark }, { name: 'spark2', parent: 'horn1', at: J.spark2 },
 ];
 
-function assign(c, rgb) {
-  if (near(rgb, BOLT, 0.03)) return 'spark';
-  if (near(rgb, BOLT_DK, 0.03)) return c[2] > 36 ? 'spark2' : 'spark';
-  if (near(rgb, FOOT, 0.03) && c[2] < 4.6) return `leg${side(c)}`;
-  if (isAny(rgb, TUFT, 0.03) && c[2] > 27) return 'wick';
-  if (near(rgb, BODY, 0.03) && Math.hypot(c[0], c[1]) > rAt(c[2]) + 0.05 && petalD(fold(c), FLIP.r, FLIP.p, FLIP.rot) < 1.2) {
-    return `arm${side(c)}`;
-  }
-  return 'body';
+/** The face: eyes 'open' (`blink` 0..1 squashes them), 'shut' or 'happy'; the mouth open by `o`, `wide` the size of the eyes. */
+function face(kind = 'open', blink = 0, o = 0, wide = 1) {
+  const line = kind !== 'open' ? kind : blink > 0.7 ? 'shut' : null; const e = line ? HIDE : [wide, wide, wide * (1 - 0.75 * blink)]; const m = o > 0.12 ? [0.55 + 0.45 * o, 1, 0.3 + 0.75 * o] : HIDE;
+  return { ...Object.fromEntries(SIDES.flatMap((s) => [[`eye${s}`, { s: e }], [`shut${s}`, { s: line === 'shut' ? 1 : HIDE }], [`happy${s}`, { s: line === 'happy' ? 1 : HIDE }]])), dot: { s: o > 0.12 ? HIDE : 1 }, mouth: { s: m } };
 }
-
-// the wick sways and the sparks crackle (scale flicker on a beat that closes the loop)
-const crackle = (u, steps, amp = 0.35) => {
-  const k = Math.floor(u * steps) % steps;
-  return { spark: { s: 1 - amp + 2 * amp * hash(k) }, spark2: { s: 1 - amp + 2 * amp * hash(k + 37) } };
-};
-const wick = (u, amp = 4, cycles = 2) => ({ wick: { r: [amp * osc(u, cycles), 0, amp * 0.8 * osc(u, cycles, 0.25)] } });
-
-const base = bipedClips({
-  face, hop: true, hopH: 2.4, hipH: 3, armSwing: 18, droop: 0.4, hopScale: 1,
-  add: {
-    idle: (t, u) => merge(wick(u, 3, 2), crackle(u, 16)),
-    walk: (t, u) => merge(wick(u, 8, 2), crackle(u, 6)),
-    idle_look: (t, u) => merge(wick(u, 3, 2), crackle(u, 12)),
-    windup: (t, u) => ({ wick: { r: [-10 * smooth(u / 0.8), 0, 0] }, spark: { s: 1 + 0.5 * smooth(u / 0.8) }, spark2: { s: 1 + 0.5 * smooth(u / 0.8) } }),
-    lunge: (t, u) => { const hit = K(u, [[0.12, 0], [0.4, 1], [0.62, 1], [1, 0]]); return { wick: { r: [14 * hit, 0, 0] }, spark: { s: 1 + 0.8 * hit }, spark2: { s: 1 + 0.6 * hit } }; },
-    hurt: (t, u) => merge(wick(u, 12, 3), crackle(u, 8, 0.6)),
-    recoil: (t, u) => wick(u, 6, 1),
-    faint: (t, u) => { const d = smooth((u - 0.2) / 0.5); return { wick: { r: [30 * d, 0, -10 * d] }, spark: { s: 1 - 0.7 * d }, spark2: { s: 1 - 0.7 * d } }; },
-    celebrate: (t, u) => merge(wick(u, 10, 3), crackle(u, 6, 0.5)),
-    enter: (t, u) => ({ spark: { s: 0.3 + 0.9 * win(u, 0.3, 1, 0.1) }, spark2: { s: 0.3 + 0.9 * win(u, 0.3, 1, 0.1) } }),
-    exit: (t, u) => wick(u, 6, 2),
-  },
-});
+/** The flippers: `up` lifts them, `fwd` swings them ahead, `bend` lifts the tips, each side its own extra in `r`. */
+const arms = (up = 0, fwd = 0, bend = 0, r = {}) => Object.fromEntries(SIDES.flatMap((s) => { const k = s === 'L' ? -1 : 1; const a = up + (r[s] ?? 0); return [[`arm${s}`, { r: [0, k * a, k * fwd] }], [`arm2${s}`, { r: [0, k * (bend + a * 0.25), k * fwd * 0.3] }]]; }));
+/** The live wire: `n` jumps a clip, `k` how much charge there is (0 none, 1 as at rest), the horn swaying by `sway`. */
+function wire(u, { n = 8, k = 1, sway = [0, 0], bend = 0 } = {}) {
+  const f = (i) => { const b = Math.floor(u * n) % n; return hash(b * 3.1 + i * 7.7); }; const S = (x) => Math.max(1e-3, x);
+  return {
+    horn1: { r: [sway[1] + 1.5 * osc(u, 2, 0.1), sway[0] + 2 * osc(u, 1, 0.3), 0] }, horn2: { r: [sway[1] * 1.3, bend + sway[0] * 1.4 + 4 * osc(u, 2, 0.2), 0] },
+    bolt: { s: S(k * (0.86 + 0.3 * f(1))), r: [0, 9 * (f(2) - 0.5), 0] }, spark: { s: S(k * (0.6 + 0.6 * f(3))), r: [0, 24 * (f(4) - 0.5), 0] }, spark2: { s: S(k * (0.5 + 0.8 * f(5))), r: [0, 40 * (f(6) - 0.5), 0] },
+  };
+}
+/** The egg: moved by `p`, turned by `r`, stretched tall by `k` (squashed below 0), its volume kept. */
+const roll = (p, r = [0, 0, 0], k = 0) => ({ body: { p, r, s: [1 - 0.5 * k, 1 - 0.5 * k, 1 + k] } });
+/** Both feet off the ground by `up`, toes hanging by `toe`; `fwd` ahead of the body. */
+const feet = (up = 0, toe = 0, fwd = 0) => Object.fromEntries(SIDES.flatMap((s) => [[`leg${s}`, { p: [0, -fwd, up] }], [`foot${s}`, { r: [toe, 0, 0] }]]));
 
 const clips = {
-  ...base,
+  // breathing, a look to one side and to the other, a blink; the wire spits
+  idle: {
+    seconds: 4,
+    pose: (t, u) => {
+      const look = K(u, [[0, 0], [0.16, 0], [0.24, 13], [0.46, 13], [0.55, -11], [0.8, -11], [0.9, 0]]);
+      return { ...roll([0, 0, 0], [0.8 * osc(u, 2, 0.2), 1.6 * osc(u, 1), look], 0.016 * osc(u, 2)), ...face('open', blinks(u, [[0.19, 0.225], [0.5, 0.535], [0.9, 0.935]])), ...arms(3 * osc(u, 2, 0.05), 0, 4 * osc(u, 2, -0.1)), ...wire(u, { n: 26, sway: [-look * 0.1, 0] }), ...feet() };
+    },
+  },
 
-  // fidget: the wick fizzes up into a big spark, the egg shudders and squeezes its eyes, then a little pop
+  // it hops everywhere, both feet at once, flippers out for balance
+  walk: {
+    seconds: 0.5,
+    pose: (t, u) => {
+      const h = Math.max(0, Math.sin(Math.PI * clampU((u - 0.2) / 0.62))); const sq = win(u, -0.2, 0.24, 0.12) + win(u, 0.8, 1.2, 0.12);
+      return { ...roll([0, 0, 2.6 * h], [7 - 7 * osc(u, 1, 0.05), 0, 0], 0.05 * h - 0.08 * sq), ...face('open'), ...arms(24 * h - 10 * sq, 0, 16 * h), ...wire(u, { n: 6, sway: [2 * osc(u, 1), -7 * osc(u, 1, -0.1)] }), ...feet(2.8 * h, 26 * h, 2.2 * osc(u, 1, -0.36) * h) };
+    },
+  },
+
+  // fidget: it tips right over to one side to see round you, one flipper up
+  idle_look: {
+    seconds: 2.4,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]); const b = K(u, [[0.4, 0], [0.5, 1], [0.78, 1], [0.92, 0]]);
+      return { ...roll([0.8 * on, 0, 0.5 * on], [2 * on, 11 * on, 24 * on - 12 * b], 0.02 * osc(u, 2)), ...face('open', blinks(u, [[0.44, 0.48], [0.9, 0.94]]), 0, 1 + 0.05 * on), ...arms(4 * on, 0, 6 * on, { R: 34 * on }), ...wire(u, { n: 16, sway: [6 * on, 0] }), ...feet() };
+    },
+  },
+
+  // fidget: the charge builds until it shakes and the sparks stand off the horn; then a pop, and a proud face
   idle_fizz: {
     seconds: 2.2,
     pose: (t, u) => {
-      const on = win(u, 0.15, 0.7, 0.08);
-      const pop = win(u, 0.7, 0.82, 0.04);
-      const sh = Math.sin(TAU * 14 * u) * on;
-      return merge({
-        root: { p: [0, 0, 1.4 * pop] },
-        body: { r: [0, 2 * sh, 0], s: [1 + 0.04 * on - 0.05 * pop, 1 + 0.04 * on - 0.05 * pop, 1 - 0.05 * on + 0.08 * pop] },
-        ...face.pose(on > 0.4 ? 'squeeze' : pop > 0.3 ? 'happy' : 'open'),
-        ...both('arm', { r: [0, -30 * pop - 10 * on, 0] }),
-        wick: { r: [0, 0, 6 * sh] },
-        spark: { s: 1 + 0.9 * on + 0.5 * pop },
-        spark2: { s: 1 + 0.9 * on + 0.5 * pop },
-      }, crackle(u, 22, 0.3 * on));
+      const c = K(u, [[0.04, 0], [0.5, 1], [0.56, 0]]); const pop = win(u, 0.54, 0.7, 0.05); const glad = win(u, 0.58, 0.94, 0.05); const tr = osc(u, 34) * c;
+      return { ...roll([0.12 * tr, 0, 1.6 * pop], [-3 * c, 1.4 * tr, 0], -0.09 * c + 0.1 * pop), ...face(glad > 0.4 ? 'happy' : c > 0.35 ? 'shut' : 'open', 0, glad > 0.4 ? 0.7 : 0), ...arms(-14 * c + 60 * pop + 14 * glad, 10 * c, 20 * pop), ...wire(u, { n: 44, k: 1 + 0.7 * c + 0.8 * pop - 0.45 * glad, bend: -8 * c + 6 * pop }), ...feet(1.5 * pop, 20 * pop) };
     },
   },
 
-  // fidget: rocks from foot to foot like a wobbling egg, flippers out for balance
+  // fidget: it wobbles round on its base like a skittle that will not fall
   idle_wobble: {
-    seconds: 2,
+    seconds: 2.4,
     pose: (t, u) => {
-      const on = win(u, 0.05, 0.9, 0.12);
-      const s = osc(u, 2);
-      return merge({
-        body: { r: [0, 10 * s * on, 3 * s * on] },
-        legL: { p: [0, 0, 0.5 * Math.max(0, -s) * on] },
-        legR: { p: [0, 0, 0.5 * Math.max(0, s) * on] },
-        ...face.pose('open', blinks(u, [[0.5, 0.55]])),
-        ...both('arm', { r: [0, -25 * on, 0] }),
-      }, wick(u, 8 * on, 2), crackle(u, 10));
+      const on = win(u, 0.05, 0.94, 0.22); const a = TAU * 3 * u;
+      return { ...roll([0.7 * Math.sin(a) * on, 0.5 * Math.cos(a) * on, 0.3 * on], [6 * Math.cos(a) * on, 9 * Math.sin(a) * on, 5 * osc(u, 3, 0.2) * on]), ...face(on > 0.8 ? 'happy' : 'open', 0, on > 0.8 ? 0.45 : 0), ...arms(26 * on, 0, 10 * on, { L: 18 * Math.sin(a) * on, R: -18 * Math.sin(a) * on }), ...wire(u, { n: 16, sway: [-9 * Math.sin(a - 0.6) * on, -6 * Math.cos(a - 0.6) * on] }), ...feet() };
     },
+  },
+
+  // battle: sinks into a squat, eyes narrow, the wire crackling
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => { const w = smooth(u / 0.85); return { ...roll([0, 1.4 * w, -0.2 * w], [-6 * w, 0, 0], -0.11 * w), ...face('open', 0.45 * w), ...arms(16 * w, -26 * w, 8 * w), ...wire(u, { n: 8, k: 1 + 0.5 * w, sway: [0, -8 * w] }), ...feet() }; },
+  },
+
+  // battle: launches itself, belly first; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const pre = K(u, [[0, 1], [0.2, 0]]); const h = win(u, 0.06, 0.62, 0.2); const hit = K(u, [[0.1, 0], [0.38, 1], [0.6, 1], [1, 0]]);
+      return { ...roll([0, 1.4 * pre - 3.4 * hit, 2.0 * h - 0.2 * pre], [-6 * pre + 15 * hit, 0, 0], -0.11 * pre + 0.09 * h), ...face(hit > 0.4 ? 'shut' : 'open', 0.4), ...arms(16 * pre + 34 * hit, -26 * pre - 20 * hit, 12 * hit), ...wire(u, { n: 9, k: 1.5 + 0.4 * hit, sway: [0, 12 * hit - 8 * pre] }), ...feet(2.0 * h, 34 * h, 1.4 * hit) };
+    },
+  },
+
+  // battle: hit: it rocks back on its heels, eyes screwed up, the charge knocked out of it
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+      return { ...roll([0.5 * sh, 1.8 * k, 0.3 * k], [-14 * k, 6 * sh, 5 * sh], -0.05 * k + 0.05 * sh), ...face(u > 0.05 ? 'shut' : 'open', 0, 0.8 * k), ...arms(44 * k, 0, 18 * k), ...wire(u, { n: 8, k: 1 - 0.6 * k, sway: [6 * sh, 14 * k] }), ...feet() };
+    },
+  },
+
+  // battle: a smaller blow: it hunches with its flippers up
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return { ...roll([0, 1.0 * k, 0], [-5 * k, 0, 6 * k], -0.07 * k), ...face('open', 0.95 * k), ...arms(20 * k, 34 * k, 16 * k), ...wire(u, { n: 6, k: 1 - 0.3 * k, sway: [0, 6 * k] }), ...feet() }; },
+  },
+
+  // battle: knocked out: it rocks, tips back on its seat and the wire goes dead
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.18) / 0.5); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return { ...roll([0.5 * sway, 1.6 * d, -1.0 * d + 0.4 * jolt], [-6 * jolt - 15 * d, 8 * sway + 7 * d, 4 * sway], -0.1 * d), ...face(u > 0.05 ? 'shut' : 'open', 0, 0.7 * jolt + 0.3 * d), ...arms(30 * jolt - 12 * d, 0, -14 * d), ...wire(u, { n: 14, k: 1 - 0.98 * d, sway: [6 * sway, 10 * jolt], bend: 26 * d }), legL: { p: [0, -1.2 * d, 0] }, legR: { p: [0, -1.2 * d, 0] }, footL: { r: [-24 * d, 0, 0] }, footR: { r: [-24 * d, 0, 0] } };
+    },
+  },
+
+  // battle / evolution: a jump for joy, flippers up, everything crackling
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.22, 0.1); const h = Math.sin(Math.PI * clampU((u - 0.16) / 0.66)); const land = win(u, 0.8, 1, 0.1);
+      return { ...roll([0, 0, 5.0 * h], [-6 * h + 4 * g, 6 * osc(u, 2) * h, 0], -0.13 * g + 0.08 * h - 0.09 * land), ...face('happy', 0, 0.35 + 0.65 * h), ...arms(74 * h - 14 * g + 10 * osc(u, 5) * h, 0, 22 * h), ...wire(u, { n: 14, k: 1 + 0.8 * h, sway: [6 * osc(u, 2), -6 * h] }), ...feet(4.4 * h, 30 * h) };
+    },
+  },
+
+  // sent out: it lands flat as a cushion and springs up
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => { const c = 1 - smooth((u - 0.16) / 0.34); const over = win(u, 0.42, 0.9, 0.18); return { ...roll([0, 0, 0.8 * over], [4 * c - 3 * over, 0, 0], -0.26 * c + 0.09 * over), ...face(u < 0.22 ? 'shut' : 'open', 0, 0.6 * over, 1 + 0.05 * over), ...arms(24 * c + 34 * over, 0, 14 * over), ...wire(u, { n: 12, k: 1 + 0.9 * c, bend: 14 * c - 8 * over }), ...feet() }; },
+  },
+
+  // recalled: a wave of one flipper
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => { const k = smooth(u / 0.6); return { ...roll([0, 0, 0.3 * k], [-3 * k, -5 * k, 8 * k], 0.03 * k), ...face(k > 0.5 ? 'happy' : 'open', 0, 0.5 * k), ...arms(0, 0, 4 * k, { L: 66 * k + 16 * osc(u, 3) * k }), ...wire(u, { n: 8 }), ...feet() }; },
   },
 };
+function clampU(x) { return Math.min(1, Math.max(0, x)); }
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

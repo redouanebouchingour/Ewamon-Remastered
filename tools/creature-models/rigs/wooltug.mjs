@@ -1,107 +1,36 @@
-// Wooltug's rig: a sturdy shaggy ram on four splayed legs; its head is turned a little to the viewer's left (the
-// scad's head block, read here through headF): a broad pale face in a wool hood and ruff, stern half-lidded eyes under
-// dark brows, grey ram horns, a leather collar and a bell under it (its own joint, so it swings). Numbers are
-// scad/wooltug.scad's.
+// Wooltug's rig: the shaggy ram. The model is a sculpt (sculpt/wooltug.mjs) with its own skin weights; this file has the skeleton (its pivots) and the
+// clips. Four hooves planted by IK on Shiveruff's four-legged clips (`beast`), but heavy: a slow, stubborn tread, little bounce, everything led by the horns. The bell
+// swings under the strap on a joint of its own, a beat behind every move, and the ears flop as Mufflo's do.
+import { EYES, J, JAW, LEG, PIVOT } from '../sculpt/wooltug.mjs';
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, chain, ell, limb, pick } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { capD, ellD, isAny, near, subFrame, unrot } from './lib/geo.mjs';
-import { quadrupedClips } from './lib/quadruped.mjs';
+import { flop } from './mufflo.mjs';
+import { beast, eyeJoints, faceOf, legJoints } from './shiveruff.mjs';
 
-const FACE = [0.96, 0.87, 0.77];
-const LEG = [0.86, 0.7, 0.6];
-const HOOF = [0.4, 0.3, 0.23];
-const BELL = [[0.68, 0.46, 0.27], [0.36, 0.23, 0.14]];
-const LEATHER = [0.5, 0.32, 0.19];
-const BC = [0, 2, 16.5];
-const BR = [15.5, 19, 13.2];
-const LEGS = [[9, -11, 9.4, -10], [-9, -11, 9.8, -14], [9, 11, 9.6, 12], [-9, 11, 9.4, 9.5]];
-// the head block: translate(HC) rotate([0, 0, HT]) scale(HS)
-const HC = [0, -12, 27];
-const HT = -12;
-const HS = 1.12;
-const headF = subFrame(HC, [0, 0, HT], HS);
-const W = (p) => headF.world(p);
-const TAIL = [[0, 18.5, 24], [0, 21.2, 22.4], [0, 21.4, 18.6]];
-
-const eyeL = { side: 'L', at: [4.4, -4.3, 1.25], size: 1.0, yaw: 22, flat: 0.5, frame: headF };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FACE });
-
+const SIDES = ['L', 'R'];
 const joints = [
-  { name: 'root', at: [0, 2, 0] },
-  { name: 'legFL', parent: 'root', at: [9, -11, 8.5] },
-  { name: 'legFR', parent: 'root', at: [-9, -11, 8.5] },
-  { name: 'legBL', parent: 'root', at: [9, 11, 8.5] },
-  { name: 'legBR', parent: 'root', at: [-9, 11, 8.5] },
-  { name: 'body', parent: 'root', at: [0, 2, 9] },
-  { name: 'bell', parent: 'body', at: [0, -17.6, 17.4] },
-  { name: 'head', parent: 'body', at: W([0, 3, -4]), rot: [0, 0, HT] },
-  { name: 'earL', parent: 'head', at: W([5.8, -0.4, 1.4]), rot: [0, 0, HT] },
-  { name: 'earR', parent: 'head', at: W([-5.8, -2.2, 1.6]), rot: [0, 0, HT] },
-  { name: 'tail1', parent: 'body', at: TAIL[0] },
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, ...legJoints(LEG), { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw }, ...eyeJoints(EYES),
+  ...SIDES.map((s) => ({ name: `ear${s}`, parent: 'head', at: J.ear[s] })), { name: 'bell', parent: 'chest', at: J.bell }, { name: 'tail1', parent: 'body', at: J.tail },
 ];
+const face = faceOf(JAW.open, 0.8);
+const air = (u, { g = 1, back = 0, up = 0, down = 0, cycles = 1 } = {}) => ({ bell: { r: [5 * g * osc(u, cycles * 2, 0.1) - 14 * back + 8 * up + 6 * down, 9 * g * osc(u, cycles, 0.3), 0] }, tail1: { r: [2 * g * osc(u, cycles * 2, 0.2) + 7 * up, 8 * g * osc(u, cycles * 2, 0.35), 0] } });
+const { clips, stand } = beast({ LEG, PIVOT, face, ears: flop, air, A: 3.4, lift: 1.9, pace: 0.74, sink: 4.2, rest: 0, bounce: 0.35, narrow: 0.5, look: 13, calm: 0.2, glare: 0.35, toe: 2.4, rear: 17 });
 
-const inHead = (test) => (c) => test(headF.local(c));
-// an ear: translate(t) rotate(r) { petal([3.8, 1.9, 1], [0, 0, 0], [90, 0, 0]) } inside the head block
-const earT = (t, r) => inHead((c) => ellD(unrot([90, 0, 0], unrot(r, [c[0] - t[0], c[1] - t[1], c[2] - t[2]])), [3.8, 1.9, 1]));
-const horn = (k) => inHead((c) => chainD([k * c[0], c[1], c[2]]));
-const HORN = [[5, -3, 6.5], [7, -2.6, 9.6], [9.6, -1.4, 10.2], [12.4, 0, 8.4]];
-const HORN_R = [1.7, 1.5, 1.05, 0.4];
-const FRINGE = [[-4.4, 2.3], [-1.4, 2.4], [1.6, 3.1], [4.6, 3.3]];
-const CROWN = [[0, -2, 9.4], [0, 2.6, 9.8], [0, 6.4, 7.6], [4.6, 2.6, 8.4], [-4.6, 2.6, 8.4]];
-const chainD = (c) => Math.min(...HORN.slice(1).map((p, i) => capD(c, HORN[i], p, HORN_R[i], HORN_R[i + 1])));
-const parts = [
-  ['body', any(ell(BR.map((r) => r * 1.08), BC))],
-  ['head', any(inHead(any(ell([7.4, 7.2, 6.4], [0, 1.6, 4.4]), ell([8.7, 7.3, 9.3], [0, 1.8, -3.4]),
-    ...FRINGE.map(([x, z]) => ell([2.3, 1.6, 1.8], [x, -4.9 + 0.075 * x * x, z + 1.8])), ...CROWN.map((p) => ell([3.2, 3, 1.6], p)),
-    ell([1.6, 2.4, 4], [7.4, -1.2, -2.2]), ell([1.6, 2.4, 4], [-7.4, -1.2, -2.2]),
-    ell([5.6, 3.4, 3.6], [0, -2.6, 1.0]), ell([3.4, 2.8, 2.6], [0, -4.9, -3.6]))), horn(1), horn(-1))],
-  ['earL', earT([9, -0.6, 1.4], [0, 4, 6])],
-  ['earR', earT([-8.8, -3.2, 1.6], [0, -4, 200])],
-  ...chain(['tail1'], TAIL, [2.7, 2.6, 2]),
-];
+/** What is this one's own in battle: the head goes down, horns first. */
+const horns = { windup: (u) => ({ head: { r: [15 * win(u, 0, 1.6, 0.8), 0, 0] }, chest: { r: [4 * win(u, 0, 1.6, 0.8), 0, 0] } }), lunge: (u) => ({ head: { r: [K(u, [[0, 15], [0.38, 24], [0.55, 12], [1, 0]]), 0, 0] } }) };
+for (const [n, over] of Object.entries(horns)) { const c = clips[n]; clips[n] = { ...c, pose: (t, u) => merge(c.pose(t, u), over(u)) }; }
 
-function assign(c, rgb) {
-  if (near(rgb, HOOF) || near(rgb, LEG)) {
-    // nearest leg capsule
-    const d = LEGS.map((l) => capD(c, [l[0], l[1], 8.5], [Math.sign(l[0]) * l[2], l[3], 2.6], 2.5, 2));
-    return ['legFL', 'legFR', 'legBL', 'legBR'][d.indexOf(Math.min(...d))];
-  }
-  if (isAny(rgb, BELL, 0.03) && c[2] < 18) return 'bell';
-  if (near(rgb, LEATHER, 0.03)) return 'head';   // the collar is a band of the head's ruff
-  return pick(c, parts);
-}
-
-const bellSwing = (amp, cycles, u, ph = 0) => ({ bell: { r: [amp * osc(u, cycles, ph), 0.6 * amp * osc(u, cycles, ph + 0.25), 0] } });
-
-const clips = quadrupedClips({
-  face, tail: ['tail1'], hipH: 9, stride: 14,
-  add: {
-    idle: (t, u) => bellSwing(2, 2, u),
-    walk: (t, u) => bellSwing(10, 2, u, 0.1),
-    idle_shake: (t, u) => bellSwing(18, 8, u),
-    lunge: (t, u) => bellSwing(16, 1, u),
-    hurt: (t, u) => bellSwing(20, 3, u),
-    celebrate: (t, u) => bellSwing(16, 2, u),
-    faint: (t, u) => bellSwing(10 * (1 - u), 2, u),
-  },
+Object.assign(clips, {
+  // fidget: it nods off on its feet, sinks lower and lower, and starts awake with a jangle
+  idle_doze: { seconds: 3.6, pose: (t, u) => {
+    const d = K(u, [[0, 0], [0.22, 0.35], [0.32, 0.22], [0.54, 0.8], [0.62, 0.66], [0.77, 1], [0.81, -0.3], [0.9, 0]]); const z = Math.max(0, d); const jump = win(u, 0.78, 0.9, 0.04); const ring = win(u, 0.78, 1, 0.03) * osc(u, 11);
+    return merge(stand([0.3 * osc(u, 1) * z, 0, -1.2 * z + 0.4 * jump], [2 * z, 0, 0]), air(u, { g: 0.4 }), { bell: { r: [10 * ring, 16 * ring, 0] }, chest: { r: [2 * z, 0, 0], s: 1 + 0.012 * osc(u, 3) }, head: { r: [12 * d, 5 * z, 2 * ring] } }, face(u > 0.28 && u < 0.795 ? 'shut' : 'open', 0.3 * jump + (u < 0.28 ? 1.4 * u : 0), 0.7 * jump), flop(-0.9 * z + 1.4 * jump));
+  } },
+  // fidget: it paws the ground, lowers its horns and shakes its fleece from the shoulders to the tail, the bell clattering
+  idle_shake: { seconds: 2.4, pose: (t, u) => {
+    const on = win(u, 0.04, 0.5, 0.08); const v = ((u - 0.08) / 0.2) % 1; const act = u > 0.08 && u < 0.48; const q = act ? v : 0; const sh = win(u, 0.54, 0.88, 0.08); const w = (l) => osc(u, 14, -l) * sh;
+    const p = act ? [0, K(q, [[0, 0], [0.35, -2.6], [0.45, -2.6], [0.85, 1.6], [1, 0]]), K(q, [[0, 0], [0.2, 2.2], [0.42, 0.3], [0.85, 0.8], [1, 0]])] : [0, 0, 0];
+    return merge(stand([-0.7 * on, 0.4 * on, -0.7 * on - 0.7 * sh], [2 * on, 3 * w(0.25), 0], { FL: { p, r: [act ? K(q, [[0, 0], [0.2, 26], [0.42, -6], [0.8, 18], [1, 0]]) : 0, 0, 0] } }), air(u, { g: 0.5 }), { bell: { r: [6 * w(0.2), 24 * w(0.3), 0] }, chest: { r: [2 * on, 5 * w(0.1), 0] }, head: { r: [11 * on + 5 * sh, 13 * w(0), 0] }, tail1: { r: [0, 16 * w(0.4), 0] } }, face(sh > 0.4 ? 'shut' : 'open', 0.4 * on, 0), flop(-0.6 * on + 1.3 * w(0.15)));
+  } },
 });
 
-// fidget: nods off standing up, the head sinking slowly, then jerks awake with a jingle
-clips.idle_doze = {
-  seconds: 3.2,
-  pose: (t, u) => {
-    const sink = K(u, [[0, 0], [0.15, 0], [0.7, 1], [0.74, 1], [0.8, -0.25], [0.95, 0]]);
-    const jolt = win(u, 0.72, 0.9, 0.03);
-    return merge({
-      head: { r: [16 * sink, 0, 3 * sink] },
-      body: { r: [2 * sink, 0, 0] },
-      earL: { r: [12 * sink, 0, 0] },
-      earR: { r: [12 * sink, 0, 0] },
-      ...face.pose(sink > 0.4 ? 'shut' : 'open', sink > 0.4 ? 0 : blinks(u, [[0.9, 0.95]]) + sink * 1.5),
-    }, bellSwing(18 * jolt, 6, u));
-  },
-};
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

@@ -251,7 +251,7 @@ const clips = {
       return {
         ...stance([0.8 * sway, 1.4 * jolt + 0.8 * d, -0.45 - 5.4 * d], [3 * d, 2 * sway - 2 * d, 0], { R: { p: [-0.5 * d, 2.0 * d, 0], r: [0, 0, -8 * d] }, L: { p: [0.6 * d, -0.6 * d, 0], r: [0, 0, 8 * d] } }),
         body: { r: [-6 * jolt + 14 * d, 0, 0] }, chest: { r: [-6 * jolt + 14 * d, -3 * d, 3 * sway] }, head: { r: [-12 * jolt + 17 * d, 7 * d, 5 * sway] }, jaw: { r: [2 + 12 * jolt + 8 * d, 0, 0] },
-        ...eyes(Math.max(d * 1.6, jolt)), ...pads(Math.max(d * 1.4, jolt)), ...beat(1 - 0.35 * d), ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.74, 'low']]),
+        ...eyes(Math.max(d * 1.6, jolt)), ...pads(Math.max(d * 1.4, jolt)), ...beat(1 - 0.35 * d), ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.74, 'low']], [0, 0, 0.75 * d]),
       };
     },
   },

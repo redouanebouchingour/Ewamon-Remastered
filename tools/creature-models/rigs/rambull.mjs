@@ -1,123 +1,54 @@
-// Rambull's rig: a buff ram bodybuilder on two legs (the +X one stepping with its knee forward), a barrel chest under
-// a painted wool bib, huge arms ending in dark hoof hands, a smug half-lidded sheep face inside great curled horns.
-// Shaggy wool locks hang over the arms, chest and back. Numbers are scad/rambull.scad's (the head block is
-// translate(HP) rotate(HR) scale(HK)).
-import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb, mx, pair, petal, pick } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { isAny, near, rot, side, subFrame } from './lib/geo.mjs';
+// Rambull's rig: the ram of a centaur. The model is a sculpt (sculpt/rambull.mjs) with its own skin weights; this file has the skeleton (its pivots) and the
+// clips. Below, four hooves planted by IK on Shiveruff's four-legged clips (`beast`), heavy and sure of itself; above, a bodybuilder's trunk on `chest` with two arms that move through
+// named poses. So it walks like an ox and fights like a wrestler: it rears its fists over its horns and brings both down. The old rig had it on two legs; the drawings have four.
+import { EYES, J, JAW, LEG, PIVOT } from '../sculpt/rambull.mjs';
+import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
+import { armPoser } from './lib/kit.mjs';
+import { flop } from './mufflo.mjs';
+import { beast, eyeJoints, faceOf, legJoints } from './shiveruff.mjs';
 
-const WOOL = [0.93, 0.83, 0.65];
-const MUSCLE = [0.84, 0.69, 0.5];
-const SHIN = [0.76, 0.6, 0.44];
-const HOOF = [0.35, 0.25, 0.19];
-const H = subFrame([-0.6, -4.6, 33.4], [3, 0, -15], 1.28);
-
-const eyeL = { side: 'L', at: [2.65, -3.75, 1], size: 0.95, yaw: 34, flat: 0.6, frame: H };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.95, 0.83, 0.72] });
-
+const SIDES = ['L', 'R'];
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [5.5, 0, 12.5] },
-  { name: 'legR', parent: 'root', at: [-5.8, 0.5, 12.5] },
-  { name: 'body', parent: 'root', at: [0, 0, 13] },
-  { name: 'head', parent: 'body', at: [-0.6, -3.5, 30.5] },
-  ...pair('arm*', 'body', [12.4, 0.5, 24.5]),
-  ...pair('fore*', 'arm*', [15.2, -1, 17]),
-  ...pair('hand*', 'fore*', [14.8, -3, 12]),
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, ...legJoints(LEG), { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw }, ...eyeJoints(EYES),
+  ...SIDES.map((s) => ({ name: `ear${s}`, parent: 'head', at: J.ear[s] })), ...SIDES.flatMap((s) => [{ name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }]), { name: 'tail1', parent: 'body', at: J.tail },
 ];
-
-const TORSO = [[[10.5, 7.5, 7], [0, 0, 22]], [[9.8, 8, 6.5], [0, 0.4, 15.5]], [[8, 5, 4], [0, 2, 28.5]]];
-// the scad's wool locks: ring() and lock() as there (a lock is a petal hanging from its point)
-const DEG = Math.PI / 180;
-const ring = (c, r, z, azs, len, w) => azs.map((a, i) => {
-  const k = i % 2;
-  return [[c[0] + r * Math.cos(a * DEG), c[1] + r * Math.sin(a * DEG), z + 0.7 * k], [Math.cos(a * DEG), Math.sin(a * DEG), 0], len * (1 - 0.2 * k), w * (1 - 0.1 * k)];
+const { arm, arms } = armPoser(J, {
+  flex: [[0.98, -0.05, 0.12], [-0.42, -0.2, 0.95]], over: [[0.62, -0.3, 0.85], [-0.45, -0.25, 0.9]], smash: [[0.42, -0.9, -0.15], [-0.35, -0.75, -0.6]], pull: [[0.75, 0.45, -0.5], [0.2, -0.95, 0.1]],
+  block: [[0.5, -0.8, 0.1], [-0.55, -0.4, 0.75]], flung: [[0.95, 0.15, 0.0], [0.7, -0.2, -0.55]], brace: [[0.7, -0.35, -0.65], [0.15, -0.55, -0.85]], hang: [[0.62, -0.15, -0.8], [0.05, -0.35, -0.95]],
 });
-const onE = (r, c, d) => { const n = Math.hypot(...d); return c.map((v, i) => v + (r[i] * d[i]) / n); };
-const lockTest = ([p, n, len, w]) => {
-  const rr = [15, 0, Math.atan2(n[1], n[0]) / DEG - 90];
-  const o = rot(rr, [0, 0, -0.4 * len]);
-  return petal([w, 0.5 * w, 0.6 * len], [p[0] + o[0], p[1] + o[1], p[2] + o[2]], rr);
+const face = faceOf(JAW.open, 0.8);
+const air = (u, { g = 1, up = 0, down = 0, cycles = 1 } = {}) => ({ tail1: { r: [3 * g * osc(u, cycles * 2, 0.2) + 8 * up - 6 * down, 0, 8 * g * osc(u, cycles * 2, 0.35)] } });
+const { clips, stand } = beast({ LEG, PIVOT, face, ears: flop, air, A: 3.6, lift: 2.0, pace: 0.8, sink: 3.6, rest: 0, bounce: 0.3, narrow: 0.4, look: 12, calm: 0.2, glare: 0.3, toe: 2.6, rear: 13 });
+
+/** What the trunk and the arms do in each clip, laid over the legs. */
+const both = (u, keys, sway) => arms(u, keys, sway); const s1 = (u, p = 0) => osc(u, 1, p);
+const upper = {
+  idle: (u) => ({ ...arm('L', 0, [[0, 'guard']], [0.03 * osc(u, 2, 0.15), 0, 0.03 * osc(u, 2, 0.15)]), ...arm('R', 0, [[0, 'guard']], [-0.03 * osc(u, 2, 0.2), 0, 0.03 * osc(u, 2, 0.2)]), chest: { s: [1 + 0.016 * osc(u, 2), 1 + 0.02 * osc(u, 2), 1] } }),
+  walk: (u) => ({ ...arm('L', 0, [[0, 'guard']], [0, 0.34 * s1(u, 0.22), 0]), ...arm('R', 0, [[0, 'guard']], [0, -0.34 * s1(u, 0.22), 0]), chest: { r: [2, 0, -6 * s1(u, 0.2)] } }),
+  idle_look: (u) => ({ ...both(u, [[0, 'guard'], [0.2, 'hang'], [0.8, 'hang'], [1, 'guard']]) }),
+  windup: (u) => ({ ...both(u, [[0, 'guard'], [0.85, 'over']]), chest: { r: [-13 * win(u, 0, 1.6, 0.8), 0, 0] }, head: { r: [12 * win(u, 0, 1.6, 0.8), 0, 0] } }),
+  lunge: (u) => { const h = K(u, [[0.06, 0], [0.38, 1], [0.62, 1], [1, 0]]); return { ...both(u, [[0, 'over'], [0.1, 'over'], [0.38, 'smash'], [0.62, 'smash'], [1, 'guard']]), chest: { r: [K(u, [[0, -13], [0.38, 20], [0.62, 18], [1, 0]]), 0, 0] }, head: { r: [-9 * h, 0, 0] } }; },
+  hurt: (u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); return { ...both(k, [[0, 'guard'], [1, 'flung']]), chest: { r: [-7 * k, 0, 0] } }; },
+  recoil: (u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return both(k, [[0, 'guard'], [1, 'block']]); },
+  faint: (u) => { const d = K(u, [[0.16, 0], [0.76, 1]]); return { ...both(u, [[0, 'guard'], [0.12, 'flung'], [0.74, 'hang']]), chest: { r: [15 * d, 0, 0] }, head: { r: [-5 * d, 0, 0] } }; },
+  celebrate: (u) => { const k = K(u, [[0.1, 0], [0.34, 1], [0.7, 1], [1, 0]]); return { ...both(u, [[0, 'guard'], [0.34, 'flex'], [0.66, 'flex'], [1, 'guard']], [0, 0, 0.05 * osc(u, 6) * k]), chest: { r: [8 * k, 0, 0], s: [1 + 0.05 * k, 1 + 0.04 * k, 1] } }; },
+  enter: (u) => ({ ...both(u, [[0, 'brace'], [0.3, 'brace'], [0.8, 'guard']]), chest: { r: [12 * (1 - win(u, 0.4, 2, 0.4)), 0, 0] } }),
+  exit: (u) => ({ ...both(u, [[0, 'guard'], [0.6, 'block']]), chest: { r: [4 * win(u, 0, 1.4, 0.4), 0, 0] } }),
 };
-const BODY_LOCKS = [
-  ...ring([-1, -4.8], 3.2, 26.8, [-150, -120, -90, -60, -30], 3.2, 2.2),
-  ...[[-0.8, -1, 0.3], [-0.55, -1, -0.05], [-0.3, -1, -0.45], [0.3, -1, -0.45], [0.5, -1, -0.05], [0.7, -1, 0.3]]
-    .map((d) => [onE(TORSO[0][0].map((v) => v - 0.3), TORSO[0][1], d), [d[0], d[1], 0], 3.6, 2.2]),
-  ...ring([0, 1], 7.2, 25.4, [35, 60, 90, 120, 145], 3.6, 2.4),
-];
-const SHOULDER_LOCKS = ring([12.4, 0.5], 4.2, 24.6, [-120, -75, -30, 15, 60, 105], 4.5, 2.2);
-const UPPER_LOCKS = ring([14.6, -1], 3.2, 19.4, [-100, -50, 0, 50], 3.6, 1.9);
-const FORE_LOCKS = ring([15.4, -1.6], 3.1, 15.4, [-70, -15, 40], 3, 1.6);
-const parts = [
-  ['body', any(blob(TORSO), mx(ell([5.2, 1.8, 3.4], [4.6, -5.9, 23.2])), mx(ell([5.4, 3.4, 5], [3.6, 5.2, 14])),
-    ell([6.6, 3, 2.2], [-1, -4.8, 27.4]), ...BODY_LOCKS.map(lockTest))],
-  ['arm*', any(ell([4.4, 4.4, 4], [12.4, 0.5, 25]), ell([3.6, 3.7, 4], [14.6, -1.4, 20.3]), limb([12.6, 0.5, 24], [14.6, -0.8, 18.5], 3.3, 3),
-    ell([4.7, 4.7, 3.4], [12.4, 0.6, 25.8]), ...SHOULDER_LOCKS.map(lockTest), ...UPPER_LOCKS.map(lockTest))],
-  ['fore*', any(ell([3.5, 3.3, 3.6], [15.6, -1.4, 15.2]), limb([15, -1, 17], [14.8, -3, 12], 2.9, 2.3), ...FORE_LOCKS.map(lockTest))],
-  ['legL', any(ell([4.8, 5, 5.5], [5.5, 0, 12]), limb([5.5, -0.5, 11], [4.6, -5, 6], 3.8, 2.6))],
-  ['legR', ell([4.8, 5, 5.5], [-5.8, 0.5, 12])],
-  ['head', inFrame(H, any(blob([[[3.4, 3.8, 3.6], [0, 0.5, 0.6]], [[3.3, 3, 3.2], [0, -3.5, -0.7]], [[2.5, 3, 2.5], [0, -7.2, -2.7]]]),
-    ell([3.3, 3.4, 1.4], [0, -0.4, 3.7]), ...[[-2.3, -2.9, 3.3], [0, -3.4, 3.4], [2.3, -2.9, 3.3]].map((q) => ell([1.4, 1.1, 0.9], q)),
-    ell([3.2, 2.4, 3], [0, 3, 1])))],
-];
+for (const [n, over] of Object.entries(upper)) { const c = clips[n]; clips[n] = { ...c, pose: (t, u) => merge(c.pose(t, u), over(u)) }; }
 
-function assign(c, rgb) {
-  const S = side(c);
-  if (near(rgb, HOOF)) return c[2] > 5 ? `hand${S}` : `leg${S}`;
-  // wool, muscle and shin are close: test them tightly
-  if (isAny(rgb, [WOOL, MUSCLE], 0.015)) return pick(c, parts);
-  if (near(rgb, SHIN, 0.015)) return `leg${S}`;
-  return 'head';   // face, horns, ears, eyes, nose, mouth
-}
-
-const base = bipedClips({
-  face, hipH: 12, stride: 16, armSwing: 14, hopScale: 0.3, droop: 0.6,
-  add: {
-    idle: (t, u) => ({ body: { s: [1 + 0.012 * osc(u, 2), 1 + 0.012 * osc(u, 2), 1] } }),
-    walk: (t, u) => ({ head: { r: [3 * osc(u, 2), 0, 0] } }),
-  },
+Object.assign(clips, {
+  // fidget: a double biceps: up go the arms, it pumps them twice, tilts its head and gives you the smirk and a slow blink
+  idle_flex: { seconds: 2.8, pose: (t, u) => {
+    const on = K(u, [[0, 0], [0.18, 1], [0.76, 1], [0.94, 0]]); const pump = Math.max(0, osc(u, 5, 0.1)) * win(u, 0.26, 0.74, 0.05);
+    return merge(stand([0, 0.4 * on, -0.5 * on + 0.35 * pump], [-3 * on, 0, 0]), air(u, { up: 0.6 * on, cycles: 2 }), arms(u, [[0, 'guard'], [0.2, 'flex'], [0.74, 'flex'], [0.96, 'guard']], [0, 0, 0.07 * pump]), { chest: { r: [-3 * on, 0, 5 * on], s: [1 + 0.04 * on + 0.025 * pump, 1 + 0.04 * on, 1] }, head: { r: [-2 * on, 9 * on, 12 * on] } }, face(u > 0.5 && u < 0.58 ? 'shut' : 'open', 0.2 * on, 0.35 * on), flop(0.6 * on));
+  } },
+  // fidget: it lowers its horns, plants its fists and paws the ground, snorting
+  idle_paw: { seconds: 2.4, pose: (t, u) => {
+    const on = win(u, 0.05, 0.88, 0.12); const v = ((u - 0.16) / 0.28) % 1; const act = u > 0.16 && u < 0.72; const q = act ? v : 0; const snort = osc(u, 8) * on;
+    const p = act ? [0, K(q, [[0, 0], [0.35, -2.8], [0.45, -2.8], [0.85, 1.8], [1, 0]]), K(q, [[0, 0], [0.2, 2.6], [0.42, 0.3], [0.85, 0.9], [1, 0]])] : [0, 0, 0];
+    return merge(stand([-0.9 * on, 0.6 * on, -0.9 * on], [2 * on, -1.5 * on, 0], { FL: { p, r: [act ? K(q, [[0, 0], [0.2, 28], [0.42, -6], [0.8, 20], [1, 0]]) : 0, 0, 0] } }), air(u, { cycles: 2, g: 1.4 }), arms(u, [[0, 'guard'], [0.18, 'pull'], [0.8, 'pull'], [1, 'guard']]), { chest: { r: [13 * on + 0.8 * snort, 0, 0] }, head: { r: [6 * on + 1.2 * snort, 0, 5 * on] } }, face('open', 0.4 * on, 0.25 * Math.max(0, snort)), flop(-0.8 * on));
+  } },
 });
 
-const clips = {
-  ...base,
-
-  // fidget: a double-biceps flex with a smug head tilt and a slow blink
-  idle_flex: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.18, 1], [0.7, 1], [0.88, 0]]);
-      const pump = Math.sin(TAU * 3 * u) * win(u, 0.25, 0.65, 0.05);
-      return {
-        body: { p: [0, 0, 0.3 * on], r: [-4 * on, 0, 0], s: [1 + 0.03 * on, 1 + 0.03 * on, 1] },
-        head: { r: [-6 * on, 10 * on, 16 * on] },
-        ...face.pose('open', 0.5 * on + blinks(u, [[0.5, 0.6]])),
-        ...both('arm', { r: [0, -80 * on + 4 * pump, 0] }),
-        ...both('fore', { r: [-100 * on - 8 * pump, 0, 0] }),
-        ...both('hand', { s: 1 + 0.05 * Math.abs(pump) }),
-      };
-    },
-  },
-
-  // fidget: it lowers its horns and paws the ground with a hoof, snorting, ready to charge
-  idle_paw: {
-    seconds: 2.2,
-    pose: (t, u) => {
-      const low = K(u, [[0, 0], [0.15, 1], [0.8, 1], [0.95, 0]]);
-      const scrape = (u0) => win(u, u0, u0 + 0.14, 0.04);
-      const s = scrape(0.25) + scrape(0.5);
-      return merge({
-        root: { r: [3 * low, 0, 0] },
-        body: { r: [8 * low, 0, 0] },
-        head: { r: [18 * low - 4 * Math.abs(osc(u, 4)) * low, 0, 0] },
-        ...face.pose('open', 0.55 * low),
-        legR: { r: [-14 * s + 10 * win(u, 0.32, 0.42, 0.03) + 10 * win(u, 0.57, 0.67, 0.03), 0, 0], p: [0, 0, 0.8 * s] },
-        ...both('arm', { r: [-10 * low, 0, 0] }),
-        ...both('fore', { r: [-20 * low, 0, 0] }),
-      });
-    },
-  },
-};
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

@@ -180,7 +180,7 @@ const clips = {
       const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
       return {
         ...stance([1.0 * sway, 1.2 * jolt + 0.7 * d, -0.35 - 3.2 * d], [2 * d, 3 * sway - 3 * d, 0], { R: { p: [-0.6 * d, 1.4 * d, 0], r: [0, 0, -8 * d] }, L: { p: [0.6 * d, -0.6 * d, 0], r: [0, 0, 8 * d] } }), body: { r: [-6 * jolt + 11 * d, 0, 0] }, chest: { r: [-6 * jolt + 15 * d, -3 * d, 4 * sway] }, head: { r: [-13 * jolt + 15 * d, 8 * d, 6 * sway] }, ...shut(0.5 - 0.5 * jolt + 0.15 * d), ...eyes(Math.max(d * 1.6, jolt)),
-        ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.72, 'low']]), ...windy(u, { g: 1 - d, back: -8 * jolt + 3 * d }), ...merge(ring(u, { sway: 1 - d }), { ring: { p: [0, 0.6 * d, -4.6 * d], r: [-10 * d, 24 * d, 0] } }),
+        ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.72, 'low']], [0, 0, 0.62 * d]), ...windy(u, { g: 1 - d, back: -8 * jolt + 3 * d }), ...merge(ring(u, { sway: 1 - d }), { ring: { p: [0, 0.6 * d, -4.6 * d], r: [-10 * d, 24 * d, 0] } }),
       };
     },
   },

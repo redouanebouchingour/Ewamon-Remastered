@@ -1,142 +1,193 @@
-// Lithokrysm's rig: a hunched stone warrior, its helm visor (gold-seamed, red eyes under its rim) on a cobbled skull
-// under a crystal crown, and two big layered-rock shields on short sandstone arms (fore*, pivot at the elbow). The
-// shields are not mirror images: the far one (R) hangs a little lower and further in, as do the legs. Numbers are
-// scad/lithokrysm.scad's.
-import { K, TAU, both, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, limb, pick, slab } from './lib/biped.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { isAny, near, subFrame } from './lib/geo.mjs';
+// Lithokrysm's rig: the hunched stone warrior behind its two leaf shields. The model is a sculpt (sculpt/lithokrysm.mjs) with its own weights;
+// the pivots come from it. Feet planted by IK, arms by direction (`striker`): a pose is [upper arm, forearm, where the shield's point goes,
+// where its face looks]. It moves like something very heavy that has all day: slow, square, the shields first. The jaw is a stone bowl that drops
+// open, the eyes shut to a line. It keeps the old rig's fidgets, the clash of the shields and the stomp.
+import { AXIS, EYES, FACE, J } from '../sculpt/lithokrysm.mjs';
+import { HIDE, K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { planted, striker } from './lib/kit.mjs';
+import { euler, sub, unit } from './lib/limbs.mjs';
 
-const VISOR = [0.38, 0.33, 0.31];
-const SHIELDC = [[0.22, 0.17, 0.17], [0.80, 0.44, 0.20], [0.28, 0.22, 0.21], [0.45, 0.40, 0.37]];
-const DARKHI = [0.35, 0.29, 0.28];                       // a shield layer, and the boots' top rims
-const FRINGE = [[0.84, 0.78, 0.80], [0.56, 0.42, 0.54]];  // the shields' crystals
-const HEADC = [VISOR, [0.93, 0.72, 0.20], [0.42, 0.30, 0.40], [0.92, 0.30, 0.08], [0.52, 0.07, 0.04],
-  [1, 1, 1], [0.14, 0.09, 0.08]];                        // visor, gold, amethyst crystals, eyes, glint, sockets
-// the smoky crown crystals are within a hair of the stoneA cobbles (thighs, knees, spine), so only above the skull
-const SMOKY = [0.68, 0.64, 0.62];
-const STONE = [[0.59, 0.55, 0.53], [0.68, 0.64, 0.61], [0.51, 0.46, 0.45], [0.72, 0.68, 0.66]];
-const SAND = [[0.70, 0.50, 0.34], [0.47, 0.28, 0.19]];
-const LEGC = [[0.30, 0.24, 0.22], [0.19, 0.14, 0.14], [0.58, 0.30, 0.17]];   // boots, ridges, claws
-
-const eyeL = { side: 'L', at: [4.1, -9.0, 23.8], size: 1.05, yaw: 45 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: VISOR });
-
-// legs: [hip, knee, boot top, boot bottom, foot, side]
-const LEG = {
-  L: [[3.6, 0.5, 14], [7, 0.5, 9.8], [7.6, 1, 9.4], [8, 1, 1.4], [8.1, 0, 1.2], 1],
-  R: [[-3.6, 0.5, 14], [-7.4, -1, 10.8], [-5.6, -1, 10], [-4.8, -1, 1.4], [-4.8, -2, 1.2], -1],
-};
-const SH_AT = { L: [12.9, 2, 14.7], R: [-11.8, 2, 13.4] };
-const SHIELD = [[-3.1, 6.6], [-1, 6.5], [1.5, 4.8], [4, 2.5], [5.5, -0.6], [5.2, -4.5], [3.9, -7.6], [2, -6.7], [-1, -5],
-  [-3.5, -4], [-5.5, -2.6], [-6.3, 0.4], [-5.7, 3.6], [-4.5, 5.8]];
-const ELBOW = [7.6, 2, 19.8];
-
-const add = (a, b) => a.map((v, i) => v + b[i]);
-const rad = (d) => (d * Math.PI) / 180;
-const SKULL = [[6.2, 5.2, 4.8], [0, -0.8, 28]];
-const HUMP = [[6.6, 4.4, 4.2], [0, 2.2, 25.5]];
-const on = ([r, p], az, el, k = 0.93) => add(p, [r[0] * Math.sin(rad(az)) * Math.cos(rad(el)) * k, -r[1] * Math.cos(rad(az)) * Math.cos(rad(el)) * k, r[2] * Math.sin(rad(el)) * k]);
-const skullStones = [];
-for (let az = -165; az <= 165; az += 30) for (const el of [10, 40]) if (Math.abs(az) > 45 || (el > 35 && Math.abs(az) > 30)) skullStones.push(ell([1.7, 1.7, 1.2], on(SKULL, az, el)));
-for (let az = -150; az <= 150; az += 50) skullStones.push(ell([1.6, 1.6, 1.1], on(SKULL, az, 68)));
-for (const az of [-25, 25]) skullStones.push(ell([1.6, 1.5, 1.2], on(SKULL, az, 58)));
-const humpStones = [];
-for (const az of [-125, -95, -65, 65, 95, 125]) for (const el of [-5, 30]) humpStones.push(ell([1.6, 1.6, 1.3], on(HUMP, az, el)));
-const spine = [[-1.4, 21.4, 1.6], [1.4, 21.2, 1.5], [-1.7, 19, 1.4], [1.3, 18.9, 1.5], [0, 17.2, 1.4], [-1, 15.2, 1.3], [1.2, 15.3, 1.2], [0, 13.4, 1.2]]
-  .map(([x, z, r]) => ell([r, 1, r * 0.85], [x, (z > 18 ? 4.5 : z > 16 ? 3.6 : 3.4) - Math.abs(x) * 0.3, z]));
-const shoulderStones = [1, -1].flatMap((k) => [ell([2, 1.8, 1.8], [5.2 * k, -1.2, 23.8]), ell([1.6, 1.4, 1.4], [4.4 * k, -2.8, 21.8]), ell([1.7, 1.6, 1.5], [6.6 * k, 0.4, 26.4])]);
-
-const VISOR_F = subFrame([0, -7.6, 26.2], [-41, 0, 0]);
-const visor = (c) => { const q = VISOR_F.local(c); return Math.min(ell([4.3, 2.9, 4.9], [0, 0, 1.5])(q), ell([1.6, 1.6, 1.5], [0, -0.3, -5.2])(q)) / 1.15; };
-const head = any(ell(...SKULL), ...skullStones, ell([4.4, 3.6, 2.4], [0, -5.6, 21.6]), ell([1.5, 1.1, 1], [-1.6, -8.6, 20.6]),
-  ell([1.5, 1.1, 1], [1.8, -8.4, 20.6]), ell([1.9, 2, 1.9], [3.5, -7.6, 23.8]), ell([1.9, 2, 1.9], [-3.5, -7.6, 23.8]), visor);
-const TORSO = [[[4.4, 3.8, 3.6], [0, 1, 20.5]], [[3.2, 2.8, 2.4], [0, 1, 16.5]], [[4.2, 3.2, 2.4], [0, 0.8, 14]]];
-const body = any(blob(TORSO), ell(...HUMP), ...humpStones, ...spine, ...shoulderStones);
-const arm = (k) => any(ell([1.6, 1.6, 1.6], [5 * k, 1.5, 22]), limb([5 * k, 1.5, 22], [ELBOW[0] * k, ELBOW[1], ELBOW[2]], 1.4, 1.3));
-const legTest = (S) => {
-  const [hip, knee] = LEG[S];
-  const mid = hip.map((v, i) => (v + knee[i]) / 2);
-  return any(ell([2.6, 2.6, 2.6], hip), limb(hip, knee, 2.5, 2.1), ell([1.3, 0.9, 1.2], add(mid, [0, -1.9, 0.4])),
-    ell([1.1, 1, 1], add(mid, [LEG[S][5] * 1.6, -0.6, -0.8])), ell([2.1, 2.1, 2.1], knee));
-};
-// the shields' slabs, in their own (stretched) frame; the far one is mirrored in x first
-const SHF = { L: subFrame(SH_AT.L, [0, 0, 0], [1 / 0.866, 1, 1]), R: subFrame([11.8, 2, 13.4], [0, 0, 0], [1 / 0.866, 1, 1]) };
-const shield = (S) => (c) => slab(SHIELD, 4.6, 0.8, SHF[S])(S === 'L' ? c : [-c[0], c[1], c[2]]);
-
-const side = (c) => (c[0] >= 0 ? 'L' : 'R');
-const stoneParts = [['head', head], ['body', body], ['legL', legTest('L')], ['legR', legTest('R')]];
-
-function assign(c, rgb) {
-  const S = side(c);
-  if (isAny(rgb, FRINGE, 0.02)) return `fore${S}`;
-  if (near(rgb, DARKHI, 0.02)) {
-    const top = LEG[S][2];
-    if (Math.hypot(c[0] - top[0], c[1] - top[1]) < 2.7 && c[2] > top[2] - 0.6 && c[2] < top[2] + 0.5) return `leg${S}`;
-    return `fore${S}`;
-  }
-  if (isAny(rgb, SHIELDC, 0.02)) return `fore${S}`;
-  if (isAny(rgb, HEADC, 0.02) || (near(rgb, SMOKY, 0.02) && c[2] > 29)) return 'head';
-  if (isAny(rgb, LEGC, 0.02)) return `leg${S}`;
-  if (isAny(rgb, SAND, 0.02)) return pick(c, [['body', any(blob(TORSO), ell(...HUMP))], ['armL', arm(1)], ['armR', arm(-1)]]);
-  if (isAny(rgb, STONE, 0.02)) return pick(c, stoneParts);
-  return 'body';
-}
-
+const SIDES = ['L', 'R'];
+const eyeRot = (s) => euler([0, 1, 2].map((i) => EYES[s].axes.map((a) => a[i])));
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: LEG.L[0] },
-  { name: 'legR', parent: 'root', at: LEG.R[0] },
-  { name: 'body', parent: 'root', at: [0, 0.8, 14] },
-  { name: 'head', parent: 'body', at: [0, 0, 25.5] },
-  { name: 'armL', parent: 'body', at: [5, 1.5, 22] },
-  { name: 'armR', parent: 'body', at: [-5, 1.5, 22] },
-  { name: 'foreL', parent: 'armL', at: ELBOW },
-  { name: 'foreR', parent: 'armR', at: [-ELBOW[0], ELBOW[1], ELBOW[2]] },
-  ...face.joints,
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw },
+  ...SIDES.flatMap((s) => [
+    { name: `eye${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s) }, { name: `shut${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(s), scale: HIDE },
+    { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] },
+  ]),
 ];
 
-const base = bipedClips({
-  face, hipH: 14, stride: 14, armSwing: 8, hopScale: 0, droop: 0.6,
-  // a shield bash: the right shield swings forward and in
-  punch: { arm: [-55, 0, 15], fore: [-15, 0, 0] },
-  cheer: { arm: [-10, -55, 0], fore: [0, 0, 0] },
-});
+const stand = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** A foot that tips is raised by as much as its claws or heel swing down. */
+function stance(p, r, feet = {}) {
+  const clear = (s, f) => { const a = ((f.r?.[0] ?? 0) * Math.PI) / 180; const q = f.p ?? [0, 0, 0]; const drop = (a > 0 ? 6.2 : -3.0) * Math.sin(a) - J.ankle[s][2] * (1 - Math.cos(a)); return { ...f, p: [q[0], q[1], Math.max(q[2], drop)] }; };
+  return stand(p, r, Object.fromEntries(Object.entries(feet).map(([s, f]) => [s, clear(s, f)])));
+}
+
+const REST = Object.fromEntries(SIDES.map((s) => [s, [unit(sub(J.elbow[s], J.shoulder[s])), unit(sub(J.wrist[s], J.elbow[s])), AXIS[s], FACE[s]]]));
+const POSES = {
+  cocked: [[0.95, 0.55, 0.05], [0.95, 0.2, 0.15], [0.75, 0.55, -0.4], [0.7, -0.75, 0.2]],
+  bash: [[0.45, -0.95, 0.1], [-0.15, -1, 0.1], [-0.2, -0.45, -0.85], [0.1, -1, 0.35]],
+  block: [[0.65, -0.8, 0.1], [-0.35, -0.95, 0.15], [0.3, -0.05, -0.95], [0.12, -1, 0.05]],
+  clash: [[0.4, -0.95, 0.05], [-0.85, -0.7, 0.1], [0.06, -0.35, -0.9], [0.75, -0.7, 0.0]],
+  wings: [[0.95, -0.1, 0.4], [0.9, -0.15, 0.55], [0.92, -0.05, 0.42], [-0.1, -1, 0.1]],
+  wide: [[1, 0.0, 0.05], [0.95, -0.25, 0.05], [0.95, 0.05, -0.38], [0.2, -1, 0.1]],
+  low: [[0.9, -0.35, -0.35], [0.75, -0.65, -0.15], [0.93, -0.35, -0.12], [0.15, -0.6, 0.9]],
+  brace: [[0.85, -0.5, 0.0], [0.6, -0.8, 0.05], [0.8, -0.1, -0.58], [0.3, -1, 0.2]],
+};
+const mir = (l) => l.map(([x, y, z]) => [-x, y, z]);
+const strike = striker(J, REST, { L: { guard: REST.L, ...POSES }, R: { guard: REST.R, ...Object.fromEntries(Object.entries(POSES).map(([k, v]) => [k, mir(v)])) } });
+const both = (u, r, l = r, sway = [0, 0, 0]) => ({ ...strike('R', u, r, [-sway[0], sway[1], sway[2]]), ...strike('L', u, l, sway) });
+
+/** The face: `shut` 0..1 narrows the eyes to a line, `o` drops the jaw (degrees). */
+const face = (shut = 0, o = 0) => { const line = shut > 0.75; const e = line ? HIDE : [1, 1, 1 - 0.8 * shut]; const l = line ? 1 : HIDE; return { eyeL: { s: e }, eyeR: { s: e }, shutL: { s: l }, shutR: { s: l }, jaw: { r: [o, 0, 0] } }; };
 
 const clips = {
-  ...base,
-
-  // fidget: it clashes its two shields together in front of it, the crystals ringing with a shiver
-  idle_clash: {
-    seconds: 2.2,
+  // it stands behind its shields and breathes like a hill; the head turns slowly, grinding
+  idle: {
+    seconds: 4,
     pose: (t, u) => {
-      const shut = K(u, [[0, 0], [0.25, 1], [0.32, 0.85], [0.4, 1], [0.6, 1], [0.85, 0]]);
-      const ring = Math.sin(TAU * 10 * u) * win(u, 0.25, 0.6, 0.05);
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.16, 0], [0.28, 12], [0.48, 12], [0.6, -11], [0.82, -11], [0.94, 0]]);
       return {
-        body: { r: [5 * shut, 0, 0] },
-        head: { r: [4 * shut + 1.5 * ring, 0, 1.5 * ring] },
-        ...both('arm', { r: [-30 * shut, 0, -25 * shut] }),
-        ...both('fore', { r: [0, 0, -15 * shut] }),
+        ...stance([0.4 * osc(u, 1), 0, -0.3 - 0.2 * osc(u, 2, 0.25)], [0, 0.7 * osc(u, 1), 0]), body: { r: [0.8 * br, -0.8 * osc(u, 1), 0] }, chest: { r: [-1.4 * osc(u, 2, 0.1), 0, look * 0.12], s: [1 + 0.012 * br, 1 + 0.016 * br, 1] }, head: { r: [1.2 * osc(u, 2, 0.35), look * 0.15, look] },
+        ...face(blinks(u, [[0.33, 0.37], [0.86, 0.9]]), 0.8 + 0.8 * osc(u, 2, 0.5)), ...both(0, [[0, 'guard']], [[0, 'guard']], [0.05 * osc(u, 2, 0.15), 0, 0.05 * osc(u, 2, 0.15)]),
       };
     },
   },
 
-  // fidget: a heavy stomp of one boot, a shake of dust off the shields
-  idle_stomp: {
-    seconds: 2,
+  // a grinding march, each stump of a boot set down flat, the shields swaying
+  walk: {
+    seconds: 0.8,
     pose: (t, u) => {
-      const lift = win(u, 0.1, 0.4, 0.12);
-      const sh = Math.sin(TAU * 8 * u) * win(u, 0.4, 0.7, 0.04);
-      return {
-        root: { r: [0, -3 * lift, 0] },
-        legL: { r: [-18 * lift, 3 * lift, 0] },
-        body: { r: [0, 2 * lift, 2 * sh] },
-        head: { r: [3 * sh, 0, 0] },
-        ...both('fore', { r: [2 * sh, 3 * sh, 0] }),
-        ...both('arm', { r: [0, -4 * osc(u, 1), 0] }),
+      const foot = (s) => {
+        const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.58; const A = 3.4; const x = (s === 'L' ? -1 : 1) * 1.7; const y0 = -(s === 'L' ? -0.6 : 0.6);
+        if (v < down) { const q = v / down; return { p: [x, y0 + A * (2 * q - 1), 0.3 * smooth((q - 0.78) / 0.22)], r: [-6 * smooth(1 - q / 0.16) + 12 * smooth((q - 0.74) / 0.26), 0, 0] }; }
+        const q = (v - down) / (1 - down); return { p: [x, y0 + A * (1 - 2 * smooth(q)), 0.3 * (1 - q) + 2.1 * Math.sin(Math.PI * q)], r: [K(q, [[0, 12], [0.35, 17], [0.8, -5], [1, -6]]), 0, 0] };
       };
+      const s = osc(u, 1, 0.22); const c = osc(u, 1, 0);
+      return {
+        ...stance([0.7 * c, -0.2, -0.45 + 0.35 * osc(u, 2, -0.05)], [1.5, 2.4 * c, 3 * s], { L: foot('L'), R: foot('R') }), body: { r: [2, -1.5 * c, -3 * s] }, chest: { r: [2, 0, -5 * s] }, head: { r: [-3 + 1.2 * osc(u, 2, 0.1), -1 * c, 5 * s] }, ...face(0, 1.5),
+        ...strike('L', 0, [[0, 'guard']], [0.14, -0.28 * s, 0.06 * osc(u, 2, 0.1)]), ...strike('R', 0, [[0, 'guard']], [-0.14, 0.28 * s, 0.06 * osc(u, 2, 0.1)]),
+      };
+    },
+  },
+
+  // fidget: it lowers one shield to see over it, eyes narrowed
+  idle_look: {
+    seconds: 2.8,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]);
+      return {
+        ...stance([0.7 * on, -0.4 * on, -0.3 - 0.3 * on + 0.1 * osc(u, 2)]), body: { r: [2 * on, 0, 4 * on] }, chest: { r: [2 * on, 0, 7 * on] }, head: { r: [2 * on, 7 * on, 20 * on] }, ...face(0.4 * win(u, 0.36, 0.74, 0.06) + blinks(u, [[0.86, 0.9]]), 1),
+        ...strike('L', on, [[0, 'guard'], [1, 'wide']], [0, 0, -0.1 * on]), ...strike('R', on, [[0, 'guard'], [1, 'brace']]),
+      };
+    },
+  },
+
+  // fidget: it claps its shields together before it; the crystals ring and the ringing runs up into its crown
+  idle_clash: {
+    seconds: 2.4,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.7, 1], [0.92, 0]]); const hit = win(u, 0.3, 0.36, 0.03) + win(u, 0.44, 0.5, 0.03); const ring = Math.sin(TAU * 14 * u) * win(u, 0.32, 0.72, 0.05);
+      return {
+        ...stance([0, 0, -0.3 - 0.4 * on]), body: { r: [3 * on, 0, 0] }, chest: { r: [3 * on, 0, 0.5 * ring] }, head: { r: [-4 * on + 0.8 * ring, 0, 1.0 * ring] }, ...face(0.5 * hit, 8 * win(u, 0.5, 0.7, 0.06)),
+        ...both(u, [[0, 'guard'], [0.14, 'wide'], [0.31, 'clash'], [0.38, 'brace'], [0.45, 'clash'], [0.66, 'clash'], [0.92, 'guard']], undefined, [0.012 * ring, 0, 0]),
+      };
+    },
+  },
+
+  // fidget: a slow, heavy stomp, and it shakes the dust off its shields
+  idle_stomp: {
+    seconds: 2.4,
+    pose: (t, u) => {
+      const lift = K(u, [[0.06, 0], [0.26, 1], [0.34, 1], [0.4, 0]]); const thud = win(u, 0.4, 0.56, 0.03); const sh = Math.sin(TAU * 9 * u) * win(u, 0.5, 0.8, 0.06);
+      return {
+        ...stance([-1.0 * lift, 0, -0.3 - 0.7 * thud], [0, -4 * lift, 0], { L: { p: [0.4 * lift, -0.8 * lift, 3.6 * lift], r: [-14 * lift, 0, 0] } }), body: { r: [2 * thud, -2 * lift, 2 * sh] }, chest: { r: [2 * thud, 2 * lift, 3 * sh] }, head: { r: [-3 * lift + 3 * thud, 3 * lift, -4 * sh] }, ...face(0.9 * thud, 3 * Math.abs(sh)),
+        ...both(u, [[0, 'guard'], [0.26, 'wide'], [0.36, 'wide'], [0.44, 'brace'], [0.6, 'wide'], [0.94, 'guard']], undefined, [0, 0.06 * sh, 0.05 * sh]),
+      };
+    },
+  },
+
+  // battle: one shield drawn back behind it, the other held before
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const w = smooth(u / 0.85);
+      return { ...stance([-0.5 * w, 1.2 * w, -0.3 - 0.9 * w], [-2 * w, 0, -5 * w]), body: { r: [0, 0, -9 * w] }, chest: { r: [1 * w, 0, -17 * w] }, head: { r: [1 * w, 0, 27 * w] }, ...face(0.3 * w, 2 * w), ...both(u, [[0, 'guard'], [0.9, 'cocked']], [[0, 'guard'], [0.9, 'block']]) };
+    },
+  },
+
+  // battle: the bash. Shield, shoulder and all of the hill behind it; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const hit = K(u, [[0.06, 0], [0.4, 1], [0.64, 1], [1, 0]]); const pre = K(u, [[0, 1], [0.3, 0]]); const step = K(u, [[0.02, 0], [0.34, 1], [0.68, 1], [1, 0]]); const air = win(u, 0.02, 0.36, 0.14) + win(u, 0.7, 0.98, 0.14); const tw = 34 * hit - 27 * pre;
+      return {
+        ...stance([-0.5 * pre, 1.2 * pre - 2.8 * hit, -0.3 - 0.9 * pre - 0.7 * hit], [-2 * pre + 5 * hit, 0, 0], { R: { p: [0, -3.4 * step, 1.2 * air], r: [-8 * air, 0, 0] } }), body: { r: [4 * hit, 0, 0.35 * tw] }, chest: { r: [1 * pre + 3 * hit, 0, 0.65 * tw] }, head: { r: [1 * pre - 6 * hit, 0, -0.85 * tw] }, ...face(0.25, 20 * hit),
+        ...both(u, [[0, 'cocked'], [0.08, 'cocked'], [0.36, 'bash'], [0.64, 'bash'], [1, 'guard']], [[0, 'block'], [0.36, 'wide'], [0.64, 'wide'], [1, 'guard']]),
+      };
+    },
+  },
+
+  // battle: hit. The shields are knocked wide, the jaw drops
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+      return { ...stance([0.5 * sh, 1.5 * k, -0.3 - 0.8 * k], [-4 * k, 0, 2 * sh]), body: { r: [-6 * k, 2 * sh, 0] }, chest: { r: [-6 * k, 0, 4 * sh] }, head: { r: [-3 * k, 6 * sh, 5 * sh + 5 * k] }, ...face(u > 0.06 ? 0.9 : 0, 20 * k), ...both(k, [[0, 'guard'], [1, 'wide']]) };
+    },
+  },
+
+  // battle: a smaller blow, dead on the crossed shields
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+      return { ...stance([0, 1.2 * k, -0.3 - 0.7 * k]), body: { r: [2 * k, 0, 0] }, chest: { r: [2 * k, 0, 0] }, head: { r: [1 * k, 0, 4 * k] }, ...face(0.65 * k, 3 * k), ...both(k, [[0, 'guard'], [1, 'block']], undefined, [0, 0, 0.12 * k]) };
+    },
+  },
+
+  // battle: knocked out. It totters, its knees give and it settles between its shields like a rockfall
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.18) / 0.54); const sway = Math.sin(TAU * 1.5 * u) * (1 - d); const thud = win(u, 0.66, 0.84, 0.06);
+      return {
+        ...stance([0.8 * sway, 1.2 * jolt + 0.8 * d, -0.3 - 4.6 * d - 0.3 * thud], [-4 * jolt, 3 * sway, 0], { L: { p: [1.2 * d, -0.6 * d, 0], r: [0, 0, 12 * d] }, R: { p: [-1.2 * d, -0.2 * d, 0], r: [0, 0, -12 * d] } }),
+        body: { r: [-5 * jolt + 6 * d, 0, 0] }, chest: { r: [-5 * jolt + 7 * d + 2 * thud, 0, 3 * sway] }, head: { r: [-3 * jolt + 1 * d + 4 * thud, 9 * d, 5 * sway] }, ...face(u > 0.05 ? 0.95 : 0, 16 * jolt + 7 * d), ...both(u, [[0, 'guard'], [0.14, 'wide'], [0.7, 'low']]),
+      };
+    },
+  },
+
+  // battle / evolution: the shields go up like wings
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.24, 0.12) + win(u, 0.84, 1, 0.08); const k = K(u, [[0.14, 0], [0.34, 1], [0.84, 1], [1, 0]]);
+      return { ...stance([0, 0, -0.3 - 0.9 * g + 0.25 * k], [0, 2 * osc(u, 1) * k, 0]), body: { r: [3 * g - 3 * k, 0, 0] }, chest: { r: [3 * g - 5 * k, 0, 0] }, head: { r: [1 * g - 3 * k, 0, 3 * osc(u, 2) * k] }, ...face(0.35 * k, 19 * k), ...both(u, [[0, 'guard'], [0.14, 'brace'], [0.36, 'wings'], [0.82, 'wings'], [1, 'guard']], undefined, [0, 0, 0.08 * osc(u, 3) * k]) };
+    },
+  },
+
+  // sent out: crouched behind both shields, they swing open and there it stands
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const c = 1 - smooth((u - 0.22) / 0.45); const over = win(u, 0.52, 0.98, 0.16);
+      return { ...stance([0, 0, -0.3 - 1.8 * c + 0.2 * over]), body: { r: [4 * c, 0, 0] }, chest: { r: [4 * c - 3 * over, 0, 0] }, head: { r: [-2 * c - 2 * over, 0, 0] }, ...face(u < 0.25 ? 0.9 : 0, 13 * over), ...both(u, [[0, 'block'], [0.26, 'block'], [0.64, 'wide'], [1, 'guard']], undefined, [0, 0, 0.35 * c]) };
+    },
+  },
+
+  // recalled: it closes the shields before it
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => {
+      const k = smooth(u / 0.6);
+      return { ...stance([0, 0.2 * k, -0.3 - 0.3 * k]), body: { r: [2 * k, 0, 0] }, chest: { r: [2 * k, 0, 0] }, head: { r: [3 * k, 0, 0] }, ...face(0.9 * k, 0), ...both(k, [[0, 'guard'], [1, 'block']], undefined, [0, 0, 0.1 * k]) };
     },
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

@@ -126,6 +126,30 @@ Stop your Chrome when you are done, before any test run.
 - **Fins and ears:** full, and never edge-on to the camera: the leading ray back and up, the trailing one out and forward; an ear stands
   up as much as out, or it reads as a card stuck on the head.
 - **Calm base, roaring form:** keep the form's clips and remap the jaw in a wrapper (`calm` in `rigs/castlemaw.mjs`).
+- **A mouth in one skin** (`openMouth`): sculpt the head shut, swing the lower half open inside the field, carve one cavity, weight the skin
+  smoothly to `jaw`; turning the jaw back by the open angle shuts it exactly. The muzzle needs a real chin, and no neck may reach into
+  the cavity. A long narrow muzzle: `jawOf`, or its hollow breaks out through the sides.
+- **Eyes from stacked discs** (`glassEye`): rim, white, iris, pupil and glints as separate small ellipsoids. Clean edges for 300 to 450
+  triangles where a painted lens takes 1,200 or more. A lid bulge is never thinner than two voxels, and a blinking eye keeps its depth
+  until it is nearly shut. One big eye without a mouth: lashes on the shut line, or it reads as a smile.
+- **Eyes and mouths exactly on the skin:** list the blended masses once, as a function at module level (`skinOf` in `sculpt/lib/skin.mjs`, `eyeOn`),
+  so the frames can be worked out from it and exported to the rig.
+- **Scales, runes, cells:** small flat meshes laid on the skin stay crisp for 6 triangles each (`coat`, `runes`). Out of hollows, and stop
+  before the knee. Belly plates that slide take their weights from where each point ends up, over skin in the plates' own colour.
+- **Bent signs of light:** no right-angled hooks round a middle and no stem with two arms: at game size they read as swastikas and
+  worse. Rings, dots, dashes, one curl, a leaf. Look at them small, from behind and mirrored.
+- **Cloth that hangs torn** (`pleats`, `torn`, `rags` in `sculpt/ignispectre.mjs`): one distance from the body's axis with uneven creases
+  round it and the edge cut by reach. Strips blended together are an octopus.
+- **Wool:** combed locks with one direction, covering the skin about twice over (four times is mush), the valleys only one step darker than
+  the tops; build one flank and mirror it, never across the breast. **Down:** a smooth body with small flat tufts,
+  pointed at both ends, in the body's own tone; long and sharp only on the crown and the outline.
+- **Wings:** each feather faces across the line between its neighbours' tips, or the back view is a row of wires. A wing that must be
+  both folded and open: a second, open pair waits small inside the body and grows out as the first shrinks (`gustling`).
+- **Stone:** let the Voronoi cell return its own middle and choose the colour by that, so colours end on a seam (`blocks` in
+  `sculpt/embrock.mjs`); give the seeds different weights for big and small stones (`cobbles` in `sculpt/pebblit.mjs`), about 0.1 apart
+  for fitted plates. Dark rock keeps the sprite's own greys with a little warmth. Ice plates: cut each into kites, a tone per kite
+  (`hull` in `sculpt/coldplate.mjs`). A fist of ice: smooth with painted creases, then flattened (`chisel` in `sculpt/glaciarm.mjs`).
+- **A tube that loops and lies on the ground:** the sweep carries its own `up`; work out the belly colour separately.
 
 ### The kit
 
@@ -143,6 +167,15 @@ each other: editing one of those files changes its importers, so rebuild and com
 | Fire, smoke, curls | `tongue`, `blaze`, `fire`, `wisp`, `curl`, `arc`, `spiral`, `rope` |
 | Faces | `mouthOf` + `throat` (a mouth that opens as one muzzle) |
 | Rig | `planted` (two feet), `fourPaws` (any number of legs), `armPoser`, `striker` (arms that also aim a weapon), `fighter` (every clip of a standing brawler), `eyeSlits`; body plans in `rigs/lib/` (`bird`, `fish`, `floater`, `insect`, `quadruped`, `serpent`, `biped`, `fly`) |
+
+**The second kit, `sculpt/lib/kit2.mjs` and `rigs/lib/kit2.mjs`** (from wave 2; the files it names must never import it):
+
+| For | Helpers |
+| --- | --- |
+| Dragons | `dragonEyes` + `eyeFrames` + `lidOf`, `jawOf`, `gums`, `fangs`, `claw`, `clawArm`, `antler`, `runes`, `batwing`, `sail`, `coat` (scales), `over` (a second skin with a clean edge), `flower` |
+| Furry beasts | `openMouth`, `glassEye`, `foxEar`, `combed`, `pelt`, `shag`, `collar`, `nape`, `maneRow`, `brush` and `fanTail` (tails), `wool`, `cloven`, `claws` |
+| On the skin, `sculpt/lib/skin.mjs` | `skinOf` (masses as a function before the build), `eyeOn` (an eye's frame on it), `patch` (a colour with a clean edge), `sm` |
+| Rig | `drake` (every clip of a winged beast on two, four or six legs), `beast` (every clip on four legs), `wolf` (on two), `lying` (a tail that rests on the ground) |
 
 ## Rig
 
@@ -171,6 +204,14 @@ each other: editing one of those files changes its importers, so rebuild and com
 - Flames on a hand need an `upright` joint that undoes the turns above it. Hovering creatures need no IK: export `GROUND`.
 - Before replacing a `rigs/<id>.mjs`, check who imports it (`grep -rn "'./<id>.mjs'" rigs`): a form's rig may reuse it. Move what the
   other still needs into its own file first and re-rig it; its GLB must come out byte-identical.
+- Loose props under planted feet tilt and sink with the root: take the root's transform back out (`free` in `rigs/starwhim.mjs`). What
+  hangs or lies: undo the turns of the joints above it (`plumb` in `rigs/corvlet.mjs`, `still` in `rigs/puffinch.mjs`).
+- Long-footed legs: pose the hoof and the lean of the foot, then derive the joint above (`step` in `rigs/starwhim.mjs`).
+- Wrists near the middle cross when wings go up: scale the raise down. A tightly folded elbow needs `skinBy`, not `pastBend`. A big
+  fist that turns: its joint in the middle of the fist.
+- Hair that streams back level stands up on screen like horns: let it fall by about 0.4 of its length. A fin along the spine is edge-on
+  from the front: lean its rays about 40 degrees to the side the sprite shows. A crest that leaves the head has to be flat and pointed.
+- Shut eyes on a round face bend into a bowl from above: short, flat lines, the outer corner lowest, a gap between the two.
 
 ## Budget
 
@@ -201,7 +242,7 @@ each other: editing one of those files changes its importers, so rebuild and com
 | A pinecone or hedgehog instead of fur | Short, wide locks, splayed out. Widest at the root, long, narrow, splay about 0.5; or a sweep grooved by `bump` with few locks on top |
 | A porcupine in the game | Light tips on dark fur also catch the rim light. Keep dark fur's tips mid-tone |
 | Fur like teardrops stuck on a tail | Locks on a surface that still widens are buried but for their tips. Put the hair in the sweep itself |
-| Gold turns olive, cream and white blue, brown grey-green | The game's light is cool. Paint warmer and more saturated than the sprite; judge only in the game renderer |
+| Gold turns olive, cream and white blue, brown grey-green | The game's light is cool. Paint warmer and more saturated than the sprite (cream and tan well towards orange, violet towards red); judge only in the game renderer |
 | Pale eyes and gems bloom white | `glow` over 0.5 on a pale ramp. Darken the ramp, 0.3 to 0.5 |
 | A forearm tears the thigh when it lifts | Two limbs in one field, closer than the blend. Give the arms a field of their own |
 | Toes stretched into planks in the walk | The "is this a leg" test is narrower than the stance. Test by height first |
@@ -229,6 +270,22 @@ each other: editing one of those files changes its importers, so rebuild and com
 | The knee snaps backwards mid-step | The solver took the knee's side from the swung leg. Fixed in `legIk`: the modelled bend is carried along |
 | A halo jumps every loop | It turns 45 degrees a loop but its stars differ. Rock it, or turn it by its real symmetry |
 | A sheet comes out black | The GPU dropped one Chrome. Shoot again, with two Chromes at most |
+| A giant grin when it shuts its eyes | Two long bowl-shaped lash lines that nearly meet. Short, flat, a gap, the mouth visible below |
+| A pineapple or a durian instead of down | Thick cones in even rows with brown between them. Small flat tufts on a smooth body |
+| A white tube or a sausage on the head or tail | A round section and a blunt end. Flat, tapered, a sharp hooked tip, a tongue or two |
+| Toasted or dirty wool | Valleys painted dark on top of the baked occlusion. One step darker at most |
+| A dark hole in a curl | The curl reaches the edge of its field's box, or its warp is too strong |
+| A collar like a wire hoop | A free ring. Sink the band half into the fur |
+| A football | Even hexagons with thick black seams. Uneven plates, thin seams in a dark shade of the plate |
+| A badger or a cow | A hard white blaze. Fade the face with `skyRamps` and two stops |
+| A bosom on a suit of armour | Two round domes. One plate with a shallow keel |
+| Mud instead of rock | Ramps too light and too brown. The sprite's own greys; the lava is the brightest thing |
+| Flames across the eyes | Nostrils too close together. Further out and forward, the flames leaning outwards |
+| Red holes in the sides of a jaw | The mouth's hollow comes out of a narrow muzzle. `jawOf` |
+| Slits torn in a face | A lid thinner than the voxels. 0.9 to 1.1 deep, set into the head |
+| "Assertion failed" in the build | `tris` is not a whole number |
+| A stone that vanished | `rock({ turn })` with left-handed axes is culled |
+| Two creatures mixed in one sheet, or no sheet at all | Two scripts on one Chrome, or a new Chrome started while the old one was closing. One run per port, wait until the port is free |
 
 ## Finish
 

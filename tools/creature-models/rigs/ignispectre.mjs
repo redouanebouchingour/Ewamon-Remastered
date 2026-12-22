@@ -1,142 +1,131 @@
-// Ignispectre's rig: a skeletal ghost in a ragged flame robe. The robe, mantle, spine, ribs and pelvis are the body,
-// the skull the head, the blue fire in its sockets (and the flames licking up the brow) the eyes, the flame halo round
-// the skull a one-link wisp off the head, the orange glow in the ribcage the pulsing core, the bony arms arm (upper
-// arm and elbow) + hand (forearm, wrist and claws). The hem flames, embers and smoke on the ground stay on the root.
-// Floater template. Numbers are scad/ignispectre.scad's.
-import { K, merge, osc, rigDef, smooth } from './lib/anim.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { capD, closest, ellD, isAny, near } from './lib/geo.mjs';
+// Ignispectre's rig: a burning skeleton that sways over its own hem. The model is a sculpt (sculpt/ignispectre.mjs) with its own skin weights; this
+// file has the skeleton (its pivots) and the clips. Its long arms go through named poses, the claws closing on a joint of their own; the jaw chatters;
+// the fires in its sockets are its eyes: they narrow, flare and go out; the blaze behind the skull burns in two links, the heart beats in the ribs; mantle and robe
+// swing in parts and the wind's strips on their own; lone flames drift about it on two joints. Fidgets: the flare (idle_flare), as before, and a dry rattle
+// of a laugh.
+import { HANDS, J } from '../sculpt/ignispectre.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { armPoser } from './lib/kit.mjs';
+import { euler } from './lib/limbs.mjs';
 
-const BONE = [[0.8, 0.72, 0.57], [0.88, 0.82, 0.68], [0.55, 0.45, 0.35]];
-const SOCKET = [0.06, 0.08, 0.13];
-const ROBE = [[0.22, 0.4, 0.6], [0.12, 0.25, 0.42], [0.31, 0.55, 0.72]];
-const FIRE_MID = [0.16, 0.33, 0.56];
-const FIRE_BLUE = [0.4, 0.7, 0.88];
-const FIRE_CYAN = [0.54, 0.88, 0.97];
-const FIRE_PALE = [0.74, 0.97, 0.98];
-const EMBER = [[0.94, 0.5, 0.18], [1, 0.82, 0.38]];
-const SMOKE = [[0.78, 0.74, 0.69], [0.66, 0.62, 0.58]];
-
-// fromSheet(sx, z, y) of lib.scad
-const sh = (sx, z, y) => [(sx - 0.5 * y) / Math.cos(Math.PI / 6), y, z];
-const S = [-1.2, -4.5, 33.4];   // skull centre, turned SY degrees about Z
-const SY = 18 * Math.PI / 180;
-const C = [-0.4, -1.6, 24.9];   // ribcage centre
-// arms: shoulder, elbow, wrist (L = the creature's +X side, the raised near arm)
-const ARM = {
-  L: [[4.8, 0.3, 27.4], sh(6.8, 25.2, -2), sh(10.8, 28.4, -4.5)],
-  R: [[-4.8, 0.3, 27.4], sh(-9.0, 23.8, -1), sh(-14.2, 20.8, -2.5)],
-};
-const NECK = [[-0.5, -1.2, 28.2], [-1.1, -3.2, 30.6]];
-
+const SIDES = ['L', 'R']; const eyeRot = (axes) => euler([0, 1, 2].map((i) => axes.map((a) => a[i])));
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 0.5, 18] },
-  { name: 'core', parent: 'body', at: C },
-  { name: 'head', parent: 'body', at: NECK[1] },
-  { name: 'eyes', parent: 'head', at: [-0.49, -6.69, 32.6] },
-  { name: 'wisp1', parent: 'head', at: [-0.6, -1.0, 31.5] },
-  { name: 'armL', parent: 'body', at: ARM.L[0] },
-  { name: 'handL', parent: 'armL', at: ARM.L[1] },
-  { name: 'armR', parent: 'body', at: ARM.R[0] },
-  { name: 'handR', parent: 'armR', at: ARM.R[1] },
+  { name: 'root', at: [0, 0, 0] }, { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw }, { name: 'core', parent: 'chest', at: J.core },
+  { name: 'halo1', parent: 'head', at: J.halo1 }, { name: 'halo2', parent: 'halo1', at: J.halo2 }, ...SIDES.map((s) => ({ name: `eye${s}`, parent: 'head', at: J.eye[s] })),
+  ...SIDES.flatMap((s) => [{ name: `mantle${s}`, parent: 'chest', at: J.mantle[s] }, { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s], rot: eyeRot(s === 'L' ? HANDS.L : [HANDS.R[0].map((v) => -v), HANDS.R[1], HANDS.R[2]]) }, { name: `claw${s}`, parent: `hand${s}`, at: J.wrist[s].map((v, i) => v + 2.7 * HANDS[s][1][i]), rot: [0, 0, 0] }]),
+  { name: 'mantleB', parent: 'chest', at: J.mantleB }, ...['F', 'B', 'L', 'R'].map((k) => ({ name: `robe${k}`, parent: 'body', at: J[`robe${k}`] })), { name: 'hemL', parent: 'robeL', at: J.hemL }, { name: 'hemR', parent: 'robeR', at: J.hemR }, { name: 'wispA', parent: 'root', at: J.wispA }, { name: 'wispB', parent: 'root', at: J.wispB },
 ];
-
-// a point in the skull's own frame (the scad's skull() block)
-const skullLocal = (c) => {
-  const d = [c[0] - S[0], c[1] - S[1], c[2] - S[2]];
-  return [d[0] * Math.cos(SY) + d[1] * Math.sin(SY), -d[0] * Math.sin(SY) + d[1] * Math.cos(SY), d[2]];
-};
-const skullD = (c) => {
-  const l = skullLocal(c);
-  return Math.min(
-    ellD(l, [2.9, 3.2, 2.9], [0, 0.3, 0.2]), ellD(l, [2.2, 1.7, 1.25], [0, -1.4, -1.95]),
-    ellD(l, [1.85, 1.5, 0.72], [0, -1.5, -4.05]), ellD(l, [1.9, 1.2, 0.7], [0, -2.6, -3.2]),
-    capD([Math.abs(l[0]), l[1], l[2]], [1.7, -0.8, -3.9], [2.15, -0.1, -2.2], 0.45, 0.4),
-  );
-};
-const isEye = (c) => {
-  const l = skullLocal(c);
-  return Math.abs(l[0]) < 2.8 && l[1] < -1.2 && l[2] > -1.8 && l[2] < 2.4;
-};
-const o = [0, 0, 0.42];
-const add = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
-const armParts = (c, Sd) => {
-  const [p, e, w] = ARM[Sd];
-  return [
-    [`arm${Sd}`, Math.min(capD(c, p, e, 1.1, 0.9), ellD(c, [1.15, 1.15, 1.15], e))],
-    // forearm bones, wrist and the whole claw (within the fingers' reach of the wrist)
-    [`hand${Sd}`, Math.min(capD(c, add(e, o), add(w, o), 0.62, 0.52), capD(c, add(e, o, -1), add(w, o, -1), 0.6, 0.5), ellD(c, [5.6, 5.6, 5.6], w) * 1.0)],
-  ];
-};
-const torsoD = (c) => Math.min(
-  capD(c, [-0.3, 0.6, 19.4], [-0.5, 0.2, 28.4], 0.8), ellD(c, [3.4, 2.3, 1.5], [-0.3, -0.8, 20.2]),
-  ellD([Math.abs(c[0] + 0.0), c[1], c[2]], [1.7, 1.2, 1.3], [2.0, -1.2, 20.7]), ellD(c, [5.4, 4.0, 3.9], C),
-  capD(c, [-0.4, -4.8, 27.9], [-0.3, -4.9, 25.2], 0.5), capD(c, [-4.8, 0.3, 27.4], [4.8, 0.3, 27.4], 0.6),
-  ellD([Math.abs(c[0]), c[1], c[2]], [1.05, 1.05, 1.05], [4.8, 0.3, 27.4]), capD(c, ...NECK, 0.65, 0.55),
-);
-// floating bone shards
-const SHARDS = [[sh(8.2, 37.0, 0), sh(9.3, 35.6, 0)], [sh(-15.4, 27.2, -1), sh(-14.6, 28.0, -1)], [sh(7.0, 18.4, 0), sh(7.9, 17.4, 0)]];
-const shardD = (c) => Math.min(...SHARDS.map(([a, b]) => capD(c, a, b, 0.38)));
-
-const isHalo = (c) => c[2] > 29.3 && Math.abs(c[0] + 0.6) < 9.6 && c[1] > -5.6;
-const isArmFlame = (c) => c[0] < -9.5 && c[2] > 21 && c[2] < 27;
-
-function assign(c, rgb) {
-  const fire = near(rgb, FIRE_MID, 0.03) || near(rgb, FIRE_BLUE, 0.03) || near(rgb, FIRE_CYAN, 0.03) || near(rgb, FIRE_PALE, 0.03);
-  if (isAny(rgb, SMOKE, 0.03)) return 'root';
-  if (fire) {
-    if (c[2] < 7.5) return 'root';                                   // hem flames
-    if ((near(rgb, FIRE_BLUE, 0.03) || near(rgb, FIRE_PALE, 0.03)) && isEye(c) && Math.hypot(c[0] - S[0], c[1] - S[1], c[2] - S[2]) < 4.6) return 'eyes';
-    if (isHalo(c)) return 'wisp1';
-    if (isArmFlame(c)) return 'handR';                               // flames rising off the far forearm
-    return 'body';                                                   // floating flames
-  }
-  if (isAny(rgb, EMBER, 0.03)) {
-    if (c[2] < 3) return 'root';
-    return ellD(c, [4.4, 3.6, 3.8], C) < 1.15 ? 'core' : 'body';
-  }
-  if (near(rgb, SOCKET, 0.03)) return 'head';
-  if (isAny(rgb, ROBE, 0.03)) return 'body';
-  if (isAny(rgb, BONE, 0.03)) {
-    const Sd = c[0] >= 0 ? 'L' : 'R';
-    return closest([['head', skullD(c)], ['body', Math.min(torsoD(c), shardD(c))], ...armParts(c, Sd)]);
-  }
-  return 'body';
+/** [upper arm, forearm] directions for the left arm; the right mirrors x. */
+const { arm, arms } = armPoser(J, {
+  loom: [[0.9, -0.2, 0.35], [0.45, -0.5, 1]], reach: [[0.55, -1, 0.1], [0.1, -1, 0.1]], back: [[0.85, 0.5, 0.1], [0.6, 0.1, 0.9]], swipe: [[0.35, -0.95, -0.25], [-0.4, -0.9, -0.2]], wide: [[1, 0.1, 0.1], [0.95, -0.1, 0.5]], low: [[0.85, -0.1, -0.6], [0.6, -0.4, -0.75]],
+  ward: [[0.7, -0.75, 0], [-0.4, -0.8, 0.6]], limp: [[0.55, -0.25, -0.85], [0.3, -0.55, -0.8]], trail: [[0.8, 0.55, -0.35], [0.7, 0.4, -0.35]],
+});
+/** The fingers: `L` / `R` how far they close (below 0 they spread), `bend` at the wrist. */
+const grip = (L = 0, R = L, bend = 0) => ({ handL: { r: [-bend, 0, 0] }, handR: { r: [-bend, 0, 0] }, clawL: { r: turn(HANDS.L[0], -L) }, clawR: { r: turn(HANDS.R[0], R) } });
+/** `deg` about an axis, as rotate([rx, ry, rz]) angles. */
+function turn(a, deg) { const t = (deg * Math.PI) / 180; const c = Math.cos(t); const s = Math.sin(t); const [x, y, z] = a; const k = 1 - c; return euler([[c + x * x * k, x * y * k - z * s, x * z * k + y * s], [y * x * k + z * s, c + y * y * k, y * z * k - x * s], [z * x * k - y * s, z * y * k + x * s, c + z * z * k]]); }
+/** The fires: `eye` how wide the sockets burn (0 out), `k` the blaze behind the skull, `heart` the core, `n` flickers a clip, `back` blown behind. */
+function burn(u, { eye = 1, k = 1, heart = 1, n = 10, back = 0, lean = 0 } = {}) {
+  const S = (x) => Math.max(1e-3, x); const f = (p, a) => a * (0.6 * osc(u, n, p) + 0.4 * osc(u, n * 2, p * 1.7 + 0.3)); const lid = Math.min(1, 0.3 + 0.7 * eye);
+  return {
+    eyeL: { s: [S(lid * (1 + f(0.2, 0.05))), S(lid), S(eye * (1 + f(0, 0.12)))] }, eyeR: { s: [S(lid * (1 + f(0.6, 0.05))), S(lid), S(eye * (1 + f(0.45, 0.12)))] }, core: { s: S(heart * (1 + 0.1 * Math.max(0, osc(u, 2, 0.1)) + f(0.3, 0.04))) },
+    halo1: { s: [S((0.4 + 0.6 * k) * (1 + f(0.1, 0.02))), S(0.4 + 0.6 * k), S(k * (1 + f(0, 0.04)))], r: [-back * 0.5 + 1.2 * osc(u, n / 2, 0.2), lean * 0.4 + 1.2 * osc(u, n / 2, 0.55), 0] }, halo2: { s: [1, 1, S(1 + f(0.35, 0.12))], r: [-back * 0.7 + 3 * osc(u, n / 2, 0.05), lean + 5 * osc(u, n / 2, 0.4), 0] },
+  };
 }
-
-// the claws flex: the forearms curl in a little on a beat
-const flex = (k) => ({ handL: { r: [0, 0, -12 * k] }, handR: { r: [0, 0, 12 * k] } });
+/** Cloth and stray flames: `back` streams them, `out` flares the hem, `g` the breeze, `up` lifts the mantle. */
+function rags(u, { back = 0, out = 0, g = 1, n = 2, up = 0, sw = 0, drift = 1 } = {}) {
+  const o = (c, p) => osc(u, c, p); const S = Math.max(1e-3, drift);
+  return {
+    mantleL: { r: [back * 0.3 + 1.6 * g * o(n, 0.1), -up + 1.6 * g * o(n, 0.3), 0] }, mantleR: { r: [back * 0.3 + 1.6 * g * o(n, 0.6), up - 1.6 * g * o(n, 0.8), 0] }, mantleB: { r: [back * 0.6 + up + 2.2 * g * o(n, 0.45), 0, 0] },
+    robeF: { r: [back * 0.6 - out + 2 * g * o(n, 0.15), 1.4 * g * o(1, 0.2) + sw, 0] }, robeB: { r: [back + out + 2 * g * o(n, 0.65), 1.4 * g * o(1, 0.6) + sw, 0] }, robeL: { r: [back * 0.8, -out + 2 * g * o(n, 0.4) + sw, 0] }, robeR: { r: [back * 0.8, out + 2 * g * o(n, 0.9) + sw, 0] },
+    hemL: { r: [back * 0.5, -out * 0.4 + 4 * g * o(n, 0.2) + sw * 0.6, 5 * g * o(1, 0.1)] }, hemR: { r: [back * 0.5, out * 0.4 + 3 * g * o(n, 0.7) + sw * 0.6, -4 * g * o(1, 0.4)] },
+    wispA: { p: [0.7 * o(1, 0.1), 0.5 * o(1, 0.4), 1.2 * o(1, 0)], r: [0, 0, 5 * o(1, 0.2)], s: S }, wispB: { p: [-0.6 * o(1, 0.3), 0.5 * o(1, 0.7), 1.2 * o(1, 0.5)], r: [0, 0, -5 * o(1, 0.05)], s: S },
+  };
+}
+const jaw = (o = 0) => ({ jaw: { r: [24 * o, 0, 0] } });
+const hover = (u, n = 2, a = 0.7) => a * (0.5 + 0.5 * osc(u, n, -0.1));
 
 const clips = {
-  ...floaterClips({
-    wisp: ['wisp1'], bob: 1,
-    add: {
-      idle: (t, u) => flex(0.5 + 0.5 * osc(u, 2)),
-      windup: (t, u) => flex(smooth(u / 0.8)),
-      lunge: (t, u) => flex(K(u, [[0, 1], [0.35, -0.6], [0.7, 1]])),
-      hurt: (t, u) => ({ wisp1: { s: [1, 1, 1 - 0.3 * Math.sin(Math.PI * u)] } }),
-      faint: (t, u) => ({ wisp1: { s: Math.max(0.4, 1 - 0.6 * smooth(u / 0.8)) }, core: { s: Math.max(0.8, 1 - 0.2 * smooth(u / 0.8)) } }),
-    },
-  }),
-
-  // fidget: the ghost fire flares high, the ribcage glows hot, the skull tips back and the claws spread
-  idle_flare: {
-    seconds: 2.2,
+  // swaying on its flames, one claw raised, the skull turning slowly to follow you
+  idle: {
+    seconds: 4,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.25, 1], [0.6, 1], [0.85, 0]]);
-      const fl = osc(u, 8) * on;
-      return merge({
-        body: { p: [0, 0, 0.6 + 0.5 * on] },
-        head: { r: [-12 * on, 0, 4 * fl] },
-        wisp1: { s: [1 + 0.15 * on, 1 + 0.15 * on, 1 + 0.5 * on + 0.08 * fl], r: [4 * fl, 0, 6 * fl] },
-        core: { s: 1 + 0.12 * on },
-        eyes: { s: [1 + 0.15 * on, 1, 1 + 0.25 * on] },
-        armL: { r: [0, -20 * on, 10 * on] },
-        armR: { r: [0, 20 * on, -10 * on] },
-      }, flex(-on));
+      const look = K(u, [[0, 0], [0.14, 0], [0.26, 15], [0.46, 15], [0.6, -13], [0.82, -13], [0.95, 0]]);
+      return { body: { p: [0.5 * osc(u, 1), 0, hover(u)], r: [1 * osc(u, 2, 0.2), 1.5 * osc(u, 1), 1.5 * osc(u, 1, 0.3)] }, chest: { r: [1.4 * osc(u, 2, 0.35), 1 * osc(u, 1, 0.2), look * 0.16] }, head: { r: [2 * osc(u, 2, 0.5), look * 0.3, look] }, ...jaw(0.05 + 0.05 * osc(u, 2)), ...burn(u, { eye: 1 - 0.75 * Math.max(win(u, 0.2, 0.235, 0.012), win(u, 0.52, 0.555, 0.012)), n: 14 }), ...arm('L', u, [[0, 'guard']], [0.04 * osc(u, 1), 0, 0.07 * osc(u, 2, 0.1)]), ...arm('R', u, [[0, 'guard']], [0, 0, 0.07 * osc(u, 2, 0.4)]), ...grip(6 + 9 * osc(u, 2, 0.2), 6 + 9 * osc(u, 2, 0.6), 4 * osc(u, 1)), ...rags(u) };
     },
+  },
+
+  // it comes gliding, arms trailing, all its rags and fire streaming behind
+  walk: {
+    seconds: 0.9,
+    pose: (t, u) => ({ body: { p: [0, 0, 0.3 + hover(u, 1)], r: [13, 2 * osc(u, 1), 2 * osc(u, 1, 0.25)] }, chest: { r: [6, 0, -3 * osc(u, 1, 0.2)] }, head: { r: [-14 + 1.5 * osc(u, 1, 0.3), 0, 2 * osc(u, 1, 0.2)] }, ...jaw(0.12), ...burn(u, { n: 6, back: 26 }), ...arm('L', u, [[0, 'trail']], [0, 0, 0.1 * osc(u, 1)]), ...arm('R', u, [[0, 'trail']], [0, 0, 0.1 * osc(u, 1, 0.5)]), ...grip(4, 4, 6), ...rags(u, { back: 11, n: 1, g: 1.6, up: 4 }) }),
+  },
+
+  // fidget: the skull tilts right over, the way a crow looks at something shiny
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]); return { body: { p: [0.6 * on, 0, hover(u, 1)], r: [4 * on, 3 * on, 3 * on] }, chest: { r: [6 * on, 0, 6 * on] }, head: { r: [-3 * on, 24 * on, 15 * on] }, ...jaw(0.1 + 0.15 * win(u, 0.4, 0.6, 0.05)), ...burn(u, { eye: 1 - 0.35 * on, lean: -9 * on }), ...arm('L', on, [[0, 'guard'], [1, 'low']]), ...arm('R', on, [[0, 'guard'], [1, 'ward']]), ...grip(8 * on, 14 * on + 8 * osc(u, 4) * on), ...rags(u, { n: 1 }) }; },
+  },
+
+  // fidget: it spreads its arms and lets the fire up: skull, heart and sockets all at once
+  idle_flare: {
+    seconds: 2.4,
+    pose: (t, u) => { const g = win(u, 0.02, 0.3, 0.12); const k = K(u, [[0.24, 0], [0.4, 1], [0.7, 1], [0.94, 0]]); const tr = osc(u, 20) * k; return { body: { p: [0, 0, hover(u, 1) + 1.0 * k], r: [5 * g - 4 * k, 0, 0] }, chest: { r: [10 * g - 8 * k, 0, 0.5 * tr] }, head: { r: [6 * g - 6 * k, 0, 1 * tr] }, ...jaw(0.75 * k), ...burn(u, { eye: 1 - 0.6 * g + 0.35 * k, k: 1 - 0.25 * g + 0.4 * k, heart: 1 - 0.2 * g + 0.35 * k, n: 14 }), ...arms(u, [[0, 'guard'], [0.2, 'ward'], [0.4, 'wide'], [0.7, 'wide'], [1, 'guard']]), ...grip(24 * g - 14 * k), ...rags(u, { out: 5 * k, up: 12 * k, g: 1 + 0.6 * k, drift: 1 + 0.3 * k }) }; },
+  },
+
+  // fidget: a dry rattle of a laugh, jaw clacking, ribs shaking
+  idle_rattle: {
+    seconds: 1.8,
+    pose: (t, u) => { const on = win(u, 0.06, 0.88, 0.1); const b = Math.abs(osc(u, 5)) * on; return { body: { p: [0, 0, hover(u, 1) + 0.6 * b], r: [-3 * on, 0, 0] }, chest: { r: [-5 * on + 3 * b, 1.5 * osc(u, 5) * on, 0] }, head: { r: [-6 * on + 7 * b, 5 * osc(u, 5, 0.1) * on, 0] }, ...jaw(0.1 + 0.7 * b), ...burn(u, { eye: 1 - 0.4 * on, heart: 1 + 0.15 * b }), ...arm('L', u, [[0, 'guard'], [0.2, 'loom'], [0.8, 'loom'], [1, 'guard']], [0, 0, 0.12 * b]), ...arm('R', u, [[0, 'guard'], [0.2, 'ward'], [0.8, 'ward'], [1, 'guard']], [0, 0, -0.3 * on + 0.1 * b]), ...grip(10 * on, 20 * on), ...rags(u, { up: 4 * b }) }; },
+  },
+
+  // battle: it rears up and back, one claw behind its head
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => { const w = smooth(u / 0.85); return { body: { p: [0, 1.3 * w, 0.5 + 0.8 * w], r: [-8 * w, 0, -8 * w] }, chest: { r: [-7 * w, 0, -14 * w] }, head: { r: [9 * w, 0, 18 * w] }, ...jaw(0.3 * w), ...burn(u, { eye: 1 - 0.35 * w, k: 1 + 0.12 * w, heart: 1 + 0.15 * w, n: 4 }), ...arm('R', u, [[0, 'guard'], [0.85, 'back']]), ...arm('L', u, [[0, 'guard'], [0.85, 'loom']]), ...grip(6 * w, -12 * w), ...rags(u, { back: -6 * w, up: 5 * w, n: 1 }) }; },
+  },
+
+  // battle: the great claw comes round, trailing fire; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => { const pre = K(u, [[0, 1], [0.24, 0]]); const hit = K(u, [[0.08, 0], [0.38, 1], [0.62, 1], [1, 0]]); return { body: { p: [0, 1.3 * pre - 2.6 * hit, 0.5 + 0.8 * pre], r: [-8 * pre + 13 * hit, 0, -8 * pre + 7 * hit] }, chest: { r: [-7 * pre + 9 * hit, 0, -14 * pre + 20 * hit] }, head: { r: [9 * pre - 17 * hit, 0, 18 * pre - 22 * hit] }, ...jaw(0.3 * pre + 1.0 * hit), ...burn(u, { eye: 1 + 0.2 * hit, k: 1.12 + 0.15 * hit, heart: 1.2, n: 4, back: 20 * hit }), ...arm('R', u, [[0, 'back'], [0.1, 'back'], [0.38, 'swipe'], [0.62, 'swipe'], [1, 'guard']]), ...arm('L', u, [[0, 'loom'], [0.38, 'trail'], [0.62, 'trail'], [1, 'guard']]), ...grip(0, -12 * pre + 26 * hit), ...rags(u, { back: -6 * pre + 13 * hit, up: 6 * hit, n: 1 }) }; },
+  },
+
+  // battle: hit: the bones jump, the jaw flies open, the fires gutter
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5); return { body: { p: [0.5 * sh, 1.6 * k, 0.5], r: [-10 * k, 4 * sh, 4 * sh] }, chest: { r: [-9 * k, 3 * sh, 5 * sh] }, head: { r: [-9 * k, 9 * sh, 8 * sh] }, ...jaw(0.9 * k), ...burn(u, { eye: 1 - 0.85 * k, k: 1 - 0.35 * k, heart: 1 - 0.35 * k, n: 5, back: 14 * k }), ...arms(k, [[0, 'guard'], [1, 'wide']]), ...grip(-16 * k), ...rags(u, { back: -8 * k, out: 5 * k, up: 8 * k, n: 3 }) }; },
+  },
+
+  // battle: a smaller blow: a forearm of bone before its face
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return { body: { p: [0, 1.0 * k, 0.4], r: [-2 * k, 0, 6 * k] }, chest: { r: [4 * k, 0, 5 * k] }, head: { r: [2 * k, 0, 4 * k] }, ...jaw(0), ...burn(u, { eye: 1 - 0.6 * k, k: 1 - 0.12 * k, n: 4 }), ...arm('L', k, [[0, 'guard'], [1, 'ward']]), ...arm('R', k, [[0, 'guard'], [1, 'low']]), ...grip(24 * k), ...rags(u, { back: -4 * k, n: 1 }) }; },
+  },
+
+  // battle: knocked out: the fires go one by one and what is left settles on its robe
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => { const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.58); const sway = Math.sin(TAU * 1.5 * u) * (1 - d); const out = 1 - smooth((u - 0.2) / 0.45); return { body: { p: [0.4 * sway, 0.8 * jolt + 0.4 * d, 0.5 * jolt - 0.75 * d], r: [-6 * jolt + 6 * d, 4 * sway - 4 * d, 3 * sway] }, chest: { r: [-6 * jolt + 17 * d, 3 * sway, 0] }, head: { r: [-7 * jolt + 13 * d, 13 * d + 4 * sway, -6 * d] }, ...jaw(0.8 * jolt + 0.55 * d), ...burn(u, { eye: out, k: 1 - 0.72 * d, heart: 1 - 0.7 * d, n: 12 }), ...arms(u, [[0, 'guard'], [0.14, 'wide'], [0.7, 'limp']]), ...grip(-10 * jolt + 6 * d), ...rags(u, { out: 5 * d, g: 1 - 0.9 * d, up: 5 * jolt - 3 * d, drift: 1 - 0.95 * d }) }; },
+  },
+
+  // battle / evolution: both claws flung up, the whole of it ablaze
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => { const g = win(u, 0, 0.22, 0.1); const k = K(u, [[0.12, 0], [0.36, 1], [0.78, 1], [1, 0]]); return { body: { p: [0, 0, 0.4 + 2.0 * k - 0.4 * g], r: [4 * g - 4 * k, 0, 0] }, chest: { r: [8 * g - 7 * k, 0, 6 * osc(u, 2) * k] }, head: { r: [4 * g - 3 * k, 5 * osc(u, 2) * k, 0] }, ...jaw(0.4 * k + 0.5 * Math.abs(osc(u, 3)) * k), ...burn(u, { eye: 1 + 0.3 * k, k: 1 + 0.35 * k, heart: 1 + 0.3 * k, n: 8 }), ...arms(u, [[0, 'guard'], [0.16, 'ward'], [0.36, 'loom'], [0.78, 'loom'], [1, 'guard']], [0, 0, 0.15 * k]), ...grip(20 * g - 8 * k + 8 * osc(u, 4) * k), ...rags(u, { out: 7 * k, up: 12 * k, g: 1.5, drift: 1 + 0.35 * k }) }; },
+  },
+
+  // sent out: a heap of rags; the heart lights, then the sockets, then it rises
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => { const c = 1 - smooth((u - 0.18) / 0.44); const over = win(u, 0.52, 0.96, 0.18); return { body: { p: [0, 0, -0.9 * c + 0.7 * over], r: [6 * c - 3 * over, 0, 0] }, chest: { r: [19 * c - 5 * over, 0, 0] }, head: { r: [13 * c - 7 * over, 0, 0] }, ...jaw(0.5 * over), ...burn(u, { eye: smooth((u - 0.2) / 0.2) * (1 + 0.25 * over), k: 0.35 + 0.65 * (1 - c) + 0.2 * over, heart: 0.5 + 0.5 * smooth(u / 0.25) + 0.2 * over, n: 6 }), ...arms(u, [[0, 'limp'], [0.2, 'limp'], [0.6, 'loom'], [0.76, 'loom'], [1, 'guard']]), ...grip(20 * c - 10 * over), ...rags(u, { out: 4 * c, up: -3 * c + 7 * over, n: 1, drift: 1 - c }) }; },
+  },
+
+  // recalled: a slow bow, and the eyes burn down to a point
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => { const k = smooth(u / 0.65); return { body: { p: [0, 0.3 * k, 0.2], r: [6 * k, 0, 0] }, chest: { r: [10 * k, 0, 0] }, head: { r: [-2 * k, 0, 0] }, ...jaw(0.05), ...burn(u, { eye: 1 - 0.8 * k, k: 1 - 0.2 * k, n: 4 }), ...arm('L', u, [[0, 'guard'], [0.65, 'wide']]), ...arm('R', u, [[0, 'guard'], [0.65, 'ward']], [0, 0, -0.4 * k]), ...grip(12 * k), ...rags(u, { up: 3 * k }) }; },
   },
 };
 
-export default rigDef({ joints, assign, clips });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

@@ -1,211 +1,148 @@
-// Briarvaunt's rig: a great forest lion-stag on four thick legs, a big leaf-plated mane and a bark breastplate (on
-// the body), a lion head looking straight ahead with wide antlers hung with glowing orbs (part of the head), leafy
-// ears, a long plume of leaf plates curling up behind and spirit motes drifting round it (their own joint). Game stance
-// since 2026-12-09: head straight, front legs paired, the plume trailing along Y. The
-// glowing teal eyes are lib.scad eye()s inside the scaled face block, so eyeKit gives them lids. Numbers are
-// scad/briarvaunt.scad's.
-import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { capD, closest, ellD, isAny, petalD, subFrame } from './lib/geo.mjs';
-import { quadrupedClips } from './lib/quadruped.mjs';
+// Briarvaunt's rig: a great forest lion with a stag's crown. The model is a sculpt (sculpt/briarvaunt.mjs) with its own skin weights; this file has
+// the skeleton (its pivots) and the clips. All four paws are planted by IK (fourPaws): a clip moves the trunk and says where the feet are. It is heavy and
+// slow to move, and what it wears moves after it: the ruff in four parts, the lights hanging in the crown on two joints that stay plumb, the wisp, the star in the
+// shield, the plume of a tail in six links, the spirit lights adrift. The jaw opens. It keeps the old fidgets: the shake that sets every light swinging,
+// the crown lowered and tossed, the nose at the ground.
+import { EYES, J, LEG, TAIL_JOINTS } from '../sculpt/briarvaunt.mjs';
+import { HIDE, K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { fourPaws } from './lib/kit.mjs';
+import { euler } from './lib/limbs.mjs';
 
-const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-const unit = (d) => mul3(d, 1 / Math.hypot(...d));
-const foldX = (c) => [Math.abs(c[0]), c[1], c[2]];
-const minOf = (...ds) => Math.min(...ds);
-// the scad's lobe(p, d, l, w, th): an ellipsoid from p along d
-const lobeD = (c, p, d, l, w) => capD(c, add3(p, mul3(unit(d), Math.min(w, l * 0.5))), add3(p, mul3(unit(d), l - Math.min(w, l * 0.5) * 0.6)), w, w * 0.6);
-const hullElD = (c, parts) => minOf(...parts.map(([r, p]) => ellD(c, r, p)));
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const D2R = Math.PI / 180;
-// the scad's shingle(p, n, f, l, w, th, c, lift): a plate rooted at p running along f (on the surface), its tip lifted
-const shingleSeg = (p, n, f, l, w, lift) => {
-  const nn = unit(n);
-  const ff = unit(sub3(f, mul3(nn, dot(f, nn))));
-  const dir = add3(mul3(ff, Math.cos(lift * D2R)), mul3(nn, Math.sin(lift * D2R)));
-  return [add3(p, mul3(dir, Math.min(w, l * 0.3))), add3(p, mul3(dir, l * 0.95 - Math.min(w, l * 0.3) * 0.5)), w];
-};
-const segD = (c, [a, b, w]) => capD(c, a, b, w, w * 0.8);
-
-// ---- the head block: translate(HC) rotate([0, 0, HY]), the face inside it scale(HS)
-const HC = [0, -13.3, 26.3];
-const HY = 0;
-const HS = 1.15;
-const hf = subFrame(HC, [0, 0, HY]);
-const hfs = subFrame(HC, [0, 0, HY], HS);
-const EYE = [2.0, -4.1, -0.1];
-const eyeL = { side: 'L', at: EYE, size: 0.9, yaw: 14, frame: hfs };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.47, 0.67, 0.51] });
-
-// ---- the scad's arrays
-const LEGS = {
-  legFL: [[4.3, -10, 14], [4.5, -11, 6], [4.5, -11.4, 1.9]],
-  legFR: [[-4.3, -10, 14], [-4.5, -11, 6], [-4.5, -11.4, 1.9]],
-  legBL: [[4.6, 9, 14], [5, 12.5, 6.5], [5, 10.6, 1.9]],
-  legBR: [[-4.6, 9, 14], [-5, 12.5, 6.5], [-5, 10.6, 1.9]],
-};
-const TAIL = [[0.5, 14, 16.5], [1.2, 17, 13], [2, 20.5, 12.5], [2.8, 23, 15.4], [3.5, 23.6, 19.4], [4.1, 22.7, 23.2], [4.5, 20.8, 25.0],
-  [4.6, 18.4, 24.2], [4.5, 17.8, 21.2], [4.3, 19.4, 19.6]];
-const TAIL_R = [1.8, 2.2, 2.6, 2.9, 3.0, 2.8, 2.4, 1.9, 1.4, 1.0];
-const TC = [3, 20.5, 19];
-const tail = ['tail1', 'tail2', 'tail3'];
-const tailLink = (i) => (i < 2 ? 'tail1' : i < 5 ? 'tail2' : 'tail3');
-
-// the drifting motes: [centre, colour] (orbs, wisps, the leaves' middles)
-const MOTES = [[10.4, -2, 29.5], [13.3, -14, 22], [14.2, -12, 14], [15.8, 4, 9.5], [12.4, -10, 10.1], [15.4, 2, 8.9]]
-  .flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]);
-const MOTE_C = [[0.5, 0.75, 1], [0.75, 0.66, 0.95], [0.66, 0.88, 0.95], [0.42, 0.66, 0.33], [0.62, 0.45, 0.25]];
-
+const SIDES = ['L', 'R'];
+const eyeRot = (axes) => euler([0, 1, 2].map((i) => axes.map((a) => a[i])));
+const both2 = (fn) => Object.assign({}, ...SIDES.map((s) => fn(s, s === 'L' ? 1 : -1)));
+/** The eyes: 'open' (`blink` 0..1 squashes them, `wide` their size), or the drawn 'shut' / 'happy' line; what is not in use is shrunk away. */
+const eyes = (kind = 'open', blink = 0, wide = 1) => { const l = kind !== 'open' ? kind : blink > 0.7 ? 'shut' : null; return both2((s) => ({ [`eye${s}`]: { s: l ? HIDE : [wide, wide, wide * (1 - 0.75 * blink)] }, [`shut${s}`]: { s: l === 'shut' ? 1 : HIDE }, [`happy${s}`]: { s: l === 'happy' ? 1 : HIDE } })); };
+const LEGS = Object.keys(LEG); const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  ...Object.entries(LEGS).map(([name, [hip]]) => ({ name, parent: 'root', at: hip })),
-  { name: 'body', parent: 'root', at: [0, -1, 15] },
-  { name: 'head', parent: 'body', at: [0, -11, 23.5] },
-  { name: 'earL', parent: 'head', at: hfs.world([4.2, 0.4, 2.4]) },
-  { name: 'earR', parent: 'head', at: hfs.world([-4.2, 0.4, 2.4]) },
-  { name: 'tail1', parent: 'body', at: TAIL[0] },
-  { name: 'tail2', parent: 'tail1', at: TAIL[2] },
-  { name: 'tail3', parent: 'tail2', at: TAIL[5] },
-  { name: 'motes', parent: 'root', at: [0, 0, 0] },
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, ...LEGS.flatMap((n) => [{ name: `leg${n}`, parent: 'root', at: LEG[n].hip }, { name: `shin${n}`, parent: `leg${n}`, at: LEG[n].knee }, { name: `foot${n}`, parent: `shin${n}`, at: LEG[n].ankle }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw },
+  ...SIDES.flatMap((s) => [{ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: eyeRot(EYES[s].axes) }, { name: `shut${s}`, parent: 'head', at: J.eye[s], scale: HIDE }, { name: `happy${s}`, parent: 'head', at: J.eye[s], scale: HIDE }, { name: `ear${s}`, parent: 'head', at: J.ear[s] }, { name: `mane${s}`, parent: 'chest', at: J.mane[s] }, { name: `hang${s}`, parent: 'head', at: J.hang[s] }]),
+  { name: 'maneT', parent: 'chest', at: J.maneT }, { name: 'maneC', parent: 'chest', at: J.maneC }, { name: 'wisp', parent: 'head', at: J.wisp }, { name: 'core', parent: 'chest', at: J.core },
+  ...tails.map((n, i) => ({ name: n, parent: i === 0 ? 'body' : tails[i - 1], at: J.tail[i] })), { name: 'motes', parent: 'root', at: J.motes }, { name: 'motes2', parent: 'root', at: J.motes },
 ];
-
-// ---- part tests (normalised distances; the nearest primitive wins)
-const ANTLER = [
-  [[2.6, 0.6, 4.1], [5.0, 1.0, 5.2], [8.0, 1.4, 6.8], [10.8, 1.4, 8.6], [12.6, 1.2, 11.2]],
-  [[5.0, 1.0, 5.2], [5.4, 0.6, 8.8], [6.0, 0.2, 11.6]],
-  [[8.0, 1.4, 6.8], [8.6, 1.2, 10.0], [9.0, 0.8, 12.4]],
-  [[10.8, 1.4, 8.6], [12.8, 1.6, 7.8], [14.0, 1.6, 8.6]],
-  [[5.0, 1.0, 5.2], [3.8, 0.8, 8.0], [3.6, 0.6, 9.8]],
-];
-const ORBS = [[6.2, 0, 12.5], [12.9, 1.0, 12.1], [4.4, 0.2, 4.0], [14.5, 1.6, 9.4], [10.4, 0.4, 7.4], [9.2, 0.6, 13.2], [7.4, 0.6, 5.6], [3.5, 0.4, 10.6]];
-const antlerD = (p) => minOf(
-  ...ANTLER.flatMap((b) => b.slice(1).map((q, i) => capD(p, b[i], q, 1.6, 1.2))),
-  ...ORBS.map((o) => ellD(p, [1.6, 1.6, 1.6], o)),
-);
-const headD = (c) => {
-  const s = hfs.local(c);
-  const sf = foldX(s);
-  return minOf(
-    ellD(s, [4.9, 4.3, 4.3]), ellD(sf, [1.9, 1.1, 0.8], [1.9, -3.75, 0.95]), capD(s, [0, -3.6, 0.6], [0, -6.2, -1.3], 1.0, 0.85),
-    ellD(s, [2.2, 2.4, 1.7], [0, -4.6, -2.4]), ellD(s, [1.5, 1.7, 0.9], [0, -4.8, -3.9]), ellD(s, [1.1, 0.9, 0.9], [0, -6.95, -1.5]),
-    capD(s, [0, -1, 3.8], [0, -0.8, 5.8], 1.2, 0.9), capD(s, [0.2, -0.8, 5.8], [-1.8, -0.4, 7.3], 0.9, 0.5),
-    lobeD(sf, [4.0, -1.8, -1.0], [1, 0.1, -0.4], 3.0, 2.0), lobeD(sf, [3.4, -2.4, -2.8], [0.7, 0, -1], 2.8, 1.8),
-    lobeD(sf, [4.4, -0.4, 1.0], [1, 0.3, 0.2], 2.8, 1.8),
-    antlerD(foldX(hf.local(c))),
-  );
-};
-const earD = (sgn) => (c) => {
-  const s = hfs.local(c);
-  if (Math.sign(s[0]) !== sgn) return Infinity;
-  return lobeD(foldX(s), [4.2, 0.4, 2.4], [1, 0.45, 0.5], 2.6, 1.3);
-};
-
-const TORSO = [[[6.6, 6.3, 6.6], [0, -11, 15.5]], [[6.9, 7.3, 6.5], [0, -1, 15.2]], [[6.5, 6.8, 6.3], [0, 9.5, 14.8]]];
-const MOSS = [[[5.6, 6.3, 6.8], [0, -11, 15.8]], [[6.0, 7.3, 6.8], [0, -1, 15.5]], [[5.6, 6.8, 6.6], [0, 9.5, 15.0]]];
-// the mane: its core (hull of MANE_E) and the leaf plates of MANE_ROWS, placed as the scad does
-const MANE_E = [[[9.0, 7.0, 7.0], [0, -8, 23.2]], [[8.8, 6.2, 5.4], [0, -4.5, 18.6]]];
-const MANE_ROWS = [[0, 72], [0, 48], [0, 24], [0, 0], [0, -24], [1, 0], [1, -26]];
-const MANE = [];
-MANE_ROWS.forEach(([ei, e], ri) => {
-  const [R, C] = MANE_E[ei];
-  for (let j = 0; j < 12; j++) {
-    const a = (j * 30 + (ri % 2) * 15) * D2R;
-    const ce = Math.cos(e * D2R);
-    const p = add3(C, [R[0] * ce * Math.sin(a), -R[1] * ce * Math.cos(a), R[2] * Math.sin(e * D2R)]);
-    const n = [ce * Math.sin(a) / R[0], -ce * Math.cos(a) / R[1], Math.sin(e * D2R) / R[2]];
-    if (Math.hypot(...sub3(p, HC)) > 6.2 && !(ei === 1 && Math.cos(a) > 0.6)) {
-      MANE.push(shingleSeg(sub3(p, mul3(unit(n), 0.3)), n, [0, 0.35, -1], 4.6, 2.4, 14));
-    }
-  }
-});
-const bodyD = (c) => minOf(
-  hullElD(c, TORSO), hullElD(c, MOSS), hullElD(c, MANE_E),
-  ...MANE.map((m) => segD(c, m)),
-  ellD(c, [5, 3.2, 3.6], [0.8, -13.6, 20.2]),
-  ...[-3, 0, 3].map((x) => lobeD(c, [x + 0.8, -15.6, 19.5], [x * 0.15, -0.6, -1], 2.4, 1.5)),
-  ellD(c, [7.4, 7.1, 7.4], [0, -11, 15.5]),
-);
-const legD = ([h, k, f]) => (c) => minOf(
-  capD(c, h, k, 3.9, 3.1), capD(c, k, f, 3.1, 2.9), ellD(c, [3.3, 3.9, 1.9], [f[0], f[1] - 0.7, f[2]]),
-  ellD(c, [4.4, 1.6, 1.2], [f[0], f[1] - 3.9, 0.7]),
-);
-// the plume: a slim core and two fans of four leaf plates per point, each turned PLUME_TILT out of the tail's plane
-// (normal TN) to either side
-const TN = [1, 0, 0];
-const PLUME_TILT = 42;
-const PLUME = [];
-for (let i = 0; i <= 8; i++) {
-  const p = TAIL[i];
-  const tg = unit(sub3(TAIL[i + 1], TAIL[Math.max(i - 1, 0)]));
-  const pc = sub3(p, TC);
-  const o0 = sub3(pc, mul3(tg, dot(pc, tg)));
-  const o = unit(sub3(o0, mul3(TN, dot(o0, TN))));
-  for (const k of [-1, 1]) {
-    const th = k * PLUME_TILT * D2R;
-    const ot = add3(mul3(o, Math.cos(th)), mul3(TN, Math.sin(th)));
-    const nt = sub3(mul3(TN, Math.cos(th)), mul3(o, Math.sin(th)));
-    [-50, -14, 22, 58].forEach((phi) => {
-      const f = add3(mul3(tg, Math.cos(phi * D2R)), mul3(ot, Math.sin(phi * D2R)));
-      PLUME.push([tailLink(i), shingleSeg(p, nt, f, 3.6 + TAIL_R[i] * 0.9, 0.95 + TAIL_R[i] * 0.35, 6)]);
-    });
-  }
+const stand0 = fourPaws(LEG, J.body);
+/** The trunk always hangs a hair low, so the elbows never lock. */
+const stand = (p = [0, 0, 0], r = [0, 0, 0], feet = {}) => stand0([p[0], p[1], p[2] - 0.35], r, feet);
+/** Ruff, crown lights, tail and motes: `g` the breeze, `back` streams them, `puff` the ruff on end, `sw` a swing sideways, `lift` the tail, `glow` the star. */
+function wild(u, { g = 1, back = 0, puff = 0, sw = 0, lift = 0, wag = 6, n = 2, glow = 0, nod = 0, motes = 1 } = {}) {
+  const o = (c, p) => osc(u, c, p);
+  return {
+    maneL: { r: [back * 0.3 + 1.2 * g * o(n, 0.1), -puff + 1.4 * g * o(n, 0.4), back + 1.8 * g * o(n, 0) + sw * 0.3] }, maneR: { r: [back * 0.3 + 1.2 * g * o(n, 0.6), puff - 1.4 * g * o(n, 0.9), -back - 1.8 * g * o(n, 0.5) + sw * 0.3] }, maneT: { r: [-back * 0.6 - puff * 0.6 + 1.5 * g * o(n, 0.25), sw * 0.4, 0] }, maneC: { r: [back * 0.5 - puff * 0.5 + 1.8 * g * o(n, 0.7), 0, sw * 0.4] },
+    hangL: { r: [-nod + 4 * g * o(n, 0.15), sw + 3 * g * o(1, 0.3), 0] }, hangR: { r: [-nod + 4 * g * o(n, 0.45), sw + 3 * g * o(1, 0.7), 0] }, wisp: { r: [-back * 0.6 + 4 * g * o(n, 0.2), 6 * g * o(n, 0.45), 0], s: [1, 1, 1 + 0.06 * o(n * 2, 0.1)] },
+    core: { s: 1 + 0.05 * (0.5 + 0.5 * o(2, 0.1)) + glow },
+    ...merge(wave(tails, u, { cycles: 1, lag: 0.12, amp: [1.5 * g, wag * 0.5, wag], grow: 0.12 }), Object.fromEntries(tails.map((t, i) => [t, { r: [lift * (i === 0 ? 1 : 0.18), 0, 0] }]))),
+    motes: { p: [0.7 * o(1, 0.2), 0.5 * o(1, 0.5), 1.0 * o(1, 0)], r: [0, 0, 5 * o(1, 0.1)], s: motes }, motes2: { p: [-0.6 * o(1, 0.45), 0.4 * o(1, 0.1), 1.0 * o(1, 0.5)], r: [0, 0, -5 * o(1, 0.3)], s: motes },
+  };
 }
-const tailD = (n) => (c) => {
-  let best = Infinity;
-  for (let i = 0; i < TAIL.length - 1; i++) {
-    if (tailLink(i) === n) best = Math.min(best, capD(c, TAIL[i], TAIL[i + 1], TAIL_R[i] * 0.6, TAIL_R[i + 1] * 0.6));
-  }
-  for (const [name, seg] of PLUME) if (name === n) best = Math.min(best, segD(c, seg));
-  if (n === 'tail1') best = Math.min(best, lobeD(c, add3(TAIL[2], [0, -1, -1.8]), [0.4, -0.5, -1], 1.6, 0.7));
-  if (n === 'tail3') best = Math.min(best, lobeD(c, add3(TAIL[5], [0, -1, 2]), [-0.3, -0.5, 1], 1.6, 0.7));
-  return best;
-};
-
-const PARTS = [
-  ['head', headD], ['earL', earD(1)], ['earR', earD(-1)], ['body', bodyD],
-  ...Object.entries(LEGS).map(([n, l]) => [n, legD(l)]),
-  ...tail.map((n) => [n, tailD(n)]),
-];
-
-function assign(c, rgb) {
-  if (isAny(rgb, MOTE_C, 0.03) && MOTES.some((m) => ellD(c, [2.2, 2.2, 2.2], m) < 1)) return 'motes';
-  return closest(PARTS.map(([n, t]) => [n, t(c)]));
-}
-
-const drift = (u, cycles = 1, amp = 1) => ({ motes: { p: [0, 0, 1.2 * amp * osc(u, cycles)], r: [0, 0, 5 * amp * osc(u, cycles, 0.25)] } });
-
-const base = quadrupedClips({
-  face, tail, hipH: 14, stride: 12,
-  add: {
-    idle: (t, u) => drift(u, 1),
-    walk: (t, u) => drift(u, 2, 0.6),
-    idle_sniff: (t, u) => drift(u, 1),
-    idle_shake: (t, u) => drift(u, 3, 2),
-    hurt: (t, u) => drift(u, 3, 2),
-    faint: (t, u) => ({ motes: { p: [0, 0, -3 * K(u, [[0.2, 0], [0.9, 1]])] } }),
-    celebrate: (t, u) => drift(u, 2, 2),
-  },
-});
+const ears = (l = 0, r = l) => ({ earL: { r: [l, -l * 0.3, 0] }, earR: { r: [r, r * 0.3, 0] } });
+const jaw = (o = 0) => ({ jaw: { r: [27 * o, 0, 0] } });
 
 const clips = {
-  ...base,
-  // fidget: lowers the antlers and shakes them so the glowing orbs sway, the motes swirling up round the head
-  idle_antlers: {
-    seconds: 2.6,
+  // standing like a hill: the ribs fill, the head turns slowly, the lights sway in the crown
+  idle: {
+    seconds: 5,
     pose: (t, u) => {
-      const low = K(u, [[0, 0], [0.18, 1], [0.72, 1], [0.9, 0]]);
-      const sh = Math.sin(TAU * 4 * u) * win(u, 0.22, 0.7, 0.05);
-      return merge({
-        body: { r: [3 * low, 0, 0] },
-        head: { r: [16 * low, 4 * sh, 8 * sh] },
-        motes: { r: [0, 0, 40 * low], p: [0, 0, 3 * low] },
-        ...face.pose(low > 0.5 && Math.abs(sh) > 0.4 ? 'squeeze' : 'open'),
-      }, Object.fromEntries(tail.map((n, i) => [n, { r: [4 * low, 0, 5 * sh * (1 + 0.3 * i)] }])));
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.14, 0], [0.26, 13], [0.46, 13], [0.6, -12], [0.82, -12], [0.95, 0]]);
+      return { ...stand([0.4 * osc(u, 1), 0.15 * osc(u, 1, 0.25), -0.15 * br], [0.4 * osc(u, 1, 0.2), 0.6 * osc(u, 1), 0]), body: { r: [0, 0, 1 * osc(u, 1, 0.1)] }, chest: { r: [-0.7 * osc(u, 2, 0.1), 0, look * 0.12], s: [1 + 0.014 * br, 1, 1 + 0.018 * br] }, head: { r: [1.2 * osc(u, 2, 0.35), look * 0.12, look] }, ...jaw(0.02 + 0.02 * br), ...eyes('open', blinks(u, [[0.19, 0.22], [0.52, 0.55], [0.88, 0.91]])), ...ears(-10 * win(u, 0.62, 0.68, 0.02), -10 * win(u, 0.3, 0.36, 0.02)), ...wild(u, { sw: 2 * osc(u, 1, -0.1) }) };
     },
+  },
+
+  // a heavy, rolling pace, the head low and level, the plume swaying
+  walk: {
+    seconds: 1,
+    pose: (t, u) => {
+      const foot = (n) => {
+        const F = n[0] === 'F'; const v = (((u + { FL: 0, BR: 0.06, FR: 0.5, BL: 0.56 }[n]) % 1) + 1) % 1; const down = 0.58; const A = 3.8; const y0 = -({ FL: -0.9, FR: 0.9, BL: 0.9, BR: -0.9 }[n]); const x = -Math.sign(LEG[n].hip[0]) * 0.8;
+        if (v < down) { const q = v / down; return { p: [x, y0 + A * (2 * q - 1), 0.6 * smooth((q - 0.78) / 0.22)], r: [-6 * smooth(1 - q / 0.16) + 20 * smooth((q - 0.74) / 0.26), 0, 0] }; }
+        const q = (v - down) / (1 - down); return { p: [x, y0 + A * (1 - 2 * smooth(q)), 0.6 * (1 - q) + (F ? 2.4 : 1.9) * Math.sin(Math.PI * q)], r: [K(q, [[0, 20], [0.35, F ? 40 : 26], [0.8, -4], [1, -6]]), 0, 0] };
+      };
+      const s = osc(u, 1, 0.22);
+      return { ...stand([0.4 * s, 0, -0.7 + 0.35 * osc(u, 2, 0.05)], [0.6 * osc(u, 2, 0.3), 1.8 * s, 0], Object.fromEntries(LEGS.map((n) => [n, foot(n)]))), body: { r: [0, 0, 2.5 * s] }, chest: { r: [1.2 * osc(u, 2, 0.2), 0, -4 * s] }, head: { r: [2 + 1.8 * osc(u, 2, 0.35), 0, 2 * s] }, ...jaw(0.05), ...eyes(), ...ears(-5 + 2 * osc(u, 2)), ...wild(u, { g: 1.4, back: 5, sw: 3 * osc(u, 1, 0.05), lift: 4, wag: 7, nod: 3 }) };
+    },
+  },
+
+  // fidget: the great head comes round and down to you, unhurried
+  idle_look: {
+    seconds: 3,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.2, 1], [0.76, 1], [0.95, 0]]); return { ...stand([0.8 * on, -0.3 * on, -0.4 * on], [1.2 * on, 0, 2 * on]), body: { r: [0, 0, 3 * on] }, chest: { r: [2 * on, 0, 8 * on], s: [1 + 0.01 * osc(u, 2), 1, 1] }, head: { r: [5 * on, 7 * on, 19 * on] }, ...jaw(0.04), ...eyes('open', blinks(u, [[0.34, 0.38], [0.62, 0.66]])), ...ears(-4 * on, 6 * on), ...wild(u, { sw: -7 * on + 2 * osc(u, 2) * on, wag: 8, nod: 5 * on }) }; },
+  },
+
+  // fidget: a shake from nose to tail; every light in the crown swings
+  idle_shake: {
+    seconds: 2.4,
+    pose: (t, u) => { const on = win(u, 0.1, 0.74, 0.1); const w = (d) => osc(u, 12, -d) * on; return { ...stand([0.3 * w(0.05), 0, -0.6 * on], [1 * on, 2 * w(0.12), 0]), body: { r: [0, 1.5 * w(0.2), 3 * w(0.2)] }, chest: { r: [1 * on, 3 * w(0.1), 5 * w(0.1)] }, head: { r: [6 * on, 9 * w(0), 13 * w(0)] }, ...jaw(0.1 * on), ...eyes(on > 0.4 ? 'shut' : 'open', blinks(u, [[0.86, 0.9]])), ...ears(-14 * on), ...wild(u, { sw: 20 * osc(u, 12, -0.18) * on, puff: 9 * on, wag: 9, g: 1 + on, nod: 6 * on, glow: 0.05 * on }) }; },
+  },
+
+  // fidget: lowers the crown as if to show you the lights in it, then tosses it up; they flare
+  idle_antlers: {
+    seconds: 2.8,
+    pose: (t, u) => { const d = win(u, 0.05, 0.52, 0.16); const up = win(u, 0.5, 0.9, 0.1); return { ...stand([0, -0.4 * d + 0.5 * up, -0.9 * d], [3 * d - 2 * up, 0, 0]), chest: { r: [4 * d - 3 * up, 0, 4 * osc(u, 2) * d] }, head: { r: [17 * d - 14 * up, 0, 6 * osc(u, 2, 0.05) * d] }, ...jaw(0.4 * up), ...eyes('open', 0.5 * d), ...ears(-10 * d - 6 * up), ...wild(u, { puff: 9 * up, nod: 17 * d - 14 * up, sw: 6 * osc(u, 3) * up, lift: 10 * up, wag: 7, glow: 0.25 * up, motes: 1 + 0.25 * up }) }; },
+  },
+
+  // fidget: nose to the ground, reading who went by
+  idle_sniff: {
+    seconds: 2.6,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.22, 1], [0.74, 1], [0.95, 0]]); const sn = Math.max(0, osc(u, 9)) * on; return { ...stand([0.5 * osc(u, 1) * on, -0.6 * on, -2.6 * on], [9 * on, 0, 0], { FL: { p: [0, -1.6 * on, 0] } }), chest: { r: [13 * on, 0, 6 * osc(u, 1) * on] }, head: { r: [23 * on - 2 * sn, 0, 9 * osc(u, 1, 0.05) * on] }, ...jaw(0.03), ...eyes('open', 0.35 * on), ...ears(4 * on), ...wild(u, { nod: 44 * on, wag: 9, lift: 5 * on, sw: 3 * osc(u, 1) * on }) }; },
+  },
+
+  // battle: sinks on its haunches, crown lowered, the ruff on end
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => { const w = smooth(u / 0.85); return { ...stand([0, 2.2 * w, -1.7 * w], [4 * w, 0, 0]), chest: { r: [3 * w, 0, 0] }, head: { r: [7 * w, 0, 0] }, ...jaw(0.12 * w), ...eyes('open', 0.35 * w), ...ears(-16 * w), ...wild(u, { g: 0.4, n: 1, puff: 9 * w, back: -4 * w, wag: 2, lift: 8 * w, nod: 13 * w, glow: 0.2 * w }) }; },
+  },
+
+  // battle: the charge: up off the forelegs and down with all its weight, crown first; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const pre = K(u, [[0, 1], [0.22, 0]]); const air = K(u, [[0.04, 0], [0.22, 1], [0.42, 0]]); const hit = K(u, [[0.12, 0], [0.38, 1], [0.62, 1], [1, 0]]); const fp = (d) => ({ p: [0, -3.8 * hit, 3.6 * air + d], r: [-20 * air, 0, 0] });
+      return { ...stand([0, 2.2 * pre - 3.0 * hit, -1.7 * pre + 1.6 * air - 0.9 * hit], [4 * pre - 9 * air + 5 * hit, 0, 0], { FL: fp(0), FR: fp(0.5 * air) }), chest: { r: [3 * pre + 3 * hit, 0, 0] }, head: { r: [7 * pre - 12 * air + 8 * hit, 0, 0] }, ...jaw(0.12 * pre + 1.0 * K(u, [[0.05, 0], [0.26, 1], [0.5, 0.6], [1, 0]])), ...eyes('open', 0.25), ...ears(-18), ...wild(u, { g: 0.6, n: 1, puff: 9 * pre, back: 12 * hit, wag: 3, lift: 8, nod: 8 * hit, sw: 0, glow: 0.3 * hit }) };
+    },
+  },
+
+  // battle: hit: the head is thrown up, it gives ground on all fours
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5); return { ...stand([0.4 * sh, 1.7 * k, -1.0 * k], [-3 * k, 2 * sh, 2 * sh]), chest: { r: [-4 * k, 0, 3 * sh] }, head: { r: [-10 * k, 6 * sh, 6 * sh + 5 * k] }, ...jaw(0.75 * k), ...eyes(u > 0.05 ? 'shut' : 'open'), ...ears(-22 * k), ...wild(u, { g: 1.2, puff: 8 * k, back: -6 * k, sw: 12 * sh, wag: 4, lift: -5 * k, nod: -10 * k, glow: -0.3 * k }) }; },
+  },
+
+  // battle: a flinch behind its own crown
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return { ...stand([0, 1.2 * k, -0.9 * k], [1 * k, 0, 0]), chest: { r: [2 * k, 0, 0] }, head: { r: [9 * k, 0, 6 * k] }, ...jaw(0), ...eyes('open', 0.95 * k), ...ears(-14 * k), ...wild(u, { g: 0.6, n: 1, puff: 6 * k, back: -3 * k, wag: 2, nod: 9 * k, glow: -0.1 * k }) }; },
+  },
+
+  // battle: knocked out: the forelegs fold, then the rest; the crown sinks, the lights go dim
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.55); const e = smooth((u - 0.3) / 0.5); const sway = Math.sin(TAU * 1.5 * u) * (1 - d); const f = (n) => ({ p: [Math.sign(LEG[n].hip[0]) * 1.8 * d, n[0] === 'F' ? -2.4 * d : 1.2 * e, 0], r: [0, 0, Math.sign(LEG[n].hip[0]) * 12 * d] });
+      return { ...stand([0.5 * sway, 0.8 * jolt, -4.4 * d - 1.2 * e], [-3 * jolt + 6 * d - 4 * e, 2 * sway - 3 * e, 0], Object.fromEntries(LEGS.map((n) => [n, f(n)]))), chest: { r: [-3 * jolt + 3 * d, 0, 2 * sway] }, head: { r: [-9 * jolt + 13 * d, 9 * d + 4 * sway, -6 * d] }, ...jaw(0.6 * jolt + 0.15 * d), ...eyes(u > 0.05 ? 'shut' : 'open'), ...ears(-10 * jolt + 14 * d), ...wild(u, { g: 1 - 0.9 * d, puff: 5 * jolt - 3 * d, sw: 5 * sway - 5 * d, wag: 5 * (1 - d), lift: 10 * d, nod: 16 * d, glow: -0.55 * d, motes: 1 - 0.65 * d }), maneC: { r: [-12 * d, 0, 0] } };
+    },
+  },
+
+  // battle / evolution: it rears, roaring, the whole crown alight
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.24, 0.1); const k = K(u, [[0.14, 0], [0.36, 1], [0.76, 1], [0.98, 0]]); const tr = Math.sin(TAU * 6 * u) * k; const fp = (o) => ({ p: [0.4 * o * k, -1.4 * k, 7.8 * k + 0.6 * o * tr], r: [34 * k, 0, 0] });
+      return { ...stand([0, 1.8 * k, -1.4 * g + 1.1 * k], [3 * g - 21 * k, 0, 0], { FL: fp(1), FR: fp(-1) }), chest: { r: [2 * g - 2 * k, 0, 0.6 * tr] }, head: { r: [6 * g + 7 * k, 0, 1.2 * tr] }, ...jaw(0.95 * k), ...eyes('open', 0.3 * g), ...ears(-10 * k), ...wild(u, { g: 1.2, puff: 11 * k, wag: 8, lift: 12 * k, nod: -12 * k, sw: 5 * tr, glow: 0.35 * k, motes: 1 + 0.4 * k }) };
+    },
+  },
+
+  // sent out: it lands like a felled tree and rises, shaking its ruff
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => { const c = 1 - smooth((u - 0.2) / 0.5); const over = win(u, 0.55, 0.98, 0.16); return { ...stand([0, -0.3 * c, -3.4 * c + 0.3 * over], [2 * c - 2 * over, 0, 0]), chest: { r: [3 * c - 2 * over, 0, 0] }, head: { r: [8 * c - 7 * over, 0, 0] }, ...jaw(0.35 * over), ...eyes(u < 0.24 ? 'shut' : 'open'), ...ears(-10 * c), ...wild(u, { g: 0.8, n: 1, puff: 9 * c, wag: 4, lift: 9 * c, nod: 11 * c - 9 * over, glow: -0.5 * c + 0.25 * over, motes: 1 - 0.6 * c }) }; },
+  },
+
+  // recalled: a stately bow of the crown, one foreleg out
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => { const k = smooth(u / 0.7); return { ...stand([0, 0.6 * k, -1.2 * k], [5 * k, 0, 0], { FL: { p: [0, -1.6 * k, 0] } }), chest: { r: [3 * k, 0, 0] }, head: { r: [9 * k, 0, 0] }, ...jaw(0), ...eyes(k > 0.6 ? 'shut' : 'open'), ...ears(-6 * k), ...wild(u, { g: 0.6, wag: 4, lift: 5 * k, nod: 15 * k }) }; },
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

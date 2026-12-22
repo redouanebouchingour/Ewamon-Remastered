@@ -435,3 +435,53 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `blotkit` | 16,729 | 142 | taller on its legs, shorter in the body |
 | `sumistoat` | 18,760 | 160 | eyes a little sterner, sash broad on the front |
 | `calligrave` | 23,503 | 190 | the coil ends in a point, hands larger, the seal is a spiral |
+
+### Wave 2 of the other 171 (2026-12-22): 45 sculpted
+
+| id | triangles | KiB | still differs from the art |
+| --- | --- | --- | --- |
+| `budwing` | 21,151 | 205 | three pairs of legs (the old model had four), eyes larger, body straight back with the tail swung to its left |
+| `bloomdrake` | 25,694 | 237 | three pairs of legs, bigger head, longer wing leaves, flower on a green stem |
+| `florasage` | 29,309 | 253 | four legs under an upright chest, bigger head and eyes, fewer and chunkier green signs |
+| `scalewisp` | 21,590 | 178 | both wings raised (the art has one down), bigger head and eyes, belly hardly visible from the game camera |
+| `rexaloft` | 26,188 | 205 | faces ahead, eyes larger than the yellow sparks of the art, green a little brighter, keeps `fly` |
+| `tidalfang` | 25,250 | 211 | clawed hands with a small fin instead of the webbed mitt with one long claw, veins in the sail simpler |
+| `abyssrake` | 20,974 | 170 | jaw ajar at rest (it roars in its clips), fin leans to its left so it shows from the front, no rock chips |
+| `glacifang` | 24,633 | 229 | mouth shut at rest, frost bubbles come and go, tail up behind it as on the back sprite |
+| `blizzraak` | 26,179 | 243 | faces ahead, the frost swirl is a few slivers off the wings, the tail blade is smoother, keeps `fly` |
+| `stormchick` | 19,458 | 168 | stands on its feet where the art tumbles in the air, the back tufts take a slight green tint |
+| `thundrix` | 29,192 | 235 | hovers, no glow or cloud behind it, tail feathers plain gold without the jagged bolts, keeps `fly` |
+| `puffinch` | 13,435 | 124 | faint feather relief on the back where the art is flat tan |
+| `gustling` | 25,271 | 192 | the open wing is a second pair that grows out once a wing lifts, seen exactly from the side the open fan is thin |
+| `galeforth` | 29,565 | 253 | the crest lies along the crown and sweeps to its left, keeps `fly` |
+| `corvlet` | 21,038 | 160 | looks ahead with both eyes (near profile in the art) |
+| `ravenmourne` | 28,558 | 211 | looks ahead, cape wings narrower than drawn, back crystal mostly hidden by feathers, keeps `fly` |
+| `augurvane` | 26,078 | 178 | looks ahead with all three eyes, the rim light pulls the navy towards plum, keeps `fly` |
+| `smellduck` | 16,758 | 132 | the bud stands up, tipped back 12 degrees (the back sprite lays it sideways) |
+| `bloomduck` | 22,559 | 183 | the flower sits further back so the scowl shows from the game camera, wings half open |
+| `shiveruff` | 20,377 | 179 | the ruff is finer than the drawn broad feathers, the snowball sits on a short visible stalk |
+| `blizzhowl` | 28,183 | 248 | the tails are white from about halfway where the art keeps more blue, the wheel is symmetric, no sparkles |
+| `auroracle` | 29,239 | 261 | a little more saturated, the plumes form a symmetric upright wheel instead of a sideways sheet |
+| `veilpup` | 29,165 | 255 | the mane is spikier and leans less to one side than drawn |
+| `hollowolf` | 29,920 | 255 | the fur under the scarf reads bluer in the game, the three orbs hang round the open hand |
+| `mufflo` | 17,518 | 150 | a touch whiter in the game than the sprite's cream, ears pink inside as on the back sprite |
+| `wooltug` | 23,005 | 178 | the look a shade sterner, the lowered head hides the bell in `lunge` |
+| `rambull` | 28,535 | 214 | a centaur with four hooved legs as both sprites show (the old model had two), the wool on the rump more swirled |
+| `pebblit` | 21,214 | 163 | whites and quartz look cooler (lavender) in the game than the pink of the art, eyes bigger |
+| `lithokrysm` | 22,318 | 165 | shields mirrored and held half open, crystal tips cooler, extra small crystals behind the crown |
+| `prismolith` | 23,143 | 191 | stands square instead of leaning on one arm, shoulder bosses stand proud from the side |
+| `embrock` | 20,430 | 182 | the nostril flames are short and lean outwards so they clear the bigger eyes, less maroon on throat and belly |
+| `magmolith` | 22,958 | 196 | fewer lava lines than the drawn net |
+| `coldplate` | 29,606 | 221 | two eye lights instead of one pale bar, no dust |
+| `glaciarm` | 24,327 | 254 | helm and greaves smoother, the frost swirl is a few short wisps per fist, no dust |
+| `pebfist` | 20,165 | 146 | eyes larger with whites, sculpted brow ridge so it still scowls when happy, no dust |
+| `geoboxer` | 29,217 | 195 | fists mirrored but for a small height difference, stone and clay slightly warmer, no dust |
+| `zaptus` | 13,718 | 105 | smooth skin instead of the fuzzy outline, a small glint added to each eye |
+| `nebucloak` | 26,913 | 191 | the cape flares evenly where the art blows it to one side, legs nearly mirrored |
+| `archonosis` | 28,693 | 213 | orb arms neater than the drawn swirl, crystals only on the left shoulder |
+| `nettlewisp` | 29,631 | 242 | the cloak reads as leaves more than moss strands, both arms hang free |
+| `briarvaunt` | 29,912 | 272 | coat in clean colour areas instead of speckle, sharper blaze, the small spirit figures became plain lights |
+| `wickling` | 15,271 | 132 | the flame has fewer, fatter tongues |
+| `ignispectre` | 29,848 | 235 | no smoke puffs at the base (scenery), robe folds more regular |
+| `dreambud` | 16,582 | 136 | rounder puffs, no ground clouds or shadow (scenery) |
+| `starwhim` | 23,411 | 200 | stands instead of striding, mane streams back, star trail shorter |

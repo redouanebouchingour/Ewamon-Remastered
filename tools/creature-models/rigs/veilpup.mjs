@@ -1,222 +1,76 @@
-// Veilpup's rig: a chubby navy wolf pup standing on two short legs, the far arm reaching out with red and blue wisps
-// over its claws, the near paw at its chest by a cyan spark, a big white mane over a blindfolded head with two glowing
-// eyes, tall ears and a dark brush tail with a white flame tip. The mane's lilac cascade down the back is a one-link
-// cape. Numbers are scad/veilpup.scad's (sprite-match remodel, 2026-11-06; swept-lock mane 2026-11-11; game stance
-// 2026-12-09: head straight, arms, legs, ears and mane mirrored, the tail trailing behind along +Y; soft layered mane
-// 2026-12-10).
-import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { any, bipedClips, chain, ell, inFrame, limb, pick } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { subFrame } from './lib/geo.mjs';
+// Veilpup's rig: the blindfolded wolf pup. The model is a sculpt (sculpt/veilpup.mjs) with its own skin weights; this file has the skeleton (its pivots) and the
+// clips. It stands on two planted feet and moves on the shared brawler's clips (`fighter`), made small and cocky: a grin that opens on one jaw joint (sculpted open:
+// the clips shut it), one eye that burns through the cloth, clawed hands that play with red and blue wisps, a mane in five parts and a brush of a tail.
+//
+// `wolf` turns the brawler's clips into a wolf's: Hollowolf uses it too, with its own poses, its orbs and its own fidgets.
+import { EYES, HAND, J, JAW, TAIL_JOINTS, eulerOf } from '../sculpt/veilpup.mjs';
+import { HIDE, K, merge, osc, rigDef, smooth, wave, win } from './lib/anim.mjs';
+import { armPoser, fighter, planted } from './lib/kit.mjs';
 
-const MASK = [0.06, 0.06, 0.13];
-const D2R = Math.PI / 180;
-const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+const SIDES = ['L', 'R'];
+/** The wolves' skeleton: legs, a trunk of two, arms with hooked fingers, a jaw, one eye with its shut and glad lines, ears, the mane, the brush. */
+export const wolfJoints = ({ J: P, HAND: A, EYES: E, tail }) => [
+  { name: 'root', at: [0, 0, 0] }, ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: P.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: P.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: P.ankle[s] }]),
+  { name: 'body', parent: 'root', at: P.body }, { name: 'chest', parent: 'body', at: P.chest }, { name: 'head', parent: 'chest', at: P.head }, { name: 'jaw', parent: 'head', at: P.jaw },
+  { name: 'eyeL', parent: 'head', at: E.L.at, rot: E.L.rot }, { name: 'shutL', parent: 'head', at: E.L.at, rot: E.L.rot, scale: HIDE }, { name: 'happyL', parent: 'head', at: E.L.at, rot: E.L.rot, scale: HIDE },
+  ...SIDES.flatMap((s) => [{ name: `ear${s}`, parent: 'head', at: P.ear[s] }, { name: `arm${s}`, parent: 'chest', at: P.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: P.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: P.wrist[s], rot: eulerOf(A[s]) }, { name: `fing${s}`, parent: `hand${s}`, at: P.fing[s], rot: eulerOf(A[s]) }]),
+  { name: 'maneT', parent: 'head', at: P.maneT }, { name: 'maneL', parent: 'head', at: P.maneS.L }, { name: 'maneR', parent: 'head', at: P.maneS.R }, { name: 'mane1', parent: 'head', at: P.mane1 }, { name: 'mane2', parent: 'mane1', at: P.mane2 },
+  ...Array.from({ length: tail }, (_, i) => ({ name: `tail${i + 1}`, parent: i ? `tail${i}` : 'body', at: P.tail[i] })),
+];
+/** The mane and the brush: `g` the wind, `back` how far all of it streams behind, `up` the hair standing on end, `lift` the tail raised. */
+export const wolfAir = (n) => (u, { g = 1, back = 0, cycles = 1, tail = 4, tailCycles = 1, up = 0, lift = 0 } = {}) => {
+  const tails = Array.from({ length: n }, (_, i) => `tail${i + 1}`); const o = (c, p) => osc(u, c, p);
+  return merge(wave(tails, u, { cycles: tailCycles, lag: 0.12, amp: [0.25 * tail, 0.2 * tail, tail], grow: 0.22 }), {
+    tail1: { r: [2 * lift, 0, 0] }, tail2: { r: [2 * lift, 0, 0] }, maneT: { r: [1.6 * g * o(cycles, 0.2) - 0.35 * back - 0.6 * up, 0.8 * g * o(cycles, 0.45), 0], s: 1 + 0.003 * Math.max(0, up) },
+    maneL: { r: [0, -1.6 * g * o(cycles, 0.1) - 0.3 * up, 1.8 * g * o(cycles, 0) + 0.4 * back] }, maneR: { r: [0, 1.6 * g * o(cycles, 0.6) + 0.3 * up, -1.8 * g * o(cycles, 0.5) - 0.4 * back] },
+    mane1: { r: [1.8 * g * o(cycles, 0.35) + 0.4 * back + 0.3 * up, 0, 1.2 * g * o(cycles, 0.6)] }, mane2: { r: [2.6 * g * o(cycles, 0.6) + 0.5 * back + 0.4 * up, 0, 2 * g * o(cycles, 0.75)] },
+  });
+};
+/**
+ * The brawler's clips as a wolf's: the jaw it asks for (degrees from shut) is counted back from the sculpted gape `open`, the eye goes to a line instead of a slit, the fists of
+ * `grip` hook the fingers. `smirk` keeps the lips a little apart, `extra(n, u)` is laid over each clip, `head(n, u)` lifts the head where the pose bows it too far.
+ */
+export function wolf({ J: P, poses, h, open, tail, smirk = 0, extra = () => null, ears = 1, wide = 0.9 }) {
+  const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: P.hip[s], knee: P.knee[s], ankle: P.ankle[s] }]))); const { arm, arms } = armPoser(P, poses);
+  const grip = (l = 0, r = l) => ({ fingL: { r: [-34 * l, 0, 0] }, fingR: { r: [-34 * r, 0, 0] } }); const loose = wolfAir(tail);
+  const base = fighter({ J: P, stance, arm, arms, grip, loose, h, tailUp: (d) => ({ tail1: { r: [2.4 * d, 0, 0] }, tail2: { r: [1.4 * d, 0, 0] } }) });
+  const tame = (n, u, pose) => {
+    const out = { ...pose }; const a = out.jaw?.r[0] ?? 0; const o = Math.min(1.25, smirk + (wide * Math.max(0, a - 2)) / open); out.jaw = { r: [open * (o - 1), 0, 0] };
+    const v = out.eyeL?.s?.[2] ?? 1; const kind = out.glad; delete out.glad; delete out.eyeR; out.eyeL = { s: kind || v < 0.4 ? HIDE : [1, 1, v] }; out.shutL = { s: !kind && v < 0.4 ? 1 : HIDE }; out.happyL = { s: kind ? 1 : HIDE };
+    const e = ears * (n === 'hurt' || n === 'faint' ? -1.6 * smooth(u / 0.2) : n === 'windup' || n === 'lunge' ? -1 : 0.25 * osc(u, 2, 0.1)); return merge(out, { earL: { r: [-7 * e, -6 * e, 0] }, earR: { r: [-7 * e, 6 * e, 0] } });
+  };
+  const wrap = (clips) => Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => { const q = c.pose(t, u); return tame(n, u, { ...merge(q, extra(n, u)), glad: q.glad }); } }]));
+  return { base, wrap, stance, arm, arms, grip, loose };
+}
 
-// the head block: translate(HC) scale(HEAD_S)
-const HC = [0, -3.4, 24.0];
-const hf = subFrame(HC, [0, 0, 0], 1.18);
-const EYE = [3.0, -3.75, -0.9];
-const EAR = [[4.1, -0.2, 2.8], [4.0, 0.8, 8.4]];
-const face = eyeKit({
-  eyes: [
-    { side: 'L', at: EYE, size: 1.25, yaw: 32, frame: hf },
-    { side: 'R', at: [-EYE[0], EYE[1], EYE[2]], size: 1.25, yaw: -32, frame: hf },
-  ],
-  skin: MASK,
+const joints = [...wolfJoints({ J, HAND, EYES, tail: TAIL_JOINTS }), { name: 'wispR', parent: 'handR', at: J.wisp.R }, { name: 'wispB', parent: 'handR', at: J.wisp.R }, { name: 'wispL', parent: 'handL', at: J.wisp.L }];
+const poses = {
+  low: [[0.75, 0.25, -0.6], [0.45, -0.75, -0.3]], wide: [[0.9, 0.0, 0.3], [0.6, -0.35, 0.75]], high: [[0.75, 0.1, 0.55], [0.0, -0.35, 1]], open: [[0.8, -0.3, -0.35], [0.0, -0.95, 0.25]], rake: [[0.35, -0.85, -0.05], [-0.35, -0.9, -0.1]],
+  block: [[0.45, -0.8, 0.05], [-0.45, -0.45, 0.75]], flung: [[0.9, 0.1, 0.1], [0.65, -0.25, 0.55]], salute: [[0.6, -0.5, -0.45], [-0.55, -0.8, 0.2]], juggle: [[0.7, -0.4, -0.35], [0.25, -0.8, 0.55]],
+};
+/** The wisps: they lick and flicker over the claws; `k` flares them up, 0 puts them out. */
+const flick = (u, k = 1, c = 4) => { const s = (p, d) => { const q = 0.9 + 0.16 * osc(u, c, p) + 0.08 * osc(u, c * 2, p * 1.7); return { s: k < 0.05 ? HIDE : [k * (0.95 + 0.1 * osc(u, c, d)), k, k * q], r: [0, 7 * osc(u, c / 2, p), 0], p: [0, 0, 0.25 * osc(u, c / 2, d)] }; }; return { wispR: s(0, 0.3), wispB: s(0.35, 0.6), wispL: s(0.6, 0.1) }; };
+const FLARE = { windup: (u) => 1 + 0.5 * u, lunge: (u) => 1.4 - 0.4 * u, hurt: (u) => 1 - win(u, 0.05, 0.9, 0.1) * 0.75, faint: (u) => Math.max(0, 1 - 1.7 * u), celebrate: (u) => 1 + 0.6 * win(u, 0.2, 0.9, 0.15), enter: (u) => smooth((u - 0.35) / 0.4), exit: (u) => 1 - 0.9 * smooth(u / 0.7) };
+const pup = wolf({ J, poses, h: 0.55, open: JAW.open, tail: TAIL_JOINTS, smirk: 0.05, extra: (n, u) => merge(flick(u, FLARE[n]?.(u) ?? 1, n === 'walk' ? 2 : 4), n === 'faint' ? { head: { r: [-25 * smooth(u / 0.7), 0, 0] } } : n === 'enter' ? { head: { r: [-6 * (1 - smooth(u / 0.6)), 0, 0] } } : null) });
+const { stance, arms, arm, grip, loose, base } = pup;
+delete base.idle_roar; delete base.idle_swish;
+
+Object.assign(base, {
+  // a pup's walk is a swagger: short, quick steps, the shoulders rolling
+  walk: { seconds: 0.6, pose: (t, u) => {
+    const foot = (s) => { const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.54; const A = 2.5; const x = (s === 'L' ? -1 : 1) * 1.4; const y0 = 0.4 - J.ankle[s][1]; if (v < down) { const q = v / down; return { p: [x, y0 + A * (2 * q - 1), 0.7 * smooth((q - 0.75) / 0.25)], r: [14 * smooth((q - 0.72) / 0.28), 0, 0] }; } const q = (v - down) / (1 - down); return { p: [x, y0 + A * (1 - 2 * smooth(q)), 0.7 * (1 - q) + 1.7 * Math.sin(Math.PI * q)], r: [K(q, [[0, 14], [0.35, 22], [0.8, -7], [1, 0]]), 0, 0] }; };
+    const s = osc(u, 1, 0.22); return { ...stance([0.7 * osc(u, 1, 0.02), 0, -0.4 + 0.3 * osc(u, 2, -0.05)], [1, 3 * s, 3 * s], { L: foot('L'), R: foot('R') }), body: { r: [2, -2 * s, -4 * s] }, chest: { r: [1, 0, -5 * s] }, head: { r: [-2 + 1.6 * osc(u, 2, 0.1), 2 * s, 6 * s] }, ...arm('L', u, [[0, 'guard']], [0, 0.3 * s, 0.05 * osc(u, 2, 0.2)]), ...arm('R', u, [[0, 'guard']], [0, -0.3 * s, 0.05 * osc(u, 2, 0.2)]), ...grip(0.2), ...loose(u, { g: 1.2, back: 7, tail: 5 }) };
+  } },
+  // fidget: a howl at the sky, one paw flung up, the mane on end
+  idle_howl: { seconds: 2.6, pose: (t, u) => {
+    const g = win(u, 0.02, 0.24, 0.1); const k = K(u, [[0.16, 0], [0.32, 1], [0.72, 1], [0.92, 0]]); const q = osc(u, 16) * k;
+    return { ...stance([0, 0.4 * g - 0.1 * k, -0.3 - 0.9 * g - 0.2 * k]), body: { r: [5 * g - 4 * k, 0, 0.4 * q] }, chest: { r: [7 * g - 8 * k, 0, 0], s: [1 + 0.03 * k, 1 + 0.03 * k, 1] }, head: { r: [9 * g - 15 * k, 0, 0.9 * q] }, jaw: { r: [(20 + 3 * osc(u, 8)) * k, 0, 0] }, eyeL: { s: [1, 1, k > 0.4 ? 0.1 : 1] }, ...arms(u, [[0, 'guard'], [0.16, 'low'], [0.34, 'flung'], [0.72, 'flung'], [0.94, 'guard']]), ...grip(0.6 * g - 0.3 * k), ...loose(u, { g: 1.3, cycles: 3, up: 11 * k, tail: 5, lift: 3 * k }) };
+  } },
+  // fidget: it juggles its wisps: the paws rise by turns, the flames leap from claw to claw, and it grins at you over them
+  idle_wisps: { seconds: 2.8, pose: (t, u) => {
+    const on = win(u, 0.06, 0.9, 0.12); const a = osc(u, 3) * on; const w = 0.45 * a; const glad = u > 0.62 && u < 0.88;
+    return merge({ ...stance([0.5 * a, 0, -0.3 - 0.25 * Math.abs(a)], [0, 1.5 * a, 0]), body: { r: [2 * on, 0, 3 * a] }, chest: { r: [2 * on, 0, 3 * a] }, head: { r: [3 * on - 5 * (glad ? 1 : 0) * on, 5 * a, -5 * a] }, jaw: { r: [2 + 10 * on * win(u, 0.6, 0.9, 0.06), 0, 0] }, glad, ...arm('L', u, [[0, 'guard'], [0.16, 'juggle'], [0.84, 'juggle'], [1, 'guard']], [0, 0, w]), ...arm('R', u, [[0, 'guard'], [0.16, 'juggle'], [0.84, 'juggle'], [1, 'guard']], [0, 0, -w]), ...grip(0.25 + 0.5 * Math.max(0, a), 0.25 + 0.5 * Math.max(0, -a)), ...loose(u, { cycles: 2, tail: 6, tailCycles: 2, up: 4 * on }) }, { wispR: { p: [0, 0, 1.4 * Math.max(0, -a)], s: 1 + 0.45 * on }, wispB: { p: [0, 0, 2.0 * Math.max(0, -a)], s: 1 + 0.35 * on }, wispL: { p: [0, 0, 1.8 * Math.max(0, a)], s: 1 + 0.6 * on } });
+  } },
 });
-const earAt = (s) => hf.world([s * EAR[0][0], EAR[0][1], EAR[0][2]]);
-const ear = (s) => {
-  const b = [s * EAR[0][0], EAR[0][1], EAR[0][2]];
-  const d = [s * EAR[1][0], EAR[1][1], EAR[1][2]];
-  return inFrame(hf, any(limb(b, add(b, d, 0.5), 2.0, 1.2), limb(add(b, d, 0.5), add(b, d), 1.2, 0.3)));
-};
 
-const mx = (p, s) => [p[0] * s, p[1], p[2]];
-const LEG = [[4.7, 0.4, 7.2], [6.2, -0.4, 2.2], [6.6, -1.8, 1.3], [0.25, -0.97]];
-const legOf = (s) => [mx(LEG[0], s), mx(LEG[1], s), mx(LEG[2], s), [LEG[3][0] * s, LEG[3][1]]];
-const LEGS = { L: legOf(1), R: legOf(-1) };
-const leg = (L) => any(ell([3.6, 4.0, 4.2], L[0]), limb(add(L[0], [0, -0.4, -1.5]), L[1], 2.6, 2.1), ell([2.6, 3.4, 1.5], L[2]),
-  limb(L[2], [L[2][0] + L[3][0] * 4.2, L[2][1] + L[3][1] * 4.2, 0.6], 1.4, 0.4));
-
-// arms, mirrored: shoulder, elbow, wrist, paw (+X; the -X one mirrored), claws curled up; the wisps over the -X paw
-const ARM = [[5.6, -0.6, 16.8], [8.2, -1.4, 13.0], [8.6, -4.4, 12.4], [8.4, -5.4, 12.6]];
-const FING = [[[-1.0, -1.3, 0.4], [-0.2, -1.1, 1.2]], [[0, -1.5, 0.5], [0, -1.2, 1.3]], [[1.0, -1.3, 0.4], [0.2, -1.1, 1.2]],
-  [[-1.6, -0.4, 0.9], [-0.6, -0.9, 1.1]]];
-const [SN, EN, WN, PN] = ARM.map((p) => mx(p, 1));
-const [SF, EF, WF, PF] = ARM.map((p) => mx(p, -1));
-const claws = (s) => FING.map(([o, d]) => {
-  const a = add(mx(ARM[3], s), mx(o, s));
-  const dd = mx(d, s);
-  return limb(add(a, dd, -0.4), add(a, dd, 1.2), 0.6, 0.2);
-});
-const WISPS = [[[-10.2, -8.0, 15.4], 3.2, 0.7, -0.7], [[-11.0, -7.2, 14.4], 2.2, 0.5, 0.5], [[-8.2, -8.4, 15.8], 2.8, 0.6, 0.4],
-  [[-7.1, -8.0, 14.8], 2.0, 0.45, -0.4]];
-
-// the ruff's hem rings
-const ring = (a0, a1, step, cx, rx, cy, ry, z) => {
-  const out = [];
-  for (let a = a0; a <= a1; a += step) out.push([cx + rx * Math.sin(a * D2R), cy - ry * Math.cos(a * D2R), z]);
-  return out;
-};
-const HEM = ring(-150, 150, 25, 0, 5.6, -1.0, 5.1, 16.2);
-const UPPER = ring(-120, 120, 30, 0, 4.4, -1.5, 4.2, 19.6);
-
-// the mane (polish 2026-12-10): lockAt() of the scad, each lock a ribbon laid over the skull (the fringe) or the
-// soft mass behind it
-const SK = [0, -2.8, 24.7];
-const SKR = [6.4, 5.8, 5.8];
-const MC = [0, 2.6, 30.6];
-const MR = [8.4, 6.6, 7.2];
-const lockAt = ([az0, el0, az1, el1, , , sT, onSk, sM], t) => {
-  const s0 = onSk ? 0.97 : 0.8;
-  const s = s0 * (1 - t) * (1 - t) + sM * 2 * t * (1 - t) + sT * t * t;
-  const az = (az0 + (az1 - az0) * t) * D2R;
-  const el = (el0 + (el1 - el0) * t) * D2R;
-  const [C, R] = onSk ? [SK, SKR] : [MC, MR];
-  return add(C, [R[0] * Math.sin(az) * Math.cos(el), R[1] * Math.cos(az) * Math.cos(el), R[2] * Math.sin(el)], s);
-};
-const maneLock = (m) => {
-  const q = [0, 0.3, 0.6, 0.95].map((t) => lockAt(m, t));
-  const w = m[4];
-  return any(limb(q[0], q[1], w * 0.55, w * 0.5), limb(q[1], q[2], w * 0.5, w * 0.36), limb(q[2], q[3], w * 0.36, 0.3));
-};
-// [root az, el, tip az, el, half width, colour, tip scale, on the skull, middle scale]
-const MANE_MID = [
-  [180, 4, 180, 92, 3.6, 0, 1.9, 1, 1.2], [0, 74, 0, 40, 4.2, 1, 1.4, 0, 1.08], [0, 42, 0, -2, 4.4, 0, 1.4, 0, 1.08],
-  [0, 10, 0, -76, 4.4, 1, 1.5, 0, 1.08],
-];
-const MANE_SIDE = [
-  [158, 6, 132, 72, 3.6, 0, 1.95, 1, 1.2], [136, 12, 114, 44, 3.4, 1, 2.0, 1, 1.2], [150, 58, 125, 88, 3.8, 0, 1.4, 0, 1.08],
-  [128, 30, 118, 44, 3.8, 0, 1.7, 0, 1.08], [112, 50, 104, 60, 4.0, 1, 1.6, 0, 1.08], [104, 22, 98, 28, 4.0, 0, 1.8, 0, 1.08],
-  [98, 0, 94, 8, 3.8, 1, 1.75, 0, 1.08], [94, -16, 86, -24, 3.4, 2, 1.4, 0, 1.08], [80, 54, 70, 46, 4.0, 0, 1.45, 0, 1.08],
-  [56, 66, 34, 52, 4.2, 0, 1.4, 0, 1.08], [70, 30, 56, 16, 4.0, 1, 1.5, 0, 1.08], [60, -2, 46, -50, 3.8, 2, 1.45, 0, 1.08],
-  [40, 22, 30, -14, 4.2, 0, 1.45, 0, 1.08], [28, 44, 16, 14, 4.2, 0, 1.4, 0, 1.08], [24, 6, 16, -74, 4.0, 2, 1.5, 0, 1.08],
-];
-const mirLock = (m) => [-m[0], m[1], -m[2], ...m.slice(3)];
-const MANE = [...MANE_MID, ...MANE_SIDE, ...MANE_SIDE.map(mirLock)];
-// the locks combed down the back are the cape
-const isCape = (m) => m[3] < -40;
-
-// the tail: a fluffy brush, soft dark fur locks, a white tip of long tapered locks. The scad lists its numbers as read
-// off the side-on sheet and turns them in tailFrame(): TAIL_TURN about z round the rump, the rump moved to x = 0.
-const TAIL_TURN = 62 * D2R;
-const tf = (p) => {
-  const x = p[0] - 2.6; const y = p[1] - 4.2;
-  return [x * Math.cos(TAIL_TURN) - y * Math.sin(TAIL_TURN), 4.2 + x * Math.sin(TAIL_TURN) + y * Math.cos(TAIL_TURN), p[2]];
-};
-const TAIL0 = [[2.6, 4.2, 8.4], [7.0, 7.2, 6.4], [11.4, 8.6, 7.4], [12.4, 8.4, 11.0]];
-const TAIL = TAIL0.map(tf);
-const TAIL_R = [2.4, 3.3, 3.6, 3.0];
-const tails = ['tail1', 'tail2', 'tail3'];
-const FUR = [
-  [[5.2, 6.2, 5.0], [7.6, 6.8, 3.4], [10.0, 8.2, 3.6], 4.0], [[8.8, 8.2, 4.8], [11.6, 9.4, 3.6], [14.0, 9.4, 5.0], 4.0],
-  [[12.4, 9.2, 6.4], [14.8, 9.4, 7.2], [16.4, 9.0, 9.4], 4.0], [[13.0, 9.0, 9.0], [15.4, 8.8, 10.6], [16.4, 8.6, 12.8], 3.6],
-  [[7.0, 9.6, 8.2], [9.6, 11.4, 8.0], [11.8, 12.4, 9.0], 3.8], [[10.4, 10.6, 9.4], [12.4, 12.0, 10.4], [13.8, 12.0, 12.4], 3.6],
-];
-const furJoint = (p) => (p[0] < 6 ? 'tail1' : p[0] < 10 ? 'tail2' : 'tail3');
-// a tip lock along its four points, as tapering capsules
-const lock = (q, w) => any(limb(q[0], q[1], w * 0.45, w * 0.43), limb(q[1], q[2], w * 0.43, w * 0.32), limb(q[2], q[3], w * 0.32, 0.2));
-const TIP = [
-  [[[12.2, 8.4, 11.2], [12.6, 8.4, 13.8], [11.8, 8.3, 16.0], [9.8, 8.2, 17.4]], 4.6],
-  [[[13.2, 8.6, 11.0], [14.2, 8.7, 13.4], [14.2, 8.8, 15.6], [13.0, 8.8, 17.4]], 4.0],
-  [[[11.4, 8.2, 11.6], [10.4, 8.0, 13.4], [8.8, 7.8, 14.6], [7.0, 7.6, 15.2]], 3.6],
-  [[[12.4, 10.0, 11.4], [12.8, 10.8, 14.0], [12.0, 11.2, 16.0], [10.6, 11.4, 17.0]], 4.0],
-];
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: LEGS.L[0] },
-  { name: 'legR', parent: 'root', at: LEGS.R[0] },
-  { name: 'body', parent: 'root', at: [0, 0.4, 9] },
-  { name: 'head', parent: 'body', at: [0, -2.6, 20] },
-  { name: 'earL', parent: 'head', at: earAt(1) },
-  { name: 'earR', parent: 'head', at: earAt(-1) },
-  { name: 'armL', parent: 'body', at: SN },
-  { name: 'foreL', parent: 'armL', at: EN },
-  { name: 'armR', parent: 'body', at: SF },
-  { name: 'foreR', parent: 'armR', at: EF },
-  { name: 'cape1', parent: 'body', at: [0, 2.6, 27] },
-  ...tails.map((name, i) => ({ name, parent: i === 0 ? 'body' : tails[i - 1], at: TAIL[i] })),
-  ...face.joints,
-];
-
-const parts = [
-  // torso, ruff and gem
-  ['body', any(ell([5.6, 4.8, 3.6], [0, 0.8, 8.6]), ell([6.2, 5.2, 5.4], [0, -0.2, 12]), ell([5.4, 4.6, 4.2], [0, -0.4, 16.2]),
-    ell([4.6, 4.4, 1.2], [0, -1.6, 19.4]), ell([6.0, 5.4, 1.4], [0, -1.0, 16.4]), ell([1.15, 0.8, 1.15], [0, -7.0, 15.9]))],
-  ...HEM.map((p) => ['body', limb(p, [p[0] * 1.2, p[1] + (p[1] + 1.0) * 0.2, p[2] - 3.2], 1.3, 0.4)]),
-  ...UPPER.map((p) => ['body', limb(p, [p[0] * 1.2, p[1] + (p[1] + 1.5) * 0.2, p[2] - 2.1], 1.1, 0.4)]),
-  // legs
-  ['legL', leg(LEGS.L)],
-  ['legR', leg(LEGS.R)],
-  // +X arm, with the cyan spark by its paw
-  ['armL', any(ell([2.2, 2.2, 2.2], SN), limb(SN, EN, 2.1, 1.8), limb(add(EN, [0.6, 0.6, -0.6]), add(EN, [1.6, 1.5, -2.6]), 0.75, 0.3))],
-  ['foreL', any(limb(EN, WN, 1.8, 1.4), ell([1.8, 1.5, 1.5], PN), ...claws(1),
-    limb([7.8, -9.0, 17.4], [7.2, -8.7, 14.0], 0.4), limb([9.6, -8.7, 16.6], [9.2, -8.6, 15.4], 0.3))],
-  // -X arm, the wisps over its claws
-  ['armR', any(ell([2.2, 2.2, 2.2], SF), limb(SF, EF, 2.1, 1.8), limb(add(EF, [-0.6, 0.6, -0.6]), add(EF, [-1.6, 1.5, -2.6]), 0.75, 0.3))],
-  ['foreR', any(limb(EF, WF, 1.8, 1.4), ell([1.8, 1.5, 1.5], PF), ...claws(-1),
-    ...WISPS.map(([p, h, w, lean]) => limb(p, add(p, [lean, 0, h]), w, 0.15)))],
-  // head: skull, cheeks, muzzle, jaw, nose, eyes, cap and bangs in the head frame
-  ['head', inFrame(hf, any(ell([5.6, 5.0, 5.0], [0, 0.5, 0.6]), ell([4.8, 4.0, 3.0], [0, -1.2, -2.6]),
-    limb([0, -3.4, -2.6], [0, -5.9, -3.0], 2.4, 1.5), limb([0, -2.6, -4.4], [0, -5.0, -4.5], 1.6, 1.0), ell([0.75, 0.55, 0.55], [0, -7.25, -2.7]),
-    ell([1.3, 0.7, 1.4], EYE), ell([1.3, 0.7, 1.4], [-EYE[0], EYE[1], EYE[2]]),
-    ...[1, -1].flatMap((s) => [[4.6, -0.4, -1.6, 2.0, 0.8, -0.6], [4.4, -1.2, -3.4, 1.8, 0.6, -1.6], [3.8, -0.4, -4.8, 1.0, 0.8, -2.0]]
-      .map((c) => limb([c[0] * s, c[1], c[2]], [(c[0] + c[3]) * s, c[1] + c[4], c[2] + c[5]], 1.0, 0.3)))))],
-  ['earL', ear(1)],
-  ['earR', ear(-1)],
-  // the mane: its soft mass rides the head, the lilac fill and the locks combed down the back are the cape
-  ['head', ell(MR, MC)],
-  ['cape1', limb(add(MC, [0, 1.6, -4.5]), [0, 3.6, 19.6], 3.6, 2.4)],
-  ...MANE.map((m) => [isCape(m) ? 'cape1' : 'head', maneLock(m)]),
-  // tail
-  ...chain(tails, TAIL, TAIL_R),
-  ...FUR.map(([a, b, c, w]) => [furJoint(a), any(limb(tf(a), tf(b), w * 0.45, w * 0.36), limb(tf(b), tf(c), w * 0.36, 0.2))]),
-  ['tail3', ell([2.0, 1.9, 1.7], tf([12.4, 8.4, 11.8]))],
-  ...TIP.map(([q, w]) => ['tail3', lock(q.map(tf), w)]),
-];
-
-const base = bipedClips({ face, tail: tails, hipH: 7, stride: 18, armSwing: 14, cape: ['cape1'] });
-
-const clips = {
-  ...base,
-
-  // fidget: howls at the sky, the mane bristling, the tail stiff
-  idle_howl: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const up = K(u, [[0, 0], [0.2, 1], [0.72, 1], [0.88, 0]]);
-      const tr = osc(u, 16) * win(u, 0.22, 0.72, 0.05);
-      return merge({
-        body: { r: [-6 * up, 0, 0] },
-        head: { r: [-28 * up + tr, 0, 0], s: 1 + 0.02 * up },
-        ...face.pose(up > 0.5 ? 'shut' : 'open'),
-        armL: { r: [0, 10 * up, 0] },
-        armR: { r: [0, -10 * up, 0] },
-        earL: { r: [-12 * up, 0, 0] },
-        earR: { r: [-12 * up, 0, 0] },
-        cape1: { r: [6 * up, 0, 0] },
-      }, Object.fromEntries(tails.map((n, i) => [n, { r: [8 * up, 0, 3 * tr * (i + 1)] }])));
-    },
-  },
-
-  // fidget: the wisps at its claws flare, it flexes its paws open and shut, grinning
-  idle_wisps: {
-    seconds: 2,
-    pose: (t, u) => {
-      const on = win(u, 0.1, 0.85, 0.08);
-      const fl = Math.sin(TAU * 4 * u) * on;
-      return merge({
-        armL: { r: [-12 * on, -10 * on, 0] },
-        armR: { r: [-12 * on, -10 * on, 0] },
-        foreL: { r: [0, 0, 18 * fl], s: 1 + 0.06 * on },
-        foreR: { r: [0, 0, -18 * fl], s: 1 + 0.06 * on },
-        head: { r: [4 * on, 0, 6 * osc(u, 2) * on] },
-        ...face.pose('open', blinks(u, [[0.88, 0.93]])),
-      });
-    },
-  },
-};
-
-export default rigDef({ joints, assign: (c) => pick(c, parts), extras: face.extras, clips });
+export default rigDef({ joints, clips: pup.wrap(base) });

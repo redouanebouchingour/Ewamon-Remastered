@@ -1,163 +1,114 @@
-// Abyssrake's rig: an abyssal sea serpent in the game stance (2026-12-09), facing -Y: the neck rears up in front out of
-// two upright loops side by side behind it (one each side) that stay put on the ground (root); the neck is the spine, up to a horned
-// head with a dropped jaw looking straight ahead; the great dorsal fin rides the neck links it grows from; the tail tip
-// tucked into the second loop flicks on its own. Numbers are scad/abyssrake.scad's: the body is a Catmull-Rom spline
-// through `CTRL` (scad coordinates at sheet height, dropped G = 4); the head is its own frame (translate(HP)), HEAD below.
-import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, isAny, near, plateD, subFrame, unrot } from './lib/geo.mjs';
-import { serpentClips } from './lib/serpent.mjs';
+// Abyssrake's rig: the abyssal serpent, reared up out of its own loops. The model is a sculpt (sculpt/abyssrake.mjs) with its own skin weights;
+// the pivots come from there. The loops lie on the ground (root) with a slow swell running through them, the neck rises out of them in four
+// links (spine1..3, neck) that strike like a snake's, the rest of the body is a chain of eight. The jaw hangs open whenever it looks at anyone.
+import { EYES, J, SPINE, TAIL_JOINTS } from '../sculpt/abyssrake.mjs';
+import { eyeJoints, eyes } from './budwing.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
 
-const G = 4;
-const NAVY = [0.12, 0.23, 0.4];
-const NAVY_HI = [0.17, 0.33, 0.52];
-const SLATE = [[0.4, 0.5, 0.58], [0.2, 0.27, 0.36]];
-const GLOW = [0.21, 0.95, 0.97];
-const FIN = [0.1, 0.44, 0.6];
-const FRILL = [0.15, 0.74, 0.84];
-const RIDGE = [0.1, 0.45, 0.6];
-const MOUTH = [[0.55, 0.16, 0.21], [0.3, 0.06, 0.1]];
-const TONGUE = [0.82, 0.34, 0.36];
-const FANG = [0.97, 0.88, 0.6];
-const EYE = [[0.35, 0.9, 0.15], [0.72, 1, 0.38], [0.03, 0.05, 0.1]];
-
-// the scad's CTRL0 and its loopT(): each loop grown 1.15 about its centre in y and z, lifted 1 and yawed 24 deg
-const LOOP_K = 1.15;
-const LOOP_UP = 1;
-const LOOP_YAW = 24;
-const rz = (a, v) => { const r = (a * Math.PI) / 180; return [v[0] * Math.cos(r) - v[1] * Math.sin(r), v[0] * Math.sin(r) + v[1] * Math.cos(r), v[2]]; };
-const loopT = (p, c, a) => { const d = rz(a, [p[0] - c[0], (p[1] - c[1]) * LOOP_K, (p[2] - c[2]) * LOOP_K]); return [c[0] + d[0], c[1] + d[1], c[2] + LOOP_UP + d[2]]; };
-const CR0 = [-7.2, 9.8, 14.2];
-const CL0 = [9.4, 10, 14];
-const CTRL0 = [[0, 0.4, 31.5], [0, 3.7, 31.8], [0, 4.7, 28.5], [0, 3, 22], [0, 1.4, 15.5], [0, 0.6, 10],
-  [-2.5, 3.5, 7.6], [-4.5, 9, 7.4], [-5.8, 14.6, 9.4], [-6.6, 16.8, 14.2], [-7.2, 14.6, 19.4], [-7.6, 9.6, 21.2],
-  [-8, 4.8, 19], [-8.4, 3, 14.2], [-9.2, 4.8, 9.6], [-10.2, 11, 7.4], [-8.6, 17.6, 7.2],
-  [-3.6, 21, 7], [3.6, 21, 7],
-  [8.4, 17, 7.2], [9.2, 10.4, 7.4], [9.6, 4.6, 10.6], [9.8, 4, 15.8], [9.8, 7.4, 20.2], [9.6, 12.6, 20.6],
-  [9.2, 15.8, 16.4], [8.6, 14.4, 12], [7.8, 10.8, 11.2]];
-const CTRL = CTRL0.map((p, i) => (i >= 7 && i <= 15 ? loopT(p, CR0, LOOP_YAW) : i >= 20 ? loopT(p, CL0, -LOOP_YAW) : p));
-const CTRL_R = [3, 3.4, 3.8, 4.4, 4.6, 4.8, 4.2, 3.9, 3.8, 3.8, 3.8, 3.8, 3.7, 3.6, 3.5, 3.4, 3.3, 3.2, 3.2,
-  3.2, 3.2, 3.2, 3.1, 3, 2.9, 2.5, 1.7, 0.7];
-// the tail tip tucked into the second loop: its last two spans
-const TAIL1 = 25;
-const N = 3;
-const cr = (a, b, c, d, t) => [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
-const PTS = [];
-const RS = [];
-for (let i = 0; i < CTRL.length - 1; i++) {
-  for (let k = 0; k < N; k++) {
-    PTS.push(cr(CTRL[Math.max(i - 1, 0)], CTRL[i], CTRL[i + 1], CTRL[Math.min(i + 2, CTRL.length - 1)], k / N));
-    RS.push(CTRL_R[i] + ((CTRL_R[i + 1] - CTRL_R[i]) * k) / N);
-  }
-}
-PTS.push(CTRL[CTRL.length - 1]);
-RS.push(CTRL_R[CTRL_R.length - 1]);
-
-// translate([0, 0, -G]) { ... }: the body's frame (sheet height)
-const PP = subFrame([0, 0, -G], [0, 0, 0], 1);
-const W = (p) => PP.world(p);
-// the head: translate(HP), looking straight ahead
-const HP = [0, -2.1, 33.3];
-const HEAD = subFrame(W(HP), [0, 0, 0], 1);
-// the dorsal fin: rotate([0, 0, 90]) translate([FY, 0, 0]) plate(FIN, 1.6), its outline in the art's sheet x, z
-const FY = 3.4;
-const FTIP = [[4.6, 18], [7.6, 20.4], [9.8, 23.2], [11.6, 29.2], [10, 35], [6.4, 39.6], [1.6, 39.6], [-1.4, 40]];
-const FNOTCH = [[5, 20.2], [7.2, 22.6], [8.4, 25.4], [8.8, 31.2], [7.6, 35.8], [3.8, 37.8], [0.2, 38.4]];
-const FIN_PTS = [[1.8, 19.6], ...FTIP.flatMap((t, k) => (k < FNOTCH.length ? [t, FNOTCH[k]] : [t])),
-  [-2.8, 38.6], [-2.8, 36.2], [-1.6, 33.5], [0.4, 28], [1.6, 23]];
-const finD = (p) => plateD([p[1] - FY, -p[0], p[2]], FIN_PTS, 1.6);
-const JAWA = 50;
-const HINGE = [0, 0.2, -3];
-const jawLocal = (h) => unrot([JAWA, 0, 0], [h[0] - HINGE[0], h[1] - HINGE[1], h[2] - HINGE[2]]);
-
-const eyeL = { side: 'L', at: [2.2, -3.4, -1.7], size: 1, yaw: 38, frame: HEAD };
-const face = eyeKit({ eyes: [eyeL, { ...mirrorEye(eyeL), frame: HEAD }], skin: NAVY });
-
-const spine = ['spine1', 'spine2', 'neck'];
-const tail = ['tail1', 'tail2'];
-
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'spine1', parent: 'root', at: W(CTRL[4]) },
-  { name: 'spine2', parent: 'spine1', at: W(CTRL[3]) },
-  { name: 'neck', parent: 'spine2', at: W(CTRL[2]) },
-  { name: 'head', parent: 'neck', at: W(CTRL[0]) },
-  { name: 'jaw', parent: 'head', at: HEAD.world(HINGE) },
-  { name: 'tail1', parent: 'root', at: W(CTRL[TAIL1]) },
-  { name: 'tail2', parent: 'tail1', at: W(CTRL[TAIL1 + 1]) },
-  ...face.joints,
+  { name: 'root', at: J.root },
+  ...SPINE.map((n, i) => ({ name: n, parent: i ? SPINE[i - 1] : 'root', at: J[n] })),
+  { name: 'head', parent: 'neck', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw }, ...eyeJoints(EYES, false),
+  ...SIDES.map((s) => ({ name: `frill${s}`, parent: 'head', at: J.frill[s] })),
+  { name: 'fin1', parent: 'neck', at: J.fin1 }, { name: 'fin2', parent: 'spine2', at: J.fin2 },
+  ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'root', at: J.tail[i] })),
 ];
 
-// a chain link (pts i -> i + 1) to its joint: the arch over the head and the neck top, two neck links, the coils
-function spanJoint(i) {
-  const s = Math.floor(i / N);
-  if (s <= 1) return 'neck';
-  if (s === 2) return 'spine2';
-  if (s === 3) return 'spine1';
-  if (s >= TAIL1 + 1) return 'tail2';
-  if (s >= TAIL1) return 'tail1';
-  return 'root';
+/** The upright neck: a lean shared over the lower links (rx > 0 forward), `curl` drawing the upper ones back into the S, a swell running up it. */
+function rear(u, { lean = 0, curl = 0, tilt = 0, twist = 0, sway = 0, roll = 0, cycles = 1, lag = 0.14 } = {}) {
+  return Object.fromEntries(SPINE.map((n, i) => [n, { r: [lean / 4 + curl * [0.22, 0.22, -0.04, -0.4][i], tilt / 4 + roll * osc(u, cycles, -lag * i), twist / 4 + sway * osc(u, cycles, -lag * i)] }]));
 }
-const NECK_PTS = PTS.slice(0, 4 * N + 1);
-const NECK_RS = RS.slice(0, 4 * N + 1);
-
-// the head's primitives, in its own frame
-const SKULL = [[[3, 3.2, 3], [0, 0.8, 0.4]], [[2.2, 2.6, 2.3], [0, -4.2, -0.6]], [[1.4, 1.2, 1.45], [0, -8, -1.9]], [[2, 3.6, 0.5], [0, -4.5, -2.9]]];
-const JAW = [[[2, 1.6, 1], [0, 0, 0]], [[1.5, 1.25, 0.9], [0, -4.1, 0]], [[1, 0.9, 0.75], [0, -8.2, 0]]];
-const FRILL_PTS = [[-0.6, 1], [2.4, 3.6], [6, 3.4], [3.8, 1.4], [6.6, 0], [4, -1.2], [5.6, -3.6], [2.4, -2.8], [-0.4, -1.8]];
-const FRILL_F = subFrame([2.5, 1.4, -1.6], [0, 0, -30 + 90], 1);
-function headD(h) {
-  const f = [Math.abs(h[0]), h[1], h[2]];
-  return Math.min(
-    blobD(h, SKULL),
-    capD(f, [1.1, -1.5, 1.9], [1.5, -0.7, 4.9], 0.6, 0.15),        // horns
-    capD(f, [1.1, 0.9, 2.3], [1.5, 2.6, 5.2], 0.7, 0.15),
-    plateD(FRILL_F.local(f), FRILL_PTS, 0.8) * 0.9,                  // cheek frill
-    Math.hypot(...jawLocal(h)) < 2 ? 1.05 : 9,                      // round the hinge, the skull wins over the jaw
-  );
-}
-// the throat blob: a hull of three spheres under the jaw
-const THROAT = [[[0, -1.8, 28.6], 2], [[0, -3, 25.6], 1.5], [[0, 0.4, 22.6], 2.6]];
-const throatD = (p) => Math.min(capD(p, THROAT[0][0], THROAT[2][0], THROAT[0][1], THROAT[2][1]),
-  capD(p, THROAT[0][0], THROAT[1][0], THROAT[0][1], THROAT[1][1]), capD(p, THROAT[1][0], THROAT[2][0], THROAT[1][1], THROAT[2][1]));
-
-function assign(c, rgb) {
-  const p = PP.local(c);
-  const h = HEAD.local(c);
-  const q = jawLocal(h);
-  // around the hinge: the jaw is everything swung down past 25 degrees from the palate
-  const swung = (Math.atan2(-(h[2] - HINGE[2]), -(h[1] - HINGE[1])) * 180) / Math.PI > 25;
-  if (near(rgb, FANG) || isAny(rgb, MOUTH)) return swung ? 'jaw' : 'head';
-  if (near(rgb, TONGUE)) return 'jaw';
-  if (isAny(rgb, EYE) || near(rgb, FRILL) || near(rgb, NAVY_HI)) return 'head';
-  const hit = chainHit(p, PTS, RS);
-  if (near(rgb, FIN) || (near(rgb, GLOW) && hit.d > 1.25)) {
-    if (finD(p) < 2) return spanJoint(chainHit(p, NECK_PTS, NECK_RS).i);   // the dorsal fin rides the neck
-  }
-  if (isAny(rgb, [GLOW, RIDGE, ...SLATE])) return spanJoint(chainHit(p, PTS, RS.map((r) => r * 1.15)).i);
-  return closest([['head', headD(h)], ['jaw', blobD(q, JAW) * 1.05], ['neck', throatD(p) * 1.02], [spanJoint(hit.i), hit.d]]);
-}
-
-const base = serpentClips({ face, spine, tail });
+/** The loops: they hardly move where they lie; the last links stir. */
+const coil = (u, { amp = 1, cycles = 1, lag = 0.09, lift = 0 } = {}) => merge(wave(tails, u, { cycles, lag, amp: [0.2 * amp, 0.35 * amp, 0.5 * amp], grow: 0.4 }), Object.fromEntries(tails.slice(5).map((n, i) => [n, { r: [0, lift * (0.4 + 0.3 * i), 0] }])));
+/** Fin and frills: `flare` spreads them, `back` streams the fin behind, `z` a shiver. */
+const fins = (u, { g = 1, c = 2, flare = 0, back = 0, z = 0 } = {}) => {
+  const sh = z * Math.sin(TAU * 13 * u);
+  return {
+    fin1: { r: [1.8 * g * osc(u, c, 0.05) - back + 0.4 * flare, 2.6 * g * osc(u, c, 0.3) + sh, 0], s: 1 + 0.007 * flare }, fin2: { r: [2.2 * g * osc(u, c, -0.12) - 0.7 * back, 3 * g * osc(u, c, 0.12) + sh, 0], s: 1 + 0.007 * flare },
+    frillL: { r: [0, -flare - 2.4 * g * osc(u, c, 0.2) + 2 * sh, -0.7 * flare], s: 1 + 0.01 * flare }, frillR: { r: [0, flare + 2.4 * g * osc(u, c, 0.2) + 2 * sh, 0.7 * flare], s: 1 + 0.01 * flare },
+  };
+};
+const jaw = (a) => ({ jaw: { r: [a, 0, 0] } });
+const head = (x, y = 0, z = 0) => ({ head: { r: [x, y, z] } });
+const breath = (u, k = 0.012) => ({ spine2: { s: [1 + k * osc(u, 2), 1 + 1.4 * k * osc(u, 2), 1] } });
 
 const clips = {
-  ...base,
-
-  // fidget: a deep-sea roar, the jaws gaping wider, the head shaking, then a snap back
-  idle_roar: {
-    seconds: 2.4,
+  // it hangs there swaying, the jaw a hand's width open, watching one way and then the other
+  idle: {
+    seconds: 4.4,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.2, 1], [0.66, 1], [0.74, 0]]);
-      const tr = osc(u, 14) * win(u, 0.22, 0.66, 0.05);
-      return merge({
-        spine2: { r: [-4 * on, 0, 0] },
-        neck: { r: [-6 * on, 0, 2 * tr] },
-        head: { r: [-12 * on, 2 * tr, 3 * tr] },
-        jaw: { r: [18 * on, 0, 0] },
-        ...face.pose('open', on > 0.5 ? 0.4 : blinks(u, [[0.86, 0.9]])),
-      });
+      const look = K(u, [[0, 0], [0.14, 0], [0.26, 15], [0.46, 15], [0.59, -13], [0.8, -13], [0.93, 0]]);
+      return merge(rear(u, { lean: 1.5 * osc(u, 2, 0.1), curl: 3 * osc(u, 2, 0.2), sway: 1.5, roll: 1.3 }), breath(u), coil(u, { amp: 1.4 }), fins(u), head(2 * osc(u, 2, 0.45) - 3, look * 0.25, look), jaw(11 + 3 * osc(u, 2, 0.5)), eyes('open', blinks(u, [[0.34, 0.37], [0.85, 0.88]])));
     },
   },
+  // slithering: the wave runs from the loops up to the nape, the head stays level
+  walk: {
+    seconds: 1,
+    pose: (t, u) => merge({ root: { p: [0.8 * osc(u, 1, 0.1), 0, 0.2 + 0.2 * osc(u, 2)], r: [0, 0, 2.4 * osc(u, 1, 0.2)] } }, rear(u, { lean: 12, curl: 5, sway: 4.4, roll: 3, lag: 0.13 }), coil(u, { amp: 2.6, lag: 0.12 }), fins(u, { g: 1.6, back: 7 }), head(-13 + 1.5 * osc(u, 2), -3 * osc(u, 1, -0.4), -11 * osc(u, 1, -0.32)), jaw(8), eyes('open', 0.1)),
+  },
+  // fidget: something moved: the neck draws back, the frills stand up, the head comes round after it
+  idle_look: {
+    seconds: 2.8,
+    pose: (t, u) => {
+      const a = K(u, [[0, 0], [0.16, 1], [0.44, 1], [0.6, -0.8], [0.8, -0.8], [0.96, 0]]); const on = win(u, 0.02, 0.96, 0.14);
+      return merge(rear(u, { lean: -4 * on, curl: 9 * on, twist: 15 * a, tilt: 5 * a, sway: 0.8 }), coil(u, { amp: 1.4 }), fins(u, { flare: 11 * on }), head(1 * on - 3, 8 * a, 19 * a), jaw(6 + 4 * osc(u, 3)), eyes('open', 0.3 * on * win(u, 0.2, 0.42, 0.05) + blinks(u, [[0.5, 0.54]])));
+    },
+  },
+  // fidget: the roar of the deep: it gathers, then the whole neck goes up, jaws at their widest, every light and fin shivering
+  idle_roar: {
+    seconds: 2.8,
+    pose: (t, u) => {
+      const g = win(u, 0.02, 0.28, 0.11); const k = K(u, [[0.2, 0], [0.34, 1], [0.7, 1], [0.88, 0]]); const z = Math.sin(TAU * 15 * u) * k;
+      return merge(rear(u, { lean: 12 * g - 11 * k, curl: 14 * g - 6 * k, twist: 0.8 * z }), breath(u, 0.012 + 0.02 * k), coil(u, { amp: 1.6, lift: 5 * k }), fins(u, { g: 1.2, flare: 20 * k, z: 1.4 * k }), head(8 * g - 9 * k, 0, 1.2 * z - 3), jaw(9 - 6 * g + 31 * k + 1.5 * z), eyes('open', 0.4 * g + 0.1 * k));
+    },
+  },
+  // battle: drawn back into a tight S, frills up
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => { const w = smooth(u / 0.85); return merge(rear(u, { lean: -20 * w, curl: 26 * w, twist: -6 * w }), coil(u, { amp: 1.2, lift: 4 * w }), fins(u, { g: 0.4, c: 1, flare: 14 * w }), head(-3 + 6 * w, 0, 5 * w), jaw(11 + 9 * w), eyes('open', 0.25 * w)); },
+  },
+  // battle: the strike: the S goes straight, jaws first; it snaps shut at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const pre = K(u, [[0, 1], [0.26, 0]]); const hit = K(u, [[0.06, 0], [0.38, 1], [0.62, 1], [1, 0]]); const open = K(u, [[0, 20], [0.24, 42], [0.4, 8], [0.62, 6], [1, 11]]);
+      return merge(rear(u, { lean: -20 * pre + 40 * hit, curl: 26 * pre - 14 * hit, twist: -6 * pre + 8 * hit }), coil(u, { amp: 1.5, lift: 6 * hit }), fins(u, { g: 0.4, c: 1, back: 14 * hit, flare: 14 * pre - 6 * hit }), head(-3 + 6 * pre - 24 * hit, 0, 5 * pre - 7 * hit), jaw(open), eyes('open', 0.2));
+    },
+  },
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5); return merge(rear(u, { lean: -20 * k, curl: -8 * k, tilt: 10 * sh, twist: 8 * sh }), coil(u, { amp: 2.4, cycles: 2 }), fins(u, { g: 2, flare: 16 * k, z: 1 }), head(-3 - 8 * k, 6 * sh, 8 * sh + 8 * k), jaw(11 + 17 * k), eyes(u > 0.06 ? 'shut' : 'open')); },
+  },
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge(rear(u, { lean: -12 * k, curl: 14 * k }), coil(u, { amp: 1.2 }), fins(u, { g: 0.6, c: 1, flare: -12 * k }), head(-3 + 9 * k, 0, 7 * k), jaw(11 - 9 * k), eyes(k > 0.5 ? 'shut' : 'open', k)); },
+  },
+  // battle: knocked out: a jolt, then the neck folds sideways over its own loop, the fin going flat
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.62); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return merge(rear(u, { lean: -16 * jolt + 44 * d, curl: 10 * d, tilt: 8 * sway + 34 * d, twist: 8 * d }), coil(u, { amp: 1.6 * (1 - d) }), fins(u, { g: 1 - d, flare: 10 * jolt - 20 * d, back: 8 * d }), head(-3 - 10 * jolt - 14 * d, 10 * d, 6 * sway - 6 * d), jaw(11 + 14 * jolt + 6 * d), eyes(u > 0.05 ? 'shut' : 'open'));
+    },
+  },
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.34, 1], [0.86, 1], [1, 0]]); const z = Math.sin(TAU * 6 * u) * k;
+      return merge(rear(u, { lean: 16 * g - 13 * k, curl: 16 * g - 8 * k, twist: 2 * z }), coil(u, { amp: 2, cycles: 2, lift: 6 * k }), fins(u, { g: 1.3, c: 3, flare: 22 * k, z: k }), head(8 * g - 7 * k - 3, 0, 1.6 * z), jaw(11 + 27 * k + 2 * z), eyes('open', 0.4 * g));
+    },
+  },
+  // sent out: it comes down coiled and shoots up out of the loops
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => { const c = 1 - smooth((u - 0.16) / 0.5); const over = win(u, 0.5, 0.98, 0.16); return merge(rear(u, { lean: 30 * c - 11 * over, curl: 26 * c - 6 * over }), coil(u, { amp: 1.6 }), fins(u, { g: 0.7, c: 1, flare: 16 * over - 12 * c }), head(-3 - 6 * c - 4 * over), jaw(6 + 20 * over), eyes(u < 0.26 ? 'shut' : 'open')); },
+  },
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return merge(rear(u, { lean: 20 * k, curl: 14 * k }), coil(u, { amp: 1.2 }), fins(u, { g: 0.5, c: 1, flare: -10 * k }), head(-3 + 3 * k), jaw(11 - 9 * k), eyes(k > 0.5 ? 'shut' : 'open', k)); },
+  },
 };
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

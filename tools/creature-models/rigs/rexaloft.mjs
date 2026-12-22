@@ -1,180 +1,63 @@
-// Rexaloft's rig: an upright emerald dragon in the game stance (facing -Y, the head straight ahead) with a frilled fan
-// behind its head, a horn arcing back over the skull, clawed arms held in front, a tail trailing straight back and two
-// huge bat wings mirrored on the shoulders that reach the ground. Numbers are scad/rexaloft.scad's, written in
-// creature() terms (the scad drops the whole model by FOOT, the rig's joints too): the head is translate([0, -1.4, 0]),
-// the frill translate([0, FY, FH[1]]) scale([FS, 1, FS]) translate([0, 0, -FH[1]]), each wing the art's +X wing in its
-// sheet frame stood on the shoulder by wingFrame() (the right one mirrored).
-import { withFly } from './lib/fly.mjs';
-import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb, mx, pick, spike } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { isAny, near, subFrame } from './lib/geo.mjs';
+// Rexaloft's rig: the grown wyvern, upright on two legs. The model is a sculpt (sculpt/rexaloft.mjs) with its own skin weights; the engine is
+// Budwing's drake() with two legs and a pair of arms on top. It is a duellist: still, weight low, claws loose; the ruff opens when something
+// takes its interest, the wings hang like a cloak until they snap out, and the tail keeps its hoop over the head like a scorpion's.
+import { EYES, J, LEG, TAIL_JOINTS } from '../sculpt/rexaloft.mjs';
+import { drake } from './budwing.mjs';
+import { K, TAU, merge, osc, rigDef, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { armPoser } from './lib/kit.mjs';
 
-const FOOT = 3.2;
-const S = (p) => [p[0], p[1], p[2] - FOOT];
-
-const GREEN_LT = [0.10, 0.52, 0.32];
-const PALE = [0.20, 0.67, 0.41];
-const HI = [0.38, 0.82, 0.54];   // the frill's light streaks
-const RIB = [0.03, 0.28, 0.22];
-const WING = [[0.08, 0.22, 0.52], [0.08, 0.12, 0.36], [0.14, 0.28, 0.68]];
-const INK = [0.08, 0.10, 0.13];
-const CLAW = [0.26, 0.24, 0.24];
-const EYE = [[1, 0.9, 0.2], [0.03, 0.17, 0.17]];
-
-const HEAD0 = subFrame([0, -1.4, 0]);
-const WT = 0.45;
-const wp = (ctr, R, [x, z]) => [x, -R + Math.sqrt(R * R - (x - ctr[0]) ** 2 - (z - ctr[1]) ** 2) - WT / 2, z];
-// the frill: a cup of radius 12 round the hub FH, FY behind the head's plane, scaled FS round the hub
-const FY = 1.0; const FS = 1.3;
-const FH = [0, 27.8];
-const FRILLF = subFrame([0, FY, FH[1] * (1 - FS)], [0, 0, 0], [FS, 1, FS]);
-// the wing: the art's +X wing on its cup (WLc, RW), its root moved to the shoulder SH, swept and leaned
-const WLc = [12, 20]; const RW = 40;
-const WROOT = wp(WLc, RW, [3, 22]);
-const SH = [2.6, 1.6, 22];
-const SWEEP = subFrame([0, 0, 0], [0, 0, 10]);
-const LEAN = subFrame(SH, [0, 4, 0]);
-const wingLocal = (c) => { const q = SWEEP.local(LEAN.local(c)); return [q[0] + WROOT[0], q[1] + WROOT[1], q[2] + WROOT[2]]; };
-const bone = (pts, rs) => any(...pts.slice(1).map((p, i) => limb(wp(WLc, RW, pts[i]), wp(WLc, RW, p), rs[i], rs[i + 1])));
-const wingBones = any(
-  bone([[3, 22], [7.3, 23], [8.2, 30], [7.0, 35]], [1.2, 0.95, 0.85, 0.85]),
-  bone([[7.6, 34.9], [10.6, 32.9]], [0.85, 0.65]),
-  bone([[8.0, 34.2], [11, 31], [14.4, 20], [14.2, 12], [11.5, 4.3]], [0.85, 0.85, 0.75, 0.5, 0.2]),
-  (q) => ell([1.0, 0.9, 1.0], wp(WLc, RW, [7.2, 35.1]))(q),
-);
-// the left wing's test on a point folded to +X (pick() folds for the 'wing*' entry)
-const wingD = (f) => wingBones(wingLocal(f));
-
-const eyeL = { side: 'L', at: [1.6, -2.2, 26.5], size: 0.6, yaw: 45, flat: 0.5, frame: subFrame([0, -1.4, -FOOT]) };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: GREEN_LT });
-
-const TAIL = [[0, 2.5, 11.2], [0, 6, 10], [0, 9.5, 9.4], [0, 12.6, 10.0], [0, 14.6, 12.0], [0, 15.0, 14.6], [0, 14.0, 16.6]];
-const TAIL_R = [3.3, 2.9, 2.4, 2.0, 1.6, 1.3, 0.6];
-const TAIL_J = ['body', 'tail1', 'tail1', 'tail2', 'tail3', 'tail3'];
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: S([3.3, 0.8, 12.2]) },
-  { name: 'legR', parent: 'root', at: S([-3.3, 0.8, 12.2]) },
-  { name: 'body', parent: 'root', at: S([0, 0.4, 12]) },
-  { name: 'head', parent: 'body', at: S([0, -1.1, 24.6]) },
-  { name: 'frill', parent: 'head', at: S(FRILLF.world(wp(FH, 12, FH))) },
-  { name: 'armL', parent: 'body', at: S([2.9, -0.8, 22.5]) },
-  { name: 'foreL', parent: 'armL', at: S([4.8, -1.6, 17.6]) },
-  { name: 'handL', parent: 'foreL', at: S([3.9, -4.8, 13.8]) },
-  { name: 'armR', parent: 'body', at: S([-2.9, -0.8, 22.5]) },
-  { name: 'foreR', parent: 'armR', at: S([-4.8, -1.6, 17.6]) },
-  { name: 'handR', parent: 'foreR', at: S([-3.9, -4.8, 13.8]) },
-  { name: 'wingL', parent: 'body', at: S(SH) },
-  { name: 'wingR', parent: 'body', at: S([-SH[0], SH[1], SH[2]]) },
-  { name: 'tail1', parent: 'body', at: S(TAIL[1]) },
-  { name: 'tail2', parent: 'tail1', at: S(TAIL[3]) },
-  { name: 'tail3', parent: 'tail2', at: S(TAIL[4]) },
-  ...face.joints,
-];
-
-const H = [[0, -3.6, 29.2], [0, -4.9, 32.6], [0, -4.8, 36.2], [0, -2.8, 38.9], [0, 0.4, 39.8], [0, 3.6, 39.0], [0, 5.8, 37.4], [0, 6.6, 35.9]];
-const HR = [0.9, 0.82, 0.76, 0.72, 0.7, 0.66, 0.6, 0.46];
-const chainAny = (pts, rs) => any(...pts.slice(1).map((p, i) => limb(pts[i], p, rs[i], rs[i + 1])));
-
-// tests in creature() numbers (the centroid is lifted by FOOT before they run); '*' entries are the left side's
-// numbers, tested on the point folded to +X
-const TORSO = [[[3.6, 3.4, 3.8], [0, 0.4, 12]], [[3.3, 3.2, 4.0], [0, -0.2, 16.5]], [[3.9, 3.5, 4.2], [0, -0.4, 20.6]]];
-const DORSAL = [[0, 2.9, 14.5], [0, 2.9, 17], [0, 2.9, 19.5], [0, 2.4, 22], [0, 1.2, 24.3], [0, 0.5, 26.6]];
-const parts = [
-  ['body', any(blob(TORSO), mx(ell([1.9, 2.0, 1.8], [3.0, 0.2, 23])), ...DORSAL.map((q) => spike(q, [0, 1.1, 1.1], 0.5)),
-    limb([0, -0.8, 22.5], [0, -1.4, 26.4], 2.8, 2.3))],
-  ['head', any(inFrame(HEAD0, any(ell([1.6, 0.9, 1.6], [0, -3.1, 25.9]), ell([2.6, 2.1, 3.0], [0, -0.6, 27.6]),
-    ell([1.95, 1.3, 1.5], [0, -1.9, 29.3]), limb([0, -0.4, 24.8], [0, -3.2, 24.55], 2.1, 1.25),
-    mx(limb([1.3, -3.0, 27.35], [2.15, -1.0, 27.25], 0.34, 0.36)), mx(spike([1.0, -2.6, 29.1], [0.2, -1.7, 0.45], 0.45)),
-    spike([0, -1.0, 29.6], [0, 0.3, 3.0], 0.55))),
-    chainAny(H, HR), spike([0, 6.6, 35.9], [0, 0.5, -1.6], 0.42), spike([0, 0.4, 39.9], [0, -0.3, 1.2], 0.4))],
-  ['arm*', limb([2.9, -0.8, 22.5], [4.8, -1.6, 17.6], 1.9, 1.6)],
-  ['fore*', limb([4.8, -1.6, 17.6], [3.9, -4.8, 13.8], 1.6, 1.3)],
-  ['hand*', ell([1.35, 1.35, 1.2], [3.8, -5.1, 13.1])],
-  ['leg*', any(ell([2.8, 3.2, 4.0], [3.3, 0.8, 12.2]), chainAny([[3.7, 2.2, 9.2], [3.9, 3.2, 6.2], [3.9, 2.9, 4.6]], [2.0, 1.4, 1.3]),
-    limb([3.9, 2.4, 4.4], [4.1, -1.4, 4.1], 1.25, 0.95), limb([4.1, -1.7, 4.0], [4.1, -3.7, 3.7], 0.5))],
-  ...TAIL.slice(1).map((p, i) => [TAIL_J[i], any(limb(TAIL[i], p, TAIL_R[i], TAIL_R[i + 1]), i > 0 && i < 5 ? spike([p[0], p[1], p[2] + TAIL_R[i] * 0.8], [0, 0.4, 1.4], 0.45) : () => 9)]),
-  // the wing bones on the cupped membrane
-  ['wing*', wingD],
-];
-
-const near0 = (c, p, r) => Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) < r;
-// inside the frill's fan (its own frame, within the tips' radius)
-const inFrill = (c) => { const q = FRILLF.local(c); return Math.hypot(q[0] - FH[0], q[2] - FH[1]) < 6.4 && q[1] > -3.5 && q[1] < 1.2; };
-
-function assign(c, rgb) {
-  const c0 = [c[0], c[1], c[2] + FOOT];
-  if (near(rgb, PALE) || near(rgb, HI) || (near(rgb, RIB) && inFrill(c0))) return 'frill';
-  if (near(rgb, RIB)) return 'body';                                                   // the chevrons on the belly
-  if (isAny(rgb, EYE, 0.06)) return 'head';
-  if (near(rgb, INK) && near0(c0, [0, -3.4, 25], 3.5)) return 'head';                  // the mouth line
-  if (isAny(rgb, WING) || near(rgb, INK)) return c0[0] > 0 ? 'wingL' : 'wingR';
-  if (near(rgb, CLAW)) {
-    const ends = [['handL', [3.8, -5.4, 12.4]], ['handR', [-3.8, -5.4, 12.4]], ['legL', [4.1, -1.7, 4.0]], ['legR', [-4.1, -1.7, 4.0]]];
-    return ends.reduce((b, e) => (Math.hypot(...e[1].map((v, i) => v - c0[i])) < Math.hypot(...b[1].map((v, i) => v - c0[i])) ? e : b))[0];
-  }
-  // the frill's hub disc
-  if (near(rgb, GREEN_LT) && inFrill(c0) && Math.hypot(FRILLF.local(c0)[0] - FH[0], FRILLF.local(c0)[2] - FH[1]) < 1.8
-    && FRILLF.local(c0)[1] > -0.95) return 'frill';
-  return pick(c0, parts);
-}
-
-const base = bipedClips({
-  face, tail: ['tail1', 'tail2', 'tail3'], hipH: 9, stride: 14, armSwing: 12, droop: 0.6, hopScale: 0.4,
-  wing: { open: [0, -9, -6], flap: 6 },
-  // a raking swipe of the near claw
-  punch: { arm: [-70, 10, 0], fore: [-25, 0, 0] },
-  cheer: { arm: [-110, 20, 0], fore: [-30, 0, 0] },
-  add: {
-    idle: (t, u) => ({ frill: { s: [1 + 0.03 * osc(u, 2), 1, 1 + 0.03 * osc(u, 2)] } }),
-    windup: (t, u) => ({ frill: { s: 1 + 0.18 * smooth(u / 0.8) } }),
-    lunge: (t, u) => ({ frill: { s: 1 + 0.18 * K(u, [[0, 1], [0.4, 1], [1, 0]]) } }),
-    hurt: (t, u) => ({ frill: { s: [1 - 0.12 * K(u, [[0, 0], [0.2, 1], [1, 0.4]]), 1, 1 - 0.12 * K(u, [[0, 0], [0.2, 1], [1, 0.4]])] } }),
-    faint: (t, u) => ({ frill: { s: 1 - 0.2 * smooth((u - 0.2) / 0.6) } }),
-    celebrate: (t, u) => ({ frill: { s: 1 + 0.12 * Math.abs(Math.sin(TAU * u)) } }),
-  },
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
+/** The hoop: it sways as one piece with a small lag, `lift` draws it back and up (it strikes over the head when that goes negative). */
+const tail = (u, { amp = 4, c = 1, lift = 0, curl = 0 } = {}) => merge(wave(tails, u, { cycles: c, lag: 0.09, amp: [0.16 * amp, 0.22 * amp, 0.12 * amp], grow: 0.25 }), Object.fromEntries(tails.slice(3).map((n, i) => [n, { r: [-lift * (0.12 + 0.05 * i), curl * 0.3, 0] }])));
+const D = drake({
+  J, LEG, E: EYES, happy: false, tailN: TAIL_JOINTS, tail, phase: (n) => (n === 'BL' ? 0 : 0.5), z0: 0.35, sink: 5.0, step: 3.2, foot: 2.6, trot: 0.86, leap: 3.0, rear: 9, roar: 28, flap: 9, wingK: 0.75, quick: 0.2, tailAmp: 4,
+  extra: [{ name: 'ruff', parent: 'head', at: J.ruff }, ...SIDES.flatMap((s) => [{ name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }])],
 });
+const { eyes, jaw, stand, wings } = D;
+const { arm, arms } = armPoser(J, {
+  open: [[0.85, 0.05, -0.4], [0.6, -0.65, 0.2]], back: [[0.6, 0.7, -0.35], [0.4, -0.65, 0.15]], strike: [[0.25, -0.95, 0.15], [-0.15, -1, 0.05]], raise: [[0.85, -0.2, 0.35], [0.5, -0.35, 0.8]],
+  ward: [[0.5, -0.82, 0.0], [-0.5, -0.5, 0.7]], limp: [[0.45, -0.6, -0.7], [0.15, -0.95, -0.3]], fly: [[0.45, 0.25, -0.85], [0.1, -0.35, -0.95]], offer: [[0.5, -0.75, -0.3], [0.0, -0.9, 0.35]],
+});
+/** The ruff: `open` flares it forward and wide, below 0 it lies back; it trembles with `z`. */
+const ruff = (u, open = 0, z = 0) => ({ ruff: { r: [-9 * open + 1.5 * osc(u, 2, 0.2), 0, 0], s: 1 + 0.1 * open + 0.02 * osc(u, 2) + 0.03 * z * Math.sin(TAU * 12 * u) } });
+const hands = (u, k = 1) => ({ handL: { r: [5 * k * osc(u, 2, 0.1), 0, 3 * k * osc(u, 1)] }, handR: { r: [-5 * k * osc(u, 2, 0.35), 0, 3 * k * osc(u, 1, 0.4)] } });
 
-const clips = {
-  ...base,
-
-  // fidget: it flares the frill wide, lifts its head and both wings, holds the display, then folds back
+const layers = {
+  idle: (t, u) => merge(arm('L', u, [[0, 'guard']], [0.03 * osc(u, 1), 0, 0.06 * osc(u, 2, 0.15)]), arm('R', u, [[0, 'guard']], [0.03 * osc(u, 1, 0.3), 0, 0.06 * osc(u, 2, 0.4)]), hands(u), ruff(u, 0.2 * win(u, 0.2, 0.55, 0.06))),
+  walk: (t, u) => merge(arm('L', u, [[0, 'guard']], [0, -0.28 * osc(u, 1), 0]), arm('R', u, [[0, 'guard']], [0, 0.28 * osc(u, 1), 0]), hands(u), ruff(u, -0.3), { chest: { r: [3, 0, 0] }, head: { r: [-3, 0, 0] } }),
+  idle_look: (t, u) => merge(arms(0, [[0, 'guard']], [0.05, 0, 0.14 * win(u, 0.1, 0.9, 0.1)]), hands(u), ruff(u, win(u, 0.1, 0.86, 0.1))),
+  windup: (t, u) => merge(arm('R', u, [[0, 'guard'], [0.85, 'back']]), arm('L', u, [[0, 'guard'], [0.85, 'offer']]), ruff(u, -0.6 * smooth(u))),
+  lunge: (t, u) => { const h = win(u, 0.2, 0.7, 0.15); return merge(arm('R', u, [[0, 'back'], [0.08, 'back'], [0.38, 'strike'], [0.62, 'strike'], [1, 'guard']]), arm('L', u, [[0, 'offer'], [0.36, 'back'], [0.62, 'back'], [1, 'guard']]), { chest: { r: [0, 0, 16 * h] }, head: { r: [0, 0, -13 * h] }, handR: { s: 1 + 0.16 * h, r: [-16 * h, 0, 0] } }, ruff(u, h)); },
+  hurt: (t, u) => merge(arms(K(u, [[0, 0], [0.18, 1], [0.6, 0.8], [1, 0.4]]), [[0, 'guard'], [1, 'open']]), ruff(u, -1)),
+  recoil: (t, u) => merge(arms(K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]), [[0, 'guard'], [1, 'ward']]), ruff(u, -0.6)),
+  faint: (t, u) => merge(arms(u, [[0, 'guard'], [0.14, 'open'], [0.72, 'limp']]), ruff(u, -1.6 * smooth(u * 1.4)), { wingL: { r: [0, -9 * smooth((u - 0.2) / 0.4), 0] }, wingR: { r: [0, 9 * smooth((u - 0.2) / 0.4), 0] } }, Object.fromEntries(tails.slice(3).map((n) => [n, { r: [-5 * smooth((u - 0.2) / 0.6), 0, 0] }]))),
+  celebrate: (t, u) => { const k = win(u, 0.2, 0.92, 0.12); return merge(arms(u, [[0, 'guard'], [0.16, 'ward'], [0.38, 'raise'], [0.82, 'raise'], [1, 'guard']]), ruff(u, 1.6 * k, k)); },
+  enter: (t, u) => merge(arms(u, [[0, 'ward'], [0.3, 'ward'], [0.62, 'open'], [1, 'guard']]), ruff(u, 1.4 * win(u, 0.4, 0.98, 0.16))),
+  exit: (t, u) => merge(arms(u, [[0, 'guard'], [0.5, 'ward']]), ruff(u, -0.5)),
+};
+const fidgets = {
+  // fidget: the ruff flares to its full width and shivers, the wings half open behind it, a hiss: come closer if you dare
   idle_display: {
-    seconds: 2.6,
+    seconds: 2.8,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.2, 1], [0.7, 1], [0.9, 0]]);
-      const tr = Math.sin(TAU * 10 * u) * win(u, 0.25, 0.65, 0.05);
-      return {
-        body: { r: [-4 * on, 0, 0] },
-        head: { r: [-14 * on, 0, 10 * on] },
-        frill: { s: 1 + 0.22 * on, r: [0, 2 * tr, 0] },
-        ...face.pose('open', blinks(u, [[0.78, 0.84]])),
-        ...both('wing', { r: [0, -16 * on, -6 * on] }),
-        ...both('arm', { r: [-14 * on, 0, 0] }),
-        tail1: { r: [-6 * on, 0, 0] }, tail2: { r: [-8 * on, 0, 0] }, tail3: { r: [-10 * on, 0, 0] },
-      };
+      const on = K(u, [[0, 0], [0.18, 1], [0.72, 1], [0.93, 0]]);
+      return merge(stand([0, -0.3 * on, -0.7 * on], [2 * on, 0, 0]), { chest: { r: [5 * on, 0, 1.2 * osc(u, 3) * on] }, head: { r: [-6 * on, 0, 4 * osc(u, 2) * on] } }, eyes('open', 0.25 * on + blinks(u, [[0.86, 0.9]])), jaw(17 * on + 2 * osc(u, 14) * on),
+        wings(u, { g: 1.5, up: 24 * on, back: -8 * on }), tail(u, { amp: 4, c: 2, lift: 14 * on }), ruff(u, 2 * on, on), arms(u, [[0, 'guard'], [0.2, 'open'], [0.72, 'open'], [0.94, 'guard']]), hands(u));
     },
   },
-
-  // fidget: a slow stretch of one wing then the other, the tail swishing
+  // fidget: it rolls its shoulders, throws the wings wide and draws them round itself again
   idle_stretch: {
     seconds: 3,
     pose: (t, u) => {
-      const l = win(u, 0.05, 0.45, 0.12);
-      const r = win(u, 0.5, 0.9, 0.12);
-      return {
-        body: { r: [0, 3 * (r - l), 0] },
-        head: { r: [-5 * (l + r), 0, 14 * l - 14 * r] },
-        ...face.pose('open', blinks(u, [[0.46, 0.5]])),
-        wingL: { r: [0, -18 * l, -10 * l] },
-        wingR: { r: [0, 18 * r, 10 * r] },
-        tail1: { r: [0, 0, 6 * osc(u, 1)] }, tail2: { r: [0, 0, 8 * osc(u, 1, 0.1)] }, tail3: { r: [0, 0, 10 * osc(u, 1, 0.2)] },
-      };
+      const on = K(u, [[0, 0], [0.26, 1], [0.56, 1], [0.8, -0.35], [0.96, 0]]); const o = Math.max(0, on);
+      return merge(stand([0, 0, 0.15 * o], [-2 * o, 0, 0]), { chest: { r: [-7 * o, 3 * osc(u, 2) * o, 0] }, head: { r: [-3 * o, 0, 0] } }, eyes(o > 0.8 ? 'shut' : 'open', o), jaw(8 * win(u, 0.24, 0.5, 0.06)),
+        wings(u, { g: 1, up: 34 * o, back: -10 * o + 10 * Math.max(0, -on) }), tail(u, { amp: 4 }), ruff(u, -0.5 * o), arms(u, [[0, 'guard'], [0.26, 'raise'], [0.56, 'raise'], [0.8, 'ward'], [0.97, 'guard']]), hands(u));
     },
   },
 };
-
-// Ewa Utopia's free flight: the wing beat it loops in the air (lib/fly.mjs)
-export default withFly(rigDef({ joints, assign, extras: face.extras, clips }), { up: 34, down: 26, beats: 2, seconds: 1.6, pitch: 14, tuck: 30 });
+/** In the air: the folded wings opened flat, the body stretched out ahead of them, the hoop trailing. */
+const fly0 = D.fly({ seconds: 1.7, up: 26, down: 26, pitch: 24, tuck: 46, open: -30, tip: 74 });
+const fly = { ...fly0, pose: (t, u) => merge(fly0.pose(t, u), arms(0, [[0, 'fly']], [0, 0.05 * osc(u, 2), 0]), ruff(u, -0.8), Object.fromEntries(tails.slice(2).map((n) => [n, { r: [-5, 0, 0] }]))) };
+export default rigDef({ joints: D.joints, clips: { ...D.layered(layers), ...fidgets, fly } });
