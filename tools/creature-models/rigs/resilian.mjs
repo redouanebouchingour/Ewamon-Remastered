@@ -1,167 +1,79 @@
-// Resilian's rig: a dragonfly larva hovering on six hanging legs. The thorax (with the neck and the first abdomen
-// segment) is the body, the head carries the orange compound eyes (their own joints) and two antenna links per side,
-// the segmented abdomen rising behind is a tail chain (tail1 / tail2) ending in the stalked white buds (tail3), and the
-// four leaf wings (wing = the lower front blade, wing2 = the upper hind blade) buzz. Numbers are scad/resilian.scad's.
-// RESILIAN holds every number of the scad; resilith (the evolution) can pass its own through resilianRig().
-import { K, TAU, merge, rigDef, win } from './lib/anim.mjs';
-import { pick } from './lib/biped.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { capD, chainHit, ellD, fold, isAny, near, plateD, side, unrot } from './lib/geo.mjs';
-import { insectClips } from './lib/insect.mjs';
+// Resilian's rig: a dragonfly nymph, all eyes and twitch, on six planted claws. The model is a sculpt (sculpt/resilian.mjs) with its own skin weights; this
+// file has the skeleton (its pivots) and the clips. Feet stay put by IK (fourPaws, six of them), it scuttles on two tripods; the abdomen is a chain of five that
+// waves its two downy leaves; four wings shiver, whirr and lift it off the ground; feelers in two links. Fidgets: it waves its down like a cheerleader
+// (idle_pompom), as before, and tries its wings (idle_buzz).
+//
+// bug() is the shared engine: Resilith builds its own with it, Resilithorn takes the gait and the legs.
+import { EYES, J, LEG } from '../sculpt/resilian.mjs';
+import { SIDES, eyeJoints, eyes, pair } from './darkone.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { fourPaws } from './lib/kit.mjs';
 
-const SEG_A = 42.3;
+/** A stride of legs on the ground: two sets out of step. `phase(n)` 0 or 0.5; `step` half a stride, `lift` how high a claw rises, `down` its share on the ground. */
+export const gait = (names, phase, { step = 2.2, lift = 2, down = 0.58 } = {}) => (u, k = 1) => Object.fromEntries(names.map((n) => {
+  const v = (((u + phase(n)) % 1) + 1) % 1; if (v < down) return [n, { p: [0, k * step * ((2 * v) / down - 1), 0] }];
+  const w = (v - down) / (1 - down); return [n, { p: [0, k * step * (1 - 2 * smooth(w)), k * lift * Math.sin(Math.PI * w)] }];
+}));
 
-export const RESILIAN = {
-  head: { p: [0, -12, 7.5], r: [7.4, 6.3, 5.7] },
-  neck: { p: [0, -8, 11.2], r: [5.6, 4, 4.6] },
-  thorax: { p: [0, -4.5, 13.5], r: [5.8, 6, 5.4] },
-  muzzle: [{ p: [0, -17.6, 4.7], r: [3, 0.95, 2.7] }, { p: [0, -18.1, 6.6], r: [2.1, 0.8, 1.1] }],
-  eye: { side: 'L', at: [4.6, -16.1, 7.9], size: 2.4, yaw: 38, flat: 0.55 },
-  skin: [0.72, 0.38, 0.14],
-  ant: { pts: [[2, -14.5, 11.8], [4, -15, 16], [4.5, -13, 19.5], [3.5, -10.5, 21]], rs: [0.3, 0.26, 0.22, 0.2] },
-  // abdomen segments: centres, radii (x, along the column, across), the rise; seg 5 is the smaller cap at the fork
-  seg: (i) => (i < 5 ? [0, -2.3 + 3.3 * i, 12.2 + 3 * i] : [0, 13.8, 26.7]),
-  segN: 6,
-  segR: [3.6, 2.6, 3.0],
-  segA: SEG_A,
-  segOwner: ['body', 'tail1', 'tail1', 'tail2', 'tail2', 'tail3'],
-  stalk: { pts: [[0.9, 14.6, 28.4], [2.6, 15.6, 30.6], [4.2, 16.4, 32.4]], rs: [0.6, 0.5, 0.4] },
-  bud: { base: [4.5, 16.6, 32.8], top: [5.7, 17.2, 36.4], r: 2.5 },
-  // [root, sweep, dihedral, lean, length, width] per blade: lower (front) then upper (hind)
-  wings: [[[3.4, -3.5, 15.5], 6, 14, 25, 27.5, 9.5], [[3.2, -1.2, 17.2], 14, 30, 30, 25, 7]],
-  wingPts: (L, W) => [[0, -0.9], [0, 0.9], [0.3 * L, 0.42 * W], [0.72 * L, 0.55 * W], [L, 0.35 * W],
-    [0.98 * L, -0.05 * W], [0.85 * L, -0.35 * W], [0.4 * L, -0.42 * W]],
-  legs: {
-    root: [[3.4, -6.8, 10], [3.6, -4.2, 9.8], [3.6, -1.6, 10.2]],
-    knee: [[6.4, -7.6, 8.2], [8.2, -4.6, 7.8], [10.6, -1.2, 7.6]],
-    bend: [[7.4, -8.2, 4.6], [9, -5.2, 4.6], [11.2, -2, 4.8]],
-    foot: [[6.8, -9.6, 2.2], [8.4, -6.4, 2.5], [10.2, -3.4, 2.9]],
-    r: [1, 0.95, 0.85, 0.75],
-  },
-  // colours (scad constants)
-  BODY: [0.56, 0.69, 0.33], BODY_DK: [0.31, 0.37, 0.18], WING: [0.76, 0.91, 0.5], VEIN: [0.48, 0.6, 0.29],
-  RIM: [0.8, 0.3, 0.35], MARK: [0.7, 0.18, 0.24], DOT: [0.86, 0.37, 0.3], BAND: [0.72, 0.38, 0.14],
-  EYE: [[0.96, 0.6, 0.28], [1, 1, 1]], INK: [0.12, 0.12, 0.1], LEG: [0.25, 0.24, 0.29], CLAW: [0.86, 0.24, 0.3],
-  TUFT: [0.93, 0.94, 0.93], ANT_TIP: [0.88, 0.4, 0.2],
-  extra: () => null,
-};
-
-export function resilianRig(K0) {
-  const eyeL = K0.eye;
-  const eyeR = mirrorEye(eyeL);
-  const face = eyeKit({ eyes: [eyeL, eyeR], skin: K0.skin });
-  const segs = Array.from({ length: K0.segN }, (_, i) => K0.seg(i));
-  const mid = (a, b) => a.map((v, k) => (v + b[k]) / 2);
-  const legPts = [0, 1, 2].map((i) => [K0.legs.root[i], K0.legs.knee[i], K0.legs.bend[i], K0.legs.foot[i]]);
-  const ANT = K0.ant.pts;
+/**
+ * Every clip of an insect on many planted legs. J the pivots { body, head, jaw, tail: [...], wing, wing2, ant1, ant2 }, LEG as for fourPaws (names <number><side>), E its
+ * eyes, `parts` its other joints. `step`, `lift`, `trot` its scuttle; `sink` how far it can drop; `leap` its spring; `open` degrees of jaw; `buzz` how far the wings beat;
+ * `arch` how strongly the abdomen strikes over the back, `droop` how far it falls when it faints; `phase` its gait; `layer(u, fx, clip)` its own joints, fx = { up, back, tail, n, down, mad }.
+ */
+export function bug({ J: P, LEG: L, E, parts = [], step = 2.2, lift = 2, trot = 0.5, sink = 2.6, leap = 4, open = 24, buzz = 24, arch = 14, droop = 72, joy = 'happy', chin = 0, phase = (n) => ((Number(n[0]) + (n.at(-1) === 'L' ? 0 : 1)) % 2) * 0.5, layer = () => ({}), fidgets = () => ({}), after = (p) => p }) {
+  const names = Object.keys(L); const tails = P.tail.map((_, i) => `tail${i + 1}`); const front = names.filter((n) => n[0] === '1');
   const joints = [
-    { name: 'root', at: [0, 0, 0] },
-    ...legPts.flatMap(([b], i) => ['L', 'R'].map((S) => ({ name: `leg${i + 1}${S}`, parent: 'root', at: [S === 'L' ? b[0] : -b[0], b[1], b[2]] }))),
-    { name: 'body', parent: 'root', at: [0, -4.5, 9] },
-    { name: 'head', parent: 'body', at: K0.neck.p },
-    { name: 'eyeL', parent: 'head', at: eyeL.at },
-    { name: 'eyeR', parent: 'head', at: eyeR.at },
-    ...['L', 'R'].flatMap((S) => [0, 1].map((i) => ({
-      name: `ant${S}${i + 1}`, parent: i === 0 ? 'head' : `ant${S}1`, at: [(S === 'L' ? 1 : -1) * ANT[i][0], ANT[i][1], ANT[i][2]],
-    }))),
-    { name: 'tail1', parent: 'body', at: mid(segs[0], segs[1]) },
-    { name: 'tail2', parent: 'tail1', at: mid(segs[2], segs[3]) },
-    { name: 'tail3', parent: 'tail2', at: mid(segs[4], segs[5]) },
-    ...['', '2'].flatMap((k, w) => ['L', 'R'].map((S) => {
-      const p = K0.wings[w][0];
-      return { name: `wing${k}${S}`, parent: 'body', at: [S === 'L' ? p[0] : -p[0], p[1], p[2]] };
-    })),
-    ...face.joints,
+    { name: 'root', at: [0, 0, 0] }, ...names.flatMap((n) => [{ name: `leg${n}`, parent: 'root', at: L[n].hip }, { name: `shin${n}`, parent: `leg${n}`, at: L[n].knee }]),
+    { name: 'body', parent: 'root', at: P.body }, { name: 'head', parent: 'body', at: P.head }, { name: 'jaw', parent: 'head', at: P.jaw }, ...eyeJoints(E),
+    ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'body', at: P.tail[i] })), ...SIDES.flatMap((s) => [{ name: `wing${s}`, parent: 'body', at: P.wing[s] }, { name: `wing2${s}`, parent: 'body', at: P.wing2[s] }, { name: `ant1${s}`, parent: 'head', at: P.ant1[s] }, { name: `ant2${s}`, parent: `ant1${s}`, at: P.ant2[s] }]), ...parts,
   ];
+  const stand = fourPaws(L, P.body); const walk = gait(names, phase, { step, lift }); const feet = (list, f) => Object.fromEntries(list.map((n) => [n, f(n, n.at(-1) === 'L' ? 1 : -1)]));
+  /** Wings: `up` raises them, `back` sweeps them, `b` beats `c` times a clip. */
+  const wings = (u, { up = 0, back = 0, b = 2, c = 2 } = {}) => merge(pair('wing', [0, -up - b * osc(u, c), back]), pair('wing2', [0, -0.7 * up - 0.9 * b * osc(u, c, -0.16), back * 0.8]));
+  /** The abdomen: a slow wave, `curl` arches it over the back (below 0 it hangs), `side` leans it. */
+  const tail = (u, { amp = 2.4, c = 1, curl = 0, side = 0 } = {}) => merge(wave(tails, u, { cycles: c, lag: 0.1, amp: [amp * 0.5, amp * 0.8, 0], grow: 0.12 }), Object.fromEntries(tails.map((n) => [n, { r: [curl / tails.length, side / tails.length, 0] }])));
+  const feel = (u, { amp = 5, c = 2, back = 0, out = 0 } = {}) => Object.fromEntries(SIDES.flatMap((s, i) => [[`ant1${s}`, { r: [-back + amp * osc(u, c, 0.1 + 0.3 * i), (i ? -1 : 1) * out, 0] }], [`ant2${s}`, { r: [-0.7 * back + 1.3 * amp * osc(u, c, -0.05 + 0.3 * i), (i ? -1 : 1) * out * 0.5, 0] }]]));
+  const say = (u, clip, { p = [0, 0, 0], r = [0, 0, 0], h = [0, 0, 0], b = [0, 0, 0], step: f = {}, eye = ['open', 0, 0], jaw = 0, w = {}, t = {}, a = {}, fx = {} }) => after(merge(stand(p, r, f), { body: { r: b }, head: { r: [h[0] + chin, h[1], h[2]] }, jaw: { r: [open * jaw, 0, 0] } }, eyes(...eye), wings(u, w), tail(u, t), feel(u, a), layer(u, { up: 0, back: 0, n: 1, down: 0, mad: 0, ...fx }, clip)), u, clip);
 
-  // a blade: translate(p) rotate([0, 0, sweep]) rotate([0, -dih, 0]) rotate([-lean, 0, 0]) plate(), i.e. one
-  // rotate([-lean, -dih, sweep])
-  const wingD = (f, [p, sweep, dih, lean, L, W]) => {
-    const q = unrot([-lean, -dih, sweep], [f[0] - p[0], f[1] - p[1], f[2] - p[2]]);
-    return plateD(q, K0.wingPts(L, W), 1.5);
-  };
-  const legHit = (f) => {
-    let best = { i: 0, d: Infinity };
-    legPts.forEach((pts, i) => {
-      const h = Math.min(chainHit(f, pts, K0.legs.r).d, capD(f, pts[3], [pts[3][0], pts[3][1] - 1.4, pts[3][2] - 2.2], 0.85, 0.3));
-      if (h < best.d) best = { i, d: h };
-    });
-    return best;
-  };
-  const segD = (c, i) => {
-    const s = segs[i];
-    const q = unrot([K0.segA, 0, 0], [c[0] - s[0], c[1] - s[1], c[2] - s[2]]);
-    const k = i === K0.segN - 1 ? 0.75 : 1;
-    return ellD(q, K0.segR.map((r) => r * k));
-  };
-  const segHit = (c) => {
-    let best = { i: 0, d: Infinity };
-    segs.forEach((_, i) => { const d = segD(c, i); if (d < best.d) best = { i, d }; });
-    return best;
-  };
-  const budD = (f) => Math.min(capD(f, K0.bud.base, K0.bud.top, 0.5, K0.bud.r), chainHit(f, K0.stalk.pts, K0.stalk.rs).d);
-  const eyeD = (f) => ellD(f, [eyeL.size * 1.2, eyeL.size * 1.2, eyeL.size * 1.4], eyeL.at);
-  const headD = (c) => Math.min(ellD(c, K0.head.r, K0.head.p), ...K0.muzzle.map((m) => ellD(c, m.r, m.p)));
-
-  function assign(c, rgb) {
-    const f = fold(c);
-    const S = side(c);
-    const x = K0.extra(c, rgb, f, S);
-    if (x) return x;
-    const onBud = budD(f) < 1.6;
-    if (isAny(rgb, [K0.RIM, K0.WING], 0.03) || (near(rgb, K0.VEIN, 0.03) && !onBud)) {
-      const a = wingD(f, K0.wings[0]);
-      const b = wingD(f, K0.wings[1]);
-      if (Math.min(a, b) < 1.6) return a < b ? `wing${S}` : `wing2${S}`;
-    }
-    if (near(rgb, K0.TUFT, 0.03) || (near(rgb, K0.VEIN, 0.03) && onBud)) return 'tail3';
-    if (isAny(rgb, K0.EYE, 0.03) && eyeD(f) < 1.3) return `eye${S}`;
-    if (near(rgb, K0.ANT_TIP, 0.03)) return `ant${S}2`;
-    if (near(rgb, K0.INK, 0.03)) {
-      const ant = chainHit(f, ANT, K0.ant.rs);
-      if (ant.d < 1.8) return `ant${S}${ant.i === 0 ? 1 : 2}`;
-      return 'head';
-    }
-    if (isAny(rgb, [K0.LEG, K0.CLAW], 0.03)) return `leg${legHit(f).i + 1}${S}`;
-    if (isAny(rgb, [K0.MARK, K0.DOT], 0.03)) return K0.segOwner[segHit(c).i];
-    if (near(rgb, K0.BAND, 0.03)) return 'head';
-    if (near(rgb, K0.BODY_DK, 0.03)) {
-      // the muzzle, or a segment ring (it sits between two segments: the upper one owns it)
-      if (headD(c) < 1.4) return 'head';
-      const sg = segHit(c);
-      const i = segs.findIndex((s, k) => k > 0 && Math.hypot(...[0, 1, 2].map((a) => c[a] - mid(segs[k - 1], s)[a])) < 3.6);
-      return K0.segOwner[i > 0 ? i : sg.i];
-    }
-    const sg = segHit(c);
-    return pick(c, [
-      ['head', () => headD(c)],
-      ['body', () => Math.min(ellD(c, K0.thorax.r, K0.thorax.p), ellD(c, K0.neck.r, K0.neck.p))],
-      [K0.segOwner[sg.i], () => sg.d],
-      ['tail3', () => budD(f)],
-    ]);
-  }
-
-  const tail = ['tail1', 'tail2', 'tail3'];
-  const base = insectClips({ face, ant: 2, tail, stride: 12, lift: 12, buzz: 34 });
   const clips = {
-    ...base,
-    // fidget: the abdomen rears up and the buds shake like a pom-pom, wings flicking
-    idle_pompom: {
-      seconds: 2,
-      pose: (t, u) => {
-        const up = K(u, [[0, 0], [0.18, 1], [0.75, 1], [0.92, 0]]);
-        const sh = Math.sin(TAU * 8 * u) * win(u, 0.22, 0.72, 0.04);
-        return merge(base.idle.pose(t, u), {
-          tail1: { r: [-10 * up, 0, 0] },
-          tail2: { r: [-8 * up, 0, 6 * sh] },
-          tail3: { r: [0, 10 * sh, 12 * sh] },
-          wingL: { r: [0, -8 * Math.abs(sh), 0] }, wingR: { r: [0, 8 * Math.abs(sh), 0] },
-          ...face.pose(up > 0.5 ? 'happy' : 'open'),
-        });
-      },
-    },
+    // on its toes, the abdomen swaying, wings shivering now and then, the head cocked left and right
+    idle: { seconds: 4, pose: (t, u) => { const look = K(u, [[0, 0], [0.13, 0], [0.2, 16], [0.42, 16], [0.5, -14], [0.78, -14], [0.86, 0]]); const tilt = K(u, [[0, 0], [0.2, 0], [0.27, 9], [0.4, 9], [0.5, 0], [0.58, -8], [0.72, -8], [0.82, 0]]); const sh = win(u, 0.44, 0.54, 0.02) + win(u, 0.9, 0.98, 0.02); return say(u, 'idle', { p: [0.25 * osc(u, 1), 0, -0.3 + 0.22 * osc(u, 2)], r: [0.6 * osc(u, 2, 0.2), 0.8 * osc(u, 1), 0], h: [1.4 * osc(u, 2, 0.4), tilt, look], eye: ['open', blinks(u, [[0.36, 0.395], [0.64, 0.67], [0.685, 0.715]])], jaw: 0.06 + 0.06 * osc(u, 4), w: { b: 1.6, c: 2, up: 5 * sh * osc(u, 40) }, t: { amp: 2.6 }, a: { amp: 6 } }); } },
+    walk: { seconds: trot, pose: (t, u) => { const s = osc(u, 1, 0.2); return say(u, 'walk', { p: [0.25 * s, 0, -0.45 + 0.22 * osc(u, 2)], r: [1.5 + 0.8 * osc(u, 2, 0.3), 1.6 * s, 2.0 * s], h: [-1 + 1.6 * osc(u, 2, 0.3), 0, -2.6 * s], step: walk(u), eye: ['open', 0.04], jaw: 0.05, w: { b: 4, c: 2, up: 3, back: 5 }, t: { amp: 4, curl: -5 }, a: { amp: 5, back: 8, c: 1 }, fx: { back: 6 } }); } },
+    // fidget: something small goes by: it leans over sideways and follows it, feelers pointing
+    idle_look: { seconds: 2.4, pose: (t, u) => { const o = K(u, [[0, 0], [0.14, 1], [0.76, 1], [0.92, 0]]); const f = K(u, [[0.18, 0], [0.3, 1], [0.48, 1], [0.58, -0.4], [0.72, -0.4], [0.86, 0]]); return say(u, 'idle_look', { p: [0.7 * o, -0.6 * o, -0.7 * o], r: [3 * o, 3 * o, 3 * o], h: [-3 * o, 20 * o, 10 * o + 12 * f], eye: ['open', blinks(u, [[0.52, 0.56]]), 1.2 * o], t: { side: 6 * o }, a: { amp: 9, c: 4, back: -8 * o } }); } },
+    // battle: it rears on its hind legs, wings up, the abdomen cocked over its back
+    windup: { seconds: 0.25, pose: (t, u) => { const w = smooth(u / 0.85); return say(u, 'windup', { p: [0, 1.6 * w, 0.4 * w], r: [-13 * w, 0, 0], h: [7 * w, 0, 0], step: feet(front, (n, o) => ({ p: [0.8 * o * w, -1.4 * w, 4.4 * w] })), eye: ['open', 0.25 * w], jaw: 0.5 * w, w: { up: 20 * w, b: 0, back: -6 * w }, t: { amp: 0, curl: arch * w }, a: { amp: 0, back: 16 * w }, fx: { mad: w, up: 10 * w } }); } },
+    // battle: and shoots forward, jaws first; it lands at u = 0.4
+    lunge: { seconds: 0.3, pose: (t, u) => { const pre = K(u, [[0, 1], [0.22, 0]]); const hit = K(u, [[0.06, 0], [0.38, 1], [0.6, 1], [1, 0]]); const bite = K(u, [[0, 0.5], [0.26, 1], [0.4, 0.1], [1, 0]]); return say(u, 'lunge', { p: [0, 1.6 * pre - leap * hit, 0.4 * pre - 0.5 * hit], r: [-13 * pre + 8 * hit, 0, 0], h: [7 * pre - 5 * hit, 0, 0], step: { ...feet(names, () => ({ p: [0, -leap * 0.5 * hit, 0] })), ...feet(front, (n, o) => ({ p: [0.8 * o * pre, -1.4 * pre - leap * 0.9 * hit, 4.4 * pre + 1.4 * Math.sin(Math.PI * Math.min(1, u / 0.4)) * hit] })) }, eye: ['open', 0.2], jaw: bite, w: { up: 20 * pre - 12 * hit, b: 0, back: 16 * hit }, t: { amp: 0, curl: arch * pre + 1.3 * arch * hit }, a: { amp: 0, back: 16 * pre + 6 * hit }, fx: { mad: 1, back: 12 * hit } }); } },
+    // battle: hit: knocked flat on its toes, everything flung back
+    hurt: { seconds: 0.26, pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5); return say(u, 'hurt', { p: [0.4 * sh, 1.4 * k, -0.9 * k], r: [-7 * k, 3 * sh, 3 * sh], h: [-6 * k, 9 * sh, 6 * sh], eye: [u > 0.05 ? 'shut' : 'open', 0], jaw: 0.75 * k, w: { up: 14 * k, b: 6 * k, c: 6, back: 14 * k }, t: { amp: 3, c: 3, curl: -14 * k }, a: { amp: 6, c: 4, back: 22 * k, out: 8 * k }, fx: { back: 8 * k } }); } },
+    recoil: { seconds: 0.25, pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return say(u, 'recoil', { p: [0, 0.8 * k, -1.0 * k], r: [-3 * k, 0, 4 * k], h: [4 * k, 0, 6 * k], eye: ['open', 0.7 * k], w: { up: -6 * k, b: 0, back: 10 * k }, t: { amp: 0, curl: -6 * k }, a: { amp: 0, back: 16 * k } }); } },
+    // battle: knocked out: the legs give, it settles on its belly, wings and abdomen sinking last
+    faint: { seconds: 0.9, pose: (t, u) => { const jolt = win(u, 0, 0.22, 0.06); const d = smooth((u - 0.14) / 0.5); const late = smooth((u - 0.34) / 0.5); const kick = Math.max(0, Math.sin(TAU * 2 * ((u - 0.72) / 0.24))) * win(u, 0.72, 0.96, 0.03); return say(u, 'faint', { p: [0, 0.8 * jolt, 0.4 * jolt - sink * d], r: [-6 * jolt + 2 * d, 5 * d, 0], h: [-6 * jolt + 6 * d, 9 * late, -5 * late], step: feet(names, (n, o) => ({ p: [o * 1.6 * d, 0, n === '1L' ? 1.6 * kick : 0] })), eye: [u > 0.06 ? 'shut' : 'open', 0], jaw: 0.6 * jolt + 0.25 * d, w: { up: 12 * jolt - 30 * late, b: 0, back: 10 * late }, t: { amp: 0.4, curl: 10 * jolt - droop * late, side: 14 * late }, a: { amp: 1, back: -14 * late, out: 14 * late }, fx: { down: late } }); } },
+    // battle / evolution: up into the air on whirring wings
+    celebrate: { seconds: 0.6, pose: (t, u) => { const g = win(u, 0, 0.2, 0.09); const k = K(u, [[0.12, 0], [0.4, 1], [0.7, 1], [1, 0]]); return say(u, 'celebrate', { p: [0, 0, -0.9 * g + 4.6 * k], r: [4 * g - 6 * k, 4 * osc(u, 2) * k, 0], h: [-3 * k, 8 * osc(u, 2) * k, 0], step: feet(names, (n, o) => ({ p: [o * -0.9 * k, 0, 4.0 * k] })), eye: [k > 0.4 && joy === 'happy' ? 'happy' : 'open', 0, k], jaw: 0.7 * k, w: { up: 14 * k, b: buzz * k, c: 6 }, t: { amp: 5, c: 2, curl: 8 * k }, a: { amp: 9, c: 3, back: -6 * k }, fx: { up: 12 * k, n: 2 } }); } },
+    // sent out: drops in crouched, legs wide, springs up and shakes its wings out
+    enter: { seconds: 0.45, pose: (t, u) => { const c = 1 - smooth((u - 0.14) / 0.42); const over = win(u, 0.5, 0.96, 0.18); return say(u, 'enter', { p: [0, 0, -sink * 0.92 * c + 0.4 * over], r: [2 * c - 3 * over, 0, 0], h: [6 * c - 4 * over, 0, 0], step: feet(names, (n, o) => ({ p: [o * 1.2 * c, 0, 0] })), eye: [u < 0.16 ? 'shut' : 'open', 0, over], jaw: 0.5 * over, w: { up: -14 * c + 16 * over, b: buzz * 0.5 * over, c: 5, back: 10 * c }, t: { amp: 1, curl: -20 * c + 8 * over }, a: { amp: 3, back: 20 * c }, fx: { up: 8 * over } }); } },
+    // recalled: a front claw lifted in a wave
+    exit: { seconds: 0.35, pose: (t, u) => { const k = win(u, 0, 1.4, 0.24); return say(u, 'exit', { p: [-0.8 * k, 0.4 * k, -0.3 * k], r: [-3 * k, -3 * k, 0], h: [0, 9 * k, 10 * k], step: { '1L': { p: [1.6 * k + 0.9 * osc(u, 2) * k, -1.0 * k, 7 * k] } }, eye: [u > 0.24 && joy === 'happy' ? 'happy' : 'open', 0], w: { up: 6 * k, b: 3 }, t: { side: 8 * osc(u, 1) }, a: { amp: 7 } }); } },
   };
-  return rigDef({ joints, assign, rigid: ['eyeL', 'eyeR'], extras: face.extras, clips });
+  return { joints, clips: Object.fromEntries(Object.entries({ ...clips, ...fidgets({ say, feet, names, front }) }).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) };
 }
 
-export default resilianRig(RESILIAN);
+// ---- Resilian -------------------------------------------------------------------------------------------------------------
+
+const parts = SIDES.map((s) => ({ name: `plume${s}`, parent: 'tail5', at: J.plume[s] }));
+/** The downy leaves nod a beat after the abdomen. */
+const layer = (u, { up, back, n, down }, clip) => { const c = clip === 'idle' ? 2 : n; const a = clip === 'idle_pompom' ? 0 : 5; return { plumeL: { r: [-0.6 * back + a * osc(u, c, 0.05) - 30 * down, a * 0.8 * osc(u, c, 0.3) + 0.6 * up + 20 * down, 0] }, plumeR: { r: [-0.6 * back + a * osc(u, c, 0.25) - 30 * down, a * 0.8 * osc(u, c, 0.5) - 0.6 * up - 20 * down, 0] } }; };
+
+const { joints, clips } = bug({
+  J, LEG, E: EYES, parts, layer, sink: 3.0, chin: -3,
+  fidgets: ({ say }) => ({
+    // fidget: hooray, hooray: the two white leaves swing together and apart
+    idle_pompom: { seconds: 2.4, pose: (t, u) => { const o = win(u, 0.04, 0.95, 0.1); const a = osc(u, 3) * o; const q = say(u, 'idle_pompom', { p: [0.7 * a, 0, -0.6 * o + 0.5 * Math.abs(osc(u, 3)) * o], r: [0, 3 * a, 0], h: [-3 * o, -7 * a, 0], eye: [o > 0.6 ? 'happy' : 'open', 0], jaw: 0.35 * o, t: { amp: 0, side: 24 * a, curl: 7 * o }, a: { amp: 8, c: 3 }, w: { up: 6 * o, b: 4 * o, c: 6 } }); return merge(q, { plumeL: { r: [0, 20 * osc(u, 6, 0.1) * o + 8 * o, 0] }, plumeR: { r: [0, -20 * osc(u, 6, 0.1) * o - 8 * o, 0] } }); } },
+    // fidget: it tries its wings: a whirr, two seconds off the ground, surprised at itself
+    idle_buzz: { seconds: 2.2, pose: (t, u) => { const o = K(u, [[0.12, 0], [0.34, 1], [0.7, 1], [0.84, 0]]); const g = win(u, 0.02, 0.24, 0.08) + 0.8 * win(u, 0.82, 0.96, 0.05); return say(u, 'idle_buzz', { p: [0.5 * osc(u, 2) * o, 0, -0.9 * g + (3.0 + 0.5 * osc(u, 4)) * o], r: [2 * g - 4 * o, 4 * osc(u, 2, 0.1) * o, 0], h: [4 * o, 0, 8 * osc(u, 2, 0.2) * o], step: Object.fromEntries(Object.keys(LEG).map((n, i) => [n, { p: [n.at(-1) === 'L' ? -0.8 * o : 0.8 * o, 0.5 * osc(u, 4, i * 0.17) * o, (2.6 + 0.5 * osc(u, 4)) * o] }])), eye: ['open', 0, 1.4 * o], jaw: 0.3 * o, w: { up: 10 * o, b: 22 * o, c: 20 }, t: { amp: 3, curl: 4 * o }, a: { amp: 7, c: 4 } }); } },
+  }),
+});
+export default rigDef({ joints, clips });

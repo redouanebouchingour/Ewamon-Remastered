@@ -485,3 +485,52 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `ignispectre` | 29,848 | 235 | no smoke puffs at the base (scenery), robe folds more regular |
 | `dreambud` | 16,582 | 136 | rounder puffs, no ground clouds or shadow (scenery) |
 | `starwhim` | 23,411 | 200 | stands instead of striding, mane streams back, star trail shorter |
+
+### Wave 3 of the other 171 (2026-12-23): 44 sculpted
+
+| id | triangles | KiB | still differs from the art |
+| --- | --- | --- | --- |
+| `brookrawl` | 27,646 | 188 | Gloves a little smaller than drawn. The sandy dapples are whole slabs on breast and belly. The falling embers are left out. A small mouth opens in the clips. |
+| `tidespine` | 23,365 | 196 | Faces ahead, the crystal fan has fewer and longer crystals. The glowing stone sits on both sides of the back. |
+| `tsunamite` | 29,542 | 221 | Horns a bit longer and ringed. The sail pattern is softer than the drawn net. No puddle or drops (scenery). |
+| `gnashfin` | 16,226 | 146 | The navy reads bluer in the game. The far eye is partly hidden by the snout from the side. |
+| `dreadmaw` | 25,271 | 200 | The bandana reads more violet and the blue more saturated than drawn. The chain has fewer turns. |
+| `wraithtide` | 19,654 | 182 | The smoke reads bluer than the slate of the art. The fins are less ragged and have no loose scraps. The eye wisps are symmetric. |
+| `ripshell` | 29,951 | 210 | The shell is a symmetric egg instead of flaring to one side. Softer outlines between the armour plates. The flask is a small bottle, because the round glass one read as an eyeball. |
+| `mudbub` | 18,834 | 162 | The mud is one sheet plus spots, less speckled. The navel is a dot. |
+| `bogmaw` | 21,802 | 185 | Smoother hide, teeth cleaner and more even. |
+| `grubolt` | 14,653 | 133 | Eyes much larger than drawn (first stage). The game light makes the greys bluish. |
+| `ironcarab` | 24,968 | 186 | One eye shows from the side, both nearly head-on. Dark parts get a gold rim from the game light. |
+| `hexroach` | 18,751 | 168 | Smoother and rounder than the drawing. The sacs sit the same on both sides. |
+| `blighthex` | 29,672 | 245 | Limb plates smoother than the drawn rock. The front talons rest on the ground, not in the air. |
+| `ampmite` | 22,081 | 210 | The gold eyes have a brown pupil and glints (the art has none). The globes sit side by side. |
+| `luxtrik` | 21,982 | 190 | Smoother than the art, with less dark bark showing and fewer leaves. |
+| `alloylark` | 15,261 | 140 | Faces forward. The middle crest blade shows upright from the front, because the camera looks down on it. Eyes larger than drawn. |
+| `rivetalon` | 19,586 | 190 | Gold beak as in the back sprite (steel in the front one). Stands more upright than drawn. The far eye is a sliver from the side. |
+| `flowbot` | 17,534 | 203 | The pedestal is left out, as before. From behind, the fan of bolts lies over the upper back, because it starts there. |
+| `glowtent` | 12,693 | 155 | A second light spot on the back, as in the back sprite. A small mouth, not in the art, shows only when it cheers or yelps. |
+| `toxiveil` | 18,160 | 189 | The bell is a little lighter and bluer. The skull's teeth look slightly drippy. |
+| `snapling` | 18,932 | 183 | Teeth whiter than the art's tan. The loose green flecks are left out. The tail is smooth, without scales. |
+| `venobulb` | 28,098 | 232 | All four limbs planted (the art raises one fist). Two flytraps per shoulder. The drifting flecks are left out. |
+| `seedrift` | 16,864 | 153 | The green pollen cloud shows only when it blows. The down is slightly cooler than the cream in the art. |
+| `blossomsail` | 27,233 | 217 | The head looks ahead. The tail fans to both sides instead of sweeping to its left. |
+| `mossling` | 27,300 | 202 | The pebbles and clods are left out as scenery. The front feet have claws too. |
+| `verdatide` | 29,258 | 231 | The head looks ahead. The flippers are smoother than the dappled art, and there is less grass on the outline. |
+| `bloomsprite` | 29,655 | 268 | The golden halo is a few golden motes. The head and eyes are larger than drawn. |
+| `resilian` | 15,383 | 145 | Amber eyes have a soft dark pupil spot so it looks at you. Red squares are also on the underside of the abdomen, for the back view. |
+| `resilith` | 18,901 | 169 | Three planted leg pairs plus one raised hook pair. Crystals are faceted instead of round drops. The green is a touch brighter. |
+| `resilithorn` | 26,372 | 211 | The back plates look more like shingled bark than the large smooth plates of the back sprite. Ferns stand in two rows along the ridge. |
+| `darkone` | 21,549 | 195 | Eye larger than drawn. The fire is solid, not see-through. |
+| `darkyon` | 27,633 | 219 | Hood tipped back so the eye shows from the game camera. Eye larger. |
+| `aonred` | 29,978 | 240 | Only a crescent as emblem on the plates. Wing flames broader than drawn. Phoenix beak paler. |
+| `nerohat` | 11,917 | 93 | Arms nearer the body. Face and zigzag sit higher, for the camera. The zigzag is a mouth that opens. |
+| `fedoraith` | 22,369 | 174 | Wingspan narrower. The shroud is a little more violet. |
+| `miscarmen` | 18,093 | 141 | Upright instead of pitched forward. Tufts chunkier. |
+| `mismagmen` | 23,417 | 198 | Brim tipped up in front. 12 ribbons plus one lifted, not 15. No white band behind the smirk. |
+| `slushpup` | 24,145 | 186 | Sits square like a cub, soles forward, instead of lying turned. The breath cloud is smaller than drawn and comes and goes. |
+| `frofloe` | 23,467 | 220 | Stands higher than the crouched sprite and is a little paler. Each shoulder has its cluster of shards, where the front sprite shows one. |
+| `snowlet` | 17,067 | 123 | No feet, as drawn, so it hops and rolls. The blue dip is paler in the game light. |
+| `hoarfrowl` | 26,315 | 196 | Looks ahead. Ice rings round both eyes, where the art shows one. Wings slightly shorter than drawn. |
+| `rimeidol` | 23,873 | 202 | The mask has no jaw, so there is no open mouth. The wound bands of the back sprite are left out. |
+| `murmink` | 26,310 | 250 | Has both the ringed tail (front sprite) and the rump fire (back sprite). Threads hang closer together than drawn. No opening mouth. |
+| `velvetomb` | 28,663 | 225 | Hovers. The smoke is cleaner and less dense than the art. No opening mouth. The dim violet spot on the back sprite is left out. |

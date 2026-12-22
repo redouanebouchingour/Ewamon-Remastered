@@ -1,109 +1,49 @@
-// Mossling's rig: a sleepy little tortoise under a tall mossy shell (the body, moss, seedlings and plastron), a round
-// head on a neck that can pull back into the shell, two leaf clusters on its cheeks as ears, four sprawling flipper
-// legs with muddy pads and a little tail. Numbers are scad/mossling.scad's, less its ground shift (GROUND 2.2).
-// The head is built turned 8 degrees (HY); its painted eyes sit symmetric in that frame (H below).
+// Mossling's rig: a sleepy little tortoise with a garden on its back. The model is a sculpt (sculpt/mossling.mjs) with its own skin weights; this file has
+// the skeleton (its pivots) and the clips. Four thick legs planted by IK (`beast`, in no hurry at all) under a stiff shell; a head on a neck that slides back
+// under the hood of the shell whenever it has had enough; a mouth sculpted open that the clips keep shut; leaves behind the cheeks for ears; the seedlings nod
+// along behind. Its eyes are half shut at the best of times. Its fidgets are the old ones: a nap inside its shell, and an enormous yawn.
+import { EYES, J, JAW, LEG, PIVOT } from '../sculpt/mossling.mjs';
+import { eyeJoints, eyes } from './glowtent.mjs';
 import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { ell, limb, pick } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { isAny, near, subFrame } from './lib/geo.mjs';
-import { quadrupedClips } from './lib/quadruped.mjs';
+import { beast, legJoints } from './shiveruff.mjs';
 
-const G = 2.2;
-const down = (p) => [p[0], p[1], p[2] - G];
-const SHELL = [[0.3, 0.43, 0.25], [0.2, 0.29, 0.22], [0.09, 0.12, 0.07], [0.7, 0.81, 0.44], [0.52, 0.45, 0.3],
-  [0.18, 0.22, 0.15]];   // ... and the shell's dark underside
-const LEAVES = [[0.45, 0.6, 0.27], [0.52, 0.61, 0.32]];   // leafC, moss: seedlings on the shell, the cheek leaves
-const MUD = [[0.45, 0.36, 0.25], [0.33, 0.26, 0.17]];
-const CREAM = [0.92, 0.88, 0.72];
-const SKIN = [0.46, 0.59, 0.28];
-const FACE = [[0.33, 0.44, 0.24], [0.55, 0.66, 0.34], [0.06, 0.07, 0.04], [0.45, 0.33, 0.2], [0.1, 0.08, 0.06]];
+/** What Verdatide's rig shares: joints, face, and the way everything on the shell and the head hangs along. */
+export const turtleJoints = (P, L, E, extra = []) => [
+  { name: 'root', at: [0, 0, 0] }, ...legJoints(L), { name: 'body', parent: 'root', at: P.body }, { name: 'head', parent: 'body', at: P.head }, { name: 'jaw', parent: 'head', at: P.jaw }, ...eyeJoints(E), { name: 'garden', parent: 'body', at: P.garden }, ...extra,
+];
+export const faceOfTurtle = (open, squint = 1) => (kind = 'open', blink = 0, o = 0) => ({ ...eyes(kind, Math.min(1, blink * squint)), jaw: { r: [open * (o - 1), 0, 0] } });
+/** Head and neck drawn back under the shell by `k`. */
+export const hide = (k, by = [0, 5.6, -0.8]) => ({ head: { p: by.map((v) => v * k), r: [4 * k, 0, 0] } });
 
-const HC = down([-1.1, -19, 16.6]);
-const HR = [8.2, 6.8, 7];
-const H = subFrame(HC, [0, 0, 8]);
+const joints = turtleJoints(J, LEG, EYES, ['L', 'R'].map((s) => ({ name: `leaf${s}`, parent: 'head', at: J.leaf[s] })));
+const face = faceOfTurtle(JAW.open);
+const ears = (up, turn = 0) => ({ leafL: { r: [-6 * up, -12 * up, turn] }, leafR: { r: [-6 * up, 12 * up, turn] } });
+const air = (u, { g = 1, back = 0, up = 0, down = 0, cycles = 1 } = {}) => ({
+  garden: { r: [2.2 * g * osc(u, cycles * 2, 0.1) + 5 * back - 3 * down, 2.6 * g * osc(u, cycles, 0.2), 0], s: 1 + 0.02 * up },
+  leafL: { r: [2 * g * osc(u, cycles * 2, 0.2) - 8 * back, -3 * g * osc(u, cycles * 2, 0.35) + 10 * down, 0] }, leafR: { r: [2 * g * osc(u, cycles * 2, 0.3) - 8 * back, 3 * g * osc(u, cycles * 2, 0.45) - 10 * down, 0] },
+});
+const { clips, stand } = beast({ LEG, PIVOT, face, ears, air, A: 2.4, lift: 1.6, pace: 1.05, sink: 1.9, rest: 0, bounce: 0.2, narrow: 0.3, idle: 5, look: 11, low: 0.15, toe: 4 });
+/** Adds a layer to a clip `beast` wrote. */
+const over = (name, fn) => { const c = clips[name]; clips[name] = { ...c, pose: (t, u) => merge(c.pose(t, u), fn(u)) }; };
+over('recoil', (u) => hide(0.85 * K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]])));
+over('hurt', (u) => hide(0.45 * K(u, [[0, 0], [0.18, 1], [0.6, 0.7], [1, 0.3]])));
+over('windup', (u) => hide(0.6 * K(u, [[0, 0], [0.85, 1]])));
+over('lunge', (u) => { const k = K(u, [[0, 0.6], [0.2, 0.5], [0.38, -0.55], [0.6, -0.5], [1, 0]]); return { head: { p: [0, 5.6 * k, -0.8 * k] } }; });
+over('faint', (u) => ({ head: { p: [0, 1.4 * K(u, [[0.2, 0], [0.8, 1]]), 0] } }));
+over('enter', (u) => hide(K(u, [[0, 1], [0.35, 1], [0.7, -0.15], [1, 0]])));
+over('exit', (u) => hide(K(u, [[0, 0], [0.7, 1]])));
 
-// The painted eyes: the near one (L) and the far one (R) on the head at local (+-5.1, -5.05), lids flush (flat 0).
-const face = eyeKit({
-  eyes: [
-    { side: 'L', at: [4.42, -4.17, 0.2], size: 2.3, yaw: 39.5, flat: 0, frame: H },
-    { side: 'R', at: [-4.3, -4.25, 0], size: 2.0, yaw: -37.9, flat: 0, frame: H },
-  ],
-  skin: SKIN,
+Object.assign(clips, {
+  // fidget: enough of this: in goes the head, a doze under the hood, and one eye out again
+  idle_nap: { seconds: 4, pose: (t, u) => {
+    const k = K(u, [[0, 0], [0.16, 1], [0.66, 1], [0.78, 0.45], [0.88, 0.45], [1, 0]]); const z = win(u, 0.14, 0.7, 0.05); const br = osc(u, 5) * z;
+    return merge(stand([0, 0, -1.1 * z - 0.15 * br], [0, 0, 0]), { body: { s: [1 + 0.008 * br, 1, 1 + 0.012 * br] } }, air(u, { g: 0.6, down: z }), hide(k), { head: { r: [0, 0, 9 * win(u, 0.74, 0.96, 0.06)] } }, face(z > 0.5 ? 'shut' : 'open', 0, 0));
+  } },
+  // fidget: an enormous yawn, head up and eyes shut, and a smack of the lips
+  idle_yawn: { seconds: 3, pose: (t, u) => {
+    const y = K(u, [[0, 0], [0.26, 1], [0.54, 1], [0.68, 0]]); const sm = Math.max(0, osc(u, 8)) * win(u, 0.7, 0.92, 0.05);
+    return merge(stand([0, 0.6 * y, 0.35 * y], [-2 * y, 0, 0]), { body: { s: 1 + 0.012 * y } }, air(u, { g: 0.7, up: y }), { head: { r: [-15 * y + 3 * sm, 5 * y, 0], p: [0, -0.8 * y, 0.4 * y] } }, face(y > 0.4 ? 'shut' : 'open', sm > 0.1 ? 0.4 : 0, 1.15 * y + 0.22 * sm), ears(1.2 * y));
+  } },
 });
 
-// Legs: shoulder, knee, foot pad (scad leg() calls).
-const LEGS = {
-  legFL: [[6, -9, 11], [12, -12.5, 8], [17, -15, 3.8]],
-  legFR: [[-6, -9, 11], [-11.5, -11.5, 8], [-14.5, -13, 4]],
-  legBL: [[12, 9, 11], [15.5, 10.5, 8], [17.5, 11, 4]],
-  legBR: [[-12, 9, 11], [-15, 10.5, 8], [-16, 11.5, 4]],
-};
-const legT = ([S, Kn, F]) => (c) => Math.min(limb(down(S), down(Kn), 4.8, 5.8)(c), limb(down(Kn), down(F), 5.2, 5.6)(c));
-
-const EAR_L = [4.8, -16.7, 14.7];   // the near cheek leaves' base, pp(HD - 1)
-const EAR_R = [-7.35, -20.9, 15.2]; // the far ones, pp(HD + 1.5)
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  ...Object.entries(LEGS).map(([name, l]) => ({ name, parent: 'root', at: down(l[0]) })),
-  { name: 'body', parent: 'root', at: [0, 2, 8.8] },
-  { name: 'head', parent: 'body', at: down([-0.5, -8, 12]) },
-  { name: 'earL', parent: 'head', at: EAR_L },
-  { name: 'earR', parent: 'head', at: EAR_R },
-  { name: 'tail1', parent: 'body', at: down([0, 23, 11]) },
-  ...face.joints,
-];
-
-const parts = [
-  ...Object.entries(LEGS).map(([name, l]) => [name, legT(l)]),
-  ['head', (c) => Math.min(ell(HR, HC)(c), limb(down([-0.5, -8, 12]), down([-1, -16, 15.5]), 4.8, 5.4)(c))],
-  ['tail1', limb(down([0, 23, 11]), down([0, 27, 9]), 1.5, 0.4)],
-];
-const legOf = (c) => `leg${c[1] < 0 ? 'F' : 'B'}${c[0] >= 0 ? 'L' : 'R'}`;
-
-function assign(c, rgb) {
-  if (isAny(rgb, SHELL, 0.02)) return 'body';
-  if (isAny(rgb, LEAVES, 0.02)) {
-    const dL = Math.hypot(...EAR_L.map((v, i) => c[i] - v));
-    const dR = Math.hypot(...EAR_R.map((v, i) => c[i] - v));
-    return Math.min(dL, dR) < 4.6 ? (dL < dR ? 'earL' : 'earR') : 'body';
-  }
-  if (isAny(rgb, MUD, 0.02)) return legOf(c);
-  if (near(rgb, CREAM, 0.03)) return c[2] > 8 ? 'head' : legOf(c);   // the eyes' whites, the claws
-  // the face paint, and the dark scale plates on the legs (skinDk is both): the nearest of head and legs
-  if (isAny(rgb, FACE, 0.02)) { const j = pick(c, parts); return j === 'tail1' ? 'head' : j; }
-  if (c[1] > 20 && Math.abs(c[0]) < 4) return 'tail1';
-  return pick(c, parts);
-}
-
-const clips = quadrupedClips({ face, tail: ['tail1'], hipH: 8.8, stride: 10 });
-
-// fidget: pulls its head into the shell for a nap, then peeks out again
-clips.idle_tuck = {
-  seconds: 3.4,
-  pose: (t, u) => {
-    const tuck = K(u, [[0, 0], [0.18, 1], [0.7, 1], [0.86, 0]]);
-    const peek = win(u, 0.7, 0.8, 0.03);
-    return merge({
-      head: { p: [0, 5.5 * tuck, -1 * tuck], r: [-4 * peek, 0, 10 * peek] },
-      earL: { r: [0, 0, 30 * tuck] },
-      earR: { r: [0, 0, -30 * tuck] },
-      body: { p: [0, 0, -0.4 * tuck] },
-      ...face.pose(tuck > 0.3 ? 'shut' : 'open', blinks(u, [[0.9, 0.95]])),
-    });
-  },
-};
-
-// fidget: a slow, enormous yawn
-clips.idle_yawn = {
-  seconds: 2.6,
-  pose: (t, u) => {
-    const y = K(u, [[0, 0], [0.3, 1], [0.6, 1], [0.8, 0]]);
-    return {
-      head: { r: [-14 * y + 2 * osc(u, 2), 0, 0], s: [1, 1, 1 + 0.06 * y] },
-      ...face.pose(y > 0.4 ? 'shut' : 'open', y * 2),
-    };
-  },
-};
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

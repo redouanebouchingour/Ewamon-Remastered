@@ -1,166 +1,89 @@
-// Blossomsail's rig: a lavender-grey dove in flight with pink petal-feather wings raised in a V (an inner wing and
-// the primaries off the hand as a tip joint), a small head turned to its right under a crown of blossoms, little feet
-// tucked under, a trailing tail of green willow streamers in two links, and blossom petals drifting round it.
-// Numbers are scad/blossomsail.scad's (the 2026-11-03 sprite-match model).
-import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { birdClips } from './lib/bird.mjs';
-import { any, blob, ell, fromSheet, limb, pair, pick } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { capD, ellD, fold, subFrame, unrot } from './lib/geo.mjs';
+// Blossomsail's rig: a dove in blossom that never lands. The model is a sculpt (sculpt/blossomsail.mjs) with its own skin weights; this file has the skeleton
+// (its pivots) and the clips. It sails on slow, wide beats of two-jointed wings, the hand after the arm, the body rising on every downstroke; the neck gives back
+// what the body rocks, so the eye stays calm; the willow tail follows in three sheaves, the wreath nods, petals drift by.
+// Its fidgets are the old ones: preening, and a slow beat with its eyes shut that sheds petals.
+import { EYES, GROUPS, J } from '../sculpt/blossomsail.mjs';
+import { eyeJoints, eyes } from './glowtent.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { beat } from './lib/fly.mjs';
 
-const GREY = [0.72, 0.71, 0.79];
-
-// ---- the scad's numbers
-const BODY = [[[3.6, 3.5, 4.4], [0, -2.5, 22.3]], [[2.8, 2.8, 2.4], [0, -0.2, 19.3]], [[1.3, 1.3, 1.2], [1.2, 6.5, 15.8]]];
-const NECK = [[0, -3, 24.5], [0, -4, 27.2], [0, -4.4, 29]];
-const HEAD = subFrame([0, -4.5, 30.8], [0, 0, -25]);
-const SHOULDER = [2.4, -2.4, 24.8];
-const SWEEP = 15;
-const W = ([x, z]) => [(x - 0.88) / 0.966, 0, z - 24.8];
-const ARM = [[0.9, 24.8], [4, 27.5], [7.5, 31.5], [10.5, 34]].map(W);
-const FEATHERS = [
-  [6.8, 31, 12.8, 36.8], [8.6, 32.6, 15, 38.6],
-  [10.5, 34, 16.7, 39.9], [10, 33.4, 18.6, 38.1], [9.5, 32.8, 19.7, 36], [9, 32.3, 20, 33.6], [8.5, 31.8, 19.6, 31],
-  [7.8, 31.2, 19, 28.6], [7, 30.5, 18, 26.4], [6.2, 29.6, 16.6, 24.3], [5.4, 28.7, 14.6, 22.6], [4.6, 27.9, 12.2, 21],
-  [3.6, 27, 9.6, 19.8], [2.6, 26.2, 6.8, 19.9], [1.6, 25.4, 4.2, 20.8]].map((f) => [W([f[0], f[1]]), W([f[2], f[3]])]);
-const PRIMARY = (i) => i >= 2 && i <= 7;   // the six feathers off the hand ride the wing tip
-const TAILS = [
-  [[4.5, 16, 6.5], [8, 16, 7.5], [11, 15, 8.5], [13.5, 13.3, 9], [14.4, 12.3, 9]],
-  [[4.8, 15.8, 6.5], [8.5, 14.5, 7.5], [11.5, 12.5, 8.5], [13.2, 10, 9]],
-  [[4.8, 15.5, 6.5], [8, 13.5, 7.5], [10.8, 10.5, 8.5], [12.4, 7.6, 9]],
-  [[4.5, 15, 6.5], [7, 12, 7], [9, 9, 8], [10.2, 6.2, 8.5]],
-  [[4.5, 15, 6.5], [6.8, 11, 7], [8.2, 8, 7.5], [8.6, 5.2, 7.5]],
-  [[4.3, 15, 6.5], [5.8, 11, 7], [6.6, 7.5, 7], [6.5, 4.6, 7]],
-  [[4, 15, 6], [4.2, 11, 6], [3.3, 7.5, 5.5], [2.2, 5.2, 5]],
-  [[4, 15.5, 6], [3, 11, 5.5], [1, 8.2, 4.5], [-1.5, 7.6, 3.5], [-3, 8.4, 3]],
-  [[4, 15, 6], [2.8, 10, 5], [1, 6.6, 4], [-1.5, 5.8, 3], [-3, 6, 2.5]],
-  [[2.2, 5.2, 5], [1.4, 4, 4.8]],
-].map((s) => s.map(([x, z, y]) => fromSheet(x, z, y)));
-const BUDS = [[-4.4, 9.4, 2.6], [-4.4, 6.1, 2.2], [0.9, 3.4, 4.6]].map(([x, z, y]) => fromSheet(x, z, y));
-const PETALS = [[-16, 20.2, -2], [-14, 17.8, 0], [-15.5, 15.9, 2], [-11.5, 15.8, -1], [-16, 13.3, 1], [-13, 12.5, -2],
-  [-9, 13.6, 1], [-8.9, 9.4, -1], [-12.2, 7.9, 2], [-8.6, 5, 0], [-4.5, 3.6, -1], [14.5, 10.2, 3], [11.2, 4.9, 4],
-  [4.3, 3.2, 2], [-1.5, 2.4, 0]].map(([x, z, y]) => fromSheet(x, z, y));
-
-// ---- the eyes: eye([1.5, -1.75, 0.45], 1.0, yaw = 48) inside the head's frame
-const eyeL = { side: 'L', at: [1.5, -1.75, 0.45], size: 1.0, yaw: 48, frame: HEAD };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: GREY });
-
-// the left wing's frame: translate(SHOULDER) rotate([0, 0, SWEEP])
-const wingLocal = (c) => unrot([0, 0, SWEEP], [c[0] - SHOULDER[0], c[1] - SHOULDER[1], c[2] - SHOULDER[2]]);
-const wingWorld = (p) => {
-  const a = (SWEEP * Math.PI) / 180;
-  return [SHOULDER[0] + p[0] * Math.cos(a) - p[1] * Math.sin(a), SHOULDER[1] + p[0] * Math.sin(a) + p[1] * Math.cos(a), SHOULDER[2] + p[2]];
-};
-const WRIST = wingWorld(ARM[2]);
-const tailMid = TAILS.slice(0, 7).map((s) => s[1]);
-const TAIL2 = [0, 1, 2].map((k) => tailMid.reduce((a, p) => a + p[k], 0) / tailMid.length);
-
+const SIDES = ['L', 'R'];
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 0, 19] },
-  ...pair('leg*', 'body', [1.2, -0.2, 17.2]),
-  { name: 'head', parent: 'body', at: [0, -3, 25] },
-  { name: 'crest1', parent: 'head', at: HEAD.world([0, 0.4, 2.4]) },
-  ...pair('wing*', 'body', SHOULDER),
-  ...pair('wing2*', 'wing*', WRIST),
-  { name: 'tail1', parent: 'body', at: TAILS[0][0] },
-  { name: 'tail2', parent: 'tail1', at: TAIL2 },
-  { name: 'drift', parent: 'root', at: [-6, 0, 10] },
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'neck', parent: 'chest', at: J.neck }, { name: 'head', parent: 'neck', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw },
+  ...eyeJoints(EYES), { name: 'wreath', parent: 'head', at: J.wreath },
+  ...SIDES.flatMap((s) => [{ name: `wing${s}`, parent: 'chest', at: J.wing[s] }, { name: `wing2${s}`, parent: `wing${s}`, at: J.wing2[s] }, { name: `leg${s}`, parent: 'body', at: J.leg[s] }, { name: `foot${s}`, parent: `leg${s}`, at: J.foot[s] }]),
+  { name: 'tail', parent: 'body', at: J.tail }, ...GROUPS.map((g) => ({ name: `fan${g}`, parent: 'tail', at: J.fan[g] })), ...J.drift.map((at, i) => ({ name: `drift${i + 1}`, parent: 'root', at })),
 ];
+/** The wings from their raised rest: `low` lowers them (45 is level), `bend` folds the hand down, `back` sweeps them to the rear. */
+const wings = ({ low = 0, bend = 0, back = 0 } = {}) => Object.assign({}, ...SIDES.map((s, i) => { const k = i ? -1 : 1; return { [`wing${s}`]: { r: [0, k * low, k * back] }, [`wing2${s}`]: { r: [0, k * bend, k * 0.6 * back] } }; }));
+/** `n` beats a clip, `deep` degrees down, the hand lagging behind the arm. */
+const flap = (u, n, deep) => { const w = (1 - beat(u, n)) / 2; const w2 = (1 - beat(u, n, 0.1)) / 2; return wings({ low: deep * w, bend: 0.85 * deep * (w2 - w) + 0.12 * deep * w, back: -0.12 * deep * w }); };
+const rise = (u, n) => 0.5 - 0.5 * beat(u, n, -0.12);   // 1 just after the downstroke, 0 at the top
+/** Body, neck and head: the body leans by `b`, the head keeps level but for `h` [nod, tilt, turn]. */
+const pose = (p, b = [0, 0, 0], h = [0, 0, 0], beak = 0) => ({ root: { p }, body: { r: b.map((v) => v * 0.7) }, chest: { r: b.map((v) => v * 0.3) }, neck: { r: [-0.45 * b[0] + 0.35 * h[0], 0.3 * h[1], 0.45 * h[2] - 0.4 * b[2]] }, head: { r: [-0.45 * b[0] + 0.65 * h[0], 0.7 * h[1] - 0.6 * b[1], 0.55 * h[2] - 0.4 * b[2]] }, jaw: { r: [beak * 24, 0, 0] } });
+/** What trails: `lift` raises the tail, `sw` swings it, `open` spreads its three sheaves, `tuck` draws the feet up, `b` trails them. */
+const trail = (u, { n = 2, g = 1, lift = 0, sw = 0, open = 0, tuck = 0, b = 0, nod = 0, d = 1 } = {}) => ({
+  tail: { r: [lift + 2.5 * g * osc(u, n, 0.05), 1.5 * g * osc(u, 1, 0.1), sw + 2.5 * g * osc(u, 1)] }, fanL: { r: [0.6 * lift + 4 * g * osc(u, n, -0.1), -open, 0.7 * sw + 3 * g * osc(u, 1, -0.12)] }, fanM: { r: [0.6 * lift + 4 * g * osc(u, n, -0.16), 0, 0.7 * sw + 3 * g * osc(u, 1, -0.18)] }, fanR: { r: [0.6 * lift + 4 * g * osc(u, n, -0.22), open, 0.7 * sw + 3 * g * osc(u, 1, -0.24)] },
+  legL: { r: [b - 20 * tuck + 3 * g * osc(u, n, 0.1), 0, 0] }, legR: { r: [b - 20 * tuck + 3 * g * osc(u, n, 0.3), 0, 0] }, footL: { r: [b * 0.6 + 24 * tuck + 4 * g * osc(u, n), 0, 0] }, footR: { r: [b * 0.6 + 24 * tuck + 4 * g * osc(u, n, 0.2), 0, 0] },
+  wreath: { r: [nod + 1.6 * g * osc(u, n, 0.2), 1.2 * g * osc(u, 1, 0.3), 0], s: 1 + 0.01 * osc(u, n) },
+  drift1: { p: [0.7 * d * osc(u, 1), 0, 1.1 * d * osc(u, 1, 0.2)], r: [0, 5 * d * osc(u, 1, 0.1), 0] }, drift2: { p: [0.7 * d * osc(u, 1, 0.5), 0, 1.1 * d * osc(u, 1, 0.75)], r: [0, 5 * d * osc(u, 1, 0.6), 0] },
+});
 
-// the wing: [inner, tip] distances in the left wing's frame
-function wingD(c) {
-  const q = wingLocal(c);
-  let inner = Math.min(capD(q, ARM[0], ARM[1], 1.1, 0.8), capD(q, ARM[1], ARM[2], 0.8, 0.6));
-  let tip = capD(q, ARM[2], ARM[3], 0.6, 0.4);
-  FEATHERS.forEach(([a, b], i) => {
-    const d = capD(q, a, b, 1.25, 0.9);
-    if (PRIMARY(i)) tip = Math.min(tip, d); else inner = Math.min(inner, d);
-  });
-  return [inner, tip];
-}
-
-const headTest = (c) => {
-  const q = HEAD.local(c);
-  return Math.min(ellD(q, [2.3, 2.6, 2.3]), capD(q, [0, -2.2, -0.2], [0, -4.8, -0.9], 0.8, 0.3), ellD(q, [1.1, 0.6, 1.2], [1.5, -1.75, 0.45]),
-    ellD(q, [1.1, 0.6, 1.2], [-1.5, -1.75, 0.45]));
-};
-const crownTest = (c) => {
-  const q = HEAD.local(c);
-  if (ellD(q, [2.3, 2.6, 2.3]) < 1.03 || Math.hypot(q[0], q[1]) > 6 || q[2] < -1.5) return Infinity;
-  return q[2] > 1.2 || q[1] > 2 ? 0.5 : Infinity;
-};
-const neck = any(...NECK.slice(1).map((p, i) => limb(NECK[i], p, [2, 1.6, 1.5][i], [2, 1.6, 1.5][i + 1])));
-const legTest = any(limb([1.2, -0.2, 17.2], [1.3, -0.5, 15.2], 0.55, 0.5), ell([0.8, 0.9, 0.6], [1.3, -0.6, 14.8]),
-  limb([1.3, -1.1, 14.8], [1.3, -1.6, 13.7], 0.5, 0.3));
-const segs = (s) => s.slice(1).map((p, i) => [s[i], p]);
-const tail1 = (c) => Math.min(...TAILS.slice(0, 9).map((s) => capD(c, s[0], s[1], 1.3, 1.3)));
-const tail2 = (c) => Math.min(...TAILS.flatMap((s, k) => segs(s).slice(k < 9 ? 1 : 0).map(([a, b]) => capD(c, a, b, 1.3, 1.1))),
-  ...BUDS.map((b) => ellD(c, [1.7, 1.7, 1.9], b)));
-
-const parts = [
-  ['body', any(blob(BODY), ell([2.8, 1.6, 3.6], [0, -4.6, 21.8]))],
-  ['head', (c) => Math.min(headTest(c), neck(c))],
-  ['leg*', legTest],
-  ['tail1', tail1],
-  ['tail2', tail2],
-];
-
-function assign(c) {
-  if (PETALS.some((p) => ellD(c, [1.6, 1.6, 1.6], p) < 1)) return 'drift';
-  if (crownTest(c) < 1) return 'crest1';
-  const [wi, wt] = wingD(fold(c));
-  const best = pick(c, parts);
-  const f = fold(c);
-  const bd = Math.min(...parts.map(([n, test]) => test(n.endsWith('*') ? f : c)));
-  const S = c[0] >= 0 ? 'L' : 'R';
-  if (Math.min(wi, wt) < bd) return wt < wi ? `wing2${S}` : `wing${S}`;
-  return best;
-}
-
-const clips = birdClips({ face, crest: ['crest1'], tail: ['tail1', 'tail2'], flapUp: 22 });
-// the petals drift on every loop
-const drift = (amp, cycles) => (t, u) => ({ drift: { p: [0, 0, amp * osc(u, cycles)], r: [0, 0, 4 * osc(u, cycles, 0.3)] } });
-for (const [name, amp, cycles] of [['idle', 0.8, 1], ['walk', 0.8, 1], ['idle_flap', 1.2, 2], ['idle_preen', 0.8, 1], ['idle_peck', 0.8, 1], ['celebrate', 1.2, 2]]) {
-  const base = clips[name].pose;
-  clips[name].pose = (t, u) => merge(base(t, u), drift(amp, cycles)(t, u));
-}
-
-// the wings are already raised high: the template's upward flaps (ry < 0 on the left) would cross them over the head,
-// so every clip keeps 40 % of the upward swing; drooping (faint) stays as it is
-for (const clip of Object.values(clips)) {
-  const base = clip.pose;
-  clip.pose = (t, u) => {
-    const p = base(t, u);
-    for (const [k, up] of [['wingL', -1], ['wingR', 1], ['wing2L', -1], ['wing2R', 1]]) {
-      const r = p[k]?.r;
-      if (r && r[1] * up > 0) p[k] = { ...p[k], r: [r[0], r[1] * 0.4, r[2]] };
-    }
-    return p;
-  };
-}
-
-// fidget: a slow graceful wingbeat that sheds petals, eyes closed in bliss
-clips.idle_bloom = {
-  seconds: 2.8,
-  pose: (t, u) => {
-    const beat = (Math.sin(TAU * 2 * u - Math.PI / 2) * 0.5 + 0.5) * win(u, 0.08, 0.86, 0.1);
-    const bliss = win(u, 0.15, 0.85, 0.08);
-    return merge({
-      body: { r: [-4 * bliss, 0, 0] },
-      head: { r: [-8 * bliss, 0, 6 * Math.sin(TAU * u) * bliss] },
-      ...face.pose(bliss > 0.5 ? 'happy' : 'open', blinks(u, [[0.92, 0.96]])),
-      wingL: { r: [0, -16 * beat, 0] },
-      wingR: { r: [0, 16 * beat, 0] },
-      wing2L: { r: [0, -8 * beat, 0] },
-      wing2R: { r: [0, 8 * beat, 0] },
-      crest1: { r: [3 * osc(u, 2), 0, 0] },
-      tail1: { r: [2 * osc(u, 2), 0, 3 * osc(u, 1)] },
-      tail2: { r: [3 * osc(u, 2, 0.15), 0, 4 * osc(u, 1, 0.15)] },
-      drift: { p: [0, 0, 2.4 * K(u, [[0, 0], [0.5, 1], [1, 0]])], r: [0, 0, 14 * Math.sin(TAU * u)] },
-    });
+const clips = {
+  // sailing on the spot: slow beats, a calm look round
+  idle: {
+    seconds: 4.4,
+    pose: (t, u) => { const h = rise(u, 3); const q = K(u, [[0, 0], [0.14, 0], [0.24, 20], [0.46, 20], [0.57, -18], [0.8, -18], [0.92, 0]]); return { ...pose([0.5 * osc(u, 1), 0, -0.6 + 1.6 * h], [2 - 3 * h, 1.5 * osc(u, 1), 1.5 * osc(u, 1, 0.1)], [1.5 * osc(u, 3, 0.2), 0.2 * q, q]), ...eyes('open', blinks(u, [[0.18, 0.21], [0.51, 0.54], [0.86, 0.89]])), ...flap(u, 3, 40), ...trail(u, { n: 3 }) }; },
   },
+  // on its way: tipped forward, tail and feet streaming
+  walk: {
+    seconds: 1,
+    pose: (t, u) => { const h = rise(u, 2); return { ...pose([0, 0, -0.4 + 1.4 * h], [22 - 3 * h, 2 * osc(u, 1), 0], [-2, 0, 2 * osc(u, 1)]), ...eyes('open', 0.1), ...flap(u, 2, 56), ...trail(u, { n: 2, lift: 16, b: 26, tuck: 0.2, nod: 4 }) }; },
+  },
+  // fidget: head right over on one side, then the other
+  idle_look: {
+    seconds: 2.8,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.12, 1], [0.8, 1], [0.94, 0]]); const f = K(u, [[0, 1], [0.44, 1], [0.54, -1], [1, -1]]); const h = rise(u, 2); return { ...pose([0.5 * on * f, -0.5 * on, -0.5 + 1.5 * h], [3 * on, 0, 4 * on * f], [3 * on, 22 * on * f, 20 * on * f]), ...eyes('open', blinks(u, [[0.24, 0.28], [0.47, 0.51], [0.7, 0.74]])), ...flap(u, 2, 40), ...trail(u, { n: 2 }) }; },
+  },
+  // fidget: it brings its left wing round and runs its bill through the petals
+  idle_preen: {
+    seconds: 3,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.2, 1], [0.78, 1], [0.95, 0]]); const h = rise(u, 2); const nib = Math.max(0, osc(u, 9)) * win(u, 0.24, 0.74, 0.05); return { ...pose([0, 0, -0.5 + 1.5 * h * (1 - 0.5 * on)], [2 * on, -3 * on, 4 * on], [11 * on + 5 * nib, 12 * on, 52 * on], 0.7 * nib), ...eyes(on > 0.6 ? 'shut' : 'open'), ...merge(Object.fromEntries(Object.entries(flap(u, 2, 40)).map(([n, q]) => [n, { r: q.r.map((v) => v * (1 - 0.7 * on)) }])), { wingL: { r: [0, 24 * on, -20 * on] }, wing2L: { r: [0, 6 * on, -30 * on] }, wingR: { r: [0, -8 * on, 0] } }), ...trail(u, { n: 2, g: 0.7 }) }; },
+  },
+  // fidget: one slow, blissful beat after another with its eyes shut; the wreath and the tail shed petals
+  idle_bloom: {
+    seconds: 3,
+    pose: (t, u) => { const on = win(u, 0.06, 0.92, 0.1); const h = rise(u, 2); return merge({ ...pose([0, 0, -0.5 + 2.4 * h], [-5 * on, 0, 6 * Math.sin(TAU * u) * on], [-6 * on, 6 * Math.sin(TAU * u) * on, 0]), ...eyes(on > 0.6 ? 'happy' : 'open'), ...flap(u, 2, 54), ...trail(u, { n: 2, g: 1.2, open: 10 * on, d: 1.5 }) }, { wreath: { s: 1 + 0.08 * on }, drift1: { p: [0, 0, 1.8 * Math.sin(Math.PI * u)], s: 1 + 0.25 * on }, drift2: { p: [0, 0, 1.8 * Math.sin(Math.PI * u)], s: 1 + 0.25 * on } }); },
+  },
+  // battle: it rears up, wings high and back
+  windup: { seconds: 0.25, pose: (t, u) => { const w = smooth(u / 0.85); return { ...pose([0, 1.4 * w, 1.8 * w], [-16 * w, 0, 0], [4 * w, 0, 0], 0.3 * w), ...eyes('open', 0.4 * w), ...wings({ low: -8 * w, bend: -8 * w, back: 18 * w }), ...trail(u, { n: 1, g: 0.3, lift: -8 * w, tuck: 0.8 * w, d: 0.3 }) }; } },
+  // battle: a stoop on a storm of petals, both wings slammed down and forward; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => { const pre = K(u, [[0, 1], [0.22, 0]]); const hit = K(u, [[0.05, 0], [0.38, 1], [0.62, 1], [1, 0]]); return merge({ ...pose([0, 1.4 * pre - 3.0 * hit, 1.8 * pre - 0.2 * hit], [-16 * pre + 24 * hit, 0, 0], [4 * pre - 4 * hit, 0, 0], 0.3 * pre + 0.9 * hit), ...eyes('open', 0.4), ...wings({ low: -8 * pre + 62 * hit, bend: -8 * pre + 14 * hit, back: 18 * pre - 34 * hit }), ...trail(u, { n: 1, g: 0.3, lift: -8 * pre + 24 * hit, tuck: 0.8 * pre, b: 24 * hit, open: 8 * hit, d: 0.3 }) }, { drift1: { p: [2 * hit, -6 * hit, 3 * hit] }, drift2: { p: [-2 * hit, -6 * hit, 3 * hit] } }); },
+  },
+  // battle: hit: thrown back, wings open, a cry
+  hurt: { seconds: 0.26, pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const q = shake(u, 5); return { ...pose([0.5 * q, 1.8 * k, -0.6 * k], [-15 * k, 4 * q, 3 * q], [-14 * k, 9 * q, 10 * q + 6 * k], 0.9 * k), ...eyes(u > 0.06 ? 'shut' : 'open'), ...wings({ low: 26 * k, bend: -12 * k + 6 * q, back: -10 * k }), ...trail(u, { n: 1, lift: 4 * k, open: 12 * k, tuck: 0.6 * k, nod: -8 * k }) }; } },
+  // battle: a smaller blow, taken behind its wings
+  recoil: { seconds: 0.25, pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return { ...pose([0, 1.0 * k, -0.6 * k], [6 * k, 0, 0], [8 * k, 0, 10 * k]), ...eyes(k > 0.4 ? 'shut' : 'open'), ...wings({ low: 40 * k, bend: 14 * k, back: -40 * k }), ...trail(u, { n: 1, g: 0.3, tuck: 0.7 * k }) }; } },
+  // battle: knocked out: it glides down and settles on the ground, wings spread like a fallen branch
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => { const j = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.62); const w = Math.sin(TAU * 1.5 * u) * (1 - d); return merge({ ...pose([0.8 * w, 0.8 * j, 0.8 * j - 12.6 * d], [-10 * j + 20 * d, 4 * w + 4 * d, 0], [-8 * j - 4 * d, 6 * w + 12 * d, 7 * w + 12 * d], 0.7 * j + 0.15 * d), ...eyes(u > 0.05 ? 'shut' : 'open'), ...wings({ low: 12 * j + 50 * d, bend: 14 * d, back: 2 * d }), ...trail(u, { n: 2, g: 1 - d, lift: 58 * d, open: 14 * d, tuck: 1.2 * d, nod: -10 * d, d: 1 - d }) }, { drift1: { p: [0, 0, 11 * d] }, drift2: { p: [0, 0, 11 * d] } }); },
+  },
+  // battle / evolution: up on two great beats, singing
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => { const k = K(u, [[0.12, 0], [0.32, 1], [0.86, 1], [1, 0]]); const h = rise(u, 2); return merge({ ...pose([0, 0, 2.6 * k + 1.2 * h - 0.2], [-8 * k, 5 * osc(u, 1) * k, 6 * osc(u, 1) * k], [-8 * k, 6 * osc(u, 2) * k, 0], 0.9 * k), ...eyes(k > 0.3 ? 'happy' : 'open'), ...flap(u, 2, 58), ...trail(u, { n: 2, g: 1.3, open: 14 * k, tuck: 0.5 * k, d: 1.6 }) }, { wreath: { s: 1 + 0.1 * k } }); },
+  },
+  // sent out: wrapped in its own wings, it opens like a flower
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => { const c = 1 - smooth((u - 0.18) / 0.44); const over = win(u, 0.5, 0.98, 0.18); return { ...pose([0, 0, 1.8 * c + 0.8 * over], [8 * c - 5 * over, 0, 14 * c], [-7 * c - 6 * over, 0, 0], 0.8 * over), ...eyes(u < 0.28 ? 'shut' : over > 0.5 ? 'happy' : 'open'), ...wings({ low: 62 * c - 6 * over, bend: 22 * c - 6 * over, back: -46 * c }), ...trail(u, { n: 1, g: 0.5, open: -10 * c + 12 * over, tuck: 1.0 * c, nod: -9 * c }) }; },
+  },
+  // recalled: a bow over its breast, wings swept low
+  exit: { seconds: 0.35, pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return { ...pose([0, 0.3 * k, -0.4 * k], [15 * k, 0, 0], [0, 0, 0]), ...eyes(k > 0.4 ? 'happy' : 'open'), ...wings({ low: 46 * k, bend: 10 * k, back: -16 * k }), ...trail(u, { n: 1, g: 0.4, tuck: 0.6 * k, lift: 6 * k, nod: -11 * k }) }; } },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

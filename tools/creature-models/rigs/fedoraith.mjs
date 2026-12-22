@@ -1,123 +1,45 @@
-// Fedoraith's rig: a scarecrow wraith, a big grey stone face with angry gold-rimmed red eyes (lib.scad eye(), eyeKit
-// lids) and a painted gold zig-zag grin (a decal: scaled a little, never far) under a cowboy hat, the shroud's tattered
-// streamers fanning out from its shoulders like a thrown-open cloak, a skirt of ragged wisps to the ground, thin arms
-// with spidery clawed hands. Numbers are scad/fedoraith.scad's.
-import { K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { eyeKit } from './lib/face.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { blobD, capD, closest, ellD, fold, isAny, near, side, unrot } from './lib/geo.mjs';
+// Fedoraith's rig: a pumpkin-grinned head flying in an open shroud. The model is a sculpt (sculpt/fedoraith.mjs) with its own skin weights; this file has the
+// skeleton (its pivots) and the clips, on the ghosts' shared engine spirit() (rigs/darkone.mjs). As with Nerohat the head is hinged at the back: `jaw` is its
+// upper half with eyes and hat. The shroud swings in four parts with three tails of streamers after it, its two wings of rags beat in two links each. Fidgets: the
+// tip of the hat (idle_tiphat), as before, and a cackle (idle_cackle).
+import { EYES, HANDS, J } from '../sculpt/fedoraith.mjs';
+import { SIDES, pair, skirtOf, spirit, upright } from './darkone.mjs';
+import { K, merge, osc, rigDef, shake, win } from './lib/anim.mjs';
 
-const FACE = [0.36, 0.33, 0.37];
-const GOLD = [0.85, 0.69, 0.23];
-const INK = [0.15, 0.13, 0.2];
-const RED = [0.92, 0.16, 0.1];
-const PUPIL = [0, 0, 0];
-const HAT = [[0.23, 0.34, 0.58], [0.12, 0.13, 0.22]];
-const HAND = [0.21, 0.2, 0.26];
-
-const H = [0, -6.5, 20.3];
-const HR = [10.4, 7.5, 9.2];
-const EYE = [5.4, -12.3, 22.3];
-const EYE_SIZE = 2.4;
-const ARM = [[8, -1, 18.5], [18, -2.5, 14.8], [28.5, -3, 18.8]];
-const PALM = [31, -3, 19.5];
-const BODY = [[[11, 6.5, 6], [0, 2, 25]], [[12, 6.5, 5.5], [0, 2, 16]], [[9, 5.5, 4], [0, 2.5, 10]]];
-const HOOD = [[7, 5, 3.4], [0, 1, 28.5]];
-// the wing frame (translate(WING_T) rotate([0, 0, WING_A])) and its streamers: [points, widths], flattened 0.5 in y
-const WING_T = [5, 2, 0];
-const WING_A = 3;
-const STREAMERS = [
-  [[[0, 0, 26], [10, 0.3, 29.5], [19, 0.8, 32.4], [25.5, 1, 34.6], [30, 1, 36.6]], [4.2, 3.6, 2.6, 1.3, 0.25]],
-  [[[0, -0.5, 27], [7, -0.3, 30], [14, 0, 32.5], [19.5, 0.5, 35]], [3.6, 3, 1.6, 0.25]],
-  [[[0, -0.8, 28], [4, -0.8, 31], [7.5, -0.6, 34]], [2.8, 1.9, 0.25]],
-  [[[0, 0.5, 24], [10, 0.8, 26], [20, 1, 28.5], [28, 1.2, 31.4]], [4, 3.2, 1.9, 0.25]],
-  [[[0, 0.3, 22.5], [9, 0.3, 23.5], [17, 0.5, 25], [23.5, 0.6, 27]], [3.6, 2.8, 1.6, 0.25]],
-  [[[0, 0, 21], [8, -0.2, 21.4], [16.5, -0.2, 22.6]], [3.2, 2.3, 0.25]],
-  [[[4, 0.6, 27], [14, 0.8, 30], [23, 1, 33.4]], [3.2, 2.2, 0.25]],
-  [[[4, 0.8, 25], [15, 1, 26.8], [25, 1.1, 29.4]], [3, 2.2, 0.25]],
+const parts = [
+  { name: 'hat', parent: 'jaw', at: J.hat }, ...['F', 'B', 'L', 'R'].map((k) => ({ name: `shroud${k}`, parent: 'body', at: J[`shroud${k}`] })), { name: 'tailL', parent: 'shroudL', at: J.tailL }, { name: 'tailR', parent: 'shroudR', at: J.tailR }, { name: 'tailB', parent: 'shroudB', at: J.tailB },
+  ...SIDES.flatMap((s) => [{ name: `cape1${s}`, parent: 'body', at: J.cape1[s] }, { name: `cape2${s}`, parent: `cape1${s}`, at: J.cape2[s] }]),
 ];
-const WEBS = [[[10, 2.4, 5.5], [7, 0.3, 26.5]], [[8, 1.9, 3.6], [15, 0.6, 27.5]]];
-const flat = (p) => [p[0], p[1] * 2, p[2]];
-
-function wingD(f) {
-  const l = unrot([0, 0, WING_A], [f[0] - WING_T[0], f[1] - WING_T[1], f[2] - WING_T[2]]);
-  const lf = flat(l);
-  let d = Math.min(...WEBS.map(([r, p]) => ellD(l, r, p)));
-  for (const [pts, ws] of STREAMERS) {
-    for (let i = 0; i < pts.length - 1; i++) d = Math.min(d, capD(lf, flat(pts[i]), flat(pts[i + 1]), ws[i], ws[i + 1]));
-  }
-  return d;
-}
-
-const face = eyeKit({ eyes: [{ side: 'L', at: EYE, size: EYE_SIZE, yaw: 22 }, { side: 'R', at: [-EYE[0], EYE[1], EYE[2]], size: EYE_SIZE, yaw: -22 }], parent: 'eyes', skin: FACE });
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 2, 14] },
-  { name: 'tail1', parent: 'body', at: [0, 2.5, 12] },
-  { name: 'head', parent: 'body', at: H },
-  { name: 'hat', parent: 'head', at: [0, -4.5, 29.4] },
-  { name: 'eyes', parent: 'head', at: [0, EYE[1], EYE[2]] },
-  { name: 'mouth', parent: 'head', at: [0, -13.8, 16.5] },
-  { name: 'capeL', parent: 'body', at: [5, 2, 25] },
-  { name: 'capeR', parent: 'body', at: [-5, 2, 25] },
-  { name: 'armL', parent: 'body', at: ARM[0] },
-  { name: 'handL', parent: 'armL', at: [29.2, -3, 19] },
-  { name: 'armR', parent: 'body', at: [-ARM[0][0], ARM[0][1], ARM[0][2]] },
-  { name: 'handR', parent: 'armR', at: [-29.2, -3, 19] },
-  ...face.joints,
-];
-
-function assign(c, rgb) {
-  const S = side(c);
-  const f = fold(c);
-  const eyeD = ellD(f, [EYE_SIZE * 1.25, EYE_SIZE * 1.1, EYE_SIZE * 1.35], EYE);
-  if ((isAny(rgb, [GOLD, RED, PUPIL]) || near(rgb, INK)) && eyeD < 1.25 && c[2] < 28) return 'eyes';
-  if ((near(rgb, GOLD) || near(rgb, INK)) && c[2] < 24 && c[1] < -6) return 'mouth';
-  if (isAny(rgb, HAT) && c[2] > 28.5) return 'hat';
-  if (near(rgb, FACE)) return eyeD < 1.02 && ellD(c, HR, H) > 1.02 ? 'eyes' : 'head';
-  if (near(rgb, HAND)) return f[0] > 29.2 ? `hand${S}` : `arm${S}`;
-  // the shroud: the wings, the body and hood, the skirt below
-  const w = wingD(f);
-  const b = Math.min(blobD(c, BODY), ellD(c, HOOD[0], HOOD[1]));
-  if (c[2] < 12.5 && w > 1.2) return 'tail1';
-  return closest([[`cape${S}`, w], ['body', b]]);
-}
-
-// the shoulder tatters stream and flutter (ry < 0 lifts a strand reaching out along +X, rz > 0 sweeps it back)
-const capes = (lift, back, flut = 0, u = 0, cycles = 4) => both('cape', { r: [0, -lift - flut * osc(u, cycles), back] }, { r: [0, -lift - flut * osc(u, cycles, 0.3), back] });
-const add = {
-  idle: (t, u) => capes(0, 0, 4, u, 2),
-  walk: (t, u) => capes(-4, 20, 6, u, 2),
-  idle_spin: (t, u) => capes(10 * win(u, 0.1, 0.85, 0.1), 0, 8, u, 6),
-  idle_cackle: (t, u) => merge(capes(6 * win(u, 0.08, 0.85, 0.08), 0, 6, u, 8), { hat: { p: [0, 0, 0.6 * Math.abs(Math.sin(TAU * 8 * u)) * win(u, 0.08, 0.85, 0.08)] } }),
-  windup: (t, u) => capes(16 * smooth(u / 0.8), -6 * smooth(u / 0.8)),
-  lunge: (t, u) => capes(16 * K(u, [[0, 1], [0.3, 0.6], [1, 0]]), 24 * K(u, [[0.1, 0], [0.4, 1], [1, 0]])),
-  hurt: (t, u) => merge(capes(10, 0, 10, u, 5), { hat: { p: [0, 0, 1.4 * K(u, [[0, 0], [0.2, 1], [1, 0.2]])], r: [-14 * K(u, [[0, 0], [0.2, 1], [1, 0.2]]), 0, 0] } }),
-  faint: (t, u) => merge(capes(-14 * smooth((u - 0.2) / 0.6), 0), { hat: { r: [24 * smooth((u - 0.2) / 0.6), 0, 10 * smooth((u - 0.2) / 0.6)] } }),
-  celebrate: (t, u) => merge(capes(18, 0, 10, u, 3), { hat: { p: [0, 0, 1.5 * Math.sin(Math.PI * u)] } }),
-  enter: (t, u) => capes(20 * win(u, 0.35, 0.95, 0.15), 0),
+/** The hat (hop, tip back, lean) and the wings of rags (raise, throw back) in each clip. */
+const HAT = {
+  idle: (u) => [0.15 * Math.max(0, osc(u, 2, -0.2)), 1 * osc(u, 2, -0.15), 1 * osc(u, 1, 0.1)], walk: (u) => [0.2 * Math.max(0, osc(u, 1, -0.15)), -4 + 2 * osc(u, 1, 0.3), 2 * osc(u, 1, 0.1)], lunge: (u) => [1.4 * win(u, 0.25, 1, 0.22), -8 * win(u, 0.2, 1, 0.2), 0],
+  hurt: (u) => [2.6 * win(u, 0, 1, 0.3), 6 * shake(u, 3), 10 * win(u, 0, 1.2, 0.2)], faint: (u) => [2 * win(u, 0.02, 0.4, 0.16) + 0.5 * K(u, [[0.3, 0], [0.7, 1]]), -6 * K(u, [[0.3, 0], [0.7, 1]]), 7 * K(u, [[0.3, 0], [0.7, 1]])], celebrate: (u) => [3.6 * Math.sin(Math.PI * K(u, [[0.2, 0], [0.8, 1]])), 0, 10 * osc(u, 1)],
 };
-
-const base = floaterClips({ face, tail: ['tail1'], bob: 0.5, add });
-
-const clips = {
-  ...base,
-  // fidget: tips the hat with its spidery left hand, the grin widening
-  idle_tiphat: {
-    seconds: 2.4,
-    pose: (t, u) => {
-      const up = K(u, [[0, 0], [0.22, 1], [0.7, 1], [0.88, 0]]);
-      const tip = win(u, 0.3, 0.62, 0.08);
-      return merge({
-        head: { r: [10 * tip, 0, 10 * up] },
-        mouth: { s: [1 + 0.15 * tip, 1, 1 + 0.1 * tip] },
-        armL: { r: [-30 * up, -60 * up, 10 * up] },
-        handL: { r: [0, -30 * up, 0] },
-        hat: { r: [-10 * tip, 0, 0], p: [0, 0, 0.8 * tip] },
-      }, capes(0, 0, 4, u, 2));
-    },
-  },
+const CAPE = {
+  idle: (u) => [5 * osc(u, 2), 3 * osc(u, 1, 0.2)], walk: (u) => [4 + 11 * osc(u, 1), 14], windup: (u) => [20 * u, 8 * u], lunge: (u) => [20 * K(u, [[0, 1], [0.25, 0]]) - 14 * win(u, 0.15, 1, 0.2), -10 * win(u, 0.15, 1, 0.2)], hurt: (u) => [14 * win(u, 0, 1.4, 0.2), 14], faint: (u) => [-34 * K(u, [[0.15, 0], [0.75, 1]]), 10 * u],
+  celebrate: (u) => [win(u, 0.05, 1, 0.14) * (14 + 14 * osc(u, 3)), 0], enter: (u) => [K(u, [[0, -40], [0.25, -34], [0.62, 18], [1, 0]]), K(u, [[0, 24], [0.6, 0]])], exit: (u) => [-26 * K(u, [[0, 0], [0.7, 1]]), 14 * u], idle_cackle: (u) => [6 * Math.abs(osc(u, 5)) * win(u, 0.06, 0.92, 0.1), 0],
 };
+function layer(u, fx, clip) {
+  const { back, g, n, sw, out, sink } = fx; const [up, tip, side] = (HAT[clip] ?? (() => [0, 0, 0]))(u); const cape = CAPE[clip] ?? (() => [3 * osc(u, 1), 0]); const [w, b] = cape(u); const loop = clip === 'idle' || clip === 'walk'; const late = loop ? cape(u - 0.1)[0] : cape(Math.max(0, u - 0.08))[0];
+  const f = (c, p) => g * osc(u, c, p); const low = clip === 'idle' ? 0 : clip === 'enter' || clip === 'faint' ? 7 * sink + 1 : clip === 'exit' ? 4 * u : 4;
+  return {
+    hat: { p: [0, 0, up], r: [tip, side, 0] }, ...skirtOf('shroud', u, { ...fx, back: back * 0.8, out: out * 0.7 }, 2),
+    tailL: { r: [2 * f(n, 0.2), -3 * f(n, 0.1) + sw - low, 6 * f(n, 0.35)] }, tailR: { r: [2 * f(n, 0.7), -3 * f(n, 0.6) + sw + low, 6 * f(n, 0.85)] }, tailB: { r: [3 * f(n, 0.45) + low * 0.8, sw - 0.4 * low, 6 * f(n, 0.6)] },
+    ...pair('cape1', [0, -w, b]), ...pair('cape2', [2 * f(n, 0.3), -0.8 * late, 0.7 * b + 3 * f(n, 0.15)]),
+  };
+}
+/** The streamers lie on the ground: they stay level whatever the body does above them. */
+const after = (pose) => ['L', 'R', 'B'].reduce((q, k) => upright(q, `tail${k}`, ['body', `shroud${k}`], 0.95), pose);
+const TILT = (u) => K(u, [[0, 0], [0.2, 0], [0.36, 1], [0.62, 1], [0.82, 0]]);
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+const { joints, clips } = spirit({
+  J, E: EYES, faceOn: 'jaw', hands: HANDS, parts, layer, after, bend: 2.4, bob: 0.9, pep: 0.9, lean: 8, dip: 0.5, open: -23, nod: 0.1, bow: 0.15, chin: -3, joy: 'open',
+  poses: { up: [[1, -0.2, 0.4], [0.55, -0.3, 1]], limp: [[1, -0.1, -0.35], [0.85, -0.25, -0.05]], wide: [[1, -0.05, 0.2], [1, -0.2, 0.35]], trail: [[0.95, 0.3, -0.35], [0.9, 0.25, 0.3]], ward: [[0.75, -0.75, 0], [-0.1, -0.9, 0.85]], back: [[0.95, 0.15, 0.3], [0.7, 0, 0.9]], swipe: [[0.65, -0.85, 0], [-0.25, -1, 0.3]], brim: [[0.55, -0.35, 0.95], [-0.38, -0.05, 1]], claw: [[0.9, -0.45, 0.1], [0.35, -0.8, 0.7]] },
+  fidgets: ({ say, hover }) => ({
+    // fidget: a spider's hand goes up to the brim: a tip of the hat, one long grin
+    idle_tiphat: { seconds: 2.6, pose: (t, u) => { const o = TILT(u); const q = say(u, 'idle_tiphat', { p: [0, 0, hover(u, 1) - 0.3 * o], r: [6 * o, -3 * o, 6 * o], h: [0, 0, 0], eye: ['open', 0.7 * o], jaw: 0.08 * o, L: [[0, 'guard'], [0.2, 'brim'], [0.72, 'brim'], [0.95, 'guard']], R: [[0, 'guard'], [0.3, 'trail'], [0.7, 'trail'], [1, 'guard']], grip: [18 * win(u, 0.16, 0.74, 0.08), 6], wrist: [-20 * win(u, 0.12, 0.8, 0.12), 0], fx: { g: 1.2 } }); return merge(q, { hat: { p: [0.4 * o, 0.3 * o, 1.5 * o], r: [-13 * o, 7 * o, 0] } }); } },
+    // fidget: a cackle: the grin claps open and shut, claws working, all its rags shaking
+    idle_cackle: { seconds: 2, pose: (t, u) => { const o = win(u, 0.06, 0.92, 0.1); const ha = Math.abs(osc(u, 5)) * o; const q = say(u, 'idle_cackle', { p: [0, 0, hover(u, 1) + 0.7 * ha], r: [-5 * o, 3 * osc(u, 2) * o, 0], h: [-3 * o, 5 * osc(u, 5, 0.1) * o, 0], eye: ['open', 0.45 * o], jaw: 0.12 * o + 0.75 * ha, k: o, L: [[0, 'guard'], [1, 'claw']], sL: [0, 0, 0.12 * ha], sR: [0, 0, 0.12 * ha], grip: [18 * osc(u, 5, 0.2) * o, 18 * osc(u, 5) * o], fx: { up: 5 * ha, out: 3 * ha, n: 2, g: 1.4 } }); return merge(q, { hat: { p: [0, 0, 0.7 * ha] } }); } },
+  }),
+});
+export default rigDef({ joints, clips });

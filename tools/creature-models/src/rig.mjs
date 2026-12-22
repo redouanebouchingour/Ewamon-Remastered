@@ -12,7 +12,7 @@
 // (STATIC_DIR), where it stays as the input; index.json serves the rigged one (index.mjs). The game plays the clips by
 // name (render IMPLEMENTATION-NOTES "Rigged creatures").
 //
-// A rig file (rigs/flowbot.mjs is the worked example) authors everything in the scad's own frame and units: Z up,
+// A rig file (rigs/zenryu.mjs is the worked example for a sculpt, ANIMATING.md for a scad) authors everything in the scad's own frame and units: Z up,
 // the creature faces -Y, +X is the creature's left (the viewer's right), the numbers of scad/<id>.scad. The mapping
 // from the GLB back to scad coordinates comes from frames.json (build.mjs records it; `build.mjs --frames` refreshes
 // it without rebuilding). It exports:
@@ -288,7 +288,7 @@ export async function rig(id) {
  * since a blended seam would be pulled into it. A true ball joint (Flowbot's shoulders: a ball turning on its own
  * centre) never opened, and blending drags its neighbour's skin round, so refuse it in the rig file. The rig file can name
  * more rigid joints (`rigid: [name]`), add or refuse pairs (`seams: { allow: [[a, b]], deny: [[a, b]] }`) or turn the
- * blending off (`seams: false`, Flowbot: ball joints throughout).
+ * blending off (`seams: false`, for ball joints throughout).
  * Weights are per position, so every copy of a seam vertex moves the same. Returns [[joint, weight] …] per triangle
  * corner (at most 4, summing to 1), the pairs blended and the pairs left rigid.
  */

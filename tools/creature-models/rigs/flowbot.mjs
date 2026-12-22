@@ -1,7 +1,7 @@
-// Flowbot's rig (rig.mjs): a robot with a monitor head, standing on its own feet. Coordinates and colours are
-// scad/flowbot.scad's.
+// Flowbot's rig (rig.mjs): a robot with a monitor head, standing on its own feet. The model is a sculpt (sculpt/flowbot.mjs) with its own skin weights: the pivots
+// come from there, so this file is only the skeleton and the clips. It was the first rig of all; ANIMATING.md still points here for how a clip is written.
 //
-// Rotation cheat sheet (degrees, scad frame: Z up, the face looks along -Y, +X is Flowbot's own left):
+// Rotation cheat sheet (degrees, model frame: Z up, the face looks along -Y, +X is Flowbot's own left):
 //   rx > 0 tips a part's top forward; a hanging arm swings BACK (a forward raise is rx < 0)
 //   ry > 0 tips the top towards +X; a hanging left arm (+X) lifts outwards with ry < 0 (the right arm mirrors: ry > 0)
 //   rz > 0 turns the face towards +X (Flowbot's left, the camera side of a front-facing creature in game)
@@ -9,94 +9,30 @@
 //
 // Clips: the game plays `idle` / `walk` as loops, fires a random `idle_*` fidget now and then, and plays one clip per
 // battle pose (`windup`, `lunge`, `hurt`, `recoil`, `faint`, `celebrate`, `enter`, `exit`), stretched to the pose's ms.
+import { FAN, J, PITCH } from '../sculpt/flowbot.mjs';
+import { planted } from './lib/kit.mjs';
 
-// ---- the scad's own geometry ----------------------------------------------------------------------------------
-
-/** A point in the monitor head's frame (translate([0, -0.5, 32.5]) rotate([-14, 0, 0]) in the scad) -> world. */
-function headPt([x, y, z]) {
-  const a = (-14 * Math.PI) / 180;
-  return [x, -0.5 + y * Math.cos(a) - z * Math.sin(a), 32.5 + y * Math.sin(a) + z * Math.cos(a)];
-}
-
-/** World -> the head's frame. */
-function headLocal([x, y, z]) {
-  const a = (14 * Math.PI) / 180;
-  const yy = y + 0.5;
-  const zz = z - 32.5;
-  return [x, yy * Math.cos(a) - zz * Math.sin(a), yy * Math.sin(a) + zz * Math.cos(a)];
-}
-
-const near = (rgb, c, tol = 0.06) => Math.abs(rgb[0] - c[0]) < tol && Math.abs(rgb[1] - c[1]) < tol && Math.abs(rgb[2] - c[2]) < tol;
-const BOLT = [1, 0.92, 0.1];
-const INK = [0.1, 0.1, 0.15];
-const BUBBLE = [0.72, 0.7, 1];
-const EYE_Y = -3.45;   // the dot eyes' centre plane in the head frame
-
+const SIDES = ['L', 'R'];
+const ZAPS = SIDES.flatMap((s) => FAN.map((_, i) => `zap${s}${i + 1}`));
 const joints = [
   // the root pivots at the feet; the legs hang off it (not the pelvis), so the body can sway with the feet planted
-  { name: 'root', at: [0, 0, 5.4] },
-  { name: 'pelvis', parent: 'root', at: [0, 0, 16] },
-  { name: 'legL', parent: 'root', at: [3.3, 0, 14.6] },
-  { name: 'legR', parent: 'root', at: [-3.3, 0, 14.6] },
-  { name: 'torso', parent: 'pelvis', at: [0, 0, 18.2] },
-  { name: 'head', parent: 'torso', at: [0, -0.5, 27.2] },
-  { name: 'face', parent: 'head', at: headPt([0, -3.2, 0]), rot: [-14, 0, 0] },
-  { name: 'eyes', parent: 'face', at: headPt([0, EYE_Y, 0.6]) },
-  { name: 'mouth', parent: 'face', at: headPt([0, EYE_Y, -0.3]) },
-  // expression eyes the scad never had (extras below), hidden until a clip shows them
-  { name: 'eyesHappy', parent: 'face', at: headPt([0, EYE_Y, 0.6]), scale: 1e-4 },
-  { name: 'eyesDizzy', parent: 'face', at: headPt([0, EYE_Y, 0.6]), scale: 1e-4 },
-  { name: 'armL', parent: 'torso', at: [7, 0, 24.5] },
-  { name: 'foreL', parent: 'armL', at: [8.7, -0.5, 17.6] },
-  { name: 'handL', parent: 'foreL', at: [9.8, -1.3, 11.8] },
-  { name: 'armR', parent: 'torso', at: [-7, 0, 24.5] },
-  { name: 'foreR', parent: 'armR', at: [-8.7, -0.5, 17.6] },
-  { name: 'handR', parent: 'foreR', at: [-9.8, -1.3, 11.8] },
-  { name: 'zapL1', parent: 'torso', at: [8, 1, 27] },
-  { name: 'zapL2', parent: 'torso', at: [10, 1, 19] },
-  { name: 'zapL3', parent: 'pelvis', at: [11, 0.5, 13] },
-  { name: 'zapR1', parent: 'torso', at: [-8, 1, 27] },
-  { name: 'zapR2', parent: 'torso', at: [-10, 1, 19] },
-  { name: 'zapR3', parent: 'pelvis', at: [-11, 0.5, 13] },
+  { name: 'root', at: [0, 0, 0] },
+  { name: 'pelvis', parent: 'root', at: J.pelvis },
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'torso', parent: 'pelvis', at: J.torso },
+  { name: 'head', parent: 'torso', at: J.head },
+  // the drawings on the glass lean with it: their z is straight up the screen
+  { name: 'face', parent: 'head', at: J.face, rot: [PITCH, 0, 0] },
+  { name: 'eyes', parent: 'face', at: J.eyes },
+  { name: 'mouth', parent: 'face', at: J.mouth },
+  // expression eyes, hidden until a clip shows them
+  { name: 'eyesHappy', parent: 'face', at: J.eyes, scale: 1e-4 },
+  { name: 'eyesDizzy', parent: 'face', at: J.eyes, scale: 1e-4 },
+  ...SIDES.flatMap((s) => [{ name: `arm${s}`, parent: 'torso', at: J.arm[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.fore[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.hand[s] }]),
+  // the fan of lightning: every bolt turns and grows about the one coil on its back; a little one at each hand
+  ...ZAPS.map((name) => ({ name, parent: 'torso', at: J.coil })),
+  ...SIDES.map((s) => ({ name: `spark${s}`, parent: `hand${s}`, at: J.spark[s] })),
 ];
-
-function assign(c, rgb) {
-  const [x, , z] = c;
-  const side = x >= 0 ? 'L' : 'R';
-  if (near(rgb, BOLT)) return `zap${side}${z > 25 ? 1 : z > 16 ? 2 : 3}`;
-  const h = headLocal(c);
-  if (Math.abs(h[0]) < 7.6 && Math.abs(h[2]) < 5.4 && h[2] > -5.15 && h[1] > -3.8 && h[1] < 4.6) {
-    if (near(rgb, INK)) return h[2] > -0.1 ? 'eyes' : 'mouth';
-    if (near(rgb, BUBBLE)) return 'face';
-    return 'head';
-  }
-  const ax = Math.abs(x);
-  const shoulder = Math.hypot((ax - 7) / 2.4, c[1] / 2.4, (z - 24.5) / 2.2) <= 1.06;
-  if ((ax >= 6 && z > 9 && z < 27.6) || shoulder) return `${z > 17.9 ? 'arm' : z > 11.9 ? 'fore' : 'hand'}${side}`;
-  if (z < 14.3 && ax > 0.5) return `leg${side}`;
-  return z < 18.2 ? 'pelvis' : 'torso';
-}
-
-// ---- expression strokes: ^ ^ (happy) and x x (dizzy), ink boxes on the screen in the face's frame ----------------
-
-const strokes = (joint, segs) => segs.map(([a, b]) => {
-  const dx = b[0] - a[0];
-  const dz = b[1] - a[1];
-  return {
-    joint, color: INK,
-    at: [(a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2],
-    size: [Math.hypot(dx, dz) + 0.34, 0.34, 0.34],
-    // the box's long side along a -> b in the screen plane (x, z): rotate about the screen normal (y)
-    rot: [0, (-Math.atan2(dz, dx) * 180) / Math.PI, 0],
-  };
-});
-const happy = [];
-const dizzy = [];
-for (const ex of [-1.5, 1.5]) {
-  happy.push([[ex - 0.75, -0.3], [ex, 0.35]], [[ex, 0.35], [ex + 0.75, -0.3]]);
-  dizzy.push([[ex - 0.55, -0.55], [ex + 0.55, 0.55]], [[ex - 0.55, 0.55], [ex + 0.55, -0.55]]);
-}
-const extras = [...strokes('eyesHappy', happy), ...strokes('eyesDizzy', dizzy)];
 
 // ---- animation helpers ----------------------------------------------------------------------------------------
 
@@ -124,23 +60,37 @@ const both = (name, left, right = left) => ({ [`${name}L`]: left, [`${name}R`]: 
 const HIDE = 1e-4;
 /** Eye set scales: which of the three eye sets shows (and how open), [x, y, z] in the screen's frame. */
 function eyes(kind, open = 1, wide = 1) {
-  const on = (k) => (k === kind ? [wide, 1, Math.max(HIDE, open)] : HIDE);
+  const on = (k) => (k === kind && open > 0.02 ? [wide, 1, open] : HIDE);
   return { eyes: { s: on('normal') }, eyesHappy: { s: on('happy') }, eyesDizzy: { s: on('dizzy') } };
 }
 /**
- * The six lightning bolts: each flickers on and off on its own deterministic beat (`rate` per clip second, a
- * whole number per loop keeps a loop seamless), with a jittery twist. `size` scales the lit bolts, `duty` the share lit.
+ * The fan of lightning: each bolt jumps on its own deterministic beat (`rate` per clip second), full or about three quarters of its length,
+ * with a jittery twist in the plane of the fan. `size` scales them all (0 is out), `duty` is the share at full length (0 is out);
+ * `loop` is the number of beats in a clip that loops, so its end meets its start.
  */
-function zaps(t, { rate = 14, duty = 0.72, size = 1, wild = 0 } = {}) {
+function zaps(t, { rate = 14, duty = 0.72, size = 1, wild = 0, loop = 1e6 } = {}) {
   const out = {};
-  ['zapL1', 'zapL2', 'zapL3', 'zapR1', 'zapR2', 'zapR3'].forEach((name, i) => {
-    const f = Math.floor(t * rate + i * 0.37);
-    const lit = hash(f * 7.13 + i * 31.7) < duty;
-    const k = size * (0.8 + 0.45 * hash(f * 3.1 + i));
-    const j = 8 + wild * 30;
-    out[name] = { s: lit && size > 0.01 ? k : HIDE, r: [(hash(f + i * 5.3) - 0.5) * j, (hash(f * 1.7 + i) - 0.5) * j, 0] };
+  const dark = duty <= 0 || size <= 0.01;
+  ZAPS.forEach((name, i) => {
+    const f = Math.floor(t * rate + i * 0.37 + 1e-6) % loop;
+    const full = hash(f * 7.13 + i * 31.7) < duty;
+    const k = Math.min(1.45, size * (full ? 0.94 + 0.16 * hash(f * 3.1 + i) : 0.72 + 0.12 * hash(f * 2.3 + i)));
+    const j = 7 + wild * 14;
+    out[name] = { s: dark ? HIDE : k, r: [(hash(f + i * 5.3) - 0.5) * j * 0.4, (hash(f * 1.7 + i) - 0.5) * j, 0] };
+  });
+  SIDES.forEach((s, i) => {
+    const f = Math.floor(t * rate + i * 0.5 + 1e-6) % loop;
+    out[`spark${s}`] = { s: dark || hash(f * 5.7 + i * 13.1) > 0.7 ? HIDE : Math.min(1.5, size) * (0.75 + 0.5 * hash(f * 4.3 + i)), r: [0, (hash(f * 2.9 + i) - 0.5) * 70, 0] };
   });
   return out;
+}
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** One foot's step in the walk: flat on the ground and moving back for 56 % of the cycle, then lifted and carried forward. */
+function step(u, phase) {
+  const v = (((u + phase) % 1) + 1) % 1; const A = 2.7;
+  if (v < 0.56) return { p: [0, A * (2 * (v / 0.56) - 1), 0], r: [0, 0, 0] };
+  const q = (v - 0.56) / 0.44;
+  return { p: [0, A * (1 - 2 * smooth(q)), 0.7 * Math.sin(Math.PI * q) + 1.4 * Math.sin(Math.PI * q) ** 2], r: [16 * Math.sin(Math.PI * Math.min(1, q * 1.3)), 0, 0] };
 }
 /** The idle's breathing: the torso rises and settles on one beat in every clip, the feet stay put. */
 const breathe = (t, amp = 0.18) => (Math.sin((TAU * t) / 2) * 0.5 + 0.5) * amp;
@@ -166,23 +116,20 @@ const clips = {
         ...both('arm', { r: [4 * osc(u, 1, 0.2), -4 - 2 * osc(u, 2), 0] }, { r: [4 * osc(u, 1, 0.7), -4 - 2 * osc(u, 2, 0.5), 0] }),
         ...both('fore', { r: [-8 - 5 * osc(u, 1, 0.3), 0, 0] }, { r: [-8 - 5 * osc(u, 1, 0.8), 0, 0] }),
         ...both('hand', { r: [-6 * osc(u, 2, 0.1), 0, 0] }, { r: [-6 * osc(u, 2, 0.6), 0, 0] }),
-        ...zaps(t, { rate: 12 }),
+        ...zaps(t, { rate: 12, loop: 48 }),
       };
     },
   },
 
-  // Walking: a stompy robot stride. The legs swing from the hips, the body dips so the planted foot stays on the
-  // ground and rocks over it, the arms counter-swing, the monitor bobs a beat behind.
+  // Walking: a stompy robot stride. The feet are placed (`step`) and the knees follow by IK, the body sways over the planted
+  // one, the arms counter-swing, the monitor bobs a beat behind.
   walk: {
     seconds: 0.9,
     pose: (t, u) => {
-      const swing = osc(u, 1);                               // +1: the left leg forward
-      const stride = 24;
-      const dip = -9.2 * (1 - Math.cos((stride * Math.abs(swing) * Math.PI) / 180));   // hip 9.2 above the soles
+      const swing = osc(u, 1, 0.25);                         // +1: the left leg forward
       return {
-        root: { p: [0, 0, dip + 0.25 * Math.abs(osc(u, 2))], r: [5, -3 * swing, 0] },
-        legL: { r: [-stride * swing, 0, 0] },
-        legR: { r: [stride * swing, 0, 0] },
+        root: { p: [0.5 * osc(u, 1), 0, -0.55 + 0.35 * osc(u, 2, -0.1)], r: [4, 2.5 * osc(u, 1), 0] },
+        feet: { L: step(u, 0), R: step(u, 0.5) },
         pelvis: { r: [0, 0, 5 * swing] },
         torso: { r: [3, 2 * swing, -7 * swing] },
         head: { r: [-4 + 3 * osc(u, 2, 0.15), 1.5 * swing, 4 * swing] },
@@ -190,7 +137,27 @@ const clips = {
         ...both('arm', { r: [26 * swing, -6, 0] }, { r: [-26 * swing, -6, 0] }),
         ...both('fore', { r: [-20 + 12 * swing, 0, 0] }, { r: [-20 - 12 * swing, 0, 0] }),
         ...both('hand', { r: [10, 0, 0] }),
-        ...zaps(t, { rate: 20, duty: 0.8 }),
+        ...zaps(t, { rate: 20, duty: 0.8, loop: 18 }),
+      };
+    },
+  },
+
+  // Fidget: the monitor tips over to one side, then the other, like a dog that heard something; a bubble-wide blink between.
+  idle_look: {
+    seconds: 2.4,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.12, 1], [0.8, 1], [0.94, 0]]);
+      const side = K(u, [[0, 1], [0.44, 1], [0.52, -1], [1, -1]]);
+      const blink = 1 - win(u, 0.45, 0.51, 0.02) * 0.92;
+      return {
+        root: { p: [0.4 * on * side, 0, 0], r: [0, 1 * on * side, 0] },
+        torso: { p: [0, 0, breathe(t, 0.18)], r: [2 * on, 2 * on * side, 5 * on * side] },
+        head: { r: [2 * on, 15 * on * side, 13 * on * side] },
+        face: { p: [0.35 * on * side, 0, 0] },
+        ...eyes('normal', blink, 1 + 0.08 * on),
+        ...both('arm', { r: [-4 * on, -6 - 3 * on, 0] }),
+        ...both('fore', { r: [-10 - 10 * on, 0, 0] }),
+        ...zaps(t, { rate: 12 }),
       };
     },
   },
@@ -208,8 +175,8 @@ const clips = {
         face: { s: 1 + 0.06 * glad },
         mouth: { s: 1 + 0.3 * glad },
         ...(glad > 0.5 ? eyes('happy', Math.min(1, (glad - 0.5) * 4)) : eyes('normal', 1 - glad * 1.6)),
-        armL: { r: [-12 * up, -150 * up, 0] },
-        foreL: { r: [0, (-28 + 26 * wave) * up, 0] },
+        armL: { r: [-6 * up, -112 * up, 0] },
+        foreL: { r: [0, (-6 + 24 * wave) * up, 0] },
         handL: { r: [0, 14 * wave * up, 0] },
         armR: { r: [3, 4 + 4 * up, 0] },
         foreR: { r: [-10, 0, 0] },
@@ -271,8 +238,8 @@ const clips = {
     pose: (t, u) => {
       const w = smooth(u / 0.8);
       return {
-        root: { r: [-3 * w, 0, 0] },
-        pelvis: { p: [0, 0, -0.5 * w] },
+        root: { p: [0, 0.8 * w, -1.1 * w], r: [-3 * w, 0, 0] },
+        
         torso: { r: [-6 * w, 0, -16 * w] },
         head: { r: [4 * w, 0, 10 * w] },
         ...eyes('normal', 1 - 0.55 * w, 1 + 0.15 * w),
@@ -292,7 +259,8 @@ const clips = {
       const back = K(u, [[0, 0.6], [0.12, 1], [0.22, 0]]);
       const hit = K(u, [[0.12, 0], [0.4, 1], [0.62, 1], [1, 0]]);
       return {
-        root: { r: [7 * hit - 3 * back, 0, 0] },
+        root: { p: [0, 0.8 * back - 1.8 * hit, -1.1 * back - 0.4 * hit], r: [7 * hit - 3 * back, 0, 0] },
+        feet: { L: { p: [0, -2.4 * hit, 0] }, R: { p: [0, 0.8 * hit, 0.9 * hit], r: [18 * hit, 0, 0] } },
         torso: { r: [12 * hit - 6 * back, 0, 20 * hit - 16 * back] },
         head: { r: [5 * hit, 0, -12 * hit + 10 * back] },
         ...eyes('normal', 0.5, 1.15),
@@ -352,11 +320,11 @@ const clips = {
       const down = smooth((u - 0.18) / 0.5);
       const blank = smooth((u - 0.7) / 0.12);
       return {
-        root: { p: [0, 0.5 * jolt, -0.8 * down], r: [5 * down, 0, 4 * down] },
+        root: { p: [0, 0.5 * jolt, -2.2 * down], r: [4 * down, 0, 4 * down] },
         torso: { r: [-12 * jolt + 20 * down, -6 * down, 0] },
-        head: { r: [-20 * jolt + 34 * down, 14 * down, -8 * down] },
+        head: { r: [-20 * jolt + 24 * down, 14 * down, -8 * down] },
         ...eyes('dizzy', 1 - blank),
-        mouth: { s: [1, 1, Math.max(HIDE, 0.3 * (1 - blank))] },
+        mouth: { s: blank > 0.95 ? HIDE : [1, 1, 0.3 * (1 - blank)] },
         ...both('arm', { r: [-12 * down + 10 * jolt, 10 * down - 40 * jolt, 0] }, { r: [-8 * down + 10 * jolt, 12 * down - 36 * jolt, 0] }),
         ...both('fore', { r: [-4 * down, 0, 0] }),
         ...both('hand', { r: [10 * down, 0, 0] }),
@@ -383,7 +351,7 @@ const clips = {
         ...both('arm', { r: [-8 * up, -128 * up + 10 * pump, 0] }, { r: [-8 * up, -128 * up - 10 * pump, 0] }),
         ...both('fore', { r: [-10 * up, (18 + 16 * pump) * up, 0] }, { r: [-10 * up, (18 - 16 * pump) * up, 0] }),
         ...both('hand', { r: [0, 10 * up, 0] }),
-        ...both('leg', { r: [-14 * hop, -6 * hop, 0] }),
+        feet: Object.fromEntries(SIDES.map((s) => [s, { p: [0, 0, 2.6 * hop], r: [22 * hop, 0, 0] }])),
         ...zaps(t, { rate: 24, duty: 0.95, size: 1.5, wild: 0.5 }),
       };
     },
@@ -397,9 +365,9 @@ const clips = {
       const on = smooth((u - 0.25) / 0.3);
       const pop = K(u, [[0.3, HIDE], [0.5, 1.35], [0.7, 1]]);
       return {
-        pelvis: { p: [0, 0, -1 * (1 - on)] },
+        root: { p: [0, 0, -1.8 * (1 - on)] },
         torso: { r: [14 * (1 - on), 0, 0] },
-        head: { r: [32 * (1 - on) - 6 * win(u, 0.45, 0.85, 0.1), 0, 0] },
+        head: { r: [24 * (1 - on) - 6 * win(u, 0.45, 0.85, 0.1), 0, 0] },
         ...eyes('normal', pop),
         mouth: { s: Math.max(HIDE, Math.min(1, pop)) },
         ...both('arm', { r: [-6 * (1 - on), -30 * win(u, 0.45, 0.95, 0.12), 0] }),
@@ -413,26 +381,20 @@ const clips = {
   exit: {
     seconds: 0.35,
     pose: (t, u) => {
-      const up = win(u, 0, 0.8, 0.2);
+      const up = win(u, 0, 1, 0.3);
       const wave = Math.sin(TAU * 2 * u);
       return {
                 head: { r: [0, 0, 14 * up] },
         ...eyes('happy', 1 - smooth((u - 0.7) / 0.2)),
-        armL: { r: [0, -140 * up, 0] },
-        foreL: { r: [0, (-20 + 20 * wave) * up, 0] },
+        armL: { r: [0, -108 * up, 0] },
+        foreL: { r: [0, (-6 + 18 * wave) * up, 0] },
         ...zaps(t, { duty: 0.6 * (1 - u) }),
       };
     },
   },
 };
 
-export default {
-  frame: { height: 32.72, minZ: 5.406 },
-  joints,
-  assign,
-  extras,
-  clips,
-  // ball joints throughout (shoulders, elbows, wrists, neck): rigid skinning shows no seams, and blending would drag
-  // the torso's skin round the shoulder balls when the arms go up (rig.mjs seamWeights)
-  seams: false,
-};
+/** A clip's `root` and `feet` (offsets of the soles) become hips, knees and ankles; feet it does not name stay where they stand. */
+const onFeet = (pose) => (t, u) => { const { root = {}, feet = {}, ...rest } = pose(t, u); return { ...rest, ...stance(root.p, root.r, feet) }; };
+
+export default { joints, clips: Object.fromEntries(Object.entries(clips).map(([name, clip]) => [name, { ...clip, pose: onFeet(clip.pose) }])) };

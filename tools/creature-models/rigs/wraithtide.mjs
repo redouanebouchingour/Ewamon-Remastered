@@ -1,138 +1,66 @@
-// Wraithtide's rig: a ghost fish hovering on a column of smoke. The fish is built in its own frame (x along the
-// fish with the nose at -x, y its width) turned 90 about Z (the 2026-12 game stance), so it runs along Y with the
-// nose at -Y and the body, fin and tail joints need no rest turn. A bone skull is its face (its jaw chatters), set on
-// the nose looking straight ahead; two glowing socket eyes with bone lids (eyeKit) and a cyan flame plume trailing
-// from each. Ragged pectoral (mirrored), dorsal and tail fins, and the smoke under it flat wavy curtains across the
-// fish: the drape and its strands are wisp1, the long S-curl to the ground wisp2 / wisp3. Numbers are
-// scad/wraithtide.scad's.
-import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { fishClips } from './lib/fish.mjs';
-import { closest, ellD, isAny, subFrame } from './lib/geo.mjs';
+// Wraithtide's rig: the drowned fish with a skull for a face. The model is a sculpt (sculpt/wraithtide.mjs) with its own skin weights; the pivots come from it. It hangs in
+// the air on a column of smoke (six links that sway like weed) and swims there: the body yaws, the tail answers late, the fins row, the lights in the sockets
+// flicker and their wisps lick up behind. It has no jaw: when it bites, the whole skull shoots out of the fish and snaps back into its hollow. The old rig's
+// fidget stays: the skull chatters while the fish shudders.
+import { FACE_PITCH, J, SMOKE_JOINTS } from '../sculpt/wraithtide.mjs';
+import { HIDE, K, TAU, both, hash, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
 
-const BONE = [0.79, 0.81, 0.77];
-const SOCKET = [0.05, 0.07, 0.08];
-const GLOW = [0.13, 0.82, 0.71];
-const CORE = [0.62, 0.96, 0.9];
-const FLAME = [0.28, 0.89, 0.78];
-const RIM = [0.47, 0.8, 0.77];
-const FINS = [[0.58, 0.85, 0.81], [0.8, 0.96, 0.92], [0.36, 0.66, 0.64]];
-const SMOKES = [[0.46, 0.55, 0.56], [0.55, 0.64, 0.64], [0.37, 0.45, 0.47]];
-
-const P = subFrame([0, 0, 0], [0, 0, 90]);                       // the fish frame: rotate(FISH_RZ)
-const SKULL_AT = [-12.6, 0, 28.8];
-const SF = subFrame(P.world(SKULL_AT), [0, 0, 90 - 90], 1.3);    // translate(SKULL_AT) rotate(-90) scale(1.3)
-const FISH = [0, 0, 0];
-const W = (p) => P.world(p);
-
-// the long smoke ribbon's control points (the scad's CURL, pp coordinates)
-const CURL = [[-1.5, 0, 20.5], [0.6, 0, 16.2], [3.4, 0, 12.6], [3.7, 0, 8.8], [2.2, 0, 6], [-0.8, 0, 4.5], [-3.3, 0, 3.4],
-  [-3.6, 0, 1.7], [-2.2, 0, 0.5]];
-// the mirrored pair of strands that hang as low as the curl's top (the scad's SIDE_STRANDS[2]; only x and z count)
-const LOW_STRAND = [[-7, 2.2, 22], [-4.4, 3.4, 15.4], [-1.4, 3.8, 11.8], [0.4, 4, 8.4], [-0.6, 4, 6.6]];
-// distance from q to a polyline in the fish's xz plane (the curtains are wide across y)
-const xzD = (q, pts) => {
-  let best = Infinity;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, , az] = pts[i];
-    const [bx, , bz] = pts[i + 1];
-    const dx = bx - ax;
-    const dz = bz - az;
-    const t = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[2] - az) * dz) / (dx * dx + dz * dz)));
-    best = Math.min(best, Math.hypot(q[0] - ax - dx * t, q[2] - az - dz * t));
-  }
-  return best;
-};
-const EYE = [2.7, -3.6, -1.1];
-const wisp = ['wisp1', 'wisp2', 'wisp3'];
-
-const face = eyeKit({
-  eyes: [
-    { side: 'L', at: EYE, size: 1.35, yaw: 24, flat: 0.55, frame: SF },
-    { side: 'R', at: [-EYE[0], EYE[1], EYE[2]], size: 1.35, yaw: -24, flat: 0.55, frame: SF },
-  ],
-  parent: 'head', skin: BONE,
-});
-
+const SIDES = ['L', 'R']; const smokes = Array.from({ length: SMOKE_JOINTS }, (_, i) => `smoke${i + 1}`); const r0 = [FACE_PITCH, 0, 0];
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: W([-3, 0, 26]), rot: FISH },
-  { name: 'head', parent: 'body', at: SF.world([0, 0, 0]), rot: SF.rot },
-  { name: 'jaw', parent: 'head', at: SF.world([0, -0.6, -3.6]), rot: SF.rot },
-  { name: 'eyeL', parent: 'head', at: SF.world(EYE), rot: SF.rot },
-  { name: 'eyeR', parent: 'head', at: SF.world([-EYE[0], EYE[1], EYE[2]]), rot: SF.rot },
-  { name: 'flameF', parent: 'head', at: SF.world([-4, -3.2, -0.6]), rot: SF.rot },
-  { name: 'flameN', parent: 'head', at: SF.world([4, -3.2, -0.6]), rot: SF.rot },
-  { name: 'finL', parent: 'body', at: W([-1.5, -3.6, 22.6]), rot: FISH },
-  { name: 'finR', parent: 'body', at: W([-1.5, 3.6, 22.6]), rot: FISH },
-  { name: 'dorsal1', parent: 'body', at: W([-3, 0, 33]), rot: FISH },
-  { name: 'tail1', parent: 'body', at: W([4, 0, 26.2]), rot: FISH },
-  { name: 'tail2', parent: 'tail1', at: W([6.6, 0, 26]), rot: FISH },
-  { name: 'wisp1', parent: 'body', at: W([-4, 0, 18]) },
-  { name: 'wisp2', parent: 'wisp1', at: W(CURL[3]) },
-  { name: 'wisp3', parent: 'wisp2', at: W(CURL[5]) },
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, { name: 'body', parent: 'root', at: J.body }, { name: 'head', parent: 'body', at: J.head },
+  ...SIDES.flatMap((s) => [{ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: r0 }, ...['shut', 'happy'].map((n) => ({ name: `${n}${s}`, parent: 'head', at: J.eye[s], rot: r0, scale: HIDE })), { name: `flame${s}`, parent: 'head', at: J.flame[s] }, { name: `flick${s}`, parent: `flame${s}`, at: J.flick[s] }]),
+  { name: 'dorsal', parent: 'body', at: J.dorsal }, ...J.tail.map((at, i) => ({ name: `tail${i + 1}`, parent: i ? `tail${i}` : 'body', at })), { name: 'fan', parent: 'tail3', at: J.fan }, { name: 'fanU', parent: 'fan', at: J.fanU }, { name: 'fanD', parent: 'fan', at: J.fanD },
+  ...SIDES.flatMap((s) => [{ name: `pec${s}`, parent: 'body', at: J.pec[s] }, { name: `pel${s}`, parent: 'body', at: J.pel[s] }]), ...smokes.map((n, i) => ({ name: n, parent: i ? smokes[i - 1] : 'body', at: J.smoke[i] })),
 ];
 
-function assign(c, rgb) {
-  const q = P.local(c);     // fish coordinates: x along the fish (nose at -x), y its width, z up
-  const s = SF.local(c);    // skull coordinates
-  if (isAny(rgb, [FLAME], 0.03)) return s[0] < 0 ? 'flameF' : 'flameN';
-  if (isAny(rgb, [GLOW, CORE, [1, 1, 1]], 0.03)) return s[0] > 0 ? 'eyeL' : 'eyeR';
-  if (isAny(rgb, [SOCKET], 0.03)) return s[2] < -3.9 ? 'jaw' : 'head';
-  if (isAny(rgb, [BONE], 0.03)) {
-    return closest([['head', Math.min(ellD(s, [5.4, 4.6, 4.6], [0, 0.2, 0.3]), ellD(s, [4.2, 3.4, 2.3], [0, -1.1, -2.5]))],
-      ['jaw', ellD(s, [2.8, 2.5, 1.9], [0, -1.7, -4.7])]]);
-  }
-  if (isAny(rgb, [RIM], 0.03)) return 'head';
-  if (isAny(rgb, SMOKES, 0.03)) {
-    // below the drape only the long curl hangs on (and one strand's end): wisp2 down to its bend, wisp3 the tail
-    if (q[2] > 9.6 || q[0] < -5 || xzD(q, LOW_STRAND) < xzD(q, CURL)) return 'wisp1';
-    return q[2] > 5.3 ? 'wisp2' : 'wisp3';
-  }
-  if (isAny(rgb, FINS, 0.03)) {
-    if (q[0] < -12) return 'body';                    // the drape under the chin
-    if (q[0] > 6.4 && q[2] > 13) return 'tail2';
-    if (q[2] > 30.4 && q[0] < 5.5) return 'dorsal1';
-    if (q[1] < -1.8) return 'finL';
-    if (q[1] > 1.8) return 'finR';
-    return 'tail1';
-  }
-  return q[0] > 3.8 ? 'tail1' : 'body';
-}
-
-const clips = fishClips({ face, tail: ['tail1', 'tail2'], dorsal: ['dorsal1'], wisp, hover: true, sweep: 10 });
-
-// fidget: the skull's jaw chatters while the fish shudders, the eye flames flaring, the smoke billowing
-clips.idle_chatter = {
-  seconds: 1.8,
-  pose: (t, u) => {
-    const on = win(u, 0.1, 0.8, 0.08);
-    const flare = 1 + 0.12 * on * (0.5 + 0.5 * osc(u, 6));
-    return merge({
-      root: { p: [0, 0, 0.6 * osc(u, 1)] },
-      body: { r: [0, 2 * osc(u, 14) * on, 0] },
-      head: { r: [-6 * on, 0, 4 * on] },
-      jaw: { r: [(10 + 8 * osc(u, 10)) * on, 0, 0] },
-      eyeL: { s: flare },
-      eyeR: { s: flare },
-      flameF: { r: [0, 14 * on, 0], s: 1 + 0.25 * on },
-      flameN: { r: [0, -14 * on, 0], s: 1 + 0.25 * on },
-      wisp1: { s: 1 + 0.05 * K(u, [[0, 0], [0.4, 1], [1, 0]]) },
-      wisp2: { r: [6 * osc(u, 2) * on, 0, 10 * osc(u, 2, 0.2) * on] },
-      ...face.pose('open', blinks(u, [[0.88, 0.94]])),
-    });
-  },
+/** The lights: 'open' (`dim` 0..1 lets them sink), 'shut' to a line, 'happy' to an arc; `flare` feeds the wisps, below -0.9 they go out. */
+const lights = (u, kind = 'open', { dim = 0, flare = 0, c = 3 } = {}) => {
+  const line = kind === 'open' && dim > 0.8 ? 'shut' : kind; const out = {};
+  for (const [i, s] of SIDES.entries()) { const o = i ? -1 : 1; const k = Math.max(HIDE, 1 + flare); const f = 0.06 * osc(u, c * 2, 0.3 * i) + 0.05 * osc(u, c * 3, 0.1 + 0.4 * i); out[`eye${s}`] = { s: line === 'open' ? [1 + 0.25 * flare + f, 1, (1 + 0.25 * flare + f) * (1 - 0.8 * dim)] : HIDE }; out[`shut${s}`] = { s: line === 'shut' ? 1 : HIDE }; out[`happy${s}`] = { s: line === 'happy' ? 1 : HIDE }; out[`flame${s}`] = { s: [k, k, k * (1 + 1.6 * f)], r: [0, o * 6 * osc(u, c, 0.2 * i), o * 5 * osc(u, c, 0.35)] }; out[`flick${s}`] = { r: [6 * osc(u, c, 0.6), o * 13 * osc(u, c, 0.1 + 0.2 * i), 0], s: 1 + 0.12 * osc(u, 2 * c, 0.2) }; }
+  return out;
 };
+/** It swims: body and tail in one wave from the nose back (`g` how strongly, `c` beats), fins rowing, `fold` lays them back, `spread` opens them. */
+const swim = (u, { g = 1, c = 1, fold = 0, spread = 0 } = {}) => merge({
+  tail1: { r: [0, 0, 5 * g * osc(u, c, -0.1)] }, tail2: { r: [0, 0, 7 * g * osc(u, c, -0.2)] }, tail3: { r: [0, 0, 8 * g * osc(u, c, -0.3)] }, fan: { r: [0, 2 * g * osc(u, c, 0.1), 10 * g * osc(u, c, -0.42)] }, fanU: { r: [0, 0, 9 * g * osc(u, c, -0.55)] }, fanD: { r: [0, 0, 9 * g * osc(u, c, -0.6)] },
+  dorsal: { r: [2 * g * osc(u, 2 * c, 0.1) + 0.5 * fold - 0.3 * spread, 3.5 * g * osc(u, c, -0.15), 0] },
+}, both('pec', { r: [0, -0.8 * spread + 6 * g * osc(u, 2 * c, 0.15), -0.9 * fold + 6 * g * osc(u, 2 * c, 0.4)] }), both('pel', { r: [0, -0.6 * spread + 5 * g * osc(u, 2 * c, -0.05), -0.7 * fold + 5 * g * osc(u, 2 * c, 0.2)] }));
+/** The smoke: a slow roll down the column; `back` how far it trails (degrees over all of it), `curl` winds it up. */
+const smoke = (u, { g = 1, c = 1, back = 0, side = 0, curl = 0, s = 1 } = {}) => merge(wave(smokes, u, { cycles: c, lag: 0.13, amp: [2.2 * g, 2.6 * g, 3 * g], grow: 0.28 }), Object.fromEntries(smokes.map((n, i) => [n, { r: [(back / SMOKE_JOINTS) * (0.6 + 0.16 * i), (side / SMOKE_JOINTS) * (0.6 + 0.16 * i), curl * (0.4 + 0.2 * i)] }])), { smoke1: { s: [1 + 0.35 * (1 - s), 1 + 0.35 * (1 - s), s] } });
+const hang = (p = [0, 0, 0], b = [0, 0, 0], h = [0, 0, 0], q = 0) => ({ root: { p }, body: { r: b, s: [1 + 0.5 * q, 1 + 0.5 * q, 1 - q] }, head: { r: h } });
 
-// the eye flames never sit still: a lick and a flutter layered on every clip
-for (const c of Object.values(clips)) {
-  const base = c.pose;
-  const cycles = Math.max(1, Math.round(c.seconds * 2));
-  c.pose = (t, u) => merge(base(t, u), {
-    flameF: { r: [6 * osc(u, cycles), 8 * osc(u, cycles, 0.3), 0] },
-    flameN: { r: [6 * osc(u, cycles, 0.5), -8 * osc(u, cycles, 0.15), 0] },
-  });
-}
-
-export default rigDef({ joints, assign, clips, extras: face.extras });
+const clips = {
+  // it hangs there, rising and sinking, tail waving, and looks slowly from one side to the other
+  idle: { seconds: 4.8, pose: (t, u) => {
+    const look = K(u, [[0, 0], [0.14, 0], [0.27, 13], [0.46, 13], [0.6, -11], [0.8, -11], [0.94, 0]]); return merge(hang([0.5 * osc(u, 1, 0.1), 0, 0.9 + 0.8 * osc(u, 2)], [1.5 * osc(u, 2, 0.2), 1.2 * osc(u, 1, 0.3), 2.5 * osc(u, 2) + look * 0.35], [1.5 * osc(u, 2, 0.4), look * 0.2, look * 0.6]), swim(u, { c: 2 }), smoke(u, { c: 2 }), lights(u, 'open', { dim: 0.6 * blinks(u, [[0.36, 0.41], [0.86, 0.9]]), c: 6 }));
+  } },
+  walk: { seconds: 1, pose: (t, u) => merge(hang([0.5 * osc(u, 1), 0, 1.0 + 0.4 * osc(u, 2)], [7 + 1.2 * osc(u, 2), -2.5 * osc(u, 1, 0.1), 6 * osc(u, 1)], [-5, 0, -5 * osc(u, 1, -0.05)]), swim(u, { g: 1.9, fold: 7 }), smoke(u, { g: 1.4, back: 30 }), lights(u, 'open', { dim: 0.1, c: 3 })) },
+  // fidget: it cants its head over like a bird and drifts closer to see what you are
+  idle_look: { seconds: 3, pose: (t, u) => { const on = K(u, [[0, 0], [0.18, 1], [0.76, 1], [0.95, 0]]); return merge(hang([1.0 * on, -1.2 * on, 0.9 + 0.5 * osc(u, 2) - 0.6 * on], [4 * on, 2 * on, 10 * on + 2 * osc(u, 2)], [2 * on, 17 * on, 13 * on]), swim(u, { g: 0.9, c: 2, spread: 8 * on }), smoke(u, { c: 2, back: 6 * on }), lights(u, 'open', { dim: 0.35 * win(u, 0.36, 0.7, 0.06), flare: 0.15 * on, c: 4 })); } },
+  // fidget: the skull chatters in its hollow, the fish shudders from nose to tail, the lights flare up
+  idle_chatter: { seconds: 2.4, pose: (t, u) => {
+    const on = win(u, 0.1, 0.72, 0.06); const ch = Math.abs(Math.sin(TAU * 12 * u)) * on; const sh = Math.sin(TAU * 11 * u) * on; return merge(hang([0.15 * sh, 0, 0.9 + 0.4 * osc(u, 1) - 0.3 * on], [-3 * on, 0.8 * sh, 1.6 * sh], [-5 * on + 7 * ch, 1.2 * sh, 0]), { head: { p: [0, -0.9 * on, -0.45 * ch] } }, swim(u, { g: 0.8 + 0.5 * on, c: 3, spread: 12 * on }), smoke(u, { g: 1 + 0.8 * on, c: 3 }), lights(u, 'open', { flare: 0.45 * on, c: 5 }));
+  } },
+  // battle: it draws back into its own smoke, fins spread, the wisps roaring up
+  windup: { seconds: 0.25, pose: (t, u) => { const w = smooth(u / 0.85); return merge(hang([0, 2.2 * w, 0.9 - 0.8 * w], [-9 * w, 0, -6 * w], [2 * w, 0, 4 * w], 0.05 * w), { head: { p: [0, -0.7 * w, 0] } }, swim(u, { g: 0.4, spread: 22 * w }), smoke(u, { g: 0.5, back: -14 * w, curl: 3 * w }), lights(u, 'open', { dim: 0.25 * w, flare: 0.35 * w, c: 2 })); } },
+  // battle: the fish shoots forward and the skull out of the fish, teeth first; it lands at u = 0.4
+  lunge: { seconds: 0.3, pose: (t, u) => {
+    const pre = K(u, [[0, 1], [0.22, 0]]); const hit = K(u, [[0.05, 0], [0.36, 1], [0.58, 1], [1, 0]]); const bite = K(u, [[0.12, 0], [0.32, 1], [0.41, 0], [1, 0]]);
+    return merge(hang([0, 2.2 * pre - 4.2 * hit, 0.9 - 0.8 * pre - 0.3 * hit], [-9 * pre + 13 * hit, 0, -6 * pre], [2 * pre - 20 * bite - 4 * hit, 0, 4 * pre], 0.05 * pre - 0.06 * hit), { head: { p: [0, -0.7 * pre - 3.6 * hit, 0.5 * bite], s: 1 + 0.1 * hit } }, swim(u, { g: 1.2, c: 1, spread: 22 * pre, fold: 20 * hit }), smoke(u, { g: 0.6, back: 40 * hit - 14 * pre }), lights(u, 'open', { flare: 0.35 * pre + 0.3 * hit, c: 2 }));
+  } },
+  hurt: { seconds: 0.26, pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5); return merge(hang([0.6 * sh, 2.2 * k, 0.9 - 0.5 * k], [-11 * k, 4 * sh, 6 * sh], [-5 * k, 8 * sh, 7 * sh], 0.05 * sh), { head: { p: [0.4 * sh, -0.8 * k, 0] } }, swim(u, { g: 1.4, c: 2, spread: 24 * k }), smoke(u, { g: 1.5, c: 2, back: -16 * k }), lights(u, u > 0.05 ? 'shut' : 'open', { flare: -0.92 * k, c: 2 })); } },
+  recoil: { seconds: 0.25, pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge(hang([0, 1.4 * k, 0.9 - 0.8 * k], [5 * k, 0, 8 * k], [3 * k, 0, -3 * k], 0.05 * k), { head: { p: [0, -0.9 * k, 0] } }, swim(u, { g: 0.6, fold: 22 * k }), smoke(u, { g: 0.6, curl: 3 * k }), lights(u, k > 0.5 ? 'shut' : 'open', { dim: k, flare: -0.25 * k, c: 1 })); } },
+  // battle: knocked out: the lights gutter and go, the smoke runs out from under it, and it settles on its side
+  faint: { seconds: 0.9, pose: (t, u) => {
+    const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.66); const sway = Math.sin(TAU * 1.5 * u) * (1 - d); const gut = hash(Math.floor(u * 27)) * win(u, 0.05, 0.6, 0.05);
+    return merge(hang([0.9 * sway, 1.4 * jolt, 0.9 * (1 - d) - 8.6 * d], [-8 * jolt + 5 * d, 9 * d + 4 * sway, 5 * sway], [-6 * jolt + 6 * d, 7 * d, 6 * sway]), { head: { p: [0, -1.2 * d, -0.4 * d] } }, swim(u, { g: 0.8 * (1 - d), c: 2, spread: 14 * jolt - 10 * d, fold: 8 * d }), smoke(u, { g: 1 - 0.7 * d, c: 1, s: 1 - 0.5 * d, side: -8 * d }), lights(u, u > 0.05 ? 'shut' : 'open', { flare: -0.3 * gut - 0.96 * smooth((u - 0.3) / 0.4), c: 3 }));
+  } },
+  celebrate: { seconds: 0.6, pose: (t, u) => {
+    const g = win(u, 0, 0.22, 0.1); const k = K(u, [[0.12, 0], [0.32, 1], [0.82, 1], [1, 0]]); return merge(hang([0, 0.4 * k, 0.9 - 1.0 * g + 4.0 * k], [5 * g - 12 * k, 4 * osc(u, 2) * k, 7 * osc(u, 1) * k], [3 * g + 2 * k, 6 * osc(u, 2) * k, 0], 0.05 * g - 0.03 * k), { head: { p: [0, -0.8 * k, 0] } }, swim(u, { g: 1.6, c: 2, spread: 26 * k }), smoke(u, { g: 1.6, c: 2, back: -8 * k }), lights(u, k > 0.35 ? 'happy' : 'open', { flare: 0.35 * k, c: 3 }));
+  } },
+  // sent out: it boils up out of a heap of smoke, the lights last
+  enter: { seconds: 0.45, pose: (t, u) => { const c = 1 - smooth((u - 0.1) / 0.5); const over = win(u, 0.5, 0.98, 0.16); return merge(hang([0, 0, 0.9 * (1 - c) - 9.0 * c + 1.4 * over], [8 * c - 6 * over, 0, 24 * c], [4 * c - 3 * over, 0, 6 * c]), { head: { p: [0, -0.8 * c, 0] } }, swim(u, { g: 1.2, fold: 14 * c, spread: 16 * over }), smoke(u, { g: 1.2, s: 1 - 0.55 * c }), lights(u, u < 0.3 ? 'shut' : 'open', { flare: -0.85 * c + 0.5 * over, c: 2 })); } },
+  // recalled: a slow bow into its own smoke
+  exit: { seconds: 0.35, pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return merge(hang([0, 0, 0.9 - 2.4 * k], [8 * k, 0, 0], [4 * k, 0, 0]), { head: { p: [0, -0.8 * k, 0] } }, swim(u, { g: 0.8, fold: 12 * k }), smoke(u, { g: 0.8, s: 1 - 0.16 * k }), lights(u, k > 0.4 ? 'shut' : 'open', { dim: k, flare: -0.4 * k, c: 2 })); } },
+};
+export default rigDef({ joints, clips });

@@ -1,156 +1,46 @@
-// Mismagmen's rig: a ghost witch. The white gown, its collar and brooch are the body; the wide hat (the face
-// bowl sitting on the gown under the floppy white brim, its olive tufts and the earring) is the head, with glaring lib.scad
-// eyes (eyeKit lids) and a blue zig-zag grin (a decal: scaled a little, never far); the hat's bent crown a two-link
-// wisp (the big tuft on its tip rides the second link); the fifteen tentacles flowing out of the hem each a joint at the
-// hem that flares out and sways (through `add`: the floater template knows one hanging chain only), the first one
-// raised like an arm. Numbers are scad/mismagmen.scad's.
-import { K, TAU, merge, osc, rigDef } from './lib/anim.mjs';
-import { eyeKit } from './lib/face.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { capD, chainHit, closest, ellD, isAny, near } from './lib/geo.mjs';
+// Mismagmen's rig: a ghost witch drifting on a skirt of ribbons. The model is a sculpt (sculpt/mismagmen.mjs) with its own skin weights; this file has the
+// skeleton (its pivots) and the clips, on the ghosts' shared engine spirit() (rigs/darkone.mjs). Every ribbon is a joint of its own: they ripple round the hem in a
+// wave and stay level with the ground; the lifted one is her arm: it beckons, slaps, tips the hat. The brim flaps at both ends and behind, the bent crown nods
+// in two links. Fidgets: the tip of the hat (idle_hattip), as before, and a hex (idle_hex).
+import { EYES, J, RIBBONS } from '../sculpt/mismagmen.mjs';
+import { skirtOf, spirit, upright } from './darkone.mjs';
+import { HIDE, K, merge, osc, rigDef, shake, win } from './lib/anim.mjs';
+import { mouths } from './miscarmen.mjs';
 
-const LAV = [0.75, 0.75, 0.84];
-const OLIVE = [[0.71, 0.72, 0.3], [0.82, 0.85, 0.37], [0.96, 0.9, 0.23]];
-const TEAL = [[0.05, 0.63, 0.7], [0.6, 0.95, 0.95]];
-const INK = [0.1, 0.09, 0.12];
-const BLUE = [0.1, 0.55, 0.88];
-const YEL = [0.98, 0.86, 0.2];
-const SHINE = [1, 1, 1];
-const ORANGE = [0.98, 0.7, 0.1];
-
-const HX = -0.5;    // the hat / face bowl's axis
-const SY = 0.78;    // its front-to-back squash
-const G = [0.6, 0, 0];
-const lerpZ = (prof, z) => {   // [r, z] profile -> r at z (z rising)
-  if (z <= prof[0][1]) return prof[0][0];
-  for (let i = 1; i < prof.length; i++) {
-    const [r1, z1] = prof[i]; const [r0, z0] = prof[i - 1];
-    if (z <= z1) return r0 + ((r1 - r0) * (z - z0)) / (z1 - z0);
-  }
-  return prof[prof.length - 1][0];
-};
-const BOWL = [[3.4, 19.6], [7, 20.2], [10.5, 21.3], [12.8, 22.8], [13.8, 24.5], [14.1, 26.3], [14, 27.6], [13.6, 28.3]];
-const GOWN = [[8.6, 9.5], [9.3, 10.4], [8.7, 12.2], [7.3, 14.6], [5.7, 16.7], [4.3, 18.6], [3, 19.8]];
-// the brim (scad brimSheet): its top at z 33 on the axis curving down to a rim that droops lowest at the sides
-const BR = 16.6;
-const deg = Math.PI / 180;
-const rimZ = (a) => 29.2 - 2.8 * Math.cos(a) ** 2;
-const capZ = (r, a) => 33 - (33 - rimZ(a)) * (r / BR) ** 2.2;
-const hatR = (c) => Math.hypot(c[0] - HX, c[1] / SY);
-const brimTop = (c) => capZ(Math.min(BR, hatR(c)), Math.atan2(c[1] / SY, c[0] - HX));
-const EYE_L = [3.4, -10.25, 26.8];
-const EYE_R = [-4.4, -10.25, 26.8];
-const ES = 1.7;
-const MOUTH = [[-2.2, -10.4, 24.6], [-1.1, -10.6, 24], [0, -10.65, 24.55], [1.1, -10.6, 24], [2.2, -10.4, 24.6]].map((p) => [p[0] + HX, p[1], p[2]]);
-const CR = [[-0.6, 1.8, 34, 3.6], [1.4, 2.6, 35.8, 2.2], [3.6, 3.1, 36.7, 1.2], [5.2, 3.3, 36.2, 0.55]];
-const TOP_TUFT = [1.6, 3, 37.9];
-
-const TP = [[7.6, 11.4], [9.6, 9.4], [11, 6.8], [12.3, 4.6], [13.1, 2.4], [14, 1], [15.3, 1.1], [16, 2.4], [15.4, 3.7]];
-const TH = [[7.6, 11.4], [9.6, 10.2], [11.6, 9.4], [13.8, 8.8], [15.8, 7.8], [16.8, 6.1], [16.5, 4.3], [15.4, 3.6], [14.7, 4.3]];
-const TARM = [[7.2, 12.8], [8.9, 12.6], [10.4, 12.8], [12.2, 14], [13.4, 15.6], [14.4, 16.9], [15.4, 16.9], [15.8, 15.8], [15.3, 15]];
-const TR = [1.9, 1.4, 1.1, 0.92, 0.8, 0.7, 0.6, 0.5, 0.42];
-const TENDRILS = [[35, TARM, 1, 0], [0, TH, 1, 0], [60, TP, 1, 10], [85, TP, 0.95, -10], [110, TP, 0.9, 10], [135, TP, 0.85, -10],
-  [160, TP, 0.8, 10], [185, TP, 0.72, -10], [210, TP, 0.68, 10], [235, TP, 0.75, -10], [255, TP, 0.85, 10],
-  [275, TP, 0.95, -10], [295, TP, 1.05, 10], [315, TP, 0.95, -10], [340, TP, 1.1, 10]];
-const T = TENDRILS.map(([a0, prof, k, sw], n) => {
-  const pts = prof.map(([r0, z], i) => {
-    const r = 7.6 + (r0 - 7.6) * k; const a = (a0 + (sw * i) / 8) * deg;
-    return [G[0] + r * Math.cos(a), G[1] + r * Math.sin(a), z];
-  });
-  return { name: `tendril${n + 1}`, ca: Math.cos(a0 * deg), sa: Math.sin(a0 * deg), pts };
-});
-
-const face = eyeKit({
-  eyes: [{ side: 'L', at: EYE_L, size: ES, yaw: 13 }, { side: 'R', at: EYE_R, size: ES, yaw: -13 }],
-  parent: 'eyes', skin: LAV, lid: [1.14 * 1.3, 1, 1.2 * 0.85],
-});
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0.6, 0, 12] },
-  { name: 'head', parent: 'body', at: [-0.2, 0, 20.4] },
-  { name: 'eyes', parent: 'head', at: [HX, -10.4, 26.8] },
-  { name: 'mouth', parent: 'head', at: [HX, -10.6, 24.3] },
-  { name: 'wisp1', parent: 'head', at: [-1.6, 1.2, 32] },
-  { name: 'wisp2', parent: 'wisp1', at: CR[0].slice(0, 3) },
-  ...T.map((t) => ({ name: t.name, parent: 'body', at: t.pts[0] })),
-  ...face.joints,
+const RIBS = RIBBONS.map((r, i) => [`rib${i}`, (r[0] * Math.PI) / 180]);
+const parts = [
+  { name: 'hat', parent: 'head', at: J.hat }, { name: 'crown1', parent: 'hat', at: J.crown1 }, { name: 'crown2', parent: 'crown1', at: J.crown2 }, { name: 'brimL', parent: 'hat', at: J.brimL }, { name: 'brimR', parent: 'hat', at: J.brimR }, { name: 'brimB', parent: 'hat', at: J.brimB }, { name: 'drop', parent: 'brimR', at: J.drop },
+  { name: 'grin', parent: 'head', at: J.grin }, { name: 'maw', parent: 'head', at: J.maw, scale: HIDE }, ...['F', 'B', 'L', 'R'].map((k) => ({ name: `gown${k}`, parent: 'body', at: J[`gown${k}`] })), { name: 'collar', parent: 'chest', at: J.collar },
+  ...RIBS.map(([n], i) => ({ name: n, parent: 'body', at: J.rib[i] })), { name: 'arm1', parent: 'body', at: J.arm1 }, { name: 'arm2', parent: 'arm1', at: J.arm2 },
 ];
-
-const tendrilOf = (c) => {
-  let best = { name: null, d: Infinity };
-  for (const t of T) {
-    const d = chainHit(c, t.pts, TR).d;
-    if (d < best.d) best = { name: t.name, d };
-  }
-  return best;
+/** The lifted ribbon, [raise, bring forward, curl] in each clip; and how far all the others flare. */
+const ARM = {
+  windup: (u) => [34 * K(u, [[0, 0], [0.85, 1]]), 26 * u, 20 * u], lunge: (u) => { const h = K(u, [[0.05, 0], [0.38, 1], [0.62, 1], [1, 0]]); const p = K(u, [[0, 1], [0.24, 0]]); return [34 * p + 6 * h, 26 * p - 78 * h, 20 * p - 20 * h]; }, hurt: (u) => [22 * win(u, 0, 1.3, 0.2), 8 * shake(u, 3), 12], recoil: (u) => [20 * win(u, 0, 1, 0.3), -60 * win(u, 0, 1, 0.3), 14],
+  faint: (u) => [10 * win(u, 0, 0.3, 0.1) - 14 * K(u, [[0.2, 0], [0.7, 1]]), 0, -26 * K(u, [[0.2, 0], [0.7, 1]])], celebrate: (u) => [win(u, 0.06, 1, 0.16) * (40 + 10 * osc(u, 3)), 0, 18 * osc(u, 3)], enter: (u) => [K(u, [[0, -12], [0.3, -10], [0.64, 34], [1, 0]]), 0, K(u, [[0, -26], [0.6, 14], [1, 0]])], exit: (u) => [K(u, [[0, 0], [0.5, 34], [1, 30]]), -24 * u, 16 * osc(u, 2)],
+  idle_hattip: (u) => { const o = K(u, [[0, 0], [0.24, 1], [0.7, 1], [0.94, 0]]); return [56 * o, -16 * o, 34 * o]; }, idle_hex: (u) => { const o = win(u, 0.06, 0.94, 0.12); return [(24 + 10 * osc(u, 3)) * o, (-46 + 16 * osc(u, 3, 0.25)) * o, 14 * osc(u, 3, 0.1) * o]; },
 };
-const eyeD = (c) => Math.min(ellD(c, [ES * 1.3 * 1.25, ES, ES * 1.2], EYE_L), ellD(c, [ES * 1.3 * 1.25, ES, ES * 1.2], EYE_R));
-const mouthD = (c) => Math.min(...MOUTH.slice(1).map((b, i) => capD(c, MOUTH[i], b, 0.3, 0.3)));
-
-function assign(c, rgb) {
-  if (isAny(rgb, [YEL, INK, SHINE], 0.03) && eyeD(c) < 1.2) return 'eyes';
-  if (near(rgb, BLUE, 0.03)) return mouthD(c) < eyeD(c) * 2.2 && c[2] < 25.2 ? 'mouth' : 'eyes';
-  if (near(rgb, ORANGE, 0.03)) return 'head';
-  if (isAny(rgb, TEAL, 0.03)) return 'body';
-  const td = tendrilOf(c);
-  if (isAny(rgb, OLIVE, 0.03)) {
-    if (c[2] < 20) return td.name;
-    return ellD(c, [6, 6, 6], TOP_TUFT) < 1 ? 'wisp2' : 'head';
-  }
-  // the white / lavender skin: the crown above the brim, the hat and face, the gown, the tentacles
-  const r = hatR(c);
-  if (c[2] > 30 && r < 8.5 && c[2] > brimTop(c) + 0.05) return c[2] > 34.6 || c[0] > 2 ? 'wisp2' : 'wisp1';
-  const gown = c[2] > 9 && c[2] < 20.4 ? Math.hypot(c[0] - G[0], c[1] - G[1]) / lerpZ(GOWN, c[2]) : Infinity;
-  const bowl = c[2] > 19.4 && c[2] < 28.6 ? r / lerpZ(BOWL, c[2]) : Infinity;
-  const brim = c[2] > 25.5 && r < BR + 0.6 ? 0.9 : Infinity;
-  return closest([
-    [td.name, td.d],
-    ['body', Math.min(gown, ellD(c, [4.8, 4.6, 0.9], [0.6, 0, 18.9]))],
-    ['head', Math.min(bowl, brim)],
-  ]);
+const FLARE = { windup: (u) => 6 * u, lunge: (u) => 12 * win(u, 0.1, 1, 0.25), hurt: (u) => 20 * win(u, 0, 1.3, 0.15), faint: (u) => 9 * win(u, 0, 0.3, 0.1), celebrate: (u) => 26 * win(u, 0.05, 1, 0.2), enter: (u) => 14 * win(u, 0.35, 1, 0.24), idle_hex: (u) => 9 * win(u, 0.06, 0.94, 0.12) };
+const TIP = (u) => K(u, [[0, 0], [0.26, 0], [0.4, 1], [0.64, 1], [0.82, 0]]);
+function layer(u, fx, clip) {
+  const { back, up, g, n, sink } = fx; const f = (c, p) => g * osc(u, c, p); const loop = clip === 'idle' ? 2 : 1; const [w, s, c] = (ARM[clip] ?? (() => [0, 0, 0]))(u); const flare = (FLARE[clip] ?? (() => 0))(u); const o = clip === 'idle_hattip' ? TIP(u) : 0;
+  return {
+    hat: { p: [0, -0.3 * o, 1.1 * o], r: [-0.12 * up + 14 * o, -4 * o, 0] }, crown1: { r: [-back * 0.35 + 1.4 * f(loop, 0.1), 1.6 * f(n, 0.3) + 5 * sink, 0] }, crown2: { r: [-back * 0.4 + 3 * f(loop, 0), 3.5 * f(n, 0.15) + 12 * sink, 0] }, drop: { r: [4 * f(loop, 0.4), 6 * f(n, 0.2), 0] },
+    brimL: { r: [0, -0.4 * up - 2.4 * f(loop, 0.15) + 5 * sink, 0] }, brimR: { r: [0, 0.4 * up + 2.4 * f(loop, 0.25) - 5 * sink, 0] }, brimB: { r: [0.35 * up + 0.4 * back + 2.4 * f(loop, 0.5) - 4 * sink, 0, 0] },
+    ...skirtOf('gown', u, { ...fx, back: back * 0.6 }, 2), collar: { r: [0.5 * back + up * 0.8 + 2 * f(n, 0.4), 0, 0] },
+    // a wave runs round the hem; when she glides those ahead fold under and those behind stream out
+    ...Object.fromEntries(RIBS.map(([name, a], i) => { const k = 1 - i / RIBS.length; const out = flare + 3.4 * Math.max(0, f(loop, k)) + (clip === 'walk' ? 6 + 5 * f(1, k) - 8 * Math.cos(a) : 0); const sx = Math.sin(a); const sy = -Math.cos(a); return [name, { r: [out * sy, -out * sx, 5 * f(n, k + 0.2) + (clip === 'walk' ? -14 * sx * Math.max(0, -sy) - 10 * sx : 0)] }]; })),
+    arm1: { r: [0.4 * back, -w * 0.6 - 4 * f(n, 0.1), s * 0.7 + 5 * f(n, 0.35)] }, arm2: { r: [0, -w * 0.4 - c - 7 * f(n, 0), s * 0.4 + 6 * f(n, 0.2)] },
+  };
 }
+const after = (pose) => mouths(RIBS.reduce((q, [name]) => upright(q, name, ['body'], 0.9), pose));
 
-// the tendrils flare out by `k` degrees and sway round the hem in a travelling wave
-const tendrils = (u, k, amp = 4, cycles = 1) => Object.fromEntries(T.map((t, i) => {
-  const s = k + amp * Math.sin(TAU * (cycles * u - i / T.length));
-  return [t.name, { r: [s * t.sa, -s * t.ca, 0] }];
-}));
-const fx = {
-  idle: (t, u) => tendrils(u, 0, 4, 1),
-  walk: (t, u) => merge(tendrils(u, 6, 5, 2), Object.fromEntries(T.map((x) => [x.name, { r: [8, 0, 0] }]))),
-  idle_spin: (t, u) => tendrils(u, 14 * Math.sin(Math.PI * u), 6, 3),
-  idle_cackle: (t, u) => tendrils(u, 4, 6, 4),
-  windup: (t, u) => tendrils(u, 10 * Math.min(1, u / 0.8), 2, 1),
-  lunge: (t, u) => tendrils(u, K(u, [[0, 10], [0.4, -4], [1, 4]]), 3, 1),
-  hurt: (t, u) => tendrils(u, 16 * Math.sin(Math.PI * u), 8, 3),
-  recoil: (t, u) => tendrils(u, -6 * Math.sin(Math.PI * u), 2, 1),
-  faint: (t, u) => tendrils(u, 18 * Math.min(1, u / 0.7), 2 * (1 - u), 1),
-  celebrate: (t, u) => tendrils(u, 16, 8, 3),
-  enter: (t, u) => tendrils(u, 20 * (1 - Math.min(1, u / 0.6)), 4, 1),
-  exit: (t, u) => tendrils(u, 8, 6, 2),
-};
-
-const clips = {
-  ...floaterClips({ face, wisp: ['wisp1', 'wisp2'], bob: 1, add: fx }),
-
-  // fidget: tips the hat brim with a sly look, the crown flopping, the eyes narrowing, the grin widening
-  idle_hattip: {
-    seconds: 2.4,
-    pose: (t, u) => {
-      const tip = K(u, [[0, 0], [0.2, 1], [0.62, 1], [0.82, 0]]);
-      const flop = osc(u, 3) * tip;
-      return merge({
-        body: { p: [0, 0, 0.5 + 0.3 * osc(u, 1)] },
-        head: { r: [8 * tip, -6 * tip, 10 * tip] },
-        wisp1: { r: [-10 * tip + 4 * flop, 0, 0] },
-        wisp2: { r: [-8 * tip + 8 * flop, 0, 6 * flop] },
-        eyes: { s: [1, 1, 1 - 0.2 * tip] },
-        mouth: { s: [1 + 0.15 * tip, 1, 1 + 0.1 * tip] },
-        ...face.pose('open'),
-      }, tendrils(u, 2, 4, 1));
-    },
-  },
-};
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+const { joints, clips } = spirit({
+  J, E: EYES, parts, layer, after, bob: 0.5, pep: 0.7, lean: 7, dip: 0.5, open: 1, nod: 0.05, bow: 0.3, chin: -5, joy: 'happy',
+  fidgets: ({ say, hover }) => ({
+    // fidget: the lifted ribbon goes up to the brim and tips the hat, one slow, knowing look
+    idle_hattip: { seconds: 2.6, pose: (t, u) => { const o = TIP(u); return say(u, 'idle_hattip', { p: [0, 0, hover(u, 1) - 0.3 * o], r: [3 * o, 3 * o, 6 * o], c: [6 * o, 0, 4 * o], h: [0, 6 * o, 8 * o], eye: ['open', 0.62 * o], fx: { g: 1.1 } }); } },
+    // fidget: a hex: the ribbon draws rings in the air, her ribbons ripple out and she sings it with a wide mouth
+    idle_hex: { seconds: 2.4, pose: (t, u) => { const o = win(u, 0.06, 0.94, 0.12); return say(u, 'idle_hex', { p: [0, 0, hover(u, 1) + 1.1 * o], r: [-3 * o, 4 * osc(u, 1) * o, 8 * osc(u, 1, 0.2) * o], c: [-3 * o, 0, 5 * osc(u, 2) * o], h: [-3 * o, 6 * osc(u, 2, 0.1) * o, 0], eye: ['open', 0, 1.2 * o], jaw: (0.45 + 0.35 * osc(u, 4)) * o, fx: { g: 1.5, up: 8 * o, n: 2 } }); } },
+  }),
+});
+export default rigDef({ joints, clips });

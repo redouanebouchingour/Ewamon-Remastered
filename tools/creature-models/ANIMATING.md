@@ -2,8 +2,9 @@
 
 What we learned rigging and animating the first 3D Ewamons (Flowbot, then the first template batch: Joeyjab, Moflame,
 Puffinch, Malice and Serpyre, 2026-10-28). Read this before rigging the next one. Start from the body-plan template
-that fits (`rigs/lib/`, below) and the creature of that plan already done; `rigs/flowbot.mjs` is the hand-written
-example. The tool is `src/rig.mjs`; the game side is `packages/render/src/sprites/creatureRig.ts` (render
+that fits (`rigs/lib/`, below) and the creature of that plan already done. Flowbot in this file is the scad model of that time, a
+hand-written rig with `assign`, `headLocal`, `strokes()` and `extras`: `git show 0478a01e:tools/creature-models/rigs/flowbot.mjs`. Since
+2026-12-23 it is a sculpt too; for a sculpt's rig read SCULPTING.md, "Rig". The tool is `src/rig.mjs`; the game side is `packages/render/src/sprites/creatureRig.ts` (render
 IMPLEMENTATION-NOTES "Rigged creatures").
 
 ## How it fits together

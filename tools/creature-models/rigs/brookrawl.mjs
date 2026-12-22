@@ -1,117 +1,31 @@
-// Brookrawl's rig: a crouching stone turtle boxer in a top hat (its own joint), the -X glove raised high beside its
-// head, the +X one guarding the belly, a plated shell round its back, a wide symmetric crouch. The head is centred and
-// faces -Y (scad headFrame(), HY = 0). Numbers are scad/brookrawl.scad's.
-import { TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, ell, inFrame, limb } from './lib/biped.mjs';
-import { closest, isAny, subFrame } from './lib/geo.mjs';
+// Brookrawl's rig: the gentleman boxer in a coat of river stones. The model is a sculpt (sculpt/brookrawl.mjs) with its own skin weights; the pivots come from it,
+// the clips are the batch's `critter` (rigs/gnashfin.mjs): a rolling, unhurried guard, a big straight right. The hat rides a beat behind the head. It keeps the
+// old rig's fidgets, the hat that hops up, spins and lands, and a round of shadow boxing.
+import { EYES, J } from '../sculpt/brookrawl.mjs';
+import { SIDES, critter, eyeJoints, eyesOf, trunkJoints } from './gnashfin.mjs';
+import { merge, osc, rigDef, win } from './lib/anim.mjs';
 
-const GLOVE = [[0.70, 0.17, 0.23], [0.84, 0.27, 0.28], [0.27, 0.07, 0.11], [0.19, 0.20, 0.27]];
-const HAT = [[0.17, 0.18, 0.24], [0.29, 0.31, 0.38], [0.78, 0.21, 0.24]];
-const HEAD = subFrame([0, -6.0, 0], [0, 0, 0]);
-const GL_R = [-17.2, -4.0, 27.2];
-const GL_L = [10.6, -10.4, 18.6];
-const shF = [-9.0, -0.5, 25.0];
-const elF = [-12.2, -2.0, 19.0];
-const shI = [9.0, 1.0, 24.0];
-const elI = [14.6, -2.0, 16.4];
-const hipF = [-4.4, 0.5, 12.2];
-const kneeF = [-10.6, -2.0, 11.6];
-const ankleF = [-12.4, -1.0, 4.1];
-const toeF = [-15.6, -4.6, 1.1];
-const hipI = [4.4, 0.5, 12.2];
-const kneeI = [10.6, -2.0, 11.6];
-const ankleI = [12.4, -1.0, 4.1];
-const toeI = [15.6, -4.6, 1.1];
-const add3 = (a, b) => a.map((v, i) => v + b[i]);
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: hipI },
-  { name: 'legR', parent: 'root', at: hipF },
-  { name: 'body', parent: 'root', at: [0.5, 0, 11] },
-  { name: 'head', parent: 'body', at: HEAD.world([0, 0.6, 29.0]) },
-  { name: 'hat', parent: 'head', at: HEAD.world([0.4, 0.9, 32.6]) },
-  { name: 'armL', parent: 'body', at: shI },
-  { name: 'foreL', parent: 'armL', at: elI },
-  { name: 'handL', parent: 'foreL', at: GL_L },
-  { name: 'armR', parent: 'body', at: shF },
-  { name: 'foreR', parent: 'armR', at: elF },
-  { name: 'handR', parent: 'foreR', at: GL_R },
-  { name: 'tail1', parent: 'body', at: [0, 9, 10] },
-];
-
-const leg = (hip, knee, ankle, toe) => any(limb(hip, knee, 4.2, 3.4), ell([3.5, 3.4, 3.2], knee), limb(knee, ankle, 3.2, 2.6),
-  limb(add3(ankle, [0, 0, -1.6]), toe, 2.4, 1.7));
-const parts = [
-  // the torso (a hull of three ellipsoids) and the carapace (a hull of two), each grown by its plates
-  ['body', any(blob([[[12.8, 8.6, 6.2], [0.5, -0.5, 26.4]], [[10.6, 8.8, 6.8], [0.5, -1.4, 18.6]], [[8.2, 7.4, 4.0], [0.5, 0, 12.6]]]),
-    blob([[[14.7, 9.7, 10.5], [0, 3.6, 24.4]], [[13.3, 8.9, 8.5], [0, 3.4, 14.8]]]))],
-  ['head', inFrame(HEAD, any(ell([4.5, 3.4, 2.0], [0, 0, 31.4]), ell([2.4, 2.6, 1.0], [-0.5, -0.6, 29.5])))],
-  ['armL', limb(shI, elI, 3.0, 2.6)],
-  ['foreL', limb(elI, [13.8, -7.0, 16.6], 2.6, 2.4)],
-  ['armR', limb(shF, elF, 3.0, 2.6)],
-  ['foreR', limb(elF, [-15.4, -3.4, 22.2], 2.6, 2.4)],
-  ['legL', leg(hipI, kneeI, ankleI, toeI)],
-  ['legR', leg(hipF, kneeF, ankleF, toeF)],
-  ['tail1', limb([0, 9, 10], [0, 13.5, 6], 2.2, 1.1)],
-];
-
-function assign(c, rgb) {
-  if (isAny(rgb, HAT, 0.03) && c[2] > 32 && dist(c, HEAD.world([0.4, 0.9, 35])) < 8) return 'hat';
-  if (isAny(rgb, GLOVE, 0.03) && Math.min(dist(c, GL_R), dist(c, GL_L)) < 8.5) return dist(c, GL_R) < dist(c, GL_L) ? 'handR' : 'handL';
-  return closest(parts.map(([n, t]) => [n, t(c)]));
-}
-
-const base = bipedClips({
-  hipH: 11, stride: 14, guard: true, hopScale: 0.5, droop: 0.7,
-  punch: { arm: [-55, 0, 0], fore: [45, 0, 0] },
-  cheer: { arm: [-35, -30, 0], fore: [-20, 0, 0] },
-  add: {
-    idle: (t, u) => ({ hat: { r: [1.5 * osc(u, 2, 0.3), 0, 0] } }),
-    walk: (t, u) => ({ hat: { r: [3 * osc(u, 2, 0.2), 0, 2 * osc(u, 1)] } }),
-    hurt: (t, u) => ({ hat: { p: [0, 0, 2.5 * Math.sin(Math.PI * u)], r: [-14 * Math.sin(Math.PI * u), 0, 10 * Math.sin(Math.PI * u)] } }),
-    faint: (t, u) => ({ hat: { r: [0, 0, 0], p: [0, -2 * smooth((u - 0.4) / 0.4), -1 * smooth((u - 0.4) / 0.4)] } }),
-    celebrate: (t, u) => ({ hat: { p: [0, 0, 3 * Math.abs(Math.sin(TAU * u))], r: [0, 0, 180 * smooth(u)] } }),
-  },
-});
-
-const clips = {
-  ...base,
-
-  // fidget: the top hat pops off its head, spins a full turn in the air and lands back with a little squash
-  idle_hat: {
-    seconds: 2,
-    pose: (t, u) => {
-      const air = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.15) / 0.55))));
-      const land = win(u, 0.7, 0.85, 0.03);
-      return {
-        body: { r: [-3 * air, 0, 0] },
-        head: { r: [-12 * air + 6 * land, 0, 0] },
-        hat: { p: [0, 0, 8 * air], r: [0, 0, 360 * smooth((u - 0.15) / 0.55)], s: [1, 1, 1 - 0.15 * land] },
-        foreR: { r: [10 * air, 0, 0] },
-      };
-    },
-  },
-
-  // fidget: shadowboxing, two low jabs from the belly glove and a big cross from the high one
-  idle_shadowbox: {
-    seconds: 2.2,
-    pose: (t, u) => {
-      const jab = (u0) => win(u, u0, u0 + 0.12, 0.04);
-      const j = jab(0.15) + jab(0.35);
-      const cross = win(u, 0.55, 0.72, 0.05);
-      const on = win(u, 0.06, 0.86, 0.08);
-      return merge({
-        root: { p: [0, 0, 0.4 * Math.abs(osc(u, 6)) * on] },
-        body: { r: [4 * on, 0, 10 * j - 16 * cross] },
-        head: { r: [3 * on, 0, -6 * j + 8 * cross] },
-        armL: { r: [-30 * j, 0, 0] }, foreL: { r: [0, 0, 40 * j] },
-        armR: { r: [-55 * cross, 0, 0] }, foreR: { r: [45 * cross, 0, 0] },
-        hat: { r: [2 * osc(u, 6), 0, 0] },
-      });
-    },
-  },
+const joints = [...trunkJoints(J), ...eyeJoints(EYES), ...SIDES.map((s) => ({ name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] })), { name: 'hat', parent: 'head', at: J.hat }, { name: 'tail1', parent: 'body', at: J.tail }];
+const air = (u, { g = 1, c = 1, back = 0, up = 0 } = {}) => ({ hat: { r: [0.8 * g * osc(u, 2 * c, 0.2) - 0.35 * back, 1.2 * g * osc(u, c, -0.15), 0], p: [0, 0, 0.1 * g * (1 + osc(u, 2 * c, 0.1)) + 0.05 * up] }, tail1: { r: [0.8 * up, 0, 9 * g * osc(u, 2 * c, 0.1)] } });
+const lids = eyesOf();
+const face = (kind, blink = 0, mouth = 0) => ({ ...lids(kind, blink), jaw: { r: [Math.max(0, 22 * mouth - 1.4), 0, 0] } });
+const poses = {
+  back: [[0.85, 0.6, -0.35], [0.25, -0.75, 0.75]], strike: [[0.4, -1, 0.02], [-0.25, -1, 0.02]], low: [[0.8, -0.3, -0.55], [0.35, -0.95, 0.05]], block: [[0.7, -0.75, -0.25], [-0.4, -0.7, 0.75]], wide: [[1, -0.1, -0.1], [0.75, -0.55, 0.45]], sky: [[0.95, -0.15, 0.35], [0.25, -0.2, 1]],
+  drop: [[0.85, -0.4, -0.4], [0.45, -0.9, 0]], bow: [[0.8, -0.6, -0.3], [-0.85, -0.7, 0.05]], tip: [[0.8, -0.55, 0.2], [-0.45, -0.25, 1]], jab: [[0.5, -0.95, -0.1], [-0.1, -1, 0.0]],
 };
+const C = critter({ J, poses, face, loose: air, h: 1.0, soft: 0.012, quick: 0.22, stride: { x: 2.2, A: 3.0, H: 2.2, t: 0.74, toe: 6.2, heel: 2.4 }, attack: 'punch', faintZ: 3.2, nod: 0.5, z0: 0.3, swing: 0.16 });
+const { stance, trunk, arm, arms } = C;
 
-export default rigDef({ joints, assign, clips });
+const fidgets = {
+  // fidget: the hat pops off its head, turns once in the air and lands with a little squash; it looks up after it, quite calm
+  idle_hat: { seconds: 2.6, pose: (t, u) => {
+    const g = win(u, 0.04, 0.22, 0.07); const f = Math.min(1, Math.max(0, (u - 0.2) / 0.46)); const air0 = 4 * f * (1 - f); const land = win(u, 0.65, 0.8, 0.04); const gaze = win(u, 0.2, 0.68, 0.08); const spin = 360 * (f * f * (3 - 2 * f));
+    return merge(stance([0, 0, -0.9 * g + 0.4 * gaze - 0.4 * land]), trunk([2 * g, 0, 0], [3 * g - 2 * gaze, 0, 0], [5 * g - 7 * gaze + 5 * land, 0, 0]), face(land > 0.4 ? 'happy' : 'open', 0.25 * g, 0.3 * gaze), arms(g + gaze > 1 ? 1 : g + gaze, [[0, 'guard'], [1, 'low']]), air(u, { g: 0.5, c: 1 }), { hat: { p: [0, 0, 8.5 * air0 - 0.15 * land], r: [0, 0, spin >= 359.9 ? 0 : spin], s: [1 + 0.07 * land, 1 + 0.07 * land, 1 - 0.15 * land] } });
+  } },
+  // fidget: shadow boxing: two short jabs off the left, a big cross behind them, and back on guard
+  idle_shadowbox: { seconds: 2.4, pose: (t, u) => {
+    const j1 = win(u, 0.1, 0.24, 0.05); const j2 = win(u, 0.27, 0.41, 0.05); const x = win(u, 0.48, 0.7, 0.07); const on = win(u, 0.03, 0.9, 0.1); const l = j1 + j2; const b = osc(u, 6) * on;
+    return merge(stance([0.4 * osc(u, 3) * on, -0.7 * l * 0.5 - 1.2 * x, -0.35 * on + 0.22 * b]), trunk([1 * on, 0, -5 * l + 9 * x], [2 * on + 2 * x, 0, -12 * l + 24 * x], [-3 * x, 0, 16 * l - 30 * x]), face('open', 0.3 * on, 0.35 * x), arm('L', l, [[0, 'guard'], [1, 'jab']]), arm('R', x, [[0, 'guard'], [1, 'strike']]), air(u, { g: 1.2, c: 3, back: 5 * x }));
+  } },
+};
+export default rigDef({ joints, clips: C.finish(fidgets) });

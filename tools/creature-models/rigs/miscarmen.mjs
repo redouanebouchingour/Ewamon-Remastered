@@ -1,99 +1,40 @@
-// Miscarmen's rig: a wide ghost head pitched forward (the floater's head) over a ragged hem (the body), its glaring
-// eyes with eyeKit lids, the white grin a mouth decal, the crown of olive tufts a one-link wisp that sways and
-// bristles, and the thin side tail a chain whose last link carries the big light star; the smaller dark star rides on
-// a branch off the second link. Floater template. Numbers are scad/miscarmen.scad's.
-import { K, merge, osc, rigDef } from './lib/anim.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { blobD, chainHit, isAny, near } from './lib/geo.mjs';
+// Miscarmen's rig: a sulky little ghost, all hair and temper. The model is a sculpt (sculpt/miscarmen.mjs) with its own skin weights; this file has the
+// skeleton (its pivots) and the clips, on the ghosts' shared engine spirit() (rigs/darkone.mjs). It has no arms: head, hair and tail do the talking. Each lock
+// of hair is a joint and lags behind the head; the two stars nod on their stalks and whip round for a blow; the grin and the open mouth are two parts that
+// swap. Fidgets: every tuft bristles (idle_bristle), as before, and a hop and spin of spite (idle_twirl).
+import { EYES, J } from '../sculpt/miscarmen.mjs';
+import { skirtOf, spirit } from './darkone.mjs';
+import { HIDE, K, merge, osc, rigDef, shake, win } from './lib/anim.mjs';
 
-const C30 = Math.cos(Math.PI / 6);
-const S30 = 0.5;
-const O = 8.5;
-// pp(d) translate([O, 0, 0]): a point in sheet terms [sheet x, depth, z] -> scad
-const pp = ([x, d, z]) => [(x + O) * C30 - d * S30, (x + O) * S30 + d * C30, z];
-
-const LAV = [0.7, 0.69, 0.86];
-const WHITE = [0.97, 0.97, 1];
-const OLIVE = [[0.6, 0.58, 0.23], [0.83, 0.84, 0.36]];
-const STARS = [[0.7, 0.8, 0.95], [0.6, 0.62, 0.76], [0.82, 0.22, 0.28]];
-const STALK = [0.47, 0.46, 0.57];
-const EYE = [[0.1, 0.09, 0.11], [0.98, 0.88, 0.1], [0.86, 0.16, 0.42]];
-const GAP = [0.32, 0.33, 0.42];
-
-// head: the hull of HA, HB, HC, HD and the curl; the hem under it
-const HEAD = [[[14.5, 12, 11], [0, 1, 20]], [[10.5, 8, 8], [4, 7, 24]], [[12.5, 10.5, 7.5], [0, -6, 13]],
-  [[10, 6, 4.5], [0, -8.5, 9.5]], [[5.2, 6.5, 6.2], [(-21 + O + 2) / C30, -4, 23.5]], [[7.5, 7.5, 7.5], [(-15 + O + 0.5) / C30, -1, 23]]];
-const LOBES = [[-30, 0], [-78, 1], [-125, 2], [-170, 3], [125, 2.5], [70, 1.5], [15, 2]];
-const DEG = Math.PI / 180;
-const HEM = [[[10, 9, 4], [1, 1, 11]], [[8.5, 7.5, 2.5], [1, 2.5, 5.5]],
-  ...LOBES.flatMap(([a, z]) => [
-    [[3.2, 3.2, 1.8], [1 + 5.8 * Math.cos(a * DEG), 2.5 + 5.2 * Math.sin(a * DEG), 5.5]],
-    [[1.6, 1.6, 1.4], [1 + 7 * Math.cos(a * DEG), 2.5 + 6.4 * Math.sin(a * DEG), z + 1.4]],
-  ])];
-
-const TAIL = [[0, 4, 6], [5, 3, 4.6], [10, 3, 5], [14, 3.5, 8.5], [17, 3, 12]].map(pp);
-const TAIL_R = [1.4, 1.1, 0.95, 0.85, 0.8];
-const BRANCH = [[10, 3, 5], [11.2, 4.5, 8.5], [11.8, 5, 12]].map(pp);
-const STAR1 = pp([12, 5, 16.8]);
-const STAR2 = pp([20.6, 2.5, 17.3]);
-const tail = TAIL.slice(0, -1).map((_, i) => `tail${i + 1}`);
-
-const eyeL = { side: 'L', at: [6.6, -13.8, 12.9], size: 3.9, yaw: 20, flat: 0.45 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], parent: 'head', skin: LAV, lid: [1.4, 1, 0.9] });
-// the glareEye() glints, one per eye
-const GLINTS = [[7.92, -15.72, 11.54], [-7.92, -15.72, 11.54]];
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [1, 2, 7] },
-  { name: 'head', parent: 'body', at: [0, -1, 12] },
-  { name: 'eyes', parent: 'head', at: [0, -14, 12.8] },
-  { name: 'mouth', parent: 'head', at: [0, -14, 9.8] },
-  { name: 'wisp1', parent: 'head', at: [1, 2, 27] },
-  ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: TAIL[i] })),
-  { name: 'star1', parent: 'tail2', at: BRANCH[0] },
-  ...face.joints,
+const LOCKS = ['lockA', 'lockB', 'lockC', 'lockD', 'lockE', 'lockF', 'curl'];
+const parts = [
+  ...LOCKS.map((n) => ({ name: n, parent: 'head', at: J[n] })), { name: 'grin', parent: 'head', at: J.grin }, { name: 'maw', parent: 'head', at: J.maw, scale: HIDE },
+  ...['F', 'B', 'L', 'R'].map((k) => ({ name: `hem${k}`, parent: 'body', at: J[`hem${k}`] })), { name: 'tail1', parent: 'body', at: J.tail1 }, { name: 'tail2', parent: 'tail1', at: J.tail2 }, { name: 'tail3', parent: 'tail2', at: J.tail3 }, { name: 'twig', parent: 'tail1', at: J.twig },
 ];
-
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-function assign(c, rgb) {
-  // the stars and their red marks: whichever star centre is nearer
-  if (isAny(rgb, STARS, 0.03)) return dist(c, STAR1) < dist(c, STAR2) ? 'star1' : tail[tail.length - 1];
-  if (near(rgb, STALK, 0.03)) {
-    const b = chainHit(c, BRANCH, [0.95, 0.8, 0.7]);
-    const t = chainHit(c, TAIL, TAIL_R);
-    return b.d < t.d ? 'star1' : tail[Math.min(tail.length - 1, t.i)];
-  }
-  if (isAny(rgb, OLIVE, 0.03)) return 'wisp1';
-  if (isAny(rgb, EYE, 0.03)) return 'eyes';
-  if (near(rgb, WHITE, 0.02) && GLINTS.some((g) => dist(c, g) < 1)) return 'eyes';
-  if (near(rgb, GAP, 0.03)) return 'mouth';
-  if (near(rgb, WHITE, 0.02) && c[2] < 13.2 && c[1] < -8) return 'mouth';
-  if (near(rgb, LAV, 0.03) && blobD(c, HEM) < blobD(c, HEAD)) return 'body';
-  return 'head';
+/** The swap of the mouths: read off how far the pose opens the jaw. */
+export const mouths = (pose) => { const o = Math.max(0, pose.jaw?.r?.[0] ?? 0); const open = o > 0.16; return merge(pose, { grin: { s: open ? HIDE : [1 + 0.5 * o, 1, 1 + 0.6 * o] }, maw: { s: open ? [0.72 + 0.3 * Math.min(1, o), 1, 0.35 + 0.65 * Math.min(1, o)] : HIDE } }); };
+/** The stalks, [raise, swing forward, curl]: the stars whip round for the blow. */
+const LASH = {
+  windup: (u) => [10 * u, 24 * K(u, [[0, 0], [0.85, 1]]), 8 * u], lunge: (u) => { const h = K(u, [[0.05, 0], [0.38, 1], [0.62, 1], [1, 0]]); const p = K(u, [[0, 1], [0.24, 0]]); return [10 * p + 16 * h, 24 * p - 62 * h, 8 * p - 14 * h]; }, hurt: (u) => [14 * win(u, 0, 1.3, 0.2), 10 * shake(u, 3), 0],
+  faint: (u) => [-7 * K(u, [[0.15, 0], [0.7, 1]]), 12 * u, 0], celebrate: (u) => [22 * win(u, 0.05, 1, 0.2), 12 * osc(u, 2), 10 * osc(u, 3)], enter: (u) => [K(u, [[0, -6], [0.6, 14], [1, 0]]), 0, 0], idle_bristle: (u) => [10 * win(u, 0.24, 0.86, 0.1), 3 * osc(u, 12) * win(u, 0.24, 0.8, 0.1), 0], idle_twirl: (u) => [16 * win(u, 0.2, 0.86, 0.15), -26 * win(u, 0.22, 0.8, 0.16), 0],
+};
+function layer(u, fx, clip) {
+  const { back, up, g, n, out, sink } = fx; const f = (c, p) => g * osc(u, c, p); const [w, s, c] = (LASH[clip] ?? (() => [0, 0, 0]))(u); const m = clip === 'idle' ? 2 : 1;
+  // hair: thrown back when it moves, standing up when it bristles (up), hanging when it is out cold
+  const lock = (i, side) => { const lag = 0.12 * i; const stand = 1 + 0.012 * up - 0.06 * sink; return { r: [-back * 0.7 + 3.0 * f(m, 0.1 + lag) - 0.25 * up + 10 * sink, side * (0.5 * up + 6 * sink) + 2.2 * f(m, 0.35 + lag), 2 * f(n, lag)], s: [1, 1, stand] }; };
+  return {
+    lockA: lock(0, 1), lockB: lock(1, 0.3), lockC: lock(2, -1), lockD: lock(3, 1), lockE: lock(4, 1.2), lockF: lock(5, -1), curl: lock(6, -0.5), ...skirtOf('hem', u, { ...fx, out: out * 1.4 }, 3),
+    tail1: { r: [2 * f(n, 0.2), -w * 0.5 - 2.5 * f(n, 0.1), s * 0.5 + 0.8 * back + 3 * f(n, 0.4)] }, tail2: { r: [0, -w * 0.4 - 3 * f(n, 0), s * 0.35 + 3 * f(n, 0.25)] }, tail3: { r: [4 * f(n, 0.5), -c - 4 * f(n, 0.85), s * 0.3 + 5 * f(n, 0.1)] }, twig: { r: [3 * f(n, 0.3), c + 5 * f(n, 0.6), s * 0.4 + 5 * f(n, 0.8)] },
+  };
 }
 
-const clips = {
-  ...floaterClips({ face, tail, wisp: ['wisp1'], bob: 1.1 }),
-
-  // fidget: the crown of tufts bristles up and shivers, the eyes going wide, then it all settles with a huff
-  idle_bristle: {
-    seconds: 2,
-    pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.15, 1], [0.55, 1], [0.75, 0]]);
-      const sh = osc(u, 14) * on;
-      const huff = K(u, [[0.7, 0], [0.8, 1], [0.95, 0]]);
-      return merge({
-        body: { p: [0, 0, 0.5 + 0.6 * on], s: [1 - 0.04 * huff, 1 - 0.04 * huff, 1 + 0.03 * on - 0.05 * huff] },
-        wisp1: { s: [1 + 0.06 * on, 1 + 0.06 * on, 1 + 0.12 * on], r: [3 * sh, 4 * sh, 0] },
-        eyes: { s: [1 + 0.1 * on, 1, 1 + 0.15 * on - 0.15 * huff] },
-        mouth: { s: [1 + 0.08 * on, 1, 1 + 0.1 * on] },
-        ...face.pose('open'),
-      }, Object.fromEntries([...tail, 'star1'].map((n, i) => [n, { r: [0, 0, 8 * sh * (1 + 0.3 * i)] }])));
-    },
-  },
-};
-
-export default rigDef({ joints, assign, clips, extras: face.extras });
+const { joints, clips } = spirit({
+  J, E: EYES, parts, layer, after: mouths, bob: 1.1, pep: 1.3, lean: 9, dip: 1.4, open: 1, nod: 0.25, bow: 0.3, chin: -5, spin: 360,
+  fidgets: ({ say, hover }) => ({
+    // fidget: something displeases it: every lock stands on end, it hisses, and shakes itself flat again
+    idle_bristle: { seconds: 2.2, pose: (t, u) => { const g = win(u, 0.02, 0.28, 0.1); const k = K(u, [[0.2, 0], [0.32, 1], [0.68, 1], [0.86, 0]]); const tr = osc(u, 22) * k; const wag = osc(u, 5) * win(u, 0.74, 0.98, 0.06); return say(u, 'idle_bristle', { p: [0.15 * tr, 0, hover(u, 1) + 1.2 * k - 0.4 * g], r: [6 * g - 6 * k, 0, 0], h: [4 * g - 4 * k, 4 * wag, 1.2 * tr + 16 * wag], eye: ['open', 0.5 * g, 1.3 * k], jaw: 0.85 * k, fx: { up: 34 * k - 8 * g, out: 7 * k, g: 1 + 1.2 * Math.abs(wag), n: 2 } }); } },
+    // fidget: a hop and a spin, very pleased with itself
+    idle_twirl: { seconds: 2, pose: (t, u) => { const o = win(u, 0.05, 0.92, 0.1); const j = Math.sin(Math.PI * K(u, [[0.2, 0], [0.8, 1]])); return say(u, 'idle_twirl', { p: [0, 0, hover(u, 1) + 2.4 * j], r: [0, 5 * osc(u, 1) * o, K(u, [[0.18, 0], [0.28, -14], [0.76, 372], [0.88, 360]])], h: [-4 * j, 0, 0], eye: [j > 0.2 ? 'happy' : 'open', 0], jaw: 0.12 * o, fx: { out: 9 * j, up: 8 * j, g: 1.5 } }); } },
+  }),
+});
+export default rigDef({ joints, clips });

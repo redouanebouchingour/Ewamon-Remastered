@@ -1,234 +1,96 @@
-// Rimeidol's rig: a frost ghost drifting mask first, a horned hood, two clawed hands held a little out and forward,
-// and everything else wide flat ribbons of frost trailing behind along +Y (scad ribbon(): a Catmull-Rom curve swept by
-// thin flat ellipses). Streamer A over the top is the template's wisp chain; the pale band C and streamer B (curling
-// down at its end), a mirrored pair each, copy it. The drape band D1 down the middle is the template's tail, and the
-// other drape and fray pairs copy it, softer. Numbers are scad/rimeidol.scad's (the 2026-12-09 game-stance remodel).
-import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { capD, closest, ellD, fold, isAny, near, subFrame } from './lib/geo.mjs';
+// Rimeidol's rig: a little idol of rime that shuffles, claws dangling before it. The model is a sculpt (sculpt/rimeidol.mjs) with its own skin weights; this
+// file has the skeleton (its pivots) and the clips. Stub feet planted by IK under a skirt that swings after them, arms through named poses, hands that hang from
+// the wrist and rake with the fingers alone; the streamers of the hood trail one after another and the torn hem drags after the body. The mask cannot move: what looks
+// is the head, and the two small glints in it, which swap for a dash (shut) and an arch (pleased).
+import { BANDS, BAND_AT, J } from '../sculpt/rimeidol.mjs';
+import { HIDE, K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { armPoser, planted } from './lib/kit.mjs';
 
-const SKULL = [0.93, 0.91, 0.87];
-const HEADONLY = [SKULL, [0.78, 0.74, 0.77], [0.16, 0.11, 0.26], [0.72, 0.84, 1.00], [0.26, 0.26, 0.51]];
-const FROST = [0.92, 0.96, 0.98];
-
-// scad S() / SP(): a side-on sheet point [s, z] trailing back along +Y, at lateral x (fanning from x0 to x1)
-const S = (s, z, x) => [x, -11 + (s + 8.4) * 0.85, z];
-const SP = (sz, x0, x1) => sz.map(([s, z], i) => S(s, z, x0 + ((x1 - x0) * i) / (sz.length - 1)));
-const mx = (P) => P.map(([x, y, z]) => [-x, y, z]);
-
-const H = [0, -11, 21];
-const HF = subFrame(H, [0, 0, 0]);
-
-// ---- ribbon() maths, as in the scad
-const SIDE = [1, 0, 0];
-const FRONT = [0, -1, 0];
-const TILT = [0.75, 0, 0.66];   // the side bands' faces turned out and up (polish 2026-12-10)
-const sub = (a, b) => a.map((v, i) => v - b[i]);
-const mul = (a, k) => a.map((v) => v * k);
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const unit = (v) => mul(v, 1 / Math.hypot(...v));
-function cr(P, s) {
-  const n = P.length;
-  const i = Math.min(Math.floor(s), n - 2);
-  const t = s - i;
-  const [p0, p1, p2, p3] = [P[Math.max(i - 1, 0)], P[i], P[i + 1], P[Math.min(i + 2, n - 1)]];
-  return [0, 1, 2].map((k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t
-    + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t * t * t));
+const SIDES = ['L', 'R']; const chain = (k) => [1, 2, 3].map((i) => `${k}${i}`);
+const joints = [
+  { name: 'root', at: [0, 0, 0] }, ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'train', parent: 'body', at: J.train }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head },
+  ...SIDES.flatMap((s) => [{ name: `eye${s}`, parent: 'head', at: J.eye[s] }, { name: `shut${s}`, parent: 'head', at: J.eye[s], scale: HIDE }, { name: `happy${s}`, parent: 'head', at: J.eye[s], scale: HIDE }]),
+  ...SIDES.flatMap((s) => [{ name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }, { name: `fing${s}`, parent: `hand${s}`, at: J.fing[s] }]),
+  ...Object.keys(BANDS).flatMap((k) => chain(k).map((n, i) => ({ name: n, parent: i ? `${k}${i}` : 'head', at: BANDS[k][BAND_AT[k][i]] }))),
+  { name: 'speckL', parent: 'body', at: [17, 10, 16] }, { name: 'speckR', parent: 'body', at: [-14, 13, 9] },
+];
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** [upper arm, forearm] of the left arm; the right one mirrors x. */
+const { arm, arms } = armPoser(J, {
+  reach: [[0.5, -0.85, 0.25], [0.02, -1, 0.3]], up: [[1, -0.05, 0.42], [0.6, -0.15, 0.95]], wide: [[1, -0.1, 0.1], [0.75, -0.55, 0.35]], low: [[0.9, -0.5, -0.05], [0.55, -0.75, 0.3]],
+  hug: [[0.45, -0.9, -0.1], [-0.75, -0.7, 0.2]], back: [[0.9, 0.35, 0.1], [0.5, -0.6, 0.5]], rake: [[0.35, -0.95, 0.05], [-0.4, -0.95, 0.12]], beck: [[0.55, -0.8, 0.35], [0.0, -0.7, 0.75]], swept: [[0.8, 0.35, -0.25], [0.55, 0.2, -0.3]],
+});
+/** Hands: `lift` raises them from the wrist (degrees), `curl` closes the claws. */
+const hands = (L, R = L) => ({ handL: { r: [-(L[0] ?? 0), 0, 0] }, handR: { r: [-(R[0] ?? 0), 0, 0] }, fingL: { r: [L[1] ?? 0, 0, 0] }, fingR: { r: [R[1] ?? 0, 0, 0] } });
+function face(kind = 'open', blink = 0) {
+  const line = kind === 'happy' ? 'happy' : kind === 'shut' || blink > 0.7 ? 'shut' : null; const on = (k) => ({ s: line === k ? 1 : HIDE }); const e = { s: line ? HIDE : [1, 1, 1 - 0.75 * blink] };
+  return { eyeL: e, eyeR: e, shutL: on('shut'), shutR: on('shut'), happyL: on('happy'), happyR: on('happy') };
 }
-const lin = (V, s) => { const i = Math.min(Math.floor(s), V.length - 2); const t = s - i; return V[i] * (1 - t) + V[i + 1] * t; };
-/** The swept ellipses of one ribbon, sampled finer than the scad's hull steps. */
-function sweep(P, Wv, N, th) {
-  const n = P.length;
-  const out = [];
-  for (let s = 0; s <= n - 1 + 1e-9; s += 1 / 12) {
-    const T = unit(sub(cr(P, Math.min(s + 0.05, n - 1)), cr(P, Math.max(s - 0.05, 0))));
-    const wd = unit(cross(N, T));
-    const w = lin(Wv, s);
-    out.push({ s, p: cr(P, s), T, wd, nn: cross(T, wd), w, t: Math.max(0.16, th * Math.min(1, w / 1.4)) });
+/** Everything that streams: `g` how much, `n` waves a clip, `up` lifts the streamers, `back` blows them straight, `down` lets them sink; the skirt lags by `lag`. */
+function flow(u, { g = 1, n = 1, up = 0, back = 0, down = 0, lag = 0 } = {}) {
+  const out = { train: { r: [1.6 * g * osc(u, n, 0.1) + 6 * back - lag, 0, 2 * g * osc(u, n, 0.35)] }, speckL: { p: [0.6 * osc(u, 1, 0.2), 0.5 * osc(u, 1), 1.2 * osc(u, n, 0.4)], r: [0, 8 * osc(u, 1), 0] }, speckR: { p: [0.6 * osc(u, 1, 0.6), 0.5 * osc(u, 1, 0.3), 1.0 * osc(u, n, 0.8)], r: [0, 8 * osc(u, 1, 0.5), 0] } };
+  for (const [q, k] of ['a', 'b'].entries()) for (let i = 0; i < 3; i++) {
+    const w = osc(u, n, -0.13 * i + 0.22 * q); const v = osc(u, n, 0.25 - 0.13 * i + 0.22 * q);
+    out[`${k}${i + 1}`] = { r: [2.2 * g * v, (3.4 + 1.6 * i) * g * w - (3 + 2 * i) * up - 3 * back + (4 + 2 * i) * down, 3 * back] };
   }
   return out;
 }
-/** Nearest point of a swept ribbon: { s, d } with d the normalised distance from the nearest ellipse. */
-function ribbonHit(c, samples) {
-  let best = { s: 0, d: Infinity };
-  for (const e of samples) {
-    const v = sub(c, e.p);
-    const d = Math.hypot(dot(v, e.T) / 0.6, dot(v, e.wd) / e.w, dot(v, e.nn) / e.t);
-    if (d < best.d) best = { s: e.s, d };
-  }
-  return best;
-}
+const trunk = (body, chest, head, br = 0) => ({ body: { r: body }, chest: { r: chest, s: [1 + 0.02 * br, 1 + 0.02 * br, 1] }, head: { r: head } });
+const step = (u, s) => {
+  const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const A = 2.3; const down = 0.56; const x = s === 'L' ? -0.5 : 0.5;
+  if (v < down) { const q = v / down; return { p: [x, A * (2 * q - 1), 0.5 * smooth((q - 0.74) / 0.26)], r: [16 * smooth((q - 0.74) / 0.26), 0, 0] }; }
+  const q = (v - down) / (1 - down); return { p: [x, A * (1 - 2 * smooth(q)), 0.5 * (1 - q) + 1.9 * Math.sin(Math.PI * q)], r: [K(q, [[0, 16], [0.35, 24], [0.8, -6], [1, 0]]), 0, 0] };
+};
 
-// the scad's rows: points, widths, thickness; `links` are the control points that start a joint. `pair` rows are
-// built at +X (side L) and mirrored to -X (side R), as the scad's mirror_x() does.
-const ROWS = [
-  { name: 'wisp', parent: 'head', th: 2.6, links: [0, 1, 2, 3, 4, 5, 6],
-    P: SP([[-4, 31.5], [-1.5, 35.8], [2.5, 37.4], [6.5, 36.3], [10.5, 37], [13.5, 38.6], [16.8, 36.6], [19.8, 34]], 0, 0),
-    Wv: [1.8, 2.3, 2.5, 2.6, 2.4, 2.1, 1.7, 0.3] },
-  { name: 'tail', parent: 'head', th: 2.0, links: [0, 2, 4],
-    P: SP([[-3.5, 26], [1.5, 25], [6.5, 23.4], [10.5, 23.2], [14.5, 21.4], [17, 20.2]], 0, 0), Wv: [3, 3.4, 3.4, 3, 2.2, 0.3] },
-  { name: 'band', pair: true, N: TILT, parent: 'head', th: 1.6, links: [0, 2],
-    P: SP([[-2.5, 33], [2, 34.6], [6.5, 34], [10.5, 34.8], [14.5, 33.4]], 3, 8), Wv: [1.5, 1.9, 1.9, 1.6, 0.3] },
-  { name: 'wispB', pair: true, N: TILT, parent: 'head', th: 1.3, links: [0, 2, 4, 5, 6, 7],
-    P: SP([[-1.5, 28.8], [3, 29.4], [7, 29.7], [11, 30.1], [15, 29.5], [18.3, 27.2], [19.2, 23], [18.3, 18.6], [16.8, 16]], 5, 12.5),
-    Wv: [2, 2.5, 2.6, 2.6, 2.4, 2.1, 1.8, 1.3, 0.3] },
-  { name: 'veil', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
-    P: SP([[-2.5, 20.5], [3, 19.6], [8, 18], [12.5, 17], [16.6, 17.6]], 6.5, 14), Wv: [3, 3.4, 3.2, 2.4, 0.3] },
-  { name: 'fray', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
-    P: SP([[0, 13.8], [5, 12.6], [10, 11.8], [14.6, 10.8], [17.6, 12.8]], 6.5, 13), Wv: [3, 3.2, 2.8, 1.9, 0.3] },
-  { name: 'frayb', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
-    P: SP([[-1.5, 8.6], [3, 7.4], [8, 6.6], [11.6, 5], [13.2, 2.6]], 4.6, 11), Wv: [2.8, 2.9, 2.5, 1.6, 0.3] },
-  { name: 'veilb', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
-    P: SP([[-1, 23.4], [4, 22.2], [9, 21], [12.6, 19.8], [14.6, 17.4]], 4, 10), Wv: [2.6, 3, 2.8, 1.9, 0.3] },
-  { name: 'veilc', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
-    P: SP([[0, 17], [5, 16], [10, 14.8], [13.4, 13.2], [15, 11.2]], 4.4, 11.5), Wv: [2.6, 3, 2.6, 1.6, 0.3] },
-  { name: 'veild', pair: true, N: TILT, parent: 'body', th: 1.8, links: [0, 2],
-    P: SP([[0.5, 11], [5, 9.8], [9.5, 8.8], [12.6, 7.6]], 3.2, 8.5), Wv: [2.4, 2.6, 2, 0.3] },
-];
-const STRANDS = ROWS.flatMap((r) => (r.pair
-  ? [{ ...r, base: r.name, name: `${r.name}L` }, { ...r, base: r.name, name: `${r.name}R`, P: mx(r.P), N: r.N && [-r.N[0], r.N[1], r.N[2]] }]
-  : [{ ...r, base: r.name }]))
-  .map((r) => ({ ...r, samples: sweep(r.P, r.Wv, r.N ?? SIDE, r.th), names: r.links.map((_, k) => `${r.name}${k + 1}`) }));
-const strand = Object.fromEntries(STRANDS.map((r) => [r.name, r]));
-const byBase = (b) => STRANDS.filter((r) => r.base === b);
-// the dangling hem tips (ribbons of the body) and the sleeve drapes (ribbons of the arms)
-const RG = [[3.4, -4.4, 7], [3.9, -5.6, 4.2], [4.3, -6, 2.2]];
-const TIPS = [
-  sweep([[0, -5.2, 6.4], [0, -6.6, 3], [0, -7.2, 0.3]], [2.6, 2.2, 0.4], FRONT, 0.8),
-  sweep(RG, [2, 1.7, 0.3], FRONT, 0.7), sweep(mx(RG), [2, 1.7, 0.3], FRONT, 0.7),
-];
-const SL = [[7.4, -8.6, 13.4], [8.6, -9.4, 10.6], [9.2, -9.8, 8.2]];
-const DRAPE = { L: sweep(SL, [1.8, 1.6, 0.3], SIDE, 0.6), R: sweep(mx(SL), [1.8, 1.6, 0.3], SIDE, 0.6) };
-const M0 = [S(20, 28.5, 3), S(21.5, 31, 5.5), S(18.5, 13.5, 7), S(14, 7.5, 6.5), S(20.5, 21.5, 8.5), S(12, 3.2, 5)];
-const MOTES = [...M0, ...mx(M0)];
-// the frost mass behind the hood (scad MASS, a hull of these): it rides the body under the bands
-const MASS = [[[7.6, 5.2, 6.4], [0, -1, 21]], [[7.6, 6, 6.6], [0, 4, 17]], [[6.4, 5.4, 5.6], [0, 8.6, 12]],
-  [[6.6, 5, 4.4], [0, 2.4, 8]]];
+const clips = {
+  // it stands there swaying, claws dangling, and turns the mask on you by degrees
+  idle: { seconds: 4, pose: (t, u) => {
+    const br = osc(u, 2); const look = K(u, [[0, 0], [0.14, 0], [0.24, 15], [0.46, 15], [0.57, -14], [0.8, -14], [0.92, 0]]); const tilt = K(u, [[0, 0], [0.28, 0], [0.33, 8], [0.42, 8], [0.47, 0]]);
+    return merge(stance([0.4 * osc(u, 1), 0, -0.2 - 0.18 * osc(u, 2, 0.25)], [0, 1.4 * osc(u, 1), 0]), trunk([1 * br, 0, 2 * osc(u, 1, 0.1)], [1 * osc(u, 2, 0.1), 0, look * 0.15], [1.2 * osc(u, 2, 0.35), look * 0.2 + tilt, look], br), face('open', blinks(u, [[0.2, 0.235], [0.52, 0.55], [0.86, 0.89]])), arms(u, [[0, 'guard']], [0, 0, 0.07 * osc(u, 1, 0.2)]), hands([5 * osc(u, 2, 0.1), 6 * osc(u, 2, 0.35)], [5 * osc(u, 2, 0.5), 6 * osc(u, 2, 0.75)]), flow(u));
+  } },
+  // a shuffle, tipping from foot to foot, everything streaming behind
+  walk: { seconds: 0.62, pose: (t, u) => {
+    const s = osc(u, 1, 0.22);
+    return merge(stance([0.8 * osc(u, 1, 0.02), 0, -0.55 + 0.45 * osc(u, 2, -0.05)], [5, 6 * s, 0], { L: step(u, 'L'), R: step(u, 'R') }), trunk([3, 0, -4 * s], [2, 0, -3 * s], [-5 + 2 * osc(u, 2, 0.2), -5 * s, 5 * s]), face(), arm('L', u, [[0, 'guard']], [0, 0.16 * s, 0.14 * osc(u, 2)]), arm('R', u, [[0, 'guard']], [0, -0.16 * s, 0.14 * osc(u, 2, 0.5)]), hands([10 * osc(u, 2, 0.2), 8 * osc(u, 2)], [10 * osc(u, 2, 0.7), 8 * osc(u, 2, 0.5)]), flow(u, { g: 1.4, back: 1 }));
+  } },
+  // the mask tips over to one side and to the other, as if it had never seen the like
+  idle_look: { seconds: 2.6, pose: (t, u) => {
+    const k = K(u, [[0, 0], [0.14, 1], [0.44, 1], [0.58, -1], [0.84, -1], [1, 0]]);
+    return merge(stance([-0.8 * k, 0, -0.3 * Math.abs(k)]), trunk([2, 0, 3 * k], [1, 2 * k, 3 * k], [2, 22 * k, 8 * k]), face('open', blinks(u, [[0.25, 0.3], [0.49, 0.54]])), arms(u, [[0, 'guard']]), hands([18 * Math.max(0, k), 10 * Math.max(0, k)], [18 * Math.max(0, -k), 10 * Math.max(0, -k)]), flow(u, { n: 2 }));
+  } },
+  // fidget: a chill runs through it from the feet to the horns; frost flies
+  idle_shiver: { seconds: 2.2, pose: (t, u) => {
+    const on = win(u, 0.08, 0.74, 0.08); const q = (l) => osc(u, 18, -l) * on; const sh = win(u, 0.76, 0.96, 0.06);
+    return merge(stance([0.12 * q(0), 0, -0.2 - 0.9 * on]), trunk([3 * on, 1.2 * q(0.1), 0], [4 * on, 1.6 * q(0.2), 1.5 * q(0.25)], [2 * on - 5 * sh, 2.4 * q(0.35), 2 * q(0.4)]), face(on > 0.5 ? 'shut' : 'open'), arms(u, [[0, 'guard'], [0.16, 'hug'], [0.7, 'hug'], [0.9, 'guard']], [0.03 * q(0.3), 0, 0.03 * q(0.2)]), hands([4 * q(0.4), 16 * on]), flow(u, { g: 1 + on, n: 3, up: 0.6 * on + 0.8 * sh }));
+  } },
+  // fidget: one long claw beckons, twice: come closer
+  idle_beckon: { seconds: 2.8, pose: (t, u) => {
+    const on = K(u, [[0, 0], [0.2, 1], [0.78, 1], [0.95, 0]]); const c = (0.5 - 0.5 * osc(u, 5, 0.25 - 1.1)) * win(u, 0.22, 0.76, 0.06);
+    return merge(stance([-0.4 * on, -0.2 * on, -0.3 * on]), trunk([3 * on, 0, 5 * on], [3 * on, 0, 5 * on], [0, -10 * on, -7 * on]), face('open', 0.35 * on), arm('L', u, [[0, 'guard'], [0.2, 'low'], [0.8, 'low'], [0.96, 'guard']]), arm('R', u, [[0, 'guard'], [0.2, 'beck'], [0.78, 'beck'], [0.96, 'guard']]), hands([0, 10 * on], [48 * on - 10 * c, 52 * c - 14 * on]), flow(u, { n: 2 }));
+  } },
+  // battle: it hunches, claws lifted behind the ears
+  windup: { seconds: 0.25, pose: (t, u) => { const w = smooth(u / 0.85); return merge(stance([0, 1.1 * w, -0.6 * w], [-2.5 * w, 0, 0]), trunk([-3 * w, 0, -6 * w], [-4 * w, 0, -8 * w], [6 * w, 0, 12 * w]), face('open', 0.35 * w), arms(u, [[0, 'guard'], [0.9, 'up']]), hands([52 * w, -14 * w]), flow(u, { n: 1, g: 0.4, up: 0.8 * w, lag: -8 * w })); } },
+  // battle: both hands rake down and in; they land at u = 0.4
+  lunge: { seconds: 0.3, pose: (t, u) => {
+    const pre = K(u, [[0, 1], [0.24, 0]]); const h = K(u, [[0.05, 0], [0.38, 1], [0.62, 1], [1, 0]]); const air = K(u, [[0.04, 0], [0.24, 1], [0.44, 0]]);
+    return merge(stance([0, 1.1 * pre - 2.8 * h, -0.6 * pre + 1.0 * air - 0.5 * h], [-2.5 * pre + 7 * h, 0, 0], { L: { p: [0, -2.6 * h, 1.6 * air], r: [-12 * air, 0, 0] }, R: { p: [0, -1.4 * h, 1.0 * air], r: [-12 * air, 0, 0] } }), trunk([-3 * pre + 5 * h, 0, -6 * pre + 6 * h], [-4 * pre + 6 * h, 0, -8 * pre + 8 * h], [6 * pre - 6 * h, 0, 12 * pre - 10 * h]), face('open', 0.3), arms(u, [[0, 'up'], [0.18, 'up'], [0.4, 'rake'], [0.62, 'rake'], [1, 'guard']]), hands([52 * pre - 6 * h, -14 * pre + 26 * h]), flow(u, { n: 1, g: 0.4, up: 0.8 * pre, back: 1.6 * h, lag: -8 * pre }));
+  } },
+  hurt: { seconds: 0.26, pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const q = shake(u, 5); return merge(stance([0.5 * q, 1.5 * k, -0.2 * k], [-2.5 * k, 0, 2 * q]), trunk([-2.5 * k, 3 * q, 0], [-4 * k, 0, 4 * q], [-8 * k, 9 * q, 8 * q + 6 * k]), face(u > 0.06 ? 'shut' : 'open'), arms(u, [[0, 'guard'], [0.24, 'wide'], [0.7, 'wide'], [1, 'low']]), hands([24 * k, -10 * k]), flow(u, { n: 2, g: 1.2, up: 0.6 * k, back: -0.8 * k, lag: -16 * k })); } },
+  recoil: { seconds: 0.25, pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge(stance([0, 0.9 * k, -0.8 * k]), trunk([2 * k, 0, 4 * k], [4 * k, 0, 5 * k], [2 * k, 0, 4 * k]), face(k > 0.4 ? 'shut' : 'open'), arms(u, [[0, 'guard'], [0.35, 'hug'], [0.6, 'hug'], [1, 'guard']]), hands([26 * k, 10 * k]), flow(u, { g: 0.5, back: -0.5 * k })); } },
+  // battle: the rime gives way: it sinks into its own rags, the mask on one side
+  faint: { seconds: 0.9, pose: (t, u) => {
+    const j = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const w = Math.sin(TAU * 1.5 * u) * (1 - d);
+    return merge(stance([0.8 * w, 0.8 * j + 0.6 * d, -1.7 * d], [-2 * j + 3 * d, 2.5 * w + 2 * d, 0], { L: { p: [0.8 * d, 0, 0], r: [0, 0, 10 * d] }, R: { p: [-0.8 * d, 0, 0], r: [0, 0, -10 * d] } }), trunk([-2 * j + 5 * d, 0, 0], [7 * d, 0, 3 * w], [-6 * j + 4 * d, 15 * d + 6 * w, 5 * w + 7 * d]), face(u > 0.05 ? 'shut' : 'open'), arms(u, [[0, 'guard'], [0.14, 'wide'], [0.4, 'wide'], [0.85, 'low']]), hands([26 * j + 44 * d, -4 * d]), flow(u, { g: 1 - 0.8 * d, down: 1.1 * d, lag: -8 * d }));
+  } },
+  // battle / evolution: claws to the sky, the mask up, the streamers flying
+  celebrate: { seconds: 0.6, pose: (t, u) => {
+    const g = win(u, 0, 0.22, 0.1) + win(u, 0.82, 1, 0.08); const h = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.16) / 0.68)))); const k = K(u, [[0.08, 0], [0.3, 1], [0.84, 1], [1, 0]]); const f = { p: [0, 0.4 * h, 3.6 * h], r: [22 * h, 0, 0] };
+    return merge(stance([0, 0, -1.2 * g + 3.2 * h], [0, 0, 0], { L: f, R: f }), trunk([-2 * k, 5 * osc(u, 2) * k, 0], [-4 * k, 0, 3 * osc(u, 2) * k], [-2 * k, 7 * osc(u, 2, 0.1) * k, 0]), face(k > 0.3 ? 'happy' : 'open'), arms(u, [[0, 'guard'], [0.3, 'up'], [0.84, 'up'], [1, 'guard']], [0.08 * osc(u, 4) * k, 0, 0]), hands([44 * k + 14 * osc(u, 4) * k, -10 * k]), flow(u, { n: 2, g: 1.5, up: 1.2 * k }));
+  } },
+  enter: { seconds: 0.45, pose: (t, u) => { const c = 1 - smooth((u - 0.2) / 0.45); const over = win(u, 0.5, 0.98, 0.18); return merge(stance([0, 0, -1.7 * c + 0.3 * over]), trunk([4 * c, 0, 0], [6 * c - 3 * over, 0, 0], [2 * c - 3 * over, 0, 0]), face(u < 0.3 ? 'shut' : 'open'), arms(u, [[0, 'hug'], [0.25, 'hug'], [0.62, 'wide'], [1, 'guard']]), hands([20 * c + 20 * over, 12 * c]), flow(u, { g: 0.8, up: over, down: 0.7 * c })); } },
+  exit: { seconds: 0.35, pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return merge(stance([0, 0.5 * k, -0.5 * k]), trunk([3 * k, 0, 0], [5 * k, 0, 0], [3 * k, 0, 0]), face(k > 0.4 ? 'shut' : 'open'), arms(u, [[0, 'guard'], [0.5, 'hug']]), hands([14 * k, 14 * k]), flow(u, { g: 0.5, up: 0.3 * k })); } },
+};
 
-const linkOf = (r, s) => { let k = 0; r.links.forEach((l, i) => { if (s >= l) k = i; }); return r.names[k]; };
-const strandHits = (c) => STRANDS.map((r) => { const h = ribbonHit(c, r.samples); return [linkOf(r, h.s), h.d]; });
-
-// the skull's sockets: dark almonds turned 24 deg on the skull, closed by a skull-coloured lid
-const eyeL = { side: 'L', at: [3.2, -5.2, 0], size: 2.3, yaw: 24, squash: 0.8, frame: HF };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: SKULL, lid: [1.25, 1, 1.05] });
-
-const ARM = { L: [[5.4, -8, 15], [11, -10.2, 12]], R: [[-5.4, -8, 15], [-11, -10.2, 12]] };
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, -4, 9] },
-  { name: 'head', parent: 'body', at: HF.world([0, 3, -4]) },
-  { name: 'armL', parent: 'body', at: ARM.L[0] },
-  { name: 'handL', parent: 'armL', at: ARM.L[1] },
-  { name: 'armR', parent: 'body', at: ARM.R[0] },
-  { name: 'handR', parent: 'armR', at: ARM.R[1] },
-  ...STRANDS.flatMap((r) => r.names.map((name, k) => ({ name, parent: k === 0 ? r.parent : r.names[k - 1], at: r.P[r.links[k]] }))),
-  ...face.joints,
-];
-
-function assign(c, rgb) {
-  if (near(rgb, FROST, 0.03)) {
-    // a speck rides the nearest strand link
-    if (MOTES.some((p) => ellD(c, [1, 1, 1], p) < 1.3)) return closest(strandHits(c));
-    return c[0] > 0 ? 'handL' : 'handR';   // the claws
-  }
-  if (isAny(rgb, HEADONLY, 0.025)) return 'head';
-  const h = HF.local(c);
-  const sd = c[0] > 0 ? 'L' : 'R';
-  const hand = [c[0] > 0 ? 12.1 : -12.1, -10.9, 11.1];
-  return closest([
-    ['head', Math.min(ellD(h, [8.6, 7.4, 8], [0, 4.4, 2.8]), ellD(h, [8.1, 2.4, 8.3], [0, -2.8, 0.8]),
-      capD(fold(h), [3.9, 2.2, 9.4], [5, 2, 15], 2.1, 0.25))],
-    ['body', Math.min(
-      ellD(c, [6, 5.4, 5.2], [0, -7.5, 15.5]), ellD(c, [6.6, 6, 4.4], [0, -4, 10.5]), ellD(c, [4.6, 4.8, 2.6], [0, -2, 5.8]),
-      ...MASS.map(([r, at]) => ellD(c, r, at) * 1.05),
-      ...TIPS.map((t) => ribbonHit(c, t).d))],
-    [`arm${sd}`, Math.min(capD(c, ARM[sd][0], ARM[sd][1], 2.1, 2.5), ribbonHit(c, DRAPE[sd]).d)],
-    [`hand${sd}`, ellD(c, [2.2, 1.9, 1.7], hand)],
-    ...strandHits(c),
-  ]);
-}
-
-// A at half the template's curl (seven links add up, or it stands up like an antenna), B and the band copying it;
-// every other strand copies the tail (the drape band down the middle), softer the further from it. Both sides of a
-// pair sway the same way, as streamers in one draught do.
-const COPY = { veil: 0.9, veilb: 0.8, veilc: 0.75, veild: 0.65, fray: 0.8, frayb: 0.7 };
-function follow(clips) {
-  const A = strand.wisp.names;
-  const T = strand.tail.names;
-  const rOf = (p, n) => p[n]?.r ?? [0, 0, 0];
-  for (const c of Object.values(clips)) {
-    const pose = c.pose;
-    c.pose = (t, u) => {
-      const p = pose(t, u);
-      const out = { ...p };
-      A.forEach((n) => { out[n] = { r: mul(rOf(p, n), 0.5) }; });
-      for (const r of byBase('wispB')) r.names.forEach((n, i) => { out[n] = { r: mul(rOf(p, A[Math.min(i + 1, A.length - 1)]), 0.42) }; });
-      for (const r of byBase('band')) r.names.forEach((n, i) => { out[n] = { r: mul(rOf(p, A[2 * i]), 0.45) }; });
-      for (const [b, k] of Object.entries(COPY)) {
-        for (const r of byBase(b)) r.names.forEach((n, i) => { out[n] = { r: mul(rOf(p, T[Math.min(i, T.length - 1)]), k) }; });
-      }
-      return out;
-    };
-  }
-  return clips;
-}
-
-const base = floaterClips({
-  face, tail: strand.tail.names, wisp: strand.wisp.names, bob: 0.7,
-  add: {
-    // the streamers stream out level behind in the glide
-    walk: () => Object.fromEntries(strand.wisp.names.map((n) => [n, { r: [-3, 0, 0] }])),
-  },
-});
-delete base.idle_cackle;   // a skull with no jaw to cackle
-
-const clips = follow({
-  ...base,
-
-  // fidget: a chill shudder, the claws flexing, the frost streamers lifting and rippling
-  idle_shiver: {
-    seconds: 2,
-    pose: (t, u) => {
-      const on = win(u, 0.1, 0.85, 0.08);
-      const sh = osc(u, 14) * on;
-      return merge({
-        body: { p: [0, 0, 0.7 + 0.4 * on], r: [0, 1.5 * sh, 2 * sh] },
-        head: { r: [-6 * on, 0, 3 * sh] },
-        armL: { r: [0, -6 * on, -4 * on] },
-        armR: { r: [0, 6 * on, 4 * on] },
-        handL: { r: [-15 * on, 0, 0] },
-        handR: { r: [-15 * on, 0, 0] },
-        ...face.pose('open', 0.5 * on),
-      },
-      Object.fromEntries(strand.wisp.names.map((n, i) => [n, { r: [10 * on * (1 + 0.3 * i) + 6 * sh, 0, 6 * osc(u, 4, -0.1 * i) * on] }])),
-      Object.fromEntries(strand.tail.names.map((n, i) => [n, { r: [4 * sh, 0, 8 * osc(u, 4, -0.15 * i) * on] }])));
-    },
-  },
-
-  // fidget: a slow beckon with the right claw, the hood tilting towards it
-  idle_beckon: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const up = K(u, [[0, 0], [0.18, 1], [0.78, 1], [0.92, 0]]);
-      const curl = Math.max(0, osc(u, 3)) * win(u, 0.2, 0.75, 0.06);
-      return merge({
-        body: { p: [0, 0, 0.7], r: [4 * up, 0, -6 * up] },
-        head: { r: [6 * up, 8 * up, -10 * up] },
-        armR: { r: [-20 * up, 15 * up, 0] },
-        handR: { r: [-40 * curl, 0, 0] },
-        ...face.pose('open'),
-      },
-      Object.fromEntries(strand.wisp.names.map((n, i) => [n, { r: [4 * osc(u, 2, -0.1 * i), 0, 6 * osc(u, 1, -0.1 * i)] }])),
-      Object.fromEntries(strand.tail.names.map((n, i) => [n, { r: [0, 0, 6 * osc(u, 1, -0.12 * i)] }])));
-    },
-  },
-});
-
-// layered strands overlap one another (cloth on cloth): blend every seam between two strands' links, so a band
-// moving a little apart from its neighbour stretches instead of cracking open
-const LINKS = STRANDS.flatMap((r) => r.names.map((n) => [r.name, n]));
-const seams = { allow: LINKS.flatMap(([ra, a], i) => LINKS.slice(i + 1).filter(([rb]) => rb !== ra).map(([, b]) => [a, b])) };
-
-export default rigDef({ joints, assign, extras: face.extras, clips, seams });
+export default rigDef({ joints, clips });

@@ -1,160 +1,41 @@
-// Luxtrik's rig: a crouched mossy mantis-locust. Thick segmented forelegs with three-pronged claws (claw = upper arm,
-// pinch = forearm and claw; the near left one braced on the ground, the right one raised forward, as drawn), thin
-// twig middle legs (leg2) standing on the ground, big spiky hind clubs (leg3, off the abdomen, held off the ground),
-// two pairs of raised leaf wings, and a head turned 35 degrees to its right carrying the two twig antennae, the palps
-// (mand) and the compound eyes. Numbers are scad/luxtrik.scad's.
-import { K, TAU, merge, rigDef, win } from './lib/anim.mjs';
-import { any, ell, inFrame, limb, pair, petal, pick, plate, spike } from './lib/biped.mjs';
-import { subFrame } from './lib/geo.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { insectClips } from './lib/insect.mjs';
+// Luxtrik's rig: a mantis that sits in the undergrowth and is part of it. The model is a sculpt (sculpt/luxtrik.mjs) with its own skin weights; the skeleton and
+// the contract clips come from `bug()` (rigs/ironcarab.mjs), six feet planted by IK, unhurried. Here: the four leaf wings ride a joint each, sway in the wind and
+// buzz when it means it; the twig feelers bob; the front pair are gauntlets that strike. Fidgets: `idle_clack` (it clacks its prongs together twice, proud of
+// them), `idle_buzz` (the leaves blur, it lifts onto its toes, leaves settle).
+import { EYES, J, LEGS, MOUTH } from '../sculpt/luxtrik.mjs';
+import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
+import { bug } from './ironcarab.mjs';
 
-const FACE = [0.57, 0.55, 0.2];
-const DEG = 180 / Math.PI;
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-const dirRot = (d) => { const l = Math.hypot(...d); return [0, Math.acos(d[2] / l) * DEG, Math.atan2(d[1], d[0]) * DEG]; };
-// the scad's seg(a, b, r): an ellipsoid along a -> b
-const seg = (a, b, r) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; return petal([r, r, Math.hypot(...d) / 2 + 0.5], mid(a, b), dirRot(d)); };
-// the scad's leaf(p, d, w): a flat ellipsoid from p along d
-const leaf = (p, d, w) => petal([w, w * 0.35, Math.hypot(...d) / 2], add(p, [d[0] / 2, d[1] / 2, d[2] / 2]), dirRot(d));
-// spine(p, d, r): a spike with a bud at its tip
-const spine = (p, d, r = 0.55) => any(spike(p, d, r), ell([0.38, 0.38, 0.38], add(p, d)));
-const nub = (p, r = 1.3) => any(ell([r, r, r * 0.8], p), ell([0.42, 0.42, 0.42], add(p, [0, 0, r * 0.75])));
-const chainT = (pts, rs) => any(...pts.slice(1).map((p, i) => limb(pts[i], p, rs[i], rs[i + 1])));
+const SIDES = ['L', 'R'];
+/** The wings: raised by `up` degrees (below 0 they droop), swept back by `back`, beating by `beat` degrees `n` times a clip, the hind pair a step behind; a sway in the wind on top. */
+const wings = (u, { up = 0, back = 0, beat = 0, n = 2, sway = 1.6, m = 2 } = {}) => Object.fromEntries(SIDES.flatMap((s, i) => { const k = s === 'L' ? -1 : 1; return [['wing', 1, 0], ['wing2', 0.8, 0.18]].map(([w, a, ph]) => [`${w}${s}`, { r: [-back * a * 0.6 + sway * osc(u, m, ph + 0.3 * i), k * (up * a + beat * a * osc(u, n, -ph)) + sway * 0.6 * osc(u, m, ph + 0.2 + 0.3 * i), -k * -back * a] }]); }));
+const AIR = { idle: { m: 4 }, walk: { up: -6, back: 10, sway: 3, m: 1 }, hurt: { up: 16, back: 10, beat: 7, n: 2 }, recoil: { up: -10, back: 22 } };
 
-// ---- head block: translate(NECK) rotate([0, 0, HEADYAW])
-const NECK = [0, -6, 16.6];
-const HF = subFrame(NECK, [0, 0, -35]);
-const EYE = [2.7, -4.9, 0.2];
-const ANT_R = [[-1.3, -5.8, 4.0], [-2.4, -8.8, 8.8], [-5, -12, 11.5], [-8.5, -14.5, 10], [-11, -15.5, 5.5], [-12, -15, 1.5]];
-const ANT_L = [[1.3, -5.8, 4.0], [2, -9, 7.5], [2.8, -13, 8], [3, -16.5, 4.5], [2.6, -18, -0.5]];
-const PALP = [1, -7.5, -6.3];
-const eyeL = { side: 'L', at: EYE, size: 2.2, yaw: 42, flat: 0.55, frame: HF };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FACE });
-
-// ---- wings: translate(AT) rotate([0, 0, rz]) rotate([0, ry, 0]) plate(...)
-const FORE = [[0, 0], [2.4, 1.6], [4.4, 5.5], [5.4, 10.5], [5.2, 15], [4, 19.5], [1.8, 23], [0, 24.8], [-1.4, 23], [-3.2, 19.5],
-  [-4.4, 14.5], [-4.6, 9.5], [-3.8, 4.5], [-2, 1.2]].map((p) => [p[0] * 1.1, p[1]]);
-const HIND = [[0, 0], [2.4, 1.5], [4.6, 5], [5.2, 9.5], [4.6, 14], [3, 17.6], [0, 20.4], [-2, 18], [-3.6, 14], [-4.2, 9.5],
-  [-3.6, 5], [-2, 1.4]];
-const FORE_AT = [2.2, 0, 21.5];
-const HIND_AT = [2.6, 3, 20.5];
-const FF = subFrame(FORE_AT, [0, 47, 31.5]);
-const HWF = subFrame(HIND_AT, [0, 63, 36.8]);
-
-// ---- legs
-const ARM_L = [[3.8, -6, 14.5], [8, -7.5, 9.5], [6.6, -12.4, 5.8], [6.4, -13.2, 4.4]];
-const ARM_R = [[-3.8, -6, 14.5], [-8.8, -9, 13], [-12.8, -12, 9.6], [-14, -13, 7.8]];
-const MID = [[3.6, -1, 13], [9.5, 0, 14], [12, 2, 5], [12.8, 1, 0.4]];
-const HL = [[4.2, 6, 16], [8.5, 10, 13.4], [11, 13.5, 10], [12.5, 16.5, 6.4]];
-
-const upperArm = (A, sp) => any(ell([2.1, 2.1, 2.1], A[0]), seg(A[0], A[1], 2.9), ...sp);
-const foreArm = (A, drop) => any(ell([1.9, 1.9, 1.9], A[1]), ell([1.7, 1.7, 1.7], A[2]), seg(A[1], A[2], 2.6), ell([2.5, 2.6, 2.1], A[3]),
-  ...[-1.4, 0, 1.4].map((k) => {
-    const b = add(A[3], [0.87 * k, 0.5 * k - 0.8, -0.6]);
-    const m = add(b, [0.15 * k, -1.4, -drop * 0.55]);
-    const t = add(b, [0.25 * k, -1.2, -drop]);
-    return any(limb(b, m, 1, 0.7), limb(m, t, 0.7, 0.18));
-  }));
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  ...pair('leg2*', 'root', MID[0]),
-  { name: 'body', parent: 'root', at: [0, -1, 13] },
-  { name: 'abdomen', parent: 'body', at: [0, 1.5, 17] },
-  ...pair('leg3*', 'abdomen', HL[0]),
-  { name: 'head', parent: 'body', at: NECK },
-  { name: 'mandL', parent: 'head', at: HF.world(PALP) },
-  { name: 'mandR', parent: 'head', at: HF.world([-PALP[0], PALP[1], PALP[2]]) },
-  ...[['L', ANT_L], ['R', ANT_R]].flatMap(([S, P]) => [0, 1, 2, 3].map((i) => ({
-    name: `ant${S}${i + 1}`, parent: i === 0 ? 'head' : `ant${S}${i}`, at: HF.world(P[i]),
-  }))),
-  ...pair('wing*', 'body', FORE_AT),
-  ...pair('wing2*', 'body', HIND_AT),
-  { name: 'clawL', parent: 'body', at: ARM_L[0] },
-  { name: 'clawR', parent: 'body', at: ARM_R[0] },
-  { name: 'pinchL', parent: 'clawL', at: ARM_L[1] },
-  { name: 'pinchR', parent: 'clawR', at: ARM_R[1] },
-  ...face.joints,
-];
-
-// an antenna: its links, leaves and buds (the scad's antenna()), each on joint min(i, 3) + 1
-const antenna = (S, P, rs) => [
-  ...P.slice(1).map((p, i) => [`ant${S}${Math.min(i, 3) + 1}`, limb(P[i], p, rs[i], rs[i + 1])]),
-  ...P.slice(1).map((p, j) => {
-    const i = j + 1;
-    const sx = p[0] > 0 ? 1 : -1;
-    const lf = leaf(p, [sx * (i % 2 === 0 ? 1.3 : -0.6), -0.6, i % 2 === 0 ? 1.1 : -1.2], 0.55);
-    return [`ant${S}${Math.min(i, 3) + 1}`, i % 2 === 1 ? any(lf, ell([0.4, 0.4, 0.4], add(p, [0, 0, 0.45]))) : lf];
-  }),
-];
-const headParts = [
-  ['head', any(ell([3.4, 3.4, 3.4], [0, 0, 0.6]), ell([4.0, 3.8, 3.9], [0, -2.8, 1.8]), ell([3.0, 2.6, 2.8], [0, -6.0, -1.8]),
-    ell([1.6, 1.6, 1.6], [0, -7.8, -5.6]), limb([0, -2.8, 1.8], [0, -7.8, -5.6], 2.6, 1.5), ell([3.1, 2.9, 1.7], [0, -3.6, 4.7]),
-    ell([2.2, 2.2, 2.5], EYE), ell([2.2, 2.2, 2.5], [-EYE[0], EYE[1], EYE[2]]))],
-  ['mandL', spike(PALP, [0.25, -0.6, -2.4], 0.6)],
-  ['mandR', spike([-PALP[0], PALP[1], PALP[2]], [-0.25, -0.6, -2.4], 0.6)],
-  ...antenna('L', ANT_L, [0.45, 0.42, 0.38, 0.32, 0.26]),
-  ...antenna('R', ANT_R, [0.45, 0.42, 0.38, 0.34, 0.3, 0.26]),
-].map(([n, t]) => [n, inFrame(HF, t)]);
-
-const ABD = [[3.4, 16.8, 4.9, 2.9, 4.3], [6.8, 15.9, 4.7, 2.8, 4.0], [10.2, 14.5, 4.2, 2.6, 3.6], [13.4, 12.8, 3.4, 2.4, 3.0], [16.3, 10.9, 2.5, 2.0, 2.2]];
-const NUBS = [[-2.2, -4.6, 21.8], [2.4, -3.6, 21.9], [0, -0.8, 22.4], [-3.4, 1, 21.4], [3.4, 2.6, 21], [0, 6, 20.6], [-2.8, 9.4, 18.2],
-  [2.6, 12.2, 15.8], [4.6, -1.5, 19.4], [-4.8, -2, 19.2]];
-const sprout = (pts, rs) => any(chainT(pts, rs), ...pts.slice(1, -1).map((p, j) => leaf(p, [((j + 1) % 2 === 0 ? 1.4 : -1.4), 0.3, 1.2], 0.55)),
-  ell([0.6, 0.6, 0.6], pts[pts.length - 1]), leaf(pts[pts.length - 1], [0.8, -0.3, 1.4], 0.6));
-const SPROUTS = [
-  [[[-0.5, -2.5, 21], [-1.2, -1.8, 26], [-0.4, -1.5, 30], [-1.5, -1, 32.5]], [0.45, 0.4, 0.32, 0.28]],
-  [[[1.2, 2.4, 20.8], [2.2, 4.4, 26], [2.8, 5.8, 30.5], [3.2, 6.2, 33.2]], [0.45, 0.4, 0.32, 0.28]],
-  [[[2, 7.8, 19.2], [3.6, 9.8, 25], [5, 11.4, 30], [5.8, 12, 33.6]], [0.42, 0.38, 0.3, 0.26]],
-];
-
-const parts = [
-  ...headParts,
-  ['body', any(ell([4.3, 4.6, 4.2], [0, -3, 16.4]), ell([5.2, 3.6, 4.6], [0, -4.4, 17.6]), ell([5.3, 3.4, 4.6], [0, -0.8, 18.2]),
-    ...NUBS.filter((p) => p[1] < 2.5).map((p) => nub(p)), sprout(...SPROUTS[0]), sprout(...SPROUTS[1]))],
-  ['abdomen', any(limb([0, 2.5, 15.6], [0, 16.8, 10.6], 2.1, 1.0), ...ABD.map((s) => ell([s[2], s[3], s[4]], [0, s[0], s[1]])),
-    ...NUBS.filter((p) => p[1] >= 2.5).map((p) => nub(p)), sprout(...SPROUTS[2]))],
-  ['wing*', inFrame(FF, plate(FORE, 0.9))],
-  ['wing2*', inFrame(HWF, plate(HIND, 0.9))],
-  ['clawL', upperArm(ARM_L, [spine(add(ARM_L[0], [1.6, -0.3, 1.2]), [0.6, 0.4, 1.6]), spine(add(mid(ARM_L[0], ARM_L[1]), [2, 0, 0.6]), [1.4, 0.2, 0.8])])],
-  ['clawR', upperArm(ARM_R, [spine(add(ARM_R[0], [-1.2, -0.6, 1.8]), [-0.5, 0, 1.6]), spine(add(mid(ARM_R[0], ARM_R[1]), [-1, -0.6, 2]), [-0.4, -0.4, 1.5])])],
-  ['pinchL', foreArm(ARM_L, 4.2)],
-  ['pinchR', foreArm(ARM_R, 3.4)],
-  ['leg2*', any(chainT(MID, [0.8, 0.65, 0.55, 0.4]), spike(MID[3], [0.6, -1, -0.2], 0.4))],
-  ['leg3*', any(ell([2.4, 2.4, 2.4], HL[1]), ell([2, 2, 2], HL[2]), seg(HL[0], HL[1], 3.4), seg(HL[1], HL[2], 2.9), limb(HL[2], HL[3], 1.9, 0.15),
-    spine(add(HL[0], [1.4, 1.6, 2.4]), [0.2, 0.8, 1.8], 0.6), spine(add(HL[1], [0.6, 0.4, 2.4]), [0.3, 1, 1.7], 0.55),
-    spine(add(HL[2], [0.4, 0.6, 2]), [0.3, 1.2, 1.4], 0.5), spine(add(HL[1], [2.2, 0.8, -0.6]), [1.4, 0.6, -0.4], 0.45))],
-];
-
-function assign(c) {
-  return pick(c, parts);
-}
-
-const base = insectClips({ face, ant: 4, stride: 12, lift: 10, buzz: 18 });
-
-const clips = {
-  ...base,
-  // the template's groom pulls the antennae down hard; this head is turned, so the near one would sweep across the face
-  idle_groom: {
-    ...base.idle_groom,
-    pose: (t, u) => Object.fromEntries(Object.entries(base.idle_groom.pose(t, u))
-      .map(([j, q]) => [j, j.startsWith('ant') && q.r ? { ...q, r: q.r.map((v) => v * 0.3) } : q])),
+const rig = bug({
+  legs: LEGS, eyes: EYES, mouth: MOUTH, head: J.head, abdomen: J.abdomen, mand: J.mand, ant: J.ant, pivot: [0, 3, 12], drop: 3.8, walk: { A: 2.8, lift: 2.2, seconds: 0.7 },
+  extra: SIDES.flatMap((s) => [{ name: `wing${s}`, parent: 'root', at: J.wing[s] }, { name: `wing2${s}`, parent: 'root', at: J.wing2[s] }]),
+  every: (name, t, u) => (AIR[name] ? wings(u, name === 'recoil' ? { up: -10 * win(u, 0.05, 0.95, 0.3), back: 22 * win(u, 0.05, 0.95, 0.3) } : name === 'hurt' ? { up: 16 * win(u, 0, 1.3, 0.2), beat: 7 * (1 - u), n: 2 } : AIR[name]) : null),
+  add: {
+    idle_look: (t, u) => wings(u, {}), enter: (t, u) => wings(u, { up: -26 * (1 - smooth((u - 0.2) / 0.35)) + 12 * win(u, 0.45, 0.98, 0.2), back: 26 * (1 - smooth((u - 0.2) / 0.35)), m: 1 }), exit: (t, u) => wings(u, { up: 6 * win(u, 0, 1.2, 0.3), m: 1 }),
+    faint: (t, u) => { const d = smooth((u - 0.3) / 0.55); return wings(u, { up: 14 * win(u, 0, 0.3, 0.08) - 34 * d, back: 16 * d, sway: 2 * (1 - d) }); },
+    celebrate: (t, u) => wings(u, { up: 8 * win(u, 0, 1, 0.2), beat: 15 * win(u, 0.05, 0.97, 0.12), n: 6, sway: 0 }),
   },
-  // fidget: clacks its claws together twice, proud of them
-  idle_clack: {
-    seconds: 1.8,
-    pose: (t, u) => {
-      const up = K(u, [[0, 0], [0.15, 1], [0.8, 1], [0.95, 0]]);
-      const clack = Math.max(0, Math.sin(TAU * 3 * ((u - 0.18) / 0.6))) * win(u, 0.18, 0.78, 0.03);
-      return merge(base.idle.pose(t, u), {
-        body: { r: [-4 * up, 0, 0] },
-        clawL: { r: [-20 * up, 0, 14 * clack] }, clawR: { r: [-20 * up, 0, -14 * clack] },
-        pinchL: { r: [0, 0, 10 * clack] }, pinchR: { r: [0, 0, -10 * clack] },
-      });
+  clips: {
+    // battle: a mantis's guard: both gauntlets drawn up, leaves flared
+    windup: { seconds: 0.25, pose: (t, u, { stand, head, mand, ant, face, abd, sgn }) => { const w = smooth(u / 0.85); return merge(stand([0, 2.4 * w, 0.8 * w], [-14 * w, 0, 0], Object.fromEntries(SIDES.map((s) => [`1${s}`, { p: [sgn(s) * -3.0 * w, 1.5 * w, 13 * w], r: [-64 * w, 0, 0] }]))), head(9 * w), mand(18 * w), ant(u, { amp: 2, back: 14 * w }), abd(0, 3 * w), wings(u, { up: 13 * w, sway: 0 }), face('open', 0.1 * w, 0.4 * w)); } },
+    // battle: both shoot out; they land at u = 0.4
+    lunge: {
+      seconds: 0.3,
+      pose: (t, u, { stand, head, mand, ant, face, abd, sgn }) => {
+        const pre = K(u, [[0, 1], [0.18, 1], [0.38, 0]]); const go = K(u, [[0.06, 0], [0.38, 1], [0.6, 1], [1, 0]]);
+        return merge(stand([0, 2.4 * pre - 3.8 * go, 0.8 * pre], [-14 * pre + 4 * go, 0, 0], Object.fromEntries(SIDES.map((s) => [`1${s}`, { p: [sgn(s) * (-3.0 * pre - 4.6 * go), 1.5 * pre - 6.0 * go, 13 * pre + 3.4 * go], r: [-64 * pre - 14 * go, 0, 0] }]))), head(9 * pre - 5 * go), mand(18 * pre + 6 * go), ant(u, { amp: 2, back: 14 * pre + 16 * go }), abd(0, 3 * pre), wings(u, { up: 13 * pre - 12 * go, back: 18 * go, sway: 0 }), face('open', 0.15, 0.6 * go));
+      },
     },
+    // fidget: it brings the prongs together, clack, clack
+    idle_clack: { seconds: 2.4, pose: (t, u, { stand, head, mand, ant, face, abd, sgn }) => { const on = K(u, [[0, 0], [0.2, 1], [0.72, 1], [0.92, 0]]); const c = Math.max(win(u, 0.32, 0.4, 0.035), win(u, 0.5, 0.58, 0.035)); const glad = u > 0.6 && u < 0.88; return merge(stand([0, 1.4 * on, 0.7 * on], [-10 * on, 0, 0], Object.fromEntries(SIDES.map((s) => [`1${s}`, { p: [sgn(s) * (-2.4 - 5.4 * c) * on, -1.0 * on, (10.5 + 0.8 * c) * on], r: [-48 * on, 0, 0] }]))), head(5 * on + 3 * c), mand(6 * on + 8 * c), ant(u, { amp: 5, n: 3 }), abd(on), wings(u, { up: 5 * on + 5 * c }), face(glad ? 'happy' : 'open', 0.3 * c)); } },
+    // fidget: the leaves blur, it rises onto its toes, and lets itself down again
+    idle_buzz: { seconds: 2, pose: (t, u, { stand, head, mand, ant, face, abd }) => { const on = K(u, [[0, 0], [0.18, 1], [0.68, 1], [0.86, 0]]); return merge(stand([0, 0, 1.6 * on], [2 * on, 0, 0]), head(-4 * on), mand(4 * on), ant(u, { amp: 4, n: 6, back: 10 * on }), abd(on), wings(u, { up: 6 * on, beat: 13 * on, n: 14, sway: 1.2 * (1 - on) }), face(on > 0.6 ? 'happy' : 'open')); } },
   },
-};
+});
 
-export default rigDef({ joints, assign, clips, extras: face.extras });
+export default rigDef({ joints: rig.joints, clips: rig.clips });

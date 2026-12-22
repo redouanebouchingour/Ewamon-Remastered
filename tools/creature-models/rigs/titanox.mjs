@@ -50,6 +50,7 @@ const ARMS = {
   block: [[0.35, -0.95, 0.1], [-0.55, -0.35, 0.85]],
   flung: [[0.95, -0.1, -0.3], [0.7, -0.6, 0.4]],
   low: [[0.35, -0.5, -0.85], [0.02, -0.55, -0.85]],       // knuckles on the ground
+  land: [[0.42, -0.62, -0.72], [0.06, -0.72, -0.62]],     // the same, held high enough for the wrist chains to clear the floor
   bound: [[0.12, -0.72, -0.72], [-0.62, -0.78, 0.08]],    // wrists together, as if still shackled
   rip: [[0.8, -0.55, -0.4], [0.75, -0.7, 0.25]],
   thump: [[0.55, -0.6, -0.6], [-0.95, -0.42, 0.28]],
@@ -276,7 +277,7 @@ const clips = {
       const c = 1 - smooth((u - 0.22) / 0.5); const over = win(u, 0.55, 0.98, 0.16);
       return {
         ...stance([0, -0.4 * c, -0.45 - 5.0 * c + 0.5 * over]), body: { r: [15 * c - 2 * over, 0, 0] }, chest: { r: [12 * c - 5 * over, 0, 0] }, head: { r: [4 * c - 5 * over, 0, 0] },
-        jaw: { r: [2 + 14 * over, 0, 0] }, ...eyes(u < 0.24 ? 1 : 0), ...pads(u < 0.4 ? 1 : 0), ...beat(1 + 0.3 * over), ...arms(u, [[0, 'low'], [0.3, 'low'], [0.82, 'guard']]),
+        jaw: { r: [2 + 14 * over, 0, 0] }, ...eyes(u < 0.24 ? 1 : 0), ...pads(u < 0.4 ? 1 : 0), ...beat(1 + 0.3 * over), ...arms(u, [[0, 'land'], [0.3, 'land'], [0.82, 'guard']]),
       };
     },
   },
