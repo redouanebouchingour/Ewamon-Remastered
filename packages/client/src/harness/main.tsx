@@ -60,8 +60,8 @@ interface HarnessApi {
   evolution(): unknown;
   /** Dev hook (CDP drivers): the HarnessWorld itself — `setWild`, `place`, `script`, `startBattle`, `runWhile`. */
   readonly world: HarnessWorld;
-  /** The live creature billboards: id, side, whether the flipbook plays (§10.4.5), its page, held (faint). */
-  billboards(): { id: string; facing: string; animated: boolean; page: number; paused: boolean; bound: boolean }[];
+  /** The live creature billboards: id, side, whether its atlas is bound. */
+  billboards(): { id: string; facing: string; bound: boolean }[];
   /** `n` evolution pairs (`evolvesFrom` → species) with sprites, spread over the dex (texture-memory runs). */
   evolutionPairs(n: number): [string, string][];
 }
@@ -185,7 +185,7 @@ const api: HarnessApi = {
   evolution: () => useUiStore.getState().evolution,
   world,
   billboards: () =>
-    (part3Of(world.renderer)?.sprites.liveBillboards() ?? []).map((b) => ({ id: b.id, facing: b.facing, animated: b.animated, page: b.animFrame, paused: b.animPaused, bound: b.bound })),
+    (part3Of(world.renderer)?.sprites.liveBillboards() ?? []).map((b) => ({ id: b.id, facing: b.facing, bound: b.bound })),
   evolutionPairs: (n) => {
     const all = SPECIES_BY_DEX.filter((sp) => sp.evolvesFrom !== null && world.catalog?.descriptor(sp.id, 'x') && world.catalog.descriptor(sp.evolvesFrom, 'x'))
       .map((sp): [string, string] => [sp.evolvesFrom!, sp.id]);

@@ -33,7 +33,6 @@ function fakeViews() {
       return {
         object,
         setFacing: () => undefined,
-        setFlipbook: () => undefined,
         setPosition: () => undefined,
         dispose: () => disposed.push(d.key),
       } as unknown as CreatureBillboard;

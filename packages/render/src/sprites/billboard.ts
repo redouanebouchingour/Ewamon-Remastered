@@ -13,12 +13,6 @@
  * - Rim `typeColor · (1 − |N·V|)^3 · 0.6` on the normal-mapped normal + the emissive mask × 1.8 + the alpha shimmer.
  * - `mask` MRT: x = 1 (excluded from GTAO darkening), y = `sharp` (tilt-shift DOF mask, Pillar 1).
  * - Contact decal (§10.4.7): shared flat quad + one shared multiply-blended `MeshBasicNodeMaterial`.
- * - Flipbooks (amended 2026-10-06): a side whose `SpriteFrame.anim` atlas is bound (`bindAnimAtlas`) plays its pages by
- *   rewriting the per-object `rect` (four scalars) when the page changes — the page from the billboard's own clock
- *   (`dt × timeScale`, held while fainted) plus a per-id phase over the source's delays. The anim atlas is one
- *   ordinary atlas material of the same graph: no program, material switch or draw call while it plays; lighting,
- *   normals, the alpha shadow, rim and emissive all sample the current page. Until the anim atlas lands the side shows
- *   its static rect (the frame-select page, normalised identically), then re-points once.
  *
  * Corrections vs the SPEC text (three 0.186, recorded in IMPLEMENTATION-NOTES "Part 3"):
  * - `cameraYaw = atan2(camDir.x, camDir.z)` with `camDir` = camera forward turns the quad's +Z face AWAY from
@@ -39,17 +33,17 @@ import {
   Fn, abs, cameraPosition, cos, dot, float, floor, hash, hue, length, mix, mrt, normalLocal, normalMap, normalView, normalWorld, oneMinus,
   positionLocal, positionWorld, pow, saturation, select, sin, smoothstep, step, tangentLocal, texture, uniform, userData, uv, vec2, vec3, vec4,
 } from 'three/tsl';
-import type { BattlerPose, ShinyPalette, SpriteAnim, SpriteDescriptor, SpriteFrame, TypeName } from '../contracts.js';
+import type { BattlerPose, ShinyPalette, SpriteDescriptor, SpriteFrame, TypeName } from '../contracts.js';
 import type { HarvestLevel } from '../descriptors.js';
 import { LAYERS } from '../descriptors.js';
 import {
-  AtlasCache, assertSingleBudget, browserDecoder, disposeAtlasTextures, infoOvercountBytes, loadAnimAtlasTextures, loadAtlasTextures, loadSingleTextures,
-  neutralAtlasTextures, singleKey, type AnimAtlasSet, type AtlasDecoder, type AtlasSet, type AtlasTextures,
+  AtlasCache, assertSingleBudget, browserDecoder, disposeAtlasTextures, infoOvercountBytes, loadAtlasTextures, loadSingleTextures,
+  neutralAtlasTextures, singleKey, type AtlasDecoder, type AtlasSet, type AtlasTextures,
 } from './atlas.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from './overlayMrt.js';
 import {
-  BILLBOARD, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, flipbookFrame, flipbookPhase01, flipbookTotalMs, paletteFor, poseDurationMs, POSES,
-  samplePose, type BillboardDims, type PaletteValues, type PoseSample,
+  BILLBOARD, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, paletteFor, poseDurationMs, POSES, samplePose,
+  type BillboardDims, type PaletteValues, type PoseSample,
 } from './tables.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from './typeColors.js';
 import { CREATURE_MODEL, createCreatureModelMaterial, warmupModelGeometry, type CreatureModel, type CreatureModelSource } from './creatureModels.js';
@@ -61,8 +55,6 @@ export interface SpritePool {
   bindAtlas(set: AtlasSet): Promise<void>;                 // fetches 3 maps × 4 levels (WebP), one MeshStandardNodeMaterial per atlas
   /** A party single: decodes only `frame.px` (and the matching cells of the mip files) of the creature's home atlas into a private 1024² set keyed `single:<set.id>:<frame.px>`. ≤ 6 live. */
   bindSingle(set: AtlasSet, frame: SpriteFrame): Promise<void>;
-  /** Amended 2026-10-06: a flipbook atlas (`SpriteFrame.anim.atlas`); one material like any atlas. Released by `releaseAtlas(set.id)`. */
-  bindAnimAtlas(set: AnimAtlasSet): Promise<void>;
   releaseAtlas(id: string): void;                          // also releases singles keyed on it when no billboard uses them
   acquire(d: SpriteDescriptor): CreatureBillboard;
   readonly uniforms: { readonly harvestLevel: UniformNode<'float', number>; readonly cameraYaw: UniformNode<'float', number> };
@@ -88,9 +80,7 @@ export interface BillboardUniforms {
 
 /** The per-object record `userData(name, type)` reads (§10.4.5; preallocated, scalar writes only). */
 export interface BillboardUserData {
-  readonly rect: Vector4;          // u0, v0, u1, v1 (a flipbook rewrites it when the page changes)
-  /** Dissolve holes per uv unit (x, y): 1024 on a static atlas / single, 512 / rect size on a flipbook (amended 2026-10-06). */
-  readonly dissolveCells: Vector2;
+  readonly rect: Vector4;          // u0, v0, u1, v1
   readonly size: Vector2;          // width, height (m)
   footV: number;
   scaleY: number;
@@ -156,7 +146,7 @@ export function createBillboardMaterial(tex: AtlasTextures, u: BillboardUniforms
 
   // faint dissolve: texel-sized holes (alpha stays binary) and a raised cut
   const dissolve = f('dissolve');
-  const cell = floor(uvRect.mul(userData('dissolveCells', 'vec2') as unknown as Node<'vec2'>));
+  const cell = floor(uvRect.mul(B.dissolveCells));
   const holes = hash(cell.x.add(cell.y.mul(B.dissolveCells * 4))).lessThan(dissolve);
   const alpha = select(holes, float(0), a.a);
   const cut = float(B.alphaTest).add(dissolve.mul(0.5));
@@ -280,7 +270,7 @@ const _qFlat = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI 
 /** A rig's per-object record at its defaults (a pooled card's, or a compile keeper's). */
 function rigUserData(): BillboardUserData {
   return {
-    rect: new Vector4(0, 0, 1, 1), dissolveCells: new Vector2(B.dissolveCells, B.dissolveCells), size: new Vector2(1, 1.6), footV: 0.08, scaleY: 1, lift: 0, bob: 0,
+    rect: new Vector4(0, 0, 1, 1), size: new Vector2(1, 1.6), footV: 0.08, scaleY: 1, lift: 0, bob: 0,
     hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 0, hurt: 0, dissolve: 0, sharp: 0, glow: 0, typeColor: new Color(1, 1, 1), ewaBillboard: true,
   };
 }
@@ -408,10 +398,6 @@ export class BillboardPool implements SpritePool {
     return this.cache.bind(set.id, () => this.load(set.id, loadAtlasTextures(set, this.decoder))).then((e) => { if (e) this.resolveWaiting(set.id); });
   }
 
-  bindAnimAtlas(set: AnimAtlasSet): Promise<void> {
-    return this.cache.bind(set.id, () => this.load(set.id, loadAnimAtlasTextures(set, this.decoder))).then((e) => { if (e) this.resolveWaiting(set.id); });
-  }
-
   bindSingle(set: AtlasSet, frame: SpriteFrame): Promise<void> {
     const key = singleKey(set.id, frame.px);
     if (!this.cache.has(key)) assertSingleBudget(this.cache.countPrefix('single:'));
@@ -444,9 +430,9 @@ export class BillboardPool implements SpritePool {
   liveBillboards(): readonly CreatureBillboard[] { return this.live; }
 
   /**
-   * Billboards sampling atlas `id` right now (static or flipbook; 0 when none or unknown). A released atlas stays on
-   * the GPU while this is > 0, so the client's residency bookkeeping never counts it as freed (client
-   * IMPLEMENTATION-NOTES "Creature textures").
+   * Billboards sampling atlas `id` right now (0 when none or unknown). A released atlas stays on the GPU while this
+   * is > 0, so the client's residency bookkeeping never counts it as freed (client IMPLEMENTATION-NOTES "Creature
+   * textures").
    */
   atlasUsers(id: string): number { return this.cache.users(id); }
 
@@ -561,26 +547,21 @@ export class BillboardPool implements SpritePool {
   }
 
   /**
-   * Resolves the material for `frame`: its flipbook atlas if the frame has one and it is bound (`animated`), else its
-   * atlas if bound, else a bound single (rect → the whole texture), else the neutral material with `ready = false` (the
-   * billboard stays hidden and is re-pointed when the bind lands).
+   * Resolves the material for `frame`: its atlas if bound, else a bound single (rect → the whole texture), else the
+   * neutral material with `ready = false` (the billboard stays hidden and is re-pointed when the bind lands).
    * @internal
    */
-  resolve(frame: SpriteFrame, flipbook = true, compiledOnly = false): { key: string; material: MeshStandardNodeMaterial; rect: readonly [number, number, number, number] | null; ready: boolean; animated: boolean } {
+  resolve(frame: SpriteFrame, compiledOnly = false): { key: string; material: MeshStandardNodeMaterial; rect: readonly [number, number, number, number]; ready: boolean } {
     // `compiledOnly` (a battler, hitch round): a bound set whose material is not compiled yet starts its compile and
     // answers not ready under its own key, so the billboard waits and is re-pointed once it is compiled
-    const held = (key: string, e: AtlasEntry): { key: string; material: MeshStandardNodeMaterial; rect: null; ready: false; animated: false } | null =>
-      compiledOnly && !this.compiledOrStart(key, e) ? { key, material: this.neutral.material, rect: null, ready: false, animated: false } : null;
-    if (flipbook && frame.anim !== undefined && frame.anim.rects.length > 0) {
-      const anim = this.cache.get(frame.anim.atlas);
-      if (anim !== null) return held(frame.anim.atlas, anim) ?? { key: frame.anim.atlas, material: anim.material, rect: null, ready: true, animated: true };
-    }
+    const show = (key: string, e: AtlasEntry, rect: readonly [number, number, number, number]): ReturnType<BillboardPool['resolve']> =>
+      compiledOnly && !this.compiledOrStart(key, e) ? { key, material: this.neutral.material, rect, ready: false } : { key, material: e.material, rect, ready: true };
     const atlas = this.cache.get(frame.atlas);
-    if (atlas !== null) return held(frame.atlas, atlas) ?? { key: frame.atlas, material: atlas.material, rect: frame.rect, ready: true, animated: false };
+    if (atlas !== null) return show(frame.atlas, atlas, frame.rect);
     const sk = singleKey(frame.atlas, frame.px);
     const single = this.cache.get(sk);
-    if (single !== null) return held(sk, single) ?? { key: sk, material: single.material, rect: [0, 0, 1, 1], ready: true, animated: false };
-    return { key: this.cache.has(sk) ? sk : frame.atlas, material: this.neutral.material, rect: null, ready: false, animated: false };
+    if (single !== null) return show(sk, single, [0, 0, 1, 1]);
+    return { key: this.cache.has(sk) ? sk : frame.atlas, material: this.neutral.material, rect: frame.rect, ready: false };
   }
 
   /**
@@ -714,17 +695,8 @@ export class CreatureBillboard {
   private isShiny: boolean;
   private shinyPalette: ShinyPalette | null;
   private disposed = false;
-  /** The bound side's flipbook (null: static rect, or its anim atlas is not bound yet). */
-  private anim: SpriteAnim | null = null;
-  private animTotalMs = 0;
-  private animPage = -1;
-  /** Flipbook clock (ms × timeScale), held while fainted; the per-id phase spreads equal species apart. */
-  private animClockMs = 0;
-  private readonly animPhase01: number;
-  /** `setFaint(p > 0)` holds the flipbook until an explicit pose or `setFaint(0)`. */
+  /** `setFaint(p > 0)` until an explicit pose or `setFaint(0)`: a rigged body landing meanwhile takes the faint over. */
   private faintHold = false;
-  /** `setFlipbook(false)`: the static frame even when the side's flipbook is bound (a far creature; client residency). */
-  private flipbookOn = true;
   /** The sprite id of the 3D body (`SpriteDescriptor.model`); null = card only. */
   private readonly modelId: string | null;
   /** The loaded body while the pool's models are on; null = the card. */
@@ -747,7 +719,6 @@ export class CreatureBillboard {
     this.d = d;
     this.id = d.id;
     this.phase = bobPhase(d.id);
-    this.animPhase01 = flipbookPhase01(d.id);
     this.isAlpha = d.isAlpha;
     this.isShiny = d.isShiny === true;
     this.shinyPalette = d.shinyPalette ?? null;
@@ -817,13 +788,11 @@ export class CreatureBillboard {
     this.applyDims();
   }
 
-  /** Idle bob, flash decay, pose tween, flipbook page — scalar writes only. The pool calls it every frame. */
+  /** Idle bob, flash decay, pose tween: scalar writes only. The pool calls it every frame. */
   update(dtMs: number): void {
     if (this.disposed) return;
     const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
     this.clockS += dt / 1000;
-    if (!this.animPaused) this.animClockMs += dt;
-    if (this.anim !== null) this.applyAnimPage();
     const ud = this.rig.ud;
     ud.bob = bobOffset(this.dims.heightM, this.clockS, this.phase);
     ud.hurt = decayHurt(ud.hurt, dt);
@@ -944,21 +913,9 @@ export class CreatureBillboard {
   setShown(on: boolean): void { this.object.visible = on; }
 
   /**
-   * Whether the shown side may play its flipbook (default true). `false` re-points the card to its static frame and stops
-   * sampling (and waiting for) the flipbook atlas, so a released flipbook leaves the GPU while the card stays up — the
-   * client's residency turns it off for a creature too far away to be on screen (client IMPLEMENTATION-NOTES "Creature
-   * textures"). `true` plays it again once its atlas is bound (the same one still → flipbook re-point as a bind).
-   */
-  setFlipbook(on: boolean): void {
-    if (on === this.flipbookOn) return;
-    this.flipbookOn = on;
-    if (!this.disposed) this.bindSide();
-  }
-
-  /**
    * Whether a rigged body steps its clips (default true). `false` holds the pose it stands in and skips the mixer, so a
    * creature standing far from the player (a trainer's partner, an ambient creature) costs no per-frame animation. The
-   * card's flipbook is `setFlipbook`; the client turns both off together past its far distance.
+   * card ignores it.
    */
   setRigAwake(on: boolean): void { this.rigAwake = on; }
   /** Ewa Utopia's free flight: a rigged body loops its `fly` clip (its wings beat) while `on`. */
@@ -986,16 +943,8 @@ export class CreatureBillboard {
   get userDataRecord(): Readonly<BillboardUserData> { return this.rig.ud; }
   /** Whether the atlas material is bound (false while the atlas bind is in flight; the card is hidden). */
   get bound(): boolean { return this.ready; }
-  /** Whether the shown side plays its flipbook (its anim atlas is bound). */
-  get animated(): boolean { return this.anim !== null; }
   /** Whether the 3D body is drawn in place of the card. */
   get hasBody(): boolean { return this.body !== null; }
-  /** Whether the side may play its flipbook (`setFlipbook`). */
-  get flipbookEnabled(): boolean { return this.flipbookOn; }
-  /** The flipbook page shown (−1 when static). */
-  get animFrame(): number { return this.anim !== null ? this.animPage : -1; }
-  /** Whether the flipbook clock is held: the faint pose, or a `setFaint(p > 0)` not yet cleared by a pose or `setFaint(0)`. */
-  get animPaused(): boolean { return this.pose === 'faint' || this.faintHold; }
 
   /** WORLD position of the top of the sprite (HUD bar anchor). Zero allocation. */
   topWorld(out: Vector3): Vector3 {
@@ -1031,44 +980,19 @@ export class CreatureBillboard {
   private frame(): SpriteFrame { return this.side === 'front' ? this.d.front : this.d.back; }
 
   private bindSide(): void {
-    const fr = this.frame();
-    const r = this.pool.resolve(fr, this.flipbookOn, this.scope === 'battle');
+    const r = this.pool.resolve(this.frame(), this.scope === 'battle');
     if (this.key !== null && this.ready) this.pool.unuse(this.key);
     this.key = r.key;
     this.ready = r.ready;
     this.rig.quad.material = r.material;
-    const ud = this.rig.ud;
-    this.anim = r.animated ? fr.anim! : null;
-    this.animPage = -1;
     if (r.ready) {
       this.pool.use(r.key);
-      if (this.anim !== null) {
-        this.animTotalMs = flipbookTotalMs(this.anim.delaysMs);
-        const r0 = this.anim.rects[0]!;
-        ud.dissolveCells.set(B.dissolveCellsPerFrame / Math.max(1e-6, r0[2] - r0[0]), B.dissolveCellsPerFrame / Math.max(1e-6, r0[3] - r0[1]));
-        this.applyAnimPage();
-      } else {
-        const rect = r.rect ?? fr.rect;
-        ud.rect.set(rect[0], rect[1], rect[2], rect[3]);
-        ud.dissolveCells.set(B.dissolveCells, B.dissolveCells);
-        // the static frame shows until the flipbook's atlas lands, then the side re-points once
-        if (fr.anim !== undefined && this.flipbookOn) this.pool.wait(fr.anim.atlas, this);
-      }
+      this.rig.ud.rect.set(r.rect[0], r.rect[1], r.rect[2], r.rect[3]);
     } else {
       this.pool.wait(r.key, this);
     }
     this.applyDims();
     this.applyVisibility();
-  }
-
-  /** The flipbook page for the current clock; writes the rect only when the page changes. Zero allocation. */
-  private applyAnimPage(): void {
-    const a = this.anim!;
-    const page = flipbookFrame(a.delaysMs, this.animTotalMs, this.animClockMs + this.animPhase01 * this.animTotalMs);
-    if (page === this.animPage) return;
-    this.animPage = page;
-    const r = a.rects[page]!;
-    this.rig.ud.rect.set(r[0], r[1], r[2], r[3]);
   }
 
   private applyDims(): void {

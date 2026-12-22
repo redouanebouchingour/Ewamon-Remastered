@@ -3,35 +3,25 @@
  * bind / release; SPEC §50.2.2 texture cap; client IMPLEMENTATION-NOTES "Creature textures").
  *
  * Render's sprite pool refcounts binds and frees an atlas once its last bind is released AND no billboard samples it.
- * This is the client's half of that contract — every bind has an owner that releases it:
+ * This is the client's half of that contract: every bind has an owner that releases it:
  *
- * - **Holds.** Everything that shows a creature holds the atlases of the ONE side it shows (`show(species, side)`): the
- *   side's static atlas and, for an animated legendary / mythical, that side's flipbook — never the other side's.
+ * - **Holds.** Everything that shows a creature holds the atlas of the ONE side it shows (`show(species, side)`).
  *   Overworld spawns, legendary statics, the raid den, remote players' creatures and the evolution / inspector close-ups
- *   show the front; in battle the player's battlers show the back and the foes the front (`sideFor`, `stageSide`). A
- *   flipbook is bound the first time a hold asks for it; the billboard shows the static frame until it lands (render
- *   re-points it once). A view may hold the still part and the flipbook part apart (`show(…, 'still' | 'flipbook')`): a
- *   legendary static plays its flipbook only while the player is near it (`LegendaryViews.setViewer`). The zone load
- *   holds the zone's static set and the party's static atlases (§20.10.3 phase 3) for the zone's life, a battle holds
- *   both parties' static atlases for the battle's life.
- * - **Refcounts.** One entry per atlas id; two holds on the same side bind it once. When the last hold goes the entry
- *   idles: it stays bound for `graceMs` (re-showing the creature costs no upload) while at most `idleAnim` flipbooks and
- *   `idleStatic` static atlases idle (least recently used go first), then it is released to render.
+ *   show the front; in battle the player's battlers show the back and the foes the front (`sideFor`, `stageSide`). An
+ *   atlas is bound the first time a hold asks for it. The zone load holds the zone's static set and the party's atlases
+ *   (§20.10.3 phase 3) for the zone's life, a battle holds both parties' atlases for the battle's life.
+ * - **Refcounts.** One entry per atlas id; two holds on the same atlas bind it once. When the last hold goes the entry
+ *   idles: it stays bound for `graceMs` (re-showing the creature costs no upload) while at most `idleStatic` atlases idle
+ *   (least recently used go first), then it is released to render.
  * - **Budget guard.** Bound creature textures stay under the budget (GPU bytes, render's per-atlas estimate; in the
  *   world `creatureBudget`: what the §50.2.2 cap leaves once every other texture the renderer holds is counted): before
- *   a bind that would pass it, idle entries are released — flipbooks before static atlases, least recently used first,
- *   never one a hold still shows or a billboard still samples (`atlasUsers`). A flipbook that still does not fit is not
- *   bound (the creature keeps its static frame) and is retried whenever bytes are freed (and on `refresh`, the world's
- *   1 Hz call, as the budget moves); a static atlas always binds (a creature is always drawn), an overrun reported once.
- * - **Reserve holds.** A battle holds both teams' static atlases so a switch-in never waits, but nine or more 32 MiB
- *   sheets leave no room for the flipbook of the creature sent in. A reserve hold yields: when a flipbook a view shows
- *   does not fit after the idle entries went, static atlases only reserve holds want are released (`parked`, least
- *   recently used first, never one a billboard samples) and rebound once bytes free up (idle entries make room for them).
+ *   a bind that would pass it, idle entries are released, least recently used first, never one a hold still shows or a
+ *   billboard still samples (`atlasUsers`). An atlas always binds (a creature is always drawn), an overrun is reported once.
  *
  * Pure bookkeeping over a `TexturePool` seam and an injected clock / timer, so node tests drive it without a GPU.
  */
-import { animAtlasSetBytes, atlasSetBytes } from '@ewa/render';
-import type { AnimAtlasSet, AtlasSet } from '@ewa/render';
+import { atlasSetBytes } from '@ewa/render';
+import type { AtlasSet } from '@ewa/render';
 import type { SpriteCatalog } from './spriteCatalog';
 
 export type CreatureSide = 'front' | 'back';
@@ -54,15 +44,12 @@ export interface SpriteLease {
   release(): void;
 }
 
-/** Which atlases of a side a lease holds: both, the static atlas only, or the flipbook only. */
-export type SpritePart = 'all' | 'still' | 'flipbook';
-
-/** What views ask for: a lease on the atlases one side of a species needs (default: all of them). */
-export type LeaseSprites = (speciesId: string, side: CreatureSide, part?: SpritePart) => SpriteLease;
+/** What views ask for: a lease on the atlas one side of a species needs. */
+export type LeaseSprites = (speciesId: string, side: CreatureSide) => SpriteLease;
 
 export const NO_LEASE: SpriteLease = Object.freeze({ release: () => undefined });
 
-/** A hold on a set of atlas ids; `ready` settles once every bind it started landed (or failed / was refused). */
+/** A hold on a set of atlas ids; `ready` settles once every bind it started landed (or failed). */
 export interface AtlasHold extends SpriteLease {
   readonly ready: Promise<void>;
   readonly ids: readonly string[];
@@ -72,7 +59,6 @@ export interface AtlasHold extends SpriteLease {
 /** The sprite pool surface used here (render `BillboardPool`). */
 export interface TexturePool {
   bindAtlas(set: AtlasSet): Promise<void>;
-  bindAnimAtlas(set: AnimAtlasSet): Promise<void>;
   releaseAtlas(id: string): void;
   /** Billboards sampling `id` right now (render `BillboardPool.atlasUsers`); absent = 0. */
   atlasUsers?(id: string): number;
@@ -80,20 +66,19 @@ export interface TexturePool {
 
 /**
  * Defaults (client IMPLEMENTATION-NOTES "Creature textures" documents the split of the §50.2.2 cap). Bytes are GPU
- * bytes as render estimates them (`atlasSetBytes` / `animAtlasSetBytes`: the four-level chains the GPU allocates), which
- * is what render's corrected texture metric counts for a sprite atlas (render IMPLEMENTATION-NOTES Part 9).
+ * bytes as render estimates them (`atlasSetBytes`: the four-level chains the GPU allocates), which is
+ * what render's corrected texture metric counts for a sprite atlas (render IMPLEMENTATION-NOTES Part 9).
  */
 export const CREATURE_TEXTURES = Object.freeze({
   /** SPEC §50.2.2 texture cap (700 MiB; render `COUNT_CAPS.texturesSize`) */
   capBytes: 734_003_200,
   /** kept free under the cap for what grows between two binds (HUD canvases, VFX, a hero texture landing) */
   headroomBytes: 16 * 2 ** 20,
-  /** the creature budget never drops below this (static atlases bind past it anyway) … */
+  /** the creature budget never drops below this (atlases bind past it anyway) … */
   minBytes: 128 * 2 ** 20,
   /** … nor rises above it (before the first frame nothing else is counted yet) */
   maxBytes: 400 * 2 ** 20,
   graceMs: 20_000,
-  idleAnim: 2,
   idleStatic: 4,
 });
 
@@ -117,28 +102,18 @@ export interface CreatureTextureOptions {
   /** a fixed budget (tests) or a live one (`creatureBudget` over the renderer's stats); default `maxBytes` */
   readonly budgetBytes?: number | (() => number);
   readonly graceMs?: number;
-  readonly idleAnim?: number;
   readonly idleStatic?: number;
   readonly warn?: (msg: string) => void;
 }
 
-type Kind = 'static' | 'anim';
-
 interface Entry {
   readonly id: string;
-  readonly kind: Kind;
   /** GPU bytes (render's estimate of the set) */
   readonly bytes: number;
   /** holds on it */
   refs: number;
-  /** how many of `refs` are reserve holds (`hold(…, { reserve: true })`) */
-  reserve: number;
   /** a pool bind is outstanding (not yet released) */
   bound: boolean;
-  /** a flipbook the budget guard refused while held; retried when bytes free up */
-  denied: boolean;
-  /** a static atlas only reserve holds wanted, released for a shown flipbook; rebound when bytes free up */
-  parked: boolean;
   /** when the last hold went (NaN while held) */
   idleSince: number;
   /** last hold / release: the LRU order */
@@ -152,12 +127,9 @@ interface Entry {
 /** One row of `stats().entries` (tests, the harness, the dev console). */
 export interface CreatureTextureRow {
   readonly id: string;
-  readonly kind: Kind;
   readonly bytes: number;
   readonly refs: number;
   readonly bound: boolean;
-  readonly denied: boolean;
-  readonly parked: boolean;
   readonly idle: boolean;
 }
 
@@ -167,7 +139,6 @@ export interface CreatureTextureStats {
   readonly budgetBytes: number;
   readonly bound: number;
   readonly idle: number;
-  readonly denied: number;
   /** binds issued / releases issued since construction */
   readonly binds: number;
   readonly releases: number;
@@ -178,14 +149,14 @@ const RESOLVED: Promise<void> = Promise.resolve();
 
 class Hold implements AtlasHold {
   private live = true;
-  constructor(private readonly owner: CreatureTextures, readonly ids: readonly string[], readonly ready: Promise<void>, private readonly reserve = false) {}
+  constructor(private readonly owner: CreatureTextures, readonly ids: readonly string[], readonly ready: Promise<void>) {}
   get released(): boolean {
     return !this.live;
   }
   release(): void {
     if (!this.live) return;
     this.live = false;
-    this.owner.unrefAll(this.ids, this.reserve);
+    this.owner.unrefAll(this.ids);
   }
 }
 
@@ -196,13 +167,8 @@ export class CreatureTextures {
   private readonly clearTimer: (h: unknown) => void;
   private readonly budgetOf: () => number;
   readonly graceMs: number;
-  private readonly idleAnim: number;
   private readonly idleStatic: number;
   private bytes = 0;
-  /** held flipbooks the guard refused (waiting on their static frame) */
-  private denied = 0;
-  /** reserve-held static atlases released for a shown flipbook (waiting to rebind) */
-  private parked = 0;
   private binds = 0;
   private releases = 0;
   private timer: unknown = null;
@@ -217,26 +183,15 @@ export class CreatureTextures {
     const b = o.budgetBytes ?? CREATURE_TEXTURES.maxBytes;
     this.budgetOf = typeof b === 'number' ? () => b : b;
     this.graceMs = o.graceMs ?? CREATURE_TEXTURES.graceMs;
-    this.idleAnim = o.idleAnim ?? CREATURE_TEXTURES.idleAnim;
     this.idleStatic = o.idleStatic ?? CREATURE_TEXTURES.idleStatic;
   }
 
   // ---- holds ------------------------------------------------------------------------------------------------------
 
-  /** The atlases one side of `speciesId` needs: its static atlas, then its flipbook (when it has one). */
-  sideAtlases(speciesId: string, side: CreatureSide): readonly string[] {
-    const s = this.o.catalog()?.sideAtlases(speciesId, side) ?? null;
-    if (s === null) return [];
-    return s.anim === null ? [s.atlas] : [s.atlas, s.anim];
-  }
-
-  /**
-   * A view shows `speciesId` from `side` until the lease is released: the side's static atlas and its flipbook (`all`),
-   * or only one of them (`still`, `flipbook`).
-   */
-  show(speciesId: string, side: CreatureSide, part: SpritePart = 'all'): AtlasHold {
-    const ids = this.sideAtlases(speciesId, side);
-    return this.hold(part === 'all' ? ids : part === 'still' ? ids.slice(0, 1) : ids.slice(1));
+  /** A view shows `speciesId` from `side` until the lease is released: the atlas that side is drawn from. */
+  show(speciesId: string, side: CreatureSide): AtlasHold {
+    const id = this.o.catalog()?.sideAtlas(speciesId, side) ?? null;
+    return this.hold(id === null ? [] : [id]);
   }
 
   /** The budget now (GPU bytes). */
@@ -244,7 +199,7 @@ export class CreatureTextures {
     return this.budgetOf();
   }
 
-  /** The static atlases of both sides of each species (a zone's party, a battle's teams); flipbooks come with `show`. */
+  /** The static atlases of both sides of each species (a zone's party, a battle's teams). */
   staticAtlasesOf(species: Iterable<string>): string[] {
     const cat = this.o.catalog();
     const out: string[] = [];
@@ -254,32 +209,25 @@ export class CreatureTextures {
   }
 
   /**
-   * Holds atlas ids (static or flipbook) until released: static atlases first, so the budget guard sees the ones that
-   * must bind before the flipbooks it may refuse. `onSettled(id)` runs once per bind outstanding for this hold, when it
-   * lands. `replacing` (the zone's or the battle's previous hold) is released between taking the new holds and binding:
-   * what both hold never idles, what only the old one held is idle — and releasable — before anything new binds.
-   * `reserve` (a battle's teams): static atlases kept ready for what may be shown next, which a flipbook a view shows
-   * may displace when the budget is full (released, then rebound once bytes free up — `parked`).
+   * Holds atlas ids until released. `onSettled(id)` runs once per bind outstanding for this hold, when it lands.
+   * `replacing` (the zone's or the battle's previous hold) is released between taking the new holds and binding: what
+   * both hold never idles, what only the old one held is idle (and releasable) before anything new binds.
    */
-  hold(ids: readonly string[], onSettled?: (id: string) => void, replacing?: SpriteLease | null, o: { readonly reserve?: boolean } = {}): AtlasHold {
-    const reserve = o.reserve === true;
+  hold(ids: readonly string[], onSettled?: (id: string) => void, replacing?: SpriteLease | null): AtlasHold {
     if (this.disposed) {
       replacing?.release();
       return new Hold(this, [], RESOLVED);
     }
-    const uniq: string[] = [];
-    for (const id of ids) if (!uniq.includes(id)) uniq.push(id);
-    const ordered = [...uniq.filter((id) => this.kindOf(id) === 'static'), ...uniq.filter((id) => this.kindOf(id) === 'anim')];
     const held: Entry[] = [];
-    for (const id of ordered) {
-      const e = this.ref(id, reserve);
+    for (const id of new Set(ids)) {
+      const e = this.ref(id);
       if (e !== null) held.push(e);
     }
     replacing?.release();
     for (const e of held) if (!e.bound) this.bind(e);
     const waits: Promise<void>[] = [];
     for (const e of held) if (e.bound) waits.push(onSettled === undefined ? e.settled : e.settled.then(() => onSettled(e.id)));
-    return new Hold(this, held.map((e) => e.id), waits.length === 0 ? RESOLVED : Promise.all(waits).then(() => undefined), reserve);
+    return new Hold(this, held.map((e) => e.id), waits.length === 0 ? RESOLVED : Promise.all(waits).then(() => undefined));
   }
 
   /** Binds the side now and lets it idle at once (re-shown within the grace period it costs no upload). */
@@ -288,9 +236,8 @@ export class CreatureTextures {
   }
 
   /** @internal (Hold) */
-  unrefAll(ids: readonly string[], reserve = false): void {
-    for (const id of ids) this.unref(id, reserve);
-    this.retryDenied();
+  unrefAll(ids: readonly string[]): void {
+    for (const id of ids) this.unref(id);
   }
 
   // ---- grace / LRU ---------------------------------------------------------------------------------------------------
@@ -307,22 +254,12 @@ export class CreatureTextures {
       }
       this.evict(e);
     }
-    this.retryDenied();
     this.schedule();
-  }
-
-  /**
-   * Retries the flipbooks the guard refused and rebinds the parked reserve atlases (the budget is live: other textures
-   * may have gone). The world calls it at 1 Hz.
-   */
-  refresh(): void {
-    if (this.denied > 0 || this.parked > 0) this.retryDenied();
   }
 
   /** Releases every idle entry now (tests; a teardown). */
   flushIdle(): void {
     for (const e of [...this.entries.values()]) if (e.refs === 0 && e.bound && this.users(e.id) === 0) this.evict(e);
-    this.retryDenied();
     this.schedule();
   }
 
@@ -346,14 +283,12 @@ export class CreatureTextures {
     const rows: CreatureTextureRow[] = [];
     let bound = 0;
     let idle = 0;
-    let denied = 0;
     for (const e of this.entries.values()) {
-      rows.push({ id: e.id, kind: e.kind, bytes: e.bytes, refs: e.refs, bound: e.bound, denied: e.denied, parked: e.parked, idle: e.refs === 0 && e.bound });
+      rows.push({ id: e.id, bytes: e.bytes, refs: e.refs, bound: e.bound, idle: e.refs === 0 && e.bound });
       if (e.bound) bound++;
       if (e.refs === 0 && e.bound) idle++;
-      if (e.denied) denied++;
     }
-    return { boundBytes: this.bytes, budgetBytes: this.budgetOf(), bound, idle, denied, binds: this.binds, releases: this.releases, entries: rows };
+    return { boundBytes: this.bytes, budgetBytes: this.budgetOf(), bound, idle, binds: this.binds, releases: this.releases, entries: rows };
   }
 
   /** Releases every bind (the world is disposed; render's pool is about to go too). */
@@ -370,26 +305,13 @@ export class CreatureTextures {
 
   // ---- internals ---------------------------------------------------------------------------------------------------
 
-  private kindOf(id: string): Kind | null {
-    const have = this.entries.get(id);
-    if (have !== undefined) return have.kind;
-    const cat = this.o.catalog();
-    if (cat === null) return null;
-    if (cat.atlas(id) !== null) return 'static';
-    return cat.animAtlas(id) !== null ? 'anim' : null;
-  }
-
   private make(id: string): Entry | null {
-    const cat = this.o.catalog();
-    if (cat === null) return null;
-    const set = cat.atlas(id);
-    const anim = set === null ? cat.animAtlas(id) : null;
-    if (set === null && anim === null) return null;
-    const bytes = set !== null ? atlasSetBytes(set.size, set.normalScale) : animAtlasSetBytes(anim!.width, anim!.height, anim!.normalScale);
-    return { id, kind: set !== null ? 'static' : 'anim', bytes, refs: 0, reserve: 0, bound: false, denied: false, parked: false, idleSince: Number.NaN, lastUse: 0, settled: RESOLVED, gen: 0 };
+    const set = this.o.catalog()?.atlas(id) ?? null;
+    if (set === null) return null;
+    return { id, bytes: atlasSetBytes(set.size, set.normalScale), refs: 0, bound: false, idleSince: Number.NaN, lastUse: 0, settled: RESOLVED, gen: 0 };
   }
 
-  private ref(id: string, reserve = false): Entry | null {
+  private ref(id: string): Entry | null {
     let e = this.entries.get(id);
     if (e === undefined) {
       const made = this.make(id);
@@ -398,30 +320,24 @@ export class CreatureTextures {
       this.entries.set(id, e);
     }
     e.refs++;
-    if (reserve) e.reserve++;
     e.lastUse = this.now();
     e.idleSince = Number.NaN;
     return e;
   }
 
-  private unref(id: string, reserve = false): void {
+  private unref(id: string): void {
     const e = this.entries.get(id);
     if (e === undefined || e.refs === 0) return;
     e.refs--;
-    if (reserve && e.reserve > 0) e.reserve--;
     e.lastUse = this.now();
     if (e.refs > 0) return;
     if (!e.bound) {
-      // refused or failed: nothing is bound to keep
-      if (e.denied) this.denied--;
-      if (e.parked) this.parked--;
-      e.denied = false;
-      e.parked = false;
+      // its bind failed: nothing is bound to keep
       this.entries.delete(id);
       return;
     }
     e.idleSince = e.lastUse;
-    this.trimIdle(e.kind);
+    this.trimIdle();
     this.schedule();
   }
 
@@ -429,38 +345,21 @@ export class CreatureTextures {
     return this.o.pool()?.atlasUsers?.(id) ?? 0;
   }
 
-  /** Binds `e` within the budget; a static atlas binds past it (a creature is always drawn) unless `fitOnly` (a parked one). */
-  private bind(e: Entry, fitOnly = false): void {
+  /** Binds `e`, releasing idle entries to stay in the budget; it binds past the budget too (a creature is always drawn). */
+  private bind(e: Entry): void {
     const pool = this.o.pool();
-    const cat = this.o.catalog();
-    if (pool === null || cat === null || this.disposed) return;
+    const set = this.o.catalog()?.atlas(e.id) ?? null;
+    if (pool === null || set === null || this.disposed) return;
     const budget = this.budgetOf();
-    if (this.bytes + e.bytes > budget) this.makeRoom(this.bytes + e.bytes - budget, e);
+    if (this.bytes + e.bytes > budget) this.makeRoom(this.bytes + e.bytes - budget);
     if (this.bytes + e.bytes > budget) {
-      if (fitOnly) return;
-      if (e.kind === 'anim') {
-        if (!e.denied) {
-          this.denied++;
-          this.warnOnce(`anim:${e.id}`, `creature textures: ${e.id} waits (static frame) — ${mb(this.bytes)} of ${mb(budget)} MiB held on screen`);
-        }
-        e.denied = true;
-        return;
-      }
-      this.warnOnce(`static:${e.id}`, `creature textures over budget: ${e.id} binds anyway (${mb(this.bytes + e.bytes)} of ${mb(budget)} MiB, all on screen)`);
+      this.warnOnce(e.id, `creature textures over budget: ${e.id} binds anyway (${mb(this.bytes + e.bytes)} of ${mb(budget)} MiB, all on screen)`);
     }
-    const set = e.kind === 'static' ? cat.atlas(e.id) : null;
-    const anim = e.kind === 'anim' ? cat.animAtlas(e.id) : null;
-    if (set === null && anim === null) return;
-    if (e.denied) this.denied--;
-    if (e.parked) this.parked--;
-    e.denied = false;
-    e.parked = false;
     e.bound = true;
     const gen = ++e.gen;
     this.bytes += e.bytes;
     this.binds++;
-    const p = set !== null ? pool.bindAtlas(set) : pool.bindAnimAtlas(anim!);
-    e.settled = p.then(
+    e.settled = pool.bindAtlas(set).then(
       () => undefined,
       (err: unknown) => {
         this.o.warn?.(`creature atlas bind failed ${e.id}: ${err instanceof Error ? err.message : String(err)}`);
@@ -473,44 +372,26 @@ export class CreatureTextures {
     );
   }
 
-  /**
-   * Releases idle entries until `need` bytes are free: flipbooks first, then static atlases, least recently used first.
-   * For a flipbook a view shows (`for` held beyond reserve holds), static atlases only reserve holds want come next: they
-   * are released and `parked` (rebound once bytes free up) — the creature on screen animates before a benched one is
-   * ready to be sent in.
-   */
-  private makeRoom(need: number, forEntry: Entry | null = null): void {
+  /** Releases idle entries until `need` bytes are free, least recently used first. */
+  private makeRoom(need: number): void {
     let freed = 0;
-    for (const e of this.idleOrder(null)) {
+    for (const e of this.idleOrder()) {
       if (freed >= need) return;
       freed += e.bytes;
       this.evict(e);
-    }
-    if (freed >= need || forEntry === null || forEntry.kind !== 'anim' || forEntry.refs <= forEntry.reserve) return;
-    const reserved: Entry[] = [];
-    for (const e of this.entries.values()) if (e.kind === 'static' && e.bound && e.refs > 0 && e.refs === e.reserve && this.users(e.id) === 0) reserved.push(e);
-    reserved.sort((a, b) => a.lastUse - b.lastUse);
-    for (const e of reserved) {
-      if (freed >= need) return;
-      freed += e.bytes;
-      this.evict(e);
-      e.parked = true;
-      this.parked++;
     }
   }
 
-  /** Idle, releasable entries (no hold, no billboard sampling them): flipbooks first, then statics; LRU within a kind. */
-  private idleOrder(kind: Kind | null): Entry[] {
+  /** Idle, releasable entries (no hold, no billboard sampling them), least recently used first. */
+  private idleOrder(): Entry[] {
     const out: Entry[] = [];
-    for (const e of this.entries.values()) if (e.refs === 0 && e.bound && (kind === null || e.kind === kind) && this.users(e.id) === 0) out.push(e);
-    out.sort((a, b) => (a.kind === b.kind ? a.lastUse - b.lastUse : a.kind === 'anim' ? -1 : 1));
-    return out;
+    for (const e of this.entries.values()) if (e.refs === 0 && e.bound && this.users(e.id) === 0) out.push(e);
+    return out.sort((a, b) => a.lastUse - b.lastUse);
   }
 
-  private trimIdle(kind: Kind): void {
-    const cap = kind === 'anim' ? this.idleAnim : this.idleStatic;
-    const idle = this.idleOrder(kind);
-    for (let i = 0; i < idle.length - cap; i++) this.evict(idle[i]!);
+  private trimIdle(): void {
+    const idle = this.idleOrder();
+    for (let i = 0; i < idle.length - this.idleStatic; i++) this.evict(idle[i]!);
   }
 
   private evict(e: Entry): void {
@@ -520,23 +401,7 @@ export class CreatureTextures {
     this.bytes -= e.bytes;
     this.releases++;
     this.o.pool()?.releaseAtlas(e.id);
-    if (e.refs === 0) this.entries.delete(e.id);
-  }
-
-  /**
-   * Held flipbooks the guard refused bind once room frees up (most recently shown first), then the parked reserve
-   * atlases rebind where they fit (idle entries make room for them; nothing held is displaced).
-   */
-  private retryDenied(): void {
-    if (this.disposed || (this.denied === 0 && this.parked === 0)) return;
-    const want = [...this.entries.values()].filter((e) => e.denied && e.refs > 0 && !e.bound).sort((a, b) => b.lastUse - a.lastUse);
-    for (const e of want) this.bind(e);
-    if (this.parked === 0) return;
-    const parked = [...this.entries.values()].filter((e) => e.parked && e.refs > 0 && !e.bound).sort((a, b) => b.lastUse - a.lastUse);
-    for (const e of parked) {
-      this.bind(e, true);
-      if (!e.bound) return;
-    }
+    this.entries.delete(e.id);
   }
 
   private schedule(): void {
@@ -567,10 +432,9 @@ function mb(b: number): string {
 }
 
 /**
- * The battle stage's holds: both teams' static atlases for the battle's life (a switch-in never waits for its atlas while
- * the budget allows; a reserve hold, below the flipbooks of the battlers on stage),
- * and per stage slot the ONE side that slot shows (`stageSide`: the near side's back, the far side's front) with its
- * flipbook. `set` follows `BattleView.setBattler`; `end` (the battle view's exit) releases everything.
+ * The battle stage's holds: both teams' static atlases for the battle's life (a switch-in never waits for its atlas), and
+ * per stage slot the ONE side that slot shows (`stageSide`: the near side's back, the far side's front). `set` follows
+ * `BattleView.setBattler`; `end` (the battle view's exit) releases everything.
  */
 export class BattleSprites {
   private team: AtlasHold | null = null;
@@ -578,14 +442,11 @@ export class BattleSprites {
 
   constructor(private readonly textures: () => CreatureTextures | null) {}
 
-  /**
-   * battleStart / battleResync: every battler's static atlases (replaces the previous battle's hold) — a reserve hold, so
-   * the flipbook of a battler on stage may displace a benched one's atlas when the budget is full.
-   */
+  /** battleStart / battleResync: every battler's static atlases (replaces the previous battle's hold). */
   begin(species: Iterable<string>): void {
     const tex = this.textures();
     if (tex === null) return;
-    this.team = tex.hold(tex.staticAtlasesOf(species), undefined, this.team, { reserve: true });
+    this.team = tex.hold(tex.staticAtlasesOf(species), undefined, this.team);
   }
 
   /** The battler on stage slot `ref` (null = empty): leases the side it shows, then releases what the slot showed. */

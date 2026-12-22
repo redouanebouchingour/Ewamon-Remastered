@@ -14,24 +14,24 @@ import { InteractionTargets } from '../src/scene/interaction';
 import { AmbientCreatureViews } from '../src/scene/AmbientCreatureViews';
 import { PARTNER_SIDE_M, PartnerViews, partnerSpecies, partnerSpot } from '../src/scene/PartnerViews';
 import type { PartnerOwner } from '../src/scene/PartnerViews';
+import { STANDING_FAR_M, STANDING_NEAR_M } from '../src/scene/standingCreature';
 import type { StandingDeps } from '../src/scene/standingCreature';
 import { createSceneDirector } from '../src/scene/SceneDirector';
 
 function fakeDeps(models = false) {
   const leases: string[] = [];
-  const bbs = new Map<string, { visible: boolean; flip: boolean; awake: boolean; heading: number | null; x: number; z: number; disposed: boolean }>();
+  const bbs = new Map<string, { visible: boolean; awake: boolean; heading: number | null; x: number; z: number; disposed: boolean }>();
   const deps: StandingDeps = {
     parent: { add: () => undefined } as unknown as StandingDeps['parent'],
     acquire: (d: SpriteDescriptor) => {
       const key = (d as unknown as { key: string }).key;
-      const st = { visible: true, flip: true, awake: true, heading: null as number | null, x: 0, z: 0, disposed: false };
+      const st = { visible: true, awake: true, heading: null as number | null, x: 0, z: 0, disposed: false };
       const object = { removeFromParent: () => undefined, get visible() { return st.visible; }, set visible(v: boolean) { st.visible = v; } };
       bbs.set(key, st);
       return {
         object,
         widthM: 0.8,
         setFacing: () => undefined,
-        setFlipbook: (on: boolean) => { st.flip = on; },
         setRigAwake: (on: boolean) => { st.awake = on; },
         setHeading: (y: number | null) => { st.heading = y; },
         setPosition: (x: number, _y: number, z: number) => { st.x = x; st.z = z; },
@@ -96,12 +96,24 @@ describe('trainer partners', () => {
     const snap = nearestWalkable(getHeightfield('mire_route'), at.x, at.z, 3) ?? [at.x, at.z];
     expect([bb.x, bb.z]).toEqual([snap[0], snap[1]]);
     expect(bb.heading).toBe(0.4);
-    expect(bb.flip && bb.awake).toBe(true);
+    expect(bb.awake).toBe(true);
     expect(leases).toEqual([owner.species]);
-    // far: still frame, rig asleep, no textures
-    views.setViewer(PIM.x + 100, PIM.z);
-    expect(bb.flip || bb.awake).toBe(false);
+    // hysteresis: between near and far it stays as it is
+    views.setViewer(bb.x + STANDING_NEAR_M + 4, bb.z);
+    expect(bb.awake).toBe(true);
+    expect(leases).toEqual([owner.species]);
+    // far: rig asleep, no textures
+    views.setViewer(bb.x + STANDING_FAR_M + 1, bb.z);
+    expect(bb.awake).toBe(false);
     expect(leases).toEqual([]);
+    // coming back, it wakes only once near
+    views.setViewer(bb.x + STANDING_NEAR_M + 4, bb.z);
+    expect(bb.awake).toBe(false);
+    views.setViewer(bb.x + STANDING_NEAR_M - 1, bb.z);
+    expect(bb.awake).toBe(true);
+    expect(leases).toEqual([owner.species]);
+    views.setViewer(PIM.x + 100, PIM.z);
+    expect(bb.awake).toBe(false);
     // the trainer walks up to the player: the partner walks beside it, then goes home
     views.follow(PIM.id, PIM.x + 5, PIM.z, Math.PI / 2);
     const w = partnerSpot(PIM.x + 5, PIM.z, Math.PI / 2, 0.8);
@@ -164,7 +176,7 @@ describe('ambient creatures (client)', () => {
     const pet = all.find((c) => c.near === 'mirevale.gardener')!;
     views.setViewer(pet.x, pet.z);
     const petBb = [...bbs.entries()].find(([k]) => k.includes(`${pet.species}:${pet.x},${pet.z}`))![1];
-    expect(petBb.awake && petBb.flip).toBe(true);
+    expect(petBb.awake).toBe(true);
     expect(views.awakeCount).toBeLessThan(all.length);
     const healer = all.find((c) => c.interior === 'mirevale.healer')!;
     const healerBb = [...bbs.entries()].find(([k]) => k.includes(`${healer.species}:${healer.x},${healer.z}`))![1];

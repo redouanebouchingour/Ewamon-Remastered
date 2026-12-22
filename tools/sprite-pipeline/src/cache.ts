@@ -138,7 +138,7 @@ export class SpriteCache {
 
 /**
  * Lossless true-colour PNG of a stage raster: RGBA8 for an `RgbaImage`, 8-bit grey for a `GrayImage` (channels from
- * the buffer length). The only PNG writer for the sprite and anim caches.
+ * the buffer length). The only PNG writer for the sprite cache.
  *
  * `palette: false` is explicit and none of sharp's `effort`, `colours`, `dither` or `quality` PNG options is passed:
  * each of them implies `palette: true`, i.e. libimagequant quantisation to ≤ 256 colours with dithering. Until

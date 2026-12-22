@@ -56,7 +56,7 @@ export class AmbientCreatureViews {
     }
   }
 
-  /** The player moved (2 Hz): near creatures play, far ones hold still; a hall's creatures show while the player is in it. */
+  /** The player moved (2 Hz): near creatures move, far ones hold still; a hall's creatures show while the player is in it. */
   setViewer(x: number, z: number): void {
     this.viewerX = x;
     this.viewerZ = z;
@@ -86,7 +86,7 @@ export class AmbientCreatureViews {
     return n;
   }
 
-  /** How many play (near: flipbook + rig awake) right now (tests / debug). */
+  /** How many are near (their rigs awake) right now (tests / debug). */
   get awakeCount(): number {
     let n = 0;
     for (const v of this.views.values()) if (v.c.isNear) n++;

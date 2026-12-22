@@ -13,14 +13,14 @@ pnpm exec tsx tools/sprite-pipeline/src/cli.ts bench --count 4        # KTX2 vs 
 pnpm exec vitest run tools/sprite-pipeline                            # tests (budget + encoding read the real output)
 pnpm --filter @ewa/sprite-pipeline shiny                              # shiny palettes: writes content data/shinyDerived.ts from the thumbnails
 pnpm --filter @ewa/sprite-pipeline shiny --no-write --sheet DIR --only a,b   # contact sheets: normal | 3D shader | CSS, per species
-pnpm --filter @ewa/sprite-pipeline dex-anim [id …]                    # animated dex thumbs: public/dex-anim/<id>.webp from the shipped front flipbooks
+pnpm --filter @ewa/sprite-pipeline dex-anim [id …]                    # animated dex thumbs: public/dex-anim/<id>.webp + index.json from the multiframe front sources
 ```
 
-Animated dex thumbs (2026-10-27): `dex-anim` cuts every front flipbook the manifest lists (or the ids given) out of its shipped albedo atlas, crops all pages to their union, resizes to 176 px and writes a looping lossy animated WebP with the flipbook's delays. It reads only shipped files, so re-run it after a build that adds or changes a flipbook (client `dexAnim.test.tsx` fails until every animated front has its file with one page per flipbook page). The files sit outside `creatures/` (a build rewrites that tree, and its bytes count against the creature ceiling); 11 files took 3.5 MB of the `total public/` line.
+Animated dex thumbs (2026-10-27, from the art sources since 2026-12-22): `dex-anim` takes every species whose front source has more than one page (or the ids given), puts all pages under the static frame's one transform (`anim.ts` `alignedPages`), crops them to their union, resizes to 176 px, writes a looping lossy animated WebP with the source's delays, and lists the ids that have a file in `public/dex-anim/index.json`, which is where the client learns them. It needs `assets-src/creatures`; `--out DIR` writes somewhere else. Re-run it after a multiframe front source is added or changed (client `dexAnim.test.tsx` fails when the index and the files disagree). The files sit outside `creatures/` (a build rewrites that tree, and its bytes count against the creature ceiling); the 28 files take 9 MB of the `total public/` line. The shipped 28 were still cut from the flipbooks; a rerun of three of them gave the same pages, size, delays and silhouette, with a mean colour difference of about 4 of 255.
 
 Shiny palettes (spine §3.7a, 2026-10-26): re-run `shiny` after adding a species or a family (content `shiny.test.ts` fails until its root is derived), then look at its sheet; hand-tuning goes in content `data/shiny.ts` `SHINY_TUNING`, never in the generated file.
 
-Flags: `--only a,b` restricts to species, `--limit N`, `--force` ignores the sprite cache, `--jobs N` sets stage workers (output-neutral), `--no-anim` skips the flipbooks, `--baseline FILE` plans against another manifest than the one in `--out`, `--replan` plans from scratch (see Stable atlas planning). A build exits with code 3 when `qa-report.json` has an actionable flag, and fails outright when a source is missing, a multiframe source has no `frame-select.json` entry, or the output would exceed the budget.
+Flags: `--only a,b` restricts to species, `--limit N`, `--force` ignores the sprite cache, `--jobs N` sets stage workers (output-neutral), `--baseline FILE` plans against another manifest than the one in `--out`, `--replan` plans from scratch (see Stable atlas planning). A build exits with code 3 when `qa-report.json` has an actionable flag, and fails outright when a source is missing, a multiframe source has no `frame-select.json` entry, or the output would exceed the budget.
 
 ## The species set
 
@@ -38,7 +38,6 @@ Enclosed background holes (2026-10-26): the legacy dragons #041 to #046 (`scalew
 | 4 | Emissive mask | `emissive.ts` | Bright and vivid: HSV value ≥ 0.92 and chroma ≥ 0.4, capped at the most vivid 8 % of opaque texels, eroded 1 px, per-species overrides in `emissive-overrides.ts`. Two-valued. Pale fur never glows; flame creatures glow at accents only. |
 | 5 | Plan + pack | `plan.ts`, `pack.ts`, `zones.ts` | Every species stored once. A global sequence walks the zones in `ZONE_ORDER` (encounter tables, legendary statics, trainers, league), then the species in no zone. Consecutive pairs form 2048² atlases of four 1024² cells (front + back of two species). Each zone binds at most 8 atlases; the planner duplicates species only when a zone would exceed that. Atlases already in the previous manifest stay where they are (below). |
 | 6 | Rasters + encode | `pipeline.ts`, `mips.ts`, `encode.ts` | Composites the atlas maps, forces binary alpha, builds mips 1–3 (premultiplied box filter, coverage-preserving, normals renormalised, mask stays two-valued), encodes WebP under the budget ladder, writes thumbnails, the manifest and QA artifacts. |
-| 7 | Flipbooks | `anim.ts` | Every page of the 20 multiframe sides (spec §40.1.8): stage 1 per page, the union crop resampled with the **static frame's own transform** onto the 1024² master (one crop, one size, one offset for every page: no jitter, and the static page lands where the static cell has it), stages 3–4 there, then a 2× reduction to the 512² anim cell. One atlas per side (6 × 4, 5 × 5 or 6 × 6 cells in page order), stage 6 as above, its own ladder (`ANIM_EXTRA_RUNGS`) under the 24 MiB anim budget. |
 
 Every per-sprite result is cached under `.cache/sprites/<hash>/` keyed by the source bytes, `SPRITE_STAGE_VERSION`, sprite size, normal and emissive options, the frame-select entry and the alpha override. The stage rasters are stored as lossless true-colour PNG (`cache.ts` `losslessPng`: RGBA8 albedo and normal, 8-bit grey emissive), so a read returns exactly what the stages produced (`test/cache.test.ts`); the atlases are composed from those reads. Bump `SPRITE_STAGE_VERSION` when stages 1–4 or the stored form of their output change, and `PIPELINE_VERSION` when the atlas files change. Encoded atlas files are cached under `.cache/atlases/<hash>.webp` keyed by `PIPELINE_VERSION`, the encoder settings, the level and the member hashes with placements. A rerun over unchanged inputs does no image work. The cache is gitignored; the output is committed.
 
@@ -165,19 +164,9 @@ Layout: `creatures.manifest.json` (v2), `atlases/a-NNN.{albedo,normal,emissive}[
 
 Measured quality at the shipped rung (acceptance test 4–7 inputs, against the true-colour stage raster): whole-sprite albedo PSNR median 38.9 dB (min 33.1), edge-bad median 5.5 % (max 34 %), interior-bad median 0.3 % (max 4.5 %), worst-edge luma error max 37.6, half-res normal mean angular error median 3.3° (max 5.98°, atlas a-050: 0.02° under the 6° bound; the v5 normal atlas measures the same against this reference), mip coverage exact per cell. The v5 figures (35.8 / 30.7 dB, edge 20 %, interior 2 %) were measured against the dithered palette cache they were built from.
 
-### Flipbooks (2026-10-06)
+### Flipbooks (2026-10-06 to 2026-12-22, retired)
 
-| Item | Value |
-|---|---|
-| Sides / pages | 20 / 508 (7 WebP species × 2 × 24 at 125 ms; galaxion 2 × 36, glacinid and voltaura 2 × 25 at 100 ms) |
-| Cell | 512² (spriteSize / 2): ≈ 1:1 with the legendaries' 430–561 px battle height |
-| Atlases | 20 (`anim/<species>-<side>.*`, 240 files): 3072 × 2048 (24 pages), 2560² (25), 3072² (36) |
-| Rung shipped | albedo q80, normal q80 (the static ladder's bottom, q80/q85, was 25.38 MB) |
-| Albedo / normal / emissive, all levels | 19.73 / 4.11 / 0.55 MB |
-| Manifest anim share | 0.10 MB (charged to the anim line; `totalBytes` is unchanged) |
-| **Total** | **24.49 MB** (24 487 809 B, 23.35 MiB) of the 25.17 MB (24 MiB) anim budget |
-
-Cache: `.cache/anim/<hash>/pNN.{albedo,normal,emissive}.png` + `meta.json` per side (the same `losslessPng` as the sprite cache); atlas files share `.cache/atlases/`. A rerun with a warm cache: 93 s for the whole build, 0 anim pages processed. QA: `qa/anim-sheet.png`, `qa/anim-report.json`.
+A multiframe source (GIF / animated WebP) ships only its `frame-select.json` page, as a static cell. Until 2026-12-22 every page also shipped as a flipbook under `public/creatures/anim/` (56 atlases, 672 files, 73.99 MB with the manifest's `anim` fields, spec §40.1.8); the moving 2D sprites were retired then, the still sprites stayed. Atlases, thumbs and the static part of the manifest did not change by a byte. The "anim set" figures in the dated entries above are from that time. The files and the code are in git history before that date.
 
 ## QA
 
@@ -188,6 +177,6 @@ Cache: `.cache/anim/<hash>/pNN.{albedo,normal,emissive}.png` + `meta.json` per s
 - Binary alpha in every atlas map and `SPRITE_STAGE_VERSION` for the per-sprite cache key (CHANGELOG 2026-09-24).
 - The §40.1.6.3 byte arithmetic is replaced by the measured table above (same CHANGELOG entry).
 - Stage 4 emissive rule replaced (CHANGELOG 2026-09-25).
-- Multiframe sources ship as flipbooks (§40.1.8, CHANGELOG 2026-10-06); `frame-select.json` picks the static frame.
+- Multiframe sources ship their `frame-select.json` page only; their flipbooks (§40.1.8, CHANGELOG 2026-10-06) were retired on 2026-12-22.
 - **Pending spec amendment (2026-10-11):** the static `creatures/` ceiling is 39.25 MiB (41 156 608 B), not §40.6's 35 MiB, so the 11 Majin / Tenjin form entries ship at the top rung (see Output).
 - **Fixed 2026-10-06 (`SPRITE_STAGE_VERSION` 4, `PIPELINE_VERSION` 6, CHANGELOG 2026-10-06):** until then `cache.ts` wrote the sprite cache with `png({ compressionLevel: 6, effort: 4 })`; sharp's `effort` implies `palette: true`, so every cached albedo and normal was a ≤ 256-colour dithered palette PNG and the 65 static atlases of v2–v5 were composed from those copies. Measured on four front sprites, cache vs stage output: 254–255 distinct RGBA values vs 15 k–198 k, RGB PSNR on opaque texels 32.9 (lumyth) – 48.1 dB (umbrit). Both caches now write `losslessPng`; `test/cache.test.ts` holds the round trip bit-exact. The emissive mask is two-valued and came through the palette unchanged (its 260 files are byte-identical across the rebuild); the flipbooks never went through it (their 240 files are byte-identical too).

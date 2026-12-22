@@ -7,10 +7,10 @@
  * forms' atlases (the sequence itself waits for the binds). While it plays: the player's movement is off (and every
  * world action is blocked by `ui.evolution`, which `app/evolution.ts` sets), the canvas HUD is hidden, the avatar faces
  * the creature (`faceAngle`, read by the tick — no allocation), and a primary click or Space / Enter / Escape skips (to
- * the reveal, then to the exit; the keys are swallowed so nothing else reacts). Both forms' front textures (flipbooks
- * included) are leased for the sequence and released when it ends (client IMPLEMENTATION-NOTES "Creature textures"). Render calls `onPhase` from its frame
- * hook, so the reveal / leave callbacks are deferred off the tick. When the sequence ends — played, skipped or
- * cancelled (a battle's `dress`) — the input, the HUD and the listeners are restored exactly.
+ * the reveal, then to the exit; the keys are swallowed so nothing else reacts). Both forms' front textures are leased for
+ * the sequence and released when it ends (client IMPLEMENTATION-NOTES "Creature textures"). Render calls `onPhase` from
+ * its frame hook, so the reveal / leave callbacks are deferred off the tick. When the sequence ends (played, skipped or
+ * cancelled by a battle's `dress`) the input, the HUD and the listeners are restored exactly.
  */
 import type { EvolutionHandle, EvolutionPhase, SpriteDescriptor } from '@ewa/render';
 import type { EvolutionCallbacks, EvolutionRequest } from '../app/evolution';

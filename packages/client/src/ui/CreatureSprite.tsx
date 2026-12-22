@@ -19,7 +19,7 @@ export interface CreatureSpriteProps {
   readonly silhouette?: boolean;
   /** seen-but-not-caught dex entry */
   readonly desaturate?: boolean;
-  /** plays the animated dex thumb when the sprite has one (a front flipbook: the animated legendaries / mythicals); never for a silhouette */
+  /** plays the animated dex thumb when the sprite has one (28 legendaries, mythicals and forms); never for a silhouette */
   readonly animated?: boolean;
   readonly className?: string;
 }

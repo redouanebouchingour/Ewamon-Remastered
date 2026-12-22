@@ -12,11 +12,10 @@
  * speeds). Controls on `part3.people`: `emote(n)` (all, 0..14), `close(i)` (inspector close-up on look i), `wide()`,
  * `march(on)` (the lineup walks 3 m along its row and back, `&marchSpeed=` m/s), `gait(i)`, `stats()`.
  *
- * `?demo=legends` (amended 2026-10-06, §10.4.5 flipbook): the 10 animated legendaries / mythicals (`&species=a,b` to
- * pick) in two rows facing the camera, static + anim atlases bound (`&anim=0` binds only the static atlases: the A/B
- * baseline), `&side=back`. Controls on `part3.legends`: `frames()` (each card's flipbook page), `facing(side)`,
- * `pose(i, pose, ms)`, `faint(i)`, `inspect(i | null)`, `bindAnim()`, `stats()`. `?demo=battle&mine=&foe=` puts any two
- * species in the arena; `?demo=arena` (same controls, `&terrain=`, `&h=0..3`) fights it in the PvP stadium with no zone (their atlases, flipbooks included, are bound first).
+ * `?demo=legends`: ten legendaries / mythicals (`&species=a,b` to pick) in two rows facing the camera, `&side=back`
+ * (`&models=0` for their 2D cards). Controls on `part3.legends`: `facing(side)`, `pose(i, pose, ms)`, `faint(i)`,
+ * `inspect(i | null)`, `show(on)`, `stats()`. `?demo=battle&mine=&foe=` puts any two species in the arena; `?demo=arena`
+ * (same controls, `&terrain=`, `&h=0..3`) fights it in the PvP stadium with no zone (their atlases are bound first).
  * `?demo=orbs` (2026-12-21): the ten thrown orbs (render `ThrownOrbs`, each after its item icon) in a row at the focus,
  * `&scale=` times their size (default 3), turning slowly. Controls on `part3.orbs`: `open(v)` (the gem lifted 0..1),
  * `turn(on)`, `face(yaw)`, `roll(rad)`.
@@ -25,17 +24,14 @@
  */
 import { Group, Vector3 } from 'three/webgpu';
 import { SPECIES } from '@ewa/content';   // sandbox only (vite alias); the render package never imports content
-import { ARENA_BACKDROP, ORB_KINDS, part3Of, rendererInternals, type Terrain, type AnimAtlasSet, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
+import { ARENA_BACKDROP, ORB_KINDS, part3Of, rendererInternals, type Terrain, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
 
 interface ManifestMap { readonly url: string; readonly mips: readonly string[] }
 interface ManifestAtlas { readonly id: string; readonly species: readonly string[]; readonly size: 2048; readonly albedo: ManifestMap; readonly normal: ManifestMap; readonly emissive: ManifestMap; readonly normalScale: 0.5 | 1 }
 interface ManifestRect { readonly atlas: string; readonly px: readonly [number, number, number, number]; readonly uv: readonly [number, number, number, number]; readonly footV: number; readonly aspect: number; readonly bodyV?: number }
-interface ManifestAnimSide { readonly atlas: string; readonly frames: readonly (readonly [number, number, number, number])[]; readonly delays: readonly number[]; readonly staticFrame: number }
-interface ManifestAnimAtlas { readonly id: string; readonly width: number; readonly height: number; readonly cell: number; readonly albedo: ManifestMap; readonly normal: ManifestMap; readonly emissive: ManifestMap; readonly normalScale: 0.5 | 1 }
-interface ManifestSprite { readonly front: ManifestRect; readonly back: ManifestRect; readonly sizeScale: number; readonly home: string; readonly anim?: { readonly front?: ManifestAnimSide; readonly back?: ManifestAnimSide } }
+interface ManifestSprite { readonly front: ManifestRect; readonly back: ManifestRect; readonly sizeScale: number; readonly home: string }
 interface Manifest {
   readonly version: 2; readonly atlases: readonly ManifestAtlas[]; readonly zones: Readonly<Record<string, readonly string[]>>; readonly sprites: Readonly<Record<string, ManifestSprite>>;
-  readonly animAtlases?: readonly ManifestAnimAtlas[];
 }
 
 const BASE = '/creatures/';
@@ -56,14 +52,6 @@ function atlasSet(a: ManifestAtlas): AtlasSet {
   return { id: a.id, albedo: m(a.albedo), normal: m(a.normal), emissive: m(a.emissive), size: a.size, normalScale: a.normalScale };
 }
 
-function animAtlasSet(a: ManifestAnimAtlas): AnimAtlasSet {
-  const m = (x: ManifestMap) => ({ url: BASE + x.url, mips: x.mips.map((u) => BASE + u) });
-  return { id: a.id, albedo: m(a.albedo), normal: m(a.normal), emissive: m(a.emissive), width: a.width, height: a.height, cell: a.cell, normalScale: a.normalScale };
-}
-
-/** `&anim=0`: descriptors without flipbooks (the static A/B baseline). */
-const ANIM_ON = new URLSearchParams(location.search).get('anim') !== '0';
-
 function typesOf(id: string): readonly [TypeName] | readonly [TypeName, TypeName] {
   const s = SPECIES.find((x) => x.id === id);
   const t = (s?.types ?? ['Normal']) as readonly TypeName[];
@@ -82,12 +70,9 @@ function heightOf(key: string): number {
 
 function descriptor(man: Manifest, species: string, key: string, isAlpha = false, aura?: AuraKind): SpriteDescriptor {
   const sp = man.sprites[species]!;
-  // the client adapter's mapping (spriteCatalog.ts): frames → rects, delays → delaysMs
-  const f = (r: ManifestRect, a: ManifestAnimSide | undefined) => ({
-    atlas: r.atlas, rect: r.uv, px: r.px, footV: r.footV, aspect: r.aspect, ...(r.bodyV !== undefined ? { bodyV: r.bodyV } : {}),
-    ...(a && ANIM_ON ? { anim: { atlas: a.atlas, rects: a.frames, delaysMs: a.delays, staticFrame: a.staticFrame } } : {}),
-  });
-  return { id: key, front: f(sp.front, sp.anim?.front), back: f(sp.back, sp.anim?.back), heightM: heightOf(species), types: typesOf(species), isAlpha, ...(aura ? { aura } : {}), ...(species === 'astaroth' ? { backFullHeight: true } : {}), model: species };   // backFullHeight: the client's BACK_FULL_HEIGHT
+  // the client adapter's mapping (spriteCatalog.ts)
+  const f = (r: ManifestRect) => ({ atlas: r.atlas, rect: r.uv, px: r.px, footV: r.footV, aspect: r.aspect, ...(r.bodyV !== undefined ? { bodyV: r.bodyV } : {}) });
+  return { id: key, front: f(sp.front), back: f(sp.back), heightM: heightOf(species), types: typesOf(species), isAlpha, ...(aura ? { aura } : {}), ...(species === 'astaroth' ? { backFullHeight: true } : {}), model: species };   // backFullHeight: the client's BACK_FULL_HEIGHT
 }
 
 export async function startPart3Demo(r: Renderer, mode: string, api: Record<string, unknown>): Promise<void> {
@@ -108,9 +93,9 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
   const focus = p.rig.focus.clone();
   const out: Record<string, unknown> = { bundle: p, species, manifest: man, tsl: await import('three/tsl'), three: await import('three/webgpu') };
   api.part3 = out;
-  // a species' static atlases + flipbooks, as the client binds them (World3D.ensureSpecies)
+  // the atlases both sides of a species are drawn from
   const bound = new Set(zoneAtlases);
-  const bindSpecies = async (list: readonly string[], withAnim = ANIM_ON): Promise<void> => {
+  const bindSpecies = async (list: readonly string[]): Promise<void> => {
     const jobs: Promise<void>[] = [];
     for (const s of list) {
       const sp = man.sprites[s];
@@ -119,13 +104,6 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
         if (bound.has(id)) continue;
         bound.add(id);
         jobs.push(p.sprites.bindAtlas(atlasSet(man.atlases.find((a) => a.id === id)!)));
-      }
-      if (!withAnim) continue;
-      for (const side of [sp.anim?.front, sp.anim?.back]) {
-        const a = side ? man.animAtlases?.find((x) => x.id === side.atlas) : undefined;
-        if (!a || bound.has(a.id)) continue;
-        bound.add(a.id);
-        jobs.push(p.sprites.bindAnimAtlas(animAtlasSet(a)));
       }
     }
     await Promise.all(jobs);
@@ -216,7 +194,7 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     const list = (q.get('species') ?? 'bankaiser,lumyth,necrion,noxmyth,raikitsune,sunjaw,titanox,vespera,voidraxis,zenryu').split(',').filter((s) => man.sprites[s]);
     const t1 = performance.now();
     await bindSpecies(list);
-    console.info(`[part3] legends: bound ${list.length} species (static${ANIM_ON ? ' + flipbooks' : ' only'}) in ${(performance.now() - t1).toFixed(0)} ms`, p.sprites.stats());
+    console.info(`[part3] legends: bound ${list.length} species in ${(performance.now() - t1).toFixed(0)} ms`, p.sprites.stats());
     walkers.forEach((_, i) => p.actors.despawn(`walker${i}`));
     walkersOn = false;
     const group = new Group();
@@ -243,17 +221,12 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     p.hud.set({ nameplates: [], chat: [], prompt: null, zoneName: null, questHint: null, party: [] });
     const legends = {
       list, cards,
-      frames: () => cards.map((c) => c.animFrame),
-      animated: () => cards.map((c) => c.animated),
       facing: (sd: 'front' | 'back') => cards.forEach((c) => c.setFacing(sd)),
       pose: (i: number, pose: Parameters<CreatureBillboard['setPose']>[0], ms = 0) => cards[i]?.setPose(pose, ms),
       faint: (i: number) => cards[i]?.setPose('faint', 900),
       inspect: (i: number | null) => p.stage.inspect(i === null ? null : descriptor(man, list[i]!, `inspect:${list[i]}`)),
       /** Shows / hides the lineup cards (an inspector close-up without the lineup card behind it). */
       show: (on: boolean) => cards.forEach((c) => c.setShown(on)),
-      /** The inspected billboard's flipbook page (−1 when static / none). */
-      inspectedPage: () => { const live = p.sprites.liveBillboards(); const b = live.find((x) => x.id.startsWith('inspect:')); return b ? b.animFrame : null; },
-      bindAnim: () => bindSpecies(list, true),
       stats: () => ({ sprites: p.sprites.stats(), programs: r.renderer.info.memory.programs, textures: r.renderer.info.memory.textures }),
     };
     Object.assign(out, { legends });

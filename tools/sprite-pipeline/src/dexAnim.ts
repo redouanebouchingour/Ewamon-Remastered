@@ -1,82 +1,52 @@
 /**
- * Animated dex thumbnails (client `CreatureSprite animated`): the front flipbook the game ships
- * (`creatures/anim/<id>-front.albedo.webp` + the manifest's frames and delays) cut into its pages, cropped to the union
- * of the pages' alpha (one framing for every page, so the creature never jumps), lanczos3 to `DEX_ANIM_SIZE` px on the
- * longest edge and written as one looping lossy animated WebP per species to `packages/client/public/dex-anim/<id>.webp`.
+ * Animated dex thumbnails (client `CreatureSprite animated`): every page of a species' multiframe front source
+ * (`assets-src/creatures/front`, GIF / animated WebP) under one transform (`anim.ts` `alignedPages`), cropped to the
+ * union of the pages' alpha (one framing for every page, so the creature never jumps), lanczos3 to `DEX_ANIM_SIZE` px on
+ * the longest edge and written as one looping lossy animated WebP per species to
+ * `packages/client/public/dex-anim/<id>.webp`, next to `index.json`: the sorted ids that have a file there, which is how
+ * the client knows them.
  *
- *   pnpm --filter @ewa/sprite-pipeline dex-anim            (every species with a front flipbook)
+ *   pnpm --filter @ewa/sprite-pipeline dex-anim            (every species with a multiframe front)
  *   pnpm --filter @ewa/sprite-pipeline dex-anim zenryu
+ *   pnpm --filter @ewa/sprite-pipeline dex-anim zenryu --out DIR
  *
- * It reads only shipped files, so it reruns without `assets-src/`. Run it after a build that changes a flipbook. The
- * files live outside `creatures/` because a build rewrites that tree and its bytes count against the creature ceiling;
- * they count against the `total public/` line only.
+ * It reads the gitignored art sources, `frame-select.json` and `alpha-overrides.json`. Run it after a multiframe front
+ * source is added or changed. The files live outside `creatures/` because a build rewrites that tree and its bytes count
+ * against the creature ceiling; they count against the `total public/` line only.
  */
-import { mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { alphaBbox } from './alpha.js';
+import type { AlignedPagesOptions } from './anim.js';
+import { alignedPages, unionBbox } from './anim.js';
+import { DEFAULT_PATHS, REPO_ROOT } from './cli.js';
+import { pageCount } from './encode.js';
+import { loadLegacyData } from './legacy.js';
+import type { AlphaOverrides, FrameSelect } from './pipeline.js';
+import { resolveAlphaOverride } from './pipeline.js';
+import { resolveSources } from './sources.js';
+import { bboxHeight, bboxWidth, compareStrings } from './types.js';
 
 /** the longest edge (px): the dex entry's hero box (client `CreatureSprite` size xxl) */
 export const DEX_ANIM_SIZE = 176;
-/** alpha above this counts toward the crop */
-const ALPHA_CUT = 8;
+export const DEX_ANIM_INDEX = 'index.json';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-
-interface Manifest {
-  readonly sprites: Record<string, { readonly anim?: { readonly front?: { readonly atlas: string; readonly frames: readonly (readonly [number, number, number, number])[]; readonly delays: readonly number[] } } }>;
-  readonly animAtlases?: readonly { readonly id: string; readonly width: number; readonly height: number; readonly albedo: { readonly url: string } }[];
-}
-
-/** The species whose front plays a flipbook in the shipped manifest, in id order. */
-export function animatedFronts(m: Manifest): string[] {
-  return Object.keys(m.sprites).filter((id) => (m.sprites[id]!.anim?.front?.frames.length ?? 0) > 1).sort();
-}
-
-/** `[u0, v0, u1, v1]` (v up) of a `width × height` atlas → the level-0 rect `[x, y, w, h]` (y down). */
-export function uvToPx(uv: readonly [number, number, number, number], width: number, height: number): [number, number, number, number] {
-  const [u0, v0, u1, v1] = uv;
-  return [Math.round(u0 * width), Math.round((1 - v1) * height), Math.round((u1 - u0) * width), Math.round((v1 - v0) * height)];
-}
-
-export async function buildDexAnim(id: string, m: Manifest, creaturesDir: string, outDir: string): Promise<{ file: string; pages: number; bytes: number }> {
-  const side = m.sprites[id]?.anim?.front;
-  if (side === undefined) throw new Error(`${id}: no front flipbook in the manifest`);
-  const atlas = (m.animAtlases ?? []).find((a) => a.id === side.atlas);
-  if (atlas === undefined) throw new Error(`${id}: anim atlas ${side.atlas} is not listed`);
-  const src = await sharp(path.join(creaturesDir, atlas.albedo.url)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  if (src.info.width !== atlas.width || src.info.height !== atlas.height) throw new Error(`${id}: ${atlas.albedo.url} is ${src.info.width}×${src.info.height}, the manifest says ${atlas.width}×${atlas.height}`);
-  const rects = side.frames.map((uv) => uvToPx(uv, atlas.width, atlas.height));
-  // the union of every page's alpha, in cell coordinates (the pipeline gives every page one transform)
-  const cw = rects[0]![2];
-  const ch = rects[0]![3];
-  let x0 = cw;
-  let y0 = ch;
-  let x1 = -1;
-  let y1 = -1;
-  for (const [rx, ry] of rects) {
-    for (let y = 0; y < ch; y++) {
-      const row = ((ry + y) * atlas.width + rx) * 4;
-      for (let x = 0; x < cw; x++) {
-        if (src.data[row + x * 4 + 3]! <= ALPHA_CUT) continue;
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-    }
-  }
-  if (x1 < 0) throw new Error(`${id}: every page is empty`);
-  const w = x1 - x0 + 1;
-  const h = y1 - y0 + 1;
+export async function buildDexAnim(id: string, source: Uint8Array, opts: AlignedPagesOptions, outDir: string): Promise<{ file: string; pages: number; bytes: number }> {
+  const { pages, delays } = await alignedPages(source, opts);
+  const crop = unionBbox(pages.map((p) => alphaBbox(p)));
+  if (crop === null) throw new Error('every page is empty');
+  const w = bboxWidth(crop);
+  const h = bboxHeight(crop);
   const scale = DEX_ANIM_SIZE / Math.max(w, h);
   const tw = Math.max(1, Math.round(w * scale));
   const th = Math.max(1, Math.round(h * scale));
-  const pages: Buffer[] = [];
-  for (const [rx, ry] of rects) {
-    pages.push(
-      await sharp(src.data, { raw: { width: atlas.width, height: atlas.height, channels: 4 } })
-        .extract({ left: rx + x0, top: ry + y0, width: w, height: h })
+  const resized: Buffer[] = [];
+  for (const p of pages) {
+    resized.push(
+      await sharp(p.data, { raw: { width: p.width, height: p.height, channels: 4 } })
+        .extract({ left: crop.x0, top: crop.y0, width: w, height: h })
         .resize(tw, th, { kernel: 'lanczos3', fit: 'fill' })
         .raw()
         .toBuffer(),
@@ -84,25 +54,61 @@ export async function buildDexAnim(id: string, m: Manifest, creaturesDir: string
   }
   mkdirSync(outDir, { recursive: true });
   const file = path.join(outDir, `${id}.webp`);
-  await sharp(Buffer.concat(pages), { raw: { width: tw, height: th * pages.length, channels: 4, pageHeight: th } })
-    .webp({ quality: 80, alphaQuality: 90, effort: 6, loop: 0, delay: side.delays.map((d) => Math.max(20, Math.round(d))) })
+  await sharp(Buffer.concat(resized), { raw: { width: tw, height: th * pages.length, channels: 4, pageHeight: th } })
+    .webp({ quality: 80, alphaQuality: 90, effort: 6, loop: 0, delay: delays })
     .toFile(file);
   return { file, pages: pages.length, bytes: statSync(file).size };
 }
 
+/** Writes `<dir>/index.json`: the ids of the `<id>.webp` files in `dir`, sorted. */
+export function writeDexAnimIndex(dir: string): string[] {
+  const ids = readdirSync(dir)
+    .filter((f) => f.endsWith('.webp'))
+    .map((f) => f.slice(0, -'.webp'.length))
+    .sort(compareStrings);
+  writeFileSync(path.join(dir, DEX_ANIM_INDEX), `${JSON.stringify(ids, null, 2)}\n`);
+  return ids;
+}
+
+function readJson<T>(file: string): T {
+  return JSON.parse(readFileSync(file, 'utf8')) as T;
+}
+
 async function main(): Promise<void> {
-  const creaturesDir = path.join(root, 'packages', 'client', 'public', 'creatures');
-  const outDir = path.join(root, 'packages', 'client', 'public', 'dex-anim');
-  const m = JSON.parse(readFileSync(path.join(creaturesDir, 'creatures.manifest.json'), 'utf8')) as Manifest;
-  const asked = process.argv.slice(2).filter((a) => !a.startsWith('-'));
-  const ids = asked.length > 0 ? asked : animatedFronts(m);
-  let total = 0;
-  for (const id of ids) {
-    const r = await buildDexAnim(id, m, creaturesDir, outDir);
-    total += r.bytes;
-    console.log(`${id}: ${r.pages} pages, ${r.bytes} B -> ${path.relative(root, r.file)}`);
+  const argv = process.argv.slice(2);
+  let outDir = path.join(REPO_ROOT, 'packages', 'client', 'public', 'dex-anim');
+  const at = argv.indexOf('--out');
+  if (at >= 0) {
+    const dir = argv[at + 1];
+    if (dir === undefined || dir.startsWith('-')) throw new Error('--out needs a directory');
+    outDir = path.resolve(dir);
+    argv.splice(at, 2);
   }
-  console.log(`${ids.length} animated dex thumbs, ${total} B`);
+  const asked = argv.filter((a) => !a.startsWith('-'));
+  if (!existsSync(DEFAULT_PATHS.assetsDir)) throw new Error(`no art sources at ${DEFAULT_PATHS.assetsDir}`);
+  const legacy = await loadLegacyData(DEFAULT_PATHS.legacyDir);
+  const fronts = resolveSources(DEFAULT_PATHS.assetsDir, legacy.species).sources.filter((s) => s.side === 'front');
+  for (const id of asked) if (!fronts.some((s) => s.id === id)) throw new Error(`${id}: no front source in ${DEFAULT_PATHS.assetsDir}`);
+  const frameSelect = readJson<FrameSelect>(DEFAULT_PATHS.frameSelectPath);
+  const overrides = readJson<AlphaOverrides>(DEFAULT_PATHS.alphaOverridesPath);
+  let count = 0;
+  let total = 0;
+  for (const src of fronts) {
+    if (asked.length > 0 && !asked.includes(src.id)) continue;
+    const bytes = new Uint8Array(readFileSync(src.abs));
+    if ((await pageCount(bytes)) < 2) {
+      if (asked.length > 0) throw new Error(`${src.id}: ${src.file} is a still image`);
+      continue;
+    }
+    const staticFrame = frameSelect[`${src.id}/front`];
+    if (staticFrame === undefined) throw new Error(`${src.id}/front: no frame-select.json entry`);
+    const r = await buildDexAnim(src.id, bytes, { staticFrame, alpha: resolveAlphaOverride(overrides, src.id, 'front') }, outDir);
+    count++;
+    total += r.bytes;
+    console.log(`${src.id}: ${r.pages} pages, ${r.bytes} B -> ${path.relative(REPO_ROOT, r.file)}`);
+  }
+  const listed = writeDexAnimIndex(outDir);
+  console.log(`${count} animated dex thumbs, ${total} B; ${DEX_ANIM_INDEX} lists ${listed.length}`);
 }
 
 if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

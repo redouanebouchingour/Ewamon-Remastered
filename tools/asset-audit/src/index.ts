@@ -1,7 +1,7 @@
 /** @ewa/asset-audit — SPEC §40.5 (dump rules + regression gate) and the §40.6 `--bytes` roll-up. */
 export { loadDumps, readBaseline, readMaterialsManifest, runAudit } from './audit.js';
 export type { AuditOptions, AuditReport, Baseline, RegressionRow } from './audit.js';
-export { CEILINGS, LICENCES, MISC_DIRS, audioManifestBytes, dirBytes, runBytes } from './bytes.js';
+export { CEILINGS, LICENCES, MISC_DIRS, RETIRED_DIRS, audioManifestBytes, dirBytes, runBytes } from './bytes.js';
 export type { BytesLine, BytesReport } from './bytes.js';
 export { COUNT_CAPS, HOUSING_MAX, MATERIALS_MAX, NON_SHADOW_LIGHTS_MAX, REGRESSION_PCT, SHADOW_DRAW_CALLS_MAX, SHADOW_LIGHTS_MAX, SPHERE_MIN_WIDTH_SEGMENTS } from './caps.js';
 export { main, parseArgs } from './cli.js';

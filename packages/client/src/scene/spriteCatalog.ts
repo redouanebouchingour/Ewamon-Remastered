@@ -4,15 +4,13 @@
  * `/creatures/`; `normalScale`. Types come from content (the manifest carries none). Pure over the parsed manifest;
  * `loadSpriteCatalog()` fetches it once.
  *
- * Flipbooks (amended 2026-10-06): a side with `sprites[id].anim.<side>` gets `SpriteFrame.anim` (`frames → rects`,
- * `delays → delaysMs`, `staticFrame`), and `animAtlases[]` become render `AnimAtlasSet`s (`animAtlas(id)`,
- * `animAtlasesOf(species)`). `sideAtlases(species, side)` names the static atlas and the flipbook ONE side is drawn
- * from: `creatureTextures.ts` binds the side a view shows, never both (client IMPLEMENTATION-NOTES "Creature textures").
+ * `sideAtlas(species, side)` names the atlas ONE side is drawn from: `creatureTextures.ts` binds what a view shows.
+ * (The animated sides of 28 legendaries, mythicals and forms were retired on 2026-12-22: every side is one still frame.)
  */
 import { shinyPaletteOf } from '@ewa/content';
 import { formsOf } from '@ewa/core';
 import type { SpeciesDef, TypeName as CoreTypeName } from '@ewa/core';
-import type { AnimAtlasSet, AtlasSet, AuraKind, SpriteAnim, SpriteDescriptor, SpriteFrame, SpritePool, TypeName } from '@ewa/render';
+import type { AtlasSet, AuraKind, SpriteDescriptor, SpriteFrame, TypeName } from '@ewa/render';
 
 export const CREATURE_BASE = '/creatures/';
 
@@ -57,38 +55,18 @@ interface ManifestRect {
   /** the share of the rect's height the creature fills (2026-10-27; absent in an older manifest) */
   readonly bodyV?: number;
 }
-interface ManifestAnimSide {
-  readonly atlas: string;
-  readonly frames: readonly (readonly [number, number, number, number])[];
-  readonly delays: readonly number[];
-  readonly staticFrame: number;
-}
-interface ManifestAnimAtlas {
-  readonly id: string;
-  readonly species: string;
-  readonly side: 'front' | 'back';
-  readonly width: number;
-  readonly height: number;
-  readonly cell: number;
-  readonly albedo: ManifestMap;
-  readonly normal: ManifestMap;
-  readonly emissive: ManifestMap;
-  readonly normalScale: 0.5 | 1;
-}
 interface ManifestSprite {
   readonly front: ManifestRect;
   readonly back: ManifestRect;
   readonly sizeScale: number;
   readonly home: string;
   readonly thumb?: string;
-  readonly anim?: { readonly front?: ManifestAnimSide; readonly back?: ManifestAnimSide };
 }
 export interface CreatureManifest {
   readonly version: 2;
   readonly atlases: readonly ManifestAtlas[];
   readonly zones: Readonly<Record<string, readonly string[]>>;
   readonly sprites: Readonly<Record<string, ManifestSprite>>;
-  readonly animAtlases?: readonly ManifestAnimAtlas[];
 }
 
 export interface SpriteCatalog {
@@ -98,13 +76,9 @@ export interface SpriteCatalog {
   zoneAtlases(zoneId: string): readonly string[];
   /** Every atlas a species' two sides live in. */
   atlasesOf(speciesId: string): readonly string[];
-  /** AnimAtlasSet for an anim atlas id (null when unknown). */
-  animAtlas(id: string): AnimAtlasSet | null;
-  /** The flipbook atlases of a species' animated sides (front first; [] for a still creature). */
-  animAtlasesOf(speciesId: string): readonly string[];
-  /** The atlases ONE side of a species is drawn from: its static atlas and its flipbook (null for a still side); null when unknown. */
-  sideAtlases(speciesId: string, side: 'front' | 'back'): { readonly atlas: string; readonly anim: string | null } | null;
-  /** Level-0 bytes (albedo + normal + emissive, mips included when listed) of a set of atlases (static or anim), for the boot bar. */
+  /** The atlas ONE side of a species is drawn from; null when unknown. */
+  sideAtlas(speciesId: string, side: 'front' | 'back'): string | null;
+  /** Level-0 bytes (albedo + normal + emissive, mips included when listed) of a set of atlases, for the boot bar. */
   bytesOf(ids: readonly string[]): number;
   /**
    * `spriteId`: a battle form's manifest entry (`<species>_<form>`) drawn in place of the species' own, as tall as the form's
@@ -116,11 +90,8 @@ export interface SpriteCatalog {
   readonly speciesCount: number;
 }
 
-function frame(r: ManifestRect, a: ManifestAnimSide | undefined): SpriteFrame {
-  const f: SpriteFrame = { atlas: r.atlas, rect: r.uv, px: r.px, footV: r.footV, aspect: r.aspect, ...(r.bodyV !== undefined ? { bodyV: r.bodyV } : {}) };
-  if (a === undefined || a.frames.length === 0) return f;
-  const anim: SpriteAnim = { atlas: a.atlas, rects: a.frames, delaysMs: a.delays, staticFrame: a.staticFrame };
-  return { ...f, anim };
+function frame(r: ManifestRect): SpriteFrame {
+  return { atlas: r.atlas, rect: r.uv, px: r.px, footV: r.footV, aspect: r.aspect, ...(r.bodyV !== undefined ? { bodyV: r.bodyV } : {}) };
 }
 
 /** A manifest entry no species names (a stray sprite): drawn as tall as its legacy sizeScale's body on the old 1.6 m card. */
@@ -142,13 +113,6 @@ export function createSpriteCatalog(m: CreatureManifest, species: (id: string) =
     sets.set(a.id, { id: a.id, albedo: map(a.albedo), normal: map(a.normal), emissive: map(a.emissive), size: a.size, normalScale: a.normalScale });
     bytes.set(a.id, (a.albedo.bytes ?? 0) + (a.normal.bytes ?? 0) + (a.emissive.bytes ?? 0));
   }
-  const animSets = new Map<string, AnimAtlasSet>();
-  for (const a of m.animAtlases ?? []) {
-    animSets.set(a.id, {
-      id: a.id, albedo: map(a.albedo), normal: map(a.normal), emissive: map(a.emissive), width: a.width, height: a.height, cell: a.cell, normalScale: a.normalScale,
-    });
-    bytes.set(a.id, (a.albedo.bytes ?? 0) + (a.normal.bytes ?? 0) + (a.emissive.bytes ?? 0));
-  }
   return {
     atlas: (id) => sets.get(id) ?? null,
     zoneAtlases: (zoneId) => m.zones[zoneId] ?? [],
@@ -157,20 +121,7 @@ export function createSpriteCatalog(m: CreatureManifest, species: (id: string) =
       if (sp === undefined) return [];
       return sp.front.atlas === sp.back.atlas ? [sp.front.atlas] : [sp.front.atlas, sp.back.atlas];
     },
-    animAtlas: (id) => animSets.get(id) ?? null,
-    animAtlasesOf: (speciesId) => {
-      const a = m.sprites[speciesId]?.anim;
-      if (a === undefined) return [];
-      const out: string[] = [];
-      for (const side of [a.front, a.back]) if (side !== undefined && animSets.has(side.atlas) && !out.includes(side.atlas)) out.push(side.atlas);
-      return out;
-    },
-    sideAtlases: (speciesId, side) => {
-      const sp = m.sprites[speciesId];
-      if (sp === undefined) return null;
-      const a = sp.anim?.[side];
-      return { atlas: sp[side].atlas, anim: a !== undefined && a.frames.length > 0 && animSets.has(a.atlas) ? a.atlas : null };
-    },
+    sideAtlas: (speciesId, side) => m.sprites[speciesId]?.[side].atlas ?? null,
     bytesOf: (ids) => ids.reduce((n, id) => n + (bytes.get(id) ?? 0), 0),
     descriptor(speciesId, key, isAlpha = false, isShiny = false, spriteId) {
       const sp = m.sprites[spriteId ?? speciesId];
@@ -180,14 +131,9 @@ export function createSpriteCatalog(m: CreatureManifest, species: (id: string) =
       const formTypes = form?.types;
       const t = (formTypes ?? def?.types ?? ['Normal']) as readonly CoreTypeName[];
       const types = (t.length > 1 ? [t[0]!, t[1]!] : [t[0]!]) as unknown as readonly [TypeName] | readonly [TypeName, TypeName];
-      // a flipbook whose atlas the manifest does not list stays static (never a dangling bind)
-      const anim = (side: 'front' | 'back'): ManifestAnimSide | undefined => {
-        const a = sp.anim?.[side];
-        return a !== undefined && animSets.has(a.atlas) ? a : undefined;
-      };
       const aura = auraOfSprite(speciesId, spriteId);
       return {
-        id: key, front: frame(sp.front, anim('front')), back: frame(sp.back, anim('back')), heightM: form?.heightM ?? def?.heightM ?? sp.sizeScale * LEGACY_BODY_M, types, isAlpha,
+        id: key, front: frame(sp.front), back: frame(sp.back), heightM: form?.heightM ?? def?.heightM ?? sp.sizeScale * LEGACY_BODY_M, types, isAlpha,
         ...(isShiny ? { isShiny: true, shinyPalette: shinyPaletteOf(speciesId) } : {}), ...(aura !== undefined ? { aura } : {}),
         ...(BACK_FULL_HEIGHT.has(speciesId) ? { backFullHeight: true } : {}),
         model: spriteId ?? speciesId,
@@ -197,23 +143,6 @@ export function createSpriteCatalog(m: CreatureManifest, species: (id: string) =
       return Object.keys(m.sprites).length;
     },
   };
-}
-
-/**
- * Every atlas of a species — its static atlases followed by BOTH sides' flipbooks. The world no longer binds this set
- * (a view binds the one side it shows: `sideAtlases`, `creatureTextures.ts`); the harness's `residency=legacy` replays it.
- */
-export function speciesAtlases(cat: SpriteCatalog, speciesId: string): readonly string[] {
-  const anim = cat.animAtlasesOf(speciesId);
-  return anim.length === 0 ? cat.atlasesOf(speciesId) : [...cat.atlasesOf(speciesId), ...anim];
-}
-
-/** Binds a static atlas (`bindAtlas`) or a flipbook atlas (`bindAnimAtlas`) by id; null when the catalog knows neither (the harness's legacy residency). */
-export function bindCatalogAtlas(pool: Pick<SpritePool, 'bindAtlas' | 'bindAnimAtlas'>, cat: SpriteCatalog, id: string): Promise<void> | null {
-  const set = cat.atlas(id);
-  if (set !== null) return pool.bindAtlas(set);
-  const anim = cat.animAtlas(id);
-  return anim !== null ? pool.bindAnimAtlas(anim) : null;
 }
 
 let pending: Promise<CreatureManifest | null> | null = null;

@@ -21,9 +21,9 @@
  * the bicycle when owned, outdoors and on land, and it folds itself in a hall or when the item is gone.
  *
  * Creature textures (client IMPLEMENTATION-NOTES "Creature textures"): every creature atlas has an owner that releases
- * it — the zone holds its static set and the party's static atlases for its life, every view (spawn, legendary static,
- * raid den, battle slot, evolution) leases the ONE side it shows with that side's flipbook, and `CreatureTextures`
- * releases what nothing shows after a grace period, under a creature-texture budget.
+ * it: the zone holds its static set and the party's static atlases for its life, every view (spawn, legendary static,
+ * raid den, battle slot, evolution) leases the ONE side it shows, and `CreatureTextures` releases what nothing shows
+ * after a grace period, under a creature-texture budget.
  *
  * Arena PvP (client IMPLEMENTATION-NOTES "Arena PvP"): while the session is in an arena room (`WorldSession.onArena`)
  * the zone is unloaded, render's stadium backdrop (`arenaBackdrop.ts`, sky only without it) stands in as the zone root,
@@ -56,6 +56,7 @@ import { BANTER_NEAR_M, DEV_TEAM_BANTER_REST_MS, clearBanterLine, createBanterCl
 import { PocketPetViews } from './PocketPetViews';
 import { PartnerViews } from './PartnerViews';
 import { AmbientCreatureViews } from './AmbientCreatureViews';
+import { STANDING_NEAR_M } from './standingCreature';
 import type { StandingDeps } from './standingCreature';
 import type { BattleController, BattleView } from '../battle/BattleController';
 import { setBattleActions } from '../battle/controllerRef';
@@ -140,7 +141,7 @@ import { getHeightfield, glideAltitude, interiorAt } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
-import { LegendaryViews, STATIC_FLIPBOOK_NEAR_M, staticTargetId, visibleStatics } from './LegendaryViews';
+import { LegendaryViews, staticTargetId, visibleStatics } from './LegendaryViews';
 import { createSpriteCatalog, loadCreatureManifest } from './spriteCatalog';
 import { ARENA_FALLBACK, mountArenaBackdrop } from './arenaBackdrop';
 import type { MountedBackdrop } from './arenaBackdrop';
@@ -151,7 +152,7 @@ import { fetchIntoCache, neighbourPrefetchPlan, runPrefetch } from './prefetch';
 import type { PrefetchToken } from './prefetch';
 import type { SpriteCatalog } from './spriteCatalog';
 import { BattleSprites, CreatureTextures, NO_LEASE, creatureBudget } from './creatureTextures';
-import type { AtlasHold, CreatureSide, SpritePart, SpriteLease } from './creatureTextures';
+import type { AtlasHold, CreatureSide, SpriteLease } from './creatureTextures';
 import type { WorldInstance } from './worldHost';
 
 /** NPC talk's kick: a short run away from the NPC (~1.5 m at run speed), through the real prediction and wire. */
@@ -370,10 +371,7 @@ class World implements World3D {
   private textures: CreatureTextures | null = null;
   /** the loaded zone's static set (§20.10.3 phase 3), held for the zone's life */
   private zoneHold: AtlasHold | null = null;
-  /**
-   * the party's static atlases, held with the zone as a reserve hold: a flipbook on screen (the follower's, a static's)
-   * may park a benched creature's sheet when the budget is full, as in a battle
-   */
+  /** the party's static atlases, held with the zone */
   private partyHold: AtlasHold | null = null;
   /** the battle's team atlases and the side each stage slot shows */
   private readonly battleSprites = new BattleSprites(() => this.textures);
@@ -682,7 +680,7 @@ class World implements World3D {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key, a, s) => this.catalog?.descriptor(sp, key, a, s) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
@@ -705,7 +703,7 @@ class World implements World3D {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key) => this.catalog?.descriptor(sp, key) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
@@ -714,14 +712,14 @@ class World implements World3D {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key) => this.catalog?.descriptor(sp, key) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
       });
       const standing: StandingDeps = {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key) => this.catalog?.descriptor(sp, key) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         models: () => useSettingsStore.getState().graphics.creaturesWorld === '3d',
       };
@@ -732,7 +730,7 @@ class World implements World3D {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key) => this.catalog?.descriptor(sp, key, true) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
@@ -744,7 +742,7 @@ class World implements World3D {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key, a, sh, sprite) => this.catalog?.descriptor(sp, key, a, sh, sprite) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         dress: (x, z) => p3.stage.dressSpectator(x, z),
         undress: (x, z) => p3.stage.undressSpectator(x, z),
@@ -758,7 +756,7 @@ class World implements World3D {
       const evoDirector = new EvolutionDirector({
         stage: p3.stage,
         descriptor: (sp, key, a) => this.catalog?.descriptor(sp, key, a) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         canPlay: () => this.zoneLoaded && !this.disposed && useUiStore.getState().battle === null && !this.director.inBattle,
         position: () => ({ x: this.input.renderX, z: this.input.renderZ }),
         selfId: () => this.ws.selfId,
@@ -1464,12 +1462,12 @@ class World implements World3D {
       : await awaitArrival(room, this.ws.selfId, { stillCurrent: () => this.room === room && !this.disposed });
     if (this.room !== room || this.disposed || (runFloor && this.roomZone !== zoneId)) return;
     if (!this.firstFrame) performance.mark('ewa:zone-arrival');
-    // the statics' flipbooks are held only until the zone's LegendaryViews lease them (sync inside loadZone)
+    // the near statics' atlases are held here only until the zone's LegendaryViews lease them (sync inside loadZone)
     let preload: SpriteLease = NO_LEASE;
     try {
       preload = await this.bindZoneAtlases(zoneId, flags, focus);
-      // the statics near the arrival point play their flipbooks from the first frame; the far ones stand still (no
-      // arrival point: every static counts as near until the first nameplate pass)
+      // creatures near the arrival point are awake from the first frame; the far ones stand still (no arrival point:
+      // every one counts as near until the first nameplate pass)
       this.legendaries?.setViewer(focus?.x ?? Number.NaN, focus?.z ?? Number.NaN);
       this.partners?.setViewer(focus?.x ?? Number.NaN, focus?.z ?? Number.NaN);
       this.ambient?.setViewer(focus?.x ?? Number.NaN, focus?.z ?? Number.NaN);
@@ -1650,10 +1648,10 @@ class World implements World3D {
   }
 
   /**
-   * §20.10.3 phase 3: the zone's static set + the party's static atlases (a reserve hold, `partyHold`), held for the
-   * zone's life (the previous zone's holds idle as these are taken: what both zones show never leaves the GPU), and the front flipbooks of the
-   * legendary statics standing for these flags, so they play from the first frame — returned as a short hold the
-   * caller drops once the zone's statics lease them. Parallel, real byte progress from the manifest sizes.
+   * §20.10.3 phase 3: the zone's static set + the party's static atlases, held for the zone's life (the previous zone's
+   * holds idle as these are taken: what both zones show never leaves the GPU), and the front atlases of the legendary
+   * statics standing near the arrival point for these flags, so they show from the first frame: returned as a short hold
+   * the caller drops once the zone's statics lease them. Parallel, real byte progress from the manifest sizes.
    */
   private async bindZoneAtlases(zoneId: ZoneId, flags: ReadonlySet<string>, focus: { readonly x: number; readonly z: number } | null): Promise<SpriteLease> {
     const cat = this.catalog;
@@ -1667,9 +1665,9 @@ class World implements World3D {
     const zoneSet = cat.zoneAtlases(zoneId);
     const partySet = tex.staticAtlasesOf(party);
     const statics = [...zoneSet, ...partySet];
-    const near = (s: { readonly x: number; readonly z: number }): boolean => focus === null || Math.hypot(s.x - focus.x, s.z - focus.z) <= STATIC_FLIPBOOK_NEAR_M;
-    const flipbooks = visibleStatics(zoneId, flags).filter(near).flatMap((s) => tex.sideAtlases(s.species, 'front'));
-    const fresh = [...statics, ...flipbooks].filter((id) => !tex.isBound(id));
+    const near = (s: { readonly x: number; readonly z: number }): boolean => focus === null || Math.hypot(s.x - focus.x, s.z - focus.z) <= STANDING_NEAR_M;
+    const standing = visibleStatics(zoneId, flags).filter(near).flatMap((s) => cat.sideAtlas(s.species, 'front') ?? []);
+    const fresh = [...statics, ...standing].filter((id) => !tex.isBound(id));
     const total = cat.bytesOf(fresh);
     let loaded = 0;
     const progress = (id: string): void => {
@@ -1680,16 +1678,16 @@ class World implements World3D {
     if (fresh.length > 0) setWorldBoot({ label: 'Loading creature sprites', loadedBytes: 0, totalBytes: total > 0 ? total : null });
     const zone = tex.hold(zoneSet, progress, this.zoneHold);
     this.zoneHold = zone;
-    const partyHold = tex.hold(partySet, progress, this.partyHold, { reserve: true });
+    const partyHold = tex.hold(partySet, progress, this.partyHold);
     this.partyHold = partyHold;
-    const preload = tex.hold(flipbooks, progress);
+    const preload = tex.hold(standing, progress);
     await Promise.all([zone.ready, partyHold.ready, preload.ready]);
     return preload;
   }
 
   /** A view's lease on the side it shows (`CreatureTextures.show`); nothing before the sprite pool exists. */
-  private leaseSprites(speciesId: string, side: CreatureSide, part?: SpritePart): SpriteLease {
-    return this.textures?.show(speciesId, side, part) ?? NO_LEASE;
+  private leaseSprites(speciesId: string, side: CreatureSide): SpriteLease {
+    return this.textures?.show(speciesId, side) ?? NO_LEASE;
   }
 
   // ---- arena PvP ----------------------------------------------------------------------------------------------------
@@ -1806,7 +1804,7 @@ class World implements World3D {
         this.endApproach(false);
         // a recurring rival: the battle's foe actor stands in for the one that walked up
         this.rivalActor?.despawn();
-        // both teams' static atlases for the battle's life (a switch-in never waits); flipbooks come per shown side
+        // both teams' static atlases for the battle's life (a switch-in never waits)
         this.battleSprites.begin(m.state.sides.flatMap((s) => s.party.flatMap((b) => battleSpriteIds(b.creature.speciesId))));
         useUiStore.getState().setDialogue(null);
         this.battle.onBattleStart(m);
@@ -3193,8 +3191,6 @@ class World implements World3D {
 
   private onSecond(): void {
     this.devLeft = DEV_MS;
-    // the creature budget is live (other textures come and go): flipbooks it refused get another try
-    this.textures?.refresh();
     const fps = this.frames;
     const avg = fps > 0 ? this.frameMsSum / fps : 0;
     const st = this.renderer.stats();
@@ -3282,7 +3278,7 @@ class World implements World3D {
       items: useSessionStore.getState().inventory?.items ?? {},
       authoritativeTurn: ui.battle?.authoritative.turn ?? null,
       textures: this.textureSummary(),
-      followers: this.followers === null ? null : { live: this.followers.size, self: this.followers.modeOf(selfId), selfSprite: this.followers.spriteOf(selfId), selfFlipbook: this.followers.flipbookOf(selfId) },
+      followers: this.followers === null ? null : { live: this.followers.size, self: this.followers.modeOf(selfId), selfSprite: this.followers.spriteOf(selfId) },
       field:
         this.field === null
           ? null
@@ -3294,12 +3290,12 @@ class World implements World3D {
     };
   }
 
-  /** Creature texture residency at a glance (debug / harness): bound GPU bytes vs the budget, what idles, what waits. */
+  /** Creature texture residency at a glance (debug / harness): bound GPU bytes vs the budget, what idles, what is held. */
   private textureSummary(): Record<string, unknown> | null {
     const t = this.textures?.stats();
     if (t === undefined) return null;
     return {
-      boundMB: Math.round(t.boundBytes / 2 ** 20), budgetMB: Math.round(t.budgetBytes / 2 ** 20), bound: t.bound, idle: t.idle, denied: t.denied,
+      boundMB: Math.round(t.boundBytes / 2 ** 20), budgetMB: Math.round(t.budgetBytes / 2 ** 20), bound: t.bound, idle: t.idle,
       held: t.entries.filter((e) => e.refs > 0).map((e) => `${e.id}x${e.refs}`),
     };
   }
@@ -3395,8 +3391,6 @@ class World implements World3D {
       this.selfFollowerShown = shown;
       this.followers?.setShown(selfId, shown);
     }
-    // an animated lead plays its flipbook while it walks (none while the player battles or is indoors)
-    this.followers?.stepFlipbooks(shown, performance.now());
     // LLM feature 6: while the lead says a line, its bubble follows the follower's head
     if (useBuddyBubbleStore.getState().line !== null) {
       const at = shown && this.ready ? bubbleAnchor(this.followerPool?.billboardOf(selfId) ?? null, this.renderer.camera.camera, this.canvas.getBoundingClientRect(), this.bubbleVec) : null;
@@ -3517,7 +3511,7 @@ class World implements World3D {
   private updateNameplates(): void {
     const sx = this.input.pose.x;
     const sz = this.input.pose.z;
-    // the legendary statics near the player play their flipbooks; the far ones let theirs go (2 Hz)
+    // a hall's legendary static shows while the player stands in its hall (2 Hz)
     this.legendaries?.setViewer(sx, sz);
     // Ewa Utopia: the weather of the region the player stands in (the server's `regionWeather`; real weather still wins)
     this.syncRegionWeather(sx, sz);

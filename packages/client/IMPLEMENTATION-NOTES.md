@@ -688,6 +688,9 @@ listeners; it refuses to play (null, nothing locked) without a zone or a sprite.
 
 # Part 7 — the animated legendaries' flipbooks (2026-10-06; render IMPLEMENTATION-NOTES Part 8)
 
+> **Retired 2026-12-22.** The moving 2D flipbooks are gone; every sprite is a still and the 3D bodies move ("The 2D
+> flipbooks retire" at the end of this file). Kept below as history.
+
 The sprite pipeline ships every page of the 10 legendaries / mythicals as flipbooks (40-pipelines.md §40.1.8) and the
 billboard plays them (10-render.md §10.4.5). The client's part is the adapter and the binds.
 
@@ -1288,6 +1291,9 @@ What would close the gap: a fixed light-slot layout shared by all zones, so that
 ---
 
 # Creature textures — residency, side binding, budget guard (2026-10-06; render IMPLEMENTATION-NOTES Part 9)
+
+> **Since 2026-12-22** there are no flipbooks: a side is one still atlas, so nothing is refused, parked or held in reserve.
+> Holds, the grace period, the idle limit and the budget work as described.
 
 The flipbooks (Part 7) made a known hole expensive: the client bound a species' static atlas AND both flipbook sides
 the first time it saw it, and never released a creature atlas. A flipbook side costs 50–75 MB of GPU memory (88–132 MB
@@ -3334,3 +3340,15 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   from `data/orbColors.ts` (shared with Ewa Utopia's `throwDirector`). The `orb_*` VFX frames are gone from the timeline;
   the stage draws them at the orb. The `exit` / `enter` poses stay in the timeline (the stage ignores them while the orb
   holds the creature) so a recorder or a skipped turn still ends with a caught creature gone.
+
+## The 2D flipbooks retire (2026-12-22)
+
+- The user's call: the moving 2D sheets of 28 legendaries, mythicals and forms go (`creatures/anim/`, 70.6 MB), the 2D
+  sprites stay. A card is one still atlas per side; the 2D look stays a setting and stays the default in battle.
+- `creatureTextures.ts` keeps the holds, refcounts, grace period, idle limit and budget. What only existed because a
+  flipbook could be refused or could displace a benched atlas is gone: the `anim` kind, `denied`, `parked`, reserve holds,
+  `refresh()`. `SpriteCatalog.sideAtlas(species, side)` names the one atlas a side is drawn from.
+- The far distance that let a flipbook go also puts a standing creature's rig to sleep; that stays, as
+  `STANDING_NEAR_M` / `STANDING_FAR_M` in `standingCreature.ts`.
+- The animated dex pictures stay. `data/thumbs.ts` reads which ids have one from `/dex-anim/index.json` (written by
+  `pnpm --filter @ewa/sprite-pipeline dex-anim`), no longer from the sprite manifest.

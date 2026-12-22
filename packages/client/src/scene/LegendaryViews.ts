@@ -6,11 +6,7 @@
  * species}`. A static disappears as soon as its flag arrives (`sync` on every flag refresh). Same billboard pattern as
  * `SpawnViews` (renderer sprite pool, one client group); the SceneDirector drives `sync` / `clear`.
  *
- * Textures (client IMPLEMENTATION-NOTES "Creature textures"): a static holds its front's static atlas while it stands,
- * and its front flipbook only while the player is near (`setViewer`, ≤ `STATIC_FLIPBOOK_NEAR_M`, let go past
- * `STATIC_FLIPBOOK_FAR_M`). The diorama camera's ground footprint ends ≈ 24 m from the player at the widest zoom stop
- * (34 m, −52°, 28° FOV), so a far static is never on screen; it plays its still frame (`CreatureBillboard.setFlipbook
- * (false)`) and its flipbook can leave the GPU. galvan_route's two statics stand 222 m apart: one flipbook at a time.
+ * Textures (client IMPLEMENTATION-NOTES "Creature textures"): a static holds its front's atlas while it stands.
  */
 import type { Group } from 'three/webgpu';
 import { getHeightfield, interiorAt, nearestWalkable, staticsFor } from '@ewa/content';
@@ -19,11 +15,6 @@ import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
 import { speciesName } from '../data/content';
 import { NO_LEASE, sideFor } from './creatureTextures';
 import type { LeaseSprites, SpriteLease } from './creatureTextures';
-
-/** A static's flipbook is held from this distance to the player (m; the camera shows ≤ ≈ 24 m around the player) … */
-export const STATIC_FLIPBOOK_NEAR_M = 40;
-/** … and let go beyond this one (hysteresis: walking the edge never thrashes a bind). */
-export const STATIC_FLIPBOOK_FAR_M = 52;
 import type { InteractionTargets } from './interaction';
 import { makeInteractable } from './interaction';
 
@@ -83,15 +74,13 @@ interface StaticView {
   readonly z: number;
   /** the hall it waits in: its card shows only while the player stands in that hall (halls are roofless) */
   readonly interior: string | null;
-  /** the front's static atlas, while it stands */
-  readonly still: SpriteLease;
-  /** the front's flipbook, while the player is near (null = far: the still frame plays) */
-  flip: SpriteLease | null;
+  /** the front's atlas, while it stands */
+  readonly lease: SpriteLease;
 }
 
 export class LegendaryViews {
   private readonly views = new Map<string, StaticView>();
-  /** the player's position (NaN until known: every static counts as near) */
+  /** the player's position (NaN until known) */
   private viewerX = Number.NaN;
   private viewerZ = Number.NaN;
   private zoneId: ZoneId | null = null;
@@ -100,22 +89,17 @@ export class LegendaryViews {
 
   constructor(private readonly d: LegendaryViewDeps) {}
 
-  /** The player moved (World3D: the zone's arrival point, then every nameplate refresh, 2 Hz): near statics play. */
+  /** The player moved (World3D: the zone's arrival point, then every nameplate refresh, 2 Hz): a hall's static shows while they stand in it. */
   setViewer(x: number, z: number): void {
     this.viewerX = x;
     this.viewerZ = z;
-    for (const v of this.views.values()) this.applyNear(v);
+    for (const v of this.views.values()) this.applyVisible(v);
   }
 
   /** Hides every static's card while a battle is on (World3D `enterBattle` / `exitBattle`), like the raid den's boss. */
   setHidden(hidden: boolean): void {
     this.hidden = hidden;
     for (const v of this.views.values()) this.applyVisible(v);
-  }
-
-  /** Whether the static of `species` holds (and plays) its flipbook (tests / debug). */
-  playing(species: string): boolean {
-    return this.views.get(species)?.flip != null;
   }
 
   get size(): number {
@@ -143,18 +127,17 @@ export class LegendaryViews {
   private add(w: PlacedStatic): void {
     const desc = this.d.descriptor(w.species, `${STATIC_PREFIX}${w.species}`);
     let bb: CreatureBillboard | null = null;
-    let still = NO_LEASE;
+    let lease = NO_LEASE;
     if (desc !== null) {
-      still = this.d.leaseSprites(w.species, SIDE, 'still');
+      lease = this.d.leaseSprites(w.species, SIDE);
       bb = this.d.acquire(desc);
       bb.setFacing(SIDE);
-      bb.setFlipbook(false);
       bb.setPosition(w.x, this.d.height(w.x, w.z), w.z);
       this.d.parent.add(bb.object);
     }
-    const v: StaticView = { species: w.species, bb, x: w.x, z: w.z, interior: w.interior, still, flip: null };
+    const v: StaticView = { species: w.species, bb, x: w.x, z: w.z, interior: w.interior, lease };
     this.views.set(w.species, v);
-    this.applyNear(v);
+    this.applyVisible(v);
     this.d.targets.addDynamic(makeInteractable(`${STATIC_PREFIX}${w.species}`, 'static', w.x, w.z, 'Challenge', `${speciesName(w.species)} Lv ${w.level}`, this.d.interactKey()));
   }
 
@@ -163,9 +146,7 @@ export class LegendaryViews {
     if (v === undefined) return;
     v.bb?.object.removeFromParent();
     v.bb?.dispose();
-    v.flip?.release();
-    v.flip = null;
-    v.still.release();
+    v.lease.release();
     this.views.delete(species);
     this.d.targets.removeDynamic(`${STATIC_PREFIX}${species}`);
   }
@@ -179,21 +160,5 @@ export class LegendaryViews {
       shown = hall?.def.building === v.interior;
     }
     v.bb.object.visible = shown;
-  }
-
-  /** Near: lease the flipbook, then let the card play it. Far: back to the still frame, then let the flipbook go. */
-  private applyNear(v: StaticView): void {
-    if (v.bb === null) return;
-    this.applyVisible(v);
-    const d = Math.hypot(v.x - this.viewerX, v.z - this.viewerZ);
-    const near = !(d > (v.flip !== null ? STATIC_FLIPBOOK_FAR_M : STATIC_FLIPBOOK_NEAR_M));   // NaN (no viewer yet) = near
-    if (near && v.flip === null) {
-      v.flip = this.d.leaseSprites(v.species, SIDE, 'flipbook');
-      v.bb.setFlipbook(true);
-    } else if (!near && v.flip !== null) {
-      v.bb.setFlipbook(false);
-      v.flip.release();
-      v.flip = null;
-    }
   }
 }

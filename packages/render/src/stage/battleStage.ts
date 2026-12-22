@@ -244,8 +244,7 @@ export function fitCentre(h: HallBounds, x: number, z: number, yaw: number, out:
 }
 
 function sameFrame(a: SpriteDescriptor['front'], b: SpriteDescriptor['front']): boolean {
-  return a.atlas === b.atlas && a.rect[0] === b.rect[0] && a.rect[1] === b.rect[1] && a.rect[2] === b.rect[2] && a.rect[3] === b.rect[3]
-    && a.anim?.atlas === b.anim?.atlas;
+  return a.atlas === b.atlas && a.rect[0] === b.rect[0] && a.rect[1] === b.rect[1] && a.rect[2] === b.rect[2] && a.rect[3] === b.rect[3];
 }
 
 /** Same sprite frames and size (alpha / shiny may differ: those are uniform writes). */

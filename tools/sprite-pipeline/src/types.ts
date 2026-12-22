@@ -41,7 +41,7 @@ export type SpriteSide = 'front' | 'back';
  */
 export const PIPELINE_VERSION = '7';
 /**
- * Folded into the per-sprite cache key (stages 1–4) and the anim side key. Bump when those stages change or when the
+ * Folded into the per-sprite cache key (stages 1–4). Bump when those stages change or when the
  * stored form of their output does (every entry written under the old value is then invalid).
  * 3: stage 4 emissive = bright-and-vivid (HSV value + chroma) with a coverage cap.
  * 4: the cache stores lossless true-colour PNG (`cache.ts` `losslessPng`); 1–3 wrote `png({ effort: 4 })`, which sharp
@@ -70,7 +70,7 @@ export const NORMAL_SCALE = 0.5;
 /** Pipeline-built mip levels 1..MIP_LEVELS per map. */
 export const MIP_LEVELS = 3;
 /**
- * Hard ceiling for every file under `public/creatures/` outside `anim/` (spec §40.6). 56 MiB since 2026-12-11
+ * Hard ceiling for every file under `public/creatures/` (spec §40.6). 56 MiB since 2026-12-11
  * (the mythic band forms lumyth_tenjin, noxmyth_majin, kelvyre_majin, kelvyre_tenjin: 57.54 MB by the manifest at the top
  * encoder rung, 57.83 MB on disk, 0.16 MB over 55 MiB; the user's call over a lower rung); 55 MiB (57 671 680) from 2026-12-10
  * (the ink-brush weasel line: 56.34 MB by the manifest at the top encoder rung, but 56.63 MB on disk with the manifest's
@@ -95,26 +95,6 @@ export const THUMB_MAX_BYTES = 6 * 1024;
 /** Per-sprite stage workers. Results are sorted before anything is written. */
 export const CONCURRENCY = 3;
 
-/**
- * Animated multiframe sources (spec §40.1.3 as amended 2026-10-06, `anim.ts`). Every page of a GIF / animated WebP
- * ships as a flipbook next to the static set (whose cell stays the frame-select page). The anim cell is
- * `spriteSize / ANIM_CELL_DIVISOR` = 512 texels: each page is normalised on the static 1024² canvas with the static
- * frame's own transform (so the two line up exactly), run through stages 3–4 there, then reduced 2×.
- */
-export const ANIM_CELL_DIVISOR = 2;
-/** Folded into every anim cache key (per-side frames and anim atlas files). Bump when `anim.ts` changes behaviour. */
-export const ANIM_STAGE_VERSION = '1';
-/**
- * Hard ceiling for every file under `public/creatures/anim/` plus the manifest's anim share (72 MiB since 2026-11-09, for
- * the 16 Majin / Tenjin forms' 24-page flipbooks at the shared q80 / q80 rung, the user's call over q75 / q75 under 64 MiB; 29 MiB earlier that day, for kelvyre's two 48-page
- * flipbooks at the shared q80 / q80 rung, the user's call; 25 MiB from 2026-10-26, for astaroth's
- * two flipbooks, the user's call over dropping every flipbook a rung; 24 MiB before; spec §40.6).
- */
-export const ANIM_BUDGET_BYTES = 75_497_472;
-/** Largest anim atlas edge: the 8192 `maxTextureSize` every renderer must have (render §10.1.1; WebP itself allows 16383). */
-export const ANIM_MAX_EDGE = 8192;
-/** Anim atlases live under this subdirectory of the output, outside the static creatures line. */
-export const ANIM_DIR = 'anim';
 /** A page delay below this (ms) is shown as DEFAULT_FRAME_DELAY_MS, as browsers do for GIF / animated WebP. */
 export const MIN_FRAME_DELAY_MS = 20;
 export const DEFAULT_FRAME_DELAY_MS = 100;

@@ -1059,6 +1059,8 @@ camera, nothing borrowed stays), a second `evolve` cancels the first. Render tot
 
 # Part 8 — flipbooks: the animated legendaries (2026-10-06)
 
+> **Retired 2026-12-22**, code and files (`40-pipelines.md` §40.1.8). Kept below as history.
+
 Scope: the 10 legendaries / mythicals animated in the original game (GIF / animated WebP) and were frozen on their
 frame-select page. The sprite pipeline now ships every page of each side as a flipbook (40-pipelines.md §40.1.8:
 512² cells, one atlas per side, the static frame's normalisation); render plays it. SPEC: §10.4.1, §10.4.2, §10.4.5,
@@ -3418,3 +3420,9 @@ Lanternwood (`fungal`), Prism Canyon (`crystal`) and the Skywell (`cloud`) draw 
   along the orb's facing and grows 22 %. `ORB_GEM_COLOR` / `orbGemColor` are the gem colours (the client's catch light
   re-exports them as `ORB_COLOR`).
 - The sandbox's `?demo=orbs&scale=4` shows all ten in two rows (`part3.orbs.open(v)`, `face(yaw)`, `turn(on)`).
+
+## The 2D flipbooks retire (2026-12-22)
+
+`SpriteFrame.anim`, `AnimAtlasSet`, `bindAnimAtlas`, the billboard's page clock and `setFlipbook` are gone (Part 8 is
+history). A card's `rect` changes with its side only; the dissolve's hole scale is the constant 1024 the still cards
+always used. Bob, poses, hurt flash, dissolve, auras and the shiny palette are unchanged.

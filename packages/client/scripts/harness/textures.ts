@@ -12,7 +12,7 @@
  *
  * Every step reads `HarnessWorld.textureReadout()` once the binds landed: render's corrected `texturesSize`, the same
  * before the sprite level-0 correction (`rawTexturesSize`, render IMPLEMENTATION-NOTES Part 9), the sprite pool's GPU
- * bytes / atlases, and (managed) what the residency holds, idles and refuses. `--residency legacy` replays the binding
+ * bytes / atlases, and (managed) what the residency holds and idles. `--residency legacy` replays the binding
  * before the residency (every atlas of a species, never released) for the before column.
  *
  * Options: `--residency managed|legacy` (default managed) · `--grace <ms>` wait after leaving (default 25000; the
@@ -30,10 +30,10 @@ interface Readout {
   readonly spriteBytes: number;
   readonly spriteAtlases: number;
   readonly liveBillboards: number;
-  readonly managed: { readonly boundBytes: number; readonly budgetBytes: number; readonly idle: number; readonly denied: number; readonly held: readonly string[]; readonly idleIds: readonly string[] } | null;
+  readonly managed: { readonly boundBytes: number; readonly budgetBytes: number; readonly idle: number; readonly held: readonly string[]; readonly idleIds: readonly string[] } | null;
 }
 
-/** The 8 legendaries and 2 mythicals (all animated): battle i is LEGENDS[i] (the player's) vs LEGENDS[i + 3]. */
+/** The 8 legendaries and 2 mythicals: battle i is LEGENDS[i] (the player's) vs LEGENDS[i + 3]. */
 const LEGENDS = ['raikitsune', 'bankaiser', 'necrion', 'sunjaw', 'titanox', 'vespera', 'zenryu', 'voidraxis', 'lumyth', 'noxmyth'];
 const CAP = 734_003_200;
 
@@ -84,7 +84,7 @@ async function main(): Promise<void> {
     rows.push({ step, tex: v, ...(extra !== undefined ? { extra } : {}) });
     const m = v.managed;
     log(`${residency} ${step}: texturesSize ${MB(v.texturesSize)} MB (raw ${MB(v.rawTexturesSize)}), sprites ${MB(v.spriteBytes)} MB in ${v.spriteAtlases} atlases, ${v.liveBillboards} billboards`
-      + (m === null ? '' : ` | budget ${MB(m.budgetBytes)} | held ${m.held.join(' ')} | idle ${m.idleIds.join(' ')} | waits ${m.denied}`));
+      + (m === null ? '' : ` | budget ${MB(m.budgetBytes)} | held ${m.held.join(' ')} | idle ${m.idleIds.join(' ')}`));
     save();
     return v;
   };

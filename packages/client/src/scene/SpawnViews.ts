@@ -5,7 +5,7 @@
  * Render has no world-creature API beyond the pool (`CreatureBillboard.object` "add to the zone/arena root"): the
  * billboards live under one client group in the scene and are disposed before the zone (IMPLEMENTATION-NOTES
  * part 2, S3). Membership changes come from schema callbacks, never from the tick. Each spawn leases the textures of
- * the side it shows (the front, `sideFor('wild')`) for as long as it stands, flipbook included; a despawn releases them
+ * the side it shows (the front, `sideFor('wild')`) for as long as it stands; a despawn releases them
  * (client IMPLEMENTATION-NOTES "Creature textures").
  */
 import type { Group } from 'three/webgpu';

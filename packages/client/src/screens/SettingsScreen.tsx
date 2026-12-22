@@ -57,8 +57,8 @@ const EFFECT_TOGGLES: Readonly<Record<EffectToggle, { readonly label: string; re
 };
 
 const CREATURE_LOOKS: readonly { readonly key: 'creaturesWorld' | 'creaturesBattle'; readonly label: string; readonly caption: string }[] = [
-  { key: 'creaturesWorld', label: 'Ewamons overworld', caption: 'Ewamon in the world as 3D models or as the original 2D sprites.' },
-  { key: 'creaturesBattle', label: 'Ewamons in battle', caption: 'Battling Ewamon, yours and in battles you watch, as 3D models or 2D sprites.' },
+  { key: 'creaturesWorld', label: 'Ewamons overworld', caption: 'Ewamon in the world as moving 3D models or as the original 2D sprites, which stand still.' },
+  { key: 'creaturesBattle', label: 'Ewamons in battle', caption: 'Battling Ewamon, yours and in battles you watch, as moving 3D models or as still 2D sprites.' },
 ];
 
 export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {

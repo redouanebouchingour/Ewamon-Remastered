@@ -1,5 +1,5 @@
 /**
- * The per-sprite and anim caches must hand back exactly the raster the stages produced: the atlases are composed from
+ * The per-sprite cache must hand back exactly the raster the stages produced: the atlases are composed from
  * what the cache returns, never from the in-memory stage output. Until SPRITE_STAGE_VERSION 4 the sprite cache wrote
  * `png({ effort: 4 })`, which sharp turns into a 256-colour dithered palette — every static atlas was built from that.
  */
@@ -9,7 +9,6 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import type { SpriteMeta } from '../src/cache.js';
 import { SpriteCache, losslessPng } from '../src/cache.js';
-import { AnimCache } from '../src/anim.js';
 import { recoverAlpha } from '../src/alpha.js';
 import { deriveEmissive, resolveEmissiveOverride } from '../src/emissive.js';
 import { decodeToRgba, pageCount } from '../src/encode.js';
@@ -145,19 +144,5 @@ describe('sprite cache round trip', () => {
     expectSame(await cache.readRgba(p.hash, 'albedo'), albedo, 'albedo');
     expectSame(await cache.readRgba(p.hash, 'normal'), deriveNormalMap(albedo), 'normal');
     expectSame(await cache.readGray(p.hash), deriveEmissive(albedo, resolveEmissiveOverride('blob')), 'emissive');
-  });
-});
-
-describe('anim cache round trip', () => {
-  it('AnimCache.writeFrame → readFrame is bit-exact and true colour', async () => {
-    const cache = new AnimCache(tmp('anim'));
-    const frame = { albedo: noiseRgba(64, 48, 21), normal: gradientRgba(64, 48), emissive: everyGrey(64, 48) };
-    await cache.writeFrame('s', 3, frame);
-    const back = await cache.readFrame('s', 3);
-    expectSame(back.albedo, frame.albedo, 'albedo');
-    expectSame(back.normal, frame.normal, 'normal');
-    expectSame(back.emissive, frame.emissive, 'emissive');
-    await expectTrueColour(cache.framePath('s', 3, 'albedo'), 4);
-    await expectTrueColour(cache.framePath('s', 3, 'emissive'), 1);
   });
 });

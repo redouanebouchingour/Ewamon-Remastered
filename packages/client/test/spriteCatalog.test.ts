@@ -1,94 +1,51 @@
 /**
- * §20.4.4 sprite adapter + the §10.4.5 flipbook (amended 2026-10-06): `sprites[id].anim` → `SpriteFrame.anim`
- * (`frames → rects`, `delays → delaysMs`, `staticFrame`), `animAtlases` → render `AnimAtlasSet`s, a species' atlases
- * = its static atlases + its flipbooks, and `bindCatalogAtlas` routes each id to `bindAtlas` / `bindAnimAtlas`. Runs
- * on a small inline manifest and, when present, on the shipped `public/creatures/creatures.manifest.json`.
+ * §20.4.4 sprite adapter: `uv → rect`, `px`, `footV`, `aspect` per side, one still frame each; `sideAtlas` names the atlas
+ * a side is drawn from. Runs on a small inline manifest and, when present, on the shipped
+ * `public/creatures/creatures.manifest.json`, where every legendary, mythical and form is a still card on both sides.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { LEGENDARY_IDS, MYTHICAL_IDS, SPECIES } from '@ewa/content';
-import type { AnimAtlasSet, AtlasSet } from '@ewa/render';
 import { species as speciesDef } from '../src/data/content';
 import type { CreatureManifest } from '../src/scene/spriteCatalog';
-import { BACK_FULL_HEIGHT, FORM_AURA, auraOfSprite, bindCatalogAtlas, createSpriteCatalog, speciesAtlases } from '../src/scene/spriteCatalog';
+import { BACK_FULL_HEIGHT, FORM_AURA, auraOfSprite, createSpriteCatalog } from '../src/scene/spriteCatalog';
 
 const map = (u: string) => ({ url: `atlases/${u}.webp`, mips: [1, 2, 3].map((i) => `atlases/${u}.m${i}.webp`), bytes: 10 });
-const amap = (u: string) => ({ url: `anim/${u}.webp`, mips: [1, 2, 3].map((i) => `anim/${u}.m${i}.webp`), bytes: 100 });
 const rect = (x: number) => ({ atlas: 'a-000', px: [x * 2048, 0, 1024, 1024] as const, uv: [x, 0.5, x + 0.5, 1] as const, footV: 0.08, aspect: 1 });
-const frames = (n: number): [number, number, number, number][] =>
-  Array.from({ length: n }, (_u, i) => [(i % 2) * 0.5, i < 2 ? 0.5 : 0, (i % 2) * 0.5 + 0.5, i < 2 ? 1 : 0.5]);
-
 const INLINE: CreatureManifest = {
   version: 2,
-  atlases: [{ id: 'a-000', species: ['flap', 'still'], size: 2048, albedo: map('a.albedo'), normal: map('a.normal'), emissive: map('a.emissive'), normalScale: 0.5 }],
+  atlases: [
+    { id: 'a-000', species: ['flap', 'still'], size: 2048, albedo: map('a.albedo'), normal: map('a.normal'), emissive: map('a.emissive'), normalScale: 0.5 },
+    { id: 'a-001', species: ['flap'], size: 2048, albedo: map('b.albedo'), normal: map('b.normal'), emissive: map('b.emissive'), normalScale: 0.5 },
+  ],
   zones: { mirevale: ['a-000'] },
   sprites: {
-    flap: {
-      front: rect(0.5), back: rect(0), sizeScale: 1.2, home: 'a-000',
-      anim: {
-        front: { atlas: 'anim-flap-front', frames: frames(4), delays: [125, 125, 125, 125], staticFrame: 2 },
-        back: { atlas: 'anim-flap-back', frames: frames(3), delays: [100, 100, 100], staticFrame: 0 },
-      },
-    },
+    flap: { front: rect(0.5), back: { ...rect(0), atlas: 'a-001' }, sizeScale: 1.2, home: 'a-000' },
     still: { front: rect(0.5), back: rect(0), sizeScale: 1, home: 'a-000' },
   },
-  animAtlases: [
-    { id: 'anim-flap-back', species: 'flap', side: 'back', width: 1024, height: 1024, cell: 512, albedo: amap('b.albedo'), normal: amap('b.normal'), emissive: amap('b.emissive'), normalScale: 0.5 },
-    { id: 'anim-flap-front', species: 'flap', side: 'front', width: 1024, height: 1024, cell: 512, albedo: amap('f.albedo'), normal: amap('f.normal'), emissive: amap('f.emissive'), normalScale: 0.5 },
-  ],
 };
 
-describe('sprite catalog: flipbooks', () => {
-  it('maps sprites[id].anim into SpriteFrame.anim and animAtlases into AnimAtlasSets', () => {
+describe('sprite catalog: atlases and sides', () => {
+  it('maps each side to one still frame and names the atlas it is drawn from', () => {
     const cat = createSpriteCatalog(INLINE, () => undefined, '/creatures/');
     const d = cat.descriptor('flap', 'spawn:1')!;
-    expect(d.front.rect).toEqual([0.5, 0.5, 1, 1]);                    // the static frame stays the static rect
-    expect(d.front.anim).toEqual({ atlas: 'anim-flap-front', rects: frames(4), delaysMs: [125, 125, 125, 125], staticFrame: 2 });
-    expect(d.back.anim?.atlas).toBe('anim-flap-back');
-    expect(d.back.anim?.delaysMs).toEqual([100, 100, 100]);
-    expect(cat.descriptor('still', 'x')!.front.anim).toBeUndefined();
-    const set = cat.animAtlas('anim-flap-front')!;
-    expect(set).toEqual({
-      id: 'anim-flap-front', width: 1024, height: 1024, cell: 512, normalScale: 0.5,
-      albedo: { url: '/creatures/anim/f.albedo.webp', mips: [1, 2, 3].map((i) => `/creatures/anim/f.albedo.m${i}.webp`) },
-      normal: { url: '/creatures/anim/f.normal.webp', mips: [1, 2, 3].map((i) => `/creatures/anim/f.normal.m${i}.webp`) },
-      emissive: { url: '/creatures/anim/f.emissive.webp', mips: [1, 2, 3].map((i) => `/creatures/anim/f.emissive.m${i}.webp`) },
+    expect(d.front).toEqual({ atlas: 'a-000', rect: [0.5, 0.5, 1, 1], px: [1024, 0, 1024, 1024], footV: 0.08, aspect: 1 });
+    expect(d.back).toEqual({ atlas: 'a-001', rect: [0, 0.5, 0.5, 1], px: [0, 0, 1024, 1024], footV: 0.08, aspect: 1 });
+    expect(cat.atlas('a-000')).toEqual({
+      id: 'a-000', size: 2048, normalScale: 0.5,
+      albedo: { url: '/creatures/atlases/a.albedo.webp', mips: [1, 2, 3].map((i) => `/creatures/atlases/a.albedo.m${i}.webp`) },
+      normal: { url: '/creatures/atlases/a.normal.webp', mips: [1, 2, 3].map((i) => `/creatures/atlases/a.normal.m${i}.webp`) },
+      emissive: { url: '/creatures/atlases/a.emissive.webp', mips: [1, 2, 3].map((i) => `/creatures/atlases/a.emissive.m${i}.webp`) },
     });
-    expect(cat.animAtlas('a-000')).toBeNull();
-    expect(cat.atlas('anim-flap-front')).toBeNull();
-    expect(cat.animAtlasesOf('flap')).toEqual(['anim-flap-front', 'anim-flap-back']);
-    expect(cat.animAtlasesOf('still')).toEqual([]);
-    expect(speciesAtlases(cat, 'flap')).toEqual(['a-000', 'anim-flap-front', 'anim-flap-back']);
-    expect(speciesAtlases(cat, 'still')).toEqual(['a-000']);
-    // one side = its static atlas + that side's flipbook (what a view binds — creatureTextures.ts)
-    expect(cat.sideAtlases('flap', 'front')).toEqual({ atlas: 'a-000', anim: 'anim-flap-front' });
-    expect(cat.sideAtlases('flap', 'back')).toEqual({ atlas: 'a-000', anim: 'anim-flap-back' });
-    expect(cat.sideAtlases('still', 'back')).toEqual({ atlas: 'a-000', anim: null });
-    expect(cat.sideAtlases('nobody', 'front')).toBeNull();
-    expect(cat.bytesOf(['a-000', 'anim-flap-front'])).toBe(30 + 300);
-  });
-
-  it('a flipbook whose atlas is not listed stays static (no dangling bind)', () => {
-    const m: CreatureManifest = { ...INLINE, animAtlases: INLINE.animAtlases!.filter((a) => a.side === 'back') };
-    const cat = createSpriteCatalog(m, () => undefined);
-    const d = cat.descriptor('flap', 'k')!;
-    expect(d.front.anim).toBeUndefined();
-    expect(d.back.anim?.atlas).toBe('anim-flap-back');
-    expect(cat.animAtlasesOf('flap')).toEqual(['anim-flap-back']);
-    expect(cat.sideAtlases('flap', 'front')).toEqual({ atlas: 'a-000', anim: null });
-  });
-
-  it('bindCatalogAtlas routes static ids to bindAtlas and flipbook ids to bindAnimAtlas', async () => {
-    const cat = createSpriteCatalog(INLINE, () => undefined);
-    const calls: string[] = [];
-    const pool = {
-      bindAtlas: async (s: AtlasSet) => { calls.push(`static:${s.id}`); },
-      bindAnimAtlas: async (s: AnimAtlasSet) => { calls.push(`anim:${s.id}`); },
-    };
-    for (const id of speciesAtlases(cat, 'flap')) await bindCatalogAtlas(pool, cat, id);
-    expect(bindCatalogAtlas(pool, cat, 'nope')).toBeNull();
-    expect(calls).toEqual(['static:a-000', 'anim:anim-flap-front', 'anim:anim-flap-back']);
+    expect(cat.atlas('nope')).toBeNull();
+    expect(cat.atlasesOf('flap')).toEqual(['a-000', 'a-001']);
+    expect(cat.atlasesOf('still')).toEqual(['a-000']);
+    expect(cat.atlasesOf('nobody')).toEqual([]);
+    expect(cat.sideAtlas('flap', 'front')).toBe('a-000');
+    expect(cat.sideAtlas('flap', 'back')).toBe('a-001');
+    expect(cat.sideAtlas('nobody', 'front')).toBeNull();
+    expect(cat.bytesOf(['a-000', 'a-001', 'nope'])).toBe(60);
   });
 });
 
@@ -129,39 +86,25 @@ describe.skipIf(!existsSync(REAL))('sprite catalog on the shipped manifest', () 
     expect(cat.descriptor('kygra', 't:kygra')!.backFullHeight).toBeUndefined();
   });
 
-  it('the 7 legacy legendaries / mythicals left, the trio of Body, Mind and Soul, astaroth, kelvyre and 16 of the 22 Majin / Tenjin forms animate on both sides; nothing else does (hyoryu, the Elemutt line, raikoni_majin, calligrave_majin and the mythic band forms came as stills)', () => {
-    const animated = Object.keys(m.sprites).filter((id) => cat.animAtlasesOf(id).length > 0).sort();
-    // hyoryu (post-legacy legendary) was delivered as still sprites: it ships static until animated art exists
-    // the Elemutt line (mythicals) likewise came as stills; kelvyre's stills were animated on 2026-11-06 (48 pages a side)
-    // the legendary trio of Body, Mind and Soul (2026-12-10, in place of galaxion / voltaura / glacinid) came as stills
-    // too and was bone-rigged into 24-page idle loops the same day (rig_pixel.py)
-    const stills = new Set(['hyoryu', 'elemutt', 'katamute', 'ravatar']);
-    // raikoni_majin (the thunder-drum oni line, 2026-12-09) and calligrave_majin (the ink-brush weasel line, 2026-12-10)
-    // ship as still pixel sprites until the anim budget has room
-    // and the mythic band forms (lumyth_tenjin, noxmyth_majin, kelvyre_majin, kelvyre_tenjin, 2026-12-10) likewise
-    const stillForms = new Set(['raikoni_majin', 'calligrave_majin', 'lumyth_tenjin', 'noxmyth_majin', 'kelvyre_majin', 'kelvyre_tenjin']);
-    const forms = Object.keys(m.sprites).filter((id) => /_(majin|tenjin)$/.test(id) && !stillForms.has(id));
-    expect(forms.length).toBe(16);
-    for (const id of stillForms) expect(m.sprites[id], id).toBeDefined();
-    expect(animated).toEqual([...[...LEGENDARY_IDS, ...MYTHICAL_IDS].filter((id) => !stills.has(id)), ...forms].sort());
-    for (const id of animated) {
-      const d = cat.descriptor(id, `t:${id}`)!;
+  it('every legendary, mythical and battle form (the 28 once animated sprites included) is a still card, front and back', () => {
+    const forms = Object.keys(m.sprites).filter((id) => /_(majin|tenjin)$/.test(id));
+    expect(forms.length).toBe(22);
+    const ids = [...LEGENDARY_IDS, ...MYTHICAL_IDS, ...forms];
+    expect(ids).toContain('zenryu');
+    expect(ids).toContain('zenryu_majin');
+    for (const id of ids) {
+      const sp = m.sprites[id]!;
+      expect(sp, id).toBeDefined();
+      const species = id.replace(/_(majin|tenjin)$/, '');
+      const d = cat.descriptor(species, `t:${id}`, false, false, id === species ? undefined : id)!;
+      expect(d.model, id).toBe(id);
       for (const side of ['front', 'back'] as const) {
-        const a = d[side].anim!;
-        const set = cat.animAtlas(a.atlas)!;
-        expect(a.rects.length, `${id}/${side}`).toBe(a.delaysMs.length);
-        // astaroth's back loop (from the user's second video, 2026-10-27) is 25 pages, its static frame the widest pose (frame-select.json);
-        // zenryu_majin's video flipbooks (2026-12-10) show front page 15 and back page 20
-        const staticFrames: Record<string, number> = { 'astaroth/back': 21, 'zenryu_majin/front': 15, 'zenryu_majin/back': 20 };
-        expect(a.rects.length, `${id}/${side}`).toBeGreaterThanOrEqual(18);
-        expect(a.staticFrame, `${id}/${side}`).toBe(staticFrames[`${id}/${side}`] ?? 0);
-        expect(set.cell).toBe(512);
-        expect(Math.max(set.width, set.height)).toBeLessThanOrEqual(8192);
-        for (const r of a.rects) {
-          expect((r[2] - r[0]) * set.width, `${id}/${side} cell w`).toBeCloseTo(512, 6);
-          expect((r[3] - r[1]) * set.height, `${id}/${side} cell h`).toBeCloseTo(512, 6);
-        }
-        for (const ms of a.delaysMs) expect([100, 125]).toContain(ms);
+        const r = sp[side];
+        // the still frame of the manifest, and nothing that could play
+        expect(d[side], `${id}/${side}`).toEqual({ atlas: r.atlas, rect: r.uv, px: r.px, footV: r.footV, aspect: r.aspect, ...(r.bodyV !== undefined ? { bodyV: r.bodyV } : {}) });
+        expect(cat.sideAtlas(id, side), `${id}/${side}`).toBe(r.atlas);
+        expect(cat.atlas(r.atlas), `${id}/${side}`).not.toBeNull();
+        expect(r.uv[2] > r.uv[0] && r.uv[3] > r.uv[1], `${id}/${side}`).toBe(true);
       }
     }
   });

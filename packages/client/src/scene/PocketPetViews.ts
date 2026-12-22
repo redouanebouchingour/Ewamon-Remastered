@@ -23,7 +23,7 @@ const SIDE = sideFor('static');
 
 interface PetView {
   readonly bb: CreatureBillboard | null;
-  readonly still: SpriteLease;
+  readonly lease: SpriteLease;
 }
 
 export class PocketPetViews {
@@ -43,17 +43,16 @@ export class PocketPetViews {
     for (const pet of devTeamPets(p.at)) {
       const desc = this.d.descriptor(pet.species, `pet:${pet.owner}`);
       if (desc === null) {
-        this.views.push({ bb: null, still: NO_LEASE });
+        this.views.push({ bb: null, lease: NO_LEASE });
         continue;
       }
-      const still = this.d.leaseSprites(pet.species, SIDE, 'still');
+      const lease = this.d.leaseSprites(pet.species, SIDE);
       const bb = this.d.acquire(desc);
       bb.setFacing(SIDE);
-      bb.setFlipbook(false);
       bb.setPosition(pet.x, this.d.height(pet.x, pet.z), pet.z);
       bb.object.visible = !this.hidden;
       this.d.parent.add(bb.object);
-      this.views.push({ bb, still });
+      this.views.push({ bb, lease });
     }
   }
 
@@ -71,7 +70,7 @@ export class PocketPetViews {
     for (const v of this.views) {
       v.bb?.object.removeFromParent();
       v.bb?.dispose();
-      v.still.release();
+      v.lease.release();
     }
     this.views = [];
     this.pocket = null;

@@ -12,13 +12,13 @@
  *
  * Creature textures go through World3D's `CreatureTextures` (zone hold, per-view side leases, battle holds, grace /
  * LRU, budget guard — client IMPLEMENTATION-NOTES "Creature textures"). `residency: 'legacy'` (`?residency=legacy`)
- * replays the binding before it — every atlas of a species (static + both flipbooks) bound on first sight, never
- * released — so the before / after texture-memory runs drive the same page.
+ * replays the binding before it, every atlas of a species bound on first sight and never released, so the before / after
+ * texture-memory runs drive the same page.
  */
 import { ACESFilmicToneMapping, Group, LinearSRGBColorSpace, NoToneMapping, SRGBColorSpace, Vector3 } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import { float, renderOutput, texture, vec3, vec4 } from 'three/tsl';
-import { BODIES, harvestStateFor, staticsFor, zone as zoneDef } from '@ewa/content';
+import { BODIES, harvestStateFor, zone as zoneDef } from '@ewa/content';
 import type { HarvestState, ZoneDef, ZoneId } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
 import { ALL_EFFECTS, applyReducedEffects, createBudgetProbe, createRenderer, edgePoint, part3Of, rendererInternals, zoneSurfaces } from '@ewa/render';
@@ -36,9 +36,9 @@ import { npcVisible } from '../scene/dialogue';
 import { HudWriter, partyStrip } from '../scene/HudWriter';
 import type { HudNameplates } from '../scene/HudWriter';
 import { InteractionTargets } from '../scene/interaction';
-import { LegendaryViews, STATIC_FLIPBOOK_NEAR_M, visibleStatics } from '../scene/LegendaryViews';
+import { LegendaryViews, visibleStatics } from '../scene/LegendaryViews';
 import { BattleSprites, CreatureTextures, NO_LEASE, creatureBudget } from '../scene/creatureTextures';
-import type { AtlasHold, CreatureSide, CreatureTextureStats, SpritePart, SpriteLease } from '../scene/creatureTextures';
+import type { AtlasHold, CreatureSide, CreatureTextureStats, SpriteLease } from '../scene/creatureTextures';
 import { LocalPlayerController } from '../scene/LocalPlayerController';
 import { RemoteInterpolator } from '../scene/RemoteInterpolator';
 import { createSceneDirector, terrainFor, trainerPose } from '../scene/SceneDirector';
@@ -46,7 +46,8 @@ import type { TrainerPose } from '../scene/SceneDirector';
 import type { SceneDirector } from '../scene/SceneDirector';
 import { SpawnViews } from '../scene/SpawnViews';
 import type { SpawnLike } from '../scene/SpawnViews';
-import { bindCatalogAtlas, createSpriteCatalog, loadCreatureManifest, speciesAtlases } from '../scene/spriteCatalog';
+import { STANDING_NEAR_M } from '../scene/standingCreature';
+import { createSpriteCatalog, loadCreatureManifest } from '../scene/spriteCatalog';
 import type { SpriteCatalog } from '../scene/spriteCatalog';
 import { withNeighbours, zoneSpecFor } from '../scene/zoneSpecFor';
 import { useUiStore } from '../state/ui';
@@ -263,7 +264,7 @@ export class HarnessWorld {
       this.evolution = new EvolutionDirector({
         stage: p3.stage,
         descriptor: (sp, key, a) => this.catalog?.descriptor(sp, key, a) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         canPlay: () => useUiStore.getState().battle === null && !this.director.inBattle,
         position: () => ({ x: this.input.renderX, z: this.input.renderZ }),
         selfId: () => SELF_ID,
@@ -278,7 +279,7 @@ export class HarnessWorld {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key, a) => this.catalog?.descriptor(sp, key, a) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
         interactKey: () => 'E',
@@ -287,7 +288,7 @@ export class HarnessWorld {
         parent: group,
         acquire: (d) => p3.sprites.acquire(d),
         descriptor: (sp, key) => this.catalog?.descriptor(sp, key) ?? null,
-        leaseSprites: (sp, side, part) => this.leaseSprites(sp, side, part),
+        leaseSprites: (sp, side) => this.leaseSprites(sp, side),
         height: (x, z) => this.director.handle?.collider.sample(x, z) ?? 0,
         targets: this.targets,
         interactKey: () => 'E',
@@ -335,18 +336,17 @@ export class HarnessWorld {
 
   /**
    * World3D's zone binds: the zone's static set + the party's (and `extraSpecies'`, the shots' wild species) static
-   * atlases held for the zone's life (the previous zone's hold idles as this one is taken), and the front flipbooks of
-   * the legendary statics standing for the flags, returned as a short hold the caller drops after the zone's load.
+   * atlases held for the zone's life (the previous zone's hold idles as this one is taken), and the front atlases of
+   * the legendary statics standing near the spawn, returned as a short hold the caller drops after the zone's load.
    */
   private async bindZone(zoneId: ZoneId, extraSpecies: readonly string[]): Promise<SpriteLease> {
     const cat = this.catalog;
     const tex = this.textures;
     if (cat === null) return NO_LEASE;
     if (tex === null) {
-      // legacy: the zone set + every static's flipbooks + every atlas of the party's and the extra species
+      // legacy: the zone set + every atlas of the party's and the extra species
       const ids = [...cat.zoneAtlases(zoneId)];
-      for (const st of staticsFor(zoneId)) for (const a of cat.animAtlasesOf(st.species)) if (!ids.includes(a)) ids.push(a);
-      for (const sp of [...this.party, ...extraSpecies]) for (const a of speciesAtlases(cat, sp)) if (!ids.includes(a)) ids.push(a);
+      for (const sp of [...this.party, ...extraSpecies]) for (const a of cat.atlasesOf(sp)) if (!ids.includes(a)) ids.push(a);
       await this.bindLegacy(ids);
       return NO_LEASE;
     }
@@ -354,8 +354,8 @@ export class HarnessWorld {
     const zone = tex.hold(statics, undefined, this.zoneHold);
     this.zoneHold = zone;
     const at = zoneDef(zoneId).spawn;                          // boot and loadZone place the player there
-    const near = visibleStatics(zoneId, this.flags).filter((st) => Math.hypot(st.x - at.x, st.z - at.z) <= STATIC_FLIPBOOK_NEAR_M);
-    const preload = tex.hold(near.flatMap((st) => tex.sideAtlases(st.species, 'front')));
+    const near = visibleStatics(zoneId, this.flags).filter((st) => Math.hypot(st.x - at.x, st.z - at.z) <= STANDING_NEAR_M);
+    const preload = tex.hold(near.flatMap((st) => cat.sideAtlas(st.species, 'front') ?? []));
     await Promise.all([zone.ready, preload.ready]);
     return preload;
   }
@@ -369,19 +369,19 @@ export class HarnessWorld {
     if (cat === null) return;
     const tex = this.textures;
     if (tex === null) {
-      await this.bindLegacy(species.flatMap((sp) => [...speciesAtlases(cat, sp)]));
+      await this.bindLegacy(species.flatMap((sp) => [...cat.atlasesOf(sp)]));
       return;
     }
-    const hold = tex.hold(species.flatMap((sp) => tex.sideAtlases(sp, 'front')), undefined, this.preparedHold);
+    const hold = tex.hold(species.flatMap((sp) => cat.sideAtlas(sp, 'front') ?? []), undefined, this.preparedHold);
     this.preparedHold = hold;
     await hold.ready;
   }
 
   /** A view's lease on the side it shows; `legacy` binds every atlas of the species and never releases. */
-  private leaseSprites(speciesId: string, side: CreatureSide, part?: SpritePart): SpriteLease {
-    if (this.textures !== null) return this.textures.show(speciesId, side, part);
+  private leaseSprites(speciesId: string, side: CreatureSide): SpriteLease {
+    if (this.textures !== null) return this.textures.show(speciesId, side);
     const cat = this.catalog;
-    if (cat !== null) void this.bindLegacy(speciesAtlases(cat, speciesId));
+    if (cat !== null) void this.bindLegacy(cat.atlasesOf(speciesId));
     return NO_LEASE;
   }
 
@@ -391,11 +391,11 @@ export class HarnessWorld {
     if (cat === null || p3 === undefined) return;
     await Promise.all(
       ids.filter((id) => !this.legacyBound.has(id)).map(async (id) => {
-        const bind = bindCatalogAtlas(p3.sprites, cat, id);
-        if (bind === null) return;
+        const set = cat.atlas(id);
+        if (set === null) return;
         this.legacyBound.add(id);
         try {
-          await bind;
+          await p3.sprites.bindAtlas(set);
         } catch (e) {
           this.log(`atlas bind failed ${id}: ${String(e)}`);
         }
@@ -426,7 +426,7 @@ export class HarnessWorld {
   /**
    * Texture memory now: render's corrected `texturesSize` (§50.2.2) and the same before the sprite level-0 correction
    * (`rawTexturesSize`, render IMPLEMENTATION-NOTES Part 9), the sprite pool's GPU estimate and its atlases, and
-   * (managed) the residency's bound bytes / idle / refused entries.
+   * (managed) the residency's bound bytes / held / idle entries.
    */
   textureReadout(): {
     readonly texturesSize: number; readonly rawTexturesSize: number; readonly textures: number; readonly spriteBytes: number; readonly spriteAtlases: number; readonly liveBillboards: number;
@@ -439,8 +439,8 @@ export class HarnessWorld {
       texturesSize: c.texturesSize, rawTexturesSize: c.texturesSize + (part3Of(this.renderer)?.sprites.infoOvercountBytes() ?? 0), textures: c.textures,
       spriteBytes: st?.bytes ?? 0, spriteAtlases: st?.atlases ?? 0, liveBillboards: st?.live ?? 0, residency: this.residency,
       managed: m === null ? null : {
-        boundBytes: m.boundBytes, budgetBytes: m.budgetBytes, bound: m.bound, idle: m.idle, denied: m.denied, binds: m.binds, releases: m.releases,
-        held: m.entries.filter((e) => e.refs > 0).map((e) => `${e.id}x${e.refs}${e.denied ? ' (waits)' : ''}`),
+        boundBytes: m.boundBytes, budgetBytes: m.budgetBytes, bound: m.bound, idle: m.idle, binds: m.binds, releases: m.releases,
+        held: m.entries.filter((e) => e.refs > 0).map((e) => `${e.id}x${e.refs}`),
         idleIds: m.entries.filter((e) => e.idle).map((e) => e.id),
       },
     };
@@ -509,9 +509,8 @@ export class HarnessWorld {
     if (this.nameplateLeft <= 0) {
       this.nameplateLeft = NAMEPLATE_MS;
       this.updateNameplates();
-      // World3D's 2 Hz cadence: near statics play their flipbooks; the residency retries what its budget refused
+      // World3D's 2 Hz cadence
       this.legendaries?.setViewer(this.input.pose.x, this.input.pose.z);
-      this.textures?.refresh();
     }
     this.hud.flush();
     const simMs = t1 - t0;

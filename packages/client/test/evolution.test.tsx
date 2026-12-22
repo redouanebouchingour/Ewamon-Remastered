@@ -229,7 +229,7 @@ describe('EvolutionDirector: the world is locked while the sequence plays, and r
     expect(dir.active).toBe(true);
     expect(inputs).toEqual([false]);
     expect(huds).toEqual([false]);
-    // both forms' fronts (flipbooks included) are leased before the sequence starts, released when it ends
+    // both forms' fronts are leased before the sequence starts, released when it ends
     expect(lease.mock.calls.map((c) => `${String(c[0])}:${String((c as unknown[])[1])}`)).toEqual(['bramblecub:front', 'briarbear:front']);
     expect(released).toEqual([]);
     expect(f.requests[0]).toMatchObject({ at: { x: 1, z: 2 }, reduced: true, cheer: 'me' });

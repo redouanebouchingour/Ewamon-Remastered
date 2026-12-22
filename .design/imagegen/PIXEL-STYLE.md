@@ -189,7 +189,8 @@ hand (fire, sparkles).
    it, and one- or two-pixel cracks at stretched joints are filled. The motion lives in `pose()`.
 6. `write_webp.py`: lossless animated WebP sources into `assets-src/creatures/{front,back}/` (the stills move to
    `assets-src/imagegen/kelvyre-anim/stills/`), plus the page closest to the still for `frame-select.json`; then
-   `pnpm --filter @ewa/sprite-pipeline run build` and `dex-anim <id>`.
+   `pnpm --filter @ewa/sprite-pipeline run build` and `dex-anim <id>`. Since 2026-12-22 the game draws only that one page:
+   a loop is for the animated dex picture (the moving 2D flipbooks retired, SPEC §40.1.8).
 
 **How much motion.** The user rejected a version where only the flames and a 2 px breath moved ("the body is very
 stiff"). Measure it: the share of the silhouette that differs between the two most different frames was 17 % for that

@@ -3,6 +3,8 @@
  * and animation rules, the atlas texture contract (supplied mip chain, Nearest magnification, colour spaces), the
  * refcounted atlas cache and dispose, and the billboard pool (one material per atlas, per-object userData only).
  */
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { BufferAttribute, BufferGeometry, LinearMipmapLinearFilter, Matrix4, NearestFilter, NoColorSpace, PerspectiveCamera, RedFormat, SRGBColorSpace, Texture } from 'three/webgpu';
 import type { Mesh, Object3D } from 'three/webgpu';
@@ -365,6 +367,62 @@ describe('§10.4.2 BillboardPool / CreatureBillboard', () => {
     for (let t = 0; t < 500; t += 10) pool.update(10);
     expect(ud.dissolve).toBe(0);
     expect(b.object.children[0]!.visible).toBe(true);
+    // the timeline's resync path: setFaint(1) hides the card and holds, setFaint(0) brings it back
+    b.setFaint(1);
+    for (let t = 0; t < 500; t += 10) pool.update(10);
+    expect(ud.dissolve).toBe(1);
+    expect(b.object.children[0]!.visible).toBe(false);
+    b.setFaint(0);
+    expect(ud.dissolve).toBe(0);
+    expect(b.object.children[0]!.visible).toBe(true);
+    // hitstop: the pool is driven with dt × timeScale = 0, so the bob, the flash and the pose all hold
+    b.setPose('hurt', 240);
+    pool.update(50);
+    const held = [ud.bob, ud.hurt, ud.scaleY, b.object.position.z];
+    for (let i = 0; i < 30; i++) pool.update(0);
+    expect([ud.bob, ud.hurt, ud.scaleY, b.object.position.z]).toEqual(held);
+    pool.dispose();
+  });
+
+  it('a card shows one still frame per side: the rect and the material change only with setFacing, never with time', async () => {
+    const pool = new BillboardPool({ decoder: fakeDecoder() });
+    await pool.bindAtlas(fakeSet('a-001'));
+    await pool.bindAtlas(fakeSet('a-002'));
+    // a species whose two sides live in two atlases
+    const b = pool.acquire(desc('split', 'a-001', { back: desc('x', 'a-002').back }));
+    const quad = b.object.children[0] as Mesh;
+    const front = quad.material;
+    let writes = 0;
+    const rect = b.userDataRecord.rect;
+    const orig = rect.set.bind(rect);
+    rect.set = ((x: number, y: number, z: number, w: number) => { writes++; return orig(x, y, z, w); }) as typeof rect.set;
+    for (let i = 0; i < 600; i++) pool.update(1000 / 60);   // 10 s
+    expect(writes).toBe(0);
+    expect(quad.material).toBe(front);
+    expect(rect).toMatchObject({ x: 0.5, y: 0.5, z: 1, w: 1 });
+    b.setFacing('back');
+    expect(writes).toBe(1);
+    expect(quad.material).not.toBe(front);
+    expect(rect).toMatchObject({ x: 0, y: 0.5, z: 0.5, w: 1 });
+    expect([pool.atlasUsers('a-001'), pool.atlasUsers('a-002')]).toEqual([0, 1]);
+    b.setFacing('front');
+    expect(quad.material).toBe(front);
+    expect([pool.atlasUsers('a-001'), pool.atlasUsers('a-002')]).toEqual([1, 0]);
+    pool.dispose();
+  });
+
+  it('20 cards bobbing for 3000 frames grow the heap by ≤ 64 KB between forced GCs', async () => {
+    setFlagsFromString('--expose_gc');
+    const gc = runInNewContext('gc') as () => void;
+    const pool = new BillboardPool({ decoder: fakeDecoder() });
+    await pool.bindAtlas(fakeSet('a-001'));
+    for (let i = 0; i < 20; i++) pool.acquire(desc(`card:${i}`));
+    for (let i = 0; i < 300; i++) pool.update(1000 / 60);   // warm (JIT, inline caches)
+    gc(); gc();
+    const before = process.memoryUsage().heapUsed;
+    for (let i = 0; i < 3000; i++) pool.update(1000 / 60);
+    gc(); gc();
+    expect(process.memoryUsage().heapUsed - before).toBeLessThanOrEqual(64 * 1024);
     pool.dispose();
   });
 

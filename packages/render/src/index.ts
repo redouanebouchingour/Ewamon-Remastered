@@ -107,7 +107,7 @@ export type { BiomeGenerators, GeoLod, Palette, PropGeo, TreeKind } from './zone
 export type {
   ActorDescriptor, ActorPool, BattlerPose, BattlerRef, BattleStage, Biome, BuildingSpec, CameraRig, Dir, Edge, EvolutionHandle, EvolutionPhase,
   EvolutionRequest, GeneratorSet, HeightfieldData,
-  HudLayer, HudModel, Layout, Marker, Pickup, PropPlacement, SetPieceId, ShinyPalette, SpriteAnim, SpriteDescriptor, AuraKind, SpriteFrame, Tablet, Terrain, TerrainColliderLike,
+  HudLayer, HudModel, Layout, Marker, Pickup, PropPlacement, SetPieceId, ShinyPalette, SpriteDescriptor, AuraKind, SpriteFrame, Tablet, Terrain, TerrainColliderLike,
   TypeName, VfxId, WaterSpec, ZoneHandle, ZoneSpec, ActorSpawn, PlanRoadData, ZonePlanData, RegionLook, ZoneRegion, ZoneRegions,
   HallBounds, InteriorLocalPoint, InteriorLocalRect, InteriorSpec, InteriorTemplateId, InteriorThemeId, InteriorsHandle,
   ObstacleSpec, ObstaclesHandle, NeighbourSpec, CampSlotSpec, CampSpec, CampTrophyKind, CampsHandle,
@@ -117,15 +117,15 @@ export type { ZoneLoader } from './defaults.js';
 
 // ---- part 3: §10.4 creature sprites, §10.7 camera / stage / actors / VFX, §10.9 HUD ----
 export {
-  ATLAS_LEVELS, ATLAS_MAPS, AtlasCache, MAX_SINGLES, SINGLE_TEXELS, animAtlasSetBytes, atlasSetBytes, browserDecoder, chainBytes, chainBytesWH, cropForLevel,
-  loadAnimAtlasTextures, loadAtlasTextures, loadSingleTextures, singleKey, stampAtlasTexture, textureFromLevels,
+  ATLAS_LEVELS, ATLAS_MAPS, AtlasCache, MAX_SINGLES, SINGLE_TEXELS, atlasSetBytes, browserDecoder, chainBytes, cropForLevel,
+  loadAtlasTextures, loadSingleTextures, singleKey, stampAtlasTexture, textureFromLevels,
 } from './sprites/atlas.js';
-export type { AnimAtlasSet, AtlasDecoder, AtlasMap, AtlasMapName, AtlasSet, AtlasTextures, Crop, DecodedImage } from './sprites/atlas.js';
+export type { AtlasDecoder, AtlasMap, AtlasMapName, AtlasSet, AtlasTextures, Crop, DecodedImage } from './sprites/atlas.js';
 export { BillboardPool, CreatureBillboard, createBillboardMaterial, createDecalMaterial, createSpritePool } from './sprites/billboard.js';
 export type { BillboardPoolOptions, BillboardUniforms, BillboardUserData, ModelScope, SpritePool } from './sprites/billboard.js';
 export {
-  ANIM, BATTLER_POSES, BILLBOARD, FALLBACK_HEIGHT_M, POSES, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, flipbookFrame, flipbookPhase01,
-  flipbookTotalMs, paletteFor as spritePaletteFor, poseDurationMs, samplePose,
+  ANIM, BATTLER_POSES, BILLBOARD, FALLBACK_HEIGHT_M, POSES, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt,
+  paletteFor as spritePaletteFor, poseDurationMs, samplePose,
 } from './sprites/tables.js';
 export type { BillboardDims, PaletteValues, PoseDef, PoseSample } from './sprites/tables.js';
 export { TYPE_COLORS, TYPE_NAMES, hexToLinearInto, isTypeName, validateTypeColorTable } from './sprites/typeColors.js';

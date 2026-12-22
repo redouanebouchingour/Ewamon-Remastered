@@ -4,15 +4,19 @@
  * it, its 3D body when "Ewamons overworld" is 3D, the card otherwise.
  *
  * Cost stays flat however many stand in a zone: the camera's ground footprint ends ≈ 24 m from the player, so a
- * creature past `STATIC_FLIPBOOK_FAR_M` is never on screen. It then holds its still frame (`setFlipbook(false)`), its
- * rigged body holds its pose (`setRigAwake(false)`: no mixer step) and it leases no card textures at all. Near again
- * (≤ `STATIC_FLIPBOOK_NEAR_M`), it plays. With 3D bodies on it never leases card textures: the body needs none.
+ * creature past `STANDING_FAR_M` is never on screen. Its rigged body then holds its pose (`setRigAwake(false)`: no mixer
+ * step) and it leases no card textures at all. Near again (≤ `STANDING_NEAR_M`), it moves. With 3D bodies on it never
+ * leases card textures: the body needs none.
  */
 import type { Group } from 'three/webgpu';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
-import { STATIC_FLIPBOOK_FAR_M, STATIC_FLIPBOOK_NEAR_M } from './LegendaryViews';
 import { sideFor } from './creatureTextures';
 import type { LeaseSprites, SpriteLease } from './creatureTextures';
+
+/** A standing creature is awake within this distance of the player (m; the camera shows ≤ ≈ 24 m around the player) … */
+export const STANDING_NEAR_M = 40;
+/** … and asleep beyond this one (hysteresis: walking the edge never thrashes a bind). */
+export const STANDING_FAR_M = 52;
 
 export interface StandingDeps {
   readonly parent: Group;
@@ -41,7 +45,6 @@ export class StandingCreature {
     this.bb = desc === null ? null : d.acquire(desc);
     if (this.bb === null) return;
     this.bb.setFacing(SIDE);
-    this.bb.setFlipbook(false);
     this.bb.setRigAwake(false);
     this.bb.setHeading(yaw);
     this.bb.setPosition(x, d.height(x, z), z);
@@ -87,16 +90,15 @@ export class StandingCreature {
     return this.shown;
   }
 
-  /** The player is at (vx, vz) (2 Hz): near plays, far holds still. Also re-checks the card lease against the 3D switch. */
+  /** The player is at (vx, vz) (2 Hz): a near rig moves, a far one holds still. Also re-checks the card lease against the 3D switch. */
   setViewer(vx: number, vz: number): void {
     if (this.bb === null) return;
     const dist = Math.hypot(this.x - vx, this.z - vz);
-    const near = !(dist > (this.near ? STATIC_FLIPBOOK_FAR_M : STATIC_FLIPBOOK_NEAR_M));   // NaN (no viewer yet) = near
+    const near = !(dist > (this.near ? STANDING_FAR_M : STANDING_NEAR_M));   // NaN (no viewer yet) = near
     const wantLease = near && !this.d.models();
     if (wantLease && this.lease === null) this.lease = this.d.leaseSprites(this.species, SIDE);
     if (near !== this.near) {
       this.near = near;
-      this.bb.setFlipbook(near);
       this.bb.setRigAwake(near);
     }
     if (!wantLease && this.lease !== null) {
