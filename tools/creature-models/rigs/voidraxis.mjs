@@ -1,196 +1,217 @@
-// Voidraxis's rig: a cosmic serpent-dragon coiled in a figure-eight. The coil stays on the ground (root, with the
-// frond); the lit neck rises out of it (spine1, spine2, neck) to the head in profile with its dropped jaw; the thin
-// clawed arms reach forward from the chest; the tail is the strand that tucks up inside the big loop (tail1..3); the
-// mane locks ripple off the head (mane1). Numbers are scad/voidraxis.scad's: its body is a Catmull-Rom spline through
-// `CT` ([sheet x, side, z], laid along Y by W()), rebuilt here; the head is its translate(W(H0)) block (H), facing -Y.
-import { K, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, fold, isAny, near, subFrame } from './lib/geo.mjs';
-import { serpentClips } from './lib/serpent.mjs';
+// Voidraxis's rig: a serpent-dragon standing up out of its own coil. The model is a sculpt (sculpt/voidraxis.mjs) with its
+// own skin weights; this file has the skeleton and the clips.
+//
+// The bottom of the coil is the root and stays on the ground. From it the neck goes up (neck1..neck4, then the head), and
+// the loops run the other way to the tail (loop1..3, tail1..4): a wave down either chain bends the body where it
+// lies. A turn low in a chain carries everything after it, so the loops' turns stay at a degree or two. The mane, the
+// whiskers and the claws (rx > 0 closes them) have their own joints; the arms go through named poses.
+import { HANDS, HEAD, J, SPINE } from '../sculpt/voidraxis.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { euler } from './lib/limbs.mjs';
+import { armPoser, eyeSlits as eyes } from './lib/pose.mjs';
 
-const LIT = [0.28, 0.11, 0.54];
-const MANE = [[0.15, 0.08, 0.27], [0.25, 0.42, 0.56], [0.36, 0.2, 0.6]];
-const WHISK = [0.36, 0.2, 0.6];
-const CLAW = [0.86, 0.76, 0.94];
-const FANG = [0.94, 0.9, 0.98];
-const MOUTH = [0.12, 0.03, 0.14];
-
-const W = ([x, d, z]) => [-d, x, z];
-
-const cr = (a, b, c, d, t) => [0, 1, 2].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
-function spline(P, n) {
-  const out = [];
-  for (let i = 0; i < P.length - 1; i++) {
-    for (let k = 0; k < n; k++) out.push(cr(P[Math.max(i - 1, 0)], P[i], P[i + 1], P[Math.min(i + 2, P.length - 1)], k / n));
-  }
-  out.push(P[P.length - 1]);
-  return out;
-}
-function lerpR(R, n) {
-  const out = [];
-  for (let i = 0; i < R.length - 1; i++) for (let k = 0; k < n; k++) out.push(R[i] + ((R[i + 1] - R[i]) * k) / n);
-  out.push(R[R.length - 1]);
-  return out;
-}
-
-const CT = [[-6.5, 0, 29], [-3.6, 0, 26.8], [-3, 0, 24], [-4.5, 0, 20.5], [-5.6, 0, 16.5], [-5.8, 0, 12.5],
-  [-4, 0, 9.0], [0.5, -0.8, 7.8], [5.5, -2.4, 8.4], [10, -4.2, 9], [13.8, -6.8, 11.6], [15, -10, 15.5], [13.6, -11.8, 20.2],
-  [9.5, -11.2, 23.5], [5, -7.4, 22], [1.0, 0, 18.2], [-3, 8.6, 14.6], [-7.2, 10.8, 13.6], [-10.8, 10.8, 11.8],
-  [-12.2, 8.8, 8.2], [-10.6, 5.4, 4.2], [-6.8, 2.6, 2.2], [-2, 0, 1.6], [3, -0.6, 1.8], [7, -0.6, 3.2],
-  [9.2, 1.5, 6], [8.6, 2, 9.6], [6, 2, 12.4], [3, 1.2, 14.6], [0.8, 0.4, 16], [-0.5, -0.4, 16.6]];
-const CR = [2.1, 2.6, 2.9, 3.3, 3.5, 3.4, 3.2, 3.1, 3, 2.9, 2.8, 2.7, 2.6, 2.5, 2.4, 2.3, 2.3, 2.3, 2.3, 2.2, 2, 1.8, 1.65,
-  1.55, 1.5, 1.45, 1.4, 1.35, 1.25, 0.9, 0.5];
-const N = 2;
-const PTS = spline(CT, N).map(W);
-const RS = lerpR(CR, N);
-
-// the mane locks ([sheet x, z] points, radii, side), as in the scad (side x 1.3); locks 7..9 hang down the neck
-const LOCKS = [
-  [[[-9.5, 33.5], [-6, 36.2], [-1, 37.6], [4, 37.2], [8.5, 36.6], [11.2, 36.4], [11.9, 35.6]], [1.3, 1.25, 1.05, 0.8, 0.5, 0.25, 0.08], -0.6],
-  [[[-9, 33], [-5, 35.6], [0, 36.6], [4.5, 36.4], [7.5, 35.6], [9.2, 35.9]], [1.25, 1.2, 1.0, 0.7, 0.35, 0.08], 1.4],
-  [[[-8, 32.4], [-3, 34.6], [2, 34.8], [6.5, 33.6], [9.6, 31.8], [11.6, 31.2], [11.2, 31.9]], [1.45, 1.4, 1.2, 0.9, 0.5, 0.2, 0.08], -1.6],
-  [[[-7, 31.6], [-2.5, 33.4], [2.5, 33.2], [6.2, 32.4], [8.6, 32.8], [10, 33.6]], [1.25, 1.2, 0.95, 0.6, 0.3, 0.08], 1.8],
-  [[[-6.5, 31], [-2, 32.2], [2.5, 31.4], [6, 30.2], [8.5, 29.8], [10, 30.3]], [1.35, 1.3, 1.05, 0.65, 0.3, 0.08], -2.2],
-  [[[-5, 29.8], [-1.5, 30], [2.5, 28.8], [4.8, 27.4], [6, 27.2]], [1.25, 1.15, 0.8, 0.35, 0.08], -1.4],
-  [[[-4, 29.4], [0, 29.6], [3.5, 28.8], [6, 29.2], [7.2, 30]], [1.15, 1.05, 0.7, 0.3, 0.08], 1.6],
-  [[[-1.4, 28], [0.2, 25.2], [1.2, 22.4], [1.6, 20.6], [2.4, 19.4]], [1.0, 0.85, 0.6, 0.3, 0.08], 0.6],
-  [[[1.2, 28], [2.4, 25.6], [3.2, 23.4], [3.8, 22.2]], [0.9, 0.65, 0.3, 0.08], 1.4],
-  [[[0.2, 27.4], [1.6, 24.8], [1.8, 22.6], [1.2, 21.2]], [0.8, 0.6, 0.3, 0.08], -1.2],
-  [[[-11.6, 31.4], [-9.8, 34.2], [-7, 36.6], [-3.8, 38.3], [-0.8, 38.6]], [0.9, 0.85, 0.7, 0.4, 0.08], -1.0],
-  [[[-10.6, 31.8], [-8.6, 34.6], [-5.6, 37.0], [-2.6, 37.4]], [0.85, 0.8, 0.5, 0.08], 0.8],
-].map(([p, r, d]) => ({ pts: spline(p.map(([x, z]) => W([x, d * 1.3, z])), 2), rs: lerpR(r, 2) }));
-const WHISKERS = [[-3.1, 0.3], [3.1, 0.3]].map(([d, dz]) => ({
-  pts: [[-8.6, d * 0.5, 26.8 + dz], [-4.5, d, 26.6 + dz], [0, d, 26.2 + dz], [5, d * 0.7, 26.4 + dz], [10, d * 0.4, 26 + dz],
-    [14, d * 0.25, 25.7 + dz], [16.6, d * 0.2, 25.9 + dz]].map(W),
-  rs: [0.32, 0.28, 0.24, 0.2, 0.16, 0.12, 0.06],
-}));
-
-// arms: the left (+X) one as in the scad, the right one its mirror
-const AR = [[-6.5, -2.6, 16.6], [-10.5, -3.4, 16.2], [-14.3, -3.8, 18.0], [-15.3, -3.9, 18.3]];
-const FINGERS = [[[-16.6, 19.4], [-16.0, 19.9]], [[-17.4, 18.6], [-17.6, 17.4]], [[-16.9, 16.9], [-16.4, 15.4]], [[-15.4, 16.4], [-14.5, 15.2]]];
-const mx = ([x, y, z]) => [-x, y, z];
-const ARM = { L: AR.map(W), R: AR.map((p) => mx(W(p))) };
-const FL = FINGERS.map(([a, b]) => [W([a[0], -3.9, a[1]]), W([b[0], -3.9, b[1]])]);
-const FING = { L: FL, R: FL.map(([a, b]) => [mx(a), mx(b)]) };
-
-const H = subFrame(W([-8.5, 0, 29.6]), [0, 0, 0], 1);
-const spine = ['spine1', 'spine2', 'neck'];
-const tail = ['tail1', 'tail2', 'tail3'];
-const mane = ['mane1'];
-
-// the eyes, looking forward and out from both sides of the head
-const EYE = { size: 1.1, flat: 0.45 };
-const face = eyeKit({
-  eyes: [{ side: 'L', at: H.world([1.65, -2.3, 0.05]), yaw: 38, ...EYE }, { side: 'R', at: H.world([-1.65, -2.3, 0.05]), yaw: -38, ...EYE }],
-  skin: LIT,
-});
+const SIDES = ['L', 'R'];
+const names = SPINE.map((s) => s[0]);
+const ROOT = names.indexOf('root');
+const necks = ['neck1', 'neck2', 'neck3', 'neck4'];
+const loops = names.slice(ROOT + 1);
+const handRot = (s) => euler([0, 1, 2].map((i) => HANDS[s].map((a) => a[i])));
 
 const joints = [
-  { name: 'root', at: W([-2, 0, 0]) },
-  { name: 'spine1', parent: 'root', at: W(CT[5]) },
-  { name: 'spine2', parent: 'spine1', at: W(CT[4]) },
-  { name: 'neck', parent: 'spine2', at: W(CT[2]) },
-  { name: 'head', parent: 'neck', at: W([-6.2, 0, 28.6]) },
-  { name: 'jaw', parent: 'head', at: H.world([0, 0.3, -3.0]) },
-  { name: 'mane1', parent: 'head', at: W([-6.5, 0, 31.6]) },
-  { name: 'armL', parent: 'spine2', at: ARM.L[0] },
-  { name: 'foreL', parent: 'armL', at: ARM.L[1] },
-  { name: 'armR', parent: 'spine2', at: ARM.R[0] },
-  { name: 'foreR', parent: 'armR', at: ARM.R[1] },
-  { name: 'tail1', parent: 'root', at: W(CT[25]) },
-  { name: 'tail2', parent: 'tail1', at: W(CT[26]) },
-  { name: 'tail3', parent: 'tail2', at: W(CT[27]) },
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] },
+  ...necks.map((n, i) => ({ name: n, parent: i ? necks[i - 1] : 'root', at: J[n] })),
+  { name: 'head', parent: 'neck4', at: J.head },
+  { name: 'jaw', parent: 'head', at: J.jaw },
+  ...loops.map((n, i) => ({ name: n, parent: i ? loops[i - 1] : 'root', at: J[n] })),
+  { name: 'maneT', parent: 'head', at: J.maneT }, { name: 'maneL', parent: 'head', at: J.maneL }, { name: 'maneR', parent: 'head', at: J.maneR },
+  { name: 'mane1', parent: 'neck4', at: J.mane1 }, { name: 'mane2', parent: 'neck3', at: J.mane2 },
+  ...SIDES.flatMap((s) => [
+    { name: `eye${s}`, parent: 'head', at: J.eye[s], rot: [HEAD.pitch, s === 'L' ? -20 : 20, 0] },
+    { name: `whis${s}1`, parent: 'jaw', at: J.whis[`${s}1`] }, { name: `whis${s}2`, parent: `whis${s}1`, at: J.whis[`${s}2`] },
+    { name: `arm${s}`, parent: 'neck2', at: J.shoulder[s] },
+    { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] },
+    { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s], rot: handRot(s) },
+    { name: `claw${s}`, parent: `hand${s}`, at: J.claw[s], rot: handRot(s) },
+  ]),
 ];
 
-/** The joint of a body point by its spline span (CT i to i + 1). */
-function spanJoint(i) {
-  const s = Math.floor(i / N);
-  if (s <= 1) return 'neck';
-  if (s <= 3) return 'spine2';
-  if (s === 4) return 'spine1';
-  if (s >= 25) return tail[Math.min(2, s - 25)];
-  return 'root';
-}
+// ---- pieces ---------------------------------------------------------------------------------------------------------
 
-const HEAD = [[[2.0, 2.6, 2.1], [0, 0.6, 0.4]], [[1.6, 1.8, 1.25], [0, -2.2, 0.55]], [[1.35, 1.3, 1.2], [0, -3, -1.2]],
-  [[1.1, 1.4, 1.0], [0, -5, -1.5]], [[0.85, 0.7, 0.8], [0, -6.3, -1.6]], [[0.6, 0.8, 0.5], [0, -6.0, -0.75]],
-  [[0.6, 1.4, 0.5], [1.35, -2.3, 0.9]], [[0.6, 1.4, 0.5], [-1.35, -2.3, 0.9]], [[1.25, 1.25, 1.35], [1.65, -2.3, 0.05]], [[1.25, 1.25, 1.35], [-1.65, -2.3, 0.05]]];
-const JAW = [[[1.3, 1.4, 1.0], [0, -0.3, -3.8]], [[1.0, 1.3, 0.95], [0, -2.6, -5.6]], [[0.75, 0.7, 0.7], [0, -3.9, -5.2]]];
-const BARBEL = [[0.8, -6.7, -2.0], [1.0, -8.1, -2.2], [1.2, -8.9, -1.1], [1.4, -8.6, 0.3], [1.5, -7.6, 0.9], [1.5, -6.6, 0.8]];
-const BARBEL_R = [0.3, 0.28, 0.24, 0.2, 0.15, 0.06];
-// upper fangs on the head, lower teeth on the jaw: [base, tip, r]
-const UPPER = [[[0.75, -3.0, -2.2], [0.75, -3.15, -4.3], 0.32], [[0.6, -5.4, -2.3], [0.6, -5.5, -3.4], 0.24]];
-const LOWER = [[[0.6, -3.6, -4.7], [0.6, -3.7, -3.7], 0.22], [[0.7, -2.4, -4.9], [0.7, -2.4, -4.1], 0.2]];
-
-function assign(c, rgb) {
-  const h = H.local(c);
-  const hf = fold(h);
-  // the whiskers: the root on the head, the long trailing rest on the neck
-  if (near(rgb, WHISK)) {
-    const w = Math.min(...WHISKERS.map((k) => chainHit(c, k.pts, k.rs).d));
-    const l = Math.min(...LOCKS.map((k) => chainHit(c, k.pts, k.rs).d));
-    if (w < l && w < 1.6) return h[1] < 3.5 ? 'head' : 'neck';
-  }
-  if (isAny(rgb, MANE)) {
-    if (c[2] < 31.5 && h[1] > 4 && c[2] > 18 && Math.min(...[7, 8, 9].map((i) => chainHit(c, LOCKS[i].pts, LOCKS[i].rs).d)) < 1.4) return 'neck';
-    // crown spines and locks rising from over the brow stay on the head
-    if (h[1] < -1.5) return 'head';
-    return 'mane1';
-  }
-  if (near(rgb, MOUTH)) return h[2] < -3.7 ? 'jaw' : 'head';
-  if (near(rgb, FANG)) {
-    const up = Math.min(...UPPER.map(([a, b, r]) => capD(hf, a, b, r, 0.05)));
-    const lo = Math.min(...LOWER.map(([a, b, r]) => capD(hf, a, b, r, 0.05)));
-    return lo < up ? 'jaw' : 'head';
-  }
-  const headD = Math.min(blobD(h, HEAD), chainHit(hf, BARBEL, BARBEL_R).d);
-  const jawD = blobD(h, JAW);
-  const parts = [['head', headD], ['jaw', jawD * 1.02]];
-  for (const S of ['L', 'R']) {
-    const A = ARM[S];
-    parts.push([`arm${S}`, capD(c, A[0], A[1], 1.0, 0.8)]);
-    parts.push([`fore${S}`, Math.min(capD(c, A[1], A[2], 0.8, 0.65), capD(c, A[2], A[3], 0.65, 0.7),
-      ...FING[S].map(([a, b]) => Math.min(capD(c, A[3], a, 0.36, 0.24), capD(c, a, b, 0.24, 0.05))))]);
-  }
-  const hit = chainHit(c, PTS, RS);
-  parts.push([spanJoint(hit.i), hit.d]);
-  return closest(parts);
-}
-
-// the long arms reach forward under the jaw: lower the template's raised-arm poses so the claws stay off the face
-const lower = (k) => ({ ...both('arm', { r: [18 * k, 0, 0] }), ...both('fore', { r: [22 * k, 0, 0] }) });
-const base = serpentClips({
-  face, spine, tail, mane,
-  add: {
-    celebrate: (t, u) => lower(Math.sin(Math.PI * u)),
-    idle_hiss: (t, u) => lower(win(u, 0.12, 0.78, 0.1)),
-  },
+const ARMS = {
+  rake: [[0.8, -0.35, 0.5], [0.3, -0.45, 1]],              // drawn up to strike
+  strike: [[0.45, -1, 0.05], [0.0, -1, -0.12]],
+  wide: [[1, -0.25, 0.2], [0.6, -0.55, 0.75]],
+  limp: [[0.55, -0.35, -0.8], [0.1, -0.5, -0.9]],
+  tuck: [[0.55, -0.5, -0.65], [-0.25, -1, 0.45]],
+  flung: [[1, 0.1, 0.1], [0.75, -0.3, 0.7]],
+};
+const { arm, arms } = armPoser(J, ARMS);
+/** The neck, bottom to top, each [rx, ry, rz], and the head. */
+const neck = (a, b, c, d, h) => ({ neck1: { r: a }, neck2: { r: b }, neck3: { r: c }, neck4: { r: d }, head: { r: h } });
+const nod = (a, b, c, d, h) => neck([a, 0, 0], [b, 0, 0], [c, 0, 0], [d, 0, 0], [h, 0, 0]);
+const jaw = (a) => ({ jaw: { r: [a, 0, 0] } });
+const claws = (l, r = l) => ({ clawL: { r: [l, 0, 0] }, clawR: { r: [r, 0, 0] } });
+/** A slow wave through the coil, tail last. */
+const coil = (u, g = 1, c = 1) => Object.fromEntries(loops.map((n, i) => { const k = [0.35, 0.5, 0.7, 1.0, 1.6, 3, 6][i]; return [n, { r: [0.5 * k * g * osc(u, c, -0.09 * i), k * g * osc(u, c, 0.1 - 0.09 * i), 0.8 * k * g * osc(u, c, 0.3 - 0.09 * i)] }]; }));
+/** The mane and the whiskers in a wind of their own: `back` streams them behind, `up` lifts them. */
+const windy = (u, { g = 1, c = 2, back = 0, up = 0 } = {}) => ({
+  maneT: { r: [2.4 * g * osc(u, c) - back * 0.7 + up * 0.6, 2 * g * osc(u, c, 0.3), 0] },
+  maneL: { r: [1.4 * g * osc(u, c, 0.2), -2.4 * g * osc(u, c, 0.1) - up * 0.8, 2.4 * g * osc(u, c, 0.4) + back * 0.7] },
+  maneR: { r: [1.4 * g * osc(u, c, 0.7), 2.4 * g * osc(u, c, 0.6) + up * 0.8, -2.4 * g * osc(u, c, 0.9) - back * 0.7] },
+  mane1: { r: [2.4 * g * osc(u, c, -0.15) + up * 0.7 - back * 0.2, 0, 2 * g * osc(u, c, 0.2)] },
+  mane2: { r: [2.8 * g * osc(u, c, -0.3) + back * 0.8 + up * 0.5, 0, 2 * g * osc(u, c, 0.05)] },
+  whisL1: { r: [3 * g * osc(u, c, 0.1), -4 * g * osc(u, c, 0.2) - up * 0.6, 4 * g * osc(u, c, 0.3) + back * 0.9] }, whisL2: { r: [5 * g * osc(u, c, -0.1), -8 * g * osc(u, c, 0) - up * 0.6, 6 * g * osc(u, c, 0.1) + back] },
+  whisR1: { r: [3 * g * osc(u, c, 0.6), 4 * g * osc(u, c, 0.7) + up * 0.6, -4 * g * osc(u, c, 0.8) - back * 0.9] }, whisR2: { r: [5 * g * osc(u, c, 0.4), 8 * g * osc(u, c, 0.5) + up * 0.6, -6 * g * osc(u, c, 0.6) - back] },
 });
+const J0 = 13;   // the mouth hangs open, as drawn
+
+// ---- clips ----------------------------------------------------------------------------------------------------------
 
 const clips = {
-  ...base,
-
-  // fidget: rakes the air with both clawed hands, the jaw working, a slow glare round
-  idle_rake: {
-    seconds: 2.4,
+  // the neck weaves like a cobra's, a wave runs down through the coil, the claws knead the air
+  idle: {
+    seconds: 4,
     pose: (t, u) => {
-      const on = win(u, 0.1, 0.8, 0.1);
-      const rake = osc(u, 3) * on;
-      const look = K(u, [[0, 0], [0.2, 16], [0.55, 16], [0.75, -10], [0.9, 0]]);
-      return merge({
-        neck: { r: [-3 * on, 0, 0] },
-        head: { r: [-4 * on, 0, look] },
-        jaw: { r: [8 * on, 0, 0] },
-        mane1: { r: [3 * osc(u, 2), 0, 2 * osc(u, 2, 0.25)] },
-        armL: { r: [-10 * on + 16 * rake, -12 * on, 0] },
-        foreL: { r: [-8 * on - 14 * rake, 0, 0] },
-        armR: { r: [-10 * on - 16 * rake, 12 * on, 0] },
-        foreR: { r: [-8 * on + 14 * rake, 0, 0] },
-        ...face.pose('open', blinks(u, [[0.88, 0.92]])),
-      });
+      const s = osc(u, 1); const c = osc(u, 1, 0.25); const look = K(u, [[0, 0], [0.18, 0], [0.32, 9], [0.48, 9], [0.62, -9], [0.82, -9], [0.95, 0]]);
+      return {
+        ...neck([0.8 * c, 1.2 * s, 0], [-1.2 * c, 1.2 * s, 0], [1 * osc(u, 2, 0.1), -1.2 * s, 1.5 * s], [0.8 * osc(u, 2, 0.3), -1.2 * s, look * 0.35], [1.2 * osc(u, 2, 0.45), look * 0.2, look * 0.65]),
+        ...jaw(J0 + 3 * osc(u, 2, 0.2)), ...eyes(blinks(u, [[0.36, 0.4], [0.88, 0.92]])), ...coil(u), ...windy(u),
+        ...arm('L', u, [[0, 'guard']], [0.06 * osc(u, 1, 0.1), 0, 0.09 * osc(u, 2, 0.2)]), ...arm('R', u, [[0, 'guard']], [0.06 * osc(u, 1, 0.4), 0, 0.09 * osc(u, 2, 0.55)]), ...claws(4 + 14 * osc(u, 2, 0.1), 4 + 14 * osc(u, 2, 0.5)),
+      };
+    },
+  },
+
+  // it pours itself forward: the wave runs hard through the loops, the head holds level over it
+  walk: {
+    seconds: 1.1,
+    pose: (t, u) => {
+      const s = osc(u, 1); const c = osc(u, 1, 0.25);
+      return {
+        root: { p: [0.7 * s, -0.5, 0.35 * (0.5 + 0.5 * osc(u, 2))], r: [0, 0, 2 * c] }, ...neck([6, 2.6 * s, 2 * c], [3, 1.6 * s, 2 * c], [-3, -2.4 * s, -2 * c], [-3, -2.4 * s, -2 * c], [-4, 0, -2.5 * c]),
+        ...jaw(J0 - 3), ...eyes(0), ...coil(u, 2.2), ...windy(u, { g: 1.3, back: 10 }),
+        ...arm('L', u, [[0, 'guard']], [0, 0.22 * c, 0.1 * s]), ...arm('R', u, [[0, 'guard']], [0, -0.22 * c, -0.1 * s]), ...claws(10),
+      };
+    },
+  },
+
+  // fidget: the head swings round on the long neck to look past its own coil
+  idle_look: {
+    seconds: 2.8,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.2, 1], [0.74, 1], [0.95, 0]]);
+      return {
+        ...neck([0, 2 * on, 2 * on], [2 * on, 2 * on, 3 * on], [0, 3 * on, 6 * on], [0, 3 * on, 10 * on], [3 * on + osc(u, 2), 7 * on, 16 * on]), ...jaw(J0 - 6 * on), ...eyes(0.35 * on + blinks(u, [[0.88, 0.92]])),
+        ...coil(u), ...windy(u), ...arm('L', u, [[0, 'guard']]), ...arm('R', u, [[0, 'guard']], [0, 0, 0.12 * on]), ...claws(4, 4 + 16 * on),
+      };
+    },
+  },
+
+  // fidget: it draws its claws through the air, one hand after the other, and hisses
+  idle_rake: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const a = K(u, [[0.12, 0], [0.24, 1], [0.32, 1], [0.44, 0]]); const b = K(u, [[0.42, 0], [0.54, 1], [0.62, 1], [0.76, 0]]);
+      return {
+        ...neck([2 * (a + b), 0, 0], [3 * (a + b), 0, 3 * (a - b)], [0, 0, 4 * (a - b)], [-2 * (a + b), 0, -3 * (a - b)], [-3 * (a + b), 0, -4 * (a - b)]), ...jaw(J0 + 14 * win(u, 0.14, 0.72, 0.1)), ...eyes(0.25 * (a + b)), ...coil(u, 1.2), ...windy(u, { g: 1.3 }),
+        ...arm('R', u, [[0, 'guard'], [0.14, 'rake'], [0.26, 'strike'], [0.34, 'strike'], [0.52, 'guard']]), ...arm('L', u, [[0, 'guard'], [0.3, 'guard'], [0.44, 'rake'], [0.56, 'strike'], [0.64, 'strike'], [0.9, 'guard']]),
+        ...claws(4 - 14 * win(u, 0.36, 0.52, 0.06) + 40 * b, 4 - 14 * win(u, 0.06, 0.22, 0.06) + 40 * a),
+      };
+    },
+  },
+
+  // battle: the neck coils back over the body, jaws opening, both claws up
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const w = smooth(u / 0.85);
+      return { root: { p: [0, 0.8 * w, 0] }, ...nod(-7 * w, -9 * w, 3 * w, 8 * w, 9 * w), ...jaw(J0 + 8 * w), ...eyes(0.2 * w), ...coil(0, 0), ...windy(u, { g: 0.3, c: 1, back: -7 * w, up: 5 * w }), ...arms(u, [[0, 'guard'], [0.85, 'rake']]), ...claws(4 - 14 * w) };
+    },
+  },
+
+  // battle: it strikes like a snake, the whole neck thrown at the foe; the jaws shut at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const pre = K(u, [[0, 1], [0.3, 0]]); const hit = K(u, [[0.08, 0], [0.4, 1], [0.62, 1], [1, 0]]); const open = K(u, [[0, 8], [0.28, 26], [0.42, -8], [0.62, -8], [1, 0]]);
+      return {
+        root: { p: [0, 0.8 * pre - 3.0 * hit, 0] }, ...nod(-7 * pre + 15 * hit, -9 * pre + 17 * hit, 3 * pre - 4 * hit, 8 * pre - 12 * hit, 9 * pre - 12 * hit), ...jaw(J0 + open), ...eyes(0.15), ...coil(u, 0),
+        ...windy(u, { g: 0.4, c: 1, back: -7 * pre + 20 * hit, up: 5 * pre }), ...arms(u, [[0, 'rake'], [0.12, 'rake'], [0.4, 'strike'], [0.62, 'strike'], [1, 'guard']]), ...claws(-10 * pre + 34 * hit),
+      };
+    },
+  },
+
+  // battle: hit. The neck whips back, the coil takes the shock
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const q = shake(u, 5);
+      return { root: { p: [0.4 * q, 1.6 * k, 0], r: [0, 0, 1.5 * q] }, ...neck([-6 * k, 2 * q, 0], [-8 * k, 2 * q, 0], [-6 * k, 3 * q, 0], [-5 * k, 3 * q, 4 * k], [-9 * k, 5 * q, 8 * k]), ...jaw(J0 + 16 * k), ...eyes(u > 0.06 ? 1 : 0), ...coil(u, 1.2, 2), ...windy(u, { g: 1.2, back: -13 * k }), ...arms(k, [[0, 'guard'], [1, 'flung']]), ...claws(4 - 16 * k) };
+    },
+  },
+
+  // battle: a smaller blow, the head ducked behind its claws
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+      return { root: { p: [0, 1 * k, 0] }, ...nod(-4 * k, 2 * k, 5 * k, 5 * k, 3 * k), ...jaw(J0 - 11 * k), ...eyes(0.7 * k), ...coil(u, 0), ...windy(u, { g: 0.5, c: 1, back: -7 * k }), ...arms(k, [[0, 'guard'], [1, 'tuck']]), ...claws(4 + 26 * k) };
+    },
+  },
+
+  // battle: knocked out. The neck sways, gives way link by link, and the head comes down before its coil
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const j = win(u, 0, 0.22, 0.05); const d = smooth((u - 0.14) / 0.6); const e = smooth((u - 0.24) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return {
+        root: { p: [0, 1.2 * j + 2.4 * d, 0] }, ...neck([-5 * j + 27 * d, 3 * sway, 0], [-6 * j + 30 * d, 2 * sway + 2 * d, 4 * d], [-4 * j + 15 * e, 0, 5 * d], [-2 * j - 6 * e, 0, 5 * d], [-8 * j - 26 * e, 12 * e, 6 * d]),
+        ...jaw(J0 + 12 * j - 5 * d), ...eyes(Math.max(j, 1.5 * d)), ...coil(u, 1 - d), ...windy(u, { g: 1 - 0.8 * d, back: -8 * j, up: -8 * d }), ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.74, 'limp']]), ...claws(4 + 24 * d),
+      };
+    },
+  },
+
+  // battle / evolution: it rears to its full height and roars at the sky, the mane on end
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.36, 1], [0.86, 1], [1, 0]]); const q = Math.sin(TAU * 6 * u) * k;
+      return {
+        root: { p: [0, 0, 0] }, ...neck([5 * g - 3 * k, 0, 0], [6 * g - 5 * k, 0, 0.4 * q], [5 * g - 4 * k, 0, 0.6 * q], [4 * g - 4 * k, 0, 0.8 * q], [6 * g - 7 * k, 0, 1.2 * q]), ...jaw(J0 - 8 * g + 20 * k + 2 * q), ...eyes(0.7 * g), ...coil(u, 1.6, 1),
+        ...windy(u, { g: 1.6, c: 3, up: 8 * k }), ...arms(u, [[0, 'guard'], [0.18, 'tuck'], [0.38, 'wide'], [0.84, 'wide'], [1, 'guard']], [0, 0, 0.03 * q]), ...claws(4 + 26 * g - 18 * k),
+      };
+    },
+  },
+
+  // sent out: coiled tight with its head down, then it unwinds and stands
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const c = 1 - smooth((u - 0.18) / 0.54); const over = win(u, 0.55, 0.98, 0.16);
+      return { root: { p: [0, 1.6 * c, 0], r: [0, 0, -16 * c] }, ...nod(19 * c - 2 * over, 24 * c - 3 * over, 16 * c - 2 * over, 2 * c, -14 * c - 4 * over), ...jaw(J0 - 10 * c + 12 * over), ...eyes(u < 0.3 ? 1 : 0), ...coil(u, 1.5), ...windy(u, { g: 1.2, c: 1, up: 9 * over - 6 * c }), ...arms(u, [[0, 'tuck'], [0.35, 'tuck'], [0.6, 'wide'], [1, 'guard']]), ...claws(4 + 24 * c) };
+    },
+  },
+
+  // recalled: a slow bow of the long neck
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => {
+      const k = win(u, 0, 1.2, 0.4);
+      return { root: { p: [0, 0.6 * k, 0] }, ...nod(5 * k, 7 * k, 7 * k, 6 * k, 5 * k), ...jaw(J0 - 11 * k), ...eyes(k), ...coil(u, 0.6), ...windy(u, { g: 0.7, c: 1 }), ...arms(u, [[0, 'guard'], [0.5, 'tuck']]), ...claws(4 + 14 * k) };
     },
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+/**
+ * The mane hangs: when the neck goes down, the hair would go up with the back of the head like a fan. Each part of it is
+ * turned back by how far everything above it has nodded, so that it falls along the neck instead,
+ * the locks at the sides parting to either side of it.
+ */
+const LAY = { maneT: ['neck1', 'neck2', 'neck3', 'neck4', 'head'], maneL: ['neck1', 'neck2', 'neck3', 'neck4', 'head'], maneR: ['neck1', 'neck2', 'neck3', 'neck4', 'head'], mane1: necks, mane2: necks.slice(0, 3) };
+function lay(pose) {
+  const out = {};
+  for (const [j, above] of Object.entries(LAY)) { const nod = above.reduce((a, n) => a + (pose[n]?.r?.[0] ?? 0), pose.root?.r?.[0] ?? 0); const k = Math.max(0, nod - 6); const s = j === 'maneL' ? 1 : j === 'maneR' ? -1 : 0; out[j] = { r: [-(s ? 0.95 : 1.2) * k, s * 0.7 * k, 0] }; }
+  return merge(pose, out);
+}
+
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => lay(merge(c.pose(t, u))) }])) });

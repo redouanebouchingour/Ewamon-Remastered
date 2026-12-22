@@ -196,6 +196,12 @@ long-necked quadrupeds.
   channels cost one key; `resample` drops redundant keys. Watch the client's public byte ceiling (asset-audit
   `--bytes`); it was already over budget before Flowbot.
 
+- **Knees and planted feet by IK** (Zenryu, 2026-12-22): `legIk()` in `rigs/lib/limbs.mjs` takes how the root moved and where
+  the ankles should be and returns the leg, shin and foot rotations, so a clip can crouch, step, lunge or sink to the
+  ground with the soles staying put. It needs `shinL/R` and `footL/R` joints (`stance()` in `rigs/zenryu.mjs`).
+- **Arms by direction**: `aimArm()` (same file) points the upper arm and the forearm along given directions from any rest
+  pose. Name the poses (guard, chamber, punch, block) and key between them.
+
 ## Pitfalls we hit
 
 - **Double bob = shaking.** The card's idle bob ran on top of the clip's own hover bob. Rigged bodies now skip the

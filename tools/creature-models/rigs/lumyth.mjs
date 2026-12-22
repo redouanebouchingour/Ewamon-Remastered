@@ -1,151 +1,268 @@
-// Lumyth's rig: a cosmic spirit girl whose long hair falls down the front as one wavy column and coils into a galaxy
-// disc on the ground. The torso, cape and the lower side locks are the body; the hair ball, face, halo and upper side
-// locks the head (its top curl a wisp chain); the bent arms arm + hand (forearm and open palm); the hair column and
-// its disc a hanging tail chain; the leaf wings wingL / wingR (a butterfly beat through `add`, the floater template
-// has none); the back drape is the body, the long wavy locks flowing out of it veilL / veilR and the pale smoke
-// strands at their ends frondL / frondR, all swaying through `add`.
-// Numbers are scad/lumyth.scad's. Lumyth Tenjin shares the body and passes its own colours (lumyth_tenjin.mjs).
-import { K, TAU, both, merge, osc, rigDef } from './lib/anim.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, ellD, isAny, near } from './lib/geo.mjs';
+// Lumyth's rig: a spirit girl who floats on her own hair. The model is a sculpt (sculpt/lumyth.mjs) that brings smooth skin
+// weights; the pivots come from there, so this file is only the skeleton and the clips. Everything that hangs has its own
+// joints and trails behind: the rope of hair (tail1…6) with the little galaxy at its end (disc, always turning), the curl, the
+// side locks, the cape (cape, cape2, its two points capeL / capeR), four ribbons, two-part wings; the crown of stars (halo)
+// turns slowly over the head. `orb` is a little galaxy kept inside the chest that a fidget and the attack take out.
+// makeRig(opts) is shared by Lumyth Tenjin and Noxmyth.
+import { CURL_N, HALO_TILT, J, TAIL_N } from '../sculpt/lumyth.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { armPoser } from './lib/pose.mjs';
 
-const C30 = Math.cos(Math.PI / 6);
-const S = (sx, z, y = 0) => [(sx + 2 - 0.5 * y) / C30, y, z];   // scad's S(): the sheet point at depth y
+const SIDES = ['L', 'R'];
+const HIDE = 1e-3;
 
-// the colours the assign rules read; Lumyth Tenjin (lumyth_tenjin.mjs) passes its own
-export const LUMYTH = {
-  skin: [0.66, 0.61, 0.9],
-  rim: [0.74, 0.7, 0.94],
-  paint: [[0.82, 0.6, 0.94], [0.6, 0.82, 0.97], [0.96, 0.93, 0.99], [0.2, 0.12, 0.44]],   // pink, cyan, core, dark
-  cape: [[0.29, 0.2, 0.54], [0.14, 0.08, 0.33]],
-  wing: [[0.72, 0.64, 0.95], [0.87, 0.83, 0.98], [0.97, 0.84, 0.97]],
-  star: [1, 0.98, 0.94],
-  gold: [[0.98, 0.82, 0.42], [0.78, 0.58, 0.28]],
-  tendril: [0.6, 0.56, 0.86],
-  face: [[0.18, 0.09, 0.4], [0.64, 0.38, 0.9], [0.99, 0.84, 1], [1, 1, 1]],   // ink, iris, glint, shine
-  lock: [[0.34, 0.24, 0.6], [0.42, 0.3, 0.7]],
+/** Arm poses as [upper arm, forearm] directions for the left arm. */
+const ARMS = {
+  back: [[0.8, 0.5, -0.1], [0.55, -0.2, 0.85]],
+  push: [[0.35, -1, 0.3], [-0.1, -1, 0.42]],
+  high: [[0.8, -0.25, 0.35], [0.3, -0.35, 1]],
+  wide: [[1, -0.15, 0.0], [0.75, -0.35, 0.6]],
+  shield: [[0.5, -0.8, 0.0], [-0.6, -0.45, 0.85]],
+  limp: [[0.5, 0.05, -1], [0.1, -0.4, -1]],
+  cup: [[0.45, -0.75, -0.55], [-0.45, -0.85, 0.3]],
+  heart: [[0.4, -0.6, -0.75], [-0.75, -0.6, 0.45]],
 };
 
-const HEAD = [[5.6, 5.0, 5.9], [0, -0.4, 31.5]];
-const FACE = [[4.4, 4.2, 4.3], [0, -2.2, 29.8]];
-const CURL = [S(0.5, 34.8), S(3, 35), S(5, 35.6), S(5.6, 36.7), S(4.6, 37.6), S(4.8, 38.4), S(6, 38.6)];
-const CURL_R = [1.6, 1.3, 1.0, 0.8, 0.6, 0.45, 0.22];
-const LOCK = [[3.9, -0.6, 32.6], [5.4, -0.9, 30.6], [5.0, -1.2, 28.6], [3.6, -1.2, 26.8], [2.6, -1.0, 24.8], [2.5, -1.2, 22.4], [2.4, -1.0, 19.8]];
-const LOCK_R = [1.5, 1.25, 1.05, 1.0, 1.0, 1.0, 0.85];
-const TORSO = [[[1.0, 0.9, 1.2], [0, -0.6, 25.0]], [[2.2, 1.7, 1.8], [0, -0.3, 22.7]], [[1.7, 1.4, 1.4], [0, 0, 20.6]]];
-const SH = [2.1, -0.4, 23.5]; const EL = [4.4, -1.1, 21.5]; const HA = [6.3, -2.2, 24.5];
-const COL = [S(-2.2, 21.5, 0.6), S(-2.4, 19.5, 0.5), S(-3.0, 16.8, 0.4), S(-2.9, 13.8, 0.3), S(-1.2, 11.4, 0.2), S(2.2, 9.9, 0.1),
-  S(5.6, 8.7, 0), S(7.4, 7.0, 0), S(6.6, 5.2, 0), S(4.4, 4.9, 0), S(2.4, 5.8, 0), S(1.0, 6.7, 0)];
-const COL_R = [2.4, 3.0, 3.3, 3.3, 3.0, 2.5, 2.1, 1.7, 1.4, 1.2, 1.0, 0.8];
-const COL_SY = 0.8;
-const DISC_C = [Math.cos(Math.PI / 6) * 2, Math.sin(Math.PI / 6) * 2, 3.6];   // pp(0) of [OX, 0, 3.6]
-const VEIL = [5, 3, 21];   // where the three locks leave the drape
-const FR0 = [10.5, 2.6, 15];
-const WY = 4.3;
-
-// the tail joints sit on the column's points (base first); the last one carries the coil and the disc
-const TAIL_AT = [0, 2, 4, 6, 8];
-const tail = TAIL_AT.map((_, i) => `tail${i + 1}`);
-const WISP_AT = [0, 2, 4];
-const wisp = WISP_AT.map((_, i) => `wisp${i + 1}`);
-
-export function lumythRig(pal) {
-  const eyeL = { side: 'L', at: [2.55, -5.2, 29.6], size: 1.3, yaw: 12 };
-  const SKIN = pal.skin; const RIM = pal.rim; const PAINT = pal.paint; const CAPE = pal.cape; const WING = pal.wing;
-  const STAR = pal.star; const GOLD = pal.gold; const TENDRIL = pal.tendril; const FACEC = pal.face; const LOCKC = pal.lock;
-  const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: SKIN });
-
+export function makeRig(o = {}) {
+  const P = o.J ?? J;
+  const TN = o.tailN ?? TAIL_N; const CN = o.curlN ?? CURL_N;
+  const tail = Array.from({ length: TN }, (_, i) => `tail${i + 1}`);
+  const curl = Array.from({ length: CN }, (_, i) => `curl${i + 1}`);
   const joints = [
     { name: 'root', at: [0, 0, 0] },
-    { name: 'body', parent: 'root', at: [0, 0, 20.5] },
-    { name: 'head', parent: 'body', at: [0, -0.6, 25.6] },
-    { name: 'armL', parent: 'body', at: SH },
-    { name: 'handL', parent: 'armL', at: EL },
-    { name: 'armR', parent: 'body', at: [-SH[0], SH[1], SH[2]] },
-    { name: 'handR', parent: 'armR', at: [-EL[0], EL[1], EL[2]] },
-    { name: 'wingL', parent: 'body', at: [2.2, WY, 23.6] },
-    { name: 'wingR', parent: 'body', at: [-2.2, WY, 23.6] },
-    { name: 'veilL', parent: 'body', at: VEIL },
-    { name: 'veilR', parent: 'body', at: [-VEIL[0], VEIL[1], VEIL[2]] },
-    { name: 'frondL', parent: 'veilL', at: FR0 },
-    { name: 'frondR', parent: 'veilR', at: [-FR0[0], FR0[1], FR0[2]] },
-    ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: COL[TAIL_AT[i]] })),
-    ...wisp.map((name, i) => ({ name, parent: i === 0 ? 'head' : wisp[i - 1], at: CURL[WISP_AT[i]] })),
-    ...face.joints,
+    { name: 'body', parent: 'root', at: P.body },
+    { name: 'chest', parent: 'body', at: P.chest },
+    { name: 'head', parent: 'chest', at: P.head },
+    ...SIDES.flatMap((s) => [
+      { name: `eye${s}`, parent: 'head', at: P.eye[s], rot: P.eyeRot?.[s] ?? [0, 0, 0] },
+      ...(o.happy === false ? [] : [{ name: `happy${s}`, parent: 'head', at: P.eye[s] }]),
+      { name: `lock${s}`, parent: 'head', at: P.lock[s] },
+      { name: `arm${s}`, parent: 'chest', at: P.shoulder[s] },
+      { name: `fore${s}`, parent: `arm${s}`, at: P.elbow[s] },
+      { name: `wing${s}`, parent: 'chest', at: P.wing[s] },
+      { name: `wing2${s}`, parent: `wing${s}`, at: P.wing2[s] },
+    ]),
+    ...(o.halo === false ? [] : [{ name: 'halo', parent: 'head', at: P.halo, rot: HALO_TILT }]),
+    ...curl.map((n, i) => ({ name: n, parent: i ? curl[i - 1] : 'head', at: P.curl[i] })),
+    { name: 'cape', parent: 'chest', at: P.cape }, { name: 'cape2', parent: 'cape', at: P.cape2 },
+    ...SIDES.map((s) => ({ name: `cape${s}`, parent: 'cape', at: P[`cape${s}`] })),
+    ...SIDES.flatMap((s) => P.ribbon[s].flatMap(([a, b], i) => [{ name: `rib${s}${i + 1}a`, parent: 'cape2', at: a }, { name: `rib${s}${i + 1}b`, parent: `rib${s}${i + 1}a`, at: b }])),
+    ...tail.map((n, i) => ({ name: n, parent: i ? tail[i - 1] : 'body', at: P.tail[i] })),
+    { name: 'disc', parent: tail[TN - 1], at: P.disc },
+    { name: 'orb', parent: 'chest', at: P.orb },
+    ...(o.joints ?? []),
   ];
 
-  const linkTo = (names, at, i) => { let k = 0; for (let j = 0; j < at.length; j++) if (i >= at[j]) k = j; return names[k]; };
-  const onWing = (c) => Math.abs(c[1] - WY) < 1.2 && Math.abs(c[0]) > 2.4 && c[2] > 21.5;
-
-  function assign(c, rgb) {
-    const L = c[0] >= 0 ? 'L' : 'R';
-    const ax = Math.abs(c[0]);
-    const f = [ax, c[1], c[2]];
-    if (isAny(rgb, GOLD, 0.03)) return 'head';
-    if (isAny(rgb, FACEC, 0.03)) return 'head';                       // eyes, lash, smile
-    if (isAny(rgb, WING, 0.03) || (near(rgb, STAR, 0.03) && onWing(c))) return `wing${L}`;
-    if (onWing(c) && isAny(rgb, PAINT, 0.03)) return `wing${L}`;      // the root's cyan / pink bands
-    if (near(rgb, TENDRIL, 0.03)) return `frond${L}`;
-    if (isAny(rgb, LOCKC, 0.03)) return `veil${L}`;
-    if (near(rgb, RIM, 0.03) || near(rgb, SKIN, 0.03) && c[2] > 26.5 && ellD(c, FACE[0], FACE[1]) < 1.15) return 'head';
-    if (isAny(rgb, CAPE, 0.03)) return 'body';
-    if (near(rgb, STAR, 0.03)) { if (c[2] > 26) return 'head'; if (ax > 4 || c[1] > 3) return 'body'; }
-
-    const head = Math.min(ellD(c, HEAD[0], HEAD[1]), ellD(c, FACE[0], FACE[1]));
-    const lock = chainHit(f, LOCK, LOCK_R);
-    const lockJ = lock.i <= 2 ? 'head' : 'body';
-    const body = blobD(c, TORSO);
-    const arm = capD(f, SH, EL, 0.8, 0.65);
-    const hand = Math.min(capD(f, EL, HA, 0.65, 0.55), ellD(f, [1.2, 1.0, 1.0], [HA[0] + 0.1, HA[1], HA[2] + 0.5]));
-    const col = chainHit([c[0], c[1] / COL_SY, c[2]], COL, COL_R);
-    const colJ = linkTo(tail, TAIL_AT, col.i);
-    const disc = ellD(c, [3.6, 3.6, 3.6], DISC_C) * 1.2;
-    const cw = chainHit(c, CURL, CURL_R);
-    const curlJ = linkTo(wisp, WISP_AT, cw.i);
-    // the cape's painted swirl sits on the cape's back, behind the hair column
-    const capeD = c[2] < 25.5 && c[2] > 13.5 && c[1] > 3 ? 1.3 : Infinity;
-    return closest([
-      ['head', head], [lockJ, lock.d], ['body', body], ['body', capeD], [`arm${L}`, arm], [`hand${L}`, hand],
-      [colJ, col.d], [tail[tail.length - 1], disc], [curlJ, cw.d],
-    ]);
-  }
-
-  // the wings beat like a butterfly's (rz), slow at rest, fast when it moves or cheers; the tendrils sway
-  const wings = (u, amp, cycles, open = 0) => both('wing', { r: [0, 0, -open - amp * osc(u, cycles)] });
-  const fronds = (u, amp, cycles) => ({
-    veilL: { r: [amp * 0.4 * osc(u, cycles, 0.0), -amp * 0.5 * osc(u, cycles, 0.2), 0] },
-    veilR: { r: [amp * 0.4 * osc(u, cycles, 0.3), amp * 0.5 * osc(u, cycles, 0.5), 0] },
-    frondL: { r: [amp * osc(u, cycles, 0.25), -amp * 0.6 * osc(u, cycles, 0.45), 0] },
-    frondR: { r: [amp * osc(u, cycles, 0.55), amp * 0.6 * osc(u, cycles, 0.75), 0] },
+  const { arm, arms } = armPoser(P, { ...ARMS, ...o.arms });
+  /** The eyes: open (0) to shut (1), or the happy arcs. */
+  const eyes = (shut = 0, happy = false) => Object.fromEntries(SIDES.flatMap((s) => [
+    [`eye${s}`, happy && o.happy !== false ? { s: HIDE } : { s: [1, 1, 1 - 0.92 * Math.min(1, Math.max(happy ? 0.45 : 0, shut))], p: [0, -0.12 * Math.min(1, Math.max(0, shut)), 0] }],
+    [`happy${s}`, { p: [0, happy ? -0.66 : 0, 0] }],
+  ]));
+  /** Wings: `amp` of the beat about the vertical and `up` raised, both sides, the tips a little late. */
+  const wings = (u, amp, cycles, { up = 0, back = 0 } = {}) => Object.fromEntries(SIDES.flatMap((s) => {
+    const m = s === 'L' ? 1 : -1; const b = osc(u, cycles); const c = osc(u, cycles, -0.12);
+    return [[`wing${s}`, { r: [0, m * (-up - amp * 0.35 * b), m * (back + amp * b)] }], [`wing2${s}`, { r: [0, m * (-up * 0.3 - amp * 0.25 * c), m * (back * 0.4 + amp * 0.55 * c)] }]];
+  }));
+  /**
+   * Everything that hangs, in one slow current: `g` its strength, `back` how far it streams behind, `cycles` whole cycles.
+   * `coil` bends the rope in its own plane.
+   */
+  const flow = (u, { g = 1, back = 0, cycles = 1, spin = 0, coil = 0, cape = 0, flare = 0 } = {}) => ({
+    ...merge(wave(tail, u, { cycles, lag: 0.11, amp: [2.2 * g, 2.6 * g, 0], grow: 0.16 }), Object.fromEntries(tail.map((n, i) => [n, { r: [back * 0.42, coil * (i > 1 ? 1 : 0.3), 0] }]))),
+    disc: { r: [0, spin * 360, 0] },
+    ...wave(curl, u, { cycles: cycles * 2, lag: 0.12, amp: [2.5 * g, 4 * g, 0], grow: 0.35 }),
+    ...Object.fromEntries(SIDES.map((s, i) => [`lock${s}`, { r: [back * 0.5 + 2.2 * g * osc(u, cycles * 2, 0.2 + 0.4 * i), (s === 'L' ? 1 : -1) * (2.5 * g * osc(u, cycles, 0.3 + 0.3 * i) - flare * 0.5), 0] }])),
+    cape: { r: [back * 0.35 + cape + 1.2 * g * osc(u, cycles, 0.05), 0, 0] },
+    cape2: { r: [back * 0.7 + cape + 2.6 * g * osc(u, cycles, -0.12), 1.8 * g * osc(u, cycles, 0.2), 0] },
+    ...Object.fromEntries(SIDES.map((s, i) => { const m = s === 'L' ? 1 : -1; return [`cape${s}`, { r: [back * 0.5 + 3 * g * osc(u, cycles, 0.15 + 0.3 * i), m * (-flare + 3.5 * g * osc(u, cycles, -0.1 + 0.3 * i)), m * back * 0.4] }]; })),
+    ...Object.fromEntries(SIDES.flatMap((s, i) => [1, 2].flatMap((q) => ['a', 'b'].map((e, j) => { const m = s === 'L' ? 1 : -1; const w = osc(u, cycles, 0.1 + 0.35 * i + 0.2 * q - 0.16 * j); return [`rib${s}${q}${e}`, { r: [back * (0.4 + 0.2 * j) + 4 * g * w, m * ((5 + 3 * j) * g * osc(u, cycles, 0.3 + 0.35 * i + 0.2 * q - 0.16 * j) - flare * 0.7), 0] }]; })))),
   });
-  const fx = { idle: [6, 2, 0], walk: [10, 4, 6], idle_spin: [12, 6, 4], idle_cackle: [8, 4, 0], windup: [4, 1, -8], lunge: [8, 2, 10], hurt: [14, 3, 10], recoil: [4, 1, -6], faint: [2, 1, -14], celebrate: [18, 6, 10], enter: [12, 2, 10], exit: [10, 4, 6] };
-  const add = Object.fromEntries(Object.entries(fx).map(([n, [a, c, o]]) => [n, (t, u) => merge(wings(u, a, c, o), fronds(u, 6 + a * 0.3, Math.max(1, c / 2)))]));
+  const halo = (deg = 0, z = 0, tip = 0) => ({ halo: { r: [tip, 0, deg], p: [0, 0, z] } });
+  const orb = (k, at = [0, -4.4, 0.6], spin = 0) => (k > 0.01 ? { orb: { p: at.map((v) => v * Math.min(1, k * 1.4)), s: 1 + 1.4 * k, r: [0, spin, 0] } } : {});
+  const x = { arm, arms, eyes, wings, flow, halo, orb, K, osc, win, smooth, merge, TAU };
 
   const clips = {
-    ...floaterClips({ face, tail, wisp, bob: 0.6, add }),
-
-    // fidget: twirls a little galaxy between its raised palms, the wings fanning, eyes shut in delight
-    idle_stargaze: {
-      seconds: 2.6,
+    // adrift: she rises and sinks on a slow breath, the palms weigh the air, the rope winds underneath
+    idle: {
+      seconds: 4,
       pose: (t, u) => {
-        const on = K(u, [[0, 0], [0.18, 1], [0.75, 1], [0.92, 0]]);
-        const sw = osc(u, 3) * on;
-        return merge({
-          body: { p: [0, 0, 0.4 + 0.4 * on], r: [-4 * on, 0, 6 * sw] },
-          head: { r: [-12 * on, 0, 8 * sw] },
-          ...face.pose(on > 0.5 ? 'happy' : 'open'),
-          armL: { r: [0, -20 * on, 0] },
-          armR: { r: [0, 20 * on, 0] },
-          handL: { r: [0, -10 * on + 12 * sw, 0] },
-          handR: { r: [0, 10 * on + 12 * sw, 0] },
-          ...Object.fromEntries(tail.map((n, i) => [n, { r: [0, 0, 6 * Math.sin(TAU * (3 * u - 0.1 * i)) * on] }])),
-        }, wings(u, 14, 6, 6 * on), fronds(u, 10 * on, 3));
+        const br = osc(u, 1); const up = 0.5 + 0.5 * osc(u, 1, 0.05);
+        const look = K(u, [[0, 0], [0.18, 0], [0.3, 13], [0.46, 13], [0.6, -10], [0.8, -10], [0.93, 0]]);
+        return {
+          body: { p: [0, 0, 0.75 * up], r: [1.5 * osc(u, 1, 0.3), 1.6 * osc(u, 1, 0.1), 2 * osc(u, 1, 0.25)] },
+          chest: { r: [-1.5 * br, -1.2 * osc(u, 1, 0.05), 0], s: [1 + 0.01 * br, 1 + 0.015 * br, 1] },
+          head: { r: [1.8 * osc(u, 1, 0.45), look * 0.3 + 1.5 * osc(u, 1, 0.2), look] },
+          ...eyes(blinks(u, [[0.24, 0.27], [0.7, 0.73]])),
+          ...arm('L', u, [[0, 'guard']], [0.05 * osc(u, 1, 0.1), 0, 0.09 * osc(u, 1, 0.12)]), ...arm('R', u, [[0, 'guard']], [-0.05 * osc(u, 1, 0.2), 0, 0.09 * osc(u, 1, 0.3)]),
+          ...wings(u, 7, 2), ...flow(u, { spin: 1 }), ...halo(22 * osc(u, 1), 0.18 * osc(u, 1, 0.3)),
+        };
       },
     },
-  };
 
-  return rigDef({ joints, assign, extras: face.extras, clips });
+    // gliding: she leans into it, the arms open behind her, cape and rope streaming
+    walk: {
+      seconds: 0.8,
+      pose: (t, u) => ({
+        body: { p: [0, 0, 0.9 + 0.3 * osc(u, 1)], r: [8, 1.5 * osc(u, 1), 0] }, chest: { r: [5, 0, 2 * osc(u, 1, 0.2)] },
+        head: { r: [-11 + 1.5 * osc(u, 1, 0.3), 0, 0] }, ...eyes(0),
+        ...arms(0.45, [[0, 'guard'], [1, 'back']], [0, 0, 0.07 * osc(u, 1)]),
+        ...wings(u, 12, 1, { up: 4, back: 6 }), ...flow(u, { g: 1.3, back: 8, spin: 1 }), ...halo(22 * osc(u, 1), 0, -5),
+      }),
+    },
+
+    // fidget: something in the sky; she tips her head back and follows it
+    idle_look: {
+      seconds: 2.6,
+      pose: (t, u) => {
+        const on = K(u, [[0, 0], [0.18, 1], [0.74, 1], [0.94, 0]]); const pan = K(u, [[0.18, 0], [0.42, 1], [0.6, 0.5], [0.74, 0.7], [0.94, 0]]);
+        return {
+          body: { p: [0, 0, 0.6 + 0.4 * on + 0.2 * osc(u, 1)], r: [-2 * on, 0, 7 * pan] }, chest: { r: [-3 * on, 0, 6 * pan] },
+          head: { r: [-9 * on, 7 * pan, 20 * pan] }, ...eyes(blinks(u, [[0.5, 0.54]])),
+          ...arm('L', u, [[0, 'guard'], [0.25, 'wide'], [0.7, 'wide'], [0.94, 'guard']], [0, 0, 0.05 * osc(u, 1)]), ...arm('R', u, [[0, 'guard']], [0, 0, 0.12 * on]),
+          ...wings(u, 6, 2, { up: 5 * on }), ...flow(u, { spin: 1 }), ...halo(22 * osc(u, 1), 0.2 * on),
+        };
+      },
+    },
+
+    // fidget: she draws a little galaxy out of her chest, turns it between her palms, eyes shut in delight, and takes it back
+    idle_stargaze: {
+      seconds: 3.4,
+      pose: (t, u) => {
+        const on = K(u, [[0, 0], [0.16, 0], [0.32, 1], [0.76, 1], [0.92, 0]]); const h = K(u, [[0, 0], [0.18, 1], [0.8, 1], [0.95, 0]]);
+        return {
+          body: { p: [0, 0, 0.5 + 0.7 * on + 0.2 * osc(u, 2)], r: [-2 * h, 0, 3 * osc(u, 1) * h] }, chest: { r: [2 * h, 0, 0] },
+          head: { r: [9 * h - 3 * on, 5 * osc(u, 1) * on, 0] }, ...eyes(0, u > 0.4 && u < 0.72),
+          ...arms(h, [[0, 'guard'], [1, 'cup']], [0.04 * osc(u, 3) * on, 0, 0.05 * osc(u, 3, 0.2) * on]),
+          ...orb(on, [0, -4.6, -0.2 + 0.25 * osc(u, 3)], 720 * smooth((u - 0.2) / 0.7)),
+          ...wings(u, 8, 3, { up: 6 * on }), ...flow(u, { g: 1.2, spin: 2, flare: 5 * on }), ...halo(135 * smooth(u), 0.5 * on),
+        };
+      },
+    },
+
+    // fidget: a slow pirouette, cape and ribbons opening like a flower
+    idle_twirl: {
+      seconds: 2.4,
+      pose: (t, u) => {
+        const on = win(u, 0.05, 0.92, 0.2); const a = 360 * smooth((u - 0.1) / 0.75);
+        return {
+          body: { p: [0, 0, 0.5 + 1.8 * on], r: [0, 3 * on, a] }, chest: { r: [-3 * on, 0, 0] }, head: { r: [-6 * on, -4 * on, 8 * win(u, 0.05, 0.4, 0.12)] }, ...eyes(0, u > 0.25 && u < 0.78),
+          ...arm('L', u, [[0, 'guard'], [0.25, 'high'], [0.75, 'high'], [1, 'guard']]), ...arm('R', u, [[0, 'guard'], [0.25, 'wide'], [0.75, 'wide'], [1, 'guard']]),
+          ...wings(u, 9, 3, { up: 8 * on, back: 8 * on }), ...flow(u, { g: 1.1, spin: 2, flare: 17 * on, cape: 9 * on }), ...halo(180 * smooth(u), 0.6 * on),
+        };
+      },
+    },
+
+    // battle: she draws back and up, wings and arms opening, a galaxy lighting before her chest
+    windup: {
+      seconds: 0.25,
+      pose: (t, u) => {
+        const w = smooth(u / 0.85);
+        return {
+          body: { p: [0, 1.6 * w, 0.4 + 1.6 * w], r: [-11 * w, 0, 0] }, chest: { r: [-5 * w, 0, 0] }, head: { r: [11 * w, 0, 0] }, ...eyes(0.3 * w),
+          ...arms(w, [[0, 'guard'], [1, 'back']]), ...orb(w * 0.8, [0, -3.6, 1.0], 200 * u),
+          ...wings(u, 0, 1, { up: 16 * w, back: 20 * w }), ...flow(u, { g: 0.3, back: -7 * w, spin: u, flare: 8 * w }), ...halo(20 * u, 0.4 * w),
+        };
+      },
+    },
+
+    // battle: both palms thrust the galaxy at the foe; it lands at u = 0.4
+    lunge: {
+      seconds: 0.3,
+      pose: (t, u) => {
+        const hit = K(u, [[0.06, 0], [0.38, 1], [0.62, 1], [1, 0]]); const pre = K(u, [[0, 1], [0.3, 0]]);
+        const fly = K(u, [[0.05, 0], [0.4, 1]]); const gone = K(u, [[0.44, 1], [0.64, 0]]);
+        return {
+          body: { p: [0, 1.6 * pre - 2.4 * hit, 0.4 + 1.6 * pre + 0.4 * hit], r: [-11 * pre + 17 * hit, 0, 0] }, chest: { r: [-5 * pre + 9 * hit, 0, 0] }, head: { r: [11 * pre - 20 * hit, 0, 0] }, ...eyes(0.25),
+          ...arms(u, [[0, 'back'], [0.06, 'back'], [0.36, 'push'], [0.64, 'push'], [1, 'guard']]),
+          orb: { p: [0, (-3.6 - 5.4 * fly) * Math.min(1, gone * 2), (1.0 + 2.8 * fly) * gone], s: Math.max(0.6, (2.1 + 1.6 * fly) * gone), r: [0, 200 + 500 * u, 0] },
+          ...wings(u, 0, 1, { up: 16 * pre - 6 * hit, back: 20 * pre - 22 * hit }), ...flow(u, { g: 0.4, back: 20 * hit - 7 * pre, spin: u, flare: 8 * pre }), ...halo(20 + 25 * u, 0, -8 * hit),
+        };
+      },
+    },
+
+    // battle: hit. Knocked back, the arms flung open, the crown jolted askew
+    hurt: {
+      seconds: 0.26,
+      pose: (t, u) => {
+        const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+        return {
+          body: { p: [0.4 * sh, 1.6 * k, 0.4], r: [-12 * k, 3 * sh, 3 * sh] }, chest: { r: [-8 * k, 0, 4 * sh - 6 * k] }, head: { r: [-14 * k, 6 * sh, 5 * sh + 8 * k] }, ...eyes(u > 0.06 ? 1 : 0),
+          ...arms(k, [[0, 'guard'], [1, 'wide']], [0, 0, 0.1 * sh]),
+          ...wings(u, 12, 3, { up: -8 * k, back: 14 * k }), ...flow(u, { g: 1.4, cycles: 2, back: -13 * k, spin: -0.2 * u, flare: 8 * k }), halo: { r: [-10 * k, 14 * k + 6 * sh, 0], p: [0.4 * k, 0.6 * k, 0.8 * k] },
+        };
+      },
+    },
+
+    // battle: a smaller blow, taken behind crossed palms and folded wings
+    recoil: {
+      seconds: 0.25,
+      pose: (t, u) => {
+        const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+        return {
+          body: { p: [0, 1.1 * k, 0.4], r: [-5 * k, 0, 4 * k] }, chest: { r: [5 * k, 0, 0] }, head: { r: [9 * k, 0, 5 * k] }, ...eyes(0.9 * k),
+          ...arms(k, [[0, 'guard'], [1, 'shield']]),
+          ...wings(u, 0, 1, { up: 3 * k, back: -20 * k }), ...flow(u, { g: 0.6, back: -7 * k, spin: 0.1 * u }), ...halo(10 * u, 0.2 * k),
+        };
+      },
+    },
+
+    // battle: knocked out. The light goes; she folds forward and sinks into her own cape
+    faint: {
+      seconds: 0.9,
+      pose: (t, u) => {
+        const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.62); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+        return {
+          body: { p: [0.5 * sway, 0.8 * jolt + 0.6 * d, 0.4 + 0.8 * jolt - 1.4 * d], r: [-9 * jolt + 6 * d, 4 * sway + 5 * d, 0] }, chest: { r: [-6 * jolt + 9 * d, 0, 4 * sway] }, head: { r: [-12 * jolt + 15 * d, 14 * d, 5 * sway] }, ...eyes(Math.max(jolt, d * 1.8)),
+          ...arms(u, [[0, 'guard'], [0.16, 'wide'], [0.74, 'limp']]),
+          ...wings(u, 4 * (1 - d), 2, { up: 6 * jolt - 24 * d, back: 10 * d }), ...flow(u, { g: 1 - d, back: -4 * jolt - 5 * d, spin: 0.3 * smooth(u), coil: 4 * d, flare: -6 * d }), halo: { r: [10 * d, 9 * d, 0], p: [0, -0.4 * d, -0.7 * d] },
+        };
+      },
+    },
+
+    // battle / evolution: she soars with her arms up, everything opening like a flower
+    celebrate: {
+      seconds: 0.6,
+      pose: (t, u) => {
+        const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.14, 0], [0.36, 1], [0.84, 1], [1, 0]]);
+        return {
+          body: { p: [0, 0, 0.4 - 0.3 * g + 2.4 * k], r: [4 * g - 4 * k, 0, 0] }, chest: { r: [5 * g - 8 * k, 0, 3 * osc(u, 3) * k] }, head: { r: [8 * g - 11 * k, 5 * osc(u, 3) * k, 0] }, ...eyes(0, u > 0.14 && u < 0.94),
+          ...arms(u, [[0, 'guard'], [0.16, 'heart'], [0.38, 'high'], [0.82, 'high'], [1, 'guard']], [0, 0, 0.12 * osc(u, 3) * k]),
+          ...wings(u, 12 * k, 3, { up: 16 * k, back: -10 * g + 8 * k }), ...flow(u, { g: 1.4, cycles: 2, spin: 1, flare: 15 * k, cape: 7 * k }), ...halo(180 * smooth(u), 1.2 * k),
+        };
+      },
+    },
+
+    // sent out: she unfolds out of her cape as it spins open
+    enter: {
+      seconds: 0.45,
+      pose: (t, u) => {
+        const c = 1 - smooth((u - 0.12) / 0.6); const over = win(u, 0.5, 0.98, 0.18);
+        return {
+          body: { p: [0, 0, 0.4 + 2.2 * c + 0.4 * over], r: [15 * c - 3 * over, 0, -110 * c] }, chest: { r: [14 * c - 4 * over, 0, 0] }, head: { r: [16 * c - 5 * over, 0, 0] }, ...eyes(u < 0.42 ? 1 : 0),
+          ...arms(u, [[0, 'heart'], [0.25, 'heart'], [0.7, 'wide'], [1, 'guard']]),
+          ...wings(u, 0, 1, { up: -8 * c + 12 * over, back: -34 * c + 8 * over }), ...flow(u, { g: 0.6, back: 6 * c, spin: smooth(u), flare: -8 * c + 12 * over, cape: 5 * over }), ...halo(120 * smooth(u) - 120, 1.4 * c),
+        };
+      },
+    },
+
+    // recalled: hands to the heart and a bow
+    exit: {
+      seconds: 0.35,
+      pose: (t, u) => {
+        const k = smooth(u / 0.55);
+        return {
+          body: { p: [0, 0, 0.4 + 0.8 * k], r: [8 * k, 0, 0] }, chest: { r: [8 * k, 0, 0] }, head: { r: [13 * k, 0, 0] }, ...eyes(0, u > 0.3),
+          ...arms(k, [[0, 'guard'], [1, 'heart']]), ...wings(u, 0, 1, { up: -4 * k, back: -26 * k }), ...flow(u, { g: 0.6, spin: 0.4 * u, back: -3 * k }), ...halo(20 * u),
+        };
+      },
+    },
+    ...o.clips?.(x),
+  };
+  for (const n of o.drop ?? []) delete clips[n];
+  const add = o.add ?? (() => null);
+  return rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u), add(n, t, u, x)) }])) });
 }
 
-export default lumythRig(LUMYTH);
+export default makeRig();

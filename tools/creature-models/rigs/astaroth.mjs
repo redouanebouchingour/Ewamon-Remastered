@@ -1,163 +1,266 @@
-// Astaroth's rig: a hunched black demon warrior (sprite-matched 2026-11-03). A low wolf-dragon head in a wild mane,
-// glowing slit eyes (eyeKit lids), the greatsword in the right hand (traced in the picture plane), a katana in the
-// left, bat wings folded up behind and a five-link devil tail. Numbers are scad/astaroth.scad's.
-import { K, TAU, both, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, chain, ell, inFrame, limb, petal, plate, spike } from './lib/biped.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { closest, isAny, rot, subFrame } from './lib/geo.mjs';
+// Astaroth's rig: the demon swordsman. The model is a sculpt (sculpt/astaroth.mjs) with its own smooth weights; the pivots come from
+// it. The feet are planted by IK (pose.mjs), the arms and the weapons are posed by direction: a pose is [upper arm, forearm, where the
+// weapon points], and `strike` turns the hand so that it does. Beyond that: a jaw, eyes that narrow, the mane (crest, two links down
+// the back), two-part bat wings, a seven-link tail and the dark fire that crawls on the greatsword.
+import { J, KATANA, SWORD, TAIL_JOINTS } from '../sculpt/astaroth.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { aimArm, cross, dot, euler, lerp, matR, mm, mv, sub, tr, turn, unit } from './lib/limbs.mjs';
+import { eyeSlits as eyes, planted } from './lib/pose.mjs';
 
-const HEAD = [0.22, 0.19, 0.22];
-const WING = [[0.36, 0.12, 0.13], [0.17, 0.08, 0.09], [0.18, 0.15, 0.17]];
-const SWORD = [[0.47, 0.41, 0.39], [0.31, 0.25, 0.25], [0.25, 0.18, 0.17], [0.37, 0.29, 0.24], [0.25, 0.19, 0.17],
-  [0.5, 0.04, 0.04]];
-const KATANA = [[0.08, 0.07, 0.10], [0.85, 0.07, 0.05], [0.34, 0.07, 0.08]];
-
-// ---- the scad's frames
-const SX = 3.25;
-const VIEW = 30;
-const SHIFT = [-SX * Math.cos((VIEW * Math.PI) / 180), -SX * Math.sin((VIEW * Math.PI) / 180), 0];
-const ppS = (d) => { const o = rot([0, 0, VIEW], [0, d, 0]); return subFrame([SHIFT[0] + o[0], SHIFT[1] + o[1], 0], [0, 0, VIEW]); };
-const VIEWN = [-Math.sin((VIEW * Math.PI) / 180), Math.cos((VIEW * Math.PI) / 180), 0];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (v) => { const n = Math.hypot(...v); return v.map((x) => x / n); };
-// along(p, d, n): x along d, y towards n, z = x cross y (the scad module)
-function along(p, d, n) {
-  const X = unit(d);
-  const k = dot(n, X);
-  const Y = unit([n[0] - k * X[0], n[1] - k * X[1], n[2] - k * X[2]]);
-  const Z = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]];
-  return { local: (c) => { const v = [c[0] - p[0], c[1] - p[1], c[2] - p[2]]; return [dot(v, X), dot(v, Y), dot(v, Z)]; } };
-}
-
-// ---- the scad's numbers
-const TAIL = [[0, 5, 12.5], [7.5, 7, 9], [10.4, 8, 6.6], [14.1, 8, 7.8], [15.3, 7, 10.8], [14.8, 6, 13.6], [15.8, 6, 16.2], [17.4, 6, 16.8]];
-const TAIL_R = [1.3, 1, 0.85, 0.75, 0.65, 0.55, 0.5, 0.45];
-const tails = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
-const SPADE = [[20.4, 16.6], [20.9, 18.6], [22.6, 17.9], [25, 17.9], [22.7, 16.9], [21.6, 14.9], [21.2, 16.3]];
-const GS_BLADE = [[-24.1, 2.7], [-22.6, 5.5], [-21.2, 6.6], [-20, 8.1], [-17.6, 10.9], [-17, 10.6], [-15.1, 13.5], [-12, 16.1],
-  [-10.6, 17], [-9.6, 16.4], [-8.3, 13.2], [-7.9, 11.7], [-9.9, 10.5], [-11, 9.8], [-13.6, 7.3], [-16.5, 5.3],
-  [-17.2, 5.4], [-19.3, 3.3], [-22, 2.3]];
-const gsF = ppS(-4.2);
-const ktF = along([14, -5.4, 14.6], [-16.3, -4.6, -11.9], VIEWN);
-const TUFTS = [[[0, -6.4, 34.6], [0, 2, 3]], [[2.8, -5.4, 34.2], [1.4, 2.6, 2.6]], [[-2.8, -5.4, 34.2], [-1.4, 2.6, 2.6]],
-  [[0, -1.8, 34], [0, 3.6, 2.2]], [[4, -2.2, 33], [2.4, 3.6, 1.6]], [[-4, -2.2, 33], [-2.4, 3.6, 1.6]],
-  [[6, -4.2, 31.6], [3.2, 2, 1.4]], [[-6, -4.2, 31.6], [-3.2, 2, 1.4]], [[6, -6, 28.4], [2.6, -0.4, -1.6]],
-  [[-6, -6, 28.4], [-2.6, -0.4, -1.6]], [[4.4, 0, 29], [2.2, 3.6, -0.6]], [[-4.4, 0, 29], [-2.2, 3.6, -0.6]],
-  [[0, 0.2, 30], [0, 4.2, 0.4]]];
-const CHEEK = [[[3.6, -9, 32.6], [1.6, -0.8, 2.2]], [[-3.6, -9, 32.6], [-1.6, -0.8, 2.2]]];
-const tuft = ([p, d]) => limb(p, [p[0] + d[0], p[1] + d[1], p[2] + d[2]], 2.2, 0.3);
-const D = Math.PI / 180;
-const panel = (a) => petal([2.9, 0.5, 3.9], [6.7 * Math.sin(a * D), 0.5 - 5.4 * Math.cos(a * D), 11.4], [-14, 0, a]);
-
-const eyeL = { side: 'L', at: [1.95, -12, 30.3], size: 0.7, yaw: 35, flat: 0.45 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: HEAD });
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [4.5, 0.5, 12] },
-  { name: 'legR', parent: 'root', at: [-4.5, 0.5, 12] },
-  { name: 'body', parent: 'root', at: [0, 0, 12] },
-  { name: 'head', parent: 'body', at: [0, -8, 30.2] },
-  { name: 'jaw', parent: 'head', at: [0, -10.6, 28.7] },
-  { name: 'armL', parent: 'body', at: [8.7, -4, 26.4] },
-  { name: 'foreL', parent: 'armL', at: [13, -3.5, 19.5] },
-  { name: 'handL', parent: 'foreL', at: [14, -5.4, 14.6] },
-  { name: 'armR', parent: 'body', at: [-8.7, -4, 26.4] },
-  { name: 'foreR', parent: 'armR', at: [-9.2, -6, 20] },
-  { name: 'handR', parent: 'foreR', at: [-7.2, -9, 16] },
-  { name: 'wingL', parent: 'body', at: [5, 3.8, 30.5] },
-  { name: 'wingR', parent: 'body', at: [-5, 3.8, 30.5] },
-  ...tails.map((name, i) => ({ name, parent: i ? tails[i - 1] : 'body', at: TAIL[i] })),
-  ...face.joints,
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest },
+  { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw },
+  ...SIDES.map((s) => ({ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: [24, s === 'L' ? -28 : 28, 0] })),
+  { name: 'crest', parent: 'head', at: J.crest }, { name: 'mane1', parent: 'chest', at: J.mane[0] }, { name: 'mane2', parent: 'mane1', at: J.mane[1] },
+  ...SIDES.flatMap((s) => [
+    { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] },
+    { name: `wing${s}`, parent: 'chest', at: J.wing[s] }, { name: `wing2${s}`, parent: `wing${s}`, at: J.wing2[s] },
+  ]),
+  { name: 'sword', parent: 'handR', at: J.grip.R }, { name: 'fire', parent: 'sword', at: J.grip.R.map((v, i) => v + SWORD[i] * 11) }, { name: 'katana', parent: 'handL', at: J.grip.L },
+  ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'body', at: J.tail[i] })),
 ];
 
-const torso = blob([[[6, 4.8, 4], [0, -1, 16]], [[7.2, 4.6, 4.6], [0, -2.5, 22]]]);
-const parts = [
-  ['body', any(torso, ell([6.5, 5, 4], [0, 0.5, 12.5]), ell([7, 5.5, 4.5], [0, 0.5, 25]), ell([7, 5.6, 5], [0, -5.2, 30.6]),
-    ...TUFTS.map(tuft), ...[0, 35, -35, 75, -75, 125, -125, 180].map(panel))],
-  ['head', any(ell([3.4, 3.6, 2.9], [0, -9.8, 31.4]), blob([[[2, 2, 1.6], [0, -12, 30]], [[1.1, 1, 0.85], [0, -14.6, 28.3]]]),
-    ell([0.6, 0.5, 0.45], [0, -15.45, 28.5]), ...CHEEK.map(tuft),
-    ...[1, -1].map((s) => petal([1.2, 0.7, 0.4], [1.75 * s, -11.7, 31.05], [0, -22 * s, 32 * s])),
-    ...[1, -1].map((s) => ell([0.8, 0.5, 0.8], [1.95 * s, -12, 30.3])),
-    ...[1, -1].map((s) => limb([2.6 * s, -9.8, 33.3], [4.4 * s, -9.8, 35.5], 1.1, 0.9)),
-    ...[1, -1].map((s) => limb([4.4 * s, -9.8, 35.5], [5 * s, -9.2, 37.8], 0.9, 0.6)),
-    ...[1, -1].map((s) => limb([5 * s, -9.2, 37.8], [4.6 * s, -8.6, 40], 0.6, 0.15)))],
-  ['jaw', any(blob([[[1.7, 1.8, 0.9], [0, -11.3, 28.3]], [[0.9, 1, 0.6], [0, -14, 27.6]]]),
-    spike([0.7, -14.1, 27.9], [0, -0.1, -0.9], 0.25), spike([-0.7, -14.1, 27.9], [0, -0.1, -0.9], 0.25))],
-  ['legL', any(limb([4.5, 0.5, 12], [8, -1, 9.8], 3.6, 2.8), ell([2.6, 2.1, 2.7], [8.4, -2.9, 10]), limb([8, -1, 9.8], [9.8, 2, 4.5], 2.4, 1.7),
-    limb([9.8, 2, 4.5], [10, 1.2, 1.4], 1.4, 1.2), blob([[[1.9, 2.6, 1.2], [10, -0.4, 1.2]], [[1.4, 1.4, 1.1], [10, 1.4, 1.3]]]),
-    limb([10, -2.6, 0.9], [10, -4.6, 0.3], 0.5), limb([10, 0.6, 1], [10, 1.6, 0.5], 0.4))],
-  ['legR', any(limb([-4.5, 0.5, 12], [-6.8, -4.5, 10.4], 3.6, 2.8), ell([2.6, 2.1, 2.7], [-7.1, -6.5, 10.6]), limb([-6.8, -4.5, 10.4], [-6, -2.5, 4.5], 2.4, 1.7),
-    limb([-6, -2.5, 4.5], [-6.2, -3.4, 1.4], 1.4, 1.2), blob([[[1.9, 2.6, 1.2], [-6.3, -5.4, 1.2]], [[1.4, 1.4, 1.1], [-6.2, -3.6, 1.3]]]),
-    limb([-6.3, -7.6, 0.9], [-6.3, -9.6, 0.3], 0.5), limb([-6.3, -4.4, 1], [-6.3, -3.4, 0.5], 0.4))],
-  ['armL', any(ell([3.6, 3.4, 2.8], [8.7, -4, 26.6]), ell([2.6, 2.4, 1.4], [8.9, -4.2, 28.6]), ell([3.3, 3.2, 1.5], [9.6, -4, 24.2]),
-    limb([8.7, -4, 26], [13, -3.5, 19.5], 2.6, 2.3))],
-  ['foreL', any(limb([13, -3.5, 19.5], [14, -5.2, 15.4], 2.3, 2), ell([2.7, 2.6, 3.2], [13.5, -4.3, 17.8]))],
-  ['handL', any(ell([1.9, 1.9, 1.8], [14, -5.4, 14.6]), inFrame(ktF, limb([-5.6, 0, 0], [20.7, 0, 0], 0.7, 0.5)))],
-  ['armR', any(ell([3.6, 3.4, 2.8], [-8.7, -4, 26.6]), ell([2.6, 2.4, 1.4], [-8.9, -4.2, 28.6]), ell([3.3, 3.2, 1.5], [-9.6, -4, 24.2]),
-    limb([-8.7, -4, 26], [-9.2, -6, 20], 2.6, 2.3))],
-  ['foreR', any(limb([-9.2, -6, 20], [-7.4, -8.6, 16.4], 2.3, 2), ell([2.7, 2.6, 3.1], [-8.4, -7.3, 18.2]))],
-  ['handR', any(ell([1.9, 1.9, 1.8], [-7.2, -9, 16]), plate(GS_BLADE, 1, gsF))],
-  ...chain(tails, TAIL, TAIL_R),
-  [tails[4], plate(SPADE, 1, ppS(-3.5))],
-];
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
 
-function assign(c, rgb) {
-  if (isAny(rgb, WING, 0.012)) return c[0] >= 0 ? 'wingL' : 'wingR';
-  if (isAny(rgb, SWORD, 0.012)) return 'handR';
-  if (isAny(rgb, KATANA, 0.012)) return 'handL';
-  return closest(parts.map(([n, t]) => [n, t(c)]));
-}
+// ---- the arms and what they hold (chest frame) ----------------------------------------------------------------------------------------
 
-const base = bipedClips({
-  face, tail: tails, hipH: 12, stride: 16, armSwing: 10, hopScale: 0.4,
-  wing: { open: [0, -18, 10], flap: 16 },
-  punch: { arm: [-75, 10, 0], fore: [-25, 0, 0] },
-  cheer: { arm: [-15, -55, 0], fore: [-25, 15, 0] },
-  add: {
-    idle: (t, u) => ({ jaw: { r: [2 * Math.max(0, osc(u, 2, 0.1)), 0, 0] } }),
-    lunge: (t, u) => ({ jaw: { r: [14 * win(u, 0.3, 0.7, 0.08), 0, 0] } }),
-    celebrate: (t, u) => ({ jaw: { r: [12 * win(u, 0, 1, 0.15), 0, 0] }, head: { r: [-12 * win(u, 0, 1, 0.15), 0, 0] } }),
+const REST = Object.fromEntries(SIDES.map((s) => [s, [unit(sub(J.elbow[s], J.shoulder[s])), unit(sub(J.wrist[s], J.elbow[s])), s === 'L' ? KATANA : SWORD]]));
+const POSES = {
+  R: {
+    guard: REST.R,
+    drawn: [[-0.75, 0.5, -0.1], [-0.35, -0.2, 0.9], [-0.35, 0.72, 0.6]],      // hauled up behind the shoulder
+    high: [[-0.6, -0.25, 0.75], [0.25, -0.3, 0.95], [0.15, 0.6, 0.8]],        // over the head
+    chop: [[-0.1, -0.95, -0.35], [0.25, -0.95, -0.3], [0.1, -0.95, -0.12]],    // come down in front
+    sweep: [[-0.2, -0.95, -0.2], [0.75, -0.65, -0.1], [0.92, -0.38, -0.06]],  // swung across
+    ward: [[-0.5, -0.85, 0.1], [0.7, -0.55, 0.45], [0.5, -0.25, 0.85]],       // the slab held up before it
+    flung: [[-0.85, 0.1, -0.35], [-0.7, -0.4, 0.3], [-0.85, -0.1, 0.5]],
+    limp: [[-0.3, -0.35, -1], [0.1, -0.6, -0.8], [-0.7, -0.75, 0.12]],
+    sky: [[-0.62, -0.2, 0.8], [-0.12, -0.15, 1], [-0.22, 0.05, 1]],
+    shoulder: [[-0.45, -0.55, -0.65], [0.05, -0.5, 0.9], [-0.1, 0.82, 0.5]],  // laid on the shoulder
   },
+  L: {
+    guard: REST.L,
+    drawn: [[0.8, 0.45, -0.3], [0.6, 0.1, 0.5], [0.7, 0.55, 0.45]],
+    cross: [[0.4, -0.85, -0.3], [-0.6, -0.75, 0.25], [-0.85, -0.35, 0.4]],    // the blade across the throat
+    slash: [[0.75, -0.6, -0.2], [0.55, -0.8, -0.1], [0.72, -0.68, 0.1]],
+    ward: [[0.5, -0.85, 0.15], [-0.45, -0.7, 0.55], [-0.75, -0.3, 0.6]],
+    flung: [[0.85, 0.1, -0.35], [0.7, -0.4, 0.3], [0.8, -0.2, 0.55]],
+    limp: [[0.3, -0.35, -1], [-0.1, -0.6, -0.8], [0.35, -0.95, 0.12]],
+    sky: [[0.8, -0.25, 0.45], [0.45, -0.3, 0.85], [0.75, -0.1, 0.65]],
+    point: [[0.35, -0.92, 0.0], [0.05, -1, 0.05], [0.0, -1, 0.06]],           // levelled at the foe
+  },
+};
+/**
+ * striker(J, rest, poses): one arm through its poses, `poses[side][name]` = [upper arm, forearm, weapon] directions; the hand turns so the
+ * weapon points where the pose says. A fourth direction in `rest[side]` is which way is up on what the hand holds (a shield): it then
+ * stays up, or goes where a pose's own fourth says. Bankaiser's scythe and Gemknight Tenjin's shield use the same.
+ */
+export const striker = (P, rest, poses) => function strike(s, u, keys, sway = [0, 0, 0]) {
+  let a = poses[s][keys[0][1]]; let b = a; let t = 0;
+  for (let i = 1; i < keys.length; i++) if (u > keys[i - 1][0]) { a = poses[s][keys[i - 1][1]]; b = poses[s][keys[i][1]]; t = smooth((u - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])); }
+  if (!a || !b) throw new Error(`no pose in ${JSON.stringify(keys)}`);
+  const d = [0, 1, 2].map((i) => { let v = lerp(a[i], b[i], t); if (Math.hypot(...v) < 0.2) v = [v[0] + 0.3, v[1] - 0.5, v[2] + 0.4]; return unit(v.map((x, k) => x + sway[k] * (i < 2 ? 1 : 1.4))); });
+  const q = aimArm({ sh: P.shoulder[s], el: P.elbow[s], wr: P.wrist[s] }, d[0], d[1]);
+  const M = mm(matR(q.arm), matR(q.fore));
+  let H = turn(rest[s][2], mv(tr(M), d[2]));
+  if (rest[s][3]) H = mm(tr(M), mm(frame(d[2], lerp(a[3] ?? [0, 0, 1], b[3] ?? [0, 0, 1], t)), tr(frame(rest[s][2], rest[s][3]))));
+  return { [`arm${s}`]: { r: q.arm }, [`fore${s}`]: { r: q.fore }, [`hand${s}`]: { r: euler(H) } };
+};
+/** The rotation whose y runs along `d` and whose z leans to `up`. */
+function frame(d, up) { const y = unit(d); const k = dot(up, y); const z = unit(up.map((v, i) => v - y[i] * k)); const x = cross(y, z); return [0, 1, 2].map((i) => [x[i], y[i], z[i]]); }
+const strike = striker(J, REST, POSES);
+const both = (u, r, l, sway) => ({ ...strike('R', u, r, sway), ...strike('L', u, l, sway) });
+
+/** The wings: `open` spreads and lifts them (−1 folds them in), `beat` swings them. */
+const wings = (open = 0, beat = 0, tip = beat) => Object.fromEntries(SIDES.flatMap((s) => { const m = s === 'L' ? 1 : -1; return [[`wing${s}`, { r: [0, m * (-13 * open - beat), m * (-10 * open)] }], [`wing2${s}`, { r: [0, m * (-24 * open - tip * 0.8), m * (-8 * open)] }]]; }));
+/** Mane, tail and the sword's fire: `g` strength, `back` streams them behind, `lash` curls the tail. */
+const trail = (u, { g = 1, back = 0, cycles = 2, tail = 4, tailCycles = 1, bristle = 0, lash = 0, fire = 3 } = {}) => ({
+  crest: { r: [1.6 * g * osc(u, cycles) - bristle + back * 0.3, 0, 1.2 * g * osc(u, cycles, 0.3)] },
+  mane1: { r: [-bristle * 0.7 + back * 0.3 + 1.2 * g * osc(u, cycles, -0.1), 0, 0] }, mane2: { r: [-bristle * 0.6 - back * 0.4 + 1.8 * g * osc(u, cycles, -0.25), 0, 1.5 * g * osc(u, cycles, 0.1)] },
+  ...merge(wave(tails, u, { cycles: tailCycles, lag: 0.09, amp: [1.2, 0, tail], grow: 0.14 }), Object.fromEntries(tails.map((n, i) => [n, { r: [-lash * (i > 2 ? 1 : 0.2), 0, back * 0.2] }]))),
+  fire: { s: [1 + 0.05 * osc(u, fire), 1 + 0.12 * osc(u, fire, 0.2), 1 + 0.12 * osc(u, fire, 0.45)], r: [4 * osc(u, fire, 0.6), 0, 3 * osc(u, fire, 0.1)] },
 });
 
-const tailWave = (u, amp, flick = 0) => Object.fromEntries(tails.map((n, i) => [n, { r: [-10 * flick * (1 + 0.3 * i), 0, amp * (1 + 0.25 * i) * Math.sin(TAU * (u - 0.08 * i))] }]));
-
 const clips = {
-  ...base,
-
-  // fidget: the wings unfurl wide and give two slow beats, head lifted, then fold back
-  idle_wingstretch: {
-    seconds: 3,
+  // breathing like a bellows, the weight rolling from foot to foot, the swords never still
+  idle: {
+    seconds: 4,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.2, 1], [0.75, 1], [0.95, 0]]);
-      const beat = Math.sin(TAU * 2 * smooth((u - 0.2) / 0.55)) * on;
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.18, 0], [0.28, 11], [0.48, 11], [0.6, -9], [0.82, -9], [0.94, 0]]);
       return {
-        body: { r: [-4 * on, 0, 0] },
-        head: { r: [-10 * on, 0, 0] },
-        jaw: { r: [4 * on, 0, 0] },
-        ...both('wing', { r: [0, -20 * on + 16 * beat, 12 * on] }),
-        ...both('arm', { r: [0, -6 * on, 0] }),
-        ...tailWave(u, 5),
+        ...stance([0.6 * osc(u, 1), 0, -0.4 - 0.32 * osc(u, 2, 0.25)], [0, 0.5 * osc(u, 1), 0]),
+        body: { r: [0.8 * br, -0.8 * osc(u, 1), 1.2 * osc(u, 1, 0.1)] }, chest: { r: [-1.8 * osc(u, 2, 0.08), 0, 1.5 * osc(u, 1, 0.1)], s: [1 + 0.014 * br, 1 + 0.022 * br, 1] },
+        head: { r: [1.8 * osc(u, 2, 0.35), look * 0.2, look] }, jaw: { r: [2.5 + 2 * osc(u, 2, 0.45), 0, 0] }, ...eyes(Math.max(0.05, blinks(u, [[0.38, 0.41], [0.88, 0.91]]))),
+        ...strike('R', u, [[0, 'guard']], [0, 0, 0.035 * osc(u, 2, 0.15)]), ...strike('L', u, [[0, 'guard']], [0.03 * osc(u, 1, 0.3), 0, 0.05 * osc(u, 2, 0.35)]),
+        ...wings(0.06 * osc(u, 1, 0.2), 1.8 * osc(u, 2, 0.1)), ...trail(u),
       };
     },
   },
 
-  // fidget: it drags the greatsword's tip in a slow arc, rolls its head, and the spade tail cracks like a whip
-  idle_menace: {
-    seconds: 2.4,
+  // a heavy prowl: the shoulders roll over each planted foot, the greatsword trails
+  walk: {
+    seconds: 0.86,
     pose: (t, u) => {
-      const drag = K(u, [[0, 0], [0.25, 1], [0.6, 1], [0.8, 0]]);
-      const flick = win(u, 0.55, 0.75, 0.05);
+      const foot = (s) => {
+        const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.58; const A = 5.0; const x = (s === 'L' ? -1 : 1) * 2.2; const y0 = (J.ankle.L[1] + J.ankle.R[1]) / 2 - J.ankle[s][1];
+        if (v < down) { const q = v / down; return { p: [x, y0 + A * (2 * q - 1), 0.8 * smooth((q - 0.78) / 0.22)], r: [-10 * smooth(1 - q / 0.16) + 18 * smooth((q - 0.74) / 0.26), 0, 0] }; }
+        const q = (v - down) / (1 - down); return { p: [x * (1 - 0.3 * Math.sin(Math.PI * q)), y0 + A * (1 - 2 * smooth(q)), 0.8 * (1 - q) + 2.6 * Math.sin(Math.PI * q)], r: [K(q, [[0, 18], [0.4, 30], [0.85, -8], [1, -10]]), 0, 0] };
+      };
+      const s = osc(u, 1, 0.22);
       return {
-        body: { r: [3 * drag, 0, -6 * drag] },
-        head: { r: [6 * drag, 8 * drag, -14 * drag] },
-        armR: { r: [-12 * drag, 0, 0] },
-        foreR: { r: [0, 0, 18 * drag] },
-        ...tailWave(u, 6 * (0.4 + flick), flick),
+        ...stance([0.8 * osc(u, 1, 0.02), -0.4, -0.9 + 0.4 * osc(u, 2, -0.05)], [3, 1.6 * s, 3 * s], { L: foot('L'), R: foot('R') }),
+        body: { r: [3, -1.4 * s, -4 * s] }, chest: { r: [2, 0, -6 * s] }, head: { r: [-3 + 1.4 * osc(u, 2, 0.1), 0, 7 * s] }, jaw: { r: [4, 0, 0] }, ...eyes(0.15),
+        ...strike('R', u, [[0, 'guard']], [0, 0.18 * s, 0.05 * osc(u, 2, 0.2)]), ...strike('L', u, [[0, 'guard']], [0, -0.18 * s, 0.05 * osc(u, 2, 0.3)]),
+        ...wings(-0.15, 3 * osc(u, 2, 0.1)), ...trail(u, { g: 1.4, back: 7, tail: 5, cycles: 2 }),
+      };
+    },
+  },
+
+  // fidget: it scents something; the head snakes round, the mane rises, a growl
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]); const gr = win(u, 0.4, 0.72, 0.06);
+      return {
+        ...stance([0.9 * on, -0.8 * on, -0.4 - 0.7 * on + 0.15 * osc(u, 2)]), body: { r: [2 * on, 0, 6 * on] }, chest: { r: [3 * on, 0, 8 * on] },
+        head: { r: [-5 * on, 6 * on + 0.8 * Math.sin(TAU * 12 * u) * gr, 20 * on] }, jaw: { r: [2 + 9 * gr, 0, 0] }, ...eyes(0.1 + 0.4 * on),
+        ...strike('R', u, [[0, 'guard']]), ...strike('L', u, [[0, 'guard'], [0.3, 'cross'], [0.7, 'cross'], [0.94, 'guard']]),
+        ...wings(0.25 * on, 1.5 * osc(u, 2)), ...trail(u, { bristle: 7 * on, tail: 6 }),
+      };
+    },
+  },
+
+  // fidget: the wings unfurl wide and give two slow beats, the greatsword laid over the shoulder
+  idle_wingstretch: {
+    seconds: 3.2,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.22, 1], [0.76, 1], [0.95, 0]]); const beat = Math.sin(TAU * 2 * smooth((u - 0.24) / 0.5)) * on;
+      return {
+        ...stance([0, 0.3 * on, -0.4 + 0.9 * on]), body: { r: [-5 * on, 0, 0] }, chest: { r: [-8 * on + 2 * beat, 0, 0], s: [1 + 0.03 * on, 1 + 0.03 * on, 1] }, head: { r: [-10 * on, 0, 6 * osc(u, 1) * on] }, jaw: { r: [3 + 9 * win(u, 0.3, 0.55, 0.08), 0, 0] }, ...eyes(0.55 * on),
+        ...both(u, [[0, 'guard'], [0.26, 'shoulder'], [0.74, 'shoulder'], [0.96, 'guard']], [[0, 'guard'], [0.28, 'slash'], [0.72, 'slash'], [0.95, 'guard']]),
+        ...wings(1.15 * on, 13 * beat, 9 * beat), ...trail(u, { g: 1.3, bristle: 4 * on, tail: 6 }),
+      };
+    },
+  },
+
+  // fidget: a threat: the katana is levelled at you, then drawn slowly past its own throat; the tail cracks
+  idle_menace: {
+    seconds: 3,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.18, 1], [0.8, 1], [0.96, 0]]); const cut = K(u, [[0.42, 0], [0.7, 1]]); const crack = win(u, 0.66, 0.82, 0.05);
+      return {
+        ...stance([-0.7 * on, 0.5 * on, -0.4 - 0.8 * on]), body: { r: [1 * on, 0, -8 * on] }, chest: { r: [2 * on, 0, -9 * on + 10 * cut * on] }, head: { r: [4 * on - 7 * cut * on, -9 * on, 14 * on] }, jaw: { r: [3 + 8 * cut * on, 0, 0] }, ...eyes(0.45 * on),
+        ...strike('R', u, [[0, 'guard']], [0, 0.1 * on, -0.05 * on]), ...strike('L', u, [[0, 'guard'], [0.2, 'point'], [0.42, 'point'], [0.6, 'cross'], [0.76, 'cross'], [0.96, 'guard']]),
+        ...wings(0.2 * on, 2 * osc(u, 2)), ...trail(u, { tail: 7, lash: 13 * crack, bristle: 5 * on }),
+      };
+    },
+  },
+
+  // battle: it sinks and hauls the greatsword up behind its shoulder
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const w = smooth(u / 0.85);
+      return {
+        ...stance([-1.0 * w, 1.8 * w, -0.4 - 1.3 * w], [-3 * w, 0, -4 * w]), body: { r: [-4 * w, 0, -12 * w] }, chest: { r: [-3 * w, 0, -20 * w] }, head: { r: [3 * w, 0, 28 * w] }, jaw: { r: [3 + 4 * w, 0, 0] }, ...eyes(0.4 * w),
+        ...both(u, [[0, 'guard'], [0.9, 'drawn']], [[0, 'guard'], [0.9, 'point']]), ...wings(0.5 * w), ...trail(u, { g: 0.4, back: -6 * w, bristle: 5 * w, cycles: 1 }),
+      };
+    },
+  },
+
+  // battle: the slab comes down with everything behind it; it lands at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const hit = K(u, [[0.08, 0], [0.4, 1], [0.64, 1], [1, 0]]); const pre = K(u, [[0, 1], [0.3, 0]]); const step = K(u, [[0.02, 0], [0.34, 1], [0.68, 1], [1, 0]]); const air = win(u, 0.02, 0.34, 0.14) + win(u, 0.7, 0.98, 0.14); const tw = 24 * hit - 32 * pre;
+      return {
+        ...stance([-1.0 * pre, 1.8 * pre - 3.6 * hit, -0.4 - 1.3 * pre - 1.8 * hit], [-3 * pre + 7 * hit, 0, 0], { R: { p: [0, -4.6 * step, 1.4 * air], r: [-10 * air, 0, 0] } }),
+        body: { r: [-4 * pre + 9 * hit, 0, 0.35 * tw] }, chest: { r: [-3 * pre + 11 * hit, 0, 0.65 * tw] }, head: { r: [3 * pre - 17 * hit, 0, -0.85 * tw] }, jaw: { r: [7 + 22 * hit, 0, 0] }, ...eyes(0.25),
+        ...both(u, [[0, 'drawn'], [0.1, 'drawn'], [0.24, 'high'], [0.4, 'chop'], [0.66, 'chop'], [1, 'guard']], [[0, 'point'], [0.4, 'drawn'], [0.66, 'drawn'], [1, 'guard']]),
+        ...wings(0.5 * pre - 0.4 * hit, 14 * hit), ...trail(u, { g: 0.6, back: 16 * hit, cycles: 1, tail: 5 }), sword: { s: 1 + 0.06 * hit },
+      };
+    },
+  },
+
+  // battle: hit. The head snaps round, the blades fly wide, it is driven back over its heels
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+      return {
+        ...stance([0.5 * sh, 2.0 * k, -0.4 - 1.4 * k], [-4 * k, 0, 2 * sh]), body: { r: [-8 * k, 2 * sh, 0] }, chest: { r: [-9 * k, 0, 5 * sh + 6 * k] }, head: { r: [-14 * k, 6 * sh, 6 * sh - 10 * k] }, jaw: { r: [20 * k, 0, 0] }, ...eyes(u > 0.06 ? 1 : 0),
+        ...both(k, [[0, 'guard'], [1, 'flung']], [[0, 'guard'], [1, 'flung']]), ...wings(0.5 * k, 8 * sh), ...trail(u, { back: -12 * k, cycles: 2, tail: 6 }),
+      };
+    },
+  },
+
+  // battle: a smaller blow, taken on the flat of the greatsword
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+      return {
+        ...stance([0, 1.4 * k, -0.4 - 1.3 * k]), body: { r: [2 * k, 0, 0] }, chest: { r: [4 * k, 0, 0] }, head: { r: [6 * k, 0, 0] }, jaw: { r: [2, 0, 0] }, ...eyes(0.65 * k),
+        ...both(k, [[0, 'guard'], [1, 'ward']], [[0, 'guard'], [1, 'ward']]), ...wings(-0.45 * k), ...trail(u, { g: 0.6, back: -7 * k, cycles: 1 }),
+      };
+    },
+  },
+
+  // battle: knocked out. The knees go, the points drop to the ground, the wings close over it
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return {
+        ...stance([0.8 * sway, 1.4 * jolt + 1.0 * d, -0.4 - 5.0 * d], [3 * d, 2 * sway - 3 * d, 0], { R: { p: [-0.8 * d, 1.6 * d, 0], r: [0, 0, -8 * d] }, L: { p: [0.8 * d, -0.6 * d, 0], r: [0, 0, 8 * d] } }),
+        body: { r: [-6 * jolt + 11 * d, 0, 0] }, chest: { r: [-7 * jolt + 13 * d, -3 * d, 4 * sway] }, head: { r: [-13 * jolt + 14 * d, 10 * d, 6 * sway] }, jaw: { r: [16 * jolt + 9 * d, 0, 0] }, ...eyes(Math.max(d * 1.6, jolt)),
+        ...both(u, [[0, 'guard'], [0.16, 'flung'], [0.74, 'limp']], [[0, 'guard'], [0.16, 'flung'], [0.74, 'limp']]), ...wings(0.5 * jolt - 0.75 * d, 4 * sway), ...trail(u, { g: 1 - d, back: -8 * jolt, tail: 4 * (1 - d) }), 
+      };
+    },
+  },
+
+  // battle / evolution: the roar. Both blades to the sky, the wings thrown open
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.36, 1], [0.86, 1], [1, 0]]); const q = Math.sin(TAU * 6 * u) * k;
+      return {
+        ...stance([0.12 * q, 0, -0.4 - 1.6 * g - 0.3 * k]), body: { r: [5 * g - 7 * k, 0, 0.6 * q] }, chest: { r: [8 * g - 13 * k, 0, 0.8 * q], s: [1 + 0.04 * k, 1 + 0.04 * k, 1] }, head: { r: [9 * g - 13 * k, 0, 1.2 * q] }, jaw: { r: [30 * k + 2 * q, 0, 0] }, ...eyes(0.5 * g),
+        ...both(u, [[0, 'guard'], [0.38, 'sky'], [0.84, 'sky'], [1, 'guard']], [[0, 'guard'], [0.36, 'sky'], [0.84, 'sky'], [1, 'guard']]),
+        ...wings(1.1 * k - 0.4 * g, 5 * osc(u, 3) * k), ...trail(u, { g: 1.5, cycles: 3, bristle: 10 * k, tail: 7 }),
+      };
+    },
+  },
+
+  // sent out: it drops out of the dark on folded wings, and they open as it rises
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const c = 1 - smooth((u - 0.22) / 0.5); const over = win(u, 0.5, 0.98, 0.18);
+      return {
+        ...stance([0, -0.4 * c, -0.4 - 4.6 * c + 0.4 * over]), body: { r: [12 * c - 2 * over, 0, 0] }, chest: { r: [12 * c - 4 * over, 0, 0] }, head: { r: [6 * c - 5 * over, 0, 0] }, jaw: { r: [2 + 12 * over, 0, 0] }, ...eyes(u < 0.24 ? 1 : 0.1),
+        ...both(u, [[0, 'limp'], [0.3, 'limp'], [0.85, 'guard']], [[0, 'cross'], [0.3, 'cross'], [0.85, 'guard']]), ...wings(-0.7 * c + 0.7 * over), ...trail(u, { g: 0.8, cycles: 1, bristle: 6 * over, back: 5 * c, tail: 5 }),
+      };
+    },
+  },
+
+  // recalled: the greatsword goes over the shoulder and it turns its head away
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => {
+      const k = smooth(u / 0.6);
+      return {
+        ...stance([0, 0.4 * k, -0.4 + 0.3 * k]), body: { r: [-2 * k, 0, 8 * k] }, chest: { r: [-3 * k, 0, 8 * k] }, head: { r: [-4 * k, 0, 16 * k] }, jaw: { r: [1, 0, 0] }, ...eyes(0.4 * k),
+        ...both(u, [[0, 'guard'], [0.7, 'shoulder']], [[0, 'guard'], [0.7, 'slash']]), ...wings(-0.5 * k), ...trail(u, { g: 0.6, cycles: 1 }),
       };
     },
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

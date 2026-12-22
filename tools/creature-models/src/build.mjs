@@ -15,6 +15,8 @@
 //   node src/build.mjs --frames <id …> | --all   only record frames.json (how each model sits in its GLB; rig.mjs
 //                                  reads it), without rewriting the GLBs
 //   node src/build.mjs --npc …     the NPC set: scad/npc/ -> public/npc-models/ (paths.mjs); `_<name>.scad` are shared parts
+//   A creature with a sculpt/<id>.mjs is built from that instead of a scad (sculpt-build.mjs: smooth skin, painted
+//   vertices, its own skin weights); no OpenSCAD needed.
 //   A creature with a rigs/<id>.mjs is re-rigged after its build (rig.mjs: skeleton + animation clips).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,6 +30,7 @@ import { frameOf, saveFrame } from './frames.mjs';
 import { writeIndex } from './index.mjs';
 import { NPC_SET, OUT_DIR, PREVIEW_DIR, REF_DIR, RIG_DIR, ROOT, SCAD_DIR, STATIC_DIR, WORK_DIR, readManifest } from './paths.mjs';
 import { rig } from './rig.mjs';
+import { SCULPT_DIR, buildSculpt, previewSculpt, sculptOf } from './sculpt-build.mjs';
 
 const CREASE_DEG = 55;
 const MAX_TRIANGLES = 40000;
@@ -48,7 +51,8 @@ if (args[0] === '--index') {
   writeIndex();
 } else {
   const ids = args[0] === '--all'
-    ? readdirSync(SCAD_DIR).filter((f) => f.endsWith('.scad') && f !== 'lib.scad' && !f.startsWith('_')).map((f) => f.slice(0, -5))
+    ? [...new Set([...readdirSync(SCAD_DIR).filter((f) => f.endsWith('.scad') && f !== 'lib.scad' && !f.startsWith('_')).map((f) => f.slice(0, -5)),
+      ...(NPC_SET ? [] : readdirSync(SCULPT_DIR).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4)))])]
     : args;
   if (ids.length === 0) throw new Error('usage: build.mjs <id …> | --all | --index');
   let failed = 0;
@@ -65,6 +69,7 @@ if (args[0] === '--index') {
 }
 
 async function build(id) {
+  if (!NPC_SET && sculptOf(id) !== null) { await sculpted(id); return; }
   const scad = join(SCAD_DIR, `${id}.scad`);
   if (!existsSync(scad)) throw new Error(`no ${scad}`);
   const threeMf = join(WORK_DIR, `${id}.3mf`);
@@ -89,6 +94,21 @@ async function build(id) {
   if (!NO_PREVIEW) await preview(id, scad);
   console.log(`ok ${id}: ${mesh.tris.length / 3} triangles, ${(bytes.length / 1024).toFixed(0)} KiB, glow ${(glowShare * 100).toFixed(1)} % -> previews/${id}.png`);
   // a rigged creature (rigs/<id>.mjs) re-rigs from the new static GLB
+  if (rigged) await rig(id);
+}
+
+/** sculpt/<id>.mjs: the same outputs as a scad's (static GLB, frame, preview, rig). */
+async function sculpted(id) {
+  const { mesh, frame, bytes, glowShare } = await buildSculpt(id);
+  saveFrame(id, frame);
+  if (FRAMES_ONLY) { console.log(`frame ${id}`); return; }
+  if (mesh.triangles > MAX_TRIANGLES) throw new Error(`${mesh.triangles} triangles (max ${MAX_TRIANGLES}): lower the parts' tris`);
+  const rigged = existsSync(join(RIG_DIR, `${id}.mjs`));
+  if (rigged) mkdirSync(STATIC_DIR, { recursive: true });
+  writeFileSync(join(rigged ? STATIC_DIR : OUT_DIR, `${id}.glb`), bytes);
+  if (rigged) rmSync(join(OUT_DIR, `${id}.glb`), { force: true });
+  if (!NO_PREVIEW) await previewSculpt(id, mesh);
+  console.log(`ok ${id}: ${mesh.triangles} triangles (sculpted), ${(bytes.length / 1024).toFixed(0)} KiB, glow ${(glowShare * 100).toFixed(1)} % -> previews/${id}.png`);
   if (rigged) await rig(id);
 }
 

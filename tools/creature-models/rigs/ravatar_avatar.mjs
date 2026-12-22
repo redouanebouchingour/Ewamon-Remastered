@@ -1,114 +1,66 @@
-// Ravatar (avatar relic)'s rig: all four relics on Ravatar's body (rigs/ravatar.mjs). The left arm is raised out
-// to the side (foreL / handL moved to the scad's ELBOW_A / WRIST_A) and its blazing fist is `flameL` (off the hand),
-// which flickers; the water ring with its curl is one joint (`wave`, off the root) that surges; the starry cloud from
-// the crown drifts (`cloud`, off the head); the cloud tail is tail1..tail4 (no fifth link); the seven floating
-// boulders (rock1..7, off the root) bob on their own. Numbers are scad/ravatar_avatar.scad's.
-import { TAU, hash, osc, rigDef, win } from './lib/anim.mjs';
-import { limb, pick } from './lib/biped.mjs';
-import { fold, isAny, rot } from './lib/geo.mjs';
-import { ELBOW, HAND, SHOULDER, TAIL, WRIST, armTests, baseJoints, bodyParts, clipsFor, faceFor } from './ravatar.mjs';
+// Ravatar (avatar relic)'s rig: Ravatar's skeleton and clips (rigs/ravatar.mjs) with all four elements on top: the fire on its
+// left fist (flameL, always burning upwards), the great wave on its right (wave1, its crest wave2), the ring of wind behind it, seven
+// boulders in the air (rock1..7), the star cloud on its crown (the topknot's hair1 / hair2) and the galaxy tail.
+import { J as BJ } from '../sculpt/ravatar.mjs';
+import { CLOUD, J, ROCKS, WAVE } from '../sculpt/ravatar_avatar.mjs';
+import { K, osc, smooth, win } from './lib/anim.mjs';
+import { eyeSlits as eyes } from './lib/pose.mjs';
+import { arms, grip, loose, makeRig, stance, tailPivotJoints } from './ravatar.mjs';
 
-const FUR = [0.9, 0.79, 0.64];
-const ELBOW_A = [13.2, -2.4, 19.8];
-const WRIST_A = [16.8, -4.6, 18.8];
-const HAND_A = [17.8, -5.6, 18.4];
-const WATER = [[0.2, 0.36, 0.55], [0.5, 0.67, 0.8], [0.78, 0.94, 0.98]];
-const FLAME = [[0.72, 0.14, 0.04], [0.95, 0.5, 0.15], [1, 0.88, 0.55]];
-const CLOUD = [[0.42, 0.44, 0.54], [0.66, 0.64, 0.72], [0.82, 0.83, 0.88], [1, 0.85, 0.5]];
-const ROCKC = [[0.4, 0.3, 0.26], [0.28, 0.21, 0.19]];
-const GROUND = 2;
-// pp(d) on the art: art x, depth, art z -> the scad frame
-const art = (x, d, z) => rot([0, 0, 30], [x, d, z - GROUND]);
-const ROCKS = [[-16.5, 33.5, -1, 1.3], [-12, 36.5, 2, 0.9], [-19, 14, 1, 1.1], [-15, 9, -2, 1.6], [17.5, 13, -1, 1.1],
-  [15, 8.5, 2, 1.2], [19, 4.5, -2, 1.4]].map(([x, z, d, r]) => [art(x, d, z), r]);
-const rocks = ROCKS.map((_, i) => `rock${i + 1}`);
-const CLOUD_TAIL = [[[2, 3.6, 10.8], 2.4], [[6, 6, 7.4], 3.4], [[11, 6, 7], 4], [[16, 4.5, 9.6], 4], [[17, 3, 13.4], 2.6]];
-const tails = ['tail1', 'tail2', 'tail3', 'tail4'];
-
-const face = faceFor(FUR);
 const joints = [
-  ...baseJoints.filter((j) => j.name !== 'tail5').map((j) => (j.name === 'foreL' ? { ...j, at: ELBOW_A } : j.name === 'handL' ? { ...j, at: WRIST_A } : j)),
-  { name: 'flameL', parent: 'handL', at: HAND_A },
-  { name: 'cloud', parent: 'head', at: [0, 0.5, 33] },
-  { name: 'wave', parent: 'root', at: art(-1, 2, 21) },
-  ...ROCKS.map(([p], i) => ({ name: rocks[i], parent: 'root', at: p })),
-  ...face.joints,
+  ...tailPivotJoints(J.tail),
+  { name: 'hair1', parent: 'head', at: CLOUD[0] }, { name: 'hair2', parent: 'hair1', at: CLOUD[3] },
+  { name: 'flameL', parent: 'handL', at: BJ.wrist.L },
+  { name: 'wave1', parent: 'root', at: WAVE[1] }, { name: 'wave2', parent: 'wave1', at: WAVE[5] },
+  { name: 'ring', parent: 'root', at: [0.5, 8.0, 18.5] },
+  ...ROCKS.map((q, i) => ({ name: `rock${i + 1}`, parent: 'root', at: q.at })),
 ];
-
-// the right arm keeps the base pose (folded numbers, x < 0 only); the left one is raised
-const onR = (t) => (c) => (c[0] < 0 ? t(fold(c)) : Infinity);
-const onL = (t) => (c) => (c[0] >= 0 ? t(c) : Infinity);
-const R = armTests(SHOULDER, ELBOW, WRIST, HAND);
-const L = armTests(SHOULDER, ELBOW_A, WRIST_A, HAND_A);
-const parts = [
-  ...bodyParts.filter(([n]) => !['arm*', 'fore*', 'hand*'].includes(n)),
-  ['armR', onR(R.arm)], ['foreR', onR(R.fore)], ['handR', onR(R.hand)],
-  ['armL', onL(L.arm)], ['foreL', onL(L.fore)], ['handL', onL(L.hand)],
-];
-const tailParts = CLOUD_TAIL.slice(1).map(([p, r], i) => [tails[i], limb(CLOUD_TAIL[i][0], p, CLOUD_TAIL[i][1] + 1.5, r + 1.5)]);
-const near = (c, p) => Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]);
-
-function assign(c, rgb) {
-  if (isAny(rgb, WATER, 0.03)) return 'wave';
-  if (isAny(rgb, FLAME, 0.03)) return near(c, HAND_A) < 13 ? 'flameL' : 'cloud';
-  if (isAny(rgb, CLOUD, 0.03)) return c[2] > 22 ? 'cloud' : pick(c, tailParts);
-  if (isAny(rgb, ROCKC, 0.02)) {
-    const i = ROCKS.findIndex(([p, r]) => near(c, p) < 2.2 * r);
-    if (i >= 0) return rocks[i];
-  }
-  return pick(c, parts);
-}
-
-// the rocks bob on their own phases; the wave surges and the flame flickers on beats counted in u
-const float = (u, amp = 0.8, cycles = 1) => Object.fromEntries(rocks.map((n, i) => [n, { p: [0, 0, amp * osc(u, cycles, i / 7)], r: [8 * osc(u, cycles, i / 5), 0, 14 * osc(u, cycles, i / 7)] }]));
-const fx = (u, steps, cycles, k = 1, flame = 1) => {
-  const i = Math.floor(u * steps) % steps;
-  const a = (n) => flame * (1 + k * 0.2 * (hash(i * 5 + n) - 0.5));
+/**
+ * The elements: `n` beats a clip; `lift` throws the rocks up, `surge` raises the wave and rolls its crest, `fire` / `wind` their sizes,
+ * `away` moves the wave aside for an arm flung out.
+ */
+function elements(u, n = 1, { lift = 0, surge = 0, fire = 1, wind = 1, away = 0, spin = 0, all = 1 } = {}) {
+  const S = (k) => Math.max(1e-3, k * all); const f = (p, k = 1) => 1 + k * (0.08 * osc(u, n * 3, p) + 0.05 * osc(u, n * 6, p * 1.7 + 0.2));
   return {
-    flameL: { s: [a(1), a(2), a(3)] },
-    wave: { r: [0, 4 * k * osc(u, cycles), 0], s: 1 + 0.03 * k * osc(u, cycles, 0.25) },
-    cloud: { p: [0.4 * osc(u, cycles), 0, 0.3 * osc(u, cycles, 0.25)], r: [0, 0, 5 * osc(u, cycles)] },
-    ...float(u, 0.8 * k, cycles),
+    flameL: { s: [S(fire * f(0.1, 0.6)), S(fire * f(0.4, 0.6)), S(fire * f(0))], r: [5 * osc(u, n * 3, 0.2), 5 * osc(u, n * 3, 0.5), 0] },
+    wave1: { r: [0, 1.8 * osc(u, n) + 4 * surge, 2.5 * osc(u, n, 0.3)], p: [-4.5 * away, 2.0 * away, 0], s: S(1 + 0.012 * osc(u, n * 2) + 0.08 * surge) },
+    wave2: { r: [0, 5 * osc(u, n, -0.15) + 12 * surge, 0] },
+    ring: { r: [2 * osc(u, n, 0.2), 9 * osc(u, n) + 14 * spin, 0], s: S(wind * (1 + 0.012 * osc(u, n * 2, 0.4))) },
+    ...Object.fromEntries(ROCKS.map((q, i) => [`rock${i + 1}`, { p: [0, 0, 0.55 * osc(u, n, i * 0.29) + lift * (0.6 + 0.13 * ((i * 5) % 7))], r: [7 * osc(u, n, i * 0.2), 8 * osc(u, n, 0.4 + i * 0.13), 40 * spin * (i % 2 ? 1 : -1)], ...(all === 1 ? {} : { s: S(1) }) }])),
   };
+}
+const layer = (name, t, u) => {
+  if (name === 'windup') { const w = smooth(u / 0.85); return elements(u, 0, { lift: 1.6 * w, surge: 0.6 * w, fire: 1 + 0.25 * w }); }
+  if (name === 'lunge') { const h = win(u, 0.2, 0.95, 0.2); return elements(u, 0, { lift: 1.6 * (1 - u) + 2.5 * h, surge: 0.6 * (1 - smooth(u / 0.3)) - 1.1 * h, fire: 1.25 - 0.3 * h - 0.25 * u, wind: 1 + 0.08 * h, spin: h }); }
+  if (name === 'hurt' || name === 'recoil') { const h = win(u, 0, 1.3, 0.25); return elements(u, 0, { lift: -0.8 * h, surge: -0.7 * h, fire: 1 - 0.35 * h, away: 0.6 * h, wind: 1 + 0.05 * h }); }
+  if (name === 'faint') {
+    const d = smooth((u - 0.1) / 0.6); const e = elements(u, 1, { fire: 1 - d, wind: 1 - d, surge: -0.5 * d });
+    e.wave1.s = Math.max(1e-3, e.wave1.s * (1 - d)); ROCKS.forEach((q, i) => { e[`rock${i + 1}`].p = [0, 0, -d * Math.max(0, q.at[2] - q.r[2] * 0.8)]; });
+    return e;
+  }
+  if (name === 'enter') return elements(u, 0, { all: K(u, [[0, 0], [0.5, 1.08], [1, 1]]), lift: 3 * win(u, 0.1, 1, 0.3), spin: 1 - smooth(u) });
+  if (name === 'exit') return elements(u, 0);
+  if (name === 'celebrate' || name === 'idle_roar') { const k = win(u, 0.22, 0.95, 0.14); return elements(u, name === 'celebrate' ? 1 : 2, { lift: 3 * k, surge: 0.5 * k, fire: 1 + 0.3 * k, wind: 1 + 0.07 * k, away: k, spin: 0.6 * k }); }
+  if (name === 'idle_harmony') { const k = win(u, 0.14, 0.9, 0.16); return elements(u, 2, { lift: 4 * k, surge: 0.8 * k, fire: 1 + 0.15 * k, wind: 1 + 0.05 * k, away: 0.7 * k, spin: k }); }
+  return elements(u, name === 'idle' ? 1 : 1, { away: name === 'walk' ? 0.25 : 0 });
 };
-const clips = clipsFor({
-  face,
-  opts: { tail: tails },
-  extra: {
-    idle: (t, u) => fx(u, 40, 1),
-    walk: (t, u) => fx(u, 8, 1, 0.6),
-    idle_look: (t, u) => fx(u, 24, 1),
-    windup: (t, u) => fx(u, 4, 0, 1, 1 + 0.3 * u),
-    lunge: (t, u) => ({ ...fx(u, 6, 1, 1.5, 1 + 0.4 * win(u, 0.25, 0.8, 0.1)), wave: { r: [0, -12 * win(u, 0.2, 0.8, 0.15), 0] } }),
-    hurt: (t, u) => fx(u, 5, 2, 1.6, 0.85),
-    recoil: (t, u) => fx(u, 5, 1, 1, 0.9),
-    faint: (t, u) => ({ ...fx(u, 18, 1, 1, 1 - 0.7 * win(u, 0.3, 1.5, 0.5)), wave: { s: 1 - 0.5 * win(u, 0.3, 1.5, 0.5) } }),
-    celebrate: (t, u) => fx(u, 12, 2, 1.5, 1.25),
-    enter: (t, u) => fx(u, 9, 1, 1, 0.3 + 0.8 * Math.min(1, u * 1.6)),
-    exit: (t, u) => fx(u, 7, 1),
-    idle_roar: (t, u) => fx(u, 48, 2, 2, 1 + 0.4 * win(u, 0.2, 0.75, 0.1)),
-    idle_swish: (t, u) => fx(u, 52, 1),
+
+export default makeRig({
+  tail: false, drop: ['hair1', 'hair2'], joints, layer, skip: ['idle_swish'], upright: ['flameL'],
+  more: {
+    // fidget: it gathers the four elements. The eyes close, the palms open and rise, and everything round it lifts with them
+    idle_harmony: {
+      seconds: 4,
+      pose: (t, u) => {
+        const on = K(u, [[0, 0], [0.16, 1], [0.84, 1], [0.98, 0]]); const up = K(u, [[0.18, 0], [0.5, 1], [0.8, 0]]);
+        return {
+          ...stance([0, 0, -0.55 - 0.9 * on + 1.1 * up]),
+          body: { r: [2 * on - 4 * up, 0, 0] }, chest: { r: [2 * on - 7 * up, 0, 0], s: [1 + 0.025 * up, 1 + 0.04 * up, 1] }, head: { r: [6 * on - 14 * up, 0, 0] }, jaw: { r: [1.5, 0, 0] },
+          ...eyes(0.08 + 0.92 * on * (1 - 0.6 * win(u, 0.44, 0.6, 0.05))),
+          ...arms(u, [[0, 'guard'], [0.18, 'open'], [0.5, 'wide'], [0.8, 'open'], [0.98, 'guard']]), ...grip(-0.15 * on),
+          ...loose(u, { cycles: 2, back: -4 * up, tail: 4 }),
+        };
+      },
+    },
   },
 });
-
-// fidget: it gathers the elements. Palms open wide, eyes shut, the wave rises, the cloud swells, the rocks lift and
-// circle closer, then everything settles with a breath out
-clips.idle_harmony = {
-  seconds: 3,
-  pose: (t, u) => {
-    const on = win(u, 0.1, 0.85, 0.18);
-    return {
-      ...fx(u, 60, 2, 1, 1 + 0.3 * on),
-      body: { r: [-3 * on, 0, 0] },
-      head: { r: [-10 * on, 0, 0] },
-      ...face.pose(on > 0.4 ? 'shut' : 'open', on * 2.5),
-      armL: { r: [-10 * on, -15 * on, 0] }, armR: { r: [-20 * on, 45 * on, 0] },
-      foreL: { r: [-10 * on, 0, 0] }, foreR: { r: [-20 * on, 0, 0] },
-      wave: { r: [0, -8 * on, 0], s: 1 + 0.05 * on },
-      cloud: { s: 1 + 0.12 * on },
-      ...Object.fromEntries(rocks.map((n, i) => [n, { p: [-0.2 * ROCKS[i][0][0] * on, 0, (1.5 + 0.8 * osc(u, 2, i / 7)) * on], r: [0, 0, 120 * on * (i % 2 ? 1 : -1) * Math.sin(TAU * u / 2)] }])),
-    };
-  },
-};
-
-export default rigDef({ joints, assign, extras: face.extras, clips });

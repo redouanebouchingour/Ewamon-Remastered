@@ -22,7 +22,8 @@
 //           coordinates, `rot` a rest rotation (degrees, OpenSCAD rotate() order), `scale` the rest scale (1e-4 hides
 //           a part until a clip shows it, e.g. alternate eyes)
 //   assign  (centroid [x, y, z], rgb sRGB 0..1, glows) => joint name, per triangle of the static mesh; null drops the
-//           triangle (a base or stand the rigged creature does without), and the rest is refitted to 1 m, feet on 0
+//           triangle (a base or stand the rigged creature does without), and the rest is refitted to 1 m, feet on 0.
+//           A sculpted creature (sculpt/<id>.mjs) brings its own smooth weights per vertex and has no assign
 //   extras  [{ joint, color: [r, g, b], at, size, rot?, shape? }]: boxes (or `shape: 'ell'` ellipsoids, `size` the
 //           diameters) added to the mesh in a joint's rest frame (relative to its pivot, scad axes), e.g. expression
 //           strokes and eyelids the scad never had
@@ -87,7 +88,7 @@ export async function rig(id) {
     const tri = [src.idx[t], src.idx[t + 1], src.idx[t + 2]];
     const c = [0, 1, 2].map((a) => tri.reduce((s, v) => s + src.pos[v * 3 + a], 0) / 3);
     const lin = [0, 1, 2].map((a) => src.col[tri[0] * 4 + a]);
-    const name = def.assign(toScad(c), lin.map(linearToSrgb), src.col[tri[0] * 4 + 3] > 0.5);
+    const name = src.skin ? src.skin[tri[0]][0][0] : def.assign(toScad(c), lin.map(linearToSrgb), src.col[tri[0] * 4 + 3] > 0.5);
     if (name === null) { dropped++; continue; }
     kept.push([tri, name]);
     for (const v of tri) { const z = toScad([src.pos[v * 3], src.pos[v * 3 + 1], src.pos[v * 3 + 2]])[2]; lo = Math.min(lo, z); hi = Math.max(hi, z); }
@@ -140,7 +141,10 @@ export async function rig(id) {
   const used = J.map(() => 0);
   for (const [, name] of kept) if (!index.has(name)) throw new Error(`${id}: assign() returned unknown joint '${name}'`);
   const glbAt = (v) => toGlb(toScad([src.pos[v * 3], src.pos[v * 3 + 1], src.pos[v * 3 + 2]]));
-  const seams = seamWeights(kept.map(([tri, name]) => [tri, index.get(name)]), src.pos, glbAt, J, index, def, minScale);
+  if (src.skin) for (const w of src.skin) for (const [name] of w) if (!index.has(name)) throw new Error(`${id}: the sculpt weights an unknown joint '${name}'`);
+  const seams = src.skin
+    ? { weights: kept.flatMap(([tri]) => tri.map((v) => src.skin[v].map(([name, w]) => [index.get(name), w]))), blended: [], rigid: [] }
+    : seamWeights(kept.map(([tri, name]) => [tri, index.get(name)]), src.pos, glbAt, J, index, def, minScale);
   for (const [t, [tri, name]] of kept.entries()) {
     const ji = index.get(name);
     used[ji]++;
@@ -253,9 +257,12 @@ export async function rig(id) {
   await doc.transform(
     weld(),
     reorder({ encoder: MeshoptEncoder, target: 'size' }),
-    resample({ tolerance: 1e-4 }),
+    // a sculpt has twice the vertices of a scad: positions on a half-millimetre grid, weights in fifteenths
+    // (sculpt-build.mjs) and keys that differ by less than the eye sees keep its rig near a scad's size
+    resample({ tolerance: src.skin ? 6e-4 : 1e-4 }),
     dedup(),
-    quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizeWeight: 8 }),
+    ...(src.skin ? [gridPositions, quantize({ pattern: /^(?!POSITION)/, quantizeNormal: 10, quantizeColor: 8, quantizeWeight: 8 })]
+      : [quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeColor: 8, quantizeWeight: 8 })]),
   );
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   const bytes = slimJson(Buffer.from(await io.writeBinary(doc)));
@@ -419,6 +426,27 @@ function checkParts(id, counts) {
   updateJsonMap(PARTS, id, counts);
 }
 
+/**
+ * Positions as 16-bit steps of 1 / GRID metres, the scale back folded into the inverse bind matrices (a skinned mesh
+ * ignores its node). quantize() stretches the mesh over all 16 bits whatever precision it is asked for, and noise in the
+ * low bits does not compress.
+ */
+const GRID = 2048;
+function gridPositions(doc) {
+  const k = 32767 / GRID;
+  for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+    const p = prim.getAttribute('POSITION');
+    const out = Int16Array.from(p.getArray(), (v) => { const q = Math.round(v * GRID); if (Math.abs(q) > 32767) throw new Error('position out of the grid'); return q; });
+    p.setArray(out).setNormalized(true);
+  }
+  for (const skin of doc.getRoot().listSkins()) {
+    const m = Float32Array.from(skin.getInverseBindMatrices().getArray());
+    for (let i = 0; i < m.length; i++) if (i % 16 < 12) m[i] *= k;
+    skin.getInverseBindMatrices().setArray(m);
+  }
+  doc.createExtension(KHRMeshQuantization).setRequired(true);
+}
+
 /** Drops glTF JSON defaults (LINEAR interpolation, byteOffset 0, normalized false): hundreds of animation samplers. */
 function slimJson(glb) {
   const len = glb.readUInt32LE(12);
@@ -449,6 +477,14 @@ function readMesh(doc) {
   const N = prim.getAttribute('NORMAL');
   const C = prim.getAttribute('COLOR_0');
   const count = P.getCount();
+  const SJ = prim.getAttribute('_SKINJ');
+  const SW = prim.getAttribute('_SKINW');
+  const skinNames = node.getMesh().getExtras().skinJoints;
+  // a sculpt's own weights: [[joint name, weight] …] per vertex, the strongest first
+  const skin = SJ && SW && skinNames ? Array.from({ length: count }, (_, i) => {
+    const j = SJ.getElement(i, []);
+    return SW.getElement(i, []).map((w, s) => [skinNames[j[s]], w / 255]).filter(([, w]) => w > 0);
+  }) : null;
   const pos = new Float64Array(count * 3);
   const nrm = new Float64Array(count * 3);
   const col = new Float64Array(count * 4);
@@ -461,7 +497,7 @@ function readMesh(doc) {
     C.getElement(i, v);
     col.set(v.length === 4 ? v : [...v, 0], i * 4);
   }
-  return { pos, nrm, col, idx: prim.getIndices().getArray() };
+  return { pos, nrm, col, skin, idx: prim.getIndices().getArray() };
 }
 
 /** A box of `size` centred at the origin: 12 triangles as [position, normal] corners, scad axes. */

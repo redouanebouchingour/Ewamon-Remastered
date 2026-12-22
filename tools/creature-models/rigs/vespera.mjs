@@ -1,321 +1,241 @@
-// Vespera's rig: the Mind of the legendary trio, a slender violet fox-cat on digitigrade legs with four detached
-// gauntleted forearms floating in gold halos. It never touches what it moves: the body stands still and calm while the
-// hands drift, orbit, flex and fling. Biped template for the body (legs off the root, body, head, ears, a six-link
-// hooked tail, eyeKit lids); the floating arms are not a limb chain: each halo is its own joint off the body (world
-// aligned, so an offset moves it in scad axes and rz swings the arm round its ring), its gauntlet + hand a child turning
-// about the forearm axis inside the ring, and its fingers a child that curls (claw). The brow sigil and the chest core
-// have their own joints to flare. Numbers are scad/vespera.scad's.
-import { K, TAU, merge, mirror, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
-import { bipedClips } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, ellD, fold, isAny, near, rot, side, subFrame } from './lib/geo.mjs';
+// Vespera's rig: the Mind. It hovers with its feet dangling and never touches what it moves: the body stays calm while four
+// floating hands drift, orbit, flex and fling. The model is a sculpt (sculpt/vespera.mjs) with its own skin weights.
+//
+// Each floating arm is three joints: halo<U|L><L|R> (off the root, in the creature's axes, so an offset moves it), its
+// hand turning about the forearm inside the ring (rz), and the fingers (claw, rx > 0 curls them). Ears, the fins under
+// them, the sigil on the brow (sigil) and the diamond (core) have joints of their own.
+import { J, TAIL_JOINTS, armFrame } from '../sculpt/vespera.mjs';
+import { K, TAU, both, merge, mirror, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { euler } from './lib/limbs.mjs';
+import { eyeSlits } from './lib/pose.mjs';
 
-const SKIN = [0.38, 0.35, 0.68];
-const ARMOUR = [0.3, 0.23, 0.41];
-const GOLD = [0.94, 0.78, 0.38];
-const HALO = [0.92, 0.7, 0.24];
-const CREAM = [0.99, 0.92, 0.72];
-const GOLD_DK = [0.72, 0.52, 0.2];
-const SIGIL_HI = [0.99, 0.91, 0.52];
-const PINK = [0.9, 0.52, 0.93];
-const CORE = [0.94, 0.56, 0.97];
-const EAR_IN = [0.8, 0.44, 0.9];
-const EYE = [[0.98, 0.84, 0.98], [0.86, 0.38, 0.87], [0.36, 0.1, 0.42], [1, 1, 1]];
-
-// ---- the scad's primitives ----
-const HEAD = [[[3.3, 3.1, 3.3], [0, 0.2, 34.0]], [[2.9, 2.4, 2.3], [0, -0.6, 31.9]], [[1.5, 1.5, 1.1], [0, -2.5, 30.9]], [[1.0, 1.0, 0.8], [0, -1.7, 29.9]]];
-const NECK = [[0, 0.5, 26.5], [0, 0.1, 30.5]];
-const EAR_B = [1.9, 0.5, 35.9];
-const EAR_T = EAR_B.map((v, i) => v + rot([0, 26, 12], [0, 0.1, 5.0])[i]);
-const TUFT_B = [2.3, 0.1, 31.0];
-const TUFT_T = TUFT_B.map((v, i) => v + rot([0, 118, 22], [0, 0, 3.6])[i]);
-const TORSO = [[2.5, 17.6], [2.15, 19.3], [2.3, 20.8], [2.9, 22.4], [3.4, 24.0], [3.6, 25.8], [3.0, 27.3], [1.7, 28.3]];
-const PELVIS = [[[4.0, 3.0, 2.8], [0, 0.6, 16.8]], [[2.4, 2.3, 1.7], [0, 0.4, 13.2]]];
-const KNEE = [3.35, -1.3, 10.4];
-const HOCK = [3.4, 1.2, 5.8];
-const BALL = [3.4, -0.5, 1.0];
-const THIGH = [[[2.9, 3.0, 3.3], [3.3, 0.3, 14.9]], [[1.6, 1.6, 1.4], KNEE]];
-const TAIL = [[0.5, 2.4, 15.4], [1.5, 4.7, 13.4], [3.0, 6.6, 12.8], [4.3, 7.6, 14.1], [4.6, 7.6, 16.3], [4.0, 6.8, 18.1], [3.1, 5.9, 19.1]];
-const TAIL_R = [1.55, 1.45, 1.3, 1.1, 0.82, 0.5, 0.12];
-const tails = TAIL.slice(0, -1).map((_, i) => `tail${i + 1}`);
-
-// the floating arms (left side; mirrored): halo centre, forearm elevation, wrist bend
-const ARMS = { U: { c: [12.8, 0.2, 28.8], elev: 20, bend: -22 }, L: { c: [12.8, 0.2, 17.3], elev: -30, bend: 12 } };
-// floatArm(): translate(c) rotate([0, 90 - elev, 0]) {...}; the hand inside: translate([0, 0, 3.8]) rotate([0, bend, 0]) scale(1.22) translate([0, 0, -3.8])
-const armF = (a) => subFrame(a.c, [0, 90 - a.elev, 0]);
-const handF = (a) => subFrame([0, 0, 3.8], [0, a.bend, 0], 1.22);
-const handLocal = (a, c) => { const q = handF(a).local(armF(a).local(c)); return [q[0], q[1], q[2] + 3.8]; };
-const handWorld = (a, p) => armF(a).world(handF(a).world([p[0], p[1], p[2] - 3.8]));
-
-const lathe = (c, prof, cy, ky) => {
-  const z = c[2];
-  if (z < prof[0][1] - 0.5 || z > prof[prof.length - 1][1] + 0.5) return Infinity;
-  let r = prof[0][0];
-  for (let i = 1; i < prof.length; i++) {
-    const [r0, z0] = prof[i - 1]; const [r1, z1] = prof[i];
-    if (z >= z0 && z <= z1) r = r0 + ((r1 - r0) * (z - z0)) / (z1 - z0);
-    else if (z > z1) r = r1;
-  }
-  return Math.hypot(c[0], (c[1] - cy) / ky) / r;
-};
-
-const face = eyeKit({ eyes: [{ side: 'L', at: [1.55, -2.5, 31.9], size: 1.12, yaw: 16 }, mirrorEye({ side: 'L', at: [1.55, -2.5, 31.9], size: 1.12, yaw: 16 })], skin: SKIN });
-
-const armJoints = [];
-for (const [w, a] of Object.entries(ARMS)) {
-  for (const S of ['L', 'R']) {
-    const k = S === 'L' ? 1 : -1;
-    const m = (p) => [p[0] * k, p[1], p[2]];
-    const knuckle = handWorld(a, [0, 0, 6.0]);
-    armJoints.push(
-      { name: `halo${w}${S}`, parent: 'body', at: m(a.c) },
-      { name: `hand${w}${S}`, parent: `halo${w}${S}`, at: m(a.c), rot: [0, k * (90 - a.elev), 0] },
-      { name: `claw${w}${S}`, parent: `hand${w}${S}`, at: m(knuckle), rot: [0, k * (90 - a.elev + a.bend), 0] },
-    );
-  }
-}
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
+const turned = (w, s) => { const B = armFrame(w); const [x, y, z] = euler([0, 1, 2].map((i) => B.map((a) => a[i]))); return s === 'L' ? [x, y, z] : [x, -y, -z]; };
 
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [3.3, 0.3, 15.4] },
-  { name: 'legR', parent: 'root', at: [-3.3, 0.3, 15.4] },
-  { name: 'body', parent: 'root', at: [0, 0.5, 16.6] },
-  { name: 'core', parent: 'body', at: [0, -3.05, 24.1] },
-  { name: 'head', parent: 'body', at: [0, 0.23, 29.2] },
-  { name: 'sigil', parent: 'head', at: [0, -2.95, 33.55] },
-  { name: 'earL', parent: 'head', at: EAR_B },
-  { name: 'earR', parent: 'head', at: [-EAR_B[0], EAR_B[1], EAR_B[2]] },
-  ...tails.map((name, i) => ({ name, parent: i === 0 ? 'body' : tails[i - 1], at: TAIL[i] })),
-  ...armJoints,
-  ...face.joints,
+  { name: 'body', parent: 'root', at: J.body },
+  { name: 'chest', parent: 'body', at: J.chest },
+  { name: 'core', parent: 'chest', at: J.core },
+  { name: 'head', parent: 'chest', at: J.head },
+  { name: 'sigil', parent: 'head', at: J.sigil },
+  ...SIDES.flatMap((s) => [
+    { name: `eye${s}`, parent: 'head', at: J.eye[s], rot: [0, s === 'L' ? -26 : 26, 0] },
+    { name: `ear${s}`, parent: 'head', at: J.ear[s] },
+    { name: `fin${s}`, parent: 'head', at: J.fin[s] },
+    { name: `leg${s}`, parent: 'body', at: J.hip[s] },
+    { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] },
+    { name: `foot${s}`, parent: `shin${s}`, at: J.hock[s] },
+  ]),
+  ...tails.map((n, i) => ({ name: n, parent: i === 0 ? 'body' : tails[i - 1], at: J.tail[i] })),
+  ...['U', 'L'].flatMap((w) => SIDES.flatMap((s) => [
+    { name: `halo${w}${s}`, parent: 'root', at: J[`halo${w}`][s] },
+    { name: `hand${w}${s}`, parent: `halo${w}${s}`, at: J[`halo${w}`][s], rot: turned(w, s) },
+    { name: `claw${w}${s}`, parent: `hand${w}${s}`, at: J[`claw${w}`][s], rot: turned(w, s) },
+  ])),
 ];
 
-function armPart(c, rgb) {
-  const f = fold(c);
-  const S = side(c);
-  const w = f[2] > 23 ? 'U' : 'L';
-  if (isAny(rgb, [HALO, CREAM], 0.03)) return `halo${w}${S}`;
-  const q = handLocal(ARMS[w], f);
-  const finger = q[2] > 4.45 && ellD(q, [1.6, 0.85, 1.45], [0, 0, 5.1]) > 1.06 && capD(q, [0, 0, 3.4], [0, 0, 4.4], 1.05, 1.0) > 1.06;
-  return finger ? `claw${w}${S}` : `hand${w}${S}`;
-}
+// ---- pieces ---------------------------------------------------------------------------------------------------------
 
-function assign(c, rgb) {
-  const f = fold(c);
-  const S = side(c);
-  if (f[0] > 9.3) return armPart(c, rgb);
-  if (isAny(rgb, EYE, 0.02)) return 'head';
-  if (near(rgb, CORE, 0.02)) return 'core';
-  if (isAny(rgb, [SIGIL_HI, GOLD_DK], 0.02)) return 'sigil';
-  if (near(rgb, EAR_IN, 0.02)) return c[2] > 34.3 ? `ear${S}` : 'head';
-  if (near(rgb, GOLD, 0.02)) return c[2] < 9 ? `leg${S}` : 'body';
-  if (near(rgb, PINK, 0.02)) return c[2] < 19 ? `leg${S}` : 'body';
-  if (near(rgb, ARMOUR, 0.02)) return c[2] < 13 && f[0] > 2 ? `leg${S}` : 'body';
-  if (c[2] < 9) return `leg${S}`;
-  const neck = capD(c, NECK[0], NECK[1], 1.35, 1.25);
-  const t = chainHit(c, TAIL, TAIL_R);
-  return closest([
-    ['head', Math.min(blobD(c, HEAD), capD(f, TUFT_B, TUFT_T, 1.0, 0.12), c[2] >= 28.9 ? neck : Infinity)],
-    [`ear${S}`, c[2] > 34.5 ? capD(f, EAR_B, EAR_T, 1.4, 0.15) : Infinity],
-    ['body', Math.min(lathe(c, TORSO.map(([r, z]) => [r, z]), 0.4, 0.78), blobD(c, PELVIS), c[2] < 28.9 ? neck : Infinity)],
-    [`leg${S}`, Math.min(blobD(f, THIGH), capD(f, KNEE, HOCK, 1.45, 1.08), capD(f, HOCK, BALL, 1.08, 0.98))],
-    [tails[Math.min(tails.length - 1, t.i)], t.d],
-  ]);
-}
-
-// ---- the floating arms in a clip ----
-const CURL = 8;   // the fingers' resting curl (deg)
-/** fn(w, phase, S) => { halo: { p, r, s }, hand: { r }, claw: { r } } written for the left arm; the right is mirrored. */
+/** fn(w, phase, s) => { halo, hand, claw } written for the left arm; the right one is mirrored, half a beat behind. */
 function arms(fn) {
   const out = {};
-  for (const [w, ph] of [['U', 0], ['L', 0.25]]) {
-    for (const S of ['L', 'R']) {
-      const q = fn(w, ph + (S === 'R' ? 0.5 : 0), S);
-      const m = S === 'R' ? mirror : (x) => x;
-      if (q.halo) out[`halo${w}${S}`] = m(q.halo);
-      if (q.hand) out[`hand${w}${S}`] = m(q.hand);
-      out[`claw${w}${S}`] = m(q.claw ?? { r: [CURL, 0, 0] });
-    }
+  for (const [w, ph] of [['U', 0], ['L', 0.25]]) for (const s of SIDES) {
+    const q = fn(w, ph + (s === 'R' ? 0.5 : 0), s); const m = s === 'R' ? mirror : (x) => x;
+    for (const k of ['halo', 'hand', 'claw']) if (q[k]) out[`${k}${w}${s}`] = m(q[k]);
   }
   return out;
 }
-const glow = (sig, core = sig * 0.4) => ({ sigil: { s: 1 + sig }, core: { s: 1 + core } });
-
-const add = {
-  // each hand on its own phase: a slow loop forwards and back, a bob, its ring tilting, the hand turning in it, the
-  // fingers flexing; the sigil and core breathe
-  idle: (t, u) => merge(arms((w, ph) => ({
-    halo: { p: [0.25 * osc(u, 1, ph + 0.1), 0.6 * Math.cos(TAU * (u + ph)), 0.7 * Math.sin(TAU * (u + ph)) + 0.25 * osc(u, 2, ph)], r: [3 * osc(u, 1, ph + 0.3), 4 * osc(u, 1, ph), 3 * osc(u, 2, ph)] },
-    hand: { r: [0, 0, 14 * osc(u, 1, ph + 0.15)] },
-    claw: { r: [CURL + 12 * osc(u, 2, ph + 0.4), 0, 0] },
-  })), glow(0.04 * (0.5 + 0.5 * osc(u, 2)))),
-  // the hands trail a little behind and bob on the stride, out of step with each other
-  walk: (t, u) => arms((w, ph) => ({
-    halo: { p: [0, 1.4 + 0.4 * osc(u, 1, ph), 0.6 * osc(u, 2, ph)], r: [0, 0, 8 + 3 * osc(u, 1, ph)] },
-    hand: { r: [0, 0, 6 * osc(u, 1, ph)] },
-    claw: { r: [CURL + 6 * osc(u, 2, ph), 0, 0] },
-  })),
-  idle_look: (t, u) => arms((w, ph) => ({ halo: { p: [0, 0.4 * osc(u, 1, ph), 0.5 * osc(u, 2, ph)] }, hand: { r: [0, 0, 10 * osc(u, 1, ph)] } })),
-  // hit: the halos are knocked out and back, rattling, the fingers splay
-  hurt: (t, u) => {
-    const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.45]]);
-    const sh = shake(u, 5);
-    return arms((w, ph) => ({
-      halo: { p: [1.5 * k, 2 * k, (ph > 0.5 ? 0.8 : -0.8) * sh], r: [6 * sh, 0, 18 * k] },
-      hand: { r: [0, 0, 25 * sh] },
-      claw: { r: [CURL - 16 * k, 0, 0] },
-    }));
-  },
-  recoil: (t, u) => {
-    const k = K(u, [[0, 0], [0.4, 1], [1, 0]]);
-    return arms(() => ({ halo: { p: [0.8 * k, 1.2 * k, 0], r: [0, 0, 10 * k] }, claw: { r: [CURL + 12 * k, 0, 0] } }));
-  },
-  // knocked out: a jolt, then the halos sink and droop, the hands go limp
-  faint: (t, u) => {
-    const d = smooth((u - 0.18) / 0.55);
-    const j = win(u, 0, 0.22, 0.05);
-    return merge(arms((w) => ({
-      halo: { p: [1.5 * j - d, 0.5 * d, -(w === 'U' ? 4.5 : 3) * d], r: [0, 25 * d, -6 * d] },
-      hand: { r: [0, 0, 20 * d] },
-      claw: { r: [CURL + 30 * d, 0, 0] },
-    })));
-  },
-  // the four hands rise and spin a full turn in their rings, fingers open
-  celebrate: (t, u) => {
-    const up = win(u, 0, 1, 0.15);
-    return merge(arms((w, ph) => ({
-      halo: { p: [0, 0, 2.5 * up], r: [0, -20 * up, 10 * osc(u, 2, ph)] },
-      hand: { r: [0, 0, 360 * smooth(u)] },
-      claw: { r: [CURL - 14 * up, 0, 0] },
-    })), glow(0.2 * up));
-  },
-  // sent out: the halos flare into being, small and wide, and settle in with an overshoot
-  enter: (t, u) => {
-    const on = smooth((u - 0.15) / 0.45);
-    const over = win(u, 0.5, 0.95, 0.12);
-    return merge(arms((w, ph) => ({
-      halo: { p: [4 * (1 - on), 0, (w === 'U' ? 2 : -2) * (1 - on)], r: [0, 0, 40 * (1 - on)], s: 0.25 + 0.75 * smooth(u / 0.6) + 0.06 * over },
-      hand: { r: [0, 0, -90 * (1 - on)] },
-      claw: { r: [CURL - 12 * over, 0, 0] },
-    })), glow(0.25 * over));
-  },
-  // recalled: the hands draw in and the upper left one gives a little wave
-  exit: (t, u) => {
-    const up = win(u, 0, 0.85, 0.2);
-    const wv = Math.sin(TAU * 2 * u) * up;
-    return arms((w, ph, S) => ({
-      halo: { p: [-2 * up, -1 * up, 1 * up], r: [0, w === 'U' && S === 'L' ? -20 * up : 0, 0] },
-      hand: { r: [0, 0, w === 'U' && S === 'L' ? 35 * wv : 0] },
-      claw: { r: [CURL - 10 * up, 0, 0] },
-    }));
-  },
-};
-
-const base = bipedClips({ face, tail: tails, hipH: 15.4, stride: 16, hopScale: 0.45, droop: 0.8, add });
-const F = (kind, blink = 0) => face.pose(kind, blink);
-const tailHold = (r) => Object.fromEntries(tails.map((n, i) => [n, { r: r.map((v) => v * (1 + 0.3 * i)) }]));
-const earsBack = (a) => ({ earL: { r: [a, 0, 0] }, earR: { r: [a, 0, 0] } });
-
-// windup: all four hands drawn back and raised, the fingers clenching; the body only settles back a hair
-const windArms = (w) => (wk) => ({
-  halo: { p: [1 * w, 3 * w, (wk === 'U' ? 2.4 : 3.4) * w], r: [0, -15 * w, 28 * w] },
-  hand: { r: [0, 0, -30 * w] },
-  claw: { r: [CURL + 22 * w, 0, 0] },
+/** The hands' slow drift: a loop, a bob, the hand turning in its ring, the fingers never quite still. */
+const drift = (u, g = 1, c = 1) => arms((w, ph) => ({
+  halo: { p: [0.3 * g * osc(u, c, ph + 0.1), 0.6 * g * osc(u, c, ph + 0.25), 0.75 * g * osc(u, c, ph)], r: [3 * g * osc(u, c, ph + 0.3), 4 * g * osc(u, c, ph), 4 * g * osc(u, c, ph + 0.6)] },
+  hand: { r: [0, 0, 12 * g * osc(u, c, ph + 0.15)] }, claw: { r: [6 + 10 * g * osc(u, 2 * c, ph + 0.4), 0, 0] },
+}));
+/** The legs dangle: the left one straight, the right one drawn up; `back` trails both, `g` how much they swing. */
+const legs = (u, { g = 1, c = 1, back = 0, tuck = 0 } = {}) => ({
+  legL: { r: [3 + back - 16 * tuck + 2.5 * g * osc(u, c, 0.1), 0, 0] }, shinL: { r: [4 + 0.5 * back + 24 * tuck + 4 * g * osc(u, c, -0.05), 0, 0] }, footL: { r: [2 + 0.3 * back + 5 * g * osc(u, c, -0.2), 0, 0] },
+  legR: { r: [-17 + back - 14 * tuck + 2.5 * g * osc(u, c, 0.45), 0, 0] }, shinR: { r: [30 + 0.4 * back + 18 * tuck + 4 * g * osc(u, c, 0.3), 0, 0] }, footR: { r: [6 + 0.3 * back + 5 * g * osc(u, c, 0.15), 0, 0] },
 });
-// the fling: the hands shot forwards at the foe, flat and converging, fingers splayed
-const flingArms = (h) => (wk) => ({
-  halo: { p: [-5 * h, (wk === 'U' ? -9.5 : -7.5) * h, (wk === 'U' ? -1 : 1.5) * h], r: [0, (wk === 'U' ? 14 : -22) * h, -80 * h] },
-  hand: { r: [0, 0, 40 * h] },
-  claw: { r: [CURL - 20 * h, 0, 0] },
-});
-const blend = (a, b, ka, kb) => ({
-  halo: { p: a.halo.p.map((v, i) => v * ka + b.halo.p[i] * kb), r: a.halo.r.map((v, i) => v * ka + b.halo.r[i] * kb) },
-  hand: { r: a.hand.r.map((v, i) => v * ka + b.hand.r[i] * kb) },
-  claw: { r: a.claw.r.map((v, i) => (i === 0 ? CURL + (v - CURL) * ka + (b.claw.r[i] - CURL) * kb : 0)) },
-});
+const swish = (u, { g = 1, c = 1, lift = 0 } = {}) => merge(wave(tails, u, { cycles: c, lag: 0.1, amp: [2 * g, 0, 5 * g], grow: 0.15 }), Object.fromEntries(tails.map((n) => [n, { r: [lift, 0, 0] }])));
+const ears = (back = 0, out = 0) => ({ ...both('ear', { r: [back, out, 0] }), ...both('fin', { r: [0, out * 0.6, back * 0.5] }) });
+const glow = (sig, core = sig * 0.5) => ({ sigil: { s: 1 + sig }, core: { s: 1 + core } });
+const eyes = (shut) => eyeSlits(shut);
+const lift = (x = 0, y = 0, z = 0, r = [0, 0, 0]) => ({ root: { p: [x, y, z], r } });
+
+// ---- clips ----------------------------------------------------------------------------------------------------------
+
+const windArms = (w) => arms((k) => ({ halo: { p: [0.6 * w, 3.4 * w, (k === 'U' ? 2.2 : 3.6) * w], r: [0, -14 * w, 26 * w] }, hand: { r: [0, 0, -30 * w] }, claw: { r: [6 + 34 * w, 0, 0] } }));
+const flingArms = (h) => arms((k) => ({ halo: { p: [-4.6 * h, (k === 'U' ? -10.5 : -8.5) * h, (k === 'U' ? 0.4 : 3.6) * h], r: [0, (k === 'U' ? 16 : -18) * h, -58 * h] }, hand: { r: [0, 0, 26 * h] }, claw: { r: [-14 * h, 0, 0] } }));
 
 const clips = {
-  ...base,
+  // it hangs in the air, breathing slowly, the hands drifting each on their own beat
+  idle: {
+    seconds: 4,
+    pose: (t, u) => {
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.2, 0], [0.32, 10], [0.5, 10], [0.62, -7], [0.82, -7], [0.94, 0]]);
+      return {
+        ...lift(0.2 * osc(u, 1, 0.2), 0, 0.55 * osc(u, 1)), body: { r: [0.8 * osc(u, 1, 0.3), 0, 1.2 * osc(u, 1)] }, chest: { r: [-1.2 * osc(u, 2, 0.1), 0, look * 0.12], s: [1 + 0.01 * br, 1 + 0.015 * br, 1] },
+        head: { r: [1.4 * osc(u, 2, 0.4), look * 0.25, look] }, ...eyes(0.06 + blinks(u, [[0.3, 0.34], [0.84, 0.88]])), ...ears(1.5 * osc(u, 2, 0.2) - 9 * win(u, 0.5, 0.56, 0.02), 1.2 * osc(u, 1)),
+        ...legs(u), ...swish(u), ...drift(u), ...glow(0.05 * (0.5 + 0.5 * br)),
+      };
+    },
+  },
 
+  // it glides: the body leans in, the legs trail, the hands keep station a little behind
+  walk: {
+    seconds: 1.2,
+    pose: (t, u) => ({
+      ...lift(0, 0, 0.35 * osc(u, 1), [9, 0, 0]), body: { r: [2, 0, 2 * osc(u, 1)] }, chest: { r: [-1, 0, -1.5 * osc(u, 1)] }, head: { r: [-9 + osc(u, 1, 0.3), 0, 0] }, ...eyes(0.1), ...ears(9 + 1.5 * osc(u, 2), 2),
+      ...legs(u, { back: 13, g: 1.6 }), ...swish(u, { g: 1.2, lift: 3 }),
+      ...merge(drift(u, 0.7), arms(() => ({ halo: { p: [-0.4, 1.6, 0], r: [0, 0, 10] } }))), ...glow(0.05),
+    }),
+  },
+
+  // fidget: a glance aside; one hand beckons what it sees
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.18, 1], [0.76, 1], [0.94, 0]]); const beckon = win(u, 0.3, 0.7, 0.1) * Math.max(0, osc(u, 4));
+      return {
+        ...lift(0, 0, 0.5 * osc(u, 1)), body: { r: [0, 0, 4 * on] }, chest: { r: [0, 0, 6 * on] }, head: { r: [2 * on, 9 * on, 20 * on] }, ...eyes(0.3 * on + blinks(u, [[0.86, 0.9]])),
+        ...ears(-4 * on, 0), ...legs(u), ...swish(u, { c: 2 }),
+        ...merge(drift(u, 0.8), { haloUL: { p: [-0.8 * on, -2.6 * on, 0.6 * on], r: [0, 0, -14 * on] }, clawUL: { r: [46 * beckon, 0, 0] } }), ...glow(0.06 * on),
+      };
+    },
+  },
+
+  // fidget: the four hands go once round it, the upper pair one way and the lower pair the other, wide of the face
+  idle_ring: {
+    seconds: 3.6,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.12, 1], [0.88, 1], [1, 0]]); const th = 360 * smooth((u - 0.06) / 0.88); const out = {};
+      for (const [w, dir] of [['U', 1], ['L', -1]]) for (const s of SIDES) {
+        const c = J[`halo${w}`][s]; const a = (dir * th * Math.PI) / 180; const k = 1 + 0.18 * on;
+        const x = (c[0] * Math.cos(a) - c[1] * Math.sin(a)) * k; const y = (c[0] * Math.sin(a) + c[1] * Math.cos(a)) * k; const ph = (w === 'U' ? 0 : 0.25) + (s === 'R' ? 0.5 : 0);
+        out[`halo${w}${s}`] = { p: [x - c[0], y - c[1], (w === 'U' ? 1.6 : -2.2) * on + 0.5 * osc(u, 2, ph) * on], r: [0, 0, dir * th] };
+        out[`hand${w}${s}`] = { r: [0, 0, (s === 'L' ? 1 : -1) * 26 * osc(u, 1, ph) * on] }; out[`claw${w}${s}`] = { r: [6 + 10 * osc(u, 3, ph) * on, 0, 0] };
+      }
+      return {
+        ...lift(0, 0, 1.6 * on + 0.4 * osc(u, 2)), body: { r: [-2 * on, 0, 0] }, chest: { r: [-3 * on, 0, 0] }, head: { r: [-6 * on, 0, 4 * osc(u, 1) * on] }, ...eyes(0.06 + 0.45 * on), ...ears(4 * on, 3 * on),
+        ...legs(u, { tuck: 0.4 * on }), ...swish(u, { g: 1.3 }), ...out, ...glow(0.14 * on + 0.08 * on * osc(u, 4)),
+      };
+    },
+  },
+
+  // fidget: the upper hands steeple before its chest, the lower ones open; the eyes close and the sigil flares
+  idle_steeple: {
+    seconds: 3,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.24, 1], [0.76, 1], [1, 0]]); const flare = win(u, 0.32, 0.7, 0.1) * (0.75 + 0.25 * Math.sin(TAU * 3 * u));
+      return {
+        ...lift(0, 0, 0.5 * osc(u, 1) + 0.9 * on), body: { r: [-1 * on, 0, 0] }, chest: { r: [2 * on, 0, 0] }, head: { r: [6 * on, 0, 0] }, ...eyes(0.06 + 1.1 * on), ...ears(6 * on, 0), ...legs(u, { tuck: 0.9 * on }), ...swish(u),
+        ...merge(drift(u, 1 - 0.8 * on), arms((w) => (w === 'U'
+          ? { halo: { p: [-4.6 * on, -7.6 * on, -5.4 * on], r: [0, 0, -100 * on] }, hand: { r: [0, 0, 60 * on] }, claw: { r: [8 * on, 0, 0] } }
+          : { halo: { p: [0.6 * on, -0.6 * on, 0.8 * on], r: [0, -14 * on, 0] }, hand: { r: [0, 0, 70 * on] }, claw: { r: [14 * on, 0, 0] } }))),
+        ...glow(0.35 * flare, 0.2 * flare),
+      };
+    },
+  },
+
+  // battle: all four hands draw back and clench; the body only settles a hair
   windup: {
     seconds: 0.25,
     pose: (t, u) => {
       const w = smooth(u / 0.8);
-      return merge({
-        body: { r: [-3 * w, 0, 0] },
-        head: { r: [5 * w, 0, 0] },
-        ...F('open', 0.45 * w),
-        ...earsBack(-15 * w),
-        ...tailHold([-8 * w, 0, 0]),
-      }, arms((wk) => windArms(w)(wk)), glow(0.25 * w));
+      return { ...lift(0, 0.8 * w, 0.8 * w), body: { r: [-3 * w, 0, 0] }, chest: { r: [-3 * w, 0, 0] }, head: { r: [6 * w, 0, 0] }, ...eyes(0.06 + 0.3 * w), ...ears(12 * w, 0), ...legs(u, { g: 0, tuck: 0.6 * w }), ...swish(u, { g: 0, lift: -5 * w }), ...windArms(w), ...glow(0.25 * w) };
     },
   },
 
+  // battle: the hands shoot at the foe, palms open, converging; it lands at u = 0.4
   lunge: {
     seconds: 0.3,
     pose: (t, u) => {
-      const back = K(u, [[0, 1], [0.1, 1], [0.32, 0]]);
-      const hit = K(u, [[0.08, 0], [0.4, 1], [0.64, 1], [1, 0]]);
-      return merge({
-        body: { r: [3 * hit - 3 * back, 0, 0] },
-        head: { r: [4 * hit + 5 * back, 0, 0] },
-        ...F('open', 0.35),
-        ...earsBack(-15),
-        ...tailHold([10 * hit - 8 * back, 0, 0]),
-      }, arms((wk) => blend(windArms(1)(wk), flingArms(1)(wk), back, hit)), glow(0.25 * back + 0.35 * hit));
+      const back = K(u, [[0, 1], [0.1, 1], [0.32, 0]]); const hit = K(u, [[0.08, 0], [0.4, 1], [0.64, 1], [1, 0]]);
+      const A = windArms(1); const B = flingArms(1); const out = {};
+      for (const j of Object.keys(A)) { out[j] = {}; for (const k of ['p', 'r']) if (A[j][k]) out[j][k] = A[j][k].map((v, i) => v * back + B[j][k][i] * hit); }
+      return {
+        ...lift(0, 0.8 * back - 1.6 * hit, 0.8 * back, [5 * hit, 0, 0]), body: { r: [-3 * back + 3 * hit, 0, 0] }, chest: { r: [-3 * back + 5 * hit, 0, 0] }, head: { r: [6 * back - 8 * hit, 0, 0] }, ...eyes(0.3 * back), ...ears(14, 0),
+        ...legs(u, { g: 0, back: 16 * hit, tuck: 0.6 * back }), ...swish(u, { g: 0, lift: -5 * back + 7 * hit }), ...out, ...glow(0.25 * back + 0.35 * hit),
+      };
     },
   },
 
-  // fidget: the four hands make a slow ring round it, the upper pair one way and the lower pair the other, while it
-  // lifts its chin, half closes its eyes and the sigil glows
-  idle_ring: {
-    seconds: 3.6,
+  // battle: hit. It is knocked back through the air, the halos rattle outwards
+  hurt: {
+    seconds: 0.26,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.12, 1], [0.88, 1], [1, 0]]);
-      const th = 360 * smooth((u - 0.06) / 0.88);
-      const out = {};
-      for (const [w, dir] of [['U', 1], ['L', -1]]) {
-        const a = ARMS[w];
-        for (const S of ['L', 'R']) {
-          const c = [S === 'L' ? a.c[0] : -a.c[0], a.c[1]];
-          const ang = (dir * th * Math.PI) / 180;
-          const x = c[0] * Math.cos(ang) - c[1] * Math.sin(ang);
-          const y = c[0] * Math.sin(ang) + c[1] * Math.cos(ang);
-          const ph = (w === 'U' ? 0 : 0.25) + (S === 'R' ? 0.5 : 0);
-          out[`halo${w}${S}`] = { p: [x - c[0], y - c[1], 0.6 * osc(u, 2, ph) * on], r: [0, 0, dir * th] };
-          out[`hand${w}${S}`] = { r: [0, 0, (S === 'L' ? 1 : -1) * 30 * osc(u, 1, ph) * on] };
-          out[`claw${w}${S}`] = { r: [CURL + 8 * osc(u, 3, ph) * on, 0, 0] };
-        }
-      }
-      return merge({
-        body: { r: [-2 * on, 0, 0] },
-        head: { r: [-7 * on, 0, 3 * osc(u, 1) * on] },
-        ...F('open', 0.4 * on),
-        ...earsBack(4 * on),
-        ...tailHold([0, 0, 6 * osc(u, 1) * on]),
-      }, out, glow(0.15 * on + 0.1 * on * osc(u, 4)));
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+      return {
+        ...lift(0.5 * sh, 2 * k, 0.4 * k, [-9 * k, 3 * sh, 0]), body: { r: [4 * k, 0, 3 * sh] }, chest: { r: [6 * k, 0, 4 * sh] }, head: { r: [-12 * k, 6 * sh, 8 * k] }, ...eyes(u > 0.06 ? 1 : 0), ...ears(22 * k, 6 * k),
+        ...legs(u, { g: 0, back: -20 * k }), ...swish(u, { g: 0.6, lift: -8 * k }), ...glow(-0.15 * k),
+        ...arms((w, ph) => ({ halo: { p: [1.4 * k, 1.8 * k, (ph > 0.5 ? 0.9 : -0.9) * sh], r: [8 * sh, 0, 18 * k] }, hand: { r: [0, 0, 25 * sh] }, claw: { r: [6 - 20 * k, 0, 0] } })),
+      };
     },
   },
 
-  // fidget: the upper hands steeple in front of its chest, the lower ones turn palm up; it closes its eyes and the
-  // brow sigil flares
-  idle_steeple: {
-    seconds: 3.0,
+  // battle: a smaller blow: the upper hands snap up before it
+  recoil: {
+    seconds: 0.25,
     pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.24, 1], [0.76, 1], [1, 0]]);
-      const flare = win(u, 0.32, 0.7, 0.1) * (0.75 + 0.25 * Math.sin(TAU * 3 * u));
-      return merge({
-        body: { r: [-2 * on, 0, 0] },
-        head: { r: [-4 * on + 6 * flare, 0, 0] },
-        ...F(on > 0.7 ? 'shut' : 'open', on * 1.4),
-        ...earsBack(6 * on),
-        ...tailHold([0, 0, 5 * on]),
-      }, arms((w, ph) => (w === 'U'
-        ? { halo: { p: [-7.5 * on, -7.7 * on, -3.8 * on], r: [0, 20 * on, -120 * on] }, hand: { r: [0, 0, 0] }, claw: { r: [CURL + 10 * on, 0, 0] } }
-        : { halo: { p: [1 * on, -1 * on, 1 * on + 0.4 * osc(u, 2, ph) * on], r: [0, -15 * on, 0] }, hand: { r: [0, 0, 70 * on] }, claw: { r: [CURL + 14 * on, 0, 0] } })),
-      glow(0.4 * flare, 0.15 * flare));
+      const k = K(u, [[0, 0], [0.4, 1], [0.6, 1], [1, 0]]);
+      return {
+        ...lift(0, 1.2 * k, 0, [-3 * k, 0, 0]), chest: { r: [4 * k, 0, 0] }, head: { r: [6 * k, 0, 0] }, ...eyes(0.6 * k), ...ears(14 * k, 0), ...legs(u, { g: 0, back: -8 * k }), ...swish(u, { g: 0 }), ...glow(0.1 * k),
+        ...arms((w) => ({ halo: w === 'U' ? { p: [-3.4 * k, -4.6 * k, -1.8 * k], r: [0, -20 * k, -30 * k] } : { p: [0.8 * k, 1 * k, 0], r: [0, 0, 10 * k] }, claw: { r: [6 - 12 * k, 0, 0] } })),
+      };
+    },
+  },
+
+  // battle: knocked out. The hands go limp and sink with their halos, and it folds up onto the ground
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const j = win(u, 0, 0.22, 0.05); const d = smooth((u - 0.16) / 0.62);
+      return {
+        ...lift(0, 1.4 * j + 0.8 * d, 0.6 * j - 7.2 * d, [-6 * j + 8 * d, 0, -7 * d]), body: { r: [8 * d, 0, 0] }, chest: { r: [16 * d - 5 * j, 0, 0] }, head: { r: [-12 * j + 24 * d, 12 * d, 0] }, ...eyes(Math.max(j, 1.6 * d)), ...ears(20 * d + 14 * j, -8 * d),
+        legL: { r: [3 - 58 * d, 0, -6 * d] }, shinL: { r: [4 + 102 * d, 0, 0] }, footL: { r: [2 + 12 * d, 0, 0] }, legR: { r: [-17 - 40 * d, 0, 6 * d] }, shinR: { r: [30 + 78 * d, 0, 0] }, footR: { r: [6 + 10 * d, 0, 0] },
+        ...swish(u, { g: 1 - d, lift: 3 * d }), ...glow(-0.35 * d),
+        ...arms((w) => ({ halo: { p: [1.4 * j - 0.6 * d, 0.6 * d, -(w === 'U' ? 12.5 : 9.0) * d], r: [0, (w === 'U' ? 34 : 14) * d, 8 * d] }, hand: { r: [0, 0, 18 * d] }, claw: { r: [6 + 34 * d, 0, 0] } })),
+      };
+    },
+  },
+
+  // battle / evolution: it rises, the hands thrown high and wide, everything that glows flaring
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.24, 0.1); const k = K(u, [[0.14, 0], [0.34, 1], [0.86, 1], [1, 0]]);
+      return {
+        ...lift(0, 0, -1.4 * g + 3 * k), body: { r: [4 * g - 4 * k, 0, 0] }, chest: { r: [5 * g - 9 * k, 0, 0] }, head: { r: [6 * g - 8 * k, 0, 0] }, ...eyes(0.9 * g), ...ears(8 * g - 5 * k, 4 * k), ...legs(u, { g: 0, back: 8 * k, tuck: 0.7 * g }), ...swish(u, { g: 1.6 }), ...glow(0.3 * k),
+        ...arms((w, ph) => ({ halo: { p: [(-2.4 * g + 0.6 * k), -1.5 * g, (w === 'U' ? 3 : 1.6) * k + 0.3 * osc(u, 3, ph)], r: [0, (w === 'U' ? -26 : -34) * k, 0] }, hand: { r: [0, 0, 360 * smooth((u - 0.1) / 0.75)] }, claw: { r: [6 + 30 * g - 20 * k, 0, 0] } })),
+      };
+    },
+  },
+
+  // sent out: the halos flare open round it and it unfolds
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const on = smooth((u - 0.12) / 0.5); const over = win(u, 0.5, 0.95, 0.12);
+      return {
+        ...lift(0, 0, -2 * (1 - on) + 0.8 * over), body: { r: [10 * (1 - on), 0, 0] }, chest: { r: [14 * (1 - on) - 3 * over, 0, 0] }, head: { r: [14 * (1 - on) - 4 * over, 0, 0] }, ...eyes(u < 0.4 ? 1 : 0), ...ears(14 * (1 - on), 0), ...legs(u, { g: 0, tuck: 1.6 * (1 - on) }), ...swish(u, { g: 0.6 }), ...glow(0.25 * over),
+        ...arms((w) => ({ halo: { p: [-3.4 * (1 - on), 0, (w === 'U' ? -3 : 3) * (1 - on)], r: [0, 0, 60 * (1 - on)], s: 0.12 + 0.88 * on + 0.06 * over }, hand: { r: [0, 0, -120 * (1 - on)] }, claw: { r: [6 + 30 * (1 - on) - 10 * over, 0, 0] } })),
+      };
+    },
+  },
+
+  // recalled: the hands draw in, the upper left one waves
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => {
+      const k = win(u, 0, 1.2, 0.34); const wv = Math.sin(TAU * 2 * u) * k;
+      return {
+        ...lift(0, 0, 0.6 * k), chest: { r: [3 * k, 0, 0] }, head: { r: [7 * k, 0, 0] }, ...eyes(k), ...ears(4 * k, 0), ...legs(u, { g: 0, tuck: 0.7 * k }), ...swish(u, { g: 0.6 }), ...glow(0.1 * k),
+        ...arms((w, ph, s) => ({ halo: { p: [-1.8 * k, -1 * k, 0.8 * k], r: [0, w === 'U' && s === 'L' ? -26 * k + 14 * wv : 0, 0] }, claw: { r: [6 - 8 * k, 0, 0] } })),
+      };
     },
   },
 };
 
-export default rigDef({ joints, assign, extras: face.extras, rigid: ['sigil', 'core'], clips });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u)) }])) });

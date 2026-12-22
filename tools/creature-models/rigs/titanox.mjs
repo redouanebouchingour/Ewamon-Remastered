@@ -1,318 +1,298 @@
-// Titanox's rig: a hunched titan of bare muscle in a black horned helm, spiked pauldrons with an eye each, broken gold
-// shackles on its wrists and ankles. Biped template, heavy: it stomps instead of hopping, swings its arms like an ape,
-// and attacks with a two-fisted hammer blow from overhead. The torn wrist chains are their own joints (wchainL / R)
-// and hang plumb whatever the arm does (hang() undoes the chain above them), lagging behind the arm's swing. The
-// pauldron eyes blink on their own lids (plidL / R), the diamond core pulses (core), the jaw opens on a roar.
-// Numbers are scad/titanox.scad's.
-import { DEG, HIDE, K, TAU, both, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, bipedClips, blob, box, ell, inFrame, limb, mx, petal, pick, spike } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { near, rot, subFrame } from './lib/geo.mjs';
+// Titanox's rig: a hunched titan with knuckles like wrecking balls. The model is a sculpt (sculpt/titanox.mjs) that brings
+// its own skin weights, so this file only has the skeleton and the clips.
+//
+// It is heavy: feet planted by IK, a slow stomp, a two-fisted hammer blow from overhead. The pauldrons ride the shoulder
+// half way with the arm (pad), each with an eye that blinks on its own time (padEye), the diamond in the chest beats
+// (core), and the torn chains hang plumb whatever the limb above them does, trailing behind its swing (hang()).
+import { HEAD, J, PAD_EYE_TILT } from '../sculpt/titanox.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { euler, matR, mm, mv, sub, tr, turn, unit } from './lib/limbs.mjs';
+import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
 
-const GOLD = [0.86, 0.68, 0.33];
-const ARMOR = [0.26, 0.21, 0.26];
-const CORE = [[1, 0.2, 0.18], [1, 0.58, 0.52], [0.45, 0.04, 0.05]];
-
-// ---- the scad's numbers
-const H = [0, -4.9, 31.5];
-const HS = 1.25;
-const S = [12, 0.5, 28.5];
-const E = [16.6, 1, 20.5];
-const W = [18.2, -0.5, 15.5];
-const F = [18.8, -1.4, 11.6];
-const HP = [5, 0.8, 15.6];
-const KN = [7.2, -1.2, 9.2];
-const AN = [7.6, 0.3, 4.6];
-const PD = [12, 0.5, 31.6];
-const add = (a, b) => a.map((v, i) => v + b[i]);
-const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const headF = subFrame(H, [0, 0, 0], HS);
-const hw = (p) => headF.world(p);
-const CHAIN_TOP = add(W, [2.6, 0.4, 1.4]);
-const PEYE = add(PD, [0.8, -4.55, -0.3]);   // the pauldron eye's centre (left), turned 14 degrees about Z
-
-// ---- the face: the amber eyes under the helm's brow, and lids for the pauldron eyes
-const eyeL = { side: 'L', at: [1.45, -2.95, 0.3], size: 0.62, flat: 0.55, frame: headF };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: [0.72, 0.24, 0.24] });
-const LID = [2.05, 1.25, 1.15];
-const plids = ['L', 'R'].map((sd) => {
-  const k = sd === 'L' ? 1 : -1;
-  const yaw = 14 * k;
-  const top = rot([0, 0, yaw], [0, 0, LID[2]]);
-  return { name: `plid${sd}`, parent: 'body', at: [PEYE[0] * k + top[0], PEYE[1] + top[1], PEYE[2] + top[2]], rot: [0, 0, yaw], scale: HIDE };
-});
-const extras = [
-  ...face.extras,
-  ...plids.map((j) => ({ joint: j.name, color: ARMOR, shape: 'ell', at: [0, 0, -LID[2]], size: LID.map((x) => 2 * x) })),
-];
-
+const SIDES = ['L', 'R'];
 const joints = [
   { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: HP },
-  { name: 'legR', parent: 'root', at: [-HP[0], HP[1], HP[2]] },
-  { name: 'body', parent: 'root', at: [0, 0.6, 16.4] },
-  { name: 'core', parent: 'body', at: [0, -5.85, 24.7] },
-  { name: 'head', parent: 'body', at: [0, -3.2, 29.6] },
-  { name: 'jaw', parent: 'head', at: hw([0, -0.4, -1.3]) },
-  ...['L', 'R'].flatMap((sd) => {
-    const m = (p) => (sd === 'L' ? p : [-p[0], p[1], p[2]]);
-    return [
-      { name: `arm${sd}`, parent: 'body', at: m(S) },
-      { name: `fore${sd}`, parent: `arm${sd}`, at: m(E) },
-      { name: `hand${sd}`, parent: `fore${sd}`, at: m(W) },
-      { name: `wchain${sd}`, parent: `fore${sd}`, at: m(CHAIN_TOP) },
-    ];
-  }),
-  ...plids,
-  ...face.joints,
+  ...SIDES.flatMap((s) => [
+    { name: `leg${s}`, parent: 'root', at: J.hip[s] },
+    { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] },
+    { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] },
+    { name: `achain${s}`, parent: `foot${s}`, at: J.achain[s] },
+  ]),
+  { name: 'body', parent: 'root', at: J.body },
+  { name: 'chest', parent: 'body', at: J.chest },
+  { name: 'core', parent: 'chest', at: J.core },
+  { name: 'head', parent: 'chest', at: J.head },
+  { name: 'jaw', parent: 'head', at: J.jaw },
+  ...SIDES.map((s) => ({ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: [HEAD.pitch, s === 'L' ? -20 : 20, 0] })),
+  ...SIDES.flatMap((s) => [
+    { name: `pad${s}`, parent: 'chest', at: J.pad[s] },
+    { name: `padEye${s}`, parent: `pad${s}`, at: J.padEye[s], rot: [0, s === 'L' ? PAD_EYE_TILT : -PAD_EYE_TILT, 0] },
+    { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] },
+    { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] },
+    { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] },
+    { name: `wchain${s}`, parent: `fore${s}`, at: J.chain[s] },
+  ]),
 ];
+const byName = new Map(joints.map((j) => [j.name, j]));
 
-// ---- assign: the nearest of the scad's primitives; gold goes to the shackle's limb or the hanging chain
-const inHead = (test) => inFrame(headF, test);
-const torso = [[[8.6, 6, 5.6], [0, 0.5, 25.6]], [[6.8, 5.1, 4], [0, 0.5, 20.4]], [[5.8, 4.6, 2.6], [0, 0.6, 17.6]]];
-const parts = [
-  ['body', any(blob(torso), mx(ell([4.4, 2.6, 3.4], [3.9, -4.2, 26.4])), mx(ell([3, 4.2, 5], [6.6, 0, 22.6])),
-    mx(ell([4.1, 4.2, 4.4], [4.6, 0.6, 31.3])), ell([3.3, 2.3, 4.2], [0, -3.9, 20.6]), ell([8.6, 3.4, 3.3], [0, 3.6, 32.3]),
-    blob([[[6.5, 5.2, 1.8], [0, 0.6, 17.4]], [[2.2, 3.4, 1], [0, -0.4, 13.7]]]),
-    spike([0, 5, 33.6], [0, 1.6, 4.2], 1.15), mx(spike([3.6, 5.3, 33.2], [0.9, 1.6, 3.4], 1)), mx(spike([6.8, 4.6, 32.6], [1.4, 1.3, 2.6], 0.9)),
-    ...[29.4, 26.8, 24.2].map((z) => spike([0, 7.6, z], [0, 1.6, 1.1], 0.6)),
-    mx(petal([5.4, 5.5, 4.1], add(PD, [0.2, 0, -0.4]), [0, -14, 0])), mx(petal([5.6, 5.7, 0.7], add(PD, [0.9, 0, -2.75]), [0, -14, 0])),
-    mx(spike(add(PD, [-0.8, 0.5, 3]), [0.6, 0.2, 4.4], 1.3)), mx(spike(add(PD, [3.4, 0.8, 1.4]), [3.4, 0.4, 2.6], 1.1)),
-    mx(petal([1.9, 0.6, 0.95], PEYE, [0, 0, 14])))],
-  ['head', inHead(any(ell([3.2, 3.1, 3]), ell([2.5, 1.9, 1.6], [0, -2.35, -0.9]), ell([2.3, 0.75, 0.5], [0, -3.85, -1.15]),
-    box([3.6, 0.5, 0.36], [0, -4.15, -0.88]), mx(spike([1.6, -4.2, -0.8], [0, -0.1, -0.95], 0.34)),
-    ell([3.75, 3.8, 3.55], [0, 0.5, 0.6]), ell([3.6, 2.7, 2.9], [0, 1.3, -0.3]), mx(petal([1.05, 2.3, 2.3], [2.85, -1, -0.7], [0, -8, 12])),
-    mx(limb([0.15, -3.15, 0.55], [3.2, -2.25, 1.95], 0.72, 0.6)), mx(spike([3.2, 0.9, 0.6], [1.3, 1.9, 0.7], 0.65)),
-    mx(limb([2.4, 0.3, 2], [3.6, 0.5, 3.8], 1.3, 1.05)), mx(limb([3.6, 0.5, 3.8], [4.3, 0.2, 5.6], 1.05, 0.7)), mx(limb([4.3, 0.2, 5.6], [4, -0.5, 7], 0.7, 0.2)),
-    limb([0, -2.9, 2.6], [0, 1.6, 3.7], 0.55, 0.4)))],
-  ['jaw', inHead(any(ell([2.5, 2.1, 1.3], [0, -2.4, -2.5]), box([3.2, 0.45, 0.34], [0, -4.1, -1.45]), mx(spike([1.3, -4.15, -1.55], [0, -0.1, 0.85], 0.3))))],
-  ['arm*', any(ell([3.4, 3.4, 3.4], S), limb(S, E, 3.3, 2.9), ell([2.6, 2.4, 3.6], add(lerp(S, E, 0.5), [0.2, -1.5, 0])),
-    ell([2.5, 2.4, 3.6], add(lerp(S, E, 0.45), [0.4, 1.6, 0])))],
-  ['fore*', any(ell([3, 3, 3], E), limb(E, W, 3, 2.5), ell([3, 2.8, 3.4], add(lerp(E, W, 0.3), [0.7, -0.2, 0])),
-    spike(add(E, [1.6, 1.4, 0.4]), [1, 0.4, 6.4], 1.15), spike(add(E, [0.6, 2, -0.4]), [0.2, 1.2, 4], 0.8),
-    ell([1.3, 0.8, 1.1], add(E, [-0.4, -2.7, -0.6])))],
-  ['hand*', any(blob([[[2.8, 3, 3.1], F], [[2.5, 2.6, 2.2], add(F, [0, -0.6, -1.6])]]),
-    ...[0, 1, 2, 3].map((k) => ell([0.62, 1.05, 0.9], add(F, [-1.6 + k * 1.07, -2.7, -1.6]))),
-    ell([1.1, 1.4, 1.6], add(F, [-2.4, -1.4, 0.2])))],
-  ['leg*', any(ell([4.1, 4.1, 4.1], HP), limb(HP, KN, 4.1, 3.3), ell([3, 2.6, 3.8], add(lerp(HP, KN, 0.5), [0.4, -1.8, 0])),
-    ell([3.3, 3.3, 3.2], KN), ell([1.6, 1.05, 1.7], add(KN, [0, -2.75, 0.3])), limb(KN, AN, 3.2, 2.3),
-    ell([2.7, 2.5, 3.1], add(lerp(KN, AN, 0.35), [0.2, 1.3, 0])),
-    blob([[[2.9, 3.8, 1.6], [7.9, -1.8, 1.6]], [[2.3, 2.3, 1.7], add(AN, [0, 0.4, -2.8])]]),
-    ...[-1.6, 0, 1.6].map((dx) => limb([7.9 + dx, -4.7, 1.05], [7.9 + dx, -7.1, 0.4], 0.95, 0.3)),
-    limb(add(AN, [0, 0, -0.4]), add(AN, [0, 0, 2.2]), 3.4), limb(add(AN, [2.7, 0.8, 0.4]), add(AN, [7.4, 3.2, -3.75]), 1))],
-];
-const goldParts = [
-  ['fore*', limb(lerp(E, W, 0.66), lerp(E, W, 0.99), 3.7)],
-  ['wchain*', limb(CHAIN_TOP, add(W, [3.3, 0.8, -7.8]), 1)],
-  ['leg*', any(limb(add(AN, [0, 0, -0.4]), add(AN, [0, 0, 2.2]), 3.4), limb(add(AN, [2.7, 0.8, 0.4]), add(AN, [7.4, 3.2, -3.75]), 1))],
-];
+// ---- pieces ---------------------------------------------------------------------------------------------------------
 
-function assign(c, rgb) {
-  if (near(rgb, GOLD, 0.06)) return pick(c, goldParts);
-  if (CORE.some((k) => near(rgb, k, 0.05)) && Math.abs(c[0]) < 2.8 && c[1] < -4 && c[2] > 20.5 && c[2] < 29) return 'core';
-  return pick(c, parts);
-}
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
 
-// ---- the chains hang plumb: a 3x3 rotation for scad rotate([rx, ry, rz]), its transpose, and back to angles
-const R3 = ([rx, ry, rz]) => {
-  const [a, b, c] = [rx * DEG, ry * DEG, rz * DEG];
-  const [ca, sa, cb, sb, cc, sc] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b), Math.cos(c), Math.sin(c)];
-  // Rz(c) * Ry(b) * Rx(a)
-  return [
-    [cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa],
-    [sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa],
-    [-sb, cb * sa, cb * ca],
-  ];
+/** Arm poses as [upper arm, forearm] directions, written for the left arm; the right one mirrors x. */
+const ARMS = {
+  front: [[0.75, -0.95, -0.1], [-0.25, -0.75, 0.6]],
+  over: [[0.34, -0.42, 0.95], [-0.85, -0.12, 0.6]],         // both fists joined over the head
+  smash: [[0.12, -1, -0.42], [-0.42, -0.75, -0.6]],       // and down in front of it
+  roar: [[0.95, 0.25, -0.62], [0.62, -0.75, -0.35]],      // thrown back and wide
+  flex: [[1, -0.18, 0.12], [-0.12, -0.3, 1]],
+  block: [[0.35, -0.95, 0.1], [-0.55, -0.35, 0.85]],
+  flung: [[0.95, -0.1, -0.3], [0.7, -0.6, 0.4]],
+  low: [[0.35, -0.5, -0.85], [0.02, -0.55, -0.85]],       // knuckles on the ground
+  bound: [[0.12, -0.72, -0.72], [-0.62, -0.78, 0.08]],    // wrists together, as if still shackled
+  rip: [[0.8, -0.55, -0.4], [0.75, -0.7, 0.25]],
+  thump: [[0.55, -0.6, -0.6], [-0.95, -0.42, 0.28]],
 };
-const mul = (A, B) => A.map((row) => [0, 1, 2].map((j) => row[0] * B[0][j] + row[1] * B[1][j] + row[2] * B[2][j]));
-const T = (A) => [0, 1, 2].map((i) => [0, 1, 2].map((j) => A[j][i]));
-const euler = (M) => [Math.atan2(M[2][1], M[2][2]) / DEG, -Math.asin(Math.max(-1, Math.min(1, M[2][0]))) / DEG, Math.atan2(M[1][0], M[0][0]) / DEG];
-/** The chain joint's rotation that undoes root, body, arm and fore (so it hangs straight down), then swings it. */
-function hang(p, sd, swing) {
-  const r = (j) => R3(p[j]?.r ?? [0, 0, 0]);
-  const above = mul(mul(mul(r('root'), r('body')), r(`arm${sd}`)), r(`fore${sd}`));
-  return euler(mul(T(above), R3(swing)));
+const { arm } = armPoser(J, ARMS);
+/** One arm, its pauldron lifting with it by `share` of the upper arm's turn. */
+function limb(s, u, keys, sway, share = 0.6) {
+  const q = arm(s, u, keys, sway);
+  const rest = unit(sub(J.elbow[s], J.shoulder[s]));
+  const M = matR(q[`arm${s}`].r);
+  return { ...q, [`pad${s}`]: { r: euler(turn(rest, mv(M, rest), share)) } };
 }
-/** Adds the hanging chains to a clip: plumb, plus a lag against the arm's swing (its speed, from a step back). */
-function withChains(clip, loop) {
-  const pose = clip.pose;
-  const dt = 1 / 30;
-  clip.pose = (t, u) => {
-    const p = pose(t, u);
-    const u0 = loop ? (u - dt / clip.seconds + 1) % 1 : Math.max(0, u - dt / clip.seconds);
-    const p0 = pose(u0 * clip.seconds, u0);
-    const out = { ...p };
-    for (const sd of ['L', 'R']) {
-      const k = sd === 'L' ? 1 : -1;
-      const v = (j, i) => ((p[j]?.r?.[i] ?? 0) - (p0[j]?.r?.[i] ?? 0)) / dt;
-      // swinging the arm forward (rx falling) leaves the chain trailing back (rx > 0), outwards the same way
-      const sx = Math.max(-35, Math.min(35, -0.05 * (v(`arm${sd}`, 0) + v(`fore${sd}`, 0) + v('body', 0))));
-      const sy = Math.max(-25, Math.min(25, -0.04 * (v(`arm${sd}`, 1) + v('body', 1))));
-      out[`wchain${sd}`] = { r: hang(p, sd, [sx, sy + 2 * k, 0]) };
-    }
-    return out;
+const arms = (u, keys, sway) => ({ ...limb('L', u, keys, sway), ...limb('R', u, keys, sway && [-sway[0], sway[1], sway[2]]) });
+const guard = (u, amp = 0.03, c = 2) => ({ ...limb('L', u, [[0, 'guard']], [amp * osc(u, c, 0.1), 0, amp * osc(u, c, 0.35)]), ...limb('R', u, [[0, 'guard']], [-amp * osc(u, c, 0.2), 0, amp * osc(u, c, 0.5)]) });
+
+/** The pauldron eyes' lids and the diamond's beat. */
+const pads = (l = 0, r = l) => ({ padEyeL: { s: [1, 1, 1 - 0.93 * Math.min(1, l)] }, padEyeR: { s: [1, 1, 1 - 0.93 * Math.min(1, r)] } });
+const beat = (s) => ({ core: { s } });
+const thud = (u, n) => 1 + 0.07 * Math.max(0, osc(u, n)) ** 2;
+
+// ---- the chains -----------------------------------------------------------------------------------------------------
+
+/** Where a joint is and how it is turned in a pose. */
+function fk(pose, name) {
+  const j = byName.get(name); const q = pose[name] ?? {};
+  const up = j.parent ? fk(pose, j.parent) : null;
+  const off = sub(j.at, up ? up.at : [0, 0, 0]).map((v, i) => v + (q.p?.[i] ?? 0));
+  const R = matR(q.r ?? [0, 0, 0]);
+  return up ? { at: j.at, p: mv(up.R, off).map((v, i) => v + up.p[i]), R: mm(up.R, R) } : { at: j.at, p: off, R };
+}
+const lim = (x, a) => Math.max(-a, Math.min(a, x));
+/** Hangs every chain plumb and lets it trail behind the limb's speed (from the pose a frame back). */
+function hang(clip, loop) {
+  const dt = 1 / 30; const pose = clip.pose;
+  return {
+    ...clip,
+    pose: (t, u) => {
+      const now = pose(t, u); const u0 = loop ? (u - dt / clip.seconds + 1) % 1 : Math.max(0, u - dt / clip.seconds);
+      const was = pose(u0 * clip.seconds, u0);
+      const out = {};
+      for (const s of SIDES) {
+        const a = fk(now, `fore${s}`); const b = fk(was, `fore${s}`);
+        const tip = (f) => f.p.map((v, i) => v + mv(f.R, sub(J.chain[s], J.elbow[s]))[i]);
+        const v = sub(tip(a), tip(b)).map((x) => x / dt);
+        out[`wchain${s}`] = { r: euler(mm(tr(a.R), matR([lim(-0.42 * v[1], 55), lim(0.42 * v[0], 45), 0]))) };
+        // the ankle's chain lies on the ground: it keeps level, and droops off a lifted foot
+        const f = fk(now, `foot${s}`); const h = Math.max(0, f.p[2] - J.ankle[s][2]);
+        out[`achain${s}`] = { r: euler(mm(tr(f.R), matR([0, (s === 'L' ? 1 : -1) * Math.min(50, h * 7), 0]))) };
+      }
+      return { ...now, ...out };
+    },
   };
-  return clip;
 }
 
-// ---- the clips
-const F_ = (kind, blink = 0) => face.pose(kind, blink);
-const P_ = (b) => ({ plidL: { s: b < 0.02 ? HIDE : [1, 1, Math.min(1, b)] }, plidR: { s: b < 0.02 ? HIDE : [1, 1, Math.min(1, b)] } });
-const PL = (bl, br) => ({ plidL: { s: bl < 0.02 ? HIDE : [1, 1, Math.min(1, bl)] }, plidR: { s: br < 0.02 ? HIDE : [1, 1, Math.min(1, br)] } });
-const pulse = (u, n, amp = 0.08) => ({ core: { s: 1 + amp * (0.5 + 0.5 * osc(u, n)) } });
-
-const base = bipedClips({
-  face, hipH: 15.6, stride: 15, armSwing: 13, hopScale: 0.1, droop: 0.65,
-  cheer: { arm: [-8, -105, 0], fore: [-55, 10, 0] },
-  add: {
-    // the pauldron eyes blink out of step with the face; the core beats; a low growl in the jaw
-    idle: (t, u) => merge(PL(blinks(u, [[0.12, 0.16], [0.66, 0.7]]), blinks(u, [[0.5, 0.54], [0.9, 0.94]])), pulse(u, 4, 0.07),
-      { jaw: { r: [2.5 * win(u, 0.6, 0.8, 0.06), 0, 0] }, body: { p: [0, 0, 0.18 * (0.5 + 0.5 * osc(u, 2, 0.75))] },
-        ...both('hand', { s: 1 + 0.04 * win(u, 0.25, 0.4, 0.05) }) }),
-    // heavy: it rolls side to side over each planted foot, shoulders leading, head low
-    walk: (t, u) => merge(pulse(u, 2, 0.05), {
-      root: { r: [0, 0, 0] }, body: { r: [3, 0, 5 * osc(u, 1)] }, head: { r: [3, 0, -3 * osc(u, 1)] },
-      ...both('arm', { r: [0, -4, 0] }),
-    }),
-    hurt: (t, u) => merge(P_(K(u, [[0, 0], [0.15, 1], [0.7, 1], [1, 0]])), { core: { s: 1 - 0.12 * K(u, [[0, 0], [0.2, 1], [1, 0.3]]) } }),
-    recoil: (t, u) => P_(K(u, [[0, 0], [0.3, 1], [0.8, 1], [1, 0]])),
-    faint: (t, u) => merge(P_(smooth((u - 0.2) / 0.5)), { core: { s: 1 - 0.3 * smooth((u - 0.2) / 0.6) } }),
-    enter: (t, u) => merge(P_(1 - smooth((u - 0.5) / 0.2)), { core: { s: 1 + 0.3 * win(u, 0.45, 0.85, 0.1) }, jaw: { r: [12 * win(u, 0.45, 0.9, 0.1), 0, 0] } }),
-  },
-});
+// ---- clips ----------------------------------------------------------------------------------------------------------
 
 const clips = {
-  ...base,
+  // it stands and breathes like a bellows; the shoulders rise, the fists roll, a low growl
+  idle: {
+    seconds: 4,
+    pose: (t, u) => {
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.14, 0], [0.26, 14], [0.44, 14], [0.58, -12], [0.78, -12], [0.92, 0]]);
+      return {
+        ...stance([0.5 * osc(u, 1), 0.2 * osc(u, 1, 0.25), -0.45 - 0.3 * osc(u, 2, 0.25)], [0, 0.7 * osc(u, 1), 0]),
+        body: { r: [1 + 0.8 * br, -0.9 * osc(u, 1), 1 * osc(u, 1, 0.1)] },
+        chest: { r: [-1.8 * osc(u, 2, 0.1), 0, 1.6 * osc(u, 1, 0.1) + look * 0.12], s: [1 + 0.012 * br, 1 + 0.02 * br, 1 + 0.006 * br] },
+        head: { r: [1.6 * osc(u, 2, 0.4), look * 0.15, look] },
+        jaw: { r: [1.5 + 1.5 * osc(u, 2, 0.5) + 6 * win(u, 0.6, 0.76, 0.06), 0, 0] },
+        ...eyes(blinks(u, [[0.36, 0.39], [0.86, 0.89]])), ...pads(blinks(u, [[0.12, 0.17], [0.66, 0.71]]), blinks(u, [[0.5, 0.55], [0.92, 0.96]])),
+        ...guard(u), ...beat(thud(u, 4)),
+      };
+    },
+  },
 
-  // a slow, deliberate stomp: the template's stride, the walk dip from a 15.6 hip
-  walk: { ...base.walk, seconds: 1 },
+  // a stomp: the weight falls onto each foot, the shoulders roll over it, the arms swing like an ape's
+  walk: {
+    seconds: 1,
+    pose: (t, u) => {
+      const foot = (s) => {
+        const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1;
+        const down = 0.58; const A = 4.6; const x = (s === 'L' ? -1 : 1) * 1.3;
+        if (v < down) { const q = v / down; return { p: [x, A * (2 * q - 1), 0.7 * smooth((q - 0.8) / 0.2)], r: [-10 * smooth(1 - q / 0.14) + 16 * smooth((q - 0.74) / 0.26), 0, 0] }; }
+        const q = (v - down) / (1 - down);
+        return { p: [x * (1 - 0.3 * Math.sin(Math.PI * q)), A * (1 - 2 * smooth(q)), 0.7 * (1 - q) + 2.9 * Math.sin(Math.PI * q)], r: [K(q, [[0, 16], [0.35, 24], [0.8, -8], [1, -10]]), 0, 0] };
+      };
+      const s = osc(u, 1, 0.22);
+      return {
+        ...stance([1.0 * osc(u, 1, 0.02), -0.5, -1.0 + 0.42 * osc(u, 2, -0.05)], [3, 2 * osc(u, 1, 0.02), 3 * s], { L: foot('L'), R: foot('R') }),
+        body: { r: [4, -2.4 * osc(u, 1, 0.02), -3 * s] }, chest: { r: [3, 0, -6 * s] }, head: { r: [-6 + 1.4 * osc(u, 2, 0.1), 0, 6 * s] },
+        jaw: { r: [2, 0, 0] }, ...eyes(0), ...pads(), ...beat(thud(u, 2)),
+        ...limb('L', u, [[0, 'guard']], [0.06, 0.42 * s, 0.03 * osc(u, 2)]), ...limb('R', u, [[0, 'guard']], [-0.06, -0.42 * s, 0.03 * osc(u, 2)]),
+      };
+    },
+  },
 
-  // battle: both fists go up overhead, it rears back with the jaw open, the core flares
+  // fidget: something over there; the head swings round, the near pauldron's eye narrows
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.18, 1], [0.76, 1], [0.94, 0]]);
+      return {
+        ...stance([0.7 * on, -0.2 * on, -0.45 - 0.4 * on + 0.2 * osc(u, 2)]),
+        body: { r: [2 * on, 0, 5 * on] }, chest: { r: [2 * on, 0, 9 * on] }, head: { r: [2 * on, 5 * on, 24 * on] },
+        jaw: { r: [2 + 7 * win(u, 0.36, 0.62, 0.08), 0, 0] }, ...eyes(0.4 * on * win(u, 0.2, 0.75, 0.08) + blinks(u, [[0.86, 0.9]])), ...pads(0.55 * on, 0),
+        ...guard(u), ...beat(thud(u, 3)),
+      };
+    },
+  },
+
+  // fidget: it throws its head back and roars at the sky, the diamond blazing
+  idle_roar: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const g = win(u, 0.02, 0.22, 0.1); const on = K(u, [[0.14, 0], [0.26, 1], [0.7, 1], [0.9, 0]]);
+      const q = Math.sin(TAU * 18 * u) * win(u, 0.24, 0.7, 0.05);
+      return {
+        ...stance([0.08 * q, 0.4 * on, -0.45 - 1.6 * g - 0.8 * on]),
+        body: { r: [6 * g - 5 * on, 0, 0.4 * q] }, chest: { r: [8 * g - 12 * on, 0, 0.6 * q], s: [1 + 0.05 * on, 1 + 0.06 * on, 1] }, head: { r: [9 * g - 16 * on + 0.8 * q, 0, 0.8 * q] },
+        jaw: { r: [2 + 26 * on + 1.5 * q, 0, 0] }, ...eyes(0.5 * on), ...pads(0), ...beat(1 + 0.3 * on + 0.04 * q),
+        ...arms(u, [[0, 'guard'], [0.28, 'roar'], [0.7, 'roar'], [0.94, 'guard']], [0.012 * q, 0, 0.012 * q]),
+      };
+    },
+  },
+
+  // fidget: it holds its wrists together as if still bound, strains, and wrenches them apart; the chains jump
+  idle_strain: {
+    seconds: 3.2,
+    pose: (t, u) => {
+      const meet = K(u, [[0, 0], [0.2, 1], [0.5, 1], [0.57, 0]]); const rip = K(u, [[0.5, 0], [0.57, 1], [0.78, 1], [0.95, 0]]);
+      const q = Math.sin(TAU * 20 * u) * win(u, 0.24, 0.52, 0.05);
+      return {
+        ...stance([0, 0.3 * rip, -0.45 - 1.4 * meet - 0.5 * rip]),
+        body: { r: [6 * meet - 3 * rip, 0, 0.4 * q] }, chest: { r: [9 * meet - 8 * rip, 0, 0.5 * q] }, head: { r: [9 * meet + 4 * rip, 0, 10 * win(u, 0.64, 0.86, 0.08)] },
+        jaw: { r: [2 + 20 * win(u, 0.5, 0.72, 0.05), 0, 0] }, ...eyes(0.55 * meet + blinks(u, [[0.8, 0.84]])), ...pads(0.6 * meet), ...beat(1 + 0.05 * Math.abs(q) + 0.2 * rip),
+        ...arms(u, [[0, 'guard'], [0.2, 'bound'], [0.5, 'bound'], [0.58, 'rip'], [0.76, 'rip'], [0.96, 'guard']], [0.015 * q, 0, 0.01 * q]),
+      };
+    },
+  },
+
+  // battle: both fists go up overhead, the back arches, the diamond flares
   windup: {
     seconds: 0.25,
     pose: (t, u) => {
       const w = smooth(u / 0.85);
       return {
-        root: { r: [-4 * w, 0, 0] },
-        body: { p: [0, 0, 0.3 * w], r: [-12 * w, 0, 0] },
-        head: { r: [-10 * w, 0, 0] },
-        jaw: { r: [14 * w, 0, 0] },
-        core: { s: 1 + 0.3 * w },
-        ...F_('open', 0.3 * w),
-        ...P_(0),
-        ...both('arm', { r: [-158 * w, -14 * w, 0] }),
-        ...both('fore', { r: [-38 * w, 0, 0] }),
-        ...both('hand', { s: 1 + 0.08 * w }),
+        ...stance([0, 1.4 * w, -0.45 - 1.0 * w], [-2 * w, 0, 0]),
+        body: { r: [-5 * w, 0, 0] }, chest: { r: [-11 * w, 0, 0] }, head: { r: [6 * w, 0, 0] }, jaw: { r: [2 + 14 * w, 0, 0] },
+        ...eyes(0.25 * w), ...pads(0), ...beat(1 + 0.3 * w), ...arms(u, [[0, 'guard'], [0.4, 'front'], [0.85, 'over']]),
       };
     },
   },
 
-  // battle: the double-fisted hammer blow, from overhead down in front of it, landing at u = 0.4
+  // battle: the hammer blow; it lands at u = 0.4 and the whole weight goes in behind it
   lunge: {
     seconds: 0.3,
     pose: (t, u) => {
-      const up = K(u, [[0, 1], [0.12, 1.06], [0.4, 0], [0.7, 0], [1, 0]]);
-      const hit = K(u, [[0.12, 0], [0.4, 1], [0.62, 1], [1, 0]]);
-      const k = K(u, [[0, 1], [0.4, 1], [0.75, 1], [1, 0]]);
-      const jolt = win(u, 0.38, 0.5, 0.03);
+      const hit = K(u, [[0.08, 0], [0.4, 1], [0.64, 1], [1, 0]]); const pre = K(u, [[0, 1], [0.32, 0]]);
+      const jolt = win(u, 0.38, 0.56, 0.04); const step = K(u, [[0.02, 0], [0.34, 1], [0.66, 1], [1, 0]]); const air = win(u, 0.02, 0.34, 0.14) + win(u, 0.68, 0.98, 0.14);
       return {
-        root: { r: [-4 * up + 6 * hit, 0, 0] },
-        body: { p: [0, 0, 0.3 * up - 0.4 * hit], r: [-12 * up + 20 * hit, 0, 0] },
-        head: { r: [-10 * up - 6 * hit + 4 * jolt, 0, 0] },
-        jaw: { r: [14 * up + 10 * hit, 0, 0] },
-        core: { s: 1 + 0.3 * k },
-        ...F_('open', 0.3),
-        ...P_(0),
-        ...both('arm', { r: [(-158 * up - 62 * hit) * k, (-14 * up - 22 * hit) * k, 0] }),
-        ...both('fore', { r: [(-38 * up - 18 * hit) * k, 0, 0] }),
-        ...both('hand', { s: 1 + 0.12 * hit }),
+        ...stance([0, 1.4 * pre - 3.2 * hit, -0.45 - 1.0 * pre - 2.6 * hit - 0.4 * jolt], [-2 * pre + 5 * hit, 0, 0], { L: { p: [0, -3.6 * step, 1.4 * air], r: [-9 * air, 0, 0] } }),
+        body: { r: [-5 * pre + 9 * hit, 0, 0] }, chest: { r: [-11 * pre + 15 * hit, 0, 0] }, head: { r: [6 * pre - 15 * hit, 0, 0] }, jaw: { r: [16 * pre + 22 * hit, 0, 0] },
+        ...eyes(0.25), ...pads(0), ...beat(1 + 0.3 * Math.max(pre, hit)),
+        ...arms(u, [[0, 'over'], [0.1, 'over'], [0.26, 'front'], [0.4, 'smash'], [0.64, 'smash'], [1, 'guard']]),
+        handL: { s: 1 + 0.1 * hit }, handR: { s: 1 + 0.1 * hit },
       };
     },
   },
 
-  // victory: a double-biceps flex with a roar, the core blazing, a heavy bounce in the knees
+  // battle: hit. The head snaps back, the arms fly, it skids over its heels
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+      return {
+        ...stance([0.5 * sh, 1.9 * k, -0.45 - 1.2 * k], [-3 * k, 0, 2 * sh]),
+        body: { r: [-7 * k, 2 * sh, 0] }, chest: { r: [-9 * k, 0, 4 * sh - 6 * k] }, head: { r: [-14 * k, 4 * sh, 5 * sh + 6 * k] }, jaw: { r: [2 + 17 * k, 0, 0] },
+        ...eyes(u > 0.06 ? 1 : 0), ...pads(u > 0.06 ? 1 : 0), ...beat(1 - 0.12 * k), ...arms(k, [[0, 'guard'], [1, 'flung']]),
+      };
+    },
+  },
+
+  // battle: a smaller blow, taken on both forearms
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+      return {
+        ...stance([0, 1.3 * k, -0.45 - 1.4 * k]), body: { r: [3 * k, 0, 0] }, chest: { r: [6 * k, 0, 0] }, head: { r: [7 * k, 0, 0] }, jaw: { r: [2, 0, 0] },
+        ...eyes(0.6 * k), ...pads(0.8 * k), ...beat(1 - 0.06 * k), ...arms(k, [[0, 'guard'], [1, 'block']]),
+      };
+    },
+  },
+
+  // battle: knocked out. A jolt, the knees go, and it comes down on its knuckles with its head hanging
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return {
+        ...stance([0.8 * sway, 1.4 * jolt + 0.8 * d, -0.45 - 5.4 * d], [3 * d, 2 * sway - 2 * d, 0], { R: { p: [-0.5 * d, 2.0 * d, 0], r: [0, 0, -8 * d] }, L: { p: [0.6 * d, -0.6 * d, 0], r: [0, 0, 8 * d] } }),
+        body: { r: [-6 * jolt + 14 * d, 0, 0] }, chest: { r: [-6 * jolt + 14 * d, -3 * d, 3 * sway] }, head: { r: [-12 * jolt + 17 * d, 7 * d, 5 * sway] }, jaw: { r: [2 + 12 * jolt + 8 * d, 0, 0] },
+        ...eyes(Math.max(d * 1.6, jolt)), ...pads(Math.max(d * 1.4, jolt)), ...beat(1 - 0.35 * d), ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.74, 'low']]),
+      };
+    },
+  },
+
+  // battle / evolution: it gathers, then a double-biceps flex and a roar
   celebrate: {
     seconds: 0.6,
     pose: (t, u) => {
-      const up = win(u, 0, 1, 0.18);
-      const pump = Math.abs(Math.sin(TAU * u));
+      const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.34, 1], [0.86, 1], [1, 0]]); const q = Math.sin(TAU * 6 * u) * k;
       return {
-        root: { p: [0, 0, -0.3 * pump * up] },
-        body: { r: [-6 * up, 0, 0], p: [0, 0, 0.25 * pump * up] },
-        head: { r: [-14 * up, 0, 0] },
-        jaw: { r: [18 * up, 0, 0] },
-        core: { s: 1 + 0.35 * up },
-        ...F_('squeeze'),
-        ...P_(0),
-        ...both('arm', { r: [-8 * up, -100 * up + 8 * pump * up, 0] }),
-        ...both('fore', { r: [-60 * up - 12 * pump * up, 12 * up, 0] }),
-        ...both('hand', { s: 1 + 0.1 * pump * up }),
+        ...stance([0.1 * q, 0, -0.45 - 1.7 * g - 0.7 * k]), body: { r: [6 * g - 4 * k, 0, 0.5 * q] }, chest: { r: [8 * g - 10 * k, 0, 0.7 * q], s: [1 + 0.05 * k, 1 + 0.05 * k, 1] },
+        head: { r: [9 * g - 9 * k, 0, 1.0 * q] }, jaw: { r: [2 + 26 * k + 2 * q, 0, 0] }, ...eyes(0.6 * g), ...pads(0.7 * g), ...beat(1 + 0.3 * k + 0.04 * q),
+        ...arms(u, [[0, 'guard'], [0.18, 'bound'], [0.36, 'flex'], [0.84, 'flex'], [1, 'guard']], [0, 0, 0.03 * q]),
       };
     },
   },
 
-  // recalled: a fist to the chest and a nod
+  // sent out: it lands on its knuckles, the ground takes it, and it heaves itself up
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const c = 1 - smooth((u - 0.22) / 0.5); const over = win(u, 0.55, 0.98, 0.16);
+      return {
+        ...stance([0, -0.4 * c, -0.45 - 5.0 * c + 0.5 * over]), body: { r: [15 * c - 2 * over, 0, 0] }, chest: { r: [12 * c - 5 * over, 0, 0] }, head: { r: [4 * c - 5 * over, 0, 0] },
+        jaw: { r: [2 + 14 * over, 0, 0] }, ...eyes(u < 0.24 ? 1 : 0), ...pads(u < 0.4 ? 1 : 0), ...beat(1 + 0.3 * over), ...arms(u, [[0, 'low'], [0.3, 'low'], [0.82, 'guard']]),
+      };
+    },
+  },
+
+  // recalled: a fist to the diamond, and a nod
   exit: {
     seconds: 0.35,
     pose: (t, u) => {
-      const k = win(u, 0, 0.9, 0.25);
-      const thump = win(u, 0.35, 0.55, 0.06);
+      const k = win(u, 0, 1.2, 0.38); const hit = win(u, 0.4, 0.66, 0.08);
       return {
-        body: { r: [4 * thump, 0, 0] },
-        head: { r: [10 * thump, 0, 0] },
-        core: { s: 1 + 0.25 * thump },
-        ...F_(u < 0.8 ? 'open' : 'shut', 0.4 * k),
-        armR: { r: [-62 * k, 30 * k, 0] },
-        foreR: { r: [-75 * k, 0, 0] },
-      };
-    },
-  },
-
-  // fidget: it throws its head back and roars at the sky, fists balled out at its sides, the core flaring
-  idle_roar: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.18, 1], [0.7, 1], [0.88, 0]]);
-      const tr = Math.sin(TAU * 18 * u) * win(u, 0.22, 0.7, 0.05);
-      return {
-        body: { p: [0, 0, 0.3 * on], r: [-8 * on, 0, 0.6 * tr] },
-        head: { r: [-22 * on + 0.8 * tr, 0, 0] },
-        jaw: { r: [20 * on, 0, 0] },
-        core: { s: 1 + 0.3 * on + 0.04 * tr },
-        ...F_(on > 0.4 ? 'squeeze' : 'open'),
-        ...P_(0),
-        ...both('arm', { r: [-10 * on, -28 * on, 0] }),
-        ...both('fore', { r: [-35 * on, 0, 0] }),
-        ...both('hand', { s: 1 + 0.08 * on }),
-      };
-    },
-  },
-
-  // fidget: it brings its wrists together as if still bound, then wrenches them apart, the chains jumping, and
-  // glares at the broken cuffs
-  idle_strain: {
-    seconds: 3,
-    pose: (t, u) => {
-      const meet = K(u, [[0, 0], [0.2, 1], [0.5, 1], [0.6, 0.2], [0.85, 0.2], [1, 0]]);
-      const rip = K(u, [[0.5, 0], [0.58, 1], [0.8, 1], [0.95, 0]]);
-      const tr = Math.sin(TAU * 20 * u) * win(u, 0.22, 0.5, 0.04);
-      const look = K(u, [[0, 0], [0.2, 1], [0.85, 1], [1, 0]]);
-      return {
-        body: { r: [5 * meet - 3 * rip, 0, 0.5 * tr] },
-        head: { r: [14 * look - 6 * rip, 0, 0] },
-        jaw: { r: [6 * win(u, 0.5, 0.75, 0.05), 0, 0] },
-        core: { s: 1 + 0.06 * Math.abs(tr) + 0.2 * rip },
-        ...F_('open', 0.35 * look),
-        ...PL(blinks(u, [[0.9, 0.94]]), 0),
-        ...both('arm', { r: [-48 * meet - 22 * rip, 22 * meet - 34 * rip + 1.5 * tr, 0] }),
-        ...both('fore', { r: [-30 * meet - 10 * rip, 0, 0] }),
-        ...both('hand', { s: 1 + 0.06 * meet }),
+        ...stance([0, 0.3 * k, -0.45 - 0.4 * k]), body: { r: [4 * k, 0, 0] }, chest: { r: [5 * k + 3 * hit, 0, 5 * k] }, head: { r: [9 * k, 0, 0] }, jaw: { r: [2, 0, 0] },
+        ...eyes(k), ...pads(0.5 * k), ...beat(1 + 0.25 * hit), ...limb('R', u, [[0, 'guard'], [0.45, 'thump']]), ...limb('L', u, [[0, 'guard']]),
       };
     },
   },
 };
 
 const LOOPS = new Set(['idle', 'walk']);
-for (const [name, c] of Object.entries(clips)) withChains(c, LOOPS.has(name));
-
-export default rigDef({ joints, assign, extras, clips, rigid: ['core'] });
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, hang({ ...c, pose: (t, u) => merge(c.pose(t, u)) }, LOOPS.has(n))])) });

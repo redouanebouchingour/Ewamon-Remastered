@@ -2840,6 +2840,8 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   file (`rig: true`) in place of the static one, which then lives in `tools/creature-models/glb/` as the rig's input (not
   shipped). Any skinned GLB with clips of these names plugs in the same way (a
   Blender export works too).
+- **Smooth weights (2026-12-22):** a sculpted creature (`tools/creature-models/sculpt/<id>.mjs`, first Zenryu) brings up to
+  four joints per vertex of its own instead of the part rule; the file format and the game side are the same.
 - **One timeline (2026-10-28):** rig.mjs bakes every clip into ONE animation, clip after clip, with `{ ewaClips: {
   name: [start, end] } }` in its extras (three puts them in the clip's `userData`). `splitClips` (creatureRig.ts) cuts
   it into the named clips when the GLB loads, every track keyed at both ends of its span; a GLB with ordinary separate

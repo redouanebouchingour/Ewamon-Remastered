@@ -1,26 +1,19 @@
-// Kelvyre Tenjin's rig: Kelvyre's body (kelvyre.mjs) in its ascended colours. The gold seam and the gold kintsugi lie
-// on the skin and go with the part under them; there is no neck ring; the halo behind the head, its ticks and its lens
-// ride the head. Numbers are scad/kelvyre_tenjin.scad's.
-import { kelvyreRig } from './kelvyre.mjs';
-import { near } from './lib/geo.mjs';
+// Kelvyre Tenjin's rig: Kelvyre's skeleton and clips (rigs/kelvyre.mjs), upright and calm, plus the halo behind its head on a
+// joint of its own: it floats, a breath behind every movement, and swells when the creature does.
+import { HALO } from '../sculpt/kelvyre_tenjin.mjs';
+import { K, osc, smooth, win } from './lib/anim.mjs';
+import { CLIPS, make } from './kelvyre.mjs';
 
-const HALO = [0.95, 0.76, 0.30];
-const LENS = [1.0, 0.97, 0.84];
-const HC = [0, 5.0, 34.6];   // the halo's centre: a ring of radius 7.2 in the XZ plane, the lens on top at r 7.75
-
-const tenjin = (c, rgb) => {
-  if (near(rgb, HALO, 0.02) || near(rgb, LENS, 0.02)) {
-    const r = Math.hypot(c[0] - HC[0], c[2] - HC[2]);
-    if (Math.abs(c[1] - HC[1]) < 1.2 && r > 6.5 && r < 9.2) return 'head';
-  }
-  return null;
+const serene = (n, t, u) => {
+  const s = CLIPS[n].seconds; const slow = Math.max(1, Math.round(s / 2)); const loop = s > 0.65 && n !== 'faint';
+  const glow = { celebrate: 0.16 * win(u, 0.2, 0.95, 0.12), idle_flare: 0.1 * win(u, 0.25, 0.85, 0.2), lunge: 0.12 * win(u, 0.1, 0.8, 0.2) }[n] ?? 0;
+  const size = { enter: 0.55 + 0.45 * smooth((u - 0.1) / 0.6), exit: 1 - smooth(u / 0.9) * 0.97, faint: 1 - 0.45 * smooth(u / 0.7) }[n] ?? 1;
+  const drop = n === 'faint' ? K(u, [[0.2, 0], [0.8, 1]]) : 0; const jolt = n === 'hurt' ? 14 * win(u, 0, 1, 0.2) : n === 'recoil' ? 7 * win(u, 0, 1, 0.3) : 0;
+  // it stays upright however low the head goes
+  const bow = n === 'faint' ? -52 * drop : n === 'enter' ? -36 * (1 - smooth((u - 0.22) / 0.5)) : n === 'exit' ? -24 * win(u, 0, 1.2, 0.38) : 0;
+  return {
+    halo: { p: [0, 0.3 * drop, (loop ? 0.32 * osc(u, slow, 0.2) : 0) - 0.6 * drop], r: [(loop ? 2.2 * osc(u, slow, 0.45) : 0) + jolt + bow, (loop ? 3 * osc(u, 1, 0.1) : 0) + jolt * 0.6 + 16 * drop, 0], s: Math.max(1e-3, size * (1 + glow)) },
+    chest: { r: [-1.5, 0, 0] }, head: { r: [1, 0, 0] },
+  };
 };
-
-export default kelvyreRig({
-  fire: [0.60, 0.20, 0.14],
-  fireDk: [0.40, 0.13, 0.11],
-  flame: [[0.98, 0.80, 0.33], [1.0, 0.93, 0.62], [1.0, 0.99, 0.93], [0.93, 0.56, 0.17], [0.92, 0.70, 0.24], [0.99, 0.86, 0.42]],
-  ice: [0.62, 0.86, 0.97],
-  iceHi: [0.80, 0.93, 0.99],
-  ring: [],
-}, { extra: tenjin });
+export default make({ extra: [{ name: 'halo', parent: 'head', at: HALO }], layer: serene });

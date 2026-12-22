@@ -1,228 +1,246 @@
-// Kelvyre's rig: a lean biped split down the middle, fire on its right (-X), ice on its left (+X), standing in the
-// game stance: head straight ahead, legs mirrored, the ice arm hanging, the fire arm held with its forearm forward and
-// a flame floating over the clawed palm, a long ice tail with a burning tip trailing behind along +Y. The head sits in
-// its own frame (scad headFrame(), now unturned); its eyes are painted almonds, blinked by eyeKit lids in each half's
-// skin. The flames get joints of their own so they flicker (the hand flame, the crown on the head, the tail tip); the
-// shoulder and forearm flames ride their arm. Numbers are scad/kelvyre.scad's. kelvyreRig(col, opts) is shared with
-// the battle forms (kelvyre_majin, kelvyre_tenjin), which keep this body and change its colours and flame sizes.
-import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { bipedClips } from './lib/biped.mjs';
-import { blinks, eyeKit } from './lib/face.mjs';
-import { capD, chainHit, closest, ellD, isAny, subFrame } from './lib/geo.mjs';
+// Kelvyre's rig: a lean digitigrade biped, fire on its right, ice on its left. The model is a sculpt (sculpt/kelvyre.mjs)
+// with its own skin weights; the pivots come from there. The feet are planted by IK, the arms go through named poses. The
+// two halves never quite agree: the fire arm is quick and restless, the ice arm slow and stiff, and the ice arm shields
+// what the fire arm starts. Every flame has its own joint (the one over the hand two), so they lick and flare.
+//
+// Kelvyre Majin and Tenjin (kelvyre_majin.mjs, kelvyre_tenjin.mjs) share this skeleton through make().
+import { J, TAIL_JOINTS, eyeFrame } from '../sculpt/kelvyre.mjs';
+import { K, TAU, merge, osc, rigDef, shake, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { euler, tr } from './lib/limbs.mjs';
+import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
 
-// fire / fireDk / ice / iceHi: the skins, the fire ear and the ice shards; flame: every glowing colour that is
-// either a flame or laid on the skin (cracks, the seam); ring: the neck ring's colours
-export const KELVYRE = {
-  fire: [0.55, 0.21, 0.17],
-  fireDk: [0.36, 0.15, 0.14],
-  flame: [[0.96, 0.48, 0.06], [0.97, 0.76, 0.30], [0.97, 0.96, 0.85], [0.78, 0.25, 0.07]],
-  ice: [0.54, 0.80, 0.97],
-  iceHi: [0.68, 0.86, 0.96],
-  ring: [[0.42, 0.44, 0.50], [0.55, 0.30, 0.12]],
+const SIDES = ['L', 'R'];
+const tails = Array.from({ length: TAIL_JOINTS }, (_, i) => `tail${i + 1}`);
+
+const joints = [
+  { name: 'root', at: [0, 0, 0] },
+  ...SIDES.flatMap((s) => [
+    { name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] },
+  ]),
+  { name: 'body', parent: 'root', at: J.body },
+  { name: 'chest', parent: 'body', at: J.chest },
+  { name: 'head', parent: 'chest', at: J.head },
+  ...SIDES.map((s) => ({ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: euler(tr(eyeFrame(s))) })),
+  { name: 'crown', parent: 'head', at: J.crown },
+  ...SIDES.flatMap((s) => [
+    { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] },
+  ]),
+  { name: 'flameH', parent: 'handR', at: J.flameH },
+  { name: 'flameH2', parent: 'flameH', at: [J.flameH[0], J.flameH[1], J.flameH[2] + 2.6] },
+  { name: 'flameS', parent: 'armR', at: J.flameS },
+  { name: 'flameF', parent: 'foreR', at: J.flameF },
+  ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'body', at: J.tail[i] })),
+  { name: 'flameT', parent: tails[TAIL_JOINTS - 1], at: J.flameT },
+];
+
+// ---- pieces ---------------------------------------------------------------------------------------------------------------
+
+export const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+/** [upper arm, forearm] for the left arm; 'guard' is the rest: the flame held out on the right, the ice arm hanging. */
+const ARMS = {
+  cock: [[0.62, 0.7, -0.35], [0.1, -0.85, 0.5]],
+  thrust: [[0.22, -0.97, 0.05], [-0.12, -1, 0.1]],
+  shield: [[0.5, -0.85, 0.1], [-0.72, -0.35, 0.62]],
+  wide: [[0.9, -0.1, 0.25], [0.45, -0.25, 1]],
+  flung: [[0.95, 0.1, -0.05], [0.7, -0.5, 0.4]],
+  limp: [[0.4, -0.25, -0.95], [0.1, -0.35, -1]],
+  study: [[0.35, -0.75, -0.55], [-0.3, -0.75, 0.72]],
+  claw: [[0.55, -0.5, -0.65], [0.1, -1, 0.15]],
+};
+export const { arm, arms } = armPoser(J, ARMS);
+
+/** Fire: quick, uneven, whole beats per clip. `big` swells the flame in the hand, `all` every one of them; `drag` leans them back. */
+export function flicker(u, n, { k = 1, big = 1, all = 1, drag = 0 } = {}) {
+  const f = (ph) => 0.55 * osc(u, n, ph) + 0.45 * osc(u, n * 2, ph * 1.7 + 0.3);
+  const one = (ph, s, a = 1) => ({ s: [s * (1 - 0.07 * k * f(ph)), s * (1 - 0.05 * k * f(ph + 0.4)), s * (1 + 0.15 * k * f(ph + 0.1))], r: [-drag + 5 * a * k * f(ph + 0.55), 7 * a * k * f(ph + 0.25), 0] });
+  const h = one(0, big * all);
+  return {
+    flameH: { ...h, p: [0, 0, 0.3 * osc(u, Math.max(1, Math.round(n / 4)))] }, flameH2: { r: [-drag * 0.7 + 9 * k * f(0.05), 11 * k * f(0.85), 0] },
+    crown: one(0.35, all), flameS: one(0.6, all), flameF: one(0.15, all, 0.6), flameT: one(0.8, all),
+  };
+}
+export const lash = (u, { amp = 1, cycles = 1, lift = 0, side = 0 } = {}) => merge(
+  wave(tails, u, { cycles, lag: 0.1, amp: [1.1 * amp, 0, 3.6 * amp], grow: 0.16 }),
+  Object.fromEntries(tails.map((n, i) => [n, { r: [i < 2 ? 2.2 * lift : -0.6 * lift, 0, side] }])),   // it rises from the root; the burning end stays upright
+);
+
+// ---- clips ----------------------------------------------------------------------------------------------------------------
+
+/** How far the ankle must rise for toes that point down by `r` degrees to stay on the ground. */
+const rise = (r) => (r > 0 ? 5.6 * Math.sin(r * Math.PI / 180) - 4.4 * (1 - Math.cos(r * Math.PI / 180)) : 0);
+
+export const CLIPS = {
+  // the weight rolls slowly from the hot foot to the cold one; the flame bobs, the ice claw hardly moves
+  idle: {
+    seconds: 4,
+    pose: (t, u) => {
+      const br = osc(u, 2); const look = K(u, [[0, 0], [0.14, 0], [0.25, 13], [0.45, 13], [0.58, -14], [0.8, -14], [0.92, 0]]);
+      return merge(stance([0.55 * osc(u, 1), 0.2 * osc(u, 1, 0.25), -0.45 - 0.26 * osc(u, 2, 0.25)], [0, 0.8 * osc(u, 1), 0]), lash(u, { amp: 1.1 }), flicker(u, 8), {
+        body: { r: [1 + 0.7 * br, -1.2 * osc(u, 1), 1.4 * osc(u, 1, 0.1)] }, chest: { r: [-1.4 * osc(u, 2, 0.1), 1 * osc(u, 1), 1.4 * osc(u, 1, 0.12) + 0.15 * look], s: [1 + 0.012 * br, 1 + 0.018 * br, 1] },
+        head: { r: [1.6 * osc(u, 2, 0.4), look * 0.25, look] }, ...eyes(Math.max(0.06, blinks(u, [[0.36, 0.39], [0.84, 0.87]]))),
+        ...arm('R', u, [[0, 'guard']], [0.05 * osc(u, 1, 0.2), 0.03 * osc(u, 2), 0.07 * osc(u, 2, 0.1)]), ...arm('L', u, [[0, 'guard']], [0.025 * osc(u, 1), 0.04 * osc(u, 1, 0.3), 0]),
+        handR: { r: [3 * osc(u, 2, 0.3), 0, 6 * osc(u, 1, 0.4)] }, handL: { r: [2 * osc(u, 1, 0.6), 0, 2 * osc(u, 2)] },
+      });
+    },
+  },
+
+  // a light, springy stalk on its toes, the flames streaming back
+  walk: {
+    seconds: 0.72,
+    pose: (t, u) => {
+      const foot = (s) => {
+        const v = (((u + (s === 'L' ? 0 : 0.5)) % 1) + 1) % 1; const down = 0.54; const A = 5.0;
+        const x = (s === 'L' ? -1 : 1) * 2.0; const y0 = 1.0 - J.ankle[s][1];
+        if (v < down) { const q = v / down; const r = -8 * smooth(1 - q / 0.2) + 24 * smooth((q - 0.65) / 0.35); return { p: [x, y0 + A * (2 * q - 1), rise(r)], r: [r, 0, 0] }; }
+        const q = (v - down) / (1 - down);
+        const r = K(q, [[0, 24], [0.3, 32], [0.8, -6], [1, -8]]); return { p: [x * (1 - 0.2 * Math.sin(Math.PI * q)), y0 + A * (1 - 2 * smooth(q)), rise(r) + 1.4 * Math.sin(Math.PI * q)], r: [r, 0, 0] };
+      };
+      const s = osc(u, 1, 0.22);
+      return merge(stance([0.45 * osc(u, 1, 0.02), -0.4, -1.0 + 0.45 * osc(u, 2, -0.05)], [4, 1.2 * s, 4 * s], { L: foot('L'), R: foot('R') }), lash(u, { amp: 2.2, cycles: 1 }), flicker(u, 3, { drag: 16, k: 1.2 }), {
+        body: { r: [5, -1.4 * s, -4 * s] }, chest: { r: [2, 0, -6 * s] }, head: { r: [-8 + 1.4 * osc(u, 2, 0.1), 0, 6 * s] }, ...eyes(0.12),
+        ...arm('R', u, [[0, 'guard']], [0, 0.14 * s, 0.07 * osc(u, 2, 0.2)]), ...arm('L', u, [[0, 'guard']], [0, -0.45 * s, 0]),
+      });
+    },
+  },
+
+  // fidget: a sound; it drops lower and turns its whole mask to it, one eye narrowing before the other
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => {
+      const a = K(u, [[0, 0], [0.15, 1], [0.44, 1], [0.58, -0.9], [0.8, -0.9], [0.95, 0]]); const on = win(u, 0.02, 0.95, 0.13);
+      const e = eyes(0.1 + 0.4 * on); const e2 = eyes(0.1 + 0.4 * win(u, 0.16, 0.95, 0.13));
+      return merge(stance([0.7 * a, -0.4 * on, -0.5 - 0.9 * on], [2 * on, 0, 0]), lash(u, { amp: 1.4 }), flicker(u, 6), {
+        body: { r: [3 * on, 0, 5 * a] }, chest: { r: [2 * on, 0, 8 * a] }, head: { r: [4 * on, 9 * a, 22 * a] }, eyeR: e.eyeR, eyeL: e2.eyeL,
+        ...arm('R', u, [[0, 'guard']], [0, -0.06 * on, 0.1 * on]), ...arm('L', u, [[0, 'guard']], [0.12 * on, -0.16 * on, 0]),
+      });
+    },
+  },
+
+  // fidget: it brings the flame up before its face, feeds it, watches it swell, and lets it sink again
+  idle_flare: {
+    seconds: 3,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.2, 1], [0.78, 1], [0.95, 0]]); const swell = K(u, [[0.18, 0], [0.32, 0.2], [0.52, 1], [0.66, 0.85], [0.84, 0]]);
+      return merge(stance([-0.5 * on, 0, -0.5 - 0.3 * on]), lash(u, { amp: 1.2 }), flicker(u, 8, { big: 1 + 0.75 * swell, all: 1 + 0.12 * swell, k: 1 + 0.5 * swell }), {
+        body: { r: [1, 0, -4 * on] }, chest: { r: [-3 * swell, 0, -5 * on] }, head: { r: [5 * on - 6 * swell, 0, -20 * on] }, ...eyes(0.08 + 0.3 * swell + blinks(u, [[0.86, 0.9]])),
+        ...arm('R', u, [[0, 'guard'], [0.22, 'study'], [0.76, 'study'], [0.95, 'guard']], [0, 0, 0.05 * osc(u, 3)]), ...arm('L', u, [[0, 'guard']], [0.05 * on, -0.12 * on, 0.05 * swell]),
+        handR: { r: [0, 0, 10 * on + 5 * osc(u, 2) * on] }, flameH: { p: [0, 0, 1.0 * swell] },
+      });
+    },
+  },
+
+  // fidget: the halves disagree: a shudder runs down the seam, the fire hand clenches, the ice arm stiffens, it shakes both out
+  idle_shake: {
+    seconds: 2.2,
+    pose: (t, u) => {
+      const a = win(u, 0.08, 0.52, 0.09); const b = win(u, 0.54, 0.9, 0.07); const q = Math.sin(TAU * 11 * u); const r = Math.sin(TAU * 8 * u);
+      return merge(stance([0.12 * q * a, 0, -0.5 - 1.1 * a + 0.3 * b]), lash(u, { amp: 1 + b, cycles: 2 }), flicker(u, 6, { all: 1 - 0.3 * a + 0.2 * b, big: 1 - 0.35 * a + 0.3 * b, k: 1.4 }), {
+        body: { r: [5 * a, 0, 0] }, chest: { r: [6 * a - 3 * b, 0, 1.6 * q * a + 5 * r * b] }, head: { r: [10 * a - 3 * b, 10 * a * -1, 1.6 * q * a - 9 * r * b] }, ...eyes(0.1 + 0.75 * a),
+        ...arm('R', u, [[0, 'guard'], [0.14, 'claw'], [0.5, 'claw'], [0.66, 'flung'], [0.8, 'flung'], [0.98, 'guard']], [0.05 * r * b, 0, 0.08 * r * b]),
+        ...arm('L', u, [[0, 'guard'], [0.16, 'claw'], [0.5, 'claw'], [0.68, 'flung'], [0.82, 'flung'], [0.98, 'guard']], [0.05 * r * b, 0, -0.08 * r * b]),
+      });
+    },
+  },
+
+  // battle: it coils over the back leg, the fire hand drawn behind it and swelling, the ice claw forward
+  windup: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const w = smooth(u / 0.85);
+      return merge(stance([-0.7 * w, 1.9 * w, -0.5 - 1.9 * w], [0, 0, -5 * w]), lash(u, { amp: 1, lift: 4 * w }), { tail1: { r: [9 * w, 0, 0] } }, flicker(u, 2, { big: 1 + 0.45 * w, drag: -8 * w }), {
+        body: { r: [2 * w, 0, -14 * w] }, chest: { r: [5 * w, 0, -20 * w] }, head: { r: [-2 * w, 0, 32 * w] }, ...eyes(0.1 + 0.4 * w),
+        ...arm('R', u, [[0, 'guard'], [0.85, 'cock']]), ...arm('L', u, [[0, 'guard'], [0.85, 'claw']]),
+      });
+    },
+  },
+
+  // battle: it steps through and drives the fire palm out; the flame bursts at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => {
+      const pre = K(u, [[0, 1], [0.3, 0]]); const hit = K(u, [[0.05, 0], [0.38, 1], [0.62, 1], [1, 0]]); const step = K(u, [[0.02, 0], [0.34, 1], [0.66, 1], [1, 0]]);
+      const air = win(u, 0.02, 0.34, 0.14) + win(u, 0.68, 0.98, 0.14); const tw = 38 * hit - 34 * pre;
+      return merge(stance([-0.7 * pre + 0.4 * hit, 1.9 * pre - 4.4 * hit, -0.5 - 1.9 * pre - 1.9 * hit], [6 * hit, 0, 0], { R: { p: [0, -4.6 * step, 1.2 * air], r: [-10 * air, 0, 0] } }), lash(u, { amp: 1.5, lift: 3 * hit }), flicker(u, 2, { big: 1 + 0.45 * pre + 0.62 * hit, all: 1 + 0.2 * hit, drag: 26 * hit }), {
+        body: { r: [8 * hit + 2 * pre, 0, 0.38 * tw] }, chest: { r: [5 * hit + 5 * pre, 0, 0.62 * tw] }, head: { r: [-10 * hit - 2 * pre, 0, -0.85 * tw] }, ...eyes(0.4),
+        ...arm('R', u, [[0, 'cock'], [0.08, 'cock'], [0.38, 'thrust'], [0.62, 'thrust'], [1, 'guard']]), ...arm('L', u, [[0, 'claw'], [0.36, 'cock'], [0.62, 'cock'], [1, 'guard']]),
+        handR: { r: [-58 * hit, 0, 0] }, flameH: { p: [0.4 * hit, -2.4 * hit, -1.2 * hit] },
+      });
+    },
+  },
+
+  // battle: hit. It is thrown back on its heels, the fires gutter, the arms fly out
+  hurt: {
+    seconds: 0.26,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5);
+      return merge(stance([0.5 * sh, 2.2 * k, -0.5 - 1.4 * k], [-4 * k, 0, 2 * sh]), lash(u, { amp: 2.4, cycles: 2, lift: 3 * k }), flicker(u, 3, { all: 1 - 0.35 * k, drag: -20 * k, k: 2 }), {
+        body: { r: [-9 * k, 2 * sh, 0] }, chest: { r: [-9 * k, 0, 5 * sh - 8 * k] }, head: { r: [-16 * k, 8 * sh, 7 * sh + 8 * k] }, ...eyes(u > 0.06 ? 1 : 0), ...arms(k, [[0, 'guard'], [1, 'flung']]),
+      });
+    },
+  },
+
+  // battle: a smaller blow, taken on the ice arm; the fire hand shelters behind it
+  recoil: {
+    seconds: 0.25,
+    pose: (t, u) => {
+      const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]);
+      return merge(stance([0, 1.4 * k, -0.5 - 1.5 * k]), lash(u, { amp: 1 }), flicker(u, 2, { all: 1 - 0.15 * k, k: 1.4 }), {
+        body: { r: [3 * k, 0, -7 * k] }, chest: { r: [5 * k, 0, -11 * k] }, head: { r: [9 * k, 0, 12 * k] }, ...eyes(0.1 + 0.65 * k), ...arm('L', k, [[0, 'guard'], [1, 'shield']]), ...arm('R', k, [[0, 'guard'], [1, 'cock']]),
+      });
+    },
+  },
+
+  // battle: knocked out. A jolt, the knees go, and the fires burn down to embers
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const jolt = win(u, 0, 0.24, 0.06); const d = smooth((u - 0.16) / 0.6); const sway = Math.sin(TAU * 1.5 * u) * (1 - d);
+      return merge(stance([0.8 * sway, 1.6 * jolt + 0.8 * d, -0.5 - 6.4 * d], [3 * d, 2 * sway + 3 * d, 0], { L: { p: [0.9 * d, 0.6 * d, 0], r: [0, 0, 8 * d] }, R: { p: [-0.9 * d, -0.4 * d, 0], r: [0, 0, -8 * d] } }), lash(u, { amp: 1.4 * (1 - d), lift: 1.6 * d }), { tail1: { r: [9 * d, 0, 0] } }, flicker(u, 4, { all: Math.max(0.02, 1 - 1.1 * d) }), {
+        body: { r: [-7 * jolt + 16 * d, 0, 0] }, chest: { r: [-7 * jolt + 20 * d, 4 * d, 4 * sway] }, head: { r: [-14 * jolt + 24 * d, -9 * d, 6 * sway] }, ...eyes(Math.max(d * 1.6, jolt)), ...arms(u, [[0, 'guard'], [0.14, 'flung'], [0.74, 'limp']]),
+      });
+    },
+  },
+
+  // battle / evolution: it crouches, then throws both arms up; every fire on it roars
+  celebrate: {
+    seconds: 0.6,
+    pose: (t, u) => {
+      const g = win(u, 0, 0.26, 0.12); const k = K(u, [[0.16, 0], [0.34, 1], [0.86, 1], [1, 0]]); const q = Math.sin(TAU * 6 * u) * k;
+      return merge(stance([0.12 * q, 0, -0.5 - 2.2 * g + 0.5 * k]), lash(u, { amp: 2, cycles: 2, lift: 3 * k }), flicker(u, 4, { big: 1 - 0.3 * g + 0.75 * k, all: 1 - 0.2 * g + 0.4 * k, k: 1.4 }), {
+        body: { r: [8 * g - 5 * k, 0, 0.6 * q] }, chest: { r: [10 * g - 12 * k, 0, 0.8 * q], s: [1 + 0.04 * k, 1 + 0.04 * k, 1] }, head: { r: [12 * g - 12 * k, 0, 1.2 * q] }, ...eyes(0.6 * g + 0.06),
+        ...arms(u, [[0, 'guard'], [0.18, 'claw'], [0.36, 'wide'], [0.84, 'wide'], [1, 'guard']]),
+      });
+    },
+  },
+
+  // sent out: it lands in a crouch with its fires out; they catch as it rises
+  enter: {
+    seconds: 0.45,
+    pose: (t, u) => {
+      const c = 1 - smooth((u - 0.22) / 0.5); const over = win(u, 0.55, 0.98, 0.16); const lit = K(u, [[0.12, 0.05], [0.62, 1.35], [1, 1]]);
+      return merge(stance([0, -0.4 * c, -0.5 - 5.2 * c + 0.4 * over]), lash(u, { amp: 1.4, lift: 2 * over + 1.4 * c }), { tail1: { r: [7 * c, 0, 0] } }, flicker(u, 2, { all: Math.min(1.15, lit), big: lit }), {
+        body: { r: [16 * c - 2 * over, 0, 0] }, chest: { r: [14 * c - 4 * over, 0, 0] }, head: { r: [8 * c - 5 * over, 0, 0] }, ...eyes(u < 0.24 ? 1 : 0.08), ...arms(u, [[0, 'limp'], [0.3, 'claw'], [0.85, 'guard']]),
+      });
+    },
+  },
+
+  // recalled: it closes the fire hand, bows its head, and the flame goes out
+  exit: {
+    seconds: 0.35,
+    pose: (t, u) => {
+      const k = win(u, 0, 1.2, 0.38);
+      return merge(stance([0, 0.4 * k, -0.5 - 0.6 * k]), lash(u, { amp: 1 }), flicker(u, 2, { big: Math.max(0.03, 1 - k), all: 1 - 0.3 * k }), {
+        body: { r: [8 * k, 0, 0] }, chest: { r: [8 * k, 0, 0] }, head: { r: [12 * k, 0, 0] }, ...eyes(k), ...arm('R', u, [[0, 'guard'], [0.5, 'study']]),
+      });
+    },
+  },
 };
 
-const LEG = [[2.8, 0.2, 15.2], [3.6, -2.4, 9.8], [3.4, 1.0, 4.2], [3.6, -3.4, 1.2]];
-const mx = (p, k) => [k * p[0], p[1], p[2]];
-const [hipI, kneeI, ankleI, toeI] = LEG;
-const [hipF, kneeF, ankleF, toeF] = LEG.map((p) => mx(p, -1));
-const shF = [-5.2, 0.2, 25.2];
-const elF = [-7.2, 0.6, 19.0];
-const haF = [-7.4, -5.2, 20.8];
-const shI = [5.2, 0.2, 25.0];
-const elI = [7.2, 0.6, 19.0];
-const haI = [7.0, -1.4, 13.6];
-const TAIL = [[0, 2.6, 13.2], [1.0, 6.0, 9.4], [2.2, 9.6, 4.8], [3.4, 13.4, 2.2], [4.4, 17.4, 2.8], [4.8, 20.0, 6.2], [4.4, 19.8, 10.2]];
-const TAILR = [1.9, 1.8, 1.75, 1.75, 1.8, 1.85, 1.6];
-const tails = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5', 'tail6'];
-const BX = 0;
-const NECK = [0, -0.4, 29.4];
-const HEAD = subFrame([0, -0.4, 0], [0, 0, 0]);
-const add3 = (a, b) => a.map((v, i) => v + b[i]);
-const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const HAND_FLAME = add3(haF, [0, -0.4, 2.8]);
-const TAIL_FLAME = add3(TAIL[6], [0, 0, -0.6]);
-const CROWN = HEAD.world([-0.9, 0, 34.3]);
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
-// the part whose primitive c lies on (normalised distance), null beyond `max`
-function bodyPart(c, max = Infinity) {
-  const t = chainHit(c, TAIL, TAILR);
-  const h = HEAD.local(c);
-  return closest([
-    ['head', Math.min(ellD(h, [5.4, 3.6, 2.7], [0, 0.6, 33.8]), ellD(h, [4.3, 3.1, 2.1], [0, -0.4, 31.3]),
-      ellD(h, [2.0, 1.9, 1.0], [0, -1.5, 29.6]), ellD(h, [1.9, 1.8, 1.2], [-4.4, 1.0, 35.0]), ellD(h, [1.6, 1.8, 1.1], [4.0, 1.0, 34.9]),
-      capD(c, add3(NECK, [0, 0, -0.6]), NECK, 1.8, 1.8))],
-    ['body', Math.min(capD(c, [BX, 0.2, 15.6], [BX, 0.1, 18.4], 3.8, 3.0), capD(c, [BX, 0.1, 18.4], [BX, -0.3, 23.0], 3.0, 4.4),
-      ellD(c, [5.6, 3.0, 1.9], [BX, 0.2, 25.3]), capD(c, [BX, 0.3, 25.5], add3(NECK, [0, 0, -0.8]), 2.0, 1.8))],
-    ['armL', Math.min(ellD(c, [2, 2, 2], shI), capD(c, shI, elI, 1.75, 1.5))],
-    ['foreL', capD(c, elI, haI, 1.5, 1.2)],
-    ['handL', Math.min(ellD(c, [1.35, 1.15, 1.45], haI), capD(c, add3(haI, [0, -0.3, -0.6]), add3(haI, [0, -0.6, -2.8]), 1.3, 1.0))],
-    ['armR', Math.min(ellD(c, [2.1, 2.1, 2.1], shF), capD(c, shF, elF, 2.0, 1.75))],
-    ['foreR', capD(c, elF, haF, 1.75, 1.35)],
-    ['handR', Math.min(ellD(c, [1.5, 1.5, 1.2], haF), capD(c, add3(haF, [0, -0.4, 0.4]), add3(haF, [0, -0.9, 2.5]), 1.7, 1.0))],
-    ['legL', Math.min(capD(c, hipI, kneeI, 2.8, 1.9), capD(c, kneeI, ankleI, 1.8, 1.3), capD(c, ankleI, toeI, 1.6, 1.4))],
-    ['legR', Math.min(capD(c, hipF, kneeF, 2.8, 1.9), capD(c, kneeF, ankleF, 1.8, 1.3), capD(c, ankleF, toeF, 1.6, 1.4))],
-    [`tail${Math.min(6, t.i + 1)}`, t.d],
-  ], max);
-}
-
-// col: the colours (KELVYRE's keys). opts.fk scales the flames (the scad's h and w; the roots stay put), opts.extra
-// (c, rgb) claims a form's own parts first (a joint name, or null to fall through)
-export function kelvyreRig(col, { fk = 1, extra = null } = {}) {
-  const FIRE = col.fire;
-  const FIRE_DK = col.fireDk;
-  const FLAME = col.flame;
-  const ICE = col.ice;
-  const ICE_HI = col.iceHi;
-  const RING = col.ring;
-  // the middle of a scad flame(p, h, w, turn = 0, lean): its root plus half its height along its tilted axis
-  const flameMid = (p, h, lean) => {
-    const a = (lean * Math.PI) / 180;
-    return add3(p, [Math.sin(a) * h * fk * 0.5, 0, Math.cos(a) * h * fk * 0.5]);
-  };
-  const ARM_FLAMES = [
-    flameMid(add3(elF, [-1.2, 0.2, -1.2]), 4.6, 205),
-    flameMid(add3(lerp3(elF, haF, 0.45), [-1.3, 0, -0.6]), 4.2, 240),
-    flameMid(add3(lerp3(elF, haF, 0.8), [-1.2, 0, -0.4]), 3.2, 255),
-  ];
-  const SHOULDER_FLAME = flameMid(add3(shF, [-1.2, 1.0, 0]), 6.6, -10);
-
-  // painted almonds on the face (scad decals): eyeKit's lids, sized to cover them, in the head's frame
-  const face0 = eyeKit({
-    eyes: [
-      { side: 'L', at: [2.2, -2.6, 30.8], size: 1.2, yaw: 22, frame: HEAD },
-      { side: 'R', at: [-2.1, -2.6, 30.7], size: 1.15, yaw: -22, frame: HEAD },
-    ],
-    skin: ICE,
-  });
-  // each eye's lid in its own half's skin
-  const face = { ...face0, extras: face0.extras.map((x) => (x.joint === 'lidR' ? { ...x, color: FIRE } : x)) };
-
-  const joints = [
-    { name: 'root', at: [0, 0, 0] },
-    { name: 'legL', parent: 'root', at: hipI },
-    { name: 'legR', parent: 'root', at: hipF },
-    { name: 'body', parent: 'root', at: [BX, 0.2, 15.5] },
-    { name: 'head', parent: 'body', at: [0, -0.4, 28.6] },
-    { name: 'crown', parent: 'head', at: CROWN },
-    { name: 'armL', parent: 'body', at: shI },
-    { name: 'foreL', parent: 'armL', at: elI },
-    { name: 'handL', parent: 'foreL', at: haI },
-    { name: 'armR', parent: 'body', at: shF },
-    { name: 'foreR', parent: 'armR', at: elF },
-    { name: 'handR', parent: 'foreR', at: haF },
-    { name: 'flameH', parent: 'handR', at: HAND_FLAME },
-    { name: 'tail1', parent: 'body', at: TAIL[0] },
-    ...tails.slice(1).map((n, i) => ({ name: n, parent: tails[i], at: TAIL[i + 1] })),
-    { name: 'flameT', parent: 'tail6', at: TAIL_FLAME },
-    ...face.joints,
-  ];
-
-  function assign(c, rgb) {
-    if (extra) {
-      const j = extra(c, rgb);
-      if (j) return j;
-    }
-    // flames, the molten cracks and the seam share their colours: a triangle on a skin surface (a crack or the seam,
-    // laid 0.16 to 0.22 proud, or a painted eye) belongs to that part, the rest to the flame whose middle is nearest
-    if (isAny(rgb, FLAME)) {
-      const skin = bodyPart(c, 1.2);
-      if (skin !== null) return skin;
-      return closest([
-        ['flameH', dist(c, add3(HAND_FLAME, [0, 0, 2.3 * fk])) / (3 * fk)],
-        ['crown', dist(c, HEAD.world([-0.9, 0, 37 + 2.7 * (fk - 1)])) / (3.4 * fk)],
-        ['armR', dist(c, SHOULDER_FLAME) / (3.6 * fk)],
-        ['foreR', Math.min(...ARM_FLAMES.map((m) => dist(c, m))) / (2.6 * fk)],
-        ['flameT', dist(c, add3(TAIL_FLAME, [-0.6 * fk, 0, 4 * fk])) / (4.8 * fk)],
-      ]);
-    }
-    // the neck ring and its drips ride the body
-    if (isAny(rgb, RING) && c[2] > 24.5 && c[2] < 30 && Math.hypot(c[0], c[1] + 0.4) < 4.5) return 'body';
-    // the fire ear
-    if (isAny(rgb, [FIRE_DK]) && c[2] > 33.5) return 'head';
-    // ice shards: the crest on the head, the shoulder and forearm shards, the knee shards, the tail ridge
-    if (isAny(rgb, [ICE_HI])) {
-      if (c[2] > 31.5) return 'head';
-      const t = chainHit(c, TAIL, TAILR);
-      return closest([
-        ['armL', Math.min(dist(c, add3(shI, [0.8, 0.4, 3.0])) / 3.2, capD(c, shI, elI, 2.6, 2.4))],
-        ['foreL', capD(c, elI, haI, 2.8, 2.4)],
-        ['legL', Math.min(dist(c, add3(kneeI, [1.0, 1.6, 0.6])) / 1.8, dist(c, add3(kneeI, [1.8, 0.6, -1.7])) / 1.6)],
-        [`tail${Math.min(6, t.i + 1)}`, t.d * 0.9],
-      ]);
-    }
-    return bodyPart(c);
-  }
-
-  // the flames flicker: a quick uneven stretch and sway, `n` whole beats per clip so loops close
-  const flick = (u, n, k = 1) => {
-    const f = (ph) => 0.5 * osc(u, n, ph) + 0.5 * osc(u, n * 2, ph + 0.3);
-    return {
-      flameH: { s: [1 - 0.06 * k * f(0), 1, 1 + 0.16 * k * f(0.1)], r: [0, 7 * k * f(0.4), 0] },
-      crown: { s: [1, 1, 1 + 0.12 * k * f(0.55)], r: [0, 6 * k * f(0.2), 0] },
-      flameT: { s: [1 - 0.05 * k * f(0.7), 1, 1 + 0.14 * k * f(0.8)], r: [0, 8 * k * f(0.9), 0] },
-    };
-  };
-
-  const base = bipedClips({
-    face, tail: tails, hipH: 14, stride: 18, armSwing: 10,
-    // it thrusts the fire palm at the foe: the arm swings up forward and the bent forearm straightens along it
-    punch: { arm: [-70, 0, 0], fore: [80, 0, 0] },
-    add: {
-      idle: (t, u) => flick(u, 8),
-      walk: (t, u) => flick(u, 4),
-      idle_look: (t, u) => flick(u, 6),
-      windup: (t, u) => merge(flick(u, 2, 1.5), { flameH: { s: 1 + 0.45 * smooth(u / 0.8) } }),
-      lunge: (t, u) => merge(flick(u, 2, 1.5), { flameH: { s: 1 + 0.5 * K(u, [[0, 1], [0.4, 1.2], [0.7, 0.2], [1, 0]]) } }),
-      hurt: (t, u) => flick(u, 3, 2),
-      recoil: (t, u) => flick(u, 2, 1.5),
-      celebrate: (t, u) => merge(flick(u, 4, 1.6), { flameH: { s: 1 + 0.35 * Math.abs(Math.sin(TAU * u)) }, flameT: { s: 1 + 0.25 * Math.abs(Math.sin(TAU * u)) } }),
-      faint: (t, u) => ({ flameH: { s: 1 - 0.85 * smooth(u) }, crown: { s: [1, 1, 1 - 0.7 * smooth(u)] }, flameT: { s: 1 - 0.8 * smooth(u) } }),
-      enter: (t, u) => merge(flick(u, 2), { flameH: { s: smooth(u / 0.7) } }),
-      exit: (t, u) => flick(u, 2),
-    },
-  });
-
-  const clips = {
-    ...base,
-
-    // fidget: it studies the flame in its palm, which swells and spins while frost creeps along the ice arm (a shiver)
-    idle_flare: {
-      seconds: 2.6,
-      pose: (t, u) => {
-        const on = win(u, 0.08, 0.86, 0.12);
-        const swell = K(u, [[0, 0], [0.3, 0.2], [0.5, 1], [0.7, 0.8], [0.9, 0], [1, 0]]);
-        return merge({
-          head: { r: [-6 * on, 0, -16 * on] },
-          armR: { r: [-10 * on, 0, 8 * on] },
-          foreR: { r: [-6 * on, 0, 0] },
-          flameH: { s: 1 + 0.6 * swell, r: [0, 0, 360 * smooth((u - 0.3) / 0.5)] },
-          foreL: { r: [0, 2.5 * Math.sin(TAU * 9 * u) * swell, 0] },
-          ...face.pose('open', blinks(u, [[0.9, 0.95]])),
-          body: { r: [0, 0, -4 * on] },
-        }, flick(u, 6));
-      },
-    },
-
-    // fidget: the two halves disagree: the fire hand clenches and the ice hand flexes, it shakes them both out
-    idle_shake: {
-      seconds: 2.0,
-      pose: (t, u) => {
-        const s1 = win(u, 0.1, 0.45, 0.06);
-        const s2 = win(u, 0.5, 0.85, 0.06);
-        return merge({
-          handR: { s: [1, 1, 1 - 0.18 * s1] },
-          handL: { s: [1, 1, 1 - 0.18 * s1] },
-          foreR: { r: [0, 0, 6 * Math.sin(TAU * 8 * u) * s2] },
-          foreL: { r: [0, 0, -6 * Math.sin(TAU * 8 * u) * s2] },
-          head: { r: [4 * s1, 0, 8 * Math.sin(TAU * 2 * u) * s2] },
-          ...face.pose('open', 0.4 * s1),
-        }, flick(u, 4, 1 + s1));
-      },
-    },
-  };
-
-  return rigDef({ joints, assign, extras: face.extras, clips });
-}
-
-export default kelvyreRig(KELVYRE);
+/** `extra`: a form's own joints; `clips` replace or add; `layer(name, t, u)`: a pose laid over every clip. */
+export const make = ({ extra = [], clips = {}, layer = null } = {}) => rigDef({
+  joints: [...joints, ...extra],
+  clips: Object.fromEntries(Object.entries({ ...CLIPS, ...clips }).map(([n, c]) => [n, layer ? { ...c, pose: (t, u) => merge(c.pose(t, u), layer(n, t, u)) } : c])),
+});
+export { eyes };
+export default make();

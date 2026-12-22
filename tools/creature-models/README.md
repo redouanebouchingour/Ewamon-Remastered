@@ -1,6 +1,6 @@
 # @ewa/creature-models
 
-Hand-written OpenSCAD models of every creature, one `scad/<id>.scad` per sprite id in
+Hand-written models of every creature, one `scad/<id>.scad` (OpenSCAD) or `sculpt/<id>.mjs` (below) per sprite id in
 `packages/client/public/creatures/creatures.manifest.json` (species plus their `_majin`, `_tenjin`, `_rage` and relic
 forms), built into GLBs the client can load:
 
@@ -58,6 +58,28 @@ node src/build.mjs --no-preview <id …>   # skip the OpenSCAD preview renders
    colours, a hidden face, missing features, the back) and rebuild. Two or three passes is normal.
 4. Forms (`<id>_majin`, `_tenjin`, `_rage`, ravatar's relics) start as a copy of the base model and change what the
    form's art changes.
+
+## Sculpted creatures (`sculpt/<id>.mjs`)
+
+A creature can be a sculpt instead of a scad (first one: Zenryu, 2026-12-22). `src/sculpt.mjs` is the kernel: signed
+distance shapes blended into one smooth skin (`field().add(prim, k)`, `S.surface`), fur locks, horns, cloth, wraps and
+ribbons swept along splines (`S.sweep`), and a colour per vertex from a dark-to-light ramp that baked occlusion and the
+surface's own creases shade. No OpenSCAD: a build takes seconds. Same frame and units as the scads. `build.mjs <id>`
+picks the sculpt over a scad of the same name, `--all` includes them, and the outputs (GLB, `frames.json`, preview, rig)
+are the same.
+
+- `node src/look.mjs <id> [--views 30:10,0:5,210:10] [--span 15 --centre 0,-5,32]` draws it in software in a few
+  seconds: use it for every pass, then check in the sandbox. The game's light is flatter than the preview's, so paint
+  the contrast stronger than looks right in `look`.
+- Every part gives its skin weights itself (`skin(p, info) => [[joint, weight], …]`), so limbs and tails bend smoothly.
+  They travel in the static GLB (`_SKINJ` / `_SKINW`) and the rig file has no `assign`. Pivots are exported from the
+  sculpt and imported by the rig, so the two cannot drift apart.
+- Triangles nothing can see are dropped (`finish({ cull })`). A part that opens or moves against the body (a mouth, wind)
+  needs `whole: true` or `occludes: false`, or it has holes once it moves.
+- Same budget: the build refuses over 40k triangles. `tris` per surface is the knob.
+- **How to do it well: [SCULPTING.md](SCULPTING.md)** (the process, recipes, budget and mistakes, from Zenryu).
+- `compare.mjs` works on the GLB; `measure.mjs` on the art. `stance.mjs` renders the scad and does not know sculpts: use
+  `look.mjs <id> --views 0:0,0:89`.
 
 ## Rigging and animation
 

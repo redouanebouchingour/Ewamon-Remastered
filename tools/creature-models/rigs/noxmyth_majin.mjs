@@ -1,17 +1,31 @@
-// Noxmyth Majin's rig: Noxmyth's body (noxmyth.mjs) in its raging colours. The cracked crimson rings take the place
-// of the eclipse suns (the `gold` colour: on the wings with the wing, on the hood with the head, the chest crescent
-// with the body); the wings' crimson veins are a wing colour; the glowing cracks on hood, armour, arms, tail and orb
-// fall to the part they lie on; the longer claws are the hands' colour. Numbers are scad/noxmyth_majin.scad's.
-import { NOXMYTH, noxmythRig } from './noxmyth.mjs';
+// Noxmyth Majin's rig: Noxmyth's skeleton and clips (noxmyth.mjs `makeNox`) on the raging form, which shares every pivot. She
+// cannot hold still: a tremor runs through her, the wings twitch, and now and then the power in her tears loose.
+import { TAU, hash } from './lib/anim.mjs';
+import { makeNox } from './noxmyth.mjs';
 
-export default noxmythRig({
-  ...NOXMYTH,
-  face: [0.15, 0.17, 0.3],
-  crown: [[0.2, 0.2, 0.26], [0.86, 0.08, 0.14]],
-  eye: [[1, 0.22, 0.12], [0.9, 0.08, 0.1], [1, 0.72, 0.42], [1, 1, 1]],
-  gold: [1, 0.28, 0.2],
-  void: [0.2, 0.05, 0.085],   // the rings' dark heart (channels that survive the GLB's colour quantisation)
-  hand: [0.22, 0.2, 0.4],
-  robe: [0.42, 0.04, 0.1],
-  wing: [[0.08, 0.09, 0.22], [0.52, 0.06, 0.11], [0.78, 0.1, 0.13]],
+const J = (u, n, k) => (hash(Math.floor(u * n) * 7.3 + k) - 0.5) * 2;
+
+export default makeNox({
+  clips: (x, arms2) => ({
+    // fidget: the power tears loose. She doubles over it, then throws all four arms wide and lets it burn
+    idle_rupture: {
+      seconds: 3,
+      pose: (t, u) => {
+        const { K, osc } = x;
+        const g = K(u, [[0, 0], [0.16, 1], [0.38, 1], [0.48, 0]]); const k = K(u, [[0.4, 0], [0.5, 1], [0.76, 1], [0.95, 0]]); const tr = Math.sin(TAU * 27 * u) * (0.7 * g + k);
+        return {
+          body: { p: [0, 0, 0.5 - 0.4 * g + 1.6 * k], r: [6 * g - 7 * k, 0, 0.7 * tr] }, chest: { r: [11 * g - 9 * k, 0, 0.9 * tr] }, head: { r: [13 * g - 11 * k, 0, 1.3 * tr] },
+          ...x.eyes(0.8 * g),
+          ...x.arms(u, [[0, 'guard'], [0.16, 'heart'], [0.4, 'heart'], [0.5, 'high'], [0.76, 'high'], [0.95, 'guard']], [0, 0, 0.03 * tr]),
+          ...arms2(u, [[0, 'guard'], [0.16, 'cross'], [0.4, 'cross'], [0.52, 'wide'], [0.76, 'wide'], [0.95, 'guard']], [0, 0, 0.03 * tr]),
+          ...x.wings(u, 4 + 5 * k, 6, { up: 17 * k - 4 * g, back: -22 * g + 6 * k }), ...x.flow(u, { g: 1 + 0.8 * k, cycles: 3, spin: 2, flare: 16 * k - 6 * g, cape: 8 * k, back: 2 * osc(u, 1) }),
+        };
+      },
+    },
+  }),
+  drop: ['idle_scorn'],
+  add: (n, t, u) => (n === 'idle' || n === 'idle_look' ? {
+    chest: { r: [0, 0, 0.5 * J(u, 60, 1) * Math.max(0, Math.sin(TAU * 2 * u))] }, head: { r: [0, 1.1 * J(u, 60, 2) * Math.max(0, Math.sin(TAU * 2 * u)), 0] },
+    wing2L: { r: [0, 0, 3 * Math.max(0, Math.sin(TAU * 8 * u)) * Math.max(0, Math.sin(TAU * u))] }, wing2R: { r: [0, 0, -3 * Math.max(0, Math.sin(TAU * 8 * u)) * Math.max(0, Math.sin(TAU * u + 2))] },
+  } : null),
 });

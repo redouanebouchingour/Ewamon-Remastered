@@ -1,49 +1,85 @@
-// Kykaiser Tenjin's rig: Kykaiser's head, body, legs and tail (scad/kykaiser_tenjin.scad keeps those numbers), with
-// its own arms (wingL / wingR, the template's wing layer) that end in hands holding two long swords, and the gold halo
-// with its pearl behind the head, which floats on a joint of its own and turns slowly. Numbers are
-// scad/kykaiser_tenjin.scad's (sprite-match remodel 2026-12-04, game stance 2026-12-09: the halo centred behind the
-// head, both arms, fins and swords the art's far ones mirrored).
-import { K, TAU, osc, rigDef, win } from './lib/anim.mjs';
-import { any, ell, inFrame, limb, plate, ppFrame } from './lib/biped.mjs';
-import { subFrame } from './lib/geo.mjs';
-import { assign, clipsFor, face, joints as base, parts as baseParts } from './kykaiser.mjs';
+// Kykaiser Tenjin's rig: a dragon knight with a broad sword in each hand. The model is a sculpt (sculpt/kykaiser_tenjin.mjs) with its
+// own skin weights; the clips are the shared fighter's (rigs/ravatar.mjs) through a swordsman's arm poses, so its strike is a
+// cut from over the shoulder. The mane streams in three links, the tail in seven, the coat-tails swing, the halo hovers behind the crest
+// and turns. Its fidgets: an imperial survey over raised blades, and a flourish that ends with both swords crossed.
+import { EYE_AXES, J } from '../sculpt/kykaiser_tenjin.mjs';
+import { K, merge, osc, rigDef, smooth, wave, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { euler } from './lib/limbs.mjs';
+import { armPoser, eyeSlits as eyes, planted } from './lib/pose.mjs';
+import { fighter, tailPivotJoints, tails } from './ravatar.mjs';
 
-// the halo: translate(HALO) { a ring of radius 6 in the XZ plane, a pearl in its setting on top }
-const HALO = subFrame([0, 4.5, 33]);
-const ring = (c) => Math.hypot(Math.hypot(c[0], c[2]) - 6.0, c[1]) / 0.35;
-
-// arms: shoulder, elbow, hand (scad arm()); a sword facing forward, shifted by translate([dx, dy, dz])
-const shift = (pts, dx, dz) => pts.map(([x, z]) => [x + dx, z + dz]);
-const sword = (dx, dy, dz, blade, guard, grip) => {
-  const F = subFrame([0, dy, 0]);
-  const g = grip.map(([x, z]) => [x + dx, 0, z + dz]);
-  return inFrame(F, any(plate(shift(blade, dx, dz), 1.7), plate(shift(guard, dx, dz), 2.0), limb(g[0], g[1], 0.45, 0.4), ell([0.6, 0.6, 0.6], g[1])));
-};
-// the scad builds the far (-X) side and mirror_x()es it; pick() folds onto +X, so the tests flip x back
-const flip = (test) => (c) => test([-c[0], c[1], c[2]]);
-const arm = (a) => any(limb(a[0], a[1], 1.9, 1.7), ell([1.75, 1.75, 1.75], a[1]), limb(a[1], a[2], 1.75, 1.45), ell([1.55, 1.55, 1.45], a[2]));
-const FAR_ARM = [[-6.0, -0.6, 21.2], [-8.6, -0.4, 16.4], [-8.95, -2.05, 12.4]];
-const FAR_SW = [[-19.7, 1.2], [-15.5, 7.8], [-11.7, 14.3], [-10.4, 14.0], [-9.3, 12.0], [-9.2, 9.4], [-14.0, 5.0], [-19.2, 0.9]];
-const FAR_GUARD = [[-12.4, 14.9], [-11.6, 15.2], [-8.4, 9.0], [-8.8, 8.2], [-9.6, 8.6], [-12.6, 14.2]];
-const FAR_FIN = [[-8.4, 13.6], [-9.6, 13.8], [-9.8, 19.5], [-8.3, 17.2]];
-
-const wingT = flip(any(arm(FAR_ARM), plate(FAR_FIN, 0.8, ppFrame(3.4)), sword(-0.4, -2.1, -0.9, FAR_SW, FAR_GUARD, [[-10.4, 11.6], [-7.4, 13.4]])));
-
-const joints = [...base, { name: 'halo', parent: 'head', at: HALO.world([0, 0, 0]) }];
-const parts = [
-  ...baseParts.filter(([name]) => !name.startsWith('wing')),
-  ['wing*', wingT],
-  ['halo', inFrame(HALO, any(ring, ell([1.0, 0.45, 1.0], [0, 0, 6])))],
+const SIDES = ['L', 'R'];
+const manes = ['mane1', 'mane2', 'mane3'];
+const rotOf = ([x, y, z]) => euler([0, 1, 2].map((i) => [x[i], y[i], z[i]]));
+const joints = [
+  { name: 'root', at: [0, 0, 0] },
+  ...SIDES.flatMap((s) => [{ name: `leg${s}`, parent: 'root', at: J.hip[s] }, { name: `shin${s}`, parent: `leg${s}`, at: J.knee[s] }, { name: `foot${s}`, parent: `shin${s}`, at: J.ankle[s] }]),
+  { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw },
+  ...SIDES.map((s) => ({ name: `eye${s}`, parent: 'head', at: J.eye[s], rot: rotOf(EYE_AXES[s]) })),
+  ...manes.map((n, i) => ({ name: n, parent: i === 0 ? 'head' : manes[i - 1], at: J.mane[i] })), { name: 'halo', parent: 'head', at: J.halo },
+  ...SIDES.flatMap((s) => [{ name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }]),
+  ...SIDES.map((s) => ({ name: `coat${s}`, parent: 'body', at: J.coat[s] })),
+  ...tailPivotJoints(J.tail),
 ];
 
-// the halo hovers on a slow bob and sways; it spins up on the celebration
-const halo = {
-  idle: (t, u) => ({ halo: { p: [0, 0, 0.3 * osc(u, 2)], r: [0, 4 * osc(u, 1), 0] } }),
-  walk: (t, u) => ({ halo: { p: [0, 0, 0.2 * osc(u, 2, 0.2)] } }),
-  hurt: (t, u) => ({ halo: { r: [0, 10 * Math.sin(TAU * 3 * u) * (1 - u), 0] } }),
-  faint: (t, u) => ({ halo: { r: [0, 0, 0], p: [0, 0, -0.6 * K(u, [[0.2, 0], [0.8, 1]])] } }),
-  celebrate: (t, u) => ({ halo: { r: [0, 360 * u, 0], p: [0, 0, 0.6 * win(u, 0, 1, 0.2)] } }),
+const stance = planted(Object.fromEntries(SIDES.map((s) => [s, { hip: J.hip[s], knee: J.knee[s], ankle: J.ankle[s] }])));
+const { arm, arms } = armPoser(J, {
+  high: [[0.6, 0.2, 0.78], [0.1, 0.2, 0.98]],         // the sword drawn back over the shoulder
+  rake: [[0.12, -0.96, -0.12], [-0.3, -0.95, -0.02]], // and brought down across the front
+  low: [[0.7, 0.25, -0.65], [0.5, -0.45, -0.72]], block: [[0.35, -0.85, 0.05], [-0.62, -0.4, 0.68]], wide: [[0.92, 0.1, 0.18], [0.7, -0.25, 0.66]], flung: [[0.88, 0.2, -0.05], [0.8, -0.4, 0.35]],
+  salute: [[0.3, -0.82, -0.3], [-0.5, -0.45, 0.78]], open: [[0.4, -0.85, -0.2], [0.1, -0.98, 0.1]], cross: [[0.42, -0.8, -0.1], [-0.72, -0.55, 0.45]],
+});
+/** Mane, tail, coat-tails and halo: `g` how lively, `back` how far they stream behind. */
+function loose(u, { g = 1, back = 0, cycles = 2, tail = 4, tailCycles = 1 } = {}) {
+  return merge(
+    { ...wave(manes, u, { cycles, lag: 0.15, amp: [1.4 * g, 2.6 * g, 2 * g], grow: 0.4 }), ...wave(tails, u, { cycles: tailCycles, lag: 0.1, amp: [0.7 * g, 0, tail], grow: 0.1 }) },
+    Object.fromEntries(manes.map((n, i) => [n, { r: [-back * (0.45 + 0.15 * i), 0, 0] }])),
+    { coatL: { r: [2.5 * g * osc(u, cycles, 0.2) + back * 0.9, -2 * g * osc(u, cycles, 0.35), 0] }, coatR: { r: [2.5 * g * osc(u, cycles, 0.65) + back * 0.9, 2 * g * osc(u, cycles, 0.8), 0] } },
+    { halo: { p: [0, 0.2 * osc(u, 1, 0.2), 0.35 * osc(u, cycles, 0.1)], r: [2 * osc(u, 1, 0.3), 7 * osc(u, 1), 0] } },
+  );
+}
+const base = fighter({ J, stance, arm, arms, grip: () => ({}), loose, h: 0.85 });
+delete base.idle_swish; delete base.idle_roar;
+
+// the wrists turn the blades: level and forwards in the cut, upright in the guard, off the ground when it kneels
+const wrists = {
+  windup: (u) => ({ handR: { r: [-30 * smooth(u / 0.85), 0, 0] } }),
+  lunge: (u) => ({ handR: { r: [K(u, [[0, -30], [0.38, 22], [0.62, 22], [1, 0]]), 0, 0] } }),
+  faint: (u) => { const d = smooth((u - 0.16) / 0.6); return { handL: { r: [-56 * d, 0, 16 * d] }, handR: { r: [-56 * d, 0, -16 * d] } }; },
+  enter: (u) => { const c = 1 - smooth((u - 0.22) / 0.5); return { handL: { r: [-50 * c, 0, 16 * c] }, handR: { r: [-50 * c, 0, -16 * c] } }; },
+  celebrate: (u) => { const k = K(u, [[0.16, 0], [0.34, 1], [0.86, 1], [1, 0]]); return { handL: { r: [-52 * k, 0, 0] }, handR: { r: [-52 * k, 0, 0] }, halo: { r: [0, 180 * smooth((u - 0.1) / 0.8), 0], s: 1 + 0.12 * k } }; },
+  recoil: (u) => { const k = win(u, 0, 1, 0.35); return { handL: { r: [-40 * k, 0, 0] }, handR: { r: [-40 * k, 0, 0] } }; },
+  exit: (u) => { const k = win(u, 0, 1.2, 0.38); return { handL: { r: [-46 * k, 0, 0] }, handR: { r: [-46 * k, 0, 0] } }; },
 };
 
-const clips = clipsFor(halo);
-export default rigDef({ joints, assign: assign(parts), extras: face.extras, clips });
+const clips = {
+  ...base,
+  // fidget: an imperial survey: chin up, one blade raised to rest against the shoulder, a slow look across its court
+  idle_survey: {
+    seconds: 3.2,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.18, 1], [0.8, 1], [0.97, 0]]); const look = K(u, [[0.18, 0], [0.34, 24], [0.5, 24], [0.66, -20], [0.78, -20], [0.94, 0]]);
+      return {
+        ...stance([0, 0.3 * on, -0.45 + 0.35 * on]), body: { r: [-2 * on, 0, 0] }, chest: { r: [-4 * on, 0, look * 0.2] }, head: { r: [-7 * on, 0, look] }, jaw: { r: [1, 0, 0] }, ...eyes(0.1 + 0.35 * on + blinks(u, [[0.57, 0.6]])),
+        ...arm('L', on, [[0, 'guard'], [1, 'salute']]), ...arm('R', on, [[0, 'guard'], [1, 'low']], [0, 0.1 * on, 0]), handL: { r: [-52 * on, 0, 0] },
+        ...loose(u, { cycles: 2, tail: 4.5 }),
+      };
+    },
+  },
+  // fidget: a flourish: both blades sweep out wide, spin once in the wrist and come together crossed before it
+  idle_flourish: {
+    seconds: 2.8,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.14, 1], [0.84, 1], [0.98, 0]]); const spin = 360 * smooth((u - 0.2) / 0.3); const x = win(u, 0.54, 0.86, 0.12);
+      return {
+        ...stance([0, -0.3 * x, -0.45 - 0.9 * on + 0.3 * x]), body: { r: [2 * on, 0, 5 * osc(u, 1) * on] }, chest: { r: [3 * x, 0, 7 * osc(u, 1) * on] }, head: { r: [4 * x, 0, -9 * osc(u, 1) * on] }, jaw: { r: [2 + 10 * x, 0, 0] }, ...eyes(0.1 + 0.4 * x),
+        ...arms(u, [[0, 'guard'], [0.18, 'wide'], [0.48, 'wide'], [0.62, 'cross'], [0.8, 'cross'], [0.98, 'guard']]),
+        handL: { r: [spin - 34 * x, 0, 0] }, handR: { r: [spin - 34 * x, 0, 0] },
+        ...loose(u, { g: 1.3, cycles: 2, tail: 5, tailCycles: 2 }),
+      };
+    },
+  },
+};
+
+export default rigDef({ joints, clips: Object.fromEntries(Object.entries(clips).map(([n, c]) => [n, { ...c, pose: (t, u) => merge(c.pose(t, u), wrists[n]?.(u)) }])) });

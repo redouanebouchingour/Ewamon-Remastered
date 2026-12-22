@@ -332,3 +332,63 @@ Fifteen static set pieces, one root joint each: `ulm_synthezoid`, `ulm_drone_thr
 `ulm_split_lab`, `ulm_blindfold_watcher`, `ulm_skull_bunker`, `ulm_outlaw_camp`, `ulm_three_pillars`,
 `ulm_kapsalon_scooter` (the team logo from `_ewa_screens.scad`) and `ulm_star_stone`. Original designs that nod to the
 homage Ewamon; each header says which. Built with `OPENSCAD=.cache/openscad/openscad.exe node src/build.mjs --npc <id>`.
+
+## 2026-12-22 Zenryu, sculpted
+
+Zenryu is the first creature built from `sculpt/<id>.mjs` (README "Sculpted creatures") instead of a scad: blended muscle
+and cloth, about 170 clumps of swept fur, painted and occlusion-shaded vertices, 39k triangles, 412 KiB rigged (was 229).
+New skeleton (41 joints: knees, feet, jaw, chest, eyes, eight tail links, mane, sash) and 13 clips on planted feet, with
+a kata, a breathing form, a stepping punch and a roar. `scad/zenryu.scad` is no longer built (the sculpt wins).
+
+Zenryu Majin followed the same day as a form of that sculpt (`make(opts)`): gold mane and plume, a flickering flame crown, teal
+eyes, the forehead mark, low fists, six jumping sparks. 35k triangles, 320 KiB. Differs from the art: the horns are thinner, the
+cyan cracks on the skin are sparks around it. The 412 KiB above became 340 when rig.mjs learned the sculpts' position grid.
+
+The other 43 legendaries, mythicals and forms were sculpted the same day by five parallel sessions, by SCULPTING.md. The forms of
+non-legendary bases (18) are sculpts of their own; those bases are still scads. The old scads stay in place, no longer built.
+
+| id | triangles | KiB | still differs from the art |
+| --- | --- | --- | --- |
+| `titanox` | 29,868 | 221 | pauldrons rounder, wrist chains shorter, cheek guards boxier |
+| `vespera` | 23,868 | 199 | no pink glow line under the breastplate, halos thicker, feet together |
+| `necrion` | 29,968 | 269 | flames are smooth tongues, wisp trails shorter |
+| `voidraxis` | 29,350 | 227 | the mane catches a paler rim light than the near-black art when it bows |
+| `abysspark_tenjin` | 28,741 | 212 | fewer lightning marks, fins read as feathers, tail straight |
+| `acier_majin` | 25,995 | 192 | lower left sword shorter and raised, helm plainer |
+| `badlander_majin` | 29,954 | 242 | faces forward, fur partly covers the lower bandoliers, hat further back |
+| `hyoryu` | 26,462 | 257 | mane thicker, frost wisps are small splinters; keeps `fly` |
+| `hyoryu_majin` | 29,289 | 290 | belly bands more regular, blade edge less shredded, no red spatter |
+| `kelvyre` | 19,314 | 245 | ice cut in triangles instead of diamonds, no white outline glints |
+| `kelvyre_majin` | 21,997 | 273 | a fixed grin (no jaw joint), collar closed |
+| `kelvyre_tenjin` | 22,672 | 268 | small rays instead of sparkles on the halo |
+| `calligrave_majin` | 28,767 | 273 | brushes keep their cream bristles, as on the back sprite |
+| `castlemaw_rage` | 29,896 | 272 | fur in larger locks, chest skull glows less, no gun smoke |
+| `clementar_majin` | 29,345 | 252 | fewer vines and robe cracks, blunter tail tip |
+| `lumyth` | 29,019 | 248 | cape points curl less, hair rope has fewer strands, no loose specks |
+| `lumyth_tenjin` | 29,179 | 249 | pinks cooler, small white sparkles on the wings |
+| `noxmyth` | 28,805 | 235 | silver edges quieter, red pleats plainer |
+| `noxmyth_majin` | 29,233 | 247 | belly crack is one line, more red lining in the hood |
+| `astaroth` | 29,721 | 238 | wings half open, no crown over the back view |
+| `bankaiser` | 29,819 | 270 | mantle more even, fewer red ribbons |
+| `gemknight_tenjin` | 24,576 | 195 | cape flies out less, plates rounder |
+| `glimmereen_tenjin` | 15,694 | 154 | wings opaque, colour bands softer |
+| `hollowmane_rage` | 29,787 | 261 | mane straighter and spikier, a longer skull |
+| `ravatar` | 29,480 | 251 | chest swirls half under the ruff, topknot spikier |
+| `ravatar_air` | 29,913 | 258 | silver and cloud bluer, scrolls smaller |
+| `ravatar_earth` | 28,297 | 265 | tail twigs thin, ground energy a cleaner arc |
+| `ravatar_fire` | 29,905 | 289 | less loose smoke and sparks, flame tips pinkish |
+| `ravatar_water` | 27,766 | 252 | back plate rounder, fins broader |
+| `ravatar_avatar` | 29,953 | 293 | no aura, fist fire hides most claws, wave smaller |
+| `katamute` | 27,742 | 242 | plume a fuller billow, fewer loose curls |
+| `infernomorel_majin` | 25,675 | 216 | cap tipped back so the face shows, gills show when it rears |
+| `kykaiser_tenjin` | 25,568 | 210 | swords plainer, breastplate scrolls simplified |
+| `lawlander_tenjin` | 28,822 | 229 | faces forward, cape flap shorter, revolvers small |
+| `sunjaw` | 29,947 | 272 | mane more upright, chest scars mostly under the beard, tail swings left |
+| `raikitsune` | 27,384 | 233 | tail fan more regular, leg guards barely show at game size |
+| `elemutt` | 23,375 | 178 | coat a shade paler, knee stones blockier |
+| `necrogeist_majin` | 20,285 | 159 | slimmer, fewer holes in the wings |
+| `raidori_tenjin` | 26,318 | 223 | porcelain slightly blue, longer legs |
+| `raikoni_majin` | 29,297 | 243 | both fists hang low |
+| `solpyre_tenjin` | 29,488 | 234 | no burning rock (scenery), chest feathers more regular; gained `fly` |
+| `thornback_tenjin` | 29,860 | 241 | stands instead of sitting, blossoms cool white |
+| `toxshade_majin` | 28,485 | 245 | no ground smoke (scenery), back cracks mostly under fur |
