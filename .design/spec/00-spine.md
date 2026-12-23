@@ -1860,6 +1860,25 @@ story gate.
 
 ---
 
+### 3.23 Cutscenes <!-- added 2026-12-23: cutscenes -->
+
+A cutscene is data: `SceneDef { id, title, size: 'film' | 'scene' | 'talk' | 'reveal' | 'entrance', beatId?, phase?, recap, parts }`
+(`packages/content/src/scenes/types.ts`). A part is one place: its zone, its `anchor` (an NPC, a league trainer's hall, a point, the
+player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
+reshuffled zone moves the scene with it. A person who is an NPC or a league trainer (`npc`) wears the look the game gives them.
+
+- **Time.** `compilePart(part, { beat, voiceMs })` turns a part into one absolute timeline. A shot lasts as long as its lines need and
+  at least `ms`; a line lasts as long as its recording (`voiceKey(speaker, text)`), or an estimate until it is recorded. Pure: the
+  same input gives the same timeline.
+- **Words.** A scene of a story beat speaks the beat's own lines by index, each once and in order; a line in parentheses is a stage
+  direction, played and never spoken. `STORY` lines hold at most 140 characters.
+- **The gate.** `sceneErrors` (`scenes/check.ts`, run by `scenes.test.ts`) refuses an unknown look, species, NPC, clip, effect, sound
+  or theme, a line left out, a cast over 28 people, an action outside its shot and a scene over its size's length.
+- **Seen.** `SCENE_IDS` lists every scene id. `seen:scene:<id>` in `story_flags` records that one was watched; no beat, NPC or quest
+  may wait for it (validate).
+- **The opening** (`scenes/opening.ts`) is `OPENING`, the player's choice, then `openingEnd(partner)`; it leaves the player at
+  `OPENING_EXIT`.
+
 ## §4 @ewa/protocol WIRE
 
 Verified against `@colyseus/schema 5.0.32` `build/annotations.d.ts`: `type(type: DefinitionType, options?)`, `view(tag?: number)`, `MapSchema`, `ArraySchema`, `Schema`, `StateView` (`add(obj, tag?)`, `remove(obj, tag?)`, `subscribe(collection)`, `unsubscribe`, `dispose()`). Against `@colyseus/core 0.18.14` `build/Transport.d.ts`: `Client.view?: StateView`. TypeScript must compile with `experimentalDecorators: true` for these classes (the `@type` decorator is a legacy `PropertyDecorator`).
@@ -2044,7 +2063,8 @@ export const CLIENT_MESSAGES = {
   camp: CampMsg,
   dream: DreamMsg,   // added 2026-12-10: the Dreamrift (§3.20, 30-server-netcode.md §30.4.11): pick / ready / begin / relic / descend, inside a dream room only; limit 4 per second
   den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
-} as const;   // exactly 28 keys (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+  sceneState: SceneStateMsg,   // 2026-12-23: { on: boolean, id: /^[a-z0-9_]{2,40}$/ }, 8 per 5 s (30-server-netcode.md §30.3.12)
+} as const;   // exactly 32 keys (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -2141,7 +2161,9 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 
 | Method + path | Request | Response | Auth |
 |---|---|---|---|
-| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20) | `{ access, refresh, player: PlayerProfile }` | none |
+| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->) | `{ access, refresh, player: PlayerProfile }` | none |
+| `POST /start` <!-- added 2026-12-23: cutscenes --> | `{ starter, body }` (`body` in `BODIES`) | `MeRes`: the starter, its items, the body, the beat `first_witness` and the place `OPENING_EXIT`, in one transaction; 409 `alreadyStarted` for an account that owns a creature or has done the beat; 10/h | bearer |
+| `POST /scenes/seen/:id` <!-- added 2026-12-23: cutscenes --> | - | `{ flags }`; idempotent; 404 for an id outside `SCENE_IDS` | bearer |
 | `POST /auth/login` | `{ username, password }` | `{ access, refresh, player }` | none |
 | `POST /auth/refresh` | `{ refresh }` | `{ access, refresh }` (rotating) | none |
 | `POST /auth/logout` | `{ refresh }` | `204` | bearer |

@@ -1,0 +1,190 @@
+/* Over a cutscene (CutsceneOverlay.tsx): the picture is the world's, this is the frame round it. No boxes behind the words. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--text-hi);
+}
+
+.root[data-subtitle-size='large'] .line {
+  font-size: var(--t-h2);
+}
+
+.root[data-subtitle-size='huge'] .line {
+  font-size: var(--t-h1);
+}
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--curtain, 0);
+}
+
+.root[data-white='on'] .curtain {
+  background: var(--text-hi);
+}
+
+.bar {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 10.5vh;
+  background: #000;
+}
+
+.top {
+  inset-block-start: 0;
+  animation: bar-top var(--motion-banner) var(--ease-out) both;
+}
+
+.bottom {
+  inset-block-end: 0;
+  animation: bar-bottom var(--motion-banner) var(--ease-out) both;
+}
+
+@keyframes bar-top { from { transform: translateY(-100%); } }
+@keyframes bar-bottom { from { transform: translateY(100%); } }
+
+.words {
+  position: absolute;
+  inset-inline: 12vw;
+  inset-block-end: 13vh;
+  display: flex;
+  justify-content: center;
+}
+
+.line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-inline-size: 46ch;
+  margin: 0;
+  font-family: var(--face-text);
+  font-size: var(--t-h3);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 2px #000, 0 0 12px rgb(0 0 0 / 0.85);
+  text-wrap: balance;
+}
+
+.over .text {
+  font-style: italic;
+}
+
+.speaker {
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-1);
+}
+
+.title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-9);
+  font-family: var(--face-display);
+  text-transform: uppercase;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.6);
+  animation: title-in var(--motion-banner) var(--ease-out) both;
+}
+
+@keyframes title-in { from { opacity: 0; } }
+
+.titleText {
+  font-size: var(--t-hero);
+  transform: scale(2.4);
+  font-weight: 800;
+  line-height: 0.9;
+}
+
+.titleSub {
+  font-size: var(--t-h2);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.skip {
+  position: absolute;
+  inset-block-end: calc(5.25vh - 0.75rem);
+  inset-inline-end: 3vw;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  color: var(--text-2);
+}
+
+.ring {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--skip, 0) * 360deg), var(--line-2) 0);
+  mask: radial-gradient(circle, transparent 42%, #000 46%);
+}
+
+.root[data-skipping='on'] .skip {
+  color: var(--text-hi);
+}
+
+.talk .bar {
+  block-size: 6vh;
+}
+
+.talk .words {
+  inset-block-end: 8.4vh;
+}
+
+.talk .skip {
+  inset-block-end: calc(3vh - 0.75rem);
+}
+
+.quiet {
+  visibility: hidden;
+}
+
+.recap {
+  position: fixed;
+  inset-block-end: 12vh;
+  inset-inline-start: 50%;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-4);
+  inline-size: min(34rem, 90vw);
+  padding: var(--s-6);
+  background: var(--bg-0);
+  color: var(--text-hi);
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--t-body);
+}
+
+.recapTitle {
+  margin: 0;
+  font-family: var(--face-display);
+  font-size: var(--t-h1);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.recapText {
+  margin: 0;
+  color: var(--text-1);
+  font-size: var(--t-body-lg);
+  line-height: 1.5;
+}

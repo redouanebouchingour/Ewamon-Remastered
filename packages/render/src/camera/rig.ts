@@ -196,7 +196,14 @@ export function springStep(x: number, v: number, target: number, dtS: number, ou
 }
 
 /** A staged shot (`DioramaRig.cine`). `fov`: vertical, degrees; `roll`: radians; `k`: 0 the rig's own pose … 1 the shot. */
-export interface CineShot { readonly pos: Vector3; readonly look: Vector3; fov: number; roll: number; k: number }
+export interface CineShot {
+  readonly pos: Vector3; readonly look: Vector3; fov: number; roll: number; k: number;
+  /**
+   * A cutscene's shot (stage/scenePlayer.ts): what the shadows, the depth of field, the grass and the rain centre on is
+   * `focus` instead of `look`, so a lens on the horizon leaves them with the cast, and nothing before it is dithered away.
+   */
+  free: boolean; readonly focus: Vector3;
+}
 
 /** Feet lookup (ActorPool.feetOf). */
 export type FeetResolver = (actorId: string, out: Vector3) => Vector3 | null;
@@ -335,7 +342,7 @@ export class DioramaRig implements CameraRig {
    * face-off): the owner writes `pos`, `look`, `fov` and `roll` every frame and `k` (1 = the shot, 0 = the rig's own pose).
    * In between the camera swings round `look` (angle, radius and height eased apart) so it never flies through the subject.
    */
-  readonly cine: CineShot = { pos: new Vector3(), look: new Vector3(), fov: FOV_V, roll: 0, k: 0 };
+  readonly cine: CineShot = { pos: new Vector3(), look: new Vector3(), fov: FOV_V, roll: 0, k: 0, free: false, focus: new Vector3() };
 
   constructor(readonly camera: PerspectiveCamera, private readonly o: DioramaRigOptions) {
     camera.fov = FOV_V;
@@ -709,7 +716,7 @@ export class DioramaRig implements CameraRig {
       cam.lookAt(c.look);
     }
     if (c.roll !== 0) cam.rotateZ(c.roll * k);
-    this.focus.lerp(c.look, k);
+    this.focus.lerp(c.free ? c.focus : c.look, k);
     cam.updateMatrixWorld();
   }
 

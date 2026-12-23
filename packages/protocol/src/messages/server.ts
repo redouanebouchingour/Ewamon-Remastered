@@ -84,7 +84,7 @@ export type ChallengeResultKind = 'declined' | 'expired' | 'unavailable';
  * Why an accepted challenge could not become a battle (additive, optional — older servers omit it): `code` names
  * the problem and `playerId` the side it belongs to, so each recipient can tell "your party" from "theirs".
  */
-export const CHALLENGE_FAIL_CODES = ['noUsableParty', 'inBattle', 'trading', 'tooFar', 'left', 'expired'] as const;
+export const CHALLENGE_FAIL_CODES = ['noUsableParty', 'inBattle', 'trading', 'tooFar', 'left', 'expired', 'inScene'] as const;
 export type ChallengeFailCode = (typeof CHALLENGE_FAIL_CODES)[number];
 export interface ChallengeFailReason {
   readonly code: ChallengeFailCode;

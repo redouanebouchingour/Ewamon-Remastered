@@ -43,57 +43,60 @@ function syntheticView(questId: string, missions: readonly DailyMission[], rows:
 // a Dex reward's trainer title passes the shape check; the route then asks that its reward was claimed
 const profileReq = profileRequestFor([...TITLES, ...DEX_TITLES.filter((t) => !TITLES.includes(t))], BODIES.map((b) => b.id));
 
+/** Everything the client hydrates from (`GET /me`, and the answer of `POST /start`). */
+export async function meView(deps: RestDeps, id: string) {
+  const { repos, clock } = deps;
+  const data = await repos.db.transaction(async (tx) => {
+    const row = await repos.players.byId(tx, id);
+    if (row === null) throw new HttpError(404, 'NotFound');
+    return {
+      row,
+      party: await repos.creatures.party(tx, id),
+      box: await repos.creatures.box(tx, id, 0, 500),
+      inventory: await repos.inventory.all(tx, id),
+      badges: await repos.progress.badges(tx, id),
+      flags: await repos.progress.flags(tx, id),
+      quests: await repos.progress.allQuests(tx, id),
+      claimed: await repos.battlePass.claimedLevels(tx, id),
+      mythical: await repos.battlePass.mythicalChoice(tx, id),
+      unread: await repos.social.unreadCounts(tx, id),
+      friends: await repos.social.friendLists(tx, id),
+    };
+  });
+  const now = clock();
+  const presence = deps.presenceStore.get(id);
+  const claimedQuests = new Set(Object.entries(data.quests).filter(([, rows]) => rows.length > 0 && rows.every((r) => r.claimedAt !== null)).map(([q]) => q));
+  const quests: QuestView[] = QUESTS.filter((q) => claimedQuests.has(q.id) || q.requires.every((r) => claimedQuests.has(r))).map((q) => ({
+    id: q.id,
+    progress: (data.quests[q.id] ?? []).map((r) => ({ questId: q.id, objectiveId: r.objectiveId, count: r.count, done: r.done })),
+    claimed: claimedQuests.has(q.id),
+  }));
+  // §30.6.3: daily/weekly synthetic quests included
+  quests.push(syntheticView(dailyQuestId(dayKey(now)), dailyMissionsFor(dayKey(now)), data.quests));
+  quests.push(syntheticView(weeklyQuestId(weekKey(now)), WEEKLY_GOALS, data.quests));
+  const res = {
+    ...toProfile(data.row),
+    party: data.party.map(toInstance),
+    box: data.box.map(toInstance),
+    inventory: data.inventory,
+    badges: data.badges,
+    flags: data.flags,
+    quests,
+    battlePass: { trainerExp: data.row.trainerExp, trainerLevel: trainerLevelFor(data.row.trainerExp), claimed: data.claimed, mythicalChoice: data.mythical, rewards: [...BATTLE_PASS] },
+    presence: presence === null ? { roomId: null, zoneId: data.row.zoneId as ZoneId, shard: 0 } : { roomId: presence.roomId, zoneId: presence.zoneId, shard: presence.shard },
+    unreadDm: data.unread,
+    friendRequests: data.friends.incoming.length,
+    // §30.9 summary: day/week keys, login streak + (loose) missions, swarm, events, raid windows
+    liveOps: liveOpsSummary(now, liveStreak(data.flags, now)),
+  };
+  return out(deps, MeRes, res);
+}
+
 export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
   const { repos, clock, content } = deps;
   const bearer = { onRequest: requireAuth(deps), preHandler: rateLimit(deps) };
 
-  app.get('/me', bearer, async (req) => {
-    const id = req.user.sub;
-    const data = await repos.db.transaction(async (tx) => {
-      const row = await repos.players.byId(tx, id);
-      if (row === null) throw new HttpError(404, 'NotFound');
-      return {
-        row,
-        party: await repos.creatures.party(tx, id),
-        box: await repos.creatures.box(tx, id, 0, 500),
-        inventory: await repos.inventory.all(tx, id),
-        badges: await repos.progress.badges(tx, id),
-        flags: await repos.progress.flags(tx, id),
-        quests: await repos.progress.allQuests(tx, id),
-        claimed: await repos.battlePass.claimedLevels(tx, id),
-        mythical: await repos.battlePass.mythicalChoice(tx, id),
-        unread: await repos.social.unreadCounts(tx, id),
-        friends: await repos.social.friendLists(tx, id),
-      };
-    });
-    const now = clock();
-    const presence = deps.presenceStore.get(id);
-    const claimedQuests = new Set(Object.entries(data.quests).filter(([, rows]) => rows.length > 0 && rows.every((r) => r.claimedAt !== null)).map(([q]) => q));
-    const quests: QuestView[] = QUESTS.filter((q) => claimedQuests.has(q.id) || q.requires.every((r) => claimedQuests.has(r))).map((q) => ({
-      id: q.id,
-      progress: (data.quests[q.id] ?? []).map((r) => ({ questId: q.id, objectiveId: r.objectiveId, count: r.count, done: r.done })),
-      claimed: claimedQuests.has(q.id),
-    }));
-    // §30.6.3: daily/weekly synthetic quests included
-    quests.push(syntheticView(dailyQuestId(dayKey(now)), dailyMissionsFor(dayKey(now)), data.quests));
-    quests.push(syntheticView(weeklyQuestId(weekKey(now)), WEEKLY_GOALS, data.quests));
-    const res = {
-      ...toProfile(data.row),
-      party: data.party.map(toInstance),
-      box: data.box.map(toInstance),
-      inventory: data.inventory,
-      badges: data.badges,
-      flags: data.flags,
-      quests,
-      battlePass: { trainerExp: data.row.trainerExp, trainerLevel: trainerLevelFor(data.row.trainerExp), claimed: data.claimed, mythicalChoice: data.mythical, rewards: [...BATTLE_PASS] },
-      presence: presence === null ? { roomId: null, zoneId: data.row.zoneId as ZoneId, shard: 0 } : { roomId: presence.roomId, zoneId: presence.zoneId, shard: presence.shard },
-      unreadDm: data.unread,
-      friendRequests: data.friends.incoming.length,
-      // §30.9 summary: day/week keys, login streak + (loose) missions, swarm, events, raid windows
-      liveOps: liveOpsSummary(now, liveStreak(data.flags, now)),
-    };
-    return out(deps, MeRes, res);
-  });
+  app.get('/me', bearer, async (req) => meView(deps, req.user.sub));
 
   /** §30.2.6: picks/creates the shard and reserves a seat carrying the server-only join ticket. */
   app.post('/zone/enter', bearer, async (req) => {

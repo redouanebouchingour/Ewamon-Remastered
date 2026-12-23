@@ -17,6 +17,10 @@ import { BuddyBubble } from '../world/BuddyBubble';
 import { FoosballBanter } from '../world/FoosballBanter';
 import { BuddyTalk } from '../world/BuddyTalk';
 import { closeBuddyTalk, openBuddyTalk, useBuddyTalkStore } from '../state/buddy';
+import { CutsceneOverlay } from '../cutscene/CutsceneOverlay';
+import { needsOpening } from '../cutscene/opening';
+import { cutsceneOpen, useCutsceneStore } from '../cutscene/state';
+import { useSessionStore } from '../state/session';
 import { startVoices } from '../voice/bindVoices';
 import { EvolutionBanner } from '../world/EvolutionBanner';
 import { HatchReveal } from '../world/HatchReveal';
@@ -61,13 +65,15 @@ import s from './PlayShell.module.css';
 import { NAV, TopBar, keyLabel } from './TopBar';
 
 /** Joins the world once per session (idempotent) and routes DOM-side server messages into the stores. */
-function useWorldConnection(zoneId: ZoneId): void {
+function useWorldConnection(zoneId: ZoneId, opening: boolean): void {
   useEffect(() => {
+    // a new account has nobody to walk with yet: the world plays the opening first and joins once it has (§20.5.11)
+    if (opening) return;
     const ws = getWorldSession();
     const off = installMessageRouter(ws);
     ws.enter(zoneId).catch(() => undefined); // the session toasts + flips ui.connection itself
     return off;
-  }, [zoneId]);
+  }, [zoneId, opening]);
 }
 
 const SHORTCUTS: Partial<Record<InputAction, string>> = {
@@ -105,7 +111,7 @@ function useShellHotkeys(): void {
     const onKey = (e: KeyboardEvent): void => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       const ui = useUiStore.getState();
-      if (ui.evolution !== null || ui.modal !== 'none' || ui.dialogue !== null || ui.chatOpen || document.querySelector('[aria-modal="true"]') !== null) return;
+      if (cutsceneOpen() || needsOpening(useSessionStore.getState()) || ui.evolution !== null || ui.modal !== 'none' || ui.dialogue !== null || ui.chatOpen || document.querySelector('[aria-modal="true"]') !== null) return;
       // LLM feature 6: the talk with a party creature holds the keys (its own Escape closes it)
       if (useBuddyTalkStore.getState().creatureId !== null) return;
       // the emote wheel (not a remappable binding: G was free); while it is up it owns G itself. A battle keeps it: the
@@ -258,6 +264,8 @@ export function PlayShell() {
   // the evolution sequence has the stage: the open panel and the shortcut hint step aside until it ends (§20.5.6)
   const evolving = useUiStore((st) => st.evolution !== null);
   const inBattle = useUiStore((st) => st.battle !== null);
+  // a cutscene has the screen: everything but its own overlay steps aside (§20.5.10)
+  const filming = useCutsceneStore((st) => st.scene !== null);
   // arena PvP: no zone in the arena: the minimap, the key legend and the world tutorials wait for the return
   const inArena = useArenaStore((st) => st.inArena);
   // the Dreamrift: a dream floor is a zone (minimap, emotes), but no field powers, tutorials or battles to watch; a den
@@ -265,7 +273,8 @@ export function PlayShell() {
   const dreaming = useDreamStore((st) => st.inDream);
   const denning = useDenStore((st) => st.inDen);
   const inDream = dreaming || denning;
-  useWorldConnection(zoneId as ZoneId);
+  const opening = useSessionStore(needsOpening);
+  useWorldConnection(zoneId as ZoneId, opening);
   useShellHotkeys();
   useBattleClosesMenus(inBattle);
   // LLM feature 10: NPC, buddy, rival and battle lines read aloud (only with Settings › Audio's voice toggles on)
@@ -277,7 +286,7 @@ export function PlayShell() {
   const motion = usePanelSlot((pendingPanel ?? (hasPanel ? location.pathname : null))?.split('/')[2] ?? null);
   useMenuSounds();
   return (
-    <div className={s.shell} data-testid="playshell" data-hud={hudVisible ? 'on' : 'off'} data-evolving={evolving || undefined}>
+    <div className={s.shell} data-testid="playshell" data-hud={hudVisible ? 'on' : 'off'} data-evolving={evolving || undefined} data-filming={filming || opening || undefined}>
       <TopBar />
       <div className={s.panelSlot} data-panel-slot data-motion={motion} data-open={hasPanel || pendingPanel !== null || undefined}>
         {pendingPanel !== null ? <PanelSkeleton path={pendingPanel} /> : <Outlet />}
@@ -334,6 +343,7 @@ export function PlayShell() {
       <HatchReveal />
       {/* the Dreamrift: the floor's title card covers the scene's reload (over everything but the connection overlay) */}
       <DreamTitleCard />
+      <CutsceneOverlay />
       <ConnectionOverlay />
       <NotificationHost />
     </div>

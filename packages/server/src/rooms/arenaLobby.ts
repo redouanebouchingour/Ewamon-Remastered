@@ -8,7 +8,7 @@
  * and hands each player their seat (`arenaStatus matched` / the REST response).
  *
  * Busy (may neither queue, be matched, invite nor be invited): presence battleId or tradeId set (an in-world battle,
- * a raid fight, a trade), a battle tower run held between fights (`tower`), a zone crossing in flight (`crossing`),
+ * a raid fight, a trade), a battle tower run held between fights (`tower`), a zone crossing in flight (`crossing`), a cutscene (`scene`),
  * seated in an arena room still `waiting` / `fighting`, or in a live dream (the Dreamrift). Online = any presence.
  */
 import { randomUUID } from 'node:crypto';
@@ -111,6 +111,7 @@ export class ArenaLobby {
     this.queue = new ArenaQueue(kv, {
       clock: deps.clock,
       isOnline: async (playerId) => (await deps.presenceMirror.lookup(playerId)) !== null,
+      isHeld: (playerId) => this.inScene(playerId),
       match: (mode, a, b) => this.matchPair(mode, a, b),
       timedOut: (_mode, e) => this.notify(e.playerId, statusMsg(idleStatus('timeout'))),
     });
@@ -131,11 +132,16 @@ export class ArenaLobby {
     return { roomId: room.roomId };
   }
 
-  /** 'offline' (no presence), 'busy' (battle / trade / raid fight / tower run / crossing / a live arena), or null = free. */
+  /** Watching a cutscene right now (`sceneState`). */
+  private async inScene(playerId: string): Promise<boolean> {
+    return (await this.deps.presenceMirror.lookup(playerId))?.scene === true;
+  }
+
+  /** 'offline' (no presence), 'busy' (battle / trade / raid fight / tower run / crossing / cutscene / a live arena), or null = free. */
   async availability(playerId: string): Promise<'offline' | 'busy' | null> {
     const p = await this.deps.presenceMirror.lookup(playerId);
     if (p === null) return 'offline';
-    if (p.battleId !== null || p.tradeId !== null || p.tower === true || p.crossing === true) return 'busy';
+    if (p.battleId !== null || p.tradeId !== null || p.tower === true || p.crossing === true || p.scene === true) return 'busy';
     if (p.arena === true && (await this.liveRoom(playerId)) !== null) return 'busy';
     // the Dreamrift: a crew member in a live dream (gathering or on a floor) is busy for the arena
     if (p.dream === true) {
@@ -181,6 +187,8 @@ export class ArenaLobby {
    * goes back into the queue with its wait. Both free → the arena room, both seats, `arenaStatus matched` to each.
    */
   private async matchPair(mode: ArenaMode, a: ArenaEntry, b: ArenaEntry): Promise<readonly ArenaEntry[]> {
+    // a cutscene that began since the pass read the queue: both go back and wait (the next pass drops an offline side)
+    if ((await this.inScene(a.playerId)) || (await this.inScene(b.playerId))) return [a, b];
     const av = await this.availability(a.playerId);
     const bv = await this.availability(b.playerId);
     if (av !== null || bv !== null) {

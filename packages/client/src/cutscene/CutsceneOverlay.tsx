@@ -1,0 +1,92 @@
+/**
+ * The DOM over a cutscene (SPEC §20.5.10): film bars, subtitles, a title, the curtain, the ring of the held skip key, and after a
+ * skip the card that says what happened. The picture is the world's own; nothing here is part of it. The curtain and the ring
+ * move every frame: they are read from `live` in one animation frame and written as custom properties.
+ */
+import { useEffect, useRef } from 'react';
+import { useSettingsStore } from '../state/settings';
+import { Button } from '../ui/Button';
+import { cx } from '../ui/cx';
+import { OpeningChoice } from './OpeningChoice';
+import { live, useCutsceneStore } from './state';
+import s from './CutsceneOverlay.module.css';
+
+function useLiveVars(on: boolean): React.RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let raf = 0;
+    let curtain = -1;
+    let skip = -1;
+    const step = (): void => {
+      const el = ref.current;
+      if (el !== null) {
+        if (live.curtain !== curtain) { curtain = live.curtain; el.style.setProperty('--curtain', curtain.toFixed(3)); el.dataset['white'] = live.white ? 'on' : 'off'; }
+        if (live.skip !== skip) { skip = live.skip; el.style.setProperty('--skip', skip.toFixed(3)); el.dataset['skipping'] = skip > 0 ? 'on' : 'off'; }
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [on]);
+  return ref;
+}
+
+function Recap({ title, text }: { readonly title: string; readonly text: string }) {
+  const close = (): void => useCutsceneStore.getState().set({ recap: null });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.repeat || !['Space', 'Enter', 'NumpadEnter', 'Escape', 'KeyE'].includes(e.code)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
+  return (
+    <section className={s.recap} role="dialog" aria-label={`What happened: ${title}`} data-testid="cutscene-recap">
+      <p className={s.kicker}>What happened</p>
+      <h2 className={s.recapTitle}>{title}</h2>
+      <p className={s.recapText}>{text}</p>
+      <Button onClick={close}>Continue</Button>
+    </section>
+  );
+}
+
+export function CutsceneOverlay() {
+  const scene = useCutsceneStore((st) => st.scene);
+  const subtitle = useCutsceneStore((st) => st.subtitle);
+  const title = useCutsceneStore((st) => st.title);
+  const hold = useCutsceneStore((st) => st.hold);
+  const recap = useCutsceneStore((st) => st.recap);
+  const size = useSettingsStore((st) => st.accessibility.subtitleSize);
+  const ref = useLiveVars(scene !== null);
+  if (scene === null) return recap === null ? null : <Recap title={recap.title} text={recap.text} />;
+  return (
+    <div ref={ref} className={cx(s.root, scene.size === 'talk' && s.talk)} data-testid="cutscene" data-scene={scene.id} data-subtitle-size={size} data-cutscene-overlay>
+      <div className={s.curtain} />
+      <div className={cx(s.bar, s.top)} />
+      <div className={cx(s.bar, s.bottom)} />
+      {title !== null && (
+        <div key={title.id} className={s.title}>
+          <span className={s.titleText}>{title.text}</span>
+          {title.sub !== null && <span className={s.titleSub}>{title.sub}</span>}
+        </div>
+      )}
+      <div className={s.words} aria-live="polite">
+        {subtitle !== null && (
+          <p className={cx(s.line, subtitle.over && s.over)} data-testid="cutscene-line">
+            {subtitle.speaker !== '' && <span className={s.speaker}>{subtitle.speaker}</span>}
+            <span className={s.text}>{subtitle.text}</span>
+          </p>
+        )}
+      </div>
+      {(hold === 'look' || hold === 'starter') && <OpeningChoice />}
+      <div className={cx(s.skip, (hold === 'look' || hold === 'starter') && s.quiet)} aria-hidden="true">
+        <span className={s.ring} />
+        {hold === 'page' ? 'Space to go on' : 'Hold Space to skip'}
+      </div>
+    </div>
+  );
+}

@@ -181,6 +181,14 @@ export interface SceneDirector {
   /** Majin vs Tenjin seasons: the winning side's sky (Solenne, outdoors only); null clears it. */
   setSkyMood(mood: 'majin' | 'tenjin' | null): void;
   setHarvest(h: HarvestState): void;
+  /**
+   * A cutscene has the zone (SPEC §20.5.10): the server's light and weather and what the story's flags change wait, the last of
+   * each, and land together when it lets go.
+   */
+  hold(on: boolean): void;
+  /** The hour runs on from `from` (a scene's) to the world's own over `ms`; `step` it every frame. */
+  easeTime(from: number, ms: number): void;
+  step(dtMs: number): void;
   readonly currentZone: ZoneId | null;
   // ---- additions ----
   readonly handle: ZoneHandle | null;
@@ -332,7 +340,15 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     d.obstacles?.()?.setObstacles(cleared.size === 0 ? null : (x, zz) => obstacleAt(h, x, zz), cleared);
   }
 
+  // a cutscene has the zone (`hold`): the newest light and flags that came meanwhile
+  let held = false;
+  let heldTime: number | null = null;
+  let heldFlags: ReadonlySet<string> | null = null;
+  let liveTime: number | null = null;
+  let ease: { from: number; t: number; readonly ms: number } | null = null;
+
   function applyWeather(): void {
+    if (held) return;
     if (!inBattle) d.renderer.setWeather(pocket === null ? overworldWeather : 'none');
     d.renderer.setShadow?.(pocket === null ? overworldShadow : 0);
     d.renderer.setSkyMood?.(pocket === null ? skyMood : null);
@@ -712,6 +728,9 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     },
 
     setTimeOfDay(t) {
+      liveTime = t;
+      if (held) { heldTime = t; return; }
+      if (ease !== null) return;
       d.renderer.setTimeOfDay(t);
       d.audio.setNight(t);
     },
@@ -740,7 +759,43 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       d.audio.setHarvested(h === 'harvested');
     },
 
+    easeTime(from, ms) {
+      if (ms <= 0) return;
+      // the world's hour may not be known yet (the opening ends before a room is joined): the scene's light stays until it is
+      ease = { from, t: 0, ms };
+      d.renderer.setTimeOfDay(from);
+    },
+
+    step(dt) {
+      if (ease === null || liveTime === null) return;
+      ease.t += dt;
+      const x = Math.min(1, ease.t / ease.ms);
+      // on through the day, never backwards: noon to night passes the evening
+      const on = (((liveTime - ease.from) % 1) + 1) % 1;
+      const k = x * x * (3 - 2 * x);
+      d.renderer.setTimeOfDay((ease.from + on * k) % 1);
+      if (x < 1) return;
+      ease = null;
+      director.setTimeOfDay(liveTime);
+    },
+
+    hold(on) {
+      if (on === held) return;
+      held = on;
+      if (on) ease = null;
+      if (on) return;
+      const t = heldTime ?? liveTime;
+      const flags = heldFlags;
+      heldTime = null;
+      heldFlags = null;
+      if (t !== null) director.setTimeOfDay(t);
+      applyWeather();
+      if (harvest !== null) d.renderer.setHarvestLevel(HARVEST_LEVEL[harvest]);
+      if (flags !== null) director.refreshFlags(flags);
+    },
+
     refreshFlags(flags) {
+      if (held) { heldFlags = flags; return; }
       if (def === null) return;
       const z = def;
       // NPC presence

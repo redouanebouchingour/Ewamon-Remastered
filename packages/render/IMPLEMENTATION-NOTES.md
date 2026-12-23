@@ -3525,3 +3525,28 @@ Decisions:
   every person: the whole cast stands within half a second of the first frame (ten people in Ewa Utopia).
 
 Tests: `actors.test.ts` (26). Content decides who wears which version (`personLook`, content notes "Who wears which face").
+
+## The zone at eye level (2026-12-23, SPEC §10.7.11)
+
+Cutscenes film from 1.6 m up. What the high camera never showed is fixed at its source, so play gains by it too.
+
+- **Tiers name their own surfaces.** `propGeo` numbers the groups of all three tiers by one list (`sharedSlots`: lod0's
+  surfaces first, then what only a lower tier has). Before, a tier without lod0's glass shifted every later number: a
+  glowing city wall, windows as shutters. No zone binds a material more than it did.
+- **Far trees** (`farForm`): crossed leaf cards only for leafy crowns. Leafless trees, conifers and a look's own trees keep
+  their lod2; a pine's lod2 has three whorls instead of two.
+- **Cliff boulders** (`seatOnSlope`): moved into the face along its normal and turned to it (`Instance.up`), as far as
+  their open underside stays in the ground. The scatter points and the RNG are untouched; 14 of 12,413 find no seat
+  and are left out.
+- **Scene mode** (`Renderer.setSceneMode`, `setSceneLens`): LOD scale 3, the foliage radius with it (`foliageRadius`), and
+  a focal plane square to the view. `PostUniforms.dofRange` and `dofSharp` are 6 and 1 in play, the constants they
+  replace. Under a scene lens people and creatures blur like everything else (`dofSharp` 0). Low has no DOF pass, so
+  there the lens does nothing.
+- **Harvest drains** (`harvestDrain`, `drainTint`, `drainLight`): deviation from the §10.2.4 block. After the blend to the
+  vertex colour 40 % (level 1) or 94 % (level 2) of the colour goes and the grey moves towards an ash tone. Instance
+  tints, fog and the visible sky follow. People and creatures keep their colour.
+- **Sky** (`lighting/skyDress.ts`): a squeezed, palette-tinted noon, stars, a moon at the moon light's place, the drained
+  sky. The environment sky runs the same graph with every strength at 0: one program, and its normalisation gain is the
+  same to the last digit before and after.
+
+Tests: `eye-level.test.ts`.

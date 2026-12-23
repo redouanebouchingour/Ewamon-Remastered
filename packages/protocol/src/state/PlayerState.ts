@@ -41,6 +41,8 @@ export class PlayerState extends Schema {
   /** Ewa Utopia (SPEC §3.22): in free flight on the lead, `alt` metres over the ground under them (fields appended) */
   @type('boolean') flying = false;
   @type('float32') alt = 0;
+  /** Watching a cutscene (client message `sceneState`): the room starts nothing on them; others draw a film icon */
+  @type('boolean') inScene = false;
 }
 
 /**

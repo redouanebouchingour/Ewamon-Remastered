@@ -136,4 +136,11 @@ describe('story (§3.5)', () => {
     expect(leagueStoryGate('zeon')).toBe('wardens_met');
     expect(leagueStoryGate('no_such_league')).toBeNull();
   });
+
+  it('every line can be spoken in one breath (bible §9.2) and holds no em dash', () => {
+    const lines = STORY.flatMap((b) => [...b.lines, ...b.after].map((l) => [b.id, l] as const));
+    expect(lines.filter(([, l]) => l.length > 140)).toEqual([]);
+    const said = [...lines.map(([, l]) => l), JSON.stringify(ZONES), JSON.stringify(LEAGUE), JSON.stringify(QUESTS)];
+    expect(said.filter((l) => l.includes('\u2014')).map((l) => l.slice(0, 80))).toEqual([]);
+  });
 });

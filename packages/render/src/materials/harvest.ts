@@ -4,7 +4,7 @@
  */
 import { Vector2, Vector4 } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { distance, float, luminance, mix, positionWorld, smoothstep, uniform, vec2, vec3 } from 'three/tsl';
 import type { HarvestLevel } from '../descriptors.js';
 import { createOcclusionUniforms, type OcclusionState } from './occlusion.js';
 import { CLOUDS } from './clouds.js';
@@ -13,6 +13,11 @@ import { createWaterBackdrop, type WaterBackdrop } from './waterBackdrop.js';
 /** SPEC §10.2.3, verbatim. */
 export interface SharedUniforms {
   readonly harvestLevel: UniformNode<'float', number>;   // 0 | 1 | 2 written by setHarvestLevel; materials read it as 0..2 and clamp
+  /**
+   * Addition (§10.7.11): a change of the look on its way across the zone: (x, z, radius, level). Inside `radius` metres of
+   * (x, z) the surfaces already read `level`, outside still `harvestLevel`; radius 0 = none.
+   */
+  readonly harvestWave?: UniformNode<'vec4', Vector4>;
   readonly wetness: UniformNode<'float', number>;        // 0..1; 'rain' ramps to 1 over 4 s, back over 12 s
   readonly windTime: UniformNode<'float', number>;       // seconds × timeScale
   readonly windDir: UniformNode<'vec2', Vector2>;        // unit xz
@@ -38,6 +43,7 @@ export const PUSHERS = 4;
 export function createSharedUniforms(): SharedUniforms {
   return {
     harvestLevel: uniform(0).setName('ewaHarvestLevel'),
+    harvestWave: uniform(new Vector4(0, 0, 0, 0)).setName('ewaHarvestWave'),
     wetness: uniform(0).setName('ewaWetness'),
     windTime: uniform(0).setName('ewaWindTime'),
     windDir: uniform(new Vector2(0.8, 0.6)).setName('ewaWindDir'),
@@ -50,9 +56,56 @@ export function createSharedUniforms(): SharedUniforms {
   };
 }
 
-/** §10.2.4 `h = u.harvestLevel.clamp(0, 2).div(2)` — 0 intact … 1 harvested. */
-export function harvestBlend(u: SharedUniforms): Node {
-  return u.harvestLevel.clamp(0, 2).div(2);
+/** How far behind the wave's front a surface has turned completely (m). */
+export const HARVEST_WAVE_SOFT_M = 7;
+
+/** §10.2.4 `h`: 0 intact … 1 harvested, `harvestLevel` over two, or the wave's level behind its front (§10.7.11) at the ground point `at`. */
+export function harvestBlend(u: SharedUniforms, at: Node<'vec2'> = positionWorld.xz as Node<'vec2'>): Node {
+  const h = u.harvestLevel.clamp(0, 2).div(2);
+  const w = u.harvestWave;
+  if (w === undefined) return h;
+  const behind = float(1).sub(smoothstep(w.z.sub(HARVEST_WAVE_SOFT_M), w.z, distance(at, vec2(w.x, w.y))));
+  return mix(h, w.w.clamp(0, 2).div(2), behind.mul(w.z.greaterThan(0).select(float(1), float(0))));
+}
+
+/** What is left when colour drains: a grey a shade cooler than neutral, per unit of luminance. */
+export const DRAIN_TINT = Object.freeze([0.95, 1.0, 1.07] as const);
+/**
+ * How the harvested look takes the colour out of a surface: `thin` of it at level 1, `gone` at level 2, and the grey that
+ * stays moves `lift` of the way to `ash` (linear albedo), so black and white lose their edge but shapes still read.
+ */
+export const HARVEST_DRAIN = Object.freeze({ thin: 0.4, gone: 0.94, lift: 0.35, ash: 0.2 });
+
+/** The share of the colour that is gone at the blend `h` (0..1): `thin` at 0.5, `gone` at 1. */
+export function drainShare(h: number): number {
+  const { thin, gone } = HARVEST_DRAIN;
+  const k = Math.min(1, Math.max(0, h));
+  return k * (4 * thin - gone + (2 * gone - 4 * thin) * k);
+}
+
+/** `drainShare` as a node, of a blend already in 0..1. */
+function drainNode(h: Node<'float'>): Node<'float'> {
+  const { thin, gone } = HARVEST_DRAIN;
+  return h.mul(float(4 * thin - gone).add(h.mul(2 * gone - 4 * thin))) as Node<'float'>;
+}
+
+/** §10.2.4: a surface colour with its colour drained by the harvest blend `h` (0 = untouched). */
+export function harvestDrain(rgb: Node<'vec3'>, h: Node<'float'>): Node<'vec3'> {
+  const { lift, ash } = HARVEST_DRAIN;
+  return mix(rgb, vec3(...DRAIN_TINT).mul(mix(luminance(rgb), float(ash), lift)), drainNode(h)) as Node<'vec3'>;
+}
+
+/** The same for a tint that is multiplied onto a surface: grey of its own lightness. */
+export function drainTint(tint: Node<'vec3'>, h: Node<'float'>): Node<'vec3'> {
+  return mix(tint, vec3(luminance(tint)), drainNode(h)) as Node<'vec3'>;
+}
+
+/** The same for light that hangs in the air (the fog's linear colour, in place): no lift, so a night stays dark. */
+export function drainLight(rgb: [number, number, number], h: number): void {
+  const k = drainShare(h);
+  if (k <= 0) return;
+  const l = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  for (let c = 0; c < 3; c++) rgb[c] = rgb[c]! + (l * DRAIN_TINT[c]! - rgb[c]!) * k;
 }
 
 /** Coerces any number to a valid `HarvestLevel` (rounds, clamps to 0..2; NaN → 0). */

@@ -67,7 +67,6 @@ const REGISTER_FIELD_COPY: Readonly<Record<string, string>> = {
   username: '3–20 characters: lowercase letters, digits or _.',
   email: 'Enter a valid email address.',
   password: 'Use 8 to 128 characters.',
-  starter: 'Choose your first companion.',
 };
 
 export async function registerAction({ request }: ActionFunctionArgs) {
@@ -76,7 +75,6 @@ export async function registerAction({ request }: ActionFunctionArgs) {
     username: String(form.get('username') ?? '').trim().toLowerCase(),
     email: String(form.get('email') ?? '').trim(),
     password: String(form.get('password') ?? ''),
-    starter: String(form.get('starter') ?? ''),
     // challenge modes: absent for a normal game
     ...(String(form.get('challenge') ?? '') !== '' ? { challenge: String(form.get('challenge')) } : {}),
   };

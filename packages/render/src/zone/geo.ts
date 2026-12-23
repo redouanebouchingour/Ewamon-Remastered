@@ -43,6 +43,9 @@ export class Parts {
 
   surfaces(): readonly SurfaceId[] { return this.orderSeen; }
 
+  /** Whether `s` has any triangle here. */
+  has(s: SurfaceId): boolean { return (this.map.get(s)?.pos.length ?? 0) > 0; }
+
   isEmpty(): boolean {
     for (const a of this.map.values()) if (a.pos.length > 0) return false;
     return true;
@@ -115,8 +118,11 @@ export class Parts {
     return this;
   }
 
-  /** One `BufferGeometry` with a group per surface (in `order`, then first-seen order). */
-  build(order?: readonly SurfaceId[]): { geometry: BufferGeometry; groups: { surface: SurfaceId; start: number; count: number }[]; surfaces: SurfaceId[] } {
+  /**
+   * One `BufferGeometry` with a group per surface (in `order`, then first-seen order). A group's `materialIndex` is its
+   * surface's place in `slots` when given (the list the tiers of one prop share, `propGeo`), else its place in this build.
+   */
+  build(order?: readonly SurfaceId[], slots?: readonly SurfaceId[]): { geometry: BufferGeometry; groups: { surface: SurfaceId; start: number; count: number }[]; surfaces: SurfaceId[] } {
     const seq: SurfaceId[] = [];
     if (order) for (const s of order) if (this.map.has(s) && !seq.includes(s)) seq.push(s);
     for (const s of this.orderSeen) if (!seq.includes(s)) seq.push(s);
@@ -135,7 +141,7 @@ export class Parts {
       pos.set(a.pos, v0 * 3); nrm.set(a.nrm, v0 * 3); uv.set(a.uv, v0 * 2);
       linearRgb(surfaceDef(s).albedo, _v);
       for (let i = 0; i < n; i++) { col[(v0 + i) * 3] = _v.x; col[(v0 + i) * 3 + 1] = _v.y; col[(v0 + i) * 3 + 2] = _v.z; }
-      g.addGroup(v0, n, surfaces.length);
+      g.addGroup(v0, n, slots === undefined ? surfaces.length : slots.indexOf(s));
       groups.push({ surface: s, start: v0, count: n });
       surfaces.push(s);
       v0 += n;
@@ -154,10 +160,25 @@ function pushAll(dst: number[], src: readonly number[]): void {
   for (let i = 0; i < src.length; i++) dst.push(src[i]!);
 }
 
-/** Builds a `PropGeo` from three `Parts` tiers (lod2 may equal lod1 content). */
+/** The surfaces the tiers of one prop draw: lod0's in its group order, then what only a lower tier has. */
+function sharedSlots(tiers: readonly Parts[], order?: readonly SurfaceId[]): SurfaceId[] {
+  const out: SurfaceId[] = [];
+  for (const t of tiers) {
+    const own = t.surfaces().filter((s) => t.has(s));
+    for (const s of order ?? []) if (own.includes(s) && !out.includes(s)) out.push(s);
+    for (const s of own) if (!out.includes(s)) out.push(s);
+  }
+  return out;
+}
+
+/**
+ * Builds a `PropGeo` from three `Parts` tiers (lod2 may equal lod1 content). Every tier numbers its groups by the one
+ * `surfaces` list, so a tier that lacks a surface of lod0 (no glass at lod1) still wears its own materials.
+ */
 export function propGeo(lod0: Parts, lod1: Parts, lod2: Parts, impostorKind: string | null = null, order?: readonly SurfaceId[]): PropGeo {
-  const b0 = lod0.build(order); const b1 = lod1.build(order); const b2 = lod2.build(order);
-  return { lod0: b0.geometry, lod1: b1.geometry, lod2: b2.geometry, impostorKind, surfaces: b0.surfaces, groups: b0.groups };
+  const surfaces = sharedSlots([lod0, lod1, lod2], order);
+  const b0 = lod0.build(order, surfaces); const b1 = lod1.build(order, surfaces); const b2 = lod2.build(order, surfaces);
+  return { lod0: b0.geometry, lod1: b1.geometry, lod2: b2.geometry, impostorKind, surfaces, groups: b0.groups };
 }
 
 // ---- matrices ----------------------------------------------------------------------------------------------

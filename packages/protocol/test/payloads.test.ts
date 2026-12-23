@@ -203,18 +203,22 @@ const CASES: Record<ClientMessageType, Case> = {
     valid: { action: 'vote', tunnel: 1 },
     invalid: [{}, { action: 'vote', tunnel: 2 }, { action: 'pick', picks: [] }, { action: 'swap' }, { action: 'descend' }],
   },
+  sceneState: {
+    valid: { on: true, id: 'first_witness' },
+    invalid: [{}, { on: true }, { on: 1, id: 'opening' }, { on: true, id: 'x' }, { on: false, id: 'a'.repeat(41) }, { on: true, id: 'Rift Edge' }],
+  },
 };
 
 describe('§4.3 CLIENT_MESSAGES', () => {
-  it('has exactly 31 keys, in the spine order', () => {
-    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(31);
-    expect(CLIENT_MESSAGE_COUNT).toBe(31);
+  it('has exactly 32 keys, in the spine order', () => {
+    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(32);
+    expect(CLIENT_MESSAGE_COUNT).toBe(32);
     expect(CLIENT_MESSAGE_TYPES).toEqual([
       'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'leadStrike', 'updraft',
       'battleAction', 'battleResync', 'challenge', 'challengeReply',
       'tradeRequest', 'tradeReply', 'tradeOffer', 'tradeConfirm', 'tradeCancel',
       'raidJoin', 'raidReady', 'raidAction', 'raidCatch', 'raidLeave',
-      'handoverAck', 'fastTravel', 'fish', 'rankedQueue', 'tower', 'fieldPower', 'camp', 'dream', 'den',
+      'handoverAck', 'fastTravel', 'fish', 'rankedQueue', 'tower', 'fieldPower', 'camp', 'dream', 'den', 'sceneState',
     ]);
     expect(Object.keys(CASES).sort()).toEqual([...CLIENT_MESSAGE_TYPES].sort());
     expect(Object.keys(CLIENT_MESSAGE_LIMITS).sort()).toEqual([...CLIENT_MESSAGE_TYPES].sort());

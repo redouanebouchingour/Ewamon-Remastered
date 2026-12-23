@@ -62,6 +62,7 @@ import { SpawnDirector, isDay, rollFishing, rollWild, tuningFor } from './spawnD
 import { WildDirector } from './wildDirector';
 import { THROW, judgeThrow, rollThrow, throwAwareness, throwFactor } from './throwCatch';
 import { STRIKE, resolveStrike } from './leadStrike';
+import { SceneGuard } from './sceneGuard';
 import type { WildRecord, WildViewer } from './wildDirector';
 import {
   ENCOUNTER_GRACE_M,
@@ -426,6 +427,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
    * minute; its table is what grass, surf, fishing and the overworld director roll on (null: the authored table)
    */
   private eco: Ecosystem | null = null;
+  /** cutscenes: who is watching one, and how much longer the room leaves them alone (`sceneState`) */
+  private readonly scenes = new SceneGuard();
   /** Phase D13: ranked matches this room is the arena for, waiting for both players to arrive */
   private readonly rankedArena = new RankedArena();
 
@@ -664,6 +667,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.sendMsg(other, { type: 'error', code: 'busy', detail: 'replaced' });
       other.leave(CLOSE_CODES.replaced);
     }
+    // the old client's cutscene is gone with it
+    this.endScene(playerId);
     // across rooms: one avatar per player, everywhere (a valid handover keeps the source for ≤ 5 s)
     const liveBattle = this.battles.ofPlayer(playerId);
     const prev = deps.presenceMirror.enter(playerId, {
@@ -852,6 +857,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
     // fights keeps it stored for the next join (TowerSessions.resume)
     await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
+    this.endScene(playerId);
     this.trades.cancelFor(playerId);
     this.raid?.leave(playerId);
     for (const c of this.challenges.dropFor(playerId)) {
@@ -1399,6 +1405,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onCamp(client, data);
         case 'rankedQueue':
           return this.onRankedQueue(client, data);
+        case 'sceneState':
+          return this.onSceneState(client, data as ClientPayload<'sceneState'>);
         case 'tradeRequest':
           return this.onTrade(client, this.tradeRequestGuard(client, (data as ClientPayload<'tradeRequest'>).targetId) ?? this.trades.request(client.userData!.playerId, (data as ClientPayload<'tradeRequest'>).targetId));
         case 'tradeReply': {
@@ -1444,6 +1452,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const ps = this.state.players.get(ud.playerId);
     if (this.lastTickAt !== null) creditOnInput(ud, this.now() - this.lastTickAt);
     if (ps === undefined) return;
+    // a cutscene holds the player: a step still in flight is acked with the pose it had, and counts for nothing
+    if (this.inScene(ud.playerId)) {
+      if (input.seq > ud.lastSeq) ps.seq = ud.lastSeq = input.seq;
+      ps.moving = false;
+      return;
+    }
     // Phase D11: the bike cap needs the bicycle and an outdoor start (halls are interiors)
     const canBike = input.bike === true && (ud.inventory[BIKE_ITEM] ?? 0) > 0 && interiorAt(this.zone.id, ps.x, ps.z) === null;
     // Ewa Utopia: a rideable lead carries its trainer over the wild zone's land; the bicycle keeps its speed on its trails
@@ -1540,6 +1554,54 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (clean === null) return;
     const msg: ServerMessage = { type: 'chat', id: ps.id, name: ps.name, text: censor(clean) };
     for (const viewerId of this.aoi.viewersAt(ps.x, ps.z)) if (!this.blockedBetween(ps.id, viewerId)) this.sendTo(viewerId, msg);
+  }
+
+  // ─── cutscenes (sceneGuard.ts) ──────────────────────────────────────────────
+
+  private inScene(playerId: string): boolean {
+    return this.scenes.active(playerId, this.now());
+  }
+
+  /**
+   * `sceneState { on, id }`: while on, nothing in the room starts on this player (a roamer's charge, the grass, a trainer's
+   * sight, the rival, a challenge, a trade, a match) and their input is ignored. Refused `busy` where they are not free
+   * anyway, `notAllowed sceneSpent` when the scene may not be renewed again (sceneGuard.ts).
+   */
+  private onSceneState(client: ZoneClient, m: ClientPayload<'sceneState'>): void {
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    if (ps === undefined) return;
+    if (!m.on) {
+      if (this.scenes.end(ud.playerId, m.id, this.now())) this.sceneEnded(ud.playerId);
+      return;
+    }
+    if (ud.battleId !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
+    if (ud.tradeId !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inTrade' });
+    if (this.raid?.isParticipant(ud.playerId) === true || this.rankedArena.involving(ud.playerId) !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
+    this.expireScenes(this.now());
+    if (this.scenes.start(ud.playerId, m.id, this.now()) === 'spent') return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'sceneSpent' });
+    ps.inScene = true;
+    ps.moving = false;
+    this.deps.presenceMirror.setFlag(ud.playerId, 'scene', true);
+  }
+
+  /** Ends whatever scene the player is in (a battle, leaving, a new client). */
+  private endScene(playerId: string): void {
+    if (this.scenes.end(playerId, null, this.now())) this.sceneEnded(playerId);
+  }
+
+  private expireScenes(now: number): void {
+    for (const id of this.scenes.expire(now)) this.sceneEnded(id);
+  }
+
+  private sceneEnded(playerId: string): void {
+    const ps = this.state.players.get(playerId);
+    if (ps !== undefined) ps.inScene = false;
+    // after a crossing the presence entry is the next room's, with a scene of its own
+    if (this.deps.presenceStore.get(playerId)?.roomId === this.roomId) this.deps.presenceMirror.setFlag(playerId, 'scene', false);
+    // a trainer who had seen them waited: the approach gets its whole time from here
+    const spotted = this.clientOf(playerId)?.userData?.spotted;
+    if (spotted !== undefined && spotted !== null) spotted.at = this.now();
   }
 
   // ─── interact ───────────────────────────────────────────────────────────────
@@ -1956,6 +2018,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.leadLevel(ud.playerId)
       .then((lead) => {
         if (ud.spotted !== spotted) return;
+        // a cutscene began meanwhile: they have not been seen yet, the next step looks again
+        if (this.inScene(ud.playerId)) {
+          ud.spotted = null;
+          return;
+        }
         if (lead <= 0) return lookAway();
         spotted.checking = false;
         spotted.at = this.now();
@@ -2087,6 +2154,13 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     void this.leadLevel(ud.playerId)
       .then((lead) => {
         if (ud.spotted !== spotted) return;
+        // a cutscene began meanwhile: the rival waits and steps out after it
+        if (this.inScene(ud.playerId)) {
+          ud.spotted = null;
+          v.phase = 'near';
+          v.leftM = 0;
+          return;
+        }
         if (lead <= 0) return away();
         spotted.checking = false;
         spotted.at = this.now();
@@ -2542,6 +2616,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (seat.playerId === null) continue;
       // §30.8.3: entering a battle cancels the player's trades (pending requests included)
       this.trades.cancelFor(seat.playerId);
+      // a fight the player started from inside a scene ends the scene
+      this.endScene(seat.playerId);
       summary.participants.push(seat.playerId);
       const ps = this.state.players.get(seat.playerId);
       if (ps !== undefined) {
@@ -2640,7 +2716,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
   private tradeRequestGuard(client: ZoneClient, targetId: string): { code: 'busy' | 'notAllowed'; detail: string } | null {
     if (client.userData!.battleId !== null) return { code: 'busy', detail: 'inBattle' };
-    return this.blockedBetween(client.userData!.playerId, targetId) ? { code: 'notAllowed', detail: 'unavailable' } : null;
+    if (this.blockedBetween(client.userData!.playerId, targetId)) return { code: 'notAllowed', detail: 'unavailable' };
+    return this.challengeBlocker(client.userData!.playerId, targetId, true)?.code === 'inScene' ? { code: 'busy', detail: 'inScene' } : null;
   }
 
   private onTrade(client: ZoneClient, err: { readonly code: 'notFound' | 'notAllowed' | 'busy'; readonly detail: string | null } | null): void {
@@ -2664,6 +2741,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         if (ps === undefined) return;
         if (ud.battleId !== null) return reply({ code: 'busy', detail: 'inBattle' });
         if (ud.tradeId !== null) return reply({ code: 'busy', detail: 'inTrade' });
+        if (this.inScene(ud.playerId)) return reply({ code: 'busy', detail: 'inScene' });
         const h = raid.session.hotspot;
         if (Math.hypot(ps.x - h.x, ps.z - h.z) > RAID_JOIN_RANGE_M) return reply({ code: 'notAllowed', detail: 'tooFar' });
         const err = await raid.join(ud.playerId, this.now());
@@ -2828,13 +2906,18 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (!ignoreTrades && cb.userData.tradeId !== null) return { code: 'trading', playerId: toId };
     const cell = ca.userData.cell ?? cellOf(a.x, a.z);
     if (!this.aoi.isNear(cell, toId) || Math.hypot(a.x - b.x, a.z - b.z) > CHALLENGE_RANGE_M) return { code: 'tooFar', playerId: fromId };
+    // a cutscene is private: neither side is pulled out of one
+    if (this.inScene(fromId)) return { code: 'inScene', playerId: fromId };
+    if (this.inScene(toId)) return { code: 'inScene', playerId: toId };
     return null;
   }
 
   private onChallenge(client: ZoneClient, m: ClientPayload<'challenge'>): void {
     const ud = client.userData!;
     if (ud.battleId !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
-    if (!this.challengeable(ud.playerId, m.targetId) || this.blockedBetween(ud.playerId, m.targetId)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'unavailable' });
+    const blocker = m.targetId === ud.playerId ? null : this.challengeBlocker(ud.playerId, m.targetId);
+    if (blocker?.code === 'inScene' && !this.blockedBetween(ud.playerId, m.targetId)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inScene' });
+    if (m.targetId === ud.playerId || blocker !== null || this.blockedBetween(ud.playerId, m.targetId)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'unavailable' });
     const r = this.challenges.offer(ud.playerId, m.targetId, this.now());
     if (r === 'selfChallenge') return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'self' });
     if (r === 'duplicate' || r === 'targetBusy') return this.sendMsg(client, { type: 'error', code: 'busy', detail: r });
@@ -2963,7 +3046,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         const players: [string, string] = [m.players[0].playerId, m.players[1].playerId];
         this.presence.publish(RANKED_CANCEL_TOPIC, { matchId: m.matchId, playerId: seat.playerId, players } satisfies RankedCancel);
       };
-      if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || this.raid?.isParticipant(ud.playerId) === true) {
+      // (a player in a cutscene is not paired at all; one that began this very moment still stops the match)
+      if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true) {
         cancel('busy');
         continue;
       }
@@ -3131,7 +3215,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (camp !== null && !ud.flags.has(utopiaCampFlag(camp.id))) return refuse('campUnfound', `You have not found ${camp.name} yet.`);
     if (!ud.flags.has(visitedFlag(dest.id))) return refuse('notVisited', `You have not been to ${dest.name} yet.`);
     if (dest.gate !== null && !ud.badges.includes(dest.gate)) return refuse('travelGated', `The way is barred. Badge required: ${dest.gate}`);
-    if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || this.raid?.isParticipant(ud.playerId) === true) {
+    if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true) {
       return refuse('travelBusy', 'You cannot travel right now.');
     }
     if (now < ud.fastTravelReadyAt) return refuse('travelCooldown', 'Catch your breath before travelling again.');
@@ -3273,6 +3357,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const ps = state.players.get(ud.playerId);
       if (ps !== undefined && ps.moving) ps.moving = false;
     }
+    // 3b. cutscenes that ran past their time
+    this.expireScenes(now);
     // 4. AOI pass
     this.aoiPass();
     // 5. spawns
@@ -3291,7 +3377,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // 9c. trainer sight: a spotted player whose client never sent the trainer's interact fights anyway
     for (const c of this.clients) {
       const sp = c.userData?.spotted;
-      if (sp === undefined || sp === null || sp.checking || now - sp.at < SPOT_TIMEOUT_MS) continue;
+      if (sp === undefined || sp === null || sp.checking || now - sp.at < SPOT_TIMEOUT_MS || this.inScene(c.userData!.playerId)) continue;
       sp.at = now;
       const ps = this.state.players.get(c.userData!.playerId);
       if (ps !== undefined) void this.startSpotted(c, c.userData!, ps, sp.trainerId);
@@ -3415,7 +3501,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const ps = this.state.players.get(ud.playerId);
       if (ps === undefined) continue;
       viewers.push({
-        id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || this.flying(ud) || (ud.airborne === true && ps.alt > 6),
+        id: ud.playerId, x: ps.x, z: ps.z, sneaking: ud.sneaking === true, busy: ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || this.inScene(ud.playerId) || this.flying(ud) || (ud.airborne === true && ps.alt > 6),
         groveOpen: ud.flags.has(UTOPIA_CARTOGRAPHER_FLAG),
       });
     }
@@ -3488,7 +3574,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     };
     const u = this.zone.kind === 'wild' ? utopiaUpdraft(m.id) : null;
     if (u === null) return refuse('noUpdraft', 'There is no updraft here.');
-    if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.airborne(ud) || this.raid?.isParticipant(ud.playerId) === true) {
+    if (ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.airborne(ud) || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true) {
       return refuse('updraftBusy', 'You cannot ride the updraft right now.');
     }
     if (Math.hypot(ps.x - u.x, ps.z - u.z) > UPDRAFT.useM) return refuse('updraftFar', 'Step into the updraft first.');
@@ -3578,6 +3664,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (charged) wild.release(spawnId, 'playerLeft', this.now());
       return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inBattle' });
     }
+    // a charge that landed as a cutscene began: the roamer lets go
+    if (charged && this.inScene(ud.playerId)) return wild.release(spawnId, 'playerLeft', this.now());
     // Ewa Utopia: nobody battles a roamer from the air (land first)
     if (this.airborne(ud) && ps.alt > 2) {
       if (charged) wild.release(spawnId, 'playerLeft', this.now());
@@ -3628,6 +3716,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ps.biking || ps.riding || this.flying(ud) || this.airborne(ud)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'mounted' });
     const now = this.now();
     if (now < (ud.throwAt ?? 0)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'throwCooldown' });
+    // no hunting from behind a cutscene: the roamers may not answer there
+    if (this.inScene(ud.playerId)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inScene' });
     const orb = ORBS.some((o) => o.id === m.orb) ? this.deps.content.orb(m.orb) : null;
     if (orb === null) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'unknownOrb' });
     if ((ud.inventory[orb.id] ?? 0) < 1) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'noOrb' });
@@ -3747,6 +3837,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ps.biking || ps.riding || this.flying(ud) || this.airborne(ud)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'mounted' });
     const now = this.now();
     if (now < (ud.strikeAt ?? 0)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'strikeCooldown' });
+    // no hunting from behind a cutscene: the roamers may not answer there
+    if (this.inScene(ud.playerId)) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'inScene' });
     const rec = wild.get(m.spawnId);
     if (rec === null) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
     if (rec.engagedBy !== null) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'engaged' });
@@ -3838,7 +3930,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         }
         continue;
       }
-      if (h !== null || ud.battleId !== null || ud.tradeId !== null || now < ud.handoverCooldownUntil) continue;
+      if (h !== null || ud.battleId !== null || ud.tradeId !== null || now < ud.handoverCooldownUntil || this.inScene(ud.playerId)) continue;
       const ps = this.state.players.get(ud.playerId);
       if (ps === undefined) continue;
       const dir = crossedLink(this.zone, this.heightfield, ps.x, ps.z);

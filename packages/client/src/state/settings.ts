@@ -81,6 +81,8 @@ export interface AccessibilitySettings {
   readonly trainerBanter: boolean;
   /** LLM feature 6: the lead walking behind the player says a short line now and then (a speech bubble) */
   readonly followerChatter: boolean;
+  /** the words under a cutscene */
+  readonly subtitleSize: 'normal' | 'large' | 'huge';
 }
 /** 0..1 */
 export interface AudioSettings {
@@ -178,7 +180,7 @@ export const INPUT_ACTIONS = Object.keys(DEFAULT_KEYBINDS) as InputAction[];
 
 export const DEFAULT_SETTINGS: SettingsData = {
   graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, creaturesWorld: '3d', creaturesBattle: '2d' },
-  accessibility: { reducedMotion: 'system', colorblind: 'none', uiScale: 1, battleTextSpeed: 'normal', screenFlash: true, speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true },
+  accessibility: { reducedMotion: 'system', colorblind: 'none', uiScale: 1, battleTextSpeed: 'normal', screenFlash: true, speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal' },
   audio: { master: 0.8, music: 0.1, sfx: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
   keybinds: DEFAULT_KEYBINDS,
   social: { showChat: true, allowChallenges: true, allowTrades: true, allowDmsFrom: 'everyone' },

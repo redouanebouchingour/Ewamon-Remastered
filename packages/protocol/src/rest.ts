@@ -18,6 +18,7 @@ import {
   RngStateSchema,
   Uuid,
 } from './messages/common';
+import { SceneIdSchema } from './messages/client';
 import { InventoryDeltaMsg, NEMESIS_SCAR_IDS, QuestProgressEntrySchema } from './messages/server';
 import { RivalRes, RivalWordsReq } from './rival';
 import { RumourParams, RumoursRes } from './rumours';
@@ -340,7 +341,8 @@ export type RestError = z.infer<typeof RestErrorSchema>;
 
 /** Challenge modes (content challenge.ts): a run chosen at registration (absent = a normal game). */
 export const CHALLENGE_MODE_IDS = ['nuzlocke', 'hardcore'] as const;
-export const RegisterReq = z.object({ username: Username, email: Email, password: Password, starter: z.enum(STARTERS), challenge: z.enum(CHALLENGE_MODE_IDS).optional() });
+/** Without `starter` the account has no creature yet: the player picks one in the opening (`POST /start`). */
+export const RegisterReq = z.object({ username: Username, email: Email, password: Password, starter: z.enum(STARTERS).optional(), challenge: z.enum(CHALLENGE_MODE_IDS).optional() });
 export const LoginReq = z.object({ username: z.string().min(1).max(20), password: z.string().min(1).max(128) });
 export const RefreshReq = z.object({ refresh: z.string().min(1) });
 export const LogoutReq = RefreshReq;
@@ -360,7 +362,8 @@ export const BadTokenErr = z.object({ code: z.literal('badToken'), reason: z.enu
 // ---- me / zone / profile / quests --------------------------------------------------------------------------------
 
 export const MeRes = PlayerProfileSchema.extend({
-  party: z.array(CreatureInstanceSchema).min(1).max(6),
+  /** empty only before `POST /start` (an account registered without a starter) */
+  party: z.array(CreatureInstanceSchema).max(6),
   box: z.array(CreatureInstanceSchema),
   inventory: ItemCounts,
   badges: z.array(BadgeIdSchema),
@@ -395,6 +398,20 @@ export function profileRequestFor(titles: readonly string[], bodies: readonly st
     if (v.body !== undefined && !bodies.includes(v.body)) ctx.addIssue({ code: 'custom', path: ['body'], message: 'body not in BODIES' });
   });
 }
+
+/**
+ * `POST /start`: the starter and the look chosen in the opening, for an account that registered without a starter. Answers
+ * `MeRes`; 409 `alreadyStarted` once the account owns a creature or has met Wynn. Base shape only, like `ProfileReq`: the
+ * server refines `body` with `startRequestFor(BODIES)`.
+ */
+export const StartReq = z.object({ starter: z.enum(STARTERS), body: z.string().min(1).max(32) });
+export type StartRequest = z.infer<typeof StartReq>;
+export function startRequestFor(bodies: readonly string[]) {
+  return StartReq.refine((v) => bodies.includes(v.body), { path: ['body'], message: 'body not in BODIES' });
+}
+/** `POST /scenes/seen/:id`: the player watched (or skipped) a cutscene. Answers every story flag they hold. */
+export const SceneParams = z.object({ id: SceneIdSchema });
+export const SceneSeenRes = z.object({ flags: StringList });
 
 /** daily/weekly ids `daily:<dayKey>` / `weekly:<weekKey>` use `objectiveId` (the mission id). */
 export const QuestClaimReq = z.object({ questId: z.string().min(1).max(64), objectiveId: z.string().min(1).max(64).optional() });
@@ -1540,7 +1557,7 @@ export interface RouteDef {
   /** `null` = 204 No Content */
   readonly response: z.ZodType | null;
   /** 30-server-netcode.md §30.6.4 key, when the route has a dedicated limit (else restRead/restWrite). */
-  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal';
+  readonly limit?: 'register' | 'login' | 'refresh' | 'listing' | 'bid' | 'message' | 'friendReq' | 'guildOp' | 'forgot' | 'emailToken' | 'resend' | 'replay' | 'weather' | 'npcMemory' | 'journal' | 'start';
 }
 
 const route = <const R extends RouteDef>(r: R): R => r;
@@ -1555,6 +1572,10 @@ export const ROUTES = {
   authVerify: route({ method: 'POST', path: '/auth/verify', auth: 'none', request: VerifyReq, response: null, limit: 'emailToken' }),
   authResend: route({ method: 'POST', path: '/auth/resend', auth: 'bearer', request: Nothing, response: null, limit: 'resend' }),
   me: route({ method: 'GET', path: '/me', auth: 'bearer', response: MeRes }),
+  // the opening: the first Ewamon, the look and the first story beat, once (409 alreadyStarted)
+  start: route({ method: 'POST', path: '/start', auth: 'bearer', request: StartReq, response: MeRes, limit: 'start' }),
+  // cutscenes: idempotent; 404 for a scene content does not know
+  sceneSeen: route({ method: 'POST', path: '/scenes/seen/:id', auth: 'bearer', params: SceneParams, request: Nothing, response: SceneSeenRes }),
   zoneEnter: route({ method: 'POST', path: '/zone/enter', auth: 'bearer', request: ZoneEnterReq, response: ZoneEnterRes }),
   profile: route({ method: 'POST', path: '/profile', auth: 'bearer', request: ProfileReq, response: PlayerProfileSchema }),
   banner: route({ method: 'GET', path: '/banner', auth: 'bearer', response: BannerRes }),

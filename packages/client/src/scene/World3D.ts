@@ -88,6 +88,7 @@ import { useUiStore } from '../state/ui';
 import type { PlayerCardPayload } from '../state/ui';
 import { menuOpen } from '../ui/overlays';
 import { FONT, TYPE_COLORS } from '../ui/tokens';
+import { createAfterLines } from './afterLines';
 import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
 import { withNeighbours, zoneSpecFor } from './zoneSpecFor';
@@ -96,6 +97,11 @@ import { questHintFor } from './questHint';
 import type { DialogueLines, InteractPlan } from './dialogue';
 import { HudWriter, partyStrip } from './HudWriter';
 import type { HudNameplates } from './HudWriter';
+import { askLook, askPartner, needsOpening, useOpeningStore } from '../cutscene/opening';
+import { markSeen } from '../cutscene/seen';
+import { cutsceneOpen } from '../cutscene/state';
+import { createCutsceneHost } from './cutsceneHost';
+import type { CutsceneHost } from './cutsceneHost';
 import { EvolutionDirector } from './EvolutionDirector';
 import { createInputCapture } from './input';
 import type { InputCapture } from './input';
@@ -138,7 +144,7 @@ import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
-import { getHeightfield, glideAltitude, interiorAt } from '@ewa/content';
+import { OPENING, OPENING_EXIT, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
@@ -398,8 +404,14 @@ class World implements World3D {
   private zone: ZoneDef | null = null;
   /** the beat whose lines the player already read before its interact was sent (its `storyBeat start` is no news) */
   private readBeat: string | null = null;
+  /** a beat's `after` / a leader's `post` lines, waiting for the battle or the dialogue in front of them */
+  private readonly afterLines = createAfterLines();
   /** §20.5.6 the evolution sequence (render's `stage.evolve` + the input lock), built at boot */
   private evolution: EvolutionDirector | null = null;
+  /** §20.5.10 cutscenes: the director and what the world lends it, built with the renderer */
+  private cutscenes: CutsceneHost | null = null;
+  /** the opening stands in a zone no room was joined for (§20.5.11) */
+  private openingStage = false;
   /** Phase D9: the Old Rod's prompt and the cast point it is offered at (kept on the water ahead, every fixed step) */
   private readonly fishing: FishingController;
   private readonly fishSpot: Interactable = makeInteractable('fish:spot', 'fish', 0, 0, 'Fish in', 'the water', this.keyLabel('interact'));
@@ -592,6 +604,7 @@ class World implements World3D {
     // a room joined while the renderer compiled (an arena: a reload mid arena battle rejoined it)
     if (this.inArena) this.enterArenaScene();
     else if (this.room !== null && this.roomZone !== null) void this.enterZone(this.room, this.roomZone);
+    else if (needsOpening(useSessionStore.getState())) void this.runOpening();
     else setWorldBoot({ label: 'Joining the world' });
   }
 
@@ -772,6 +785,19 @@ class World implements World3D {
       // the evolve prompt warms the new form's front (it idles until the sequence leases it, or the grace period ends)
       setEvolutionPlayer({ play: (req, cb) => evoDirector.play(req, cb), preload: (sp) => this.textures?.prefetch(sp, 'front') });
       this.bootFollowers(r, p3);
+      this.cutscenes = createCutsceneHost({
+        renderer: r, part3: p3, audio: this.audio, director: this.director,
+        selfId: () => this.ws.selfId,
+        selfPose: () => ({ x: this.input.renderX, z: this.input.renderZ, angle: this.input.pose.angle }),
+        descriptor: (sp, key) => this.catalog?.descriptor(sp, key, false) ?? null,
+        setCreaturesShown: (on) => { group.visible = on; p3.followers.root.visible = on; },
+        setInputEnabled: (on) => this.input.setEnabled(on),
+        inputAfter: () => useUiStore.getState().battle === null && !this.director.inBattle && !this.openingStage,
+        setHudVisible: (on) => this.hudWriter.setVisible(on),
+        hudVisible: () => useUiStore.getState().hudVisible && !this.openingStage,
+        tellServer: (on, id) => { if (this.ws.kind === 'zone' && this.room !== null) this.ws.send('sceneState', { on, id }); },
+        reduced: () => getEffectiveSettings().reduced,
+      });
     }
     if (attachBattle) this.battle.attach(this.battleView());
     return true;
@@ -860,6 +886,8 @@ class World implements World3D {
     const hadRenderer = this.ready;
     this.evolution?.cancel();
     this.evolution = null;
+    this.cutscenes?.scenes.cancel();
+    this.cutscenes = null;
     setEvolutionPlayer(null);
     this.ready = false;
     this.zoneLoaded = false;
@@ -1431,9 +1459,59 @@ class World implements World3D {
     void r.prepareZone?.(withNeighbours(zoneSpecFor(z, harvestStateFor(zoneId, this.flags())), z), { focus, eager: true });
   }
 
+  /**
+   * A new account's opening (§20.5.11): Mirevale is staged without a room, the player picks a look and a partner inside the
+   * scene, `POST /start` gives it to them, and the session's new party lets PlayShell join the room; `enterZone` then takes over
+   * the zone that already stands here.
+   */
+  private async runOpening(): Promise<void> {
+    const zoneId: ZoneId = OPENING_EXIT.zoneId;
+    const z = zoneDef(zoneId);
+    this.openingStage = true;
+    this.zone = z;
+    try {
+      setWorldBoot({ label: `Building ${z.name}`, loadedBytes: null, totalBytes: null });
+      await nextFrame();
+      await this.director.loadZone(zoneId, 'intact', { x: OPENING_EXIT.x, z: OPENING_EXIT.z });
+    } catch (e) {
+      console.error('the opening could not be staged', e);
+    }
+    if (this.disposed || this.cutscenes === null) return;
+    const self = this.ws.selfId;
+    const dress = (body: string): void => this.renderer.actors.spawn(self, { look: lookOf(body), name: '', guildTag: '', isLocal: true });
+    dress(useOpeningStore.getState().body);
+    this.input.reconcile(OPENING_EXIT.x, OPENING_EXIT.z, OPENING_EXIT.angle, 0);
+    this.renderer.actors.setTransform(self, OPENING_EXIT.x, OPENING_EXIT.z, OPENING_EXIT.angle, false, false);
+    this.renderer.camera.follow(self);
+    this.input.setEnabled(false);
+    this.zoneLoaded = true;
+    const offs = [
+      useOpeningStore.subscribe((s) => s.body, dress),
+      useOpeningStore.subscribe((s) => s.partner, (p) => part3Of(this.renderer)?.scenes.poke(p, 'celebrate')),
+    ];
+    let chosen: Awaited<ReturnType<typeof askPartner>> | null = null;
+    await this.cutscenes.play(OPENING, {
+      quiet: true,
+      chained: true,
+      onHold: async (h) => {
+        if (h === 'look') await askLook();
+        if (h === 'starter') chosen = await askPartner();
+      },
+    });
+    for (const off of offs) off();
+    const got = chosen as Awaited<ReturnType<typeof askPartner>> | null;
+    if (got === null || this.disposed || this.cutscenes === null) return;
+    await this.cutscenes.play(openingEnd(got.partner), { quiet: true });
+    got.enter();
+    void markSeen(OPENING.id);
+  }
+
   /** A room (join / handover) is live and the renderer exists: load its zone (`label`: the overlay text, E6 recovery). */
   private async enterZone(room: ZoneRoom, zoneId: ZoneId, label?: string, floorChange = false): Promise<void> {
-    if (this.director.currentZone === zoneId && this.zoneLoaded) return;
+    // the opening staged this zone already: nothing is built again and no overlay falls
+    const staged = this.openingStage && this.director.currentZone === zoneId;
+    this.openingStage = false;
+    if (this.director.currentZone === zoneId && this.zoneLoaded && !staged) return;
     const z = zoneDef(zoneId);
     const dreaming = isDreamZone(zoneId);
     // the Giant Den: a chamber is a generated floor like a dream's (reloads in place, its own light)
@@ -1447,7 +1525,7 @@ class World implements World3D {
     }
     const flags = this.flags();
     // a handover: the overlay covers the blocking part of the next zone's load (its first frame lifts it again)
-    if (this.firstFrame) {
+    if (this.firstFrame && !staged) {
       this.awaitingZoneFrame = true;
       setWorldBoot({ ready: false, label: label ?? `Travelling to ${z.name}`, loadedBytes: null, totalBytes: null, compile: null, background: null });
     }
@@ -1711,6 +1789,7 @@ class World implements World3D {
     this.traceArena(`enterArenaScene battle=${this.battle.active}`);
     const r = this.renderer;
     this.evolution?.cancel();
+    this.cutscenes?.scenes.cancel();
     this.fishing.cancel();
     this.autopilotTarget = null;
     this.input.override = null;
@@ -1799,6 +1878,7 @@ class World implements World3D {
   private onMessage(m: ServerMessage): void {
     switch (m.type) {
       case 'battleStart':
+        this.cutscenes?.scenes.cancel();
         this.input.setEnabled(false);
         this.updrafts?.cancel();
         this.fishing.cancel();
@@ -1982,21 +2062,27 @@ class World implements World3D {
     return leagueSpeaker(id);
   }
 
-  /** Opens `d` now, or — during a battle — once the result card is dismissed (the post-battle prompts wait for it). */
+  /** Opens `d` once no battle runs and no dialogue is open (the post-battle prompts wait for it). */
   private showAfterBattle(d: DialogueLines, targetId: string): void {
-    const show = (): void => useUiStore.getState().setDialogue({ speaker: d.speaker, lines: d.lines, index: 0, targetId });
-    if (useUiStore.getState().battle === null) {
-      show();
-      return;
-    }
-    const off = useUiStore.subscribe(
-      (s) => s.battle === null,
-      (done) => {
-        if (!done) return;
-        off();
-        show();
+    this.afterLines.push(d, targetId);
+  }
+
+  /**
+   * The beat's cutscene in place of its dialogue, when it has one and the world can stage it. The interact goes out at the
+   * scene's release (or its end), so nothing the lines are about to say has already happened.
+   */
+  private playBeatScene(beatId: string, send: () => void): boolean {
+    const def = sceneForBeat(beatId);
+    if (def === null || this.cutscenes === null || !this.zoneLoaded || this.inArena || useUiStore.getState().battle !== null) return false;
+    useUiStore.getState().setDialogue(null);
+    void this.cutscenes.play(def, {
+      beat: storyBeat(beatId),
+      onRelease: () => {
+        this.readBeat = beatId;
+        send();
       },
-    );
+    });
+    return true;
   }
 
   /**
@@ -2009,6 +2095,7 @@ class World implements World3D {
       send();
       return;
     }
+    if (d.beatId !== null && this.playBeatScene(d.beatId, send)) return;
     const target = d.beatId !== null ? `beat:${d.beatId}` : targetId;
     if (!plan.sendOnFinish) {
       useUiStore.getState().setDialogue({ speaker: d.speaker, lines: d.lines, index: 0, targetId: target });
@@ -2032,7 +2119,7 @@ class World implements World3D {
    */
   private syncFirstPerson(): void {
     const want =
-      useViewStore.getState().firstPerson && this.director.battleFrame === null && !this.inArena && this.evolution?.active !== true;
+      useViewStore.getState().firstPerson && this.director.battleFrame === null && !this.inArena && this.evolution?.active !== true && this.cutscenes?.scenes.active !== true;
     if (want !== this.fpOn) {
       if (want) {
         const rig = this.renderer.camera as unknown as { dioramaYaw?: number };
@@ -2513,7 +2600,7 @@ class World implements World3D {
     const ui = useUiStore.getState();
     return (
       (ui.battle !== null && opts.battle !== false) || ui.evolution !== null || ui.dialogue !== null || ui.modal !== 'none' || ui.chatOpen || ui.prompts.length > 0 || ui.trade !== null || ui.challenge !== null ||
-      menuOpen() ||
+      menuOpen() || cutsceneOpen() ||
       this.fishing.active ||
       useBuddyTalkStore.getState().creatureId !== null
     );
@@ -3176,6 +3263,7 @@ class World implements World3D {
     this.hudWriter.flush();
     // (4)
     if (this.zoneLoaded) this.syncFirstPerson();
+    this.cutscenes?.frame(frameDt);
     if (!this.dreamFreeze) this.renderer.frame(frameDt);
     this.listen();
     const ms = performance.now() - t0;
@@ -3607,6 +3695,7 @@ class World implements World3D {
   }
 
   dispose(): void {
+    this.afterLines.clear();
     if (this.disposed) return;
     this.disposed = true;
     this.stop();

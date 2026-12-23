@@ -135,6 +135,8 @@ export interface MatchQueueDeps {
   readonly arenaRoom: () => Promise<{ readonly roomId: string }>;
   /** false → the entry is stale (its process died without a leave) and is dropped */
   readonly isOnline: (playerId: string) => Promise<boolean>;
+  /** true → the player is watching a cutscene: they keep their place and wait, and are not paired this pass */
+  readonly isHeld?: (playerId: string) => Promise<boolean>;
 }
 
 function parseEntry(raw: unknown): RankedEntry | null {
@@ -199,8 +201,8 @@ export class MatchQueue {
       const now = this.deps.clock();
       const live: RankedEntry[] = [];
       for (const e of await this.entries()) {
-        if (await this.deps.isOnline(e.playerId)) live.push(e);
-        else await this.kv.hdel(RANKED_QUEUE_KEY, e.playerId);
+        if (!(await this.deps.isOnline(e.playerId))) await this.kv.hdel(RANKED_QUEUE_KEY, e.playerId);
+        else if ((await this.deps.isHeld?.(e.playerId)) !== true) live.push(e);
       }
       const pairs = pairUp(live, now);
       if (pairs.length === 0) return [];

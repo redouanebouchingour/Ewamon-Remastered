@@ -25,6 +25,7 @@ import { createPeopleSource } from './looks.js';
 import { NpcModelStage } from './npcModels.js';
 import { isDevBuild } from '../env.js';
 import { Stage, type StageGround } from './battleStage.js';
+import { SceneStage } from './sceneStage.js';
 import { VfxSystem } from './vfx.js';
 import { GroundCoverReveal } from './groundCover.js';
 import { PropCutaway } from './propCutaway.js';
@@ -48,6 +49,8 @@ export interface Part3 {
   readonly npcModels: NpcModelStage;
   readonly vfx: VfxSystem;
   readonly stage: Stage;
+  /** Cutscenes in the world (§10.7.11): the client begins a part and lends it a clock. */
+  readonly scenes: SceneStage;
   readonly hud: CanvasHudLayer;
   /** Flattens the grass around shown creatures near the camera focus (IMPLEMENTATION-NOTES Part 5, T3). */
   readonly reveal: GroundCoverReveal;
@@ -119,6 +122,12 @@ function build(ctx: HostContext): Part3 {
     typeColors: (t) => hud.setTypeColors(t),
     post: ctx.post.uniforms,
   });
+  let sceneGround: StageGround | null = null;
+  const scenes = new SceneStage({
+    parent: ctx.scene, sprites, actors, vfx, rig, effects: () => ctx.effects(), post: ctx.post.uniforms,
+    ground: (x, z) => sceneGround?.sample(x, z) ?? 0,
+    lens: (l) => host.setSceneLens?.(l),
+  });
   const reveal = new GroundCoverReveal(sprites, () => rig.focus);
   const worldFx = new WorldFx({
     camera: ctx.camera3, harvestLevel: harvestUniform, walkers: combinedWalkers(actors, followers), focus: () => rig.focus as Vector3,
@@ -162,6 +171,7 @@ function build(ctx: HostContext): Part3 {
   hud.setScale = (s: number): void => { hudScale(s); applyInsets(); };
 
   const hook: FrameHook & { onZone(z: ZoneHandle | null): void } = {
+    beforeCamera: (dt) => scenes.update(dt),
     update(dtScaledMs: number, dtRealMs?: number): void {
       const real = dtRealMs ?? dtScaledMs;
       sprites.update(dtScaledMs);
@@ -206,12 +216,13 @@ function build(ctx: HostContext): Part3 {
       reveal.setMask(mask);
       worldFx.onZone(z);
     },
-    dispose(): void { reveal.dispose(); worldFx.dispose(); followers.dispose(); npcModels.dispose(); vfx.dispose(); sprites.dispose(); },
+    dispose(): void { scenes.dispose(); reveal.dispose(); worldFx.dispose(); followers.dispose(); npcModels.dispose(); vfx.dispose(); sprites.dispose(); },
   };
 
   const bundle: Part3 = {
-    sprites, rig, actors, followers, npcModels, vfx, stage, hud, reveal, pad, worldFx, hook,
+    sprites, rig, actors, followers, npcModels, vfx, stage, scenes, hud, reveal, pad, worldFx, hook,
     setGround(g) {
+      sceneGround = g;
       stage.setGround(g);
       npcModels.setGround(g === null ? null : (x, z) => g.sample(x, z));
       // Phase D8: surfers ride the water level (the collider's surfaceY) with a ripple where it says open water

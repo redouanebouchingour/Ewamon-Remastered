@@ -20,6 +20,8 @@ export interface PresenceEntry {
   /** busy without a battle: a battle tower run is held between its fights, or a zone crossing is in flight */
   tower?: true;
   crossing?: true;
+  /** watching a cutscene (`sceneState`): busy for invites, and both match queues keep the player waiting */
+  scene?: true;
   /** the Dreamrift: the player is in a `dreamrift` room (roomId) — outside the world; zoneId is where they stood */
   readonly dream?: true;
   /** the Giant Den: with `dream`, the player is in a `giantDen` room (outside the world like a dream) */
@@ -27,7 +29,7 @@ export interface PresenceEntry {
 }
 
 /** The presence flags that make a player busy outside a battle or a trade (arena lobby `availability`). */
-export type PresenceFlag = 'tower' | 'crossing';
+export type PresenceFlag = 'tower' | 'crossing' | 'scene';
 
 export class PresenceStore {
   private readonly entries = new Map<string, PresenceEntry>();
@@ -67,7 +69,7 @@ export class PresenceStore {
     if (cur !== undefined) cur.tradeId = tradeId;
   }
 
-  /** Sets or clears a busy flag (`tower` / `crossing`); a no-op when the player is not present. */
+  /** Sets or clears a busy flag (`tower` / `crossing` / `scene`); a no-op when the player is not present. */
   setFlag(playerId: string, flag: PresenceFlag, on: boolean): void {
     const cur = this.entries.get(playerId);
     if (cur === undefined) return;

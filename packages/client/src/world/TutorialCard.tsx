@@ -21,6 +21,7 @@ import { useSettingsStore } from '../state/settings';
 import type { Keybinds } from '../state/settings';
 import { MoveMeter, TUTORIAL_MOVE_M, TUTORIAL_STEPS, accountOf, currentStep, derivedEvents, pastOpening, useTutorialStore } from '../state/tutorial';
 import type { TutorialStep } from '../state/tutorial';
+import { useCutsceneStore } from '../cutscene/state';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import s from './TutorialCard.module.css';
@@ -105,7 +106,8 @@ export function TutorialCard() {
   const account = useTutorialStore((st) => accountOf(st, accountId));
   const finish = useTutorialStore((st) => st.finish);
   const binds = useSettingsStore((st) => st.keybinds);
-  const covered = useUiStore((st) => st.battle !== null || st.dialogue !== null || !st.hudVisible);
+  const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null);
+  const covered = useUiStore((st) => st.battle !== null || st.dialogue !== null || !st.hudVisible) || filming;
   const past = progression !== null && pastOpening(progression);
   const running = accountId !== null && progression !== null && !account.done && !past;
   useTutorialTracker(accountId, running);

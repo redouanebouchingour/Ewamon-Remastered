@@ -9,7 +9,7 @@
 import type { Vector3 } from 'three/webgpu';
 import type { WeatherKind } from '../descriptors.js';
 import type { SharedUniforms } from '../materials/harvest.js';
-import { stepWetness } from '../materials/harvest.js';
+import { drainLight, stepWetness } from '../materials/harvest.js';
 import { FOG_START_M, GROVE_FOG_DENSITY, type HeightFog } from './fog.js';
 import type { LightRig } from './rig.js';
 import type { SkyController } from './sky.js';
@@ -384,6 +384,7 @@ export class DayCycle {
 
   setPalette(p: LightingPalette): void {
     this.palette = p;
+    this.x.sky.setSkyColours(p.skyZenith, p.skyHorizon);
     this.paletteSrgb = {
       zenith: hexToSrgb(p.skyZenith), ground: hexToSrgb(p.groundBounce),
       fogNight: hexToSrgb(p.fogColor[0]), fogNoon: hexToSrgb(p.fogColor[1]),
@@ -496,6 +497,7 @@ export class DayCycle {
     if (sh.fogMix > 0) {
       for (let c = 0; c < 3; c++) _lin[c] = lerp(_lin[c]!, srgbToLinear(this.shadowFog[c]!), sh.fogMix);
     }
+    drainLight(_lin, sky.harvestShare);   // a harvested zone's haze goes grey with it
     fog.uniforms.fogColor.value.setRGB(_lin[0], _lin[1], _lin[2]);
     fog.uniforms.fogDensity.value = this.palette.fogDensity * w.fogDensityMul * sh.fogDensityMul * airDensity;
     fog.uniforms.fogStart.value = (this.palette.fogStart ?? FOG_START_M) / Math.max(1, w.fogDensityMul) / Math.max(1, 1 + (airDensity - 1) * 0.4);
@@ -505,6 +507,8 @@ export class DayCycle {
     // Sky follows the real sun even below the horizon (§10.3.4).
     sunDirection(this.t, _dir);
     sky.setSunDirection(_dir.x, _dir.y, _dir.z);
+    moonDirection(this.t, _dir);
+    sky.setMoonDirection(_dir.x, _dir.y, _dir.z);
     sky.setEnvironmentIntensity(day.env * w.envMul * sh.envMul * this.mood.envMul);
 
     this.bake.sinceBakeMs += realDtMs;

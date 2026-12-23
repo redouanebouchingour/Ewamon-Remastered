@@ -129,6 +129,8 @@ describe('§4.7 auth', () => {
     bad(RegisterReq, { ...v, starter: 'pikachu' });
     ok(RegisterReq, { ...v, starter: 'glimfin' });
     ok(RegisterReq, { ...v, starter: 'cindercap' });
+    // without a starter: the opening asks (POST /start)
+    ok(RegisterReq, { username: v.username, email: v.email, password: v.password });
     bad(RegisterReq, { ...v, email: 'not-an-email' });
     ok(AuthRes, { access: 'a.b.c', refresh: 'r', player: profile });
     bad(AuthRes, { access: '', refresh: 'r', player: profile });
@@ -156,15 +158,17 @@ describe('§4.7 auth', () => {
 
 describe('§4.7 me / zone / profile / quests', () => {
   it('GET /me shape', () => {
-    ok(MeRes, {
+    const me = {
       ...profile,
       party: [creature()], box: [], inventory: { potion: 5 }, badges: ['bloom'], flags: ['met_wynn'],
       quests: [{ id: 'first_catch', progress: [{ questId: 'first_catch', objectiveId: 'catch_one', count: 0, done: false }], claimed: false }],
       battlePass: { trainerExp: 0, trainerLevel: 1, claimed: [], mythicalChoice: null, rewards: [] },
       presence: { roomId: null, zoneId: 'mirevale', shard: 0 }, unreadDm: { [U2]: 2 }, friendRequests: 1,
       liveOps: { dayKey: '2026-09-20', weekKey: '2026-W38', loginStreak: 3, extra: 'allowed' },
-    });
-    bad(MeRes, { ...profile, party: [] }); // a player always has ≥ 1 party member
+    };
+    ok(MeRes, me);
+    ok(MeRes, { ...me, party: [] }); // an account before its opening (POST /start)
+    bad(MeRes, { ...me, party: Array.from({ length: 7 }, () => creature()) });
     bad(MeRes, { ...profile }); // missing the extension
   });
 
@@ -450,7 +454,7 @@ describe('route table', () => {
     ]) {
       expect(paths, must).toContain(must);
     }
-    expect(ROUTE_KEYS).toHaveLength(148); // the 7 admin-page routes (inspector, grants, story, kick, announce, audit) + the 4 /den routes (Giant Den) + the 5 /dreamrift routes + GET + POST /banner + GET /conversations + the 6 /social routes (prefs, relation, blocks) + POST /dex/rewards/:rewardId/claim + POST /dex/viewed/:speciesId + GET /journal + GET + POST /journal/day/:day + GET /world/rumours/:zoneId + GET + POST /rival/words + POST /shop/haggle + the 5 /npc/quests routes + GET + POST /npc/memory + POST /npc/act + GET /camps + POST /camps/edit + /camps/abandon + GET + POST /bounties + GET /world/ecosystem/:zoneId + GET /nemeses + the 5 daycare / egg routes + GET /ghost + GET /legends + the 3 faction routes + GET /world/shadow + the 3 season routes + the 2 live routes + the 3 weather routes + GET /speedrun + /speedrun/:username + POST /challenge + 60 of §4.7 + the four Phase C6 email routes + Phase D2 POST /creature/:id/tutor + the 7 arena routes + the 2 replay routes + GET /creature/:id/history + the 2 daily routes
+    expect(ROUTE_KEYS).toHaveLength(150); // POST /start + POST /scenes/seen/:id + the 7 admin-page routes (inspector, grants, story, kick, announce, audit) + the 4 /den routes (Giant Den) + the 5 /dreamrift routes + GET + POST /banner + GET /conversations + the 6 /social routes (prefs, relation, blocks) + POST /dex/rewards/:rewardId/claim + POST /dex/viewed/:speciesId + GET /journal + GET + POST /journal/day/:day + GET /world/rumours/:zoneId + GET + POST /rival/words + POST /shop/haggle + the 5 /npc/quests routes + GET + POST /npc/memory + POST /npc/act + GET /camps + POST /camps/edit + /camps/abandon + GET + POST /bounties + GET /world/ecosystem/:zoneId + GET /nemeses + the 5 daycare / egg routes + GET /ghost + GET /legends + the 3 faction routes + GET /world/shadow + the 3 season routes + the 2 live routes + the 3 weather routes + GET /speedrun + /speedrun/:username + POST /challenge + 60 of §4.7 + the four Phase C6 email routes + Phase D2 POST /creature/:id/tutor + the 7 arena routes + the 2 replay routes + GET /creature/:id/history + the 2 daily routes
     expect(paths).toContain('GET /daily');
     expect(paths).toContain('POST /challenge');
     expect(paths).toContain('POST /daily/start');

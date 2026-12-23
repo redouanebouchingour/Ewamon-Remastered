@@ -332,7 +332,7 @@ if (def.alphaTest !== null) { m.alphaTest = def.alphaTest; m.maskShadowNode = al
 <!-- amended 2026-09-25: the draft block multiplied the baked (absolute) maps by the SurfaceDef values a second time, returned a vec3 colour (breaks alpha test and card shadows), mixed a view-space normal with the object-space normalGeometry, sampled terrain through three's triplanarTexture (which never sees a re-pointed map) and inlined per-surface constants (83 surfaces → one program each, over the programs cap). Render IMPLEMENTATION-NOTES C4, C5, C6, M1, M2, M3, M17: 7 structures for 83 surfaces, library fragment programs 27 → 8 -->
 Per-surface numbers are uniforms and the cheap feature flags too (wetness response, emissive-from-albedo, forced harvest, card wind amplitude, card back tint), so programs exist per `surfaceStructure()` = {standard, physical, card, water} × triplanar × trunk wind — **7 structures for the 83 surfaces**.
 
-Flat shading at level 2: `normalView` inside the normal sub-build is the interpolated geometry normal; the zone builder emits **unwelded** triangles for buildings and rocks (each face its own vertices), so it is the face normal and the level-2 look is faceted, exactly the old game's look. Terrain and scatter stay welded (their level-2 look is smooth vertex colour, which matches the old terrain). `harvestLevel 1` ("thinning") is the midpoint blend: maps at 50 %, normal detail halved, emissive at 50 %.
+Flat shading at level 2: `normalView` inside the normal sub-build is the interpolated geometry normal; the zone builder emits **unwelded** triangles for buildings and rocks (each face its own vertices), so it is the face normal and the level-2 look is faceted. Level 2 also takes 94 % of the colour out after the blend, level 1 takes 40 % (scatter tints, fog and sky follow; people and creatures keep theirs): a settled place is grey <!-- amended 2026-12-23: cutscenes -->. Terrain and scatter stay welded (their level-2 look is smooth vertex colour, which matches the old terrain). `harvestLevel 1` ("thinning") is the midpoint blend: maps at 50 %, normal detail halved, emissive at 50 %.
 
 `MaterialClass 'water'` is §10.5.6; `'emissive'` (`glass_warm`, `lava_glow`, …) is the same graph with `emissiveNode` set and `castShadow: false`.
 
@@ -1258,6 +1258,22 @@ a wanted board (two posts, a plank, three pinned notices) with a crate at its fo
 glowing claw marks; the banner a pole with a crossbar, a cloth flag with a metal band and a glowing diamond, a metal
 finial. No collider footprint (walk-through), no heightfield change; the geometry is recorded in the zone digest.
 Budget: the shown pieces only (a banner and up to three trophies, a few draws each); 16 hidden objects per camp cost no draw.
+
+### 10.7.11 Cutscenes in the world <!-- added 2026-12-23: cutscenes -->
+
+`Part3.scenes: SceneStage` (`stage/sceneStage.ts`) puts a compiled part's cast on the loaded zone's ground and runs `ScenePlayer`
+(`stage/scenePlayer.ts`) over it on the caller's clock. What it draws is a function of the time alone: seeking gives the same picture
+in both directions. One-shot cues (an effect, a shake) fire as the clock passes them and never in a step over 700 ms.
+
+- **Order.** The stage runs in `FrameHook.beforeCamera`, before the rig's update: a cut never shows a frame of the last shot.
+- **Lens.** It writes `DioramaRig.cine` with `free: true`: shadows, grass, rain and the focal plane centre on `cine.focus` (the cast)
+  instead of `look`, and the occluder fade is off. The lens stays 0.3 m over the ground. `end(easeMs)` flies back to the rig's pose.
+- **`setSceneMode(on)`** raises the LOD scale to 3 and squares the focal plane to the view; **`setSceneLens({ focusM, rangeM, strength })`**
+  sets the depth of field (strength 0 = none). Uniforms only; off restores both exactly.
+- **`setHarvestWave(level, x, z, radius)`**: the look `level` inside `radius` m of (x, z) over the zone's own, read by every surface through
+  `harvestBlend` (uniform `harvestWave`); the sky follows with the share of 110 m the front has crossed. `setHarvestLevel` ends it.
+- **Effects** are recipes of the pooled emitters (`stage/sceneFx.ts`); no light and no material is added.
+- **Sky dress** (`lighting/skyDress.ts`): stars and a moon disc that fade with daylight and cloud; `setStars(0..1)` = the share left.
 
 ---
 

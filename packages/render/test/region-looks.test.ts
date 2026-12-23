@@ -111,7 +111,7 @@ describe('region air (SPEC §10.5.12)', () => {
     const out = { fogDensity: 0, fog: [0, 0, 0] as number[] };
     const targets = {
       rig: { setFocus: () => undefined, applyDirectional: () => undefined, setPunctualMultiplier: () => undefined, setHemisphere: () => undefined },
-      sky: { setMood: () => undefined, setCloudCoverage: () => undefined, setSunDirection: () => undefined, setEnvironmentIntensity: () => undefined, bake: () => undefined, dispose: () => undefined },
+      sky: { harvestShare: 0, setSkyColours: () => undefined, setMoonDirection: () => undefined, setMood: () => undefined, setCloudCoverage: () => undefined, setSunDirection: () => undefined, setEnvironmentIntensity: () => undefined, bake: () => undefined, dispose: () => undefined },
       fog: { uniforms: { fogColor: { value: { setRGB: (r: number, g: number, b: number) => void (out.fog = [r, g, b]) } }, fogDensity: { get value() { return out.fogDensity; }, set value(v: number) { out.fogDensity = v; } }, fogStart: { value: 0 }, fogBase: { value: 0 }, fogFalloff: { value: 0 } } },
       shared: { timeOfDay: { value: 0 }, wetness: { value: 0 } },
     } as unknown as DayCycleTargets;

@@ -54,7 +54,7 @@ import { SkyController } from './lighting/sky.js';
 import { PrecipitationSheet, weatherParams } from './lighting/weather.js';
 import { coerceTimeScale } from './post/effects.js';
 import { GROVE_GRADE, type GradePalette } from './post/grade.js';
-import { ALL_PASSES_ON, GRAPH_PASSES, PostStack, type PassSwitches } from './post/pipeline.js';
+import { ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
 import { QUALITY_PROFILES, recommendedQuality, type GraphicsQuality } from './quality.js';
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, type DetailDistance } from './zone/detail.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
@@ -212,6 +212,14 @@ export interface Renderer {
   /** World effects (§10.7.8): false stills the air (the ambient motes) indoors. Optional for fakes. */
   setAmbient?(on: boolean): void;
   setHarvestLevel(l: HarvestLevel): void;      // §10.2.6
+  /** §10.7.11: `level` spreading `radius` m round (x, z) over the look the zone has (absent on fakes). */
+  setHarvestWave?(level: HarvestLevel, x: number, z: number, radius: number): void;
+  /** §10.3.3: how many of the night's stars are left, 0..1 (1 = all). Absent on fakes. */
+  setStars?(share: number): void;
+  /** §10.7.11: a cutscene films the zone at eye level: full models further out, a plain lens (`setSceneLens`). Absent on fakes. */
+  setSceneMode?(on: boolean): void;
+  /** §10.7.11: the focus of the scene mode's lens; strength 0 = no blur. Uniform writes, every frame if need be. Absent on fakes. */
+  setSceneLens?(l: SceneLens): void;
   setEffects(f: EffectsFlags): void;           // rebuilds the post graph; §10.8.4
   setPixelRatio(r: number): void;              // re-clamped by §10.1.3
   /**
@@ -326,7 +334,14 @@ export interface HostContext {
 }
 
 /** Per-frame hooks from other subsystems (e.g. billboards: uniform writes only). */
+/** A wave's front this far out (m) has taken the whole sky with it. */
+const HARVEST_WAVE_SKY_M = 110;
+/** The LOD distance multiplier while a cutscene films at eye level (§10.7.11). */
+export const SCENE_LOD_SCALE = 3;
+
 export interface FrameHook {
+  /** Before the camera's update: what poses the lens this frame (a cutscene), so a cut never shows a frame late. */
+  beforeCamera?(dtRealMs: number): void;
   /** `dtRealMs` (unscaled) is passed as a second argument for hooks that must not stop at hitstop (HUD clock, fades). */
   update?(dtScaledMs: number, dtRealMs?: number): void;
   setHarvestLevel?(l: HarvestLevel): void;
@@ -634,6 +649,7 @@ class RendererHost implements Renderer, HostContext {
   private cssH = 1;
   private scale = 1;
   private harvest: HarvestLevel = 0;
+  private sceneMode = false;
   private renderClockS = 0;
   private zone: ZoneHandle | null = null;
   private externalRoot: Group | null = null;
@@ -1604,10 +1620,24 @@ class RendererHost implements Renderer, HostContext {
     const lv = toHarvestLevel(l);
     this.harvest = lv;
     this.materials.uniforms.harvestLevel.value = lv;
+    this.materials.uniforms.harvestWave?.value.set(0, 0, 0, 0);
     for (const h of this.hooks) h.setHarvestLevel?.(lv);   // billboards.uniforms.harvestLevel (§10.4.6)
     this.lighting.setPunctualEnabled(lv < 2);
     this.sky.setHarvest(lv);
     this.day.invalidateEnvironment();
+  }
+
+  /**
+   * §10.7.11: the look `level` spreading over the zone, `radius` metres round (x, z) so far; the rest keeps the current one.
+   * Radius 0 takes it away. The sky follows with the share of the field the front has crossed. Uniform writes only; the
+   * caller ends it with `setHarvestLevel(level)`, which also switches the lamps.
+   */
+  setHarvestWave(l: HarvestLevel, x: number, z: number, radius: number): void {
+    const lv = toHarvestLevel(l);
+    const r = Number.isFinite(radius) ? Math.max(0, radius) : 0;
+    this.materials.uniforms.harvestWave?.value.set(x, z, r, lv);
+    const k = Math.min(1, r / HARVEST_WAVE_SKY_M);
+    this.sky.setHarvestShare((this.harvest + (lv - this.harvest) * k) / 2);
   }
 
   setEffects(f: EffectsFlags): void {
@@ -1635,9 +1665,32 @@ class RendererHost implements Renderer, HostContext {
     this.quality = next;
     this.lighting.setShadowMaps(QUALITY_PROFILES[next].sunShadowMap, QUALITY_PROFILES[next].actorShadowMap);
     if (this.materials.uniforms.waterBackdrop !== undefined) setWaterBackdrop(this.materials.uniforms.waterBackdrop, QUALITY_PROFILES[next].waterBackdrop);
-    setLodScale(QUALITY_PROFILES[next].lodScale);
+    this.applyLodScale();
     this.post.setQuality(next);
     this.resize(this.cssW, this.cssH);
+  }
+
+  setStars(share: number): void { this.sky.setStars(share); }
+
+  private applyLodScale(): void {
+    const own = QUALITY_PROFILES[this.quality].lodScale;
+    setLodScale(this.sceneMode ? Math.max(SCENE_LOD_SCALE, own) : own);
+  }
+
+  /**
+   * §10.7.11: the LOD distances were chosen for the high camera; at eye level they show bald pines and bare house frames.
+   * On: `SCENE_LOD_SCALE` and an untilted lens (sharp until `setSceneLens`). Off: both exactly as they were. Uniforms and
+   * draw choices only: no post graph is rebuilt, nothing compiles.
+   */
+  setSceneMode(on: boolean): void {
+    if (this.disposed || on === this.sceneMode) return;
+    this.sceneMode = on;
+    this.applyLodScale();
+    this.post.setLens(on ? NO_LENS : null);
+  }
+
+  setSceneLens(l: SceneLens): void {
+    if (this.sceneMode) this.post.setLens(l);
   }
 
   setDetailDistance(d: DetailDistance): void {
@@ -1740,6 +1793,7 @@ class RendererHost implements Renderer, HostContext {
     const scaled = dt * this.scale;
 
     // (1) camera
+    for (const h of this.hooks) h.beforeCamera?.(dt);
     this.camera.update(scaled);
     const focus = (this.camera.focus as Vector3) ?? _focusFallback;
     setDetailFocus(focus.x, focus.z);
@@ -1747,8 +1801,9 @@ class RendererHost implements Renderer, HostContext {
     // first person (the rig posed the eye this same update, so the toggle never shows a frame of dither)
     const occ = this.materials.uniforms.occlusion;
     if (occ !== undefined) {
-      const rig = this.camera as CameraRig & { shotBlend?: number; firstPersonActive?: boolean };
-      setOcclusion(occ, this.camera3.position, focus, occlusionStrength(rig.shotBlend ?? 0, rig.firstPersonActive === true));
+      const rig = this.camera as CameraRig & { shotBlend?: number; firstPersonActive?: boolean; cine?: { readonly k: number; readonly free: boolean } };
+      const shot = Math.max(rig.shotBlend ?? 0, rig.cine?.free === true ? Math.min(1, rig.cine.k) : 0);
+      setOcclusion(occ, this.camera3.position, focus, occlusionStrength(shot, rig.firstPersonActive === true));
     }
     // (2) day cycle: uniforms only (+ PMREM re-bake when due)
     this.materials.uniforms.windTime.value += scaled / 1000;

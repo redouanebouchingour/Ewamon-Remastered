@@ -208,11 +208,19 @@ export {
 export type { BannerBackdropDef, BannerChoice, BannerCount, BannerFrameDef, BannerPinDef, BannerRarity, BannerStats, BannerTrackerDef, BannerUnlock } from './data/banners';
 export { BADGE_FLAGS, FLAG_IDS, FLAG_REGISTRY, VISITED_FLAGS, VISITED_PREFIX, badgeFlag, isKnownFlag, visitedFlag } from './flags';
 export type { FlagEntry } from './flags';
+export { OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
 
 // ─── schemas ─────────────────────────────────────────────────────────────────
 export * from './schema';
 
 // ─── §3.5 story runtime ──────────────────────────────────────────────────────
+export * from './scenes/types';
+export { SCENES, sceneDef, sceneForBeat } from './scenes/index';
+export { seatCrowd } from './scenes/crowd';
+export { OPENING, OPENING_EXIT, STARTER_SPOTS, openingEnd } from './scenes/opening';
+export type { OpeningStarter } from './scenes/opening';
+export { calmPart, compilePart, curtainAt, estimateLineMs, lineAt, lineSpeaker, lineText, sceneMs, voiceKey } from './scenes/compile';
+export type { CompileOptions, PartTimeline, TimedAction, TimedHold, TimedLine, TimedShot } from './scenes/compile';
 export { beatDoneFlag, beatEligible, flagsAfterBeat, harvestStateFor, leagueStoryGate, nextStoryBeat } from './story';
 
 // ─── §3.11 heightfield ───────────────────────────────────────────────────────

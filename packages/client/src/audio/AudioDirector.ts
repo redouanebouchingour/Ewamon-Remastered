@@ -6,8 +6,12 @@
  *                                   └→ reverb send → convolver(zone IR) → sfx
  *   ui → ui ────────────────────────────────────────────────┘
  *
- * The context is created on the first user gesture (pointerdown / keydown, once) and resumed; before that every
- * `play()` is a no-op. SILENT PATH: with no manifest (`public/audio/manifest.json` absent — the pipeline has not run)
+ * A cutscene (`scene`, sceneAudio.ts) has its own music and voice buses into master, and two gains (world music, world
+ * sfx) that take the graph above down while it runs. The voice bus follows the settings' `voices` slider by itself.
+ *
+ * The context is created on the first user gesture (pointerdown / keydown, once) and resumed; a gesture made before the
+ * director existed counts too (unlock.ts). Before that every `play()` is a no-op.
+ * SILENT PATH: with no manifest (`public/audio/manifest.json` absent: the pipeline has not run)
  * the director keeps every piece of state (theme, threat, night, duck, bus gains, reverb zone) and answers every call,
  * but fetches and plays nothing. Stems loop by double-scheduling two sources 200 ms ahead of the loop point (never
  * `loop = true`), all four of a theme started at the same `currentTime + 0.05`. Voices: 24, per-id cooldown 40 ms,
@@ -16,10 +20,17 @@
  */
 import { sameMood } from '../battle/mood';
 import type { BattleMood } from '../battle/mood';
+import { useSettingsStore } from '../state/settings';
 import type { AudioManifest, StemRef } from './manifest';
-import { MIXER, dbToGain, nightGain, perceptual } from './mixer';
+import { MIXER, dbToGain, nightGain, perceptual, sceneMusicGain } from './mixer';
+import { createSceneAudio } from './sceneAudio';
+import type { SceneAudio, SceneNodes } from './sceneAudio';
+import { newAudioContext, releaseAudioContext, unlockedAudioContext } from './unlock';
 
-export type Bus = 'master' | 'music' | 'sfx' | 'ui';
+export type { SceneAudio, SceneClipRef, SceneMusic, SceneVoice, StemGains } from './sceneAudio';
+
+/** `voice`: recorded cutscene lines (the browser's speech synthesis does not run through the graph) */
+export type Bus = 'master' | 'music' | 'sfx' | 'ui' | 'voice';
 export type ReverbKind = 'outdoor' | 'plaza' | 'interior' | 'cave';
 export interface Vec3 { readonly x: number; readonly y: number; readonly z: number }
 
@@ -40,7 +51,9 @@ export interface AudioDirector {
   suspend(): void;
   resume(): void;
   // ---- additions ----
-  /** Arms context creation on the first pointerdown / keydown of `target`. */
+  /** The sound of an in-engine cutscene: score, stingers, voices. */
+  readonly scene: SceneAudio;
+  /** Arms context creation on the first pointerdown / keydown of `target`; at once when the app had its gesture. */
   armOnGesture(target: Pick<Window, 'addEventListener' | 'removeEventListener'>): void;
   /** Theme id of a zone (manifest.zoneThemes) or the biome name. */
   themeFor(zoneId: string, biome: string): string;
@@ -78,7 +91,7 @@ interface StemPlayer {
 }
 
 export const STEMS = ['base', 'threat', 'biome', 'night'] as const;
-type StemName = (typeof STEMS)[number];
+export type StemName = (typeof STEMS)[number];
 
 /** The music low-pass: the lower of a harvested zone's and a Majin form's (open otherwise). */
 export function musicLowpassHz(harvested: boolean, mood: BattleMood | null): number {
@@ -134,6 +147,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   let convolver: ConvolverNode | null = null;
   let duckGain: GainNode | null = null;
   let lowpass: BiquadFilterNode | null = null;
+  let sceneNodes: SceneNodes | null = null;
   const irs = new Map<ReverbKind, AudioBuffer>();
   const stems = new Map<StemName, StemPlayer>();
   const buffers = new Map<string, Promise<AudioBuffer | null>>();
@@ -151,7 +165,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
 
   const st = {
     silent: true, contextReady: false, theme: null as string | null, threat: false, night: 0, harvested: false, mood: null as BattleMood | null, ducked: false,
-    reverb: 'outdoor' as ReverbKind, buses: { master: 1, music: 1, sfx: 1, ui: 1 } as Record<Bus, number>, voices: 0, played: 0, dropped: 0,
+    reverb: 'outdoor' as ReverbKind, buses: { master: 1, music: 1, sfx: 1, ui: 1, voice: 1 } as Record<Bus, number>, voices: 0, played: 0, dropped: 0,
   };
 
   const now = (): number => (ctx !== null ? ctx.currentTime : 0);
@@ -193,14 +207,23 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     lowpass.type = 'lowpass';
     lowpass.frequency.value = 22050;
     lowpass.Q.value = MIXER.harvestLowpass.q;
-    lowpass.connect(music).connect(duckGain).connect(master);
+    const worldMusic = c.createGain();
+    lowpass.connect(music).connect(duckGain).connect(worldMusic).connect(master);
     sfxBus = c.createGain();
     sfxBus.connect(master);
+    const worldSfx = c.createGain();
+    worldSfx.connect(sfxBus);
+    const sceneMusic = c.createGain();
+    const musicDuck = c.createGain();
+    sceneMusic.connect(musicDuck).connect(master);
+    const voice = c.createGain();
+    voice.connect(master);
+    sceneNodes = { music: sceneMusic, musicDuck, voice, sfx: sfxBus, worldMusic, worldSfx };
     uiBus = c.createGain();
     uiBus.connect(master);
     reverbSend = c.createGain();
     convolver = c.createConvolver();
-    reverbSend.connect(convolver).connect(sfxBus);
+    reverbSend.connect(convolver).connect(worldSfx);
     for (const k of ['outdoor', 'plaza', 'interior', 'cave'] as const) irs.set(k, makeIr(c, MIXER.irSeconds[k]));
     for (const name of STEMS) {
       const g = c.createGain();
@@ -220,6 +243,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     music!.gain.value = MIXER.music * perceptual(st.buses.music);
     sfxBus!.gain.value = MIXER.sfx * perceptual(st.buses.sfx);
     uiBus!.gain.value = MIXER.ui * perceptual(st.buses.ui);
+    sceneNodes!.music.gain.value = MIXER.music * sceneMusicGain(st.buses.music);
+    sceneNodes!.voice.gain.value = MIXER.voice * perceptual(st.buses.voice);
   }
   function applyReverb(): void {
     if (ctx === null) return;
@@ -240,7 +265,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
 
   function ensureContext(): void {
     if (ctx !== null) return;
-    const make = opts.createContext ?? (() => (typeof AudioContext !== 'undefined' ? new AudioContext() : null));
+    const make = opts.createContext ?? (() => unlockedAudioContext() ?? newAudioContext());
     ctx = make();
     if (ctx === null) return;
     buildGraph(ctx);
@@ -251,6 +276,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       useFallback = probe.canPlayType('audio/webm; codecs=opus') === '';
     }
     if (st.theme !== null) startTheme(st.theme);
+    scene.refresh();
   }
 
   function fetchBuffer(url: string): Promise<AudioBuffer | null> {
@@ -318,13 +344,16 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const p = stems.get(name)!;
       if (p.buffer === null || p.nextAt <= 0) continue;
       if (p.nextAt - t > MIXER.scheduleAheadS) continue;
+      const span = p.loopEnd - p.loopStart;
+      if (!(span > 0)) continue;
       const src = ctx.createBufferSource(); // alloc-ok: one source per stem per 16–64 s loop
       src.buffer = p.buffer;
       src.connect(p.gain);
-      const span = p.loopEnd - p.loopStart;
-      if (!(span > 0)) continue;
-      src.start(p.nextAt, p.loopStart, span);
-      p.nextAt += span;
+      // no step for a while (a scene that stops the world's clock): pick the loop up where it would be by now
+      const late = p.nextAt < t ? (t - p.nextAt) % span : 0;
+      const at = Math.max(p.nextAt, t);
+      src.start(at, p.loopStart + late, span - late);
+      p.nextAt = at + span - late;
     }
   }
 
@@ -344,10 +373,28 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     v.id = '';
   }
 
+  const scene = createSceneAudio({
+    ctx: () => ctx,
+    manifest: () => manifest,
+    nodes: () => sceneNodes,
+    ramp,
+    urlOf,
+    fetchBuffer,
+    known: (url) => buffers.has(url),
+    decoded: (url) => decoded.get(url),
+    forget: (url) => {
+      buffers.delete(url);
+      decoded.delete(url);
+    },
+    voicesAudible: () => st.buses.voice > 0 && st.buses.master > 0,
+  });
+
   const director: AudioDirector = {
     get state() {
       return st;
     },
+
+    scene: scene.api,
 
     async init(m) {
       manifest = m;
@@ -356,17 +403,22 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         // ui clips decode eagerly; music stems stream-decode per theme
         for (const [id, s] of Object.entries(m.sfx)) if (s.bus === 'ui') for (const c of s.clips) void fetchBuffer(urlOf(c)).then(() => id);
         if (st.theme !== null) startTheme(st.theme);
+        scene.refresh();
       }
     },
 
     armOnGesture(target) {
       if (armed !== null || ctx !== null) return;
+      const start = (): void => {
+        ensureContext();
+        if (manifest !== null) void director.init(manifest);
+      };
+      if (opts.createContext === undefined && unlockedAudioContext() !== null) return start();
       const fn = (): void => {
         target.removeEventListener('pointerdown', fn);
         target.removeEventListener('keydown', fn);
         armed = null;
-        ensureContext();
-        if (manifest !== null) void director.init(manifest);
+        start();
       };
       armed = { target, fn };
       target.addEventListener('pointerdown', fn);
@@ -460,8 +512,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       const gain = ctx.createGain();
       gain.gain.value = dbToGain(def.gainDb);
       src.connect(gain);
-      const bus = def.bus === 'ui' || sfxId.startsWith('ui_') ? uiBus! : sfxBus!;
-      if (at !== null && bus === sfxBus) {
+      const bus = def.bus === 'ui' || sfxId.startsWith('ui_') ? uiBus! : sceneNodes!.worldSfx;
+      if (at !== null && bus !== uiBus) {
         const p = ctx.createPanner();
         p.panningModel = MIXER.panner.panningModel;
         p.distanceModel = MIXER.panner.distanceModel;
@@ -544,11 +596,17 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         armed.target.removeEventListener('keydown', armed.fn);
         armed = null;
       }
+      offVoices();
+      scene.dispose();
       for (const v of voices) if (v.live) freeVoice(v);
-      if (ctx !== null) void ctx.close().catch(() => undefined);
+      if (ctx !== null) {
+        releaseAudioContext(ctx);
+        void ctx.close().catch(() => undefined);
+      }
       ctx = null;
       st.contextReady = false;
     },
   };
+  const offVoices = useSettingsStore.subscribe((s) => s.audio.voices, (v) => director.setBus('voice', v), { fireImmediately: true });
   return director;
 }

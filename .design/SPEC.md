@@ -92,6 +92,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.20 The Dreamrift — a generated dream every UTC day](#3.20-the-dreamrift-a-generated-dream-every-utc-day)
     - [3.21 The Giant Den: a crew down a den of giants](#3.21-the-giant-den-a-crew-down-a-den-of-giants)
     - [3.22 Ewa Utopia: the wild area](#3.22-ewa-utopia-the-wild-area)
+    - [3.23 Cutscenes](#3.23-cutscenes)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -167,6 +168,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.8 World effects](#10.7.8-world-effects)
     - [10.7.9 Followers](#10.7.9-followers)
     - [10.7.10 Camp bases](#10.7.10-camp-bases)
+    - [10.7.11 Cutscenes in the world](#10.7.11-cutscenes-in-the-world)
   - [§10.8 POST STACK](#§10.8-post-stack)
     - [10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)](#10.8.1-order-from-plan.md-realised-as-one-renderpipeline-graph)
     - [10.8.2 The graph (verbatim TS)](#10.8.2-the-graph-verbatim-ts)
@@ -226,9 +228,12 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.5.7 The encounter transition](#20.5.7-the-encounter-transition)
     - [20.5.8 The hit callout](#20.5.8-the-hit-callout)
     - [20.5.9 Staged battle sequences](#20.5.9-staged-battle-sequences)
+    - [20.5.10 Cutscenes](#20.5.10-cutscenes)
+    - [20.5.11 The opening](#20.5.11-the-opening)
   - [§20.6 IN-WORLD HUD](#§20.6-in-world-hud)
   - [§20.7 AUDIO](#§20.7-audio)
     - [20.7.1 Graph](#20.7.1-graph)
+    - [20.7.1a Cutscene sound and the unlock](#20.7.1a-cutscene-sound-and-the-unlock)
     - [20.7.2 Mixer table — every value the engine ships](#20.7.2-mixer-table-every-value-the-engine-ships)
     - [20.7.3 `AudioDirector`](#20.7.3-audiodirector)
     - [20.7.4 Asset manifest — the shape the client consumes (`40-pipelines.md` emits it as `public/audio/manifest.json`)](#20.7.4-asset-manifest-the-shape-the-client-consumes-40-pipelines.md-emits-it-as-publicaudiomanifest.json)
@@ -266,6 +271,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.3.9 Ewa Utopia's roaming creatures](#30.3.9-ewa-utopias-roaming-creatures)
     - [30.3.10 Sneaking and the thrown orb (Ewa Utopia)](#30.3.10-sneaking-and-the-thrown-orb-ewa-utopia)
     - [30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather](#30.3.11-ewa-utopias-hunt-the-starlit-grove-and-the-region-weather)
+    - [30.3.12 A player in a cutscene](#30.3.12-a-player-in-a-cutscene)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
     - [30.4.1 Session](#30.4.1-session)
     - [30.4.2 Message → action](#30.4.2-message-action)
@@ -2258,6 +2264,25 @@ story gate.
 
 ---
 
+### 3.23 Cutscenes <!-- added 2026-12-23: cutscenes -->
+
+A cutscene is data: `SceneDef { id, title, size: 'film' | 'scene' | 'talk' | 'reveal' | 'entrance', beatId?, phase?, recap, parts }`
+(`packages/content/src/scenes/types.ts`). A part is one place: its zone, its `anchor` (an NPC, a league trainer's hall, a point, the
+player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
+reshuffled zone moves the scene with it. A person who is an NPC or a league trainer (`npc`) wears the look the game gives them.
+
+- **Time.** `compilePart(part, { beat, voiceMs })` turns a part into one absolute timeline. A shot lasts as long as its lines need and
+  at least `ms`; a line lasts as long as its recording (`voiceKey(speaker, text)`), or an estimate until it is recorded. Pure: the
+  same input gives the same timeline.
+- **Words.** A scene of a story beat speaks the beat's own lines by index, each once and in order; a line in parentheses is a stage
+  direction, played and never spoken. `STORY` lines hold at most 140 characters.
+- **The gate.** `sceneErrors` (`scenes/check.ts`, run by `scenes.test.ts`) refuses an unknown look, species, NPC, clip, effect, sound
+  or theme, a line left out, a cast over 28 people, an action outside its shot and a scene over its size's length.
+- **Seen.** `SCENE_IDS` lists every scene id. `seen:scene:<id>` in `story_flags` records that one was watched; no beat, NPC or quest
+  may wait for it (validate).
+- **The opening** (`scenes/opening.ts`) is `OPENING`, the player's choice, then `openingEnd(partner)`; it leaves the player at
+  `OPENING_EXIT`.
+
 ## §4 @ewa/protocol WIRE
 
 Verified against `@colyseus/schema 5.0.32` `build/annotations.d.ts`: `type(type: DefinitionType, options?)`, `view(tag?: number)`, `MapSchema`, `ArraySchema`, `Schema`, `StateView` (`add(obj, tag?)`, `remove(obj, tag?)`, `subscribe(collection)`, `unsubscribe`, `dispose()`). Against `@colyseus/core 0.18.14` `build/Transport.d.ts`: `Client.view?: StateView`. TypeScript must compile with `experimentalDecorators: true` for these classes (the `@type` decorator is a legacy `PropertyDecorator`).
@@ -2442,7 +2467,8 @@ export const CLIENT_MESSAGES = {
   camp: CampMsg,
   dream: DreamMsg,   // added 2026-12-10: the Dreamrift (§3.20, 30-server-netcode.md §30.4.11): pick / ready / begin / relic / descend, inside a dream room only; limit 4 per second
   den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
-} as const;   // exactly 28 keys (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+  sceneState: SceneStateMsg,   // 2026-12-23: { on: boolean, id: /^[a-z0-9_]{2,40}$/ }, 8 per 5 s (30-server-netcode.md §30.3.12)
+} as const;   // exactly 32 keys (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -2539,7 +2565,9 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 
 | Method + path | Request | Response | Auth |
 |---|---|---|---|
-| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20) | `{ access, refresh, player: PlayerProfile }` | none |
+| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->) | `{ access, refresh, player: PlayerProfile }` | none |
+| `POST /start` <!-- added 2026-12-23: cutscenes --> | `{ starter, body }` (`body` in `BODIES`) | `MeRes`: the starter, its items, the body, the beat `first_witness` and the place `OPENING_EXIT`, in one transaction; 409 `alreadyStarted` for an account that owns a creature or has done the beat; 10/h | bearer |
+| `POST /scenes/seen/:id` <!-- added 2026-12-23: cutscenes --> | - | `{ flags }`; idempotent; 404 for an id outside `SCENE_IDS` | bearer |
 | `POST /auth/login` | `{ username, password }` | `{ access, refresh, player }` | none |
 | `POST /auth/refresh` | `{ refresh }` | `{ access, refresh }` (rotating) | none |
 | `POST /auth/logout` | `{ refresh }` | `204` | bearer |
@@ -3617,7 +3645,7 @@ if (def.alphaTest !== null) { m.alphaTest = def.alphaTest; m.maskShadowNode = al
 <!-- amended 2026-09-25: the draft block multiplied the baked (absolute) maps by the SurfaceDef values a second time, returned a vec3 colour (breaks alpha test and card shadows), mixed a view-space normal with the object-space normalGeometry, sampled terrain through three's triplanarTexture (which never sees a re-pointed map) and inlined per-surface constants (83 surfaces → one program each, over the programs cap). Render IMPLEMENTATION-NOTES C4, C5, C6, M1, M2, M3, M17: 7 structures for 83 surfaces, library fragment programs 27 → 8 -->
 Per-surface numbers are uniforms and the cheap feature flags too (wetness response, emissive-from-albedo, forced harvest, card wind amplitude, card back tint), so programs exist per `surfaceStructure()` = {standard, physical, card, water} × triplanar × trunk wind — **7 structures for the 83 surfaces**.
 
-Flat shading at level 2: `normalView` inside the normal sub-build is the interpolated geometry normal; the zone builder emits **unwelded** triangles for buildings and rocks (each face its own vertices), so it is the face normal and the level-2 look is faceted, exactly the old game's look. Terrain and scatter stay welded (their level-2 look is smooth vertex colour, which matches the old terrain). `harvestLevel 1` ("thinning") is the midpoint blend: maps at 50 %, normal detail halved, emissive at 50 %.
+Flat shading at level 2: `normalView` inside the normal sub-build is the interpolated geometry normal; the zone builder emits **unwelded** triangles for buildings and rocks (each face its own vertices), so it is the face normal and the level-2 look is faceted. Level 2 also takes 94 % of the colour out after the blend, level 1 takes 40 % (scatter tints, fog and sky follow; people and creatures keep theirs): a settled place is grey <!-- amended 2026-12-23: cutscenes -->. Terrain and scatter stay welded (their level-2 look is smooth vertex colour, which matches the old terrain). `harvestLevel 1` ("thinning") is the midpoint blend: maps at 50 %, normal detail halved, emissive at 50 %.
 
 `MaterialClass 'water'` is §10.5.6; `'emissive'` (`glass_warm`, `lava_glow`, …) is the same graph with `emissiveNode` set and `castShadow: false`.
 
@@ -4543,6 +4571,22 @@ a wanted board (two posts, a plank, three pinned notices) with a crate at its fo
 glowing claw marks; the banner a pole with a crossbar, a cloth flag with a metal band and a glowing diamond, a metal
 finial. No collider footprint (walk-through), no heightfield change; the geometry is recorded in the zone digest.
 Budget: the shown pieces only (a banner and up to three trophies, a few draws each); 16 hidden objects per camp cost no draw.
+
+### 10.7.11 Cutscenes in the world <!-- added 2026-12-23: cutscenes -->
+
+`Part3.scenes: SceneStage` (`stage/sceneStage.ts`) puts a compiled part's cast on the loaded zone's ground and runs `ScenePlayer`
+(`stage/scenePlayer.ts`) over it on the caller's clock. What it draws is a function of the time alone: seeking gives the same picture
+in both directions. One-shot cues (an effect, a shake) fire as the clock passes them and never in a step over 700 ms.
+
+- **Order.** The stage runs in `FrameHook.beforeCamera`, before the rig's update: a cut never shows a frame of the last shot.
+- **Lens.** It writes `DioramaRig.cine` with `free: true`: shadows, grass, rain and the focal plane centre on `cine.focus` (the cast)
+  instead of `look`, and the occluder fade is off. The lens stays 0.3 m over the ground. `end(easeMs)` flies back to the rig's pose.
+- **`setSceneMode(on)`** raises the LOD scale to 3 and squares the focal plane to the view; **`setSceneLens({ focusM, rangeM, strength })`**
+  sets the depth of field (strength 0 = none). Uniforms only; off restores both exactly.
+- **`setHarvestWave(level, x, z, radius)`**: the look `level` inside `radius` m of (x, z) over the zone's own, read by every surface through
+  `harvestBlend` (uniform `harvestWave`); the sky follows with the share of 110 m the front has crossed. `setHarvestLevel` ends it.
+- **Effects** are recipes of the pooled emitters (`stage/sceneFx.ts`); no light and no material is added.
+- **Sky dress** (`lighting/skyDress.ts`): stars and a moon disc that fade with daylight and cloud; `setStars(0..1)` = the share left.
 
 ---
 
@@ -5740,6 +5784,31 @@ Render plays three moments of a battle in the arena with the 3D trainers and cre
 
 **Bodies.** World3D preloads the 3D bodies a band may need (`data/content.ts` `bandModels`: every creature with a band form on a side that holds a band, and those forms) in render's `cinema` scope at the battle's start, whatever "Ewamons in battle" says: 2D cards are the battle default, and the transformation still walks round a body.
 
+### 20.5.10 Cutscenes <!-- added 2026-12-23: cutscenes -->
+
+`scene/CutsceneDirector.ts` plays a content `SceneDef` in the loaded zone; `scene/cutsceneHost.ts` holds what the world lends it.
+
+- **Clock.** Picture, voice, subtitles and cues follow the director's own clock, which stops while the tab is hidden.
+- **While it plays**: input off, canvas HUD and DOM chrome hidden (`data-filming`), `sceneState` on, first person off, other players and
+  creatures within 30 m unseen, and the server's light, weather and story flags wait (`SceneDirector.hold`). All of it is given back on
+  every way out; the light runs on to the world's own hour in 2.6 s.
+- **The story.** A beat with a scene plays it instead of its dialogue. The `interact` goes out at the scene's `release` cue or at its
+  end, never before: what the lines are about to say has not happened yet, and a scene left halfway plays again.
+- **Skip.** Holding Space, Enter, E or Escape for 900 ms skips to the next choice, else to the recap card. A tap turns the page in a
+  conversation. A choice is never skipped.
+- **Never hangs.** Bodies that do not load in 6 s are played without; a part that cannot be staged is passed over.
+- **Reduced motion**: every shot stands still on its first pose, nothing shakes.
+- `CutsceneOverlay` (film bars, subtitles, title, curtain, recap) reads what moves every frame from a plain object in its own animation
+  frame. Subtitle size: `accessibility.subtitleSize`.
+- A line that follows another (`after`, `post`) opens once no battle, dialogue or cutscene is on screen (`scene/afterLines.ts`).
+
+### 20.5.11 The opening <!-- added 2026-12-23: cutscenes -->
+
+The sign-up form asks for no starter. An account that owns no creature and has not done `first_witness` (`needsOpening`) joins no room:
+the world stages Mirevale, plays `OPENING`, asks for a look (`BODIES`) and a partner inside the picture, sends `POST /start` and plays
+`openingEnd`. The session's new party lets the shell join; `enterZone` takes over the zone that already stands there. Leaving halfway
+leaves nothing behind: the next login opens it again.
+
 ---
 
 ## §20.6 IN-WORLD HUD
@@ -5780,6 +5849,13 @@ AudioBufferSourceNode (ui) ─> GainNode(ui) ───────────�
 ```
 
 All nodes are standard WebAudio (`AudioContext`, `GainNode`, `PannerNode`, `ConvolverNode`, `DynamicsCompressorNode`, `AudioBufferSourceNode`); no library. The context is created on first user gesture (`pointerdown`/`keydown`, once) and `resume()`d; before that every `play()` is a no-op.
+
+### 20.7.1a Cutscene sound and the unlock <!-- added 2026-12-23: cutscenes -->
+
+`AudioDirector.scene` has buses of its own for music and voice; while a scene runs the world's music fades to 0 and its sfx drop 12 dB,
+and `stopScene` brings the zone theme back in phase. Scene music has a floor (gain 0.5 above slider 0, silent at 0), because the music
+slider ships at 0.1. The voice bus follows `audio.voices`. The first gesture anywhere in the app opens the AudioContext
+(`audio/unlock.ts`), and the director takes it over at boot.
 
 ### 20.7.2 Mixer table — every value the engine ships
 
@@ -6587,6 +6663,14 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
   is open to walk in before, but asleep).
 - **Region weather**: every weather bucket the room writes `ZoneState.regionWeather` (`<region>=<kind>` pairs); battles
   fight in the weather of the region they start in (§30.3.9).
+
+### 30.3.12 A player in a cutscene <!-- added 2026-12-23: cutscenes -->
+
+While `sceneState` is on, the room starts nothing on the player: no roamer charge, grass encounter, trainer sight, rival, challenge,
+trade, invite or match; their orbs, strikes, updrafts, fast travel and raid joins are refused. Input is acknowledged without moving
+them. Askers hear `busy` / `inScene`. Both match queues keep their place. A trainer who had spotted them waits, and `SPOT_TIMEOUT`
+starts again at the end. It ends on `off`, a battle, leaving, a new client, or 180 s after the last accepted `on`; the same scene renews
+once, and a player gets at most 10 minutes of it in 30. `PlayerState.inScene` tells the others.
 
 ## §30.4 BATTLE SUB-STATE
 

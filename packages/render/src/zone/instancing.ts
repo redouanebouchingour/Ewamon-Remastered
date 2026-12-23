@@ -25,7 +25,14 @@
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, NodeMaterial, StaticDrawUsage } from 'three/webgpu';
 import type { BufferGeometry, Material, Node, NodeBuilder, Sphere } from 'three/webgpu';
 import { Fn, attribute, float, instanceColor, length, mat4, normalLocal, positionLocal, positionPrevious, smoothstep, transformNormal } from 'three/tsl';
+import { drainTint, harvestBlend, type SharedUniforms } from '../materials/harvest.js';
 import { detailState } from './detail.js';
+
+/**
+ * The library uniforms the scatter tints read: a harvested zone's petals and leaves lose their tint with their colour.
+ * One per page, as the instancing itself; a zone build sets it. Null (a build without a library) = the tint as written.
+ */
+export const scatterHarvest: { uniforms: SharedUniforms | null } = { uniforms: null };
 
 /** The matrix rows (vec4 each) and the tint (vec3), as geometry attribute names. */
 export const SCATTER_MATRIX_ROWS = Object.freeze(['ewaInstM0', 'ewaInstM1', 'ewaInstM2', 'ewaInstM3'] as const);
@@ -149,5 +156,10 @@ const scatterInstance = Fn((_inputs: unknown, builder: NodeBuilder) => {
   (positionLocal as unknown as { assign(n: Node): void }).assign(m.mul(positionLocal).xyz);
   if (b.needsPreviousData()) (positionPrevious as unknown as { assign(n: Node): void }).assign(m.mul(positionPrevious).xyz);
   if (b.hasGeometryAttribute('normal')) (normalLocal as unknown as { assign(n: Node): void }).assign(transformNormal(normalLocal, m));
-  if (b.hasGeometryAttribute(SCATTER_COLOR_ATTRIBUTE)) (instanceColor as unknown as { assign(n: Node): void }).assign(attribute(SCATTER_COLOR_ATTRIBUTE, 'vec3'));
+  if (b.hasGeometryAttribute(SCATTER_COLOR_ATTRIBUTE)) {
+    const tint = attribute(SCATTER_COLOR_ATTRIBUTE, 'vec3') as unknown as Node<'vec3'>;
+    const u = scatterHarvest.uniforms;   // where the instance stands decides, so a tree turns as one
+    const drained = u === null ? tint : drainTint(tint, harvestBlend(u, row(SCATTER_MATRIX_ROWS[3]).xz as unknown as Node<'vec2'>) as Node<'float'>);
+    (instanceColor as unknown as { assign(n: Node): void }).assign(drained);
+  }
 }, 'void') as unknown as () => void;

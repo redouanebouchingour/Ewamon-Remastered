@@ -29,6 +29,9 @@ function rig() {
       },
       setCloudCoverage: () => undefined,
       setSunDirection: () => undefined,
+      setMoonDirection: () => undefined,
+      setSkyColours: () => undefined,
+      harvestShare: 0,
       setEnvironmentIntensity: (v: number) => {
         out.env = v;
       },

@@ -83,6 +83,14 @@ export function setLodScale(s: number): void {
   detailState.lodScale = Number.isFinite(s) && s > 0 ? s : 1;
 }
 
+/**
+ * The foliage tiers' radius (`ScatterField.syncFoliage`): the detail radius, widened by an LOD scale over 1 (a cutscene's;
+ * no quality preset has one), so the trees behind an actor at eye level are whole too.
+ */
+export function foliageRadius(): number {
+  return detailState.radius * Math.max(1, detailState.lodScale);
+}
+
 /** Whether a square chunk (centre, half edge) reaches within the detail radius of the focus. Pure in the state. */
 export function chunkInDetail(cx: number, cz: number, half: number): boolean {
   const r = detailState.radius;

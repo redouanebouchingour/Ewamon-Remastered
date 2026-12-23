@@ -3403,3 +3403,13 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - **Dex** opens from the session and refreshes behind (`dexLoader`) once a GET /dex has answered. GET /me carries no dex.
 - `Segmented` has `manual` for a choice with consequences (the challenge run): the arrows move the focus only.
 - No bulk release, and selected Box tiles cannot be dragged as a group.
+
+## Cutscenes (2026-12-23, SPEC §20.5.10, §20.5.11, §20.7.1a)
+
+- The five talk beats with `after` lines (bloom_after, drowned_harbour, current_after, fault_after, the_requisition) used to lose
+  their own lines: the server completes the beat while page one is up, and the `after` lines replaced it. `scene/afterLines.ts` queues.
+- Scene sound (`audio/sceneAudio.ts`): the zone theme is never stopped, only faded, so it returns in phase. `level()` is the RMS of the
+  decoded recording, not of the output: mouths move with the voice slider at 0. Decoded clips over 96 MB are dropped at `stopScene`.
+  Deviation from §20.7.1: the AudioContext may exist before the director (`audio/unlock.ts`).
+- Known: `setTheme` does not stop the old theme's sources, which run out under the new one.
+- A new account waits for the zone behind the boot overlay before its opening starts (18 to 26 s on the dev iGPU).

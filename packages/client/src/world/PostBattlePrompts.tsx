@@ -15,6 +15,7 @@ import { MoveList, MoveRow } from '../screens/detail/MoveRow';
 import { skipHint } from '../screens/detail/rules';
 import { toast } from '../state/notifications';
 import { applyInventoryDelta, toInventoryDelta, useSessionStore } from '../state/session';
+import { useCutsceneStore } from '../cutscene/state';
 import { useUiStore } from '../state/ui';
 import type { QueuedPrompt } from '../state/ui';
 import { Button } from '../ui/Button';
@@ -163,11 +164,13 @@ export function PostBattlePrompts() {
   const inBattle = useUiStore((st) => st.battle !== null);
   // a beat's `after` lines / a leader's `post` lines are read first, then the prompts
   const talking = useUiStore((st) => st.dialogue !== null);
+  // a cutscene or its recap is read first too
+  const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null);
   // the evolution sequence plays: the next prompt waits for it
   const evolving = useUiStore((st) => st.evolution !== null);
   // re-render when the creature changes (an evolve answered, a party move)
   useSessionStore((st) => st.inventory);
-  if (head === null || inBattle || talking || evolving) return null;
+  if (head === null || inBattle || talking || evolving || filming) return null;
   const c = findCreature(head.creatureId);
   if (c === null || (head.kind === 'evolve' && promptTarget(head, c) === null)) {
     queueMicrotask(next);

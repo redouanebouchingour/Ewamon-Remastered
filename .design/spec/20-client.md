@@ -900,6 +900,31 @@ Render plays three moments of a battle in the arena with the 3D trainers and cre
 
 **Bodies.** World3D preloads the 3D bodies a band may need (`data/content.ts` `bandModels`: every creature with a band form on a side that holds a band, and those forms) in render's `cinema` scope at the battle's start, whatever "Ewamons in battle" says: 2D cards are the battle default, and the transformation still walks round a body.
 
+### 20.5.10 Cutscenes <!-- added 2026-12-23: cutscenes -->
+
+`scene/CutsceneDirector.ts` plays a content `SceneDef` in the loaded zone; `scene/cutsceneHost.ts` holds what the world lends it.
+
+- **Clock.** Picture, voice, subtitles and cues follow the director's own clock, which stops while the tab is hidden.
+- **While it plays**: input off, canvas HUD and DOM chrome hidden (`data-filming`), `sceneState` on, first person off, other players and
+  creatures within 30 m unseen, and the server's light, weather and story flags wait (`SceneDirector.hold`). All of it is given back on
+  every way out; the light runs on to the world's own hour in 2.6 s.
+- **The story.** A beat with a scene plays it instead of its dialogue. The `interact` goes out at the scene's `release` cue or at its
+  end, never before: what the lines are about to say has not happened yet, and a scene left halfway plays again.
+- **Skip.** Holding Space, Enter, E or Escape for 900 ms skips to the next choice, else to the recap card. A tap turns the page in a
+  conversation. A choice is never skipped.
+- **Never hangs.** Bodies that do not load in 6 s are played without; a part that cannot be staged is passed over.
+- **Reduced motion**: every shot stands still on its first pose, nothing shakes.
+- `CutsceneOverlay` (film bars, subtitles, title, curtain, recap) reads what moves every frame from a plain object in its own animation
+  frame. Subtitle size: `accessibility.subtitleSize`.
+- A line that follows another (`after`, `post`) opens once no battle, dialogue or cutscene is on screen (`scene/afterLines.ts`).
+
+### 20.5.11 The opening <!-- added 2026-12-23: cutscenes -->
+
+The sign-up form asks for no starter. An account that owns no creature and has not done `first_witness` (`needsOpening`) joins no room:
+the world stages Mirevale, plays `OPENING`, asks for a look (`BODIES`) and a partner inside the picture, sends `POST /start` and plays
+`openingEnd`. The session's new party lets the shell join; `enterZone` takes over the zone that already stands there. Leaving halfway
+leaves nothing behind: the next login opens it again.
+
 ---
 
 ## §20.6 IN-WORLD HUD
@@ -940,6 +965,13 @@ AudioBufferSourceNode (ui) ─> GainNode(ui) ───────────�
 ```
 
 All nodes are standard WebAudio (`AudioContext`, `GainNode`, `PannerNode`, `ConvolverNode`, `DynamicsCompressorNode`, `AudioBufferSourceNode`); no library. The context is created on first user gesture (`pointerdown`/`keydown`, once) and `resume()`d; before that every `play()` is a no-op.
+
+### 20.7.1a Cutscene sound and the unlock <!-- added 2026-12-23: cutscenes -->
+
+`AudioDirector.scene` has buses of its own for music and voice; while a scene runs the world's music fades to 0 and its sfx drop 12 dB,
+and `stopScene` brings the zone theme back in phase. Scene music has a floor (gain 0.5 above slider 0, silent at 0), because the music
+slider ships at 0.1. The voice bus follows `audio.voices`. The first gesture anywhere in the app opens the AudioContext
+(`audio/unlock.ts`), and the director takes it over at boot.
 
 ### 20.7.2 Mixer table — every value the engine ships
 

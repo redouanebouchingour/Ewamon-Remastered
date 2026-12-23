@@ -173,7 +173,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], {
         react: [
           { when: 'grove_restored', lines: ["Bark's back. I put my hand on it for an hour. Don't tell anyone."] },
-          { when: 'grove_harvested', lines: ["I can find the hedge. I can't find the — the — I've picked in it forty years."] },
+          { when: 'grove_harvested', lines: ["I can find the hedge. I can't find the, the... I've picked in it forty years."] },
         ],
       }),
       npc('mire_route.wynn', 'Prof. Wynn', 10, -8, 'old_classy_female', ['Read them out with me.'], {
@@ -299,7 +299,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         'Record what you like. We do.',
       ], { when: 'badge:bloom', until: 'saw_assessment' }),
       npc('ash_route.charcoal_burner', 'a charcoal-burner', -40, -30, 'casual3_male', [
-        "Hedge was there this morning with birds in it. Now it's — it's hedge-coloured.",
+        "Hedge was there this morning with birds in it. Now it's... it's hedge-coloured.",
       ], {
         react: [{ when: 'heard_grey_year', lines: ["I'm not against them. My daughter eats. I'd just like to have been asked what the hedge was worth."] }],
       }),
@@ -310,7 +310,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     trainers: [
       tr('ash_route.kindler', 'Kindler Ysolde', -50, 30, 'emberwright', [['flampling', 9], ['wickling', 9], ['embrock', 10]], [
         'Flampling by day, wickling by night. I light both. Try me.',
-        "Hot enough. Go and see the hedge before the Office packs up — it's a thing to have seen.",
+        "Hot enough. Go and see the hedge before the Office packs up. It's a thing to have seen.",
       ], 540),
       tr('ash_route.hiker', 'Hiker Born', 50, -40, 'cowboy_male', [['pebfist', 9], ['coalette', 10]], ['These rocks are warm to the touch. They were not, last year.'], 540),
     ],
@@ -332,7 +332,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     healer: false,
     gym: null,
     storyRole: {
-      1: 'The first visible harvest — the player watches a Seam settle.',
+      1: 'The first visible harvest: the player watches a Seam settle.',
       2: 'A flat road the player crosses twice.',
       3: 'Still flat. Sunjaw at the caldera lip after the title (§7).',
     },
@@ -367,14 +367,14 @@ const BASE_ZONES: readonly ZoneDef[] = [
         "Kygra in the basin some mornings. Rarer than it was. Or I'm older than I was.",
       ]),
       npc('saltmourn.provisioner_a', 'Assessor Wren Tally', -14, -26, 'doctor_female_young', [
-        "Office station, Saltmourn. We don't draw here — you don't draw on a purchase. Tide Route, yes. Ask me anything.",
+        "Office station, Saltmourn. We don't draw here; you don't draw on a purchase. Tide Route, yes. Ask me anything.",
       ], {
         react: [{ when: 'ledger_read', lines: ["You've read the Yr 6 line then. Tide Route, first draw. It's why the marsh is the colour it is. It's also why there's a town."] }],
       }),
       npc('saltmourn.diver', 'a salvage diver', 12, 26, 'casual2_male', [
         "There's a quay down there. Stones, laid. Nobody laid them. I stopped asking.",
       ], {
-        react: [{ when: 'harbour_witness', lines: ['You caught the thing that sits on the stones. Does it — does it know what they are?'] }],
+        react: [{ when: 'harbour_witness', lines: ['You caught the thing that sits on the stones. Does it... does it know what they are?'] }],
       }),
     ],
     trainers: [],
@@ -429,7 +429,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         "Glimfin in the shallows, ripshell under the boards. Kygra out past the stage if the day's bright, and it's never bright.",
       ]),
       npc('tide_route.lamp_lighter', 'the lamp-lighter', 70, -20, 'old_classy_male', [
-        "Half these lamps won't take a flame. Wick's fine. Oil's fine. They just — don't hold it.",
+        "Half these lamps won't take a flame. Wick's fine. Oil's fine. They just... don't hold it.",
       ]),
     ],
     trainers: [
@@ -485,7 +485,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('stormrook.provisioner_a', "Bursar's courier Ilse Penn", -10, 22, 'suit_male', [
         'Office courier. I carry the ledger copy west once a month. Heavy book. Nobody reads it.',
       ], {
-        react: [{ when: 'ledger_read', lines: ["You did. That's a first for me. Was it — was it what you thought?"] }],
+        react: [{ when: 'ledger_read', lines: ["You did. That's a first for me. Was it... was it what you thought?"] }],
       }),
       npc('stormrook.child', 'a child', 8, 12, 'casual3_male', ["The east line hums at night! Zia says it's a telescope. Telescopes don't hum."]),
       npc('stormrook.meter_reader', 'a meter-reader', 30, 24, 'casual_male', ["Forty per cent, nights. I read the dial. I don't ask what a mirror wants with it."]),
@@ -613,7 +613,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     lore: [
       lo('lore_marrowdig_lease', 24, -26, 'Lease of the Deep Cut Seam, Yr 38', [
         'Granted to the Office of Provision in perpetuity, in consideration of the recovery of sixty-one.',
-        'Drawn against, for the recovery itself: Mire Route, first draw — seedrift ×22, mossling ×31, bloomsprite ×4, smellduck ×19, resilian ×9.',
+        'Drawn against, for the recovery itself: Mire Route, first draw: seedrift ×22, mossling ×31, bloomsprite ×4, smellduck ×19, resilian ×9.',
         "Bursar E. Quill. The Office notes the Seam under Marrowdig will be drawn on hereafter and the town's tenure will fall. The town agreed. The town was not told what tenure was.",
       ]),
       lo('lore_marrowdig_sixtyone', -34, 30, 'The Sixty-One', [
@@ -705,7 +705,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         when: 'badge:fault',
         react: [
           { when: 'new_column', lines: ["They read a new word last night. 'Attested.' Then they stopped, and argued. I've never heard them argue."] },
-          { when: 'ledger_read', lines: ["You've stood in the room I hear. Is it — is it a room? I've never been sure it was a room."] },
+          { when: 'ledger_read', lines: ["You've stood in the room I hear. Is it... is it a room? I've never been sure it was a room."] },
         ],
       }),
       npc('vesperveil.constable', 'the constable', -10, -20, 'soldier_male', [
@@ -713,10 +713,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
       npc('vesperveil.lantern_maker', 'a lantern-maker', 10, 20, 'casual_male', [
         "Memory's loose here. Always was. Ghosts are just recollections that decided not to be certain. I make lanterns so they can find the way back to the hedge.",
-        'I teach a little, too. Three thousand a lesson — the lanterns do not pay for themselves.',
+        'I teach a little, too. Three thousand a lesson. The lanterns do not pay for themselves.',
       ], { tutor: ['Shadow Sneak', 'Spectral Burn', 'Night Slash', 'Endeavor'] }),
       npc('vesperveil.gravetender', 'the gravetender', -30, 30, 'old_classy_male', [
-        "Nothing's buried here. There's nothing to bury — this is where things that never were come to be almost.",
+        "Nothing's buried here. There's nothing to bury. This is where things that never were come to be almost.",
       ], {
         react: [
           // the Sunken Crypt (data/hideouts.ts) at the back of his graveyard opens to a Champion
@@ -773,10 +773,10 @@ const BASE_ZONES: readonly ZoneDef[] = [
         "I walk here every Fall. My mother was fed from this hedge. I bring flowers. It's the least grey thing I can do for a grey road.",
       ]),
       npc('hollow_route.night_walker', 'a night-walker', -50, -30, 'ninja_male', [
-        "Nettlewisp and murkrat after dark; miscarmen if it's late and you're quiet. Malice if you're unlucky. Wraithtide in the black pool — that one's not from here.",
+        "Nettlewisp and murkrat after dark; miscarmen if it's late and you're quiet. Malice if you're unlucky. Wraithtide in the black pool; that one's not from here.",
       ]),
       npc('hollow_route.provisioner_a', 'Assessor Neve Odell', 10, 20, 'doctor_female_young', [
-        "This is where it started. Tenure's been nil since — you can't draw twice on a road you've emptied. We keep the flowers up.",
+        "This is where it started. Tenure's been nil since. You can't draw twice on a road you've emptied. We keep the flowers up.",
       ], {
         react: [{ when: 'escorted_out', lines: ["Reeve let you walk. She'd have told you it was procedure. It wasn't. She likes you."] }],
       }),
@@ -841,14 +841,14 @@ const BASE_ZONES: readonly ZoneDef[] = [
         'Ninety names on our memorial. Small town. Every one of them the Office fed the family of. And we still said no. Both things.',
       ]),
       npc('forgewall.plater', 'an armour-plater', 20, 26, 'viking_male', [
-        "Steel's the register of made things. Nothing remembered it; someone forged it. That's why the Office's people carry so much of it — a made thing argues with a memory.",
+        "Steel's the register of made things. Nothing remembered it; someone forged it. That's why the Office's people carry so much of it. A made thing argues with a memory.",
       ]),
       npc('forgewall.child', 'a child on the wall', 36, -20, 'casual3_male', [
         "I saw it! The Marshal and the one with the device and then Sable came out of our crowd and the grey ones went home!",
       ], { when: 'siege_held' }),
     ],
     trainers: [
-      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 40], ['ironcarab', 39], ['gemknight', 39], ['rivetalon', 41], ['toxshade', 40]], ["The Marshal's declined. So — the old way. Whoever's standing at the end holds the gate."], 3000, null)),
+      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 40], ['ironcarab', 39], ['gemknight', 39], ['rivetalon', 41], ['toxshade', 40]], ["The Marshal's declined. So, the old way. Whoever's standing at the end holds the gate."], 3000, null)),
     ],
     items: [it('fw1', 18, -18, 'hyper_potion', 2), it('fw2', 38, 34, 'revive', 2)],
     lore: [
@@ -859,7 +859,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
       lo('lore_forgewall_vault', 48, -56, 'The Sealed Vault', [
         'Under the bastion a blade was sealed with an oath. One oath, once. It is the reason the Seam here is so rich: a singular memory holds a great deal around it.',
-        'The Office would not draw the oath itself — nil tenure — but would draw everything it holds up.',
+        'The Office would not draw the oath itself (nil tenure) but would draw everything it holds up.',
         'Come with the Anvil Badge. The oath will look at you and decide whether you are the kind of holder it would answer.',
       ]),
     ],
@@ -892,7 +892,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     npcs: [
       npc('siege_route.sable', 'Sable', -60, 8, 'casual2_male', ["Don't make it a thing.", 'So get this far.'], { when: 'siege_held', until: 'act3_started' }),
       npc('siege_route.scrapper', 'a scrapper', 20, -30, 'viking_male', [
-        "Engines from a war. Whose? Nobody knows. Not drawn on — just old enough to have thinned by itself. That happens too. The Office isn't wrong about that.",
+        "Engines from a war. Whose? Nobody knows. Not drawn on, just old enough to have thinned by itself. That happens too. The Office isn't wrong about that.",
       ]),
       npc('siege_route.acier_hunter', 'an acier-hunter', 60, 40, 'knight_male', [
         "Acier in the engine-hulks. Steel and fighting. The rarest made thing on the road and it hits back. Twice I've seen one. Twice.",
@@ -942,7 +942,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_skyrend',
     npcs: [
       npc('skyrend.shrinekeeper', 'Under-keeper Rowan Vane', 20, -20, 'kimono_male', [
-        'Serpyre on the Ascent, sixty species in your device, and the Ascend Badge — then the shrine will show you the upper room.',
+        'Serpyre on the Ascent, sixty species in your device, and the Ascend Badge: then the shrine will show you the upper room.',
       ], {
         react: [{ when: 'saw_star_counts', lines: ["You've seen the charts. Most people look at one. You looked at the gap between them."] }],
       }),
@@ -1051,11 +1051,11 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('solenne.comptroller_varn', 'Comptroller Odile Varn', -3.5, -22.5, 'old_classy_female', [
         'I have never asked you to trust me. I have asked you to read.',
         'Thirty days.',
-      ], { when: 'badge:ascend', until: 'spire_confronted' }),
+      ], { when: 'badge:ascend', until: 'act3_started' }),
       npc('solenne.clerk_of_hall', 'the Clerk of the Hall', -8, -22, 'suit_male', ["The ledger's here. Anyone may read it. Nobody does."], {
         react: [
           { when: 'name_held', lines: ['Solenne. Solenne! I said it to the doorman four times. He said it back four times.'] },
-          { when: 'saw_capital_thinning', lines: ["The, the — I've lived here fifty years."] },
+          { when: 'saw_capital_thinning', lines: ["The, the... I've lived here fifty years."] },
         ],
       }),
       npc('solenne.bursar_quill', 'Bursar Elias Quill', 3.5, -22.5, 'suit_male', ["I've added a column.", 'Costs that appear on paper get argued about.'], { when: 'name_held' }),
@@ -1065,7 +1065,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         react: [{ when: 'sable_turned', lines: ["Teo's bed is paid a different way now. Some Warden. He doesn't know and I'm not telling him; he's twelve."] }],
       }),
       npc('solenne.granary_clerk', 'a granary clerk', -30, 20, 'casual_male', [
-        "Eleven bad years since the Office. Nobody hungry in any of them. I'm not sorry. I'm — I'd like to know what it cost. That's all. I'd like the number.",
+        "Eleven bad years since the Office. Nobody hungry in any of them. I'm not sorry. I'm... I'd like to know what it cost. That's all. I'd like the number.",
       ]),
     ],
     trainers: [],
@@ -1117,7 +1117,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         "Look up. That's the sky as it was. The Wardens keep it here so someone remembers what the count started at.",
       ]),
       npc('eclipse_shrine.pilgrim', 'a pilgrim', 30, 20, 'kimono_male', [
-        'Malice and devourest after dark. Ghost and fairy — absence and wonder. The two registers the first night was filed under.',
+        'Malice and devourest after dark. Ghost and fairy: absence and wonder. The two registers the first night was filed under.',
       ]),
     ],
     trainers: [],
@@ -1163,6 +1163,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     npcs: [
       npc('umbral_observatory.bursar_quill', 'Bursar Elias Quill', 0, 40, 'suit_male', ["I write the draw before the purchase, so I can't forget to."], {
         when: 'observatory_open',
+        until: 'name_held',
         react: [
           { when: 'holds_loosed', lines: ["There's something at the great lens. It isn't in any column. I've checked every column twice."] },
           { when: 'spire_confronted', lines: ["She's gone up. I told her the name was held. She said 'held by whom' and I didn't know. I write the book; I don't read the Wardens'."] },
@@ -1189,13 +1190,13 @@ const BASE_ZONES: readonly ZoneDef[] = [
     items: [it('uo1', -40, 40, 'dusk_orb', 2), it('uo2', 50, 50, 'phantom_orb', 2)],
     lore: [
       lo('lore_observatory_form', -6, -56, 'The Form', [
-        "'Let it have been that —'. The Bursar names the purchase in the charter's words and the substrate re-remembers.",
+        "'Let it have been that...' The Bursar names the purchase in the charter's words and the substrate re-remembers.",
         "The draw is stated first, aloud, so that the room hears what it costs. Marle's rule. No Bursar has ever skipped it.",
         'A mile west a woman hears every word through her window. The Office has known this since Yr 12 and has never drawn on her.',
       ]),
       lo('lore_observatory_ledger_line', 6, -56, 'Yr 38, 14th of Fall', [
-        'PROVISIONED — Marrowdig: relief of the Deep Cut cave-in; 61 recovered; shaft restored.',
-        'DRAWN AGAINST — mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9 (tenure high; Seam last drawn Yr 17).',
+        'PROVISIONED: Marrowdig: relief of the Deep Cut cave-in; 61 recovered; shaft restored.',
+        'DRAWN AGAINST: mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9 (tenure high; Seam never drawn before).',
         'Below, in a different hand, a brass token pressed into the paper hard enough to dent it.',
       ]),
     ],
@@ -1248,7 +1249,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     lore: [
       lo('lore_spire_firstmorning', 6, -66, 'The First Morning', [
         'Before there was anything to see, there was light to see it by. The Held remembers that as one thing and the Wardens called it Lumyth.',
-        'Not good. The register of wonder is Fairy; the first morning was filed under Cosmic and Psychic — the world, and the mind that noticed it.',
+        'Not good. The register of wonder is Fairy; the first morning was filed under Cosmic and Psychic: the world, and the mind that noticed it.',
         'It comes to be counted last of all. A holder with everything else is the only one it trusts.',
       ]),
       lo('lore_spire_vigil', 30, 50, 'The Vigil', [
@@ -1306,7 +1307,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
       lo('lore_rift_before', 0, 74, 'Voidraxis', [
         'The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start.',
-        'No trainer who has seen its face has remembered it — until an Attestor, which remembers for them.',
+        'No trainer who has seen its face has remembered it, until an Attestor, which remembers for them.',
         'It waits at the edge for the kind of holder who has held everything else. It does not want anything. It has never wanted. Wanting came with the morning.',
       ]),
     ],

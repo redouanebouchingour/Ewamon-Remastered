@@ -30,6 +30,7 @@ import { createAmbient } from '../talk/buddyAmbient';
 import type { AmbientSnapshot } from '../talk/buddyAmbient';
 import { useSessionStore } from './session';
 import { useSettingsStore } from './settings';
+import { cutsceneOpen } from '../cutscene/state';
 import { useUiStore } from './ui';
 
 const MODEL_ON = (import.meta.env as Record<string, string | undefined> | undefined)?.['VITE_NPC_TALK'] !== '0';
@@ -357,7 +358,7 @@ let ambientAbort: AbortController | null = null;
 export function uiBusy(): boolean {
   const ui = useUiStore.getState();
   const panel = typeof location !== 'undefined' && location.pathname !== '/play' && location.pathname !== '/play/';
-  return ui.dialogue !== null || ui.modal !== 'none' || ui.evolution !== null || ui.chatOpen || useBuddyTalkStore.getState().creatureId !== null || panel;
+  return cutsceneOpen() || ui.dialogue !== null || ui.modal !== 'none' || ui.evolution !== null || ui.chatOpen || useBuddyTalkStore.getState().creatureId !== null || panel;
 }
 
 /**

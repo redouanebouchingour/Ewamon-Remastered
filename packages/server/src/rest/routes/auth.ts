@@ -6,16 +6,12 @@ import type { ZoneId } from '@ewa/content';
 import { AuthRes, ForgotReq, LoginReq, LogoutReq, RefreshReq, RefreshRes, RegisterReq, ResetReq, VerifyReq } from '@ewa/protocol';
 import { isPersistError } from '@ewa/persist';
 import type { FastifyInstance } from 'fastify';
-import { newCreature } from '../../game/creatures';
+import { grantStarter } from '../../game/starter';
 import { dailyLogin } from '../../liveops/login';
 import { RESET_TTL_MS, VERIFY_TTL_MS, deliver, resetEmail, verifyEmail } from '../../mail/mailer';
 import { dummyHash, hashPassword, issueTokens, rotateTokens, verifyPassword } from '../auth';
 import { HttpError, out, rateLimit, requireAuth, toProfile } from '../http';
 import type { RestDeps } from '../http';
-
-/** Starter kit (§30.6.2): level 5, species default moves, ability index 0, full hp; potion ×5, spark_orb ×10. */
-export const STARTER_LEVEL = 5;
-export const STARTER_ITEMS: Readonly<Record<string, number>> = { potion: 5, spark_orb: 10 };
 
 export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
   const { repos, content, clock } = deps;
@@ -27,11 +23,9 @@ export function registerAuthRoutes(app: FastifyInstance, deps: RestDeps): void {
     try {
       const created = await repos.db.transaction(async (tx) => {
         const { id } = await repos.players.create(tx, { username: body.username, email: body.email.toLowerCase(), passwordHash }, now);
-        await repos.creatures.insert(tx, newCreature(content, body.starter, STARTER_LEVEL, { ownerId: id, moves: 'default' }), { kind: 'party', index: 0 });
-        await repos.inventory.addMany(tx, id, STARTER_ITEMS);
-        await repos.progress.markSeen(tx, id, body.starter, now);
-        await repos.progress.markCaught(tx, id, body.starter, false, now);
-        await repos.audit.write(tx, { actorId: id, action: 'auth.register', subject: id, detail: { starter: body.starter, ...(body.challenge !== undefined ? { challenge: body.challenge } : {}) } }, now);
+        // without a starter the account waits for the opening's POST /start (routes/scenes.ts)
+        if (body.starter !== undefined) await grantStarter(tx, repos, content, id, body.starter, now);
+        await repos.audit.write(tx, { actorId: id, action: 'auth.register', subject: id, detail: { ...(body.starter !== undefined ? { starter: body.starter } : {}), ...(body.challenge !== undefined ? { challenge: body.challenge } : {}) } }, now);
         // registration is the account's first login: day 1 of the streak (§30.9.1, IMPLEMENTATION-NOTES Q13)
         await dailyLogin(tx, repos, id, now.getTime());
         const row = (await repos.players.byId(tx, id))!;

@@ -108,7 +108,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     zoneId: 'stormrook',
     pre: ['Zia. Fast hands, faster voltage. Keep up if you can.', "Circuit Badge's on the line. Don't blink."],
     post: [
-      'The Circuit Badge. Overclocked and outclassed — me, this time.',
+      'The Circuit Badge. Overclocked and outclassed. Me, this time.',
       "You out-ran a current. That's not speed, that's a recollection that's sure of itself.",
       "Forty per cent of my night output goes east to a telescope. Go and look at the pylons. Then we'll both stop pretending.",
     ],

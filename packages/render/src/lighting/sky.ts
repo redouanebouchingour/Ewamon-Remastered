@@ -23,9 +23,12 @@
  *   (night → noon) never renders a frame with the previous period's gain.
  */
 import { DataUtils, HalfFloatType, PerspectiveCamera, PMREMGenerator, RenderTarget, Scene } from 'three/webgpu';
-import type { Vector3, WebGPURenderer } from 'three/webgpu';
+import type { Node, Vector3, WebGPURenderer } from 'three/webgpu';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { LAYERS, type HarvestLevel } from '../descriptors.js';
+import { hexToSrgb, srgbToLinear } from './color.js';
+import { SKY_DRESS, createSkyDress, dressSky, nightShare, noonShare, type SkyDress } from './skyDress.js';
+import { drainShare } from '../materials/harvest.js';
 import { DEFAULT_CLOUD_COVERAGE } from './weather.js';
 
 /** §10.3.3 intact values. */
@@ -95,6 +98,8 @@ export class SkyController {
   private readonly probeTarget = new RenderTarget(PROBE_SIZE, PROBE_SIZE, { type: HalfFloatType, depthBuffer: false });
   private readonly probeCamera = new PerspectiveCamera(150, 1, 0.1, 400);
   private disposed = false;
+  /** The visible sky's noon, night and grey (skyDress.ts); the environment sky keeps its own, all at 0. */
+  readonly dress: SkyDress = createSkyDress();
 
   constructor(private readonly gpu: WebGPURenderer, private readonly scene: Scene) {
     this.probeCamera.position.set(0, 0, 0);
@@ -121,6 +126,8 @@ export class SkyController {
       s.cloudDensity.value = SKY_INTACT.cloudDensity;
       s.cloudScale.value = SKY_INTACT.cloudScale;
       s.cloudSpeed.value = SKY_INTACT.cloudSpeed;
+      const m = s.material as unknown as { colorNode: Node<'vec4'> };
+      m.colorNode = dressSky(m.colorNode, s === this.sky ? this.dress : createSkyDress());
     }
     this.applyAtmosphere();
 
@@ -134,11 +141,34 @@ export class SkyController {
     this.envSky.sunPosition.value.set(x, y, z);
     const len = Math.hypot(x, y, z) || 1;
     this.sunElevationDeg = Math.asin(Math.max(-1, Math.min(1, y / len))) * 180 / Math.PI;
+    this.dress.noon.value = noonShare(this.sunElevationDeg);
+    this.dress.night.value = nightShare(this.sunElevationDeg, this.sky.cloudCoverage.value);
   }
+
+  /** Unit direction toward the moon (§10.3.4): where its disc stands. */
+  setMoonDirection(x: number, y: number, z: number): void { this.dress.moonDir.value.set(x, y, z); }
+
+  /** The zone palette's sky colours (sRGB hex): the noon sky takes a share of them. The light does not change with it. */
+  setSkyColours(zenith: string, horizon: string): void {
+    const put = (hex: string, out: Vector3): void => { const [r, g, b] = hexToSrgb(hex); out.set(srgbToLinear(r), srgbToLinear(g), srgbToLinear(b)); };
+    put(zenith, this.dress.zenith.value);
+    put(horizon, this.dress.horizon.value);
+  }
+
+  /** How many of the stars are left (0..1), for a sky that thins out. */
+  setStars(share: number): void { this.dress.stars.value = Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 1; }
+
+  /** 0 intact … 1 harvested, as the sky has it now. */
+  get harvestShare(): number { return this.harvest; }
 
   /** §10.2.6 / §10.3.3: level 2 → grey flat sky; level 1 → midpoint. */
   setHarvest(level: HarvestLevel): void {
-    this.harvest = level / 2;
+    this.setHarvestShare(level / 2);
+  }
+
+  /** Anywhere between intact (0) and harvested (1): a wave on its way over the zone (§10.7.11). */
+  setHarvestShare(k: number): void {
+    this.harvest = k;
     this.applyAtmosphere();
   }
 
@@ -152,6 +182,7 @@ export class SkyController {
   setMood(turbidityAdd: number, rayleighMul: number): void {
     this.moodTurbidity = turbidityAdd;
     this.moodRayleigh = rayleighMul;
+    this.dress.tint.value = turbidityAdd === 0 && rayleighMul === 1 ? SKY_DRESS.tint : 0;   // a held sky keeps its own colour
     this.applyAtmosphere();
   }
 
@@ -176,6 +207,8 @@ export class SkyController {
       s.rayleigh.value = rayleigh * this.moodRayleigh;
       s.cloudCoverage.value = coverage;
     }
+    this.dress.drain.value = drainShare(h);
+    this.dress.night.value = nightShare(this.sunElevationDeg, coverage);
   }
 
   /** Re-centres the visible sky on the camera (no allocation). */

@@ -370,3 +370,10 @@ returns `{ isShiny, isAlpha, form }`. `CreatureInstanceSchema.variantKey` is `z.
 member), routes `den`, `denOpen`, `denJoin`, `denRejoin`; `IN_DEN` is the `/zone/enter` 409 code. Codes reuse the
 Dreamrift's `DreamCodeSchema` (5 letters). Copies carry `shiny` where the Dreamrift's carry a relic. Client messages: 28,
 server messages: 33, routes: 141.
+
+## Cutscenes (2026-12-23)
+
+Client message `sceneState { on, id }`, `PlayerState.inScene` (appended last), `ChallengeFailReason` code `inScene`, routes
+`start` and `sceneSeen`. `RegisterReq.starter` is optional and `MeRes.party` may be empty (before `POST /start`).
+`StartReq` checks the body's shape only; the server refines it with `startRequestFor(BODIES)`. Client messages: 32,
+routes: 150.

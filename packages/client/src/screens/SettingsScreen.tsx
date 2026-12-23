@@ -376,6 +376,22 @@ function AccessibilityTab() {
       </div>
       <div className={s.control}>
         <div>
+          <p className={s.controlLabel}>Subtitles</p>
+          <p className={l.caption}>How large the words under a story scene are.</p>
+        </div>
+        <Segmented
+          label="Subtitle size"
+          value={a.subtitleSize}
+          options={[
+            { value: 'normal', label: 'Normal' },
+            { value: 'large', label: 'Large' },
+            { value: 'huge', label: 'Huge' },
+          ]}
+          onChange={(v) => set('accessibility', { subtitleSize: v })}
+        />
+      </div>
+      <div className={s.control}>
+        <div>
           <p className={s.controlLabel}>Colour vision</p>
           <p className={l.caption}>Swaps the type palette; every badge keeps its two-letter glyph.</p>
         </div>

@@ -40,7 +40,7 @@ export const TREE_SHAPES = {
   oak: { height: 0.86, girth: 1.0, lean: 0.35, branches: [3, 4], branchHeight: [0.55, 0.7], branchPitch: [0.75, 1.05], branchLength: [1.5, 2.4], clumpRadius: [1.35, 1.9], crownClumps: 2, cards: [58, 18, 6], cardSize: [1.6, 2.4], droop: false, conifer: false, roots: 5 },
   birch: { height: 1.0, girth: 0.62, lean: 0.25, branches: [2, 3], branchHeight: [0.58, 0.72], branchPitch: [0.45, 0.7], branchLength: [0.9, 1.5], clumpRadius: [0.95, 1.35], crownClumps: 2, cards: [40, 14, 5], cardSize: [1.3, 1.9], droop: false, conifer: false, roots: 4 },
   willow: { height: 1.0, girth: 1.12, lean: 0.55, branches: [3, 4], branchHeight: [0.55, 0.68], branchPitch: [0.9, 1.2], branchLength: [1.8, 2.6], clumpRadius: [1.5, 2.0], crownClumps: 1, cards: [52, 18, 6], cardSize: [1.4, 2.2], droop: true, conifer: false, roots: 6 },
-  pine: { height: 1.35, girth: 0.8, lean: 0.12, branches: [0, 0], branchHeight: [0.5, 0.6], branchPitch: [1.2, 1.4], branchLength: [1, 1.2], clumpRadius: [1.2, 1.6], crownClumps: 0, cards: [48, 16, 6], cardSize: [1.4, 2.0], droop: false, conifer: true, roots: 4 },
+  pine: { height: 1.35, girth: 0.8, lean: 0.12, branches: [0, 0], branchHeight: [0.5, 0.6], branchPitch: [1.2, 1.4], branchLength: [1, 1.2], clumpRadius: [1.2, 1.6], crownClumps: 0, cards: [48, 16, 9], cardSize: [1.4, 2.0], droop: false, conifer: true, roots: 4 },
   dead: { height: 0.9, girth: 0.9, lean: 0.5, branches: [3, 5], branchHeight: [0.45, 0.75], branchPitch: [0.6, 1.0], branchLength: [1.2, 2.2], clumpRadius: [0, 0], crownClumps: 0, cards: [0, 0, 0], cardSize: [1, 1], droop: false, conifer: false, roots: 5 },
 } as const satisfies Readonly<Record<string, TreeShape>>;
 
@@ -146,7 +146,7 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     if (count === 0) return;
     const cp = createPrng(seed ^ (0x9e37 + t * 7919));
     if (shape.conifer) {
-      const whorls = t === 0 ? 7 : t === 1 ? 4 : 2;
+      const whorls = t === 0 ? 7 : t === 1 ? 4 : 3;   // two left the trunk bare between foot and tip
       const per = Math.max(2, Math.round(count / whorls));
       for (let wv = 0; wv < whorls; wv++) {
         const f = wv / Math.max(1, whorls - 1);

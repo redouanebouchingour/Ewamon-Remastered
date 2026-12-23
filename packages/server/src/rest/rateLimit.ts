@@ -32,6 +32,7 @@ export const LIMITS = {
   weather: { max: 20, windowMs: 60_000 }, // GET /weather/cities per player (each one an Open-Meteo request)
   npcMemory: { max: 12, windowMs: 60_000 }, // POST /npc/memory per player (one per ended conversation)
   journal: { max: 12, windowMs: 60_000 }, // POST /journal/day/:day per player (a day's entry, rewritten now and then)
+  start: { max: 10, windowMs: 3_600_000 }, // POST /start per player (it can succeed once)
   // room messages (per client), from the spine §4.3
   input: { max: 30, windowMs: 1_000 },
   emote: { max: 1, windowMs: 1_500 },
@@ -57,6 +58,8 @@ export const LIMITS = {
   rankedQueue: { max: 4, windowMs: 5_000 },
   /** camp bases: a claim or a raid on the camp here, one per 2 s (protocol CLIENT_MESSAGE_LIMITS.camp) */
   camp: { max: 1, windowMs: 2_000 },
+  /** cutscenes: on / off (protocol CLIENT_MESSAGE_LIMITS.sceneState) */
+  sceneState: { max: 8, windowMs: 5_000 },
   /** every room message the spine gives no row (challengeReply, trade*, handoverAck): the generic 4 / 1 s of protocol's CLIENT_MESSAGE_LIMITS */
   roomOther: { max: 4, windowMs: 1_000 },
 } as const satisfies Record<string, Limit>;

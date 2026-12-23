@@ -125,6 +125,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
       return { roomId: room.roomId };
     },
     isOnline: async (playerId) => (await presenceMirror.lookup(playerId)) !== null,
+    isHeld: async (playerId) => (await presenceMirror.lookup(playerId))?.scene === true,
   });
   // every transaction the server runs is timed (§30.10.2 db.txPerSec / txP99Ms / poolInUse)
   const repos = { ...deps.repos, db: timedDb(deps.repos.db, metrics) };

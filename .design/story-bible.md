@@ -190,7 +190,7 @@
   Yr 38 · 14th of Fall · Bursar Quill
   PROVISIONED   Marrowdig — relief of the Deep Cut cave-in; 61 miners recovered; shaft restored.
   DRAWN AGAINST mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9
-                (tenure high; Seam last drawn Yr 17)
+                (tenure high; Seam never drawn before)
 ```
 
 3.5.3 The new column the ending adds (§5, beat `the_new_column`) is **ATTESTED**: whether the recollections drawn were held elsewhere first, and by whom. It is not a ban. It is a cost that appears on paper.
@@ -387,15 +387,15 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 **1 · `first_witness`** — mirevale, the Attestor bench behind Wynn's house. The starter choice UI opens after line 4 and the beat completes on the choice.
 - lines:
   - "You keep asking why the noon light's grey. Nobody else in this town asks. So: here."
-  - "This is an Attestor. It records a recollection — an Ewamon — so that it's held in two places. Mine, and the world's."
+  - "This is an Attestor. It records a recollection, an Ewamon, so that it's held in two places. Mine, and the world's."
   - "The world is forgetting itself. Slowly, I think. I want to know how slowly, and I want a record that doesn't depend on me."
   - "Three partners. I witnessed each one at the Seam on Mire Route and I've held them since. Pick one. The first entry in your Attestor will be mine, and then it will be yours."
-  - "Walk the eight badges. Record what you meet. And if anyone in a grey coat asks to see that device — show them. We are not hiding anything either."
+  - "Walk the eight badges. Record what you meet. If anyone in a grey coat asks to see that device, show them. We aren't hiding anything either."
 - after: -
 
 **2 · `mire_rival`** — mire_route, the hedgerow gap, thirty steps in.
 - lines:
-  - "So Wynn gave you one too. Figures. Mine's from the Office — Cinderhold station. It's a job. It's a good job."
+  - "So Wynn gave you one too. Figures. Mine's from the Office, Cinderhold station. It's a job. It's a good job."
   - "Junior Assessor. I catch what turns up at the Seams and they pay by the head. Pays better than the forge did."
   - "You've got that look. Like you've got a question. Ask it after."
   - "Race you to the first badge. Don't sulk when I win."
@@ -405,7 +405,7 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 
 **3 · `grove_stone`** — mirevale, the Grove-Stone at the town's north edge. Mira has a brass light-meter on a tripod.
 - lines:
-  - "Mira Thornwell. Grove-Keeper. You're the one with Wynn's device — good. Look at this."
+  - "Mira Thornwell. Grove-Keeper. You're the one with Wynn's device. Good. Look at this."
   - "Noon reading, this day, twenty years ago: the stone says what it should be. Noon reading today. Two-thirds."
   - "Not the trees. The trees are fine. The light through them is thinner, as if there were less of it to remember."
   - "I don't know what's doing it. I know it's real. Come to the gym when you're ready and I'll find out if you're real too."
@@ -414,31 +414,31 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 **4 · `bloom_after`** — mirevale, the gym door, after the badge.
 - lines:
   - "The Bloom Badge. Roots that held. Take it east."
-  - "The Office keeps a station at Cinderhold. They're good people; they fed this town in the Grey Year. Ask them about the light. They have more instruments than I do."
-  - "And keep that device open. Whatever's thinning the noon, I'd like it on a record somewhere that isn't my tripod."
+  - "The Office keeps a station at Cinderhold. They fed this town in the Grey Year. Ask them about the light. They have better instruments."
+  - "And keep that device open. Whatever's thinning the noon, I'd like it on a record that isn't my tripod."
 - after: -
 
 **5 · `first_harvest`** — ash_route, the cinder-hedge at the route's midpoint. A Provision crew of four is packing a field lens into a case; a stretch of hedge behind them has gone flat. The zone's `harvestState` flips to `harvested` on line 3 so the player watches it happen.
 - lines:
-  - "Afternoon. Assessor Reeve, Office of Provision. You're the twelfth Attestor — Wynn's. She said you'd come this way."
-  - "We've just closed this Seam. Cinderhold's granary was two hundred sacks short for winter; it isn't now. Everything's in the ledger."
+  - "Afternoon. Assessor Reeve, Office of Provision. You're the twelfth Attestor. Wynn's. She said you'd come this way."
+  - "We've just closed this Seam. Cinderhold was two hundred sacks short for winter. It isn't now. Everything's in the ledger."
   - "(The hedge behind her loses its bark, then its leaves, then its shadow. It stands there, the colour of a hedge.)"
-  - "That's a settled Seam. It'll grow back in a manner of speaking. Nobody's hurt. Here — the leaflet explains it better than I do."
+  - "That's a settled Seam. It'll grow back, in a manner of speaking. Nobody's hurt. Here, the leaflet explains it better than I do."
   - "Record what you like. We do."
 - after: -
 
 **6 · `forge_gratitude`** — cinderhold, in front of the Grey Year memorial by the forge.
 - lines:
-  - "You saw an assessment on the road. I can tell — everyone gets that face the first time."
-  - "Read the names. Four thousand one hundred. My grandmother's is the third column. The Office fed the rest."
-  - "This forge was my father's. When it burned the Office provisioned it back, and I've had it since. I don't ask how. I say thank you."
+  - "You saw an assessment on the road. I can tell. Everyone gets that face the first time."
+  - "Read the names. Four thousand one hundred. My grandmother's is in the third column. The Office fed the rest."
+  - "This forge was my father's. When it burned, the Office provisioned it back. I don't ask how. I say thank you."
   - "You want to fight about the light, come to the gym. You want to fight about the Office, go and read the ledger first. It's public."
 - after: -
 
 **7 · `sable_livery`** — tide_route, the salt-marsh boardwalk. Sable is in the grey coat with a brass token.
 - lines:
   - "Don't. I know. It's a coat."
-  - "Teo's in the Provision Hospital in Solenne. Two years. The treatment's provisioned, monthly. The bed goes to staff families first. So I'm staff."
+  - "Teo's in the Provision Hospital in Solenne. Two years. The bed goes to staff families first. So I'm staff."
   - "A wild thing at a Seam is the world talking to nobody. I catch it, it feeds a town. Tell me which part of that is wrong."
   - "Wynn's device or the Office's lens. Let's see which one you've been paying attention to."
 - after:
@@ -448,33 +448,33 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 **8 · `drowned_harbour`** — saltmourn, the harbourmaster's hut at the end of the quay. Maren has an old chart unrolled.
 - lines:
   - "Maren. Harbourmaster, and gym, when I'm not being harbourmaster. Wynn wrote. Sit."
-  - "My grandfather's chart. Same coast. No harbour. A mudflat and a tide-race. Every soul in this town will tell you the chart's wrong, and I've told them so myself."
-  - "Go down to the sunk quay at night. There's a recollection there — a wraithtide. Water and ghost. It's the only thing that remembers the harbour wasn't here."
+  - "My grandfather's chart. Same coast. No harbour. A mudflat and a tide-race. Everyone here will tell you the chart's wrong. So have I."
+  - "Go down to the sunk quay at night. There's a wraithtide there. It's the only thing that remembers the harbour wasn't here."
   - "Witness it for me. Put it in your device. I want the mudflat held somewhere I can point at."
 - after: -
 
 **9 · `current_after`** — saltmourn, the gym, after the badge.
 - lines:
   - "The Current Badge. You rode it."
-  - "Stormrook next. Zia Volt keeps the grid, and the Office buys more of her power than the rest of Ewa together. She'll have numbers. She always has numbers."
+  - "Stormrook next. Zia Volt keeps the grid, and the Office is her biggest customer. She'll have numbers. She always has numbers."
   - "And when you're back this way, tell the wraithtide the harbour's sorry. I can't. I'm the harbour."
 - after: -
 
 **10 · `grid_numbers`** — stormrook, the grid-house control room. Zia has a ledger of her own open.
 - lines:
-  - "Zia. Don't touch that. Wynn said you'd want the draw figures, so — draw figures."
-  - "Third pylon line, provisioned year twenty-seven, runs east over Galvan and terminates at the Umbral Observatory. Forty per cent of my night output."
+  - "Zia. Don't touch that. Wynn said you'd want the draw figures. So: draw figures."
+  - "Third pylon line, provisioned year twenty-seven. East over Galvan, straight to the Umbral Observatory. Forty per cent of my night output."
   - "Forty. For a telescope with a mirror ground flat. I've asked what it powers. The answer is 'assay'. I sell power; I stopped asking."
-  - "Cross the span and look at the pylons. Then come back and beat me and we'll both stop pretending it's a telescope."
+  - "Cross the span and look at the pylons. Then come back and beat me, and we'll both stop pretending it's a telescope."
 - after: -
 
 **11 · `the_lineman`** — galvan_route, the foot of the third pylon. An old lineman in Stormrook orange is oiling a junction he cannot name.
 - lines:
-  - "Afternoon. You're Wynn's. She used to come up here as a girl, before the — before she wore the grey."
+  - "Afternoon. You're Wynn's. She used to come up here as a girl, before the... before she wore the grey."
   - "I do the, the. This. Every third day. Thirty-one years. My hands know it."
-  - "I had a word for it. It's on the tip of my — it was there this morning."
+  - "I had a word for it. It's on the tip of my... It was there this morning."
   - "(He looks at the pylon for a long moment, then goes back to oiling it.)"
-  - "Tell Wynn the — tell her the thing's fine. She'll know which thing."
+  - "Tell Wynn the... Tell her the thing's fine. She'll know which thing."
 - after: -
 
 **12 · `sable_refuses`** — deepcut_route, the cutting's mouth.
@@ -483,107 +483,107 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
   - "Whatever you were going to say about the pylons. No. I've got a quota and a brother."
   - "Fight me or move."
 - after:
-  - "…You're still better. Fine."
+  - "You're still better. Fine."
   - "Marrowdig. Petra's people. The Office recovered sixty-one of them from under a mountain. Sixty-one. Go and tell *them* about the pylons."
 
 **13 · `the_seam`** — marrowdig, the pithead above the Deep Cut. Petra has a lease document in a tin.
 - lines:
   - "Petra Stonewright. You'll want the pit. Everyone with a device wants the pit."
-  - "Year thirty-eight we went past bedrock and hit something that isn't rock. A Seam, the Office calls it. Then the roof came in on sixty-one of my people."
+  - "Year thirty-eight we went past bedrock and hit something that isn't rock. A Seam. Then the roof came in on sixty-one of my people."
   - "The Office got them out. Every one. Then it leased the Seam. Then my cutters started forgetting how to cut."
-  - "Both of those things are true and I've kept them in separate pockets for three years. Beat me at the gym and I'll put them in the same one."
+  - "Both of those are true. I've kept them in separate pockets for three years. Beat me, and I'll put them in the same one."
 - after: -
 
 **14 · `fault_after`** — marrowdig, the gym, after the badge. Petra hands over the lease.
 - lines:
   - "The Fault Badge. Now hold out your hand."
-  - "The lease. Bursar Quill's signature, year thirty-eight, fourteenth of Fall. And under it — that. Those marks. The Office's shorthand."
+  - "The lease. Bursar Quill's signature, year thirty-eight. And under it, that. Those marks. The Office's shorthand."
   - "Your device writes in the same marks. I've seen it. Read them to me."
   - "(The Attestor renders the line: DRAWN AGAINST mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9.)"
-  - "…That's your road. That's the road you grew up on. They paid for my sixty-one with your hedgerow. Go east. Nyx Hollow hears them read that book every night."
+  - "That's your road. They paid for my sixty-one with your hedgerow. Go east. Nyx Hollow hears them read that book every night."
 - after: -
 
 **15 · `grove_gone`** — vesperveil, Nyx Hollow's parlour, night. Nyx has pages of transcribed notation. The player's home route flips to `harvested` as she reads.
 - lines:
   - "Sit down before I say it. Sit."
-  - "I hear the Observatory. A mile east. Every night a Bursar reads the book aloud, in the form — 'let it have been that' — and I write down what I hear. I thought I was ill."
-  - "Last night's line. Mire Route. Second draw. Tenure — they said 'tenure low, Attestor-held, proceed regardless'."
+  - "I hear the Observatory. Every night a Bursar reads the book aloud, and I write down what I hear. I thought I was ill."
+  - "Last night's line. Mire Route. Second draw. 'Tenure low. Attestor-held. Proceed regardless.'"
   - "(Somewhere west, a hedgerow that a child walked to school through becomes the colour of a hedgerow.)"
-  - "I'm sorry. It's done. It was done at about four in the morning. Wynn thought they wouldn't touch a road an Attestor-holder was from. She was wrong. Tell her I said so gently."
+  - "I'm sorry. It was done at about four in the morning. Wynn thought they'd never touch your road. She was wrong. Tell her gently."
 - after: -
 
 **16 · `wraith_after`** — vesperveil, the gym, after the badge.
 - lines:
   - "The Wraith Badge. You kept your head in a haunted field."
-  - "The cliff road east goes to the Observatory. The Office keeps the gate open — they'll let you in. They'll let anyone in. That's the frightening part."
+  - "The cliff road east goes to the Observatory. The gate is open. They'll let you in. They'll let anyone in. That's the frightening part."
   - "Read their book. You're the only one outside that building who can."
 - after: -
 
 **17 · `the_holding`** — umbral_observatory, the entry hall. A ring of orbs on a wall, floor to ceiling. Bursar Quill, thin, ink on his cuffs.
 - lines:
-  - "The twelfth Attestor. The Comptroller asked that you be let in when you came. Elias Quill. Bursar. I keep the book."
-  - "This is the holding. Stock, assayed and waiting. Every orb has a line in the ledger already written — I write the draw before the purchase, so I can't forget to."
-  - "Don't touch the wall. Not because it's dangerous. Because they're not yours and the charter is very clear about consent."
+  - "The twelfth Attestor. The Comptroller asked that you be let in. Elias Quill. Bursar. I keep the book."
+  - "This is the holding. Every orb has its line in the ledger already. I write the draw before the purchase, so I can't forget to."
+  - "Don't touch the wall. It isn't dangerous. They're not yours, and the charter is very clear about consent."
   - "She's upstairs, under the lens. Go up. Read what you like. That's what the book is for."
 - after: -
 
 **18 · `the_ledger`** — umbral_observatory, the lens room. The great mirror, ground flat, aimed at nothing. The working ledger open on a stand. Comptroller Varn, grey coat, white collar, a small card in her hand.
 - lines:
-  - "Odile Varn. Comptroller. Give me a moment — (she reads the card) — Odile. Varn. Yes. Twenty years under this lens; the name goes first and comes back with paper."
-  - "You can read the draw column. Good. Then read it. Every purchase for forty-one years, every Seam it cost. Nothing is hidden because nothing is wrong."
-  - "Nobody dies. A recollection unsaid never was; there is nothing to grieve. And what we buy is real, retroactively and forever. The harbour will never fail."
-  - "The alternative is the Grey Year. Four thousand one hundred names, and I know how many more there would have been because I have the roll."
-  - "We have never touched a legendary — a singular memory buys nothing. Never a trained creature without consent. Never a child's partner. Read the charter."
-  - "Your road was on the rate card. I'm sorry it was yours. It fed sixty-one miners' families for a winter. Show me the column where that was wrong."
+  - "Odile Varn. Comptroller. Give me a moment. Odile. Varn. Yes. Twenty years under this lens. The name goes first and comes back with paper."
+  - "You can read the draw column. Good. Every purchase for forty-one years, every Seam it cost. Nothing is hidden because nothing is wrong."
+  - "Nobody dies. What is unsaid never was; there is nothing to grieve. And what we buy is real, and always was. The harbour will never fail."
+  - "The alternative is the Grey Year. Four thousand one hundred names. I know how many more there would have been. I have the roll."
+  - "We have never touched a legendary. Never a trained creature without consent. Never a child's partner. Read the charter."
+  - "Your road was on the rate card. I'm sorry it was yours. It bought sixty-one miners out of the dark. Show me the column where that was wrong."
 - after: -
 
 **19 · `sables_turn`** — umbral_observatory, the lens room. Sable has been standing by the door in the grey coat through the whole of beat 18 and has read the Yr 38 line over the player's shoulder.
 - lines:
-  - "Bloomsprite times four. Mire Route. The week after I beat you — after you beat me."
+  - "Bloomsprite, times four. Mire Route, second draw. The week after I beat you. After you beat me."
   - "I caught those. Three thousand six hundred, by the head. I bought Teo's month with them."
-  - "I'm not going to say anything clever. I'm going to fight you because it's the only thing in this room I know how to do."
+  - "I'm not going to say anything clever. I'm going to fight you, because it's the only thing in this room I know how to do."
 - after:
-  - "(Sable takes the brass token off and lays it on the open ledger, on the Yr 38 line.)"
+  - "(Sable takes the brass token off and lays it on the open ledger, on the line of the second draw.)"
   - "I read it. That's all. I read it."
-  - "…Wynn's people can pay for a bed. She told me at Mirevale and I laughed at her. Tell her I've stopped laughing."
+  - "Wynn's people can pay for a bed. She told me at Mirevale and I laughed at her. Tell her I've stopped laughing."
 
 **20 · `escorted_out`** — umbral_observatory, the stair. Assessor Reeve, polite as at the hedge.
 - lines:
   - "You've read it. That's more than most manage. Now you leave, because that's the procedure, and I'm the procedure."
   - "Nothing personal. It never is. That's rather the point of an office."
 - after:
-  - "…Well. The procedure says I escort you out. It doesn't say I have to win."
-  - "The Comptroller has signed a requisition on Forgewall's bastion. Thirty days' notice, served. Marshal Rell has refused it. That's not a thing that happens. Go and see what it looks like."
+  - "Well. The procedure says I escort you out. It doesn't say I have to win."
+  - "The Comptroller wants Forgewall's bastion. Marshal Rell has refused her. That's not a thing that happens. Go and see what it looks like."
 
 **21 · `the_requisition`** — forgewall, the bastion gate. Rell has the requisition notice nailed to the gate.
 - lines:
   - "Rell. You'll have come from the cliff. Read that."
   - "Requisition of the bastion Seam for drawing, Comptroller's hand, thirty days. Legal. Correct. Served with a bow."
-  - "My answer's also legal. I stand in my own gate and anyone who wants the Seam under it comes through me, in the open, with the town watching."
-  - "The Assessor arrives at noon with a team. Stand the gate with me. Not for the badge. For the record — so someone with a device saw a town say no."
+  - "My answer's also legal. I stand in my own gate. Anyone who wants the Seam under it comes through me, with the town watching."
+  - "The Assessor arrives at noon. Stand the gate with me. Not for the badge. So someone with a device saw a town say no."
 - after: -
 
 **22 · `siege_of_forgewall`** — forgewall, the courtyard, noon. Assessor Hollis with four Provisioners behind him. The town on the walls.
 - lines:
   - "Marshal. Attestor. Bram Hollis, Office of Provision. The notice is valid and the thirty days are up."
-  - "The Grey Year memorial in this town has ninety names on it. This Seam would keep the next one at ninety. That is the whole of my argument and it is a good one."
-  - "The Marshal's declined. So — the old way. Whoever's standing at the end holds the gate."
+  - "The memorial in this town has ninety names. This Seam would keep the next one at ninety. That is my whole argument, and it's a good one."
+  - "The Marshal's declined. So, the old way. Whoever's standing at the end holds the gate."
 - after:
   - "(Sable steps out of the crowd on the wall, no coat, and stands at the player's shoulder.)"
-  - "…Right. That's the gate held, in the open, with the town watching. It'll go to the Comptroller as such."
-  - "For the record, Attestor — I'd have preferred to lose to the Marshal. It's nothing against you."
+  - "Right. That's the gate held, in the open, with the town watching. It'll go to the Comptroller as such."
+  - "For the record, Attestor: I'd have preferred to lose to the Marshal. It's nothing against you."
 
 **23 · `sable_beside`** — siege_route, the road up.
 - lines:
   - "Don't make it a thing."
-  - "Skyrend. Sylvane keeps the Wardens' shrine. Wynn says they've been waiting forty years for someone with a device to get this far. So get this far."
+  - "Skyrend. Sylvane keeps the Wardens' shrine. Wynn says they've waited forty years for someone to get this far. So get this far."
 - after: -
 
 **24 · `star_counts`** — skyrend, the Sky-Shrine records room. Three centuries of star-charts pinned floor to ceiling.
 - lines:
-  - "Sylvane. Keeper — of the shrine, not a Warden; they sit in Solenne. These are theirs. Three hundred years of counting the sky."
+  - "Sylvane. Keeper of the shrine, not a Warden; they sit in Solenne. These are theirs. Three hundred years of counting the sky."
   - "Fewer stars in every chart. Slow, then faster. The Office says: natural. The Wardens say: natural, *and* forty-one years of drawing on the thing the stars are held in."
-  - "Both true. The Wardens' answer wasn't a court — there isn't one that outranks a granary. It was the Attestors. Wynn is theirs. So, now, are you."
+  - "Both true. The Wardens' answer wasn't a court. It was the Attestors. Wynn is theirs. So, now, are you."
   - "The Ascend Badge is my judgement that you're a holder worth handing the rest to. Come and be judged."
   - "The oldest chart has three marks no star accounts for. The first keepers wrote beside them: hands, word, name."
 - after: -
@@ -591,37 +591,37 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 **25 · `shrine_of_first_night`** — eclipse_shrine, the altar-stone under the open sky, night.
 - lines:
   - "Shrinekeeper. This is the oldest shrine the Wardens have. Older than counting."
-  - "Here they first recorded the first night — the recollection of the first dark there ever was to remember anything against. They called it Noxmyth."
-  - "It isn't here. It hasn't been held by anyone in three centuries. But when a holder has witnessed enough, it comes to be counted. That's the shrine's only rule."
+  - "Here they recorded the first night: the first dark there ever was to remember anything against. They called it Noxmyth."
+  - "It isn't here. Nobody has held it in three centuries. But when a holder has witnessed enough, it comes to be counted."
   - "Keep witnessing. Come back when you have a hundred."
 - after: -
 
 **26 · `permanence_notice`** — solenne, the Provision Hall, the public lectern. Comptroller Varn is reading a notice to the hall.
 - lines:
-  - "— and so the Office gives thirty days' notice, in the charter's form, of the Permanence Provision."
-  - "The thinning is natural. It is accelerating. The Grey Year will come again and each time we will spend more to answer it. That cycle ends only if this world no longer needs to be remembered to be."
-  - "We will draw, once, on the largest recollection the substrate holds: the name it holds this world by. And we will direct: let it have been that Ewa does not need a holder."
-  - "(She reads her card.) Nothing dies. Everything bought is real. I have never asked you to trust me. I have asked you to read. The ledger is here. Thirty days."
+  - "...and so the Office gives thirty days' notice, in the charter's form, of the Permanence Provision."
+  - "The thinning is natural, and it is accelerating. The Grey Year will come again, unless this world no longer needs to be remembered to be."
+  - "We will draw once, on the name it holds this world by. And we will direct: let it have been that Ewa does not need a holder."
+  - "(She reads her card.) Nothing dies. Everything bought is real. I have never asked you to trust me. I have asked you to read. Thirty days."
   - "Attestor. I know you're there. You have thirty days too. Use them for something better than an argument."
 - after: -
 
 **27 · `restore_the_grove`** — mire_route, the harvested hedgerow. Wynn, with her own Attestor and the player's open side by side. The zone flips to `intact` on line 4.
 - lines:
-  - "They use a form. 'Let it have been that.' It directs the world to remember something in the gap. I'm going to use the same form and direct it to remember what was there."
-  - "It only works if the thing's held somewhere. You've witnessed the seedrift, the mossling, the bloomsprite — from this road and others. Your device holds them. Read them out with me."
-  - "Let it have been that this road had a hedgerow, and light through it, and these in it — "
+  - "They use a form. 'Let it have been that.' It tells the world what to remember in the gap. I'm going to tell it what was there."
+  - "It only works if the thing's held somewhere. Your device holds the seedrift, the mossling, the bloomsprite. Read them out with me."
+  - "Let it have been that this road had a hedgerow, and light through it, and these in it."
   - "(Bark. Leaves. A shadow. The hedge is a hedge.)"
-  - "…That's the first settled Seam in forty-one years to come back. Write down the time. Then go to the Spire. She's early."
+  - "That's the first settled Seam in forty-one years to come back. Write down the time. Then go to the Spire. She's early."
 - after: -
 
 **28 · `spire_withdrawal`** — celestial_spire, the top step, dawn. Varn alone with a field lens the size of a door. Solenne's `harvestState` goes to `thinning` on the after-block's first line.
 - lines:
-  - "Twenty-two days. You did the hedgerow. I read the entry — Quill wrote it up in the form; he insisted."
-  - "It doesn't change the arithmetic. One road back does not stop the Grey Year coming. This does."
-  - "I would rather you didn't stand there. I'd rather nobody stood there. Stand there anyway, if you must; I've never once asked anyone to leave a room they'd read their way into."
+  - "Twenty-two days. I have read every entry your device ever made. Quill copies them out in the form; he insisted."
+  - "It doesn't change the arithmetic. Witnessing does not stop the Grey Year coming. This does."
+  - "I'd rather nobody stood there. Stand there anyway, if you must. I've never asked anyone to leave a room they'd read their way into."
 - after:
   - "(The lens turns. Below, in Solenne, a thousand people reach for the name of their city and find the shape of it and not the word.)"
-  - "…It's held. The name. Not the common one — the one under it. It's held in a second place and the substrate won't let it go."
+  - "It's held. The name. Not the common one, the one under it. It's held in a second place and the world won't let it go."
   - "Who. Who has it. (She reads her card, and her hand is not steady.) Odile. Varn. Who has the name."
   - "(Three things come loose with the city's word and drift away from the Spire. None of them is the name.)"
 
@@ -636,42 +636,42 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 
 **30 · `capital_thinning`** — solenne, the Hall steps. The Clerk of the Hall, holding the public ledger and unable to read its cover.
 - lines:
-  - "Attestor — Attestor. The city. Everyone's saying 'the, the'. I can't — this is the ledger of the Office of Provision of —"
+  - "Attestor. Attestor. The city. Everyone's saying 'the, the'. I can't... this is the ledger of the Office of Provision of..."
   - "I've lived here fifty years."
-  - "The Wardens are in the league hall. Warden Kirei says to tell you it's held, and to tell you who by, and that you have to earn being told."
+  - "The Wardens are in the league hall. Warden Kirei says to tell you it's held, and that you have to earn being told who by."
 - after: -
 
 **31 · `wardens_charge`** — solenne, the league hall's antechamber. Kirei, with twelve Attestor records laid out.
 - lines:
   - "Kirei. I keep the count of the counts. Twelve devices; yours is the loudest by some way."
-  - "The name is held in a person. It has been for nineteen years. The person is the Champion, and the Champion tells the name to whoever out-holds them. That's the whole of the league and always was."
-  - "She can't draw on what's held in two places. Make it three. Go through Veil, Aurelia, me, and then Zeon — and be told."
-  - "Three old holds came loose at the Spire. Hands, a word, a name. Witness them if you can; a record of each makes hers harder."
+  - "The name is held in a person: the Champion, for nineteen years. Out-hold the Champion and be told. That's all the league ever was."
+  - "She can't draw on what's held in two places. Make it three. Go through Veil, Aurelia, me, and then Zeon. And be told."
+  - "Three old holds came loose at the Spire. Hands, a word, a name. Witness them if you can. Each one makes hers harder."
 - after: -
 
 **32 · `name_restored`** — solenne, the Champion's hall, after the title. Solenne's `harvestState` returns to `intact` on line 3.
 - lines:
-  - "Nineteen years. Every one of them I've waited for someone to walk in here who'd been to enough Seams to deserve this and hadn't spent a single one of them."
+  - "Nineteen years I've waited for someone who'd been to enough Seams to deserve this, and hadn't spent a single one of them."
   - "Lean in. It's not a secret; it's just not for shouting."
   - "(Zeon says it. The Attestor hears it. Below, a city remembers its own name all at once, and the noise of that comes up the stairs.)"
-  - "There. Held in three places — the world, me, and a record that doesn't depend on either of us. She can't draw on that. Nobody can."
+  - "There. Held in three places: the world, me, and a record that doesn't depend on either of us. Nobody can draw on that."
   - "Now go and tell the Comptroller. She'll want it in the book."
 - after: -
 
 **33 · `the_new_column`** — solenne, the Provision Hall, the lectern. Quill with the working ledger; Varn beside him, standing very straight.
 - lines:
-  - "Elias Quill. Bursar. I've added a column. ATTESTED — whether what we draw on is held elsewhere first, and by whom."
-  - "It's not a ban. The charter's a granary charter; it doesn't know how to ban. It's a cost that appears on paper. Costs that appear on paper get argued about. That's all I could do and I've done it."
-  - "(Varn:) The thinning is still natural and the Grey Year will still come. I was not wrong about that. I was wrong about what the name was for."
-  - "(Varn:) Odile. Varn. …I didn't need the card for that one. Good."
+  - "Elias Quill. Bursar. I've added a column. ATTESTED: whether what we draw on is held elsewhere first, and by whom."
+  - "It's not a ban. It's a cost that appears on paper. Costs that appear on paper get argued about. That's all I could do, and I've done it."
+  - "(Varn:) The Grey Year will still come. I was not wrong about that. I was wrong about what the name was for."
+  - "(Varn:) Odile. Varn. I didn't need the card for that one. Good."
 - after: -
 
 **34 · `rift_edge`** — the_rift, the edge. Wynn and Sable, and the black water. `voidraxis` waits at the far edge behind its own gate (§7).
 - lines:
   - "This is what she was buying. A world that's real without anyone holding it. Look at it."
-  - "Nothing to remember and nothing remembering. Not evil. Just — the floor. What's under the Held when the Held runs out."
-  - "(Sable:) There's something down there. It was here before there was a first morning to be here in. Your device can't file it under anything."
-  - "She wasn't a monster. She was a clerk who found a way to feed people and never found where to stop. Neither did I, for twelve years. Write that down too."
+  - "Nothing to remember and nothing remembering. Not evil. Just the floor. What's left when the world runs out."
+  - "(Sable:) There's something down there. It was here before there was a first morning to be here in."
+  - "She wasn't a monster. She was a clerk who found a way to feed people and never found where to stop. Neither did I, for twelve years."
   - "Hands, a word, a name. That's what a holder is made of. She was buying a world that needs none of the three."
   - "Go home when you're done here. Mira wants a noon reading with your name on it."
 - after: -
@@ -740,7 +740,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `mire_route.sable` [b2] | Sable | `met_wynn` / `saw_assessment` | "It's a job. It's a good job." · "Race you to the first badge." |
-| `mire_route.forager` [q02] | Odd Pell, forager | - / - | "Seedrift by day, snapling after dark. The hedge keeps two rosters." · react `grove_harvested`: "I can find the hedge. I can't find the — the — I've picked in it forty years." · react `grove_restored`: "Bark's back. I put my hand on it for an hour. Don't tell anyone." |
+| `mire_route.forager` [q02] | Odd Pell, forager | - / - | "Seedrift by day, snapling after dark. The hedge keeps two rosters." · react `grove_harvested`: "I can find the hedge. I can't find the, the... I've picked in it forty years." · react `grove_restored`: "Bark's back. I put my hand on it for an hour. Don't tell anyone." |
 | `mire_route.wynn` [b27] | Prof. Wynn | `act3_started` / - | "Read them out with me." · react `grove_reremembered`: "Write down the time. I want the hour in the record." |
 | `mire_route.walker` | a route-walker | - / - | "Mossling in the wet ditch, glimp in the dry. Same hedge, two registers." · react `grove_harvested`: "Walked this road since I was six. Today I couldn't have told you its name if you'd paid me. Then I could. Then I couldn't." |
 
@@ -777,8 +777,8 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `ash_route.assessor_reeve` [b5] | Assessor Tamsin Reeve | `badge:bloom` / `saw_assessment` | "Everything's in the ledger." · "Record what you like. We do." |
-| `ash_route.kindler` (`TrainerDef`, q03 target) | Kindler Ysolde | - | pre: "Flampling by day, wickling by night. I light both. Try me." · post: "Hot enough. Go and see the hedge before the Office packs up — it's a thing to have seen." — team flampling:9, wickling:9, embrock:10 |
-| `ash_route.charcoal_burner` | a charcoal-burner | - / - | "Hedge was there this morning with birds in it. Now it's — it's hedge-coloured." · react `heard_grey_year`: "I'm not against them. My daughter eats. I'd just like to have been asked what the hedge was worth." |
+| `ash_route.kindler` (`TrainerDef`, q03 target) | Kindler Ysolde | - | pre: "Flampling by day, wickling by night. I light both. Try me." · post: "Hot enough. Go and see the hedge before the Office packs up. It's a thing to have seen.", team flampling:9, wickling:9, embrock:10 |
+| `ash_route.charcoal_burner` | a charcoal-burner | - / - | "Hedge was there this morning with birds in it. Now it's... it's hedge-coloured." · react `heard_grey_year`: "I'm not against them. My daughter eats. I'd just like to have been asked what the hedge was worth." |
 | `ash_route.provisioner_b` | Provisioner Cole | `saw_assessment` / - | "Crew's gone back to station. I stay a day in case anyone's upset. Nobody's usually upset. They're usually fed." |
 
 - **Lore tablets**
@@ -797,8 +797,8 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 |---|---|---|---|
 | `saltmourn.harbourmaster` [b8, q04] | Captain Maren | `badge:ember` / - | "Every soul in this town will tell you the chart's wrong." · react `harbour_witness`: "You held it. The wraithtide. Then the mudflat's in your device, and I can stop telling people my grandfather was a liar." |
 | `saltmourn.fishwife` | a fish-seller | - / - | "Harbour's been here since my great-grandmother. Everyone knows that." · "Kygra in the basin some mornings. Rarer than it was. Or I'm older than I was." |
-| `saltmourn.provisioner_a` | Assessor Wren Tally | - / - | "Office station, Saltmourn. We don't draw here — you don't draw on a purchase. Tide Route, yes. Ask me anything." · react `ledger_read`: "You've read the Yr 6 line then. Tide Route, first draw. It's why the marsh is the colour it is. It's also why there's a town." |
-| `saltmourn.diver` | a salvage diver | - / - | "There's a quay down there. Stones, laid. Nobody laid them. I stopped asking." · react `harbour_witness`: "You caught the thing that sits on the stones. Does it — does it know what they are?" |
+| `saltmourn.provisioner_a` | Assessor Wren Tally | - / - | "Office station, Saltmourn. We don't draw here; you don't draw on a purchase. Tide Route, yes. Ask me anything." · react `ledger_read`: "You've read the Yr 6 line then. Tide Route, first draw. It's why the marsh is the colour it is. It's also why there's a town." |
+| `saltmourn.diver` | a salvage diver | - / - | "There's a quay down there. Stones, laid. Nobody laid them. I stopped asking." · react `harbour_witness`: "You caught the thing that sits on the stones. Does it... does it know what they are?" |
 
 - **Lore tablets**
   - `lore_saltmourn_chart` — *Grandfather's Chart* (the hut wall): "Same coast. Tide-race, mudflat, a fishing stage on stilts. No harbour." / "The Office provisioned the harbour Yr 6. The chart is from Yr 2. The chart is the only object in Saltmourn that predates the harbour and disagrees with it." / "Hold the chart. Hold the harbour. Notice that you can."
@@ -816,7 +816,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `tide_route.sable` [b7] | Sable | `badge:ember` / `sable_refused` | "It's a coat." · "Tell me which part of that is wrong." |
 | `tide_route.marsh_warden` | the marsh-warden | - / - | "Marsh has always been this grey. It's a marsh." · react `ledger_read`: "…Yr 6. Thirty-five years I've been telling visitors that. My father would have told them different." |
 | `tide_route.surfer` | a surf-hand | - / - | "Glimfin in the shallows, ripshell under the boards. Kygra out past the stage if the day's bright, and it's never bright." |
-| `tide_route.lamp_lighter` | the lamp-lighter | - / - | "Half these lamps won't take a flame. Wick's fine. Oil's fine. They just — don't hold it." |
+| `tide_route.lamp_lighter` | the lamp-lighter | - / - | "Half these lamps won't take a flame. Wick's fine. Oil's fine. They just... don't hold it." |
 
 - **Lore tablets**
   - `lore_tide_firstdraw` — *Yr 6* (a Provision plate, older brass): "Drawn against Tide Route, first draw: mudbub ×40, brookrawl ×36, slushpup ×22, glowtent ×11, tidespine ×9." / "Provisioned: a harbour at Saltmourn. Let it have been that there was a harbour." / "Comptroller O. Marle. First provisioning of a *place*. The Office notes the marsh dimmed and considers the exchange sound."
@@ -833,7 +833,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `stormrook.linekeeper` [q05] | Linekeeper Dov Marrat | - / - | "Ampmite in the substation, darkone on the span after dark. Both chew insulation. Bring me both." · react `saw_forgetting`: "You met old Tam at the third pylon. He trained me. He can't say 'junction' any more. He can do one blindfolded." |
-| `stormrook.provisioner_a` | Bursar's courier Ilse Penn | - / - | "Office courier. I carry the ledger copy west once a month. Heavy book. Nobody reads it." · react `ledger_read`: "You did. That's a first for me. Was it — was it what you thought?" |
+| `stormrook.provisioner_a` | Bursar's courier Ilse Penn | - / - | "Office courier. I carry the ledger copy west once a month. Heavy book. Nobody reads it." · react `ledger_read`: "You did. That's a first for me. Was it... was it what you thought?" |
 | `stormrook.child` | a child | - / - | "The east line hums at night! Zia says it's a telescope. Telescopes don't hum." |
 | `stormrook.meter_reader` | a meter-reader | - / - | "Forty per cent, nights. I read the dial. I don't ask what a mirror wants with it." |
 
@@ -874,7 +874,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `marrowdig.widow_not` | a miner's wife | - / - | "My husband was under that rock for two days and he came up. Whatever they took for it, I'd have given more." |
 
 - **Lore tablets**
-  - `lore_marrowdig_lease` — *Lease of the Deep Cut Seam, Yr 38*: "Granted to the Office of Provision in perpetuity, in consideration of the recovery of sixty-one." / "Drawn against, for the recovery itself: Mire Route, first draw — seedrift ×22, mossling ×31, bloomsprite ×4, smellduck ×19, resilian ×9." / "Bursar E. Quill. The Office notes the Seam under Marrowdig will be drawn on hereafter and the town's tenure will fall. The town agreed. The town was not told what tenure was."
+  - `lore_marrowdig_lease`: *Lease of the Deep Cut Seam, Yr 38*: "Granted to the Office of Provision in perpetuity, in consideration of the recovery of sixty-one." / "Drawn against, for the recovery itself: Mire Route, first draw: seedrift ×22, mossling ×31, bloomsprite ×4, smellduck ×19, resilian ×9." / "Bursar E. Quill. The Office notes the Seam under Marrowdig will be drawn on hereafter and the town's tenure will fall. The town agreed. The town was not told what tenure was."
   - `lore_marrowdig_sixtyone` — *The Sixty-One*: "Under this stone for two days. Above it now." / "Nothing here is against the Office. The Office is why there are names on this stone and not on the other one." / "Both stones are true. The Attestor is for people who can hold two stones."
 
 ### 6.10 deepcut_route — Deepcut
@@ -905,10 +905,10 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 
 | id | name | when / until | lines |
 |---|---|---|---|
-| `vesperveil.medium` [b15, q07] | Nyx Hollow | `badge:fault` / - | "I thought I was ill." · react `ledger_read`: "You've stood in the room I hear. Is it — is it a room? I've never been sure it was a room." · react `new_column`: "They read a new word last night. 'Attested.' Then they stopped, and argued. I've never heard them argue." |
+| `vesperveil.medium` [b15, q07] | Nyx Hollow | `badge:fault` / - | "I thought I was ill." · react `ledger_read`: "You've stood in the room I hear. Is it... is it a room? I've never been sure it was a room." · react `new_column`: "They read a new word last night. 'Attested.' Then they stopped, and argued. I've never heard them argue." |
 | `vesperveil.constable` | the constable | - / - | "Cliff road east is Office land. Gate's open. Always is. Most folk don't go because most folk don't want to." |
 | `vesperveil.lantern_maker` | a lantern-maker | - / - | "Memory's loose here. Always was. Ghosts are just recollections that decided not to be certain. I make lanterns so they can find the way back to the hedge." |
-| `vesperveil.gravetender` | the gravetender | - / - | "Nothing's buried here. There's nothing to bury — this is where things that never were come to be almost." · react `grove_harvested`: "Your road came through last night. Went past the graves like a draught. Didn't stop. Nothing to stop for." |
+| `vesperveil.gravetender` | the gravetender | - / - | "Nothing's buried here. There's nothing to bury. This is where things that never were come to be almost." · react `grove_harvested`: "Your road came through last night. Went past the graves like a draught. Didn't stop. Nothing to stop for." |
 
 - **Lore tablets**
   - `lore_vesperveil_loose` — *Where Memory Is Loose*: "Built at the edge of the thinnest Seam in Ewa, on purpose, by people who wanted to hear it." / "A Ghost is the register of absence. Every one you meet here is the world remembering something it is no longer sure of." / "The Office chose the cliff beyond for its lens because the Held is thin here and easy to un-see through. Nyx Hollow hears them do it. She was not consulted."
@@ -924,8 +924,8 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `hollow_route.pilgrim` | a Grey Year pilgrim | - / - | "I walk here every Fall. My mother was fed from this hedge. I bring flowers. It's the least grey thing I can do for a grey road." |
-| `hollow_route.night_walker` | a night-walker | - / - | "Nettlewisp and murkrat after dark; miscarmen if it's late and you're quiet. Malice if you're unlucky. Wraithtide in the black pool — that one's not from here. Nothing in the pool is from here." |
-| `hollow_route.provisioner_a` | Assessor Neve Odell | - / - | "This is where it started. Tenure's been nil since — you can't draw twice on a road you've emptied. We keep the flowers up." · react `escorted_out`: "Reeve let you walk. She'd have told you it was procedure. It wasn't. She likes you." |
+| `hollow_route.night_walker` | a night-walker | - / - | "Nettlewisp and murkrat after dark; miscarmen if it's late and you're quiet. Malice if you're unlucky. Wraithtide in the black pool; that one's not from here. Nothing in the pool is from here." |
+| `hollow_route.provisioner_a` | Assessor Neve Odell | - / - | "This is where it started. Tenure's been nil since. You can't draw twice on a road you've emptied. We keep the flowers up." · react `escorted_out`: "Reeve let you walk. She'd have told you it was procedure. It wasn't. She likes you." |
 | `hollow_route.zaptus_watcher` | a child with a notebook | - / - | "Zaptus float here in the day. I count them. Fewer than last year. Or I count worse." |
 
 - **Lore tablets**
@@ -945,12 +945,12 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `forgewall.quartermaster` [q08] | Quartermaster Sef Anvard | - / - | "Three full heals for the wall-watch and an acier from the road, and I'll count you one of ours." · react `siege_held`: "They came, they said their piece, they lost in the open. That's a debt paid, not a war won. Rell knows the difference." |
 | `forgewall.assessor_hollis` [b22] | Assessor Bram Hollis | `saw_requisition` / `siege_held` | "The notice is valid and the thirty days are up." · "That is the whole of my argument and it is a good one." |
 | `forgewall.wall_watch` | a wall-watch | - / - | "Ninety names on our memorial. Small town. Every one of them the Office fed the family of. And we still said no. Both things." |
-| `forgewall.plater` | an armour-plater | - / - | "Steel's the register of made things. Nothing remembered it; someone forged it. That's why the Office's people carry so much of it — a made thing argues with a memory." |
+| `forgewall.plater` | an armour-plater | - / - | "Steel's the register of made things. Nothing remembered it; someone forged it. That's why the Office's people carry so much of it. A made thing argues with a memory." |
 | `forgewall.child` | a child on the wall | `siege_held` / - | "I saw it! The Marshal and the one with the device and then Sable came out of *our* crowd and the grey ones went home!" |
 
 - **Lore tablets**
   - `lore_forgewall_requisition` — *Requisition, Yr 41* (the notice): "The Office of Provision, under charter clause nine, requisitions the Seam beneath the bastion of Forgewall for drawing, effective thirty days from service." / "Assay: tenure very high; last drawn never. Estimated purchase: relief of two Grey Years." / "Comptroller O. Varn. Served with a bow, received with a refusal. Both in the ledger."
-  - `lore_forgewall_vault` — *The Sealed Vault*: "Under the bastion a blade was sealed with an oath. One oath, once. It is the reason the Seam here is so rich: a singular memory holds a great deal around it." / "The Office would not draw the oath itself — nil tenure — but would draw everything it holds up." / "Come with the Anvil Badge. The oath will look at you and decide whether you are the kind of holder it would answer."
+  - `lore_forgewall_vault`: *The Sealed Vault*: "Under the bastion a blade was sealed with an oath. One oath, once. It is the reason the Seam here is so rich: a singular memory holds a great deal around it." / "The Office would not draw the oath itself (nil tenure) but would draw everything it holds up." / "Come with the Anvil Badge. The oath will look at you and decide whether you are the kind of holder it would answer."
 
 ### 6.14 siege_route — Siege Road
 
@@ -962,7 +962,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `siege_route.sable` [b23] | Sable | `siege_held` / `act3_started` | "Don't make it a thing." · "So get this far." |
-| `siege_route.scrapper` | a scrapper | - / - | "Engines from a war. Whose? Nobody knows. Not drawn on — just old enough to have thinned by itself. That happens too. The Office isn't wrong about that." |
+| `siege_route.scrapper` | a scrapper | - / - | "Engines from a war. Whose? Nobody knows. Not drawn on, just old enough to have thinned by itself. That happens too. The Office isn't wrong about that." |
 | `siege_route.acier_hunter` | an acier-hunter | - / - | "Acier in the engine-hulks. Steel and fighting. The rarest made thing on the road and it hits back. Twice I've seen one. Twice." |
 | `siege_route.provisioner_b` | a Provision courier, resting | `siege_held` / - | "Carrying Forgewall's no to the Comptroller. First no I've ever carried. It's not heavier. I thought it would be heavier." |
 
@@ -980,7 +980,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 
 | id | name | when / until | lines |
 |---|---|---|---|
-| `skyrend.shrinekeeper` [q09] | Under-keeper Rowan Vane | - / - | "Serpyre on the Ascent, sixty species in your device, and the Ascend Badge — then the shrine will show you the upper room." · react `saw_star_counts`: "You've seen the charts. Most people look at one. You looked at the gap between them." |
+| `skyrend.shrinekeeper` [q09] | Under-keeper Rowan Vane | - / - | "Serpyre on the Ascent, sixty species in your device, and the Ascend Badge: then the shrine will show you the upper room." · react `saw_star_counts`: "You've seen the charts. Most people look at one. You looked at the gap between them." |
 | `skyrend.astronomer` | an astronomer | - / - | "I have charted the sky since I was a girl. Fewer stars each year. Slow, then faster. The Office says natural. I say: natural, *and*." |
 | `skyrend.roost_keeper` | a roost-keeper | - / - | "Scalewisp on the cliffs, glacifang after dark. Dragons are the register of things that were certain from the start. Nothing up here was ever a cub." |
 | `skyrend.pilgrim` | a Warden pilgrim | - / - | "The Wardens hold no office and want none. They counted the sky for three hundred years and built twelve devices. That's their whole answer to the Provision. It's a slow answer." |
@@ -1017,10 +1017,10 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `solenne.comptroller_varn` [b26] | Comptroller Odile Varn | `badge:ascend` / `spire_confronted` | "I have never asked you to trust me. I have asked you to read." · "Thirty days." |
-| `solenne.clerk_of_hall` [b30] | the Clerk of the Hall | - / - | "The ledger's here. Anyone may read it. Nobody does." · react `saw_capital_thinning`: "The, the — I've lived here fifty years." · react `name_held`: "Solenne. Solenne! I said it to the doorman four times. He said it back four times." |
+| `solenne.clerk_of_hall` [b30] | the Clerk of the Hall | - / - | "The ledger's here. Anyone may read it. Nobody does." · react `saw_capital_thinning`: "The, the... I've lived here fifty years." · react `name_held`: "Solenne. Solenne! I said it to the doorman four times. He said it back four times." |
 | `solenne.bursar_quill` [b33] | Bursar Elias Quill | `name_held` / - | "I've added a column." · "Costs that appear on paper get argued about." |
 | `solenne.hospital_nurse` | a nurse at the Provision Hospital | - / - | "Dispensary's stocked. Always has been. I've worked here twenty years." · react `sable_turned`: "Teo's bed is paid a different way now. Some Warden. He doesn't know and I'm not telling him; he's twelve." |
-| `solenne.granary_clerk` | a granary clerk | - / - | "Eleven bad years since the Office. Nobody hungry in any of them. I'm not sorry. I'm — I'd like to know what it cost. That's all. I'd like the number." |
+| `solenne.granary_clerk` | a granary clerk | - / - | "Eleven bad years since the Office. Nobody hungry in any of them. I'm not sorry. I'm... I'd like to know what it cost. That's all. I'd like the number." |
 
 - **Lore tablets**
   - `lore_solenne_greyyear` — *District Rolls, Grey Year* (the Hall wall): "'Mirevale district: 612 marked likely. Saltmourn: 890. Solenne inner: 1,400 …' The clerk who kept this roll was O. Marle." / "'Twelfth of Winter. The lens. I have done a thing and the sacks are full. I will do it again tomorrow and write both down.'" / "He wrote both down. Every Comptroller since has. Read the second column."
@@ -1037,7 +1037,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 |---|---|---|---|
 | `eclipse_shrine.shrinekeeper` [b25] | the Shrinekeeper | `badge:ascend` / - | "Come back when you have a hundred." · react `mythical_night`: "It came to be counted. Three hundred years. You were the one it counted for." |
 | `eclipse_shrine.night_warden` | a night-warden | - / - | "Look up. That's the sky as it was. The Wardens keep it here so someone remembers what the count started at." |
-| `eclipse_shrine.pilgrim` | a pilgrim | - / - | "Malice and devourest after dark. Ghost and fairy — absence and wonder. The two registers the first night was filed under." |
+| `eclipse_shrine.pilgrim` | a pilgrim | - / - | "Malice and devourest after dark. Ghost and fairy: absence and wonder. The two registers the first night was filed under." |
 
 - **Lore tablets**
   - `lore_eclipse_firstnight` — *The First Night*: "Before there was a morning there was a dark to have it against. The Held remembers that dark as a single thing and calls it nothing; the Wardens called it Noxmyth." / "Not evil. The register of the refused is Dark; the first night refused nothing. It simply came first." / "It is counted here. It comes to be counted by whoever has counted most."
@@ -1059,8 +1059,8 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `umbral_observatory.aonred_keeper` | a lens-technician | - / - | "Darkone under the lens comes out certain. Aonred or darkyon, depending what it was watched doing. We let a few go. Quill says a memory we made certain isn't ours to spend." |
 
 - **Lore tablets**
-  - `lore_observatory_form` — *The Form* (brass, beside the lens): "'Let it have been that —'. The Bursar names the purchase in the charter's words and the substrate re-remembers." / "The draw is stated first, aloud, so that the room hears what it costs. Marle's rule. No Bursar has ever skipped it." / "A mile west a woman hears every word through her window. The Office has known this since Yr 12 and has never drawn on her."
-  - `lore_observatory_ledger_line` — *Yr 38, 14th of Fall* (the open page): "PROVISIONED — Marrowdig: relief of the Deep Cut cave-in; 61 recovered; shaft restored." / "DRAWN AGAINST — mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9 (tenure high; Seam last drawn Yr 17)." / "Below, in a different hand, a brass token pressed into the paper hard enough to dent it."
+  - `lore_observatory_form`: *The Form* (brass, beside the lens): "'Let it have been that...' The Bursar names the purchase in the charter's words and the substrate re-remembers." / "The draw is stated first, aloud, so that the room hears what it costs. Marle's rule. No Bursar has ever skipped it." / "A mile west a woman hears every word through her window. The Office has known this since Yr 12 and has never drawn on her."
+  - `lore_observatory_ledger_line`: *Yr 38, 14th of Fall* (the open page): "PROVISIONED: Marrowdig: relief of the Deep Cut cave-in; 61 recovered; shaft restored." / "DRAWN AGAINST: mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9 (tenure high; Seam never drawn before)." / "Below, in a different hand, a brass token pressed into the paper hard enough to dent it."
 
 ### 6.20 celestial_spire — The Celestial Spire
 
@@ -1077,7 +1077,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `celestial_spire.keeper` | the Spire-keeper | - / - | "The first morning was counted here, once, three hundred years ago. It comes to whoever has counted most. Not to be owned. To be counted again." |
 
 - **Lore tablets**
-  - `lore_spire_firstmorning` — *The First Morning*: "Before there was anything to see, there was light to see it by. The Held remembers that as one thing and the Wardens called it Lumyth." / "Not good. The register of wonder is Fairy; the first morning was filed under Cosmic and Psychic — the world, and the mind that noticed it." / "It comes to be counted last of all. A holder with everything else is the only one it trusts."
+  - `lore_spire_firstmorning`: *The First Morning*: "Before there was anything to see, there was light to see it by. The Held remembers that as one thing and the Wardens called it Lumyth." / "Not good. The register of wonder is Fairy; the first morning was filed under Cosmic and Psychic: the world, and the mind that noticed it." / "It comes to be counted last of all. A holder with everything else is the only one it trusts."
   - `lore_spire_vigil` — *The Vigil*: "We do not worship the light; worship asks only for your knees. We keep a record, which asks for your whole life and gives you a number." / "If you climbed to kneel, climb down. If you climbed to count: sit. The count is long." / "The Comptroller climbed to end the counting. That was the one thing this stair was never for."
 
 ### 6.21 the_rift — The Rift Below
@@ -1095,7 +1095,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 
 - **Lore tablets**
   - `lore_rift_floor` — *The Floor* (scored into the black stone): "Before the first morning and the first night there was this: nothing to remember and nothing remembering." / "Not evil. Older than evil. The Held is the latecomer; this is what it is held against." / "Everything the Office ever settled was a step toward here. Everything the Attestors ever held was a step back from it. Neither side had seen the floor. Now one has."
-  - `lore_rift_before` — *Voidraxis*: "The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start." / "No trainer who has seen its face has remembered it — until an Attestor, which remembers for them." / "It waits at the edge for the kind of holder who has held everything else. It does not want anything. It has never wanted. Wanting came with the morning."
+  - `lore_rift_before`: *Voidraxis*: "The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start." / "No trainer who has seen its face has remembered it, until an Attestor, which remembers for them." / "It waits at the edge for the kind of holder who has held everything else. It does not want anything. It has never wanted. Wanting came with the morning."
 
 ---
 ## 7. LEGENDARY ENCOUNTERS
@@ -1168,7 +1168,7 @@ No legendary is spent, bought, held in the Observatory's holding, or named on a 
 | darkone | The Held remembers this one twice and cannot decide which. Watched drawing lightning, it becomes aonred; watched refusing to be lowered, darkyon. The only memory in Ewa certain of two things. |
 | acier | Steel filed under Fighting — the memory of a thing that was made, and then hit back. Rare in the engine-hulks on Siege Road; the Held did not remember many made things that fought for themselves. |
 | voidraxis | The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start. No one who saw its face has held it — until a record held it for them. |
-| lumyth | The first morning: the first time there was light to remember anything by. Cosmic and Psychic — the world, and the mind that noticed. It comes to be counted last, by the holder who has counted everything else. |
+| lumyth | The first morning: the first time there was light to remember anything by. Cosmic and Psychic: the world, and the mind that noticed. It comes to be counted last, by the holder who has counted everything else. |
 | noxmyth | The first night: the dark there had to be for a morning to be first. Cosmic and Dark, and Dark here refuses nothing; it only came before. It comes to be counted at the shrine where it was first written down. |
 
 ### 8.4 The register index — all 130, in dex order

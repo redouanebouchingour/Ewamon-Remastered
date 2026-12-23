@@ -66,7 +66,7 @@ export function ConnectionOverlay() {
           : 'The world server stopped answering. Your progress is saved on the server.';
 
   return (
-    <div className={s.scrim} role="alertdialog" aria-modal="true" aria-labelledby="conn-title" data-testid="connectionoverlay">
+    <div className={s.scrim} role="alertdialog" aria-modal="true" aria-labelledby="conn-title" data-connection data-testid="connectionoverlay">
       <div className={s.card}>
         <span className={connection === 'reconnecting' ? s.iconBusy : s.icon} aria-hidden>
           <Icon name={connection === 'reconnecting' ? 'refresh' : 'warn'} size="lg" />

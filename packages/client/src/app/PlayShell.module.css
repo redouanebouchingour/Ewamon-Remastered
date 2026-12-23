@@ -30,6 +30,12 @@
   pointer-events: auto;
 }
 
+/* §20.5.10: a cutscene has the screen; only its own overlay and a lost connection stay */
+.shell[data-filming] > :not([data-cutscene-overlay], [data-connection]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* §20.5.6: while an evolution plays, the panel (the Party screen after a Rare Candy) and the hint step aside */
 .panelSlot,
 .hint {

@@ -24,10 +24,13 @@ import { ScatterMatrices, ScatterMesh, scatterColors } from './instancing.js';
 import { hash2 } from './prng.js';
 import { drain, type Steps } from '../steps.js';
 import { CARD_RENDER_ORDER } from './split.js';
-import { DETAIL_KINDS, FOLIAGE_LOD_FAR, FOLIAGE_LOD_STEP_M, chunkInDetail, detailState, isFoliageKind } from './detail.js';
+import { DETAIL_KINDS, FOLIAGE_LOD_FAR, FOLIAGE_LOD_STEP_M, chunkInDetail, detailState, foliageRadius, isFoliageKind } from './detail.js';
 
-/** One scatter instance (world placement + tint). */
-export interface Instance { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: number; readonly tint: number }
+/** One scatter instance (world placement + tint); `up`: the unit direction its +Y leans to (absent = upright). */
+export interface Instance {
+  readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly scale: number; readonly tint: number;
+  readonly up?: readonly [number, number, number];
+}
 
 /** One alpha class of a tier geometry (see split.ts). */
 export interface TierPart { readonly geometry: BufferGeometry; readonly cls: 0 | 1; readonly casts: boolean }
@@ -133,6 +136,7 @@ export class ChunkSet {
 
 const _m = new Matrix4();
 const _q = new Quaternion();
+const _lean = new Quaternion();
 const _p = new Vector3();
 const _s = new Vector3();
 const _up = new Vector3(0, 1, 0);
@@ -345,6 +349,7 @@ export class ScatterField {
       this.starts.push(o); this.counts.push(list.length); this.recs.push(chunks.get(k));
       for (const it of list) {
         _q.setFromAxisAngle(_up, it.yaw);
+        if (it.up !== undefined) _q.premultiply(_lean.setFromUnitVectors(_up, _p.set(it.up[0], it.up[1], it.up[2])));
         _m.compose(_p.set(it.x, it.y, it.z), _q, _s.set(it.scale, it.scale, it.scale));
         _m.toArray(this.matrices, o * 16);
         const c = tints[it.tint] ?? _col.set(1, 1, 1);
@@ -446,7 +451,7 @@ export class ScatterField {
    * unlimited. Zero allocation.
    */
   private syncFoliage(chunks: ChunkSet): boolean {
-    const r = detailState.radius;
+    const r = foliageRadius();
     const at = this.foliageAt;
     if (!Number.isFinite(r)) {
       if (!Number.isNaN(at[0]!)) { at.fill(NaN); this.generation = -1; }   // back to the chunk path: rewrite it all

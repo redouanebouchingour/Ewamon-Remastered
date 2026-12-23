@@ -58,6 +58,8 @@ export interface ArenaQueueDeps {
   readonly clock: () => number;
   /** false → the entry is stale (its player left without a leave) and is dropped */
   readonly isOnline: (playerId: string) => Promise<boolean>;
+  /** true → the player is watching a cutscene: they keep their place and wait, and are not paired this pass */
+  readonly isHeld?: (playerId: string) => Promise<boolean>;
   /** a pair left the queue: start it; resolves to the entries to put back into `mode` (their wait kept) */
   readonly match: (mode: ArenaMode, a: ArenaEntry, b: ArenaEntry) => Promise<readonly ArenaEntry[]>;
   /** an entry was dropped after `ARENA_QUEUE_TIMEOUT_MS` */
@@ -147,7 +149,7 @@ export class ArenaQueue {
           } else if (now - e.joinedAt >= ARENA_QUEUE_TIMEOUT_MS) {
             await this.kv.hdel(arenaQueueKey(mode), e.playerId);
             this.deps.timedOut(mode, e);
-          } else {
+          } else if ((await this.deps.isHeld?.(e.playerId)) !== true) {
             live.push(e);
           }
         }

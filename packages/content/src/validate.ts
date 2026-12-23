@@ -67,6 +67,7 @@ import { FORM_COUNTER_PREFIX, RESEARCH_LEVEL_POINTS, RESEARCH_MAX_LEVEL, isResea
 import { BODIES, LOOKS, TITLES } from './data/bodies';
 import { SHOP_STOCK_DEFAULT } from './data/shop';
 import { FLAG_REGISTRY, VISITED_FLAGS, badgeFlag, isKnownFlag } from './flags';
+import { SCENE_IDS, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
 import { computeRosterReport } from './roster';
 import { getZoneSurface, heightStepFor, isWalkable, nearestWalkable, playableBounds, reachableWithin, walkableComponent, walkableRatio, waterRatio } from './heightfield';
 import type { Heightfield, ZoneSurface } from './heightfield';
@@ -334,6 +335,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   const checkFlag = (where: string, f: string): void => {
     if (!isKnownFlag(f)) err(`${where}: flag '${f}' is not in the §11 registry`);
     if (f.startsWith(BEAT_DONE_PREFIX)) err(`${where}: flag '${f}' uses the reserved beat-done prefix`);
+    // a scene seen is a viewing record: a player who skips or never gets a film must not be held up by it
+    if (f.startsWith(SEEN_PREFIX)) err(`${where}: flag '${f}' only records a scene that was watched, nothing may wait for or set it`);
   };
 
   // ── 2. dangling ids ──
@@ -851,6 +854,10 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       else if (!setters.some((b) => !b.need.some((n) => awards.has(n)))) err(`LEAGUE_STORY_GATES.${leagueId}: '${flag}' is only set by a beat that needs the fight's own award`);
     }
   }
+
+  // ── §3.23 scene ids ──
+  if (new Set(SCENE_IDS).size !== SCENE_IDS.length) err('SCENE_IDS: duplicate id');
+  for (const id of SCENE_IDS) if (!/^[a-z0-9_]{2,40}$/.test(id) || sceneSeenFlag(id).length > 64) err(`SCENE_IDS: '${id}' does not fit the seen flag`);
 
   // ── §3.6 live-ops ──
   if (SEASONAL_EVENTS.length !== 4) err(`SEASONAL_EVENTS.length ${SEASONAL_EVENTS.length} !== 4`);

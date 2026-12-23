@@ -1,22 +1,16 @@
 /**
  * `/login` and `/register` (SPEC §20.9.1): full-bleed key art with the form card centred-right. Register adds email
- * and the starter picker — three showcase cards for bramblecub / glimfin / cindercap, the largest element on the
- * form. Errors render under the field they concern; network errors as one danger line above the button. No
+ * and the challenge run; the look and the first companion are chosen inside the opening (§20.5.11). Errors render under the field they concern; network errors as one danger line above the button. No
  * password rules beyond 8..128 are shown until violated.
  */
 import { useState } from 'react';
 import { Form, Link, useActionData, useNavigation, useSearchParams } from 'react-router';
-import { STARTERS } from '@ewa/protocol';
-import type { StarterId } from '@ewa/protocol';
 import type { AuthActionData } from '../app/actions';
-import { species } from '../data/content';
 import { Button } from '../ui/Button';
-import { CreatureCard } from '../ui/CreatureCard';
 import { FormError, TextField } from '../ui/Field';
 import { KeyArt } from '../ui/KeyArt';
 import { NotificationHost } from '../app/NotificationHost';
 import s from './AuthScreen.module.css';
-import { previewCreature } from './shared';
 import { CHALLENGE_LABELS, CHALLENGE_MODES } from '@ewa/content';
 import type { ChallengeMode } from '@ewa/content';
 import { Segmented } from '../ui/Field';
@@ -25,39 +19,10 @@ export interface AuthScreenProps {
   readonly mode: 'login' | 'register';
 }
 
-function firstSentences(text: string, max = 110): string {
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  const dot = cut.lastIndexOf('. ');
-  return dot > 40 ? cut.slice(0, dot + 1) : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
-}
-
-function StarterPicker({ value, onChange, error }: { readonly value: StarterId | null; readonly onChange: (s: StarterId) => void; readonly error?: string }) {
-  return (
-    <fieldset className={s.starters}>
-      <legend className={s.legend}>Choose your first companion</legend>
-      <div className={s.starterRow} role="radiogroup" aria-label="Starter">
-        {STARTERS.map((id) => (
-          <CreatureCard
-            key={id}
-            creature={previewCreature(id)}
-            variant="showcase"
-            selected={value === id}
-            onClick={() => onChange(id)}
-            caption={firstSentences(species(id)?.flavor ?? '')}
-          />
-        ))}
-      </div>
-      {error !== undefined && <p className={s.fieldError}>{error}</p>}
-    </fieldset>
-  );
-}
-
 export function AuthScreen({ mode }: AuthScreenProps) {
   const result = useActionData() as AuthActionData | undefined;
   const navigation = useNavigation();
   const [params] = useSearchParams();
-  const [starter, setStarter] = useState<StarterId | null>(null);
   const [challenge, setChallenge] = useState<'normal' | ChallengeMode>('normal');
   const submitting = navigation.state === 'submitting';
   const errors = result?.fieldErrors ?? {};
@@ -74,18 +39,16 @@ export function AuthScreen({ mode }: AuthScreenProps) {
       </Link>
       <aside className={s.story}>
         <p className={s.eyebrow}>{register ? 'New trainer' : 'Welcome back'}</p>
-        <h1 className={s.headline}>{register ? 'Every record begins with one companion.' : 'The grove kept your place.'}</h1>
+        <h1 className={s.headline}>{register ? 'Someone has to remember it.' : 'The grove kept your place.'}</h1>
         <p className={s.lede}>
           {register
-            ? 'Pick the creature that walks beside you from Mirevale onward. You can meet the other two in the wild.'
+            ? 'Make your account. The rest begins inside: who you are, and who walks beside you.'
             : 'Log in to return to the world exactly where you left it — party, badges and all.'}
         </p>
       </aside>
       <main className={register ? s.cardWide : s.card}>
         <h2 className={s.title}>{register ? 'Create your trainer' : 'Log in'}</h2>
         <Form method="post" className={s.form} noValidate>
-          {register && <StarterPicker value={starter} onChange={setStarter} error={errors.starter} />}
-          {register && <input type="hidden" name="starter" value={starter ?? ''} />}
           {register && (
             <fieldset className={s.challenge}>
               <legend className={s.legend}>Challenge run</legend>
@@ -129,7 +92,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           )}
           {result?.formError !== undefined && <FormError>{result.formError}</FormError>}
           <Button type="submit" variant="primary" size="lg" busy={submitting} className={s.submit}>
-            {register ? 'Create trainer and play' : 'Log in'}
+            {register ? 'Begin' : 'Log in'}
           </Button>
         </Form>
         <p className={s.switch}>

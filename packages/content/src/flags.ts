@@ -8,6 +8,7 @@ import type { BadgeId, ZoneId } from './types';
 import { BADGE_ORDER, ZONE_ORDER } from './types';
 import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
+import { SCENE_SEEN_FLAGS } from './sceneIds';
 
 export interface FlagEntry {
   readonly id: string;
@@ -111,7 +112,7 @@ export function visitedFlag(zoneId: ZoneId): string {
 }
 export const VISITED_FLAGS: ReadonlySet<string> = new Set(ZONE_ORDER.map(visitedFlag));
 
-/** True for a registered flag, a badge sugar flag or a `visited:<zone>` flag. */
+/** True for a registered flag, a badge sugar flag, a `visited:<zone>` flag or a `seen:scene:<id>` flag (sceneIds.ts). */
 export function isKnownFlag(flag: string): boolean {
-  return FLAG_IDS.has(flag) || BADGE_FLAGS.has(flag) || VISITED_FLAGS.has(flag);
+  return FLAG_IDS.has(flag) || BADGE_FLAGS.has(flag) || VISITED_FLAGS.has(flag) || SCENE_SEEN_FLAGS.has(flag);
 }

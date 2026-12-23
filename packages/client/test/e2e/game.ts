@@ -62,14 +62,13 @@ export async function registerAndEnter(browser: Browser, stack: Stack, name: str
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`${stack.origin}/register?dev=1`);
-  await page.getByLabel('Username').fill(name);
-  await page.getByLabel('Email').fill(`${name}@e2e.local`);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('radiogroup', { name: 'Starter' }).getByRole('button', { name: /Bramblecub/ }).click();
-  await page.locator('button[type="submit"]').click();
-  await page.waitForURL(/\/play/, { timeout: 60_000 });
-  if (!page.url().includes('dev=1')) await page.goto(`${stack.origin}/play?dev=1`);
+  // an account that brings its starter goes straight into the world; the form's own path plays the opening (§20.5.11)
+  const r = await fetch(`${stack.rest}/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: name, email: `${name}@e2e.local`, password: PASSWORD, starter: 'bramblecub' }) });
+  if (!r.ok) throw new Error(`register ${name}: ${r.status}`);
+  const { refresh } = (await r.json()) as { refresh: string };
+  await page.goto(`${stack.origin}/login`);
+  await page.evaluate((t) => localStorage.setItem('ewa.refresh.v1', t), refresh);
+  await page.goto(`${stack.origin}/play?dev=1`);
   await until(page, `${name} in mirevale`, (d) => d.ready && d.zone === 'mirevale' && d.zoneLoaded && d.placed && d.server !== null, 240_000);
   return { page, errors };
 }

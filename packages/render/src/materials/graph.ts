@@ -39,7 +39,7 @@ import type { Node, TextureNode, UniformNode } from 'three/webgpu';
 import {
   attribute, bool, float, frontFacing, luminance, max, mix, normalMap, normalView, oneMinus, positionLocal, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
-import { harvestBlend, type SharedUniforms } from './harvest.js';
+import { harvestBlend, harvestDrain, type SharedUniforms } from './harvest.js';
 import { cloudShade } from './clouds.js';
 import { WEATHER_SURFACE, weatherSurface } from './weatherSurface.js';
 import { waterLife } from './waterLife.js';
@@ -226,7 +226,7 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   }
   // §10.7.8 weather on the ground: wet darkening and puddles (flat, wet-responding surfaces), frost under hail
   const ws = weatherSurface(u, st.kind === 'card' ? float(0) : p.wetResponse, h);
-  const lit = mix(rgb, vertexColor().rgb, h).mul(cloudShade(u, h)).mul(ws.dark);                   // level 2 = flat vertex colour; §10.7.8 cloud shadows
+  const lit = harvestDrain(mix(rgb, vertexColor().rgb, h) as Node<'vec3'>, h).mul(cloudShade(u, h)).mul(ws.dark);   // level 2 = flat vertex colour, drained; §10.7.8 cloud shadows
   m.colorNode = vec4(mix(lit, ws.frostColor, ws.frost), alb.a);
   m.normalNode = mix(mix(tangentNormal(nrm.rgb, float(1)), normalView, h), normalView, ws.puddle).normalize();   // level 2 / a puddle = geometry normal
   const rough = mix(orm.g.mul(p.roughScale).add(p.roughBias), float(0.95), h);                    // level 2 = flat rough
@@ -278,7 +278,7 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
   const tint = mix(base.mul(1.35), base.mul(0.55), depth.div(2.5).saturate());
   // §10.7.8 water life: foam at the bank, caustics over the shallow bed
   const life = waterLife(depth, t, p.foam ?? uniform(0), p.caustics ?? uniform(0), h);
-  const water = mix(tint, vertexColor().rgb, h).add(life.caustics);
+  const water = harvestDrain(mix(tint, vertexColor().rgb, h) as Node<'vec3'>, h).add(life.caustics);
   m.colorNode = vec4(mix(water, life.foamColor, life.foam).mul(cloudShade(u, h)), 1);
   m.normalNode = mix(mix(tangentNormal(nrm, float(0.35)), normalView, h), normalView, life.foam).normalize();
   m.roughnessNode = mix(mix(p.roughBias, float(0.95), h), float(0.7), life.foam);   // §10.5.6 roughness 0.05 (the def value); foam is matte

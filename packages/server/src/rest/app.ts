@@ -35,6 +35,7 @@ import { registerCatalogRoutes } from './routes/catalog';
 import { registerMarketRoutes } from './routes/market';
 import { registerMeRoutes } from './routes/me';
 import { registerPartyRoutes } from './routes/party';
+import { registerSceneRoutes } from './routes/scenes';
 import { registerSocialRoutes } from './routes/social';
 import { PARTY_TOPIC, changesParty } from './partyTopic';
 
@@ -85,6 +86,7 @@ export function buildRest(deps: RestDeps, opts: RestOptions = {}): FastifyInstan
 export function registerRoutes(app: FastifyInstance, deps: RestDeps, opts: RestOptions): void {
   registerAuthRoutes(app, deps);
   registerMeRoutes(app, deps);
+  registerSceneRoutes(app, deps);
   registerPartyRoutes(app, deps);
   registerCatalogRoutes(app, deps);
   registerMarketRoutes(app, deps);

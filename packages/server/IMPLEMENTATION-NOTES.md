@@ -1972,3 +1972,18 @@ no catch formula (core `repairs.test`).
   before its first message); the first input without `fly` is a landing. `ZoneUserData.groundX/Z` is saved on a leave
   mid-flight. A high flier counts as busy for the roamers (no notice, no spawn round them); `engageWild` refuses above
   2 m.
+
+## 2026-12-23 Cutscenes: the opening, the seen flags, a protected player (SPEC §30.3.12)
+
+- `game/starter.ts` `grantStarter` is the one starter kit; registration (with a starter) and `POST /start` both call it.
+  An account registered without one has an empty party until then: `GET /me` answers it, a room join stays 409 `noParty`.
+- `POST /start` completes the first beat outside any room, so the speedrun split is written at play clock 0: the clock
+  starts with the first room join. Everything else equals Wynn's beat in the world (`scenes.test.ts` compares the rows).
+- `rooms/sceneGuard.ts` keeps the protection per player, not per socket: a reload ends the scene but not the ledger, so
+  reconnecting buys no more time. Besides 180 s and one renewal there is a budget of 10 minutes in any 30, because a
+  client can send any id. A film past it still plays, the world just no longer waits.
+- A scene is an avatar state, not a lock on the player's own messages: an interact, a touched spawn, a cast and a villager's
+  battle work and end it. Throwing, striking, updrafts, fast travel and joining a raid are refused, since the roamers and
+  the world may not answer meanwhile.
+- Both matchers skip a held player (`isHeld`, from the presence flag `scene`), who keeps the place and the wait. A scene
+  that begins in the instant between a ranked pairing and its broadcast still cancels that match (`busy`).

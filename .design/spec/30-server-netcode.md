@@ -475,6 +475,14 @@ A `wild` zone (00-spine.md §3.22) has no `SpawnDirector` and never rolls the gr
 - **Region weather**: every weather bucket the room writes `ZoneState.regionWeather` (`<region>=<kind>` pairs); battles
   fight in the weather of the region they start in (§30.3.9).
 
+### 30.3.12 A player in a cutscene <!-- added 2026-12-23: cutscenes -->
+
+While `sceneState` is on, the room starts nothing on the player: no roamer charge, grass encounter, trainer sight, rival, challenge,
+trade, invite or match; their orbs, strikes, updrafts, fast travel and raid joins are refused. Input is acknowledged without moving
+them. Askers hear `busy` / `inScene`. Both match queues keep their place. A trainer who had spotted them waits, and `SPOT_TIMEOUT`
+starts again at the end. It ends on `off`, a battle, leaving, a new client, or 180 s after the last accepted `on`; the same scene renews
+once, and a player gets at most 10 minutes of it in 30. `PlayerState.inScene` tells the others.
+
 ## §30.4 BATTLE SUB-STATE
 
 ### 30.4.1 Session

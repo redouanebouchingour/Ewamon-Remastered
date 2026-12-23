@@ -1,7 +1,7 @@
 /**
  * §4.3 Client → server messages. zod v4 schemas; every payload is validated before any handler
  * runs (the room registers each with `onMessage(name, schema, handler)`; zod v4 implements
- * Standard Schema). Exactly 26 keys in CLIENT_MESSAGES (Phase C3 added `fastTravel`, Phase D9 `fish`, Phase D13 `rankedQueue`, Phase D14 `tower`, the followers `fieldPower`, camp bases `camp`): a `type` outside them has no handler.
+ * Standard Schema). Exactly 32 keys in CLIENT_MESSAGES (Phase C3 added `fastTravel`, Phase D9 `fish`, Phase D13 `rankedQueue`, Phase D14 `tower`, the followers `fieldPower`, camp bases `camp`, cutscenes `sceneState`): a `type` outside them has no handler.
  *
  * zod v4 `z.number()` already rejects NaN/±Infinity (`.finite()` is a deprecated no-op), so the
  * spine's `.finite()` calls are satisfied by the default. Objects STRIP unknown keys (zod default).
@@ -215,6 +215,17 @@ export type FieldPowerRefusal = (typeof FIELD_POWER_REFUSALS)[number];
 export const CAMP_ACTIONS = ['claim', 'raid'] as const;
 export type CampAction = (typeof CAMP_ACTIONS)[number];
 export const CampMsg = z.object({ action: z.enum(CAMP_ACTIONS) });
+/** A cutscene's id (content `SCENE_IDS`); the server keeps `seen:scene:<id>` in a 64-character flag column. */
+export const SCENE_ID_RE = /^[a-z0-9_]{2,40}$/;
+export const SceneIdSchema = z.string().regex(SCENE_ID_RE);
+/**
+ * Cutscenes (SPEC §30.3.12): the player started (`on`) or finished watching scene `id`. While on, the room starts nothing
+ * on them and ignores their input; other players see `PlayerState.inScene`. It ends with `off`, a battle, leaving, or
+ * 180 s after the last accepted `on` (the same scene renews it once). Refusals: `error { code: 'busy' }` in a battle,
+ * trade, raid or arena match, `error { code: 'notAllowed', detail: 'sceneSpent' }` when no more protection is given (the
+ * film may play on; the world just no longer waits).
+ */
+export const SceneStateMsg = z.object({ on: z.boolean(), id: SceneIdSchema });
 /** §4.5 */
 export const BattleResyncMsg = z.object({ battleId: z.string().uuid() });
 
@@ -250,7 +261,8 @@ export const CLIENT_MESSAGES = {
   camp: CampMsg,
   dream: DreamMsg,
   den: DenMsg,
-} as const; // exactly 30 keys
+  sceneState: SceneStateMsg,
+} as const; // exactly 32 keys
 
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 export type ClientPayload<T extends ClientMessageType> = z.infer<(typeof CLIENT_MESSAGES)[T]>;
@@ -260,7 +272,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 31;
+export const CLIENT_MESSAGE_COUNT = 32;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -305,6 +317,8 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   camp: { max: 1, windowMs: 2_000 },
   dream: { max: 4, windowMs: 1_000 },
   den: { max: 4, windowMs: 1_000 },
+  /** cutscenes: on / off, with room for a renewal and a quick skip */
+  sceneState: { max: 8, windowMs: 5_000 },
 };
 
 export function isClientMessageType(type: unknown): type is ClientMessageType {

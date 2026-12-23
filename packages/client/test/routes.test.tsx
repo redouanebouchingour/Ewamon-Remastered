@@ -143,7 +143,9 @@ describe('every route renders', () => {
     cleanup();
     mount(['/register']);
     await screen.findByTestId('register');
-    expect(screen.getAllByTestId('creaturecard')).toHaveLength(3);
+    // the look and the first companion are chosen inside the opening (§20.5.11), not on the form
+    expect(screen.queryAllByTestId('creaturecard')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Begin' })).toBeTruthy();
   });
 
   it('/ shows the landing page without a session and redirects to /play with one', async () => {

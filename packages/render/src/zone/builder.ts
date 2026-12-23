@@ -34,7 +34,7 @@ import { buildBush, buildFlowers, buildGroundTuft, buildImpostorCards, buildLog,
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
-import { rockGeoOf, setSurfaces, treeGeoOf, type BiomeSet } from './generators/set.js';
+import { rockGeoOf, setSurfaces, treeGeoOf, type BiomeSet, type ScatterTree } from './generators/set.js';
 import { REGION_LOOKS, lookSurfaces } from './generators/looks.js';
 import { buildCloudSea } from './cloudSea.js';
 import {
@@ -46,7 +46,7 @@ import { detailState } from './detail.js';
 import { paletteFor } from './palettes.js';
 import { createPrng, fbm2, hash2, valueNoise } from './prng.js';
 import { ChunkSet, ScatterField, jitteredPointSteps, jitteredPoints, type ChunkRec, type Instance, type ScatterKind } from './scatter.js';
-import { isScatterMesh, type ScatterMesh } from './instancing.js';
+import { isScatterMesh, scatterHarvest, type ScatterMesh } from './instancing.js';
 import type { Palette, PropGeo } from './types.js';
 import { buildWaterMesh } from './water.js';
 import { CARD_RENDER_ORDER, splitByClass } from './split.js';
@@ -253,6 +253,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   const set: BiomeSet = BIOME_GENERATORS[spec.generators] ?? BIOME_GENERATORS.grove;
   const palette = paletteFor(spec.palette, spec.biome);
   const mat = (id: SurfaceId): Material => deps.materials.get(id);
+  scatterHarvest.uniforms = (deps.materials as Partial<Pick<MaterialLibrary, 'uniforms'>>).uniforms ?? null;
   const h = spec.heightfield;
   const collider = new TerrainCollider(h);
   const prng = createPrng(spec.seed);
@@ -629,6 +630,64 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   return handle;
 }
 
+/** A rock's smaller half width. */
+function rockRadius(g: BufferGeometry): number {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox!;
+  return Math.min(max.x - min.x, max.z - min.z) / 2;
+}
+
+/** How deep a boulder's widest ring lies in the face, in radii: on the gentlest cliff and on one of `steep` and up. */
+const CLIFF_ROCK_SINK = Object.freeze({ gentle: 0.12, sheer: 0.28, steep: 3 });
+/** The slope under a boulder is measured over this far each way (m): about its own size. */
+const CLIFF_ROCK_SPAN_M = 0.7;
+/** The open underside of a rock (`buildRock`: a lathe without a floor), in radii: its ring and how far below the widest one. */
+const ROCK_FOOT = Object.freeze({ ring: 0.8, below: 0.55, points: 8 });
+/** The turns tried, from square to the face to upright. */
+const CLIFF_ROCK_TURNS = [1, 0.7, 0.4, 0] as const;
+
+type HeightFn = (x: number, z: number) => number;
+
+/** How many points of the foot ring of a rock at (x, y, z), radius `r`, turned to `up`, are in the ground. */
+function footInGround(yAt: HeightFn, x: number, y: number, z: number, r: number, up: readonly [number, number, number]): number {
+  const [ux, uy, uz] = up;
+  // two directions square to `up` (never straight along +x: a cliff's normal always points up a little)
+  const l = Math.hypot(uy, ux);
+  const ax = uy / l; const ay = -ux / l;
+  const bx = -ay * uz; const by = ax * uz; const bz = ay * ux - ax * uy;
+  let n = 0;
+  for (let i = 0; i < ROCK_FOOT.points; i++) {
+    const t = (i / ROCK_FOOT.points) * Math.PI * 2;
+    const c = Math.cos(t) * r * ROCK_FOOT.ring; const s = Math.sin(t) * r * ROCK_FOOT.ring; const d = r * ROCK_FOOT.below;
+    if (y + ay * c + by * s - uy * d <= yAt(x + ax * c + bx * s - ux * d, z + bz * s - uz * d)) n++;
+  }
+  return n;
+}
+
+/**
+ * How a rock of radius `r` sits on a cliff at (x, z): a little inside the face, moved in along the slope's own normal, and
+ * turned to it (`up`). A round rock standing upright on a sheer wall sticks out by half and shows its whole underside, so
+ * it hangs in the air; turned, its widest ring meets the wall all round. Where the face is not flat (its toe, a lip) the
+ * rock turns only as far as its open underside stays in the ground. Never above the ground it ends up over. Null when no
+ * turn hides the underside (a crest, a needle). Pure.
+ */
+export function seatOnSlope(yAt: HeightFn, x: number, z: number, r: number): { readonly x: number; readonly y: number; readonly z: number; readonly up: readonly [number, number, number] } | null {
+  const e = CLIFF_ROCK_SPAN_M;
+  const gx = (yAt(x + e, z) - yAt(x - e, z)) / (2 * e); const gz = (yAt(x, z + e) - yAt(x, z - e)) / (2 * e);
+  const t = Math.min(1, Math.max(0, (Math.hypot(gx, gz) - CLIFF_ROCK_SLOPE) / (CLIFF_ROCK_SINK.steep - CLIFF_ROCK_SLOPE)));
+  const k = (r * (CLIFF_ROCK_SINK.gentle + (CLIFF_ROCK_SINK.sheer - CLIFF_ROCK_SINK.gentle) * t)) / Math.hypot(gx, 1, gz);
+  const px = x + gx * k; const pz = z + gz * k;
+  const y = Math.min(yAt(x, z) - k, yAt(px, pz));
+  for (const deeper of [0, 0.25, 0.5]) {
+    for (const turn of CLIFF_ROCK_TURNS) {
+      const l = Math.hypot(gx * turn, 1, gz * turn);
+      const up = [(-gx * turn) / l, 1 / l, (-gz * turn) / l] as const;
+      if (footInGround(yAt, px, y - deeper * r, pz, r, up) === ROCK_FOOT.points) return { x: px, y: y - deeper * r, z: pz, up };
+    }
+  }
+  return null;
+}
+
 /** Slope (rise per metre) from which a cliff face gets boulders (the walkable limit is 0.7). */
 const CLIFF_ROCK_SLOPE = 1.1;
 
@@ -808,7 +867,7 @@ function propFoliageKind(set: BiomeSet, kind: string, seed: number, mat: (id: Su
   if (kind === 'bush') return kindFrom('bush', geo, mat, views, true, 3, null, 2);
   if (kind === 'flower_patch') return kindFrom('flower_patch', geo, mat, views, false, 2, null, 0, 'all');
   const t = set.trees.find((x) => x.kind === kind) ?? set.trees[0];
-  return kindFrom(kind, geo, mat, views, true, 3, t !== undefined ? impostorFor(geo, t.leaf) : null);
+  return kindFrom(kind, geo, mat, views, true, 3, t !== undefined ? farForm(t, geo) : null);
 }
 
 const NON_CASTING_PROPS = new Set<string>(['flower_patch', 'rock_s', 'sign', 'crate', 'barrel', 'planter', 'fence']);
@@ -1413,14 +1472,14 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
     if (wInst.length > 0) {
       const g = treeGeoOf(willow, spec.seed ^ 0x3111);
       addCrowns(collider, crownShape(g, willow.leaf), wInst);
-      out.push({ ...kindFrom('tree_willow', g, mat, views, true, 3, willow.build ? g.lod2 : impostorFor(g, willow.leaf)), instances: wInst });
+      out.push({ ...kindFrom('tree_willow', g, mat, views, true, 3, farForm(willow, g)), instances: wInst });
     }
   }
   for (let k = 0; k < treeKinds.length; k++) {
     const t = treeKinds[k]!;
     if (treeInst[k]!.length === 0) continue;
     addCrowns(collider, crownShape(treeGeos[k]!, t.leaf), treeInst[k]!);
-    out.push({ ...kindFrom(t.kind, treeGeos[k]!, mat, views, true, 3, t.build ? treeGeos[k]!.lod2 : impostorFor(treeGeos[k]!, t.leaf)), instances: treeInst[k]! });
+    out.push({ ...kindFrom(t.kind, treeGeos[k]!, mat, views, true, 3, farForm(t, treeGeos[k]!)), instances: treeInst[k]! });
     yield 'scatter:tree-kind';
   }
 
@@ -1471,6 +1530,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   // cliff reads as rock from the play camera, not as stretched ground. Walk-through: they stand on unwalkable samples.
   {
     const cliffRock = rockGeoOf(set, 'cliff', spec.seed ^ 0xc11f, { size: 0.95, squash: 0.85, elongate: 1.35, cuts: [3, 5] });
+    const crystals = set.rockGeo !== undefined;   // a look's crystals grow upright out of the face: only their foot is seated
+    const cliffR = crystals ? 0.3 : rockRadius(cliffRock.lod0);
     const cInst: Instance[] = [];
     for (const p of yield* jps(-half + 0.5, half - 0.5, -half + 0.5, half - 0.5, 0.55, salt + 251, (x, z) => {
       const sl = slopeAt(h, x, z);
@@ -1480,7 +1541,9 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
       return sl > CLIFF_ROCK_SLOPE * 1.5 ? 0.9 : 0.55;
     })) {
       if (!free(p.x, p.z)) continue;
-      cInst.push({ x: p.x, y: yAt(p.x, p.z) - 0.35, z: p.z, yaw: p.h * 151, scale: 0.75 + p.h * 0.9, tint: 0 });
+      const scale = 0.75 + p.h * 0.9;
+      const at = seatOnSlope(yAt, p.x, p.z, cliffR * scale);
+      if (at !== null && free(at.x, at.z)) cInst.push({ x: at.x, y: at.y, z: at.z, yaw: p.h * 151, scale, tint: 0, ...(crystals ? {} : { up: at.up }) });
     }
     if (cInst.length) out.push({ ...kindFrom('cliff_rock', cliffRock, mat, views, true, 3, cliffRock.lod2, 2), instances: cInst });
   }
@@ -1606,15 +1669,23 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   return out;
 }
 
-/** Impostor tier (> 160 m) of a tree: two crossed canopy cards spanning its bounding box. */
+/**
+ * Impostor tier (> 160 m) of a tree. Crossed canopy cards stand in for a crown of leaves only: a leafless tree would be
+ * drawn as solid rectangles of bark, a conifer as slabs of needles without a trunk, so those (and a region look's own
+ * trees) keep their lod2, which is a few dozen triangles.
+ */
+export function farForm(t: ScatterTree, g: PropGeo): BufferGeometry {
+  return t.build !== undefined || t.shape.conifer || !g.surfaces.includes(t.leaf) ? g.lod2 : impostorFor(g, t.leaf);
+}
+
+/** Two crossed canopy cards spanning a leafy tree's bounding box. */
 function impostorFor(g: PropGeo, leaf: SurfaceId): BufferGeometry {
   g.lod0.computeBoundingBox();
   const bb = g.lod0.boundingBox!;
   const w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
   const parts = buildImpostorCards(leaf, w * 0.9, bb.max.y, Math.max(0.4, bb.max.y * 0.18));
   const geo = parts.build().geometry;
-  const li = g.surfaces.indexOf(leaf);
-  for (const gr of geo.groups) gr.materialIndex = li < 0 ? 0 : li;        // index into the kind's material array
+  for (const gr of geo.groups) gr.materialIndex = g.surfaces.indexOf(leaf);        // index into the kind's material array
   return geo;
 }
 

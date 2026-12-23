@@ -66,7 +66,7 @@ export type { WeatherParams } from './lighting/weather.js';
 export {
   ALL_PASSES_ON, POST_PARAMS, PostStack, buildPostOutput, planPostGraph, tiltPlaneNormal,
 } from './post/pipeline.js';
-export type { PassSwitches, PostNodes, PostStage, PostStageId, PostUniforms } from './post/pipeline.js';
+export type { PassSwitches, PostNodes, PostStage, PostStageId, PostUniforms, SceneLens } from './post/pipeline.js';
 export { GROVE_GRADE, NEUTRAL_GRADE, gradeChannel, vignetteFactor } from './post/grade.js';
 export type { GradePalette } from './post/grade.js';
 export { REDUCED_OFF, applyReducedEffects, coerceTimeScale, effectsEqual, isReduced } from './post/effects.js';
@@ -163,6 +163,11 @@ export { createPeopleSource, disposeShape, parseCharacterSet, resolveLook } from
 export type { CharacterSet, CharacterSource, PeopleSourceOptions, PersonRef, ShapeTemplate } from './stage/looks.js';
 export { AURA, AuraSystem } from './stage/aura.js';
 export { Cinema } from './stage/cinema.js';
+export { SCENE, ScenePlayer } from './stage/scenePlayer.js';
+export type { SceneSpot, StageAction, StageCast, StageMood, StagePart, StageTimeline } from './stage/scenePlayer.js';
+export { SCENE_ACTOR_PREFIX, SceneStage } from './stage/sceneStage.js';
+export type { CastBody, StageRequest } from './stage/sceneStage.js';
+export { SCENE_FX_TABLE } from './stage/sceneFx.js';
 export { FACEOFF } from './stage/faceoff.js';
 export { SEND_OUT, SendOut } from './stage/sendOut.js';
 export { TRANSFORMATION } from './stage/transformation.js';

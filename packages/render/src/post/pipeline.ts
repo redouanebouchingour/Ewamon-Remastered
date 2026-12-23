@@ -154,6 +154,10 @@ export interface PostUniforms {
   /** §10.7.8 heat haze: the scene lookup's shimmer (uv units; 0 = none) and its clock (s × timeScale). Additions. */
   readonly haze: UniformNode<'float', number>;
   readonly hazeTime: UniformNode<'float', number>;
+  /** m off the focal plane at which the blur is full (`POST_PARAMS.dof.focalLength`; a cutscene lens sets its own). Addition. */
+  readonly dofRange: UniformNode<'float', number>;
+  /** How far `mask.y` keeps people and creatures out of the blur: 1 in play, 0 under a cutscene lens. Addition. */
+  readonly dofSharp: UniformNode<'float', number>;
 }
 
 export function createPostUniforms(): PostUniforms {
@@ -171,6 +175,8 @@ export function createPostUniforms(): PostUniforms {
     vignetteAspect: uniform(0.5625),
     haze: uniform(0),
     hazeTime: uniform(0),
+    dofRange: uniform(POST_PARAMS.dof.focalLength),
+    dofSharp: uniform(1),
   };
 }
 
@@ -194,6 +200,36 @@ export function tiltPlaneNormal(cameraWorldForward: Vector3, out: Vector3, tiltD
   if (hl < 1e-6) { hx = 0; hz = -1; } else { hx /= hl; hz /= hl; }
   const c = Math.cos(a); const s = Math.sin(a);
   return out.set(-c * hx, s, -c * hz).normalize();
+}
+
+// ---- a cutscene's lens (§10.7.11) ----------------------------------------------------------------------
+
+/** What a cutscene focuses on: the plane `focusM` in front of the lens, blurred in full `rangeM` off it. */
+export interface SceneLens {
+  readonly focusM: number;
+  readonly rangeM: number;
+  /** 0 = everything sharp, 1 = the game's own blur radius, up to 3. */
+  readonly strength: number;
+}
+
+/** A scene before its first `setSceneLens`: no blur. */
+export const NO_LENS: SceneLens = Object.freeze({ focusM: 5, rangeM: POST_PARAMS.dof.focalLength, strength: 0 });
+
+/** A range no point of a zone is ever off the plane by: its circle of confusion is 0, so the picture is the sharp one. */
+const NO_BLUR_RANGE_M = 1e9;
+/** Below this strength the range opens up towards no blur at all, so a fade to 0 never leaves the half-res image behind. */
+const LENS_FADE = 0.25;
+
+/** The DOF uniforms of a lens at pixel ratio `pr`. Pure. */
+export function lensValues(l: SceneLens, pr: number): { readonly focusM: number; readonly range: number; readonly bokeh: number } {
+  const num = (v: number, d: number): number => (Number.isFinite(v) ? v : d);
+  const s = Math.min(3, Math.max(0, num(l.strength, 0)));
+  const range = Math.max(0.05, num(l.rangeM, NO_LENS.rangeM));
+  return {
+    focusM: Math.max(0.05, num(l.focusM, NO_LENS.focusM)),
+    range: s <= 0 ? NO_BLUR_RANGE_M : range / Math.min(1, s / LENS_FADE),
+    bokeh: POST_PARAMS.dof.bokehPx * pr * s,
+  };
 }
 
 // ---- realisation -----------------------------------------------------------------------------------------
@@ -308,12 +344,12 @@ export function buildPostOutput(nodes: PostNodes, camera: PerspectiveCamera, u: 
     // R4 (IMPLEMENTATION-NOTES Part 4, H3): the CoC is 0 under mask.y, so a sharp billboard off the plane has no
     // near/far-field weight of its own — its CoC is not Gaussian-dilated into the ground around it and its colour
     // is not spread by the near-field max pass (the soft coloured halo). The composite below still restores it.
-    const viewZ = opts.dofMaskedCoC === false ? planeDist.negate() : planeDist.negate().mul(oneMinus(maskT.y));
+    const viewZ = opts.dofMaskedCoC === false ? planeDist.negate() : planeDist.negate().mul(oneMinus(maskT.y.mul(u.dofSharp)));
     // `weightedDof` (dof.ts): three's node with a CoC- and Karis-weighted gather and a mean fill instead of its max pass
     // (the speckle in 4 m close-ups and the gather leak, render Part 4 Open 6)
-    const blurred = weightedDof(bloomed, viewZ, POST_PARAMS.dof.focusDistance, POST_PARAMS.dof.focalLength, u.bokehScale) as unknown as Node<'vec4'>;
+    const blurred = weightedDof(bloomed, viewZ, POST_PARAMS.dof.focusDistance, u.dofRange, u.bokehScale) as unknown as Node<'vec4'>;
     stages.push({ pass: 'dof', node: blurred });
-    focused = mix(blurred, bloomed, maskT.y);
+    focused = mix(blurred, bloomed, maskT.y.mul(u.dofSharp));
   }
 
   // Chromatic aberration (transient; 0 at rest).
@@ -424,6 +460,9 @@ export class PostStack {
   private flags: EffectsFlags;
   private passes: PassSwitches;
   private quality: GraphicsQuality = 'high';
+  private pr = 1;
+  private lens: SceneLens | null = null;
+  private lensFocusM = NO_LENS.focusM;
   private disposed = false;
 
   constructor(
@@ -509,15 +548,42 @@ export class PostStack {
     this.rebuild(this.flags, this.passes);
   }
 
-  /** Per-frame: DOF focal plane through `focus` (§10.7.3). Zero allocation. */
+  /** Per-frame: DOF focal plane through `focus` (§10.7.3), or square to the view under a cutscene's lens. Zero allocation. */
   setFocus(focus: Vector3): void {
-    this.uniforms.focusPoint.value.copy(focus);
     this.camera.getWorldDirection(_camFwd);
+    if (this.lens !== null) {
+      this.uniforms.planeNormal.value.copy(_camFwd);
+      this.uniforms.focusPoint.value.setFromMatrixPosition(this.camera.matrixWorld).addScaledVector(_camFwd, this.lensFocusM);
+      return;
+    }
+    this.uniforms.focusPoint.value.copy(focus);
     tiltPlaneNormal(_camFwd, this.uniforms.planeNormal.value);
   }
 
   setPixelRatio(pr: number): void {
-    this.uniforms.bokehScale.value = POST_PARAMS.dof.bokehPx * pr;
+    this.pr = pr;
+    this.applyLens();
+  }
+
+  /** §10.7.11: a cutscene's lens instead of the tilt-shift (null gives that back, value for value). Uniform writes only. */
+  setLens(l: SceneLens | null): void {
+    this.lens = l;
+    this.applyLens();
+  }
+
+  private applyLens(): void {
+    const u = this.uniforms;
+    if (this.lens === null) {
+      u.bokehScale.value = POST_PARAMS.dof.bokehPx * this.pr;
+      u.dofRange.value = POST_PARAMS.dof.focalLength;
+      u.dofSharp.value = 1;
+      return;
+    }
+    const v = lensValues(this.lens, this.pr);
+    this.lensFocusM = v.focusM;
+    u.bokehScale.value = v.bokeh;
+    u.dofRange.value = v.range;
+    u.dofSharp.value = 0;
   }
 
   setAspect(aspect: number): void {

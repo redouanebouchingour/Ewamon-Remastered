@@ -1,0 +1,13 @@
+/** Every cutscene (SPEC §3.23). */
+import { ACT1_SCENES } from './act1';
+import { OPENING } from './opening';
+import type { SceneDef } from './types';
+
+export const SCENES: readonly SceneDef[] = [OPENING, ...ACT1_SCENES];
+
+const byId = new Map(SCENES.map((s) => [s.id, s]));
+export const sceneDef = (id: string): SceneDef | null => byId.get(id) ?? null;
+/** The scene that stages a story beat before its battle (or instead of its dialogue), or after it. */
+export function sceneForBeat(beatId: string, phase: 'before' | 'after' = 'before'): SceneDef | null {
+  return SCENES.find((s) => s.beatId === beatId && (s.phase ?? 'before') === phase) ?? null;
+}

@@ -144,7 +144,7 @@ export const QUESTS: readonly QuestDef[] = [
   {
     id: 'q10_restore_the_grove',
     title: 'Restore the Grove',
-    summary: 'After the Permanence notice, Hessa asks for the first settled Seam in forty-one years to come back — yours.',
+    summary: 'After the Permanence notice, Hessa asks for the first settled Seam in forty-one years to come back: yours.',
     giver: 'mirevale.archivist',
     zoneId: 'mirevale',
     act: 3,
