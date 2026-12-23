@@ -11,7 +11,7 @@
  *   and the evolution glow read the same names, so every billboard caller drives a model unchanged.
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, FrontSide, MeshStandardNodeMaterial } from 'three/webgpu';
-import type { Matrix4, Mesh, Node, Object3D } from 'three/webgpu';
+import type { Matrix4, Mesh, Node, Object3D, SkinnedMesh } from 'three/webgpu';
 import {
   abs, attribute, cameraPosition, dot, float, floor, hash, hue, mix, mrt, normalWorld, oneMinus, positionLocal, positionWorld, pow, saturation,
   sin, smoothstep, step, userData, vec2, vec3, vec4,
@@ -20,7 +20,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { BILLBOARD } from './tables.js';
 import type { BillboardUniforms } from './billboard.js';
-import { splitClips } from './creatureRig.js';
+import { evenSkeleton, splitClips } from './creatureRig.js';
 import type { CreatureRigTemplate } from './creatureRig.js';
 
 const B = BILLBOARD;
@@ -31,6 +31,8 @@ export interface CreatureModel {
   readonly matrix: Matrix4;
   /** A rigged body (skin + clips, creatureRig.ts): each creature plays it on its own clone; absent = a static body. */
   readonly rig?: CreatureRigTemplate;
+  /** Extra scale of a body longer than `CREATURE_MODEL.maxLength` allows (`lengthFit`); absent = 1. */
+  readonly fit?: number;
 }
 
 /** Where bodies come from (tests pass a synthetic one). */
@@ -41,6 +43,11 @@ export interface CreatureModelSource {
 }
 
 export const CREATURE_MODEL = Object.freeze({
+  /**
+   * A body is scaled by its species' height; one longer (nose to tail) than this many times its height shrinks until it
+   * is that long. Only mesadrake (2.15) is: at full size it hid its foe and lay under the battle panel.
+   */
+  maxLength: 1.65,
   /** Dissolve holes per metre of the unscaled 1 m model (positionLocal cells). */
   dissolveCells: 56,
   /** The front three-quarter turn (radians) a camera-facing body keeps, like the sprites' fronts. */
@@ -102,9 +109,11 @@ export function createCreatureModelSource(o: CreatureModelSourceOptions): Creatu
           g.name = `ewa:creature-model:${id}`;
           // a rigged GLB keeps its scene (bones + skinned mesh) as the template each creature clones
           const rigged = (m as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh === true && gltf.animations.length > 0;
+          if (rigged) evenSkeleton(m as SkinnedMesh);
+          const fit = lengthFit(g);
           const model: CreatureModel = rigged
-            ? { geometry: g, matrix: m.matrixWorld.clone(), rig: { scene: gltf.scene, clips: splitClips(gltf.animations) } }
-            : { geometry: g, matrix: m.matrixWorld.clone() };
+            ? { geometry: g, matrix: m.matrixWorld.clone(), fit, rig: { scene: gltf.scene, clips: splitClips(gltf.animations) } }
+            : { geometry: g, matrix: m.matrixWorld.clone(), fit };
           if (disposed) { g.dispose(); return null; }
           loaded.push(model);
           return model;
@@ -123,6 +132,15 @@ export function createCreatureModelSource(o: CreatureModelSourceOptions): Creatu
       models.clear();
     },
   };
+}
+
+/** The scale that keeps a body (facing +Z, quantized evenly) within `CREATURE_MODEL.maxLength` times its height. */
+export function lengthFit(g: BufferGeometry): number {
+  if (g.boundingBox === null) g.computeBoundingBox();
+  const b = g.boundingBox!;
+  const h = b.max.y - b.min.y;
+  const l = b.max.z - b.min.z;
+  return h > 0 && l > 0 ? Math.min(1, (CREATURE_MODEL.maxLength * h) / l) : 1;
 }
 
 function whiteColors(n: number): BufferAttribute {

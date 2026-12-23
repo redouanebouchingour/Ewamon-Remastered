@@ -323,6 +323,8 @@ export class BillboardPool implements SpritePool {
   private readonly models = new Map<string, CreatureModel | null>();
   private readonly modelWaiting = new Map<string, CreatureBillboard[]>();
   private warmModelGeometry: BufferGeometry | null = null;
+  /** The live `preloadModels` call: an older one stops at its next body. */
+  private preloadRun = 0;
 
   constructor(o: BillboardPoolOptions = {}) {
     this.uniforms = {
@@ -377,19 +379,41 @@ export class BillboardPool implements SpritePool {
     const list = this.modelWaiting.get(id);
     if (list !== undefined) { if (!list.includes(b)) list.push(b); return null; }
     this.modelWaiting.set(id, [b]);
-    void this.modelSource!.model(id).then(async (m) => {
-      if (this.disposed) return;
-      // perf round wave 2: a rigged body's programs (skinned layout, bone count) and its shadow-pass variants compile
-      // on a keeper clone before any creature wears it, so its first frame builds nothing synchronously; the card
-      // shows meanwhile, as while the GLB loaded
-      if (m?.rig !== undefined && this.compile !== null) await this.compileModelKeeper(id, m);
-      if (this.disposed) return;
-      this.models.set(id, m);
-      const waiting = this.modelWaiting.get(id) ?? [];
-      this.modelWaiting.delete(id);
-      for (const w of waiting) w.refreshBody();
-    });
+    void this.loadModel(id);
     return null;
+  }
+
+  /** True while body `id` is on its way (asked for, not landed). @internal */
+  modelPending(id: string): boolean { return this.modelWaiting.has(id); }
+
+  /** Loads body `id` and compiles its keeper, then re-points the creatures that wait for it. */
+  private async loadModel(id: string): Promise<void> {
+    const m = await this.modelSource!.model(id);
+    if (this.disposed) return;
+    // perf round wave 2: a rigged body's programs (skinned layout, bone count) and its shadow-pass variants compile
+    // on a keeper clone before any creature wears it, so its first frame builds nothing synchronously; the card
+    // shows meanwhile, as while the GLB loaded
+    if (m?.rig !== undefined && this.compile !== null) await this.compileModelKeeper(id, m);
+    if (this.disposed) return;
+    this.models.set(id, m);
+    const waiting = this.modelWaiting.get(id) ?? [];
+    this.modelWaiting.delete(id);
+    for (const w of waiting) w.refreshBody();
+  }
+
+  /**
+   * Loads the bodies of `ids` ahead of their creatures (a battle's two teams at its start), one after another in the
+   * order given, so a switch-in enters in its body instead of on its card. Nothing while `scope` draws cards; a body a
+   * creature asks for meanwhile loads at once. A later call replaces the rest of an earlier one's list.
+   */
+  async preloadModels(ids: readonly string[], scope: ModelScope): Promise<void> {
+    const run = ++this.preloadRun;
+    for (const id of ids) {
+      if (this.disposed || run !== this.preloadRun || !this.modelsEnabled(scope)) return;
+      if (this.models.has(id) || this.modelWaiting.has(id)) continue;
+      this.modelWaiting.set(id, []);
+      await this.loadModel(id);
+    }
   }
 
   // ---- SpritePool ------------------------------------------------------------------------------------------
@@ -670,6 +694,9 @@ export function createSpritePool(o: BillboardPoolOptions = {}): BillboardPool {
 
 const _pal: PaletteValues = { hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 0, scale: 1 };
 
+/** The longest a battler's entrance waits for its 3D body; past it, it enters on its card. */
+const ENTRANCE_HOLD_MS = 1500;
+
 export class CreatureBillboard {
   readonly id: string;
   readonly object: Group;                                  // quad + contact decal; add to the zone/arena root
@@ -712,6 +739,10 @@ export class CreatureBillboard {
   /** Whether `setPoseAxis` was called (the battle stage): the body faces along it. */
   private axisSet = false;
   private scope: ModelScope = 'world';
+  /** Time left (ms) a battler's entrance waits for its body, out of sight; 0 = not waiting. */
+  private entranceHoldMs = 0;
+  /** The held entrance's length (ms). */
+  private entranceMs = 0;
 
   constructor(pool: SpritePool, d: SpriteDescriptor) {
     if (!(pool instanceof BillboardPool)) throw new TypeError('@ewa/render: CreatureBillboard needs the renderer\'s SpritePool');
@@ -758,6 +789,12 @@ export class CreatureBillboard {
     this.faintHold = false;
     this.poseElapsed = 0;
     this.poseMs = poseDurationMs(p, ms);
+    // a battler that enters before its body landed stays out of sight and enters when it does (`refreshBody`)
+    const held = this.entranceHoldMs > 0;
+    const late = p === 'enter' && this.scope === 'battle' && this.body === null && this.modelId !== null && this.pool.modelPending(this.modelId);
+    this.entranceHoldMs = late ? ENTRANCE_HOLD_MS : 0;
+    this.entranceMs = this.poseMs;
+    if (held || late) this.applyVisibility();
     if (def.flash) this.setHurt(1);
     this.applyPose();
     this.player?.setPose(p, this.poseMs);
@@ -796,6 +833,15 @@ export class CreatureBillboard {
     const ud = this.rig.ud;
     ud.bob = bobOffset(this.dims.heightM, this.clockS, this.phase);
     ud.hurt = decayHurt(ud.hurt, dt);
+    if (this.entranceHoldMs > 0) {
+      this.entranceHoldMs -= dt;
+      if (this.entranceHoldMs <= 0) {   // the body is too late: the card enters, and the body takes over when it lands
+        this.pose = 'enter';
+        this.poseElapsed = 0;
+        this.poseMs = this.entranceMs;
+        this.applyVisibility();
+      }
+    }
     if (this.poseMs > 0) {
       this.poseElapsed += dt;
       if (this.poseElapsed >= this.poseMs) this.poseElapsed = this.poseMs;
@@ -853,6 +899,7 @@ export class CreatureBillboard {
     const m = this.modelId === null ? null : this.pool.modelFor(this.modelId, this);
     if (m !== this.body) this.dropPlayer();
     this.body = m;
+    const entersNow = this.entranceHoldMs > 0 && (this.modelId === null || !this.pool.modelPending(this.modelId));
     if (m !== null) {
       if (m.rig !== undefined) {
         if (this.player === null) {
@@ -870,6 +917,8 @@ export class CreatureBillboard {
       }
       this.applyBody();
     }
+    // the held entrance: in the body that just landed, or on the card when there is none
+    if (entersNow) this.setPose('enter', this.entranceMs);
     this.applyVisibility();
   }
 
@@ -1023,7 +1072,7 @@ export class CreatureBillboard {
   }
 
   private applyVisibility(): void {
-    const shown = this.dissolveBase < 0.999;
+    const shown = this.dissolveBase < 0.999 && this.entranceHoldMs <= 0;
     const body = this.body !== null;
     this.rig.quad.visible = !body && this.ready && shown;
     this.rig.body.visible = body && shown;
@@ -1033,7 +1082,7 @@ export class CreatureBillboard {
   /** The body stands the creature's height (× 1.12 for an alpha, × `setSizeMul`); the GLB is 1 m tall. */
   private bodyHeightM(): number {
     const m = Number.isFinite(this.d.heightM) && this.d.heightM > 0 ? this.d.heightM : 1;
-    return m * (this.isAlpha ? B.alphaScale : 1) * this.sizeMul;
+    return m * (this.isAlpha ? B.alphaScale : 1) * this.sizeMul * (this.body?.fit ?? 1);
   }
 
   /** The body's pose (lift, squash, bob), size and heading. Scalar writes; per frame while a body is shown. */

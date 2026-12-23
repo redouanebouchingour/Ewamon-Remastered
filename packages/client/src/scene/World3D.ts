@@ -64,7 +64,7 @@ import { foeIdentity } from '../battle/foe';
 import { STEP_MS } from '../battle/constants';
 import { TIMELINE_SFX } from '../battle/timeline';
 import { MOVE_ANIMS } from '../battle/moveAnims';
-import { battleSpriteIds, content, maxHpOf, move as moveDef, species as speciesDef, wornForm } from '../data/content';
+import { battleModelOrder, battleSpriteIds, content, maxHpOf, move as moveDef, species as speciesDef, wornForm } from '../data/content';
 import { RaidCompanions } from './raidCompanions';
 import { apiFetch } from '../net/api';
 import { getWorldSession } from '../net/WorldSession';
@@ -1804,8 +1804,7 @@ class World implements World3D {
         this.endApproach(false);
         // a recurring rival: the battle's foe actor stands in for the one that walked up
         this.rivalActor?.despawn();
-        // both teams' static atlases for the battle's life (a switch-in never waits)
-        this.battleSprites.begin(m.state.sides.flatMap((s) => s.party.flatMap((b) => battleSpriteIds(b.creature.speciesId))));
+        this.loadTeams(m.state);
         useUiStore.getState().setDialogue(null);
         this.battle.onBattleStart(m);
         return;
@@ -1814,7 +1813,7 @@ class World implements World3D {
         return;
       case 'battleResync':
         this.input.setEnabled(false);
-        this.battleSprites.begin(m.state.sides.flatMap((s) => s.party.flatMap((b) => battleSpriteIds(b.creature.speciesId))));
+        this.loadTeams(m.state);
         // Phase C1: a raid's fight starts with this resync — the lobby yields to the battle
         if (useUiStore.getState().modal === 'raidLobby') useUiStore.getState().closeModal();
         this.battle.onBattleResync(m);
@@ -2818,6 +2817,15 @@ class World implements World3D {
   }
 
   // ---- battle view --------------------------------------------------------------------------------------------
+
+  /**
+   * Both teams' looks for the battle's life, so a switch-in never waits: their static atlases, and with "Ewamons in
+   * battle" on 3D their bodies (the two on the field first, then the benches, the battle forms last).
+   */
+  private loadTeams(st: BattleState): void {
+    this.battleSprites.begin(st.sides.flatMap((s) => s.party.flatMap((b) => battleSpriteIds(b.creature.speciesId))));
+    void part3Of(this.renderer)?.sprites.preloadModels(battleModelOrder(st), 'battle');
+  }
 
   private battleView(): BattleView | null {
     if (!this.ready) return null;

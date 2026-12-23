@@ -2808,6 +2808,18 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   draws a creature's body in place of its card, per scope: `'world'` (the default of every creature) and `'battle'`
   (`setModelScope('battle')`: the battle stage's battlers and the client's watched battles). The client's graphics
   settings "Ewamons overworld" and "Ewamons in battle" (both default 2D) drive the two.
+- **Ahead of a battle:** `BillboardPool.preloadModels(ids, scope)` loads bodies (and compiles their keepers) one after
+  another before a creature asks for them; the client calls it with both teams at a battle's start (2026-12-23).
+- **A held entrance (2026-12-23):** a battler told to `enter` while its body is still on its way stays out of sight (at most
+  1.5 s) and enters when the body lands, instead of standing there as a card that pops into 3D. Any other pose, or the
+  end of the wait, shows the card as before; a body that lands later takes over without a second entrance.
+- **Length limit (2026-12-23):** a body is scaled by its species' height, so a long, low one gets huge. `lengthFit` shrinks
+  a body longer than `CREATURE_MODEL.maxLength` (1.65) times its height to that length; only mesadrake (2.15) is.
+- **One skeleton length (2026-12-23):** `evenSkeleton` pads every rig to `RIG.bones` (48) entries by repeating its first
+  bone. three keys a skinned program by the bone count; the 216 rigs had 32 different counts, so nearly every new
+  creature built programs of its own. Measured on the opening of one arena battle (12 species, dev build, same load):
+  tasks over 50 ms 18 → 9, their sum 2.1 → 1.2 s, the longest gap 0.72 → 0.49 s, frame rate unchanged. A rig above
+  48 bones still works, with programs of its own: keep creatures at or under it (SCULPTING.md, "Budget": about 45).
 - **One creature, two looks:** `SpriteDescriptor.model` (optional, added) names the body. The body is a mesh in the
   same pooled rig as the card (`group = [quad, decal, body]`) and **shares the card's per-object record**, so the one
   model material (`sprites/creatureModels.ts`) reads the same `hueShift / satMul / lightMul / hurt / dissolve / glow /

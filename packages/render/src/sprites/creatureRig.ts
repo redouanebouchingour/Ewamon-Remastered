@@ -15,7 +15,7 @@
  * Each body is its own clone of the template (bones, skeleton, mixer); the geometry is shared. The skinned mesh draws
  * with the pool's one model material and the card's per-object record, like a static body.
  */
-import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat } from 'three/webgpu';
+import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Skeleton } from 'three/webgpu';
 import type { AnimationAction, Interpolant, KeyframeTrack, Material, Object3D, SkinnedMesh, Sphere } from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { BattlerPose } from '../contracts.js';
@@ -27,6 +27,8 @@ export interface CreatureRigTemplate {
 }
 
 export const RIG = Object.freeze({
+  /** Every rig's skeleton is evened out to this many bones (`evenSkeleton`); the largest creature rig has 46. */
+  bones: 48,
   /** Feet speed (m/s, smoothed) above which the body plays `walk`. */
   walkSpeed: 0.35,
   /** Smoothing of the measured feet speed (1/s). */
@@ -75,6 +77,22 @@ function restBounds(t: CreatureRigTemplate): Sphere {
     REST_BOUNDS.set(t, s);
   }
   return s;
+}
+
+/**
+ * Evens a rig's skeleton out to `RIG.bones` entries (a rig with more keeps its own count) by repeating its first bone;
+ * no vertex refers to the added ones. three keys a skinned program by the bone count, so without this the 216 bodies,
+ * with 32 counts between them, build programs each time a new count shows up (0.05 to 0.15 s of a blocked frame).
+ * Clones keep the length (`SkeletonUtils.clone` maps the bone list one to one).
+ */
+export function evenSkeleton(mesh: SkinnedMesh): void {
+  const sk = mesh.skeleton;
+  const n = sk.bones.length;
+  if (n === 0 || n >= RIG.bones) return;
+  const bones = sk.bones.slice();
+  const inverses = sk.boneInverses.slice();
+  while (bones.length < RIG.bones) { bones.push(sk.bones[0]!); inverses.push(sk.boneInverses[0]!.clone()); }
+  mesh.bind(new Skeleton(bones, inverses), mesh.bindMatrix);
 }
 
 /**

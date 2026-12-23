@@ -3019,6 +3019,9 @@ the second isolated client (the component over the landing page: the foe and own
   (`SpectatorViews`) follow the battle setting, everything else the overworld one (render IMPLEMENTATION-NOTES
   "3D creatures"). The sprite catalog names each descriptor's body (`model: spriteId ?? speciesId`); the GLBs are
   served from `public/creature-models/` (built by `tools/creature-models`).
+- Both teams' bodies load at the start of a battle (2026-12-23): `World3D.loadTeams` hands `battleModelOrder` (the two on
+  the field, their battle forms, the benches) to the pool's `preloadModels`. Before, a body loaded when its creature
+  entered, so every first switch-in stood there as a 2D card for about half a second and its `enter` clip was lost.
 
 ## kelvyre's Thermal Shock cinematic (2026-10-30)
 

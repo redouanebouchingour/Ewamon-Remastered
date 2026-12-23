@@ -22,7 +22,7 @@ import { floorName } from './dreamrift';
 import { denFloorName } from './giantDen';
 import type { ZoneId } from '@ewa/content';
 import { calcMaxHp, calcStat, formsOf, heldForm, itemEvolutionTarget, tradeEvolutionTarget } from '@ewa/core';
-import type { AbilityDef, BattleFormDef, ContentIndex, CreatureInstance, MoveDef, SpeciesDef, TypeName } from '@ewa/core';
+import type { AbilityDef, BattleFormDef, BattleState, ContentIndex, CreatureInstance, MoveDef, SpeciesDef, TypeName } from '@ewa/core';
 
 let index: ContentIndex | null = null;
 export function content(): ContentIndex {
@@ -41,6 +41,21 @@ export const DEX_TOTAL = SPECIES_BY_DEX.length;
 export function battleSpriteIds(speciesId: string): string[] {
   const sp = species(speciesId);
   return sp === undefined ? [speciesId] : [speciesId, ...formsOf(sp).map((f) => `${speciesId}_${f.id}`)];
+}
+
+/**
+ * The 3D bodies a battle may show, in the order to load them: the creatures on the field, their battle forms, then the
+ * benches and theirs. Each once (both sides may bring the same species).
+ */
+export function battleModelOrder(st: Pick<BattleState, 'sides'>): string[] {
+  const field: string[] = [];
+  const bench: string[] = [];
+  for (const side of st.sides) {
+    const out = new Set<number>(side.actives ?? [side.active]);
+    side.party.forEach((b, i) => (out.has(i) ? field : bench).push(b.creature.speciesId));
+  }
+  const forms = (ids: readonly string[]): string[] => ids.flatMap((id) => battleSpriteIds(id).slice(1));
+  return [...new Set([...field, ...forms(field), ...bench, ...forms(bench)])];
 }
 
 export function species(id: string): SpeciesDef | undefined {

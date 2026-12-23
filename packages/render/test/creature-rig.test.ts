@@ -7,9 +7,10 @@ import {
   AnimationClip, Bone, BufferAttribute, BufferGeometry, Frustum, Group, Matrix4, MeshStandardNodeMaterial, NumberKeyframeTrack, PerspectiveCamera,
   QuaternionKeyframeTrack, Scene, Skeleton, SkinnedMesh, Vector3,
 } from 'three/webgpu';
-import { CreatureRigPlayer, RIG, splitClips, type CreatureRigTemplate } from '../src/sprites/creatureRig.js';
-import { BillboardPool } from '../src/sprites/billboard.js';
-import type { CreatureModelSource } from '../src/sprites/creatureModels.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { CreatureRigPlayer, RIG, evenSkeleton, splitClips, type CreatureRigTemplate } from '../src/sprites/creatureRig.js';
+import { BillboardPool, type CreatureBillboard } from '../src/sprites/billboard.js';
+import { CREATURE_MODEL, lengthFit, type CreatureModelSource } from '../src/sprites/creatureModels.js';
 import type { SpriteDescriptor } from '../src/contracts.js';
 
 function template(names: readonly string[]): CreatureRigTemplate {
@@ -32,7 +33,7 @@ function template(names: readonly string[]): CreatureRigTemplate {
   return { scene, clips };
 }
 
-const ALL = ['idle', 'walk', 'idle_wave', 'lunge', 'faint', 'windup'];
+const ALL = ['idle', 'walk', 'idle_wave', 'lunge', 'faint', 'windup', 'enter'];
 const player = (names = ALL): CreatureRigPlayer => new CreatureRigPlayer(template(names), new MeshStandardNodeMaterial(), {}, 'flowbot', 1, 2);
 const step = (p: CreatureRigPlayer, s: number, moved = 0, dt = 1 / 30): void => { for (let t = 0; t < s; t += dt) p.update(dt, moved * dt); };
 
@@ -183,6 +184,120 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     pool.setModels(false);
     expect(b.rigPlayer).toBeNull();
     b.dispose(); pool.dispose();
+  });
+
+  it('lengthFit: only a body longer than the limit shrinks, to exactly that length', () => {
+    const box = (h: number, l: number): BufferGeometry => {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0.4, h, l, 0, 0, l]), 3));
+      return g;
+    };
+    expect(lengthFit(box(1, 1.6))).toBe(1);
+    expect(lengthFit(box(1, 2.2))).toBeCloseTo(CREATURE_MODEL.maxLength / 2.2, 5);
+    expect(lengthFit(box(0.5, 1.1))).toBeCloseTo(CREATURE_MODEL.maxLength / 2.2, 5);
+    expect(lengthFit(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)))).toBe(1);
+  });
+
+  it('evenSkeleton: every rig carries the same bone count (one skinned program for all), its pose and its clones unchanged', () => {
+    const t = template(ALL);
+    let mesh: SkinnedMesh | null = null;
+    t.scene.traverse((n) => { if ((n as SkinnedMesh).isSkinnedMesh === true) mesh = n as SkinnedMesh; });
+    const m = mesh as unknown as SkinnedMesh;
+    const before = m.skeleton;
+    const n = before.bones.length;
+    t.scene.updateMatrixWorld(true);
+    before.update();
+    const own = Array.from(before.boneMatrices!.slice(0, n * 16));
+    evenSkeleton(m);
+    expect(m.skeleton.bones).toHaveLength(RIG.bones);
+    expect(m.skeleton.boneInverses).toHaveLength(RIG.bones);
+    expect(m.skeleton.bones.slice(0, n)).toEqual(before.bones);
+    m.skeleton.update();
+    expect(Array.from(m.skeleton.boneMatrices!.slice(0, n * 16))).toEqual(own);
+    const c = cloneSkinned(t.scene);
+    c.traverse((x) => { if ((x as SkinnedMesh).isSkinnedMesh === true) { const sk = (x as SkinnedMesh).skeleton; expect(sk.bones).toHaveLength(RIG.bones); expect(sk.bones.every((b) => b !== undefined && !m.skeleton.bones.includes(b))).toBe(true); } });
+    // a second call changes nothing
+    const once = m.skeleton;
+    evenSkeleton(m);
+    expect(m.skeleton).toBe(once);
+  });
+
+  it('preloadModels loads a battle\'s bodies one after another, so a switch-in stands in its body at once', async () => {
+    const asked: string[] = [];
+    const land = new Map<string, () => void>();
+    const src: CreatureModelSource = {
+      model: (id) => { asked.push(id); return new Promise((r) => land.set(id, () => r({ geometry: new BufferGeometry(), matrix: new Matrix4(), rig: template(ALL) }))); },
+      dispose: () => {},
+    };
+    const pool = new BillboardPool({ models: src });
+    const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+    const frame = { atlas: 'a-001', rect: [0, 0, 1, 1], px: [0, 0, 8, 8], footV: 0.05, aspect: 1 } as const;
+    const put = (model: string): CreatureBillboard => { const x = pool.acquire({ id: `b:${model}`, front: frame, back: frame, heightM: 1, types: ['Fire'], isAlpha: false, model } as unknown as SpriteDescriptor); x.setModelScope('battle'); return x; };
+    // cards in battle: nothing loads
+    await pool.preloadModels(['a', 'b'], 'battle');
+    expect(asked).toEqual([]);
+    pool.setModels(true, 'battle');
+    const done = pool.preloadModels(['a', 'b', 'c'], 'battle');
+    await tick();
+    expect(asked).toEqual(['a']);
+    land.get('a')!(); await tick();
+    expect(asked).toEqual(['a', 'b']);
+    const a = put('a');
+    expect(a.hasBody).toBe(true);
+    // a creature may ask for one that is on its way (it waits for it) or still in line (it loads now, once)
+    const b = put('b');
+    const c = put('c');
+    expect(asked).toEqual(['a', 'b', 'c']);
+    expect([b.hasBody, c.hasBody]).toEqual([false, false]);
+    land.get('c')!(); land.get('b')!(); await done;
+    await tick();
+    expect(asked).toEqual(['a', 'b', 'c']);
+    expect([b.hasBody, c.hasBody]).toEqual([true, true]);
+    for (const x of [a, b, c]) x.dispose();
+    pool.dispose();
+  });
+
+  it('a battler whose body is still on its way enters when it lands, not as a card; too late, the card enters', async () => {
+    const land = new Map<string, (rigged: boolean) => void>();
+    const src: CreatureModelSource = {
+      model: (id) => new Promise((r) => land.set(id, (rigged) => r(rigged ? { geometry: new BufferGeometry(), matrix: new Matrix4(), rig: template(ALL) } : null))),
+      dispose: () => {},
+    };
+    const pool = new BillboardPool({ models: src });
+    pool.setModels(true, 'battle');
+    const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+    const frame = { atlas: 'a-001', rect: [0, 0, 1, 1], px: [0, 0, 8, 8], footV: 0.05, aspect: 1 } as const;
+    const put = (model: string): CreatureBillboard => {
+      const x = pool.acquire({ id: `b:${model}`, front: frame, back: frame, heightM: 1, types: ['Fire'], isAlpha: false, model } as unknown as SpriteDescriptor);
+      x.setModelScope('battle');
+      return x;
+    };
+    const decal = (b: CreatureBillboard): boolean => b.object.children[1]!.visible;
+    const run = (b: CreatureBillboard, ms: number): void => { for (let t = 0; t < ms; t += 50) b.update(50); };
+    const a = put('a');
+    a.setPose('enter', 450);
+    run(a, 800);
+    expect([a.hasBody, a.object.children[0]!.visible, decal(a)]).toEqual([false, false, false]);
+    land.get('a')!(true); await tick();
+    expect([a.hasBody, a.rigPlayer?.playing]).toEqual([true, 'enter']);
+    run(a, 200);   // the entrance's dissolve has begun to clear
+    expect(decal(a)).toBe(true);
+    run(a, 1200);
+    expect(a.rigPlayer?.playing).toBe('idle');
+    // no body after all: the held entrance still ends
+    const b = put('b');
+    b.setPose('enter', 450);
+    land.get('b')!(false); await tick();
+    expect(b.hasBody).toBe(false);
+    // another pose (it is hit) or the wait's end shows it as it is; the body then takes over without a second entrance
+    const c = put('c');
+    c.setPose('enter', 450);
+    run(c, 1600);
+    land.get('c')!(true); await tick();
+    run(c, 1000);
+    expect([c.hasBody, c.rigPlayer?.playing]).toEqual([true, 'idle']);
+    for (const x of [a, b, c]) x.dispose();
+    pool.dispose();
   });
 
   it('setRigAwake(false) holds a far body in its pose: no mixer step until it wakes', async () => {
