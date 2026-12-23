@@ -14,12 +14,11 @@
   padding: var(--s-6);
 }
 
-/* Broadcast: carbon card with an orange edge block, condensed italic title; no blurred glass */
+/* Broadcast: carbon card, condensed italic title; no blurred glass */
 .card {
   position: relative;
   max-inline-size: 440px;
   padding: var(--s-7);
-  border-left: 10px solid var(--accent);
   background: var(--bg-1);
   box-shadow: inset 0 0 0 1px var(--line-1);
   text-align: left;

@@ -30,7 +30,7 @@
   margin: 0;
   padding: 0 0 0 var(--s-4);
   list-style: none;
-  border-inline-start: 2px solid var(--line-2);
+  border-inline-start: 1px solid var(--line-2);
 }
 
 .event {

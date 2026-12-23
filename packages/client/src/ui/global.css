@@ -105,3 +105,8 @@ img {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* the fading copy of a closed panel or dialog (ui/ghostExit.ts): nothing in it animates in again */
+[data-ghost] * {
+  animation: none !important;
+}

@@ -3381,3 +3381,15 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - **Gotcha (render): two materials of one kind** share three's compiled bindings unless `customProgramCacheKey` differs
   (`cinemaKit.ts` `ownProgram`).
 - `/bondfx/` previews the captions alone over its mock arena; `&card=1` shows the still card.
+
+## Menus (2026-12-23, SPEC §20.4.5, §20.9.2 to §20.9.6)
+
+- **The world yields its keys** through `ui/overlays.ts` (plain module state, read every frame by `World3D.worldBlocked`): PlayShell
+  writes the panel, every `Modal` counts itself. A new overlay that wants the keyboard uses `Modal`, or calls `pushDialog()`.
+- **Text fields over a URL param** use `ui/useDraft.ts`. Never bind an input straight to `useSearchParams`: the router commits
+  late and fast typing loses letters.
+- **Exit motion** is a cloned, inert last frame (`ui/ghostExit.ts`), appended after React's commit; jsdom has no
+  `Element.animate`, so tests see none of it.
+- **Dex** opens from the session and refreshes behind (`dexLoader`) once a GET /dex has answered. GET /me carries no dex.
+- `Segmented` has `manual` for a choice with consequences (the challenge run): the arrows move the focus only.
+- No bulk release, and selected Box tiles cannot be dragged as a group.

@@ -11,7 +11,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { createContentIndex } from '@ewa/content';
 import { createBattle, projectBattler } from '@ewa/core';
 import type { BattleEvent, BattleState, Ref } from '@ewa/core';
-import { NAV_MORE } from '../src/app/TopBar';
+import { NAV } from '../src/app/TopBar';
 import { BattleResultCard } from '../src/battle/BattleResultCard';
 import { ProfessorScreen } from '../src/screens/ProfessorScreen';
 import { ACTION_LABEL } from '../src/screens/SettingsScreen';
@@ -114,7 +114,7 @@ describe('Ask Prof. Wynn', () => {
   });
 
   it('the More menu entry and the L hotkey (bound to nothing else)', () => {
-    expect(NAV_MORE.find((n) => n.to === '/play/professor')).toMatchObject({ label: 'Professor', action: 'professor' });
+    expect(NAV.find((n) => n.to === '/play/professor')).toMatchObject({ label: 'Professor', action: 'professor' });
     expect(DEFAULT_KEYBINDS.professor).toEqual(['KeyL']);
     for (const a of INPUT_ACTIONS) if (a !== 'professor') expect(DEFAULT_KEYBINDS[a]).not.toContain('KeyL');
     expect(ACTION_LABEL.professor).toBe('Ask Prof. Wynn');

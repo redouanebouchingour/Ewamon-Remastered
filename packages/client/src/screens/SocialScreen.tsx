@@ -142,7 +142,7 @@ export function SocialScreen() {
   const incoming = lists?.incoming ?? [];
 
   return (
-    <Panel title="Social" eyebrow="Trainers" onClose={close} bodyClassName={s.panelBody}>
+    <Panel title="Friends" eyebrow="Trainers" onClose={close} bodyClassName={s.panelBody}>
       <div className={l.splitNarrow}>
         <div className={s.left}>
           <Tabs<Tab>

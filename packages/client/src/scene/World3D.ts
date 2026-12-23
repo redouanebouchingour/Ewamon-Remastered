@@ -86,6 +86,7 @@ import { setEmoteAction, type WheelEmote } from '../state/emotes';
 import { noteTutorialEvent } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
 import type { PlayerCardPayload } from '../state/ui';
+import { menuOpen } from '../ui/overlays';
 import { FONT, TYPE_COLORS } from '../ui/tokens';
 import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
@@ -2512,6 +2513,7 @@ class World implements World3D {
     const ui = useUiStore.getState();
     return (
       (ui.battle !== null && opts.battle !== false) || ui.evolution !== null || ui.dialogue !== null || ui.modal !== 'none' || ui.chatOpen || ui.prompts.length > 0 || ui.trade !== null || ui.challenge !== null ||
+      menuOpen() ||
       this.fishing.active ||
       useBuddyTalkStore.getState().creatureId !== null
     );

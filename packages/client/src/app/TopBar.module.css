@@ -123,6 +123,7 @@
 }
 
 .link {
+  text-decoration: none;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -216,19 +217,6 @@
 .chevron {
   opacity: 0.7;
   transition: transform var(--motion-ui) var(--ease-out);
-}
-
-.more {
-  position: relative;
-}
-
-.moreBtn[aria-expanded='true']:not(.active) {
-  background: var(--bg-3);
-  color: var(--text-hi);
-}
-
-.moreBtn[aria-expanded='true'] .chevron {
-  transform: rotate(180deg);
 }
 
 /* ---- right cluster: money · trainer level · badges · account --------------------------------------------- */
@@ -367,7 +355,7 @@
   white-space: nowrap;
 }
 
-/* ---- menus (More, account) ------------------------------------------------------------------------------- */
+/* ---- the account menu ------------------------------------------------------------------------------- */
 
 .menu {
   position: absolute;
@@ -381,11 +369,6 @@
   box-shadow:
     inset 0 0 0 1px var(--line-2),
     var(--shadow-2);
-}
-
-.more .menu {
-  inset-inline-end: auto;
-  inset-inline-start: 0;
 }
 
 .menuItem {
@@ -416,13 +399,6 @@
 
 .menuItem:focus-visible {
   outline-offset: calc(var(--focus-ring) * -1);
-}
-
-/* the current panel: an orange bar on the left edge */
-.menuItemActive,
-.menuItemActive:hover {
-  color: var(--text-hi);
-  box-shadow: inset 4px 0 0 var(--accent);
 }
 
 .menuLabel {

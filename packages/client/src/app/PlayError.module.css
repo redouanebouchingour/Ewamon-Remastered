@@ -7,7 +7,7 @@
   pointer-events: auto;
 }
 
-/* Broadcast: a carbon card with a red edge, a red label, a big condensed italic title */
+/* Broadcast: a carbon card with a red icon block, a red label, a big condensed italic title */
 .card {
   display: flex;
   flex-direction: column;
@@ -15,7 +15,6 @@
   gap: var(--s-3);
   inline-size: var(--modal-md);
   padding: var(--s-7) var(--s-8);
-  border-left: 8px solid var(--danger);
   background: var(--bg-1);
   box-shadow:
     inset 0 0 0 1px var(--line-1),

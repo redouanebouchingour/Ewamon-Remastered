@@ -460,8 +460,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-1);
-  padding-inline-start: var(--s-3);
-  border-inline-start: 3px solid var(--tc, var(--line-2));
 }
 
 .abilityName {
@@ -546,15 +544,6 @@
   gap: var(--s-3);
   padding: var(--s-2) var(--s-3);
   background: var(--bg-1);
-  border-inline-start: 4px solid var(--line-2);
-}
-
-.weak {
-  border-inline-start-color: var(--danger);
-}
-
-.strong {
-  border-inline-start-color: var(--info);
 }
 
 .mult {
@@ -564,6 +553,14 @@
   line-height: 1;
   font-weight: 800;
   font-style: italic;
+}
+
+.weak .mult {
+  color: var(--danger);
+}
+
+.strong .mult {
+  color: var(--info);
 }
 
 .matchWord {
@@ -607,7 +604,6 @@
   gap: var(--s-3);
   padding: var(--s-3);
   background: var(--bg-1);
-  border-inline-start: 4px solid var(--tc, var(--line-2));
 }
 
 .spotClosed {
@@ -700,7 +696,7 @@
 /* a split: a bracket joins the branches */
 .evoSplit {
   padding-inline-start: var(--s-3);
-  border-inline-start: 2px solid var(--line-2);
+  border-inline-start: 1px solid var(--line-2);
 }
 
 .evoEdgeRow {
@@ -801,7 +797,6 @@
   gap: var(--s-6);
   padding: var(--s-5);
   background: var(--bg-1);
-  border-inline-start: 6px solid var(--tc, var(--line-2));
 }
 
 .formArt {
@@ -900,15 +895,11 @@
   gap: var(--s-3);
   padding: var(--s-2) var(--s-3);
   background: var(--bg-1);
-  border-inline-start: 3px solid var(--line-2);
 }
 
+/* the species' own task stands a step lighter */
 .special {
-  border-inline-start-color: var(--tc, var(--text-hi));
-}
-
-.taskDone {
-  border-inline-start-color: var(--text-hi);
+  background: var(--bg-3);
 }
 
 .taskTitle {

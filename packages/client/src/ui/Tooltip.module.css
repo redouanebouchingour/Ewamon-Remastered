@@ -1,5 +1,5 @@
 /*
- * Broadcast tooltip: a black slab with a paper edge (the anchor's type colour when it has one) and a hard pointer;
+ * Broadcast tooltip: a black slab with a hairline ring and a hard pointer;
  * no orange (nothing here is "press this").
  * TooltipHost renders it invisible first, measures it, then sets --tip-x / --tip-y / --tip-arrow and data-placed.
  */
@@ -9,9 +9,9 @@
   inset-inline-start: 0;
   z-index: var(--z-overlay);
   max-inline-size: 280px;
-  padding: var(--s-2) var(--s-4) var(--s-2) var(--s-5);
+  padding: var(--s-2) var(--s-4);
   background: var(--bg-0);
-  box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line-2), inset 3px 0 0 var(--tip-edge, var(--text-hi));
+  box-shadow: var(--shadow-2), inset 0 0 0 1px var(--line-2);
   color: var(--text-hi);
   font-family: var(--face-text);
   font-size: var(--t-body);

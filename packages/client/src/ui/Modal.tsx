@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import s from './Modal.module.css';
 import { cx } from './cx';
+import { ghostExit } from './ghostExit';
 import { Icon } from './Icon';
-import { useFocusTrap } from './useFocusTrap';
+import { pushDialog } from './overlays';
+import { focusablesIn, useFocusTrap } from './useFocusTrap';
 
 export interface ModalProps {
   readonly open: boolean;
@@ -19,9 +21,20 @@ export interface ModalProps {
 
 function ModalDialog({ title, onClose, size = 'md', children, footer, description }: Omit<ModalProps, 'open'>) {
   const ref = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
-  useFocusTrap(ref, true);
+  // the first choice in the dialog, else its first answer; the close button only when there is nothing else
+  useFocusTrap(ref, true, { first: () => (ref.current === null ? null : (focusablesIn(ref.current).find((el) => el.closest('header') === null) ?? null)) });
+  // the world leaves the keys alone while a dialog is up; a short exit when it goes
+  useLayoutEffect(() => {
+    const pop = pushDialog();
+    const node = root.current;
+    return () => {
+      pop();
+      ghostExit(node, document.body, { opacity: 0 });
+    };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
@@ -34,7 +47,7 @@ function ModalDialog({ title, onClose, size = 'md', children, footer, descriptio
   }, [onClose]);
 
   return (
-    <div className={s.root}>
+    <div ref={root} className={s.root}>
       <div className={s.scrim} onClick={onClose} aria-hidden />
       <div
         ref={ref}

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MAX_TOASTS, useNotificationsStore } from '../state/notifications';
 import type { ToastEntry } from '../state/notifications';
 import { Toast } from '../ui/Toast';
+import { uiSound } from '../ui/sound';
 import s from './NotificationHost.module.css';
 
 const EXIT_MS = 80;
@@ -16,6 +17,8 @@ function TimedToast({ t }: { readonly t: ToastEntry }) {
   const [paused, setPaused] = useState(false);
   const remaining = useRef(t.ttlMs);
   const started = useRef(0);
+
+  useEffect(() => uiSound(t.level === 'danger' || t.level === 'warn' ? 'ui_error' : 'ui_toast'), [t.id, t.level]);
 
   useEffect(() => {
     if (paused || leaving) return;

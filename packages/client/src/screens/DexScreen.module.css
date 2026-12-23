@@ -270,7 +270,6 @@
   inline-size: 100%;
   padding: var(--s-1) var(--s-3) var(--s-1) var(--s-2);
   border: none;
-  border-inline-start: 4px solid var(--bg-3);
   background: var(--bg-2);
   color: var(--text-1);
   text-align: start;
@@ -279,14 +278,6 @@
 
 .row:hover {
   background: var(--bg-3);
-}
-
-.row.caught {
-  border-inline-start-color: var(--tc, var(--text-hi));
-}
-
-.row.seen {
-  border-inline-start-color: var(--text-2);
 }
 
 .row.unknown {
@@ -300,6 +291,19 @@
 
 .row .num {
   position: static;
+  padding-inline: var(--s-2);
+  text-align: center;
+}
+
+/* recorded: the number on its type colour (the tile's top band); seen: on graphite */
+.row.caught .num {
+  background: var(--tc, var(--text-hi));
+  color: var(--tc-ink, var(--bg-0));
+}
+
+.row.seen .num {
+  background: var(--bg-3);
+  color: var(--text-1);
 }
 
 .row .alphaMark,

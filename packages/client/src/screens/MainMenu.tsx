@@ -1,0 +1,97 @@
+/**
+ * `/play/menu` (Esc in the world, or Menu in the top bar): every panel at once in five groups. Arrow keys walk the
+ * grid, Enter opens, Esc goes back to the world; each entry shows its own hotkey and what waits there.
+ */
+import { useEffect, useRef } from 'react';
+import type { KeyboardEvent } from 'react';
+import { Link } from 'react-router';
+import { KeyChip, NAV, NAV_GROUPS, useNavCounts } from '../app/TopBar';
+import { zoneName } from '../data/content';
+import { panelHref } from '../state/panelMemory';
+import { useSessionStore } from '../state/session';
+import { Icon } from '../ui/Icon';
+import { Panel } from '../ui/Panel';
+import s from './MainMenu.module.css';
+import { useClosePanel } from './shared';
+
+/** One short live line under an entry; most have none. */
+function useNotes(): Readonly<Record<string, string>> {
+  const party = useSessionStore((st) => st.inventory?.party.length ?? 0);
+  const fainted = useSessionStore((st) => st.inventory?.party.filter((c) => c.hp <= 0).length ?? 0);
+  const box = useSessionStore((st) => st.inventory?.box.length ?? 0);
+  // GET /me does not carry the dex: nothing to say until it has loaded once
+  const caught = useSessionStore((st) => (st.progression?.dexResearch === undefined ? null : st.progression.dexCaught.length));
+  return {
+    '/play/party': fainted > 0 ? `${fainted} fainted` : `${party} of 6`,
+    '/play/box': `${box} stored`,
+    ...(caught !== null ? { '/play/dex': `${caught} recorded` } : {}),
+  };
+}
+
+/** The entry `key` leads to from `at` in columns of entries: up/down wrap in the column, left/right keep the row. */
+export function menuStep(cols: readonly number[], at: readonly [number, number], key: string): readonly [number, number] | null {
+  const [c, r] = at;
+  const rows = cols[c] ?? 0;
+  if (rows === 0) return null;
+  if (key === 'ArrowDown') return [c, (r + 1) % rows];
+  if (key === 'ArrowUp') return [c, (r - 1 + rows) % rows];
+  if (key === 'ArrowRight' || key === 'ArrowLeft') {
+    const to = (c + (key === 'ArrowRight' ? 1 : -1) + cols.length) % cols.length;
+    return [to, Math.min(r, (cols[to] ?? 1) - 1)];
+  }
+  return null;
+}
+
+export function MainMenu() {
+  const close = useClosePanel();
+  const counts = useNavCounts();
+  const notes = useNotes();
+  const zoneId = useSessionStore((st) => st.zoneId);
+  const grid = useRef<HTMLDivElement>(null);
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: NAV.filter((n) => n.group === g.key) }));
+
+  useEffect(() => grid.current?.querySelector<HTMLElement>('a')?.focus(), []);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
+    const pos = (e.target as HTMLElement).closest<HTMLElement>('a')?.dataset['at']?.split(',').map(Number);
+    if (pos === undefined) return;
+    const to = menuStep(groups.map((g) => g.items.length), [pos[0] ?? 0, pos[1] ?? 0], e.key);
+    if (to === null) return;
+    e.preventDefault();
+    grid.current?.querySelector<HTMLElement>(`a[data-at="${to[0]},${to[1]}"]`)?.focus();
+  };
+
+  return (
+    <Panel title="Menu" eyebrow={zoneName(zoneId)} onClose={close}>
+      <div ref={grid} className={s.grid} onKeyDown={onKeyDown}>
+        {groups.map((g, c) => (
+          <section key={g.key} className={s.group} aria-label={g.label}>
+            <h3 className={s.heading}>{g.label}</h3>
+            <ul className={s.list}>
+              {g.items.map((n, r) => {
+                const count = counts[n.to] ?? 0;
+                return (
+                  <li key={n.to}>
+                    <Link to={panelHref(n.to)} className={s.entry} data-at={`${c},${r}`}>
+                      <Icon name={n.icon} />
+                      <span className={s.text}>
+                        <span className={s.label}>{n.label}</span>
+                        {notes[n.to] !== undefined && <span className={s.note}>{notes[n.to]}</span>}
+                      </span>
+                      {count > 0 && (
+                        <span className={s.count} aria-label={`${count} new`}>
+                          {count > 99 ? '99+' : count}
+                        </span>
+                      )}
+                      <KeyChip action={n.action} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </Panel>
+  );
+}

@@ -12,7 +12,7 @@
  * render even when a chunk fails to load.
  */
 import { createBrowserRouter, redirect } from 'react-router';
-import type { RouteObject } from 'react-router';
+import type { RouteObject, ShouldRevalidateFunctionArgs } from 'react-router';
 import { hasRefreshToken } from '../net/tokens';
 import { BootScreen } from './BootScreen';
 import { PlayError } from './PlayError';
@@ -22,6 +22,13 @@ const actions = () => import('./actions');
 const loaders = () => import('./loaders');
 
 const child = <R extends RouteObject>(r: R): R => ({ errorElement: <RouteError />, ...r });
+
+/**
+ * Panels whose URL also holds filters, tabs and the open entry: a change of those alone never waits for the server (the
+ * screen filters what it has). A mutation, or coming from another panel, still loads.
+ */
+const searchOnly = ({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs): boolean =>
+  formMethod === undefined && currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate;
 
 /** What a loader-bearing top-level route shows during the very first load (the body is already --bg-0). */
 function Blank() {
@@ -94,6 +101,11 @@ export const routes: RouteObject[] = [
         },
         children: [
           child({
+            // every panel at once (Esc)
+            path: 'menu',
+            lazy: async () => ({ Component: (await import('../screens/MainMenu')).MainMenu }),
+          }),
+          child({
             path: 'party',
             lazy: async () => {
               const [{ PartyScreen }, a] = await Promise.all([import('../screens/PartyScreen'), actions()]);
@@ -124,6 +136,7 @@ export const routes: RouteObject[] = [
           }),
           child({
             path: 'dex',
+            shouldRevalidate: searchOnly,
             lazy: async () => {
               const [{ DexScreen }, l] = await Promise.all([import('../screens/DexScreen'), loaders()]);
               return { Component: DexScreen, loader: l.dexLoader };
@@ -131,6 +144,7 @@ export const routes: RouteObject[] = [
           }),
           child({
             path: 'shop',
+            shouldRevalidate: searchOnly,
             lazy: async () => {
               const [{ ShopScreen }, l, a] = await Promise.all([import('../screens/ShopScreen'), loaders(), actions()]);
               return { Component: ShopScreen, loader: l.shopLoader, action: a.shopAction };
@@ -138,6 +152,7 @@ export const routes: RouteObject[] = [
           }),
           child({
             path: 'social',
+            shouldRevalidate: searchOnly,
             lazy: async () => {
               const [{ SocialScreen }, l, a] = await Promise.all([import('../screens/SocialScreen'), loaders(), actions()]);
               return { Component: SocialScreen, loader: l.friendsLoader, action: a.socialAction };

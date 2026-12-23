@@ -5,7 +5,6 @@
  * On hover (after a short delay; instantly while another tip was just showing) or keyboard focus (`:focus-visible`),
  * the nearest `[title]` element lends its text: the attribute is moved aside while the tip shows — so the native
  * tooltip never fires — and put back when it hides, so accessible names, tests and React's own diffing still see it.
- * An anchor with a `data-type` (type badges, gym badges) colours the tip's edge bar in that type.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -21,8 +20,6 @@ const EDGE = 8;
 interface Shown {
   readonly text: string;
   readonly anchor: DOMRect;
-  /** the anchor's `data-type` (type badges, gym badges): the tip's edge takes that type colour */
-  readonly type: string | null;
 }
 
 interface Placed {
@@ -77,8 +74,7 @@ export function TooltipHost() {
       const show = (): void => {
         if (target !== el || !el.isConnected) return;
         shownNow = true;
-        const type = el.getAttribute('data-type')?.toLowerCase() ?? null;
-        setShown({ text, anchor: el.getBoundingClientRect(), type: type !== null && /^[a-z]+$/.test(type) ? type : null });
+        setShown({ text, anchor: el.getBoundingClientRect() });
       };
       if (performance.now() - hiddenAt < WARM_MS) show();
       else timer = setTimeout(show, SHOW_DELAY_MS);
@@ -163,7 +159,6 @@ export function TooltipHost() {
         '--tip-x': `${placed?.x ?? 0}px`,
         '--tip-y': `${placed?.y ?? 0}px`,
         '--tip-arrow': `${placed?.arrow ?? 0}px`,
-        '--tip-edge': shown.type !== null ? `var(--type-${shown.type}, var(--text-hi))` : undefined,
       })}
     >
       {shown.text}

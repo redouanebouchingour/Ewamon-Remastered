@@ -26,11 +26,10 @@
   background: var(--glass);
 }
 
-/* Broadcast: the brand as a black slab with an orange edge heading the loading card */
+/* Broadcast: the brand as a black slab heading the loading card */
 .brand {
   align-self: flex-start;
-  padding: var(--s-2) var(--s-7) var(--s-2) var(--s-4);
-  border-left: 10px solid var(--accent);
+  padding: var(--s-2) var(--s-7) var(--s-2) var(--s-5);
   background: var(--bg-0);
   color: var(--text-hi);
   font-family: var(--face-display);

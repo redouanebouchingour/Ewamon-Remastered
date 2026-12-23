@@ -8,6 +8,7 @@
 import { getWorldBoot, subscribeWorldBoot } from './bootProgress';
 
 const PANEL_MODULES: readonly (() => Promise<unknown>)[] = [
+  () => import('../screens/MainMenu'),
   () => import('../screens/PartyScreen'),
   () => import('./actions'),
   () => import('../screens/BagScreen'),

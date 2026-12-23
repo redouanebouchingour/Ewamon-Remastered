@@ -25,7 +25,7 @@ describe('first-person toggle', () => {
     expect(useViewStore.getState().firstPerson).toBe(true);
     expect(b.getAttribute('aria-pressed')).toBe('true');
     act(() => {
-      fireEvent.keyDown(window, { code: 'KeyF' });
+      fireEvent.keyDown(window, { code: 'KeyH' });
     });
     expect(useViewStore.getState().firstPerson).toBe(false);
   });

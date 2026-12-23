@@ -5,7 +5,8 @@
 }
 
 .shell[data-hud='off'] > header,
-.shell[data-hud='off'] > aside {
+.shell[data-hud='off'] > aside,
+.shell[data-hud='off'] > .rail {
   display: none;
 }
 
@@ -52,6 +53,44 @@
   min-block-size: 0;
 }
 
+/* a closed panel's fading copy never takes part in the layout */
+.panelSlot > [data-ghost] {
+  position: absolute;
+  inset: 0;
+}
+
+/* from one panel to the next the frame stays put and only what is in it comes in */
+.panelSlot[data-motion='switch'] [data-testid='panel'] {
+  animation: none;
+}
+
+.panelSlot[data-motion='switch'] [data-testid='panel'] > * {
+  animation: panel-swap var(--motion-ui) var(--ease-out) both;
+}
+
+@keyframes panel-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* under the canvas HUD's clock and objective (its margin + 60 px at the largest UI scale) */
+.rail {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + 112px);
+  inset-inline-end: var(--s-5);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-3);
+  pointer-events: none;
+}
+
 .skeletonSlot {
   display: flex;
   flex-direction: column;
@@ -92,7 +131,7 @@
   box-shadow: inset 1px 0 0 var(--line-1);
 }
 
-/* the emote wheel: a key chip like the others, in the accent so it reads as the one button in the legend */
+/* the emote wheel: a key chip like the others, and a button */
 .dance {
   display: inline-flex;
   align-items: center;
@@ -100,8 +139,8 @@
   padding: var(--s-3) var(--s-5);
   border: 0;
   border-radius: 0;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: none;
+  color: inherit;
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
@@ -109,7 +148,7 @@
 }
 
 .dance:hover {
-  filter: brightness(1.1);
+  background: var(--bg-3);
 }
 
 .dance:focus-visible {

@@ -184,12 +184,11 @@
   white-space: nowrap;
 }
 
-/* earned: a carbon chip with a solid type-colour band on its left edge */
+/* earned: a carbon chip, its glyph on the type colour */
 .badgeEarned {
   border-style: solid;
   border-color: var(--line-1);
   background: var(--bg-2);
-  box-shadow: inset 4px 0 0 var(--tc);
   color: var(--text-hi);
 }
 

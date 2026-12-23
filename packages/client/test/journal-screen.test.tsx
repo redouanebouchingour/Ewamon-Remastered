@@ -15,7 +15,7 @@ vi.mock('../src/net/api', async (importOriginal) => {
 });
 
 import { ApiFailure, apiFetch } from '../src/net/api';
-import { NAV_MORE } from '../src/app/TopBar';
+import { NAV } from '../src/app/TopBar';
 import { JournalScreen, chipLabel, pageDate } from '../src/screens/JournalScreen';
 import { closeJournal, useJournalStore } from '../src/state/journal';
 import { useNotificationsStore } from '../src/state/notifications';
@@ -124,7 +124,7 @@ describe('the Journal panel', () => {
     });
     renderPanel();
     expect(await screen.findByText('The journal is closed on this server.')).toBeTruthy();
-    expect(NAV_MORE.find((n) => n.label === 'Journal')?.to).toBe('/play/journal');
+    expect(NAV.find((n) => n.label === 'Journal')?.to).toBe('/play/journal');
     expect(chipLabel(fact('deed', 'I insulted Pim.'))).toBe('insulted');
     expect(chipLabel(fact('deed', 'I had kind words for Pim.'))).toBe('Kind words');
     expect(chipLabel(fact('deed', 'Pim gave me a gift.'))).toBe('Gift');

@@ -138,8 +138,7 @@ function DreamriftBody() {
 function StratumRow({ floor, boss }: { readonly floor: DreamFloor; readonly boss: { readonly species: string; readonly level: number } }) {
   const type = floorType(floor);
   return (
-    <li className={cx(s.stratum, floor.deep && s.stratumDeep)} data-type={type} data-testid={`dream-stratum-${floor.index}`}>
-      <span className={s.stratumBar} aria-hidden />
+    <li className={cx(s.stratum, floor.deep && s.stratumDeep)} data-testid={`dream-stratum-${floor.index}`}>
       <span className={s.stratumLabel}>{stratumLabel(floor.index)}</span>
       <span className={s.stratumPlace}>{floor.deep ? speciesName(boss.species) : placeName(floor.source)}</span>
       <span className={s.stratumPiece}>{floor.deep ? floorSubtitle(floor) : setPieceName(floor)}</span>

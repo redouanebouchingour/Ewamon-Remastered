@@ -133,6 +133,11 @@
   transition: opacity var(--motion-ui) var(--ease-out);
 }
 
+/* it only holds the keyboard for the panel: the ring belongs to its controls */
+.body:focus-visible {
+  outline: none;
+}
+
 .refreshing {
   opacity: 0.6;
   pointer-events: none;

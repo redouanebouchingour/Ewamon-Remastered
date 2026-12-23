@@ -105,6 +105,7 @@
   --face-text: Barlow, 'Segoe UI', system-ui, sans-serif;
   --face-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
   --motion-fast: 80ms;
+  --motion-exit: 120ms;
   --motion-ui: 160ms;
   --motion-panel: 160ms;
   --motion-slow: 240ms;
@@ -136,6 +137,7 @@
 /* §20.2.2: every --motion-* is 0ms under effective reduced motion */
 :root[data-reduced="1"] {
   --motion-fast: 0ms;
+  --motion-exit: 0ms;
   --motion-ui: 0ms;
   --motion-panel: 0ms;
   --motion-slow: 0ms;

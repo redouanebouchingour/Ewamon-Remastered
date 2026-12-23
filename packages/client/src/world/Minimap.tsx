@@ -23,7 +23,9 @@ import { getWorldSession } from '../net/WorldSession';
 import { isTypingTarget } from '../scene/input';
 import { useDreamStore } from '../state/dreamrift';
 import { useSettingsStore } from '../state/settings';
+import { useUiStore } from '../state/ui';
 import { useViewStore } from '../state/view';
+import { menuOpen } from '../ui/overlays';
 import { MINIMAP_CSS_PX, MINIMAP_TICK_MS, drawBase, drawFrame, hallView, zoneView } from './minimapDraw';
 import type { Ctx2D, MinimapDot, MinimapMark, MinimapView } from './minimapDraw';
 import type { DreamStateView } from '@ewa/protocol';
@@ -174,12 +176,13 @@ export function Minimap() {
   );
 }
 
-/** The camera toggle under the map: diorama ↔ first person; F does the same (not while typing). */
+/** The camera toggle under the map: diorama ↔ first person; its key (H) does the same, not while typing or in a talk. */
 function ViewToggle() {
   const fp = useViewStore((st) => st.firstPerson);
+  const key = useSettingsStore((st) => st.keybinds.viewMode[0]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.code !== 'KeyF' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(document.activeElement)) return;
+      if (!useSettingsStore.getState().keybinds.viewMode.includes(e.code) || useUiStore.getState().dialogue !== null || menuOpen() || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(document.activeElement)) return;
       e.preventDefault();
       useViewStore.getState().toggle();
     };
@@ -189,7 +192,7 @@ function ViewToggle() {
   return (
     <button type="button" className={s.view} aria-pressed={fp} onClick={() => useViewStore.getState().toggle()} data-testid="view-toggle">
       <span>{fp ? 'First person' : 'Top-down'}</span>
-      <kbd className={s.key}>F</kbd>
+      {key !== undefined && <kbd className={s.key}>{keyGlyph(key)}</kbd>}
     </button>
   );
 }

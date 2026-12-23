@@ -1,10 +1,10 @@
 /**
- * `/play`'s element — the PanelHost half of PlayShell (SPEC §20.1.1: PlayShell = CanvasHost + PanelHost). It owns
+ * `/play`'s element: the PanelHost half of PlayShell (SPEC §20.1.1: PlayShell = CanvasHost + PanelHost). It owns
  * the DOM chrome over the live world: the top bar, the anchored right panel slot for /play/* children, the battle
  * overlay, the connection overlay and toasts. The canvas is NOT here (CanvasHost, the pathless parent, owns it),
  * so this element and its errorElement can come and go without touching the world.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLoaderData, useLocation, useNavigate, useNavigation } from 'react-router';
 import type { ZoneId } from '@ewa/protocol';
 import { BattleOverlay } from '../battle/BattleOverlay';
@@ -44,13 +44,16 @@ import { setNavigator } from './navigation';
 import { schedulePanelPrefetch } from './panelPrefetch';
 import { installMessageRouter } from '../net/messageRouter';
 import { getWorldSession } from '../net/WorldSession';
-import { worldCapability } from '../scene/worldHost';
+import { currentWorld, worldCapability } from '../scene/worldHost';
 import { useEmoteWheelStore } from '../state/emotes';
+import { panelHref, rememberPanel } from '../state/panelMemory';
 import { useSettingsStore } from '../state/settings';
 import type { InputAction } from '../state/settings';
 import { useUiStore } from '../state/ui';
+import { setPanelOpen } from '../ui/overlays';
 import { Panel } from '../ui/Panel';
 import { Skeleton } from '../ui/Skeleton';
+import { pressSound, setUiSoundPlayer, uiSound } from '../ui/sound';
 import { ConnectionOverlay } from './ConnectionOverlay';
 import type { playLoader } from './loaders';
 import { NotificationHost } from './NotificationHost';
@@ -69,6 +72,7 @@ function useWorldConnection(zoneId: ZoneId): void {
 
 const SHORTCUTS: Partial<Record<InputAction, string>> = {
   party: '/play/party',
+  box: '/play/box',
   // Phase C5: the Bag screen (field items, potions, Rare Candy, held items)
   bag: '/play/bag',
   journal: '/play/dex',
@@ -125,7 +129,8 @@ function useShellHotkeys(): void {
         return;
       }
       if (binds.pause.includes(e.code) && location.pathname === '/play') {
-        void navigate('/play/settings');
+        e.preventDefault();
+        void navigate('/play/menu');
         return;
       }
       for (const [action, to] of Object.entries(SHORTCUTS) as [InputAction, string][]) {
@@ -133,7 +138,7 @@ function useShellHotkeys(): void {
           // the Dreamrift: no world map reaches the dream
           if (action === 'map' && (useDreamStore.getState().inDream || useDenStore.getState().inDen)) return;
           e.preventDefault();
-          void navigate(location.pathname === to ? '/play' : to);
+          void navigate(location.pathname === to ? '/play' : panelHref(to));
           return;
         }
       }
@@ -191,28 +196,55 @@ function PanelSkeleton({ path }: { readonly path: string }) {
   );
 }
 
-/** The key legend over the bare world (Broadcast: a black strip of paper key chips, bottom-centre). */
+/**
+ * The slot's part in the menu's feel: opening slides the frame in, going from one panel to another keeps it and swaps
+ * the content (`data-motion`); the world is told a menu is up (it leaves the keys alone); each panel's URL is
+ * remembered for the next visit; opening and closing sound.
+ */
+function usePanelSlot(name: string | null): 'open' | 'switch' {
+  const location = useLocation();
+  const slot = useRef<{ name: string | null; motion: 'open' | 'switch' }>({ name: null, motion: 'open' });
+  if (slot.current.name !== name) slot.current = { name, motion: slot.current.name === null ? 'open' : 'switch' };
+  const open = name !== null;
+  useLayoutEffect(() => {
+    setPanelOpen(open);
+    return () => setPanelOpen(false);
+  }, [open]);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    uiSound(open ? 'ui_open' : 'ui_close');
+  }, [open]);
+  useEffect(() => rememberPanel(location.pathname, location.search), [location.pathname, location.search]);
+  return slot.current.motion;
+}
+
+/** Menu sounds: one listener for every button, tab and toggle in the DOM (`ui/sound.ts`). */
+function useMenuSounds(): void {
+  useEffect(() => {
+    setUiSoundPlayer((id) => (currentWorld() as { readonly audio?: { play(id: string, at: null): void } } | null)?.audio?.play(id, null));
+    const onClick = (e: MouseEvent): void => {
+      const id = pressSound(e.target);
+      if (id !== null) uiSound(id);
+    };
+    window.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('click', onClick, true);
+      setUiSoundPlayer(null);
+    };
+  }, []);
+}
+
+/** The keys of the bare world the top bar does not show: chat and the emotes. */
 function WorldHint() {
-  const binds = useSettingsStore((st) => st.keybinds);
-  // the Dreamrift: no world map in a dream (nor in the Giant Den)
-  const dreaming = useDreamStore((st) => st.inDream);
-  const denning = useDenStore((st) => st.inDen);
-  const inDream = dreaming || denning;
-  const keys: readonly (readonly [InputAction, string])[] = [
-    ['party', 'Party'],
-    ['bag', 'Bag'],
-    ['journal', 'Dex'],
-    ...(inDream ? [] : [['map', 'Map'] as const]),
-    ['pause', 'Settings'],
-  ];
+  const chat = useSettingsStore((st) => st.keybinds.chat[0]);
   return (
     <aside className={s.hint} aria-label="Shortcuts">
-      {keys.map(([action, label]) => (
-        <span key={action}>
-          <kbd>{keyLabel(binds[action][0])}</kbd> {label}
-        </span>
-      ))}
-      <button type="button" className={s.dance} onClick={() => useEmoteWheelStore.getState().setOpen(true)} aria-label="Emotes — G" data-testid="emote-button">
+      <span>
+        <kbd>{keyLabel(chat)}</kbd> Chat
+      </span>
+      <button type="button" className={s.dance} onClick={() => useEmoteWheelStore.getState().setOpen(true)} aria-label="Emotes (G)" data-testid="emote-button">
         <kbd>G</kbd> Emotes
       </button>
     </aside>
@@ -226,7 +258,7 @@ export function PlayShell() {
   // the evolution sequence has the stage: the open panel and the shortcut hint step aside until it ends (§20.5.6)
   const evolving = useUiStore((st) => st.evolution !== null);
   const inBattle = useUiStore((st) => st.battle !== null);
-  // arena PvP: no zone in the arena — the minimap, the key legend and the world tutorials wait for the return
+  // arena PvP: no zone in the arena: the minimap, the key legend and the world tutorials wait for the return
   const inArena = useArenaStore((st) => st.inArena);
   // the Dreamrift: a dream floor is a zone (minimap, emotes), but no field powers, tutorials or battles to watch; a den
   // chamber the same
@@ -242,17 +274,22 @@ export function PlayShell() {
   useEffect(() => schedulePanelPrefetch(), []);
   const pendingPanel = usePendingPanel();
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
+  const motion = usePanelSlot((pendingPanel ?? (hasPanel ? location.pathname : null))?.split('/')[2] ?? null);
+  useMenuSounds();
   return (
     <div className={s.shell} data-testid="playshell" data-hud={hudVisible ? 'on' : 'off'} data-evolving={evolving || undefined}>
       <TopBar />
-      <div className={s.panelSlot} data-open={hasPanel || pendingPanel !== null || undefined}>
+      <div className={s.panelSlot} data-panel-slot data-motion={motion} data-open={hasPanel || pendingPanel !== null || undefined}>
         {pendingPanel !== null ? <PanelSkeleton path={pendingPanel} /> : <Outlet />}
       </div>
       {!hasPanel && !inArena && <WorldHint />}
-      {/* Phase C3: the minimap draws over the live world only (no world → no canvas, as GameCanvas) */}
-      {!hasPanel && !inBattle && !inArena && worldCapability() && <Minimap />}
-      {/* followers with field powers: who walks behind the player and what that lead can do here */}
-      {!hasPanel && !inBattle && !inArena && !inDream && worldCapability() && <FieldPowerChip />}
+      {/* the right edge: the minimap (the live world only: no world, no canvas) and under it who walks with the player */}
+      {!hasPanel && !inBattle && !inArena && worldCapability() && (
+        <div className={s.rail}>
+          <Minimap />
+          {!inDream && <FieldPowerChip />}
+        </div>
+      )}
       {/* Ewa Utopia: the aim reticle while an orb is held, and the card a catch in the open earns */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <AimReticle />}
       {!inBattle && !inArena && worldCapability() && <CatchCard />}

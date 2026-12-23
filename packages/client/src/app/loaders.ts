@@ -17,6 +17,7 @@ import { useDreamStore } from '../state/dreamrift';
 import { useDenStore } from '../state/giantDen';
 import { itemInfo } from '../data/content';
 import { setShopHaggle } from '../state/haggle';
+import { forgetPanels } from '../state/panelMemory';
 import { toProgressionDelta, useSessionStore } from '../state/session';
 
 export type Maybe<T> = { readonly available: true; readonly data: T } | { readonly available: false };
@@ -93,6 +94,7 @@ export function playLoader({ request }: LoaderFunctionArgs): Promise<{ readonly 
   const run = (async () => {
     await requireSession(request);
     const me = await load(request, 'me');
+    forgetPanels(); // another session: none of the last one's filters and views
     useSessionStore.getState().hydrateFromMe(me);
     useNotificationsStore.getState().seed({
       unreadDm: me.unreadDm,
@@ -110,7 +112,15 @@ export function playLoader({ request }: LoaderFunctionArgs): Promise<{ readonly 
   return run;
 }
 
-export async function dexLoader({ request }: LoaderFunctionArgs) {
+/** GET /dex into the session. The Dex draws from the session, so once that has a record the panel opens at once and this only freshens it. */
+export async function dexLoader(args: LoaderFunctionArgs): Promise<null> {
+  const fresh = readDex(args);
+  if (useSessionStore.getState().progression?.dexResearch === undefined) await fresh;
+  else fresh.catch(() => undefined);
+  return null;
+}
+
+async function readDex({ request }: LoaderFunctionArgs): Promise<void> {
   const [dex] = await Promise.all([load(request, 'dex'), sessionReady(request.signal)]);
   useSessionStore.getState().applyProgressionDelta(
     toProgressionDelta({
@@ -123,7 +133,6 @@ export async function dexLoader({ request }: LoaderFunctionArgs) {
       ...(dex.rewards !== undefined ? { dexRewards: dex.rewards } : {}),
     }),
   );
-  return dex;
 }
 
 export type ShopData =

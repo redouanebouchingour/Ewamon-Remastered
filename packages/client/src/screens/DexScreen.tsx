@@ -38,6 +38,7 @@ import { useClosePanel } from './shared';
 import { EcosystemPanel } from './EcosystemPanel';
 import { CompareView } from './dex/CompareView';
 import { DexEntry } from './dex/DexEntry';
+import { useDraft } from '../ui/useDraft';
 import { HabitatAtlas } from './dex/HabitatAtlas';
 import { RewardsView } from './dex/RewardsView';
 import { claimDexReward } from './dex/claim';
@@ -125,6 +126,7 @@ export function DexScreen() {
       },
       { replace: true },
     );
+  const [draft, setDraft] = useDraft(qy.q, (v) => setParam('q', v));
   /** open an entry (or close it with ''): a new entry starts on its Overview tab */
   const open = (id: string): void =>
     setParams(
@@ -364,8 +366,8 @@ export function DexScreen() {
               icon="search"
               type="search"
               placeholder="Name or number"
-              value={qy.q}
-              onChange={(v) => setParam('q', v)}
+              value={draft}
+              onChange={setDraft}
               className={s.search}
             />
             <Select

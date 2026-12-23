@@ -1,5 +1,5 @@
 /*
- * Dex rewards: rows in three groups. A ready row gets a paper edge and the Claim button; a claimed one is dimmed with
+ * Dex rewards: rows in three groups. A ready row gets a lighter ground and the Claim button; a claimed one is dimmed with
  * a check. What a reward pays is spelled out in small tags.
  */
 
@@ -40,11 +40,9 @@
   gap: var(--s-4);
   padding: var(--s-3) var(--s-4);
   background: var(--bg-2);
-  border-inline-start: 4px solid var(--line-2);
 }
 
 .ready {
-  border-inline-start-color: var(--text-hi);
   background: var(--bg-3);
 }
 

@@ -1,7 +1,7 @@
 /*
  * Phase C1 raid lobby body (inside the shared Modal).
  * Broadcast look (2026-10-11): condensed uppercase labels, big tabular numbers (HP %, trainer count, damage), the
- * roster a black slab with hairline rows, the own row marked by a paper edge, "Ready" a paper label. No orange here:
+ * roster a black slab with hairline rows, the own row a step lighter, "Ready" a paper label. No orange here:
  * orange is only the focused / pressed control (the modal's buttons).
  */
 .body {
@@ -120,17 +120,10 @@
   box-shadow: none;
 }
 
-.self,
-.self:last-child {
-  box-shadow: inset 4px 0 0 var(--text-hi);
+.self {
+  background: var(--bg-3);
   color: var(--text-hi);
   font-weight: 800;
-}
-
-.self:not(:last-child) {
-  box-shadow:
-    inset 4px 0 0 var(--text-hi),
-    inset 0 -1px 0 var(--line-1);
 }
 
 .name {

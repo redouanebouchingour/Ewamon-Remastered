@@ -1,6 +1,6 @@
 /* Broadcast UI (2026-10-11): an interactive move is a solid slab of its TYPE colour with a slanted right edge; the
    orange bar under it (and a lift) marks hover / focus. The static form (party detail) is a carbon row with a type
-   stripe. --tc / --tc-ink come from tokens.css `[data-type]`. */
+   icon. --tc / --tc-ink come from tokens.css `[data-type]`. */
 
 /* ---- interactive: the slab ------------------------------------------------------------------------------------- */
 .move {
@@ -225,12 +225,6 @@
   background: var(--bg-2);
   color: var(--text-hi);
   font-family: var(--face-display);
-}
-
-.stripe {
-  flex: none;
-  inline-size: 8px;
-  background: var(--tc);
 }
 
 .rowBody {

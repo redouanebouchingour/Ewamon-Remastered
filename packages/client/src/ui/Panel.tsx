@@ -1,7 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import s from './Panel.module.css';
+import { rememberScroll, scrollOf } from '../state/panelMemory';
 import { cx } from './cx';
+import { ghostExit } from './ghostExit';
 import { Icon } from './Icon';
 import { useFocusTrap } from './useFocusTrap';
 
@@ -21,8 +23,24 @@ export interface PanelProps {
 
 export function Panel({ title, subtitle, actions, onClose, children, className, eyebrow, toolbar, refreshing = false, bodyClassName }: PanelProps) {
   const ref = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useFocusTrap(ref, onClose !== undefined, { autoFocus: false });
+  // an opened panel takes the keyboard: its body, so the arrows and Page Down scroll and Tab starts inside
+  useFocusTrap(ref, onClose !== undefined, { first: () => body.current });
+
+  // back where it was left; and a short exit when the panel closes (a switch to another panel keeps the frame)
+  useLayoutEffect(() => {
+    const el = body.current;
+    const root = ref.current;
+    if (el === null || onClose === undefined) return undefined;
+    const key = window.location.pathname;
+    const top = scrollOf(key);
+    if (top > 0) el.scrollTop = top;
+    return () => {
+      rememberScroll(key, el.scrollTop);
+      if (/^\/play\/?$/.test(window.location.pathname)) ghostExit(root, root?.closest<HTMLElement>('[data-panel-slot]') ?? null, { opacity: 0, transform: 'translateX(8px)' });
+    };
+  }, []);
 
   useEffect(() => {
     if (onClose === undefined) return;
@@ -58,7 +76,7 @@ export function Panel({ title, subtitle, actions, onClose, children, className, 
         </div>
       </header>
       {toolbar !== undefined && <div className={s.toolbar}>{toolbar}</div>}
-      <div className={cx(s.body, refreshing && s.refreshing, bodyClassName)} aria-busy={refreshing || undefined}>
+      <div ref={body} tabIndex={-1} className={cx(s.body, refreshing && s.refreshing, bodyClassName)} aria-busy={refreshing || undefined}>
         {children}
       </div>
     </section>

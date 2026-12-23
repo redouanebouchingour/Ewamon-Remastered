@@ -87,7 +87,7 @@ describe('ui scale and key remapping (§20.8.4/§20.8.5)', () => {
   it('reports a conflict with the action that holds the key', () => {
     expect(bindingConflict(DEFAULT_KEYBINDS, 'jump', 'KeyW')).toBe('forward');
     expect(bindingConflict(DEFAULT_KEYBINDS, 'forward', 'KeyW')).toBeNull();
-    expect(bindingConflict(DEFAULT_KEYBINDS, 'jump', 'KeyI')).toBeNull();   // Z is Sneak and U the orb picker since Ewa Utopia; I is free
+    expect(bindingConflict(DEFAULT_KEYBINDS, 'jump', 'Comma')).toBeNull(); // every letter is taken since the Box got I and the view H
   });
 
   it('resetKeybinds restores the §20.4.5 table', () => {

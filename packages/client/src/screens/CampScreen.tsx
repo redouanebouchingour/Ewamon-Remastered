@@ -15,6 +15,7 @@ import { describeError } from '../net/errors';
 import { getWorldSession } from '../net/WorldSession';
 import { useCampStore } from '../state/camp';
 import { toast } from '../state/notifications';
+import { keepView, lastView } from '../state/panelMemory';
 import { applyInventoryDelta, toInventoryDelta } from '../state/session';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
@@ -84,7 +85,7 @@ function CampCard({ c, children }: { readonly c: CampView; readonly children?: R
 
 export function CampScreen() {
   const close = useClosePanel();
-  const [view, setView] = useState<CampsView | null>(null);
+  const [view, setView] = useState<CampsView | null>(() => lastView('camps'));
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -98,7 +99,7 @@ export function CampScreen() {
     const ctl = new AbortController();
     apiFetch('camps', { signal: ctl.signal })
       .then((v) => {
-        setView(v);
+        setView(keepView('camps', v));
         setName(v.mine?.name ?? '');
         setPicked(null);
         applyInventoryDelta(toInventoryDelta({ money: v.you.money }));

@@ -237,12 +237,6 @@
   background: var(--text-hi);
 }
 
-.movesGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-3);
-}
-
 .divider {
   block-size: 1px;
   border: none;
@@ -268,23 +262,16 @@
   gap: var(--s-3);
 }
 
-/* a notice: carbon with a hard left edge (paper; info keeps its own hue) */
+/* a notice: a carbon slab */
 .notice {
   display: flex;
   align-items: center;
   gap: var(--s-3);
   padding: var(--s-4) var(--s-5);
   border: none;
-  border-left: 4px solid var(--text-2);
   border-radius: 0;
   background: var(--bg-2);
   color: var(--text-1);
   font-size: var(--t-body);
   line-height: var(--lh-body);
-}
-
-.noticeInfo {
-  border-left-color: var(--info);
-  background: var(--bg-2);
-  color: var(--text-hi);
 }

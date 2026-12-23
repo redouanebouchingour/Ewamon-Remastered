@@ -13,6 +13,7 @@ import { displayName, itemInfo, speciesName, wornForm, zoneName } from '../data/
 import { ApiFailure, apiFetch, storeTokens } from '../net/api';
 import { describeError, statusOf, toActionError } from '../net/errors';
 import type { ActionError } from '../net/errors';
+import { uiSound } from '../ui/sound';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { toInventoryDelta, toProgressionDelta, useSessionStore } from '../state/session';
 import { useQuestTracking } from '../state/questTracking';
@@ -220,6 +221,7 @@ const CREATURE_HANDLERS: Readonly<Record<string, Handler>> = {
   async heal() {
     const res = await apiFetch('heal', {});
     applyInv({ party: res.party });
+    uiSound('ui_heal');
     toast('success', 'Your party is fully healed.');
     noteTutorialEvent('healed');
   },
@@ -263,11 +265,13 @@ export const shopAction = runner({
   async buy(p) {
     const res = await apiFetch('shopBuy', { body: { item: str(p['item']), qty: num(p['qty']) } });
     applyInv({ inventory: res.inventory, money: res.money });
+    uiSound('ui_shop_buy');
     toast('success', `Bought ${num(p['qty'])} × ${itemInfo(str(p['item'])).name}.`);
   },
   async sell(p) {
     const res = await apiFetch('shopSell', { body: { item: str(p['item']), qty: num(p['qty']) } });
     applyInv({ inventory: res.inventory, money: res.money });
+    uiSound('ui_shop_sell');
     toast('success', `Sold ${num(p['qty'])} × ${itemInfo(str(p['item'])).name}.`);
   },
 });
@@ -278,6 +282,7 @@ export const passAction = runner({
     applyInv({ inventory: res.inventory, money: res.money, creaturesAdded: res.creaturesAdded });
     const n = useNotificationsStore.getState().pendingBattlePassClaims;
     useNotificationsStore.getState().setPendingClaims(Math.max(0, n - 1));
+    uiSound('ui_quest_done');
     toast('success', `Level ${num(p['level'])} reward claimed.`);
     return { claimed: res.claimed };
   },
@@ -294,6 +299,7 @@ export const passAction = runner({
     const res = await apiFetch('questsClaim', { body: { questId, objectiveId: missionId } });
     applyInv({ inventory: res.inventory, money: res.money, creaturesAdded: res.creaturesAdded });
     useSessionStore.getState().applyProgressionDelta(toProgressionDelta({ questProgress: res.questProgress, missionClaimed: { questId, missionId } }));
+    uiSound('ui_quest_done');
     toast('success', 'Mission reward claimed.');
     return { questId, missionId };
   },
@@ -313,6 +319,7 @@ export const questAction = runner({
     const flag = def?.rewards.flag ?? null;
     useSessionStore.getState().applyProgressionDelta(toProgressionDelta({ questProgress: res.questProgress, questClaimed: questId, ...(flag !== null ? { flags: [flag] } : {}) }));
     if (useQuestTracking.getState().tracked === questId) useQuestTracking.getState().setTracked(null);
+    uiSound('ui_quest_done');
     toast('success', `${def?.title ?? 'Quest'} complete. Rewards claimed.`);
     return { questId };
   },

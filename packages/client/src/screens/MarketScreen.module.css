@@ -1,4 +1,4 @@
-/* Broadcast (2026-10-11): condensed italic species names; the fee line is a carbon strip with a hard left edge. */
+/* Broadcast (2026-10-11): condensed italic species names; the fee line is a carbon strip. */
 
 .search {
   flex: 1 1 200px;
@@ -69,7 +69,6 @@
 
 .fee {
   padding: var(--s-3) var(--s-4);
-  border-left: 4px solid var(--text-2);
   border-radius: 0;
   background: var(--bg-2);
   color: var(--text-1);

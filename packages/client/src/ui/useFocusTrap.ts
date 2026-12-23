@@ -1,8 +1,8 @@
 /**
  * SPEC §20.8.6: panels trap focus while open and return it on close; modals likewise. Tab / Shift+Tab cycle
- * inside `ref`; the element focused before activation gets focus back on deactivation.
+ * inside `ref`; focus starts on `first` (else the first focusable); the element focused before activation gets focus back on deactivation.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 const FOCUSABLE =
@@ -12,14 +12,15 @@ export function focusablesIn(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.closest('[inert]') && el.getAttribute('aria-hidden') !== 'true');
 }
 
-export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, opts: { readonly autoFocus?: boolean } = {}): void {
+export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean, opts: { readonly autoFocus?: boolean; readonly first?: () => HTMLElement | null } = {}): void {
   const autoFocus = opts.autoFocus ?? true;
+  const pick = useRef(opts.first);
   useEffect(() => {
     const root = ref.current;
     if (!active || root === null) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (autoFocus && !root.contains(document.activeElement)) {
-      const first = focusablesIn(root)[0];
+      const first = pick.current?.() ?? focusablesIn(root)[0];
       (first ?? root).focus({ preventScroll: true });
     }
     const onKey = (e: KeyboardEvent): void => {

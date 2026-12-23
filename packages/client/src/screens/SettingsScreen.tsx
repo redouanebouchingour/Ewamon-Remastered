@@ -85,7 +85,9 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   challenge: 'Challenge nearest player',
   rotateLeft: 'Rotate camera left',
   rotateRight: 'Rotate camera right',
+  viewMode: 'Top-down or first person',
   party: 'Open party',
+  box: 'Open box',
   bag: 'Open bag',
   journal: 'Open journal (dex)',
   map: 'Open world map',
@@ -94,7 +96,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   professor: 'Ask Prof. Wynn',
   buddyTalk: 'Talk to your lead Ewamon',
   pushToTalk: 'Push to talk (hold, with "Speak to NPCs" on)',
-  pause: 'Pause / settings',
+  pause: 'Open the menu',
   toggleHud: 'Toggle HUD',
 };
 

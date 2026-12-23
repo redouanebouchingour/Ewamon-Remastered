@@ -1,6 +1,7 @@
 import type { MoveDef } from '@ewa/core';
 import s from './MoveButton.module.css';
 import { cx } from './cx';
+import { TypeBadge } from './TypeBadge';
 
 export type Effectiveness = 0 | 0.25 | 0.5 | 1 | 2 | 4;
 
@@ -33,9 +34,9 @@ const MULT: Readonly<Record<Effectiveness, string>> = { 4: '×4', 2: '×2', 1: '
 /**
  * One move (Broadcast UI, 2026-10-11). Interactive (a <button>, the battle menu and the learn/teach prompts): a solid
  * slab of the move's TYPE colour (`[data-type]` → --tc / --tc-ink, so the colourblind palettes swap it) with a slanted
- * right edge — key chip, type name, the effectiveness chevrons in a black box, the name in the display face, POW and
+ * right edge: key chip, type name, the effectiveness chevrons in a black box, the name in the display face, POW and
  * PP. Hover / focus lift it and put the orange bar under it. Static (a <div>, the party detail): a carbon row with a
- * type stripe. The type is always spelled out, so colour is never the only signal.
+ * type icon. The type is always spelled out, so colour is never the only signal.
  */
 export function MoveButton({ move, pp, ppMax, effectiveness = null, disabled = false, onClick, hotkey, size = 'md', className }: MoveButtonProps) {
   const eff = effectiveness === null ? null : EFFECTIVENESS_MARK[effectiveness];
@@ -62,8 +63,8 @@ export function MoveButton({ move, pp, ppMax, effectiveness = null, disabled = f
   if (onClick === undefined) {
     return (
       <div data-testid="movebutton" data-type={move.type} className={cx(s.row, className)} title={move.description}>
-        <span className={s.stripe} aria-hidden />
         <span className={s.rowBody}>
+          <TypeBadge type={move.type} size="sm" compact />
           <span className={s.rowName}>{move.id}</span>
           {effBox}
           <span className={s.rowType}>{move.type}</span>

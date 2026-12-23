@@ -7,7 +7,7 @@
   pointer-events: auto;
 }
 
-/* Broadcast lock-up: the brand a black slab with an orange edge, "Remastered" a paper strip under it */
+/* Broadcast lock-up: the brand a black slab, "Remastered" a paper strip under it */
 .center {
   position: relative;
   display: flex;
@@ -18,8 +18,7 @@
 }
 
 .brand {
-  padding: var(--s-2) var(--s-8) var(--s-2) var(--s-5);
-  border-left: 14px solid var(--accent);
+  padding: var(--s-2) var(--s-8) var(--s-2) var(--s-6);
   background: var(--bg-0);
   color: var(--text-hi);
   font-family: var(--face-display);

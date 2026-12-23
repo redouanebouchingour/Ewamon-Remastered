@@ -1,5 +1,5 @@
 /* Breeding: the egg cards (EggShelf.tsx). Carbon slabs in a wrapping row; the egg on the left, then its name, the
-   parents, the steps bar and its caption; the one action on the right. The bandborn tag: the Factions screen's Tenjin gold (--warn) with a Majin crimson edge (--type-fire). */
+   parents, the steps bar and its caption; the one action on the right. The bandborn tag: the Factions screen's Tenjin gold (--warn). */
 .shelf {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -16,11 +16,10 @@
   gap: var(--s-4);
   padding: var(--s-3) var(--s-4);
   background: var(--bg-2);
-  box-shadow: inset 3px 0 0 var(--text-hi);
 }
 
 .card[data-place='box'] {
-  box-shadow: inset 3px 0 0 var(--line-2);
+  background: var(--bg-1);
 }
 
 .egg {
@@ -52,7 +51,6 @@
   color: var(--bg-0);
   font-size: var(--t-caption);
   letter-spacing: 0.1em;
-  box-shadow: inset 3px 0 0 var(--type-fire);
 }
 
 .parents {

@@ -1,13 +1,12 @@
 /**
- * The 56 px /play top bar (SPEC §20.9.2), Broadcast strip (2026-10-11): the brand as a black slab with an orange
- * edge block, the zone, the panel nav — five primary links (Party · Bag · Dex · Map · Quests, each with its key chip
- * where a shell hotkey exists) and a "More" disclosure for the rest (Box · Shop · Social · Guild · Market · Pass ·
- * Settings; their unread counts roll up onto More) — then money, trainer level, badges and the account menu as
- * condensed numbers on the right.
+ * The 56 px /play top bar (SPEC §20.9.2), Broadcast strip: the brand as a black slab, the zone, the six everyday panels
+ * (Party, Box, Bag, Dex, Map, Quests) with their key chips, and Menu (Esc), which opens every panel at once
+ * (`screens/MainMenu`) and carries the other panels' unread counts; then money, trainer level, badges and the account
+ * menu.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate, useNavigation } from 'react-router';
 import { BADGE_CASE } from '../data/badgeIcon';
 import { zoneName } from '../data/content';
 import { readyCount } from '../data/quests';
@@ -23,6 +22,7 @@ import { chamberLabel } from '../data/giantDen';
 import { useDenStore } from '../state/giantDen';
 import { formatElapsed } from '../state/ranked';
 import { useNotificationsStore } from '../state/notifications';
+import { panelHref } from '../state/panelMemory';
 import { useSessionStore } from '../state/session';
 import { useSettingsStore } from '../state/settings';
 import type { InputAction } from '../state/settings';
@@ -38,49 +38,55 @@ import type { ChallengeMode, ChallengeState } from '@ewa/content';
 import { Pill } from '../ui/Pill';
 import { formatPlayMs } from '../data/speedrun';
 
+export type NavGroup = 'creatures' | 'adventure' | 'battle' | 'trade' | 'system';
+export const NAV_GROUPS: readonly { readonly key: NavGroup; readonly label: string }[] = [
+  { key: 'creatures', label: 'Creatures' },
+  { key: 'adventure', label: 'Adventure' },
+  { key: 'battle', label: 'Battle' },
+  { key: 'trade', label: 'Social and trade' },
+  { key: 'system', label: 'System' },
+];
+
 export interface NavItem {
   readonly to: string;
   readonly label: string;
   readonly icon: IconName;
-  /** in the bar itself; the rest live in the More menu */
-  readonly primary: boolean;
+  /** its column in the main menu */
+  readonly group: NavGroup;
+  /** in the top bar too */
+  readonly primary?: true;
   /** the shell hotkey that opens it (PlayShell `useShellHotkeys`), shown as a key chip */
   readonly action?: InputAction;
 }
 
-/** Every /play panel the nav reaches: the five primary links first, then the More menu in its order. */
+/** Every /play panel the menu reaches, in the menu's order. */
 export const NAV: readonly NavItem[] = [
-  { to: '/play/party', label: 'Party', icon: 'party', primary: true, action: 'party' },
-  { to: '/play/bag', label: 'Bag', icon: 'bag', primary: true, action: 'bag' },
-  { to: '/play/dex', label: 'Dex', icon: 'dex', primary: true, action: 'journal' },
-  { to: '/play/map', label: 'Map', icon: 'map', primary: true, action: 'map' },
-  { to: '/play/quests', label: 'Quests', icon: 'quest', primary: true },
-  // arena PvP: queues, the Weekly Cup, training and friend challenges (K)
-  { to: '/play/pvp', label: 'PvP', icon: 'sword', primary: false, action: 'pvp' },
-  // the Dreamrift: a new dream every day, alone or with a crew (N)
-  { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', primary: false, action: 'dreamrift' },
-  // the Giant Den: a crew against giants, the week's legend at the bottom
-  { to: '/play/den', label: 'Giant Den', icon: 'orb', primary: false },
-  // LLM feature 5: ask Prof. Wynn about the save (L)
-  { to: '/play/professor', label: 'Professor', icon: 'info', primary: false, action: 'professor' },
-  // LLM feature 8: the rumour board of the town the player stands in (else the last one)
-  { to: '/play/rumours', label: 'Rumours', icon: 'tag', primary: false },
-  // LLM feature 9: the adventure journal, a page for every day played
-  { to: '/play/journal', label: 'Journal', icon: 'leaf', primary: false },
-  // Majin vs Tenjin seasons: take a side, the standings, the Chronicle
-  { to: '/play/factions', label: 'Factions', icon: 'shield', primary: false },
-  { to: '/play/box', label: 'Box', icon: 'box', primary: false },
-  { to: '/play/shop', label: 'Shop', icon: 'shop', primary: false },
-  { to: '/play/social', label: 'Social', icon: 'social', primary: false },
-  { to: '/play/guild', label: 'Guild', icon: 'guild', primary: false },
-  { to: '/play/market', label: 'Market', icon: 'market', primary: false },
-  { to: '/play/pass', label: 'Pass', icon: 'pass', primary: false },
-  // Escape opens Settings from the bare world (PlayShell)
-  { to: '/play/settings', label: 'Settings', icon: 'settings', primary: false, action: 'pause' },
+  { to: '/play/party', label: 'Party', icon: 'party', group: 'creatures', primary: true, action: 'party' },
+  { to: '/play/box', label: 'Box', icon: 'box', group: 'creatures', primary: true, action: 'box' },
+  { to: '/play/bag', label: 'Bag', icon: 'bag', group: 'creatures', primary: true, action: 'bag' },
+  { to: '/play/dex', label: 'Dex', icon: 'dex', group: 'creatures', primary: true, action: 'journal' },
+  { to: '/play/map', label: 'Map', icon: 'map', group: 'adventure', primary: true, action: 'map' },
+  { to: '/play/quests', label: 'Quests', icon: 'quest', group: 'adventure', primary: true },
+  { to: '/play/journal', label: 'Journal', icon: 'leaf', group: 'adventure' },
+  { to: '/play/rumours', label: 'Rumours', icon: 'tag', group: 'adventure' },
+  { to: '/play/professor', label: 'Professor', icon: 'info', group: 'adventure', action: 'professor' },
+  { to: '/play/pvp', label: 'PvP', icon: 'sword', group: 'battle', action: 'pvp' },
+  { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', group: 'battle', action: 'dreamrift' },
+  { to: '/play/den', label: 'Giant Den', icon: 'orb', group: 'battle' },
+  { to: '/play/factions', label: 'Factions', icon: 'shield', group: 'battle' },
+  { to: '/play/rankings', label: 'Rankings', icon: 'trophy', group: 'battle' },
+  { to: '/play/social', label: 'Friends', icon: 'social', group: 'trade' },
+  { to: '/play/guild', label: 'Guild', icon: 'guild', group: 'trade' },
+  { to: '/play/shop', label: 'Shop', icon: 'shop', group: 'trade' },
+  { to: '/play/market', label: 'Market', icon: 'market', group: 'trade' },
+  { to: '/play/profile', label: 'Profile', icon: 'user', group: 'system' },
+  { to: '/play/pass', label: 'Pass', icon: 'pass', group: 'system' },
+  { to: '/play/history', label: 'History', icon: 'clock', group: 'system' },
+  { to: '/play/settings', label: 'Settings', icon: 'settings', group: 'system' },
 ];
 
-export const NAV_PRIMARY: readonly NavItem[] = NAV.filter((n) => n.primary);
-export const NAV_MORE: readonly NavItem[] = NAV.filter((n) => !n.primary);
+export const NAV_PRIMARY: readonly NavItem[] = NAV.filter((n) => n.primary === true);
+const MENU = '/play/menu';
 
 /** Phase C4: the trainer's own pages live in the account menu. */
 export const ACCOUNT_LINKS: readonly { readonly to: string; readonly label: string; readonly icon: IconName }[] = [
@@ -94,7 +100,7 @@ export const formatMoney = (n: number): string => n.toLocaleString('en-US');
 /** A KeyboardEvent.code as a key chip label (KeyP → P, Escape → Esc, ArrowUp → ↑), as the tutorial card spells keys. */
 export const keyLabel = (code: string | undefined): string => (code === undefined ? '' : keyGlyph(code));
 
-function useNavCounts(): Readonly<Record<string, number>> {
+export function useNavCounts(): Readonly<Record<string, number>> {
   const unread = useNotificationsStore((st) => Object.values(st.unreadDm).reduce((a, b) => a + b, 0));
   const requests = useNotificationsStore((st) => st.friendRequests);
   const claims = useNotificationsStore((st) => st.pendingBattlePassClaims);
@@ -113,7 +119,7 @@ function Count({ n }: { readonly n: number }) {
   );
 }
 
-function KeyChip({ action }: { readonly action: InputAction | undefined }) {
+export function KeyChip({ action }: { readonly action: InputAction | undefined }) {
   const code = useSettingsStore((st) => (action === undefined ? undefined : st.keybinds[action][0]));
   if (code === undefined) return null;
   return (
@@ -262,7 +268,7 @@ function QueueChip() {
   if (kind === null) return null;
   return (
     <div className={s.queue} data-testid="queuechip">
-      <NavLink to="/play/pvp" className={s.queueLink} title={`Searching for a ${ARENA_KIND_LABELS[kind]} match — open PvP`}>
+      <NavLink to="/play/pvp" className={s.queueLink} title={`Searching for a ${ARENA_KIND_LABELS[kind]} match. Open PvP`}>
         <span className={s.queueLabel}>{ARENA_KIND_LABELS[kind]}</span>
         <span className={s.queueTime}>{formatElapsed(now - queuedAt)}</span>
       </NavLink>
@@ -273,54 +279,37 @@ function QueueChip() {
   );
 }
 
-function MoreMenu({ counts }: { readonly counts: Readonly<Record<string, number>> }) {
-  const [open, setOpen] = useState(false);
+/** The everyday panels and Menu. The pressed one lights up at once, not when its data has arrived. */
+function PanelNav() {
+  const counts = useNavCounts();
   const location = useLocation();
-  const listId = useId();
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(open, close, root, button);
-  // a route change (a link chosen, a hotkey) closes it
-  useEffect(() => setOpen(false), [location.pathname]);
-  useEffect(() => {
-    if (open) list.current?.querySelector<HTMLElement>('a')?.focus();
-  }, [open]);
-  const total = NAV_MORE.reduce((sum, n) => sum + (counts[n.to] ?? 0), 0);
-  const current = NAV_MORE.find((n) => location.pathname.startsWith(n.to)) ?? null;
+  const navigation = useNavigation();
+  const shown = (navigation.location ?? location).pathname;
+  const on = (to: string): boolean => shown === to || shown.startsWith(`${to}/`);
+  const rest = NAV.filter((n) => n.primary !== true);
+  const current = rest.find((n) => on(n.to)) ?? null;
+  const menuOn = shown === MENU || current !== null;
   return (
-    <div className={s.more} ref={root}>
-      <button
-        ref={button}
-        type="button"
-        className={cx(s.link, s.moreBtn, current !== null && s.active)}
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => setOpen((v) => !v)}
-      >
+    <nav className={s.nav} aria-label="Menus">
+      {NAV_PRIMARY.map((n) => (
+        // the open panel's own link starts it afresh (its filters cleared); any other returns to how it was left
+        <Link key={n.to} to={on(n.to) ? n.to : panelHref(n.to)} className={cx(s.link, on(n.to) && s.active)} aria-current={on(n.to) ? 'page' : undefined}>
+          <span className={s.linkInner}>
+            <KeyChip action={n.action} />
+            <span className={s.linkLabel}>{n.label}</span>
+            <Count n={counts[n.to] ?? 0} />
+          </span>
+        </Link>
+      ))}
+      <Link to={shown === MENU ? '/play' : MENU} className={cx(s.link, menuOn && s.active)} aria-current={shown === MENU ? 'page' : undefined}>
         <span className={s.linkInner}>
-          <span className={s.linkLabel}>More</span>
-          <Count n={total} />
-          <Icon name="chevronDown" size="sm" className={s.chevron} />
+          <KeyChip action="pause" />
+          <span className={s.linkLabel}>Menu</span>
+          <Count n={rest.reduce((sum, n) => sum + (counts[n.to] ?? 0), 0)} />
         </span>
         {current !== null && <span className="visually-hidden"> (current: {current.label})</span>}
-      </button>
-      {open && (
-        <ul id={listId} ref={list} className={s.menu} aria-label="More menus" onKeyDown={(e) => onListKeys(e, 'a')}>
-          {NAV_MORE.map((n) => (
-            <li key={n.to}>
-              <NavLink to={n.to} className={({ isActive }) => cx(s.menuItem, isActive && s.menuItemActive)} onClick={close}>
-                <Icon name={n.icon} size="sm" />
-                <span className={s.menuLabel}>{n.label}</span>
-                <Count n={counts[n.to] ?? 0} />
-                <KeyChip action={n.action} />
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      </Link>
+    </nav>
   );
 }
 
@@ -372,7 +361,7 @@ function BadgeCase() {
         {BADGE_CASE.map((b) => {
           const has = earned.includes(b.id);
           return (
-            <span key={b.id} className={cx(s.badge, has && s.badgeEarned)} data-type={b.type} title={has ? b.name : `${b.name} — not earned`}>
+            <span key={b.id} className={cx(s.badge, has && s.badgeEarned)} data-type={b.type} title={has ? b.name : `${b.name}, not earned`}>
               {b.glyph}
             </span>
           );
@@ -440,7 +429,6 @@ function Account() {
 }
 
 export function TopBar() {
-  const counts = useNavCounts();
   return (
     <header className={s.bar} data-testid="topbar">
       <NavLink to="/play" end className={s.brand} aria-label="Back to the world">
@@ -452,18 +440,7 @@ export function TopBar() {
       <SpeedrunChip />
       <FpsChip />
       <QueueChip />
-      <nav className={s.nav} aria-label="Menus">
-        {NAV_PRIMARY.map((n) => (
-          <NavLink key={n.to} to={n.to} className={({ isActive }) => cx(s.link, isActive && s.active)}>
-            <span className={s.linkInner}>
-              <KeyChip action={n.action} />
-              <span className={s.linkLabel}>{n.label}</span>
-              <Count n={counts[n.to] ?? 0} />
-            </span>
-          </NavLink>
-        ))}
-        <MoreMenu counts={counts} />
-      </nav>
+      <PanelNav />
       <div className={s.right}>
         <Wallet />
         <Account />

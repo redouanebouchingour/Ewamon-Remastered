@@ -15,7 +15,7 @@ vi.mock('../src/net/api', async (importOriginal) => {
 });
 
 import { ApiFailure, apiFetch } from '../src/net/api';
-import { NAV_MORE } from '../src/app/TopBar';
+import { NAV } from '../src/app/TopBar';
 import { RumoursScreen, boardDate } from '../src/screens/RumoursScreen';
 import { closeRumours, useRumoursStore } from '../src/state/rumours';
 import { useSessionStore } from '../src/state/session';
@@ -132,6 +132,6 @@ describe('the Rumours panel', () => {
   });
 
   it('is in the More menu', () => {
-    expect(NAV_MORE.find((n) => n.label === 'Rumours')?.to).toBe('/play/rumours');
+    expect(NAV.find((n) => n.label === 'Rumours')?.to).toBe('/play/rumours');
   });
 });

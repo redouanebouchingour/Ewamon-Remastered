@@ -1,6 +1,6 @@
 /* Phase B3 quest journal: acts as sections, one card per quest, a compact claimed list at the end. */
 /*
- * Broadcast (2026-10-11): carbon cards split by hairlines; a ready-to-claim card carries an orange bar (press this),
+ * Broadcast (2026-10-11): carbon cards split by hairlines; a ready-to-claim card is a step lighter,
  * the tracked one an orange ring (selected); titles condensed italic uppercase; done marks are paper squares.
  */
 
@@ -29,17 +29,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
-  padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
+  padding: var(--s-4) var(--s-5);
   border: none;
-  border-left: 4px solid transparent;
   border-radius: 0;
   background: var(--bg-2);
   box-shadow: inset 0 0 0 1px var(--line-1);
 }
 
 .ready {
-  border-left-color: var(--accent);
-  background: var(--bg-2);
+  background: var(--bg-3);
 }
 
 .tracked {

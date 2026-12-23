@@ -11,12 +11,14 @@ import { primaryType, speciesName, zoneName } from '../data/content';
 import { apiFetch } from '../net/api';
 import { describeError } from '../net/errors';
 import { toast } from '../state/notifications';
+import { keepView, lastView } from '../state/panelMemory';
 import { applyInventoryDelta, toInventoryDelta, useSessionStore } from '../state/session';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { TextField } from '../ui/Field';
 import { Panel } from '../ui/Panel';
 import { Skeleton } from '../ui/Skeleton';
+import { TypeBadge } from '../ui/TypeBadge';
 import l from './layout.module.css';
 import s from './BountyScreen.module.css';
 import { relativeTime, useClosePanel } from './shared';
@@ -84,7 +86,7 @@ function Poster({ p, lawlander }: { readonly p: BountyPosterView; readonly lawla
 
 export function BountyScreen() {
   const close = useClosePanel();
-  const [view, setView] = useState<BountiesView | null>(null);
+  const [view, setView] = useState<BountiesView | null>(() => lastView('bounties'));
   const [target, setTarget] = useState<string | null>(null);
   const [reward, setReward] = useState(String(PLAYER_BOUNTY_MIN));
   const [busy, setBusy] = useState(false);
@@ -93,7 +95,7 @@ export function BountyScreen() {
   useEffect(() => {
     const ctl = new AbortController();
     apiFetch('bounties', { signal: ctl.signal })
-      .then(setView)
+      .then((v) => setView(keepView('bounties', v)))
       .catch(() => undefined);
     return () => ctl.abort();
   }, []);
@@ -172,13 +174,14 @@ export function BountyScreen() {
                 <ul className={s.ghosts} aria-label="Ghosts haunting now">
                   {view.ghosts.map((g) => (
                     <li key={g.name}>
-                      <button type="button" className={s.ghost} aria-pressed={target === g.name} data-type={primaryType(g.speciesId)} onClick={() => setTarget(g.name)}>
+                      <button type="button" className={s.ghost} aria-pressed={target === g.name} onClick={() => setTarget(g.name)}>
                         <CreatureSprite speciesId={g.speciesId} size="sm" />
                         <span className={s.ghostName}>{g.name}</span>
                         <span className={l.caption}>
                           {zoneName(g.zoneId)} · Lv {g.level} · {g.wins} win{g.wins === 1 ? '' : 's'}
                           {g.wanted ? ' · wanted' : ''}
                         </span>
+                        <TypeBadge type={primaryType(g.speciesId)} size="sm" compact className={s.ghostType} />
                       </button>
                     </li>
                   ))}

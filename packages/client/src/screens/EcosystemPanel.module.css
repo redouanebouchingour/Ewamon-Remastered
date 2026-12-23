@@ -206,13 +206,15 @@
 
 .tiltLine {
   padding: var(--s-1) var(--s-2);
-  border-inline-start: 3px solid var(--line-2);
 }
 
-.tiltShadow {
-  border-inline-start-color: var(--type-ghost);
+/* the tilt reads as a slab in its hue */
+.tiltLine.tiltShadow {
+  background: var(--type-ghost);
+  color: var(--type-ghost-ink);
 }
 
-.tiltLight {
-  border-inline-start-color: var(--shiny-gold);
+.tiltLine.tiltLight {
+  background: var(--shiny-gold);
+  color: var(--bg-0);
 }

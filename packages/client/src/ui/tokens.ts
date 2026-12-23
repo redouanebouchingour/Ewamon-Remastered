@@ -197,6 +197,7 @@ export const FONT = {
 
 export const MOTION_MS = {
   "motion-fast": 80,
+  "motion-exit": 120,
   "motion-ui": 160,
   "motion-panel": 160,
   "motion-slow": 240,

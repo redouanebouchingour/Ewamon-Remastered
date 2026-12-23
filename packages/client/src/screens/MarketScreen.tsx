@@ -6,7 +6,7 @@
  * the 5 % fee shown before confirm. Refresh keeps the previous page at 0.6 opacity. 404 (server part 2) → "not
  * live yet".
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Outlet, useLoaderData, useNavigate, useNavigation, useParams, useSearchParams } from 'react-router';
 import { MARKET } from '@ewa/content';
 import { MARKET_SORTS } from '@ewa/protocol';
@@ -26,6 +26,7 @@ import { Table } from '../ui/Table';
 import type { TableColumn } from '../ui/Table';
 import { Tabs } from '../ui/Tabs';
 import { cx } from '../ui/cx';
+import { useDraft } from '../ui/useDraft';
 import l from './layout.module.css';
 import s from './MarketScreen.module.css';
 import { timeLeft, useClosePanel, useIntent } from './shared';
@@ -146,12 +147,9 @@ export function MarketScreen() {
 
   // the search box writes its URL param 350 ms after the last keystroke (one GET /marketplace, not one per key)
   const urlSearch = params.get('search') ?? '';
-  const [searchDraft, setSearchDraft] = useState(urlSearch);
-  useEffect(() => {
-    if (searchDraft === urlSearch) return;
-    const t = setTimeout(() => setParam('search', searchDraft.trim()), 350);
-    return () => clearTimeout(t);
-  }, [searchDraft]); // setParam/urlSearch are read fresh; only the draft drives this
+  const [searchDraft, setSearchDraft] = useDraft(urlSearch, (v) => setParam('search', v.trim()), 350);
+  const [minDraft, setMinDraft] = useDraft(params.get('levelMin') ?? '', (v) => setParam('levelMin', v), 350);
+  const [maxDraft, setMaxDraft] = useDraft(params.get('levelMax') ?? '', (v) => setParam('levelMax', v), 350);
 
   const rows: readonly ListingView[] = tab === 'browse' ? (data.search.available ? data.search.data.listings : []) : data.mine.available ? data.mine.data : [];
   const total = tab === 'browse' && data.search.available ? data.search.data.total : rows.length;
@@ -207,8 +205,8 @@ export function MarketScreen() {
                 ]}
                 onChange={(v) => setParam('isShiny', v)}
               />
-              <TextField label="Min level" hideLabel type="number" placeholder="Lv min" value={params.get('levelMin') ?? ''} onChange={(v) => setParam('levelMin', v)} className={s.level} min={1} max={100} />
-              <TextField label="Max level" hideLabel type="number" placeholder="Lv max" value={params.get('levelMax') ?? ''} onChange={(v) => setParam('levelMax', v)} className={s.level} min={1} max={100} />
+              <TextField label="Min level" hideLabel type="number" placeholder="Lv min" value={minDraft} onChange={setMinDraft} className={s.level} min={1} max={100} />
+              <TextField label="Max level" hideLabel type="number" placeholder="Lv max" value={maxDraft} onChange={setMaxDraft} className={s.level} min={1} max={100} />
               <Select
                 label="Sort"
                 hideLabel
