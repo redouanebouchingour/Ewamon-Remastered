@@ -85,12 +85,11 @@ export const isStone = (id: string): boolean => effects.get(id)?.kind === 'evolu
 
 /**
  * Whether using `id` on `c` would change anything: the server's `noEffect` rules mirrored for display. Returns the
- * reason when it would not ("Already at full HP"), or null when it would.
+ * reason when it would not ("Already at full HP"), or null when it would. In a battle `max` is the battler's own.
  */
-export function noEffectReason(id: string, c: CreatureInstance): string | null {
+export function noEffectReason(id: string, c: CreatureInstance, max: number = maxHpOf(c)): string | null {
   const e = effects.get(id);
   if (e === undefined) return 'Cannot be used on a creature';
-  const max = maxHpOf(c);
   switch (e.kind) {
     case 'healHp':
       if (c.hp <= 0) return 'Fainted';

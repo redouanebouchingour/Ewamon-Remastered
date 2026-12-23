@@ -23,6 +23,11 @@ import { useNotificationsStore } from '../src/state/notifications';
 import { useSessionStore } from '../src/state/session';
 import { creature, inOneHour, json, makeJwt, meFixture } from './fixtures';
 
+// the lazy route's first import takes longest on a busy machine: load it before the clock of a test runs
+beforeAll(async () => {
+  await Promise.all([import('../src/screens/BagScreen'), import('../src/screens/PartyScreen'), import('../src/app/actions'), import('../src/app/PlayShell')]);
+}, 60_000);
+
 beforeAll(() => {
   try {
     new Request('http://localhost/', { signal: new AbortController().signal });

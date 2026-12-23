@@ -423,7 +423,7 @@ describe('BattleController raids', () => {
     const b = useUiStore.getState().battle!;
     expect(b).toMatchObject({ phase: 'selecting', turnLabel: 'Catch window', result: null, raid: { catchWindow: true } });
     expect(b.authoritative.sides[0].canCatch).toBe(true);
-    expect(c.check(a)).toBe('The boss is down — throw an orb');
+    expect(c.check(a)).toBe('The boss is down: throw an orb');
     expect(c.check({ kind: 'catch', orb: 'spark_orb' })).toBeNull();
     c.submit(a);
     expect(sent.filter((m) => m.type === 'raidAction')).toHaveLength(1);

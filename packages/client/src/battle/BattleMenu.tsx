@@ -24,13 +24,17 @@
  * next move picked is sent as `{ kind: 'move', transform: true }` (doubles: for the choosing position only — the other
  * position's toggle is then disabled). It resets with the turn, the doubles position and the phase. The first time it
  * lights up for a kind, a one-line coach mark (`state/bandTutorial.ts`, once per kind per account).
+ * Keyboard (2026-12-23): every list numbers its options (Party, Bag, Orbs, the forced replacement, who gets an item),
+ * the arrows walk all of it, the rail included, Enter / Space choose and Escape goes one step back. An item asks who gets
+ * it, with the creature on the field first; one that would change nothing cannot be spent.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { formMove, formMoveId, formTypes, isSpread, requiredPositions, typeMultiplier } from '@ewa/core';
 import type { Action, BandKind, BattleState, Battler, FieldRef, MoveDef } from '@ewa/core';
 import { CONSUMABLES, ORBS } from '@ewa/content';
-import { content, displayName, move as moveDef, species } from '../data/content';
+import { bagUse, noEffectReason } from '../data/bag';
+import { content, displayName, itemInfo, move as moveDef, species, typesOf, wornForm } from '../data/content';
 import { COACH_LINE, TRANSFORM_KEY, bandAccountOf, useBandTutorialStore } from '../state/bandTutorial';
 import { useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
@@ -39,12 +43,17 @@ import { useSessionStore } from '../state/session';
 import { OPEN_MENU, useUiStore } from '../state/ui';
 import type { BattleUi } from '../state/ui';
 import { Button } from '../ui/Button';
-import { CreatureCard } from '../ui/CreatureCard';
+import { CreatureSprite } from '../ui/CreatureSprite';
+import { HpBar } from '../ui/HpBar';
 import { cx } from '../ui/cx';
 import { FORM_KIND_NAME, FormSigil } from '../ui/FormSigil';
 import { MoveButton } from '../ui/MoveButton';
+import { menuOpen } from '../ui/overlays';
+import { TypeBadge } from '../ui/TypeBadge';
+import { isTypingTarget } from '../scene/input';
 import type { Effectiveness } from '../ui/MoveButton';
 import { battleActions } from './controllerRef';
+import { firstOption, isArrow, moveFocus, pressOption } from './menuFocus';
 import { transformOffer } from './transform';
 import type { TransformOffer } from './transform';
 import { GIGANTIFY_KEY, GIGANTIFY_NAME, gigantifyOffer } from './giant';
@@ -180,7 +189,7 @@ function Moves({ st, seat, pos, onPick }: { readonly st: BattleState; readonly s
         const why = reason(a);
         const eff: Effectiveness | null = foeSeen && def.power > 0 ? (typeMultiplier(content().typeChart, def.type, foeTypes) as Effectiveness) : null;
         return (
-          <div key={m.id} className={s.moveCell}>
+          <div key={m.id} className={s.moveCell} data-key={i + 1}>
             <MoveButton move={def} pp={m.pp} ppMax={m.ppMax} effectiveness={eff} disabled={why !== null} onClick={() => onPick(m.id)} hotkey={String(i + 1) as '1' | '2' | '3' | '4'} size="lg" />
             {why !== null && <span className={s.why}>{why}</span>}
           </div>
@@ -200,7 +209,7 @@ function Targets({ move, options, transform }: { readonly move: string; readonly
         const a = moveAction(move, o.ref, transform);
         const why = reason(a);
         return (
-          <button key={`${o.ref.side}:${o.ref.pos}`} type="button" role="listitem" className={cx(s.targetRow, o.ally && s.targetAlly)} disabled={why !== null} onClick={() => submit(a)} aria-keyshortcuts={String(i + 1)}>
+          <button key={`${o.ref.side}:${o.ref.pos}`} type="button" role="listitem" className={cx(s.targetRow, o.ally && s.targetAlly)} disabled={why !== null} data-key={i + 1} onClick={() => submit(a)} aria-keyshortcuts={String(i + 1)}>
             <kbd className={s.key}>{i + 1}</kbd>
             <span className={s.targetSide}>{o.ally ? 'Ally' : 'Foe'}</span>
             <span className={s.itemName}>{displayName(o.battler.creature)}</span>
@@ -226,48 +235,103 @@ function PartyList({ st, seat, forced }: { readonly st: BattleState; readonly se
         // Phase D6: both field positions are "in battle" (a fainted one stays there until replaced)
         const why = field.includes(i) ? (b.creature.hp > 0 ? 'In battle' : 'Fainted') : reason(a);
         return (
-          <div key={b.creature.id} role="listitem" className={s.partyRow}>
-            <CreatureCard creature={b.creature} variant="row" onClick={why === null ? () => submit(a) : undefined} />
-            {why !== null && <span className={s.why}>{why}</span>}
-          </div>
+          <MemberRow key={b.creature.id} battler={b} n={i + 1} why={why} onPick={() => submit(a)} />
         );
       })}
     </div>
   );
 }
 
-function Bag({ st, seat, orbs }: { readonly st: BattleState; readonly seat: 0 | 1; readonly orbs: boolean }) {
+/** One of the own party on two short lines, so all six fit the deck: the number key, or `why` it cannot be picked. */
+function MemberRow({ battler, n, why, prefer = false, onPick }: { readonly battler: Battler; readonly n: number; readonly why: string | null; readonly prefer?: boolean; readonly onPick: () => void }) {
+  const c = battler.creature;
+  const name = displayName(c);
+  const sp = species(c.speciesId);
+  const body = (
+    <>
+      <CreatureSprite speciesId={c.speciesId} form={battler.form ?? wornForm(c)?.id ?? null} shiny={c.isShiny === true} size="sm" className={s.memberSprite} />
+      <span className={s.memberTop}>
+        <span className={s.memberName}>{name}</span>
+        <span className={s.memberLevel}>Lv {c.level}</span>
+        {why !== null ? (
+          <span className={s.why}>{why}</span>
+        ) : (
+          (sp === undefined ? typesOf(c) : formTypes(sp, battler)).map((ty) => <TypeBadge key={ty} type={ty} size="sm" compact />)
+        )}
+      </span>
+      <HpBar hp={c.hp} maxHp={battler.maxHp} showNumbers status={c.status} size="sm" className={s.memberHp} />
+      <kbd className={cx(s.key, s.memberKey, why !== null && s.keyIdle)}>{n}</kbd>
+    </>
+  );
+  return (
+    <div role="listitem" className={s.partyRow} data-key={n} data-prefer={prefer || undefined}>
+      {why === null ? (
+        <button type="button" className={s.member} aria-label={`${name}, level ${c.level}`} aria-keyshortcuts={String(n)} onClick={onPick}>
+          {body}
+        </button>
+      ) : (
+        <div className={cx(s.member, s.memberOut)}>{body}</div>
+      )}
+    </div>
+  );
+}
+
+/** Why `item` cannot help party member `i`: it would change nothing, or the rules refuse it. */
+function itemWhy(st: BattleState, seat: 0 | 1, item: string, i: number): string | null {
+  const b = st.sides[seat].party[i];
+  if (b === undefined) return 'No effect';
+  return noEffectReason(item, b.creature, b.maxHp) ?? reason({ kind: 'item', item, target: i });
+}
+
+/** Who gets the item: the whole party, the one on the field first in line for Enter. */
+function ItemTargets({ st, seat, pos, item }: { readonly st: BattleState; readonly seat: 0 | 1; readonly pos: 0 | 1 | null; readonly item: string }) {
+  const chooser = chooserOf(st, seat, pos);
+  return (
+    <div className={s.list} role="list" aria-label={`Use ${itemInfo(item).name} on`} data-testid="battle-item-targets">
+      {st.sides[seat].party.map((b, i) => (
+        <MemberRow key={b.creature.id} battler={b} n={i + 1} why={itemWhy(st, seat, item, i)} prefer={b === chooser} onPick={() => submit({ kind: 'item', item, target: i })} />
+      ))}
+    </div>
+  );
+}
+
+interface ItemRow {
+  readonly id: string;
+  readonly name: string;
+  readonly desc: string;
+  readonly n: number;
+}
+
+/** What the open list holds: the orbs, or the items a battle allows. */
+function useItemRows(orbs: boolean): readonly ItemRow[] {
   const items = useSessionStore(useShallow((x) => x.inventory?.items ?? NO_ITEMS));
-  const side = st.sides[seat];
   // the Giant Den: the den hands every fighter its own orb (the server throws it whatever is named); the bag stays shut
   const inDen = useDenStore((x) => x.inDen);
-  const rows = orbs && inDen
-    ? [{ id: DEN_ORB_ID, name: 'Den orb', desc: 'The den’s own orb. It never misses.', n: 1 }]
-    : orbs
-    ? ORBS.filter((o) => (items[o.id] ?? 0) > 0).map((o) => ({ id: o.id, name: o.name, desc: o.description, n: items[o.id] ?? 0 }))
-    : CONSUMABLES.filter((c) => c.usableInBattle && (items[c.id] ?? 0) > 0).map((c) => ({ id: c.id, name: c.name, desc: c.description, n: items[c.id] ?? 0 }));
+  if (orbs && inDen) return [{ id: DEN_ORB_ID, name: 'Den orb', desc: 'The den’s own orb. It never misses.', n: 1 }];
+  const from = orbs ? ORBS : CONSUMABLES.filter((c) => c.usableInBattle);
+  return from.filter((o) => (items[o.id] ?? 0) > 0).map((o) => ({ id: o.id, name: o.name, desc: o.description, n: items[o.id] ?? 0 }));
+}
+
+function Bag({ st, seat, orbs, rows, other, onItem }: { readonly st: BattleState; readonly seat: 0 | 1; readonly orbs: boolean; readonly rows: readonly ItemRow[]; readonly other: Action | null; readonly onItem: (id: string) => void }) {
   if (rows.length === 0) return <p className={s.empty}>{orbs ? 'No orbs in the bag.' : 'No usable items.'}</p>;
+  const why = (r: ItemRow): string | null => {
+    if (orbs) return reason({ kind: 'catch', orb: r.id });
+    // doubles: the other position already takes the last one
+    if (other?.kind === 'item' && other.item === r.id && r.n < 2) return 'Already chosen';
+    if (bagUse(r.id) !== 'creature') return reason({ kind: 'item', item: r.id });
+    return st.sides[seat].party.some((_, i) => itemWhy(st, seat, r.id, i) === null) ? null : 'Nobody needs it';
+  };
   return (
-    <div className={s.list} role="list">
-      {rows.map((r) => {
-        let a: Action = orbs ? { kind: 'catch', orb: r.id } : { kind: 'item', item: r.id };
-        let why = reason(a);
-        if (!orbs && why !== null) {
-          // revives target a fainted member: try the first one
-          const fainted = side.party.findIndex((b) => b.creature.hp <= 0);
-          if (fainted >= 0) {
-            const alt: Action = { kind: 'item', item: r.id, target: fainted };
-            if (reason(alt) === null) {
-              a = alt;
-              why = null;
-            }
-          }
-        }
+    <div className={s.list} role="list" aria-label={orbs ? 'Orbs' : 'Bag'}>
+      {rows.map((r, i) => {
+        const no = why(r);
+        const n = i < 9 ? i + 1 : undefined;
         return (
-          <button key={r.id} type="button" role="listitem" className={s.itemRow} disabled={why !== null} onClick={() => submit(a)} title={r.desc}>
+          <button key={r.id} type="button" role="listitem" className={s.itemRow} disabled={no !== null} data-key={n ?? 'more'} aria-keyshortcuts={n === undefined ? undefined : String(n)} onClick={() => (orbs ? submit({ kind: 'catch', orb: r.id }) : onItem(r.id))} title={r.desc}>
+            {n !== undefined && <kbd className={s.key}>{n}</kbd>}
             <span className={s.itemName}>{r.name}</span>
             <span className={s.itemCount}>×{r.n}</span>
-            {why !== null && <span className={s.why}>{why}</span>}
+            {no !== null && <span className={s.why}>{no}</span>}
           </button>
         );
       })}
@@ -383,6 +447,28 @@ export function BattleMenu() {
   const doubles = st?.slots === 2;
   const pickPos: 0 | 1 | null = doubles ? (b?.pick?.pos ?? 0) : null;
   const [targeting, setTargeting] = useState<string | null>(null);
+  /** the bag item waiting for who gets it */
+  const [itemFor, setItemFor] = useState<string | null>(null);
+  const rows = useItemRows(menu === 'orbs');
+  const root = useRef<HTMLDivElement>(null);
+  /** a list the player opened takes the focus (one that opens by itself does not: a key already on its way must not choose) */
+  const takeFocus = useRef(false);
+  const open = (to: Menu): void => {
+    takeFocus.current = to !== 'root' && to !== 'moves';
+    setMenu(to);
+  };
+  const pickItem = (id: string): void => {
+    if (bagUse(id) !== 'creature') {
+      submit({ kind: 'item', item: id });
+      return;
+    }
+    takeFocus.current = true;
+    setItemFor(id);
+  };
+  const leaveItem = (): void => {
+    takeFocus.current = true;
+    setItemFor(null);
+  };
   // Majin / Tenjin: the transform toggle for the battler choosing now (null = not shown) and whether it is armed
   const chooser = st === null ? undefined : chooserOf(st, seat, pickPos);
   const otherPick = pickPos === null ? null : (b?.pick?.picks[pickPos === 0 ? 1 : 0] ?? null);
@@ -422,7 +508,26 @@ export function BattleMenu() {
 
   useEffect(() => {
     setTargeting(null);
+    setItemFor(null);
   }, [menu, pickPos, phase]);
+
+  useLayoutEffect(() => {
+    if (!takeFocus.current || root.current === null) return;
+    takeFocus.current = false;
+    if (!isTypingTarget(document.activeElement)) firstOption(root.current)?.focus();
+  }, [menu, itemFor]);
+
+  // Enter or Space held down chooses once: the list that opens under the key does not choose again
+  useEffect(() => {
+    const onRepeat = (e: KeyboardEvent): void => {
+      if (!e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+      if (!(e.target instanceof Node) || root.current?.contains(e.target) !== true) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', onRepeat, true);
+    return () => window.removeEventListener('keydown', onRepeat, true);
+  }, []);
 
   // the toggle resets after every submit: a new turn, another doubles position, any phase change
   const turn = st?.turn ?? 0;
@@ -461,9 +566,18 @@ export function BattleMenu() {
   useEffect(() => {
     if (!selectable || st === null) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t !== null && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || menuOpen()) return;
+      if (e.target instanceof HTMLElement && isTypingTarget(e.target)) return;
+      if (isArrow(e.key)) {
+        if (root.current !== null && moveFocus(root.current, e.key)) e.preventDefault();
+        return;
+      }
+      if (e.repeat) return;
+      if (e.key === 'Escape' && itemFor !== null) {
+        e.preventDefault();
+        leaveItem();
+        return;
+      }
       if (e.key === 'Escape' && targeting !== null) {
         e.preventDefault();
         setTargeting(null);
@@ -496,7 +610,7 @@ export function BattleMenu() {
         if (k === 'run') {
           if (runNow || confirmForfeit) submit(runAction);
           else setConfirmForfeit(true);
-        } else if ((!catchWindow || k === 'orbs') && !(k === 'bag' && (hardcore || dreaming))) setMenu(k);
+        } else if ((!catchWindow || k === 'orbs') && !(k === 'bag' && (hardcore || dreaming))) open(k);
       } else if (menu === 'moves' && targeting !== null) {
         const o = options[n - 1];
         if (o !== undefined) {
@@ -510,11 +624,11 @@ export function BattleMenu() {
           e.preventDefault();
           pickMove(m.id);
         }
-      }
+      } else if (menu !== 'root' && menu !== 'moves' && root.current !== null && pressOption(root.current, n)) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectable, st, seat, menu, back, forced, runNow, catchWindow, confirmForfeit, runAction, targeting, options, pickPos, offerOn, armed, giantOn, giantArmed, hardcore, dreaming]);
+  }, [selectable, st, seat, menu, back, forced, runNow, catchWindow, confirmForfeit, runAction, targeting, options, pickPos, offerOn, armed, giantOn, giantArmed, hardcore, dreaming, itemFor]);
 
   if (b === null || st === null) return null;
   const me = chooserOf(st, seat, pickPos);
@@ -522,7 +636,9 @@ export function BattleMenu() {
   const req = pickPos === null ? [] : requiredPositions(st, seat);
   const backTo = pickPos !== null && req.indexOf(pickPos) > 0 ? chooserOf(st, seat, req[req.indexOf(pickPos) - 1]!) : undefined;
   const status =
-    phase === 'submitted'
+    selectable && itemFor !== null
+      ? `Who gets the ${itemInfo(itemFor).name}?`
+      : phase === 'submitted'
       ? raid !== null
         ? catchWindow
           ? 'Throwing…'
@@ -537,7 +653,7 @@ export function BattleMenu() {
             ? `Choose a replacement for ${displayName(me.creature)}`
             : 'Choose your next creature'
           : catchWindow
-            ? 'The boss is down — throw an orb to catch it (one try)'
+            ? 'The boss is down: throw an orb to catch it (one try)'
             : me !== undefined
               ? `What will ${displayName(me.creature)} do?${pickPos !== null && req.length > 1 ? ` (${req.indexOf(pickPos) + 1}/${req.length})` : ''}`
               : null;
@@ -549,7 +665,8 @@ export function BattleMenu() {
     if (k === 'run') {
       if (runNow || confirmForfeit) submit(runAction);
       else setConfirmForfeit(true);
-    } else if (k !== menu) setMenu(k);
+    } else if (k !== menu) open(k);
+    else if (itemFor !== null) leaveItem();
   };
   const railDisabled = (k: Menu | 'run'): boolean => {
     if (!selectable) return true;
@@ -558,6 +675,13 @@ export function BattleMenu() {
     if (k === 'bag' && (hardcore || dreaming)) return true;
     return k === 'run' ? runWhy !== null : k === 'orbs' ? !st.sides[seat].canCatch : catchWindow;
   };
+  const party = st.sides[seat].party.length;
+  const listCount = menu === 'party' || itemFor !== null ? party : Math.min(9, rows.length);
+  const listVerb = menu === 'party' ? 'Switch' : itemFor !== null ? 'Use on' : menu === 'orbs' ? 'Throw' : 'Item';
+  const listHints: Hint[] = [
+    ...(listCount > 0 ? [[listCount > 1 ? `1–${listCount}` : '1', listVerb] as const, ['Arrows', 'Choose'] as const] : []),
+    ...(forced ? [] : [['Esc', 'Back'] as const]),
+  ];
   const commandHints: Hint[] = !selectable
     ? []
     : menu === 'root'
@@ -570,9 +694,7 @@ export function BattleMenu() {
             : giant !== null && giant.enabled
               ? [['1–4', 'Move'], [GIGANTIFY_KEY, GIGANTIFY_NAME], ['Esc', 'Commands']]
               : [['1–4', 'Move'], ['Esc', 'Commands']]
-        : forced
-          ? []
-          : [['Esc', 'Back']];
+        : listHints;
   // the emote wheel stays up in a battle (G), except in the arena, which has no world round the ring
   const hints: Hint[] = inArena ? commandHints : [...commandHints, ['G', 'Emote']];
   // the moves are home now: no Back button there (Esc still reaches the command hotkeys), only out of a target pick
@@ -580,7 +702,7 @@ export function BattleMenu() {
   const showBackTo = selectable && backTo !== undefined;
 
   return (
-    <div className={s.menu} data-testid="battlemenu" data-phase={phase} data-menu={menu}>
+    <div ref={root} className={s.menu} data-testid="battlemenu" data-phase={phase} data-menu={menu}>
       <Ticker log={b.log} hints={hints} />
       {/* Broadcast UI: the command rail stays up in every menu; the active one is the orange slab */}
       <nav className={s.rail} aria-label="Battle commands">
@@ -613,7 +735,7 @@ export function BattleMenu() {
               </Button>
             )}
             {showBack && (
-              <Button size="sm" variant="ghost" icon="chevronLeft" onClick={() => (targeting !== null ? setTargeting(null) : setMenu(back))}>
+              <Button size="sm" variant="ghost" icon="chevronLeft" onClick={() => (targeting !== null ? setTargeting(null) : itemFor !== null ? leaveItem() : setMenu(back))}>
                 Back
               </Button>
             )}
@@ -635,8 +757,8 @@ export function BattleMenu() {
             {menu === 'moves' && targeting === null && <Moves st={st} seat={seat} pos={pickPos} onPick={pickMove} />}
             {menu === 'moves' && targeting !== null && <Targets move={targeting} options={options} transform={armed} />}
             {menu === 'party' && <PartyList st={st} seat={seat} forced={forced} />}
-            {menu === 'bag' && <Bag st={st} seat={seat} orbs={false} />}
-            {menu === 'orbs' && <Bag st={st} seat={seat} orbs />}
+            {menu === 'bag' && itemFor !== null && <ItemTargets st={st} seat={seat} pos={pickPos} item={itemFor} />}
+            {((menu === 'bag' && itemFor === null) || menu === 'orbs') && <Bag st={st} seat={seat} orbs={menu === 'orbs'} rows={rows} other={otherPick} onItem={pickItem} />}
           </div>
         )}
       </div>

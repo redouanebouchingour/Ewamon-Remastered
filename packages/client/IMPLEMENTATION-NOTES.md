@@ -3403,6 +3403,8 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - **Dex** opens from the session and refreshes behind (`dexLoader`) once a GET /dex has answered. GET /me carries no dex.
 - `Segmented` has `manual` for a choice with consequences (the challenge run): the arrows move the focus only.
 - No bulk release, and selected Box tiles cannot be dragged as a group.
+- **Battle menu lists:** give an option `data-key="<n>"` and it gets its number key, the first focus and the arrows
+  (`battle/menuFocus.ts`). Core and the server accept a potion on a full creature; only the menu refuses the waste.
 
 ## Cutscenes (2026-12-23, SPEC §20.5.10, §20.5.11, §20.7.1a)
 

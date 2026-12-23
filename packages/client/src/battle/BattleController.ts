@@ -1403,7 +1403,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
   /** Phase C1: the disabled reason of an action in a raid (catch window: orbs and Done only; leaving is always allowed). */
   function raidCheck(st: BattleState, action: Action): string | null {
     if (action.kind === 'forfeit') return null;
-    if (raid?.catchWindow === true && action.kind !== 'catch') return 'The boss is down — throw an orb';
+    if (raid?.catchWindow === true && action.kind !== 'catch') return 'The boss is down: throw an orb';
     return actionErrorLabel(validateAction(st, seat, action, deps.content));
   }
 

@@ -291,7 +291,8 @@ export function PlayShell() {
       <div className={s.panelSlot} data-panel-slot data-motion={motion} data-open={hasPanel || pendingPanel !== null || undefined}>
         {pendingPanel !== null ? <PanelSkeleton path={pendingPanel} /> : <Outlet />}
       </div>
-      {!hasPanel && !inArena && <WorldHint />}
+      {/* a battle names its own keys in the deck, which covers this strip */}
+      {!hasPanel && !inArena && !inBattle && <WorldHint />}
       {/* the right edge: the minimap (the live world only: no world, no canvas) and under it who walks with the player */}
       {!hasPanel && !inBattle && !inArena && worldCapability() && (
         <div className={s.rail}>
