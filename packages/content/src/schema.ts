@@ -651,11 +651,14 @@ export const QuestObjectiveSchema: z.ZodType<QuestObjective> = z.discriminatedUn
   z.object({ kind: z.literal('completeTrades'), count: PosInt }),
   z.object({ kind: z.literal('clearRaids'), count: PosInt }),
   z.object({ kind: z.literal('loginStreak'), days: PosInt }),
+  // the first hour (data/firstDay.ts)
+  z.object({ kind: z.literal('evolve'), count: PosInt }),
+  z.object({ kind: z.literal('partySize'), count: Int.min(1).max(6) }),
 ]);
 
 export const QuestDefSchema: z.ZodType<QuestDef> = z.object({
   id: SnakeId,
-  kind: z.enum(['story', 'achievement']).optional(),
+  kind: z.enum(['story', 'achievement', 'checklist']).optional(),
   title: z.string().min(1),
   summary: z.string().min(1),
   giver: z.union([Id, z.null()]),
@@ -670,6 +673,7 @@ export const QuestDefSchema: z.ZodType<QuestDef> = z.object({
     items: z.record(Id, PosInt),
     creature: z.union([z.object({ species: SnakeId, level: Int.min(1).max(100) }), z.null()]),
     flag: z.union([Flag, z.null()]),
+    choice: z.array(z.object({ species: SnakeId, level: Int.min(1).max(100) })).min(2).optional(),
   }),
 });
 

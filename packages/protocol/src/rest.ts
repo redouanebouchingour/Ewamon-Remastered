@@ -416,7 +416,8 @@ export const SceneParams = z.object({ id: SceneIdSchema });
 export const SceneSeenRes = z.object({ flags: StringList });
 
 /** daily/weekly ids `daily:<dayKey>` / `weekly:<weekKey>` use `objectiveId` (the mission id). */
-export const QuestClaimReq = z.object({ questId: z.string().min(1).max(64), objectiveId: z.string().min(1).max(64).optional() });
+/** `choice`: the species picked from a quest's `rewards.choice` (First Day); 400 `choiceNeeded` without one it offers. */
+export const QuestClaimReq = z.object({ questId: z.string().min(1).max(64), objectiveId: z.string().min(1).max(64).optional(), choice: z.string().min(1).max(64).optional() });
 export const QuestClaimRes = z.object({
   inventory: ItemCounts,
   money: Money,
@@ -458,7 +459,7 @@ export const EvolveReq = z.object({ into: z.string().min(1).max(40) });
  * Phase D3: the evolved creature, plus — for a stone evolution — the stone count it spent (and the creature in
  * creaturesUpdated). Optional: a level or trade evolution touches no item.
  */
-export const CreatureEvolveRes = CreatureInstanceSchema.extend({ inventoryDelta: InventoryDeltaBodySchema.optional() });
+export const CreatureEvolveRes = CreatureInstanceSchema.extend({ inventoryDelta: InventoryDeltaBodySchema.optional(), questProgress: z.array(QuestProgressEntrySchema).optional() });
 /** Phase D2 move tutor: `move` from a tutor NPC in the player's zone; `forget` names the slot it replaces (required when 4 are known). */
 export const TutorReq = z.object({ move: ItemId, forget: ItemId.nullable() });
 export const CreatureFlagsReq = z.object({ favorite: z.boolean().optional(), locked: z.boolean().optional() });

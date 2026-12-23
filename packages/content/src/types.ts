@@ -555,10 +555,16 @@ export type QuestObjective =
   | { readonly kind: 'catchTier'; readonly tier: 'alpha' | 'shiny'; readonly count: number }
   | { readonly kind: 'completeTrades'; readonly count: number }
   | { readonly kind: 'clearRaids'; readonly count: number }
-  | { readonly kind: 'loginStreak'; readonly days: number };
+  | { readonly kind: 'loginStreak'; readonly days: number }
+  // The first hour (data/firstDay.ts): an evolution counts one each; partySize is absolute, like dexCaught.
+  | { readonly kind: 'evolve'; readonly count: number }
+  | { readonly kind: 'partySize'; readonly count: number };
 
-/** Phase D5: 'achievement' = an auto-progressing milestone (giver null, no requires, its own journal tab). */
-export type QuestKind = 'story' | 'achievement';
+/**
+ * Phase D5: 'achievement' = an auto-progressing milestone (giver null, no requires, its own journal tab). 'checklist' = the
+ * new trainer's First Day (data/firstDay.ts): the same rules, shown on its own.
+ */
+export type QuestKind = 'story' | 'achievement' | 'checklist';
 
 export interface QuestDef {
   readonly id: string;
@@ -582,6 +588,8 @@ export interface QuestDef {
     readonly items: Readonly<Record<string, number>>;
     readonly creature: { readonly species: string; readonly level: number } | null;
     readonly flag: string | null;
+    /** the player picks one of these when claiming (`POST /quests/claim { choice }`) */
+    readonly choice?: readonly { readonly species: string; readonly level: number }[];
   };
 }
 

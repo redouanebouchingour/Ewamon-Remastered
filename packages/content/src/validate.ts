@@ -518,6 +518,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
     }
     for (const id of Object.keys(q.rewards.items).sort()) if (!anyItem(id)) err(`quest ${q.id}: reward item '${id}' unknown`);
     if (q.rewards.creature !== null && !speciesById.has(q.rewards.creature.species)) err(`quest ${q.id}: reward species unknown`);
+    for (const c of q.rewards.choice ?? []) if (!speciesById.has(c.species)) err(`quest ${q.id}: reward choice '${c.species}' unknown`);
     if (q.rewards.flag !== null) checkFlag(`quest ${q.id}.rewards.flag`, q.rewards.flag);
   }
   for (const b of STORY) {

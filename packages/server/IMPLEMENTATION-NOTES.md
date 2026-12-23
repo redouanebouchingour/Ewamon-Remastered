@@ -1988,3 +1988,9 @@ no catch formula (core `repairs.test`).
   the world may not answer meanwhile.
 - Both matchers skip a held player (`isHeld`, from the presence flag `scene`), who keeps the place and the wait. A scene
   that begins in the instant between a ranked pairing and its broadcast still cancels that match (`busy`).
+
+## The first hour (2026-12-24, SPEC §30.4.3b)
+
+- `catchUpQuests` writes only finished objectives: a half-full team is not worth a row, and `POST /start` keeps leaving the same rows
+  as an account that met Wynn in the square (`scenes.test.ts`).
+- "Witness N species" still counts catches from the moment its quest opens. Only things that can happen once are read back from the save.

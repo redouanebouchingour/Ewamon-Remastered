@@ -7,7 +7,7 @@
 import { TRAINER_EXP } from '@ewa/core';
 import type { Repos, Tx } from '@ewa/persist';
 import type { QuestProgressEntry } from '@ewa/protocol';
-import { advanceQuests } from '../game/quests';
+import { advanceQuests, catchUpQuests } from '../game/quests';
 import { streakReward } from './missions';
 import { DAY_MS, dayKey } from './schedule';
 
@@ -47,7 +47,7 @@ export interface DailyLoginGrant {
 }
 
 /** Grants today's login reward once; null when already granted today. */
-export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progress' | 'inventory' | 'audit'>, playerId: string, nowMs: number): Promise<DailyLoginGrant | null> {
+export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progress' | 'inventory' | 'audit' | 'creatures'>, playerId: string, nowMs: number): Promise<DailyLoginGrant | null> {
   await repos.players.lock(tx, playerId);
   const flags = await repos.progress.flags(tx, playerId);
   const today = dayKey(nowMs);
@@ -64,6 +64,7 @@ export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progres
   const inventory = Object.keys(reward.items).length > 0 ? await repos.inventory.addMany(tx, playerId, reward.items) : {};
   const exp = await repos.players.addTrainerExp(tx, playerId, TRAINER_EXP.dailyLogin);
   await repos.audit.write(tx, { actorId: playerId, action: 'liveops.login', subject: today, detail: { streak } }, now);
-  const questProgress = await advanceQuests(tx, repos, playerId, [{ kind: 'streak', days: streak }], nowMs);
+  // and the objectives the save already proves: a chain that opened after its badge was won is not stuck past a day
+  const questProgress = [...(await catchUpQuests(tx, repos, playerId)), ...(await advanceQuests(tx, repos, playerId, [{ kind: 'streak', days: streak }], nowMs))];
   return { streak, money, items: reward.items, trainerExp: exp.trainerExp, trainerLevel: exp.trainerLevel, inventory, flags: set, questProgress };
 }

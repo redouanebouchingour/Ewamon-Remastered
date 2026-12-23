@@ -156,8 +156,9 @@ export { ARENA_DAILY, ARENA_TRAINING, CUP_PARTY_SIZE, STARTER_ROOTS, WEEKLY_CUPS
 export type { ActiveCup, CupMember } from './data/arena';
 export { QUESTS } from './data/quests';
 export { ACHIEVEMENTS, ACHIEVEMENT_IDS, isAchievement } from './data/achievements';
-/** Phase D5: the story quests (QUESTS without the achievements). */
-export const STORY_QUESTS: readonly QuestDef[] = QUESTS.filter((q) => q.kind !== 'achievement');
+export { FIRST_DAY, FIRST_DAY_ID, FIRST_DAY_PARTNER_LEVEL, FIRSTS } from './data/firstDay';
+/** Phase D5: the story quests (QUESTS without the achievements and the First Day checklist). */
+export const STORY_QUESTS: readonly QuestDef[] = QUESTS.filter((q) => (q.kind ?? 'story') === 'story');
 export { STORY } from './data/story';
 export { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS } from './data/liveops';
 export { SHINY_FALLBACK, SHINY_TUNING, shinyPaletteOf } from './data/shiny';

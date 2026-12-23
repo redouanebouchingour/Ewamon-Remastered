@@ -580,6 +580,8 @@ A transaction failure rolls everything back and the session keeps `before` as it
 
 `advanceQuests` events added: `catch { isAlpha?, isShiny? }` (battle catch, raid catch), `dex { caught }` after a battle catch, a raid catch and a trade that received creatures (`progress.caughtCount`), `raidClear` with the raid's rewarded clear, `streak { days }` from `dailyLogin` (its `questProgress` rides the join's `progressionDelta`); `trade` already existed. `dexCaught` / `loginStreak` objectives are absolute (max-merged, an unchanged value writes nothing); the rest count +1 per matching event. Market purchases and evolutions do not emit `dex`; the next catch or trade catches the count up.
 
+**The first hour <!-- added 2026-12-24 -->.** Events `evolve` (`POST /creature/:id/evolve`, whose answer carries the touched `questProgress`) and `party { size }` (absolute, with every catch). `catchUpQuests` ticks the open objectives the save already proves: a badge held, a flag set, a trainer beaten, a zone visited, a species caught, a party of the size asked. It runs in the transaction of `POST /quests/claim`, which opens the next quests (the answer's `questProgress` carries them), and in `dailyLogin`, which mends older saves: a badge is earned once, so a player who won it before its quest opened could never finish that quest or any after it. Counts of catches and wins are never made up. `POST /quests/claim { choice }`: a quest with `rewards.choice` refuses a claim that names none of them (400 `choiceNeeded`).
+
 ### 30.4.3c Doubles (Phase D6)
 
 <!-- amended 2026-10-06 Phase D6 -->

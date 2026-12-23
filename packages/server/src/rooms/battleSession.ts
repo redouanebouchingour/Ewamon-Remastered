@@ -1567,7 +1567,7 @@ export class BattleCoordinator {
           d.dexCaught.push(wild.speciesId);
           trainerExpGain += TRAINER_EXP.catch + (newSpecies ? TRAINER_EXP.catchNewSpecies : 0);
           questEvents.push({ kind: 'catch', species: wild.speciesId, isAlpha: wild.isAlpha, isShiny: wild.isShiny === true });
-          questEvents.push({ kind: 'dex', caught: await repos.progress.caughtCount(tx, pid) });
+          questEvents.push({ kind: 'dex', caught: await repos.progress.caughtCount(tx, pid) }, { kind: 'party', size: (await repos.creatures.party(tx, pid)).length });
         }
 
         // h. markSeen for every opposing species revealed this turn (arena training writes nothing at all)

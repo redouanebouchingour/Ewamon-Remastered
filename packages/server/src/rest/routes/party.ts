@@ -31,6 +31,7 @@ import type { FastifyInstance } from 'fastify';
 import { sanitizeChat } from '../../chat/filter';
 import { refuseFallen } from '../../game/challenge';
 import { healed } from '../../game/creatures';
+import { advanceQuests } from '../../game/quests';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, inventoryDeltaBody, out, presenceZone, rateLimit, refuseInBattle, requireAuth } from '../http';
 import type { RestDeps } from '../http';
@@ -244,10 +245,15 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
       await repos.progress.bumpCounter(tx, id, next.speciesId, 'evolvedInto');
       await repos.audit.write(tx, { actorId: id, action: 'creature.evolve', subject: cid, detail: { from: rec.speciesId, into: next.speciesId, via } }, now);
       await repos.creatures.addEvent(tx, [cid], { kind: 'evolved', from: rec.speciesId, into: next.speciesId }, now);
-      return { next, items };
+      const questProgress = await advanceQuests(tx, repos, id, [{ kind: 'evolve' }], now.getTime());
+      return { next, items, questProgress };
     });
     const c = res.next;
-    return out(deps, CreatureEvolveRes, Object.keys(res.items).length > 0 ? { ...c, inventoryDelta: inventoryDeltaBody({ items: res.items, creaturesUpdated: [c] }) } : c);
+    return out(deps, CreatureEvolveRes, {
+      ...c,
+      ...(Object.keys(res.items).length > 0 ? { inventoryDelta: inventoryDeltaBody({ items: res.items, creaturesUpdated: [c] }) } : {}),
+      ...(res.questProgress.length > 0 ? { questProgress: res.questProgress } : {}),
+    });
   });
 
   /**

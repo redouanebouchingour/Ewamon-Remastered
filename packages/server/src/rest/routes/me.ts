@@ -7,6 +7,7 @@ import { ChallengeReq, ChallengeRes, IN_DEN, IN_DREAM, MeRes, PlayerProfileSchem
 import type { QuestView, ZoneId } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { newCreature } from '../../game/creatures';
+import { catchUpQuests } from '../../game/quests';
 import { liveStreak } from '../../liveops/login';
 import { WEEKLY_GOALS, dailyMissionsFor, dailyQuestId, missionsForQuest, weeklyQuestId } from '../../liveops/missions';
 import type { DailyMission } from '../../liveops/missions';
@@ -216,6 +217,10 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
       throw new HttpError(404, 'NotFound');
     }
     const quest = q;
+    // First Day: the player picks the partner who joins; everything else about the claim is the same
+    const choice = quest.rewards.choice;
+    const gift = choice === undefined ? quest.rewards.creature : choice.find((c) => c.species === body.choice);
+    if (gift === undefined) throw new HttpError(400, 'choiceNeeded');
     const now = new Date(clock());
     const res = await repos.db.transaction(async (tx) => {
       await repos.players.lock(tx, id);
@@ -225,25 +230,27 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
       const money = quest.rewards.money > 0 ? await repos.players.addMoney(tx, id, quest.rewards.money) : (await repos.players.byId(tx, id))!.money;
       if (Object.keys(quest.rewards.items).length > 0) await repos.inventory.addMany(tx, id, quest.rewards.items);
       const creaturesAdded = [];
-      if (quest.rewards.creature !== null) {
+      if (gift !== null) {
         const partySize = (await repos.creatures.party(tx, id)).length;
-        const c = newCreature(content, quest.rewards.creature.species, quest.rewards.creature.level, { ownerId: id });
+        const c = newCreature(content, gift.species, gift.level, { ownerId: id });
         const records = await repos.creatures.byOwner(tx, id);
         const used = new Set(records.filter((r) => r.slotKind === 'party').map((r) => r.slotIndex));
         let idx = 0;
         while (used.has(idx)) idx++;
         creaturesAdded.push(toInstance(await repos.creatures.insert(tx, c, partySize < 6 ? { kind: 'party', index: idx } : { kind: 'box', index: 'nextBox' })));
-        await repos.progress.markCaught(tx, id, quest.rewards.creature.species, false, now);
+        await repos.progress.markCaught(tx, id, gift.species, false, now);
       }
       if (quest.rewards.flag !== null) await repos.progress.setFlags(tx, id, [quest.rewards.flag], now);
       await repos.players.addTrainerExp(tx, id, TRAINER_EXP.questComplete);
       await repos.audit.write(tx, { actorId: id, action: 'quest.claim', subject: quest.id, detail: {} }, now);
       const progress = await repos.progress.quest(tx, id, quest.id);
+      // the claim may have opened the next quest: what the save already proves counts at once
+      const opened = await catchUpQuests(tx, repos, id);
       return {
         inventory: await repos.inventory.all(tx, id),
         money,
         creaturesAdded,
-        questProgress: progress.map((r) => ({ questId: quest.id, objectiveId: r.objectiveId, count: r.count, done: r.done })),
+        questProgress: [...progress.map((r) => ({ questId: quest.id, objectiveId: r.objectiveId, count: r.count, done: r.done })), ...opened],
       };
     });
     return out(deps, QuestClaimRes, res);

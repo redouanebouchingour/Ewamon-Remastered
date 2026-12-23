@@ -3792,7 +3792,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           placement[inserted.id] = idx === -1 ? 'box' : 'party';
           newDex = (await repos.progress.markCaught(tx, ud.playerId, rec.speciesId, rec.isAlpha, nowDate)).newSpecies;
           await repos.players.addTrainerExp(tx, ud.playerId, TRAINER_EXP.catch + (newDex ? TRAINER_EXP.catchNewSpecies : 0));
-          quest = await advanceQuests(tx, repos, ud.playerId, [{ kind: 'catch', species: rec.speciesId, isAlpha: rec.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, ud.playerId) }], now);
+          quest = await advanceQuests(tx, repos, ud.playerId, [{ kind: 'catch', species: rec.speciesId, isAlpha: rec.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, ud.playerId) }, { kind: 'party', size: (await repos.creatures.party(tx, ud.playerId)).length }], now);
         }
         await repos.audit.write(tx, { actorId: ud.playerId, action: 'utopia.throw', subject: rec.id, detail: { orb: orb.id, species: rec.speciesId, level, awareness, caught: roll.caught, hp: rec.hpFrac } }, nowDate);
         return { left, added, placement, newDex, quest };

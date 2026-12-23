@@ -1228,9 +1228,12 @@ export type QuestObjective =
   | { readonly kind: 'catchTier'; readonly tier: 'alpha' | 'shiny'; readonly count: number }
   | { readonly kind: 'completeTrades'; readonly count: number }
   | { readonly kind: 'clearRaids'; readonly count: number }
-  | { readonly kind: 'loginStreak'; readonly days: number };
+  | { readonly kind: 'loginStreak'; readonly days: number }
+  // the first hour <!-- added 2026-12-24 -->: evolutions counted; partySize is absolute (the party after a catch or a gift)
+  | { readonly kind: 'evolve'; readonly count: number }
+  | { readonly kind: 'partySize'; readonly count: number };
 
-export type QuestKind = 'story' | 'achievement';   // Phase D5
+export type QuestKind = 'story' | 'achievement' | 'checklist';   // Phase D5; 'checklist' = First Day <!-- added 2026-12-24 -->
 
 export interface QuestDef {
   readonly id: string; readonly title: string; readonly summary: string;
@@ -1240,12 +1243,17 @@ export interface QuestDef {
   readonly act: Act;
   readonly requires: readonly string[]; // quest ids that must be complete
   readonly objectives: readonly { readonly id: string; readonly label: string; readonly objective: QuestObjective }[];
-  readonly rewards: { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly creature: { readonly species: string; readonly level: number } | null; readonly flag: string | null };
+  readonly rewards: { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly creature: { readonly species: string; readonly level: number } | null; readonly flag: string | null;
+    readonly choice?: readonly { readonly species: string; readonly level: number }[] };   // the claim names one (`choice`) <!-- added 2026-12-24 -->
 }
 export const QUESTS: readonly QuestDef[];            // the 16 story quests <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
 export const ACHIEVEMENTS: readonly QuestDef[];      // Phase D5: dex 10/30/60/90/187 <!-- amended 2026-12-10: the ink-brush weasel line (#185 to #187) --> <!-- amended 2026-12-09: the thunder-drum oni line (#182 to #184) --> <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-26: astaroth (#180) --> <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-24: cryptorb, ultraze, vysion (#139–141) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> <!-- amended 2026-10-26: kykaiser (#145) --> <!-- amended 2026-10-26: the type-gap lines (#146–179) --> (all species; id `ach_dex_130` kept), catches 1/10/50/200, alpha, shiny, wins 10/100/500, trainer 50, PvP 1/25, 8 badges, 12 league trainers, champion, 10 statics <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-26: astaroth (#180) -->, the three mythicals that answer the bands (`ach_mythic_bands`: the `mythical_morning`, `mythical_night`, `mythical_divided` flags) <!-- amended 2026-12-10: the mythic band forms -->, trades 1/10/50, raids 1/10/50, streaks 7/30/100
-export const STORY_QUESTS: readonly QuestDef[];      // QUESTS without the achievements
+export const STORY_QUESTS: readonly QuestDef[];      // QUESTS without the achievements and the checklist
+export const FIRST_DAY: QuestDef;                    // the new trainer's checklist, last in QUESTS <!-- added 2026-12-24 -->
+export const FIRSTS: readonly string[];              // the achievements the client celebrates and claims as they happen
 ```
+
+**The first hour <!-- added 2026-12-24 -->** (`data/firstDay.ts`, brief `.design/first-hour.md`). `FIRST_DAY` (`fd_first_day`, kind `checklist`, giver null, no requires) has seven steps along the road to the Bloom Badge; its claim names one of `rewards.choice` (the three starters, Lv 10) beside money and orbs. It gates nothing. Three achievements join: `ach_evolve_1`, `ach_badge_1`, `ach_team_6` (39 in all).
 
 Every `zoneId` is a `ZoneId`; the legacy quests keyed to `bloom-route`/`ember-town` (which never fired) are not carried.
 

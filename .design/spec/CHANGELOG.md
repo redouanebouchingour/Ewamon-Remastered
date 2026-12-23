@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `00-spine.md` §3.4; `30-server-netcode.md` §30.4.3b · The first hour: First Day, three first milestones, and quests that opened too late
+Why: the user wants the first hour to hold a new player. The first evolution, badge and full team paid nothing, and nothing led to the first badge. Reading the quest path showed a dead end: a quest opens when the one before it is claimed, but "Earn the Ember Badge" only ticked at the moment of winning it, so whoever beat the gym first lost the rest of the chain for good.
+Evidence: server `first-hour.test.ts` (the choice, the evolve answer, The Ember Yard after the badge, a stuck save mended by the daily login); content `achievements.test`, `counts.test`.
+Affects: `packages/content/src/{types,schema,validate,index}.ts`, `data/{firstDay,achievements,quests}.ts`; `packages/protocol/src/rest.ts`; `packages/server/src/{game/quests,liveops/login,rest/routes/{me,party},rooms/{battleSession,raidSession,ZoneRoom}}.ts`.
+
 ## 2026-12-23 · `20-client.md` §20.9.8, §20.9.9d · The guild message, Make member and the cup's rewards on screen
 Why: the client half of the entry below. The PvP screen named the week's cup but not that winning it pays, or how far the player is.
 Evidence: client `guild-friends.test.tsx` (who sees which button, the counter, a refusal, clearing, Escape), `arena.test.tsx` (the count, the three rewards, all received, an older server).

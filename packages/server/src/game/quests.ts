@@ -16,10 +16,13 @@
  * §30.9.1 (part 2): the same call also advances today's daily missions (`daily:<dayKey>`) and this week's goals
  * (`weekly:<weekKey>`) — synthetic quest ids whose objective ids are mission ids — "one code path".
  *
+ * The first hour (.design/first-hour.md): `evolve` counts evolutions, `partySize` is absolute (the party after a catch or
+ * a gift). `catchUpQuests` reads what the save already proves, so a quest that opens late is never a dead end.
+ *
  * NPC side quests (2026-10-24, game/npcQuests.ts): the same events advance the player's accepted favours (a catch, a
  * wild win in a zone, a crossing into a zone); their entries ride along as `npc:<id>` / `main`.
  */
-import { QUESTS } from '@ewa/content';
+import { QUESTS, badgeFlag, visitedFlag } from '@ewa/content';
 import type { BadgeId, QuestDef, QuestObjective, ZoneId } from '@ewa/content';
 import type { BattleFormat } from '@ewa/core';
 import type { QuestProgressEntry } from '@ewa/protocol';
@@ -54,7 +57,11 @@ export type QuestEvent =
   /** Phase D5: a raid cleared with rewards (`clearRaids`) */
   | { readonly kind: 'raidClear' }
   /** Phase D5: the login streak after today's grant (absolute, `loginStreak`) */
-  | { readonly kind: 'streak'; readonly days: number };
+  | { readonly kind: 'streak'; readonly days: number }
+  /** the first hour: a creature evolved, by any way */
+  | { readonly kind: 'evolve' }
+  /** the first hour: how many walk with the player now (absolute, `partySize`) */
+  | { readonly kind: 'party'; readonly size: number };
 
 /** The live-ops metric an event counts toward (§30.9.1 DailyMetric), or null. */
 export function metricOf(e: QuestEvent): DailyMetric | null {
@@ -84,6 +91,8 @@ export function target(o: QuestObjective): number {
     case 'catchTier':
     case 'completeTrades':
     case 'clearRaids':
+    case 'evolve':
+    case 'partySize':
       return o.count;
     case 'loginStreak':
       return o.days;
@@ -96,6 +105,7 @@ export function target(o: QuestObjective): number {
 export function absoluteValue(o: QuestObjective, e: QuestEvent): number | null {
   if (o.kind === 'dexCaught' && e.kind === 'dex') return e.caught;
   if (o.kind === 'loginStreak' && e.kind === 'streak') return e.days;
+  if (o.kind === 'partySize' && e.kind === 'party') return e.size;
   return null;
 }
 
@@ -127,6 +137,8 @@ function matches(o: QuestObjective, e: QuestEvent): boolean {
       return e.kind === 'trade';
     case 'clearRaids':
       return e.kind === 'raidClear';
+    case 'evolve':
+      return e.kind === 'evolve';
     default:
       return false;
   }
@@ -170,6 +182,64 @@ export async function deliveriesFor(tx: Tx, repos: Pick<Repos, 'progress'>, play
     }
   }
   return out;
+}
+
+/** What a save proves on its own: enough to tick an objective whose moment has passed. */
+interface Held {
+  readonly flags: ReadonlySet<string>;
+  readonly badges: ReadonlySet<string>;
+  readonly caught: ReadonlySet<string>;
+  readonly party: number;
+}
+
+/** The count the save already proves for an objective, or 0 when only a new event can move it. */
+export function provenCount(o: QuestObjective, h: Held): number {
+  switch (o.kind) {
+    case 'earnBadge':
+      return h.badges.has(o.badge) ? 1 : 0;
+    case 'flag':
+      return h.flags.has(o.flag) || [...h.badges].some((b) => badgeFlag(b as BadgeId) === o.flag) ? 1 : 0;
+    case 'defeatTrainer':
+      return h.flags.has(`trainer:${o.trainerId}:beaten`) ? 1 : 0;
+    case 'reachZone':
+      return h.flags.has(visitedFlag(o.zoneId)) ? 1 : 0;
+    case 'catchSpecific':
+      return h.caught.has(o.species) ? 1 : 0;
+    case 'partySize':
+      return h.party;
+    default:
+      return 0;
+  }
+}
+
+/**
+ * Ticks the open objectives the save already proves. A quest opens when the one before it is claimed, and a badge is
+ * earned once: a player who beat the Blaze Gym before the quest that asks for it was open could never finish the chain.
+ * Runs after a claim (which opens quests) and with the daily login (which mends the saves that were stuck). The starter
+ * does not count as a species witnessed: only `catchSpecific` reads the dex, and no quest asks for one.
+ */
+export async function catchUpQuests(tx: Tx, repos: Pick<Repos, 'progress' | 'creatures'>, playerId: string): Promise<QuestProgressEntry[]> {
+  const all = await repos.progress.allQuests(tx, playerId);
+  const open = activeQuests(claimedSet(all));
+  const held: Held = {
+    flags: new Set(await repos.progress.flags(tx, playerId)),
+    badges: new Set(await repos.progress.badges(tx, playerId)),
+    caught: new Set((await repos.progress.dex(tx, playerId)).caught),
+    party: (await repos.creatures.party(tx, playerId)).length,
+  };
+  const touched: QuestProgressEntry[] = [];
+  for (const q of open) {
+    for (const obj of q.objectives) {
+      const row = (all[q.id] ?? []).find((r) => r.objectiveId === obj.id);
+      if (row?.done === true || row?.claimedAt != null) continue;
+      const need = target(obj.objective);
+      // only what is finished: half a team is not news
+      if (provenCount(obj.objective, held) < need) continue;
+      await repos.progress.advance(tx, playerId, q.id, obj.id, need, true);
+      touched.push({ questId: q.id, objectiveId: obj.id, count: need, done: true });
+    }
+  }
+  return touched;
 }
 
 export async function advanceQuests(tx: Tx, repos: Pick<Repos, 'progress'> & Partial<Pick<Repos, 'npcQuests'>>, playerId: string, events: readonly QuestEvent[], nowMs: number = Date.now()): Promise<QuestProgressEntry[]> {

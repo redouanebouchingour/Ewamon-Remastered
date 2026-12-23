@@ -934,7 +934,7 @@ export class RaidRunner {
           newDex = (await repos.progress.markCaught(tx, playerId, roll.creature.speciesId, roll.creature.isAlpha, now)).newSpecies;
           const exp = TRAINER_EXP.catch + (newDex ? TRAINER_EXP.catchNewSpecies : 0);
           await repos.players.addTrainerExp(tx, playerId, exp);
-          quest = await advanceQuests(tx, repos, playerId, [{ kind: 'catch', species: roll.creature.speciesId, isAlpha: roll.creature.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, playerId) }], nowMs);
+          quest = await advanceQuests(tx, repos, playerId, [{ kind: 'catch', species: roll.creature.speciesId, isAlpha: roll.creature.isAlpha }, { kind: 'dex', caught: await repos.progress.caughtCount(tx, playerId) }, { kind: 'party', size: (await repos.creatures.party(tx, playerId)).length }], nowMs);
         }
         await repos.audit.write(tx, { actorId: playerId, action: 'raid.catch', subject: s.id, detail: { orb, caught: roll.caught } }, now);
         return { inventory: this.deps.virtualOrbs === true ? {} : { [orb]: left }, added, placement, newDex, quest };

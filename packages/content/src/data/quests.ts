@@ -7,6 +7,7 @@ import { SPIRIT_WATER_VIAL } from './relics';
 import { SHRINES, shrineGuardianId } from './shrines';
 import { interiorTrainerFlag } from './interiors';
 import { ACHIEVEMENTS } from './achievements';
+import { FIRST_DAY } from './firstDay';
 
 export const QUESTS: readonly QuestDef[] = [
   {
@@ -257,4 +258,6 @@ export const QUESTS: readonly QuestDef[] = [
   },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim
   ...ACHIEVEMENTS,
+  // the new trainer's checklist (kind 'checklist')
+  FIRST_DAY,
 ];

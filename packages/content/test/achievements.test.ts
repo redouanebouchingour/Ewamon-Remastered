@@ -3,7 +3,7 @@
  * (giver null, no requires), money/item rewards only, covering every milestone family the phase names.
  */
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ACHIEVEMENT_IDS, LEAGUE, LEGENDARY_STATICS, QUESTS, QuestDefSchema, SPECIES, STORY_QUESTS, isAchievement, validate } from '../src/index';
+import { ACHIEVEMENTS, ACHIEVEMENT_IDS, FIRSTS, FIRST_DAY, LEAGUE, LEGENDARY_STATICS, QUESTS, QuestDefSchema, SPECIES, STORY_QUESTS, isAchievement, validate } from '../src/index';
 import type { QuestObjective } from '../src/index';
 
 const targets = (kind: QuestObjective['kind']): number[] =>
@@ -14,8 +14,8 @@ const targets = (kind: QuestObjective['kind']): number[] =>
 
 describe('Phase D5 achievements', () => {
   it('34 rows, unique ids that fit quest_progress.quest_id (48), all kind achievement, ride QUESTS after the story', () => {
-    expect(ACHIEVEMENTS).toHaveLength(36);   // + Ewa Utopia's Cartographer and Seven Stars
-    expect(ACHIEVEMENT_IDS.size).toBe(36);
+    expect(ACHIEVEMENTS).toHaveLength(39);   // + Ewa Utopia's Cartographer and Seven Stars, + the first hour's three
+    expect(ACHIEVEMENT_IDS.size).toBe(39);
     for (const a of ACHIEVEMENTS) {
       expect(a.id.length).toBeLessThanOrEqual(48);
       expect(isAchievement(a)).toBe(true);
@@ -26,9 +26,9 @@ describe('Phase D5 achievements', () => {
       expect(a.rewards.money).toBeGreaterThan(0);
       expect(QuestDefSchema.safeParse(a).success).toBe(true);
     }
-    expect(QUESTS.slice(-36).map((q) => q.id)).toEqual(ACHIEVEMENTS.map((a) => a.id));
+    expect(QUESTS.slice(-40).map((q) => q.id)).toEqual([...ACHIEVEMENTS.map((a) => a.id), FIRST_DAY.id]);
     expect(STORY_QUESTS.every((q) => !isAchievement(q))).toBe(true);
-    expect(STORY_QUESTS.length + ACHIEVEMENTS.length).toBe(QUESTS.length);
+    expect(STORY_QUESTS.length + ACHIEVEMENTS.length + 1).toBe(QUESTS.length);
     expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length);
   });
 
@@ -48,6 +48,14 @@ describe('Phase D5 achievements', () => {
     expect(statics.objectives.map((o) => (o.objective.kind === 'flag' ? o.objective.flag : '')).sort()).toEqual(LEGENDARY_STATICS.map((s) => s.flag).sort());
     const league = ACHIEVEMENTS.find((a) => a.id === 'ach_league_all')!;
     expect(league.objectives.map((o) => (o.objective.kind === 'defeatTrainer' ? o.objective.trainerId : '')).sort()).toEqual(LEAGUE.map((l) => l.id).sort());
+  });
+
+  it('the first hour: the milestones it celebrates exist, and First Day gates nothing and offers the three partners', () => {
+    for (const id of FIRSTS) expect(ACHIEVEMENT_IDS.has(id), id).toBe(true);
+    expect(QuestDefSchema.safeParse(FIRST_DAY).success).toBe(true);
+    expect(FIRST_DAY).toMatchObject({ kind: 'checklist', giver: null, requires: [], rewards: { creature: null, flag: null } });
+    expect(FIRST_DAY.rewards.choice!.map((c) => c.species)).toEqual(['bramblecub', 'glimfin', 'cindercap']);
+    expect(QUESTS.some((q) => q.requires.includes(FIRST_DAY.id))).toBe(false);
   });
 
   it('validate() stays green with the achievements in QUESTS', () => {

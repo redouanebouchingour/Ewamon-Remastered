@@ -1,5 +1,5 @@
 /**
- * Phase D5 — achievements: 30 milestones (33 with the Original Party and the Dreamrift's two) modelled as `QuestDef { kind: 'achievement', giver: null, requires: [] }`.
+ * Phase D5 — achievements: 30 milestones (and those that came later: the Original Party, the Dreamrift, Utopia, the first hour) modelled as `QuestDef { kind: 'achievement', giver: null, requires: [] }`.
  * They ride `QUESTS` (appended last), so the server's one quest code path auto-progresses them and
  * `POST /quests/claim` pays them. No tier requires the previous one: every tier counts from the first event, and
  * the absolute kinds (`dexCaught`, `loginStreak`) also catch up with progress made before they existed.
@@ -73,6 +73,10 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   ach('ach_catch_200', 'The Collector', 'Catch 200 creatures.', 3, one('catch', 'Catch 200 creatures', { kind: 'catchSpecies', count: 200 }), reward(8000, { aether_orb: 1 })),
   ach('ach_alpha_1', 'Bigger Than the Rest', 'Catch an alpha creature.', 1, one('alpha', 'Catch an alpha', { kind: 'catchTier', tier: 'alpha', count: 1 }), reward(1500, { prism_orb: 3 })),
   ach('ach_shiny_1', 'A Rare Light', 'Catch a shiny creature (one in 512 wild spawns).', 2, one('shiny', 'Catch a shiny', { kind: 'catchTier', tier: 'shiny', count: 1 }), reward(5000, { star_piece: 2 })),
+  // ---- the first hour's milestones (data/firstDay.ts FIRSTS: the client celebrates and claims these as they happen) ----
+  ach('ach_team_6', 'Six Abreast', 'Walk with a full team of six.', 1, one('team', 'Fill your party of six', { kind: 'partySize', count: 6 }), reward(600, { superpotion: 2, crest_orb: 2 })),
+  ach('ach_evolve_1', 'Something New', 'Evolve an Ewamon for the first time.', 1, one('evolve', 'Evolve 1 Ewamon', { kind: 'evolve', count: 1 }), reward(500, { crest_orb: 3 })),
+  ach('ach_badge_1', 'The First of Eight', 'Earn the Bloom Badge.', 1, one('bloom', 'Earn the Bloom Badge', { kind: 'earnBadge', badge: 'bloom' }), reward(1000, { crest_orb: 5, revive: 1 })),
   // ---- battles ----
   ach('ach_win_10', 'Finding Your Feet', 'Win 10 battles of any kind.', 1, one('wins', 'Win 10 battles', { kind: 'winBattles', format: 'any', count: 10 }), reward(500, { potion: 5 })),
   ach('ach_win_100', 'Seasoned', 'Win 100 battles of any kind.', 2, one('wins', 'Win 100 battles', { kind: 'winBattles', format: 'any', count: 100 }), reward(4000, { hyper_potion: 5 })),

@@ -1634,9 +1634,12 @@ export type QuestObjective =
   | { readonly kind: 'catchTier'; readonly tier: 'alpha' | 'shiny'; readonly count: number }
   | { readonly kind: 'completeTrades'; readonly count: number }
   | { readonly kind: 'clearRaids'; readonly count: number }
-  | { readonly kind: 'loginStreak'; readonly days: number };
+  | { readonly kind: 'loginStreak'; readonly days: number }
+  // the first hour <!-- added 2026-12-24 -->: evolutions counted; partySize is absolute (the party after a catch or a gift)
+  | { readonly kind: 'evolve'; readonly count: number }
+  | { readonly kind: 'partySize'; readonly count: number };
 
-export type QuestKind = 'story' | 'achievement';   // Phase D5
+export type QuestKind = 'story' | 'achievement' | 'checklist';   // Phase D5; 'checklist' = First Day <!-- added 2026-12-24 -->
 
 export interface QuestDef {
   readonly id: string; readonly title: string; readonly summary: string;
@@ -1646,12 +1649,17 @@ export interface QuestDef {
   readonly act: Act;
   readonly requires: readonly string[]; // quest ids that must be complete
   readonly objectives: readonly { readonly id: string; readonly label: string; readonly objective: QuestObjective }[];
-  readonly rewards: { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly creature: { readonly species: string; readonly level: number } | null; readonly flag: string | null };
+  readonly rewards: { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly creature: { readonly species: string; readonly level: number } | null; readonly flag: string | null;
+    readonly choice?: readonly { readonly species: string; readonly level: number }[] };   // the claim names one (`choice`) <!-- added 2026-12-24 -->
 }
 export const QUESTS: readonly QuestDef[];            // the 16 story quests <!-- amended 2026-12-10: the legendary trio --> (q16 `q16_hands_word_name`, witness the trio) <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> (q13 gives elemutt, q14 the Vial of Spirit Water, q15 kelvyre), then the 34 ACHIEVEMENTS (Phase D5; with the Dreamrift pair and `ach_mythic_bands`) <!-- amended 2026-12-10: the mythic band forms -->
 export const ACHIEVEMENTS: readonly QuestDef[];      // Phase D5: dex 10/30/60/90/187 <!-- amended 2026-12-10: the ink-brush weasel line (#185 to #187) --> <!-- amended 2026-12-09: the thunder-drum oni line (#182 to #184) --> <!-- amended 2026-10-30: kelvyre (#181) --> <!-- amended 2026-10-26: astaroth (#180) --> <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-24: cryptorb, ultraze, vysion (#139–141) --> <!-- amended 2026-10-25: the Elemutt line (#142–144) --> <!-- amended 2026-10-26: kykaiser (#145) --> <!-- amended 2026-10-26: the type-gap lines (#146–179) --> (all species; id `ach_dex_130` kept), catches 1/10/50/200, alpha, shiny, wins 10/100/500, trainer 50, PvP 1/25, 8 badges, 12 league trainers, champion, 10 statics <!-- amended 2026-10-13: hyoryu (#138) --> <!-- amended 2026-10-26: astaroth (#180) -->, the three mythicals that answer the bands (`ach_mythic_bands`: the `mythical_morning`, `mythical_night`, `mythical_divided` flags) <!-- amended 2026-12-10: the mythic band forms -->, trades 1/10/50, raids 1/10/50, streaks 7/30/100
-export const STORY_QUESTS: readonly QuestDef[];      // QUESTS without the achievements
+export const STORY_QUESTS: readonly QuestDef[];      // QUESTS without the achievements and the checklist
+export const FIRST_DAY: QuestDef;                    // the new trainer's checklist, last in QUESTS <!-- added 2026-12-24 -->
+export const FIRSTS: readonly string[];              // the achievements the client celebrates and claims as they happen
 ```
+
+**The first hour <!-- added 2026-12-24 -->** (`data/firstDay.ts`, brief `.design/first-hour.md`). `FIRST_DAY` (`fd_first_day`, kind `checklist`, giver null, no requires) has seven steps along the road to the Bloom Badge; its claim names one of `rewards.choice` (the three starters, Lv 10) beside money and orbs. It gates nothing. Three achievements join: `ach_evolve_1`, `ach_badge_1`, `ach_team_6` (39 in all).
 
 Every `zoneId` is a `ZoneId`; the legacy quests keyed to `bloom-route`/`ember-town` (which never fired) are not carried.
 
@@ -6807,6 +6815,8 @@ A transaction failure rolls everything back and the session keeps `before` as it
 ### 30.4.3b Achievement events (Phase D5)
 
 `advanceQuests` events added: `catch { isAlpha?, isShiny? }` (battle catch, raid catch), `dex { caught }` after a battle catch, a raid catch and a trade that received creatures (`progress.caughtCount`), `raidClear` with the raid's rewarded clear, `streak { days }` from `dailyLogin` (its `questProgress` rides the join's `progressionDelta`); `trade` already existed. `dexCaught` / `loginStreak` objectives are absolute (max-merged, an unchanged value writes nothing); the rest count +1 per matching event. Market purchases and evolutions do not emit `dex`; the next catch or trade catches the count up.
+
+**The first hour <!-- added 2026-12-24 -->.** Events `evolve` (`POST /creature/:id/evolve`, whose answer carries the touched `questProgress`) and `party { size }` (absolute, with every catch). `catchUpQuests` ticks the open objectives the save already proves: a badge held, a flag set, a trainer beaten, a zone visited, a species caught, a party of the size asked. It runs in the transaction of `POST /quests/claim`, which opens the next quests (the answer's `questProgress` carries them), and in `dailyLogin`, which mends older saves: a badge is earned once, so a player who won it before its quest opened could never finish that quest or any after it. Counts of catches and wins are never made up. `POST /quests/claim { choice }`: a quest with `rewards.choice` refuses a claim that names none of them (400 `choiceNeeded`).
 
 ### 30.4.3c Doubles (Phase D6)
 
