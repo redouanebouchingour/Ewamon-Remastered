@@ -230,6 +230,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.5.9 Staged battle sequences](#20.5.9-staged-battle-sequences)
     - [20.5.10 Cutscenes](#20.5.10-cutscenes)
     - [20.5.11 The opening](#20.5.11-the-opening)
+    - [20.5.12 First meetings, Memories, welcome back, credits](#20.5.12-first-meetings-memories-welcome-back-credits)
   - [§20.6 IN-WORLD HUD](#§20.6-in-world-hud)
   - [§20.7 AUDIO](#§20.7-audio)
     - [20.7.1 Graph](#20.7.1-graph)
@@ -356,6 +357,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [40.4.6 Output — `public/audio/manifest.json` (the exact `20-client.md` §20.7.4 shape, produced here)](#40.4.6-output-publicaudiomanifest.json-the-exact-20-client.md-§20.7.4-shape-produced-here)
     - [40.4.7 Determinism and budget](#40.4.7-determinism-and-budget)
     - [40.4.8 CC0 ingest — the provider-free source path](#40.4.8-cc0-ingest-the-provider-free-source-path)
+    - [40.4.9 Voices: `tools/voice-pipeline`](#40.4.9-voices-toolsvoice-pipeline)
   - [§40.5 ASSET AUDIT — `tools/asset-audit`](#§40.5-asset-audit-toolsasset-audit)
     - [40.5.1 Input](#40.5.1-input)
     - [40.5.2 Rules (each is one function `rule(dump) => Violation[]` in `src/rules/*.ts`, named exactly as `50-verification-budget.md` §50.4.6 lists them)](#40.5.2-rules-each-is-one-function-ruledump-violation-in-srcrules.ts-named-exactly-as-50-verification-budget.md-§50.4.6-lists-them)
@@ -2267,8 +2269,8 @@ story gate.
 ### 3.23 Cutscenes <!-- added 2026-12-23: cutscenes -->
 
 A cutscene is data: `SceneDef { id, title, size: 'film' | 'scene' | 'talk' | 'reveal' | 'entrance', beatId?, phase?, recap, parts }`
-(`packages/content/src/scenes/types.ts`). A part is one place: its zone, its `anchor` (an NPC, a league trainer's hall, a point, the
-player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
+(`packages/content/src/scenes/types.ts`). A part is one place: its zone (`null` = wherever the player is), its `anchor` (an NPC, a
+league trainer's hall, a legendary that waits (`static`, turned to the player), a point, the player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
 reshuffled zone moves the scene with it. A person who is an NPC or a league trainer (`npc`) wears the look the game gives them.
 
 - **Time.** `compilePart(part, { beat, voiceMs })` turns a part into one absolute timeline. A shot lasts as long as its lines need and
@@ -2280,6 +2282,12 @@ reshuffled zone moves the scene with it. A person who is an NPC or a league trai
   or theme, a line left out, a cast over 28 people, an action outside its shot and a scene over its size's length.
 - **Seen.** `SCENE_IDS` lists every scene id. `seen:scene:<id>` in `story_flags` records that one was watched; no beat, NPC or quest
   may wait for it (validate).
+- **The league** (`scenes/league.ts`). `enter_<id>` stages each of the twelve met in their own hall (their two `pre` lines, their last
+  partner beside them), `won_<id>` their `post` lines and the badge. `LEAGUE_LOSS` is what each says to somebody who lost to them.
+- **The reveals** (`scenes/reveals.ts`). `meet_<species>` for the ten legendaries and the four mythicals that arrive
+  (`ARRIVING_MYTHICALS`): at most 20 s, no words, one image from the creature's own myth. Voidraxis is never shown whole.
+- **The end.** `rift_edge` goes from the Rift to noon in Mirevale and is followed by the credits.
+- **Creatures** play only the clips every rig has (`CREATURE_CLIPS`); the gate refuses another name.
 - **The opening** (`scenes/opening.ts`) is `OPENING`, the player's choice, then `openingEnd(partner)`; it leaves the player at
   `OPENING_EXIT`.
 
@@ -4594,6 +4602,7 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 - **Set pieces** (`stage/sceneProps.ts`) are GLBs in `/scene-models/`, in metres, with rigid named joints and one material that follows the
   harvest level and wave; 1.5 MiB. A prop stands on the ground, in a hand (`held`), or on a part of another (`on`); `turn` turns a joint.
 - The near plane is 0.12 m under a scene's lens (`CINE_NEAR_M`).
+  A piece in somebody's hand keeps its colour in a grey zone, as its holder does.
 - **Sky dress** (`lighting/skyDress.ts`): stars and a moon disc that fade with daylight and cloud; `setStars(0..1)` = the share left.
 
 ---
@@ -4922,7 +4931,7 @@ Inputs: `00-spine.md`; `PLAN.md` (UI/UX, multiplayer, combat presentation paragr
 
 | Path | Element | Loader (REST, spine §4.7) | Notes |
 |---|---|---|---|
-| `/` | `LandingPage` | — | Redirects to `/play` when a refresh token exists |
+| `/` | `LandingPage` | - | Redirects to `/play` when a refresh token exists. Behind it the title film, `public/film/title.{webm,mp4}`: three images filmed in the engine (`scripts/film-title.mjs`), over the painted picture; not under reduced motion or a data saver <!-- amended 2026-12-23: cutscenes --> |
 | `/login` | `AuthScreen mode="login"` | — | `action`: `POST /auth/login` |
 | `/register` | `AuthScreen mode="register"` | — | `action`: `POST /auth/register` |
 | `/forgot` | `ForgotScreen` (Phase C6) | — | `action`: `POST /auth/forgot`; always the same "if an account uses it, a link is on its way" confirmation |
@@ -5819,6 +5828,24 @@ The sign-up form asks for no starter. An account that owns no creature and has n
 the world stages Mirevale, plays `OPENING`, asks for a look (`BODIES`) and a partner inside the picture, sends `POST /start` and plays
 `openingEnd`. The session's new party lets the shell join; `enterZone` takes over the zone that already stands there. Leaving halfway
 leaves nothing behind: the next login opens it again.
+
+### 20.5.12 First meetings, Memories, welcome back, credits <!-- added 2026-12-23: cutscenes -->
+
+- **First meetings.** A challenge the server will take plays `enter_<leagueId>`, a legendary `meet_<species>`, once in an account's
+  life (`seen:scene:`); the interact goes out at the scene's end. Later, and for a rematch, the words or the fight come at once. A won
+  league fight is followed by `won_<leagueId>`, a lost one by the leader's `LEAGUE_LOSS` line, both once the result card is gone.
+  A mythical from a quest or the battle pass arrives with `meet_<species>` where the player stands.
+- **Filming elsewhere.** A part set in another zone is entered behind the curtain, and the player's own zone is back before the player
+  is. `SceneDirector.filmIn` opens the hall the camera is in, wherever the player stands. An NPC who has moved on since is filmed where
+  they stood. A later part that names no `harvest` goes back to the look the zone had when the scene began.
+- **Memories** (`/play/memories`) lists every scene that was watched or whose story has happened on this save, and how many there are.
+  Watching one closes the panel (`cutscene/request.ts`), sends nothing and changes nothing; a choice in it chooses nothing.
+- **Welcome back.** A returning player opens on themself and the camera rises to the game's view in 3.2 s, with the controls theirs from
+  the first frame (not under reduced motion or in first person). After three days away a card first says where the story was: the recap
+  of the last beat done and the HUD's story line. The last visit is kept in this browser only.
+- **Credits** (`cutscene/Credits.tsx`) roll after `rift_edge`, played or skipped, and from Memories: the player's party, their record,
+  the people of the story, the makers. Any skip key ends them; under reduced motion they stand still and scroll by hand.
+- The words `{you}` in a line or a title become the player's name. It is shown, never recorded.
 
 ---
 
@@ -7539,7 +7566,7 @@ Not preserved, on purpose: client-side badge awards laundered through `gymwin_<i
 
 # EWAMON REMASTERED — SPEC §40: tools/ PIPELINES AND ASSET FORMATS
 
-**Status:** BINDING for `tools/sprite-pipeline`, `tools/model-pipeline`, `tools/material-bake`, `tools/audio-pipeline`, `tools/asset-audit` and for every file under `packages/client/public/`. Where this file disagrees with `00-spine.md`, `10-render.md`, `20-client.md` or `30-server-netcode.md`, the lower-numbered file wins; the disagreements found while writing it were listed under OPEN QUESTIONS at the end and are all resolved (reconciled 2026-09-18). Where it disagrees with `50-verification-budget.md`, this file wins.
+**Status:** BINDING for `tools/sprite-pipeline`, `tools/model-pipeline`, `tools/material-bake`, `tools/audio-pipeline`, `tools/voice-pipeline`, `tools/asset-audit` and for every file under `packages/client/public/`. Where this file disagrees with `00-spine.md`, `10-render.md`, `20-client.md` or `30-server-netcode.md`, the lower-numbered file wins; the disagreements found while writing it were listed under OPEN QUESTIONS at the end and are all resolved (reconciled 2026-09-18). Where it disagrees with `50-verification-budget.md`, this file wins.
 
 Inputs, all read from disk for this section: `tools/sprite-pipeline/src/*.ts` (the pipeline that has already run once); its output `packages/client/public/creatures/` (66 atlas files, 196.6 MB of lossless WebP + 15 MB of animation sheets, 22 atlases, 132 sprite ids, manifest `version: 1`); `tools/sprite-pipeline/qa/qa-report.json` (264 sprites, `counts: { clipped: 76, coverage: 1, fallback-source: 1, missing-side: 1, multiframe: 20, nonsquare: 52 }`); `tools/sprite-pipeline/node_modules/ktx2-encoder@0.6.0` (`types/node/index.d.ts`, `types/type.d.ts`, `dist/node/*.js`); `tools/asset-audit/package.json` (`@gltf-transform/{core,extensions,functions} ^4.5.0`, `meshoptimizer ^0.24.0`); `assets-src/models/` (4 legendary GLBs, 20 Quaternius glTFs, 45 MB); `.design/legacy/ewamon.js` (130 species); `.design/roster-coverage.md` §6 (15 spawn tables, 140 species placements, 72 distinct species); `10-render.md` §10.2 and §10.4; `20-client.md` §20.7.4 and §20.10.3; `50-verification-budget.md` §50.4.8 and §50.5 M1.
 
@@ -7549,7 +7576,7 @@ Measured numbers quoted below come from two runs made while writing this file: `
 
 ## §40.0 SCOPE, LAYOUT, RULES
 
-40.0.1 Five tools, one output root:
+40.0.1 Six tools, one output root: <!-- amended 2026-12-23: the recorded lines -->
 
 ```
 tools/
@@ -7557,6 +7584,7 @@ tools/
 ├─ model-pipeline/     §40.2  assets-src/models     -> public/models/     (the four legendaries: meshopt GLBs + models.manifest.json)
 ├─ material-bake/      §40.3  packages/render/src/surfaces/recipes -> public/materials/ (KTX2 sets + materials.manifest.json)
 ├─ audio-pipeline/     §40.4  .design/audio-bible.md manifest -> public/audio/  (Opus/AAC + manifest.json)
+├─ voice-pipeline/     §40.4.9 the cutscenes' lines -> public/audio/voice/ (Opus/AAC + voice.json; a local model, never in CI)
 └─ asset-audit/        §40.5  ZoneDump JSON -> pass/fail against 50-verification-budget.md §50.2.2
 ```
 
@@ -8222,7 +8250,7 @@ The output manifest type is **`20-client.md` §20.7.4 `AudioManifest`/`AudioClip
 
 ### 40.4.7 Determinism and budget
 
-`determinism.test.ts`: `process` twice over the same `.cache/audio/raw` → every file byte-identical and the manifest identical after deleting `builtAt`. Budget (§40.6, ≤ 80 MB): 68 stems × 32 bars at 120 bpm = 64 s × 96 kb/s = 0.77 MB + 1.0 MB AAC ≈ 1.8 MB each → 122 MB — **over**. Decision: stems are **16 bars** by default (`bars: 16` unless the bible says 32 for `battle`/`champion`), Opus 96k + AAC 112k → 68 × (0.38 + 0.45) = 56 MB; ambience 11 × 60 s × (0.72 + 0.84) = 17 MB; sfx 250 × ~1.5 s × (12 + 21 KB) ≈ 8 MB. **≈ 81 MB → the AAC fallback for ambience drops to 96k (−1.3 MB) and the raid/victory themes to 8 bars (−1.6 MB): 78 MB.** `budget.test.ts` asserts `Σ bytes(webm) + Σ bytes(m4a) ≤ 83 886 080`.
+`determinism.test.ts`: `process` twice over the same `.cache/audio/raw` → every file byte-identical and the manifest identical after deleting `builtAt`. Budget (this tool's share of `audio/`, ≤ 80 MB; `voice/` has the rest of §40.6's 112 MiB, §40.4.9 <!-- amended 2026-12-23: the recorded lines -->): 68 stems × 32 bars at 120 bpm = 64 s × 96 kb/s = 0.77 MB + 1.0 MB AAC ≈ 1.8 MB each → 122 MB, **over**. Decision: stems are **16 bars** by default (`bars: 16` unless the bible says 32 for `battle`/`champion`), Opus 96k + AAC 112k → 68 × (0.38 + 0.45) = 56 MB; ambience 11 × 60 s × (0.72 + 0.84) = 17 MB; sfx 250 × ~1.5 s × (12 + 21 KB) ≈ 8 MB. **≈ 81 MB → the AAC fallback for ambience drops to 96k (−1.3 MB) and the raid/victory themes to 8 bars (−1.6 MB): 78 MB.** `budget.test.ts` asserts `Σ bytes(webm) + Σ bytes(m4a) ≤ 83 886 080`.
 
 ### 40.4.8 CC0 ingest — the provider-free source path <!-- amended 2026-10-06: Phase E4, see CHANGELOG -->
 
@@ -8270,6 +8298,17 @@ The `AudioDirector` plays derived layers like any layer, never plays a derived l
 - It also writes `public/audio/CREDITS.txt`, which ships with the client and is linked from Settings → Audio. CC0 needs no attribution; the credits are a courtesy and a provenance record.
 - `tools/audio-pipeline/test/ingest.test.ts` covers this section with synthetic fixtures only.
 
+### 40.4.9 Voices: `tools/voice-pipeline` <!-- added 2026-12-23: the recorded lines, see CHANGELOG -->
+
+The spoken lines of the cutscenes (`00-spine.md` §3.23) are recorded on the developer's PC by a local model (Qwen3-TTS, on the processor, offline). `pnpm voices` does all of it and only what is missing, so it can be stopped and started at any moment. It never runs in CI; its output is committed. A line without a recording is subtitled at its estimated length, so a missing clip is not an error.
+
+- **Script.** Every line of `SCENES` and of `openingEnd` for the three starters, once, by content `voiceKey` (speaker and text). Not recorded: a line with `{you}` in it, and one without a letter. What the model reads is the subtitle with its notation written out (numbers, abbreviations, ellipses, quotes, a doubled "the, the"); a test asserts that no word differs. A speaker without a voice is an error that names them.
+- **Voices.** `voices.json`: per speaker a description, a seed and a reference text. All are invented; none names or suggests a real person or an existing character. The model designs one reference clip per voice and every line is cloned from it. A changed description, seed or text, or changed spoken words, gives new file names, so exactly what changed is recorded again.
+- **Takes.** Two per line, all lines once before any line twice. The recorder runs below normal priority, needs 10 GB of free memory, holds a lock so that one model runs at a time, and ends between two lines on a `STOP` file or a clock time. Models, takes and reports live outside the repo (`EWA_VOICE_HOME`, default `~/ewamon-voice`).
+- **Check**, from the samples alone. A take fails when it hits the length cap, has more than 1.2 s of silence inside or none at its end, clips, runs outside 8 to 27 characters per second (3 to 30 for lines under 24 characters; pauses left out), or has a median pitch more than 3.5 semitones from its reference clip. The best take passes and is nearest to the reference pitch and the voice's median pace. A line without one is recorded once more with another seed, then listed in the report and left a subtitle.
+- **Pack.** 60 ms before the first sound and 160 ms after the last; -18 LUFS integrated under a -2 dBTP limit; mono; Opus 48 kb/s in WebM and AAC 64 kb/s in M4A (§40.4.5's containers). `public/audio/voice/voice.json` is `{ version: 1, clips: { <key>: { url, urlFallback, ms } } }`, `ms` measured from the packed audio, urls with `?v=<hash8>`. Clips whose key left the script are removed; a clip whose take is not on this machine stays.
+- `tools/voice-pipeline/test/*.test.ts` cover all of it with synthetic sound; no test needs the model.
+
 ---
 
 ## §40.5 ASSET AUDIT — `tools/asset-audit`
@@ -8306,7 +8345,7 @@ Today `src/cli.ts` is `export {};`. The tool is **headless and GPU-free**: it ne
 
 `pnpm audit:assets -- --dump <dir> [--baseline .audit/baseline.json] [--write-baseline]` also writes `report.json` `{ zone, worst: Record<rule, number>, violations[] }`. With a baseline present, CI fails on **regression** even under the cap: `drawCalls`, `triangles`, `texturesSize` or `materials.count` growing by more than **5 %** over the baseline's worst shot fails with `regression.<metric> +N %`; a deliberate increase is accepted by committing a new baseline in the same PR (`--write-baseline`), which the reviewer sees. `rules.test.ts` feeds one violating fixture per rule and asserts the rule id in the error; `fixtures/empty-zone.json` passes every rule (`50-verification-budget.md` §50.5 M1 last box).
 
-`tools/asset-audit` also owns the **budget roll-up** over the five manifests (§40.6): `pnpm audit:assets -- --bytes` reads `creatures.manifest.json totalBytes`, `models.manifest.json totalBytes`, `people/people.json` (summed over its models, plus the manifest itself; <!-- amended 2026-12-23: the sculpted people -->), `materials.manifest.json totalBytes`, `audio/manifest.json` (summed) and fails on any §40.6 ceiling.
+`tools/asset-audit` also owns the **budget roll-up** over the five manifests (§40.6): `pnpm audit:assets -- --bytes` reads `creatures.manifest.json totalBytes`, `models.manifest.json totalBytes`, `people/people.json` (summed over its models, plus the manifest itself; <!-- amended 2026-12-23: the sculpted people -->), `materials.manifest.json totalBytes`, `audio/manifest.json` (summed, plus `audio/voice/` on disk) and fails on any §40.6 ceiling.
 
 ---
 
@@ -8319,13 +8358,14 @@ packages/client/public/
 ├─ models/           legendaries/<id>.glb + <id>.lod1.glb + KTX2, CREDITS.txt, models.manifest.json
 ├─ people/           <person>.glb, <person>-v<n>.glb (75), people.json   (tools/creature-models, §40.2.3; since 2026-12-23)
 ├─ materials/        <surface>_{albedo,orm,normal}.ktx2 (83 × 3), placeholder_*.ktx2, materials.manifest.json
-├─ audio/            themes/<theme>/<layer>.{webm,m4a}, ambience/<biome>.{webm,m4a}, sfx/<id>_<n>.{webm,m4a}, manifest.json
+├─ audio/            themes/<theme>/<layer>.{webm,m4a}, ambience/<biome>.{webm,m4a}, sfx/<id>_<n>.{webm,m4a}, manifest.json; voice/<key>.{webm,m4a}, voice/voice.json (§40.4.9)
 ├─ icons/            TABLER-LICENSE.txt + the rank/type SVGs the client ships
 ├─ fonts/            3 woff2 (20-client.md §20.2.2, ≤ 360 KB)
+├─ film/             title.{webm,mp4} (scripts/film-title.mjs, 5.1 MB; no line of its own, it counts in the total) <!-- added 2026-12-23: cutscenes -->
 └─ keyart/           mirevale.jpg (20-client.md §20.9.1; produced by hand, not by a tool)
 ```
 
-Nothing under `public/` is hand-edited except `keyart/`, `icons/` and `fonts/`; everything else is regenerated by `pnpm sprites`, `pnpm models`, `pnpm materials`, `pnpm audio` (root scripts added to `package.json`) and `tools/creature-models` (its README), and `pnpm audit:assets -- --bytes` enforces the totals.
+Nothing under `public/` is hand-edited except `keyart/`, `icons/` and `fonts/`; everything else is regenerated by `pnpm sprites`, `pnpm models`, `pnpm materials`, `pnpm audio`, `pnpm voices` (root scripts added to `package.json`) and `tools/creature-models` (its README), and `pnpm audit:assets -- --bytes` enforces the totals.
 
 | Directory | Ceiling | Asserted by | Basis of the number |
 |---|---|---|---|
@@ -8333,9 +8373,9 @@ Nothing under `public/` is hand-edited except `keyart/`, `icons/` and `fonts/`; 
 | `models/` | **≤ 12 MB** | `tools/model-pipeline/test/budget.test.ts` | §40.2.6: legendaries ≤ 6.5 + headroom; **5.61 MB**, the legendaries alone <!-- amended 2026-12-23: the KayKit set (1.79 MB) left; measured 7.42 MB with it --> |
 | `people/` <!-- added 2026-12-23: the sculpted people --> | **≤ 24 MiB** (25 165 824 B) | `tools/asset-audit --bytes` | measured **16.38 MB** on 2026-12-23: 75 GLBs of 202 to 251 KB (three bodies and nine clips each) + the manifest |
 | `materials/` | **≤ 90 MB** | `tools/material-bake/test/budget.test.ts` | §40.3.5: field 24.9 MB + hero ≤ 60 MB = ≤ 85 MB; the single-tier UASTC layout would be ≈ 143 MB and is why the tiers exist <!-- reconciled 2026-09-18: was 60 MB, which the arithmetic could not meet --> |
-| `audio/` | **≤ 80 MB** | `tools/audio-pipeline/test/budget.test.ts` | §40.4.7: 78 MB at 16-bar stems |
+| `audio/` | **≤ 112 MiB** (117 440 512 B; <!-- amended 2026-12-23: the recorded lines --> 80 MiB before) | `tools/asset-audit --bytes`; music and sound alone ≤ 80 MB: `tools/audio-pipeline/test/budget.test.ts` | §40.4.7: 78 MB at 16-bar stems, 72.7 MiB built; `voice/` (§40.4.9): 213 lines, about 24 min at 16 kB/s = 22 MiB |
 | `basis/ + icons/ + fonts/ + keyart/` | ≤ 2 MB | `tools/asset-audit --bytes` | transcoder wasm 0.6 MB, fonts 0.36 MB, key art ≤ 0.8 MB |
-| **total `public/`** | **≤ 320 MiB** (335 544 320 B; <!-- amended 2026-12-10: the directories without a line --> 243 MiB from 2026-10-06, amended then: 219 + the anim line; <!-- amended 2026-12-22: the flipbooks retired --> the anim line's 72 MiB stay in the total, as room for the sculpted bodies) | `tools/asset-audit --bytes` | sum of the lines above (264 MiB at their ceilings; <!-- amended 2026-12-23: 240 before `people/` -->) + whatever sits outside them: `creature-models/` (the 3D bodies, 2026-10-28), `dex-anim/`, `npc-models/`, `signature/`, `items/` and `trainers/`, 52.2 MB on 2026-12-10, when `public/` measured **326.76 MB** (311.6 MiB), 8.4 MiB under |
+| **total `public/`** | **≤ 320 MiB** (335 544 320 B; <!-- amended 2026-12-10: the directories without a line --> 243 MiB from 2026-10-06, amended then: 219 + the anim line; <!-- amended 2026-12-22: the flipbooks retired --> the anim line's 72 MiB stay in the total, as room for the sculpted bodies) | `tools/asset-audit --bytes` | sum of the lines above (297.5 MiB at their ceilings; <!-- amended 2026-12-23: the recorded lines --> 264 before the voices and `scene-models/`; <!-- amended 2026-12-23: 240 before `people/` -->) + whatever sits outside them: `creature-models/` (the 3D bodies, 2026-10-28), `dex-anim/`, `npc-models/`, `signature/`, `items/` and `trainers/`, 52.2 MB on 2026-12-10, when `public/` measured **326.76 MB** (311.6 MiB), 8.4 MiB under |
 
 The per-zone *load* budget is a different number and is `20-client.md` §20.10.3's: phase 2 (`field` materials) ≤ 6 MB — Mirevale 4.5 MB, the largest biome set (cinder, 9 + 6 shared = 15) also 4.5 MB — and phase 3 (creature atlases + party + body GLB) ≤ 4 MB. From the shipped manifest (32.52 MB of atlas maps over 65 atlases = **0.500 MB per atlas**, all levels; amended 2026-10-06, was 35.33 MB / 0.544 MB before the true-colour rebuild, §40.1.7), phase 3 is the bound atlases' bytes + the party singles' home atlases not already bound (≤ 6 × ≈ 0.5 MB) + `people.json` and the GLB of each person in view (0.20–0.25 MB each; amended 2026-12-23, was the KayKit set's first shapes, clips and atlas, ≈ 0.25–0.5 MB): Mirevale binds 2 atlases (0.83 MB + GLB), well inside 4 MB; the 8-atlas zones are 3.75 MB (`galvan_route`) and 3.79 MB (`solenne`) before singles and GLB (were 4.15 / 4.17 MB; the earlier "4.35" was 8 × the mean) — 0.21–0.25 MB under the 4 MB phase-3 figure on their own atlases, so one party single or one person takes them to or over it (it is asserted by `first-frame.spec.ts` on Mirevale only; recommendation R12). The draft's "≈ 4.1 MB cold for the 14-species `hollow_route`" used the pre-measurement 73 + 24 + 3 KB per sprite. The `hero` tier (≤ 12 MB per zone) is phase 5. <!-- amended 2026-09-25: stale arithmetic after §40.1.6.3's measured sizes; bind counts from packages/client/public/creatures/creatures.manifest.json `zones` -->
 
@@ -8760,7 +8800,8 @@ Server tests boot `@colyseus/core` in-process with repos on a scratch Postgres d
 | `tools/model-pipeline/test/{determinism,budget}.test.ts` | Two `writeBinary` runs byte-identical; legendary LOD0 ≤ 1.2 MB, LOD1 ≤ 0.45 MB, 4 legendaries ≤ 6.5 MB, `public/models/` ≤ 12 MB; every GLB carries `EXT_meshopt_compression`; every legendary texture is KTX2 (`textures: 'ktx2'`) and the one clip is `idle`; no stale file under `public/models/`; `CREDITS.txt` present (legacy-render-audit Q18). <!-- amended 2026-12-23: the looks left this tool; the people's line is `tools/asset-audit --bytes` (§40.6 `people/`) and their looks are checked by `packages/content/test/people.test.ts` --> |
 | `tools/material-bake/test/{determinism,budget,seam}.test.ts` | Two bakes byte-identical; per map `field` ≤ 0.10 MB and `hero` ≤ 0.40 MB, `hero` surfaces ≤ 50, `public/materials/` ≤ 90 MB; every `SURFACES` id has a recipe and vice versa; `repeat` surfaces seam ≤ 2/255; albedo luminance ≤ 0.85 with `albedoClampedPct ≤ 5`; every map is KTX2 UASTC with a full mip chain. |
 | `tools/asset-audit/test/rules.test.ts` | As §50.4.6 (one violating fixture per rule, rule id in the error); `--bytes` roll-up fails on any §40.6 ceiling; `--baseline` regression at +5 %. |
-| `tools/audio-pipeline/test/plan.test.ts` | `plan` produces one job per entry in `.design/audio/manifest.json` (17 themes × 4 stems + 11 ambiences + every sfx variant) and validates `zoneThemes` against `ZONE_ORDER`; loop-point detection on a synthetic 4-bar 120 bpm fixture returns `L` within ±5 ms of 8.000 s; normalization to −16 LUFS ±1; the generator step is skipped with the exact message of §40.4.2 when `EWA_AUDIO_API_KEY` is unset; `process` output deterministic after deleting `builtAt`; total ≤ 80 MB. |
+| `tools/audio-pipeline/test/plan.test.ts` | `plan` produces one job per entry in `.design/audio/manifest.json` (17 themes × 4 stems + 11 ambiences + every sfx variant) and validates `zoneThemes` against `ZONE_ORDER`; loop-point detection on a synthetic 4-bar 120 bpm fixture returns `L` within ±5 ms of 8.000 s; normalization to −16 LUFS ±1; the generator step is skipped with the exact message of §40.4.2 when `EWA_AUDIO_API_KEY` is unset; `process` output deterministic after deleting `builtAt`; total ≤ 80 MB (music and sound; with `audio/voice/` the directory is held to 112 MiB by `asset-audit --bytes` <!-- amended 2026-12-23: the recorded lines -->). |
+| `tools/voice-pipeline/test/{script,check,pack,record}.test.ts` <!-- amended 2026-12-23: the recorded lines --> | Every spoken line has a voice and no word of a subtitle changes; each fault of §40.4.9 fails a synthetic take and pitch is found within 0.1 semitone from 75 to 400 Hz; packed clips are at -18 LUFS ±0.7 and ≤ -2 dBTP in both formats; a stopped recording goes on where it was, a failed line is tried once more and then listed. |
 
 ---
 

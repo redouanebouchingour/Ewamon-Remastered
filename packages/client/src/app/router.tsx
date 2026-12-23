@@ -264,6 +264,11 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../screens/JournalScreen')).JournalScreen }),
           }),
           child({
+            // the scenes seen, to watch again (SPEC §20.5.12)
+            path: 'memories',
+            lazy: async () => ({ Component: (await import('../screens/MemoriesScreen')).MemoriesScreen }),
+          }),
+          child({
             path: 'history',
             lazy: async () => {
               const [{ HistoryScreen }, l] = await Promise.all([import('../screens/HistoryScreen'), loaders()]);

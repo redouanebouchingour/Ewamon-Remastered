@@ -56,7 +56,7 @@ export function createAfterLines(): AfterLines {
     const offUi = useUiStore.subscribe((s) => s.battle === null && s.dialogue === null, (ok) => {
       if (ok) check();
     });
-    const offScene = useCutsceneStore.subscribe((s) => s.scene === null && s.recap === null, (ok) => {
+    const offScene = useCutsceneStore.subscribe((s) => s.scene === null && s.recap === null && !s.credits, (ok) => {
       if (ok) check();
     });
     off = () => { offUi(); offScene(); };

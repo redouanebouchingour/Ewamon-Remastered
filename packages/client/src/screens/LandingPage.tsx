@@ -15,7 +15,7 @@ const PILLARS: readonly { readonly icon: IconName; readonly title: string; reado
 export function LandingPage() {
   return (
     <div className={s.page} data-testid="landing">
-      <KeyArt />
+      <KeyArt film />
       <header className={s.top}>
         <span className={s.logo}>
           <img className={s.mark} src="/icons/emblem.png" alt="" />

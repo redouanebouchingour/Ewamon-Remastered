@@ -163,6 +163,10 @@
   object-position: 50% 70%;
 }
 
+.film {
+  object-position: 70% 50%;
+}
+
 .shown {
   opacity: 1;
 }

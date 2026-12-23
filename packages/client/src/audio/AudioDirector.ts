@@ -150,6 +150,8 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
   let sceneNodes: SceneNodes | null = null;
   const irs = new Map<ReverbKind, AudioBuffer>();
   const stems = new Map<StemName, StemPlayer>();
+  /** what each stem plays now (a loop and the next one queued behind it): a new theme stops the old one's, they share its gain */
+  const themeSources = new Set<AudioBufferSourceNode>();
   const buffers = new Map<string, Promise<AudioBuffer | null>>();
   const decoded = new Map<string, AudioBuffer>();
   const lastPlayed = new Map<string, number>();
@@ -300,6 +302,15 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
 
   const urlOf = (r: { readonly url: string; readonly urlFallback: string }): string => (useFallback ? r.urlFallback : r.url);
 
+  function stemSource(p: StemPlayer): AudioBufferSourceNode {
+    const src = ctx!.createBufferSource();
+    src.buffer = p.buffer;
+    src.connect(p.gain);
+    themeSources.add(src);
+    src.onended = () => { themeSources.delete(src); src.disconnect(); };
+    return src;
+  }
+
   function startTheme(themeId: string): void {
     if (ctx === null || manifest === null) return;
     const theme = manifest.themes[themeId];
@@ -314,6 +325,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
     })).then((bufs) => {
       if (ctx === null || st.theme !== themeId || gen !== themeGen) return;
       const at = ctx.currentTime + MIXER.startOffsetS;
+      for (const s of themeSources) s.stop();
       const baseLoaded = (bufs[0] ?? null) !== null;
       STEMS.forEach((n, i) => {
         const p = stems.get(n)!;
@@ -326,10 +338,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         p.scheduled = false;
         p.nextAt = 0;
         if (p.buffer !== null) {
-          const src = ctx!.createBufferSource();
-          src.buffer = p.buffer;
-          src.connect(p.gain);
-          src.start(at, 0, p.loopEnd);
+          stemSource(p).start(at, 0, p.loopEnd);
           p.nextAt = at + p.loopEnd;
         }
       });
@@ -346,9 +355,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       if (p.nextAt - t > MIXER.scheduleAheadS) continue;
       const span = p.loopEnd - p.loopStart;
       if (!(span > 0)) continue;
-      const src = ctx.createBufferSource(); // alloc-ok: one source per stem per 16–64 s loop
-      src.buffer = p.buffer;
-      src.connect(p.gain);
+      const src = stemSource(p); // alloc-ok: one source per stem per 16–64 s loop
       // no step for a while (a scene that stops the world's clock): pick the loop up where it would be by now
       const late = p.nextAt < t ? (t - p.nextAt) % span : 0;
       const at = Math.max(p.nextAt, t);

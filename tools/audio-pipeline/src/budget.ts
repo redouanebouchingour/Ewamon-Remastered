@@ -1,5 +1,6 @@
 /**
- * SPEC §40.4.7 / §40.6 — `public/audio/` ≤ 80 MB (83 886 080 B, Σ webm + Σ m4a). Two views:
+ * SPEC §40.4.7 / §40.6: this tool's share of `public/audio/` ≤ 80 MB (83 886 080 B, Σ webm + Σ m4a); the whole directory,
+ * the voices of tools/voice-pipeline included, is held to 112 MiB by tools/asset-audit. Two views:
  *   - `estimateBytes(manifest)`: what the manifest will cost once encoded, from nominal lengths and the
  *     §40.4.5 bitrates (conservative: CBR-equivalent at the target bitrate + container overhead). `plan` prints
  *     it and `budget.test.ts` asserts it, so an over-budget bible fails before a single credit is spent.
@@ -83,7 +84,7 @@ export function estimateBytes(m: AudioSourceManifest): ByteEstimate {
   return { stems, ambience, sfx, webm, m4a, total: webm + m4a, budget: AUDIO_BUDGET_BYTES, seconds: { stems: r(stemSec), ambience: r(ambSec), sfx: r(sfxSec) } };
 }
 
-/** Σ bytes of every .webm and .m4a under `dir` (recursive). */
+/** Σ bytes of every .webm and .m4a under `dir` (recursive), without `voice/`: that is tools/voice-pipeline's. */
 export function measureBytes(dir: string): { webm: number; m4a: number; total: number; files: number } {
   let webm = 0;
   let m4a = 0;
@@ -93,8 +94,9 @@ export function measureBytes(dir: string): { webm: number; m4a: number; total: n
     for (const name of readdirSync(d).sort()) {
       const p = path.join(d, name);
       const st = statSync(p);
-      if (st.isDirectory()) walk(p);
-      else if (name.endsWith('.webm')) {
+      if (st.isDirectory()) {
+        if (d !== dir || name !== 'voice') walk(p);
+      } else if (name.endsWith('.webm')) {
         webm += st.size;
         files++;
       } else if (name.endsWith('.m4a')) {

@@ -65,7 +65,7 @@ the baseline's worst shot fails as `regression.<metric> +N %` even under the cap
 | `people/` | 24 MiB (since 2026-12-23) | max(Σ model `bytes` in `people.json` + the manifest itself, disk) |
 | `scene-models/` | 1.5 MiB (since 2026-12-23) | max(Σ model `bytes` in `index.json` + the index itself, disk) |
 | `materials/` | 90 MiB | max(`materials.manifest.json totalBytes`, disk) |
-| `audio/` | 80 MiB | max(Σ clip `bytes` in `audio/manifest.json`, disk) |
+| `audio/` | 112 MiB (since 2026-12-23; 80 MiB before) | max(Σ clip `bytes` in `audio/manifest.json` + `audio/voice/` on disk, disk) |
 | `basis/ + icons/ + fonts/ + keyart/` | 2 MiB | disk |
 | total `public/` | 320 MiB (since 2026-12-10; 243 MiB before) | Σ lines + anything outside them |
 

@@ -638,7 +638,7 @@ function dragonGym(c: Ctx, leader: LeagueTrainer): GymDesign {
       lx: 0,
       lz: 3,
       facing: 0,
-      lines: ['Sylvane is watching. Make it worth her time.'],
+      lines: ['Sylvane is watching. Make it worth his time.'],
     },
   ]);
   return {

@@ -6,7 +6,7 @@
  *   : (the first `react` whose `when` flag is held, else NpcDef.lines)
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
-import { HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
+import { HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
 
@@ -167,6 +167,12 @@ export function leaguePostDialogue(leagueId: string | null, rematch: LeagueRemat
   const lines = rematch !== null && rematch.leagueId === lt.id ? rematch.post : lt.post;
   if (lines.length === 0) return null;
   return { speaker: leagueSpeaker(lt.id), lines, beatId: null };
+}
+
+/** What a league trainer says to somebody who lost to them. */
+export function leagueLossDialogue(leagueId: string | null): DialogueLines | null {
+  const line = leagueId === null ? undefined : LEAGUE_LOSS[leagueId];
+  return line === undefined ? null : { speaker: leagueSpeaker(leagueId!), lines: [line], beatId: null };
 }
 
 /**

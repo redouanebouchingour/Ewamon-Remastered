@@ -5,6 +5,20 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## Cutscenes (2026-12-23)
+
+- Scenes are data in `packages/content/src/scenes/` (SPEC §3.23): the opening, all 34 beats, the league (`league.ts`), the
+  legendaries and mythicals (`reveals.ts`). `npx vitest run packages/content/test/scenes.test.ts` is their gate. The client
+  side is SPEC §20.5.10 to §20.5.12, the render side §10.7.11.
+- Look at one: the sandbox with `?zone=<zone>&demo=scene&id=<scene>[&part=n][&interior=<pocket id>&at=arena]` (a scrub bar;
+  `__ewaSandbox.scene.{load,seek,play,info,ready,cam}`). It shows a zone as grey as it is at that point of the story.
+  Effects fire only when time passes them in steps under 700 ms, so a jump shows none.
+- In the game: `/play/memories` replays any scene the save has a `seen:scene:<id>` flag for (insert one while logged out).
+- A test account is best placed with SQL while the server is stopped: a live or lately closed session saves over it.
+- Voices: `pnpm voices --refs`, then `pnpm voices --until 07:00` (`tools/voice-pipeline`; needs 10 GB of free memory, 6 to
+  7 hours in all, can be stopped at any time). Until then the scenes are subtitled at an estimated length.
+- The title film: `scripts/film-title.mjs`, then `scripts/film-title.sh`.
+
 ## Working rules
 
 - Repo: `C:\Users\Flowmatic - Redouane\Ewamon-Remastered`, branch `main`. **Work directly in the main checkout on

@@ -186,6 +186,11 @@ export interface SceneDirector {
    * each, and land together when it lets go.
    */
   hold(on: boolean): void;
+  /**
+   * SPEC §20.5.12: the hall a cutscene is filmed in (null = outdoors), wherever the player stands; undefined gives the choice
+   * back to the player's own spot.
+   */
+  filmIn(p: PlacedInterior | null | undefined): void;
   /** The hour runs on from `from` (a scene's) to the world's own over `ms`; `step` it every frame. */
   easeTime(from: number, ms: number): void;
   step(dtMs: number): void;
@@ -351,6 +356,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
   let aside: ReadonlySet<string> = new Set();
   // a cutscene has the zone (`hold`): the newest light and flags that came meanwhile
   let held = false;
+  let filming = false;
   let heldTime: number | null = null;
   let heldFlags: ReadonlySet<string> | null = null;
   let liveTime: number | null = null;
@@ -874,8 +880,15 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       director.setHarvest(h);
     },
 
+    filmIn(p) {
+      filming = p !== undefined;
+      if (p === undefined || p?.def.id === pocket?.def.id) return;
+      if (p === null) leavePocket();
+      else enterPocket(p);
+    },
+
     updatePocket(x, z) {
-      if (floors === null || inBattle || floors.size === 0) return;
+      if (filming || floors === null || inBattle || floors.size === 0) return;
       const p = floors.at(x, z);
       if (p === pocket) return;
       if (p === null) leavePocket();

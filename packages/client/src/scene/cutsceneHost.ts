@@ -2,19 +2,23 @@
  * What World3D lends a cutscene (SPEC §20.5.10), gathered in one place: the anchors, the cast's bodies, the empty set, the held
  * world. World3D builds one per renderer, calls `frame` before each render and asks `active` where it would move the player.
  */
-import { LEAGUE, ZONES, personLook, seatCrowd, zone as zoneDef } from '@ewa/content';
-import type { CastMember, SceneDef, ZoneId } from '@ewa/content';
+import { Vector3 } from 'three';
+import { LEAGUE, ZONES, harvestStateFor, interiorAt, interiorsFor, leaderSpot, leadersOf, personLook, seatCrowd, staticsFor, zone as zoneDef } from '@ewa/content';
+import type { CastMember, SceneAnchor, SceneDef, ZoneId } from '@ewa/content';
 import { SCENE, SCENE_ACTOR_PREFIX } from '@ewa/render';
 import type { CastBody, Part3, Renderer, SpriteDescriptor, WeatherKind } from '@ewa/render';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { species } from '../data/content';
 import { markSeen } from '../cutscene/seen';
+import { useCutsceneStore } from '../cutscene/state';
 import { loadVoiceIndex } from '../cutscene/voiceIndex';
 import { CutsceneDirector } from './CutsceneDirector';
 import type { CutsceneDeps, CutsceneEnd, CutsceneOptions, Frame } from './CutsceneDirector';
 import { createCutsceneAudio } from './cutsceneAudio';
 import type { SceneDirector } from './SceneDirector';
 
+/** The story's last film. */
+const ENDING_SCENE_ID = 'rift_edge';
 /** Other players, their creatures and the wild stand aside within this of the set (m). */
 const CLEAR_M = 30;
 /** The light runs on to the world's own hour over this, after a scene. */
@@ -28,6 +32,8 @@ export interface CutsceneHostDeps extends Pick<CutsceneDeps, 'setInputEnabled' |
   readonly audio: AudioDirector;
   readonly director: SceneDirector;
   selfId(): string;
+  playerName(): string;
+  flags(): ReadonlySet<string>;
   selfPose(): { readonly x: number; readonly z: number; readonly angle: number };
   descriptor(speciesId: string, key: string): SpriteDescriptor | null;
   /** the wild creatures and everyone's followers step out of the picture */
@@ -38,6 +44,8 @@ export interface CutsceneHost {
   /** Plays a scene and remembers that it was seen (played or skipped). */
   play(def: SceneDef, o?: CutsceneOptions): Promise<CutsceneEnd>;
   readonly scenes: CutsceneDirector;
+  /** The camera opens on the player's face and rises to the game's own view over `ms`. */
+  flyIn(ms: number): void;
   frame(dtRealMs: number): void;
 }
 
@@ -80,9 +88,28 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
     frameOf(a) {
       let f: Frame | null = null;
       if (a.kind === 'point') f = { x: a.x, z: a.z, yaw: a.yaw };
+      else if (a.kind === 'static') {
+        const s = d.director.currentZone === null ? undefined : staticsFor(d.director.currentZone).find((q) => q.species === a.species);
+        const p = d.selfPose();
+        if (s !== undefined) f = { x: s.x, z: s.z, yaw: Math.atan2(p.x - s.x, p.z - s.z) };
+      }
       else if (a.kind === 'player') { const p = d.selfPose(); f = { x: p.x, z: p.z, yaw: p.angle }; }
-      else { const p = d.director.staticPose(a.kind === 'npc' ? a.id : a.leagueId); f = p === null ? null : { x: p.x, z: p.z, yaw: p.angle }; }
-      if (f !== null) set = f;
+      else {
+        const zoneId = d.director.currentZone;
+        if (a.kind === 'hall' && zoneId !== null) d.director.filmIn(interiorsFor(zoneId).find((h) => leadersOf(h).some((l) => l.leagueId === a.leagueId)));
+        const p = d.director.staticPose(a.kind === 'npc' ? a.id : a.leagueId);
+        if (p !== null) f = { x: p.x, z: p.z, yaw: p.angle };
+        else if (a.kind === 'npc' && zoneId !== null) {
+          // they have moved on since (a scene seen again): where they stood
+          const n = zoneDef(zoneId).npcs.find((q) => q.id === a.id);
+          if (n !== undefined) f = { x: n.x, z: n.z, yaw: Math.atan2(-n.x, -n.z) };
+        }
+      }
+      if (f !== null) {
+        set = f;
+        const zoneId = d.director.currentZone;
+        if (a.kind !== 'hall' && zoneId !== null) d.director.filmIn(interiorAt(zoneId, f.x, f.z));
+      }
       return f;
     },
     bodyOf(c) {
@@ -106,6 +133,7 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
     clearSet(npcs, on) {
       if (on) { cleared = { npcs: new Set([...npcs, ...doublesOf(d.director.currentZone, npcs)]), x: set.x, z: set.z }; d.setCreaturesShown(false); sweep(); return; }
       cleared = null;
+      d.director.filmIn(undefined);
       for (const id of hidden) d.part3.actors.setHidden(id, false);
       hidden.clear();
       d.director.syncDoubles();
@@ -129,7 +157,15 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
         if (!done) d.renderer.setHarvestWave?.(level, x, z, radius);
       },
     },
-    enterSet: () => Promise.resolve(false),
+    async enterSet(zoneId, at) {
+      if (zoneId === null) return false;
+      // what stands round the camera is made ready first
+      await d.director.loadZone(zoneId, harvestStateFor(zoneId, d.flags()), at.kind === 'player' ? d.selfPose() : spotOf(zoneId, at, d.flags()));
+      look = null;
+      return d.director.currentZone === zoneId;
+    },
+    zoneGrey: () => d.renderer.harvestLevel?.() ?? null,
+    playerName: () => d.playerName(),
     setInputEnabled: (on) => d.setInputEnabled(on),
     inputAfter: () => d.inputAfter(),
     setHudVisible: (on) => d.setHudVisible(on),
@@ -144,7 +180,14 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
     async play(def, o) {
       const how = await scenes.play(def, o);
       if (how !== 'cancelled') void markSeen(def.id);
+      // the last film of the story: the credits follow, seen or skipped
+      if (how !== 'cancelled' && def.id === ENDING_SCENE_ID && o?.quiet !== true) useCutsceneStore.getState().set({ credits: true });
       return how;
+    },
+    flyIn(ms) {
+      const p = d.selfPose();
+      const at = (side: number, up: number, fwd: number): Vector3 => new Vector3(p.x + fwd * Math.sin(p.angle) - side * Math.cos(p.angle), up, p.z + fwd * Math.cos(p.angle) + side * Math.sin(p.angle));
+      d.part3.scenes.flyIn(at(0.9, 1.45, 3.1), at(0, 1.25, 0), 34, ms);
     },
     frame(dt) {
       scenes.tick(dt);
@@ -161,6 +204,16 @@ function doublesOf(zoneId: ZoneId | null, npcs: readonly string[]): readonly str
   const bare = (name: string): string => name.replace(/^(Assessor|Bursar|Comptroller|Prof\.|Captain) /, '');
   const names = new Set(z.npcs.filter((n) => npcs.includes(n.id)).map((n) => bare(n.name)));
   return z.trainers.filter((t) => names.has(bare(t.name))).map((t) => t.id);
+}
+
+/** Where a part is set, before its zone is loaded; null = unknown. */
+function spotOf(zoneId: ZoneId, a: SceneAnchor, flags: ReadonlySet<string>): { readonly x: number; readonly z: number } | null {
+  if (a.kind === 'point') return a;
+  if (a.kind === 'npc') return zoneDef(zoneId).npcs.find((n) => n.id === a.id) ?? null;
+  if (a.kind === 'static') return staticsFor(zoneId).find((s) => s.species === a.species) ?? null;
+  if (a.kind !== 'hall') return null;
+  const l = interiorsFor(zoneId).flatMap((h) => leadersOf(h)).find((x) => x.leagueId === a.leagueId);
+  return l === undefined ? null : leaderSpot(l, flags);
 }
 
 /** The height that puts a scene's `head` at the eyes: hats and hair would lift the frame off a child's or a captain's face. */

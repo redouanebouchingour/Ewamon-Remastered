@@ -30,7 +30,7 @@ Inputs: `00-spine.md`; `PLAN.md` (UI/UX, multiplayer, combat presentation paragr
 
 | Path | Element | Loader (REST, spine §4.7) | Notes |
 |---|---|---|---|
-| `/` | `LandingPage` | — | Redirects to `/play` when a refresh token exists |
+| `/` | `LandingPage` | - | Redirects to `/play` when a refresh token exists. Behind it the title film, `public/film/title.{webm,mp4}`: three images filmed in the engine (`scripts/film-title.mjs`), over the painted picture; not under reduced motion or a data saver <!-- amended 2026-12-23: cutscenes --> |
 | `/login` | `AuthScreen mode="login"` | — | `action`: `POST /auth/login` |
 | `/register` | `AuthScreen mode="register"` | — | `action`: `POST /auth/register` |
 | `/forgot` | `ForgotScreen` (Phase C6) | — | `action`: `POST /auth/forgot`; always the same "if an account uses it, a link is on its way" confirmation |
@@ -927,6 +927,24 @@ The sign-up form asks for no starter. An account that owns no creature and has n
 the world stages Mirevale, plays `OPENING`, asks for a look (`BODIES`) and a partner inside the picture, sends `POST /start` and plays
 `openingEnd`. The session's new party lets the shell join; `enterZone` takes over the zone that already stands there. Leaving halfway
 leaves nothing behind: the next login opens it again.
+
+### 20.5.12 First meetings, Memories, welcome back, credits <!-- added 2026-12-23: cutscenes -->
+
+- **First meetings.** A challenge the server will take plays `enter_<leagueId>`, a legendary `meet_<species>`, once in an account's
+  life (`seen:scene:`); the interact goes out at the scene's end. Later, and for a rematch, the words or the fight come at once. A won
+  league fight is followed by `won_<leagueId>`, a lost one by the leader's `LEAGUE_LOSS` line, both once the result card is gone.
+  A mythical from a quest or the battle pass arrives with `meet_<species>` where the player stands.
+- **Filming elsewhere.** A part set in another zone is entered behind the curtain, and the player's own zone is back before the player
+  is. `SceneDirector.filmIn` opens the hall the camera is in, wherever the player stands. An NPC who has moved on since is filmed where
+  they stood. A later part that names no `harvest` goes back to the look the zone had when the scene began.
+- **Memories** (`/play/memories`) lists every scene that was watched or whose story has happened on this save, and how many there are.
+  Watching one closes the panel (`cutscene/request.ts`), sends nothing and changes nothing; a choice in it chooses nothing.
+- **Welcome back.** A returning player opens on themself and the camera rises to the game's view in 3.2 s, with the controls theirs from
+  the first frame (not under reduced motion or in first person). After three days away a card first says where the story was: the recap
+  of the last beat done and the HUD's story line. The last visit is kept in this browser only.
+- **Credits** (`cutscene/Credits.tsx`) roll after `rift_edge`, played or skipped, and from Memories: the player's party, their record,
+  the people of the story, the makers. Any skip key ends them; under reduced motion they stand still and scroll by hand.
+- The words `{you}` in a line or a title become the player's name. It is shown, never recorded.
 
 ---
 

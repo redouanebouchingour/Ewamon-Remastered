@@ -53,7 +53,7 @@ export interface PeopleActing {
 
 /** Set pieces (the client's `/scene-models/`), placed by the stage; absent = props stay unseen. */
 export interface SceneProps {
-  add(id: string, model: string, parent: Object3D): { readonly object: Object3D; dispose(): void };
+  add(id: string, model: string, parent: Object3D, held?: boolean): { readonly object: Object3D; dispose(): void };
   /** loads and compiles set pieces a coming part needs */
   preload(models: readonly string[]): Promise<void>;
   ready(model: string): boolean;
@@ -167,6 +167,18 @@ export class SceneStage {
   /** Makes a creature of the cast play `clip` once, outside the timeline (the choice of a partner). */
   poke(id: string, clip: string): void { this.creatures.get(id)?.bb.rigPlayer?.play(clip); }
 
+  /** No scene: the camera starts at `pos` (heights over the ground under `look`) and flies to the game's own over `ms` (a player coming back). */
+  flyIn(pos: Vector3, look: Vector3, fov: number, ms: number): void {
+    if (this.req !== null) return;
+    const c = this.d.rig.cine;
+    c.pos.copy(pos); c.look.copy(look);
+    const g = this.d.ground(look.x, look.z);
+    if (Number.isFinite(g)) { c.pos.y += g; c.look.y += g; }
+    c.focus.copy(c.look);
+    c.fov = fov; c.roll = 0; c.k = 1; c.free = true;
+    this.easeLeft = ms; this.easeMs = ms;
+  }
+
   /** Clears the stage and gives everything back; the camera flies from the last shot to the game's own over `easeMs`. */
   end(easeMs = 0): void {
     if (this.req === null) return;
@@ -208,7 +220,7 @@ export class SceneStage {
       this.root.add(bb.object);
       this.creatures.set(c.id, { bb, clip: null, clipS: 0 });
     } else {
-      const p = this.d.props?.add(c.id, b.model, this.root);
+      const p = this.d.props?.add(c.id, b.model, this.root, b.held !== undefined);
       if (p === undefined) return;
       p.object.scale.setScalar(b.scale);
       p.object.visible = false;

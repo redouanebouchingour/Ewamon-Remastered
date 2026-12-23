@@ -1,6 +1,6 @@
 /** Act I, The Thinning (SPEC §3.23), in story order. Positions are local to each part's anchor: right, up, forward (m). */
-import { face, letGo, npc, overThem, overYou, twoShot, wide, you } from './shots';
-import type { CastMember, SceneDef } from './types';
+import { face, letGo, medium, npc, overThem, overYou, twoShot, you } from './shots';
+import type { CastMember, SceneDef, ShotCam } from './types';
 
 /** A hedge of `n` lengths across the view, centred, `back` metres behind the anchor. */
 const hedge = (n: number, back: number): CastMember[] => [
@@ -8,6 +8,13 @@ const hedge = (n: number, back: number): CastMember[] => [
   { kind: 'prop', id: 'hedge_l', model: 'hedgerow_end', at: [(n / 2) * 5.8 + 0.8, 0, -back], yaw: 0 },
   { kind: 'prop', id: 'hedge_r', model: 'hedgerow_end', at: [-(n / 2) * 5.8 - 0.8, 0, -back], yaw: Math.PI },
 ];
+
+/** Along the hedge on Ash Route, seen twice: alive, and after. The same lens both times. */
+const ALONG_THE_HEDGE: ShotCam = {
+  from: { pos: [5.0, 1.0, -2.2], look: [-2.5, 1.15, -4.9], fov: 38 },
+  to: { pos: [4.0, 1.05, -2.2], look: [-3.5, 1.15, -4.9], fov: 38 },
+  ease: 'linear',
+};
 
 export const ACT1_SCENES: readonly SceneDef[] = [
   {
@@ -22,12 +29,15 @@ export const ACT1_SCENES: readonly SceneDef[] = [
       anchor: { kind: 'npc', id: 'mirevale.wynn' },
       time: 0.72,
       weather: 'none',
-      cast: [npc('wynn', 'Prof. Wynn', 'mirevale.wynn'), you()],
+      cast: [
+        npc('wynn', 'Prof. Wynn', 'mirevale.wynn'), you(),
+        { kind: 'prop', id: 'attestor', model: 'attestor', at: [0, 0.04, 0.03], yaw: 0, hidden: true, held: { by: 'wynn', hand: 'right', tilt: -0.5 } },
+      ],
       shots: [
         { cam: twoShot(-1), say: [{ who: 'wynn', beat: 0, mood: 'glad' }], hold: 'page' },
-        { cam: overYou('wynn', -1), say: [{ who: 'wynn', beat: 1 }], do: [{ a: 'clip', who: 'wynn', clip: 'hand_over', t: 300 }], hold: 'page' },
-        { cam: face('wynn', -1), say: [{ who: 'wynn', beat: 2, mood: 'worried' }], hold: 'page' },
-        { cam: overThem(-1), say: [{ who: 'wynn', beat: 3, mood: 'glad' }], hold: 'page' },
+        { cam: medium('wynn', -1), say: [{ who: 'wynn', beat: 1 }], do: [{ a: 'show', who: 'attestor', on: true, t: 500 }, { a: 'clip', who: 'wynn', clip: 'hand_over', loop: true }], hold: 'page' },
+        { cam: face('wynn', -1), say: [{ who: 'wynn', beat: 2, mood: 'worried' }], do: [{ a: 'show', who: 'attestor', on: false }, { a: 'clip', who: 'wynn', clip: 'idle' }], hold: 'page' },
+        { cam: overThem(-1), say: [{ who: 'wynn', beat: 3, mood: 'glad' }], do: [{ a: 'mood', who: 'you', mood: 'glad', t: 5200 }], hold: 'page' },
         { cam: letGo(-1), say: [{ who: 'wynn', beat: 4, mood: 'stern' }], hold: 'page' },
       ],
     }],
@@ -51,9 +61,9 @@ export const ACT1_SCENES: readonly SceneDef[] = [
       ],
       shots: [
         {
-          // waiting on the road in the evening light, tossing an orb
+          // waiting on the road in the evening light
           ms: 3400, lead: 900,
-          cam: { from: { pos: [3.7, 1.55, 5.6], look: [-1.6, 1.5, -1.2], fov: 46 }, to: { pos: [3.1, 1.5, 4.7], look: [-0.7, 1.35, -0.2], fov: 42 }, ease: 'out' },
+          cam: { from: { pos: [3.5, 1.35, 5.3], look: [-0.7, 1.15, 0.5], fov: 38 }, to: { pos: [2.9, 1.3, 4.7], look: [-0.6, 1.1, 0.5], fov: 37 }, ease: 'out' },
           say: [{ who: 'sable', beat: 0, mood: 'glad' }],
           do: [
             { a: 'music', theme: 'grove', stems: { base: 0.8, biome: 0.6 }, ms: 1200 },
@@ -61,12 +71,13 @@ export const ACT1_SCENES: readonly SceneDef[] = [
           ],
         },
         { cam: overYou('sable', 1, 2.4), say: [{ who: 'sable', beat: 1, mood: 'neutral' }], do: [{ a: 'clip', who: 'sable', clip: 'talk_b', line: 0 }] },
-        { cam: overThem(1, 2.4), ms: 1500, lead: 5000 },
-        { cam: face('sable', 1), say: [{ who: 'sable', beat: 2, mood: 'worried' }] },
+        { cam: overThem(1, 2.4), ms: 1700, do: [{ a: 'mood', who: 'you', mood: 'worried' }, { a: 'look', who: 'you', at: { on: 'coalette', at: 'chest' }, t: 500 }] },
+        { cam: face('sable', 1), say: [{ who: 'sable', beat: 2, mood: 'worried' }], do: [{ a: 'look', who: 'you', at: null }] },
         {
-          cam: { from: { pos: [1.1, 0.85, 3.3], look: { on: 'sable', at: 'head', off: [0.2, -0.25, 0] }, fov: 34 }, to: { pos: [0.95, 0.9, 3.0], look: { on: 'sable', at: 'head', off: [0.2, -0.2, 0] }, fov: 32 }, ease: 'out' },
+          // from below, the partner at their heel: a challenge
+          cam: { from: { pos: [1.5, 0.62, 2.55], look: [-0.42, 0.88, 0.1], fov: 43 }, to: { pos: [1.42, 0.6, 2.45], look: [-0.4, 0.9, 0.1], fov: 43 }, ease: 'out' },
           say: [{ who: 'sable', beat: 3, mood: 'glad' }],
-          do: [{ a: 'clip', who: 'sable', clip: 'point', line: 0, t: 200 }, { a: 'music', theme: 'battle', stems: { threat: 0.5 }, ms: 900 }],
+          do: [{ a: 'clip', who: 'sable', clip: 'point', line: 0, t: 200 }, { a: 'clip', who: 'coalette', clip: 'celebrate', line: 0, t: 1500 }, { a: 'music', theme: 'battle', stems: { threat: 0.5 }, ms: 900 }],
         },
       ],
     }],
@@ -88,12 +99,13 @@ export const ACT1_SCENES: readonly SceneDef[] = [
       shots: [
         { cam: twoShot(1, 2.2), say: [{ who: 'mira', beat: 0, mood: 'neutral' }], hold: 'page' },
         {
-          cam: { from: { pos: [0.1, 1.4, 1.5], look: { on: 'stone', off: [0, 1.05, 0] }, fov: 38 }, to: { pos: [-0.75, 1.3, 0.85], look: { on: 'stone', off: [0.1, 1.15, 0.1] }, fov: 34 }, ease: 'inOut' },
+          // she shows it, then the dial has the picture to itself
+          cam: { from: { pos: [0.75, 1.45, 2.0], look: [-1.25, 0.95, -0.15], fov: 44 }, to: { pos: [-0.65, 1.35, 1.0], look: { on: 'stone', off: [0.1, 0.8, 0.1] }, fov: 37 }, ease: 'inOut' },
           say: [{ who: 'mira', beat: 1 }],
           do: [{ a: 'face', who: 'mira', toward: { on: 'stone' } }, { a: 'clip', who: 'mira', clip: 'point', t: 200 }, { a: 'look', who: 'you', at: { on: 'stone', off: [0, 1.2, 0] } }],
           hold: 'page',
         },
-        { cam: face('mira', 1), say: [{ who: 'mira', beat: 2, mood: 'worried' }], do: [{ a: 'face', who: 'mira', toward: 0 }, { a: 'look', who: 'you', at: null }], hold: 'page' },
+        { cam: face('mira', 1), say: [{ who: 'mira', beat: 2, mood: 'worried' }], do: [{ a: 'face', who: 'mira', toward: 0, ms: 0 }, { a: 'look', who: 'you', at: null }, { a: 'clip', who: 'mira', clip: 'idle' }, { a: 'look', who: 'mira', at: [1.6, 3.4, 2.4], line: 0, t: 1700 }, { a: 'look', who: 'mira', at: null, line: 0, t: 4300 }], hold: 'page' },
         { cam: overYou('mira', 1, 2.2), say: [{ who: 'mira', beat: 3, mood: 'stern' }], hold: 'page' },
       ],
     }],
@@ -125,47 +137,59 @@ export const ACT1_SCENES: readonly SceneDef[] = [
     parts: [{
       zoneId: 'ash_route',
       anchor: { kind: 'npc', id: 'ash_route.assessor_reeve' },
-      time: 0.7,
+      time: 0.752,
       weather: 'none',
       harvest: 0,
-      cast: [npc('reeve', 'Assessor Tamsin Reeve', 'ash_route.assessor_reeve'), you(2.5, 0.2), ...hedge(3, 5)],
+      cast: [
+        npc('reeve', 'Assessor Tamsin Reeve', 'ash_route.assessor_reeve'), you(2.5), ...hedge(3, 5),
+        { kind: 'prop', id: 'leaflet', model: 'name_card', at: [0, 0.05, 0.05], yaw: 0, scale: 2, hidden: true, held: { by: 'reeve', hand: 'right', tilt: -0.6 } },
+      ],
       shots: [
         {
-          open: 'fade', fadeMs: 700, ms: 5200, lead: 1600,
-          cam: { from: { pos: [6.4, 1.0, -2.6], look: [-3.5, 1.0, -5], fov: 40 }, to: { pos: [4.4, 1.35, 2.6], look: [-0.8, 1.2, -2.4], fov: 40 }, ease: 'inOut' },
-          say: [{ who: 'reeve', beat: 0, mood: 'glad' }],
+          // the hedge, alive: remember it
+          open: 'fade', fadeMs: 700, ms: 3600,
+          cam: ALONG_THE_HEDGE,
           do: [{ a: 'music', theme: 'cinder', stems: { base: 0.5, biome: 0.7 }, ms: 1800 }, { a: 'fx', fx: 'motes', at: [1.5, 0.4, -4.4], color: '#d8f0a8', scale: 2 }],
+        },
+        {
+          cam: { from: { pos: [4.2, 1.5, 5.2], look: [-0.6, 1.1, 0.6], fov: 36 }, to: { pos: [3.5, 1.45, 4.7], look: [-0.5, 1.1, 0.5], fov: 36 }, ease: 'linear' },
+          say: [{ who: 'reeve', beat: 0, mood: 'glad' }],
         },
         { cam: overYou('reeve', 1, 2.5), say: [{ who: 'reeve', beat: 1, mood: 'neutral' }], do: [{ a: 'clip', who: 'reeve', clip: 'talk_a', line: 0 }] },
         {
-          // the wave: her in the corner, sharp and cheerful, the hedge going
-          ms: 9000, lead: 9000,
-          cam: { from: { pos: [1.15, 1.45, 3.0], look: [-0.9, 1.25, -3.2], fov: 38 }, to: { pos: [0.95, 1.4, 2.2], look: [-1.3, 1.2, -4.0], fov: 34 }, ease: 'linear' },
+          // the wave comes down the hedge from its far end and passes behind her: she is sharp and cheerful, the hedge is going
+          ms: 8200,
+          cam: { from: { pos: [0.95, 1.42, 2.7], look: [-3.7, 1.15, -5.0], fov: 37 }, to: { pos: [0.8, 1.4, 2.2], look: [-3.3, 1.15, -5.0], fov: 35 }, ease: 'linear' },
           do: [
             { a: 'mood', who: 'reeve', mood: 'glad' },
-            { a: 'grey', to: 2, at: [-3.5, 0, -5], ms: 8600, t: 300 },
-            { a: 'hush', to: 0, ms: 5200, t: 600 },
+            { a: 'look', who: 'reeve', at: { on: 'you', at: 'head' } },
+            { a: 'grey', to: 2, at: [-10.5, 0, -5], ms: 24_000, t: 700 },
+            { a: 'hush', to: 0, ms: 5200, t: 900 },
             { a: 'stinger', id: 'ui_stinger_thinning', t: 1800 },
-            { a: 'mood', who: 'you', mood: 'shocked', t: 3200 },
           ],
         },
         {
-          // close on what is left of it
-          ms: 3600, lead: 3600,
-          cam: { from: { pos: [-2.2, 1.0, -0.9], look: [-4.0, 1.15, -5], fov: 34 }, to: { pos: [-1.2, 1.05, -0.9], look: [-2.8, 1.15, -5], fov: 34 }, ease: 'linear' },
-          do: [{ a: 'fx', fx: 'dust', at: [-2.2, 0.8, -4.7], color: '#b8b8b8', t: 500 }],
+          // the same hedge through the same lens
+          ms: 3600,
+          cam: ALONG_THE_HEDGE,
+          do: [{ a: 'fx', fx: 'dust', at: [1.0, 0.6, -4.4], color: '#b8b8b8', t: 400 }],
         },
-        { cam: overThem(1, 2.5), ms: 2200, lead: 2200, do: [{ a: 'mood', who: 'you', mood: 'shocked' }] },
+        { cam: overThem(1, 2.5), ms: 2400, do: [{ a: 'mood', who: 'you', mood: 'shocked' }, { a: 'look', who: 'you', at: [-2.5, 1.2, -5] }, { a: 'grade', exposure: 1.25, vignette: 0.32, ms: 6000 }] },
         {
-          cam: face('reeve', 1, 0.1),
+          cam: medium('reeve', 1),
           say: [{ who: 'reeve', beat: 3, mood: 'glad' }],
-          do: [{ a: 'clip', who: 'reeve', clip: 'hand_over', line: 0, t: 5200 }, { a: 'release' }],
+          do: [
+            { a: 'look', who: 'you', at: null },
+            { a: 'show', who: 'leaflet', on: true, line: 0, t: 5300 },
+            { a: 'clip', who: 'reeve', clip: 'hand_over', loop: true, line: 0, t: 4800 },
+          ],
         },
         {
           ms: 5600, lead: 500, close: 'fade', fadeMs: 900,
           cam: { from: { pos: [1.6, 1.6, 4.4], look: [-0.4, 1.2, -0.8], fov: 36 }, to: { pos: [3.4, 4.6, 9.4], look: [-0.6, 0.8, -2.4], fov: 38 }, ease: 'in' },
           say: [{ who: 'reeve', beat: 4, mood: 'neutral' }],
-          do: [{ a: 'walk', who: 'reeve', to: [-7, 0, 3.5], t: 2100 }],
+          // the last of the colour goes on the cut
+          do: [{ a: 'grey', to: 2, at: [-10.5, 0, -5], ms: 1 }, { a: 'release' }, { a: 'show', who: 'leaflet', on: false }, { a: 'clip', who: 'reeve', clip: 'idle' }, { a: 'look', who: 'you', at: [-1, 1.0, -5], t: 2600 }, { a: 'walk', who: 'reeve', to: [6.5, 0, -1.6], t: 2100 }],
         },
       ],
     }],
@@ -209,15 +233,15 @@ export const ACT1_SCENES: readonly SceneDef[] = [
         {
           // their back first: the coat before the face
           ms: 4200, lead: 2300,
-          cam: { from: { pos: [1.5, 1.1, 3.6], look: { on: 'sable', at: 'chest' }, fov: 30 }, to: { pos: [1.0, 1.35, 3.1], look: { on: 'sable', at: 'head', off: [0, -0.1, 0] }, fov: 30 }, ease: 'inOut' },
+          cam: { from: { pos: [-1.0, 1.05, 3.0], look: { on: 'sable', at: 'chest', off: [0, 0.02, 0] }, fov: 34 }, to: { pos: [-0.85, 1.3, 2.6], look: { on: 'sable', at: 'head', off: [0, -0.2, 0] }, fov: 33 }, ease: 'inOut' },
           say: [{ who: 'sable', beat: 0, mood: 'stern' }],
           do: [{ a: 'place', who: 'sable', at: [0, 0, 0], yaw: Math.PI }, { a: 'face', who: 'sable', toward: 0, ms: 700, t: 1500 }, { a: 'music', theme: 'salt', stems: { base: 0.5, night: 0.6 }, ms: 1500 }],
         },
-        { cam: face('sable', -1), say: [{ who: 'sable', beat: 1, mood: 'sad' }], do: [{ a: 'look', who: 'sable', at: [2.5, 0.7, 2.2] }, { a: 'look', who: 'sable', at: null, fromEnd: true, t: 1300 }] },
-        { cam: overThem(-1, 2.6), ms: 1300, lead: 1300, do: [{ a: 'mood', who: 'you', mood: 'worried' }] },
+        { cam: face('sable', -1), say: [{ who: 'sable', beat: 1, mood: 'sad' }], do: [{ a: 'look', who: 'sable', at: [-1.5, 0.8, 2.0] }, { a: 'look', who: 'sable', at: null, fromEnd: true, t: 1900 }] },
+        { cam: overThem(-1, 2.6), ms: 1800, do: [{ a: 'mood', who: 'you', mood: 'worried' }] },
         { cam: overYou('sable', -1, 2.6), say: [{ who: 'sable', beat: 2, mood: 'stern' }], do: [{ a: 'clip', who: 'sable', clip: 'talk_b', line: 0 }] },
         {
-          cam: { from: { pos: [-1.3, 0.9, 3.5], look: { on: 'sable', at: 'head', off: [-0.2, -0.2, 0] }, fov: 34 }, to: { pos: [-1.05, 0.95, 3.1], look: { on: 'sable', at: 'head', off: [-0.2, -0.2, 0] }, fov: 32 }, ease: 'out' },
+          cam: { from: { pos: [-1.35, 0.75, 2.5], look: { on: 'sable', at: 'head', off: [0.1, -0.24, 0] }, fov: 35 }, to: { pos: [-1.15, 0.8, 2.15], look: { on: 'sable', at: 'head', off: [0.1, -0.2, 0] }, fov: 34 }, ease: 'out' },
           say: [{ who: 'sable', beat: 3, mood: 'neutral' }],
           do: [{ a: 'clip', who: 'sable', clip: 'point', line: 0, t: 300 }, { a: 'music', theme: 'battle', stems: { threat: 0.5 }, ms: 900 }],
         },
@@ -235,17 +259,21 @@ export const ACT1_SCENES: readonly SceneDef[] = [
       anchor: { kind: 'npc', id: 'saltmourn.harbourmaster' },
       time: 0.76,
       weather: 'none',
-      cast: [npc('maren', 'Captain Maren', 'saltmourn.harbourmaster'), you(2.2), { kind: 'prop', id: 'chart', model: 'old_chart', at: [0, 0.02, 1.1], yaw: Math.PI, hidden: true }],
+      cast: [npc('maren', 'Captain Maren', 'saltmourn.harbourmaster'), you(2.4), { kind: 'prop', id: 'chart', model: 'old_chart', at: [0, 0.02, 1.1], yaw: Math.PI, hidden: true }],
       shots: [
-        { ms: 3800, lead: 900, cam: wide(1, 2.2), say: [{ who: 'maren', beat: 0, mood: 'neutral' }], do: [{ a: 'music', theme: 'salt', stems: { base: 0.6, biome: 0.7 }, ms: 1500 }] },
+        { ms: 3800, lead: 900, cam: { from: { pos: [4.4, 1.5, 5.2], look: [-0.3, 1.05, 0.7], fov: 38 }, to: { pos: [3.8, 1.45, 4.7], look: [-0.3, 1.05, 0.8], fov: 38 }, ease: 'inOut' }, say: [{ who: 'maren', beat: 0, mood: 'neutral' }], do: [{ a: 'music', theme: 'salt', stems: { base: 0.6, biome: 0.7 }, ms: 1500 }] },
         {
           // the chart unrolled on the ground between them
-          cam: { from: { pos: [1.0, 1.7, 2.3], look: [0, 0.1, 1.1], fov: 40 }, to: { pos: [0.5, 1.45, 1.9], look: [0, 0.05, 1.1], fov: 36 }, ease: 'inOut' },
+          cam: { from: { pos: [2.65, 1.2, 1.85], look: [0, 0.47, 1.0], fov: 47 }, to: { pos: [0.55, 1.45, 1.75], look: [0, -0.1, 1.2], fov: 40 }, ease: 'inOut' },
           say: [{ who: 'maren', beat: 1, mood: 'worried' }],
-          do: [{ a: 'show', who: 'chart', on: true }, { a: 'clip', who: 'maren', clip: 'crouch', t: 100 }, { a: 'look', who: 'you', at: { on: 'chart' } }, { a: 'look', who: 'maren', at: { on: 'chart' } }],
+          do: [
+            { a: 'show', who: 'chart', on: true }, { a: 'look', who: 'you', at: { on: 'chart' } }, { a: 'look', who: 'maren', at: { on: 'chart' } },
+            { a: 'clip', who: 'maren', clip: 'crouch', loop: true }, { a: 'clip', who: 'you', clip: 'kneel', loop: true },
+            { a: 'clip', who: 'maren', clip: 'idle', fromEnd: true, t: 700 }, { a: 'clip', who: 'you', clip: 'idle', fromEnd: true, t: 700 },
+          ],
         },
-        { cam: overYou('maren', -1, 2.2), say: [{ who: 'maren', beat: 2, mood: 'stern' }], do: [{ a: 'look', who: 'you', at: null }, { a: 'look', who: 'maren', at: null }] },
-        { cam: face('maren', -1), say: [{ who: 'maren', beat: 3, mood: 'sad' }] },
+        { cam: overYou('maren', 1, 2.4), say: [{ who: 'maren', beat: 2, mood: 'stern' }], do: [{ a: 'look', who: 'you', at: null }, { a: 'look', who: 'maren', at: null }] },
+        { cam: face('maren', 1), say: [{ who: 'maren', beat: 3, mood: 'sad' }] },
       ],
     }],
   },

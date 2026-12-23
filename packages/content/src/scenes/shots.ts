@@ -20,24 +20,31 @@ export const twoShot = (side: Side = 1, D = TALK_M): ShotCam => ({
   ease: 'linear',
 });
 
-/** The speaker over the player's shoulder. */
+/** The speaker over the player's shoulder: the player's hair holds the near edge, the speaker stands a little to the far side of the middle. */
 export const overYou = (who: string, side: Side = 1, D = TALK_M): ShotCam => ({
-  from: { pos: [side * 1.3, 1.52, D + 1.3], look: { on: who, at: 'head', off: [side * 0.22, -0.08, 0] }, fov: 29 },
-  to: { pos: [side * 1.22, 1.5, D + 1.15], look: { on: who, at: 'head', off: [side * 0.2, -0.08, 0] }, fov: 28 },
+  from: { pos: [side * 1.25, 1.52, D + 1.32], look: { on: who, at: 'head', off: [side * -0.1, -0.08, 0] }, fov: 29 },
+  to: { pos: [side * 1.17, 1.5, D + 1.2], look: { on: who, at: 'head', off: [side * -0.08, -0.08, 0] }, fov: 29 },
   ease: 'linear',
 });
 
 /** The player over the speaker's shoulder: what the words do. */
 export const overThem = (side: Side = 1, D = TALK_M): ShotCam => ({
-  from: { pos: [side * 1.2, 1.52, -1.2], look: { on: 'you', at: 'head', off: [side * 0.18, -0.08, 0] }, fov: 29 },
-  to: { pos: [side * 1.12, 1.5, -1.05 - D * 0.02], look: { on: 'you', at: 'head', off: [side * 0.18, -0.08, 0] }, fov: 28 },
+  from: { pos: [side * 1.22, 1.52, -1.3], look: { on: 'you', at: 'head', off: [side * -0.1, -0.08, 0] }, fov: 29 },
+  to: { pos: [side * 1.14, 1.5, -1.15 - D * 0.02], look: { on: 'you', at: 'head', off: [side * -0.08, -0.08, 0] }, fov: 29 },
   ease: 'linear',
 });
 
-/** A face. `push`: how far the lens creeps in while it speaks (m). */
+/** A face, with air over the hair and the chin clear of a subtitle of three lines. `push`: how far the lens creeps in while it speaks (m). */
 export const face = (who: string, side: Side = 1, push = 0.18): ShotCam => ({
-  from: { pos: { on: who, at: 'head', off: [side * 0.5, 0.05, 1.75] }, look: { on: who, at: 'head' }, fov: 25 },
-  to: { pos: { on: who, at: 'head', off: [side * 0.45, 0.05, 1.75 - push] }, look: { on: who, at: 'head' }, fov: 25 },
+  from: { pos: { on: who, at: 'head', off: [side * 0.5, 0.05, 1.75] }, look: { on: who, at: 'head', off: [0, -0.035, 0] }, fov: 30 },
+  to: { pos: { on: who, at: 'head', off: [side * 0.45, 0.05, 1.75 - push] }, look: { on: who, at: 'head', off: [0, -0.035, 0] }, fov: 29.5 },
+  ease: 'linear',
+});
+
+/** Head to hands: a face that also gives, shows or holds something. The hands stay over the subtitle. */
+export const medium = (who: string, side: Side = 1, push = 0.15): ShotCam => ({
+  from: { pos: { on: who, at: 'head', off: [side * 0.62, -0.02, 2.2] }, look: { on: who, at: 'head', off: [side * -0.05, -0.24, 0] }, fov: 35 },
+  to: { pos: { on: who, at: 'head', off: [side * 0.55, -0.02, 2.2 - push] }, look: { on: who, at: 'head', off: [side * -0.05, -0.24, 0] }, fov: 35 },
   ease: 'linear',
 });
 

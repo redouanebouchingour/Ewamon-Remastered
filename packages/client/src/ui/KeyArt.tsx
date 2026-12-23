@@ -28,13 +28,23 @@ export interface KeyArtProps {
   /** dim the scene further behind dense UI */
   readonly dim?: boolean;
   readonly scene?: KeyArtScene;
+  /** plays the title film over the picture once it can (never under reduced motion or a data saver) */
+  readonly film?: boolean;
 }
 
-export function KeyArt({ className, dim = false, scene = 'mirevale' }: KeyArtProps) {
+/** Whether a moving background is wanted here: no reduced motion (the game's setting or the system's), no data saver. */
+function filmWelcome(): boolean {
+  const saver = (navigator as { readonly connection?: { readonly saveData?: boolean } }).connection?.saveData === true;
+  return !saver && document.documentElement.dataset['reduced'] !== '1' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches !== true;
+}
+
+export function KeyArt({ className, dim = false, scene = 'mirevale', film = false }: KeyArtProps) {
   // unique per instance: Boot + backdrop can both be mounted, and url(#id) must not cross-reference
   const uid = `ka${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const ref = (name: string): string => `url(#${uid}-${name})`;
   const [loaded, setLoaded] = useState<string | null>(null);
+  const [rolling, setRolling] = useState(false);
+  const plays = film && filmWelcome();
   return (
     <div className={cx(s.root, dim && s.dim, className)} aria-hidden data-testid="keyart">
       <svg className={s.svg} viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
@@ -103,6 +113,12 @@ export function KeyArt({ className, dim = false, scene = 'mirevale' }: KeyArtPro
         fetchPriority="high"
         onLoad={() => setLoaded(scene)}
       />
+      {plays && (
+        <video className={cx(s.photo, s.film, rolling && s.shown)} autoPlay muted loop playsInline onPlaying={() => setRolling(true)} data-testid="title-film">
+          <source src="/film/title.webm" type="video/webm" />
+          <source src="/film/title.mp4" type="video/mp4" />
+        </video>
+      )}
       <div className={s.vignette} />
     </div>
   );

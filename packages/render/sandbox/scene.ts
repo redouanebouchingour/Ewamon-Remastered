@@ -6,17 +6,18 @@
  * `__ewaSandbox.scene`: `load(id, part)`, `seek(ms)`, `play(on)`, `info()` (length, shots, lines), `ready()`, `cam()` (where the lens
  * stands now, in the part's own axes: paste it into a shot).
  */
-import { LEAGUE, OPENING_EXIT, SCENES, SPECIES, STORY, compilePart, interiorsFor, leaderSpot, leadersOf, openingEnd, personLook, seatCrowd, zone, ZONES } from '@ewa/content';
+import { LEAGUE, beatDoneFlag, harvestStateFor, OPENING_EXIT, SCENES, SPECIES, STORY, compilePart, interiorsFor, leaderSpot, leadersOf, openingEnd, partTime, personLook, seatCrowd, staticsFor, zone, ZONES } from '@ewa/content';
 import type { CastMember, OpeningStarter, PartTimeline, SceneDef, ScenePart, ZoneId } from '@ewa/content';
 import { Vector3 } from 'three/webgpu';
 import { SCENE, part3Of } from '../src/index.js';
 import type { CastBody, HarvestLevel, Renderer, StageCast, WeatherKind } from '../src/index.js';
+import { TITLE_FILM } from './titleFilm.js';
 import { atlasSet, descriptor, loadManifest } from './part3.js';
 
 function sceneOf(q: URLSearchParams): SceneDef | null {
   const id = q.get('id') ?? '';
   const partner = q.get('partner');
-  return id === 'opening' && partner !== null ? openingEnd(partner as OpeningStarter) : (SCENES.find((s) => s.id === id) ?? null);
+  return id === 'opening' && partner !== null ? openingEnd(partner as OpeningStarter) : ([...SCENES, ...TITLE_FILM].find((s) => s.id === id) ?? null);
 }
 
 function frameOf(p: ScenePart): { x: number; z: number; yaw: number } {
@@ -25,11 +26,20 @@ function frameOf(p: ScenePart): { x: number; z: number; yaw: number } {
   if (a.kind === 'point') return { x: a.x, z: a.z, yaw: a.yaw };
   if (a.kind === 'player') return { x: OPENING_EXIT.x, z: OPENING_EXIT.z, yaw: 0 };
   if (a.kind === 'npc') { const n = zone(p.zoneId!).npcs.find((x) => x.id === a.id)!; return { x: n.x, z: n.z, yaw: toward(n.x, n.z) }; }
+  if (a.kind === 'static') { const s = staticsFor(p.zoneId!).find((q) => q.species === a.species)!; return { x: s.x, z: s.z, yaw: toward(s.x, s.z) }; }
   for (const hall of interiorsFor(p.zoneId!)) {
     const l = leadersOf(hall).find((x) => x.leagueId === a.leagueId);
     if (l !== undefined) { const at = leaderSpot(l, new Set(STORY.flatMap((b) => b.set))); return { x: at.x, z: at.z, yaw: l.yaw }; }
   }
   return { x: 0, z: 0, yaw: 0 };
+}
+
+/** How grey the zone is when the story comes to this scene (the game's own state), so what is lit here is what a player sees. */
+function ownHarvest(d: SceneDef, zoneId: ZoneId | null): HarvestLevel {
+  if (zoneId === null) return 0;
+  const at = STORY.findIndex((b) => b.id === d.beatId);
+  const done = at < 0 ? (d.size === 'entrance' ? [] : STORY) : STORY.slice(0, d.phase === 'after' ? at + 1 : at);
+  return { intact: 0, thinning: 1, harvested: 2 }[harvestStateFor(zoneId, new Set(done.map((b) => beatDoneFlag(b.id))))] as HarvestLevel;
 }
 
 const lookOf = (zoneId: ZoneId, npc: string): string =>
@@ -50,7 +60,7 @@ export async function startSceneDemo(r: Renderer, api: Record<string, unknown>):
   let playing = q.get('play') === '1';
 
   const load = (id: string, n = 0): PartTimeline | null => {
-    def = SCENES.find((s) => s.id === id) ?? def;
+    def = [...SCENES, ...TITLE_FILM].find((s) => s.id === id) ?? def;
     if (def === null) return null;
     const written = def.parts[n]!;
     const part: ScenePart = { ...written, cast: written.cast.flatMap((c) => (c.kind === 'crowd' ? seatCrowd(c) : [c])) };
@@ -69,7 +79,7 @@ export async function startSceneDemo(r: Renderer, api: Record<string, unknown>):
     let look: number | null = null;
     r.setSceneMode?.(true);
     p3.scenes.begin({
-      part: { timeline: tl, cast, frame, time: part.time ?? null, weather: part.weather ?? null, harvest: part.harvest ?? null },
+      part: { timeline: tl, cast, frame, time: partTime(part), weather: part.weather ?? null, harvest: part.harvest ?? ownHarvest(def, part.zoneId) },
       bodies,
       env: {
         time: (x) => r.setTimeOfDay(x),

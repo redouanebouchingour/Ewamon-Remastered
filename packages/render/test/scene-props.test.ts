@@ -85,6 +85,17 @@ describe('cutscene set pieces (sceneProps.ts)', () => {
     s.dispose();
   });
 
+  it('a piece in a hand is marked to keep its colour, a standing one is not', async () => {
+    const s = new ScenePropStage({ baseUrl: null, uniforms: createSharedUniforms(), source: source() });
+    const parent = new Group();
+    const held = s.add('a', 'great_lens', parent, true); const stands = s.add('b', 'great_lens', parent);
+    await settle();
+    const marks = (o: { traverse(f: (x: { userData: Record<string, unknown> }) => void): void }): boolean[] => { const out: boolean[] = []; o.traverse((x) => out.push(x.userData['ewaHeld'] === true)); return out.slice(1); };
+    expect(marks(held.object).every(Boolean)).toBe(true);
+    expect(marks(stands.object).some(Boolean)).toBe(false);
+    s.dispose();
+  });
+
   it('without a url there are no pieces, and nothing throws', async () => {
     const s = new ScenePropStage({ baseUrl: null, uniforms: createSharedUniforms() });
     const p = s.add('x', 'hedgerow', new Group());

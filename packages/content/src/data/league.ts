@@ -308,6 +308,22 @@ export const LEAGUE: readonly LeagueTrainer[] = [
   },
 ];
 
+/** What each of them says when you lost to them (client: read once you stand up again). */
+export const LEAGUE_LOSS: Readonly<Record<string, string>> = {
+  verdant_gym: "Roots don't grow while you're watching them. Rest. Come back with the same team, a bit older.",
+  blaze_gym: 'Cooled too fast, that is all. Bring it back and I will heat it again.',
+  tidal_gym: "You read the wave fine. You just stood where it was going. Tide's back in an hour.",
+  volt_gym: 'Tripped a breaker. Happens to the best of us, mostly to me. Reset and go again.',
+  stone_gym: "The wall's still there. So are you. That's a draw where I come from.",
+  phantom_gym: "It's quieter now, isn't it. They like you. Come back when you've slept.",
+  iron_gym: "You bent. You didn't break. There's a difference, and I'll be here to measure it.",
+  draco_gym: 'The judgement is not no. It is not yet. The sky keeps count in very small numbers.',
+  veil: 'A line, struck through. Not removed. Write it again.',
+  aurelia: 'I have counted what you have left. It is more than you think. Rest, and recount.',
+  kirei: 'Loud. Not yet true. I will know the difference when you come back.',
+  zeon: "Nineteen years of people going home from this room. Hardly any came back. I'd like it if you did.",
+};
+
 export const BADGES: readonly BadgeDef[] = [
   { id: 'bloom', name: 'Bloom Badge', type: 'Grass', gym: 'verdant_gym' },
   { id: 'ember', name: 'Ember Badge', type: 'Fire', gym: 'blaze_gym' },

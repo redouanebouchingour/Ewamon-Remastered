@@ -1,0 +1,148 @@
+/* The credits (Credits.tsx): black, white words, the player's own creatures in colour. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  overflow: hidden;
+  background: #000;
+  color: var(--text-hi);
+  pointer-events: auto;
+}
+
+.roll {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-5);
+  text-align: center;
+  animation: roll 52s linear forwards;
+}
+
+/* the last line stops in the upper half and stays a moment before the credits close */
+@keyframes roll {
+  94%,
+  to {
+    transform: translateY(calc(-100% - 60vh));
+  }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--face-display);
+  font-size: var(--t-hero);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.lead,
+.record {
+  margin: 0;
+  font-size: var(--t-h3);
+  color: var(--text-1);
+}
+
+.party {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-6);
+  max-inline-size: 60rem;
+  margin: var(--s-7) 0 var(--s-5);
+  padding: 0;
+  list-style: none;
+}
+
+.partner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.partner img {
+  inline-size: 10rem;
+  block-size: 10rem;
+  object-fit: contain;
+}
+
+.partnerName {
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  font-weight: 700;
+}
+
+.level,
+.small {
+  color: var(--text-2);
+  font-size: var(--t-body-lg);
+}
+
+.small {
+  max-inline-size: 34rem;
+  margin: 0;
+}
+
+.head {
+  margin: var(--s-9) 0 var(--s-3);
+  font-family: var(--face-display);
+  font-size: var(--t-h1);
+  font-weight: 700;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 16rem 16rem;
+  gap: var(--s-6);
+  font-size: var(--t-h3);
+}
+
+.row dt {
+  text-align: end;
+}
+
+.row dd {
+  margin: 0;
+  color: var(--text-1);
+  text-align: start;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  font-size: var(--t-h3);
+  list-style: none;
+}
+
+.last {
+  display: flex;
+  align-items: end;
+  min-block-size: 40vh;
+  margin: 0;
+  font-size: var(--t-h2);
+}
+
+.skip {
+  position: absolute;
+  inset-block-end: 3vh;
+  inset-inline-end: 3vw;
+}
+
+:global(:root[data-reduced='1']) .roll {
+  position: static;
+  max-block-size: 100%;
+  padding-block: var(--s-9);
+  overflow-y: auto;
+  animation: none;
+}

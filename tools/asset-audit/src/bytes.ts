@@ -1,7 +1,7 @@
 /**
  * `--bytes`: the §40.6 budget roll-up over `packages/client/public/`. Reads the five manifests' totals
  * (`creatures`/`models`/`materials` `totalBytes`, `people/people.json` and `scene-models/index.json` summed over their models plus the manifest itself,
- * `audio/manifest.json` summed over its clip `bytes`) and also measures every directory on disk; the larger of the two is
+ * `audio/manifest.json` summed over its clip `bytes`, plus what `audio/voice/` weighs, which that manifest does not list) and also measures every directory on disk; the larger of the two is
  * held to the ceiling, so neither a stale manifest nor stray files can pass under it. Licences must travel (§40.0.2 rule 6,
  * non-negotiable 10).
  *
@@ -22,7 +22,7 @@ export const CEILINGS = Object.freeze({
   people: 24 * MiB, // since 2026-12-23 (the sculpted people of tools/creature-models, which replaced the KayKit set of models/)
   'scene-models': 1.5 * MiB, // since 2026-12-23 (the cutscene set pieces, tools/creature-models/src/scene-build.mjs)
   materials: 90 * MiB,
-  audio: 80 * MiB,
+  audio: 112 * MiB, // since 2026-12-23 (the recorded lines of audio/voice/, tools/voice-pipeline); 80 MiB before, still the share of music and sound
   misc: 2 * MiB,
   total: 320 * MiB, // since 2026-12-10 (the 3D creature bodies, dex-anim, npc-models, items, trainers and signature portraits have no line of their own: 52.2 MB); 243 MiB from 2026-10-06; 219 MiB before
 });
@@ -117,7 +117,7 @@ function manifestTotal(publicDir: string, dir: ManifestDir, errors: string[]): n
     errors.push(`${MANIFESTS[dir]}: not JSON (${(e as Error).message})`);
     return null;
   }
-  if (dir === 'audio') return audioManifestBytes(j);
+  if (dir === 'audio') return audioManifestBytes(j) + dirBytes(join(publicDir, 'audio', 'voice'));
   if (dir === 'people' || dir === 'scene-models') {
     const n = peopleManifestBytes(j);
     if (n === null) errors.push(`${MANIFESTS[dir]}: no numeric bytes per model`);

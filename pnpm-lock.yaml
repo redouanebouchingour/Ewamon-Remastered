@@ -312,6 +312,15 @@ importers:
         specifier: ^0.34.3
         version: 0.34.5
 
+  tools/voice-pipeline:
+    dependencies:
+      '@ewa/audio-pipeline':
+        specifier: workspace:*
+        version: link:../audio-pipeline
+      '@ewa/content':
+        specifier: workspace:*
+        version: link:../../packages/content
+
 packages:
 
   '@asamuzakjp/css-color@3.2.0':

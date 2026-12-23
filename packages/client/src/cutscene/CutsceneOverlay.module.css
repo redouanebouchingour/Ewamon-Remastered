@@ -111,6 +111,26 @@
   letter-spacing: 0.08em;
 }
 
+/* a name beside whoever it belongs to: low on the left, or over a line that is being said; only a film's title stands in the middle */
+.root[data-size='entrance'] .title,
+.root[data-size='reveal'] .title,
+.root[data-size='scene'] .title {
+  align-items: start;
+  justify-content: end;
+  gap: var(--s-3);
+  inset: 14vh 5vw;
+}
+
+.root[data-size='scene'] .title {
+  justify-content: start;
+}
+
+.root[data-size='entrance'] .titleText,
+.root[data-size='reveal'] .titleText,
+.root[data-size='scene'] .titleText {
+  transform: none;
+}
+
 .skip {
   position: absolute;
   inset-block-end: calc(5.25vh - 0.75rem);

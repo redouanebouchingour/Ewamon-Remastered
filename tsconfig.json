@@ -35,6 +35,9 @@
       "path": "./tools/audio-pipeline"
     },
     {
+      "path": "./tools/voice-pipeline"
+    },
+    {
       "path": "./tools/material-bake"
     }
   ]

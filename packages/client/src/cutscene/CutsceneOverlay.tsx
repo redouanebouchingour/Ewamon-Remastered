@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { useSettingsStore } from '../state/settings';
 import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
+import { Credits } from './Credits';
 import { OpeningChoice } from './OpeningChoice';
 import { live, useCutsceneStore } from './state';
 import s from './CutsceneOverlay.module.css';
@@ -32,7 +33,7 @@ function useLiveVars(on: boolean): React.RefObject<HTMLDivElement | null> {
   return ref;
 }
 
-function Recap({ title, text }: { readonly title: string; readonly text: string }) {
+function Recap({ title, text, kicker = 'What happened' }: { readonly title: string; readonly text: string; readonly kicker?: string }) {
   const close = (): void => useCutsceneStore.getState().set({ recap: null });
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -45,8 +46,8 @@ function Recap({ title, text }: { readonly title: string; readonly text: string 
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
   return (
-    <section className={s.recap} role="dialog" aria-label={`What happened: ${title}`} data-testid="cutscene-recap">
-      <p className={s.kicker}>What happened</p>
+    <section className={s.recap} role="dialog" aria-label={`${kicker}: ${title}`} data-testid="cutscene-recap">
+      <p className={s.kicker}>{kicker}</p>
       <h2 className={s.recapTitle}>{title}</h2>
       <p className={s.recapText}>{text}</p>
       <Button onClick={close}>Continue</Button>
@@ -60,11 +61,13 @@ export function CutsceneOverlay() {
   const title = useCutsceneStore((st) => st.title);
   const hold = useCutsceneStore((st) => st.hold);
   const recap = useCutsceneStore((st) => st.recap);
+  const credits = useCutsceneStore((st) => st.credits);
   const size = useSettingsStore((st) => st.accessibility.subtitleSize);
   const ref = useLiveVars(scene !== null);
-  if (scene === null) return recap === null ? null : <Recap title={recap.title} text={recap.text} />;
+  // the recap is read before the credits roll
+  if (scene === null) return recap !== null ? <Recap {...recap} /> : credits ? <Credits /> : null;
   return (
-    <div ref={ref} className={cx(s.root, scene.size === 'talk' && s.talk)} data-testid="cutscene" data-scene={scene.id} data-subtitle-size={size} data-cutscene-overlay>
+    <div ref={ref} className={cx(s.root, scene.size === 'talk' && s.talk)} data-testid="cutscene" data-scene={scene.id} data-size={scene.size} data-subtitle-size={size} data-cutscene-overlay>
       <div className={s.curtain} />
       <div className={cx(s.bar, s.top)} />
       <div className={cx(s.bar, s.bottom)} />

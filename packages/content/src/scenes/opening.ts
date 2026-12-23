@@ -24,7 +24,7 @@ const vo = (text: string, gap?: number) => ({ who: null, name: 'Prof. Wynn', ove
 
 export const OPENING: SceneDef = {
   id: 'opening',
-  title: 'The twelfth Attestor',
+  title: 'Noon in Mirevale',
   size: 'film',
   recap: 'The world is a memory, and it is thinning. Prof. Wynn gave you an Attestor and a partner: a second place for the world to be remembered in.',
   parts: [

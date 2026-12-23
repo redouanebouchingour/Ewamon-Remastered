@@ -212,6 +212,8 @@ export interface Renderer {
   /** World effects (§10.7.8): false stills the air (the ambient motes) indoors. Optional for fakes. */
   setAmbient?(on: boolean): void;
   setHarvestLevel(l: HarvestLevel): void;      // §10.2.6
+  /** The look the zone has now, without a wave. Absent on fakes. */
+  harvestLevel?(): HarvestLevel;
   /** §10.7.11: `level` spreading `radius` m round (x, z) over the look the zone has (absent on fakes). */
   setHarvestWave?(level: HarvestLevel, x: number, z: number, radius: number): void;
   /** §10.3.3: how many of the night's stars are left, 0..1 (1 = all). Absent on fakes. */

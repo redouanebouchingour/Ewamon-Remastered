@@ -19,13 +19,19 @@ export function estimateLineMs(text: string): number {
   return Math.round(Math.max(1000, 420 + text.length * 62));
 }
 
+/** A hall has no roof: at night it would be dark. A part in one is lit as in the morning unless it names an hour. */
+export const HALL_TIME = 0.42;
+
+/** The hour a part is filmed at; null = the world's own. */
+export const partTime = (p: ScenePart): number | null => p.time ?? (p.anchor.kind === 'hall' ? HALL_TIME : null);
+
 /** The text a scene line speaks (from the beat's own lines where it points at one). */
 export function lineText(l: SceneLine, beat: { readonly lines: readonly string[]; readonly after: readonly string[] } | null): string {
   if (l.text !== undefined) return l.text;
   const from = l.beat !== undefined ? beat?.lines[l.beat] : l.after !== undefined ? beat?.after[l.after] : undefined;
   if (from === undefined) throw new Error(`scene line without text (beat ${l.beat ?? '-'}, after ${l.after ?? '-'})`);
-  // what stands in parentheses before the words is played (or names who speaks), never said
-  return from.replace(/^\([^)]*\)\s+/, '');
+  // what stands in parentheses is played (or names who speaks), never said
+  return from.replace(/\([A-Z][^)]*\)\s+/g, '').trim();
 }
 
 /** The recording a line plays: who says what. Two scenes sharing a line share its take. */

@@ -14,21 +14,24 @@ const scene = (shots: readonly SceneShot[], o: Partial<SceneDef> = {}): SceneDef
   ...o,
 });
 
-function rig(o: { ready?: boolean; frame?: boolean; hidden?: () => boolean } = {}) {
+function rig(o: { sets?: readonly string[]; ready?: boolean; frame?: boolean; hidden?: () => boolean } = {}) {
   const log: string[] = [];
+  let at = 'mirevale';
   let req: StageRequest | null = null;
   const target = new EventTarget();
   const d: CutsceneDeps = {
     stage: { begin: (r) => { req = r; log.push('begin'); }, end: () => { if (req !== null) log.push('end'); req = null; }, get ready() { return o.ready ?? true; } },
     audio: { voiceMs: () => 1000, preload: () => Promise.resolve(), start: () => log.push('audio'), voice: (k) => log.push(`voice:${k.split('-')[0]}`), level: () => 0.4, hushVoice: () => undefined, cue: (a) => log.push(`cue:${a.a}`), pause: (on) => log.push(`pause:${String(on)}`), stop: () => log.push('silence') },
-    zoneId: () => 'mirevale',
+    zoneId: () => at as 'mirevale',
     frameOf: () => (o.frame === false ? null : { x: 4, z: -14, yaw: 0 }),
     bodyOf: () => ({ body: { kind: 'person', look: 'x', name: '' }, heightM: 1.7 }),
     crowdOf: () => [],
     clearSet: (n, on) => log.push(`set:${n.join()}:${String(on)}`),
     hold: (on) => log.push(`hold:${String(on)}`),
     env: { time: () => undefined, weather: () => undefined, grey: () => undefined },
-    enterSet: () => Promise.resolve(false),
+    enterSet: (z: string | null) => { if (o.sets?.includes(z ?? '') !== true) return Promise.resolve(false); at = z as string; log.push(`zone:${at}`); return Promise.resolve(true); },
+    zoneGrey: () => 1,
+    playerName: () => 'Redfern',
     setInputEnabled: (on) => log.push(`input:${String(on)}`),
     inputAfter: () => true,
     setHudVisible: (on) => log.push(`hud:${String(on)}`),
@@ -139,6 +142,20 @@ describe('CutsceneDirector', () => {
     expect(await rig({ frame: false }).dir.play(scene([{ ms: 700, cam }]))).toBe('played');
     const s = scene([{ ms: 700, cam }]);
     expect(await rig().dir.play({ ...s, parts: [{ ...s.parts[0]!, zoneId: 'solenne' }] })).toBe('played');
+  });
+
+  it('a part in another zone is entered behind the curtain, and home is back before the player is', async () => {
+    const r = rig({ sets: ['the_rift', 'mirevale'] });
+    const s = scene([{ ms: 700, cam }]);
+    const done = r.dir.play({ ...s, parts: [s.parts[0]!, { ...s.parts[0]!, zoneId: 'the_rift', shots: [{ ms: 900, cam, say: [{ who: 'wynn', text: '{you}.' }] }] }] });
+    await r.begun(); r.run(800); await r.begun(); await r.begun(); r.run(400);
+    expect(r.log).toContain('zone:the_rift');
+    expect(ui().subtitle?.text).toBe('Redfern.');
+    r.run(3000);
+    expect(live.curtain).toBe(1);
+    expect(r.log).not.toContain('input:true');
+    expect(await done).toBe('played');
+    expect(r.log.indexOf('zone:mirevale')).toBeLessThan(r.log.indexOf('input:true'));
   });
 
   it('a hidden tab stops the clock and the sound; cancel tells no beat and shows no recap', async () => {

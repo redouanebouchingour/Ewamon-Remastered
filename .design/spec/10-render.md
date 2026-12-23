@@ -1280,6 +1280,7 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 - **Set pieces** (`stage/sceneProps.ts`) are GLBs in `/scene-models/`, in metres, with rigid named joints and one material that follows the
   harvest level and wave; 1.5 MiB. A prop stands on the ground, in a hand (`held`), or on a part of another (`on`); `turn` turns a joint.
 - The near plane is 0.12 m under a scene's lens (`CINE_NEAR_M`).
+  A piece in somebody's hand keeps its colour in a grey zone, as its holder does.
 - **Sky dress** (`lighting/skyDress.ts`): stars and a moon disc that fade with daylight and cloud; `setStars(0..1)` = the share left.
 
 ---

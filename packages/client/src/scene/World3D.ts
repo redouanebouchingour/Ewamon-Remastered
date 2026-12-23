@@ -92,13 +92,16 @@ import { createAfterLines } from './afterLines';
 import { createStepCollider } from './collider';
 import type { StepCollider } from './collider';
 import { withNeighbours, zoneSpecFor } from './zoneSpecFor';
-import { beatDialogue, gymPlan, leaguePostDialogue, leagueSpeaker, npcPlan, rematchOfBattle, storyFlagSet, trainerPlan } from './dialogue';
+import { beatDialogue, gymPlan, leagueLossDialogue, leaguePostDialogue, leagueSpeaker, npcPlan, rematchOfBattle, rematchOffer, storyFlagSet, trainerPlan } from './dialogue';
 import { questHintFor } from './questHint';
 import type { DialogueLines, InteractPlan } from './dialogue';
 import { HudWriter, partyStrip } from './HudWriter';
 import type { HudNameplates } from './HudWriter';
 import { askLook, askPartner, needsOpening, useOpeningStore } from '../cutscene/opening';
-import { markSeen } from '../cutscene/seen';
+import { bindSceneStage } from '../cutscene/request';
+import { useCutsceneStore } from '../cutscene/state';
+import { noteVisit, welcomeBack } from '../cutscene/welcomeBack';
+import { hasSeen, markSeen } from '../cutscene/seen';
 import { cutsceneOpen } from '../cutscene/state';
 import { createCutsceneHost } from './cutsceneHost';
 import type { CutsceneHost } from './cutsceneHost';
@@ -144,7 +147,7 @@ import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
-import { OPENING, OPENING_EXIT, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneForBeat, storyBeat } from '@ewa/content';
+import { OPENING, OPENING_EXIT, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
@@ -189,6 +192,8 @@ const HIDDEN_STEP_MS = 250;
 const PREPARE_CHECK_STEPS = 15;
 const OPPOSITE_DIR = { n: 's', s: 'n', e: 'w', w: 'e' } as const;
 const NAMEPLATE_MS = 500;
+/** how long the camera takes from a returning player's face to the game's view */
+const WELCOME_MS = 3200;
 const DEV_MS = 1000;
 /** actor-pool budget: statics + the local avatar + the 6 arena spectators come first (render §10.7.6: 48 rigs) */
 const SPECTATOR_RIGS = 6;
@@ -785,9 +790,12 @@ class World implements World3D {
       // the evolve prompt warms the new form's front (it idles until the sequence leases it, or the grace period ends)
       setEvolutionPlayer({ play: (req, cb) => evoDirector.play(req, cb), preload: (sp) => this.textures?.prefetch(sp, 'front') });
       this.bootFollowers(r, p3);
+      this.rendererOffs.push(bindSceneStage((id) => this.playMemory(id)));
       this.cutscenes = createCutsceneHost({
         renderer: r, part3: p3, audio: this.audio, director: this.director,
         selfId: () => this.ws.selfId,
+        playerName: () => useSessionStore.getState().profile?.username ?? '',
+        flags: () => this.flags(),
         selfPose: () => ({ x: this.input.renderX, z: this.input.renderZ, angle: this.input.pose.angle }),
         descriptor: (sp, key) => this.catalog?.descriptor(sp, key, false) ?? null,
         setCreaturesShown: (on) => { group.visible = on; p3.followers.root.visible = on; p3.npcModels.root.visible = on; },
@@ -1905,7 +1913,14 @@ class World implements World3D {
         if (b !== null && b.battleId === m.battleId && b.format === 'league' && 'winner' in m.outcome && m.outcome.winner === b.seat) {
           // Phase D14: a won rematch says its own `post` lines
           const post = leaguePostDialogue(b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId, rematchOfBattle(b.authoritative, b.seat));
-          if (post !== null) this.showAfterBattle(post, `league:${m.battleId}:post`);
+          const foe = b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId;
+          if (post !== null && (rematchOfBattle(b.authoritative, b.seat) !== null || !this.queueScene(`won_${foe ?? ''}`, () => this.showAfterBattle(post, `league:${m.battleId}:post`)))) {
+            this.showAfterBattle(post, `league:${m.battleId}:post`);
+          }
+        } else if (b !== null && b.battleId === m.battleId && b.format === 'league' && 'winner' in m.outcome) {
+          // lost to a leader: their word for it, once the player is up again
+          const lost = leagueLossDialogue(b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId);
+          if (lost !== null) this.showAfterBattle(lost, `league:${m.battleId}:lost`);
         }
         if (b !== null && b.battleId === m.battleId) {
           const foeId = b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId;
@@ -2067,21 +2082,59 @@ class World implements World3D {
     this.afterLines.push(d, targetId);
   }
 
-  /**
-   * The beat's cutscene in place of its dialogue, when it has one and the world can stage it. The interact goes out at the
-   * scene's release (or its end), so nothing the lines are about to say has already happened.
-   */
   /** The cutscene of what is said after a beat's fight, once the result card is gone; its lines when it cannot be staged then. */
   private queueAfterScene(beatId: string, lines: DialogueLines): boolean {
     const def = sceneForBeat(beatId, 'after');
+    return def !== null && this.queueScene(def.id, () => this.showAfterBattle(lines, `beat:${beatId}:after`));
+  }
+
+  /** Scene `id` once nothing else is on screen; `instead` when it cannot be staged then. False: there is no such scene. */
+  private queueScene(id: string, instead: () => void): boolean {
+    const def = sceneDef(id);
     if (def === null || this.cutscenes === null) return false;
     this.afterLines.pushRun(() => {
-      if (this.cutscenes !== null && this.zoneLoaded && !this.inArena) void this.cutscenes.play(def, { beat: storyBeat(beatId) });
-      else this.showAfterBattle(lines, `beat:${beatId}:after`);
+      if (this.cutscenes !== null && this.zoneLoaded && !this.inArena) void this.cutscenes.play(def, def.beatId === undefined ? {} : { beat: storyBeat(def.beatId) });
+      else instead();
     });
     return true;
   }
 
+  /** SPEC §20.5.12: a returning player opens on themself, and the camera rises to the game's own view; long away, the story so far first. */
+  private welcome(): void {
+    const { profile, progression } = useSessionStore.getState();
+    const now = Date.now();
+    const last = profile === null ? null : noteVisit(profile.id, now);
+    if (this.cutscenes === null || this.openingStage || this.cutscenes.scenes.active || this.inArena || useUiStore.getState().battle !== null) return;
+    const card = welcomeBack(this.flags(), (progression?.badges ?? []) as readonly BadgeId[], last, now);
+    if (card !== null) useCutsceneStore.getState().set({ recap: card });
+    if (last === null || getEffectiveSettings().reduced || useViewStore.getState().firstPerson) return;
+    this.cutscenes.flyIn(WELCOME_MS);
+  }
+
+  /** A scene a panel asked for: a mythical arriving, or a memory. Nothing in the story hangs on it; the choices in it choose nothing. */
+  private playMemory(id: string): void {
+    const def = sceneDef(id);
+    if (def === null) return;
+    this.afterLines.pushRun(() => {
+      if (this.cutscenes === null || !this.zoneLoaded || this.inArena) return;
+      void this.cutscenes.play(def, { quiet: true, onHold: () => Promise.resolve(), ...(def.beatId === undefined ? {} : { beat: storyBeat(def.beatId) }) });
+    });
+  }
+
+  /** Scene `id` once in a player's life (a leader's entrance, a legendary), then `send`; false = seen before, or no way to stage it. */
+  private playFirst(id: string, send: () => void): boolean {
+    const def = sceneDef(id);
+    if (def === null || hasSeen(id) || this.cutscenes === null || !this.zoneLoaded || this.inArena || useUiStore.getState().battle !== null) return false;
+    useUiStore.getState().setDialogue(null);
+    // skipped: straight into what follows, without a card over it
+    void this.cutscenes.play(def, { onRelease: send, quiet: true });
+    return true;
+  }
+
+  /**
+   * The beat's cutscene in place of its dialogue, when it has one and the world can stage it. The interact goes out at the
+   * scene's release (or its end), so nothing the lines are about to say has already happened.
+   */
   private playBeatScene(beatId: string, send: () => void): boolean {
     const def = sceneForBeat(beatId);
     if (def === null || this.cutscenes === null || !this.zoneLoaded || this.inArena || useUiStore.getState().battle !== null) return false;
@@ -2415,7 +2468,10 @@ class World implements World3D {
       }
       case 'gym': {
         const p = useSessionStore.getState().progression;
-        const plan = gymPlan(z.id, t.id, this.flags(), (p?.badges ?? []) as readonly BadgeId[]);
+        const badges = (p?.badges ?? []) as readonly BadgeId[];
+        const plan = gymPlan(z.id, t.id, this.flags(), badges);
+        // a challenge the server will take, for the first time
+        if (plan.dialogue !== null && plan.dialogue.beatId === null && plan.sendOnFinish && rematchOffer(t.id, this.flags(), badges) === null && this.playFirst(`enter_${t.id}`, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }))) return;
         this.runPlan(plan, t.id, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }));
         return;
       }
@@ -2519,7 +2575,11 @@ class World implements World3D {
           toast('warn', 'Your party needs healing before a battle.');
           return;
         }
-        this.ws.send('interact', { targetId: staticTargetId(t.id), kind: 'static' });
+        {
+          const species = staticTargetId(t.id);
+          const meet = (): void => this.ws.send('interact', { targetId: species, kind: 'static' });
+          if (!this.playFirst(`meet_${species}`, meet)) meet();
+        }
         return;
       case 'player': {
         // talking to other players: the player card (friend, message, challenge, trade, watch, block)
@@ -3290,6 +3350,7 @@ class World implements World3D {
       this.awaitingZoneFrame = false;
       performance.mark('ewa:first-frame');
       setTimeout(() => {
+        this.welcome();
         setWorldBoot({ ready: true, label: 'Ready', loadedBytes: null, totalBytes: null, compile: null });
         this.startPhase5();
       }, 0);

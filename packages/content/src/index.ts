@@ -142,6 +142,7 @@ export type { ShrineDef } from './data/shrines';
 export {
   BADGES,
   LEAGUE,
+  LEAGUE_LOSS,
   LEAGUE_REMATCH,
   LEAGUE_REMATCH_COOLDOWN_DAYS,
   LEAGUE_REMATCH_LEVELS,
@@ -208,7 +209,7 @@ export {
 export type { BannerBackdropDef, BannerChoice, BannerCount, BannerFrameDef, BannerPinDef, BannerRarity, BannerStats, BannerTrackerDef, BannerUnlock } from './data/banners';
 export { BADGE_FLAGS, FLAG_IDS, FLAG_REGISTRY, VISITED_FLAGS, VISITED_PREFIX, badgeFlag, isKnownFlag, visitedFlag } from './flags';
 export type { FlagEntry } from './flags';
-export { OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
+export { ARRIVING_MYTHICALS, OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
 
 // ─── schemas ─────────────────────────────────────────────────────────────────
 export * from './schema';
@@ -219,7 +220,7 @@ export { SCENES, sceneDef, sceneForBeat } from './scenes/index';
 export { seatCrowd } from './scenes/crowd';
 export { OPENING, OPENING_EXIT, STARTER_SPOTS, openingEnd } from './scenes/opening';
 export type { OpeningStarter } from './scenes/opening';
-export { calmPart, compilePart, curtainAt, estimateLineMs, lineAt, lineSpeaker, lineText, sceneMs, voiceKey } from './scenes/compile';
+export { calmPart, compilePart, curtainAt, estimateLineMs, lineAt, partTime, lineSpeaker, lineText, sceneMs, voiceKey } from './scenes/compile';
 export type { CompileOptions, PartTimeline, TimedAction, TimedHold, TimedLine, TimedShot } from './scenes/compile';
 export { beatDoneFlag, beatEligible, flagsAfterBeat, harvestStateFor, leagueStoryGate, nextStoryBeat, storyDoubles } from './story';
 export type { StoryDouble } from './story';

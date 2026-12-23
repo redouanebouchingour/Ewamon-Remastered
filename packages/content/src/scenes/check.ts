@@ -4,7 +4,7 @@
  */
 import type { StoryBeat, ZoneId } from '../types';
 import { compilePart, estimateLineMs, lineText } from './compile';
-import { PERSON_CLIPS, SCENE_FX } from './types';
+import { CREATURE_CLIPS, PERSON_CLIPS, SCENE_FX } from './types';
 import type { SceneDef, SceneLine, ScenePart, Spot } from './types';
 
 export interface SceneCheckContext {
@@ -70,7 +70,9 @@ function partErrors(p: ScenePart, beat: { readonly lines: readonly string[]; rea
   const cast = new Map(p.cast.map((m) => [m.id, m]));
   if (cast.size !== p.cast.length) err('two of the cast share an id');
   if (p.shots.length === 0) err('it has no shots');
-  if (p.anchor.kind === 'npc' && (p.zoneId === null || !c.npcs(p.zoneId).has(p.anchor.id))) err(`no NPC ${p.anchor.id} in ${p.zoneId ?? 'the empty stage'}`);
+  if (p.anchor.kind === 'npc' && (p.zoneId === null || !c.npcs(p.zoneId).has(p.anchor.id))) err(`no NPC ${p.anchor.id} in ${p.zoneId ?? 'no zone'}`);
+  if (p.zoneId === null && p.anchor.kind !== 'player') err('a part without a zone stands where the player does');
+  if (p.anchor.kind === 'static' && !c.species.has(p.anchor.species)) err(`no legendary ${p.anchor.species}`);
   if (p.anchor.kind === 'hall' && !c.leagueIds.has(p.anchor.leagueId)) err(`no league trainer ${p.anchor.leagueId}`);
   let bodies = 0;
   for (const m of p.cast) {
@@ -113,6 +115,7 @@ function partErrors(p: ScenePart, beat: { readonly lines: readonly string[]; rea
       if ('who' in a) has(a.who, `${at}'s ${a.a}`);
       if (a.a === 'clip') {
         const m = cast.get(a.who);
+        if (m?.kind === 'creature' && !(CREATURE_CLIPS as readonly string[]).includes(a.clip)) err(`${at}: no clip ${a.clip} for a creature`);
         if (m?.kind !== 'creature' && !(PERSON_CLIPS as readonly string[]).includes(a.clip)) err(`${at}: no clip ${a.clip} for a person`);
       }
       if ((a.a === 'sfx' || a.a === 'stinger') && !c.sounds.has(a.id)) err(`${at}: no sound ${a.id}`);

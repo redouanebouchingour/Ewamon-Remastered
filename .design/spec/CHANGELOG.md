@@ -16,6 +16,16 @@ Why: the menu overhaul left Party, Bag and Orbs in battle to the mouse or Tab, a
 Evidence: client `battle-menu-keys.test.tsx`; three wild battles played over CDP with the keyboard alone against a real server: a potion given (14 to 13, HP 43 to 62), the lists at 1440 x 900 and 1280 x 720.
 Affects: `packages/client/src/battle/{BattleMenu.tsx,BattleMenu.module.css,menuFocus.ts,BattleController.ts}`, `packages/client/src/{data/bag.ts,app/PlayShell.tsx}`.
 
+## 2026-12-23 · `40-pipelines.md` §40.0.1, §40.4.7, §40.4.9 (new), §40.5.3, §40.6; `50-verification-budget.md` §50.4.8 · The cutscenes' lines can be recorded
+Why: the scenes were subtitles only. A local model speaks them in invented voices; the user approved 112 MiB for `audio/` (was 80).
+Evidence: `tools/voice-pipeline` tests (script, check, pack, record); asset-audit `rules.test`; nine audition takes checked and packed. No line has been recorded yet.
+Affects: `tools/{voice-pipeline,audio-pipeline,asset-audit}/`, `package.json`, `tsconfig.json`, `pnpm-lock.yaml`.
+
+## 2026-12-23 · `00-spine.md` §3.23; `10-render.md` §10.7.11; `20-client.md` §20.1.1, §20.5.12 (new) · Act III and the ending, the league, the legendaries, Memories
+Why: the plan the user approved asks for more than the story: the last act and an ending with credits, an entrance for each league trainer and a word when you lose, a first meeting with each legendary, a title screen that moves, a welcome back and a place to see scenes again. Films now cross zones and halls, which showed two faults: one part's grey look leaked into the next, and a hall was only drawn while the player stood in it.
+Evidence: content `scenes` tests (the gate over every scene, creature clips included); client `cutscene-director` (a part in another zone, home before the player is), `memories`, `welcome-back`, `menu-input` tests; every shot of Act III looked at in the sandbox.
+Affects: `packages/content/src/{scenes/{act3,league,reveals,check,compile,types,index}.ts,sceneIds.ts,data/league.ts}`; `packages/client/src/{cutscene/,screens/{MemoriesScreen,LandingPage}.tsx,ui/KeyArt.tsx,app/{router,TopBar,actions,panelPrefetch}.ts*,scene/{World3D,SceneDirector,CutsceneDirector,cutsceneHost,dialogue,afterLines}.ts}`; `packages/render/{src/{renderer,stage/sceneStage}.ts,sandbox/{scene,titleFilm}.ts}`; `packages/client/public/film/`; `scripts/film-title.{mjs,sh}`.
+
 ## 2026-12-23 · `10-render.md` §10.7.7, §10.7.11; `20-client.md` §20.5.10 · People act, scenes get their props, Acts I and II are staged
 Why: in the first staged scene the professor smiled through a sad line and nobody's mouth moved, and the story names objects the world did not have (the hedge, the ledger, the great lens). Seven people stood in their zone twice, once to talk and once to fight.
 Evidence: render `acting`, `scene-props`, `scene-player` tests; content `scenes`, `scene-compile` tests; client `scene-director`, `after-lines` tests; `mire_rival` played live from the trainer's sight through the fight to what is said after it; the sandbox `?demo=scene`.

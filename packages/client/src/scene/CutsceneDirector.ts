@@ -10,7 +10,7 @@
  * It always ends: a body that does not load within `READY_MS` plays without it, a part that cannot be staged is passed over,
  * and everything borrowed is given back on every way out (played, skipped, the zone left, a battle started by the server).
  */
-import { calmPart, compilePart, curtainAt, lineAt } from '@ewa/content';
+import { calmPart, compilePart, curtainAt, lineAt, partTime } from '@ewa/content';
 import type { CastMember, PartTimeline, SceneAnchor, SceneDef, SceneHold, ScenePart, TimedLine, ZoneId } from '@ewa/content';
 import type { CastBody, StageAction, StageCast, StageRequest } from '@ewa/render';
 import { live, useCutsceneStore } from '../cutscene/state';
@@ -57,7 +57,11 @@ export interface CutsceneDeps {
   hold(on: boolean): void;
   readonly env: StageRequest['env'];
   /** another zone's part: true once it stands (the curtain is down meanwhile), false = it cannot be staged */
-  enterSet(zoneId: ZoneId | null): Promise<boolean>;
+  enterSet(zoneId: ZoneId | null, at: SceneAnchor): Promise<boolean>;
+  /** how grey the zone the player is in stands now (0..2) */
+  zoneGrey(): 0 | 1 | 2 | null;
+  /** the player's own name, for the one line that says it */
+  playerName(): string;
   setInputEnabled(on: boolean): void;
   inputAfter(): boolean;
   setHudVisible(on: boolean): void;
@@ -82,6 +86,9 @@ export interface CutsceneOptions {
   readonly chained?: boolean;
 }
 
+/** Back where the player stands. */
+const HOME: SceneAnchor = { kind: 'player' };
+
 interface Running {
   readonly def: SceneDef;
   readonly o: CutsceneOptions;
@@ -96,6 +103,12 @@ interface Running {
   held: number;
   released: boolean;
   staging: boolean;
+  /** the zone the player is in; a part may be set in another */
+  readonly home: ZoneId | null;
+  /** and how grey it was when the scene began: a later part that names no look goes back to it */
+  readonly grey: 0 | 1 | 2 | null;
+  /** the way back home is being built behind the curtain */
+  leaving: CutsceneEnd | null;
   /** the cast NPCs this part took out of the world */
   taken: readonly string[];
 }
@@ -121,7 +134,7 @@ export class CutsceneDirector {
   play(def: SceneDef, o: CutsceneOptions = {}): Promise<CutsceneEnd> {
     this.finish('cancelled');
     return new Promise((resolve) => {
-      const r: Running = { def, o, resolve, part: -1, tl: null, t: -1, waited: 0, voiceSaid: false, line: null, held: 0, released: false, staging: false, taken: [] };
+      const r: Running = { def, o, resolve, part: -1, tl: null, t: -1, waited: 0, voiceSaid: false, line: null, held: 0, released: false, staging: false, home: this.d.zoneId(), grey: this.d.zoneGrey(), leaving: null, taken: [] };
       this.run = r;
       this.d.setInputEnabled(false);
       this.d.setHudVisible(false);
@@ -153,7 +166,7 @@ export class CutsceneDirector {
     }
     if (this.titleLeft > 0 && (this.titleLeft -= dt) <= 0) useCutsceneStore.getState().set({ title: null });
     const tl = r.tl;
-    if (tl === null || r.staging) return;
+    if (tl === null || r.staging || r.leaving !== null) return;
     if (r.t < 0) {
       r.waited += dt;
       if (!this.d.stage.ready && r.waited < READY_MS) return;
@@ -188,7 +201,7 @@ export class CutsceneDirector {
   /** Ends the scene now; what it told is on the recap card. */
   skip(): void {
     const r = this.run;
-    if (r === null) return;
+    if (r === null || r.leaving !== null) return;
     // a choice is never skipped: the scene goes straight to it
     const tl = r.tl;
     if (tl !== null) {
@@ -237,9 +250,9 @@ export class CutsceneDirector {
     const part = r.def.parts[r.part];
     if (part === undefined) { this.finish('played'); return; }
     if (!first) this.strike(r);
-    if (part.zoneId !== this.d.zoneId()) {
+    if (part.zoneId !== null && part.zoneId !== this.d.zoneId()) {
       live.curtain = 1;
-      const there = await this.d.enterSet(part.zoneId).catch(() => false);
+      const there = await this.d.enterSet(part.zoneId, part.anchor).catch(() => false);
       if (this.run !== r) return;
       if (!there) { void this.nextPart(r); return; }
     }
@@ -267,7 +280,7 @@ export class CutsceneDirector {
     void this.d.audio.preload(tl.lines.map((l) => l.voice), tl.actions.map((a) => a.action)).catch(() => undefined);
     r.tl = tl; r.t = -1; r.waited = 0; r.held = 0; r.line = null; r.voiceSaid = false;
     this.d.stage.begin({
-      part: { timeline: tl, cast, frame, time: part.time ?? null, weather: part.weather ?? null, harvest: part.harvest ?? null },
+      part: { timeline: tl, cast, frame, time: partTime(part), weather: part.weather ?? null, harvest: part.harvest ?? (r.part > 0 && part.zoneId === r.home ? r.grey : null) },
       bodies,
       env: this.d.env,
       clock: () => Math.max(0, r.t),
@@ -283,12 +296,15 @@ export class CutsceneDirector {
     if (x.a === 'title') {
       if (skipped) return;
       this.titleLeft = x['ms'] as number;
-      useCutsceneStore.getState().set({ title: { id: ++this.titleId, text: x['text'] as string, sub: (x['sub'] as string | undefined) ?? null } });
+      useCutsceneStore.getState().set({ title: { id: ++this.titleId, text: this.named(x['text'] as string), sub: x['sub'] === undefined ? null : this.named(x['sub'] as string) } });
       return;
     }
     // music and silence last: they count after a seek too; a sound passed over is not made up for
     if (!skipped || x.a === 'music' || x.a === 'hush') this.d.audio.cue(a);
   }
+
+  /** `{you}` in a line or a title is the player's name (it is never recorded). */
+  private named(text: string): string { return text.replaceAll('{you}', this.d.playerName()); }
 
   private speak(r: Running, tl: PartTimeline): void {
     const l = lineAt(tl, r.t);
@@ -301,7 +317,7 @@ export class CutsceneDirector {
       if (next === undefined || next.start - r.t > 700) st.set({ subtitle: null });
       return;
     }
-    st.set({ subtitle: { speaker: l.speaker, text: l.text, over: l.over } });
+    st.set({ subtitle: { speaker: l.speaker, text: this.named(l.text), over: l.over } });
     this.d.audio.voice(l.voice);
   }
 
@@ -337,6 +353,24 @@ export class CutsceneDirector {
   private finish(how: CutsceneEnd): void {
     const r = this.run;
     if (r === null) return;
+    // filmed away from home: the player's own zone is put back first, behind the curtain
+    if (r.home !== null && this.d.zoneId() !== r.home) {
+      if (how !== 'cancelled') {
+        if (r.leaving !== null) return;
+        r.leaving = how;
+        this.keyAt = -1; this.keyMs = 0; live.skip = 0;
+        live.curtain = 1; live.white = false;
+        useCutsceneStore.getState().set({ subtitle: null, title: null, hold: null });
+        this.strike(r);
+        void this.d.enterSet(r.home, HOME).catch(() => false).then(() => { if (this.run === r) this.conclude(r, how); });
+        return;
+      }
+      void this.d.enterSet(r.home, HOME).catch(() => false);
+    }
+    this.conclude(r, how);
+  }
+
+  private conclude(r: Running, how: CutsceneEnd): void {
     this.run = null;
     this.keyAt = -1; this.keyMs = 0; this.titleLeft = 0;
     live.skip = 0; live.curtain = 0;

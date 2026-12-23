@@ -159,6 +159,21 @@ async function world(): Promise<{ d: AudioDirector; ctx: FakeContext }> {
   return { d, ctx };
 }
 
+describe('zone themes', () => {
+  it('the next theme stops the one before it: they share the stems\' gains', async () => {
+    const { d, ctx } = await world();
+    const before = ctx.sources.filter((x) => x.endAt > ctx.currentTime);
+    expect(before.length).toBeGreaterThan(0);
+    vi.useFakeTimers();
+    d.setTheme('rift', 0);
+    vi.advanceTimersByTime(1);
+    vi.useRealTimers();
+    await flush();
+    for (const x of before) expect(x.endAt).toBeLessThanOrEqual(ctx.currentTime);
+    expect(ctx.sources.some((x) => !before.includes(x) && x.endAt > ctx.currentTime + 1)).toBe(true);
+  });
+});
+
 const MUSIC_DEFAULT = perceptual(0.8) * MIXER.music * sceneMusicGain(0.1);
 
 describe('scene buses', () => {

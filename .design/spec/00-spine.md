@@ -1863,8 +1863,8 @@ story gate.
 ### 3.23 Cutscenes <!-- added 2026-12-23: cutscenes -->
 
 A cutscene is data: `SceneDef { id, title, size: 'film' | 'scene' | 'talk' | 'reveal' | 'entrance', beatId?, phase?, recap, parts }`
-(`packages/content/src/scenes/types.ts`). A part is one place: its zone, its `anchor` (an NPC, a league trainer's hall, a point, the
-player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
+(`packages/content/src/scenes/types.ts`). A part is one place: its zone (`null` = wherever the player is), its `anchor` (an NPC, a
+league trainer's hall, a legendary that waits (`static`, turned to the player), a point, the player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
 reshuffled zone moves the scene with it. A person who is an NPC or a league trainer (`npc`) wears the look the game gives them.
 
 - **Time.** `compilePart(part, { beat, voiceMs })` turns a part into one absolute timeline. A shot lasts as long as its lines need and
@@ -1876,6 +1876,12 @@ reshuffled zone moves the scene with it. A person who is an NPC or a league trai
   or theme, a line left out, a cast over 28 people, an action outside its shot and a scene over its size's length.
 - **Seen.** `SCENE_IDS` lists every scene id. `seen:scene:<id>` in `story_flags` records that one was watched; no beat, NPC or quest
   may wait for it (validate).
+- **The league** (`scenes/league.ts`). `enter_<id>` stages each of the twelve met in their own hall (their two `pre` lines, their last
+  partner beside them), `won_<id>` their `post` lines and the badge. `LEAGUE_LOSS` is what each says to somebody who lost to them.
+- **The reveals** (`scenes/reveals.ts`). `meet_<species>` for the ten legendaries and the four mythicals that arrive
+  (`ARRIVING_MYTHICALS`): at most 20 s, no words, one image from the creature's own myth. Voidraxis is never shown whole.
+- **The end.** `rift_edge` goes from the Rift to noon in Mirevale and is followed by the credits.
+- **Creatures** play only the clips every rig has (`CREATURE_CLIPS`); the gate refuses another name.
 - **The opening** (`scenes/opening.ts`) is `OPENING`, the player's choice, then `openingEnd(partner)`; it leaves the player at
   `OPENING_EXIT`.
 

@@ -11,7 +11,7 @@
  */
 import { BufferAttribute, DoubleSide, FrontSide, Group, MeshStandardNodeMaterial } from 'three/webgpu';
 import type { BufferGeometry, Mesh, Node, Object3D } from 'three/webgpu';
-import { abs, attribute, dot, float, mix, mrt, normalFlat, normalView, oneMinus, positionViewDirection, pow, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, dot, float, mix, mrt, normalFlat, normalView, oneMinus, positionViewDirection, pow, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LAYERS } from '../descriptors.js';
@@ -48,6 +48,9 @@ export interface ScenePropStageOptions {
   readonly compile?: (o: Object3D) => Promise<void>;
 }
 
+/** `userData` mark of a copy in a hand. */
+const HELD = 'ewaHeld';
+
 interface Template { readonly scene: Object3D; readonly geometries: readonly BufferGeometry[] }
 interface Placed { readonly object: Group; body: Object3D | null }
 
@@ -72,8 +75,11 @@ export class ScenePropStage implements SceneProps {
   /** Whether `model` would show at once. */
   ready(model: string): boolean { return this.loaded.has(model); }
 
-  /** A copy of `model` under `parent`, empty until the model is ready. `id` is the scene's handle for `partOf`; taken = the old copy goes. */
-  add(id: string, model: string, parent: Object3D): { readonly object: Object3D; dispose(): void } {
+  /**
+   * A copy of `model` under `parent`, empty until the model is ready. `id` is the scene's handle for `partOf`; taken = the old
+   * copy goes. `held`: in somebody's hand it keeps its colour in a grey zone, as they do.
+   */
+  add(id: string, model: string, parent: Object3D, held = false): { readonly object: Object3D; dispose(): void } {
     this.placed.get(id)?.object.removeFromParent();
     const object = new Group();
     object.name = `ewa:scene-prop:${id}`;
@@ -83,6 +89,7 @@ export class ScenePropStage implements SceneProps {
     const show = (t: Template | null): void => {
       if (t === null || this.disposed || this.placed.get(id) !== p) return;
       p.body = t.scene.clone(true);
+      if (held) p.body.traverse((x) => { x.userData = { ...x.userData, [HELD]: true }; });
       object.add(p.body);
     };
     const now = this.loaded.get(model);
@@ -169,7 +176,9 @@ export function createScenePropMaterial(u: SharedUniforms): MeshStandardNodeMate
   const P = SCENE_PROP;
   const paint = attribute('color', 'vec4') as unknown as Node<'vec4'>;
   const gloss = attribute('_gloss', 'float') as unknown as Node<'float'>;
-  const h = harvestBlend(u) as Node<'float'>;
+  // one number per piece, so a held copy draws with the same program
+  const world = uniform(1).onObjectUpdate(({ object }) => (object?.userData[HELD] === true ? 0 : 1));
+  const h = (harvestBlend(u) as Node<'float'>).mul(world) as Node<'float'>;
   const left = oneMinus(h);   // nothing burns or gleams in a harvested place
   const albedo = harvestDrain(paint.rgb as unknown as Node<'vec3'>, h);
   const m = new MeshStandardNodeMaterial();

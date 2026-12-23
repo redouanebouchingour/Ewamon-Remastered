@@ -9,6 +9,7 @@ import type { ActionFunctionArgs } from 'react-router';
 import { RegisterReq } from '@ewa/protocol';
 import type { InventoryDeltaBody, StoryLeg } from '@ewa/protocol';
 import type { CreatureInstance } from '@ewa/core';
+import { ARRIVING_MYTHICALS } from '@ewa/content';
 import { displayName, itemInfo, speciesName, wornForm, zoneName } from '../data/content';
 import { ApiFailure, apiFetch, storeTokens } from '../net/api';
 import { describeError, statusOf, toActionError } from '../net/errors';
@@ -20,6 +21,8 @@ import { useQuestTracking } from '../state/questTracking';
 import { noteTutorialEvent } from '../state/tutorial';
 import { questById } from '../data/quests';
 import { presentItemUse } from './itemUseFeedback';
+import { requestScene } from '../cutscene/request';
+import { hasSeen } from '../cutscene/seen';
 
 // ---- auth ---------------------------------------------------------------------------------------------
 
@@ -274,6 +277,12 @@ export const shopAction = runner({
   },
 });
 
+/** A mythical handed over arrives in the world, the first time. */
+function arrives(species: string): void {
+  const id = `meet_${species}`;
+  if (ARRIVING_MYTHICALS.includes(species) && !hasSeen(id)) requestScene(id);
+}
+
 export const passAction = runner({
   async claim(p) {
     const res = await apiFetch('battlePassClaim', { body: { level: num(p['level']) } });
@@ -288,6 +297,7 @@ export const passAction = runner({
     const species = str(p['species']) === 'noxmyth' ? 'noxmyth' : 'lumyth';
     const res = await apiFetch('battlePassMythical', { body: { species } });
     applyInv({ creaturesAdded: res.creaturesAdded });
+    arrives(species);
     return { species };
   },
   /** a daily / weekly mission: `POST /quests/claim { questId: 'daily:<key>' | 'weekly:<key>', objectiveId: missionId }` */
@@ -319,6 +329,8 @@ export const questAction = runner({
     if (useQuestTracking.getState().tracked === questId) useQuestTracking.getState().setTracked(null);
     uiSound('ui_quest_done');
     toast('success', `${def?.title ?? 'Quest'} complete. Rewards claimed.`);
+    const gift = def?.rewards.creature?.species;
+    if (gift !== undefined) arrives(gift);
     return { questId };
   },
 });

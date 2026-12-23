@@ -302,7 +302,16 @@ describe('§40.6 --bytes roll-up', () => {
     expect(failing(fakePublic({ misc: CEILINGS.misc + 1 }))).toEqual(['basis/ + icons/ + fonts/ + keyart/']);
     const full = fakePublic({ creatures: CEILINGS.creatures, models: CEILINGS.models, people: CEILINGS.people, 'scene-models': CEILINGS['scene-models'], materials: CEILINGS.materials, audio: CEILINGS.audio, misc: 1024, stray: CEILINGS.total - (CEILINGS.creatures + CEILINGS.models + CEILINGS.people + CEILINGS['scene-models'] + CEILINGS.materials + CEILINGS.audio) });
     expect(failing(full)).toEqual(['total public/']);
-    expect(CEILINGS).toEqual({ creatures: 56 * MiB, models: 12 * MiB, people: 24 * MiB, 'scene-models': 1.5 * MiB, materials: 90 * MiB, audio: 80 * MiB, misc: 2 * MiB, total: 320 * MiB });
+    expect(CEILINGS).toEqual({ creatures: 56 * MiB, models: 12 * MiB, people: 24 * MiB, 'scene-models': 1.5 * MiB, materials: 90 * MiB, audio: 112 * MiB, misc: 2 * MiB, total: 320 * MiB });
+  });
+
+  it('counts the recorded lines of audio/voice/ beside what the audio manifest lists', () => {
+    const dir = fakePublic({ audio: CEILINGS.audio - MiB });
+    mkdirSync(join(dir, 'audio', 'voice'));
+    writeFileSync(join(dir, 'audio', 'voice', 'wynn.webm'), new Uint8Array(MiB));
+    expect(failing(dir)).toEqual([]);
+    writeFileSync(join(dir, 'audio', 'voice', 'wynn.m4a'), new Uint8Array(1));
+    expect(failing(dir)).toEqual(['audio/']);
   });
 
   it('a returning creatures/anim/ folder is an error under every ceiling, even when empty', () => {

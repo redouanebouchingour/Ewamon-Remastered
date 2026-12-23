@@ -1,0 +1,149 @@
+{
+  "wynn": {
+    "name": "Prof. Wynn",
+    "language": "English",
+    "seed": 12,
+    "description": "Woman, 61 years old, low alto voice with a dry, grainy, weathered texture and a little breath left over at the end of each sentence. A former official who now teaches, at the end of a very long day. Speaks in short, plain sentences at a slow, even pace, with small pauses between them, letting the last word fall. Tired all the way through, with a quiet warmth underneath. Natural, intimate delivery close to the microphone, never theatrical. Soft British accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "I kept the records for thirty years. Good paper, bad light. You learn to read slowly. Sit down, if you like. The tea is old, but it is still warm."
+  },
+  "sable": {
+    "name": "Sable",
+    "language": "English",
+    "seed": 21,
+    "description": "Androgynous young adult, 18 years old, voice between a high tenor and a low alto, clear and slightly husky. Speaks quickly in clipped phrases, guarded and proud, holding feelings back, a little defensive, ending sentences short. Natural and understated, never cartoonish. Light neutral British accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "I got here first. I'm not bragging, it's just true. You can stand there if you want. I don't need the help, and I didn't ask for it."
+  },
+  "varn": {
+    "name": "Comptroller Odile Varn",
+    "language": "English",
+    "seed": 32,
+    "description": "Woman, about 58 years old, smooth, composed low mezzo-soprano voice with a cool, polished tone. A senior administrator: calm, exact and courteous, every consonant finished, measured steady pace, level volume. Her pitch stays low and level in every sentence, questions included, and falls at the end; she never raises her voice. Polite certainty with no warmth added and no menace played. Natural, never theatrical. Formal British accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Good morning. Please take a seat, this will not take long. Your form is complete, and I thank you for that. Who signed it? There is one small matter on the second page."
+  },
+  "mira": {
+    "name": "Mira Thornwell",
+    "language": "English",
+    "seed": 41,
+    "description": "Woman, 46 years old, warm, clear mezzo-soprano voice with an earthy, slightly sun-dried texture. A woodland keeper who measures things and trusts what she measures. Speaks at an easy, practical pace, plain and direct, with friendly attention and small thoughtful stops. Natural, never theatrical. Gentle Welsh lilt. Clean studio recording, no music, no background noise.",
+    "ref_text": "Mind the roots, they were here before the path was. I water this bed in the morning and that one at dusk. Nothing clever about it. You look, you write it down, and you come back."
+  },
+  "reeve": {
+    "name": "Assessor Tamsin Reeve",
+    "language": "English",
+    "seed": 51,
+    "description": "Woman, 33 years old, light, bright soprano voice with a clean, slightly nasal ring. A field official who likes her work: friendly, brisk and well organised, a quick lively pace, sentences that lift a little, an easy smile in the tone. Polite and matter-of-fact, never cold. Natural, never theatrical. Light Edinburgh Scottish accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Hello there, you've found the right desk. I'll need a name, a date and a signature, and then you can get on with your day. The blue copy is yours. Mind the step on your way out."
+  },
+  "karn": {
+    "name": "Karn Emberlitt",
+    "language": "English",
+    "seed": 61,
+    "description": "Man, 48 years old, big, chesty bass-baritone voice, warm and rounded with a little smoke in it. A master smith who runs a loud yard: open, proud, hearty, speaks from the belly at a steady, solid pace, and leans on the plain words. Generous rather than gruff. Natural, never theatrical. Broad Yorkshire accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Shut the door, you're letting the heat out. That hammer was here when I started, and it'll be here when I stop. Hold the iron steady. There, now you've made something."
+  },
+  "maren": {
+    "name": "Captain Maren",
+    "language": "English",
+    "seed": 71,
+    "description": "Man, 62 years old, deep, gravelly, salt-worn bass voice, very relaxed. A harbourmaster who has seen every kind of weather: slow, rolling pace, dry humour kept behind the words, long easy pauses, soft volume. Gentle and unimpressed. Natural, never theatrical. West Country English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Tie her up on the left, the right side leaks. We had fog this morning, and we'll have it again tonight. No sense in hurrying a tide. Pull up a crate and sit."
+  },
+  "zia": {
+    "name": "Zia Volt",
+    "language": "English",
+    "seed": 81,
+    "description": "Woman, 25 years old, high, bright, crackling voice with a sharp edge. An engineer who thinks faster than she talks: very quick, energetic pace, clipped phrases that run into each other, cheeky confidence, hardly a breath between sentences. Natural, never cartoonish or theatrical. Light Australian accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Right, red switch is off, green switch is on, and the yellow one we don't talk about. I fixed it twice this week. Hand me that cable. No, the other one, quick."
+  },
+  "tam": {
+    "name": "Tam",
+    "language": "English",
+    "seed": 91,
+    "description": "Man, 61 years old, light, thin, wind-worn tenor voice, soft and a little hoarse. A lineman who has worked outdoors and alone all his life: kind, mild, unhurried, with gaps where he looks for a word and then goes on without it, untroubled. Quiet volume. Natural, never theatrical, never comic. Soft Scottish Highland accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "It's a fine day for it, a bit of wind from the west. I bring my own bread up here. You check the bolt, and then you check it again. After that you can look at the view."
+  },
+  "petra": {
+    "name": "Petra Stonewright",
+    "language": "English",
+    "seed": 101,
+    "description": "Woman, 38 years old, low, rough contralto voice, husky and dusty, with weight in it. A mine boss: blunt, dry, strong, speaks in short flat statements at a firm, moderate pace, and stops when she is done. Tough on the surface, loyal underneath. Natural, never theatrical. Northern English accent, Lancashire. Clean studio recording, no music, no background noise.",
+    "ref_text": "Helmet on, or you stay up here. The left tunnel is dry and the right one isn't. I don't say things twice. Bring the lamp, and count the props as we go."
+  },
+  "nyx": {
+    "name": "Nyx Hollow",
+    "language": "English",
+    "seed": 111,
+    "description": "Woman, 34 years old, soft, breathy, silvery voice, pitched in the middle and close to a whisper, slightly unsteady. She sleeps badly and listens more than she speaks: hushed, careful, slow pace, trailing sentence ends, as if somebody were asleep in the next room. Kind and a little frightened. Natural, never spooky or theatrical. Soft Irish accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Close the window, would you, the wind gets into everything. I made soup, and then I forgot about it. It's quieter after midnight. You can put your coat on the chair."
+  },
+  "quill": {
+    "name": "Bursar Elias Quill",
+    "language": "English",
+    "seed": 121,
+    "description": "Man, 47 years old, light, dry tenor voice, papery and precise, a little nasal. A bookkeeper who copies everything by hand: gentle, scrupulous, modest, an even, careful pace with every word placed as if it were being written down, tired and kindly. Quiet volume. Natural, never theatrical. Educated southern English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "I use the black ink for the totals and the brown for everything else. It dries more slowly, but it lasts. If I make a mistake, I leave it in and write the correction beside it."
+  },
+  "rell": {
+    "name": "Marshal Rell",
+    "language": "English",
+    "seed": 131,
+    "description": "Man, 45 years old, very deep, hard bass voice with gravel in it, dense and heavy. The commander of a town gate: stern, immovable, sparing with words, short sentences with full stops you can hear, slow firm pace, low steady volume, never shouting. Natural, never theatrical. Strong Glasgow Scottish accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "The gate shuts at ten. Not five past. Leave the cart where it is and bring the papers. I've stood here in worse rain than this, and so has the wall."
+  },
+  "hollis": {
+    "name": "Assessor Bram Hollis",
+    "language": "English",
+    "seed": 141,
+    "description": "Man, 36 years old, smooth, light baritone voice, high in his range, clear and polished with no roughness at all. A field official with a good argument: courteous, sincere, fluent, a flowing, slightly quick pace and gently rising phrases, like somebody used to reading a notice aloud in the open air. Natural, never smug, never theatrical. Refined southern English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Thank you all for coming out so early. I have the notice here, and I'm happy to read it as often as anybody likes. There's no hurry. If something isn't clear, please do say so."
+  },
+  "sylvane": {
+    "name": "Sylvane",
+    "language": "English",
+    "seed": 152,
+    "description": "Man, 72 years old, low, clear, resonant baritone voice with a cool, open tone like air over stone. The keeper of a mountain shrine: serene, exact, unhurried, long even phrases and calm silences, authority without weight. Natural, never mystical or theatrical. Light Scandinavian accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "The path is steep, and you have done well to walk it. We sweep the steps every morning, and every night the snow comes back. Drink some water. The view will wait for you."
+  },
+  "shrinekeeper": {
+    "name": "the Shrinekeeper",
+    "language": "English",
+    "seed": 161,
+    "description": "Man, 76 years old, thin, cracked, high old voice, dry as paper, with a faint tremble. He looks after a place where few people come: very slow pace, plain gentle words, a breath before each sentence, quiet and patient, glad of a visitor. Natural, never mystical or theatrical. Rural English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "You may leave your shoes by the door. The lamp needs oil twice a day, and I need a chair once an hour. It is a small place. People find it when they are ready to sit down."
+  },
+  "clerk": {
+    "name": "the Clerk of the Hall",
+    "language": "English",
+    "seed": 171,
+    "description": "Man, 63 years old, soft, round, middle-pitched voice, slightly stuffy and wavering. A city clerk who has always known where everything is and today is not sure: polite, flustered, worried, an uneven pace that hurries and then stops short. Quiet volume. Natural, never comic or theatrical. London accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "The reading room is through there, second door along. I put the key down a moment ago, and now I can't see it. Do excuse me. We open at nine, we have always opened at nine."
+  },
+  "kirei": {
+    "name": "Warden Kirei",
+    "language": "English",
+    "seed": 181,
+    "description": "Woman, 35 years old, high, clear, bell-like voice, cool and very clean. A keeper of records who already knows the answer: crisp, exact, light on every syllable, a neat, slightly quick pace, a private amusement that never becomes a laugh. Natural, never theatrical. Neutral, precise international English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "You are early, by a minute and a half. I like that. The list has nine names on it, and one of them is spelled wrong. Take your time, I have already counted the chairs."
+  },
+  "veil": {
+    "name": "Warden Veil",
+    "language": "English",
+    "seed": 191,
+    "description": "Man, 30 years old, hushed, airy, light tenor voice, more breath than tone, smooth and close to the microphone. A night watchman and a reader of long books: still, attentive, slow pace, long pauses, level pitch, very low volume, courteous and a little distant. Natural, never sinister or theatrical. Neutral British accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "I walk the wall at night, when the lamps are low. There is a page I have read many times. Come in, and close it behind you. Nobody else is awake."
+  },
+  "aurelia": {
+    "name": "Warden Aurelia",
+    "language": "English",
+    "seed": 201,
+    "description": "Woman, 42 years old, full, round, golden mezzo-soprano voice, soft-edged and generous. She looks after what is still whole: warm, motherly, steady, a flowing, relaxed pace, a smile you can hear, and firmness under it. Natural, never sugary or theatrical. Light French accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Come, sit near the stove, your hands are cold. We have bread, we have apples, and we have enough blankets for everyone. I counted them myself this morning. Eat first, and then we talk."
+  },
+  "zeon": {
+    "name": "Champion Zeon",
+    "language": "English",
+    "seed": 211,
+    "description": "Man, 50 years old, deep, velvety baritone voice, calm and resonant with a dark, quiet grain. A champion who has nothing left to prove: unshowy, patient, amused by little, kind, a slow, easy pace and a voice that fills the room without rising. Natural, intimate, never grand or theatrical. Neutral, warm English accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "You found the stairs, then. Most people stop at the second landing to catch their breath. I still do. Take a moment, and look at the hall. It has been waiting longer than I have."
+  }
+}

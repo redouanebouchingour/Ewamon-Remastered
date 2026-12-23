@@ -23,12 +23,16 @@ export const PERSON_CLIPS = [
   'talk_a', 'talk_b', 'point', 'sit', 'kneel', 'look_up', 'hand_over', 'bow', 'shocked', 'crouch',
 ] as const;
 export type PersonClip = (typeof PERSON_CLIPS)[number];
+/** What every rigged creature can do (its own fidgets, `idle_roar` and the like, differ from one to the next). */
+export const CREATURE_CLIPS = ['idle', 'idle_look', 'walk', 'windup', 'lunge', 'hurt', 'recoil', 'faint', 'celebrate', 'enter', 'exit'] as const;
 
 /** Where a part stands. */
 export type SceneAnchor =
   | { readonly kind: 'npc'; readonly id: string }
   | { readonly kind: 'point'; readonly x: number; readonly z: number; readonly yaw: number }
   | { readonly kind: 'hall'; readonly leagueId: string }
+  /** where a legendary of the zone waits, turned to the player */
+  | { readonly kind: 'static'; readonly species: string }
   | { readonly kind: 'player' };
 
 export type CastMember =
@@ -147,7 +151,7 @@ export interface SceneShot {
 export type SceneHold = 'page' | 'look' | 'starter';
 
 export interface ScenePart {
-  /** null: the empty stage of the prologue (no zone) */
+  /** null: wherever the player is */
   readonly zoneId: ZoneId | null;
   readonly anchor: SceneAnchor;
   /** 0..1 through the day; absent = the world's own */

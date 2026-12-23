@@ -97,7 +97,8 @@ export async function filterWav(inWav: string, outWav: string, af: string, sampl
   await run('ffmpeg', ['-hide_banner', '-nostdin', '-loglevel', 'error', '-y', '-i', inWav, '-af', af, '-ar', String(sampleRate), '-ac', String(channels), '-c:a', 'pcm_f32le', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-map_metadata', '-1', '-f', 'wav', outWav]);
 }
 
-export type EncodeProfile = 'stem' | 'ambience' | 'sfx';
+/** `voice`: one person talking, the clips of tools/voice-pipeline (§40.4.9). */
+export type EncodeProfile = 'stem' | 'ambience' | 'sfx' | 'voice';
 
 /**
  * §40.4.5 + §40.4.7 bitrates. Opus runs constrained VBR (the §40.4.5 table says `-vbr on`; unconstrained VBR measured
@@ -108,6 +109,7 @@ export const ENCODE: Readonly<Record<EncodeProfile, { readonly opusKbps: number;
   stem: { opusKbps: 96, aacKbps: 112, channels: 2 },
   ambience: { opusKbps: 80, aacKbps: 96, channels: 2 },
   sfx: { opusKbps: 64, aacKbps: 80, channels: 1 },
+  voice: { opusKbps: 48, aacKbps: 64, channels: 1 },
 };
 
 const BITEXACT = ['-fflags', '+bitexact', '-flags:a', '+bitexact', '-map_metadata', '-1'];

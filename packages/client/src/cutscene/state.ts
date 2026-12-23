@@ -22,12 +22,14 @@ export interface CutsceneState {
   /** the timeline waits for the player */
   readonly hold: SceneHold | null;
   /** what a skipped scene told, until it is read */
-  readonly recap: { readonly title: string; readonly text: string } | null;
-  set(p: Partial<Pick<CutsceneState, 'scene' | 'subtitle' | 'title' | 'hold' | 'recap'>>): void;
+  readonly recap: { readonly title: string; readonly text: string; readonly kicker?: string } | null;
+  /** the credits roll (after the last film, or from Memories) */
+  readonly credits: boolean;
+  set(p: Partial<Pick<CutsceneState, 'scene' | 'subtitle' | 'title' | 'hold' | 'recap' | 'credits'>>): void;
   reset(): void;
 }
 
-const NONE = { scene: null, subtitle: null, title: null, hold: null, recap: null } as const;
+const NONE = { scene: null, subtitle: null, title: null, hold: null, recap: null, credits: false } as const;
 
 export const useCutsceneStore = create<CutsceneState>()(
   subscribeWithSelector((set) => ({
@@ -40,7 +42,7 @@ export const useCutsceneStore = create<CutsceneState>()(
 /** A cutscene has the screen (its recap card counts: the player still reads). */
 export function cutsceneOpen(): boolean {
   const s = useCutsceneStore.getState();
-  return s.scene !== null || s.recap !== null;
+  return s.scene !== null || s.recap !== null || s.credits;
 }
 
 /** Per-frame values: `curtain` 0..1 over the picture, `skip` 0..1 of the held key. */

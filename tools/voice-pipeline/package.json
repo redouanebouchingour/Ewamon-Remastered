@@ -1,0 +1,16 @@
+{
+  "name": "@ewa/voice-pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -b",
+    "record": "node record.mjs",
+    "plan": "node record.mjs --plan"
+  },
+  "dependencies": {
+    "@ewa/audio-pipeline": "workspace:*",
+    "@ewa/content": "workspace:*"
+  },
+  "devDependencies": {}
+}
