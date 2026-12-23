@@ -141,4 +141,82 @@ describe('guilds (§30.7.3)', () => {
     expect(await mine(b)).toBeNull();
     expect((await api(s, 'GET', `/guilds/${id}`, b.access)).status).toBe(404);
   }, 60_000);
+
+  /** a leader with an officer, a member and a player outside the guild; the tag comes from the leader's id */
+  async function crew() {
+    const [leader, officer, member, outsider] = [await register(s), await register(s), await register(s), await register(s)];
+    await s.repos.db.transaction((tx) => s.repos.players.addMoney(tx, leader.id, 20_000));
+    const tag = leader.id.replace(/-/g, '').slice(0, 4).toUpperCase();
+    const name = `Crew ${tag}`;
+    const { id } = (await api(s, 'POST', '/guilds', leader.access, { name, tag })).body as { id: string };
+    for (const u of [officer, member]) expect((await api(s, 'POST', `/guilds/${id}/join`, u.access, {})).status).toBe(200);
+    expect((await api(s, 'POST', `/guilds/${id}/promote`, leader.access, { playerId: officer.id })).status).toBe(200);
+    const post = async (u: { access: string }, what: string, body: Record<string, unknown>) => {
+      const r = await api(s, 'POST', `/guilds/${id}/${what}`, u.access, body);
+      return r.status === 200 ? 200 : `${r.status} ${r.body.code as string}`;
+    };
+    const guild = async () => (await api(s, 'GET', `/guilds/${id}`, outsider.access)).body as { motd: string; leaderId: string; members: { playerId: string; role: string }[] };
+    const role = async (u: { id: string }) => (await guild()).members.find((m) => m.playerId === u.id)?.role;
+    return { id, name, leader, officer, member, outsider, post, guild, role };
+  }
+
+  it('demoting: the leader only, never yourself, a plain member or somebody outside; the officer is told', async () => {
+    const { leader, officer, member, outsider, name, post, role } = await crew();
+    const j = await enter(s, officer, 'mirevale');
+    for (const u of [officer, member, outsider]) expect(await post(u, 'demote', { playerId: officer.id })).toBe('403 Forbidden');
+    expect(await post(officer, 'demote', { playerId: leader.id })).toBe('403 Forbidden');
+    expect(await post(leader, 'demote', { playerId: leader.id })).toBe('400 InvalidArgument');
+    expect(await post(leader, 'demote', { playerId: member.id })).toBe('409 notOfficer');
+    expect(await post(leader, 'demote', { playerId: outsider.id })).toBe('404 NotFound');
+    expect(await post(leader, 'demote', {})).toBe('400 invalidPayload');
+    expect(await role(officer)).toBe('officer');
+    expect(ofType(j.msgs, 'toast').filter((m) => m.text.includes(name))).toEqual([]);
+
+    expect(await post(leader, 'demote', { playerId: officer.id })).toBe(200);
+    expect(await role(officer)).toBe('member');
+    await waitFor(() => ofType(j.msgs, 'toast').some((m) => m.text === `You are no longer an officer of ${name}. You are still a member.`), 3000);
+    // the officer's rights are gone
+    expect(await post(officer, 'kick', { playerId: member.id })).toBe('403 Forbidden');
+    await j.room.leave(true);
+  }, 60_000);
+
+  it('demoting leaves the hand-over and leaving rules as they were', async () => {
+    const { leader, officer, post, role, guild } = await crew();
+    expect(await post(leader, 'demote', { playerId: officer.id })).toBe(200);
+    expect(await post(leader, 'leave', {})).toBe('409 leaderMustPromote');
+    // a demoted officer climbs again one step at a time, and takes over
+    expect(await post(leader, 'promote', { playerId: officer.id })).toBe(200);
+    expect(await role(officer)).toBe('officer');
+    expect(await post(leader, 'promote', { playerId: officer.id })).toBe(200);
+    expect((await guild()).leaderId).toBe(officer.id);
+    // the old leader is an officer now and can be demoted by the new one, not the other way round
+    expect(await post(leader, 'demote', { playerId: officer.id })).toBe('403 Forbidden');
+    expect(await post(officer, 'demote', { playerId: leader.id })).toBe(200);
+    expect(await role(leader)).toBe('member');
+    expect(await post(leader, 'leave', {})).toBe(200);
+  }, 60_000);
+
+  it('the guild message: the leader and officers write it, trimmed, filtered and capped; the others online are told once', async () => {
+    const { leader, officer, member, outsider, name, post, guild } = await crew();
+    const j = await enter(s, member, 'mirevale');
+    const told = () => ofType(j.msgs, 'toast').filter((m) => m.text.includes(name)).map((m) => m.text);
+    expect(await post(member, 'motd', { motd: 'hi' })).toBe('403 Forbidden');
+    expect(await post(outsider, 'motd', { motd: 'hi' })).toBe('409 NotGuildMember');
+    expect(await post(leader, 'motd', { motd: 'you b1tch' })).toBe('400 blockedWord');
+    expect(await post(leader, 'motd', { motd: 'x'.repeat(201) })).toMatch(/^400 /);
+    expect((await guild()).motd).toBe('');
+    expect(told()).toEqual([]);
+
+    expect(await post(officer, 'motd', { motd: '  Raid on \n Friday  ' })).toBe(200);
+    expect((await guild()).motd).toBe('Raid on Friday');
+    await waitFor(() => told().length === 1, 3000);
+    expect(told()).toEqual([`${officer.username} wrote a new message for ${name}. Read it under Guild.`]);
+    // the same text again and clearing it are not news
+    expect(await post(leader, 'motd', { motd: 'Raid on Friday' })).toBe(200);
+    expect(await post(leader, 'motd', { motd: '   ' })).toBe(200);
+    expect((await guild()).motd).toBe('');
+    expect(await post(leader, 'motd', { motd: 'x'.repeat(200) })).toBe(200);
+    await waitFor(() => told().length === 2, 3000);
+    await j.room.leave(true);
+  }, 60_000);
 });

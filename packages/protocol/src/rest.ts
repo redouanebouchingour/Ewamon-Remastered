@@ -209,13 +209,15 @@ export const MessageViewSchema = z.object({
 });
 export type MessageView = z.infer<typeof MessageViewSchema>;
 
+/** The guild message (message of the day), in characters. */
+export const GUILD_MOTD_MAX = 200;
 export const GUILD_ROLES = ['leader', 'officer', 'member'] as const;
 export const GuildViewSchema = z.object({
   id: Uuid,
   name: z.string().min(3).max(24),
   tag: z.string().regex(GUILD_TAG_RE),
   leaderId: Uuid,
-  motd: z.string().max(200),
+  motd: z.string().max(GUILD_MOTD_MAX),
   memberCount: z.number().int().min(0).max(50),
   createdAt: IsoDate,
 });
@@ -589,6 +591,8 @@ export const GuildsQuery = z.object({ search: z.string().max(24).optional() });
 export const GuildParams = z.object({ id: Uuid });
 export const GuildCreateReq = z.object({ name: z.string().min(3).max(24), tag: z.string().regex(GUILD_TAG_RE) });
 export const GuildMemberReq = z.object({ playerId: Uuid.optional() });
+/** POST /guilds/:id/motd: the leader or an officer writes the guild message; empty (or only spaces) clears it. */
+export const GuildMotdReq = z.object({ motd: z.string().max(GUILD_MOTD_MAX) });
 export const GuildListRes = z.array(GuildViewSchema);
 export const GuildDetailRes = GuildViewSchema.extend({ members: z.array(GuildMemberViewSchema) });
 export type GuildDetail = z.infer<typeof GuildDetailRes>;
@@ -1646,6 +1650,8 @@ export const ROUTES = {
   guildLeave: route({ method: 'POST', path: '/guilds/:id/leave', auth: 'bearer', params: GuildParams, request: GuildMemberReq, response: GuildViewSchema, limit: 'guildOp' }),
   guildKick: route({ method: 'POST', path: '/guilds/:id/kick', auth: 'bearer', params: GuildParams, request: GuildMemberReq, response: GuildViewSchema, limit: 'guildOp' }),
   guildPromote: route({ method: 'POST', path: '/guilds/:id/promote', auth: 'bearer', params: GuildParams, request: GuildMemberReq, response: GuildViewSchema, limit: 'guildOp' }),
+  guildDemote: route({ method: 'POST', path: '/guilds/:id/demote', auth: 'bearer', params: GuildParams, request: GuildMemberReq, response: GuildViewSchema, limit: 'guildOp' }),
+  guildMotd: route({ method: 'POST', path: '/guilds/:id/motd', auth: 'bearer', params: GuildParams, request: GuildMotdReq, response: GuildViewSchema, limit: 'guildOp' }),
   leaderboard: route({ method: 'GET', path: '/leaderboard', auth: 'bearer', query: LeaderboardQuery, response: LeaderboardRes }),
   playerPublic: route({ method: 'GET', path: '/players/:username', auth: 'bearer', params: UsernameParams, response: PublicProfileSchema }),
   battlePass: route({ method: 'GET', path: '/battle-pass', auth: 'bearer', response: BattlePassStateSchema }),

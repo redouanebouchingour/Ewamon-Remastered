@@ -1648,7 +1648,8 @@ cannot be skipped: a trainer who sees the player starts the sequence, "!" over t
   automatically in the win's end transaction (as the old game did; no claim step), in the battle's `rewards.items`, the
   `inventoryDelta` and a toast; the legacy profile badge ("Cup Scout"), flair and frame have no counterpart and are
   left out. Counted per ISO week (`cup:<weekKey>` synthetic quest rows, claimed when granted; a cup runs Monday to
-  Monday UTC, the same week), at the time the battle ends; pruned with the daily / weekly rows after 14 days. Not in
+  Monday UTC, the same week), at the time the battle ends; pruned with the daily / weekly rows after 14 days. The PvP
+  screen reads them as GET /arena `cupProgress` (2026-12-23). Not in
   GET /me yet (the client's mission list reads every synthetic quest with `missions` and would show them as dailies).
   Test: `cup-milestones.test.ts`.
 

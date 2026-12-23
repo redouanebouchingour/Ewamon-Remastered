@@ -4,13 +4,14 @@
  *   the win that reaches it; counting stops at 12; a new week starts again from 0; the rollover prunes old weeks
  * - live: a Weekly Cup win in the arena that reaches a milestone pays its items in the battle's own end transaction
  *   (`battleEnd` rewards, `inventoryDelta`, a toast); the loser's count does not move
+ * - GET /arena `cupProgress`: the wins of this week and the milestones with what each pays and which are reached
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client as SdkClient } from '@colyseus/sdk';
 import type { Room as SdkRoom } from '@colyseus/sdk';
 import { weeklyCup } from '@ewa/content';
 import { ArenaState } from '@ewa/protocol';
-import type { SeatReservation, ServerMessage } from '@ewa/protocol';
+import type { ArenaCupProgress, SeatReservation, ServerMessage } from '@ewa/protocol';
 import { newCreature } from '../src/game/creatures';
 import { recordCupWin } from '../src/liveops/cup';
 import { CUP_MILESTONES, cupQuestId } from '../src/liveops/missions';
@@ -64,6 +65,37 @@ describe('Weekly Cup milestones', () => {
     await pruneSynthetic({ repos: s.repos, clock: s.time.clock, log: undefined as never, bus: undefined as never }, start + 3 * WEEK_MS);
     expect(await s.repos.db.transaction((tx) => s.repos.progress.quest(tx, acc.id, cupQuestId(weekKey(start))))).toEqual([]);
     expect(await s.repos.db.transaction((tx) => s.repos.progress.quest(tx, acc.id, cupQuestId(weekKey(next))))).toHaveLength(3);
+  });
+
+  it('GET /arena shows the week: nothing yet, some reached, all of them, and from 0 in a new week', async () => {
+    const acc = await register(s);
+    const start = s.time.clock();
+    const win = async (n: number) => {
+      for (let i = 0; i < n; i++) await s.repos.db.transaction((tx) => recordCupWin(tx, s.repos, acc.id, start, 'battle'));
+    };
+    const progress = async () => (await api(s, 'GET', '/arena', acc.access)).body.cupProgress as ArenaCupProgress;
+    const state = async () => {
+      const p = await progress();
+      return [p.wins, ...p.milestones.map((m) => m.reached)];
+    };
+    expect(await progress()).toEqual({
+      wins: 0,
+      milestones: [
+        { id: 'cup-3', title: 'Cup Scout', wins: 3, items: { crest_orb: 2 }, reached: false },
+        { id: 'cup-7', title: 'Cup Contender', wins: 7, items: { prism_orb: 2 }, reached: false },
+        { id: 'cup-12', title: 'Cup Champion', wins: 12, items: { rarecandy: 1 }, reached: false },
+      ],
+    });
+    await win(2);
+    expect(await state()).toEqual([2, false, false, false]);
+    await win(3);
+    expect(await state()).toEqual([5, true, false, false]);
+    await win(8);
+    expect(await state()).toEqual([12, true, true, true]);
+    // last week's wins do not count
+    const other = await register(s);
+    for (let i = 0; i < 4; i++) await s.repos.db.transaction((tx) => recordCupWin(tx, s.repos, other.id, start - WEEK_MS, 'battle'));
+    expect((await api(s, 'GET', '/arena', other.access)).body.cupProgress.wins).toBe(0);
   });
 
   it('live: the arena win that reaches 3 cup wins pays 2 crest orbs in its end transaction', async () => {

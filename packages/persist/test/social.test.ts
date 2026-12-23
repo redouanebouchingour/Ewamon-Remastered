@@ -65,6 +65,33 @@ describe('guilds — member cap under the guild row lock', () => {
   });
 });
 
+describe('guild roles and the guild message', () => {
+  it('the leader takes the officer role back; the leader and officers write the message, a member and an outsider do not', async () => {
+    await db.transaction(async (tx) => {
+      const [leader, officer, member, outsider] = [await mkPlayer(tx, undefined, 10_000), await mkPlayer(tx), await mkPlayer(tx), await mkPlayer(tx)];
+      const { id } = await socialRepo.createGuild(tx, { leaderId: leader, name: 'Reed Keepers', tag: 'REED' }, T0);
+      for (const p of [officer, member]) await socialRepo.joinGuild(tx, id, p, at(1));
+      const motd = async () => (await socialRepo.guildById(tx, id))!.motd;
+      await socialRepo.setRole(tx, id, leader, officer, 'officer');
+
+      await socialRepo.setMotd(tx, id, leader, 'from the leader');
+      await socialRepo.setMotd(tx, id, officer, 'from an officer');
+      await expectPersistError('Forbidden', () => socialRepo.setMotd(tx, id, member, 'no'));
+      await expectPersistError('NotGuildMember', () => socialRepo.setMotd(tx, id, outsider, 'no'));
+      expect(await motd()).toBe('from an officer');
+
+      await expectPersistError('Forbidden', () => socialRepo.setRole(tx, id, member, officer, 'member'));
+      await expectPersistError('InvalidArgument', () => socialRepo.setRole(tx, id, leader, leader, 'member'));
+      await expectPersistError('NotGuildMember', () => socialRepo.setRole(tx, id, leader, outsider, 'member'));
+      await socialRepo.setRole(tx, id, leader, officer, 'member');
+      expect((await socialRepo.guildMembers(tx, id)).find((m) => m.playerId === officer)!.role).toBe('member');
+      await expectPersistError('Forbidden', () => socialRepo.setMotd(tx, id, officer, 'no longer'));
+      await socialRepo.setMotd(tx, id, leader, '');
+      expect(await motd()).toBe('');
+    });
+  });
+});
+
 describe('friendships — one row per unordered pair', () => {
   it('a reverse request accepts the pending one instead of creating a second row', async () => {
     await db.transaction(async (tx) => {

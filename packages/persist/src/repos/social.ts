@@ -356,9 +356,16 @@ export const socialRepo = {
     await tx.update(guildMembers).set({ role }).where(and(eq(guildMembers.guildId, guildId), eq(guildMembers.playerId, targetId)));
   },
 
+  /** The guild message, written by the leader or an officer ('' clears it). */
   async setMotd(tx: Tx, guildId: string, actorId: string, motd: string): Promise<void> {
-    const g = await lockGuild(tx, guildId);
-    if (g.leaderId !== actorId) fail('Forbidden', 'leader only');
+    await lockGuild(tx, guildId);
+    const [actor] = await tx
+      .select({ role: guildMembers.role })
+      .from(guildMembers)
+      .where(and(eq(guildMembers.guildId, guildId), eq(guildMembers.playerId, actorId)))
+      .limit(1);
+    if (!actor) fail('NotGuildMember');
+    if (actor.role === 'member') fail('Forbidden', 'leader or officer only');
     await tx.update(guilds).set({ motd: motd.slice(0, 200) }).where(eq(guilds.id, guildId));
   },
 

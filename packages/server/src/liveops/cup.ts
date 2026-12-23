@@ -6,6 +6,7 @@
  * claimed when granted), pruned with the daily and weekly rows by the live-ops rollover.
  */
 import type { Repos, Tx } from '@ewa/persist';
+import type { ArenaCupProgress } from '@ewa/protocol';
 import { CUP_MILESTONES, cupQuestId } from './missions';
 import type { CupMilestone } from './missions';
 import { weekKey } from './schedule';
@@ -17,6 +18,16 @@ export interface CupWin {
   readonly reached: readonly CupMilestone[];
   /** the new totals of every item granted */
   readonly items: Readonly<Record<string, number>>;
+}
+
+/** The player's cup week as the PvP screen shows it (GET /arena `cupProgress`): the wins counted and every milestone. */
+export async function cupProgress(tx: Tx, repos: Pick<Repos, 'progress'>, playerId: string, nowMs: number): Promise<ArenaCupProgress> {
+  const rows = await repos.progress.quest(tx, playerId, cupQuestId(weekKey(nowMs)));
+  const wins = rows.reduce((n, r) => Math.max(n, r.count), 0);
+  return {
+    wins,
+    milestones: CUP_MILESTONES.map((m) => ({ id: m.id, title: m.title.split(':')[0]!, wins: m.wins, items: { ...m.items }, reached: wins >= m.wins })),
+  };
 }
 
 /** Counts one cup win for `playerId` and grants any milestone it reaches. Runs inside the battle's end transaction. */

@@ -446,7 +446,7 @@ describe('route table', () => {
       'POST /marketplace/:id/cancel', 'GET /friends', 'POST /friends/request', 'POST /friends/accept', 'POST /friends/decline',
       'POST /friends/remove', 'GET /messages/:username', 'POST /messages/:username', 'POST /messages/read', 'GET /guilds',
       'GET /guilds/:id', 'POST /guilds', 'POST /guilds/:id/join', 'POST /guilds/:id/leave', 'POST /guilds/:id/kick',
-      'POST /guilds/:id/promote', 'GET /leaderboard', 'GET /players/:username', 'GET /battle-pass', 'POST /battle-pass/claim',
+      'POST /guilds/:id/promote', 'POST /guilds/:id/demote', 'POST /guilds/:id/motd', 'GET /leaderboard', 'GET /players/:username', 'GET /battle-pass', 'POST /battle-pass/claim',
       'POST /battle-pass/mythical-choice', 'GET /history/battles', 'GET /history/trades', 'GET /admin/stats', 'GET /admin/players',
       'GET /admin/metrics', 'POST /admin/ban', 'POST /admin/unban', 'GET /health',
       'GET /admin/players/:id', 'POST /admin/grant/creature', 'POST /admin/grant/item', 'POST /admin/story', 'POST /admin/kick',
@@ -454,7 +454,7 @@ describe('route table', () => {
     ]) {
       expect(paths, must).toContain(must);
     }
-    expect(ROUTE_KEYS).toHaveLength(151); // GET /guilds/mine + POST /start + POST /scenes/seen/:id + the 7 admin-page routes (inspector, grants, story, kick, announce, audit) + the 4 /den routes (Giant Den) + the 5 /dreamrift routes + GET + POST /banner + GET /conversations + the 6 /social routes (prefs, relation, blocks) + POST /dex/rewards/:rewardId/claim + POST /dex/viewed/:speciesId + GET /journal + GET + POST /journal/day/:day + GET /world/rumours/:zoneId + GET + POST /rival/words + POST /shop/haggle + the 5 /npc/quests routes + GET + POST /npc/memory + POST /npc/act + GET /camps + POST /camps/edit + /camps/abandon + GET + POST /bounties + GET /world/ecosystem/:zoneId + GET /nemeses + the 5 daycare / egg routes + GET /ghost + GET /legends + the 3 faction routes + GET /world/shadow + the 3 season routes + the 2 live routes + the 3 weather routes + GET /speedrun + /speedrun/:username + POST /challenge + 60 of §4.7 + the four Phase C6 email routes + Phase D2 POST /creature/:id/tutor + the 7 arena routes + the 2 replay routes + GET /creature/:id/history + the 2 daily routes
+    expect(ROUTE_KEYS).toHaveLength(153); // POST /guilds/:id/demote + /motd + GET /guilds/mine + POST /start + POST /scenes/seen/:id + the 7 admin-page routes (inspector, grants, story, kick, announce, audit) + the 4 /den routes (Giant Den) + the 5 /dreamrift routes + GET + POST /banner + GET /conversations + the 6 /social routes (prefs, relation, blocks) + POST /dex/rewards/:rewardId/claim + POST /dex/viewed/:speciesId + GET /journal + GET + POST /journal/day/:day + GET /world/rumours/:zoneId + GET + POST /rival/words + POST /shop/haggle + the 5 /npc/quests routes + GET + POST /npc/memory + POST /npc/act + GET /camps + POST /camps/edit + /camps/abandon + GET + POST /bounties + GET /world/ecosystem/:zoneId + GET /nemeses + the 5 daycare / egg routes + GET /ghost + GET /legends + the 3 faction routes + GET /world/shadow + the 3 season routes + the 2 live routes + the 3 weather routes + GET /speedrun + /speedrun/:username + POST /challenge + 60 of §4.7 + the four Phase C6 email routes + Phase D2 POST /creature/:id/tutor + the 7 arena routes + the 2 replay routes + GET /creature/:id/history + the 2 daily routes
     expect(paths).toContain('GET /daily');
     expect(paths).toContain('POST /challenge');
     expect(paths).toContain('POST /daily/start');

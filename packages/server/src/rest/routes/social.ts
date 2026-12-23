@@ -1,7 +1,8 @@
 /**
  * §4.7 social rows + §30.7: friends (FriendView online/zoneId/inBattle from presence, never the DB), persisted DMs
  * (pushed live as the spine's `dm` variant through `ewa:dm:<toId>`), guilds (5 000 to found, open join, leader must
- * promote before leaving, kick/promote rules, `ewa:profile` so the room refreshes `PlayerState.guildTag`).
+ * promote before leaving, kick/promote/demote rules, the guild message; members told by a toast wherever they are;
+ * `ewa:profile` so the room refreshes `PlayerState.guildTag`).
  *
  * Usernames in URLs/bodies are lowercased and matched by equality on username_lower (§30.6.6).
  */
@@ -11,11 +12,13 @@ import {
   BlockListRes,
   ConversationsRes,
   FriendListsSchema,
+  GUILD_MOTD_MAX,
   GuildCreateReq,
   GuildCreateRes,
   GuildDetailRes,
   GuildListRes,
   GuildMemberReq,
+  GuildMotdReq,
   GuildParams,
   GuildViewSchema,
   GuildsQuery,
@@ -396,6 +399,46 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
       return repos.social.guildById(tx, id);
     });
     if (view === null) throw new HttpError(404, 'NotFound');
+    return out(deps, GuildViewSchema, guildView(view));
+  });
+
+  /** leader only: officer → member (409 notOfficer for a plain member); the player is told if online */
+  app.post('/guilds/:id/demote', limited('guildOp'), async (req) => {
+    const { id } = GuildParams.parse(req.params);
+    const body = GuildMemberReq.parse(req.body ?? {});
+    if (body.playerId === undefined) throw new HttpError(400, 'invalidPayload');
+    const targetId = body.playerId;
+    const me = req.user.sub;
+    const view = await repos.db.transaction(async (tx) => {
+      const t = (await repos.social.guildMembers(tx, id)).find((m) => m.playerId === targetId);
+      if (t === undefined) throw new HttpError(404, 'NotFound');
+      // first who may do it (403, 400 for yourself), then whether there is anything to take away
+      await repos.social.setRole(tx, id, me, targetId, 'member');
+      if (t.role === 'member') throw new HttpError(409, 'notOfficer');
+      return repos.social.guildById(tx, id);
+    });
+    if (view === null) throw new HttpError(404, 'NotFound');
+    deps.arena.notify(targetId, { type: 'toast', level: 'info', text: `You are no longer an officer of ${view.name}. You are still a member.` });
+    return out(deps, GuildViewSchema, guildView(view));
+  });
+
+  /** leader or officer: the guild message through the DM filter (400 blockedWord); empty clears it; a new one is announced */
+  app.post('/guilds/:id/motd', limited('guildOp'), async (req) => {
+    const { id } = GuildParams.parse(req.params);
+    // the length is checked by the schema, so null here means nothing was left to show
+    const motd = sanitizeChat(GuildMotdReq.parse(req.body).motd, GUILD_MOTD_MAX) ?? '';
+    if (containsBlocked(motd)) throw new HttpError(400, 'blockedWord');
+    const me = req.user.sub;
+    const { view, tell } = await repos.db.transaction(async (tx) => {
+      const before = await repos.social.guildById(tx, id);
+      if (before === null) throw new HttpError(404, 'NotFound');
+      await repos.social.setMotd(tx, id, me, motd);
+      const changed = motd !== '' && motd !== before.motd;
+      return { view: { ...before, motd }, tell: changed ? await repos.social.guildMembers(tx, id) : [] };
+    });
+    for (const m of tell) {
+      if (m.playerId !== me) deps.arena.notify(m.playerId, { type: 'toast', level: 'info', text: `${req.user.usr} wrote a new message for ${view.name}. Read it under Guild.` });
+    }
     return out(deps, GuildViewSchema, guildView(view));
   });
 }

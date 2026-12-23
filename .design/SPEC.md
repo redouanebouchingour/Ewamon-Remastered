@@ -2621,7 +2621,8 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `GET /guilds?search=` · `GET /guilds/:id` | — | `GuildView[]` / `GuildView & { members }` | bearer |
 | `GET /guilds/mine` <!-- amended 2026-12-23: the guild's member view --> | - | `{ guild: (GuildView & { members }) \| null }`: the caller's own guild | bearer |
 | `POST /guilds` | `{ name: 3..24, tag: /^[A-Z0-9]{3,4}$/ }` (costs `GUILD.createCost` 5000, 409 `InsufficientFunds`) | `GuildCreateRes` = `GuildView & { inventoryDelta }` (`money` after the charge) | bearer |
-| `POST /guilds/:id/join` · `/leave` · `/kick` · `/promote` | `{ playerId? }` | `GuildView` | bearer |
+| `POST /guilds/:id/join` · `/leave` · `/kick` · `/promote` · `/demote` <!-- amended 2026-12-23: /demote --> | `{ playerId? }` | `GuildView` | bearer |
+| `POST /guilds/:id/motd` <!-- added 2026-12-23 --> | `{ motd: ≤ 200 }` (empty clears it) | `GuildView` | bearer |
 | `GET /leaderboard?mode=rating|dex|trainerLevel|towerStreak|daily|nuzlocke|hardcore|speedrun|dreamrift&page=` | - | `{ rows: LeaderboardRow[] }` (`dreamrift` (added 2026-12-10) ranks players by their best placed Dreamrift run today, depth desc then time asc, with `dreamDepth?` / `dreamMs?`; Phase D14: `towerStreak` ranks `player_streaks.best` desc, then `current`, then username, players with best > 0 only; every row carries `towerBest?` / `towerCurrent?`; `daily` (added 2026-10-20) ranks today's winners by `daily_results.turns` asc, then the earlier win, and carries `dailyTurns?` / `dailyMarks?`; `nuzlocke` / `hardcore` (added 2026-10-20) list the players holding the mode's flag: cleared runs first (earliest clear first), then runs still going, then failed ones, each by badges desc, with `challengeBadges?` / `challengeState?`; `speedrun` (added 2026-10-20) ranks the `champion` split of runs that hold the first beat's split, fastest first, with `speedrunMs?`) | bearer |
 | `GET /players/:username` | — | `PublicProfile` (allow-list, §5.3) + `banner?: BannerView` | bearer |
 | `GET /banner` | - | `{ choice: BannerChoice; stats: BannerStats }` (trainer banners, content `data/banners.ts`) | bearer |
@@ -2663,7 +2664,7 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /challenge` <!-- added 2026-10-20: challenge modes --> | `{ mode: 'normal' \| 'nuzlocke' \| 'hardcore' }` | `{ flags }`: every `challenge:` flag cleared, then the mode's set (`normal`: none); 409 `badges` after the first badge, 409 `fallen` once a creature has fallen, 409 `inBattle` | bearer |
 | `GET /daily` <!-- added 2026-10-20: the daily challenge --> | - | `DailyRes { dayKey, number, endsAt, team[3], foe[3] ({ speciesId, level, moves, ability }), foeName, par, best: { turns, marks, battleId } \| null, attempts, winners }` for today (UTC) | bearer |
 | `POST /daily/start` | `{}` | `{ seat }` in a fresh arena room of kind `daily` (409 `offline` / `busy`; any party may play: the team is the day's) | bearer |
-| `GET /arena` <!-- amended 2026-10-11: arena PvP --> | — | `{ rating, peakRating, rankedMatches, level: 50, cup: { id, name, description, endsAt }, status: ArenaStatus, live: { roomId } \| null }` | bearer |
+| `GET /arena` <!-- amended 2026-10-11: arena PvP; 2026-12-23: cupProgress --> | - | `{ rating, peakRating, rankedMatches, level: 50, cup: { id, name, description, endsAt }, cupProgress?: { wins, milestones: { id, title, wins, items, reached }[] }, status: ArenaStatus, live: { roomId } \| null }` | bearer |
 | `POST /arena/queue` · `POST /arena/queue/leave` | `{ mode: 'standard' \| 'level50' \| 'ranked' \| 'cup' }` · `{}` | `ArenaStatus` (a refusal is `idle` + `reason` / `detail`) | bearer |
 | `POST /arena/training` | `{ rules: 'standard' \| 'level50', difficulty: 'easy' \| 'normal' \| 'hard' }` | `{ seat }` (409 `busy` / `party`) | bearer |
 | `POST /arena/invite` · `POST /arena/invite/reply` | `{ username, rules }` · `{ inviteId, accept }` | `{ inviteId, expiresAt }` (409 `notFriends` / `self` / `friendOffline` / `friendBusy` / `busy` / `party`) · `{ seat \| null }` (404 `NotFound` / `expired`) | bearer |
@@ -3079,7 +3080,7 @@ export interface SocialRepo {
   leaveGuild(tx: Tx, guildId: string, playerId: string): Promise<void>;   // Forbidden for a leader with other members; the last member's leave deletes the guild
   kickMember(tx: Tx, guildId: string, actorId: string, targetId: string): Promise<void>;
   setRole(tx: Tx, guildId: string, actorId: string, targetId: string, role: 'leader' | 'officer' | 'member'): Promise<void>;
-  setMotd(tx: Tx, guildId: string, actorId: string, motd: string): Promise<void>;
+  setMotd(tx: Tx, guildId: string, actorId: string, motd: string): Promise<void>;   // leader or officer (Forbidden for a member, NotGuildMember outside)
   guildById(tx: Tx, guildId: string): Promise<GuildView | null>;
   guildOf(tx: Tx, playerId: string): Promise<GuildView | null>;
   guildMembers(tx: Tx, guildId: string): Promise<GuildMemberView[]>;
@@ -7344,7 +7345,8 @@ export const GUILD = { createCost: 5000, maxMembers: 50, tag: /^[A-Z0-9]{3,4}$/,
 - Create: `socialRepo.createGuild({ leaderId: me, name, tag })` — charges `GUILD_CREATE_COST` 5000 in the same tx (409 `InsufficientFunds`), inserts `guilds` (`leader_id = me`) and the `leader` member row; `tag` `/^[A-Z0-9]{3,4}$/` (spine §4.7 — reconciled 2026-09-18, OQ 5: the spine regex is now `{3,4}`), unique (409 `GuildNameTaken` for name or tag). One guild per player (`guild_members_player_uq`, 409 `AlreadyInGuild`).
 - Join: open join in v1 (no invites); refused at 50 members (409 `guildFull`) or when already in a guild.
 - Leave: a leader may leave only after `promote` handed leadership to another member (409 `leaderMustPromote`); the last member leaving deletes the guild.
-- Kick: `leader` may kick anyone but themselves; `officer` may kick `member`. Promote: `leader` → any member to `officer`, or an officer to `leader` (the caller becomes `officer`). All under one tx with `lock` on the guild row (`select … for update`).
+- Kick: `leader` may kick anyone but themselves; `officer` may kick `member`. Promote: `leader` → any member to `officer`, or an officer to `leader` (the caller becomes `officer`). Demote <!-- added 2026-12-23 -->: `leader` → an `officer` back to `member` (409 `notOfficer` for a member, 400 for yourself); the player gets a `toast` if online. All under one tx with `lock` on the guild row (`select … for update`).
+- Guild message (`motd`) <!-- added 2026-12-23 -->: the leader and officers write it (403 for a member). The DM filter: `sanitizeChat` (≤ `GUILD.motd` 200, trimmed) + `containsBlocked` (400 `blockedWord`); empty clears it. A changed, non-empty message is a `toast` to every other member online, published on the per-player push topic (`arenaTopic`), which every room holding the player forwards.
 - `PlayerState.guildTag` is set at room join from the member row and refreshed by `presence.publish('ewa:profile', { playerId })` on any guild change.
 - Guild chat, guild bank, wars: not in v1 (cut deliberately).
 

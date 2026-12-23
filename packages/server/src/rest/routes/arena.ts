@@ -23,6 +23,7 @@ import {
 import type { ArenaKind, ArenaSeatView, ArenaStatus } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { DAILY_TRAINER, dailyEndsAt, dailyNumber, dailyPuzzle } from '../../game/daily';
+import { cupProgress } from '../../liveops/cup';
 import { dayKey } from '../../liveops/schedule';
 import { arenaRefusal, cupView, idleStatus, matchedStatus, queuedStatus, statusMsg } from '../../rooms/arenaLobby';
 import { HttpError, out, rateLimit, requireAuth } from '../http';
@@ -61,12 +62,14 @@ export function registerArenaRoutes(app: FastifyInstance, deps: RestDeps): void 
   app.get('/arena', bearer, async (req) => {
     const id = req.user.sub;
     const { row } = await me(id);
+    const now = clock();
     return out(deps, ArenaInfoRes, {
       rating: row.rating,
       peakRating: row.peakRating,
       rankedMatches: row.rankedMatches,
       level: ARENA_LEVEL,
-      cup: cupView(weeklyCup(clock())),
+      cup: cupView(weeklyCup(now)),
+      cupProgress: await repos.db.transaction((tx) => cupProgress(tx, repos, id, now)),
       status: body(await lobby.status(id)),
       live: await lobby.liveRoom(id),
     });

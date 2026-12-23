@@ -180,6 +180,18 @@ export const ArenaStateMsg = z.object({
 
 // ---- REST (registered in rest.ts ROUTES) ---------------------------------------------------------------------------
 
+/**
+ * How far the player is in this week's cup: the wins that count (counting stops at the last milestone) and each
+ * milestone with the items its win grants by itself. The count starts again when the cup rotates.
+ */
+export const ArenaCupProgressSchema = z.object({
+  wins: z.number().int().min(0),
+  milestones: z.array(
+    z.object({ id: z.string().min(1).max(40), title: Name, wins: z.number().int().min(1), items: z.record(z.string(), z.number().int().min(1)), reached: z.boolean() }),
+  ),
+});
+export type ArenaCupProgress = z.infer<typeof ArenaCupProgressSchema>;
+
 /** GET /arena — the PvP screen's data. `live` = the arena room this player is seated in (a reload rejoins it). */
 export const ArenaInfoRes = z.object({
   rating: z.number().int(),
@@ -187,6 +199,8 @@ export const ArenaInfoRes = z.object({
   rankedMatches: z.number().int().min(0),
   level: z.number().int(),
   cup: ArenaCupSchema,
+  /** absent on an older server */
+  cupProgress: ArenaCupProgressSchema.optional(),
   status: ArenaStatusBody,
   live: z.object({ roomId: z.string().min(1) }).nullable(),
 });
