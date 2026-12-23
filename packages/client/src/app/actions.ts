@@ -334,7 +334,9 @@ export const socialAction = runner({
     return apiFetch('friendsDecline', { body: { username: str(p['username']) } });
   },
   async friendRemove(p) {
-    return apiFetch('friendsRemove', { body: { username: str(p['username']) } });
+    const res = await apiFetch('friendsRemove', { body: { username: str(p['username']) } });
+    toast('info', `${str(p['username'])} is no longer your friend.`);
+    return res;
   },
   async send(p) {
     const username = str(p['username']);
@@ -355,13 +357,19 @@ export const guildAction = runner({
     return apiFetch('guildJoin', { params: { id: str(p['id']) }, body: {} });
   },
   async leave(p) {
-    return apiFetch('guildLeave', { params: { id: str(p['id']) }, body: {} });
+    const res = await apiFetch('guildLeave', { params: { id: str(p['id']) }, body: {} });
+    toast('info', res.memberCount === 0 ? `${str(p['name'])} is disbanded.` : `You left ${str(p['name'])}.`);
+    return res;
   },
   async kick(p) {
-    return apiFetch('guildKick', { params: { id: str(p['id']) }, body: { playerId: str(p['playerId']) } });
+    const res = await apiFetch('guildKick', { params: { id: str(p['id']) }, body: { playerId: str(p['playerId']) } });
+    toast('info', `${str(p['username'])} was removed from the guild.`);
+    return res;
   },
   async promote(p) {
-    return apiFetch('guildPromote', { params: { id: str(p['id']) }, body: { playerId: str(p['playerId']) } });
+    const res = await apiFetch('guildPromote', { params: { id: str(p['id']) }, body: { playerId: str(p['playerId']) } });
+    toast('success', `${str(p['username'])} is now ${p['to'] === 'leader' ? 'the leader' : 'an officer'}.`);
+    return res;
   },
 });
 
