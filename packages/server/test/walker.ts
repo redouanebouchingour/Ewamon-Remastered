@@ -301,8 +301,12 @@ export class Walker {
     if (here !== null && here.def.id !== there?.def.id) await this.leaveHall(here);
     if (there !== null && this.pocket()?.def.id !== there.def.id) await this.enterHall(there);
     const t0 = Date.now();
+    // six tries without getting anywhere: a step refused now and then for its time budget (this walker counts ticks, the
+    // room counts elapsed time, and on a busy machine the two drift) is a new plan from where the server left us
+    let from = { x: this.me().x, z: this.me().z };
     for (let attempt = 0; attempt < 6; attempt++) {
       const me = this.me();
+      if (Math.hypot(me.x - from.x, me.z - from.z) > 2) { from = { x: me.x, z: me.z }; attempt = 0; }
       const gates = await this.closedGates();
       const path = findPath(this.zone, this.h, [me.x, me.z], goal, gates);
       if (path === null) throw new Error(`walker: no path in ${this.zoneId} from (${me.x}, ${me.z}) to ${JSON.stringify(goal)} (${gates.length} closed gates)`);
