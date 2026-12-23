@@ -116,6 +116,8 @@ export const FP_EYE_FORWARD_M = 0.4;
 /** Vertical FOV (degrees) and near plane (m) while in first person (the diorama's 28° / 0.5 m are restored after). */
 export const FP_FOV_V = 70;
 export const FP_NEAR_M = 0.08;
+/** The near plane (m) under a cutscene's lens: it films what is held in a hand. */
+export const CINE_NEAR_M = 0.12;
 /** Pitch clamp (degrees). */
 export const FP_PITCH_MAX = 80;
 // #endregion
@@ -346,6 +348,7 @@ export class DioramaRig implements CameraRig {
 
   constructor(readonly camera: PerspectiveCamera, private readonly o: DioramaRigOptions) {
     camera.fov = FOV_V;
+    this.dioramaNear = camera.near;
     camera.updateProjectionMatrix();
     this.update(0);
   }
@@ -429,7 +432,6 @@ export class DioramaRig implements CameraRig {
   private applyLens(fp: boolean): void {
     if (fp === this.fpLens) return;
     this.fpLens = fp;
-    if (fp) this.dioramaNear = this.camera.near;
     this.camera.fov = fp ? FP_FOV_V : FOV_V;
     this.camera.near = fp ? FP_NEAR_M : this.dioramaNear;
     this.camera.updateProjectionMatrix();
@@ -672,6 +674,9 @@ export class DioramaRig implements CameraRig {
     }
 
     const cined = this.cine.k > 0 && !fpOn;
+    // a cutscene films what is held in a hand: its lens may stand closer than the diorama's near plane
+    const near = cined && this.cine.free ? CINE_NEAR_M : fpOn ? FP_NEAR_M : this.dioramaNear;
+    if (near !== this.camera.near) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
     if (cined) this.applyCine();
 
     // shake: rotation about right/up after the pose, plus roll

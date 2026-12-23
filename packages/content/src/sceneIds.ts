@@ -8,8 +8,8 @@ import { STORY } from './data/story';
 /** The opening of a new account, before the first beat's own scene. */
 export const OPENING_SCENE_ID = 'opening';
 
-/** Every scene id: the opening and one per story beat. */
-export const SCENE_IDS: readonly string[] = [OPENING_SCENE_ID, ...STORY.map((b) => b.id)];
+/** Every scene id: the opening, one per story beat, and what follows a beat's battle. */
+export const SCENE_IDS: readonly string[] = [OPENING_SCENE_ID, ...STORY.map((b) => b.id), ...STORY.filter((b) => b.battle !== null && b.after.length > 0).map((b) => `${b.id}_after`)];
 
 export const SEEN_PREFIX = 'seen:';
 export const SCENE_SEEN_PREFIX = `${SEEN_PREFIX}scene:`;

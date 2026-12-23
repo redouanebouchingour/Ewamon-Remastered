@@ -68,6 +68,16 @@ export function flagsAfterBeat(beat: StoryBeat): readonly string[] {
  * The story flag a league interaction waits for (story-bible §6.1: `verdant_gym` needs `saw_thinning`, so the
  * gym's pre-fight beat plays before the fight), or null when the league row is not story-gated.
  */
+/** A beat's speaker who also stands in the zone as the trainer they fight as (Sable, Hollis, Reeve, Varn): one person, two spots. */
+export interface StoryDouble { readonly npcId: string; readonly trainerId: string; readonly beat: StoryBeat }
+export function storyDoubles(zoneId: ZoneId, npcIds: ReadonlySet<string>, trainerIds: ReadonlySet<string>): readonly StoryDouble[] {
+  return STORY.flatMap((beat) =>
+    beat.zoneId === zoneId && beat.battle !== null && npcIds.has(beat.speaker) && trainerIds.has(beat.battle.trainerId)
+      ? [{ npcId: beat.speaker, trainerId: beat.battle.trainerId, beat }]
+      : [],
+  );
+}
+
 export function leagueStoryGate(leagueId: string): string | null {
   return Object.hasOwn(LEAGUE_STORY_GATES, leagueId) ? LEAGUE_STORY_GATES[leagueId]! : null;
 }

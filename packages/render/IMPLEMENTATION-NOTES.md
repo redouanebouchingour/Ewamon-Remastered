@@ -3550,3 +3550,26 @@ Cutscenes film from 1.6 m up. What the high camera never showed is fixed at its 
   same to the last digit before and after.
 
 Tests: `eye-level.test.ts`.
+
+## People who act (2026-12-23, SPEC §10.7.7, §10.7.11)
+
+`CharacterPool` implements `PeopleActing` (`stage/acting.ts`, `stage/face.ts`); the scene stage calls it every frame.
+
+- **One clip file for everybody** (`public/people/acting.json`, `tools/creature-models/src/acting.mjs`): turns of the trunk on
+  top of the person's own stance, arms as turns of a reference arm (corrected per body for how it hangs), hips and feet as
+  travel in leg lengths, and per arm how much of it is the clip's. The legs are not in it: a two-bone IK plants each foot where
+  that person stands. 15 frames a second, read with a cubic through the frames.
+- **A clip's pose at `s` depends on `s` alone** (0.2 s in and out). Played with `loop` it repeats its middle, so `sit` stays
+  seated. A clip that is cut off fades under the next one; from the ground that takes 0.45 s.
+- **Tools.** Clips that leave a hand free spare the one with the `prop_` joint and are mirrored if they need the other;
+  `sit kneel crouch bow` put the tool away.
+- **What hangs** (measured once per body): cloth falls straight when the trunk leans, an apron goes up with the thighs, a coat's front
+  falls beside them, nothing goes through the floor.
+- **The face.** The painted mouth is a line, for most people a smile: it cannot frown or open. In a scene it is shrunk away and a
+  small skinned mouth takes its place (corners, lips, teeth), laid on that head's own skin and in its lip colour. Same vertex
+  layout and bone count as the bodies, so no new program; one draw per actor in a scene. Brows follow the forehead when they move.
+- **Undone exactly**: the joints are kept after the mixer and put back before it, position and scale included.
+- **Cost**: about 0.08 ms per acting person per frame; an actor outside a scene has one null check.
+- **People keep colour and smooth normals at every harvest level** (`characterMaterial.ts`): flat facets broke a close-up.
+
+Tests: `acting.test.ts`, on the shipped bodies.

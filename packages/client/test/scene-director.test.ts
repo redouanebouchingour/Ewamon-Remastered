@@ -107,6 +107,32 @@ describe('SceneDirector', () => {
     expect(audio.state.harvested).toBe(true);
   });
 
+  it('somebody who waits to talk and to fight stands there once: the fighter until the fight is won, then the one who talks', async () => {
+    const { r } = fakeRenderer();
+    const hidden = new Set<string>();
+    (r.actors as unknown as { setHidden: (id: string, on: boolean) => void }).setHidden = (id, on) => { if (on) hidden.add(id); else hidden.delete(id); };
+    const targets = new InteractionTargets(() => undefined);
+    let flags = new Set(['met_wynn', beatDoneFlag('first_witness')]);
+    const d = createSceneDirector({
+      renderer: r, hud: new HudWriter(null), audio: createAudioDirector({ createContext: () => null }), targets, selfId: () => 'me', flags: () => flags, interactKey: () => 'E',
+      onZone: () => undefined, setInputEnabled: () => undefined, setAccentType: () => undefined, reducedMotion: () => false,
+    });
+    const on = (id: string): boolean | undefined => targets.staticEntries().find((e) => e.id === id)?.enabled;
+    await d.loadZone('mire_route', 'intact');
+    expect([...hidden]).toEqual(['mire_route.sable']);
+    expect([on('mire_route.sable'), on('sable_mire')]).toEqual([false, true]);
+    expect(d.isAside('mire_route.sable')).toBe(true);
+    // won: the swap waits until the battle is put away
+    await d.enterBattle({ battleId: 'b', x: -58, z: 8, format: 'trainer' });
+    flags = new Set([...flags, 'met_sable', beatDoneFlag('mire_rival')]);
+    d.refreshFlags(flags);
+    expect([...hidden]).toEqual(['mire_route.sable']);
+    await d.exitBattle();
+    expect([...hidden]).toEqual(['sable_mire']);
+    d.refreshFlags(flags);
+    expect([on('mire_route.sable'), on('sable_mire')]).toEqual([true, false]);
+  });
+
   it('picks the least-occluded battle heading (blockers between the camera and the arena)', () => {
     // blockers around the midpoint between the arena and the heading-0 battle camera (yaw −35° + 12°, 10.6 m out)
     const yaw = ((-35 + 12) * Math.PI) / 180;

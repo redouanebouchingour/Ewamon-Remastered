@@ -1,0 +1,223 @@
+{
+ "version": 1,
+ "models": {
+  "assay_token": {
+   "url": "assay_token.glb",
+   "bytes": 18188,
+   "hash": "41f26641e5f2f8bf",
+   "triangles": 1638,
+   "sizeM": [
+    0.07,
+    0.244,
+    0.011
+   ],
+   "parts": [
+    "body",
+    "cord"
+   ]
+  },
+  "attestor": {
+   "url": "attestor.glb",
+   "bytes": 24540,
+   "hash": "0d9f75ac154eb74b",
+   "triangles": 2059,
+   "sizeM": [
+    0.114,
+    0.182,
+    0.045
+   ],
+   "parts": [
+    "body",
+    "needle"
+   ]
+  },
+  "field_lens": {
+   "url": "field_lens.glb",
+   "bytes": 24716,
+   "hash": "4049e9d586e4c291",
+   "triangles": 2012,
+   "sizeM": [
+    0.161,
+    0.413,
+    0.038
+   ],
+   "parts": [
+    "body",
+    "strap"
+   ]
+  },
+  "granary_sacks": {
+   "url": "granary_sacks.glb",
+   "bytes": 39624,
+   "hash": "528b23411d1f59e5",
+   "triangles": 4839,
+   "sizeM": [
+    1.788,
+    0.87,
+    1.18
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "great_lens": {
+   "url": "great_lens.glb",
+   "bytes": 56896,
+   "hash": "c90bb8cae348b841",
+   "triangles": 5026,
+   "sizeM": [
+    5.262,
+    4.59,
+    2.24
+   ],
+   "parts": [
+    "body",
+    "yoke",
+    "disc"
+   ]
+  },
+  "grey_year_memorial": {
+   "url": "grey_year_memorial.glb",
+   "bytes": 60924,
+   "hash": "d483a36df99cf323",
+   "triangles": 6192,
+   "sizeM": [
+    3.915,
+    2.215,
+    1.112
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "grove_stone": {
+   "url": "grove_stone.glb",
+   "bytes": 39996,
+   "hash": "bcdadb5fb45a3cf1",
+   "triangles": 4114,
+   "sizeM": [
+    1.623,
+    1.933,
+    1.293
+   ],
+   "parts": [
+    "body",
+    "needle"
+   ]
+  },
+  "hedgerow": {
+   "url": "hedgerow.glb",
+   "bytes": 102868,
+   "hash": "50bb2fb922f65a52",
+   "triangles": 6096,
+   "sizeM": [
+    6.493,
+    2.763,
+    1.812
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "hedgerow_end": {
+   "url": "hedgerow_end.glb",
+   "bytes": 43436,
+   "hash": "3fcf8b1789452ebf",
+   "triangles": 2385,
+   "sizeM": [
+    2.659,
+    2.673,
+    1.673
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "ledger_lectern": {
+   "url": "ledger_lectern.glb",
+   "bytes": 51092,
+   "hash": "c5ee9bf91bfb82ed",
+   "triangles": 3931,
+   "sizeM": [
+    1.06,
+    1.212,
+    0.733
+   ],
+   "parts": [
+    "body",
+    "page"
+   ]
+  },
+  "name_card": {
+   "url": "name_card.glb",
+   "bytes": 13568,
+   "hash": "029193398e3e0883",
+   "triangles": 1228,
+   "sizeM": [
+    0.104,
+    0.066,
+    0.021
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "old_chart": {
+   "url": "old_chart.glb",
+   "bytes": 26000,
+   "hash": "c5224ec7007c87ed",
+   "triangles": 2842,
+   "sizeM": [
+    1.062,
+    0.092,
+    0.859
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "old_rod": {
+   "url": "old_rod.glb",
+   "bytes": 22724,
+   "hash": "53d52271c6b21e83",
+   "triangles": 2195,
+   "sizeM": [
+    0.084,
+    1.957,
+    0.294
+   ],
+   "parts": [
+    "body",
+    "line"
+   ]
+  },
+  "orb_wall": {
+   "url": "orb_wall.glb",
+   "bytes": 81012,
+   "hash": "2681cc5f87f289e4",
+   "triangles": 5986,
+   "sizeM": [
+    4.992,
+    3.2,
+    0.936
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "parcel": {
+   "url": "parcel.glb",
+   "bytes": 18380,
+   "hash": "000c1945e1ff7fc1",
+   "triangles": 1977,
+   "sizeM": [
+    0.227,
+    0.127,
+    0.164
+   ],
+   "parts": [
+    "body"
+   ]
+  }
+ }
+}

@@ -1,7 +1,8 @@
 /**
  * SPEC §10.7.7 the `'character'` material (amended 2026-12-23): ONE `MeshStandardNodeMaterial` for every person. Albedo = the
- * sculpt's painted vertex colour (its baked occlusion and shading included), roughness 0.82, metalness 0, the geometry normal
- * (flat-shaded at harvest level 2 like everything else); the vertex alpha is the glow mask (forge vents, lanterns, orb gems).
+ * sculpt's painted vertex colour (its baked occlusion and shading included), roughness 0.82, metalness 0, the geometry normal;
+ * the vertex alpha is the glow mask (forge vents, lanterns, orb gems). People keep their colour and their smooth faces at every
+ * harvest level: it is the world around them that goes grey.
  *
  * Readability (audit M2-gym-dusk-6): a view-dependent warm rim and a small albedo floor in `emissive`, so a
  * character never turns into a black cut-out between lamp pools at night; at noon both are a few percent of the lit
@@ -10,7 +11,7 @@
  */
 import { Color, MeshStandardNodeMaterial } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
-import { abs, attribute, dot, float, mix, mrt, normalFlat, normalView, oneMinus, positionViewDirection, pow, uniform, userData, vec2, vec4 } from 'three/tsl';
+import { abs, attribute, dot, float, mrt, normalView, oneMinus, positionViewDirection, pow, uniform, userData, vec2, vec4 } from 'three/tsl';
 
 export const CHARACTER_MATERIAL = Object.freeze({
   roughness: 0.82,
@@ -38,7 +39,7 @@ export interface CharacterMaterial {
   dispose(): void;
 }
 
-export function createCharacterMaterial(harvestLevel: UniformNode<'float', number>): CharacterMaterial {
+export function createCharacterMaterial(): CharacterMaterial {
   const u: CharacterMaterialUniforms = {
     floor: uniform(CHARACTER_MATERIAL.floor).setName('ewaCharFloor'),
     glow: uniform(CHARACTER_MATERIAL.glow).setName('ewaCharGlow'),
@@ -47,13 +48,12 @@ export function createCharacterMaterial(harvestLevel: UniformNode<'float', numbe
   };
   const paint = attribute('color', 'vec4') as unknown as Node<'vec4'>;
   const albedo = paint.rgb as unknown as Node<'vec3'>;
-  const h = harvestLevel.clamp(0, 2).div(2) as unknown as Node<'float'>;
 
   const m = new MeshStandardNodeMaterial();
   m.colorNode = vec4(albedo, 1);
   m.roughnessNode = float(CHARACTER_MATERIAL.roughness);
   m.metalnessNode = float(CHARACTER_MATERIAL.metalness);
-  m.normalNode = mix(normalView, normalFlat, h).normalize();
+  m.normalNode = normalView;
   const rim = pow(oneMinus(abs(dot(normalView, positionViewDirection))), CHARACTER_MATERIAL.rimPower);
   m.emissiveNode = albedo.mul(u.floor.add((paint.a as unknown as Node<'float'>).mul(u.glow)))
     .add((u.rim as unknown as Node<'vec3'>).mul(rim).mul(u.rimStrength));

@@ -89,6 +89,9 @@ set of `models/` and have a ceiling of their own, 24 MiB (in §40.6 since the sa
 its number is Σ `models[*].bytes` plus the size of the manifest; an entry without numeric `bytes` is an error. The total
 line is unchanged: `people/` was already in it, as bytes outside the listed directories.
 
+**A17: the `scene-models/` line (2026-12-23).** The cutscene set pieces (`tools/creature-models/src/scene-build.mjs`), 1.5 MiB,
+counted like `people/`: Σ `models[*].bytes` of `scene-models/index.json` plus the index. The total line is unchanged.
+
 ## Package
 
 The `@gltf-transform/*` + `meshoptimizer` dependencies and the `models` script moved to `tools/model-pipeline`

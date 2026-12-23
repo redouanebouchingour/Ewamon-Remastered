@@ -23,7 +23,7 @@
  * and the prediction collider re-opens its stamped samples (`ObstacleSink.setObstacles`) — on load and on every flag
  * change, only when the cleared set changed.
  */
-import { DEV_TEAM, DEV_TEAM_FRONT, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, utopiaStarFlag, devTeamAwayRoll, devTeamFrontIn, devTeamIn, devTeamModels, foosballClubIn, getHeightfield, harvestStateFor, interiorAt, interiorsFor, obstacleAt, obstacleFlag, personLook, zone as zoneDef } from '@ewa/content';
+import { beatDoneFlag, beatEligible, storyDoubles, DEV_TEAM, DEV_TEAM_FRONT, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, utopiaStarFlag, devTeamAwayRoll, devTeamFrontIn, devTeamIn, devTeamModels, foosballClubIn, getHeightfield, harvestStateFor, interiorAt, interiorsFor, obstacleAt, obstacleFlag, personLook, zone as zoneDef } from '@ewa/content';
 import type { HarvestState, PlacedInterior, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleFormat } from '@ewa/core';
 import { BATTLER_SEPARATION, BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, doorOf, fitCentre, headingYaw, trainerSlot } from '@ewa/render';
@@ -209,6 +209,13 @@ export interface SceneDirector {
   syncView(yaw: number | null): void;
   /** The active pocket's actors (nameplates), [] outside. */
   readonly pocketActors: readonly PocketActor[];
+  /**
+   * One body per person: somebody who waits to talk and to fight on two spots shows on the one that counts now (the trainer's
+   * until the fight is won, then the NPC's). Run after anything that unhides actors.
+   */
+  syncDoubles(): void;
+  /** The other spot of such a person: nobody stands there. */
+  isAside(id: string): boolean;
   /** True for an actor the director spawned (zone NPC / trainer, pocket NPC / trainer / leader). */
   isStaticActor(id: string): boolean;
   /** Phase B7: where a director actor stands when no battle restages it (the foe actor puts it back), else null. */
@@ -340,6 +347,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     d.obstacles?.()?.setObstacles(cleared.size === 0 ? null : (x, zz) => obstacleAt(h, x, zz), cleared);
   }
 
+  /** the spots of people who stand on another one now (`syncDoubles`) */
+  let aside: ReadonlySet<string> = new Set();
   // a cutscene has the zone (`hold`): the newest light and flags that came meanwhile
   let held = false;
   let heldTime: number | null = null;
@@ -435,6 +444,25 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     statics.push({ id, npc, x, z, angle, pocket: inPocket });
   }
 
+  function syncDoubles(z: ZoneDef, flags: ReadonlySet<string>): void {
+    // the one who fights stays in the ring until the battle is put away
+    if (inBattle) return;
+    const next = new Set<string>();
+    for (const p of storyDoubles(z.id, new Set(z.npcs.map((n) => n.id)), new Set(z.trainers.map((t) => t.id)))) {
+      const fights = beatEligible(p.beat, flags) && !flags.has(beatDoneFlag(p.beat.id));
+      next.add(fights ? p.npcId : p.trainerId);
+    }
+    for (const id of aside) if (!next.has(id)) d.renderer.actors.setHidden?.(id, false);
+    for (const id of next) d.renderer.actors.setHidden?.(id, true);
+    const changed = next.size !== aside.size || [...next].some((id) => !aside.has(id));
+    aside = next;
+    for (const e of d.targets.staticEntries()) {
+      if (next.has(e.id)) e.enabled = false;
+      else if (e.kind === 'trainer' && !e.enabled) e.enabled = true;
+    }
+    if (changed) syncPartners();
+  }
+
   function despawnStatics(): void {
     for (const s of statics) d.renderer.actors.despawn(s.id);
     statics = [];
@@ -449,7 +477,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     const owners: PartnerOwner[] = [];
     if (current !== null) {
       for (const s of statics) {
-        if (s.npc) continue;
+        if (s.npc || aside.has(s.id)) continue;
         const species = partnerSpecies(current, s.id);
         if (species !== null) owners.push({ id: s.id, species, x: s.x, z: s.z, angle: s.angle });
       }
@@ -587,6 +615,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     syncPartners();
     d.targets.setStatics(interactables(z, flags));
     d.onZone(zh, z);
+    syncDoubles(z, flags);
     syncObstacles(z, flags, true);
     floors = new FloorIndex(interiorsFor(id));
     gates = new GateSync(id, d.blockers?.() ?? null);
@@ -716,6 +745,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       battleHall = null;
       savedHeading = null;
       restoreStatics();
+      if (def !== null) syncDoubles(def, d.flags());
       applyWeather();
       if (settleTimer !== null) clearTimeout(settleTimer);
       await new Promise<void>((resolve) => {
@@ -819,6 +849,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
           e.enabled = !flags.has(obstacleFlag(z.id, e.id));
         }
       }
+      syncDoubles(z, flags);
       syncObstacles(z, flags, false);
       refreshInteriorTargets(z.id, d.targets.staticEntries(), flags);
       lastFlags = flags;
@@ -856,6 +887,11 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       viewYaw = yaw;
       handle?.interiors?.setView(yaw);
     },
+
+    syncDoubles() {
+      if (def !== null) syncDoubles(def, d.flags());
+    },
+    isAside: (id) => aside.has(id),
 
     isStaticActor(id) {
       for (const s of statics) if (s.id === id) return true;

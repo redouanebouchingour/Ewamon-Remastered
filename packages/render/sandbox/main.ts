@@ -673,6 +673,7 @@ async function main(): Promise<void> {
   // render part 3 demos: ?demo=lineup | ?demo=battle (creature billboards, arena, VFX, HUD — sandbox/part3.ts)
   const demo = new URLSearchParams(location.search).get('demo');
   if (demo === 'gallery') void import('./gallery.js').then((m) => m.startGallery(r, api as unknown as Record<string, unknown>)).catch((e: unknown) => console.error(e));
+  else if (demo === 'scene') void import('./scene.js').then((m) => m.startSceneDemo(r, api as unknown as Record<string, unknown>)).catch((e: unknown) => console.error(e));
   else if (demo) void import('./part3.js').then((m) => m.startPart3Demo(r, demo, api as unknown as Record<string, unknown>)).catch((e: unknown) => console.error(e));
 
   (document.getElementById('time') as HTMLInputElement).addEventListener('input', (e) => api.setTime(Number((e.target as HTMLInputElement).value)));

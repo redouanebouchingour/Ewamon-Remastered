@@ -6,8 +6,8 @@
  * it spawned. Time of day, weather and the zone's grey belong to the client (the server's state writes them too), so those
  * calls go out through `StageRequest.env`.
  */
-import { Group } from 'three/webgpu';
-import type { Object3D, UniformNode, Vector3 } from 'three/webgpu';
+import { Group, Vector3 } from 'three/webgpu';
+import type { Object3D, UniformNode } from 'three/webgpu';
 import type { DioramaRig } from '../camera/rig.js';
 import type { SpriteDescriptor } from '../contracts.js';
 import type { EffectsFlags } from '../descriptors.js';
@@ -22,7 +22,13 @@ import type { VfxSystem } from './vfx.js';
 export type CastBody =
   | { readonly kind: 'person'; readonly look: string; readonly name: string; readonly actorId?: string }
   | { readonly kind: 'creature'; readonly sprite: SpriteDescriptor; readonly scale: number }
-  | { readonly kind: 'prop'; readonly model: string; readonly scale: number };
+  | {
+    readonly kind: 'prop'; readonly model: string; readonly scale: number;
+    /** in somebody's hand: `at` from the wrist (right, up, forward), turned `yaw` and tilted from the way they face */
+    readonly held?: { readonly by: string; readonly left: boolean; readonly at: readonly [number, number, number]; readonly yaw: number; readonly tilt: number };
+    /** lying on a part of another prop */
+    readonly on?: { readonly prop: string; readonly part: string };
+  };
 
 export interface StageRequest {
   readonly part: StagePart;
@@ -48,6 +54,11 @@ export interface PeopleActing {
 /** Set pieces (the client's `/scene-models/`), placed by the stage; absent = props stay unseen. */
 export interface SceneProps {
   add(id: string, model: string, parent: Object3D): { readonly object: Object3D; dispose(): void };
+  /** loads and compiles set pieces a coming part needs */
+  preload(models: readonly string[]): Promise<void>;
+  ready(model: string): boolean;
+  /** a joint of a placed piece; null while it loads */
+  partOf(id: string, name: string): Object3D | null;
 }
 
 export interface SceneStageDeps {
@@ -67,6 +78,12 @@ export interface SceneStageDeps {
 /** Actor ids of a scene's own people, so no zone, remote player or battle shares one. */
 export const SCENE_ACTOR_PREFIX = 'scene:';
 
+const _wrist = new Vector3();
+const _along = new Vector3();
+/** From the wrist joint to the middle of the palm (m), and how far a laid prop floats over what it lies on. */
+const PALM_M = 0.09;
+const LAID_M = 0.004;
+
 interface CreatureOn { readonly bb: CreatureBillboard; clip: string | null; clipS: number }
 
 export class SceneStage {
@@ -75,7 +92,7 @@ export class SceneStage {
   private req: StageRequest | null = null;
   private readonly people = new Map<string, { readonly actor: string; readonly own: boolean }>();
   private readonly creatures = new Map<string, CreatureOn>();
-  private readonly props = new Map<string, { readonly object: Object3D; dispose(): void }>();
+  private readonly props = new Map<string, { readonly object: Object3D; readonly body: Extract<CastBody, { kind: 'prop' }>; dispose(): void }>();
   private exposure = 1;
   private vignette = 0;
   private flashK = 0;
@@ -122,6 +139,7 @@ export class SceneStage {
   get ready(): boolean {
     for (const c of this.creatures.values()) if (!c.bb.bound || (!c.bb.hasBody && c.bb.descriptor.model !== undefined)) return false;
     for (const p of this.people.values()) if (this.d.actors.meshOf(p.actor) === null) return false;
+    for (const p of this.props.values()) if (this.d.props?.ready(p.body.model) === false) return false;
     return true;
   }
 
@@ -131,6 +149,7 @@ export class SceneStage {
     if (r === null) { this.easeOut(dtRealMs); return; }
     this.flashK *= Math.exp(-dtRealMs / this.flashTau);
     this.player.update(r.clock());
+    for (const p of this.props.values()) { if (p.body.held !== undefined) this.hold(p.object, p.body.held); else if (p.body.on !== undefined) this.lay(p.object, p.body.on); }
     const c = this.d.rig.cine;
     this.d.lens?.(lensAt(c.pos.distanceTo(c.focus)));
     for (const c of this.creatures.values()) c.bb.update(dtRealMs);
@@ -193,8 +212,32 @@ export class SceneStage {
       if (p === undefined) return;
       p.object.scale.setScalar(b.scale);
       p.object.visible = false;
-      this.props.set(c.id, p);
+      this.props.set(c.id, { object: p.object, body: b, dispose: () => p.dispose() });
     }
+  }
+
+  /** A prop in the hand it is held by: at the wrist as posed last frame, turned with the body. */
+  private hold(o: Object3D, h: NonNullable<Extract<CastBody, { kind: 'prop' }>['held']>): void {
+    const p = this.people.get(h.by);
+    if (p === undefined || !this.d.actors.wristOf(p.actor, h.left, _wrist, _along)) return;
+    const yaw = this.d.actors.gaitOf(p.actor)?.yaw ?? 0;
+    const s = Math.sin(yaw); const c = Math.cos(yaw);
+    // the palm lies past the wrist, along the forearm
+    o.position.copy(_wrist).addScaledVector(_along, PALM_M);
+    o.position.x += -c * h.at[0] + s * h.at[2]; o.position.y += h.at[1]; o.position.z += s * h.at[0] + c * h.at[2];
+    o.rotation.set(h.tilt, yaw + h.yaw, 0, 'YXZ');
+  }
+
+  /** A prop lying flat on a part of another one (+Y out of its surface, +Z down it). */
+  private lay(o: Object3D, on: { readonly prop: string; readonly part: string }): void {
+    const j = this.d.props?.partOf(on.prop, on.part);
+    if (j === null || j === undefined) return;
+    j.updateWorldMatrix(true, false);
+    j.getWorldPosition(o.position);
+    j.getWorldQuaternion(o.quaternion);
+    _along.set(0, 1, 0).applyQuaternion(o.quaternion);
+    o.position.addScaledVector(_along, LAID_M);
+    o.rotateX(-Math.PI / 2);
   }
 
   private castPort(): SceneCastPort {
@@ -210,8 +253,9 @@ export class SceneStage {
         }
         const c = this.creatures.get(id);
         if (c !== undefined) { c.bb.setPosition(x, y, z); c.bb.setHeading(yaw); return; }
-        const o = this.props.get(id)?.object;
-        if (o !== undefined) { o.position.set(x, y, z); o.rotation.y = yaw; }
+        const o = this.props.get(id);
+        if (o === undefined || o.body.held !== undefined || o.body.on !== undefined) return;
+        o.object.position.set(x, y, z); o.object.rotation.set(0, yaw, 0);
       },
       show: (id, k) => {
         const p = this.people.get(id);
@@ -233,6 +277,7 @@ export class SceneStage {
         else if (c.clip !== name || s < c.clipS - 0.05) rig.play(name);
         c.clip = name; c.clipS = s;
       },
+      turn: (id, part, axis, rad) => { const j = this.d.props?.partOf(id, part); if (j !== null && j !== undefined) j.rotation[axis] = rad; },
       look: (id, at) => { const p = this.people.get(id); if (p !== undefined) acting(actors)?.setSceneLook(p.actor, at); },
       mood: (id, mood) => { const p = this.people.get(id); if (p !== undefined) this.moods.set(id, mood); },
       talk: (id, open) => { const p = this.people.get(id); if (p !== undefined) acting(actors)?.setSceneFace(p.actor, this.moods.get(id) ?? 'neutral', open); },

@@ -61,3 +61,18 @@ describe('lines that follow what is on screen', () => {
     expect(ui().dialogue).toBeNull();
   });
 });
+
+describe('a cutscene in the same queue', () => {
+  it('waits for the battle, then runs in its turn', async () => {
+    const q = createAfterLines();
+    const order: string[] = [];
+    ui().setDialogue({ speaker: 'x', lines: ['a'], index: 0, targetId: 'open' });
+    q.pushRun(() => order.push('scene'));
+    q.push(after('bloom_after'), 'lines');
+    await settle();
+    expect(order).toEqual([]);
+    ui().setDialogue(null);
+    await settle();
+    expect(order).toEqual(['scene']);
+  });
+});

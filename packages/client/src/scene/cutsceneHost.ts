@@ -3,9 +3,9 @@
  * world. World3D builds one per renderer, calls `frame` before each render and asks `active` where it would move the player.
  */
 import { LEAGUE, ZONES, personLook, seatCrowd, zone as zoneDef } from '@ewa/content';
-import type { SceneDef, ZoneId } from '@ewa/content';
-import { SCENE_ACTOR_PREFIX } from '@ewa/render';
-import type { Part3, Renderer, SpriteDescriptor, WeatherKind } from '@ewa/render';
+import type { CastMember, SceneDef, ZoneId } from '@ewa/content';
+import { SCENE, SCENE_ACTOR_PREFIX } from '@ewa/render';
+import type { CastBody, Part3, Renderer, SpriteDescriptor, WeatherKind } from '@ewa/render';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { species } from '../data/content';
 import { markSeen } from '../cutscene/seen';
@@ -43,6 +43,7 @@ export interface CutsceneHost {
 
 export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
   void loadVoiceIndex();
+  void d.part3.actors.preloadLooks([]);   // the shared acting clips
   let cleared: { readonly npcs: ReadonlySet<string>; readonly x: number; readonly z: number } | null = null;
   const hidden = new Set<string>();
   const feet = d.part3.rig.focus.clone();
@@ -88,23 +89,26 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
       switch (c.kind) {
         case 'person': {
           const look = c.look ?? lookOfNpc(d.director.currentZone, c.npc);
-          return look === null ? null : { body: { kind: 'person', look: personLook(look, c.name), name: c.name }, heightM: PERSON_M };
+          if (look === null) return null;
+          const worn = personLook(look, c.name);
+          return { body: { kind: 'person', look: worn, name: c.name }, heightM: framed(d.part3.actors.sizeOf(worn)) };
         }
         case 'player': return { body: { kind: 'person', look: '', name: '', actorId: d.selfId() }, heightM: PERSON_M };
         case 'creature': {
           const sprite = d.descriptor(c.species, `scene:${c.id}`);
           return sprite === null ? null : { body: { kind: 'creature', sprite, scale: c.scale ?? 1 }, heightM: (species(c.species)?.heightM ?? 1) * (c.scale ?? 1) };
         }
-        case 'prop': return { body: { kind: 'prop', model: c.model, scale: c.scale ?? 1 }, heightM: 1 };
+        case 'prop': return { body: propBody(c), heightM: 1 };
         case 'crowd': return null;
       }
     },
     crowdOf: seatCrowd,
     clearSet(npcs, on) {
-      if (on) { cleared = { npcs: new Set(npcs), x: set.x, z: set.z }; d.setCreaturesShown(false); sweep(); return; }
+      if (on) { cleared = { npcs: new Set([...npcs, ...doublesOf(d.director.currentZone, npcs)]), x: set.x, z: set.z }; d.setCreaturesShown(false); sweep(); return; }
       cleared = null;
       for (const id of hidden) d.part3.actors.setHidden(id, false);
       hidden.clear();
+      d.director.syncDoubles();
       d.part3.actors.setHidden(d.selfId(), false);
       d.setCreaturesShown(true);
     },
@@ -147,6 +151,29 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
       d.director.step(dt);
       sweep();
     },
+  };
+}
+
+/** The trainers of the zone who are the same person as an NPC of the cast (Sable waits to talk and to fight, on two spots). */
+function doublesOf(zoneId: ZoneId | null, npcs: readonly string[]): readonly string[] {
+  if (zoneId === null) return [];
+  const z = zoneDef(zoneId);
+  const bare = (name: string): string => name.replace(/^(Assessor|Bursar|Comptroller|Prof\.|Captain) /, '');
+  const names = new Set(z.npcs.filter((n) => npcs.includes(n.id)).map((n) => bare(n.name)));
+  return z.trainers.filter((t) => names.has(bare(t.name))).map((t) => t.id);
+}
+
+/** The height that puts a scene's `head` at the eyes: hats and hair would lift the frame off a child's or a captain's face. */
+function framed(size: { readonly eyeM: number } | null): number {
+  return size === null ? PERSON_M : size.eyeM / SCENE.head;
+}
+
+/** A set piece as render places it: on the ground, in a hand, or on a part of another. */
+export function propBody(c: Extract<CastMember, { kind: 'prop' }>): CastBody {
+  return {
+    kind: 'prop', model: c.model, scale: c.scale ?? 1,
+    ...(c.held !== undefined ? { held: { by: c.held.by, left: c.held.hand === 'left', at: c.at, yaw: c.yaw, tilt: c.held.tilt ?? 0 } } : {}),
+    ...(c.on !== undefined ? { on: c.on } : {}),
   };
 }
 

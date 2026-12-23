@@ -14,6 +14,7 @@ import type { AnimationClip, BufferGeometry, Object3D, SkinnedMesh } from 'three
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { splitClips } from '../sprites/creatureRig.js';
+import { parseActing, type ActingSet } from './acting.js';
 
 // ---- manifest mirror (tools/creature-models/src/people.mjs) -------------------------------------------------------------
 
@@ -23,6 +24,8 @@ export interface PersonRef {
   readonly hash: string;
   /** The whole model's height above the feet at rest, hair and hat included (m); its GLB is 1 m tall. */
   readonly heightM: number;
+  /** How high their eyes stand (m), hair and hat left out; absent in an older manifest. */
+  readonly eyeM?: number;
   /** Triangles of the full body and the two lighter ones. */
   readonly triangles: readonly number[];
   /** Speed of the planted toe over the ground at time scale 1, in body heights per second. */
@@ -32,24 +35,27 @@ export interface CharacterSet {
   readonly models: Readonly<Record<string, PersonRef>>;
   /** look id → model id */
   readonly looks: Readonly<Record<string, string>>;
+  /** The acting clips everybody shares (`tools/creature-models/src/acting.mjs`); absent = nobody acts in a cutscene. */
+  readonly acting?: { readonly url: string; readonly hash: string };
 }
 
 const positive = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
 /** Validates `people.json`; null when unusable. A model or a look with a missing part is left out. */
 export function parseCharacterSet(json: unknown): CharacterSet | null {
-  const m = json as { version?: unknown; models?: Record<string, unknown>; looks?: Record<string, unknown> } | null;
+  const m = json as { version?: unknown; acting?: { url?: unknown; hash?: unknown }; models?: Record<string, unknown>; looks?: Record<string, unknown> } | null;
   if (m === null || typeof m !== 'object' || m.version !== 1 || typeof m.models !== 'object' || m.models === null) return null;
   const models: Record<string, PersonRef> = {};
   for (const [id, v] of Object.entries(m.models)) {
     const p = v as Partial<PersonRef> | null;
     if (p === null || typeof p !== 'object' || typeof p.url !== 'string' || typeof p.hash !== 'string' || !positive(p.heightM)) continue;
     if (!positive(p.gait?.walk) || !positive(p.gait.run)) continue;
-    models[id] = { url: p.url, bytes: p.bytes ?? 0, hash: p.hash, heightM: p.heightM, triangles: Array.isArray(p.triangles) ? p.triangles : [], gait: { walk: p.gait.walk, run: p.gait.run } };
+    models[id] = { url: p.url, bytes: p.bytes ?? 0, hash: p.hash, heightM: p.heightM, ...(positive(p.eyeM) ? { eyeM: p.eyeM } : {}), triangles: Array.isArray(p.triangles) ? p.triangles : [], gait: { walk: p.gait.walk, run: p.gait.run } };
   }
   const looks: Record<string, string> = {};
   for (const [look, id] of Object.entries(m.looks ?? {})) if (typeof id === 'string' && models[id] !== undefined) looks[look] = id;
-  return Object.keys(looks).length === 0 ? null : { models, looks };
+  const a = m.acting;
+  return Object.keys(looks).length === 0 ? null : { models, looks, ...(typeof a?.url === 'string' && typeof a.hash === 'string' ? { acting: { url: a.url, hash: a.hash } } : {}) };
 }
 
 /**
@@ -114,6 +120,8 @@ export interface ShapeTemplate {
 export interface CharacterSource {
   set(): Promise<CharacterSet | null>;
   shape(id: string): Promise<ShapeTemplate | null>;
+  /** The shared acting clips; asked for by the first scene. */
+  acting?(): Promise<ActingSet | null>;
   dispose(): void;
 }
 
@@ -150,6 +158,7 @@ export function createPeopleSource(o: PeopleSourceOptions): CharacterSource {
   loader.setMeshoptDecoder(MeshoptDecoder);
   let disposed = false;
   let setP: Promise<CharacterSet | null> | null = null;
+  let actingP: Promise<ActingSet | null> | null = null;
   const shapes = new Map<string, Promise<ShapeTemplate | null>>();
   const loaded: ShapeTemplate[] = [];
   const fail = (what: string) => (e: unknown): null => { o.warn?.(`${what} failed to load (${e instanceof Error ? e.message : String(e)})`); return null; };
@@ -164,6 +173,15 @@ export function createPeopleSource(o: PeopleSourceOptions): CharacterSource {
   };
   return {
     set,
+    acting() {
+      actingP ??= set().then(async (s) => {
+        if (s?.acting === undefined) return null;
+        const a = parseActing(await fetchJson(`${base}${s.acting.url}?v=${s.acting.hash.slice(0, 8)}`));
+        if (a === null) o.warn?.('acting.json has no usable clips: nobody acts');
+        return a;
+      }).catch(fail('acting.json'));
+      return actingP;
+    },
     shape(id) {
       let p = shapes.get(id);
       if (p === undefined) {

@@ -85,7 +85,12 @@ async function interact(j: Joined, kind: 'npc' | 'gym', targetId: string): Promi
   const n = j.msgs.length;
   j.room.send('interact', { kind, targetId });
   await waitFor(() => j.msgs.length > n, 3000).catch(() => undefined);
+  // a beat that starts here and has no battle completes once its transaction is through: longer than a fixed wait on a loaded machine
+  const beats = (): string[] => ofType(j.msgs.slice(n), 'storyBeat').map((b) => `${b.beatId}:${b.phase}`);
+  const open = (): boolean => beats().some((b) => b.endsWith(':start') && storyBeat(b.slice(0, -6)).battle === null && !beats().includes(`${b.slice(0, -6)}:complete`));
   await sleep(400);
+  if (open()) await waitFor(() => !open(), 5000).catch(() => undefined);
+  await sleep(60);
   return j.msgs.slice(n);
 }
 

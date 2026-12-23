@@ -916,6 +916,9 @@ Render plays three moments of a battle in the arena with the 3D trainers and cre
 - **Reduced motion**: every shot stands still on its first pose, nothing shakes.
 - `CutsceneOverlay` (film bars, subtitles, title, curtain, recap) reads what moves every frame from a plain object in its own animation
   frame. Subtitle size: `accessibility.subtitleSize`.
+- **One body per person.** Somebody who waits to talk and to fight on two spots (`storyDoubles`) shows on one: the trainer's until the
+  beat's fight is won, then the NPC's (`SceneDirector.syncDoubles`).
+- What is said after a beat's fight has a scene of its own (`phase: 'after'`), played once the result card is gone.
 - A line that follows another (`after`, `post`) opens once no battle, dialogue or cutscene is on screen (`scene/afterLines.ts`).
 
 ### 20.5.11 The opening <!-- added 2026-12-23: cutscenes -->

@@ -63,6 +63,7 @@ the baseline's worst shot fails as `regression.<metric> +N %` even under the cap
 | `creatures/` | 58 720 256 B (56 MiB since 2026-12-11; the steps before it are in `src/bytes.ts`) | max(`creatures.manifest.json totalBytes`, disk) |
 | `models/` | 12 MiB | max(`models.manifest.json totalBytes`, disk) |
 | `people/` | 24 MiB (since 2026-12-23) | max(Σ model `bytes` in `people.json` + the manifest itself, disk) |
+| `scene-models/` | 1.5 MiB (since 2026-12-23) | max(Σ model `bytes` in `index.json` + the index itself, disk) |
 | `materials/` | 90 MiB | max(`materials.manifest.json totalBytes`, disk) |
 | `audio/` | 80 MiB | max(Σ clip `bytes` in `audio/manifest.json`, disk) |
 | `basis/ + icons/ + fonts/ + keyart/` | 2 MiB | disk |
@@ -70,7 +71,7 @@ the baseline's worst shot fails as `regression.<metric> +N %` even under the cap
 
 §40.6's MB are MiB (it writes 35 MB as 36 700 160 B). `models/CREDITS.txt` and `icons/TABLER-LICENSE.txt` must exist.
 A returning `creatures/anim/` folder fails (`RETIRED_DIRS`: the moving 2D flipbooks, retired 2026-12-22).
-A missing creatures/models/people/materials manifest fails; a missing audio manifest is a warning until the audio pipeline
+A missing creatures/models/people/scene-models/materials manifest fails; a missing audio manifest is a warning until the audio pipeline
 ships (OQ-6).
 
 Current tree (2026-09-25): creatures 34.52 MB, models 8.58 MB, materials 55.73 MB, audio 0, misc 0.56 MB,

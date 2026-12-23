@@ -260,12 +260,13 @@ describe('§40.6 --bytes roll-up', () => {
     return body(last);
   }
 
-  function fakePublic(o: Partial<Record<'creatures' | 'models' | 'people' | 'materials', number>> & { audio?: number | null; misc?: number; stray?: number; licences?: boolean } = {}): string {
+  function fakePublic(o: Partial<Record<'creatures' | 'models' | 'people' | 'scene-models' | 'materials', number>> & { audio?: number | null; misc?: number; stray?: number; licences?: boolean } = {}): string {
     const root = tempDir();
     const man = (dir: string, file: string, body: unknown): void => { mkdirSync(join(root, dir), { recursive: true }); writeFileSync(join(root, dir, file), JSON.stringify(body)); };
     man('creatures', 'creatures.manifest.json', { totalBytes: o.creatures ?? 30 * MiB });
     man('models', 'models.manifest.json', { totalBytes: o.models ?? 8 * MiB });
     man('people', 'people.json', peopleManifest(o.people ?? 8 * MiB));
+    man('scene-models', 'index.json', peopleManifest(o['scene-models'] ?? MiB / 2));
     man('materials', 'materials.manifest.json', { totalBytes: o.materials ?? 60 * MiB });
     if (o.audio !== null) {
       const b = o.audio ?? 40 * MiB;
@@ -294,12 +295,14 @@ describe('§40.6 --bytes roll-up', () => {
     expect(failing(fakePublic({ models: CEILINGS.models + 1 }))).toEqual(['models/']);
     expect(failing(fakePublic({ people: CEILINGS.people }))).toEqual([]);
     expect(failing(fakePublic({ people: CEILINGS.people + 1 }))).toEqual(['people/']);
+    expect(failing(fakePublic({ 'scene-models': CEILINGS['scene-models'] }))).toEqual([]);
+    expect(failing(fakePublic({ 'scene-models': CEILINGS['scene-models'] + 1 }))).toEqual(['scene-models/']);
     expect(failing(fakePublic({ materials: CEILINGS.materials + 1 }))).toEqual(['materials/']);
     expect(failing(fakePublic({ audio: CEILINGS.audio + 8 }))).toEqual(['audio/']);
     expect(failing(fakePublic({ misc: CEILINGS.misc + 1 }))).toEqual(['basis/ + icons/ + fonts/ + keyart/']);
-    const full = fakePublic({ creatures: CEILINGS.creatures, models: CEILINGS.models, people: CEILINGS.people, materials: CEILINGS.materials, audio: CEILINGS.audio, misc: 1024, stray: CEILINGS.total - (CEILINGS.creatures + CEILINGS.models + CEILINGS.people + CEILINGS.materials + CEILINGS.audio) });
+    const full = fakePublic({ creatures: CEILINGS.creatures, models: CEILINGS.models, people: CEILINGS.people, 'scene-models': CEILINGS['scene-models'], materials: CEILINGS.materials, audio: CEILINGS.audio, misc: 1024, stray: CEILINGS.total - (CEILINGS.creatures + CEILINGS.models + CEILINGS.people + CEILINGS['scene-models'] + CEILINGS.materials + CEILINGS.audio) });
     expect(failing(full)).toEqual(['total public/']);
-    expect(CEILINGS).toEqual({ creatures: 56 * MiB, models: 12 * MiB, people: 24 * MiB, materials: 90 * MiB, audio: 80 * MiB, misc: 2 * MiB, total: 320 * MiB });
+    expect(CEILINGS).toEqual({ creatures: 56 * MiB, models: 12 * MiB, people: 24 * MiB, 'scene-models': 1.5 * MiB, materials: 90 * MiB, audio: 80 * MiB, misc: 2 * MiB, total: 320 * MiB });
   });
 
   it('a returning creatures/anim/ folder is an error under every ceiling, even when empty', () => {
@@ -325,7 +328,7 @@ describe('§40.6 --bytes roll-up', () => {
     const noAudio = runBytes(fakePublic({ audio: null }));
     expect(noAudio.ok).toBe(true);
     expect(noAudio.warnings.join('\n')).toMatch(/audio/);
-    for (const f of ['models/models.manifest.json', 'people/people.json']) {
+    for (const f of ['models/models.manifest.json', 'people/people.json', 'scene-models/index.json']) {
       const dir = fakePublic();
       rmSync(join(dir, f));
       expect(runBytes(dir).ok, f).toBe(false);

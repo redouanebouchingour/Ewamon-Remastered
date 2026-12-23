@@ -790,7 +790,7 @@ class World implements World3D {
         selfId: () => this.ws.selfId,
         selfPose: () => ({ x: this.input.renderX, z: this.input.renderZ, angle: this.input.pose.angle }),
         descriptor: (sp, key) => this.catalog?.descriptor(sp, key, false) ?? null,
-        setCreaturesShown: (on) => { group.visible = on; p3.followers.root.visible = on; },
+        setCreaturesShown: (on) => { group.visible = on; p3.followers.root.visible = on; p3.npcModels.root.visible = on; },
         setInputEnabled: (on) => this.input.setEnabled(on),
         inputAfter: () => useUiStore.getState().battle === null && !this.director.inBattle && !this.openingStage,
         setHudVisible: (on) => this.hudWriter.setVisible(on),
@@ -1933,7 +1933,7 @@ class World implements World3D {
           if (lines !== null && ui.battle === null) ui.setDialogue({ speaker: lines.speaker, lines: lines.lines, index: 0, targetId: `beat:${m.beatId}` });
           return;
         }
-        if (lines !== null) this.showAfterBattle(lines, `beat:${m.beatId}:after`);
+        if (lines !== null && !this.queueAfterScene(m.beatId, lines)) this.showAfterBattle(lines, `beat:${m.beatId}:after`);
         return;
       }
       case 'throwResult':
@@ -2071,6 +2071,17 @@ class World implements World3D {
    * The beat's cutscene in place of its dialogue, when it has one and the world can stage it. The interact goes out at the
    * scene's release (or its end), so nothing the lines are about to say has already happened.
    */
+  /** The cutscene of what is said after a beat's fight, once the result card is gone; its lines when it cannot be staged then. */
+  private queueAfterScene(beatId: string, lines: DialogueLines): boolean {
+    const def = sceneForBeat(beatId, 'after');
+    if (def === null || this.cutscenes === null) return false;
+    this.afterLines.pushRun(() => {
+      if (this.cutscenes !== null && this.zoneLoaded && !this.inArena) void this.cutscenes.play(def, { beat: storyBeat(beatId) });
+      else this.showAfterBattle(lines, `beat:${beatId}:after`);
+    });
+    return true;
+  }
+
   private playBeatScene(beatId: string, send: () => void): boolean {
     const def = sceneForBeat(beatId);
     if (def === null || this.cutscenes === null || !this.zoneLoaded || this.inArena || useUiStore.getState().battle !== null) return false;
@@ -2231,6 +2242,7 @@ class World implements World3D {
       const plan = trainerPlan(z.id, trainerId, this.flags());
       const d = plan.dialogue ?? (tr.lines.length > 0 ? { speaker: tr.name, lines: tr.lines, beatId: null } : null);
       if (d === null) return send();
+      if (d.beatId !== null && this.playBeatScene(d.beatId, send)) return;
       useUiStore.getState().setDialogue({
         speaker: d.speaker, lines: d.lines, index: 0, targetId: d.beatId !== null ? `beat:${d.beatId}` : trainerId, obligatory: true,
         onFinish: () => {
@@ -3641,6 +3653,7 @@ class World implements World3D {
         if (d > 18) continue;
         if (n.when !== null && !flags.has(n.when)) continue;
         if (n.until !== null && flags.has(n.until)) continue;
+        if (this.director.isAside(n.id)) continue;
         list.push({ id: n.id, name: n.name, guildTag: '', inBattle: false, flair: '', d });
       }
     }

@@ -170,6 +170,34 @@ them first. It stands each person on their feet, adds two lighter bodies (about 
 skeleton, measures how fast each gait's planted toe moves, and removes GLBs nobody wears any more. The files have their own
 line in `pnpm audit:assets -- --bytes` (24 MiB; 15.6 used on 2026-12-23).
 
+**Acting** (cutscenes): the clips `talk_a talk_b point sit kneel look_up hand_over bow shocked crouch` are written once, in
+`rigs/trainers/_acting.mjs`, and shipped as one file for the whole cast: `node src/acting.mjs` writes `people/acting.json` (65 KB),
+its row in `people.json` and each person's `eyeM`. Nobody is rebuilt for it. The game lays them over each person's own stance and solves
+the legs with that body's bones (render `stage/acting.ts`). What hangs is found by its joint: cloth and hair fall straight down when
+the body leans if the joint is named `coat tail robe mant train sash cape cloak wing apron scarf hair beard braid stray`, so
+keep to those names. Look at them in the render sandbox: `?demo=people&cast=<look>,<look>`, then `__ewaSandbox.part3.act(...)`.
+
 A new person: the sculpt, the rig, a row in `LOOK_OF`, the look id in content `LOOKS`, then build and pack. A new version: a row
 in `VERSIONS` and the count in content `LOOK_VERSIONS` (`packages/content/test/people.test.ts` compares them). How to sculpt
 one: [SCULPTING.md](SCULPTING.md), "People".
+
+## The cutscene set pieces (`src/scene-build.mjs`)
+
+Things the story names and a film needs beside a person: the old hedge, the Grove-Stone, the Grey Year memorial, the ledger on its lectern, the
+great lens, the wall of orbs, sacks of grain, and what a hand holds up to the camera. Sources in `sculpt/scene/<id>.mjs`, output in
+`packages/client/public/scene-models/` (`<id>.glb` + `index.json` with url, bytes, hash, triangles, `sizeM` and `parts`), drawn by render
+`stage/sceneProps.ts`. They are not in a `ZoneDef`: a scene places them.
+
+```bash
+node src/look.mjs scene/<id> --span 60 --centre 0,0,20 --out <scratch>/a.png    # a quick look, no build (back faces are culled, as in the game)
+node src/scene-build.mjs <id>                                                   # sculpt -> scene-models/<id>.glb, index.json
+node src/scene-build.mjs --all
+```
+
+- Unlike a creature a piece keeps its size: metres, the origin at the foot's centre (a handheld: at the grip), front +Z. A file picks its own `unit`
+  (units per metre) so the piece is 40 to 120 units long; the kernel's tolerances are made for that.
+- `sculpt/scene/_kit.mjs` adds boxes with worn edges, turned profiles (`lathe`), sheets, flat strokes (ink, carving) and the ramps shared with
+  the people's brass and leather. Joints are rigid parts, no skin and no clips: `K.joint('disc', at, { parent, basis })`, then `K.on('disc')`.
+- `COLOR_0` alpha is the glow mask; `_GLOSS` says how polished a spot is (per ramp: brass, iron, glass).
+- At most 6,500 triangles a piece (about 2,000 for what is held), 1.5 MiB for the folder (`pnpm audit:assets -- --bytes`).
+- The names on the memorial, the ledger, the chart and the card are strokes, never letters.

@@ -39,7 +39,14 @@ export type CastMember =
   | { readonly kind: 'person'; readonly id: string; readonly name: string; readonly look?: string; readonly npc?: string; readonly at: V3; readonly yaw: number; readonly hidden?: boolean }
   | { readonly kind: 'player'; readonly id: string; readonly at: V3; readonly yaw: number; readonly hidden?: boolean }
   | { readonly kind: 'creature'; readonly id: string; readonly species: string; readonly at: V3; readonly yaw: number; readonly scale?: number; readonly hidden?: boolean }
-  | { readonly kind: 'prop'; readonly id: string; readonly model: string; readonly at: V3; readonly yaw: number; readonly scale?: number; readonly hidden?: boolean }
+  /**
+   * `held`: in somebody's hand (`at` = [right, up, forward] from the wrist, `yaw` and `tilt` from the way they face); `on`: lying
+   * on a named part of another prop. Otherwise it stands at `at`.
+   */
+  | {
+    readonly kind: 'prop'; readonly id: string; readonly model: string; readonly at: V3; readonly yaw: number; readonly scale?: number; readonly hidden?: boolean;
+    readonly held?: { readonly by: string; readonly hand: 'left' | 'right'; readonly tilt?: number }; readonly on?: { readonly prop: string; readonly part: string };
+  }
   /** people far from the lens: `count` of them scattered over `area` (half extents), all looking toward `face` */
   | { readonly kind: 'crowd'; readonly id: string; readonly looks: readonly string[]; readonly count: number; readonly at: V3; readonly area: readonly [number, number]; readonly face: Spot; readonly hidden?: boolean };
 
@@ -99,6 +106,8 @@ export type SceneActionBody =
   | { readonly a: 'clip'; readonly who: string; readonly clip: string; readonly loop?: boolean }
   | { readonly a: 'mood'; readonly who: string; readonly mood: SceneMood }
   | { readonly a: 'show'; readonly who: string; readonly on: boolean; readonly ms?: number }
+  /** turns a named part of a prop about its own x, y or z axis to `to` radians */
+  | { readonly a: 'turn'; readonly who: string; readonly part: string; readonly axis: 'x' | 'y' | 'z'; readonly to: number; readonly ms?: number }
   /** the unsaying (2) or its reverse (0): a wave from `at` outward */
   | { readonly a: 'grey'; readonly to: 0 | 1 | 2; readonly at: Spot; readonly ms: number }
   | { readonly a: 'env'; readonly time?: number; readonly weather?: 'none' | 'sun' | 'rain' | 'sand' | 'hail'; readonly ms?: number }

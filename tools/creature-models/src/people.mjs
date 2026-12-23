@@ -8,7 +8,7 @@
 //   - two lighter bodies next to the full one (LODS), as extra skinned meshes on the same skeleton that share its vertices and
 //     only bring an index of their own: `body`, `body_lod1`, `body_lod2`
 //   - measures how fast each gait moves over the ground (the planted toe), so the game plays the clip at the speed the feet need
-// people.json: { version, models: { id: { url, bytes, hash, heightM, triangles, gait } }, looks: { look: id } }
+// people.json: { version, acting: { url, bytes, hash } (the shared acting clips, acting.mjs), models: { id: { url, bytes, hash, heightM, triangles, gait, eyeM (how high the eyes stand) } }, looks: { look: id } }
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,6 +17,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { CAST, LOOK_OF, SCALE_OF } from '../sculpt/trainers/cast.mjs';
+import { eyeShare, writeActing } from './acting.mjs';
 import { PKG, ROOT } from './paths.mjs';
 
 const sourceOf = (id) => id.replace(/-v\d+$/, '');
@@ -64,7 +65,7 @@ async function person(id) {
   const bytes = Buffer.from(await io.writeBinary(doc));
   writeFileSync(join(OUT, `${id}.glb`), bytes);
   const heightM = Math.round(frame.height * UNIT_M * (mod.SCALE ?? 1) * (SCALE_OF[sourceOf(id).replace(/_[a-z]+$/, '')] ?? 1) * 1e4) / 1e4;
-  return { url: `${id}.glb`, bytes: bytes.length, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16), heightM, triangles, gait: { walk: round(gait.walk), run: round(gait.run) } };
+  return { url: `${id}.glb`, bytes: bytes.length, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16), heightM, triangles, gait: { walk: round(gait.walk), run: round(gait.run) }, eyeM: round(heightM * eyeShare(bytes)) };
 }
 const round = (x) => Math.round(x * 1e4) / 1e4;
 
@@ -101,5 +102,5 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   }
   for (const f of readdirSync(OUT)) if (f.endsWith('.glb') && !models[f.slice(0, -4)]) { rmSync(join(OUT, f)); console.log(`removed ${f}`); }
   for (const [look, id] of Object.entries(LOOK_OF)) if (!models[id]) throw new Error(`look '${look}' wears '${id}', which is not in the cast`);
-  writeFileSync(file, `${JSON.stringify({ version: 1, models, looks: LOOK_OF }, null, 1)}\n`);
+  writeFileSync(file, `${JSON.stringify({ version: 1, acting: writeActing(), models, looks: LOOK_OF }, null, 1)}\n`);
 }

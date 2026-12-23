@@ -10,7 +10,10 @@
  * `?demo=people`: every look of `people.json` in two rows facing the camera, a few creature billboards
  * beside them for scale, and walkers / runners circling in front at 1.0, 4.2 and 7.0 m/s (the protocol's walk and run
  * speeds). Controls on `part3.people`: `emote(n)` (all, 0..14), `close(i)` (inspector close-up on look i), `wide()`,
- * `march(on)` (the lineup walks 3 m along its row and back, `&marchSpeed=` m/s), `gait(i)`, `stats()`.
+ * `march(on)` (the lineup walks 3 m along its row and back, `&marchSpeed=` m/s), `gait(i)`, `stats()`. `&cast=<look>,<look>` shows only those.
+ * Acting (§10.7.11): `part3.act(look, { clip, t, loop, play, mood, mouth, look })` holds any clip at any time with any mood on one of them (`look`: a
+ * world point, 'camera' or null; `play` runs the clip from `t`), `act(look, null)` lets go; `part3.frame(look, { yaw, dist, aim, fov })` puts the lens
+ * before them (`yaw` rad round them from their front, `aim` m over their feet), `frame(null)` gives it back.
  *
  * `?demo=legends`: ten legendaries / mythicals (`&species=a,b` to pick) in two rows facing the camera, `&side=back`
  * (`&models=0` for their 2D cards). Controls on `part3.legends`: `facing(side)`, `pose(i, pose, ms)`, `faint(i)`,
@@ -24,7 +27,7 @@
  */
 import { Group, Vector3 } from 'three/webgpu';
 import { SPECIES } from '@ewa/content';   // sandbox only (vite alias); the render package never imports content
-import { ARENA_BACKDROP, ORB_KINDS, TRANSFORMATION, part3Of, rendererInternals, type Terrain, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
+import { ARENA_BACKDROP, ORB_KINDS, TRANSFORMATION, part3Of, rendererInternals, type Terrain, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type StageMood, type TypeName, type VfxId } from '../src/index.js';
 
 interface ManifestMap { readonly url: string; readonly mips: readonly string[] }
 interface ManifestAtlas { readonly id: string; readonly species: readonly string[]; readonly size: 2048; readonly albedo: ManifestMap; readonly normal: ManifestMap; readonly emissive: ManifestMap; readonly normalScale: 0.5 | 1 }
@@ -36,7 +39,7 @@ interface Manifest {
 
 const BASE = '/creatures/';
 
-async function loadManifest(): Promise<Manifest> {
+export async function loadManifest(): Promise<Manifest> {
   for (let i = 0; ; i++) {
     try {
       const r = await fetch(`${BASE}creatures.manifest.json`);
@@ -47,7 +50,7 @@ async function loadManifest(): Promise<Manifest> {
   }
 }
 
-function atlasSet(a: ManifestAtlas): AtlasSet {
+export function atlasSet(a: ManifestAtlas): AtlasSet {
   const m = (x: ManifestMap) => ({ url: BASE + x.url, mips: x.mips.map((u) => BASE + u) });
   return { id: a.id, albedo: m(a.albedo), normal: m(a.normal), emissive: m(a.emissive), size: a.size, normalScale: a.normalScale };
 }
@@ -68,7 +71,7 @@ function heightOf(key: string): number {
   return 1.2;
 }
 
-function descriptor(man: Manifest, species: string, key: string, isAlpha = false, aura?: AuraKind): SpriteDescriptor {
+export function descriptor(man: Manifest, species: string, key: string, isAlpha = false, aura?: AuraKind): SpriteDescriptor {
   const sp = man.sprites[species]!;
   // the client adapter's mapping (spriteCatalog.ts)
   const f = (r: ManifestRect) => ({ atlas: r.atlas, rect: r.uv, px: r.px, footV: r.footV, aspect: r.aspect, ...(r.bodyV !== undefined ? { bodyV: r.bodyV } : {}) });
@@ -342,7 +345,8 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     const models = await (await fetch('/people/people.json')).json() as { looks: Record<string, unknown> };
     // the plain looks and the player palettes; the coloured versions (`:v1` …) would not fit the pool (`&versions=<look>` shows that look's)
     const only = q.get('versions');
-    const looks = Object.keys(models.looks).filter((l) => (only !== null ? l === only || l.startsWith(`${only}:`) : !/:v\d+$/.test(l))).sort();
+    const cast = q.get('cast')?.split(',') ?? null;
+    const looks = cast ?? Object.keys(models.looks).filter((l) => (only !== null ? l === only || l.startsWith(`${only}:`) : !/:v\d+$/.test(l))).sort();
     const fwd = p.rig.dioramaForward(new Vector3());                    // camera → scene, horizontal
     const right = new Vector3(-fwd.z, 0, fwd.x);                        // screen right on the ground
     const faceCam = Math.atan2(-fwd.x, -fwd.z);
@@ -410,7 +414,29 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
       gait: (i: number) => p.actors.gaitOf(ids[i]!),
       stats: () => p.actors.stats(),
     };
-    Object.assign(out, { people });
+    interface Act { clip?: string | null; t?: number; loop?: boolean; play?: boolean; mood?: StageMood; mouth?: number; look?: readonly [number, number, number] | 'camera' | null }
+    const acts = new Map<string, Act & { t: number }>();
+    const aim = new Vector3();
+    extraTicks.push((dt) => {
+      for (const [id, a] of acts) {
+        if (a.play === true) a.t += dt / 1000;
+        p.actors.setSceneClip(id, a.clip ?? null, a.t, a.loop === true);
+        p.actors.setSceneLook(id, a.look === undefined || a.look === null ? null : a.look === 'camera' ? host.camera3.position : aim.set(...a.look));
+        p.actors.setSceneFace(id, a.mood ?? 'neutral', a.mouth ?? 0);
+      }
+    });
+    const act = (look: string, a: Act | null): void => {
+      const id = `look:${look}`;
+      if (!ids.includes(id)) throw new Error(`no '${look}' in the lineup: ${looks.join(' ')}`);
+      if (a === null) { acts.delete(id); p.actors.clearScene(id); } else acts.set(id, { ...a, t: a.t ?? 0 });
+    };
+    const frame = (look: string | null, o: { yaw?: number; dist?: number; aim?: number; fov?: number; up?: number } = {}): void => {
+      const c = p.rig.cine;
+      if (look === null) { c.k = 0; c.free = false; return; }
+      const feet = p.actors.feetOf(`look:${look}`, new Vector3())!; const a = faceCam + (o.yaw ?? 0); const h = o.aim ?? 1; const d = o.dist ?? 4;
+      c.look.set(feet.x, feet.y + h, feet.z); c.pos.set(feet.x + Math.sin(a) * d, feet.y + h + (o.up ?? 0.1), feet.z + Math.cos(a) * d); c.focus.copy(c.look); c.fov = o.fov ?? 26; c.roll = 0; c.k = 1; c.free = true;
+    };
+    Object.assign(out, { people, act, frame });
   }
 
   if (mode === 'battle' || mode === 'arena') {

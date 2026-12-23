@@ -1,5 +1,10 @@
 {
  "version": 1,
+ "acting": {
+  "url": "acting.json",
+  "bytes": 66007,
+  "hash": "0e7acfd11f85fe9f"
+ },
  "models": {
   "apprentice": {
    "url": "apprentice.glb",
@@ -14,7 +19,8 @@
    "gait": {
     "walk": 0.615,
     "run": 1.4164
-   }
+   },
+   "eyeM": 0.9977
   },
   "apprentice-v1": {
    "url": "apprentice-v1.glb",
@@ -29,7 +35,8 @@
    "gait": {
     "walk": 0.615,
     "run": 1.4164
-   }
+   },
+   "eyeM": 0.9977
   },
   "apprentice-v2": {
    "url": "apprentice-v2.glb",
@@ -44,7 +51,8 @@
    "gait": {
     "walk": 0.615,
     "run": 1.4164
-   }
+   },
+   "eyeM": 0.9977
   },
   "apprentice-v3": {
    "url": "apprentice-v3.glb",
@@ -59,7 +67,8 @@
    "gait": {
     "walk": 0.615,
     "run": 1.4164
-   }
+   },
+   "eyeM": 0.9977
   },
   "archivist": {
    "url": "archivist.glb",
@@ -74,7 +83,8 @@
    "gait": {
     "walk": 0.1788,
     "run": 1.2713
-   }
+   },
+   "eyeM": 1.1755
   },
   "archivist-v1": {
    "url": "archivist-v1.glb",
@@ -89,7 +99,8 @@
    "gait": {
     "walk": 0.1788,
     "run": 1.2713
-   }
+   },
+   "eyeM": 1.1755
   },
   "archivist-v2": {
    "url": "archivist-v2.glb",
@@ -104,7 +115,8 @@
    "gait": {
     "walk": 0.1788,
     "run": 1.2713
-   }
+   },
+   "eyeM": 1.1755
   },
   "archivist-v3": {
    "url": "archivist-v3.glb",
@@ -119,7 +131,8 @@
    "gait": {
     "walk": 0.1788,
     "run": 1.2713
-   }
+   },
+   "eyeM": 1.1755
   },
   "bastion": {
    "url": "bastion.glb",
@@ -134,7 +147,8 @@
    "gait": {
     "walk": 0.4291,
     "run": 1.2378
-   }
+   },
+   "eyeM": 1.3995
   },
   "bastion-v1": {
    "url": "bastion-v1.glb",
@@ -149,7 +163,8 @@
    "gait": {
     "walk": 0.4291,
     "run": 1.2378
-   }
+   },
+   "eyeM": 1.3995
   },
   "bastion_forge": {
    "url": "bastion_forge.glb",
@@ -164,7 +179,8 @@
    "gait": {
     "walk": 0.4291,
     "run": 1.2378
-   }
+   },
+   "eyeM": 1.3995
   },
   "champion": {
    "url": "champion.glb",
@@ -179,7 +195,8 @@
    "gait": {
     "walk": 0.29,
     "run": 1.2152
-   }
+   },
+   "eyeM": 1.5351
   },
   "champion-v1": {
    "url": "champion-v1.glb",
@@ -194,7 +211,8 @@
    "gait": {
     "walk": 0.29,
     "run": 1.2152
-   }
+   },
+   "eyeM": 1.5351
   },
   "drifter": {
    "url": "drifter.glb",
@@ -209,7 +227,8 @@
    "gait": {
     "walk": 0.5212,
     "run": 1.7437
-   }
+   },
+   "eyeM": 1.3969
   },
   "drifter-v1": {
    "url": "drifter-v1.glb",
@@ -224,7 +243,8 @@
    "gait": {
     "walk": 0.5212,
     "run": 1.7437
-   }
+   },
+   "eyeM": 1.3969
   },
   "drifter-v2": {
    "url": "drifter-v2.glb",
@@ -239,7 +259,8 @@
    "gait": {
     "walk": 0.5212,
     "run": 1.7437
-   }
+   },
+   "eyeM": 1.3969
   },
   "drifter_dusk": {
    "url": "drifter_dusk.glb",
@@ -254,7 +275,8 @@
    "gait": {
     "walk": 0.5212,
     "run": 1.7437
-   }
+   },
+   "eyeM": 1.3969
   },
   "emberwright": {
    "url": "emberwright.glb",
@@ -269,7 +291,8 @@
    "gait": {
     "walk": 0.4666,
     "run": 1.5299
-   }
+   },
+   "eyeM": 1.3155
   },
   "emberwright-v1": {
    "url": "emberwright-v1.glb",
@@ -284,7 +307,8 @@
    "gait": {
     "walk": 0.4666,
     "run": 1.5299
-   }
+   },
+   "eyeM": 1.3155
   },
   "forager": {
    "url": "forager.glb",
@@ -299,7 +323,8 @@
    "gait": {
     "walk": 0.4883,
     "run": 1.6163
-   }
+   },
+   "eyeM": 1.3416
   },
   "forager-v1": {
    "url": "forager-v1.glb",
@@ -314,7 +339,8 @@
    "gait": {
     "walk": 0.4883,
     "run": 1.6163
-   }
+   },
+   "eyeM": 1.3416
   },
   "forager-v2": {
    "url": "forager-v2.glb",
@@ -329,7 +355,8 @@
    "gait": {
     "walk": 0.4883,
     "run": 1.6163
-   }
+   },
+   "eyeM": 1.3416
   },
   "forager-v3": {
    "url": "forager-v3.glb",
@@ -344,7 +371,8 @@
    "gait": {
     "walk": 0.4883,
     "run": 1.6163
-   }
+   },
+   "eyeM": 1.3416
   },
   "forager_tide": {
    "url": "forager_tide.glb",
@@ -359,7 +387,8 @@
    "gait": {
     "walk": 0.4883,
     "run": 1.6163
-   }
+   },
+   "eyeM": 1.3416
   },
   "foreman": {
    "url": "foreman.glb",
@@ -374,7 +403,8 @@
    "gait": {
     "walk": 0.3408,
     "run": 1.4679
-   }
+   },
+   "eyeM": 1.5162
   },
   "foreman-v1": {
    "url": "foreman-v1.glb",
@@ -389,7 +419,8 @@
    "gait": {
     "walk": 0.3408,
     "run": 1.4679
-   }
+   },
+   "eyeM": 1.5162
   },
   "foreman-v2": {
    "url": "foreman-v2.glb",
@@ -404,7 +435,8 @@
    "gait": {
     "walk": 0.3407,
     "run": 1.4675
-   }
+   },
+   "eyeM": 1.5162
   },
   "foreman-v3": {
    "url": "foreman-v3.glb",
@@ -419,7 +451,8 @@
    "gait": {
     "walk": 0.3407,
     "run": 1.4675
-   }
+   },
+   "eyeM": 1.5162
   },
   "gatekeeper": {
    "url": "gatekeeper.glb",
@@ -434,7 +467,8 @@
    "gait": {
     "walk": 0.4674,
     "run": 1.4045
-   }
+   },
+   "eyeM": 1.35
   },
   "gatekeeper-v1": {
    "url": "gatekeeper-v1.glb",
@@ -449,7 +483,8 @@
    "gait": {
     "walk": 0.4674,
     "run": 1.4045
-   }
+   },
+   "eyeM": 1.35
   },
   "gatekeeper-v2": {
    "url": "gatekeeper-v2.glb",
@@ -464,7 +499,8 @@
    "gait": {
     "walk": 0.4674,
     "run": 1.4045
-   }
+   },
+   "eyeM": 1.35
   },
   "healer": {
    "url": "healer.glb",
@@ -479,7 +515,8 @@
    "gait": {
     "walk": 0.5639,
     "run": 1.3208
-   }
+   },
+   "eyeM": 1.3283
   },
   "healer-v1": {
    "url": "healer-v1.glb",
@@ -494,7 +531,8 @@
    "gait": {
     "walk": 0.5639,
     "run": 1.3208
-   }
+   },
+   "eyeM": 1.3283
   },
   "healer-v2": {
    "url": "healer-v2.glb",
@@ -509,7 +547,8 @@
    "gait": {
     "walk": 0.5639,
     "run": 1.3208
-   }
+   },
+   "eyeM": 1.3283
   },
   "healer-v3": {
    "url": "healer-v3.glb",
@@ -524,7 +563,8 @@
    "gait": {
     "walk": 0.5639,
     "run": 1.3208
-   }
+   },
+   "eyeM": 1.3283
   },
   "lineman": {
    "url": "lineman.glb",
@@ -539,7 +579,8 @@
    "gait": {
     "walk": 0.5191,
     "run": 1.6536
-   }
+   },
+   "eyeM": 1.3976
   },
   "lineman-v1": {
    "url": "lineman-v1.glb",
@@ -554,7 +595,8 @@
    "gait": {
     "walk": 0.5191,
     "run": 1.6536
-   }
+   },
+   "eyeM": 1.3976
   },
   "lineman-v2": {
    "url": "lineman-v2.glb",
@@ -569,7 +611,8 @@
    "gait": {
     "walk": 0.5191,
     "run": 1.6536
-   }
+   },
+   "eyeM": 1.3976
   },
   "nightwarden": {
    "url": "nightwarden.glb",
@@ -584,7 +627,8 @@
    "gait": {
     "walk": 0.4956,
     "run": 1.4304
-   }
+   },
+   "eyeM": 1.4092
   },
   "nightwarden-v1": {
    "url": "nightwarden-v1.glb",
@@ -599,7 +643,8 @@
    "gait": {
     "walk": 0.4956,
     "run": 1.4305
-   }
+   },
+   "eyeM": 1.4092
   },
   "nightwarden-v2": {
    "url": "nightwarden-v2.glb",
@@ -614,7 +659,8 @@
    "gait": {
     "walk": 0.4956,
     "run": 1.4305
-   }
+   },
+   "eyeM": 1.4092
   },
   "pilgrim": {
    "url": "pilgrim.glb",
@@ -629,7 +675,8 @@
    "gait": {
     "walk": 0.3874,
     "run": 1.3017
-   }
+   },
+   "eyeM": 1.3304
   },
   "pilgrim-v1": {
    "url": "pilgrim-v1.glb",
@@ -644,7 +691,8 @@
    "gait": {
     "walk": 0.3874,
     "run": 1.3017
-   }
+   },
+   "eyeM": 1.3304
   },
   "pilgrim-v2": {
    "url": "pilgrim-v2.glb",
@@ -659,7 +707,8 @@
    "gait": {
     "walk": 0.3874,
     "run": 1.3017
-   }
+   },
+   "eyeM": 1.3304
   },
   "pilgrim-v3": {
    "url": "pilgrim-v3.glb",
@@ -674,7 +723,8 @@
    "gait": {
     "walk": 0.3876,
     "run": 1.3023
-   }
+   },
+   "eyeM": 1.3304
   },
   "professor": {
    "url": "professor.glb",
@@ -689,7 +739,8 @@
    "gait": {
     "walk": 0.4586,
     "run": 1.1648
-   }
+   },
+   "eyeM": 1.39
   },
   "professor-v1": {
    "url": "professor-v1.glb",
@@ -704,7 +755,8 @@
    "gait": {
     "walk": 0.4586,
     "run": 1.1648
-   }
+   },
+   "eyeM": 1.39
   },
   "professor-v2": {
    "url": "professor-v2.glb",
@@ -719,7 +771,8 @@
    "gait": {
     "walk": 0.4586,
     "run": 1.1648
-   }
+   },
+   "eyeM": 1.39
   },
   "professor-v3": {
    "url": "professor-v3.glb",
@@ -734,7 +787,8 @@
    "gait": {
     "walk": 0.4586,
     "run": 1.1648
-   }
+   },
+   "eyeM": 1.39
   },
   "professor-v4": {
    "url": "professor-v4.glb",
@@ -749,7 +803,8 @@
    "gait": {
     "walk": 0.4586,
     "run": 1.1648
-   }
+   },
+   "eyeM": 1.39
   },
   "provisioner": {
    "url": "provisioner.glb",
@@ -764,7 +819,8 @@
    "gait": {
     "walk": 0.4724,
     "run": 1.211
-   }
+   },
+   "eyeM": 1.4112
   },
   "provisioner-v1": {
    "url": "provisioner-v1.glb",
@@ -779,7 +835,8 @@
    "gait": {
     "walk": 0.4724,
     "run": 1.211
-   }
+   },
+   "eyeM": 1.4112
   },
   "provisioner-v2": {
    "url": "provisioner-v2.glb",
@@ -794,7 +851,8 @@
    "gait": {
     "walk": 0.4724,
     "run": 1.211
-   }
+   },
+   "eyeM": 1.4112
   },
   "provisioner-v3": {
    "url": "provisioner-v3.glb",
@@ -809,7 +867,8 @@
    "gait": {
     "walk": 0.4724,
     "run": 1.211
-   }
+   },
+   "eyeM": 1.4112
   },
   "provisioner-v4": {
    "url": "provisioner-v4.glb",
@@ -824,7 +883,8 @@
    "gait": {
     "walk": 0.4724,
     "run": 1.211
-   }
+   },
+   "eyeM": 1.4112
   },
   "starcounter": {
    "url": "starcounter.glb",
@@ -839,7 +899,8 @@
    "gait": {
     "walk": 0.3139,
     "run": 1.4257
-   }
+   },
+   "eyeM": 1.4076
   },
   "starcounter-v1": {
    "url": "starcounter-v1.glb",
@@ -854,7 +915,8 @@
    "gait": {
     "walk": 0.3139,
     "run": 1.4257
-   }
+   },
+   "eyeM": 1.4076
   },
   "stonewright": {
    "url": "stonewright.glb",
@@ -869,7 +931,8 @@
    "gait": {
     "walk": 0.5661,
     "run": 1.4126
-   }
+   },
+   "eyeM": 1.2403
   },
   "stonewright-v1": {
    "url": "stonewright-v1.glb",
@@ -884,7 +947,8 @@
    "gait": {
     "walk": 0.5661,
     "run": 1.4126
-   }
+   },
+   "eyeM": 1.2403
   },
   "stonewright-v2": {
    "url": "stonewright-v2.glb",
@@ -899,7 +963,8 @@
    "gait": {
     "walk": 0.5661,
     "run": 1.4126
-   }
+   },
+   "eyeM": 1.2403
   },
   "stonewright_tide": {
    "url": "stonewright_tide.glb",
@@ -914,7 +979,8 @@
    "gait": {
     "walk": 0.5661,
     "run": 1.4126
-   }
+   },
+   "eyeM": 1.2403
   },
   "stormrunner": {
    "url": "stormrunner.glb",
@@ -929,7 +995,8 @@
    "gait": {
     "walk": 0.4691,
     "run": 1.4688
-   }
+   },
+   "eyeM": 1.3709
   },
   "stormrunner-v1": {
    "url": "stormrunner-v1.glb",
@@ -944,7 +1011,8 @@
    "gait": {
     "walk": 0.4691,
     "run": 1.4688
-   }
+   },
+   "eyeM": 1.3709
   },
   "stormrunner-v2": {
    "url": "stormrunner-v2.glb",
@@ -959,7 +1027,8 @@
    "gait": {
     "walk": 0.4691,
     "run": 1.4688
-   }
+   },
+   "eyeM": 1.3709
   },
   "stormrunner_dusk": {
    "url": "stormrunner_dusk.glb",
@@ -974,7 +1043,8 @@
    "gait": {
     "walk": 0.4691,
     "run": 1.4688
-   }
+   },
+   "eyeM": 1.3709
   },
   "tidewarden": {
    "url": "tidewarden.glb",
@@ -989,7 +1059,8 @@
    "gait": {
     "walk": 0.3683,
     "run": 1.4302
-   }
+   },
+   "eyeM": 1.3767
   },
   "tidewarden-v1": {
    "url": "tidewarden-v1.glb",
@@ -1004,7 +1075,8 @@
    "gait": {
     "walk": 0.3683,
     "run": 1.4302
-   }
+   },
+   "eyeM": 1.3767
   },
   "wayfinder": {
    "url": "wayfinder.glb",
@@ -1019,7 +1091,8 @@
    "gait": {
     "walk": 0.5435,
     "run": 1.7142
-   }
+   },
+   "eyeM": 1.3586
   },
   "wayfinder-v1": {
    "url": "wayfinder-v1.glb",
@@ -1034,7 +1107,8 @@
    "gait": {
     "walk": 0.5435,
     "run": 1.7142
-   }
+   },
+   "eyeM": 1.3586
   },
   "wayfinder-v2": {
    "url": "wayfinder-v2.glb",
@@ -1049,7 +1123,8 @@
    "gait": {
     "walk": 0.5435,
     "run": 1.7142
-   }
+   },
+   "eyeM": 1.3586
   },
   "wayfinder-v3": {
    "url": "wayfinder-v3.glb",
@@ -1064,7 +1139,8 @@
    "gait": {
     "walk": 0.5435,
     "run": 1.7142
-   }
+   },
+   "eyeM": 1.3586
   },
   "witness": {
    "url": "witness.glb",
@@ -1079,7 +1155,8 @@
    "gait": {
     "walk": 0.5184,
     "run": 1.6534
-   }
+   },
+   "eyeM": 1.3372
   },
   "witness-v1": {
    "url": "witness-v1.glb",
@@ -1094,7 +1171,8 @@
    "gait": {
     "walk": 0.5184,
     "run": 1.6534
-   }
+   },
+   "eyeM": 1.3372
   },
   "witness-v2": {
    "url": "witness-v2.glb",
@@ -1109,7 +1187,8 @@
    "gait": {
     "walk": 0.5184,
     "run": 1.6534
-   }
+   },
+   "eyeM": 1.3372
   },
   "witness-v3": {
    "url": "witness-v3.glb",
@@ -1124,7 +1203,8 @@
    "gait": {
     "walk": 0.5184,
     "run": 1.6534
-   }
+   },
+   "eyeM": 1.3372
   }
  },
  "looks": {

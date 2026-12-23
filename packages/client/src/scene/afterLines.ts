@@ -11,12 +11,14 @@ import type { DialogueLines } from './dialogue';
 
 export interface AfterLines {
   push(d: DialogueLines, targetId: string): void;
+  /** The same turn in the queue for something that is not a dialogue (a cutscene after a fight). */
+  pushRun(run: () => void): void;
   /** Drops what still waits (the world is left). */
   clear(): void;
 }
 
 export function createAfterLines(): AfterLines {
-  const queue: { readonly d: DialogueLines; readonly targetId: string }[] = [];
+  const queue: (() => void)[] = [];
   let off: (() => void) | null = null;
   let checking = false;
 
@@ -32,7 +34,7 @@ export function createAfterLines(): AfterLines {
     if (!free()) return;
     const next = queue.shift();
     if (queue.length === 0) stop();
-    if (next !== undefined) useUiStore.getState().setDialogue({ speaker: next.d.speaker, lines: next.d.lines, index: 0, targetId: next.targetId });
+    next?.();
   };
   // a battle's start closes the dialogue just before it opens the battle: look again once that has settled
   const check = (): void => {
@@ -44,22 +46,27 @@ export function createAfterLines(): AfterLines {
     });
   };
 
+  const enqueue = (run: () => void): void => {
+    queue.push(run);
+    if (queue.length === 1 && free()) {
+      showNext();
+      return;
+    }
+    if (off !== null) return;
+    const offUi = useUiStore.subscribe((s) => s.battle === null && s.dialogue === null, (ok) => {
+      if (ok) check();
+    });
+    const offScene = useCutsceneStore.subscribe((s) => s.scene === null && s.recap === null, (ok) => {
+      if (ok) check();
+    });
+    off = () => { offUi(); offScene(); };
+  };
+
   return {
     push(d, targetId) {
-      queue.push({ d, targetId });
-      if (queue.length === 1 && free()) {
-        showNext();
-        return;
-      }
-      if (off !== null) return;
-      const offUi = useUiStore.subscribe((s) => s.battle === null && s.dialogue === null, (ok) => {
-        if (ok) check();
-      });
-      const offScene = useCutsceneStore.subscribe((s) => s.scene === null && s.recap === null, (ok) => {
-        if (ok) check();
-      });
-      off = () => { offUi(); offScene(); };
+      enqueue(() => useUiStore.getState().setDialogue({ speaker: d.speaker, lines: d.lines, index: 0, targetId }));
     },
+    pushRun: enqueue,
     clear() {
       queue.length = 0;
       stop();

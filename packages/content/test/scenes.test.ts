@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEAGUE, OPENING_EXIT, SCENES, SCENE_IDS, SPECIES, STARTER_SPOTS, STORY, getHeightfield, openingEnd, sceneForBeat, zone } from '../src/index';
+import { LEAGUE, OPENING_EXIT, SCENES, SCENE_IDS, SPECIES, STARTER_SPOTS, STORY, getHeightfield, openingEnd, sceneForBeat, zone, ZONES } from '../src/index';
 import { sceneErrors } from '../src/scenes/check';
 import type { SceneCheckContext } from '../src/scenes/check';
 import type { OpeningStarter } from '../src/index';
@@ -8,7 +8,9 @@ import type { SceneDef } from '../src/scenes/types';
 
 const people = JSON.parse(readFileSync(new URL('../../client/public/people/people.json', import.meta.url), 'utf8')) as { looks?: Record<string, unknown>; models: Record<string, unknown> };
 const audio = JSON.parse(readFileSync(new URL('../../client/public/audio/manifest.json', import.meta.url), 'utf8')) as { sfx: Record<string, unknown>; themes: Record<string, unknown> };
+const sets = JSON.parse(readFileSync(new URL('../../client/public/scene-models/index.json', import.meta.url), 'utf8')) as { models: Record<string, { parts: string[] }> };
 const ctx: SceneCheckContext = {
+  props: new Map(Object.entries(sets.models).map(([id, m]) => [id, new Set(m.parts)])),
   sounds: new Set(Object.keys(audio.sfx)),
   themes: new Set(Object.keys(audio.themes)),
   beats: STORY,
@@ -16,6 +18,7 @@ const ctx: SceneCheckContext = {
   looks: new Set([...Object.keys(people.looks ?? {}), ...Object.keys(people.models)]),
   leagueIds: new Set(LEAGUE.map((l) => l.id)),
   npcs: (z) => new Set(zone(z).npcs.map((n) => n.id)),
+  everyNpc: new Set(ZONES.flatMap((z) => z.npcs.map((n) => n.id))),
 };
 
 describe('scenes', () => {

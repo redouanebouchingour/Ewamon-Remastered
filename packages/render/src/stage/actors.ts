@@ -22,6 +22,8 @@
  *   measured speed and its crank with the cadence; the rider holds the idle clip, sits on the saddle (the root raised
  *   and moved back), leans forward, and two-bone IK (`boneAim.ts`) puts the hands on the grips and the feet on the
  *   pedals. Emotes and hops wait while riding.
+ * - Cutscenes (§10.7.11, `acting.ts`, `face.ts`): `setSceneClip` / `setSceneLook` / `setSceneFace` put a clip, a look and a mood over an
+ *   actor's own way of standing; `clearScene` eases it all out. Only actors in a scene carry any of it.
  * - LOD: lighter bodies beyond `lodM`, beyond `shadowRangeM` no shadow, beyond `cullRangeM` hidden.
  * - Loading: while its person loads an actor shows only its decal and nameplate; a look id the
  *   manifest lacks resolves to its base look, else to a deterministic base look (`resolveLook`).
@@ -44,10 +46,14 @@ import { isDevBuild } from '../env.js';
 import { createDecalMaterial, type BillboardUniforms } from '../sprites/billboard.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
 import { BILLBOARD, hash01 } from '../sprites/tables.js';
+import { ActingRig, SceneActor, type ActingSet } from './acting.js';
 import { aimBone, tiltBone, twoBoneIk } from './boneAim.js';
 import { createCharacterMaterial, type CharacterMaterial } from './characterMaterial.js';
+import { disposeMouth } from './face.js';
 import { bodiesOf, pickHash, resolveLook, type CharacterSet, type CharacterSource, type PersonRef, type ShapeTemplate } from './looks.js';
 import { BIKE, BikeBody, BoardBody, SURF, createMountMaterial } from './mounts.js';
+import type { StageMood } from './scenePlayer.js';
+import type { PeopleActing } from './sceneStage.js';
 
 // ---- numbers ---------------------------------------------------------------------------------------------------
 
@@ -261,6 +267,8 @@ interface Instance {
   /** Hip joint y above the root in the bind pose (model units): how high this person sits. */
   readonly hipRestY: number;
   readonly headRestQ: Quaternion;
+  /** This body measured for acting; made the first time it plays in a scene. */
+  acting: ActingRig | null;
   /** The head joint is shrunk to `FP_HEADLESS_SCALE` (a first-person emote); restored before anyone else sees it. */
   headless: boolean;
 }
@@ -310,6 +318,8 @@ interface Rig {
   actGoal: number;
   actW: number;
   inst: Instance | null;
+  /** what a cutscene has this actor do; null outside one */
+  scene: SceneActor | null;
   dist2: number;
   /** what the client mounted (`setMount`), the blend toward it (0..1), the bike body once loaded */
   mount: 'bike' | 'ride' | null;
@@ -367,7 +377,7 @@ const smooth01 = (e0: number, e1: number, x: number): number => { const t = Math
 /** Riding: the highest seat a ridden creature gives (m); a giant's card is capped here. */
 export const RIDE_SEAT_MAX_M = 2.4;
 
-export class CharacterPool implements ActorPool {
+export class CharacterPool implements ActorPool, PeopleActing {
   readonly root = new Group();
   readonly material: MeshStandardNodeMaterial;
   readonly characterMaterial: CharacterMaterial;
@@ -391,7 +401,12 @@ export class CharacterPool implements ActorPool {
   private readonly byId = new Map<string, Rig>();
   private set: CharacterSet | null = null;
   private readonly shapes = new Map<string, ShapeTemplate | null>();
-  private readonly pending = new Set<string>();
+  /** Bodies on their way: each settles once its person can be worn (or cannot be had). */
+  private readonly pending = new Map<string, Promise<void>>();
+  /** The shared acting clips ('idle' until a scene asks for them). */
+  private acting: ActingSet | null = null;
+  private actingP: Promise<void> | null = null;
+  private readonly freeScenes: SceneActor[] = [];
   /** Vertex layouts of bodies whose programs are built (or being built): people share one, so only the first person waits. */
   private readonly compiled = new Map<string, Promise<void>>();
   private readonly freeInst = new Map<string, Instance[]>();
@@ -425,7 +440,7 @@ export class CharacterPool implements ActorPool {
       cameraLean: uniform(0).setName('ewaCharLean'),
       animTime: uniform(0).setName('ewaCharTime'),
     };
-    this.characterMaterial = createCharacterMaterial(o.harvestLevel);
+    this.characterMaterial = createCharacterMaterial();
     this.material = this.characterMaterial.material;
     this.decalGeometry = new PlaneGeometry(1, 1);
     this.decalGeometry.name = 'ewa:character-decal';
@@ -630,6 +645,62 @@ export class CharacterPool implements ActorPool {
     return true;
   }
 
+  // ---- cutscenes (§10.7.11) --------------------------------------------------------------------------------------
+
+  /** Clip `name` (the body's own or a shared acting clip) at `s` seconds, over the gait; null = none. A look, a face and a clip hold until changed. */
+  setSceneClip(id: string, name: string | null, s: number, loop: boolean): void {
+    const r = this.byId.get(id);
+    if (r !== undefined && (name !== null || r.scene !== null)) this.sceneOf(r).clip(name, s, loop);
+  }
+  /** The head, some of the neck and chest, and the eyes toward a world point; null = nowhere in particular. */
+  setSceneLook(id: string, at: Vector3 | null): void {
+    const r = this.byId.get(id);
+    if (r !== undefined && (at !== null || r.scene !== null)) this.sceneOf(r).look(at);
+  }
+  /** The mood on the face, and how far the mouth is open on top of it (0..1). */
+  setSceneFace(id: string, mood: StageMood, mouth: number): void {
+    const r = this.byId.get(id);
+    if (r !== undefined) this.sceneOf(r).setFace(mood, mouth);
+  }
+  clearScene(id: string): void { this.byId.get(id)?.scene?.clear(); }
+
+  private sceneOf(r: Rig): SceneActor {
+    if (r.scene === null) {
+      r.scene = this.freeScenes.pop() ?? new SceneActor();
+      r.scene.start(pickHash(r.id ?? ''));
+      void this.loadActing();
+    }
+    return r.scene;
+  }
+  private endScene(r: Rig): void {
+    if (r.scene === null) return;
+    r.scene.leave();
+    this.freeScenes.push(r.scene);
+    r.scene = null;
+  }
+  private loadActing(): Promise<void> {
+    this.actingP ??= (this.source?.acting?.() ?? Promise.resolve(null)).then((a) => { this.acting = a; }, () => undefined);
+    return this.actingP;
+  }
+
+  /** Loads and compiles the bodies of a coming scene, and the acting clips. Settles when all of them can be worn (or cannot be had). */
+  async preloadLooks(looks: readonly string[]): Promise<void> {
+    await this.ready;
+    const set = this.set;
+    if (set === null || this.disposed) return;
+    const models = new Set(looks.map((l) => resolveLook(set, l).model));
+    await Promise.all([this.loadActing(), ...[...models].map((m) => (this.shapes.has(m) ? Promise.resolve() : this.request(m)))]);
+  }
+
+  /** A look's size: the whole height with hair and hat, and the height of the eyes (m); null before the manifest is in. */
+  sizeOf(look: string): { readonly heightM: number; readonly eyeM: number } | null {
+    if (this.set === null) return null;
+    const p = resolveLook(this.set, look).person;
+    return { heightM: p.heightM, eyeM: p.eyeM ?? p.heightM * 0.8 };
+  }
+  /** The whole height (m) of the person an actor wears; null for an unknown id or before the manifest is in. */
+  heightOf(id: string): number | null { return this.byId.get(id)?.person?.heightM ?? null; }
+
   despawn(id: string): void {
     const r = this.byId.get(id);
     if (r === undefined) return;
@@ -639,6 +710,7 @@ export class CharacterPool implements ActorPool {
     r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
     this.releaseBike(r);
     this.releaseBoard(r);
+    this.endScene(r);
     if (r.inst !== null) this.releaseInstance(r);
     r.person = null; r.model = ''; r.lookId = null; r.look = '';
     this.decals.setMatrixAt(r.slot, ZERO_SCALE);
@@ -680,6 +752,7 @@ export class CharacterPool implements ActorPool {
     for (const list of this.freeInst.values()) for (const g of list) disposeInstance(g);
     this.freeInst.clear();         // clones share the template geometry (disposed by the source) and the pool material
     this.byId.clear();
+    for (const t of this.shapes.values()) if (t !== null) disposeMouth(t);
     this.source?.dispose();
     this.shapes.clear();
     this.decals.removeFromParent();
@@ -784,13 +857,20 @@ export class CharacterPool implements ActorPool {
         g.root.position.y += Math.abs(Math.sin(r.hopT * Math.PI * HOP.hz)) * HOP.heightM * Math.min(1, r.hopLeft / 250);
       }
       if (visible) pickLod(g, r.dist2);
-      if (!visible && !fpEmote) continue;
+      const sc = r.scene;
+      if (!visible && !fpEmote) { sc?.skip(); continue; }
       // a clip emote replaces the gait; a procedural one (the bow, the wheel) poses bones over it, so the gait keeps its full weight
       // (weights summing below 1 would blend the bind T-pose in)
-      const base = r.emoteAction !== null ? 1 - r.emoteW : 1;
+      let base = r.emoteAction !== null ? 1 - r.emoteW : 1;
+      if (sc !== null) {
+        // last frame's acting comes off before the mixer writes; a clip of their own takes the gait's place
+        if (g.acting === null) g.acting = this.measure(g);
+        sc.undo(); g.look?.setEffectiveWeight(0);
+        base *= 1 - sc.step(dt, g, g.acting, this.acting);
+      }
       const sum = Math.max(1e-6, r.idleW + r.walkW + r.runW);
       // standing with nothing else to do, a person looks round now and then
-      if (g.look !== null) {
+      if (g.look !== null && sc === null) {
         const free = r.idleW > 0.98 && r.emoteW < 0.01 && r.act === null && !riding && !surfing && !astride;
         const dur = g.look.getClip().duration;
         if (r.lookIn > 0) { r.lookIn -= dt; if (r.lookIn <= 0) { if (free) g.look.time = 0; else r.lookIn = 1; } }
@@ -802,7 +882,7 @@ export class CharacterPool implements ActorPool {
       const p = r.person;
       const walkV = p !== null ? Math.max(0.05, p.gait.walk * p.heightM) : 0.9;
       const runV = p !== null ? Math.max(0.05, p.gait.run * p.heightM) : 2.8;
-      g.idle?.setEffectiveWeight((r.idleW / sum) * base * (g.look !== null ? 1 - r.lookW : 1));
+      g.idle?.setEffectiveWeight((r.idleW / sum) * base * (g.look !== null && sc === null ? 1 - r.lookW : 1));
       if (g.walk !== null) { g.walk.setEffectiveWeight((r.walkW / sum) * base); g.walk.setEffectiveTimeScale(Math.min(C.walkScaleMax, Math.max(0.4, s / walkV))); }
       if (g.run !== null) { g.run.setEffectiveWeight((r.runW / sum) * base); g.run.setEffectiveTimeScale(Math.min(C.runScaleMax, Math.max(0.4, s / runV))); }
       if (r.emoteAction !== null) r.emoteAction.setEffectiveWeight(r.emoteW);
@@ -813,6 +893,10 @@ export class CharacterPool implements ActorPool {
       if ((r.emoteW > 0.002 && r.emote !== 0 && EMOTE_POSES[r.emote] !== null) || r.act !== null || r.mountW > 0.002 || r.surfW > 0.002 || r.rideW > 0.002) {
         for (let j = 0; j < g.posed.length; j++) g.clean[j]!.copy(g.posed[j]!.quaternion);
         g.dirty = true;
+      }
+      if (sc !== null) {
+        sc.pose(dt, r.yaw, 1 - Math.min(1, Math.max(r.mountW, r.surfW, r.rideW, r.actW, r.emote !== 0 ? r.emoteW : 0)));
+        if (sc.done) this.endScene(r);
       }
       if (r.emoteW > 0.002 && r.emote !== 0) {
         const pose = EMOTE_POSES[r.emote];
@@ -834,7 +918,7 @@ export class CharacterPool implements ActorPool {
       if (r.board !== null && r.surfW > 0.002) this.poseSurfer(r, g, Math.min(1, r.surfW));
       if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW));
       if (g.props.length > 0) {
-        const busy = Math.max(r.mountW, r.surfW, r.rideW, r.act !== null ? r.actW : 0, r.emote !== 0 && EMOTE_POSES[r.emote] !== null && r.emote !== 3 ? r.emoteW : 0);
+        const busy = Math.max(r.mountW, r.surfW, r.rideW, r.act !== null ? r.actW : 0, r.emote !== 0 && EMOTE_POSES[r.emote] !== null && r.emote !== 3 ? r.emoteW : 0, r.scene?.away ?? 0);
         const shown = busy > 0.08 ? Math.max(PROP_HIDDEN, 1 - busy * 2.5) : 1;
         if (shown !== g.propsShown) { for (const q of g.props) q.scale.setScalar(shown); g.propsShown = shown; }
       }
@@ -983,18 +1067,23 @@ export class CharacterPool implements ActorPool {
     if (r.inst !== null && r.inst.shape !== res.model) this.releaseInstance(r);
     if (r.inst === null) {
       const t = this.shapes.get(res.model);
-      if (t === undefined) this.request(res.model);
+      if (t === undefined) void this.request(res.model);
       else if (t !== null) this.attachInstance(r, t);
     }
     if (r.inst !== null) r.inst.root.scale.setScalar(res.person.heightM);
   }
 
-  private request(id: string): void {
+  private request(id: string): Promise<void> {
     const src = this.source;
-    if (src === null || this.pending.has(id)) return;
-    this.pending.add(id);
+    const under = this.pending.get(id);
+    if (src === null) return Promise.resolve();
+    if (under !== undefined) return under;
+    let settle: () => void = () => undefined;
+    const p = new Promise<void>((r) => { settle = r; });
+    this.pending.set(id, p);
     const done = (t: ShapeTemplate | null): void => {
       this.pending.delete(id);
+      settle();
       if (this.disposed) return;
       this.shapes.set(id, t);
       if (t === null) return;
@@ -1027,6 +1116,7 @@ export class CharacterPool implements ActorPool {
       build.then(pool, pool);
     };
     src.shape(id).then(compiled, () => done(null));
+    return p;
   }
 
   private freeList(shape: string): Instance[] {
@@ -1039,6 +1129,7 @@ export class CharacterPool implements ActorPool {
     const free = this.freeInst.get(t.id);
     const g = free !== undefined && free.length > 0 ? free.pop()! : this.createInstance(t);
     for (const b of g.bodies) { b.userData = r.ud as unknown as Record<string, unknown>; b.name = `ewa:actor:${r.id ?? ''}:${t.id}`; }
+    if (g.acting !== null && g.acting.face.mesh !== null) g.acting.face.mesh.userData = r.ud as unknown as Record<string, unknown>;
     pickLod(g, this.camera !== null ? this.camera.position.distanceToSquared(r.feet) : 0, true);
     g.root.position.copy(r.feet);
     g.root.rotation.set(0, r.yaw, 0);
@@ -1063,6 +1154,7 @@ export class CharacterPool implements ActorPool {
     const g = r.inst!;
     r.inst = null;
     r.emoteAction = null;
+    r.scene?.leave();
     g.mixer.stopAllAction();
     g.root.removeFromParent();
     g.root.visible = false;
@@ -1133,7 +1225,14 @@ export class CharacterPool implements ActorPool {
       const a = action(name, false);
       if (a !== null) emotes.set(name, a);
     }
-    return { shape: t.id, root, bodies, lod: 0, props, propsShown: 1, posed, clean: posed.map((b) => b.quaternion.clone()), dirty: false, head, bones, mixer, idle: action('idle', true), walk: action('walk', true), run: action('run', true), look: action('idle_look', true), emotes, headRestY, headRest, headRestQ, hipRestY, headless: false };
+    return { shape: t.id, root, bodies, lod: 0, props, propsShown: 1, posed, clean: posed.map((b) => b.quaternion.clone()), dirty: false, head, bones, mixer, idle: action('idle', true), walk: action('walk', true), run: action('run', true), look: action('idle_look', true), emotes, headRestY, headRest, headRestQ, hipRestY, acting: null, headless: false };
+  }
+
+  private measure(g: Instance): ActingRig {
+    const rig = new ActingRig(this.shapes.get(g.shape)!, g, this.material);
+    const mouth = rig.face.mesh;
+    if (mouth !== null) { mouth.userData = g.bodies[0]!.userData; mouth.layers.mask = g.bodies[0]!.layers.mask; }
+    return rig;
   }
 
   private startEmote(r: Rig): void {
@@ -1797,7 +1896,7 @@ export class CharacterPool implements ActorPool {
       slot: i, ud: { sharp: 0, ewaActor: '' }, id: null, look: '', lookId: null, model: '', person: null,
       name: '', guildTag: '', isLocal: false, hidden: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
-      emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, dist2: 0,
+      emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, scene: null, dist2: 0,
       mount: null, mountW: 0, rideW: 0, seatM: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };
   }
@@ -1854,6 +1953,7 @@ function pickLod(g: Instance, dist2: number, fresh = false): void {
 }
 
 function disposeInstance(g: Instance): void {
+  g.acting?.dispose();
   g.mixer.stopAllAction();
   g.mixer.uncacheRoot(g.root);
   g.bodies[0]!.skeleton.dispose();

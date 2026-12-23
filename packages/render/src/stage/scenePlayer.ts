@@ -57,6 +57,8 @@ export interface SceneCastPort {
   show(id: string, k: number): void;
   /** Clip `name` at `s` seconds (null: its own idle and walk). */
   clip(id: string, name: string | null, s: number, loop: boolean): void;
+  /** Part `part` of a set piece turned to `rad` about its `axis`. */
+  turn(id: string, part: string, axis: 'x' | 'y' | 'z', rad: number): void;
   look(id: string, at: Vector3 | null): void;
   mood(id: string, mood: StageMood): void;
   /** How far the mouth is open, 0..1. */
@@ -120,6 +122,7 @@ interface Member {
   readonly clips: { readonly at: number; readonly name: string; readonly loop: boolean }[];
   readonly looks: { readonly at: number; readonly spot: SceneSpot | null }[];
   readonly moods: { readonly at: number; readonly mood: StageMood }[];
+  readonly turns: Map<string, { readonly part: string; readonly axis: 'x' | 'y' | 'z'; readonly keys: Tween[] }>;
   readonly feet: Vector3;
 }
 interface GreyKey { readonly at: number; readonly ms: number; readonly to: 0 | 1 | 2; readonly under: 0 | 1 | 2; readonly x: number; readonly z: number }
@@ -163,7 +166,7 @@ export class ScenePlayer {
     this.part = part;
     this.prev = -1;
     this.weatherNow = null;
-    this.members = new Map(part.cast.map((c) => [c.id, { c, yaws: [], shows: [], clips: [], looks: [], moods: [], feet: new Vector3() }]));
+    this.members = new Map(part.cast.map((c) => [c.id, { c, yaws: [], shows: [], clips: [], looks: [], moods: [], turns: new Map(), feet: new Vector3() }]));
     this.times = []; this.exposures = []; this.vignettes = []; this.greys = []; this.weathers = [];
     if (part.weather !== null) this.weathers.push({ at: 0, w: part.weather });
     const tl = part.timeline;
@@ -184,6 +187,14 @@ export class ScenePlayer {
         case 'show': if (m !== undefined) pushTween(m.shows, at, (x['ms'] as number | undefined) ?? 0, x['on'] === true ? 1 : 0, m.c.hidden ? 0 : 1); break;
         case 'clip': m?.clips.push({ at, name: x['clip'] as string, loop: x['loop'] === true }); break;
         case 'look': m?.looks.push({ at, spot: x['at'] as SceneSpot | null }); break;
+        case 'turn': {
+          const key = `${x['part'] as string}.${x['axis'] as string}`;
+          let k = m?.turns.get(key);
+          if (m === undefined) break;
+          if (k === undefined) { k = { part: x['part'] as string, axis: x['axis'] as 'x' | 'y' | 'z', keys: [] }; m.turns.set(key, k); }
+          pushTween(k.keys, at, (x['ms'] as number | undefined) ?? 0, x['to'] as number, 0);
+          break;
+        }
         case 'mood': m?.moods.push({ at, mood: x['mood'] as StageMood }); break;
         case 'env':
           if (x['time'] !== undefined) pushTween(this.times, at, (x['ms'] as number | undefined) ?? 0, x['time'] as number, part.time ?? (x['time'] as number));
@@ -308,6 +319,7 @@ export class ScenePlayer {
       }
       this.p.cast.place(id, m.feet.x, m.feet.y, m.feet.z, part.frame.yaw + this.yawAt(id, t), moving, moving && run);
       this.p.cast.show(id, tweenAt(m.shows, t, m.c.hidden ? 0 : 1));
+      for (const k of m.turns.values()) this.p.cast.turn(id, k.part, k.axis, tweenAt(k.keys, t, 0));
       const c = last(m.clips, t);
       const talks = m.c.kind === 'person' && id === speaker;
       // a clip once started runs over the talk; a speaker without one gestures
@@ -416,7 +428,7 @@ export class ScenePlayer {
 }
 
 /** The actions `update` works out from their keys. */
-const PLAYED: ReadonlySet<string> = new Set(['walk', 'place', 'face', 'look', 'clip', 'mood', 'show', 'grey', 'env', 'grade']);
+const PLAYED: ReadonlySet<string> = new Set(['walk', 'place', 'face', 'turn', 'look', 'clip', 'mood', 'show', 'grey', 'env', 'grade']);
 
 function isFixed(s: SceneSpot): s is SceneV3 { return Array.isArray(s); }
 

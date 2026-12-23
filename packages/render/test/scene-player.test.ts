@@ -14,6 +14,7 @@ function stage(): { seen: Seen; ports: ScenePorts } {
       place: (id, x, y, z, yaw, moving) => { seen.place[id] = { x, y, z, yaw, moving }; },
       show: (id, k) => { seen.show[id] = k; },
       clip: (id, n, s) => { seen.clip[id] = [n, s]; },
+      turn: (id, part, axis, rad) => { seen.clip[`${id}.${part}.${axis}`] = [null, rad]; },
       look: (id, at) => { seen.look[id] = at === null ? null : at.toArray(); },
       mood: (id, m) => { seen.mood[id] = m; },
       talk: (id, o) => { seen.talk[id] = o; },

@@ -25,6 +25,7 @@ import { createPeopleSource } from './looks.js';
 import { NpcModelStage } from './npcModels.js';
 import { isDevBuild } from '../env.js';
 import { Stage, type StageGround } from './battleStage.js';
+import { ScenePropStage } from './sceneProps.js';
 import { SceneStage } from './sceneStage.js';
 import { VfxSystem } from './vfx.js';
 import { GroundCoverReveal } from './groundCover.js';
@@ -123,10 +124,12 @@ function build(ctx: HostContext): Part3 {
     post: ctx.post.uniforms,
   });
   let sceneGround: StageGround | null = null;
+  const sceneProps = new ScenePropStage({ baseUrl: ctx.npcModelsUrl === null ? null : '/scene-models/', uniforms: ctx.materials.uniforms, compile, warn: warnNpc });
   const scenes = new SceneStage({
     parent: ctx.scene, sprites, actors, vfx, rig, effects: () => ctx.effects(), post: ctx.post.uniforms,
     ground: (x, z) => sceneGround?.sample(x, z) ?? 0,
     lens: (l) => host.setSceneLens?.(l),
+    props: sceneProps,
   });
   const reveal = new GroundCoverReveal(sprites, () => rig.focus);
   const worldFx = new WorldFx({
@@ -216,7 +219,7 @@ function build(ctx: HostContext): Part3 {
       reveal.setMask(mask);
       worldFx.onZone(z);
     },
-    dispose(): void { scenes.dispose(); reveal.dispose(); worldFx.dispose(); followers.dispose(); npcModels.dispose(); vfx.dispose(); sprites.dispose(); },
+    dispose(): void { scenes.dispose(); sceneProps.dispose(); reveal.dispose(); worldFx.dispose(); followers.dispose(); npcModels.dispose(); vfx.dispose(); sprites.dispose(); },
   };
 
   const bundle: Part3 = {

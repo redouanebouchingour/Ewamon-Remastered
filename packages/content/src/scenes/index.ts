@@ -1,9 +1,10 @@
 /** Every cutscene (SPEC §3.23). */
-import { ACT1_SCENES } from './act1';
+import { ACT1_AFTER, ACT1_SCENES } from './act1';
+import { ACT2_AFTER, ACT2_SCENES } from './act2';
 import { OPENING } from './opening';
 import type { SceneDef } from './types';
 
-export const SCENES: readonly SceneDef[] = [OPENING, ...ACT1_SCENES];
+export const SCENES: readonly SceneDef[] = [OPENING, ...ACT1_SCENES, ...ACT1_AFTER, ...ACT2_SCENES, ...ACT2_AFTER];
 
 const byId = new Map(SCENES.map((s) => [s.id, s]));
 export const sceneDef = (id: string): SceneDef | null => byId.get(id) ?? null;

@@ -33,6 +33,12 @@ describe('compilePart', () => {
     expect(() => compilePart(part([{ cam, say: [{ who: 'wynn', beat: 9 }] }]), { beat })).toThrow(/without text/);
   });
 
+  it('what a line plays before its words is not said', () => {
+    const b = { lines: ['(She turns the lens.) Procedure.', '(Varn:) I was wrong.', 'Not (yet) done.'], after: [] };
+    const t = compilePart(part([{ cam, say: [0, 1, 2].map((n) => ({ who: 'wynn', beat: n })) }]), { beat: b });
+    expect(t.lines.map((l) => l.text)).toEqual(['Procedure.', 'I was wrong.', 'Not (yet) done.']);
+  });
+
   it('actions are timed from the shot, from a line, or back from the end, and stay inside the shot', () => {
     const voiceMs = (): number => 1000;
     const t = compilePart(part([

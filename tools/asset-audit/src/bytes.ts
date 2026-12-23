@@ -1,6 +1,6 @@
 /**
  * `--bytes`: the §40.6 budget roll-up over `packages/client/public/`. Reads the five manifests' totals
- * (`creatures`/`models`/`materials` `totalBytes`, `people/people.json` summed over its models plus the manifest itself,
+ * (`creatures`/`models`/`materials` `totalBytes`, `people/people.json` and `scene-models/index.json` summed over their models plus the manifest itself,
  * `audio/manifest.json` summed over its clip `bytes`) and also measures every directory on disk; the larger of the two is
  * held to the ceiling, so neither a stale manifest nor stray files can pass under it. Licences must travel (§40.0.2 rule 6,
  * non-negotiable 10).
@@ -20,6 +20,7 @@ export const CEILINGS = Object.freeze({
   creatures: 58_720_256, // 56 MiB since 2026-12-11 (the mythic band forms); 55 MiB from 2026-12-10 (the ink-brush weasel line); 54 MiB from 2026-12-09 (the thunder-drum oni line); 53 MiB from 2026-10-27 (kykaiser_tenjin); 52 MiB from 2026-10-26 (the 34 type-gap species); 44 MiB from 2026-10-25 (the Elemutt line and ravatar's five relic forms); 41 MiB from 2026-10-24 (cryptorb, ultraze, vysion); 40 MiB from 2026-10-13 (hyoryu + its Majin form); 39.25 MiB from 2026-10-11 (Majin / Tenjin forms); 36 700 160 (35 MiB) before
   models: 12 * MiB,
   people: 24 * MiB, // since 2026-12-23 (the sculpted people of tools/creature-models, which replaced the KayKit set of models/)
+  'scene-models': 1.5 * MiB, // since 2026-12-23 (the cutscene set pieces, tools/creature-models/src/scene-build.mjs)
   materials: 90 * MiB,
   audio: 80 * MiB,
   misc: 2 * MiB,
@@ -35,11 +36,12 @@ export const MISC_DIRS: readonly string[] = ['basis', 'icons', 'fonts', 'keyart'
 /** §40.0.2 rule 6: these files must exist under `public/`. */
 export const LICENCES: readonly string[] = ['models/CREDITS.txt', 'icons/TABLER-LICENSE.txt'];
 
-type ManifestDir = 'creatures' | 'models' | 'people' | 'materials' | 'audio';
+type ManifestDir = 'creatures' | 'models' | 'people' | 'scene-models' | 'materials' | 'audio';
 const MANIFESTS: Readonly<Record<ManifestDir, string>> = {
   creatures: 'creatures/creatures.manifest.json',
   models: 'models/models.manifest.json',
   people: 'people/people.json',
+  'scene-models': 'scene-models/index.json',
   materials: 'materials/materials.manifest.json',
   audio: 'audio/manifest.json',
 };
@@ -92,7 +94,7 @@ export function audioManifestBytes(m: unknown): number {
   return n;
 }
 
-/** Σ `bytes` over `models` of `people/people.json`; null when there is no `models` record of entries with numeric bytes. */
+/** Σ `bytes` over `models` of `people/people.json` or `scene-models/index.json`; null when there is no `models` record of entries with numeric bytes. */
 export function peopleManifestBytes(m: unknown): number | null {
   const models = (m as { models?: unknown } | null)?.models;
   if (!models || typeof models !== 'object') return null;
@@ -116,7 +118,7 @@ function manifestTotal(publicDir: string, dir: ManifestDir, errors: string[]): n
     return null;
   }
   if (dir === 'audio') return audioManifestBytes(j);
-  if (dir === 'people') {
+  if (dir === 'people' || dir === 'scene-models') {
     const n = peopleManifestBytes(j);
     if (n === null) errors.push(`${MANIFESTS[dir]}: no numeric bytes per model`);
     return n === null ? null : n + statSync(f).size;
@@ -136,7 +138,7 @@ export function runBytes(publicDir: string): BytesReport {
     return { version: 1, publicDir, lines: [], missingLicences: [...LICENCES], errors: [`public dir not found: ${publicDir}`], warnings, ok: false };
   }
   const lines: BytesLine[] = [];
-  for (const dir of ['creatures', 'models', 'people', 'materials', 'audio'] as const) {
+  for (const dir of ['creatures', 'models', 'people', 'scene-models', 'materials', 'audio'] as const) {
     const manifestBytes = manifestTotal(publicDir, dir, errors);
     const diskBytes = dirBytes(join(publicDir, dir));
     let note: string | null = null;

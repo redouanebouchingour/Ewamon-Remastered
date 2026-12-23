@@ -13,9 +13,13 @@ export interface SceneCheckContext {
   readonly looks: ReadonlySet<string>;
   readonly leagueIds: ReadonlySet<string>;
   readonly npcs: (zone: ZoneId) => ReadonlySet<string>;
+  /** the NPCs of every zone: somebody may turn up away from home */
+  readonly everyNpc: ReadonlySet<string>;
   /** the audio manifest's sound and theme ids */
   readonly sounds: ReadonlySet<string>;
   readonly themes: ReadonlySet<string>;
+  /** set pieces of `public/scene-models/` and their parts */
+  readonly props: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 export const RECAP_MAX = 200;
@@ -41,7 +45,7 @@ export function sceneErrors(scenes: readonly SceneDef[], c: SceneCheckContext): 
     let ms = 0;
     const spoken: SceneLine[] = [];
     s.parts.forEach((p, i) => {
-      partErrors(p, c, (m) => err(`part ${i + 1}: ${m}`));
+      partErrors(p, beat, c, (m) => err(`part ${i + 1}: ${m}`));
       for (const shot of p.shots) spoken.push(...(shot.say ?? []));
       try {
         for (const shot of p.shots) for (const l of shot.say ?? []) if (l.text !== undefined && lineText(l, beat).length > LINE_MAX) err(`a line of ${l.text.length} characters (at most ${LINE_MAX})`);
@@ -62,7 +66,7 @@ export function sceneErrors(scenes: readonly SceneDef[], c: SceneCheckContext): 
   return errors;
 }
 
-function partErrors(p: ScenePart, c: SceneCheckContext, err: (m: string) => void): void {
+function partErrors(p: ScenePart, beat: { readonly lines: readonly string[]; readonly after: readonly string[] } | null, c: SceneCheckContext, err: (m: string) => void): void {
   const cast = new Map(p.cast.map((m) => [m.id, m]));
   if (cast.size !== p.cast.length) err('two of the cast share an id');
   if (p.shots.length === 0) err('it has no shots');
@@ -74,12 +78,23 @@ function partErrors(p: ScenePart, c: SceneCheckContext, err: (m: string) => void
     if (m.kind === 'person' && m.look === undefined && m.npc === undefined) err(`${m.id} has neither an npc nor a look`);
     if (m.kind === 'person' && m.look !== undefined && m.npc !== undefined) err(`${m.id} is an NPC: the look is the game's, not the scene's`);
     if (m.kind === 'person' && m.look !== undefined && !c.looks.has(m.look)) err(`${m.id} wears the unknown look ${m.look}`);
-    if (m.kind === 'person' && m.npc !== undefined && (p.zoneId === null || !c.npcs(p.zoneId).has(m.npc)) && !c.leagueIds.has(m.npc)) err(`${m.id} stands in for the unknown NPC ${m.npc}`);
+    if (m.kind === 'person' && m.npc !== undefined && !c.everyNpc.has(m.npc) && !c.leagueIds.has(m.npc)) err(`${m.id} stands in for the unknown NPC ${m.npc}`);
     if (m.kind === 'crowd') for (const l of m.looks) if (!c.looks.has(l)) err(`the crowd ${m.id} wears the unknown look ${l}`);
     if (m.kind === 'creature' && !c.species.has(m.species)) err(`${m.id} is the unknown species ${m.species}`);
   }
+  for (const m of p.cast) {
+    if (m.kind !== 'prop') continue;
+    if (!c.props.has(m.model)) err(`${m.id} is the unknown set piece ${m.model}`);
+    if (m.held !== undefined && cast.get(m.held.by)?.kind !== 'person' && cast.get(m.held.by)?.kind !== 'player') err(`${m.id} is held by ${m.held.by}, who has no hands`);
+    if (m.on !== undefined) {
+      const under = cast.get(m.on.prop);
+      if (under?.kind !== 'prop' || c.props.get(under.model)?.has(m.on.part) !== true) err(`${m.id} lies on ${m.on.prop}.${m.on.part}, which is not there`);
+    }
+  }
   if (bodies > 28) err(`${bodies} people (at most 28: the actor pool holds the zone's own too)`);
-  const has = (id: string, what: string): void => { if (!cast.has(id)) err(`${what} names ${id}, who is not in the cast`); };
+  // a crowd's people are `<crowd>_<n>`
+  const seated = new Set(p.cast.flatMap((m) => (m.kind === 'crowd' ? Array.from({ length: m.count }, (_, i) => `${m.id}_${i}`) : [])));
+  const has = (id: string, what: string): void => { if (!cast.has(id) && !seated.has(id)) err(`${what} names ${id}, who is not in the cast`); };
   const spot = (s: Spot | null | undefined, what: string): void => { if (s !== null && s !== undefined && !Array.isArray(s)) has((s as { on: string }).on, what); };
   p.shots.forEach((s, i) => {
     const at = `shot ${i + 1}`;
@@ -93,7 +108,7 @@ function partErrors(p: ScenePart, c: SceneCheckContext, err: (m: string) => void
       if (l.who === null && l.over !== true) err(`${at}: a line nobody says must be a voice over`);
       if ([l.text, l.beat, l.after].filter((x) => x !== undefined).length !== 1) err(`${at}: a line has exactly one of text, beat, after`);
     }
-    const shortest = Math.max(s.ms ?? 0, (s.say ?? []).reduce((n, l) => n + (l.text !== undefined ? estimateLineMs(l.text) : 1000), 0));
+    const shortest = Math.max(s.ms ?? 0, (s.say ?? []).reduce((n, l) => { try { return n + estimateLineMs(lineText(l, beat)); } catch { return n; } }, 0));
     for (const a of s.do ?? []) {
       if ('who' in a) has(a.who, `${at}'s ${a.a}`);
       if (a.a === 'clip') {
@@ -103,6 +118,10 @@ function partErrors(p: ScenePart, c: SceneCheckContext, err: (m: string) => void
       if ((a.a === 'sfx' || a.a === 'stinger') && !c.sounds.has(a.id)) err(`${at}: no sound ${a.id}`);
       if (a.a === 'music' && a.theme !== null && !c.themes.has(a.theme)) err(`${at}: no theme ${a.theme}`);
       if (a.a === 'fx' && !(SCENE_FX as readonly string[]).includes(a.fx)) err(`${at}: no effect ${a.fx}`);
+      if (a.a === 'turn') {
+        const m = cast.get(a.who);
+        if (m?.kind === 'prop' && c.props.get(m.model)?.has(a.part) !== true) err(`${at}: ${a.who} has no part ${a.part}`);
+      }
       if (a.a === 'grey' || a.a === 'fx' || a.a === 'look') spot(a.at, `${at}'s ${a.a}`);
       if (a.a === 'face' && typeof a.toward !== 'number') spot(a.toward, `${at}'s face`);
       if (a.line !== undefined && a.line >= (s.say?.length ?? 0)) err(`${at}: an action waits for line ${a.line + 1}, which it does not have`);

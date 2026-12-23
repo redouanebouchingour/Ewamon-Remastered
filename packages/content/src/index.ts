@@ -221,7 +221,8 @@ export { OPENING, OPENING_EXIT, STARTER_SPOTS, openingEnd } from './scenes/openi
 export type { OpeningStarter } from './scenes/opening';
 export { calmPart, compilePart, curtainAt, estimateLineMs, lineAt, lineSpeaker, lineText, sceneMs, voiceKey } from './scenes/compile';
 export type { CompileOptions, PartTimeline, TimedAction, TimedHold, TimedLine, TimedShot } from './scenes/compile';
-export { beatDoneFlag, beatEligible, flagsAfterBeat, harvestStateFor, leagueStoryGate, nextStoryBeat } from './story';
+export { beatDoneFlag, beatEligible, flagsAfterBeat, harvestStateFor, leagueStoryGate, nextStoryBeat, storyDoubles } from './story';
+export type { StoryDouble } from './story';
 
 // ─── §3.11 heightfield ───────────────────────────────────────────────────────
 export type { Heightfield, HeightfieldJson, ZoneSurface } from './heightfield';
@@ -431,6 +432,7 @@ export {
   inFootprint,
   interiorDefFor,
   leaderSpot,
+  leadersOf,
   localToWorld,
   localYawToWorld,
   onFloor,

@@ -24,7 +24,8 @@ export function lineText(l: SceneLine, beat: { readonly lines: readonly string[]
   if (l.text !== undefined) return l.text;
   const from = l.beat !== undefined ? beat?.lines[l.beat] : l.after !== undefined ? beat?.after[l.after] : undefined;
   if (from === undefined) throw new Error(`scene line without text (beat ${l.beat ?? '-'}, after ${l.after ?? '-'})`);
-  return from;
+  // what stands in parentheses before the words is played (or names who speaks), never said
+  return from.replace(/^\([^)]*\)\s+/, '');
 }
 
 /** The recording a line plays: who says what. Two scenes sharing a line share its take. */

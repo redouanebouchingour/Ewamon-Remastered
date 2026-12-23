@@ -159,7 +159,8 @@ describe('trainer partners', () => {
       setAccentType: () => undefined, reducedMotion: () => false, partners: () => sink,
     });
     await d.loadZone('mire_route', 'intact');
-    expect(calls.at(-1)).toEqual({ zone: 'mire_route', ids: zoneDef('mire_route').trainers.map((t) => t.id).sort() });
+    // Sable is nobody's sight yet: the story trainer stands there from the beat that lets them fight (`syncDoubles`)
+    expect(calls.at(-1)).toEqual({ zone: 'mire_route', ids: zoneDef('mire_route').trainers.map((t) => t.id).filter((id) => id !== 'sable_mire').sort() });
     d.unloadZone();
     expect(calls.at(-1)?.ids).toEqual([]);
   });
