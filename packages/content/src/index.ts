@@ -182,6 +182,7 @@ export {
 } from './data/research';
 export type { ResearchCounter, ResearchInputs, ResearchProgress, ResearchTask, ResearchTaskKind, ResearchTaskProgress } from './data/research';
 export { BODIES, LOOKS, TITLES } from './data/bodies';
+export { FACES, LOOK_VERSIONS, personLook } from './data/people';
 export {
   BANNER_BACKDROPS,
   BANNER_FRAMES,

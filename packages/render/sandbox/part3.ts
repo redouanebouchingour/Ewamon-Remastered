@@ -7,7 +7,7 @@
  *
  * `window.__ewaSandbox.part3` exposes the bundle and demo controls (`setTime`, `shot` come from main.ts).
  *
- * `?demo=people`: every look of `models.manifest.json` (24) in two rows facing the camera, a few creature billboards
+ * `?demo=people`: every look of `people.json` in two rows facing the camera, a few creature billboards
  * beside them for scale, and walkers / runners circling in front at 1.0, 4.2 and 7.0 m/s (the protocol's walk and run
  * speeds). Controls on `part3.people`: `emote(n)` (all, 0..14), `close(i)` (inspector close-up on look i), `wide()`,
  * `march(on)` (the lineup walks 3 m along its row and back, `&marchSpeed=` m/s), `gait(i)`, `stats()`.
@@ -110,7 +110,7 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
   };
   out.bindSpecies = bindSpecies;
 
-  // a few walking characters in every mode (KayKit looks, §10.7.7): a walker at 1.0 m/s, the protocol's walk (4.2 m/s,
+  // a few walking characters in every mode (§10.7.7): a walker at 1.0 m/s, the protocol's walk (4.2 m/s,
   // the run clip at × 1.8) and run (7 m/s); an id the manifest does not list resolves to a deterministic base look
   const walkers = ['casual_male', 'cowboy_female:tide', 'ranger_m'];
   const walkerSpeed = [1.0, 4.2, 7.0];
@@ -339,8 +339,10 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
   if (mode === 'people') {
     // every look, in two rows facing the camera; creature billboards for scale; walkers / runners in front
     const q = new URLSearchParams(location.search);
-    const models = await (await fetch('/models/models.manifest.json')).json() as { looks: Record<string, unknown> };
-    const looks = Object.keys(models.looks).sort();
+    const models = await (await fetch('/people/people.json')).json() as { looks: Record<string, unknown> };
+    // the plain looks and the player palettes; the coloured versions (`:v1` …) would not fit the pool (`&versions=<look>` shows that look's)
+    const only = q.get('versions');
+    const looks = Object.keys(models.looks).filter((l) => (only !== null ? l === only || l.startsWith(`${only}:`) : !/:v\d+$/.test(l))).sort();
     const fwd = p.rig.dioramaForward(new Vector3());                    // camera → scene, horizontal
     const right = new Vector3(-fwd.z, 0, fwd.x);                        // screen right on the ground
     const faceCam = Math.atan2(-fwd.x, -fwd.z);

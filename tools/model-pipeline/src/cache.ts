@@ -4,7 +4,7 @@
  *  - `tex/<key>.bin` + `tex/<key>.json` — one encoded texture; key = sha256(image bytes, role, format, plan
  *    settingsKey, PIPELINE_VERSION).
  *  - `model/<key>/{lod0.glb,lod1.glb?,meta.json}` — one model's written GLB(s) and its manifest facts; key =
- *    sha256(source bytes, set, id, PIPELINE_VERSION, SEQUENCE_KEY, per-set parameters, texture keys, the text of
+ *    sha256(source bytes, set, id, PIPELINE_VERSION, SEQUENCE_KEY, parameters, texture keys, the text of
  *    every pipeline source file that shapes bytes).
  *
  * A rerun over unchanged inputs reads everything from here and reports `cacheHits === inputs`.

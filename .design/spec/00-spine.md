@@ -1405,10 +1405,22 @@ export function playableBounds(h: Heightfield): { readonly minX: number; readonl
 
 <!-- reconciled 2026-09-18: `players.body` defaults to 'ranger_m' (persist, implemented) while 40-pipelines.md ships Quaternius looks named `casual_male …`; a body is a content row that maps to a look -->
 ```ts
-export interface BodyDef { readonly id: string; readonly name: string; readonly look: string; readonly palette: string | null } // look = models.manifest.json `looks` key (40-pipelines.md §40.2.5)
+export interface BodyDef { readonly id: string; readonly name: string; readonly look: string; readonly palette: string | null } // look = an id of LOOKS; `<look>` or `<look>:<palette>` is a key of public/people/people.json `looks` (40-pipelines.md §40.2.5)
 export const BODIES: readonly BodyDef[];   // ≥ 10 rows; 'ranger_m' is the persist default and must exist
+export const LOOK_VERSIONS: Readonly<Record<string, number>>;   // coloured versions each look has beside the plain one
+export const FACES: Readonly<Record<string, number>>;           // name → version, for the people whose face the story fixes (0 = plain)
+export function personLook(look: string, name: string): string; // `<look>:v<n>` for an NPC, trainer or rival; never for a player body
 export const TITLES: readonly string[];    // `POST /profile` accepts only these (default 'Rookie Trainer' must exist)
 ```
+
+**Looks and versions** <!-- amended 2026-12-23: the sculpted people -->. A look id names a kind of person, and `LOOKS` holds 21
+of them; the ids are the stems of the first character set (`casual_male`, `old_classy_female` …) and stay, because saves and
+rivals hold them. `emberwright` and `starcounter` joined on 2026-12-23. Which sculpted person a look draws is
+`tools/creature-models/sculpt/trainers/cast.mjs` (`40-pipelines.md` §40.2.3). Every look has one to four coloured versions
+(other skin, hair and clothes), so two foragers in one town are two people: `personLook(look, name)` picks the version from the
+name alone, so somebody looks the same in the world, in their hall and across from you in battle. `FACES` fixes the leaders,
+the Wardens, the champion and the story's cast; the client applies `personLook` wherever it spawns an NPC, a trainer or a
+rival, and never to a player, who wears the body they picked.
 
 ### 3.13 Interiors — every town building opens into a hall
 <!-- added 2026-10-06 (Phase A): interiors, themed gym halls, puzzles, correct arenas -->

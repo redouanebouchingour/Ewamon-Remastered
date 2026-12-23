@@ -10,17 +10,17 @@ import { quantize, reorder, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { frameOf } from './frames.mjs';
-import { PKG, PREVIEW_DIR, REF_DIR } from './paths.mjs';
+import { PKG, PREVIEW_DIR, REF_DIR, TRAINER_SET, sourceOf } from './paths.mjs';
 import { render } from './sculpt.mjs';
 
-export const SCULPT_DIR = join(PKG, 'sculpt');
-export const sculptOf = (id) => { const f = join(SCULPT_DIR, `${id}.mjs`); return existsSync(f) ? f : null; };
+export const SCULPT_DIR = join(PKG, TRAINER_SET ? 'sculpt/trainers' : 'sculpt');
+export const sculptOf = (id) => { const f = join(SCULPT_DIR, `${sourceOf(id)}.mjs`); return existsSync(f) ? f : null; };
 
 const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 export async function buildSculpt(id) {
   const mod = await import(`${pathToFileURL(sculptOf(id)).href}?t=${Date.now()}`);
-  const mesh = mod.build();
+  const mesh = sourceOf(id) === id ? mod.build() : mod.make({ ramps: (await import(pathToFileURL(join(SCULPT_DIR, '_versions.mjs')).href)).rampsOf(id, mod) });
   const flat = [];
   for (const i of mesh.idx) flat.push(mesh.pos[i * 3], mesh.pos[i * 3 + 1], mesh.pos[i * 3 + 2]);
   const ground = mod.GROUND ?? null;

@@ -266,6 +266,16 @@ fail under machine load and pass alone).
     act2 741 s, act3a 256 s, act3b 450 s, act3c 198 s, halls 191 s); no fixture moved.
   - The big landmarks block the walk on the client only (`LANDMARK_FOOTPRINT`, like the foosball table); the Dex lists
     Utopia as a habitat (its eight-badge levels).
+- **The people, sculpted** (2026-12-23, SPEC §10.7.7, §40.2.3, §3.12): the KayKit characters are gone. Every player body, NPC,
+  trainer and rival is a sculpted model of our own from `tools/creature-models/sculpt/trainers/`: 21 people, 5 palette
+  bodies and 49 coloured versions, 75 GLBs in `packages/client/public/people/` (15.6 of a new 24 MiB line), each with its own
+  skeleton, nine clips and three levels of detail. Make or change one: `tools/creature-models/README.md` "The people
+  (`--trainers`)" and SCULPTING.md "People"; `node src/build.mjs --trainers <id>`, then `node src/people.mjs <id>`. Which
+  look wears whom is `cast.mjs` there; which version a named person wears is content `personLook` (`data/people.ts`, the
+  story's faces fixed in `FACES`). Look ids keep their old names because saves hold them. New player bodies: Emberwright,
+  Tidewarden, Stormrunner, Starcounter. Render draws them all with one material and one program (every skeleton evened out
+  to 48 bones; before that a newcomer took 4 to 7 s to appear), and the bicycle is drawn 1.28 times as big for their longer
+  legs. `tools/model-pipeline` builds only the four legendaries now. Sandbox: `?demo=people`.
 - **Team Ewamon HQ** (2026-10-30, an easter egg for the original 2022 team): Mirevale's house 5 is the office of Red1,
   Internet Friend, King Smali and Mr Ching (content `data/devTeam.ts`, a redress like the shrines: no pocket moves).
   The four sit at one desk as rigged OpenSCAD models (`tools/creature-models --npc` `ewa_*`, seated rig

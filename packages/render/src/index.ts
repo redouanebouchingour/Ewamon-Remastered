@@ -159,11 +159,8 @@ export type { CatchPhase, CatchSubject } from './stage/battleCatch.js';
 export type { OrbPose } from './worldfx/thrownOrb.js';
 export { CHARACTER_MATERIAL, createCharacterMaterial } from './stage/characterMaterial.js';
 export type { CharacterMaterial, CharacterMaterialUniforms } from './stage/characterMaterial.js';
-export { createGltfCharacterSource, disposeAccessory, disposeShape, parseCharacterSet, resolveLook } from './stage/looks.js';
-export type {
-  AccessoryRef, AccessoryTemplate, AnimationsRef, AtlasRef, CharacterFileRef, CharacterSet, CharacterSource, GltfCharacterSourceOptions, LookRef, ShapeRef,
-  ShapeTemplate,
-} from './stage/looks.js';
+export { createPeopleSource, disposeShape, parseCharacterSet, resolveLook } from './stage/looks.js';
+export type { CharacterSet, CharacterSource, PeopleSourceOptions, PersonRef, ShapeTemplate } from './stage/looks.js';
 export { AURA, AuraSystem } from './stage/aura.js';
 export { Cinema } from './stage/cinema.js';
 export { FACEOFF } from './stage/faceoff.js';

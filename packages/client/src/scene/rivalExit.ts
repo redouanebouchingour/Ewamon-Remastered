@@ -3,6 +3,7 @@
  * `TrainerApproach` (the "!" and the walk); this module stands it before the player for the parting line once a battle
  * with it is over, then walks it off and lets it go. Allocation-free per frame.
  */
+import { personLook } from '@ewa/content';
 import type { ApproachActors } from './trainerApproach';
 
 /** The rival's actor (one rival per player, so one id). */
@@ -42,7 +43,7 @@ export class RivalExit {
 
   /** Spawns the rival's actor standing at (x, z), facing `angle`. */
   stand(look: string, name: string, x: number, z: number, angle: number): void {
-    this.actors.spawn(RIVAL_ACTOR_ID, { look, name, guildTag: '', isLocal: false });
+    this.actors.spawn(RIVAL_ACTOR_ID, { look: personLook(look, name), name, guildTag: '', isLocal: false });
     this.actors.setTransform(RIVAL_ACTOR_ID, x, z, angle, false, false);
     this.up = true;
     this.leaving = false;
@@ -53,7 +54,7 @@ export class RivalExit {
 
   /** Spawns the actor for the walk-up (TrainerApproach moves it from there). */
   spawnFor(look: string, name: string): void {
-    this.actors.spawn(RIVAL_ACTOR_ID, { look, name, guildTag: '', isLocal: false });
+    this.actors.spawn(RIVAL_ACTOR_ID, { look: personLook(look, name), name, guildTag: '', isLocal: false });
     this.up = true;
     this.leaving = false;
   }

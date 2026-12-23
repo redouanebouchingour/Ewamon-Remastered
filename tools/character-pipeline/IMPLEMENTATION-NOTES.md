@@ -1,6 +1,7 @@
 # Character pipeline — implementation notes (2026-09-30)
 
-> **Superseded 2026-10-05.** The characters are KayKit 3D models now (`tools/model-pipeline`, render §10.7.7). The
+> **Superseded 2026-10-05.** The characters became KayKit 3D models then, and are sculpted 3D people since 2026-12-23
+> (`tools/creature-models`, render §10.7.7). The
 > proposed SPEC entries at the end of this file were never applied and are closed (SPEC CHANGELOG 2026-10-05,
 > "§10.7.7 … the pixel-art character proposal is closed"). Kept as a record of the work.
 

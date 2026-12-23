@@ -795,7 +795,7 @@ green; `tsc` (client sources against the other packages' sources) clean; `eslint
   trainers (name, title, type, look); a non-league trainer's "type" is its lead creature's primary type (TrainerDef has
   none). `foeOfState` reads the NPC side.
 - **Emotes.** "cheer" / "sad" are render's emote ids 2 (`happy` → the `cheer` clip) and 3 (`sad` → the procedural bow;
-  KayKit has no downcast clip). They fire when the result card appears (new optional `BattleView.ended(foeWon)`, called
+  nobody has a downcast clip). They fire when the result card appears (new optional `BattleView.ended(foeWon)`, called
   from `showResult` — after the final timeline, not at `battleEnd` message time, so the KO plays first). The player's
   own avatar emotes too (winner cheers, loser bows); caught / fled / draw play nothing.
 - **VS intro card** (replaced 2026-12-23 by the names over the face-off, "Staged battle sequences" below)
@@ -3381,6 +3381,16 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 - **Gotcha (render): two materials of one kind** share three's compiled bindings unless `customProgramCacheKey` differs
   (`cinemaKit.ts` `ownProgram`).
 - `/bondfx/` previews the captions alone over its mock arena; `&card=1` shows the still card.
+
+## The sculpted people (2026-12-23, SPEC §10.7.7, §3.12)
+
+- The characters come from `/people/` (`people.json` and one GLB per person) instead of `/models/`; the client passes no url,
+  render's default holds.
+- Content's `personLook(look, name)` is applied where a person is spawned, not where a look is read: `SceneDirector`
+  (`spawnStatic`), `foeActor.ts` (a temporary foe in battle) and `rivalExit.ts`. Defs, `foe.ts` and the rival's record keep
+  the plain look id. Somebody new who spawns an actor for an NPC, trainer or rival has to call it too, or that person changes
+  clothes between the world and the battle.
+- Players never go through it: `World3D.lookOf(body)` gives `<look>` or `<look>:<palette>`.
 
 ## Menus (2026-12-23, SPEC §20.4.5, §20.9.2 to §20.9.6)
 

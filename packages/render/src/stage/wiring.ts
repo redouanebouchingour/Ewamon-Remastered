@@ -21,7 +21,7 @@ import { CanvasHudLayer, HUD, type HudAnchors, type Ref } from '../hud/layer.js'
 import { PANEL_DEFAULT_FRACTION } from '../camera/battle.js';
 import { CharacterPool } from './actors.js';
 import { FollowerPool, combinedWalkers } from './followers.js';
-import { createGltfCharacterSource } from './looks.js';
+import { createPeopleSource } from './looks.js';
 import { NpcModelStage } from './npcModels.js';
 import { isDevBuild } from '../env.js';
 import { Stage, type StageGround } from './battleStage.js';
@@ -77,20 +77,20 @@ function build(ctx: HostContext): Part3 {
   let slowmoLeft = 0;
   let chromaAmount = 0; let chromaMs = 0; let chromaLeft = 0;
 
-  // hitch round (2026-12-10): a battler's card material and a new accessory's layout compile (pipelines async) first
+  // hitch round (2026-12-10): a battler's card material and a new person's layout compile (pipelines async) first
   const compile = (o: Object3D): Promise<void> => ctx.precompileObjects?.([o]) ?? Promise.resolve();
   const sprites = createSpritePool({
     harvestLevel: harvestUniform, camera: ctx.camera3, upload: (t) => ctx.gpu.initTexture(t), compile,
     models: ctx.creatureModelsUrl === null ? null : createCreatureModelSource({ baseUrl: ctx.creatureModelsUrl, warn: (m) => { if (isDevBuild()) console.warn(`[@ewa/render creatures] ${m}`); } }),
   });
-  // characters: KayKit 3D bodies from models.manifest.json (§10.7.7); the decal reads the sprite pool's camera uniforms
+  // characters: the sculpted people of people.json (§10.7.7); the decal reads the sprite pool's camera uniforms
   const warnCharacters = (m: string): void => { if (isDevBuild()) console.warn(`[@ewa/render characters] ${m}`); };
   // the NPC-set models (`/npc-models/`): the set pieces, and the bicycle the characters ride (one index, one loader)
   const warnNpc = (m: string): void => { if (isDevBuild()) console.warn(`[@ewa/render npc-models] ${m}`); };
   const npcSource = ctx.npcModelsUrl === null ? null : createCreatureModelSource({ baseUrl: ctx.npcModelsUrl, warn: warnNpc });
   const actors = new CharacterPool({
     harvestLevel: harvestUniform, camera: ctx.camera3, viewport, uniforms: sprites.uniforms, warn: warnCharacters, mounts: npcSource, compile,
-    source: ctx.modelsUrl === null ? null : createGltfCharacterSource({ baseUrl: ctx.modelsUrl, ktx2: ctx.ktx2, warn: warnCharacters }),
+    source: ctx.peopleUrl === null ? null : createPeopleSource({ baseUrl: ctx.peopleUrl, warn: warnCharacters }),
   });
   ctx.scene.add(actors.root);
   const followers = new FollowerPool(sprites, actors, ctx.camera3);
@@ -250,7 +250,7 @@ function warmupObjects(ctx: HostContext): Object3D[] {
   const fx = new Sprite(p.vfx.material);                       // one particle of the shared VFX material
   fx.count = 1;
   fx.position.set(1, 1, -2);
-  const character = p.actors.warmupMesh();                     // a 23-bone skinned body + an accessory on the character material
+  const character = p.actors.warmupMesh();                     // a skinned, vertex-coloured body on the character material
   character.position.set(-1, 0, -2);
   const housing = p.stage.warmupHousing();                     // the beacon housing material
   housing.position.set(2, 0, -2);

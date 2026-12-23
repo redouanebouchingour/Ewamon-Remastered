@@ -78,8 +78,8 @@ export interface RendererOptions {
   readonly materialsUrl?: string;
   /** Quality preset (`quality.ts`); `'auto'` picks `recommendedQuality(caps)`. Default `'high'` (the SPEC numbers). */
   readonly quality?: GraphicsQuality | 'auto';
-  /** Where `models.manifest.json`, the character GLBs and the look atlas are served (§10.7.7; IMPLEMENTATION-NOTES Part 6). Default `'/models/'`; null = no character bodies (decals and nameplates only). */
-  readonly modelsUrl?: string | null;
+  /** Where `people.json` and the people's GLBs are served (§10.7.7). Default `'/people/'`; null = no character bodies (actors draw only their decal and nameplate). */
+  readonly peopleUrl?: string | null;
   /** Where the 3D creature bodies (`index.json` + `<sprite id>.glb`, IMPLEMENTATION-NOTES "3D creatures") are served. Default `'/creature-models/'`; null = cards only. */
   readonly creatureModelsUrl?: string | null;
   /** Where the rigged NPC set pieces (`index.json` + `<id>.rig.glb`, IMPLEMENTATION-NOTES "NPC models") are served. Default `'/npc-models/'`; null = none. */
@@ -288,8 +288,8 @@ export interface HostContext {
   readonly camera3: PerspectiveCamera;
   readonly ktx2: KTX2Loader;
   readonly materials: MaterialLibrary;
-  /** `RendererOptions.modelsUrl` (null = no character bodies). */
-  readonly modelsUrl: string | null;
+  /** `RendererOptions.peopleUrl` (null = no character bodies). */
+  readonly peopleUrl: string | null;
   /** `RendererOptions.creatureModelsUrl` (null = creature cards only). */
   readonly creatureModelsUrl: string | null;
   /** `RendererOptions.npcModelsUrl` (null = no NPC set pieces). */
@@ -316,7 +316,7 @@ export interface HostContext {
   refreshSceneCounts(): void;
   /**
    * Hitch round (2026-12-10, IMPLEMENTATION-NOTES "First sight"): compiles detached stand-ins for what is about to appear
-   * (a battler's creature-atlas card material, a character accessory's geometry layout) as a zone unit compiles, so its
+   * (a battler's creature-atlas card material, a person's geometry layout) as a zone unit compiles, so its
    * first frame on screen builds no node graph and creates no pipeline synchronously (the pipeline compiles off the main
    * thread). Keep the stand-ins alive as long as what they stand in for (their render objects hold the build in three's
    * cache). Resolves when compiled; at once when there is nothing to compile with (no pre-compile, no `compileAsync`).
@@ -570,7 +570,7 @@ class RendererHost implements Renderer, HostContext {
   readonly hud: HudLayer;
   readonly actors: ActorPool;
   readonly materials: MaterialLibrary;
-  readonly modelsUrl: string | null;
+  readonly peopleUrl: string | null;
   readonly creatureModelsUrl: string | null;
   readonly npcModelsUrl: string | null;
   readonly npcModels: NpcModels;
@@ -657,7 +657,7 @@ class RendererHost implements Renderer, HostContext {
     this.requestedPr = o.pixelRatio;
     this.quality = o.quality === 'auto' ? recommendedQuality(caps) : o.quality ?? 'high';
     this.clock = o.clock ?? null;
-    this.modelsUrl = o.modelsUrl === undefined ? '/models/' : o.modelsUrl;
+    this.peopleUrl = o.peopleUrl === undefined ? '/people/' : o.peopleUrl;
     this.creatureModelsUrl = o.creatureModelsUrl === undefined ? '/creature-models/' : o.creatureModelsUrl;
     this.npcModelsUrl = o.npcModelsUrl === undefined ? '/npc-models/' : o.npcModelsUrl;
     this.onCompileProgress = o.onCompileProgress ?? null;

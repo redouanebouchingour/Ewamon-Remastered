@@ -1,8 +1,8 @@
 # @ewa/character-pipeline — SUPERSEDED (2026-10-05)
 
-> **Not shipped.** On 2026-10-05 the characters became stylised 3D people ("3D people with 2D creatures"): the KayKit
-> "Adventurers 2.0" set built by `tools/model-pipeline` (`public/models/characters/`) and drawn by
-> `packages/render/src/stage/actors.ts` (SPEC §10.7.6 / §10.7.7 / §40.2, CHANGELOG 2026-10-05). The pixel-art atlas
+> **Not shipped.** On 2026-10-05 the characters became 3D people: first the KayKit "Adventurers 2.0" set, since 2026-12-23
+> the sculpted people of `tools/creature-models` (`public/people/`), drawn by `packages/render/src/stage/actors.ts`
+> (SPEC §10.7.6 / §10.7.7 / §40.2, CHANGELOG 2026-10-05 and 2026-12-23). The pixel-art atlas
 > (`public/characters/`) and its runtime (`sprites/characterAtlas.ts`, `sprites/characterAnim.ts`) are deleted, and the
 > proposed SPEC entries of `IMPLEMENTATION-NOTES.md` are closed unapplied. The source stays for reference: it is no
 > longer in the root `tsconfig.json` references, the default `pnpm test` run (`vitest.config.ts` excludes it) or any

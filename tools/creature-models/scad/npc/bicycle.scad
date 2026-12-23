@@ -1,7 +1,8 @@
 // The player's bicycle (NPC set; rig: rigs/npc/bicycle.mjs; ridden by render stage/actors.ts `BIKE`). 1 unit = 1 cm,
-// origin = the ground under the bottom bracket, the bike faces -Y (its front), +X is its left. Sized for the chibi
-// KayKit riders: their hip joints sit 35 cm up on 26 cm legs, so a small, chunky town cruiser with 52 cm wheels, the
-// saddle top 47 cm up and the grips 60 cm up (the model's top: `BIKE.heightM` in render is this height / 100).
+// origin = the ground under the bottom bracket, the bike faces -Y (its front), +X is its left. Sized for the KayKit
+// characters of 2026-10 (hip joints 35 cm up on 26 cm legs): a small, chunky town cruiser with 52 cm wheels, the saddle
+// top 47 cm up and the grips 60 cm up (the model's top: `BIKE.heightM` in render is this height / 100). The sculpted people
+// of 2026-12-23 have longer legs, so render draws it 1.28 times as big (`BIKE.sizeK`): the numbers here stay as modelled.
 //
 // The rig spins the wheels and the crank: every wheel part (tyre, rim, spokes, hub) and every crank part (arms, axle,
 // pedals) has a colour of its own, so the rig's assign() can tell them from the frame by colour and place.

@@ -8,8 +8,8 @@
  * visibility. Every camera position stays inside the ring's clear disc, so a hall's walls and a zone's trees never
  * come between the camera and its subject. Its clock is the battle timeline's (`clock`), so sound, HUD and picture agree.
  */
-import { Group } from 'three/webgpu';
-import type { Material, Object3D, UniformNode, Vector3 } from 'three/webgpu';
+import { Group, Matrix4, Vector3 } from 'three/webgpu';
+import type { BufferGeometry, Material, Object3D, UniformNode } from 'three/webgpu';
 import type { BattlerRef } from '../contracts.js';
 import type { DioramaRig } from '../camera/rig.js';
 import type { CreatureBillboard } from '../sprites/billboard.js';
@@ -74,6 +74,62 @@ export const PALETTES: Readonly<Record<'majin' | 'tenjin' | 'majin_gold', Cinema
   tenjin: { hot: [3.0, 2.2, 0.95], accent: [2.0, 0.92, 0.1], deep: [0.012, 0.018, 0.085], spark: [3, 2.1, 0.7] },
   majin_gold: { hot: [3.4, 2.9, 1.3], accent: [2.4, 1.35, 0.06], deep: [0.07, 0.035, 0.003], spark: [1.2, 2.2, 3.2] },
 });
+
+/** The head joint of a grown trainer (m above the feet): every height and distance in a trainer's shot is written for it. */
+export const TRAINER_HEAD_M = 1.17;
+
+const _head = new Vector3();
+const _feet = new Vector3();
+
+/** A trainer's size against a grown one (a child about 0.84), read off its body at a sequence's start; 1 without a body. */
+export function trainerScale(actors: CharacterPool, id: string | null): number {
+  const head = id === null ? undefined : actors.meshOf(id)?.skeleton.getBoneByName('head');
+  if (head === undefined || actors.feetOf(id!, _feet) === null) return 1;
+  const k = (head.getWorldPosition(_head).y - _feet.y) / TRAINER_HEAD_M;
+  return Number.isFinite(k) ? Math.min(1.4, Math.max(0.6, k)) : 1;
+}
+
+const _m = new Matrix4();
+const _v = new Vector3();
+const _axis = new Vector3();
+/** The left sleeve's radius against its forearm's length, by body (null: the body tells nothing). */
+const sleeves = new WeakMap<BufferGeometry, number | null>();
+
+/**
+ * How far (m) the left sleeve or wrist reaches from the forearm's axis just above the wrist, so a band sits round it and
+ * not inside it: a bare wrist is about 3 cm, a wide cuff 10. Read once per body from its bind pose; 0 without one.
+ */
+export function wristRadius(actors: CharacterPool, id: string | null): number {
+  const mesh = id === null ? null : actors.meshOf(id);
+  if (mesh === null) return 0;
+  const bones = mesh.skeleton.bones;
+  const iE = bones.findIndex((b) => b.name === 'lowerarml'); const iW = bones.findIndex((b) => b.name === 'wristl');
+  if (iE < 0 || iW < 0) return 0;
+  let k = sleeves.get(mesh.geometry);
+  if (k === undefined) {
+    // the forearm's own bind space: the elbow at 0, the wrist along `_axis`
+    const toArm = mesh.skeleton.boneInverses[iE]!;
+    _axis.setFromMatrixPosition(_m.copy(mesh.skeleton.boneInverses[iW]!).invert()).applyMatrix4(toArm);
+    const len = _axis.length(); _axis.normalize();
+    const pos = mesh.geometry.getAttribute('position'); const idx = mesh.geometry.getAttribute('skinIndex'); const wgt = mesh.geometry.getAttribute('skinWeight');
+    const near: number[] = [];
+    if (len > 1e-5 && pos !== undefined && idx !== undefined && wgt !== undefined) {
+      for (let i = 0; i < pos.count; i++) {
+        let w = 0;
+        for (let c = 0; c < 4; c++) { const b = idx.getComponent(i, c); if (b === iE || b === iW) w += wgt.getComponent(i, c); }
+        if (w < 0.6) continue;
+        _v.fromBufferAttribute(pos, i).applyMatrix4(mesh.bindMatrix).applyMatrix4(toArm);
+        const along = _v.dot(_axis) / len;
+        if (along > 0.72 && along < 1.02) near.push(_v.addScaledVector(_axis, -along * len).length() / len);
+      }
+    }
+    near.sort((a, b) => a - b);
+    k = near.length < 8 ? null : near[Math.floor(near.length * 0.92)]!;
+    sleeves.set(mesh.geometry, k);
+  }
+  if (k === null) return 0;
+  return k * bones[iE]!.getWorldPosition(_head).distanceTo(bones[iW]!.getWorldPosition(_feet));
+}
 
 export class Cinema {
   readonly root = new Group();

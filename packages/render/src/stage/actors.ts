@@ -1,16 +1,18 @@
 /**
- * SPEC §10.7.6 `ActorPool` and §10.7.7 characters (amended 2026-10-05): stylised 3D people — the KayKit
- * "Adventurers" set (`looks.ts`, `tools/model-pipeline`) — among 2D creature billboards.
+ * SPEC §10.7.6 `ActorPool` and §10.7.7 characters (amended 2026-12-23): the sculpted people of `public/people/` (`looks.ts`,
+ * `tools/creature-models` `sculpt/trainers/`), in the same hand as the creatures.
  *
- * - Geometry: one `SkinnedMesh` per actor, cloned from its shape's template with `SkeletonUtils.clone` (own bones,
- *   the template's geometry shared per shape), at the manifest's one scale (a bare head at 1.55 m). A look may hold an
- *   accessory (mug, book, shield) parented to a hand-slot joint. Clones are recycled per shape on despawn.
- * - Material: ONE `'character'` material for every body and accessory (`characterMaterial.ts`); the look's atlas tile
- *   is the per-object `userData.ewaTile`, the DOF-sharp bit `userData.sharp`.
- * - Animation: one `AnimationMixer` per actor over the shared clips. Idle / walk / run are blended by the MEASURED
- *   ground speed and each gait clip plays at `speed / (clip ground speed × scale)` (the pipeline measures the planted
- *   toe), so planted feet move with the ground; emotes (spine §4.1) play a clip over the blend while standing.
- *   Facing is smoothed toward the actor's heading (shortest arc).
+ * - Geometry: each actor clones its person's node graph with `SkeletonUtils.clone` (own bones, the template's geometry
+ *   shared). A person has three bodies on one skeleton (`CHARACTER.lodM`): exactly one is visible. Clones are recycled per person on
+ *   despawn. A person's GLB is 1 m tall; the manifest's `heightM` scales it.
+ * - Material: ONE `'character'` material for everyone (`characterMaterial.ts`): painted vertex colours, the glow mask in their
+ *   alpha, the DOF-sharp bit in `userData.sharp`.
+ * - Animation: one `AnimationMixer` per actor over that person's own clips. Idle / walk / run are blended by the MEASURED
+ *   ground speed and each gait clip plays at `speed / (its toe speed × height)` (the pipeline measures the planted
+ *   toe), so planted feet move with the ground; emotes (spine §4.1) play a clip over the blend while standing; now and then a
+ *   standing person looks round (`idle_look`). Facing is smoothed toward the actor's heading (shortest arc).
+ * - A tool held in the hand (a joint `prop_…`, e.g. the starcounter's staff) is put away while a pose of the pool's own needs the hands:
+ *   riding, surfing, the procedural emotes, the staged battle acts.
  * - Grounding: feet on the collider; one instanced contact decal for every actor (the §10.4.7 material) on the
  *   ground normal; real shadows from the nearest `shadowCasters` actors within `shadowRangeM` of the camera. Phase D8:
  *   on open water (`setGround`'s water probe: a surfer) the feet ride the sampler's water level and the contact decal
@@ -20,23 +22,23 @@
  *   measured speed and its crank with the cadence; the rider holds the idle clip, sits on the saddle (the root raised
  *   and moved back), leans forward, and two-bone IK (`boneAim.ts`) puts the hands on the grips and the feet on the
  *   pedals. Emotes and hops wait while riding.
- * - LOD: beyond `accessoryRangeM` no accessory, beyond `shadowRangeM` no shadow, beyond `cullRangeM` hidden.
- * - Loading: while its shape (or the clips / atlas) loads an actor shows only its decal and nameplate; a look id the
+ * - LOD: lighter bodies beyond `lodM`, beyond `shadowRangeM` no shadow, beyond `cullRangeM` hidden.
+ * - Loading: while its person loads an actor shows only its decal and nameplate; a look id the
  *   manifest lacks resolves to its base look, else to a deterministic base look (`resolveLook`).
  *
  * 48 rigs are preallocated (§10.7.6) and never grow; `setTransform` and `update` allocate nothing. Nameplates and emote
  * cards are the HUD's (§10.9), anchored at the head joint (`screenPositions` / `projectHead`).
  */
 import {
-  AnimationMixer, Bone, BufferAttribute, BufferGeometry, Euler, Group, InstancedMesh, LoopOnce, LoopRepeat, Matrix4, Mesh, MeshBasicNodeMaterial, PlaneGeometry,
-  PropertyBinding, Quaternion, Skeleton, SkinnedMesh, Sphere, Vector3,
+  AnimationMixer, Bone, BufferAttribute, BufferGeometry, Group, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, LoopOnce, LoopRepeat, Matrix4, MeshBasicNodeMaterial, PlaneGeometry,
+  Quaternion, Skeleton, SkinnedMesh, Sphere, Vector3,
 } from 'three/webgpu';
-import type { AnimationAction, AnimationClip, MeshStandardNodeMaterial, Object3D, PerspectiveCamera, UniformNode } from 'three/webgpu';
+import type { AnimationAction, Mesh, MeshStandardNodeMaterial, Object3D, PerspectiveCamera, UniformNode } from 'three/webgpu';
 import { abs, fract, length, oneMinus, smoothstep, uniform, uv, vec4 } from 'three/tsl';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { ActorDescriptor, ActorPool } from '../contracts.js';
 import type { CreatureModelSource } from '../sprites/creatureModels.js';
-import type { CreatureRigTemplate } from '../sprites/creatureRig.js';
+import { RIG, evenSkeleton, type CreatureRigTemplate } from '../sprites/creatureRig.js';
 import { LAYERS } from '../descriptors.js';
 import { isDevBuild } from '../env.js';
 import { createDecalMaterial, type BillboardUniforms } from '../sprites/billboard.js';
@@ -44,7 +46,7 @@ import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
 import { BILLBOARD, hash01 } from '../sprites/tables.js';
 import { aimBone, tiltBone, twoBoneIk } from './boneAim.js';
 import { createCharacterMaterial, type CharacterMaterial } from './characterMaterial.js';
-import { resolveLook, type AccessoryTemplate, type CharacterSet, type CharacterSource, type LookRef, type ShapeTemplate } from './looks.js';
+import { bodiesOf, pickHash, resolveLook, type CharacterSet, type CharacterSource, type PersonRef, type ShapeTemplate } from './looks.js';
 import { BIKE, BikeBody, BoardBody, SURF, createMountMaterial } from './mounts.js';
 
 // ---- numbers ---------------------------------------------------------------------------------------------------
@@ -68,7 +70,7 @@ export function emoteMs(n: number): number {
 /** Head-top anchor above the feet before a look resolves (m). */
 export const HEAD_ANCHOR_M = 1.7;
 export const CHARACTER = Object.freeze({
-  /** A bare-headed character (the pipeline's CHARACTER_HEIGHT_M; the manifest's `heightM` wins). */
+  /** A grown-up's bare head stands about this high (m); each person's own height comes from the manifest. */
   heightM: 1.55,
   /** Nameplate / emote anchor: this much above the look's top (m). */
   headMarginM: 0.18,
@@ -86,17 +88,25 @@ export const CHARACTER = Object.freeze({
   teleportM: 3,
   /** Below this measured speed an actor stands (m/s). */
   standMps: 0.25,
-  /** Walk → run blend band (m/s): the walk clip's natural speed is ≈ 0.55 m/s, the run's ≈ 2.3 m/s. */
+  /** Walk → run blend band (m/s): the walk clips' natural speed is 0.3 to 0.9 m/s, the runs' 1.8 to 2.9 m/s. */
   runFromMps: 1.1, runToMps: 1.7,
   /** Gait time-scale clamps (the clips stay readable at the protocol's 4.2 / 7 m/s: run × 1.8 / × 3.0). */
   walkScaleMax: 3.2, runScaleMax: 4,
-  /** Shadow casters: the nearest N within the range (camera distance, m); accessories hidden beyond; culled beyond. */
+  /**
+   * The lighter bodies take over beyond these camera distances (m), with `lodHysteresis` of slack so nobody flickers on the border. The
+   * diorama camera stands 14 m and more away: the full body is for battles, close-ups, dialogue and first person.
+   */
+  lodM: Object.freeze([9, 26] as const),
+  lodHysteresis: 0.08,
+  /** A standing person looks round every so often (s between, seeded per actor) and how fast that blends (1/s). */
+  lookEveryS: Object.freeze([7, 16] as const),
+  lookBlendRate: 5,
+  /** Shadow casters: the nearest N within the range (camera distance, m); culled beyond. */
   shadowCasters: 12,
   shadowRangeM: 45,
-  accessoryRangeM: 45,
   cullRangeM: 140,
-  /** Bounding sphere of a body in model units (centre y, radius), generous enough for every clip. */
-  boundsCentreY: 1.1, boundsRadius: 1.75,
+  /** Bounding sphere of a body in model units (1 = the person's height; centre y, radius), generous enough for every clip. */
+  boundsCentreY: 0.55, boundsRadius: 0.95,
 });
 
 /**
@@ -117,24 +127,19 @@ export const EMOTE_NAMES: readonly string[] = Object.freeze([
   '', 'wave', 'happy', 'sad', 'alert', 'heart', 'cool', 'breakdance', 'highfive', 'battle', 'whip', 'dab', 'sixseven', 'bird', 'crying',
 ]);
 /**
- * The clip each emote plays (§10.7.7). KayKit ships no wave and nothing downcast, so those two are procedural poses
- * over the idle (`EMOTE_POSES`): the right arm raised and waving, the head and chest bowed. Joy and the heart hop
- * (`cheer`), alert flinches, cool is the one-handed `use`.
+ * The clip each emote plays (§10.7.7): everyone waves, cheers and starts in their own way. Sad is a procedural pose over the idle
+ * (`EMOTE_POSES`): the head and chest bowed. Joy and the heart hop (`cheer`), alert flinches, cool is `use` (a hand on the hip, a salute).
  */
-export const EMOTE_CLIPS: readonly (string | null)[] = Object.freeze([null, null, 'cheer', null, 'flinch', 'cheer', 'use', null, null, null, null, null, null, null, null]);
-type EmotePose = 'wave' | 'bow' | 'breakdance' | 'highfive' | 'battle' | 'whip' | 'dab' | 'sixseven' | 'bird' | 'crying';
+export const EMOTE_CLIPS: readonly (string | null)[] = Object.freeze([null, 'wave', 'cheer', null, 'flinch', 'cheer', 'use', null, null, null, null, null, null, null, null]);
+type EmotePose = 'bow' | 'breakdance' | 'highfive' | 'battle' | 'whip' | 'dab' | 'sixseven' | 'bird' | 'crying';
 /** Procedural emotes (applied after the mixer, weighted by the emote fade). */
 export const EMOTE_POSES: readonly (EmotePose | null)[] = Object.freeze([
-  null, 'wave', null, 'bow', null, null, null, 'breakdance', 'highfive', 'battle', 'whip', 'dab', 'sixseven', 'bird', 'crying',
+  null, null, null, 'bow', null, null, null, 'breakdance', 'highfive', 'battle', 'whip', 'dab', 'sixseven', 'bird', 'crying',
 ] as const);
 /** Emotes that loop for their 2 s (the others play once and hold). */
 const EMOTE_LOOPS: readonly boolean[] = Object.freeze([false, false, true, false, false, true, false, false]);
-/** Procedural wave / bow numbers (root space: +x left, +y up, +z forward; radians, Hz). */
+/** Procedural bow numbers (radians). */
 export const EMOTE_POSE = Object.freeze({
-  /** Upper-arm direction of the wave (up and out to the right, a little forward). */
-  waveUpper: Object.freeze([-0.84, 0.5, 0.18] as const),
-  /** Forearm swing about vertical (rad) and rate (Hz). */
-  waveSwing: 0.42, waveHz: 2.2,
   /** Bow: head and chest pitched forward (rad). */
   bowHead: 0.42, bowChest: 0.16,
 });
@@ -223,26 +228,38 @@ export function createRippleMaterial(t: UniformNode<'float', number>, harvestLev
   return m;
 }
 
-interface ActorUserData { sharp: number; ewaTile: number; ewaActor: string }
-interface AccessoryUserData { sharp: number; ewaTile: number }
+interface ActorUserData { sharp: number; ewaActor: string }
 
-/** One cloned body (recycled per shape). */
+/** One cloned person (recycled per model). */
 interface Instance {
   readonly shape: string;
   readonly root: Object3D;
-  readonly mesh: SkinnedMesh;
+  /** The full body and its lighter ones, on one skeleton; exactly one is visible (`lod`). */
+  readonly bodies: readonly SkinnedMesh[];
+  lod: number;
   readonly head: Object3D | null;
   readonly bones: ReadonlyMap<string, Object3D>;
+  /** Joints of tools held in the hand (`prop_…`), shrunk away while the pool poses the hands. */
+  readonly props: readonly Object3D[];
+  /** The joints the pool's own poses turn (`POSED`), their rotation as the clips left it, and whether a pose went on top (`unpose`). */
+  readonly posed: readonly Object3D[];
+  readonly clean: readonly Quaternion[];
+  dirty: boolean;
+  propsShown: number;
   readonly mixer: AnimationMixer;
   readonly idle: AnimationAction | null;
   readonly walk: AnimationAction | null;
   readonly run: AnimationAction | null;
+  /** Looking round while standing (null: this person has no such clip). */
+  readonly look: AnimationAction | null;
   /** By clip name. */
   readonly emotes: ReadonlyMap<string, AnimationAction>;
   /** Head joint y above the root in the bind pose (model units). */
   readonly headRestY: number;
   /** The head joint's bind-pose offset (model units) and rotation, both in root space (first person rides the head). */
   readonly headRest: Vector3;
+  /** Hip joint y above the root in the bind pose (model units): how high this person sits. */
+  readonly hipRestY: number;
   readonly headRestQ: Quaternion;
   /** The head joint is shrunk to `FP_HEADLESS_SCALE` (a first-person emote); restored before anyone else sees it. */
   headless: boolean;
@@ -251,11 +268,12 @@ interface Instance {
 interface Rig {
   readonly slot: number;
   readonly ud: ActorUserData;
-  readonly accUd: AccessoryUserData;
   id: string | null;
   look: string;
   lookId: string | null;
-  lookRef: LookRef | null;
+  /** The person drawn and their numbers (null before the manifest). */
+  model: string;
+  person: PersonRef | null;
   name: string;
   guildTag: string;
   isLocal: boolean;
@@ -275,6 +293,10 @@ interface Rig {
   idleW: number;
   walkW: number;
   runW: number;
+  /** looking round: seconds until the next time, the blend, and how often this actor has */
+  lookIn: number;
+  lookW: number;
+  lookN: number;
   emote: EmoteId;
   emoteLeft: number;
   emoteW: number;
@@ -288,8 +310,6 @@ interface Rig {
   actGoal: number;
   actW: number;
   inst: Instance | null;
-  acc: Mesh | null;
-  accId: string | null;
   dist2: number;
   /** what the client mounted (`setMount`), the blend toward it (0..1), the bike body once loaded */
   mount: 'bike' | 'ride' | null;
@@ -312,7 +332,7 @@ export interface ActorPoolOptions {
   readonly camera?: PerspectiveCamera;
   /** CSS viewport size for `screenPositions`. */
   readonly viewport?: () => { readonly w: number; readonly h: number };
-  /** The KayKit set (`createGltfCharacterSource`); absent / null = no bodies (node tests: decals and anchors only). */
+  /** The people (`createPeopleSource`); absent / null = no bodies (node tests: decals and anchors only). */
   readonly source?: CharacterSource | null;
   /** The sprite pool's uniforms (the decal material reads them); own ones when absent. */
   readonly uniforms?: BillboardUniforms;
@@ -320,10 +340,8 @@ export interface ActorPoolOptions {
   readonly mounts?: CreatureModelSource | null;
   readonly warn?: (msg: string) => void;
   /**
-   * Hitch round (2026-12-10): pre-compiles a detached copy of a freshly loaded accessory on the character material before
-   * any actor wears it (the host's `precompileObjects`). The shipped accessories' geometry layouts differ from the warm-up
-   * one, so the first actor holding a new kind built that variant and took its pipeline synchronously (~25 ms measured
-   * at a battle start's crowd). Absent = no pre-compile.
+   * Pre-compiles a person's first instance (scene and shadow pass) before anyone wears it (the host's `precompileObjects`), so
+   * the first actor of a kind never builds its variant synchronously. Absent = no pre-compile.
    */
   readonly compile?: (o: Object3D) => Promise<void>;
 }
@@ -354,7 +372,7 @@ export class CharacterPool implements ActorPool {
   readonly material: MeshStandardNodeMaterial;
   readonly characterMaterial: CharacterMaterial;
   readonly uniforms: BillboardUniforms;
-  /** Resolves true once the manifest, clips and atlas are bound (false without a source or on failure). */
+  /** Resolves true once the manifest is bound (false without a source or on failure). */
   readonly ready: Promise<boolean>;
   private readonly source: CharacterSource | null;
   private readonly decalGeometry: PlaneGeometry;
@@ -372,20 +390,17 @@ export class CharacterPool implements ActorPool {
   private readonly rigs: Rig[] = [];
   private readonly byId = new Map<string, Rig>();
   private set: CharacterSet | null = null;
-  private clips: readonly AnimationClip[] = [];
   private readonly shapes = new Map<string, ShapeTemplate | null>();
-  private readonly accessories = new Map<string, AccessoryTemplate | null>();
   private readonly pending = new Set<string>();
+  /** Vertex layouts of bodies whose programs are built (or being built): people share one, so only the first person waits. */
+  private readonly compiled = new Map<string, Promise<void>>();
   private readonly freeInst = new Map<string, Instance[]>();
-  private readonly freeAcc = new Map<string, Mesh[]>();
   private readonly order: number[] = [];
   private ground: GroundSampler | null = null;
   private camera: PerspectiveCamera | null;
   private readonly viewport: () => { readonly w: number; readonly h: number };
   private readonly warn: (msg: string) => void;
   private readonly compile: ((o: Object3D) => Promise<void>) | null;
-  /** Hitch round: the pre-compiled stand-ins of loaded accessories (never drawn; they keep their builds cached). */
-  private readonly keepers: Mesh[] = [];
   private warm: Group | null = null;
   private dirtyDecals = false;
   private disposed = false;
@@ -446,17 +461,11 @@ export class CharacterPool implements ActorPool {
     this.source = o.source ?? null;
     const src = this.source;
     if (src === null) { this.ready = Promise.resolve(false); return; }
-    const mat = this.characterMaterial;
     const warn = this.warn;
     this.ready = (async (): Promise<boolean> => {
       const set = await src.set();
       if (set === null || this.disposed) return false;
-      const [clips, atlas] = await Promise.all([src.clips(), src.atlas()]);
-      if (this.disposed) return false;
-      if (atlas !== null) mat.setAtlas(atlas, set.atlas.columns, set.atlas.rows);
-      else warn('character atlas unavailable: bodies draw the placeholder grey');
       this.set = set;
-      this.clips = clips;
       for (const r of this.rigs) if (r.id !== null) this.bindLook(r);
       return true;
     })().catch((e: unknown) => { warn(`characters unavailable (${e instanceof Error ? e.message : String(e)})`); return false; });
@@ -520,14 +529,14 @@ export class CharacterPool implements ActorPool {
       this.byId.set(id, r);
       r.feet.set(0, 0, 0); r.groundN.set(0, 1, 0); r.angle = 0; r.yaw = 0; r.hasYaw = false; r.moving = false; r.running = false;
       r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
+      r.lookN = 0; r.lookW = 0; r.lookIn = nextLook(id, 0);
       r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
     }
     r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false;
     r.ud.sharp = d.isLocal ? 1 : 0;
-    r.accUd.sharp = r.ud.sharp;
     r.ud.ewaActor = id;
-    if (r.look !== d.look || r.lookRef === null) { r.look = d.look; this.bindLook(r); }
+    if (r.look !== d.look || r.person === null) { r.look = d.look; this.bindLook(r); }
     this.place(r);
   }
 
@@ -630,9 +639,8 @@ export class CharacterPool implements ActorPool {
     r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
     this.releaseBike(r);
     this.releaseBoard(r);
-    this.releaseAccessory(r);
     if (r.inst !== null) this.releaseInstance(r);
-    r.lookRef = null; r.lookId = null; r.look = '';
+    r.person = null; r.model = ''; r.lookId = null; r.look = '';
     this.decals.setMatrixAt(r.slot, ZERO_SCALE);
     this.ripples.setMatrixAt(r.slot, ZERO_SCALE);
     this.wet[r.slot] = 0;
@@ -663,19 +671,17 @@ export class CharacterPool implements ActorPool {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const r of this.rigs) { this.releaseBike(r); this.releaseBoard(r); this.releaseAccessory(r); if (r.inst !== null) this.releaseInstance(r); r.id = null; }
+    for (const r of this.rigs) { this.releaseBike(r); this.releaseBoard(r); if (r.inst !== null) this.releaseInstance(r); r.id = null; }
     for (const b of this.freeBikes) b.dispose();
     this.freeBikes.length = 0;
     for (const b of this.freeBoards) b.dispose();
     this.freeBoards.length = 0;
     this.mountMaterial.dispose();
     for (const list of this.freeInst.values()) for (const g of list) disposeInstance(g);
-    this.freeInst.clear();
-    this.freeAcc.clear();          // clones share the template geometry (disposed by the source) and the pool material
+    this.freeInst.clear();         // clones share the template geometry (disposed by the source) and the pool material
     this.byId.clear();
     this.source?.dispose();
     this.shapes.clear();
-    this.accessories.clear();
     this.decals.removeFromParent();
     this.decals.dispose();
     this.ripples.removeFromParent();
@@ -712,9 +718,7 @@ export class CharacterPool implements ActorPool {
     const kSpeed = dt > 0 ? 1 - Math.exp(-dt / C.speedTau) : 0;
     const kMount = 1 - Math.exp(-dt * BIKE.blendRate);
     const kSurf = 1 - Math.exp(-dt * SURF.blendRate);
-    const set = this.set;
-    const walkV = set !== null ? Math.max(0.05, set.animations.gaitSpeed.walk * set.scale) : 0.55;
-    const runV = set !== null ? Math.max(0.05, set.animations.gaitSpeed.run * set.scale) : 2.3;
+    const kLook = 1 - Math.exp(-dt * C.lookBlendRate);
     for (let i = 0; i < this.rigs.length; i++) {
       const r = this.rigs[i]!;
       if (r.id === null) continue;
@@ -779,22 +783,41 @@ export class CharacterPool implements ActorPool {
         r.hopT += dt;
         g.root.position.y += Math.abs(Math.sin(r.hopT * Math.PI * HOP.hz)) * HOP.heightM * Math.min(1, r.hopLeft / 250);
       }
-      if (r.acc !== null) r.acc.visible = visible && r.dist2 <= C.accessoryRangeM * C.accessoryRangeM;
+      if (visible) pickLod(g, r.dist2);
       if (!visible && !fpEmote) continue;
-      // a clip emote replaces the gait; a procedural one (wave, bow) poses bones over it, so the gait keeps its full weight
+      // a clip emote replaces the gait; a procedural one (the bow, the wheel) poses bones over it, so the gait keeps its full weight
       // (weights summing below 1 would blend the bind T-pose in)
       const base = r.emoteAction !== null ? 1 - r.emoteW : 1;
       const sum = Math.max(1e-6, r.idleW + r.walkW + r.runW);
-      g.idle?.setEffectiveWeight((r.idleW / sum) * base);
+      // standing with nothing else to do, a person looks round now and then
+      if (g.look !== null) {
+        const free = r.idleW > 0.98 && r.emoteW < 0.01 && r.act === null && !riding && !surfing && !astride;
+        const dur = g.look.getClip().duration;
+        if (r.lookIn > 0) { r.lookIn -= dt; if (r.lookIn <= 0) { if (free) g.look.time = 0; else r.lookIn = 1; } }
+        const on = r.lookIn <= 0 && free && r.lookIn > -(dur - 0.4);
+        if (r.lookIn <= 0) { r.lookIn -= dt; if (!on && r.lookW < 0.02) { r.lookN++; r.lookIn = nextLook(r.id, r.lookN); } }
+        r.lookW += ((on ? 1 : 0) - r.lookW) * kLook;
+        g.look.setEffectiveWeight((r.idleW / sum) * base * r.lookW);
+      }
+      const p = r.person;
+      const walkV = p !== null ? Math.max(0.05, p.gait.walk * p.heightM) : 0.9;
+      const runV = p !== null ? Math.max(0.05, p.gait.run * p.heightM) : 2.8;
+      g.idle?.setEffectiveWeight((r.idleW / sum) * base * (g.look !== null ? 1 - r.lookW : 1));
       if (g.walk !== null) { g.walk.setEffectiveWeight((r.walkW / sum) * base); g.walk.setEffectiveTimeScale(Math.min(C.walkScaleMax, Math.max(0.4, s / walkV))); }
       if (g.run !== null) { g.run.setEffectiveWeight((r.runW / sum) * base); g.run.setEffectiveTimeScale(Math.min(C.runScaleMax, Math.max(0.4, s / runV))); }
       if (r.emoteAction !== null) r.emoteAction.setEffectiveWeight(r.emoteW);
+      // The mixer skips a value that did not change (and a joint no clip moves), so a pose of the pool's own is taken off again first: what it
+      // turns would add up frame after frame.
+      if (g.dirty) { for (let j = 0; j < g.posed.length; j++) g.posed[j]!.quaternion.copy(g.clean[j]!); g.dirty = false; }
       g.mixer.update(dt);
+      if ((r.emoteW > 0.002 && r.emote !== 0 && EMOTE_POSES[r.emote] !== null) || r.act !== null || r.mountW > 0.002 || r.surfW > 0.002 || r.rideW > 0.002) {
+        for (let j = 0; j < g.posed.length; j++) g.clean[j]!.copy(g.posed[j]!.quaternion);
+        g.dirty = true;
+      }
       if (r.emoteW > 0.002 && r.emote !== 0) {
         const pose = EMOTE_POSES[r.emote];
         const t = (emoteMs(r.emote) - r.emoteLeft) / 1000;
-        if (pose === 'wave') this.poseWave(g, r.emoteW, t);
-        else if (pose === 'bow') this.poseBow(g, r.emoteW);
+        if (pose === 'bow') this.poseBow(g, r.emoteW);
         else if (pose === 'breakdance') this.poseBreakdance(g, r.emoteW, t);
         else if (pose === 'highfive') this.poseHighFive(g, r.emoteW, t);
         else if (pose === 'battle') this.poseBattle(g, r.emoteW, t);
@@ -810,6 +833,11 @@ export class CharacterPool implements ActorPool {
       if (r.bike !== null && r.mountW > 0.002) this.poseRider(r, g, Math.min(1, r.mountW));
       if (r.board !== null && r.surfW > 0.002) this.poseSurfer(r, g, Math.min(1, r.surfW));
       if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW));
+      if (g.props.length > 0) {
+        const busy = Math.max(r.mountW, r.surfW, r.rideW, r.act !== null ? r.actW : 0, r.emote !== 0 && EMOTE_POSES[r.emote] !== null && r.emote !== 3 ? r.emoteW : 0);
+        const shown = busy > 0.08 ? Math.max(PROP_HIDDEN, 1 - busy * 2.5) : 1;
+        if (shown !== g.propsShown) { for (const q of g.props) q.scale.setScalar(shown); g.propsShown = shown; }
+      }
       // after the mixer (it skips a value that did not change, so the head's scale is restored here, not left to it)
       if (g.head !== null && fpEmote !== g.headless) { g.head.scale.setScalar(fpEmote ? FP_HEADLESS_SCALE : 1); g.headless = fpEmote; }
     }
@@ -870,21 +898,22 @@ export class CharacterPool implements ActorPool {
   }
 
   /**
-   * The renderer's warm-up frame (§10.1.2 step 8): a 23-bone skinned body with the shipped GLBs' attribute formats
-   * (int16 / uint16 normalized, uint8 joints and weights) and a rigid accessory, both on the character material and
-   * casting shadows, so the beauty and shadow programs exist before the first character appears (never pooled).
+   * The renderer's warm-up frame (§10.1.2 step 8): a small skinned body with the shipped GLBs' attribute formats
+   * (int16 normalized positions, int8 normals, uint8 colours, joints and weights) on the character material, casting a shadow, so
+   * the beauty and shadow programs exist before the first character appears (never pooled).
    */
   warmupMesh(): Object3D {
     if (this.warm !== null) return this.warm;
     const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(new Int16Array([0, 0, 0, 0, 16000, 0, 8000, 0, 0, 0, 0, 0]), 3, true));
-    g.setAttribute('normal', new BufferAttribute(new Int16Array([0, 0, 32767, 0, 0, 32767, 0, 0, 32767, 0, 0, 32767]), 3, true));
-    g.setAttribute('uv', new BufferAttribute(new Uint16Array([0, 0, 1000, 1000, 2000, 0, 0, 0]), 2, true));
+    // padded to four bytes a vertex, as the GLBs' buffer views are
+    g.setAttribute('position', new InterleavedBufferAttribute(new InterleavedBuffer(new Int16Array([0, 0, 0, 0, 0, 16000, 0, 0, 8000, 0, 0, 0, 0, 0, 0, 0]), 4), 3, 0, true));
+    g.setAttribute('normal', new InterleavedBufferAttribute(new InterleavedBuffer(new Int8Array([0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0]), 4), 3, 0, true));
+    g.setAttribute('color', new BufferAttribute(new Uint8Array([160, 160, 160, 0, 160, 160, 160, 0, 160, 160, 160, 0, 160, 160, 160, 0]), 4, true));
     g.setAttribute('skinIndex', new BufferAttribute(new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]), 4));
     g.setAttribute('skinWeight', new BufferAttribute(new Uint8Array([255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0]), 4, true));
     g.setIndex(new BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1));
     const bones: Bone[] = [];
-    for (let i = 0; i < 23; i++) { const b = new Bone(); b.name = `warm${i}`; if (i > 0) { b.position.y = 0.05; bones[i - 1]!.add(b); } bones.push(b); }
+    for (let i = 0; i < RIG.bones; i++) { const b = new Bone(); b.name = `warm${i}`; if (i > 0) { b.position.y = 0.05; bones[i - 1]!.add(b); } bones.push(b); }
     const body = new SkinnedMesh(g, this.material);
     body.add(bones[0]!);
     body.updateMatrixWorld(true);
@@ -893,24 +922,14 @@ export class CharacterPool implements ActorPool {
     body.receiveShadow = true;
     body.layers.enable(LAYERS.dynamicShadow);
     body.frustumCulled = false;
-    body.userData = { sharp: 1, ewaTile: 0, ewaActor: 'warmup' };
+    body.userData = { sharp: 1, ewaActor: 'warmup' };
     body.name = 'ewa:actor-warmup';
-    const ag = new BufferGeometry();
-    ag.setAttribute('position', new BufferAttribute(new Int16Array([0, 0, 0, 0, 16000, 0, 8000, 0, 0]), 3, true));
-    ag.setAttribute('normal', new BufferAttribute(new Int16Array([0, 0, 32767, 0, 0, 32767, 0, 0, 32767]), 3, true));
-    ag.setAttribute('uv', new BufferAttribute(new Uint16Array([0, 0, 1000, 1000, 2000, 0]), 2, true));
-    ag.setIndex(new BufferAttribute(new Uint16Array([0, 1, 2]), 1));
-    const acc = new Mesh(ag, this.material);
-    acc.castShadow = true;
-    acc.receiveShadow = true;
-    acc.frustumCulled = false;
-    acc.userData = { sharp: 0, ewaTile: 0 };
-    acc.name = 'ewa:actor-warmup-accessory';
-    acc.position.x = 0.4;
     const group = new Group();
     group.name = 'ewa:actor-warmup';
-    group.add(body, acc);
+    group.add(body);
     this.warm = group;
+    // the warm-up frame draws it (and its shadow) before any zone loads: people of the same layout need no build of their own
+    this.compiled.set(layoutOf(body), Promise.resolve());
     return group;
   }
 
@@ -919,12 +938,14 @@ export class CharacterPool implements ActorPool {
   get capacity(): number { return this.rigs.length; }
   /** The instanced contact-decal mesh (one draw for every actor). */
   get decalMesh(): InstancedMesh { return this.decals; }
-  /** Whether the character set (manifest, clips, atlas) is bound. */
+  /** Whether the character set (the manifest) is bound. */
   get setReady(): boolean { return this.set !== null; }
   /** The body an actor draws (null while its shape loads). */
-  meshOf(id: string): SkinnedMesh | null { return this.byId.get(id)?.inst?.mesh ?? null; }
-  /** The accessory an actor holds (null when none / beyond the LOD range is still the mesh, hidden). */
-  accessoryOf(id: string): Mesh | null { return this.byId.get(id)?.acc ?? null; }
+  meshOf(id: string): SkinnedMesh | null { const g = this.byId.get(id)?.inst; return g === null || g === undefined ? null : g.bodies[g.lod]!; }
+  /** Which of its bodies an actor draws (0 the full one), -1 without a body. */
+  lodOf(id: string): number { return this.byId.get(id)?.inst?.lod ?? -1; }
+  /** How far an actor's hand-held tool is out (1 shown, near 0 put away); null without one. */
+  propOf(id: string): number | null { const g = this.byId.get(id)?.inst; return g === null || g === undefined || g.props.length === 0 ? null : g.propsShown; }
   /** Whether an actor's body is attached. */
   hasModel(id: string): boolean { return (this.byId.get(id)?.inst ?? null) !== null; }
   /** The resolved look an actor draws (`casual2_male:dusk`, a base look, or the hash pick), null before the manifest. */
@@ -938,150 +959,93 @@ export class CharacterPool implements ActorPool {
     const sum = Math.max(1e-6, r.idleW + r.walkW + r.runW);
     return { idle: r.idleW / sum, walk: r.walkW / sum, run: r.runW / sum, emote: r.emoteW, speed: r.speed, yaw: r.yaw };
   }
-  /** Counts for the budget: live, attached bodies, visible bodies, shadow casters, visible accessories. */
-  stats(): { readonly live: number; readonly bodies: number; readonly visible: number; readonly shadowCasters: number; readonly accessories: number } {
-    let bodies = 0, visible = 0, acc = 0;
+  /** Counts for the budget: live, attached bodies, visible bodies, shadow casters, triangles of the visible bodies. */
+  stats(): { readonly live: number; readonly bodies: number; readonly visible: number; readonly shadowCasters: number; readonly triangles: number } {
+    let bodies = 0, visible = 0, triangles = 0;
     for (const r of this.rigs) {
       if (r.id === null || r.inst === null) continue;
       bodies++;
-      if (r.inst.root.visible) visible++;
-      if (r.acc !== null && r.acc.visible && r.inst.root.visible) acc++;
+      if (r.inst.root.visible) { visible++; triangles += (r.inst.bodies[r.inst.lod]!.geometry.index?.count ?? 0) / 3; }
     }
-    return { live: this.byId.size, bodies, visible, shadowCasters: this.shadowCount, accessories: acc };
+    return { live: this.byId.size, bodies, visible, shadowCasters: this.shadowCount, triangles };
   }
 
   // ---- looks ------------------------------------------------------------------------------------------------------
 
-  /** Resolves the rig's look and attaches its body (and accessory) when loaded, else requests them. */
+  /** Resolves the rig's look and attaches its person when loaded, else requests them. */
   private bindLook(r: Rig): void {
     const set = this.set;
     if (set === null || r.id === null) return;
     const res = resolveLook(set, r.look);
     r.lookId = res.id;
-    r.lookRef = res.look;
-    r.ud.ewaTile = res.look.tile;
-    r.accUd.ewaTile = res.look.accessoryTile ?? res.look.tile;
-    if (r.inst !== null && r.inst.shape !== res.look.shape) { this.releaseAccessory(r); this.releaseInstance(r); }
+    r.model = res.model;
+    r.person = res.person;
+    if (r.inst !== null && r.inst.shape !== res.model) this.releaseInstance(r);
     if (r.inst === null) {
-      const t = this.shapes.get(res.look.shape);
-      if (t === undefined) this.request('shape', res.look.shape);
+      const t = this.shapes.get(res.model);
+      if (t === undefined) this.request(res.model);
       else if (t !== null) this.attachInstance(r, t);
     }
-    if (r.inst !== null) {
-      r.inst.root.scale.setScalar(res.look.scale);
-      this.bindAccessory(r);
-    }
+    if (r.inst !== null) r.inst.root.scale.setScalar(res.person.heightM);
   }
 
-  private bindAccessory(r: Rig): void {
-    const want = r.lookRef?.accessory ?? null;
-    if (r.accId === want && (want === null || r.acc !== null)) return;
-    this.releaseAccessory(r);
-    if (want === null || r.inst === null) return;
-    const t = this.accessories.get(want);
-    if (t === undefined) { this.request('accessory', want); return; }
-    if (t === null) return;
-    const bone = r.inst.bones.get(PropertyBinding.sanitizeNodeName(t.bone));
-    if (bone === undefined) { this.warn(`accessory '${want}': no joint ${t.bone}`); return; }
-    const free = this.freeAcc.get(want);
-    let m = free !== undefined && free.length > 0 ? free.pop()! : null;
-    if (m === null) {
-      // the template node carries the quantization transform (position / scale); the slot rotation turns it about the joint
-      const item = t.mesh.clone();
-      item.material = this.material;
-      item.castShadow = false;
-      item.receiveShadow = true;
-      item.name = `ewa:accessory:${want}`;
-      if (t.rotation) {
-        // slot-frame rotation R on a node with the quantization T(p)·S: T(R·p)·R·S (the template has no rotation)
-        const e = new Euler(t.rotation[0], t.rotation[1], t.rotation[2]);
-        item.position.applyEuler(e);
-        item.quaternion.setFromEuler(e).multiply(t.mesh.quaternion);
-      }
-      m = item;
-    }
-    m.userData = r.accUd as unknown as Record<string, unknown>;
-    m.visible = true;
-    bone.add(m);
-    r.acc = m;
-    r.accId = want;
-  }
-
-  private releaseAccessory(r: Rig): void {
-    const m = r.acc;
-    if (m !== null && r.accId !== null) {
-      m.removeFromParent();
-      let list = this.freeAcc.get(r.accId);
-      if (list === undefined) { list = []; this.freeAcc.set(r.accId, list); }
-      list.push(m);
-    }
-    r.acc = null;
-    r.accId = null;
-  }
-
-  private request(kind: 'shape' | 'accessory', id: string): void {
-    const key = `${kind}:${id}`;
+  private request(id: string): void {
     const src = this.source;
-    if (src === null || this.pending.has(key)) return;
-    this.pending.add(key);
-    const done = (t: ShapeTemplate | AccessoryTemplate | null): void => {
-      this.pending.delete(key);
+    if (src === null || this.pending.has(id)) return;
+    this.pending.add(id);
+    const done = (t: ShapeTemplate | null): void => {
+      this.pending.delete(id);
       if (this.disposed) return;
-      if (kind === 'shape') this.shapes.set(id, t as ShapeTemplate | null);
-      else this.accessories.set(id, t as AccessoryTemplate | null);
+      this.shapes.set(id, t);
       if (t === null) return;
-      for (const r of this.rigs) if (r.id !== null && r.lookRef !== null) this.bindLook(r);
+      for (const r of this.rigs) if (r.id !== null && r.model === id && r.inst === null) this.bindLook(r);
     };
-    // hitch round: an accessory is worn only once its layout's variant of the character material is compiled
-    const compiled = (t: ShapeTemplate | AccessoryTemplate | null): void => {
-      // perf round wave 2: a body shape's first instance compiles (scene and shadow pass) before anyone wears it, then
-      // waits in the free pool as the first actor's instance (a shape's skinned layout keys its own build)
-      if (kind === 'shape' && t !== null && this.compile !== null && !this.disposed) {
-        const g = this.createInstance(t as ShapeTemplate);
-        g.mesh.userData = { sharp: 0, ewaTile: 0, ewaActor: '' };
-        g.mesh.castShadow = true;   // so its shadow-pass variant compiles too (actors cast once placed)
-        g.root.updateMatrixWorld(true);
-        const pool = (): void => {
-          if (this.disposed) { disposeInstance(g); return; }
-          g.root.visible = false;
-          g.mesh.castShadow = false;
-          let list = this.freeInst.get(g.shape);
-          if (list === undefined) { list = []; this.freeInst.set(g.shape, list); }
-          list.push(g);
-          done(t);
-        };
-        this.compile(g.root).then(pool, pool);
+    // perf round wave 2: a first instance compiles (scene and shadow pass, every body) before anyone wears it, then waits in the free pool
+    // as the first actor's instance. Everybody after that with the same layout finds the build and appears at once.
+    const compiled = (t: ShapeTemplate | null): void => {
+      if (t === null || this.compile === null || this.disposed) { done(t); return; }
+      const g = this.createInstance(t);
+      const key = layoutOf(g.bodies[0]!);
+      const known = this.compiled.get(key);
+      if (known !== undefined) {
+        const pool = (): void => { if (this.disposed) { disposeInstance(g); return; } g.root.visible = false; this.freeList(g.shape).push(g); done(t); };
+        known.then(pool, pool);
         return;
       }
-      if (kind !== 'accessory' || t === null || this.compile === null || this.disposed) { done(t); return; }
-      const keeper = this.accessoryKeeper(t as AccessoryTemplate);
-      this.compile(keeper).then(() => done(t), () => done(t));
+      for (const b of g.bodies) { b.userData = { sharp: 0, ewaActor: '' }; b.castShadow = true; b.visible = true; }   // so the shadow-pass variant compiles too
+      g.root.updateMatrixWorld(true);
+      const pool = (): void => {
+        if (this.disposed) { disposeInstance(g); return; }
+        g.root.visible = false;
+        g.lod = -1;
+        for (const b of g.bodies) b.castShadow = false;
+        this.freeList(g.shape).push(g);
+        done(t);
+      };
+      const build = this.compile(g.root);
+      this.compiled.set(key, build);
+      build.then(pool, pool);
     };
-    (kind === 'shape' ? src.shape(id) : src.accessory(id)).then(compiled, () => done(null));
+    src.shape(id).then(compiled, () => done(null));
   }
 
-  /** A detached copy of accessory `t` as `bindAccessory` makes one (material, shadow flags, layers), kept alive. */
-  private accessoryKeeper(t: AccessoryTemplate): Mesh {
-    const k = new Mesh(t.mesh.geometry, this.material);
-    k.castShadow = false;
-    k.receiveShadow = true;
-    k.layers.mask = t.mesh.layers.mask;
-    k.userData = { sharp: 0, ewaTile: 0 };
-    k.name = `ewa:accessory-keeper:${t.id}`;
-    this.keepers.push(k);
-    return k;
+  private freeList(shape: string): Instance[] {
+    let list = this.freeInst.get(shape);
+    if (list === undefined) { list = []; this.freeInst.set(shape, list); }
+    return list;
   }
 
   private attachInstance(r: Rig, t: ShapeTemplate): void {
     const free = this.freeInst.get(t.id);
     const g = free !== undefined && free.length > 0 ? free.pop()! : this.createInstance(t);
-    g.mesh.userData = r.ud as unknown as Record<string, unknown>;
-    g.mesh.name = `ewa:actor:${r.id ?? ''}:${t.id}`;
+    for (const b of g.bodies) { b.userData = r.ud as unknown as Record<string, unknown>; b.name = `ewa:actor:${r.id ?? ''}:${t.id}`; }
+    pickLod(g, this.camera !== null ? this.camera.position.distanceToSquared(r.feet) : 0, true);
     g.root.position.copy(r.feet);
     g.root.rotation.set(0, r.yaw, 0);
     g.root.visible = true;
     g.mixer.stopAllAction();
     g.idle?.reset().play();
+    g.look?.reset().play().setEffectiveWeight(0);
     g.walk?.reset().play();
     g.run?.reset().play();
     // the cycle phase is per actor, so a crowd does not march in step
@@ -1102,32 +1066,43 @@ export class CharacterPool implements ActorPool {
     g.mixer.stopAllAction();
     g.root.removeFromParent();
     g.root.visible = false;
-    g.mesh.castShadow = false;
-    let list = this.freeInst.get(g.shape);
-    if (list === undefined) { list = []; this.freeInst.set(g.shape, list); }
-    list.push(g);
+    for (const b of g.bodies) b.castShadow = false;
+    if (g.dirty) { for (let j = 0; j < g.posed.length; j++) g.posed[j]!.quaternion.copy(g.clean[j]!); g.dirty = false; }
+    if (g.propsShown !== 1) { for (const q of g.props) q.scale.setScalar(1); g.propsShown = 1; }
+    if (g.head !== null && g.headless) { g.head.scale.setScalar(1); g.headless = false; }
+    this.freeList(g.shape).push(g);
   }
 
   private createInstance(t: ShapeTemplate): Instance {
     const root = cloneSkinned(t.scene);
-    let mesh: SkinnedMesh | null = null;
     const bones = new Map<string, Object3D>();
+    const props: Object3D[] = [];
     root.traverse((n) => {
-      if ((n as SkinnedMesh).isSkinnedMesh === true && mesh === null) mesh = n as SkinnedMesh;
-      else if ((n as Mesh).isMesh === true) n.visible = false;
-      if ((n as Bone).isBone === true) bones.set(n.name, n);
+      if ((n as SkinnedMesh).isSkinnedMesh !== true && (n as Mesh).isMesh === true) n.visible = false;
+      if ((n as Bone).isBone === true) { bones.set(n.name, n); if (n.name.startsWith('prop_')) props.push(n); }
     });
-    if (mesh === null) throw new Error(`@ewa/render: shape '${t.id}' has no skinned mesh`);
-    const m: SkinnedMesh = mesh;
-    m.material = this.material;
-    m.castShadow = false;
-    m.receiveShadow = true;
-    m.layers.enable(LAYERS.dynamicShadow);   // the sun's actor shadow map (lighting/sunShadow.ts)
-    m.frustumCulled = true;
-    m.boundingSphere = new Sphere(new Vector3(0, CHARACTER.boundsCentreY, 0), CHARACTER.boundsRadius);
+    const bodies = bodiesOf(root);
+    const full = bodies[0];
+    if (full === undefined) throw new Error(`@ewa/render: character '${t.id}' has no skinned mesh`);
+    // one bone count for everybody: it is part of the shader, and a person with a count of their own took 4 to 7 s to appear in the running game
+    evenSkeleton(full);
+    for (const [i, m] of bodies.entries()) {
+      m.material = this.material;
+      m.castShadow = false;
+      m.receiveShadow = true;
+      m.layers.enable(LAYERS.dynamicShadow);   // the sun's actor shadow map (lighting/sunShadow.ts)
+      m.frustumCulled = true;
+      m.boundingSphere = new Sphere(new Vector3(0, CHARACTER.boundsCentreY, 0), CHARACTER.boundsRadius);
+      m.visible = i === 0;
+      // the clone gave every body a skeleton of its own over the same bones: one is enough
+      if (i > 0) m.bind(full.skeleton, m.bindMatrix);
+    }
     root.name = `ewa:actor-root:${t.id}`;
     const head = bones.get('head') ?? null;
-    let headRestY = 1.24;
+    const hip = bones.get('upperlegl');
+    let hipRestY = 0.42;
+    if (hip !== undefined) { root.updateMatrixWorld(true); hip.getWorldPosition(_v); root.getWorldPosition(_p); hipRestY = _v.y - _p.y; }
+    let headRestY = 0.75;
     const headRest = new Vector3(0, headRestY, 0);
     const headRestQ = new Quaternion();
     if (head !== null) {
@@ -1139,9 +1114,10 @@ export class CharacterPool implements ActorPool {
       root.getWorldQuaternion(_q).invert();
       headRestQ.copy(_q).multiply(head.getWorldQuaternion(_qd));
     }
+    const posed = POSED.map((n) => bones.get(n)).filter((b): b is Object3D => b !== undefined);
     const mixer = new AnimationMixer(root);
     const action = (name: string, loop: boolean): AnimationAction | null => {
-      const clip = this.clips.find((c) => c.name === name);
+      const clip = t.clips.find((c) => c.name === name);
       if (clip === undefined) return null;
       const a = mixer.clipAction(clip);
       a.enabled = true;
@@ -1157,7 +1133,7 @@ export class CharacterPool implements ActorPool {
       const a = action(name, false);
       if (a !== null) emotes.set(name, a);
     }
-    return { shape: t.id, root, mesh: m, head, bones, mixer, idle: action('idle', true), walk: action('walk', true), run: action('run', true), emotes, headRestY, headRest, headRestQ, headless: false };
+    return { shape: t.id, root, bodies, lod: 0, props, propsShown: 1, posed, clean: posed.map((b) => b.quaternion.clone()), dirty: false, head, bones, mixer, idle: action('idle', true), walk: action('walk', true), run: action('run', true), look: action('idle_look', true), emotes, headRestY, headRest, headRestQ, hipRestY, headless: false };
   }
 
   private startEmote(r: Rig): void {
@@ -1177,19 +1153,6 @@ export class CharacterPool implements ActorPool {
   }
 
   // ---- procedural emotes (after the mixer; the mixer rewrites the bones next frame, so nothing accumulates) -------
-
-  /** Wave: the right upper arm aimed up and out, the forearm swinging about vertical. Zero allocation. */
-  private poseWave(g: Instance, w: number, t: number): void {
-    const up = g.bones.get('upperarmr'), low = g.bones.get('lowerarmr'), hand = g.bones.get('handr');
-    if (up === undefined || low === undefined || hand === undefined) return;
-    const P = EMOTE_POSE;
-    g.root.getWorldQuaternion(_qRoot);
-    _t.set(P.waveUpper[0], P.waveUpper[1], P.waveUpper[2]).normalize();
-    aimBone(up, low, _t.applyQuaternion(_qRoot), w);
-    const s = Math.sin(t * Math.PI * 2 * P.waveHz) * P.waveSwing;
-    _t.set(-0.2 + Math.sin(s), Math.cos(s), 0.12).normalize();
-    aimBone(low, hand, _t.applyQuaternion(_qRoot), w);
-  }
 
   /** Bow: head and chest pitched forward about the actor's right axis. */
   private poseBow(g: Instance, w: number): void {
@@ -1638,8 +1601,9 @@ export class CharacterPool implements ActorPool {
     b.root.rotation.order = 'YXZ';
     b.root.rotation.set(0, r.yaw, r.roll * r.mountW);
     const s = r.speed > CHARACTER.standMps ? r.speed : 0;
-    b.wheelA = (b.wheelA + Math.min(s / B.wheelRadiusM, B.wheelMaxRad) * dt) % TWO_PI;
-    b.crankA = (b.crankA + Math.min(s / (B.wheelRadiusM * B.gear), B.crankMaxRad) * dt) % TWO_PI;
+    const radius = B.wheelRadiusM * B.sizeK;
+    b.wheelA = (b.wheelA + Math.min(s / radius, B.wheelMaxRad) * dt) % TWO_PI;
+    b.crankA = (b.crankA + Math.min(s / (radius * B.gear), B.crankMaxRad) * dt) % TWO_PI;
     b.pose();
     b.root.updateMatrixWorld(true);
   }
@@ -1648,7 +1612,8 @@ export class CharacterPool implements ActorPool {
   private seatRider(r: Rig, g: Instance): void {
     const b = r.bike!;
     const w = r.mountW;
-    _off.set(BIKE.seat[0], BIKE.seat[1], BIKE.seat[2]).multiplyScalar(w).applyQuaternion(b.root.quaternion);
+    const B = BIKE;
+    _off.set(B.saddle[0], B.saddle[1] * B.sizeK + B.hipAboveM - g.hipRestY * g.root.scale.y, B.saddle[2] * B.sizeK).multiplyScalar(w).applyQuaternion(b.root.quaternion);
     g.root.position.add(_off);
     g.root.rotation.order = 'YXZ';
     g.root.rotation.set(0, r.yaw, r.roll * w);
@@ -1673,7 +1638,7 @@ export class CharacterPool implements ActorPool {
       // hands: the wrist above / behind the grip, the elbow out and down
       const up = g.bones.get(l ? 'upperarml' : 'upperarmr'), lo = g.bones.get(l ? 'lowerarml' : 'lowerarmr'), wr = g.bones.get(l ? 'wristl' : 'wristr');
       if (up !== undefined && lo !== undefined && wr !== undefined) {
-        _t.set(B.grip[0] * side, B.grip[1] + B.wristUpM, B.grip[2] - B.wristBackM);
+        _t.set(B.grip[0] * side * B.sizeK, B.grip[1] * B.sizeK + B.wristUpM, B.grip[2] * B.sizeK - B.wristBackM);
         b.root.localToWorld(_t);
         _pole.set(side, -0.7, -0.4).normalize().applyQuaternion(_qRoot);
         twoBoneIk(up, lo, wr, _t, _pole, w);
@@ -1719,7 +1684,7 @@ export class CharacterPool implements ActorPool {
     aimBone(u, l, _t, w);
   }
 
-  /** Shadows from the nearest `shadowCasters` visible bodies within `shadowRangeM`; accessories never cast. */
+  /** Shadows from the nearest `shadowCasters` visible people within `shadowRangeM`: the body on show casts. */
   private pickShadowCasters(): void {
     const C = CHARACTER;
     const o = this.order;
@@ -1743,7 +1708,7 @@ export class CharacterPool implements ActorPool {
       const r = this.rigs[o[i]!]!;
       if (r.id === null || r.inst === null) continue;
       const cast = n < C.shadowCasters && r.inst.root.visible && r.dist2 <= range2;
-      r.inst.mesh.castShadow = cast;
+      for (const [i, b] of r.inst.bodies.entries()) b.castShadow = cast && i === r.inst.lod;
       if (r.bike !== null) r.bike.mesh.castShadow = cast;
       if (cast) n++;
     }
@@ -1806,11 +1771,11 @@ export class CharacterPool implements ActorPool {
   /** The head anchor: the head joint's world position raised to the look's top (+ margin), projected. */
   private projectAnchor(r: Rig, out: Float32Array, offset: number): boolean {
     const g = r.inst;
-    const top = r.lookRef?.heightM ?? HEAD_ANCHOR_M;
+    const top = r.person?.heightM ?? HEAD_ANCHOR_M;
     if (g !== null && g.head !== null && g.root.visible) {
       g.head.updateWorldMatrix(true, false);
       g.head.getWorldPosition(_v);
-      const scale = r.lookRef?.scale ?? 1;
+      const scale = r.person?.heightM ?? 1;
       return this.projectPoint(_v.x, _v.y + (top - g.headRestY * scale) + CHARACTER.headMarginM, _v.z, out, offset);
     }
     return this.projectPoint(r.feet.x, r.feet.y + top + CHARACTER.headMarginM, r.feet.z, out, offset);
@@ -1829,10 +1794,10 @@ export class CharacterPool implements ActorPool {
 
   private makeRig(i: number): Rig {
     return {
-      slot: i, ud: { sharp: 0, ewaTile: 0, ewaActor: '' }, accUd: { sharp: 0, ewaTile: 0 }, id: null, look: '', lookId: null, lookRef: null,
+      slot: i, ud: { sharp: 0, ewaActor: '' }, id: null, look: '', lookId: null, model: '', person: null,
       name: '', guildTag: '', isLocal: false, hidden: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
-      moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, emote: 0, emoteLeft: 0,
-      emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, acc: null, accId: null, dist2: 0,
+      moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
+      emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, dist2: 0,
       mount: null, mountW: 0, rideW: 0, seatM: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };
   }
@@ -1852,9 +1817,45 @@ function ease(x: number): number {
   return c * c * (3 - 2 * c);
 }
 
+/** The joints the pool turns after the mixer (riding, surfing, the procedural emotes, the staged acts). */
+const POSED = ['spine', 'chest', 'neck', 'head', ...['l', 'r'].flatMap((s) => [`upperarm${s}`, `lowerarm${s}`, `wrist${s}`, `upperleg${s}`, `lowerleg${s}`, `foot${s}`])];
+
+/** A put-away tool's scale (0 would break its normals). */
+const PROP_HIDDEN = 0.001;
+
+/** Seconds until actor `id` looks round for the `n`-th time: its own rhythm, the same on every client. */
+function nextLook(id: string, n: number): number {
+  const [a, b] = CHARACTER.lookEveryS;
+  return a + (b - a) * (pickHash(`${id}#${n}`) / 4294967296);
+}
+
+/** What a body's program depends on beside the material: its attributes' formats and its bone count. */
+function layoutOf(m: SkinnedMesh): string {
+  const parts = Object.entries(m.geometry.attributes).map(([name, a]) => {
+    const q = a as BufferAttribute & { readonly data?: { readonly stride: number }; readonly offset?: number };
+    return `${name}:${q.array.constructor.name}:${q.itemSize}:${q.normalized}:${q.data?.stride ?? 0}:${q.offset ?? 0}`;
+  });
+  return `${parts.sort().join('|')}#${m.skeleton.bones.length}`;
+}
+
+/** Shows the body that fits the camera distance; `fresh` ignores the slack at the borders. */
+function pickLod(g: Instance, dist2: number, fresh = false): void {
+  const M = CHARACTER.lodM;
+  let want = 0;
+  for (let i = 0; i < M.length && i + 1 < g.bodies.length; i++) {
+    const slack = fresh ? 1 : g.lod > i ? 1 - CHARACTER.lodHysteresis : 1 + CHARACTER.lodHysteresis;
+    const m = M[i]! * slack;
+    if (dist2 > m * m) want = i + 1;
+  }
+  if (want === g.lod) return;
+  const casts = g.lod >= 0 && g.bodies[g.lod]!.castShadow;
+  g.lod = want;
+  for (let i = 0; i < g.bodies.length; i++) { const b = g.bodies[i]!; b.visible = i === want; b.castShadow = casts && i === want; }
+}
+
 function disposeInstance(g: Instance): void {
   g.mixer.stopAllAction();
   g.mixer.uncacheRoot(g.root);
-  g.mesh.skeleton.dispose();
+  g.bodies[0]!.skeleton.dispose();
   g.root.removeFromParent();
 }

@@ -708,7 +708,7 @@ export class HarnessWorld {
     return [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)];
   }
 
-  /** CSS-px rect of the local player's figure (a 0.4 m × 1.6 m cylinder at its feet: the KayKit chibi stands 1.55 m with a wide head). */
+  /** CSS-px rect of the local player's figure (a 0.4 m × 1.6 m cylinder at its feet: a grown-up stands 1.55 to 1.85 m with hair). */
   playerRect(): readonly [number, number, number, number] | null {
     const f = this.renderer.actors.feetOf(SELF_ID, new Vector3());
     if (f === null) return null;

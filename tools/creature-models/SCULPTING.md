@@ -294,6 +294,59 @@ each other: editing one of those files changes its importers, so rebuild and com
 - More whole-body rigs: `tusker` (`rigs/tuskling.mjs`), `boxer` (`rigs/joeyjab.mjs`), `winged` (`rigs/gustuff.mjs`), `scorpion` (`rigs/scorpit.mjs`), `blazing`
   (a lava saurian, `rigs/coalette.mjs`), `burning` (a fire beast on four legs, `rigs/moflame.mjs`).
 
+## People (`sculpt/trainers/`)
+
+The people of the game are made with the same kernel and frame, on a kit of their own (`sculpt/trainers/_human.mjs`, its header lists
+it). Commands and files: README "The people (`--trainers`)". `witness.mjs` is the example to copy from.
+
+- **Start from who they are.** Two lines at the top of the file: who this is, and "Reads as:", the five or six things somebody
+  must see at 200 px (a hat like a halo, one huge gauntlet, a cloak like a moth). Everything else serves those.
+- **The body** is `plan({ legs, torso, arms, wide, hips, head, limb, stance, lean, spread })`: multipliers of a slim teenager 4.3 heads
+  tall. It gives the landmarks (`P.J`) that the sculpt, the weights and the rig all use. About 40 units to the bare crown is a
+  grown-up of 1.56 m; a child also exports `SCALE`.
+- **`person(S, P, ramps)`** gives the builders: `T.head` / `eye` / `brow` / `mouth`, `T.scalp` + `T.lock` (a cap, then broad combed
+  locks over it), `T.garment` (blended masses, cut by a function, with folds), `T.panel` (a pocket, yoke or patch pushed out of a
+  garment, with a clean edge), `T.ring` / `strap` / `cuff` / `line` / `tube` / `ball`, `T.hand`, `T.boot` and `T.orb` (the orbs as the
+  game throws them). `T.near(['chest', 'arm*'])` limits which joints may move a part.
+- **Clothes are closed shells with a hollow**, laid over a darker core where one can look in (a collar, a sleeve, a hem). Weight a vest
+  by the trunk only and a sleeve by its arm; the shell of a coat follows an arm at the very shoulder and nowhere lower.
+- **Eyes that shut:** `T.eye(s, { shut: true })` lays a lash line under the white, and `sinkEyes: true` in the rig sinks the flattened
+  eye behind it. Flattening alone leaves a bright slit on dark skin. An aged eye (a thin lash line under a hanging fold) is in
+  `_elders.mjs`, a grown man's in `_workmen.mjs`, the lines of years in the sun in `_rough.mjs`.
+- **Colours wash out in the game's light**, on people more than on fur. Skin is painted redder and deeper than looks right in
+  `look.mjs` (use the `SKIN` ramps, do not mix your own), greys well towards beige or they turn blue, and cloth one step more
+  saturated. Judge it with `src/check/trainers-steps.mjs`: the person in a real zone of the sandbox, next to Ewamons.
+- **Versions** (`_versions.mjs`): a skin, a hair colour, eyes, and the colour any ramp has in its lit middle; `dye` moves the whole ramp
+  there and keeps its own light and dark steps. Export `RAMPS` and build with `{ ...RAMPS, ...ramps }`. Give everything that is hair
+  (stubble, brows, a pale lock) a ramp of its own name, or it keeps the old colour. Change the big garments, not the
+  trimmings: `src/check/versions.mjs` should show different people, not one person in other socks.
+- **Things in the hand** hang on a joint of their own whose GLB name starts with `prop_` (`{ name: 'staff', node: 'prop_staff', parent:
+  'handR', … }`): the game shrinks it away while it needs the hands (the bicycle, the surfboard, a dance, an orb throw). Things on
+  the belt or the back stay on.
+- **The rig** is one call, `people(P, { extra, arms, stand, hands, gait, clips, sinkEyes })`: how they stand (the weight on one leg, the
+  tilt of the head) says who they are, and `extra` lists what hangs, each with a `sway`, a `lag` and a `wind`. At most 40 joints: the
+  game evens every skeleton out to 48, and more than that would be a shader of its own.
+- **Budget: about 25,000 triangles** (the cast runs from 23,300 to 27,400), 200 to 250 KB packed. The lighter bodies
+  come from `people.mjs`. The head with its eyes and mouth takes 3,000 to 4,000; long hair is the usual glutton (a quarter of the witness).
+- **Check:** `look.mjs trainers/<id>` from the front, the back and 30 degrees up; `motion.mjs --trainers <id>` (it also names the
+  creatures' battle clips as missing, which people do not have) and `ground.mjs --trainers <id>`; then the renderer:
+
+```bash
+CAST='[{"id":"witness","x":0,"z":0,"yaw":0.3,"h":1.69,"clip":"walk","t":0.2},{"ewamon":"bramblecub","x":1.2,"z":0.4,"h":0.7}]' \
+  SHOTS='[{"name":"close","at":[0,1,0],"dist":5},{"name":"game","zoom":1}]' \
+  node scripts/cdp.mjs tools/creature-models/src/check/trainers-steps.mjs --port <port> --shots <scratch>
+```
+
+| What it looked like | Cause and fix |
+| --- | --- |
+| The sky between two locks of hair | The cap under them was dropped as buried. `whole: true` on it |
+| An open mouth | A dark streak of beard right under the corner of the mouth. Move it outside the corner |
+| A bright slit where the eyes should be shut | No `sinkEyes` in the rig. With it but without `shut` on the eye, there is no lash line and the face goes blank |
+| A hat that hides the face from the game's camera | Tip it back past the crown, so the brim stands round the face |
+| A band or cuff torn at the bend of the arm | It took weights from two bones. The middle of a limb belongs to its own bone alone |
+| A coat's pattern dragged along by a lifted arm | The shell follows the arm too far down |
+| A person beside their own spot in the sandbox shots, but not in the game | The rig in `glb/trainers/` is centred on its bounding box, scarf and staff included; `people.mjs` stands it on its feet |
+
 ## Budget
 
 - **At most 30,000 triangles and about 290 KB for `<id>.rig.glb`** (Zenryu's 39k / 340 KB was the pilot; the build refuses over

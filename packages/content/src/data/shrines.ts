@@ -95,7 +95,7 @@ export const SHRINES: readonly ShrineDef[] = [
     },
     guardian: {
       name: 'Flame Guardian Ignatia',
-      look: 'casual_female',
+      look: 'emberwright',
       team: [{ species: 'magmolith', level: 68 }, { species: 'pyrothal', level: 70 }, { species: 'moblaze', level: 72 }],
       lines: ['Breathe. Fire comes from the breath, not the fist. Now, show me yours.'],
       reward: 9000,

@@ -14,6 +14,8 @@
  * spine §4.1). `end()` restores a restaged static to the pose it stood in (from `restPose`) and despawns a temporary.
  * Allocation-free per frame (`stage`).
  */
+import { personLook } from '@ewa/content';
+
 
 /** The slice of render's ActorPool this needs (the director's / World3D's pool, or a test fake). */
 export interface FoeActorPool {
@@ -100,7 +102,7 @@ export class FoeActor {
       return;
     }
     if (spec.look === null) return;
-    this.d.actors.spawn(TEMP_FOE_ID, { look: spec.look, name: spec.name, guildTag: '', isLocal: false });
+    this.d.actors.spawn(TEMP_FOE_ID, { look: personLook(spec.look, spec.name), name: spec.name, guildTag: '', isLocal: false });
     this.mode = 'temporary';
     this.actorId = TEMP_FOE_ID;
   }

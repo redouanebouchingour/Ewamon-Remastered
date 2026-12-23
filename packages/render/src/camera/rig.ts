@@ -108,10 +108,10 @@ export const MIN_SHOT_DISTANCE_M = 3;
 // #region constants — first-person view (client NPC-voice build, IMPLEMENTATION-NOTES "First-person view")
 /**
  * Eye height above the followed actor's feet (m), and how far in front of the body's axis the camera sits (m). The
- * chibi rigs are 1.54 m tall and 0.70 m deep (measured on ranger_lad): the face is 0.35 m in front of the axis, the
- * eyes ~1.2 m up. The camera sits just in front of the face (the client also hides the player's own body).
+ * people (stage/actors.ts) are 1.70 to 1.85 m with their hair, head joint at 1.17 m: the face is up to 0.35 m in front of the axis, the
+ * eyes ~1.4 m up. The camera sits just in front of the face (the client also hides the player's own body).
  */
-export const FP_EYE_HEIGHT_M = 1.2;
+export const FP_EYE_HEIGHT_M = 1.4;
 export const FP_EYE_FORWARD_M = 0.4;
 /** Vertical FOV (degrees) and near plane (m) while in first person (the diorama's 28° / 0.5 m are restored after). */
 export const FP_FOV_V = 70;

@@ -247,7 +247,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], {
         react: [{ when: 'sable_turned', lines: ["Sable came home without the coat. Sat on the step an hour. Went back east. Didn't say."] }],
       }),
-      npc('cinderhold.smith', 'a smith', -20, 20, 'blue_soldier_male', [
+      npc('cinderhold.smith', 'a smith', -20, 20, 'emberwright', [
         "Karn's forge is the oldest in town. His father worked it. Everybody knows that.",
       ], {
         react: [{ when: 'act3_started', lines: ["Karn's stopped saying 'oldest in town'. Says 'my forge'. I don't know why that's different. It is."] }],
@@ -308,7 +308,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], { when: 'saw_assessment' }),
     ],
     trainers: [
-      tr('ash_route.kindler', 'Kindler Ysolde', -50, 30, 'casual_female', [['flampling', 9], ['wickling', 9], ['embrock', 10]], [
+      tr('ash_route.kindler', 'Kindler Ysolde', -50, 30, 'emberwright', [['flampling', 9], ['wickling', 9], ['embrock', 10]], [
         'Flampling by day, wickling by night. I light both. Try me.',
         "Hot enough. Go and see the hedge before the Office packs up — it's a thing to have seen.",
       ], 540),
@@ -701,7 +701,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'fault',
     encounterTable: null,
     npcs: [
-      npc('vesperveil.medium', 'Nyx Hollow', 40, -30, 'old_classy_female', ['I thought I was ill.'], {
+      npc('vesperveil.medium', 'Nyx Hollow', 40, -30, 'ninja_male', ['I thought I was ill.'], {
         when: 'badge:fault',
         react: [
           { when: 'new_column', lines: ["They read a new word last night. 'Attested.' Then they stopped, and argued. I've never heard them argue."] },
@@ -946,7 +946,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], {
         react: [{ when: 'saw_star_counts', lines: ["You've seen the charts. Most people look at one. You looked at the gap between them."] }],
       }),
-      npc('skyrend.astronomer', 'an astronomer', -10, -30, 'old_classy_female', [
+      npc('skyrend.astronomer', 'an astronomer', -10, -30, 'starcounter', [
         'I have charted the sky since I was a girl. Fewer stars each year. Slow, then faster. The Office says natural. I say: natural, and.',
       ]),
       npc('skyrend.roost_keeper', 'a roost-keeper', 30, 20, 'cowboy_male', [

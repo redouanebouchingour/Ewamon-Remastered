@@ -671,7 +671,7 @@ export interface BattlePassReward {
 
 // ─── §3.12 Bodies ────────────────────────────────────────────────────────────
 
-/** look = models.manifest.json `looks` key (40-pipelines.md §40.2.5) */
+/** look = an id of LOOKS; `<look>` or `<look>:<palette>` is a key of public/people/people.json `looks` (40-pipelines.md §40.2.5) */
 export interface BodyDef {
   readonly id: string;
   readonly name: string;

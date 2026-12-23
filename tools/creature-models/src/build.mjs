@@ -28,7 +28,7 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { frameOf, saveFrame } from './frames.mjs';
 import { writeIndex } from './index.mjs';
-import { NPC_SET, OUT_DIR, PREVIEW_DIR, REF_DIR, RIG_DIR, ROOT, SCAD_DIR, STATIC_DIR, WORK_DIR, readManifest } from './paths.mjs';
+import { NPC_SET, OUT_DIR, PREVIEW_DIR, REF_DIR, RIG_DIR, ROOT, SCAD_DIR, STATIC_DIR, WORK_DIR, readManifest, sourceOf } from './paths.mjs';
 import { rig } from './rig.mjs';
 import { SCULPT_DIR, buildSculpt, previewSculpt, sculptOf } from './sculpt-build.mjs';
 
@@ -103,7 +103,7 @@ async function sculpted(id) {
   saveFrame(id, frame);
   if (FRAMES_ONLY) { console.log(`frame ${id}`); return; }
   if (mesh.triangles > MAX_TRIANGLES) throw new Error(`${mesh.triangles} triangles (max ${MAX_TRIANGLES}): lower the parts' tris`);
-  const rigged = existsSync(join(RIG_DIR, `${id}.mjs`));
+  const rigged = existsSync(join(RIG_DIR, `${sourceOf(id)}.mjs`));
   if (rigged) mkdirSync(STATIC_DIR, { recursive: true });
   writeFileSync(join(rigged ? STATIC_DIR : OUT_DIR, `${id}.glb`), bytes);
   if (rigged) rmSync(join(OUT_DIR, `${id}.glb`), { force: true });

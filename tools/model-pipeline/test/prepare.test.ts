@@ -1,4 +1,4 @@
-/** SPEC §40.2.3 per-set rules on synthetic documents. */
+/** SPEC §40.2.3 rules on synthetic documents. */
 import type { Document } from '@gltf-transform/core';
 import { prune } from '@gltf-transform/functions';
 import { describe, expect, it } from 'vitest';

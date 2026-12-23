@@ -23,7 +23,7 @@
  * and the prediction collider re-opens its stamped samples (`ObstacleSink.setObstacles`) — on load and on every flag
  * change, only when the cleared set changed.
  */
-import { DEV_TEAM, DEV_TEAM_FRONT, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, utopiaStarFlag, devTeamAwayRoll, devTeamFrontIn, devTeamIn, devTeamModels, foosballClubIn, getHeightfield, harvestStateFor, interiorAt, interiorsFor, obstacleAt, obstacleFlag, zone as zoneDef } from '@ewa/content';
+import { DEV_TEAM, DEV_TEAM_FRONT, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, utopiaStarFlag, devTeamAwayRoll, devTeamFrontIn, devTeamIn, devTeamModels, foosballClubIn, getHeightfield, harvestStateFor, interiorAt, interiorsFor, obstacleAt, obstacleFlag, personLook, zone as zoneDef } from '@ewa/content';
 import type { HarvestState, PlacedInterior, ZoneDef, ZoneId } from '@ewa/content';
 import type { BattleFormat } from '@ewa/core';
 import { BATTLER_SEPARATION, BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, doorOf, fitCentre, headingYaw, trainerSlot } from '@ewa/render';
@@ -414,7 +414,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
 
   function spawnStatic(id: string, look: string, name: string, x: number, z: number, angle: number, npc: boolean, inPocket: boolean): void {
     const actors = d.renderer.actors;
-    actors.spawn(id, { look, name, guildTag: '', isLocal: false });
+    actors.spawn(id, { look: personLook(look, name), name, guildTag: '', isLocal: false });
     actors.setTransform(id, x, z, angle, false, false);
     statics.push({ id, npc, x, z, angle, pocket: inPocket });
   }

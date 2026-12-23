@@ -1,7 +1,7 @@
 /**
  * Rigged NPC set pieces (addition 2026-10-28, IMPLEMENTATION-NOTES "NPC models"): people and props built by
  * `tools/creature-models --npc` into `/npc-models/<id>.rig.glb` (the Mire Route foosball club), standing in the world
- * and playing their clips. They are not actors (no KayKit body, no gait, no nameplate): the client places them per zone
+ * and playing their clips. They are not actors (no character body, no gait, no nameplate): the client places them per zone
  * (`set`) and the interaction prompt / dialogue stay the client's.
  *
  * Each model is a `CreatureRigPlayer` on its own clone, so the clip contract is the creatures': `idle` loops (for the

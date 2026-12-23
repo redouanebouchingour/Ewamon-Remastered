@@ -1,70 +1,65 @@
 /**
- * §10.7.6 / §10.7.7 KayKit characters in the actor pool (node, no GPU), over a synthetic `CharacterSource` shaped like
+ * §10.7.6 / §10.7.7 the sculpted people in the actor pool (node, no GPU), over a synthetic `CharacterSource` shaped like
  * the pipeline's output: manifest parsing and look resolution, bodies cloned per actor (shared geometry, own bones,
- * the one `'character'` material, per-object tile), accessories on the hand-slot joint, gait by measured speed with
- * foot-matched time scales, facing smoothing, emotes, nearest-N shadow casters and distance LOD, recycling, anchors,
- * and an exact dispose.
+ * the one `'character'` material), the lighter bodies by camera distance, gait by measured speed with foot-matched time scales, looking round, facing
+ * smoothing, emotes, tools put away while the hands are busy, nearest-N shadow casters, recycling, anchors, and an exact dispose.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
-  AnimationClip, Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, MeshStandardNodeMaterial, NumberKeyframeTrack, PerspectiveCamera, QuaternionKeyframeTrack, Skeleton,
-  Quaternion, SkinnedMesh, Texture, Vector3,
+  AnimationClip, Bone, BufferAttribute, BufferGeometry, Group, Matrix4, MeshStandardNodeMaterial, NumberKeyframeTrack, PerspectiveCamera, QuaternionKeyframeTrack, Skeleton,
+  Quaternion, SkinnedMesh, Vector3,
 } from 'three/webgpu';
-import type { Object3D } from 'three/webgpu';
+import type { Object3D , Mesh} from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, RIDE_SEAT_MAX_M, emoteMs } from '../src/stage/actors.js';
 import { BIKE, SURF } from '../src/stage/mounts.js';
+import { RIG } from '../src/sprites/creatureRig.js';
 import type { CreatureModel, CreatureModelSource } from '../src/sprites/creatureModels.js';
-import { parseCharacterSet, resolveLook, type AccessoryTemplate, type CharacterSet, type CharacterSource, type ShapeTemplate } from '../src/stage/looks.js';
+import { parseCharacterSet, resolveLook, type CharacterSet, type CharacterSource, type ShapeTemplate } from '../src/stage/looks.js';
 
-const file = (url: string) => ({ url, bytes: 1, hash: 'abcdef0123456789' });
+const person = (id: string, heightM: number) => ({ url: `${id}.glb`, bytes: 1, hash: 'abcdef0123456789', heightM, triangles: [27000, 7000, 2200], gait: { walk: 0.5, run: 1.5 } });
 const MANIFEST = {
-  version: 2,
-  characters: {
-    rig: 'Rig_Medium', scale: 0.68, heightM: 1.55,
-    animations: { ...file('characters/animations.glb'), clips: ['cheer', 'flinch', 'idle', 'run', 'use', 'walk'], durations: {}, gaitSpeed: { walk: 0.8, run: 3.4 } },
-    atlas: { ...file('characters/atlas.abcdef01.ktx2'), textures: 'ktx2', width: 2048, height: 1024, columns: 8, rows: 4, tileSize: 256 },
-    shapes: { ranger_lad: { ...file('characters/ranger_lad.glb'), triangles: 8000, texture: 'ranger' }, knight: { ...file('characters/knight.glb'), triangles: 5000, texture: 'knight' } },
-    accessories: { mug_full: { ...file('characters/acc_mug_full.glb'), triangles: 400, texture: 'barbarian', bone: 'handslot.r' } },
-  },
-  looks: {
-    casual_male: { shape: 'ranger_lad', tile: 7, accessory: null, accessoryTile: null, scale: 0.68, heightM: 1.55 },
-    casual3_male: { shape: 'ranger_lad', tile: 5, accessory: 'mug_full', accessoryTile: 24, scale: 0.68, heightM: 1.55 },
-    knight_male: { shape: 'knight', tile: 15, accessory: null, accessoryTile: null, scale: 0.68, heightM: 1.63 },
-    'knight_male:forge': { shape: 'knight', tile: 16, accessory: null, accessoryTile: null, scale: 0.68, heightM: 1.63 },
-    broken: { shape: 'no_such_shape', tile: 3 },
-  },
-  totalBytes: 1,
+  version: 1,
+  models: { witness: person('witness', 1.6), apprentice: person('apprentice', 1.3), bastion: person('bastion', 1.63), bastion_forge: person('bastion_forge', 1.63), flat: { ...person('flat', 0) } },
+  looks: { casual_male: 'witness', casual3_male: 'apprentice', knight_male: 'bastion', 'knight_male:forge': 'bastion_forge', broken: 'no_such_model', squashed: 'flat' },
 };
 
 /** A shape template like GLTFLoader gives for a pipeline shape: Group → root bone chain + one SkinnedMesh. */
 function shapeTemplate(id: string): ShapeTemplate {
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 2.3, 0]), 3));
-  g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
-  g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
-  g.setAttribute('skinIndex', new BufferAttribute(new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]), 4));
-  g.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4));
-  const root = new Bone(); root.name = 'root';
-  const hips = new Bone(); hips.name = 'hips'; hips.position.y = 0.4; root.add(hips);
-  const head = new Bone(); head.name = 'head'; head.position.y = 0.84; hips.add(head);
-  const hand = new Bone(); hand.name = 'handslotr'; hand.position.set(-0.5, 0.5, 0); hips.add(hand);
-  const mesh = new SkinnedMesh(g, new MeshStandardNodeMaterial());
-  mesh.name = id;
+  const body = (triangles: number): BufferGeometry => {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0.4, 0, 0, 0, 1, 0]), 3));
+    g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+    g.setAttribute('color', new BufferAttribute(new Float32Array(12).fill(0.5), 4));
+    g.setAttribute('skinIndex', new BufferAttribute(new Uint8Array([0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0]), 4));
+    g.setAttribute('skinWeight', new BufferAttribute(new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]), 4));
+    g.setIndex(Array.from({ length: triangles }, () => [0, 1, 2]).flat());
+    return g;
+  };
+  const bone = (name: string, parent: Bone | null, x: number, y: number): Bone => { const b = new Bone(); b.name = name; b.position.set(x, y, 0); parent?.add(b); return b; };
+  const root = bone('root', null, 0, 0);
+  const thigh = bone('upperlegl', root, 0.05, 0.42);
+  const spine = bone('spine', root, 0, 0.5);
+  const chest = bone('chest', spine, 0, 0);
+  const head = bone('head', chest, 0, 0.25);
+  const hand = bone('wristr', chest, -0.2, 0);
+  const prop = bone('prop_staff', hand, 0, 0);
+  const bones = [root, thigh, spine, chest, head, hand, prop];
   const scene = new Group();
-  scene.add(root, mesh);
+  scene.add(root);
+  // out of order on purpose: the pool sorts them, the most detailed first
+  const bodies = [2, 9, 4].map((n) => { const m = new SkinnedMesh(body(n), new MeshStandardNodeMaterial()); m.name = `${id}:${n}`; scene.add(m); return m; });
   scene.updateMatrixWorld(true);
-  mesh.bind(new Skeleton([root, hips, head, hand]));
-  return { id, scene, mesh };
+  for (const m of bodies) m.bind(new Skeleton(bones));
+  return { id, scene, bodies: [bodies[1]!, bodies[2]!, bodies[0]!], clips: clips() };
 }
 
 function clips(): AnimationClip[] {
-  // like the shipped clips, every clip sways the head's rotation: the mixer rewrites it each frame (it skips a value that
-  // did not change), so procedural poses never pile up
+  // the clips move the head only: the mixer never writes the spine, so a pose the pool puts on it must be taken off again
   const sway = Math.sin(0.01);
-  return ['idle', 'walk', 'run', 'cheer', 'flinch', 'use'].map((n) => new AnimationClip(n, 1, [
-    new NumberKeyframeTrack('head.position[y]', [0, 1], [0.84, 0.9]),
+  return ['idle', 'idle_look', 'walk', 'run', 'wave', 'cheer', 'flinch', 'use'].map((n) => new AnimationClip(n, 1, [
+    new NumberKeyframeTrack('head.position[y]', [0, 1], [0.25, 0.27]),
     new QuaternionKeyframeTrack('head.quaternion', [0, 0.5, 1], [0, 0, 0, 1, 0, sway, 0, Math.cos(0.01), 0, 0, 0, 1]),
   ]));
 }
@@ -74,14 +69,7 @@ function source(over: Partial<CharacterSource> = {}): CharacterSource & { shapeC
   const s = {
     shapeCalls, disposed: 0,
     set: async () => parseCharacterSet(MANIFEST),
-    clips: async () => clips(),
-    atlas: async () => { const t = new Texture(); t.name = 'atlas'; return t; },
-    shape: async (id: string) => { shapeCalls.push(id); return id === 'no_such_shape' ? null : shapeTemplate(id); },
-    accessory: async (id: string): Promise<AccessoryTemplate> => {
-      const g = new BufferGeometry();
-      g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 0.1, 0]), 3));
-      return { id, mesh: new Mesh(g, new MeshStandardNodeMaterial()), bone: 'handslot.r' };
-    },
+    shape: async (id: string) => { shapeCalls.push(id); return shapeTemplate(id); },
     dispose() { s.disposed++; },
     ...over,
   };
@@ -111,19 +99,19 @@ function walk(pool: CharacterPool, id: string, speed: number, frames: number, ru
   }
 }
 
-describe('manifest v2 and look resolution', () => {
-  it('parses the character set; v1 / missing parts → null; looks on an unknown shape are skipped', () => {
+describe('people.json and look resolution', () => {
+  it('parses the people; another version / missing parts → null; looks on an unknown or unusable model are skipped', () => {
     const s = parseCharacterSet(MANIFEST)!;
     expect(Object.keys(s.looks).sort()).toEqual(['casual3_male', 'casual_male', 'knight_male', 'knight_male:forge']);
-    expect(s.animations.gaitSpeed).toEqual({ walk: 0.8, run: 3.4 });
-    expect(parseCharacterSet({ ...MANIFEST, version: 1 })).toBeNull();
-    expect(parseCharacterSet({ version: 2, looks: {} })).toBeNull();
+    expect(s.models.witness!.gait).toEqual({ walk: 0.5, run: 1.5 });
+    expect(parseCharacterSet({ ...MANIFEST, version: 2 })).toBeNull();
+    expect(parseCharacterSet({ version: 1, looks: {} })).toBeNull();
     expect(parseCharacterSet(null)).toBeNull();
   });
 
   it('resolves a variant, falls back to the base look for an unknown palette and to a deterministic base look otherwise', () => {
     const s = parseCharacterSet(MANIFEST) as CharacterSet;
-    expect(resolveLook(s, 'knight_male:forge').id).toBe('knight_male:forge');
+    expect(resolveLook(s, 'knight_male:forge')).toMatchObject({ id: 'knight_male:forge', model: 'bastion_forge' });
     expect(resolveLook(s, 'knight_male:ember').id).toBe('knight_male');
     const a = resolveLook(s, 'spectator_3_1').id;
     expect(['casual3_male', 'casual_male', 'knight_male']).toContain(a);
@@ -132,9 +120,19 @@ describe('manifest v2 and look resolution', () => {
     const picks = new Set(Array.from({ length: 6 }, (_, i) => resolveLook(s, `spectator_3_${i}`).id));
     expect(picks.size).toBeGreaterThan(1);
   });
+
+  it('a crowd is six different characters, each in a coloured version, the same ones every time', () => {
+    const s = parseCharacterSet(JSON.parse(readFileSync(new URL('../../client/public/people/people.json', import.meta.url), 'utf8')))!;
+    for (const seed of ['castbot|Sentinel Cor', 'a|b', '', '3']) {
+      const crowd = Array.from({ length: 6 }, (_, i) => resolveLook(s, `spectator_${seed}_${i}`));
+      expect(crowd.every((c) => /:v\d+$/.test(c.id)), seed).toBe(true);
+      expect(new Set(crowd.map((c) => c.model.replace(/-v\d+$/, ''))).size, seed).toBe(6);
+      expect(crowd.map((c) => c.id)).toEqual(Array.from({ length: 6 }, (_, i) => resolveLook(s, `spectator_${seed}_${i}`).id));
+    }
+  });
 });
 
-describe('CharacterPool — KayKit bodies', () => {
+describe('CharacterPool: the people', () => {
   it('no source: decals and anchors only, no body, ready = false', async () => {
     const pool = new CharacterPool({ harvestLevel: uniform(0), camera: camera() });
     expect(await pool.ready).toBe(false);
@@ -144,66 +142,128 @@ describe('CharacterPool — KayKit bodies', () => {
     pool.dispose();
   });
 
-  it('one body per actor: shared geometry per shape, own skeleton, the one character material, the look tile, one load per shape', async () => {
+  it('one body per actor: shared geometry per person, own skeleton, the one character material, one load per person', async () => {
     const { pool, src } = await readyPool();
     pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: true });
-    pool.spawn('b', { look: 'casual3_male', name: 'B', guildTag: '', isLocal: false });
+    pool.spawn('b', { look: 'casual_male', name: 'B', guildTag: '', isLocal: false });
     pool.spawn('k', { look: 'knight_male:forge', name: 'K', guildTag: '', isLocal: false });
     await flush();
-    expect(src.shapeCalls.sort()).toEqual(['knight', 'ranger_lad']);
+    expect(src.shapeCalls.sort()).toEqual(['bastion_forge', 'witness']);
+    pool.update(16);
     const ma = pool.meshOf('a')!, mb = pool.meshOf('b')!, mk = pool.meshOf('k')!;
     expect(ma.geometry).toBe(mb.geometry);
     expect(ma.geometry).not.toBe(mk.geometry);
     expect(ma.skeleton).not.toBe(mb.skeleton);
     expect(ma.material).toBe(pool.material);
     expect(mk.material).toBe(pool.material);
-    expect(ma.userData).toMatchObject({ sharp: 1, ewaTile: 7 });
-    expect(mb.userData).toMatchObject({ sharp: 0, ewaTile: 5 });
-    expect(mk.userData).toMatchObject({ ewaTile: 16 });
+    expect(ma.userData).toMatchObject({ sharp: 1, ewaActor: 'a' });
+    expect(mb.userData).toMatchObject({ sharp: 0 });
     expect(pool.lookOf('k')).toBe('knight_male:forge');
-    // scaled to the manifest's one factor; the root is a child of the pool root
+    // the GLB is 1 m tall: the manifest's height scales it; the root is a child of the pool root
     const root = ma.parent!;
     expect(root.parent).toBe(pool.root);
-    expect(root.scale.y).toBeCloseTo(0.68, 6);
-    // accessory: on the hand-slot joint, the pool material, its own tile, sharp follows the actor
-    const acc = pool.accessoryOf('b')!;
-    expect(acc.parent!.name).toBe('handslotr');
-    expect(acc.material).toBe(pool.material);
-    expect(acc.userData).toMatchObject({ ewaTile: 24, sharp: 0 });
-    expect(pool.accessoryOf('a')).toBeNull();
+    expect(root.scale.y).toBeCloseTo(1.6, 6);
     pool.dispose();
   });
 
-  it('hitch round: a loaded accessory is worn only after a keeper copy on the character material compiled', async () => {
+  it('three bodies on one skeleton, one on show: lighter ones with the camera distance, without flicker on the border', async () => {
+    const { pool } = await readyPool();
+    const cam = new PerspectiveCamera(28, 16 / 9, 0.5, 400);
+    pool.setCamera(cam);
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    const parent = pool.meshOf('a')!.parent!;
+    const bodies = parent.children.filter((c) => (c as SkinnedMesh).isSkinnedMesh) as SkinnedMesh[];
+    expect(new Set(bodies.map((b) => b.skeleton)).size).toBe(1);
+    const at = (m: number): number => {
+      cam.position.set(0, 0, m); pool.update(16);
+      expect(bodies.filter((b) => b.visible)).toEqual([pool.meshOf('a')]);
+      expect(bodies.filter((b) => b.castShadow).every((b) => b.visible)).toBe(true);
+      return pool.lodOf('a');
+    };
+    const [near, far] = CHARACTER.lodM;
+    expect(at(near * 0.5)).toBe(0);
+    expect(pool.meshOf('a')!.geometry.index!.count).toBe(27);
+    expect(at(near * 1.02)).toBe(0);                             // inside the slack: stays
+    expect(at(near * 1.2)).toBe(1);
+    expect(at(near * 0.98)).toBe(1);                             // and back again: stays
+    expect(at(near * 0.8)).toBe(0);
+    expect(at(far * 1.5)).toBe(2);
+    expect(pool.stats().triangles).toBe(2);
+    pool.dispose();
+  });
+
+  it('a person appears only after their first instance compiled, every body of it', async () => {
     const compiled: Object3D[] = [];
     let finish!: () => void;
     const pool = new CharacterPool({
       harvestLevel: uniform(0), camera: camera(), viewport: () => ({ w: 1280, h: 720 }), source: source(),
-      compile: (o) => { compiled.push(o); return new Promise((r) => { finish = r; }); },
+      compile: (o) => { compiled.push(o); o.traverse((n) => { if ((n as SkinnedMesh).isSkinnedMesh === true) expect(n.visible && (n as SkinnedMesh).castShadow).toBe(true); }); return new Promise((r) => { finish = r; }); },
     });
     await pool.ready;
     pool.spawn('b', { look: 'casual3_male', name: 'B', guildTag: '', isLocal: false });
     await flush();
-    // perf round wave 2: the body shape's first instance compiles first (scene + shadow pass), detached
     expect(pool.meshOf('b')).toBeNull();
     expect(compiled).toHaveLength(1);
     expect(compiled[0]!.parent).toBeNull();
     finish();
     await flush();
-    expect(pool.meshOf('b')).not.toBeNull();                 // the compiled instance is the first actor's
-    expect(compiled).toHaveLength(2);
-    const keeper = compiled[1] as Mesh;
-    expect(keeper.parent).toBeNull();
-    expect(keeper.material).toBe(pool.material);
-    expect(keeper.receiveShadow).toBe(true);
-    expect(keeper.castShadow).toBe(false);
-    expect(pool.accessoryOf('b')).toBeNull();                // not worn before its variant compiled
-    finish();
+    expect(pool.meshOf('b')!.parent).toBe(compiled[0]);          // the compiled instance is the first actor's
+    pool.update(16);
+    expect(compiled[0]!.children.filter((c) => (c as SkinnedMesh).isSkinnedMesh && c.visible)).toHaveLength(1);
+    // people share one layout and one bone count: the next person needs no build of their own and is there as soon as they load
+    expect(pool.meshOf('b')!.skeleton.bones).toHaveLength(RIG.bones);
+    pool.spawn('k', { look: 'knight_male', name: 'K', guildTag: '', isLocal: false });
     await flush();
-    const acc = pool.accessoryOf('b')!;
-    expect(acc.geometry).toBe(keeper.geometry);               // the same layout: the worn one finds the build
-    expect(acc.receiveShadow).toBe(keeper.receiveShadow);
-    expect(acc.layers.mask).toBe(keeper.layers.mask);
+    expect(pool.meshOf('k')).not.toBeNull();
+    expect(compiled).toHaveLength(1);
+    pool.dispose();
+  });
+
+  it('a pose of the pool on a joint no clip moves does not add up, and is gone when it ends', async () => {
+    const { pool } = await readyPool();
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    pool.setMount('a', 'ride');
+    pool.setSeat('a', 1);
+    walk(pool, 'a', 0, 400);
+    const spine = pool.meshOf('a')!.skeleton.bones.find((b) => b.name === 'spine')!;
+    expect(2 * Math.acos(Math.min(1, Math.abs(spine.quaternion.w)))).toBeCloseTo(0.12, 2);   // the rider's lean, once
+    pool.setMount('a', null);
+    for (let i = 0; i < 200; i++) pool.update(16);
+    expect(Math.abs(spine.quaternion.w)).toBeCloseTo(1, 4);
+    pool.dispose();
+  });
+
+  it('a tool in the hand is put away while the hands are busy and comes back', async () => {
+    const { pool } = await readyPool();
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    walk(pool, 'a', 0, 4);
+    expect(pool.propOf('a')).toBe(1);
+    pool.setMount('a', 'ride'); pool.setSeat('a', 1);
+    walk(pool, 'a', 0, 60);
+    expect(pool.propOf('a')).toBeLessThan(0.01);
+    pool.setMount('a', null);
+    for (let i = 0; i < 120; i++) pool.update(16);
+    expect(pool.propOf('a')).toBe(1);
+    pool.setEmote('a', 2);                                       // a clip of their own knows what to do with it
+    for (let i = 0; i < 40; i++) pool.update(16);
+    expect(pool.propOf('a')).toBe(1);
+    pool.dispose();
+  });
+
+  it('a standing person looks round now and then, each at their own time; walking ends it', async () => {
+    const { pool } = await readyPool();
+    for (const id of ['a', 'b']) pool.spawn(id, { look: 'casual_male', name: id, guildTag: '', isLocal: false });
+    await flush();
+    const rig = (id: string) => (pool as unknown as { byId: Map<string, { lookW: number }> }).byId.get(id)!;
+    const first: Record<string, number> = {};
+    for (let ms = 0; ms < 20_000; ms += 16) { pool.update(16); for (const id of ['a', 'b']) if (first[id] === undefined && rig(id).lookW > 0.3) first[id] = ms; }
+    for (const id of ['a', 'b']) { expect(first[id]).toBeGreaterThan(CHARACTER.lookEveryS[0] * 1000 - 50); expect(first[id]).toBeLessThan(CHARACTER.lookEveryS[1] * 1000 + 1500); }
+    expect(first.a).not.toBe(first.b);
+    walk(pool, 'a', 2, 60);
+    expect(rig('a').lookW).toBeLessThan(0.05);
     pool.dispose();
   });
 
@@ -220,11 +280,11 @@ describe('CharacterPool — KayKit bodies', () => {
     walk(pool, 'a', 4.2, 60);
     g = pool.gaitOf('a')!;
     expect(g.run).toBeGreaterThan(0.95);
-    // the run clip plays at speed / (clip ground speed × scale): planted feet move with the ground
+    // the run clip plays at speed / (the clip's toe speed × height): planted feet move with the ground
     const inst = (pool as unknown as { rigs: { id: string | null; inst: { run: { getEffectiveTimeScale(): number } } | null }[] }).rigs.find((r) => r.id === 'a')!.inst!;
-    expect(inst.run.getEffectiveTimeScale()).toBeCloseTo(4.2 / (3.4 * 0.68), 1);
+    expect(inst.run.getEffectiveTimeScale()).toBeCloseTo(4.2 / (1.5 * 1.6), 1);
     walk(pool, 'a', 7.0, 60, true);
-    expect(inst.run.getEffectiveTimeScale()).toBeCloseTo(Math.min(CHARACTER.runScaleMax, 7 / (3.4 * 0.68)), 1);
+    expect(inst.run.getEffectiveTimeScale()).toBeCloseTo(Math.min(CHARACTER.runScaleMax, 7 / (1.5 * 1.6)), 1);
     // the flags alone do not animate: a `moving` actor that does not move stands
     for (let i = 0; i < 60; i++) { pool.setTransform('a', 0, 0, 0, true, true); pool.update(16); }
     expect(pool.gaitOf('a')!.idle).toBeGreaterThan(0.95);
@@ -365,9 +425,8 @@ describe('CharacterPool — KayKit bodies', () => {
     pool.dispose();
   });
 
-  it('shadows from the nearest 12 bodies within range; accessories hidden and bodies culled with distance', async () => {
+  it('shadows from the nearest 12 people within range; bodies culled with distance', async () => {
     const { pool } = await readyPool();
-    const cam = camera();
     for (let i = 0; i < 20; i++) {
       pool.spawn(`n${i}`, { look: 'casual3_male', name: '', guildTag: '', isLocal: false });
       pool.setTransform(`n${i}`, 0, -i * 1.5, 0, false, false);          // ever farther from the camera
@@ -380,26 +439,20 @@ describe('CharacterPool — KayKit bodies', () => {
     expect(casters.filter(Boolean)).toHaveLength(CHARACTER.shadowCasters);
     expect(casters.slice(0, CHARACTER.shadowCasters).every(Boolean)).toBe(true);   // the nearest ones
     expect(pool.stats().shadowCasters).toBe(CHARACTER.shadowCasters);
-    const d = (i: number): number => cam.position.distanceTo(new Vector3(0, 0, -i * 1.5));
-    for (let i = 0; i < 20; i++) expect(pool.accessoryOf(`n${i}`)!.visible, `n${i}`).toBe(d(i) <= CHARACTER.accessoryRangeM);
     expect(pool.meshOf('far')!.parent!.visible).toBe(false);
     expect(pool.meshOf('far')!.castShadow).toBe(false);
-    for (let i = 0; i < 20; i++) expect(pool.accessoryOf(`n${i}`)!.castShadow).toBe(false);
     pool.dispose();
   });
 
-  it('despawn recycles the body per shape and the accessory per id; the pool never grows past 48', async () => {
+  it('despawn recycles the body per person; the pool never grows past 48', async () => {
     const { pool } = await readyPool();
     pool.spawn('a', { look: 'casual3_male', name: '', guildTag: '', isLocal: false });
     await flush();
     const body = pool.meshOf('a')!;
-    const acc = pool.accessoryOf('a')!;
     pool.despawn('a');
     expect(body.parent!.parent).toBeNull();
-    expect(acc.parent).toBeNull();
     pool.spawn('b', { look: 'casual3_male', name: '', guildTag: '', isLocal: false });
     expect(pool.meshOf('b')).toBe(body);
-    expect(pool.accessoryOf('b')).toBe(acc);
     expect(pool.capacity).toBe(ACTOR_POOL_SIZE);
     pool.dispose();
   });
@@ -423,7 +476,7 @@ describe('CharacterPool — KayKit bodies', () => {
     pool.dispose();
   });
 
-  it('dispose is exact: material, placeholder, decals and clone skeletons released once; the source disposes the templates', async () => {
+  it('dispose is exact: material, decals and clone skeletons released once; the source disposes the templates', async () => {
     const { pool, src } = await readyPool();
     pool.spawn('a', { look: 'casual3_male', name: '', guildTag: '', isLocal: false });
     pool.spawn('b', { look: 'knight_male', name: '', guildTag: '', isLocal: false });
@@ -431,7 +484,6 @@ describe('CharacterPool — KayKit bodies', () => {
     pool.despawn('b');                                           // one clone in the free list, one live
     const events: string[] = [];
     pool.material.addEventListener('dispose', () => events.push('material'));
-    pool.characterMaterial.placeholder.addEventListener('dispose', () => events.push('placeholder'));
     pool.decalMesh.geometry.addEventListener('dispose', () => events.push('decal-geometry'));
     (pool.decalMesh.material as MeshStandardNodeMaterial).addEventListener('dispose', () => events.push('decal-material'));
     const skA = vi.spyOn(pool.meshOf('a')!.skeleton, 'dispose');
@@ -440,25 +492,42 @@ describe('CharacterPool — KayKit bodies', () => {
     warm.traverse((o) => { if ((o as Mesh).isMesh === true) (o as Mesh).geometry.addEventListener('dispose', () => { warmGeoms++; }); });
     pool.dispose();
     pool.dispose();
-    expect(events.sort()).toEqual(['decal-geometry', 'decal-material', 'material', 'placeholder']);
+    expect(events.sort()).toEqual(['decal-geometry', 'decal-material', 'material']);
     expect(skA).toHaveBeenCalledTimes(1);
-    expect(warmGeoms).toBe(2);
+    expect(warmGeoms).toBe(1);
     expect(src.disposed).toBe(1);
     expect(pool.root.parent).toBeNull();
   });
 
-  it('the warm-up body is a 23-bone skinned mesh with the shipped attribute formats, plus an accessory, both on the character material', () => {
+  it('the warm-up body is a skinned, vertex-coloured mesh with the shipped attribute formats on the character material', () => {
     const pool = new CharacterPool({ harvestLevel: uniform(0), camera: camera() });
     const w = pool.warmupMesh();
     const meshes: Mesh[] = [];
     w.traverse((o) => { if ((o as Mesh).isMesh === true) meshes.push(o as Mesh); });
-    expect(meshes).toHaveLength(2);
-    const body = meshes.find((m) => (m as SkinnedMesh).isSkinnedMesh === true) as SkinnedMesh;
-    expect(body.skeleton.bones).toHaveLength(23);
-    expect(body.geometry.getAttribute('position').array).toBeInstanceOf(Int16Array);
+    expect(meshes).toHaveLength(1);
+    const body = meshes[0] as SkinnedMesh;
+    expect(body.isSkinnedMesh).toBe(true);
+    expect(body.geometry.getAttribute('color').array).toBeInstanceOf(Uint8Array);
     expect(body.geometry.getAttribute('skinIndex').array).toBeInstanceOf(Uint8Array);
-    for (const m of meshes) { expect(m.material).toBe(pool.material); expect(m.castShadow).toBe(true); }
+    expect(body.material).toBe(pool.material);
+    expect(body.castShadow).toBe(true);
     expect(pool.warmupMesh()).toBe(w);
+    // exactly the layout of the shipped people (glTF component types and strides): they appear without a build of their own
+    const glb = readFileSync(new URL('../../client/public/people/witness.glb', import.meta.url));
+    const gltf = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as { accessors: { componentType: number; type: string; normalized?: boolean; bufferView: number }[]; bufferViews: { byteStride?: number }[]; meshes: { primitives: { attributes: Record<string, number> }[] }[]; skins: { joints: number[] }[] };
+    const names: Record<string, string> = { POSITION: 'position', NORMAL: 'normal', COLOR_0: 'color', JOINTS_0: 'skinIndex', WEIGHTS_0: 'skinWeight' };
+    const types: Record<number, string> = { 5120: 'Int8Array', 5121: 'Uint8Array', 5122: 'Int16Array' };
+    const attributes = gltf.meshes[0]!.primitives[0]!.attributes;
+    expect(Object.keys(attributes).map((k) => names[k]).sort()).toEqual(Object.keys(body.geometry.attributes).sort());
+    for (const [k, i] of Object.entries(attributes)) {
+      const a = gltf.accessors[i]!; const b = body.geometry.getAttribute(names[k]!) as BufferAttribute & { data?: { stride: number } };
+      expect(b.array.constructor.name, k).toBe(types[a.componentType]);
+      expect(b.itemSize, k).toBe(Number(a.type.slice(3)));
+      expect(b.normalized, k).toBe(a.normalized ?? false);
+      expect((b.data?.stride ?? b.itemSize) * (b.array as Uint8Array).BYTES_PER_ELEMENT, k).toBe(gltf.bufferViews[a.bufferView]!.byteStride);
+    }
+    expect(gltf.skins[0]!.joints.length).toBeLessThanOrEqual(RIG.bones);
+    expect(body.skeleton.bones).toHaveLength(RIG.bones);
     pool.dispose();
   });
 });
@@ -506,9 +575,9 @@ describe('CharacterPool: the bicycle (mounts.ts)', () => {
     expect(m.weight).toBeGreaterThan(0.95);
     const bike = pool.bikeOf('a')!;
     expect(bike.root.scale.x).toBe(1);
-    expect(bike.root.children[0]!.scale.x).toBeCloseTo(BIKE.heightM);
-    // seated: the body stands on the saddle, above the feet
-    expect(pool.meshOf('a')!.parent!.position.y).toBeCloseTo(BIKE.seat[1], 2);
+    expect(bike.root.children[0]!.scale.x).toBeCloseTo(BIKE.heightM * BIKE.sizeK);
+    // seated: this person's hips (0.42 of 1.6 m up) just above the saddle
+    expect(pool.meshOf('a')!.parent!.position.y + 0.42 * 1.6).toBeCloseTo(BIKE.saddle[1] * BIKE.sizeK + BIKE.hipAboveM, 2);
     expect(bike.wheelA).toBe(0);
     walk(pool, 'a', 4, 60);
     expect(bike.wheelA).toBeGreaterThan(0);

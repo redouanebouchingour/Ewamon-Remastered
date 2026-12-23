@@ -13,6 +13,7 @@
  */
 import { Color, Group, Vector3 } from 'three/webgpu';
 import type { Mesh } from 'three/webgpu';
+import { trainerScale } from './cinema.js';
 import type { CinemaDeps, CinemaSequence, CinemaSet, Grade } from './cinema.js';
 import { Strands } from './cinemaKit.js';
 import type { Backdrop, Pillar } from './cinemaKit.js';
@@ -26,7 +27,7 @@ export const FACEOFF = Object.freeze({
   landMs: 2660, totalMs: 3260,
   /** the throw: the wind-up and the flight, landing at `landMs` */
   throwMs: 900,
-  closeM: 2.3, closeFov: 40, shoulderFov: 33,
+  closeM: 1.95, closeFov: 37, shoulderFov: 33,
 });
 const T = FACEOFF;
 
@@ -51,6 +52,8 @@ export class Faceoff implements CinemaSequence {
   private readonly spot: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
   private readonly hand: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
   private readonly col: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
+  /** each trainer's size against a grown one */
+  private readonly size: [number, number] = [1, 1];
   private readonly mid = new Vector3();
   /** from the player's trainer to the foe, and its right */
   private readonly f = new Vector3(); private readonly r = new Vector3();
@@ -80,6 +83,7 @@ export class Faceoff implements CinemaSequence {
       d.trainerSpot(s, this.spot[s]);
       const id = d.trainerId(s);
       if (id !== null && d.actors.feetOf(id, _a) !== null) this.spot[s].y = _a.y;
+      this.size[s] = trainerScale(d.actors, id);
       const au = this.auras[s];
       au.colorA.value.copy(this.col[s]); au.colorB.value.copy(this.col[s]); au.hot.value.copy(this.col[s]).multiplyScalar(0.6).addScalar(1.2);
       au.centre.value.copy(this.spot[s]); au.from.value.copy(this.spot[s]); au.to.value.copy(this.spot[s]); au.to.value.x += 1;   // a braid straight up has no side to turn on
@@ -112,9 +116,9 @@ export class Faceoff implements CinemaSequence {
       const at = i === 1 ? T.pointMs : T.ownMs + 90;
       if (id !== null && t < T.landMs - T.throwMs) d.actors.setAct(id, 'point', Math.max(0, t - at) / 1000, seg(t, at, at + 60));
       const hand = this.hand[i];
-      if (id === null || !d.actors.wristOf(id, false, hand)) { hand.copy(this.spot[i]); hand.y += 1.2; }
+      if (id === null || !d.actors.wristOf(id, false, hand)) { hand.copy(this.spot[i]); hand.y += 1.1 * this.size[i]; }
       const au = this.auras[i];
-      au.time.value = s * 1.3; au.radius.value = 0.95; au.height.value = 2;
+      au.time.value = s * 1.3; au.radius.value = 0.8 * this.size[i]; au.height.value = 2 * this.size[i];
       // the light whips up round them as the camera comes in, then thins out and leaves the face
       const from = i === 1 ? 0 : T.ownMs; const till = i === 1 ? T.ownMs : T.ringMs;
       au.level.value = env(t, from - 1, from + 90, till - 30, till) * lerp(0.75, 0.13, seg(t, from + 220, from + 520));
@@ -157,20 +161,21 @@ export class Faceoff implements CinemaSequence {
   private camera(t: number): void {
     const c = this.d.rig.cine; c.k = 1; c.roll = 0;
     if (t < T.ringMs) {
-      const own = t >= T.ownMs; const at = this.spot[own ? 0 : 1]; const dir = own ? 1 : -1;
+      const own = t >= T.ownMs; const at = this.spot[own ? 0 : 1]; const dir = own ? 1 : -1; const z = this.size[own ? 0 : 1];
       const u = seg(t, own ? T.ownMs : 0, own ? T.ringMs : T.ownMs);
       // the slide: fast in, then almost still
-      const e = 1 - Math.pow(1 - u, 4); const side = lerp(2.6, 0.62, e) * (own ? -1 : 1);
-      c.pos.copy(at).addScaledVector(this.f, dir * (T.closeM - 0.4 * u)).addScaledVector(this.r, side);
-      c.pos.y = at.y + lerp(0.62, 0.8, u);
-      c.look.copy(at).addScaledVector(this.r, side * 0.12); c.look.y = at.y + 1.08;
+      const e = 1 - Math.pow(1 - u, 4); const side = z * lerp(2.3, 0.52, e) * (own ? -1 : 1);
+      c.pos.copy(at).addScaledVector(this.f, dir * z * (T.closeM - 0.35 * u)).addScaledVector(this.r, side);
+      c.pos.y = at.y + z * lerp(0.82, 1, u);
+      c.look.copy(at).addScaledVector(this.r, side * 0.12); c.look.y = at.y + z * 1.2;
       c.fov = lerp(48, T.closeFov, e); c.roll = lerp(0.16, 0.05, e) * (own ? -1 : 1);
       return;
     }
     // over the shoulder; thrown back by the clash; then up and round to the battle pose
     const u = seg(t, T.ringMs, T.landMs); const kick = easeOut(seg(t, T.clashMs, T.clashMs + 200)) * (1 - seg(t, T.clashMs + 200, T.landMs));
-    c.pos.copy(this.spot[0]).addScaledVector(this.f, -2.1 - 0.4 * easeOut(u) - 0.35 * kick).addScaledVector(this.r, 0.95);
-    c.pos.y = this.spot[0].y + 1.42 + 0.2 * u;
+    const z = this.size[0];
+    c.pos.copy(this.spot[0]).addScaledVector(this.f, z * (-1.7 - 0.35 * easeOut(u)) - 0.35 * kick).addScaledVector(this.r, 0.72 * z);
+    c.pos.y = this.spot[0].y + z * 1.45 + 0.2 * u;
     c.look.copy(this.mid).addScaledVector(this.r, 0.12); c.look.y = this.mid.y + 0.95;
     c.fov = T.shoulderFov + 6 * kick;
     const home = seg(t, T.landMs, T.totalMs);

@@ -8,7 +8,7 @@ export const REPO = resolve(__dirname, '..', '..', '..');
 export const SRC_MODELS = resolve(REPO, 'assets-src', 'models');
 export const OUT_MODELS = resolve(REPO, 'packages', 'client', 'public', 'models');
 /** The raw sources are git-ignored; tests that need them skip on a checkout without them. */
-export const HAS_SOURCES = existsSync(resolve(SRC_MODELS, 'legendaries')) && existsSync(resolve(SRC_MODELS, 'kaykit-adventurers'));
+export const HAS_SOURCES = existsSync(resolve(SRC_MODELS, 'legendaries'));
 
 /** A grid of `n × n` quads in the XY plane at height `z`, indexed. */
 function grid(n: number, z: number): { pos: Float32Array; nrm: Float32Array; idx: Uint16Array } {

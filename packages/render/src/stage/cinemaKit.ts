@@ -342,7 +342,8 @@ export class Backdrop {
       const star = smoothstep(0.16, 0, length(fr)).mul(step(0.86, rnd)).mul(sin(this.time.mul(3).add(rnd.mul(40))).mul(0.35).add(0.65)).mul(smoothstep(0.05, 0.4, h));
       const dawn = mix(N3(this.accent).mul(0.2), N3(this.deep), rise).add(N3(this.accent).mul(shaft.mul(this.open.mul(1.1).add(0.35)))).add(N3(this.hot).mul(star.mul(0.8)));
       const col = mix(storm, dawn, this.porcelain);
-      return vec4(col, this.level.clamp(0, 1));
+      // a daylight sky is many times brighter than this one: a plain fade shows it until the last step, then snaps
+      return vec4(col, float(1).sub(pow(float(1).sub(this.level.clamp(0, 1)), 5)));
     })();
     this.mesh = piece('backdrop', new SphereGeometry(1, 40, 24), mat, -5);
   }

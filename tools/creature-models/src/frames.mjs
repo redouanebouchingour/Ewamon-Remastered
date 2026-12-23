@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { NPC_SET, PKG } from './paths.mjs';
+import { NPC_SET, PKG, TRAINER_SET } from './paths.mjs';
 
 /**
  * frames.json: per creature, how build.mjs placed the scad model in its GLB, so rig.mjs can map GLB vertices back to
@@ -9,7 +9,7 @@ import { NPC_SET, PKG } from './paths.mjs';
  * scad extents and `triangles` the count, which rig.mjs checks against the GLB to catch a stale entry.
  */
 /** The NPC set (`--npc`) keeps its own frames. */
-export const FRAMES = join(PKG, NPC_SET ? 'frames.npc.json' : 'frames.json');
+export const FRAMES = join(PKG, NPC_SET ? 'frames.npc.json' : TRAINER_SET ? '.cache/trainers/frames.json' : 'frames.json');
 
 export function readFrames() {
   return existsSync(FRAMES) ? JSON.parse(readFileSync(FRAMES, 'utf8')) : {};

@@ -18,7 +18,8 @@
 // it without rebuilding). It exports:
 //   frame?  { height, minZ, cx?, cy? }: only for a creature missing from frames.json (the scad height and floor, and
 //           the x / y centre the build moved to the origin)
-//   joints  [{ name, parent?, at: [x, y, z], rot?: [rx, ry, rz], scale? }]: parents first; `at` the pivot in scad
+//   joints  [{ name, parent?, at: [x, y, z], rot?: [rx, ry, rz], scale?, node?, leaf? }]: `node` its name in the GLB (default `name`), `leaf` a
+//           marker without geometry; parents first; `at` the pivot in scad
 //           coordinates, `rot` a rest rotation (degrees, OpenSCAD rotate() order), `scale` the rest scale (1e-4 hides
 //           a part until a clip shows it, e.g. alternate eyes)
 //   assign  (centroid [x, y, z], rgb sRGB 0..1, glows) => joint name, per triangle of the static mesh; null drops the
@@ -41,7 +42,7 @@ import { dedup, quantize, reorder, resample, weld } from '@gltf-transform/functi
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { readFrames, updateJsonMap } from './frames.mjs';
 import { writeIndex } from './index.mjs';
-import { NPC_SET, OUT_DIR, PKG, RIG_DIR, STATIC_DIR, staticGlb } from './paths.mjs';
+import { NPC_SET, OUT_DIR, PKG, RIG_DIR, STATIC_DIR, TRAINER_SET, sourceOf, staticGlb } from './paths.mjs';
 
 const FPS = 30;
 const EPS = 1e-5;
@@ -60,13 +61,13 @@ function partColour(i) {
  * rig-parts.json: triangles per joint at the last rig. A re-rig after a scad change warns when a joint gains or loses
  * a lot (a recolour or a moved part that an `assign` rule no longer matches).
  */
-const PARTS = join(PKG, NPC_SET ? 'rig-parts.npc.json' : 'rig-parts.json');
+const PARTS = join(PKG, NPC_SET ? 'rig-parts.npc.json' : TRAINER_SET ? '.cache/trainers/rig-parts.json' : 'rig-parts.json');
 const PART_DRIFT = 0.25;
 const PART_DRIFT_MIN = 24;
 
 /** Rigs one creature: reads its static GLB (staticGlb) and rigs/<id>.mjs, writes OUT_DIR/<id>.rig.glb. */
 export async function rig(id) {
-  const def = (await import(`${pathToFileURL(join(RIG_DIR, `${id}.mjs`)).href}?t=${Date.now()}`)).default;
+  const def = (await import(`${pathToFileURL(join(RIG_DIR, `${sourceOf(id)}.mjs`)).href}?t=${Date.now()}`)).default;
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const io = new NodeIO().registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
     .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
@@ -174,7 +175,7 @@ export async function rig(id) {
     }
     used[ji]++;
   }
-  for (const [i, j] of J.entries()) if (used[i] === 0 && j.parent !== undefined) console.warn(`warn ${id}: joint ${j.name} has no geometry`);
+  for (const [i, j] of J.entries()) if (used[i] === 0 && j.parent !== undefined && !j.leaf) console.warn(`warn ${id}: joint ${j.name} has no geometry`);
   if (!PARTS_VIEW) checkParts(id, Object.fromEntries(J.map((j, i) => [j.name, used[i]])));
 
   const doc = new Document();
@@ -193,7 +194,7 @@ export async function rig(id) {
     .setAttribute('WEIGHTS_0', acc('VEC4', weights))
     .setMaterial(doc.createMaterial('creature').setBaseColorFactor([1, 1, 1, 1]).setRoughnessFactor(0.75).setMetallicFactor(0));
   const mesh = doc.createMesh('creature').addPrimitive(prim);
-  const nodes = J.map((j) => doc.createNode(j.name).setTranslation(j.restT).setRotation(j.restQ).setScale(j.restS));
+  const nodes = J.map((j) => doc.createNode(j.node ?? j.name).setTranslation(j.restT).setRotation(j.restQ).setScale(j.restS));
   const scene = doc.createScene();
   for (const [i, j] of J.entries()) {
     if (j.parent === undefined) scene.addChild(nodes[i]);
@@ -626,13 +627,13 @@ function srgbToLinear(c) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  // `--npc` picks the NPC set (paths.mjs); `_<name>.mjs` files are shared helpers, not rigs
-  const args = process.argv.slice(2).filter((a) => a !== '--npc');
+  // `--npc` and `--trainers` pick their sets (paths.mjs); `_<name>.mjs` files are shared helpers, not rigs
+  const args = process.argv.slice(2).filter((a) => a !== '--npc' && a !== '--trainers');
   const ids = args[0] === '--all' ? readdirSync(RIG_DIR).filter((f) => f.endsWith('.mjs') && !f.startsWith('_')).map((f) => f.slice(0, -4)) : args;
   if (ids.length === 0) throw new Error('usage: rig.mjs <id …> | --all');
   let failed = 0;
   for (const id of ids) {
-    if (!existsSync(join(RIG_DIR, `${id}.mjs`))) { console.error(`FAIL ${id}: no rigs/${id}.mjs`); failed++; continue; }
+    if (!existsSync(join(RIG_DIR, `${sourceOf(id)}.mjs`))) { console.error(`FAIL ${id}: no rigs/${id}.mjs`); failed++; continue; }
     try {
       await rig(id);
     } catch (e) {

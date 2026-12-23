@@ -80,9 +80,14 @@ manifest cannot hide stray files and vice versa. The total line is Σ lines + by
 **A14 — MiB.** §40.6 writes 35 MB as 36 700 160 B (and §50.2.2 700 MB as 734 003 200 B), so all ceilings are MiB.
 
 **A15 — optional audio.** `audio/manifest.json` does not exist (the audio bible is unwritten, OQ-6); its absence is a
-printed warning, not a failure. A missing creatures/models/materials manifest fails. Licence files
+printed warning, not a failure. A missing creatures/models/people/materials manifest fails. Licence files
 (`models/CREDITS.txt`, `icons/TABLER-LICENSE.txt`, §40.0.2 rule 6 / non-negotiable 10) are required; the model
 pipeline writes both.
+
+**A16: the `people/` line (2026-12-23).** The sculpted people (`tools/creature-models/src/people.mjs`) replaced the KayKit
+set of `models/` and have a ceiling of their own, 24 MiB (in §40.6 since the same day). `people.json` carries no `totalBytes`, so
+its number is Σ `models[*].bytes` plus the size of the manifest; an entry without numeric `bytes` is an error. The total
+line is unchanged: `people/` was already in it, as bytes outside the listed directories.
 
 ## Package
 

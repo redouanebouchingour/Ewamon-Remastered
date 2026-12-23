@@ -1,0 +1,1207 @@
+{
+ "version": 1,
+ "models": {
+  "apprentice": {
+   "url": "apprentice.glb",
+   "bytes": 212156,
+   "hash": "4122a86e9941a01f",
+   "heightM": 1.2616,
+   "triangles": [
+    24952,
+    6959,
+    2198
+   ],
+   "gait": {
+    "walk": 0.615,
+    "run": 1.4164
+   }
+  },
+  "apprentice-v1": {
+   "url": "apprentice-v1.glb",
+   "bytes": 210204,
+   "hash": "c61e7bd0bdb32fa5",
+   "heightM": 1.2616,
+   "triangles": [
+    24950,
+    6961,
+    2185
+   ],
+   "gait": {
+    "walk": 0.615,
+    "run": 1.4164
+   }
+  },
+  "apprentice-v2": {
+   "url": "apprentice-v2.glb",
+   "bytes": 211972,
+   "hash": "f5f1cf2120a8b328",
+   "heightM": 1.2616,
+   "triangles": [
+    24989,
+    6958,
+    2159
+   ],
+   "gait": {
+    "walk": 0.615,
+    "run": 1.4164
+   }
+  },
+  "apprentice-v3": {
+   "url": "apprentice-v3.glb",
+   "bytes": 211440,
+   "hash": "d26ee1c754e7345b",
+   "heightM": 1.2616,
+   "triangles": [
+    24936,
+    6958,
+    2161
+   ],
+   "gait": {
+    "walk": 0.615,
+    "run": 1.4164
+   }
+  },
+  "archivist": {
+   "url": "archivist.glb",
+   "bytes": 211956,
+   "hash": "0cfd9316ed40afd9",
+   "heightM": 1.4821,
+   "triangles": [
+    24611,
+    6977,
+    2167
+   ],
+   "gait": {
+    "walk": 0.1788,
+    "run": 1.2713
+   }
+  },
+  "archivist-v1": {
+   "url": "archivist-v1.glb",
+   "bytes": 211788,
+   "hash": "81b70330f3e4897d",
+   "heightM": 1.4821,
+   "triangles": [
+    24582,
+    6981,
+    2188
+   ],
+   "gait": {
+    "walk": 0.1788,
+    "run": 1.2713
+   }
+  },
+  "archivist-v2": {
+   "url": "archivist-v2.glb",
+   "bytes": 212940,
+   "hash": "a50b9198f53d30d9",
+   "heightM": 1.4821,
+   "triangles": [
+    24608,
+    6970,
+    2161
+   ],
+   "gait": {
+    "walk": 0.1788,
+    "run": 1.2713
+   }
+  },
+  "archivist-v3": {
+   "url": "archivist-v3.glb",
+   "bytes": 211320,
+   "hash": "77ad8515e9473016",
+   "heightM": 1.4821,
+   "triangles": [
+    24572,
+    6980,
+    2034
+   ],
+   "gait": {
+    "walk": 0.1788,
+    "run": 1.2713
+   }
+  },
+  "bastion": {
+   "url": "bastion.glb",
+   "bytes": 209300,
+   "hash": "3bd1f4b70e9d94bd",
+   "heightM": 1.664,
+   "triangles": [
+    24968,
+    6978,
+    2188
+   ],
+   "gait": {
+    "walk": 0.4291,
+    "run": 1.2378
+   }
+  },
+  "bastion-v1": {
+   "url": "bastion-v1.glb",
+   "bytes": 211516,
+   "hash": "eb172fbf5634fa56",
+   "heightM": 1.664,
+   "triangles": [
+    24971,
+    6980,
+    2185
+   ],
+   "gait": {
+    "walk": 0.4291,
+    "run": 1.2378
+   }
+  },
+  "bastion_forge": {
+   "url": "bastion_forge.glb",
+   "bytes": 207616,
+   "hash": "90af562632847072",
+   "heightM": 1.664,
+   "triangles": [
+    24960,
+    6979,
+    2176
+   ],
+   "gait": {
+    "walk": 0.4291,
+    "run": 1.2378
+   }
+  },
+  "champion": {
+   "url": "champion.glb",
+   "bytes": 224656,
+   "hash": "32d25649716578f4",
+   "heightM": 1.8412,
+   "triangles": [
+    24583,
+    6937,
+    2178
+   ],
+   "gait": {
+    "walk": 0.29,
+    "run": 1.2152
+   }
+  },
+  "champion-v1": {
+   "url": "champion-v1.glb",
+   "bytes": 223772,
+   "hash": "dd3827b5e5a5789c",
+   "heightM": 1.8412,
+   "triangles": [
+    24588,
+    6936,
+    2200
+   ],
+   "gait": {
+    "walk": 0.29,
+    "run": 1.2152
+   }
+  },
+  "drifter": {
+   "url": "drifter.glb",
+   "bytes": 219980,
+   "hash": "494d99a717d7bc3d",
+   "heightM": 1.6562,
+   "triangles": [
+    24613,
+    6982,
+    2189
+   ],
+   "gait": {
+    "walk": 0.5212,
+    "run": 1.7437
+   }
+  },
+  "drifter-v1": {
+   "url": "drifter-v1.glb",
+   "bytes": 219176,
+   "hash": "6820e97835757a7d",
+   "heightM": 1.6562,
+   "triangles": [
+    24626,
+    7000,
+    2191
+   ],
+   "gait": {
+    "walk": 0.5212,
+    "run": 1.7437
+   }
+  },
+  "drifter-v2": {
+   "url": "drifter-v2.glb",
+   "bytes": 220140,
+   "hash": "c366b31e844436d2",
+   "heightM": 1.6562,
+   "triangles": [
+    24628,
+    6978,
+    2181
+   ],
+   "gait": {
+    "walk": 0.5212,
+    "run": 1.7437
+   }
+  },
+  "drifter_dusk": {
+   "url": "drifter_dusk.glb",
+   "bytes": 219604,
+   "hash": "bfb44c86284e735a",
+   "heightM": 1.6562,
+   "triangles": [
+    24568,
+    6982,
+    2192
+   ],
+   "gait": {
+    "walk": 0.5212,
+    "run": 1.7437
+   }
+  },
+  "emberwright": {
+   "url": "emberwright.glb",
+   "bytes": 244988,
+   "hash": "43aeb5f2644dab92",
+   "heightM": 1.8253,
+   "triangles": [
+    26920,
+    6997,
+    2162
+   ],
+   "gait": {
+    "walk": 0.4666,
+    "run": 1.5299
+   }
+  },
+  "emberwright-v1": {
+   "url": "emberwright-v1.glb",
+   "bytes": 246372,
+   "hash": "694c8cffdedb6785",
+   "heightM": 1.8253,
+   "triangles": [
+    26896,
+    6994,
+    2173
+   ],
+   "gait": {
+    "walk": 0.4666,
+    "run": 1.5299
+   }
+  },
+  "forager": {
+   "url": "forager.glb",
+   "bytes": 216352,
+   "hash": "c5d686fd32a9ba54",
+   "heightM": 1.7254,
+   "triangles": [
+    24941,
+    6886,
+    2040
+   ],
+   "gait": {
+    "walk": 0.4883,
+    "run": 1.6163
+   }
+  },
+  "forager-v1": {
+   "url": "forager-v1.glb",
+   "bytes": 217004,
+   "hash": "5e0b737546b404da",
+   "heightM": 1.7254,
+   "triangles": [
+    24932,
+    6889,
+    2167
+   ],
+   "gait": {
+    "walk": 0.4883,
+    "run": 1.6163
+   }
+  },
+  "forager-v2": {
+   "url": "forager-v2.glb",
+   "bytes": 216704,
+   "hash": "337ff57b7b84fa56",
+   "heightM": 1.7254,
+   "triangles": [
+    24939,
+    6886,
+    2200
+   ],
+   "gait": {
+    "walk": 0.4883,
+    "run": 1.6163
+   }
+  },
+  "forager-v3": {
+   "url": "forager-v3.glb",
+   "bytes": 217956,
+   "hash": "ea416831bb58a2f8",
+   "heightM": 1.7254,
+   "triangles": [
+    24896,
+    6890,
+    2180
+   ],
+   "gait": {
+    "walk": 0.4883,
+    "run": 1.6163
+   }
+  },
+  "forager_tide": {
+   "url": "forager_tide.glb",
+   "bytes": 218288,
+   "hash": "54b2cf8380af00fc",
+   "heightM": 1.7254,
+   "triangles": [
+    24987,
+    6885,
+    2177
+   ],
+   "gait": {
+    "walk": 0.4883,
+    "run": 1.6163
+   }
+  },
+  "foreman": {
+   "url": "foreman.glb",
+   "bytes": 220856,
+   "hash": "ba08d1976d9d653c",
+   "heightM": 1.7341,
+   "triangles": [
+    24899,
+    6956,
+    2184
+   ],
+   "gait": {
+    "walk": 0.3408,
+    "run": 1.4679
+   }
+  },
+  "foreman-v1": {
+   "url": "foreman-v1.glb",
+   "bytes": 219584,
+   "hash": "d628737eeac635b8",
+   "heightM": 1.7341,
+   "triangles": [
+    24922,
+    6955,
+    2195
+   ],
+   "gait": {
+    "walk": 0.3408,
+    "run": 1.4679
+   }
+  },
+  "foreman-v2": {
+   "url": "foreman-v2.glb",
+   "bytes": 222956,
+   "hash": "2182f6bdbc501cc0",
+   "heightM": 1.7345,
+   "triangles": [
+    24900,
+    6958,
+    2184
+   ],
+   "gait": {
+    "walk": 0.3407,
+    "run": 1.4675
+   }
+  },
+  "foreman-v3": {
+   "url": "foreman-v3.glb",
+   "bytes": 220652,
+   "hash": "4e263ece977b42c3",
+   "heightM": 1.7345,
+   "triangles": [
+    24907,
+    6968,
+    2192
+   ],
+   "gait": {
+    "walk": 0.3407,
+    "run": 1.4675
+   }
+  },
+  "gatekeeper": {
+   "url": "gatekeeper.glb",
+   "bytes": 204968,
+   "hash": "111f1b2b020a7706",
+   "heightM": 1.6764,
+   "triangles": [
+    24406,
+    6976,
+    2189
+   ],
+   "gait": {
+    "walk": 0.4674,
+    "run": 1.4045
+   }
+  },
+  "gatekeeper-v1": {
+   "url": "gatekeeper-v1.glb",
+   "bytes": 202396,
+   "hash": "6dfc3b262e7b013a",
+   "heightM": 1.6764,
+   "triangles": [
+    24343,
+    6976,
+    2190
+   ],
+   "gait": {
+    "walk": 0.4674,
+    "run": 1.4045
+   }
+  },
+  "gatekeeper-v2": {
+   "url": "gatekeeper-v2.glb",
+   "bytes": 204172,
+   "hash": "39117286eb09fcec",
+   "heightM": 1.6764,
+   "triangles": [
+    24403,
+    6975,
+    2195
+   ],
+   "gait": {
+    "walk": 0.4674,
+    "run": 1.4045
+   }
+  },
+  "healer": {
+   "url": "healer.glb",
+   "bytes": 207248,
+   "hash": "eaee446ca49635b3",
+   "heightM": 1.6467,
+   "triangles": [
+    24718,
+    6935,
+    2133
+   ],
+   "gait": {
+    "walk": 0.5639,
+    "run": 1.3208
+   }
+  },
+  "healer-v1": {
+   "url": "healer-v1.glb",
+   "bytes": 209028,
+   "hash": "9d938ee7a62a3be6",
+   "heightM": 1.6467,
+   "triangles": [
+    24728,
+    7000,
+    2149
+   ],
+   "gait": {
+    "walk": 0.5639,
+    "run": 1.3208
+   }
+  },
+  "healer-v2": {
+   "url": "healer-v2.glb",
+   "bytes": 207508,
+   "hash": "c5427d10f4f2ff54",
+   "heightM": 1.6467,
+   "triangles": [
+    24701,
+    6929,
+    2159
+   ],
+   "gait": {
+    "walk": 0.5639,
+    "run": 1.3208
+   }
+  },
+  "healer-v3": {
+   "url": "healer-v3.glb",
+   "bytes": 210964,
+   "hash": "904f9836eb874407",
+   "heightM": 1.6467,
+   "triangles": [
+    24740,
+    6996,
+    2174
+   ],
+   "gait": {
+    "walk": 0.5639,
+    "run": 1.3208
+   }
+  },
+  "lineman": {
+   "url": "lineman.glb",
+   "bytes": 207176,
+   "hash": "8f8b63303a5fca75",
+   "heightM": 1.6895,
+   "triangles": [
+    24989,
+    6953,
+    2199
+   ],
+   "gait": {
+    "walk": 0.5191,
+    "run": 1.6536
+   }
+  },
+  "lineman-v1": {
+   "url": "lineman-v1.glb",
+   "bytes": 210420,
+   "hash": "d7e819d0af5b346b",
+   "heightM": 1.6895,
+   "triangles": [
+    24963,
+    6979,
+    2188
+   ],
+   "gait": {
+    "walk": 0.5191,
+    "run": 1.6536
+   }
+  },
+  "lineman-v2": {
+   "url": "lineman-v2.glb",
+   "bytes": 210096,
+   "hash": "2209c901d5ab9042",
+   "heightM": 1.6895,
+   "triangles": [
+    24960,
+    6949,
+    2200
+   ],
+   "gait": {
+    "walk": 0.5191,
+    "run": 1.6536
+   }
+  },
+  "nightwarden": {
+   "url": "nightwarden.glb",
+   "bytes": 217992,
+   "hash": "de2337ebaa6caca3",
+   "heightM": 1.7145,
+   "triangles": [
+    24408,
+    6978,
+    2155
+   ],
+   "gait": {
+    "walk": 0.4956,
+    "run": 1.4304
+   }
+  },
+  "nightwarden-v1": {
+   "url": "nightwarden-v1.glb",
+   "bytes": 215584,
+   "hash": "c243823cfba5e144",
+   "heightM": 1.7145,
+   "triangles": [
+    24397,
+    6977,
+    2186
+   ],
+   "gait": {
+    "walk": 0.4956,
+    "run": 1.4305
+   }
+  },
+  "nightwarden-v2": {
+   "url": "nightwarden-v2.glb",
+   "bytes": 216180,
+   "hash": "9e5c4c64cfd75e0b",
+   "heightM": 1.7145,
+   "triangles": [
+    24401,
+    6986,
+    2175
+   ],
+   "gait": {
+    "walk": 0.4956,
+    "run": 1.4305
+   }
+  },
+  "pilgrim": {
+   "url": "pilgrim.glb",
+   "bytes": 217464,
+   "hash": "9e569f5995f532cd",
+   "heightM": 1.5487,
+   "triangles": [
+    23943,
+    6927,
+    2184
+   ],
+   "gait": {
+    "walk": 0.3874,
+    "run": 1.3017
+   }
+  },
+  "pilgrim-v1": {
+   "url": "pilgrim-v1.glb",
+   "bytes": 218596,
+   "hash": "71a06037856913cc",
+   "heightM": 1.5487,
+   "triangles": [
+    23943,
+    6925,
+    2192
+   ],
+   "gait": {
+    "walk": 0.3874,
+    "run": 1.3017
+   }
+  },
+  "pilgrim-v2": {
+   "url": "pilgrim-v2.glb",
+   "bytes": 217804,
+   "hash": "8351a0b85b06bfcf",
+   "heightM": 1.5487,
+   "triangles": [
+    23934,
+    6967,
+    2182
+   ],
+   "gait": {
+    "walk": 0.3874,
+    "run": 1.3017
+   }
+  },
+  "pilgrim-v3": {
+   "url": "pilgrim-v3.glb",
+   "bytes": 218440,
+   "hash": "df4caf3f9e2d142c",
+   "heightM": 1.548,
+   "triangles": [
+    23968,
+    6913,
+    2184
+   ],
+   "gait": {
+    "walk": 0.3876,
+    "run": 1.3023
+   }
+  },
+  "professor": {
+   "url": "professor.glb",
+   "bytes": 206140,
+   "hash": "596e5e4755eb83a2",
+   "heightM": 1.6637,
+   "triangles": [
+    23280,
+    6980,
+    2186
+   ],
+   "gait": {
+    "walk": 0.4586,
+    "run": 1.1648
+   }
+  },
+  "professor-v1": {
+   "url": "professor-v1.glb",
+   "bytes": 209940,
+   "hash": "c0daf2086dca0b5c",
+   "heightM": 1.6637,
+   "triangles": [
+    23277,
+    6977,
+    2188
+   ],
+   "gait": {
+    "walk": 0.4586,
+    "run": 1.1648
+   }
+  },
+  "professor-v2": {
+   "url": "professor-v2.glb",
+   "bytes": 206412,
+   "hash": "3b3e044bc525c029",
+   "heightM": 1.6637,
+   "triangles": [
+    23277,
+    6971,
+    2192
+   ],
+   "gait": {
+    "walk": 0.4586,
+    "run": 1.1648
+   }
+  },
+  "professor-v3": {
+   "url": "professor-v3.glb",
+   "bytes": 206628,
+   "hash": "c53ef2290951f658",
+   "heightM": 1.6637,
+   "triangles": [
+    23268,
+    6982,
+    2196
+   ],
+   "gait": {
+    "walk": 0.4586,
+    "run": 1.1648
+   }
+  },
+  "professor-v4": {
+   "url": "professor-v4.glb",
+   "bytes": 205640,
+   "hash": "947c17f3becbba9a",
+   "heightM": 1.6637,
+   "triangles": [
+    23278,
+    6979,
+    2198
+   ],
+   "gait": {
+    "walk": 0.4586,
+    "run": 1.1648
+   }
+  },
+  "provisioner": {
+   "url": "provisioner.glb",
+   "bytes": 208084,
+   "hash": "af878e6045e13cc5",
+   "heightM": 1.6805,
+   "triangles": [
+    24955,
+    6991,
+    2194
+   ],
+   "gait": {
+    "walk": 0.4724,
+    "run": 1.211
+   }
+  },
+  "provisioner-v1": {
+   "url": "provisioner-v1.glb",
+   "bytes": 206768,
+   "hash": "4e2fb764b3114e60",
+   "heightM": 1.6805,
+   "triangles": [
+    24925,
+    6989,
+    2196
+   ],
+   "gait": {
+    "walk": 0.4724,
+    "run": 1.211
+   }
+  },
+  "provisioner-v2": {
+   "url": "provisioner-v2.glb",
+   "bytes": 210568,
+   "hash": "f7b87d43e7e97843",
+   "heightM": 1.6805,
+   "triangles": [
+    24930,
+    6988,
+    2192
+   ],
+   "gait": {
+    "walk": 0.4724,
+    "run": 1.211
+   }
+  },
+  "provisioner-v3": {
+   "url": "provisioner-v3.glb",
+   "bytes": 206852,
+   "hash": "194e054ee676163c",
+   "heightM": 1.6805,
+   "triangles": [
+    24966,
+    6993,
+    2194
+   ],
+   "gait": {
+    "walk": 0.4724,
+    "run": 1.211
+   }
+  },
+  "provisioner-v4": {
+   "url": "provisioner-v4.glb",
+   "bytes": 209156,
+   "hash": "ef1bf79fdbc09bd7",
+   "heightM": 1.6805,
+   "triangles": [
+    24937,
+    6989,
+    2193
+   ],
+   "gait": {
+    "walk": 0.4724,
+    "run": 1.211
+   }
+  },
+  "starcounter": {
+   "url": "starcounter.glb",
+   "bytes": 250624,
+   "hash": "51169e64b7a78a04",
+   "heightM": 1.8509,
+   "triangles": [
+    26880,
+    6969,
+    2155
+   ],
+   "gait": {
+    "walk": 0.3139,
+    "run": 1.4257
+   }
+  },
+  "starcounter-v1": {
+   "url": "starcounter-v1.glb",
+   "bytes": 249568,
+   "hash": "77037f0c21c62e81",
+   "heightM": 1.8509,
+   "triangles": [
+    26851,
+    6968,
+    2164
+   ],
+   "gait": {
+    "walk": 0.3139,
+    "run": 1.4257
+   }
+  },
+  "stonewright": {
+   "url": "stonewright.glb",
+   "bytes": 210392,
+   "hash": "7d7b4177db97fdd7",
+   "heightM": 1.5228,
+   "triangles": [
+    24023,
+    6980,
+    2148
+   ],
+   "gait": {
+    "walk": 0.5661,
+    "run": 1.4126
+   }
+  },
+  "stonewright-v1": {
+   "url": "stonewright-v1.glb",
+   "bytes": 209964,
+   "hash": "de9a5e94661cf627",
+   "heightM": 1.5228,
+   "triangles": [
+    24022,
+    6980,
+    2154
+   ],
+   "gait": {
+    "walk": 0.5661,
+    "run": 1.4126
+   }
+  },
+  "stonewright-v2": {
+   "url": "stonewright-v2.glb",
+   "bytes": 212344,
+   "hash": "ee596ed7f2570b9a",
+   "heightM": 1.5228,
+   "triangles": [
+    24038,
+    6980,
+    2153
+   ],
+   "gait": {
+    "walk": 0.5661,
+    "run": 1.4126
+   }
+  },
+  "stonewright_tide": {
+   "url": "stonewright_tide.glb",
+   "bytes": 211212,
+   "hash": "4fd3255affc36b1e",
+   "heightM": 1.5228,
+   "triangles": [
+    24030,
+    6983,
+    2186
+   ],
+   "gait": {
+    "walk": 0.5661,
+    "run": 1.4126
+   }
+  },
+  "stormrunner": {
+   "url": "stormrunner.glb",
+   "bytes": 245496,
+   "hash": "ed93c9c3abf67a9b",
+   "heightM": 1.8272,
+   "triangles": [
+    26969,
+    6987,
+    2185
+   ],
+   "gait": {
+    "walk": 0.4691,
+    "run": 1.4688
+   }
+  },
+  "stormrunner-v1": {
+   "url": "stormrunner-v1.glb",
+   "bytes": 242976,
+   "hash": "18986154f49df27c",
+   "heightM": 1.8272,
+   "triangles": [
+    26964,
+    6999,
+    2200
+   ],
+   "gait": {
+    "walk": 0.4691,
+    "run": 1.4688
+   }
+  },
+  "stormrunner-v2": {
+   "url": "stormrunner-v2.glb",
+   "bytes": 244976,
+   "hash": "f7ba4324191c771f",
+   "heightM": 1.8272,
+   "triangles": [
+    26925,
+    6999,
+    2195
+   ],
+   "gait": {
+    "walk": 0.4691,
+    "run": 1.4688
+   }
+  },
+  "stormrunner_dusk": {
+   "url": "stormrunner_dusk.glb",
+   "bytes": 244056,
+   "hash": "b1dc3546a2d33119",
+   "heightM": 1.8272,
+   "triangles": [
+    26977,
+    6988,
+    2165
+   ],
+   "gait": {
+    "walk": 0.4691,
+    "run": 1.4688
+   }
+  },
+  "tidewarden": {
+   "url": "tidewarden.glb",
+   "bytes": 240036,
+   "hash": "ccd2be1d831d7dda",
+   "heightM": 1.6908,
+   "triangles": [
+    26909,
+    6715,
+    2135
+   ],
+   "gait": {
+    "walk": 0.3683,
+    "run": 1.4302
+   }
+  },
+  "tidewarden-v1": {
+   "url": "tidewarden-v1.glb",
+   "bytes": 241356,
+   "hash": "a641f2fa55df2cb7",
+   "heightM": 1.6908,
+   "triangles": [
+    26852,
+    6714,
+    2125
+   ],
+   "gait": {
+    "walk": 0.3683,
+    "run": 1.4302
+   }
+  },
+  "wayfinder": {
+   "url": "wayfinder.glb",
+   "bytes": 209160,
+   "hash": "8d469c4c8f4b5c3c",
+   "heightM": 1.6333,
+   "triangles": [
+    24945,
+    6990,
+    2100
+   ],
+   "gait": {
+    "walk": 0.5435,
+    "run": 1.7142
+   }
+  },
+  "wayfinder-v1": {
+   "url": "wayfinder-v1.glb",
+   "bytes": 210320,
+   "hash": "d914a047783e665b",
+   "heightM": 1.6333,
+   "triangles": [
+    24934,
+    6994,
+    2052
+   ],
+   "gait": {
+    "walk": 0.5435,
+    "run": 1.7142
+   }
+  },
+  "wayfinder-v2": {
+   "url": "wayfinder-v2.glb",
+   "bytes": 207852,
+   "hash": "d1667ff7a5e362df",
+   "heightM": 1.6333,
+   "triangles": [
+    24916,
+    6997,
+    2052
+   ],
+   "gait": {
+    "walk": 0.5435,
+    "run": 1.7142
+   }
+  },
+  "wayfinder-v3": {
+   "url": "wayfinder-v3.glb",
+   "bytes": 213316,
+   "hash": "1ec6bdc43e242069",
+   "heightM": 1.6333,
+   "triangles": [
+    24924,
+    6998,
+    2003
+   ],
+   "gait": {
+    "walk": 0.5435,
+    "run": 1.7142
+   }
+  },
+  "witness": {
+   "url": "witness.glb",
+   "bytes": 234820,
+   "hash": "d7c2db04ccc9fed6",
+   "heightM": 1.6908,
+   "triangles": [
+    27384,
+    6992,
+    2200
+   ],
+   "gait": {
+    "walk": 0.5184,
+    "run": 1.6534
+   }
+  },
+  "witness-v1": {
+   "url": "witness-v1.glb",
+   "bytes": 232164,
+   "hash": "8b93193eca34b34d",
+   "heightM": 1.6908,
+   "triangles": [
+    27343,
+    6985,
+    2199
+   ],
+   "gait": {
+    "walk": 0.5184,
+    "run": 1.6534
+   }
+  },
+  "witness-v2": {
+   "url": "witness-v2.glb",
+   "bytes": 235964,
+   "hash": "6e8fbd614b19157c",
+   "heightM": 1.6908,
+   "triangles": [
+    27423,
+    6988,
+    2199
+   ],
+   "gait": {
+    "walk": 0.5184,
+    "run": 1.6534
+   }
+  },
+  "witness-v3": {
+   "url": "witness-v3.glb",
+   "bytes": 232384,
+   "hash": "7cfc066c771e06f5",
+   "heightM": 1.6908,
+   "triangles": [
+    27400,
+    6992,
+    2197
+   ],
+   "gait": {
+    "walk": 0.5184,
+    "run": 1.6534
+   }
+  }
+ },
+ "looks": {
+  "casual_male": "witness",
+  "casual_female": "wayfinder",
+  "casual2_male": "drifter",
+  "casual2_male:dusk": "drifter_dusk",
+  "casual2_female": "stormrunner",
+  "casual2_female:dusk": "stormrunner_dusk",
+  "casual3_male": "apprentice",
+  "suit_male": "provisioner",
+  "doctor_female_young": "healer",
+  "soldier_male": "gatekeeper",
+  "cowboy_male": "forager",
+  "cowboy_male:tide": "forager_tide",
+  "cowboy_female": "stonewright",
+  "cowboy_female:tide": "stonewright_tide",
+  "viking_male": "foreman",
+  "blue_soldier_male": "lineman",
+  "kimono_male": "pilgrim",
+  "ninja_male": "nightwarden",
+  "knight_male": "bastion",
+  "knight_male:forge": "bastion_forge",
+  "knight_golden_male": "champion",
+  "old_classy_female": "professor",
+  "old_classy_male": "archivist",
+  "pirate_male": "tidewarden",
+  "emberwright": "emberwright",
+  "starcounter": "starcounter",
+  "casual_male:v1": "witness-v1",
+  "casual_male:v2": "witness-v2",
+  "casual_male:v3": "witness-v3",
+  "casual_female:v1": "wayfinder-v1",
+  "casual_female:v2": "wayfinder-v2",
+  "casual_female:v3": "wayfinder-v3",
+  "casual2_male:v1": "drifter-v1",
+  "casual2_male:v2": "drifter-v2",
+  "casual2_female:v1": "stormrunner-v1",
+  "casual2_female:v2": "stormrunner-v2",
+  "casual3_male:v1": "apprentice-v1",
+  "casual3_male:v2": "apprentice-v2",
+  "casual3_male:v3": "apprentice-v3",
+  "suit_male:v1": "provisioner-v1",
+  "suit_male:v2": "provisioner-v2",
+  "suit_male:v3": "provisioner-v3",
+  "suit_male:v4": "provisioner-v4",
+  "doctor_female_young:v1": "healer-v1",
+  "doctor_female_young:v2": "healer-v2",
+  "doctor_female_young:v3": "healer-v3",
+  "soldier_male:v1": "gatekeeper-v1",
+  "soldier_male:v2": "gatekeeper-v2",
+  "cowboy_male:v1": "forager-v1",
+  "cowboy_male:v2": "forager-v2",
+  "cowboy_male:v3": "forager-v3",
+  "cowboy_female:v1": "stonewright-v1",
+  "cowboy_female:v2": "stonewright-v2",
+  "viking_male:v1": "foreman-v1",
+  "viking_male:v2": "foreman-v2",
+  "viking_male:v3": "foreman-v3",
+  "blue_soldier_male:v1": "lineman-v1",
+  "blue_soldier_male:v2": "lineman-v2",
+  "kimono_male:v1": "pilgrim-v1",
+  "kimono_male:v2": "pilgrim-v2",
+  "kimono_male:v3": "pilgrim-v3",
+  "ninja_male:v1": "nightwarden-v1",
+  "ninja_male:v2": "nightwarden-v2",
+  "knight_male:v1": "bastion-v1",
+  "knight_golden_male:v1": "champion-v1",
+  "old_classy_female:v1": "professor-v1",
+  "old_classy_female:v2": "professor-v2",
+  "old_classy_female:v3": "professor-v3",
+  "old_classy_female:v4": "professor-v4",
+  "old_classy_male:v1": "archivist-v1",
+  "old_classy_male:v2": "archivist-v2",
+  "old_classy_male:v3": "archivist-v3",
+  "pirate_male:v1": "tidewarden-v1",
+  "emberwright:v1": "emberwright-v1",
+  "starcounter:v1": "starcounter-v1"
+ }
+}

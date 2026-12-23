@@ -27,12 +27,14 @@ export const BIKE = Object.freeze({
   model: 'bicycle',
   /** scad/npc/bicycle.scad's height (cm, the grips' top: frames.npc.json) / 100: the GLB is 1 m tall. */
   heightM: 0.5955,
+  /** Drawn this much bigger than it is modelled (2026-12-23: the people have real legs now); every length below is as modelled. */
+  sizeK: 1.28,
   /** Wheel radius to the tyre (scad R). */
   wheelRadiusM: 0.26,
   /** Wheel turns per crank turn, the cadence cap (crank rad/s) and the drawn wheel-spin cap (rad/s). */
   gear: 2.2, crankMaxRad: 12.5, wheelMaxRad: 11,
-  /** The rider's root (the feet) in the bike's frame, seated: up onto the saddle, a little behind the bottom bracket. */
-  seat: Object.freeze([0, 0.17, -0.055] as const),
+  /** The saddle's top (scad SEAT) and how high a sitting rider's hip joints are above it (m, as drawn); each rider's own leg length does the rest. */
+  saddle: Object.freeze([0, 0.47, -0.07] as const), hipAboveM: 0.065,
   /** The left grip's centre (scad (19, −27, 58)); the right one mirrors x. */
   grip: Object.freeze([0.19, 0.58, 0.27] as const),
   /** The wrist rides this far above / behind the grip, the fist round it. */
@@ -120,7 +122,7 @@ export class BikeBody {
   constructor(t: CreatureRigTemplate, material: Material, ud: Record<string, unknown>) {
     this.root.name = 'ewa:bike';
     const body = cloneSkinned(t.scene);
-    body.scale.setScalar(BIKE.heightM);
+    body.scale.setScalar(BIKE.heightM * BIKE.sizeK);
     const bones = new Map<string, Object3D>();
     body.traverse((n) => { bones.set(n.name, n); });
     this.mesh = mountMesh(body, material, ud, 'bike');

@@ -23,7 +23,7 @@ import { Color, Group, InstancedMesh, Matrix4, Object3D, TorusGeometry, Vector3 
 import type { BufferGeometry, Mesh } from 'three/webgpu';
 import type { AuraKind, BattlerRef } from '../contracts.js';
 import type { CreatureBillboard } from '../sprites/billboard.js';
-import { PALETTES } from './cinema.js';
+import { PALETTES, trainerScale, wristRadius } from './cinema.js';
 import type { CinemaDeps, CinemaSequence, CinemaSet, Grade } from './cinema.js';
 import { FloorSigil, Shell, Strands } from './cinemaKit.js';
 import type { Backdrop, CinemaPalette, Pillar } from './cinemaKit.js';
@@ -37,8 +37,10 @@ export const TRANSFORMATION = Object.freeze({
   /** the client swaps the creature for its form here, inside the sealed shell */
   swapMs: 2250,
   crackMs: 2400, burstMs: 2700, heroMs: 3150, releaseMs: 4050, totalMs: 4600,
-  /** the trainer's shot: metres in front, to the side and up; the lens (deg) */
-  trainerM: 2.35, trainerSideM: 0.75, trainerFov: 40,
+  /** the trainer's shot: metres in front and to the side of a grown one; the lens (deg) */
+  trainerM: 1.95, trainerSideM: 0.6, trainerFov: 37,
+  /** the band: the cuff's least radius (it opens over a sleeve, `sleeveGapM` clear of it), its width, the lens' size */
+  cuffM: 0.045, sleeveGapM: 0.008, cuffWide: 0.15, lensM: 0.034,
   debris: 30,
 });
 const T = TRANSFORMATION;
@@ -118,6 +120,10 @@ export class Transformation implements CinemaSequence {
   private o: TransformOptions | null = null;
   /** the trainer's actor (null: nobody stands there; the shot shows the light alone) */
   private who: string | null = null;
+  /** its size against a grown one */
+  private size = 1;
+  /** the band's radius on this trainer's arm (m) */
+  private band = 0.05;
   private majin = true;
   private pal: CinemaPalette = PALETTES.majin;
   private fx = burstRecipes(PALETTES.majin, true);
@@ -186,6 +192,8 @@ export class Transformation implements CinemaSequence {
     this.fr.set(-this.f.z, 0, this.f.x);
     d.trainerSpot(o.ref.side, this.man);
     this.who = d.trainerId(o.ref.side);
+    this.size = trainerScale(d.actors, this.who);
+    this.band = Math.max(T.cuffM * this.size, Math.min(0.14, wristRadius(d.actors, this.who) + T.sleeveGapM));
     this.man.y = this.who !== null && d.actors.feetOf(this.who, _a) !== null ? _a.y : this.feet.y;
     this.tf.subVectors(d.center, this.man).setY(0).normalize();
     this.tr.set(-this.tf.z, 0, this.tf.x);
@@ -256,20 +264,21 @@ export class Transformation implements CinemaSequence {
     const w = env(t, 0, 90, T.releaseMs - 250, T.releaseMs + 150);
     if (who !== null && w > 0) d.actors.setAct(who, 'band', s, w);
     if (who === null || !d.actors.wristOf(who, true, this.wrist, this.along)) {
-      this.wrist.copy(this.man).addScaledVector(this.tf, 0.3); this.wrist.y += lerp(1.05, 1.75, easeOut(seg(t, 920, 1100)));
+      this.wrist.copy(this.man).addScaledVector(this.tf, 0.3); this.wrist.y += this.size * lerp(1.1, 1.6, easeOut(seg(t, 920, 1100)));
       this.along.set(0, 1, 0);
     }
     const on = env(t, 60, 260, T.releaseMs - 100, T.releaseMs + 200);
     const beat = this.beat(t);
-    _a.copy(this.wrist).addScaledVector(this.along, -0.05);
+    const z = this.size;
+    _a.copy(this.wrist).addScaledVector(this.along, -0.03 * z);
     this.cuff.position.copy(_a); this.cuff.lookAt(_b.copy(_a).add(this.along));
-    this.cuff.scale.set(0.1, 0.1, 0.26); this.cuff.visible = on > 0.02;
+    this.cuff.scale.set(this.band, this.band, T.cuffWide * z); this.cuff.visible = on > 0.02;
     // the lens sits on the cuff's side the camera sees
     _b.copy(d.rig.camera.position).sub(_a); _b.addScaledVector(this.along, -_b.dot(this.along)).normalize();
-    _a.addScaledVector(_b, 0.115);
+    _a.addScaledVector(_b, this.band * 1.1);
     const held = t < T.sealMs ? 1 : 1 - 0.5 * seg(t, T.sealMs, T.burstMs);
-    this.lens.position.copy(_a); this.lens.lookAt(_b.add(_a)); this.lens.scale.set(0.062, 0.062, 0.03); alphaOf(this.lens, on * (0.55 + 0.45 * beat) * held);
-    this.flare.position.copy(_a); this.flare.quaternion.copy(d.rig.camera.quaternion); this.flare.scale.setScalar(0.34 + 0.6 * beat); alphaOf(this.flare, on * (0.3 + 0.7 * beat) * held * (1 - 0.55 * seg(t, T.launchMs + 60, T.launchMs + 200)));
+    this.lens.position.copy(_a); this.lens.lookAt(_b.add(_a)); this.lens.scale.set(T.lensM * z, T.lensM * z, T.lensM * 0.5 * z); alphaOf(this.lens, on * (0.55 + 0.45 * beat) * held);
+    this.flare.position.copy(_a); this.flare.quaternion.copy(d.rig.camera.quaternion); this.flare.scale.setScalar((0.2 + 0.42 * beat) * z); alphaOf(this.flare, on * (0.3 + 0.7 * beat) * held * (1 - 0.55 * seg(t, T.launchMs + 60, T.launchMs + 200)));
     // each beat, and the launch, throws a ring of light off the lens
     for (let i = 0; i < this.rings.length; i++) {
       const m = this.rings[i]!; const at = i < 2 ? T.beats[i]! : T.launchMs;
@@ -441,9 +450,9 @@ export class Transformation implements CinemaSequence {
     if (t < T.launchMs + 40) {
       // the trainer: low, close, creeping in; at the launch it tips up after the fist
       const k = seg(t, 0, T.launchMs); const up = easeOut(seg(t, 900, T.launchMs + 40));
-      c.pos.copy(this.man).addScaledVector(this.tf, T.trainerM - 0.45 * k).addScaledVector(this.tr, (T.trainerSideM - 0.25 * k) * -this.s);
-      c.pos.y = this.man.y + lerp(0.95, 0.72, k);
-      c.look.copy(this.man).addScaledVector(this.tf, 0.1); c.look.y = this.man.y + lerp(1.02, 1.32, up);
+      c.pos.copy(this.man).addScaledVector(this.tf, (T.trainerM - 0.35 * k) * this.size).addScaledVector(this.tr, (T.trainerSideM - 0.2 * k) * this.size * -this.s);
+      c.pos.y = this.man.y + this.size * lerp(1.12, 0.92, k);
+      c.look.copy(this.man).addScaledVector(this.tf, 0.1); c.look.y = this.man.y + this.size * lerp(1.2, 1.42, up);
       c.fov = lerp(T.trainerFov, T.trainerFov - 3, k); c.roll = 0.05 * this.s * (1 - k);
     } else if (t < T.meetMs + 130) {
       // both of them in profile, the light between them: the camera falls back and slides after it

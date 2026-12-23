@@ -777,6 +777,11 @@ New: `ground-cover.test.ts` (mask, Pillar 7 arena, reveal, cutaway), `battle-fra
 
 # Part 6 — KayKit 3D characters (2026-10-05)
 
+> **Superseded 2026-12-23** by "The sculpted people" at the end of this file: the bodies, the atlas, the accessories and
+> the shared clips are gone. What still holds from here: the gait by measured speed (C4), the facing (C5), the clip and
+> pose weights (C6, except that the wave is a clip now), the shadow casters and culling (C8) and the grounding and
+> anchors (C9). The numbers under "Measured" are the old set's.
+
 Scope: the user's decision of 2026-10-05 — "3D people with 2D creatures" — with the KayKit "Adventurers 2.0" free
 pack (Kay Lousberg, CC0) instead of the Quaternius mannequins. Creatures stay lit billboards (§10.4). The pixel-art
 character runtime of 2026-09-30 (`sprites/characterAtlas.ts`, `sprites/characterAnim.ts`, the instanced card path in
@@ -2905,7 +2910,7 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 
 - `stage/npcModels.ts` `NpcModelStage` (exposed as `Renderer.npcModels`, a no-op on hosts without it) draws rigged set
   pieces built by `tools/creature-models --npc` into `/npc-models/` (`RendererOptions.npcModelsUrl`, default
-  `'/npc-models/'`, null = none): people and props that are not actors (no KayKit body, gait or nameplate). The client
+  `'/npc-models/'`, null = none): people and props that are not actors (no character body, gait or nameplate). The client
   places them per zone with `set(specs)` (`[]` clears) and plays a clip with `play(id, name)`.
 - Each model is a `CreatureRigPlayer` on its own clone, so the creatures' clip contract holds: `idle` loops (here: playing
   the table), an `idle_*` fidget now and then, any clip once on demand (`talk`, `cheer`). They never move, so `walk`
@@ -2932,6 +2937,8 @@ The user's call: most of a zone never moves, so only the player, villagers and c
   `rigs/npc/bicycle.mjs`) into `/npc-models/bicycle.rig.glb` (61 KiB, under the total line; the KayKit `models/` set
   is untouched). Six joints: `frame`, `wheel_front` / `wheel_rear`, `crank` with `pedal_l` / `pedal_r`, rigid parts
   (`seams: false`). Its `idle` / `ride` clips exist for the pipeline's contract only: the pool turns the joints itself.
+- Since 2026-12-23 the bike is drawn 1.28 times as big as it is modelled (`BIKE.sizeK`) and seats each rider by the height
+  of their own hip joints: it was sized for the short legs of the KayKit set ("The sculpted people" below).
 - `ActorPool.setMount?(id, 'bike' | null)` (optional in the contract, absent on fakes). The `CharacterPool` takes the
   NPC-set source as `mounts` (wiring.ts shares one source with `NpcModelStage`), loads the bike once on the first
   rider, and keeps freed bodies for the next. No model = the rider stays on foot with one warning.
@@ -3455,8 +3462,66 @@ always used. Bob, poses, hurt flash, dissolve, auras and the shiny palette are u
   creatures of sides holding a band, and their forms. A body not there in time shows the card.
 - `CharacterPool.setAct` must be repeated every frame; `wristOf` reads the pose of the last frame. The band sits on the
   left wrist, the orb arm is the right one.
+- Trainer shots are written for a grown trainer (head joint 1.17 m) and scaled by `trainerScale` (a child about 0.84). The
+  band's radius is read off the body (`wristRadius`: the left sleeve just above the wrist, from the bind pose, once per
+  geometry), so it sits round a wide cuff and on a bare wrist alike.
 - The aura of the form is held dark (`AuraSystem.hold`) from the start of the sequence to the burst.
 - No blue in the Majin palette: bloom and the tone map lift it to pink (as in `aura.ts`).
 - Sandbox: `?demo=battle` stands two trainers at their slots (`&own=`, `&rival=` looks, `&trainers=0` for none);
   `__ewaSandbox.part3.transform(side, kind, form?, at?)`, `faceoff(at?)`, `send(side)`, `cineSeek(ms)`. Seek forward only:
   a beat fires when it is passed.
+
+## The sculpted people (2026-12-23, SPEC §10.7.6, §10.7.7)
+
+The KayKit characters of Part 6 are replaced by sculpted models of our own, in the same hand as the creatures. The asset
+side is `tools/creature-models` (README "The people (`--trainers`)", SCULPTING.md "People"); render draws what
+`src/people.mjs` packs into `public/people/`.
+
+| File | What |
+|---|---|
+| `stage/looks.ts` | `people.json` mirror (`parseCharacterSet`: a model or look with a missing part is left out), `resolveLook` (variant, base look, hash pick), `CharacterSource` and the browser `createPeopleSource` (GLTFLoader + MeshoptDecoder; no KTX2) |
+| `stage/characterMaterial.ts` | the one `'character'` material: painted vertex colour, the glow mask in its alpha, floor and rim |
+| `stage/actors.ts` | `CharacterPool`: clones, LOD, gait, looking round, emotes, poses, held tools, mounts, decals, shadow casters |
+| `stage/mounts.ts` | `BIKE.sizeK`, `BIKE.hipAboveM` |
+| `stage/wiring.ts` | `createPeopleSource({ baseUrl: peopleUrl })`; `RendererOptions.peopleUrl` (default `/people/`) replaces `modelsUrl` |
+| `sandbox/part3.ts` | `?demo=people` shows every look of `people.json` |
+
+Decisions:
+
+- **Everything a person has is in their model.** No atlas tile per actor, no accessory parented to a hand: a look id is one
+  GLB, and a coloured version is a GLB of its own. That costs bytes (75 files, 16.4 MB; one person 202 to 251 KB) and
+  saves the second draw, the second material layout and the slot rotations.
+- **One program for everybody.** The bone count is part of a skinned material's shader (`evenSkeleton`, as for the creature
+  rigs): each skeleton is filled up to `RIG.bones` = 48 with its root bone. The people have 28 to 40 joints. Before this a
+  newcomer with a count of their own took 4 to 7 s to appear in the running game. Now the first person of a vertex layout
+  compiles (`layoutOf`; every body, scene and shadow pass, `ActorPoolOptions.compile`) and everybody after them finds
+  that build. A model with another attribute format or stride would be a second layout and wait again: keep `people.mjs`
+  the only writer.
+- **Three bodies, one skeleton.** The lighter bodies are index lists over the same vertices, so they skin alike and nothing
+  but the index is uploaded twice. `SkeletonUtils.clone` gives each body a skeleton of its own over the same bones; the
+  pool binds all of them to the first. `pickLod` switches at 9 and 26 m with 8 % of slack on both sides
+  (`CHARACTER.lodM`, `lodHysteresis`) and hands the shadow flag over to the body on show.
+- **Gait in body heights.** The manifest gives the planted toe's speed per person as body heights per second, so the clip's
+  natural speed is `gait × heightM`: walk 0.27 (the archivist) to 0.93 m/s, run 1.79 to 2.89 m/s. The protocol's 4.2 and
+  7 m/s stay inside `runScaleMax` 4 for everyone.
+- **Poses are taken off again.** The pool's poses (riding, surfing, the emote wheel, the staged acts) turn joints after the
+  mixer. The mixer does not write a value that did not change, nor a joint no clip moves, so the next frame's pose would
+  start from the last one and add up. Each instance keeps the rotations the clips left for the joints in `POSED`
+  (`clean`) and puts them back before `mixer.update` whenever a pose went on top (`dirty`).
+- **Held tools** hang on joints named `prop_…` (today only the starcounter's staff). They shrink to nothing while riding,
+  surfing, sitting on a creature, in a staged act or in a posed emote other than the bow, and come back after it.
+- **Looking round.** `idle_look` blends in every 7 to 16 s (`lookEveryS`, seeded by the actor's id and how often they have
+  looked) while standing with nothing else to do; walking, an emote or an act ends it.
+- **Emotes.** The wave is a clip now, each person's own. Of the spine's six only sad is still procedural (nobody has a
+  downcast clip). `throw` ships in every model but nothing plays it yet: the staged orb throw is the pool's own act.
+- **The bicycle** is drawn at `BIKE.sizeK` 1.28; the lengths in `BIKE` stay as modelled and are scaled where they are used.
+  The rider's root goes to the saddle minus their own hip height (`hipRestY`), so a child sits as well as a grown-up.
+- **Glow** is the creature models' rule: emissive = albedo × mask × 1.35 (lanterns, forge vents, orb gems).
+
+- **The crowd** at a battle (`spectator_<seed>_<n>`) is six different characters, always in a coloured version, so the
+  people the story knows never stand among the onlookers and nobody watches next to their twin (`resolveLook`).
+- **First person**: the eye went from 1.2 to 1.4 m above the feet (`FP_EYE_HEIGHT_M`), where the new faces are.
+- **The warm-up figure** has exactly the vertex layout of the shipped GLBs (a test compares them), so its program serves
+  every person: the whole cast stands within half a second of the first frame (ten people in Ewa Utopia).
+
+Tests: `actors.test.ts` (26). Content decides who wears which version (`personLook`, content notes "Who wears which face").

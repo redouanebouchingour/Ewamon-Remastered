@@ -54,7 +54,8 @@ zenryu reward have no field in §3.9 `BattlePassReward` and are dropped (the row
 **D10 — 19 looks, not 20.** `assets-src/models/quaternius/` holds 19 GLTF stems; `LOOKS` in `src/data/bodies.ts`
 is their snake_case (`casual_male`, `old_classy_female`, …). `40-pipelines.md` says 20; the manifest key spelling
 should be reconciled against `LOOKS` when the model pipeline lands. Every `NpcDef`/`TrainerDef`/`LeagueTrainer`
-`look` and every `BodyDef.look` is validated against `LOOKS`.
+`look` and every `BodyDef.look` is validated against `LOOKS`. (Since 2026-12-23 the ids only name kinds of people, 21 of them,
+and the pack is gone: "Who wears which face" at the end of this file.)
 
 **D11 — `validate(opts?, tables?)`** takes an optional `{ skipHeightfields }` and an optional override of the six
 core tables (`DEFAULT_TABLES`) so mutation tests can inject a dangling move or an unmirrored link without
@@ -935,7 +936,7 @@ there (17 forms rise past their species, e.g. hyoryu 3.5 → Majin 3.8 m); the r
   client-side movement blocker only, like a gate: prediction is stricter than the server, never looser.
 - Talking: their lines, paging past the last (the challenge) starts the battle, Escape walks away; once beaten, their
   `defeat` line and the challenge again (the server keeps the cooldown). The lines double as the NPC chat persona.
-- The battle shows their `look` (a KayKit body), not the rigged model.
+- The battle shows their `look` (a person of `public/people/`), not the rigged model.
 
 ## kelvyre (#181), the divided mythical (2026-10-30)
 
@@ -1211,3 +1212,21 @@ old hues so a re-run reproduces `shinyDerived.ts`.
 - 2026-12-19 M7: `UTOPIA_LANDMARKS` (14 original set pieces with models `ulm_*`, heights and yaws), `UTOPIA_STAR_STONES`
   (7), the discovery flags in the registry (`setBy: 'server'`, as the Dreamrift's), the achievements Utopia Cartographer
   and Seven Stars (36 achievements), five fan campers in Utopia's NPCs, and the Gravity Crater's bowl in the sculpt.
+
+## Who wears which face (2026-12-23; SPEC §3.12)
+
+- The characters are sculpted people now (`tools/creature-models/sculpt/trainers/`, `public/people/people.json`). A look id
+  names a kind of person; the old ids stay (`casual_male`, `old_classy_female` …), because saves and rivals hold them.
+  `cast.mjs` there maps a look to its person. New looks: `emberwright` and `starcounter` (21 in all).
+- `data/people.ts` `personLook(look, name)` gives an NPC, trainer or rival one of the coloured versions of their look
+  (`<look>:v1` …), from a hash of look and name: the same person in the world, in their hall and in battle, without a field
+  on any def. `LOOK_VERSIONS` counts the versions per look (1 to 4; a new version there needs its model in the tool's
+  `_versions.mjs`). A look that already names a palette, or has no versions, passes through.
+- `FACES` fixes the people of the story by name (0 = the plain look): the leaders, the Wardens, the champion, Sable, Wynn,
+  the Provision. The plain look is otherwise the players' own: `personLook` is never applied to a player body.
+- New bodies: `emberwright_f`, `tidewarden_m`, `stormrunner`, `starcounter_f` (18 in all).
+- Other looks for a few named people, now that somebody fits them better: Nyx Hollow (`ninja_male`), Warden Kirei and the
+  astronomer of Skyrend (`starcounter`), the smith of Cinderhold, Kindler Ysolde and Flame Guardian Ignatia
+  (`emberwright`). Only the `look` field moved, so no layout, heightfield or fixture did.
+- Test: `people.test.ts` (stable versions, outdoors nobody stands in the same place as their double, `people.json` has a
+  model for every look, palette and version).

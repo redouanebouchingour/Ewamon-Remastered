@@ -252,11 +252,20 @@ describe('§40.5.3 regression gate', () => {
 describe('§40.6 --bytes roll-up', () => {
   const MiB = 1024 * 1024;
 
-  function fakePublic(o: Partial<Record<'creatures' | 'models' | 'materials', number>> & { audio?: number | null; misc?: number; stray?: number; licences?: boolean } = {}): string {
+  /** A `people.json` whose line comes to `total`: the manifest's own size counts, so the last model takes the rest. */
+  function peopleManifest(total: number): unknown {
+    const body = (last: number): unknown => ({ version: 1, models: { witness: { bytes: 1024 }, tidewarden: { bytes: last } } });
+    let last = total;
+    for (let i = 0; i < 4; i++) last = total - 1024 - Buffer.byteLength(JSON.stringify(body(last)));
+    return body(last);
+  }
+
+  function fakePublic(o: Partial<Record<'creatures' | 'models' | 'people' | 'materials', number>> & { audio?: number | null; misc?: number; stray?: number; licences?: boolean } = {}): string {
     const root = tempDir();
     const man = (dir: string, file: string, body: unknown): void => { mkdirSync(join(root, dir), { recursive: true }); writeFileSync(join(root, dir, file), JSON.stringify(body)); };
     man('creatures', 'creatures.manifest.json', { totalBytes: o.creatures ?? 30 * MiB });
     man('models', 'models.manifest.json', { totalBytes: o.models ?? 8 * MiB });
+    man('people', 'people.json', peopleManifest(o.people ?? 8 * MiB));
     man('materials', 'materials.manifest.json', { totalBytes: o.materials ?? 60 * MiB });
     if (o.audio !== null) {
       const b = o.audio ?? 40 * MiB;
@@ -283,12 +292,14 @@ describe('§40.6 --bytes roll-up', () => {
   it('fails each §40.6 ceiling on its own', () => {
     expect(failing(fakePublic({ creatures: CEILINGS.creatures + 1 }))).toEqual(['creatures/']);
     expect(failing(fakePublic({ models: CEILINGS.models + 1 }))).toEqual(['models/']);
+    expect(failing(fakePublic({ people: CEILINGS.people }))).toEqual([]);
+    expect(failing(fakePublic({ people: CEILINGS.people + 1 }))).toEqual(['people/']);
     expect(failing(fakePublic({ materials: CEILINGS.materials + 1 }))).toEqual(['materials/']);
     expect(failing(fakePublic({ audio: CEILINGS.audio + 8 }))).toEqual(['audio/']);
     expect(failing(fakePublic({ misc: CEILINGS.misc + 1 }))).toEqual(['basis/ + icons/ + fonts/ + keyart/']);
-    const full = fakePublic({ creatures: CEILINGS.creatures, models: CEILINGS.models, materials: CEILINGS.materials, audio: CEILINGS.audio, misc: 1024, stray: CEILINGS.total - (CEILINGS.creatures + CEILINGS.models + CEILINGS.materials + CEILINGS.audio) });
+    const full = fakePublic({ creatures: CEILINGS.creatures, models: CEILINGS.models, people: CEILINGS.people, materials: CEILINGS.materials, audio: CEILINGS.audio, misc: 1024, stray: CEILINGS.total - (CEILINGS.creatures + CEILINGS.models + CEILINGS.people + CEILINGS.materials + CEILINGS.audio) });
     expect(failing(full)).toEqual(['total public/']);
-    expect(CEILINGS).toEqual({ creatures: 56 * MiB, models: 12 * MiB, materials: 90 * MiB, audio: 80 * MiB, misc: 2 * MiB, total: 320 * MiB });
+    expect(CEILINGS).toEqual({ creatures: 56 * MiB, models: 12 * MiB, people: 24 * MiB, materials: 90 * MiB, audio: 80 * MiB, misc: 2 * MiB, total: 320 * MiB });
   });
 
   it('a returning creatures/anim/ folder is an error under every ceiling, even when empty', () => {
@@ -314,9 +325,14 @@ describe('§40.6 --bytes roll-up', () => {
     const noAudio = runBytes(fakePublic({ audio: null }));
     expect(noAudio.ok).toBe(true);
     expect(noAudio.warnings.join('\n')).toMatch(/audio/);
+    for (const f of ['models/models.manifest.json', 'people/people.json']) {
+      const dir = fakePublic();
+      rmSync(join(dir, f));
+      expect(runBytes(dir).ok, f).toBe(false);
+    }
     const dir = fakePublic();
-    rmSync(join(dir, 'models', 'models.manifest.json'));
-    expect(runBytes(dir).ok).toBe(false);
+    writeFileSync(join(dir, 'people', 'people.json'), JSON.stringify({ version: 1, models: { witness: {} } }));
+    expect(runBytes(dir).errors.join(' | ')).toMatch(/people\/people\.json: no numeric bytes per model/);
   });
 
   it('the real packages/client/public tree is within every §40.6 ceiling', () => {

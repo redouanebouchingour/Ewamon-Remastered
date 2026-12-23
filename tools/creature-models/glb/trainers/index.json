@@ -1,0 +1,382 @@
+{
+  "version": 1,
+  "heightMeters": 1,
+  "facing": "+z",
+  "models": {
+    "apprentice": {
+      "url": "apprentice.rig.glb",
+      "bytes": 176624,
+      "rig": true
+    },
+    "apprentice-v1": {
+      "url": "apprentice-v1.rig.glb",
+      "bytes": 174500,
+      "rig": true
+    },
+    "apprentice-v2": {
+      "url": "apprentice-v2.rig.glb",
+      "bytes": 176336,
+      "rig": true
+    },
+    "apprentice-v3": {
+      "url": "apprentice-v3.rig.glb",
+      "bytes": 175756,
+      "rig": true
+    },
+    "archivist": {
+      "url": "archivist.rig.glb",
+      "bytes": 176340,
+      "rig": true
+    },
+    "archivist-v1": {
+      "url": "archivist-v1.rig.glb",
+      "bytes": 176124,
+      "rig": true
+    },
+    "archivist-v2": {
+      "url": "archivist-v2.rig.glb",
+      "bytes": 177388,
+      "rig": true
+    },
+    "archivist-v3": {
+      "url": "archivist-v3.rig.glb",
+      "bytes": 175932,
+      "rig": true
+    },
+    "bastion": {
+      "url": "bastion.rig.glb",
+      "bytes": 173012,
+      "rig": true
+    },
+    "bastion-v1": {
+      "url": "bastion-v1.rig.glb",
+      "bytes": 174928,
+      "rig": true
+    },
+    "bastion_forge": {
+      "url": "bastion_forge.rig.glb",
+      "bytes": 171224,
+      "rig": true
+    },
+    "champion": {
+      "url": "champion.rig.glb",
+      "bytes": 187732,
+      "rig": true
+    },
+    "champion-v1": {
+      "url": "champion-v1.rig.glb",
+      "bytes": 186764,
+      "rig": true
+    },
+    "drifter": {
+      "url": "drifter.rig.glb",
+      "bytes": 183352,
+      "rig": true
+    },
+    "drifter-v1": {
+      "url": "drifter-v1.rig.glb",
+      "bytes": 182648,
+      "rig": true
+    },
+    "drifter-v2": {
+      "url": "drifter-v2.rig.glb",
+      "bytes": 183512,
+      "rig": true
+    },
+    "drifter_dusk": {
+      "url": "drifter_dusk.rig.glb",
+      "bytes": 183060,
+      "rig": true
+    },
+    "emberwright": {
+      "url": "emberwright.rig.glb",
+      "bytes": 205900,
+      "rig": true
+    },
+    "emberwright-v1": {
+      "url": "emberwright-v1.rig.glb",
+      "bytes": 207396,
+      "rig": true
+    },
+    "forager": {
+      "url": "forager.rig.glb",
+      "bytes": 179836,
+      "rig": true
+    },
+    "forager-v1": {
+      "url": "forager-v1.rig.glb",
+      "bytes": 180376,
+      "rig": true
+    },
+    "forager-v2": {
+      "url": "forager-v2.rig.glb",
+      "bytes": 180028,
+      "rig": true
+    },
+    "forager-v3": {
+      "url": "forager-v3.rig.glb",
+      "bytes": 181052,
+      "rig": true
+    },
+    "forager_tide": {
+      "url": "forager_tide.rig.glb",
+      "bytes": 181560,
+      "rig": true
+    },
+    "foreman": {
+      "url": "foreman.rig.glb",
+      "bytes": 183816,
+      "rig": true
+    },
+    "foreman-v1": {
+      "url": "foreman-v1.rig.glb",
+      "bytes": 182600,
+      "rig": true
+    },
+    "foreman-v2": {
+      "url": "foreman-v2.rig.glb",
+      "bytes": 185972,
+      "rig": true
+    },
+    "foreman-v3": {
+      "url": "foreman-v3.rig.glb",
+      "bytes": 183664,
+      "rig": true
+    },
+    "gatekeeper": {
+      "url": "gatekeeper.rig.glb",
+      "bytes": 169464,
+      "rig": true
+    },
+    "gatekeeper-v1": {
+      "url": "gatekeeper-v1.rig.glb",
+      "bytes": 166916,
+      "rig": true
+    },
+    "gatekeeper-v2": {
+      "url": "gatekeeper-v2.rig.glb",
+      "bytes": 168644,
+      "rig": true
+    },
+    "healer": {
+      "url": "healer.rig.glb",
+      "bytes": 172484,
+      "rig": true
+    },
+    "healer-v1": {
+      "url": "healer-v1.rig.glb",
+      "bytes": 174116,
+      "rig": true
+    },
+    "healer-v2": {
+      "url": "healer-v2.rig.glb",
+      "bytes": 172568,
+      "rig": true
+    },
+    "healer-v3": {
+      "url": "healer-v3.rig.glb",
+      "bytes": 175724,
+      "rig": true
+    },
+    "lineman": {
+      "url": "lineman.rig.glb",
+      "bytes": 170392,
+      "rig": true
+    },
+    "lineman-v1": {
+      "url": "lineman-v1.rig.glb",
+      "bytes": 173616,
+      "rig": true
+    },
+    "lineman-v2": {
+      "url": "lineman-v2.rig.glb",
+      "bytes": 173340,
+      "rig": true
+    },
+    "nightwarden": {
+      "url": "nightwarden.rig.glb",
+      "bytes": 182244,
+      "rig": true
+    },
+    "nightwarden-v1": {
+      "url": "nightwarden-v1.rig.glb",
+      "bytes": 179644,
+      "rig": true
+    },
+    "nightwarden-v2": {
+      "url": "nightwarden-v2.rig.glb",
+      "bytes": 180152,
+      "rig": true
+    },
+    "pilgrim": {
+      "url": "pilgrim.rig.glb",
+      "bytes": 182048,
+      "rig": true
+    },
+    "pilgrim-v1": {
+      "url": "pilgrim-v1.rig.glb",
+      "bytes": 182984,
+      "rig": true
+    },
+    "pilgrim-v2": {
+      "url": "pilgrim-v2.rig.glb",
+      "bytes": 182404,
+      "rig": true
+    },
+    "pilgrim-v3": {
+      "url": "pilgrim-v3.rig.glb",
+      "bytes": 182932,
+      "rig": true
+    },
+    "professor": {
+      "url": "professor.rig.glb",
+      "bytes": 170380,
+      "rig": true
+    },
+    "professor-v1": {
+      "url": "professor-v1.rig.glb",
+      "bytes": 174084,
+      "rig": true
+    },
+    "professor-v2": {
+      "url": "professor-v2.rig.glb",
+      "bytes": 170748,
+      "rig": true
+    },
+    "professor-v3": {
+      "url": "professor-v3.rig.glb",
+      "bytes": 170880,
+      "rig": true
+    },
+    "professor-v4": {
+      "url": "professor-v4.rig.glb",
+      "bytes": 169920,
+      "rig": true
+    },
+    "provisioner": {
+      "url": "provisioner.rig.glb",
+      "bytes": 172104,
+      "rig": true
+    },
+    "provisioner-v1": {
+      "url": "provisioner-v1.rig.glb",
+      "bytes": 170704,
+      "rig": true
+    },
+    "provisioner-v2": {
+      "url": "provisioner-v2.rig.glb",
+      "bytes": 174472,
+      "rig": true
+    },
+    "provisioner-v3": {
+      "url": "provisioner-v3.rig.glb",
+      "bytes": 170792,
+      "rig": true
+    },
+    "provisioner-v4": {
+      "url": "provisioner-v4.rig.glb",
+      "bytes": 173008,
+      "rig": true
+    },
+    "starcounter": {
+      "url": "starcounter.rig.glb",
+      "bytes": 210748,
+      "rig": true
+    },
+    "starcounter-v1": {
+      "url": "starcounter-v1.rig.glb",
+      "bytes": 209468,
+      "rig": true
+    },
+    "stonewright": {
+      "url": "stonewright.rig.glb",
+      "bytes": 173796,
+      "rig": true
+    },
+    "stonewright-v1": {
+      "url": "stonewright-v1.rig.glb",
+      "bytes": 173268,
+      "rig": true
+    },
+    "stonewright-v2": {
+      "url": "stonewright-v2.rig.glb",
+      "bytes": 175728,
+      "rig": true
+    },
+    "stonewright_tide": {
+      "url": "stonewright_tide.rig.glb",
+      "bytes": 174572,
+      "rig": true
+    },
+    "stormrunner": {
+      "url": "stormrunner.rig.glb",
+      "bytes": 204716,
+      "rig": true
+    },
+    "stormrunner-v1": {
+      "url": "stormrunner-v1.rig.glb",
+      "bytes": 202440,
+      "rig": true
+    },
+    "stormrunner-v2": {
+      "url": "stormrunner-v2.rig.glb",
+      "bytes": 204336,
+      "rig": true
+    },
+    "stormrunner_dusk": {
+      "url": "stormrunner_dusk.rig.glb",
+      "bytes": 203544,
+      "rig": true
+    },
+    "tidewarden": {
+      "url": "tidewarden.rig.glb",
+      "bytes": 202080,
+      "rig": true
+    },
+    "tidewarden-v1": {
+      "url": "tidewarden-v1.rig.glb",
+      "bytes": 203260,
+      "rig": true
+    },
+    "wayfinder": {
+      "url": "wayfinder.rig.glb",
+      "bytes": 172660,
+      "rig": true
+    },
+    "wayfinder-v1": {
+      "url": "wayfinder-v1.rig.glb",
+      "bytes": 174072,
+      "rig": true
+    },
+    "wayfinder-v2": {
+      "url": "wayfinder-v2.rig.glb",
+      "bytes": 171592,
+      "rig": true
+    },
+    "wayfinder-v3": {
+      "url": "wayfinder-v3.rig.glb",
+      "bytes": 177004,
+      "rig": true
+    },
+    "witness": {
+      "url": "witness.rig.glb",
+      "bytes": 195208,
+      "rig": true
+    },
+    "witness-v1": {
+      "url": "witness-v1.rig.glb",
+      "bytes": 192368,
+      "rig": true
+    },
+    "witness-v2": {
+      "url": "witness-v2.rig.glb",
+      "bytes": 196368,
+      "rig": true
+    },
+    "witness-v3": {
+      "url": "witness-v3.rig.glb",
+      "bytes": 192624,
+      "rig": true
+    }
+  }
+}

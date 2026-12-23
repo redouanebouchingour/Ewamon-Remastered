@@ -1,4 +1,4 @@
-// Trainer portraits for the profile's character picker: one knees-up shot per content BODIES row, rendered by the real
+// Trainer portraits for the profile's character picker: one waist-up shot per content BODIES row, rendered by the real
 // actor code in the render sandbox's people demo, cropped to 256 px WebP under packages/client/public/trainers/.
 // 1. pnpm --filter @ewa/render sandbox
 // 2. chrome.exe --headless=new --remote-debugging-port=9446 --enable-unsafe-webgpu --enable-gpu --ignore-gpu-blocklist
@@ -35,14 +35,28 @@ export default async ({ ev, shot, sleep }) => {
       ppl.ids.forEach((id, k) => p.actors.setTransform(id, 300 + k * 3, 300, 0, false, false));
       const id = 'look:' + look;
       p.actors.setTransform(id, x, z, faceCam, false, false);
-      p.rig.inspect(p.actors.feetOf(id, new T.Vector3()).add(new T.Vector3(0, 0.8, 0)), 10, 5.4);
+      const bone = (n) => p.actors.meshOf(id).skeleton.bones.find((b) => b.name === n);
+      const head = bone('head');
+      // the frame hangs on the head joint, so a child and a giant both fill it
+      head.updateWorldMatrix(true, false);
+      p.rig.inspect(head.getWorldPosition(new T.Vector3()), 10, 3.3);
+      window.__sitter = p.actors.meshOf(id).skeleton.bones.filter((b) => /^(head|neck|lid|eye)/.test(b.name));
     };
+    // how the face stands now: shut lids or a turned head show up as another string
+    window.__face = () => window.__sitter.map((b) => [...b.quaternion.toArray().map((v) => Math.round(v * 12)), ...b.scale.toArray().map((v) => Math.round(v * 5)), ...b.position.toArray().map((v) => Math.round(v * 40))].join()).join('|');
     return 1;`);
   mkdirSync(out, { recursive: true });
   for (const [id, look] of bodies) {
     await ev(`window.__portrait(${JSON.stringify(look)}); return 1`);
-    await sleep(1600);
-    const raw = await shot(`raw_${id}`);
+    await sleep(900);
+    // the face it wears most of the time is eyes open, looking ahead: wait for that one, before and after the shot
+    const usual = await ev(`const n = new Map(); for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 35)); const f = window.__face(); n.set(f, (n.get(f) ?? 0) + 1); } return [...n].sort((a, b) => b[1] - a[1])[0][0]`);
+    let raw;
+    for (let i = 0; i < 12; i++) {
+      await ev(`for (let i = 0; i < 80 && window.__face() !== ${JSON.stringify(usual)}; i++) await new Promise((r) => setTimeout(r, 25)); return 1`);
+      raw = await shot(`raw_${id}`);
+      if (await ev('return window.__face()') === usual) break;
+    }
     await sharp(raw).extract({ left: 420, top: 60, width: 600, height: 600 }).resize(256, 256).webp({ quality: 82 }).toFile(resolve(out, `${id}.webp`));
   }
   return bodies.map(([id]) => id);

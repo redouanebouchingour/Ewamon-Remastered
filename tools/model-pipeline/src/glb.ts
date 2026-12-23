@@ -7,8 +7,7 @@
  * it, so textures are not written twice". So the legendary GLBs are written through `writeJSON({ format: GLTF })`
  * — which gives each texture its `uri` (the `Texture.getURI()` we set) and the geometry buffer as one resource —
  * and packed into a GLB here exactly as `writeBinary` packs it (12-byte header, JSON chunk padded with spaces,
- * BIN chunk padded with zeros), with buffer 0's `uri` removed so it is the BIN chunk. Looks (no textures) use
- * `writeBinary` itself.
+ * BIN chunk padded with zeros), with buffer 0's `uri` removed so it is the BIN chunk.
  */
 import { Format, Logger, NodeIO } from '@gltf-transform/core';
 import type { Document, JSONDocument } from '@gltf-transform/core';

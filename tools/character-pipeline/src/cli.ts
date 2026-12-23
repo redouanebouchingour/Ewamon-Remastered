@@ -17,7 +17,7 @@ if (cmd !== 'build' && cmd !== 'qa') {
 const at = args.indexOf('--out');
 const out = at >= 0 ? args[at + 1] : undefined;
 if (out === undefined) {
-  console.error('[characters] superseded by the KayKit 3D characters (tools/model-pipeline): pass --out <dir>; nothing is written into public/');
+  console.error('[characters] superseded by the sculpted 3D people (tools/creature-models): pass --out <dir>; nothing is written into public/');
   process.exit(2);
 }
 const outDir = path.resolve(process.env.INIT_CWD ?? process.cwd(), out);

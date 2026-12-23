@@ -199,8 +199,8 @@ export interface World3D extends WorldInstance {
 }
 
 /**
- * The render look id for a player body: `<look>` or `<look>:<palette>` — `models.manifest.json` lists every BODIES
- * palette variant as its own look (a recoloured atlas tile, render §10.7.7); an unknown palette falls back to the base look.
+ * The render look id for a player body: `<look>` or `<look>:<palette>`; `people.json` lists every BODIES palette variant as
+ * its own look (render §10.7.7); an unknown palette falls back to the base look.
  */
 function lookOf(body: string): string {
   const def = BODIES.find((b) => b.id === body);

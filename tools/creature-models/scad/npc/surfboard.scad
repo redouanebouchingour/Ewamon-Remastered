@@ -1,6 +1,7 @@
 // The surfboard a surfer stands on (NPC set; rig: rigs/npc/surfboard.mjs; ridden by render stage/actors.ts `SURF`).
 // 1 unit = 1 cm, origin = the centre of the board's bottom, the nose towards -Y (its front), +X is its left. Sized for
-// the chibi KayKit riders (about 1.2 m tall): a short, wide 130 cm fun board, 6 cm thick, the nose rockered up 8 cm.
+// the short KayKit characters of 2026-10: a short, wide 130 cm fun board, 6 cm thick, the nose rockered up 8 cm. The sculpted
+// people of 2026-12-23 stand on it as it is; render scales the bicycle for them, not the board.
 // Sky-blue deck over a coral rail, a cream stringer stripe and a dark tail pad (the surfer's back foot).
 include <../lib.scad>
 

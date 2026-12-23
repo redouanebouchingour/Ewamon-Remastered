@@ -1,11 +1,10 @@
 /**
- * SPEC §40.2.3 per-set rules that run before the §40.2.2 sequence.
+ * SPEC §40.2.3 rules that run before the §40.2.2 sequence.
  *
  * Legendaries: one mesh, one skin, one clip (`Animation` → `idle`); the three textures are classified by their
  * material slot (see `classifyLegendaryTextures`).
  *
- * Both sets: tracks that hold the rest pose in every clip of a file are dropped (`pruneRestTracks`, lossless). The
- * KayKit character rules (shapes, the shared animation file, accessories) are in `kaykit.ts`.
+ * Tracks that hold the rest pose in every clip of a file are dropped (`pruneRestTracks`, lossless).
  */
 import type { Accessor, Animation, AnimationChannel, Document, Node, Texture } from '@gltf-transform/core';
 import { LEGENDARY_CLIP } from './sets.js';
@@ -120,9 +119,9 @@ function constantAt(out: Accessor, rest: readonly number[], path: string, eps: n
 /**
  * Drops every (node, path) track that holds the node's rest value in EVERY clip of the file (IMPLEMENTATION-NOTES
  * M8). Lossless in three.js: a bone without a track keeps its current transform, which is the rest pose because no
- * clip in the file ever moves it, so cross-fades between the kept clips are unchanged. KayKit clips key all 23
- * joints × T/R/S, and most of those tracks are constant (scale 1, bone-length translations): each one costs a
- * sampler, a channel and two accessors of JSON even after `resample()` shrinks it to two keys.
+ * clip in the file ever moves it, so cross-fades between the kept clips are unchanged. The sources key joints
+ * × T/R/S, and many of those tracks are constant (scale 1, bone-length translations): each one costs a sampler, a
+ * channel and two accessors of JSON even after `resample()` shrinks it to two keys.
  */
 export function pruneRestTracks(doc: Document, eps = REST_TRACK_EPSILON): number {
   const tracks = new Map<string, AnimationChannel[]>();

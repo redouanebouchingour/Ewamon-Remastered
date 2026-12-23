@@ -1,7 +1,8 @@
 /**
  * §3.12 bodies and titles, plus the character-look vocabulary every NpcDef/TrainerDef/LeagueTrainer `look`
- * must draw from. LOOKS are the snake_case stems of the 19 CC0 Quaternius characters in
- * assets-src/models/quaternius (40-pipelines.md §40.2.5 `models.manifest.json` `looks` keys).
+ * must draw from. A look id names a KIND of person (the ids are the stems of the first character set and stay, because saves and rivals
+ * hold them); which sculpted person it draws is `tools/creature-models/sculpt/trainers/cast.mjs` (`public/people/people.json`), and which of
+ * that person's versions somebody wears `data/people.ts`.
  */
 import type { BodyDef } from '../types';
 
@@ -15,6 +16,7 @@ export const LOOKS: readonly string[] = [
   'cowboy_female',
   'cowboy_male',
   'doctor_female_young',
+  'emberwright',
   'kimono_male',
   'knight_golden_male',
   'knight_male',
@@ -23,6 +25,7 @@ export const LOOKS: readonly string[] = [
   'old_classy_male',
   'pirate_male',
   'soldier_male',
+  'starcounter',
   'suit_male',
   'viking_male',
 ];
@@ -43,6 +46,10 @@ export const BODIES: readonly BodyDef[] = [
   { id: 'warden_m', name: 'Warden', look: 'knight_male', palette: 'forge' },
   { id: 'duelist_m', name: 'Duelist', look: 'ninja_male', palette: null },
   { id: 'elder_m', name: 'Elder', look: 'old_classy_male', palette: null },
+  { id: 'emberwright_f', name: 'Emberwright', look: 'emberwright', palette: null },
+  { id: 'tidewarden_m', name: 'Tidewarden', look: 'pirate_male', palette: null },
+  { id: 'stormrunner', name: 'Stormrunner', look: 'casual2_female', palette: null },
+  { id: 'starcounter_f', name: 'Starcounter', look: 'starcounter', palette: null },
 ];
 
 /** `POST /profile` accepts only these; 'Rookie Trainer' is the persist default. */

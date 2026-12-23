@@ -31,7 +31,8 @@ function sampler(times, keys, turns) {
   };
 }
 
-const ids = process.argv.length > 2 ? process.argv.slice(2) : readdirSync(SCULPT_DIR).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));
+const named = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const ids = named.length > 0 ? named : readdirSync(SCULPT_DIR).filter((f) => f.endsWith('.mjs')).map((f) => f.slice(0, -4));
 let clips = 0; let found = 0;
 const say = (line) => { found++; console.log(line); };
 for (const id of ids) {

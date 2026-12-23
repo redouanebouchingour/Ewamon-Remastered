@@ -136,3 +136,40 @@ with `_` are shared parts that `--all` skips.
 node src/build.mjs --npc fb_king_klinker      # scad -> glb -> rig.glb + previews/fb_king_klinker.png
 node src/build.mjs --npc --all
 ```
+
+## The people (`--trainers`)
+
+Every person of the game (players, NPCs, trainers, rivals) is a sculpt too (since 2026-12-23; they replaced the KayKit
+characters). `--trainers` on `build.mjs` / `rig.mjs` and the checks switches to them: sources in `sculpt/trainers/` and
+`rigs/trainers/`, rigged GLBs in `glb/trainers/`, bookkeeping in `.cache/trainers/`. `src/people.mjs` packs those for the
+game into `packages/client/public/people/`.
+
+- `sculpt/trainers/_human.mjs`: the person kit (proportions, face, hair, clothes, hands, boots, orbs). The other `_*.mjs` there
+  hold what a few people share (`_livery` the Provision's coat, `_drapes` cloaks and skirts, `_elders`, `_road`, `_rough`,
+  `_workmen`).
+- `sculpt/trainers/<id>.mjs`: one person; exports `P` (their build), `RAMPS`, `make({ ramps })`, `build()` and, for a child,
+  `SCALE`. `bastion_forge`, `drifter_dusk`, `forager_tide`, `stonewright_tide` and `stormrunner_dusk` are the palettes of
+  player bodies: the same `make` with other ramps.
+- `sculpt/trainers/_versions.mjs`: other people in the same clothes. `forager-v2` is the forager's sculpt and rig with another
+  skin, other hair and other colours; there is no file per version. 49 of them.
+- `sculpt/trainers/cast.mjs`: which look id of the content wears whom (`LOOK_OF`), who stands taller or shorter (`SCALE_OF`)
+  and `CAST`, all 75 models (21 people, 5 palettes, 49 versions).
+- `rigs/trainers/_people.mjs`: the shared rig: the joints under the names the game poses by, the clips `idle idle_look walk run
+  wave cheer throw flinch use`, and what hangs. A person's own rig file gives the rest pose and their extras.
+
+```bash
+node src/look.mjs trainers/witness --out <scratch>/a.png    # a quick look, no build
+node src/build.mjs --trainers witness                       # sculpt -> glb/trainers/witness.rig.glb
+node src/trainers-all.mjs --all                             # everybody, six at a time (--versions, --jobs 4, or ids)
+node src/people.mjs                                         # pack all of them + people.json (ids: only those again)
+node src/check/versions.mjs <scratch>/v.png forager healer  # each person beside their versions
+```
+
+`people.mjs` needs the frame of each person it packs (`.cache/trainers/frames.json`, not tracked): in a fresh checkout build
+them first. It stands each person on their feet, adds two lighter bodies (about 7,000 and 2,200 triangles) on the same vertices and
+skeleton, measures how fast each gait's planted toe moves, and removes GLBs nobody wears any more. The files have their own
+line in `pnpm audit:assets -- --bytes` (24 MiB; 15.6 used on 2026-12-23).
+
+A new person: the sculpt, the rig, a row in `LOOK_OF`, the look id in content `LOOKS`, then build and pack. A new version: a row
+in `VERSIONS` and the count in content `LOOK_VERSIONS` (`packages/content/test/people.test.ts` compares them). How to sculpt
+one: [SCULPTING.md](SCULPTING.md), "People".
