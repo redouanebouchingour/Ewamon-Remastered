@@ -48,8 +48,9 @@ import { bandForms, digestBattleState, formTypes, requiredPositions, resolveTurn
 import type { Action, BandKind, BattleEvent, BattleState, ContentIndex, CreatureInstance, Ref, StatusId, TypeName } from '@ewa/core';
 import type { ClientMessageType, ClientPayload, RewardsSummary, ServerMessageOf } from '@ewa/protocol';
 import { OPEN_MENU, useUiStore } from '../state/ui';
+import { primaryType } from '../data/content';
 import { useSessionStore } from '../state/session';
-import type { BattleResult, BattleUi, DoublesPick, QueuedPrompt, RaidBattleUi, RaidSummary } from '../state/ui';
+import type { BattleIntro, BattleResult, BattleUi, DoublesPick, QueuedPrompt, RaidBattleUi, RaidSummary } from '../state/ui';
 import { toast } from '../state/notifications';
 import { BattleHud, STAGE_REFS, STAGE_REFS_DOUBLES } from './BattleHud';
 import type { BattleHudModel } from './BattleHud';
@@ -57,6 +58,7 @@ import { LOG_DWELL_MIN } from './constants';
 import { actionErrorLabel } from './labels';
 import { foeIdentity, foeOfState } from './foe';
 import { encounterFxOf } from './encounter';
+import { hasFaceoff } from './faceoff';
 import type { FoeIdentity } from './foe';
 import { useCinematicStore } from './cinematic';
 import { useBondStore } from './bond';
@@ -133,8 +135,20 @@ export interface BattleView {
    * Optional: without it, or on false, the overlay draws the effect.
    */
   signature?(fx: string, from: StageRef, to: StageRef | null, skipMs: number, clock: () => number): boolean;
-  /** Ends a 3D signature at once (a timeline cut short). */
+  /** Ends a 3D signature or staged sequence at once (a timeline cut short). */
   stopSignature?(): void;
+  /**
+   * A trainer's Majin / Tenjin transformation of the creature at `ref` into `spriteId`, staged in the arena (render
+   * `stage/transformation.ts`) on the `bond` frame's clock. True when it plays: the overlay then only lays its captions
+   * over it. Optional: without it, or on false, the overlay shows its still card.
+   */
+  transform?(ref: StageRef, kind: BandKind, speciesId: string, spriteId: string, clock: () => number): boolean;
+  /** The two trainers' face-off (render `stage/faceoff.ts`) in their leads' types. Optional: recorders skip it. */
+  faceoff?(own: TypeName, foe: TypeName, clock: () => number): void;
+  /** A trainer throws an orb at stage position `ref`; it lands in `ms`. Optional: recorders skip it. */
+  sendOut?(ref: StageRef, ms: number): void;
+  /** A player opponent's name (the arena, the room), null when unknown. */
+  playerName?(id: string): string | null;
   /**
    * Phase B7: the result card is up (the final timeline has played). `foeWon`: true when the other side won, false
    * when the player did, null for no winner (caught, fled, draw). The world plays the cheer / sad emotes.
@@ -222,6 +236,11 @@ interface RaidRun {
 function foeOf(state: BattleState, seat: 0 | 1): string | null {
   const other = state.sides[seat === 0 ? 1 : 0];
   return other.kind === 'player' ? other.trainerId : null;
+}
+/** The type of `side`'s creature on the field: the colour of its trainer's light. */
+function leadType(state: BattleState, side: 0 | 1): TypeName {
+  const s = state.sides[side];
+  return primaryType(s.party[s.active]?.creature.speciesId ?? '');
 }
 function foeNpcOf(state: BattleState, seat: 0 | 1): string | null {
   const other = state.sides[seat === 0 ? 1 : 0];
@@ -646,6 +665,9 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     hpNow = [st.sides[0].party.map((b) => b.creature.hp), st.sides[1].party.map((b) => b.creature.hp)];
   };
 
+  /** A trainer's side sends its creatures out with an orb; a wild creature and a raid's row are simply there. */
+  const throwsOrbs = (st: BattleState, side: 0 | 1): boolean => st.format !== 'raid' && st.sides[side].kind !== 'wild';
+
   const ctxFor = (st: BattleState): TimelineCtx => ({
     content: deps.content,
     registry,
@@ -659,6 +681,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     standing: (r) => (creatureAt(st, r.side, r.slot)?.hp ?? 0) > 0,
     signatureSeen: (r, move) => sigUsed.has(`${r.side}:${r.slot}:${move}`),
     bondOf: (r, form) => bandOf(st, r, deps.content, form),
+    sendOutOf: (r) => throwsOrbs(st, r.side),
     seat,
     instantText: deps.instantText(),
     ...spectatorCtx(),
@@ -763,6 +786,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
         defer(() => {
           useCinematicStore.getState().clear();
           useBondStore.getState().clear();
+          if (ui().battleIntro !== null) ui().setBattleIntro(null);
         });
         return;
       }
@@ -784,7 +808,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       const id = cinematicId;
       defer(() => useCinematicStore.getState().aim(id, a, d));
     },
-    bond: (who, kind, form) => {
+    bond: (who, kind, form, at) => {
       const st = preState ?? state;
       const b = st?.sides[who.side]?.party[who.slot];
       if (st === null || b === undefined) return;
@@ -795,22 +819,45 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
           : side.kind === 'npc' && side.trainerId !== null
             ? foeIdentity(side.trainerId).name
             : 'Rival';
+      const clock = player.clock();
+      const reduced = deps.reduced();
+      const speciesId = b.creature.speciesId;
+      const fx3d = !reduced && view?.transform?.(at, kind, speciesId, `${speciesId}_${form}`, clock) === true;
       const cue: BondCue = {
         id: ++cinematicId,
         kind,
-        speciesId: b.creature.speciesId,
+        speciesId,
         form,
         name: cap(sideName(st, who, who.side, deps.content)),
         trainer,
         near: who.side === seat,
-        reduced: deps.reduced(),
-        clock: player.clock(),
+        reduced,
+        fx3d,
+        clock,
       };
       const forBattle = battleId;
       defer(() => {
         if (battleId === forBattle) useBondStore.getState().show(cue);
       });
     },
+    faceoff: () => {
+      const st = preState ?? state;
+      if (st === null || battleId === null) return;
+      const clock = player.clock();
+      const far = (seat ^ 1) as 0 | 1;
+      const own = leadType(st, seat);
+      const rival = foe?.type ?? leadType(st, far);
+      view?.faceoff?.(own, rival, clock);
+      const rivalId = foeOf(st, seat);
+      const intro: BattleIntro = {
+        battleId, name: foe?.name ?? (rivalId === null ? null : (view?.playerName?.(rivalId) ?? null)) ?? 'Rival', title: foe?.title ?? null, type: rival, look: foe?.look ?? null, league: foe !== null && foe.league !== null,
+        own: { name: useSessionStore.getState().profile?.username ?? 'You', type: own }, clock,
+      };
+      defer(() => {
+        if (battleId === intro.battleId) ui().setBattleIntro(intro);
+      });
+    },
+    sendOut: (to, ms) => view?.sendOut?.(to, ms),
     commit: () => hud.commit(),
     ended: () => defer(onTimelineEnd),
   };
@@ -1046,13 +1093,13 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
         battleId: m.battleId, format: m.format, seat: m.seat, authoritative: m.state, phase: 'playing', menu: OPEN_MENU,
         turnLabel: TURN(m.state.turn + 1), log: [], desyncs: 0, result: null, expectedMs: 0, deadlineAt: deadlineFrom(m.deadlineMs),
       });
-      // Phase B7: the VS card over the push-in (a fresh trainer / league battle only — a resync restore has none)
-      if (foe !== null && (m.format === 'trainer' || m.format === 'league') && !deps.reduced()) {
-        ui().setBattleIntro({ battleId: m.battleId, name: foe.name, title: foe.title, type: foe.type, look: foe.look, league: foe.league !== null });
-      } else if (ui().battleIntro !== null) ui().setBattleIntro(null);
-      // §20.5.7: the encounter wipe over the push-in (a fresh battle; a replay starts without one)
-      if (!isReplayBattle(m.battleId)) ui().setEncounterFx(encounterFxOf(m.battleId, m.state, m.seat, deps.reduced()));
-      play(buildTimeline(m.events, ctxFor(m.state)), m.state, m.events);
+      if (ui().battleIntro !== null) ui().setBattleIntro(null);
+      // a fresh battle between two trainers opens with their face-off (the `faceoff` frame shows its names); every other
+      // one, and any under reduced motion, with the encounter wipe over the push-in (§20.5.7); a replay with neither
+      const fresh = !isReplayBattle(m.battleId);
+      const faceoff = fresh && hasFaceoff(m.format) && !deps.reduced();
+      if (fresh && !faceoff) ui().setEncounterFx(encounterFxOf(m.battleId, m.state, m.seat, deps.reduced()));
+      play(buildTimeline(m.events, { ...ctxFor(m.state), faceoff }), m.state, m.events);
     },
 
     check(action) {

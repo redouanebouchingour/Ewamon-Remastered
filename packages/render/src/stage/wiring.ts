@@ -186,6 +186,7 @@ function build(ctx: HostContext): Part3 {
         const k = chromaMs > 0 ? chromaLeft / chromaMs : 0;
         ctx.post.uniforms.chroma.value = ctx.effects().chroma ? chromaAmount * k * k : 0;   // ease-out
       }
+      hud.scene.visible = rig.cine.k < 0.5;     // a staged sequence has the screen to itself
       hud.tick(real);
     },
     setHarvestLevel(l: HarvestLevel): void { sprites.setHarvestLevel(l); },
@@ -273,9 +274,10 @@ export const PART3_SUBSYSTEMS: Pick<RendererSubsystems, 'camera' | 'stage' | 'hu
   npcModels: (ctx) => part3For(ctx).npcModels,
   hooks: (ctx) => [part3For(ctx).hook],
   warmup: (ctx) => warmupObjects(ctx),
+  // the staged battle sequences (stage/cinema.ts) likewise: every piece is its own mesh, hidden until one plays
   // T4: the main arena (hidden until a battle) compiles at boot and in every zone's background phase; perf round wave
   // 2: so do the ambient motes and the fish shadows (instanced / counted draws key on their own object, so a warm-up
   // stand-in cannot cache them; they first showed with a synchronous build)
-  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.worldFx.ambient.object, p.worldFx.fish.mesh]; },
+  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.stage.cinema.root, p.worldFx.ambient.object, p.worldFx.fish.mesh]; },
 };
 

@@ -798,7 +798,8 @@ green; `tsc` (client sources against the other packages' sources) clean; `eslint
   KayKit has no downcast clip). They fire when the result card appears (new optional `BattleView.ended(foeWon)`, called
   from `showResult` — after the final timeline, not at `battleEnd` message time, so the KO plays first). The player's
   own avatar emotes too (winner cheers, loser bows); caught / fled / draw play nothing.
-- **VS intro card** (`battle/BattleIntroCard.tsx` + module): BattleController writes `ui.battleIntro` at `battleStart`
+- **VS intro card** (replaced 2026-12-23 by the names over the face-off, "Staged battle sequences" below)
+  (`battle/BattleIntroCard.tsx` + module): BattleController writes `ui.battleIntro` at `battleStart`
   for a trainer / league battle with an NPC trainer — never under effective reduced motion (`deps.reduced()`, the same
   flag the timeline uses), never on a resync restore. The card shows 1.8 s (`INTRO_MS`, the 600 ms push-in + lead
   switch-ins; exit in the last 240 ms) and clears the field. **Deviation:** no look thumbnail exists in the DOM (the
@@ -1938,6 +1939,9 @@ Tests: `test/majin-tenjin.test.tsx` (16), `test/timeline.test.ts` (+2), `test/ba
 
 ## Majin / Tenjin bond cinematic, "Heartsync" (2026-10-11)
 
+**Replaced 2026-12-23** by the staged transformation ("Staged battle sequences" below): the slabs, the SYNC counter, the
+ledger and the screen cracks are gone. Who plays it, the names, the portraits and the clock rule still hold.
+
 User request: a Mega-Evolution-like animation for the bond between trainer and Ewamon, with its own twist and sound.
 `battle/bond.ts` (timing, palettes, store), `BondCinematic.tsx` + `.module.css`, mounted in `BattleOverlay` (and the
 harness's `HarnessOverlay`). Design: `.design/majin-tenjin.md` §9.
@@ -2192,7 +2196,8 @@ every KO turn shows the lunge, the hit and the faint before the next creature en
 
 ## The encounter transition (2026-10-21)
 
-SPEC §20.5.7. `battle/encounter.ts` (pure: the kind and the wipe record), `battle/EncounterWipe.tsx` (+ module css),
+SPEC §20.5.7. (Since 2026-12-23 trainer, league and pvp battles have no wipe: the face-off opens them, "Staged battle
+sequences" below.) `battle/encounter.ts` (pure: the kind and the wipe record), `battle/EncounterWipe.tsx` (+ module css),
 first child of `BattleOverlay`; `ui.encounterFx` written by `BattleController.onBattleStart` (not by `attach` or a
 resync, not for a replay) and cleared by `reset`.
 - `reduced` is carried in the record (the controller's `deps.reduced()`, like the VS card's), so the wipe never reads
@@ -3355,3 +3360,24 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   `STANDING_NEAR_M` / `STANDING_FAR_M` in `standingCreature.ts`.
 - The animated dex pictures stay. `data/thumbs.ts` reads which ids have one from `/dex-anim/index.json` (written by
   `pnpm --filter @ewa/sprite-pipeline dex-anim`), no longer from the sprite manifest.
+
+## Staged battle sequences (2026-12-23, SPEC §20.5.9)
+
+- Replaces "Heartsync" (the DOM bond cinematic), the trainer shutters of the encounter wipe and the VS card. The picture is
+  render's (its notes, same title); here are the frames (`timeline.ts`), the beats (`bond.ts`, `faceoff.ts`), the sound
+  and the captions (`BondCinematic`, `BattleIntroCard`). The beats exist twice, here and in render's `TRANSFORMATION` /
+  `FACEOFF` / `SEND_OUT`; `staged.test.ts` compares them. The `bond_*` sounds are timed to the same numbers.
+- `bond`: the `form` frame sits before the burst (2 250 ms, inside the sealed shell), so the stage swaps the creature while
+  nobody sees it. A transformation without a band keeps the old order (the burst, then the swap at 40 % of `FORM_MS`).
+- `faceoff`: the leading `switchIn` events belong to it (no `sendOut` of their own) and land together. `onBattleStart`
+  writes either the wipe or the face-off, never both. `ui.battleIntro` is now written on the frame, not at `battleStart`.
+- `buildTimeline` raises `TURN_BUDGET` by what the sequences add, so a full turn is not squeezed to pay for them.
+- `heldClock.ts` pauses every CSS animation under an overlay and sets it to the timeline's clock each frame. Captions must
+  be plain CSS animations with delays from the beats (`--launch`, `--burst`, ...), not transitions or timers.
+- `BattleView.transform` returning false (no 3D world, a giant raid) or reduced motion shows the still card (`fx3d` false),
+  which is what the `public/signature/` portraits of the forms are for now.
+- **Gotcha: bodies.** 2D is the battle default, so `loadTeams` preloads `bandModels(state)` in render's `cinema` scope
+  next to the `battle` list; without it the transformation would walk round a flat card until the body lands.
+- **Gotcha (render): two materials of one kind** share three's compiled bindings unless `customProgramCacheKey` differs
+  (`cinemaKit.ts` `ownProgram`).
+- `/bondfx/` previews the captions alone over its mock arena; `&card=1` shows the still card.

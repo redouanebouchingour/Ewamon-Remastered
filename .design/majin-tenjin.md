@@ -261,26 +261,34 @@ in the sprite art. It has three layers, and the two forms are opposites in every
 - Code: `packages/render/src/stage/aura.ts`; the client sets it from the form (`FORM_AURA` in `spriteCatalog.ts`).
 - Try it: render sandbox `?demo=battle&mine=thornback&foe=hollowmane_rage&mineAura=tenjin&foeAura=majin`.
 
-## 9. The bond cinematic, "Heartsync" (built 2026-10-11)
+## 9. The transformation, staged (built 2026-10-11 as "Heartsync", rebuilt 2026-12-23)
 
-The user asked for a Mega-Evolution-like moment for the bond between trainer and Ewamon, with our own twist. Mega
-Evolution is a key stone touching a mega stone. Ours is **two heartbeats becoming one**, and then the story's argument
-answered on screen.
+The user asked for a Mega-Evolution-like moment for the bond between trainer and Ewamon, with our own twist. The first
+version was a panel of slanted slabs over the battle; the user found it very 2D and asked for a complete change. It now
+plays in the arena, with the 3D trainer, the 3D creature and camera cuts. Mega Evolution is a key stone touching a mega
+stone. Ours is still **two heartbeats becoming one**, and then the story's argument answered.
 
-1. The trainer's wrist and band (the lens on its cuff) and the creature come in on two slanted slabs, each with its own
-   heartbeat: the trainer's slow and deep, the creature's fast. Each beat sends a spark down a thread of light from the
-   lens to the creature; the beats speed up and close in, and a **SYNC** readout climbs to 100 % as they land together.
-2. A breath of silence. Then the band answers:
-   - **Majin (REFUSED).** A Provision ledger line reads "TOXSHADE · UNSAID" and is struck through, which is what the
-     Provision's lens does. But the memory has a second holder, so it refuses: the strike **cracks**, crimson cracks run
-     across the whole screen, the cracked ring sigil breaks in two, and the stamp says **REFUSED**. The roar.
-   - **Tenjin (HELD).** The screen cracks too, and then **gold seams flow into every crack and mend it** (kintsugi),
-     the whole gold ring closes with its twelve ticks, the ledger reads "HELD BY <trainer>", and the stamp says
-     **HELD**. A great bell and a choir.
-3. The portrait becomes the form, the slabs break away (Majin) or rise and burn white (Tenjin), and the 3D burst, the
-   sprite swap and the aura (§8) play underneath.
+1. **The trainer.** Low and close: the band comes up before the face, the other hand on it, and its lens beats twice, a
+   ring of light off it each time. The fist goes up.
+2. **The bond.** Strands of light leave the band and leave the creature. The camera swings out to both of them in profile,
+   and the two braids meet halfway on a heartbeat.
+3. **The shell.** The strands wind round the creature, it burns to a white silhouette, the band's mark spreads over the
+   floor and the world falls away. A shell closes round it and both hearts beat as one. Inside, out of sight, it changes.
+4. **The answer.**
+   - **Majin (REFUSED).** The shell is black glass torn up out of the ground, under a black storm: what the Provision
+     makes of a memory it is told is unsaid. But the memory has a second holder, so it refuses: crimson cracks run through
+     the glass and it bursts. The form stands before the ring **broken in two**. The roar.
+   - **Tenjin (HELD).** The shell is white porcelain, winding down from above under a deep dawn. It cracks too, and then
+     **gold seams run into every crack and mend it** (kintsugi) before it opens. The form stands before the **whole** ring
+     with its twelve ticks. A great bell and a choir.
+5. **The form.** A pillar of light, two shockwaves, a low slow look up at it with its name and the band's answer
+   (REFUSED / HELD BY <trainer>), then the camera swings home and the aura (§8) stays.
 
-Only a trainer's transformation plays it: the player's, an NPC's with bands (Reeve, Hollis, Varn, the Wardens, Zeon) or
-a pvp rival's. A wild Majin breaks open alone, with the plain burst, because nobody holds it. About 2.7 s before the
-burst, once per side per battle. Code: client `battle/bond.ts`, `BondCinematic.tsx`; sounds `bond_majin` /
-`bond_tenjin` (audio bible §6); preview `/bondfx/?species=toxshade`.
+It takes 4.6 s: the change at 2.25 s, the answer at 2.4 s, the burst at 2.7 s. `majin_gold` (zenryu) plays the Majin's in
+gold. Only a trainer's transformation plays it: the player's, an NPC's with bands (Reeve, Hollis, Varn, the Wardens, Zeon)
+or a pvp rival's, once per side per battle. A wild Majin breaks open alone, with the plain burst, because nobody holds it.
+Under reduced motion the captions stand over a still card that fades from the creature's portrait to its form's. Code:
+render `stage/transformation.ts` (with `cinema.ts`, `cinemaKit.ts`), client `battle/bond.ts` (the beats, the names) and
+`BondCinematic.tsx` (the captions); sounds `bond_majin` / `bond_tenjin` (audio bible §6). Try it: render sandbox
+`?demo=battle&mine=toxshade`, then `__ewaSandbox.part3.transform(0, 'majin')`; the captions alone: `/bondfx/?species=toxshade`.
+SPEC §10.7.5 and §20.5.9 "Staged battle sequences".

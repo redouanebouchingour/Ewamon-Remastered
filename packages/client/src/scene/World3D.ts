@@ -64,7 +64,7 @@ import { foeIdentity } from '../battle/foe';
 import { STEP_MS } from '../battle/constants';
 import { TIMELINE_SFX } from '../battle/timeline';
 import { MOVE_ANIMS } from '../battle/moveAnims';
-import { battleModelOrder, battleSpriteIds, content, maxHpOf, move as moveDef, species as speciesDef, wornForm } from '../data/content';
+import { bandModels, battleModelOrder, battleSpriteIds, content, maxHpOf, move as moveDef, species as speciesDef, wornForm } from '../data/content';
 import { RaidCompanions } from './raidCompanions';
 import { apiFetch } from '../net/api';
 import { getWorldSession } from '../net/WorldSession';
@@ -142,7 +142,7 @@ import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
 import { LegendaryViews, staticTargetId, visibleStatics } from './LegendaryViews';
-import { createSpriteCatalog, loadCreatureManifest } from './spriteCatalog';
+import { auraOfSprite, createSpriteCatalog, loadCreatureManifest } from './spriteCatalog';
 import { ARENA_FALLBACK, mountArenaBackdrop } from './arenaBackdrop';
 import type { MountedBackdrop } from './arenaBackdrop';
 import { DeviceRecovery } from './deviceRecovery';
@@ -2824,7 +2824,10 @@ class World implements World3D {
    */
   private loadTeams(st: BattleState): void {
     this.battleSprites.begin(st.sides.flatMap((s) => s.party.flatMap((b) => battleSpriteIds(b.creature.speciesId))));
-    void part3Of(this.renderer)?.sprites.preloadModels(battleModelOrder(st), 'battle');
+    const sprites = part3Of(this.renderer)?.sprites;
+    void sprites?.preloadModels(battleModelOrder(st), 'battle');
+    // a transformation is staged in 3D whatever "Ewamons in battle" says: the bodies of those a band may change
+    void sprites?.preloadModels(bandModels(st), 'cinema');
   }
 
   private battleView(): BattleView | null {
@@ -2847,6 +2850,8 @@ class World implements World3D {
         this.ambient?.setHidden(true);
         // arena PvP: the stadium's own floor under the ring
         void this.director.enterBattle(this.inArena ? { ...s, terrain: this.backdrop?.terrain ?? ARENA_FALLBACK.terrain } : s);
+        // the staged sequences' trainers (the transformation, the face-off, the orbs they send creatures out with)
+        p3?.stage.setTrainers(this.ws.selfId, this.foe.id);
         // giant raids: the giant beyond the ring, the four trainers' creatures before it, the other three from the seats
         r.stage.setGiantLayout?.(s.format === 'raid');
         if (s.format === 'raid') {
@@ -2935,6 +2940,11 @@ class World implements World3D {
       // a signature move's effect in 3D in the arena (render stage/signature.ts)
       signature: (fx, from, to, skipMs, clock) => p3?.stage.signature(fx, from, to, { skipMs, clock }) ?? false,
       stopSignature: () => p3?.stage.stopSignature(),
+      // the staged sequences (render stage/cinema.ts): the bond transformation, the trainers' face-off, the send-outs
+      transform: (ref, kind, speciesId, spriteId, clock) => p3?.stage.transform(ref, kind, { aura: auraOfSprite(speciesId, spriteId) ?? kind, clock }) ?? false,
+      faceoff: (own, foe, clock) => { p3?.stage.faceoff(own, foe, clock); },
+      sendOut: (ref, ms) => p3?.stage.sendOut(ref.side, ref.slot, ms),
+      playerName: (id) => this.arenaFoeLook(id)?.name ?? this.remotes.nameOf(id),
     };
   }
 

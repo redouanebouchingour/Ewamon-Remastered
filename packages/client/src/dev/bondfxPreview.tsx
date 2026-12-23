@@ -4,6 +4,7 @@
  *
  *   /bondfx/?species=toxshade          plays on a loop (the band is its battle form's kind: majin / tenjin)
  *   &side=far                          the far (foe's) battler transforms   &reduced=1   reduced motion
+ *   &card=1                            the still card of a world without 3D sequences (default: the captions alone)
  *   &trainer=Reeve                     the name on the band (default: Red)
  *   &t=2400                            frozen at 2400 ms of the cue's clock (CDP: window.__bondfx.seek(ms))
  */
@@ -55,7 +56,7 @@ function Preview() {
 
 let id = 0;
 function show(): void {
-  useBondStore.getState().show({ id: ++id, kind, speciesId, form, name: sp?.name ?? speciesId, trainer, near, reduced });
+  useBondStore.getState().show({ id: ++id, kind, speciesId, form, name: sp?.name ?? speciesId, trainer, near, reduced, fx3d: q.get('card') !== '1' && !reduced });
 }
 
 /** Freezes every animation of the cue at `ms` of its clock. */

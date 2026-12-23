@@ -13,6 +13,7 @@ import { useBlocker } from 'react-router';
 import { blocksPanelNavigation } from '../app/navigation';
 import { toast } from '../state/notifications';
 import { useUiStore } from '../state/ui';
+import { cx } from '../ui/cx';
 import s from './BattleOverlay.module.css';
 import { BattleBanner } from './BattleBanner';
 import { BattleIntroCard } from './BattleIntroCard';
@@ -27,6 +28,7 @@ import { RaidSummaryCard } from './RaidSummaryCard';
 import { ReplayBar } from './ReplayBar';
 import { isReplayBattle } from './replayId';
 import { BondCinematic } from './BondCinematic';
+import { useBondStore } from './bond';
 import { SignatureCinematic } from './SignatureCinematic';
 import { TurnTimer } from './TurnTimer';
 import { setBattlePanelTop } from './panelInset';
@@ -65,6 +67,9 @@ export function BattleOverlay() {
   const turnLabel = useUiStore((st) => st.battle?.turnLabel ?? '');
   // battle replays: the replay's controls stand where the menu would (nothing is sent to the server)
   const replay = useUiStore((st) => isReplayBattle(st.battle?.battleId));
+  // a staged sequence (the trainers' face-off, a transformation) has the screen to itself
+  const intro = useUiStore((st) => st.battleIntro !== null);
+  const bond = useBondStore((st) => st.cue !== null);
   const ref = useRef<HTMLElement | null>(null);
   usePanelTop(ref, active);
   if (!active) return null;
@@ -81,7 +86,7 @@ export function BattleOverlay() {
       <RaidPanel />
       <SignatureCinematic />
       <BondCinematic />
-      <section ref={ref} className={s.overlay} data-testid="battleoverlay" aria-label="Battle">
+      <section ref={ref} className={cx(s.overlay, (intro || bond) && s.staged)} data-testid="battleoverlay" aria-label="Battle">
         <BattleBlocker />
         {turnLabel !== '' && (
           <p className={s.turn}>

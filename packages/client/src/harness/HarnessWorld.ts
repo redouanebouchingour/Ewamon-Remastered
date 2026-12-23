@@ -47,7 +47,7 @@ import type { SceneDirector } from '../scene/SceneDirector';
 import { SpawnViews } from '../scene/SpawnViews';
 import type { SpawnLike } from '../scene/SpawnViews';
 import { STANDING_NEAR_M } from '../scene/standingCreature';
-import { createSpriteCatalog, loadCreatureManifest } from '../scene/spriteCatalog';
+import { auraOfSprite, createSpriteCatalog, loadCreatureManifest } from '../scene/spriteCatalog';
 import type { SpriteCatalog } from '../scene/spriteCatalog';
 import { withNeighbours, zoneSpecFor } from '../scene/zoneSpecFor';
 import { useUiStore } from '../state/ui';
@@ -945,6 +945,9 @@ export class HarnessWorld {
       },
       signature: (fx, from, to, skipMs, clock) => part3Of(r)?.stage.signature(fx, from, to, { skipMs, clock }) ?? false,
       stopSignature: () => part3Of(r)?.stage.stopSignature(),
+      transform: (ref, kind, speciesId, spriteId, clock) => part3Of(r)?.stage.transform(ref, kind, { aura: auraOfSprite(speciesId, spriteId) ?? kind, clock }) ?? false,
+      faceoff: (own, foe, clock) => { part3Of(r)?.stage.faceoff(own, foe, clock); },
+      sendOut: (ref, ms) => part3Of(r)?.stage.sendOut(ref.side, ref.slot, ms),
     };
   }
 

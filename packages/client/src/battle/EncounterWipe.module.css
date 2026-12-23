@@ -86,52 +86,6 @@
   100% { opacity: 0; transform: scale(0.4) rotate(70deg); }
 }
 
-/* ---- trainer / league / PvP: carbon shutters close on a hot orange seam ---- */
-.shutter {
-  position: absolute;
-  inset-inline: 0;
-  block-size: 51%;
-  background: var(--bg-0);
-  animation: 620ms cubic-bezier(0.7, 0, 0.3, 1) both;
-}
-
-.top { inset-block-start: 0; transform: translateY(-100%); animation-name: shut-top; }
-.bottom { inset-block-end: 0; transform: translateY(100%); animation-name: shut-bottom; }
-
-@keyframes shut-top {
-  0% { transform: translateY(-100%); }
-  40%, 62% { transform: none; }
-  100% { transform: translateY(-100%); }
-}
-
-@keyframes shut-bottom {
-  0% { transform: translateY(100%); }
-  40%, 62% { transform: none; }
-  100% { transform: translateY(100%); }
-}
-
-.seam {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: calc(50% - 3px);
-  block-size: 6px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  animation: seam 620ms cubic-bezier(0.7, 0, 0.3, 1) both;
-}
-
-.league .seam { background: var(--shiny-gold); }
-.league .shutter { animation-duration: 720ms; }
-.league .seam { animation-duration: 720ms; }
-
-@keyframes seam {
-  0%, 30% { transform: scaleX(0); opacity: 1; }
-  46% { transform: scaleX(1); opacity: 1; }
-  62% { transform: scaleX(1); opacity: 1; }
-  80%, 100% { transform: scaleX(1); opacity: 0; }
-}
-
 /* ---- legendary / raid: the world closes to an iris ringed in the type colour, then opens ---- */
 .iris {
   position: absolute;

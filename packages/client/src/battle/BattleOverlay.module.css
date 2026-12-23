@@ -9,6 +9,12 @@
   pointer-events: auto;
   display: flex;
   flex-direction: column;
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+
+/* a staged sequence plays: the deck fades (it keeps its box, which the battle camera measures) */
+.staged {
+  opacity: 0;
 }
 
 .body {

@@ -1,120 +1,97 @@
-/* Phase B7 VS card, Broadcast UI (2026-10-11): a black band over the push-in — "VS", the opponent's type colour as a
-   solid slab carrying the monogram, the title on a paper label strip over the name in the big italic display face. */
+/* The names over the trainers' face-off (BattleIntroCard.tsx), Broadcast UI: slanted slabs in each lead's type colour
+   (--tc / --tc-ink from tokens.css `[data-type]`), the big italic display face. One clock (--own, --ring, --land: the
+   cuts of the staged shots), held at the battle's by useHeldClock. */
 .layer {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 28vh;
-  z-index: var(--z-panel);
-  display: flex;
-  justify-content: center;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-topbar);
+  overflow: hidden;
   pointer-events: none;
-}
-
-.card {
-  display: flex;
-  align-items: stretch;
-  inline-size: min(680px, calc(100% - 48px));
-  background: var(--bg-0);
-  color: var(--text-hi);
-  animation: intro-in var(--motion-banner) var(--ease-out) both;
-}
-
-.leaving {
-  animation: intro-out var(--motion-slow) var(--ease-in-out) both;
-}
-
-@keyframes intro-in {
-  from {
-    opacity: 0;
-    transform: translateX(48px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes intro-out {
-  to {
-    opacity: 0;
-    transform: translateX(-48px);
-  }
-}
-
-.vs {
-  display: flex;
-  flex: none;
-  align-items: center;
-  padding: 0 var(--s-5);
-  color: var(--text-2);
   font-family: var(--face-display);
-  font-size: var(--t-display);
-  line-height: 1;
-  font-weight: 800;
-  font-style: italic;
-}
-
-/* the type colour is the hero: a solid slab with a slanted right edge, the monogram in its ink */
-.emblem {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 96px;
-  min-block-size: 88px;
-  padding-inline-end: var(--s-4);
-  background: var(--tc, var(--bg-3));
-  color: var(--tc-ink, var(--text-hi));
-  font-family: var(--face-display);
-  font-size: var(--t-display);
-  line-height: 1;
   font-style: italic;
   font-weight: 800;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%);
-}
-
-.text {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: var(--s-2);
-  min-inline-size: 0;
-  padding: var(--s-4) var(--s-5);
-}
-
-.title {
-  padding: var(--s-1) var(--s-5) var(--s-1) var(--s-3);
-  background: var(--text-hi);
-  color: var(--bg-0);
-  font-family: var(--face-display);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  line-height: 1;
   text-transform: uppercase;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.foe,
+.own {
+  position: absolute;
+  inset-block-end: 13vh;
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 78vw;
+}
+
+.foe {
+  inset-inline-end: 0;
+  align-items: flex-end;
+  animation: from-right 300ms var(--ease-out) 130ms both, leave 90ms linear calc(var(--own) - 60ms) forwards;
+}
+
+.own {
+  inset-inline-start: 0;
+  align-items: flex-start;
+  animation: from-left 300ms var(--ease-out) calc(var(--own) + 110ms) both, leave 90ms linear calc(var(--ring) - 60ms) forwards;
 }
 
 .name {
   max-inline-size: 100%;
+  padding: var(--s-4) var(--s-8);
   overflow: hidden;
-  font-family: var(--face-display);
-  font-size: var(--t-h1);
-  line-height: 1;
-  font-style: italic;
-  font-weight: 800;
+  background: var(--tc, var(--bg-3));
+  color: var(--tc-ink, var(--text-hi));
+  font-size: var(--t-hero);
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 28px) 100%, 0 100%);
 }
 
-.card[data-league] .name {
-  font-size: var(--t-display);
+.foe .name {
+  padding: var(--s-4) var(--s-8);
+  clip-path: polygon(28px 0, 100% 0, 100% 100%, 0 100%);
 }
 
-.type {
-  flex: none;
-  align-self: center;
-  margin-inline-end: var(--s-5);
+.title {
+  margin-inline-end: var(--s-8);
+  padding: var(--s-2) var(--s-5);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-size: var(--t-h3);
+  letter-spacing: 0.08em;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
+
+.versus {
+  position: absolute;
+  inset-block-start: 9vh;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: drop 260ms var(--ease-out) calc(var(--ring) + 70ms) both, leave 160ms linear calc(var(--land) - 170ms) forwards;
+}
+
+.side {
+  max-inline-size: 34vw;
+  padding: var(--s-3) var(--s-7);
+  overflow: hidden;
+  background: var(--tc, var(--bg-3));
+  color: var(--tc-ink, var(--text-hi));
+  font-size: var(--t-h1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+.vs {
+  padding: var(--s-3) var(--s-5);
+  color: var(--text-hi);
+  font-size: var(--t-hero);
+  text-shadow: 0 2px 16px rgb(0 0 0 / 0.7);
+}
+
+@keyframes from-right { from { transform: translateX(105%); } to { transform: none; } }
+@keyframes from-left { from { transform: translateX(-105%); } to { transform: none; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
+@keyframes leave { from { opacity: 1; } to { opacity: 0; } }

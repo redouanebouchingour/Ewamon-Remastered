@@ -1,7 +1,7 @@
 /**
  * The encounter transition (SPEC §20.5.7): a short wipe over the battle push-in that says what just started before any
- * text does. Wild: three slashes in the foe's type colour sweep the screen. Trainer / league / PvP: carbon shutters close
- * on a hot orange seam and open again (the VS card follows). Legendary / raid: the world closes to an iris ringed in
+ * text does. Wild: three slashes in the foe's type colour sweep the screen. Trainers have none: their battle opens with the
+ * staged face-off (battle/faceoff.ts). Legendary / raid: the world closes to an iris ringed in
  * the type colour, slowly. Shiny: a gold flash and a scatter of sparkles. Reduced motion: a short dark dip, for every
  * kind. The white flash follows the "Screen flash" setting. Non-blocking (pointer-events none), decorative (aria-hidden):
  * the battle announces itself through the panel.
@@ -31,7 +31,6 @@ export function EncounterWipe() {
   if (fx === null) return null;
   if (reduced) return <div className={cx(s.layer, s.dip)} data-testid="encounterwipe" data-kind={fx.kind} data-reduced="true" aria-hidden="true" />;
   const iris = fx.kind === 'legendary' || fx.kind === 'raid';
-  const shutters = fx.kind === 'trainer' || fx.kind === 'league' || fx.kind === 'pvp';
   return (
     <div className={cx(s.layer, s[fx.kind])} data-testid="encounterwipe" data-kind={fx.kind} data-type={fx.type} aria-hidden="true">
       {flash && <span className={s.flash} />}
@@ -49,13 +48,6 @@ export function EncounterWipe() {
           <span className={s.sparks}>
             {Array.from({ length: SPARKS }, (_, i) => <span key={i} className={s.spark} />)}
           </span>
-        </>
-      )}
-      {shutters && (
-        <>
-          <span className={cx(s.shutter, s.top)} />
-          <span className={cx(s.shutter, s.bottom)} />
-          <span className={s.seam} />
         </>
       )}
       {iris && (

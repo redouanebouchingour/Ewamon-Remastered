@@ -127,6 +127,10 @@ export interface BattleIntro {
   /** the foe's render look id (no DOM thumbnail exists yet; the card shows the type emblem) */
   readonly look: string | null;
   readonly league: boolean;
+  /** the player's own trainer, across from them */
+  readonly own: { readonly name: string; readonly type: TypeName };
+  /** ms since the face-off began on the battle timeline's clock (absent: the wall clock) */
+  readonly clock?: () => number;
 }
 
 /** §20.5.8 the hit callout on screen (BattleCallout clears it when its time is up; a new hit replaces it). */

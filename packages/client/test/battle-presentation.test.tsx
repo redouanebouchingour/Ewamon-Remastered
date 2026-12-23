@@ -4,8 +4,10 @@
  * - the foe actor: a director actor (route / hall trainer, leader) is restaged at the far slot and stood back where it
  *   stood; a trainer with no actor in the zone gets a temporary `battle:foe` actor with the content look, despawned on
  *   exit; a pvp foe is restaged only while it has a rig; the winner cheers, the loser bows;
- * - the VS intro card: written for a fresh trainer / league battle, never for wild, under reduced motion or on a
- *   resync restore; the card renders it and clears itself;
+ * - the names over the face-off: written when the timeline's `faceoff` frame plays in a fresh trainer / league / player
+ *   battle (the arena stages it in the leads' types), never for wild, under reduced motion or on a resync restore; the card
+ *   shows both trainers on the battle's clock and clears itself;
+ * - the encounter wipe: every other fresh battle, and any under reduced motion;
  * - the result card: the won badge's glyph + name, the league trainer's concession line;
  * - the mid-battle lines: `halfHp` once when the foe team's total displayed HP first drops to ≤ 50 %, `lastStand`
  *   once when the foe's last standing creature enters; the banner shows each for 3 s, queued.
@@ -133,6 +135,8 @@ describe('FoeActor (Phase B7)', () => {
 
 function view(calls: string[]): BattleView {
   return {
+    faceoff: (own, foe) => calls.push(`faceoff ${own} ${foe}`), playerName: (id) => (id === 'p9' ? 'Noor' : null),
+    stopSignature: () => calls.push('stop'),
     enterBattle: (s) => calls.push(`enter ${s.foeNpc ?? '-'}`), exitBattle: () => calls.push('exit'), setBattler: () => undefined,
     setPose: () => undefined, hurt: () => undefined, vfx: () => undefined, prewarm: () => undefined, syncFrom: () => undefined,
     setWeather: () => undefined, cue: () => undefined, shake: () => undefined, setTimeScale: () => undefined, hitstopEnabled: () => false,
@@ -155,7 +159,7 @@ function controller(opts: { reduced?: boolean } = {}) {
 
 function battle(format: BattleFormat, trainerId: string | null, foeTeam: readonly CreatureInstance[]): { state: BattleState; events: readonly BattleEvent[] } {
   const me = makeCreature(content, content.species('bramblecub'), 30, 'mine-1', 'p0');
-  const kind = format === 'wild' ? 'wild' : 'npc';
+  const kind = format === 'wild' ? 'wild' : format === 'pvp' ? 'player' : 'npc';
   const r = createBattle(
     {
       id: BID, format, zoneId: 'mirevale', terrain: 'grove', seed: 7,
@@ -175,36 +179,62 @@ function start(format: BattleFormat, state: BattleState, events: readonly Battle
 
 const miraTeam = (): CreatureInstance[] => mira.team.map((m, i) => makeCreature(content, content.species(m.species), m.level, `mira-${i}`, null));
 
-describe('VS intro card (Phase B7)', () => {
-  it('a league battle writes the intro (name, title, type, look); the card shows it and clears itself', () => {
+describe('the face-off’s names (Phase B7)', () => {
+  const OWN = content.species('bramblecub').types[0];
+
+  it('a league battle’s face-off writes them (name, title, type, look, the player across); the card shows them and clears itself', () => {
     vi.useFakeTimers();
-    const { c } = controller();
+    const { c, calls } = controller();
     const { state, events } = battle('league', 'verdant_gym', miraTeam());
     c.onBattleStart(start('league', state, events));
-    expect(useUiStore.getState().battleIntro).toEqual({ battleId: BID, name: 'Mira Thornwell', title: mira.title, type: 'Grass', look: mira.look, league: true });
+    expect(useUiStore.getState().battleIntro).toBeNull();     // the timeline's frame brings it up, not the message
+    c.player.step(STEP_MS);
+    expect(calls).toContain(`faceoff ${OWN} Grass`);
+    expect(useUiStore.getState().battleIntro).toMatchObject({
+      battleId: BID, name: 'Mira Thornwell', title: mira.title, type: 'Grass', look: mira.look, league: true, own: { name: 'You', type: OWN },
+    });
     render(<BattleIntroCard />);
     const card = screen.getByTestId('battleintro');
     expect(card.textContent).toContain('Mira Thornwell');
     expect(card.textContent).toContain(mira.title);
     expect(card.getAttribute('data-type')).toBe('Grass');
+    expect(screen.getByTestId('battleintro-own').textContent).toContain('You');
+    expect(screen.getByTestId('battleintro-own').getAttribute('data-type')).toBe(OWN);
+    expect(screen.getByRole('status').getAttribute('aria-label')).toBe(`Battle against Mira Thornwell, ${mira.title}`);
+    // held on the battle's clock: while the world stands still the names stay up, and they go as the creatures land
     act(() => {
       vi.advanceTimersByTime(INTRO_MS + 10);
+    });
+    expect(screen.queryByTestId('battleintro')).not.toBeNull();
+    for (let i = 0; i * STEP_MS < INTRO_MS + STEP_MS; i++) c.player.step(STEP_MS);
+    act(() => {
+      vi.advanceTimersByTime(50);
     });
     expect(useUiStore.getState().battleIntro).toBeNull();
     expect(screen.queryByTestId('battleintro')).toBeNull();
   });
 
-  it('a trainer battle writes it too (no title, the lead type); wild, reduced motion and a resync restore do not', () => {
+  it('a trainer battle writes them too (no title, the lead type), a player battle with their name; wild, reduced motion and a resync restore do not', () => {
     const t = controller();
     const sable = battle('trainer', 'sable_mire', [makeCreature(content, content.species('coalette'), 5, 's-0', null)]);
     t.c.onBattleStart(start('trainer', sable.state, sable.events));
+    t.c.player.step(STEP_MS);
     expect(useUiStore.getState().battleIntro).toMatchObject({ name: 'Sable', title: null, type: content.species('coalette').types[0], league: false });
     t.c.reset();
     expect(useUiStore.getState().battleIntro).toBeNull();
 
+    const p = controller();
+    const pvp = battle('pvp', 'p9', [makeCreature(content, content.species('coalette'), 30, 'n-0', 'p9')]);
+    p.c.onBattleStart(start('pvp', pvp.state, pvp.events));
+    p.c.player.step(STEP_MS);
+    expect(useUiStore.getState().battleIntro).toMatchObject({ name: 'Noor', title: null, type: content.species('coalette').types[0], league: false });
+    p.c.reset();
+
     const w = controller();
     const wild = battle('wild', null, [makeCreature(content, content.species('mossling'), 5, 'w-0', null)]);
     w.c.onBattleStart(start('wild', wild.state, wild.events));
+    w.playOut();
+    expect(w.calls.some((x) => x.startsWith('faceoff'))).toBe(false);
     expect(useUiStore.getState().battle).not.toBeNull();
     expect(useUiStore.getState().battleIntro).toBeNull();
     w.c.reset();
@@ -212,12 +242,27 @@ describe('VS intro card (Phase B7)', () => {
     const r = controller({ reduced: true });
     const lg = battle('league', 'verdant_gym', miraTeam());
     r.c.onBattleStart(start('league', lg.state, lg.events));
+    r.playOut();
+    expect(r.calls.some((x) => x.startsWith('faceoff'))).toBe(false);
     expect(useUiStore.getState().battleIntro).toBeNull();
     r.c.reset();
 
     const z = controller();
     z.c.onBattleResync({ type: 'battleResync', battleId: BID, state: lg.state });
     expect(useUiStore.getState().battle).not.toBeNull();
+    expect(useUiStore.getState().battleIntro).toBeNull();
+  });
+});
+
+describe('the face-off cut short', () => {
+  it('a timeline replaced in the middle of it ends the sequence and takes its names down', () => {
+    const { c, calls } = controller();
+    const { state, events } = battle('league', 'verdant_gym', miraTeam());
+    c.onBattleStart(start('league', state, events));
+    for (let i = 0; i < 30; i++) c.player.step(STEP_MS);
+    expect(useUiStore.getState().battleIntro).not.toBeNull();
+    c.player.finishNow();
+    expect(calls).toContain('stop');
     expect(useUiStore.getState().battleIntro).toBeNull();
   });
 });
@@ -371,18 +416,40 @@ describe('encounter wipe (§20.5.7)', () => {
     expect(useUiStore.getState().encounterFx).toBeNull();
   });
 
+  it('a trainer, league or player battle opens with its face-off, not a wipe; under reduced motion with the dip', () => {
+    const foe = (): CreatureInstance[] => [makeCreature(content, content.species('coalette'), 30, 'f-0', null)];
+    for (const [format, id] of [['trainer', 'sable_mire'], ['league', 'verdant_gym'], ['pvp', 'p9']] as const) {
+      for (const reduced of [false, true]) {
+        const { c, playOut } = controller({ reduced });
+        const b = battle(format, id, foe());
+        c.onBattleStart(start(format, b.state, b.events));
+        if (reduced) expect(useUiStore.getState().encounterFx, format).toMatchObject({ kind: format, reduced: true });
+        else {
+          expect(useUiStore.getState().encounterFx, format).toBeNull();
+          playOut();
+          expect(useUiStore.getState().encounterFx, format).toBeNull();
+        }
+        c.reset();
+      }
+    }
+  });
+
   it('the screen flash follows the setting; reduced motion dips instead', () => {
     vi.useFakeTimers();
-    useSettingsStore.getState().set('accessibility', { screenFlash: false });
-    const b = battle('league', 'verdant_gym', miraTeam());
+    const b = wildOf('mossling');
     const { c } = controller();
-    c.onBattleStart(start('league', b.state, b.events));
-    const { container } = render(<EncounterWipe />);
-    expect(screen.getByTestId('encounterwipe').getAttribute('data-kind')).toBe('league');
-    expect(container.querySelectorAll('span').length).toBe(3);   // two shutters and the seam, no flash
-    cleanup();
+    const spans = (screenFlash: boolean): number => {
+      useSettingsStore.getState().set('accessibility', { screenFlash });
+      c.onBattleStart(start('wild', b.state, b.events));
+      const { container } = render(<EncounterWipe />);
+      expect(screen.getByTestId('encounterwipe').getAttribute('data-kind')).toBe('wild');
+      const n = container.querySelectorAll('span').length;
+      cleanup();
+      c.reset();
+      return n;
+    };
+    expect(spans(true) - spans(false)).toBe(1);                 // the same wipe, without its flash
     useSettingsStore.getState().set('accessibility', { screenFlash: true });
-    c.reset();
     const r = controller({ reduced: true });
     const lg = wildOf(LEGENDARY_IDS[0]!);
     r.c.onBattleStart(start('wild', lg.state, lg.events));

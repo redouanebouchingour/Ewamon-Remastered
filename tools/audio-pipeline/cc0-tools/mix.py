@@ -694,7 +694,7 @@ sfx('sig_soulchain_1', [
 
 # ─── bond cinematics (client battle/bond.ts) ─────────────────────────────────────────────────────────────────────────
 # A trainer's Majin / Tenjin transformation, from the `bond` frame (t = 0): two heartbeats that speed up and close in
-# (BOND_BEATS: the trainer's deeper, the creature's higher), a drone rising under them, a breath of silence, then the
+# (below: the trainer's deeper, the creature's higher), a drone rising under them, a breath of silence, then the
 # answer at BOND_LOCK_MS 2.40 (Majin: the crack; Tenjin: the bell) and the form's burst at BOND_BURST_MS 2.70 (Majin: the
 # roar; Tenjin: the choir). Keep these numbers equal to bond.ts.
 BOND_TRAINER = (0.38, 0.94, 1.42, 1.82, 2.12)

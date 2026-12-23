@@ -3438,3 +3438,25 @@ Lanternwood (`fungal`), Prism Canyon (`crystal`) and the Skywell (`cloud`) draw 
 `SpriteFrame.anim`, `AnimAtlasSet`, `bindAnimAtlas`, the billboard's page clock and `setFlipbook` are gone (Part 8 is
 history). A card's `rect` changes with its side only; the dissolve's hole scale is the constant 1024 the still cards
 always used. Bob, poses, hurt flash, dissolve, auras and the shiny palette are unchanged.
+
+## Staged battle sequences (2026-12-23, SPEC §10.7.5)
+
+- `stage/cinema.ts` (`Stage.cinema`) runs one sequence at a time, `stage/transformation.ts` or `stage/faceoff.ts`, on the
+  battle timeline's clock. It saves the post exposure and vignette at the start; `stop()` gives everything back and is
+  what every end calls (the total, `stopSignature`, `dress`, `undress`, `syncFrom`, `dispose`). `stage/sendOut.ts`
+  (`Stage.sender`) is separate and borrows the catch's `ThrownOrbs`; it draws nothing while a catch is on.
+- The camera is `DioramaRig.cine`, written every frame and laid over the finished pose. `k` below 1 swings round `look`
+  (a straight lerp would cut through the creature).
+- **Gotcha: two materials of one kind share bindings.** Two pieces built by the same class have the same node graph, and
+  three then hands the second one the first one's compiled bindings, uniforms included. `cinemaKit.ts` `ownProgram` gives
+  each material its own `customProgramCacheKey`. Do the same for any second instance of a uniform-driven piece.
+- **Gotcha: bodies in the `cinema` scope.** 2D cards are the battle default, so the `battle` preload loads no body then.
+  The `cinema` scope is always on (`setModels` does not take it) and has its own preload run: the client asks for the
+  creatures of sides holding a band, and their forms. A body not there in time shows the card.
+- `CharacterPool.setAct` must be repeated every frame; `wristOf` reads the pose of the last frame. The band sits on the
+  left wrist, the orb arm is the right one.
+- The aura of the form is held dark (`AuraSystem.hold`) from the start of the sequence to the burst.
+- No blue in the Majin palette: bloom and the tone map lift it to pink (as in `aura.ts`).
+- Sandbox: `?demo=battle` stands two trainers at their slots (`&own=`, `&rival=` looks, `&trainers=0` for none);
+  `__ewaSandbox.part3.transform(side, kind, form?, at?)`, `faceoff(at?)`, `send(side)`, `cineSeek(ms)`. Seek forward only:
+  a beat fires when it is passed.

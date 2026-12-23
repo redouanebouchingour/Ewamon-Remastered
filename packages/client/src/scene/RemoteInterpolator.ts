@@ -406,6 +406,10 @@ export class RemoteInterpolator {
 
   /** The current interpolated position of `id` (NaN when unknown). */
   /** Whether the remote currently has a rig (inside the cap). */
+  /** A tracked player's name (null: not in sight of this client). */
+  nameOf(id: string): string | null {
+    return this.tracks.get(id)?.info.name ?? null;
+  }
   isSpawned(id: string): boolean {
     return this.tracks.get(id)?.spawned === true;
   }

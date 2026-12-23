@@ -21,7 +21,7 @@ import {
 import { floorName } from './dreamrift';
 import { denFloorName } from './giantDen';
 import type { ZoneId } from '@ewa/content';
-import { calcMaxHp, calcStat, formsOf, heldForm, itemEvolutionTarget, tradeEvolutionTarget } from '@ewa/core';
+import { bandForms, calcMaxHp, calcStat, formsOf, heldForm, itemEvolutionTarget, tradeEvolutionTarget } from '@ewa/core';
 import type { AbilityDef, BattleFormDef, BattleState, ContentIndex, CreatureInstance, MoveDef, SpeciesDef, TypeName } from '@ewa/core';
 
 let index: ContentIndex | null = null;
@@ -56,6 +56,21 @@ export function battleModelOrder(st: Pick<BattleState, 'sides'>): string[] {
   }
   const forms = (ids: readonly string[]): string[] => ids.flatMap((id) => battleSpriteIds(id).slice(1));
   return [...new Set([...field, ...forms(field), ...bench, ...forms(bench)])];
+}
+
+/** The 3D bodies a trainer's Majin / Tenjin transformation may show: every creature of a side with a band that has a form for it. */
+export function bandModels(st: Pick<BattleState, 'sides'>): string[] {
+  const out = new Set<string>();
+  for (const side of st.sides) {
+    if (side.kind === 'wild' || (side.bands?.length ?? 0) === 0) continue;
+    for (const b of side.party) {
+      const sp = species(b.creature.speciesId);
+      if (sp === undefined || bandForms(sp).length === 0) continue;
+      out.add(sp.id);
+      for (const f of bandForms(sp)) out.add(`${sp.id}_${f.id}`);
+    }
+  }
+  return [...out];
 }
 
 export function species(id: string): SpeciesDef | undefined {

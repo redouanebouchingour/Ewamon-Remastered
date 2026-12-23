@@ -55,7 +55,8 @@ export interface SignatureDeps {
 // ---- the system ---------------------------------------------------------------------------------------------------------
 
 export class SignatureSystem {
-  private readonly kit = new SigKit();
+  /** the shared materials and geometries (the staged sequences draw with them too) */
+  readonly kit = new SigKit();
   private readonly effects = new Map<string, SigEffect>();
   private readonly ctx = new SigCtx();
   private current: SigEffect | null = null;

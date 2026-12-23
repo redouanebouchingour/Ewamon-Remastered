@@ -27,7 +27,8 @@ import {
   SHAKE_MS, SHINY_MS, STAGE_MS, STATUS_MS, SWITCH_IN_MS, SWITCH_OUT_MS, TURN_BUDGET, WEATHER_MS,
 } from './constants';
 import type { MoveAnimDef, MoveAnimRegistry } from './moveAnims';
-import { BOND_BURST_MS, BOND_SFX, BOND_STYLE } from './bond';
+import { BOND_BURST_MS, BOND_SFX, BOND_STYLE, BOND_SWAP_MS, BOND_TOTAL_MS } from './bond';
+import { FACEOFF_CLASH_MS, FACEOFF_LAND_MS, FACEOFF_OWN_MS, FACEOFF_THROW_MS, SEND_OUT_MS, SEND_OUT_RELEASE_MS } from './faceoff';
 import { leadMs as sigLead, signatureOf } from './signatures';
 
 export type KeyPose = 'idle' | 'windup' | 'lunge' | 'recoil' | 'hurt' | 'faint' | 'enter' | 'exit' | 'celebrate';
@@ -76,6 +77,10 @@ export type Keyframe =
   | { readonly at: number; readonly k: 'cinematic'; readonly phase: 'start' | 'aim'; readonly move: string; readonly who: Ref; readonly target: Ref | null; readonly mode: 'full' | 'short' }
   // a trainer's Majin / Tenjin transformation: the bond cinematic (bond.ts) before the form's burst
   | { readonly at: number; readonly k: 'bond'; readonly who: Ref; readonly kind: BandKind; readonly form: string }
+  // two trainers face off before their first creatures come out (faceoff.ts)
+  | { readonly at: number; readonly k: 'faceoff' }
+  // a trainer throws a creature's orb; it lands `ms` later, where the switch-in's `enter` plays (`pos`: doubles)
+  | { readonly at: number; readonly k: 'sendOut'; readonly who: Ref; readonly pos: 0 | 1; readonly ms: number }
   | { readonly at: number; readonly k: 'end' };
 
 export type KeyframeKind = Keyframe['k'];
@@ -115,6 +120,10 @@ export interface TimelineCtx {
    * plays before the burst. null (a wild form, a raid boss) or absent: the plain burst.
    */
   readonly bondOf?: (r: Ref, form?: string) => BandKind | null;
+  /** The battle opens with the two trainers' face-off (a fresh trainer, league or player battle). Default: no. */
+  readonly faceoff?: boolean;
+  /** Whether a trainer throws this battler's orb as it switches in (never a wild one or a raid's). Default: no. */
+  readonly sendOutOf?: (r: Ref) => boolean;
   /** Spectator mode: a side's player name; the end then names the winner instead of "You won / lost". Absent: a player's view. */
   readonly playerName?: (side: 0 | 1) => string;
 }
@@ -385,7 +394,18 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
 
   push({ at: 0, k: 'inputLock', locked: true });
 
-  for (const e of events) {
+  // the face-off: both orbs are in the air as it ends, so the leads it throws come out together
+  let thrown = 0;
+  /** the shinies just out, who sparkle once everyone who landed with them stands */
+  const shinies: Ref[] = [];
+  if (ctx.faceoff === true && !reduced) {
+    push({ at: t, k: 'faceoff' });
+    for (const [at, id] of [[0, 'switch'], [FACEOFF_OWN_MS, 'switch'], [FACEOFF_CLASH_MS, 'hit_crit'], [FACEOFF_THROW_MS, 'orb_throw']] as const) push({ at: t + at, k: 'sfx', id, at3d: null });
+    advance(FACEOFF_LAND_MS, 'fixed');
+    while (thrown < events.length && events[thrown]!.t === 'switchIn') thrown++;
+  }
+
+  for (const [n, e] of events.entries()) {
     switch (e.t) {
       case 'turnStart':
         flush();
@@ -408,24 +428,35 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
           advance(SWITCH_OUT_MS, 'other');
         }
         break;
-      case 'switchIn':
+      case 'switchIn': {
         flush();
         active[e.who.side] = e.who.slot;
         down.delete(key(e.who));
+        // a face-off's leads land together: their lines queue up behind each other, the creatures do not
+        const landed = t;
         log(e.who.side === seat ? `Go, ${name(e.who)}!` : `${cap(name(e.who))} appeared!`);
+        if (n < thrown) t = landed;
+        if (n >= thrown && !reduced && ctx.sendOutOf?.(e.who) === true) {
+          push({ at: t, k: 'sendOut', who: e.who, pos: e.pos ?? 0, ms: SEND_OUT_MS });
+          push({ at: t + SEND_OUT_RELEASE_MS, k: 'sfx', id: 'orb_throw', at3d: null });
+          advance(SEND_OUT_MS, 'fixed');
+        }
         if (field !== null && e.pos !== undefined) {
           field[e.who.side][e.pos] = e.who.slot;
           push({ at: t, k: 'pose', who: e.who, pose: 'enter', pos: e.pos });
         } else push({ at: t, k: 'pose', who: e.who, pose: 'enter' });
         push({ at: t, k: 'vfx', id: 'switch_in', from: e.who, to: e.who, ms: SWITCH_IN_MS, type: typeOf(e.who) });
         push({ at: t, k: 'sfx', id: 'switch', at3d: e.who });
+        if (ctx.shinyOf?.(e.who) === true) shinies.push(e.who);
+        if (n < thrown - 1) break;      // the next one lands with it
         advance(SWITCH_IN_MS, 'other');
-        if (ctx.shinyOf?.(e.who) === true) {
-          push({ at: t, k: 'vfx', id: 'shiny_sparkle', from: e.who, to: e.who, ms: SHINY_MS, type: typeOf(e.who) });
-          log(`${cap(name(e.who))} sparkles — it’s a shiny!`, 'neutral');
+        for (const who of shinies.splice(0)) {
+          push({ at: t, k: 'vfx', id: 'shiny_sparkle', from: who, to: who, ms: SHINY_MS, type: typeOf(who) });
+          log(`${cap(name(who))} sparkles: it’s a shiny!`, 'neutral');
           advance(SHINY_MS, 'other');
         }
         break;
+      }
       case 'abilityTrigger':
         log(abilityText(cap(name(e.who)), e.ability, e.detail));
         push({ at: t, k: 'flash', who: e.who, color: '#ffffff', ms: 180 });
@@ -570,23 +601,25 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
         const drained = hpEnd.get(key(e.who));
         if (drained !== undefined && t < drained) t = drained;
         const cue = FORM_CUE[e.form] ?? FORM_CUE_DEFAULT;
-        // a trainer's band: the bond cinematic first, uncompressed (its sound carries the crack / bell and the roar /
-        // choir on the burst, so the form's own sound is not played)
+        // a trainer's band: the staged transformation, uncompressed (its sound carries the crack / bell and the roar /
+        // choir on the burst, so the form's own sound is not played). The creature changes inside the sealed shell,
+        // before the burst; after it the form has the stage until the camera is back
         const band = ctx.bondOf?.(e.who, e.form) ?? null;
         if (band !== null) {
           push({ at: t, k: 'bond', who: e.who, kind: band, form: e.form });
           push({ at: t, k: 'sfx', id: BOND_STYLE[band].sfx, at3d: null });
-          push({ at: t, k: 'camera', shot: 'wide', ms: BOND_BURST_MS + FORM_MS });
+          push({ at: t + BOND_SWAP_MS, k: 'form', who: e.who, form: e.form });
           advance(BOND_BURST_MS, 'fixed');
         }
         push({ at: t, k: 'flash', who: e.who, color: cue.flash, ms: 300 });
         push({ at: t, k: 'vfx', id: FORM_VFX[e.form] ?? 'switch_in', from: e.who, to: e.who, ms: FORM_MS, type: typeOf(e.who) });
         if (band === null) push({ at: t, k: 'sfx', id: cue.sfx, at3d: e.who });
         if (!reduced && cue.shake) push({ at: t, k: 'shake', amp: SHAKE_AMP(1), ms: SHAKE_MS * 3 });
-        advance(FORM_MS * 0.4, 'other');
-        push({ at: t, k: 'form', who: e.who, form: e.form });
+        advance(FORM_MS * 0.4, band === null ? 'other' : 'fixed');
+        if (band === null) push({ at: t, k: 'form', who: e.who, form: e.form });
         log(FORM_TEXT[e.form]?.(cap(name(e.who))) ?? `${cap(name(e.who))} changed form!`, tone(e.who, true));
-        advance(FORM_MS * 0.6, 'other');
+        if (band === null) advance(FORM_MS * 0.6, 'other');
+        else advance(BOND_TOTAL_MS - BOND_BURST_MS - FORM_MS * 0.4, 'fixed');
         break;
       }
       case 'giantStart': {
@@ -804,15 +837,18 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
  */
 export function buildTimeline(events: readonly BattleEvent[], ctx: TimelineCtx): Timeline {
   let tl = build(events, ctx, 1, 1);
-  if (tl.durationMs <= TURN_BUDGET) return tl;
+  // a staged sequence is time the turn's own beats do not pay for
+  let budget = TURN_BUDGET;
+  for (const f of tl.frames) budget += f.k === 'faceoff' ? FACEOFF_LAND_MS : f.k === 'bond' ? BOND_TOTAL_MS - BOND_BURST_MS : f.k === 'sendOut' ? f.ms : 0;
+  if (tl.durationMs <= budget) return tl;
   let fSpec = 1;
-  for (let i = 0; i < 6 && tl.durationMs > TURN_BUDGET && fSpec > COMPRESS_FLOOR; i++) {
-    fSpec = Math.max(COMPRESS_FLOOR, fSpec * (TURN_BUDGET / tl.durationMs) - 0.01);
+  for (let i = 0; i < 6 && tl.durationMs > budget && fSpec > COMPRESS_FLOOR; i++) {
+    fSpec = Math.max(COMPRESS_FLOOR, fSpec * (budget / tl.durationMs) - 0.01);
     tl = build(events, ctx, fSpec, 1);
   }
   let fOther = 1;
-  for (let i = 0; i < 6 && tl.durationMs > TURN_BUDGET && fOther > COMPRESS_FLOOR; i++) {
-    fOther = Math.max(COMPRESS_FLOOR, fOther * (TURN_BUDGET / tl.durationMs) - 0.01);
+  for (let i = 0; i < 6 && tl.durationMs > budget && fOther > COMPRESS_FLOOR; i++) {
+    fOther = Math.max(COMPRESS_FLOOR, fOther * (budget / tl.durationMs) - 0.01);
     tl = build(events, ctx, COMPRESS_FLOOR, fOther);
   }
   return tl;

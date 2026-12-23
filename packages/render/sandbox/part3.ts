@@ -24,7 +24,7 @@
  */
 import { Group, Vector3 } from 'three/webgpu';
 import { SPECIES } from '@ewa/content';   // sandbox only (vite alias); the render package never imports content
-import { ARENA_BACKDROP, ORB_KINDS, part3Of, rendererInternals, type Terrain, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
+import { ARENA_BACKDROP, ORB_KINDS, TRANSFORMATION, part3Of, rendererInternals, type Terrain, type AtlasSet, type AuraKind, type CreatureBillboard, type EmoteId, type FrameHook, type Renderer, type SpriteDescriptor, type TypeName, type VfxId } from '../src/index.js';
 
 interface ManifestMap { readonly url: string; readonly mips: readonly string[] }
 interface ManifestAtlas { readonly id: string; readonly species: readonly string[]; readonly size: 2048; readonly albedo: ManifestMap; readonly normal: ManifestMap; readonly emissive: ManifestMap; readonly normalScale: 0.5 | 1 }
@@ -514,6 +514,40 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
     };
     const sigSeek = (ms: number): void => { sigHeld = ms; };
     Object.assign(out, { at, turn, loop, swap, signature, sigSeek, battlers: () => [p.stage.battler(me), p.stage.battler(them)] });
+    // the staged sequences (stage/cinema.ts): two trainers at their slots (`&own=`, `&rival=` looks); `transform(side, kind,
+    // form, at?)` plays the Majin / Tenjin transformation into sprite `form` (default `<species>_<kind>`), `faceoff(at?)` the
+    // opening of a trainer battle, `send(side)` a creature sent out. With `at` (ms) the sequence holds there and
+    // `cineSeek(ms)` moves it on (forward only: a beat fires when it is passed)
+    if (q.get('trainers') !== '0') {
+      const spot = new Vector3();
+      for (const s of [0, 1] as const) {
+        const id = s === 0 ? 'cine:own' : 'cine:foe';
+        p.actors.spawn(id, { look: q.get(s === 0 ? 'own' : 'rival') ?? (s === 0 ? 'casual_female' : 'suit_male'), name: '', guildTag: '', isLocal: s === 0 });
+        p.stage.trainerSpot(s, spot);
+        p.actors.setTransform(id, spot.x, spot.z, Math.atan2(p.stage.arenaCenter.x - spot.x, p.stage.arenaCenter.z - spot.z), false, false);
+      }
+      p.stage.setTrainers('cine:own', 'cine:foe');
+    }
+    let cineAt = -1; let cineSwap: (() => void) | null = null;
+    const cineClock = (at: number | undefined): (() => number) => {
+      cineAt = at ?? -1;
+      const t0 = performance.now();
+      return () => (cineAt >= 0 ? cineAt : performance.now() - t0);
+    };
+    const transform = async (side: 0 | 1, kind: 'majin' | 'tenjin', form?: string, atMs?: number, aura: AuraKind = kind): Promise<boolean> => {
+      paused = true;
+      const ref = side === 0 ? me : them; const sp = side === 0 ? mine : foe; const to = form ?? `${sp}_${kind}`;
+      await bindSpecies([to]);
+      await p.sprites.preloadModels([sp, to], 'cinema');
+      p.stage.setBattler(ref, descriptor(man, sp, `battler:${side}:${sp}`));
+      const clock = cineClock(atMs);
+      cineSwap = () => { if (clock() >= TRANSFORMATION.swapMs) { cineSwap = null; p.stage.setBattler(ref, descriptor(man, to, `battler:${side}:${to}`, false, aura)); } };
+      return p.stage.transform(ref, kind, { aura, clock });
+    };
+    const faceoff = (atMs?: number): boolean => { paused = true; return p.stage.faceoff(typesOf(mine)[0], typesOf(foe)[0], cineClock(atMs)); };
+    const send = (side: 0 | 1): void => p.stage.sendOut(side, null, 900);
+    extraTicks.push(() => cineSwap?.());
+    Object.assign(out, { transform, faceoff, send, cineSeek: (ms: number) => { cineAt = ms; } });
     const sigQ = q.get('sig');
     if (sigQ !== null) {
       paused = true;

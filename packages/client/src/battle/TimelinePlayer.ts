@@ -54,7 +54,11 @@ export interface TimelineTargets {
    */
   cinematic?(phase: 'start' | 'aim' | 'clear', move: string, from: BattlerRef | null, to: BattlerRef | null, mode: 'full' | 'short'): void;
   /** A trainer's Majin / Tenjin bond cinematic (bond.ts) starts; `cinematic('clear')` drops it too. Optional: recorders skip it. */
-  bond?(who: Ref, kind: BandKind, form: string): void;
+  bond?(who: Ref, kind: BandKind, form: string, at: BattlerRef): void;
+  /** The two trainers face off (faceoff.ts); `cinematic('clear')` ends it too. Optional: recorders skip it. */
+  faceoff?(): void;
+  /** A trainer throws an orb at stage position `to`; it lands in `ms`. Optional: recorders skip it. */
+  sendOut?(to: BattlerRef, ms: number): void;
   /** a battler (re)enters: the controller swaps the displayed creature when the party slot changed */
   enter(who: Ref): void;
   log(text: string, tone: LogTone): void;
@@ -344,8 +348,18 @@ export class TimelinePlayer {
         return;
       case 'bond':
         this.cinematicUp = true;
-        t.bond?.(f.who, f.kind, f.form);
+        t.bond?.(f.who, f.kind, f.form, this.ref(f.who));
         return;
+      case 'faceoff':
+        this.cinematicUp = true;
+        t.faceoff?.();
+        return;
+      case 'sendOut': {
+        this.cinematicUp = true;
+        const side = (f.who.side ^ this.seat) as 0 | 1;
+        t.sendOut?.(this.doubles ? STAGE_POS2[side]![f.pos] : STAGE_POS[side], f.ms);
+        return;
+      }
       case 'end':
         this.playing = false;
         this.stopClock();

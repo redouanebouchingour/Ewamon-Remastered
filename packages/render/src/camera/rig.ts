@@ -148,6 +148,8 @@ export const SHAKE_AMP_MAX = 0.5;
 /** Deterministic oscillator rates (Hz) and phases (rad) for pitch / yaw / roll (no Math.random, §10 NN 10). */
 export const SHAKE_HZ = [13, 17, 11] as const;
 export const SHAKE_PHASE = [0, 1.3, 2.1] as const;
+/** A staged shot (`cine`) stands 2 to 5 m from its subject: the shake keeps this share of its size there. */
+export const CINE_SHAKE = 0.3;
 // #endregion
 
 const DEG = Math.PI / 180;
@@ -192,6 +194,9 @@ export function springStep(x: number, v: number, target: number, dtS: number, ou
   out.x = px;
   return out;
 }
+
+/** A staged shot (`DioramaRig.cine`). `fov`: vertical, degrees; `roll`: radians; `k`: 0 the rig's own pose … 1 the shot. */
+export interface CineShot { readonly pos: Vector3; readonly look: Vector3; fov: number; roll: number; k: number }
 
 /** Feet lookup (ActorPool.feetOf). */
 export type FeetResolver = (actorId: string, out: Vector3) => Vector3 | null;
@@ -238,6 +243,8 @@ const _headQ = new Quaternion();
 const _band = new Vector3();
 const _rows = { feet: 0, top: 0, side: 0 };
 const _clear = new Vector3();
+const _cineFrom = new Vector3();
+const _cineLook = new Vector3();
 const _fwdBand = new Vector3();
 const _eye = new Vector3();
 const _look = new Vector3();
@@ -322,6 +329,13 @@ export class DioramaRig implements CameraRig {
   private watchK = 0;
   // blended pose (exposed for tests / HUD)
   private readonly pose: OrbitPose = { center: new Vector3(), yaw: 0, pitch: PITCH * DEG, distance: DISTANCE[DEFAULT_ZOOM_STOP] };
+
+  /**
+   * A staged shot over whatever the rig would show (stage/cinema.ts: the Majin / Tenjin transformation, the trainers'
+   * face-off): the owner writes `pos`, `look`, `fov` and `roll` every frame and `k` (1 = the shot, 0 = the rig's own pose).
+   * In between the camera swings round `look` (angle, radius and height eased apart) so it never flies through the subject.
+   */
+  readonly cine: CineShot = { pos: new Vector3(), look: new Vector3(), fov: FOV_V, roll: 0, k: 0 };
 
   constructor(readonly camera: PerspectiveCamera, private readonly o: DioramaRigOptions) {
     camera.fov = FOV_V;
@@ -650,6 +664,9 @@ export class DioramaRig implements CameraRig {
       this.camera.updateMatrixWorld();
     }
 
+    const cined = this.cine.k > 0 && !fpOn;
+    if (cined) this.applyCine();
+
     // shake: rotation about right/up after the pose, plus roll
     if (this.shakeLeft > 0) {
       if (!this.o.effects().shake) { this.shakeLeft = 0; }
@@ -658,7 +675,7 @@ export class DioramaRig implements CameraRig {
         this.shakeClock += dtS;
         // first person: the eye is ~1.4 m from the feet; shake as at the diorama distance, not ~18× harder
         const fd = fpOn ? DISTANCE[DEFAULT_ZOOM_STOP] : Math.max(1, this.camera.position.distanceTo(this.focus));
-        const mag = Math.min(this.shakeOffset, shakeRoom * fd);     // T2: never shakes a battler out of the band
+        const mag = cined ? this.shakeOffset * CINE_SHAKE : Math.min(this.shakeOffset, shakeRoom * fd);     // T2: never shakes a battler out of the band
         const a = mag / fd;
         this.camera.rotateX(a * Math.sin(TAU * SHAKE_HZ[0] * this.shakeClock + SHAKE_PHASE[0]));
         this.camera.rotateY(a * Math.sin(TAU * SHAKE_HZ[1] * this.shakeClock + SHAKE_PHASE[1]));
@@ -668,6 +685,32 @@ export class DioramaRig implements CameraRig {
     this.camera.updateMatrixWorld();
 
     if (this.settledPending) { this.settledPending = false; this.o.onSettled?.(); }
+  }
+
+  /** The staged shot (`cine`) over the pose just composed: position, look and lens by its weight. Zero allocation. */
+  private applyCine(): void {
+    const c = this.cine; const cam = this.camera;
+    const k = Math.min(1, c.k);
+    this.setFov(cam.fov + (c.fov - cam.fov) * k);
+    if (k < 1) {
+      // swing round the subject from the rig's pose to the shot: the shortest way about, radius and height eased apart
+      _cineFrom.copy(cam.position);
+      _cineLook.set(0, 0, -1).applyQuaternion(cam.quaternion).multiplyScalar(_cineFrom.distanceTo(c.look)).add(_cineFrom);
+      const ax = _cineFrom.x - c.look.x; const az = _cineFrom.z - c.look.z;
+      const bx = c.pos.x - c.look.x; const bz = c.pos.z - c.look.z;
+      const a0 = Math.atan2(ax, az);
+      const a = a0 + angleDelta(a0, Math.atan2(bx, bz)) * k;
+      const ra = Math.hypot(ax, az);
+      const r = ra + (Math.hypot(bx, bz) - ra) * k;
+      cam.position.set(c.look.x + Math.sin(a) * r, _cineFrom.y + (c.pos.y - _cineFrom.y) * k, c.look.z + Math.cos(a) * r);
+      cam.lookAt(_cineLook.lerp(c.look, k));
+    } else {
+      cam.position.copy(c.pos);
+      cam.lookAt(c.look);
+    }
+    if (c.roll !== 0) cam.rotateZ(c.roll * k);
+    this.focus.lerp(c.look, k);
+    cam.updateMatrixWorld();
   }
 
   /**

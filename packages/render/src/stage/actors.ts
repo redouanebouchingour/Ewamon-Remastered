@@ -99,6 +99,18 @@ export const CHARACTER = Object.freeze({
   boundsCentreY: 1.1, boundsRadius: 1.75,
 });
 
+/**
+ * What a trainer does in a staged sequence (stage/cinema.ts), posed over the idle on the sequence's own clock: `band` the
+ * wrist band raised and thrust at the sky, `throw` an orb pitched overarm, `point` an arm levelled at the foe.
+ */
+export type TrainerAct = 'band' | 'throw' | 'point';
+/** Beats of the acts (s from their start). */
+export const ACT = Object.freeze({
+  blendRate: 14,
+  band: Object.freeze({ gatherEnd: 0.3, thrustAt: 0.92, thrustEnd: 1.1 }),
+  throw: Object.freeze({ windEnd: 0.32, releaseAt: 0.46, followEnd: 0.7 }),
+});
+
 export type EmoteId = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 /** spine §4.1: 1..6 = wave happy sad alert heart cool; 7.. = the emote wheel (not in the spine). */
 export const EMOTE_NAMES: readonly string[] = Object.freeze([
@@ -270,6 +282,11 @@ interface Rig {
   hopLeft: number;
   hopT: number;
   emoteAction: AnimationAction | null;
+  /** a trainer's act in a staged sequence (`setAct`): its clock (s), the weight asked for this frame and the eased one */
+  act: TrainerAct | null;
+  actT: number;
+  actGoal: number;
+  actW: number;
   inst: Instance | null;
   acc: Mesh | null;
   accId: string | null;
@@ -502,7 +519,7 @@ export class CharacterPool implements ActorPool {
       r.id = id;
       this.byId.set(id, r);
       r.feet.set(0, 0, 0); r.groundN.set(0, 1, 0); r.angle = 0; r.yaw = 0; r.hasYaw = false; r.moving = false; r.running = false;
-      r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null;
+      r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
       r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
     }
@@ -580,12 +597,36 @@ export class CharacterPool implements ActorPool {
     this.startEmote(r);
   }
 
+  /**
+   * Poses actor `id` in `act` at `t` seconds of it, by weight `w`. The caller repeats it every frame while the act lasts:
+   * an act nobody repeats eases out by itself. Zero allocation.
+   */
+  setAct(id: string, act: TrainerAct, t: number, w = 1): void {
+    const r = this.byId.get(id);
+    if (r === undefined) return;
+    r.act = act; r.actT = t; r.actGoal = Math.min(1, Math.max(0, w));
+  }
+
+  /**
+   * World position of an actor's wrist (`left` or right) as posed last frame, and the forearm's direction into `along`
+   * (elbow to wrist). False while the body is not there (still loading, culled).
+   */
+  wristOf(id: string, left: boolean, out: Vector3, along?: Vector3): boolean {
+    const g = this.byId.get(id)?.inst;
+    if (g === null || g === undefined || !g.root.visible) return false;
+    const w = g.bones.get(left ? 'wristl' : 'wristr'); const e = g.bones.get(left ? 'lowerarml' : 'lowerarmr');
+    if (w === undefined || e === undefined) return false;
+    w.getWorldPosition(out);
+    if (along !== undefined) { e.getWorldPosition(along); along.subVectors(out, along).normalize(); }
+    return true;
+  }
+
   despawn(id: string): void {
     const r = this.byId.get(id);
     if (r === undefined) return;
     this.byId.delete(id);
     r.id = null;
-    r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null;
+    r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
     r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
     this.releaseBike(r);
     this.releaseBoard(r);
@@ -763,6 +804,9 @@ export class CharacterPool implements ActorPool {
         else if (pose === 'bird') this.poseBird(g, r.emoteW, t);
         else if (pose === 'crying') this.poseCrying(g, r.emoteW, t);
       }
+      r.actW += (r.actGoal - r.actW) * (1 - Math.exp(-dt * ACT.blendRate));
+      r.actGoal = 0;      // asked for every frame; an act nobody repeats eases out
+      if (r.act !== null) { if (r.actW > 0.004) this.poseAct(g, r.act, r.actT, r.actW); else r.act = null; }
       if (r.bike !== null && r.mountW > 0.002) this.poseRider(r, g, Math.min(1, r.mountW));
       if (r.board !== null && r.surfW > 0.002) this.poseSurfer(r, g, Math.min(1, r.surfW));
       if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW));
@@ -1227,6 +1271,37 @@ export class CharacterPool implements ActorPool {
     const left = side === 1;
     this.aimLimb(g, left ? 'upperarml' : 'upperarmr', left ? 'lowerarml' : 'lowerarmr', ux * side, uy, uz, w);
     this.aimLimb(g, left ? 'lowerarml' : 'lowerarmr', left ? 'wristl' : 'wristr', fx * side, fy, fz, w);
+  }
+
+  /** The acts of a staged sequence (`TrainerAct`). The band sits on the left wrist, the orb arm is the right one. */
+  private poseAct(g: Instance, act: TrainerAct, t: number, w: number): void {
+    if (act === 'band') {
+      const B = ACT.band;
+      const gather = ease(t / B.gatherEnd); const up = ease((t - B.thrustAt) / (B.thrustEnd - B.thrustAt));
+      // the wrist before the face, the other hand on the band; then the fist goes up and the chest opens
+      const tremble = up <= 0 ? Math.sin(t * 46) * 0.012 * gather : 0;
+      this.rootPose(g, w, 0.05 * Math.sin(Math.min(1, up) * Math.PI), lerp(0.16 * gather, -0.14, up) + tremble, lerp(0.22 * gather, -0.12, up), 0);
+      this.turnBone(g, 'head', 1, 0, 0, lerp(0.22 * gather, -0.32, up) * w);
+      this.arm(g, 1, lerp(0.35, 0.3, up), lerp(-0.1, 1, up), lerp(0.85, 0.3, up), lerp(-0.75, 0.12, up), lerp(0.7, 1, up), lerp(0.35, 0.25, up), w * Math.max(gather, up));
+      this.arm(g, -1, lerp(0.35, 0.6, up), lerp(-0.45, -0.75, up), lerp(0.7, -0.35, up), lerp(-0.7, 0.35, up), lerp(0.55, -0.6, up), lerp(0.5, 0.35, up), w * Math.max(gather, up));
+      this.aimLimb(g, 'upperlegl', 'lowerlegl', 0.32, -1, 0.12, w * up);
+      this.aimLimb(g, 'upperlegr', 'lowerlegr', -0.32, -1, -0.16, w * up);
+    } else if (act === 'throw') {
+      const T = ACT.throw;
+      const wind = ease(t / T.windEnd); const go = ease((t - T.windEnd) / (T.releaseAt - T.windEnd)); const rest = ease((t - T.followEnd) / 0.5);
+      this.rootPose(g, w, 0.07 * Math.sin(go * Math.PI), lerp(-0.2 * wind, 0.3 * (1 - rest * 0.7), go), lerp(-0.5 * wind, 0.35 * (1 - rest), go), 0);
+      this.arm(g, -1, lerp(0.55, 0.12, go), lerp(0.55, lerp(0.1, -0.6, rest), go), lerp(-0.75, lerp(1, 0.4, rest), go), lerp(0.1, -0.05, go), lerp(0.9, lerp(-0.15, -0.8, rest), go), lerp(-0.4, 1, go), w * Math.max(wind, go));
+      this.arm(g, 1, lerp(0.35, 0.7, go), lerp(0.1, -0.55, go), lerp(0.9, -0.4, go), lerp(0.1, 0.4, go), lerp(0.25, -0.6, go), lerp(1, 0.2, go), w * wind);
+      this.aimLimb(g, 'upperlegl', 'lowerlegl', 0.18, -0.9, 0.5 * wind, w * wind * (1 - rest));
+      this.aimLimb(g, 'upperlegr', 'lowerlegr', -0.22, -1, -0.4 * wind, w * wind * (1 - rest));
+    } else {
+      const k = ease(t / 0.22);
+      this.rootPose(g, w, 0, 0.08 * k, 0.3 * k, 0);
+      this.arm(g, -1, 0.1, 0.12, 1, 0.02, 0.12, 1, w * k);
+      this.arm(g, 1, 0.8, -0.6, -0.1, -0.6, -0.45, 0.3, w * k);
+      this.aimLimb(g, 'upperlegl', 'lowerlegl', 0.3, -1, 0.15, w * k);
+      this.aimLimb(g, 'upperlegr', 'lowerlegr', -0.3, -1, -0.15, w * k);
+    }
   }
 
   /** High five (8): the wind-up, the SLAP, the proud hold, then the hand flapping in pain while hopping on one foot. */
@@ -1757,7 +1832,7 @@ export class CharacterPool implements ActorPool {
       slot: i, ud: { sharp: 0, ewaTile: 0, ewaActor: '' }, accUd: { sharp: 0, ewaTile: 0 }, id: null, look: '', lookId: null, lookRef: null,
       name: '', guildTag: '', isLocal: false, hidden: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, emote: 0, emoteLeft: 0,
-      emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, inst: null, acc: null, accId: null, dist2: 0,
+      emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, acc: null, accId: null, dist2: 0,
       mount: null, mountW: 0, rideW: 0, seatM: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };
   }
@@ -1771,6 +1846,7 @@ const _qd = new Quaternion();
 const _qw = new Quaternion();
 
 /** Smoothstep on 0..1 (clamped). */
+function lerp(a: number, b: number, k: number): number { return a + (b - a) * k; }
 function ease(x: number): number {
   const c = Math.min(1, Math.max(0, x));
   return c * c * (3 - 2 * c);

@@ -25,7 +25,7 @@ import {
 } from 'three/webgpu';
 import type { BufferGeometry, Material, PerspectiveCamera, UniformNode } from 'three/webgpu';
 import { float, uniform, vec4 } from 'three/tsl';
-import type { BattlerPose, BattlerRef, BattleStage, EvolutionHandle, EvolutionRequest, HallBounds, SpriteDescriptor, Terrain, TypeName, VfxId } from '../contracts.js';
+import type { AuraKind, BattlerPose, BattlerRef, BattleStage, EvolutionHandle, EvolutionRequest, HallBounds, SpriteDescriptor, Terrain, TypeName, VfxId } from '../contracts.js';
 import type { EffectsFlags, HarvestLevel, WeatherKind } from '../descriptors.js';
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
@@ -36,6 +36,8 @@ import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites/typeColors.js';
 import { AuraSystem } from './aura.js';
 import { BattleCatch, type CatchPhase } from './battleCatch.js';
+import { Cinema } from './cinema.js';
+import { SendOut } from './sendOut.js';
 import type { CharacterPool } from './actors.js';
 import { EvolutionSequence } from './evolution.js';
 import { SignatureSystem, type SignatureAnchor, type SignaturePlayOptions } from './signature.js';
@@ -344,6 +346,13 @@ export class Stage implements BattleStage {
   readonly signatures: SignatureSystem;
   /** The catch on the stage (stage/battleCatch.ts): the orb, the pull-in, the wobbles, the burst or the break-out. */
   readonly catcher: BattleCatch;
+  /** The staged sequences (stage/cinema.ts): the Majin / Tenjin transformation and the trainers' face-off. */
+  readonly cinema: Cinema;
+  /** The orbs a trainer sends creatures out with (stage/sendOut.ts). */
+  readonly sender: SendOut;
+  private readonly trainers: [string | null, string | null] = [null, null];
+  /** a staged sequence's tint of the beacons: its weight, colour and gain */
+  private tint = 0; private readonly tintColor = new Color(); private tintGain = 1; private readonly ownColor = new Color(1, 1, 1);
   readonly beaconLights: readonly SpotLight[];
   private readonly beaconTargets: readonly Object3D[];
   private readonly housingColor: UniformNode<'vec3', Vector3>;
@@ -409,6 +418,28 @@ export class Stage implements BattleStage {
         if (r.beaconPulse > 0 && this.main.dressed) this.pulse = Math.max(this.pulse, r.beaconPulse);
       },
     });
+    this.sender = new SendOut({
+      orbs: this.catcher.orbs, space: this.main.root, actors: d.actors, free: () => !this.catcher.active,
+      trainerId: (s) => this.trainers[s], trainerSpot: (s, out) => this.trainerSpot(s, out),
+    });
+    this.cinema = new Cinema({
+      parent: this.root, kit: this.signatures.kit, vfx: d.vfx, rig: d.rig, actors: d.actors, post: d.post ?? null, center: this.main.center,
+      battler: (ref) => this.battler(ref),
+      sizeOf: (ref) => { const b = this.battlers.get(refKey(ref)); return b === undefined ? 1 : b.base * b.grow; },
+      showOthers: (except, on) => {
+        for (const b of this.battlerList) if (except === null || b.ref.side !== except.side || b.ref.slot !== except.slot) b.bb.setShown(on);
+      },
+      facing: (side, out) => { forwardOfYaw(d.rig.dioramaYaw, out); return side === 0 ? out : out.negate(); },
+      trainerSpot: (s, out) => this.trainerSpot(s, out),
+      trainerId: (s) => this.trainers[s],
+      beacons: (k, r, g, b, gain) => { this.tint = k; this.tintColor.setRGB(r, g, b); this.tintGain = gain; },
+      sendOut: (side, ms) => this.sendOut(side, null, ms),
+      dressing: (on) => {
+        this.main.posts.visible = on; this.main.pylons.visible = on;
+        for (const id of this.spectators) d.actors.setHidden(id, !on);
+      },
+      holdAura: (ref) => this.aura.hold(ref === null ? null : refKey(ref)),
+    });
     // the two reserved beacon lights (exist from construction; intensity 0 until dressed)
     const lights: SpotLight[] = []; const targets: Object3D[] = [];
     for (let i = 0; i < 2; i++) {
@@ -452,6 +483,8 @@ export class Stage implements BattleStage {
     if (this.disposed) return;
     this.cancelEvolution();            // a battle owns the camera, the beacons and the VFX pool
     this.signatures.stop();
+    this.cinema.stop();
+    this.sender.clear();
     this.terrain = terrain;
     this.refreshAccent();
     const yaw = this.d.rig.dioramaYaw;
@@ -570,6 +603,9 @@ export class Stage implements BattleStage {
       this.d.vfx.clear();
       this.aura.clear();
       this.signatures.stop();
+      this.cinema.stop();
+      this.sender.clear();
+      this.trainers[0] = null; this.trainers[1] = null;
       if (this.giantLayout) { this.giantLayout = false; this.d.rig.setGiantFraming(false); }
       return;
     }
@@ -722,8 +758,33 @@ export class Stage implements BattleStage {
     return this.signatures.play(fx, this.sigAnchor(fb, this.sigFrom), this.sigAnchor(tb, this.sigTo), o);
   }
 
-  /** Ends a running 3D signature at once (a timeline cut short). */
-  stopSignature(): void { this.signatures.stop(); }
+  /** Ends a running 3D signature or staged sequence at once (a timeline cut short). */
+  stopSignature(): void { this.signatures.stop(); this.cinema.stop(); this.sender.clear(); }
+
+  /** The actors standing as the two sides' trainers (null: nobody), for the staged sequences and the send-outs. */
+  setTrainers(own: string | null, foe: string | null): void { this.trainers[0] = own; this.trainers[1] = foe; }
+
+  /**
+   * A trainer's Majin / Tenjin transformation of battler `ref`, staged in the arena (stage/transformation.ts) on `clock`
+   * (ms from its start). False, and nothing plays, when nobody stands at `ref` or the arena is a giant raid's.
+   */
+  transform(ref: BattlerRef, kind: 'majin' | 'tenjin', o: { readonly aura?: AuraKind; readonly clock?: (() => number) | null } = {}): boolean {
+    if (this.disposed || this.giantLayout || !this.main.dressed) return false;
+    this.signatures.stop();
+    return this.cinema.transform({ ref, kind, ...o });
+  }
+
+  /** The two trainers' face-off that opens their battle (stage/faceoff.ts), in their leads' type colours. */
+  faceoff(own: TypeName, foe: TypeName, clock: (() => number) | null = null): boolean {
+    if (this.disposed || this.giantLayout || !this.main.dressed) return false;
+    return this.cinema.openFaceoff({ colors: [this.typeTable[own] ?? TYPE_COLORS[own], this.typeTable[foe] ?? TYPE_COLORS[foe]], clock });
+  }
+
+  /** `side`'s trainer throws an orb at field position `slot` (null: at every one it fills); it lands `ms` from now. */
+  sendOut(side: 0 | 1, slot: number | null, ms: number): void {
+    if (this.disposed || this.giantLayout || !this.main.dressed) return;
+    for (const b of this.battlerList) if (b.ref.side === side && (slot === null || b.ref.slot === slot)) this.sender.throwAt(side, b.bb.feet(_v), ms);
+  }
 
   private readonly sigFrom = { feet: new Vector3(), height: 1.6, width: 1.6 };
   private readonly sigTo = { feet: new Vector3(), height: 1.6, width: 1.6 };
@@ -746,6 +807,8 @@ export class Stage implements BattleStage {
     }
     this.d.vfx.clear();
     this.signatures.stop();
+    this.cinema.stop();
+    this.sender.clear();
   }
 
   setTypeColors(table: Readonly<Record<TypeName, string>>): void {
@@ -832,6 +895,8 @@ export class Stage implements BattleStage {
     this.cancelEvolution();
     this.disposed = true;
     this.aura.dispose();
+    this.cinema.dispose();
+    this.sender.clear();
     this.signatures.dispose();
     this.catcher.dispose();
     for (const b of this.battlerList) b.bb.dispose();
@@ -864,7 +929,11 @@ export class Stage implements BattleStage {
     const harvest = this.d.harvestLevel();
     const on = harvest < 2 ? 1 : 0;
     const I = STAGE.beaconIntensity * this.beaconLevel * (1 + this.pulse * STAGE.pulseGain) * on;
-    for (let i = 0; i < this.beaconLights.length; i++) this.beaconLights[i]!.intensity = I;
+    for (let i = 0; i < this.beaconLights.length; i++) {
+      const L = this.beaconLights[i]!;
+      L.intensity = I * this.tintGain;
+      if (this.main.dressed) L.color.lerpColors(this.ownColor, this.tintColor, this.tint);
+    }
     this.aura.update(dtScaledMs, dtRealMs, this.d.camera);
     // Gigantify: the grow / shrink eases in real time
     for (let i = 0; i < this.battlerList.length; i++) {
@@ -875,7 +944,9 @@ export class Stage implements BattleStage {
       this.applySize(b);
     }
     this.signatures.update(dtScaledMs);
+    this.cinema.update(dtScaledMs);
     this.catcher.update(dtScaledMs);
+    this.sender.update(dtScaledMs);
     (this.housingMaterial.userData.harvest as UniformNode<'float', number>).value = harvest;
     // the evolution sequence borrows beacon 0 (written after the arena's own beacon values) and restores it at its end
     if (this.evo !== null) {
@@ -1112,6 +1183,7 @@ export class Stage implements BattleStage {
     this.housingColor.value.set(c.r, c.g, c.b);
     // the housing glows the pure accent; the light it throws is tinted, not saturated, so creature colours read true
     const k = STAGE.beaconWhiteMix;
-    for (const L of this.beaconLights ?? []) L.color.setRGB(c.r + (1 - c.r) * k, c.g + (1 - c.g) * k, c.b + (1 - c.b) * k);
+    this.ownColor.setRGB(c.r + (1 - c.r) * k, c.g + (1 - c.g) * k, c.b + (1 - c.b) * k);
+    for (const L of this.beaconLights ?? []) L.color.copy(this.ownColor);
   }
 }

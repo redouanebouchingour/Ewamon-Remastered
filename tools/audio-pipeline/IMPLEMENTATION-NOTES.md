@@ -283,8 +283,8 @@ Then run `pnpm --filter @ewa/audio-pipeline ingest` and `pnpm --filter @ewa/audi
 ## Bond cinematic sound designs (2026-10-11)
 
 - 2 new sfx ids `bond_majin`, `bond_tenjin` (188 ids, 301 variants, 380 jobs; 73.33 MiB of 80): a trainer's Majin /
-  Tenjin transformation (client `battle/bond.ts`), timed from the `bond` frame: two lub-dub heartbeats on the client's
-  `BOND_BEATS` (the trainer's at rate 0.55, the creature's at 0.72) escalating then capped, a drone and a reversed
+  Tenjin transformation (client `battle/bond.ts`), timed from the `bond` frame: two lub-dub heartbeats on the
+  mix's own beats (`BOND_TRAINER` / `BOND_CREATURE`; the client keeps only the marks it stages; the trainer's at rate 0.55, the creature's at 0.72) escalating then capped, a drone and a reversed
   whoosh rising, everything ducked to a breath of silence (−61 dB at 2.36 s), then the lock at 2.40 s (Majin: glass
   crack + wood crack + crunch + a low-frequency thump; Tenjin: one great bell + a soft thump + five rising chimes) and the
   burst at 2.70 s (Majin: a crunch blast and three layered roars + the floor drop; Tenjin: a bright bell strike, the

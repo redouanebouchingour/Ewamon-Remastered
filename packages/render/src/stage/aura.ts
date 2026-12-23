@@ -96,6 +96,8 @@ export class AuraSystem {
   private readonly seeds: InstancedBufferAttribute;
   private readonly slots: Slot[] = [];
   private nowS = 0;
+  /** the battler whose aura waits (a transformation: it lights with the burst) */
+  private held: string | null = null;
   private disposed = false;
 
   constructor(private readonly d: AuraDeps) {
@@ -151,6 +153,9 @@ export class AuraSystem {
     s.sigil.userData.auraKind = k;
   }
 
+  /** Keeps battler `key`'s aura dark until another call lets it go (null). */
+  hold(key: string | null): void { this.held = key; }
+
   /** Every aura off at once (battle end, resync, undress). */
   clear(): void {
     for (const s of this.slots) this.release(s);
@@ -185,7 +190,9 @@ export class AuraSystem {
       const step01 = s.target > 0 ? dtRealMs / AURA.fadeInMs : -dtRealMs / AURA.fadeOutMs;
       s.level = Math.min(1, Math.max(0, s.level + (Number.isFinite(step01) ? step01 : 0)));
       if (gone || (s.target === 0 && s.level <= 0)) { this.release(s); continue; }
-      const shown = bb.bound && bb.isShown() && bb.dissolve < 0.5;
+      const wait = this.held !== null && this.held === s.key;
+      if (wait) s.level = 0;
+      const shown = !wait && bb.bound && bb.isShown() && bb.dissolve < 0.5;
       const lvl = shown ? s.level : 0;
       s.flames.visible = lvl > 0.001;
       s.sigil.visible = lvl > 0.001;

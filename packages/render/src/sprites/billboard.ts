@@ -221,8 +221,11 @@ export function createDecalMaterial(u: BillboardUniforms): MeshBasicNodeMaterial
 
 // ---- pool --------------------------------------------------------------------------------------------------------
 
-/** Which 3D-bodies switch a creature follows: the overworld (default) or the battle stage. */
-export type ModelScope = 'world' | 'battle';
+/**
+ * Which 3D-bodies switch a creature follows: the overworld (default) or the battle stage. `cinema`: a battler inside a
+ * staged sequence (stage/cinema.ts) wears its 3D body whatever the setting says, because the camera walks round it.
+ */
+export type ModelScope = 'world' | 'battle' | 'cinema';
 
 /**
  * `compiled` (hitch round): `true` once a battler may show the material (its keeper card compiled, or there is no compile
@@ -316,15 +319,17 @@ export class BillboardPool implements SpritePool {
   private overcount = 0;
   private readonly modelSource: CreatureModelSource | null;
   /** 3D bodies per scope (`CreatureBillboard.setModelScope`): the overworld and the battle stage switch apart. */
-  private readonly modelsOn = { world: false, battle: false };
+  private readonly modelsOn = { world: false, battle: false, cinema: true };
   /** The one material of every 3D body (creatureModels.ts). */
   readonly modelMaterial: MeshStandardNodeMaterial;
   private readonly emptyGeometry = new BufferGeometry();
   private readonly models = new Map<string, CreatureModel | null>();
   private readonly modelWaiting = new Map<string, CreatureBillboard[]>();
+  /** Bodies loaded whose programs still compile: only a staged sequence (`cinema`) wears one, because it cannot wait. */
+  private readonly landing = new Map<string, CreatureModel>();
   private warmModelGeometry: BufferGeometry | null = null;
-  /** The live `preloadModels` call: an older one stops at its next body. */
-  private preloadRun = 0;
+  /** The live `preloadModels` call per scope: an older one stops at its next body. */
+  private readonly preloadRun = { world: 0, battle: 0, cinema: 0 };
 
   constructor(o: BillboardPoolOptions = {}) {
     this.uniforms = {
@@ -361,7 +366,7 @@ export class BillboardPool implements SpritePool {
    * when `scope` is omitted: every live creature of that scope with a model swaps between its card and its body at once;
    * a body still loading shows the card until it lands. Off by default; no source = cards always.
    */
-  setModels(on: boolean, scope?: ModelScope): void {
+  setModels(on: boolean, scope?: Exclude<ModelScope, 'cinema'>): void {
     for (const k of scope === undefined ? (['world', 'battle'] as const) : [scope]) this.modelsOn[k] = on;
     for (let i = 0; i < this.live.length; i++) this.live[i]!.refreshBody();
   }
@@ -376,6 +381,7 @@ export class BillboardPool implements SpritePool {
   modelFor(id: string, b: CreatureBillboard): CreatureModel | null {
     if (!this.modelsEnabled(b.modelScope)) return null;
     if (this.models.has(id)) return this.models.get(id)!;
+    if (b.modelScope === 'cinema' && this.landing.has(id)) return this.landing.get(id)!;
     const list = this.modelWaiting.get(id);
     if (list !== undefined) { if (!list.includes(b)) list.push(b); return null; }
     this.modelWaiting.set(id, [b]);
@@ -393,7 +399,12 @@ export class BillboardPool implements SpritePool {
     // perf round wave 2: a rigged body's programs (skinned layout, bone count) and its shadow-pass variants compile
     // on a keeper clone before any creature wears it, so its first frame builds nothing synchronously; the card
     // shows meanwhile, as while the GLB loaded
-    if (m?.rig !== undefined && this.compile !== null) await this.compileModelKeeper(id, m);
+    if (m?.rig !== undefined && this.compile !== null) {
+      this.landing.set(id, m);
+      for (const w of this.modelWaiting.get(id) ?? []) if (w.modelScope === 'cinema') w.refreshBody();
+      await this.compileModelKeeper(id, m);
+      this.landing.delete(id);
+    }
     if (this.disposed) return;
     this.models.set(id, m);
     const waiting = this.modelWaiting.get(id) ?? [];
@@ -407,9 +418,9 @@ export class BillboardPool implements SpritePool {
    * creature asks for meanwhile loads at once. A later call replaces the rest of an earlier one's list.
    */
   async preloadModels(ids: readonly string[], scope: ModelScope): Promise<void> {
-    const run = ++this.preloadRun;
+    const run = ++this.preloadRun[scope];
     for (const id of ids) {
-      if (this.disposed || run !== this.preloadRun || !this.modelsEnabled(scope)) return;
+      if (this.disposed || run !== this.preloadRun[scope] || !this.modelsEnabled(scope)) return;
       if (this.models.has(id) || this.modelWaiting.has(id)) continue;
       this.modelWaiting.set(id, []);
       await this.loadModel(id);
@@ -885,10 +896,13 @@ export class CreatureBillboard {
   /** Which of the pool's 3D-bodies switches this creature follows (default 'world'; battlers set 'battle'). */
   setModelScope(s: ModelScope): void {
     if (s === this.scope) return;
+    const was = this.scope;
     this.scope = s;
     this.refreshBody();
     // hitch round: a battler shows only a compiled material (the pool's `compile`): re-resolve the side already bound
-    if (s === 'battle' && this.ready) this.bindSide();
+    if (s === 'battle' && was === 'world' && this.ready) this.bindSide();
+    // a staged sequence cannot wait for the compile: a hitch, never an empty stage
+    else if (s === 'cinema' && !this.ready) this.bindSide();
   }
 
   get modelScope(): ModelScope { return this.scope; }
