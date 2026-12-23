@@ -176,7 +176,16 @@ export async function dmLoader({ request, params }: LoaderFunctionArgs) {
 
 export async function guildLoader({ request }: LoaderFunctionArgs) {
   const q = new URL(request.url).searchParams.get('q') ?? '';
-  return { q, guilds: await loadOptional(request, 'guilds', { query: { search: q } }) };
+  const [guilds, mine] = await Promise.all([
+    loadOptional(request, 'guilds', { query: { search: q } }),
+    // a server without the route takes "mine" for a guild id and refuses it: the search still works
+    loadOptional(request, 'guildMine').catch((e: unknown) => {
+      if (e instanceof Response) throw e; // the /login redirect
+      if (e instanceof ApiFailure && e.error.status === 400) return { available: false } as const;
+      throw e;
+    }),
+  ]);
+  return { q, guilds, mine: mine.available ? mine.data.guild : null };
 }
 
 export const MARKET_PARAMS = ['search', 'isAlpha', 'isShiny', 'levelMin', 'levelMax', 'sort', 'page'] as const;

@@ -591,6 +591,9 @@ export const GuildCreateReq = z.object({ name: z.string().min(3).max(24), tag: z
 export const GuildMemberReq = z.object({ playerId: Uuid.optional() });
 export const GuildListRes = z.array(GuildViewSchema);
 export const GuildDetailRes = GuildViewSchema.extend({ members: z.array(GuildMemberViewSchema) });
+export type GuildDetail = z.infer<typeof GuildDetailRes>;
+/** The caller's own guild with its members; null = in none. */
+export const MyGuildRes = z.object({ guild: GuildDetailRes.nullable() });
 /** `GuildView` (spine §4.7) + the founder's money after the 5 000 charge (P1). */
 export const GuildCreateRes = GuildViewSchema.extend({ inventoryDelta: InventoryDeltaBodySchema });
 
@@ -1636,6 +1639,7 @@ export const ROUTES = {
   socialBlock: route({ method: 'POST', path: '/social/block', auth: 'bearer', request: UsernameReq, response: BlockListRes, limit: 'friendReq' }),
   socialUnblock: route({ method: 'POST', path: '/social/unblock', auth: 'bearer', request: UsernameReq, response: BlockListRes }),
   guilds: route({ method: 'GET', path: '/guilds', auth: 'bearer', query: GuildsQuery, response: GuildListRes }),
+  guildMine: route({ method: 'GET', path: '/guilds/mine', auth: 'bearer', response: MyGuildRes }),
   guildDetail: route({ method: 'GET', path: '/guilds/:id', auth: 'bearer', params: GuildParams, response: GuildDetailRes }),
   guildCreate: route({ method: 'POST', path: '/guilds', auth: 'bearer', request: GuildCreateReq, response: GuildCreateRes, limit: 'guildOp' }),
   guildJoin: route({ method: 'POST', path: '/guilds/:id/join', auth: 'bearer', params: GuildParams, request: GuildMemberReq, response: GuildViewSchema, limit: 'guildOp' }),

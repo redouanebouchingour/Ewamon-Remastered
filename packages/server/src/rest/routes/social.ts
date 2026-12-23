@@ -22,13 +22,14 @@ import {
   MessageViewSchema,
   MessagesQuery,
   MessagesRes,
+  MyGuildRes,
   RelationRes,
   SendMessageReq,
   SocialPrefsSchema,
   UsernameParams,
   UsernameReq,
 } from '@ewa/protocol';
-import type { FriendView, GuildView, MessageView } from '@ewa/protocol';
+import type { FriendView, GuildDetail, GuildView, MessageView } from '@ewa/protocol';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { DM_MAX, containsBlocked, sanitizeChat } from '../../chat/filter';
 import { BLOCKS_TOPIC } from '../blocksTopic';
@@ -308,14 +309,20 @@ export function registerSocialRoutes(app: FastifyInstance, deps: RestDeps): void
     return out(deps, GuildListRes, rows.map(guildView));
   });
 
+  async function guildDetail(tx: Tx, g: PersistGuild | null): Promise<GuildDetail | null> {
+    if (g === null) return null;
+    const members = await repos.social.guildMembers(tx, g.id);
+    return { ...guildView(g), members: members.map((m) => ({ playerId: m.playerId, username: m.username, role: m.role, joinedAt: iso(m.joinedAt) })) };
+  }
+
+  /** the caller's own guild (the client's member view); a static path, so it wins over /guilds/:id */
+  app.get('/guilds/mine', bearer, async (req) => out(deps, MyGuildRes, { guild: await repos.db.transaction(async (tx) => guildDetail(tx, await repos.social.guildOf(tx, req.user.sub))) }));
+
   app.get('/guilds/:id', bearer, async (req) => {
     const { id } = GuildParams.parse(req.params);
-    const r = await repos.db.transaction(async (tx) => {
-      const g = await repos.social.guildById(tx, id);
-      return g === null ? null : { g, members: await repos.social.guildMembers(tx, id) };
-    });
-    if (r === null) throw new HttpError(404, 'NotFound');
-    return out(deps, GuildDetailRes, { ...guildView(r.g), members: r.members.map((m) => ({ playerId: m.playerId, username: m.username, role: m.role, joinedAt: iso(m.joinedAt) })) });
+    const guild = await repos.db.transaction(async (tx) => guildDetail(tx, await repos.social.guildById(tx, id)));
+    if (guild === null) throw new HttpError(404, 'NotFound');
+    return out(deps, GuildDetailRes, guild);
   });
 
   /** 5 000 in the same tx (409 InsufficientFunds); name/tag unique (409 GuildNameTaken); one guild per player. */

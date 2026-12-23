@@ -89,6 +89,22 @@
   text-transform: uppercase;
 }
 
+.remove {
+  display: grid;
+  place-items: center;
+  inline-size: var(--control-sm);
+  block-size: var(--control-sm);
+  margin-inline-start: auto;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+}
+
+.remove:hover {
+  background: var(--danger-a16);
+  color: var(--danger);
+}
+
 .friendMeta {
   color: var(--text-2);
   font-size: var(--t-caption);

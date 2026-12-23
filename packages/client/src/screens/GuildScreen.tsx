@@ -1,8 +1,7 @@
 /**
  * `/play/guild` (SPEC §20.9.8). No guild: search (`?q=`) and the create form side by side — name 3..24, tag
- * `[A-Z0-9]{3,4}` validated live, the 5 000 founding cost on the button and "Not enough" under it when short. The
- * member view (header, MOTD, member table with role actions, Leave) renders from `GET /guilds/:id` once the server
- * exposes the player's guild. `GET /guilds` 404 (server part 2) → a "not live yet" state.
+ * `[A-Z0-9]{3,4}` validated live, the 5 000 founding cost on the button and "Not enough" under it when short. In a
+ * guild: the member view (MyGuild, from `GET /guilds/mine`). `GET /guilds` 404 (server part 2) → a "not live yet" state.
  */
 import { useState } from 'react';
 import { useLoaderData, useNavigation, useSearchParams } from 'react-router';
@@ -19,6 +18,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { Table } from '../ui/Table';
 import l from './layout.module.css';
 import s from './GuildScreen.module.css';
+import { MyGuild } from './MyGuild';
 import { useClosePanel, useIntent } from './shared';
 import { Unavailable } from './Unavailable';
 
@@ -27,7 +27,7 @@ export const GUILD_FOUNDING_COST = 5000;
 
 export function GuildScreen() {
   const close = useClosePanel();
-  const { q, guilds } = useLoaderData<typeof guildLoader>();
+  const { q, guilds, mine } = useLoaderData<typeof guildLoader>();
   const navigation = useNavigation();
   const [, setParams] = useSearchParams();
   const money = useSessionStore((st) => st.inventory?.money ?? 0);
@@ -41,6 +41,14 @@ export function GuildScreen() {
     return (
       <Panel title="Guild" eyebrow="Companions" onClose={close}>
         <Unavailable icon="guild" feature="Guilds" hint="Founding, joining and guild chat arrive with the server's social update." />
+      </Panel>
+    );
+  }
+
+  if (mine !== null) {
+    return (
+      <Panel title="Guild" eyebrow="Your guild" onClose={close}>
+        <MyGuild guild={mine} fetcher={fetcher} />
       </Panel>
     );
   }
@@ -81,7 +89,7 @@ export function GuildScreen() {
                     </span>
                   ),
                 },
-                { key: 'motd', header: 'Message of the day', render: (g) => <span className={l.caption}>{g.motd || '—'}</span> },
+                { key: 'motd', header: 'Message of the day', render: (g) => <span className={l.caption}>{g.motd || '-'}</span> },
                 { key: 'members', header: 'Members', width: 100, align: 'end', render: (g) => <span className={l.mono}>{g.memberCount} / 50</span> },
                 {
                   key: 'join',
@@ -117,7 +125,7 @@ export function GuildScreen() {
             >
               Found for {formatMoney(GUILD_FOUNDING_COST)}
             </Button>
-            {short && <p className={s.short}>Not enough — you have {formatMoney(money)}.</p>}
+            {short && <p className={s.short}>Not enough: you have {formatMoney(money)}.</p>}
           </div>
         </aside>
       </div>

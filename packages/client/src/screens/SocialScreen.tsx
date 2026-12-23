@@ -1,7 +1,7 @@
 /**
- * `/play/social` (SPEC §20.9.7). Left 320 px: tabs Friends · Requests (n) · Nearby. Friends show online state and
- * unread DM counts, each row with Message · Challenge · Trade (the latter two only when that player is in this
- * zone — `room.state.players.has(id)` read through useRoomState). Right: the DM thread (`/play/social/:username`,
+ * `/play/social` (SPEC §20.9.7). Tabs Friends · Messages · Requests (n) · Nearby under the title, their list left (320 px).
+ * Friends show online state and unread DM counts, each row with Message · Challenge · Trade (the latter two only when
+ * that player is in this zone: `room.state.players.has(id)` read through useRoomState) and Remove, which asks first. Right: the DM thread (`/play/social/:username`,
  * the nested route) or a prompt. Talking to other players: a Messages tab lists every conversation, friends or not
  * (GET /conversations), and a nearby trainer's Talk opens the same player card E opens beside them. `GET /friends` 404 (server part 2) → a "not live yet" state; Nearby still works
  * from the replicated room state.
@@ -18,6 +18,7 @@ import { useNotificationsStore } from '../state/notifications';
 import { toast } from '../state/notifications';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
+import { Confirm } from '../ui/Confirm';
 import { EmptyState } from '../ui/EmptyState';
 import { TextField } from '../ui/Field';
 import { Icon } from '../ui/Icon';
@@ -97,13 +98,16 @@ function sendWorld(kind: 'challenge' | 'tradeRequest', targetId: string, name: s
   }
 }
 
-function FriendRow({ f, here, unread, active }: { readonly f: FriendView; readonly here: boolean; readonly unread: number; readonly active: boolean }) {
+function FriendRow({ f, here, unread, active, onRemove }: { readonly f: FriendView; readonly here: boolean; readonly unread: number; readonly active: boolean; readonly onRemove: () => void }) {
   return (
     <li className={cx(s.friend, active && s.friendActive)}>
       <div className={s.friendTop}>
         <span className={cx(s.presence, f.online && s.online)} aria-label={f.online ? 'Online' : 'Offline'} />
         <span className={s.friendName}>{f.username}</span>
         {unread > 0 && <Pill tone="accent">{unread}</Pill>}
+        <button type="button" className={s.remove} onClick={onRemove} aria-label={`Remove ${f.username} from your friends`} title="Remove friend">
+          <Icon name="close" size="sm" />
+        </button>
       </div>
       <p className={s.friendMeta}>
         {f.online ? (f.inBattle ? 'In a battle' : zoneName(f.zoneId)) : `Last seen ${relativeTime(f.lastSeenAt)}`}
@@ -133,6 +137,7 @@ export function SocialScreen() {
   const hereIds = useRoomState((state) => [...state.players.keys()].sort(), [] as readonly string[]);
   const fetcher = useIntent('/play/social');
   const [addName, setAddName] = useState('');
+  const [removing, setRemoving] = useState<string | null>(null);
   const tab = (params.get('tab') ?? 'friends') as Tab;
   const unreadTotal = Object.values(unread).reduce((a, b) => a + b, 0);
   const convs = useConversations(tab === 'messages', `${openThread ?? ''}:${unreadTotal}`);
@@ -142,20 +147,27 @@ export function SocialScreen() {
   const incoming = lists?.incoming ?? [];
 
   return (
-    <Panel title="Friends" eyebrow="Trainers" onClose={close} bodyClassName={s.panelBody}>
+    <Panel
+      title="Friends"
+      eyebrow="Trainers"
+      onClose={close}
+      bodyClassName={s.panelBody}
+      toolbar={
+        <Tabs<Tab>
+          label="Friends"
+          tabs={[
+            { key: 'friends', label: 'Friends', count: lists?.friends.length },
+            { key: 'messages', label: 'Messages', count: unreadTotal > 0 ? unreadTotal : undefined },
+            { key: 'requests', label: 'Requests', count: incoming.length },
+            { key: 'nearby', label: 'Nearby', count: nearby.length },
+          ]}
+          value={tab}
+          onChange={(k) => setParams({ tab: k }, { replace: true })}
+        />
+      }
+    >
       <div className={l.splitNarrow}>
         <div className={s.left}>
-          <Tabs<Tab>
-            label="Social"
-            tabs={[
-              { key: 'friends', label: 'Friends', count: lists?.friends.length },
-              { key: 'messages', label: 'Messages', count: unreadTotal > 0 ? unreadTotal : undefined },
-              { key: 'requests', label: 'Requests', count: incoming.length },
-              { key: 'nearby', label: 'Nearby', count: nearby.length },
-            ]}
-            value={tab}
-            onChange={(k) => setParams({ tab: k }, { replace: true })}
-          />
           {tab === 'messages' ? (
             convs.failed ? (
               <EmptyState icon="social" title="Could not load your messages" hint="Check the connection and open the tab again." />
@@ -220,7 +232,7 @@ export function SocialScreen() {
               ) : (
                 <ul className={s.list}>
                   {lists!.friends.map((f) => (
-                    <FriendRow key={f.id} f={f} here={hereIds.includes(f.id)} unread={unread[f.username] ?? 0} active={openThread === f.username} />
+                    <FriendRow key={f.id} f={f} here={hereIds.includes(f.id)} unread={unread[f.username] ?? 0} active={openThread === f.username} onRemove={() => setRemoving(f.username)} />
                   ))}
                 </ul>
               )}
@@ -260,6 +272,11 @@ export function SocialScreen() {
           {openThread !== undefined ? <Outlet /> : <EmptyState icon="social" title="Pick a conversation" hint="Choose a friend or a conversation to read and send messages." />}
         </div>
       </div>
+      {removing !== null && (
+        <Confirm open danger title="Remove friend" action="Remove" onClose={() => setRemoving(null)} onConfirm={() => fetcher.submit({ intent: 'friendRemove', username: removing })}>
+          <p className={l.body}>{removing} is no longer your friend, and you are no longer theirs. Your messages stay.</p>
+        </Confirm>
+      )}
     </Panel>
   );
 }

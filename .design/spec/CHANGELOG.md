@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-23 · `00-spine.md` §4.7 `GET /guilds/mine`; `20-client.md` §20.9.7, §20.9.8 · The guild's member view, and removing a friend
+Why: the server could already leave a guild, kick, promote and end a friendship, but no screen offered it: a member of a guild saw only the search. The client had no way to learn its own guild, so one read-only route joins the table. The user asked for the buttons.
+Evidence: server `social.test.ts` (`/guilds/mine` through founding, joining, promotion, kick, hand-over and disbanding, and who is refused), client `guild-friends.test.tsx`, protocol `rest.test.ts` (151 routes); a live run over CDP with four accounts: promote, remove, hand over, leave, remove a friend.
+Affects: `packages/protocol/src/rest.ts`; `packages/server/src/rest/routes/social.ts`; `packages/client/src/{screens/{MyGuild,GuildScreen,SocialScreen},ui/Confirm,app/{loaders,actions},net/errors}`.
+
 ## 2026-12-23 · `20-client.md` §20.5.6 · The battle menu from the keyboard, and who gets an item
 Why: the menu overhaul left Party, Bag and Orbs in battle to the mouse or Tab, and an item always went to the creature on the field (a revive to the first fainted one), even at full HP, where core spends it for nothing. The user asked for the battle menu next.
 Evidence: client `battle-menu-keys.test.tsx`; three wild battles played over CDP with the keyboard alone against a real server: a potion given (14 to 13, HP 43 to 62), the lists at 1440 x 900 and 1280 x 720.

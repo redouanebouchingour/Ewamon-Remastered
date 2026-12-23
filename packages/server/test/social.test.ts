@@ -113,3 +113,32 @@ describe('ewa:profile (§30.5, §30.7.3)', () => {
     await j.room.leave(true);
   }, 60_000);
 });
+
+describe('guilds (§30.7.3)', () => {
+  it('GET /guilds/mine follows founding, joining, promotion, kick and the last member leaving', async () => {
+    const [a, b, c] = [await register(s), await register(s), await register(s)];
+    await s.repos.db.transaction((tx) => s.repos.players.addMoney(tx, a.id, 20_000));
+    const mine = async (u: { access: string }) => (await api(s, 'GET', '/guilds/mine', u.access)).body.guild as { id: string; members: { playerId: string; role: string }[] } | null;
+    expect(await mine(a)).toBeNull();
+    const tag = a.id.replace(/-/g, '').slice(0, 4).toUpperCase();
+    const { id } = (await api(s, 'POST', '/guilds', a.access, { name: `Mine ${tag}`, tag })).body as { id: string };
+    for (const u of [b, c]) expect((await api(s, 'POST', `/guilds/${id}/join`, u.access, {})).status).toBe(200);
+    const roles = async () => Object.fromEntries((await mine(a))!.members.map((m) => [m.playerId, m.role]));
+    expect(await roles()).toEqual({ [a.id]: 'leader', [b.id]: 'member', [c.id]: 'member' });
+
+    const act = async (u: { access: string }, what: string, playerId?: string) => (await api(s, 'POST', `/guilds/${id}/${what}`, u.access, playerId === undefined ? {} : { playerId })).status;
+    // a member may do nothing, an officer removes members only, the leader hands over by promoting an officer
+    expect(await act(b, 'kick', c.id)).toBe(403);
+    expect(await act(a, 'promote', b.id)).toBe(200);
+    expect(await act(b, 'kick', a.id)).toBe(403);
+    expect(await act(b, 'kick', c.id)).toBe(200);
+    expect(await mine(c)).toBeNull();
+    expect(await act(a, 'leave')).toBe(409);
+    expect(await act(a, 'promote', b.id)).toBe(200);
+    expect(await roles()).toEqual({ [a.id]: 'officer', [b.id]: 'leader' });
+    expect(await act(a, 'leave')).toBe(200);
+    expect(await act(b, 'leave')).toBe(200);
+    expect(await mine(b)).toBeNull();
+    expect((await api(s, 'GET', `/guilds/${id}`, b.access)).status).toBe(404);
+  }, 60_000);
+});
