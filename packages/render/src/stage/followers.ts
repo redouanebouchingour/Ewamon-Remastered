@@ -43,6 +43,9 @@ export const FOLLOWER = Object.freeze({
   /** the walking hop (m, Hz) */
   hopM: 0.07,
   hopHz: 3.4,
+  /** the adventure view (`setHeel`): beside its owner by this share of the gap, and no nearer to the camera than this share of it */
+  heelSide: 0.92,
+  heelNear: 0.3,
   /** below this speed (m/s) it stands */
   standMps: 0.25,
   /**
@@ -100,6 +103,7 @@ export interface FollowerOwners {
 const _o = new Vector3();
 const _t = new Vector3();
 const _dir = new Vector3();
+const _heel = new Vector3();
 
 export class FollowerPool {
   readonly root = new Group();
@@ -248,6 +252,32 @@ export class FollowerPool {
     for (const k of this.entries.keys()) cb(k);
   }
 
+  /**
+   * The adventure view looks over the owner's shoulder, right where a follower walks: `owner`'s keeps to one side of them
+   * instead of between them and the camera (the side it is on, else the right). null: it walks behind again.
+   */
+  setHeel(owner: string | null): void { this.heelOwner = owner; }
+  private heelOwner: string | null = null;
+
+  /** Moves `p` (a follower's place) out of the picture's middle when it lies on the camera's side of its owner. */
+  private heel(e: Entry, owner: Vector3, p: Vector3): void {
+    if (this.heelOwner !== e.owner || this.camera === null) return;
+    const l = Math.hypot(_dir.x, _dir.z);
+    if (l < 1e-3) return;
+    const fx = _dir.x / l; const fz = _dir.z / l;                    // into the picture; its right is (−fz, fx)
+    const gap = this.gapOf(e);
+    const dx = p.x - owner.x; const dz = p.z - owner.z;
+    const near = -(dx * fx + dz * fz);
+    const side = -dx * fz + dz * fx;
+    const clear = gap * FOLLOWER.heelSide;
+    if (near < -gap * FOLLOWER.heelNear || Math.abs(side) >= clear) return;
+    const now = -(e.pos.x - owner.x) * fz + (e.pos.z - owner.z) * fx;
+    const s = (now < -FOLLOWER.ownerR ? -1 : 1) * clear;
+    const n = Math.min(near, gap * FOLLOWER.heelNear);
+    p.x = owner.x - fz * s - fx * n;
+    p.z = owner.z + fx * s - fz * n;
+  }
+
   /** Per frame: trails every follower behind its owner, then carries the light. Zero allocation. */
   update(dtMs: number): void {
     const dt = Number.isFinite(dtMs) && dtMs > 0 ? Math.min(0.25, dtMs / 1000) : 0;
@@ -283,6 +313,7 @@ export class FollowerPool {
       e.ownerLast.copy(_o);
       this.record(e, _o);
       this.target(e, _o, _t);
+      this.heel(e, _o, _t);
       const dx = _t.x - e.pos.x;
       const dz = _t.z - e.pos.z;
       const lag = Math.hypot(dx, dz);
@@ -419,6 +450,7 @@ export class FollowerPool {
     const cz = this.camera !== null ? -_dir.z : 1;
     const l = Math.hypot(cx, cz) || 1;
     e.pos.set(owner.x + (cx / l) * this.gapOf(e) * 0.7, owner.y, owner.z + (cz / l) * this.gapOf(e) * 0.7);
+    _heel.copy(e.pos); this.heel(e, owner, _heel); e.pos.copy(_heel);
     const g = this.owners.groundAt(e.pos.x, e.pos.z);
     if (Number.isFinite(g)) e.pos.y = g;
     e.ownerLast.copy(owner);

@@ -24,7 +24,7 @@ import { isTypingTarget } from '../scene/input';
 import { useDreamStore } from '../state/dreamrift';
 import { useSettingsStore } from '../state/settings';
 import { useUiStore } from '../state/ui';
-import { useViewStore } from '../state/view';
+import { VIEW_LABEL, useViewStore } from '../state/view';
 import { menuOpen } from '../ui/overlays';
 import { MINIMAP_CSS_PX, MINIMAP_TICK_MS, drawBase, drawFrame, hallView, zoneView } from './minimapDraw';
 import type { Ctx2D, MinimapDot, MinimapMark, MinimapView } from './minimapDraw';
@@ -176,9 +176,9 @@ export function Minimap() {
   );
 }
 
-/** The camera toggle under the map: diorama ↔ first person; its key (H) does the same, not while typing or in a talk. */
+/** The camera toggle under the map: behind the trainer, from above, first person; its key (H) does the same, not while typing or in a talk. */
 function ViewToggle() {
-  const fp = useViewStore((st) => st.firstPerson);
+  const view = useViewStore((st) => st.view);
   const key = useSettingsStore((st) => st.keybinds.viewMode[0]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -190,8 +190,8 @@ function ViewToggle() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <button type="button" className={s.view} aria-pressed={fp} onClick={() => useViewStore.getState().toggle()} data-testid="view-toggle">
-      <span>{fp ? 'First person' : 'Top-down'}</span>
+    <button type="button" className={s.view} aria-label={`Camera: ${VIEW_LABEL[view]}`} onClick={() => useViewStore.getState().toggle()} data-testid="view-toggle">
+      <span>{VIEW_LABEL[view]}</span>
       {key !== undefined && <kbd className={s.key}>{keyGlyph(key)}</kbd>}
     </button>
   );

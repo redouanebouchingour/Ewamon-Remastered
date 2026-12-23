@@ -54,7 +54,7 @@ import { SkyController } from './lighting/sky.js';
 import { PrecipitationSheet, weatherParams } from './lighting/weather.js';
 import { coerceTimeScale } from './post/effects.js';
 import { GROVE_GRADE, type GradePalette } from './post/grade.js';
-import { ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
+import { POST_PARAMS, ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
 import { QUALITY_PROFILES, recommendedQuality, type GraphicsQuality } from './quality.js';
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, type DetailDistance } from './zone/detail.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
@@ -220,6 +220,8 @@ export interface Renderer {
   setStars?(share: number): void;
   /** §10.7.11: a cutscene films the zone at eye level: full models further out, a plain lens (`setSceneLens`). Absent on fakes. */
   setSceneMode?(on: boolean): void;
+  /** The adventure view: the low camera behind the trainer (`CameraRig.setAdventure`) with models kept whole further out and a longer lens. Absent on fakes. */
+  setAdventureView?(on: boolean, ms?: number): void;
   /** §10.7.11: the focus of the scene mode's lens; strength 0 = no blur. Uniform writes, every frame if need be. Absent on fakes. */
   setSceneLens?(l: SceneLens): void;
   setEffects(f: EffectsFlags): void;           // rebuilds the post graph; §10.8.4
@@ -340,6 +342,10 @@ export interface HostContext {
 const HARVEST_WAVE_SKY_M = 110;
 /** The LOD distance multiplier while a cutscene films at eye level (§10.7.11). */
 export const SCENE_LOD_SCALE = 3;
+/** The adventure view: LOD distances times this on top of the preset's own (the far half of the picture is 40 to 120 m away). */
+export const ADVENTURE_LOD_FACTOR = 1.5;
+/** … and the blur range of its lens (m; the diorama's is 6): the way ahead stays readable, the horizon goes soft. */
+export const ADVENTURE_DOF_RANGE_M = 34;
 
 export interface FrameHook {
   /** Before the camera's update: what poses the lens this frame (a cutscene), so a cut never shows a frame late. */
@@ -652,6 +658,7 @@ class RendererHost implements Renderer, HostContext {
   private scale = 1;
   private harvest: HarvestLevel = 0;
   private sceneMode = false;
+  private adventureView = false;
   private renderClockS = 0;
   private zone: ZoneHandle | null = null;
   private externalRoot: Group | null = null;
@@ -1675,7 +1682,7 @@ class RendererHost implements Renderer, HostContext {
   setStars(share: number): void { this.sky.setStars(share); }
 
   private applyLodScale(): void {
-    const own = QUALITY_PROFILES[this.quality].lodScale;
+    const own = QUALITY_PROFILES[this.quality].lodScale * (this.adventureView ? ADVENTURE_LOD_FACTOR : 1);
     setLodScale(this.sceneMode ? Math.max(SCENE_LOD_SCALE, own) : own);
   }
 
@@ -1689,6 +1696,15 @@ class RendererHost implements Renderer, HostContext {
     this.sceneMode = on;
     this.applyLodScale();
     this.post.setLens(on ? NO_LENS : null);
+  }
+
+  /** Uniforms and draw choices only, like `setSceneMode`: nothing is compiled when the view changes. */
+  setAdventureView(on: boolean, ms?: number): void {
+    if (this.disposed || on === this.adventureView) return;
+    this.adventureView = on;
+    this.camera.setAdventure?.(on, ms);
+    this.applyLodScale();
+    this.post.setPlayRange(on ? ADVENTURE_DOF_RANGE_M : POST_PARAMS.dof.focalLength);
   }
 
   setSceneLens(l: SceneLens): void {

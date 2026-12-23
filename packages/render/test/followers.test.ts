@@ -51,6 +51,20 @@ function walk(t: ReturnType<typeof setup>, dx: number, dz: number, mps: number, 
 }
 
 describe('FollowerPool', () => {
+  it('the adventure view: beside its owner, never between them and the camera; behind again without it', () => {
+    const t = setup();
+    t.pool.setHeel('me');
+    t.pool.set('me', desc('f:me')); t.pool.update(16);
+    walk(t, 0, -1, 4.2, 3000);                                  // away from the camera: behind is where the lens looks through
+    for (let k = 0; k < 60; k++) t.pool.update(16.667);
+    const p = t.pool.positionOf('me', new Vector3())!;
+    expect(Math.abs(p.x - t.owner.x)).toBeGreaterThan(FOLLOWER.gapM * 0.8);
+    expect(p.z - t.owner.z).toBeLessThan(FOLLOWER.gapM * 0.5);
+    t.pool.setHeel(null);
+    walk(t, 0, -1, 4.2, 2000);
+    expect(Math.abs(t.pool.positionOf('me', new Vector3())!.x - t.owner.x)).toBeLessThan(0.3);
+  });
+
   it('trails at the gap along the path, keeps it standing still, and walks round a corner', () => {
     const t = setup();
     expect(t.pool.set('me', desc('f:me'))).toBe(true);

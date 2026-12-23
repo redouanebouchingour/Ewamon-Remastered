@@ -462,6 +462,7 @@ export class PostStack {
   private quality: GraphicsQuality = 'high';
   private pr = 1;
   private lens: SceneLens | null = null;
+  private playRange: number = POST_PARAMS.dof.focalLength;
   private lensFocusM = NO_LENS.focusM;
   private disposed = false;
 
@@ -566,6 +567,12 @@ export class PostStack {
   }
 
   /** §10.7.11: a cutscene's lens instead of the tilt-shift (null gives that back, value for value). Uniform writes only. */
+  /** The blur range (m) of the lens in play: the SPEC's, or the adventure view's longer one. */
+  setPlayRange(m: number): void {
+    this.playRange = m;
+    this.applyLens();
+  }
+
   setLens(l: SceneLens | null): void {
     this.lens = l;
     this.applyLens();
@@ -575,7 +582,7 @@ export class PostStack {
     const u = this.uniforms;
     if (this.lens === null) {
       u.bokehScale.value = POST_PARAMS.dof.bokehPx * this.pr;
-      u.dofRange.value = POST_PARAMS.dof.focalLength;
+      u.dofRange.value = this.playRange;
       u.dofSharp.value = 1;
       return;
     }

@@ -56,7 +56,7 @@
   color: var(--text-hi);
 }
 
-/* first-person toggle (the frame is pointer-transparent; the button is not) */
+/* camera toggle (the frame is pointer-transparent; the button is not) */
 .view {
   display: flex;
   align-items: center;
@@ -77,11 +77,6 @@
   text-transform: uppercase;
   cursor: pointer;
   pointer-events: auto;
-}
-
-.view[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 
 .view:hover {

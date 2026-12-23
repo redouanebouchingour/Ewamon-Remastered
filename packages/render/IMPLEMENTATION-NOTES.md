@@ -3573,3 +3573,22 @@ Tests: `eye-level.test.ts`.
 - **People keep colour and smooth normals at every harvest level** (`characterMaterial.ts`): flat facets broke a close-up.
 
 Tests: `acting.test.ts`, on the shipped bodies.
+
+## The adventure view (2026-12-24, not in the SPEC; an alternative to §10.7.1's diorama pose)
+
+The diorama looks down at 52°: most of the picture is floor, there is no horizon and no sky, and the houses, trees and sky the
+cutscene round made fit for eye level were never seen in play. The adventure view is the same orbit (heading, drag, spring,
+zoom stops) at -15° through a 44° lens, aimed 1.7 m over the feet, 6.5 / 9.5 / 14 m away.
+
+- `Renderer.setAdventureView(on)` turns it on: `CameraRig.setAdventure` (pose and lens, eased over 700 ms), the LOD distances
+  times 1.5 on top of the preset's, and a blur range of 34 m instead of 6 (`PostStack.setPlayRange`). Uniforms and draw
+  choices only, nothing compiles. Off, the pose is the diorama's to the last digit (`camera-adventure.test.ts`).
+- Battles, the inspector, first person, the aim and cutscenes keep their own cameras; they blend from it and back to it.
+- `tiltBy` (a vertical drag) tilts it between -58° and -7°; `trail` (per frame while walking) swings it round behind the trainer,
+  at most 0.75 rad/s, not when they walk toward or away from the lens, and not for 1.6 s after a drag.
+- The camera and its line to the trainer stay 0.7 m over the terrain (`ground` in `DioramaRigOptions`): up at once, down slowly.
+- The occluder fade cuts nothing under 0.3 m over the followed feet (`OCCLUSION.floorM`): the line to the chest runs so low that a
+  town's plaza (a prop surface, not terrain) lay inside the capsule and showed as a white, dithered hole round the player.
+- The player's own follower walks beside them (`FollowerPool.setHeel`): behind them is where the lens looks through.
+
+Look at it: sandbox `?zone=<id>&view=adventure[&pitch=-15]`, or `node scripts/shoot.mjs` (one Chrome at a time, queued).

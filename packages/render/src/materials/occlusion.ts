@@ -55,6 +55,11 @@ export const OCCLUSION = Object.freeze({
   fgRampM: 1.0,
   /** The segment ends this far above the followed feet (the chest). */
   chestM: 0.9,
+  /**
+   * Nothing below this over the followed feet is cut, eased in over `floorRampM` (m): the adventure view's line to the chest
+   * runs so low that the plaza under the player's own feet (a prop surface, not terrain) lay inside the capsule.
+   */
+  floorM: 0.3, floorRampM: 0.5,
   /** Share of the occluding fragments kept at full strength (the audit asks for ≤ 20 % coverage). */
   keep: 0.125,
 });
@@ -124,7 +129,8 @@ export function occlusionKeep(u: OcclusionUniforms): Node<'bool'> {
     .mul(smoothstep(float(OCCLUSION.fgHeightM), float(OCCLUSION.fgHeightM).add(ramp), height))
     .mul(float(1).sub(smoothstep(float(OCCLUSION.fgSideM), float(OCCLUSION.fgSideM).add(ramp), side)))
     .mul(float(1).sub(smoothstep(float(OCCLUSION.fgBelowM), float(OCCLUSION.fgBelowM).add(ramp), lineY.sub(positionWorld.y))));
-  const amount = max(inside.mul(before), fg).mul(u.strength).mul(u.pass);
+  const lifted = smoothstep(float(OCCLUSION.floorM), float(OCCLUSION.floorM + OCCLUSION.floorRampM), height);
+  const amount = max(inside.mul(before).mul(lifted), fg).mul(u.strength).mul(u.pass);
   const ign = fract(float(52.9829189).mul(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)))));
   return ign.greaterThanEqual(amount.mul(1 - OCCLUSION.keep)) as unknown as Node<'bool'>;
 }

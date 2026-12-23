@@ -107,6 +107,7 @@ function build(ctx: HostContext): Part3 {
   const crowns = (): TerrainCollider | null => (zoneRef !== null && zoneRef.disposed !== true && zoneRef.collider instanceof TerrainCollider ? zoneRef.collider : null);
   const rig = new DioramaRig(ctx.camera3, {
     occluders: crowns,
+    ground: (x, z) => crowns()?.sampleClamped(x, z) ?? null,
     effects: () => ctx.effects(),
     feet: (id, out) => actors.feetOf(id, out),
     lift: (id) => actors.liftOf(id),

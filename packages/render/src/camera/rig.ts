@@ -122,6 +122,34 @@ export const CINE_NEAR_M = 0.12;
 export const FP_PITCH_MAX = 80;
 // #endregion
 
+// #region constants: the adventure view (render IMPLEMENTATION-NOTES "The adventure view")
+/**
+ * The world seen from behind the trainer instead of from above: the same orbit as the diorama (heading, drag, spring), at a
+ * low pitch through a wider lens, aimed at the chest, so there is a horizon and a sky. Distance (m) by zoom stop.
+ */
+export const ADVENTURE_PITCH = -15;
+export const ADVENTURE_FOV_V = 44;
+export const ADVENTURE_DISTANCE = [6.5, 9.5, 14] as const;
+/** The orbit centre above the feet (m): the trainer stands in the lower half of the frame, the way ahead in the upper. */
+export const ADVENTURE_LIFT_M = 1.7;
+/** A vertical drag tilts it between these (degrees). */
+export const ADVENTURE_PITCH_MIN = -58;
+export const ADVENTURE_PITCH_MAX = -7;
+/** Changing between the views (ms). */
+export const VIEW_EASE_MS = 700;
+/** The camera stays this far (m) above the ground under it and under its line to the trainer; how fast (1/s) it rises and sinks. */
+export const ADVENTURE_CLEAR_M = 0.7;
+export const ADVENTURE_RISE_RATE = 14;
+export const ADVENTURE_SINK_RATE = 2.5;
+/** A lift smaller than this (m) is not applied. */
+const LIFT_EPS_M = 1e-3;
+/** The view turns after the trainer as they walk: at most this fast (rad/s, walking straight across the picture), after a drag it waits (ms). */
+export const ADVENTURE_TURN_RATE = 0.75;
+export const ADVENTURE_TURN_HOLD_MS = 1600;
+/** Points of the line camera to trainer that are held above the ground. */
+const ADVENTURE_RAY = [1, 0.8, 0.6, 0.4] as const;
+// #endregion
+
 // #region constants: Ewa Utopia's aim and catch camera (render IMPLEMENTATION-NOTES "Aim and catch camera")
 /**
  * Over the shoulder while a trainer aims an orb: the eye this far behind the feet, to the right and up (m), looking
@@ -231,6 +259,8 @@ export interface DioramaRigOptions {
   readonly onSettled?: () => void;
   /** Slow-mo request from a `ko` cue (the host coerces it through `setTimeScale`, §10.8.4). */
   readonly onSlowmo?: (scale: number, ms: number) => void;
+  /** Ground height (m) under a point of the loaded zone, for the adventure view's low camera; null / absent = no ground known. */
+  readonly ground?: (x: number, z: number) => number | null;
   /** Tree crowns of the loaded zone (the collider's `crownClearance`); null / absent = none (H11). */
   readonly occluders?: () => CameraOccluders | null;
 }
@@ -336,6 +366,13 @@ export class DioramaRig implements CameraRig {
   private shoulderPitch = 0;
   private watching = false;
   private watchK = 0;
+  // the adventure view: on / off, its ease (0 the diorama … 1 the view), its tilt and how far the ground lifts the camera
+  private adventure = false;
+  private adventureK = 0;
+  private adventurePitch: number = ADVENTURE_PITCH * DEG;
+  private groundLift = 0;
+  private sinceTurn: number = ADVENTURE_TURN_HOLD_MS;
+  private frameDtS = 0;
   // blended pose (exposed for tests / HUD)
   private readonly pose: OrbitPose = { center: new Vector3(), yaw: 0, pitch: PITCH * DEG, distance: DISTANCE[DEFAULT_ZOOM_STOP] };
 
@@ -390,6 +427,55 @@ export class DioramaRig implements CameraRig {
     else { this.shoulder.yaw = view.yaw; this.shoulder.pitch = view.pitch; }
   }
 
+  /** The adventure view (from behind the trainer, a horizon in the picture) or the diorama from above; `ms` 0 = at once. */
+  setAdventure(on: boolean, ms: number = VIEW_EASE_MS): void {
+    this.adventure = on;
+    if (!(ms > 0)) this.adventureK = on ? 1 : 0;
+  }
+
+  get adventureOn(): boolean { return this.adventure; }
+  /** 0 = the diorama … 1 = the adventure view, 0 as a battle / inspector shot blends in. */
+  get adventureBlend(): number { return smooth(this.adventureK) * (1 - this.blend); }
+
+  /** A vertical drag in the adventure view: tilts it by `rad` (up positive) within its limits. */
+  tiltBy(rad: number): void {
+    if (!this.adventure || this.mode !== 'diorama' || !Number.isFinite(rad)) return;
+    this.adventurePitch = Math.min(ADVENTURE_PITCH_MAX * DEG, Math.max(ADVENTURE_PITCH_MIN * DEG, this.adventurePitch + rad));
+  }
+
+  /**
+   * Per frame while the trainer walks (`heading`: the way they go, diorama yaw convention: forward is (−sin, −cos)): the
+   * adventure view swings round behind them, fastest for a walk across the picture, not at all toward or away from the lens.
+   */
+  trail(heading: number, dtMs: number): void {
+    if (!this.adventure || this.mode !== 'diorama' || this.yawT < 1 || !Number.isFinite(heading) || !(dtMs > 0)) return;
+    this.sinceTurn += dtMs;
+    if (this.sinceTurn < ADVENTURE_TURN_HOLD_MS) return;
+    const held = this.sinceTurn;
+    this.orbitBy(Math.sin(angleDelta(this.yaw, heading)) * ADVENTURE_TURN_RATE * (dtMs / 1000));
+    this.sinceTurn = held;
+  }
+
+  /** The overworld lens now (degrees): the diorama's, or on its way to the adventure view's. */
+  private worldFov(): number { return FOV_V + (ADVENTURE_FOV_V - FOV_V) * smooth(this.adventureK); }
+
+  /** The low camera stays above the ground it stands on and looks over: raised at once, lowered slowly. */
+  private clearGround(k: number): void {
+    const ground = this.o.ground;
+    let need = 0;
+    if (ground !== undefined) {
+      const c = this.pose.center; const p = this.camera.position;
+      for (const t of ADVENTURE_RAY) {
+        const g = ground(c.x + (p.x - c.x) * t, c.z + (p.z - c.z) * t);
+        if (g === null || !Number.isFinite(g)) continue;
+        need = Math.max(need, (g + ADVENTURE_CLEAR_M - (c.y + (p.y - c.y) * t)) / t);
+      }
+    }
+    const rate = need > this.groundLift ? ADVENTURE_RISE_RATE : ADVENTURE_SINK_RATE;
+    this.groundLift += (need - this.groundLift) * (1 - Math.exp(-this.frameDtS * rate));
+    if (this.groundLift > LIFT_EPS_M) this.camera.position.y += this.groundLift * k;
+  }
+
   /** Ewa Utopia's catch: the diorama leans in toward `p` (an orb wobbling on the ground); null eases back. */
   setWatch(p: { readonly x: number; readonly y: number; readonly z: number } | null): void {
     if (p === null || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) { this.watching = false; return; }
@@ -420,7 +506,7 @@ export class DioramaRig implements CameraRig {
       this.camera.position.lerpVectors(_pos, _eye, k);
       _dolly.copy(this.pose.center).lerp(_look, k);
       this.camera.lookAt(_dolly);
-      this.setFov(FOV_V + (SHOULDER_FOV_V - FOV_V) * k);
+      this.setFov(this.worldFov() + (SHOULDER_FOV_V - this.worldFov()) * k);
     }
     this.camera.updateMatrixWorld();
   }
@@ -460,6 +546,7 @@ export class DioramaRig implements CameraRig {
       return;
     }
     if (this.mode !== 'diorama') return;
+    this.sinceTurn = 0;
     this.yaw = this.yawTo + rad;
     this.yawFrom = this.yawTo = this.yaw;
     this.yawT = 1;
@@ -559,6 +646,10 @@ export class DioramaRig implements CameraRig {
   update(dtMs: number): void {
     const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
     const dtS = dt / 1000;
+    this.frameDtS = dtS;
+    if (this.adventure ? this.adventureK < 1 : this.adventureK > 0) {
+      this.adventureK = Math.min(1, Math.max(0, this.adventureK + (this.adventure ? 1 : -1) * dt / VIEW_EASE_MS));
+    }
     const settledBefore = this.yawT >= 1 && this.distT >= 1;
 
     // follow: focus = feet; dead-zone goal; critically damped target
@@ -623,7 +714,7 @@ export class DioramaRig implements CameraRig {
     const b = this.blend;
     let k = 1;
     // the shot's lens (the arena's wider one) blends with the shot; first person sets its own below
-    if (!this.fpLens) this.setFov(FOV_V + (this.shotFov - FOV_V) * b);
+    if (!this.fpLens) { const w0 = this.worldFov(); this.setFov(w0 + (this.shotFov - w0) * b); }
     this.composePose(b, orbit, push, aim);
     const banded = this.mode === 'battle' && b > 0;
     if (w !== null && banded && this.bandSlack() < 0) {
@@ -743,14 +834,23 @@ export class DioramaRig implements CameraRig {
     this.shot.yaw = base;
   }
 
+  /** The adventure view's distance: its own stops, eased along with the diorama's zoom. */
+  private adventureDistance(): number {
+    const d = this.dist; const [a, m, z] = DISTANCE; const [a1, m1, z1] = ADVENTURE_DISTANCE;
+    return d <= m ? a1 + (m1 - a1) * ((d - a) / (m - a)) : m1 + (z1 - m1) * ((d - m) / (z - m));
+  }
+
   /** The orbit pose, camera position (crown-avoided), look-at and band tilt for blend `b` and cue components. */
   private composePose(b: number, orbit: number, push: number, aim: number): void {
     const shotYaw = this.shot.yaw + this.battleOrbit + orbit;
     this.pose.yaw = this.yaw + angleDelta(this.yaw, shotYaw) * b;
-    this.pose.pitch = PITCH * DEG + (this.shot.pitch - PITCH * DEG) * b;
-    this.pose.distance = this.dist + (this.shot.distance - this.dist) * b;
+    const v = smooth(this.adventureK);
+    const pitch0 = PITCH * DEG + (this.adventurePitch - PITCH * DEG) * v;
+    const dist0 = this.dist + (this.adventureDistance() - this.dist) * v;
+    this.pose.pitch = pitch0 + (this.shot.pitch - pitch0) * b;
+    this.pose.distance = dist0 + (this.shot.distance - dist0) * b;
     this.pose.center.lerpVectors(this.target, this.shot.center, b);
-    this.pose.center.y += this.followLift * (1 - b);
+    this.pose.center.y += (this.followLift + ADVENTURE_LIFT_M * v) * (1 - b);
     if (aim > 0) {
       // dolly toward the cue target: aim the orbit centre at it and shorten the distance by `push`
       _dolly.lerpVectors(this.shot.center, this.cueTarget, aim);
@@ -758,6 +858,7 @@ export class DioramaRig implements CameraRig {
       this.pose.distance = Math.max(1, this.pose.distance - push * b);
     }
     orbitPosition(this.pose, this.camera.position);
+    if (v > 0 && b < 1) this.clearGround(v * (1 - b));
     if (b > 0) this.avoidCrowns(b);
     this.camera.lookAt(this.pose.center);
     if (b > 0 && this.shotTilt !== 0) this.camera.rotateX(-this.shotTilt * b);   // T2: content up into the band

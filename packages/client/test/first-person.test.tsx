@@ -12,22 +12,26 @@ import { useViewStore } from '../src/state/view';
 import { Minimap } from '../src/world/Minimap';
 
 afterEach(() => cleanup());
-beforeEach(() => act(() => useViewStore.getState().setFirstPerson(false)));
+beforeEach(() => act(() => useViewStore.getState().setView('adventure')));
 
-describe('first-person toggle', () => {
-  it('the button and F switch the view', () => {
+describe('camera toggle', () => {
+  it('the button and H go round the three views, starting behind the trainer', () => {
     render(<Minimap />);
     const b = screen.getByTestId('view-toggle');
-    expect(b.getAttribute('aria-pressed')).toBe('false');
+    expect(b.textContent).toContain('Adventure');
     act(() => {
       fireEvent.click(b);
     });
-    expect(useViewStore.getState().firstPerson).toBe(true);
-    expect(b.getAttribute('aria-pressed')).toBe('true');
+    expect(useViewStore.getState().view).toBe('topdown');
+    expect(b.textContent).toContain('Top-down');
     act(() => {
       fireEvent.keyDown(window, { code: 'KeyH' });
     });
-    expect(useViewStore.getState().firstPerson).toBe(false);
+    expect(useViewStore.getState().firstPerson).toBe(true);
+    act(() => {
+      fireEvent.keyDown(window, { code: 'KeyH' });
+    });
+    expect(useViewStore.getState()).toMatchObject({ view: 'adventure', firstPerson: false });
   });
 });
 
@@ -68,7 +72,7 @@ describe('drag to look', () => {
     const cb = { ...callbacks(() => false), orbit };
     const cap = createInputCapture(window, canvas, cb);
     drag(canvas, 12, 0);
-    expect(orbit).toHaveBeenCalledWith(12);
+    expect(orbit).toHaveBeenCalledWith(12, 0);
     expect(cb.rotate).not.toHaveBeenCalled();
     cap.dispose();
   });
@@ -80,7 +84,7 @@ describe('drag to look', () => {
     const cb = { ...callbacks(() => false), orbit, blocked: () => true, battleOrbit: () => battle };
     const cap = createInputCapture(window, canvas, cb);
     drag(canvas, -18, 0);
-    expect(orbit).toHaveBeenCalledWith(-18);
+    expect(orbit).toHaveBeenCalledWith(-18, 0);
     battle = false;                                   // a dialogue or modal over the battle
     drag(canvas, 25, 0);
     expect(orbit).toHaveBeenCalledTimes(1);

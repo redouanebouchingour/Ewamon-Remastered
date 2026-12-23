@@ -339,6 +339,12 @@ export interface CameraRig {
   setArenaFraming?(on: boolean): void;
   /** A giant raid (render IMPLEMENTATION-NOTES "Giant raid stage"): battle shots look up at the giant from low behind the near row; absent on fakes. */
   setGiantFraming?(on: boolean): void;
+  /** The adventure view (render IMPLEMENTATION-NOTES): from behind the trainer with a horizon in the picture, or the diorama from above. Use `Renderer.setAdventureView`, which sets the lens and the LOD with it. Absent on fakes. */
+  setAdventure?(on: boolean, ms?: number): void;
+  /** A vertical drag in the adventure view tilts it (radians, up positive). */
+  tiltBy?(rad: number): void;
+  /** The adventure view swings round behind a walking trainer (their heading in the diorama yaw convention; per frame). */
+  trail?(heading: number, dtMs: number): void;
   /** First-person view (render IMPLEMENTATION-NOTES): the look (diorama yaw convention, pitch in radians) or null = the diorama. */
   setFirstPerson(view: { readonly yaw: number; readonly pitch: number } | null): void;
   /** Ewa Utopia's aim: over the shoulder along `view` (diorama yaw convention), null = back; absent on fakes. */

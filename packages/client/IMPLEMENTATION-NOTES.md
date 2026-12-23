@@ -3415,3 +3415,10 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
   Deviation from §20.7.1: the AudioContext may exist before the director (`audio/unlock.ts`).
 - Known: `setTheme` does not stop the old theme's sources, which run out under the new one.
 - A new account waits for the zone behind the boot overlay before its opening starts (18 to 26 s on the dev iGPU).
+
+## Three camera views (2026-12-24)
+
+`state/view.ts` holds `view`: `adventure` (behind the trainer, the default), `topdown` (the diorama) or `first`. H and the button
+under the minimap go round the three; the old `ewa:firstPerson` flag is still read. World3D hands it to the renderer every frame
+(`syncFirstPerson`) and lets the camera swing round behind a walking trainer unless reduced motion is on. A drag turns the
+camera, and tilts it in the adventure view. Render side: IMPLEMENTATION-NOTES "The adventure view".

@@ -85,7 +85,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   challenge: 'Challenge nearest player',
   rotateLeft: 'Rotate camera left',
   rotateRight: 'Rotate camera right',
-  viewMode: 'Top-down or first person',
+  viewMode: 'Change the camera',
   party: 'Open party',
   box: 'Open box',
   bag: 'Open bag',

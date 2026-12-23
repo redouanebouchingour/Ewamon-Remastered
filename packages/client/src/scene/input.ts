@@ -47,8 +47,8 @@ export interface InputCallbacks {
    * view is the diorama (the drag then turns the heading as before).
    */
   look?(dx: number, dy: number): boolean;
-  /** Diorama view: a drag over the canvas orbits the camera by dx CSS px (continuous, no 90° steps). */
-  orbit?(dx: number): void;
+  /** A drag over the canvas orbits the camera by dx CSS px (continuous, no 90° steps); dy tilts the adventure view. */
+  orbit?(dx: number, dy: number): void;
   /**
    * true while a battle shot may be turned by a drag over the canvas although world actions are blocked (a battle with
    * no dialogue, modal or chat on top): the drag then goes to `orbit` (render §10.7.4 battle drag).
@@ -167,6 +167,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     wheelAcc = 0;
   };
   let dragX: number | null = null;
+  let dragY = 0;
   let lookX: number | null = null;
   let lookY = 0;
   const onDown = (e: PointerEvent): void => {
@@ -176,7 +177,10 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
       else if (e.button === 0) cb.throwRelease?.();
       return;
     }
-    if (e.button === 0 || e.button === 2) dragX = e.clientX;
+    if (e.button === 0 || e.button === 2) {
+      dragX = e.clientX;
+      dragY = e.clientY;
+    }
     if (e.button === 0) {
       lookX = e.clientX;
       lookY = e.clientY;
@@ -194,13 +198,16 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
       lookY = e.clientY;
       if (cb.look(ldx, ldy)) {
         dragX = e.clientX;
+        dragY = e.clientY;
         return;
       }
     }
     if (dragX === null || (cb.blocked() && cb.battleOrbit?.() !== true)) return;
     const dx = e.clientX - dragX;
+    const dy = e.clientY - dragY;
     dragX = e.clientX;
-    if (cb.orbit !== undefined) cb.orbit(dx);
+    dragY = e.clientY;
+    if (cb.orbit !== undefined) cb.orbit(dx, dy);
     else if (Math.abs(dx) >= 80) cb.rotate(dx > 0 ? -1 : 1);
   };
   const onUp = (): void => {

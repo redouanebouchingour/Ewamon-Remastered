@@ -451,7 +451,7 @@ class World implements World3D {
   private readonly hop = new Hop();
   private selfFollowerShown = true;
   /** LLM feature 6: the follower pool (its billboard anchors the lead's speech bubble) */
-  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf' | 'positionOf' | 'setCarryLift' | 'dashTo'> | null = null;
+  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf' | 'positionOf' | 'setCarryLift' | 'dashTo' | 'setHeel'> | null = null;
   private readonly bubbleVec = new Vector3();
   /** the foosball club's banter: which line shows (-1: none) */
   private readonly banterClock = createBanterClock();
@@ -487,7 +487,11 @@ class World implements World3D {
       rotate: (dir) => this.ready && !this.fpOn && this.renderer.camera.setHeading(((this.headingIndex() + dir + 4) & 3) as 0 | 1 | 2 | 3),
       zoom: (dir) => this.ready && !this.fpOn && this.renderer.camera.setZoomStop(Math.max(0, Math.min(2, this.zoomStop() + dir)) as 0 | 1 | 2),
       look: (dx, dy) => this.look(dx, dy),
-      orbit: (dx) => this.ready && !this.fpOn && this.renderer.camera.orbitBy?.(-dx * LOOK_RAD_PER_PX),
+      orbit: (dx, dy) => {
+        if (!this.ready || this.fpOn) return;
+        this.renderer.camera.orbitBy?.(-dx * LOOK_RAD_PER_PX);
+        this.renderer.camera.tiltBy?.(-dy * LOOK_RAD_PER_PX);
+      },
       battleOrbit: () => this.ready && (this.director.inBattle || useUiStore.getState().battle !== null) && !this.worldBlocked({ battle: false }),
       jump: () => this.jump(),
       toggleBike: () => this.toggleBike(),
@@ -2181,7 +2185,7 @@ class World implements World3D {
    * Per frame: first person is on when the player chose it (`state/view.ts`) and the world is free-roaming (no
    * battle, arena, evolution). Entering looks the way the diorama faced; the lens and the DOF follow the change.
    */
-  private syncFirstPerson(): void {
+  private syncFirstPerson(frameMs: number): void {
     const want =
       useViewStore.getState().firstPerson && this.director.battleFrame === null && !this.inArena && this.evolution?.active !== true && this.cutscenes?.scenes.active !== true;
     if (want !== this.fpOn) {
@@ -2199,6 +2203,13 @@ class World implements World3D {
     // re-applied every frame: a zone handover respawns the player's actor (a fresh slot shows its body)
     if (this.fpOn) this.renderer.actors.setHidden(this.ws.selfId, true);
     this.renderer.camera.setFirstPerson(this.fpOn ? this.fpView : null);
+    // from behind the trainer or from above; leaving first person lands in the view it was entered from
+    const adventure = useViewStore.getState().view === 'adventure';
+    this.renderer.setAdventureView?.(adventure);
+    this.followerPool?.setHeel(adventure ? this.ws.selfId : null);
+    if (this.input.moving && !getEffectiveSettings().reduced && this.throws?.aiming !== true) {
+      this.renderer.camera.trail?.(Math.atan2(-Math.sin(this.input.pose.angle), -Math.cos(this.input.pose.angle)), frameMs);
+    }
   }
 
   /** A left-button drag in first person: turn and tilt the view (drag right looks right, drag up looks up). */
@@ -3334,7 +3345,7 @@ class World implements World3D {
     // (3)
     this.hudWriter.flush();
     // (4)
-    if (this.zoneLoaded) this.syncFirstPerson();
+    if (this.zoneLoaded) this.syncFirstPerson(frameDt);
     this.cutscenes?.frame(frameDt);
     if (!this.dreamFreeze) this.renderer.frame(frameDt);
     this.listen();
