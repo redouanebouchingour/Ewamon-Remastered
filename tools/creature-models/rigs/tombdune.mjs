@@ -1,96 +1,50 @@
-// Tombdune's rig: a sandstone sarcophagus that stays put on its feet (root) with its tall arched lid standing open
-// behind (it creaks on a hinge at the back of the rim), and the speckled purple ooze spirit welling out of it on the
-// floater template: the ooze body bobs, the masked head (built in its own frame, turned -12 deg) turns, the dripping
-// arms reach over the rim. Numbers are scad/tombdune.scad's.
-import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { capD, chainHit, closest, ellD, fold, isAny, near, side, subFrame } from './lib/geo.mjs';
-import { floaterClips } from './lib/floater.mjs';
+// Tombdune's rig: a spirit and its sarcophagus, one creature. The model is a sculpt (sculpt/tombdune.mjs) with its own skin weights; this file has the skeleton (its
+// pivots) and the clips. The coffin stands on its own feet and carries everything: it waddles from side to side to walk, hops when there is something to hop for,
+// and its lid talks along. The spirit in it is the ghost of rigs/darkone.mjs with its foot fast in the box; beaten or called back it sinks in and pulls the
+// lid shut, and that is how it arrives. Fidgets: `idle_peek` (it ducks and looks over the rim), `idle_knock` (it shuts itself in; a knock from inside; out again).
+import { EYES, HANDS, J } from '../sculpt/tombdune.mjs';
+import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { spirit, upright } from './darkone.mjs';
 
-const STONE = [[0.78, 0.63, 0.4], [0.6, 0.46, 0.3], [0.95, 0.76, 0.3]];
-const INSIDE = [0.2, 0.16, 0.19];
-const OOZE_DK = [0.34, 0.21, 0.51];
-const EYE = [[0.98, 0.94, 0.98], [0.93, 0.5, 0.85]];
-const PEBBLE = [0.36, 0.28, 0.24];
-const HF = subFrame([-0.5, -1, 29.5], [0, 0, -12], 1);
-const ARM = [[4, -1, 21], [9, -1.6, 22.2], [13, -1.6, 21.6], [16.6, -1, 20.6]];
-const ARM_R = [2.4, 1.5, 2.1, 1.6];
-// the scad's drips under each hand: [x, top z, bottom z, root radius]
-const DRIPS = [[11.6, 19.6, 16.6, 0.85], [13.4, 18.8, 15.2, 1.0], [15.1, 18.6, 16.0, 0.85], [16.9, 18.4, 17.0, 0.65]];
+const SIDES = ['L', 'R']; const SHUT = 101;   // how far the lid swings to lie on the box
+/** The coffin tipped onto the feet of one side (`tilt` degrees, above 0 onto its left), turned by `turn`, lifted by `up`, moved by `y`. */
+const box = (tilt = 0, turn = 0, up = 0, y = 0, nod = 0) => { const a = (tilt * Math.PI) / 180; const e = 7.6 * Math.abs(Math.sin(a)); const b = (nod * Math.PI) / 180; return { box: { r: [nod, tilt, turn], p: [0, y, up + e + 6.6 * Math.abs(Math.sin(b))] } }; };
+const lid = (a) => ({ lid: { r: [a, 0, 0] } });
+/** The tongues over the rim, drawn in by `k`. */
+const draw = (k) => ({ spill: { p: [0, 3.2 * k, -3.6 * k], s: [1 - 0.5 * k, Math.max(0.05, 1 - 0.95 * k), 1 - 0.6 * k] } });
+/** The spirit gathered into its box: `k` 0 out, 1 so deep that the lid can shut over it. */
+const inside = (k) => ({ ...draw(k), body: { p: [0, 0.8 * k, -9.6 * k], s: [1 - 0.12 * k, 1 - 0.12 * k, 1 - 0.1 * k] }, chest: { s: 1 - 0.12 * k }, armL: { s: 1 - 0.55 * k }, armR: { s: 1 - 0.55 * k } });
+const parts = [{ name: 'box', parent: 'root', at: J.box }, { name: 'lid', parent: 'box', at: J.lid }, { name: 'spill', parent: 'box', at: J.spill }, ...SIDES.map((s) => ({ name: `drop${s}`, parent: `fore${s}`, at: J.drop[s] }))];
 
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'lid', parent: 'root', at: [-0.5, 9, 19.5] },
-  { name: 'body', parent: 'root', at: [0, 0, 18] },
-  { name: 'head', parent: 'body', at: [-0.5, -1, 25] },
-  { name: 'eyes', parent: 'head', at: HF.world([0, -5.6, -0.9]) },
-  { name: 'armL', parent: 'body', at: ARM[0] },
-  { name: 'handL', parent: 'armL', at: ARM[2] },
-  { name: 'armR', parent: 'body', at: [-ARM[0][0], ARM[0][1], ARM[0][2]] },
-  { name: 'handR', parent: 'armR', at: [-ARM[2][0], ARM[2][1], ARM[2][2]] },
-];
-
-// the mask's dome in the head frame (the tiara and diamond are layers a hair proud of it)
-const maskD = (h) => ellD(h, [7.6, 3.3, 6.8], [-1, -3, 0.3]);
-
-function assign(c, rgb) {
-  const S = side(c);
-  const f = fold(c);
-  const h = HF.local(c);
-  if (isAny(rgb, EYE, 0.03)) return 'eyes';
-  if (near(rgb, OOZE_DK, 0.03)) return c[2] > 24 ? 'eyes' : `hand${S}`;   // the eye sockets; the drop under each hand
-  if (near(rgb, INSIDE, 0.03)) return 'lid';
-  if (near(rgb, PEBBLE, 0.03)) return 'head';
-  if (isAny(rgb, STONE, 0.03)) {
-    if (c[2] > 23 && maskD(h) < 1.12) return 'head';                    // the mask, its tiara and brow diamond
-    return c[2] > 19.5 ? 'lid' : 'root';
-  }
-  // the ooze and its white speckles
-  const body = Math.min(ellD(c, [8.2, 7.4, 2.4], [0, 0, 17.6]), ellD(c, [5.6, 5, 3.6], [-0.5, -1, 23]),
-    ellD(c, [4.2, 2.4, 2.2], [-1.4, -6.6, 17]), capD(c, [-1.2, -7.2, 18.2], [-1.2, -8.9, 15.6], 1.1, 0.7));
-  const head = ellD(h, [4.6, 4.4, 5], [0.8, 0.6, -0.4]);
-  // the upper arm with its top lump, the web under the shoulder and the drip under the elbow
-  const arm = Math.min(capD(f, ARM[0], ARM[1], ARM_R[0], ARM_R[1]), ellD(f, [1.4, 1.3, 1.1], [6, -1.2, 23.1]),
-    capD(f, [4.4, -1, 19.2], [8.6, -1.6, 20.6], 1.6, 0.8), capD(f, [8, -1.6, 20.9], [8.3, -1.7, 18.2], 0.75, 0.5)) * 1.02;
-  const hand = Math.min(chainHit(f, ARM.slice(1), ARM_R.slice(1)).d, ellD(f, [2.6, 1.8, 2.5], [13.6, -1.5, 20.6]),
-    ellD(f, [1.3, 1.1, 1.2], [17.3, -1.1, 18.8]), ellD(f, [1.2, 1.1, 0.9], [10.6, -1.7, 23.1]), ellD(f, [1.5, 1.3, 1.1], [14.4, -1.3, 22.7]),
-    ...DRIPS.map((d) => capD(f, [d[0], -1.6, d[1]], [d[0] + 0.25, -1.7, d[2]], d[3], d[3] * 0.7)));
-  return closest([['head', head], ['body', body], [`arm${S}`, arm], [`hand${S}`, hand]]);
-}
-
-// the lid creaks on its hinge now and then
-const creak = (u, amp, cycles = 1) => ({ lid: { r: [amp * osc(u, cycles, 0.3), 0, 0] } });
-
-const base = floaterClips({
-  bob: 0.7,
-  add: {
-    idle: (t, u) => creak(u, 1.5),
-    walk: (t, u) => creak(u, 3, 2),
-    hurt: (t, u) => ({ lid: { r: [-8 * K(u, [[0, 0], [0.2, 1], [1, 0.3]]), 0, 0] } }),
-    faint: (t, u) => ({ lid: { r: [12 * K(u, [[0.3, 0], [0.9, 1]]), 0, 0] } }),
-    celebrate: (t, u) => creak(u, 6, 2),
-  },
-});
-
-const clips = {
-  ...base,
-
-  // fidget: sinks back into the coffin to peek over the rim, then oozes up again with a little wave
-  idle_peek: {
-    seconds: 2.8,
-    pose: (t, u) => {
-      const down = K(u, [[0, 0], [0.2, 1], [0.6, 1], [0.8, 0]]);
-      const look = K(u, [[0.2, 0], [0.32, 18], [0.45, 18], [0.55, -18], [0.62, 0]]);
-      const wave = Math.sin(Math.PI * 2 * 3 * u) * win(u, 0.78, 0.98, 0.04);
-      return merge({
-        body: { p: [0, 0, -3.5 * down], s: [1 + 0.06 * down, 1 + 0.06 * down, 1 - 0.12 * down] },
-        head: { r: [0, 0, look] },
-        armL: { r: [0, 20 * down - 40 * win(u, 0.78, 0.98, 0.06), 0] },
-        armR: { r: [0, -20 * down, 0] },
-        handL: { r: [0, 0, 20 * wave] },
-        eyes: { s: [1, 1, 1 - 0.2 * down] },
-      }, creak(u, 2));
-    },
-  },
+const waddle = (u) => { const s = osc(u, 1); return box(5.5 * s, 5 * osc(u, 1, 0.25), 0, 0, 0); };
+/** What the stone does in each clip. */
+const STONE = {
+  idle: (u) => lid(1.2 * osc(u, 1, 0.3)), walk: (u) => merge(waddle(u), lid(3.5 * Math.abs(osc(u, 1, 0.12)))), idle_look: (u) => lid(2 * osc(u, 1)),
+  windup: (u) => { const w = smooth(u / 0.85); return merge({ spill: { r: [-6 * w, 0, 0] } },box(0, 0, 0, 0.6 * w, -3 * w), lid(-7 * w)); },
+  lunge: (u) => { const pre = K(u, [[0, 1], [0.2, 0]]); const hit = K(u, [[0.06, 0], [0.38, 1], [0.6, 1], [1, 0]]); return merge(box(0, 0, 0, 0.6 * pre - 1.2 * hit, -3 * pre + 5 * hit), lid(-7 * pre + 9 * hit)); },
+  hurt: (u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.6], [1, 0.2]]); return merge(box(3 * osc(u, 3) * (1 - u), 0, 0, 0.8 * k, -4 * k), lid(-6 * k + 7 * osc(u, 4) * (1 - u))); },
+  recoil: (u) => { const k = K(u, [[0, 0], [0.4, 1], [0.6, 1], [1, 0]]); return merge(box(0, 0, 0, 0.5 * k, 0), lid(16 * k)); },
+  faint: (u) => { const d = smooth((u - 0.2) / 0.4); const sh = K(u, [[0.46, 0], [0.74, 1], [0.8, 0.955], [0.86, 1]]); return merge(inside(d), lid(SHUT * sh), box(1.6 * Math.sin(TAU * 3 * u) * win(u, 0.72, 0.98, 0.04), 0, 0)); },
+  celebrate: (u) => { const h = Math.abs(Math.sin(TAU * u)); return merge(box(4 * osc(u, 1), 0, 2.4 * h * win(u, 0.02, 0.98, 0.08)), lid(10 * osc(u, 4) * win(u, 0, 1, 0.15))); },
+  enter: (u) => { const c = 1 - smooth((u - 0.2) / 0.34); const l = K(u, [[0.06, 1], [0.32, -0.09], [0.5, 0.03], [0.62, 0]]); return merge(inside(c), lid(SHUT * l), box(0, 0, 1.2 * win(u, 0.26, 0.6, 0.1))); },
+  exit: (u) => { const d = smooth((u - 0.12) / 0.5); return merge(inside(d), lid(SHUT * smooth((u - 0.42) / 0.5))); },
 };
-
-export default rigDef({ joints, assign, clips });
+function layer(u, fx, clip) {
+  const { fl, n } = fx; const q = (p) => { const x = (((u * Math.max(1, n) * 2 + p) % 1) + 1) % 1; return { s: Math.max(0.01, fl * Math.min(1, x * 3) * (1 - smooth((x - 0.86) / 0.14))), p: [0, 0, -2.6 * Math.max(0, x - 0.4)] }; };
+  return merge(STONE[clip]?.(u), { dropL: q(0.1), dropR: q(0.6) });
+}
+const after = (pose) => { let q = pose; for (const s of SIDES) q = upright(q, `drop${s}`, ['box', 'body', 'chest', `arm${s}`, `fore${s}`]); return q; };
+const ghost = spirit({
+  J, E: EYES, hands: HANDS, parts, layer, after, bob: 0.5, pep: 0.7, lean: 4, dip: 0, nod: 0.7, bow: 0.8, bend: 2.2,
+  poses: { limp: [[0.9, -0.4, -0.1], [0.55, -0.5, -0.55]], trail: [[0.95, 0.05, 0.05], [0.85, 0.2, 0.1]], ward: [[0.7, -0.75, 0.15], [-0.4, -0.75, 0.65]] },
+  fidgets: ({ say, hover }) => ({
+    // fidget: it ducks, and only the mask looks over the rim, left and right; then up again with a wave
+    idle_peek: { seconds: 3, pose: (t, u) => { const d = K(u, [[0, 0], [0.14, 1], [0.6, 1], [0.72, 0]]); const y = K(u, [[0.18, 0], [0.26, 22], [0.38, 22], [0.46, -22], [0.56, -22], [0.62, 0]]); const w = win(u, 0.72, 0.96, 0.06); return merge(say(u, 'idle_peek', { p: [0, -0.5 * d, -6.2 * d + (1 - d) * hover(u, 1)], r: [0, 0, 0.2 * y], c: [2 * d, 0, 0.3 * y], h: [-4 * d, 0, 0.7 * y], eye: [w > 0.4 ? 'happy' : 'open', blinks(u, [[0.41, 0.45]]), 0.5 * d], k: Math.max(d, 0), L: [[0, 'guard'], [1, 'ward']], R: [[0, 'guard'], [1, 'ward']], sL: [0.3 * w, 0, (0.9 + 0.35 * osc(u, 12)) * w], sR: [0, 0, 0], grip: [16 * d, 16 * d], fx: { n: 1 } }), draw(0.9 * d), lid(9 * d), { armL: { s: 1 - 0.2 * d }, armR: { s: 1 - 0.2 * d } }); } },
+    // fidget: it pulls the lid shut; silence; two knocks from inside that lift the whole box; then out it bursts
+    idle_knock: { seconds: 3.6, pose: (t, u) => { const d = K(u, [[0.02, 0], [0.16, 1], [0.66, 1], [0.76, 0]]); const l = K(u, [[0.1, 0], [0.24, 1], [0.26, 0.96], [0.29, 1], [0.62, 1], [0.7, -0.08], [0.8, 0]]); const kn = (a) => win(u, a, a + 0.07, 0.03); const k = kn(0.4) + kn(0.5); const out = win(u, 0.7, 0.94, 0.07); return merge(say(u, 'idle_knock', { p: [0, 0, (1 - d) * hover(u, 1) + 1.0 * out], c: [-5 * out, 0, 0], h: [-3 * out, 6 * osc(u, 6) * out, 0], eye: [d > 0.4 ? 'shut' : out > 0.4 ? 'happy' : 'open', 0], k: Math.max(0, out), L: [[0, 'guard'], [1, 'up']], sL: [0, 0, 0.12 * osc(u, 9) * out], sR: [0, 0, -0.12 * osc(u, 9) * out], fx: { fl: 1 - d } }), inside(d), lid(SHUT * l - 9 * k), box(1.8 * osc(u, 14) * k, 0, 1.1 * k + 1.3 * win(u, 0.68, 0.8, 0.05))); } },
+  }),
+});
+const joints = [];   // the spirit hangs in the box, not in the air: its root joint is the coffin
+for (const j of [ghost.joints[0], ...parts.slice(0, 1), ...ghost.joints.slice(1).filter((q) => q.name !== 'box')]) joints.push(j.name === 'body' ? { ...j, parent: 'box' } : j);
+export default rigDef({ joints, clips: ghost.clips });

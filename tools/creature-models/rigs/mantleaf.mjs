@@ -1,107 +1,95 @@
-// Mantleaf's rig: a leaf mantis on four stilt legs (leg1 front, leg2 back), raptorial arms mirrored (claw = the
-// coxa and femur, pinch = the bladed tibia hanging from the knee), an upright thorax, a head facing straight ahead
-// under a lotus crown, a flat abdomen running back along +Y and a pair of leaf-wing fans in a roof over it
-// (wingL / wingR). Game stance (2026-12-09): nothing is yawed. Numbers are scad/mantleaf.scad's.
-import { K, TAU, merge, rigDef, win } from './lib/anim.mjs';
-import { any, blob, ell, limb, pair, pick } from './lib/biped.mjs';
-import { capD, chainHit, ellD, fold, near, plateD, subFrame } from './lib/geo.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { insectClips } from './lib/insect.mjs';
+// Mantleaf's rig: a mantis that is a plant until it is not. The model is a sculpt (sculpt/mantleaf.mjs) with its own skin weights; this file has the skeleton
+// (its pivots) and the clips. Four feet stay put by IK (fourPaws), it sways on them like a leaf on a stem; the scythes hang folded and snap open from the
+// wrist; leaf wings in two pairs, a lotus that closes and flares, two-jointed feelers, an abdomen of two. Everything it does is slow, but for the strike.
+// Fidgets: `idle_sway` (the praying sway and a snatch out of nowhere, the old one), `idle_groom` (a feeler drawn through the scythe) and `idle_look`.
+import { EYES, J, LEG, MOUTH } from '../sculpt/mantleaf.mjs';
+import { faceRig, legJoints, stepOf } from './grubolt.mjs';
+import { K, merge, osc, rigDef, shake, smooth, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
+import { armPoser, fourPaws } from './lib/kit.mjs';
 
-const SKIN = [0.55, 0.67, 0.15];
-const SKIN_DK = [0.44, 0.56, 0.12];
-const LEAF = [0.33, 0.46, 0.1];
-const LEAF_MARKS = [[0.62, 0.73, 0.2], [0.2, 0.32, 0.1]];
-const CROWN = [[0.88, 0.39, 0.44], [0.76, 0.3, 0.36], [0.47, 0.6, 0.13]];
-
-const headF = subFrame([0, -11.5, 25.5], [0, 0, 0], 1);
-const ANT = [[0.7, 0.3, 4.3], [1.8, 0.6, 7.5], [3.5, 0.8, 10], [5, 0.5, 11]];
-const ANT_R = [0.38, 0.32, 0.26, 0.2];
-
-// the left (+X) arm; the right mirrors
-const S = [2.3, -8.3, 18.3]; const E = [5.8, -10.2, 14.2]; const KN = [7.8, -11.6, 22.2];
-const FAR_BLADE = [[-13.8, 23.4], [-12.4, 22.6], [-12.6, 20], [-13.8, 17.2], [-14.3, 15.6], [-14.0, 14.6], [-15.1, 13.8],
-  [-15.3, 12.0], [-16.0, 11.2], [-16.4, 9.0], [-17.6, 6.6], [-18.5, 9.5], [-18.5, 13.5], [-17.2, 18], [-15.3, 21.5]];
-const BLADE = FAR_BLADE.map(([x, z]) => [-(x + 13.2) * 1.45, z - 22.4]);   // BLADEW in the scad
-const bladeF = subFrame(KN, [0, 0, -15], 1);
-const AB = [[[4, 4.5, 3.4], [0, 1.5, 9.5]], [[4.6, 5, 3.2], [0, 6.5, 8.6]], [[2.6, 2.8, 2.2], [0, 11, 9.6]]];
-
-const eyeL = { side: 'L', at: [2.9, -1.85, -1.1], size: 2.1, yaw: 18, frame: headF };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: SKIN });
-
+const SIDES = ['L', 'R']; const FEET = Object.keys(LEG);
+const { joints: faceJoints, face } = faceRig(EYES, MOUTH);
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  ...pair('leg1*', 'root', [2, -3, 9.5]),
-  ...pair('leg2*', 'root', [2.5, 2.5, 9]),
-  { name: 'body', parent: 'root', at: [0, -4, 9] },
-  { name: 'abdomen', parent: 'body', at: [0, 0.5, 9.5] },
-  ...pair('wing*', 'body', [2.2, -3.6, 18.2]),
-  { name: 'head', parent: 'body', at: [0, -10.3, 21.5] },
-  ...['L', 'R'].flatMap((Sd) => [0, 1, 2].map((i) => ({
-    name: `ant${Sd}${i + 1}`, parent: i === 0 ? 'head' : `ant${Sd}${i}`,
-    at: headF.world([(Sd === 'L' ? 1 : -1) * ANT[i][0], ANT[i][1], ANT[i][2]]),
-  }))),
-  ...pair('claw*', 'body', S),
-  ...pair('pinch*', 'claw*', KN),
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, ...legJoints(FEET, (n) => LEG[n]), { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, ...faceJoints,
+  ...['C', 'L', 'R'].map((s) => ({ name: `crown${s}`, parent: 'head', at: J.crown })), { name: 'tail1', parent: 'body', at: J.tail[0] }, { name: 'tail2', parent: 'tail1', at: J.tail[1] },
+  ...SIDES.flatMap((s) => [
+    { name: `ant1${s}`, parent: 'head', at: J.ant1[s] }, { name: `ant2${s}`, parent: `ant1${s}`, at: J.ant2[s] }, { name: `wing${s}`, parent: 'chest', at: J.wing[s] }, { name: `wing2${s}`, parent: 'chest', at: J.wing2[s] },
+    { name: `arm${s}`, parent: 'chest', at: J.shoulder[s] }, { name: `fore${s}`, parent: `arm${s}`, at: J.elbow[s] }, { name: `blade${s}`, parent: `fore${s}`, at: J.wrist[s] },
+  ]),
 ];
-
-// the head in its own frame (two hulled halves, the corner spikes, the eyes)
-const headD = (c) => {
-  const l = headF.local(c);
-  const f = [Math.abs(l[0]), l[1], l[2]];
-  return Math.min(ellD(f, [2.2, 2.3, 1.8], [3.2, 0, 3.0]), ellD(f, [1.7, 2.3, 1.7], [3.5, -0.2, 0.2]),
-    ellD(f, [1.4, 2.4, 1.8], [0, -0.3, 0.6]), ellD(f, [0.8, 1.2, 0.8], [0, -0.6, -4.2]),
-    capD(f, [3.1, 0, 3.8], [3.9, 0, 5.7], 1.4, 0.2), ellD(f, [2.6, 1.4, 2.6], [2.9, -1.85, -1.1]));
-};
-
-// '*' entries get the folded (left) point
-const parts = [
-  ['leg1*', any(limb([2, -3, 9.5], [9, -5, 11.5], 1.6, 1.35), limb([9, -5, 11.5], [14.1, -3.5, 0.6], 1.35, 0.55), ell([0.7, 1.4, 0.42], [14.4, -4.3, 0.42]))],
-  ['leg2*', any(limb([2.5, 2.5, 9], [10, 5, 10.5], 1.5, 1.25), limb([10, 5, 10.5], [11, 9, 0.6], 1.25, 0.55), ell([0.7, 1.4, 0.42], [11.2, 8.2, 0.42]))],
-  ['abdomen', blob(AB)],
-  ['body', any(limb([0, -5, 7.5], [0, -7, 13.5], 2.6, 2.5), limb([0, -7, 13.5], [0, -9, 19.5], 2.5, 2.0),
-    limb([0, -9, 19.5], [0, -10.6, 21.8], 1.7, 1.4), ell([2.6, 3.2, 2.6], [0, -5, 17.5]))],
-  ['head', headD],
-  ['claw*', (c) => Math.min(capD(c, S, E, 1.6, 2.0), capD(c, E, KN, 2.1, 1.6))],
-  ['pinch*', (c) => plateD(bladeF.local(c), BLADE, 2.0)],
-];
-
-function assign(c, rgb) {
-  if (CROWN.some((p) => near(rgb, p, 0.03))) return 'head';                // the lotus crown and its green sepals
-  if (near(rgb, LEAF, 0.03) && c[2] > 24 && c[1] < -6) return 'head';       // the crown's dark centre
-  const wing = c[0] >= 0 ? 'wingL' : 'wingR';
-  if (LEAF_MARKS.some((p) => near(rgb, p, 0.03))) return wing;
-  // the leaf wings roof the abdomen; the abdomen is the low, broad part under them
-  if (near(rgb, LEAF, 0.03)) return blob(AB)(c) < 1.08 ? 'abdomen' : wing;
-  if (near(rgb, SKIN_DK, 0.03)) {
-    const l = headF.local(c);
-    if (l[2] > 4.2 && l[2] < 12) {
-      const Sd = l[0] >= 0 ? 'L' : 'R';
-      return `ant${Sd}${Math.min(3, chainHit(fold(l), ANT, ANT_R).i + 1)}`;
-    }
-  }
-  return pick(c, parts);
-}
-
-const base = insectClips({ face, ant: 3, legs: 2, stride: 12, lift: 10, buzz: 14 });
+const stand = fourPaws(LEG, J.body);
+const { arm, arms } = armPoser(J, {
+  high: [[0.9, -0.25, 0.25], [0.35, -0.1, 1]], reach: [[0.3, -1, 0.15], [0.05, -1, 0.3]], pray: [[0.45, -0.75, -0.4], [-0.1, -0.35, 1]], wide: [[1, -0.1, 0.05], [0.7, -0.2, 0.75]], low: [[0.75, -0.4, -0.65], [0.6, -0.45, 0.65]], block: [[0.4, -0.95, -0.1], [-0.45, -0.35, 0.95]], groom: [[0.75, -0.65, 0.15], [0.12, -0.3, 1]],
+});
+const lr = (nm, r) => ({ [`${nm}L`]: { r }, [`${nm}R`]: { r: [r[0], -r[1], -r[2]] } });
+/** Both scythes: opened by `a` degrees (0 folded), the points turned out by `o`. */
+const blades = (a, b = a, o = 0) => ({ bladeL: { r: [-a, -o, 0] }, bladeR: { r: [-b, o, 0] } });
+/** The wings: `up` raises them, `back` folds them along the abdomen, `b` beats, `c` times a clip. */
+const wings = (u, { up = 0, back = 0, b = 1.5, c = 2 } = {}) => merge(lr('wing', [0, -up - b * osc(u, c), back]), lr('wing2', [0, -0.7 * up - 0.9 * b * osc(u, c, -0.14), 0.8 * back]));
+/** The lotus: opened by `o` (below 0 it closes round the head), nodding by `n`. */
+const lotus = (u, { o = 0, n = 0, b = 1.2, c = 2 } = {}) => { const k = o + b * osc(u, c, 0.2); return { crownC: { r: [-0.7 * k + n, 0, 0] }, crownL: { r: [n - 0.35 * k, 0.55 * k, -0.7 * k] }, crownR: { r: [n - 0.35 * k, -0.55 * k, 0.7 * k] } }; };
+const feel = (u, { amp = 5, c = 2, back = 0, out = 0 } = {}) => Object.assign({}, ...SIDES.map((s, i) => ({ [`ant1${s}`]: { r: [-back + amp * osc(u, c, 0.1 + 0.3 * i), (i ? -1 : 1) * out, 0] }, [`ant2${s}`]: { r: [-0.8 * back + 1.4 * amp * osc(u, c, -0.05 + 0.3 * i), (i ? -1 : 1) * out * 0.6, 0] } })));
+const tail = (u, { lift = 0, side = 0, b = 1.2, c = 2 } = {}) => ({ tail1: { r: [0.5 * lift + b * osc(u, c, 0.1), 0, 0.5 * side] }, tail2: { r: [0.6 * lift + 1.4 * b * osc(u, c, -0.05), 0, 0.7 * side] } });
+const trunk = (b = [0, 0, 0], c = [0, 0, 0], h = [0, 0, 0]) => ({ body: { r: b }, chest: { r: c }, head: { r: h } });
+const front = (f) => ({ '1L': f(1), '1R': f(-1) }); const all = (f) => Object.fromEntries(FEET.map((n) => [n, f(n.endsWith('L') ? 1 : -1, n[0] === '1')]));
 
 const clips = {
-  ...base,
-  // fidget: the praying sway, rocking side to side with the scythes folded, then a quick snatch at the air
-  idle_sway: {
-    seconds: 2.6,
+  // a leaf on a stem: it rocks, and only the head is awake
+  idle: {
+    seconds: 4,
     pose: (t, u) => {
-      const rock = Math.sin(TAU * 2 * u) * win(u, 0, 0.65, 0.1);
-      const snatch = K(u, [[0.66, 0], [0.74, 1], [0.86, 0]]);
-      return merge(base.idle.pose(t, u), {
-        body: { r: [0, 6 * rock, 0] },
-        head: { r: [0, -8 * rock, 0] },
-        clawL: { r: [-30 * snatch, 0, -10 * snatch] }, clawR: { r: [-30 * snatch, 0, 10 * snatch] },
-        pinchL: { r: [50 * snatch, 0, 0] }, pinchR: { r: [50 * snatch, 0, 0] },
-      });
+      const s = osc(u, 1); const look = K(u, [[0, 0], [0.14, 0], [0.2, 17], [0.44, 17], [0.51, -14], [0.8, -14], [0.87, 0]]); const tilt = K(u, [[0, 0], [0.24, 0], [0.31, 10], [0.42, 10], [0.52, 0], [1, 0]]);
+      return merge(stand([0.6 * s, 0, -0.15 + 0.2 * osc(u, 2, 0.1)], [0.4 * osc(u, 2), 1.0 * s, 0]), trunk([0.8 * osc(u, 2, 0.2), 1.2 * osc(u, 1, -0.05), 0], [1.2 * osc(u, 2, 0.15), 1.6 * osc(u, 1, -0.1), 0.1 * look], [1.4 * osc(u, 2, 0.4), tilt - 2 * s, look]), face('open', blinks(u, [[0.17, 0.2], [0.62, 0.65], [0.84, 0.87]])),
+        arm('L', 0, [[0, 'guard']], [0.05 * osc(u, 1, 0.1), 0, 0.05 * osc(u, 2, 0.1)]), arm('R', 0, [[0, 'guard']], [0.05 * osc(u, 1, 0.1), 0, 0.05 * osc(u, 2, 0.35)]), blades(3 * osc(u, 2, 0.05), 3 * osc(u, 2, 0.3)), wings(u, { b: 1.8 }), lotus(u), feel(u, { amp: 6 }), tail(u));
     },
   },
+  // it steps as mantises do: rocks forward, seems to think, and steps
+  walk: {
+    seconds: 0.9,
+    pose: (t, u) => {
+      const s = osc(u, 1, 0.1); const ph = { '1L': 0, '2R': 0.12, '1R': 0.5, '2L': 0.62 };
+      return merge(stand([0.6 * s, -0.4 + 0.5 * osc(u, 2, 0.1), -0.3 + 0.3 * osc(u, 2)], [2, 1.6 * s, 2 * osc(u, 1, 0.3)], Object.fromEntries(FEET.map((n) => [n, stepOf(u, ph[n], { A: 2.6, lift: 2.6, down: 0.62, tip: 8 })]))), trunk([1.5 + 1.4 * osc(u, 2, 0.2), 0, -1.5 * osc(u, 1, 0.3)], [2 + 1.6 * osc(u, 2, 0.1), 0, -1.5 * osc(u, 1, 0.3)], [-3 + 2.4 * osc(u, 2, -0.1), -1.5 * s, 2 * osc(u, 1, 0.3)]), face('open'),
+        arm('L', 0, [[0, 'guard']], [0, -0.14 * osc(u, 1, 0.2), 0.08 * osc(u, 2, 0.1)]), arm('R', 0, [[0, 'guard']], [0, 0.14 * osc(u, 1, 0.2), 0.08 * osc(u, 2, 0.1)]), blades(8 * osc(u, 1, 0.1), -8 * osc(u, 1, 0.1)), wings(u, { back: 7, b: 3.5 }), lotus(u, { o: -4, b: 2 }), feel(u, { amp: 5, back: 9 }), tail(u, { b: 2.2, side: 5 * osc(u, 1, 0.1) }));
+    },
+  },
+  // fidget: the head alone turns, right over on one side, and stares
+  idle_look: {
+    seconds: 2.6,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.12, 1], [0.8, 1], [0.92, 0]]); const f = K(u, [[0, 1], [0.44, 1], [0.5, -0.8], [1, -0.8]]); return merge(stand([0.8 * on * f, -0.6 * on, -0.4 * on]), trunk([2 * on, 0, 2 * on * f], [3 * on, 2 * on * f, 5 * on * f], [-3 * on, 19 * on * f, 13 * on * f]), face('open', blinks(u, [[0.24, 0.28], [0.46, 0.5], [0.7, 0.73]])), arms(0, [[0, 'guard']], [0, 0, 0.04 * osc(u, 2)]), blades(2 * osc(u, 2)), wings(u), lotus(u, { o: 5 * on }), feel(u, { amp: 8, c: 4, back: -8 * on }), tail(u, { side: -5 * on * f })); },
+  },
+  // fidget: hands together, rocking like a leaf in the wind; then a snatch at the air, too quick to see, and it goes on rocking
+  idle_sway: {
+    seconds: 3,
+    pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.12, 1], [0.86, 1], [1, 0]]); const calm = K(u, [[0.52, 1], [0.56, 0], [0.74, 0], [0.82, 1]]); const s = osc(u, 3) * on * calm; const hit = K(u, [[0.57, 0], [0.605, 1], [0.66, 1], [0.76, 0]]);
+      return merge(stand([1.1 * s, -1.6 * hit, -0.3 * on - 0.4 * hit], [4 * hit, 2.4 * s, 0]), trunk([0, 2.6 * s, 0], [8 * hit - 2 * on, 3.2 * s, 0], [2 * on - 9 * hit, -7 * s, 0]), face('open', 0.3 * on - 0.3 * hit, 0.6 * hit), arm('L', u, [[0, 'guard'], [0.13, 'pray'], [0.57, 'pray'], [0.605, 'reach'], [0.66, 'reach'], [0.76, 'pray'], [0.86, 'pray'], [1, 'guard']]), arm('R', u, [[0, 'guard'], [0.13, 'pray'], [0.86, 'pray'], [1, 'guard']]), blades(105 * hit, 0), wings(u, { b: 2, c: 3, back: 8 * hit }), lotus(u, { o: 5 * hit, c: 3 }), feel(u, { amp: 4, c: 3, back: 6 * on }), tail(u, { side: -5 * s }));
+    },
+  },
+  // fidget: it cleans a feeler, drawing it slowly down through the scythe, head on one side
+  idle_groom: {
+    seconds: 2.8,
+    pose: (t, u) => { const on = K(u, [[0, 0], [0.16, 1], [0.78, 1], [0.94, 0]]); const d = 0.5 + 0.5 * osc(u, 3, 0.1); return merge(stand([0.5 * on, 0, -0.2 * on]), trunk([0, 1 * on, 0], [1 * on, 2 * on, 4 * on], [(4 + 3 * d) * on, 13 * on, 8 * on]), face('open', 0.45 * on), arm('L', on, [[0, 'guard'], [1, 'groom']], [0, 0, 0.18 * (d - 0.5) * on]), arm('R', 0, [[0, 'guard']]), blades((16 + 16 * d) * on, 0), wings(u, { b: 1.4 }), lotus(u, { o: -3 * on }), merge(feel(u, { amp: 4 * (1 - on) }), { ant1L: { r: [(22 + 12 * d) * on, 8 * on, 0] }, ant2L: { r: [(18 + 22 * d) * on, 0, 0] } }), tail(u)); },
+  },
+  // battle: the show: up on its hind legs, scythes overhead, wings and lotus wide open
+  windup: { seconds: 0.25, pose: (t, u) => { const w = smooth(u / 0.85); return merge(stand([0, 1.8 * w, 0.9 * w], [-9 * w, 0, 0], front((o) => ({ p: [0.6 * o * w, -0.6 * w, 1.6 * w] }))), trunk([-3 * w, 0, 0], [-6 * w, 0, 0], [15 * w, 0, 0]), face('open', 0.2 * w), arms(u, [[0, 'guard'], [0.85, 'high']]), blades(32 * w, 32 * w, 6 * w), wings(u, { up: 26 * w, b: 0 }), lotus(u, { o: 11 * w, b: 0 }), feel(u, { amp: 0, back: 16 * w }), tail(u, { lift: 9 * w, b: 0 })); } },
+  // battle: both scythes come down and out at once; they land at u = 0.4
+  lunge: {
+    seconds: 0.3,
+    pose: (t, u) => { const pre = K(u, [[0, 1], [0.24, 0]]); const hit = K(u, [[0.08, 0], [0.38, 1], [0.6, 1], [1, 0]]); const air = Math.sin(Math.PI * Math.min(1, u / 0.4)) * (u < 0.4 ? 1 : 0); return merge(stand([0, 1.8 * pre - 3.6 * hit, 0.9 * pre - 0.8 * hit], [-9 * pre + 7 * hit, 0, 0], all((o, f) => ({ p: f ? [0.6 * o * pre, -0.6 * pre - 3 * hit, 1.6 * pre + 1.4 * air] : [0, -1.4 * hit, 0.8 * air] }))), trunk([-3 * pre + 4 * hit, 0, 0], [-6 * pre + 10 * hit, 0, 0], [15 * pre - 14 * hit, 0, 0]), face('open', 0.2, 0.8 * hit), arms(u, [[0, 'high'], [0.1, 'high'], [0.38, 'reach'], [0.6, 'reach'], [1, 'guard']]), blades(32 * pre + 112 * hit, 32 * pre + 112 * hit, 6 * pre + 9 * hit), wings(u, { up: 26 * pre - 6 * hit, back: 16 * hit, b: 0 }), lotus(u, { o: 11 * pre + 3 * hit, b: 0 }), feel(u, { amp: 0, back: 16 * pre + 22 * hit }), tail(u, { lift: 9 * pre + 12 * hit, b: 0 })); },
+  },
+  hurt: { seconds: 0.26, pose: (t, u) => { const k = K(u, [[0, 0], [0.18, 1], [0.6, 0.75], [1, 0.4]]); const sh = shake(u, 5); return merge(stand([0.5 * sh, 1.7 * k, -0.9 * k], [-6 * k, 3 * sh, 2 * sh]), trunk([-3 * k, 2 * sh, 0], [-6 * k, 0, 4 * sh], [-5 * k, 9 * sh, 6 * sh]), face(u > 0.05 ? 'shut' : 'open', 0, 0.9 * k), arms(k, [[0, 'guard'], [1, 'wide']]), blades(24 * k, 18 * k, 10 * k), wings(u, { up: 16 * k, b: 5 * k, c: 6 }), lotus(u, { o: 9 * k, n: -4 * k, b: 3 * k, c: 5 }), feel(u, { amp: 7, c: 4, back: 20 * k }), tail(u, { lift: -5 * k, side: 8 * sh })); } },
+  recoil: { seconds: 0.25, pose: (t, u) => { const k = K(u, [[0, 0], [0.35, 1], [0.6, 1], [1, 0]]); return merge(stand([0, 1.1 * k, -1.0 * k]), trunk([1 * k, 0, 0], [2 * k, 0, 0], [3 * k, 0, 5 * k]), face('open', 0.75 * k), arms(k, [[0, 'guard'], [1, 'block']]), blades(6 * k), wings(u, { back: 14 * k, up: -6 * k, b: 0 }), lotus(u, { o: -7 * k, b: 0 }), feel(u, { amp: 0, back: 14 * k }), tail(u, { lift: -3 * k, b: 0 })); } },
+  // battle: knocked out: it folds up leg by leg, wings and petals last, a fallen leaf
+  faint: {
+    seconds: 0.9,
+    pose: (t, u) => { const jolt = win(u, 0, 0.22, 0.06); const d = smooth((u - 0.16) / 0.5); const l = smooth((u - 0.34) / 0.52); const thud = win(u, 0.62, 0.82, 0.07); return merge(stand([0.8 * d, 1.0 * jolt, -5.2 * d - 0.3 * thud], [-5 * jolt + 2 * d, 6 * d, 0], all((o) => ({ p: [o * 2.0 * d, 0, 0] }))), trunk([-3 * jolt + 3 * d, 2 * d, 0], [-6 * jolt + 9 * d + 2 * thud, 5 * d, 0], [-6 * jolt - 2 * d + 3 * thud, 11 * l, -6 * l]), face(u > 0.05 ? 'shut' : 'open', 0, 0.7 * jolt + 0.3 * d), arms(u, [[0, 'guard'], [0.14, 'wide'], [0.62, 'low']]), blades(12 * jolt + 104 * d, 12 * jolt + 98 * d, 14 * d), wings(u, { up: 14 * jolt - 17 * l, back: 8 * l, b: 0 }), lotus(u, { o: 8 * jolt - 9 * l, b: 0, n: 3 * l }), feel(u, { amp: 1, back: 16 * jolt - 26 * l, out: 14 * l }), tail(u, { lift: 4 * d, side: 9 * l, b: 0 })); },
+  },
+  // battle: won: wings whirring it lifts off, scythes crossed over its head, the lotus wide
+  celebrate: { seconds: 0.6, pose: (t, u) => { const g = win(u, 0, 0.2, 0.09); const k = K(u, [[0.12, 0], [0.36, 1], [0.74, 1], [1, 0]]); return merge(stand([0, 0, -1.0 * g + 3.6 * k], [4 * g - 4 * k, 3 * osc(u, 2) * k, 0], all((o) => ({ p: [-0.8 * o * k, 0, 3.0 * k] }))), trunk([3 * g - 2 * k, 0, 0], [3 * g - 4 * k, 0, 0], [-1 * k, 7 * osc(u, 2) * k, 0]), face(k > 0.4 ? 'happy' : 'open', 0, 0.8 * k), arms(u, [[0, 'guard'], [0.14, 'low'], [0.36, 'high'], [0.76, 'high'], [1, 'guard']]), blades(118 * k, 118 * k, 4 * k), wings(u, { up: 16 * k, b: 22 * k, c: 6 }), lotus(u, { o: 11 * k, b: 3 * k, c: 4 }), feel(u, { amp: 9, c: 3 }), tail(u, { lift: 6 * k, b: 4, c: 2 })); } },
+  // battle: a folded leaf on the ground that stands up and opens
+  enter: { seconds: 0.45, pose: (t, u) => { const c = 1 - smooth((u - 0.16) / 0.44); const over = win(u, 0.5, 0.97, 0.18); return merge(stand([0, 0, -4.8 * c + 0.5 * over], [2 * c - 3 * over, 0, 0], all((o) => ({ p: [1.4 * o * c, 0, 0] }))), trunk([3 * c, 0, 0], [6 * c - 4 * over, 0, 0], [2 * c + 2 * over, 0, 0]), face(u < 0.2 ? 'shut' : 'open', 0, 0.5 * over), arms(u, [[0, 'pray'], [0.24, 'pray'], [0.62, 'wide'], [1, 'guard']]), blades(8 * c + 18 * over, 8 * c + 18 * over, 8 * over), wings(u, { up: -10 * c + 20 * over, back: 14 * c, b: 6 * over, c: 4 }), lotus(u, { o: -12 * c + 9 * over, b: 0 }), feel(u, { amp: 3, back: 18 * c }), tail(u, { lift: 5 * c, b: 0 })); } },
+  // recalled: a deep, slow bow over both scythes
+  exit: { seconds: 0.35, pose: (t, u) => { const k = win(u, 0, 1.2, 0.38); return merge(stand([0, 0.4 * k, -1.0 * k]), trunk([3 * k, 0, 0], [7 * k, 0, 0], [2 * k, 0, 0]), face(k > 0.4 ? 'shut' : 'open', k), arms(k, [[0, 'guard'], [1, 'pray']]), blades(6 * k), wings(u, { back: 10 * k, b: 0 }), lotus(u, { o: -8 * k, b: 0 }), feel(u, { amp: 1, back: 8 * k }), tail(u, { b: 0 })); } },
 };
-
-export default rigDef({ joints, assign, clips, extras: face.extras });
+export default rigDef({ joints, clips });

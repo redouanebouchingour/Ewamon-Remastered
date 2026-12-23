@@ -181,6 +181,33 @@ Stop your Chrome when you are done, before any test run.
 - **A beak seen from 30 degrees up** is narrow at the root and gets its size from top to bottom. A nose horn starts well in front of the face.
 - **A leaning body:** model it upright and place it turned, plates included (`wrapOn` with `place` in `sculpt/alloylark.mjs`); head and wings stay
   in the world.
+- **Hair that hangs** (`hang`, `curtain` in `sculpt/tuskling.mjs`): start each lock under the skin by its own thickness, let it lie flush, lift only
+  the tip; a hem over a belly lets go of the skin early. **Snow on fur:** push the finished fur out inside an outline (`crust`), wide and thin.
+  **A trunk:** its own field and joints, its first stretch also in the head's field (`trunkOf`). **A mouth under a snout:** cut the jaw's exact
+  shape out of the head and hang that piece on `jaw` (`chops`).
+- **A coat of long strands** (`fibres` in `sculpt/fibrostis.mjs`): work the flow out again at every step, narrow and long; short and wide is
+  feathers. From the face round the head and down the nape in one flow, or the head is a mushroom.
+- **Clouds** (`drifts`, `wisps` in `sculpt/gustuff.mjs`): small puffs clustered round the rim of big ones. Equal puffs are grapes, a clipped neck and
+  a ball tail are a poodle. Broad lapping strokes for a cloud mane. A woolly tail belongs in the body's own field, puffs over the join, or a
+  dark pit shows under it. Down laid in turn round a limb is a twisted rope: leave side and size to chance.
+- **Fitted stone** (`plates` in `sculpt/scraphog.mjs`): hand-placed seeds with a weight each, very different sizes. **Glowing seams**
+  (`sculpt/meteorb.mjs`): cut the shell along the gap over a ball of light; thin, uneven, always three plates at a corner, never a
+  cross of four, and those corners far apart (`PLATES` searches the seeds for it), or they still look like a cross.
+- **Machines** (`Forge` in `sculpt/trenchtusk.mjs`, `plate` in `sculpt/cryptorb.mjs`): flat faces, a black gap, a worn edge, rivets; borders round whole
+  plates only. Paint metal with a second light from behind (`lightOn` in `sculpt/ultraze.mjs`), or its back is a black hole.
+- **Leaves wrapped round a body** (`leafOn` in `sculpt/sproutgrub.mjs`): thin shells of the body's own field inside a leaf outline, each a little further
+  out. **Leaf or insect wings** lie over the abdomen like roof tiles, or from behind they are lines over a bare back.
+- **Flags, words, emblems** (`stamp` in `sculpt/yaschamp.mjs`): pixel art laid on cloth as crisp tiles, 20 to 130 triangles each.
+- **Butterfly wings** (`sculpt/pyremoth.mjs`): four `finOf` skins on one curve, each a little thicker: every colour ends in a clean line.
+- **Streaming fire** (`trail` in `sculpt/moflame.mjs`): colour by height, streaks along its length. Licks part as they rise; look for holes from all sides.
+- **Hoods** (`hoodOf` in `sculpt/umbrit.mjs`): the dark inside is a nearly flat dish. **Torn hems:** many thin strips in two rows, uneven.
+  **Long hair:** one combed curtain, only the ends curl free (`sculpt/stellaria.mjs`).
+- **A clean colour edge** (`skinPatch`) and **an eye pressed onto a round head** (`layEye`): both in `sculpt/burrowyrm.mjs`.
+- **A lid that blends in:** copy the field before the socket is cut and use the copy as the lid. **A rim lit from one side:** step towards the
+  light and colour it only where the next plate is in reach; by distance to the seam every plate gets a frame.
+- **Points and scree:** a round spike at the camera is a knob with a dot in it, so jaw corners and brow points are flat blades. Scree that runs out
+  into a back takes its thickness from the body's own field, down to nothing.
+- **Smoke and dust** never stand still as solid shapes (horns, slugs): a clip brings them out, and they are gone before `faint` ends.
 
 ### The kit
 
@@ -259,12 +286,19 @@ each other: editing one of those files changes its importers, so rebuild and com
 - A `//` comment inside a one-line object swallows the rest of the line; the rig step fails and the old GLB stays. No `rig <id>` line in the
   output means exactly that.
 
+- Something that ducks into the ground or a box: weight it evenly from 0 at the foot over the whole depth, so it squeezes down. What hangs
+  over the rim gets a joint that draws it in.
+- A second skin over a body that squeezes or ducks: paint the body under it with the same paint function, up to the edge. The layers will cross.
+- Loose strips under a skirt hang on the skirt's joint, not the body's, or they part from the cloth when it swings.
+- What hangs swings the other way from a nod: `rx > 0` takes its lower end back.
+- More whole-body rigs: `tusker` (`rigs/tuskling.mjs`), `boxer` (`rigs/joeyjab.mjs`), `winged` (`rigs/gustuff.mjs`), `scorpion` (`rigs/scorpit.mjs`), `blazing`
+  (a lava saurian, `rigs/coalette.mjs`), `burning` (a fire beast on four legs, `rigs/moflame.mjs`).
 
 ## Budget
 
 - **At most 30,000 triangles and about 290 KB for `<id>.rig.glb`** (Zenryu's 39k / 340 KB was the pilot; the build refuses over
   40k). A small, simple creature needs far less: 12,000 to 20,000 is plenty for a first stage. The public folder's ceiling is the
-  user's call (247 of 320 MB on 2026-12-22, before the last 171). Spend triangles on the face and the silhouette; `tris` per surface and `seg` per sweep are the knobs, and `look.mjs` prints the count per part.
+  user's call (about 250 of 320 MB on 2026-12-23, with all 216 sculpted). Spend triangles on the face and the silhouette; `tris` per surface and `seg` per sweep are the knobs, and `look.mjs` prints the count per part.
 - Animation is a fifth of the file: at most about 45 joints and 13 clips.
 
 ## Mistakes already made (do not repeat them)
@@ -343,7 +377,17 @@ each other: editing one of those files changes its importers, so rebuild and com
 | Nostrils in a lock of hair | Grooves across it. Comb them along it |
 | Lightning like scraps of paper | Loose bolts at shoulders and hips. One fan from one place behind the back, thick at the root |
 | A spider or a star on a back | Ropes that meet at the pole or cross. Their own start and end heights, a few level ones |
-| "Assertion failed" in the build | `tris` is not a whole number |
+| A smooth column with a round knob, seen from behind | A neck without folds that stands straight up. Segments, an S-curve, a head with brow and jaw from every side |
+| Two round lobes side by side, anywhere low or on a breast | They read as a body part whatever they are. One uneven flow, or flat pointed plates |
+| Buttocks on a two-legged beast | Balls at the hips. A tail root as wide as the hips, haunches that run into the thighs |
+| A nozzle or a ring at a tail | The round root or tip of a wisp pointing at the viewer. Flat, tapered, up and outwards; look from both rear sides |
+| A party hat or a pointed hood | A tall pale crest seen from the front. Sweep it back, dark sides, a narrow light strip |
+| Tree stumps on a back | Tall mesas with round flutes. Low and wide, a flared foot, cracked faces, uneven ledges |
+| A thorn bush | Short even blades pointing outwards. Lay them along the limb, free spikes on shoulders, elbows and cuffs only |
+| Straps round a ball | Wide straight seams that cross. See "Glowing seams" |
+| A dark collar when the head goes up | The head's own neck stub round the throat. Keep it behind the neck |
+| Grey goes ice blue or mossy, slate navy, blue on a fire type violet | The game's light. Grey fur clearly beige, slate a warm grey, that blue towards teal |
+| "Assertion failed" in the build | `tris` is not a whole number, or a patch has fewer triangles than `tris` |
 | A stone that vanished | `rock({ turn })` with left-handed axes is culled |
 | Two creatures mixed in one sheet, or no sheet at all | Two scripts on one Chrome, or a new Chrome started while the old one was closing. One run per port, wait until the port is free |
 

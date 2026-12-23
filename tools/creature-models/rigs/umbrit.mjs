@@ -1,90 +1,40 @@
-// Umbrit's rig: a small hooded shade, a bell cloak with a zigzag hem, a pointed hood tip (the template's wisp chain),
-// a shield-shaped void face with two round white eyes and thin twig arms. Game stance: the hood faces -Y straight on
-// (its own frame, no turn), the cloak billows back and the arms are mirrored. The lids are void-dark ellipsoids that
-// close over the eyes; their strokes are drawn in the eyes' white. Numbers are scad/umbrit.scad's.
-import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { eyeKit } from './lib/face.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { capD, chainHit, closest, ellD, isAny, near, subFrame } from './lib/geo.mjs';
+// Umbrit's rig: a small hood with nobody in it, adrift on its smoke. The model is a sculpt (sculpt/umbrit.mjs) with its own skin weights; this file has the
+// skeleton (its pivots) and the clips, which are the hovering ghost's (spirit() in rigs/darkone.mjs). The tip of the hood follows in two links, the cloak swings in
+// four parts, the smoke trails in two. Small and shy: it bobs more than its elders and shrinks into its hood. Fidget: it hides and peeps out, then waves
+// (idle_shy), as before.
+import { EYES, HANDS, J } from '../sculpt/umbrit.mjs';
+import { K, TAU, osc, rigDef, win } from './lib/anim.mjs';
+import { skirtOf, spirit } from './darkone.mjs';
 
-const HOOD = [0.27, 0.24, 0.29];
-const HOOD_LT = [0.35, 0.34, 0.38];
-const VOID = [0.12, 0.09, 0.15];
-const RIM = [0.05, 0.04, 0.07];
-const EYE = [0.85, 0.89, 0.89];
-const TWIG = [0.15, 0.12, 0.17];
-
-const HF = subFrame([0, -1.4, 30.4], [0, 0, 0]);           // the hood's frame (scad headFrame)
-const TIP = [[0, 2.4, 7.2], [0.2, 6.6, 9.4], [0.5, 10.8, 8]];
-const TIP_R = [3, 1.5, 0.45];
-const wisp = TIP.slice(0, -1).map((_, i) => `wisp${i + 1}`);
-
-const ARM_L = [[7.4, 0.4, 18.2], [11, -0.2, 16.2], [12.2, -0.8, 11.6]];
-const ARM_R = ARM_L.map(([x, y, z]) => [-x, y, z]);
-
-const eyes = [
-  { side: 'L', at: [3.1, -7.15, -2.3], size: 1.4, flat: 0, yaw: 8, frame: HF },
-  { side: 'R', at: [-3.1, -7.15, -2.3], size: 1.4, flat: 0, yaw: -8, frame: HF },
+const parts = [
+  { name: 'tip1', parent: 'head', at: J.tip1 }, { name: 'tip2', parent: 'tip1', at: J.tip2 }, ...['F', 'B', 'L', 'R'].map((k) => ({ name: `cloak${k}`, parent: 'chest', at: J[`cloak${k}`] })),
+  { name: 'smoke1', parent: 'body', at: J.smoke1 }, { name: 'smoke2', parent: 'smoke1', at: J.smoke2 },
 ];
-const face = eyeKit({ eyes, skin: VOID, ink: EYE });
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 0.8, 9] },
-  { name: 'head', parent: 'body', at: [0, -0.7, 22] },
-  { name: 'armL', parent: 'body', at: ARM_L[0] },
-  { name: 'handL', parent: 'armL', at: ARM_L[1] },
-  { name: 'armR', parent: 'body', at: ARM_R[0] },
-  { name: 'handR', parent: 'armR', at: ARM_R[1] },
-  ...wisp.map((name, i) => ({ name, parent: i === 0 ? 'head' : wisp[i - 1], at: HF.world(TIP[i]) })),
-  ...face.joints,
-];
-
-function assign(c, rgb) {
-  // the cloak's dark folds share the void's colour: only the ones in the hood are the face
-  if (isAny(rgb, [VOID, RIM, EYE], 0.02)) return ellD(HF.local(c), [10.5, 10, 10.5]) < 1 ? 'head' : 'body';
-  if (near(rgb, TWIG, 0.015)) {
-    const arm = (A, S) => [
-      [`arm${S}`, capD(c, A[0], A[1], 0.6, 0.5)],
-      [`hand${S}`, Math.min(capD(c, A[1], A[2], 0.5, 0.45), ellD(c, [1.6, 1.4, 2.4], [A[2][0], A[2][1], A[2][2] - 1.2]))],
-    ];
-    return closest([...arm(ARM_L, 'L'), ...arm(ARM_R, 'R')]);
-  }
-  if (near(rgb, HOOD, 0.02) || near(rgb, HOOD_LT, 0.02)) {
-    const h = HF.local(c);
-    const w = chainHit(h, TIP, TIP_R);
-    // the drooping end is a thin hull of few long triangles: everything of the tip behind the bend is wisp2
-    if (w.d < 1.6 && h[1] > 7.6) return wisp[1];
-    return closest([
-      ['head', ellD(h, [9.3, 8.6, 9.3])],
-      [wisp[w.i], w.d * 1.05],
-    ]);
-  }
-  return 'body';                                                  // the cloak, its hem, folds, flaps and wisps
+/** The hood's tip, the cloak and the smoke, a beat behind the body. */
+function layer(u, fx, clip) {
+  const { back, up, g, n, sink } = fx;
+  return {
+    root: { p: [0, 0, clip === 'faint' ? 0.6 * Math.max(0, up) / 5 : 0] }, tip1: { r: [-back * 0.4 - up * 0.5 + 2 * g * osc(u, n, 0.2), 2.4 * g * osc(u, n, 0.45), 0] }, tip2: { r: [-back * 0.7 - up * 0.9 + 4 * g * osc(u, n, 0.05), 4 * g * osc(u, n, 0.3), 0] },
+    ...skirtOf('cloak', u, { ...fx, out: fx.out * 0.7 }, 1.6),
+    smoke1: { r: [(back > 0 ? 0.35 : 0) * back, 2.4 * g * osc(u, n, 0.3), 3 * g * osc(u, n, 0.1)], s: [1 + 0.16 * sink, 1 + 0.16 * sink, 1 - 0.25 * sink] }, smoke2: { r: [(back > 0 ? 0.25 : -0.6) * back, 2 * g * osc(u, n, 0.05), 6 * g * osc(u, n, 0.85)] },
+  };
 }
 
-const base = floaterClips({ face, wisp, bob: 0.8 });
-
-const clips = {
-  ...base,
-
-  // fidget: peeks out from the hood, the hood shrinking down shyly, then a little wave of a twig hand
-  idle_shy: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const hide = K(u, [[0, 0], [0.15, 1], [0.45, 1], [0.6, 0]]);
-      const wave = win(u, 0.55, 0.9, 0.06);
-      const wv = Math.sin(TAU * 3 * u);
-      return merge({
-        ...face.pose(hide > 0.6 ? 'shut' : 'open', 0),
-        body: { p: [0, 0, 0.6 - 0.5 * hide], s: [1, 1, 1 - 0.05 * hide] },
-        head: { r: [14 * hide, 0, 10 * wave] },
-        ...both('arm', { r: [0, 12 * hide, -20 * hide] }),
-        armL: { r: [0, -60 * wave, 0] },
-        handL: { r: [0, -20 * wv * wave, 0] },
-      }, Object.fromEntries(wisp.map((n, i) => [n, { r: [12 * hide, 0, 4 * osc(u, 2, -0.1 * i)] }])));
+const { joints, clips } = spirit({
+  J, E: EYES, hands: HANDS, parts, layer, bob: 1.1, pep: 1.2, dip: 0.6, nod: 0.45, bow: 0.8, bend: 1.4,
+  poses: { limp: [[0.8, -0.15, -0.6], [0.45, -0.35, -0.8]], up: [[0.9, -0.15, 0.5], [0.5, -0.3, 1]], ward: [[0.8, -0.75, 0.1], [-0.25, -0.75, 0.6]], shy: [[0.55, -0.85, 0.05], [-0.5, -0.7, 0.55]], wave: [[0.95, -0.2, 0.3], [0.35, -0.3, 1]] },
+  fidgets: ({ say, hover }) => ({
+    // fidget: it shrinks down into its hood with both hands before its face, peeps, and waves
+    idle_shy: {
+      seconds: 2.8,
+      pose: (t, u) => {
+        const h = K(u, [[0, 0], [0.13, 1], [0.44, 1], [0.56, 0]]); const w = K(u, [[0.5, 0], [0.62, 1], [0.86, 1], [0.97, 0]]); const wv = Math.sin(TAU * 5 * u) * win(u, 0.58, 0.9, 0.06);
+        return say(u, 'idle_shy', { p: [0, 0.6 * h, hover(u, 1) * (1 - h) - 0.2 * h], s: [1 + 0.03 * h, 1 + 0.03 * h, 1 - 0.05 * h], r: [0, 3 * w, 0], c: [4 * h, 0, 6 * w], h: [5 * h, 9 * w, -7 * h * osc(u, 2) + 8 * w], eye: [w > 0.4 ? 'happy' : h > 0.7 && u < 0.3 ? 'shut' : 'open', 0.25 * h, w], ...arms(h, w, wv), grip: [20 * h - 10 * w, 20 * h], fx: { out: -2 * h, up: 4 * h - 3 * w } });
+      },
     },
-  },
-};
+  }),
+});
+/** Both hands to its face by `h`; the left one up in a wave by `w`. */
+function arms(h, w, wv) { return h > 0 ? { k: h, L: [[0, 'guard'], [1, 'shy']] } : { k: w, L: [[0, 'guard'], [1, 'wave']], R: [[0, 'guard']], sL: [0.35 * wv, 0, 0] }; }
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

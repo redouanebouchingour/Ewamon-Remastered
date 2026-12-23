@@ -1,164 +1,58 @@
-// Yaschamp's rig: a hulking jackal boxer, fists on its hips, a white headband whose tails stream behind. Numbers are
-// scad/yaschamp.scad's; the head is jackal_head() inside translate(HP) rotate(HR) scale(HS). Yasprime reuses all of
-// it through yas(): its body() numbers are the same, its head sits in its own frame (HP / HR / HS) and its accessories
-// (cape, belt, boots, bands) come in as extra parts.
-import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { bipedClips, blob, ell, limb, spike } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { closest, fold, isAny, rot, subFrame } from './lib/geo.mjs';
+// Yaschamp's rig: the jackal boxer, hands on his hips until somebody rings a bell. The model is a sculpt (sculpt/yaschamp.mjs) with its own skin weights; the
+// pivots come from it, the battle clips are `critter` (rigs/gnashfin.mjs) with a boxer's arms: feet planted, a right straight from the floor up. The jaw is
+// sculpted open and held shut here. Ears, headband and tails follow a beat behind. Fidgets: `idle_flex` and `idle_bounce`, the old ones.
+//
+// boxer() is the rig of the line: Yasprime gives it a cape and a title belt to show off.
+import { EYES, J, JAW } from '../sculpt/yaschamp.mjs';
+import { SIDES, critter, eyeJoints, eyesOf, trunkJoints } from './gnashfin.mjs';
+import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
 
-export const FUR = [0.4, 0.28, 0.16];
-const GLOVE = [0.85, 0.15, 0.15];
-const GLOVE_DK = [0.6, 0.03, 0.03];
-const BAND = [0.9, 0.9, 0.89];
-const BAND_DK = [0.62, 0.62, 0.6];
-const NL = [[0.75, 0.1, 0.12], [0.1, 0.2, 0.6]];
-
-const mx = (test) => (c) => test(fold(c));            // a mirror_x() part of the body, either side
-
+const POSES = {
+  box: [[0.75, -0.5, -0.65], [-0.12, -0.6, 1]], back: [[0.85, 0.55, -0.35], [0.3, -0.75, 0.7]], strike: [[0.35, -1, 0.02], [-0.2, -1, 0.04]], jab: [[0.4, -1, 0], [-0.12, -1, 0.06]], low: [[0.8, -0.35, -0.6], [0.1, -0.85, 0.65]], block: [[0.65, -0.8, -0.3], [-0.4, -0.55, 1]],
+  belt: [[0.8, -0.5, -0.75], [-0.75, -0.8, -0.35]], wide: [[1, -0.1, -0.2], [0.5, -0.85, -0.1]], sky: [[0.9, -0.1, 0.5], [0.15, -0.15, 1]], drop: [[0.85, -0.4, -0.55], [0.45, -0.85, -0.15]], bow: [[0.75, -0.65, -0.4], [-0.95, -0.55, 0.25]], flex: [[1, 0.05, 0.12], [-0.35, -0.25, 1]], point: [[0.75, -0.75, 0.15], [0.45, -1, 0.1]],
+};
 /**
- * The line's shared rig. `head`: { HP, HR, HS, L (nose reach), EAR, earH, earR, eyeSize, skin }, the numbers of
- * that form's scad. Returns the joints, the face, the head frame H and `parts` ([name, test(c)] on the raw world
- * centroid; a name ending in '*' is sided by x); `pick(c, list)` takes the nearest, so a form appends its own parts.
+ * The boxer: `parts` more joints, `air(u, o)` what hangs from them, `fidgets(B)` more clips. Returns { joints, clips }.
  */
-export function yas(head) {
-  const { HP, HR, HS, L, EAR, earH, earR, eyeSize, skin = FUR } = head;
-  const H = subFrame(HP, HR, HS);
-  const hl = (test) => (c) => test(H.local(c));               // an unsided part inside the head
-  const hf = (test) => (c) => test(fold(H.local(c)));         // a mirror_x() part inside the head
-  const eyeL = { side: 'L', at: [2.15, -3.25, 0.9], size: eyeSize, yaw: 15, frame: H };
-  const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin });
-  const earTip = (() => { const d = rot(EAR, [0, 0, earH]); return [2.3 + d[0], 1 + d[1], 2.4 + d[2]]; })();
-  const earTest = (local) => limb([2.3, 1, 2.4], earTip, earR, 0.25)(fold(local));
+export function boxer({ parts = [], air = () => ({}), fidgets = () => ({}), extra = () => null }) {
   const joints = [
-    { name: 'root', at: [0, 0, 0] },
-    { name: 'legL', parent: 'root', at: [5.5, 0.5, 12.5] },
-    { name: 'legR', parent: 'root', at: [-5.5, 0.5, 12.5] },
-    { name: 'body', parent: 'root', at: [0, 0.5, 13] },
-    { name: 'head', parent: 'body', at: [HP[0] * 0.5, -1, 29.8] },
-    { name: 'earL', parent: 'head', at: H.world([2.3, 1, 2.4]) },
-    { name: 'earR', parent: 'head', at: H.world([-2.3, 1, 2.4]) },
-    { name: 'band', parent: 'head', at: H.world([0, 3.9, 1.7]) },
-    { name: 'armL', parent: 'body', at: [11.5, 0.3, 26] },
-    { name: 'armR', parent: 'body', at: [-11.5, 0.3, 26] },
-    { name: 'foreL', parent: 'armL', at: [16, 1, 20] },
-    { name: 'foreR', parent: 'armR', at: [-16, 1, 20] },
-    { name: 'handL', parent: 'foreL', at: [12, -0.5, 17.6] },
-    { name: 'handR', parent: 'foreR', at: [-12, -0.5, 17.6] },
-    ...face.joints,
+    ...trunkJoints(J), ...eyeJoints(EYES), ...SIDES.flatMap((s) => [{ name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }, { name: `ear${s}`, parent: 'head', at: J.ear[s] }]),
+    { name: 'band1', parent: 'head', at: J.band[0] }, { name: 'band2', parent: 'band1', at: J.band[1] }, ...parts,
   ];
-  const headParts = [
-    hl(blob([[[3.5, 3.7, 3.1], [0, 0.6, 0.5]], [[2.8, 2.6, 2.4], [0, -2.2, 0.1]]])),
-    hf(ell([1.8, 2.2, 1.7], [1.9, -1.6, -1.1])),
-    hl(blob([[[2.3, 2.4, 1.7], [0, -3.4, -0.4]], [[1.45, 1.7, 1.2], [0, 1.6 - L, -0.85]]])),
-    hl(blob([[[2.1, 2.4, 1.2], [0, -3.4, -2.1]], [[1.25, 1.9, 0.85], [0, 2.5 - L, -1.95]]])),
-    hl(ell([0.95, 0.8, 0.72], [0, 0.1 - L, -0.75])),
-    hf(spike([0.75, 2.5 - L, -1.6], [0, -0.1, -0.9], 0.28)),
-    hf(ell([1.25, 0.45, 1.1], [2.15, -2.95, 0.9])),
-    hf(ell([eyeSize, 0.5 * eyeSize, 1.15 * eyeSize], [2.15, -3.25, 0.9])),
-    hf(limb([0.8, -3.75, 1.85], [3.3, -2, 2.55], 0.5)),
-    hl(ell([3.75, 3.95, 3.35], [0, 0.6, 0.5])),
-  ];
-  const parts = [
-    ['body', (c) => Math.min(
-      blob([[[10.5, 6.8, 6.2], [0, 0.5, 24.5]], [[7.6, 5.4, 4.5], [0, 0.5, 18.5]]])(c),
-      mx(limb([3.5, 1.2, 29.2], [10.5, 0.8, 27.2], 2.9, 3.2))(c),
-      blob([[[4, 3.6, 2.4], [-0.8, -0.8, 29.5]], [[5, 4.2, 2], [0, 0.3, 28.5]]])(c),
-      mx(ell([4.6, 2.2, 3.4], [4.2, -5.2, 24.4]))(c),
-      mx(ell([1.5, 0.8, 0.95], [1.55, -4.75, 18.2]))(c) + 0.3,
-      mx(ell([3.4, 1.6, 3.2], [4.2, 5.6, 26.2]))(c),
-      mx(ell([3, 1.8, 4.2], [6.6, 4.4, 20.8]))(c),
-      blob([[[8.8, 6, 3.6], [0, 0.5, 13]], [[8, 5.6, 2.2], [0, 0.5, 15.5]]])(c),
-    )],
-    ['head', (c) => Math.min(...headParts.map((t) => t(c)))],
-    ['ear*', (c) => earTest(H.local(c))],
-    ['arm*', (c) => Math.min(mx(limb([11.5, 0.3, 26], [16, 1, 20], 3.6, 3))(c), mx(ell([3, 3, 3.3], [14.2, -0.6, 23.2]))(c),
-      mx(ell([4, 4.2, 4], [11.6, 0.3, 25.6]))(c))],
-    ['fore*', (c) => Math.min(mx(limb([16, 1, 20], [12, -0.5, 17.6], 3, 2.3))(c), mx(ell([2.6, 2.4, 2.3], [15, 0.2, 19.3]))(c))],
-    ['hand*', (c) => Math.min(mx(ell([2.7, 2.8, 2.6], [10.8, -1.4, 16.6]))(c), mx(ell([1.2, 1.1, 1.4], [9.6, -3.6, 17.3]))(c))],
-    ['leg*', (c) => Math.min(mx(limb([5.5, 0.5, 12.5], [10, 0, 8.7], 4, 3.9))(c),
-      mx(limb([10, 0.5, 8.7], [10.8, 0.5, 5], 3.5, 2.8))(c), mx(limb([10.8, 0.5, 5], [10.4, 0.5, 2.4], 2.8, 2.3))(c),
-      mx(blob([[[2.9, 4, 1.6], [10.6, -1.5, 1.5]], [[2.5, 2.2, 1.8], [10.4, 1.4, 1.8]]]))(c))],
-  ];
-  // the joint whose primitive is nearest; '*' names take the side of the centroid (the head's ears its local side)
-  const pick = (c, list) => {
-    const S = c[0] >= 0 ? 'L' : 'R';
-    const n = closest(list.map(([name, t]) => [name, t(c)]));
-    if (n === 'ear*') return `ear${H.local(c)[0] >= 0 ? 'L' : 'R'}`;
-    return n?.endsWith('*') ? n.slice(0, -1) + S : n;
+  const loose = (u, { g = 1, c = 1, back = 0, up = 0 } = {}) => merge({
+    band1: { r: [0.5 * back + 3 * g * osc(u, 2 * c, 0.1), -3.5 * g * osc(u, c, 0.05) - 0.5 * up, 5 * g * osc(u, c) + 0.6 * back] }, band2: { r: [0.4 * back + 5 * g * osc(u, 2 * c, -0.06), -7 * g * osc(u, c, -0.12) - 0.6 * up, 10 * g * osc(u, c, -0.16) + 0.8 * back] },
+    earL: { r: [-0.6 * back + 0.7 * g * osc(u, 2 * c, 0.2), 0.5 * up, 0] }, earR: { r: [-0.6 * back + 0.7 * g * osc(u, 2 * c, 0.3), -0.5 * up, 0] },
+  }, air(u, { g, c, back, up }));
+  const lids = eyesOf(); const face = (kind, blink = 0, mouth = 0) => ({ ...lids(kind, blink), jaw: { r: [JAW.open * (Math.min(1.1, Math.max(0, 1.1 * mouth - 0.06)) - 1), 0, 0] } });
+  const C = critter({ J, poses: POSES, face, loose, h: 1, soft: 0.012, quick: 0.55, stride: { x: 1.8, A: 3.2, H: 2.4, t: 0.7, toe: 6.4, heel: 3.2, y0: 0 }, attack: 'punch', lead: 'box', faintZ: 3.6, nod: 0.45, z0: 0.25, swing: 0.2 });
+  const { stance, trunk, gait, arm, arms } = C; const fists = (l = 0, r = l) => ({ handL: { r: [l, 0, 0] }, handR: { r: [r, 0, 0] } });
+  const B = { ...C, face, loose, fists };
+  const more = {
+    // on the move he boxes: gloves up, shoulders rolling, light for his weight
+    walk: { seconds: 0.7, pose: (t, u) => {
+      const s = osc(u, 1, 0.22); const c = osc(u, 1, 0.02);
+      return merge(stance([0.8 * c, -0.2, -0.7 + 0.45 * osc(u, 2, -0.05)], [3, 1.8 * c, 4 * s], gait(u)), trunk([2, -1.2 * c, -3 * s], [3, 0, -6 * s], [-3 + 1.5 * osc(u, 2, 0.1), 1 * c, 6 * s], 0.008 * osc(u, 2, 0.18)), face('open', 0.05, 0.05), arm('L', 0, [[0, 'box']], [0, -0.22 * s, 0.09 * osc(u, 2, 0.2)]), arm('R', 0, [[0, 'box']], [0, 0.22 * s, 0.09 * osc(u, 2, 0.2)]), loose(u, { g: 1.5, c: 1, back: 9 }));
+    } },
+    // fidget: a double biceps, chin up, one pump after the other, and a very satisfied squint
+    idle_flex: { seconds: 2.8, pose: (t, u) => {
+      const on = K(u, [[0, 0], [0.16, 1], [0.76, 1], [0.94, 0]]); const pump = osc(u, 5) * win(u, 0.22, 0.7, 0.06);
+      return merge(stance([0, 0.3 * on, -0.6 * on + 0.15 * pump]), trunk([-4 * on, 0, 0], [-5 * on, 0, 5 * osc(u, 1, -0.1) * on], [-10 * on, 5 * on, 12 * osc(u, 1, -0.05) * on], 0.012 * pump), face(on > 0.7 && u > 0.34 && u < 0.66 ? 'happy' : 'open', 0.3 * on, 0.32 * win(u, 0.34, 0.68, 0.07)), arms(u, [[0, 'guard'], [0.18, 'flex'], [0.76, 'flex'], [0.96, 'guard']], [0, 0, 0.05 * pump]), fists(-12 * on - 6 * pump), loose(u, { g: 1.1, c: 1, up: 5 * on }));
+    } },
+    // fidget: he keeps his feet warm: three bounces, one-two at the air, hands back on his hips
+    idle_bounce: { seconds: 2.4, pose: (t, u) => {
+      const on = win(u, 0.04, 0.95, 0.1); const b = Math.max(0, osc(u, 5, -0.05)) * on; const j = (a) => K(u, [[a, 0], [a + 0.05, 1], [a + 0.08, 1], [a + 0.16, 0]]); const l = j(0.46); const r = j(0.6); const sh = osc(u, 2.5) * on; const lift = { p: [0, 0, 0.9 * b], r: [9 * b, 0, 0] };
+      return merge(stance([0.6 * sh, -0.8 * (l + r), -0.9 * on + 1.4 * b], [2 * on, 0, 0], b > 0.02 ? { L: lift, R: lift } : {}), trunk([2 * on, 0, -6 * l + 8 * r + 2 * sh], [3 * on, 0, -14 * l + 18 * r + 3 * sh], [-4 * on, 0, 17 * l - 22 * r - 4 * sh], 0.01 * b), face('open', 0.2 * on, 0.4 * (l + r)),
+        arm('L', u, [[0, 'guard'], [0.12, 'box'], [0.44, 'box'], [0.51, 'jab'], [0.54, 'jab'], [0.62, 'box'], [0.8, 'box'], [0.97, 'guard']]), arm('R', u, [[0, 'guard'], [0.12, 'box'], [0.58, 'box'], [0.65, 'strike'], [0.68, 'strike'], [0.77, 'box'], [0.8, 'box'], [0.97, 'guard']]), loose(u, { g: 1.7, c: 5, back: 4 * on }));
+    } },
+    // battle: won: both gloves up where everybody can see them, on his toes
+    celebrate: { seconds: 0.6, pose: (t, u) => {
+      const g = win(u, 0, 0.22, 0.09) + win(u, 0.84, 1, 0.08); const k = K(u, [[0.1, 0], [0.3, 1], [0.66, 1], [1, 0]]); const hop = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (u - 0.18) / 0.6)))) * 1.8; const lift = { p: [0, 0, hop], r: [10 * Math.min(1, hop), 0, 0] };
+      return merge(stance([0, 0, -1.0 * g + hop], [0, 2 * osc(u, 2) * k, 0], hop > 0.02 ? { L: lift, R: lift } : {}), trunk([3 * g - 4 * k, 0, 0], [3 * g - 6 * k, 0, 0], [3 * g - 4 * k, 5 * osc(u, 2) * k, 0]), face(k > 0.35 ? 'happy' : 'open', 0.3 * g, 0.9 * k), arms(u, [[0, 'guard'], [0.12, 'low'], [0.32, 'sky'], [0.6, 'sky'], [0.82, 'low'], [1, 'guard']], [0, 0, 0.08 * osc(u, 4) * k]), loose(u, { g: 1.8, c: 3, up: 8 * k }));
+    } },
+    ...fidgets(B),
   };
-  const inHead = (c) => Math.min(...headParts.map((t) => t(c)));
-  return { joints, parts, face, H, pick, inHead, earTest };
+  const clips = C.finish(more); for (const [n, c] of Object.entries(clips)) { const pose = c.pose; clips[n] = { ...c, pose: (t, u) => { const x = extra(n, u); const q = pose(t, u); return x ? merge(q, x) : q; } }; }
+  return { joints, clips };
 }
 
-// Yaschamp's own colour rules
-const Y = yas({ HP: [-2.2, -2.6, 32.4], HR: [13, 0, 5], HS: 1.55, L: 8.8, EAR: [-24, 16, 0], earH: 4.4, earR: 1.15, eyeSize: 1.1 });
-function assignChamp(c, rgb) {
-  const S = c[0] >= 0 ? 'L' : 'R';
-  if (isAny(rgb, [GLOVE, GLOVE_DK])) return `hand${S}`;
-  if (isAny(rgb, NL)) return 'legL';
-  if (isAny(rgb, [BAND, BAND_DK])) {
-    if (c[2] > 30) return Y.inHead(c) < 1.2 ? 'head' : 'band';
-    return c[2] > 8 ? 'legL' : `leg${S}`;
-  }
-  return Y.pick(c, Y.parts);
-}
-
-// the headband tails stream behind, faster when it moves
-export const flutter = (u, cycles, amp = 1) => ({ band: { r: [6 * amp * osc(u, cycles), 0, 9 * amp * osc(u, cycles, 0.25)] } });
-
-export function clipsFor({ face, cape = [], add = {} }) {
-  const own = {
-    idle: (t, u) => flutter(u, 4, 0.5),
-    walk: (t, u) => flutter(u, 2, 1.3),
-    lunge: (t, u) => flutter(u, 1, 1.5),
-    hurt: (t, u) => flutter(u, 2, 1.6),
-    celebrate: (t, u) => ({ ...flutter(u, 2, 1.5), ...both('hand', { s: 1 + 0.1 * Math.abs(Math.sin(TAU * u)) }) }),
-  };
-  const base = bipedClips({
-    face, hipH: 12, stride: 16, armSwing: 8, hopScale: 0.35, droop: 0.7, cape,
-    // the right fist leaves the hip and drives forward: the forearm straightens, the arm swings up and in
-    punch: { arm: [-78, 0, 18], fore: [0, 85, 0] },
-    cheer: { arm: [-10, -100, 0], fore: [0, -70, 0] },
-    add: Object.fromEntries([...new Set([...Object.keys(own), ...Object.keys(add)])].map((k) => [k, (t, u) => merge(own[k]?.(t, u), add[k]?.(t, u))])),
-  });
-  return {
-    ...base,
-
-    // fidget: a double-biceps flex, chin up and a smug squint, then back to the hips
-    idle_flex: {
-      seconds: 2.6,
-      pose: (t, u) => {
-        const on = K(u, [[0, 0], [0.18, 1], [0.7, 1], [0.88, 0]]);
-        const pump = Math.sin(TAU * 3 * u) * win(u, 0.25, 0.65, 0.05);
-        return merge({
-          body: { r: [-4 * on, 0, 0], s: [1 + 0.03 * on, 1, 1] },
-          head: { r: [-10 * on, 0, 8 * on] },
-          ...face.pose('open', 0.4 * on + blinks(u, [[0.9, 0.95]])),
-          ...both('arm', { r: [-10 * on, -55 * on - 4 * pump, 0] }),
-          ...both('fore', { r: [-95 * on, -40 * on, 0] }),
-          ...both('hand', { s: 1 + 0.06 * on * Math.abs(pump) }),
-        }, flutter(u, 3, 0.8));
-      },
-    },
-
-    // fidget: boxer's footwork, bouncing on its toes with a quick shoulder roll
-    idle_bounce: {
-      seconds: 1.8,
-      pose: (t, u) => {
-        const on = win(u, 0.05, 0.92, 0.1);
-        const b = Math.abs(Math.sin(TAU * 3 * u));
-        return merge({
-          root: { p: [0, 0, 0.8 * b * on] },
-          body: { r: [3 * on, 0, 4 * Math.sin(TAU * 1.5 * u) * on] },
-          head: { r: [2 * on, 0, -3 * Math.sin(TAU * 1.5 * u) * on] },
-          ...face.pose('open'),
-          ...both('arm', { r: [3 * b * on, -6 * on, 0] }),
-          ...both('leg', { r: [-3 * b * on, 0, 0] }),
-        }, flutter(u, 3, 1.1));
-      },
-    },
-  };
-}
-
-export default rigDef({ joints: Y.joints, assign: assignChamp, extras: Y.face.extras, clips: clipsFor({ face: Y.face }) });
+export default rigDef(boxer({}));

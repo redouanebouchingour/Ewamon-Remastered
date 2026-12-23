@@ -1,86 +1,40 @@
-// Moflame's rig: a fire pup on four legs in the game stance, the body along Y with the legs under it, a round head
-// facing -Y with ears out to the sides, a flame streaming back off the crown (mane chain) and a long flame off the
-// rump (tail chain). Numbers are scad/moflame.scad's. The clips are the quadruped template's.
-import { rigDef } from './lib/anim.mjs';
-import { eyeKit, mirrorEye } from './lib/face.mjs';
-import { blobD, capD, chainHit, closest, ellD, isAny, near, subFrame } from './lib/geo.mjs';
-import { quadrupedClips } from './lib/quadruped.mjs';
+// Moflame's rig: the fire pup. The model is a sculpt (sculpt/moflame.mjs) with its own skin weights; this file has the skeleton (its pivots) and what is its own. Four legs planted
+// by IK and every contract clip come from `beast` (rigs/shiveruff.mjs), quick and full of bounce; the mouth is sculpted open and the clips shut it. Two trails of fire stream behind it,
+// each a chain that waves like a flag and flares when it is excited. Its fidgets: a good shake from nose to tail, and a turn after its own burning tail.
+//
+// `burning` moves such trails; Moblaze uses it too.
+import { EYES, J, JAW, LEG, PIVOT } from '../sculpt/moflame.mjs';
+import { K, merge, osc, rigDef, wave, win } from './lib/anim.mjs';
+import { beast, eyeJoints, faceOf, legJoints } from './shiveruff.mjs';
 
-const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const mx = (p) => [-p[0], p[1], p[2]];
-
-const COAT = [0.71, 0.4, 0.25];
-const HEAD_ONLY = [[0.88, 0.81, 0.72], [0.96, 0.95, 0.92], [0.62, 0.62, 0.62], [1, 1, 1], [0.58, 0.45, 0.15]];   // jaw band, teeth, eyes, hair
-const EAR = [[0.55, 0.37, 0.17], [0.37, 0.3, 0.1]];   // the ear and its dark tip (the dark one is also hair)
-const INK = [0.06, 0.06, 0.06];
-const FLAMES = [[0.84, 0.09, 0.07], [0.97, 0.58, 0.11], [0.97, 0.81, 0.29]];
-
-const TORSO = [[[5.4, 6.0, 6.4], [0, -4.5, 17.6]], [[5.2, 5.0, 5.8], [0, 2.0, 16.8]], [[5.6, 5.5, 5.8], [0, 8.0, 16.6]]];
-const TAIL_ROOT = [0, 12.4, 19.8];
-const NECK = [0, -8.5, 22];
-const RUFF = [0, -10.5, 17.6];
-const LEGF = [[3.6, -5.5, 13.0], [3.6, -6.0, 6.0], [3.6, -7.2, 1.4]];
-const LEGH = [[4.2, 8.5, 13.6], [3.9, 10.4, 5.6], [3.9, 8.8, 1.4]];
-const RF = [2.8, 3.2, 3.6];
-const RH = [3.0, 4.2, 4.6];
-const LEGS = [['legFL', LEGF, RF], ['legFR', LEGF.map(mx), RF], ['legBL', LEGH, RH], ['legBR', LEGH.map(mx), RH]];
-const HEAD = [0, -12, 27];
-const H = subFrame(HEAD, [0, 0, 0], 1.15);
-
-// the flames' centre lines, as fc() / fw() in the scad: root, length L, height H, rise, width B
-const fc = (L, rise, t) => [0, L * t, rise * (1 - (1 - t) * (1 - t))];
-const fw = (Hh, t) => (Hh / 2) * (0.7 + 0.5 * Math.sin(Math.PI * t)) * (1 - t ** 1.6) + 0.3;
-const flameLine = (root, L, Hh, rise, k) => {
-  const ts = Array.from({ length: k + 1 }, (_, i) => (i / k) * 1.1);
-  return { pts: ts.map((t) => add(root, fc(L, rise, Math.min(t, 1)).map((v, j) => (j === 1 ? L * t : v)))), rs: ts.map((t) => Math.max(fw(Hh, Math.min(t, 0.95)) * 1.9, 2.5)) };
+/** Trails of fire as chains of joints: they wave from side to side, their ends late, and flicker in length. `lift` degrees the root link takes per unit of `up`. */
+export const burning = (names, { amp = 5, lift = 7, flat = 4 } = {}) => (u, { g = 1, back = 0, up = 0, down = 0, cycles = 1 } = {}) => {
+  const c = cycles; const k = 1 + 0.1 * Math.max(0, up) - 0.3 * down; const f = 0.05 * osc(u, 3 * c, 0.1) + 0.03 * osc(u, 5 * c, 0.4);
+  return merge(wave(names, u, { cycles: c, lag: 0.16, amp: [0.45 * amp * g, 0, amp * g], grow: 0.3 }), wave(names, u, { cycles: 2 * c, lag: 0.2, amp: [0.35 * amp * g, 0, 0.3 * amp * g], grow: 0.3 }), { [names[0]]: { r: [lift * up - flat * back - 6 * down, 0, 0], s: [1 + 0.4 * (k - 1) - 0.4 * f, 1 + 0.4 * (k - 1) - 0.4 * f, k + f] }, [names[1]]: { r: [0.5 * lift * up - 0.5 * flat * back + 2 * down, 0, 0] } });
 };
-const MANE = flameLine([0, -8.6, 32.4], 21, 9.0, 2.8, 4);
-const TAIL = flameLine([0, 12.6, 21.0], 29, 11.5, 5.0, 5);
-const mane = ['mane1', 'mane2', 'mane3', 'mane4'];
-const tail = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'];
 
-const eyeL = { side: 'L', at: [3.4, -5.05, -2.3], size: 1.5, squash: 0.75, frame: H };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: COAT });
-
+const tails = ['tail1', 'tail2', 'tail3', 'tail4']; const manes = ['mane1', 'mane2', 'mane3'];
 const joints = [
-  { name: 'root', at: [0, 1.5, 0] },
-  ...LEGS.map(([name, L]) => ({ name, parent: 'root', at: L[0] })),
-  { name: 'body', parent: 'root', at: TORSO[1][1] },
-  { name: 'head', parent: 'body', at: H.world([0, 2.0, -4.5]) },
-  { name: 'earL', parent: 'head', at: H.world([5.4, 0.4, 2.0]) },
-  { name: 'earR', parent: 'head', at: H.world([-5.4, 0.4, 2.0]) },
-  ...mane.map((name, i) => ({ name, parent: i === 0 ? 'head' : mane[i - 1], at: MANE.pts[i] })),
-  ...tail.map((name, i) => ({ name, parent: i === 0 ? 'body' : tail[i - 1], at: TAIL.pts[i] })),
-  ...face.joints,
+  { name: 'root', at: [0, 0, 0] }, ...legJoints(LEG), { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw }, ...eyeJoints(EYES),
+  ...['L', 'R'].map((s) => ({ name: `ear${s}`, parent: 'head', at: J.ear[s] })), { name: 'tuft', parent: 'head', at: J.tuft }, { name: 'ruffC', parent: 'chest', at: J.ruffC },
+  ...tails.map((n, i) => ({ name: n, parent: i ? tails[i - 1] : 'body', at: J.tail[i] })), ...manes.map((n, i) => ({ name: n, parent: i ? manes[i - 1] : 'head', at: J.mane[i] })),
 ];
+const face = faceOf(JAW.open, 0.75);
+const ears = (up, turn = 0) => ({ earL: { r: [3 * up, -9 * up, turn] }, earR: { r: [3 * up, 9 * up, turn] } });
+const tailFire = burning(tails); const maneFire = burning(manes, { amp: 5, lift: 5, flat: 5 });
+const air = (u, o = {}) => { const { g = 1, back = 0, up = 0, down = 0, cycles = 1 } = o; return merge(tailFire(u, o), maneFire(u, o), { ruffC: { r: [2 * g * osc(u, cycles * 2, 0.1) + 5 * back - 6 * up - 9 * down, 0, 1.4 * g * osc(u, cycles, 0.2)] }, tuft: { r: [-2.5 * back + 1.6 * g * osc(u, 2 * cycles, 0.3) + 4 * up, 1.2 * g * osc(u, cycles), 0] } }); };
+const { clips, stand } = beast({ LEG, PIVOT, face, ears, air, A: 3.0, lift: 2.1, pace: 0.5, sink: 3.0, rest: 0.1, bounce: 0.9, toe: 5 });
 
-// the head: the scad's round skull (an ellipsoid, the cheeks and a face disc) and the muzzle, as ellipsoids a little past their surface
-const headD = (h) => Math.min(ellD(h, [6.8, 5.8, 7.0], [0, -0.3, 0.1]), ellD(h, [3.8, 2.6, 2.6], [0, -3.4, -4.0]));
-const earD = (h) => capD([Math.abs(h[0]), h[1], h[2]], [5.4, 0.4, 2.0], [10.0, 0.6, 3.4], 2.4, 0.8);
-
-function assign(c, rgb) {
-  const h = H.local(c);
-  if (isAny(rgb, FLAMES, 0.05)) {
-    const m = chainHit(c, MANE.pts, MANE.rs);
-    const t = chainHit(c, TAIL.pts, TAIL.rs);
-    return m.d < t.d ? mane[Math.min(3, m.i)] : tail[Math.min(4, t.i)];
-  }
-  if (isAny(rgb, EAR, 0.03) && Math.abs(h[0]) > 5.8 && h[2] < 4.8 && earD(h) < 1.3) return h[0] > 0 ? 'earL' : 'earR';
-  if (isAny(rgb, EAR, 0.03) || isAny(rgb, HEAD_ONLY, 0.03)) return 'head';
-  if (near(rgb, INK, 0.03) && headD(h) < 1.2) return 'head';   // eye rings, nose, mouth; the stripes are the body's
-  return closest([
-    ['body', Math.min(blobD(c, TORSO), ellD(c, [4.4, 4.0, 5.0], NECK), ellD(c, [5.8, 3.8, 5.4], RUFF) * 0.9, ellD(c, [2.8, 3.0, 2.8], TAIL_ROOT))],
-    ...LEGS.map(([name, L, r]) => [name, Math.min(
-      ellD(c, r, L[0]) * 1.05,
-      capD(c, add(L[0], [0, 0, -1]), L[1], 2.6, 2.3),
-      capD(c, L[1], add(L[2], [0, 0.4, 0.9]), 2.3, 2.0),
-      ellD(c, [2.3, 2.7, 1.4], L[2]),
-      ellD(c, [3.4, 1.4, 1.0], add(L[2], [0, -2.1, -0.5])),
-    )]),
-    ['head', headD(h)],
-  ]);
-}
-
-const clips = quadrupedClips({ face, tail, mane, hipH: 13, stride: 14, flicker: 0.16 });
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+Object.assign(clips, {
+  // fidget: a good shake that starts at the nose and ends as a crack of the burning tail
+  idle_shake: { seconds: 2, pose: (t, u) => {
+    const on = win(u, 0.12, 0.72, 0.07); const q = (l) => osc(u, 11, -l) * on; const glad = win(u, 0.76, 0.97, 0.06);
+    return merge(stand([0.25 * q(0.2), 0.3 * on, -0.6 * on], [1 * on, 3 * q(0.25), 0]), air(u, { up: 0.6 * on + 0.5 * glad, g: 1 + 1.4 * on, cycles: 2 }), { chest: { r: [0, 5 * q(0.12), 2 * q(0.1)] }, head: { r: [6 * on - 4 * glad, 12 * q(0), 5 * q(0.05)] }, ruffC: { r: [0, 5 * q(0.3), 0] } }, face(on > 0.4 ? 'shut' : glad > 0.4 ? 'happy' : 'open', 0, 0.1 + 0.7 * glad), ears(0.8 * q(0.15)));
+  } },
+  // fidget: something warm behind it: it turns after its own tail, bows, and pants, pleased with itself
+  idle_chase: { seconds: 2.6, pose: (t, u) => {
+    const k = K(u, [[0, 0], [0.16, 1], [0.38, 1], [0.52, 0]]); const bow = win(u, 0.52, 0.94, 0.1); const wag = osc(u, 5) * (0.4 * k + bow); const pant = 0.5 + 0.5 * osc(u, 9);
+    return merge(stand([-0.8 * k, 0.6 * k + 0.5 * bow, -0.3 * k - 0.8 * bow], [5 * bow, 0, 6 * k], { FL: { p: [0.3 * k, -0.5 * bow, 0] }, FR: { p: [0, -0.5 * bow, 0] } }), air(u, { up: 0.4 * k + 0.9 * bow, g: 1.4, cycles: 2 }), { chest: { r: [0, 0, 12 * k] }, head: { r: [2 * k - 6 * bow, 6 * k, 32 * k + 4 * osc(u, 2) * bow] }, tail1: { r: [0, 0, 8 * wag] } }, face(bow > 0.6 ? 'happy' : 'open', 0, 0.1 + 0.3 * k + bow * (0.5 + 0.3 * pant)), ears(0.7 * k + 0.5 * bow));
+  } },
+});
+export default rigDef({ joints, clips });

@@ -534,3 +534,52 @@ non-legendary bases (18) are sculpts of their own; those bases are still scads. 
 | `rimeidol` | 23,873 | 202 | The mask has no jaw, so there is no open mouth. The wound bands of the back sprite are left out. |
 | `murmink` | 26,310 | 250 | Has both the ringed tail (front sprite) and the rump fire (back sprite). Threads hang closer together than drawn. No opening mouth. |
 | `velvetomb` | 28,663 | 225 | Hovers. The smoke is cleaner and less dense than the art. No opening mouth. The dim violet spot on the back sprite is left out. |
+
+### Wave 4 of the other 171 (2026-12-23): 44 sculpted
+
+| id | triangles | KiB | still differs from the art |
+| --- | --- | --- | --- |
+| `moflame` | 24,528 | 211 | The mouth is a fox's muzzle with a small dark nose, which the sprite does not clearly draw. The bib goes a little grey in shadow. |
+| `moblaze` | 27,595 | 259 | The fan stands turned to its left, so it is narrow head-on. Three fireballs instead of the sprite's larger scatter. The chequered marks on the coat are left out. |
+| `coalette` | 25,634 | 212 | No loose sparks. The dark red under-edge of the tail is narrower. |
+| `caldermole` | 29,690 | 234 | No smoke or molten floor (scenery). The lava lines are strips over painted plates and do not follow every plate edge. |
+| `kindlegrub` | 23,306 | 216 | Three planted leg pairs plus a fixed fourth pair at the rear. The load sits centred on the back. |
+| `pyremoth` | 24,453 | 201 | Four falling scales instead of six. The fur is more clearly locked than the sprite's smooth plush. |
+| `serpyre` | 24,399 | 179 | The coil is an open C with the tail rising behind, not a closed loop. |
+| `pyrothal` | 23,096 | 191 | The raised right hand is open rather than a fist. The yellow under the tail is narrower. |
+| `burrowyrm` | 21,054 | 159 | Departs from the smooth back sprite on purpose: overlapping plates down an S-curved neck and a head with brow and jaw, or it reads as a column from behind. The sand is flat-sided slabs, each on its own joint. |
+| `dunescale` | 29,352 | 215 | The crown is a smooth dome where the art has a ridge. The neck slab is shorter. |
+| `mesadrake` | 29,963 | 235 | More cracks in the mesas. The blown sand is thin streaks. |
+| `shalewing` | 18,497 | 136 | The wings show slightly less tan skin. The slate looks a touch blue in shade. |
+| `petraptor` | 25,605 | 181 | The crest leans further back than drawn and is a fifth shorter, or it is a pointed hat from the front. The far eye is mostly behind the beak from the side, as in the sprite. |
+| `scorpit` | 16,427 | 171 | The lime licks are simpler. The crystals are less white. |
+| `dunevenom` | 23,843 | 184 | The knees are smoother and rounder. A thin dark gap shows between hood and glass. |
+| `gravelwisp` | 16,481 | 141 | Less of the sand twist shows under the hem. The cloth is clearly sand brown on purpose: nearly white, a pointed hood can be misread. |
+| `tombdune` | 24,750 | 181 | Its signs are a diamond in a diamond with two strokes instead of the drawn bent spiral, on purpose. The wet light is pale lavender. `faint` ends with the lid shut. |
+| `tuskling` | 20,692 | 169 | The trunk curls up lower and further to its right than drawn, so both eyes stay free. Snow a little whiter than the sprite. |
+| `shagtusk` | 29,475 | 215 | The snow bands on the flanks are smaller than drawn. A bare patch in the back snow on both sides (drawn on one). |
+| `rimetusk` | 29,822 | 230 | The snow on the brow is a V-shaped patch; the drawn V runs further out to the ears. |
+| `scraphog` | 24,243 | 182 | Crystals on both sides of the ridge. Lower legs greyer than drawn. A stub of a curly tail. |
+| `trenchtusk` | 14,047 | 202 | Two tusks on each side; the art shows two on one side and one on the other. The exhaust sits high on the rump and bends to its left. |
+| `joeyjab` | 21,313 | 171 | Eyes slightly bigger and fiercer than drawn. |
+| `roobrawler` | 29,287 | 205 | More relief in the belly and back than drawn. More of the toes is cream than just the claws. |
+| `gustuff` | 29,734 | 227 | Two pairs of wings, a reading of the two drawings. Eyes bigger than drawn. The ball of a tail is smaller than drawn. |
+| `cirrileap` | 29,645 | 220 | Both wings half raised (the drawings have one up, one down). The tail is one cloud with licks at the top. The mane is whiter against the body than drawn. |
+| `sproutgrub` | 17,936 | 132 | Greens and face a little greener than drawn. It sleeps in everything it does itself; open eyes only in battle clips and `idle_wake`. |
+| `leafcoon` | 16,168 | 129 | Slit and eyes turned to the front. The twig floats above it and the cocoon swings from it; in `faint` it sits down on the ground. |
+| `mantleaf` | 29,921 | 235 | Three leaf wings a side lie over the abdomen as on the back sprite, so less of them shows from the front than drawn. |
+| `yahit` | 16,704 | 119 | Hat and tail a bit warmer than drawn (the game's rim light). The monocle has no lens. |
+| `yaschamp` | 24,960 | 174 | Snout straight ahead, so both eyes show. The black trunks catch a red rim, and the grey-blue sheen is weaker than drawn. |
+| `yasprime` | 29,952 | 231 | The cape is two halves: the back stays largely bare as on the back sprite, and little of it shows between the legs from the front. |
+| `fibrostis` | 28,586 | 244 | No standing curls of dust, for the same reason; puffs in four clips. The front goes slightly cool in the game light. |
+| `chrysotox` | 29,988 | 221 | No standing haze: as a solid shape it reads as slugs; puffs in five clips. The ankles are rounder than drawn. |
+| `umbrit` | 13,215 | 111 | The smoke is thin curled shreds, not a ragged cloud. Arms slightly thicker than drawn. |
+| `voidraith` | 27,576 | 207 | Small violet glints in the sockets (drawn empty). Bone shows only through the two thigh tears. The right hand is low instead of raised. |
+| `cryptorb` | 19,558 | 178 | A ball, not a disc: three extra small plates behind, more code rows round the sides and back. Steel lids so it can blink. |
+| `ultraze` | 28,954 | 200 | Symmetrical stance, both arms low. No rust. The nose hole is a small notch. |
+| `vysion` | 25,126 | 186 | The knees are flat red shields let into the legs. Fewer plate seams. |
+| `twinklit` | 8,329 | 79 | Sleeps as drawn, but opens its eyes in `windup`, `lunge` and `hurt`. No cream splash on the back, a few more sparkles instead. |
+| `lumistar` | 17,502 | 167 | The ring passes through the hollows beside the top point. The tunic zigzag is mostly hidden. |
+| `stellaria` | 25,417 | 194 | The gown is closed all round: a plain long dress under the overskirt. Faint lilac pupils. No separate long scarf end on her left. |
+| `meteorb` | 17,710 | 137 | Both eyes sit on one plate, so the seam between them is gone. Eight pebbles instead of six. |
+| `craterhulk` | 26,524 | 182 | Eyes longer and narrower. More cracks in the stone. Same lava bands on both fists. |

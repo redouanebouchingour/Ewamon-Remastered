@@ -1,160 +1,49 @@
-// Voidraith's rig: a grim reaper hunched forward in a long robe. A skull deep in a tall hood (head), the robe a loft
-// of ellipses with folds running into a tattered hem that streams back along +Y (the robe below HEM_Z rides a `hem`
-// joint that drags a beat behind the body), long sleeves flaring to open cuffs with rags (armL / armR, mirror images)
-// and black bony clawed hands (handL / handR), purple wisps going with the part they float by. Numbers are
-// scad/voidraith.scad's (the 2026-12 game-stance pass: hood, skull and robe on x = 0 facing -Y, the arms mirrored).
-import { K, TAU, both, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { floaterClips } from './lib/floater.mjs';
-import { capD, closest, ellD, isAny, near, side, subFrame } from './lib/geo.mjs';
+// Voidraith's rig: a reaper that never hurries. The model is a sculpt (sculpt/voidraith.mjs) with its own skin weights; this file has the skeleton (its pivots) and
+// the clips, which are the hovering ghost's (spirit() in rigs/darkone.mjs) made slow and heavy: the chest leads, the hood stays level, the hands work all the time.
+// The skull's jaw drops on a joint of its own and the glints in its sockets go out when it shuts its eyes. The robe swings in four parts, the strips at the hem a beat
+// behind; the cuffs and the violet wisps hang and burn upright whatever the arms do. Fidgets, as before: it gathers void between its hands (idle_gather) and points
+// at you (idle_point).
+import { HANDS, J } from '../sculpt/voidraith.mjs';
+import { K, osc, rigDef, win } from './lib/anim.mjs';
+import { SIDES, lick, skirtOf, spirit, upright } from './darkone.mjs';
 
-const BONE = [[0.85, 0.83, 0.77], [0.55, 0.51, 0.49]];
-const GREY = [0.72, 0.72, 0.72];
-const VOID = [0.03, 0.02, 0.04];
-// the darkest colours as they read back from the GLB (its 8-bit linear colours round the darks)
-const CLAW = [0.05, 0.05, 0.08];
-const MAGIC = [0.37, 0.22, 0.45];
-const ROBE_DK = [0.08, 0.05, 0.11];
-
-const add = (a, b) => a.map((v, i) => v + b[i]);
-const sub = (a, b) => a.map((v, i) => v - b[i]);
-const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-
-// ---- the robe loft: [centre, half-length along +Y, half-width across X]
-const SL = [
-  [[0, 0.3, 30.6], 4.6, 4.2],
-  [[0, 0.4, 25.5], 5.5, 5.0],
-  [[0, 0.7, 19], 6.8, 6.2],
-  [[0, 1.2, 13], 8.2, 7.2],
-  [[0, 2.8, 7.5], 10.2, 8],
-  [[0, 4.8, 3.6], 11.8, 8.6],
+const parts = [
+  { name: 'tip', parent: 'head', at: J.tip }, ...['F', 'B', 'L', 'R'].map((k) => ({ name: `robe${k}`, parent: 'chest', at: J[`robe${k}`] })), { name: 'hem', parent: 'robeB', at: J.hem },
+  ...SIDES.flatMap((s) => [{ name: `eye${s}`, parent: 'head', at: J.eye[s] }, { name: `cuff${s}`, parent: `fore${s}`, at: J.cuff[s] }]),
+  { name: 'wispS', parent: 'chest', at: J.wispS }, { name: 'wispH', parent: 'foreR', at: J.wispH }, { name: 'wispB', parent: 'hem', at: J.wispB },
 ];
-function robeD(c) {
-  const z = Math.max(SL[5][0][2], Math.min(SL[0][0][2], c[2]));
-  let i = 1;
-  while (i < 5 && SL[i][0][2] > z) i++;
-  const [A, B] = [SL[i - 1], SL[i]];
-  const f = (A[0][2] - z) / (A[0][2] - B[0][2]);
-  const cx = A[0][0] + (B[0][0] - A[0][0]) * f;
-  const cy = A[0][1] + (B[0][1] - A[0][1]) * f;
-  const a = A[1] + (B[1] - A[1]) * f;
-  const b = A[2] + (B[2] - A[2]) * f;
-  const dx = c[0] - cx;
-  const dy = c[1] - cy;
-  const u = dy;                     // along +Y
-  const v = dx;
-  const over = c[2] > SL[0][0][2] ? (c[2] - SL[0][0][2]) / 2 : 0;
-  return Math.hypot(u / a, v / b, over);
+function layer(u, fx, clip) {
+  const { back, up, g, n, fl, sink } = fx; const q = clip === 'idle' ? 10 : clip.startsWith('idle') ? 7 : 4; const b = Math.max(-5, Math.min(9, back));
+  const dip = 0.32 * Math.max(0, -back) + (clip === 'faint' ? 0.46 * Math.max(0, up) : 0) + (clip === 'enter' ? 0.3 * sink : clip === 'idle_look' ? 0.4 * Math.abs(fx.sw) : 0);   // the strips lie far behind: whenever it leans back it rises by what they would dip
+  return {
+    root: { p: [0, 0, dip] }, tip: { r: [-back * 0.4 + 2 * g * osc(u, n, 0.2), 3 * g * osc(u, n, 0.45), 0] }, ...skirtOf('robe', u, { ...fx, back: b, out: fx.out * 0.5 }, 1.1),
+    hem: { r: [0, 1.2 * g * osc(u, n, 0.25), 2.4 * g * osc(u, n, 0.7)], s: [1 + 0.08 * sink, 1 + 0.08 * sink, 1 - 0.18 * sink] },
+    wispS: { s: lick(u, q, 0.1, fl, 0.12) }, wispH: { s: lick(u, q, 0.6, fl, 0.12) }, wispB: { s: lick(u, q, 0.35, fl, 0.12) },
+  };
 }
-const HEM_Z = 10;
-
-// ---- head: the hood (hull with a shoulder ellipsoid, the hollow), the skull
-const H = [0, -4.5, 35.8];
-const SK = [0, -7.4, 34.5];
-const SKF = subFrame(SK, [-10, 0, 0], 1.15);
-const headD = (c) => {
-  const s = SKF.local(c);
-  return Math.min(ellD(c, [3.8, 4.8, 4.7], H), ellD(c, [3.0, 2.6, 3.4], add(H, [0, -1.9, -1.0])),
-    ellD(s, [1.6, 1.75, 1.85], [0, 0, 0.5]), ellD(s, [1.25, 1.3, 0.9], [0, -0.5, -1.0]), ellD(s, [0.9, 0.95, 0.7], [0, -0.55, -2.0]));
+const after = (pose, u, clip) => {
+  let q = pose; for (const s of SIDES) q = upright(q, `cuff${s}`, ['body', 'chest', `arm${s}`, `fore${s}`], clip === 'walk' ? 0.55 : 0.8);
+  return upright(upright(q, 'wispS', ['body', 'chest'], 0.9), 'wispH', ['body', 'chest', 'armR', 'foreR'], 0.95);
 };
-const bodyTop = (c) => Math.min(ellD(c, [4.6, 4, 2], [0, 0.6, 31.4]), ellD(c, [5.8, 5, 2.3], [0, -0.2, 28.6]));
 
-// ---- arms (the scad's sleeve(): capsule shoulder -> elbow, a bell elbow -> 1.12 past the cuff)
-const ARM_L = { sh: [5.0, -0.2, 29.6], el: [10.4, -1.6, 26.6], cu: [13.2, -2.8, 23.0], hand: [13.0, -4.4, 19.6], rs: [2.4, 2.0, 3.1] };
-const mx = ([x, y, z]) => [-x, y, z];
-const ARM = {
-  L: ARM_L,
-  R: { sh: mx(ARM_L.sh), el: mx(ARM_L.el), cu: mx(ARM_L.cu), hand: mx(ARM_L.hand), rs: ARM_L.rs },
-};
-for (const a of Object.values(ARM)) a.tip = lerp(a.el, a.cu, 1.12);
-const armD = (c, a) => Math.min(capD(c, a.sh, a.el, a.rs[0], a.rs[1]), capD(c, a.el, a.tip, a.rs[1], a.rs[2]),
-  capD(c, add(a.sh, [0, 0, 1.2]), add(a.el, [0, 0, 1.2]), 1.2, 0.9));
-const handD = (c, a) => Math.min(ellD(c, [1.1, 0.9, 1.0], a.hand), capD(c, lerp(a.cu, a.el, 0.3), a.hand, 0.75, 0.6));
-
-function assign(c, rgb) {
-  const S = side(c);
-  const a = ARM[S];
-  const dh = Math.hypot(...sub(c, a.hand));
-  if (near(rgb, CLAW, 0.015) && dh < 7) return `hand${S}`;
-  if (isAny(rgb, [MAGIC], 0.02)) {
-    if (c[2] > 30) return 'body';                     // the wisp behind the near shoulder
-    if (c[2] < 17) return 'hem';                      // the wisp down the near side by the hem
-    return `hand${S}`;                                // the wisp over the far hand
-  }
-  if (isAny(rgb, [...BONE, VOID], 0.02) && c[2] > 30.5 && Math.hypot(...sub(c, SK)) < 4.5) return 'head';
-  if (isAny(rgb, [...BONE, GREY], 0.02)) {
-    if (armD(c, a) < 1.4) return `arm${S}`;           // the bone glints on the sleeve and shoulder
-    return c[2] < HEM_Z ? 'hem' : 'body';             // torn patches on the robe
-  }
-  // the rags hanging off each cuff
-  if (near(rgb, ROBE_DK, 0.015) && Math.hypot(...sub(c, a.cu)) < 5 && c[2] > 16 && dh > 0.5 && robeD(c) > 1.05) return `arm${S}`;
-  const r = robeD(c);
-  return closest([
-    ['head', headD(c)],
-    ['body', Math.min(c[2] >= HEM_Z ? r : Infinity, bodyTop(c))],
-    ['hem', c[2] < HEM_Z ? r : Infinity],
-    [`arm${S}`, armD(c, a)],
-  ]);
-}
-
-const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'body', parent: 'root', at: [0, 1, 9] },
-  { name: 'hem', parent: 'body', at: [0, 2, 10.5] },
-  { name: 'head', parent: 'body', at: [0, -2.2, 31.6] },
-  { name: 'armL', parent: 'body', at: ARM.L.sh },
-  { name: 'handL', parent: 'armL', at: lerp(ARM.L.cu, ARM.L.el, 0.3) },
-  { name: 'armR', parent: 'body', at: ARM.R.sh },
-  { name: 'handR', parent: 'armR', at: lerp(ARM.R.cu, ARM.R.el, 0.3) },
-];
-
-// the hem drags a beat behind the body's sway
-function follow(clips) {
-  for (const c of Object.values(clips)) {
-    const pose = c.pose;
-    c.pose = (t, u) => {
-      const p = pose(t, u);
-      const b = p.body?.r ?? [0, 0, 0];
-      const drag = (v, k) => Math.max(-8, Math.min(8, -k * v));
-      return { ...p, hem: { ...(p.hem ?? {}), r: add(p.hem?.r ?? [0, 0, 0], [drag(b[0], 0.45), drag(b[1], 0.45), drag(b[2], 0.35)]) } };
-    };
-  }
-  return clips;
-}
-
-const base = floaterClips({ bob: 0.6 });
-delete base.idle_cackle;   // a skull in the dark: no grin to cackle with
-
-const clips = follow({
-  ...base,
-
-  // fidget: claws curling and uncurling as it gathers void energy, rising a little, the hood dipping
-  idle_gather: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const on = K(u, [[0, 0], [0.2, 1], [0.75, 1], [0.9, 0]]);
-      const flex = Math.sin(TAU * 4 * u) * win(u, 0.2, 0.75, 0.06);
-      return merge({
-        body: { p: [0, 0, 0.6 + 1 * on], r: [-4 * on, 0, 0] },
-        head: { r: [10 * on, 0, 0] },
-        ...both('arm', { r: [-20 * on, -12 * on, -20 * on] }),
-        ...both('hand', { r: [-10 * on + 14 * flex, 0, 0] }),
-      });
-    },
+const { joints, clips } = spirit({
+  J, hands: HANDS, parts, layer, after, bob: 0.6, pep: 0.75, lean: 8, dip: 0.2, open: 17, joy: 'open', nod: 0.3, bow: 0.6, chin: -2, bend: 2.0,
+  poses: {
+    up: [[0.85, -0.2, 0.55], [0.35, -0.45, 0.95]], back: [[0.85, 0.5, 0.35], [0.5, -0.2, 0.95]], swipe: [[0.4, -1, -0.2], [-0.4, -0.95, -0.15]], reach: [[0.55, -1, 0.0], [0.1, -1, 0.15]], ward: [[0.8, -0.75, -0.1], [-0.3, -0.85, 0.35]],
+    limp: [[0.75, -0.35, -0.7], [0.4, -0.65, -0.5]], trail: [[0.8, 0.15, -0.6], [0.75, -0.35, -0.45]], wide: [[1, 0.05, 0.05], [0.9, -0.35, 0.3]], bowl: [[0.7, -0.7, -0.45], [-0.25, -1, 0.25]],
   },
-
-  // fidget: slowly turns its hooded head to the camera side and back, the near claw raised in a point
-  idle_point: {
-    seconds: 2.4,
-    pose: (t, u) => {
-      const up = K(u, [[0, 0], [0.22, 1], [0.7, 1], [0.88, 0]]);
-      return {
-        body: { p: [0, 0, 0.6], r: [0, 0, 8 * up] },
-        head: { r: [-4 * up, 0, 18 * up + 2 * osc(u, 4) * up] },
-        armL: { r: [-40 * up, -30 * up, 0] },
-        handL: { r: [-10 * up, 0, 0] },
-      };
+  fidgets: ({ say, hover }) => ({
+    // fidget: it gathers void between its hands: they close round it, fingers curling, the fires stand up and gutter
+    idle_gather: {
+      seconds: 2.8,
+      pose: (t, u) => { const o = K(u, [[0, 0], [0.2, 1], [0.74, 1], [0.94, 0]]); const f = osc(u, 4) * win(u, 0.18, 0.78, 0.08); return say(u, 'idle_gather', { p: [0, 0, hover(u, 1) + 0.8 * o], c: [2 * o, 0, 0], h: [5 * o + 1.2 * f, 0, 0], jaw: 0.25 * o + 0.1 * f, k: o, L: [[0, 'guard'], [1, 'bowl']], sL: [0, 0, 0.06 * f], sR: [0, 0, -0.06 * f], grip: [6 * o + 14 * f, 6 * o - 14 * f], fx: { out: 2 * o, up: 3 * o, fl: 1 + 0.4 * o + 0.15 * f } }); },
     },
-  },
+    // fidget: the hood turns, an arm comes up slowly, and it points
+    idle_point: {
+      seconds: 2.6,
+      pose: (t, u) => { const o = K(u, [[0, 0], [0.24, 1], [0.7, 1], [0.92, 0]]); return say(u, 'idle_point', { p: [0, 0, hover(u, 1)], r: [0, 0, 4 * o], c: [2 * o, 0, 7 * o], h: [1 * o, 5 * o, 8 * o + 1.5 * osc(u, 4) * o], jaw: 0.3 * win(u, 0.4, 0.62, 0.06), k: o, L: [[0, 'guard'], [1, 'reach']], R: [[0, 'guard'], [1, 'limp']], grip: [-14 * o, 10 * o], wrist: [16 * o, 0], fx: { sw: 1.5 * o } }); },
+    },
+  }),
 });
 
-export default rigDef({ joints, assign, clips });
+export default rigDef({ joints, clips });

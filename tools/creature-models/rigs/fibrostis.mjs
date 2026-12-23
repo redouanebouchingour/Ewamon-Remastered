@@ -1,113 +1,40 @@
-// Fibrostis's rig: a shaggy grey fibre-creature, head and body one pear of hanging strands, short furry legs, hairy
-// arms hanging at its sides, two calm round eyes in the pale face fur and wisps of smoke curling round it. It stands,
-// so it takes the biped template. Numbers are scad/fibrostis.scad's (the sprite-matched model, 2026-11-04): every
-// strand group there has its own exact shades, so the cut is by colour, then by height and side.
-import { K, TAU, merge, osc, rigDef, win } from './lib/anim.mjs';
-import { bipedClips } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { capsule, isAny, near } from './lib/geo.mjs';
-
-const SH_HEAD = [[0.45, 0.42, 0.43], [0.55, 0.53, 0.52], [0.64, 0.62, 0.6], [0.72, 0.71, 0.68], [0.8, 0.8, 0.76]];
-const SH_BODY = [[0.465, 0.435, 0.445], [0.565, 0.545, 0.535], [0.655, 0.635, 0.615], [0.735, 0.725, 0.695], [0.815, 0.815, 0.775]];
-const SH_ARM = [[0.48, 0.45, 0.46], [0.58, 0.56, 0.55], [0.67, 0.65, 0.63], [0.75, 0.74, 0.71], [0.83, 0.83, 0.79]];
-const SH_LEG = [[0.43, 0.405, 0.415], [0.535, 0.515, 0.505], [0.625, 0.605, 0.585], [0.705, 0.695, 0.665], [0.785, 0.785, 0.745]];
-const CORE = [0.52, 0.49, 0.5];
-const COREA = [0.54, 0.51, 0.52];
-const CORELG = [0.47, 0.44, 0.45];
-const FACE = [0.78, 0.78, 0.73];
-const EYE = [[0.1, 0.08, 0.1], [0.8, 0.82, 0.78], [0.66, 0.66, 0.7], [0.17, 0.15, 0.18]];
-const SMOKE = [0.87, 0.87, 0.83];
-const TOL = 0.0065;   // the groups' shades sit 0.015 apart
-const inSet = (rgb, set) => isAny(rgb, set, TOL);
-
-const eyeL = { side: 'L', at: [3.31, -9.3, 27.04], size: 2.2, yaw: 20.3, flat: 0.42 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FACE });
-
-const SHO = [9.4, -0.5, 19.5];
-const HAND = [12.4, -1.2, 9.5];
-const NECK = 21.5;   // where the head's strands and the pear's core hand over to the body
+// Fibrostis's rig: a small haystack that has learned to walk. The model is a sculpt (sculpt/fibrostis.mjs) with its own skin weights; the pivots come from it, the
+// clips are `critter` (rigs/gnashfin.mjs): soft, unhurried, arms swinging loose. The hair of its head hangs from a crest and two tufts and follows a beat
+// behind; dust puffs out of it when it is hit, falls or shakes itself. Fidgets: `idle_shake` (a wet dog, and the dust that comes out of it) and `idle_peek`
+// (down into its own fur, a look round, and up again), both from before.
+import { EYES, J } from '../sculpt/fibrostis.mjs';
+import { SIDES, critter, eyeJoints, eyesOf, trunkJoints } from './gnashfin.mjs';
+import { HIDE, K, merge, osc, rigDef, win } from './lib/anim.mjs';
+import { blinks } from './lib/face.mjs';
 
 const joints = [
-  { name: 'root', at: [0, 0, 0] },
-  { name: 'legL', parent: 'root', at: [5.6, 0.5, 8.5] },
-  { name: 'legR', parent: 'root', at: [-5.6, 0.5, 8.5] },
-  { name: 'body', parent: 'root', at: [0, 0, 8] },
-  { name: 'head', parent: 'body', at: [0, -1, NECK] },
-  { name: 'armL', parent: 'body', at: SHO },
-  { name: 'handL', parent: 'armL', at: HAND },
-  { name: 'armR', parent: 'body', at: [-SHO[0], SHO[1], SHO[2]] },
-  { name: 'handR', parent: 'armR', at: [-HAND[0], HAND[1], HAND[2]] },
-  // the smoke: the S-curl behind the near (+X) side, the C-curl in front of the far side, the curls off the crown
-  { name: 'wispL', parent: 'root', at: [10.6, 9.6, 15] },
-  { name: 'wispR', parent: 'root', at: [-13.5, -6.6, 16] },
-  { name: 'wispT', parent: 'root', at: [3.6, 3.8, 35] },
-  ...face.joints,
+  ...trunkJoints(J).map((j) => (j.name === 'jaw' ? { ...j, scale: HIDE } : j)), ...eyeJoints(EYES), ...SIDES.flatMap((s) => [{ name: `hand${s}`, parent: `fore${s}`, at: J.wrist[s] }, { name: `tuft${s}`, parent: 'head', at: J.tuft[s] }]), { name: 'crest', parent: 'head', at: J.crest },
+  ...['L', 'R', 'T'].map((k) => ({ name: `wisp${k}`, parent: 'root', at: J.wisp[k], scale: HIDE })),
 ];
-
-// arm or hand: how far down the shoulder-to-hand capsule the triangle sits
-const armPart = (c) => {
-  const s = c[0] >= 0 ? 1 : -1;
-  const { t } = capsule([c[0] * s, c[1], c[2]], SHO, HAND, 2.7, 2.5);
-  return `${t > 0.8 ? 'hand' : 'arm'}${s > 0 ? 'L' : 'R'}`;
+/** The puffs of dust, `fly` 0 to 1.9: out, up, and gone. */
+export const puffs = (fly) => Object.fromEntries([['L', 2.4, 1.4, 0], ['R', -2.4, 1.6, 0.4], ['T', 2.2, 1.6, 0.7]].map(([k, x, z, p]) => [`wisp${k}`, { p: [x * fly, 0, z * fly], r: [0, x * 4 * fly, 0], s: fly > 0.04 && fly < 1.86 ? Math.sin((Math.PI * fly) / 1.9) * (0.85 + 0.2 * p) : HIDE }]));
+/** Hair and hands: `g` how lively, `back` blown behind, `up` standing on end. */
+const air = (u, { g = 1, c = 1, back = 0, up = 0 } = {}) => {
+  return { crest: { r: [-0.7 * back - 0.5 * up + 1.6 * g * osc(u, 2 * c, 0.1), 2.2 * g * osc(u, c, 0.05), 0] }, tuftL: { r: [-0.4 * back, -0.6 * up - 2.2 * g * osc(u, 2 * c, 0.15), 0.4 * back] }, tuftR: { r: [-0.4 * back, 0.6 * up + 2.2 * g * osc(u, 2 * c, 0.25), -0.4 * back] }, handL: { r: [5 * g * osc(u, c, 0.1), 0, 0] }, handR: { r: [5 * g * osc(u, c, 0.45), 0, 0] } };
 };
-
-function assign(c, rgb) {
-  if (near(rgb, SMOKE, TOL)) return c[2] > 29 ? 'wispT' : c[0] > 0 ? 'wispL' : 'wispR';
-  if (inSet(rgb, EYE) || near(rgb, FACE, TOL)) return 'head';
-  if (inSet(rgb, SH_LEG) || near(rgb, CORELG, TOL)) return c[0] >= 0 ? 'legL' : 'legR';
-  if (inSet(rgb, SH_ARM) || near(rgb, COREA, TOL)) return armPart(c);
-  if (inSet(rgb, SH_BODY)) return 'body';
-  // the head's strands (the beard hangs over the chest: below the neck it rides with the body) and the pear's core
-  return c[2] > NECK ? 'head' : 'body';
-}
-
-// the smoke drifts and curls
-const drift = (u, amp = 1, cycles = 1) => ({
-  wispL: { r: [0, 6 * amp * osc(u, cycles), 8 * amp * osc(u, cycles, 0.3)], p: [0, 0, 0.6 * amp * osc(u, cycles * 2)] },
-  wispR: { r: [0, -6 * amp * osc(u, cycles, 0.5), -8 * amp * osc(u, cycles, 0.7)], p: [0, 0, 0.6 * amp * osc(u, cycles * 2, 0.4)] },
-  wispT: { r: [5 * amp * osc(u, cycles, 0.2), 0, 10 * amp * osc(u, cycles)] },
-});
-const add = {
-  idle: (t, u) => drift(u, 1, 1),
-  walk: (t, u) => drift(u, 1.5, 1),
-  idle_look: (t, u) => drift(u, 1, 1),
-  hurt: (t, u) => drift(u, 3, 3),
-  celebrate: (t, u) => drift(u, 3, 2),
+const lids = eyesOf(); const face = (kind, blink = 0, mouth = 0) => ({ ...lids(kind, blink), jaw: { s: mouth > 0.22 ? [0.6 + 0.4 * Math.min(1, mouth), 1, Math.min(1.1, mouth)] : HIDE } });
+const poses = {
+  back: [[0.75, 0.75, -0.35], [0.5, 0.2, 0.2]], strike: [[0.35, -1, -0.1], [-0.15, -1, 0.05]], low: [[0.75, 0.3, -0.75], [0.55, -0.2, -0.75]], block: [[0.65, -0.7, -0.5], [-0.55, -0.7, 0.1]], wide: [[1, -0.05, -0.1], [0.85, -0.3, 0.1]], sky: [[0.85, -0.1, 0.6], [0.45, -0.15, 0.9]],
+  drop: [[0.9, -0.25, -0.35], [0.85, -0.45, -0.1]], bow: [[0.5, -0.65, -0.6], [-0.5, -0.75, -0.25]], hug: [[0.7, -0.7, -0.5], [-0.8, -0.6, 0.15]],
 };
+const C = critter({ J, poses, face, loose: air, h: 0.8, soft: 0.05, quick: 0.55, extra: (n, u) => { const k = { hurt: u * 1.9, faint: u > 0.52 ? (u - 0.52) * 4 : 0, enter: u > 0.3 ? (u - 0.3) * 2.7 : 0 }[n] ?? 0; return k > 0.04 && k < 1.86 ? puffs(k) : null; }, stride: { x: 0.5, A: 2.2, H: 1.6, t: 0.7, toe: 4.4, heel: 2.4 }, attack: 'punch', faintZ: 3.4, nod: 0.6, z0: 0.15, swing: 0.4 });
+const { stance, trunk, arms } = C;
 
-const base = bipedClips({ face, hipH: 8.5, stride: 18, armSwing: 18, add, droop: 0.6 });
-
-const clips = {
-  ...base,
-  // fidget: a wet-dog shake from the head down, the smoke flung out round it
-  idle_shake: {
-    seconds: 1.6,
-    pose: (t, u) => {
-      const on = win(u, 0.1, 0.8, 0.06);
-      const sh = Math.sin(TAU * 6 * u) * on;
-      return merge({
-        body: { r: [0, 4 * sh, 10 * sh] },
-        head: { r: [0, 6 * sh, 16 * sh] },
-        armL: { r: [0, -20 * on + 10 * sh, 0] },
-        armR: { r: [0, 20 * on + 10 * sh, 0] },
-        ...face.pose(on > 0.3 ? 'squeeze' : 'open'),
-      }, drift(u, 1 + 3 * on, 4));
-    },
-  },
-
-  // fidget: peers round, sinking down into the fur, then pops back up with a blink
-  idle_peek: {
-    seconds: 2.6,
-    pose: (t, u) => {
-      const hide = K(u, [[0, 0], [0.18, 1], [0.66, 1], [0.8, 0]]);
-      const look = K(u, [[0.2, 0], [0.32, 18], [0.48, 18], [0.58, -14], [0.68, 0]]);
-      return merge({
-        body: { s: [1 + 0.04 * hide, 1 + 0.04 * hide, 1 - 0.06 * hide] },
-        head: { r: [-6 * hide, 0, look], p: [0, 0, -1.2 * hide] },
-        ...face.pose('open', blinks(u, [[0.82, 0.88]])),
-      }, drift(u, 0.6, 1));
-    },
-  },
+const fidgets = {
+  // fidget: it shakes itself from the head down, arms flung out, and the dust goes everywhere
+  idle_shake: { seconds: 2, pose: (t, u) => {
+    const on = win(u, 0.1, 0.72, 0.08); const a = osc(u, 9) * on; const b = osc(u, 9, -0.12) * on; const c = osc(u, 9, -0.22) * on; const puff = K(u, [[0.22, 0], [0.66, 1.9]]); const sigh = win(u, 0.76, 0.96, 0.07);
+    return merge(stance([0.3 * c, 0, -0.5 * on], [0, 1.5 * c, 2 * c]), trunk([2 * on, 0, 5 * c], [2 * on, 2 * b, 7 * b], [-3 * on, 5 * a, 15 * a], 0.02 * sigh), face(on > 0.4 ? 'wince' : sigh > 0.5 ? 'happy' : 'open', 0, 0), arms(on, [[0, 'guard'], [1, 'wide']], [0, 0.12 * b, -0.25]), air(u, { g: 1, c: 1, up: 14 * on }), puffs(puff), { crest: { r: [0, 9 * b, 0] }, tuftL: { r: [0, 0, 9 * b] }, tuftR: { r: [0, 0, 9 * b] } });
+  } },
+  // fidget: too many people. It sinks into its own fur, looks left, looks right, and comes up again
+  idle_peek: { seconds: 3, pose: (t, u) => {
+    const d = K(u, [[0, 0], [0.14, 1], [0.7, 1], [0.82, -0.12], [0.94, 0]]); const h = Math.max(0, d); const look = K(u, [[0.2, 0], [0.28, 17], [0.42, 17], [0.52, -15], [0.64, -15], [0.72, 0]]);
+    return merge(stance([0, 0, -1.6 * d]), trunk([3 * h, 0, 0.1 * look], [4 * h, 0, 0.15 * look], [-6 * h, 0, look], 0.07 * d), { head: { p: [0, 0, -1.5 * d] } }, face('open', Math.max(blinks(u, [[0.46, 0.5], [0.86, 0.9]]), 0), 0), arms(h, [[0, 'guard'], [1, 'hug']]), air(u, { g: 0.6, c: 1, up: -4 * d }));
+  } },
 };
-
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips: C.finish(fidgets) });

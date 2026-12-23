@@ -1,92 +1,30 @@
-// Shagtusk's rig: a heavy woolly mammoth on four short pillar legs, the big low head with its snow cap at the front, a
-// short thick trunk (a three-link chain passed as the template's mane) between two ice-crystal tusks, ice spikes down
-// the snowy spine and a stub tail with an ice tip. Numbers are scad/shagtusk.scad's (the 2026-11-04 sprite-match model).
-// The template's sniff dips the head 24 deg, which would drive the trunk into the ground, so it is left out.
-import { K, TAU, merge, osc, rigDef, smooth, win } from './lib/anim.mjs';
-import { any, ell, limb, pick } from './lib/biped.mjs';
-import { blinks, eyeKit, mirrorEye } from './lib/face.mjs';
-import { chainHit, isAny, near } from './lib/geo.mjs';
-import { quadrupedClips } from './lib/quadruped.mjs';
+// Shagtusk's rig: the mammoth in its sullen years. The model is a sculpt (sculpt/shagtusk.mjs) with its own skin weights; this file has the skeleton (its pivots) and the clips. Tuskling's skeleton
+// (`tusker`) on Shiveruff's four-legged clips (`beast`) at the weight of a boulder: slow, low, the hump rolling, the trunk swinging between the tusks a beat behind the head.
+import { EYES, J, LEG, PIVOT, TRUNK } from '../sculpt/shagtusk.mjs';
+import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
+import { beast } from './shiveruff.mjs';
+import { tusker } from './tuskling.mjs';
 
-const FACE = [0.56, 0.39, 0.21];
-const ICE = [[0.5, 0.82, 0.93], [0.3, 0.62, 0.84]];
-const ROOT = [0.86, 0.94, 0.94];
-const NAIL = [0.66, 0.82, 0.85];
-const SNOW = [0.75, 0.91, 0.92];
-
-const B = [[[0, -3, 20.5], [12, 10, 12]], [[0, 5, 19], [12, 9, 11]], [[0, 12, 15.5], [12, 11, 10]]];
-const H = [[0, -12, 21.3], [11, 8, 10]];
-const M = [[0, -16, 15], [6, 4.5, 5]];
-const TRUNK = [[0, -18.8, 15.8], [0, -19.9, 12.6], [0, -20.3, 9.8], [0, -20.6, 7.6], [0, -21.4, 6.5]];
-const TRUNK_R = [2.9, 2.7, 2.4, 2.1, 1.7];
-const trunk = ['trunk1', 'trunk2', 'trunk3'];
-const LEGS = [['F', 7.5, -7.5], ['B', 7.5, 12]];
-
-const eyeL = { side: 'L', at: [5.6, -18.1, 19.3], size: 2.6, yaw: 22, flat: 0.5 };
-const face = eyeKit({ eyes: [eyeL, mirrorEye(eyeL)], skin: FACE });
-
-const joints = [
-  { name: 'root', at: [0, 2, 0] },
-  ...LEGS.flatMap(([k, x, y]) => [{ name: `leg${k}L`, parent: 'root', at: [x, y, 10] }, { name: `leg${k}R`, parent: 'root', at: [-x, y, 10] }]),
-  { name: 'body', parent: 'root', at: [0, 3, 12] },
-  { name: 'head', parent: 'body', at: [0, -9, 18] },
-  ...trunk.map((name, i) => ({ name, parent: i === 0 ? 'head' : trunk[i - 1], at: TRUNK[i] })),
-  { name: 'tail1', parent: 'body', at: [0, 20, 19] },
-  ...face.joints,
-];
-
-const grow = ([c, r], g) => ell(r.map((v) => v + g), c);
-const legT = (x, y) => any(limb([x, y, 10], [x, y, 4.4], 4, 4.2), ell([4.4, 4.4, 2.2], [x, y, 2.2]), ell([5.6, 5.6, 3.6], [x, y, 7.4]));
-const parts = [
-  ...LEGS.map(([k, x, y]) => [`leg${k}*`, legT(x, y)]),
-  ['body', any(...B.map((e) => grow(e, 1.2)))],
-  ['head', any(grow(H, 1.3), grow(M, 0.5), ell([6, 5, 3.6], [0, -12.5, 31]))],
-  ['tail1', any(limb([0, 20, 19], [0, 25, 15.5], 1.7, 1.2), limb([0, 25, 15.5], [0, 29, 11.4], 1.6, 0.3))],
-];
-const legOf = (c) => `leg${c[1] < 2.25 ? 'F' : 'B'}${c[0] >= 0 ? 'L' : 'R'}`;
-
-function assign(c, rgb) {
-  if (near(rgb, NAIL, 0.03) && c[2] < 2.4) return legOf(c);
-  if (near(rgb, ROOT, 0.03)) return 'head';                                  // the tusk roots
-  if (isAny(rgb, ICE, 0.03)) {
-    if (c[1] < -17) return 'head';                                           // the tusk crystals
-    if (c[1] > 23 && c[2] < 17) return 'tail1';
-    return 'body';                                                           // the spine spikes
-  }
-  if (near(rgb, SNOW, 0.03) && c[2] > 20) return pick(c, parts.slice(2, 4));
-  const t = chainHit(c, TRUNK, TRUNK_R);
-  if (t.d < 1.25 && c[2] < 16 && Math.abs(c[0]) < 4) return trunk[Math.min(2, t.i)];
-  return pick(c, parts);
-}
-
-const curl = (k) => Object.fromEntries(trunk.map((n, i) => [n, { r: [-k * (0.6 + 0.4 * i), 0, 0] }]));
-const base = quadrupedClips({
-  face, tail: ['tail1'], mane: trunk, hipH: 10, stride: 10,
-  add: {
-    lunge: (t, u) => curl(30 * K(u, [[0.15, 0], [0.4, 1], [0.6, 1], [1, 0]])),
-    faint: (t, u) => curl(24 * smooth((u - 0.15) / 0.6)),
-    celebrate: (t, u) => curl(30 * win(u, 0, 1, 0.15)),
-  },
+const { joints, face, ears, air, curl } = tusker({
+  LEG, J, EYES, TRUNK, open: 15, squint: 0.8, hangs: true, lift: [-30, -24, -18, -12], extra: [{ name: 'cap', parent: 'head', at: J.cap }], glad: true,
+  air: (u, { g, back, up, cycles }) => ({ cap: { r: [0.9 * g * osc(u, cycles * 2, 0.15) - back + up, 1.0 * g * osc(u, cycles, 0.3), 0] } }),
 });
-delete base.idle_sniff;
+const { clips, stand } = beast({ LEG, PIVOT, face, ears, air, A: 3.4, lift: 2.0, pace: 0.86, sink: 3.6, rest: 0, bounce: 0.12, narrow: 0.4, look: 11, toe: 3.2, low: 0.12, rear: 9, glare: 0.12 });
 
-const clips = {
-  ...base,
+/** One forefoot that scrapes the ground: up and forward, down, and back through the snow. */
+export const scrape = (q, reach = 2.6) => ({ p: [0, K(q, [[0, 0], [0.35, -reach], [0.45, -reach], [0.85, reach * 0.6], [1, 0]]), K(q, [[0, 0], [0.2, 2.2], [0.42, 0.3], [0.85, 0.8], [1, 0]])], r: [K(q, [[0, 0], [0.2, 18], [0.42, -4], [0.8, 12], [1, 0]]), 0, 0] });
 
-  // fidget: blows a snort of frost through the trunk, curling it up, then shakes the snow off its head
-  idle_snort: {
-    seconds: 2.4,
-    pose: (t, u) => {
-      const up = K(u, [[0, 0], [0.2, 1], [0.45, 1], [0.6, 0]]);
-      const sh = Math.sin(TAU * 7 * u) * win(u, 0.6, 0.92, 0.04);
-      return merge({
-        head: { r: [-6 * up, -10 * sh, 4 * sh] },
-        body: { r: [0, 3 * sh, 0] },
-        ...curl(40 * up + 6 * osc(u, 10) * up),
-        ...face.pose(up > 0.5 || Math.abs(sh) > 0.3 ? 'shut' : 'open', blinks(u, [[0.94, 0.98]])),
-      });
-    },
-  },
-};
+Object.assign(clips, {
+  // fidget: a snort: it draws its trunk in, blows it out with a jolt that shakes the snow on its brow, and glares
+  idle_snort: { seconds: 2.2, pose: (t, u) => {
+    const d = win(u, 0.06, 0.4, 0.12); const b = K(u, [[0.38, 0], [0.45, 1], [0.62, 0.7], [0.86, 0]]); const j = osc(u, 12) * win(u, 0.42, 0.72, 0.05);
+    return merge(stand([0, 0.8 * d - 0.7 * b, -0.7 * d], [2 * d - 1.5 * b, 0, 0]), air(u, { g: 0.7 }), curl(-0.5 * d + 0.75 * b, 0, 0.6 * j), { chest: { s: 1 + 0.025 * d }, head: { r: [5 * d - 6 * b, 0.8 * j, 0] }, cap: { p: [0, 0, 0.3 * Math.max(0, j)] } }, face('open', 0.45 * b, 0.45 * b));
+  } },
+  // fidget: it lowers its head, scrapes the ground twice with a forefoot and swings its tusks from side to side
+  idle_paw: { seconds: 2.8, pose: (t, u) => {
+    const on = win(u, 0.05, 0.92, 0.12); const v = (u - 0.16) / 0.26; const act = v > 0 && v < 2;
+    return merge(stand([-1.0 * on, 0.7 * on, -0.8 * on], [2 * on, -1.2 * on, 0], act ? { FL: scrape(v % 1) } : {}), air(u, { cycles: 2, g: 0.8 }), curl(-0.35 * on, 3 * osc(u, 2) * on), { chest: { r: [3 * on, 0, 0] }, head: { r: [5 * on, 3 * osc(u, 2, 0.1) * on, 8 * osc(u, 2) * on] } }, face('open', 0.4 * on, 0));
+  } },
+});
 
-export default rigDef({ joints, assign, extras: face.extras, clips });
+export default rigDef({ joints, clips });

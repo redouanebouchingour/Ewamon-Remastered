@@ -1,90 +1,32 @@
-// Trenchtusk's rig: an armoured war-mammoth on four heavy plated legs straight under its body, a low-poly shell of
-// riveted plates, a battlement turret on its front top (its own joint: it swivels), a plated head set low and looking
-// straight ahead (-Y) with two great thick crescent tusks, two cheek blades and a plated trunk, and a stub
-// exhaust tail. Its eyes are glowing slits, not lib.scad eye(), so it has no lids. Numbers are
-// scad/trenchtusk.scad's.
-import { K, TAU, merge, rigDef, win } from './lib/anim.mjs';
-import { any, box, ell, limb, pick } from './lib/biped.mjs';
-import { isAny, near, subFrame } from './lib/geo.mjs';
-import { quadrupedClips } from './lib/quadruped.mjs';
-
-const TUSKC = [[0.61, 0.59, 0.56], [0.84, 0.82, 0.78]];
-const CLAW = [0.72, 0.7, 0.66];
-const DARK = [0.16, 0.16, 0.16];
-const GLOW = [1, 0.85, 0.2];
-const BC = [0, 10, 21];
-const BR = [12, 17, 11.5];
-const TC = [0, 2.5, 30];
-const LEGS = [['legFL', 8, -1], ['legFR', -8, -1], ['legBL', 8, 21], ['legBR', -8, 21]];
-// the head block: translate(HC) scale(HS), no turn
-const HC = [0, -12.2, 20];
-const HS = 1.45;
-const headF = subFrame(HC, [0, 0, 0], HS);
-const W = (p) => headF.world(p);
+// Trenchtusk's rig: the boar as a war machine. The model is a sculpt (sculpt/trenchtusk.mjs), every plate rigid on one joint; this file has the skeleton (its pivots) and the clips. Four pillars planted by IK on
+// Shiveruff's four-legged clips (`beast`), at the gait of a tank: slow, level, each foot set down with a clank that shakes the turret; the head hooks its tusks up when it rams; the turret has a mind of its own.
+import { EYES, J, LEG, PIVOT } from '../sculpt/trenchtusk.mjs';
+import { K, merge, osc, rigDef, win } from './lib/anim.mjs';
+import { beast, eyeJoints, faceOf, legJoints } from './shiveruff.mjs';
 
 const joints = [
-  { name: 'root', at: [0, 10, 0] },
-  ...LEGS.map(([name, x, y]) => ({ name, parent: 'root', at: [x, y, 13] })),
-  { name: 'body', parent: 'root', at: [0, 10, 12] },
-  { name: 'turret', parent: 'body', at: TC },
-  { name: 'head', parent: 'body', at: W([0, 4.5, -1]) },
-  { name: 'tail1', parent: 'body', at: [0, 26.5, 17.5] },
+  { name: 'root', at: [0, 0, 0] }, ...legJoints(LEG), { name: 'body', parent: 'root', at: J.body }, { name: 'chest', parent: 'body', at: J.chest }, { name: 'head', parent: 'chest', at: J.head }, { name: 'jaw', parent: 'head', at: J.jaw }, ...eyeJoints(EYES),
+  { name: 'turret', parent: 'chest', at: J.turret }, { name: 'tail1', parent: 'body', at: J.tail[0] },
 ];
+const f0 = faceOf(0, 0.7); const face = (kind, blink, o = 0) => ({ ...f0(kind, blink, 0), jaw: { r: [13 * o, 0, 0] } });
+const air = (u, { g = 1, back = 0, up = 0, down = 0, cycles = 1 } = {}) => ({ turret: { r: [0.7 * g * osc(u, cycles * 2, 0.2) - 1.5 * back, 0, 10 * g * osc(u, cycles, 0.1) * (cycles > 1 ? 0.25 : 1)], p: [0, 0, 0.12 * g * osc(u, cycles * 2, 0.4) + 0.3 * up - 0.3 * down] }, tail1: { r: [2 * g * osc(u, cycles * 2, 0.3) + 7 * up - 5 * down, 0, 4 * g * osc(u, cycles * 2, 0.1)] } });
+const { clips, stand } = beast({ LEG, PIVOT, face, ears: () => ({}), air, A: 3.2, lift: 2.0, pace: 0.96, sink: 2.7, rest: 0, bounce: 0, narrow: 0.3, look: 9, toe: 4.4, low: 0.12, rear: 8, glare: 0.15 });
 
-const inHead = (test) => (c) => test(headF.local(c));
-const legParts = LEGS.map(([name, x, y]) => [name, limb([x, y, 0.5], [x, y, 12], 5.6, 5.6)]);
-const parts = [
-  ...legParts,
-  ['body', any(ell(BR.map((r) => r * 1.07), BC), box([4, 11, 10], [9.4, -2.5, 16.5]), box([4, 11, 10], [-9.4, -2.5, 16.5]),
-    box([11, 22, 3], [0, 10, 10]))],
-  ['turret', limb([TC[0], TC[1], TC[2] + 0.5], [TC[0], TC[1], TC[2] + 8], 6, 6)],
-  ['head', inHead(any(box([11, 9.6, 10.4], [0, 0.2, 0.2]), box([11.6, 8.6, 3.4], [0, -0.8, 5]), box([10.4, 11.2, 6.4], [0, 1.8, 5.4]),
-    box([8, 5, 5.4], [0, -5.8, -3]), box([4.6, 4, 8], [0, -8.6, -6.4]), box([4.8, 7, 6.4], [5.4, -1, -1.6]),
-    box([4.8, 7, 6.4], [-5.4, -1, -1.6]), box([5, 6, 6], [6.2, -5.6, -3.6]), box([5, 6, 6], [-6.2, -5.6, -3.6])))],
-  ['tail1', limb([0, 26.5, 17.5], [0, 30, 16], 2.2, 2.2)],
-];
+/** Ramming: in low, then the tusks go up. */
+const lunge = clips.lunge.pose;
+clips.lunge = { ...clips.lunge, pose: (t, u) => { const lo = win(u, 0.02, 0.4, 0.14); const hi = K(u, [[0.3, 0], [0.48, 1], [0.66, 0.8], [1, 0]]); return merge(lunge(t, u), { head: { r: [9 * lo - 13 * hi, 0, 0] } }); } };
 
-function assign(c, rgb) {
-  if (isAny(rgb, TUSKC, 0.03)) return 'head';
-  if (near(rgb, GLOW, 0.03)) return c[2] > 26 ? 'turret' : 'head';
-  if (near(rgb, CLAW, 0.03)) return pick(c, legParts);
-  if (near(rgb, DARK, 0.02)) {
-    if (c[2] < 4.5) return pick(c, legParts);
-    if (c[2] < 12.5) return 'body';
-  }
-  return pick(c, parts);
-}
+Object.assign(clips, {
+  // fidget: the turret sweeps the field, stops with a jolt on something, and sinks a notch to take aim; the head follows it
+  idle_scan: { seconds: 3.4, pose: (t, u) => {
+    const q = K(u, [[0, 0], [0.16, 58], [0.3, 58], [0.5, -72], [0.72, -72], [0.92, 0]]); const h = K(u, [[0.06, 0], [0.24, 1], [0.32, 1], [0.6, -1], [0.74, -1], [0.96, 0]]); const jolt = Math.exp(-Math.max(0, u - 0.5) * 30) * (u > 0.5 ? 1 : 0) * osc(u, 20) * win(u, 0.5, 0.72, 0.02); const aim = win(u, 0.54, 0.74, 0.04);
+    return merge(stand([0, 0, -0.12 * aim], [0, 0, 0]), air(u, { g: 0 }), { turret: { r: [0, 0, q + 4 * jolt], p: [0, 0, -0.5 * aim] }, head: { r: [1, 0, 7 * h] } }, face('open', 0.45 * aim, 0));
+  } },
+  // fidget: it lets off steam: it sinks on its pistons, everything rattles, the exhaust kicks twice
+  idle_vent: { seconds: 2.4, pose: (t, u) => {
+    const on = win(u, 0.08, 0.86, 0.12); const r = osc(u, 26) * win(u, 0.2, 0.76, 0.06); const k = Math.max(0, Math.sin(Math.PI * 2 * 2 * (u - 0.24) / 0.5)) * win(u, 0.24, 0.74, 0.02);
+    return merge(stand([0.06 * r, 0, -1.3 * on + 0.5 * k], [0, 0.3 * r, 0]), air(u, { g: 0.2 }), { turret: { r: [0, 1.0 * r, 0], p: [0, 0, 0.35 * k] }, tail1: { r: [16 * k + 2 * r, 0, 0] }, head: { r: [3 * on - 5 * k, 0.6 * r, 0] } }, face(u > 0.28 && u < 0.7 ? 'shut' : 'open', 0.4 * on, 0.7 * k));
+  } },
+});
 
-const clips = {
-  ...quadrupedClips({ tail: ['tail1'], hipH: 13, stride: 10 }),
-
-  // fidget: the turret scans the field in servo steps, left, then right, then snaps back
-  idle_scan: {
-    seconds: 3,
-    pose: (t, u) => {
-      const raw = K(u, [[0, 0], [0.12, 0], [0.3, 40], [0.5, 40], [0.7, -40], [0.85, -40], [0.95, 0]]);
-      const step = Math.round(raw / 8) * 8;
-      return merge({
-        turret: { r: [0, 0, step] },
-        head: { r: [0, 0, step * 0.15] },
-      });
-    },
-  },
-
-  // fidget: vents the piston tail with a shudder of the whole frame
-  idle_vent: {
-    seconds: 1.8,
-    pose: (t, u) => {
-      const v = win(u, 0.2, 0.6, 0.05);
-      const sh = Math.sin(TAU * 12 * u) * v;
-      return merge({
-        body: { r: [0, 1.2 * sh, 0], p: [0, 0, 0.15 * sh] },
-        tail1: { r: [24 * v, 0, 0], s: 1 + 0.1 * v },
-        turret: { r: [0, 0, 2 * sh], p: [0, 0, 0.3 * v] },
-        head: { r: [-4 * v, 0, 0] },
-      });
-    },
-  },
-};
-
-export default rigDef({ joints, assign, clips });
+export default rigDef({ joints, clips });
