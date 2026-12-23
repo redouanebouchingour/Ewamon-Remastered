@@ -112,3 +112,30 @@
   align-items: center;
   gap: var(--s-3);
 }
+
+/* three buttons beside an officer: they wrap rather than squeeze the name */
+.actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* the guild message: a carbon panel every member reads; the leader and officers write it in place */
+.message,
+.messageForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.message {
+  padding: var(--s-4) var(--s-5);
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.messageText {
+  color: var(--text-hi);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+  overflow-wrap: anywhere;
+}

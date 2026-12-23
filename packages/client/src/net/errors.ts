@@ -98,6 +98,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   GuildNameTaken: 'That guild name is taken.',
   leaderMustPromote: 'Make someone else the leader before you leave.',
   alreadyLeader: 'They already lead the guild.',
+  notOfficer: 'They are not an officer any more.',
   AlreadyFriends: 'You are already friends.',
   // talking to other players
   dmsClosed: 'This trainer is not taking messages from you.',

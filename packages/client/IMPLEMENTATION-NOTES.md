@@ -3422,3 +3422,11 @@ alpha and shiny against render `spritePaletteFor`. Saved creatures still carry `
 under the minimap go round the three; the old `ewa:firstPerson` flag is still read. World3D hands it to the renderer every frame
 (`syncFirstPerson`) and lets the camera swing round behind a walking trainer unless reduced motion is on. A drag turns the
 camera, and tilts it in the adventure view. Render side: IMPLEMENTATION-NOTES "The adventure view".
+
+## Guild message, demotion, cup rewards (2026-12-24, SPEC §20.9.8, §20.9.9d)
+
+- What other members learn (a new guild message, being made a member again) comes as a plain server `toast`. A Guild screen that is
+  already open does not refresh by itself: it reads `GET /guilds/mine` when opened and after the viewer's own actions.
+- `GuildMessage` has its own `useIntent`, apart from the buttons of `MyGuild`, so a kick's answer never closes the editor.
+- The field is one line: the server's chat filter turns line breaks into spaces.
+- `cupProgress.wins` stops at the last milestone (12), so the screen never shows a higher count.

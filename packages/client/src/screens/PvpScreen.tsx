@@ -6,7 +6,7 @@
  *
  * Broadcast cards, one per mode: Standard, Level 50, Ranked (rating / peak / matches; the rating window while queued),
  * Weekly Cup (this week's cup, time left, the party checked client-side with content `cupRefusal` — the server's rule —
- * and why it is locked), Training (rules × difficulty → straight into the arena) and Challenge a friend (online
+ * and why it is locked; the wins toward the next reward and what each pays, CupProgress), Training (rules × difficulty → straight into the arena) and Challenge a friend (online
  * friends, rules, the outgoing invite's fate) and the daily challenge (today's two teams, par, your best and its strip,
  * Copy result, Play) and Watch live (the live matches, League Finals first). One queue at a time: while queued the other starts wait, the queued card
  * carries the elapsed time and Leave queue; the player may close the screen and keep walking (the top bar's queue chip
@@ -33,6 +33,7 @@ import l from './layout.module.css';
 import s from './PvpScreen.module.css';
 import { useClosePanel } from './shared';
 import { TrainerAvatar } from './TrainerCard';
+import { CupProgress } from './CupProgress';
 import { LiveMatches } from './LiveMatches';
 
 const NO_PARTY: readonly never[] = [];
@@ -234,6 +235,7 @@ function PvpBody({ friends, onClose }: { readonly friends: readonly FriendView[]
                 Ends in <b className={s.metaValue}>{timeLeft(info.cup.endsAt, now)}</b> · a full party of six at Lv {ARENA_LEVEL}
               </p>
             )}
+            {info?.cupProgress !== undefined && <CupProgress progress={info.cupProgress} />}
             {cupWhy !== null ? (
               <p className={s.lock} data-testid="pvp-cup-lock">
                 <span className={s.lockLabel}>Locked</span> {cupWhy}

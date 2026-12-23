@@ -28,6 +28,8 @@ import type { ArenaSession } from '../src/app/arena';
 import { routes } from '../src/app/router';
 import { createWorldSession, __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
+import { itemInfo } from '../src/data/content';
+import type { ArenaInfo } from '../src/state/arena';
 import { IDLE_STATUS, arenaBlockReason, arenaStatusText, cupLockReason, timeLeft, useArenaStore } from '../src/state/arena';
 import { useNotificationsStore } from '../src/state/notifications';
 import { useSessionStore } from '../src/state/session';
@@ -282,8 +284,8 @@ const INFO = {
   live: null,
 };
 
-function mountPvp(friends: unknown[] = []) {
-  useArenaStore.getState().setInfo(INFO, IDLE_STATUS);
+function mountPvp(friends: unknown[] = [], info: ArenaInfo = INFO) {
+  useArenaStore.getState().setInfo(info, IDLE_STATUS);
   // spectator mode: the Watch live card reads GET /arena/live (a test without its own mock gets an empty list)
   if (api.getMockImplementation() === undefined) api.mockImplementation(async (key: string) => (key === 'arenaLive' ? { matches: [] } : undefined));
   const router = createMemoryRouter([{ path: '/play/pvp', element: <PvpScreen />, loader: () => ({ available: true, friends }) }, { path: '/play', element: <ArenaHud /> }], {
@@ -308,6 +310,32 @@ describe('/play/pvp', () => {
     expect(screen.getByTestId('pvp-cup-lock').textContent).toContain(why);
     const cupButton = within(screen.getByTestId('pvp-mode-cup')).getByRole('button', { name: /Find a match/ });
     expect((cupButton as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('the cup shows the wins toward the next reward and what each pays; without the field (an older server) nothing', async () => {
+    const cupProgress = (wins: number) => ({
+      wins,
+      milestones: [
+        { id: 'cup-3', title: 'Cup Scout', wins: 3, items: { crest_orb: 2 }, reached: wins >= 3 },
+        { id: 'cup-7', title: 'Cup Contender', wins: 7, items: { prism_orb: 2 }, reached: wins >= 7 },
+        { id: 'cup-12', title: 'Cup Champion', wins: 12, items: { rarecandy: 1 }, reached: wins >= 12 },
+      ],
+    });
+    mountPvp([], { ...INFO, cupProgress: cupProgress(5) });
+    const box = await screen.findByTestId('pvp-cup-progress');
+    expect(screen.getByTestId('pvp-mode-cup').contains(box)).toBe(true);
+    expect(box.textContent).toContain('Wins 5 of 7 to the next reward');
+    const rows = () => within(screen.getByTestId('pvp-cup-progress')).getAllByRole('listitem').map((r) => r.textContent);
+    expect(rows()).toEqual([
+      `3 wins2 × ${itemInfo('crest_orb').name} Received`,
+      `7 wins2 × ${itemInfo('prism_orb').name}2 to go`,
+      `12 wins1 × ${itemInfo('rarecandy').name}7 to go`,
+    ]);
+    act(() => useArenaStore.getState().setInfo({ ...INFO, cupProgress: cupProgress(12) }, IDLE_STATUS));
+    expect(screen.getByTestId('pvp-cup-progress').textContent).toContain('You have every reward of this week’s cup.');
+    expect(within(screen.getByTestId('pvp-cup-progress')).queryByRole('progressbar')).toBeNull();
+    act(() => useArenaStore.getState().setInfo(INFO, IDLE_STATUS));
+    expect(screen.queryByTestId('pvp-cup-progress')).toBeNull();
   });
 
   it('queues (POST /arena/queue), shows the elapsed time, blocks the other starts and leaves', async () => {

@@ -383,6 +383,16 @@ export const guildAction = runner({
     toast('success', `${str(p['username'])} is now ${p['to'] === 'leader' ? 'the leader' : 'an officer'}.`);
     return res;
   },
+  async demote(p) {
+    const res = await apiFetch('guildDemote', { params: { id: str(p['id']) }, body: { playerId: str(p['playerId']) } });
+    toast('info', `${str(p['username'])} is a member again.`);
+    return res;
+  },
+  async motd(p) {
+    const res = await apiFetch('guildMotd', { params: { id: str(p['id']) }, body: { motd: str(p['motd']).trim() } });
+    toast('success', res.motd === '' ? 'The guild message is gone.' : 'Guild message saved.');
+    return res;
+  },
 });
 
 export const marketAction = runner({

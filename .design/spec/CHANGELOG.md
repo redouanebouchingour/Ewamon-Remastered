@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-23 · `20-client.md` §20.9.8, §20.9.9d · The guild message, Make member and the cup's rewards on screen
+Why: the client half of the entry below. The PvP screen named the week's cup but not that winning it pays, or how far the player is.
+Evidence: client `guild-friends.test.tsx` (who sees which button, the counter, a refusal, clearing, Escape), `arena.test.tsx` (the count, the three rewards, all received, an older server).
+Affects: `packages/client/src/{screens/{MyGuild,GuildMessage,CupProgress,PvpScreen}.tsx,app/actions.ts,net/errors.ts,state/arena.ts}`.
+
 ## 2026-12-23 · `00-spine.md` §4.7, §5.2; `30-server-netcode.md` §30.7.3 · Demoting an officer, writing the guild message, the week's cup progress
 Why: the guild message had a column and a repo method but no route, an officer could never be made a member again, and the PvP screen could not say how many cup wins the week has. The user asked for all three. Officers may write the message too, so `setMotd` no longer stops at the leader. `GET /arena` gains `cupProgress` as an optional field: an older client drops it, a newer client on an older server shows no milestones.
 Evidence: persist `social.test.ts` (roles and the message), server `social.test.ts` (who may demote and write, the filter and cap, the toasts, hand-over and leaving after a demotion), `cup-milestones.test.ts` (`cupProgress`), protocol `rest.test.ts` (153 routes).

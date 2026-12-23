@@ -39,12 +39,15 @@ type Role = 'leader' | 'officer' | 'member';
 let roles: readonly Role[] | null;
 let friends: string[];
 let calls: { path: string; body: unknown }[];
+let motd: string;
+/** the next POST answers this instead (a refusal) */
+let refuse: { status: number; code: string } | null;
 
 /** The viewer (from /me) is the guild's first member. */
 function guild() {
   const me = meFixture({});
   return roles === null ? null : {
-    id: GUILD, name: 'The Mire Wardens', tag: 'MIRE', leaderId: ID(1), motd: 'Mind the mud.', memberCount: roles.length, createdAt: at,
+    id: GUILD, name: 'The Mire Wardens', tag: 'MIRE', leaderId: ID(1), motd, memberCount: roles.length, createdAt: at,
     members: roles.map((role, i) => ({ playerId: i === 0 ? me.id : ID(i), username: i === 0 ? me.username : `mate_${i}`, role, joinedAt: at })),
   };
 }
@@ -53,8 +56,15 @@ const lists = () => ({ friends: friends.map((username, i) => ({ id: ID(i + 1), u
 function respond(url: string, init?: RequestInit): Response {
   const path = url.replace(/^\/api/, '').split('?')[0]!;
   if (init?.method === 'POST' && (path.startsWith('/guilds/') || path === '/friends/remove')) {
-    const body = JSON.parse(String(init.body)) as { username?: string };
+    const body = JSON.parse(String(init.body)) as { username?: string; motd?: string };
     calls.push({ path, body });
+    if (refuse !== null) {
+      const { status, code } = refuse;
+      refuse = null;
+      return json({ code }, status);
+    }
+    if (path.endsWith('/motd')) motd = body.motd!;
+    if (path.endsWith('/demote')) roles = roles!.map((r) => (r === 'officer' ? 'member' : r));
     if (path === '/friends/remove') {
       friends = friends.filter((f) => f !== body.username);
       return json(lists());
@@ -81,6 +91,8 @@ beforeEach(() => {
   calls = [];
   roles = null;
   friends = [];
+  motd = 'Mind the mud.';
+  refuse = null;
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => respond(url, init)));
 });
 afterEach(() => {
@@ -116,6 +128,75 @@ describe('the own guild', () => {
     await press(within(panel).getByRole('button', { name: 'Remove mate_2 from the guild' }));
     await press(within(screen.getByRole('dialog', { name: 'Remove mate_2' })).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(calls).toEqual([{ path: `/guilds/${GUILD}/kick`, body: { playerId: ID(2) } }]), LONG);
+  });
+
+  it('the leader makes an officer a member again, after a question; nobody else can', { timeout: 30_000 }, async () => {
+    roles = ['leader', 'officer', 'member'];
+    const panel = await mount('/play/guild', 'Guild');
+    expect(names(panel).filter((n) => /a member again/.test(n))).toEqual(['Make mate_1 a member again']);
+    await press(within(panel).getByRole('button', { name: 'Make mate_1 a member again' }));
+    const dialog = screen.getByRole('dialog', { name: 'Back to member' });
+    expect(dialog.textContent).toContain('mate_1 stays in the guild');
+    expect(calls).toEqual([]);
+    await press(within(dialog).getByRole('button', { name: 'Make member' }));
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Make mate_1 an officer' })).toBeTruthy(), LONG);
+    expect(calls).toEqual([{ path: `/guilds/${GUILD}/demote`, body: { playerId: ID(1) } }]);
+    expect(names(panel).filter((n) => /a member again/.test(n))).toEqual([]);
+  });
+
+  it('an officer edits the guild message: a counter, the refusal in words, then saved', { timeout: 30_000 }, async () => {
+    roles = ['officer', 'leader', 'officer'];
+    const panel = await mount('/play/guild', 'Guild');
+    const box = within(panel).getByRole('region', { name: 'Guild message' });
+    // an officer never demotes
+    expect(names(panel).filter((n) => /a member again/.test(n))).toEqual([]);
+    await press(within(box).getByRole('button', { name: 'Edit the guild message' }));
+    const field = within(box).getByRole('textbox', { name: 'Guild message' }) as HTMLInputElement;
+    expect([field.value, field.maxLength]).toEqual(['Mind the mud.', 200]);
+    expect(box.textContent).toContain('13 / 200');
+    const save = (): HTMLButtonElement => within(box).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save().disabled).toBe(true);
+
+    fireEvent.change(field, { target: { value: 'a rude word' } });
+    refuse = { status: 400, code: 'blockedWord' };
+    await press(save());
+    await waitFor(() => expect(within(box).getByRole('alert').textContent).toBe('That word is not allowed.'), LONG);
+    // the text is still there, and the refusal goes with the next key
+    expect(field.value).toBe('a rude word');
+    fireEvent.change(field, { target: { value: ' Raid on Friday ' } });
+    expect(within(box).queryByRole('alert')).toBeNull();
+    await press(save());
+    await waitFor(() => expect(within(box).queryByRole('textbox')).toBeNull(), LONG);
+    expect(within(box).getByText('Raid on Friday')).toBeTruthy();
+    expect(calls.map((c) => c.body)).toEqual([{ motd: 'a rude word' }, { motd: 'Raid on Friday' }]);
+  });
+
+  it('Escape leaves the message editor and keeps the screen; saving it empty takes it down', { timeout: 30_000 }, async () => {
+    roles = ['leader', 'member'];
+    const panel = await mount('/play/guild', 'Guild');
+    const box = within(panel).getByRole('region', { name: 'Guild message' });
+    const edit = () => press(within(box).getByRole('button', { name: 'Edit the guild message' }));
+    await edit();
+    fireEvent.change(within(box).getByRole('textbox'), { target: { value: '' } });
+    fireEvent.keyDown(within(box).getByRole('textbox'), { key: 'Escape' });
+    expect(within(box).getByText('Mind the mud.')).toBeTruthy();
+    expect(calls).toEqual([]);
+    await edit();
+    fireEvent.change(within(box).getByRole('textbox'), { target: { value: '' } });
+    await press(within(box).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(within(box).getByRole('button', { name: 'Write a guild message' })).toBeTruthy(), LONG);
+    expect(calls.map((c) => c.body)).toEqual([{ motd: '' }]);
+  });
+
+  it('a member reads the message and has no Edit; without one there is nothing to show', { timeout: 30_000 }, async () => {
+    roles = ['member', 'leader'];
+    const panel = await mount('/play/guild', 'Guild');
+    expect(within(panel).getByText('Mind the mud.')).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: /guild message/ })).toBeNull();
+    cleanup();
+    motd = '';
+    const again = await mount('/play/guild', 'Guild');
+    expect(within(again).queryByRole('region', { name: 'Guild message' })).toBeNull();
   });
 
   it('an officer removes members only; a member just leaves', { timeout: 30_000 }, async () => {

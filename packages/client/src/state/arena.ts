@@ -7,7 +7,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { ARENA_KIND_LABELS, ARENA_LEVEL } from '@ewa/protocol';
-import type { ArenaCupView, ArenaDifficulty, ArenaKind, ArenaMode, ArenaRules, ArenaStatus, DailyInfo, ServerMessageOf } from '@ewa/protocol';
+import type { ArenaCupProgress, ArenaCupView, ArenaDifficulty, ArenaKind, ArenaMode, ArenaRules, ArenaStatus, DailyInfo, ServerMessageOf } from '@ewa/protocol';
 import { CUP_PARTY_SIZE, cupRefusal, weeklyCup } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
 
@@ -18,6 +18,8 @@ export interface ArenaInfo {
   readonly rankedMatches: number;
   readonly level: number;
   readonly cup: ArenaCupView;
+  /** the week's cup wins and what they pay; absent on an older server */
+  readonly cupProgress?: ArenaCupProgress | undefined;
   readonly live: { readonly roomId: string } | null;
 }
 
