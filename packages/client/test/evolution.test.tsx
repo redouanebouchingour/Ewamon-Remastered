@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * §20.5.6 (amended 2026-10-05) — the evolution sequence on the client:
+ * §20.5.6 (amended 2026-10-05): the evolution sequence on the client:
  * - server truth first: the sequence starts only after `POST /creature/:id/evolve` answered, with the response's
  *   species; a failed call plays nothing (the toast explains, the prompt stays);
  * - every evolve path reaches it: the post-battle prompt (queued after the result card) and the Party screen's Rare

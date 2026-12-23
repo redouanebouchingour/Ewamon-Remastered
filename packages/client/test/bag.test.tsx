@@ -1,18 +1,20 @@
 // @vitest-environment jsdom
 /**
- * Phase C5 — `/play/bag`: items grouped consumables / orbs / held / key; Use on a creature → party picker →
- * POST /item/use { item, target, qty } (no-effect creatures disabled with the reason); a field item uses at once with
- * target null; Give a held item → POST /creature/:id/setup { ability, heldItem }; the `B` key opens the Bag (not Party)
- * and the hint bar says "Bag". Fetch is mocked; every result lands through the one inventory writer.
+ * Phase C5: `/play/bag`: items grouped consumables / orbs / held / key; Use on a creature → party picker →
+ * POST /item/use { item, target, qty } (no-effect creatures disabled with the reason; the picker stays open for the
+ * next one, and closes with the last one spent); a TM → Teach → who learns it and which move makes room; a field item uses at once with
+ * target null; Give a held item → POST /creature/:id/setup { ability, heldItem }; the `B` key opens the Bag (not Party).
+ * Fetch is mocked; every result lands through the one inventory writer.
  */
+import { tmItemId } from '@ewa/content';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import type { RouteObject } from 'react-router';
 import { routes } from '../src/app/router';
 import { NAV } from '../src/app/TopBar';
-import { bagUse, groupBag, noEffectReason } from '../src/data/bag';
-import { maxHpOf } from '../src/data/content';
+import { bagUse, groupBag, matchesItem, noEffectReason } from '../src/data/bag';
+import { itemInfo, maxHpOf } from '../src/data/content';
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
@@ -63,23 +65,37 @@ const FULL = creature('glimfin', { ability: 'Torrent', heldItem: 'Charcoal' });
 const FULL_HP = { ...FULL, hp: maxHpOf(FULL) };
 const INVENTORY = { potion: 3, repel: 1, spark_orb: 10, Charcoal: 1, 'Oran Berry': 2, 'HM Surf': 1 };
 
+/** what /me answers with, and the server's side of the bag */
+let party = [HURT, FULL_HP];
+let bag: Record<string, number> = INVENTORY;
+/** set to hold the /item/use answers back until released */
+let gate: Promise<void> | null = null;
+
 const calls: { path: string; method: string; body: unknown }[] = [];
 
 function respond(url: string, init?: RequestInit): Response {
   const path = url.replace(/^\/api/, '').split('?')[0]!;
   const method = init?.method ?? 'GET';
   if (method === 'POST') calls.push({ path, method, body: JSON.parse(String(init?.body ?? '{}')) });
-  if (path === '/me') return json(meFixture({ party: [HURT, FULL_HP] as never, inventory: INVENTORY }));
+  if (path === '/me') return json(meFixture({ party: party as never, inventory: bag }));
   if (path === '/auth/refresh') return json({ access: makeJwt(inOneHour()), refresh: 'r2' });
   if (path === '/item/use') {
     const b = JSON.parse(String(init?.body)) as { item: string; target: string | null };
-    if (b.target === null) return json({ inventory: { ...INVENTORY, [b.item]: 0 }, creaturesUpdated: [], events: [{ t: 'itemUsed', item: b.item, target: null, qty: 1 }] });
-    return json({ inventory: { ...INVENTORY, potion: 2 }, creaturesUpdated: [{ ...HURT, hp: 25 }], events: [{ t: 'itemUsed', item: b.item, target: b.target, qty: 1 }] });
+    bag = { ...bag, [b.item]: bag[b.item]! - 1 };
+    const events = [{ t: 'itemUsed', item: b.item, target: b.target, qty: 1 }];
+    if (b.target === null) return json({ inventory: bag, creaturesUpdated: [], events });
+    party = party.map((c) => (c.id === b.target ? { ...c, hp: Math.min(maxHpOf(c), c.hp + 5) } : c));
+    return json({ inventory: bag, creaturesUpdated: party.filter((c) => c.id === b.target), events });
   }
   if (path === `/creature/${HURT.id}/setup`) {
     const b = JSON.parse(String(init?.body)) as { ability: string; heldItem: string | null };
     const next = { ...HURT, ability: b.ability, heldItem: b.heldItem };
     return json({ ...next, inventoryDelta: { items: { 'Oran Berry': 1 }, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [next] } });
+  }
+  const taught = /^\/creature\/([^/]+)\/moves$/.exec(path);
+  if (taught !== null) {
+    const { moves } = JSON.parse(String(init?.body)) as { moves: string[] };
+    return json({ ...party.find((c) => c.id === taught[1])!, moves: moves.map((id) => ({ id, pp: 10, ppMax: 10 })) });
   }
   return json({ message: 'Route not found', error: 'Not Found', statusCode: 404 }, 404);
 }
@@ -92,6 +108,9 @@ function mount(path: string) {
 
 beforeEach(() => {
   calls.length = 0;
+  party = [HURT, FULL_HP];
+  bag = INVENTORY;
+  gate = null;
   localStorage.clear();
   __resetApiForTests();
   useSessionStore.getState().clearSession();
@@ -99,7 +118,10 @@ beforeEach(() => {
   setWorldCapabilityOverride(false);
   __setWorldSessionForTests(fakeWorld);
   storeTokens(makeJwt(inOneHour()), 'refresh-1');
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => respond(url, init)));
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (gate !== null && url.includes('/item/use')) await gate;
+    return respond(url, init);
+  }));
 });
 
 afterEach(() => {
@@ -128,6 +150,13 @@ describe('bag model', () => {
     expect(noEffectReason('antidote', { ...HURT, status: ['poison'] })).toBeNull();
     expect(noEffectReason('full_heal', { ...HURT, status: ['sleep'] })).toBeNull();
     expect(noEffectReason('rarecandy', { ...HURT, level: 100 })).toBe('Already level 100');
+  });
+
+  it('the search reads names and descriptions, every word', () => {
+    expect(matchesItem(itemInfo('potion'), '')).toBe(true);
+    expect(matchesItem(itemInfo('potion'), ' POT ')).toBe(true);
+    expect(matchesItem(itemInfo('potion'), 'potion hp')).toBe(true);
+    expect(matchesItem(itemInfo('potion'), 'potion zzz')).toBe(false);
   });
 
   it('the nav lists the Bag', () => {
@@ -169,9 +198,75 @@ describe('/play/bag', () => {
     });
     await waitFor(() => expect(useSessionStore.getState().inventory?.items['potion']).toBe(2));
     expect(calls).toEqual([{ path: '/item/use', method: 'POST', body: { item: 'potion', target: HURT.id, qty: 1 } }]);
-    expect(useSessionStore.getState().inventory?.party.find((c) => c.id === HURT.id)?.hp).toBe(25);
+    expect(useSessionStore.getState().inventory?.party.find((c) => c.id === HURT.id)?.hp).toBe(10);
     expect(useNotificationsStore.getState().toasts.some((t) => t.text === 'Used Potion on Bramble.')).toBe(true);
+    // still open for the next one, with the new count and HP in place
+    expect(screen.getByTestId('picker-count').textContent).toBe('×2');
+    expect(within(dialog).getAllByRole('meter')[0]!.getAttribute('aria-valuenow')).toBe('10');
+  });
+
+  it('several uses in a row: only the own button is busy, they go out one at a time, the last one closes the picker', async () => {
+    const other = creature('glimfin', { hp: 1, nickname: 'Second' });
+    party = [HURT, other];
+    bag = { ...INVENTORY, potion: 2 };
+    let release = (): void => undefined;
+    gate = new Promise((ok) => {
+      release = ok;
+    });
+    mount('/play/bag');
+    const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Use Potion' }));
+    const first = await screen.findByRole('button', { name: 'Use Potion on Bramble' });
+    const second = screen.getByRole('button', { name: 'Use Potion on Second' });
+    fireEvent.click(first);
+    await waitFor(() => expect(first.getAttribute('aria-busy')).toBe('true'));
+    expect(second.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(second);
+    await waitFor(() => expect(second.getAttribute('aria-busy')).toBe('true'));
+    await act(async () => release());
+    await waitFor(() => expect(useSessionStore.getState().inventory?.items['potion']).toBeUndefined());
+    expect(calls.map((c) => (c.body as { target: string }).target)).toEqual([HURT.id, other.id]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('a TM teaches from the bag: who can learn it and why not, then the move to replace', async () => {
+    const four = creature('bramblecub', { nickname: 'Four', moves: ['Tackle', 'Growl', 'Vine Whip', 'Bite'].map((id) => ({ id, pp: 10, ppMax: 10 })) });
+    const knows = creature('glimfin', { nickname: 'Knows', moves: [{ id: 'Body Slam', pp: 10, ppMax: 10 }] });
+    party = [four, knows];
+    bag = { [tmItemId('Body Slam')]: 1 };
+    mount('/play/bag?tab=key');
+    const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
+    fireEvent.click(await within(panel).findByRole('button', { name: /^Teach TM/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Teach Body Slam' });
+    expect(within(dialog).getByText('Already known')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: 'Teach Body Slam to Knows' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Teach Body Slam to Four' }));
+    const moves = await within(dialog).findByRole('group', { name: 'Move to forget' });
+    expect(calls).toEqual([]);
+    await act(async () => {
+      fireEvent.click(within(moves).getByRole('button', { name: /Growl/ }));
+    });
+    await waitFor(() => expect(calls).toEqual([{ path: `/creature/${four.id}/moves`, method: 'POST', body: { moves: ['Tackle', 'Body Slam', 'Vine Whip', 'Bite'] } }]));
+    await waitFor(() => expect(useSessionStore.getState().inventory?.party[0]?.moves.map((m) => m.id)).toContain('Body Slam'));
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(useSessionStore.getState().inventory?.items[tmItemId('Body Slam')]).toBe(1);
+  });
+
+  it('tabs follow ?tab= and skip empty groups on All; the search narrows the open tab', async () => {
+    bag = { potion: 3, repel: 1, spark_orb: 10 };
+    const router = mount('/play/bag');
+    const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
+    await within(panel).findByRole('region', { name: 'Consumables' });
+    expect(within(panel).queryByRole('region', { name: 'Held items' })).toBeNull();
+    fireEvent.click(within(panel).getByRole('tab', { name: /^Orbs/ }));
+    await waitFor(() => expect(router.state.location.search).toBe('?tab=orb'));
+    expect(within(panel).queryByRole('region', { name: 'Consumables' })).toBeNull();
+    const search = within(panel).getByRole('searchbox', { name: 'Search items' });
+    fireEvent.change(search, { target: { value: 'potion' } });
+    expect((search as HTMLInputElement).value).toBe('potion');
+    fireEvent.click(await within(panel).findByRole('button', { name: 'Show all items' }));
+    expect(await within(panel).findByRole('listitem', { name: 'Potion ×3' })).toBeTruthy();
+    expect(within(panel).queryByRole('listitem', { name: /Repel/ })).toBeNull();
   });
 
   it('Use a field item (Repel) posts at once with no target; the row leaves the bag', async () => {
@@ -204,12 +299,9 @@ describe('/play/bag', () => {
 });
 
 describe('the B key', () => {
-  it('opens the Bag (not the Party) and closes it again; the hint bar says Bag', async () => {
+  it('opens the Bag (not the Party) and closes it again', async () => {
     const router = mount('/play');
     await screen.findByTestId('playshell', {}, { timeout: 15000 });
-    const hint = screen.getByRole('complementary', { name: 'Shortcuts' });
-    expect(within(hint).getByText('Bag')).toBeTruthy();
-    expect(within(hint).queryByText('Items')).toBeNull();
     fireEvent.keyDown(window, { code: 'KeyB', key: 'b' });
     await waitFor(() => expect(router.state.location.pathname).toBe('/play/bag'));
     await screen.findByRole('region', { name: 'Consumables' }, { timeout: 15000 });

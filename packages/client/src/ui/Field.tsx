@@ -1,5 +1,5 @@
-import { useId } from 'react';
-import type { ChangeEvent, ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ChangeEvent, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
 import s from './Field.module.css';
 import { cx } from './cx';
 import { Icon } from './Icon';
@@ -159,19 +159,45 @@ export interface SegmentedProps<V extends string> {
   readonly options: readonly SelectOption<V>[];
   readonly onChange: (v: V) => void;
   readonly className?: string;
+  /** the arrows only move the focus; Enter, Space or a click chooses (a choice with consequences) */
+  readonly manual?: boolean;
 }
 
-/** A radio group drawn as one pill (tri-state reduced motion, battle text speed, DM policy). */
-export function Segmented<V extends string>({ label, value, options, onChange, className }: SegmentedProps<V>) {
+/**
+ * A radio group drawn as one pill (tri-state reduced motion, battle text speed, DM policy). One tab stop: the arrows,
+ * Home and End move the focus and the choice together (`manual`: the focus alone).
+ */
+export function Segmented<V extends string>({ label, value, options, onChange, className, manual = false }: SegmentedProps<V>) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const selected = options.findIndex((o) => o.value === value);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
+    // from the focused segment: an owner may apply (or refuse) the choice late
+    const i = Math.max(0, refs.current.findIndex((el) => el !== null && el === document.activeElement));
+    const n = options.length;
+    let next = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % n;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + n) % n;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = n - 1;
+    const o = options[next];
+    if (o === undefined) return;
+    e.preventDefault();
+    if (!manual && o.value !== value) onChange(o.value);
+    refs.current[next]?.focus();
+  };
   return (
-    <div data-testid="segmented" role="radiogroup" aria-label={label} className={cx(s.segmented, className)}>
-      {options.map((o) => (
+    <div data-testid="segmented" role="radiogroup" aria-label={label} className={cx(s.segmented, className)} onKeyDown={onKeyDown}>
+      {options.map((o, i) => (
         <button
           key={o.value}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
           type="button"
           role="radio"
-          aria-checked={o.value === value}
-          className={cx(s.segment, o.value === value && s.segmentOn)}
+          aria-checked={i === selected}
+          tabIndex={i === Math.max(0, selected) ? 0 : -1}
+          className={cx(s.segment, i === selected && s.segmentOn)}
           onClick={() => onChange(o.value)}
         >
           {o.label}
@@ -190,30 +216,103 @@ export interface StepperProps {
   readonly className?: string;
 }
 
-/** Quantity 1..99 (§20.9.6). */
+/** Holding a stepper button: the wait before it repeats, then the pace. */
+const HOLD_DELAY_MS = 400;
+const HOLD_EVERY_MS = 70;
+
+/**
+ * Quantity 1..99 (§20.9.6). The field is typed in freely (empty or out of range for a moment): the owner always holds a
+ * valid number, and blur or Enter puts that number back in the field. - and + repeat while held.
+ */
 export function Stepper({ value, min, max, onChange, label, className }: StepperProps) {
   const clamp = (v: number): number => Math.min(max, Math.max(min, Math.round(v)));
+  /** the text being typed; null shows the value */
+  const [draft, setDraft] = useState<string | null>(null);
+  const step = (dir: 1 | -1): boolean => {
+    const next = clamp(value + dir);
+    setDraft(null);
+    if (next === value) return false;
+    onChange(next);
+    return true;
+  };
+  // the hold timer always steps from the last render's value
+  const latest = useRef(step);
+  latest.current = step;
+  const stop = useRef<(() => void) | null>(null);
+  /** a hold that repeated already counted: its closing click does not */
+  const repeated = useRef(false);
+  useEffect(() => () => stop.current?.(), []);
+
+  const hold = (e: PointerEvent, dir: 1 | -1): void => {
+    if (e.button > 0) return;
+    stop.current?.();
+    repeated.current = false;
+    let timer = setTimeout(function tick() {
+      repeated.current = true;
+      if (latest.current(dir)) timer = setTimeout(tick, HOLD_EVERY_MS);
+      else stop.current?.();
+    }, HOLD_DELAY_MS);
+    // on the window: a button disabled at the limit gets no pointerup of its own
+    const end = (): void => {
+      clearTimeout(timer);
+      for (const ev of ['pointerup', 'pointercancel', 'blur']) window.removeEventListener(ev, end);
+      stop.current = null;
+    };
+    for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, end);
+    stop.current = end;
+  };
+  const click = (e: MouseEvent, dir: 1 | -1): void => {
+    // detail 0 is the keyboard
+    if (repeated.current && e.detail !== 0) {
+      repeated.current = false;
+      return;
+    }
+    step(dir);
+  };
+  const button = (dir: 1 | -1) => (
+    <button
+      type="button"
+      className={s.stepBtn}
+      onPointerDown={(e) => hold(e, dir)}
+      onPointerLeave={() => stop.current?.()}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => click(e, dir)}
+      disabled={dir < 0 ? value <= min : value >= max}
+      aria-label={`${dir < 0 ? 'Decrease' : 'Increase'} ${label}`}
+    >
+      <Icon name={dir < 0 ? 'minus' : 'plus'} size="sm" />
+    </button>
+  );
   return (
     <div data-testid="stepper" className={cx(s.stepper, className)} role="group" aria-label={label}>
-      <button type="button" className={s.stepBtn} onClick={() => onChange(clamp(value - 1))} disabled={value <= min} aria-label={`Decrease ${label}`}>
-        <Icon name="minus" size="sm" />
-      </button>
+      {button(-1)}
       <input
         className={s.stepInput}
-        type="number"
+        type="text"
+        role="spinbutton"
         inputMode="numeric"
-        min={min}
-        max={max}
-        value={value}
+        autoComplete="off"
+        value={draft ?? String(value)}
         aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => {
-          const n = Number(e.currentTarget.value);
-          if (Number.isFinite(n)) onChange(clamp(n));
+          const text = e.currentTarget.value.replace(/\D/g, '');
+          setDraft(text);
+          if (text !== '') onChange(clamp(Number(text)));
+        }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') setDraft(null);
+          else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            step(e.key === 'ArrowUp' ? 1 : -1);
+          }
         }}
       />
-      <button type="button" className={s.stepBtn} onClick={() => onChange(clamp(value + 1))} disabled={value >= max} aria-label={`Increase ${label}`}>
-        <Icon name="plus" size="sm" />
-      </button>
+      {button(1)}
     </div>
   );
 }

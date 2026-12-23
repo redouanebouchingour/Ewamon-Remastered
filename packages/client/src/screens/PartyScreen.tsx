@@ -2,12 +2,13 @@
  * `/play/party` (SPEC §20.9.3), Broadcast layout (2026-10-11): a lineup of the six slots as cards across the top
  * (type-colour slab with the sprite and slot number, name, level, skewed HP bar), keyboard-reorderable (Alt+↑/↓,
  * and Alt+←/→ along the row) and pointer-draggable; a reorder commits `POST /party/reorder` on drop (optimistic
- * order, reverted on error). Below: the selected creature's detail band (`?c=<id>` keeps the selection across
- * reloads). Empty: impossible (party ≥ 1). Loading: none (store). Error: toast.
+ * order, reverted on error). The arrows alone move focus between the cards; an empty slot opens the box. Below: the
+ * selected creature's detail band (`?c=<id>` keeps the selection across reloads). Empty: impossible (party ≥ 1).
+ * Loading: none (store). Error: toast.
  */
 import { useEffect, useMemo, useState } from 'react';
 import type { DragEvent, KeyboardEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { FIELD_POWER_TEXT, FIELD_POWER_TYPE, fieldLead, fieldPowersOf, zone as zoneDef } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
 import { displayName, itemInfo, maxHpOf, typesOf, wornForm } from '../data/content';
@@ -27,6 +28,7 @@ import type { IconName } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import { CreatureDetail } from './CreatureDetail';
 import { EggShelf } from './EggShelf';
+import { useRoving } from './box/useRoving';
 import s from './PartyScreen.module.css';
 import { useClosePanel, useIntent } from './shared';
 
@@ -50,7 +52,7 @@ const MARK: Readonly<Record<CreatureBadge, { readonly icon: IconName; readonly l
 };
 
 /** One lineup card: the type slab with the sprite and the slot number, then name · level · skewed HP bar. */
-function LineupCard({ creature: c, slot, selected, leads, onSelect }: { readonly creature: CreatureInstance; readonly slot: number; readonly selected: boolean; readonly leads: boolean; readonly onSelect: () => void }) {
+function LineupCard({ creature: c, slot, selected, leads, tabIndex, onSelect }: { readonly creature: CreatureInstance; readonly slot: number; readonly selected: boolean; readonly leads: boolean; readonly tabIndex: 0 | -1; readonly onSelect: () => void }) {
   // a held relic puts ravatar in its form: the form's art and types, and the powers they give
   const types = typesOf(c);
   const form = wornForm(c);
@@ -69,6 +71,8 @@ function LineupCard({ creature: c, slot, selected, leads, onSelect }: { readonly
       type="button"
       className={cx(s.card, selected && s.selected, fainted && s.fainted)}
       data-type={types[0] ?? 'Normal'}
+      data-rove={c.id}
+      tabIndex={tabIndex}
       aria-pressed={selected}
       aria-label={`${name}${form !== null ? ` in ${form.name}` : ''}, level ${c.level}, ${c.hp} of ${max} HP${fainted ? ', fainted' : ''}${formKinds.length > 0 ? `, ${formMarkLabel(formKinds).toLowerCase()}` : ''}, ${powerText}${leads ? ', walking with you' : ''}`}
       onClick={onSelect}
@@ -137,6 +141,7 @@ function LineupCard({ creature: c, slot, selected, leads, onSelect }: { readonly
 
 export function PartyScreen() {
   const close = useClosePanel();
+  const navigate = useNavigate();
   const party = useSessionStore((st) => st.inventory?.party ?? EMPTY);
   const zoneId = useSessionStore((st) => st.zoneId);
   const [params, setParams] = useSearchParams();
@@ -146,7 +151,7 @@ export function PartyScreen() {
   const [dragOver, setDragOver] = useState<number | null>(null);
 
   // the store is the truth: drop the optimistic order once the action settled (success re-orders the store,
-  // failure leaves it unchanged — i.e. the order reverts)
+  // failure leaves it unchanged, so the order reverts)
   useEffect(() => {
     if (fetcher.idle) setOptimistic(null);
   }, [fetcher.idle]);
@@ -164,6 +169,10 @@ export function PartyScreen() {
     p.set('c', id);
     return p;
   }, { replace: true });
+
+  const openBox = (): void => void navigate('/play/box');
+  const empties = Array.from({ length: Math.max(0, 6 - ordered.length) }, (_, k) => ordered.length + k + 1);
+  const rove = useRoving([...ordered.map((c) => c.id), ...empties.map((n) => `empty-${n}`)], selected?.id ?? null);
 
   const commit = (order: string[]): void => {
     setOptimistic(order);
@@ -205,7 +214,7 @@ export function PartyScreen() {
     <Panel
       title="Party"
       eyebrow={`${ordered.length} / 6 slots`}
-      subtitle="Drag to reorder, or Alt + ↑/↓. The first creature leads every battle and walks with you; its type gives it a field power."
+      subtitle="Drag to reorder, or Alt + arrow keys. The first creature leads every battle and walks with you; its type gives it a field power."
       onClose={close}
       actions={
         <>
@@ -228,6 +237,9 @@ export function PartyScreen() {
               Heal party
             </Button>
           )}
+          <Button icon="box" onClick={openBox}>
+            Box
+          </Button>
         </>
       }
     >
@@ -235,7 +247,7 @@ export function PartyScreen() {
         <EmptyState icon="party" title="No party yet" hint="Your party loads with your profile." />
       ) : (
         <div className={s.screen}>
-          <ol className={s.lineup} aria-label="Party order">
+          <ol className={s.lineup} aria-label="Party order" {...rove.container}>
             {ordered.map((c, i) => (
               <li
                 key={c.id}
@@ -258,15 +270,17 @@ export function PartyScreen() {
                 onDrop={(e) => onDrop(e, i)}
                 onKeyDown={(e) => onKey(e, i)}
               >
-                <LineupCard creature={c} slot={i + 1} selected={selected?.id === c.id} leads={c.id === walker} onSelect={() => select(c.id)} />
+                <LineupCard creature={c} slot={i + 1} selected={selected?.id === c.id} leads={c.id === walker} tabIndex={rove.tabIndexOf(c.id)} onSelect={() => select(c.id)} />
               </li>
             ))}
-            {Array.from({ length: Math.max(0, 6 - ordered.length) }, (_, k) => (
-              <li key={`empty-${k}`} className={cx(s.slot, s.emptySlot)}>
-                <span className={s.emptyNo} aria-hidden>
-                  {String(ordered.length + k + 1).padStart(2, '0')}
-                </span>
-                <span className={s.emptyText}>Empty slot — withdraw from your box</span>
+            {empties.map((n) => (
+              <li key={`empty-${n}`} className={s.slot}>
+                <button type="button" className={s.emptySlot} data-rove={`empty-${n}`} tabIndex={rove.tabIndexOf(`empty-${n}`)} aria-label={`Empty slot ${n}: open the box`} onClick={openBox}>
+                  <span className={s.emptyNo}>{String(n).padStart(2, '0')}</span>
+                  <span className={s.emptyText}>
+                    <Icon name="plus" size="sm" /> Fill from your box
+                  </span>
+                </button>
               </li>
             ))}
           </ol>

@@ -228,7 +228,7 @@ export function teachRefusal(c: Pick<CreatureInstance, 'speciesId' | 'moves'>, m
   const mv = moveMap.get(moveId);
   if (sp === undefined || mv === undefined) return 'Unknown move';
   if (c.moves.some((m) => m.id === moveId)) return 'Already known';
-  return canLearnMachineMove(sp, mv) ? null : `Needs a ${mv.type}-type`;
+  return canLearnMachineMove(sp, mv) ? null : `Needs ${/^[AEIOU]/.test(mv.type) ? 'an' : 'a'} ${mv.type}-type`;
 }
 /** True for items whose effect can be applied several times in one request (`qty` > 1). */
 export const MULTI_USE_ITEMS: ReadonlySet<string> = new Set(CONSUMABLES.filter((c) => c.effect.kind === 'rareCandy').map((c) => c.id));

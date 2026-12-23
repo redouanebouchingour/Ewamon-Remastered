@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { CreatureInstance } from '@ewa/core';
 import { displayName, itemInfo, maxHpOf, typesOf, wornForm } from '../data/content';
 import s from './CreatureCard.module.css';
@@ -13,16 +13,24 @@ import { FALLEN_RIBBON } from '@ewa/content';
 
 export type CreatureBadge = 'favorite' | 'locked' | 'alpha' | 'shiny' | 'listed' | 'fallen';
 
-/** SPEC §20.2.4 props, plus `caption` (showcase flavour line) and `trailing` (row-end slot). */
+/** The press that chose a card: a click, or Enter / Space (its Ctrl / Shift state starts a multi-selection in the box). */
+export type CardPress = MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>;
+
+/** SPEC §20.2.4 props, plus `caption` (showcase flavour line), `trailing` (row-end slot) and the grid ones. */
 export interface CreatureCardProps {
   readonly creature: CreatureInstance;
   readonly variant?: 'row' | 'tile' | 'showcase';
   readonly selected?: boolean;
   readonly draggable?: boolean;
-  readonly onClick?: () => void;
+  readonly onClick?: (e: CardPress) => void;
   readonly badges?: readonly CreatureBadge[];
   readonly caption?: string;
   readonly trailing?: ReactNode;
+  /** a tile's hover / focus text (default: name and level); lines split on \n */
+  readonly title?: string;
+  /** in a roving grid: the tile's id for the arrow keys, and whether it is the grid's Tab stop */
+  readonly rove?: string;
+  readonly tabIndex?: 0 | -1;
   readonly className?: string;
 }
 
@@ -64,6 +72,9 @@ export function CreatureCard({
   badges,
   caption,
   trailing,
+  title,
+  rove,
+  tabIndex = 0,
   className,
 }: CreatureCardProps) {
   const types = typesOf(creature);
@@ -75,14 +86,15 @@ export function CreatureCard({
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
     if (onClick !== undefined && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      onClick();
+      onClick(e);
     }
   };
   const common = {
     'data-testid': 'creaturecard',
     'data-type': types[0] ?? 'Normal',
     role: interactive ? 'button' : undefined,
-    tabIndex: interactive ? 0 : undefined,
+    tabIndex: interactive ? tabIndex : undefined,
+    'data-rove': rove,
     'aria-pressed': interactive ? selected : undefined,
     'aria-label': interactive ? `${name}, level ${creature.level}` : undefined,
     draggable: draggable || undefined,
@@ -92,7 +104,7 @@ export function CreatureCard({
 
   if (variant === 'tile') {
     return (
-      <div {...common} className={cx(s.card, s.tile, interactive && s.interactive, selected && s.selected, draggable && s.draggable, className)} title={`${name} · Lv ${creature.level}`}>
+      <div {...common} className={cx(s.card, s.tile, interactive && s.interactive, selected && s.selected, draggable && s.draggable, className)} title={title ?? `${name} · Lv ${creature.level}`}>
         <CreatureSprite speciesId={creature.speciesId} form={form} shiny={creature.isShiny === true} size="lg" className={s.tileSprite} />
         <span className={s.tileLevel}>{creature.level}</span>
         <Badges list={list} />

@@ -110,7 +110,7 @@ describe('display helpers', () => {
   it('owned TMs, teach refusals, stone targets and trade targets mirror the server rules', () => {
     expect(ownedTmMoves(INVENTORY)).toEqual(['Ice Beam', 'Shadow Ball']); // TM order
     expect(teachRefusal(GHOST, 'Shadow Ball')).toBeNull(); // Ghost move, Ghost species
-    expect(teachRefusal(GHOST, 'Ice Beam')).toBe('Needs a Ice-type');
+    expect(teachRefusal(GHOST, 'Ice Beam')).toBe('Needs an Ice-type');
     expect(teachRefusal(GHOST, 'Body Slam')).toBeNull(); // Normal: anyone
     expect(teachRefusal(GHOST, 'Lick')).toBe('Already known');
     const embrock = creature('embrock');

@@ -1,27 +1,26 @@
 /**
- * The selected creature's detail column (SPEC §20.9.3, reused by Box §20.9.4): stats "at level" (core calcStat —
- * display only), four MoveButtons with PP, ability + held item (`POST /creature/:id/setup`), nickname
- * (`/nickname`), favourite/lock (`/flags`), release (danger, confirm modal, refused when locked); the honor ledger of
+ * The selected creature's detail column (SPEC §20.9.3, reused by Box §20.9.4): stats "at level" (core calcStat,
+ * display only), the four moves with PP, Evolve when it is ready (the shared evolve prompt), ability + held item
+ * (applied on choosing, `POST /creature/:id/setup`), nickname (`/nickname`), favourite/lock (`/flags`), release (danger, confirm modal, refused when locked); the honor ledger of
  * a creature whose evolution it decides (dustcub, cryptorb, core honor.ts); its history (original trainer and events, `CreatureHistory`).
  */
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { HONOR_DELTAS, HONOR_MAX, HONOR_MIN, MAX_LEVEL, evolutionTarget, expToLevel, tracksHonor } from '@ewa/core';
 import type { CreatureInstance, SpeciesDef } from '@ewa/core';
-import { CREATURE_ITEMS, HELD_ITEMS, MULTI_USE_ITEMS, STONE_IDS, ability as abilityDef, displayName, itemInfo, maxHpOf, move as moveDef, species, statsOf, stoneTarget, typesOf, wornForm } from '../data/content';
+import { CREATURE_ITEMS, HELD_ITEMS, MULTI_USE_ITEMS, STONE_IDS, ability as abilityDef, displayName, itemInfo, maxHpOf, move as moveDef, species, speciesName, statsOf, stoneTarget, typesOf, wornForm } from '../data/content';
 import { navigateTo } from '../app/navigation';
 import { dexHref } from '../data/dexInfo';
 import { useSessionStore } from '../state/session';
+import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { badgesOf } from '../ui/CreatureCard';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { cssVars } from '../ui/cssVars';
-import { cx } from '../ui/cx';
 import { Select, TextField } from '../ui/Field';
 import { HpBar } from '../ui/HpBar';
 import { Icon } from '../ui/Icon';
 import { Modal } from '../ui/Modal';
-import { MoveButton } from '../ui/MoveButton';
 import { Pill } from '../ui/Pill';
 import { Toggle } from '../ui/Toggle';
 import { TypeBadge } from '../ui/TypeBadge';
@@ -29,6 +28,9 @@ import l from './layout.module.css';
 import s from './CreatureDetail.module.css';
 import type { IntentFetcher } from './shared';
 import { CreatureHistory } from './CreatureHistory';
+import { MoveList, MoveRow } from './detail/MoveRow';
+import { readyEvolution } from './detail/rules';
+import { useSetup } from './detail/useSetup';
 import { TeachSection } from './TeachSection';
 import { NEMESIS_SCAR_TEXT, isFallen, scarOfRibbons } from '@ewa/content';
 import type { NemesisScar } from '@ewa/content';
@@ -92,29 +94,33 @@ function ExpRow({ creature: c }: { readonly creature: CreatureInstance }) {
   );
 }
 
-/** The four moves as type-tagged rows: a type-colour edge, the name, its type, power and PP. */
-function MoveRows({ creature: c }: { readonly creature: CreatureInstance }) {
+function KnownMoves({ creature: c }: { readonly creature: CreatureInstance }) {
   return (
-    <ul className={s.moveRows} aria-label="Moves">
+    <MoveList label="Moves">
       {c.moves.map((m) => {
         const def = moveDef(m.id);
-        if (def === undefined) return null;
-        const low = m.ppMax > 0 && m.pp / m.ppMax <= 0.25;
-        return (
-          <li key={m.id} className={s.moveRow} data-type={def.type}>
-            <span className={s.moveName}>{def.id}</span>
-            <span className={s.moveMeta}>
-              <span className={s.moveType}>{def.type}</span>
-              <span>{def.power > 0 ? `Pow ${def.power}` : 'Status'}</span>
-              <span className={cx(s.movePp, low && s.movePpLow)}>
-                {m.pp}
-                <span className={s.movePpMax}>/{m.ppMax} PP</span>
-              </span>
-            </span>
-          </li>
-        );
+        return def === undefined ? null : <MoveRow key={m.id} move={def} pp={m} />;
       })}
-    </ul>
+    </MoveList>
+  );
+}
+
+/** Shown while the server would evolve the creature (also after "Not now"); it opens the shared evolve prompt. */
+function EvolveButton({ creature: c }: { readonly creature: CreatureInstance }) {
+  const inBattle = useUiStore((st) => st.battle !== null);
+  const ready = inBattle ? null : readyEvolution(c);
+  if (ready === null) return null;
+  const ask = (): void => {
+    const ui = useUiStore.getState();
+    if (ui.prompts.some((q) => q.kind === 'evolve' && q.creatureId === c.id)) return;
+    ui.enqueuePrompt({ kind: 'evolve', creatureId: c.id, into: ready.into, ...(ready.trade ? { trade: true } : {}) });
+  };
+  return (
+    <div className={l.row}>
+      <Button size="sm" variant="primary" onClick={ask}>
+        Evolve into {speciesName(ready.into)}
+      </Button>
+    </div>
   );
 }
 
@@ -178,8 +184,8 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
   const sp = species(c.speciesId);
   const items = useSessionStore((st) => st.inventory?.items);
   const [nickname, setNickname] = useState(c.nickname ?? '');
-  const [abilityId, setAbilityId] = useState(c.ability);
-  const [held, setHeld] = useState(c.heldItem ?? '');
+  const setup = useSetup(c, fetcher);
+  const { ability: abilityId, heldItem: held } = setup.value;
   const [confirmRelease, setConfirmRelease] = useState(false);
   const dexButton = (
     <Button size="sm" variant="ghost" icon="dex" onClick={() => navigateTo(dexHref(c.speciesId))}>
@@ -190,9 +196,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
 
   useEffect(() => {
     setNickname(c.nickname ?? '');
-    setAbilityId(c.ability);
-    setHeld(c.heldItem ?? '');
-  }, [c.id, c.nickname, c.ability, c.heldItem]);
+  }, [c.id, c.nickname]);
 
   const busyFor = (intent: string): boolean => fetcher.busy((p) => p.intent === intent && p['id'] === c.id);
   const heldOptions = [
@@ -203,7 +207,6 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
     })),
   ];
   const abilityOptions = (sp?.abilities ?? [c.ability]).map((a) => ({ value: a, label: abilityDef(a)?.name ?? a }));
-  const setupDirty = abilityId !== c.ability || held !== (c.heldItem ?? '');
   const nickDirty = nickname.trim() !== (c.nickname ?? '');
   const currentAbility = abilityDef(abilityId);
   // field items the player owns that work on a creature (Rare Candy, potions, revives, status cures, PP)
@@ -272,22 +275,14 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
     <section className={l.section}>
       <h4 className={band ? l.labelStrip : l.sectionTitle}>Setup</h4>
       <div className={s.setup}>
-        <Select label="Ability" value={abilityId} options={abilityOptions} onChange={setAbilityId} />
-        <Select label="Held item" value={held} options={heldOptions} onChange={setHeld} />
+        <Select label="Ability" value={abilityId} options={abilityOptions} onChange={(ability) => setup.choose({ ability })} />
+        <Select label="Held item" value={held} options={heldOptions} onChange={(heldItem) => setup.choose({ heldItem })} />
       </div>
       {currentAbility !== undefined && <p className={l.caption}>{currentAbility.description}</p>}
       {held !== '' && <p className={l.caption}>{itemInfo(held).description}</p>}
-      <div className={l.row}>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={!setupDirty}
-          busy={busyFor('setup')}
-          onClick={() => fetcher.submit({ intent: 'setup', id: c.id, ability: abilityId, heldItem: held })}
-        >
-          Save setup
-        </Button>
-      </div>
+      <p className={l.caption} role="status">
+        {setup.busy ? 'Saving...' : 'Changes apply at once.'}
+      </p>
     </section>
   );
 
@@ -360,8 +355,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
       }
     >
       <p className={l.body}>
-        It returns to the wild and leaves your records. Your dex keeps the entry — this one cannot be quietly lost — but the creature itself will be
-        gone.
+        It returns to the wild and leaves your records. Your dex keeps the entry, but the creature itself will be gone.
       </p>
     </Modal>
   );
@@ -383,6 +377,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
             {c.bandborn === true && <BandbornNote />}
             <ScarNote creature={c} />
             {sp !== undefined && sp.flavor !== '' && <p className={s.flavour}>{sp.flavor}</p>}
+            <EvolveButton creature={c} />
             <div className={s.bandHp}>
               <HpBar hp={c.hp} maxHp={maxHpOf(c)} showNumbers status={c.status} />
             </div>
@@ -395,7 +390,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
           </div>
           <div className={s.bandCol}>
             <h4 className={l.sectionTitle}>Moves</h4>
-            <MoveRows creature={c} />
+            <KnownMoves creature={c} />
             <div className={s.bandActions}>
               {dexButton}
               {extraActions}
@@ -413,7 +408,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
             <div className={s.toolFoot}>{release}</div>
           </div>
           <div className={s.tool}>
-            <CreatureHistory creatureId={c.id} strip />
+            <CreatureHistory key={c.speciesId} creatureId={c.id} strip />
           </div>
         </div>
         {releaseModal}
@@ -439,6 +434,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
       <ScarNote creature={c} />
 
       <HpBar hp={c.hp} maxHp={maxHpOf(c)} showNumbers status={c.status} />
+      <EvolveButton creature={c} />
 
       <section className={l.section}>
         <h4 className={l.sectionTitle}>Stats at level {c.level}</h4>
@@ -449,12 +445,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
 
       <section className={l.section}>
         <h4 className={l.sectionTitle}>Moves</h4>
-        <div className={l.movesGrid}>
-          {c.moves.map((m) => {
-            const def = moveDef(m.id);
-            return def === undefined ? null : <MoveButton key={m.id} move={def} pp={m.pp} ppMax={m.ppMax} />;
-          })}
-        </div>
+        <KnownMoves creature={c} />
       </section>
 
       <TeachSection creature={c} fetcher={fetcher} />
@@ -462,7 +453,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
       {fallen ? fallenNote : useItemSection}
       {setupSection}
       {identitySection}
-      <CreatureHistory creatureId={c.id} />
+      <CreatureHistory key={c.speciesId} creatureId={c.id} />
 
       <div className={s.footer}>
         {dexButton}

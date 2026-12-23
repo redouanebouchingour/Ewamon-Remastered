@@ -1,7 +1,7 @@
 /**
- * SPEC §20.5.6 — the evolve / learn-move modals queued after the BattleResultCard (or by an item's `evolveReady` /
+ * SPEC §20.5.6: the evolve / learn-move modals queued after the BattleResultCard (or by an item's `evolveReady` /
  * `learnMove` events, e.g. Rare Candy on the Party screen), one at a time, in order; each an explicit REST call
- * (`POST /creature/:id/evolve { into }`, `POST /creature/:id/moves { moves }`) — never automatic. The returned
+ * (`POST /creature/:id/evolve { into }`, `POST /creature/:id/moves { moves }`), never automatic. The returned
  * CreatureInstance goes through the one inventory writer. Evolve: only after the server confirmed it, the evolution
  * sequence plays (`app/evolution.ts`); the next prompt waits until it ended.
  */
@@ -11,6 +11,8 @@ import type { CreatureInstance } from '@ewa/core';
 import { evolveCreature, preloadEvolution } from '../app/evolution';
 import { displayName, itemInfo, move as moveDef, species, speciesName } from '../data/content';
 import { ApiFailure, apiFetch } from '../net/api';
+import { MoveList, MoveRow } from '../screens/detail/MoveRow';
+import { skipHint } from '../screens/detail/rules';
 import { toast } from '../state/notifications';
 import { applyInventoryDelta, toInventoryDelta, useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
@@ -33,7 +35,7 @@ function failure(e: unknown): string {
 
 /**
  * The species this prompt evolves the creature into: its own `into`, except on an honor split (dustcub, cryptorb), where the
- * ledger can move after the battle event that queued the prompt — the branch the creature's ledger picks now (the
+ * ledger can move after the battle event that queued the prompt: the branch the creature's ledger picks now (the
  * server resolves the same branch). Null when the creature can no longer evolve into it (an earlier prompt evolved it).
  */
 export function promptTarget(p: Extract<QueuedPrompt, { kind: 'evolve' }>, c: CreatureInstance): string | null {
@@ -112,6 +114,7 @@ function LearnMove({ p, c }: { readonly p: Extract<QueuedPrompt, { kind: 'learnM
   };
   if (known) return null;
   const full = c.moves.length >= 4;
+  const hint = skipHint(c, p.move);
   return (
     <Modal
       open
@@ -136,7 +139,11 @@ function LearnMove({ p, c }: { readonly p: Extract<QueuedPrompt, { kind: 'learnM
           <strong className={s.name}>{displayName(c)}</strong> wants to learn <strong className={s.name}>{p.move}</strong>.
           {full ? ' Choose a move to forget, or skip.' : ''}
         </p>
-        {def !== undefined && <MoveButton move={def} pp={def.pp} ppMax={def.pp} />}
+        {def !== undefined && (
+          <MoveList label="New move">
+            <MoveRow move={def} />
+          </MoveList>
+        )}
         {full && (
           <div className={s.moves}>
             {c.moves.map((m) => {
@@ -145,6 +152,7 @@ function LearnMove({ p, c }: { readonly p: Extract<QueuedPrompt, { kind: 'learnM
             })}
           </div>
         )}
+        {hint !== null && <p className={s.caption}>{hint}</p>}
       </div>
     </Modal>
   );

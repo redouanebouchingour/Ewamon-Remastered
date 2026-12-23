@@ -1,17 +1,44 @@
 /* Broadcast (2026-10-11): the party strip is a carbon slab with a hairline; empty slots are dashed graphite squares. */
 
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+/* one row for the quick filters and, while selecting, what to do with the picked ones: the grid never jumps */
+.toolRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-block-size: var(--control-sm);
+}
+
+.quick,
+.picking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+}
+
 .search {
   flex: 1 1 280px;
 }
 
 .partyStrip {
+  /* pinned: a creature from deep in the grid still has a slot to drop on */
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: var(--s-5);
   margin-bottom: var(--s-6);
   padding: var(--s-4) var(--s-5);
   border: none;
-  border-left: 4px solid var(--text-hi);
   border-radius: 0;
   background: var(--bg-2);
   box-shadow: inset 0 0 0 1px var(--line-1);
@@ -23,15 +50,23 @@
   gap: var(--s-3);
 }
 
-.partyTile {
-  inline-size: 72px;
-}
-
 .partyEmpty {
   aspect-ratio: 1;
   border: 1px dashed var(--line-2);
   border-radius: 0;
   background: var(--bg-1);
+}
+
+/* where the held creature may land; the place under the pointer fills in */
+.open {
+  outline: 1px dashed var(--text-2);
+  outline-offset: 1px;
+}
+
+.over {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  background: var(--accent-a16);
 }
 
 .body {
@@ -70,8 +105,27 @@
   gap: var(--s-4);
 }
 
-.swap {
+.detailCol {
+  /* under the pinned party strip */
+  position: sticky;
+  inset-block-start: 112px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-inline-size: 0;
+}
+
+.moveBar {
+  padding: var(--s-4) var(--s-5);
+  background: var(--bg-2);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.fallen {
   display: flex;
   align-items: center;
   gap: var(--s-3);
+  color: var(--text-1);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
 }

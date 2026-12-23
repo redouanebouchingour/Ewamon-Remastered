@@ -55,7 +55,7 @@ export function ChallengeSection() {
     <section className={l.section} aria-label="Challenge run" data-testid="challenge-section">
       <h4 className={l.sectionTitle}>Challenge run</h4>
       {lock === null ? (
-        <Segmented<Choice> label="Challenge run" value={current} options={OPTIONS} onChange={(m) => void change(m)} />
+        <Segmented<Choice> manual label="Challenge run" value={current} options={OPTIONS} onChange={(m) => void change(m)} />
       ) : (
         <p className={l.body}>
           <b>{run === null ? 'Normal' : CHALLENGE_LABELS[run.mode].name}</b>

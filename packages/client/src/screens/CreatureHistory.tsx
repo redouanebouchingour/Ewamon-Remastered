@@ -43,37 +43,54 @@ export function eventLine(e: CreatureEvent): string {
   }
 }
 
-type Load = { readonly state: 'loading' } | { readonly state: 'error' } | { readonly state: 'ok'; readonly history: History };
+const CACHE_MAX = 100;
+/** the last loaded history per creature: shown at once while a fresh one loads, so flipping through creatures never flashes */
+const cache = new Map<string, History>();
+
+function remember(id: string, history: History): void {
+  cache.delete(id);
+  cache.set(id, history);
+  const oldest = cache.keys().next().value;
+  if (cache.size > CACHE_MAX && oldest !== undefined) cache.delete(oldest);
+}
+
+export function __resetHistoryCacheForTests(): void {
+  cache.clear();
+}
 
 export function CreatureHistory({ creatureId, title = 'History', strip = false }: { readonly creatureId: string; readonly title?: string; readonly strip?: boolean }) {
-  const [load, setLoad] = useState<Load>({ state: 'loading' });
+  /** the last answer, for the creature it was asked for; a null history = it failed with nothing to show */
+  const [answer, setAnswer] = useState<{ readonly id: string; readonly history: History | null } | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
-    setLoad({ state: 'loading' });
     apiFetch('creatureHistory', { params: { id: creatureId }, signal: ctl.signal })
-      .then((history) => setLoad({ state: 'ok', history }))
+      .then((history) => {
+        remember(creatureId, history);
+        if (!ctl.signal.aborted) setAnswer({ id: creatureId, history });
+      })
       .catch(() => {
-        if (!ctl.signal.aborted) setLoad({ state: 'error' });
+        if (!ctl.signal.aborted && !cache.has(creatureId)) setAnswer({ id: creatureId, history: null });
       });
     return () => ctl.abort();
   }, [creatureId]);
+  const history = answer?.id === creatureId ? answer.history : cache.get(creatureId);
 
   return (
     <section className={l.section} aria-label="History">
       <h4 className={strip ? l.labelStrip : l.sectionTitle}>{title}</h4>
-      {load.state === 'loading' && <Skeleton shape="rows" count={2} label="Loading the history" />}
-      {load.state === 'error' && <p className={l.caption}>The history could not be loaded.</p>}
-      {load.state === 'ok' && (
+      {history === undefined && <Skeleton shape="rows" count={2} label="Loading the history" />}
+      {history === null && <p className={l.caption}>The history could not be loaded.</p>}
+      {history !== undefined && history !== null && (
         <>
           <p className={s.ot}>
             <span className={s.otLabel}>Original trainer</span>
-            <span className={s.otName}>{load.history.originalTrainer ?? 'Not recorded'}</span>
+            <span className={s.otName}>{history.originalTrainer ?? 'Not recorded'}</span>
           </p>
-          {load.history.events.length === 0 ? (
+          {history.events.length === 0 ? (
             <p className={l.caption}>Nothing recorded yet: this creature is older than the history.</p>
           ) : (
             <ol className={s.events}>
-              {[...load.history.events].reverse().map((e, i) => (
+              {[...history.events].reverse().map((e, i) => (
                 <li key={`${e.at}:${i}`} className={s.event} data-kind={e.kind}>
                   <span className={s.line}>{eventLine(e)}</span>
                   <time className={l.caption} dateTime={e.at}>

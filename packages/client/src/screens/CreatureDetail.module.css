@@ -1,4 +1,4 @@
-/* Broadcast (2026-10-11): stats as big tabular numbers + skewed bars, moves as type-tagged rows, hard edges. */
+/* Broadcast (2026-10-11): stats as big tabular numbers + skewed bars, hard edges. */
 
 .stats {
   display: grid;
@@ -172,74 +172,6 @@
   padding-top: var(--s-3);
 }
 
-.moveRows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-}
-
-/* a type-tagged row: a solid type-colour edge, the name, then type · power · PP */
-.moveRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  min-block-size: 40px;
-  padding: var(--s-2) var(--s-4) var(--s-2) var(--s-5);
-  background: var(--bg-3);
-  box-shadow: inset 8px 0 0 var(--tc, var(--line-2));
-}
-
-.moveName {
-  min-inline-size: 0;
-  overflow: hidden;
-  color: var(--text-hi);
-  font-family: var(--face-display);
-  font-size: var(--t-h3);
-  line-height: 1;
-  font-weight: 800;
-  font-style: italic;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.moveMeta {
-  display: flex;
-  align-items: baseline;
-  gap: var(--s-3);
-  flex: none;
-  color: var(--text-2);
-  font-family: var(--face-display);
-  font-size: var(--t-caption);
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-
-.moveType {
-  color: var(--text-1);
-}
-
-.movePp {
-  color: var(--text-hi);
-  font-size: var(--t-body-lg);
-  font-weight: 800;
-  letter-spacing: 0;
-}
-
-.movePpLow {
-  color: var(--warn);
-}
-
-.movePpMax {
-  color: var(--text-2);
-  font-size: var(--t-caption);
-  font-weight: 700;
-}
-
 .bandActions {
   display: flex;
   flex-wrap: wrap;
@@ -315,7 +247,7 @@
   box-shadow: 0 0 0 2px var(--bg-0);
 }
 
-/* breeding: the bandborn line (the Tenjin gold tag with the Majin crimson edge, the Factions screen's --warn and --type-fire) */
+/* breeding: the bandborn line (the Tenjin gold tag, the Factions screen's --warn) */
 .bandborn {
   display: flex;
   flex-wrap: wrap;
@@ -328,7 +260,6 @@
 .bandbornTag {
   padding: 0 var(--s-2);
   background: var(--warn);
-  box-shadow: inset 3px 0 0 var(--type-fire);
   color: var(--bg-0);
   font-family: var(--face-display);
   font-size: var(--t-caption);

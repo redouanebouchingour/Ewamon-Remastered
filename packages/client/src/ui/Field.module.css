@@ -189,10 +189,19 @@
   border: none;
   background: none;
   color: var(--text-1);
+  touch-action: manipulation;
+  user-select: none;
+  transition: background-color var(--motion-ui) var(--ease-out);
 }
 
 .stepBtn:hover:not(:disabled) {
-  color: var(--accent);
+  background: var(--bg-3);
+  color: var(--text-hi);
+}
+
+.stepBtn:active:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .stepBtn:disabled {
@@ -211,11 +220,5 @@
   font-size: var(--t-mono);
   line-height: var(--lh-mono);
   text-align: center;
-  appearance: textfield;
   font-variant-numeric: tabular-nums;
-}
-
-.stepInput::-webkit-inner-spin-button,
-.stepInput::-webkit-outer-spin-button {
-  appearance: none;
 }

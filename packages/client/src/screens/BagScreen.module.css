@@ -1,4 +1,4 @@
-/* Phase C5 /play/bag: four groups of item rows (icon, name + description, count, action) and the party picker. */
+/* Phase C5 /play/bag: four groups of item rows (icon, name + description, count, action). The pickers live in bag/. */
 /* Broadcast (2026-10-11): carbon rows split by hairlines, condensed uppercase names, big tabular counts. */
 
 .groupHead {
@@ -17,10 +17,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-.none {
-  color: var(--text-2);
-  font-size: var(--t-body);
-  line-height: var(--lh-body);
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-5);
+  flex-wrap: wrap;
+}
+
+/* the panel's own divider is the line under the tabs */
+.toolbar > [role='tablist'] {
+  border-bottom: none;
+}
+
+.search {
+  flex: 0 1 280px;
+}
+
+/* takes the focus when the picker's item is used up; never by Tab, so no ring */
+.list {
+  outline: none;
 }
 
 .items {
@@ -114,55 +130,4 @@
   display: flex;
   justify-content: flex-end;
   text-align: right;
-}
-
-.targets {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.target {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s-4);
-  padding: var(--s-3) var(--s-4);
-  border: none;
-  border-radius: 0;
-  background: var(--bg-2);
-  box-shadow: inset 0 0 0 1px var(--line-1);
-  transition: background-color var(--motion-ui) var(--ease-out);
-}
-
-.target:hover {
-  background: var(--bg-3);
-}
-
-.targetText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-  min-inline-size: 0;
-}
-
-.targetName {
-  color: var(--text-hi);
-  font-family: var(--face-display);
-  font-size: var(--t-body-lg);
-  line-height: var(--lh-body);
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.reason {
-  color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
-  font-style: italic;
 }
