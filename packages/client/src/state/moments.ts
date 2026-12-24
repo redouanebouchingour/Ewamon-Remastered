@@ -1,34 +1,37 @@
 /**
- * Small, proud moments (.design/first-hour.md): a system that opened, a first (catch, evolution, badge, full team, shiny)
- * with its reward, the First Day finished. They queue and come one at a time, only while the world is quiet, with room
- * between two announcements. A first pays by itself: its achievement is claimed as the card comes up; when that fails it
- * simply waits in Quests like any other.
+ * Small, proud moments (.design/first-hour.md, second-hour.md): a system that opened, a first (catch, evolution, full team, shiny),
+ * a badge or a finished quest with its reward, something on the road worth knowing, the First Day finished. They queue and come one at a time, only while the world is quiet, with room
+ * between two announcements. A first and a quest pay by themselves: they are claimed as the card comes up; when that fails they
+ * simply wait in Quests like any other. A quest that nobody claimed used to keep every quest after it shut.
  *
- * What was announced is kept per account in this browser. The first look at an account notes what is open already and
- * says nothing, so a save (or a second computer) never replays its past.
+ * What was announced is kept per account in this browser, from the moment it was on the screen (a reload before that loses nothing).
+ * The first look at an account notes what is open already and says nothing, so a save (or a second computer) never replays
+ * its past. Only a finished quest is told even then: it still holds a reward.
  */
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
-import { FIRSTS, FIRST_DAY_ID } from '@ewa/content';
+import { FIRSTS, FIRST_DAY_ID, LEAGUE, visitedFlag } from '@ewa/content';
+import type { QuestDef } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
-import { lockedPanels, UNLOCKS } from '../data/unlocks';
-import type { Unlock } from '../data/unlocks';
+import { lockedPanels, POINTERS, UNLOCKS } from '../data/unlocks';
+import type { Pointer, Unlock } from '../data/unlocks';
 import { lineOf } from '../data/dexInfo';
 import { speciesName } from '../data/content';
-import { questById, questStatus } from '../data/quests';
+import { BADGE_CASE } from '../data/badgeIcon';
+import { questById, questStatus, storyQuests } from '../data/quests';
 import type { SessionState } from './session';
 
-export type MomentArt = { readonly kind: 'creature'; readonly speciesId: string; readonly shiny: boolean } | { readonly kind: 'team'; readonly species: readonly string[] } | { readonly kind: 'badge' } | { readonly kind: 'icon'; readonly icon: Unlock['icon'] };
+export type MomentArt = { readonly kind: 'creature'; readonly speciesId: string; readonly shiny: boolean } | { readonly kind: 'team'; readonly species: readonly string[] } | { readonly kind: 'badge'; readonly badge: string } | { readonly kind: 'icon'; readonly icon: Unlock['icon'] };
 
 export interface Moment {
   readonly id: string;
-  readonly kind: 'unlock' | 'first' | 'day';
+  readonly kind: 'unlock' | 'first' | 'day' | 'quest';
   readonly kicker: string;
   readonly title: string;
   readonly line: string;
   readonly art: MomentArt;
-  /** the achievement it pays */
+  /** the achievement or the quest it pays */
   readonly questId: string | null;
   /** where its button goes */
   readonly to: string | null;
@@ -82,14 +85,24 @@ const FIRST_TEXT: Readonly<Record<string, { readonly kicker: string; readonly ti
   ach_catch_1: { kicker: 'Your first catch', title: '{name} is with you', line: 'It walks with you now and fights with you. Five more, and you have a full team.' },
   ach_evolve_1: { kicker: 'Your first evolution', title: '{name}', line: 'Stronger, and still yours. Most Ewamons have it in them.' },
   ach_badge_1: { kicker: 'Your first badge', title: 'One of eight', line: 'The road east is open. The next gym is in Cinderhold.' },
+  ach_badge_2: { kicker: 'The Ember Badge', title: 'Two of eight', line: 'Karn adds Body Slam, which any Ewamon can learn. The road to the sea is open: Saltmourn is next.' },
+  ach_badge_3: { kicker: 'The Current Badge', title: 'Three of eight', line: 'Maren adds Scald, for whoever swims with you. Across the marsh lies Stormrook, and the fourth gym.' },
+  ach_badge_4: { kicker: 'The Circuit Badge', title: 'Halfway', line: 'Zia adds Energy Ball: the next gym is rock, and rock hates grass. North of Deepcut, Ewa Utopia is open to you.' },
+  ach_badge_5: { kicker: 'The Fault Badge', title: 'Five of eight', line: 'Petra adds Stone Edge, which hits like her mountain. Vesperveil is next, past Deepcut.' },
+  ach_badge_6: { kicker: 'The Wraith Badge', title: 'Six of eight', line: 'Nyx adds Extrasensory, for a clear head. The Observatory lets you in now.' },
+  ach_badge_7: { kicker: 'The Anvil Badge', title: 'Seven of eight', line: 'Rell adds Heat Wave, from the forge. One badge left, in Skyrend.' },
+  ach_badge_8: { kicker: 'The Ascend Badge', title: 'All eight', line: 'Sylvane adds Double Edge, which any Ewamon can learn. The league waits in Solenne.' },
   ach_team_6: { kicker: 'A full team', title: 'Six abreast', line: 'Anyone you catch from here on goes to your Box, and you can swap them at any time.' },
   ach_shiny_1: { kicker: 'Your first shiny', title: '{name}', line: 'About one in five hundred looks like this. Lock it, so you can never let it go by mistake.' },
 };
 
+/** the achievements that go with a badge */
+const BADGE_FIRST: ReadonlySet<string> = new Set(LEAGUE.filter((l) => l.stage === 'gym').map((l) => `ach_badge_${l.order}`));
+
 const newest = (list: readonly CreatureInstance[]): CreatureInstance | undefined => [...list].sort((a, b) => (b.caughtAt?.at ?? 0) - (a.caughtAt?.at ?? 0))[0];
 
 function artFor(id: string, party: readonly CreatureInstance[], box: readonly CreatureInstance[]): MomentArt {
-  if (id === 'ach_badge_1') return { kind: 'badge' };
+  if (BADGE_FIRST.has(id)) return { kind: 'badge', badge: BADGE_CASE[Number(id.slice(-1)) - 1]!.id };
   if (id === 'ach_team_6') return { kind: 'team', species: party.map((c) => c.speciesId) };
   const all = [...party, ...box];
   const c = id === 'ach_shiny_1' ? newest(all.filter((x) => x.isShiny === true)) : id === 'ach_evolve_1' ? all.find((x) => lineOf(x.speciesId)[0]?.id !== x.speciesId) : newest(all);
@@ -104,7 +117,26 @@ function firstMoment(id: string, party: readonly CreatureInstance[], box: readon
   return { id, kind: 'first', kicker: text.kicker, title: text.title.replace('{name}', name), line: text.line, art, questId: id, to: null };
 }
 
-const unlockMoment = (u: Unlock): Moment => ({ id: `open:${u.to}`, kind: 'unlock', kicker: 'New', title: u.label, line: u.line!, art: { kind: 'icon', icon: u.icon }, questId: null, to: u.to });
+const unlockMoment = (u: Unlock): Moment => ({ id: `open:${u.to}`, kind: 'unlock', kicker: 'New', title: u.label, line: u.line ?? '', art: { kind: 'icon', icon: u.icon }, questId: null, to: u.to });
+
+const pointerMoment = (u: Pointer): Moment => ({ id: `road:${u.id}`, kind: 'unlock', kicker: 'Worth knowing', title: u.label, line: u.line, art: { kind: 'icon', icon: u.icon }, questId: null, to: u.to });
+
+/** A finished story quest: it pays as the card comes up. One that gives a creature is collected in Quests, where its arrival plays. */
+function questMoment(q: QuestDef): Moment {
+  const gift = q.rewards.creature;
+  const next = storyQuests().find((x) => x.requires.includes(q.id));
+  const said = q.talk?.done ?? 'It is done.';
+  return {
+    id: `quest:${q.id}`,
+    kind: 'quest',
+    kicker: 'Quest done',
+    title: q.title,
+    line: gift !== null ? `${said} ${speciesName(gift.species)} is waiting for you.` : next === undefined ? said : `${said} Next: ${next.title}.`,
+    art: gift !== null ? { kind: 'creature', speciesId: gift.species, shiny: false } : { kind: 'icon', icon: 'quest' },
+    questId: gift !== null ? null : q.id,
+    to: gift !== null ? '/play/quests' : null,
+  };
+}
 
 const DAY: Moment = {
   id: FIRST_DAY_ID,
@@ -139,23 +171,33 @@ export const useMomentsStore = create<MomentsState>()(
           return q !== undefined && questStatus(q, p) === 'ready';
         });
         const dayReady = day !== undefined && questStatus(day, p) === 'ready';
-        const now = [...open.map((u) => `open:${u.to}`), ...ready, ...(dayReady ? [FIRST_DAY_ID] : [])];
-        const told = get().told[s.profile.id];
-        if (told === undefined) {
-          set({ told: { ...get().told, [s.profile.id]: now } });
-          return;
-        }
-        const fresh = now.filter((id) => !told.includes(id));
-        if (fresh.length === 0) return;
+        const visited = (zoneId: string): boolean => p.flags.includes(visitedFlag(zoneId as Parameters<typeof visitedFlag>[0]));
+        const { money, items } = s.inventory;
+        const road = POINTERS.filter((u) => u.when({ badges: p.badges.length, money, items, visited }));
+        const quests = storyQuests().filter((q) => questStatus(q, p) === 'ready');
+        const now = [...open.map((u) => `open:${u.to}`), ...ready, ...(dayReady ? [FIRST_DAY_ID] : []), ...road.map((u) => `road:${u.id}`)];
+        const id = s.profile.id;
+        const known = get().told[id];
+        if (known === undefined) set({ told: { ...get().told, [id]: now } });
+        const told = known ?? now;
+        const { queue, shown } = get();
+        const fresh = (x: string): boolean => !told.includes(x) && shown?.id !== x && !queue.some((m) => m.id === x);
         const { party, box } = s.inventory;
+        // of several badges at once (a save from before they had cards) only the last is news; the others pay from Quests
+        const badges = ready.filter((x) => BADGE_FIRST.has(x) && fresh(x));
+        const silent = [...badges.slice(0, -1), ...open.filter((u) => u.line === null).map((u) => `open:${u.to}`), ...road.filter((u) => p.badges.length > u.until).map((u) => `road:${u.id}`)].filter(fresh);
+        const news = (x: string): boolean => fresh(x) && !silent.includes(x);
         const add = [
-          ...ready.filter((id) => fresh.includes(id)).map((id) => firstMoment(id, party, box)),
-          ...(dayReady && fresh.includes(FIRST_DAY_ID) ? [DAY] : []),
-          ...open.filter((u) => u.line !== null && fresh.includes(`open:${u.to}`)).map(unlockMoment),
+          ...ready.filter(news).map((x) => firstMoment(x, party, box)),
+          ...quests.filter((q) => news(`quest:${q.id}`)).map(questMoment),
+          ...(dayReady && news(FIRST_DAY_ID) ? [DAY] : []),
+          ...open.filter((u) => news(`open:${u.to}`)).map(unlockMoment),
+          ...road.filter((u) => news(`road:${u.id}`)).map(pointerMoment),
         ].filter((m): m is Moment => m !== null);
-        // a first and the finished day come before the announcements that already wait
-        const rank = (m: Moment): number => (m.kind === 'first' ? 0 : m.kind === 'day' ? 1 : 2);
-        set({ told: { ...get().told, [s.profile.id]: [...told, ...fresh] }, queue: [...get().queue, ...add].sort((a, b) => rank(a) - rank(b)) });
+        if (add.length === 0 && silent.length === 0) return;
+        // what pays comes before the announcements that already wait
+        const rank = (m: Moment): number => (m.kind === 'first' ? 0 : m.kind === 'quest' ? 1 : m.kind === 'day' ? 2 : 3);
+        set({ told: { ...get().told, [id]: [...told, ...silent] }, queue: [...queue, ...add].sort((a, b) => rank(a) - rank(b)) });
       },
 
       next(now) {
@@ -163,7 +205,9 @@ export const useMomentsStore = create<MomentsState>()(
         const head = queue[0];
         if (shown !== null || head === undefined) return null;
         if (head.kind === 'unlock' && now - lastUnlock < UNLOCK_GAP_MS) return null;
-        set({ queue: queue.slice(1), shown: head, ...(head.kind === 'unlock' ? { lastUnlock: now } : {}) });
+        const id = get().account;
+        const told = id === null ? {} : { told: { ...get().told, [id]: [...(get().told[id] ?? []), head.id] } };
+        set({ queue: queue.slice(1), shown: head, ...told, ...(head.kind === 'unlock' ? { lastUnlock: now } : {}) });
         return head;
       },
 

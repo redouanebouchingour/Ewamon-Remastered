@@ -6,10 +6,13 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { claimQuest } from '../app/actions';
+import { useWorldBoot } from '../app/bootProgress';
 import { formatMoney } from '../app/TopBar';
 import { BADGE_CASE } from '../data/badgeIcon';
 import { questById, rewardSummary } from '../data/quests';
 import { useCutsceneStore } from '../cutscene/state';
+import { PHOTO } from '../data/unlocks';
+import { openPhotoMode } from '../photo/state';
 import { useMomentsStore } from '../state/moments';
 import type { MomentArt } from '../state/moments';
 import { useSessionStore } from '../state/session';
@@ -37,9 +40,10 @@ function Art({ art }: { readonly art: MomentArt }) {
     );
   }
   if (art.kind === 'badge') {
+    const badge = BADGE_CASE.find((b) => b.id === art.badge) ?? BADGE_CASE[0]!;
     return (
-      <span className={s.badge} data-type={BADGE_CASE[0]!.type}>
-        {BADGE_CASE[0]!.glyph}
+      <span className={s.badge} data-type={badge.type}>
+        {badge.glyph}
       </span>
     );
   }
@@ -85,7 +89,9 @@ export function MomentCard() {
   const busy = useUiStore((st) => st.battle !== null || st.dialogue !== null || st.evolution !== null || st.modal !== 'none' || st.prompts.length > 0 || st.trade !== null);
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null || st.credits);
   const inWorld = location.pathname === '/play' || location.pathname === '/play/';
-  const quiet = inWorld && !busy && !filming;
+  // behind the loading screen a card would pay and be gone before anybody saw it
+  const up = useWorldBoot().ready;
+  const quiet = up && inWorld && !busy && !filming;
   const [held, setHeld] = useState(false);
   useMoments(quiet);
   const paid = useSessionStore((st) => moment?.questId != null && st.progression?.questsClaimed.includes(moment.questId) === true);
@@ -129,10 +135,11 @@ export function MomentCard() {
               variant="primary"
               onClick={() => {
                 dismiss();
-                void navigate(to);
+                if (to === PHOTO) openPhotoMode();
+                else void navigate(to);
               }}
             >
-              {moment.kind === 'day' ? 'Choose' : 'Take a look'}
+              {moment.kind === 'day' ? 'Choose' : moment.kind === 'quest' ? 'Collect' : to === PHOTO ? 'Take a picture' : 'Take a look'}
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={dismiss}>

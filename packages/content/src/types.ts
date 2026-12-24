@@ -591,6 +591,8 @@ export interface QuestDef {
     /** the player picks one of these when claiming (`POST /quests/claim { choice }`) */
     readonly choice?: readonly { readonly species: string; readonly level: number }[];
   };
+  /** what the giver says about it: while it is open, and once it is paid (client dialogue; the server never reads it) */
+  readonly talk?: { readonly open: string; readonly done: string };
 }
 
 // ─── §3.5 Story beats ────────────────────────────────────────────────────────

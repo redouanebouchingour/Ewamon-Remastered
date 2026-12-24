@@ -1,7 +1,7 @@
 /**
  * §4.7 rows: GET /me, POST /zone/enter, POST /profile, POST /quests/claim.
  */
-import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, dexTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, zone as zoneById } from '@ewa/content';
+import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, dexTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, tmMoveOf, zone as zoneById } from '@ewa/content';
 import { TRAINER_EXP, trainerLevelFor } from '@ewa/core';
 import { ChallengeReq, ChallengeRes, IN_DEN, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
 import type { QuestView, ZoneId } from '@ewa/protocol';
@@ -228,7 +228,10 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
       if (rows.length < quest.objectives.length || rows.some((r) => !r.done)) throw new HttpError(409, 'questIncomplete');
       if (!(await repos.progress.claim(tx, id, quest.id, now))) throw new HttpError(409, 'AlreadyClaimed');
       const money = quest.rewards.money > 0 ? await repos.players.addMoney(tx, id, quest.rewards.money) : (await repos.players.byId(tx, id))!.money;
-      if (Object.keys(quest.rewards.items).length > 0) await repos.inventory.addMany(tx, id, quest.rewards.items);
+      // a TM is never used up: a second copy would only be a number in the bag
+      const items: Record<string, number> = {};
+      for (const [item, qty] of Object.entries(quest.rewards.items)) if (tmMoveOf(item) === null || (await repos.inventory.qty(tx, id, item)) === 0) items[item] = qty;
+      if (Object.keys(items).length > 0) await repos.inventory.addMany(tx, id, items);
       const creaturesAdded = [];
       if (gift !== null) {
         const partySize = (await repos.creatures.party(tx, id)).length;

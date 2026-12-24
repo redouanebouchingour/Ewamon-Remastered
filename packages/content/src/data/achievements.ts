@@ -6,8 +6,9 @@
  * Rewards are small (money + a few consumables); none grants a creature or a flag.
  */
 import { BADGE_ORDER } from '../types';
-import type { QuestDef, QuestObjective } from '../types';
+import type { BadgeId, QuestDef, QuestObjective } from '../types';
 import { DEV_TEAM } from './devTeam';
+import { tmItemId } from './progressionItems';
 import { UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, utopiaFoundFlag, utopiaStarFlag } from './utopia';
 
 type Reward = QuestDef['rewards'];
@@ -56,6 +57,20 @@ const LEAGUE_IDS: readonly (readonly [string, string])[] = [
   ['zeon', 'Champion Zeon'],
 ];
 
+/**
+ * What each gym leader from the second on hands over with the badge: badge, the achievement's title, the move. Picked by how many of the
+ * species met by then learn something new: most typed TMs only repeat what a species already learns by level 15.
+ */
+const LEADER_MOVES: readonly (readonly [BadgeId, string, string])[] = [
+  ['ember', 'The Second of Eight', 'Body Slam'],
+  ['current', 'The Third of Eight', 'Scald'],
+  ['circuit', 'The Fourth of Eight', 'Energy Ball'],
+  ['fault', 'The Fifth of Eight', 'Stone Edge'],
+  ['wraith', 'The Sixth of Eight', 'Extrasensory'],
+  ['anvil', 'The Seventh of Eight', 'Heat Wave'],
+  ['ascend', 'The Last of Eight', 'Double Edge'],
+];
+
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const ACHIEVEMENTS: readonly QuestDef[] = [
@@ -77,6 +92,9 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   ach('ach_team_6', 'Six Abreast', 'Walk with a full team of six.', 1, one('team', 'Fill your party of six', { kind: 'partySize', count: 6 }), reward(600, { superpotion: 2, crest_orb: 2 })),
   ach('ach_evolve_1', 'Something New', 'Evolve an Ewamon for the first time.', 1, one('evolve', 'Evolve 1 Ewamon', { kind: 'evolve', count: 1 }), reward(500, { crest_orb: 3 })),
   ach('ach_badge_1', 'The First of Eight', 'Earn the Bloom Badge.', 1, one('bloom', 'Earn the Bloom Badge', { kind: 'earnBadge', badge: 'bloom' }), reward(1000, { crest_orb: 5, revive: 1 })),
+  // each later badge comes with a TM of its leader's own (.design/second-hour.md): never one the town they stand in sells
+  ...LEADER_MOVES.map(([badge, name, move], i) =>
+    ach(`ach_badge_${i + 2}`, name, `Earn the ${cap(badge)} Badge.`, i < 2 ? 1 : 2, one(badge, `Earn the ${cap(badge)} Badge`, { kind: 'earnBadge', badge }), reward(500, { [tmItemId(move)]: 1 }))),
   // ---- battles ----
   ach('ach_win_10', 'Finding Your Feet', 'Win 10 battles of any kind.', 1, one('wins', 'Win 10 battles', { kind: 'winBattles', format: 'any', count: 10 }), reward(500, { potion: 5 })),
   ach('ach_win_100', 'Seasoned', 'Win 100 battles of any kind.', 2, one('wins', 'Win 100 battles', { kind: 'winBattles', format: 'any', count: 100 }), reward(4000, { hyper_potion: 5 })),

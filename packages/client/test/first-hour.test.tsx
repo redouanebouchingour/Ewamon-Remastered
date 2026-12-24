@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIRST_DAY } from '@ewa/content';
+import { setWorldBoot } from '../src/app/bootProgress';
 import { NAV } from '../src/app/TopBar';
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { UNLOCKS, UNLOCKS_SINCE, lockedPanels } from '../src/data/unlocks';
@@ -32,6 +33,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(UNLOCKS_SINCE + 2 * HOUR);
   claims.length = 0;
+  setWorldBoot({ ready: true, label: 'Ready', loadedBytes: null, totalBytes: null });
   localStorage.clear();
   __resetApiForTests();
   useSessionStore.getState().clearSession();
@@ -115,10 +117,66 @@ describe('moments', () => {
     await tick(2000);
     expect(screen.getByTestId('moment-card').textContent).toContain('One of eight');
     view.unmount();
+    // the badge was on the screen, the Dreamrift was still waiting: only that one is told after the reload
     act(() => useMomentsStore.setState({ queue: [], shown: null, account: null }));
     mount();
     await tick(3000);
-    expect(screen.queryByTestId('moment-card')).toBeNull();
+    expect(screen.getByTestId('moment-card').textContent).not.toContain('One of eight');
+    expect(useMomentsStore.getState().queue.map((m) => m.id)).not.toContain('ach_badge_1');
+  });
+
+  it('a finished quest pays by itself and names the next one, also on a save that never claimed it; one that gives a creature waits to be collected', async () => {
+    const wins = quest('q13_unaligned_pup', ['wins_3', 3], ['witness_5', 5]);
+    enter({ createdAt: '2026-11-01T10:00:00.000Z', badges: ['bloom', 'ember'], quests: [quest('q01_first_witness', ['reach_mire', 1], ['witness_3', 3])] });
+    mount();
+    await tick(2000);
+    const card = screen.getByTestId('moment-card');
+    expect(card.textContent).toContain('First Witness');
+    expect(card.textContent).toContain('Next: The Thin Hedgerow');
+    expect(claims).toEqual([{ questId: 'q01_first_witness' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    act(() => applyProgressionDelta(toProgressionDelta({ questProgress: wins.progress })));
+    await tick(2000);
+    expect(screen.getByTestId('moment-card').textContent).toContain('Elemutt is waiting for you');
+    expect(screen.getByRole('button', { name: 'Collect' })).toBeTruthy();
+    expect(claims).toHaveLength(1);
+  });
+
+  it('waits for the loading screen to go', async () => {
+    act(() => setWorldBoot({ ready: false, label: 'Loading', loadedBytes: null, totalBytes: null }));
+    enter({ badges: ['bloom'], quests: [quest('q01_first_witness', ['reach_mire', 1], ['witness_3', 3])] });
+    mount();
+    await tick(20_000);
+    expect(claims).toEqual([]);
+    act(() => setWorldBoot({ ready: true, label: 'Ready', loadedBytes: null, totalBytes: null }));
+    await tick(2000);
+    expect(screen.getByTestId('moment-card').textContent).toContain('First Witness');
+    expect(claims).toHaveLength(1);
+  });
+
+  it('each badge has its own card; of several at once only the last is told', async () => {
+    enter({ badges: ['bloom'] });
+    mount();
+    await tick(1500);
+    enter({ badges: ['bloom', 'ember', 'current'], quests: [quest('ach_badge_2', ['ember', 1]), quest('ach_badge_3', ['current', 1])] });
+    await tick(2000);
+    expect(screen.getByTestId('moment-card').textContent).toContain('Three of eight');
+    expect(claims).toEqual([{ questId: 'ach_badge_3' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await tick(3000);
+    expect(claims).toHaveLength(1);
+  });
+
+  it('the road is told as it is reached, and never to somebody far past it', async () => {
+    enter({ badges: ['bloom'] });
+    mount();
+    await tick(1500);
+    enter({ badges: ['bloom'], flags: ['visited:cinderhold'] });
+    await tick(2000);
+    expect(screen.getByTestId('moment-card').textContent).toContain('Fast travel');
+    act(() => useMomentsStore.setState({ told: { [PLAYER_ID]: [] }, queue: [], shown: null, lastUnlock: -Infinity }));
+    enter({ createdAt: '2026-09-20T10:00:00.000Z', badges: ['bloom', 'ember', 'current', 'circuit', 'fault', 'wraith', 'anvil', 'ascend'], flags: ['visited:cinderhold', 'visited:saltmourn', 'visited:stormrook'] });
+    expect(useMomentsStore.getState().queue.filter((m) => m.id.startsWith('road:'))).toEqual([]);
   });
 });
 
@@ -158,6 +216,8 @@ describe('coming back', () => {
     expect(card.textContent).toContain('Bloomsprite are all over Mire Route today.');
     expect(within(card).getByRole('link', { name: /1 reward to claim/ }).getAttribute('href')).toBe('/play/quests');
     expect(within(card).getByRole('link', { name: /new dream/ })).toBeTruthy();
+    // a Lv 5 team is not sent to a raid
+    expect(within(card).queryByRole('link', { name: /Raid/ })).toBeNull();
     fireEvent.click(within(card).getByRole('button', { name: 'Off we go' }));
     expect(screen.queryByTestId('return-card')).toBeNull();
     expect([awayText(5 * HOUR), awayText(30 * HOUR), awayText(80 * HOUR)]).toEqual(['5 hours', 'a day', '3 days']);

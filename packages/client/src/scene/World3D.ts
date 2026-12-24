@@ -2506,7 +2506,7 @@ class World implements World3D {
           if (devTeamMember(inside.id) !== null) this.ws.send('interact', { targetId: inside.id, kind: 'npc' });
           return;
         }
-        const plan = npcPlan(z.id, npc, this.flags());
+        const plan = npcPlan(z.id, npc, this.flags(), useSessionStore.getState().progression);
         const talk = (): void => this.ws.send('interact', { targetId: npc.id, kind: 'npc' });
         // Phase D2 move tutor: its lines, then (paging past the last one) the party's Teach section with its moves
         if (npc.tutor !== undefined && (plan.dialogue === null || plan.dialogue.beatId === null)) {

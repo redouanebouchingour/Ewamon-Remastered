@@ -4,6 +4,8 @@
  * keys and the announcements read this: the server refuses nothing for it, a link into a panel always works, and an
  * account made before `UNLOCKS_SINCE` has everything open, so no save loses a panel it uses.
  */
+import { BIKE_ITEM, BIKE_PRICE } from '@ewa/content';
+import type { ZoneId } from '@ewa/content';
 import type { IconName } from '../ui/Icon';
 import type { Inventory, Profile, Progression } from '../state/session';
 
@@ -40,15 +42,41 @@ export const UNLOCKS: readonly Unlock[] = [
   { to: '/play/journal', label: 'Journal', icon: 'leaf', when: (f) => f.metSable, how: 'after you meet Sable', line: null },
   { to: '/play/memories', label: 'Memories', icon: 'eye', when: (f) => f.metSable, how: 'after you meet Sable', line: null },
   { to: '/play/rumours', label: 'Rumours', icon: 'tag', when: (f) => f.metSable, how: 'after you meet Sable', line: 'What people in town are talking about today, and every word of it is true.' },
-  { to: '/play/pass', label: 'Pass', icon: 'pass', when: (f) => f.trainerLevel >= 2 || f.badges >= 1, how: 'at trainer level 2', line: 'Every trainer level pays something. All of it is free, and your first rewards are waiting.' },
+  { to: '/play/pass', label: 'Pass', icon: 'pass', when: (f) => f.trainerLevel >= 2 || f.badges >= 1, how: 'at trainer level 2', line: 'Every trainer level pays something, and three small jobs a day pay on top. All of it is free.' },
   { to: '/play/box', label: 'Box', icon: 'box', when: (f) => f.boxed, how: 'when your party is full', line: 'Six walk with you. Everyone else rests here, and you can swap them whenever you like.' },
-  { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', when: (f) => f.badges >= 1, how: 'after your first badge', line: 'A new dream every day. Go in alone or with three friends, and see how deep you get.' },
+  { to: '/play/dreamrift', label: 'Dreamrift', icon: 'moon', when: (f) => f.badges >= 1, how: 'after your first badge', line: 'A new dream every day, and it pays well. Three of yours sleep in at Lv 50, so your team is ready now.' },
   { to: '/play/pvp', label: 'PvP', icon: 'sword', when: (f) => f.badges >= 1, how: 'after your first badge', line: 'Battle other trainers with healed copies of your team. Nothing you own is at risk.' },
   { to: '/play/rankings', label: 'Rankings', icon: 'trophy', when: (f) => f.badges >= 1, how: 'after your first badge', line: null },
   { to: '/play/guild', label: 'Guild', icon: 'guild', when: (f) => f.badges >= 2, how: 'after your second badge', line: 'Found a guild with your friends, or join one that is looking for trainers.' },
   { to: '/play/market', label: 'Market', icon: 'market', when: (f) => f.badges >= 2, how: 'after your second badge', line: 'Buy an Ewamon from another trainer, or sell one of yours.' },
   { to: '/play/factions', label: 'Factions', icon: 'shield', when: (f) => f.badges >= 3, how: 'after your third badge', line: 'Majin or Tenjin. Pick a side, and what you do counts for it all season.' },
   { to: '/play/den', label: 'Giant Den', icon: 'orb', when: (f) => f.badges >= 4, how: 'after your fourth badge', line: 'Four chambers, four giants. Whatever your crew beats down there, you can catch.' },
+];
+
+/**
+ * Things that have no panel of their own, or whose panel was open all along, told once when the road makes them useful
+ * (.design/second-hour.md). `until`: past this many badges it is old news and is never told.
+ */
+export interface Pointer {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly when: (f: { readonly badges: number; readonly money: number; readonly items: Readonly<Record<string, number>>; readonly visited: (zoneId: ZoneId) => boolean }) => boolean;
+  readonly until: number;
+  readonly line: string;
+  /** where its button goes: a panel, photo mode, or nowhere */
+  readonly to: string | null;
+}
+
+export const PHOTO = 'photo';
+
+export const POINTERS: readonly Pointer[] = [
+  { id: 'travel', label: 'Fast travel', icon: 'map', when: (f) => f.badges >= 1 && f.visited('cinderhold'), until: 4, line: 'Pick any town you have stood in on the map and you are there. No need to walk back.', to: '/play/map' },
+  { id: 'bike', label: 'A bicycle', icon: 'shop', when: (f) => f.visited('saltmourn') && f.money >= BIKE_PRICE && (f.items[BIKE_ITEM] ?? 0) === 0, until: 7, line: 'You have enough for the one in the shop at Saltmourn. Half as fast again as running, on every road.', to: '/play/map' },
+  { id: 'photo', label: 'Photo mode', icon: 'camera', when: (f) => f.visited('tide_route'), until: 5, line: 'The marsh is worth a picture. Pick the hour, the weather and a pose, and keep it.', to: PHOTO },
+  { id: 'raids', label: 'Raids', icon: 'orb', when: (f) => f.badges >= 3, until: 6, line: 'Once a day, for half an hour, a giant stands on every route. Beat it, alone or together, and you may catch it.', to: null },
+  { id: 'tms', label: 'New moves', icon: 'shop', when: (f) => f.visited('stormrook'), until: 5, line: 'Shops from the harbour on sell TMs. One TM teaches as many Ewamons as you like, for ever.', to: '/play/shop' },
+  { id: 'utopia', label: 'Ewa Utopia', icon: 'map', when: (f) => f.badges >= 4, until: 7, line: 'The wild area is open: creatures you can see and creep up on, camps, and Ewamons you can ride. North from Deepcut.', to: '/play/map' },
 ];
 
 const BY_ROUTE: ReadonlyMap<string, Unlock> = new Map(UNLOCKS.map((u) => [u.to, u]));

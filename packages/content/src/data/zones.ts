@@ -268,7 +268,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     warps: [],
-    shop: TOWN_SHOP(['ember_orb']),
+    shop: TOWN_SHOP(['ember_orb', ...stockFor('cinderhold')]),
     healer: true,
     gym: 'blaze_gym',
     storyRole: {

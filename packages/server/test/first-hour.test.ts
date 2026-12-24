@@ -95,6 +95,20 @@ describe('a quest that opens late', () => {
     expect((await claim(acc, { questId: 'q03_ember_yard' })).status).toBe(200);
   });
 
+  it('a badge won before it had a present gives it at the next login; a TM already owned is not added twice', async () => {
+    const acc = await register(s);
+    const now = new Date();
+    await s.repos.db.transaction(async (tx) => {
+      for (const b of ['bloom', 'ember', 'current'] as const) await s.repos.progress.awardBadge(tx, acc.id, b, now);
+      await s.repos.inventory.addMany(tx, acc.id, { 'tm:Body Slam': 1 });
+      await dailyLogin(tx, s.repos, acc.id, Date.now() + DAY_MS);
+    });
+    const karn = await claim(acc, { questId: 'ach_badge_2' });
+    expect(karn.status).toBe(200);
+    expect(karn.body.inventory['tm:Body Slam']).toBe(1);
+    expect((await claim(acc, { questId: 'ach_badge_3' })).body.inventory['tm:Scald']).toBe(1);
+  });
+
   it('a save that was stuck is mended by the next daily login, once', async () => {
     const acc = await register(s);
     await s.repos.db.transaction((tx) => s.repos.progress.awardBadge(tx, acc.id, 'bloom', new Date()));

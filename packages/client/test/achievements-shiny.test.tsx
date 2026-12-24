@@ -108,7 +108,7 @@ function progression(over: Partial<Progression> = {}): Progression {
 describe('Phase D5 achievement model', () => {
   it('36 achievements apart from the 16 story quests; targets and one progress figure each', () => {
     // the Dreamrift added two (ach_lucid, ach_deep_sleeper), the mythic bands one (ach_mythic_bands), Ewa Utopia two
-    expect(achievementQuests()).toHaveLength(39);
+    expect(achievementQuests()).toHaveLength(46);
     expect(storyQuests()).toHaveLength(16);
     expect(objectiveTarget({ kind: 'dexCaught', count: 60 })).toBe(60);
     expect(objectiveTarget({ kind: 'loginStreak', days: 30 })).toBe(30);

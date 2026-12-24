@@ -23,6 +23,10 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'witness_3', label: 'Witness 3 species', objective: { kind: 'catchSpecies', count: 3 } },
     ],
     rewards: { money: 600, items: { potion: 3, crest_orb: 3 }, creature: null, flag: null },
+    talk: {
+      open: "Three, from Mire Route. Bring them held, not described.",
+      done: "Three, and dated. That's a record. Odd Pell on the route keeps a worse one; go and correct him.",
+    },
   },
   {
     id: 'q02_thin_hedgerow',
@@ -36,7 +40,12 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'seedrift', label: 'Witness a seedrift (day)', objective: { kind: 'catchSpecific', species: 'seedrift' } },
       { id: 'snapling', label: 'Witness a snapling (night)', objective: { kind: 'catchSpecific', species: 'snapling' } },
     ],
-    rewards: { money: 900, items: { verdant_orb: 2, superpotion: 2 }, creature: null, flag: null },
+    // the orbs are for the road ahead: Ash Route is Fire (each quest used to pay the orbs of the road just walked)
+    rewards: { money: 900, items: { ember_orb: 3, superpotion: 2 }, creature: null, flag: null },
+    talk: {
+      open: "One by day, one after dark. The night half of the page is always the emptier half.",
+      done: "Both rosters, filled. Same hedge. You'd think they'd have met.",
+    },
   },
   {
     id: 'q03_ember_yard',
@@ -51,21 +60,29 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'fennorange', label: 'Witness a fennorange', objective: { kind: 'catchSpecific', species: 'fennorange' } },
       { id: 'ember', label: 'Earn the Ember Badge', objective: { kind: 'earnBadge', badge: 'ember' } },
     ],
-    rewards: { money: 1400, items: { ember_orb: 3, revive: 1 }, creature: null, flag: null },
+    rewards: { money: 1400, items: { tide_orb: 3, revive: 1 }, creature: null, flag: null },
+    talk: {
+      open: "Kindler on the road, fennorange in the ash, Karn in his forge. Any order. I'm not fussy.",
+      done: "There. Useful. I said I'd say it, and I've said it.",
+    },
   },
   {
     id: 'q04_drowned_harbour',
     title: 'The Drowned Harbour',
-    summary: 'Maren wants the mudflat held somewhere he can point at. Witness the wraithtide on the sunk quay and win ten wild battles.',
+    summary: 'Maren wants the mudflat held somewhere he can point at. Fish the wraithtide out of the harbour after dark and win ten wild battles.',
     giver: 'saltmourn.harbourmaster',
     zoneId: 'saltmourn',
     act: 1,
     requires: ['q03_ember_yard'],
     objectives: [
-      { id: 'wraithtide', label: 'Witness a wraithtide at the sunk quay', objective: { kind: 'catchSpecific', species: 'wraithtide' } },
+      { id: 'wraithtide', label: 'Witness a wraithtide (night, Old Rod)', objective: { kind: 'catchSpecific', species: 'wraithtide' } },
       { id: 'wild_10', label: 'Win 10 wild battles', objective: { kind: 'winBattles', format: 'wild', count: 10 } },
     ],
-    rewards: { money: 2500, items: { tide_orb: 3, phantom_orb: 2 }, creature: null, flag: 'harbour_witness' },
+    rewards: { money: 2500, items: { dusk_orb: 3, crest_orb: 3 }, creature: null, flag: 'harbour_witness' },
+    talk: {
+      open: "After dark, with the rod I gave you, off the quay. It bites when it's sure nobody else is looking.",
+      done: "It's held, then. The mudflat. My grandfather would have shaken your hand and got mud on it.",
+    },
   },
   {
     id: 'q05_static_at_midnight',
@@ -80,7 +97,12 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'ampmite', label: 'Witness an ampmite', objective: { kind: 'catchSpecific', species: 'ampmite' } },
       { id: 'circuit', label: 'Earn the Circuit Badge', objective: { kind: 'earnBadge', badge: 'circuit' } },
     ],
-    rewards: { money: 2200, items: { dusk_orb: 3, hyper_potion: 2, 'tm:Cross Poison': 1 }, creature: null, flag: null },
+    // a held item anyone can wear: the TM Cross Poison that stood here taught nobody who did not know it already (Vesperveil sells it)
+    rewards: { money: 2200, items: { 'Speed Scarf': 1, phantom_orb: 3, hyper_potion: 2 }, creature: null, flag: null },
+    talk: {
+      open: "Ampmite any hour, darkone only after dark. Out on the span, both. Mind the third pylon.",
+      done: "Line's been quiet two nights running. You don't know what that's worth. I do.",
+    },
   },
   {
     id: 'q06_the_deep_cut',
@@ -202,6 +224,10 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'witness_5', label: 'Witness 5 species', objective: { kind: 'catchSpecies', count: 5 } },
     ],
     rewards: { money: 500, items: {}, creature: { species: 'elemutt', level: 5 }, flag: null },
+    talk: {
+      open: "There's a pup in my hedge. It sneezed a puddle, then the puddle caught fire. Win a few fights, catch a few more, and I'll trust you with it.",
+      done: "Quiet hedge now. I'd got used to the sparks. You'll tell it I said hello?",
+    },
   },
   {
     id: 'q14_harmonic_cycle',

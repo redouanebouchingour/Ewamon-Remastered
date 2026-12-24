@@ -46,4 +46,4 @@ export const FIRST_DAY: QuestDef = {
 };
 
 /** The achievements celebrated as they happen, in no order of play. */
-export const FIRSTS: readonly string[] = ['ach_catch_1', 'ach_evolve_1', 'ach_badge_1', 'ach_team_6', 'ach_shiny_1'];
+export const FIRSTS: readonly string[] = ['ach_catch_1', 'ach_evolve_1', 'ach_badge_1', 'ach_team_6', 'ach_shiny_1', 'ach_badge_2', 'ach_badge_3', 'ach_badge_4', 'ach_badge_5', 'ach_badge_6', 'ach_badge_7', 'ach_badge_8'];

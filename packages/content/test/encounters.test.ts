@@ -171,7 +171,9 @@ describe('Phase D11 bicycle', () => {
     const bike = KEY_ITEMS.find((k) => k.id === BIKE_ITEM)!;
     expect(bike.slot).toBe('key');
     expect(bike.price).toBe(BIKE_PRICE);
-    expect(BIKE_PRICE).toBeGreaterThanOrEqual(20000);
+    // something to save for, in reach of what a player has earned by the fourth town (.design/second-hour.md)
+    expect(BIKE_PRICE).toBeGreaterThanOrEqual(8000);
+    expect(BIKE_PRICE).toBeLessThanOrEqual(15000);
     expect(ZONES.filter((z) => z.shop?.includes(BIKE_ITEM) === true).map((z) => z.id)).toEqual(['saltmourn']);
     for (const b of STORY) expect(b.grant?.[BIKE_ITEM]).toBeUndefined();
   });

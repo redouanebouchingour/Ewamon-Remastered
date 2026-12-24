@@ -3,12 +3,15 @@
  * with the lines it computes from content and its own flags:
  *   nextStoryBeat(zone, flags)?.speaker === npcId ? beat.lines
  *   : (honor shapes the world: in the hollowed town at the highest shadow, its people's HOLLOWED_LINES)
+ *   : (somebody who gave a quest speaks of it: what is still missing, or thanks once it is paid)
  *   : (the first `react` whose `when` flag is held, else NpcDef.lines)
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
 import { HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
+import { objectivesOf, questStatus, storyQuests } from '../data/quests';
+import type { Progression } from '../state/session';
 
 export interface DialogueLines {
   readonly speaker: string;
@@ -31,12 +34,36 @@ export function npcVisible(npc: Pick<NpcDef, 'when' | 'until'>, flags: ReadonlyS
   return true;
 }
 
-export function npcDialogue(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<string>): DialogueLines {
+export type QuestSave = Pick<Progression, 'quests' | 'questsClaimed'>;
+
+/** What a quest giver says while their quest is open: their line, and what is still missing as a stage direction. */
+function openQuestLines(npcId: string, p: QuestSave): readonly string[] | null {
+  for (const q of storyQuests()) {
+    if (q.giver !== npcId || q.talk === undefined) continue;
+    const status = questStatus(q, p);
+    if (status !== 'active') continue;
+    const left = objectivesOf(q, p).filter((o) => !o.done).map((o) => (o.target > 1 ? `${o.label}, ${o.count} of ${o.target}` : o.label));
+    return [q.talk.open, `(Still to do: ${left.join('. ')}.)`];
+  }
+  return null;
+}
+
+/** Their thanks for the last one that was paid. */
+function doneQuestLines(npcId: string, p: QuestSave): readonly string[] | null {
+  const q = storyQuests().filter((x) => x.giver === npcId && x.talk !== undefined && p.questsClaimed.includes(x.id)).pop();
+  return q?.talk === undefined ? null : [q.talk.done];
+}
+
+export function npcDialogue(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<string>, quests: QuestSave | null = null): DialogueLines {
   const beat = nextStoryBeat(zoneId, flags);
   if (beat !== null && beat.speaker === npc.id && beat.lines.length > 0) return { speaker: npc.name, lines: beat.lines, beatId: beat.id };
   const hollowed = zoneId === HOLLOWED_TOWN && flags.has(HOLLOWED_FLAG) ? HOLLOWED_LINES[npc.id] : undefined;
   if (hollowed !== undefined) return { speaker: npc.name, lines: hollowed, beatId: null };
+  const open = quests === null ? null : openQuestLines(npc.id, quests);
+  if (open !== null) return { speaker: npc.name, lines: open, beatId: null };
   for (const r of npc.react) if (flags.has(r.when)) return { speaker: npc.name, lines: r.lines, beatId: null };
+  const done = quests === null ? null : doneQuestLines(npc.id, quests);
+  if (done !== null) return { speaker: npc.name, lines: done, beatId: null };
   return { speaker: npc.name, lines: npc.lines, beatId: null };
 }
 
@@ -79,8 +106,8 @@ export interface InteractPlan {
 const SEND_NOW: InteractPlan = { dialogue: null, sendOnFinish: false };
 
 /** §20.4.7 for an NPC: the dialogue it opens; a beat with a battle (mire_rival) sends its interact on finish. */
-export function npcPlan(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<string>): InteractPlan {
-  const d = npcDialogue(zoneId, npc, flags);
+export function npcPlan(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<string>, quests: QuestSave | null = null): InteractPlan {
+  const d = npcDialogue(zoneId, npc, flags, quests);
   const battle = d.beatId !== null && storyBeat(d.beatId).battle !== null;
   return { dialogue: d, sendOnFinish: battle };
 }

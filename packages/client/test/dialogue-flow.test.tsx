@@ -40,6 +40,19 @@ describe('interact plans (§20.4.7, §30.4.8 mirrored on the client)', () => {
     expect(after.dialogue).toMatchObject({ beatId: null, lines: npc('mirevale', 'mirevale.wynn').lines });
   });
 
+  it('a quest giver says what is missing while the quest is open, and thanks once it is paid; a scene goes first', () => {
+    const pell = npc('mire_route', 'mire_route.forager');
+    const f = flags(done('first_witness', 'mire_rival'));
+    const say = (quests: Record<string, Record<string, { count: number; done: boolean }>>, questsClaimed: string[]) => npcPlan('mire_route', pell, f, { quests, questsClaimed }).dialogue!.lines;
+    expect(say({}, [])).toEqual(pell.lines);
+    const open = say({ q02_thin_hedgerow: { seedrift: { count: 1, done: true } } }, ['q01_first_witness']);
+    expect(open[1]).toBe('(Still to do: Witness a snapling (night).)');
+    const thanks = say({}, ['q01_first_witness', 'q02_thin_hedgerow']);
+    expect(thanks[0]).toContain('Both rosters');
+    const wynn = npc('mirevale', 'mirevale.wynn');
+    expect(npcPlan('mirevale', wynn, flags([]), { quests: {}, questsClaimed: [] }).dialogue?.beatId).toBe('first_witness');
+  });
+
   it('Sable (NPC or the story trainer beside him): mire_rival lines first, the challenge only on finish', () => {
     const f = flags(done('first_witness'));
     const viaNpc = npcPlan('mire_route', npc('mire_route', 'mire_route.sable'), f);

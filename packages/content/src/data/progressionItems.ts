@@ -77,12 +77,12 @@ export const TRADE_EVOLVE_RIBBON = 'trade_evolve';
 
 // ─── key items ───────────────────────────────────────────────────────────────
 
-/** Phase D11: the bicycle's item id and its (steep) Saltmourn price. */
+/** Phase D11: the bicycle's item id and its Saltmourn price: what a player has saved about when Saltmourn or Stormrook is reached (30,000 until 2026-12-24, which nobody had before the second half of the story). */
 export const BIKE_ITEM = 'bike';
 /** Majin / Tenjin: the two transformation bands (key items; a side holding one may transform once a battle). */
 export const MAJIN_BAND = 'majin_band';
 export const TENJIN_BAND = 'tenjin_band';
-export const BIKE_PRICE = 30000;
+export const BIKE_PRICE = 12000;
 
 /** Built from MOVES at module load so a TM never disagrees with its move. */
 export function buildKeyItems(moves: readonly MoveDef[]): readonly ItemDef[] {
@@ -172,19 +172,23 @@ export const EVOLUTION_STONES: readonly ConsumableDef[] = [
 
 // ─── where they are sold ─────────────────────────────────────────────────────
 
-/** Phase D2/D3 shop additions per town (appended to the town's stock in zones.ts). Later towns sell more. */
+/**
+ * Phase D2/D3 shop additions per town (appended to the town's stock in zones.ts). Later towns sell more. Held items since
+ * 2026-12-24 (.design/second-hour.md): from the second town on there is something in the window worth saving for.
+ */
 export const PROGRESSION_STOCK: Readonly<Partial<Record<ZoneId, readonly string[]>>> = {
-  saltmourn: [BIKE_ITEM, tmItemId('Water Pulse'), tmItemId('Protect'), tmItemId('Fire Fang'), tmItemId('Frost Bite')],
-  stormrook: ['storm_stone', tmItemId('Discharge'), tmItemId('Thunderbolt'), tmItemId('Aerial Ace'), tmItemId('Body Slam')],
-  marrowdig: ['ember_stone', 'moon_stone', tmItemId('Rock Slide'), tmItemId('Bulldoze'), tmItemId('Earthquake'), tmItemId('Iron Defense')],
-  vesperveil: ['dusk_stone', tmItemId('Hex'), tmItemId('Shadow Ball'), tmItemId('Will-O-Wisp'), tmItemId('Dark Pulse'), tmItemId('Crunch')],
+  cinderhold: ['Charcoal', 'Oran Berry'],
+  saltmourn: [BIKE_ITEM, 'Mystic Water', 'Sitrus Berry', tmItemId('Water Pulse'), tmItemId('Protect'), tmItemId('Fire Fang'), tmItemId('Frost Bite')],
+  stormrook: ['storm_stone', 'Speed Scarf', 'Eviolite', tmItemId('Discharge'), tmItemId('Thunderbolt'), tmItemId('Aerial Ace'), tmItemId('Body Slam')],
+  marrowdig: ['ember_stone', 'moon_stone', 'Assault Vest', tmItemId('Rock Slide'), tmItemId('Bulldoze'), tmItemId('Earthquake'), tmItemId('Iron Defense')],
+  vesperveil: ['dusk_stone', 'Mirrorcoat', 'Black Sludge', tmItemId('Hex'), tmItemId('Shadow Ball'), tmItemId('Will-O-Wisp'), tmItemId('Dark Pulse'), tmItemId('Crunch'), tmItemId('Cross Poison')],
   forgewall: ['tide_stone', 'verdant_stone', tmItemId('Flash Cannon'), tmItemId('Close Combat'), tmItemId('Bulk Up'), tmItemId('X-Scissor'), tmItemId('Signal Beam')],
   skyrend: [
     'ember_stone', 'tide_stone', 'storm_stone', 'verdant_stone',
     tmItemId('Roost'), tmItemId('Dragon Breath'), tmItemId('Dragon Claw'), tmItemId('Extrasensory'), tmItemId('Calm Mind'), tmItemId('Dazzling Gleam'),
   ],
   solenne: [
-    'ember_stone', 'tide_stone', 'storm_stone', 'verdant_stone', 'moon_stone', 'dusk_stone',
+    'ember_stone', 'tide_stone', 'storm_stone', 'verdant_stone', 'moon_stone', 'dusk_stone', 'Choice Band', 'Choice Scarf',
     tmItemId('Heat Wave'), tmItemId('Scald'), tmItemId('Energy Ball'), tmItemId('Giga Drain'), tmItemId('Solar Beam'), tmItemId('Ice Beam'),
     tmItemId('Sludge Bomb'), tmItemId('Stone Edge'), tmItemId('Moonblast'), tmItemId('Double Edge'),
   ],

@@ -14,8 +14,8 @@ const targets = (kind: QuestObjective['kind']): number[] =>
 
 describe('Phase D5 achievements', () => {
   it('34 rows, unique ids that fit quest_progress.quest_id (48), all kind achievement, ride QUESTS after the story', () => {
-    expect(ACHIEVEMENTS).toHaveLength(39);   // + Ewa Utopia's Cartographer and Seven Stars, + the first hour's three
-    expect(ACHIEVEMENT_IDS.size).toBe(39);
+    expect(ACHIEVEMENTS).toHaveLength(46);   // + Ewa Utopia's Cartographer and Seven Stars, + the first hour's three, + badges two to eight
+    expect(ACHIEVEMENT_IDS.size).toBe(46);
     for (const a of ACHIEVEMENTS) {
       expect(a.id.length).toBeLessThanOrEqual(48);
       expect(isAchievement(a)).toBe(true);
@@ -26,7 +26,7 @@ describe('Phase D5 achievements', () => {
       expect(a.rewards.money).toBeGreaterThan(0);
       expect(QuestDefSchema.safeParse(a).success).toBe(true);
     }
-    expect(QUESTS.slice(-40).map((q) => q.id)).toEqual([...ACHIEVEMENTS.map((a) => a.id), FIRST_DAY.id]);
+    expect(QUESTS.slice(-47).map((q) => q.id)).toEqual([...ACHIEVEMENTS.map((a) => a.id), FIRST_DAY.id]);
     expect(STORY_QUESTS.every((q) => !isAchievement(q))).toBe(true);
     expect(STORY_QUESTS.length + ACHIEVEMENTS.length + 1).toBe(QUESTS.length);
     expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length);
