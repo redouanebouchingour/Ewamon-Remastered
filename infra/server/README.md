@@ -42,6 +42,9 @@ queues one more run. The new client bundle goes live only after the new server a
   the landing page shows it as soon as it is there.
 - After changing the Caddyfile: `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`.
 
+A deploy stops the `llm` service while it builds (memory: see the note in `deploy.sh`) and starts it again. To see whether a deploy
+hurt: `sar -u -s 13:10:00 -e 13:40:00` (`%iowait` far over 10 means the machine ran out of memory and read its files over and over).
+
 ## Day to day
 
 ```sh

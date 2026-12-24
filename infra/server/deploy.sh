@@ -30,6 +30,14 @@ git -C "$REPO" clean -fdq
 SHA=$(git -C "$REPO" rev-parse --short HEAD)
 echo "tag $TAG, commit $SHA: $(git -C "$REPO" log -1 --format=%s)"
 
+# The client build wants about as much memory as the NPC model holds (3 GB), and the machine has 8 and no swap. With both, the kernel
+# kept throwing files out of memory and reading them back: 430 MB a second for ten minutes, and nobody could play (v0.8.26,
+# 2026-12-24). The model rests while we build; NPCs speak their templated lines meanwhile. `up -d` below brings it back, and so
+# does the trap when a build fails.
+COMPOSE=(docker compose -f "$ROOT/compose.yml" --env-file "$ROOT/.env")
+trap '"${COMPOSE[@]}" start llm > /dev/null 2>&1 || true' EXIT
+"${COMPOSE[@]}" stop llm || true
+
 docker build --quiet --target deps -t ewamon/deps:latest "$REPO"
 docker build --quiet -f "$ROOT/Dockerfile" --target server -t ewamon/server:latest "$REPO"
 rm -rf "$WWW.new"
