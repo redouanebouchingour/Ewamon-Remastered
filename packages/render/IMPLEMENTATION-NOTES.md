@@ -3992,3 +3992,46 @@ and 260 ms of driver time alone; eight at once finish in 950 ms, so what counts 
 
 What is left: the zone build (2 to 2.5 s of the main thread, halls and scatter most), 0.7 s until the KTX2 transcoder and the first materials
 are ready, and `predictView`, which still guesses the diorama's view (nothing was missing from the adventure view's first frame here).
+
+## Four towns with a face (2026-12-24, SPEC §10.2.4 paint, §10.5.4 as amended)
+
+Saltmourn, Skyrend, Stormrook and Marrowdig beside Mirevale, from behind the trainer at `low`, at noon, dusk and night. What
+held them back was the same in all four: the library has surfaces but had no paint, so a town was the colour of its stone; the
+landmark's foot was blank and its head out of the picture; nothing hung over the square; nothing stood on the horizon.
+Render-only: no plan, heightfield, walkable mask, footprint or warp changed.
+
+- **Paint** (`Parts.paint(hex)`, `Parts.repaint(surface, hex)`, `materials/graph.ts`). Every zone geometry already carries its
+  surface's albedo as a vertex colour (the harvest level-2 colour). Where a builder writes another colour, the material re-tones
+  its texture to it: the texture gives light and dark, the paint the hue; painted glass colours the light in it. One graph for
+  painted and plain, so no material, no program and no attribute more, and a harvested house drains from its own colour. Not on
+  triplanar surfaces (the ground's): there the graph never looks. A built prop taken apart by `addPropTier` keeps its paint.
+- **A loud bake, softened** (`SurfaceExtras.albedoSoft`): the barnacles of the coast's roads read as noise at eye level and the
+  pits of cloud stone as mould. The texels go toward the surface's mean colour and the baked occlusion lifts by as much.
+- **Houses** (`generators/buildings.ts`): `paints` by house number, `grandPaint` for the gym, a studded `cornice`, `banner`s hung
+  where a gym's front has the fewest windows, `snow` on the roofs, `rods` on the ridges, `wheels` along a tall plinth. A house
+  whose ground falls more than 0.9 m under it had a block with a few steps on top (Skyrend's and Marrowdig's gyms): now a flight
+  of stairs of the same depth, buttresses and a moulding. `lod1` (from 24 m at `low`) keeps frame, window frames, bars and
+  shutters as flat strips, 2 triangles each: the houses across a square were blank boxes, in every biome with timber.
+- **Over the square** (`generators/townscape.ts`): lines from the landmark to every house within 40 m and (sky, storm) to the
+  lamps round the square. Signal pennants with lanterns, prayer flags, three-wire cables with insulators and crystals, an ore
+  ropeway with tubs. A line over rising ground is drawn tighter, so it keeps 2.7 m over it. They cast no shadow: thin things left
+  a row of blots on the snow, and each chunk of them was a draw per cascade.
+- **Landmarks**: the lighthouse banded red and white with a keeper's porch, floats, a drying net; the sky shrine lacquered, gilt
+  along its hips, a great bell under it, steps on every side; the coil tower wound with a glass tube full of lightning, its square
+  a circuit let into the paving (`circuitSteps`); the headframe a braced tower with a cage, a winding engine, a tramway whose tub
+  stands on its wheels (it floated).
+- **The horizon** (`HORIZON`): peaks round Skyrend, two lines of pylons past Stormrook, and behind Marrowdig the ribs and the
+  skull the town is named for, with two ribs over each road out. Saltmourn has boats at its piers and sails beyond (`HARBOUR`).
+  Painted marble and plaster, not the ground's rock, snow and chalk: those are sampled along three axes, and a peak fills a good
+  part of the sky (2 ms a frame of Skyrend's arrival at `low`).
+- **The ground**: where a palette's worn earth is the path's own surface (Skyrend's gravel, Marrowdig's sandstone) the two are
+  one shape: the `dirt` rim lay round every path like a burn.
+- **Light**: the lighthouse lamp 60 to 700 over 32 m and the coil tower's crown 30 to 420 over 28 m. They hang 9 and 12 m up,
+  so 60 candela reached the deck as nothing.
+- **The arrival view** has a tilt (`ArrivalView.pitchDeg`, `CameraRig.tiltTo`): these four are seen from -8 degrees instead of
+  -15, so the landmark's head and the horizon are in the first picture. It stays until the player's next drag.
+- **What it costs**, at `low`, detail distance medium, the arrival view (frame time over the same page's frame with the zone and
+  the meadow hidden, old and new sources side by side, median of five): Saltmourn 4.52 to 4.96, Skyrend 5.37 to 5.87, Stormrook
+  4.71 to 4.99, Marrowdig 4.62 to 4.79, so 4 to 10 %. Draws in that view 158 to 168, 201 to 222, 144 to 186 (before the lines
+  were merged into one chunk), 161 to 185; one program more in each, at most one material more.
+

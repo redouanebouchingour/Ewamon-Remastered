@@ -458,8 +458,9 @@ in the `IMPLEMENTATION-NOTES.md` sections dated 2026-10-24 (not in the SPEC: the
    all 21 battle rows), explicit rig indices (Spec), the forgewall ring pad, eclipse vs celestial, galvan's grass,
    grass blades per biome (no X tufts), housed set-piece lights, the weighted DOF (no speckle), gym-dusk at door + 4 m
    and a level fallback, nameplates off the top HUD, the sky ring in cobble. Every M2 (41) and M3 / R id has an answer.
-   **The user's call**: the "as good as Mirevale" sign-off. The independent re-judge says no town is at the bar yet
-   (saltmourn, skyrend, stormrook, marrowdig below; cinderhold, vesperveil, forgewall, solenne close). Look at each
+   **The user's call**: the "as good as Mirevale" sign-off. Since 2026-12-24 saltmourn, skyrend, stormrook and marrowdig have a
+   face of their own (render IMPLEMENTATION-NOTES "Four towns with a face"; to judge again). Before that the independent re-judge
+   said no town was at the bar yet (saltmourn, skyrend, stormrook, marrowdig below; cinderhold, vesperveil, forgewall, solenne close). Look at each
    town's `spawn-noon-*-full.png` and `gym-dusk-0_-22-full.png` beside `mirevale/spawn-noon-0_6-full.png` and
    `mirevale/gym-dusk-0_-22-full.png`; the re-judge section lists the exact frames per town. Still open: the arrival
    framing (set-pieces cut at the top-left, no NPC in focus), dusk exposure (M3-all-10 / R-all-5: marrowdig, skyrend),

@@ -24,6 +24,7 @@ import { createPrng, hash2, valueNoise } from '../prng.js';
 import type { PropGeo } from '../types.js';
 import type { PropStyle } from './props.js';
 import type { BiomeSet } from './set.js';
+import { ORE } from './townscape.js';
 
 const TAU = Math.PI * 2;
 
@@ -394,7 +395,7 @@ export function buildSkirtItem(set: BiomeSet, kind: SkirtKind, seed: number): Pr
 // ---- plaza clutter (walk-through, M3 review fixes) -----------------------------------------------------------------
 
 /** Small biome items that stand in clusters round a town plaza's rim (all ≤ 0.7 m tall: walked through, like scree). */
-export type ClutterKind = SkirtKind | 'rope_coil' | 'net_pile' | 'fish_basket' | 'lobster_pot' | 'coal_heap' | 'spool' | 'cairn';
+export type ClutterKind = SkirtKind | 'rope_coil' | 'net_pile' | 'fish_basket' | 'lobster_pot' | 'coal_heap' | 'spool' | 'cairn' | 'bones' | 'ore_heap';
 
 /**
  * M3 review fixes (the Phase E bar: Saltmourn's thin plaza, Stormrook / Skyrend / Cinderhold read through two props):
@@ -407,6 +408,7 @@ export const PLAZA_CLUTTER: Readonly<Partial<Record<Biome, { readonly kinds: rea
   storm: { kinds: ['spool', 'crate_s', 'keg', 'spool'], clusters: [6, 8] },
   sky: { kinds: ['cairn', 'pot', 'flowerbox', 'cairn'], clusters: [6, 8] },
   cinder: { kinds: ['coal_heap', 'crate_s', 'keg', 'firewood', 'coal_heap'], clusters: [6, 8] },
+  marrow: { kinds: ['ore_heap', 'crate_s', 'bones', 'keg', 'ore_heap', 'bones'], clusters: [8, 10] },
 };
 
 export interface ClutterPlacement { readonly kind: ClutterKind; readonly x: number; readonly z: number; readonly yaw: number; readonly seed: number }
@@ -522,6 +524,27 @@ export function buildClutterItem(set: BiomeSet, kind: ClutterKind, seed: number)
         lathe(parts, 'coil_brass', [[0.2, -0.19], [0.23, -0.15], [0.23, 0.15], [0.2, 0.19]], { segments: k === 0 ? 14 : 8 }, m);
       }
       return propGeo(t[0]!, t[1]!, t[2]!, null, [st.wood, 'coil_brass']);
+    }
+    case 'bones': {
+      // what the diggers turn up: a rib or two standing in the dust, a knuckle beside them
+      const n = 2 + Math.floor(p.next() * 2);
+      for (const [k, parts] of t.entries()) {
+        for (let q = 0; q < (k === 2 ? 1 : n); q++) {
+          const m = trs((q - (n - 1) / 2) * 0.24, 0, (p.next() - 0.5) * 0.1, (p.next() - 0.5) * 0.5); const h = 0.62 - q * 0.08;
+          for (let i = 0; i < 4; i++) { const at = (u: number): [number, number, number] => [0, Math.sin(u * 1.5) * h, -0.25 + (1 - Math.cos(u * 1.7)) * 0.42]; beam(parts, 'bone_chalk', at(i / 4), at((i + 1) / 4), 0.09 - i * 0.016, 0.09 - i * 0.016, 0.02, [1, 0, 0], m); }
+        }
+        if (k < 2) lathe(parts, 'bone_chalk', [[0.001, 0], [0.12, 0.04], [0.09, 0.11], [0.13, 0.17], [0.001, 0.21]], { segments: k === 0 ? 8 : 5 }, trs(0.36, 0, 0.18));
+      }
+      return propGeo(t[0]!, t[1]!, t[2]!, null, ['bone_chalk']);
+    }
+    case 'ore_heap': {
+      const ph = p.next() * TAU;
+      const lump = (a: number): number => 1 + 0.2 * Math.sin(a * 4 + ph) + 0.1 * Math.sin(a * 9);
+      for (const [k, parts] of t.entries()) {
+        lathe(parts, st.rock, [[0.56, 0], [0.42, 0.16], [0.22, 0.32], [0.001, 0.38]], { segments: k === 0 ? 11 : 6, radial: lump, smooth: false });
+        if (k < 2) for (let q = 0; q < 5; q++) { const a = p.next() * TAU; const r = 0.12 + p.next() * 0.32; lathe(set.accent !== null ? parts.paint(ORE) : parts, set.accent ?? st.rock, [[0.001, 0], [0.09, 0.04], [0.07, 0.11], [0.001, 0.14]], { segments: 5, smooth: false }, trs(Math.cos(a) * r, 0.36 - r * 0.62, Math.sin(a) * r, p.next() * TAU)); parts.paint(null); }
+      }
+      return propGeo(t[0]!, t[1]!, t[2]!, null, [st.rock]);
     }
     case 'cairn': {
       // stacked flat stones, the top one small
