@@ -56,6 +56,8 @@ export type QuestEvent =
   | { readonly kind: 'dex'; readonly caught: number }
   /** Phase D5: a raid cleared with rewards (`clearRaids`) */
   | { readonly kind: 'raidClear' }
+  /** bought at the market's own stall: the day's trade job counts it, no achievement does */
+  | { readonly kind: 'stall' }
   /** Phase D5: the login streak after today's grant (absolute, `loginStreak`) */
   | { readonly kind: 'streak'; readonly days: number }
   /** the first hour: a creature evolved, by any way */
@@ -76,7 +78,11 @@ export function metricOf(e: QuestEvent): DailyMetric | null {
       return 'newSpeciesSeen';
     case 'reachZone':
       return 'zonesVisited';
+    // a day's job never waits for somebody else to be online: a raid giant counts where another trainer does, the market's stall where a trade does
+    case 'raidClear':
+      return 'pvpBattles';
     case 'trade':
+    case 'stall':
       return 'tradesCompleted';
     default:
       return null;
@@ -190,6 +196,22 @@ interface Held {
   readonly badges: ReadonlySet<string>;
   readonly caught: ReadonlySet<string>;
   readonly party: number;
+  /** catches of the whole journey, see `witnessed` */
+  readonly witnessed: number;
+}
+
+/**
+ * Every catch of the journey, as far as the save remembers: the highest count any "witness N" has reached (`ach_catch_200` has counted since the
+ * first day), or the species in the dex. A quest that opens late starts from there: the people who ask say "bring your count to twenty".
+ */
+export function witnessed(all: Readonly<Record<string, readonly { readonly objectiveId: string; readonly count: number }[]>>, species: number): number {
+  let n = Math.max(0, species - 1); // the partner was given, not witnessed
+  for (const q of QUESTS) {
+    for (const o of q.objectives) {
+      if (o.objective.kind === 'catchSpecies') n = Math.max(n, all[q.id]?.find((r) => r.objectiveId === o.id)?.count ?? 0);
+    }
+  }
+  return n;
 }
 
 /** The count the save already proves for an objective, or 0 when only a new event can move it. */
@@ -207,6 +229,8 @@ export function provenCount(o: QuestObjective, h: Held): number {
       return h.caught.has(o.species) ? 1 : 0;
     case 'partySize':
       return h.party;
+    case 'catchSpecies':
+      return Math.min(o.count, h.witnessed);
     default:
       return 0;
   }
@@ -215,17 +239,18 @@ export function provenCount(o: QuestObjective, h: Held): number {
 /**
  * Ticks the open objectives the save already proves. A quest opens when the one before it is claimed, and a badge is
  * earned once: a player who beat the Blaze Gym before the quest that asks for it was open could never finish the chain.
- * Runs after a claim (which opens quests) and with the daily login (which mends the saves that were stuck). The starter
- * does not count as a species witnessed: only `catchSpecific` reads the dex, and no quest asks for one.
+ * Runs after a claim (which opens quests) and with the daily login (which mends the saves that were stuck).
  */
 export async function catchUpQuests(tx: Tx, repos: Pick<Repos, 'progress' | 'creatures'>, playerId: string): Promise<QuestProgressEntry[]> {
   const all = await repos.progress.allQuests(tx, playerId);
   const open = activeQuests(claimedSet(all));
+  const caught = new Set((await repos.progress.dex(tx, playerId)).caught);
   const held: Held = {
     flags: new Set(await repos.progress.flags(tx, playerId)),
     badges: new Set(await repos.progress.badges(tx, playerId)),
-    caught: new Set((await repos.progress.dex(tx, playerId)).caught),
+    caught,
     party: (await repos.creatures.party(tx, playerId)).length,
+    witnessed: witnessed(all, caught.size),
   };
   const touched: QuestProgressEntry[] = [];
   for (const q of open) {
@@ -233,10 +258,14 @@ export async function catchUpQuests(tx: Tx, repos: Pick<Repos, 'progress' | 'cre
       const row = (all[q.id] ?? []).find((r) => r.objectiveId === obj.id);
       if (row?.done === true || row?.claimedAt != null) continue;
       const need = target(obj.objective);
-      // only what is finished: half a team is not news
-      if (provenCount(obj.objective, held) < need) continue;
-      await repos.progress.advance(tx, playerId, q.id, obj.id, need, true);
-      touched.push({ questId: q.id, objectiveId: obj.id, count: need, done: true });
+      // the first hour's own counts (three catches, then five) start when they are asked; from the second act on they are the journey's
+      const counted = obj.objective.kind === 'catchSpecies';
+      if (counted && q.act === 1) continue;
+      const have = provenCount(obj.objective, held);
+      // only what is finished: half a team is not news. A count of catches is taken over as it stands
+      if (have < need && (!counted || have <= (row?.count ?? 0))) continue;
+      await repos.progress.advance(tx, playerId, q.id, obj.id, have, have >= need);
+      touched.push({ questId: q.id, objectiveId: obj.id, count: have, done: have >= need });
     }
   }
   return touched;
@@ -299,4 +328,16 @@ export async function advanceQuests(tx: Tx, repos: Pick<Repos, 'progress'> & Par
   // NPC side quests: the accepted favours these events advance
   if (repos.npcQuests !== undefined) touched.push(...(await advanceNpcQuests(tx, { npcQuests: repos.npcQuests }, playerId, events)));
   return touched;
+}
+
+/** The species this player's open quests still ask for. */
+export async function wantedSpecies(tx: Tx, repos: Pick<Repos, 'progress'>, playerId: string): Promise<ReadonlySet<string>> {
+  const all = await repos.progress.allQuests(tx, playerId);
+  const out = new Set<string>();
+  for (const q of activeQuests(claimedSet(all))) {
+    for (const o of q.objectives) {
+      if (o.objective.kind === 'catchSpecific' && !(all[q.id] ?? []).some((r) => r.objectiveId === o.id && r.done)) out.add(o.objective.species);
+    }
+  }
+  return out;
 }

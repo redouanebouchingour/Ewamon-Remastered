@@ -1,6 +1,10 @@
 /**
  * §3.4 QUESTS — the 14 rows of .design/roster-coverage.md §12.1, with the giver NpcDefs authored in zones.ts
  * and the `requires` chain in list order (q11/q12 chain on the mythical flags, not on q10).
+ *
+ * "Witness N" counts every catch of the whole journey (server game/quests.ts `witnessed`), not those since the quest opened. The numbers from
+ * q06 on are what a player has by then and a handful more (.design/third-hour.md): they were 30, 45, 60 and 80, each counted from zero, 215
+ * catches in all for somebody who arrives in Marrowdig with fifteen.
  */
 import type { QuestDef } from '../types';
 import { SPIRIT_WATER_VIAL } from './relics';
@@ -8,6 +12,7 @@ import { SHRINES, shrineGuardianId } from './shrines';
 import { interiorTrainerFlag } from './interiors';
 import { ACHIEVEMENTS } from './achievements';
 import { FIRST_DAY } from './firstDay';
+import { LEAGUE, POSTGAME_FLAG, leagueRematchFlag } from './league';
 
 export const QUESTS: readonly QuestDef[] = [
   {
@@ -107,7 +112,7 @@ export const QUESTS: readonly QuestDef[] = [
   {
     id: 'q06_the_deep_cut',
     title: 'The Deep Cut',
-    summary: 'Foreman Grell is counting. Reach Deepcut, witness a yahit in the lower cut, and bring your count to thirty.',
+    summary: 'Foreman Grell is counting. Reach Deepcut, witness a yahit in the lower cut, and bring your count to twenty.',
     giver: 'marrowdig.foreman',
     zoneId: 'marrowdig',
     act: 2,
@@ -115,14 +120,18 @@ export const QUESTS: readonly QuestDef[] = [
     objectives: [
       { id: 'reach_deepcut', label: 'Reach Deepcut', objective: { kind: 'reachZone', zoneId: 'deepcut_route' } },
       { id: 'yahit', label: 'Witness a yahit', objective: { kind: 'catchSpecific', species: 'yahit' } },
-      { id: 'witness_30', label: 'Witness 30 species', objective: { kind: 'catchSpecies', count: 30 } },
+      { id: 'witness_30', label: 'Witness 20 Ewamons in all', objective: { kind: 'catchSpecies', count: 20 } },
     ],
     rewards: { money: 3000, items: { prism_orb: 3, rarecandy: 1, 'tm:Giga Drain': 1 }, creature: null, flag: null },
+    talk: {
+      open: "Yahit in the lower cut, and twenty in that device. I'm at nineteen names for the shaft, so we'll finish about even.",
+      done: "Twenty. Good round number to come back up with. Sixty-one was better, but that one's taken.",
+    },
   },
   {
     id: 'q07_lens_and_latch',
     title: 'Lens and Latch',
-    summary: 'Nyx hears a room a mile east. Stand in it, witness a miscarmen, and bring your count to forty-five.',
+    summary: 'Nyx hears a room a mile east. Stand in it, witness a miscarmen, and bring your count to twenty-five.',
     giver: 'vesperveil.medium',
     zoneId: 'vesperveil',
     act: 2,
@@ -130,9 +139,13 @@ export const QUESTS: readonly QuestDef[] = [
     objectives: [
       { id: 'reach_observatory', label: 'Reach the Umbral Observatory', objective: { kind: 'reachZone', zoneId: 'umbral_observatory' } },
       { id: 'miscarmen', label: 'Witness a miscarmen (night)', objective: { kind: 'catchSpecific', species: 'miscarmen' } },
-      { id: 'witness_45', label: 'Witness 45 species', objective: { kind: 'catchSpecies', count: 45 } },
+      { id: 'witness_45', label: 'Witness 25 Ewamons in all', objective: { kind: 'catchSpecies', count: 25 } },
     ],
     rewards: { money: 4000, items: { phantom_orb: 3, full_heal: 3, 'tm:Shadow Ball': 1 }, creature: null, flag: null },
+    talk: {
+      open: "Miscarmen come out on Hollow Road when it's dark and you're quiet. I'd go with you, but they stop when I listen.",
+      done: "You stood in it. So it is a room. I've been hearing a room all this time, and not a sickness.",
+    },
   },
   {
     id: 'q08_anvil_debt',
@@ -148,21 +161,29 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'anvil', label: 'Earn the Anvil Badge', objective: { kind: 'earnBadge', badge: 'anvil' } },
     ],
     rewards: { money: 5000, items: { mythos_orb: 1, prism_orb: 3 }, creature: null, flag: null },
+    talk: {
+      open: "Three full heals, over this counter. Acier's out on the Siege Road, in the hulks. The badge you know about.",
+      done: "Paid, all three lines. I've put you on the roll. It's a short roll, so stand up straight.",
+    },
   },
   {
     id: 'q09_thin_air',
     title: 'Thin Air',
-    summary: 'Rowan Vane opens the upper room to a holder with a serpyre, sixty species and the Ascend Badge.',
+    summary: 'Rowan Vane opens the upper room to a holder with a serpyre, thirty witnessed and the Ascend Badge.',
     giver: 'skyrend.shrinekeeper',
     zoneId: 'skyrend',
     act: 2,
     requires: ['q08_anvil_debt'],
     objectives: [
       { id: 'serpyre', label: 'Witness a serpyre', objective: { kind: 'catchSpecific', species: 'serpyre' } },
-      { id: 'witness_60', label: 'Witness 60 species', objective: { kind: 'catchSpecies', count: 60 } },
+      { id: 'witness_60', label: 'Witness 30 Ewamons in all', objective: { kind: 'catchSpecies', count: 30 } },
       { id: 'ascend', label: 'Earn the Ascend Badge', objective: { kind: 'earnBadge', badge: 'ascend' } },
     ],
     rewards: { money: 6000, items: { mythos_orb: 2, rarecandy: 2 }, creature: null, flag: null },
+    talk: {
+      open: "The serpyre keep to the high side of the Ascent. Go up rested. They can tell.",
+      done: "Then the upper room is yours to stand in. There's nothing in it but the sky. That's what it's for.",
+    },
   },
   {
     id: 'q10_restore_the_grove',
@@ -175,22 +196,27 @@ export const QUESTS: readonly QuestDef[] = [
     objectives: [
       { id: 'act3', label: 'Hear the Permanence notice in Solenne', objective: { kind: 'flag', flag: 'act3_started' } },
       { id: 'restore', label: 'Re-remember Mire Route', objective: { kind: 'restoreZone', zoneId: 'mire_route' } },
-      { id: 'witness_80', label: 'Witness 80 species', objective: { kind: 'catchSpecies', count: 80 } },
+      { id: 'witness_80', label: 'Witness 40 Ewamons in all', objective: { kind: 'catchSpecies', count: 40 } },
     ],
     rewards: { money: 8000, items: { aether_orb: 1 }, creature: null, flag: 'grove_restored' },
+    talk: {
+      open: "Forty-one years of settled Seams on these shelves, and not one came back. I've left a page open.",
+      done: "Returned. I had to look up how to write it. There was no column for that word, so I've made one.",
+    },
   },
   {
     id: 'q11_first_night',
     title: 'First Night',
-    summary: 'The shrine counts the holder when the count is reached: the title, a hundred witnessed, five PvP wins.',
+    summary: 'The shrine counts the holder when the count is reached: the title, a hundred witnessed, and the medium who hears the dark beaten once more.',
     giver: null,
     zoneId: 'eclipse_shrine',
     act: 3,
     requires: [],
     objectives: [
       { id: 'champion', label: 'Beat Champion Zeon', objective: { kind: 'flag', flag: 'champion:zeon:beaten' } },
-      { id: 'witness_100', label: 'Witness 100 species', objective: { kind: 'catchSpecies', count: 100 } },
-      { id: 'pvp_5', label: 'Win 5 PvP battles', objective: { kind: 'winBattles', format: 'pvp', count: 5 } },
+      { id: 'witness_100', label: 'Witness 100 Ewamons in all', objective: { kind: 'catchSpecies', count: 100 } },
+      // it asked for five wins against other players, and on a quiet evening there is nobody to beat. The id stays: saves have rows under it
+      { id: 'pvp_5', label: 'Beat Nyx Hollow again', objective: { kind: 'flag', flag: leagueRematchFlag('phantom_gym') } },
     ],
     rewards: { money: 10000, items: {}, creature: { species: 'noxmyth', level: 60 }, flag: 'mythical_night' },
   },
@@ -204,7 +230,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q11_first_night'],
     objectives: [
       { id: 'night_held', label: 'Hold the first night', objective: { kind: 'flag', flag: 'mythical_night' } },
-      { id: 'witness_120', label: 'Witness 120 species', objective: { kind: 'catchSpecies', count: 120 } },
+      { id: 'witness_120', label: 'Witness 120 Ewamons in all', objective: { kind: 'catchSpecies', count: 120 } },
       { id: 'wins_20', label: 'Win 20 battles of any kind', objective: { kind: 'winBattles', format: 'any', count: 20 } },
     ],
     rewards: { money: 15000, items: {}, creature: { species: 'lumyth', level: 60 }, flag: 'mythical_morning' },
@@ -241,7 +267,7 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'champion', label: 'Beat Champion Zeon', objective: { kind: 'flag', flag: 'champion:zeon:beaten' } },
       ...SHRINES.map((s) => ({
         id: s.relic,
-        label: `Prove yourself in ${s.label}`,
+        label: `Prove yourself in ${s.label}, ${s.zoneId[0]!.toUpperCase()}${s.zoneId.slice(1)}`,
         objective: { kind: 'flag' as const, flag: interiorTrainerFlag(shrineGuardianId(s)) },
       })),
     ],
@@ -252,14 +278,14 @@ export const QUESTS: readonly QuestDef[] = [
   {
     id: 'q15_divided_core',
     title: 'The Divided Core',
-    summary: 'Something in the sealed foundry lab burns on one side and freezes on the other. It will only come out for the Champion who has witnessed nearly every species and won thirty fights.',
+    summary: 'Something in the sealed foundry lab burns on one side and freezes on the other. It will only come out for the Champion who has witnessed a hundred and forty and won thirty fights.',
     giver: null,
     zoneId: 'forgewall',
     act: 3,
     requires: [],
     objectives: [
       { id: 'champion', label: 'Beat Champion Zeon', objective: { kind: 'flag', flag: 'champion:zeon:beaten' } },
-      { id: 'witness_140', label: 'Witness 140 species', objective: { kind: 'catchSpecies', count: 140 } },
+      { id: 'witness_140', label: 'Witness 140 Ewamons in all', objective: { kind: 'catchSpecies', count: 140 } },
       { id: 'wins_30', label: 'Win 30 battles of any kind', objective: { kind: 'winBattles', format: 'any', count: 30 } },
     ],
     rewards: { money: 20000, items: {}, creature: { species: 'kelvyre', level: 60 }, flag: 'mythical_divided' },
@@ -281,6 +307,22 @@ export const QUESTS: readonly QuestDef[] = [
       { id: 'name', label: 'Witness the name at the great lens', objective: { kind: 'flag', flag: 'leg_necrion' } },
     ],
     rewards: { money: 30000, items: {}, creature: null, flag: 'holds_held' },
+  },
+  // The second climb (.design/third-hour.md): the rematches were in every hall and nothing asked for them. The client's guide leads along them,
+  // easiest first, between the old powers and the shrine guardians (guide/champion.ts).
+  {
+    id: 'q17_second_climb',
+    title: 'The Second Climb',
+    summary: 'Eight leaders, three Wardens and Zeon have all trained since you beat them. Nobody has ever gone round twice.',
+    giver: null,
+    zoneId: 'solenne',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'champion', label: 'Beat Champion Zeon', objective: { kind: 'flag', flag: POSTGAME_FLAG } },
+      ...LEAGUE.map((l) => ({ id: l.id, label: `Beat ${l.name} again`, objective: { kind: 'flag' as const, flag: leagueRematchFlag(l.id) } })),
+    ],
+    rewards: { money: 50000, items: { rarecandy: 5, aether_orb: 2, max_revive: 3 }, creature: null, flag: null },
   },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim
   ...ACHIEVEMENTS,

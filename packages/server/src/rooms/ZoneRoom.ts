@@ -88,7 +88,7 @@ import { NPC_BATTLE_TOPIC } from '../rest/routes/npc';
 import { TowerSessions } from './towerSession';
 import { RoomLoop } from './timestep';
 import { shareViewPatches } from './viewPatches';
-import { advanceQuests, deliveriesFor } from '../game/quests';
+import { advanceQuests, deliveriesFor, wantedSpecies } from '../game/quests';
 import { flairOf } from '../game/banner';
 import type { QuestEvent } from '../game/quests';
 import { STREAK_LAST_PREFIX, dailyLogin } from '../liveops/login';
@@ -98,7 +98,7 @@ import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
 import type { Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
 import { ambushesOn, tauntOf } from '../game/nemesis';
-import { GENTLE_WINS, gentleWild } from '../game/kindEncounter';
+import { GENTLE_WINS, gentleWild, hasQuestSpecies, wantedWild } from '../game/kindEncounter';
 import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
@@ -1997,9 +1997,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (water === null) return refuse('noWater', 'There is no water to fish in here.');
     this.fishCounter += 1;
     const id = `${this.zone.id}:fish:${this.fishCounter}`;
-    const rec = rollFishing(this.wildTable(), this.fishRng!, this.deps.content, this.state.timeOfDay, water, id, this.now(), this.spawns?.liveOps, client.userData?.realWeather ?? null, this.state.shadow);
-    if (rec === null) return refuse('nothingBites', 'Not even a nibble. Nothing seems to live in this water.');
+    const bite = rollFishing(this.wildTable(), this.fishRng!, this.deps.content, this.state.timeOfDay, water, id, this.now(), this.spawns?.liveOps, client.userData?.realWeather ?? null, this.state.shadow);
+    if (bite === null) return refuse('nothingBites', 'Not even a nibble. Nothing seems to live in this water.');
     ud.battleId = 'pending';
+    const rec = await this.sought(ud, bite).catch(() => bite);
     const res = await this.battles.startWild({ playerId: ud.playerId, sessionId: client.sessionId }, rec, { x: ps.x, z: ps.z }).catch((e: unknown) => {
       this.deps.log.error({ err: e }, 'startWild (fish) failed');
       return { ok: false as const, code: 'internal' as const, detail: 'startFailed' };
@@ -2513,7 +2514,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (first === null || lead <= 0) return fail(ENCOUNTER_REFUSED_GRACE_M);
       // the first battles of an account are ones its lead can win
       const table = this.wildTable();
-      const rec = rolled.medium === 'land' && table !== null ? gentleWild(rolled, table, ud.wins, first, this.state.timeOfDay, this.deps.content, this.kindRng!) : rolled;
+      const kind = rolled.medium === 'land' && table !== null ? gentleWild(rolled, table, ud.wins, first, this.state.timeOfDay, this.deps.content, this.kindRng!) : rolled;
+      const rec = await this.sought(ud, kind);
       if (ud.repel?.kind === 'repel' && rec.level < lead) return fail(0);
       const res = await this.battles.startWild({ playerId: ud.playerId, sessionId: client.sessionId }, rec, { x: ps.x, z: ps.z });
       if (!res.ok) {
@@ -2524,6 +2526,14 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.deps.log.error({ err: e }, 'startWild (grass) failed');
       fail(ENCOUNTER_REFUSED_GRACE_M);
     }
+  }
+
+  /** What an open quest asks for shows itself more often (game/kindEncounter.ts `wantedWild`); past the first battles, which are chosen to be won. */
+  private async sought(ud: ZoneUserData, rec: SpawnRecord): Promise<SpawnRecord> {
+    const table = this.wildTable();
+    if (table === null || ud.wins < GENTLE_WINS || !hasQuestSpecies(table)) return rec;
+    const wanted = await this.deps.repos.db.transaction((tx) => wantedSpecies(tx, this.deps.repos, ud.playerId));
+    return wantedWild(rec, table, wanted, this.state.timeOfDay, this.deps.content, this.kindRng!);
   }
 
   /** Phase D9: the first open-water (non-lava) sample along `angle` from (x, z), within FISH_REACH_M; null when none. */

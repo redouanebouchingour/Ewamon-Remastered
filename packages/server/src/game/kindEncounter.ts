@@ -5,6 +5,7 @@
  */
 import { typeMultiplier } from '@ewa/core';
 import type { ContentIndex, CreatureInstance, MoveDef, Rng } from '@ewa/core';
+import { QUESTS } from '@ewa/content';
 import type { EncounterSlot, EncounterTable } from '@ewa/content';
 import { slotEligible } from '../rooms/spawnDirector';
 import type { SpawnRecord } from '../rooms/spawnDirector';
@@ -52,4 +53,26 @@ export function gentleWild(rec: SpawnRecord, table: EncounterTable, wins: number
   const able = abilities(slot);
   const from = able.length > 0 ? able : content.species(slot.species).abilities;
   return { ...rec, speciesId: slot.species, level: slot.levelMin + rng.int(top(slot) - slot.levelMin + 1), isAlpha: false, ability: from[rng.int(from.length)]! };
+}
+
+/** Of the encounters in a place where something an open quest asks for lives, this share is that something. */
+export const WANTED_CHANCE = 0.2;
+
+const QUEST_SPECIES: ReadonlySet<string> = new Set(QUESTS.flatMap((q) => q.objectives.flatMap((o) => (o.objective.kind === 'catchSpecific' ? [o.objective.species] : []))));
+
+/** Whether any quest asks for something out of this table: nothing is read from the save where the answer is no. */
+export const hasQuestSpecies = (table: EncounterTable): boolean => table.slots.some((s) => QUEST_SPECIES.has(s.species));
+
+/**
+ * What somebody asked you to find shows itself (.design/third-hour.md). A yahit is one encounter in twenty, an acier one in thirty: a quest
+ * for one was an hour of walking circles, and every quest after it stayed shut. `rec` becomes one of the `wanted` species that live in this
+ * table, at this hour and on this medium, with `WANTED_CHANCE`. An alpha, a shiny or a legend passing by is never taken away.
+ */
+export function wantedWild(rec: SpawnRecord, table: EncounterTable, wanted: ReadonlySet<string>, timeOfDay: number, content: ContentIndex, rng: Rng): SpawnRecord {
+  if (wanted.size === 0 || rec.isAlpha || rec.isShiny === true || wanted.has(rec.speciesId) || !table.slots.some((s) => s.species === rec.speciesId)) return rec;
+  const slots = table.slots.filter((s) => wanted.has(s.species) && s.tier !== 'alpha' && (s.medium ?? 'land') === rec.medium && slotEligible(s, timeOfDay));
+  if (slots.length === 0 || rng.next() >= WANTED_CHANCE) return rec;
+  const slot = slots[rng.int(slots.length)]!;
+  const abilities = content.species(slot.species).abilities;
+  return { ...rec, speciesId: slot.species, level: slot.levelMin + rng.int(slot.levelMax - slot.levelMin + 1), ability: abilities[rng.int(abilities.length)]! };
 }

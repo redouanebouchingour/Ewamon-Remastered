@@ -591,7 +591,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: null,
     npcs: [
       npc('marrowdig.foreman', 'Foreman Aldous Grell', 20, -20, 'viking_male', [
-        "Yahit in the lower cut, thirty species between here and the Hollow if you're counting. I'm counting. Count with me.",
+        "Yahit in the lower cut, twenty in that device by the time you see the Hollow, if you're counting. I'm counting. Count with me.",
         "I was one of the sixty-one. I don't say a word against the Office. I also can't remember how to set a prop. Make of that what you like.",
       ]),
       npc('marrowdig.cutter', 'a cutter', -16, 18, 'cowboy_male', [
@@ -942,7 +942,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_skyrend',
     npcs: [
       npc('skyrend.shrinekeeper', 'Under-keeper Rowan Vane', 20, -20, 'kimono_male', [
-        'Serpyre on the Ascent, sixty species in your device, and the Ascend Badge: then the shrine will show you the upper room.',
+        'Serpyre on the Ascent, thirty held in your device, and the Ascend Badge: then the shrine will show you the upper room.',
       ], {
         react: [{ when: 'saw_star_counts', lines: ["You've seen the charts. Most people look at one. You looked at the gap between them."] }],
       }),

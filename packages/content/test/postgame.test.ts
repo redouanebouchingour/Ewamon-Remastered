@@ -1,5 +1,5 @@
 /**
- * Phase D14 — post-game content: one `LEAGUE_REMATCH` row per league trainer (Lv 65–75, reward ×1.5, no legendary
+ * Phase D14 — post-game content: one `LEAGUE_REMATCH` row per league trainer (Lv 58–75, a ladder from Mira to Zeon, reward ×1.5, no legendary
  * the original team lacks), the battle tower's pools (non-legendary finals, big enough for distinct teams) and set
  * rewards, and the Tower Attendant in Solenne's league hall foyer. Nothing post-game gates the story: rematches and
  * the tower read `champion:zeon:beaten` and set only server bookkeeping (`league:<id>:rematchAt`, the streak table).
@@ -23,7 +23,7 @@ import {
 } from '../src/index';
 
 describe('D14 post-game content', () => {
-  it('LEAGUE_REMATCH: one row per league trainer, Lv 65–75, reward ×1.5, legendaries only from the original team', () => {
+  it('LEAGUE_REMATCH: one row per league trainer, a ladder from where the title falls to Lv 75, reward ×1.5, legendaries only from the original team', () => {
     expect(LEAGUE_REMATCH.map((r) => r.leagueId).sort()).toEqual(LEAGUE.map((l) => l.id).sort());
     const legendary = new Set([...LEGENDARY_IDS, ...MYTHICAL_IDS]);
     for (const r of LEAGUE_REMATCH) {
@@ -37,12 +37,20 @@ describe('D14 post-game content', () => {
         if (legendary.has(m.species)) expect(lt.team.map((o) => o.species)).toContain(m.species);
       }
     }
+    // no step of the ladder is more than two levels over the last one, and the first is within reach of a new Champion
+    const tops = LEAGUE.map((l) => Math.max(...LEAGUE_REMATCH.find((r) => r.leagueId === l.id)!.team.map((m) => m.level)));
+    expect(tops[0]).toBeLessThanOrEqual(62);
+    expect(tops[tops.length - 1]).toBe(LEAGUE_REMATCH_LEVELS.max);
+    tops.slice(1).forEach((t, i) => expect(t - tops[i]!, LEAGUE[i + 1]!.id).toBeLessThanOrEqual(2));
   });
 
-  it('post-game flags never gate the story: no beat or quest needs the rematch flags; the champion flag gates only post-game', () => {
+  it('post-game flags never gate the story: no beat needs the rematch flags, and a quest that does asks for the title first; the champion flag gates only post-game', () => {
     const rematchFlags = new Set(LEAGUE.map((l) => leagueRematchFlag(l.id)));
     for (const b of STORY) for (const f of b.need) expect(rematchFlags.has(f)).toBe(false);
-    for (const q of QUESTS) for (const o of q.objectives) if (o.objective.kind === 'flag') expect(rematchFlags.has(o.objective.flag)).toBe(false);
+    for (const q of QUESTS) {
+      const flags = q.objectives.flatMap((o) => (o.objective.kind === 'flag' ? [o.objective.flag] : []));
+      if (flags.some((f) => rematchFlags.has(f))) expect(flags[0], q.id).toBe(POSTGAME_FLAG);
+    }
     expect(POSTGAME_FLAG).toBe('champion:zeon:beaten');
   });
 

@@ -57,7 +57,7 @@ import { RELICS } from './data/relics';
 import { SHRINES, shrineGuardianId } from './data/shrines';
 import { interiorTrainerFlag } from './data/interiors';
 import { BATTLE_PASS_MYTHICALS, LEGENDARY_IDS, LEGENDARY_STATICS, MYTHICAL_IDS } from './data/statics';
-import { BADGES, LEAGUE, LEAGUE_REMATCH, LEAGUE_REMATCH_LEVELS, LEAGUE_REMATCH_REWARD_MULTIPLIER, LEAGUE_STORY_GATES } from './data/league';
+import { BADGES, LEAGUE, LEAGUE_REMATCH, LEAGUE_REMATCH_LEVELS, LEAGUE_REMATCH_REWARD_MULTIPLIER, LEAGUE_STORY_GATES, leagueRematchFlag } from './data/league';
 import { TOWER, towerSetReward } from './data/tower';
 import { QUESTS } from './data/quests';
 import { STORY } from './data/story';
@@ -232,6 +232,7 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const s of LEGENDARY_STATICS) setFlags.add(s.flag);
   // the relic shrines' guardians: the server writes their beaten flags on a win (quest q14 counts them)
   for (const s of SHRINES) setFlags.add(interiorTrainerFlag(shrineGuardianId(s)));
+  for (const l of LEAGUE) setFlags.add(leagueRematchFlag(l.id)); // a won rematch
   // the Dreamrift: the server writes its achievements' flags when a run ends (a clear; clears on seven days)
   for (const f of ['dreamrift:lucid', 'dreamrift:deep_sleeper']) setFlags.add(f);
   // Ewa Utopia: the room writes a landmark's and a star stone's flag as the trainer reaches it

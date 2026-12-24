@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FIRST_DAY, quest, visitedFlag } from '@ewa/content';
 import { newCreature } from '../src/game/creatures';
-import { advanceQuests, catchUpQuests, provenCount } from '../src/game/quests';
+import { advanceQuests, catchUpQuests, provenCount, wantedSpecies } from '../src/game/quests';
 import { dailyLogin } from '../src/liveops/login';
 import { DAY_MS } from '../src/liveops/schedule';
 import { api, content, register, startServer } from './helpers';
@@ -68,7 +68,7 @@ describe('the evolution milestone', () => {
 
 describe('a quest that opens late', () => {
   it('reads what the save already proves, and leaves the rest to be played', () => {
-    const held = { flags: new Set(['met_sable', 'trainer:ash_route.kindler:beaten', visitedFlag('mire_route')]), badges: new Set(['ember']), caught: new Set(['fennorange']), party: 3 };
+    const held = { flags: new Set(['met_sable', 'trainer:ash_route.kindler:beaten', visitedFlag('mire_route')]), badges: new Set(['ember']), caught: new Set(['fennorange']), party: 3, witnessed: 14 };
     expect(provenCount({ kind: 'earnBadge', badge: 'ember' }, held)).toBe(1);
     expect(provenCount({ kind: 'earnBadge', badge: 'bloom' }, held)).toBe(0);
     expect(provenCount({ kind: 'flag', flag: 'badge:ember' }, held)).toBe(1);
@@ -77,6 +77,7 @@ describe('a quest that opens late', () => {
     expect(provenCount({ kind: 'catchSpecific', species: 'fennorange' }, held)).toBe(1);
     expect(provenCount({ kind: 'partySize', count: 6 }, held)).toBe(3);
     expect(provenCount({ kind: 'winBattles', format: 'wild', count: 10 }, held)).toBe(0);
+    expect(provenCount({ kind: 'catchSpecies', count: 20 }, held)).toBe(14);
   });
 
   it('The Ember Yard is not a dead end for a player who won the badge first: the claim before it opens it finished', async () => {
@@ -93,6 +94,22 @@ describe('a quest that opens late', () => {
     const res = await claim(acc, { questId: 'q02_thin_hedgerow' });
     expect(res.body.questProgress.filter((p: { questId: string; done: boolean }) => p.questId === 'q03_ember_yard' && p.done)).toHaveLength(quest('q03_ember_yard').objectives.length);
     expect((await claim(acc, { questId: 'q03_ember_yard' })).status).toBe(200);
+  });
+
+  it('"bring your count to twenty" starts from the catches of the whole journey, not from the day it was asked', async () => {
+    const acc = await register(s);
+    const now = new Date();
+    const chain = ['q01_first_witness', 'q02_thin_hedgerow', 'q03_ember_yard', 'q04_drowned_harbour', 'q05_static_at_midnight'];
+    await s.repos.db.transaction((tx) => s.repos.progress.advance(tx, acc.id, 'ach_catch_200', 'catch', 14, false));
+    for (const id of chain) await finish(acc, id);
+    for (const id of chain.slice(0, -1)) expect((await claim(acc, { questId: id })).status).toBe(200);
+    const res = await claim(acc, { questId: chain[chain.length - 1]! });
+    expect(res.body.questProgress).toContainEqual({ questId: 'q06_the_deep_cut', objectiveId: 'witness_30', count: 14, done: false });
+    // and the next catches go on from there
+    const events = Array.from({ length: 6 }, () => ({ kind: 'catch' as const, species: 'pebfist' }));
+    const touched = await s.repos.db.transaction((tx) => advanceQuests(tx, s.repos, acc.id, events, now.getTime()));
+    expect(touched).toContainEqual({ questId: 'q06_the_deep_cut', objectiveId: 'witness_30', count: 20, done: true });
+    expect(await s.repos.db.transaction((tx) => wantedSpecies(tx, s.repos, acc.id))).toContain('yahit');
   });
 
   it('a badge won before it had a present gives it at the next login; a TM already owned is not added twice', async () => {

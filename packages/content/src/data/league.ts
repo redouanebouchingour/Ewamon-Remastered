@@ -379,7 +379,7 @@ export const LEAGUE_REMATCH_REWARD_MULTIPLIER = 1.5;
 /** Days between two rematch wins against the same trainer (the `league:<id>:rematchAt` flag's set time). */
 export const LEAGUE_REMATCH_COOLDOWN_DAYS = 1;
 /** Rematch levels (inclusive). */
-export const LEAGUE_REMATCH_LEVELS = Object.freeze({ min: 65, max: 75 });
+export const LEAGUE_REMATCH_LEVELS = Object.freeze({ min: 58, max: 75 });
 
 /** `league:<id>:rematchAt` — written (cleared and re-set, so its set time moves) by every won rematch. */
 export function leagueRematchFlag(leagueId: string): string {
@@ -387,7 +387,8 @@ export function leagueRematchFlag(leagueId: string): string {
 }
 
 /**
- * One rematch per league trainer: the same type flavour at Lv 65–75 — originals evolved, a few new faces of the
+ * One rematch per league trainer: the same type flavour, from Lv 58 to 62 in Mirevale up to 72 to 75 with Zeon. The title falls at about Lv 58:
+ * until 2026-12-24 the lowest rematch stood at 66 to 70, and nothing in the world was between the two (.design/third-hour.md). Originals evolved, a few new faces of the
  * trainer's type, the ace last. A legendary appears only where the original team carries that legendary (Veil's
  * bankaiser, Zeon's zenryu). Sylvane's glacinid and the Wardens' voltaura / galaxion went with the old trio
  * (2026-12-10): blizzraak / mesadrake, stellaria and hollowolf hold their slots; the new trio is on no team. Lines
@@ -396,77 +397,77 @@ export function leagueRematchFlag(leagueId: string): string {
 export const LEAGUE_REMATCH: readonly LeagueRematch[] = [
   {
     leagueId: 'verdant_gym',
-    team: [m('bloomduck', 66, 'Petalquack'), m('briarvaunt', 66, 'Bramblewisp'), m('verdatide', 67, 'Mossbrook'), m('clementar', 67, 'Rootkeeper'), m('bloomsprite', 68, 'Grovelight'), m('thornback', 70, 'Mossclaw')],
+    team: [m('bloomduck', 58, 'Petalquack'), m('briarvaunt', 58, 'Bramblewisp'), m('verdatide', 59, 'Mossbrook'), m('clementar', 59, 'Rootkeeper'), m('bloomsprite', 60, 'Grovelight'), m('thornback', 62, 'Mossclaw')],
     pre: ["The Champion, back at my grove. The roots grew while you were away. Let's see if they hold you now."],
     post: ['Still roots that held. Come back when the grove has grown again.'],
     reward: 1200,
   },
   {
     leagueId: 'blaze_gym',
-    team: [m('caldermole', 67, 'Ashdigger'), m('magmolith', 68, 'Forgestone'), m('ignispectre', 68, 'Coalghost'), m('solpyre', 69, 'Skyforge'), m('infernomorel', 70, 'Torchveil'), m('moblaze', 72, 'Embermane')],
+    team: [m('caldermole', 59, 'Ashdigger'), m('magmolith', 60, 'Forgestone'), m('ignispectre', 60, 'Coalghost'), m('solpyre', 61, 'Skyforge'), m('infernomorel', 62, 'Torchveil'), m('moblaze', 64, 'Embermane')],
     pre: ["I banked the forge for this. A Champion's fire against mine. Burn honest, partner."],
     post: ["Hot enough, still. The forge stays lit for you. Tomorrow, if you're game."],
     reward: 1650,
   },
   {
     leagueId: 'tidal_gym',
-    team: [m('frofloe', 67, 'Rimewake'), m('ripshell', 68, 'Keelbreaker'), m('wraithtide', 68, 'Fogbell'), m('kygra', 69, 'Ripplefin'), m('tsunamite', 70, 'Tidecrest'), m('abysspark', 72, 'Breaker')],
+    team: [m('frofloe', 60, 'Rimewake'), m('ripshell', 61, 'Keelbreaker'), m('wraithtide', 61, 'Fogbell'), m('kygra', 62, 'Ripplefin'), m('tsunamite', 63, 'Tidecrest'), m('abysspark', 65, 'Breaker')],
     pre: ['The tide came back in, and so did you. This time I brought the whole crew. Read the wave.'],
     post: ['You rode it again. The harbour will be here tomorrow. So will I.'],
     reward: 2250,
   },
   {
     leagueId: 'volt_gym',
-    team: [m('ironcarab', 67, 'Buzzscale'), m('luxtrik', 67, 'Neon Bolt'), m('thundrix', 68, 'Stormwire'), m('abysspark', 68, 'Gridtide'), m('raidori', 70, 'Ampclaw'), m('flowbot', 72, 'Overclock')],
+    team: [m('ironcarab', 61, 'Buzzscale'), m('luxtrik', 61, 'Neon Bolt'), m('thundrix', 62, 'Stormwire'), m('abysspark', 62, 'Gridtide'), m('raidori', 64, 'Ampclaw'), m('flowbot', 66, 'Overclock')],
     pre: ["I re-ran the numbers on you. Every line says I lose. I've rewired the grid anyway. Keep up."],
     post: ["Overclocked and outclassed, twice now. I'll have new numbers by tomorrow."],
     reward: 2850,
   },
   {
     leagueId: 'stone_gym',
-    team: [m('chrysotox', 67, 'Slagbiter'), m('resilithorn', 68, 'Quarrythorn'), m('magmolith', 68, 'Ironcore'), m('tsunamite', 68, 'Cliffbreaker'), m('thornback', 70, 'Basaltusk'), m('prismolith', 72, 'Prismwall')],
+    team: [m('chrysotox', 62, 'Slagbiter'), m('resilithorn', 63, 'Quarrythorn'), m('magmolith', 63, 'Ironcore'), m('tsunamite', 63, 'Cliffbreaker'), m('thornback', 65, 'Basaltusk'), m('prismolith', 67, 'Prismwall')],
     pre: ['The pit went deeper since you left. So did my team. Climb it again.'],
     post: ['Solid. Still solid. Come back when the wall grows back.'],
     reward: 3450,
   },
   {
     leagueId: 'phantom_gym',
-    team: [m('briarvaunt', 67, 'Phantom Nett'), m('ignispectre', 68, 'Velvet Hex'), m('voidraith', 68, 'Haunted Veil'), m('necrogeist', 69, 'Graveveil'), m('fedoraith', 70, 'Last Bow'), m('mismagmen', 72, 'Mindveil')],
+    team: [m('briarvaunt', 63, 'Phantom Nett'), m('ignispectre', 64, 'Velvet Hex'), m('voidraith', 64, 'Haunted Veil'), m('necrogeist', 65, 'Graveveil'), m('fedoraith', 66, 'Last Bow'), m('mismagmen', 68, 'Mindveil')],
     pre: ['The field is quieter since you held your name. Some of them followed you home. Mind them.'],
     post: ['Head still clear in a haunted field. The whispers will be louder tomorrow.'],
     reward: 4050,
   },
   {
     leagueId: 'iron_gym',
-    team: [m('ironcarab', 67, 'Rivetshell'), m('glaciarm', 68, 'Frostplate'), m('gemknight', 68, 'Ward Plate'), m('trenchtusk', 69, 'Earthplate'), m('rivetalon', 70, 'Spike Wing'), m('acier', 72, 'Zangrift')],
+    team: [m('ironcarab', 64, 'Rivetshell'), m('glaciarm', 65, 'Frostplate'), m('gemknight', 65, 'Ward Plate'), m('trenchtusk', 66, 'Earthplate'), m('rivetalon', 67, 'Spike Wing'), m('acier', 69, 'Zangrift')],
     pre: ['A Champion at my anvil. Good. Soft teams still do not leave this room. Show me plating.'],
     post: ['Tempered, again. The anvil will be hot tomorrow.'],
     reward: 4800,
   },
   {
     leagueId: 'draco_gym',
-    team: [m('rexaloft', 68, 'Skybud'), m('abyssrake', 69, 'Deepcoil'), m('florasage', 70, 'Canopymaw'), m('blizzraak', 70, 'Frostmaw'), m('pyrothal', 72, 'Solwyrm'), m('mesadrake', 73, 'Rimefang')],
+    team: [m('rexaloft', 66, 'Skybud'), m('abyssrake', 67, 'Deepcoil'), m('florasage', 68, 'Canopymaw'), m('blizzraak', 68, 'Frostmaw'), m('pyrothal', 70, 'Solwyrm'), m('mesadrake', 71, 'Rimefang')],
     pre: ['The shrine judged you once and named you holder. Now the sky wants to judge a Champion. Come.'],
     post: ['The sky answered you again. It does not tire of it. Neither do I.'],
     reward: 6000,
   },
   {
     leagueId: 'veil',
-    team: [m('mismagmen', 70, 'Veilwhisper'), m('fedoraith', 70, 'Final Bow'), m('voidraith', 71, 'Nullshade'), m('toxshade', 71, 'Blightveil'), m('necrogeist', 72, 'Gravepage'), m('bankaiser', 74, 'Bankaiser')],
+    team: [m('mismagmen', 68, 'Veilwhisper'), m('fedoraith', 68, 'Final Bow'), m('voidraith', 69, 'Nullshade'), m('toxshade', 69, 'Blightveil'), m('necrogeist', 70, 'Gravepage'), m('bankaiser', 72, 'Bankaiser')],
     pre: ['The ledger grew a column for you. I have been writing in it. Let us see if it reads true.'],
     post: ['Recorded, again. The column grows longer. Come back and lengthen it.'],
     reward: 9000,
   },
   {
     leagueId: 'aurelia',
-    team: [m('glimmereen', 70, 'Lightmote'), m('cirrileap', 70, 'Skyleap'), m('starwhim', 71, 'Wishfall'), m('gemknight', 71, 'Prismguard'), m('velvetomb', 72, 'Duskbloom'), m('stellaria', 74, 'Starbloom')],
+    team: [m('glimmereen', 69, 'Lightmote'), m('cirrileap', 69, 'Skyleap'), m('starwhim', 70, 'Wishfall'), m('gemknight', 70, 'Prismguard'), m('velvetomb', 71, 'Duskbloom'), m('stellaria', 73, 'Starbloom')],
     pre: ['I recounted. Your number went up. Mine did too. Let us add them together.'],
     post: ['Counted, whole, again. The second book has room for tomorrow.'],
     reward: 10500,
   },
   {
     leagueId: 'kirei',
-    team: [m('auroracle', 70, 'Foreseer'), m('starwhim', 70, 'Dreamcount'), m('mismagmen', 71, 'Echoeye'), m('archonosis', 72, 'Mindarch'), m('hollowolf', 75, 'Farsight')],
+    team: [m('auroracle', 69, 'Foreseer'), m('starwhim', 69, 'Dreamcount'), m('mismagmen', 70, 'Echoeye'), m('archonosis', 71, 'Mindarch'), m('hollowolf', 74, 'Farsight')],
     pre: ['Still the loudest of the twelve. Let us find out if it is still the truest.'],
     post: ['True, again. Loud and true. I will be here to read it tomorrow.'],
     reward: 12000,

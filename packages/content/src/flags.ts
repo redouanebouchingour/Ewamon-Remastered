@@ -6,6 +6,7 @@
  */
 import type { BadgeId, ZoneId } from './types';
 import { BADGE_ORDER, ZONE_ORDER } from './types';
+import { LEAGUE, leagueRematchFlag } from './data/league';
 import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
 import { SCENE_SEEN_FLAGS } from './sceneIds';
@@ -80,6 +81,8 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   { id: 'trainer:marrowdig.house4.guardian:beaten', setBy: 'server' },
   { id: 'trainer:cinderhold.house3.guardian:beaten', setBy: 'server' },
   { id: 'trainer:skyrend.house4.guardian:beaten', setBy: 'server' },
+  // a won rematch (data/league.ts): quest q17 counts all twelve, q11 one
+  ...LEAGUE.map((l) => ({ id: leagueRematchFlag(l.id), setBy: 'server' })),
   // the Dreamrift (.design/dreamrift.md): a run's end transaction sets them (achievements ach_lucid, ach_deep_sleeper)
   { id: 'dreamrift:lucid', setBy: 'server' },
   { id: 'dreamrift:deep_sleeper', setBy: 'server' },
