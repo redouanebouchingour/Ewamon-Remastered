@@ -24,6 +24,8 @@ const SET = parseCharacterSet(json('people.json'))!;
 const CLIPS = parseActing(json('acting.json'))!;
 const CHILD = 'casual3_male'; const GIANT = 'knight_male'; const COAT = 'old_classy_female'; const STAFF = 'starcounter';
 const SHARED = ['talk_a', 'talk_b', 'point', 'sit', 'kneel', 'look_up', 'hand_over', 'bow', 'shocked', 'crouch'];
+/** What townsfolk do (client scene/folk/). */
+const FOLK = ['bench', 'sweep'];
 const LOW = ['sit', 'kneel', 'crouch'];
 
 const shapes = new Map<string, ShapeTemplate>();
@@ -66,9 +68,9 @@ describe('the shared clips', () => {
   it('cover every clip a scene can ask of a person, in one small file', () => {
     const own = new Set(shapes.get(SET.looks[CHILD]!)!.clips.map((c) => c.name));
     for (const c of PERSON_CLIPS) expect(own.has(c) || CLIPS.clips.has(c), c).toBe(true);
-    expect([...CLIPS.clips.keys()].sort()).toEqual([...SHARED].sort());
+    expect([...CLIPS.clips.keys()].sort()).toEqual([...SHARED, ...FOLK].sort());
     expect(readFileSync(new URL('acting.json', DIR)).length).toBeLessThan(96 * 1024);
-    for (const id of SHARED) { const c = CLIPS.clips.get(id)!; expect(c.loop[0]).toBeGreaterThanOrEqual(ACTING.fadeS); expect(c.loop[1]).toBeLessThan(c.seconds); expect(c.low).toBe(LOW.includes(id)); }
+    for (const id of [...SHARED, ...FOLK]) { const c = CLIPS.clips.get(id)!; expect(c.loop[0]).toBeGreaterThanOrEqual(ACTING.fadeS); expect(c.loop[1]).toBeLessThan(c.seconds); expect(c.low).toBe(LOW.includes(id)); }
     expect(parseActing({ version: 2 })).toBeNull();
     expect(parseActing({ version: 1, rest: { up: [0, -1, 0], fore: [0, -1, 0] }, clips: { bad: { seconds: 1, frames: 3, loop: [0, 1], ch: ['q:nose'], data: '' } } })!.clips.size).toBe(0);
   });
@@ -96,10 +98,19 @@ describe('the shared clips', () => {
     s.pool.dispose(); free.pool.dispose();
   });
 
+  it('the townsfolk\'s close their loops too', async () => {
+    const s = await stage([COAT]); const names = ['root', 'chest', 'head', 'upperarml', 'lowerarml', 'upperarmr', 'lowerarmr', 'upperlegr'];
+    for (const id of FOLK) {
+      const [from, to] = CLIPS.clips.get(id)!.loop; const see = (t: number): number[] => { s.run(1, () => s.pool.setSceneClip(COAT, id, t, true)); return names.flatMap((n) => s.bone(COAT, n).quaternion.toArray()); };
+      see(from); expect(apart(see(to - 1e-3), see(to + 1e-3)), id).toBeLessThan(0.035);
+    }
+    s.pool.dispose();
+  });
+
   it('keep the feet on the ground and the hips over it, on the smallest, the largest and the long coat', async () => {
     const looks = [CHILD, GIANT, COAT]; const s = await stage(looks);
     const stand = new Map(looks.map((l) => [l, { foot: at(s.bone(l, 'footl')).y, toe: at(s.bone(l, 'toesl')).y, hip: at(s.bone(l, 'upperlegl')).y }]));
-    for (const id of SHARED) {
+    for (const id of [...SHARED, ...FOLK]) {
       const c = CLIPS.clips.get(id)!;
       for (let t = 0; t <= c.seconds; t += 0.1) {
         s.run(1, () => { for (const l of looks) s.pool.setSceneClip(l, id, t, false); });

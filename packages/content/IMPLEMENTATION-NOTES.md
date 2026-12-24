@@ -1238,6 +1238,13 @@ lower: a simulated newcomer won either gym within two tries in a quarter of the 
 `pnpm --filter @ewa/server sim:first-hour --legs 2`). Hall trainers derive their teams from the leader's. A league team may hold no
 stone or trade family (`progression-items.test.ts`), which is why Mira has no mossling.
 
+## Townsfolk (2026-12-24, not in the SPEC; client "Towns that live")
+
+`data/townsfolk.ts`: 89 people without a part in the story, eight or nine to a town and two to a route. No position: the client finds
+roads, doors and benches in the zone plan, so nothing here touches a layout. A row's order is its worth (a weak machine shows the first few).
+`townsfolkProblems` (its test) keeps them apart from the story: a coloured version nobody else wears in that zone, a trade instead of a name,
+lines of at most 140 characters. One line at a time is all they say; `late` lines are for after dark.
+
 ## The climb from gym three to the Champion, tuned (2026-12-24)
 
 All twelve league teams, the story bosses from Tide Route on and twelve route trainers changed with the exp rule (SPEC §2.16); numbers in

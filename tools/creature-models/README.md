@@ -170,8 +170,8 @@ them first. It stands each person on their feet, adds two lighter bodies (about 
 skeleton, measures how fast each gait's planted toe moves, and removes GLBs nobody wears any more. The files have their own
 line in `pnpm audit:assets -- --bytes` (24 MiB; 15.6 used on 2026-12-23).
 
-**Acting** (cutscenes): the clips `talk_a talk_b point sit kneel look_up hand_over bow shocked crouch` are written once, in
-`rigs/trainers/_acting.mjs`, and shipped as one file for the whole cast: `node src/acting.mjs` writes `people/acting.json` (65 KB),
+**Acting** (cutscenes): the clips `talk_a talk_b point sit kneel look_up hand_over bow shocked crouch`, and `bench sweep` for the townsfolk, are written once, in
+`rigs/trainers/_acting.mjs`, and shipped as one file for the whole cast: `node src/acting.mjs` writes `people/acting.json` (85 KB),
 its row in `people.json` and each person's `eyeM`. Nobody is rebuilt for it. The game lays them over each person's own stance and solves
 the legs with that body's bones (render `stage/acting.ts`). What hangs is found by its joint: cloth and hair fall straight down when
 the body leans if the joint is named `coat tail robe mant train sash cape cloak wing apron scarf hair beard braid stray`, so

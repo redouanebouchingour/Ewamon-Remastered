@@ -428,12 +428,14 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
   box(L2, st.wall, 0, P, 0, w, wallTop - P, roofDepth, 0, 0.05);
   yield 'building:roof';
 
-  // chimney
+  // chimney (its top is noted on the geometry: `worldfx/life.ts` lets it smoke)
+  let smokes: readonly [number, number, number] | null = null;
   if (st.chimney !== null && spec.kind !== 'shop' && p.next() < 0.85) {
     const cx = (p.next() < 0.5 ? -1 : 1) * (hw - 0.7);
     const cz = -roofDepth / 4;
     const top = r0.ridgeY + 0.7;
     chimney(L0, st, cx, cz, wallTop - 0.6, top);
+    smokes = [cx, top + 0.16, cz];
     box(L1, st.chimney, cx, wallTop - 0.6, cz, 0.78, top - wallTop + 0.6, 0.66, 0, 0.04);
   }
 
@@ -485,5 +487,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
 
   yield 'building:dressing';
   const order: SurfaceId[] = [st.wall, st.upperWall, roofSurface, st.plinth, ...(st.frame ? [st.frame] : []), st.door, st.glass, st.litGlass, st.trim, st.sill, st.metal];
-  return propGeo(L0, L1, L2, null, order);
+  const geo = propGeo(L0, L1, L2, null, order);
+  if (smokes !== null) geo.lod0.userData['chimney'] = { building: spec.id, at: smokes };
+  return geo;
 }

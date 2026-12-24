@@ -22,6 +22,7 @@ import { AmbientMotes } from './ambient.js';
 import { REGION_AIR } from './regionAir.js';
 import { SunShafts, shaftLevel } from './shafts.js';
 import { FishShadows } from './fish.js';
+import { LifeFx } from './life.js';
 import { Meadow } from './meadow.js';
 import type { SharedUniforms } from '../materials/harvest.js';
 import { ThrownOrbs } from './thrownOrb.js';
@@ -43,6 +44,8 @@ export interface WorldFxDeps {
   readonly effects: () => EffectsFlags;
   /** sun-elevation daylight 0..1 (the ambient motes: fireflies at night) */
   readonly daylight: () => number;
+  /** the hour, 0..24 (chimney smoke) */
+  readonly hour?: () => number;
   /** the sun: unit direction toward it into `dir`; returns its golden-hour weight and linear colour */
   readonly sun: (dir: Vector3) => { readonly golden: number; readonly color: readonly number[] };
   /** the shared cloud-shadow uniform (`SharedUniforms.clouds`); undefined = none */
@@ -106,6 +109,8 @@ export class WorldFx {
   readonly ambient: AmbientMotes;
   readonly shafts: SunShafts;
   readonly fish: FishShadows;
+  /** chimney smoke, leaves in the wind, birds and butterflies */
+  readonly life: LifeFx;
   /** the grass carpet and its flowers */
   readonly meadow: Meadow | null;
   /** Ewa Utopia: the thrown orbs and the aim's arc (posed by the client every frame) */
@@ -129,9 +134,11 @@ export class WorldFx {
     this.ambient = new AmbientMotes(this.particles.light);
     this.shafts = new SunShafts();
     this.fish = new FishShadows(this.particles.clock, d.harvestLevel);
+    this.life = new LifeFx(this.particles.light, d.camera, d.shared?.windDir ?? null);
     this.orbs = new ThrownOrbs();
     this.meadow = d.shared === undefined ? null : new Meadow({ camera: d.camera, uniforms: d.shared });
     this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object);
+    this.root.add(this.life.root);
     if (this.meadow !== null) this.root.add(this.meadow.root);
   }
 
@@ -153,6 +160,7 @@ export class WorldFx {
     this.grass.clear();
     this.orbs.clear();
     this.meadow?.onZone(h);
+    this.life.onZone(h, this.ground);
   }
 
   /** Per frame (the part-3 hook, after the actor pool): scaled ms. Zero allocation. */
@@ -168,6 +176,7 @@ export class WorldFx {
     this.ambient.update(dtScaledMs, focus, daylight, this.d.camera);
     this.fish.update(dtScaledMs / 1000, focus, daylight);
     this.meadow?.update(dtScaledMs / 1000, focus, daylight);
+    this.life.update(dtScaledMs / 1000, focus, daylight, this.d.hour?.() ?? 12, this.weather, this.biome, this.d.effects().shake);
     // cloud shadows by day, in the weather's coverage; shafts in the golden hours, thinned by cloud
     const w = weatherParams(this.weather);
     const clear = CLOUD_SHADE[this.weather];
@@ -209,7 +218,7 @@ export class WorldFx {
   setWeather(w: WeatherKind): void { this.weather = w; this.ambient.setWeather(w); }
   setShadow(level: number): void { this.ambient.setShadow(level); }
   setSkyMood(mood: 'majin' | 'tenjin' | null): void { this.ambient.setSkyMood(mood); }
-  setAmbient(on: boolean): void { this.ambient.setOn(on); }
+  setAmbient(on: boolean): void { this.ambient.setOn(on); this.life.setOn(on); }
 
   /**
    * The encounter rustle: tall grass bursting round (x, y, z) as a wild encounter starts (the client calls it with the
@@ -310,7 +319,7 @@ export class WorldFx {
     motes.count = 1;
     const shafts = new Mesh(this.shafts.mesh.geometry, this.shafts.material);
     const fish = new InstancedMesh(this.fish.mesh.geometry, this.fish.material, 1);
-    return [fx, print, motes, shafts, fish, ...this.orbs.warmupObjects(), ...(this.meadow === null ? [] : [this.meadow.warmupObject()])];
+    return [fx, print, motes, shafts, fish, ...this.life.warmupObjects(), ...this.orbs.warmupObjects(), ...(this.meadow === null ? [] : [this.meadow.warmupObject()])];
   }
 
   dispose(): void {
@@ -321,6 +330,7 @@ export class WorldFx {
     this.ambient.dispose();
     this.shafts.dispose();
     this.fish.dispose();
+    this.life.dispose();
     this.orbs.dispose();
     this.meadow?.dispose();
     this.root.removeFromParent();

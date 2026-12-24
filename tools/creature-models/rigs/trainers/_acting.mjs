@@ -28,6 +28,7 @@ const POSES = {
   marvel: [[0.6, -0.12, -1], [0.45, -0.8, 0.28], 40],
   knee: [[0.3, -0.72, -0.72], [-0.18, -0.95, -0.3], -10], floor: [[0.5, 0.62, -1], [0.3, 0.3, -1], 0], brace: [[0.45, -0.55, -0.9], [0.1, -0.9, -0.55], 0],
   thigh: [[0.38, -0.2, -1], [0.0, -0.75, -0.72], -20], lap: [[0.32, -0.66, -0.8], [-0.35, -0.9, -0.1], -10],
+  broomTop: [[0.5, -0.22, -0.85], [-0.62, -0.82, 0.42], 0], broomLow: [[0.3, -0.5, -0.9], [-0.22, -1, -0.62], 0],
   reach: [[0.12, -0.92, -0.5], [0.02, -1, -0.34], 68], coax: [[0.1, -1, -0.36], [0.0, -1, -0.2], 74], elbowKnee: [[0.36, -0.62, -0.75], [-0.5, -0.82, 0.05], -10],
 };
 const REST = [unit([2, 0.75, -5.3]), unit([1, -1.5, -4.8])];   // the left arm of plan({}) as modelled
@@ -135,5 +136,20 @@ export const CLIPS = {
       feet: { L: { p: [0.9 * d, -0.9 * d, 0], r: [0, 0, 14 * d] }, R: { p: [-0.9 * d, 1.5 * d, 1.0 * d], r: [30 * d, 0, -14 * d] } },
       L: hand(t, [[0, 'hang'], [0.5, 'brace'], [1.0, 'elbowKnee'], [2.95, 'elbowKnee'], [3.4, 'brace'], [3.85, 'hang'], [4, 'hang']], smooth(t / 0.28) * smooth((4 - t) / 0.42)),
       R: hand(t, [[0, 'hang'], [0.55, 'hang'], [1.1, 'reach'], [1.6, 'coax'], [2.2, 'coax'], [2.9, 'reach'], [3.35, 'brace'], [3.85, 'hang'], [4, 'hang']], smooth(t / 0.28) * smooth((4 - t) / 0.42), { lag: 0.09, sway: [0, 0, 0.03 * live2] }) };
+  } },
+  // on a bench: a look back for it with the hips, down onto it, the hands in the lap; a townsperson's rest (the seat is as high as a child's hip)
+  bench: { seconds: 8, loop: [1.4, 6.6], props: 'away', gaze: 0.95, pose: (t) => {
+    const d = K(t, [[0.05, 0], [0.85, 1], [7.05, 1], [7.85, 0]]); const go = win(t, 0, 0.95, 0.35) + win(t, 6.9, 7.9, 0.35); const rest = smooth((t - 0.8) / 0.45) * (1 - smooth((t - 6.7) / 0.35)); const j = settle(t, 0.85, 2.6, 6);
+    const u = (t - 1.4) / 5.2; const live = rest * osc(u, 1); const live2 = rest * osc(u, 2, 0.3);
+    return { hips: { p: [0.15 * live, 5.1 * d, -4.3 * d + 0.12 * Math.max(0, j)], r: [17 * go * (1 - 0.4 * d) - 4 * rest, 0, 1.5 * live] }, chest: [9 * go + 6 * rest + 1.5 * j + 1.3 * live2, 0, 2.2 * live], neck: [0, 0, 1.5 * live], head: [-9 * go - 1.5 * rest, 1.5 * live, 5 * live],
+      feet: { L: { p: [0.5 * rest, -2.6 * d, 0.25 * go], r: [0, 0, 7 * rest] }, R: { p: [-0.5 * rest, -1.7 * d, 0.25 * go], r: [0, 0, -7 * rest] } },
+      L: hand(t, [[0, 'hang'], [0.5, 'back'], [1.2, 'thigh'], [6.8, 'thigh'], [7.4, 'brace'], [7.9, 'hang'], [8, 'hang']], smooth(t / 0.3) * smooth((8 - t) / 0.45)), R: hand(t, [[0, 'hang'], [0.5, 'back'], [1.3, 'lap'], [6.7, 'lap'], [7.4, 'brace'], [7.9, 'hang'], [8, 'hang']], smooth(t / 0.3) * smooth((8 - t) / 0.45), { sway: [0, 0, 0.02 * live2] }) };
+  } },
+  // both hands on a broom: a long pull across, a short lift back, the weight going with it; the game draws the broom through the two hands
+  sweep: { seconds: 3, loop: [0.4, 2.6], props: 'away', gaze: 0.2, pose: (t) => {
+    const e = win(t, 0, 3, 0.4); const u = (t - 0.4) / 2.2; const q = u - Math.floor(u); const pull = K(q, [[0, -1], [0.62, 1], [1, -1]]); const lift = win(q, 0.62, 1, 0.14);
+    return { hips: { p: [0.9 * pull * e, -0.5 * e, (-0.7 - 0.3 * (1 - lift)) * e], r: [6 * e, 0, -9 * pull * e] }, chest: [11 * e - 2 * lift * e, 0, -13 * pull * e], neck: [5 * e, 0, 4 * pull * e], head: [9 * e, 0, 6 * pull * e],
+      feet: { L: { p: [0.5 * e, -1.5 * e, 0], r: [0, 0, 6 * e] }, R: { p: [-0.5 * e, 1.2 * e, 0], r: [0, 0, -8 * e] } },
+      R: hand(t, [[0, 'broomTop'], [3, 'broomTop']], e, { flop: 0, sway: [0.05 * pull, 0, 0.1 * lift] }), L: hand(t, [[0, 'broomLow'], [3, 'broomLow']], e, { flop: 0, sway: [-0.16 * pull, 0, 0.14 * lift] }) };
   } },
 };

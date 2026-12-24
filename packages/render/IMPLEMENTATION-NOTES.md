@@ -3593,6 +3593,30 @@ zoom stops) at -15° through a 44° lens, aimed 1.7 m over the feet, 6.5 / 9.5 /
 
 Look at it: sandbox `?zone=<id>&view=adventure[&pitch=-15]`, or `node scripts/shoot.mjs` (one Chrome at a time, queued).
 
+## Photo mode (2026-12-24, not in the SPEC)
+
+`photo/studio.ts` (`createPhotoStudio(renderer, ground)`) lends the client a free camera, a lens, the looks and the taking of a
+picture. `begin` remembers what it borrows, `end` writes it back: the staged shot, the vignette, the look, wetness and frost,
+the scene mode, the blur pass.
+
+- **Camera** (`photo/camera.ts`): an orbit round a point near the trainer, handed to `rig.cine` (`k` 1, `free`), so the rig goes on
+  following underneath and the game's view is there again the frame the shot is let go. The lens stays within 25 m of the trainer
+  and 0.25 m over the ground or water; 20 to 75°, roll 45° either way. It does not know houses or crowns: it can stand in one.
+- **Blur** is the cutscene lens (`setSceneLens`). Where the graph has no depth of field (the `low` preset, the setting off, reduced
+  effects), `PostStack.setLensDof` adds that pass alone on the first blur asked for. Raising the preset instead would change the
+  scene pass's MRT and compile every material of the zone again; a lens needs no `mask.y`, so the targets stay.
+- **Looks** (`post/look.ts`): six, on the graded picture. Uniforms behind a branch on `amount`, no stage and nothing to compile.
+  The picture goes into the `Fn` as an argument: as a closure it hid the whole post graph from `collectOwnedNodes`, and every
+  rebuild would have leaked its render targets.
+- **Taking it**: `capture` draws and calls `read(canvas)` in one task (a WebGPU canvas is empty once shown). At another size than
+  the screen's it draws 16 frames of 0 ms first, because TRAA starts over, and is back at the old size with a frame on it.
+  Double size on WebGPU with `medium` or `high` only, at most 3840 px wide and 9.2 MP.
+- `FollowerPool.setPosed` holds a follower in place (facing the camera or not, or left out). `CharacterPool.setHidden(id, true, true)`
+  takes the contact shadow away too. `setEmote(id, 0)` during a clip emote lets the clip fade out; it used to drop the action with
+  its weight still in the mixer.
+
+Tests: `photo.test.ts`, one in `followers.test.ts`.
+
 ## The painted sky, the light of the hours, windows at night (2026-12-24, not in the SPEC; deviates from §10.3.3, §10.3.5, §10.3.6, §10.3.7)
 
 The adventure view shows the horizon, and what stood there was a physical sky that came out of the tone mapper as a grey sheet
@@ -3769,30 +3793,6 @@ Client: `HITSTOP_OF` freezes 30 to 120 ms by the HP taken (it was 50 for all), `
 `CLOSE_UP` says what a big move is (90 power, 42 % of the HP, or the last of it). A plain hit's turn grows by less than 10 %
 (`timeline.test.ts`).
 
-## Photo mode (2026-12-24, not in the SPEC)
-
-`photo/studio.ts` (`createPhotoStudio(renderer, ground)`) lends the client a free camera, a lens, the looks and the taking of a
-picture. `begin` remembers what it borrows, `end` writes it back: the staged shot, the vignette, the look, wetness and frost,
-the scene mode, the blur pass.
-
-- **Camera** (`photo/camera.ts`): an orbit round a point near the trainer, handed to `rig.cine` (`k` 1, `free`), so the rig goes on
-  following underneath and the game's view is there again the frame the shot is let go. The lens stays within 25 m of the trainer
-  and 0.25 m over the ground or water; 20 to 75°, roll 45° either way. It does not know houses or crowns: it can stand in one.
-- **Blur** is the cutscene lens (`setSceneLens`). Where the graph has no depth of field (the `low` preset, the setting off, reduced
-  effects), `PostStack.setLensDof` adds that pass alone on the first blur asked for. Raising the preset instead would change the
-  scene pass's MRT and compile every material of the zone again; a lens needs no `mask.y`, so the targets stay.
-- **Looks** (`post/look.ts`): six, on the graded picture. Uniforms behind a branch on `amount`, no stage and nothing to compile.
-  The picture goes into the `Fn` as an argument: as a closure it hid the whole post graph from `collectOwnedNodes`, and every
-  rebuild would have leaked its render targets.
-- **Taking it**: `capture` draws and calls `read(canvas)` in one task (a WebGPU canvas is empty once shown). At another size than
-  the screen's it draws 16 frames of 0 ms first, because TRAA starts over, and is back at the old size with a frame on it.
-  Double size on WebGPU with `medium` or `high` only, at most 3840 px wide and 9.2 MP.
-- `FollowerPool.setPosed` holds a follower in place (facing the camera or not, or left out). `CharacterPool.setHidden(id, true, true)`
-  takes the contact shadow away too. `setEmote(id, 0)` during a clip emote lets the clip fade out; it used to drop the action with
-  its weight still in the mixer.
-
-Tests: `photo.test.ts`, one in `followers.test.ts`.
-
 ## The HUD on its own canvas (2026-12-24, deviates from §10.9's quad)
 
 The HUD was one quad over the picture, so it had the picture's pixels: on an integrated GPU (preset `low`, dynamic resolution)
@@ -3840,3 +3840,24 @@ Bounded, and kept until the renderer goes: node builds (`buildKeep`: 78 after fo
 (216, 122 MB decoded if a session meets every one) and people (75, 44 MB).
 
 Test: client `page-cache.test.ts`.
+
+## Towns that live (2026-12-24, not in the SPEC)
+
+`worldfx/life.ts` (`WorldFx.life`) holds three draws for the small life of a place. All three are placed in the vertex stage, drawn unlit in the
+colour lit particles take, compiled in the warm-up frame and with every zone (`persistent`).
+
+- **`smoke.ts`**: 13 puffs per chimney, at most 10 chimneys. The house generator notes a chimney's top on its geometry (`userData.chimney`).
+  `hearthLevel` follows the hour: most in the evening, some at breakfast, a few houses at noon; more in the cold and at the forges, where three of the
+  puffs are sparks. Stays with reduced effects.
+- **`leaves.ts`**: 64 tumbling leaves in a 34 m box round the focus: green and gold in the grove, petals in Solenne, rust over the graves, ash flakes at
+  Cinderhold, soot at Forgewall. Nothing where nothing grows.
+- **`flyers.ts`**: 23 flyers of one mesh (a body, two wings of two joints), eight numbers each per frame. Flocks cross low over the horizon, because the
+  adventure camera sees 7 degrees of sky; gulls hang over the coast's water, bats over vesper country at night, butterflies within 15 m over the plan's flower
+  beds; birds go up out of the grass before somebody faster than 5.4 m/s (`onStartle`, the client's sound).
+- `setShare(k)`: the preset's share of leaves and flyers (0.6 on `low`). Reduced effects (`effects.shake` off) take both away; indoors all three are off.
+- **`stage/broom.ts`**: a townsperson's broom in the vertex layout and bone count of the people, on their material: no program of its own. `hold` lays the
+  pole through both wrists, `carry` over the shoulder.
+- **Two acting clips more** (`people/acting.json`): `bench` (a seat 0.47 m high; the root stands 0.36 m before the bench's middle) and `sweep`.
+- **`CreatureBillboard.setRest(nod, crouch)`**: a 3D body tips forward to graze and lets itself down to sleep. The card ignores it.
+
+Tests: `town-life.test.ts`, `acting.test.ts`.

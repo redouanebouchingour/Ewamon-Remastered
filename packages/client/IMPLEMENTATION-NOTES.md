@@ -3431,14 +3431,6 @@ camera, and tilts it in the adventure view. Render side: IMPLEMENTATION-NOTES "T
 - The field is one line: the server's chat filter turns line breaks into spaces.
 - `cupProgress.wins` stops at the last milestone (12), so the screen never shows a higher count.
 
-## The guide, moments and the first hour (2026-12-24, SPEC §20.9.2c to §20.9.2e)
-
-- `PathField` costs 10 to 25 ms once per target; `legTo` asks for the exits every tick, which the zone plan already holds.
-- The canvas HUD still can draw `questHint`; the client no longer sets it. The rail under the clock starts 40 px higher for it.
-- `guideLive` (the arrow's aim, the minimap's dots) is plain module state on purpose: it changes with every step.
-- `lockedPanels` needs `createdAt`: a test account is new when its `createdAt` is after `UNLOCKS_SINCE`; the fixtures' is not.
-- GET /me carries no dex, so "has caught something" reads the first-catch milestone and the size of the team.
-
 ## Photo mode (2026-12-24, not in the SPEC)
 
 0 (`photoMode`, rebindable) or Menu, Adventure, "Photo mode". `photo/state.ts` is the store and the seam, `photo/PhotoMode.tsx` the
@@ -3457,6 +3449,14 @@ controls, `photo/compose.ts` the crop and the frame, `scene/photoHost.ts` the wo
 - Left out of the poses: the bird (13). Pictures are made to be shown around.
 
 Tests: `photo-mode.test.tsx`, `photo-host.test.ts`.
+
+## The guide, moments and the first hour (2026-12-24, SPEC §20.9.2c to §20.9.2e)
+
+- `PathField` costs 10 to 25 ms once per target; `legTo` asks for the exits every tick, which the zone plan already holds.
+- The canvas HUD still can draw `questHint`; the client no longer sets it. The rail under the clock starts 40 px higher for it.
+- `guideLive` (the arrow's aim, the minimap's dots) is plain module state on purpose: it changes with every step.
+- `lockedPanels` needs `createdAt`: a test account is new when its `createdAt` is after `UNLOCKS_SINCE`; the fixtures' is not.
+- GET /me carries no dex, so "has caught something" reads the first-catch milestone and the size of the team.
 
 ## Controllers (2026-12-24, not in the SPEC)
 
@@ -3487,3 +3487,38 @@ over from a keyboard that was just used; a new push or a press does.
 
 Not checked on a real pad: the feel of the dead zones and speeds, the strength of the rumble, and whether a first press on the pad
 unlocks the sound in every browser. Tests: `pad-sticks`, `pad-driver`, `pad-prompts` (`padFakes.ts` is a fake pad).
+
+## Towns that live (2026-12-24, not in the SPEC)
+
+Townsfolk, and Ewamon that do something while they stand about. Dressing: the server knows nothing of it, nothing collides with the player.
+
+| File | What |
+|---|---|
+| content `data/townsfolk.ts` | who lives where: look, pace, hours, habits, pet, lines |
+| `scene/folk/paths.ts` | the walking graph of a zone (pure): nodes on the plan's roads, square and door paths, ways checked against `passable` |
+| `scene/folk/folk.ts` | what they do (pure, seeded): `FolkSim` |
+| `scene/TownsfolkViews.ts` | actors, clips, looks, brooms, pets, the "Talk to" prompt |
+| `scene/creatureLife.ts` | the ambient creatures' day (pure); `AmbientCreatureViews.frame` applies it |
+
+- **The graph is made in the first frame of a zone**, not in `onZoneChanged`: the closed gates and set pieces (the HQ's bike rack) block the
+  walk only after the director has placed them. Story people, warps, pickups, statics and ambient creatures are kept clear by 1.7 m.
+- **They step aside, never the player.** Ahead of them they look 2.1 m for the player and each other, pass on one side, wait when there is
+  no room and turn back after 2.4 s. A door and a bench stand on ground the player cannot reach: those last steps go straight (`plain`).
+- **Not to be taken for story people:** no nameplate, a trade for a name ("The baker"), one line, `noTalk` (no chat, no memory), and the prompt
+  gives way while anything of the story is within its own range (`storyNear`).
+- **Rigs.** Nobody indoors has one. The number out at a time is 5 / 7 / 9 by preset, the first of the zone's list who are out at that hour, so the
+  lamplighter is there at night on every machine. Other players come first: `shareRigs` (2 Hz) gives the folk what is left and lowers
+  `remotes.cap` by what they take; two rigs always stay free.
+- **Cost.** Out of the picture (a 2.6 m ball, for the shadow) or past 62 m somebody is `setHidden`: no mixer step, no draw; the walk goes on in numbers.
+  Waves, talk and looks within 24 m, pets within 32 m; on `low` 46, 13 and 18 m. The numbers are cheap (0.1 ms for the town, 0.03 ms a walking
+  body, 0.08 ms an acting one); what counts is draws, so count those before adding to it. Bodies are fetched and measured for acting while the zone
+  loads (`preload`): the first wave of somebody not measured is a frame of 10 to 30 ms.
+- **Who steps back:** the player's own battle hides those within 17 m and nobody walks through anybody's ring; a cutscene, a hall and the arena hide
+  all of them (the scene host's `sweep` would hide them one by one as they came near); in photo mode everything stands.
+- **Creatures:** small ones (up to 0.72 m) run from a runner; one with an NPC (`near`) stays at their side; ghosts and dark types do not sleep;
+  one in a hall only looks up.
+- **Sounds** (existing ids): `door_open` / `door_close` within 16 m, `anvil_strike` from the gym of Cinderhold and Forgewall in working hours,
+  `grass_rustle` for a creature or birds that start up. The broom is silent: no sound we have is a broom.
+- Dev: `__ewaWorld.debug().folk` lists who is out and what they do.
+
+Tests: `townsfolk.test.ts` (ten minutes of every town on the real ground), `creature-life.test.ts`; content `townsfolk.test.ts`.

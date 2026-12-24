@@ -147,6 +147,7 @@ function build(ctx: HostContext): Part3 {
     effects: () => ctx.effects(),
     push: ctx.materials.uniforms.push ?? null,
     daylight: () => ctx.day.sample.daylight,
+    hour: () => ctx.day.timeOfDay * 24,
     sun: (dir) => { sunDirection(ctx.day.timeOfDay, dir); return { golden: ctx.day.sample.golden, color: ctx.day.sample.linear }; },
     clouds: ctx.materials.uniforms.clouds,
     frost: ctx.materials.uniforms.frost,
@@ -298,6 +299,6 @@ export const PART3_SUBSYSTEMS: Pick<RendererSubsystems, 'camera' | 'stage' | 'hu
   // T4: the main arena (hidden until a battle) compiles at boot and in every zone's background phase; perf round wave
   // 2: so do the ambient motes and the fish shadows (instanced / counted draws key on their own object, so a warm-up
   // stand-in cannot cache them; they first showed with a synchronous build)
-  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.stage.cinema.root, p.worldFx.ambient.object, p.worldFx.fish.mesh, ...(p.worldFx.meadow === null ? [] : [p.worldFx.meadow.root])]; },
+  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.stage.cinema.root, p.worldFx.ambient.object, p.worldFx.fish.mesh, ...p.worldFx.life.objects, ...(p.worldFx.meadow === null ? [] : [p.worldFx.meadow.root])]; },
 };
 

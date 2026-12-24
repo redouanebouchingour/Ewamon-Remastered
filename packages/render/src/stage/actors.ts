@@ -685,13 +685,15 @@ export class CharacterPool implements ActorPool, PeopleActing {
     return this.actingP;
   }
 
-  /** Loads and compiles the bodies of a coming scene, and the acting clips. Settles when all of them can be worn (or cannot be had). */
-  async preloadLooks(looks: readonly string[]): Promise<void> {
+  /** Loads and compiles the bodies of a coming scene, and the acting clips. Settles when all of them can be worn (or cannot be had); `measured`: and can act without a pause. */
+  async preloadLooks(looks: readonly string[], measured = false): Promise<void> {
     await this.ready;
     const set = this.set;
     if (set === null || this.disposed) return;
     const models = new Set(looks.map((l) => resolveLook(set, l).model));
     await Promise.all([this.loadActing(), ...[...models].map((m) => (this.shapes.has(m) ? Promise.resolve() : this.request(m)))]);
+    // the bodies that wait to be worn, measured for acting here and not on the frame somebody first waves (10 to 30 ms each)
+    if (measured && !this.disposed) for (const m of models) for (const g of this.freeInst.get(m) ?? []) g.acting ??= this.measure(g);
   }
 
   /** A look's size: the whole height with hair and hat, and the height of the eyes (m); null before the manifest is in. */

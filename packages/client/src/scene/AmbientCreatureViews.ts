@@ -7,15 +7,30 @@
  * while the player stands in that hall (halls are roofless and sit in the outer band, like the Sunken Crypt's static);
  * one with a `when` flag only once the player holds it. A battle hides them all. The SceneDirector syncs them on zone
  * load, on every flag refresh and on unload, beside the legendary statics.
+ *
+ * They live a little (2026-12-24, `creatureLife.ts`): `frame` lets those near the player amble, graze, sleep, look up and run off.
  */
 import { ambientFor, interiorAt } from '@ewa/content';
 import type { AmbientCreature, ZoneId } from '@ewa/content';
+import { species } from '../data/content';
+import { CreatureLife } from './creatureLife';
+import type { LifeEnv } from './creatureLife';
 import { StandingCreature } from './standingCreature';
 import type { StandingDeps } from './standingCreature';
 
 interface AmbientView {
   readonly def: AmbientCreature;
   readonly c: StandingCreature;
+  readonly life: CreatureLife;
+}
+
+/** Those who are up at night. */
+const NIGHT_TYPES: ReadonlySet<string> = new Set(['Ghost', 'Dark']);
+
+function seedOf(s: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return h >>> 0;
 }
 
 /** A stable key per authored creature (its zone, species and spot). */
@@ -49,7 +64,11 @@ export class AmbientCreatureViews {
     for (const [k, def] of want) {
       if (this.views.has(k)) continue;
       const c = new StandingCreature(this.d, def.species, k, def.x, def.z, def.facing ?? null);
-      const v = { def, c };
+      const sp = species(def.species);
+      const life = new CreatureLife(def.x, def.z, def.facing ?? null, {
+        heightM: sp?.heightM ?? 1, pet: def.near !== undefined, indoors: def.interior !== undefined, sleeps: sp === undefined || !sp.types.some((t) => NIGHT_TYPES.has(t)), seed: seedOf(k),
+      });
+      const v = { def, c, life };
       this.views.set(k, v);
       this.apply(v);
       c.setViewer(this.viewerX, this.viewerZ);
@@ -66,6 +85,19 @@ export class AmbientCreatureViews {
     for (const v of this.views.values()) {
       if (hallChanged) this.apply(v);
       v.c.setViewer(x, z);
+    }
+  }
+
+  /** Per frame: those near the player live on; `onFright` hears of one that runs. Allocates nothing. */
+  frame(dtS: number, e: LifeEnv, onFright: (x: number, z: number) => void): void {
+    if (this.hidden) return;
+    for (const v of this.views.values()) {
+      if (!v.c.isNear || !v.c.isShown || v.c.bb === null) continue;
+      const l = v.life;
+      const x = l.x; const z = l.z; const yaw = l.yaw;
+      if (l.step(dtS, e)) onFright(l.x, l.z);
+      if (l.x !== x || l.z !== z || l.yaw !== yaw) v.c.moveTo(l.x, l.z, l.yaw);
+      v.c.bb.setRest(l.nod, l.crouch);
     }
   }
 

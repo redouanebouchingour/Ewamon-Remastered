@@ -56,6 +56,9 @@ import { BANTER_NEAR_M, DEV_TEAM_BANTER_REST_MS, clearBanterLine, createBanterCl
 import { PocketPetViews } from './PocketPetViews';
 import { PartnerViews } from './PartnerViews';
 import { AmbientCreatureViews } from './AmbientCreatureViews';
+import { TownsfolkViews } from './TownsfolkViews';
+import type { FolkFrame } from './TownsfolkViews';
+import type { LifeEnv } from './creatureLife';
 import { STANDING_NEAR_M } from './standingCreature';
 import type { StandingDeps } from './standingCreature';
 import type { BattleController, BattleView } from '../battle/BattleController';
@@ -200,6 +203,8 @@ const WELCOME_MS = 3200;
 const DEV_MS = 1000;
 /** actor-pool budget: statics + the local avatar + the 6 arena spectators come first (render §10.7.6: 48 rigs) */
 const SPECTATOR_RIGS = 6;
+/** The longest a loaded zone waits for its townsfolk's bodies (ms). */
+const FOLK_WAIT_MS = 1200;
 
 export interface World3D extends WorldInstance {
   readonly renderer: Renderer;
@@ -466,6 +471,8 @@ class World implements World3D {
   private partners: PartnerViews | null = null;
   /** Ewamon living in the zone as dressing (content `ambientFor`) */
   private ambient: AmbientCreatureViews | null = null;
+  /** the people of the towns and roads who have no part in the story (content `townsfolkFor`) */
+  private folk: TownsfolkViews | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.audio = createAudioDirector();
@@ -748,6 +755,16 @@ class World implements World3D {
       };
       this.partners = new PartnerViews(standing);
       this.ambient = new AmbientCreatureViews(standing);
+      this.folk = new TownsfolkViews({
+        parent: group, actors: p3.actors, standing, targets: this.targets,
+        interactKey: () => this.keyLabel('interact'),
+        camera: () => r.camera.camera,
+        passable: (x, z) => this.dryGround(x, z),
+        quality: () => r.quality ?? 'high',
+        sound: (id, x, y, z) => this.audio.play(id, { x, y, z }),
+      });
+      // small birds burst out of the grass before somebody who runs (render worldfx/flyers.ts)
+      p3.worldFx.life.flyers.onStartle = (x, y, z) => this.audio.play('grass_rustle', { x, y, z });
       // Phase C1: the boss in the alpha treatment (glow rim) marks the den
       this.raidDen = new RaidDen({
         parent: group,
@@ -920,6 +937,7 @@ class World implements World3D {
     this.pocketPets?.clear();
     this.partners?.clear();
     this.ambient?.clear();
+    this.folk?.clear();
     this.raidDen?.clear();
     this.spectators?.clear();
     this.spawns = null;
@@ -928,6 +946,7 @@ class World implements World3D {
     this.pocketPets = null;
     this.partners = null;
     this.ambient = null;
+    this.folk = null;
     this.raidDen = null;
     this.spectators = null;
     // followers: the pool lived on the dead renderer (attachRoom re-feeds the leads to the rebuilt one)
@@ -1567,7 +1586,10 @@ class World implements World3D {
       await nextFrame();
       this.zoneLoaded = false;
       if (!this.firstFrame) performance.mark('ewa:zone-load');
+      const townsfolk = this.folk?.preload(zoneId).catch(() => undefined);
       await this.director.loadZone(zoneId, harvestStateFor(zoneId, flags), focus);
+      // their bodies came along with the zone; a slow line does not hold it up
+      await Promise.race([townsfolk, new Promise((r) => setTimeout(r, FOLK_WAIT_MS))]);
       if (!this.firstFrame) performance.mark('ewa:zone-loaded');
     } catch (e) {
       console.error('zone load failed', e);
@@ -1597,7 +1619,8 @@ class World implements World3D {
     // statics took rigs: shrink the remote budget (+ the most any one pocket spawns while the player stands in it,
     // + Phase B7's temporary battle foe)
     const statics = z.npcs.length + z.trainers.length + pocketActorMax(zoneId) + 1;
-    this.remotes.cap = Math.max(8, ACTOR_POOL_SIZE - 1 - SPECTATOR_RIGS - statics);
+    this.rigRoom = ACTOR_POOL_SIZE - 1 - SPECTATOR_RIGS - statics;
+    this.shareRigs();
     // spawns already in view
     room.state.spawns.forEach((s) => this.spawns?.add(s));
     if (!runFloor) {
@@ -1731,6 +1754,7 @@ class World implements World3D {
     if (this.input.flying) this.input.setFly(false);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
+    this.folk?.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
     if (h !== null && z !== null) noteZone(z.id);
   }
@@ -2247,6 +2271,7 @@ class World implements World3D {
       const dz = sz - z;
       if (dx * dx + dz * dz <= r2) this.renderer.actors.setHop(id, ms);
     });
+    this.folk?.dance(x, z, DANCE_ALONG_M, ms);
   }
 
   // ---- NPC talk: slap / kick ------------------------------------------------------------------------------
@@ -2419,6 +2444,11 @@ class World implements World3D {
       case 'npc': {
         const npc = z.npcs.find((n) => n.id === t.id);
         if (npc === undefined) {
+          const said = this.folk?.talk(t.id) ?? null;
+          if (said !== null) {
+            ui.setDialogue({ speaker: said.speaker, lines: [said.line], index: 0, targetId: t.id, noTalk: true });
+            return;
+          }
           // Phase A: residents and guides inside the pockets talk client-side (the server has no record of them)
           const inside = interiorNpcs(z.id).find((n) => n.id === t.id);
           // breeding: paging past the Daycare keeper's lines opens the Daycare; the bounty board: the Marshal's, the Wanted board;
@@ -3381,6 +3411,7 @@ class World implements World3D {
       this.rivalActor?.update(frameDt);
       this.field?.frame(frameDt, now);
       this.spectators?.update(frameDt);
+      this.stepTownLife(frameDt, bf);
     }
     this.nameplateLeft -= frameDt;
     if (this.nameplateLeft <= 0) {
@@ -3513,6 +3544,7 @@ class World implements World3D {
       target: this.targets.current === null ? null : { id: this.targets.current.id, kind: this.targets.current.kind },
       battle: ui.battle === null ? null : { phase: ui.battle.phase, turn: ui.battle.turnLabel, log: ui.battle.log.slice(-4).map((l) => l.text), desyncs: ui.battle.desyncs, result: ui.battle.result, raid: ui.battle.raid ?? null },
       raid: room === null ? null : raidInfoOf(room.state, selfId), raidDen: this.raidDen === null ? null : { id: this.raidDen.raidId, phase: this.raidDen.phase, visible: this.raidDen.visible, dressed: this.raidDen.dressed }, modal: ui.modal,
+      folk: this.folk?.list() ?? [],
       dialogue: ui.dialogue, chat: this.hudWriter.current().chat.map((c) => `${c.name}: ${c.text}`), connection: ui.connection,
       hudSetCalls: this.hudWriter.setCalls, lastSecond: this.lastSecond, audio: this.audio.state,
       party: useSessionStore.getState().inventory?.party.map((c) => `${c.speciesId} L${c.level} ${c.hp}hp`) ?? [],
@@ -3750,6 +3782,52 @@ class World implements World3D {
   /** Ewa Utopia: the region weather last drawn (null: the zone's) */
   private regionWeatherDrawn: WeatherKind | null = null;
 
+  /** the actor rigs the story's people of this zone leave (`enterZone`) */
+  private rigRoom = 0;
+
+  /** Other players come first: the townsfolk take what those leave of the rigs, and the interpolator the rest. */
+  private shareRigs(): void {
+    if (this.rigRoom <= 0) return;
+    this.folk?.setRoom(this.rigRoom - this.remotes.size);
+    this.remotes.cap = Math.max(8, this.rigRoom - (this.folk?.reserve ?? 0));
+    if (this.ready) part3Of(this.renderer)?.worldFx.life.setShare(this.renderer.quality === 'low' ? 0.6 : 1);
+  }
+
+  /** Ground for somebody on foot: what prediction allows, without open water (the player may be surfing). */
+  private dryGround(x: number, z: number): boolean {
+    const c = this.stepCollider;
+    return c !== null && c.passable(x, z) && !c.onWater(x, z);
+  }
+
+  private readonly folkFrame: FolkFrame = { hour: 12, x: 0, z: 0, battleX: Number.NaN, battleZ: Number.NaN, shown: true, still: false, talking: null };
+  private readonly lifeEnv: LifeEnv = { px: 0, pz: 0, pace: 0, hour: 12, still: false, passable: (x, z) => this.dryGround(x, z) };
+  private readonly lifeFright = (x: number, z: number): void => this.audio.play('grass_rustle', { x, y: this.stepCollider?.height(x, z) ?? 0, z });
+
+  /** Per rendered frame: the townsfolk and the Ewamon that stand about (client IMPLEMENTATION-NOTES "Towns that live"). */
+  private stepTownLife(frameDt: number, battle: { readonly x: number; readonly z: number } | null): void {
+    const e = this.lifeEnv;
+    const x = this.input.renderX;
+    const z = this.input.renderZ;
+    const hour = (this.room?.state.timeOfDay ?? 0.5) * 24;
+    const still = this.photo?.active === true;
+    if (frameDt > 0) e.pace += (Math.min(9, (Math.hypot(x - e.px, z - e.pz) * 1000) / frameDt) - e.pace) * (1 - Math.exp(-frameDt / 120));
+    e.px = x;
+    e.pz = z;
+    e.hour = hour;
+    e.still = still;
+    this.ambient?.frame(Math.min(0.1, frameDt / 1000), e, this.lifeFright);
+    const f = this.folkFrame;
+    f.hour = hour;
+    f.x = x;
+    f.z = z;
+    f.battleX = battle?.x ?? Number.NaN;
+    f.battleZ = battle?.z ?? Number.NaN;
+    f.shown = !this.inArena && this.director.pocket === null && this.cutscenes?.scenes.active !== true;
+    f.still = still;
+    f.talking = useUiStore.getState().dialogue?.targetId ?? null;
+    this.folk?.frame(frameDt, f);
+  }
+
   /** ≤ 16 nearest players + NPCs, every 500 ms (the one allocating HUD write outside chat / party). */
   private updateNameplates(): void {
     const sx = this.input.pose.x;
@@ -3760,6 +3838,8 @@ class World implements World3D {
     this.syncRegionWeather(sx, sz);
     this.partners?.setViewer(sx, sz);
     this.ambient?.setViewer(sx, sz);
+    this.shareRigs();
+    this.folk?.rings((add) => this.room?.state.battles.forEach((b) => add(b.x, b.z)));
     this.syncSpectators();
     this.syncFollowers();
     this.stepBuddy(sx, sz);
