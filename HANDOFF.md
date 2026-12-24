@@ -35,6 +35,22 @@ Each line is written up under the same heading in the client's or the render pac
 - `EWA_ROAD_LOG=1 npx vitest run packages/client/test/guide-road.test.ts --disable-console-intercept` prints the road the guide leads along, with metres and
   what stands beside it.
 
+## The second round (24 December, by day; after v0.8.25)
+
+- **Live.** ewamon.com runs the newest tag; pushing a tag is the release (`infra/server/README.md`). `Dockerfile`, `compose.yml`, `deploy.sh` and
+  `Caddyfile` do not go with a tag: they are copied to the server by hand.
+- **What a visit downloads:** 50 MB became 23, a second visit almost nothing. What the game loads lives under `/assets/` at an address made of its
+  content; a new asset folder needs a line in `FAMILIES` (`packages/client/vite/publicAssets.ts`).
+- **A crowd:** hashing off the main thread, a full town encoded once, 100 players a room, limits that let a school in, players come back by
+  themselves after a restart. `pnpm --filter @ewa/server crowd --bots 200` measures it (server IMPLEMENTATION-NOTES "A crowd arrives").
+- **Badge one to four:** `.design/second-hour.md`. Quests pay themselves, the guide names what is near, every badge brings a move.
+- **Towns:** Saltmourn, Skyrend, Stormrook and Marrowdig have a look of their own (render `zone/generators/`, shared parts in `townscape.ts`).
+- **The front page** comes before the first-visit notice, and search engines may show it. The trailer and the shorts are local only
+  (`marketing/trailer/`, in `.git/info/exclude`).
+- **Tests on a busy machine:** the story walk in parallel parts beside other work fails on waits; one part after the other is green.
+- Still weak: no cap or waiting line for the whole server, raids open half an hour a day, one cleared dream pays more than a whole stretch,
+  Ewa Utopia alone loads 32 MB of fine textures.
+
 ## The first hour (2026-12-24)
 
 - Read `.design/first-hour.md`: the walkthrough, what opens when, the numbers, what is still weak. Client SPEC §20.9.2c to §20.9.2e.
