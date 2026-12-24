@@ -1,8 +1,9 @@
 /** The set of each hall rule (`hallSet.ts`). */
 import type { HallFactory, HallKind } from '../hallSet.js';
 import { coils } from './coils.js';
+import { dark } from './dark.js';
 import { forge } from './forge.js';
 import { roots } from './roots.js';
 import { tide } from './tide.js';
 
-export const HALL_SETS: Readonly<Partial<Record<HallKind, HallFactory>>> = Object.freeze({ roots, forge, tide, coils });
+export const HALL_SETS: Readonly<Partial<Record<HallKind, HallFactory>>> = Object.freeze({ roots, forge, tide, coils, dark });
