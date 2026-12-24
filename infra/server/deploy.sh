@@ -36,6 +36,22 @@ rm -rf "$WWW.new"
 docker build --quiet -f "$ROOT/Dockerfile" --target site --output "type=local,dest=$WWW.new" "$REPO"
 chmod -R u=rwX,go=rX "$WWW.new"  # the export is root-only (0700); Caddy reads it as its own user
 
+# Whoever has the game open still asks for the files of the page they loaded (a panel's script, the next zone's textures). Their
+# names carry the content, so the old ones can lie beside the new: hard links, until two weeks after the last deploy that had them.
+LIVE=$ROOT/state/assets.live
+(cd "$WWW.new/assets" && find . -type f -print0) > "$LIVE.new"
+if [ -d "$WWW/assets" ]; then
+  (
+    cd "$WWW/assets"
+    if [ -f "$LIVE" ]; then xargs -0 -r touch -c < "$LIVE"; else find . -type f -exec touch {} +; fi
+    find . -type f -mtime -14 -print0 | while IFS= read -r -d '' f; do
+      [ -e "$WWW.new/assets/$f" ] && continue
+      mkdir -p "$(dirname "$WWW.new/assets/$f")"
+      ln "$f" "$WWW.new/assets/$f"
+    done
+  )
+fi
+
 docker compose -f "$ROOT/compose.yml" --env-file "$ROOT/.env" up -d --remove-orphans
 
 for i in $(seq 1 90); do
@@ -49,6 +65,7 @@ rm -rf "$WWW.old"
 [ -d "$WWW" ] && mv "$WWW" "$WWW.old"
 mv "$WWW.new" "$WWW"
 rm -rf "$WWW.old"
+mv "$LIVE.new" "$LIVE"
 
 echo "$TAG $SHA $(date -Is)" > "$ROOT/state/deployed"
 docker image prune -f > /dev/null

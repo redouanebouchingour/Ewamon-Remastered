@@ -19,12 +19,45 @@
 	}
 	handle {
 		root * /srv/ewamon/www
-		@hashed path /assets/*
-		header @hashed Cache-Control "public, max-age=31536000, immutable"
-		@html path / /index.html
-		header @html Cache-Control "no-cache"
-		try_files {path} /index.html
-		file_server
+
+		# The trailer is put here by hand and stays across deploys.
+		@trailer {
+			path /landing/trailer.*
+			file {
+				root /srv/ewamon/media
+			}
+		}
+		handle @trailer {
+			root * /srv/ewamon/media
+			header Cache-Control "no-cache"
+			file_server
+		}
+
+		handle {
+			# An address under /assets/ names its content (client vite/publicAssets.ts), so a browser never asks twice. Only for a
+			# file that is there: what stands for a missing one must not be kept for a year.
+			@built {
+				path /assets/*
+				file
+			}
+			header @built Cache-Control "public, max-age=31536000, immutable"
+			# Everything else (the page, icons, the share card) is asked for again each time; unchanged, the answer is a 304.
+			@other not path /assets/*
+			header @other Cache-Control "no-cache"
+			header /admin* X-Robots-Tag "noindex, nofollow"
+
+			# An address of the app gets the page; one that names a file which is not there is a 404.
+			@page {
+				not file
+				not path /assets/*
+				not path_regexp \.[^/]+$
+			}
+			rewrite @page /index.html
+			# the .br beside a file, made once by the build, instead of compressing for every visitor
+			file_server {
+				precompressed br
+			}
+		}
 	}
 }
 

@@ -31,6 +31,17 @@ Ubuntu 26.04, Docker + Compose, Caddy on the host (TLS), ufw (22, 80, 443 open).
 The hook only creates `/opt/ewamon/state/pending`; `ewamon-deploy.path` starts the deploy. A push during a deploy
 queues one more run. The new client bundle goes live only after the new server answers `/health`.
 
+## Files and caches
+
+- The build puts everything the game loads under `/assets/`, at an address that names its content (`packages/client/vite/
+  publicAssets.ts`), with a `.br` beside what gets smaller by it. Caddy lets browsers keep those for a year and sends the `.br` as it is.
+  The rest (the page, `icons/`, `keyart/og.jpg`) is asked for again on each visit, which costs a 304.
+- A path with a file extension that is not there is a 404, never the page: a script that is gone must not be remembered as HTML.
+- A deploy keeps the previous files under `/assets/` for two weeks (hard links), so a page opened before it keeps working.
+- **The trailer** is not in the repo: copy it to `/srv/ewamon/media/landing/trailer.mp4` (readable for Caddy). It stays across deploys;
+  the landing page shows it as soon as it is there.
+- After changing the Caddyfile: `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`.
+
 ## Day to day
 
 ```sh
