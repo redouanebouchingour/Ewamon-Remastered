@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BADGE_ORDER, LEAGUE, QUESTS, STORY, beatDoneFlag, interiorWarps, visitedFlag } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
-import { CHALLENGES, nextChallenge } from '../src/guide/champion';
+import { CHALLENGES, RIFT_ORB, nextChallenge } from '../src/guide/champion';
 import { objectiveFor, objectivePlace } from '../src/guide/objective';
 import { RIDDLE_MS, useGuideStore } from '../src/guide/state';
 import { jumpTo } from '../src/guide/zones';
@@ -58,6 +58,9 @@ describe('the Champion\'s road', () => {
     expect(ask(some, 58)).toMatchObject({ id: 'road:legend:sunjaw', place: { zoneId: 'ash_route' }, count: { value: 2 } });
     expect(ask(some, 58, 'ash_route')!.place).toMatchObject({ x: expect.any(Number), label: 'Something old' });
     expect(ask([...CHAMPION, ...CHALLENGES.map((c) => c.flag)], 80)).toBeNull();
+    // where the credits end lies an orb that never misses
+    expect(ask(CHAMPION, 58, 'the_rift')).toMatchObject({ id: 'road:orb', place: { zoneId: 'the_rift', label: 'Aether Orb' } });
+    expect(ask([...CHAMPION, RIFT_ORB.flag], 58, 'the_rift')!.id).toBe('road:legend:raikitsune');
   });
 
   it('is not there before the title', () => {

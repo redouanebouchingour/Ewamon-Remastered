@@ -28,7 +28,7 @@ export const CHALLENGES: readonly Challenge[] = [
   ...LEGENDARY_STATICS.map((s): Challenge => ({
     id: `legend:${s.species}`, kind: 'legend', zoneId: s.zoneId, level: s.level, flag: s.flag, who: s.species,
     title: `${zoneName(s.zoneId)}: something old has woken`,
-    line: 'Bring orbs. Beaten, it is back tomorrow; caught, it is yours.',
+    line: 'Beaten, it is back tomorrow; caught, it is yours. An Aether Orb never misses.',
   })),
   ...LEAGUE_REMATCH.map((r): Challenge => {
     const l = row(r.leagueId);
@@ -44,6 +44,9 @@ export const CHALLENGES: readonly Challenge[] = [
     line: `In ${s.label}, a house in ${zoneName(s.zoneId)}. Hold all four and one more thing is yours.`,
   })),
 ].sort((a, b) => a.level - b.level);
+
+/** The orb that never misses, on the floor of the Rift: a few steps from where the credits end, and until now nobody said so. */
+export const RIFT_ORB = { zoneId: 'the_rift' as ZoneId, item: 'rf1', flag: 'item:the_rift:rf1' };
 
 /** How far along the road this Champion is. */
 export function championProgress(flags: ReadonlySet<string>): { readonly value: number; readonly target: number } {

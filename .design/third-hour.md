@@ -41,6 +41,8 @@ and beats Zeon after about 5.8, at Lv 58, with 20 species and some 140 battles b
   twelve leaders, four guardians, "3 / 26". Nothing new was built for it; `guide/champion.ts` only puts what was there in order.
 - **Beaten is not lost.** A legendary that was knocked out and never caught is back a day later, for whoever holds the title. It used to be gone for good.
 - **Rematches are a ladder,** 58 to 62 with Mira up to 75 with Zeon, no step higher than two levels. **The Second Climb** pays for all twelve.
+- **The orb that never misses.** A legendary is caught about three times in a hundred with a good orb. An Aether Orb lay on the floor of the Rift, a few
+  steps from where the credits end; it is now the first thing the guide points at.
 - **Three cards as the credits end:** the road, the battle tower, the count at the Eclipse Shrine. The title pays by itself.
 - **On the way:** lessons (Vesperveil) and the roaming legend (badge six) are told once.
 - The first night asks for Nyx Hollow, beaten again, instead of five players. The shrines say in which town they stand.
@@ -71,6 +73,8 @@ The second climb, simulated (12 climbs per player, team as it stands after Zeon,
 | Veil | 72 | 33 % | 58 % | 75 % |
 | Zeon | 75 | 8 % | 58 % | 42 % |
 
+With the old levels the same newcomer beat Mira on the first try in 33 % of the climbs, after four times as much training.
+
 For the newcomer that is about three hours of fights by itself, two for the careful one. With the ten old powers, four guardians (Lv 72), a hundred
 witnessed for Noxmyth, a hundred and twenty for Lumyth and a hundred and forty for Kelvyre, ten hours are there and each has a next step.
 
@@ -90,4 +94,4 @@ witnessed for Noxmyth, a hundred and twenty for Lumyth and a hundred and forty f
 - **One catch ends the roamer for the whole server** until the next season.
 - Factions, trades and the market still need other people; bounties too.
 - The daycare hatches at Lv 1, useful for collectors only, and nothing tells anybody it exists.
-- "Bring orbs" is all a new Champion hears about catching a Lv 60 legendary.
+- There are few Aether Orbs (the Rift, two quests, two hunts), and no other orb is much good against a legendary.

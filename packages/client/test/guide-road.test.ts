@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LEAGUE, STORY, ZONES, badgeFlag, beatDoneFlag, interiorAt, interiorSwitches, interiorTrainers, interiorWarps, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LinkDir, ZoneId } from '@ewa/content';
-import { CHALLENGES } from '../src/guide/champion';
+import { CHALLENGES, RIFT_ORB } from '../src/guide/champion';
 import { hallStep } from '../src/guide/hall';
 import { objectiveFor } from '../src/guide/objective';
 import type * as Zones from '../src/guide/zones';
@@ -125,6 +125,7 @@ function follow(start: { zoneId: ZoneId; x: number; z: number; badges: BadgeId[]
       if (gym.badge !== null) badges.push(gym.badge);
       flags.push(...gym.setsFlags);
     } else if (name !== undefined) flags.push(name.flag);
+    else if (o.id === 'road:orb') flags.push(RIFT_ORB.flag);
     else throw new Error(`the guide asks for ${o.id}`);
     out.push({ did: o.id, zoneId, metres: Math.round(metres), zones });
     if (LOG) console.log(`${o.id} · ${o.title} · ${Math.round(metres)} m, ${Math.round(metres / 7)} s at a run, ${zones.join(' > ')}`);
@@ -192,7 +193,9 @@ describe('the road from the fourth badge to the title, and on', () => {
     expect(did.slice(did.indexOf('beat:wardens_charge') + 1, did.indexOf('beat:wardens_charge') + 1 + hall.length)).toEqual(hall);
     expect(did.filter((d) => d.startsWith('beat:'))).toHaveLength(STORY.length - heard.length);
     // after the credits every name once, easiest first, Zeon last
-    const road = did.filter((d) => d.startsWith('road:')).map((d) => CHALLENGES.find((c) => d === `road:${c.id}`)!);
+    // the first of them is the orb that lies where the credits end
+    expect(did[did.indexOf('beat:rift_edge') + 1]).toBe('road:orb');
+    const road = did.filter((d) => d.startsWith('road:') && d !== 'road:orb').map((d) => CHALLENGES.find((c) => d === `road:${c.id}`)!);
     expect(road).toHaveLength(CHALLENGES.length);
     expect(road.map((c) => c.level)).toEqual([...road.map((c) => c.level)].sort((a, b) => a - b));
     expect(road[road.length - 1]!.who).toBe('zeon');

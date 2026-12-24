@@ -16,7 +16,7 @@ import { maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
-import { CHALLENGES, championProgress, nextChallenge } from './champion';
+import { CHALLENGES, RIFT_ORB, championProgress, nextChallenge } from './champion';
 import type { Challenge } from './champion';
 import { GRASS_ZONES, hopsBetween, nearestBeat, openTo } from './zones';
 
@@ -310,6 +310,8 @@ function championObjective(party: Inventory['party'], from: ZoneId | null, flags
   const visited = new Set(ZONE_ORDER.filter((z) => flags.has(visitedFlag(z))));
   const c = nextChallenge(from, flags, visited);
   if (c === null) return null;
+  const orb = from === RIFT_ORB.zoneId && !flags.has(RIFT_ORB.flag) ? zoneDef(RIFT_ORB.zoneId).items.find((i) => i.id === RIFT_ORB.item) : undefined;
+  if (orb !== undefined) return { id: 'road:orb', title: 'Pick up what lies here', why: 'An Aether Orb. It never misses, so keep it for the old power you want most.', place: spot(RIFT_ORB.zoneId, orb.x, orb.z, 'Aether Orb'), count: championProgress(flags) };
   const best = bestLevel(party);
   const word = best >= c.level - TRAIN_GAP ? '' : ` Yours is Lv ${best}: the Rift Below and Ewa Utopia have the strongest wild ones.`;
   return { id: `road:${c.id}`, title: c.title, why: `Lv ${c.level}. ${c.line}${word}`, place: challengePlace(c, from, flags), count: championProgress(flags) };
