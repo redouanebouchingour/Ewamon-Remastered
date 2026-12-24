@@ -877,7 +877,8 @@ function buildTraces(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) =>
   if (spec.traces === undefined) return null;
   const h = spec.heightfield;
   const made = (kind: string): PropGeo => {
-    const g = buildPropKind(set, kind, (spec.seed ^ idSeed(`trace:${kind}`)) >>> 0)!;
+    const seed = (spec.seed ^ idSeed(`trace:${kind}`)) >>> 0;
+    const g = kind === 'candle' ? buildHousing(set, 'candle', seed) : buildPropKind(set, kind, seed)!;
     record(g.lod0); record(g.lod1); record(g.lod2);
     return g;
   };
