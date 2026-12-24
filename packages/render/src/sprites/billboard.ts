@@ -712,7 +712,7 @@ const WEIGHT = Object.freeze({
   /** A body reeling from a hit leans back this far (rad) at recoil 1 and rocks for this long (ms). */
   reelRad: 0.16, reelMs: 520, reelHz: 3.2,
   /** Low on HP: the slump (rad), the sway (rad, Hz) and how much lower it stands. */
-  slumpRad: 0.13, swayRad: 0.035, swayHz: 0.55, sink: 0.045,
+  slumpRad: 0.24, swayRad: 0.06, swayHz: 0.55, sink: 0.08,
 });
 
 /** The longest a battler's entrance waits for its 3D body; past it, it enters on its card. */
@@ -765,6 +765,9 @@ export class CreatureBillboard {
   private recoilK = 1;
   private weak = 0;
   private weakTo = 0;
+  /** `setRest`: head down (rad), let down on its legs (share of its height). */
+  private nod = 0;
+  private crouch = 0;
   /** Forward offset (m) taken over from the pose before, and the reel left from a hit (ms). */
   private carry = 0;
   private reelLeft = 0;
@@ -925,6 +928,12 @@ export class CreatureBillboard {
 
   /** How worn it is (0 fresh … 1 about to fall): a 3D body slumps, sways and stands lower. */
   setWeak(k: number): void { this.weakTo = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0; }
+
+  /** An Ewamon at ease in the world: a 3D body tips forward by `nod` (rad, grazing) and lets itself down by `crouch` (share of its height, asleep). */
+  setRest(nod: number, crouch: number): void {
+    this.nod = Number.isFinite(nod) ? Math.min(0.6, Math.max(-0.6, nod)) : 0;
+    this.crouch = Number.isFinite(crouch) ? Math.min(0.5, Math.max(0, crouch)) : 0;
+  }
 
   /**
    * The creature's box (m) at its own size, before `setSizeMul`: a 3D body's height, width and length in its rest pose; a card's
@@ -1160,7 +1169,7 @@ export class CreatureBillboard {
     const b = this.rig.body;
     // a rigged body moves itself (its clips): the card's idle bob on top of them reads as shaking
     b.position.set(0, (this.player !== null ? 0 : ud.bob) + ud.lift, 0);
-    b.scale.set(s, s * ud.scaleY * (1 - WEIGHT.sink * this.weak), s);
+    b.scale.set(s, s * ud.scaleY * (1 - WEIGHT.sink * this.weak) * (1 - this.crouch), s);
     let yaw: number;
     if (this.heading !== null) yaw = this.heading;
     else if (this.axisSet) yaw = Math.atan2(this.axisX, this.axisZ);
@@ -1169,7 +1178,7 @@ export class CreatureBillboard {
       const toCam = this.pool.uniforms.cameraYaw.value;
       yaw = this.side === 'front' ? toCam + CREATURE_MODEL.frontTurn : toCam + Math.PI - CREATURE_MODEL.frontTurn;
     }
-    let lean = WEIGHT.slumpRad * this.weak; let roll = 0;
+    let lean = WEIGHT.slumpRad * this.weak + this.nod; let roll = 0;
     if (this.weak > 0) roll = Math.sin(2 * Math.PI * WEIGHT.swayHz * this.clockS + this.phase) * WEIGHT.swayRad * this.weak;
     if (this.reelLeft > 0) {
       // back with the blow, then rocking upright; a worn body rocks further
