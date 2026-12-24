@@ -3643,3 +3643,12 @@ that would cut one starts from the server's pose. Wandering players in seven zon
   read, the lead's chip to one word or nothing, the chat and emote keys move to the menu after the first badge.
 - **To photograph the menus without the GPU:** a headless Chrome with `--disable-gpu --disable-3d-apis` shows every panel and the DOM
   over the world while the world itself never starts; the tests' machine has one GPU, and this needs none of it.
+
+## The words of the interface (2026-12-24, voice: `.design/voice.md`)
+
+- Every string a player can read was gone through. No text names a server, a session, a queue or an error code any more; what an engineer
+  needs goes to the console (`state/npcTalk.ts`). An error toast without a text of its own says "That did not work. Try again in a moment."
+  (`net/messageRouter.ts`, `net/errors.ts`): a new refusal needs a line in one of those two.
+- Labels that differ from the SPEC's wording: the retry button says "Try again" (§20.9.13), the box says "Move to box" and "Move to party", the
+  settings say "Ewamon in the world" and "Ewamon in battle" (the SPEC and comments still say "Ewamons overworld"), registering ends on "Create account".
+- `RouteError` still shows a bare status number and an exception's own message, as §20.9.13 asks.
