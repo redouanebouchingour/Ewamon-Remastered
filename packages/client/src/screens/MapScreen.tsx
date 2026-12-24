@@ -18,6 +18,7 @@ import type { BadgeId } from '@ewa/protocol';
 import { BADGE_GLYPH } from '../data/badgeIcon';
 import { CAMP_SPOTS, REGION_H, REGION_SPOTS, REGION_W, paintRegion } from '../data/regionMap';
 import { useGuideStore } from '../guide/state';
+import { jumpTo } from '../guide/zones';
 import { KIND_LABEL, MAP_LINKS, MAP_NODES, badgeName, badgeShortName, campsFound, canTravelTo, visitedSet } from '../data/worldMap';
 import type { MapNode } from '../data/worldMap';
 import { apiFetch } from '../net/api';
@@ -302,6 +303,7 @@ function WorldMap({ close }: { readonly close: () => void }) {
           goal={node.id === goal ? objective!.title : null}
           camps={visited.has(node.id) ? campsFound(node, flags) : []}
           canTravel={!inBattle && canTravelTo(node, visited, current)}
+          near={inBattle || current === null || node.kind === 'town' ? null : (jumpTo(current, node.id, visited)?.town ?? null)}
           canTravelCamp={!inBattle}
           onTravel={travel}
           onTravelCamp={travelCamp}
@@ -322,6 +324,7 @@ function PlaceCard({
   goal,
   camps,
   canTravel,
+  near,
   canTravelCamp,
   onTravel,
   onTravelCamp,
@@ -340,6 +343,8 @@ function PlaceCard({
   /** Ewa Utopia: the camps of this wild zone the trainer has found (fast-travel stops; empty elsewhere) */
   readonly camps: readonly UtopiaCamp[];
   readonly canTravel: boolean;
+  /** a visited town next to a place nobody travels to, when that saves a long walk */
+  readonly near: ZoneId | null;
   readonly canTravelCamp: boolean;
   readonly onTravel: (id: ZoneId) => void;
   readonly onTravelCamp: (id: ZoneId, camp: string) => void;
@@ -429,6 +434,10 @@ function PlaceCard({
         {canTravel ? (
           <Button variant="primary" onClick={() => onTravel(n.id)} ariaLabel={`Travel to ${n.name}`}>
             Travel
+          </Button>
+        ) : near !== null ? (
+          <Button variant="primary" onClick={() => onTravel(near)}>
+            Travel to {byId.get(near)!.name}
           </Button>
         ) : (
           <span className={s.footHint}>{travelHint(n, visited, current)}</span>

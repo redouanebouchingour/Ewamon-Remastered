@@ -8,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   LEAGUE,
-  LEAGUE_REMATCH,
+  LEAGUE_REMATCH, LEAGUE_REMATCH_LEVELS,
   POSTGAME_FLAG,
   STORY,
   TOWER,
@@ -131,14 +131,14 @@ const weakFoes = (st: BattleState): BattleState => ({
 const FIRE_100 = ['moblaze', 'pyrothal', 'infernomorel', 'solpyre', 'ignispectre', 'rexaloft'].map((species) => ({ species, level: 100 }));
 
 describe('D14 league rematch content', () => {
-  it('one rematch per league row: Lv 65–75, reward ×1.5, a legendary only where the original has it', () => {
+  it('one rematch per league row: Lv 58–75, reward ×1.5, a legendary only where the original has it', () => {
     expect(LEAGUE_REMATCH.map((r) => r.leagueId).sort()).toEqual(LEAGUE.map((l) => l.id).sort());
     for (const r of LEAGUE_REMATCH) {
       const lt = league(r.leagueId);
       expect(r.reward).toBe(Math.round(lt.reward * 1.5));
       for (const m of r.team) {
-        expect(m.level).toBeGreaterThanOrEqual(65);
-        expect(m.level).toBeLessThanOrEqual(75);
+        expect(m.level).toBeGreaterThanOrEqual(LEAGUE_REMATCH_LEVELS.min);
+        expect(m.level).toBeLessThanOrEqual(LEAGUE_REMATCH_LEVELS.max);
         if (content.species(m.species).legendary) expect(lt.team.some((o) => o.species === m.species)).toBe(true);
       }
     }
@@ -166,6 +166,8 @@ describe('D14 league rematch (coordinator)', () => {
     expect(prog.flatMap((m) => m.flags ?? [])).toEqual([flag]);
     const first = await repos.db.transaction((tx) => repos.progress.flagSetAt(tx, pid, flag));
     expect(first?.getTime()).toBe(now);
+    // and the Second Climb counts it (.design/third-hour.md)
+    expect((await repos.db.transaction((tx) => repos.progress.allQuests(tx, pid)))['q17_second_climb']).toContainEqual(expect.objectContaining({ objectiveId: 'verdant_gym', done: true }));
     // a second win a day later moves the flag's set time
     now += 86_400_000 + 1;
     const res2 = await r.battles.startNpc({ playerId: pid, sessionId: 's' }, { kind: 'league', league: lt, rematch: rm }, null, { x: 0, z: 0 });

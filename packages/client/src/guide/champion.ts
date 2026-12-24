@@ -27,7 +27,7 @@ const row = (id: string): LeagueTrainer => LEAGUE.find((l) => l.id === id)!;
 export const CHALLENGES: readonly Challenge[] = [
   ...LEGENDARY_STATICS.map((s): Challenge => ({
     id: `legend:${s.species}`, kind: 'legend', zoneId: s.zoneId, level: s.level, flag: s.flag, who: s.species,
-    title: `Something old waits in ${zoneName(s.zoneId)}`,
+    title: `${zoneName(s.zoneId)}: something old has woken`,
     line: 'It wakes once, so bring orbs: beaten is gone, caught is yours.',
   })),
   ...LEAGUE_REMATCH.map((r): Challenge => {

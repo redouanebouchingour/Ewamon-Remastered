@@ -146,10 +146,13 @@ describe('on the screen', () => {
   it('one press goes to the town near the goal, and the map marks it', () => {
     save([...beats('permanence_notice'), ...TOWNS], 8, 'solenne');
     Object.assign(me, { x: -50, z: 0 });
-    render(<MemoryRouter><GuideDriver /><GuideCard /><MapScreen /></MemoryRouter>);
+    render(<MemoryRouter><GuideDriver /><GuideCard /></MemoryRouter>);
     tick();
+    render(<MemoryRouter><MapScreen /></MemoryRouter>);
     expect(useGuideStore.getState().objective!.id).toBe('beat:restore_the_grove');
-    fireEvent.click(screen.getByRole('button', { name: 'Travel to Mirevale' }));
+    // on the card, and on the map beside the goal nobody can travel to
+    expect(screen.getAllByRole('button', { name: 'Travel to Mirevale' })).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Travel to Mirevale' })[0]!);
     expect(send).toHaveBeenCalledWith('fastTravel', { zoneId: 'mirevale' });
     expect(screen.getByText('Objective: Talk to Prof. Wynn')).toBeTruthy();
   });

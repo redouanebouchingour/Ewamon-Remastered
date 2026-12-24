@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `20-client.md` §20.9.2c; `30-server-netcode.md` §30.4.3; `00-spine.md` §3.3, §3.4 · The third hour
+Why: the guide ended at the door of the league hall and after the credits, the quests of the second half asked for 215 catches and the rarest species, Vesperveil's hall had no way in or out for the guide, and nothing lay between the title at Lv 58 and the rematches at 66.
+Evidence: client `guide-road.test` (the whole road, badge four to the last name), `hall-steps.test`, `third-hour.test`; server `kind-encounter.test`, `first-hour.test`, `postgame.test`; content `postgame.test`; the climb simulation and the real client; `.design/third-hour.md`.
+Affects: `packages/client/src/{guide/{champion,hall,objective,route,state,zones}.ts,world/GuideCard.tsx,screens/{MapScreen,QuestScreen}.tsx,data/{quests,unlocks}.ts,state/moments.ts}`; `packages/content/src/{flags,validate}.ts`, `src/data/{quests,league,zones,firstDay}.ts`; `packages/server/src/{game/{quests,kindEncounter},rooms/ZoneRoom}.ts`.
+
 ## 2026-12-24 · `30-server-netcode.md` §30.1.2, §30.2.6; `20-client.md` §20.3.4, §20.9.13; `00-spine.md` §4.7 · A door, and a line in front of it
 Why: rooms kept opening until the one thread was full, and then nobody could play. A rush now stops at what the server can carry, and whoever waits knows where they stand.
 Evidence: server `door.test`, client `connection-overlay.test`, `crowd --max --stay --restart` (numbers in the server's IMPLEMENTATION-NOTES "The door"); looked at in the real client.
