@@ -97,6 +97,9 @@ After, with a script that reads nothing and flies a perfect line (a person takes
 | 2:31 | the round against the clock: 27.1 s, no step refused, no correction |
 | 2:55 | the lamps, from the square to above the peaks, and Chart 301 |
 
+Then the hall: Wingward Sora, Skyreader Lin, Drakeherd Oro, and Sylvane two against two in nine turns, the strip over the arena saying "behind you for 2 turns" in the words the rose had taught.
+The script that played it is no trainer (it takes the strongest move on the card) and won with three left standing.
+
 A perfect line takes 26.7 s. The nearest bell first takes 31.2 s. Four orders lie within 0.7 s of each other and share no beginning.
 
 What the pictures changed: a tree stood before the lens at the first perch; the card of the finished quest lay over the flier's own time; the scene showed four lamps of eight; the lens
@@ -106,6 +109,7 @@ looked away from the town, so the first key flew into the wind; the cream of the
 
 - From the west road the camera looks east and the nearest pole stands to the right: whoever walks in sees a line in the guide before a bell.
 - The steering is Ewa Utopia's: two keys for up and down. A first flight is a little clumsy, which is why it has no clock.
+- The fight at the end was won by a team ten levels over Sylvane's: this run says nothing about his difficulty, which was not touched.
 - Only `bell_toll` rings, at eight speeds. Nobody has listened to it on speakers yet.
 - One round. The table and the rules take another without a change; the town would need another reason.
 - Other players see you fly and see their own socks: the lamps are yours alone.
