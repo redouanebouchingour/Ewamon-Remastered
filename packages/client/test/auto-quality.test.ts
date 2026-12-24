@@ -12,7 +12,7 @@ describe('auto quality', () => {
     expect(judge('high', 40, 4, 1)).toBe('low');
     expect(judge('high', 18, 4, 1)).toBe('medium');
     expect(judge('low', 14, 6, 1)).toBe('low');
-    expect(judge('medium', 9, 6, 1)).toBe('medium');
+    expect(judge('medium', 10, 6, 1)).toBe('medium');
     expect(judge('high', 12, 6, 1)).toBe('high');
   });
 

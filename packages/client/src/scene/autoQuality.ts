@@ -14,15 +14,15 @@ import { costAt, type FrameWindow } from './frameGovernor';
 const KEY = 'ewa.autoquality.v1';
 const ORDER: readonly GraphicsQuality[] = ['low', 'medium', 'high'];
 /** What a frame costs the GPU on each preset at one pixel ratio, `low` = 1 (measured, render IMPLEMENTATION-NOTES "A frame on a laptop"). */
-export const PRESET_COST: Readonly<Record<GraphicsQuality, number>> = Object.freeze({ low: 1, medium: 1.8, high: 2.3 });
+export const PRESET_COST: Readonly<Record<GraphicsQuality, number>> = Object.freeze({ low: 1, medium: 1.45, high: 1.6 });
 /** The presets' pixel ratio caps (render `QUALITY_PROFILES`). */
 const RATIO_CAP: Readonly<Record<GraphicsQuality, number>> = Object.freeze({ low: 1, medium: 1.25, high: 1.5 });
 
 /** Windows of 1.5 s that make a judgement: a minute of play. */
 export const JUDGE_WINDOWS = 40;
-/** A better preset must fit in this part of a 60th of a second, a kept one in this. */
+/** A better preset must fit in this part of a 60th of a second, a kept one in this (the governor holds 60 with it at a scale of 0.85). */
 const ROOM_UP = 0.6;
-const ROOM_KEEP = 0.95;
+const ROOM_KEEP = 1.03;
 const FRAME_MS = 1000 / 60;
 /** Main thread (ms a tick) past which more to draw is out of the question. */
 const CPU_ROOM_MS = 9;

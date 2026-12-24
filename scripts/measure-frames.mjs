@@ -2,13 +2,13 @@
 // time between drawn frames (p50 / p95 / p99 / worst), the main thread's and the GPU's own milliseconds, the GPU's per render
 // pass, and every hitch with what ran in it (garbage, a pipeline, the static shadow map, a long task).
 //   node scripts/measure-frames.mjs --base http://localhost:5208 --password <pw> [--places mirevale,skyrend,mire,battle,utopia]
-//     [--users pf_] [--seconds 20] [--settle 12] [--cap 60] [--dyn on|off] [--quality auto] [--out <dir>] [--profile] [--still] [--eval <js>] [--size 1440x900]
+//     [--users pf_] [--seconds 20] [--settle 12] [--cap 60] [--dyn on|off] [--quality auto] [--out <dir>] [--profile] [--still] [--webgl] [--before <command>] [--eval <js>] [--size 1440x900]
 // Each place has an account of its own, `<users><place>`, already standing there (seed:progression, then players.zone_id / x / z).
 // Two bases, one Chrome and one place after the other in turn, is a paired run: --base http://localhost:5208,http://localhost:5209 --rounds 3
 // --ab <file.mjs> (default export: [{ name, on, off }], page JavaScript): instead of playing, switches each on and off in turn in the standing
 // client, `--rounds` times, and prints what each does to the GPU's scene pass, the whole GPU frame and the main thread. Neighbours are compared, so load cancels.
 // GPU times are timestamp queries this script adds to every pass of the frame, so any build can be measured as it is.
-import { spawn } from 'node:child_process';
+import { execSync, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -103,6 +103,7 @@ try {
   const key = async (k, code, vk) => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk }); await sleep(80); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); };
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  if (flag('webgl')) await send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined });` });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE });
   const all = [];
   for (let round = 0; round < (arg('ab', null) !== null ? 1 : rounds); round++) for (const place of places) {
@@ -111,6 +112,7 @@ try {
     for (const base of order) {
       said.length = 0;
       const P = PLACES[place]; if (P === undefined) throw new Error(`no place ${place}`);
+      if (arg('before', null) !== null) execSync(arg('before'), { stdio: 'ignore', env: { ...process.env, PLACE: place } });   // a leader is fought once: put the account back
       await send('Page.navigate', { url: `${base}/icons/site.webmanifest` }); await sleep(700);
       const li = await ev(`const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify({ username: users + place, password }))} }); const j = await r.json(); if (!r.ok) return JSON.stringify(j); localStorage.setItem('ewa.refresh.v1', j.refresh); localStorage.setItem('ewa.disclaimer.v1', '1'); localStorage.setItem('ewa.settings', ${JSON.stringify(JSON.stringify({ state: { graphics }, version: 3 }))}); return 'ok';`);
       if (li !== 'ok') throw new Error(`login ${place}: ${li}`);
@@ -129,7 +131,7 @@ try {
       await sleep(settle * 1000);
       await ev(`const b = [...document.querySelectorAll('button')].find((x) => /^(continue|close|later|got it|skip|not now)$/i.test((x.textContent ?? '').trim())); b?.click(); return 1;`);
       if (P.ride && !flag('still')) { await key('v', 'KeyV', 86); await sleep(1500); }
-      if (P.battle) { await ev(`await __ewaWorld.walkTo(-42, 38.2, false, 6000); return 1;`); await sleep(600); for (let i = 0; i < 40; i++) { if (await ev(`return __ewaWorld.debug().battle !== null`)) break; await key('e', 'KeyE', 69); await sleep(700); } await sleep(9000); }
+      if (P.battle) { await ev(`await __ewaWorld.walkTo(-42, 38.2, false, 6000); return 1;`); await sleep(600); for (let i = 0; i < 40; i++) { if (await ev(`return __ewaWorld.debug().battle !== null`)) break; await key('e', 'KeyE', 69); await sleep(700); } if (!(await ev(`return __ewaWorld.debug().battle !== null`))) console.log('  no battle came: the text after this is the hall'); await sleep(9000); }
       if (arg('ab', null) !== null) {
         const list = (await import(pathToFileURL(resolve(arg('ab'))).href)).default; const n = Number(arg('frames', '40'));
         await ev(`__fr.start(); return 1;`);
