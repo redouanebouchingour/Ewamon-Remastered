@@ -40,10 +40,10 @@ export interface TreeShape {
 }
 
 export const TREE_SHAPES = {
-  oak: { height: 0.86, girth: 1.0, lean: 0.35, branches: [3, 4], branchHeight: [0.55, 0.7], branchPitch: [0.75, 1.05], branchLength: [1.5, 2.4], clumpRadius: [1.35, 1.9], crownClumps: 2, midClumps: 2, midFrom: 0.56, cards: [72, 34, 18], cardSize: [1.6, 2.4], droop: false, conifer: false, roots: 5 },
-  birch: { height: 1.0, girth: 0.62, lean: 0.25, branches: [2, 3], branchHeight: [0.58, 0.72], branchPitch: [0.45, 0.7], branchLength: [0.9, 1.5], clumpRadius: [0.95, 1.35], crownClumps: 2, midClumps: 3, midFrom: 0.5, cards: [58, 28, 16], cardSize: [1.3, 1.9], droop: false, conifer: false, roots: 4 },
-  willow: { height: 1.0, girth: 1.12, lean: 0.55, branches: [3, 4], branchHeight: [0.55, 0.68], branchPitch: [0.9, 1.2], branchLength: [1.8, 2.6], clumpRadius: [1.5, 2.0], crownClumps: 1, midClumps: 1, midFrom: 0.55, cards: [60, 28, 15], cardSize: [1.4, 2.2], droop: true, conifer: false, roots: 6 },
-  pine: { height: 1.35, girth: 0.8, lean: 0.12, branches: [0, 0], branchHeight: [0.5, 0.6], branchPitch: [1.2, 1.4], branchLength: [1, 1.2], clumpRadius: [1.2, 1.6], crownClumps: 0, midClumps: 0, midFrom: 0.5, cards: [56, 30, 16], cardSize: [1.4, 2.0], droop: false, conifer: true, roots: 4 },
+  oak: { height: 0.86, girth: 1.0, lean: 0.35, branches: [3, 4], branchHeight: [0.55, 0.7], branchPitch: [0.75, 1.05], branchLength: [1.5, 2.4], clumpRadius: [1.35, 1.9], crownClumps: 2, midClumps: 2, midFrom: 0.56, cards: [62, 24, 12], cardSize: [1.6, 2.4], droop: false, conifer: false, roots: 5 },
+  birch: { height: 1.0, girth: 0.62, lean: 0.25, branches: [2, 3], branchHeight: [0.58, 0.72], branchPitch: [0.45, 0.7], branchLength: [0.9, 1.5], clumpRadius: [0.95, 1.35], crownClumps: 2, midClumps: 3, midFrom: 0.5, cards: [48, 19, 10], cardSize: [1.3, 1.9], droop: false, conifer: false, roots: 4 },
+  willow: { height: 1.0, girth: 1.12, lean: 0.55, branches: [3, 4], branchHeight: [0.55, 0.68], branchPitch: [0.9, 1.2], branchLength: [1.8, 2.6], clumpRadius: [1.5, 2.0], crownClumps: 1, midClumps: 1, midFrom: 0.55, cards: [54, 20, 10], cardSize: [1.4, 2.2], droop: true, conifer: false, roots: 6 },
+  pine: { height: 1.35, girth: 0.8, lean: 0.12, branches: [0, 0], branchHeight: [0.5, 0.6], branchPitch: [1.2, 1.4], branchLength: [1, 1.2], clumpRadius: [1.2, 1.6], crownClumps: 0, midClumps: 0, midFrom: 0.5, cards: [48, 24, 13], cardSize: [1.4, 2.0], droop: false, conifer: true, roots: 4 },
   dead: { height: 0.9, girth: 0.9, lean: 0.5, branches: [3, 5], branchHeight: [0.45, 0.75], branchPitch: [0.6, 1.0], branchLength: [1.2, 2.2], clumpRadius: [0, 0], crownClumps: 0, midClumps: 0, midFrom: 0.5, cards: [0, 0, 0], cardSize: [1, 1], droop: false, conifer: false, roots: 5 },
 } as const satisfies Readonly<Record<string, TreeShape>>;
 
@@ -85,7 +85,7 @@ function boughs(parts: Parts, leaf: SurfaceId, cp: Prng, o: { readonly y0: numbe
     const drop = ((o.y1 - o.y0) / (o.whorls - 1)) * o.overlap + rad * 0.3;
     const [cx, cz] = o.axis(y);
     const slant = Math.hypot(rad, drop); const tilt = -Math.atan2(rad, drop);
-    const w = Math.min(rad * 2.1, ((TAU * rad) / o.per) * 1.75);
+    const w = Math.min(rad * 2.1, ((TAU * rad) / o.per) * 1.45);
     for (let k = 0; k < o.per; k++) {
       const a = (k / o.per) * TAU + wv * 1.1 + cp.next() * 0.35;
       const dx = Math.sin(a); const dz = Math.cos(a);

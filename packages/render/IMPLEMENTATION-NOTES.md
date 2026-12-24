@@ -3687,11 +3687,27 @@ The adventure view looks along the ground, and the ground was a flat texture wit
   deep instead of 26, thinner and taller toward the back (`TREELINE`). Crowns past the first rank are not given to the
   collider: no camera reaches them.
 - **Water** (`materials/graph.ts` `WATER_LOOK`): index of refraction 1.75 instead of 1.333 (deviates from §10.5.6), so the sky
-  takes over at the angles this camera sees; three ripple sets, each at its own angle (on shared axes they wove a cloth), one
+  takes over at the angles this camera sees; two ripple sets, each at its own angle (on shared axes they wove a cloth), one
   running with the wind; ripples lie down with distance; the caustic net is finer and stays within 15 m; the foam is lace; on
   `medium` / `low` (no backdrop copy) the shallow bed shows as a colour that sinks away over the first metre.
 - **Path rims** (`terrain/mesh.ts` `RIM`): the path and worn-earth lines wander by a hand or two and the blades grow over them. Footsteps
   still read `splatAt`, so a puff may differ from the drawn ground by up to 0.4 m at a rim.
+- **What every pixel pays for** (`materials/triplanar.ts`, `materials/clouds.ts`): seen along the ground, each terrain read is at its
+  dearest. Triplanar surfaces read the projection from above once and the two from the sides only where the surface leans past
+  about 14 degrees (`TRIPLANAR_FROM`; the blend is a little crisper there than §10.2.4's). Cloud shadows come from a baked 256²
+  gradient-noise tile read twice instead of two 3D Perlin noises on every lit pixel (same quantiles to 0.01, so the same cover).
+  Scatter buffers are written nearest slice first, water runs its two noises only at the bank and in the shallows close by, and the
+  meadow's vertex stage leaves after one read for a blade that does not stand or is not in the picture.
+
+Cost at `low` (1440 x 900, detail distance medium, the dev iGPU). Its clock wanders, so two pages cannot be compared in ms; the
+bench divides by the same page with the zone hidden. Whole round, before to after: Mirevale's river 13.9 to 7.5 (51 to 34 ms), Mire
+Route's tall grass 17.3 to 17.2. The meadow alone, switched off and on in one page: 1 to 3.5 ms.
+
+Weak spots: a tall-grass patch takes up to half a frame (two-sided alpha-tested blades, as before this round; the meadow's
+opaque single strips would be the way out); conifer boughs right before the lens dither over much of the picture; the
+meadow is one square of 640² per zone, so Ewa Utopia has 1.3 m a texel.
+
+Tests: `meadow.test.ts`. Pictures: sandbox `?zone=<id>&view=adventure`.
 
 ## The over-the-shoulder battle (2026-12-24; deviates from SPEC §10.7.4 / §10.7.5: 12 m, -28°, +12°, the CameraWork rows, 5.5 m)
 

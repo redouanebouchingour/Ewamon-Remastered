@@ -1376,7 +1376,7 @@ const FLOWER_PATCH_M = 1.25;
 const CLOSED_CARPET = 0.8;
 
 /** The forest on the skirt: how far it reaches (m), its closed first rank, the density of the last rank, and how much taller that stands. */
-const TREELINE = Object.freeze({ reachM: 46, rankM: 12, back: 0.38, taller: 0.45 });
+const TREELINE = Object.freeze({ reachM: 38, rankM: 10, back: 0.3, taller: 0.45 });
 
 /** One region's share of a wild zone's scatter (`scatterSteps`). */
 export interface ScatterScope {

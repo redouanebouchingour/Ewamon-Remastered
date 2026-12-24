@@ -38,9 +38,9 @@ export const MEADOW = Object.freeze({
   /** close by: clumps of 8 two-segment blades; farther: clumps of 7 wide one-segment blades; flowers: two stems a cell */
   near: { cells: 80, period: 25 } as MeadowLayer,
   far: { cells: 88, period: 70 } as MeadowLayer,
-  flowers: { cells: 46, period: 33 } as MeadowLayer,
+  flowers: { cells: 42, period: 30 } as MeadowLayer,
   /** distances (m from the lens, at the adventure view's 44°): the near blades hand over to the far ones, which thin to nothing */
-  handover: [12, 18] as const, fadeOut: [36, 66] as const, flowerOut: [22, 32] as const,
+  handover: [12, 18] as const, fadeOut: [36, 66] as const, flowerOut: [20, 29] as const,
   /** how far past the detail distance the last blades stand (times it): the setting was measured for the view from above */
   detailReach: 2.2,
   /** the blades right before the lens shrink away (m) */
@@ -83,9 +83,12 @@ class Blades {
     // a leaf at the foot
     this.blade(x, z, -lx * 2 - 0.25, -lz * 2 + 0.2, rnd, 1, 0.8);
     const at = (r: number, a: number, y: number): readonly [number, number, number] => [Math.cos(a) * r, y, Math.sin(a) * r];
-    // the petals: one fan whose rim runs out to a tip and back in between two petals
+    // the petals: one fan whose rim runs round each blunt petal and dips between two (two points a petal; one makes a star)
     const hub = this.vertex(x, 1, z, 0, rnd, lx, lz, [0, 0, 0], 1);
-    const rim = Array.from({ length: n * 2 }, (_, k) => this.vertex(x, 1, z, 0, rnd, lx, lz, k % 2 === 0 ? at(1, (k / (n * 2)) * TAU + rnd * 6, 0.2) : at(0.5, (k / (n * 2)) * TAU + rnd * 6, 0.06), 1));
+    const rim = Array.from({ length: n * 3 }, (_, k) => {
+      const a = ((Math.floor(k / 3) + [0, 0.27, 0.73][k % 3]!) / n) * TAU + rnd * 6;
+      return this.vertex(x, 1, z, 0, rnd, lx, lz, k % 3 === 0 ? at(0.52, a, 0.06) : at(1, a, 0.2), 1);
+    });
     for (let k = 0; k < rim.length; k++) this.idx.push(hub, rim[k]!, rim[(k + 1) % rim.length]!);
     const c = this.vertex(x, 1, z, 0, rnd, lx, lz, [0, 0.3, 0], 2);
     const ring = [0, 1, 2].map((k) => this.vertex(x, 1, z, 0, rnd, lx, lz, at(0.32, (k / 3) * TAU, 0.06), 2));

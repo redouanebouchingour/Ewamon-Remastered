@@ -349,6 +349,9 @@ export class ScatterField {
   private dstAt: Int32Array = new Int32Array(0);
   private masked: Uint8Array = new Uint8Array(0);
   private halfCell = 16;
+  /** The chunk slices nearest the focus first (`sortSlices`) and their distances. */
+  private order: Int32Array = new Int32Array(0);
+  private orderD: Float64Array = new Float64Array(0);
   private readonly spare: UpdateRange[] = [{ start: 0, count: 0 }, { start: 0, count: 0 }, { start: 0, count: 0 }, { start: 0, count: 0 }];
   private readonly lo = new Float64Array(4);
   private readonly hi = new Float64Array(4);
@@ -386,6 +389,8 @@ export class ScatterField {
     }
     this.dstAt = new Int32Array(this.recs.length).fill(-1);
     this.masked = new Uint8Array(this.recs.length);
+    this.order = Int32Array.from(this.recs, (_, i) => i);
+    this.orderD = new Float64Array(this.recs.length);
     const mats = kind.materials.length === 1 ? kind.materials[0]! : [...kind.materials];
     const cap = instanceCapacity(n);
     for (let t = 0; t < 4; t++) {
@@ -432,6 +437,7 @@ export class ScatterField {
     this.generation = chunks.generation;
     this.dstAt.fill(-1);
     this.masked.fill(0);
+    this.sortSlices();
     for (let t = 0; t < 4; t++) {
       const group = this.tierMeshes[t];
       if (!group) continue;
@@ -443,7 +449,8 @@ export class ScatterField {
       const sphere = this.spheres[t]!;
       let k = 0;
       let minX = Infinity; let maxX = -Infinity; let minZ = Infinity; let maxZ = -Infinity;
-      for (let c = 0; c < this.recs.length; c++) {
+      for (let oi = 0; oi < this.order.length; oi++) {
+        const c = this.order[oi]!;
         const rec = this.recs[c]!;
         if (rec.tier !== t || !rec.active || (this.detail && !rec.detail)) continue;
         const s = this.starts[c]!; const n = this.counts[c]!;
@@ -499,7 +506,9 @@ export class ScatterField {
     const src = this.matrices; const srcC = this.colors;
     const masked = this.mask.count > 0; const cls = this.coverClass;
     const far = r * FOLIAGE_LOD_FAR;
-    for (let c = 0; c < this.recs.length; c++) {
+    this.sortSlices();
+    for (let oi = 0; oi < this.order.length; oi++) {
+      const c = this.order[oi]!;
       const rec = this.recs[c]!;
       if (!rec.active) continue;
       const s = this.starts[c]!; const n = this.counts[c]!;
@@ -554,6 +563,21 @@ export class ScatterField {
       for (const m of group) { m.instances = n; m.visible = n > 0; }
     }
     return true;
+  }
+
+  /**
+   * Orders the chunk slices nearest the focus first. One instanced draw shades its instances in buffer order: with the near
+   * crowns first the depth test throws the forest behind them away before its leaves are lit. Insertion sort over last
+   * time's order (nearly sorted already). Zero allocation.
+   */
+  private sortSlices(): void {
+    const o = this.order; const d = this.orderD;
+    for (let c = 0; c < o.length; c++) { const p = this.recs[c]!.centre; d[c] = (p.x - detailState.focusX) ** 2 + (p.z - detailState.focusZ) ** 2; }
+    for (let i = 1; i < o.length; i++) {
+      const c = o[i]!; let k = i - 1;
+      while (k >= 0 && d[o[k]!]! > d[c]!) { o[k + 1] = o[k]!; k--; }
+      o[k + 1] = c;
+    }
   }
 
   /**

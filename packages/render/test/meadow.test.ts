@@ -3,11 +3,11 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ZoneId } from '@ewa/content';
-import { DataUtils, PerspectiveCamera, Vector3, type BufferGeometry } from 'three/webgpu';
+import { DataUtils, Group, PerspectiveCamera, Vector3, type BufferGeometry } from 'three/webgpu';
 import { createSharedUniforms } from '../src/materials/harvest.js';
 import { MEADOW, Meadow, meadowGeometries } from '../src/worldfx/meadow.js';
 import { roadDistance, footprintDistance, inPocket } from '../src/zone/layout.js';
-import { setMeadowShare } from '../src/zone/detail.js';
+import { setDetailFocus, setDetailRadius, setMeadowShare } from '../src/zone/detail.js';
 import { MEADOW_RES, MEADOW_STYLES, meadowStyleOf, type MeadowMap } from '../src/zone/meadow.js';
 import { COVER, SCATTER_MASK_SLOTS, ScatterMask, scatterMaskFor } from '../src/zone/scatter.js';
 import { TREE_SHAPES, buildTree, buildTussock, grassShapeOf } from '../src/zone/generators/nature.js';
@@ -148,5 +148,24 @@ describe('trees and bushes at eye level', () => {
     const b = box(t.lod0, 0);
     expect(b.max).toBeGreaterThan(0.6);
     expect(b.max).toBeLessThan(1.2);
+  });
+});
+
+describe('scatter draws the near things first', () => {
+  it('the slices of a tier buffer lie nearest the focus first, so near crowns hide the forest behind them', () => {
+    const z = builtZone('mire_route');
+    setDetailFocus(60, 0);
+    setDetailRadius(16);
+    const cam = new PerspectiveCamera(44, 1.6); cam.position.set(60, 60, 0); cam.updateMatrixWorld();
+    z.updateLod(cam.position, new Group());
+    const m = z.instanced.find((x) => x.name.startsWith('ewa:scatter:tree_oak:t1'))!;
+    const a = m.instanceMatrix.array as Float32Array;
+    const d = (i: number): number => Math.hypot(a[i * 16 + 12]! - 60, a[i * 16 + 14]!);
+    const mean = (from: number, to: number): number => { let s = 0; for (let i = from; i < to; i++) s += d(i); return s / (to - from); };
+    const q = Math.floor(m.instances / 4);
+    expect(q).toBeGreaterThan(5);
+    expect(mean(0, q)).toBeLessThan(mean(m.instances - q, m.instances) - 10);
+    setDetailRadius(Infinity);
+    setDetailFocus(0, 0);
   });
 });

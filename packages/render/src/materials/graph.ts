@@ -305,11 +305,10 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
     return vec3(n.x.mul(c).sub(n.y.mul(s)), n.x.mul(s).add(n.y.mul(c)), n.z) as Node<'vec3'>;
   };
   const n1 = ripples(1, 0.45, vec2(t.mul(0.012), t.mul(0.007)));
-  const n2 = ripples(0.63, -0.95, vec2(t.mul(-0.009), t.mul(-0.011)));
-  // a third, finer set runs with the wind; the gusts that cross the meadow (`gustField`) roughen the water in bands, and the
+  const n2 = ripples(1.7, 2.05, vec2(u.windDir.x, u.windDir.y).mul(t.mul(-0.045)) as Node<'vec2'>);
+  // the finer set runs with the wind; the gusts that cross the meadow (`gustField`) roughen the water in bands, and the
   // ripples lie down with distance, where they would only shimmer
-  const n3 = ripples(2.1, 2.05, vec2(u.windDir.x, u.windDir.y).mul(t.mul(-0.05)) as Node<'vec2'>);
-  const nrm = n1.mul(0.42).add(n2.mul(0.36)).add(n3.mul(0.22)).mul(vec3(1.35, 1.35, 1)).add(0.5);
+  const nrm = n1.mul(0.56).add(n2.mul(0.44)).mul(vec3(1.2, 1.2, 1)).add(0.5);
   const away = smoothstep(10, 70, distance(positionWorld, cameraPosition));
   const ripple = mix(float(WATER_LOOK.rippleCalm), float(WATER_LOOK.rippleGust), gustField(positionWorld.xz as Node<'vec2'>, u)).mul(mix(float(1), float(WATER_LOOK.rippleFar), away));
   const alb = texture(maps.albedo, uv0);
