@@ -446,3 +446,9 @@ dropped `variants` column, so it is replaced by a test that 0033 strips the coun
 - `den_rewards`: once per player per UTC day per depth, `ON CONFLICT DO NOTHING` as for the Dreamrift.
 - `den_legend_catches`: the week's legend is caught at most once per player per week. The room claims the row in the
   catch's own transaction before it inserts the creature; a claim that is not first turns the catch into a miss.
+
+## Companions (migration 0036, 2026-12-24)
+
+- `companions` is keyed by creature and owner, not by creature: the story belongs to two. It goes with either.
+- `companion_memories` is not `creature_events`: the history is public (a market listing shows it), the book is its owner's.
+- `add` is one upsert for a whole party; ids are sorted, so two transactions take the rows in one order.

@@ -205,6 +205,12 @@ export type GroundSampler = (x: number, z: number) => number;
 /** A creeping trainer: how far the hips come down (share of their height), and how far the back bends and the head comes up again (rad). */
 export const CREEP = Object.freeze({ dropK: 0.27, spine: 0.34, chest: 0.26, head: 0.46 });
 
+/**
+ * A hand on something (`setReach`): below `lowAt` of the trainer's height the knees bend all the way (the hips come down by `dropK` of theirs), from
+ * `standAt` they stand; the lean of the back (rad), standing and down; the wrist over and behind the point (m, for a grown-up).
+ */
+export const REACH = Object.freeze({ lowAt: 0.3, standAt: 0.66, dropK: 0.62, lean: 0.16, leanLow: 0.3, nearM: 0.42, leanFar: 1.7, leanMax: 0.85, wristUpM: 0.05, wristBackM: 0.045, rate: 5, blendRate: 7 });
+
 export type WaterProbe = (x: number, z: number) => boolean;
 
 /** Phase D8 ripple ring under a surfer (m, Hz, opacity). */
@@ -335,6 +341,8 @@ interface Rig {
   rideW: number;
   /** creeping (`setCrouch`) and the blend into it */
   creep: boolean; creepW: number;
+  /** a hand laid on a point in the world (`setReach`): the point, whether it is asked for, the blend, how low the trainer goes for it (0..1) */
+  readonly reachAt: Vector3; reach: boolean; reachBend: boolean; reachW: number; reachLow: number;
   seatM: number;
   seatWide: number;
   bike: BikeBody | null;
@@ -557,7 +565,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       r.feet.set(0, 0, 0); r.groundN.set(0, 1, 0); r.angle = 0; r.yaw = 0; r.hasYaw = false; r.moving = false; r.running = false;
       r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
       r.lookN = 0; r.lookW = 0; r.lookIn = nextLook(id, 0);
-      r.mount = null; r.mountW = 0; r.rideW = 0; r.creep = false; r.creepW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
+      r.mount = null; r.mountW = 0; r.rideW = 0; r.creep = false; r.creepW = 0; r.reach = false; r.reachW = 0; r.reachLow = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
     }
     r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false; r.bare = false; r.veiled = false;
@@ -634,6 +642,23 @@ export class CharacterPool implements ActorPool, PeopleActing {
     const r = this.byId.get(id);
     if (r !== undefined) r.creep = on;
   }
+
+  /**
+   * Lays the right hand on `at` (world), down on bent knees when that is low; null = lets go. The point is read every frame, so the caller moves the
+   * hand by writing to it again; `bend` false: the caller has them down already (a clip that kneels). A trainer who walks, rides or emotes keeps their hands to themselves.
+   */
+  setReach(id: string, at: Vector3 | null, bend = true): void {
+    const r = this.byId.get(id);
+    if (r === undefined) return;
+    r.reach = at !== null; r.reachBend = bend;
+    if (at !== null) r.reachAt.copy(at);
+  }
+
+  /** Whether the shared acting clips have loaded (asked for by the first scene pose). */
+  get actingReady(): boolean { return this.acting !== null; }
+
+  /** How low a trainer has gone for what the hand is on (0 standing .. 1 down on their knees). */
+  reachLowOf(id: string): number { const r = this.byId.get(id); return r === undefined ? 0 : r.reachLow * r.reachW; }
 
   /** Hops the actor in place for `ms` (villagers dancing along to a breakdance); 0 stops. */
   setHop(id: string, ms: number): void {
@@ -739,7 +764,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
     this.byId.delete(id);
     r.id = null;
     r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
-    r.mount = null; r.mountW = 0; r.rideW = 0; r.creep = false; r.creepW = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
+    r.mount = null; r.mountW = 0; r.rideW = 0; r.creep = false; r.creepW = 0; r.reach = false; r.reachW = 0; r.reachLow = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
     this.releaseBike(r);
     this.releaseBoard(r);
     this.endScene(r);
@@ -819,6 +844,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
     const cam = this.camera;
     const kGait = 1 - Math.exp(-dt * C.gaitBlendRate);
     const kEmote = 1 - Math.exp(-dt * C.emoteBlendRate);
+    const kReach = 1 - Math.exp(-dt * REACH.blendRate);
     const kTurn = 1 - Math.exp(-dt * C.turnRate);
     const kSpeed = dt > 0 ? 1 - Math.exp(-dt / C.speedTau) : 0;
     const kMount = 1 - Math.exp(-dt * BIKE.blendRate);
@@ -852,6 +878,8 @@ export class CharacterPool implements ActorPool, PeopleActing {
       if (!astride && r.rideW < 0.01) r.rideW = 0;
       const low = r.creep && !riding && !surfing && !astride;
       r.creepW += ((low ? 1 : 0) - r.creepW) * kGait; if (!low && r.creepW < 0.01) r.creepW = 0;
+      const reaches = r.reach && !riding && !surfing && !astride && r.emote === 0 && r.speed < C.standMps * 2;
+      r.reachW += ((reaches ? 1 : 0) - r.reachW) * kReach; if (!reaches && r.reachW < 0.01) r.reachW = 0;
       // the gait follows the MEASURED speed (feet must match the ground); the moving / running flags are hints only;
       // a rider sits still on the saddle (the idle clip under the riding pose)
       const locomote = r.speed > C.standMps && !riding && !surfing && !astride;
@@ -924,7 +952,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       // turns would add up frame after frame.
       if (g.dirty) { for (let j = 0; j < g.posed.length; j++) g.posed[j]!.quaternion.copy(g.clean[j]!); g.dirty = false; }
       g.mixer.update(dt);
-      if ((r.emoteW > 0.002 && r.emote !== 0 && EMOTE_POSES[r.emote] !== null) || r.act !== null || r.mountW > 0.002 || r.surfW > 0.002 || r.rideW > 0.002 || r.creepW > 0.002) {
+      if ((r.emoteW > 0.002 && r.emote !== 0 && EMOTE_POSES[r.emote] !== null) || r.act !== null || r.mountW > 0.002 || r.surfW > 0.002 || r.rideW > 0.002 || r.creepW > 0.002 || r.reachW > 0.002) {
         for (let j = 0; j < g.posed.length; j++) g.clean[j]!.copy(g.posed[j]!.quaternion);
         g.dirty = true;
       }
@@ -952,8 +980,9 @@ export class CharacterPool implements ActorPool, PeopleActing {
       if (r.board !== null && r.surfW > 0.002) this.poseSurfer(r, g, Math.min(1, r.surfW));
       if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW), r.seatWide);
       if (r.creepW > 0.002) this.poseCreep(g, Math.min(1, r.creepW));
+      if (r.reachW > 0.002) this.poseReach(r, g, dt, Math.min(1, r.reachW));
       if (g.props.length > 0) {
-        const busy = Math.max(r.mountW, r.surfW, r.rideW, r.act !== null ? r.actW : 0, r.emote !== 0 && EMOTE_POSES[r.emote] !== null && r.emote !== 3 ? r.emoteW : 0, r.scene?.away ?? 0);
+        const busy = Math.max(r.mountW, r.surfW, r.rideW, r.reachW, r.act !== null ? r.actW : 0, r.emote !== 0 && EMOTE_POSES[r.emote] !== null && r.emote !== 3 ? r.emoteW : 0, r.scene?.away ?? 0);
         const shown = busy > 0.08 ? Math.max(PROP_HIDDEN, 1 - busy * 2.5) : 1;
         if (shown !== g.propsShown) { for (const q of g.props) q.scale.setScalar(shown); g.propsShown = shown; }
       }
@@ -1733,6 +1762,46 @@ export class CharacterPool implements ActorPool, PeopleActing {
     }
   }
 
+  /** After the mixer: down as far as the point asks for, the back bent over it, the right hand on it (palm down, elbow out), by the blend `w`. Zero allocation. */
+  private poseReach(r: Rig, g: Instance, dt: number, w: number): void {
+    const K = REACH;
+    const up = g.bones.get('upperarmr'), lo = g.bones.get('lowerarmr'), wr = g.bones.get('wristr');
+    if (up === undefined || lo === undefined || wr === undefined) return;
+    const h = g.root.scale.y;
+    const want = 1 - smooth01(K.lowAt * h, K.standAt * h, r.reachAt.y - r.feet.y);
+    r.reachLow += (want - r.reachLow) * (1 - Math.exp(-dt * K.rate));
+    const low = r.reachBend ? r.reachLow * w : 0;
+    g.root.updateMatrixWorld(true);
+    g.root.getWorldQuaternion(_qRoot);
+    const fl = g.bones.get('footl'); const fr = g.bones.get('footr');
+    if (fl !== undefined && fr !== undefined && low > 0.002) {
+      fl.getWorldPosition(_footL); fr.getWorldPosition(_footR);
+      g.root.position.y -= g.hipRestY * h * K.dropK * low;
+      g.root.updateMatrixWorld(true);
+      for (let k = 0; k < 2; k++) {
+        const l = k === 0;
+        const th = g.bones.get(l ? 'upperlegl' : 'upperlegr'), sh = g.bones.get(l ? 'lowerlegl' : 'lowerlegr');
+        if (th === undefined || sh === undefined) continue;
+        _pole.set(l ? 0.5 : -0.5, 0, 1).normalize().applyQuaternion(_qRoot);
+        twoBoneIk(th, sh, l ? fl : fr, l ? _footL : _footR, _pole, 1);
+      }
+    }
+    // the further the point, the more of the back goes with the arm
+    const far = Math.max(0, Math.hypot(r.reachAt.x - r.feet.x, r.reachAt.z - r.feet.z) - K.nearM * h / 1.55);
+    const lean = Math.min(K.leanMax, K.lean + K.leanLow * r.reachLow + far * K.leanFar) * w;
+    this.turnBone(g, 'spine', 1, 0, 0, lean * 0.55);
+    this.turnBone(g, 'chest', 1, 0, 0, lean * 0.45);
+    this.turnBone(g, 'head', 1, 0, 0, -lean * 0.35);
+    // the other hand on its own knee
+    this.arm(g, 1, 0.28, -0.78, 0.42, -0.05, -0.55, 0.75, r.reachLow * w * 0.9);
+    // the wrist a little behind and over the point, the hand down onto it
+    _t.set(0, K.wristUpM, -K.wristBackM).multiplyScalar(h / 1.55).applyQuaternion(_qRoot).add(r.reachAt);
+    _pole.set(-1, -0.35, -0.2).normalize().applyQuaternion(_qRoot);
+    twoBoneIk(up, lo, wr, _t, _pole, w);
+    const hand = g.bones.get('handr');
+    if (hand !== undefined) aimBone(wr, hand, _t.sub(r.reachAt).negate().normalize(), w * 0.8);
+  }
+
   private releaseBike(r: Rig): void {
     const b = r.bike;
     if (b === null) return;
@@ -1955,7 +2024,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       name: '', guildTag: '', isLocal: false, hidden: false, bare: false, veiled: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, scene: null, dist2: 0,
-      mount: null, mountW: 0, rideW: 0, creep: false, creepW: 0, seatM: 0, seatWide: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
+      mount: null, mountW: 0, rideW: 0, creep: false, creepW: 0, reachAt: new Vector3(), reach: false, reachBend: true, reachW: 0, reachLow: 0, seatM: 0, seatWide: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };
   }
 }

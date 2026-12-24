@@ -2067,3 +2067,13 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
   the machine let up to 21 arrive in one second: seats are handed out evenly, a stalled thread delivers them together.
 - An account that stays in without playing keeps its place. Nobody is sent out for standing still.
 - `ZoneRoom.leaving`: a stop waits for the players who left a moment before it, whose last writes used to meet a closed database.
+
+## Companions (2026-12-24, SPEC §3.27, §30.4)
+
+- **First win, honestly.** A creature that was there before migration 0036 has no first win on record, and the first one we see would be a lie. `companions.whole`
+  is true only when the story was opened at the creature's insert, or at a transfer to somebody who never had it before.
+- **The history is cut at the last change of hands** (`sinceMine`): what it did with somebody else is not in this trainer's book. Which hands an earlier
+  owner's name belongs to is not guessed (names change).
+- **The road** is written like the eggs' steps (`eggWalk.ts`), but every 100 m: up to 100 m are lost when a process dies.
+- **Every won fight counts** but arena training and the Dreamrift, which write nothing at all. A catch is a won fight. Raids have a session of their own and do not count yet.
+- `healed()` stays pure; `worn` is asked before it, in the same transaction.

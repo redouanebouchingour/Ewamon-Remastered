@@ -49,6 +49,7 @@ import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from './typeColo
 import { CREATURE_MODEL, createCreatureModelMaterial, warmupModelGeometry, type CreatureModel, type CreatureModelSource } from './creatureModels.js';
 import { CreatureRigPlayer } from './creatureRig.js';
 import { seatOfRig, type CreatureSeat } from './creatureSeat.js';
+import { frontAt, frontOf, touchOf, type TenderPose } from './creatureTender.js';
 
 // ---- §10.4.2 SpritePool (verbatim) ---------------------------------------------------------------------------
 
@@ -267,6 +268,7 @@ export interface BillboardPoolOptions {
 }
 
 const _dir = new Vector3();
+const _front = { y: 0, z: 0 };
 const _up = new Vector3(0, 1, 0);
 const _n = new Vector3();
 const _qFlat = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
@@ -949,7 +951,7 @@ export class CreatureBillboard {
     if (this.player !== null && this.rigAwake) {
       // one far away steps its clips every `rigEvery`th frame, by all the time since
       this.rigDt += dt / 1000; this.rigMoved += this.moved;
-      if (++this.rigTick >= this.rigEvery) { this.player.update(this.rigDt, this.rigMoved); this.rigTick = 0; this.rigDt = 0; this.rigMoved = 0; }
+      if (++this.rigTick >= this.rigEvery) { this.player.update(this.rigDt, this.rigMoved, this.rig.body.rotation.y); this.rigTick = 0; this.rigDt = 0; this.rigMoved = 0; }
     }
     this.moved = 0;
     if (this.body !== null) this.applyBody();
@@ -1031,6 +1033,33 @@ export class CreatureBillboard {
     this.object.worldToLocal(out.copy(s.at.local).applyMatrix4(s.bone.matrixWorld));
     const yaw = this.rig.body.rotation.y;
     return out.set(0, out.y, out.x * Math.sin(yaw) + out.z * Math.cos(yaw));
+  }
+
+  /** The pose it takes for somebody beside it (creatureTender.ts): write to it, it holds until changed. Null on a card or a body without a rig. */
+  tender(): TenderPose | null { return this.player?.tender().pose ?? null; }
+
+  /** How far (m) it sticks out in front of its feet, below `upTo` metres: where somebody facing it can stand. */
+  frontM(upTo: number): number {
+    const t = this.body?.rig === undefined ? null : touchOf(this.body.rig);
+    return t === null ? this.dims.widthM * 0.32 : frontOf(t, this.bodyHeightM(), upTo);
+  }
+
+  /**
+   * Where a hand lies on it now (world): the crown of its head, or as high up its front as `reachY` (world) lets the hand come when the crown is
+   * higher than that or more than `reachM` from (fromX, fromZ). False on a card.
+   */
+  touch(fromX: number, fromZ: number, reachY: number, reachM: number, out: Vector3): boolean {
+    const t = this.player === null || this.body?.rig === undefined ? null : touchOf(this.body.rig);
+    const bone = t === null ? undefined : this.player!.root.getObjectByName(t.bone);
+    if (t === null || bone === undefined) return false;
+    bone.updateWorldMatrix(true, false);
+    out.copy(t.local).applyMatrix4(bone.matrixWorld);
+    if (out.y <= reachY && Math.hypot(out.x - fromX, out.z - fromZ) <= reachM) return true;
+    const k = this.bodyHeightM(); const yaw = this.rig.body.rotation.y;
+    _front.y = k * 0.5; _front.z = k * 0.3;
+    frontAt(t, k, Math.min(out.y, reachY) - this.object.position.y, _front);
+    out.set(this.object.position.x + Math.sin(yaw) * _front.z, this.object.position.y + _front.y, this.object.position.z + Math.cos(yaw) * _front.z);
+    return true;
   }
 
   /** How flat the back a rider sits on is (0 the legs hang beside it … 1 they lie on it, a shell). */

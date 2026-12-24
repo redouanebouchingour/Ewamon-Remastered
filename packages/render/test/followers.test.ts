@@ -72,6 +72,57 @@ describe('FollowerPool', () => {
     t.pool.dispose();
   });
 
+  it('companions: it stands and waits for an owner who comes to it, and goes on once they walk off', () => {
+    const t = setup();
+    t.pool.set('me', desc('f:me')); t.pool.update(16);
+    walk(t, 1, 0, 4.2, 2000);
+    const at = t.pool.positionOf('me', new Vector3())!.clone();
+    for (let k = 0; k < 40; k++) { const p = t.pool.positionOf('me', new Vector3())!; if (Math.hypot(p.x - t.owner.x, p.z - t.owner.z) > 0.7) walk(t, p.x - t.owner.x, p.z - t.owner.z, 2, 50); }
+    const now = t.pool.positionOf('me', new Vector3())!;
+    expect(Math.hypot(now.x - at.x, now.z - at.z)).toBeLessThan(0.35);
+    expect(Math.hypot(now.x - t.owner.x, now.z - t.owner.z)).toBeLessThan(0.75);
+    walk(t, 1, 0, 4.2, 2500);
+    const far = t.pool.positionOf('me', new Vector3())!;
+    expect(far.x).toBeGreaterThan(at.x + 5);
+    t.pool.dispose();
+  });
+
+  it('companions: keeps to its side where there is room, and falls in behind where there is none', () => {
+    for (const side of [-1, 1] as const) {
+      const t = setup();
+      t.pool.set('me', desc('f:me')); t.pool.setManner('me', side); t.pool.update(16);
+      walk(t, 0, 1, 4.2, 3000);
+      const p = t.pool.positionOf('me', new Vector3())!;
+      expect((t.owner.x - p.x) * side, `side ${side}`).toBeGreaterThan(0.9);   // walking toward +z its right is -x
+      t.pool.setClear(() => false);
+      walk(t, 0, 1, 4.2, 2500);
+      expect(Math.abs(t.pool.positionOf('me', new Vector3())!.x - t.owner.x)).toBeLessThan(0.4);
+      t.pool.dispose();
+    }
+  });
+
+  it('companions: goes where it is asked to, faces that way, and follows again from there', () => {
+    const t = setup();
+    t.pool.set('me', desc('f:me')); t.pool.update(16);
+    walk(t, 1, 0, 4.2, 1500);
+    const x = t.owner.x + 1; const z = t.owner.z + 1.5;
+    t.pool.hold('me', { x, z, yaw: Math.PI / 2 });
+    expect(t.pool.isHeld('me')).toBe(false);
+    for (let k = 0; k < 240; k++) t.pool.update(16.667);
+    expect(t.pool.isHeld('me')).toBe(true);
+    const p = t.pool.positionOf('me', new Vector3())!.clone();
+    expect(Math.hypot(p.x - x, p.z - z)).toBeLessThan(0.05);
+    t.pool.hold('me', null); t.pool.update(16.667);
+    expect(t.pool.positionOf('me', new Vector3())!.distanceTo(p)).toBeLessThan(0.1);   // no jump when it is let go of
+    walk(t, 1, 0, 4.2, 2000);
+    expect(t.pool.positionOf('me', new Vector3())!.x).toBeGreaterThan(p.x + 3);
+    // up from a camp: there, not behind its owner
+    t.pool.setShown('me', false); t.pool.startAt('me', t.owner.x + 2, t.owner.z - 2, 0); t.pool.setShown('me', true); t.pool.update(16.667);
+    const q = t.pool.positionOf('me', new Vector3())!;
+    expect(Math.hypot(q.x - t.owner.x - 2, q.z - t.owner.z + 2)).toBeLessThan(0.15);
+    t.pool.dispose();
+  });
+
   it('the adventure view: beside its owner, never between them and the camera; behind again without it', () => {
     const t = setup();
     t.pool.setHeel('me');

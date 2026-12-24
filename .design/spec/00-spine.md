@@ -1951,6 +1951,15 @@ The login reward counts the days a trainer came by, not the days in a row (`stre
 
 Mira `roots`, Karn `forge`, Maren `tide`, Zia `coils`, Petra `wall`, Nyx `dark`, Rell `anvil`, Sylvane `wind`, Veil `ledger`, Aurelia `count`, Kirei `echo`. The Champion's room has no rule of its own: `phases` gives it the rule of a hall already climbed for each creature he sends out, and `hold` with his last. The numbers keep every fight inside the bands of `climb-sim.test.ts` and `first-hour-sim.test.ts`; the server passes the rule to `createBattle` and into the start snapshot (`BattleStartSnapshot.hall`).
 
+### 3.27 Companions <!-- added 2026-12-24: companions -->
+
+The player's own Ewamon as somebody (design `.design/companions.md`, content `companions.ts`). "Bond" is the Majin and Tenjin bands' word; here it is *companion*. No number of a battle reads any of it, nothing goes down, no day counts.
+
+- **Points**: `companionPoints(counts, memories)` = 1 per 500 m walked together + 1 per won fight it was in + 3 per evening at a fire (the same creature again after 20 minutes) + 2 per healing at a quarter of its HP or less + 3 per page of its book. `companionStage`: 0..4 from 0, 6, 25, 70, 160 (`COMPANION_STAGES`). Petting pays nothing.
+- **The book**: the creature's history since it came to this trainer (from the last change of hands on: met, hatched, traded, sold, gift, evolved, badge, champion, legendary, nemesis, bounty) and `COMPANION_MEMORY_KINDS`: `firstWin` (only when the server kept the story from its first day with this trainer, `whole`), `leader` (it landed the last blow on a league trainer's last creature; once each), `closeCall` (standing at the end of a won fight on a twentieth of its HP or less, not against a wild one more than five levels under it; at most three), `firstCamp`, `road` (10, 42, 100 km), `summit` (30 m walked at the Umbral Observatory). Once per creature, owner, kind and `ref`.
+- **Whose**: keyed by creature and owner. A traded creature starts afresh with its new trainer; when it comes back the old story is there. Only the owner reads it; the market shows the history (§4.7) and never the book.
+- **A camp**: `interact { kind: 'camp', targetId }` within 5.5 m of the fire: `camp:<zone>` (a route's travellers' camp), `camp:<id>` (a camp of Ewa Utopia) or `fire:<name>` (another trainer's fire).
+
 ### 3.28 The bells of Skyrend <!-- added 2026-12-24: the bells of Skyrend -->
 
 Eight bells on tall poles round Skyrend, a wind that swings, a borrowed bird (design `.design/skyrend.md`; content `data/windRound.ts`, rules `windRound.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
@@ -2303,6 +2312,8 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 | `POST /battle-pass/claim` | `{ level }` | `{ claimed, inventory, money, creaturesAdded }` | bearer |
 | `POST /battle-pass/mythical-choice` | `{ species: 'lumyth' | 'noxmyth' }` | `{ creaturesAdded }` | bearer |
 | `GET /history/battles?page=` · `GET /history/trades?page=` | — | rows (a battle row's optional `arena`: the `ArenaKind` from its start snapshot) | bearer |
+| `GET /companions` <!-- added 2026-12-24: companions --> | - | `CompanionsRes { companions: { creatureId, stage 0..4 }[] }` (the party, §3.27) | bearer |
+| `GET /creature/:id/book` <!-- added 2026-12-24: companions --> | - | `CompanionBookRes { creatureId, stage, walkedM, wins, camps, mends, whole, events: CreatureEvent[], memories: CompanionMemoryView[] }`, both oldest first; the owner's only: 404 `NotFound` for anybody else | bearer |
 | `GET /creature/:id/history` <!-- added 2026-10-20: creature history --> | - | `CreatureHistoryRes { originalTrainer: string \| null, events: CreatureEvent[] }` oldest first (at most 200): `met { how: 'caught' \| 'received', speciesId, level, zoneId \| null, trainer }`, `traded` / `sold` / `gift { from, to }`, `evolved { from, into }`, `badge { badge }`, `champion`, `legendary { species, caught }`, `hatched` (breeding), `nemesis { how: 'beaten' \| 'caught', name, speciesId, rank, zoneId }` (added 2026-10-21: it struck down the nemesis `name`, or was it), `bounty { target, targetKind: 'ghost' \| 'nemesis', reward, zoneId }` (added 2026-10-21: it led the party that brought `target` in, §3.17), each with `at`; names as they were then. Any signed-in player may read any creature's history; 404 `notFound` | bearer |
 | `POST /history/battles/:battleId/share` <!-- added 2026-10-20: battle replays --> | `{}` | `{ token }`: 12 url-safe characters, the same token on every share of that battle (404 `notFound` for another player's battle; 409 `notReplayable` for a row without `start` / `final_digest`, 409 `stale` when the row no longer replays to its `final_digest`) | bearer |
 | `GET /replay/:token` | - | `ReplayRes { token, format, seat, labels: [string \| null, string \| null], result, turns, happenedAt, seed, start, actions, finalDigest }`: the battle frozen and anonymised at share time (player sides' trainers `r:<side>`, creatures `r:<side>:<i>`, owners null; `createBattle({ id: REPLAY_BATTLE_ID, format, seed, ...start })` + the actions end on `finalDigest`); `seat` the sharer's side; 404 `notFound` | none (rate limit `replay` per IP) |
@@ -2820,7 +2831,16 @@ export interface BreedingRepo {
   addSteps(tx: Tx, ownerId: string, steps: number): Promise<Egg[]>;   // carried eggs only, capped at their total; returns the carried eggs
   takeHatched(tx: Tx, ownerId: string, id: string): Promise<Egg | null>;   // deletes a carried egg that walked its total
 }
-/** Ghost trainers (migration 0015_ghosts): `ghosts (player_id PK → players cascade, name, zone_id, party jsonb CreatureInstance[], top_level, left_at)` and `ghost_battles (id, ghost_id → players cascade, challenger, zone_id, won (the ghost), seen, at)`. */
+/** Companions (migration 0036_companions, 2026-12-24, §3.27): `companions ((creature_id, owner_id) PK → both cascade, walked_m, wins, camps, mends, camped_at, whole, since)`, `companion_memories (id, creature_id, owner_id, kind, ref, detail jsonb, at)`, unique (creature_id, owner_id, kind, ref). `creatures.insert` and `transferCreature` open the story in their own transaction. */
+export interface CompanionRepo {
+  open(tx: Tx, creatureId: string, ownerId: string, whole: boolean, now: Date): Promise<void>;   // nothing when the two already had a story
+  add(tx: Tx, ownerId: string, ids: readonly string[], g: CompanionGain, now: Date): Promise<CompanionRow[]>;
+  camp(tx: Tx, ownerId: string, ids: readonly string[], gapMs: number, now: Date): Promise<CompanionRow[]>;
+  of(tx: Tx, ownerId: string, ids: readonly string[]): Promise<CompanionRow[]>;
+  remember(tx: Tx, ownerId: string, creatureId: string, detail: CompanionMemoryDetail, ref: string, now: Date): Promise<boolean>;
+  memories(tx: Tx, ownerId: string, ids: readonly string[]): Promise<CompanionMemory[]>;
+}
+/** Ghost trainers (migration 0015_ghosts): `ghosts (player_id PK → players cascade, name, zone_id, party jsonb CreatureInstance[], top_level, left_at)` and `ghost_battles (id, ghost_id → players cascade, challenger, zone_id, won (the ghost), seen, at)`. Migration 0035_traces (2026-12-24, §3.24): `ghosts.x`, `ghosts.z` (nullable: where they stopped), `ghost_battles.kind` ('fight' | 'raid', default 'fight'), `fire_guests (owner_id, visitor_id PK, name, at)`, `flowers (id, owner_id, name, zone_id, x, z, species_id, level, at)`, index (zone_id, at). */
 export interface GhostRepo {
   save(tx: Tx, playerId: string, name: string, zoneId: string, party: readonly CreatureInstance[], now: Date): Promise<void>;   // replaces; an empty party saves nothing
   of(tx: Tx, playerId: string): Promise<Ghost | null>;

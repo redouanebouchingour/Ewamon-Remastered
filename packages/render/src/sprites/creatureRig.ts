@@ -19,6 +19,7 @@ import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Skeleton } from 't
 import type { AnimationAction, Interpolant, KeyframeTrack, Material, Object3D, SkinnedMesh, Sphere } from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { BattlerPose } from '../contracts.js';
+import { CreatureTender } from './creatureTender.js';
 import { LUNGE } from './tables.js';
 
 /** A loaded rig: the GLB's scene (bones + skinned mesh, never drawn itself) and its clips. */
@@ -165,9 +166,11 @@ export class CreatureRigPlayer {
   private restless = true;
   private speed = 0;
   private disposed = false;
+  private minding: CreatureTender | null = null;
 
-  constructor(t: CreatureRigTemplate, material: Material, userData: Record<string, unknown>, id: string, layers: number, shadowLayer: number) {
+  constructor(private readonly template: CreatureRigTemplate, material: Material, userData: Record<string, unknown>, id: string, layers: number, shadowLayer: number) {
     this.seed = seedOf(id);
+    const t = template;
     this.root = cloneSkinned(t.scene);
     this.root.name = 'ewa:creature-rig';
     let mesh: SkinnedMesh | null = null;
@@ -271,8 +274,13 @@ export class CreatureRigPlayer {
     return this.actions.has('fly');
   }
 
-  /** Per frame: the walk / idle switch from the feet speed, fidgets, one-shot ends. `moved` = metres this frame. */
-  update(dtS: number, moved: number): void {
+  /** What it does for somebody beside it, over whatever clip plays (creatureTender.ts); made the first time it is asked for. */
+  tender(): CreatureTender {
+    return (this.minding ??= new CreatureTender(this.template, this.root));
+  }
+
+  /** Per frame: the walk / idle switch from the feet speed, fidgets, one-shot ends. `moved` = metres this frame; `yaw`: the way the body faces (world). */
+  update(dtS: number, moved: number, yaw = 0): void {
     if (this.disposed || dtS <= 0) return;
     const inst = moved / dtS;
     this.speed += (inst - this.speed) * Math.min(1, dtS * RIG.speedRate);
@@ -298,7 +306,9 @@ export class CreatureRigPlayer {
       this.playShot(name, this.actions.get(name)!, 1, false, true);
       this.fidgetInS = this.nextFidgetS();
     }
+    this.minding?.undo();
     this.mixer.update(dtS);
+    this.minding?.apply(dtS, yaw);
   }
 
   dispose(): void {

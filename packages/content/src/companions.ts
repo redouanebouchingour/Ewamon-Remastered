@@ -1,5 +1,5 @@
 /**
- * The player's own Ewamon as companions (`.design/companions.md`, SPEC §3.25): what doing things together adds up to, and what it changes in how
+ * The player's own Ewamon as companions (`.design/companions.md`, SPEC §3.27): what doing things together adds up to, and what it changes in how
  * a creature behaves. Behaviour only: no number in a battle reads any of it, nothing ever goes down, and no day counts.
  *
  * The server keeps the counts (persist `companions`) and the pages of the book (`companion_memories`); it sends the stage, the client acts it out.

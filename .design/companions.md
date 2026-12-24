@@ -13,7 +13,7 @@ the creature's own name ("Mossling's book").
 - **It has habits.** One for the road (left of you, right of you, close behind, or lagging), one for when you stand about (smells what grows there, looks at
   the water, turns once round before it lies down, watches the sky, digs), one for the camp (next to the fire, asleep before the others, on watch, close
   to you, going round to everybody). They are seeded by its id and its types, so they never change, and two of one species differ.
-- **A camp is an evening with six of them.** At a fire: "Sit down with the team". Everybody comes out, each finds the place it likes, they look at each other, two of
+- **A camp is an evening with six of them.** At a fire: "Sit down with the team". You sit down, everybody comes out, each finds the place it likes, they look at each other, two of
   them are friends and lie side by side, one is always asleep first. Walk away and they come along.
 - **It has a book.** Party or Box, "Open the book": where you met, the first win, the leader it finished, the fight it got through on 2 HP, what it was
   before it evolved, the summit. With the day. Nothing in it is made up, and it says so when there is little.
@@ -37,11 +37,11 @@ What a stage changes is how it behaves:
 
 | stage | |
 |---|---|
-| 0 just met | lets itself be petted, and does not come closer than that |
-| 1 used to you | keeps its place on the road (the habit of the road) |
-| 2 knows you | looks up when you come near; leans into the hand |
-| 3 trusts you | does what it likes while you stand about; shuts its eyes under the hand |
-| 4 your shadow | comes to you by itself when you sit down at a camp, and says so when petted |
+| 0 just met | lets itself be petted, with its eyes open and little of its weight |
+| 1 used to you | keeps its place on the road (the habit of the road); gives a little more |
+| 2 knows you | does what it likes while you stand about; shuts its eyes under the hand; looks up when you come near at a camp |
+| 3 trusts you | all three habits are in its book |
+| 4 your shadow | comes to you first when you sit down at a camp; leans in hardest |
 
 The book writes a habit down once the creature has shown it to you: one at stage 1, the next at 2, the last at 3.
 
@@ -81,4 +81,4 @@ One row per creature, owner, kind and `ref` (unique), so nothing can be farmed a
 - Any effect in battle.
 - A cosmetic: a scarf has to fit 216 different necks. The behaviour is the reward.
 - Showing other players your petting: their client sees you stand still. It needs a room message and is a small follow-up.
-- Raids and the battle tower count for nothing yet: the raid is another session's file this week.
+- Raids count for nothing yet: the raid is another session's file this week.

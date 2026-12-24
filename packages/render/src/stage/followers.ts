@@ -9,6 +9,9 @@
  * walk cycle), and turns its back when it walks away from the camera. A jump of more than `FOLLOWER.snapM` (a teleport,
  * a warp, a handover) puts it straight behind the owner.
  *
+ * Companions (IMPLEMENTATION-NOTES "Companions"): it stands and looks when its owner walks up to it, may keep to one side or a little further
+ * behind (`setManner`), and goes to a place and waits there when somebody has a hand out to it (`hold`).
+ *
  * It is a walker for the world effects (`forEachWalker`, slots from `FOLLOWER.slot0` = after the character rigs), so
  * it gets footsteps, grass bend and the surf wake like any actor. Which sprite it shows, and which atlas holds it, is the
  * client's business (`set(owner, descriptor, …)`); a billboard whose atlas is not bound stays hidden until it is.
@@ -64,6 +67,13 @@ export const FOLLOWER = Object.freeze({
    */
   seatRate: 5,
   seatStepM: 0.4,
+  /**
+   * companions: it waits for an owner who comes straight at it (`frontCos` = how straight) from within `frontK` gaps, `waitS` after they stop doing so;
+   * beside its owner by `sideK` gaps, `backK` behind, where the ground is within `sideStepM` of theirs; the walk to a place it is asked to (m/s), its turn there (1/s)
+   */
+  frontCos: 0.72, frontK: 2.4, waitS: 0.35,
+  sideK: 0.95, backK: 0.3, sideStepM: 0.7,
+  holdMps: 1.5, holdTurn: 6,
 });
 
 interface Entry {
@@ -98,6 +108,15 @@ interface Entry {
   dash: { x: number; z: number; t: number; ms: number } | null;
   dashFromX?: number | undefined;
   dashFromZ?: number | undefined;
+  /** companions: waiting for an owner who comes to it (s left) */
+  waitS: number;
+  /** companions: which side of its owner it keeps (-1 left, 1 right, 0 behind) and how far behind (x the gap) */
+  side: -1 | 0 | 1;
+  gapK: number;
+  /** companions: a place it was asked to, and the way it faces there; null = none */
+  held: { x: number; z: number; yaw: number } | null;
+  /** companions: where it appears next instead of behind its owner */
+  from: { readonly x: number; readonly z: number; readonly yaw: number } | null;
 }
 
 /** What the pool reads from the owners (the `CharacterPool`). */
@@ -147,6 +166,15 @@ export class FollowerPool {
     if (this.lightLevel === 0) this.light.intensity = 0;
   }
 
+  /** Companions: a fire somebody sits at takes the light while its owner's follower lies beside it: at (x, y, z), `level` 0..1; null = back to the follower. */
+  setFire(at: { readonly x: number; readonly y: number; readonly z: number } | null, level = 1): void {
+    this.fireOn = at !== null;
+    if (at !== null) { this.fireAt.set(at.x, at.y, at.z); this.fireLevel = Math.min(1, Math.max(0, level)); } else this.light.intensity = 0;
+  }
+  private readonly fireAt = new Vector3();
+  private fireOn = false;
+  private fireLevel = 0;
+
   /** The light's intensity now (tests, the dev handle). */
   get lightIntensity(): number { return this.light.intensity; }
 
@@ -186,7 +214,7 @@ export class FollowerPool {
     const e: Entry = {
       owner, slot, bb: this.makeCard(d), frontOnly, shown: true, pos: new Vector3(), normal: new Vector3(0, 1, 0),
       hist: new Float32Array(FOLLOWER.historyN * 3), head: 0, count: 0, placed: false, speed: 0, yaw: 0, hop: 0, stillS: 0,
-      ownerLast: new Vector3(), ownerSpeed: 0, ridden: false, carryLift: 0, seatZ: Number.NaN, seatY: 0, dash: null,
+      ownerLast: new Vector3(), ownerSpeed: 0, ridden: false, carryLift: 0, seatZ: Number.NaN, seatY: 0, dash: null, waitS: 0, side: 0, gapK: 1, held: null, from: null,
     };
     e.bb.setShown(false);
     this.slots[slot] = e;
@@ -238,6 +266,37 @@ export class FollowerPool {
     const k = d > stopM ? (d - stopM) / d : 0;
     e.dash = { x: e.pos.x + dx * k, z: e.pos.z + dz * k, t: 0, ms: Math.max(1, ms) };
     e.yaw = Math.atan2(dx, dz);
+  }
+
+  /** Companions: `owner`'s follower keeps to one side of them (-1 left, 1 right, 0 behind) and `gapK` × the usual gap away. */
+  setManner(owner: string, side: -1 | 0 | 1, gapK = 1): void {
+    const e = this.entries.get(owner);
+    if (e === undefined) return;
+    e.side = side; e.gapK = gapK;
+  }
+
+  /** Where a follower may stand beside its owner (the zone's collider); null = anywhere the ground is level with theirs. */
+  setClear(f: ((x: number, z: number) => boolean) | null): void { this.clearAt = f; }
+  private clearAt: ((x: number, z: number) => boolean) | null = null;
+
+  /** Companions: it walks to (x, z), faces `yaw` and stays; null = it follows again. Ignored while ridden or not placed. */
+  hold(owner: string, at: { readonly x: number; readonly z: number; readonly yaw: number } | null): void {
+    const e = this.entries.get(owner);
+    if (e === undefined || e.ridden) return;
+    e.held = at === null ? null : { x: at.x, z: at.z, yaw: at.yaw };
+    if (at === null) { e.count = 0; e.head = 0; e.stillS = 0; }
+  }
+
+  /** Companions: it is there, at (x, z), when it is shown next (out of a camp it got up from), and follows on from there. */
+  startAt(owner: string, x: number, z: number, yaw: number): void {
+    const e = this.entries.get(owner);
+    if (e !== undefined) e.from = { x, z, yaw };
+  }
+
+  /** Whether it stands where `hold` asked it to. */
+  isHeld(owner: string): boolean {
+    const e = this.entries.get(owner);
+    return e?.held != null && Math.hypot(e.held.x - e.pos.x, e.held.z - e.pos.z) < 0.04;
   }
 
   /** The height (m, over `owner`'s feet) of the back `owner` sits on while riding its follower, now (null: no follower). */
@@ -305,7 +364,7 @@ export class FollowerPool {
     const clear = gap * FOLLOWER.heelSide;
     if (near < -gap * FOLLOWER.heelNear || Math.abs(side) >= clear) return;
     const now = -(e.pos.x - owner.x) * fz + (e.pos.z - owner.z) * fx;
-    const s = (now < -FOLLOWER.ownerR ? -1 : 1) * clear;
+    const s = (e.side !== 0 ? e.side : now < -FOLLOWER.ownerR ? -1 : 1) * clear;
     const n = Math.min(near, gap * FOLLOWER.heelNear);
     p.x = owner.x - fz * s - fx * n;
     p.z = owner.z + fx * s - fz * n;
@@ -317,14 +376,15 @@ export class FollowerPool {
     if (this.camera !== null) this.camera.getWorldDirection(_dir);
     this.trail(dt);
     const lit = this.lightOwner === null ? undefined : this.entries.get(this.lightOwner);
-    if (lit === undefined || !lit.placed || !lit.shown || this.lightLevel === 0) {
+    if (!this.fireOn && (lit === undefined || !lit.placed || !lit.shown || this.lightLevel === 0)) {
       this.light.intensity = 0;
       return;
     }
     this.flicker = (this.flicker + dt * 7.3) % (Math.PI * 2);
     const f = 1 + 0.06 * Math.sin(this.flicker) + 0.04 * Math.sin(this.flicker * 2.7 + 1.3);
-    this.light.intensity = FOLLOWER.lightIntensity * this.lightLevel * f;
-    this.light.position.set(lit.pos.x, lit.pos.y + FOLLOWER.lightLiftM, lit.pos.z);
+    this.light.intensity = FOLLOWER.lightIntensity * (this.fireOn ? this.fireLevel : this.lightLevel) * f;
+    if (this.fireOn) this.light.position.set(this.fireAt.x, this.fireAt.y + FOLLOWER.lightLiftM, this.fireAt.z);
+    else this.light.position.set(lit!.pos.x, lit!.pos.y + FOLLOWER.lightLiftM, lit!.pos.z);
   }
 
   private flicker = 0;
@@ -337,17 +397,22 @@ export class FollowerPool {
       if (e.ridden) { this.carry(e, _o, dt); continue; }
       if (this.posed !== null && this.posed.owner === e.owner && e.placed) { this.pose(e, this.posed.toCamera, this.posed.shown); continue; }
       if (e.dash !== null && e.placed) { this.dashStep(e, dt); continue; }
+      if (e.held !== null && e.placed) { this.holdStep(e, _o, dt); continue; }
+      if (e.count === 0 && e.placed && Math.hypot(_o.x - e.pos.x, _o.z - e.pos.z) < FOLLOWER.snapM) this.resume(e, _o);
       if (!e.placed || e.count === 0) { this.place(e, _o); continue; }
       // the owner's pace and path
       if (dt > 0) {
         const d = Math.hypot(_o.x - e.ownerLast.x, _o.z - e.ownerLast.z);
         if (d > FOLLOWER.snapM) { this.place(e, _o); continue; }
         e.ownerSpeed = d / dt;
+        this.wait(e, _o, d, dt);
       }
       e.ownerLast.copy(_o);
       this.record(e, _o);
       this.target(e, _o, _t);
+      this.beside(e, _o, _t);
       this.heel(e, _o, _t);
+      if (e.waitS > 0) _t.copy(e.pos);
       const dx = _t.x - e.pos.x;
       const dz = _t.z - e.pos.z;
       const lag = Math.hypot(dx, dz);
@@ -382,6 +447,7 @@ export class FollowerPool {
         e.bb.setFacing('front');
       }
       // a 3D body faces where it walks, and turns to the camera with the card once it has stood a moment
+      if (e.waitS > 0 && !walking) { e.stillS = 0; this.faceTo(e, Math.atan2(_o.x - e.pos.x, _o.z - e.pos.z), dt); if (!e.frontOnly) e.bb.setFacing('front'); }
       e.bb.setHeading(walking ? e.yaw : e.stillS >= FOLLOWER.faceFrontAfterS || e.frontOnly ? null : e.yaw);
     }
   }
@@ -418,7 +484,7 @@ export class FollowerPool {
 
   /** How far behind its owner a follower walks (FOLLOWER.gapM, more for a wide one); its card is drawn at its true size. */
   private gapOf(e: Entry): number {
-    return Math.max(FOLLOWER.gapM, FOLLOWER.ownerR + (FOLLOWER.bodyOfWidth * e.bb.widthM) / 2);
+    return Math.max(FOLLOWER.gapM * e.gapK, FOLLOWER.ownerR + (FOLLOWER.bodyOfWidth * e.bb.widthM) / 2);
   }
 
   private remove(e: Entry): void {
@@ -426,6 +492,62 @@ export class FollowerPool {
     e.bb.dispose();
     this.entries.delete(e.owner);
     this.slots[e.slot] = null;
+  }
+
+  private faceTo(e: Entry, yaw: number, dt: number): void {
+    const off = Math.atan2(Math.sin(yaw - e.yaw), Math.cos(yaw - e.yaw));
+    e.yaw += off * (1 - Math.exp(-dt * FOLLOWER.holdTurn));
+  }
+
+  /** Its owner turned round and comes to it: it stands and waits for them, and goes on once they pass or walk off. */
+  private wait(e: Entry, owner: Vector3, moved: number, dt: number): void {
+    const F = FOLLOWER;
+    const dx = e.pos.x - owner.x; const dz = e.pos.z - owner.z; const d = Math.hypot(dx, dz);
+    if (moved / dt > F.standMps && d > 1e-3) {
+      const straight = ((owner.x - e.ownerLast.x) * dx + (owner.z - e.ownerLast.z) * dz) / (moved * d);
+      if (straight > F.frontCos && d < this.gapOf(e) * F.frontK) e.waitS = F.waitS;
+      else e.waitS = Math.max(0, e.waitS - dt);
+    } else if (d > this.gapOf(e) * F.frontK) e.waitS = 0;
+  }
+
+  /** The side of its owner it likes: `p` (its place behind them) moves up beside them, where the ground and the walls allow. */
+  private beside(e: Entry, owner: Vector3, p: Vector3): void {
+    if (e.side === 0) return;
+    const F = FOLLOWER;
+    const dx = owner.x - p.x; const dz = owner.z - p.z; const l = Math.hypot(dx, dz);
+    if (l < 0.3) return;
+    const gap = this.gapOf(e); const fx = dx / l; const fz = dz / l;
+    const x = owner.x - fx * gap * F.backK - fz * e.side * gap * F.sideK; const z = owner.z - fz * gap * F.backK + fx * e.side * gap * F.sideK;
+    const g = this.owners.groundAt(x, z); const h = this.owners.groundAt(owner.x, owner.z);
+    if (!Number.isFinite(g) || Math.abs(g - h) > F.sideStepM || (this.clearAt !== null && !this.clearAt(x, z))) return;
+    p.x = x; p.z = z;
+  }
+
+  /** Asked to a place: a walk there, then it stands and faces the way it was asked to. */
+  private holdStep(e: Entry, owner: Vector3, dt: number): void {
+    const h = e.held!;
+    const dx = h.x - e.pos.x; const dz = h.z - e.pos.z; const d = Math.hypot(dx, dz);
+    const step = Math.min(d, FOLLOWER.holdMps * dt);
+    if (d > 0.04) { e.pos.x += (dx / d) * step; e.pos.z += (dz / d) * step; }
+    // the last step is taken while it already turns
+    this.faceTo(e, d > 0.35 ? Math.atan2(dx, dz) : h.yaw, dt);
+    e.speed = dt > 0 ? step / dt : 0;
+    const g = this.owners.groundAt(e.pos.x, e.pos.z);
+    if (Number.isFinite(g)) e.pos.y = g;
+    e.ownerLast.copy(owner); e.ownerSpeed = 0; e.stillS = 0; e.hop = 0; e.waitS = 0;
+    this.normalAt(e);
+    e.bb.setGroundNormal(e.normal.x, e.normal.y, e.normal.z);
+    e.bb.setPosition(e.pos.x, e.pos.y, e.pos.z);
+    e.bb.setAloft(0);
+    if (!e.frontOnly) e.bb.setFacing('front');
+    e.bb.setHeading(e.yaw);
+  }
+
+  /** Let go of: it follows on from where it stands, as if it had walked there. */
+  private resume(e: Entry, owner: Vector3): void {
+    this.record(e, e.pos);
+    this.record(e, owner);
+    e.ownerLast.copy(owner);
   }
 
   /** Ridden: under the owner's feet, facing where they go, its walk while they move. */
@@ -501,6 +623,8 @@ export class FollowerPool {
     const l = Math.hypot(cx, cz) || 1;
     e.pos.set(owner.x + (cx / l) * this.gapOf(e) * 0.7, owner.y, owner.z + (cz / l) * this.gapOf(e) * 0.7);
     _heel.copy(e.pos); this.heel(e, owner, _heel); e.pos.copy(_heel);
+    const f = e.from; e.from = null; e.waitS = 0;
+    if (f !== null && Math.hypot(f.x - owner.x, f.z - owner.z) < FOLLOWER.snapM) { e.pos.set(f.x, owner.y, f.z); e.yaw = f.yaw; }
     const g = this.owners.groundAt(e.pos.x, e.pos.z);
     if (Number.isFinite(g)) e.pos.y = g;
     e.ownerLast.copy(owner);

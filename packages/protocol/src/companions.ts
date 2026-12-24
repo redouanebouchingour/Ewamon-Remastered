@@ -1,5 +1,5 @@
 /**
- * The player's own Ewamon as companions (SPEC §3.25): `GET /companions` (the party's stages, what the world acts out) and `GET /creature/:id/book`
+ * The player's own Ewamon as companions (SPEC §3.27): `GET /companions` (the party's stages, what the world acts out) and `GET /creature/:id/book`
  * (the owner's page about one of them). The counts are the server's; the stage is content `companionStage`.
  */
 import { z } from 'zod';

@@ -5,9 +5,9 @@
  * is now go in; short true sentences come out. The model in talk/buddy.ts only words them, and the templates here
  * speak whenever the model is down, slow or says something the facts do not hold.
  *
- * The game has no nature and no friendship value: the voice (`voiceOf`) is a temperament and two creature sounds
- * seeded by the creature's id (so one creature always sounds the same), and the bond is read from what the save
- * already holds: how long it has been with its trainer, the badges it was there for, the battles of this session.
+ * The voice (`voiceOf`) is a temperament and two creature sounds seeded by the creature's id (so one creature always
+ * sounds the same, and is petted the same way: companion/petting.ts). What it says of its trainer is read from how long it
+ * has been with them, the badges it was there for, the battles of this session; the longer story is its book (companion/book.ts).
  *
  * Sides are said the way feature 5 found the small model needs them: the creature is "you", a foe is "a wild X" or
  * "the opponent's X", never "their X" (with "their" the model swapped whose creature was whose).

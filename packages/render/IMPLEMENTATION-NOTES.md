@@ -4057,3 +4057,18 @@ come apart course by course. Nothing about the rule has to be looked up while th
 - **The people round the ring go** while a hall is up. They stood exactly where the sets stand, and the benches are full anyway.
 - The two shots cut inside the ring like the face-off does. The leader's is taken from their own front (their body's axis), not from the
   battle's: trainers stand off the axis and the first try had every leader in profile.
+
+## Companions (2026-12-24, SPEC §10.7.9)
+
+`sprites/creatureTender.ts` over the clip that plays, `CharacterPool.setReach` for the trainer's hand, `FollowerPool.hold` / `setManner` / `startAt` and a
+follower that waits for an owner who walks up to it.
+
+- **All 216 rigs already had it.** 200 have a `head`, 160 a second pair of eyes (`happy*`, `shut*`, hidden at a scale of 1e-4), 122 a jointed tail, 62 ears. The 16
+  without a head (Glimfin, Dreambud, Glowtent ...) turn their whole body a third as far.
+- **Where the head points** is its rotation now over its rotation at rest, applied to +z: no table per species. Pitch is cut at 0.95 rad (at 0.7 a 4 m
+  creature looked over its trainer, a 20 cm one at their belt).
+- **Taking it off again**: the mixer skips a value that did not change, so the joints' rotation and scale are kept and put back before it steps.
+- **The hand** (`touchOf`, once per model, 1 to 4 ms): the median height of the head over its middle, so a horn or an ear does not carry the hand; for a
+  creature taller than the reach the front of the body, rather lower than far back. `companions.test` stands a trainer before the shipped bodies
+  (`EWA_ALL=1`: all 186 of the Dex, 25 s): the wrist ends 7 cm over the point by design, 95 % within 20 cm, the worst (Shagtusk's shaggy chest) 38.
+- `setReach` bends the knees by how low the point is (all the way below 0.3 of the trainer's height) and the back by how far it is.

@@ -3667,3 +3667,21 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 **The badge is handed over** (`won_<leagueId>`, spine §3.23): eight sculpted badges (`scene-models/badge_<id>`), in the leader's hand and then in
 yours. The result card used to say "Badge earned" a moment before the scene did; while a handover follows (`BattleUi.handover`) it leaves the badge
 and the leader's words to it, and its button is "Take the badge". A rematch, or a client that cannot stage the scene, keeps the old card.
+
+## Companions (2026-12-24, SPEC §20.9.2g; design `.design/companions.md`)
+
+The player's own Ewamon. `companion/` holds what is pure (habits, petting, the camp's brain, the words of the book), `scene/CompanionViews.ts` puts it in the
+world, `state/companions.ts` holds the stages the server sends.
+
+- **The prompt yields.** The lead is always within reach, so "Pet" would sit on `E` all day. `InteractionTargets.offerOwn` is a place of its own beside
+  the targets: it wins only when nothing else is there, or over the fire the team lies at. It is offered when the player stands still and faces it.
+- **It comes to the hand, not the other way round.** The player's place is the server's, so the creature stands where its nose is 34 cm from
+  the trainer's middle (`CreatureBillboard.frontM`): the way it already stands, or the nearest free ground round them.
+- **`petting.ts` is key frames**; a number holds until the key before the one that changes it. The first version eased from each number's own last key
+  to its next, and the hand left the head for three seconds on its way to nowhere (`companion.test` caught it: "a hand that is there long enough to see").
+- **The camera** borrows the staged shot (`rig.cine`, `free`: nothing before it is dithered). It tries six places, the side the camera is on first, and takes
+  none when all are in a wall, on a slope or behind another of the team: then the shot is simply not taken.
+- **The camp** is no zone object and nobody else sees it. Bodies are waited for up to 2.5 s so that places are measured from the 3D body and not from
+  the card. Everybody walks round outside the ring they lie in; the fire is never crossed.
+- **Habits are not stored.** They are read from the id and the types, so an evolution can move one, when the new type leans elsewhere.
+- Not seen by other players: neither the petting nor the camp is sent.

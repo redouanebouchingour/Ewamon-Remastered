@@ -192,6 +192,12 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
       Dex entry
     </Button>
   );
+  // companions: what the two of them did together
+  const bookButton = (
+    <Button size="sm" variant="ghost" icon="leaf" onClick={() => navigateTo(`/play/book/${c.id}`)}>
+      Open the book
+    </Button>
+  );
   const [useId, setUseId] = useState('');
 
   useEffect(() => {
@@ -392,6 +398,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
             <h4 className={l.sectionTitle}>Moves</h4>
             <KnownMoves creature={c} />
             <div className={s.bandActions}>
+              {bookButton}
               {dexButton}
               {extraActions}
             </div>
@@ -456,6 +463,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
       <CreatureHistory key={c.speciesId} creatureId={c.id} />
 
       <div className={s.footer}>
+        {bookButton}
         {dexButton}
         {extraActions}
         {release}

@@ -6,7 +6,7 @@
  */
 import type { HudPrompt } from './HudWriter';
 
-export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'fire' | 'flower';
+export type InteractableKind = 'npc' | 'trainer' | 'item' | 'lore' | 'gym' | 'healer' | 'shop' | 'warp' | 'spawn' | 'switch' | 'pc' | 'static' | 'raid' | 'obstacle' | 'fish' | 'tower' | 'bramble' | 'dig' | 'dive' | 'camp' | 'player' | 'watch' | 'updraft' | 'perch' | 'fire' | 'flower' | 'campfire' | 'companion';
 
 /**
  * Client ranges stay inside the server's (3 m for npc / item / warp / switch, 4 m for a league trainer at its
@@ -43,6 +43,9 @@ export const RANGE: Readonly<Record<InteractableKind, number>> = {
   // traces of other trainers (content TRACE.reachM; the server allows a metre more)
   fire: 3,
   flower: 3,
+  // companions (.design/companions.md): a camp of Ewa Utopia to sit down at (the server allows COMPANION.campSlackM more), and one's own Ewamon
+  campfire: 3.5,
+  companion: 1,
 };
 /** `C` challenges the nearest player within this (the walk-up challenge). */
 export const PLAYER_RANGE = 6;
@@ -63,6 +66,8 @@ export interface Interactable {
 export function makeInteractable(id: string, kind: InteractableKind, x: number, z: number, verb: string, target: string, key: string, range: number = RANGE[kind]): Interactable {
   return { id, kind, x, z, range, prompt: { key, verb, target }, enabled: true };
 }
+
+const FIRES: ReadonlySet<InteractableKind> = new Set(['camp', 'fire', 'campfire']);
 
 export class InteractionTargets {
   private statics: Interactable[] = [];
@@ -113,12 +118,20 @@ export class InteractionTargets {
   }
 
   clear(): void {
+    this.own = null;
     this.statics = [];
     this.dynamic.clear();
     this.dynList.length = 0;
     this.nearest = null;
     this.onPrompt(null);
   }
+
+  /** Companions: the Ewamon of the player's own a hand could be laid on now (null: none), and whether it lies at a fire. */
+  offerOwn(e: Interactable | null, atFire = false): void {
+    if (this.own?.e === e || (this.own === null && e === null)) { if (this.own !== null && this.own.prompt !== this.own.e.prompt) { this.own = { ...this.own, prompt: this.own.e.prompt }; this.changed = true; } return; }
+    this.own = e === null ? null : { e, atFire, prompt: e.prompt };
+  }
+  private own: { readonly e: Interactable; readonly atFire: boolean; readonly prompt: HudPrompt } | null = null;
 
   /** One fixed step: keeps the nearest in-range target; writes the prompt only when it changed. */
   step(x: number, z: number, blocked: boolean): void {
@@ -144,6 +157,8 @@ export class InteractionTargets {
         }
       }
     }
+    // one's own Ewamon is always near: it waits for everything else, except the fire it lies at
+    if (this.own !== null && !blocked && (best === null || (this.own.atFire && FIRES.has(best.kind)))) best = this.own.e;
     if (best !== this.nearest || this.changed) {
       this.nearest = best;
       this.changed = false;

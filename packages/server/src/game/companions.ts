@@ -1,5 +1,5 @@
 /**
- * The player's own Ewamon as companions on the server (content companions.ts, `.design/companions.md`, SPEC §3.25): what counts, written when it
+ * The player's own Ewamon as companions on the server (content companions.ts, `.design/companions.md`, SPEC §3.27): what counts, written when it
  * happens and in the transaction it happens in, and the book read back. Nothing here changes a creature or a battle.
  */
 import { COMPANION, companionPoints, companionStage, isFallen } from '@ewa/content';

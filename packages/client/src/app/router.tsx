@@ -264,6 +264,11 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../screens/JournalScreen')).JournalScreen }),
           }),
           child({
+            // companions: the book of one of the player's own Ewamon (Party, Box: "Open the book")
+            path: 'book/:id',
+            lazy: async () => ({ Component: (await import('../screens/CreatureBookScreen')).CreatureBookScreen }),
+          }),
+          child({
             // the scenes seen, to watch again (SPEC §20.5.12)
             path: 'memories',
             lazy: async () => ({ Component: (await import('../screens/MemoriesScreen')).MemoriesScreen }),

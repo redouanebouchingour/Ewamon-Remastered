@@ -1,0 +1,137 @@
+/*
+ * The book of one Ewamon: its picture and what it is like between the two of you, then one line a page with the day it happened. Hairlines only; the
+ * accent stays what it is everywhere (focus, a primary button).
+ */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.front {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-5);
+}
+
+.about {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.between {
+  margin: 0;
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h2);
+  line-height: var(--lh-h2);
+  font-style: italic;
+  font-weight: 800;
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin: 0;
+  padding: 0;
+  color: var(--text-1);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.habits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  list-style: none;
+}
+
+.pages {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 2px solid var(--text-hi);
+}
+
+.page {
+  display: grid;
+  grid-template-columns: 9.5rem 2.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-3);
+  min-block-size: 3.25rem;
+  padding-block: var(--s-2);
+  border-block-end: 1px solid var(--line-1);
+}
+
+.when {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-caption);
+  line-height: var(--lh-caption);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+.text {
+  grid-column: 3;
+  color: var(--text-hi);
+  font-family: var(--face-text);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+}
+
+.foot,
+.note {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.note p {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .page {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+  }
+
+  .when {
+    grid-column: 1 / -1;
+  }
+
+  .text {
+    grid-column: 2;
+  }
+}

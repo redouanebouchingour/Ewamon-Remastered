@@ -134,6 +134,7 @@ import { createSceneDirector, trainerPose } from './SceneDirector';
 import { TrainerApproach } from './trainerApproach';
 import { RIVAL_ACTOR_ID, RivalExit, partingStand } from './rivalExit';
 import { isRivalTrainer, rivalTrainerId } from '@ewa/content';
+import { campOf, campSeat } from '@ewa/content';
 import { BADGE_ORDER, ORBS, regionAt, utopiaCatchCap, utopiaLevel } from '@ewa/content';
 import { calcMaxHp, catchOdds } from '@ewa/core';
 import { ThrowDirector } from './throwDirector';
@@ -161,6 +162,10 @@ import { WindRoundViews } from './WindRoundViews';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
 import { TraceViews } from './TraceViews';
+import { CompanionViews, nearFire } from './CompanionViews';
+import type { CompanionFrame } from './CompanionViews';
+import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
+import { cryOf } from '../audio/dexVoice';
 import { LAMPS_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
 import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
@@ -789,6 +794,7 @@ class World implements World3D {
       };
       this.partners = new PartnerViews(standing);
       this.ambient = new AmbientCreatureViews(standing);
+      this.bootCompanions(r, p3, group);
       this.wild = new WildLifeViews({
         standing, parent: group, decals: p3.sprites,
         camera: () => r.camera.camera,
@@ -991,6 +997,8 @@ class World implements World3D {
     this.pocketPets = null;
     this.partners = null;
     this.ambient = null;
+    this.ownEwamon?.dispose();
+    this.ownEwamon = null;
     this.folk = null;
     this.wild = null;
     this.raidDen = null;
@@ -1682,6 +1690,7 @@ class World implements World3D {
     if (this.room !== room || (runFloor && this.roomZone !== zoneId)) return;
     this.zoneLoaded = true;
     this.dreamFreeze = false;
+    void readCompanions();
     // the Dreamrift: the floor's own light and grade, its echoes / caches / stair as the run says; the title card lifts
     this.dream.onZone(dreaming ? z : null, dreaming ? useDreamStore.getState().view : null);
     if (dreaming) {
@@ -1836,6 +1845,7 @@ class World implements World3D {
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
+    this.ownEwamon?.onZone(h === null || z === null || this.inArena || this.dreamFloor() !== null ? null : z);
     this.folk?.onZone(h === null ? null : z);
     this.wild?.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
@@ -2041,6 +2051,7 @@ class World implements World3D {
           if (isRivalTrainer(foeId)) this.rivalAfterBattle(m.outcome, b.seat);
         }
         this.battle.onBattleEnd(m);
+        void readCompanions();
         return;
       }
       case 'chat':
@@ -2675,10 +2686,16 @@ class World implements World3D {
         // traces: whose fire it is (resting there heals the team), whose flower
         const read = this.traceViews.read(t.id, Date.now());
         if (read === null) return;
-        ui.setDialogue({ speaker: t.prompt.target.replace(/^./, (c) => c.toUpperCase()), lines: read.lines, index: 0, targetId: t.id, noTalk: true });
+        ui.setDialogue({ speaker: t.prompt.target.replace(/^./, (c) => c.toUpperCase()), lines: read.lines, index: 0, targetId: t.id, noTalk: true, ...(t.kind === 'fire' ? { onFinish: () => this.sitAtFire(t) } : {}) });
         if (read.rest) this.ws.send('interact', { targetId: t.id, kind: 'fire' });
         return;
       }
+      case 'companion':
+        this.ownEwamon?.activate(t.id, this.companionFrame);
+        return;
+      case 'campfire':
+        this.sitAtFire(t);
+        return;
       case 'camp':
         // camp bases: the Camp screen (claim, raid, decorate; the server re-checks the fire's range)
         navigateTo('/play/camp');
@@ -3551,7 +3568,7 @@ class World implements World3D {
       } else {
         // first person: the body under the camera faces where the player looks
         // Ewa Utopia: aiming an orb, the body faces the aim
-        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.throws?.aiming === true ? this.throws.aimAngle : this.input.pose.angle;
+        const angle = this.fpOn ? Math.atan2(-Math.sin(this.fpView.yaw), -Math.cos(this.fpView.yaw)) : this.throws?.aiming === true ? this.throws.aimAngle : (this.ownEwamon?.facing ?? this.input.pose.angle);
         this.renderer.actors.setTransform(selfId, this.input.renderX, this.input.renderZ, angle, this.input.moving, this.input.running || this.input.biking || this.input.riding);
       }
       // the player on the bicycle while riding (render "Bicycle"); off at a battle ring or in the arena
@@ -3575,6 +3592,7 @@ class World implements World3D {
       this.field?.frame(frameDt, now);
       this.spectators?.update(frameDt);
       this.stepTownLife(frameDt, bf);
+      this.stepCompanions(frameDt, bf === null);
     }
     this.nameplateLeft -= frameDt;
     if (this.nameplateLeft <= 0) {
@@ -3708,6 +3726,7 @@ class World implements World3D {
       battle: ui.battle === null ? null : { phase: ui.battle.phase, turn: ui.battle.turnLabel, log: ui.battle.log.slice(-4).map((l) => l.text), desyncs: ui.battle.desyncs, result: ui.battle.result, raid: ui.battle.raid ?? null },
       raid: room === null ? null : raidInfoOf(room.state, selfId), raidDen: this.raidDen === null ? null : { id: this.raidDen.raidId, phase: this.raidDen.phase, visible: this.raidDen.visible, dressed: this.raidDen.dressed }, modal: ui.modal,
       folk: this.folk?.list() ?? [],
+      ownEwamon: this.ownEwamon?.debug() ?? null,
       wild: this.wild === null ? null : { bodies: this.wild.bodies, cap: this.wild.cap, groups: this.wild.list() },
       dialogue: ui.dialogue, chat: this.hudWriter.current().chat.map((c) => `${c.name}: ${c.text}`), connection: ui.connection,
       hudSetCalls: this.hudWriter.setCalls, lastSecond: this.lastSecond, audio: this.audio.state,
@@ -3864,7 +3883,7 @@ class World implements World3D {
       this.followerPool?.setCarryLift(id, bob);
     }
     this.stepFlightLook();
-    const shown = outdoorsFree && this.director.pocket === null;
+    const shown = outdoorsFree && this.director.pocket === null && this.ownEwamon?.camping !== true;
     if (shown !== this.selfFollowerShown) {
       this.selfFollowerShown = shown;
       this.followers?.setShown(selfId, shown);
@@ -3928,6 +3947,71 @@ class World implements World3D {
     if (m === undefined) return;
     const head = this.bubbleVec.set(m.x, (this.stepCollider?.height(m.x, m.z) ?? 0) + m.bubbleM + 0.25, m.z);
     setBanterAnchor(pageAnchor(head, this.renderer.camera.camera, this.canvas.getBoundingClientRect()));
+  }
+
+  // ---- companions (SPEC §3.27) -------------------------------------------------------------------------------------
+
+  private ownEwamon: CompanionViews | null = null;
+  private readonly companionFrame: CompanionFrame = { x: 0, z: 0, angle: 0, moving: false, free: false, out: false, hour: 12 };
+
+  /** The player's own Ewamon as somebody: a hand on its head, its habits, the team at a fire. */
+  private bootCompanions(r: Renderer, p3: NonNullable<ReturnType<typeof part3Of>>, parent: Group): void {
+    p3.followers.setClear((x, z) => this.dryGround(x, z));
+    this.ownEwamon = new CompanionViews({
+      parent, targets: this.targets, followers: p3.followers, actors: p3.actors, rig: p3.rig,
+      acquire: (d) => p3.sprites.acquire(d),
+      descriptor: (sp, key, alpha, shiny, sprite) => this.catalog?.descriptor(sp, key, alpha, shiny, sprite) ?? null,
+      leaseSprites: (sp, side) => this.leaseSprites(sp, side),
+      models: () => useSettingsStore.getState().graphics.creaturesWorld === '3d',
+      selfId: () => this.ws.selfId,
+      party: () => useSessionStore.getState().inventory?.party ?? [],
+      stage: stageOf,
+      interactKey: () => this.keyLabel('interact'),
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+      passable: (x, z) => this.dryGround(x, z),
+      water: (x, z) => this.stepCollider?.onWater(x, z) ?? false,
+      person: (x, z) => this.personNear(x, z),
+      sound: (sp, x, y, z) => { const def = speciesDef(sp); if (def !== undefined) this.audio.play(cryOf(def).id, { x, y, z }); },
+      dust: (x, y, z) => p3.worldFx.field('dig', x, y, z),
+      flame: (x, y, z) => p3.worldFx.field('campfire', x, y, z),
+      dark: () => 1 - (rendererInternals(r)?.day.sample.daylight ?? 1),
+      still: () => getEffectiveSettings().reduced || this.fpOn,
+      camped: (target) => { this.ws.send('interact', { targetId: target, kind: 'camp' }); setTimeout(() => void readCompanions(), 1500); },
+      onCamp: (on) => useCompanionStore.setState({ camping: on }),
+    });
+    if (this.zoneLoaded && this.zone !== null && !this.inArena) this.ownEwamon.onZone(this.zone);
+    // the Camp screen's button: the travellers' fire of this route
+    setSitDown(() => {
+      const z = this.zone; const camp = z === null ? null : campOf(z.id);
+      if (z !== null && camp !== null && nearFire(camp.fire, this.input.pose.x, this.input.pose.z)) this.ownEwamon?.sit(campSeat(z.id), camp.fire.x, camp.fire.z, camp.tent);
+      else toast('info', 'Stand by the fire first.');
+    });
+  }
+
+  private sitAtFire(t: { readonly id: string; readonly x: number; readonly z: number }): void {
+    if (this.ownEwamon?.sit(t.id, t.x, t.z) === false && !this.ownEwamon.camping) toast('info', 'Nobody in your team can sit up. Heal them first.');
+  }
+
+  /** The nearest trainer or townsperson within a few steps. */
+  private personNear(x: number, z: number): { readonly x: number; readonly z: number } | null {
+    let best: { x: number; z: number } | null = null; let d0 = 9;
+    const see = (px: number, pz: number): void => { const d = Math.hypot(px - x, pz - z); if (d < d0) { d0 = d; best = { x: px, z: pz }; } };
+    this.remotes.forEach((_id, px, pz, _info, spawned) => { if (spawned) see(px, pz); });
+    for (const n of this.zone?.npcs ?? []) see(n.x, n.z);
+    return best;
+  }
+
+  /** Per rendered frame, after everybody has been put where they stand. */
+  private stepCompanions(frameDt: number, noBattle: boolean): void {
+    const c = this.ownEwamon;
+    if (c === null) return;
+    const f = this.companionFrame;
+    f.x = this.input.renderX; f.z = this.input.renderZ; f.angle = this.input.pose.angle;
+    f.moving = this.input.moving;
+    f.out = noBattle && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && this.director.pocket === null && this.updrafts?.flying !== true && !cutsceneOpen();
+    f.free = f.out && !this.input.riding && !this.input.biking && !this.input.flying && this.input.gliding === null && this.throws?.aiming !== true && !this.worldBlocked();
+    f.hour = this.lifeEnv.hour;
+    c.frame(frameDt, f);
   }
 
   /** LLM feature 6, 2 Hz: where the player is (the talk's facts) and whether the lead has something to say. */
@@ -4143,6 +4227,7 @@ class World implements World3D {
     this.photo?.dispose();
     this.campViews.dispose();
     this.traceViews.dispose();
+    setSitDown(null);
     this.capture.dispose();
     this.battle.reset();
     setBattleActions(null);

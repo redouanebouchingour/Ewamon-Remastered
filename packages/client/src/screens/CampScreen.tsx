@@ -14,6 +14,7 @@ import { apiFetch } from '../net/api';
 import { describeError } from '../net/errors';
 import { getWorldSession } from '../net/WorldSession';
 import { useCampStore } from '../state/camp';
+import { sitDown } from '../state/companions';
 import { toast } from '../state/notifications';
 import { keepView, lastView } from '../state/panelMemory';
 import { applyInventoryDelta, toInventoryDelta } from '../state/session';
@@ -135,6 +136,10 @@ export function CampScreen() {
       });
   };
   const claim = (): void => getWorldSession().send('camp', { action: 'claim' });
+  const rest = (): void => {
+    close();
+    sitDown();
+  };
   const raid = (): void => {
     getWorldSession().send('camp', { action: 'raid' });
     close();
@@ -164,6 +169,12 @@ export function CampScreen() {
           {here !== null && (
             <section className={l.section} aria-label="This camp">
               <h4 className={l.sectionTitle}>This camp</h4>
+              <div className={s.free}>
+                <p className={s.note}>The fire is for everybody, whoever holds the camp.</p>
+                <Button icon="party" onClick={rest}>
+                  Sit down with the team
+                </Button>
+              </div>
               {here.camp === null ? (
                 <div className={s.free}>
                   <p className={s.note}>Nobody holds this camp. Claim it and your party keeps it while you are away.</p>
