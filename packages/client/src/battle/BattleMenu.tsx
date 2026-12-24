@@ -52,6 +52,7 @@ import { menuOpen } from '../ui/overlays';
 import { TypeBadge } from '../ui/TypeBadge';
 import { isTypingTarget } from '../scene/input';
 import type { Effectiveness } from '../ui/MoveButton';
+import { catchWord } from './catchWord';
 import { battleActions } from './controllerRef';
 import { firstOption, isArrow, moveFocus, pressOption } from './menuFocus';
 import { transformOffer } from './transform';
@@ -328,11 +329,13 @@ function Bag({ st, seat, orbs, rows, other, onItem }: { readonly st: BattleState
       {rows.map((r, i) => {
         const no = why(r);
         const n = i < 9 ? i + 1 : undefined;
+        const odds = orbs && no === null && st.format === 'wild' ? catchWord(st, seat, r.id, content()) : null;
         return (
           <button key={r.id} type="button" role="listitem" className={s.itemRow} disabled={no !== null} data-key={n ?? 'more'} aria-keyshortcuts={n === undefined ? undefined : String(n)} onClick={() => (orbs ? submit({ kind: 'catch', orb: r.id }) : onItem(r.id))} title={r.desc}>
             {n !== undefined && <kbd className={s.key}>{n}</kbd>}
             <span className={s.itemName}>{r.name}</span>
             <span className={s.itemCount}>×{r.n}</span>
+            {odds !== null && <span className={s.odds}>{odds === 'Certain' ? 'Cannot miss' : `${odds} chance`}</span>}
             {no !== null && <span className={s.why}>{no}</span>}
           </button>
         );

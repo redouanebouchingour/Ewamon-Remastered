@@ -272,7 +272,7 @@ describe('BattleController', () => {
   it('a plain wild win ends in one line: what was earned, no card, and back in the grass by itself', () => {
     vi.useFakeTimers();
     try {
-      const { c, calls, playOut } = setup({ plainEnds: () => true });
+      const { c, calls, playOut, hud } = setup({ plainEnds: () => true });
       const { state, events } = wild();
       const id = '00000000-0000-4000-8000-000000000001';
       const end = (rewards: Partial<ServerMessageOf<'battleEnd'>['rewards']>): void =>
@@ -284,6 +284,7 @@ describe('BattleController', () => {
       end({});
       playOut();
       expect(useUiStore.getState().battle?.result?.plain).toBe(true);
+      expect(hud()).toBeNull();
       expect(useWinLine.getState().line).toMatchObject({ kind: 'won', trainerExp: 10, earned: { speciesId: 'bramblecub', name: 'Bramblecub', exp: 15, grew: false } });
       expect(useWinLine.getState().line!.earned!.to).toBeGreaterThan(useWinLine.getState().line!.earned!.from);
       vi.advanceTimersByTime(WIN_HOLD_MS + 10);

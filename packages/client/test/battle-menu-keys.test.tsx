@@ -148,6 +148,8 @@ describe('the other lists', () => {
   it('Orbs throw by number', () => {
     const { sent } = battle({ spark_orb: 3 });
     fireEvent.click(screen.getByRole('button', { name: /Orbs/ }));
+    // what it is worth now, in a word
+    expect(within(screen.getByRole('list', { name: 'Orbs' })).getByRole('listitem').textContent).toMatch(/(Poor|Fair|Good) chance|Cannot miss/);
     press('1');
     expect(sent).toEqual([{ kind: 'catch', orb: 'spark_orb' }]);
   });

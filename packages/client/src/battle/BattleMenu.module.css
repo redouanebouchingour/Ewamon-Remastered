@@ -491,6 +491,15 @@ button.member:focus-visible {
   opacity: 0.45;
 }
 
+/* what the orb is worth against this one, now (catchWord.ts) */
+.odds {
+  flex-basis: 100%;
+  color: var(--text-1);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
 .itemRow > .why,
 .targetRow > .why {
   flex-basis: 100%;
