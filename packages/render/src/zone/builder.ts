@@ -1275,12 +1275,13 @@ function* plazaPatternSteps(h: HeightfieldData, plan: ZoneLayoutPlan, set: Biome
 /** Stormrook's square is a circuit: brass let into the paving from the coil tower to its rim, a glass vein in the middle of it that glows. */
 function* circuitSteps(h: HeightfieldData, P: { readonly x: number; readonly z: number; readonly r: number }, r0: number, at: PartsAt): Steps<void> {
   const up = [0, 1, 0] as const;
+  // the brass is wound wire, 48 turns to a metre: at that size it glittered underfoot, so here its texture is stretched until a turn is wider than the track
   const track = (pts: readonly (readonly [number, number])[]): void => {
     for (let i = 0; i + 1 < pts.length; i++) {
       const [ax, az] = pts[i]!; const [bx, bz] = pts[i + 1]!;
       const t = at((ax + bx) / 2, (az + bz) / 2);
       const p = (x: number, z: number, y: number): [number, number, number] => [x, heightClamped(h, x, z) + y, z];
-      for (const parts of [t[0], t[1]]) { strip(parts, 'coil_brass', p(ax, az, 0.05), p(bx, bz, 0.05), 0.24, up); strip(parts.paint('#24599f'), 'lightning_glass', p(ax, az, 0.062), p(bx, bz, 0.062), 0.08, up); parts.paint(null); }
+      for (const parts of [t[0], t[1]]) { strip(parts, 'coil_brass', p(ax, az, 0.05), p(bx, bz, 0.05), 0.24, up, 0.03); strip(parts.paint('#24599f'), 'lightning_glass', p(ax, az, 0.062), p(bx, bz, 0.062), 0.08, up); parts.paint(null); }
     }
   };
   const ring = (r: number, n: number, from = 0, to = 1): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const a = (from + ((to - from) * i) / n) * Math.PI * 2; return [P.x + Math.cos(a) * r, P.z + Math.sin(a) * r]; });

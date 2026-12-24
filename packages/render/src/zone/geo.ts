@@ -346,14 +346,14 @@ export function beam(parts: Parts, surface: SurfaceId, a: V3, b: V3, w: number, 
 }
 
 /** A flat strip from `a` to `b`, `w` wide and facing `face`: a beam as two triangles, for what is far away. */
-export function strip(parts: Parts, surface: SurfaceId, a: V3, b: V3, w: number, face: V3): void {
+export function strip(parts: Parts, surface: SurfaceId, a: V3, b: V3, w: number, face: V3, uvScale = 1): void {
   const d = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   const len = d.length();
   if (len < 1e-4) return;
   const s = new Vector3().crossVectors(d.divideScalar(len), _fz.set(face[0], face[1], face[2])).normalize().multiplyScalar(w / 2);
   const P = [[a[0] + s.x, a[1] + s.y, a[2] + s.z], [b[0] + s.x, b[1] + s.y, b[2] + s.z], [b[0] - s.x, b[1] - s.y, b[2] - s.z], [a[0] - s.x, a[1] - s.y, a[2] - s.z]] as const;
-  parts.tri(surface, [...P[0], ...P[1], ...P[2]], face, [0, 0, 0, len, w, len]);
-  parts.tri(surface, [...P[0], ...P[2], ...P[3]], face, [0, 0, w, len, w, 0]);
+  parts.tri(surface, [...P[0], ...P[1], ...P[2]], face, [0, 0, 0, len * uvScale, w * uvScale, len * uvScale]);
+  parts.tri(surface, [...P[0], ...P[2], ...P[3]], face, [0, 0, w * uvScale, len * uvScale, w * uvScale, 0]);
 }
 
 /** Axis-aligned chamfered box placed with its bottom centre at (x, y, z) and yaw. */

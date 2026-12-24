@@ -4028,6 +4028,10 @@ Render-only: no plan, heightfield, walkable mask, footprint or warp changed.
   one shape: the `dirt` rim lay round every path like a burn.
 - **Light**: the lighthouse lamp 60 to 700 over 32 m and the coil tower's crown 30 to 420 over 28 m. They hang 9 and 12 m up,
   so 60 candela reached the deck as nothing.
+- **Seen in the client afterwards, three things that were wrong**: a gym's type emblem hung in the air before its roof (it was placed
+  on a gable, and a gym's front has none): now on the sign board over the door. The flight of stairs before a high house ended
+  up to 0.4 m over the ground, which falls on in front of the house: `STAIR_FOOT`. The brass of Stormrook's circuit glittered underfoot
+  at `low` (48 windings to a metre on a strip 24 cm wide): `strip` takes a `uvScale`.
 - **The arrival view** has a tilt (`ArrivalView.pitchDeg`, `CameraRig.tiltTo`): these four are seen from -8 degrees instead of
   -15, so the landmark's head and the horizon are in the first picture. It stays until the player's next drag.
 - **What it costs**, at `low`, detail distance medium, the arrival view (frame time over the same page's frame with the zone and

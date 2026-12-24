@@ -360,16 +360,18 @@ function chimney(parts: Parts, st: BuildingStyle, x: number, z: number, y0: numb
 
 /** A house whose ground falls this far under it gets a flight of stairs. */
 const STAIR_DROP = 0.9;
+/** How deep (m) its foot goes: the ground falls on in front of the house, and Skyrend's hung 0.4 m over the path. */
+const STAIR_FOOT = 0.65;
 
 function steps(parts: Parts, st: BuildingStyle, x: number, zFace: number, plinthTop: number, drop: number, width: number, m?: Matrix4): void {
   const n = Math.max(1, Math.round((plinthTop + drop * 0.5) / 0.2));
   if (drop > STAIR_DROP) {
     // the house stands well above the way to it: one flight all the way down between stone cheeks (it was a block with a few steps on top)
     const up = (plinthTop + drop) / n; const W = width + 0.5;
-    for (let k = 0; k < n; k++) box(parts, st.plinth, x, -drop - 0.15, zFace + (0.34 * (n - k)) / 2, W, 0.15 + up * (k + 1), 0.34 * (n - k), 0, 0.03, m);
+    for (let k = 0; k < n; k++) box(parts, st.plinth, x, -drop - STAIR_FOOT, zFace + (0.34 * (n - k)) / 2, W, STAIR_FOOT + up * (k + 1), 0.34 * (n - k), 0, 0.03, m);
     const run = 0.34 * n;
     for (const s of [-1, 1]) {
-      for (let k = 0; k < 4; k++) box(parts, st.plinth, x + s * (W / 2 + 0.2), -drop - 0.15, zFace + run * (1 - (k + 0.5) / 4), 0.42, 0.55 + ((plinthTop + drop) * (k + 1)) / 4, run / 4 + 0.02, 0, 0.04, m);
+      for (let k = 0; k < 4; k++) box(parts, st.plinth, x + s * (W / 2 + 0.2), -drop - STAIR_FOOT, zFace + run * (1 - (k + 0.5) / 4), 0.42, STAIR_FOOT + 0.4 + ((plinthTop + drop) * (k + 1)) / 4, run / 4 + 0.02, 0, 0.04, m);
       box(parts, st.trim, x + s * (W / 2 + 0.2), -drop + 0.4 + (plinthTop + drop) / 4, zFace + run * 0.875, 0.5, 0.1, run / 4 + 0.1, 0, 0.02, m);
     }
     return;
@@ -610,8 +612,10 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     }
   }
   if (o.accent) {
-    // accent emblem disc on the gable (gym type colour through an emissive surface)
-    lathe(L0, o.accent, [[0.001, 0], [0.34, 0.001], [0.34, 0.06], [0.001, 0.07]], { segments: 12, smooth: false }, trs(0, wallTop + rise * 0.45, hd + 0.02 + jetty).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
+    // accent emblem disc (gym type colour through an emissive surface): on a gym's sign board over the door. The roof slopes away
+    // from the front, so over the eaves it hung in the air before it.
+    const at = crypt || !doorOp ? trs(0, wallTop + rise * 0.45, hd + 0.02 + jetty) : trs(doorOp.x, P + doorOp.h + 0.8, hd + 0.07);
+    lathe(L0, o.accent, [[0.001, 0], [0.3, 0.001], [0.3, 0.06], [0.001, 0.07]], { segments: 12, smooth: false }, at.multiply(new Matrix4().makeRotationX(Math.PI / 2)));
   }
 
   if (grand && !crypt && st.banner !== undefined && doorOp) banners([L0, L1], st.banner, st.metal, walls.filter((q) => q.m.elements[10]! > 0.99), doorOp, hw, wallTop, jetty + hd + 0.1);
