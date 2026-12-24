@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `10-render.md` §10.7.5 (arena backdrop) · A crowd of people that cheers
+Why: the low battle camera looks straight at the stands, where the crowd was boxes with a ball on top that never reacted.
+Evidence: render `crowd.test`, `arena-backdrop.test`; judged in the sandbox on `low` and `high`; paired frame times below the old crowd's (render IMPLEMENTATION-NOTES "The crowd").
+Affects: `packages/render/src/stage/{crowd,hallCrowd,arenaBackdrop,battleStage,wiring}.ts`, `packages/render/src/zone/generators/interiors.ts`.
+
 ## 2026-12-24 · `20-client.md` §20.9.2c · After losing twice, the guide says what to bring
 Why: a careless player stays stuck from gym four on, and easier teams would make a walkover for everybody else. What was missing was help after a loss: which type, who has it, where it lives, what level.
 Evidence: content `counter.test` (every gym has an answer in reachable grass, with the move learned), client `lesson.test`, server `climb-sim.test`. Simulated, a careless player beaten twice wins one of the next two tries in 53 % instead of 29 % (Zia) and 61 % instead of 18 % (Petra) when they do what it says. Not yet seen in the real client.

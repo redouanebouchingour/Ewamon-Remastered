@@ -11,33 +11,28 @@
  * - a 1.1 m parapet carrying an animated LED ribbon board under the orange line, then 18 stepped tiers with bench rows
  *   and 12 aisles (grey step nosings), a concourse, a back wall with a second ribbon and four big screens, a
  *   cantilevered canopy with a light ring on its underside, four floodlight masts, and dark ground outside;
- * - an instanced seated crowd (one draw, 1 854 figures) that bobs and rolls a wave round the bowl every ~8 s — all in
- *   the vertex shader on a time uniform (`update` writes one float).
+ * - a seated crowd of ~1 850 (`crowd.ts`: blocks of instanced people, eight round the compass and near / far, plus their banners)
+ *   that breathes, rolls a wave round the bowl and cheers the battle's big moments, all in the vertex stage.
  *
  * The geometry is shaped by the battle camera (camera/battle.ts): it was laid out for one orbiting the ring centre at a
  * fixed −28° pitch, 12–25 m out, on the cone h = r·tan 28° (today's stands lower and nearer, in the 2 m the crowd leaves
  * under that cone). Every tier is laid on that
- * slope with the crowd's heads `cameraClearM` below it, and the concourse / back wall / canopy stay outside or above
+ * slope with the seated crowd's heads `cameraClearM` below it, and the concourse / back wall / canopy stay outside or above
  * the farthest camera; no part of the backdrop ever crosses the camera → battler corridor at any yaw (rotationally
  * symmetric). Inside `clearRadius` (the parapet face) the floor is flat and empty: the ring, curb, posts, beacon pylons,
  * trainers (4.45 m) and the stage's spectators (5.9 m) all stand on it.
  *
- * Budget: 5 meshes / 5 beauty draws (structure, floor, glow lines + lamps, LED panels, crowd) + the structure in the
- * sun's shadow cascades (the only caster); measured in the sandbox +5 beauty / +11 total draws. No textures, no punctual
+ * Budget: 4 meshes (structure, floor, glow lines + lamps, LED panels) + the crowd's blocks, of which a battle shot sees
+ * about half + the structure in the sun's shadow maps (the only caster). No textures, no punctual
  * lights (the emissive strips feed the bloom instead), 5 materials. `dispose` frees every geometry and material it made.
  */
-import {
-  BoxGeometry, BufferAttribute, BufferGeometry, Color, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh,
-  MeshStandardNodeMaterial, Quaternion, Vector3,
-} from 'three/webgpu';
-import type { Material, Node, Object3D, UniformNode } from 'three/webgpu';
-import {
-  abs, atan, attribute, cos, float, fract, fwidth, instancedBufferAttribute, length, max, mix, positionLocal, positionWorld, sin, smoothstep,
-  step, uniform, uv, vec3,
-} from 'three/tsl';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+import type { Material, Object3D, UniformNode } from 'three/webgpu';
+import { abs, atan, attribute, float, fract, fwidth, length, max, mix, positionWorld, smoothstep, step, uniform, uv, vec3 } from 'three/tsl';
 import type { Terrain } from '../contracts.js';
 import type { LightingPalette } from '../lighting/daycycle.js';
 import type { GradePalette } from '../post/grade.js';
+import { CrowdMesh, createCrowdMaterial, crowdFigure, crowdFlag, writeFlags, writePeople, type CrowdPalette } from './crowd.js';
 import { mulberry32 } from './vfx.js';
 
 // ---- numbers -------------------------------------------------------------------------------------------------------
@@ -63,10 +58,10 @@ export const ARENA_BACKDROP = Object.freeze({
   benchFront: 0.22, benchDepth: 0.36, benchHeight: 0.42,
   /** Aisles: count, first aisle bearing (deg), clear width (m). */
   aisles: 12, aisleOffsetDeg: 15, aisleWidth: 1.3,
-  /** Crowd: seat pitch along a row (m), occupancy, the seated figure's height (m), the wave's lift (m), seed. */
-  seatPitch: 0.62, occupancy: 0.9, figureHeight: 1.12, waveLift: 0.34, bobLift: 0.05, crowdSeed: 0x5eed_a7e,
-  /** The wave: angular speed (rad/s) and the share of the bowl it lifts at once. */
-  waveSpeed: 0.75, waveWidth: 0.07,
+  /** Crowd: seat pitch along a row (m), occupancy, seed; the rows with the full figure, the blocks round the compass. */
+  seatPitch: 0.62, occupancy: 0.9, crowdSeed: 0x5eed_a7e, nearTiers: 4, crowdBlocks: 10,
+  /** How much lighter the crowd's colours are for its matte material (`createCrowdMaterial`). */
+  crowdGain: 1.9,
   /** Concourse depth behind the last tier, back wall top, canopy (inner edge, underside, thickness, outer radius). */
   concourseDepth: 1.75, backWallTop: 13.4, canopyInner: 19.5, canopyThick: 0.6, outerRadius: 25,
   /** Dark ground outside the bowl out to this radius. */
@@ -80,7 +75,7 @@ export const ARENA_BACKDROP = Object.freeze({
   /** Revolved segments (full circle). */
   segments: 96,
   /** Clearance kept between the crowd's heads and the battle camera's cone (m). */
-  cameraClearM: 2.0,
+  cameraClearM: 1.6,
 });
 
 /** Broadcast palette (sRGB): carbon, paper, the one hot orange. */
@@ -113,7 +108,7 @@ export const ARENA_CAMERA_MAX_DISTANCE = 25;
 
 export interface ArenaBackdrop {
   readonly root: Object3D;
-  /** Advances the crowd / LED animation clock (seconds; pass the scaled frame time so hitstop freezes it). */
+  /** Advances the LED animation clock (seconds; pass the scaled frame time so hitstop freezes it). The crowd has its own (`crowdMood`). */
   update(dtSeconds: number): void;
   dispose(): void;
 }
@@ -384,34 +379,6 @@ function panelGeometry(): BufferGeometry {
   return g;
 }
 
-/** One seated figure: legs block (part 2), torso (part 0), head (part 1); facing +z (toward the ring after the instance turn). */
-function figureGeometry(): BufferGeometry {
-  const parts: [BufferGeometry, number][] = [];
-  const legs = new BoxGeometry(0.38, 0.4, 0.34).toNonIndexed(); legs.translate(0, 0.2, 0.2);
-  const torso = new BoxGeometry(0.44, 0.56, 0.26).toNonIndexed(); torso.translate(0, 0.42 + 0.28, -0.02);
-  const head = new IcosahedronGeometry(0.12, 0); head.translate(0, 0.42 + 0.56 + 0.13, 0);
-  parts.push([legs, 2], [torso, 0], [head, 1]);
-  let n = 0;
-  for (const [g] of parts) n += g.getAttribute('position').count;
-  const pos = new Float32Array(n * 3); const nor = new Float32Array(n * 3); const part = new Float32Array(n);
-  let o = 0;
-  for (const [g, k] of parts) {
-    const P = g.getAttribute('position'); const Nn = g.getAttribute('normal');
-    for (let i = 0; i < P.count; i++, o++) {
-      pos[o * 3] = P.getX(i); pos[o * 3 + 1] = P.getY(i); pos[o * 3 + 2] = P.getZ(i);
-      nor[o * 3] = Nn.getX(i); nor[o * 3 + 1] = Nn.getY(i); nor[o * 3 + 2] = Nn.getZ(i);
-      part[o] = k;
-    }
-    g.dispose();
-  }
-  const out = new BufferGeometry();
-  out.setAttribute('position', new BufferAttribute(pos, 3));
-  out.setAttribute('normal', new BufferAttribute(nor, 3));
-  out.setAttribute('ewaPart', new BufferAttribute(part, 1));
-  out.computeBoundingSphere();
-  return out;
-}
-
 /** Seat positions (x, y, z, yaw) for the crowd: every tier, `seatPitch` apart, aisles kept clear, `occupancy` filled. */
 export function crowdSeats(): Float32Array {
   const A = ARENA_BACKDROP;
@@ -434,12 +401,17 @@ export function crowdSeats(): Float32Array {
   return new Float32Array(out);
 }
 
-/** Shirt colours (sRGB) and weights: carbon greys and paper, cool blues, a few deep reds and ochre; never green (orange stays the venue's accent). */
-const SHIRTS: readonly (readonly [string, number])[] = [
-  ['#2b2b31', 18], ['#3d3f47', 14], ['#5a5c64', 8], ['#e6e2d8', 12], ['#c3bfb5', 6], ['#2e3b52', 10], ['#43597a', 8], ['#1f2a3d', 8],
-  ['#6e2a2c', 6], ['#8c3b2f', 4], ['#a07a3a', 3], ['#7a7d86', 4],
-];
-const SKINS: readonly string[] = ['#e9c4a4', '#c99a74', '#a8744f', '#7a5236', '#5a3a26', '#f0d2b8'];
+/**
+ * The stadium's crowd: carbon greys and paper, cool blues, a few deep reds and ochre; never green (orange stays the venue's accent).
+ * Between two aisles they are one block of fans, in one of the banners' colours.
+ */
+export const STADIUM_CROWD: CrowdPalette = {
+  shirts: [
+    ['#34353c', 14], ['#4b4d56', 14], ['#6d7078', 8], ['#e6e2d8', 12], ['#c3bfb5', 7], ['#33425c', 10], ['#4c648a', 8], ['#263450', 6],
+    ['#7a3032', 6], ['#96463a', 4], ['#a8843f', 4], ['#858892', 5],
+  ],
+  flags: ['#d3ccbd', '#47597c', '#8a3530', '#a9823f'],
+};
 
 // ---- the backdrop ----------------------------------------------------------------------------------------------------
 
@@ -448,7 +420,7 @@ class Backdrop implements ArenaBackdrop {
   private readonly time: UniformNode<'float', number>;
   private readonly geometries: BufferGeometry[] = [];
   private readonly materials: Material[] = [];
-  private readonly crowd: InstancedMesh;
+  private readonly crowd: CrowdMesh[] = [];
   private disposed = false;
 
   constructor() {
@@ -528,59 +500,39 @@ class Backdrop implements ArenaBackdrop {
     pm.userData = { ewaClass: 'emissive' };
     this.mesh(panelGeometry(), pm, 'panels');
 
-    // crowd: one instanced draw; shirt colour + phase and skin colour per instance; bob + the wave in the vertex stage
-    const seats = crowdSeats();
-    const count = seats.length / 4;
-    const fig = figureGeometry();
-    const tint = new Float32Array(count * 4); const skin = new Float32Array(count * 3);
-    const rnd = mulberry32(ARENA_BACKDROP.crowdSeed ^ 0x9e37);
-    const total = SHIRTS.reduce((s, x) => s + x[1], 0);
-    const shirts = SHIRTS.map(([h, w]) => [lin(h), w] as const);
-    const skins = SKINS.map(lin);
-    for (let i = 0; i < count; i++) {
-      let pick = rnd() * total; let c = shirts[0]![0];
-      for (const [col, w] of shirts) { if ((pick -= w) <= 0) { c = col; break; } }
-      tint.set([c[0], c[1], c[2], rnd()], i * 4);
-      const k = skins[Math.floor(rnd() * skins.length)]!;
-      skin.set(k, i * 3);
-    }
-    const tintAttr = new InstancedBufferAttribute(tint, 4);
-    const skinAttr = new InstancedBufferAttribute(skin, 3);
-    const tintN = instancedBufferAttribute(tintAttr, 'vec4') as unknown as Node<'vec4'>;
-    const skinN = instancedBufferAttribute(skinAttr, 'vec3') as unknown as Node<'vec3'>;
-    const part = attribute('ewaPart', 'float');
-    const isHead = step(0.5, part).mul(step(part, 1.5));
-    const isLegs = step(1.5, part);
-    const cm = new MeshStandardNodeMaterial();
-    cm.colorNode = mix(mix(tintN.xyz, skinN, isHead), tintN.xyz.mul(0.35), isLegs);
-    cm.roughnessNode = float(0.85);
-    cm.metalnessNode = float(0);
+    // the crowd: blocks round the compass (what is behind the lens is culled), the front rows with the full figure
     const A = ARENA_BACKDROP;
-    const phase = tintN.w;
-    const theta = atan(positionLocal.z, positionLocal.x);
-    const wave = smoothstep(float(1 - A.waveWidth), float(1), cos(theta.sub(t.mul(A.waveSpeed))));
-    const bob = max(sin(t.mul(phase.mul(1.8).add(2.2)).add(phase.mul(6.283))), 0).pow(2).mul(A.bobLift);
-    cm.positionNode = positionLocal.add(vec3(0, bob.add(wave.mul(A.waveLift)).mul(float(1).sub(isLegs)), 0));
-    cm.name = 'ewa:arena-crowd';
-    this.geometries.push(fig);
+    const seats = crowdSeats();
+    const rnd = mulberry32(A.crowdSeed ^ 0x9e37);
+    const cm = createCrowdMaterial(A.crowdGain);
     this.materials.push(cm);
-    const crowd = new InstancedMesh(fig, cm, count);
-    crowd.name = 'ewa:arena-backdrop:crowd';
-    const m = new Matrix4(); const q = new Quaternion(); const p = new Vector3(); const sc = new Vector3(); const up = new Vector3(0, 1, 0);
-    for (let i = 0; i < count; i++) {
-      const s = 0.94 + tint[i * 4 + 3]! * 0.12;
-      p.set(seats[i * 4]!, seats[i * 4 + 1]!, seats[i * 4 + 2]!);
-      q.setFromAxisAngle(up, seats[i * 4 + 3]!);
-      sc.set(s, s, s);
-      crowd.setMatrixAt(i, m.compose(p, q, sc));
+    const figures = [crowdFigure(true), crowdFigure(false)] as const; const flag = crowdFlag();
+    this.geometries.push(...figures, flag);
+    const rNear = tierFront(A.nearTiers); const quarter = TWO_PI / A.crowdBlocks;
+    const turn = (x: number, z: number): number => ((Math.atan2(z, x) % TWO_PI) + TWO_PI) % TWO_PI;
+    const section = TWO_PI / A.aisles;
+    const blockOf = (x: number, z: number): number => { const k = Math.floor((((turn(x, z) - A.aisleOffsetDeg * DEG) % TWO_PI) + TWO_PI) % TWO_PI / section); return k; };
+    const holders: Float32Array[] = [];
+    for (let k = 0; k < A.crowdBlocks; k++) {
+      for (const near of [true, false]) {
+        const mine: number[] = [];
+        for (let i = 0; i < seats.length; i += 4) {
+          const x = seats[i]!; const z = seats[i + 2]!;
+          if (Math.hypot(x, z) < rNear !== near || Math.floor(turn(x, z) / quarter) % A.crowdBlocks !== k) continue;
+          mine.push(x, seats[i + 1]!, z, seats[i + 3]!);
+        }
+        const block = new CrowdMesh(near ? figures[0] : figures[1], cm, mine.length / 4);
+        block.name = `ewa:arena-backdrop:crowd:${k}:${near ? 'near' : 'far'}`;
+        holders.push(...writePeople(block, mine, STADIUM_CROWD, rnd, blockOf));
+        block.renderOrder = near ? 1 : 2;          // after the ring and the people on it, the front rows before the ones they hide
+        this.crowd.push(block); this.root.add(block); this.geometries.push(block.geometry);
+      }
     }
-    crowd.instanceMatrix.needsUpdate = true;
-    fig.setAttribute('ewaTint', tintAttr);       // kept on the geometry too, so `dispose` releases them with it
-    fig.setAttribute('ewaSkin', skinAttr);
-    crowd.castShadow = false; crowd.receiveShadow = false;
-    crowd.frustumCulled = false;                  // the bowl surrounds the camera; the instances' bound is the whole bowl
-    this.root.add(crowd);
-    this.crowd = crowd;
+    const flags = new CrowdMesh(flag, cm, holders.length);
+    flags.name = 'ewa:arena-backdrop:flags';
+    writeFlags(flags, holders);
+    flags.renderOrder = 1;
+    this.root.add(flags); this.geometries.push(flags.geometry);
   }
 
   private mesh(g: BufferGeometry, m: Material, name: string): Mesh {
@@ -594,11 +546,11 @@ class Backdrop implements ArenaBackdrop {
   }
 
   /** The crowd's instance count (tests / sandbox). */
-  get crowdCount(): number { return this.crowd.count; }
+  get crowdCount(): number { return this.crowd.reduce((n, c) => n + c.people, 0); }
 
   update(dtSeconds: number): void {
     if (this.disposed || !Number.isFinite(dtSeconds) || dtSeconds <= 0) return;
-    // wrapped hourly so the float keeps its precision (the ribbon and the sweep loop exactly; the wave / bob skip once)
+    // wrapped hourly so the float keeps its precision (the ribbon and the sweep loop exactly)
     this.time.value = (this.time.value + dtSeconds) % 3600;
   }
 
@@ -606,7 +558,6 @@ class Backdrop implements ArenaBackdrop {
     if (this.disposed) return;
     this.disposed = true;
     this.root.removeFromParent();
-    this.crowd.dispose();
     for (const g of this.geometries) g.dispose();
     for (const m of this.materials) m.dispose();
     this.geometries.length = 0;

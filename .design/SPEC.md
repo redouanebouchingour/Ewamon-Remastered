@@ -4464,10 +4464,11 @@ Proof: `packages/render/test/cinema.test.ts`; sandbox `?demo=battle` with `__ewa
 Arena PvP (30-server-netcode.md §30.4.10) fights outside the world: no zone is loaded. `createArenaBackdrop(): { root,
 update(dtSeconds), dispose() }` (`stage/arenaBackdrop.ts`) is a round stadium bowl registered as the zone root
 (`setZoneRoot`): a dark floor with paper-white markings and one orange line, a parapet with an LED ribbon at r 6.6 m,
-tiered stands with 1 854 instanced seated figures (a crowd wave advanced by `update`, so hitstop freezes it), a canopy,
+tiered stands with ~1 850 people (amended 2026-12-24, `stage/crowd.ts`: instanced blocks, animated in the vertex stage on a clock hitstop freezes; a wave,
+and a cheer on big hits, KOs and send-outs), a canopy,
 banner and screen panels. Everything inside r 6.6 m is flat (y 0) and empty: the stage dresses its ring at the origin
 with `ARENA_BACKDROP.terrain` ('forge'). The client sets `ARENA_BACKDROP.timeOfDay` (21:30) and, while no zone is loaded,
-`ARENA_LIGHTING` / `ARENA_GRADE`. Budget: 5 meshes, 5 materials, 5 main draws, no textures, no lights; the bowl is the
+`ARENA_LIGHTING` / `ARENA_GRADE`. Budget: 4 meshes and the crowd's blocks (culled one by one, one material), 5 materials, no textures, no lights; the bowl is the
 only sun-shadow caster. Every battle-camera sightline (all headings, cues, push-ins, framing distances) stays clear of
 the crowd and under the canopy (`test/arena-backdrop.test.ts`). Sandbox `?demo=arena`.
 

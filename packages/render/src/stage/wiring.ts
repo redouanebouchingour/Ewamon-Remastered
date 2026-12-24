@@ -222,6 +222,7 @@ function build(ctx: HostContext): Part3 {
       const mask = z === null ? null : scatterMaskFor(z.group);
       cutaway.setRoot(z === null ? null : z.group);
       pad.setRoot(z === null ? null : z.group);
+      stage.setZoneRoot(z === null ? null : z.group);
       stage.setGroundCover(mask, z === null ? null : cutaway, z === null ? null : pad);
       reveal.setMask(mask);
       worldFx.onZone(z);
@@ -299,6 +300,6 @@ export const PART3_SUBSYSTEMS: Pick<RendererSubsystems, 'camera' | 'stage' | 'hu
   // T4: the main arena (hidden until a battle) compiles at boot and in every zone's background phase; perf round wave
   // 2: so do the ambient motes and the fish shadows (instanced / counted draws key on their own object, so a warm-up
   // stand-in cannot cache them; they first showed with a synchronous build)
-  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.stage.cinema.root, p.worldFx.ambient.object, p.worldFx.fish.mesh, ...p.worldFx.life.objects, ...(p.worldFx.meadow === null ? [] : [p.worldFx.meadow.root])]; },
+  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, ...p.stage.benches.objects, p.stage.cinema.root, p.worldFx.ambient.object, p.worldFx.fish.mesh, ...p.worldFx.life.objects, ...(p.worldFx.meadow === null ? [] : [p.worldFx.meadow.root])]; },
 };
 

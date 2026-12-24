@@ -37,6 +37,8 @@ import { FAINT_THUD_T, LUNGE } from '../sprites/tables.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites/typeColors.js';
 import { AuraSystem } from './aura.js';
 import { BattleCatch, type CatchPhase } from './battleCatch.js';
+import { CROWD, crowdMood } from './crowd.js';
+import { HallCrowd } from './hallCrowd.js';
 import { Cinema } from './cinema.js';
 import { SendOut } from './sendOut.js';
 import type { CharacterPool } from './actors.js';
@@ -127,6 +129,11 @@ export const STAGE = Object.freeze({
   thudShake: 0.16, thudMs: 240, heavyM: 2,
   /** Below this share of its HP a battler shows it (`setWeak`), fully at `weakFull`. */
   weakFrom: 0.34, weakFull: 0.1,
+  /**
+   * What brings the crowd to its feet, 0..1 (`cheer`): a hit from `from` strength up, a KO, a creature coming out. The spectators round the ring
+   * hop from `hopFrom` on, one after the other.
+   */
+  cheer: { from: 0.55, ko: 1, out: 0.5, hopFrom: 0.5, hopGapMs: 90, hopMs: 620 },
   /** The white flash of a hit of strength 0..1: base + share; and the strength of a hurt nobody measured. */
   flash: [0.4, 0.3] as const, plainHit: 0.35,
 });
@@ -384,6 +391,9 @@ export class Stage implements BattleStage {
   readonly catcher: BattleCatch;
   /** The staged sequences (stage/cinema.ts): the Majin / Tenjin transformation and the trainers' face-off. */
   readonly cinema: Cinema;
+  /** The people on a hall's benches while a battle is fought there (stage/hallCrowd.ts). */
+  readonly benches: HallCrowd;
+  private readonly hopIn: number[] = [];
   /** The orbs a trainer sends creatures out with (stage/sendOut.ts). */
   readonly sender: SendOut;
   private readonly trainers: [string | null, string | null] = [null, null];
@@ -425,6 +435,7 @@ export class Stage implements BattleStage {
     this.root.name = 'ewa:arena';
     d.parent.add(this.root);
     this.aura = new AuraSystem({ parent: this.root, clock: d.vfx.clock, sizeScale: d.vfx.sizeScale });
+    this.benches = new HallCrowd(this.root);
     this.signatures = new SignatureSystem({ parent: this.root, vfx: d.vfx, camera: d.camera, post: d.post ?? null });
     this.geo = {
       ring: new Map(), curb: curbGeometry(), post: postGeometry(), pylon: pylonGeometry(), housing: housingGeometry(), cap: capGeometry(),
@@ -501,6 +512,9 @@ export class Stage implements BattleStage {
   }
 
   setGround(g: StageGround | null): void { this.ground = g; }
+  private zoneRoot: Object3D | null = null;
+  /** The loaded zone's root (its halls' benches, `hallCrowd.ts`). */
+  setZoneRoot(o: Object3D | null): void { this.zoneRoot = o; if (o === null) this.benches.fill(null, 0, 0, null); }
 
   /**
    * The loaded zone's ground-cover mask (null when no zone is loaded). A dressed arena hides the grass and small props
@@ -547,6 +561,7 @@ export class Stage implements BattleStage {
     }
     this.beaconTarget = 1;
     this.beaconFadeMs = STAGE.dressMs;
+    this.benches.fill(this.hall === null ? null : this.zoneRoot, this.main.center.x, this.main.center.z, this.typeTable[this.accent ?? TERRAIN_ACCENT[terrain]] ?? null);
     this.spawnSpectators(participants, this.main.center.x, this.main.center.z, yaw);
     this.d.rig.setCueTarget('attacker', this.main.center);
     this.d.rig.setCueTarget('defender', this.main.center);
@@ -723,6 +738,7 @@ export class Stage implements BattleStage {
     b.bb.setPose(pose, ms);
     if (pose === 'hurt') b.bb.setRecoil(this.recoilOf(b, STAGE.plainHit));
     if (pose === 'enter' && b.h > STAGE.heavyM && ms > 0) b.thudMs = ms;
+    if (pose === 'enter' && this.shown) this.cheer(STAGE.cheer.out);
     if (pose === 'lunge' || pose === 'windup') { this.aimCue('attacker', b); this.aimFoe(b); }
     else if (pose === 'hurt' || pose === 'recoil') this.aimCue('defender', b);
   }
@@ -773,7 +789,10 @@ export class Stage implements BattleStage {
     if (b === undefined) return;
     // the flash, and a hit's weight when it is reeling from one (a status flash moves nothing)
     b.bb.setHurt(STAGE.flash[0] + STAGE.flash[1] * Math.min(1, Math.max(0, strength)));
-    if (b.bb.currentPose === 'hurt') b.bb.setRecoil(this.recoilOf(b, strength));
+    if (b.bb.currentPose === 'hurt') {
+      b.bb.setRecoil(this.recoilOf(b, strength));
+      if (strength >= STAGE.cheer.from) this.cheer(strength * 0.85);
+    }
     this.aimCue('defender', b);
   }
 
@@ -783,6 +802,7 @@ export class Stage implements BattleStage {
     b.bb.setPose('faint', ms);
     b.hpFrac = 0;
     b.thudMs = Math.max(1, ms) * FAINT_THUD_T;
+    this.cheer(STAGE.cheer.ko);
     this.aura.set(refKey(ref), null, null);   // a fainted battler's form is over
     this.aimCue('ko', b);
   }
@@ -843,6 +863,14 @@ export class Stage implements BattleStage {
   }
 
   prewarm(ids: readonly VfxId[]): void { this.d.vfx.prewarm(ids); }
+
+  /** The arena reacts (0..1): the seated crowd (`crowd.ts`) and, from `hopFrom` on, the spectators round the ring. */
+  cheer(power: number): void {
+    const p = this.d.effects().shake ? power : power * CROWD.calm;
+    crowdMood.cheer(p);
+    if (p < STAGE.cheer.hopFrom) return;
+    for (let i = 0; i < this.spectators.length; i++) if ((this.hopIn[i] ?? 0) <= 0) this.hopIn[i] = 60 + ((i * 5) % 7) * STAGE.cheer.hopGapMs;
+  }
 
   /** Dust and chips from under `b`'s feet, away from `from` (a hit) or all round (a fall). */
   private kickDust(b: Battler, k: number, from: Battler | null): void {
@@ -1013,6 +1041,7 @@ export class Stage implements BattleStage {
     this.inspected?.dispose(); this.inspected = null;
     for (const id of this.spectators) this.d.actors.despawn(id);
     this.spectators.length = 0;
+    this.benches.dispose();
     this.coverArena(this.main, false);
     this.spectatorArenas.forEach((a) => this.coverArena(a, false));
     this.cover = null;
@@ -1030,6 +1059,13 @@ export class Stage implements BattleStage {
   /** Per frame: arena rise/sink, beacon fade + pulse, harvest. Zero allocation. */
   update(dtScaledMs: number, dtRealMs: number): void {
     if (this.disposed) return;
+    crowdMood.advance(dtScaledMs / 1000);
+    for (let i = 0; i < this.spectators.length; i++) {
+      const left = this.hopIn[i] ?? 0;
+      if (left <= 0) continue;
+      this.hopIn[i] = left - dtScaledMs;
+      if (left - dtScaledMs <= 0) this.d.actors.setHop(this.spectators[i]!, STAGE.cheer.hopMs);
+    }
     this.stepArena(this.main, dtRealMs);
     for (let i = 0; i < this.spectatorArenas.length; i++) this.stepArena(this.spectatorArenas[i]!, dtRealMs);
     const k = Math.min(1, dtRealMs / Math.max(1, this.beaconFadeMs));
@@ -1300,6 +1336,7 @@ export class Stage implements BattleStage {
 
   /** The sunk arena disappears and the ground cover under it comes back (undress, T1). */
   private hideArena(a: Arena): void {
+    if (a === this.main) this.benches.fill(null, 0, 0, null);
     a.root.visible = false;
     this.coverArena(a, false);
   }

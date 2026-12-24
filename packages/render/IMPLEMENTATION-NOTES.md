@@ -3865,3 +3865,27 @@ colour lit particles take, compiled in the warm-up frame and with every zone (`p
 - **`CreatureBillboard.setRest(nod, crouch)`**: a 3D body tips forward to graze and lets itself down to sleep. The card ignores it.
 
 Tests: `town-life.test.ts`, `acting.test.ts`.
+
+## The crowd (2026-12-24; replaces the figures of "Arena backdrop — the PvP stadium")
+
+From the low battle camera the stadium's crowd was boxes with a ball on top. `stage/crowd.ts` is the crowd now, for the bowl and for the halls.
+
+- **People.** Two figures (front four rows 160 triangles or so with eyes, trousers and hands; the rows above 58 vertices), made different per
+  person in the vertex stage from one seed: height, width, short hair, long hair or a hat, bare arms. Between two aisles they are a block of
+  fans: three in ten wear its colour, the banners (7 % hold one) all do. Carbon, paper, blue, deep red, ochre; no green, nothing glows.
+- **Motion** is a function of one clock, `crowdMood` (three uniform writes a frame, hit-stop freezes it): breath and sway, the wave round the bowl, and a cheer, each
+  person up to 0.4 s after the other: up from the bench, one arm, both or none in the air, jumping, sitting down again. A small cheer only gets the
+  keen ones up. Within 4 m of the lens nobody stands and no banner is drawn (full from 6.5 m), so no arm ever crosses the shot.
+- **What they cheer** (`Stage.cheer`): a KO (1), a hit of strength 0.55 up (the timeline's `HIT_FORCE`: about a third of the HP), a creature coming out (0.5). The spectators round
+  the ring hop, one after the other, everywhere, which is what the league hall has: it has no stands. With `effects.shake` off a cheer keeps 0.3 of its power.
+- **The gyms' benches** (`stage/hallCrowd.ts`) stood empty: they fill while a battle is fought beside them, in the arena's accent colour dulled (a green one
+  turns to ochre). The interior generator only notes where they stand (`userData.ewaStands` on the hall group).
+- **Draws.** `CrowdMesh` is a plain mesh over an `InstancedBufferGeometry` with named per-person attributes, so every block shares one material and one
+  program. The bowl is ten blocks round the compass times front / upper rows, culled one by one, plus one draw for the banners; the front rows
+  are drawn first.
+- **Cost** (Intel iGPU, 1440 x 900, `?demo=arena`, 14 paired runs with and without the crowd, frame plus GPU drained): old crowd 1.17 ms on `low`, 1.26 on `high`; new
+  0.92 and 0.71 in the same view. It is all pixels: halving the vertices changed nothing, the matte material (Lambert) took it from 1.5 to 0.9. That one gets no light from the
+  sky's reflection, so its colours are lifted (`crowdGain` 1.9, halls 1.35). The gym benches: 0.14 to 0.35 ms. Under load the
+  protocol's own noise is over 1 ms (a hall with nobody in it read 1.4), so compare only runs taken together on a quiet machine.
+
+Tests: `crowd.test.ts`, `arena-backdrop.test.ts`.

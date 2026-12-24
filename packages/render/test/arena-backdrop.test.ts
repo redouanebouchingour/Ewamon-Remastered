@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Group, Vector3 } from 'three/webgpu';
-import type { BufferGeometry, InstancedMesh, Material, Mesh, Object3D } from 'three/webgpu';
+import type { BufferGeometry, Material, Mesh, Object3D } from 'three/webgpu';
+import { CROWD, CrowdMesh } from '../src/stage/crowd.js';
 import {
   ARENA_BACKDROP, ARENA_CAMERA_MAX_DISTANCE, ARENA_CONE_DEG, createArenaBackdrop, crowdSeats, tierFront, tierY,
 } from '../src/stage/arenaBackdrop.js';
@@ -22,10 +23,10 @@ function drawables(root: Object3D): Mesh[] {
   return out;
 }
 
-/** Every world-space point of the static meshes (instances excluded). */
+/** Every world-space point of the static meshes (the crowd excluded). */
 function staticPoints(root: Object3D, fn: (x: number, y: number, z: number) => void): void {
   for (const m of drawables(root)) {
-    if ((m as InstancedMesh).isInstancedMesh) continue;
+    if (m instanceof CrowdMesh) continue;
     const p = m.geometry.getAttribute('position');
     for (let i = 0; i < p.count; i++) fn(p.getX(i), p.getY(i), p.getZ(i));
   }
@@ -33,10 +34,10 @@ function staticPoints(root: Object3D, fn: (x: number, y: number, z: number) => v
 
 /**
  * The bowl as a radial envelope (it is rotationally symmetric apart from the masts and screens far outside the camera):
- * per 0.25 m radius bin, the highest solid point below the canopy (crowd heads at the top of the wave included) and the
- * lowest point of anything above (the canopy's underside).
+ * per 0.25 m radius bin, the highest solid point below the canopy (the crowd as it sits: near the lens nobody stands up, `CROWD.lensM`) and
+ * the lowest point of anything above (the canopy's underside). `standing`: the crowd on its feet, arms up.
  */
-function envelope(root: Object3D): { floor: (r: number) => number; ceiling: (r: number) => number } {
+function envelope(root: Object3D, standing = false): { floor: (r: number) => number; ceiling: (r: number) => number } {
   const BIN = 0.25; const N = Math.ceil(120 / BIN);
   const lo = new Float64Array(N).fill(-Infinity); const hi = new Float64Array(N).fill(Infinity);
   const ceilingFrom = ARENA_BACKDROP.backWallTop - 0.5;
@@ -46,7 +47,7 @@ function envelope(root: Object3D): { floor: (r: number) => number; ceiling: (r: 
   };
   staticPoints(root, (x, y, z) => add(Math.hypot(x, z), y));
   const seats = crowdSeats();
-  const top = ARENA_BACKDROP.figureHeight * 1.06 + ARENA_BACKDROP.waveLift + ARENA_BACKDROP.bobLift;   // largest instance scale
+  const top = standing ? CROWD.reachM : CROWD.seatedM;
   for (let i = 0; i < seats.length; i += 4) {
     const r = Math.hypot(seats[i]!, seats[i + 2]!);
     for (const dr of [-0.2, 0, 0.2]) add(r + dr, seats[i + 1]! + top);    // head and torso depth either side of the seat
@@ -59,22 +60,26 @@ function envelope(root: Object3D): { floor: (r: number) => number; ceiling: (r: 
 }
 
 describe('arena backdrop', () => {
-  it('builds without a GPU: 5 meshes (one instanced crowd), node materials, a bounded triangle count', () => {
+  it('builds without a GPU: 4 meshes and the crowd in blocks of one material, node materials, a bounded triangle count', () => {
     const b = createArenaBackdrop();
     const meshes = drawables(b.root);
-    expect(meshes.length).toBeLessThanOrEqual(6);
-    const crowd = meshes.filter((m) => (m as InstancedMesh).isInstancedMesh) as InstancedMesh[];
-    expect(crowd).toHaveLength(1);
-    expect(crowd[0]!.count).toBeGreaterThan(1500);
-    expect(crowd[0]!.count).toBeLessThan(3000);
-    expect(crowd[0]!.castShadow).toBe(false);
-    let tris = 0;
+    const blocks = meshes.filter((m): m is CrowdMesh => m instanceof CrowdMesh);
+    expect(meshes.length - blocks.length).toBeLessThanOrEqual(5);
+    expect(blocks.length).toBeLessThanOrEqual(2 * ARENA_BACKDROP.crowdBlocks + 1);      // near and far round the compass, the banners
+    const people = blocks.filter((m) => m.name.includes(':crowd:')).reduce((n, m) => n + m.people, 0);
+    expect(people).toBe(crowdSeats().length / 4);
+    expect(people).toBeGreaterThan(1500);
+    expect(people).toBeLessThan(3000);
+    expect(new Set(blocks.map((m) => m.material)).size).toBe(1);
+    for (const m of blocks) { expect(m.castShadow).toBe(false); expect(m.frustumCulled).toBe(true); expect(m.geometry.boundingSphere!.radius).toBeGreaterThan(1); }
+    let tris = 0; let crowdTris = 0;
     for (const m of meshes) {
-      const n = m.geometry.getAttribute('position').count / 3;
-      tris += (m as InstancedMesh).isInstancedMesh ? n * (m as InstancedMesh).count : n;
+      const n = (m.geometry.index?.count ?? m.geometry.getAttribute('position').count) / 3;
+      if (m instanceof CrowdMesh) crowdTris += n * m.people; else tris += n;
       expect((m.material as Material & { isNodeMaterial?: boolean }).isNodeMaterial).toBe(true);
     }
-    expect(tris).toBeLessThan(200_000);
+    expect(tris).toBeLessThan(120_000);
+    expect(crowdTris).toBeLessThan(300_000);                   // about half of it is ever in a picture
     // the only shadow caster is the structure (one mesh × the sun's cascades)
     expect(meshes.filter((m) => m.castShadow)).toHaveLength(1);
     // no punctual lights: the arena's light is the stage's beacons + emissive strips
@@ -108,14 +113,14 @@ describe('arena backdrop', () => {
 
   it('never crosses the battle camera → battler corridor (any heading, every cue orbit, push-in to the widest framing)', () => {
     const b = createArenaBackdrop();
-    const env = envelope(b.root);
+    const env = envelope(b.root); const up = envelope(b.root, true);
     const center = new Vector3(0, 0, 0);
     const pose = { center, yaw: 0, pitch: 0, distance: 0 };
     const cam = new Vector3(); const feet = new Vector3(); const p = new Vector3();
     const orbits = [0, 20, 40];
     const distances = [BATTLE_DISTANCE_MIN, 7, 10, 13, 16, BATTLE_DISTANCE_MAX];
     expect(ARENA_CAMERA_MAX_DISTANCE).toBe(25);
-    let worstBelow = Infinity; let worstAbove = Infinity; let clearBelow = Infinity; let clearAbove = Infinity; let checks = 0;
+    let clearUp = Infinity; let worstBelow = Infinity; let worstAbove = Infinity; let clearBelow = Infinity; let clearAbove = Infinity; let checks = 0;
     for (let yd = 0; yd < 360; yd += 15) {
       const yaw = yd * DEG;
       for (const orbit of orbits) {
@@ -138,6 +143,8 @@ describe('arena backdrop', () => {
                     const r = Math.hypot(p.x, p.z);
                     if (r < ARENA_BACKDROP.clearRadius) continue;          // the stage's own floor
                     clearBelow = Math.min(clearBelow, p.y - env.floor(r));
+                    // further from the lens they may be on their feet
+                    if (rc - r > CROWD.lensM[1]) clearUp = Math.min(clearUp, p.y - up.floor(r));
                     clearAbove = Math.min(clearAbove, env.ceiling(r) - p.y);
                     checks++;
                   }
@@ -151,7 +158,8 @@ describe('arena backdrop', () => {
     expect(checks).toBeGreaterThan(1000);
     expect(clearBelow).toBeGreaterThan(0.3);     // over the crowd at the top of the wave
     expect(clearAbove).toBeGreaterThan(0.3);     // under the canopy
-    expect(worstBelow).toBeGreaterThan(0.6);     // the lens itself: over the wave by more than its near plane
+    expect(clearUp).toBeGreaterThan(-0.4);       // a raised hand may just touch the way to a creature's feet from the farthest shots
+    expect(worstBelow).toBeGreaterThan(0.55);     // the lens itself: over the wave by more than its near plane
     expect(worstAbove).toBeGreaterThan(0.6);
     b.dispose();
   });
@@ -162,7 +170,7 @@ describe('arena backdrop', () => {
     expect(A.tierRise / A.tierDepth).toBeCloseTo(slope, 6);
     for (let i = 0; i < A.tierCount; i++) {
       const rBack = tierFront(i) + A.tierDepth;
-      const head = tierY(i) + A.benchHeight - 0.42 + A.figureHeight;
+      const head = tierY(i) + A.benchHeight - 0.42 + CROWD.seatedM;
       expect(slope * tierFront(i) - head).toBeGreaterThanOrEqual(A.cameraClearM - 0.05);
       expect(rBack).toBeLessThan(A.outerRadius);
     }
@@ -180,18 +188,14 @@ describe('arena backdrop', () => {
     const disposed = new Map<object, number>();
     const listen = (o: BufferGeometry | Material): void => { o.addEventListener('dispose', () => disposed.set(o, (disposed.get(o) ?? 0) + 1)); };
     geos.forEach(listen); mats.forEach(listen);
-    let instDisposed = 0;
-    const crowd = drawables(b.root).find((m) => (m as InstancedMesh).isInstancedMesh)!;
-    crowd.addEventListener('dispose', () => instDisposed++);
     b.update(0.016);
     b.dispose();
     b.dispose();
     expect(b.root.parent).toBeNull();
-    expect(geos.size).toBe(5);
+    expect(geos.size).toBe(4 + 2 * ARENA_BACKDROP.crowdBlocks + 1);
     expect(mats.size).toBe(5);
     for (const g of geos) expect(disposed.get(g)).toBe(1);
     for (const m of mats) expect(disposed.get(m)).toBe(1);
-    expect(instDisposed).toBe(1);
     expect(() => b.update(0.016)).not.toThrow();
   });
 

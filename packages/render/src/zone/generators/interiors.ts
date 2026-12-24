@@ -1008,6 +1008,8 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
     const size: [number, number] | null = solid ? (quarter ? [solid.hd, solid.hw] : [solid.hw, solid.hd]) : null;
     if (!propInto(t, pp.kind, kit, size, seed + 7919 * (k + 1))) continue;
     const flat = pp.kind === 'rug' || pp.kind === 'light_path' || pp.kind === 'lava_channel' || pp.kind === 'clover_sigil';
+    // the benches note where they stand: a battle in the hall fills them (stage/hallCrowd.ts)
+    if (pp.kind === 'spectators') ((hall.userData['ewaStands'] ??= []) as [number, number, number, number][]).push([pp.lx, top, pp.lz, pp.yaw]);
     (flat ? F : CASTING_PROPS.has(pp.kind) ? S : P).addParts(t, trs(pp.lx, top, pp.lz, pp.yaw, pp.scale > 0 ? pp.scale : 1));
     props++;
     yield 'pocket:prop';
