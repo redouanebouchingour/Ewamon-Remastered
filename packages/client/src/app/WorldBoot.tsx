@@ -13,8 +13,8 @@ import { formatMb, useWorldBoot } from './bootProgress';
 import s from './WorldBoot.module.css';
 
 /**
- * The zone's background shader compile after it became playable (render T4 phase 2, e.g. after a handover): a small
- * non-blocking pill in the canvas corner with the real unit count; gone when the phase ends. Never covers input: a battle has its move
+ * The zone's background shader compile after it became playable (render T4 phase 2, e.g. after a handover): a short
+ * bar in the canvas corner, without words: nobody has to do anything; gone when the phase ends. Never covers input: a battle has its move
  * cards in that corner, so it stays away from one.
  */
 export function BackgroundCompile() {
@@ -25,7 +25,6 @@ export function BackgroundCompile() {
   const text = `Preparing distant scenery ${bg.loaded} / ${bg.total}`;
   return (
     <div className={s.pill} data-testid="background-compile" role="status" aria-live="off">
-      <span className={s.pillLabel}>{text}</span>
       <ProgressBar value={bg.loaded / bg.total} label="Preparing distant scenery" valueText={text} size="sm" className={s.pillBar} />
     </div>
   );

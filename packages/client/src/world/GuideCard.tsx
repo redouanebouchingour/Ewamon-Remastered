@@ -23,6 +23,7 @@ import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
+import { cx } from '../ui/cx';
 import { Icon } from '../ui/Icon';
 import s from './GuideCard.module.css';
 
@@ -131,6 +132,9 @@ function Jump() {
   );
 }
 
+/** Past this a "few steps" is a walk: such a place is named while the card is new, not all the way. */
+const NEAR_M = 30;
+
 /** What else is worth a few steps here (guide/sides.ts), and a species a quest wants that lives in this grass. One line each. */
 function NearHere() {
   const side = useGuideStore((st) => st.side);
@@ -141,7 +145,7 @@ function NearHere() {
   return (
     <div className={s.near} data-testid="guide-near">
       {side !== null && (
-        <p className={s.nearRow}>
+        <p className={cx(s.nearRow, side.metres > NEAR_M && s.far)}>
           <span ref={arrow} className={s.nearArrow} aria-hidden>
             <svg viewBox="0 0 24 24">
               <path d="M12 2.5 20 20l-8-4-8 4z" />

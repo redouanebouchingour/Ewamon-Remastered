@@ -1,4 +1,4 @@
-/* Over a cutscene (CutsceneOverlay.tsx): the picture is the world's, this is the frame round it. No boxes behind the words. */
+/* Over a cutscene (CutsceneOverlay.tsx): the picture is the world's, this is the frame round it. No box behind the words unless the player asks for one. */
 .root {
   position: fixed;
   inset: 0;
@@ -14,6 +14,13 @@
 
 .root[data-subtitle-size='huge'] .line {
   font-size: var(--t-h1);
+}
+
+/* "Dark bar behind subtitles" */
+.root[data-backing] .line {
+  padding: var(--s-3) var(--s-6);
+  background: var(--glass);
+  text-shadow: none;
 }
 
 .curtain {

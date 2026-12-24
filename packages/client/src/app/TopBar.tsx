@@ -1,8 +1,8 @@
 /**
- * The 56 px /play top bar (SPEC §20.9.2), Broadcast strip: the brand as a black slab, the zone, the six everyday panels
+ * The 48 px /play top bar (SPEC §20.9.2), Broadcast strip: the brand as a black slab, the zone, the six everyday panels
  * (Party, Box, Bag, Dex, Map, Quests) with their key chips, and Menu (Esc), which opens every panel at once
- * (`screens/MainMenu`) and carries the other panels' unread counts; then money, trainer level, badges and the account
- * menu.
+ * (`screens/MainMenu`) and carries the other panels' unread counts; then money and the account menu, which holds the
+ * trainer level and the badges.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
@@ -19,6 +19,9 @@ import { ARENA_KIND_LABELS } from '@ewa/protocol';
 import { leaveArenaQueue } from './arena';
 import { levelLabel, useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
+import { useDaycareStore } from '../state/daycare';
+import { farewellLines } from '../state/farewell';
+import { useFarewellStore } from '../state/farewellStore';
 import { stratumLabel } from '../data/dreamrift';
 import { chamberLabel } from '../data/giantDen';
 import { useDenStore } from '../state/giantDen';
@@ -108,6 +111,8 @@ export const ACCOUNT_LINKS: readonly { readonly to: string; readonly label: stri
 ];
 
 export const formatMoney = (n: number): string => n.toLocaleString('en-US');
+/** For the top bar: a fortune in few letters (98,765,532 → 98.7M); the whole number is in its title. */
+export const shortMoney = (n: number): string => (n < 1_000_000 ? formatMoney(n) : `${(Math.floor(n / 100_000) / 10).toLocaleString('en-US')}M`);
 
 /** A KeyboardEvent.code as a key chip label (KeyP → P, Escape → Esc, ArrowUp → ↑), as the tutorial card spells keys. */
 export const keyLabel = (code: string | undefined): string => (code === undefined ? '' : keyGlyph(code));
@@ -329,33 +334,27 @@ function PanelNav() {
 
 function Wallet() {
   const money = useSessionStore((st) => st.inventory?.money ?? 0);
+  return (
+    <span className={s.stat} title={`${formatMoney(money)} money`}>
+      <span className={s.coin} aria-hidden />
+      <span className={s.statValue}>{shortMoney(money)}</span>
+      <span className="visually-hidden"> money</span>
+    </span>
+  );
+}
+
+/** The trainer's level and the way to the next, in the account menu. */
+function TrainerLevel() {
   const level = useSessionStore((st) => st.progression?.trainerLevel ?? 1);
   const exp = useSessionStore((st) => st.progression?.trainerExp ?? 0);
-  const badges = useSessionStore((st) => st.progression?.badges.length ?? 0);
-  const frac = level >= 100 ? 1 : (exp % 1000) / 1000;
+  const into = level >= 100 ? 1000 : exp % 1000;
   return (
-    <div className={s.wallet}>
-      <span className={s.stat} title="Money">
-        <span className={s.coin} aria-hidden />
-        <span className={s.statValue}>{formatMoney(money)}</span>
-        <span className="visually-hidden"> money</span>
+    <div className={s.badgeCase} aria-label={`Trainer level ${level}, ${into} of 1000 exp`} role="group">
+      <span className={s.badgeTitle}>
+        Trainer level <b className={s.badgeCount}>{level}</b>
       </span>
-      <span className={s.stat} title={`Trainer level ${level} · ${exp % 1000} / 1000 exp`}>
-        <span className={s.statLabel}>Trainer</span>
-        <span className={s.levelBox}>
-          <span className={s.statValue}>{level}</span>
-          <span className={s.expTrack} aria-hidden>
-            <span className={s.expFill} style={cssVars({ '--p': frac })} />
-          </span>
-        </span>
-        <span className="visually-hidden">Trainer level {level}</span>
-      </span>
-      <span className={s.stat} title={`${badges} of 8 badges`}>
-        <span className={s.statValue}>
-          {badges}
-          <span className={s.statOf}>/8</span>
-        </span>
-        <span className={s.statLabel}>Badges</span>
+      <span className={s.expTrack} aria-hidden>
+        <span className={s.expFill} style={cssVars({ '--p': into / 1000 })} />
       </span>
     </div>
   );
@@ -403,6 +402,8 @@ function Account() {
     void navigate(to);
   };
   const logout = async (): Promise<void> => {
+    // said on the log-in page, from what is known now: the session's stores are emptied next
+    useFarewellStore.setState({ lines: farewellLines(useSessionStore.getState().zoneId, useDaycareStore.getState().view, Date.now()) });
     const refresh = getRefreshToken();
     if (refresh !== null) await apiFetch('authLogout', { body: { refresh } }).catch(() => undefined);
     endSession();
@@ -419,6 +420,7 @@ function Account() {
       </button>
       {open && (
         <div className={s.menu} role="menu" onKeyDown={(e) => onListKeys(e, '[role="menuitem"]')}>
+          <TrainerLevel />
           <BadgeCase />
           {ACCOUNT_LINKS.filter((a) => !locked.has(a.to)).map((a) => (
             <button key={a.to} type="button" role="menuitem" className={s.menuItem} onClick={() => go(a.to)}>

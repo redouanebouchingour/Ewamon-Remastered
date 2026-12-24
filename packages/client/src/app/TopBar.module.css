@@ -219,7 +219,7 @@
   transition: transform var(--motion-ui) var(--ease-out);
 }
 
-/* ---- right cluster: money · trainer level · badges · account --------------------------------------------- */
+/* ---- right cluster: money · account --------------------------------------------- */
 
 .right {
   display: flex;
@@ -228,22 +228,11 @@
   flex: none;
 }
 
-.wallet {
-  display: flex;
-  align-items: center;
-  gap: var(--s-4);
-}
-
 .stat {
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
   font-family: var(--face-display);
-}
-
-.stat + .stat {
-  padding-left: var(--s-4);
-  box-shadow: inset 1px 0 0 var(--line-1);
 }
 
 .statValue {
@@ -254,21 +243,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.statOf {
-  color: var(--text-2);
-  font-size: var(--t-body);
-  font-weight: 700;
-}
-
-.statLabel {
-  color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
 /* a real circle: the coin */
 .coin {
   inline-size: 12px;
@@ -277,17 +251,10 @@
   background: var(--warn);
 }
 
-.levelBox {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--s-1);
-}
-
 .expTrack {
   display: block;
-  inline-size: 28px;
-  block-size: 3px;
+  inline-size: 100%;
+  block-size: 6px;
   background: var(--bg-3);
   transform: skewX(-12deg);
   overflow: hidden;

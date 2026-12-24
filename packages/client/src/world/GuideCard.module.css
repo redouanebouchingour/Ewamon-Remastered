@@ -1,6 +1,7 @@
 /*
  * The guide (.design/first-hour.md). Broadcast: a black slab under the clock, the orange tag for the one thing to do
- * now, the title in condensed italic uppercase, the reason in the text face, and a paper arrow with the distance.
+ * now, the title in condensed italic uppercase, the reason in the text face, and a paper arrow with the distance. All of it
+ * while the objective is new, and again under the mouse or with the focus in it; in between only what to do and which way.
  */
 .card {
   display: flex;
@@ -76,8 +77,29 @@
 }
 
 .card[data-fresh] .why,
-.card:hover .why {
+.card:hover .why,
+.card:focus-within .why {
   display: block;
+}
+
+.card:not([data-fresh], :hover, :focus-within) {
+  gap: var(--s-1);
+  padding-block: var(--s-3);
+}
+
+.card:not([data-fresh], :hover, :focus-within) :is(.head, .day, .more, .far) {
+  display: none;
+}
+
+.card:not([data-fresh], :hover, :focus-within) .title {
+  margin: 0;
+  font-size: var(--t-body-lg);
+}
+
+.card:not([data-fresh], :hover, :focus-within) .near {
+  margin: 0;
+  padding-block-start: var(--s-1);
+  border: 0;
 }
 
 .where {

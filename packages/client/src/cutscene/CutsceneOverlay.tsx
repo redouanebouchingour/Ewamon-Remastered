@@ -64,11 +64,12 @@ export function CutsceneOverlay() {
   const recap = useCutsceneStore((st) => st.recap);
   const credits = useCutsceneStore((st) => st.credits);
   const size = useSettingsStore((st) => st.accessibility.subtitleSize);
+  const backing = useSettingsStore((st) => st.accessibility.subtitleBacking);
   const ref = useLiveVars(scene !== null);
   // the recap is read before the credits roll
   if (scene === null) return recap !== null ? <Recap {...recap} /> : credits ? <Credits /> : null;
   return (
-    <div ref={ref} className={cx(s.root, scene.size === 'talk' && s.talk)} data-testid="cutscene" data-scene={scene.id} data-size={scene.size} data-subtitle-size={size} data-cutscene-overlay>
+    <div ref={ref} className={cx(s.root, scene.size === 'talk' && s.talk)} data-testid="cutscene" data-scene={scene.id} data-size={scene.size} data-subtitle-size={size} data-backing={backing || undefined} data-cutscene-overlay>
       <div className={s.curtain} />
       <div className={cx(s.bar, s.top)} />
       <div className={cx(s.bar, s.bottom)} />

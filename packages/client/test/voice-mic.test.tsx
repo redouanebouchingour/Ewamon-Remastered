@@ -203,7 +203,7 @@ describe('Settings › Audio voices', () => {
     expect(document.getElementById(speech.getAttribute('aria-describedby')!)!.textContent).toMatch(/sends the microphone audio to Google's servers/);
     fireEvent.click(speech);
     expect(useSettingsStore.getState().audio.speechInput).toBe(true);
-    expect(screen.getByText('Voice volume')).toBeTruthy();
+    expect(screen.getByRole('slider', { name: 'Voices' })).toBeTruthy();
   });
 
   it('without speech synthesis or recognition the toggles explain and stay off', () => {

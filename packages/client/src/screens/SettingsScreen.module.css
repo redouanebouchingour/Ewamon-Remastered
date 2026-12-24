@@ -1,4 +1,7 @@
-/* Broadcast (2026-10-11): condensed uppercase control labels; key bindings are paper chips (orange while listening). */
+/*
+ * Settings: one quiet list. A name in the text face, one line under it, the control on the right; groups under a small
+ * label. Key bindings are paper chips (orange while listening).
+ */
 
 .wrap {
   max-inline-size: 760px;
@@ -10,47 +13,138 @@
   gap: var(--s-4);
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.group + .group {
+  margin-block-start: var(--s-6);
+}
+
+.groupTitle {
+  padding-block-end: var(--s-3);
+  border-block-end: 1px solid var(--line-1);
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .control {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-6);
-  padding: var(--s-4) 0;
+  padding: var(--s-3) 0;
 }
 
-.controlLabel {
+.control > :not(.words) {
+  flex: none;
+}
+
+.words {
+  min-inline-size: 0;
+}
+
+.controlLabel,
+.tab [data-testid='toggle'] label,
+.tab [data-testid='slider'] label {
   color: var(--text-hi);
-  font-family: var(--face-display);
+  font-family: var(--face-text);
   font-size: var(--t-body-lg);
-  line-height: var(--lh-body);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  line-height: var(--lh-body-lg);
+  font-weight: 600;
 }
 
-.typePreview {
+.line,
+.tab [data-testid='toggle'] p {
+  color: var(--text-2);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+}
+
+/* the rows a player rarely needs, behind one line */
+.more {
+  border-block-start: 1px solid var(--line-1);
+}
+
+.moreHead {
+  padding: var(--s-4) 0;
+  color: var(--text-hi);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* what the settings above do, side by side */
+.preview {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  padding: var(--s-4);
-  border: none;
-  border-radius: 0;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-5);
   background: var(--bg-2);
   box-shadow: inset 0 0 0 1px var(--line-1);
 }
 
-.scalePreview {
-  padding: var(--s-4) var(--s-5);
-  border: none;
-  border-radius: 0;
-  background: var(--bg-2);
+.sample {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: center;
+  color: var(--text-hi);
+  font-size: var(--t-h3);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.sample[data-size='large'] {
+  font-size: var(--t-h2);
+}
+
+.sample[data-size='huge'] {
+  font-size: var(--t-h1);
+}
+
+.sampleBacked {
+  padding: var(--s-3) var(--s-5);
+  background: var(--bg-0);
+}
+
+.sampleSpeaker {
   color: var(--text-1);
+  font-family: var(--face-display);
   font-size: var(--t-body-lg);
-  line-height: var(--lh-body-lg);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.signals,
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  color: var(--text-hi);
+}
+
+.palette {
+  gap: var(--s-2);
+}
+
+.signal b {
+  margin-inline-end: var(--s-2);
 }
 
 .binds {
   inline-size: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 
@@ -73,12 +167,10 @@
 
 .actionCell {
   color: var(--text-hi);
-  font-family: var(--face-display);
-  font-size: var(--t-body-lg);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
   line-height: var(--lh-body);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .bindError {
@@ -90,6 +182,11 @@
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
+}
+
+.binds td,
+.binds thead th + th {
+  inline-size: 152px;
 }
 
 /* a paper chip: black ink on paper, square, condensed 800 */
@@ -133,7 +230,7 @@
   color: var(--text-hi);
 }
 
-/* listening for a key: the chip inverts — black ink on orange */
+/* listening for a key: the chip inverts, black ink on orange */
 .keyActive,
 .keyActive:hover {
   background: var(--accent);

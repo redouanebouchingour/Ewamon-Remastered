@@ -3626,3 +3626,20 @@ that would cut one starts from the server's pose. Wandering players in seven zon
   everybody takes a step. Nine are drawn, the rest is a number. Who they brought is made up (the server tells no names).
 - The seconds are said in words and rounded up. `null` from the server is said as it is.
 - The tab's title carries the place, and "You are in" when it happens out of sight.
+
+## Comfort, and a calmer screen (2026-12-24, SPEC §20.8.4 to §20.8.6, §20.9.11)
+
+- **One number scales the interface.** `state/interfaceSize.ts` works it out (the window's share times the player's choice),
+  `applySettings.ts` writes it as `--interface-scale`, tokens.css hangs the root's font size on it, and `vite/interfaceScale.ts` turns
+  the stylesheets' px into rem on the way out. Write px as before. A size that is worked out in TypeScript (a canvas, a measured
+  place) has to ask `useEffectiveSettings().interfaceScale` itself, as the minimap does.
+- `@media (max-width: …)` in a stylesheet asks the `page` container (`body`), so it answers for the room the interface has and not for
+  the window. `prefers-reduced-motion` and the like stay what they are.
+- **Flashes:** ask `mayFlash()` (`battle/flashGuard.ts`) before anything bright begins; the renderer asks it for every creature
+  (`setFlashGate`). It counts for the whole screen.
+- **Battle speed** is on the battle's step and on `renderer.setPlayback`, both in `World3D.fixedStep`; the timeline knows nothing of it.
+- **What lies over the world** in ordinary play, a Champion's save in Solenne: ten things before, five or six after (party, clock,
+  objective, minimap, the prompt, a power that has something to do here). The objective folds to what and where once it is
+  read, the lead's chip to one word or nothing, the chat and emote keys move to the menu after the first badge.
+- **To photograph the menus without the GPU:** a headless Chrome with `--disable-gpu --disable-3d-apis` shows every panel and the DOM
+  over the world while the world itself never starts; the tests' machine has one GPU, and this needs none of it.

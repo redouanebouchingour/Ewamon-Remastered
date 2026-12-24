@@ -204,7 +204,6 @@ export const DEFAULT_SETTINGS: SettingsData = {
 };
 
 export const TEXT_SIZE = { min: 0.9, max: 1.4, step: 0.05 } as const;
-export const UI_SCALE = TEXT_SIZE;
 
 /** What is stored under a name this version does not know (an older or edited blob) counts as the default. */
 function readAccessibility(a: AccessibilitySettings): AccessibilitySettings {

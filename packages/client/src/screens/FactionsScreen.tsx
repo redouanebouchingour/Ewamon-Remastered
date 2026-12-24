@@ -64,7 +64,7 @@ export function FactionsScreen() {
           {FACTIONS.map((side) => {
             const mine = view.mine?.side === side;
             return (
-              <section key={side} className={cx(s.side, side === 'majin' ? s.sideMajin : s.sideTenjin, mine && s.sideMine)} aria-label={FACTION_LABELS[side].name} data-testid={`faction-${side}`}>
+              <section key={side} className={cx(s.side, mine && s.sideMine)} aria-label={FACTION_LABELS[side].name} data-testid={`faction-${side}`}>
                 <h4 className={s.sideName}>{FACTION_LABELS[side].name}</h4>
                 <p className={s.motto}>{FACTION_LABELS[side].motto}</p>
                 <p className={l.caption}>{FACTION_LABELS[side].creed}</p>

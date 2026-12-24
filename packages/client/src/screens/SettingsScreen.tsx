@@ -1,11 +1,13 @@
 /**
- * `/play/settings` (SPEC §20.9.11, §20.8). Six tabs (`?tab=graphics|audio|accessibility|controls|social|world`); every
- * control is bound to useSettingsStore and applies immediately — no Save button. Accessibility's first item is the
- * reduced-motion tri-state with the current system value; while effective reduced motion is on, the dof / grain /
- * chroma / shake / hitstop / slow-mo toggles render disabled with "Off: reduced motion" (accessibility wins).
- * Controls is the remap table of §20.8.5.
+ * `/play/settings` (SPEC §20.9.11, §20.8). Seven tabs, the ones about comfort first; every control is bound to
+ * useSettingsStore and applies at once: there is no Save button, and what a setting changes is on the screen beside it (the
+ * interface and text sizes on the whole interface, subtitles on a sample line). One line of explanation each.
+ *
+ * While effective reduced motion is on, the dof / grain / chroma / shake / hitstop / slow-mo toggles render disabled with
+ * "Off: reduced motion" (accessibility wins). Controls holds the remap table of §20.8.5.
  */
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { TYPE_NAMES } from '@ewa/core';
 import type { BlockView } from '@ewa/protocol';
@@ -15,10 +17,12 @@ import { toast } from '../state/notifications';
 import { REDUCED_LOCKED } from '../state/effective';
 import { useEffectiveSettings } from '../state/applySettings';
 import { useUiStore } from '../state/ui';
-import { INPUT_ACTIONS, UI_SCALE, bindingConflict, isBindable, useSettingsStore } from '../state/settings';
-import type { Colorblind, CreatureLook, DetailDistance, FrameCap, GraphicsQualitySetting, GraphicsSettings, InputAction } from '../state/settings';
+import { TEXT_SIZE, bindingConflict, isBindable, useSettingsStore } from '../state/settings';
+import type { AccessibilitySettings, BattleSpeed, Colorblind, CreatureLook, DetailDistance, FrameCap, GraphicsQualitySetting, GraphicsSettings, HeldKeys, InputAction, InterfaceSize } from '../state/settings';
 import { Button } from '../ui/Button';
 import { Segmented, Select } from '../ui/Field';
+import { EFFECTIVENESS_MARK } from '../ui/MoveButton';
+import { StatusChip } from '../ui/HpBar';
 import { Panel } from '../ui/Panel';
 import { Slider } from '../ui/Slider';
 import { Tabs } from '../ui/Tabs';
@@ -37,15 +41,40 @@ import { keyGlyph } from '../ui/keyGlyph';
 import { ControllerSection } from '../pad/ControllerSection';
 import { keyWord } from '../pad/glyphs';
 
-type Tab = 'graphics' | 'audio' | 'accessibility' | 'controls' | 'social' | 'world';
+type Tab = 'accessibility' | 'battle' | 'audio' | 'graphics' | 'controls' | 'social' | 'world';
 const TABS: readonly { readonly key: Tab; readonly label: string }[] = [
-  { key: 'graphics', label: 'Graphics' },
-  { key: 'audio', label: 'Audio' },
-  { key: 'accessibility', label: 'Accessibility' },
+  { key: 'accessibility', label: 'Comfort' },
+  { key: 'battle', label: 'Battle' },
+  { key: 'audio', label: 'Sound' },
+  { key: 'graphics', label: 'Picture' },
   { key: 'controls', label: 'Controls' },
-  { key: 'social', label: 'Social' },
+  { key: 'social', label: 'Players' },
   { key: 'world', label: 'World' },
 ];
+
+/** A setting: its name, one line about it, and its control on the right. */
+function Row({ label, line, children }: { readonly label: string; readonly line?: ReactNode; readonly children: ReactNode }) {
+  return (
+    <div className={s.control}>
+      <div className={s.words}>
+        <p className={s.controlLabel}>{label}</p>
+        {line !== undefined && <p className={s.line}>{line}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Group({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+  return (
+    <section className={s.group} aria-label={title}>
+      <h3 className={s.groupTitle}>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+const pct = (v: number): string => `${Math.round(v * 100)} %`;
 
 type EffectToggle = Exclude<keyof GraphicsSettings, 'reducedEffects' | 'renderScale' | 'dynamicResolution' | 'quality' | 'frameCap' | 'detailDistance' | 'showFps' | 'creaturesWorld' | 'creaturesBattle'>;
 const EFFECT_TOGGLES: Readonly<Record<EffectToggle, { readonly label: string; readonly description: string }>> = {
@@ -58,10 +87,10 @@ const EFFECT_TOGGLES: Readonly<Record<EffectToggle, { readonly label: string; re
   slowmo: { label: 'Critical slow motion', description: 'Time slows briefly on a critical hit.' },
 };
 
-const CREATURE_LOOKS: readonly { readonly key: 'creaturesWorld' | 'creaturesBattle'; readonly label: string; readonly caption: string }[] = [
-  { key: 'creaturesWorld', label: 'Ewamon in the world', caption: 'As moving 3D models, or as the original 2D sprites, which stand still.' },
-  { key: 'creaturesBattle', label: 'Ewamon in battle', caption: 'Your battles and the ones you watch: moving 3D models, or 2D sprites that stand still.' },
-];
+const CREATURE_LOOKS = {
+  creaturesWorld: { label: 'Ewamon in the world', caption: 'As moving 3D models, or as the original 2D sprites, which stand still.' },
+  creaturesBattle: { label: 'Ewamon in battle', caption: 'Your battles and the ones you watch: moving 3D models, or 2D sprites that stand still.' },
+} as const;
 
 export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   forward: 'Move forward',
@@ -117,32 +146,16 @@ export function keyLabel(code: string): string {
   return code;
 }
 
-function GraphicsTab() {
+function PictureTab() {
   const g = useSettingsStore((st) => st.graphics);
   const set = useSettingsStore((st) => st.set);
   const eff = useEffectiveSettings();
   const locked = new Set<string>(REDUCED_LOCKED);
   const api = useUiStore((st) => st.renderApi);
+  const gl = api?.backend === 'webgl2';
   return (
     <div className={s.tab}>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Graphics API</p>
-          <p className={l.caption}>
-            {api === null
-              ? 'Shown once the world renderer is running.'
-              : api.backend === 'webgpu'
-                ? `WebGPU${api.adapter !== null ? ` on ${api.adapter}` : ''}.`
-                : `This browser has no WebGPU, so the game runs on the WebGL 2.0 fallback${api.adapter !== null ? ` (${api.adapter})` : ''}.`}
-          </p>
-        </div>
-        <p className={l.kvValue}>{api === null ? '—' : api.backend === 'webgpu' ? 'WebGPU' : 'WebGL 2.0'}</p>
-      </div>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Quality</p>
-          <p className={l.caption}>Low renders at 1× pixel density without ambient occlusion, depth of field or bloom, with half the shadow detail, slower shadow updates and simpler trees and grass sooner. Auto picks Low on Intel integrated graphics and on WebGL 2.0.</p>
-        </div>
+      <Row label="Quality" line="Low is made for laptops. Auto chooses for you.">
         <Segmented<GraphicsQualitySetting>
           label="Quality"
           value={g.quality}
@@ -154,34 +167,8 @@ function GraphicsTab() {
           ]}
           onChange={(v) => set('graphics', { quality: v })}
         />
-      </div>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Detail distance</p>
-          <p className={l.caption}>How far from you short grass, flowers, pebbles, fireflies and other drifting motes are drawn. Tall grass always shows. Auto is Medium on Low quality, else Max.</p>
-        </div>
-        <Segmented<DetailDistance>
-          label="Detail distance"
-          value={g.detailDistance}
-          options={[
-            { value: 'auto', label: 'Auto' },
-            { value: 'close', label: 'Close' },
-            { value: 'medium', label: 'Medium' },
-            { value: 'far', label: 'Far' },
-            { value: 'max', label: 'Max' },
-          ]}
-          onChange={(v) => set('graphics', { detailDistance: v })}
-        />
-      </div>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Frame rate cap</p>
-          <p className={l.caption}>
-            A lower cap leaves the GPU and CPU idle between frames: cooler, quieter, longer battery. A cap draws every second or third
-            refresh, whichever is closest, so frames stay evenly spaced (60 is 72 on a 144 Hz display). Unlimited draws as fast as the
-            GPU can, beyond what the display shows.
-          </p>
-        </div>
+      </Row>
+      <Row label="Frame rate cap" line="Lower keeps the computer cool and quiet. Unlimited draws more than the screen can show.">
         <Segmented<'30' | '60' | '0' | '-1'>
           label="Frame rate cap"
           value={String(g.frameCap) as '30' | '60' | '0' | '-1'}
@@ -193,93 +180,104 @@ function GraphicsTab() {
           ]}
           onChange={(v) => set('graphics', { frameCap: Number(v) as FrameCap })}
         />
-      </div>
-      {CREATURE_LOOKS.map(({ key, label, caption }) => (
-        <div key={key} className={s.control}>
-          <div>
-            <p className={s.controlLabel}>{label}</p>
-            <p className={l.caption}>{caption}</p>
-          </div>
-          <Segmented<CreatureLook>
-            label={label}
-            value={g[key]}
+      </Row>
+      <LookRow which="creaturesWorld" />
+      <Toggle label="Show FPS" description="Frames per second in the top bar." checked={g.showFps} onChange={(v) => set('graphics', { showFps: v })} />
+      <details className={s.more}>
+        <summary className={s.moreHead}>Fine tuning</summary>
+        <Row label="Render scale" line="75 % draws fewer pixels, for smoother frames.">
+          <Segmented
+            label="Render scale"
+            value={String(g.renderScale) as '0.75' | '1'}
             options={[
-              { value: '2d', label: '2D' },
-              { value: '3d', label: '3D' },
+              { value: '0.75', label: '75 %' },
+              { value: '1', label: '100 %' },
             ]}
-            onChange={(v) => set('graphics', { [key]: v } as Partial<GraphicsSettings>)}
+            onChange={(v) => set('graphics', { renderScale: v === '0.75' ? 0.75 : 1 })}
           />
-        </div>
-      ))}
-      <Toggle
-        label="Show FPS"
-        description="Frames per second in the top bar, updated every second."
-        checked={g.showFps}
-        onChange={(v) => set('graphics', { showFps: v })}
-      />
-      <Toggle
-        label="Reduced effects"
-        description="Turns off grain, aberration, shake, hitstop, slow motion and depth of field in one switch."
-        checked={g.reducedEffects}
-        onChange={(v) => set('graphics', { reducedEffects: v })}
-      />
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Render scale</p>
-          <p className={l.caption}>75 % renders fewer pixels for smoother frames on slower GPUs.</p>
-        </div>
-        <Segmented
-          label="Render scale"
-          value={String(g.renderScale) as '0.75' | '1'}
-          options={[
-            { value: '0.75', label: '75 %' },
-            { value: '1', label: '100 %' },
-          ]}
-          onChange={(v) => set('graphics', { renderScale: v === '0.75' ? 0.75 : 1 })}
+        </Row>
+        <Toggle
+          label="Dynamic resolution"
+          description={gl ? 'Off on WebGL 2.0.' : 'Draws fewer pixels while the frame rate drops, and goes back when there is room.'}
+          checked={gl ? false : g.dynamicResolution}
+          disabled={gl}
+          onChange={(v) => set('graphics', { dynamicResolution: v })}
         />
-      </div>
-      <Toggle
-        label="Dynamic resolution"
-        description={
-          api?.backend === 'webgl2'
-            ? 'Off on WebGL 2.0.'
-            : 'Lowers the resolution below the render scale while the frame rate drops (down to about half), and raises it again when there is room.'
-        }
-        checked={api?.backend === 'webgl2' ? false : g.dynamicResolution}
-        disabled={api?.backend === 'webgl2'}
-        onChange={(v) => set('graphics', { dynamicResolution: v })}
-      />
-      <hr className={l.divider} />
-      {(Object.keys(EFFECT_TOGGLES) as EffectToggle[]).map((k) => {
-        const off = eff.reduced && locked.has(k);
-        return (
-          <Toggle
-            key={k}
-            label={EFFECT_TOGGLES[k].label}
-            description={off ? 'Off: reduced motion' : EFFECT_TOGGLES[k].description}
-            checked={off ? false : g[k]}
-            disabled={off}
-            onChange={(v) => set('graphics', { [k]: v } as Partial<GraphicsSettings>)}
+        <Row label="Detail distance" line="How far away short grass, flowers and drifting motes are drawn.">
+          <Segmented<DetailDistance>
+            label="Detail distance"
+            value={g.detailDistance}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              { value: 'close', label: 'Close' },
+              { value: 'medium', label: 'Medium' },
+              { value: 'far', label: 'Far' },
+              { value: 'max', label: 'Max' },
+            ]}
+            onChange={(v) => set('graphics', { detailDistance: v })}
           />
-        );
-      })}
-      <div className={l.notice}>Live renderer stats (draw calls, GPU ms) appear here once the world renderer is running.</div>
+        </Row>
+        <Toggle label="Reduced effects" description="Turns off every effect below in one switch, except bloom." checked={g.reducedEffects} onChange={(v) => set('graphics', { reducedEffects: v })} />
+        {(Object.keys(EFFECT_TOGGLES) as EffectToggle[]).map((k) => {
+          const off = eff.reduced && locked.has(k);
+          return (
+            <Toggle
+              key={k}
+              label={EFFECT_TOGGLES[k].label}
+              description={off ? 'Off: reduced motion' : EFFECT_TOGGLES[k].description}
+              checked={off ? false : g[k]}
+              disabled={off}
+              onChange={(v) => set('graphics', { [k]: v } as Partial<GraphicsSettings>)}
+            />
+          );
+        })}
+        <Row
+          label="Graphics API"
+          line={
+            api === null
+              ? 'Shown once the world is running.'
+              : gl
+                ? `This browser has no WebGPU, so the game runs on the WebGL 2.0 fallback${api.adapter !== null ? ` (${api.adapter})` : ''}.`
+                : `WebGPU${api.adapter !== null ? ` on ${api.adapter}` : ''}.`
+          }
+        >
+          <p className={l.kvValue}>{api === null ? '-' : gl ? 'WebGL 2.0' : 'WebGPU'}</p>
+        </Row>
+      </details>
     </div>
+  );
+}
+
+function LookRow({ which }: { readonly which: 'creaturesWorld' | 'creaturesBattle' }) {
+  const look = useSettingsStore((st) => st.graphics[which]);
+  const set = useSettingsStore((st) => st.set);
+  const { label, caption } = CREATURE_LOOKS[which];
+  return (
+    <Row label={label} line={caption}>
+      <Segmented<CreatureLook>
+        label={label}
+        value={look}
+        options={[
+          { value: '2d', label: '2D' },
+          { value: '3d', label: '3D' },
+        ]}
+        onChange={(v) => set('graphics', { [which]: v } as Partial<GraphicsSettings>)}
+      />
+    </Row>
   );
 }
 
 function AudioTab() {
   const a = useSettingsStore((st) => st.audio);
   const set = useSettingsStore((st) => st.set);
-  const pct = (v: number): string => `${Math.round(v * 100)} %`;
   return (
     <div className={s.tab}>
-      <Slider label="Master" value={a.master} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { master: v })} />
+      <Slider label="Everything" value={a.master} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { master: v })} />
       <Slider label="Music" value={a.music} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { music: v })} />
       <Slider label="Sound effects" value={a.sfx} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { sfx: v })} />
-      <Slider label="Interface" value={a.ui} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { ui: v })} />
+      <Slider label="Voices" value={a.voices} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { voices: v })} />
+      <Slider label="Menu sounds" value={a.ui} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { ui: v })} />
       <Toggle label="Mute when the tab is hidden" checked={a.muteWhenHidden} onChange={(v) => set('audio', { muteWhenHidden: v })} />
-      <hr className={l.divider} />
       <VoiceSection />
       <p className={l.caption}>
         Music and sound effects credits: <a href="/audio/CREDITS.txt" target="_blank" rel="noreferrer">audio credits</a> (CC0 sources).
@@ -313,124 +311,169 @@ function VoiceSection() {
   const ptt = useSettingsStore((st) => st.keybinds.pushToTalk[0]);
   const set = useSettingsStore((st) => st.set);
   const voices = useLocalVoices();
-  const pct = (v: number): string => `${Math.round(v * 100)} %`;
   const noVoices = voices === null ? 'This browser has no speech synthesis.' : voices === 0 ? 'No voice on this computer can speak offline, so nothing would be said.' : null;
   const listens = speechInputSupported();
   return (
-    <>
-      <p className={s.controlLabel}>Voices</p>
+    <Group title="Voices">
       <Toggle
         label="NPC voices"
-        description={
-          noVoices ??
-          "Villagers' replies, your Ewamon's lines and your rival's words are read aloud as they appear, each speaker with a voice of its own. Uses your computer's own voices: nothing you hear is sent anywhere."
-        }
+        description={noVoices ?? "Villagers, your Ewamon and your rival are read aloud by your computer's own voices. Nothing is sent anywhere."}
         checked={a.npcVoices}
         disabled={noVoices !== null}
         onChange={(v) => set('audio', { npcVoices: v })}
       />
       <Toggle
         label="Voice the battle"
-        description="The commentator and the trainer you fight are read aloud too (with their captions on in Accessibility)."
+        description="The commentator and the trainer you fight are read aloud too."
         checked={a.battleVoices}
         disabled={noVoices !== null}
         onChange={(v) => set('audio', { battleVoices: v })}
       />
-      <Slider label="Voice volume" value={a.voices} min={0} max={1} step={0.05} format={pct} onChange={(v) => set('audio', { voices: v })} />
       <Toggle
         label="Speak to NPCs (sends your voice to Google for recognition)"
         description={
           listens
-            ? `Hold ${ptt === undefined ? 'the push-to-talk key' : keyGlyph(ptt)} or the mic button in a conversation to talk instead of typing. While you hold it, your browser's speech recognition sends the microphone audio to Google's servers (in Chrome; other browsers use their maker's service) and writes your words in the field. The mic is never on unless you hold the key or the button. Typing always works.`
+            ? `Hold ${ptt === undefined ? 'the push-to-talk key' : keyGlyph(ptt)} or the mic button in a conversation to talk instead of typing. Only while you hold it, your browser sends the microphone audio to Google's servers (in Chrome; other browsers use their maker's service).`
             : 'This browser has no speech recognition (Firefox, for one). Typing is how you talk to NPCs here.'
         }
         checked={listens && a.speechInput}
         disabled={!listens}
         onChange={(v) => set('audio', { speechInput: v })}
       />
-    </>
+    </Group>
   );
 }
 
-function AccessibilityTab() {
+/** What the sizes and the colours below look like, together: a line of a scene, two moves, a condition, the type palette. */
+function ComfortPreview() {
   const a = useSettingsStore((st) => st.accessibility);
-  const set = useSettingsStore((st) => st.set);
-  const eff = useEffectiveSettings();
   return (
-    <div className={s.tab}>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Reduced motion</p>
-          <p className={l.caption}>
-            Your system currently {eff.systemPrefersReduced ? 'asks for' : 'does not ask for'} reduced motion. In the game it is now{' '}
-            <strong className={eff.reduced ? l.accentText : undefined}>{eff.reduced ? 'on' : 'off'}</strong>.
-          </p>
-        </div>
-        <Segmented
-          label="Reduced motion"
-          value={a.reducedMotion}
-          options={[
-            { value: 'system', label: 'System' },
-            { value: 'on', label: 'On' },
-            { value: 'off', label: 'Off' },
-          ]}
-          onChange={(v) => set('accessibility', { reducedMotion: v })}
-        />
+    <div className={s.preview} data-testid="comfort-preview" aria-label="Preview">
+      <p className={cx(s.sample, a.subtitleBacking && s.sampleBacked)} data-size={a.subtitleSize}>
+        <span className={s.sampleSpeaker}>Prof. Wynn</span>
+        <span>The road north is open again. Take your time.</span>
+      </p>
+      <div className={s.signals}>
+        {([2, 0.5, 0] as const).map((e) => (
+          <span key={e} className={s.signal}>
+            <b aria-hidden>{EFFECTIVENESS_MARK[e]!.mark}</b> {EFFECTIVENESS_MARK[e]!.label}
+          </span>
+        ))}
+        <StatusChip status="burn" />
+        <StatusChip status="poison" />
+        <StatusChip status="sleep" />
       </div>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Subtitles</p>
-          <p className={l.caption}>How large the words under a story scene are.</p>
-        </div>
-        <Segmented
-          label="Subtitle size"
-          value={a.subtitleSize}
-          options={[
-            { value: 'normal', label: 'Normal' },
-            { value: 'large', label: 'Large' },
-            { value: 'huge', label: 'Huge' },
-          ]}
-          onChange={(v) => set('accessibility', { subtitleSize: v })}
-        />
-      </div>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Colour vision</p>
-          <p className={l.caption}>Changes the colours of the types. Every type keeps its own icon as well.</p>
-        </div>
-        <Select<Colorblind>
-          label="Colour vision"
-          hideLabel
-          value={a.colorblind}
-          options={[
-            { value: 'none', label: 'Default palette' },
-            { value: 'deuteranopia', label: 'Deuteranopia' },
-            { value: 'protanopia', label: 'Protanopia' },
-            { value: 'tritanopia', label: 'Tritanopia' },
-          ]}
-          onChange={(v) => set('accessibility', { colorblind: v })}
-        />
-      </div>
-      <div className={s.typePreview} aria-label="Type palette preview">
+      <div className={s.palette}>
         {TYPE_NAMES.map((t) => (
           <TypeBadge key={t} type={t} size="sm" />
         ))}
       </div>
-      <Slider
-        label="Interface scale"
-        value={a.uiScale}
-        min={UI_SCALE.min}
-        max={UI_SCALE.max}
-        step={UI_SCALE.step}
-        format={(v) => `${Math.round(v * 100)} %`}
-        onChange={(v) => set('accessibility', { uiScale: v })}
-      />
-      <p className={s.scalePreview}>The quick brown Bramblecub jumps over the lazy Glimfin. Everything will be this big.</p>
-      <div className={s.control}>
-        <div>
-          <p className={s.controlLabel}>Battle text speed</p>
-          <p className={l.caption}>Instant removes the reading pause and the HP drain animation.</p>
-        </div>
+    </div>
+  );
+}
+
+function ComfortTab() {
+  const a = useSettingsStore((st) => st.accessibility);
+  const set = useSettingsStore((st) => st.set);
+  const eff = useEffectiveSettings();
+  const put = (v: Partial<AccessibilitySettings>): void => set('accessibility', v);
+  return (
+    <div className={s.tab}>
+      <Group title="Reading">
+        <Row label="Interface size" line="Menus, buttons and cards. It already grows with your window.">
+          <Segmented<InterfaceSize>
+            label="Interface size"
+            value={a.interfaceSize}
+            options={[
+              { value: 'small', label: 'Small' },
+              { value: 'normal', label: 'Normal' },
+              { value: 'large', label: 'Large' },
+              { value: 'huge', label: 'Huge' },
+            ]}
+            onChange={(v) => put({ interfaceSize: v })}
+          />
+        </Row>
+        <Slider label="Text size" value={a.uiScale} min={TEXT_SIZE.min} max={TEXT_SIZE.max} step={TEXT_SIZE.step} format={pct} onChange={(v) => put({ uiScale: v })} />
+        <Row label="Subtitles" line="How large the words under a story scene are.">
+          <Segmented
+            label="Subtitle size"
+            value={a.subtitleSize}
+            options={[
+              { value: 'normal', label: 'Normal' },
+              { value: 'large', label: 'Large' },
+              { value: 'huge', label: 'Huge' },
+            ]}
+            onChange={(v) => put({ subtitleSize: v })}
+          />
+        </Row>
+        <Toggle label="Dark bar behind subtitles" description="Easier to read over a bright picture." checked={a.subtitleBacking} onChange={(v) => put({ subtitleBacking: v })} />
+        <Row label="Colour vision" line="Other colours for the types. Every type, condition and hint also has its own shape or word.">
+          <Select<Colorblind>
+            label="Colour vision"
+            hideLabel
+            value={a.colorblind}
+            options={[
+              { value: 'none', label: 'Default palette' },
+              { value: 'deuteranopia', label: 'Deuteranopia' },
+              { value: 'protanopia', label: 'Protanopia' },
+              { value: 'tritanopia', label: 'Tritanopia' },
+            ]}
+            onChange={(v) => put({ colorblind: v })}
+          />
+        </Row>
+        <ComfortPreview />
+      </Group>
+      <Group title="Motion and light">
+        <Row label="Reduced motion" line={`Calmer menus, no camera shake or slow motion. Now ${eff.reduced ? 'on' : 'off'}; your system ${eff.systemPrefersReduced ? 'asks' : 'does not ask'} for it.`}>
+          <Segmented
+            label="Reduced motion"
+            value={a.reducedMotion}
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'on', label: 'On' },
+              { value: 'off', label: 'Off' },
+            ]}
+            onChange={(v) => put({ reducedMotion: v })}
+          />
+        </Row>
+        <Toggle label="Flashes" description="Bright flashes on hits and big moments. There are never more than three in a second; off, there are none." checked={a.screenFlash} onChange={(v) => put({ screenFlash: v })} />
+      </Group>
+      <Group title="Hands">
+        <Row label="Run and sneak" line="Hold the key, or press once to start and once more to stop.">
+          <Segmented<HeldKeys>
+            label="Run and sneak"
+            value={a.heldKeys}
+            options={[
+              { value: 'hold', label: 'Hold' },
+              { value: 'toggle', label: 'Press once' },
+            ]}
+            onChange={(v) => put({ heldKeys: v })}
+          />
+        </Row>
+      </Group>
+    </div>
+  );
+}
+
+function BattleTab() {
+  const a = useSettingsStore((st) => st.accessibility);
+  const set = useSettingsStore((st) => st.set);
+  const put = (v: Partial<AccessibilitySettings>): void => set('accessibility', v);
+  return (
+    <div className={s.tab}>
+      <Row label="Battle speed" line="How fast a turn plays. The time you have to choose stays the same.">
+        <Segmented<BattleSpeed>
+          label="Battle speed"
+          value={a.battleSpeed}
+          options={[
+            { value: '1', label: 'Normal' },
+            { value: '1.5', label: 'Fast' },
+            { value: '2', label: 'Double' },
+          ]}
+          onChange={(v) => put({ battleSpeed: v })}
+        />
+      </Row>
+      <Row label="Text speed" line="How long a line waits before the next. Instant also drops the draining of the HP bar.">
         <Segmented
           label="Battle text speed"
           value={a.battleTextSpeed}
@@ -439,37 +482,36 @@ function AccessibilityTab() {
             { value: 'fast', label: 'Fast' },
             { value: 'instant', label: 'Instant' },
           ]}
-          onChange={(v) => set('accessibility', { battleTextSpeed: v })}
+          onChange={(v) => put({ battleTextSpeed: v })}
         />
-      </div>
-      <Toggle label="Screen flash on impact" description="The white full-screen flash on heavy hits (the creature still flashes)." checked={a.screenFlash} onChange={(v) => set('accessibility', { screenFlash: v })} />
-      <Toggle
-        label="Battle commentator"
-        description="A broadcast caption over the arena calls the big moments: crits, knockouts, comebacks, the win."
-        checked={a.battleCommentary}
-        onChange={(v) => set('accessibility', { battleCommentary: v })}
-      />
-      <Toggle
-        label="Trainer banter"
-        description="The trainer you fight talks during the battle: at the start, when you knock one out, at the end."
-        checked={a.trainerBanter}
-        onChange={(v) => set('accessibility', { trainerBanter: v })}
-      />
-      <Toggle
-        label="Follower chatter"
-        description="Now and then the Ewamon walking behind you says a short line in a speech bubble: a new place, a rare find, nightfall."
-        checked={a.followerChatter}
-        onChange={(v) => set('accessibility', { followerChatter: v })}
-      />
-      <Toggle
-        label="Show the speedrun timer"
-        description="Your play time, in the top bar. It runs only while you are in the world."
-        checked={a.speedrunTimer}
-        onChange={(v) => set('accessibility', { speedrunTimer: v })}
-      />
+      </Row>
+      <LookRow which="creaturesBattle" />
+      <Toggle label="Battle commentator" description="A caption calls the big moments: crits, knockouts, comebacks." checked={a.battleCommentary} onChange={(v) => put({ battleCommentary: v })} />
+      <Toggle label="Trainer banter" description="The trainer you fight talks at the start, at a knockout and at the end." checked={a.trainerBanter} onChange={(v) => put({ trainerBanter: v })} />
     </div>
   );
 }
+
+function WorldTab() {
+  const a = useSettingsStore((st) => st.accessibility);
+  const set = useSettingsStore((st) => st.set);
+  return (
+    <div className={s.tab}>
+      <Toggle label="Follower chatter" description="Now and then the Ewamon walking behind you says a short line." checked={a.followerChatter} onChange={(v) => set('accessibility', { followerChatter: v })} />
+      <Toggle label="Show the speedrun timer" description="Your play time, in the top bar. It runs only while you are in the world." checked={a.speedrunTimer} onChange={(v) => set('accessibility', { speedrunTimer: v })} />
+      <WeatherSection />
+    </div>
+  );
+}
+
+/** The bindings by what they are for; the emotes, which the wheel (G) also has, stay folded. */
+export const BIND_GROUPS: readonly { readonly title: string; readonly actions: readonly InputAction[]; readonly folded?: true }[] = [
+  { title: 'Moving', actions: ['forward', 'back', 'left', 'right', 'run', 'sneak', 'jump', 'bike'] },
+  { title: 'Doing', actions: ['interact', 'chat', 'buddyTalk', 'fieldPower', 'leadStrike', 'throwOrb', 'cycleOrb', 'challenge', 'pushToTalk'] },
+  { title: 'Looking', actions: ['rotateLeft', 'rotateRight', 'viewMode', 'photoMode', 'toggleHud'] },
+  { title: 'Menus', actions: ['pause', 'party', 'box', 'bag', 'journal', 'map', 'pvp', 'dreamrift', 'professor'] },
+  { title: 'Emotes', actions: ['emote1', 'emote2', 'emote3', 'emote4', 'emote5', 'emote6'], folded: true },
+];
 
 function ControlsTab() {
   const binds = useSettingsStore((st) => st.keybinds);
@@ -514,44 +556,59 @@ function ControlsTab() {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [capture, binds, set]);
 
+  const rows = (title: string, actions: readonly InputAction[]): ReactNode => (
+    <table className={s.binds} aria-label={`Keys: ${title}`}>
+      <thead className="visually-hidden">
+        <tr>
+          <th scope="col">Action</th>
+          <th scope="col">Key</th>
+          <th scope="col">Second key</th>
+        </tr>
+      </thead>
+      <tbody>
+        {actions.map((a) => (
+          <tr key={a}>
+            <th scope="row" className={s.actionCell}>
+              {ACTION_LABEL[a]}
+              {message?.action === a && <span className={s.bindError}>{message.text}</span>}
+            </th>
+            {([0, 1] as const).map((slot) => {
+              const active = capture?.action === a && capture.slot === slot;
+              const code = binds[a][slot];
+              return (
+                <td key={slot}>
+                  <button type="button" className={cx(s.key, active && s.keyActive, code === undefined && s.keyEmpty)} onClick={() => setCapture({ action: a, slot })} aria-label={`${ACTION_LABEL[a]} ${slot === 0 ? 'primary' : 'secondary'} binding: ${code === undefined ? 'none' : keyLabel(code)}`}>
+                    {active ? 'Press a key…' : code === undefined ? '-' : keyLabel(code)}
+                  </button>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
   return (
     <div className={s.tab}>
       <div className={l.rowBetween}>
         <p className={l.muted}>Click a binding, then press a key. Esc cancels, Backspace clears.</p>
         <Button size="sm" variant="ghost" icon="refresh" onClick={reset}>
-          Reset to defaults
+          Reset the keys
         </Button>
       </div>
-      <table className={s.binds}>
-        <thead>
-          <tr>
-            <th scope="col">Action</th>
-            <th scope="col">Primary</th>
-            <th scope="col">Secondary</th>
-          </tr>
-        </thead>
-        <tbody>
-          {INPUT_ACTIONS.map((a) => (
-            <tr key={a}>
-              <th scope="row" className={s.actionCell}>
-                {ACTION_LABEL[a]}
-                {message?.action === a && <span className={s.bindError}>{message.text}</span>}
-              </th>
-              {([0, 1] as const).map((slot) => {
-                const active = capture?.action === a && capture.slot === slot;
-                const code = binds[a][slot];
-                return (
-                  <td key={slot}>
-                    <button type="button" className={cx(s.key, active && s.keyActive, code === undefined && s.keyEmpty)} onClick={() => setCapture({ action: a, slot })} aria-label={`${ACTION_LABEL[a]} ${slot === 0 ? 'primary' : 'secondary'} binding: ${code === undefined ? 'none' : keyLabel(code)}`}>
-                      {active ? 'Press a key…' : code === undefined ? '—' : keyLabel(code)}
-                    </button>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {BIND_GROUPS.map((g) =>
+        g.folded === true ? (
+          <details key={g.title} className={s.more}>
+            <summary className={s.moreHead}>{g.title}</summary>
+            {rows(g.title, g.actions)}
+          </details>
+        ) : (
+          <Group key={g.title} title={g.title}>
+            {rows(g.title, g.actions)}
+          </Group>
+        ),
+      )}
     </div>
   );
 }
@@ -650,7 +707,7 @@ export function SettingsScreen() {
   const close = useClosePanel();
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab');
-  const tab: Tab = TABS.some((t) => t.key === raw) ? (raw as Tab) : 'graphics';
+  const tab: Tab = TABS.some((t) => t.key === raw) ? (raw as Tab) : 'accessibility';
   return (
     <Panel
       title="Settings"
@@ -659,18 +716,19 @@ export function SettingsScreen() {
       toolbar={<Tabs<Tab> label="Settings" tabs={TABS} value={tab} onChange={(k) => setParams({ tab: k }, { replace: true })} />}
     >
       <div className={s.wrap}>
-        <EmailNudge />
-        {tab === 'graphics' && <GraphicsTab />}
+        {tab === 'graphics' && <PictureTab />}
         {tab === 'audio' && <AudioTab />}
-        {tab === 'accessibility' && <AccessibilityTab />}
-        {tab === 'controls' && <ControllerSection />}
-        {tab === 'controls' && <ControlsTab />}
-        {tab === 'social' && <SocialTab />}
-        {tab === 'world' && (
-          <div className={s.tab}>
-            <WeatherSection />
-          </div>
+        {tab === 'accessibility' && (
+          <>
+            <ComfortTab />
+            <EmailNudge />
+          </>
         )}
+        {tab === 'battle' && <BattleTab />}
+        {tab === 'controls' && <ControlsTab />}
+        {tab === 'controls' && <ControllerSection />}
+        {tab === 'social' && <SocialTab />}
+        {tab === 'world' && <WorldTab />}
       </div>
     </Panel>
   );
