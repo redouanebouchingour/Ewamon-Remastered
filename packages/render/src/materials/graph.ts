@@ -237,7 +237,7 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   const ws = weatherSurface(u, st.kind === 'card' ? float(0) : p.wetResponse, h);
   const lit = harvestDrain(mix(rgb, vertexColor().rgb, h) as Node<'vec3'>, h).mul(cloudShade(u, h)).mul(ws.dark);   // level 2 = flat vertex colour, drained; §10.7.8 cloud shadows
   const win = st.kind === 'standard' ? windowNode(uv().x as Node<'float'>, u.timeOfDay) : null;
-  const face = mix(lit, ws.frostColor, ws.frost).mul(def.triplanar ? terrainEdgeShade() : float(1));
+  const face = mix(lit, ws.frostColor, ws.frost).mul(def.triplanar ? terrainEdgeShade() : vec3(1, 1, 1));
   // a lit pane is its lamp, not what falls on it (only glass has a glow, so only glass gives way)
   m.colorNode = vec4(win === null ? face : face.mul(oneMinus(max(win.x.mul(1 - WINDOW_LOOK.dark), win.y.mul(1 - WINDOW_LOOK.own)).mul(p.windowGlow.x.min(1)).saturate())), alb.a);
   m.normalNode = mix(mix(tangentNormal(nrm.rgb, float(1)), normalView, h), normalView, ws.puddle).normalize();   // level 2 / a puddle = geometry normal
@@ -261,13 +261,13 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   }
   // M2-spawn-noon-9: everything above the ground can be dithered out between the diorama camera and the player
   if (u.occlusion !== undefined && !def.triplanar) {
-    m.maskNode = occlusionKeep(u.occlusion);
+    m.maskNode = occlusionKeep(u.occlusion, st.kind === 'card' ? 'leaf' : st.trunkWind ? 'bark' : false);
     // the shadow pass uses `maskShadowNode || maskNode`: shadows never fade, so solids get a constant mask there and
     // their shadow programs stay independent of the fade graph (cards keep their alpha mask)
     if (m.maskShadowNode === null) m.maskShadowNode = bool(true);
   }
   // terrain: the layers overlap and every pixel keeps one (terrainEdge.ts); shadows never ask
-  if (def.triplanar) { m.maskNode = terrainEdgeKeep(); if (m.maskShadowNode === null) m.maskShadowNode = bool(true); }
+  if (def.triplanar) { m.maskNode = terrainEdgeKeep(u.occlusion, def.id === 'snow'); if (m.maskShadowNode === null) m.maskShadowNode = bool(true); }
   m.side = def.doubleSide ? DoubleSide : FrontSide;
   m.transparent = false;
   m.depthWrite = true;

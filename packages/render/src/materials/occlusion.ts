@@ -32,8 +32,8 @@
  * same programs, no recompile on the toggle.
  */
 import { Vector3 } from 'three/webgpu';
-import type { Camera, Node, UniformNode } from 'three/webgpu';
-import { clamp, dot, float, fract, length, max, positionWorld, renderGroup, screenCoordinate, smoothstep, uniform, vec2 } from 'three/tsl';
+import type { Camera, Node, NodeBuilder, UniformNode } from 'three/webgpu';
+import { Fn, attribute, clamp, dot, float, fract, length, max, positionWorld, renderGroup, screenCoordinate, smoothstep, step, uniform, vec2 } from 'three/tsl';
 
 export const OCCLUSION = Object.freeze({
   /** Capsule radius (m) of the full fade, and where it has eased out. */
@@ -64,6 +64,8 @@ export const OCCLUSION = Object.freeze({
   floorM: 0.3, floorRampM: 0.5,
   /** Share of the occluding fragments kept at full strength (the audit asks for ≤ 20 % coverage). */
   keep: 0.125,
+  /** Foliage: gone within this of the lens (m), a whole tree when its foot is within `treeM` of it (horizontal); and the part of the fade its band is squeezed into. */
+  lensM: 2.4, lensRampM: 0.5, treeM: 5.6, treeRampM: 0.5, treeFromM: 1.8, mergedM: 5.5, leafFrom: 0.35, leafTo: 0.6,
 });
 
 export interface OcclusionUniforms {
@@ -114,8 +116,32 @@ export function occlusionStrength(shotBlend: number, firstPerson: boolean): numb
   return firstPerson ? 0 : 1 - shotBlend;
 }
 
-/** The mask node: true keeps the fragment. */
-export function occlusionKeep(u: OcclusionUniforms): Node<'bool'> {
+/** A scatter draw's last matrix row (zone/instancing.ts `SCATTER_MATRIX_ROWS`; not imported: that file reads this library). */
+const SCATTER_FOOT = 'ewaInstM3';
+
+/**
+ * 0..1: the fragment belongs to a scattered tree whose foot is right by the lens. Leaves of a merged thicket (the trees over a
+ * pocket's mound) have no foot: they go by their own distance, `mergedM`. 0 on everything else.
+ */
+function treeAtLens(u: OcclusionUniforms, bark: boolean): Node<'float'> {
+  return Fn((_i: unknown, b: NodeBuilder) => {
+    if (!(b as unknown as { hasGeometryAttribute(n: string): boolean }).hasGeometryAttribute(SCATTER_FOOT)) {
+      return bark ? float(0) : float(1).sub(smoothstep(float(OCCLUSION.mergedM), float(OCCLUSION.mergedM + OCCLUSION.treeRampM), length(positionWorld.sub(u.from))));
+    }
+    const foot = attribute(SCATTER_FOOT, 'vec4') as unknown as Node<'vec4'>;
+    const by = float(1).sub(smoothstep(float(OCCLUSION.treeM), float(OCCLUSION.treeM + OCCLUSION.treeRampM), length(foot.xz.sub(vec2(u.from.x, u.from.z)))));
+    return bark ? by : by.mul(step(float(OCCLUSION.treeFromM), positionWorld.y.sub(foot.y)));
+  }, 'float')() as unknown as Node<'float'>;
+}
+
+/**
+ * The mask node: true keeps the fragment. `foliage` (leaves, bark, the snow on a bough; 2026-12-24): what is in the way is gone,
+ * not see-through. A crown is many layers deep, so an eighth of its fragments still filled the picture with a dither pattern;
+ * its fade is squeezed into a narrow band and nothing is kept past it. Near the lens a scattered tree goes as a whole: its
+ * instance says where it stands, so no slice of a crown is left hanging where the cut runs (`treeM`; what stands lower than
+ * `treeFromM` over its foot, a bush or grass, only goes right before the lens, `lensM`).
+ */
+export function occlusionKeep(u: OcclusionUniforms, foliage: false | 'leaf' | 'bark' = false): Node<'bool'> {
   const ab = u.to.sub(u.from);
   const rel = positionWorld.sub(u.from);
   const t = clamp(dot(rel, ab).div(max(dot(ab, ab), float(1e-4))), 0, 1);
@@ -136,7 +162,11 @@ export function occlusionKeep(u: OcclusionUniforms): Node<'bool'> {
     .mul(float(1).sub(smoothstep(float(OCCLUSION.fgSideM), float(OCCLUSION.fgSideM).add(ramp), side)))
     .mul(float(1).sub(smoothstep(float(OCCLUSION.fgBelowM), float(OCCLUSION.fgBelowM).add(ramp), lineY.sub(positionWorld.y))));
   const lifted = smoothstep(float(OCCLUSION.floorM), float(OCCLUSION.floorM + OCCLUSION.floorRampM), height);
-  const amount = max(inside.mul(before).mul(lifted), fg).mul(u.strength).mul(u.pass);
+  const inTheWay = max(inside.mul(before).mul(lifted), fg);
+  const atLens = max(float(1).sub(smoothstep(float(OCCLUSION.lensM), float(OCCLUSION.lensM + OCCLUSION.lensRampM), length(rel))), treeAtLens(u, foliage === 'bark'));
+  // foliage goes entirely; anything else keeps its eighth, except a scattered trunk at the lens (it goes with its crown)
+  const cut = foliage !== false ? max(smoothstep(OCCLUSION.leafFrom, OCCLUSION.leafTo, inTheWay), atLens) : max(inTheWay.mul(1 - OCCLUSION.keep), treeAtLens(u, true));
+  const amount = cut.mul(u.strength).mul(u.pass);
   const ign = fract(float(52.9829189).mul(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)))));
-  return ign.greaterThanEqual(amount.mul(1 - OCCLUSION.keep)) as unknown as Node<'bool'>;
+  return ign.greaterThanEqual(amount.mul(1.001)) as unknown as Node<'bool'>;
 }

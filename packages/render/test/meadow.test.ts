@@ -7,7 +7,7 @@ import { DataUtils, Group, PerspectiveCamera, Vector3, type BufferGeometry } fro
 import { EDGE_BAND_M, TERRAIN_EDGE, TERRAIN_EDGE_ATTRIBUTE } from '../src/materials/terrainEdge.js';
 import { createSharedUniforms } from '../src/materials/harvest.js';
 import { MEADOW, Meadow, meadowGeometries } from '../src/worldfx/meadow.js';
-import { roadDistance, footprintDistance, inPocket } from '../src/zone/layout.js';
+import { roadDistance, footprintDistance, inEllipse, inPocket } from '../src/zone/layout.js';
 import { setDetailFocus, setDetailRadius, setMeadowShare } from '../src/zone/detail.js';
 import { MEADOW_RES, MEADOW_STYLES, meadowStyleOf, type MeadowMap } from '../src/zone/meadow.js';
 import { COVER, SCATTER_MASK_SLOTS, ScatterMask, scatterMaskFor } from '../src/zone/scatter.js';
@@ -195,5 +195,29 @@ describe('terrain layers', () => {
     // the noise never asks for a layer past the band it was given
     expect(TERRAIN_EDGE.path * 0.8).toBeLessThan(EDGE_BAND_M.path);
     expect(TERRAIN_EDGE.detail * 0.76).toBeLessThanOrEqual(EDGE_BAND_M.detail);
+  });
+});
+
+describe('the beds of tall grass', () => {
+  it.each(['mire_route', 'ash_route', 'tide_route'] as const)('%s: no worn earth breaks through a bed, and the ground there is damp', (id) => {
+    const z = builtZone(id);
+    let inBed = 0;
+    for (const g of z.geometries) {
+      const e = g.getAttribute(TERRAIN_EDGE_ATTRIBUTE);
+      if (e === undefined) continue;
+      const p = g.getAttribute('position');
+      for (let i = 0; i < p.count; i += 3) {
+        if (!z.splat.plan.grassPatches.some((q) => inEllipse(q, p.getX(i), p.getZ(i), -0.8))) continue;
+        inBed++;
+        expect(e.getY(i)).toBeLessThan(-EDGE_BAND_M.detail);
+        expect(e.getW(i)).toBeGreaterThan(id === 'tide_route' ? 0.5 : 0.2);
+      }
+    }
+    expect(inBed).toBeGreaterThan(200);
+  });
+
+  it('a coast has no layer of its own for worn earth: damp sand, never slabs of rock', () => {
+    const p = builtZone('tide_route').palette.terrainLayers;
+    expect(p[2]).toBe(p[0]);
   });
 });

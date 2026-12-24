@@ -3720,6 +3720,13 @@ The adventure view looks along the ground, and the ground was a flat texture wit
   (`materials/terrainEdge.ts`; amends §10.6.1's exact iso-lines): path, worn earth and ground overlap by a hand (`EDGE_BAND_M`)
   and carry their signed distances (`ewaEdge`), and each pixel adds the same fine noise and keeps one layer, so no polyline and
   no corner shows. Geometry without the attribute keeps its program. The plaza is still cut clean: its curb stands there.
+- **Beds of tall grass** (`terrain/mesh.ts` `BED_DAMP`, the fourth number of `ewaEdge`): no worn earth breaks through a bed (the rim
+  noise lifted it over the threshold); the ground there is softly damp instead, most on sand. A coast's detail layer is
+  `salt_sand` like its ground (was `wet_rock`: black slabs in the sand), so its verges and shore are damp sand too.
+- **Crowns at the lens** (`materials/occlusion.ts`): what is in the way of the trainer and is foliage is gone, not kept to an eighth in
+  a dither pattern (a crown is many layers deep). A scattered tree whose foot is within `treeM` of the lens goes as a whole, crown,
+  trunk and snow, so no slice hangs where a cut runs; bushes and grass only go within `lensM`. Walls, roofs and props keep the
+  see-through they had.
 - **What every pixel pays for** (`materials/triplanar.ts`, `materials/clouds.ts`): seen along the ground, each terrain read is at its
   dearest. Triplanar surfaces read the projection from above once and the two from the sides only where the surface leans past
   about 14 degrees (`TRIPLANAR_FROM`; the blend is a little crisper there than §10.2.4's). Cloud shadows come from a baked 256²
