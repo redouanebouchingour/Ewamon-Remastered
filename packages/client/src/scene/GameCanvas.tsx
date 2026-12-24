@@ -30,5 +30,11 @@ export function GameCanvas() {
     };
   }, [capable]);
   if (!capable) return <div className={s.fallback} data-testid="gamecanvas-fallback" aria-hidden />;
-  return <canvas ref={ref} className={s.canvas} data-testid="gamecanvas" aria-label="Game world" tabIndex={-1} />;
+  return (
+    <>
+      <canvas ref={ref} className={s.canvas} data-testid="gamecanvas" aria-label="Game world" tabIndex={-1} />
+      {/* the in-canvas HUD (names, bars, clock) at the screen's own pixels, whatever resolution the world is drawn in */}
+      <canvas className={s.hud} data-hud-canvas aria-hidden />
+    </>
+  );
 }

@@ -3759,3 +3759,11 @@ the scene mode, the blur pass.
   its weight still in the mixer.
 
 Tests: `photo.test.ts`, one in `followers.test.ts`.
+
+## The HUD on its own canvas (2026-12-24, deviates from §10.9's quad)
+
+The HUD was one quad over the picture, so it had the picture's pixels: on an integrated GPU (preset `low`, dynamic resolution)
+the party strip, the clock, the bars and every nameplate were as coarse as the world. With `RendererOptions.hudCanvas` (the
+client's second canvas, over the game's and under the DOM) the layer draws there at the screen's own pixel ratio, at most 2,
+and the renderer draws and uploads nothing for it. `setShown` hides it under a staged sequence. Without the option (the
+sandbox, the trailer's films) it is the quad as before.

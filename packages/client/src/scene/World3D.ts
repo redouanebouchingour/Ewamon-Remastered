@@ -626,7 +626,7 @@ class World implements World3D {
   private async bootRenderer(manifest: ReturnType<typeof loadCreatureManifest> | null, attachBattle: boolean): Promise<boolean> {
     const eff = getEffectiveSettings();
     const r = await createRenderer({
-      canvas: this.canvas, pixelRatio: this.pixelRatio(), effects: eff.effects, transcoderPath: '/basis/', clock: () => performance.now(),
+      canvas: this.canvas, hudCanvas: this.canvas.parentElement?.querySelector<HTMLCanvasElement>('canvas[data-hud-canvas]') ?? null, pixelRatio: this.pixelRatio(), effects: eff.effects, transcoderPath: '/basis/', clock: () => performance.now(),
       quality: useSettingsStore.getState().graphics.quality,
       onCompileProgress: (p) => this.onCompileProgress(p),
       onDeviceLost: (info) => void this.recovery.onLost(info),

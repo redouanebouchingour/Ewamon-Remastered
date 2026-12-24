@@ -84,6 +84,8 @@ export interface RendererOptions {
   readonly creatureModelsUrl?: string | null;
   /** Where the rigged NPC set pieces (`index.json` + `<id>.rig.glb`, IMPLEMENTATION-NOTES "NPC models") are served. Default `'/npc-models/'`; null = none. */
   readonly npcModelsUrl?: string | null;
+  /** A canvas of the page over `canvas`: the HUD draws there, sharp whatever the picture's resolution. Absent: over the picture. */
+  readonly hudCanvas?: HTMLCanvasElement | null;
   /** Millisecond clock for `RenderStats.frameMs`; render never reads a wall clock itself (§10 NN 10). Default: none (frameMs = 0). */
   readonly clock?: () => number;
   /**
@@ -304,6 +306,8 @@ export interface HostContext {
   readonly peopleUrl: string | null;
   /** `RendererOptions.creatureModelsUrl` (null = creature cards only). */
   readonly creatureModelsUrl: string | null;
+  /** `RendererOptions.hudCanvas` (null = the HUD is a quad over the picture). */
+  readonly hudCanvas: HTMLCanvasElement | null;
   /** `RendererOptions.npcModelsUrl` (null = no NPC set pieces). */
   readonly npcModelsUrl: string | null;
   readonly lighting: LightRig;
@@ -597,6 +601,7 @@ class RendererHost implements Renderer, HostContext {
   readonly materials: MaterialLibrary;
   readonly peopleUrl: string | null;
   readonly creatureModelsUrl: string | null;
+  readonly hudCanvas: HTMLCanvasElement | null;
   readonly npcModelsUrl: string | null;
   readonly npcModels: NpcModels;
   readonly lighting: LightRig;
@@ -688,6 +693,7 @@ class RendererHost implements Renderer, HostContext {
     this.clock = o.clock ?? null;
     this.peopleUrl = o.peopleUrl === undefined ? '/people/' : o.peopleUrl;
     this.creatureModelsUrl = o.creatureModelsUrl === undefined ? '/creature-models/' : o.creatureModelsUrl;
+    this.hudCanvas = o.hudCanvas ?? null;
     this.npcModelsUrl = o.npcModelsUrl === undefined ? '/npc-models/' : o.npcModelsUrl;
     this.onCompileProgress = o.onCompileProgress ?? null;
     this.onDeviceLost = o.onDeviceLost ?? null;

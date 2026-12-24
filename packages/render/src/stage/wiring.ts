@@ -160,7 +160,7 @@ function build(ctx: HostContext): Part3 {
     battler: (ref: Ref, out, offset) => stage.projectBattler(ref, out, offset),
     emotes: (visit) => actors.forEachLive((id, _n, _g, emote, left) => { if (emote > 0) visit(id, emote, left); }),
   };
-  const hud = new CanvasHudLayer({ anchors });
+  const hud = new CanvasHudLayer({ anchors, canvas: ctx.hudCanvas ?? null });
   let insetTopPx = 0; let insetBottomPx: number | null = null;
   const applyInsets = (): void => {
     const h = Math.max(1, vp.h);
@@ -204,7 +204,7 @@ function build(ctx: HostContext): Part3 {
         const k = chromaMs > 0 ? chromaLeft / chromaMs : 0;
         ctx.post.uniforms.chroma.value = ctx.effects().chroma ? chromaAmount * k * k : 0;   // ease-out
       }
-      hud.scene.visible = rig.cine.k < 0.5;     // a staged sequence has the screen to itself
+      hud.setShown(rig.cine.k < 0.5);     // a staged sequence has the screen to itself
       hud.tick(real);
     },
     setHarvestLevel(l: HarvestLevel): void { sprites.setHarvestLevel(l); },
@@ -288,7 +288,7 @@ function warmupObjects(ctx: HostContext): Object3D[] {
 export const PART3_SUBSYSTEMS: Pick<RendererSubsystems, 'camera' | 'stage' | 'hud' | 'actors' | 'hooks' | 'warmup'> & { npcModels(ctx: HostContext): NpcModelStage } & { persistent(ctx: HostContext): readonly Object3D[] } = {
   camera: (ctx) => part3For(ctx).rig,
   stage: (ctx) => part3For(ctx).stage,
-  hud: (ctx) => { const h = part3For(ctx).hud; return { layer: h, overlay: { scene: h.scene, camera: h.camera } }; },
+  hud: (ctx) => { const h = part3For(ctx).hud; return { layer: h, overlay: h.onPage ? null : { scene: h.scene, camera: h.camera } }; },
   actors: (ctx) => part3For(ctx).actors,
   npcModels: (ctx) => part3For(ctx).npcModels,
   hooks: (ctx) => [part3For(ctx).hook],
