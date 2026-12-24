@@ -55,6 +55,19 @@ These are fine once. The game had them on every street corner. Spread them out: 
 **Tablets** start with a fact and may end on a thought. One thought.
 **Echoes in the Dreamrift** say ordinary things slightly out of order. Strange, never scary.
 
+## A scene
+
+A player hears a scene once, at the speed of somebody talking, while looking at faces. So:
+
+- **One thought per line.** If a line needs a second reading, it is two lines, or one of them can go.
+- **The thing first, then its name.** "This is my grandfather's chart." "I keep the book. My name is Quill." Never two new names in one line,
+  and never a "they" or a "these" without its noun close by.
+- **One plain sentence that says what is at stake.** "If the gate falls, this town goes grey, like your road." Nobody may leave a scene
+  unable to say what was asked of them.
+- **Nobody says it twice.** What a person says in the box after a scene is new: their feet, their tea, the next job.
+
+The measure is the last scene, at the Rift.
+
 ## The people in the street
 
 They know their trade, their knees and their neighbours. They do not know the plot. Contractions, concrete nouns, one joke, and the

@@ -295,8 +295,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_ash_route',
     npcs: [
       npc('ash_route.assessor_reeve', 'Assessor Tamsin Reeve', 0, 14, 'doctor_female_young', [
-        "Everything's in the ledger.",
-        'Record what you like. We do.',
+        "There are leaflets left, if you'd like one for a friend.",
+        'The ledger is in Solenne, on a stand. Anyone may read it. Bring glasses.',
       ], { when: 'badge:bloom', until: 'saw_assessment' }),
       npc('ash_route.charcoal_burner', 'a charcoal-burner', -40, -30, 'casual3_male', [
         "Hedge was there this morning with birds in it. Now it's... it's hedge-coloured.",
@@ -355,7 +355,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     encounterTable: 'enc_saltmourn',
     npcs: [
       npc('saltmourn.harbourmaster', 'Captain Maren', 30, 40, 'pirate_male', [
-        "Every soul in this town will tell you the chart's wrong.",
+        "The sunk quay. At night. Bring a lamp. The wraithtide won't.",
       ], {
         when: 'badge:ember',
         react: [
@@ -418,7 +418,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'ember',
     encounterTable: 'enc_tide_route',
     npcs: [
-      npc('tide_route.sable', 'Sable', -30, 8, 'casual2_male', ["It's a coat.", 'Tell me which part of that is wrong.'], {
+      npc('tide_route.sable', 'Sable', -30, 8, 'casual2_male', ["It's a coat.", "I'm working. You could try it."], {
         when: 'badge:ember',
         until: 'sable_refused',
       }),
@@ -649,7 +649,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'circuit',
     encounterTable: 'enc_deepcut_route',
     npcs: [
-      npc('deepcut_route.sable', 'Sable', -70, 6, 'casual2_male', ['No.', 'Fight me or move.'], { when: 'badge:circuit', until: 'sable_turned' }),
+      npc('deepcut_route.sable', 'Sable', -70, 6, 'casual2_male', ['You won. Go and be right somewhere else.'], { when: 'badge:circuit', until: 'sable_turned' }),
       npc('deepcut_route.prospector', 'a prospector', 20, -30, 'cowboy_male', [
         'Pebblit in the scree, lithokrysm where the bands go pink. Rimeidol at night, and it watches you back.',
       ]),
@@ -701,7 +701,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'fault',
     encounterTable: null,
     npcs: [
-      npc('vesperveil.medium', 'Nyx Hollow', 40, -30, 'ninja_male', ['I thought I was ill.'], {
+      npc('vesperveil.medium', 'Nyx Hollow', 40, -30, 'ninja_male', ["It's quieter by day. Come then, and I'll make tea."], {
         when: 'badge:fault',
         react: [
           { when: 'new_column', lines: ["They read a new word last night. 'Attested.' Then they stopped, and argued. I've never heard them argue."] },
@@ -834,8 +834,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
         react: [{ when: 'siege_held', lines: ["They came, they said their piece, they lost in the open. That's a debt paid, not a war won. Rell knows the difference."] }],
       }),
       npc('forgewall.assessor_hollis', 'Assessor Bram Hollis', 0, -10, 'soldier_male', [
-        'The notice is valid and the thirty days are up.',
-        'That is the whole of my argument and it is a good one.',
+        "It's a good gate. I've put that in the report as well.",
+        'Ninety names. I read them all while I waited for noon.',
       ], { when: 'saw_requisition', until: 'siege_held' }),
       npc('forgewall.wall_watch', 'a wall-watch', 30, -30, 'blue_soldier_male', [
         'Ninety names on our memorial. Small town. The Office fed every one of those families. And we still said no. My hands shook all morning.',
@@ -890,7 +890,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'wraith',
     encounterTable: 'enc_siege_route',
     npcs: [
-      npc('siege_route.sable', 'Sable', -60, 8, 'casual2_male', ["Don't make it a thing.", 'So get this far.'], { when: 'siege_held', until: 'act3_started' }),
+      npc('siege_route.sable', 'Sable', -60, 8, 'casual2_male', ["Keep walking. It's only cold if you stop."], { when: 'siege_held', until: 'act3_started' }),
       npc('siege_route.scrapper', 'a scrapper', 20, -30, 'viking_male', [
         "Engines from a war. Whose? Nobody knows. Not drawn on, just old enough to have thinned by itself. That happens too. The Office isn't wrong about that.",
       ]),
@@ -1182,7 +1182,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     gate: 'wraith',
     encounterTable: 'enc_umbral_observatory',
     npcs: [
-      npc('umbral_observatory.bursar_quill', 'Bursar Elias Quill', 0, 40, 'suit_male', ["I write the draw before the purchase, so I can't forget to."], {
+      npc('umbral_observatory.bursar_quill', 'Bursar Elias Quill', 0, 40, 'suit_male', ['Mind the ink, please. In a ledger a blot counts as a number.'], {
         when: 'observatory_open',
         until: 'name_held',
         react: [
@@ -1190,13 +1190,13 @@ const BASE_ZONES: readonly ZoneDef[] = [
           { when: 'spire_confronted', lines: ["She's gone up. I told her the name was held. She said 'held by whom' and I didn't know. I write the book; I don't read the Wardens'."] },
         ],
       }),
-      npc('umbral_observatory.comptroller_varn', 'Comptroller Odile Varn', 0, -50, 'old_classy_female', ['Show me the column where that was wrong.'], {
+      npc('umbral_observatory.comptroller_varn', 'Comptroller Odile Varn', 0, -50, 'old_classy_female', ['Do read on. Almost nobody gets past page twelve.'], {
         when: 'saw_holding',
         until: 'act3_started',
         react: [{ when: 'sable_turned', lines: ["The Junior Assessor has resigned. On the ledger. I've left the token where it lies; it's a record."] }],
       }),
-      npc('umbral_observatory.sable', 'Sable', 10, -44, 'casual2_male', ["I read it. That's all."], { when: 'ledger_read', until: 'escorted_out' }),
-      npc('umbral_observatory.assessor_reeve', 'Assessor Tamsin Reeve', -10, 0, 'doctor_female_young', ['Nothing personal. It never is.'], {
+      npc('umbral_observatory.sable', 'Sable', 10, -44, 'casual2_male', ["Don't wait for me. I'm still reading."], { when: 'ledger_read', until: 'escorted_out' }),
+      npc('umbral_observatory.assessor_reeve', 'Assessor Tamsin Reeve', -10, 0, 'doctor_female_young', ["You know the way out. I'd walk you, but I lost."], {
         when: 'sable_turned',
         react: [{ when: 'new_column', lines: ["Attested. It's a good word. Quill's. I've started asking, at the Seams. Nobody's ever asked before."] }],
       }),

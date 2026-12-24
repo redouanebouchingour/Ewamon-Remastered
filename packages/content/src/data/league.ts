@@ -29,13 +29,13 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     badge: 'bloom',
     zoneId: 'mirevale',
     pre: [
-      "Mira Thornwell, Grove-Keeper. You've read the stone. Two-thirds. Now I find out if you're real too.",
+      'Good, you came. Mind the roots on your way in. They were here first.',
       'Roots first. Show me roots that held.',
     ],
     post: [
-      'The Bloom Badge. Roots that held.',
+      'Well. Yours held longer than mine.',
       "You held them like they were yours to keep. Maybe that's all a recollection needs.",
-      'East. The Office keeps a station at Cinderhold. Ask them about the light.',
+      "Stay a moment. There's something I want to give you, and something I want to ask.",
     ],
     mid: {
       halfHp: "Half my grove's down and the roots still hold. Don't get comfortable.",
@@ -57,8 +57,8 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     badge: 'ember',
     zoneId: 'cinderhold',
     pre: [
-      "Karn Emberlitt. This forge was my father's. I keep it lit and I keep it honest.",
-      "You want to fight about the light? Good. That's what the forge is for.",
+      "Come in, come in! It's the warmest room in town, and it's about to get warmer.",
+      "This fire was my father's. Show me what yours can do.",
     ],
     post: [
       'The Ember Badge. Hot enough.',
@@ -86,9 +86,9 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     zoneId: 'saltmourn',
     pre: ['Maren. Harbourmaster, and gym when the tide allows.', "Read the wave, then own it. The Current Badge goes to those who don't drown."],
     post: [
-      'The Current Badge. You rode it.',
+      "Well. You didn't drown.",
       "Read the wave and you'll know it isn't water. It's a recollection of water. Same rules. Wetter.",
-      "Stormrook next. Zia Volt keeps the grid. She'll have numbers. She always has numbers.",
+      "Wait there. There's a badge in this coat somewhere.",
     ],
     mid: {
       halfHp: "Tide's turning. Half my crew's in the brine. Read the next wave carefully.",
@@ -112,7 +112,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     post: [
       'The Circuit Badge. Overclocked and outclassed. Me, this time.',
       "You out-ran a current. That's not speed, that's a recollection that's sure of itself.",
-      "Forty per cent of my night output goes east to a telescope. Go and look at the pylons. Then we'll both stop pretending.",
+      "Right. No more pretending it's a telescope. When you find out what I've been feeding, send me the number.",
     ],
     mid: {
       halfHp: "Fifty per cent capacity. I've run the grid on less. Keep up.",
@@ -132,11 +132,11 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Rock',
     badge: 'fault',
     zoneId: 'marrowdig',
-    pre: ["Petra Stonewright. You'll want the pit. Everyone with a device wants the pit.", 'Break yourself on the wall, or climb it. Your choice.'],
+    pre: ["You've seen my pit. Now see my wall.", 'Break yourself on the wall, or climb it. Your choice.'],
     post: [
-      'The Fault Badge. Solid.',
+      "Solid. It's a while since anybody got over that.",
       'A recollection of stone still breaks your hand. Ask mine.',
-      'Now hold out your hand. There is a lease I want you to read to me.',
+      "Don't go. There's a paper in this tin I want read to me.",
     ],
     mid: {
       halfHp: "Half the wall's down. The half that's left is the load-bearing half.",
@@ -158,9 +158,9 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     zoneId: 'vesperveil',
     pre: ["Nyx Hollow. It's loud tonight. They're reading again, a mile east.", 'A clean mind still loses to a haunted field. Mind the whispers.'],
     post: [
-      'The Wraith Badge. You kept your head in a haunted field.',
+      'You kept your head in there. Most people I have to walk home.',
       "A recollection's only a ghost that decided to stay.",
-      "The cliff road east goes to the Observatory. They'll let you in. They'll let anyone in. That's the frightening part.",
+      'Sit a little longer. I have your badge, and I know where you have to go next.',
     ],
     mid: {
       halfHp: 'The whispers are getting louder. Half of them are mine. Listen.',
@@ -184,7 +184,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     post: [
       'The Anvil Badge. Tempered.',
       "Plating's a recollection of being hit and not moving. Yours has it.",
-      "Skyrend. Sylvane keeps the Wardens' shrine. Wynn says they've waited forty years for someone to get this far.",
+      'Skyrend is next. It is uphill. Most things worth guarding are.',
     ],
     mid: {
       halfHp: "Dented. Not breached. Plating holds until it doesn't.",
@@ -206,7 +206,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     type: 'Dragon',
     badge: 'ascend',
     zoneId: 'skyrend',
-    pre: ['Sylvane. Keeper of the shrine, not a Warden; they sit in Solenne.', "The Ascend Badge is my judgement that you're a holder worth handing the rest to. Come and be judged."],
+    pre: ['You have seen the charts. Now let the sky have a look at you.', 'I do not judge how hard you strike. I judge who is still standing beside you afterwards.'],
     post: [
       'The Ascend Badge. The sky answered you.',
       'Every recollection up here is older than my shrine. You made them answer anyway.',
