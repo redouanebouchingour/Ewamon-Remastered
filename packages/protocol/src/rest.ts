@@ -432,6 +432,8 @@ export function startRequestFor(bodies: readonly string[]) {
 /** `POST /scenes/seen/:id`: the player watched (or skipped) a cutscene. Answers every story flag they hold. */
 export const SceneParams = z.object({ id: SceneIdSchema });
 export const SceneSeenRes = z.object({ flags: StringList });
+/** One of the sights of the wild (content `SIGHT_IDS`); the server keeps `seen:sight:<id>`. */
+export const SightParams = z.object({ id: SceneIdSchema });
 
 /** daily/weekly ids `daily:<dayKey>` / `weekly:<weekKey>` use `objectiveId` (the mission id). */
 /** `choice`: the species picked from a quest's `rewards.choice` (First Day); 400 `choiceNeeded` without one it offers. */
@@ -1623,6 +1625,7 @@ export const ROUTES = {
   start: route({ method: 'POST', path: '/start', auth: 'bearer', request: StartReq, response: MeRes, limit: 'start' }),
   // cutscenes: idempotent; 404 for a scene content does not know
   sceneSeen: route({ method: 'POST', path: '/scenes/seen/:id', auth: 'bearer', params: SceneParams, request: Nothing, response: SceneSeenRes }),
+  sightSeen: route({ method: 'POST', path: '/sights/:id', auth: 'bearer', params: SightParams, request: Nothing, response: SceneSeenRes }),
   zoneEnter: route({ method: 'POST', path: '/zone/enter', auth: 'bearer', request: ZoneEnterReq, response: ZoneEnterRes }),
   profile: route({ method: 'POST', path: '/profile', auth: 'bearer', request: ProfileReq, response: PlayerProfileSchema }),
   banner: route({ method: 'GET', path: '/banner', auth: 'bearer', response: BannerRes }),

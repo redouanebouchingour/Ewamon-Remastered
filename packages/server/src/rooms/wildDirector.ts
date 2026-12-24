@@ -10,7 +10,8 @@
  *   leader, hunt prey of their food chain (content `huntsByType`) while the prey runs. A trainer they notice (a sight
  *   cone, or close enough to hear; sneaking halves both, a sleeper only wakes up close) meets their temperament: the
  *   aggressive roar and charge, contact starts a battle (`engage` events); the shy run; the curious come and look; the
- *   territorial charge only near home; the docile step aside.
+ *   territorial charge only near home; the docile step aside. A herd hears its own: one that takes fright raises the
+ *   others within `herdHearR`, one after the other, and they run together.
  * - **Levels** scale with badges: a record keeps its tier and its roll in the band; the room resolves the level for
  *   whoever engages (`utopiaLevel`). Region giants (`overlevel`) keep a fixed one.
  *
@@ -62,6 +63,9 @@ export const WILD = Object.freeze({
   calmMs: 9_000,
   /** a herd: chance a shy or docile spawn brings 2..4 more of its kind */
   herdChance: 0.35,
+  /** one of a herd that takes fright is heard by the rest this far off (m), each this much later than the last (ms) */
+  herdHearR: 22,
+  herdEchoMs: 170,
   /** a hunt: how far a predator looks for prey, and the chance a caught prey is taken (else it escapes) */
   huntR: 18,
   takeChance: 0.3,
@@ -499,6 +503,19 @@ export class WildDirector {
     r.focus = v.id;
     r.modeUntil = now + (r.temperament === 'aggressive' ? 900 : 500);
     r.heading = Math.atan2(v.z - r.z, v.x - r.x);
+    if (r.herd !== '' && (r.temperament === 'shy' || r.temperament === 'docile')) this.warn(r, v, now);
+  }
+
+  /** One of a herd saw `v`: the others look up one after the other, and what it does they do. */
+  private warn(r: WildRecord, v: WildViewer, now: number): void {
+    let k = 0;
+    for (const o of this.records.values()) {
+      if (o === r || o.herd !== r.herd || o.engagedBy !== null || (o.mode !== 'wander' && o.mode !== 'graze') || now < (o.calm.get(v.id) ?? 0) || Math.hypot(o.x - r.x, o.z - r.z) > WILD.herdHearR) continue;
+      o.mode = 'alert';
+      o.focus = v.id;
+      o.modeUntil = r.modeUntil + ++k * WILD.herdEchoMs;
+      o.heading = Math.atan2(v.z - o.z, v.x - o.x);
+    }
   }
 
   private findPrey(r: WildRecord): WildRecord | null {

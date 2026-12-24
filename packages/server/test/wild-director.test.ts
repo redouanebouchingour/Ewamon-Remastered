@@ -72,6 +72,30 @@ describe('Ewa Utopia wild director', () => {
     expect(before.filter((id) => still.has(id))).toEqual([]);
   });
 
+  it('a herd hears its own: one that takes fright raises the others, one after the other, and they run', () => {
+    let d = director('herd');
+    let herd: WildRecord[] = []; let now = 0;
+    for (let k = 0; k < 12 && herd.length < 3; k++) {
+      d = director(`herd-${k}`);
+      for (let t = 1_000_000; t < 1_030_000 && herd.length < 3; t += 50) {
+        d.tick(t, 0.5, [viewer(0, 300)]); now = t;
+        for (const lead of d.all) if (lead.leader && lead.herd !== '') { const l = d.all.filter((o) => o.herd === lead.herd && (o.mode === 'wander' || o.mode === 'graze') && Math.hypot(o.x - lead.x, o.z - lead.z) < 10); if (l.length >= 3) herd = l; }
+      }
+    }
+    expect(herd.length).toBeGreaterThanOrEqual(3);
+    // a trainer steps right up behind one of them; the rest look the other way
+    const one = herd.find((r) => !r.leader)!;
+    const v = viewer(one.x + 1.5, one.z);
+    for (const r of herd) { r.calm.clear(); r.modeUntil = 9e12; }
+    for (let t = 200; t <= 400; t += 200) d.tick(now + t, 0.5, [v]);
+    const up = herd.filter((r) => d.get(r.id) !== null && Math.hypot(r.x - one.x, r.z - one.z) < WILD.herdHearR);
+    expect(up.length).toBeGreaterThanOrEqual(3);
+    for (const r of up) expect(['alert', 'flee'], r.id).toContain(r.mode);
+    expect(new Set(up.map((r) => r.modeUntil)).size).toBeGreaterThan(1);
+    for (let t = 600; t < 2600; t += 200) d.tick(now + t, 0.5, [v]);
+    for (const r of up) if (d.get(r.id) !== null) expect(r.mode, r.id).toBe('flee');
+  });
+
   it('an aggressive creature charges a trainer it sees and engages on contact; a busy trainer is never charged', () => {
     let engaged = 0; let busyEngaged = 0;
     for (let k = 0; k < 6; k++) {

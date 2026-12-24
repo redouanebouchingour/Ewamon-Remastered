@@ -16,6 +16,7 @@ import { DEX_TOTAL, SPECIES_BY_DEX, zoneName } from '../data/content';
 import { HABITAT_ZONES, dexAccess, statTotal } from '../data/dexInfo';
 import type { DexState } from '../data/dexInfo';
 import { buddyPlace } from '../state/buddy';
+import { seenSights } from '../scene/wild/memory';
 import { toProgressionDelta, useSessionStore } from '../state/session';
 import { apiFetch } from '../net/api';
 import { Button } from '../ui/Button';
@@ -39,6 +40,7 @@ import { EcosystemPanel } from './EcosystemPanel';
 import { CompareView } from './dex/CompareView';
 import { DexEntry } from './dex/DexEntry';
 import { useDraft } from '../ui/useDraft';
+import { FieldNotes } from './dex/FieldNotes';
 import { HabitatAtlas } from './dex/HabitatAtlas';
 import { RewardsView } from './dex/RewardsView';
 import { claimDexReward } from './dex/claim';
@@ -73,10 +75,11 @@ function entryLabel(sp: SpeciesDef, st: DexState): string {
   return `${sp.name}, ${st === 'caught' ? 'recorded' : 'seen'}${form}`;
 }
 
-type DexView = 'entries' | 'habitat' | 'rewards';
+type DexView = 'entries' | 'habitat' | 'notes' | 'rewards';
 const VIEWS: readonly { readonly key: DexView; readonly label: string }[] = [
   { key: 'entries', label: 'Entries' },
   { key: 'habitat', label: 'Habitat atlas' },
+  { key: 'notes', label: 'Field notes' },
   { key: 'rewards', label: 'Rewards' },
 ];
 
@@ -169,7 +172,7 @@ export function DexScreen() {
   }, [selected, party, box]);
   const claimedRewards = useSessionStore((st) => st.progression?.dexRewards);
   const viewParam = params.get('view');
-  const view: DexView = viewParam === 'habitat' ? 'habitat' : viewParam === 'rewards' && claimedRewards !== undefined ? 'rewards' : 'entries';
+  const view: DexView = viewParam === 'habitat' || viewParam === 'notes' ? viewParam : viewParam === 'rewards' && claimedRewards !== undefined ? 'rewards' : 'entries';
   const cmp = (params.get('cmp') ?? '').split(',').filter((x) => x !== '');
   const setCompare = (ids: readonly string[]): void =>
     setParams(
@@ -571,6 +574,8 @@ export function DexScreen() {
           />
           {view === 'rewards' ? (
             <RewardsView caught={caughtSet} research={researchMap ?? {}} claimed={claimedRewards ?? []} onClaim={claimDexReward} />
+          ) : view === 'notes' ? (
+            <FieldNotes seen={seenSights()} />
           ) : view === 'habitat' ? (
             <HabitatAtlas
               stateOf={stateOf}

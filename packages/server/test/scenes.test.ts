@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { BADGE_ORDER, BODIES, SCENE_IDS, getHeightfield, isWalkable, nearestWalkable, zone as zoneById, zonePlan } from '@ewa/content';
+import { BADGE_ORDER, BODIES, SCENE_IDS, SIGHT_IDS, getHeightfield, isWalkable, nearestWalkable, zone as zoneById, zonePlan } from '@ewa/content';
 import type { PlanEllipse, TrainerDef, ZoneId } from '@ewa/content';
 import { SceneIdSchema } from '@ewa/protocol';
 import type { ServerMessage } from '@ewa/protocol';
@@ -209,6 +209,20 @@ describe('POST /scenes/seen/:id', () => {
     expect((await api(s, 'POST', '/scenes/seen/Rift-Edge', acc.access, {})).status).toBe(400);
     // the wire takes every id content has
     for (const id of SCENE_IDS) expect(SceneIdSchema.safeParse(id).success, id).toBe(true);
+  }, 60_000);
+});
+
+describe('POST /sights/:id', () => {
+  it('keeps a sight of the wild once; 404 for none of them, 409 for one that waits for the title', async () => {
+    const acc = await register(s);
+    const first = await api(s, 'POST', '/sights/crossing', acc.access, {});
+    expect(first.status).toBe(200);
+    expect(first.body.flags).toContain('seen:sight:crossing');
+    expect(await api(s, 'POST', '/sights/crossing', acc.access, {})).toEqual(first);
+    expect(await api(s, 'POST', '/sights/nothing', acc.access, {})).toEqual({ status: 404, body: { code: 'NotFound' } });
+    expect(await api(s, 'POST', '/sights/serpent', acc.access, {})).toEqual({ status: 409, body: { code: 'notYet' } });
+    expect((await api(s, 'POST', '/sights/crossing', null, {})).status).toBe(401);
+    for (const id of SIGHT_IDS) expect(SceneIdSchema.safeParse(id).success, id).toBe(true);
   }, 60_000);
 });
 

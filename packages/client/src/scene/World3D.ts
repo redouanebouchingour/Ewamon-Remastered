@@ -59,6 +59,9 @@ import { AmbientCreatureViews } from './AmbientCreatureViews';
 import { TownsfolkViews } from './TownsfolkViews';
 import type { FolkFrame } from './TownsfolkViews';
 import type { LifeEnv } from './creatureLife';
+import { WildLifeViews } from './wild/WildLifeViews';
+import type { WildFrame } from './wild/WildLifeViews';
+import { markSight, seenSights, tellNoise } from './wild/memory';
 import { STANDING_NEAR_M } from './standingCreature';
 import type { StandingDeps } from './standingCreature';
 import type { BattleController, BattleView } from '../battle/BattleController';
@@ -477,6 +480,8 @@ class World implements World3D {
   private partners: PartnerViews | null = null;
   /** Ewamon living in the zone as dressing (content `ambientFor`) */
   private ambient: AmbientCreatureViews | null = null;
+  /** the wild Ewamon that live on the routes (content `wildlifeFor`) */
+  private wild: WildLifeViews | null = null;
   /** the people of the towns and roads who have no part in the story (content `townsfolkFor`) */
   private folk: TownsfolkViews | null = null;
 
@@ -779,6 +784,16 @@ class World implements World3D {
       };
       this.partners = new PartnerViews(standing);
       this.ambient = new AmbientCreatureViews(standing);
+      this.wild = new WildLifeViews({
+        standing, parent: group, decals: p3.sprites,
+        camera: () => r.camera.camera,
+        quality: () => r.quality ?? 'high',
+        passable: (x, z) => this.dryGround(x, z),
+        onWater: (x, z) => this.stepCollider?.onWater(x, z) ?? false,
+        sound: (id, x, y, z) => this.audio.play(id, { x, y, z }),
+        onSight: (id) => { if (markSight(id)) this.audio.play('ui_witness', null); },
+        onNoise: () => tellNoise(this.keyLabel('sneak')),
+      });
       this.folk = new TownsfolkViews({
         parent: group, actors: p3.actors, standing, targets: this.targets,
         interactKey: () => this.keyLabel('interact'),
@@ -962,6 +977,7 @@ class World implements World3D {
     this.partners?.clear();
     this.ambient?.clear();
     this.folk?.clear();
+    this.wild?.clear();
     this.raidDen?.clear();
     this.spectators?.clear();
     this.spawns = null;
@@ -971,6 +987,7 @@ class World implements World3D {
     this.partners = null;
     this.ambient = null;
     this.folk = null;
+    this.wild = null;
     this.raidDen = null;
     this.spectators = null;
     // followers: the pool lived on the dead renderer (attachRoom re-feeds the leads to the rebuilt one)
@@ -1811,6 +1828,7 @@ class World implements World3D {
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
     this.folk?.onZone(h === null ? null : z);
+    this.wild?.onZone(h === null ? null : z);
     // the rumour board: the last town stood in is the board the More menu opens
     if (h !== null && z !== null) noteZone(z.id);
   }
@@ -3668,6 +3686,7 @@ class World implements World3D {
       battle: ui.battle === null ? null : { phase: ui.battle.phase, turn: ui.battle.turnLabel, log: ui.battle.log.slice(-4).map((l) => l.text), desyncs: ui.battle.desyncs, result: ui.battle.result, raid: ui.battle.raid ?? null },
       raid: room === null ? null : raidInfoOf(room.state, selfId), raidDen: this.raidDen === null ? null : { id: this.raidDen.raidId, phase: this.raidDen.phase, visible: this.raidDen.visible, dressed: this.raidDen.dressed }, modal: ui.modal,
       folk: this.folk?.list() ?? [],
+      wild: this.wild === null ? null : { bodies: this.wild.bodies, cap: this.wild.cap, groups: this.wild.list() },
       dialogue: ui.dialogue, chat: this.hudWriter.current().chat.map((c) => `${c.name}: ${c.text}`), connection: ui.connection,
       hudSetCalls: this.hudWriter.setCalls, lastSecond: this.lastSecond, audio: this.audio.state,
       party: useSessionStore.getState().inventory?.party.map((c) => `${c.speciesId} L${c.level} ${c.hp}hp`) ?? [],
@@ -3949,7 +3968,16 @@ class World implements World3D {
     f.still = still;
     f.talking = useUiStore.getState().dialogue?.targetId ?? null;
     this.folk?.frame(frameDt, f);
+    // the wild ones of the routes; whoever creeps goes low
+    const creeping = this.input.sneaking && f.shown && battle === null;
+    if (creeping !== this.creeping) { this.creeping = creeping; part3Of(this.renderer)?.actors.setCrouch(this.ws.selfId, creeping); }
+    const wild = this.wild; if (wild === null) return;
+    const q = this.wildFrame; const at = this.selfFollowerShown ? this.followerPool?.positionOf(this.ws.selfId, this.scratchV) ?? null : null;
+    q.x = x; q.z = z; q.pace = e.pace; q.sneaking = creeping; q.fx = at?.x ?? Number.NaN; q.fz = at?.z ?? Number.NaN; q.hour = hour; q.shown = f.shown && battle === null && !this.input.flying; q.still = still;
+    wild.frame(frameDt, q);
   }
+  private creeping = false;
+  private readonly wildFrame: WildFrame = { x: 0, z: 0, pace: 0, sneaking: false, fx: Number.NaN, fz: Number.NaN, lead: null, hour: 12, weather: 'none', shown: false, still: false, flags: new Set() };
 
   /** ≤ 16 nearest players + NPCs, every 500 ms (the one allocating HUD write outside chat / party). */
   private updateNameplates(): void {
@@ -3961,6 +3989,13 @@ class World implements World3D {
     this.syncRegionWeather(sx, sz);
     this.partners?.setViewer(sx, sz);
     this.ambient?.setViewer(sx, sz);
+    if (this.wild !== null) {
+      const q = this.wildFrame;
+      q.lead = this.field?.currentLead?.speciesId ?? null;
+      q.weather = useRealWeatherStore.getState().kind ?? this.room?.state.weather ?? 'none';
+      q.flags = this.flags();
+      this.wild.setSeen(seenSights());
+    }
     this.shareRigs();
     this.folk?.rings((add) => this.room?.state.battles.forEach((b) => add(b.x, b.z)));
     this.syncSpectators();

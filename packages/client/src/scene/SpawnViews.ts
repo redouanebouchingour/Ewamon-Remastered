@@ -63,6 +63,8 @@ interface View {
   capture: boolean;
   readonly speciesId: string; readonly isAlpha: boolean; readonly isShiny: boolean; readonly heightM: number;
   level: number; hp: number; sizeMul: number;
+  /** how it holds itself (`setRest`): head down over the grass, down on its legs asleep or stalking */
+  nod: number; crouch: number; clock: number;
 }
 
 /** A roamer glides toward its server position at this rate (1/s); farther than `SNAP_M` it jumps (a respawn, a teleport). */
@@ -72,7 +74,9 @@ const SNAP_M = 9;
 const TOUCH_M = 1.3;
 const TOUCH_COOLDOWN_MS = 1500;
 /** `WILD_MODES` indices the views care about (protocol SpawnState). */
-const MODE = { sleep: 2, alert: 3, chase: 4, flee: 5 } as const;
+const MODE = { graze: 1, sleep: 2, alert: 3, chase: 4, flee: 5, curious: 6, hunt: 7 } as const;
+/** Past these from the player (m) a roamer's body steps its clips every second, third, fourth frame. */
+const RATE_M = [18, 30, 44] as const;
 /** `WILD_TIERS` index of `overlevel` (the region giants). */
 const GIANT_TIER = 5;
 
@@ -112,6 +116,7 @@ export class SpawnViews {
       bb, lease, x: s.x, z: s.z, engaged: s.engagedBy !== '', roamer, tx: s.x, tz: s.z, heading: s.heading ?? 0, mode: s.mode ?? 0,
       held: s.engagedBy.startsWith('throw:'), capture: false, speciesId: s.speciesId, isAlpha: s.isAlpha, isShiny: s.isShiny === true,
       heightM: speciesDef(s.speciesId)?.heightM ?? 1, level: level0, hp: (s.hp ?? 255) / 255, sizeMul: s.tier === GIANT_TIER ? 2.2 : 1,
+      nod: 0, crouch: 0, clock: (s.x * 7.3 + s.z * 3.1) % 10,
     };
     this.views.set(s.id, view);
     if (roamer) { bb?.setHeading(yawOf(view.heading)); this.applyMode(view); }
@@ -179,6 +184,7 @@ export class SpawnViews {
     const k = 1 - Math.exp(-GLIDE_RATE * Math.min(0.25, dtMs / 1000));
     for (const [id, v] of this.views) {
       if (!v.roamer || v.engaged || v.capture) continue;
+      this.hold(v, dtMs, px, pz);
       if (this.d.onTouch !== undefined && nowMs >= this.touchAt && Math.hypot(v.x - px, v.z - pz) < TOUCH_M) {
         this.touchAt = nowMs + TOUCH_COOLDOWN_MS;
         this.d.onTouch(id);
@@ -191,6 +197,23 @@ export class SpawnViews {
       const e = this.d.targets.dynamicEntry(id);
       if (e !== undefined) { e.x = v.x; e.z = v.z; }
     }
+  }
+
+  /** What it is doing, on its body: it grazes, sleeps, looks up, creeps after its prey (client IMPLEMENTATION-NOTES "Wild lives"). */
+  private hold(v: View, dtMs: number, px: number, pz: number): void {
+    const bb = v.bb; if (bb === null) return;
+    const dt = Math.min(0.25, dtMs / 1000); v.clock += dt; const t = v.clock;
+    let nod = 0; let crouch = 0;
+    if (v.mode === MODE.graze) nod = Math.sin(t * 1.7) > -0.6 ? 0.27 + 0.035 * Math.sin(t * 8.5) : 0.02;
+    else if (v.mode === MODE.sleep) { nod = 0.06; crouch = 0.26 + 0.016 * Math.sin(t * 1.35); }
+    else if (v.mode === MODE.alert) nod = -0.06;
+    else if (v.mode === MODE.curious) nod = 0.05 + 0.08 * Math.sin(t * 1.6);
+    else if (v.mode === MODE.hunt) crouch = 0.12;
+    const k = 1 - Math.exp(-dt * 5);
+    v.nod += (nod - v.nod) * k; v.crouch += (crouch - v.crouch) * k * 0.7;
+    bb.setRest(v.nod, v.crouch);
+    const d = Math.hypot(v.x - px, v.z - pz);
+    bb.setRigRate(!(d > RATE_M[0]) || v.sizeMul > 1 ? 1 : d < RATE_M[1] ? 2 : d < RATE_M[2] ? 3 : 4);
   }
 
   /** Where a spawn stands now (its drawn place), or null. */

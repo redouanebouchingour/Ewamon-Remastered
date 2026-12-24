@@ -1,9 +1,10 @@
 /**
  * Cutscenes over REST: `POST /start` (the opening's choice: the first Ewamon and the look of an account that registered
- * without a starter) and `POST /scenes/seen/:id` (a scene was watched or skipped).
+ * without a starter) and `POST /scenes/seen/:id` (a scene was watched or skipped). `POST /sights/:id` is its sibling for the sights of
+ * the wild: the client shows them and says so, the flag is a note in the Dex and nothing hangs on it.
  */
-import { OPENING_EXIT, BODIES, SCENE_IDS, STORY, beatDoneFlag, sceneSeenFlag } from '@ewa/content';
-import { SceneParams, SceneSeenRes, startRequestFor } from '@ewa/protocol';
+import { OPENING_EXIT, BODIES, SCENE_IDS, SIGHTS, STORY, beatDoneFlag, sceneSeenFlag, sightSeenFlag } from '@ewa/content';
+import { SceneParams, SceneSeenRes, SightParams, startRequestFor } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { grantStarter } from '../../game/starter';
 import { completeBeatInTx } from '../../rooms/storyBeats';
@@ -43,6 +44,19 @@ export function registerSceneRoutes(app: FastifyInstance, deps: RestDeps): void 
     if (!SCENE_IDS.includes(id)) throw new HttpError(404, 'NotFound');
     const flags = await repos.db.transaction(async (tx) => {
       await repos.progress.setFlags(tx, req.user.sub, [sceneSeenFlag(id)], new Date(clock()));
+      return repos.progress.flags(tx, req.user.sub);
+    });
+    return out(deps, SceneSeenRes, { flags });
+  });
+
+  app.post('/sights/:id', { onRequest, preHandler: rateLimit(deps) }, async (req) => {
+    const { id } = SightParams.parse(req.params);
+    const sight = SIGHTS.find((s) => s.id === id);
+    if (sight === undefined) throw new HttpError(404, 'NotFound');
+    const flags = await repos.db.transaction(async (tx) => {
+      // one that waits for the title cannot have been seen without it
+      if (sight.when !== undefined && !(await repos.progress.flags(tx, req.user.sub)).includes(sight.when)) throw new HttpError(409, 'notYet');
+      await repos.progress.setFlags(tx, req.user.sub, [sightSeenFlag(id)], new Date(clock()));
       return repos.progress.flags(tx, req.user.sub);
     });
     return out(deps, SceneSeenRes, { flags });

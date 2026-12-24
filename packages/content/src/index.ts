@@ -375,6 +375,10 @@ export type { FolkHabit, Townsperson } from './data/townsfolk';
 export { AMBIENT_CLEAR_M, AMBIENT_CREATURES, AMBIENT_MIN_HEIGHT_M, AMBIENT_NEAR_M, ambientFor } from './data/ambientCreatures';
 export type { AmbientCreature } from './data/ambientCreatures';
 export { ambientProblems } from './ambientCheck';
+export { SIGHTS, SIGHT_IDS, WILDLIFE, WILDLIFE_MIN_HEIGHT_M, sightPossible, wildlifeFor, wildlifeHours, wildlifeOut } from './data/wildlife';
+export type { SightDef, SightId, WildlifeKind, WildlifeRow } from './data/wildlife';
+export { SIGHT_SEEN_FLAGS, SIGHT_SEEN_PREFIX, sightSeenFlag } from './sights';
+export { wildlifeProblems } from './wildlifeCheck';
 // ─── Team Ewamon HQ (Mirevale house 5 redressed: the original team at their desk) ─────────
 export { DEV_TEAM, DEV_TEAM_DESK_ID, DEV_TEAM_FRONT, DEV_TEAM_HOUSE, DEV_TEAM_NPC_IDS, OG_2022_SPECIES, devTeamAwayRoll, devTeamBanter, devTeamFrontIn, devTeamIn, devTeamMember, devTeamModels, devTeamPets, isOg2022 } from './data/devTeam';
 export type { DevTeam, DevTeamBanterLine, DevTeamFront, DevTeamMember, DevTeamModel } from './data/devTeam';
