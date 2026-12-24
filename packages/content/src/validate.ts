@@ -61,7 +61,7 @@ import { BADGES, LEAGUE, LEAGUE_REMATCH, LEAGUE_REMATCH_LEVELS, LEAGUE_REMATCH_R
 import { TOWER, towerSetReward } from './data/tower';
 import { QUESTS } from './data/quests';
 import { STORY } from './data/story';
-import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS } from './data/liveops';
+import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS, raidWindowOpen } from './data/liveops';
 import { BATTLE_PASS } from './data/battlePass';
 import { FORM_COUNTER_PREFIX, RESEARCH_LEVEL_POINTS, RESEARCH_MAX_LEVEL, isResearchCounter, researchTasksFor, signatureMovesOf } from './data/research';
 import { BODIES, LOOKS, TITLES } from './data/bodies';
@@ -325,8 +325,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
       if (ureach !== null && !reachableWithin(uh, ureach, r.x, r.z, RAID_RANGE_M)) err(`den ${r.id}: not reachable from the gate within ${RAID_RANGE_M} m`);
       clearing(`den ${r.id}`, r.x, r.z, 3);
       for (const [what, px, pz] of hunt) if (Math.hypot(px - r.x, pz - r.z) < 12) err(`den ${r.id}: within 12 m of ${what}`);
-      for (let m = 0; m < r.window.minutes; m++) {
-        const k = (r.window.utcHour * 60 + m) % 1440;
+      for (let k = 0; k < 1440; k++) {
+        if (!raidWindowOpen(r.window, k * 60_000)) continue;
         if (minutes[k] === 1) { err(`den ${r.id}: its window overlaps another den's`); break; }
         minutes[k] = 1;
       }
@@ -866,6 +866,8 @@ export function validate(opts: ValidateOptions = {}, tables: ContentTables = DEF
   for (const e of SEASONAL_EVENTS) if (e.endsAt <= e.startsAt) err(`event ${e.id}: endsAt <= startsAt`);
   if (DAILY_SWARMS.length !== 7) err(`DAILY_SWARMS.length ${DAILY_SWARMS.length} !== 7`);
   if (RAID_HOTSPOTS.length !== 8) err(`RAID_HOTSPOTS.length ${RAID_HOTSPOTS.length} !== 8`);
+  // raids for everybody: at any minute of the day a raid is open on some route
+  for (let m = 0; m < 1440; m++) if (!RAID_HOTSPOTS.some((r) => raidWindowOpen(r.window, m * 60_000))) { err(`raids: none is open at minute ${m} of the day`); break; }
   for (const r of RAID_HOTSPOTS) {
     const z = zoneById.get(r.zoneId);
     if (z !== undefined && z.kind !== 'route') err(`raid ${r.id}: hotspots sit on routes`);

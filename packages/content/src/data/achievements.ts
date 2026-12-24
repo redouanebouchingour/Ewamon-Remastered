@@ -122,9 +122,9 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   ach('ach_raid_10', 'Raid Regular', 'Clear 10 raids.', 2, one('raid', 'Clear 10 raids', { kind: 'clearRaids', count: 10 }), reward(5000, { max_revive: 2 })),
   ach('ach_raid_50', 'The Wall That Holds', 'Clear 50 raids.', 3, one('raid', 'Clear 50 raids', { kind: 'clearRaids', count: 50 }), reward(12000, { full_restore: 3 })),
   // ---- login streaks (absolute: the live streak) ----
-  ach('ach_streak_7', 'A Week of Mornings', 'Come back seven days in a row.', 1, one('streak', 'Reach a 7-day streak', { kind: 'loginStreak', days: 7 }), reward(1500, { superpotion: 3 })),
-  ach('ach_streak_30', 'A Month of Mornings', 'Come back thirty days in a row.', 2, one('streak', 'Reach a 30-day streak', { kind: 'loginStreak', days: 30 }), reward(6000, { rarecandy: 2 })),
-  ach('ach_streak_100', 'The Habit', 'Come back a hundred days in a row.', 3, one('streak', 'Reach a 100-day streak', { kind: 'loginStreak', days: 100 }), reward(15000, { rarecandy: 3, star_piece: 2 })),
+  ach('ach_streak_7', 'A Week of Mornings', 'Come by on seven different days.', 1, one('streak', 'Play on 7 days', { kind: 'loginStreak', days: 7 }), reward(1500, { superpotion: 3 })),
+  ach('ach_streak_30', 'A Month of Mornings', 'Come by on thirty different days.', 2, one('streak', 'Play on 30 days', { kind: 'loginStreak', days: 30 }), reward(6000, { rarecandy: 2 })),
+  ach('ach_streak_100', 'The Habit', 'Come by on a hundred different days.', 3, one('streak', 'Play on 100 days', { kind: 'loginStreak', days: 100 }), reward(15000, { rarecandy: 3, star_piece: 2 })),
   // ---- the Dreamrift (.design/dreamrift.md): the server sets the flags in a run's end transaction ----
   ach('ach_lucid', 'Lucid', 'Clear the Dreamrift: beat what waits in the Deep.', 3, one('lucid', 'Clear the Dreamrift', { kind: 'flag', flag: 'dreamrift:lucid' }), reward(3000, { rarecandy: 1 })),
   ach('ach_deep_sleeper', 'Deep Sleeper', 'Clear the Dreamrift on seven different days.', 3, one('deep', 'Clear it on 7 days', { kind: 'flag', flag: 'dreamrift:deep_sleeper' }), reward(10000, { rarecandy: 2, big_nugget: 1 })),

@@ -24,17 +24,17 @@ export const DAILY_MISSIONS: readonly DailyMission[] = [
   { id: 'daily-catch-two', title: 'Catch 2 creatures', metric: 'catches', target: 2, reward: { money: 150, items: { spark_orb: 2 } } },
   { id: 'daily-wild-wins', title: 'Win 3 wild battles', metric: 'wildWins', target: 3, reward: { money: 150, items: { potion: 2 } } },
   { id: 'daily-trainer-win', title: 'Win 1 trainer battle', metric: 'trainerWins', target: 1, reward: { money: 200, items: { potion: 1 } } },
-  { id: 'daily-pvp', title: 'Fight 1 PvP battle', metric: 'pvpBattles', target: 1, reward: { money: 200, items: { crest_orb: 1 } } },
+  { id: 'daily-pvp', title: 'Beat a raid giant, or battle another trainer', metric: 'pvpBattles', target: 1, reward: { money: 200, items: { crest_orb: 1 } } },
   { id: 'daily-sightings', title: 'Register 2 new sightings', metric: 'newSpeciesSeen', target: 2, reward: { money: 100, items: { spark_orb: 1 } } },
   { id: 'daily-zone-scout', title: 'Visit 2 zones', metric: 'zonesVisited', target: 2, reward: { money: 100, items: { potion: 1 } } },
-  { id: 'daily-trade', title: 'Complete 1 trade', metric: 'tradesCompleted', target: 1, reward: { money: 150, items: { crest_orb: 1 } } },
+  { id: 'daily-trade', title: 'Make a trade, or buy at the market stall', metric: 'tradesCompleted', target: 1, reward: { money: 150, items: { crest_orb: 1 } } },
 ];
 
 /** Exactly 3, fixed (legacy WEEKLY_GOALS on the spec's metrics). */
 export const WEEKLY_GOALS: readonly DailyMission[] = [
   { id: 'weekly-frontier-haul', title: 'Catch 5 creatures this week', metric: 'catches', target: 5, reward: { money: 500, items: { crest_orb: 2, potion: 2 } } },
   { id: 'weekly-challenger', title: 'Win 2 trainer or league battles', metric: 'trainerWins', target: 2, reward: { money: 600, items: { prism_orb: 1, superpotion: 1 } } },
-  { id: 'weekly-competitive', title: 'Fight 3 PvP battles', metric: 'pvpBattles', target: 3, reward: { money: 800, items: { prism_orb: 2 } } },
+  { id: 'weekly-competitive', title: 'Beat raid giants or battle trainers, 3 times', metric: 'pvpBattles', target: 3, reward: { money: 800, items: { prism_orb: 2 } } },
 ];
 
 /** 7 rows; day 7 repeats for every streak ≥ 7. */

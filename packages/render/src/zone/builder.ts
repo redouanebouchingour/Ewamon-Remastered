@@ -14,7 +14,7 @@
  */
 import { Color, Group, LOD, Mesh } from 'three/webgpu';
 import type { BufferGeometry, Material, Object3D , Vector3 } from 'three/webgpu';
-import type { BuildingSpec, CampTrophyKind, CampsHandle, HeightfieldData, ObstaclesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
+import type { BuildingSpec, CampTrophyKind, CampsHandle, HeightfieldData, ObstaclesHandle, TracesHandle, ZoneHandle, ZoneRegion, ZoneSpec } from '../contracts.js';
 import { TROPHY_KINDS, buildCampBanner, buildTrophy } from './generators/trophies.js';
 import type { LightSource, RenderStats } from '../descriptors.js';
 import type { MaterialLibrary } from '../materials/library.js';
@@ -501,6 +501,8 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   const obstacles = buildObstacles(spec, set, mat, views, record, root);
   // 6d. camp bases: each camp's banner and one object per trophy kind per slot, all hidden until `camps.set`
   const camps = yield* buildCampSteps(spec, set, mat, views, record, root);
+  // 6e. traces: other trainers' fires and flowers, hidden until `traces.set`
+  const traces = buildTraces(spec, set, mat, views, record, root);
   releaseShapeCache();
   yield 'obstacles';
   const chunkKeys = [...staticParts.keys()].sort((a, b) => a - b);
@@ -613,6 +615,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     ...(interiorSystem ? { interiors: interiorSystem } : {}),
     ...(obstacles ? { obstacles } : {}),
     ...(camps ? { camps } : {}),
+    ...(traces ? { traces } : {}),
     scatterInstances: () => fields.map((f) => ({ kind: f.kind.name, matrices: f.instanceData() })),
     stats: () => (deps.stats ? deps.stats() : createRenderStats()),
     updateLod(camera: Vector3, cameraObject: Object3D): number {
@@ -862,6 +865,49 @@ function* buildCampSteps(
     shown(id) {
       const e = made.get(id);
       return e === undefined ? null : { banner: e.banner.visible, trophies: [...e.shown] };
+    },
+  };
+}
+
+/**
+ * Traces (§10.7.10): a pool of the set's camp fire and of a flower patch beside a small stone, each kind one geometry, hidden until `set` puts
+ * them somewhere. Walk-through. null when the spec asks for none.
+ */
+function buildTraces(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) => Material, views: BufferGeometry[], record: (g: BufferGeometry) => void, root: Group): TracesHandle | null {
+  if (spec.traces === undefined) return null;
+  const h = spec.heightfield;
+  const made = (kind: string): PropGeo => {
+    const g = buildPropKind(set, kind, (spec.seed ^ idSeed(`trace:${kind}`)) >>> 0)!;
+    record(g.lod0); record(g.lod1); record(g.lod2);
+    return g;
+  };
+  const pool = (n: number, name: string, parts: readonly { readonly geo: PropGeo; readonly x: number; readonly z: number; readonly scale: number }[]): Group[] =>
+    Array.from({ length: n }, (_, i) => {
+      const g = new Group();
+      g.name = `ewa:trace:${name}:${i}`;
+      parts.forEach((p, k) => {
+        const o = objectFromGeo(p.geo, 0, material, `${g.name}:${k}`, views, true);
+        o.position.set(p.x, 0, p.z);
+        o.scale.setScalar(p.scale);
+        g.add(o);
+      });
+      g.rotation.y = i * 1.9;
+      g.visible = false;
+      root.add(g);
+      return g;
+    });
+  const fires = pool(spec.traces.fires, 'fire', [{ geo: made('campfire'), x: 0, z: 0, scale: 0.8 }]);
+  const flowers = pool(spec.traces.flowers, 'flower', [{ geo: made('flower_patch'), x: 0, z: 0, scale: 0.55 }, { geo: made('rock_s'), x: 0, z: -0.6, scale: 0.7 }]);
+  const put = (objs: readonly Group[], at: readonly { readonly x: number; readonly z: number }[]): void =>
+    objs.forEach((o, i) => {
+      const p = at[i];
+      o.visible = p !== undefined;
+      if (p !== undefined) o.position.set(p.x, heightClamped(h, p.x, p.z) - 0.03, p.z);
+    });
+  return {
+    set(f, w): void {
+      put(fires, f);
+      put(flowers, w);
     },
   };
 }

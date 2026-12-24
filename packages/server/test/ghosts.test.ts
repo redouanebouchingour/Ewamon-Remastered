@@ -87,11 +87,11 @@ describe('ghost trainers', () => {
 
     // the owner comes back: told once
     const j = await enter(s, owner, 'mirevale');
-    await waitFor(() => ofType(j.msgs, 'toast').some((m) => m.text === ghostReport(0, 1)), 5000);
+    await waitFor(() => ofType(j.msgs, 'whileAway').some((m) => m.lines.includes(ghostReport(0, 1)!)), 5000);
     await j.room.leave(true);
     const k = await enter(s, owner, 'mirevale');
     await new Promise((r) => setTimeout(r, 500));
-    expect(ofType(k.msgs, 'toast').some((m) => m.text.startsWith('While you were away'))).toBe(false);
+    expect(ofType(k.msgs, 'whileAway').some((m) => m.lines.some((x) => x.startsWith('While you were away')))).toBe(false);
     await k.room.leave(true);
   }, 60_000);
 

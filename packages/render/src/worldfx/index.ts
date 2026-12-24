@@ -93,7 +93,7 @@ export function hazeLevel(biome: Biome | null, daylight: number, w: WeatherKind)
 }
 
 /** What `WorldFx.field` can play (followers with field powers, §10.7.9). */
-export type FieldFxKind = 'burn' | 'dig' | 'dive' | 'diveMark' | 'sense' | 'senseRing' | 'wanted' | 'wantedRing' | 'gust' | 'updraft' | 'updraftLift';
+export type FieldFxKind = 'burn' | 'dig' | 'dive' | 'diveMark' | 'sense' | 'senseRing' | 'wanted' | 'wantedRing' | 'gust' | 'updraft' | 'updraftLift' | 'campfire' | 'warmth';
 /** Ewa Utopia's orb and strike effects (`WorldFx.catchFx`). */
 export type CatchFxKind = 'trail' | 'flash' | 'capture' | 'click' | 'caught' | 'burst' | 'thud' | 'aimRing' | 'strike' | 'wind';
 
@@ -265,7 +265,8 @@ export class WorldFx {
    * bramble, `dig` soil thrown up at a camp, `dive` a column of spray, `diveMark` a dark-water spot's slow ring and
    * bubbles, `sense` / `wanted` a mote on a ghost's haunt and `senseRing` / `wantedRing` where it walks now, `gust` a
    * glide's take-off along (dx, dz), `updraft` an Ewa Utopia updraft column's rising wisps and ring (emitted again and
-   * again while the column is near), `updraftLift` the burst as a trainer rides one. Reduced effects keep a few
+   * again while the column is near), `updraftLift` the burst as a trainer rides one, `campfire` another trainer's fire (again and
+   * again while it is near) and `warmth` somebody resting there. Reduced effects keep a few
    * particles.
    */
   field(kind: FieldFxKind, x: number, y: number, z: number, dx = 0, dz = 0): void {
@@ -281,6 +282,8 @@ export class WorldFx {
       case 'senseRing': p.emit(W.senseRing, x, y, z, 0, 0, 1); p.emit(W.sense, x, y + 0.6, z, 0, 0, 2); break;
       case 'wanted': p.emit(W.wanted, x, y, z, 0, 0, 1); break;
       case 'wantedRing': p.emit(W.wantedRing, x, y, z, 0, 0, 1); p.emit(W.wanted, x, y + 0.6, z, 0, 0, 2); break;
+      case 'campfire': p.emit(W.campFlame, x, y, z, 0, 0, s); break;
+      case 'warmth': p.emit(W.campFlame, x, y, z, 0, 0, 4 * s); p.emit(W.ember, x, y + 0.3, z, 0, 0, 6 * s); break;
       case 'gust': p.emit(W.gust, x, y, z, dx, dz, s); break;
       case 'updraft': p.emit(W.updraft, x, y, z, 0, 0, s); p.emit(W.updraftRing, x, y, z, 0, 0, 1); break;
       case 'updraftLift': p.emit(W.updraftLift, x, y, z, 0, 0, s * 1.5); p.emit(W.gust, x, y, z, 0, 0, 2 * s); break;

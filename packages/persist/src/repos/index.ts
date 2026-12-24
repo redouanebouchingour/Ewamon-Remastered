@@ -21,6 +21,8 @@ import { legendRepo } from './legends';
 import type { LegendRepo } from './legends';
 import { ghostRepo } from './ghosts';
 import type { GhostRepo } from './ghosts';
+import { traceRepo } from './traces';
+import type { TraceRepo } from './traces';
 import { breedingRepo } from './breeding';
 import type { BreedingRepo } from './breeding';
 import { nemesisRepo } from './nemeses';
@@ -89,6 +91,8 @@ export interface Repos {
   readonly legends: LegendRepo;
   /** ghost trainers: the party a trainer left with, and its fights (migration 0015) */
   readonly ghosts: GhostRepo;
+  /** traces of other trainers: guests at a fire, flowers (migration 0035) */
+  readonly traces: TraceRepo;
   /** breeding: the Daycare's egg timer and the eggs a trainer carries or keeps (migration 0016) */
   readonly breeding: BreedingRepo;
   /** nemeses: the wild creatures that beat or escaped a trainer and rose against them (migration 0017) */
@@ -142,6 +146,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     factions: factionRepo,
     legends: legendRepo,
     ghosts: ghostRepo,
+    traces: traceRepo,
     breeding: breedingRepo,
     nemeses: nemesisRepo,
     ecosystem: ecosystemRepo,
@@ -183,7 +188,8 @@ export type { SeasonStanding, SeasonWindow } from './seasons';
 export type { ZoneHonor } from './worldHonor';
 export type { FactionSide, FactionTotals } from './factions';
 export type { SeasonLegend } from './legends';
-export type { Ghost, GhostFight } from './ghosts';
+export type { Ghost, GhostDeed, GhostFight } from './ghosts';
+export type { Flower } from './traces';
 export type { Egg, EggPlace, NewEgg } from './breeding';
 export type { Nemesis, NemesisStatus, NewNemesis } from './nemeses';
 export type { EcoTake } from './ecosystem';

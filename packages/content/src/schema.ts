@@ -727,7 +727,9 @@ export const RaidHotspotSchema: z.ZodType<RaidHotspot> = z.object({
     hpMultiplier: z.number().positive(),
   }),
   minBadges: Int.min(0).max(8),
-  window: z.object({ utcHour: Int.min(0).max(23), minutes: Int.min(1).max(1440) }),
+  window: z
+    .object({ utcHour: Int.min(0).max(23), utcMinute: Int.min(0).max(59).optional(), minutes: Int.min(1).max(1440), everyHours: Int.min(1).max(24).optional() })
+    .refine((w) => 24 % (w.everyHours ?? 24) === 0 && w.minutes <= (w.everyHours ?? 24) * 60, 'everyHours divides the day and is longer than the window'),
 });
 
 // ─── §3.9 Battle Pass ────────────────────────────────────────────────────────

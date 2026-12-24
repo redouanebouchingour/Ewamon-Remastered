@@ -115,7 +115,7 @@ export const DIVE_LOOT: readonly { readonly item: string; readonly qty: number; 
   { item: 'star_piece', qty: 1, weight: 14 },
   { item: 'max_ether', qty: 1, weight: 12 },
   { item: 'tide_stone', qty: 1, weight: 10 },
-  { item: 'big_nugget', qty: 1, weight: 8 },
+  { item: 'nugget', qty: 1, weight: 8 },
   { item: 'full_restore', qty: 1, weight: 7 },
   { item: 'rarecandy', qty: 1, weight: 5 },
 ];

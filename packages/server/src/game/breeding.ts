@@ -8,6 +8,7 @@ import {
   EGG_SHINY_ODDS,
   EGG_SHINY_ODDS_SHINY_PARENT,
   HATCH_LEVEL,
+  NIGHT_EGG,
   breedRefusal,
   eggAbility,
   eggHonor,
@@ -16,6 +17,7 @@ import {
   eggSteps,
   hatchMoves,
   isBandbornPair,
+  isNightEgg,
 } from '@ewa/content';
 import type { BreedRefusal } from '@ewa/content';
 import { createRng } from '@ewa/core';
@@ -102,6 +104,7 @@ export function hatchling(content: ContentIndex, egg: Egg): NewCreature {
 }
 
 export function eggParents(content: ContentIndex, egg: Pick<Egg, 'parents'>): [string, string] {
+  if (isNightEgg(egg)) return [NIGHT_EGG.parent, NIGHT_EGG.parent];
   const names = egg.parents.map((p) => parentName(content, p));
   return [names[0] ?? '?', names[1] ?? '?'];
 }
@@ -116,6 +119,7 @@ export function eggView(content: ContentIndex, egg: Egg): EggView {
     parents: eggParents(content, egg),
     zoneId: egg.zoneId,
     laidAt: egg.laidAt.toISOString(),
+    ...(isNightEgg(egg) ? { readyAt: new Date(egg.laidAt.getTime() + NIGHT_EGG.restMs).toISOString() } : {}),
   };
 }
 

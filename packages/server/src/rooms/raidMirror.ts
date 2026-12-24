@@ -26,7 +26,7 @@ export function mirrorRaidView(rs: RaidState, v: RaidView, nameOf: (playerId: st
       row = new RaidSeat();
       rs.seats.set(pid, row);
     }
-    const name = nameOf(pid) ?? row.name;
+    const name = seat.name ?? nameOf(pid) ?? row.name;
     if (row.name !== name) row.name = name;
     if (row.species !== seat.species) row.species = seat.species;
     if (row.form !== seat.form) row.form = seat.form;

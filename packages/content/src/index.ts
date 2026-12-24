@@ -79,6 +79,7 @@ export type {
   QuestDef,
   QuestObjective,
   RaidHotspot,
+  RaidWindow,
   RosterReport,
   SeasonalEvent,
   SpawnTuning,
@@ -165,7 +166,14 @@ export type { FoeMember, WildAnswer } from './counter';
 /** Phase D5: the story quests (QUESTS without the achievements and the First Day checklist). */
 export const STORY_QUESTS: readonly QuestDef[] = QUESTS.filter((q) => (q.kind ?? 'story') === 'story');
 export { STORY } from './data/story';
-export { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS } from './data/liveops';
+export { DAILY_SWARMS, RAID_HOTSPOTS, RAID_MONEY_PER_LEVEL, RAID_TOGETHER, SEASONAL_EVENTS, oldRaidFlags, raidDoneFlag, raidMoney, raidWindowAt, raidWindowOpen } from './data/liveops';
+export { COMPANION_GHOST_SPAN, COMPANION_TEAM, companionLevel, companionLine, isRaidCompanion, raidCompanionId, raidPeople } from './data/raidCompanions';
+export type { CompanionPerson } from './data/raidCompanions';
+export { HELP_GIFT, TRACE, agoText, fireOwner, fireTarget, flowerTarget, namesText, traceNews } from './data/traces';
+export type { AwayNews } from './data/traces';
+export { STALL, STALL_ZONES, oldStallFlags, stallFlag, stallFor, stallPrice } from './data/stall';
+export type { StallOffer } from './data/stall';
+export { NIGHT_EGG, isNightEgg, nightEggFlag, nightEggLevel, oldNightEggFlags } from './data/nightEgg';
 export { SHINY_FALLBACK, SHINY_TUNING, shinyPaletteOf } from './data/shiny';
 export { SHINY_DERIVED } from './data/shinyDerived';
 export { BATTLE_PASS } from './data/battlePass';

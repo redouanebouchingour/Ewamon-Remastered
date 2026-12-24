@@ -95,7 +95,7 @@ describe('the facts on a board', () => {
     const a = buildRumours('mirevale', DAY, 'seed', WORLD, []);
     const near = new Set<string>(rumourZones('mirevale'));
     const raid = RAID_HOTSPOTS.find((h) => h.zoneId === 'mire_route')!;
-    expect(a.find((f) => f.kind === 'raid')?.text).toBe(`A level ${raid.boss.level} Thornback raid opens on Mire Route at ${String(raid.window.utcHour).padStart(2, '0')}:00 UTC for ${raid.window.minutes} minutes.`);
+    expect(a.find((f) => f.kind === 'raid')?.text).toBe(`A level ${raid.boss.level} Thornback raid opens on Mire Route every 2 hours, for ${raid.window.minutes} minutes.`);
     expect(a.find((f) => f.kind === 'bounty')?.zoneId).toBe('mire_route');
     // every local kind comes before the first non-local one
     const firstGlobal = a.findIndex((f) => f.zoneId === null || !near.has(f.zoneId));

@@ -121,6 +121,8 @@ export interface ZoneSpec {
   readonly obstacles?: readonly ObstacleSpec[];
   /** Camp bases (§10.7.10): the travellers' camps a player can hold (content `campOf`); absent / [] off the routes. */
   readonly camps?: readonly CampSpec[];
+  /** Traces (§10.7.10): how many fires and flowers can stand here at once; absent in towns. */
+  readonly traces?: TraceSlotsSpec;
   /**
    * Phase E3 (audit M2-link-east-1): the linked neighbours, keyed by the side of THIS zone they lie on. The skirt beyond
    * the field on that side follows the neighbour's terrain (its heightfield and its road / plaza layers, low detail, no
@@ -203,6 +205,15 @@ export interface CampsHandle {
   set(id: string, held: { readonly trophies: readonly (CampTrophyKind | null)[] } | null): void;
   /** what a camp shows now (null: unknown id) */
   shown(id: string): { readonly banner: boolean; readonly trophies: readonly (CampTrophyKind | null)[] } | null;
+}
+
+/**
+ * Traces of other trainers (§10.7.10): `fires` small camp fires and `flowers` flowers by a small stone, built hidden with the zone and set down
+ * where the room says one is. Walk-through; the heightfield is untouched.
+ */
+export interface TraceSlotsSpec { readonly fires: number; readonly flowers: number }
+export interface TracesHandle {
+  set(fires: readonly { readonly x: number; readonly z: number }[], flowers: readonly { readonly x: number; readonly z: number }[]): void;
 }
 
 // ---- Phase A interiors (content `PlacedInterior`, flattened by the client adapter) --------------------------------
@@ -309,6 +320,8 @@ export interface ZoneHandle {
   readonly obstacles?: ObstaclesHandle;
   /** Camp bases: the zone's camps (absent when the spec has none) */
   readonly camps?: CampsHandle;
+  /** Traces: other trainers' fires and flowers (absent when the spec has none) */
+  readonly traces?: TracesHandle;
   stats(): RenderStats;
   dispose(): void;                                            // idempotent; §10.5.9
 }

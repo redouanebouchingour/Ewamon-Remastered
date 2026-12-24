@@ -81,7 +81,7 @@ import {
 } from './encounters';
 import type { SpawnRecord } from './spawnDirector';
 import { beatFor, completeBeatInTx, flagSet, isStoryTrainer, storyTrainerBeat } from './storyBeats';
-import { RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
+import { RAID_AGAIN_MS, RAID_JOIN_RANGE_M, RaidRunner, RaidSession } from './raidSession';
 import { mirrorRaidView } from './raidMirror';
 import { TradeCoordinator } from './tradeSession';
 import { EggWalker } from './eggWalk';
@@ -93,17 +93,21 @@ import { shareViewPatches } from './viewPatches';
 import { advanceQuests, deliveriesFor, wantedSpecies } from '../game/quests';
 import { flairOf } from '../game/banner';
 import type { QuestEvent } from '../game/quests';
-import { STREAK_LAST_PREFIX, dailyLogin } from '../liveops/login';
-import { dayKey, hotspotDayKey, hotspotOpen, hotspotsFor, liveOpsModsFor } from '../liveops/schedule';
+import { STREAK_LAST_PREFIX, dailyLogin, streakFromFlags } from '../liveops/login';
+import { streakReward } from '../liveops/missions';
+import { dayKey, hotspotOpen, hotspotsFor, liveOpsModsFor } from '../liveops/schedule';
+import { raidCompanionsFor } from '../game/raidCompanions';
 import { WEATHER_FORMATS, regionWeatherAt, weatherAt, weatherBucket } from '../game/weather';
 import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
-import type { Ghost, Nemesis, WeatherCity } from '@ewa/persist';
+import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
+import { findNightEgg, readyAt } from '../game/nightEgg';
+import { fireView, flowerView, restAtFire, spaced, traceReport, tracesHere } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
 import { ambushesOn, tauntOf } from '../game/nemesis';
 import { GENTLE_WINS, gentleWild, hasQuestSpecies, wantedWild } from '../game/kindEncounter';
 import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
-import { WANTED_GHOST_CHANCE } from '@ewa/content';
+import { NIGHT_EGG, TRACE, WANTED_GHOST_CHANCE, fireOwner, nightEggFlag } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
 import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
@@ -259,6 +263,10 @@ export interface ZoneUserData {
    * stepped out and holds the player (`spotted` names it); `done` the fight started or could not, for this visit
    */
   rival: RivalVisit | null;
+  /** traces: the owners of the fires this player rested at */
+  readonly restedAt: Set<string>;
+  /** the egg by the fire: not asked for again before then (one is resting already) */
+  eggAskAt: number;
 }
 
 /** A recurring rival's visit to this route for one player (ZoneUserData.rival). */
@@ -338,6 +346,13 @@ export function entryPoint(dest: ZoneDef, dir: LinkDir, x: number, z: number): {
   return snapped === null ? { x: dest.spawn.x, z: dest.spawn.z } : { x: snapped[0], z: snapped[1] };
 }
 
+/** while an egg rests, a won fight asks the database again at most this often */
+const EGG_ASK_MS = 10 * 60_000;
+/** a reward granted this recently, at the login before this join, is still news */
+const DAILY_TELL_MS = 5 * 60_000;
+/** player id -> the UTC day whose reward they were told of */
+const dailyTold = new Map<string, string>();
+
 function roomLimitKey(type: ClientMessageType): LimitKey {
   if (type in LIMITS) return type as LimitKey;
   if (type.startsWith('raid')) return 'raid';
@@ -395,8 +410,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   /** presence subscriptions held by this room, released in onDispose */
   private readonly subs: [string, (m: never) => void][] = [];
   /** `${hotspotId}:${dayKey}` windows this room already opened (or yielded) — a window opens at most once */
-  private readonly raidWindows = new Set<string>();
   private raidCheckAt = 0;
+  /** the next raid of an open window waits until then after one is over */
+  private raidAgainAt = 0;
   /** Phase D7: the weather bucket state.weather was derived for */
   private weatherBucketAt = Number.NaN;
   /** Phase D9: the fishing stream (seeded from the room seed; independent of the room's other forks) */
@@ -409,6 +425,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private roamerCaught: { season: number; caught: boolean } | null = null;
   /** ghost trainers: this zone's recent ghosts (read with the shadow, once a minute) and their own stream */
   private ghosts: readonly Ghost[] = [];
+  /** traces: the fires (ghosts whose owners are away) and flowers this zone shows, read with the ghosts; what each player was last sent */
+  private fires: readonly Ghost[] = [];
+  private flowers: readonly Flower[] = [];
+  private readonly tracesSent = new WeakMap<ZoneClient, string>();
   private ghostRng: Rng | null = null;
   /** the bounty board: which of this zone's ghosts are wanted now (read with the ghosts, once a minute) */
   private wanted: ReadonlySet<string> = new Set();
@@ -796,6 +816,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       glide: null,
       senseReadyAt: 0,
       rival: null,
+      restedAt: new Set(),
+      eggAskAt: 0,
     };
     // followers: the lead walks behind the player from the first frame (other players see it through the AOI view)
     this.setLead(client.userData, ps, loaded.party);
@@ -813,7 +835,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
     // §30.9.1: the first room join of a UTC day grants the daily login (once per day, shared with POST /auth/login);
     // the flag cache loaded above already says whether today's grant happened, so a same-day join costs nothing
-    if (!client.userData.flags.has(`${STREAK_LAST_PREFIX}${dayKey(this.now())}`)) void this.grantDailyLogin(client, playerId);
+    const daily = client.userData.flags.has(`${STREAK_LAST_PREFIX}${dayKey(this.now())}`) ? this.dailyJustGranted(playerId) : this.grantDailyLogin(client, playerId);
     // Phase C3: the first join of this zone (fresh join or handover arrival) writes `visited:<zone>` (world map, fast travel)
     if (!client.userData.flags.has(visitedFlag(this.zone.id))) void this.markVisited(client, playerId);
 
@@ -832,10 +854,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await deps.repos.db.transaction((tx) => deps.repos.runs.start(tx, playerId, new Date(deps.clock()))).catch((e: unknown) => deps.log.error({ err: e, playerId }, 'play clock start failed'));
     // weather from real life: the city's weather (the cached answer at once, else one lookup)
     void this.refreshRealWeather(client);
-    // ghost trainers: how the player's ghost fared while they were away
-    void this.ghostWelcome(client, playerId);
-    // camp bases: the camp log since the player was last told
-    void this.campWelcome(client, playerId);
+    // what happened without them: the day's reward, their ghost, their fire, their camp
+    void this.welcomeBack(client, playerId, daily);
+    // traces: the fires and flowers of this zone
+    void this.loadTraces(client, playerId);
     // a recurring rival: now and then, on a route, the rival is here (it shows itself after a walk)
     void this.armRival(client).catch((e: unknown) => deps.log.warn({ err: e, playerId }, 'rival arm failed'));
     // breeding: the eggs the player carries count the steps walked here
@@ -909,11 +931,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const pending = this.rankedArena.involving(playerId);
       if (pending !== null) this.rankedArena.cancel(pending.match.matchId, playerId);
     }
+    // Ewa Utopia: a trainer who left mid-flight is saved where they last stood on the ground
+    const sx = ud.airborne === true && ud.groundX !== undefined ? ud.groundX : (ps?.x ?? 0);
+    const sz = ud.airborne === true && ud.groundZ !== undefined ? ud.groundZ : (ps?.z ?? 0);
     if (ps !== undefined && !movedAway) {
-      // Ewa Utopia: a trainer who left mid-flight is saved where they last stood on the ground
-      const ud0 = client.userData;
-      const sx = ud0?.airborne === true && ud0.groundX !== undefined ? ud0.groundX : ps.x;
-      const sz = ud0?.airborne === true && ud0.groundZ !== undefined ? ud0.groundZ : ps.z;
       await deps.repos.db
         .transaction((tx) => deps.repos.players.setPosition(tx, playerId, this.zone.id, sx, sz, ps.angle))
         .catch((e: unknown) => deps.log.error({ err: e, playerId }, 'leave position write failed'));
@@ -923,7 +944,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const name = client.auth?.username;
       if (name !== undefined) {
         await deps.repos.db
-          .transaction(async (tx) => deps.repos.ghosts.save(tx, playerId, name, this.zone.id, await deps.repos.creatures.party(tx, playerId), new Date(deps.clock())))
+          .transaction(async (tx) => deps.repos.ghosts.save(tx, playerId, name, this.zone.id, await deps.repos.creatures.party(tx, playerId), new Date(deps.clock()), ps === undefined ? null : { x: sx, z: sz }))
           .catch((e: unknown) => deps.log.error({ err: e, playerId }, 'ghost save failed'));
       }
       // camp bases: the camp's guard becomes the party the owner left with
@@ -1087,6 +1108,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       this.roamerCaught = { season, caught: legend !== null };
       // ghost trainers: this zone's recent ghosts
       this.ghosts = await deps.repos.db.transaction((tx) => deps.repos.ghosts.recent(tx, this.zone.id, new Date(now - GHOST_DAYS * 86_400_000), GHOSTS_PER_ZONE));
+      await this.readTraces(now);
       // the bounty board: its upkeep (expired posts refunded, the game's bounties on schedule) and which ghosts are wanted
       if (deps.env.BOUNTIES !== 'off') {
         await boardUpkeep(deps.repos, now, deps.log);
@@ -1132,18 +1154,40 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.sendMsg(client, { type: 'realWeather', kind });
   }
 
-  private async grantDailyLogin(client: ZoneClient, playerId: string): Promise<void> {
+  private dailyText(streak: number): string {
+    const r = streakReward(streak);
+    const items = Object.entries(r.items).map(([id, n]) => `${n > 1 ? `${n} ` : ''}${this.itemName(id)}`);
+    return `Day ${streak}: ${[r.money.toLocaleString('en-US'), ...items].join(' and ')} in your bag.`;
+  }
+
+  /** The reward the login itself granted a moment ago (`POST /auth/login`): told here, where the player can read it, once a day. */
+  private async dailyJustGranted(playerId: string): Promise<string | null> {
+    const today = dayKey(this.now());
+    if (dailyTold.get(playerId) === today) return null;
+    const { at, flags } = await this.deps.repos.db.transaction(async (tx) => ({
+      at: await this.deps.repos.progress.flagSetAt(tx, playerId, `${STREAK_LAST_PREFIX}${today}`),
+      flags: await this.deps.repos.progress.flags(tx, playerId),
+    }));
+    if (at === null || this.now() - at.getTime() > DAILY_TELL_MS) return null;
+    dailyTold.set(playerId, today);
+    const streak = streakFromFlags(flags);
+    // the very first day has enough to say
+    return streak > 1 ? this.dailyText(streak) : null;
+  }
+
+  private async grantDailyLogin(client: ZoneClient, playerId: string): Promise<string | null> {
     const deps = this.deps;
     const g = await deps.repos.db.transaction((tx) => dailyLogin(tx, deps.repos, playerId, this.now())).catch((e: unknown) => {
       deps.log.warn({ err: e, playerId }, 'daily login grant failed');
       return null;
     });
-    if (g === null || client.userData === undefined) return;
+    if (g === null || client.userData === undefined) return null;
+    dailyTold.set(playerId, dayKey(this.now()));
     for (const [item, qty] of Object.entries(g.inventory)) client.userData.inventory[item] = qty;
     this.applyFlags(client.userData, g.flags);
     this.sendMsg(client, { type: 'inventoryDelta', items: { ...g.inventory }, money: g.money, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
     this.sendMsg(client, progressionOnly({ trainerExp: g.trainerExp, trainerLevel: g.trainerLevel, flags: [...g.flags], ...(g.questProgress.length > 0 ? { questProgress: [...g.questProgress] } : {}) }));
-    this.sendMsg(client, { type: 'toast', level: 'success', text: `Day ${g.streak} in a row: your daily reward is in your bag` });
+    return this.dailyText(g.streak);
   }
 
   /** Phase C3: persists `visited:<zone>` once, through `applyFlags`, and tells the client (progressionDelta). */
@@ -1647,6 +1691,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const spotted = ud.spotted !== null && !ud.spotted.checking && m.kind === 'npc' && ud.spotted.trainerId === m.targetId;
     if (ud.spotted !== null && !spotted) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'spotted' });
     if (spotted) return this.startSpotted(client, ud, ps, m.targetId);
+    if (m.kind === 'fire') return this.onRest(client, ud, ps, m.targetId);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
     const target = findTarget(this.zone, m.kind, m.targetId, ud.flags);
     const cell = ud.cell ?? cellOf(ps.x, ps.z);
@@ -2407,12 +2452,71 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     }
   }
 
-  /** Camp bases: on coming back, what happened at the player's camp while they were away (each raid told once). */
-  private async campWelcome(client: ZoneClient, playerId: string): Promise<void> {
+  /**
+   * On coming back: what happened without the player, in one message the client shows when the world stands there (`whileAway`): the day's
+   * reward, the raids their team stood in, who rested at their fire, their ghost's fights, their camp. Each thing is told once.
+   */
+  private async welcomeBack(client: ZoneClient, playerId: string, daily: Promise<string | null>): Promise<void> {
     const deps = this.deps;
-    if (deps.env.CAMPS !== 'on') return;
-    const raids = await deps.repos.db.transaction((tx) => deps.repos.camps.report(tx, playerId)).catch(() => []);
-    for (const text of campWelcome(raids.map((r) => ({ raider: r.raiderName, won: r.won, cut: r.cut, tookOver: r.tookOver })))) this.sendMsg(client, { type: 'toast', level: 'info', text });
+    try {
+      const day = await daily;
+      const r = await deps.repos.db.transaction((tx) => traceReport(tx, deps.repos, playerId));
+      const raids = deps.env.CAMPS === 'on' ? await deps.repos.db.transaction((tx) => deps.repos.camps.report(tx, playerId)) : [];
+      if (r.money !== null) this.sendMsg(client, { type: 'inventoryDelta', items: {}, money: r.money, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
+      const ghost = ghostReport(r.fights.won, r.fights.lost);
+      const lines = [...(day !== null ? [day] : []), ...r.lines, ...(ghost !== null ? [ghost] : []), ...campWelcome(raids.map((x) => ({ raider: x.raiderName, won: x.won, cut: x.cut, tookOver: x.tookOver })))].slice(0, 8);
+      if (lines.length > 0) this.sendMsg(client, { type: 'whileAway', lines });
+    } catch (e) {
+      deps.log.warn({ err: e, playerId }, 'welcome back failed');
+    }
+  }
+
+  /** Traces: once a minute, the ghosts whose owners are away (their fires) and the flowers; everybody here is sent what changed. */
+  private async readTraces(now: number): Promise<void> {
+    if (!tracesHere(this.zone.id)) return;
+    const deps = this.deps;
+    const away = await Promise.all(this.ghosts.map(async (g) => ((await deps.presenceMirror.lookup(g.playerId)) === null ? g : null)));
+    this.fires = spaced(away.filter((g) => g !== null), (g) => g.at, this.zone.id, this.heightfield, TRACE.fires);
+    const flowers = await deps.repos.db.transaction((tx) => deps.repos.traces.flowers(tx, this.zone.id, new Date(now - TRACE.flowerDays * 86_400_000), 40));
+    this.flowers = spaced(flowers, (f) => f, this.zone.id, this.heightfield, TRACE.flowers);
+    for (const c of this.clients) this.sendTraces(c);
+  }
+
+  private async loadTraces(client: ZoneClient, playerId: string): Promise<void> {
+    if (!tracesHere(this.zone.id)) return;
+    const rested = await this.deps.repos.db.transaction((tx) => this.deps.repos.traces.restedAt(tx, playerId)).catch(() => []);
+    if (client.userData === undefined) return;
+    for (const id of rested) client.userData.restedAt.add(id);
+    this.sendTraces(client);
+  }
+
+  /** What this player may see (never their own fire, nobody they blocked or were blocked by), when it differs from what they have. */
+  private sendTraces(client: ZoneClient): void {
+    const ud = client.userData;
+    if (ud === undefined) return;
+    const hidden = (id: string): boolean => this.blockPeers.get(ud.playerId)?.has(id) === true;
+    const fires = this.fires.filter((g) => g.playerId !== ud.playerId && !hidden(g.playerId)).map((g) => fireView(g, ud.restedAt.has(g.playerId)));
+    const flowers = this.flowers.filter((f) => !hidden(f.ownerId)).map(flowerView);
+    const key = JSON.stringify([fires, flowers]);
+    if (this.tracesSent.get(client) === key || (fires.length + flowers.length === 0 && !this.tracesSent.has(client))) return;
+    this.tracesSent.set(client, key);
+    this.sendMsg(client, { type: 'traces', zoneId: this.zone.id, fires, flowers });
+  }
+
+  /** `interact { kind: 'fire' }`: rest at another trainer's fire. The team is healed, once per fire, and the owner hears of it. */
+  private async onRest(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, targetId: string): Promise<void> {
+    const deps = this.deps;
+    const name = fireOwner(targetId);
+    const fire = this.fires.find((g) => g.name === name && g.playerId !== ud.playerId);
+    if (fire === undefined || fire.at === null || this.blockPeers.get(ud.playerId)?.has(fire.playerId) === true) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (!this.near(ps, fire.at.x, fire.at.z, TRACE.reachM + 1)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    const me = client.auth?.username ?? ps.name;
+    const team = ud.restedAt.has(fire.playerId) ? null : await deps.repos.db.transaction((tx) => restAtFire(tx, deps.repos, deps.content, fire.playerId, { id: ud.playerId, name: me }, new Date(this.now())));
+    ud.restedAt.add(fire.playerId);
+    if (team === null) return this.sendMsg(client, { type: 'toast', level: 'info', text: `You already rested at ${fire.name}'s fire.` });
+    this.sendMsg(client, { type: 'inventoryDelta', items: {}, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: team });
+    this.sendMsg(client, { type: 'toast', level: 'success', text: `You rest at ${fire.name}'s fire. Your team is healed, and ${fire.name} will hear you were here.` });
+    this.sendTraces(client);
   }
 
   /**
@@ -2503,15 +2607,6 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (ud.battleId === 'pending') ud.battleId = null;
       throw e;
     }
-  }
-
-  /** Ghost trainers: on coming back, how the player's ghost fared while they were away (each fight told once). */
-  private async ghostWelcome(client: ZoneClient, playerId: string): Promise<void> {
-    const deps = this.deps;
-    const fights = await deps.repos.db.transaction((tx) => deps.repos.ghosts.report(tx, playerId)).catch(() => []);
-    const won = fights.filter((f) => f.won).length;
-    const text = ghostReport(won, fights.length - won);
-    if (text !== null) this.sendMsg(client, { type: 'toast', level: 'info', text });
   }
 
   /** A grass / surf encounter's battle: none without a usable creature, none below the lead's level under a repel. */
@@ -2736,6 +2831,23 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     });
   }
 
+  /** The egg by the fire (content nightEgg.ts): a won fight finds the day's egg, when none rests already. */
+  private async nightEgg(client: ZoneClient, ud: ZoneUserData): Promise<void> {
+    const now = this.now();
+    if (ud.wins < NIGHT_EGG.wins || now < ud.eggAskAt || ud.flags.has(nightEggFlag(dayKey(now)))) return;
+    ud.eggAskAt = now + EGG_ASK_MS;
+    const deps = this.deps;
+    try {
+      const r = await deps.repos.db.transaction((tx) => findNightEgg(tx, deps.repos, deps.content, ud.playerId, this.zone.id, deps.worldSeed, now));
+      if (r === null || client.userData === undefined) return;
+      this.applyFlags(ud, [r.flag]);
+      this.sendMsg(client, progressionOnly({ flags: [r.flag] }));
+      this.sendMsg(client, { type: 'nightEgg', eggId: r.egg.id, readyAt: readyAt(r.egg) });
+    } catch (e) {
+      deps.log.warn({ err: e, playerId: ud.playerId }, 'night egg failed');
+    }
+  }
+
   private onBattleEnd(session: BattleSession, outcome: Parameters<BattleHost['onEnd']>[1]): void {
     this.state.battles.delete(session.id);
     // Phase D14: a tower fight hands its result (already written in the end transaction) to the run
@@ -2747,7 +2859,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const c = this.clientOf(seat.playerId);
       if (c?.userData !== undefined && (c.userData.battleId === session.id || c.userData.battleId === 'pending')) c.userData.battleId = null;
       if (c?.userData !== undefined) c.userData.encounterGraceM = Math.max(c.userData.encounterGraceM, ENCOUNTER_GRACE_M);
-      if (c?.userData !== undefined && typeof outcome === 'object' && (outcome.winner === seat.side || outcome.winner === 'caught')) c.userData.wins += 1;
+      if (c?.userData !== undefined && typeof outcome === 'object' && (outcome.winner === seat.side || outcome.winner === 'caught')) {
+        c.userData.wins += 1;
+        if (session.tower !== true && session.format !== 'pvp') void this.nightEgg(c, c.userData);
+      }
       this.deps.presenceMirror.setBattle(seat.playerId, null);
     }
     if (session.spawnId !== null && (this.spawns !== null || this.wild !== null)) {
@@ -2799,7 +2914,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         const h = raid.session.hotspot;
         if (Math.hypot(ps.x - h.x, ps.z - h.z) > RAID_JOIN_RANGE_M) return reply({ code: 'notAllowed', detail: 'tooFar' });
         const err = await raid.join(ud.playerId, this.now());
-        if (err === null) this.sendMsg(client, { type: 'toast', level: 'success', text: 'You joined the raid' });
+        if (err === null) this.sendMsg(client, { type: 'toast', level: 'success', text: raid.helpsOnly(ud.playerId) ? 'You joined the raid. It paid you today already: this time you help' : 'You joined the raid' });
         return reply(err);
       }
       case 'raidReady':
@@ -2824,7 +2939,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // giant raids: the boss's bar is set by the fighters present when the fight starts (GIANT_SEAT_HP)
     // Ewa Utopia: a den fights on the ground of the region it stands in
     const biome = regionAt(this.zone.id, h.x, h.z)?.biome ?? this.zone.biome;
-    const session = new RaidSession(h, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[biome], undefined, { seatScaledHp: true });
+    const session = new RaidSession(h, this.worldRng.fork(), this.deps.content, now, TERRAIN_BY_BIOME[biome], undefined, { seatScaledHp: true, lobbyFromFirstJoin: true });
     const runner = new RaidRunner(session, {
       repos: this.deps.repos,
       content: this.deps.content,
@@ -2838,7 +2953,17 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           const c = this.clientOf(playerId);
           if (c?.userData !== undefined) c.userData.inventory = { ...inv };
         },
+        nameOf: (playerId) => this.state.players.get(playerId)?.name,
       },
+      companions: (trainers) =>
+        raidCompanionsFor(
+          {
+            repos: this.deps.repos, content: this.deps.content, zone: this.zone, now: this.now(), seed: this.deps.worldSeed,
+            online: async (id) => (await this.deps.presenceMirror.lookup(id)) !== null,
+          },
+          h,
+          trainers,
+        ),
     });
     this.raid = runner;
     const rs = new RaidState();
@@ -2887,7 +3012,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     return hotspotOpen(h, now) || this.forcedRaid() === h.id;
   }
 
-  /** §30.2.8 step 7 (raid half) + §30.9.2 hotspot scheduling (shard 0, once a second). */
+  /** §30.2.8 step 7 (raid half) + §30.9.2 hotspot scheduling (every shard, once a second). */
   raidPass(now: number): void {
     if (now >= this.raidCheckAt) {
       this.raidCheckAt = now + 1000;
@@ -2895,41 +3020,27 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     }
     const raid = this.raid;
     if (raid === null) return;
-    if (raid.session.phase === 0 && !this.raidOpen(raid.session.hotspot, now)) raid.close(now); // window ended, no fight
+    // the window ended with nobody in the lobby (whoever is in it may still start)
+    if (raid.session.phase === 0 && raid.session.participants.size === 0 && !this.raidOpen(raid.session.hotspot, now)) raid.close(now);
     if (raid.finished(now)) {
       this.raid = null;
       this.state.raid = null;
       this.metrics.raid = false;
+      this.raidAgainAt = now + RAID_AGAIN_MS;
       return;
     }
     raid.tick(now).catch((e: unknown) => this.deps.log.error({ err: e }, 'raid tick failed'));
     this.mirrorRaid(now);
   }
 
-  /** Election: `ewa:raid:<hotspotId>:<dayKey>` — the first setex after a get miss wins; a lost race yields. */
+  /**
+   * While a hotspot's window is open there is a raid at it, in every shard: one that is over makes room for the next. A raid pays each trainer
+   * once a day, so nobody gains by staying, and nobody who arrives late finds an empty ring.
+   */
   private scheduleRaids(now: number): void {
-    if (this.raid !== null || this.metadata.shard !== 0) return;
-    for (const h of hotspotsFor(this.zone.id)) {
-      if (!this.raidOpen(h, now)) continue;
-      // the dev-forced raid opens again every 10 minutes (its own window key), a scheduled one once a day
-      const window = this.forcedRaid() === h.id && !hotspotOpen(h, now) ? `${h.id}:dev:${Math.floor(now / 600_000)}` : `${h.id}:${hotspotDayKey(h, now)}`;
-      if (this.raidWindows.has(window)) continue;
-      this.raidWindows.add(window);
-      void this.electRaid(h, window, now);
-      return;
-    }
-  }
-
-  private async electRaid(h: RaidHotspot, window: string, now: number): Promise<void> {
-    const key = `ewa:raid:${window}`;
-    const cur = await this.presence.get(key);
-    if (cur === null || cur === undefined) {
-      await this.presence.setex(key, this.roomId, 3600);
-      if ((await this.presence.get(key)) !== this.roomId) return;
-    } else if (cur !== this.roomId) {
-      return;
-    }
-    if (this.raid === null) this.openRaid(h, now);
+    if (this.raid !== null || now < this.raidAgainAt) return;
+    const h = hotspotsFor(this.zone.id).find((x) => this.raidOpen(x, now));
+    if (h !== undefined) this.openRaid(h, now);
   }
 
   // ─── challenges (§30.4.5) ───────────────────────────────────────────────────

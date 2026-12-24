@@ -657,6 +657,15 @@ export interface DailySwarm {
   readonly weightBoost: number;
 }
 
+/** When a raid opens (UTC): at `utcHour:utcMinute` for `minutes`, and again every `everyHours` (24 when absent: once a day). */
+export interface RaidWindow {
+  readonly utcHour: number;
+  readonly utcMinute?: number;
+  readonly minutes: number;
+  /** a divisor of 24 */
+  readonly everyHours?: number;
+}
+
 export interface RaidHotspot {
   readonly id: string;
   readonly zoneId: ZoneId;
@@ -664,7 +673,7 @@ export interface RaidHotspot {
   readonly z: number;
   readonly boss: { readonly species: string; readonly level: number; readonly hpMultiplier: number };
   readonly minBadges: number;
-  readonly window: { readonly utcHour: number; readonly minutes: number };
+  readonly window: RaidWindow;
 }
 
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;

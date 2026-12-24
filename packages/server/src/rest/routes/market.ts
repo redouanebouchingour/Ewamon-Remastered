@@ -4,12 +4,16 @@
  * contract around them: rate limits, the in-battle guard for listing, dex marks and `tradeComplete` trainer exp
  * on buy-now, and the caller's `inventoryDelta` (P1).
  */
-import { TRAINER_EXP } from '@ewa/core';
+import { STALL_ZONES, challengeActive, encounterTableFor, oldStallFlags, stallFlag, stallFor } from '@ewa/content';
+import { TRAINER_EXP, createRng } from '@ewa/core';
 import type { CreatureInstance } from '@ewa/core';
 import type { ListingView as PersistListing, Tx } from '@ewa/persist';
-import { BidReq, ListCreateReq, ListingDetailRes, ListingListRes, ListingMutationRes, ListingParams, MarketQuery, MarketSearchRes } from '@ewa/protocol';
+import { BidReq, ListCreateReq, ListingDetailRes, ListingListRes, ListingMutationRes, ListingParams, MarketQuery, MarketSearchRes, StallBuyReq, StallBuyRes, StallResSchema } from '@ewa/protocol';
 import type { ListingView } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
+import { newCreature } from '../../game/creatures';
+import { advanceQuests } from '../../game/quests';
+import { DAY_MS, dayKey } from '../../liveops/schedule';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, inventoryDeltaBody, iso, out, rateLimit, refuseInBattle, requireAuth } from '../http';
 import type { RestDeps } from '../http';
@@ -76,6 +80,51 @@ export function registerMarketRoutes(app: FastifyInstance, deps: RestDeps): void
   app.get('/marketplace/my/bids', bearer, async (req) => {
     const rows = await repos.db.transaction((tx) => repos.market.myBids(tx, req.user.sub));
     return out(deps, ListingListRes, rows.map(listingView));
+  });
+
+  // the market's own stall (content stall.ts)
+  const stallView = (flags: readonly string[], badges: number, nowMs: number) => {
+    const day = dayKey(nowMs);
+    const offers = stallFor(day, badges, STALL_ZONES.map((z) => encounterTableFor(z)).filter((t) => t !== null), (id) => deps.content.species(id).legendary);
+    return { dayKey: day, nextAt: (Math.floor(nowMs / DAY_MS) + 1) * DAY_MS, offers: offers.map((o) => ({ ...o, sold: flags.includes(stallFlag(day, o.slot)) })) };
+  };
+
+  app.get('/marketplace/stall', bearer, async (req) => {
+    const me = req.user.sub;
+    const now = clock();
+    const r = await repos.db.transaction(async (tx) => stallView(await repos.progress.flags(tx, me), (await repos.progress.badges(tx, me)).length, now));
+    return out(deps, StallResSchema, r);
+  });
+
+  /** One of each a day, paid at once, into the box. Refused in a challenge run (its creatures are the ones it met). */
+  app.post('/marketplace/stall/buy', bearer, async (req) => {
+    const body = StallBuyReq.parse(req.body);
+    const me = req.user.sub;
+    const nowMs = clock();
+    const now = new Date(nowMs);
+    const r = await repos.db.transaction(async (tx) => {
+      const row = await repos.players.lock(tx, me);
+      const flags = await repos.progress.flags(tx, me);
+      if (challengeActive(flags) !== null) throw new HttpError(409, 'challenge');
+      const badges = (await repos.progress.badges(tx, me)).length;
+      const stall = stallView(flags, badges, nowMs);
+      const offer = stall.offers.find((o) => o.slot === body.slot);
+      if (offer === undefined || offer.sold || body.dayKey !== stall.dayKey) throw new HttpError(409, 'stallGone');
+      if (row.money < offer.price) throw new HttpError(409, 'InsufficientFunds');
+      const money = await repos.players.addMoney(tx, me, -offer.price);
+      const flag = stallFlag(stall.dayKey, offer.slot);
+      await repos.progress.clearFlags(tx, me, oldStallFlags(stall.dayKey, flags));
+      await repos.progress.setFlags(tx, me, [flag], now);
+      const abilities = deps.content.species(offer.speciesId).abilities;
+      const ability = abilities[createRng(`${deps.worldSeed}:stall:${me}:${nowMs}`).int(abilities.length)]!;
+      const c = await repos.creatures.insert(tx, newCreature(deps.content, offer.speciesId, offer.level, { ownerId: me, ability }), { kind: 'box', index: 'nextBox' });
+      await repos.progress.markSeen(tx, me, offer.speciesId, now);
+      await repos.progress.markCaught(tx, me, offer.speciesId, false, now);
+      await advanceQuests(tx, repos, me, [{ kind: 'stall' }], nowMs);
+      await repos.audit.write(tx, { actorId: me, action: 'market.stall', subject: c.id, detail: { species: offer.speciesId, level: offer.level, price: offer.price } }, now);
+      return { stall: stallView([...flags, flag], badges, nowMs), inventoryDelta: inventoryDeltaBody({ money, creaturesAdded: [toInstance(c)], placement: { [c.id]: 'box' } }) };
+    });
+    return out(deps, StallBuyRes, r);
   });
 
   app.get('/marketplace/:id', bearer, async (req) => {

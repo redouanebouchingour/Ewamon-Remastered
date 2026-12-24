@@ -8,13 +8,13 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { FACTION_POINTS, RAID_HOTSPOTS, getHeightfield, nearestWalkable, seasonAt } from '@ewa/content';
+import { FACTION_POINTS, RAID_HOTSPOTS, getHeightfield, nearestWalkable, raidDoneFlag, raidMoney, seasonAt } from '@ewa/content';
 import type { RaidHotspot } from '@ewa/content';
 import { TRAINER_EXP, calcMaxHp, createRng, creatureOutsideGiant, digestBattleState } from '@ewa/core';
 import type { Action, CreatureInstance } from '@ewa/core';
 import { RaidState } from '@ewa/protocol';
 import { newCreature } from '../src/game/creatures';
-import { GIANT_SEAT_HP, RAID_CATCH_WINDOW_MS, RAID_ENRAGE_HP, RAID_LOBBY_MS, RAID_MAX_PLAYERS, RAID_MONEY_PER_LEVEL, RaidSession, raidFeedHits } from '../src/rooms/raidSession';
+import { COMPANION_SEAT_HP, GIANT_SEAT_HP, RAID_AGAIN_MS, RAID_CATCH_WINDOW_MS, RAID_ENRAGE_HP, RAID_LINGER_MS, RAID_LOBBY_MS, RAID_MAX_PLAYERS, RaidSession, raidFeedHits } from '../src/rooms/raidSession';
 import type { RaidPhase } from '../src/rooms/raidSession';
 import type { ZoneRoom } from '../src/rooms/ZoneRoom';
 import { api, content, enter, ofType, placePlayer, rawQuery, register, sleep, startServer, waitFor } from './helpers';
@@ -227,6 +227,69 @@ describe('giant raids (pure)', () => {
   });
 });
 
+describe('companions (2026-12-24)', () => {
+  const BOSS: RaidHotspot = { ...WEAK_BOSS, boss: { species: 'thornback', level: 30, hpMultiplier: 12 } };
+  const mk = (): RaidSession => new RaidSession(BOSS, createRng('companions'), content, 0, 'none', 'x', { seatScaledHp: true, lobbyFromFirstJoin: true });
+  const comp = (id: string, ownerId: string | null = null) => ({ id, name: id, ownerId, party: party('c0', 'embrock', 30) });
+
+  it('fill free seats, make room for a trainer, leave with the last one, and step back for their own owner', () => {
+    const s = mk();
+    expect(s.addCompanion(comp('npc:a'), 0)).toBe(false); // nobody to stand beside
+    s.join('p1', party('1', 'embrock', 30), 8, 0);
+    for (const c of [comp('ghost:kim', 'p3'), comp('npc:a'), comp('npc:b')]) expect(s.addCompanion(c, 0)).toBe(true);
+    expect(s.addCompanion(comp('npc:c'), 0)).toBe(false);
+    s.join('p2', party('2', 'embrock', 30), 8, 0);
+    expect([...s.participants.keys()]).toEqual(['p1', 'ghost:kim', 'npc:a', 'p2']);
+    s.join('p3', party('3', 'embrock', 30), 8, 0);
+    expect([...s.participants.keys()]).toEqual(['p1', 'npc:a', 'p2', 'p3']);
+    for (const p of ['p1', 'p2', 'p3']) s.leave(p);
+    expect(s.participants.size).toBe(0);
+  });
+
+  it('add a little to the bar, wait for nobody, act by themselves and grow giant once', () => {
+    const s = mk();
+    s.join('p1', party('1', 'embrock', 60), 8, 0);
+    s.addCompanion(comp('npc:a'), 0);
+    s.addCompanion(comp('npc:b'), 0);
+    s.ready('p1');
+    expect(s.tick(1)).toBe(true);
+    const whole = calcMaxHp(content.species('thornback').baseHp, 30) * 12;
+    expect(s.bossBattler.maxHp).toBe(Math.floor(whole * (GIANT_SEAT_HP[0]! + 2 * COMPANION_SEAT_HP)));
+    let grew = 0;
+    for (let i = 0; i < 5 && s.phase < 3; i++) {
+      expect(s.allActed()).toBe(false);
+      expect(s.action('p1', s.round, firstMove(s, 'p1'))).toBeNull();
+      expect(s.allActed()).toBe(true);
+      const r = s.prepareRound();
+      grew += raidFeedHits(r).filter((h) => h.grew && h.playerId !== 'p1').length;
+      s.commitRound(r, i + 2);
+    }
+    expect(grew).toBe(2);
+    expect(s.companions().every((c) => c.damage > 0)).toBe(true);
+  });
+
+  it('do not fight on alone: the raid is over when the last trainer is down', () => {
+    const s = mk();
+    s.join('p1', party('1', 'mossling', 2), 8, 0);
+    s.addCompanion(comp('npc:a'), 0);
+    s.ready('p1');
+    s.tick(1);
+    for (let i = 0; i < 10 && s.phase < 4; i++) {
+      s.action('p1', s.round, firstMove(s, 'p1'));
+      s.commitRound(s.prepareRound(), i + 2);
+    }
+    expect(s.phase).toBe(4);
+    expect(s.participants.get('npc:a')!.spectator).toBe(false);
+  });
+
+  it('a giant on a route never heals itself, and the one that is caught still knows how', () => {
+    const s = mk();
+    expect(s.bossBattler.creature.moves.map((m) => m.id)).not.toContain('Synthesis');
+    s.join('p1', party('1', 'embrock', 30), 8, 0);
+    expect(s.rollCatch('p1', 'spark_orb').creature.moves.map((m) => m.id)).toContain('Synthesis');
+  });
+});
+
 // ─── in a room ─────────────────────────────────────────────────────────────────
 
 let s: TestServer;
@@ -274,8 +337,10 @@ describe('raids in the room (§30.4.7)', () => {
       await s.repos.inventory.add(tx, a.acc.id, 'spark_orb', 0);
     });
     for (const p of [a, b]) p.j.room.send('raidJoin', { raidId: runner.id });
-    await waitFor(() => runner.session.participants.size === 2, 3000);
-    await waitFor(() => a.j.room.state.raid!.damageBoard.size === 2, 3000);
+    await waitFor(() => runner.session.trainers().length === 2, 3000);
+    // two free seats: the two trainers who live on Mire Route step up
+    await waitFor(() => a.j.room.state.raid!.damageBoard.size === 4, 3000);
+    expect(runner.session.companions().map((c) => c.playerId).sort()).toEqual(['npc:mire_route.bug_catcher', 'npc:mire_route.forager_pim']);
     await sleep(300);
     await sleep(1100); // every raid* message shares the 4 / s window (§30.6.4 `raid`)
     for (const p of [a, b]) p.j.room.send('raidReady', { raidId: runner.id });
@@ -319,17 +384,20 @@ describe('raids in the room (§30.4.7)', () => {
     // giant raids: every participant hears every fighter's turn (raidFeed), and the seats carry both creatures
     const feed = ofType(a.j.msgs, 'raidFeed');
     expect(feed.length).toBeGreaterThan(0);
-    expect(new Set(feed.flatMap((f) => f.hits.map((h) => h.playerId)))).toEqual(new Set([a.acc.id, b.acc.id]));
+    expect(feed.flatMap((f) => f.hits.map((h) => h.playerId))).toContain(a.acc.id < b.acc.id ? a.acc.id : b.acc.id);
     expect(ofType(b.j.msgs, 'raidFeed').length).toBe(feed.length);
-    expect([...a.j.room.state.raid!.seats.keys()].sort()).toEqual([a.acc.id, b.acc.id].sort());
+    expect([...a.j.room.state.raid!.seats.keys()]).toEqual(expect.arrayContaining([a.acc.id, b.acc.id]));
+    expect(a.j.room.state.raid!.seats.get('npc:mire_route.forager_pim')!.name).toBe('Forager Pim');
     expect(a.j.room.state.raid!.seats.get(b.acc.id)!.name).toBe(b.j.room.state.players.get(b.acc.id)!.name);
     expect(ofType(far.j.msgs, 'raidFeed')).toHaveLength(0);
     // rewards: battleEnd with battleId = raidId to every participant with damage > 0; money + raidClear exp persisted
-    const damaged = [a, b].filter((p) => runner.session.participants.get(p.acc.id)!.damage > 0);
+    const damaged = [a, b].filter((p) => runner.session.earns(runner.session.participants.get(p.acc.id)!.damage));
+    const pay = raidMoney(3, damaged.length);
     expect(damaged.length).toBeGreaterThan(0);
     for (const p of damaged) {
       await waitFor(() => ofType(p.j.msgs, 'battleEnd').some((m) => m.battleId === runner.id), 3000);
-      expect(ofType(p.j.msgs, 'battleEnd').find((m) => m.battleId === runner.id)!.rewards).toMatchObject({ money: RAID_MONEY_PER_LEVEL * 3, trainerExp: TRAINER_EXP.raidClear });
+      expect(ofType(p.j.msgs, 'battleEnd').find((m) => m.battleId === runner.id)!.rewards).toMatchObject({ money: pay, trainerExp: TRAINER_EXP.raidClear });
+      expect((await api(s, 'GET', '/me', p.acc.access)).body.flags).toContain(raidDoneFlag('test_room_raid', new Date(s.time.clock()).toISOString().slice(0, 10)));
       // Phase D5: the rewarded clear is the `raidClear` event — ach_raid_1 done, ach_raid_10 at 1
       const ach = await rawQuery(s.db, "select quest_id, count, done from quest_progress where player_id = $1 and quest_id in ('ach_raid_1', 'ach_raid_10') order by quest_id", [p.acc.id]);
       expect(ach.map((r) => [r['quest_id'], r['count'], r['done']])).toEqual([['ach_raid_1', 1, true], ['ach_raid_10', 1, false]]);
@@ -346,7 +414,7 @@ describe('raids in the room (§30.4.7)', () => {
       expect(r.state.ended).toBeNull();
       expect(r.state.sides[0].mustSwitch).toBe(false);
       expect(r.state.sides[1].party[0]!.creature.hp).toBe(1);
-      expect(r.state.sides[0].canCatch).toBe(runner.session.participants.get(p.acc.id)!.damage > 0);
+      expect(r.state.sides[0].canCatch).toBe(runner.session.earns(runner.session.participants.get(p.acc.id)!.damage));
       expect(r.stateDigest).toBe(digestBattleState(r.state));
       const end = p.j.msgs.findIndex((m) => m.type === 'battleEnd' && m.battleId === runner.id);
       if (end >= 0) expect(p.j.msgs.indexOf(r)).toBeLessThan(end);
@@ -362,11 +430,31 @@ describe('raids in the room (§30.4.7)', () => {
     await sleep(200);
     const meAfter = (await api(s, 'GET', '/me', catcher.acc.access)).body;
     expect(meAfter.inventory.spark_orb ?? 0).toBe(orbs0 - 1);
-    if (catcher === a) expect(meAfter.money).toBe(before.money + RAID_MONEY_PER_LEVEL * 3);
+    if (catcher === a) expect(meAfter.money).toBe(before.money + pay);
+    // once a day: the same trainer clears it again, and helps for nothing (no money, no quest count, no catch try)
+    const again = room.openRaid(hotspot, s.time.clock());
+    await sleep(1100);
+    catcher.j.room.send('raidJoin', { raidId: again.id });
+    await waitFor(() => again.session.trainers().length === 1, 3000);
+    expect(again.helpsOnly(catcher.acc.id)).toBe(true);
+    catcher.j.room.send('raidReady', { raidId: again.id });
+    await waitFor(() => again.session.phase >= 1, 5000);
+    for (let guard = 0; guard < 20 && again.session.phase < 3; guard++) {
+      const round = again.session.round;
+      catcher.j.room.send('raidAction', { raidId: again.id, round, action: firstMove(again.session, catcher.acc.id) });
+      await waitFor(() => again.session.round > round || again.session.phase >= 3, 5000);
+      await sleep(260);
+    }
+    expect(again.session.phase).toBe(3);
+    await sleep(300);
+    for (const m of ofType(catcher.j.msgs, 'battleEnd').filter((e) => e.battleId === again.id)) expect(m.rewards).toMatchObject({ money: 0, trainerExp: 0 });
+    expect((await api(s, 'GET', '/me', catcher.acc.access)).body.money).toBe(meAfter.money);
+    catcher.j.room.send('raidCatch', { raidId: again.id, orb: 'spark_orb' });
+    await waitFor(() => ofType(catcher.j.msgs, 'error').some((e) => e.detail === 'cannotCatch'), 3000);
     for (const p of [a, b, far]) await p.j.room.leave(true);
   }, 120_000);
 
-  it('the scheduler opens the hotspot raid in the shard-0 room at the window start (presence election)', async () => {
+  it('the scheduler opens the hotspot raid at the window start, and another while the window lasts', async () => {
     const hotspot = RAID_HOTSPOTS.find((h) => h.zoneId === 'mire_route')!;
     const p = await inRoute(0, 0);
     const room = roomOf(p.j);
@@ -382,8 +470,14 @@ describe('raids in the room (§30.4.7)', () => {
       await waitFor(() => room.raid !== null && p.j.room.state.raid?.id === room.raid.id, 5000);
       expect(room.raid!.session.hotspot.id).toBe(hotspot.id);
       expect(p.j.room.state.raid!.bossSpecies).toBe(hotspot.boss.species);
-      const key = `ewa:raid:${hotspot.id}:${new Date(start).toISOString().slice(0, 10)}`;
-      expect(await room.presence.get(key)).toBe(room.roomId);
+      // one that is over makes room for the next: whoever comes ten minutes later finds a raid too
+      const first = room.raid!.id;
+      room.raid!.session.end(s.time.clock());
+      s.time.advance(RAID_LINGER_MS + 1000);
+      await waitFor(() => room.raid === null, 5000);
+      s.time.advance(RAID_AGAIN_MS + 1000);
+      await waitFor(() => room.raid !== null && p.j.room.state.raid?.id === room.raid.id, 5000);
+      expect(room.raid!.id).not.toBe(first);
       // leaving the window with nobody fighting closes the raid
       s.time.advance(hotspot.window.minutes * 60_000);
       await waitFor(() => p.j.room.state.raid?.phase === 4, 5000);

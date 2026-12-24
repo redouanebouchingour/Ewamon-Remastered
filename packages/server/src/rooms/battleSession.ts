@@ -34,6 +34,7 @@ import type { RoomMetrics } from '../metrics';
 import { isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { DAILY_TRAINER, dailyMarks, dailyPuzzle, dailySeed, dailySides } from '../game/daily';
 import { failIfNothingLeft, orbsOnly } from '../game/challenge';
+import { plantFlower } from '../game/traces';
 import { CHAMPION_SPLIT, badgeSplit } from '../game/speedrun';
 import { replayOpts } from '../game/replay';
 import { advanceQuests } from '../game/quests';
@@ -1533,6 +1534,7 @@ export class BattleCoordinator {
           };
           await repos.creatures.update(tx, merged);
           d.creaturesUpdated.push(merged);
+          if (falls) await plantFlower(tx, repos, pid, session, merged, now);
         }
 
         // c. consumables used (itemUsed, consumedHeld === false) and d. orbs thrown (catchThrow, side 0)

@@ -1,6 +1,6 @@
 /**
  * §30.9.1 daily login: on the first `POST /auth/login` or room join of a UTC day, `addTrainerExp(dailyLogin)` and the
- * streak row for `min(streak, 7)`. The streak lives in `story_flags` (`streak:<n>` + `streak:last:<dayKey>`) — no
+ * streak row for `min(streak, 7)`. The streak counts the days a trainer came by; a day away takes nothing back. It lives in `story_flags` (`streak:<n>` + `streak:last:<dayKey>`) — no
  * schema change. Runs inside the caller's transaction with the player row locked, so a login and a join racing on
  * the same day grant it once.
  */
@@ -9,7 +9,7 @@ import type { Repos, Tx } from '@ewa/persist';
 import type { QuestProgressEntry } from '@ewa/protocol';
 import { advanceQuests, catchUpQuests } from '../game/quests';
 import { streakReward } from './missions';
-import { DAY_MS, dayKey } from './schedule';
+import { dayKey } from './schedule';
 
 export const STREAK_PREFIX = 'streak:';
 export const STREAK_LAST_PREFIX = 'streak:last:';
@@ -23,14 +23,6 @@ export function streakFromFlags(flags: readonly string[]): number {
     if (Number.isInteger(v) && v > n) n = v;
   }
   return n;
-}
-
-/** The streak a player shows at `nowMs`: kept when the last login was today or yesterday, else 0. */
-export function liveStreak(flags: readonly string[], nowMs: number): number {
-  const today = dayKey(nowMs);
-  const yesterday = dayKey(nowMs - DAY_MS);
-  if (flags.includes(`${STREAK_LAST_PREFIX}${today}`) || flags.includes(`${STREAK_LAST_PREFIX}${yesterday}`)) return streakFromFlags(flags);
-  return 0;
 }
 
 export interface DailyLoginGrant {
@@ -52,8 +44,8 @@ export async function dailyLogin(tx: Tx, repos: Pick<Repos, 'players' | 'progres
   const flags = await repos.progress.flags(tx, playerId);
   const today = dayKey(nowMs);
   if (flags.includes(`${STREAK_LAST_PREFIX}${today}`)) return null;
-  const continued = flags.includes(`${STREAK_LAST_PREFIX}${dayKey(nowMs - DAY_MS)}`);
-  const streak = continued ? streakFromFlags(flags) + 1 : 1;
+  // the days a trainer came by, not the days in a row: staying away takes nothing (2026-12-24)
+  const streak = streakFromFlags(flags) + 1;
   const stale = flags.filter((f) => f.startsWith(STREAK_PREFIX));
   await repos.progress.clearFlags(tx, playerId, stale);
   const set = [`${STREAK_PREFIX}${streak}`, `${STREAK_LAST_PREFIX}${today}`];

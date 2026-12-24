@@ -8,18 +8,20 @@
  *   the egg timer (`EGG_READY_MS`); taking one back stops it.
  * - `POST /daycare/collect` (in the Daycare's zone): the ready egg, carried while fewer than `EGG_CARRY_MAX` are,
  *   else into the box; the timer starts over.
+ * - `POST /eggs/:id/hatch` (anywhere): the egg by the fire, once it has rested (content nightEgg.ts).
  * - `POST /eggs/:id/move`: carry an egg (it counts steps) or put it in the box (it waits).
  *
  * Challenge runs (Nuzlocke / Hardcore): while a run is active the Daycare takes no creature and gives no egg (a run's
  * creatures are the first encounter of each route), and carried eggs count no steps (the zone room); taking a
  * creature back is always allowed. Every write publishes `ewa:eggs` so the room holding the player reloads its eggs.
  */
-import { DAYCARE, EGG_CARRY_MAX, EGG_MAX, EGG_READY_MS, challengeActive, isFallen } from '@ewa/content';
+import { DAYCARE, EGG_CARRY_MAX, EGG_MAX, EGG_READY_MS, challengeActive, isFallen, isNightEgg } from '@ewa/content';
 import type { Tx } from '@ewa/persist';
-import { CreatureIdReq, DaycareActionRes, DaycareRes, EggMoveReq, EggParams } from '@ewa/protocol';
+import { CreatureIdReq, DaycareActionRes, DaycareRes, EggHatchRes, EggMoveReq, EggParams } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { canBreed, daycareView, layEgg } from '../../game/breeding';
 import { refuseFallen } from '../../game/challenge';
+import { hatchNightEgg } from '../../game/nightEgg';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, out, presenceZone, rateLimit, refuseInBattle, requireAuth } from '../http';
 import type { RestDeps } from '../http';
@@ -125,6 +127,21 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
     return out(deps, DaycareActionRes, res);
   });
 
+  app.post('/eggs/:id/hatch', bearer, async (req) => {
+    const { id: eggId } = EggParams.parse(req.params);
+    const id = req.user.sub;
+    refuseInBattle(deps, id);
+    const now = clock();
+    const res = await repos.db.transaction(async (tx) => {
+      const r = await hatchNightEgg(tx, repos, content, id, eggId, now);
+      if (r === 'notFound') throw new HttpError(404, 'NotFound');
+      if (r === 'resting') throw new HttpError(409, 'eggResting');
+      if (r === 'challenge') throw new HttpError(409, 'challenge');
+      return { ...r, ...(await action(tx, id, now)) };
+    });
+    return out(deps, EggHatchRes, res);
+  });
+
   app.post('/eggs/:id/move', bearer, async (req) => {
     const { id: eggId } = EggParams.parse(req.params);
     const body = EggMoveReq.parse(req.body);
@@ -136,6 +153,8 @@ export function registerDaycareRoutes(app: FastifyInstance, deps: RestDeps): voi
       const eggs = await repos.breeding.eggs(tx, id);
       const egg = eggs.find((e) => e.id === eggId);
       if (egg === undefined) throw new HttpError(404, 'NotFound');
+      // the egg by the fire rests; no step counts for it
+      if (isNightEgg(egg)) throw new HttpError(409, 'eggResting');
       if (body.place === 'party' && egg.place !== 'party' && eggs.filter((e) => e.place === 'party').length >= EGG_CARRY_MAX) throw new HttpError(409, 'eggsCarried');
       await repos.breeding.moveEgg(tx, id, eggId, body.place);
       return action(tx, id, now);

@@ -45,18 +45,18 @@ export function utopiaCamp(id: string): UtopiaCamp | null {
 /**
  * Ewa Utopia's raid dens: giant raids (SPEC §30.4.7, the route hotspots' rules and session) at eight dens across the
  * regions, each with a region giant at L60..65. Their own list, never `RAID_HOTSPOTS` (whose positions feed the routes'
- * plans; the count of eight there is a gate). One den opens every three hours for 90 minutes (UTC), so one is usually
- * lit; a room holds one raid at a time, as on the routes. A den needs the zone's own gate badges (four).
+ * plans; the count of eight there is a gate). Each opens twice a day for 90 minutes, one after the other, so one is
+ * always lit; a room holds one raid at a time, as on the routes. A den needs the zone's own gate badges (four).
  */
 export const UTOPIA_DENS: readonly RaidHotspot[] = Object.freeze([
-  { id: 'den_commons_rambull', zoneId: 'ewa_utopia', x: 79, z: 279, boss: { species: 'rambull', level: 60, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 1, minutes: 90 } },
-  { id: 'den_mirror_kykaiser', zoneId: 'ewa_utopia', x: -109, z: 126, boss: { species: 'kykaiser', level: 62, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 4, minutes: 90 } },
-  { id: 'den_lantern_chrysotox', zoneId: 'ewa_utopia', x: -270, z: -30, boss: { species: 'chrysotox', level: 62, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 7, minutes: 90 } },
-  { id: 'den_mesa_mesadrake', zoneId: 'ewa_utopia', x: -157, z: 330, boss: { species: 'mesadrake', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 10, minutes: 90 } },
-  { id: 'den_prism_craterhulk', zoneId: 'ewa_utopia', x: 251, z: 300, boss: { species: 'craterhulk', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 13, minutes: 90 } },
-  { id: 'den_ashen_infernomorel', zoneId: 'ewa_utopia', x: 289, z: -10, boss: { species: 'infernomorel', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 16, minutes: 90 } },
-  { id: 'den_storm_raikoni', zoneId: 'ewa_utopia', x: -60, z: -100, boss: { species: 'raikoni', level: 65, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 19, minutes: 90 } },
-  { id: 'den_glacier_rimetusk', zoneId: 'ewa_utopia', x: -230, z: -330, boss: { species: 'rimetusk', level: 65, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 22, minutes: 90 } },
+  { id: 'den_commons_rambull', zoneId: 'ewa_utopia', x: 79, z: 279, boss: { species: 'rambull', level: 60, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 0, minutes: 90, everyHours: 12 } },
+  { id: 'den_mirror_kykaiser', zoneId: 'ewa_utopia', x: -109, z: 126, boss: { species: 'kykaiser', level: 62, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 1, utcMinute: 30, minutes: 90, everyHours: 12 } },
+  { id: 'den_lantern_chrysotox', zoneId: 'ewa_utopia', x: -270, z: -30, boss: { species: 'chrysotox', level: 62, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 3, minutes: 90, everyHours: 12 } },
+  { id: 'den_mesa_mesadrake', zoneId: 'ewa_utopia', x: -157, z: 330, boss: { species: 'mesadrake', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 4, utcMinute: 30, minutes: 90, everyHours: 12 } },
+  { id: 'den_prism_craterhulk', zoneId: 'ewa_utopia', x: 251, z: 300, boss: { species: 'craterhulk', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 6, minutes: 90, everyHours: 12 } },
+  { id: 'den_ashen_infernomorel', zoneId: 'ewa_utopia', x: 289, z: -10, boss: { species: 'infernomorel', level: 63, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 7, utcMinute: 30, minutes: 90, everyHours: 12 } },
+  { id: 'den_storm_raikoni', zoneId: 'ewa_utopia', x: -60, z: -100, boss: { species: 'raikoni', level: 65, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 9, minutes: 90, everyHours: 12 } },
+  { id: 'den_glacier_rimetusk', zoneId: 'ewa_utopia', x: -230, z: -330, boss: { species: 'rimetusk', level: 65, hpMultiplier: 20 }, minBadges: 4, window: { utcHour: 10, utcMinute: 30, minutes: 90, everyHours: 12 } },
 ]);
 
 /** Every raid den of the world: the eight route hotspots, then Utopia's dens. */

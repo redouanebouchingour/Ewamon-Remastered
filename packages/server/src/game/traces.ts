@@ -1,0 +1,74 @@
+/**
+ * Traces of other trainers (content traces.ts, SPEC §3.24): which fires and flowers a zone shows, a flower planted where a challenge run lost a
+ * creature, and a team that rests at a fire. The room reads them once a minute with its ghosts and sends each player what they may see.
+ */
+import { HELP_GIFT, TRACE, interiorAt, isFallen, isWalkable, traceNews, zone as zoneById } from '@ewa/content';
+import type { Heightfield, ZoneId } from '@ewa/content';
+import type { ContentIndex, CreatureInstance } from '@ewa/core';
+import type { Flower, Ghost, Repos, Tx } from '@ewa/persist';
+import type { TraceFire, TraceFlower } from '@ewa/protocol';
+import { toInstance } from '../rooms/battleSession';
+import { healed } from './creatures';
+
+
+/** Only out on the road: a town's square would drown in fires. */
+export function tracesHere(zoneId: ZoneId): boolean {
+  return zoneById(zoneId).encounterTable !== null;
+}
+
+/** The newest `max` of them that stand on open ground, none within `TRACE.apartM` of a newer one. */
+export function spaced<T>(all: readonly T[], at: (t: T) => { readonly x: number; readonly z: number } | null, zoneId: ZoneId, h: Heightfield, max: number): T[] {
+  const out: T[] = [];
+  for (const t of all) {
+    if (out.length >= max) break;
+    const p = at(t);
+    if (p === null || !isWalkable(h, p.x, p.z) || interiorAt(zoneId, p.x, p.z) !== null) continue;
+    if (out.some((o) => Math.hypot(at(o)!.x - p.x, at(o)!.z - p.z) < TRACE.apartM)) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+const round = (n: number): number => Math.round(n * 10) / 10;
+
+/** A ghost's fire as another trainer sees it: its three strongest lie by it. */
+export function fireView(g: Ghost, rested: boolean): TraceFire {
+  const team = [...g.party].filter((c) => !isFallen(c)).sort((a, b) => b.level - a.level).slice(0, 3);
+  return { name: g.name, x: round(g.at!.x), z: round(g.at!.z), at: g.leftAt.getTime(), team: team.map((c) => c.speciesId), rested };
+}
+
+export function flowerView(f: Flower): TraceFlower {
+  return { id: f.id, name: f.name, x: round(f.x), z: round(f.z), at: f.at.getTime(), speciesId: f.speciesId, level: f.level };
+}
+
+/** A creature fell for good in a challenge run (inside the battle's or the raid round's transaction). */
+export async function plantFlower(tx: Tx, repos: Repos, ownerId: string, at: { readonly zoneId: string; readonly x: number; readonly z: number }, c: Pick<CreatureInstance, 'speciesId' | 'level'>, now: Date): Promise<void> {
+  const owner = await repos.players.byId(tx, ownerId);
+  if (owner === null) return;
+  await repos.traces.plant(tx, { ownerId, name: owner.username, zoneId: at.zoneId, x: at.x, z: at.z, speciesId: c.speciesId, level: c.level }, now);
+}
+
+/** The visitor's team rests at the owner's fire: healed (never the fallen), once per fire. Null when they already had. */
+export async function restAtFire(tx: Tx, repos: Repos, content: ContentIndex, ownerId: string, visitor: { readonly id: string; readonly name: string }, now: Date): Promise<CreatureInstance[] | null> {
+  await repos.players.lock(tx, visitor.id);
+  if (!(await repos.traces.rest(tx, ownerId, visitor.id, visitor.name, now))) return null;
+  const out: CreatureInstance[] = [];
+  for (const c of await repos.creatures.party(tx, visitor.id)) {
+    if (isFallen(c)) continue;
+    const h = healed(content, toInstance(c));
+    await repos.creatures.update(tx, h);
+    out.push(h);
+  }
+  return out;
+}
+
+/** What the player's ghost and fire did while they were away, told once; the raids it helped to win leave something. */
+export async function traceReport(tx: Tx, repos: Repos, playerId: string): Promise<{ readonly fights: { readonly won: number; readonly lost: number }; readonly lines: readonly string[]; readonly money: number | null }> {
+  const deeds = await repos.ghosts.report(tx, playerId);
+  const guests = await repos.traces.guests(tx, playerId);
+  const fights = deeds.filter((d) => d.kind === 'fight');
+  const beside = deeds.filter((d) => d.kind === 'raid').reverse().map((d) => d.challenger);
+  const won = fights.filter((f) => f.won).length;
+  const money = beside.length > 0 ? await repos.players.addMoney(tx, playerId, HELP_GIFT.money * Math.min(HELP_GIFT.max, beside.length)) : null;
+  return { fights: { won, lost: fights.length - won }, lines: traceNews({ beside, guests }), money };
+}

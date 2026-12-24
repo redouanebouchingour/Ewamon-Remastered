@@ -21,7 +21,7 @@ import type { Action, BattleState, CreatureInstance } from '@ewa/core';
 import { DreamStateMsg } from '@ewa/protocol';
 import type { SeatReservation, ServerMessage } from '@ewa/protocol';
 import type { DreamriftRoom } from '../src/rooms/DreamriftRoom';
-import { DREAM_CLEAR_EXP, DREAM_LUCID_FLAG, dreamDayKey } from '../src/game/dreamrift';
+import { DREAM_CLEAR_EXP, DREAM_LUCID_FLAG, dreamDayKey, dreamRewardFor } from '../src/game/dreamrift';
 import { newCreature } from '../src/game/creatures';
 import { inTallGrass } from '../src/rooms/encounters';
 import { api, content, enter, joinSeat, ofType, rawQuery, register, sleep, startServer, waitFor } from './helpers';
@@ -287,7 +287,9 @@ describe('the Dreamrift (live)', () => {
     const resA = lastDream(ja)!;
     expect(resA.phase).toBe('ended');
     expect(resA.result).toMatchObject({ reason: 'cleared', depth: 4, cleared: true, rank: 1 });
-    expect(resA.result!.rewards).toEqual({ money: 600 + 1_200 + 2_000 + 4_000, items: { rarecandy: 1, big_nugget: 1 }, trainerExp: DREAM_CLEAR_EXP, ratingDelta: null, badge: null });
+    // a clear pays by the badges the trainer has (game/dreamrift.ts dreamPayShare)
+    const pay = dreamRewardFor([1, 2, 3, 4], Number((await rawQuery(s.db, 'select count(*)::int as n from badges where player_id = $1', [a.id]))[0]!['n'])).money;
+    expect(resA.result!.rewards).toEqual({ money: pay, items: { rarecandy: 1 }, trainerExp: DREAM_CLEAR_EXP, ratingDelta: null, badge: null });
     expect(lastDream(jb)!.result).toMatchObject({ depth: 4, rank: 1 });
     // every snapshot the crew got is a valid protocol `dreamState`
     for (const m of [...dreams(ja), ...dreams(jb)]) expect(DreamStateMsg.safeParse(m).error).toBeUndefined();
@@ -296,7 +298,7 @@ describe('the Dreamrift (live)', () => {
 
     // the save: money and items once, the run on the board, the audit, the achievement flag; no creature row moved
     const moneyAfter = Number((await rawQuery(s.db, 'select money from players where id = $1', [a.id]))[0]!['money']);
-    expect(moneyAfter - moneyBefore).toBe(7_800);
+    expect(moneyAfter - moneyBefore).toBe(pay);
     expect(JSON.stringify(await rawQuery(s.db, 'select * from creature_instances where owner_id in ($1, $2) order by id', [a.id, b.id]))).toBe(rowsBefore);
     const runRow = (await rawQuery(s.db, 'select * from dreamrift_runs where id = $1', [resA.runId]))[0]!;
     expect(runRow).toMatchObject({ day_key: day, leader_id: a.id, crew_size: 2, depth: 4, cleared: true, reason: 'cleared' });

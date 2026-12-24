@@ -559,6 +559,16 @@ export const ListCreateReq = z
 export const BidReq = z.object({ amount: z.number().int().min(1) });
 /** `ListingView` (spine §4.7) + the caller's money / creature changes of list, bid, buy-now and cancel (P1). */
 export const ListingMutationRes = ListingViewSchema.extend({ inventoryDelta: InventoryDeltaBodySchema });
+/** The market's own stall (content stall.ts): the day's offers, and whether the caller bought them. */
+export const StallResSchema = z.object({
+  dayKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  nextAt: z.number().int(),
+  offers: z.array(z.object({ slot: z.number().int().min(0).max(9), speciesId: z.string().max(32), level: z.number().int().min(1).max(100), price: z.number().int().min(1), sold: z.boolean() })).max(9),
+});
+export type StallRes = z.infer<typeof StallResSchema>;
+/** `dayKey`: the day of the offer that was asked about, so a purchase over midnight never buys something else (409 `stallGone`). */
+export const StallBuyReq = z.object({ slot: z.number().int().min(0).max(9), dayKey: z.string().max(10) });
+export const StallBuyRes = z.object({ stall: StallResSchema, inventoryDelta: InventoryDeltaBodySchema });
 
 // ---- friends / messages ------------------------------------------------------------------------------------------
 
@@ -1101,6 +1111,8 @@ export const EggSchema = z.object({
   parents: z.tuple([z.string().min(1).max(40), z.string().min(1).max(40)]),
   zoneId: z.string().max(32),
   laidAt: IsoDate,
+  /** the egg by the fire (SPEC §3.25): when it has rested enough to hatch; absent for a bred egg, which counts steps */
+  readyAt: IsoDate.optional(),
 });
 export type EggView = z.infer<typeof EggSchema>;
 export const DaycareRes = z.object({
@@ -1117,6 +1129,8 @@ export const DaycareRes = z.object({
 });
 export type DaycareView = z.infer<typeof DaycareRes>;
 export const DaycareActionRes = z.object({ daycare: DaycareRes, party: Party, box: Box });
+/** `POST /eggs/:id/hatch`: the egg by the fire, once it has rested. */
+export const EggHatchRes = z.object({ creature: CreatureInstanceSchema, placement: z.enum(['party', 'box']), zoneId: z.string().max(32), daycare: DaycareRes, party: Party, box: Box });
 export const EggParams = z.object({ id: Uuid });
 export const EggMoveReq = z.object({ place: z.enum(EGG_PLACES) });
 
@@ -1644,6 +1658,8 @@ export const ROUTES = {
   marketplace: route({ method: 'GET', path: '/marketplace', auth: 'bearer', query: MarketQuery, response: MarketSearchRes }),
   marketplaceMyActive: route({ method: 'GET', path: '/marketplace/my/active', auth: 'bearer', response: ListingListRes }),
   marketplaceMyBids: route({ method: 'GET', path: '/marketplace/my/bids', auth: 'bearer', response: ListingListRes }),
+  marketplaceStall: route({ method: 'GET', path: '/marketplace/stall', auth: 'bearer', response: StallResSchema }),
+  marketplaceStallBuy: route({ method: 'POST', path: '/marketplace/stall/buy', auth: 'bearer', request: StallBuyReq, response: StallBuyRes }),
   marketplaceDetail: route({ method: 'GET', path: '/marketplace/:id', auth: 'bearer', params: ListingParams, response: ListingDetailRes }),
   marketplaceList: route({ method: 'POST', path: '/marketplace/list', auth: 'bearer', request: ListCreateReq, response: ListingMutationRes, limit: 'listing' }),
   marketplaceBid: route({ method: 'POST', path: '/marketplace/:id/bid', auth: 'bearer', params: ListingParams, request: BidReq, response: ListingMutationRes, limit: 'bid' }),
@@ -1757,6 +1773,7 @@ export const ROUTES = {
   daycareLeave: route({ method: 'POST', path: '/daycare/leave', auth: 'bearer', request: CreatureIdReq, response: DaycareActionRes }),
   daycareTake: route({ method: 'POST', path: '/daycare/take', auth: 'bearer', request: CreatureIdReq, response: DaycareActionRes }),
   daycareCollect: route({ method: 'POST', path: '/daycare/collect', auth: 'bearer', request: Nothing, response: DaycareActionRes }),
+  eggHatch: route({ method: 'POST', path: '/eggs/:id/hatch', auth: 'bearer', params: EggParams, response: EggHatchRes }),
   eggMove: route({ method: 'POST', path: '/eggs/:id/move', auth: 'bearer', params: EggParams, request: EggMoveReq, response: DaycareActionRes }),
   dailyStart: route({ method: 'POST', path: '/daily/start', auth: 'bearer', request: Nothing, response: ArenaSeatRes }),
   adminStats: route({ method: 'GET', path: '/admin/stats', auth: 'admin', response: AdminStatsRes }),

@@ -12,16 +12,18 @@
  * room (DB + `RaidHost`, no Colyseus import).
  */
 import { randomUUID } from 'node:crypto';
-import { CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, challengeActive, challengeMetFlag, isFallen } from '@ewa/content';
+import { CHALLENGE_FAILED_FLAG, FALLEN_RIBBON, challengeActive, challengeMetFlag, isFallen, oldRaidFlags, raidDoneFlag, raidMoney } from '@ewa/content';
 import type { ChallengeMode, RaidHotspot, ZoneDef } from '@ewa/content';
-import { TRAINER_EXP, calcMaxHp, clampStage, createBattle, creatureOutsideGiant, digestBattleState, formsOf, projectBattler, resolveTurn, validateAction } from '@ewa/core';
+import { TRAINER_EXP, calcMaxHp, chooseNpcAction, clampStage, createBattle, creatureOutsideGiant, digestBattleState, formsOf, projectBattler, resolveTurn, validateAction } from '@ewa/core';
 import type { Action, ActionError, BattleEvent, BattleState, Battler, ContentIndex, CreatureInstance, Rng, Side, Terrain } from '@ewa/core';
 import type { Db, Repos } from '@ewa/persist';
 import type { QuestProgressEntry, RaidFeedHit, RewardsSummary, ServerMessage } from '@ewa/protocol';
 import { failIfNothingLeft } from '../game/challenge';
 import { isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } from '../game/creatures';
 import { advanceQuests } from '../game/quests';
+import { plantFlower } from '../game/traces';
 import type { Logger } from '../log';
+import { dayKey } from '../liveops/schedule';
 import { autoAction, toInstance } from './battleSession';
 import { FACTION_POINTS, seasonAt } from '@ewa/content';
 
@@ -34,6 +36,10 @@ export const RAID_MAX_PLAYERS = 4;
  * tuned for four; a solo or duo raid meets a smaller bar so it stays winnable (`seatScaledHp`).
  */
 export const GIANT_SEAT_HP: readonly number[] = [0.45, 0.65, 0.85, 1];
+/** What each companion adds to that share: less than a trainer would, so company always helps. */
+export const COMPANION_SEAT_HP = 0.13;
+/** The part of the bar a trainer has to take off for the pay and the catch try (route raids and Ewa Utopia): nobody is carried. */
+export const RAID_EARN_SHARE = 0.05;
 export const RAID_CATCH_WINDOW_MS = 60_000;
 /** phase 2 below this hpPct */
 export const RAID_ENRAGE_HP = 0.3;
@@ -41,10 +47,12 @@ export const RAID_ENRAGE_HP = 0.3;
 export const RAID_ENRAGE_ATK_STAGES = 2;
 /** raidJoin requires being within this distance of the hotspot (§30.9.2) */
 export const RAID_JOIN_RANGE_M = 8;
-/** money reward per boss level (§30.4.4 `raid` row) */
-export const RAID_MONEY_PER_LEVEL = 50;
+/** money reward per boss level (§30.4.4 `raid` row; content `raidMoney` adds what fighting together is worth) */
+export { RAID_MONEY_PER_LEVEL } from '@ewa/content';
 /** a finished raid stays visible (phase 4) this long before the room drops it */
 export const RAID_LINGER_MS = 10_000;
+/** and the next one of the same window opens this long after it */
+export const RAID_AGAIN_MS = 20_000;
 
 /** 0 lobby · 1 fight · 2 enraged (hpPct < 0.3) · 3 catch window · 4 over */
 export type RaidPhase = 0 | 1 | 2 | 3 | 4;
@@ -61,10 +69,23 @@ export interface RaidParticipant {
   spectator: boolean;
   /** the catch roll's rng (continues the private battle's stream) */
   catchRng: BattleState['rng'];
+  /** a companion (content raidCompanions.ts): played by core's trainer AI, never paid, told or persisted; null = a real trainer */
+  readonly companion: RaidCompanion | null;
+}
+
+/** Somebody the world lends to a raid with free seats: a ghost (`ownerId` = whose team it is) or a person of the world (null). */
+export interface RaidCompanion {
+  /** `ghost:<username>` or `npc:<trainer id>` (content `raidCompanionId`) */
+  readonly id: string;
+  readonly name: string;
+  readonly ownerId: string | null;
+  readonly party: readonly CreatureInstance[];
 }
 
 /** One fighter's seat as every client draws it (giant raids: the other trainers' creatures on the shared arena). */
 export interface RaidSeatView {
+  /** a companion's name; absent for a real trainer (the room knows theirs) */
+  readonly name?: string;
   readonly species: string;
   readonly form: string;
   readonly shiny: boolean;
@@ -129,6 +150,8 @@ export class RaidSession {
   private readonly openedAt: number;
   /** `lobbyFromFirstJoin`: when the first trainer joined (the lobby timer's start), null before */
   private firstJoinAt: number | null = null;
+  /** the companions' own stream (made with the first of them, so a raid without any draws what it always drew) */
+  private companionRng: Rng | null = null;
 
   constructor(
     readonly hotspot: RaidHotspot,
@@ -140,8 +163,7 @@ export class RaidSession {
     /**
      * The Dreamrift's Deep: `catchWindow: false` = the boss beaten ends the raid at once (phase 4, no catch window);
      * `lateJoin: true` = a player may still join while the fight runs (phases 1 and 2), ready at once.
-     * `lobbyFromFirstJoin: true` (the Dreamrift's Deep, the Giant Den: raids opened when the floor loads, long before the
-     * crew walks up) = the lobby timer runs from the first join, not from the opening, so the first ready does not
+     * `lobbyFromFirstJoin: true` (the Dreamrift's Deep, the Giant Den, and the routes: raids opened long before anybody walks up) = the lobby timer runs from the first join, not from the opening, so the first ready does not
      * start the fight alone and drop the crewmates still in the lobby.
      * `seatScaledHp: true` (route raids) = the boss's max hp is set when the fight starts by the fighters present
      * (`GIANT_SEAT_HP`).
@@ -155,7 +177,9 @@ export class RaidSession {
     this.deadlineAt = now + RAID_LOBBY_MS;
     const sp = content.species(hotspot.boss.species);
     const creature = withSyntheticId(newCreature(content, hotspot.boss.species, hotspot.boss.level), `raid:${hotspot.id}`);
-    const projected = projectBattler(creature, content);
+    // a giant does not rest: it acts once against every fighter, so a move that restores half its bar would undo more the more trainers come
+    const fights = opts.seatScaledHp === true ? creature.moves.filter((m) => content.move(m.id).effect !== 'heal' || content.move(m.id).power > 0) : creature.moves;
+    const projected = projectBattler(fights.length > 0 ? { ...creature, moves: fights } : creature, content);
     const maxHp = Math.max(1, Math.floor(calcMaxHp(sp.baseHp, hotspot.boss.level) * hotspot.boss.hpMultiplier));
     this.bossBattler = { ...projected, maxHp, creature: { ...projected.creature, hp: maxHp } };
   }
@@ -183,8 +207,41 @@ export class RaidSession {
     return { ...state, sides: [state.sides[0], { ...s1, party: [fresh], active: 0, mustSwitch: false }] };
   }
 
+  /** The real trainers in the raid. */
+  trainers(): RaidParticipant[] {
+    return [...this.participants.values()].filter((p) => p.companion === null);
+  }
+
+  /** The companions in the raid. */
+  companions(): RaidParticipant[] {
+    return [...this.participants.values()].filter((p) => p.companion !== null);
+  }
+
+  private yieldSeat(playerId: string): void {
+    const own = this.companions().find((p) => p.companion!.ownerId === playerId);
+    if (own !== undefined) this.participants.delete(own.playerId);
+    if (this.participants.size < RAID_MAX_PLAYERS) return;
+    const last = this.companions().at(-1);
+    if (last !== undefined) this.participants.delete(last.playerId);
+  }
+
+  /** A companion takes a free seat (lobby only, and only beside a real trainer). False when it could not. */
+  addCompanion(c: RaidCompanion, now: number): boolean {
+    if (this.phase !== 0 || this.trainers().length === 0 || this.participants.size >= RAID_MAX_PLAYERS) return false;
+    this.companionRng ??= this.rng.fork();
+    if (this.seat(c.id, c.party, Number.MAX_SAFE_INTEGER, now, c) !== 'ok') return false;
+    this.participants.get(c.id)!.ready = true;
+    return true;
+  }
+
   join(playerId: string, party: readonly CreatureInstance[], badges: number, now: number): RaidJoinResult {
+    return this.seat(playerId, party, badges, now, null);
+  }
+
+  private seat(playerId: string, party: readonly CreatureInstance[], badges: number, now: number, companion: RaidCompanion | null): RaidJoinResult {
     if (this.participants.has(playerId)) return 'already';
+    // a real trainer always finds room: their own ghost steps back for them, else the last companion does
+    if (this.phase === 0 && companion === null && badges >= this.hotspot.minBadges) this.yieldSeat(playerId);
     const late = this.opts.lateJoin === true && (this.phase === 1 || this.phase === 2);
     if (this.phase !== 0 && !late) return 'started';
     if (badges < this.hotspot.minBadges) return 'badges';
@@ -197,7 +254,7 @@ export class RaidSession {
       { kind: 'wild', party: [this.bossBattler], active: 0, trainerId: null, canFlee: false, canCatch: false },
     ];
     const { state } = createBattle({ id: `${this.id}:${playerId}`, format: 'raid', zoneId: this.hotspot.zoneId, terrain: this.terrain, seed: this.rng.fork().snapshot(), sides }, this.content);
-    this.participants.set(playerId, { playerId, ready: late, state, pending: null, damage: 0, caughtAttempted: false, spectator: false, catchRng: state.rng });
+    this.participants.set(playerId, { playerId, ready: late, state, pending: null, damage: 0, caughtAttempted: false, spectator: false, catchRng: state.rng, companion });
     if (this.phase === 0 && this.firstJoinAt === null && this.opts.lobbyFromFirstJoin === true) {
       this.firstJoinAt = now;
       this.deadlineAt = now + RAID_LOBBY_MS;
@@ -216,6 +273,22 @@ export class RaidSession {
     return [...this.participants.values()].filter((p) => !p.spectator).sort((a, b) => (a.playerId < b.playerId ? -1 : 1));
   }
 
+  /** Real trainers still standing: the raid is over when the last of them is down, whoever stands beside them. */
+  private standing(): RaidParticipant[] {
+    return this.active().filter((p) => p.companion === null);
+  }
+
+  /**
+   * What a companion does this round: core's trainer AI, and once in the raid it grows giant (the first of them in round 2, the next a round
+   * later), so the arena shows it.
+   */
+  private companionAction(p: RaidParticipant, state: BattleState): Action {
+    const a = chooseNpcAction(state, 0, this.content, this.companionRng!);
+    if (a.kind !== 'move' || this.round !== this.companions().indexOf(p) + 2) return a;
+    const big: Action = { ...a, gigantify: true };
+    return validateAction(state, 0, big, this.content) === null ? big : a;
+  }
+
   action(playerId: string, round: number, a: Action): RaidActionResult {
     const p = this.participants.get(playerId);
     if (p === undefined) return 'notParticipant';
@@ -229,9 +302,9 @@ export class RaidSession {
     return null;
   }
 
-  /** Every active participant has acted → the round can resolve before its deadline. */
+  /** Every active trainer has acted → the round can resolve before its deadline (companions act when it does). */
   allActed(): boolean {
-    const act = this.active();
+    const act = this.standing();
     return act.length > 0 && act.every((p) => p.pending !== null);
   }
 
@@ -261,7 +334,7 @@ export class RaidSession {
         spectators.add(p.playerId);
         continue;
       }
-      const a = p.pending ?? autoAction(before, 0, this.content);
+      const a = p.pending ?? (p.companion !== null ? this.companionAction(p, before) : autoAction(before, 0, this.content));
       const resolveFor = (b: Battler): HeldTurn => {
         const r = resolveTurn(this.withBoss(p.state, b), [a, null], this.content);
         return { result: r, after: keepRaidHp(b, r.state.sides[1].party[0]!, r.events) };
@@ -325,7 +398,7 @@ export class RaidSession {
       this.deadlineAt = now + RAID_CATCH_WINDOW_MS;
       return;
     }
-    if (this.active().length === 0) {
+    if (this.standing().length === 0) {
       this.end(now);
       return;
     }
@@ -346,7 +419,7 @@ export class RaidSession {
    */
   tick(now: number, awaiting: readonly string[] = []): boolean {
     if (this.phase === 0) {
-      const present = [...this.participants.values()];
+      const present = this.trainers();
       const readyCount = present.filter((p) => p.ready).length;
       const everyone = readyCount === present.length && awaiting.every((id) => this.participants.get(id)?.ready === true);
       const lobbyFrom = this.opts.lobbyFromFirstJoin === true ? (this.firstJoinAt ?? now) : this.openedAt;
@@ -369,16 +442,22 @@ export class RaidSession {
 
   /** Giant raids: the boss's bar for the fighters who start (`GIANT_SEAT_HP`), full. */
   private scaleBossToSeats(): void {
-    const n = Math.max(1, Math.min(GIANT_SEAT_HP.length, this.participants.size));
+    const n = Math.max(1, Math.min(GIANT_SEAT_HP.length, this.trainers().length));
+    const share = Math.min(1, GIANT_SEAT_HP[n - 1]! + COMPANION_SEAT_HP * this.companions().length);
     const sp = this.content.species(this.hotspot.boss.species);
-    const maxHp = Math.max(1, Math.floor(calcMaxHp(sp.baseHp, this.hotspot.boss.level) * this.hotspot.boss.hpMultiplier * GIANT_SEAT_HP[n - 1]!));
+    const maxHp = Math.max(1, Math.floor(calcMaxHp(sp.baseHp, this.hotspot.boss.level) * this.hotspot.boss.hpMultiplier * share));
     this.bossBattler = { ...this.bossBattler, maxHp, creature: { ...this.bossBattler.creature, hp: maxHp } };
   }
 
-  /** Participants eligible for the catch window: damage > 0. */
+  /** Whether this much damage earns the raid's pay and its catch try. */
+  earns(damage: number): boolean {
+    return this.opts.seatScaledHp === true ? damage >= this.bossBattler.maxHp * RAID_EARN_SHARE : damage > 0;
+  }
+
+  /** Participants eligible for the catch window: they earned it. */
   catchAttempt(playerId: string, orb: string): 'ok' | 'noWindow' | 'already' | 'notParticipant' | 'unknownOrb' {
     const p = this.participants.get(playerId);
-    if (p === undefined || (p.damage <= 0 && this.opts.catchAll !== true)) return 'notParticipant';
+    if (p === undefined || (!this.earns(p.damage) && this.opts.catchAll !== true)) return 'notParticipant';
     if (this.phase !== 3) return 'noWindow';
     if (p.caughtAttempted) return 'already';
     try {
@@ -407,7 +486,7 @@ export class RaidSession {
   catchStateFor(playerId: string, allowed = true): BattleState | null {
     const p = this.participants.get(playerId);
     if (p === undefined) return null;
-    return this.catchState(p, allowed && (p.damage > 0 || this.opts.catchAll === true) && !p.caughtAttempted);
+    return this.catchState(p, allowed && (this.earns(p.damage) || this.opts.catchAll === true) && !p.caughtAttempted);
   }
 
   private catchState(p: RaidParticipant, canCatch: boolean): BattleState {
@@ -445,13 +524,18 @@ export class RaidSession {
     if (!this.participants.has(playerId)) return;
     if (this.phase === 0) {
       this.participants.delete(playerId);
+      if (this.trainers().length === 0) {
+        // nobody to stand beside: the companions go too, and the next trainer's lobby starts afresh
+        this.participants.clear();
+        this.firstJoinAt = null;
+      }
       return;
     }
     const p = this.participants.get(playerId)!;
     p.spectator = true;
     p.pending = null;
     // everyone gone or fainted before the boss → over, no rewards
-    if ((this.phase === 1 || this.phase === 2) && this.active().length === 0) this.end(now);
+    if ((this.phase === 1 || this.phase === 2) && this.standing().length === 0) this.end(now);
   }
 
   /** phase 4 */
@@ -477,6 +561,7 @@ export class RaidSession {
       if (b === undefined) continue;
       const out = s0.party.every((x) => x.creature.hp <= 0);
       seats[p.playerId] = {
+        ...(p.companion !== null ? { name: p.companion.name } : {}),
         species: b.creature.speciesId, form: b.form ?? '', shiny: b.creature.isShiny === true,
         hpPct: b.maxHp > 0 ? Math.max(0, Math.min(1, b.creature.hp / b.maxHp)) : 0,
         giant: b.volatile.giant !== undefined, fainted: out || p.spectator,
@@ -601,9 +686,9 @@ export interface RaidHost {
   onInventory(playerId: string, inventory: Readonly<Record<string, number>>): void;
   /** the Giant Den: a catch inserted this creature (after its transaction committed) */
   onCaught?(playerId: string, creature: CreatureInstance): void;
+  /** the trainer's name while they are in the room (whom a ghost's owner hears about) */
+  nameOf?(playerId: string): string | undefined;
 }
-
-
 
 export interface RaidDeps {
   readonly repos: Repos & { readonly db: Db };
@@ -624,6 +709,11 @@ export interface RaidDeps {
    * in a successful catch's transaction before the creature is inserted and may throw to refuse it (the week's legend).
    */
   readonly virtualOrbs?: boolean;
+  /**
+   * The routes and Ewa Utopia: who steps up beside the trainers in the lobby (`game/raidCompanions.ts`), asked once somebody joins; and what
+   * the raid pays, it pays each trainer once a UTC day (`raidDoneFlag`): after that they fight along, without pay or a catch try.
+   */
+  readonly companions?: (trainers: readonly string[]) => Promise<readonly RaidCompanion[]>;
   readonly beforeCatch?: (tx: Parameters<Parameters<Db['transaction']>[0]>[0], playerId: string, creature: Omit<CreatureInstance, 'id'>) => Promise<void>;
 }
 
@@ -639,6 +729,10 @@ export class RaidRunner {
   /** challenge modes: participants whose run already spent this zone's first encounter (no catch window for them) */
   private readonly catchSpent = new Set<string>();
   private closing = false;
+  /** once-a-day raids: the participants this raid already paid today (when they joined) */
+  private readonly paid = new Set<string>();
+  /** the companions were asked for (again after the lobby emptied) */
+  private asked = false;
 
   constructor(
     readonly session: RaidSession,
@@ -677,7 +771,32 @@ export class RaidRunner {
       this.challenge.set(playerId, run);
       if (loaded.flags.includes(challengeMetFlag(this.deps.zone.id))) this.catchSpent.add(playerId);
     }
+    this.paid.delete(playerId);
+    if (this.oncePerDay && loaded.flags.includes(raidDoneFlag(this.session.hotspot.id, dayKey(now)))) {
+      this.paid.add(playerId);
+      this.catchSpent.add(playerId);
+    }
+    await this.fillSeats(now);
     return null;
+  }
+
+  private get oncePerDay(): boolean {
+    return this.deps.companions !== undefined;
+  }
+
+  /** This raid paid the participant earlier today: they help, for nothing. */
+  helpsOnly(playerId: string): boolean {
+    return this.paid.has(playerId);
+  }
+
+  private async fillSeats(now: number): Promise<void> {
+    if (this.deps.companions === undefined || this.asked) return;
+    this.asked = true;
+    try {
+      for (const c of await this.deps.companions(this.session.trainers().map((p) => p.playerId))) this.session.addCompanion(c, now);
+    } catch (e) {
+      this.deps.log.error({ err: e, raidId: this.session.id }, 'raid companions failed');
+    }
   }
 
   /**
@@ -721,18 +840,23 @@ export class RaidRunner {
   leave(playerId: string): void {
     const wasFighting = this.fighting(playerId);
     this.session.leave(playerId, this.deps.clock());
+    if (this.session.phase === 0 && this.session.participants.size === 0) this.asked = false;
     if (wasFighting) this.deps.host.setFighting(playerId, null);
     if (this.session.phase === 4) this.releaseFighters();
   }
 
   private releaseFighters(): void {
-    for (const p of this.session.participants.values()) this.deps.host.setFighting(p.playerId, null);
+    for (const p of this.session.trainers()) this.deps.host.setFighting(p.playerId, null);
   }
 
-  /** `battleResync { battleId: raidId, state, stateDigest }` to every participant (fight start, catch window). */
+  private trainerIds(): string[] {
+    return this.session.trainers().map((p) => p.playerId).sort();
+  }
+
+  /** `battleResync { battleId: raidId, state, stateDigest }` to every trainer (fight start, catch window). */
   private resyncAll(stateOf: (playerId: string) => BattleState | null): void {
     const s = this.session;
-    for (const pid of [...s.participants.keys()].sort()) {
+    for (const pid of this.trainerIds()) {
       const state = stateOf(pid);
       if (state !== null) this.deps.host.send(pid, { type: 'battleResync', battleId: s.id, state, stateDigest: digestBattleState(state) });
     }
@@ -744,7 +868,7 @@ export class RaidRunner {
     const before = s.phase;
     if (s.tick(now, this.deps.awaiting?.() ?? [])) {
       if (before === 0 && s.phase === 1) {
-        for (const p of s.participants.values()) this.deps.host.setFighting(p.playerId, s.id);
+        for (const p of s.trainers()) this.deps.host.setFighting(p.playerId, s.id);
         // Phase C1: each fighter's private battle, so the client has a BattleState to seed its battle view from
         this.resyncAll((pid) => s.viewFor(pid));
       }
@@ -773,16 +897,18 @@ export class RaidRunner {
       this.releaseFighters();
       return;
     }
-    const rewardsFor = round.bossDefeated && this.deps.noRewards !== true ? [...s.participants.values()].filter((p) => p.damage + (round.damage.get(p.playerId) ?? 0) > 0).map((p) => p.playerId) : [];
-    type Out = { inventory: Record<string, number>; money: number | null; updated: CreatureInstance[]; trainerExp: number | null; trainerLevel: number | null; rewards: RewardsSummary | null; quest: QuestProgressEntry[]; failed?: boolean };
+    const rewardsFor = round.bossDefeated && this.deps.noRewards !== true ? s.trainers().filter((p) => s.earns(p.damage + (round.damage.get(p.playerId) ?? 0))).map((p) => p.playerId) : [];
+    const trainer = new Set(this.trainerIds());
+    type Out = { inventory: Record<string, number>; money: number | null; updated: CreatureInstance[]; trainerExp: number | null; trainerLevel: number | null; rewards: RewardsSummary | null; quest: QuestProgressEntry[]; failed?: boolean; flags: string[] };
     let outs: Map<string, Out>;
     try {
       outs = await repos.db.transaction(async (tx) => {
         const res = new Map<string, Out>();
-        const touched = [...new Set([...round.order, ...rewardsFor])].sort();
+        const touched = [...new Set([...round.order.filter((pid) => trainer.has(pid)), ...rewardsFor])].sort();
+        let paidOne: string | null = null;
         await repos.players.lockMany(tx, touched);
         for (const pid of touched) {
-          const o: Out = { inventory: {}, money: null, updated: [], trainerExp: null, trainerLevel: null, rewards: null, quest: [] };
+          const o: Out = { inventory: {}, money: null, updated: [], trainerExp: null, trainerLevel: null, rewards: null, quest: [], flags: [] };
           const st = round.states.get(pid);
           const prev = s.participants.get(pid)?.state;
           if (st !== undefined && prev !== undefined) {
@@ -810,6 +936,7 @@ export class RaidRunner {
                 ...(falls ? { ribbons: [...cur.ribbons, FALLEN_RIBBON] } : {}),
               };
               await repos.creatures.update(tx, merged);
+              if (falls) await plantFlower(tx, repos, pid, s.hotspot, merged, new Date(now));
               o.updated.push(merged);
             }
             // challenge modes: nothing left that has not fallen ends the run
@@ -827,8 +954,17 @@ export class RaidRunner {
               if (ev.t === 'itemUsed' && ev.who.side === 0 && !ev.consumedHeld) o.inventory[ev.item] = await repos.inventory.add(tx, pid, ev.item, -1);
             }
           }
-          if (rewardsFor.includes(pid)) {
-            const money = RAID_MONEY_PER_LEVEL * s.hotspot.boss.level;
+          const today = dayKey(now);
+          const held = rewardsFor.includes(pid) && this.oncePerDay ? await repos.progress.flags(tx, pid) : [];
+          if (held.includes(raidDoneFlag(s.hotspot.id, today))) o.rewards = { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null };
+          else if (rewardsFor.includes(pid)) {
+            paidOne ??= pid;
+            if (this.oncePerDay) {
+              o.flags.push(raidDoneFlag(s.hotspot.id, today));
+              await repos.progress.clearFlags(tx, pid, oldRaidFlags(s.hotspot.id, today, held));
+              await repos.progress.setFlags(tx, pid, o.flags, new Date(now));
+            }
+            const money = raidMoney(s.hotspot.boss.level, rewardsFor.length);
             o.money = await repos.players.addMoney(tx, pid, money);
             const exp = await repos.players.addTrainerExp(tx, pid, TRAINER_EXP.raidClear);
             o.trainerExp = exp.trainerExp;
@@ -842,12 +978,15 @@ export class RaidRunner {
           if (Object.keys(o.inventory).length > 0) this.inventory.set(pid, await repos.inventory.all(tx, pid));
           res.set(pid, o);
         }
+        // the owners of the ghosts that stood here hear of it when they come back
+        const beside = paidOne === null ? undefined : this.deps.host.nameOf?.(paidOne);
+        if (beside !== undefined) for (const p of s.companions()) if (p.companion!.ownerId !== null) await repos.ghosts.record(tx, p.companion!.ownerId, beside, s.hotspot.zoneId, true, new Date(now), 'raid');
         return res;
       });
     } catch (e) {
       log.error({ err: e, raidId: s.id }, 'raid round transaction failed');
       s.rejectRound(now);
-      for (const pid of round.order) this.deps.host.send(pid, { type: 'error', code: 'internal', detail: 'turnRejected' });
+      for (const pid of round.order) if (trainer.has(pid)) this.deps.host.send(pid, { type: 'error', code: 'internal', detail: 'turnRejected' });
       return;
     }
     // commit succeeded: only now does the raid advance
@@ -855,16 +994,17 @@ export class RaidRunner {
     // giant raids: what every fighter did this round, so each client plays the OTHER trainers' turns on its arena
     const hits = raidFeedHits(round);
     for (const pid of round.order) {
+      if (!trainer.has(pid)) continue;
       const st = round.states.get(pid)!;
       this.deps.host.send(pid, { type: 'raidEvents', raidId: s.id, round: round.round, events: round.events.get(pid) ?? [], stateDigest: digestBattleState(st) });
       if (round.spectators.has(pid)) this.deps.host.setFighting(pid, null);
     }
-    if (hits.length > 0) for (const pid of [...s.participants.keys()].sort()) this.deps.host.send(pid, { type: 'raidFeed', raidId: s.id, round: round.round, hits });
+    if (hits.length > 0) for (const pid of this.trainerIds()) this.deps.host.send(pid, { type: 'raidFeed', raidId: s.id, round: round.round, hits });
     // Phase C1: the catch window opened — every participant gets its catch battle (canCatch = may still raidCatch)
     if (s.phase === 3) this.resyncAll((pid) => s.catchStateFor(pid, !this.catchSpent.has(pid)));
     // the Dreamrift's Deep: the boss fell; the summary card closes on an empty battleEnd (the run pays its own rewards)
     if (round.bossDefeated && this.deps.noRewards === true) {
-      for (const pid of [...s.participants.keys()].sort()) this.deps.host.send(pid, { type: 'battleEnd', battleId: s.id, outcome: { winner: 0 }, rewards: { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null } });
+      for (const pid of this.trainerIds()) this.deps.host.send(pid, { type: 'battleEnd', battleId: s.id, outcome: { winner: 0 }, rewards: { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null } });
     }
     for (const [pid, o] of outs) {
       // challenge modes: the run failed in this round
@@ -873,7 +1013,7 @@ export class RaidRunner {
         this.deps.host.send(pid, { type: 'inventoryDelta', items: o.inventory, money: o.money, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: o.updated });
       }
       if (Object.keys(o.inventory).length > 0) this.deps.host.onInventory(pid, this.inventory.get(pid) ?? {});
-      if (o.trainerExp !== null || o.quest.length > 0) {
+      if (o.trainerExp !== null || o.quest.length > 0 || o.flags.length > 0) {
         this.deps.host.send(pid, {
           type: 'progressionDelta',
           badges: null,
@@ -882,7 +1022,7 @@ export class RaidRunner {
           rating: null,
           dexSeen: null,
           dexCaught: null,
-          flags: null,
+          flags: o.flags.length > 0 ? o.flags : null,
           questProgress: o.quest.length > 0 ? o.quest : null,
         });
       }

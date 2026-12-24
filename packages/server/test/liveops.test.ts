@@ -1,6 +1,6 @@
 /**
  * §30.9 live-ops: mission data + the daily pick, the seasonal/weekday/swarm schedule → LiveOpsMods, hotspot windows,
- * the login streak (register = day 1, same-day logins free, a skipped day resets), mission progress through the
+ * the login streak (register = day 1, same-day logins free, a day away takes nothing), mission progress through the
  * one quest code path, per-mission claims, the rollover job, and the room applying the mods.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { DAILY_SWARMS, RAID_HOTSPOTS, SEASONAL_EVENTS, UTOPIA_DENS } from '@ewa/
 import type { RaidHotspot } from '@ewa/content';
 import { TRAINER_EXP } from '@ewa/core';
 import { advanceQuests } from '../src/game/quests';
-import { liveStreak, streakFromFlags } from '../src/liveops/login';
+import { streakFromFlags } from '../src/liveops/login';
 import { DAILY_MISSIONS, LOGIN_STREAK, WEEKLY_GOALS, dailyMissionsFor, streakReward } from '../src/liveops/missions';
 import { rolloverTick } from '../src/liveops/rollover';
 import { DAY_MS, dayKey, hotspotClosesAt, hotspotOpen, hotspotsFor, liveOpsModsFor, weekKey } from '../src/liveops/schedule';
@@ -68,8 +68,8 @@ describe('schedule (§30.9.2)', () => {
     expect(hotspotsFor('mire_route').map((h) => h.id)).toEqual(['raid_mire_thornback']);
   });
 
-  it('hotspot windows open at utcHour:00 for `minutes`, wrap midnight, and report their close time', () => {
-    const mire = RAID_HOTSPOTS.find((h) => h.id === 'raid_mire_thornback')!; // 17:00 + 30
+  it('hotspot windows open at utcHour:utcMinute for `minutes`, wrap midnight, and report their close time', () => {
+    const mire: RaidHotspot = { ...RAID_HOTSPOTS.find((h) => h.id === 'raid_mire_thornback')!, window: { utcHour: 17, minutes: 30 } };
     const day = Date.UTC(2026, 8, 24);
     expect(hotspotOpen(mire, day + 16 * 3_600_000 + 59 * 60_000)).toBe(false);
     expect(hotspotOpen(mire, day + 17 * 3_600_000)).toBe(true);
@@ -82,6 +82,23 @@ describe('schedule (§30.9.2)', () => {
     expect(hotspotOpen(late, day + DAY_MS + 31 * 60_000)).toBe(false);
     expect(hotspotClosesAt(late, day + DAY_MS + 20 * 60_000)).toBe(day + DAY_MS + 30 * 60_000);
   });
+
+  it('raids for everybody: every route opens every two hours round the clock, and there is never a minute without one', () => {
+    const day = Date.UTC(2026, 11, 24);
+    for (const h of RAID_HOTSPOTS) {
+      const starts = Array.from({ length: 1440 }, (_, m) => day + m * 60_000).filter((t) => hotspotOpen(h, t) && !hotspotOpen(h, t - 60_000));
+      expect(starts, h.id).toHaveLength(12);
+      for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBe(2 * 3_600_000);
+      expect(hotspotClosesAt(h, starts[3]! + 60_000)).toBe(starts[3]! + 30 * 60_000);
+    }
+    for (let m = 0; m < 1440; m++) {
+      const t = day + m * 60_000;
+      expect(RAID_HOTSPOTS.some((h) => hotspotOpen(h, t))).toBe(true);
+      // with one badge (Mire and Ash Route) nobody waits longer than an hour and a half
+      expect(RAID_HOTSPOTS.slice(0, 2).some((h) => hotspotOpen(h, t) || hotspotOpen(h, t + 90 * 60_000) || hotspotOpen(h, t + 60 * 60_000) || hotspotOpen(h, t + 30 * 60_000))).toBe(true);
+      expect(UTOPIA_DENS.filter((h) => hotspotOpen(h, t))).toHaveLength(1);
+    }
+  });
 });
 
 let s: TestServer;
@@ -93,7 +110,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe('login streak (§30.9.1)', () => {
-  it('register = day 1; a same-day login grants nothing; the next day continues the streak; a skipped day resets it', async () => {
+  it('register = day 1; a same-day login grants nothing; the next day counts on; a day away takes nothing back', async () => {
     const acc = await register(s);
     let me = (await api(s, 'GET', '/me', acc.access)).body;
     expect(me.liveOps.loginStreak).toBe(1);
@@ -116,12 +133,11 @@ describe('login streak (§30.9.1)', () => {
       expect(me.inventory.potion).toBe(5 + (LOGIN_STREAK[1]!.items['potion'] ?? 0));
       expect(me.trainerExp).toBe(2 * TRAINER_EXP.dailyLogin);
       expect(streakFromFlags(me.flags)).toBe(2);
-      // a skipped day resets to 1
+      // a day away: it goes on where it was
       s.time.advance(2 * DAY_MS);
-      expect(liveStreak(me.flags, s.time.clock())).toBe(0);
       await login();
       me = (await api(s, 'GET', '/me', acc.access)).body;
-      expect(me.liveOps.loginStreak).toBe(1);
+      expect(me.liveOps.loginStreak).toBe(3);
     } finally {
       s.time.advance(-3 * DAY_MS);
     }

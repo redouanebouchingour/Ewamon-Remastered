@@ -18,7 +18,7 @@
  * `buildDigest` is pure: the same rows give the same facts in the same order (`KIND_ORDER`, then first seen), at most
  * `JOURNAL_FACTS_MAX`.
  */
-import { BADGES, LEAGUE, RAID_HOTSPOTS, SPECIES, ZONES, rivalNameOf, zone as zoneById } from '@ewa/content';
+import { BADGES, LEAGUE, NIGHT_EGG, RAID_HOTSPOTS, SPECIES, ZONES, rivalNameOf, zone as zoneById } from '@ewa/content';
 import type { ZoneId } from '@ewa/content';
 import type { JournalAudit, JournalBattle, JournalCreatureEvent, JournalMemory, Repos, Tx } from '@ewa/persist';
 import { JOURNAL_FACTS_MAX, JOURNAL_TEXT_MAX, shopkeeperName, villagerNpcId } from '@ewa/protocol';
@@ -130,7 +130,9 @@ export function buildDigest(rows: JournalDayRows, dayStart: number): JournalFact
       const sp = str(d['speciesId']) ?? e.speciesId;
       const z = str(d['zoneId']);
       seenZone(z);
-      put('hatched', sp, () => ({ text: '', speciesId: sp, zoneId: z, type: spType(sp) }));
+      // the egg by the fire is nobody's Daycare
+      const daycare = !(Array.isArray(d['parents']) && d['parents'][0] === NIGHT_EGG.parent);
+      put('hatched', sp, () => ({ text: '', speciesId: sp, zoneId: daycare ? z : null, type: spType(sp) }));
     } else if (e.kind === 'evolved') {
       const from = str(d['from']);
       const into = str(d['into']);

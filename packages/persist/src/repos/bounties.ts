@@ -252,7 +252,7 @@ export const bountyRepo = {
       .select({ ghostId: ghostBattles.ghostId, wins: countDistinct(ghostBattles.challenger) })
       .from(ghostBattles)
       .leftJoin(last, eq(last.targetId, ghostBattles.ghostId))
-      .where(and(eq(ghostBattles.won, true), gte(ghostBattles.at, since), or(isNull(last.at), gt(ghostBattles.at, last.at))))
+      .where(and(eq(ghostBattles.kind, 'fight'), eq(ghostBattles.won, true), gte(ghostBattles.at, since), or(isNull(last.at), gt(ghostBattles.at, last.at))))
       .groupBy(ghostBattles.ghostId);
     return new Map(rows.map((r) => [r.ghostId, Number(r.wins)]));
   },

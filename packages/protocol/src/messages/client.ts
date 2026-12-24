@@ -63,8 +63,11 @@ export function emoteLengthMs(n: number): number {
 export const EmoteMsg = z.object({ emote: z.number().int().min(1).max(EMOTE_MAX) });
 export const ChatMsg = z.object({ text: z.string().min(1).max(120) });
 
-/** Phase D10 adds `obstacle` (a Cut tree / Strength boulder of `ZoneDef.obstacles`, by id). */
-export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle'] as const;
+/**
+ * Phase D10 adds `obstacle` (a Cut tree / Strength boulder of `ZoneDef.obstacles`, by id); 2026-12-24 `fire` (rest at another trainer's fire,
+ * content `fireTarget`).
+ */
+export const INTERACT_KINDS = ['npc', 'item', 'lore', 'gym', 'healer', 'shop', 'warp', 'static', 'switch', 'obstacle', 'fire'] as const;
 export type InteractKind = (typeof INTERACT_KINDS)[number];
 export const InteractMsg = z.object({ targetId: z.string().min(1).max(64), kind: z.enum(INTERACT_KINDS) });
 export const EngageSpawnMsg = z.object({ spawnId: z.string().min(1).max(64) });

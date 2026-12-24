@@ -199,6 +199,9 @@ describe('Ewa Utopia (live)', () => {
     let start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), den.window.utcHour, 0, 5);
     if (start <= now) start += 86_400_000;
     s.time.advance(start - now);
+    // whatever den was lit when the player came in is not this one
+    room.raid = null;
+    room.state.raid = null;
     try {
       await waitFor(() => room.raid !== null && j.room.state.raid?.id === room.raid.id, 5000);
       expect(room.raid!.session.hotspot.id).toBe(den.id);

@@ -95,6 +95,11 @@ export const breedingRepo = {
     if (res.length === 0) fail('NotFound', `egg ${id}`);
   },
 
+  /** Takes one of the owner's eggs away (the caller inserts what came out of it). */
+  async removeEgg(tx: Tx, ownerId: string, id: string): Promise<void> {
+    await tx.delete(eggs).where(and(eq(eggs.id, id), eq(eggs.ownerId, ownerId)));
+  },
+
   /** The steps the owner walked count for every carried egg (capped at each egg's total). Returns the carried eggs after. */
   async addSteps(tx: Tx, ownerId: string, steps: number): Promise<Egg[]> {
     const n = Math.max(0, Math.floor(steps));

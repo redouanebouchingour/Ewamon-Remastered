@@ -93,6 +93,8 @@ export const WORLD_BURSTS = Object.freeze({
   // ---- followers with field powers (§10.7.9, `WorldFx.field`) ----
   /** Fire burns a bramble: flames licking up, then smoke */
   flame: B({ count: 22, color: '#ff7a2a', color2: '#ffd36a', shape: 'spark', alpha: 1.8, glow: 1, lifeMs: 900, spreadMs: 500, size: 0.1, sizeEnd: 0.5, speed: 0.3, up: 2.2, gravity: -0.8, drag: 1.4, radius: 0.9, height: 0.25, spread: 6.3 }),
+  /** a trainer's camp fire: a few licks of flame, emitted again and again while it is near */
+  campFlame: B({ count: 5, color: '#ff7a2a', color2: '#ffd36a', shape: 'spark', alpha: 1.7, glow: 1, lifeMs: 620, spreadMs: 200, size: 0.13, sizeEnd: 0.35, speed: 0.1, up: 1.3, gravity: -0.5, drag: 1.2, radius: 0.2, height: 0.16, spread: 6.3 }),
   smoke: B({ count: 10, color: '#4a4440', color2: '#6b625b', shape: 'puff', alpha: 0.55, lifeMs: 1800, spreadMs: 700, size: 0.35, sizeEnd: 4.2, speed: 0.2, up: 1.0, gravity: -0.25, drag: 1.6, radius: 0.8, height: 0.6, spread: 6.3 }),
   /** Ground digs at a camp: soil thrown up and a low dust puff */
   dig: B({ count: 16, color: '#5e5034', color2: '#3f3624', shape: 'grain', alpha: 0.9, lifeMs: 700, spreadMs: 400, size: 0.06, sizeEnd: 0.9, speed: 1.0, up: 2.6, gravity: 9, drag: 0.8, radius: 0.35, height: 0.05, spread: 6.3 }),

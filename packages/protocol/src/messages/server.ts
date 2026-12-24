@@ -304,6 +304,15 @@ export type ServerMessage =
       readonly qty: number;
       readonly ghosts: readonly SensedGhost[];
     }
+  /**
+   * Traces (SPEC §3.24): the fires and flowers other trainers left in this zone, whole, on joining and whenever they change. `rested`: this
+   * player already rested at that fire.
+   */
+  | { readonly type: 'traces'; readonly zoneId: string; readonly fires: readonly TraceFire[]; readonly flowers: readonly TraceFlower[] }
+  /** The day's egg was found (SPEC §3.25): it hatches from `readyAt` (unix ms) on. */
+  | { readonly type: 'nightEgg'; readonly eggId: string; readonly readyAt: number }
+  /** On coming back: what happened without the player (their ghost, their fire, their camp, the day's reward), best first. */
+  | { readonly type: 'whileAway'; readonly lines: readonly string[] }
   /** arena PvP (../arena.ts): the queue state, a friend's invite, the invite's fate, the arena room's phase */
   | ArenaServerMessage
   /** the Dreamrift (../dreamrift.ts): the run's full snapshot, to every member on every change */
@@ -362,6 +371,11 @@ export interface SensedGhost {
   readonly path: readonly (readonly [number, number])[];
 }
 
+/** Another trainer's fire: who stopped there, when (unix ms), and the team by it (species, three at most). */
+export interface TraceFire { readonly name: string; readonly x: number; readonly z: number; readonly at: number; readonly team: readonly string[]; readonly rested: boolean }
+/** A flower for a creature that fell in somebody's challenge run. */
+export interface TraceFlower { readonly id: number; readonly name: string; readonly x: number; readonly z: number; readonly at: number; readonly speciesId: string; readonly level: number }
+
 export type ServerMessageType = ServerMessage['type'];
 export type ServerMessageOf<T extends ServerMessageType> = Extract<ServerMessage, { type: T }>;
 
@@ -392,6 +406,9 @@ export const SERVER_MESSAGE_TYPES = [
   'nemesisAmbush',
   'nemesisNews',
   'fieldPower',
+  'traces',
+  'whileAway',
+  'nightEgg',
   'arenaStatus',
   'arenaInvite',
   'arenaInviteResult',
@@ -634,6 +651,14 @@ export const FieldPowerServerMsg = z.object({
     )
     .max(16),
 });
+export const TracesMsg = z.object({
+  type: z.literal('traces'),
+  zoneId: z.string().min(1).max(32),
+  fires: z.array(z.object({ name: z.string().min(1).max(20), x: z.number(), z: z.number(), at: z.number(), team: z.array(z.string().min(1).max(32)).max(3), rested: z.boolean() })).max(12),
+  flowers: z.array(z.object({ id: z.number().int().min(0), name: z.string().min(1).max(20), x: z.number(), z: z.number(), at: z.number(), speciesId: z.string().min(1).max(32), level: z.number().int().min(1).max(100) })).max(12),
+});
+export const NightEggMsg = z.object({ type: z.literal('nightEgg'), eggId: z.string().min(1), readyAt: z.number() });
+export const WhileAwayMsg = z.object({ type: z.literal('whileAway'), lines: z.array(z.string().min(1).max(240)).min(1).max(8) });
 export const ErrorMsg = z.object({
   type: z.literal('error'),
   code: z.enum(SERVER_ERROR_CODES),
@@ -742,6 +767,9 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   NemesisAmbushMsg,
   NemesisNewsMsg,
   FieldPowerServerMsg,
+  TracesMsg,
+  WhileAwayMsg,
+  NightEggMsg,
   ArenaStatusMsg,
   ArenaInviteMsg,
   ArenaInviteResultMsg,
@@ -783,6 +811,9 @@ export const SERVER_MESSAGES = {
   nemesisAmbush: NemesisAmbushMsg,
   nemesisNews: NemesisNewsMsg,
   fieldPower: FieldPowerServerMsg,
+  traces: TracesMsg,
+  whileAway: WhileAwayMsg,
+  nightEgg: NightEggMsg,
   arenaStatus: ArenaStatusMsg,
   arenaInvite: ArenaInviteMsg,
   arenaInviteResult: ArenaInviteResultMsg,

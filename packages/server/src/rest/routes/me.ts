@@ -8,7 +8,7 @@ import type { QuestView, ZoneId } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { newCreature } from '../../game/creatures';
 import { catchUpQuests } from '../../game/quests';
-import { liveStreak } from '../../liveops/login';
+import { streakFromFlags } from '../../liveops/login';
 import { WEEKLY_GOALS, dailyMissionsFor, dailyQuestId, missionsForQuest, weeklyQuestId } from '../../liveops/missions';
 import type { DailyMission } from '../../liveops/missions';
 import { dayKey, liveOpsSummary, weekKey } from '../../liveops/schedule';
@@ -89,7 +89,7 @@ export async function meView(deps: RestDeps, id: string) {
     unreadDm: data.unread,
     friendRequests: data.friends.incoming.length,
     // §30.9 summary: day/week keys, login streak + (loose) missions, swarm, events, raid windows
-    liveOps: liveOpsSummary(now, liveStreak(data.flags, now)),
+    liveOps: liveOpsSummary(now, streakFromFlags(data.flags)),
   };
   return out(deps, MeRes, res);
 }

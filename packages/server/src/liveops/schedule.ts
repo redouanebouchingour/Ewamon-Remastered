@@ -8,7 +8,7 @@
  * - `DAILY_SWARMS[weekday]` → swarmSpecies + swarmWeightBoost for that zone only
  * - `RAID_HOTSPOTS` (and Ewa Utopia's dens, `ALL_RAID_DENS`) whose UTC window is open at `now`
  */
-import { ALL_RAID_DENS, DAILY_SWARMS, SEASONAL_EVENTS } from '@ewa/content';
+import { ALL_RAID_DENS, DAILY_SWARMS, SEASONAL_EVENTS, raidWindowAt, raidWindowOpen } from '@ewa/content';
 import type { RaidHotspot, SeasonalEvent, Weekday, ZoneId } from '@ewa/content';
 import { DEFAULT_LIVE_OPS } from '../rooms/spawnDirector';
 import type { LiveOpsMods } from '../rooms/spawnDirector';
@@ -61,33 +61,14 @@ export function liveOpsModsFor(zoneId: ZoneId, ms: number): LiveOpsMods {
   };
 }
 
-/** Minutes since UTC midnight for the window arithmetic. */
-function minuteOfDay(ms: number): number {
-  const d = new Date(ms);
-  return d.getUTCHours() * 60 + d.getUTCMinutes();
-}
-
-/** Is the hotspot's daily UTC window `[utcHour:00, utcHour:00 + minutes)` open at `ms`? (wraps midnight) */
+/** Is one of the hotspot's UTC windows open at `ms`? (content `raidWindowAt`: the client reads the same clock) */
 export function hotspotOpen(h: RaidHotspot, ms: number): boolean {
-  const start = h.window.utcHour * 60;
-  const end = start + h.window.minutes;
-  const m = minuteOfDay(ms);
-  if (end <= 1440) return m >= start && m < end;
-  return m >= start || m < end - 1440;
+  return raidWindowOpen(h.window, ms);
 }
 
-/** ms at which the current window of `h` closes (only meaningful while open). */
+/** ms at which the open window of `h` closes, or the next one will. */
 export function hotspotClosesAt(h: RaidHotspot, ms: number): number {
-  const d = new Date(ms);
-  const midnight = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  const startToday = midnight + h.window.utcHour * 60_000 * 60;
-  const start = ms >= startToday ? startToday : startToday - DAY_MS;
-  return start + h.window.minutes * 60_000;
-}
-
-/** The day key a window belongs to (the day its start falls on) — the raid election key `ewa:raid:<id>:<dayKey>`. */
-export function hotspotDayKey(h: RaidHotspot, ms: number): string {
-  return dayKey(hotspotClosesAt(h, ms) - h.window.minutes * 60_000);
+  return raidWindowAt(h.window, ms).to;
 }
 
 export function hotspotsFor(zoneId: ZoneId): readonly RaidHotspot[] {

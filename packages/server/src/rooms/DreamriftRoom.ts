@@ -1225,7 +1225,7 @@ export class DreamriftRoom extends Room<{ state: ZoneState; metadata: DreamMeta;
       for (const pid of staying) {
         const messages: ServerMessage[] = [];
         const fresh = await repos.dreamrift.markRewarded(tx, pid, run.dayKey, depthsOf(outcome.depth), run.runId, now);
-        const pay = dreamRewardFor(fresh);
+        const pay = dreamRewardFor(fresh, (await repos.progress.badges(tx, pid)).length);
         let rewards: RewardsSummary | null = null;
         if (fresh.length > 0) {
           const items: Record<string, number> = {};

@@ -9,10 +9,18 @@ import { TRAINER_EXP } from '@ewa/core';
 import { formatDreamTime } from '@ewa/protocol';
 import type { DreamCacheKind, DreamFloorPlan } from '../rooms/dreamriftRun';
 
-/** Money for each depth reached, paid once per player per day per depth (4 = a clear). */
+/** Money for each depth reached, paid once per player per day per depth (4 = a clear), to a trainer with all eight badges. */
 export const DREAM_DEPTH_MONEY: Readonly<Record<number, number>> = { 1: 600, 2: 1_200, 3: 2_000, 4: 4_000 };
 /** A clear's items (with its money), once per player per day. */
-export const DREAM_CLEAR_ITEMS: Readonly<Record<string, number>> = { rarecandy: 1, big_nugget: 1 };
+export const DREAM_CLEAR_ITEMS: Readonly<Record<string, number>> = { rarecandy: 1 };
+/**
+ * The share of it a trainer with this many badges is paid: (badges + 2) tenths, all of it with the eighth. A clear is worth two to three gym
+ * leaders of the moment. Until 2026-12-24 it paid everybody the whole sum and a Big Nugget (20,000): one cleared dream was more than every
+ * battle up to the fourth badge.
+ */
+export function dreamPayShare(badges: number): number {
+  return Math.min(10, Math.max(0, badges) + 2) / 10;
+}
 /** A clear's trainer exp (an Elite win's), once per player per day. */
 export const DREAM_CLEAR_EXP = TRAINER_EXP.eliteWin;
 /** Achievement flags (content achievements `ach_lucid`, `ach_deep_sleeper`). */
@@ -26,9 +34,9 @@ export function dreamBossHpMultiplier(fighters: number): number {
 }
 
 /** What a run of `depth` pays a member who was not yet paid for `fresh` depths today. */
-export function dreamRewardFor(fresh: readonly number[]): { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly trainerExp: number } {
+export function dreamRewardFor(fresh: readonly number[], badges: number): { readonly money: number; readonly items: Readonly<Record<string, number>>; readonly trainerExp: number } {
   let money = 0;
-  for (const d of fresh) money += DREAM_DEPTH_MONEY[d] ?? 0;
+  for (const d of fresh) money += Math.round((DREAM_DEPTH_MONEY[d] ?? 0) * dreamPayShare(badges));
   const clear = fresh.includes(4);
   return { money, items: clear ? { ...DREAM_CLEAR_ITEMS } : {}, trainerExp: clear ? DREAM_CLEAR_EXP : 0 };
 }

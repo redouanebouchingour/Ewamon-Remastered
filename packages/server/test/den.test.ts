@@ -15,6 +15,7 @@ import { DenStateMsg } from '@ewa/protocol';
 import type { SeatReservation, ServerMessage } from '@ewa/protocol';
 import type { DenRoom } from '../src/rooms/DenRoom';
 import { newCreature } from '../src/game/creatures';
+import { dreamRewardFor } from '../src/game/dreamrift';
 import { api, content, enter, joinSeat, ofType, rawQuery, register, sleep, startServer, waitFor } from './helpers';
 import type { Account, Joined, TestServer } from './helpers';
 
@@ -187,7 +188,9 @@ describe('the Giant Den (live)', () => {
     expect(resA.forks.map((f) => f.chosen)).toEqual([1, 1, 1]);
     expect(resA.result).toMatchObject({ reason: 'cleared', depth: 4, cleared: true });
     expect(resA.result!.caught.map((x) => x.speciesId)).toEqual(['bramblecub', 'bramblecub', 'bramblecub', plan.legend.species]);
-    expect(resA.result!.rewards).toMatchObject({ money: 600 + 1_200 + 2_000 + 4_000, items: { rarecandy: 1, big_nugget: 1 } });
+    // a clear pays by the badges the trainer has (game/dreamrift.ts dreamPayShare)
+    const pay = dreamRewardFor([1, 2, 3, 4], Number((await rawQuery(s.db, 'select count(*)::int as n from badges where player_id = $1', [a.id]))[0]!['n'])).money;
+    expect(resA.result!.rewards).toMatchObject({ money: pay, items: { rarecandy: 1 } });
     expect(resA.legendCaught).toBe(true);
     for (const m of [...dens(ja), ...dens(jb)]) expect(DenStateMsg.safeParse(m).error).toBeUndefined();
 
@@ -198,7 +201,7 @@ describe('the Giant Den (live)', () => {
       JSON.stringify((JSON.parse(bagBefore) as { item_id: string }[]).filter((r) => r.item_id !== 'rarecandy' && r.item_id !== 'big_nugget')),
     );
     const moneyAfter = Number((await rawQuery(s.db, 'select money from players where id = $1', [a.id]))[0]!['money']);
-    expect(moneyAfter - moneyBefore).toBe(7_800);
+    expect(moneyAfter - moneyBefore).toBe(pay);
     expect(await rawQuery(s.db, 'select * from den_legend_catches where week = $1 and player_id in ($2, $3)', [week, a.id, b.id])).toHaveLength(2);
     const runRow = (await rawQuery(s.db, 'select * from den_runs where id = $1', [resA.runId]))[0]!;
     expect(runRow).toMatchObject({ week, leader_id: a.id, depth: 4, cleared: true, reason: 'cleared' });

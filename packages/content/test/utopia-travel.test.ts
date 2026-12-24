@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  ALL_RAID_DENS, CAMP_FIND_M, FLAG_IDS, RAID_HOTSPOTS, SPECIES, UPDRAFT, UTOPIA_CAMPS, UTOPIA_DENS, UTOPIA_UPDRAFTS, getZoneSurface, isWalkable,
+  ALL_RAID_DENS, CAMP_FIND_M, FLAG_IDS, RAID_HOTSPOTS, SPECIES, UPDRAFT, UTOPIA_CAMPS, UTOPIA_DENS, UTOPIA_UPDRAFTS, getZoneSurface, isWalkable, raidWindowOpen,
   RIDEABLE_SPECIES, canRideSpecies, hasTrails, onTrail, reachFromSpawn, regionAt, updraftFlightMs, updraftHeading, updraftPose, utopiaCamp, utopiaCampFlag, utopiaUpdraft,
 } from '../src/index';
 import { UTOPIA_SCULPT } from '../src/data/utopiaSculpt';
@@ -52,10 +52,9 @@ describe('Ewa Utopia raid dens', () => {
     expect(regions.size).toBe(8);
   });
 
-  it('one den is lit at a time: the windows never overlap and open every three hours', () => {
-    const starts = UTOPIA_DENS.map((d) => d.window.utcHour).sort((a, b) => a - b);
-    for (let i = 1; i < starts.length; i++) expect(starts[i]! - starts[i - 1]!).toBe(3);
-    for (const d of UTOPIA_DENS) expect(d.window.minutes).toBeLessThan(180);
+  it('exactly one den is lit at any minute, each twice a day', () => {
+    for (let m = 0; m < 1440; m++) expect(UTOPIA_DENS.filter((d) => raidWindowOpen(d.window, m * 60_000)), `minute ${m}`).toHaveLength(1);
+    for (const d of UTOPIA_DENS) expect(d.window.everyHours).toBe(12);
   });
 });
 

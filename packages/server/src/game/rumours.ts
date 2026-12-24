@@ -86,7 +86,6 @@ export const placeName = (id: string): string => (zoneIds.has(id) ? zoneById(id 
 const DASHES = new RegExp(`\\s*[${String.fromCharCode(0x2014, 0x2015)}]\\s*`, 'g');
 const money = (n: number): string => Math.round(n).toLocaleString('en-US');
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)!}`);
-const hhmm = (h: number): string => `${String(h).padStart(2, '0')}:00`;
 const oneLine = (s: string): string =>
   s
     .replace(/\p{Cc}/gu, ' ')
@@ -134,7 +133,7 @@ function championFacts(w: RumourWorld): Candidate[] {
 function raidFacts(near: ReadonlySet<string>): Candidate[] {
   return RAID_HOTSPOTS.filter((h) => near.has(h.zoneId)).map((h) => {
     const who = h.minBadges > 0 ? ` for trainers with ${h.minBadges} badge${h.minBadges === 1 ? '' : 's'}` : '';
-    const text = `A level ${h.boss.level} ${spName(h.boss.species)} raid opens on ${placeName(h.zoneId)} at ${hhmm(h.window.utcHour)} UTC for ${h.window.minutes} minutes${who}.`;
+    const text = `A level ${h.boss.level} ${spName(h.boss.species)} raid opens on ${placeName(h.zoneId)} every ${h.window.everyHours ?? 24} hours, for ${h.window.minutes} minutes${who}.`;
     return { fact: fact('raid', h.id, text, { zoneId: h.zoneId, speciesId: h.boss.species }), local: true };
   });
 }
