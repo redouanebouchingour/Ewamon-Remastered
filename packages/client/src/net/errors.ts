@@ -58,7 +58,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   notLearnable: 'It cannot learn that move yet.',
   notHoldable: 'That item cannot be held.',
   badAbility: 'It cannot have that ability.',
-  notReady: 'It is not ready to evolve.',
+  notReady: 'It is not ready yet.',
   // Phase D2
   noTutorHere: 'No tutor here teaches that move.',
   alreadyKnown: 'It already knows that move.',

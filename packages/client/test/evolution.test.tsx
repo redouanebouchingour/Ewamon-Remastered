@@ -95,7 +95,7 @@ describe('evolution: the server confirms first', () => {
     expect(useUiStore.getState().evolution).toBeNull();
     expect(screen.queryByTestId('evolutionbanner')).toBeNull();
     expect(screen.getByTestId('evolveprompt')).toBeTruthy();
-    expect(useNotificationsStore.getState().toasts.some((t) => t.level === 'danger' && t.text.includes('notReady'))).toBe(true);
+    expect(useNotificationsStore.getState().toasts.some((t) => t.level === 'danger' && t.text === 'Bramblecub did not evolve. It is not ready yet.')).toBe(true);
     expect(useSessionStore.getState().inventory!.party[0]!.speciesId).toBe('bramblecub');
 
     // 2. the server confirms: the inventory writer first, then the sequence with the response's species
