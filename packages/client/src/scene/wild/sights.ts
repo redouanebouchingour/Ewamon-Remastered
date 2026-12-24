@@ -206,7 +206,7 @@ export class Serpent extends Sight {
   readonly shadow = { x: 0, z: 0, yaw: 0, k: 0 };
   private u = 0; private readonly ux: number; private readonly uz: number;
   /** how far behind the trainer it comes from, how far it goes in all (m); its size next to the one that waits at the shrine */
-  static readonly BACK = 42; static readonly LONG = 178; static readonly SIZE = 3.3;
+  static readonly BACK = 40; static readonly LONG = 190; static readonly SIZE = 2.2;
   constructor(sp: SpeciesDef, px: number, pz: number, lx: number, lz: number, seed: number, land: Habitat) {
     super('serpent', sp.id, sp, 1, px, pz, seed, land);
     // from behind the trainer's shoulder, out over the road ahead
@@ -215,15 +215,16 @@ export class Serpent extends Sight {
   }
   private fly(): void {
     const m = this.m[0]!; const s = this.u * Serpent.LONG; const past = s - Serpent.BACK;
-    // high over their heads, down to the crowns of the trees where the lens has it, and away into the light
-    const down = Math.min(1, Math.max(0, past / 42)); const up = Math.max(0, past - 62) / 74;
-    m.x = this.hx + this.ux * s; m.z = this.hz + this.uz * s; m.lift = 19 - 7.5 * down * down * (3 - 2 * down) + 11 * up * up + 1.1 * Math.sin(this.u * 13); m.nodTo = -0.12 * Math.cos(this.u * 13);
+    // high over their heads, then down between the crowns of the trees: the lens behind a trainer has no more than 8 degrees of sky. Then away
+    const down = Math.min(1, Math.max(0, past / 62)); const up = Math.max(0, past - 104) / 46;
+    m.x = this.hx + this.ux * s; m.z = this.hz + this.uz * s; m.lift = 17 - 11.6 * down * down * (3 - 2 * down) + 12 * up * up + 0.9 * Math.sin(this.u * 15); m.nodTo = -0.1 * Math.cos(this.u * 15);
     // the light comes from behind it: the shadow runs ahead
     this.shadow.x = m.x + this.ux * 10; this.shadow.z = m.z + this.uz * 10; this.shadow.k = Math.min(1, this.u * 9, (1 - this.u) * 4);
   }
   protected think(dt: number, w: WildWorld): void {
     if (this.u === 0) w.sound('wings', w.px, w.pz, this.species);
-    this.u = Math.min(1, this.u + (dt * 15.5) / Serpent.LONG); this.fly(); if (this.u >= 1) this.over = true;
+    const past = this.u * Serpent.LONG - Serpent.BACK;
+    this.u = Math.min(1, this.u + (dt * (past > 55 && past < 118 ? 11 : 16.5)) / Serpent.LONG); this.fly(); if (this.u >= 1) this.over = true;
   }
 }
 

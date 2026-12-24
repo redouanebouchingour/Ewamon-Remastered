@@ -7,7 +7,7 @@ import { LAYERS } from '../descriptors.js';
 import type { BillboardPool } from './billboard.js';
 import { BILLBOARD } from './tables.js';
 
-export const SKY_SHADOW = Object.freeze({ parts: 15, longM: 27, wideM: 4.6, waves: 1.15, swayM: 2.3 });
+export const SKY_SHADOW = Object.freeze({ parts: 22, longM: 25, wideM: 5.2, waves: 1.15, swayM: 2.3 });
 const FLAT = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 export class SkyShadow {
@@ -33,7 +33,7 @@ export class SkyShadow {
     for (let i = 0; i < this.parts.length; i++) {
       const u = i / (this.parts.length - 1); const back = u * S.longM; const sway = Math.sin(u * Math.PI * 2 * S.waves - tS * 2.4) * S.swayM * (0.25 + u);
       const px = x - fx * back + fz * sway; const pz = z - fz * back - fx * sway; const p = this.parts[i]!;
-      const w = S.wideM * (i === 0 ? 0.72 : i === 2 ? 1.5 : 1 - u * 0.72);
+      const w = S.wideM * (i === 0 ? 0.72 : i === 3 ? 1.5 : 1 - u * 0.72);
       p.mesh.position.set(px, height(px, pz) + 0.05, pz); p.mesh.scale.set(w, w, 1); p.ud.shade = Math.min(1, k) * (0.95 - u * 0.35);
     }
   }

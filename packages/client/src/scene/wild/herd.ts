@@ -115,6 +115,8 @@ export class Herd extends WildGroup {
 
   private live(dt: number, w: WildWorld): void {
     this.until -= dt; this.watchFor -= dt;
+    // nobody moves on without the one that is saying hello
+    if (this.guest >= 0) this.until = Math.max(this.until, 2.5);
     if (this.watchFor <= 0) { this.watchFor = this.between(HERD.watchS[0], HERD.watchS[1]); const was = this.m[this.watch]!; this.watch = (this.watch + 1) % this.m.length; was.wait = 0; this.post(); }
     const act = this.should(w);
     if (act !== this.act || this.until <= 0) this.next(act, w);

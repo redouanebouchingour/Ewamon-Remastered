@@ -139,7 +139,7 @@ describe('a herd', () => {
   });
   it('sends one over to its own kin', () => {
     const sim = new WildSim('galvan_route', land('galvan_route'), 3); sim.setLead('wooltug'); const h = sim.places.find((p) => p.row.species === 'mufflo' && p.row.kind === 'herd')!.group as Herd; const w = world('galvan_route'); near(w, h, 6.5); let nose = Infinity;
-    for (let t = 0; t < 40; t += DT) { w.fx = w.px + 1; w.fz = w.pz; h.step(DT, w); if (h.guest >= 0) nose = Math.min(nose, Math.hypot(h.m[h.guest]!.x - w.fx, h.m[h.guest]!.z - w.fz)); }
+    for (let t = 0; t < 40; t += DT) { w.fx = w.px + 1; w.fz = w.pz; h.step(DT, w); if (h.guest >= 0) expect(Math.hypot(h.m[h.watch]!.x - w.px, h.m[h.watch]!.z - w.pz)).toBeLessThan(24); if (h.guest >= 0) nose = Math.min(nose, Math.hypot(h.m[h.guest]!.x - w.fx, h.m[h.guest]!.z - w.fz)); }
     expect(nose).toBeLessThan(1.7); expect(h.mood).toBe('calm');
   });
 });
@@ -195,9 +195,9 @@ describe('the sights', () => {
     }
   });
   it('the serpent goes over the trainer, comes down where they look and is gone', () => {
-    const sim = new WildSim('ash_route', land('ash_route'), 5); const w = world('ash_route', { hour: 12 }); expect(sim.begin('serpent', w, all)).toBe(true); const s = sim.sight as Serpent; const m = s.m[0]!; let over = Infinity; let low = Infinity; let dark = 0;
-    for (let t = 0; t < 20 && !s.over; t += DT) { sim.step(DT, w, no, all); over = Math.min(over, s.near); const ahead = (m.x - w.px) * w.lookX + (m.z - w.pz) * w.lookZ; if (ahead > 40 && ahead < 70) { low = Math.min(low, m.lift); expect(Math.atan2(m.lift - 3, ahead + 7)).toBeLessThan(0.24); } dark = Math.max(dark, s.shadow.k); }
-    expect(over).toBeLessThan(9); expect(low).toBeGreaterThan(9); expect(low).toBeLessThan(14); expect(dark).toBe(1); expect(s.over).toBe(true);
+    const sim = new WildSim('ash_route', land('ash_route'), 5); const w = world('ash_route', { hour: 12 }); expect(sim.begin('serpent', w, all)).toBe(true); const s = sim.sight as Serpent; const m = s.m[0]!; let over = Infinity; let low = Infinity; let dark = 0; let lens = 0;
+    for (let t = 0; t < 20 && !s.over; t += DT) { sim.step(DT, w, no, all); over = Math.min(over, s.near); const ahead = (m.x - w.px) * w.lookX + (m.z - w.pz) * w.lookZ; if (ahead > 72 && ahead < 104) { low = Math.min(low, m.lift); lens += DT; expect(Math.atan2(m.lift + 3.5 * m.size - 3.4, ahead + 7)).toBeLessThan(0.145); } dark = Math.max(dark, s.shadow.k); }
+    expect(over).toBeLessThan(9); expect(low).toBeGreaterThan(3.5); expect(lens).toBeGreaterThan(2.5); expect(dark).toBe(1); expect(s.over).toBe(true);
   });
   it('come by themselves in their hours, one at a time, and not at others', () => {
     const road = zonePlan('mire_route').roads[0]!.points; let came = 0; for (let k = 1; k <= 12; k++) { const sim = new WildSim('mire_route', land('mire_route'), k); const w = world('mire_route', { hour: 6.5 }); for (let t = 0; t < 200 && sim.sight === null; t += 0.1) { const p = road[Math.min(110, 16 + Math.floor(t * 2) % 90)]!; w.px = p[0]; w.pz = p[1]; sim.step(0.1, w, no, all); } if (sim.sight?.id === 'crossing') came++; }
