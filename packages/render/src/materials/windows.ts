@@ -7,18 +7,32 @@
  * of offset, so the pane's own texture does not move. Nothing else in a zone maps glass that far out.
  */
 import type { Node, UniformNode } from 'three/webgpu';
-import { float, floor, fract, max, mix, smoothstep, step, varying, vec2 } from 'three/tsl';
+import { float, floor, fract, length, max, mix, smoothstep, step, varying, vec2, vec3 } from 'three/tsl';
+import { hexToSrgb, srgbToLinear } from '../lighting/color.js';
+import { displayToScene } from '../lighting/skyPaint.js';
 import type { SurfaceId } from './surfaces.js';
 
 export const WINDOW_CELL = 64;
 
-/** What shines behind each glass: sRGB, and its light (scene-linear times). Surfaces not named here never answer the code. */
-export const WINDOW_GLOW: Readonly<Partial<Record<SurfaceId, { readonly color: string; readonly intensity: number }>>> = Object.freeze({
-  mist_glass: { color: '#ffa848', intensity: 1.15 },
-  frost_glass: { color: '#ffb258', intensity: 1.15 },
-  insulator_glass: { color: '#ffb65c', intensity: 1.1 },
-  iron_grate: { color: '#ff8a34', intensity: 1.1 },
+/** What shines behind each glass: the colour you see at the middle of the pane (sRGB on the screen, as the sky's keys). Surfaces not named here never answer the code. */
+export const WINDOW_GLOW: Readonly<Partial<Record<SurfaceId, string>>> = Object.freeze({
+  mist_glass: '#fccb70', frost_glass: '#fcce78', insulator_glass: '#fcce74', iron_grate: '#fbb050',
 });
+export const WINDOW_LOOK = Object.freeze({
+  /** the lamp stands behind the middle: what is left of each channel toward the frame, and from where to where (m, from the pane's middle) */
+  rim: [0.56, 0.4, 0.2] as const, rimFrom: 0.1, rimTo: 0.72,
+  /** a lit pane keeps this much of the light that falls on it (moonlight on it turned the amber pink) */
+  own: 0.12,
+  /** ... and an unlit one this much: a room behind glass is darker than the wall round it */
+  dark: 0.5,
+  /** light on the sill, in shares of its own colour */
+  spill: [0.62, 0.3, 0.08] as const,
+});
+/** The light in the middle of a pane of `s` (scene-linear), null for what is no window glass. */
+export function windowGlowOf(s: SurfaceId): readonly [number, number, number] | null {
+  const hex = WINDOW_GLOW[s];
+  return hex === undefined ? null : displayToScene(hexToSrgb(hex).map(srgbToLinear) as [number, number, number]);
+}
 /** Glass that shines by itself (the capital's stained panes, wax, warm glass): coded, it follows the hours too. */
 const OWN_LIGHT: ReadonlySet<SurfaceId> = new Set<SurfaceId>(['stained_glass', 'glass_warm', 'candle_wax']);
 
@@ -31,6 +45,16 @@ export function windowCode(houseSeed: number, pane: number): number {
   const c = 1 + ((h >>> 3) & 15) * 16 + ((p >>> 5) & 15);
   return WINDOW_CELL * (c + 0.5);   // the middle of the cell: a pane's own u runs both ways from 0
 }
+
+/** Lamps are coded in a cell of their own, past every house's: they burn from dusk to dawn, all of them. */
+export const LAMP_U = WINDOW_CELL * 300.5;
+const LAMP_CELL = 257;
+/** Days since noon: they come on from 17:40 to 19:15 and go out from 04:35 to 05:50, as the light they throw does (§10.3.5 `punctual`). */
+export const LAMP_HOURS = Object.freeze({ on: 0.236, onFull: 0.302, off: 0.691, offFull: 0.743, day: 0.035 });
+/** Glass of a street lamp. The Rift's and the Eclipse shrine's crystals are not lamps: they have no day. */
+export const LAMP_GLASS: ReadonlySet<SurfaceId> = new Set<SurfaceId>(['glass_warm', 'candle_wax', 'lightning_glass']);
+/** ... and of a landmark: a storm tower's crown crackles at noon, a cathedral's rose window does not glow then. */
+export const LANDMARK_GLASS: ReadonlySet<SurfaceId> = new Set<SurfaceId>(['glass_warm', 'candle_wax', 'stained_glass']);
 
 /** Hours of the windows, in days since noon (0.5 = midnight). `house` and `pane` are hashes 0..1. */
 export const WINDOW_HOURS = Object.freeze({
@@ -48,10 +72,17 @@ export const WINDOW_HOURS = Object.freeze({
 const fr = (x: number): number => x - Math.floor(x);
 const ss = (a: number, b: number, x: number): number => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
+/** How bright the lamps burn at time of day `t` (0..1). */
+export function lampLevel(t: number): number {
+  const n = fr(t + 0.5); const L = LAMP_HOURS;
+  return L.day + (1 - L.day) * ss(L.on, L.onFull, n) * (1 - ss(L.off, L.offFull, n));
+}
+
 /** CPU mirror: how bright the pane with uv offset `u` is at time of day `t` (0..1). */
 export function windowLevel(u: number, t: number): number {
   const c = Math.floor(u / WINDOW_CELL);
   if (c < 1) return 0;
+  if (c >= LAMP_CELL) return lampLevel(t);
   const H = WINDOW_HOURS;
   const house = Math.floor((c - 1) / 16) + 1; const pane = c;
   const n = fr(t + 0.5);
@@ -81,6 +112,17 @@ export function windowNode(uvx: Node<'float'>, timeOfDay: UniformNode<'float', n
   const dawn = float(1).sub(step(H.dawnShare, h1)).mul(smoothstep(d0, d0.add(H.fade), n)).mul(float(1).sub(smoothstep(H.dawnEnd, H.dawnEnd + 0.01, n)));
   const level = max(evening, dawn).mul(float(1).sub(step(H.roomShare, pp(0.5698403)))).mul(step(H.houseDark, hh(0.5698403)));
   const coded = step(1, c);
+  const L = LAMP_HOURS;
+  const lamp = smoothstep(L.on, L.onFull, n).mul(float(1).sub(smoothstep(L.off, L.offFull, n))).mul(1 - L.day).add(L.day);
   // rooms are not all lit alike
-  return varying(vec2(coded, level.mul(coded).mul(mix(float(0.62), float(1.12), pp(0.4142136))))) as unknown as Node<'vec2'>;
+  const room = level.mul(coded).mul(mix(float(0.66), float(1.08), pp(0.4142136)));
+  return varying(vec2(coded, mix(room, lamp, step(LAMP_CELL, c)))) as unknown as Node<'vec2'>;
+}
+
+/** The light of a lit pane over its face (a multiplier per channel): full at the middle, a deeper amber toward the frame. */
+export function paneFalloff(uv: Node<'vec2'>): Node<'vec3'> {
+  const W = WINDOW_LOOK;
+  const x = fract(uv.x.div(WINDOW_CELL)).sub(0.5).mul(WINDOW_CELL);                 // metres from the pane's middle
+  const d = length(vec2(x.mul(1.25), uv.y));
+  return mix(vec3(1), vec3(...W.rim), smoothstep(W.rimFrom, W.rimTo, d)) as unknown as Node<'vec3'>;
 }

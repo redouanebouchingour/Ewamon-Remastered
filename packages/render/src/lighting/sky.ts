@@ -26,7 +26,7 @@ export const HARVESTED_COVER = 0.9;
 
 export const PMREM_SIZE = 128;
 /** How grey the environment's sky is against the visible one (0 = the same), by night and by day. */
-export const ENV_GREY = Object.freeze({ night: 0.6, day: 0.84, horizon: 0.72 });
+export const ENV_GREY = Object.freeze({ night: 0.68, day: 0.95, horizon: 0.72 });
 
 /** Average sky radiance the §10.3.5 envIntensity column is calibrated against. */
 export const SKY_REFERENCE_RADIANCE = 0.3;
@@ -106,7 +106,9 @@ export class SkyController {
       put(d.cloudLit.value, skyPart(p, 'cloudLit')); put(d.cloudShade.value, skyPart(p, 'cloudShade'));
     }
     // a fill as blue as the sky turns every wood and skin in the shade black: the light it gives is part grey
-    const grey = lerp(ENV_GREY.night, ENV_GREY.day, Math.min(1, Math.max(0, (this.sunElevationDeg + 8) / 16)));
+    const day = Math.min(1, Math.max(0, (this.sunElevationDeg + 8) / 16));
+    const grey = lerp(ENV_GREY.night, ENV_GREY.day, day);
+    this.envDress.under.value = lerp(0.55, 0.9, day);   // by day the lit ground throws light back up into crowns and eaves
     const e = this.envDress;
     this.toGrey(e.zenith.value, grey); this.toGrey(e.mid.value, grey); this.toGrey(e.cloudShade.value, grey);
     // the low sun colours what it shines on, not the shade: against its orange the shade reads cool

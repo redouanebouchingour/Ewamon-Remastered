@@ -50,8 +50,8 @@ const THICK = 0.3;
 export const DOORWAY_SURFACE: SurfaceId = 'lantern_metal';
 /** Panes of a wall start here in the house's numbering. */
 const PANES_PER_WALL = 24;
-/** The uv offset that makes a pane a window of house `seed` (`windows.ts`); glass with a light of its own way stays as it is. */
-const paneUv = (s: SurfaceId, seed: number, pane: number): { readonly uvOffset: readonly [number, number] } | undefined => (isWindowSurface(s) ? { uvOffset: [windowCode(seed, pane), 0] } : undefined);
+/** The uv offset that makes a pane `h` metres high a window of house `seed` (`windows.ts`), its v 0 at the middle; glass with a light of its own way stays as it is. */
+const paneUv = (s: SurfaceId, seed: number, pane: number, h: number): { readonly uvOffset: readonly [number, number] } | undefined => (isWindowSurface(s) ? { uvOffset: [windowCode(seed, pane), h / 2 - 1] } : undefined);
 /** How far an open door leaf swings in (rad). */
 const DOOR_SWING = 100 * DEG;
 const BEVEL = 0.04;
@@ -197,7 +197,7 @@ function dressOpenings(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng, see
       continue;
     }
     if (o.kind === 'round') {
-      lathe(parts, st.glass, [[o.w / 2, 0.001], [0.001, 0]], { segments: 16, smooth: false, ...paneUv(st.glass, seed, pane) }, m.clone().multiply(trs(o.x, y0 + o.h / 2, -0.13)).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
+      lathe(parts, st.glass, [[o.w / 2, 0.001], [0.001, 0]], { segments: 16, smooth: false, ...paneUv(st.glass, seed, pane, 2), uvScale: 0.4 }, m.clone().multiply(trs(o.x, y0 + o.h / 2, -0.13)).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
       const ring = new Shape();
       ring.absarc(0, 0, o.w / 2 + 0.1, 0, Math.PI * 2, false);
       const hole = new Path(); hole.absarc(0, 0, o.w / 2 - 0.01, 0, Math.PI * 2, true);
@@ -209,14 +209,14 @@ function dressOpenings(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng, see
     }
     const own = p.next() < 0.34 && st.litGlass !== 'glass_warm' && st.litGlass !== 'candle_wax';
     const glass = own ? st.litGlass : st.glass;
-    box(parts, glass, o.x, y0, -0.14, o.w, o.h, 0.03, 0, 0.01, m, paneUv(glass, seed, pane));
+    box(parts, glass, o.x, y0, -0.14, o.w, o.h, 0.03, 0, 0.01, m, paneUv(glass, seed, pane, o.h));
     const fr = st.frame ?? st.trim;
     bm(fr, frontOf(w, o.x, y0 + 0.02, -0.11), frontOf(w, o.x, y1 - 0.02, -0.11), 0.05, 0.04, 0.01);
     bm(fr, frontOf(w, x0 + 0.02, y0 + o.h * 0.55, -0.11), frontOf(w, x1 - 0.02, y0 + o.h * 0.55, -0.11), 0.05, 0.04, 0.01);
     bm(fr, frontOf(w, x0 - 0.05, y0 - 0.02, 0.02), frontOf(w, x0 - 0.05, y1 + 0.02, 0.02), 0.1, 0.06);
     bm(fr, frontOf(w, x1 + 0.05, y0 - 0.02, 0.02), frontOf(w, x1 + 0.05, y1 + 0.02, 0.02), 0.1, 0.06);
     bm(fr, frontOf(w, x0 - 0.12, y1 + 0.06, 0.02), frontOf(w, x1 + 0.12, y1 + 0.06, 0.02), 0.12, 0.07);
-    box(parts, st.sill, o.x, y0 - 0.075, 0.01, o.w + 0.26, 0.075, 0.2, 0, 0.02, m);
+    box(parts, st.sill, o.x, y0 - 0.075, 0.01, o.w + 0.26, 0.075, 0.2, 0, 0.02, m, paneUv(glass, seed, pane, 2));   // the window's light falls on it
     if (o.shutters) {
       const open = 0.2 + p.next() * 0.25;
       for (const s of [-1, 1] as const) {
@@ -394,7 +394,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     // lod1: flush panes and a door slab on the solid wall
     for (const [k, op] of wd.openings.entries()) {
       const surf = op.kind === 'door' || op.kind === 'arch' ? DOORWAY_SURFACE : st.glass;
-      box(L1, surf, op.x, op.y, 0.005, op.w, op.h, 0.03, 0, 0.01, wd.m, paneUv(surf, spec.seed, wi * PANES_PER_WALL + 1 + k));
+      box(L1, surf, op.x, op.y, 0.005, op.w, op.h, 0.03, 0, 0.01, wd.m, paneUv(surf, spec.seed, wi * PANES_PER_WALL + 1 + k, op.h));
     }
     yield 'building:wall';
   }

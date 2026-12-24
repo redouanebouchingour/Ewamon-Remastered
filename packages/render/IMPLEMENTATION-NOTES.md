@@ -3606,7 +3606,8 @@ by day and as black by night, over a land that never faded into it.
 - **Clouds** come from one 512² RGBA texture baked at boot (tiling, seeded, histogram-equalised so a threshold is a cover share):
   heaped cloud standing over the horizon, lit from the light's side, and thin high cloud. No mips, sampled at level 0: the azimuth
   has a seam and a derivative there would draw a line.
-- **The environment is the same graph and program** with the sun's disc off, a darker floor and most of its colour taken out (`ENV_GREY`: a
+- **The environment is the same graph and program** with the sun's disc off, a darker floor and most of its colour taken out (`ENV_GREY`, by day nearly all; the hemisphere loses
+  `HEMI_GREY` of its own too: a
   fill as blue as the sky turned the shade on snow ultramarine, wood and skin in it black, and a gilt lamp post teal). Its mean light is known, so the measured table, the 16² probe and
   its readback are gone and the level is right in the frame a bake lands.
 - **The air** (`fog.ts`, `AERIAL`): a second fog layer past 36 m, at every height, in the horizon's own colour in that direction,
@@ -3628,8 +3629,13 @@ by day and as black by night, over a land that never faded into it.
 (`windowCode`); the standard graph reads it in the vertex stage against the shared `timeOfDay` and lights the pane. First light
 between about 18:50 and 20:35, last between 21:50 and 02:30, some rooms never, one house in fourteen all night, early risers from
 04:20. No light, draw, material or program of its own, nothing compiles when the hour changes; `windowLevel` is the CPU mirror.
-Every style's glass answers (`WINDOW_GLOW`), stained glass follows the hours instead of glowing at noon. (A glow in the
+Every style's glass answers (`WINDOW_GLOW`, the amber you see at the middle of the pane, deeper toward the frame), a lit pane gives up
+most of the light that falls on it (moonlight on it turned the amber pink), its sill takes some of its light, stained glass follows the hours instead of glowing at noon. (A glow in the
 open doorway was tried and read as a red slab: a door stays dark.) The Eclipse shrine's void glass and the Rift keep their own light.
+
+**Street lamps** go out by day (`LAMP_HOURS`, the hours of the light they throw): the glass of the street's and the landmarks' lamps is
+moved into a uv cell of its own when the zone is built (`shiftSurfaceU`), so the same glass indoors keeps burning. Braziers burn on;
+the Rift's and the shrine's crystals have no day.
 
 **Rain with depth** (`PrecipitationSheet`): 3,200 thin quads instead of 4,000 white lines. A drop is as wide as a drop and never under a
 pixel; what a far one gains in width it loses in opacity. Near the lens it fades, its light is the horizon's (grey by day, dark by

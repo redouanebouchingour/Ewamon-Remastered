@@ -6,7 +6,8 @@ import { nightShare } from '../src/lighting/skyDress.js';
 import { SKY_DAWN, SKY_DUSK, createSkyMods, createSkyPaint, displayToScene, paintSky, sceneToDisplay, skyPart, skyTone } from '../src/lighting/skyPaint.js';
 import { sunElevationDeg } from '../src/lighting/daycycle.js';
 import { PALETTES } from '../src/zone/palettes.js';
-import { WINDOW_CELL, windowCode, windowLevel } from '../src/materials/windows.js';
+import { LAMP_GLASS, LAMP_HOURS, LAMP_U, WINDOW_CELL, WINDOW_GLOW, lampLevel, windowCode, windowGlowOf, windowLevel } from '../src/materials/windows.js';
+import { Parts, box, propGeo, shiftSurfaceU } from '../src/zone/geo.js';
 
 const lum = (c: readonly number[]): number => luminance709(c[0]!, c[1]!, c[2]!);
 const GROVE = skyTone('#8fb3de', '#dfe6d6');
@@ -105,4 +106,30 @@ describe('windows at night (materials/windows.ts)', () => {
   });
 
   it('a uv that is no pane is never lit', () => { for (const u of [-300, 0, 12, 63.9]) expect(windowLevel(u, 21 / 24)).toBe(0); });
+});
+
+describe('street lamps (materials/windows.ts)', () => {
+  it('out by day, burning from dusk to dawn, and a lamp cell is no window', () => {
+    for (const hour of [7, 10, 12, 15, 17]) expect(lampLevel(hour / 24), `${hour}`).toBeCloseTo(LAMP_HOURS.day, 6);
+    for (const hour of [19.5, 21, 0, 3, 4.4]) expect(lampLevel(hour / 24), `${hour}`).toBeCloseTo(1, 6);
+    expect(windowLevel(LAMP_U, 21 / 24)).toBe(lampLevel(21 / 24));
+    expect(LAMP_U).toBeGreaterThan(windowCode(1, 1) + WINDOW_CELL * 40);
+  });
+
+  it('moves the lamp glass of a built prop, once, and nothing else', () => {
+    const p = new Parts(); box(p, 'glass_warm', 0, 0, 0, 1, 1, 1); box(p, 'lantern_metal', 0, 0, 0, 1, 1, 1);
+    const geo = propGeo(p, p, p);
+    const us = (s: string): number[] => { const uv = geo.lod0.getAttribute('uv'); return geo.lod0.groups.filter((g) => geo.surfaces[g.materialIndex!] === s).flatMap((g) => Array.from({ length: g.count }, (_, i) => uv.getX(g.start + i))); };
+    const before = us('lantern_metal');
+    shiftSurfaceU(geo, LAMP_GLASS, LAMP_U, WINDOW_CELL); const once = us('glass_warm');
+    shiftSurfaceU(geo, LAMP_GLASS, LAMP_U, WINDOW_CELL);
+    expect(us('glass_warm')).toEqual(once); expect(Math.min(...once)).toBeGreaterThan(LAMP_U - 2);
+    expect(us('lantern_metal')).toEqual(before);
+  });
+
+  it('a pane shows the amber it was picked in', () => {
+    const c = sceneToDisplay(windowGlowOf('mist_glass')!); const want = hexToSrgb(WINDOW_GLOW.mist_glass!).map(srgbToLinear);
+    for (let k = 0; k < 3; k++) expect(Math.abs(c[k]! - want[k]!)).toBeLessThan(0.04);
+    expect(windowGlowOf('timber')).toBeNull();
+  });
 });

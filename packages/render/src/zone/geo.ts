@@ -160,6 +160,22 @@ function pushAll(dst: number[], src: readonly number[]): void {
   for (let i = 0; i < src.length; i++) dst.push(src[i]!);
 }
 
+/**
+ * Moves the u of every vertex of `which` in a built prop by `du` metres, unless something else has coded it already: a zone's
+ * outdoor lamps are told apart from the same glass indoors this way (`materials/windows.ts` `LAMP_U`).
+ */
+export function shiftSurfaceU(geo: PropGeo, which: ReadonlySet<SurfaceId>, du: number, codedFrom: number): void {
+  for (const g of new Set([geo.lod0, geo.lod1, geo.lod2])) {
+    const uv = g.getAttribute('uv') as BufferAttribute | undefined;
+    if (uv === undefined) continue;
+    for (const r of g.groups) {
+      const s = geo.surfaces[r.materialIndex ?? 0];
+      if (s === undefined || !which.has(s)) continue;
+      for (let i = r.start; i < r.start + r.count; i++) if (uv.getX(i) < codedFrom) uv.setX(i, uv.getX(i) + du);
+    }
+  }
+}
+
 /** The surfaces the tiers of one prop draw: lod0's in its group order, then what only a lower tier has. */
 function sharedSlots(tiers: readonly Parts[], order?: readonly SurfaceId[]): SurfaceId[] {
   const out: SurfaceId[] = [];
@@ -321,7 +337,10 @@ export interface LatheOpts {
   readonly capBottom?: boolean;
   readonly capTop?: boolean;
   readonly uvOffset?: readonly [number, number];
+  readonly uvScale?: number;
 }
+
+const uvOf = (o: LatheOpts): AddOpts => ({ ...(o.uvOffset ? { uvOffset: o.uvOffset } : {}), ...(o.uvScale !== undefined ? { uvScale: o.uvScale } : {}) });
 
 /**
  * Lathes a profile of (radius, y) pairs around +Y into `parts`, transformed by `m`. UVs: u = arc length at the
@@ -370,11 +389,11 @@ export function lathe(parts: Parts, surface: SurfaceId, profile: readonly (reado
       const l = Math.hypot(x, y, z) || 1;
       n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
     }
-    parts.add(surface, g, m, o.uvOffset ? { uvOffset: o.uvOffset } : {});
+    parts.add(surface, g, m, uvOf(o));
   } else {
     const flat = g.toNonIndexed();
     flat.computeVertexNormals();
-    parts.add(surface, flat, m, o.uvOffset ? { uvOffset: o.uvOffset } : {});
+    parts.add(surface, flat, m, uvOf(o));
     flat.dispose();
   }
   if (o.capTop || o.capBottom) {

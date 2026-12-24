@@ -15,7 +15,7 @@ import type { LightRig } from './rig.js';
 import type { SkyController } from './sky.js';
 import { createSkyMods, createSkyPaint, paintSky, skyTone, type SkyTone } from './skyPaint.js';
 import { SHADOW_FOG, easeWeather, shadowParams, skyMoodParams, weatherNow, weatherParams, type ShadowParams, type SkyMood, type SkyMoodParams, type WeatherParams } from './weather.js';
-import { hexToSrgb, srgbToLinear } from './color.js';
+import { hexToSrgb, luminance709, srgbToLinear } from './color.js';
 
 // ---- colour helpers (pure) --------------------------------------------------------------------------
 
@@ -50,10 +50,10 @@ export interface DayKeyframe {
 export const DAY_KEYFRAMES: readonly DayKeyframe[] = Object.freeze([
   { key: 'night', t: 0.00, note: 'moon (look decision, not blackbody)', srgb: '#8fabf2', sun: 0.76, env: 0.40, hemi: 0.14, punctual: 1.00 },
   { key: 'predawn', t: 0.15, note: '2400 K', srgb: '#ff9d3f', sun: 0.10, env: 0.50, hemi: 0.10, punctual: 0.80 },
-  { key: 'golden_am', t: 0.22, note: '3000 K', srgb: '#ffb678', sun: 1.00, env: 0.70, hemi: 0.08, punctual: 0.15 },
-  { key: 'noon', t: 0.50, note: '5200 K', srgb: '#fff0dc', sun: 1.05, env: 0.86, hemi: 0.08, punctual: 0.00 },
-  { key: 'golden_pm', t: 0.74, note: '3600 K', srgb: '#ffc88a', sun: 1.12, env: 0.84, hemi: 0.08, punctual: 0.10 },
-  { key: 'dusk', t: 0.80, note: '2400 K, sun 10° up', srgb: '#ff9d4c', sun: 1.15, env: 0.84, hemi: 0.09, punctual: 0.55 },
+  { key: 'golden_am', t: 0.22, note: '3000 K', srgb: '#ffb678', sun: 1.00, env: 0.86, hemi: 0.18, punctual: 0.15 },
+  { key: 'noon', t: 0.50, note: '5200 K', srgb: '#fff0dc', sun: 1.05, env: 1.00, hemi: 0.22, punctual: 0.00 },
+  { key: 'golden_pm', t: 0.74, note: '3600 K', srgb: '#ffc88a', sun: 1.12, env: 0.90, hemi: 0.18, punctual: 0.10 },
+  { key: 'dusk', t: 0.80, note: '2400 K, sun 10° up', srgb: '#ff9d4c', sun: 1.15, env: 0.86, hemi: 0.13, punctual: 0.55 },
 ] as const);
 
 export const MOON_ROW: DayKeyframe = DAY_KEYFRAMES[0]!;
@@ -299,6 +299,8 @@ export const GROVE_LIGHTING: LightingPalette = Object.freeze({
 /** Night-side hemisphere colours the palette colours blend toward as daylight falls. */
 const NIGHT_SKY = hexToSrgb('#1a2440');
 const NIGHT_GROUND = hexToSrgb('#0c0f14');
+/** How much of its colour the hemisphere's sky loses by day. */
+const HEMI_GREY = 0.72;
 
 /**
  * Daylight factor 0..1 used to blend the palette's night/noon pairs (hemisphere colours, fog colour, the grade's lift):
@@ -480,6 +482,9 @@ export class DayCycle {
     // and the keyframe's `hemi` column carries the level, so the cool fill is a number of the table, not of the palette
     mixSrgbToLinear(NIGHT_SKY, p.zenith, lit, _sky);
     mixSrgbToLinear(NIGHT_GROUND, p.ground, lit, _ground);
+    // the day's fill is a pale blue, not the sky's own: on snow and sand the sky's blue is what a shadow turns into
+    const l = luminance709(_sky[0], _sky[1], _sky[2]);
+    for (let c = 0; c < 3; c++) _sky[c] = lerp(_sky[c]!, l, HEMI_GREY * lit);
     const top = Math.max(_sky[0], _sky[1], _sky[2], 1e-4);
     for (let c = 0; c < 3; c++) { _sky[c] = _sky[c]! / top; _ground[c] = _ground[c]! / top; }
     // Majin vs Tenjin seasons: the winning side's light falls on everything from above (the unit sky keeps its level)

@@ -26,7 +26,8 @@ import { SCATTER_MAX_SLOPE, heightClamped, slopeAt, wetNear } from '../terrain/f
 import { skirtClearFn, skirtHeightFn, skirtSteps, terrainChunkSteps, type NeighbourField, type SkirtOpts, type TerrainFields, type TerrainLayers } from '../terrain/mesh.js';
 import { createSliceStats, drain, runSliced, type SliceStats, type Steps } from '../steps.js';
 import type { Parts} from './geo.js';
-import { Digest, box, beam, card, lathe, releaseShapeCache, swapShapeCache, trs, type V3 } from './geo.js';
+import { Digest, box, beam, card, lathe, releaseShapeCache, shiftSurfaceU, swapShapeCache, trs, type V3 } from './geo.js';
+import { LAMP_GLASS, LAMP_U, LANDMARK_GLASS, WINDOW_CELL } from '../materials/windows.js';
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
 import { addPropTier, disposeProp, finish, tiers3, tower } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
@@ -358,6 +359,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     if (builder) {
       const ground = (lx: number, lz: number): number => { const [wx, wz] = toWorld(sp, lx, lz); return heightClamped(h, wx, wz) - y0; };
       const geo = builder({ set, seed: spec.seed ^ 0x5e7, ground });
+      shiftSurfaceU(geo, LANDMARK_GLASS, LAMP_U, WINDOW_CELL);   // its lamps go out by day
       yield 'set-piece:geometry';
       const lod = new LOD();
       lod.name = `ewa:setpiece:${sp.id}`;
@@ -500,6 +502,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   for (const key of chunkKeys) {
     const tiers = staticParts.get(key)!;
     const geo = finish(tiers);
+    shiftSurfaceU(geo, LAMP_GLASS, LAMP_U, WINDOW_CELL);          // and so do the street's; the halls' own keep burning
     const k = key >> 1; const cast = (key & 1) === 1;
     const rec = chunks.get(k);
     for (let t = 0; t < 3; t++) {

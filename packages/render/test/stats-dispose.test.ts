@@ -127,7 +127,7 @@ describe('dispose bookkeeping (mocked GPU)', () => {
     expect(shared.timeOfDay.value).toBe(0.5);
     expect(fog.uniforms.fogDensity.value).toBeCloseTo(0.018 * 0.27, 12);   // §10.3.7 as amended 2026-10-06: 0.00486 past 15 m
     expect(fog.uniforms.fogStart.value).toBe(15);
-    expect(rig.hemi.intensity).toBeCloseTo(0.08 * SPEC_LIGHT_UNIT, 9);       // §10.3.5 `hemi` at noon
+    expect(rig.hemi.intensity).toBeCloseTo(0.22 * SPEC_LIGHT_UNIT, 9);       // §10.3.5 `hemi` at noon
     expect(Math.max(rig.hemi.color.r, rig.hemi.color.g, rig.hemi.color.b)).toBeCloseTo(1, 9);   // unit sky
     day.update(16, 0.016, new Vector3(3, 0, 4));
     expect(bake).toHaveBeenCalledTimes(1);                    // no re-bake without 2° / 20 s
