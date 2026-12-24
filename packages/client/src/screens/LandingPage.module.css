@@ -1,31 +1,212 @@
-/* Broadcast (2026-10-11): key art behind, condensed italic uppercase headline, slanted slab CTAs, flat carbon pillars. */
+/*
+ * Broadcast (2026-10-11), rebuilt round the game's own pictures (2026-12-24). Type stands on flat slabs, never on a darkened picture;
+ * the one slant (skewX(-12deg), as Button) also cuts the pictures. A cut of 12deg is tan(12deg) = 21.26 % of the height, so every
+ * cut box has a fixed aspect ratio and its polygon is that share of the width.
+ */
 
 .page {
   position: fixed;
   inset: 0;
-  overflow: auto;
+  overflow: hidden auto;
+  background: var(--bg-0);
+  color: var(--text-1);
+}
+
+/* it has the focus from the start so that the keys scroll it: a ring round the whole window says nothing */
+.page:focus,
+.page:focus-visible {
+  outline: none;
+}
+
+.page p {
+  text-wrap: pretty;
+}
+
+.shot {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  background: var(--bg-2);
+}
+
+/* ---- words ---- */
+
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.words p,
+.end p {
+  max-inline-size: 46ch;
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+}
+
+.heading {
+  max-inline-size: 14ch;
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-poster);
+  line-height: 0.92;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.locator {
+  display: flex;
+  inline-size: fit-content;
+  transform: skewX(-12deg);
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.locator > span {
+  padding: var(--s-2) var(--s-4);
+}
+
+.zone {
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-weight: 800;
+}
+
+.sky {
+  background: var(--bg-0);
+  color: var(--text-hi);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- the one call ---- */
+
+.play {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-4);
+  inline-size: fit-content;
+  padding: var(--s-5) var(--s-7);
+  border: 0;
+  background: none;
+  color: var(--on-accent);
+  font-family: var(--face-display);
+  font-size: var(--t-h1);
+  line-height: var(--lh-h1);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+.play::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-12deg);
+  background: var(--accent);
+  transition: background-color var(--motion-ui) var(--ease-out);
+}
+
+.play:hover {
+  transform: scale(1.05);
+  color: var(--on-accent);
+}
+
+.play:hover::before {
+  background: var(--accent-hi);
+}
+
+.play:active {
+  transform: scale(0.95);
+}
+
+.play:focus-visible {
+  outline-color: var(--text-hi);
+  outline-offset: var(--s-3);
+}
+
+/* a window too narrow for the game */
+.elsewhere {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.elsewhere p {
+  max-inline-size: 40ch;
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+}
+
+.end .elsewhere {
+  align-items: center;
+}
+
+/* ---- hero ---- */
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-block-size: 100svh;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+
+/* the picture lies behind the bar and the words, it is no row between them */
+.hero > picture {
+  position: absolute;
+  inset: 0;
+}
+
+.heroShot {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 
 .top {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  padding: var(--s-6) var(--s-8);
 }
 
-.logo {
+.logo,
+.login {
   display: inline-flex;
   align-items: center;
   gap: var(--s-3);
+  padding: var(--s-4) var(--s-6);
+  background: var(--bg-0);
   color: var(--text-hi);
   font-family: var(--face-display);
+  text-transform: uppercase;
+}
+
+.logo {
   font-size: var(--t-h2);
   line-height: var(--lh-h2);
   font-weight: 800;
   font-style: italic;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 /* the emblem is 32x32 pixel art (public/icons/emblem.png): keep its pixels square at any device pixel ratio */
@@ -35,187 +216,593 @@
   image-rendering: pixelated;
 }
 
-.topLink {
-  padding: var(--s-3) var(--s-5);
-  border: 0;
-  border-radius: 0;
-  background: var(--bg-1);
-  box-shadow: inset 0 0 0 1px var(--line-2);
-  color: var(--text-hi);
-  font-family: var(--face-display);
-  font-size: var(--t-body-lg);
-  line-height: var(--lh-body);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transition: background-color var(--motion-ui) var(--ease-out);
-}
-
-.topLink:hover {
-  background: var(--bg-3);
-  color: var(--text-hi);
-}
-
-.hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-5);
-  max-inline-size: 720px;
-  padding: var(--s-9) var(--s-8) var(--s-8) calc(var(--s-9) + var(--s-7));
-}
-
-.eyebrow {
-  color: var(--text-2);
-  font-family: var(--face-display);
+.login {
   font-size: var(--t-body-lg);
   line-height: var(--lh-body);
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: background-color var(--motion-ui) var(--ease-out);
+}
+
+.login:hover {
+  background: var(--bg-3);
+  color: var(--text-hi);
+}
+
+.login:focus-visible {
+  outline-offset: calc(-1 * var(--s-2));
+}
+
+/* the lower third: it comes in from the left edge and stands on the bottom one */
+.third {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.third > .locator {
+  margin-inline-start: var(--s-9);
 }
 
 .title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   color: var(--text-hi);
   font-family: var(--face-display);
-  font-size: var(--t-hero);
-  line-height: 0.92;
+  font-size: var(--t-billboard);
+  line-height: 0.86;
   font-weight: 800;
   font-style: italic;
-  letter-spacing: 0.005em;
+  letter-spacing: -0.015em;
   text-transform: uppercase;
 }
 
+.line {
+  position: relative;
+  isolation: isolate;
+  padding: var(--s-4) var(--s-9) var(--s-3) var(--s-9);
+  white-space: nowrap;
+  animation: slide var(--motion-banner) var(--ease-out) backwards;
+}
+
+.line + .line {
+  animation-delay: 90ms;
+}
+
+.line::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -30%;
+  z-index: -1;
+  transform: skewX(-12deg);
+  transform-origin: bottom right;
+  background: var(--bg-0);
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+:global(:root[data-reduced='1']) .line {
+  animation: none;
+}
+
+.pitch {
+  display: flex;
+  align-items: center;
+  gap: var(--s-8);
+  inline-size: 100%;
+  padding: var(--s-6) var(--s-9);
+  background: var(--bg-0);
+}
+
 .lede {
-  max-inline-size: 560px;
-  color: var(--text-1);
+  max-inline-size: 58ch;
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+}
+
+/* ---- the trailer, when there is one ---- */
+
+.trailer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-7);
+  padding: var(--s-9);
+}
+
+.film {
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--bg-2);
+}
+
+/* ---- four towns, cut on the slant ---- */
+
+.intro {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-8);
+  padding: var(--s-9);
+}
+
+/* 1920 x 760: the slant is 8.41 % of the width. Four boxes of 35.14 % overlap by it, 0.5 % apart; the outer two run off the page. */
+.towns {
+  position: relative;
+  aspect-ratio: 1920 / 760;
+  overflow: hidden;
+}
+
+.town {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 35.14%;
+  clip-path: polygon(23.94% 0, 100% 0, 76.06% 100%, 0 100%);
+}
+
+.town:nth-child(1) { inset-inline-start: -8.41%; }
+.town:nth-child(2) { inset-inline-start: 18.82%; }
+.town:nth-child(3) { inset-inline-start: 46.05%; }
+.town:nth-child(4) { inset-inline-start: 73.28%; }
+
+.townPlace {
+  position: absolute;
+  inset-block-end: var(--s-6);
+  inset-inline-start: 28%;
+}
+
+/* ---- a picture off one edge, words beside it ---- */
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-8);
+  padding-block-start: var(--s-9);
+}
+
+.split > .words {
+  padding-inline-end: var(--s-8);
+}
+
+.split .heading,
+.over .heading {
+  font-size: var(--t-hero);
+}
+
+/* 3 : 2, so the cut is 14.17 % of the width */
+.pane {
+  aspect-ratio: 3 / 2;
+  clip-path: polygon(0 0, 100% 0, 85.83% 100%, 0 100%);
+}
+
+.flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+.flip > .pane {
+  order: 2;
+  clip-path: polygon(14.17% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.flip > .words {
+  padding-inline: var(--s-9) 0;
+}
+
+/* ---- a picture from edge to edge, words on a slab over its corner ---- */
+
+.full {
+  position: relative;
+  margin-block-start: var(--s-9);
+}
+
+.full > .shot {
+  aspect-ratio: 16 / 9;
+  max-block-size: 100svh;
+}
+
+.over {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  isolation: isolate;
+  max-inline-size: 860px;
+  padding: var(--s-7) var(--s-9) var(--s-7) var(--s-9);
+}
+
+.over::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -30%;
+  z-index: -1;
+  transform: skewX(-12deg);
+  transform-origin: bottom right;
+  background: var(--bg-0);
+}
+
+.over .heading {
+  max-inline-size: none;
+}
+
+.over p {
+  max-inline-size: 64ch;
   font-size: var(--t-body-lg);
   line-height: var(--lh-body-lg);
 }
 
-.ctas {
+/* ---- the height chart: --m metres, one scale for all of them ---- */
+
+/* the small ones stand on the left, so the heading has the room over their heads */
+.chart {
+  display: grid;
+  margin-block-start: var(--s-9);
+  padding-block: var(--s-9);
+  background: var(--text-hi);
+  color: var(--bg-0);
+}
+
+.chart > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+.chart .heading {
+  z-index: 1;
+  align-self: start;
+  justify-self: start;
+  max-inline-size: 15ch;
+  padding-inline: var(--s-9);
+  color: var(--bg-0);
+  font-size: var(--t-hero);
+}
+
+.lineUp {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: var(--s-4);
-  margin-top: var(--s-4);
+  overflow: auto hidden;
+  padding: var(--s-7) var(--s-9) var(--s-5);
+  scrollbar-color: var(--text-2) transparent;
 }
 
-/* the CTAs mirror Button: a slanted slab (::before, skewX(-12deg)) behind an upright label */
-.primary,
-.secondary {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-  block-size: var(--control-lg);
-  padding: 0 var(--s-6);
-  border-radius: 0;
-  font-family: var(--face-display);
-  font-size: var(--t-h3);
-  line-height: var(--lh-body-lg);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  transition: transform var(--motion-fast) var(--ease-out);
+.lineUp:focus-visible {
+  outline-offset: calc(-1 * var(--s-2));
 }
 
-.primary::before,
-.secondary::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  transform: skewX(-12deg);
-  transition:
-    background-color var(--motion-ui) var(--ease-out),
-    box-shadow var(--motion-ui) var(--ease-out);
-}
-
-.primary {
-  color: var(--on-accent);
-  font-style: italic;
-}
-
-.primary::before {
-  background: var(--accent);
-}
-
-.primary:hover {
-  transform: scale(1.05);
-  color: var(--on-accent);
-}
-
-.primary:hover::before {
-  background: var(--accent-hi);
-}
-
-.secondary {
-  color: var(--text-hi);
-}
-
-.secondary::before {
-  background: var(--bg-3);
-  box-shadow: inset 0 0 0 1px var(--line-1);
-}
-
-.secondary:hover {
-  transform: scale(1.05);
-  color: var(--text-hi);
-}
-
-.secondary:hover::before {
-  box-shadow: inset 0 0 0 1px var(--line-2);
-}
-
-.primary:active,
-.secondary:active {
-  transform: scale(0.95);
-}
-
-.pillars {
+.creature {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-5);
-  margin-top: var(--s-8);
-}
-
-.pillar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  padding: var(--s-5);
-  border: 0;
-  border-top: 4px solid var(--text-hi);
-  border-radius: 0;
-  background: var(--bg-1);
-  box-shadow: inset 0 0 0 1px var(--line-1);
-}
-
-.pillarIcon {
-  display: grid;
-  place-items: center;
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: 0;
-  background: var(--bg-3);
-  color: var(--text-hi);
-}
-
-.pillarTitle {
-  color: var(--text-hi);
+  flex: none;
+  justify-items: center;
   font-family: var(--face-display);
-  font-size: var(--t-h3);
-  line-height: var(--lh-h3);
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: 0.01em;
   text-transform: uppercase;
 }
 
-.pillarText {
-  margin-top: var(--s-1);
-  color: var(--text-2);
+.body {
+  max-inline-size: none;
+  inline-size: auto;
+  block-size: calc(var(--m) * clamp(64px, 4.8vw, 100px));
+}
+
+.name {
+  inline-size: 100%;
+  margin-block-start: var(--s-3);
+  padding-block-start: var(--s-2);
+  border-block-start: 2px solid var(--bg-0);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body);
+  font-weight: 800;
+  text-align: center;
+}
+
+.height {
   font-size: var(--t-body);
   line-height: var(--lh-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- photo mode, the controller ---- */
+
+.extras {
+  display: grid;
+  gap: var(--s-9);
+  padding: var(--s-9);
+  padding-block-start: calc(var(--s-9) + var(--s-9));
+}
+
+.extra {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: center;
+  gap: var(--s-9);
+}
+
+/* photo mode's own paper frame */
+.print {
+  padding: var(--s-5) var(--s-5) var(--s-9);
+  background: var(--text-hi);
+}
+
+.print > .shot {
+  aspect-ratio: 16 / 9;
+}
+
+.pad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-8);
+  padding-block-start: var(--s-9);
+  border-block-start: 1px solid var(--line-1);
+}
+
+.extras .heading {
+  max-inline-size: none;
+  font-size: var(--t-hero);
+}
+
+.pad > .words {
+  order: -1;
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: var(--s-5);
+  color: var(--text-hi);
+}
+
+.buttons svg {
+  display: block;
+  inline-size: auto;
+  block-size: 56px;
+}
+
+/* ---- the end ---- */
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-6);
+  padding: var(--s-9);
+  background: var(--bg-1);
+  text-align: center;
+}
+
+.end .heading {
+  max-inline-size: none;
+}
+
+.starters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--s-8);
+}
+
+.starters img {
+  inline-size: auto;
+  block-size: 260px;
+  object-fit: contain;
+}
+
+.foot {
+  padding: var(--s-6) var(--s-9);
+  color: var(--text-2);
+}
+
+/* ---- smaller screens ---- */
+
+@media (max-width: 1500px) {
+  .title {
+    font-size: var(--t-poster);
+  }
+
+  .extras .heading,
+  .split .heading,
+  .over .heading {
+    font-size: var(--t-hero);
+  }
+}
+
+@media (max-width: 1100px) {
+  .heading,
+  .split .heading,
+  .extras .heading,
+  .over .heading {
+    font-size: var(--t-display);
+  }
+}
+
+@media (max-width: 900px) {
+  /* the words need more than half of a phone: the picture has the part over them, not the whole height with its people behind the slabs */
+  .hero > picture {
+    inset-block-end: auto;
+    block-size: 64svh;
+  }
+
+  .title {
+    font-size: var(--t-hero);
+  }
+
+  .third > .locator {
+    margin-inline-start: var(--s-6);
+  }
+
+  .line {
+    padding: var(--s-3) var(--s-6) var(--s-2);
+  }
+
+  .pitch {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-5);
+    padding: var(--s-5) var(--s-6) var(--s-7);
+  }
+
+  .lede,
+  .words p,
+  .end p {
+    font-size: var(--t-body-lg);
+    line-height: var(--lh-body-lg);
+  }
+
+  .logo,
+  .login {
+    padding-inline: var(--s-5);
+  }
+
+  .split {
+    padding-block-start: var(--s-7);
+  }
+
+  .intro,
+  .trailer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-5);
+    padding: var(--s-6);
+  }
+
+  .towns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s-1);
+    aspect-ratio: auto;
+  }
+
+  .town,
+  .town:nth-child(n) {
+    position: relative;
+    inset: auto;
+    inline-size: auto;
+    aspect-ratio: 4 / 5;
+    clip-path: none;
+  }
+
+  .townPlace {
+    inset-block-end: var(--s-4);
+    inset-inline-start: var(--s-4);
+    font-size: var(--t-caption);
+    line-height: var(--lh-caption);
+  }
+
+  .townPlace > span {
+    padding: var(--s-1) var(--s-3);
+  }
+
+  .townPlace .sky {
+    display: none;
+  }
+
+  .split,
+  .flip,
+  .extra {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .flip > .pane {
+    order: 0;
+  }
+
+  .split > .words,
+  .flip > .words,
+  .extra > .words {
+    padding: var(--s-6);
+  }
+
+  .pane {
+    aspect-ratio: 4 / 3;
+  }
+
+  /* 4 : 3 is 15.95 % */
+  .split > .pane {
+    clip-path: polygon(0 0, 100% 0, 84.05% 100%, 0 100%);
+  }
+
+  .flip > .pane {
+    clip-path: polygon(15.95% 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .full {
+    margin-block-start: var(--s-7);
+  }
+
+  .full > .shot {
+    aspect-ratio: 4 / 3;
+  }
+
+  .over {
+    position: static;
+    padding: var(--s-6);
+  }
+
+  .over::before {
+    content: none;
+  }
+
+  .chart {
+    margin-block-start: var(--s-7);
+    padding-block: var(--s-7);
+  }
+
+  .chart > * {
+    grid-area: auto;
+  }
+
+  .chart .heading {
+    max-inline-size: none;
+    font-size: var(--t-display);
+    padding-inline: var(--s-6);
+  }
+
+  /* the tallest first: four metres are what the eye should meet, the small ones are a swipe away */
+  .lineUp {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: var(--s-6);
+    padding-inline: var(--s-6);
+  }
+
+  .extras {
+    gap: var(--s-7);
+    padding: var(--s-7) 0;
+  }
+
+  .print {
+    margin-inline: var(--s-6);
+    padding: var(--s-3) var(--s-3) var(--s-8);
+  }
+
+  .pad {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-inline: var(--s-6);
+    padding-block-start: var(--s-7);
+  }
+
+  .buttons svg {
+    block-size: 36px;
+  }
+
+  .end,
+  .foot {
+    padding: var(--s-7) var(--s-6);
+  }
+
+  .starters {
+    gap: var(--s-4);
+  }
+
+  .starters img {
+    block-size: 110px;
+  }
 }

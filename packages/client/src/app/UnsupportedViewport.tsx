@@ -1,7 +1,8 @@
 /**
  * SPEC §20.2.3: desktop only, minimum 1280×720; below 1280 px width the app renders this static message instead of
  * the router (no responsive breakpoints exist). The router stays mounted underneath so widening the window
- * resumes exactly where the player was.
+ * resumes exactly where the player was. The landing page (`/`) is a page and not the game: it shows at any width, or
+ * everybody who follows a link on a phone meets this message first (2026-12-24).
  */
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
@@ -23,6 +24,15 @@ function wideEnough(): boolean {
   return window.matchMedia(QUERY).matches;
 }
 
+/** The window is wide enough for the game. */
+export const useWideEnough = (): boolean => useSyncExternalStore(subscribe, wideEnough, () => true);
+
+/** The part of a data router the gate reads. */
+export interface GateRouter {
+  readonly state: { readonly location: { readonly pathname: string } };
+  subscribe(cb: () => void): () => void;
+}
+
 export function UnsupportedViewport() {
   return (
     <div className={s.page} role="alert" data-testid="unsupportedviewport">
@@ -38,8 +48,10 @@ export function UnsupportedViewport() {
   );
 }
 
-export function ViewportGate({ children }: { readonly children: ReactNode }) {
-  const ok = useSyncExternalStore(subscribe, wideEnough, () => true);
+export function ViewportGate({ router, children }: { readonly router: GateRouter; readonly children: ReactNode }) {
+  const wide = useWideEnough();
+  const path = useSyncExternalStore((cb) => router.subscribe(cb), () => router.state.location.pathname);
+  const ok = wide || path === '/';
   return (
     <>
       <div hidden={!ok} className={s.app}>

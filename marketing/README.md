@@ -1,0 +1,116 @@
+# Marketing pictures
+
+Pictures of the game without its interface, for social media. All are drawn by the game itself at its highest setting; the people and
+creatures in them were placed for the picture, at their true size. JPEG, under 700 KB each.
+
+| Ending | Size | For |
+|---|---|---|
+| none | 1920 x 1080 | landscape posts, video thumbnails |
+| `-4x5` | 1080 x 1350 | feed posts |
+| `-9x16` | 1080 x 1920 | stories, reels |
+
+Every shape was framed on its own, none is a crop of the wide one. The alt text holds for all shapes of a picture.
+
+The share card of the site is `packages/client/public/keyart/og.jpg`, the pictures of the landing page are in `packages/client/public/landing/`.
+
+## mirevale-rain
+
+- Where: Mirevale, 20:00, rain
+- Files: `stills/mirevale-rain.jpg`, `stills/mirevale-rain-4x5.jpg`, `stills/mirevale-rain-9x16.jpg`
+- Alt: A girl with a scroll case on her back and her small green Bramblecub stand on a wet town square at dusk. Light from the windows and lanterns shines on the cobbles.
+
+## mirevale-folk
+
+- Where: Mirevale, 16:50
+- Files: `stills/mirevale-folk.jpg`, `stills/mirevale-folk-4x5.jpg`
+- Alt: Townsfolk on a square round an old tree hung with lanterns: a woman and a forager talking, a boy with a butterfly net, a smith, a white winged Glimmereen and a green Smellduck.
+
+## mire-route-noon
+
+- Where: Mire Route, 12:00
+- Files: `stills/mire-route-noon.jpg`, `stills/mire-route-noon-4x5.jpg`, `stills/mire-route-noon-9x16.jpg`
+- Alt: A boy with an orange scarf and his Bramblecub at the start of a wooden bridge over a lake, forest and white clouds behind it.
+
+## tall-grass
+
+- Where: Mire Route, 12:00
+- Files: `stills/tall-grass.jpg`
+- Alt: A boy and his Bramblecub in tall grass under big trees. A pink winged Blossomsail lands a few steps in front of them.
+
+## skyrend-snow
+
+- Where: Skyrend Peak, 09:30
+- Files: `stills/skyrend-snow.jpg`, `stills/skyrend-snow-4x5.jpg`, `stills/skyrend-snow-9x16.jpg`
+- Alt: A trainer in a purple star robe and a white Slushpup on a road through snow, towards a pavilion between half-timbered houses and pines.
+
+## cinderhold-sunset
+
+- Where: Cinderhold, 18:50
+- Files: `stills/cinderhold-sunset.jpg`, `stills/cinderhold-sunset-4x5.jpg`, `stills/cinderhold-sunset-9x16.jpg`
+- Alt: A trainer with ember-tipped hair and a Cindercap, a small creature under a glowing mushroom cap, look down a paved road between brick houses at sunset.
+
+## saltmourn-pier
+
+- Where: Saltmourn, 18:20
+- Files: `stills/saltmourn-pier.jpg`, `stills/saltmourn-pier-4x5.jpg`, `stills/saltmourn-pier-9x16.jpg`
+- Alt: A trainer in an orange raincoat and a small blue Glimfin stand before a wooden pier. Gulls over the water, evening light.
+
+## saltmourn-harbour
+
+- Where: Saltmourn, 18:20
+- Files: `stills/saltmourn-harbour.jpg`, `stills/saltmourn-harbour-4x5.jpg`
+- Alt: The harbour town seen from the water: a pier, white timbered houses, a lighthouse and firs.
+
+## vesperveil-night
+
+- Where: Vesperveil, 22:30
+- Files: `stills/vesperveil-night.jpg`, `stills/vesperveil-night-4x5.jpg`, `stills/vesperveil-night-9x16.jpg`
+- Alt: A trainer in a long coat and a white-maned Veilpup by a candle lamp at night, before a sleeping town under a sky full of stars.
+
+## vesperveil-roofs
+
+- Where: Vesperveil, 22:30
+- Files: `stills/vesperveil-roofs.jpg`, `stills/vesperveil-roofs-9x16.jpg`
+- Alt: The roofs of Vesperveil at night, from above: lit windows, smoke from the chimneys, a stone path between the houses.
+
+## utopia-lanternwood
+
+- Where: Ewa Utopia, the Lanternwood, 20:40
+- Files: `stills/utopia-lanternwood.jpg`, `stills/utopia-lanternwood-4x5.jpg`, `stills/utopia-lanternwood-9x16.jpg`
+- Alt: A trainer stands before a forest of giant mushrooms that glow mint green, pink and yellow in the night.
+
+## utopia-flight
+
+- Where: Ewa Utopia, the Verdant Commons, 18:20
+- Files: `stills/utopia-flight.jpg`, `stills/utopia-flight-4x5.jpg`, `stills/utopia-flight-9x16.jpg`
+- Alt: A girl rides a Hoarfrowl, a big white owl, high over the trees and meadows of Ewa Utopia.
+
+## battle-foxfire
+
+- Where: A battle in Ewa Utopia, 17:40
+- Files: `stills/battle-foxfire.jpg`, `stills/battle-foxfire-4x5.jpg`, `stills/battle-foxfire-9x16.jpg`
+- Alt: Raikitsune, a fox with a fan of orange tails, throws blue fire at Kykaiser, a blue beast with blades for arms, in a stone ring.
+
+## battle-mesa-mammoth
+
+- Where: A battle on Mire Route, 11:00
+- Files: `stills/battle-mesa-mammoth.jpg`
+- Alt: Mesadrake, a purple lizard with red cliffs on its back, faces Rimetusk, a mammoth crowned with ice.
+
+## battle-ash-route
+
+- Where: A battle on Ash Route, 18:50
+- Files: `stills/battle-ash-route.jpg`, `stills/battle-ash-route-4x5.jpg`
+- Alt: Hollowmane, a white-haired spirit with a claw like a scythe, against Infernomorel, a burning mushroom beast, in a ring under a pink evening sky.
+
+## legendary-duel
+
+- Where: Two legendaries on the Frosthorn Glacier, Ewa Utopia, 19:10
+- Files: `stills/legendary-duel.jpg`, `stills/legendary-duel-4x5.jpg`
+- Alt: The titan Titanox faces the dragon Hyoryu in its Majin form, red wings spread, in the snow at sunset.
+
+## raid-giant
+
+- Where: A giant raid, staged in Ewa Utopia, 18:20 (in the game Voidraxis is a giant of the Giant Den)
+- Files: `stills/raid-giant.jpg`, `stills/raid-giant-4x5.jpg`, `stills/raid-giant-9x16.jpg`
+- Alt: A row of Ewamon stands before a raid boss: Voidraxis, a purple dragon that towers over the trees.

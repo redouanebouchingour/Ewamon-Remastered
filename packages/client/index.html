@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0b100c" />
-    <meta name="description" content="Ewamon Remastered: a shared grove of creatures. Witness them, record them, keep them." />
+    <meta name="theme-color" content="#0d0d0f" />
+    <meta name="description" content="Catch and train 187 Ewamon in a world you share with everyone online. A free fan project that runs in your browser on a computer." />
     <title>Ewamon Remastered</title>
     <link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32 64x64" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
@@ -13,11 +13,24 @@
     <link rel="manifest" href="/icons/site.webmanifest" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Ewamon Remastered" />
-    <meta property="og:description" content="A shared grove of creatures. Witness them, record them, keep them." />
+    <meta property="og:description" content="Catch and train 187 Ewamon in a world you share with everyone online. A free fan project that runs in your browser on a computer." />
     <meta property="og:image" content="/keyart/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A trainer and her Bramblecub look out over a town at dusk. Over the picture: Ewamon Remastered." />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // the landing page's picture, asked for before the script that shows it (the same sizes as src/screens/landing.ts)
+      let back = false;
+      try { back = localStorage.getItem('ewa.refresh.v1') !== null; } catch { /* storage blocked: a new visitor */ }
+      if (location.pathname === '/' && !back) {
+        const tall = matchMedia('(max-aspect-ratio: 1/1)').matches;
+        const l = Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', fetchPriority: 'high' });
+        l.imageSizes = '100vw';
+        l.imageSrcset = (tall ? [480, 900] : [800, 1280, 1920]).map((w) => `/landing/hero${tall ? '-tall' : ''}-${w}.avif ${w}w`).join(', ');
+        document.head.append(l);
+      }
+    </script>
     <!-- §20.2.2 font preloads are injected by vite.config.ts for the woff2 files present in public/fonts/ -->
   </head>
   <body>

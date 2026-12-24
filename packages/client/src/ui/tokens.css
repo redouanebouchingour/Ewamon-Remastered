@@ -99,6 +99,10 @@
   --lh-display: calc(56 / 16 * 1rem * var(--ui-scale));
   --t-hero: calc(64 / 16 * 1rem * var(--ui-scale));
   --lh-hero: calc(64 / 16 * 1rem * var(--ui-scale));
+  --t-poster: calc(96 / 16 * 1rem * var(--ui-scale));
+  --lh-poster: calc(88 / 16 * 1rem * var(--ui-scale));
+  --t-billboard: calc(144 / 16 * 1rem * var(--ui-scale));
+  --lh-billboard: calc(128 / 16 * 1rem * var(--ui-scale));
   --t-mono: calc(14 / 16 * 1rem * var(--ui-scale));
   --lh-mono: calc(20 / 16 * 1rem * var(--ui-scale));
   --face-display: 'Barlow Condensed', 'Bahnschrift Condensed', 'Arial Narrow', sans-serif;

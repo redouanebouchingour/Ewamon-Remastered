@@ -1,64 +1,267 @@
-/** `/` (SPEC §20.1.1): the front door. The loader redirects to /play when a refresh token exists. */
+/**
+ * `/` (SPEC §20.1.1): the front door, for somebody who has never seen the game. The pictures do the telling: the game's own, without
+ * an interface, each with its place and hour the way a broadcast names where it is. What stands here has to be in the game: no
+ * numbers of players, no dates, no promises. The loader redirects to /play when a refresh token exists.
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { MIN_WIDTH, useWideEnough } from '../app/UnsupportedViewport';
 import { DEX_TOTAL } from '../data/content';
+import { PadGlyph } from '../pad/KeyCap';
 import { Icon } from '../ui/Icon';
-import type { IconName } from '../ui/Icon';
-import { KeyArt } from '../ui/KeyArt';
+import { cssVars } from '../ui/cssVars';
+import { cx } from '../ui/cx';
+import { BATTLE, CATCH, HERO, HERO_TALL, LINE_UP, PARTNERS, PHOTO, RAID, TOWNS, TRAILER, UTOPIA, srcOf, srcSet } from './landing';
+import type { Picture, Place } from './landing';
 import s from './LandingPage.module.css';
 
-const PILLARS: readonly { readonly icon: IconName; readonly title: string; readonly text: string }[] = [
-  { icon: 'eye', title: `Witness all ${DEX_TOTAL}`, text: 'Every creature you record stays recorded. Nothing is quietly lost.' },
-  { icon: 'party', title: 'One shared grove', text: 'Explore, battle and trade alongside every trainer who is online.' },
-  { icon: 'shield', title: 'Fair by design', text: 'The server decides every catch, badge and coin. No shortcuts.' },
-];
+function Shot({ p, sizes, className }: { readonly p: Picture; readonly sizes: string; readonly className?: string | undefined }) {
+  return <img className={cx(s.shot, className)} src={srcOf(p)} srcSet={srcSet(p)} sizes={sizes} width={p.w} height={p.h} alt={p.alt} loading="lazy" decoding="async" />;
+}
+
+/** Where and when a picture was taken. */
+function Locator({ zone, time, sky, className }: Place & { readonly className?: string | undefined }) {
+  return (
+    <p className={cx(s.locator, className)}>
+      <span className={s.zone}>{zone}</span>
+      <span className={s.sky}>
+        {time} {sky}
+      </span>
+    </p>
+  );
+}
+
+/**
+ * The one call: play. The game itself asks for a wide window (`ViewportGate`), so a phone is told so here, before it signs up, and may
+ * send itself the address.
+ */
+function PlayLink() {
+  const wide = useWideEnough();
+  const [copied, setCopied] = useState(false);
+  if (!wide) {
+    const send = async (): Promise<void> => {
+      const url = window.location.origin;
+      try {
+        if (typeof navigator.share === 'function') await navigator.share({ title: 'Ewamon Remastered', url });
+        else {
+          await navigator.clipboard.writeText(url);
+          setCopied(true);
+        }
+      } catch (_e) {
+        // the share sheet was closed, or the browser keeps its clipboard
+      }
+    };
+    return (
+      <div className={s.elsewhere} data-testid="landing-elsewhere">
+        <button type="button" className={s.play} onClick={() => void send()}>
+          <span aria-live="polite">{copied ? 'Link copied' : 'Send the link'}</span>
+        </button>
+        <p>You play on a computer, in a window at least {MIN_WIDTH} pixels wide. Send the link there.</p>
+      </div>
+    );
+  }
+  return (
+    <Link to="/register" className={s.play}>
+      <span>Play free</span>
+      <Icon name="chevronRight" />
+    </Link>
+  );
+}
+
+/** The trailer once its file is there: a server without it answers with the page itself or a 404, and neither is a film. */
+function Trailer() {
+  const [there, setThere] = useState(false);
+  useEffect(() => {
+    let on = true;
+    fetch(TRAILER.src, { method: 'HEAD' })
+      .then((r) => { if (on) setThere(r.ok && (r.headers.get('content-type') ?? '').startsWith('video/')); })
+      .catch(() => undefined);
+    return () => { on = false; };
+  }, []);
+  if (!there) return null;
+  return (
+    <section className={s.trailer} aria-labelledby="landing-trailer" data-testid="landing-trailer">
+      <h2 id="landing-trailer" className={s.heading}>
+        The trailer
+      </h2>
+      <video className={s.film} controls playsInline preload="none" poster={srcOf(HERO)}>
+        <source src={TRAILER.src} type={TRAILER.type} />
+      </video>
+    </section>
+  );
+}
+
+function Words({ id, title, children, className }: { readonly id: string; readonly title: string; readonly children: ReactNode; readonly className?: string | undefined }) {
+  return (
+    <div className={cx(s.words, className)}>
+      <h2 id={id} className={s.heading}>
+        {title}
+      </h2>
+      {children}
+    </div>
+  );
+}
 
 export function LandingPage() {
+  const page = useRef<HTMLDivElement>(null);
+  const wide = useWideEnough();
+  // the page scrolls in its own box (the document never does), so the box takes the focus: Space, Page Down and the arrows work at once
+  useEffect(() => page.current?.focus({ preventScroll: true }), []);
   return (
-    <div className={s.page} data-testid="landing">
-      <KeyArt film />
-      <header className={s.top}>
-        <span className={s.logo}>
-          <img className={s.mark} src="/icons/emblem.png" alt="" />
-          Ewamon
-        </span>
-        <Link to="/login" className={s.topLink}>
-          Log in
-        </Link>
-      </header>
-      <main className={s.hero}>
-        <p className={s.eyebrow}>Remastered · Mirevale awaits</p>
-        <h1 className={s.title}>
-          The grove remembers
-          <br />
-          what you record.
-        </h1>
-        <p className={s.lede}>
-          A living world of creatures shared with every trainer online. Walk the veins of Mirevale, earn eight badges, and keep a record
-          no one can take from you.
-        </p>
-        <div className={s.ctas}>
-          <Link to="/register" className={s.primary}>
-            Begin your journey
-            <Icon name="chevronRight" size="sm" />
-          </Link>
-          <Link to="/login" className={s.secondary}>
-            I already have an account
-          </Link>
+    <div ref={page} className={s.page} tabIndex={-1} data-testid="landing">
+      <header className={s.hero}>
+        <picture>
+          <source media="(max-aspect-ratio: 1/1)" srcSet={srcSet(HERO_TALL)} sizes="100vw" width={HERO_TALL.w} height={HERO_TALL.h} />
+          <img className={s.heroShot} src={srcOf(HERO)} srcSet={srcSet(HERO)} sizes="100vw" width={HERO.w} height={HERO.h} alt={HERO.alt} fetchPriority="high" />
+        </picture>
+        <div className={s.top}>
+          <span className={s.logo}>
+            <img className={s.mark} src="/icons/emblem.png" alt="" width={32} height={32} />
+            Ewamon
+          </span>
+          {wide && (
+            <Link to="/login" className={s.login}>
+              Log in
+            </Link>
+          )}
         </div>
-        <ul className={s.pillars}>
-          {PILLARS.map((p) => (
-            <li key={p.title} className={s.pillar}>
-              <span className={s.pillarIcon} aria-hidden>
-                <Icon name={p.icon} />
-              </span>
-              <div>
-                <p className={s.pillarTitle}>{p.title}</p>
-                <p className={s.pillarText}>{p.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className={s.third}>
+          <Locator zone="Mirevale" time="20:00" sky="Rain" />
+          <h1 className={s.title}>
+            <span className={s.line}>{DEX_TOTAL} Ewamon</span> <span className={s.line}>live out here</span>
+          </h1>
+          <div className={s.pitch}>
+            <p className={s.lede}>
+              Ewamon Remastered is a creature-catching world you walk through with everyone else who is online. It runs in your browser and
+              it is free.
+            </p>
+            <PlayLink />
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <Trailer />
+
+        <section aria-labelledby="landing-explore">
+          <Words id="landing-explore" title="Walk until the lamps come on" className={s.intro}>
+            <p>
+              Nine towns and eight routes, from the ash yards of Cinderhold to the snow on Skyrend Peak. A day lasts 48 minutes, and it is
+              the same hour for everybody.
+            </p>
+          </Words>
+          <ul className={s.towns}>
+            {TOWNS.map(({ picture, place }) => (
+              <li key={picture.name} className={s.town}>
+                <Shot p={picture} sizes="(max-width: 900px) 50vw, 36vw" />
+                <Locator {...place} className={s.townPlace} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={s.split} aria-labelledby="landing-catch">
+          <div className={s.pane}>
+            <Shot p={CATCH} sizes="(max-width: 900px) 100vw, 66vw" />
+          </div>
+          <Words id="landing-catch" title="Look in the tall grass">
+            <p>
+              Wear a wild Ewamon down, throw an orb, and it can join your team of six. Some only come out after dark, so go back at night.
+            </p>
+          </Words>
+        </section>
+
+        <section className={s.full} aria-labelledby="landing-battle">
+          <Shot p={BATTLE} sizes="100vw" />
+          <Words id="landing-battle" title="Pick a move, take the hit" className={s.over}>
+            <p>
+              Battles go turn by turn: wild Ewamon, trainers on the road, eight gym leaders, then the Champion. Once a battle, some Ewamon
+              change form. When you have had enough of the computer, fight other players: level 50, ranked, or the weekly cup.
+            </p>
+          </Words>
+        </section>
+
+        <section className={cx(s.split, s.flip)} aria-labelledby="landing-raid">
+          <div className={s.pane}>
+            <Shot p={RAID} sizes="(max-width: 900px) 100vw, 66vw" />
+          </div>
+          <Words id="landing-raid" title="Bring three friends">
+            <p>
+              In a raid, up to four trainers face one giant. For three turns you can make your own Ewamon a giant too. The Dreamrift is a
+              different dungeon every day, for one to four. And you can trade, chat and start a guild.
+            </p>
+          </Words>
+        </section>
+
+        <section className={s.full} aria-labelledby="landing-utopia">
+          <Shot p={UTOPIA} sizes="100vw" />
+          <Words id="landing-utopia" title="Fly over Ewa Utopia" className={s.over}>
+            <p>
+              Eleven regions of open land, from your fourth badge. Ewamon graze, hunt, sleep and charge here in plain sight. Sneak up and aim
+              your throw, or get on the back of your own: fifteen kinds carry you over land, eleven fly.
+            </p>
+          </Words>
+        </section>
+
+        <section className={s.chart} aria-labelledby="landing-chart">
+          <h2 id="landing-chart" className={s.heading}>
+            From 20&nbsp;cm to four metres
+          </h2>
+          <ul className={s.lineUp} tabIndex={0} aria-label="Nine Ewamon by height">
+            {LINE_UP.map((c) => (
+              <li key={c.id} className={s.creature}>
+                <img className={s.body} style={cssVars({ '--m': c.heightM })} src={`/landing/lineup/${c.id}.webp`} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" />
+                <span className={s.name}>{c.name}</span>
+                <span className={s.height}>{c.heightM < 1 ? `${Math.round(c.heightM * 100)} cm` : `${c.heightM} m`}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={s.extras} aria-label="Photo mode and controller">
+          <div className={s.extra}>
+            <figure className={s.print}>
+              <Shot p={PHOTO} sizes="(max-width: 900px) 100vw, 60vw" />
+            </figure>
+            <Words id="landing-photo" title="Take the picture">
+              <p>
+                Photo mode clears the screen and hands you the camera. Change the hour, call the rain, strike a pose, save it.
+              </p>
+            </Words>
+          </div>
+          <div className={s.pad}>
+            <p className={s.buttons} aria-hidden>
+              {(['a', 'b', 'x', 'y'] as const).map((b) => <span key={b}><PadGlyph id={b} family="xbox" /></span>)}
+              {(['a', 'b', 'x', 'y'] as const).map((b) => <span key={b}><PadGlyph id={b} family="playstation" /></span>)}
+            </p>
+            <Words id="landing-pad" title="Or pick up a controller">
+              <p>Walking, battles and every menu work with one.</p>
+            </Words>
+          </div>
+        </section>
+
+        <section className={s.end} aria-labelledby="landing-end">
+          <ul className={s.starters} aria-hidden>
+            {PARTNERS.map((c) => (
+              <li key={c.id}>
+                <img src={`/landing/lineup/${c.id}-big.webp`} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" />
+              </li>
+            ))}
+          </ul>
+          <h2 id="landing-end" className={s.heading}>
+            Glimfin, Bramblecub or Cindercap?
+          </h2>
+          <p>Your first partner is one of these three.</p>
+          <PlayLink />
+        </section>
       </main>
+
+      <footer className={s.foot}>
+        <p>
+          Ewamon Remastered is a school project and a non-commercial parody, made by fans. There are no purchases, ads or paid features.
+        </p>
+      </footer>
     </div>
   );
 }

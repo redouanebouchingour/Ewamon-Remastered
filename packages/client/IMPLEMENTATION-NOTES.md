@@ -3533,6 +3533,25 @@ the dev database). `LocalPlayerController.cutsCorner` checks the line before a s
 that would cut one starts from the server's pose. Wandering players in seven zones: 891 refusals before in six of them, none now
 (`corner-walk.test.ts`); at most 22 messages a second.
 
+## The landing page (2026-12-24)
+
+`screens/LandingPage.tsx` (the page), `screens/landing.ts` (its pictures, the height chart, the trailer's address), `public/landing/`.
+
+- **Pictures** come from the render sandbox at `high`, drawn at 1.6 times the size and scaled down, staged with the scene camera
+  (`rig.cine`, `free`), the actor pool and the creatures' true heights. AVIF, `<name>-<width>.avif`: 800 / 1280 / 1920 for the wide ones,
+  480 / 900 for the 4 : 5 ones. The slab under a picture says the place and the hour it was taken at: retake both together. The larger
+  originals for social media are in `marketing/stills/`.
+- **Any width.** The game needs 1280 px (`ViewportGate`); this page does not, so the gate reads the router's path and lets `/` through. Below
+  1280 px the call to play turns into "Send the link" (share sheet or clipboard) with the reason: a phone would otherwise sign up and then
+  meet "Make the window wider". Log in is left out there for the same reason.
+- **The trailer** needs no code: put the film at `TRAILER.src`. The page asks for its head once; an answer that is no video (Vite and most
+  hosts answer an unknown address with the page itself) shows nothing.
+- **It scrolls in its own box** (the document never scrolls, `global.css`), so the box takes the focus on arrival and the keys scroll it at once.
+- **The slant** is `skewX(-12deg)` as in Button; pictures are cut by the same angle, which is 21.26 % of a box's height. That is why every cut
+  box has a fixed aspect ratio: change one and its polygon has to follow.
+- `index.html` asks for the hero before the script that shows it, for a visitor without a session on `/` only.
+- The title film (`public/film/`, 5 MB) and `KeyArt`'s `film` prop have no user any more: the film shows the game as it looked before 2026-12-24.
+
 ## A battle opens on its creatures (2026-12-24)
 
 - The timeline waits at an entrance (`pose enter`, `sendOut`) until the battler it brings in can be drawn (`BattleView.arrived`, render

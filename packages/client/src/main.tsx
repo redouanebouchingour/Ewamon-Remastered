@@ -35,7 +35,7 @@ startSessionKeeper({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <DisclaimerGate>
-      <ViewportGate>
+      <ViewportGate router={router}>
         <RouterProvider router={router} />
       </ViewportGate>
     </DisclaimerGate>

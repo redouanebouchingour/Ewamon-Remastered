@@ -182,6 +182,16 @@ export const TYPE_SCALE = {
     "line": 64,
     "face": "display"
   },
+  "t-poster": {
+    "size": 96,
+    "line": 88,
+    "face": "display"
+  },
+  "t-billboard": {
+    "size": 144,
+    "line": 128,
+    "face": "display"
+  },
   "t-mono": {
     "size": 14,
     "line": 20,
