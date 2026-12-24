@@ -453,7 +453,7 @@ The 17 held/key items and their hooks (Sp.Atk / Sp.Def do not exist; the two "sp
 | Item | kind | notes |
 |---|---|---|
 | `old_rod` | ItemDef, `key` | Maren's gift at `drowned_harbour`; cast with the client's timing prompt, a landed bite sends `fish { angle }` (§4.3, Phase D9); `fieldVerb` stays null (the verb is the message) |
-| `bike` (Bicycle) | ItemDef, `key`, 30 000 (`BIKE_PRICE`) | Phase D11: sold in Saltmourn only (`PROGRESSION_STOCK`), never granted, never a gate; ridden outdoors on land (`InputMsg.bike`, `MOVEMENT.bikeSpeed` 10.5 m/s) |
+| `bike` (Bicycle) | ItemDef, `key`, 12 000 (`BIKE_PRICE`; 30 000 until 2026-12-24) | Phase D11: sold in Saltmourn only (`PROGRESSION_STOCK`), never granted, never a gate; ridden outdoors on land (`InputMsg.bike`, `MOVEMENT.bikeSpeed` 10.5 m/s) |
 | `tm:<Move>` × 39 (`TM_MOVES`) | ItemDef, `key`, priced 2000–5000 by power | reusable: `POST /creature/:id/moves` accepts a TM move while the TM is owned; the shop sells one copy (`alreadyOwned`, `oneAtATime`); key items are never sold back. Sold from Saltmourn on (`PROGRESSION_STOCK`), three are quest rewards |
 | `ember_stone`, `tide_stone`, `storm_stone`, `verdant_stone`, `moon_stone`, `dusk_stone` | ConsumableDef, `evolutionStone`, 3000 / 1500, not in battle | `POST /item/use` on a creature that reacts answers `evolveReady { into, item }` without spending; the confirmed `POST /creature/:id/evolve` spends one. Sold from Stormrook on |
 
@@ -1259,6 +1259,8 @@ export const FIRSTS: readonly string[];              // the achievements the cli
 ```
 
 **The first hour <!-- added 2026-12-24 -->** (`data/firstDay.ts`, brief `.design/first-hour.md`). `FIRST_DAY` (`fd_first_day`, kind `checklist`, giver null, no requires) has seven steps along the road to the Bloom Badge; its claim names one of `rewards.choice` (the three starters, each one level under its evolution) beside money, orbs and the Rare Candy that is that level. It gates nothing. Three achievements join: `ach_evolve_1`, `ach_badge_1`, `ach_team_6` (39 in all).
+
+**The second hour <!-- added 2026-12-24 -->** (brief `.design/second-hour.md`). `ach_badge_2` to `ach_badge_8` pay 500 money and a TM of the leader's own (Body Slam, Scald, Energy Ball, Stone Edge, Extrasensory, Heat Wave, Double Edge), never one the leader's town sells; they are `FIRSTS` (46 achievements in all). A TM already owned is not added twice by a quest claim. `QuestDef.talk?: { open; done }` holds the giver's words. Held items stand in the shops from Cinderhold on (`PROGRESSION_STOCK`): Charcoal, Oran Berry; Mystic Water, Sitrus Berry; Speed Scarf, Eviolite; Assault Vest; Mirrorcoat, Black Sludge; Choice Band, Choice Scarf in Solenne. Quests q02 to q05 pay the orbs of the road ahead, and q05 a Speed Scarf; TM Cross Poison is sold in Vesperveil. The raid on Mire Route is Lv 14 with hpMultiplier 3.
 
 Every `zoneId` is a `ZoneId`; the legacy quests keyed to `bloom-route`/`ember-town` (which never fired) are not carried.
 

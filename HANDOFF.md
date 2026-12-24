@@ -27,6 +27,14 @@ Each line is written up under the same heading in the client's or the render pac
 - **One GPU, many sessions:** every headless Chrome that draws goes through `scripts/gpu-lock.mjs`; `scripts/shoot.mjs` takes pictures of
   the sandbox or the real client that way; `scripts/measure-load.mjs` times the way to the first frame.
 
+## The second hour (2026-12-24)
+
+- Read `.design/second-hour.md`: badge one to four, what was wrong, before and after per stretch, what is still weak.
+- "Near here" under the objective is `client/src/guide/sides.ts`; new things worth a detour go there. Cards that tell something once are
+  `POINTERS` in `client/src/data/unlocks.ts`; what a quest giver says is `QuestDef.talk`; what a badge pays is `LEADER_MOVES` in content `achievements.ts`.
+- `EWA_ROAD_LOG=1 npx vitest run packages/client/test/guide-road.test.ts --disable-console-intercept` prints the road the guide leads along, with metres and
+  what stands beside it.
+
 ## The first hour (2026-12-24)
 
 - Read `.design/first-hour.md`: the walkthrough, what opens when, the numbers, what is still weak. Client SPEC §20.9.2c to §20.9.2e.
