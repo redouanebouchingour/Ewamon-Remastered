@@ -46,7 +46,7 @@ describe('interact plans (§20.4.7, §30.4.8 mirrored on the client)', () => {
     const say = (quests: Record<string, Record<string, { count: number; done: boolean }>>, questsClaimed: string[]) => npcPlan('mire_route', pell, f, { quests, questsClaimed }).dialogue!.lines;
     expect(say({}, [])).toEqual(pell.lines);
     const open = say({ q02_thin_hedgerow: { seedrift: { count: 1, done: true } } }, ['q01_first_witness']);
-    expect(open[1]).toBe('(Still to do: Witness a snapling (night).)');
+    expect(open[1]).toBe('(Still to do: Witness a Snapling (night).)');
     const thanks = say({}, ['q01_first_witness', 'q02_thin_hedgerow']);
     expect(thanks[0]).toContain('Both rosters');
     const wynn = npc('mirevale', 'mirevale.wynn');

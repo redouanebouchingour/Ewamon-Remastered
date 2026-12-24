@@ -42,8 +42,8 @@ export const QUESTS: readonly QuestDef[] = [
     act: 1,
     requires: ['q01_first_witness'],
     objectives: [
-      { id: 'seedrift', label: 'Witness a seedrift (day)', objective: { kind: 'catchSpecific', species: 'seedrift' } },
-      { id: 'snapling', label: 'Witness a snapling (night)', objective: { kind: 'catchSpecific', species: 'snapling' } },
+      { id: 'seedrift', label: 'Witness a Seedrift (day)', objective: { kind: 'catchSpecific', species: 'seedrift' } },
+      { id: 'snapling', label: 'Witness a Snapling (night)', objective: { kind: 'catchSpecific', species: 'snapling' } },
     ],
     // the orbs are for the road ahead: Ash Route is Fire (each quest used to pay the orbs of the road just walked)
     rewards: { money: 900, items: { ember_orb: 3, superpotion: 2 }, creature: null, flag: null },
@@ -62,7 +62,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q02_thin_hedgerow'],
     objectives: [
       { id: 'kindler', label: 'Defeat Kindler Ysolde on Ash Route', objective: { kind: 'defeatTrainer', trainerId: 'ash_route.kindler' } },
-      { id: 'fennorange', label: 'Witness a fennorange', objective: { kind: 'catchSpecific', species: 'fennorange' } },
+      { id: 'fennorange', label: 'Witness a Fennorange', objective: { kind: 'catchSpecific', species: 'fennorange' } },
       { id: 'ember', label: 'Earn the Ember Badge', objective: { kind: 'earnBadge', badge: 'ember' } },
     ],
     rewards: { money: 1400, items: { tide_orb: 3, revive: 1 }, creature: null, flag: null },
@@ -80,7 +80,7 @@ export const QUESTS: readonly QuestDef[] = [
     act: 1,
     requires: ['q03_ember_yard'],
     objectives: [
-      { id: 'wraithtide', label: 'Witness a wraithtide (night, Old Rod)', objective: { kind: 'catchSpecific', species: 'wraithtide' } },
+      { id: 'wraithtide', label: 'Witness a Wraithtide (night, Old Rod)', objective: { kind: 'catchSpecific', species: 'wraithtide' } },
       { id: 'wild_10', label: 'Win 10 wild battles', objective: { kind: 'winBattles', format: 'wild', count: 10 } },
     ],
     rewards: { money: 2500, items: { dusk_orb: 3, crest_orb: 3 }, creature: null, flag: 'harbour_witness' },
@@ -98,8 +98,8 @@ export const QUESTS: readonly QuestDef[] = [
     act: 1,
     requires: ['q04_drowned_harbour'],
     objectives: [
-      { id: 'darkone', label: 'Witness a darkone (night)', objective: { kind: 'catchSpecific', species: 'darkone' } },
-      { id: 'ampmite', label: 'Witness an ampmite', objective: { kind: 'catchSpecific', species: 'ampmite' } },
+      { id: 'darkone', label: 'Witness a Darkone (night)', objective: { kind: 'catchSpecific', species: 'darkone' } },
+      { id: 'ampmite', label: 'Witness an Ampmite', objective: { kind: 'catchSpecific', species: 'ampmite' } },
       { id: 'circuit', label: 'Earn the Circuit Badge', objective: { kind: 'earnBadge', badge: 'circuit' } },
     ],
     // a held item anyone can wear: the TM Cross Poison that stood here taught nobody who did not know it already (Vesperveil sells it)
@@ -119,7 +119,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q05_static_at_midnight'],
     objectives: [
       { id: 'reach_deepcut', label: 'Reach Deepcut', objective: { kind: 'reachZone', zoneId: 'deepcut_route' } },
-      { id: 'yahit', label: 'Witness a yahit', objective: { kind: 'catchSpecific', species: 'yahit' } },
+      { id: 'yahit', label: 'Witness a Yahit', objective: { kind: 'catchSpecific', species: 'yahit' } },
       { id: 'witness_30', label: 'Witness 20 Ewamon in all', objective: { kind: 'catchSpecies', count: 20 } },
     ],
     rewards: { money: 3000, items: { prism_orb: 3, rarecandy: 1, 'tm:Giga Drain': 1 }, creature: null, flag: null },
@@ -138,7 +138,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q06_the_deep_cut'],
     objectives: [
       { id: 'reach_observatory', label: 'Reach the Umbral Observatory', objective: { kind: 'reachZone', zoneId: 'umbral_observatory' } },
-      { id: 'miscarmen', label: 'Witness a miscarmen (night)', objective: { kind: 'catchSpecific', species: 'miscarmen' } },
+      { id: 'miscarmen', label: 'Witness a Miscarmen (night)', objective: { kind: 'catchSpecific', species: 'miscarmen' } },
       { id: 'witness_45', label: 'Witness 25 Ewamon in all', objective: { kind: 'catchSpecies', count: 25 } },
     ],
     rewards: { money: 4000, items: { phantom_orb: 3, full_heal: 3, 'tm:Shadow Ball': 1 }, creature: null, flag: null },
@@ -157,7 +157,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q07_lens_and_latch'],
     objectives: [
       { id: 'deliver', label: 'Deliver 3 Full Heals to the quartermaster', objective: { kind: 'deliverItem', item: 'full_heal', qty: 3, npcId: 'forgewall.quartermaster' } },
-      { id: 'acier', label: 'Witness an acier', objective: { kind: 'catchSpecific', species: 'acier' } },
+      { id: 'acier', label: 'Witness an Acier', objective: { kind: 'catchSpecific', species: 'acier' } },
       { id: 'anvil', label: 'Earn the Anvil Badge', objective: { kind: 'earnBadge', badge: 'anvil' } },
     ],
     rewards: { money: 5000, items: { mythos_orb: 1, prism_orb: 3 }, creature: null, flag: null },
@@ -175,7 +175,7 @@ export const QUESTS: readonly QuestDef[] = [
     act: 2,
     requires: ['q08_anvil_debt'],
     objectives: [
-      { id: 'serpyre', label: 'Witness a serpyre', objective: { kind: 'catchSpecific', species: 'serpyre' } },
+      { id: 'serpyre', label: 'Witness a Serpyre', objective: { kind: 'catchSpecific', species: 'serpyre' } },
       { id: 'witness_60', label: 'Witness 30 Ewamon in all', objective: { kind: 'catchSpecies', count: 30 } },
       { id: 'ascend', label: 'Earn the Ascend Badge', objective: { kind: 'earnBadge', badge: 'ascend' } },
     ],

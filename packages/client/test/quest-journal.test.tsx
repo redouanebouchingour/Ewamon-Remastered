@@ -178,6 +178,6 @@ describe('/play/quests', () => {
     });
     expect(useQuestTracking.getState().tracked).toBe(Q02.id);
     expect(within(q02).getByRole('button', { name: 'Untrack The Thin Hedgerow' }).getAttribute('aria-pressed')).toBe('true');
-    expect(objectiveFor({ progression: useSessionStore.getState().progression, inventory: null, tracked: useQuestTracking.getState().tracked, zoneId: null, step: null })?.title).toBe('Witness a seedrift (day)');
+    expect(objectiveFor({ progression: useSessionStore.getState().progression, inventory: null, tracked: useQuestTracking.getState().tracked, zoneId: null, step: null })?.title).toBe('Witness a Seedrift (day)');
   });
 });
