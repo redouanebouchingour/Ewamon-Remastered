@@ -1589,7 +1589,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
 
   // bushes (+ hedgerows along route / story boundaries) -----------------------------------------------------
   if (bushLeaf) {
-    const bush = bushLeaf === set.tallGrass ? buildTussock(bushLeaf, spec.seed ^ 0xb005, grassShapeOf(set.biome)) : buildBush(bushLeaf, spec.seed ^ 0xb005);
+    const bush = bushLeaf === set.tallGrass ? buildTussock(bushLeaf, spec.seed ^ 0xb005, grassShapeOf(set.biome)) : buildBush(bushLeaf, spec.seed ^ 0xb005, 1, set.biome === 'sky');
     const inst: Instance[] = [];
     const bushDensity = set.density.bush > 0 ? set.density.bush : dressing.bushDensity;
     for (const p of yield* jps(-half - 6, half + 6, -half - 6, half + 6, bushDensity * 1.4, salt + 401, (x, z) => {

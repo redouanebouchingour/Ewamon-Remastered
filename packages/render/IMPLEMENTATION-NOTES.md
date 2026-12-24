@@ -3705,8 +3705,9 @@ The adventure view looks along the ground, and the ground was a flat texture wit
   encounter patch stands over the carpet at knee to hip and shows as one from afar.
 - **Loose tufts** (`grass_tuft`) are only scattered where the meadow grows in patches (`CLOSED_CARPET`); under a closed carpet
   they cost thousands of instances nobody saw. A town without encounter grass then binds one material less.
-- **Trees**: a lower storey of clumps round the trunk (`midClumps`), conifers with their boughs hung in skirts (`boughs`; the
-  cards lay flat and read as shelves), dead trees that keep their arms at every tier. lod1 / lod2 crowns have more, smaller
+- **Trees**: a lower storey of clumps round the trunk (`midClumps`), conifers in whorls of bent boughs (`boughs`; the needle card's branches
+  run along its u, so u goes from trunk to tip: laid across the slope every bough was a pile of planks), in the heights with tongues of
+  snow on every whorl (`TreeShape.snow`), dead trees that keep their arms at every tier. lod1 / lod2 crowns have more, smaller
   cards (six read as a plate on a pole), and the skirt's treeline runs 46 m
   deep instead of 26, thinner and taller toward the back (`TREELINE`). Crowns past the first rank are not given to the
   collider: no camera reaches them.
@@ -3715,7 +3716,10 @@ The adventure view looks along the ground, and the ground was a flat texture wit
   running with the wind; ripples lie down with distance; the caustic net is finer and stays within 15 m; the foam is lace; on
   `medium` / `low` (no backdrop copy) the shallow bed shows as a colour that sinks away over the first metre.
 - **Path rims** (`terrain/mesh.ts` `RIM`): the path and worn-earth lines wander by a hand or two and the blades grow over them. Footsteps
-  still read `splatAt`, so a puff may differ from the drawn ground by up to 0.4 m at a rim.
+  still read `splatAt`, so a puff may differ from the drawn ground by up to 0.4 m at a rim. The rim itself is chosen by the pixels
+  (`materials/terrainEdge.ts`; amends §10.6.1's exact iso-lines): path, worn earth and ground overlap by a hand (`EDGE_BAND_M`)
+  and carry their signed distances (`ewaEdge`), and each pixel adds the same fine noise and keeps one layer, so no polyline and
+  no corner shows. Geometry without the attribute keeps its program. The plaza is still cut clean: its curb stands there.
 - **What every pixel pays for** (`materials/triplanar.ts`, `materials/clouds.ts`): seen along the ground, each terrain read is at its
   dearest. Triplanar surfaces read the projection from above once and the two from the sides only where the surface leans past
   about 14 degrees (`TRIPLANAR_FROM`; the blend is a little crisper there than §10.2.4's). Cloud shadows come from a baked 256²

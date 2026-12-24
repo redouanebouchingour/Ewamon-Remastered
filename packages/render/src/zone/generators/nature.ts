@@ -35,6 +35,8 @@ export interface TreeShape {
   readonly droop: boolean;
   /** Conifer: stacked whorls of cards around the trunk instead of clumps. */
   readonly conifer: boolean;
+  /** Snow lies on the boughs (a conifer of the heights; binds the `snow` surface). */
+  readonly snow?: boolean;
   /** Root arms at the base. */
   readonly roots: number;
 }
@@ -74,23 +76,43 @@ function orient(origin: readonly [number, number, number], dir: Vector3): Matrix
 }
 
 /**
- * A conifer's crown: skirts of boughs, each card hung from the axis with its tips out and down, so the crown is a cone from
- * every side (cards lying flat, as they did, are shelves on a pole at eye level).
+ * A conifer's crown: whorls of boughs, each a card bent out and down from the axis and fanning to its tip, so the crown is a
+ * layered cone from every side. The needle card's branches run along its u, so u runs from the trunk to the tip (across the
+ * slope, as the cards used to lie, every bough was a pile of planks). `snow`: a ragged shoulder of snow on every whorl.
  */
-function boughs(parts: Parts, leaf: SurfaceId, cp: Prng, o: { readonly y0: number; readonly y1: number; readonly r0: number; readonly r1: number; readonly whorls: number; readonly per: number; readonly overlap: number; readonly axis: (y: number) => readonly [number, number] }): void {
+function boughs(parts: Parts, leaf: SurfaceId, cp: Prng, o: { readonly y0: number; readonly y1: number; readonly r0: number; readonly r1: number; readonly whorls: number; readonly per: number; readonly overlap: number; readonly snow: boolean; readonly axis: (y: number) => readonly [number, number] }): void {
   for (let wv = 0; wv < o.whorls; wv++) {
     const f = wv / (o.whorls - 1);
     const y = o.y0 + (o.y1 - o.y0) * f;
-    const rad = (o.r0 + (o.r1 - o.r0) * f) * (0.92 + 0.16 * cp.next());
-    const drop = ((o.y1 - o.y0) / (o.whorls - 1)) * o.overlap + rad * 0.3;
+    const rad = (o.r0 + (o.r1 - o.r0) * f) * (0.9 + 0.2 * cp.next());
+    const drop = ((o.y1 - o.y0) / (o.whorls - 1)) * o.overlap + rad * 0.22;
     const [cx, cz] = o.axis(y);
-    const slant = Math.hypot(rad, drop); const tilt = -Math.atan2(rad, drop);
-    const w = Math.min(rad * 2.1, ((TAU * rad) / o.per) * 1.45);
+    const turn = wv * 1.1;
     for (let k = 0; k < o.per; k++) {
-      const a = (k / o.per) * TAU + wv * 1.1 + cp.next() * 0.35;
+      const a = (k / o.per) * TAU + turn + cp.next() * 0.35;
       const dx = Math.sin(a); const dz = Math.cos(a);
-      const jig = 0.88 + cp.next() * 0.24;
-      card(parts, leaf, cx + dx * rad * jig, y - drop * jig, cz + dz * rad * jig, w, slant * jig, a, tilt, [cx, y - drop * 1.4, cz], 0.5, [0, 1, 1, 0]);
+      const jig = 0.84 + cp.next() * 0.3; const sag = 0.9 + cp.next() * 0.25;
+      const half = ((TAU * rad) / o.per) * 0.68;
+      // trunk, elbow, tip: (radius, fall, half width, u)
+      const row = ([[0.04, 0, 0.3, 0.02], [0.55, 0.36, 0.8, 0.5], [1, 1, 1, 0.97]] as const).map(([r, d, w, u]) => {
+        const rr = r * rad * jig; const yy = y - d * drop * sag; const hw = w * half;
+        return { l: [cx + dx * rr - dz * hw, yy - hw * 0.18, cz + dz * rr + dx * hw], r: [cx + dx * rr + dz * hw, yy - hw * 0.18, cz + dz * rr - dx * hw], n: [dx * (0.35 + r * 0.4), 0.85, dz * (0.35 + r * 0.4)], u };
+      });
+      for (let i = 0; i < 2; i++) {
+        const p0 = row[i]!; const p1 = row[i + 1]!;
+        parts.tri(leaf, [...p0.r, ...p0.l, ...p1.l], [...p0.n, ...p0.n, ...p1.n], [p0.u, 1, p0.u, 0, p1.u, 0]);
+        parts.tri(leaf, [...p0.r, ...p1.l, ...p1.r], [...p0.n, ...p1.n, ...p1.n], [p0.u, 1, p1.u, 0, p1.u, 1]);
+      }
+    }
+    if (o.snow) {
+      const n = o.per * 2; const at = (r: number): number => y - drop * 0.95 * (r < 0.55 ? (r / 0.55) * 0.36 : 0.36 + ((r - 0.55) / 0.45) * 0.64);
+      const ph = turn + cp.next();
+      // tongues of snow run out along the boughs, the rim tucked in under the needles between them (never a hat's brim)
+      const tongue = Array.from({ length: n + 1 }, (_, i) => (i % 2 === 0 ? 1.1 + 0.35 * cp.next() : 0.5 + 0.2 * cp.next()));
+      tongue[n] = tongue[0]!;
+      let col = 0;
+      lathe(parts, 'snow', [[rad * 0.58, at(0.66) - 0.05], [rad * 0.42, at(0.42) + 0.05], [rad * 0.18, at(0.18) + 0.06], [0.01, y + 0.08]],
+        { segments: n, phase: ph, smooth: true, radial: (_a, j) => { const i = col++ % (n + 1); return j === 0 ? tongue[i]! : j === 1 ? 0.55 + 0.45 * tongue[i]! : 1; } }, new Matrix4().makeTranslation(cx, 0, cz));
     }
   }
 }
@@ -182,7 +204,7 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     const cp = createPrng(seed ^ (0x9e37 + t * 7919));
     if (shape.conifer) {
       const whorls = t === 0 ? 8 : t === 1 ? 6 : 4;
-      boughs(tiers[t]!, leaf, cp, { y0: H * 0.36, y1: H * 0.98, r0: s * 1.65, r1: s * 0.3, whorls, per: Math.max(3, Math.round(count / whorls)), overlap: t === 2 ? 1.25 : 1.05, axis: (y) => axis(Math.min(y, trunkTop)) });
+      boughs(tiers[t]!, leaf, cp, { y0: H * 0.36, y1: H * 0.98, r0: s * 1.65, r1: s * 0.3, whorls, per: Math.max(4, Math.round(count / whorls)), overlap: t === 2 ? 1.15 : 0.95, snow: shape.snow === true, axis: (y) => axis(Math.min(y, trunkTop)) });
       return;
     }
     if (clumps.length === 0) return;
@@ -210,7 +232,7 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
   // fewer, larger cards farther off; enough of them that a far crown stays round (six read as a flat plate on a bare pole)
   cardTier(1, shape.cards[1], shape.conifer ? 1.45 : 1.3);
   cardTier(2, shape.cards[2], shape.conifer ? 2.1 : 1.6);
-  return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, shape.cards[0] > 0 ? 'tree_card' : null, [bark, leaf]);
+  return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, shape.cards[0] > 0 ? 'tree_card' : null, shape.snow === true ? [bark, leaf, 'snow'] : [bark, leaf]);
 }
 
 // ---- rocks -------------------------------------------------------------------------------------------------
@@ -469,7 +491,7 @@ export function buildGroundTuft(surface: SurfaceId, seed: number, shape: GrassSh
  * of it edge-first (its outline, which used to be a smooth ball), lit from a point under the ground so the foot is dark and
  * the crown bright. Cards per tier 34 / 14 / 5.
  */
-export function buildBush(leaf: SurfaceId, seed: number, size = 1): PropGeo {
+export function buildBush(leaf: SurfaceId, seed: number, size = 1, snow = false): PropGeo {
   const p = createPrng(seed);
   const R = size * (0.75 + p.next() * 0.45);
   if (leaf === 'pine_needle') {   // a needle card is a whole bough: a mountain pine, two low cones grown together
@@ -477,11 +499,11 @@ export function buildBush(leaf: SurfaceId, seed: number, size = 1): PropGeo {
     const a = p.next() * TAU;
     for (let t = 0; t < 3; t++) {
       const cp = createPrng(seed ^ (t * 104729 + 17));
-      const at = (x: number, z: number, r: number, h: number): void => boughs(cones[t]!, leaf, cp, { y0: h * 0.34, y1: h, r0: r, r1: r * 0.22, whorls: [4, 3, 3][t]!, per: [6, 5, 3][t]!, overlap: 1.1, axis: () => [x, z] });
+      const at = (x: number, z: number, r: number, h: number): void => boughs(cones[t]!, leaf, cp, { y0: h * 0.34, y1: h, r0: r, r1: r * 0.22, whorls: [4, 3, 3][t]!, per: [7, 6, 5][t]!, overlap: 0.95, snow, axis: () => [x, z] });
       at(0, 0, R * 1.05, R * 1.35);
       if (t < 2) at(Math.cos(a) * R * 0.75, Math.sin(a) * R * 0.75, R * 0.7, R * 0.85);
     }
-    return propGeo(cones[0]!, cones[1]!, cones[2]!, null, [leaf]);
+    return propGeo(cones[0]!, cones[1]!, cones[2]!, null, snow ? [leaf, 'snow'] : [leaf]);
   }
   const lobes: [number, number, number, number][] = [[0, R * 0.42, 0, R]];
   const la = p.next() * TAU;

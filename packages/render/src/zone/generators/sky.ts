@@ -74,7 +74,7 @@ export const SKY_SET: BiomeSet = {
   biome: 'sky',
   building: SKY_BUILDING,
   props: SKY_PROPS,
-  trees: [{ kind: 'tree_pine', shape: TREE_SHAPES.pine, bark: 'grove_bark', leaf: 'pine_needle', weight: 1 }],
+  trees: [{ kind: 'tree_pine', shape: { ...TREE_SHAPES.pine, snow: true }, bark: 'grove_bark', leaf: 'pine_needle', weight: 1 }],
   rock: 'cloud_stone',
   tallGrass: 'tall_grass',
   tuft: 'tall_grass',

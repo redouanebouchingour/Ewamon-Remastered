@@ -403,13 +403,13 @@ export class Meadow {
 
         // light: mostly the ground's own normal, rounded across the blade, so the field shades as one surface
         const part = head.w;
-        const nrm = normalize(vec3(gx.negate(), 1, gz.negate()).add(vec3(side.x, 0, side.y).mul(uv().x.mul(0.35))).add(vec3(sway.x, 0, sway.y).mul(t.mul(0.9))));
+        const nrm = normalize(vec3(gx.negate(), 1, gz.negate()).add(vec3(side.x, 0, side.y).mul(uv().x.mul(0.16))).add(vec3(sway.x, 0, sway.y).mul(t.mul(0.4))));
         vNormal.assign(transformNormalToView(nrm));
 
         // colour: dark at the root, light at the tip and along the back of a gust; far off it settles on the ground's tone
         const far01 = smoothstep(10, 44, dist);
-        const shade = mix(mix(float(0.42), float(1.16), pow(t, float(0.8))), float(0.92), far01.mul(0.7));
-        const green = tint.xyz.mul(shade).mul(rnd.w.mul(0.3).add(0.86)).mul(gust.mul(t).mul(0.34).add(1)).toVar() as unknown as V3;
+        const shade = mix(mix(float(0.55), float(1.04), pow(t, float(0.8))), float(0.9), far01);
+        const green = tint.xyz.mul(shade).mul(rnd.w.mul(0.16).add(0.92)).mul(gust.mul(t).mul(0.22).add(1)).toVar() as unknown as V3;
         const rimed = mix(green, vec3(0.8, 0.86, 0.93), tint.w.mul(smoothstep(0.35, 1, t)).add((u.frost === undefined ? float(0) : (u.frost as unknown as F)).mul(0.5).mul(t)).min(0.9)) as unknown as V3;
         const petal = mix(mix(petals[0]!, petals[1]!, step(1, drift)), mix(petals[2]!, petals[3]!, step(3, drift)), step(2, drift));
         const petalShade = petal.mul(length(head.xz).mul(0.35).add(0.7));

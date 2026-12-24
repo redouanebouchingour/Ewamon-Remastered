@@ -13,7 +13,7 @@
 import { DataUtils } from 'three/webgpu';
 import type { Biome, HeightfieldData, RegionLook } from '../contracts.js';
 import type { Steps } from '../steps.js';
-import { footprintDistance, inPocket, inSetPiece, type SplatContext, type ZoneLayoutPlan } from './layout.js';
+import { distToPolyline, footprintDistance, inPocket, inSetPiece, type SplatContext, type ZoneLayoutPlan } from './layout.js';
 import { valueNoise } from './prng.js';
 
 export const MEADOW_RES = 640;
@@ -46,7 +46,7 @@ const HEATH_PETALS = ['#c9a3dd', '#e9dff0', '#a98ad0', '#d9c9a0'] as const;
 
 export const MEADOW_STYLES: Readonly<Record<Biome, MeadowStyle>> = {
   grove: { tips: ['#557d35', '#71903f'], height: 0.25, width: 1, cover: 1, patch: 0.05, frost: 0, flowers: 0.75, petals: MEADOW_PETALS, glow: null },
-  capital: { tips: ['#5a8238', '#6f9244'], height: 0.16, width: 0.9, cover: 1, patch: 0.05, frost: 0, flowers: 0.6, petals: ['#fff8ec', '#ffd75a', '#f3a0b4', '#8fb4f0'], glow: null },
+  capital: { tips: ['#54793a', '#66863f'], height: 0.23, width: 1.1, cover: 1, patch: 0.05, frost: 0, flowers: 0.6, petals: ['#fff8ec', '#ffd75a', '#f3a0b4', '#8fb4f0'], glow: null },
   // dune grass: islands of pale marram on open sand
   salt: { tips: ['#a39c6c', '#8a9464'], height: 0.36, width: 0.62, cover: 0.45, patch: 0.085, frost: 0, flowers: 0.12, petals: ['#f3e6f0', '#e8b7d0', '#fff6dc', '#c7b0e0'], glow: null },
   // moor: dark sedge with heather
@@ -124,6 +124,12 @@ function hexBytes(hex: string, out: number[]): void {
 /** `valueNoise` (-1..1) as 0..1; half of it lies between 0.37 and 0.6. */
 const noise01 = (x: number, z: number, salt: number): number => valueNoise(x, z, salt) * 0.5 + 0.5;
 
+/** A deck runs 1.2 m past its last points: how much of that a point near either end lies under. */
+function endReach(pts: readonly (readonly [number, number])[], x: number, z: number): number {
+  const a = pts[0]!; const b = pts[pts.length - 1]!;
+  return Math.min(Math.hypot(x - a[0], z - a[1]), Math.hypot(x - b[0], z - b[1])) < 3 ? 1.3 : 0;
+}
+
 /** The bake as resumable steps: a yield every 4 rows. */
 export function* meadowSteps(i: MeadowInput): Steps<MeadowMap> {
   const { h, plan, splat, fields } = i;
@@ -153,6 +159,9 @@ export function* meadowSteps(i: MeadowInput): Steps<MeadowMap> {
     return c;
   };
   const buildings = splat.buildings;
+  // decks: a sculpted bridge's strip run onto both banks, a pond's pier (builder.ts bridgeSteps, waterDressingSteps)
+  const decks = plan.bridges.filter((b) => b.points.length > 1);
+  const piers = plan.water.flatMap((w) => (w.boardwalk === null ? [] : [w.boardwalk]));
   let grows = false;
   for (let r = 0; r < n; r++) {
     const z = -size / 2 + (r + 0.5) * texel;
@@ -186,6 +195,8 @@ export function* meadowSteps(i: MeadowInput): Steps<MeadowMap> {
         const wet = W[k]! * w00 + W[k + 1]! * w10 + W[k + res]! * w01 + W[k + res + 1]! * w11;
         if (wet > 0) cover = Math.min(cover, 0.15 - wet);
         for (const bl of blds) { const fd = footprintDistance(bl, x, z); if (fd < 2) cover = Math.min(cover, fd - 0.3); }
+        for (const b of decks) { const d = distToPolyline(b.points, x, z) - b.width / 2; if (d < 1.8) cover = Math.min(cover, d - 0.35 - (d < 1.5 ? endReach(b.points, x, z) : 0)); }
+        for (const w of piers) if (x > w.x0 - 1 && x < w.x1 + 2 && z > w.z0 - 0.8 && z < w.z1 + 0.8) cover = -1;
         if (splat.pockets.length > 0 && inPocket(splat.pockets, x, z, 0.3)) cover = -1;
         if (i.solidSetPiece && inSetPiece(plan, x, z, -0.4)) cover = -1;
       } else {

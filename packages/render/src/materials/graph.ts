@@ -46,6 +46,7 @@ import { waterLife } from './waterLife.js';
 import { waterBackdropColor } from './waterBackdrop.js';
 import { occlusionKeep } from './occlusion.js';
 import type { SurfaceDef, SurfaceExtras } from './surfaces.js';
+import { terrainEdgeKeep, terrainEdgeShade } from './terrainEdge.js';
 import { triplanarSample } from './triplanar.js';
 import { WINDOW_LOOK, paneFalloff, windowGlowOf, windowNode } from './windows.js';
 import { gustField, windDisplace, type WindParams } from './wind.js';
@@ -236,7 +237,7 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   const ws = weatherSurface(u, st.kind === 'card' ? float(0) : p.wetResponse, h);
   const lit = harvestDrain(mix(rgb, vertexColor().rgb, h) as Node<'vec3'>, h).mul(cloudShade(u, h)).mul(ws.dark);   // level 2 = flat vertex colour, drained; §10.7.8 cloud shadows
   const win = st.kind === 'standard' ? windowNode(uv().x as Node<'float'>, u.timeOfDay) : null;
-  const face = mix(lit, ws.frostColor, ws.frost);
+  const face = mix(lit, ws.frostColor, ws.frost).mul(def.triplanar ? terrainEdgeShade() : float(1));
   // a lit pane is its lamp, not what falls on it (only glass has a glow, so only glass gives way)
   m.colorNode = vec4(win === null ? face : face.mul(oneMinus(max(win.x.mul(1 - WINDOW_LOOK.dark), win.y.mul(1 - WINDOW_LOOK.own)).mul(p.windowGlow.x.min(1)).saturate())), alb.a);
   m.normalNode = mix(mix(tangentNormal(nrm.rgb, float(1)), normalView, h), normalView, ws.puddle).normalize();   // level 2 / a puddle = geometry normal
@@ -265,6 +266,8 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
     // their shadow programs stay independent of the fade graph (cards keep their alpha mask)
     if (m.maskShadowNode === null) m.maskShadowNode = bool(true);
   }
+  // terrain: the layers overlap and every pixel keeps one (terrainEdge.ts); shadows never ask
+  if (def.triplanar) { m.maskNode = terrainEdgeKeep(); if (m.maskShadowNode === null) m.maskShadowNode = bool(true); }
   m.side = def.doubleSide ? DoubleSide : FrontSide;
   m.transparent = false;
   m.depthWrite = true;

@@ -1122,7 +1122,7 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   // undergrowth: bushes packed over the knoll so it reads as a thicket, not a bald hump (same leaf surface: no extra draw)
   const under = foliageOf(d.zoneSet);
   if (tree && under) {
-    const bushes = [0, 1, 2].map((k) => buildBush(under, (seed ^ 0xb0b) + k, 1.5));
+    const bushes = [0, 1, 2].map((k) => buildBush(under, (seed ^ 0xb0b) + k, 1.5, d.zoneSet.biome === 'sky'));
     const bs = 1.9;
     const nxB = Math.max(1, Math.round((2 * ihw) / bs)); const nzB = Math.max(1, Math.round((2 * ihd) / bs));
     for (let j = 0; j < nzB; j++) for (let i = 0; i < nxB; i++) {
@@ -1163,7 +1163,7 @@ export function* interiorSteps(spec: InteriorSpec, d: InteriorBuildDeps): Steps<
   const R = new Parts();
   const leaf = foliageOf(d.zoneSet);
   const rimGeo = leaf
-    ? [0, 1].map((k) => buildBush(leaf, (seed ^ 0xb005) + k, 1.15))
+    ? [0, 1].map((k) => buildBush(leaf, (seed ^ 0xb005) + k, 1.15, d.zoneSet.biome === 'sky'))
     : [0, 1].map((k) => buildRock(d.zoneSet.rock, (seed ^ 0x40c2) + k, { size: 0.6, squash: 0.6, elongate: 1.4, cuts: [3, 5] }));
   const off = T + 1.05;
   const ring: [number, number][] = [];

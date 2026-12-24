@@ -13,14 +13,14 @@ import { hash2 } from '../zone/prng.js';
 import type { SharedUniforms } from './harvest.js';
 
 /** The field's tile: noise periods along one edge, and texels a period. */
-const CLOUD_TILE = 16; const CLOUD_TEXELS = 16;
+export const CLOUD_TILE = 16; const CLOUD_TEXELS = 16;
 let field: DataTexture | null = null;
 
 /**
  * The noise the cloud shadows are cut from: one tiling octave of gradient noise in a byte texture (256²), read twice. Every
  * lit pixel of the game asks for it, and two 3D Perlin noises there cost more than the light on most of them (2026-12-24).
  */
-function cloudField(): DataTexture {
+export function cloudField(): DataTexture {
   if (field !== null) return field;
   const n = CLOUD_TILE * CLOUD_TEXELS;
   const data = new Uint8Array(n * n);

@@ -15,6 +15,7 @@ import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three/webgpu';
 import type { Material } from 'three/webgpu';
 import type { HeightfieldData } from '../contracts.js';
 import { linearRgb } from '../materials/graph.js';
+import { EDGE_BAND_M, TERRAIN_EDGE_ATTRIBUTE } from '../materials/terrainEdge.js';
 import { surfaceDef, type SurfaceId } from '../materials/surfaces.js';
 import { roadDistance, splatAt, type SplatContext, type SplatFields } from '../zone/layout.js';
 import type { ChunkGrid } from '../zone/lod.js';
@@ -33,13 +34,17 @@ class LayerBuf {
   readonly pos: number[] = [];
   readonly nrm: number[] = [];
   readonly uv: number[] = [];
+  /** metres into the path and the worn earth, and the layer (terrainEdge.ts) */
+  readonly edge: number[] = [];
   readonly idx: number[] = [];
   readonly map = new Map<string, number>();
-  vertex(v: V): number {
-    let i = this.map.get(v.key);
+  vertex(v: V, layer: number): number {
+    const key = `${v.key}#${layer}`;
+    let i = this.map.get(key);
     if (i !== undefined) return i;
     i = this.pos.length / 3;
-    this.map.set(v.key, i);
+    this.map.set(key, i);
+    this.edge.push(v.f1, v.f2, layer);
     this.pos.push(v.x, v.y, v.z);
     const l = Math.hypot(v.nx, v.ny, v.nz) || 1;
     this.nrm.push(v.nx / l, v.ny / l, v.nz / l);
@@ -50,7 +55,7 @@ class LayerBuf {
 
 const field = (v: V, k: number): number => (k === 0 ? v.f0 : k === 1 ? v.f1 : v.f2);
 
-function lerpV(a: V, b: V, t: number, k: number): V {
+function lerpV(a: V, b: V, t: number, k: string): V {
   const [ka, kb] = a.key < b.key ? [a.key, b.key] : [b.key, a.key];
   return {
     key: `${ka}|${kb}|${k}`,
@@ -60,42 +65,40 @@ function lerpV(a: V, b: V, t: number, k: number): V {
   };
 }
 
-/** Sutherland–Hodgman split of a convex polygon by field k > 0 (inside) / ≤ 0 (outside). */
-function split(poly: readonly V[], k: number): [V[], V[]] {
-  const inside: V[] = []; const outside: V[] = [];
+/** The part of a convex polygon where field k > at (`above`) or < at (Sutherland-Hodgman). */
+function clip(poly: readonly V[], k: number, at: number, above: boolean): V[] {
+  const out: V[] = [];
+  const side = (v: V): number => (above ? field(v, k) - at : at - field(v, k));
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i]!; const b = poly[(i + 1) % poly.length]!;
-    const fa = field(a, k); const fb = field(b, k);
-    if (fa > 0) inside.push(a); else outside.push(a);
-    if ((fa > 0) !== (fb > 0)) {
-      const t = fa / (fa - fb);
-      const m = lerpV(a, b, t, k);
-      inside.push(m); outside.push(m);
-    }
+    const fa = side(a); const fb = side(b);
+    if (fa > 0) out.push(a);
+    if ((fa > 0) !== (fb > 0)) out.push(lerpV(a, b, fa / (fa - fb), `${k}@${at}`));
   }
-  return [inside, outside];
+  return out;
 }
 
-function emit(buf: LayerBuf, poly: readonly V[]): void {
+function emit(buf: LayerBuf, poly: readonly V[], layer: number): void {
   if (poly.length < 3) return;
-  const i0 = buf.vertex(poly[0]!);
-  for (let i = 1; i + 1 < poly.length; i++) buf.idx.push(i0, buf.vertex(poly[i]!), buf.vertex(poly[i + 1]!));
+  const i0 = buf.vertex(poly[0]!, layer);
+  for (let i = 1; i + 1 < poly.length; i++) buf.idx.push(i0, buf.vertex(poly[i]!, layer), buf.vertex(poly[i + 1]!, layer));
 }
 
-/** Recursive layer assignment: level 0 plaza, 1 path, 2 detail, 3 ground. */
+/**
+ * Layer assignment: level 0 plaza (a crisp cut: a curb stands on it), 1 path, 2 detail, 3 ground. The last three overlap by
+ * the band of the rim between them, where the pixels choose (terrainEdge.ts).
+ */
 function processPoly(bufs: readonly LayerBuf[], poly: readonly V[], level: number): void {
   if (poly.length < 3) return;
-  if (level === 3) { emit(bufs[3]!, poly); return; }
-  let pos = 0; let neg = 0;
-  for (const v of poly) { if (field(v, level) > 0) pos++; else neg++; }
-  if (neg === 0) { emit(bufs[level]!, poly); return; }
-  if (pos === 0) { processPoly(bufs, poly, level + 1); return; }
-  const [inn, out] = split(poly, level);
-  emit(bufs[level]!, inn);
-  processPoly(bufs, out, level + 1);
+  if (level === 3) { emit(bufs[3]!, poly, 3); return; }
+  const band = level === 0 ? 0 : level === 1 ? EDGE_BAND_M.path : EDGE_BAND_M.detail;
+  let lo = Infinity; let hi = -Infinity;
+  for (const v of poly) { const f = field(v, level); if (f < lo) lo = f; if (f > hi) hi = f; }
+  if (hi > -band) emit(bufs[level]!, lo > -band ? poly : clip(poly, level, -band, true), level);
+  if (lo < band || (band === 0 && lo <= 0)) processPoly(bufs, hi < band || (band === 0 && hi <= 0) ? poly : clip(poly, level, band, false), level + 1);
 }
 
-/** How far (m) the noise moves the rim of a path, and of the worn earth beside it. */
+/** How far (m) the noise moves the rim of a path, and of the worn earth beside it: they wander by a hand or two. */
 const RIM = Object.freeze({ path: 0.16, detail: 0.4 });
 
 /** Plaza layer UV scale: 0.62 → stones 1.6× the baked size. */
@@ -110,6 +113,7 @@ function finishGeometry(bufs: readonly LayerBuf[], layers: readonly SurfaceId[],
   for (const b of bufs) { verts += b.pos.length / 3; tris += b.idx.length / 3; }
   if (tris === 0) return null;
   const pos = new Float32Array(verts * 3); const nrm = new Float32Array(verts * 3);
+  const edge = new Float32Array(verts * 3);
   const uv = new Float32Array(verts * 2); const col = new Float32Array(verts * 3);
   const idx = verts > 65535 ? new Uint32Array(tris * 3) : new Uint16Array(tris * 3);
   const g = new BufferGeometry();
@@ -118,7 +122,7 @@ function finishGeometry(bufs: readonly LayerBuf[], layers: readonly SurfaceId[],
   bufs.forEach((b, layer) => {
     const n = b.pos.length / 3;
     if (b.idx.length === 0) { return; }
-    pos.set(b.pos, v0 * 3); nrm.set(b.nrm, v0 * 3); uv.set(b.uv, v0 * 2);
+    pos.set(b.pos, v0 * 3); nrm.set(b.nrm, v0 * 3); uv.set(b.uv, v0 * 2); edge.set(b.edge, v0 * 3);
     linearRgb(surfaceDef(layers[layer]!).albedo, _c);
     for (let i = 0; i < n; i++) { col[(v0 + i) * 3] = _c.x; col[(v0 + i) * 3 + 1] = _c.y; col[(v0 + i) * 3 + 2] = _c.z; }
     for (let i = 0; i < b.idx.length; i++) idx[i0 + i] = b.idx[i]! + v0;
@@ -130,6 +134,7 @@ function finishGeometry(bufs: readonly LayerBuf[], layers: readonly SurfaceId[],
   g.setAttribute('normal', new BufferAttribute(nrm, 3));
   g.setAttribute('uv', new BufferAttribute(uv, 2));
   g.setAttribute('color', new BufferAttribute(col, 3));
+  g.setAttribute(TERRAIN_EDGE_ATTRIBUTE, new BufferAttribute(edge, 3));
   g.setIndex(new BufferAttribute(idx, 1));
   g.computeBoundingSphere();
   g.computeBoundingBox();

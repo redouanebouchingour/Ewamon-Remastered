@@ -46,7 +46,7 @@ export function buildPropKind(set: BiomeSet, kind: string, seed: number): PropGe
     case 'rock_l': return buildRock(set.rock, seed, { size: 1.4, squash: 0.7, elongate: 1.25, cuts: [3, 5] });
     case 'stump': return buildStump(set.trees[0]?.bark ?? st.wood, st.wood, seed);
     case 'log': return buildLog(set.trees[0]?.bark ?? st.wood, st.wood, seed);
-    case 'bush': return buildBush(set.bushLeaf ?? st.leaf, seed);
+    case 'bush': return buildBush(set.bushLeaf ?? st.leaf, seed, 1, set.biome === 'sky');
     case 'flower_patch': return buildFlowers(set.flower ?? 'plaster', seed);
     case 'sign': return buildSign(st, seed);
     case 'well': return buildWell(st, set.building.roofs.slate, seed);

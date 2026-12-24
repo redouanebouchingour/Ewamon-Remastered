@@ -4,6 +4,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ZoneId } from '@ewa/content';
 import { DataUtils, Group, PerspectiveCamera, Vector3, type BufferGeometry } from 'three/webgpu';
+import { EDGE_BAND_M, TERRAIN_EDGE, TERRAIN_EDGE_ATTRIBUTE } from '../src/materials/terrainEdge.js';
 import { createSharedUniforms } from '../src/materials/harvest.js';
 import { MEADOW, Meadow, meadowGeometries } from '../src/worldfx/meadow.js';
 import { roadDistance, footprintDistance, inPocket } from '../src/zone/layout.js';
@@ -167,5 +168,32 @@ describe('scatter draws the near things first', () => {
     expect(mean(0, q)).toBeLessThan(mean(m.instances - q, m.instances) - 10);
     setDetailRadius(Infinity);
     setDetailFocus(0, 0);
+  });
+});
+
+describe('terrain layers', () => {
+  it('overlap by the band their pixels choose in, and leave no hole (each spot of ground holds the layer its fields name)', () => {
+    const z = builtZone('mirevale');
+    let over = 0; let samples = 0;
+    for (const g of z.geometries.filter((x) => x.getAttribute(TERRAIN_EDGE_ATTRIBUTE) !== undefined).slice(0, 40)) {
+      const p = g.getAttribute('position'); const e = g.getAttribute(TERRAIN_EDGE_ATTRIBUTE); const idx = g.index!;
+      for (let i = 0; i < idx.count; i += 3 * 11) {
+        const v = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)];
+        const layer = e.getZ(v[0]!);
+        expect(e.getZ(v[1]!)).toBe(layer); expect(e.getZ(v[2]!)).toBe(layer);
+        const path = (e.getX(v[0]!) + e.getX(v[1]!) + e.getX(v[2]!)) / 3; const detail = (e.getY(v[0]!) + e.getY(v[1]!) + e.getY(v[2]!)) / 3;
+        samples++;
+        if (layer === 1) { expect(path).toBeGreaterThan(-EDGE_BAND_M.path - 1e-4); if (path < 0) over++; }
+        if (layer >= 2) expect(path).toBeLessThan(EDGE_BAND_M.path + 1e-4);
+        if (layer === 2) expect(detail).toBeGreaterThan(-EDGE_BAND_M.detail - 1e-4);
+        if (layer === 3) expect(detail).toBeLessThan(EDGE_BAND_M.detail + 1e-4);
+        expect(Number.isFinite(p.getY(v[0]!))).toBe(true);
+      }
+    }
+    expect(samples).toBeGreaterThan(1000);
+    expect(over).toBeGreaterThan(5);
+    // the noise never asks for a layer past the band it was given
+    expect(TERRAIN_EDGE.path * 0.8).toBeLessThan(EDGE_BAND_M.path);
+    expect(TERRAIN_EDGE.detail * 0.76).toBeLessThanOrEqual(EDGE_BAND_M.detail);
   });
 });
