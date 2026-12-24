@@ -3772,3 +3772,43 @@ the party strip, the clock, the bars and every nameplate were as coarse as the w
 client's second canvas, over the game's and under the DOM) the layer draws there at the screen's own pixel ratio, at most 2,
 and the renderer draws and uploads nothing for it. `setShown` hides it under a staged sequence. Without the option (the
 sandbox, the trailer's films) it is the quad as before.
+
+## Pages the browser keeps (2026-12-24)
+
+Headless Chrome grew to 2.4 GB after four zones and 4.8 GB after a tour. Measured with the live GPU bytes counted at
+`createBuffer` / `createTexture` / `destroy`, a forced GC before each sample, and the private bytes of Chrome's processes.
+
+**Zone changes in one page do not leak at that scale.** Mirevale, two crossings later and five crossings later: geometries 583,
+attributes 1,843, buffers 107.6 MB, programs 274, listeners 12 each time; GPU process 1,346 / 1,356 / 1,355 MB. Seven zones in a
+row, prepared ahead as the client does: 1,364 MB at the first, 1,574 at the highest (two zones stand while the next is prepared),
+1,538 at the last. A reload (F5) gives everything back too: 1,101 / 1,131 / 1,127 MB.
+
+**Leaving a page through a link does keep it.** Chrome holds the old page frozen for "back" (the back/forward cache) with its GPU
+device, also a page with an open WebSocket, a held Web Lock or an `unload` handler (Chrome 159, all three tried). A sandbox page
+per zone (`?zone=<id>`) is exactly that: about 1 GB in the GPU process and 0.37 GB in the page's for every page left.
+
+| GPU process / page process, MB | before | now | cache off |
+|---|---|---|---|
+| a zone left for an empty page | 1,072 / 396 | 810 / 216 | - |
+| third zone page, two old ones held | 3,116 / 1,139 | 1,701 / 761 | 1,108 / 392 |
+
+- `worldHost.ts` `watchPageCache`: on a `pagehide` that says `persisted` the world is disposed; a page that comes back reloads. A
+  reload or a closed tab is not `persisted` and does nothing extra. The sandbox does the same.
+- `scripts/shoot.mjs` starts Chrome with `--disable-features=BackForwardCache`: pass it to any Chrome that visits several pages.
+- **What stays**: about 0.3 GB of GPU process per kept page. The buffers and textures are gone and the device is destroyed; dropping
+  every reference to the renderer as well gave back only another 0.1 GB. Whose the rest is was not found. Measured in the sandbox,
+  not in the client.
+
+**Open: a texture per cold crossing.** Without a prepare, about one crossing in two leaves one 512 px linear map (ORM or normal,
+0.35 MB) that nothing frees: `info.memory.textures` in Mirevale 144 / 146 / 148, four crossings apart. It is uploaded by
+`Bindings._createBindings` during the next zone's compile (the H5 mechanism, so a build with an old texture in it). Updating the
+shadow pass's `reference(map)` nodes in `refreshCachedTextureBindings` was tried and changed nothing.
+
+**Programs** stay between 266 and 275 whatever the zone: they go with their zone, and about 250 are the boot's own (`baseline`). Over the
+128 of SPEC §50.2.2, a budget matter and not a leak. 64 are the thrown orbs (`worldfx/thrownOrb.ts`: each `InstancedMesh`, and
+its warm-up twin, gets a vertex program of its own), 71 the shadow pass's vertex programs.
+
+Bounded, and kept until the renderer goes: node builds (`buildKeep`: 78 after four zones, 78 after a second lap), creature bodies
+(216, 122 MB decoded if a session meets every one) and people (75, 44 MB).
+
+Test: client `page-cache.test.ts`.

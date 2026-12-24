@@ -68,7 +68,39 @@ export function setWorldCapabilityOverride(v: boolean | null): void {
   capabilityOverride = v;
 }
 
+let pageWatched = false;
+
+/** The part of `window` that `watchPageCache` uses. */
+export interface PageLike {
+  addEventListener(type: 'pagehide' | 'pageshow', cb: (e: { readonly persisted: boolean }) => void): void;
+  readonly location: { reload(): void };
+}
+
+/**
+ * The browser keeps a page left through a link frozen for "back" (the back/forward cache), with its GPU device and all it
+ * holds: 1.4 GB per page with a world, 0.5 without it (render IMPLEMENTATION-NOTES, "Pages the browser keeps"). So it goes when the
+ * page is put away, and a page that comes back starts over. A reload or a closed tab is not kept (`persisted` false).
+ */
+export function watchPageCache(win: PageLike): void {
+  if (pageWatched) return;
+  pageWatched = true;
+  let gone = false;
+  win.addEventListener('pagehide', (e) => {
+    if (!e.persisted || (world === null && pending === null)) return;
+    gone = true;
+    const w = world;
+    world = null;
+    boundCanvas = null; // a world still booting is disposed when it arrives
+    w?.stop();
+    w?.dispose();
+  });
+  win.addEventListener('pageshow', (e) => {
+    if (e.persisted && gone) win.location.reload();
+  });
+}
+
 export function acquireWorld(canvas: HTMLCanvasElement): void {
+  if (typeof window !== 'undefined') watchPageCache(window);
   refs += 1;
   if (disposeTimer !== null) {
     clearTimeout(disposeTimer);

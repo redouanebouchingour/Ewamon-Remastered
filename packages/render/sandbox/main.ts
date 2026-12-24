@@ -672,6 +672,14 @@ async function main(): Promise<void> {
     },
   };
   (window as unknown as { __ewaSandbox: typeof api }).__ewaSandbox = api;
+  // a script that visits zone after zone leaves each page frozen in the browser's back/forward cache, 1.4 GB apiece
+  // (IMPLEMENTATION-NOTES "Pages the browser keeps"): give the GPU back when the page is put away, start over when it returns
+  window.addEventListener('pagehide', (e) => {
+    if (!e.persisted) return;
+    holding = true;
+    try { r.dispose(); } finally { (r.renderer.backend as unknown as { device?: { destroy(): void } }).device?.destroy(); }
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   // render part 3 demos: ?demo=lineup | ?demo=battle (creature billboards, arena, VFX, HUD — sandbox/part3.ts)
   const demo = new URLSearchParams(location.search).get('demo');
   if (demo === 'gallery') void import('./gallery.js').then((m) => m.startGallery(r, api as unknown as Record<string, unknown>)).catch((e: unknown) => console.error(e));
