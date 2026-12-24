@@ -206,6 +206,17 @@ describe('hall rules', () => {
     expect(r.state.hall!.rule.kind).toBe('hold');
   });
 
+  it('a fight that is decided moves the hall no further', () => {
+    const coils = rule({ kind: 'coils', every: 3, pct: 150 });
+    const second = (foes: readonly CreatureSpec[]): TurnResult => play(hurt(play(start(coils, PLAYER, foes), mv(WAIT)).state, 1, 1), mv(HIT));
+    const over = second([four([WAIT.id])]);
+    expect(over.state.ended).toEqual({ winner: 0 });
+    expect(halls(over)).toEqual([]);
+    const on = second([four([WAIT.id]), four([WAIT.id])]);
+    expect(on.state.ended).toBeNull();
+    expect(halls(on).length).toBeGreaterThan(0);
+  });
+
   it('a battle in every hall plays the same from a JSON copy of its state (client and server)', () => {
     const rules: HallRule[] = [
       { kind: 'roots', after: 2, den: 16 }, { kind: 'forge', heat: 3, turns: 3 }, { kind: 'tide', ebb: 2, flood: 2 }, { kind: 'coils', every: 3, pct: 150 }, { kind: 'wall', courses: 4, pct: 33 },

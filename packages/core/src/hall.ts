@@ -243,10 +243,10 @@ function swing(ctx: Ctx, h: MHallState, off: number, on: number): 'on' | 'off' |
   return h.marks[0] === 1 ? 'on' : 'off';
 }
 
-/** The hall's own end of turn, after the weather's countdown (what it sets lasts its full turns) and before the faint checks. */
+/** The hall's own end of turn, after the weather's countdown (what it sets lasts its full turns) and before the faint checks. A fight that is decided moves it no further. */
 export function hallEndOfTurn(ctx: Ctx, field: readonly Ref[]): void {
   const h = ctx.st.hall;
-  if (h === undefined) return;
+  if (h === undefined || ctx.st.sides.some((s) => s.party.every((b) => b.creature.hp <= 0))) return;
   const r = h.rule;
   switch (r.kind) {
     case 'roots':
