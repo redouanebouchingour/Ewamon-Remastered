@@ -74,7 +74,7 @@ async function turn() {
     pend.set(i, { ok: (d) => { clearTimeout(late); ok(d); }, no: (e) => { clearTimeout(late); no(e); } });
     ws.send(JSON.stringify({ id: i, method, params }));
   });
-  const ev = async (js) => { const r = await send('Runtime.evaluate', { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true, timeout: 60000 }, EVAL_MS); return r.result?.exceptionDetails ? { error: r.result.exceptionDetails.exception?.description } : r.result?.result?.value; };
+  const ev = async (js) => { const r = await send('Runtime.evaluate', { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true, timeout: 240000 }, EVAL_MS); return r.result?.exceptionDetails ? { error: r.result.exceptionDetails.exception?.description } : r.result?.result?.value; };
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   const times = opt.times === null ? [null] : opt.times.split(',').map(Number);

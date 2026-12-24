@@ -28,6 +28,8 @@ export interface BossStageDeps extends BossShotDeps {
   beacons(k: number, r: number, g: number, b: number, gain: number): void;
   cheer(power: number): void;
   calm(): boolean;
+  /** 0 night … 1 day (absent: night) */
+  daylight?(): number;
 }
 
 const RISE_S = 1.5; const SINK_S = 1.1; const LIGHT_RATE = 3.2; const POWER_RATE = 1.5;
@@ -44,7 +46,7 @@ export class BossStage {
   private now: HallNow = { clock: 0, marks: [0, 0], hot: false };
   private power = 0; private powerTo = 0;
   private exposure = 1; private vignette = 0; private held = false;
-  private readonly light: HallLight = { exposure: 1, vignette: 0, tint: 0, r: 1, g: 1, b: 1, gain: 1 };
+  private readonly light: HallLight = { exposure: 1, vignette: 0, day: 1, tint: 0, r: 1, g: 1, b: 1, gain: 1 };
   private readonly shots: BossShots;
   private readonly host: HallHost;
   private cheerIn = -1; private cheers = 0;
@@ -102,7 +104,7 @@ export class BossStage {
   /** The hall takes on `kind`'s rule: its set rises (as soon as it is compiled), the one before it sinks. */
   enter(kind: HallKind): void {
     if (this.disposed || this.cur?.set.kind === kind || this.wants === kind) return;
-    if (!this.held && this.d.post !== null) { this.exposure = this.d.post.exposure.value; this.vignette = this.d.post.vignette.value; this.light.exposure = 1; this.light.vignette = 0; }
+    if (!this.held && this.d.post !== null) { this.exposure = this.d.post.exposure.value; this.vignette = this.d.post.vignette.value; this.light.exposure = 1; this.light.vignette = 0; this.light.day = 1; }
     this.held = true;
     if (this.cur !== null) { this.cur.to = 0; this.cur = null; }
     this.wants = kind;
@@ -185,9 +187,9 @@ export class BossStage {
     }
     if (!this.held) { if (this.live.length === 0) this.power = 0; return; }
     const to = this.cur?.set.light; const L = this.light;
-    if (to !== undefined) for (const k of ['exposure', 'vignette', 'tint', 'r', 'g', 'b', 'gain'] as const) L[k] = ease(L[k], to[k], k === 'exposure' || k === 'gain' ? LIGHT_RATE * 2.4 : LIGHT_RATE, dt);
+    if (to !== undefined) for (const k of ['exposure', 'vignette', 'day', 'tint', 'r', 'g', 'b', 'gain'] as const) L[k] = ease(L[k], to[k], k === 'exposure' || k === 'gain' ? LIGHT_RATE * 2.4 : LIGHT_RATE, dt);
     if (busy) return;
-    if (this.d.post !== null) { this.d.post.exposure.value = this.exposure * L.exposure; this.d.post.vignette.value = Math.max(this.vignette, L.vignette); }
+    if (this.d.post !== null) { this.d.post.exposure.value = this.exposure * L.exposure * (1 + (L.day - 1) * (this.d.daylight?.() ?? 0)); this.d.post.vignette.value = Math.max(this.vignette, L.vignette); }
     this.d.beacons(L.tint, L.r, L.g, L.b, L.gain);
   }
 

@@ -23,6 +23,13 @@ import type { HallBeat, HallCueKind, HallKind } from '../src/stage/boss/hallSet.
 import type { SpriteDescriptor } from '../src/contracts.js';
 import { HALL_SETS } from '../src/stage/boss/sets/index.js';
 
+/** The WGSL specification's reserved words and keywords that somebody might call an attribute. */
+const WGSL_RESERVED = new Set(('active alias as asm async attribute auto await become binding_array break case cast catch class common compile const continue continuing default delegate delete demote ' +
+  'demote_to_helper diagnostic discard do dynamic_cast else enable enum explicit export extends extern external fallthrough false filter final finally fn for friend from fxgroup get goto groupshared ' +
+  'highp if impl implements import inline instanceof interface layout let loop lowp macro match mediump meta mod module move mut mutable namespace new nil noexcept noinline nointerpolation null nullptr ' +
+  'of operator override package packoffset partition pass patch pixelfragment precise precision premerge priv protected pub public readonly ref regardless register requires resource restrict return self ' +
+  'set shared signed sizeof smooth snorm static std struct subroutine super switch target template this thread throw trait true try type typedef typeid typename typeof union unless unorm unsafe unsized ' +
+  'use using var varying virtual volatile wgsl where while with writeonly yield').split(' '));
 const KINDS = HALL_KINDS.filter((k) => HALL_SETS[k] !== undefined);
 function fakeDecoder(): AtlasDecoder { return { decode: async (_url, crop) => ({ width: crop ? crop[2] : 2048, height: crop ? crop[3] : 2048, close: () => {} }) }; }
 function fakeSet(id: string): AtlasSet {
@@ -103,6 +110,15 @@ describe('leaders\' halls', () => {
       }
     });
     expect(new Box3().setFromObject(set).isEmpty()).toBe(false);
+    stage.dispose();
+  });
+
+  it.each(KINDS)('%s: no attribute is named after a word WGSL keeps for itself (node cannot see it: the set just never draws)', async (k) => {
+    const { stage, scene, boss } = await hall();
+    await boss.prepare([k]);
+    const names = new Set<string>();
+    setOf(scene, k).traverse((o) => { if (o instanceof Mesh) for (const n of Object.keys(o.geometry.attributes)) names.add(n); });
+    expect([...names].filter((n) => WGSL_RESERVED.has(n))).toEqual([]);
     stage.dispose();
   });
 

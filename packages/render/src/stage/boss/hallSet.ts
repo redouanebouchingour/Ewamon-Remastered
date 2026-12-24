@@ -61,8 +61,8 @@ export interface HallBeat { readonly cue: HallCueKind; readonly n: number; reado
 
 /** How a set wants the hall lit this frame; the stage eases toward it. Plain numbers, written in place. */
 export interface HallLight {
-  /** x the zone's exposure, and the vignette at least this */
-  exposure: number; vignette: number;
+  /** x the zone's exposure, and the vignette at least this; `day`: x again in full daylight (1 at night), so a hall has its own light at noon too */
+  exposure: number; vignette: number; day: number;
   /** the two beacons over the ring: tinted by `tint` toward (r, g, b), at `gain` x their own */
   tint: number; r: number; g: number; b: number; gain: number;
 }
@@ -82,7 +82,7 @@ export interface HallSet {
 export interface HallBuild { readonly materials: MaterialLibrary; readonly host: HallHost }
 export type HallFactory = (b: HallBuild) => HallSet;
 
-export const lit = (over: Partial<HallLight> = {}): HallLight => ({ exposure: 0.86, vignette: 0.24, tint: 0, r: 1, g: 1, b: 1, gain: 1, ...over });
+export const lit = (over: Partial<HallLight> = {}): HallLight => ({ exposure: 0.86, vignette: 0.24, day: 0.85, tint: 0, r: 1, g: 1, b: 1, gain: 1, ...over });
 export const uf = (name: string, v = 0): UniformNode<'float', number> => uniform(v).setName(name);
 export const uv3 = (name: string, x = 0, y = 0, z = 0): UniformNode<'vec3', Vector3> => uniform(new Vector3(x, y, z)).setName(name);
 

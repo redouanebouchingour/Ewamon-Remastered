@@ -42,12 +42,12 @@ export const roots: HallFactory = ({ host }) => {
   }
   // leaves all along, blossoms that only the last of the growth reaches
   const p = new Vector3(); const t = new Vector3(); const up = new Vector3(0, 1, 0);
-  for (const l of legs) for (let i = 0; i < 54; i++) {
+  for (const l of legs) for (let i = 0; i < 72; i++) {
     const k = 0.14 + 0.84 * r(); l.curve.getPointAt(k, p); l.curve.getTangentAt(k, t);
     const out = new Vector3(r() - 0.5, r() * 0.9 - 0.15, r() - 0.35).addScaledVector(t, 0.3).normalize();
     p.addScaledVector(out, 0.1 + 0.1 * (1 - k));
     const u = l.u0 + (l.u1 - l.u0) * k;
-    if (i % 3 === 0) arch.flower(p.clone().addScaledVector(out, 0.05), out, 0.13 + 0.09 * r(), 0.72 + 0.26 * r(), PETAL, TIP, HEART, 5, r() * 6);
+    if (i % 3 === 0) arch.flower(p.clone().addScaledVector(out, 0.05), out, 0.18 + 0.13 * r(), 0.72 + 0.26 * r(), PETAL, TIP, HEART, 5, r() * 6);
     else arch.leaf(p, out, up, 0.12 + 0.06 * r(), 0.2 + 0.14 * r(), Math.min(0.96, u + 0.03), r() < 0.5 ? LEAF : MOSS, LEAF_TIP, r());
   }
   const archMesh = growMesh('roots:arch', arch, material);
@@ -83,7 +83,7 @@ export const roots: HallFactory = ({ host }) => {
   shafts.color.value.set(1.5, 1.2, 0.78);
   root.add(archMesh, crawlMesh, coils[0]!.m, coils[1]!.m, shafts.mesh);
 
-  const light = lit({ r: 1, g: 0.86, b: 0.6 });
+  const light = lit({ day: 0.95, r: 1, g: 0.86, b: 0.6 });
   let rain = 0; let full = false;
   const hold = (side: 0 | 1, marks: number): void => { const c = coils[side]!; if (!c.burning) c.to = Math.min(1, marks / HOLD); };
 

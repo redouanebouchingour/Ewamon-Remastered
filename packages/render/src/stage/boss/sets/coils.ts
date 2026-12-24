@@ -32,7 +32,7 @@ export const coils: HallFactory = ({ materials, host }) => {
   const glowOf = (i: 0 | 1 | 2): MeshStandardNodeMaterial => {
     const m = new MeshStandardNodeMaterial(); const l = N(levels[i]);
     m.colorNode = vec4(0.5, 0.22, 0.07, 1); m.roughnessNode = float(0.32); m.metalnessNode = float(0.6);
-    m.emissiveNode = vec4(0.05, 0.42, 1.9, 1).rgb.mul(l).mul(sin(now.mul(31).add(i)).mul(0.1).add(0.95));
+    m.emissiveNode = vec4(0.03, 0.3, 1.5, 1).rgb.mul(l).mul(sin(now.mul(31).add(i)).mul(0.1).add(0.95));
     m.name = `ewa:hall-coil${i}`; m.userData = { ewaClass: 'emissive' }; ownProgram(m);
     return m;
   };
@@ -69,7 +69,7 @@ export const coils: HallFactory = ({ materials, host }) => {
   arcs.calm.value = host.calm ? 1 : 0;
   root.add(body, winding, arcs.mesh, rim.mesh);
 
-  const light = lit({ exposure: 0.74, vignette: 0.34, r: 0.55, g: 0.8, b: 1 });
+  const light = lit({ exposure: 0.74, day: 0.62, vignette: 0.34, r: 0.55, g: 0.8, b: 1 });
   let lit3 = 1; let charged = false; let strike = 0; let spark = 1.2; const target = new Vector3(); const mid = new Vector3(); const tip = new Vector3();
   const show = (n: number, hot: boolean): void => { lit3 = n; charged = hot; };
 
@@ -107,7 +107,7 @@ export const coils: HallFactory = ({ materials, host }) => {
       if ((hot > 0 || over > 0.5) && (spark -= dt) <= 0) { spark = 0.5 + ((clock * 7.3) % 1); const s = tops[Math.floor(clock * 3.1) % 3]!; host.burst(spit, s.x, s.y, s.z, 300); }
       const flick = host.calm ? 0 : 0.05 * Math.sin(clock * 47) * (hot + over * 0.7);
       light.exposure = 0.72 - 0.16 * over + 0.05 * hot + flick + (hit > 0 && !host.calm ? 0.35 * Math.min(1, strike * 3) : 0);
-      light.tint = 0.3 + 0.4 * Math.max(hot, over); light.gain = 1 + 0.5 * hot + 0.3 * over + flick * 3 + hit * 0.8;
+      light.tint = 0.3 + 0.4 * Math.max(hot, over); light.day = 0.62 - 0.2 * over; light.gain = 1.5 + 0.5 * hot + 0.3 * over + flick * 3 + hit * 0.8;
       light.vignette = 0.3 + 0.1 * over;
     },
     dispose() { freeSet(root, materials); },

@@ -207,6 +207,8 @@ export interface StageDeps {
   readonly dust?: (x: number, y: number, z: number, k: number, dx: number, dz: number) => void;
   /** Post exposure / vignette: the evolution sequence dims the world around the creature (restored exactly). */
   readonly post?: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number> } | null;
+  /** 0 night … 1 day: how much light a leader's hall has to take away. */
+  readonly daylight?: () => number;
   /** Compiles an object's programs before it shows (a leader's hall set). */
   readonly compile?: (o: Object3D) => Promise<void>;
 }
@@ -505,6 +507,7 @@ export class Stage implements BattleStage {
     this.boss = new BossStage({
       parent: this.root, materials: d.materials, vfx: d.vfx, rig: d.rig, actors: d.actors, post: d.post ?? null, center: this.main.center,
       ...(d.compile !== undefined ? { compile: d.compile } : {}),
+      ...(d.daylight !== undefined ? { daylight: d.daylight } : {}),
       battlerAt: (side, slot, feet, size) => {
         const b = this.battlers.get(`${side}:${slot}`);
         if (b === undefined) return false;
