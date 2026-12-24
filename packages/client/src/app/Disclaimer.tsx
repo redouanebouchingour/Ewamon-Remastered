@@ -1,13 +1,15 @@
 /**
- * First-visit disclaimer (2026-10-27): a full-page notice shown once per browser, before the app. The acknowledgement
- * lives in localStorage; when storage is blocked it lasts the session. Automated browsers (CDP harnesses, headless
+ * First-visit disclaimer (2026-10-27): a full-page notice shown once per browser, before anything but the front page (`/`), which
+ * says the same in its foot: whoever follows a link meets the game first, and nobody signs up or plays without having seen the
+ * notice (2026-12-24, the user's call). The acknowledgement lives in localStorage; when storage is blocked it lasts the session. Automated browsers (CDP harnesses, headless
  * walks) skip it so they drive the real app unchanged.
  */
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '../ui/Button';
 import { KeyArt } from '../ui/KeyArt';
 import s from './Disclaimer.module.css';
+import type { GateRouter } from './UnsupportedViewport';
 
 const KEY = 'ewa.disclaimer.v1';
 
@@ -39,9 +41,10 @@ export function Disclaimer({ onContinue }: { readonly onContinue: () => void }) 
   );
 }
 
-export function DisclaimerGate({ children }: { readonly children: ReactNode }) {
+export function DisclaimerGate({ router, children }: { readonly router: GateRouter; readonly children: ReactNode }) {
   const [ok, setOk] = useState(acknowledged);
-  if (ok) return <>{children}</>;
+  const path = useSyncExternalStore((cb) => router.subscribe(cb), () => router.state.location.pathname);
+  if (ok || path === '/') return <>{children}</>;
   return (
     <Disclaimer
       onContinue={() => {

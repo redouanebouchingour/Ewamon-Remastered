@@ -3536,6 +3536,8 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 
 ## The landing page (2026-12-24)
 
+- The first-visit notice (`app/Disclaimer.tsx`) no longer covers `/`: it comes up on every other address, so before signing up, logging in
+  or playing. The page's foot carries the same words. Search engines may show the page (`public/robots.txt`, `sitemap.xml`).
 `screens/LandingPage.tsx` (the page), `screens/landing.ts` (its pictures, the height chart, the trailer's address), `public/landing/`.
 
 - **Pictures** come from the render sandbox at `high`, drawn at 1.6 times the size and scaled down, staged with the scene camera
