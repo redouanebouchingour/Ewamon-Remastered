@@ -318,13 +318,13 @@ describe('move animation registry', () => {
     for (const d of ['endOfTurn', 'onContact', 'onStatLowered', 'onSwitchIn', 'onSwitchOut', 'statusImmunity', 'typeImmunity', 'wonderGuard', 'enraged', 'spd cannot be lowered', 'someFutureHook']) {
       const [line] = logs(d);
       expect(line, d).toBeDefined();
-      expect(line, d).not.toMatch(/— [a-z]+[A-Z]/);           // the review's check
+      expect(line, d).not.toMatch(/[—:] [a-z]+[A-Z]/);        // the review's check, and no long dash comes back
       if (/[a-z][A-Z]/.test(d) || d.includes(' ')) expect(line, d).not.toContain(d.includes(' ') ? 'spd' : d);   // a hook id / stat key
       expect(line, d).toMatch(/[!]$/);
     }
     expect(logs('endOfTurn')[0]).toMatch(/’s Speed Boost activated!$/);
     expect(logs('spd cannot be lowered')[0]).toMatch(/Speed Boost prevents its Speed from being lowered!$/);
-    expect(abilityText('Bramblecub', 'Intimidate', 'lowered Attack')).toBe('Bramblecub’s Intimidate — lowered Attack!');
+    expect(abilityText('Bramblecub', 'Intimidate', 'lowered Attack')).toBe('Bramblecub’s Intimidate: lowered Attack!');
     expect(abilityText('Bramblecub', 'Intimidate', '')).toBe('Bramblecub’s Intimidate activated!');
   });
 
