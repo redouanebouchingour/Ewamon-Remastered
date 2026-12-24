@@ -44,9 +44,17 @@ export function catchBonusFor(level: number): number {
   return CATCH_BONUS_BY_LEVEL[Math.min(5, Math.max(0, Math.trunc(level)))] ?? 1;
 }
 
+/**
+ * The first catches hold better: until a trainer has recorded this many species (the starter is one of them), a wild
+ * catch is `ROOKIE_CATCH_BONUS` times as likely. Without it one newcomer in four threw five orbs and caught nothing
+ * (.design/first-hour.md).
+ */
+export const ROOKIE_SPECIES = 4;
+export const ROOKIE_CATCH_BONUS = 2;
+
 /** createBattle's `catchBonus` for one wild species at this research level; undefined when there is none. */
-export function catchBonusOpt(speciesId: string, level: number): Readonly<Record<string, number>> | undefined {
-  const b = catchBonusFor(level);
+export function catchBonusOpt(speciesId: string, level: number, caught = ROOKIE_SPECIES): Readonly<Record<string, number>> | undefined {
+  const b = Math.max(catchBonusFor(level), caught < ROOKIE_SPECIES ? ROOKIE_CATCH_BONUS : 1);
   return b === 1 ? undefined : { [speciesId]: b };
 }
 

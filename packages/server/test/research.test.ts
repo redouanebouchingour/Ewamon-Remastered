@@ -102,12 +102,14 @@ describe('research in wild battles', () => {
     await db?.close();
   });
 
-  async function player(counters: Readonly<Record<string, number>> | null, lead = { species: 'bramblecub', level: 10 }): Promise<string> {
+  async function player(counters: Readonly<Record<string, number>> | null, lead = { species: 'bramblecub', level: 10 }, recorded = 4): Promise<string> {
     return repos.db.transaction(async (tx) => {
       const name = uniqueName('rs');
       const { id } = await repos.players.create(tx, { username: name, email: `${name}@r.test`, passwordHash: 'x' }, new Date(now));
       await repos.creatures.insert(tx, newCreature(content, lead.species, lead.level, { ownerId: id }), { kind: 'party', index: 0 });
       await repos.inventory.addMany(tx, id, { aether_orb: 2 });
+      // past the first catches, whose own bonus would hide the research one
+      for (const sp of ['bramblecub', 'glimp', 'smellduck', 'mufflo'].slice(0, recorded)) await repos.progress.markCaught(tx, id, sp, false, new Date(now));
       if (counters !== null) {
         await repos.progress.markSeen(tx, id, 'mossling', new Date(now));
         await repos.progress.bumpCounters(tx, id, 'mossling', counters);
@@ -157,6 +159,15 @@ describe('research in wild battles', () => {
     // below level 3: no catch bonus and the 1/512 odds (roll 256 is not shiny)
     expect('catchBonus' in res.session.state).toBe(false);
     expect(res.session.state.sides[1].party[0]!.creature.isShiny).toBeUndefined();
+  }, 120_000);
+
+  it('the first catches hold better: twice as likely until three are caught beside the starter', async () => {
+    for (const [recorded, bonus] of [[1, { mossling: 2 }], [3, { mossling: 2 }], [4, undefined]] as const) {
+      const pid = await player(null, undefined, recorded);
+      const res = await coordinator([]).startWild({ playerId: pid, sessionId: 's' }, spawn(), { x: 0, z: 0 });
+      if (!res.ok) throw new Error(res.detail);
+      expect(res.session.state.catchBonus).toEqual(bonus);
+    }
   }, 120_000);
 
   it('level 3: the battle state carries the catch bonus, and so does the replay snapshot; a catch counts', async () => {

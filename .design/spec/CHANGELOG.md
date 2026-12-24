@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `30-server-netcode.md` §30.9.4 · The first three catches hold better
+Why: in the simulation of the first hour (`pnpm --filter @ewa/server sim:first-hour`) a newcomer's first orb failed 78 % of the time and one in four caught nothing with five. Catching is what the game is about, and the first one should land.
+Evidence: server `research.test.ts` (the bonus until four species are recorded, gone after), `nemeses.test.ts` (a nemesis gives none); the simulation: no catch in five orbs from 28 % to 8 %.
+Affects: `packages/server/src/{game/research,rooms/battleSession}.ts`.
+
 ## 2026-12-24 · `20-client.md` §20.6, §20.9.2c, §20.9.2d, §20.9.2e (new) · A guide that answers what now and where, systems that open one at a time, firsts celebrated, a welcome back
 Why: a new player had one line of text without a direction, a menu of 23 panels from the first minute, rewards that waited in a tab nobody had opened, and a tutorial step that was wrong (nothing on the routes can be walked up to). The user asked for a first hour that holds people who have never heard of the game.
 Evidence: client `guide.test` (every beat, gym and quest objective has a real place; every leg of the first hour is walkable), `guide-card.test`, `first-hour.test`, `topbar-nav.test`. Not yet seen in the real client.

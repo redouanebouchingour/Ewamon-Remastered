@@ -262,6 +262,8 @@ interface LoadedPlayer {
   readonly metFlag: string | null;
   /** Dex research: the player's research level for the opposing lead after this sighting (0 without one) */
   readonly research: number;
+  /** species recorded so far (read with a sighting; the first catches hold better, `catchBonusOpt`) */
+  readonly caught: number;
   /** Dex research: the levels this sighting raised */
   readonly researchUps: ResearchLevelUp[];
 }
@@ -603,6 +605,7 @@ export class BattleCoordinator {
         const inventory = await repos.inventory.all(tx, id);
         let questProgress: QuestProgressEntry[] = [];
         let research = 0;
+        let caught = 0;
         let researchUps: ResearchLevelUp[] = [];
         if (seenSpecies !== null && party.some((c) => c.hp > 0)) {
           // Dex research: every sighting counts (at night, on water), read around the write for the level it raises
@@ -611,6 +614,7 @@ export class BattleCoordinator {
           const after = await repos.progress.counters(tx, id, [seenSpecies]);
           research = researchLevelFor(seenSpecies, after[seenSpecies]);
           researchUps = researchLevelUps(before, after);
+          caught = await repos.progress.caughtCount(tx, id);
           if (isNew) questProgress = await advanceQuests(tx, repos, id, [{ kind: 'seen', species: seenSpecies }], clock());
         }
         const challenge = challengeActive(await repos.progress.flags(tx, id));
@@ -624,7 +628,7 @@ export class BattleCoordinator {
             metFlag = f;
           }
         }
-        out.set(id, { party, inventory, questProgress, challenge, canCatch, metFlag, research, researchUps });
+        out.set(id, { party, inventory, questProgress, challenge, canCatch, metFlag, research, caught, researchUps });
       }
     });
     return out;
@@ -750,7 +754,8 @@ export class BattleCoordinator {
       [side0, side1],
       this.rng.fork().snapshot(),
       false,
-      catchBonusOpt(wild.speciesId, me.research),
+      // the first catches hold better; a nemesis gives no such help
+      catchBonusOpt(wild.speciesId, me.research, nemesis === undefined ? me.caught : undefined),
     );
     this.deps.host.send(p.playerId, progressionOnly({ dexSeen: [spawn.speciesId] }));
     this.sendStartProgress(loaded);
