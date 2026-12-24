@@ -9,10 +9,24 @@
 	handle_path /colyseus/* {
 		reverse_proxy 127.0.0.1:2567
 	}
-	handle_path /npc/llm/* {
+	# The NPC model. Only the chat call, and only for a signed-in player under their own limit: the game server answers
+	# for both (GET /npc/llm/gate: 204, 401 or 429). At most 6 calls run at once, one more gets a 503; a player who is
+	# refused reads the templated line instead (client talk/llm.ts).
+	handle /npc/llm/v1/chat/completions {
+		request_body {
+			max_size 64KB
+		}
+		forward_auth 127.0.0.1:4000 {
+			uri /npc/llm/gate
+		}
+		uri strip_prefix /npc/llm
 		reverse_proxy 127.0.0.1:8081 {
 			flush_interval -1
+			unhealthy_request_count 6
 		}
+	}
+	handle /npc/llm/* {
+		respond 404
 	}
 	handle /_deploy/* {
 		reverse_proxy 127.0.0.1:9000

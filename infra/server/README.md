@@ -62,8 +62,13 @@ domain: edit the site blocks in `/etc/caddy/Caddyfile`, set `PUBLIC_ORIGINS` and
 
 - `NPC_TOOLS=on` in `.env` (since 2026-10-27): NPCs can give / take money and Ewamon through `/npc/act`, which any
   logged-in player can call directly (the route's own caps are the only limit). `off` is the server's production default.
-- `/npc/llm` is public (the browser calls the model directly), so anyone can use the CPU model; it is limited only by
-  its 2 threads.
+- `/npc/llm`: the browser calls the model directly, so Caddy asks the game server first (`forward_auth` on
+  `GET /npc/llm/gate`): only a signed-in player gets through, at most 30 calls a minute each, at most 6 at once in all.
+  Who is refused reads a templated line. The model's container has `cpu_shares: 128` (the game's have 1024), so it only
+  gets what the game leaves. Put a Caddyfile with the gate live **after** the release that has the route and sends the
+  token; before it, every call is a 401 and all NPC talk is templated.
+- A crowd: `pnpm --filter @ewa/server crowd --bots 200` (on a dev machine, never here) plays one against a local server.
+  What it found and the numbers: "A crowd arrives" in `packages/server/IMPLEMENTATION-NOTES.md`.
 ## Mail
 
 The `mail` service is a send-only Postfix (`boky/postfix`) that signs with DKIM and delivers straight to the

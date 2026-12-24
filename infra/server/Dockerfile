@@ -22,4 +22,7 @@ RUN mkdir -p /data
 VOLUME /data
 EXPOSE 2567 4000
 WORKDIR /app/packages/server
-CMD ["pnpm", "start"]
+# node itself, not `pnpm start`: docker's SIGTERM ends pnpm and the server under it within the second, with every battle
+# running and every player's place unsaved, and the players' connection just breaks. As process 1 the server hears it
+ENV TSX_TSCONFIG_PATH=tsconfig.dev.json
+CMD ["node", "--import", "tsx", "src/main.ts"]

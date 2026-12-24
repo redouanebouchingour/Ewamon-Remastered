@@ -36,6 +36,9 @@ services:
       PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?}
       TRUST_PROXY: 172.16.0.0/12  # Caddy on the host reaches the container through the docker bridge
       NPC_TOOLS: ${NPC_TOOLS:-off}
+      # players per room of a zone; the next one opens a second room. 200 in one square is 30 KB a second to each of
+      # them and twice the traffic of two rooms of 100, for a crowd no screen can show
+      ZONE_CAPACITY: ${ZONE_CAPACITY:-100}
       # the `mail` service below; plain SMTP on the compose network (it never leaves the host)
       SMTP_URL: smtp://mail:587?ignoreTLS=true
       MAIL_FROM: ${MAIL_FROM:-Ewamon <no-reply@ewamon.com>}
@@ -45,6 +48,8 @@ services:
     ports:
       - "127.0.0.1:4000:4000"
       - "127.0.0.1:2567:2567"
+    # a stop ends every battle and writes every player's place; docker's 10 s is short for a full server
+    stop_grace_period: 30s
     restart: unless-stopped
 
   # Send-only Postfix + OpenDKIM. No port is published: only containers on this network can submit, and it
@@ -71,6 +76,9 @@ services:
       - /opt/ewamon/models/gemma4-e2b:/models:ro
     ports:
       - "127.0.0.1:8081:8080"
+    # the model may use its 2 threads while the machine is idle; the moment cores are short the game comes first
+    cpus: 2
+    cpu_shares: 128
     restart: unless-stopped
 
 volumes:
