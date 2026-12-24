@@ -49,10 +49,21 @@
   text-transform: uppercase;
 }
 
+/* the band card's strip folds and unfolds it */
+.strip {
+  inline-size: 100%;
+  border: 0;
+  text-align: start;
+}
+
 .count {
   font-weight: 800;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
+}
+
+.body[hidden] {
+  display: none;
 }
 
 .body {

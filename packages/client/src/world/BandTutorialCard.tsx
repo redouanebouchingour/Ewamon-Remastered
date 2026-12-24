@@ -7,10 +7,11 @@
  *  - formOnField: a battle with a creature of the band's form kind on the player's field (`ui.battle.authoritative`)
  *  - transformed: the player's side transformed a creature of that kind (`sides[seat].transformed` + its form); this
  *    completes the card, so an account that has already transformed is done on sight
- * Like the opening card it never blocks play: it hides while a battle, a dialogue or a /play/* panel is up (the
+ * A step can take hours (a creature below half its HP), so a while after it appeared the card folds to its strip; a press on the
+ * strip unfolds it. Like the opening card it never blocks play: it hides while a battle, a dialogue or a /play/* panel is up (the
  * tracker keeps running) and takes no keys.
  */
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 import type { BandKind } from '@ewa/core';
@@ -18,6 +19,7 @@ import { BAND_NAME, BAND_STEPS, bandAccountOf, bandsHeld, currentBandStep, field
 import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
+import { cx } from '../ui/cx';
 import { FormSigil } from '../ui/FormSigil';
 import { KeyCap } from '../pad/KeyCap';
 import s from './TutorialCard.module.css';
@@ -44,6 +46,9 @@ function useBandTracker(accountId: string | null, held: readonly BandKind[]): vo
   }, [accountId, held, battle, note]);
 }
 
+/** How long a new step keeps the card open. */
+export const BAND_OPEN_MS = 20_000;
+
 export function BandTutorialCard() {
   const location = useLocation();
   const accountId = useSessionStore((st) => st.profile?.id ?? null);
@@ -57,18 +62,26 @@ export function BandTutorialCard() {
   const kind = held.find((k) => !account[k].done) ?? null;
   const step = kind === null ? null : currentBandStep(kind, account[kind].seen);
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
+  const shown = step !== null && !covered && !hasPanel;
+  const [open, setOpen] = useState(true);
+  useEffect(() => setOpen(true), [step?.id]);
+  useEffect(() => {
+    if (!shown || !open) return;
+    const t = setTimeout(() => setOpen(false), BAND_OPEN_MS);
+    return () => clearTimeout(t);
+  }, [shown, open, step?.id]);
   if (accountId === null || kind === null || step === null || covered || hasPanel) return null;
   const steps = BAND_STEPS[kind];
   const index = steps.indexOf(step);
   return (
     <aside className={s.card} aria-label={`${BAND_NAME[kind]} tutorial`} data-band={kind} data-step={step.id}>
-      <p className={s.eyebrow}>
+      <button type="button" className={cx(s.eyebrow, s.strip)} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span>{BAND_NAME[kind]}</span>
         <span className={s.count}>
           {index + 1} of {steps.length}
         </span>
-      </p>
-      <div className={s.body}>
+      </button>
+      <div className={s.body} hidden={!open}>
         <div aria-live="polite">
           <h2 className={s.title}>
             <FormSigil kind={kind} size="md" /> {step.title}
