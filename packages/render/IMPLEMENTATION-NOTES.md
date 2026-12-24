@@ -3866,7 +3866,7 @@ colour lit particles take, compiled in the warm-up frame and with every zone (`p
 
 Tests: `town-life.test.ts`, `acting.test.ts`.
 
-## The crowd (2026-12-24; replaces the figures of "Arena backdrop — the PvP stadium")
+## The crowd (2026-12-24; replaces the figures in the notes on the PvP stadium)
 
 From the low battle camera the stadium's crowd was boxes with a ball on top. `stage/crowd.ts` is the crowd now, for the bowl and for the halls.
 
