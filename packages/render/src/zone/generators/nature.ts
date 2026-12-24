@@ -138,7 +138,7 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     const t = Math.min(1, y / (6 * s));
     return r0 + (rTop - r0) * Math.pow(t, 0.8);
   };
-  const trunkTop = shape.conifer ? H * 0.98 : H * 0.8;
+  const trunkTop = shape.conifer ? H * 0.9 : H * 0.8;   // a conifer's top whorl hides the end of the trunk
   const rows = [0, 0.08, 0.2, 0.36, 0.6, 1.1, 1.9, 2.8, 3.8, 4.9, 6.0].map((f) => (f / 6) * trunkTop).filter((y, i, a) => i === 0 || y > a[i - 1]! + 0.02);
   const profile = rows.map((y) => [rAt(y), y] as const);
   const lobes = (a: number, _j: number, y: number): number => {
@@ -204,7 +204,7 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     const cp = createPrng(seed ^ (0x9e37 + t * 7919));
     if (shape.conifer) {
       const whorls = t === 0 ? 8 : t === 1 ? 6 : 4;
-      boughs(tiers[t]!, leaf, cp, { y0: H * 0.36, y1: H * 0.98, r0: s * 1.65, r1: s * 0.3, whorls, per: Math.max(4, Math.round(count / whorls)), overlap: t === 2 ? 1.15 : 0.95, snow: shape.snow === true, axis: (y) => axis(Math.min(y, trunkTop)) });
+      boughs(tiers[t]!, leaf, cp, { y0: H * 0.36, y1: H, r0: s * 1.65, r1: s * 0.3, whorls, per: Math.max(4, Math.round(count / whorls)), overlap: t === 2 ? 1.15 : 0.95, snow: shape.snow === true, axis: (y) => axis(Math.min(y, trunkTop)) });
       return;
     }
     if (clumps.length === 0) return;
