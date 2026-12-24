@@ -32,6 +32,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   // camp bases: why a camp edit was refused (campsOff, noCamp, badTrophy, ...)
   ...CAMP_REFUSAL_TEXT,
   blockedWord: 'That word is not allowed.',
+  reservedName: 'That name is kept for the people who run Ewamon.',
+  serverBusy: 'A lot of trainers are coming in right now. Try again in a few seconds.',
   InsufficientItems: 'You do not have enough of that item.',
   InventoryOverflow: 'That stack is full.',
   AlreadyClaimed: 'Already claimed.',

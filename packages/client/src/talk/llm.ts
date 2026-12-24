@@ -16,6 +16,8 @@
  * the model still writes one now and then (gemma4-e2b: about one reply in fifteen without the instruction).
  */
 
+import { useSessionStore } from '../state/session';
+
 const env = (k: string): string | undefined => (import.meta.env as Record<string, string | undefined> | undefined)?.[k];
 export const LLM_BASE = env('VITE_NPC_LLM_URL') ?? '/npc/llm/v1';
 /** the tool pass's server and model: the talk pass's unless overridden (one model does both) */
@@ -151,6 +153,15 @@ function signalOf(signal: AbortSignal | undefined, timeoutMs: number | undefined
   return ctl.signal;
 }
 
+/**
+ * The live server lets only signed-in players at the model (Caddy asks the game server, `GET /npc/llm/gate`), so a call
+ * to our own origin carries the access token; one to another host (`VITE_NPC_LLM_URL`) never does.
+ */
+function headersFor(base: string): Record<string, string> {
+  const token = base.startsWith('/') && !base.startsWith('//') ? useSessionStore.getState().accessToken : null;
+  return { 'content-type': 'application/json', ...(token !== null ? { authorization: `Bearer ${token}` } : {}) };
+}
+
 function body(o: ChatOptions, stream: boolean, model: string, effort: string): Record<string, unknown> {
   return {
     model,
@@ -176,7 +187,7 @@ export async function chatOnce(o: ChatOnceOptions): Promise<ChatOnceResult> {
   else if (o.json !== undefined) req['response_format'] = { type: 'json_schema', json_schema: { name: 'answer', schema: o.json, strict: true } };
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: headersFor(base),
     body: JSON.stringify(req),
     signal: signalOf(o.signal, o.timeoutMs),
   });
@@ -195,9 +206,10 @@ export async function chatOnce(o: ChatOnceOptions): Promise<ChatOnceResult> {
  * stream stops the generation too). Resolves with the raw text.
  */
 export async function streamChat(o: ChatOptions, onRaw: (raw: string) => boolean): Promise<string> {
-  const res = await fetch(`${o.base ?? LLM_BASE}/chat/completions`, {
+  const base = o.base ?? LLM_BASE;
+  const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: headersFor(base),
     body: JSON.stringify(body(o, true, o.model ?? TALK_MODEL, o.reasoning ?? TALK_REASONING)),
     signal: signalOf(o.signal, o.timeoutMs),
   });

@@ -101,6 +101,9 @@ export async function registerAction({ request }: ActionFunctionArgs) {
         { status: 409 },
       );
     }
+    if (e instanceof ApiFailure && e.error.extra?.['field'] === 'username') {
+      return data<AuthActionData>({ fieldErrors: { username: describeError(e) } }, { status: e.error.status });
+    }
     return authFailure(e);
   }
   return redirect('/play');

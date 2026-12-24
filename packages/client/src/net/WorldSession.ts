@@ -83,7 +83,11 @@ export interface WorldSession {
   readonly selfId: string;
   /** the zone (in a dream: the floor's dream zone id, null until the run's first `dreamState`) */
   readonly zoneId: ZoneId | null;
-  enter(zoneId: ZoneId): Promise<void>;
+  /**
+   * `quiet` (ConnectionOverlay's own retries): a server that cannot be reached, is full or is busy only rejects
+   * (`isTransientFailure`), with no toast and the reason on the overlay kept.
+   */
+  enter(zoneId: ZoneId, quiet?: boolean): Promise<void>;
   /** Validates with CLIENT_MESSAGES[type] (throws in dev, drops + console.error in prod), then room.send. */
   send<K extends ClientMessageType>(type: K, payload: ClientPayload<K>): void;
   /** one dispatcher; fan-out inside the client */
@@ -141,6 +145,11 @@ export interface WorldSessionDeps {
 
 /** SPEC §20.3.4 reconnect schedule: 1, 2, 4, 8, 8, 8 s. */
 export const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 8000, 8000] as const;
+/** Worth another try by itself: no answer, a server error (down, restarting, full) or a rate limit. Anything else is a refusal. */
+export function isTransientFailure(e: unknown): boolean {
+  if (!(e instanceof ApiFailure)) return true;
+  return e.error.status === 0 || e.error.status >= 500 || e.error.status === 429;
+}
 const HANDOVER_STATE_TIMEOUT_MS = 5000;
 /** Colyseus `CloseCode.SERVER_SHUTDOWN` (@colyseus/shared-types 0.18.2): a server restart, not a takeover. */
 export const SERVER_SHUTDOWN_CODE = 4001;
@@ -473,15 +482,16 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     return p;
   }
 
-  async function doEnter(target: ZoneId, retried: boolean): Promise<void> {
+  async function doEnter(target: ZoneId, retried: boolean, quiet = false): Promise<void> {
     let seat: SeatReservation;
     try {
       seat = await deps.fetchSeat(target);
     } catch (e) {
+      if (quiet && isTransientFailure(e)) throw e;
       if (e instanceof ApiFailure) {
         const zoneFromServer = e.error.extra?.['zoneId'];
         if (e.error.code === 'wrongZone' && !retried && typeof zoneFromServer === 'string') {
-          return doEnter(zoneFromServer as ZoneId, true);
+          return doEnter(zoneFromServer as ZoneId, true, quiet);
         }
         // arena PvP: a reload mid arena battle — the server still seats the player in the arena
         if (e.error.code === 'inArena' && !retried) {
@@ -491,7 +501,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
           } catch (_e) {
             arenaSeat = null; // the arena ended in between: the zone takes the player again
           }
-          if (arenaSeat === null) return doEnter(target, true);
+          if (arenaSeat === null) return doEnter(target, true, quiet);
           return joinArena(arenaSeat, target);
         }
         // the Dreamrift: a reload mid run — the server still holds the player in the dream room
@@ -502,7 +512,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
           } catch (_e) {
             dreamSeat = null; // the run ended in between: the zone takes the player again
           }
-          if (dreamSeat === null) return doEnter(target, true);
+          if (dreamSeat === null) return doEnter(target, true, quiet);
           return joinDream(dreamSeat, target);
         }
         // the Giant Den: the same for a den run (`POST /den/rejoin`)
@@ -513,7 +523,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
           } catch (_e) {
             denSeat = null;
           }
-          if (denSeat === null) return doEnter(target, true);
+          if (denSeat === null) return doEnter(target, true, quiet);
           return joinDream(denSeat, target, 'den');
         }
         if (e.error.code === 'gated') toast('warn', 'That zone is sealed until you earn its badge.');
@@ -527,6 +537,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     try {
       r = (await sdk().consumeSeatReservation(seat, ZoneState)) as ZoneRoom;
     } catch (e) {
+      if (quiet) throw e;
       toast('danger', 'Cannot reach the world server.');
       ui().setConnection('offline', 0, 'failed');
       throw e;
@@ -557,7 +568,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
       return kind === 'zone' || kind === 'dream' ? zoneId : null;
     },
 
-    enter(target) {
+    enter(target, quiet = false) {
       if (kind === 'arena') {
         // the arena keeps the player (a shell remount must not forfeit a battle); with its socket gone (an offline
         // retry) the server is asked whether the arena still seats them, else the zone takes them back
@@ -601,7 +612,7 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
       if (entering !== null && entering.zoneId === target) return entering.promise;
       const promise = (async () => {
         if (active !== null) await session.leave();
-        await doEnter(target, false);
+        await doEnter(target, false, quiet);
       })().finally(() => {
         entering = null;
       });
