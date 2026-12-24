@@ -26,7 +26,7 @@
  */
 import { Frustum, Lighting, LightsNode, Matrix4, Node, Sphere, Vector3, Vector4 } from 'three/webgpu';
 import type { Light, NodeBuilder, NodeFrame, Object3D, PointLight, SpotLight } from 'three/webgpu';
-import { Loop, NodeUpdateType, getDistanceAttenuation, positionView, renderGroup, smoothstep, uniform, uniformArray, vec3 } from 'three/tsl';
+import { If, Loop, NodeUpdateType, getDistanceAttenuation, inverseSqrt, normalView, positionView, renderGroup, smoothstep, uniform, uniformArray, vec3 } from 'three/tsl';
 
 /** vec4 rows per local light: [view pos, cutoff] [view axis (target → light), decay] [colour × intensity, cos outer] [cos inner, –] */
 export const LOCAL_LIGHT_VEC4 = 4;
@@ -136,11 +136,18 @@ export class LocalLightsNode extends Node {
       const r2 = row(2);
       const r3 = row(3);
       const lightVector = r0.xyz.sub(surface).toVar();
-      const lightDirection = lightVector.normalize().toVar();
-      const cone = smoothstep(r2.w, r3.x, lightDirection.dot(r1.xyz));
-      const attenuation = getDistanceAttenuation({ lightDistance: lightVector.length(), cutoffDistance: r0.w, decayExponent: r1.w });
-      const lightColor = r2.xyz.mul(cone).mul(attenuation).toVar();
-      ctx.lightingModel.direct({ lightDirection, lightColor, lightNode: { light: {}, shadowNode: null }, reflectedLight: { directDiffuse: diffuse, directSpecular: specular } }, builder);
+      // A lamp out of reach, behind the surface or shining past it adds exactly nothing: its attenuation, N·L or cone is 0. Most lamps
+      // of a town at night are that to most pixels, and each ran two BRDF lobes for it.
+      const reach2 = lightVector.dot(lightVector).toVar();
+      If(r0.w.lessThanEqual(0).or(reach2.lessThan(r0.w.mul(r0.w))), () => {
+        const lightDirection = lightVector.mul(inverseSqrt(reach2.max(1e-12))).toVar();
+        const cone = smoothstep(r2.w, r3.x, lightDirection.dot(r1.xyz)).toVar();
+        If(cone.greaterThan(0).and(normalView.dot(lightDirection).greaterThan(0)), () => {
+          const attenuation = getDistanceAttenuation({ lightDistance: reach2.sqrt(), cutoffDistance: r0.w, decayExponent: r1.w });
+          const lightColor = r2.xyz.mul(cone).mul(attenuation).toVar();
+          ctx.lightingModel.direct({ lightDirection, lightColor, lightNode: { light: {}, shadowNode: null }, reflectedLight: { directDiffuse: diffuse, directSpecular: specular } }, builder);
+        });
+      });
     });
     ctx.reflectedLight.directDiffuse.addAssign(diffuse);
     ctx.reflectedLight.directSpecular.addAssign(specular);
