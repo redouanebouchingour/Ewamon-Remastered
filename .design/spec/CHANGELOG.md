@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `10-render.md` §10.7.4 · Two small creatures fill the picture
+Why: small against small, the lower half of a battle was empty stone: the camera stopped 4 m out, and on uneven ground it framed the player's feet instead of the ring.
+Evidence: render `battle-framing.test.ts` (small pairs, lifted camera, a ring higher, lower and aside), `stage.test.ts`; looked at in the real client on mire_route.
+Affects: `packages/render/src/camera/{battle,rig}.ts`, `src/stage/battleStage.ts`.
+
 ## 2026-12-24 · `20-client.md` §20.1.1, §20.2.2, §20.2.3 · The landing page shows the game, on a phone too
 Why: the game's look changed completely and the page still showed a painted scene and a film of the old one. Whoever followed a link on a phone met "Make the window wider" and nothing else.
 Evidence: `packages/client/test/landing.test.tsx` (the call to play, wide and narrow; the width gate; the trailer absent without a file; every picture on disk; the numbers in the text against content), `design-system.test.ts`.
