@@ -40,7 +40,7 @@ import { DEN_ROOM, DREAMRIFT_ROOM } from '@ewa/protocol';
 import { PresenceMirror } from './rooms/presenceMirror';
 import { PresenceStore } from './rooms/presenceStore';
 import { ARENA_ROOM, ZONE_ROOM, pickZoneRoom } from './rooms/matchmaking';
-import { bindZoneRoom, refuseDirectMatchmaking } from './rooms/ZoneRoom';
+import { ZoneRoom, bindZoneRoom, refuseDirectMatchmaking } from './rooms/ZoneRoom';
 import { RealWeather } from './game/realWeather';
 import { LiveBoard } from './game/liveBoard';
 import { startSeasonRollover } from './jobs/seasonRollover';
@@ -115,7 +115,8 @@ function openDoor(deps: ServerDeps): { readonly door: Door; stop(): void } {
     const next = performance.eventLoopUtilization();
     const busy = performance.eventLoopUtilization(next, elu).utilization;
     elu = next;
-    const late = lag.percentile(90) / 1e6 - RESOLUTION_MS;
+    // the longest pause of the second; the door smooths it, so one alone does nothing
+    const late = lag.max / 1e6 - RESOLUTION_MS;
     lag.reset();
     if (door.strain(busy, late)) log.warn(door.stats, 'door: the server is short of breath, or has it back');
   }, 1000);
@@ -305,6 +306,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
       for (const j of jobs) j.stop();
       await rest.close();
       await colyseus.gracefullyShutdown(false);
+      await Promise.allSettled([...ZoneRoom.leaving]);
     },
   };
 }

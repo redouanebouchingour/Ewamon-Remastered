@@ -351,6 +351,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
   /** Bound by `bindZoneRoom(deps)` (Colyseus constructs rooms with no arguments). */
   static roomDeps: RoomDeps | null = null;
+  /**
+   * The players this process is writing down right now. A room that closes waits for the ones it sends out, not for those who left a
+   * moment before; the server's stop waits for all of them (server.ts) before the database goes.
+   */
+  static readonly leaving = new Set<Promise<void>>();
 
   zone!: ZoneDef;
   heightfield!: Heightfield;
@@ -855,7 +860,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       client.view?.dispose();
       return;
     }
-    await this.removePlayer(client);
+    const gone = this.removePlayer(client);
+    ZoneRoom.leaving.add(gone);
+    await gone.finally(() => ZoneRoom.leaving.delete(gone));
   }
 
   /** §30.2.2 step 3 — remove. */

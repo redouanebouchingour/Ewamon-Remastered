@@ -253,6 +253,21 @@ describe('the guard', () => {
 });
 
 describe('a real server with a cap', () => {
+  it('a stop writes down whoever left a moment before it', async () => {
+    const s = await startServer();
+    const people = await Promise.all(Array.from({ length: 6 }, () => register(s)));
+    const rooms = [];
+    for (const p of people) rooms.push(await joinSeat(s, p.access, (await api(s, 'POST', '/zone/enter', p.access, { zoneId: 'mirevale' })).body.seat as SeatReservation));
+    await waitFor(() => s.booted.runtime.presenceStore.size === 6, 5_000);
+    for (const j of rooms) void j.room.leave(true);
+    await waitFor(() => s.booted.runtime.presenceStore.size < 6, 5_000);
+    await s.booted.stop();
+    // every play clock was stopped by its player's leaving, none left for the next start to clear
+    const running = await s.repos.db.transaction((tx) => s.repos.runs.stopAll(tx));
+    await s.db.close();
+    expect(running).toBe(0);
+  }, 60_000);
+
   it('the third waits, goes in when a place comes free, and a restart remembers all of them', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'ewa-door-'));
     const s = await startServer({ MAX_PLAYERS: 2, DATA_DIR: dir });
