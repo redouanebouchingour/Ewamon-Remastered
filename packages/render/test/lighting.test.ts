@@ -7,9 +7,9 @@ import {
 } from '../src/lighting/rig.js';
 import { SUN_SHADOW_CACHE, SunShadowNode, staticShadowDue, sunStepRad } from '../src/lighting/sunShadow.js';
 import { heightFogFactor } from '../src/lighting/fog.js';
-import { weatherParams } from '../src/lighting/weather.js';
+import { RAIN, PrecipitationSheet, weatherParams } from '../src/lighting/weather.js';
 import { skyNormalization, SKY_MAX_GAIN, SKY_REFERENCE_RADIANCE } from '../src/lighting/sky.js';
-import { stepWetness, toHarvestLevel, WETNESS_FALL_S, WETNESS_RISE_S } from '../src/materials/harvest.js';
+import { createSharedUniforms, stepWetness, toHarvestLevel, WETNESS_FALL_S, WETNESS_RISE_S } from '../src/materials/harvest.js';
 
 const src = (id: string, castShadow: boolean, kind: LightSource['kind'] = 'lantern'): LightSource => ({
   id, kind, color: '#ffb35c', intensity: 10, position: [0, 2.5, 0], castShadow, range: 10,
@@ -202,6 +202,21 @@ describe('§10.3.6 weather, §10.3.7 fog, IBL normalisation, wetness', () => {
     expect(weatherParams('sand')).toMatchObject({ fogDensityMul: 2.5, fogTint: '#c9a24a' });
     expect(weatherParams('hail').precipitation).toBe('hail');
     expect(weatherParams('none')).toMatchObject({ cloudCoverage: 0.35, wetTarget: 0, precipitation: 'none' });
+  });
+
+  it('rain sets in and stops over a second or two, and freezes with the clock', () => {
+    const shared = createSharedUniforms(); const p = new PrecipitationSheet(shared); const at = new Vector3(1, 2, 3);
+    p.follow(at); expect(p.object.visible).toBe(false);
+    p.setMode('rain');
+    const run = (s: number): void => { for (let i = 0; i < s * 10; i++) { shared.windTime.value += 0.1; p.follow(at); } };
+    run(0.5); expect(p.object.visible).toBe(true);
+    const shape = (p as unknown as { shape: { value: { z: number } } }).shape.value;
+    const early = shape.z; expect(early).toBeLessThan(RAIN.rain.alpha * 0.5);
+    p.follow(at); expect(shape.z).toBe(early);           // the clock stands: so does it
+    run(3); expect(shape.z).toBeCloseTo(RAIN.rain.alpha, 9);
+    p.setMode('none'); run(0.3); expect(p.object.visible).toBe(true);
+    run(3); expect(p.object.visible).toBe(false);
+    p.dispose();
   });
 
   it('height fog factor: 0 at the eye, rises with distance, decays above the base', () => {

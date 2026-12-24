@@ -18,8 +18,6 @@ export const WINDOW_GLOW: Readonly<Partial<Record<SurfaceId, { readonly color: s
   frost_glass: { color: '#ffb258', intensity: 1.15 },
   insulator_glass: { color: '#ffb65c', intensity: 1.1 },
   iron_grate: { color: '#ff8a34', intensity: 1.1 },
-  // an open door's dark hall: the light of the room behind it
-  lantern_metal: { color: '#ff8c3c', intensity: 0.13 },
 });
 /** Glass that shines by itself (the capital's stained panes, wax, warm glass): coded, it follows the hours too. */
 const OWN_LIGHT: ReadonlySet<SurfaceId> = new Set<SurfaceId>(['stained_glass', 'glass_warm', 'candle_wax']);

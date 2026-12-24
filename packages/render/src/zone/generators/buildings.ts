@@ -48,7 +48,7 @@ const DEG = Math.PI / 180;
 const THICK = 0.3;
 /** Phase A: an open door shows this dark surface behind the opening (a shared surface every zone with buildings binds). */
 export const DOORWAY_SURFACE: SurfaceId = 'lantern_metal';
-/** Panes of a wall start here in the house's numbering (a door's room comes first). */
+/** Panes of a wall start here in the house's numbering. */
 const PANES_PER_WALL = 24;
 /** The uv offset that makes a pane a window of house `seed` (`windows.ts`); glass with a light of its own way stays as it is. */
 const paneUv = (s: SurfaceId, seed: number, pane: number): { readonly uvOffset: readonly [number, number] } | undefined => (isWindowSurface(s) ? { uvOffset: [windowCode(seed, pane), 0] } : undefined);
@@ -178,8 +178,8 @@ function dressOpenings(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng, see
     if (o.kind === 'door' || o.kind === 'arch') {
       // Phase A: the door stands OPEN — a dark doorway (the hall is reached through it) with the leaf (or both leaves
       // of an arch) swung in against the inner wall
-      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -1.3, o.w + 0.34, o.h + 0.12, 0.06, 0, 0.01, m, paneUv(DOORWAY_SURFACE, seed, 0));
-      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -0.8, o.w + 0.3, 0.03, 1.0, 0, 0.005, m, paneUv(DOORWAY_SURFACE, seed, 0));
+      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -1.3, o.w + 0.34, o.h + 0.12, 0.06, 0, 0.01, m);
+      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -0.8, o.w + 0.3, 0.03, 1.0, 0, 0.005, m);
       for (const sx of [x0 - 0.14, x1 + 0.14]) box(parts, DOORWAY_SURFACE, sx, y0 - 0.02, -0.8, 0.05, o.h + 0.12, 1.0, 0, 0.005, m);
       const leaves = o.kind === 'arch' ? [[x0 + 0.04, 1], [x1 - 0.04, -1]] as const : [[x1 - 0.04, -1]] as const;
       const lw = (o.kind === 'arch' ? o.w / 2 : o.w) - 0.03;
@@ -394,7 +394,7 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     // lod1: flush panes and a door slab on the solid wall
     for (const [k, op] of wd.openings.entries()) {
       const surf = op.kind === 'door' || op.kind === 'arch' ? DOORWAY_SURFACE : st.glass;
-      box(L1, surf, op.x, op.y, 0.005, op.w, op.h, 0.03, 0, 0.01, wd.m, paneUv(surf, spec.seed, surf === DOORWAY_SURFACE ? 0 : wi * PANES_PER_WALL + 1 + k));
+      box(L1, surf, op.x, op.y, 0.005, op.w, op.h, 0.03, 0, 0.01, wd.m, paneUv(surf, spec.seed, wi * PANES_PER_WALL + 1 + k));
     }
     yield 'building:wall';
   }

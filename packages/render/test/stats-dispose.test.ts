@@ -134,6 +134,8 @@ describe('dispose bookkeeping (mocked GPU)', () => {
     day.setWeather('sand');
     day.update(16, 0.016, new Vector3());
     expect(bake).toHaveBeenCalledTimes(2);                    // weather forces a re-bake
+    expect(fog.uniforms.fogDensity.value).toBeLessThan(0.018 * 0.27 * 1.1);   // and comes in over seconds
+    day.update(16, 30, new Vector3());
     expect(fog.uniforms.fogDensity.value).toBeCloseTo(0.018 * 0.27 * 2.5, 12);
     expect(fog.uniforms.fogStart.value).toBeCloseTo(15 / 2.5, 12);            // weather pulls the clear zone in
     day.dispose();

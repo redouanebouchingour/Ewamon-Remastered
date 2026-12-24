@@ -26,7 +26,7 @@ export const SKY_DRESS = Object.freeze({
   /** The moon's disc (rad): about four times the real one, so it reads in a wide shot. */
   moonRad: 0.034, moonColor: [0.92, 0.95, 1] as const, moonGain: 2.4,
   /** The sun's disc: cosines of its edge, its light. */
-  sunCos: [0.99935, 0.99958] as const, sunGain: 9,
+  sunCos: [0.99962, 0.99976] as const, sunGain: 3.6,
   /** Heaped clouds: tiles round the horizon, tiles per unit of height, the band they stand in (sin elevation), drift (tiles/s). */
   bankTiles: 5, bankRise: 0.92, bankFrom: 0.012, bankTop: [0.1, 0.42] as const, bankDrift: 0.0011,
   /** High cloud: tiles per unit on its plane, drift (tiles/s). */
@@ -146,7 +146,7 @@ export function paintedSky(u: SkyDress, clouds: Texture): Node<'vec4'> {
     c.assign(mix(c, u.zenith, smoothstep(S.zenithFrom, S.zenithTo, y)));
     const toSun = max(dot(dir, u.sunDir), 0).toVar();
     // the sun's glow: a wide warm wash in the low hours, a tight one always
-    c.addAssign(u.glow.mul(pow(toSun, 9).mul(0.22).mul(u.glowAmt).add(pow(toSun, 90).mul(0.35).mul(u.disc))));
+    c.addAssign(u.glow.mul(pow(toSun, 9).mul(0.22).mul(u.glowAmt).add(pow(toSun, 120).mul(0.42).mul(u.disc))));
 
     If(y.greaterThan(0), () => {
       const cloud = float(0).toVar();                                                 // what hides the stars

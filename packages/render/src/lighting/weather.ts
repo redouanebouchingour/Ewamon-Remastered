@@ -86,6 +86,25 @@ export function skyMoodParams(mood: SkyMood | null): SkyMoodParams {
   return mood === null ? NO_MOOD : MOODS[mood];
 }
 
+/** The weather as the light has it now: it moves to a new one over a few seconds (`easeWeather`), so a sky never jumps to overcast. */
+export interface WeatherNow { cloudCoverage: number; sunMul: number; envMul: number; fogDensityMul: number; aerialMul: number; tintMix: number; readonly tint: [number, number, number] }
+export function weatherNow(w: WeatherParams = TABLE.none): WeatherNow {
+  const n: WeatherNow = { cloudCoverage: 0, sunMul: 1, envMul: 1, fogDensityMul: 1, aerialMul: 1, tintMix: 0, tint: [1, 1, 1] };
+  easeWeather(n, w, Infinity);
+  return n;
+}
+/** 1 / s: how fast (most of the way in three seconds). */
+export const WEATHER_EASE = 1.1;
+const EASED = ['cloudCoverage', 'sunMul', 'envMul', 'fogDensityMul', 'aerialMul'] as const;
+/** Moves `n` toward `w` by `dtS` seconds (Infinity = at once), in place. */
+export function easeWeather(n: WeatherNow, w: WeatherParams, dtS: number): void {
+  const k = 1 - Math.exp(-Math.max(0, dtS) * WEATHER_EASE);
+  const to = (a: number, b: number): number => (Math.abs(b - a) < 1e-4 || k === 1 ? b : a + (b - a) * k);
+  for (const key of EASED) n[key] = to(n[key], w[key]);
+  if (w.fogTintSrgb !== null) for (let c = 0; c < 3; c++) n.tint[c] = w.fogTintSrgb[c]!;   // a tint that leaves keeps its colour on the way out
+  n.tintMix = to(n.tintMix, w.fogTintSrgb !== null ? 1 : 0);
+}
+
 export function weatherParams(w: WeatherKind): WeatherParams {
   return TABLE[w] ?? TABLE.none;
 }
@@ -96,7 +115,7 @@ export const RAIN = Object.freeze({
   /** the box round the focus (m): it holds the adventure camera, 9.5 m behind, and the diorama's whole floor */
   boxXZ: 44, boxH: 20,
   /** m/s, streak length and width (m), opacity */
-  rain: { fall: 12, length: 0.62, width: 0.008, alpha: 0.42, slant: 1.6 },
+  rain: { fall: 12, length: 0.7, width: 0.009, alpha: 0.8, slant: 1.6 },
   hail: { fall: 8, length: 0.05, width: 0.034, alpha: 0.85, slant: 0.8 },
   /** nothing is drawn nearer to the lens than the first, everything past the second */
   lensM: [1.6, 6.5] as const,
@@ -127,8 +146,11 @@ export class PrecipitationSheet {
   private readonly material: MeshBasicNodeMaterial;
   private readonly geometry: BufferGeometry;
   private mode: 'none' | 'rain' | 'hail' = 'none';
+  /** 0..1: how much of it falls (it sets in and stops over a second or two), and the clock at the last frame */
+  private falling = 0;
+  private last = 0;
 
-  constructor(shared: SharedUniforms, horizon: HorizonUniforms = createHorizonUniforms()) {
+  constructor(private readonly shared: SharedUniforms, horizon: HorizonUniforms = createHorizonUniforms()) {
     const n = RAIN_STREAKS;
     const seed = new Float32Array(n * 4 * 3); const corner = new Float32Array(n * 4 * 2);
     const index = new Uint16Array(n * 6);
@@ -175,7 +197,7 @@ export class PrecipitationSheet {
     const across = varying(c.x); const along = varying(c.y);
     const soft = float(1).sub(across.mul(across)).mul(float(1).sub(along.mul(0.75)));
     const h = horizon.horizon as unknown as Node<'vec3'>;
-    m.colorNode = vec4(mix(h, vec3(luminance(h)), 0.55).mul(1.25).add(0.03), shown.mul(soft));
+    m.colorNode = vec4(mix(h, vec3(luminance(h)), 0.55).mul(1.45).add(0.05), shown.mul(soft));
     m.side = DoubleSide;
     // no fog, and valid MRT values (view-axis normal, mask x = 1) so GTAO never darkens a drop (overlayMrt.ts)
     m.fog = false;
@@ -192,22 +214,30 @@ export class PrecipitationSheet {
     obj.visible = false;
     obj.renderOrder = 10;
     this.object = obj;
-    this.setMode('none');
+    this.setMode('rain');
+    this.mode = 'none';
   }
 
   setMode(mode: 'none' | 'rain' | 'hail'): void {
     this.mode = mode;
-    this.object.visible = mode !== 'none';
+    if (mode === 'none') return;                        // what is falling still falls out (`follow`)
     const r = mode === 'hail' ? RAIN.hail : RAIN.rain;
     this.fall.value = r.fall;
-    this.shape.value.set(r.length, r.width, r.alpha, r.slant);
+    this.shape.value.set(r.length, r.width, r.alpha * this.falling, r.slant);
   }
 
   get currentMode(): 'none' | 'rain' | 'hail' { return this.mode; }
 
-  /** Keeps the box round the camera focus. */
+  /** Per frame: keeps the box round the camera focus, and lets the rain set in or stop. */
   follow(focus: Vector3): void {
     this.focus.value.copy(focus);
+    const now = this.shared.windTime.value;
+    const dt = Math.min(0.25, Math.max(0, now - this.last));
+    this.last = now;
+    const want = this.mode === 'none' ? 0 : 1;
+    this.falling = want > this.falling ? Math.min(1, this.falling + dt / 2) : Math.max(want, this.falling - dt / 1.5);
+    this.shape.value.z = (this.mode === 'hail' ? RAIN.hail.alpha : RAIN.rain.alpha) * this.falling;
+    this.object.visible = this.falling > 0;
   }
 
   dispose(): void {

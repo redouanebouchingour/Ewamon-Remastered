@@ -25,8 +25,8 @@ import { DEFAULT_CLOUD_COVERAGE } from './weather.js';
 export const HARVESTED_COVER = 0.9;
 
 export const PMREM_SIZE = 128;
-/** How grey the environment's sky is against the visible one (0 = the same). */
-export const ENV_GREY = 0.5;
+/** How grey the environment's sky is against the visible one (0 = the same), by night and by day. */
+export const ENV_GREY = Object.freeze({ night: 0.6, day: 0.84, horizon: 0.72 });
 
 /** Average sky radiance the §10.3.5 envIntensity column is calibrated against. */
 export const SKY_REFERENCE_RADIANCE = 0.3;
@@ -73,10 +73,10 @@ export class SkyController {
   private norm = 1;
   private sunElevationDeg = 70;
   private disposed = false;
-  /** The horizon's colours: the visible sky's, the environment's and the fog's (`createHeightFog`). */
+  /** The horizon's colours: the visible sky's and the fog's (`createHeightFog`); the environment has its own, greyer. */
   readonly horizon: HorizonUniforms = createHorizonUniforms();
   readonly dress: SkyDress = createSkyDress(this.horizon);
-  private readonly envDress: SkyDress = createSkyDress(this.horizon);
+  private readonly envDress: SkyDress = createSkyDress();
 
   constructor(gpu: WebGPURenderer, private readonly scene: Scene) {
     this.sky = skyMesh(this.dress, this.clouds, 'ewa:sky');
@@ -98,17 +98,25 @@ export class SkyController {
     put(this.horizon.horizon.value, skyPart(p, 'horizon'));
     put(this.horizon.glow.value, skyPart(p, 'glow'));
     this.horizon.glowAmt.value = p.glowAmt;
+    put(this.envDress.horizon.value, skyPart(p, 'horizon')); put(this.envDress.glow.value, skyPart(p, 'glow'));
+    this.envDress.glowAmt.value = p.glowAmt;
     for (let i = 0; i < 2; i++) {
       const d = i === 0 ? this.dress : this.envDress;
       put(d.zenith.value, skyPart(p, 'zenith')); put(d.mid.value, skyPart(p, 'mid'));
       put(d.cloudLit.value, skyPart(p, 'cloudLit')); put(d.cloudShade.value, skyPart(p, 'cloudShade'));
     }
     // a fill as blue as the sky turns every wood and skin in the shade black: the light it gives is part grey
-    for (const v of [this.envDress.zenith.value, this.envDress.mid.value]) {
-      const l = luminance709(v.x, v.y, v.z);
-      v.set(lerp(v.x, l, ENV_GREY), lerp(v.y, l, ENV_GREY), lerp(v.z, l, ENV_GREY));
-    }
+    const grey = lerp(ENV_GREY.night, ENV_GREY.day, Math.min(1, Math.max(0, (this.sunElevationDeg + 8) / 16)));
+    const e = this.envDress;
+    this.toGrey(e.zenith.value, grey); this.toGrey(e.mid.value, grey); this.toGrey(e.cloudShade.value, grey);
+    // the low sun colours what it shines on, not the shade: against its orange the shade reads cool
+    this.toGrey(e.horizon.value, ENV_GREY.horizon); this.toGrey(e.glow.value, ENV_GREY.horizon); this.toGrey(e.cloudLit.value, ENV_GREY.horizon);
     this.mean = p.mean;
+  }
+
+  private toGrey(v: Vector3, k: number): void {
+    const l = luminance709(v.x, v.y, v.z);
+    v.set(lerp(v.x, l, k), lerp(v.y, l, k), lerp(v.z, l, k));
   }
 
   /** The clouds drift with the scaled clock (hitstop holds them). */
@@ -123,7 +131,7 @@ export class SkyController {
     const len = Math.hypot(x, y, z) || 1;
     this.sunElevationDeg = Math.asin(Math.max(-1, Math.min(1, y / len))) * 180 / Math.PI;
     const flat = Math.hypot(x, z) || 1;
-    this.horizon.sunFlat.value.set(x / flat, 0, z / flat);
+    this.horizon.sunFlat.value.set(x / flat, 0, z / flat); this.envDress.sunFlat.value.copy(this.horizon.sunFlat.value);
     this.dress.sunDir.value.set(x / len, y / len, z / len); this.envDress.sunDir.value.set(x / len, y / len, z / len);
     this.applyKey();
     this.dress.night.value = nightShare(this.sunElevationDeg, this.cover);
@@ -170,7 +178,7 @@ export class SkyController {
   private applyCover(): void {
     const c = this.cover; const drain = drainShare(this.harvest);
     this.dress.cover.value = c; this.envDress.cover.value = c;
-    this.horizon.drain.value = drain;
+    this.horizon.drain.value = drain; this.envDress.drain.value = drain;
     this.dress.night.value = nightShare(this.sunElevationDeg, c);
   }
 
