@@ -51,7 +51,7 @@ export const ORBS: readonly OrbDef[] = [
   {
     id: 'mythos_orb',
     name: 'Mythos Orb',
-    description: 'Runes nobody can read. Catches 1.5 times as well as a Spark Orb, and six times on an alpha.',
+    description: '1.5 times as good as a Spark Orb, and six times on an alpha. Runes included.',
     catchRate: 1.5,
     bonus: { kind: 'alpha_or_variant', multiplier: 4 },
     price: 5000,

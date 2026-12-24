@@ -52,7 +52,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Choice Specs',
     name: 'Choice Specs',
-    description: '+25% Attack, but the holder sticks to the first move it picks. Works like the Choice Band, and looks cleverer.',
+    description: 'A Choice Band for the short-sighted: +25% Attack, one move only.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'statMul', stat: 'atk', mul: 1.25 }, { kind: 'choiceLock' }],
@@ -70,7 +70,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'HM Cut',
     name: 'HM Cut',
-    description: 'Clears small trees off the path. A Grass, Bug, Steel or Dark-type in your party does the work.',
+    description: 'Clears small trees. Needs a Grass, Bug, Steel or Dark-type in your party.',
     slot: 'key',
     fieldVerb: 'cut',
     hooks: [],
@@ -79,7 +79,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'HM Strength',
     name: 'HM Strength',
-    description: 'Shoves boulders aside. A Fighting, Rock, Ground or Steel-type in your party does the work.',
+    description: 'Shoves boulders aside. Needs a Fighting, Rock, Ground or Steel-type in your party.',
     slot: 'key',
     fieldVerb: 'strength',
     hooks: [],
@@ -151,7 +151,7 @@ export const ITEMS: readonly ItemDef[] = [
   {
     id: 'Weakness Policy',
     name: 'Weakness Policy',
-    description: 'When a super-effective move hits the holder, its Attack jumps two stages. Pays out once.',
+    description: 'A super-effective hit raises the holder\'s Attack two stages. Pays out once.',
     slot: 'held',
     fieldVerb: null,
     hooks: [{ kind: 'onSuperEffectiveHit', raise: { stat: 'atk', stages: 2 }, consume: true }],

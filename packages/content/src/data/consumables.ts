@@ -57,7 +57,7 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   {
     id: 'escape_rope',
     name: 'Escape Rope',
-    description: 'Gets you out of a wild battle. On the road, it takes you back to the start of the zone.',
+    description: 'Gets you out of a wild battle, or off the road and back to where it starts.',
     effect: { kind: 'escapeRope' },
     usableInBattle: true,
     price: 550,
