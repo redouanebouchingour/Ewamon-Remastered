@@ -511,7 +511,8 @@ export class CompanionViews {
       const t = bb.tender();
       if (t === null) continue;
       t.look.set(m.lookX, this.d.height(m.lookX, m.lookZ) + m.lookY, m.lookZ);
-      t.lookW = m.lookW; t.shut = m.shut; t.smile = false; t.wag = m.wag; t.wagHz = 2; t.turn = t.tilt = 0; t.nose = m.shut > 0.5 ? -0.35 * m.shut : 0; t.ears = m.shut * 0.4;
+      t.lookW = m.lookW; t.shut = m.shut; t.smile = false; t.wag = m.wag; t.wagHz = 2; t.turn = t.tilt = 0; t.nose = m.shut > 0.5 ? -0.35 * m.shut : 0;
+      t.ears = 0.4 * m.shut;
       bb.rigPlayer?.setRestless(m.state !== 'sleep');
     }
   }
