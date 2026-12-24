@@ -265,6 +265,8 @@ export interface ZoneUserData {
   rival: RivalVisit | null;
   /** traces: the owners of the fires this player rested at */
   readonly restedAt: Set<string>;
+  /** traces: whom they blocked and where they rested is known, so nothing is shown that should not be */
+  tracesReady: boolean;
   /** the egg by the fire: not asked for again before then (one is resting already) */
   eggAskAt: number;
 }
@@ -817,6 +819,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       senseReadyAt: 0,
       rival: null,
       restedAt: new Set(),
+      tracesReady: false,
       eggAskAt: 0,
     };
     // followers: the lead walks behind the player from the first frame (other players see it through the AOI view)
@@ -2484,16 +2487,23 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
 
   private async loadTraces(client: ZoneClient, playerId: string): Promise<void> {
     if (!tracesHere(this.zone.id)) return;
-    const rested = await this.deps.repos.db.transaction((tx) => this.deps.repos.traces.restedAt(tx, playerId)).catch(() => []);
-    if (client.userData === undefined) return;
-    for (const id of rested) client.userData.restedAt.add(id);
-    this.sendTraces(client);
+    const { repos, log } = this.deps;
+    try {
+      const { rested, peers } = await repos.db.transaction(async (tx) => ({ rested: await repos.traces.restedAt(tx, playerId), peers: await repos.social.blockPeers(tx, playerId) }));
+      if (client.userData === undefined) return;
+      for (const id of rested) client.userData.restedAt.add(id);
+      this.blockPeers.set(playerId, new Set(peers));
+      client.userData.tracesReady = true;
+      this.sendTraces(client);
+    } catch (e) {
+      log.warn({ err: e, playerId }, 'traces load failed');
+    }
   }
 
   /** What this player may see (never their own fire, nobody they blocked or were blocked by), when it differs from what they have. */
   private sendTraces(client: ZoneClient): void {
     const ud = client.userData;
-    if (ud === undefined) return;
+    if (ud === undefined || !ud.tracesReady) return;
     const hidden = (id: string): boolean => this.blockPeers.get(ud.playerId)?.has(id) === true;
     const fires = this.fires.filter((g) => g.playerId !== ud.playerId && !hidden(g.playerId)).map((g) => fireView(g, ud.restedAt.has(g.playerId)));
     const flowers = this.flowers.filter((f) => !hidden(f.ownerId)).map(flowerView);
