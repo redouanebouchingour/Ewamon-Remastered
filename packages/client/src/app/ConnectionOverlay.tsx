@@ -63,7 +63,9 @@ export function ConnectionOverlay() {
         ? 'This account joined the world from another tab or device. Only one session can play at a time.'
         : reason === 'restarted'
           ? 'Your progress is saved on the server. Rejoin when it is back up.'
-          : 'The world server stopped answering. Your progress is saved on the server.';
+          : reason === 'kicked'
+            ? 'Your game and the server got out of step. Your progress is saved: go back in.'
+            : 'The world server stopped answering. Your progress is saved on the server.';
 
   return (
     <div className={s.scrim} role="alertdialog" aria-modal="true" aria-labelledby="conn-title" data-connection data-testid="connectionoverlay">
