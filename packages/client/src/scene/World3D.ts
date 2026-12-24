@@ -597,7 +597,7 @@ class World implements World3D {
     setWorldBoot({ ready: false, label: 'Starting the renderer', loadedBytes: null, totalBytes: null, error: null });
     const manifestP = loadCreatureManifest();
     // let the overlay paint its label before the synchronous shader warm-up blocks the main thread
-    setWorldBoot({ label: 'Compiling shaders (first start can take ~20 s on integrated GPUs)' });
+    setWorldBoot({ label: 'Compiling shaders' });
     await nextFrame();
     await nextFrame();
     try {

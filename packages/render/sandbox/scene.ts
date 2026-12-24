@@ -60,7 +60,7 @@ export async function startSceneDemo(r: Renderer, api: Record<string, unknown>):
   let playing = q.get('play') === '1';
 
   const load = (id: string, n = 0): PartTimeline | null => {
-    def = [...SCENES, ...TITLE_FILM].find((s) => s.id === id) ?? def;
+    if (def?.id !== id) def = [...SCENES, ...TITLE_FILM].find((s) => s.id === id) ?? def;   // `&partner=` already picked the opening's end
     if (def === null) return null;
     const written = def.parts[n]!;
     const part: ScenePart = { ...written, cast: written.cast.flatMap((c) => (c.kind === 'crowd' ? seatCrowd(c) : [c])) };

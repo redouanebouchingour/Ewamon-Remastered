@@ -88,20 +88,20 @@ export const OPENING: SceneDef = {
           do: [{ a: 'clip', who: 'wynn', clip: 'hand_over', t: 300 }],
         },
         {
-          cam: { from: { pos: [-1.3, 1.35, 5.0], look: [0, 0.4, 1.4], fov: 38 }, to: { pos: [-0.5, 1.1, 4.8], look: [0, 0.18, 1.45], fov: 39 }, ease: 'out' },
+          // through the player's eyes: from behind them their back stood before one of the three
+          cam: { from: { pos: [-1.1, 1.4, 4.3], look: [0, 0.4, 1.3], fov: 42 }, to: { pos: [-0.7, 1.05, 4.6], look: [0, 0.12, 1.45], fov: 40 }, ease: 'out' },
           lead: 700,
           say: [{ who: 'wynn', text: "Three partners. I witnessed each one at the Seam on Mire Route. One of them is yours.", mood: 'glad' }],
-          do: PARTNERS.flatMap((p, i) => [
+          do: [{ a: 'show', who: 'you', on: false } as const, ...PARTNERS.flatMap((p, i) => [
             { a: 'sfx', id: 'orb_break', t: 200 + i * 480 } as const,
             { a: 'fx', fx: 'orb_open', at: STARTER_SPOTS[p], t: 200 + i * 480 } as const,
             { a: 'show', who: p, on: true, ms: 420, t: 200 + i * 480 } as const,
             { a: 'clip', who: p, clip: 'enter', t: 200 + i * 480 } as const,
-          ]),
+          ])],
         },
         {
           cam: { from: { pos: [-0.7, 1.05, 4.6], look: [0, 0.12, 1.45], fov: 40 } },
           ms: 700,
-          do: [{ a: 'show', who: 'you', on: false }],
           hold: 'starter',
         },
       ],
@@ -162,9 +162,9 @@ export function openingEnd(partner: OpeningStarter): SceneDef {
           ],
         },
         {
-          // up and away, toward where the game's own camera waits
+          // back and round the stall, to the very place the game's own camera takes over from (`ARRIVAL_VIEWS`, behind the player)
           ms: 3000,
-          cam: { from: { pos: [1.6, 1.9, 6.6], look: [0, 1.0, 2.4], fov: 34 }, to: { pos: [0, 15, 16], look: [0, 0.6, 3.4], fov: 28 }, ease: 'inOut' },
+          cam: { from: { pos: [-1.7, 1.5, 5.9], look: [0, 1.0, 2.2], fov: 36 }, to: { pos: [-5.4, 4.16, 11.03], look: [0, 1.7, 3.6], fov: 44 }, ease: 'inOut' },
           do: [{ a: 'face', who: 'you', toward: [0, 0, 9], ms: 700, t: 300 }],
         },
       ],
