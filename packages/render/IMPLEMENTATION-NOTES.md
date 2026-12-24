@@ -3943,7 +3943,8 @@ and 260 ms of driver time alone; eight at once finish in 950 ms, so what counts 
 - **`lit`**: `precompileObjects` waits for that frame too. The environment is part of every lit program; a body compiled before it was
   another program, and the first frame built the right one on the spot (1.4 s of a still picture).
 - **The player's body and the partner's** are asked for at boot (client `prepareBodies`; `rendererInternals` knows the host from
-  `beforeWarmUp` on), not once the zone stands. The party's battle cards, auras, orbs and the neutral billboard compile behind the first view.
+  `beforeWarmUp` on), not once the zone stands. The party's battle cards compile right after the
+  first frame (a battle can be a few steps away), auras, orbs and the neutral billboard behind the first view.
 - **Rain, smoke, shafts** draw in one pass (`forceSinglePass`; flat quads need no back and front), and the rain compiles at boot: a game that
   opened in it built it inside its first frame.
 - The key art behind the boot overlay is memoised: it rendered again with every tick of the progress bar (1.2 s of the main thread in dev).

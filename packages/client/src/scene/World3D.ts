@@ -3905,10 +3905,9 @@ class World implements World3D {
    * the linked neighbours' field materials and atlases into the HTTP cache (`prefetch.ts`), cancelled by a zone change.
    */
   private startPhase5(): void {
-    // after what the renderer itself left for later: a battle is further off than the far scenery
-    const warm = this.warmBacks;
+    // before the far scenery: a battle can be a few steps away, and its creatures wait for their cards
+    this.warmBacks?.();
     this.warmBacks = null;
-    if (warm !== null) void (this.renderer.compileIdle?.() ?? Promise.resolve()).then(() => { if (!this.disposed) warm(); });
     const handle = this.director.handle;
     if (handle === null) return;
     let hero: Promise<unknown> = Promise.resolve();
