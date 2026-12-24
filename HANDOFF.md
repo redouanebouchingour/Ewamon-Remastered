@@ -5,6 +5,28 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## The big polish round (night of 2026-12-24)
+
+Each line is written up under the same heading in the client's or the render package's `IMPLEMENTATION-NOTES.md`.
+
+- **Views.** The game starts in the adventure view (behind the trainer); H cycles adventure, top-down, first person. Pictures of the world:
+  the sandbox with `?zone=<id>&view=adventure&quality=low`. Judge at `low` first: that is what "auto" gives an integrated GPU.
+- **Photo mode** (camera, hour, weather, poses, save), **controllers** (Xbox and PlayStation glyphs, every menu), the **HUD on its own
+  canvas** at the screen's own pixels.
+- **World:** painted sky and light of the hours, lamps that go out by day, meadow, flowers, conifers, water, trees that step aside for the
+  lens, weather that comes in. Towns have 89 townsfolk (`content/src/data/townsfolk.ts`), smoke, birds and butterflies.
+- **Battle:** seen over the shoulder, close shots on the big moments, the field clears itself and grows back, a living crowd in the stands,
+  the menu opens only once the creatures stand there.
+- **Balance:** the whole team learns, the climb to the Champion is held in a band by simulations, and a new account's first battles are
+  ones its lead can win (`server/src/game/kindEncounter.ts`).
+- **Movement:** the server walks the straight line between two messages, so the client now sends the corner before it cuts one
+  (`corner-walk.test.ts`). Before that a player could be thrown out for walking along a wall.
+- **Pages the browser keeps** give their GPU back: the slow machine after many reloads was that, not a leak.
+- **The front door:** `/` is a page of real pictures, also on a phone. `public/landing/trailer.mp4` shows itself when it exists.
+  `marketing/` holds the pictures, their alt texts, the post texts and a plan. `og:image` still needs the full address of the domain.
+- **One GPU, many sessions:** every headless Chrome that draws goes through `scripts/gpu-lock.mjs`; `scripts/shoot.mjs` takes pictures of
+  the sandbox or the real client that way; `scripts/measure-load.mjs` times the way to the first frame.
+
 ## The first hour (2026-12-24)
 
 - Read `.design/first-hour.md`: the walkthrough, what opens when, the numbers, what is still weak. Client SPEC §20.9.2c to §20.9.2e.
