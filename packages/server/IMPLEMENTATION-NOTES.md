@@ -2004,3 +2004,9 @@ no catch formula (core `repairs.test`).
   teams without touching content; `--save` / `--load` / `--from` start at a later leg, so a team can be tried in seconds.
 - One leg's change moves every arrival after it. Read the whole table, on seeds that were not tuned on (`--seed-from`); 240 runs still
   move a cell by up to 10 points.
+
+## The first battles are kind (2026-12-24, SPEC §30.3)
+
+`game/kindEncounter.ts` swaps the rolled creature after the roll and draws from its own stream (`kindRng`), so `wildRng` gives everybody else what it
+gave before. `ud.wins` is read once at the join (`history.winsUpTo`, any won battle or catch, capped at three) and counted up in
+`onBattleEnd`. Ghosts, the roamer and nemesis ambushes wait for the same three. Water encounters and fishing are not touched.

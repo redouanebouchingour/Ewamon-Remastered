@@ -30,6 +30,7 @@ import { MOVEMENT } from '@ewa/protocol';
 import type { StarterId } from '@ewa/protocol';
 import { healed, newCreature, persistableAfterBattle, withSyntheticId } from '../src/game/creatures';
 import { teamExpFor } from '../src/game/experience';
+import { gentleWild } from '../src/game/kindEncounter';
 import { battleResearchBumps, catchBonusOpt, researchLevelFor } from '../src/game/research';
 import { STARTER_ITEMS, STARTER_LEVEL } from '../src/game/starter';
 import { WEATHER_BUCKET_MS, weatherAt } from '../src/game/weather';
@@ -765,8 +766,11 @@ export class FirstHour {
     while (this.rng.next() >= encounterChance(1, GRASS_RATE_PER_M)) m += 1;
     this.walk(m, true);
     this.wild += 1;
-    const rec = rollWild(this.place.table, 'land', this.rng, content, this.timeOfDay, { x: 0, z: 0 }, `w${this.wild}`, 0);
-    if (rec === null) throw new Error(`nothing lives in the grass of ${this.place.route.id}`);
+    const rolled = rollWild(this.place.table, 'land', this.rng, content, this.timeOfDay, { x: 0, z: 0 }, `w${this.wild}`, 0);
+    if (rolled === null) throw new Error(`nothing lives in the grass of ${this.place.route.id}`);
+    // the first battles are kind (ZoneRoom `startEncounter`)
+    const first = this.party.find((c) => c.hp > 0);
+    const rec = first === undefined ? rolled : gentleWild(rolled, this.place.table, this.battleWins + this.catches, first, this.timeOfDay, content, this.rng);
     const foe = withSyntheticId(newCreature(content, rec.speciesId, rec.level + (this.lv.wildLevel ?? 0), { ability: rec.ability, isAlpha: rec.isAlpha }), `wild:${rec.id}`);
     if (this.party.length > 1 && this.rng.next() < this.p.trains) {
       const weak = this.party.filter((c) => this.frac(c) > 0.7).sort((a, b) => a.level - b.level)[0];

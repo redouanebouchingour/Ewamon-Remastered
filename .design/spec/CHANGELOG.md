@@ -6,10 +6,20 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `20-client.md` §20.1.1, §20.2.2, §20.2.3 · The landing page shows the game, on a phone too
+Why: the game's look changed completely and the page still showed a painted scene and a film of the old one. Whoever followed a link on a phone met "Make the window wider" and nothing else.
+Evidence: `packages/client/test/landing.test.tsx` (the call to play, wide and narrow; the width gate; the trailer absent without a file; every picture on disk; the numbers in the text against content), `design-system.test.ts`.
+Affects: `packages/client/src/screens/{LandingPage.tsx,LandingPage.module.css,landing.ts}`; `src/app/UnsupportedViewport.tsx`, `src/main.tsx`; `src/ui/tokens.*` (`--t-poster`, `--t-billboard`); `index.html`; `public/landing/`, `public/keyart/og.jpg`. The title film (`public/film/`) and `KeyArt`'s `film` have no user now.
+
 ## 2026-12-24 · `10-render.md` §10.7.5 (arena backdrop) · A crowd of people that cheers
 Why: the low battle camera looks straight at the stands, where the crowd was boxes with a ball on top that never reacted.
 Evidence: render `crowd.test`, `arena-backdrop.test`; judged in the sandbox on `low` and `high`; paired frame times below the old crowd's (render IMPLEMENTATION-NOTES "The crowd").
 Affects: `packages/render/src/stage/{crowd,hallCrowd,arenaBackdrop,battleStage,wiring}.ts`, `packages/render/src/zone/generators/interiors.ts`.
+
+## 2026-12-24 · `30-server-netcode.md` §30.3; `20-client.md` §20.5.6 · The first battles of an account are kind
+Why: in a live run the first battle of a new account was a Resilian that Bramblecub could not beat: "Defeat, no rewards this time" as a first impression. Pressing the first move every turn lost the first battle in about 40 % of the runs with two of the three starters, and the second and third as often.
+Evidence: server `kind-encounter.test` (every starter, day and night, 95 % for the first and 75 % for the next two; in simulation 100 %), `encounters.test` (a real room: the first battle is won and counted), persist `admin-replay.test` (`winsUpTo`), client `battle-presentation.test` (the healer line).
+Affects: `packages/server/src/{game/kindEncounter,rooms/ZoneRoom}.ts`; `packages/persist/src/repos/history.ts`; `packages/client/src/battle/BattleResultCard.tsx`.
 
 ## 2026-12-24 · `20-client.md` §20.9.2c · After losing twice, the guide says what to bring
 Why: a careless player stays stuck from gym four on, and easier teams would make a walkover for everybody else. What was missing was help after a loss: which type, who has it, where it lives, what level.

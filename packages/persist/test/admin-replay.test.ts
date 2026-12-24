@@ -94,6 +94,10 @@ describe('battle_history replay columns (migration 0001)', () => {
       const base = { playerId: p, opponent: 'mossling', format: 'wild' as const, result: 'win' as const, turns: 2, ratingDelta: null, rewards: { money: 0, items: {}, trainerExp: 10, ratingDelta: null, badge: null }, seed: [1, 2, 3, 4] as const, actions: [[{ kind: 'flee' as const }, null]] as [{ kind: 'flee' }, null][] };
       await historyRepo.recordBattle(tx, { ...base, battleId: '00000000-0000-4000-8000-000000000001', start, finalDigest: 'deadbeef', happenedAt: at(1) });
       await historyRepo.recordBattle(tx, { ...base, battleId: '00000000-0000-4000-8000-000000000002', happenedAt: at(2) });
+      // how new a player still is to fighting: wins and catches only, never past the cap
+      await historyRepo.recordBattle(tx, { ...base, battleId: '00000000-0000-4000-8000-000000000003', result: 'loss', happenedAt: at(3) });
+      expect(await historyRepo.winsUpTo(tx, p, 5)).toBe(2);
+      expect(await historyRepo.winsUpTo(tx, p, 1)).toBe(1);
       const withStart = await historyRepo.battleById(tx, p, '00000000-0000-4000-8000-000000000001');
       expect(withStart!.start).toEqual(start);
       expect(withStart!.finalDigest).toBe('deadbeef');

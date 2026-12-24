@@ -165,6 +165,16 @@ describe('WILD_ENCOUNTERS=grass (integration)', () => {
     // the battle holds the player where it began
     const p = me(j, acc);
     expect(await step(j, acc, p.x + 0.3, p.z)).toBe(false);
+    // a new account's first one is kind (game/kindEncounter.ts): pressing the first move wins it, and the win is on record
+    expect(start.state.sides[1].party[0]!.creature.level).toBe(2);
+    const over = (): boolean => ofType(j.msgs, 'battleEnd').length > 0;
+    for (let turn = 1; turn < 30 && !over(); turn++) {
+      j.room.send('battleAction', { battleId: start.battleId, turn, action: { kind: 'move', move: start.state.sides[0].party[0]!.creature.moves[0]!.id } });
+      await waitFor(() => over() || ofType(j.msgs, 'battleEvents').some((m) => m.turn === turn), 5000);
+      await sleep(270); // battleAction: four a second
+    }
+    expect(ofType(j.msgs, 'battleEnd')[0]!.outcome).toEqual({ winner: 0 });
+    expect(await s.repos.db.transaction((tx) => s.repos.history.winsUpTo(tx, acc.id, 3))).toBe(1);
     await j.room.leave(true);
   }, 120_000);
 

@@ -9,11 +9,14 @@
  * LLM feature 5: a lost battle (not a replay, not a watched match) offers "Why did I lose?" (LossReview).
  */
 import { badgeDisplay } from '../data/badgeIcon';
-import { itemInfo } from '../data/content';
+import { itemInfo, zoneName } from '../data/content';
+import { healerPlace } from '../guide/objective';
 import { dexHref } from '../data/dexInfo';
 import { levelLabel, useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
+import { useSessionStore } from '../state/session';
 import { useUiStore } from '../state/ui';
+import type { ZoneId } from '@ewa/content';
 import { ARENA_KIND_LABELS } from '@ewa/protocol';
 import { navigateTo } from '../app/navigation';
 import { Button } from '../ui/Button';
@@ -26,6 +29,13 @@ import { ResultCommentary } from './BattleCommentary';
 import { LossReview } from './LossReview';
 import { LossTip } from './LossTip';
 import s from './BattleResultCard.module.css';
+
+/** "The healer in Mirevale gets your team back up for free. The guide shows the way." */
+function healerLine(here: ZoneId): string | null {
+  const place = healerPlace(here, useSessionStore.getState().progression?.badges ?? []);
+  if (place === null) return null;
+  return `The healer ${place.zoneId === here ? 'here in town' : `in ${zoneName(place.zoneId)}`} gets your team back up for free. The guide shows the way.`;
+}
 
 export function BattleResultCard() {
   const result = useUiStore((st) => st.battle?.result ?? null);
@@ -74,6 +84,9 @@ export function BattleResultCard() {
   // a caught or beaten wild creature: its Dex entry is one press away (when no prompt waits after the card)
   const wildFoe = state === null ? null : (state.sides[seat === 0 ? 1 : 0].party[state.sides[seat === 0 ? 1 : 0].active]?.creature.speciesId ?? null);
   const dexId = !replay && watched === null && result.prompts === 0 && format === 'wild' && (o.winner === 'caught' || won) ? wildFoe : null;
+  // nobody can fight: where to go now, in one line (the guide leads there)
+  const out = state !== null && state.sides[seat].party.every((b) => b.creature.hp <= 0);
+  const healer = lost && out && arena === null && !inDream ? healerLine(state.zoneId as ZoneId) : null;
   return (
     <Modal
       open
@@ -142,6 +155,11 @@ export function BattleResultCard() {
           </ul>
         ) : (
           <p className={s.none}>{watched !== null ? 'Watching changes nothing in your game.' : replay ? 'A replay changes nothing in your game.' : 'No rewards this time.'}</p>
+        )}
+        {healer !== null && (
+          <p className={s.none} data-testid="battleresult-healer">
+            {healer}
+          </p>
         )}
       </div>
     </Modal>

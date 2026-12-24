@@ -96,6 +96,7 @@ import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
 import type { Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
 import { ambushesOn, tauntOf } from '../game/nemesis';
+import { GENTLE_WINS, gentleWild } from '../game/kindEncounter';
 import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { WANTED_GHOST_CHANCE } from '@ewa/content';
@@ -220,6 +221,8 @@ export interface ZoneUserData {
   fastTravelReadyAt: number;
   /** grass encounters: metres still to walk before the grass or the water can roll (after arriving, after a battle) */
   encounterGraceM: number;
+  /** battles won and creatures caught, up to `GENTLE_WINS`: under it the grass goes easy (game/kindEncounter.ts) */
+  wins: number;
   /**
    * trainer sight: the trainer who saw this player; movement is held until its fight starts (`at` = when it saw them;
    * the room starts the fight itself after SPOT_TIMEOUT_MS). `checking` while the party read is in flight.
@@ -400,6 +403,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private wanted: ReadonlySet<string> = new Set();
   /** nemeses: the ambush roll's own stream (the grass, roamer and ghost rolls stay as they were) */
   private nemesisRng: Rng | null = null;
+  /** the first battles of a new account (game/kindEncounter.ts): their own stream, so nobody else's grass changes */
+  private kindRng: Rng | null = null;
   private wildCounter = 0;
   private grassPatches: readonly PlanEllipse[] = [];
   /** Phase D14: battle tower runs (only Solenne has the attendant; elsewhere every `tower` message is refused) */
@@ -485,6 +490,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.roamRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:roam`);
     this.ghostRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:ghost`);
     this.nemesisRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:nemesis`);
+    this.kindRng = createRng(`${deps.worldSeed}:${options.zoneId}:${shard}:${this.now()}:kind`);
     this.grassPatches = deps.env.WILD_ENCOUNTERS === 'grass' && this.zone.encounterTable !== null && this.zone.kind !== 'wild' ? zonePlan(this.zone.id).grassPatches : [];
     const tuning = tuningFor(this.zone);
     const table = encounterTableFor(this.zone.id);
@@ -642,7 +648,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const inventory = await deps.repos.inventory.all(tx, playerId);
       const guild = await deps.repos.social.guildOf(tx, playerId);
       const banner = await deps.repos.banners.get(tx, playerId);
-      return { player, party, badges, flags, inventory, guildTag: guild?.tag ?? null, flair: flairOf(banner) };
+      const wins = await deps.repos.history.winsUpTo(tx, playerId, GENTLE_WINS);
+      return { player, party, badges, flags, inventory, wins, guildTag: guild?.tag ?? null, flair: flairOf(banner) };
     });
     if (loaded.player === null) throw new ServerError(401, 'noPlayer');
     if (loaded.party.length === 0) throw new ServerError(409, 'noParty');
@@ -768,6 +775,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       repel: null,
       fastTravelReadyAt: arrival !== null ? this.now() + FAST_TRAVEL_COOLDOWN_MS : 0,
       encounterGraceM: ENCOUNTER_GRACE_M,
+      wins: loaded.wins,
       spotted: null,
       sightQuietUntil: 0,
       weatherCity: row.weatherCity ?? null,
@@ -1140,10 +1148,15 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.sendMsg(client, progressionOnly({ flags: [flag] }));
   }
 
-  private async leadLevel(playerId: string): Promise<number> {
+  /** The first of the party that can still fight, or null. */
+  private async leadOf(playerId: string): Promise<CreatureInstance | null> {
     const deps = this.deps;
     const party = await deps.repos.db.transaction((tx) => deps.repos.creatures.party(tx, playerId));
-    return party.find((c) => c.hp > 0)?.level ?? 0;
+    return party.find((c) => c.hp > 0) ?? null;
+  }
+
+  private async leadLevel(playerId: string): Promise<number> {
+    return (await this.leadOf(playerId))?.level ?? 0;
   }
 
   /**
@@ -2211,7 +2224,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.wildCounter += 1;
     const id = `${this.zone.id}:wild:${this.wildCounter}`;
     // ghost trainers: in tall grass, now and then, another trainer's ghost steps out instead (its own stream)
-    const roaming = this.deps.env.ROAMING_ENCOUNTERS === 'on';
+    // (none of the grass's surprises before the account has a few battles behind it)
+    const seasoned = ud.wins >= GENTLE_WINS;
+    const roaming = seasoned && this.deps.env.ROAMING_ENCOUNTERS === 'on';
     const ghost = roaming && medium === 'land' ? this.ghostEncounter(ud.playerId, ps) : null;
     if (ghost !== null) {
       ud.encounterGraceM = ENCOUNTER_GRACE_M;
@@ -2223,7 +2238,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // one roaming legendary per season: on its route, now and then, the encounter is the roamer
     const roamer = roaming ? this.roamerEncounter(medium, ps.x, ps.z) : null;
     // nemeses: now and then (more often in a darker zone) one of the player's nemeses born elsewhere ambushes them
-    if (roamer === null && this.nemesisAmbushRoll()) {
+    if (seasoned && roamer === null && this.nemesisAmbushRoll()) {
       ud.encounterGraceM = ENCOUNTER_GRACE_M;
       ud.battleId = 'pending';
       ps.moving = false;
@@ -2475,14 +2490,18 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   }
 
   /** A grass / surf encounter's battle: none without a usable creature, none below the lead's level under a repel. */
-  private async startEncounter(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, rec: SpawnRecord): Promise<void> {
+  private async startEncounter(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, rolled: SpawnRecord): Promise<void> {
     const fail = (quietM: number): void => {
       if (ud.battleId === 'pending') ud.battleId = null;
       ud.encounterGraceM = Math.max(ud.encounterGraceM, quietM);
     };
     try {
-      const lead = await this.leadLevel(ud.playerId);
-      if (lead <= 0) return fail(ENCOUNTER_REFUSED_GRACE_M);
+      const first = await this.leadOf(ud.playerId);
+      const lead = first?.level ?? 0;
+      if (first === null || lead <= 0) return fail(ENCOUNTER_REFUSED_GRACE_M);
+      // the first battles of an account are ones its lead can win
+      const table = this.wildTable();
+      const rec = rolled.medium === 'land' && table !== null ? gentleWild(rolled, table, ud.wins, first, this.state.timeOfDay, this.deps.content, this.kindRng!) : rolled;
       if (ud.repel?.kind === 'repel' && rec.level < lead) return fail(0);
       const res = await this.battles.startWild({ playerId: ud.playerId, sessionId: client.sessionId }, rec, { x: ps.x, z: ps.z });
       if (!res.ok) {
@@ -2694,6 +2713,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       const c = this.clientOf(seat.playerId);
       if (c?.userData !== undefined && (c.userData.battleId === session.id || c.userData.battleId === 'pending')) c.userData.battleId = null;
       if (c?.userData !== undefined) c.userData.encounterGraceM = Math.max(c.userData.encounterGraceM, ENCOUNTER_GRACE_M);
+      if (c?.userData !== undefined && typeof outcome === 'object' && (outcome.winner === seat.side || outcome.winner === 'caught')) c.userData.wins += 1;
       this.deps.presenceMirror.setBattle(seat.playerId, null);
     }
     if (session.spawnId !== null && (this.spawns !== null || this.wild !== null)) {

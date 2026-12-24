@@ -98,6 +98,21 @@ A newcomer now arrives within about four levels of every leader's ace, where the
 losses, far over. The careless player stays under half from gym four on (18 % at Zia, 10 % at Petra, 23 % at the Champion, all within two
 tries): any team they could beat was a walkover for the other two.
 
+**The first battles.** A new player who presses the first move every turn lost their very first battle four times in ten with Bramblecub
+or Glimfin: half of what lives on Mire Route resists them, hits their weak spot, or stands at their own level. Until an account has won or
+caught three times, the grass gives one of its own creatures that the lead has no weakness to, that takes the lead's attacks in
+full and that knows no move that stalls; at the lowest level of its slot until the first win, at most one over it for the next two. A lost
+battle does not count, so the next one is kind too. Pressing the first move, 2,000 runs, healed between battles:
+
+| | first, before | now | second and third, before | now |
+|---|---|---|---|---|
+| Bramblecub, day / night | 62 / 61 % | 100 / 100 % | 61 to 63 % | 100 % |
+| Glimfin, day / night | 59 / 56 % | 100 / 100 % | 55 to 59 % | 100 % |
+| Cindercap, day / night | 100 / 99 % | 100 / 100 % | 99 to 100 % | 100 % |
+
+Without a visit to the healer in between, Bramblecub's third stands at 80 %. When the whole team is down, the defeat card names the
+town with the healer; from the first grass that is about 110 m to the nurse. `pnpm --filter @ewa/server sim:first-battles`.
+
 **After losing.** Easier teams would not help the careless player without boring the rest, so the help comes after a loss. Beaten twice
 in a row by the same trainer, the guide and the defeat card name the type to bring, who in the team or the Box has it, or which wild
 creature near by does and where, and the level to aim for ("Ground moves hit all 4 of their team hard. Mudbub has one, in the tall

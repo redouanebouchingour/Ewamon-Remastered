@@ -89,6 +89,16 @@ export const historyRepo = {
       .offset(Math.max(0, page - 1) * size);
   },
 
+  /** Battles won and creatures caught in battle, counted up to `atMost`: how new the player still is to fighting. */
+  async winsUpTo(tx: Tx, playerId: string, atMost: number): Promise<number> {
+    const rows = await tx
+      .select({ id: battleHistory.id })
+      .from(battleHistory)
+      .where(and(eq(battleHistory.playerId, playerId), inArray(battleHistory.result, ['win', 'caught'])))
+      .limit(atMost);
+    return rows.length;
+  },
+
   async battleById(tx: Tx, playerId: string, battleId: string): Promise<BattleHistoryRow | null> {
     const [row] = await tx
       .select()

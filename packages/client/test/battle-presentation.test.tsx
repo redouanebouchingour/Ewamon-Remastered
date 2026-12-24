@@ -380,6 +380,29 @@ describe('BattleResultCard (Phase B7)', () => {
   });
 });
 
+describe('a lost battle', () => {
+  const lose = (hp: number, over = {}) => {
+    const { state } = battle('wild', null, [makeCreature(content, content.species('mossling'), 3, 'w-1', null)]);
+    const down = { ...state, zoneId: 'mire_route', sides: [{ ...state.sides[0], party: state.sides[0].party.map((b) => ({ ...b, creature: { ...b.creature, hp } })) }, state.sides[1]] } as typeof state;
+    useUiStore.getState().setBattle({
+      battleId: BID, format: 'wild', seat: 0, authoritative: down, phase: 'ended', menu: 'root', turnLabel: 'Turn 6', log: [], desyncs: 0, expectedMs: 0,
+      result: { outcome: { winner: 1 }, rewards: { money: 0, items: {}, trainerExp: 0, ratingDelta: null, badge: null }, prompts: 0 }, ...over,
+    });
+    return render(<BattleResultCard />);
+  };
+
+  it('with everybody down says where to go now; not when somebody still stands, nor in a replay', () => {
+    const a = lose(0);
+    expect(screen.getByTestId('battleresult-healer').textContent).toBe('The healer in Mirevale gets your team back up for free. The guide shows the way.');
+    a.unmount();
+    const b = lose(5);
+    expect(screen.queryByTestId('battleresult-healer')).toBeNull();
+    b.unmount();
+    lose(0, { battleId: 'replay:x' });
+    expect(screen.queryByTestId('battleresult-healer')).toBeNull();
+  });
+});
+
 describe('encounter wipe (§20.5.7)', () => {
   const wildOf = (id: string, shiny = false) => {
     const c = makeCreature(content, content.species(id), 5, 'w-0', null);
