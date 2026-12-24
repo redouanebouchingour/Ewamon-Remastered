@@ -248,7 +248,7 @@ function SpeedrunChip() {
   if (!on || base === null) return null;
   const ms = base.running && connected ? base.ms + (Date.now() - base.at) : base.ms;
   return (
-    <span className={s.speedrun} data-testid="speedrun-chip" title="Play time, as the server counts it">
+    <span className={s.speedrun} data-testid="speedrun-chip" title="Your play time in the world">
       {formatPlayMs(ms)}
     </span>
   );
