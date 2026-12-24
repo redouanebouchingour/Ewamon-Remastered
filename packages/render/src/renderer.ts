@@ -24,7 +24,7 @@ import {
 import { velocity } from 'three/tsl';
 import { DEFAULT_ZOOM_STOP, DISTANCE, PITCH } from './camera/rig.js';
 import { orbitPosition, type OrbitPose } from './camera/battle.js';
-import { hasRenderable, orderUnits, planZoneCompile, type ViewGuess } from './compilePlan.js';
+import { hasRenderable, orderUnits, planZoneCompile, type ViewGuess, pipelineKeys } from './compilePlan.js';
 import { isDevBuild } from './env.js';
 import { occlusionStrength, setOcclusion } from './materials/occlusion.js';
 import type { BufferGeometry, Camera, LOD, Material, Object3D, RenderTarget } from 'three/webgpu';
@@ -495,10 +495,11 @@ export async function createRenderer(o: RendererOptions, subsystems: RendererSub
   // … and on the WebGL2 fallback a lost context (`webglcontextlost`, which three's WebGLBackend turns into
   // `onDeviceLost`; its own handler still logs). Our own `dispose()` loses the context on purpose, after `isDisposed`.
   else watchContextLost(gpu as unknown as Parameters<typeof watchContextLost>[0], (info) => host.handleDeviceLost(info), () => host.isDisposed);
-  // 8. (the owner may start a zone's prepare first: it builds while the warm-up compiles)
+  // 8. (the owner may start a zone's prepare first: it builds while the warm-up compiles; and the bodies it will show,
+  // through `rendererInternals`, which knows the host from here on)
+  INTERNALS.set(host, host);
   try { o.beforeWarmUp?.(host); } catch (e) { if (isDevBuild()) console.error('@ewa/render: beforeWarmUp threw', e); }
   await host.warmUp();
-  INTERNALS.set(host, host);
   return host;
 }
 
@@ -558,10 +559,13 @@ type CreateObjectPipeline = (
 const createObjectPipeline = (ThreeRenderer.prototype as unknown as { _createObjectPipeline?: CreateObjectPipeline })._createObjectPipeline;
 
 /** What `ZoneSystem.prepare` takes from the renderer (Handover II: the sliced build's controls). */
-interface PrepareOptions { readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats }
+interface PrepareOptions { readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void }
 
 /** A zone being prepared off-scene (handover (b)): its build, its compile run and when that run ends. */
-interface PreparedRecord { readonly spec: ZoneSpec; readonly ready: Promise<PreparedZone | null>; readonly run: CompileRun; readonly done: Promise<void> }
+interface PreparedRecord { readonly spec: ZoneSpec; readonly ready: Promise<PreparedZone | null>; readonly run: CompileRun; readonly done: Promise<void>; /** the compiles that began while it was being built */ readonly early: EarlyCompiles }
+
+/** Units compiled while their zone still grows (`compileGrowing`): the roots looked at, the materials asked for, the compiles. */
+interface EarlyCompiles { readonly seen: Set<Object3D>; readonly keys: Set<string>; readonly units: Object3D[]; readonly jobs: Promise<unknown>[] }
 
 function sameZone(a: ZoneSpec, b: ZoneSpec): boolean {
   return a.id === b.id && a.seed === b.seed && a.harvestLevel === b.harvestLevel;
@@ -781,10 +785,11 @@ class RendererHost implements Renderer, HostContext {
     // (H4 point 3). Then the day cycle has baked the PMREM environment, which is part of every lit program's source.
     this.frame(0);
     bootMark('ewa:warmup-post');
+    this.markLit();
     // First frame: with `deferWarmUp` the library quads and the battle-only objects wait for the background
     const later = this.deferWarm ? group.children.filter((o) => !this.warmSubsystem.has(o) || isCompileDeferred(o)) : [];
     const skip = new Set(later);
-    if (this.precompileEnabled) await this.precompile('boot', group.children.filter((o) => !skip.has(o)), later.length > 0 ? [] : this.persistent);
+    if (this.precompileEnabled) await this.precompile('boot', group.children.filter((o) => !skip.has(o)), [this.precipitation.object, ...(later.length > 0 ? [] : this.persistent)]);   // the rain too: a game that opens in it built it in its first frame
     bootMark('ewa:warmup-compiled');
     const shown = later.map((o) => o.visible);
     for (const o of later) o.visible = false;   // not drawn by the warm-up frame either (it would compile them synchronously)
@@ -870,6 +875,8 @@ class RendererHost implements Renderer, HostContext {
   async precompileObjects(objects: readonly Object3D[]): Promise<void> {
     const gpu = this.renderer as WebGPURenderer & { compileAsync?: unknown };
     if (!this.precompileEnabled || this.disposed || this.deviceLost !== null || objects.length === 0 || typeof gpu.compileAsync !== 'function') return;
+    await this.lit;
+    if (this.disposed || this.deviceLost !== null) return;
     const run: CompileRun = { cancelled: false };
     try {
       this.beginCompileHold();
@@ -889,6 +896,14 @@ class RendererHost implements Renderer, HostContext {
       // a failed pre-compile leaves the build to the first frame that draws it, as before
     }
   }
+
+  /**
+   * Resolves once the first frame has baked the sky's light, which is part of every lit program: what is compiled before is
+   * another program, and the frame that shows the object builds the right one on the spot (1.4 s of a frozen picture, measured
+   * when the player's partner was asked for at the very start).
+   */
+  private markLit: () => void = () => {};
+  private readonly lit = new Promise<void>((r) => { this.markLit = r; });
 
   /** T4: runs holding the scene pass's target + MRT on the renderer (`compileHold`); the last one restores. */
   private holdCount = 0;
@@ -1513,10 +1528,13 @@ class RendererHost implements Renderer, HostContext {
     const stats = createSliceStats();
     this.prepareStats = stats;
     const eager = opts.eager === true;
-    const ready = zones.prepare(next, { eager, cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats }).then((z) => {
+    const early: EarlyCompiles = { seen: new Set(), keys: new Set(), units: [], jobs: [] };
+    const ready = zones.prepare(next, { eager, growing: (root) => this.compileGrowing(root, early, run), cancelled: () => run.cancelled || this.disposed, urgent: () => run.urgent === true, stats }).then((z) => {
       if (run.cancelled || this.disposed) { z.drop(); return null; }
       return z;
     }, (e: unknown) => {
+      // what was compiled of a zone that never came to be
+      for (const u of early.units) u.traverse((x) => { if (isDrawable(x)) { x.dispatchEvent({ type: 'dispose' } as never); (x as Mesh).geometry.dispose(); } });
       if (e !== STEPS_CANCELLED && isDevBuild()) console.error(`@ewa/render: prepareZone('${next.id}') failed`, e);
       return null;
     });
@@ -1537,8 +1555,31 @@ class RendererHost implements Renderer, HostContext {
         await this.compileQueue('background', next.id, [...near, ...far], BACKGROUND_CONCURRENCY, run, true);
       }
     }).catch((e: unknown) => { if (isDevBuild()) console.error(`@ewa/render: prepareZone('${next.id}') compile failed`, e); });
-    this.prepared = { spec: next, ready, run, done };
+    this.prepared = { spec: next, ready, run, done, early };
     return done;
+  }
+
+  /**
+   * Load time, the third round: compiles the scene pass of what has joined a zone's root since the last look, as far as it
+   * wears a material (or a way of drawing one) nothing before it did. The ground stands long before the last hall and the
+   * trees do; the driver starts on its shaders then, not when the whole zone is built. The near queue meets the pipelines in
+   * three's cache.
+   */
+  private compileGrowing(root: Group, early: EarlyCompiles, run: CompileRun): void {
+    // the sky's light is part of every lit program: before the first frame has baked it these would be the wrong ones
+    if (this.disposed || run.cancelled || !this.precompileEnabled || this.scene.environment === null) return;
+    for (const c of root.children) {
+      if (early.seen.has(c)) continue;
+      early.seen.add(c);
+      const o = (c as LOD).isLOD === true ? (c as LOD).levels[0]?.object : c;
+      if (o === undefined || !hasRenderable(o)) continue;
+      let fresh = false;
+      for (const k of pipelineKeys(o)) if (!early.keys.has(k)) { early.keys.add(k); fresh = true; }
+      if (!fresh) continue;
+      early.units.push(o);
+      this.beginCompileHold();
+      early.jobs.push(this.compileUnit({ object: o, owned: true }, run).catch(() => undefined).finally(() => this.endCompileHold()));
+    }
   }
 
   dropPrepared(): void {
@@ -1623,6 +1664,7 @@ class RendererHost implements Renderer, HostContext {
       const view = this.backgroundEnabled ? this.predictView(handle, opts.focus ?? null) : null;
       const near = planZoneCompile(handle.group, view).filter((u) => (view === null || u.near) && this.isGated(u.object));
       await this.compileQueue('zone', spec.id, orderUnits(near).map((u) => ({ object: u.object, owned: true })), COMPILE_CONCURRENCY, run, false);
+      await Promise.all(prepared.early.jobs);   // a unit whose pipeline another one asked for is done at once: wait for the asker
       this.runWarmPending();   // first frame: what step 8 left out, now that the first view is compiled
       if (!this.backgroundEnabled) await prepared.done;
       else this.background = Promise.all([this.background, prepared.done]).then(() => undefined);

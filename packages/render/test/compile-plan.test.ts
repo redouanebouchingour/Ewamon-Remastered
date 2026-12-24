@@ -3,8 +3,8 @@
  * background), the occluder fade's graph + uniforms (M2-spawn-noon-9) and the battle plates' type badges (M2-battle-7).
  */
 import { describe, expect, it } from 'vitest';
-import { BufferAttribute, BufferGeometry, Group, InstancedMesh, LOD, Material, Mesh, PerspectiveCamera, PointLight, Texture, Vector3 } from 'three/webgpu';
-import { COMPILE_PLAN, orderUnits, planZoneCompile } from '../src/compilePlan.js';
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, LOD, Material, Mesh, MeshStandardNodeMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Texture, Vector3 } from 'three/webgpu';
+import { COMPILE_PLAN, orderUnits, pipelineKeys, planZoneCompile } from '../src/compilePlan.js';
 import { orbitPosition } from '../src/camera/battle.js';
 import { DISTANCE, PITCH, headingYaw } from '../src/camera/rig.js';
 import { OCCLUSION, createOcclusionUniforms, setOcclusion } from '../src/materials/occlusion.js';
@@ -118,5 +118,16 @@ describe('M2-battle-7 type badges on the battle plates', () => {
     const badges = texts.filter((x) => x.t === 'GRA' || x.t === 'POI');
     expect(badges.map((b) => b.t)).toEqual(['GRA', 'POI']);
     for (const b of badges) expect(Number(/(\d+)px/.exec(b.font)![1])).toBeGreaterThanOrEqual(14);
+  });
+});
+
+describe('pipelineKeys (load time, the third round)', () => {
+  it('one key per material and geometry layout, whatever the number of meshes', () => {
+    const m = new MeshStandardNodeMaterial(); const other = new MeshStandardNodeMaterial();
+    const plain = new PlaneGeometry(1, 1); const tinted = plain.clone().setAttribute('color', new Float32BufferAttribute(new Float32Array(12), 3));
+    const g = new Group(); g.add(new Mesh(plain, m), new Mesh(plain.clone(), m));
+    expect(pipelineKeys(g).size).toBe(1);
+    g.add(new Mesh(tinted, m)); expect(pipelineKeys(g).size).toBe(2);
+    g.add(new Mesh(plain, [other, m])); expect(pipelineKeys(g).size).toBe(3);
   });
 });

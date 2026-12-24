@@ -4,7 +4,7 @@
  * the lighting (sky / bounce / fog) and the post grade; the hook re-picks chunk tiers and building LODs against
  * the main camera once per frame (zero allocation).
  */
-import type { Object3D } from 'three/webgpu';
+import type { Object3D, Group } from 'three/webgpu';
 import type { ZoneSpec } from '../contracts.js';
 import type { HarvestLevel, LightSource } from '../descriptors.js';
 import type { PunctualHandle } from '../lighting/rig.js';
@@ -96,7 +96,7 @@ export class ZoneSystem implements FrameHook {
    * the slice counts. `opts.eager` (load time, 2026-10-25): `PREPARE_EAGER_SLICE_MS` slices, each followed by a task
    * instead of a frame (the boot compile's prepare).
    */
-  async prepare(spec: ZoneSpec, opts: { readonly sliced?: boolean; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats } = {}): Promise<PreparedZone> {
+  async prepare(spec: ZoneSpec, opts: { readonly sliced?: boolean; readonly eager?: boolean; readonly cancelled?: () => boolean; readonly urgent?: () => boolean; readonly stats?: SliceStats; readonly growing?: (root: Group) => void } = {}): Promise<PreparedZone> {
     const ctx = this.ctx;
     const lights = deferredLights(ctx.lighting);
     let openHero!: () => void;
@@ -111,6 +111,7 @@ export class ZoneSystem implements FrameHook {
     const textures = ctx.materials.preload(keep);
     textures.catch(() => undefined);
     let handle: ZoneHandleImpl;
+    let root: Group | null = null;
     try {
       handle = await loadZone(spec, {
         materials: texturesPending(ctx.materials),
@@ -123,7 +124,7 @@ export class ZoneSystem implements FrameHook {
         heroGate,
         ...(opts.sliced !== false
           ? opts.eager === true
-            ? { sliceMs: PREPARE_EAGER_SLICE_MS, sliceWait: nextSlice, sliceStats: opts.stats ?? createSliceStats() }
+            ? { sliceMs: PREPARE_EAGER_SLICE_MS, sliceWait: () => { if (root !== null) opts.growing?.(root); return nextSlice(); }, onRoot: (g: Group) => { root = g; }, sliceStats: opts.stats ?? createSliceStats() }
             : { sliceMs: PREPARE_SLICE_MS, sliceWait: () => nextFrame(), sliceStats: opts.stats ?? createSliceStats() }
           : {}),
         ...(opts.cancelled ? { cancelled: opts.cancelled } : {}),

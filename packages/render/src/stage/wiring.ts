@@ -268,8 +268,10 @@ export function part3Of(r: Renderer): Part3 | undefined {
 /** Objects rendered in the §10.1.2 step-8 warm-up frame so their programs exist before the first zone. */
 function warmupObjects(ctx: HostContext): Object3D[] {
   const p = part3For(ctx);
-  const bb = p.sprites.warmupObject();                       // billboard + contact decal
+  const bb = p.sprites.warmupObject();                       // contact decal + a 3D body
   bb.position.set(0, 0, -2);
+  const card = p.sprites.warmupCard();                         // the billboard
+  card.position.set(0, 0, -2.5);
   const fx = new Sprite(p.vfx.material);                       // one particle of the shared VFX material
   fx.count = 1;
   fx.position.set(1, 1, -2);
@@ -285,7 +287,7 @@ function warmupObjects(ctx: HostContext): Object3D[] {
   world.forEach((o, i) => o.position.set(-2 - i, 0.2, -2));
   const orbs = p.stage.catcher.orbs.warmupObjects();          // the battle catch's orbs (their own instanced draws)
   orbs.forEach((o, i) => o.position.set(-2 - world.length - i, 0.2, -2));
-  return [bb, fx, character, housing, ...aura, ...sig, ...world, ...orbs];
+  return [bb, card, fx, character, housing, ...aura, ...sig, ...world, ...orbs];
 }
 
 /** The subsystem factories part 3 provides (merged into `DEFAULT_SUBSYSTEMS`). */

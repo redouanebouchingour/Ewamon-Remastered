@@ -1488,7 +1488,24 @@ class World implements World3D {
     const room = this.roomZone === zoneId ? this.room : null;
     const focus = (room !== null ? arrivalOf(room, this.ws.selfId) : null) ?? { x: z.spawn.x, z: z.spawn.z };
     performance.mark('ewa:boot-prepare');
+    this.prepareBodies(r);
     void r.prepareZone?.(withNeighbours(zoneSpecFor(z, harvestStateFor(zoneId, this.flags())), z), { focus, eager: true });
+  }
+
+  /**
+   * The player's own body and the partner that walks behind them, on their way while the renderer still compiles: asked for
+   * once the zone stood, their files and programs were the last two seconds before the first frame.
+   */
+  private prepareBodies(r: Renderer): void {
+    const p3 = part3Of(r);
+    if (p3 === undefined) return;
+    const s = useSessionStore.getState();
+    void p3.actors.preloadLooks([lookOf(s.profile?.body ?? 'ranger_m')]).catch(() => undefined);
+    const lead = fieldLead(s.inventory?.party ?? []);
+    if (lead === null || lead === undefined || useSettingsStore.getState().graphics.creaturesWorld !== '3d') return;
+    p3.sprites.setModels(true, 'world');
+    const form = wornForm(lead);
+    void p3.sprites.preloadModels([form === null ? lead.speciesId : `${lead.speciesId}_${form.id}`], 'world').catch(() => undefined);
   }
 
   /**
@@ -1796,7 +1813,10 @@ class World implements World3D {
     await Promise.all([zone.ready, partyHold.ready, preload.ready]);
     // the party's backs are what a battle shows of it: their materials compile now, so the lead stands in the ring when it opens
     const sprites = part3Of(this.renderer)?.sprites;
-    if (sprites?.modelsEnabled('battle') === false) void sprites.warmCards(party.flatMap((sp) => cat.sideAtlas(sp, 'back') ?? []));
+    if (sprites?.modelsEnabled('battle') === false) {
+      const warm = (): void => void sprites.warmCards(party.flatMap((sp) => cat.sideAtlas(sp, 'back') ?? []));
+      if (this.firstFrame) warm(); else this.warmBacks = warm;   // behind the first view: a battle is seconds away at best
+    }
     return preload;
   }
 
@@ -3877,11 +3897,18 @@ class World implements World3D {
     this.hudWriter.setNameplates(next);
   }
 
+  /** the party's battle cards, compiled once the first frame stands (`bindZoneAtlases`) */
+  private warmBacks: (() => void) | null = null;
+
   /**
    * §20.10.3 phase 5: hero-tier textures of the zone's hero surfaces, swapped in place, never awaited; then (Phase E3)
    * the linked neighbours' field materials and atlases into the HTTP cache (`prefetch.ts`), cancelled by a zone change.
    */
   private startPhase5(): void {
+    // after what the renderer itself left for later: a battle is further off than the far scenery
+    const warm = this.warmBacks;
+    this.warmBacks = null;
+    if (warm !== null) void (this.renderer.compileIdle?.() ?? Promise.resolve()).then(() => { if (!this.disposed) warm(); });
     const handle = this.director.handle;
     if (handle === null) return;
     let hero: Promise<unknown> = Promise.resolve();

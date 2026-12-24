@@ -171,6 +171,7 @@ export class ChimneySmoke {
     m.blendSrc = OneFactor; m.blendDst = OneMinusSrcAlphaFactor; m.blendSrcAlpha = OneFactor; m.blendDstAlpha = OneMinusSrcAlphaFactor;
     m.depthWrite = false;
     m.side = DoubleSide;
+    m.forceSinglePass = true;   // a puff is one flat quad: three would draw (and compile) backs and fronts apart
     m.fog = false;
     m.mrtNode = overlayMrt(true);
     m.name = 'ewa:smoke';

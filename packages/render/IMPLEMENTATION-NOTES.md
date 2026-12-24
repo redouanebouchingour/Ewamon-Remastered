@@ -3913,3 +3913,40 @@ From the low battle camera the stadium's crowd was boxes with a ball on top. `st
   protocol's own noise is over 1 ms (a hall with nobody in it read 1.4), so compare only runs taken together on a quiet machine.
 
 Tests: `crowd.test.ts`, `arena-backdrop.test.ts`.
+
+## Load time, the third round (2026-12-24)
+
+Measured with `scripts/measure-load.mjs` (a new Chrome profile loads `/play` cold, then warm; boot marks, downloads, every pipeline with its
+time, long tasks, frame gaps, CPU profiles) on the user's laptop at `low`, Mirevale, production build. Walking after:
+
+| | cold | warm |
+|---|---|---|
+| before | 15.0 to 17.5 s | 9.5 to 11.1 s |
+| after | 6.2 to 7.4 s | 5.1 to 5.2 s |
+
+(two pairs back to back on a calm machine; with other work at 100 % CPU 39 to 68 s against 21 s cold, 28 to 56 s against 11 s warm).
+The longest gap after the first frame is as before (120 to 170 ms, mostly the first second). The dev server adds about 6 s cold: a thousand unbundled modules.
+
+Where it went, before: 0.6 s page and session, 2.5 s device, materials and first frame, 8 s boot compile, 2.3 s creature textures, 3.7 s the
+zone's first view. The downloads (39 MB of materials) ran beside it and held nothing up. A lit surface's fragment shader is 60 KB of WGSL
+and 260 ms of driver time alone; eight at once finish in 950 ms, so what counts is how many there are and that none waits for another.
+
+- **Two waves** (`compileQueue`): the scene passes of every near unit, then their shadow passes. The two need different renderer state, so unit
+  by unit they took turns, about ten rounds, each as long as its slowest pipeline. `enterMode` lets a unit of the running mode join whoever
+  waits. `COMPILE_CONCURRENCY` 8 (was 4).
+- **The orbs** (`worldfx/thrownOrb.ts`): three gives every `InstancedMesh` its own program (its uuid is in the key). Ten kinds, ring and gem, in
+  the world and on the battle stage: 64 programs and about 40 shadow variants. Plain meshes on two materials now, made when a kind is
+  first thrown. Programs in Mirevale 259 to 114 to 140, depending on the weather and what is loaded (the cap is 128).
+- **No MaterialX noise in the surface graph** (`weatherSurface.ts`): puddles and frost read the cloud tile. It was half of each compile.
+- **While the zone is built** (`compileGrowing`, `ZoneBuildDeps.onRoot`): each finished child of the root with a material and layout not seen
+  yet (`pipelineKeys`) starts to compile. Not before the first frame has baked the sky's light.
+- **`lit`**: `precompileObjects` waits for that frame too. The environment is part of every lit program; a body compiled before it was
+  another program, and the first frame built the right one on the spot (1.4 s of a still picture).
+- **The player's body and the partner's** are asked for at boot (client `prepareBodies`; `rendererInternals` knows the host from
+  `beforeWarmUp` on), not once the zone stands. The party's battle cards, auras, orbs and the neutral billboard compile behind the first view.
+- **Rain, smoke, shafts** draw in one pass (`forceSinglePass`; flat quads need no back and front), and the rain compiles at boot: a game that
+  opened in it built it inside its first frame.
+- The key art behind the boot overlay is memoised: it rendered again with every tick of the progress bar (1.2 s of the main thread in dev).
+
+What is left: the zone build (2 to 2.5 s of the main thread, halls and scatter most), 0.7 s until the KTX2 transcoder and the first materials
+are ready, and `predictView`, which still guesses the diorama's view (nothing was missing from the adventure view's first frame here).

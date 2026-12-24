@@ -199,6 +199,7 @@ export class PrecipitationSheet {
     const h = horizon.horizon as unknown as Node<'vec3'>;
     m.colorNode = vec4(mix(h, vec3(luminance(h)), 0.55).mul(1.45).add(0.05), shown.mul(soft));
     m.side = DoubleSide;
+    m.forceSinglePass = true;   // each drop is one flat quad: three would draw (and compile) backs and fronts apart
     // no fog, and valid MRT values (view-axis normal, mask x = 1) so GTAO never darkens a drop (overlayMrt.ts)
     m.fog = false;
     m.mrtNode = overlayMrt(true);

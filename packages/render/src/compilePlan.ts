@@ -93,6 +93,19 @@ export function unitKey(o: Object3D): string {
   return parts.sort().join('|');
 }
 
+/** What decides a pipeline, one entry per way something in `o` is drawn: its material, how it is instanced, what its geometry carries. */
+export function pipelineKeys(o: Object3D): Set<string> {
+  const out = new Set<string>();
+  o.traverse((x) => {
+    if (!isRenderable(x)) return;
+    const r = x as Renderable;
+    const layout = r.geometry === undefined ? '' : `${Object.keys(r.geometry.attributes).sort().join(',')}${r.geometry.index !== null ? '#' : ''}`;
+    const kind = `${r.isInstancedMesh ? `I${x.uuid}` : ''}${r.isScatterMesh ? 'C' : ''}${r.isSkinnedMesh ? 'S' : ''}`;
+    for (const m of Array.isArray(r.material) ? r.material : r.material ? [r.material] : []) out.add(`${kind}:${m.uuid}:${layout}`);
+  });
+  return out;
+}
+
 /** `LOD.update`'s level pick for a camera distance (hysteresis ignored). */
 function lodLevelFor(lod: LOD, distance: number): number {
   let cur = 0;

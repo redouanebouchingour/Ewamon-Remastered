@@ -86,6 +86,8 @@ export interface ZoneBuildDeps {
   readonly cancelled?: () => boolean;
   /** A sliced build finishes without further waits once this returns true. */
   readonly urgent?: () => boolean;
+  /** The zone root as soon as it exists, still empty: every child that joins it is finished (load time, the third round). */
+  readonly onRoot?: (root: Group) => void;
 }
 
 /** What the zone system needs beyond the verbatim `ZoneHandle`. */
@@ -274,6 +276,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   const chunks = new ChunkSet(grid);
   const root = new Group();
   root.name = `ewa:zone:${spec.id}`;
+  deps.onRoot?.(root);
   const built: Built = { root, geometries: [], instanced: [], triangles: 0 };
   const lods: LOD[] = [];
   const lodChunks: ChunkRec[] = [];

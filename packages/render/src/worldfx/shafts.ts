@@ -132,6 +132,7 @@ export class SunShafts {
     m.depthWrite = false;
     m.depthTest = true;
     m.side = DoubleSide;                 // the ribbon turns to face the camera: either face may show
+    m.forceSinglePass = true;            // (and one at a time: no second draw, no second pipeline)
     m.fog = false;
     m.mrtNode = overlayMrt(true);
     m.name = 'ewa:shafts';

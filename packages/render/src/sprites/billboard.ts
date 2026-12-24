@@ -533,7 +533,11 @@ export class BillboardPool implements SpritePool {
 
   typeColorHex(t: TypeName): string { return this.typeTable[t] ?? TYPE_COLORS[t]; }
 
-  /** One billboard on the neutral set, for the §10.1.2 step-8 warm-up frame (never recycled). */
+  /**
+   * The contact shadow and a 3D body's triangle, for the §10.1.2 step-8 warm-up frame (never recycled). The card itself is
+   * `warmupCard`: every atlas compiles a program of its own when its card is first drawn, so the neutral set's (2 s of the
+   * driver's time at boot) may come behind the first view.
+   */
   warmupObject(): Group {
     if (this.warm === null) {
       this.warm = this.makeRig();
@@ -545,8 +549,20 @@ export class BillboardPool implements SpritePool {
       this.warmModelGeometry = warmupModelGeometry();
       this.warm.bodyMesh.geometry = this.warmModelGeometry;
       this.warm.body.visible = true;
+      this.warm.quad.removeFromParent();
     }
     return this.warm.group;
+  }
+
+  /** The neutral card (see `warmupObject`): compiled in the background phase. */
+  warmupCard(): Mesh {
+    this.warmupObject();
+    const c = new Mesh(this.quadGeometry, this.neutral.material);
+    c.castShadow = true; c.receiveShadow = true;
+    c.layers.mask = this.warm!.quad.layers.mask;
+    c.name = 'ewa:billboard-warmup-card';
+    c.userData = { ...this.warm!.ud, ewaCompileDeferred: true };
+    return c;
   }
 
   // ---- internals used by CreatureBillboard -----------------------------------------------------------------
