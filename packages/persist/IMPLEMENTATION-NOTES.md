@@ -452,3 +452,7 @@ dropped `variants` column, so it is replaced by a test that 0033 strips the coun
 - `companions` is keyed by creature and owner, not by creature: the story belongs to two. It goes with either.
 - `companion_memories` is not `creature_events`: the history is public (a market listing shows it), the book is its owner's.
 - `add` is one upsert for a whole party; ids are sorted, so two transactions take the rows in one order.
+
+## The bells of Skyrend (2026-12-24)
+
+- `round_bests` (0037) is keyed by player and `round`, so another round needs no table. `mine` counts who is before you with a row comparison (`best_ms`, `at`), the same order `board` sorts by.

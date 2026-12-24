@@ -9,6 +9,9 @@ import { ALL_BELLS, ROUND, bellY, bellsLeft, roundWind, windLeft } from '@ewa/co
 import type { RoundBoard } from '@ewa/protocol';
 import { place, roundLive, roundTime, useWindRoundStore } from '../state/windRound';
 import { useSessionStore } from '../state/session';
+import { useSettingsStore } from '../state/settings';
+import { padWordFor } from '../pad/glyphs';
+import { usePadLook } from '../pad/store';
 import { cx } from '../ui/cx';
 import s from './WindRoundHud.module.css';
 
@@ -71,9 +74,14 @@ function Names({ board }: { readonly board: RoundBoard }) {
   );
 }
 
+const keyName = (pad: boolean, action: 'jump' | 'sneak', code: string): string => (pad ? padWordFor(action) : null) ?? code.replace(/^Key|^Digit/, '');
+
 export function WindRoundHud() {
   const { phase, clock, at, rung, result, board } = useWindRoundStore(useShallow((st) => st));
   const now = useFrame(phase !== null, 50);
+  const binds = useSettingsStore((st) => st.keybinds);
+  const pad = usePadLook() !== null;
+  const up = keyName(pad, 'jump', binds.jump[0] ?? 'Space'); const down = keyName(pad, 'sneak', binds.sneak[0] ?? 'KeyZ');
   // down again: the card goes after a while
   useEffect(() => {
     if (result === null || phase !== null) return;
@@ -90,7 +98,10 @@ export function WindRoundHud() {
         <div className={s.layer}>
           <div className={s.hold} role="status">
             <span className={s.count}>{count}</span>
-            <span className={s.holdText}>{clock ? 'Seven bells, then the great one. With the wind you are half as fast again.' : 'Pull the socks off: seven round the edge, then the big one over the square. No clock.'}</span>
+            <span className={s.holdText}>
+              {clock ? 'Seven bells, then the great one. With the wind you are half as fast again.' : 'Pull the socks off: seven round the edge, then the big one over the square. No clock.'}
+              <span className={s.keys}>Hold {up} to climb, {down} to sink.</span>
+            </span>
           </div>
         </div>
       )}
@@ -114,12 +125,12 @@ export function WindRoundHud() {
             {!result.clock && <p className={s.line}>Forty years of wool, gone in one flight. Somebody is standing by the shrine with her neck bent the wrong way.</p>}
             {result.clock && (
               <p className={s.line}>
-                {result.before === null ? 'Your first round, and your best.' : result.ms < result.before ? `${roundTime(result.before - result.ms)} off your best.` : `Your best is still ${roundTime(result.best ?? result.ms)}.`}
+                {result.before === null ? 'Your first round, and your best.' : result.ms < result.before ? `${roundTime(result.before - result.ms)} s faster than your best.` : `Your best is still ${roundTime(result.best ?? result.ms)}.`}
                 {result.board?.mine != null && ` ${place(result.board.mine.rank)} on the board.`}
               </p>
             )}
             {result.board !== null && <Names board={{ rows: result.board.rows.slice(0, 5), mine: result.board.mine }} />}
-            {phase === 'free' && <p className={s.hint}>The bird is yours until you land.</p>}
+            {phase === 'free' && <p className={s.hint}>The bird is yours until you land. Hold {down} to come down.</p>}
           </section>
         </div>
       )}

@@ -4083,3 +4083,10 @@ follower that waits for an owner who walks up to it.
 - **`SkyShadow`** (`sprites/skyShadow.ts`): the shadow of something long and high, 22 of the pool's own contact decals along a winding line,
   each laid on the ground under it. No program and no material: the actor shadow map does not reach that high, and one more program for nine
   seconds an hour is not worth it.
+
+## The bells of Skyrend (2026-12-24)
+
+- `worldfx/windBells.ts` wears the thrown orbs' material on purpose: same four attributes (position, normal, colour, `ewaGlow`), so poles, bells, socks, lamps and streamers add no program. Only the air
+  (streaks, rings, a lamp's card) is one, and it compiles behind the first view.
+- The shared `windDir` uniform is left alone. Clouds and grass multiply it with time, so turning it makes them jump; the streamers and streaks integrate a direction of their own on the CPU.
+- A lamp's card grows with the distance at night, so eight lamps read as eight stars from the far side of the town. It is not a light and takes none of the budget.

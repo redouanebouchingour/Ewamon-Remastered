@@ -63,19 +63,23 @@ function nearestFirst(): RoundBell[] {
   return out;
 }
 /** With the wind across the town, then back along the south as it turns, up the east side, and west again over the ridge. */
-const WINDWISE = by('southhill', 'southcrag', 'eastcrag', 'eastroad', 'highcrag', 'ridge', 'shoulder');
+const WINDWISE = by('westcrag', 'southhill', 'southcrag', 'eastcrag', 'eastroad', 'highcrag', 'ridge');
+
+/** The best order, the lazy one, and forty others: every kind of turn into, across and out of the wind. */
+const ORDERS: readonly (readonly RoundBell[])[] = (() => {
+  const rng = createRng('fliers');
+  const out = [[...WINDWISE], nearestFirst()];
+  while (out.length < 42) {
+    const o = [...ROUND_BELLS];
+    for (let i = o.length - 1; i > 0; i--) { const j = rng.int(i + 1); [o[i], o[j]] = [o[j]!, o[i]!]; }
+    out.push(o);
+  }
+  return out;
+})();
 
 describe('a flight round the bells', () => {
   it('accepts every step of an honest flier, also one whose wind runs a little behind', () => {
-    // the best order, and forty others: every kind of turn into, across and out of the wind
-    const rng = createRng('fliers');
-    const orders = [WINDWISE, nearestFirst()];
-    while (orders.length < 42) {
-      const o = [...ROUND_BELLS];
-      for (let i = o.length - 1; i > 0; i--) { const j = rng.int(i + 1); [o[i], o[j]] = [o[j]!, o[i]!]; }
-      orders.push(o);
-    }
-    for (const [i, order] of orders.entries()) {
+    for (const [i, order] of ORDERS.entries()) {
       const lagMs = [0, 150, 400][i % 3]!;
       const r = fly(order, { lagMs });
       expect(r.f.over, `${order.map((b) => b.id).join('>')} lag ${lagMs}`).toBe(true);
@@ -93,11 +97,12 @@ describe('a flight round the bells', () => {
   });
 
   it('gives nothing to whoever boosts against the wind', () => {
-    for (const order of [WINDWISE, nearestFirst(), by('eastcrag', 'eastroad', 'highcrag', 'ridge', 'shoulder', 'southhill', 'southcrag')]) {
-      const fair = fly(order); const cheat = fly(order, { cheat: true });
-      expect(cheat.refused).toBeGreaterThan(0);
-      expect(cheat.ms).toBeGreaterThanOrEqual(fair.ms);
-    }
+    const fair = ORDERS.map((o) => fly(o)); const cheat = ORDERS.map((o) => fly(o, { cheat: true }));
+    const sum = (r: readonly Flown[]): number => r.reduce((n, x) => n + x.ms, 0);
+    expect(cheat.every((x) => x.refused > 0)).toBe(true);
+    // one route by itself says little (the pilot circles a bell now and then): what counts is the top of the board, and the lot
+    expect(Math.min(...cheat.map((x) => x.ms))).toBeGreaterThan(Math.min(...fair.map((x) => x.ms)) + 1000);
+    expect(sum(cheat)).toBeGreaterThan(sum(fair) * 1.1);
     expect(CRUISE_CAP).toBeLessThan(MOVEMENT.flyBoostSpeed);
     expect(WIND_CAP).toBeGreaterThan(MOVEMENT.flyBoostSpeed);
   });

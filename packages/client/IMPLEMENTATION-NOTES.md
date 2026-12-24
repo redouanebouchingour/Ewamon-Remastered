@@ -3725,3 +3725,11 @@ Weak: they do not see each other's kinds (a hunter hunts its own herd only), nob
 `fly`, and other players see their own animals, not yours.
 
 Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts`; server `scenes.test.ts`, `wild-director.test.ts`.
+
+## The bells of Skyrend (2026-12-24)
+
+- The wind's clock is the wall clock since the take-off, not the sum of the steps: a frame that dropped steps would leave the wind behind the server's. Whether a step boosted is recorded with the step, so
+  a replay after a correction flies as it flew.
+- `flight.floor` (a roof) never enters the ground a landing is measured from. A bird over a house hovers; it does not land on it.
+- `AudioDirector.play` has a rate. A sound at another rate counts as another sound (its own cooldown and its own share of `maxConcurrent`), or eight bells in a row would be one.
+- The result card is not a dialog: it owns no key, because the player may still be in the air.

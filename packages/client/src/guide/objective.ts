@@ -8,7 +8,7 @@
  * A place in another zone carries no coordinates: the way there is a road, and working out where in a zone something stands
  * lays out the whole zone (tens of ms), so that waits until the player is in it. `guide/route.ts` turns the place into a way.
  */
-import { ROUND, ROUND_FLAG_IDS, lampGuests, roundNext } from '@ewa/content';
+import { ROUND, ROUND_FLAGS, ROUND_FLAG_IDS, lampGuests, roundNext } from '@ewa/content';
 import { LEAGUE, LEGENDARY_STATICS, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, staticSpot, staticsFor, visitedFlag, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
@@ -258,6 +258,11 @@ function stepObjective(step: string, from: ZoneId | null, flags: ReadonlySet<str
 }
 
 /** The next gym, and a word on whether the team is ready for it. */
+/** What Sylvane judges: the wind of his hall blows over the town too, and there is a bird to feel it on (.design/skyrend.md). */
+function skyWord(flags: ReadonlySet<string>): string {
+  return flags.has(ROUND_FLAGS.bells) ? 'The wind in his hall is the one you flew in: behind you first, then behind him.' : 'The wind in his hall is the one over the town. Ring the bells first, and you have felt it.';
+}
+
 function gymObjective(p: Progression, party: Inventory['party'], from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
   const l = GYMS.find((g) => !p.badges.includes(g.badge!));
   if (l === undefined) return null;
@@ -277,7 +282,7 @@ function gymObjective(p: Progression, party: Inventory['party'], from: ZoneId | 
   return {
     id: `gym:${l.id}`,
     title: `Challenge ${l.name}`,
-    why: `${l.type} type, strongest Lv ${top}. Win and you hold badge ${n} of 8.`,
+    why: `${l.type} type, ${l.doubles === true ? 'two against two, ' : ''}strongest Lv ${top}. ${l.id === 'draco_gym' ? skyWord(flags) : `Win and you hold badge ${n} of 8.`}`,
     place: leaguePlace(l, from, flags),
     count: null,
   };

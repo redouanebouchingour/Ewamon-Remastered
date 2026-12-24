@@ -116,6 +116,11 @@
   color: var(--text-hi);
 }
 
+.keys {
+  display: block;
+  color: var(--text-1);
+}
+
 .roseBox {
   position: absolute;
   inset-block-end: 92px;

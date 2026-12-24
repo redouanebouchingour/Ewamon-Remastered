@@ -2085,3 +2085,13 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
   other half ran from. No draw of the rng: every seeded stream is what it was.
 - `POST /sights/:id` (`rest/routes/scenes.ts`) keeps `seen:sight:<id>`. The client says it saw one; the server only checks that there is such a
   sight and that its flag is held (the serpent waits for the title). Nothing is paid for it, so there is nothing to gain by lying.
+
+## The bells of Skyrend (2026-12-24)
+
+- `game/windRound.ts` is pure and holds the whole judgement; the room only hands it positions it accepted. `wind-round.test.ts` flies it with a pilot over 42 routes: that is how the cosine of 0.3 came
+  about. A flier who turns downwind gains speed before the turn is through, and the client's own 0.5 refused one such step, after which the flier stood in the air for good.
+- That standstill was older than the bells: `validateFlight` measures a climb from the last accepted height, and the client went on climbing from its own. The client now takes the height back with the
+  position (`reconcile(..., alt)`), in Ewa Utopia too.
+- The wind's grace (700 ms) counts from accepted steps only, so a refused one buys nothing. Boosting all the time costs a cheat more in corrections than it wins, over all 42 and on the fastest. With 900 ms and a cosine of 0.2 it did win
+  up to 1.4 s: measure both ways before widening either.
+- `flightUntil` (the updraft's hold) is reused for the three seconds on the perch.

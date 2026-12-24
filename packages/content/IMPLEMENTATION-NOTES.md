@@ -1334,3 +1334,10 @@ Build time in ms (smallest of 12 runs before, 90 after, the two alternating on a
 
 The first build in a fresh process, before the engine has compiled the code, takes longer: 80 to 260 ms for an ordinary zone and 340 to
 470 ms for `ewa_utopia` (before: 170 to 920 ms, and 3.3 s), its longest slice 8.5 ms and 11.5 ms.
+
+## The bells of Skyrend (2026-12-24)
+
+- `data/windRound.ts` imports only types, because `interiors.ts`, `flags.ts` and `data/quests.ts` read it; everything that needs a heightfield is in `windRound.ts`.
+- The seven places were searched, not drawn: of 12,000 sets of seven natural spots, with a wind that turns every 6, 7 or 8 s, the ones where the nearest bell first is a fifth slower than the best order. Move one and
+  run `wind-round.test.ts` (server).
+- Ottla is a redress of house 2 (`withSpinner`), so no hall moves. The server knows her by `ROUND_SPINNER`, like the four of Team Ewamon HQ.

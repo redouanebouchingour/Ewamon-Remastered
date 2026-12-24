@@ -22,13 +22,14 @@ export interface RoundBell {
 
 /** Seven round the edge of the mountain, in any order. */
 export const ROUND_BELLS: readonly RoundBell[] = Object.freeze([
-  { id: 'southhill', name: 'the south hill', x: -41, z: 64, up: 10, note: 1.5 },
-  { id: 'southcrag', name: 'the south crag', x: 28, z: 47, up: 8, note: 1.68 },
-  { id: 'eastcrag', name: 'the east crag', x: 57, z: 14, up: 9, note: 1.89 },
-  { id: 'eastroad', name: 'the Ascent road', x: 60, z: -14, up: 9, note: 2 },
-  { id: 'highcrag', name: 'the high crag', x: 43, z: -37, up: 11, note: 2.25 },
+  { id: 'southhill', name: 'the south hill', x: -41, z: 64, up: 11, note: 1.5 },
+  { id: 'southcrag', name: 'the south crag', x: 28, z: 47, up: 11, note: 1.68 },
+  { id: 'eastcrag', name: 'the east crag', x: 57, z: 14, up: 13, note: 1.89 },
+  { id: 'eastroad', name: 'the Ascent road', x: 60, z: -14, up: 13, note: 2 },
+  { id: 'highcrag', name: 'the high crag', x: 43, z: -37, up: 13, note: 2.25 },
   { id: 'ridge', name: 'the ridge', x: -6, z: -70, up: 11, note: 2.52 },
-  { id: 'shoulder', name: 'the shoulder', x: -62, z: -68, up: 9, note: 2.83 },
+  // the first one a newcomer sees, over the trees of the west road
+  { id: 'westcrag', name: 'the west crag', x: -47, z: 28, up: 14, note: 2.83 },
 ]);
 
 /** The great one over the square: it counts once the seven have rung, and it stops the clock. */

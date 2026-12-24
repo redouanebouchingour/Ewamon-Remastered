@@ -8,11 +8,11 @@ import { ROUND, bellDistance, bellsLeft, canFlySpecies, roundMode, withWind } fr
 import { MOVEMENT, MOVEMENT_VALIDATION } from '@ewa/protocol';
 
 /** A step may be this much ahead of the server's wind (ms): the first message of a flight can be the late one. */
-export const WIND_AHEAD_MS = 400;
+export const WIND_AHEAD_MS = 250;
 /** After the last step with the wind a flier may still be slowing down, or not know yet that it swung (ms). */
-export const WIND_GRACE_MS = 900;
+export const WIND_GRACE_MS = 700;
 /** How closely "with the wind" is read here: wider than the flier's own rule, because a flier who turns downwind gains speed before the turn is through. */
-export const WIND_COS = 0.2;
+export const WIND_COS = 0.3;
 
 export const CRUISE_CAP = MOVEMENT.flySpeed * MOVEMENT_VALIDATION.speedTolerance;
 export const WIND_CAP = MOVEMENT.flyBoostSpeed * MOVEMENT_VALIDATION.speedTolerance;

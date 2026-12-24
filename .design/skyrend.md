@@ -5,15 +5,15 @@ a serpyre from the zone behind the town.
 
 ## The idea in one breath
 
-Skyrend hung a bell for every badge: seven round the edge of the mountain, and the great one over the square. Whoever climbs this far flies the
-round and rings them. Nobody has for forty years, so the town put a sock on every bell to get some sleep. You take the socks off.
+Skyrend hung a bell for every badge: seven round the edge of the mountain, and the great one over the square. Whoever came for more than the badge
+flew the round and rang them. Nobody has for forty years, so the town put a sock on every bell to get some sleep. You take the socks off.
 
 ## What the player notices
 
 1. **Eight tall poles with something woollen on top.** They stand on the crags and the ridge from the first step into town, with long streamers
    that all lean the same way. A bell in a sock says nothing.
-2. **The book.** Under-keeper Rowan Vane keeps the challengers' book. The last line is forty years old, and it is somebody you know: Wynn,
-   twenty-one, of Stormrook. Seven bells. She never rang the eighth.
+2. **The book.** Under-keeper Rowan Vane keeps the bell-book. Plenty come up for the badge; nobody has asked about the bells for forty years. The last line
+   is somebody you know: Wynn, twenty-one, of Stormrook. Seven bells. She never rang the eighth.
 3. **The socks.** The wool-spinner knitted them, the winter it was clear that nobody was coming. She has also knitted a scarf for the next
    challenger every year since. There are forty.
 4. **The first flight.** The roost-keeper lends you his hoarfrowl. No clock. Fly up, pull seven socks and then the great one. Each bell has its
@@ -38,7 +38,7 @@ teaches the last hall without a word about it.
   equally fast.
 - **Hold** three seconds on the perch, then the wind takes you. The clock starts when the server accepts the first flown step, so a slow line costs nothing.
 - **Wind** along the east-west line, off the Ascent first (blowing west), turning every 7 s. Flying within 60 degrees of it gives 19 m/s, anything else 13.
-- **Bells**: seven in any order, the great one last. Passing within 5 m rings it.
+- **Bells**: seven in any order, the great one last. Passing within 5 m rings it. Over a roof the bird climbs by itself.
 - **End**: the last bell stops the clock. The bird is yours until you land. Landing early ends the round, and so do two and a half minutes.
 - **The server** knows the wind, checks every step's speed against it, sees each bell passed on its own accepted positions, and writes the time.
   The client sends steps and the wish to start, never a time.
@@ -54,7 +54,7 @@ teaches the last hall without a word about it.
 | who | where | what the wait did |
 |---|---|---|
 | Rowan Vane, under-keeper | by the shrine (was there) | dusts a book nobody writes in |
-| Ottla, the wool-spinner | her house, `skyrend.house3` | forty scarves, eight socks |
+| Ottla, the wool-spinner | her house, `skyrend.house2` | forty scarves, eight socks |
 | the roost-keeper | the roost (was there) | keeps a bird saddled for a stranger, every morning |
 | the astronomer | (was there) | never looked down |
 
@@ -66,6 +66,12 @@ also why it is Wynn who says they have waited forty years. Zeon is no exception:
 The serpyre stays in the quest, because saves hold it. It now comes to the town: a serpyre cannot leave a lamp alone (its Dex page says so). Once the
 eight lamps burn, serpyre are in the grass at Skyrend, at the levels the Ascent has them, and a quest that asks for one meets one in one encounter of
 five, as everywhere. Whoever would rather climb still can.
+
+## The road to Sylvane
+
+Nobody explains the last hall. The guide says his wind is the one over the town; the roost-keeper says what to do when it is against you (go across it, or go up); you fly in it, twice; Rowan
+Vane says what Sylvane asked about you ("what you did when the wind was against you"); then Sylvane says his line and the strip over the arena shows the same arrow turning. Whoever walks past all of
+it can: no step of it is a gate.
 
 ## Data and layers
 
