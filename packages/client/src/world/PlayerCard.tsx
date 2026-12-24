@@ -72,7 +72,7 @@ function send(kind: 'challenge' | 'tradeRequest', targetId: string): boolean {
     getWorldSession().send(kind, { targetId });
     return true;
   } catch (e) {
-    toast('danger', e instanceof Error ? e.message : 'Could not send.');
+    toast('danger', e instanceof Error ? e.message : 'That did not go through. Try again.');
     return false;
   }
 }
@@ -289,7 +289,7 @@ function PlayerCardBody({ id, name }: { readonly id: string; readonly name: stri
             </Button>
           </div>
           {confirmBlock && <p className={s.caption}>Blocking stops messages, friend requests, challenges, trades and chat between you. It ends a friendship.</p>}
-          {failed && <p className={s.caption}>Could not load this trainer's card. The actions still work.</p>}
+          {failed && <p className={s.caption}>We could not fetch the rest of this card. The buttons still work.</p>}
         </div>
       </div>
     </Modal>

@@ -81,8 +81,8 @@ export function WeatherSection() {
       <h4 className={l.sectionTitle}>Weather from real life</h4>
       <p className={l.caption}>
         Play in the weather of a city you choose. In the world and in your battles you get its weather instead of the zone&apos;s, and the
-        types that like it turn up more often in tall grass. The server asks Open-Meteo for the weather at that place, to about 10 km, and
-        sends nothing about you.
+        types that like it turn up more often in tall grass. We ask Open-Meteo for the weather at that place, to about 10 km, and send
+        nothing about you.
       </p>
       {loaded && city !== null && (
         <div className={s.current} data-testid="weather-current">

@@ -13,6 +13,7 @@ import type { CreatureInstance } from '@ewa/core';
 import { evolveCreature, preloadEvolution } from '../app/evolution';
 import { displayName, itemInfo, move as moveDef, species, speciesName } from '../data/content';
 import { ApiFailure, apiFetch } from '../net/api';
+import { describeError } from '../net/errors';
 import { MoveList, MoveRow } from '../screens/detail/MoveRow';
 import { skipHint } from '../screens/detail/rules';
 import { toast } from '../state/notifications';
@@ -45,7 +46,7 @@ async function benchMove(c: CreatureInstance, move: string): Promise<void> {
 }
 
 function failure(e: unknown): string {
-  return e instanceof ApiFailure ? e.error.code : 'network';
+  return e instanceof ApiFailure ? describeError(e) : 'Try again in a moment.';
 }
 
 /**
@@ -79,7 +80,7 @@ function Evolve({ p: queued, c }: { readonly p: Extract<QueuedPrompt, { kind: 'e
       await evolveCreature(c, p.into);
       next();
     } catch (e) {
-      toast('danger', `Evolution failed (${failure(e)}).`);
+      toast('danger', `${displayName(c)} did not evolve. ${failure(e)}`);
       setBusy(false);
     }
   };
@@ -127,7 +128,7 @@ function LearnMove({ p, c }: { readonly p: Extract<QueuedPrompt, { kind: 'learnM
       toast('success', `${displayName(c)} learned ${p.move}!`);
       next();
     } catch (e) {
-      toast('danger', `Could not learn ${p.move} (${failure(e)}).`);
+      toast('danger', `${displayName(c)} did not learn ${p.move}. ${failure(e)}`);
       setBusy(false);
     }
   };

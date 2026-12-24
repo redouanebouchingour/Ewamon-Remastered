@@ -96,15 +96,15 @@ export const BIOME_TYPES: Readonly<Partial<Record<Biome, readonly TypeName[]>>> 
 const PRIORITY: readonly AmbientKind[] = ['rare', 'lowHp', 'zone', 'night', 'place'];
 
 const TEMPLATES: Readonly<Record<Exclude<AmbientKind, 'place'>, readonly string[]>> = {
-  rare: ['Psst! Look, a {what} over there!', 'A {what}! Did you see it?', 'Ooh, a {what} nearby!'],
+  rare: ['Psst! Over there: {what}!', 'Look, look, {what}! Did you see it?', 'Ooh, {what}, right there!'],
   lowHp: ['Ow... I need a rest.', 'Hurts a bit. Healer soon?', 'Tired... slow down please.'],
-  zone: ['{zone}! New smells here.', 'Ooh, {zone}. Let us look around!', '{zone}... what is here?'],
-  night: ['It is getting dark. Stay close.', 'Night now. I stay near you.', 'Stars coming out!'],
+  zone: ['{zone}! New smells here.', 'Ooh, {zone}. Can we look around?', '{zone}... what is here?'],
+  night: ["It's getting dark. Stay close.", 'Night now. I stay near you.', 'Stars coming out!'],
 };
 
 const PLACE_LINES = {
   water: ['Water! Can I splash?', 'The water calls me!', 'Ooh, the water. Swim time?'],
-  home: ['This place feels like home.', 'I like it here. It feels like me!', 'Home feelings here.'],
+  home: ['This place feels like home.', 'I like it here. It feels like me!', 'Smells like home here.'],
 } as const;
 
 function fill(tpl: string, vars: Readonly<Record<string, string>>): string {

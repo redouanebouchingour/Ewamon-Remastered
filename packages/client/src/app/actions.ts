@@ -67,8 +67,8 @@ export async function loginAction({ request }: ActionFunctionArgs) {
 }
 
 const REGISTER_FIELD_COPY: Readonly<Record<string, string>> = {
-  username: '3–20 characters: lowercase letters, digits or _.',
-  email: 'Enter a valid email address.',
+  username: 'Use 3 to 20 characters: lowercase letters, digits or _.',
+  email: 'Enter an email address, like you@example.com.',
   password: 'Use 8 to 128 characters.',
 };
 

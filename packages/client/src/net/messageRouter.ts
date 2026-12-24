@@ -24,11 +24,11 @@ import type { WorldSession } from './WorldSession';
 const EXPLAINED_DETAILS: ReadonlySet<string> = new Set(['leagueLocked', 'sceneSpent', ...FAST_TRAVEL_REFUSALS, ...FIELD_POWER_REFUSALS, ...UPDRAFT_REFUSALS]);
 
 const ERROR_TEXT: Readonly<Record<string, string>> = {
-  notAllowed: 'That is not allowed right now.',
+  notAllowed: 'You cannot do that right now.',
   notFound: 'That is no longer there.',
-  busy: 'Busy. Try again in a moment.',
-  invalidPayload: 'The server rejected that request.',
-  internal: 'The server hit a problem. Try again.',
+  busy: 'Something else is still going on. Try again in a moment.',
+  invalidPayload: 'That did not go through. Try again.',
+  internal: 'Something broke on our side. Try again in a moment.',
 };
 
 /** Phase C1: refusal details with their own copy (the raid flow's raidJoin / raidCatch answers among them) */
@@ -37,15 +37,25 @@ const DETAIL_TEXT: Readonly<Record<string, string>> = {
   throwCooldown: 'Catch your breath before the next throw.',
   noLine: "You can't get a clear throw from here.",
   unknownOrb: 'That is not an orb.',
-  noRoamers: 'Nothing roams here to throw at.',
+  noRoamers: 'There is nothing here to throw at.',
   mounted: 'Get down to throw an orb.',
   tooFar: 'You are too far away: walk closer.',
   badges: 'You need more badges for that.',
   full: 'That raid is full.',
   started: 'That raid has already started.',
   noParty: 'Your party needs healing first.',
-  noWindow: 'The catch window has closed.',
+  noWindow: 'Too late: the chance to catch it is gone.',
   noOrb: 'You have no orb of that kind.',
+  // the world's own refusals
+  inBattle: 'Finish your battle first.',
+  inTrade: 'Finish your trade first.',
+  inScene: 'There is a scene going on. Wait until it is over.',
+  noUsableParty: 'Your party needs healing first.',
+  alreadyBeaten: 'You have beaten them already.',
+  rematchLater: 'They want a rest first. Come back another day.',
+  alreadyTaken: 'You picked that up already.',
+  alreadyCleared: 'That is out of the way already.',
+  needSurf: 'That one lives in the water. Surf over to it.',
 };
 
 /**
@@ -60,7 +70,7 @@ export function challengeResultText(m: Extract<ServerMessage, { type: 'challenge
   if (m.result === 'declined') return 'Challenge declined.';
   if (m.result === 'expired') return 'Challenge expired.';
   const r = m.reason;
-  if (r === undefined) return 'That trainer is unavailable.';
+  if (r === undefined) return 'They cannot battle right now.';
   const mine = r.playerId === selfId;
   switch (r.code) {
     case 'noUsableParty':
@@ -117,7 +127,7 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
         toast('warn', DETAIL_TEXT[m.detail]!);
         return;
       }
-      toast('warn', m.detail !== null && m.detail.length > 0 && m.code !== 'internal' ? `${ERROR_TEXT[m.code] ?? 'Refused'} (${m.detail})` : (ERROR_TEXT[m.code] ?? 'Refused.'));
+      toast('warn', ERROR_TEXT[m.code] ?? 'That did not work. Try again in a moment.');
       return;
     case 'dm':
       useNotificationsStore.getState().bumpDm(m.fromName);

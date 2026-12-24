@@ -147,14 +147,14 @@ const REFUSAL_TEXT: Readonly<Record<DreamRefusal, string>> = {
   notReady: 'Everyone has to pick and be ready first.',
   badPicks: 'Pick one to three creatures from your party.',
   phase: 'Not now.',
-  woken: 'You have woken: you can only watch now.',
+  woken: 'You woke up. You can walk with them, but not fight.',
   inBattle: 'Not while someone is in a battle.',
   echoBusy: 'A crewmate is already facing that echo.',
-  beaten: 'That is already gone.',
+  beaten: 'That one is done already.',
   sealed: 'The Waking Stair is still sealed.',
   tooFar: 'Too far away.',
   noRelic: 'That relic is not on offer.',
-  badHolder: 'A held relic needs one of your standing creatures.',
+  badHolder: 'Give it to one of your creatures that can still fight.',
 };
 
 function roomLimitKey(type: ClientMessageType): LimitKey {

@@ -28,7 +28,7 @@ const COMPANY = ['glimfin', 'cindercap', 'ampmite', 'slushpup', 'bramblecub', 'v
 
 export const TIPS: readonly string[] = [
   'A weakened Ewamon is easier to catch, and one that sleeps is easier still.',
-  'Your whole team learns from a battle, also the ones that stayed on the bench.',
+  'Your whole team learns from a battle, even the ones that stayed on the bench.',
   'The healer in a town costs nothing. Go by before you leave.',
   'The map brings you back to any town you have been to, for free.',
   'Wild Ewamon live in tall grass. A town square has none.',
@@ -126,7 +126,7 @@ export function WaitingLine({ line, silent, onLeave }: WaitingLineProps) {
         <p className={s.how}>
           {fellBack
             ? 'You were away for a while, so your place went to somebody else. You are in the line again.'
-            : 'You go in by yourself when it is your turn. Leave this tab open. Loading the page again is fine, you keep your place.'}
+            : 'You go in by yourself when it is your turn. Leave this tab open. You can reload the page and keep your place.'}
         </p>
         <Button variant="ghost" onClick={onLeave} className={s.leave ?? ''}>
           Leave the line

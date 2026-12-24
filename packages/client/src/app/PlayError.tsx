@@ -25,7 +25,7 @@ export function PlayError() {
         <p className={s.detail}>{detail}</p>
         <div className={s.actions}>
           <Button variant="primary" size="lg" icon="refresh" busy={revalidator.state === 'loading'} onClick={() => void revalidator.revalidate()}>
-            Retry
+            Try again
           </Button>
           <Button
             variant="ghost"

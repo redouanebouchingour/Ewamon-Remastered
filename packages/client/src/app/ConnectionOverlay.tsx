@@ -143,28 +143,28 @@ export function ConnectionOverlay() {
       : reason === 'replaced'
         ? 'Playing somewhere else?'
         : reason === 'restarted'
-          ? 'The world server restarted'
+          ? 'The world is restarting'
           : reason === 'kicked'
-            ? 'Disconnected by the server'
+            ? 'You fell out of the world'
             : 'Connection lost';
   const detail =
     connection === 'reconnecting'
-      ? `Attempt ${Math.max(1, attempt)} of ${RECONNECT_DELAYS_MS.length}. Your progress is safe on the server.`
+      ? `Attempt ${Math.max(1, attempt)} of ${RECONNECT_DELAYS_MS.length}. Your progress is saved.`
       : back !== null
         ? back.etaS !== null && back.etaS > SHORT_WAIT_S
           ? `The world is open again. Everybody goes back in one after another, and your place is kept: about ${back.etaS} seconds.`
           : 'The world is open again. Your place is kept, and it is nearly your turn to go back in.'
       : reason === 'replaced'
-        ? 'This account joined the world from another tab or device. Only one session can play at a time.'
+        ? 'Your account is in the world in another tab or on another device. It can only be in one place at a time.'
         : reason === 'restarted'
           ? trying
             ? 'Your progress is saved. You go back in by yourself as soon as it is up, usually within a minute.'
-            : 'Your progress is saved on the server. Rejoin when it is back up.'
+            : 'Your progress is saved. Give it a minute, then try again.'
           : reason === 'kicked'
-            ? 'Your game and the server got out of step. Your progress is saved: go back in.'
+            ? 'Your game and ours got out of step. Your progress is saved. Try again to go back in.'
             : trying
-              ? 'The world server is not answering. Your progress is saved, and you go back in by yourself as soon as it does.'
-              : 'The world server stopped answering. Your progress is saved on the server.';
+              ? 'The world is not answering. Your progress is saved, and you go back in by yourself as soon as it does.'
+              : 'The world stopped answering. Your progress is saved. Try again in a moment.';
 
   return (
     <div className={s.scrim} role="alertdialog" aria-modal="true" aria-labelledby="conn-title" data-connection data-testid="connectionoverlay">

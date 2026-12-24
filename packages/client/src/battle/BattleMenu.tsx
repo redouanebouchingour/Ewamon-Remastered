@@ -643,7 +643,7 @@ export function BattleMenu() {
       ? raid !== null
         ? catchWindow
           ? 'Throwing…'
-          : 'Waiting for the round to resolve…'
+          : 'Waiting for the other trainers…'
         : b.expectedMs > 0
           ? 'Waiting for the turn…'
           : 'Waiting for the other trainer…'
@@ -718,7 +718,7 @@ export function BattleMenu() {
               aria-current={on ? 'true' : undefined}
               aria-keyshortcuts={menu === 'root' ? String(i + 1) : undefined}
               disabled={railDisabled(r.key)}
-              title={r.key === 'run' && runWhy !== null ? runWhy : r.key === 'bag' && dreaming ? (inDenRun ? 'No bag reaches the den.' : 'No bag reaches a dream.') : r.key === 'bag' && hardcore ? 'Hardcore: no bag items in battle.' : undefined}
+              title={r.key === 'run' && runWhy !== null ? runWhy : r.key === 'bag' && dreaming ? (inDenRun ? 'Your bag stays outside the den.' : 'You cannot take your bag into a dream.') : r.key === 'bag' && hardcore ? 'Hardcore run: no bag in battle.' : undefined}
               onClick={() => command(r.key)}
             >
               <kbd className={cx(s.key, menu !== 'root' && s.keyIdle)}>{i + 1}</kbd>

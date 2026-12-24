@@ -125,7 +125,7 @@ describe('/forgot', () => {
     overrides['/auth/forgot'] = () => json({ code: 'rateLimited' }, 429, { 'retry-after': '3600' });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'qa@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
-    await screen.findByText(/Too many requests/, {}, SLOW);
+    await screen.findByText(/That was too often in a row/, {}, SLOW);
   });
 });
 
@@ -133,7 +133,7 @@ describe('/reset?token=', () => {
   it('without a token: the "not valid" state with a link to ask again', async () => {
     mount(['/reset']);
     await screen.findByTestId('reset', {}, SLOW);
-    expect(screen.getByText(/This reset link is not valid/)).toBeTruthy();
+    expect(screen.getByText(/This reset link does not work/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ask for a new link' })).toBeTruthy();
   });
 

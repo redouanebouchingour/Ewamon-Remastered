@@ -40,7 +40,7 @@ export function GuildScreen() {
   if (!guilds.available) {
     return (
       <Panel title="Guild" eyebrow="Companions" onClose={close}>
-        <Unavailable icon="guild" feature="Guilds" hint="Founding, joining and guild chat arrive with the server's social update." />
+        <Unavailable icon="guild" feature="Guilds" hint="Nobody can found or join a guild here yet. Look in again later." />
       </Panel>
     );
   }
@@ -89,7 +89,7 @@ export function GuildScreen() {
                     </span>
                   ),
                 },
-                { key: 'motd', header: 'Message of the day', render: (g) => <span className={l.caption}>{g.motd || '-'}</span> },
+                { key: 'motd', header: 'Guild message', render: (g) => <span className={l.caption}>{g.motd || '-'}</span> },
                 { key: 'members', header: 'Members', width: 100, align: 'end', render: (g) => <span className={l.mono}>{g.memberCount} / 50</span> },
                 {
                   key: 'join',

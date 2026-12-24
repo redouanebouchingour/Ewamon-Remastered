@@ -38,7 +38,7 @@ export function ListingDetail() {
   if (data === null) {
     return (
       <aside className={l.detail}>
-        <EmptyState icon="market" tone="unavailable" title={missing ? 'Listing not found' : 'Unavailable'} hint={missing ? 'It may have ended or been cancelled.' : 'The marketplace is not live on this server yet.'} action={<Button onClick={back}>Back to listings</Button>} />
+        <EmptyState icon="market" tone="unavailable" title={missing ? 'Listing not found' : 'Not open yet'} hint={missing ? 'It may have ended or been cancelled.' : 'Nobody can list or bid here yet. The shops in town are open.'} action={<Button onClick={back}>Back to listings</Button>} />
       </aside>
     );
   }

@@ -164,7 +164,7 @@ export async function openLossReview(o: PhraseOptions & { readonly model?: boole
   if (useLossReviewStore.getState().review?.battleId === log.battleId) return;
   const save = currentSave();
   const report = lossReport(log, save);
-  const lines = report === null ? ['Nothing landed in that battle: try again with a full party.'] : fallbackLines(report);
+  const lines = report === null ? ['Nobody landed a hit in that one, so there is nothing to learn from it. Try again with a full party.'] : fallbackLines(report);
   const useModel = (o.model ?? MODEL_ON) && report !== null;
   useLossReviewStore.setState({ review: { battleId: log.battleId, report, text: null, lines, pending: useModel } });
   if (!useModel || report === null) return;

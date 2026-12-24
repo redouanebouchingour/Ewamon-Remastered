@@ -100,7 +100,7 @@ afterEach(() => {
 
 const noErrors = (): void => {
   expect(screen.queryByTestId('playerror')).toBeNull();
-  expect(screen.queryByText('This panel failed to load')).toBeNull();
+  expect(screen.queryByText('This page would not open')).toBeNull();
 };
 
 describe('every route renders', () => {
@@ -145,7 +145,7 @@ describe('every route renders', () => {
     await screen.findByTestId('register');
     // the look and the first companion are chosen inside the opening (§20.5.11), not on the form
     expect(screen.queryAllByTestId('creaturecard')).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Begin' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeTruthy();
   });
 
   it('/ shows the landing page without a session and redirects to /play with one', async () => {
@@ -172,7 +172,7 @@ describe('every route renders', () => {
 
   it('server routes that are not live render their unavailable state, not an error', async () => {
     mount(['/play/guild']);
-    await screen.findByText('Guilds: not live yet');
+    await screen.findByText('Guilds: not open yet');
     noErrors();
   });
 
@@ -220,7 +220,7 @@ describe('the canvas host (rule 1)', () => {
     await screen.findByTestId('panel');
     const host = screen.getByTestId('canvashost');
     await act(() => router.navigate('/play/dex'));
-    await screen.findByText('This panel failed to load');
+    await screen.findByText('This page would not open');
     expect(screen.getByTestId('canvashost')).toBe(host);
     expect(screen.getByTestId('topbar')).toBeTruthy();
   });

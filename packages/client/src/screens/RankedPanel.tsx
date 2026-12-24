@@ -76,7 +76,7 @@ export function RankedPanel() {
                 <dd className={s.statValue}>±{rankedWindow(elapsed)}</dd>
               </div>
             </dl>
-            <p className={s.copy}>The window widens the longer you wait. You can keep playing; the match finds you anywhere.</p>
+            <p className={s.copy}>The longer you wait, the wider we search. You can keep playing; the match finds you anywhere.</p>
             <div className={s.actions}>
               <Button variant="secondary" onClick={() => send('leave')}>
                 Leave queue

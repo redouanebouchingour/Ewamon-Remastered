@@ -133,8 +133,8 @@ export function LandingPage() {
           </h1>
           <div className={s.pitch}>
             <p className={s.lede}>
-              Ewamon Remastered is a creature-catching world you walk through with everyone else who is online. It runs in your browser and
-              it is free.
+              Ewamon are creatures to catch, train and walk the roads with, in a world you share with everyone who is online. It runs in your
+              browser and it is free.
             </p>
             <PlayLink />
           </div>
@@ -167,7 +167,8 @@ export function LandingPage() {
           </div>
           <Words id="landing-catch" title="Look in the tall grass">
             <p>
-              Wear a wild Ewamon down, throw an orb, and it can join your team of six. Some only come out after dark, so go back at night.
+              Wear a wild Ewamon down, throw an orb, and it can join your team of six. Some only come out after dark: Ash Route has Blotkit, but
+              not before nightfall.
             </p>
           </Words>
         </section>
@@ -176,8 +177,8 @@ export function LandingPage() {
           <Shot p={BATTLE} sizes="100vw" />
           <Words id="landing-battle" title="Pick a move, take the hit" className={s.over}>
             <p>
-              Battles go turn by turn: wild Ewamon, trainers on the road, eight gym leaders, then the Champion. Once a battle, some Ewamon
-              change form. When you have had enough of the computer, fight other players: level 50, ranked, or the weekly cup.
+              Battles go turn by turn: wild Ewamon, trainers on the road, eight gym leaders, then the Champion. Some Ewamon can change form, once
+              a battle. When you have had enough of the computer, fight other players for a rating, or in the weekly cup.
             </p>
           </Words>
         </section>
@@ -188,8 +189,8 @@ export function LandingPage() {
           </div>
           <Words id="landing-raid" title="Bring three friends">
             <p>
-              In a raid, up to four trainers face one giant. For three turns you can make your own Ewamon a giant too. The Dreamrift is a
-              different dungeon every day, for one to four. And you can trade, chat and start a guild.
+              In a raid, up to four trainers face one giant, nine metres tall at the least. For three turns your own Ewamon can be a giant too.
+              The Dreamrift is a different dungeon every day, for one to four. Between fights you can trade, chat or start a guild.
             </p>
           </Words>
         </section>
@@ -198,8 +199,8 @@ export function LandingPage() {
           <Shot p={UTOPIA} sizes="100vw" />
           <Words id="landing-utopia" title="Fly over Ewa Utopia" className={s.over}>
             <p>
-              Eleven regions of open land, from your fourth badge. Ewamon graze, hunt, sleep and charge here in plain sight. Sneak up and aim
-              your throw, or get on the back of your own: fifteen kinds carry you over land, eleven fly.
+              Eleven regions of open land, once you have four badges. Ewamon graze, hunt and sleep here in plain sight, and some of them charge.
+              Sneak up and aim your throw, or get on the back of your own: fifteen kinds carry you over land, eleven fly.
             </p>
           </Words>
         </section>
@@ -236,7 +237,7 @@ export function LandingPage() {
               {(['a', 'b', 'x', 'y'] as const).map((b) => <span key={b}><PadGlyph id={b} family="playstation" /></span>)}
             </p>
             <Words id="landing-pad" title="Or pick up a controller">
-              <p>Walking, battles and every menu work with one.</p>
+              <p>Walking, battles and every menu work with one. The keyboard is only for typing.</p>
             </Words>
           </div>
         </section>
@@ -252,7 +253,7 @@ export function LandingPage() {
           <h2 id="landing-end" className={s.heading}>
             Glimfin, Bramblecub or Cindercap?
           </h2>
-          <p>Your first partner is one of these three.</p>
+          <p>One of these three is your first partner, and follows you out of town.</p>
           <PlayLink />
         </section>
       </main>

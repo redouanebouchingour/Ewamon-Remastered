@@ -203,7 +203,7 @@ describe('/play/players/:username', () => {
     mount('/play/players/ghost_user');
     const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
     await within(panel).findByText('No trainer by that name');
-    expect(screen.queryByText('This panel failed to load')).toBeNull();
+    expect(screen.queryByText('This page would not open')).toBeNull();
   });
 });
 

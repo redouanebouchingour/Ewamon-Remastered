@@ -207,7 +207,7 @@ export function QuestScreen() {
       ) : (
       <div className={s.acts}>
         <FirstDayCard p={p} fetcher={fetcher} />
-        {open.length === 0 && <EmptyState icon="quest" title="Every quest is complete" hint="The journal has nothing left to ask of you." />}
+        {open.length === 0 && <EmptyState icon="quest" title="Every quest is complete" hint="Nobody in Ewa has a job left for you." />}
         {ACTS.map((act) => {
           const list = open.filter((r) => r.q.act === act);
           if (list.length === 0) return null;

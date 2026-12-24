@@ -39,8 +39,8 @@ export const DEVICE_RECOVERY = Object.freeze({
   /** More than this many losses inside `lossWindowMs` → give up (a GPU that keeps resetting). */
   maxLosses: 3,
   lossWindowMs: 60_000,
-  label: 'Restoring the renderer (the graphics device was reset)',
-  giveUp: 'The graphics device keeps resetting. Reload the page to continue.',
+  label: 'Your graphics card started over. Bringing the picture back',
+  giveUp: 'Your graphics card keeps starting over. Reload the page to go on.',
 });
 
 export type RecoveryOutcome = 'recovered' | 'disposed' | 'failed' | 'merged';

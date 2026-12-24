@@ -338,7 +338,7 @@ export function DenSwap({ view }: { readonly view: DenStateView }) {
           <span className={s.offerCard}>
             <CreatureSprite speciesId={offer.speciesId} shiny={offer.shiny} size="md" />
             <span className={s.offerName}>{speciesName(offer.speciesId)}</span>
-            <span className={s.offerText}>Lv {offer.level} · full hp</span>
+            <span className={s.offerText}>Lv {offer.level} · full HP</span>
           </span>
         </div>
         <ul className={s.holderList} aria-label="Give up">
@@ -390,7 +390,7 @@ export function DenResults({ view }: { readonly view: DenStateView }) {
   const lines: { readonly value: string; readonly label: string }[] = [];
   if (rw !== null) {
     if (rw.money > 0) lines.push({ value: `+${rw.money.toLocaleString('en-US')}`, label: 'money' });
-    if (rw.trainerExp > 0) lines.push({ value: `+${rw.trainerExp}`, label: 'trainer exp' });
+    if (rw.trainerExp > 0) lines.push({ value: `+${rw.trainerExp}`, label: 'trainer EXP' });
     for (const [item, qty] of Object.entries(rw.items)) if (qty > 0) lines.push({ value: `+${qty}`, label: itemInfo(item).name });
   }
   return (
@@ -437,7 +437,7 @@ export function DenResults({ view }: { readonly view: DenStateView }) {
             ))}
           </ul>
         ) : (
-          <p className={s.caption}>{r.depth > 0 ? 'Nothing new to bring back from this depth today. Your catches are yours.' : 'Nothing to bring back this time.'}</p>
+          <p className={s.caption}>{r.depth > 0 ? 'You already took home what this depth pays today. Your catches are yours.' : 'Beat the first giant and the den pays.'}</p>
         )}
         <div className={s.actionsEnd}>
           <Button variant="primary" busy={leaving} onClick={goBack}>

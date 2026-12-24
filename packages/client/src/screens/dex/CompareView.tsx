@@ -70,7 +70,7 @@ export function CompareView({ ids, choices, onChange, onOpen, onClose }: {
       </div>
       <div className={s.closeRow}>
         <Button variant="ghost" size="sm" icon="close" onClick={onClose}>
-          Close compare
+          Stop comparing
         </Button>
       </div>
       {a !== undefined && b !== undefined ? <Sheets a={a} b={b} /> : <p className={l.muted}>Pick a second species to set beside it.</p>}

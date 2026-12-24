@@ -40,8 +40,8 @@ export function UnsupportedViewport() {
       <div className={s.card}>
         <h1 className={s.title}>Make the window wider</h1>
         <p className={s.text}>
-          Ewamon is built for desktop screens at least {MIN_WIDTH} pixels wide. Widen this window (or zoom out) and the world will be right
-          where you left it.
+          Ewamon needs a window at least {MIN_WIDTH} pixels wide. Make this one wider, or zoom out, and the world will be right where you
+          left it.
         </p>
       </div>
     </div>

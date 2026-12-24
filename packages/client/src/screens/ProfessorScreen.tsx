@@ -92,7 +92,7 @@ export function ProfessorScreen() {
     ask(draft);
   };
   return (
-    <Panel title="Ask Prof. Wynn" eyebrow="Professor" subtitle="Answers from your own save: party, box, badges and the dex." onClose={close} bodyClassName={s.body}>
+    <Panel title="Ask Prof. Wynn" eyebrow="Professor" subtitle="She has looked at your party, your box, your badges and your Dex." onClose={close} bodyClassName={s.body}>
       {entries.length === 0 && (
         <p className={s.intro}>
           Ask about an Ewamon, a type, a gym leader, an item or a place, about your team, or what to do next.
@@ -122,7 +122,7 @@ export function ProfessorScreen() {
           type="text"
           autoComplete="off"
           maxLength={MAX_QUESTION}
-          placeholder="Where do I find a fire type?"
+          placeholder="Where do I find a Fire type?"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
         />

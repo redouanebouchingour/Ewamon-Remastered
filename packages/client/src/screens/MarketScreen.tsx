@@ -160,7 +160,7 @@ export function MarketScreen() {
     <Panel
       title="Marketplace"
       eyebrow="Auctions"
-      subtitle="Bid on creatures other trainers have listed. Every bid is checked by the server."
+      subtitle="Bid on creatures other trainers have listed. The highest bid when the time runs out takes it home."
       onClose={close}
       refreshing={refreshing}
       actions={
@@ -220,7 +220,7 @@ export function MarketScreen() {
       }
     >
       {!available ? (
-        <Unavailable icon="market" feature="The marketplace" hint="Auctions, bids and listings arrive with the server's marketplace update." />
+        <Unavailable icon="market" feature="The marketplace" hint="Nobody can list or bid here yet. The shops in town are open." />
       ) : (
         <div className={cx(s.body, listingId !== undefined && s.withDetail)}>
           <div className={l.stack}>

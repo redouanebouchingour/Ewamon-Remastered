@@ -384,7 +384,7 @@ describe('/play/dreamrift', () => {
   it('a server without the Dreamrift, and a failed read with a retry', async () => {
     useDreamStore.getState().setInfo(null, 'unavailable');
     mountScreen();
-    expect((await screen.findByTestId('emptystate')).textContent).toContain('No dream reaches this server');
+    expect((await screen.findByTestId('emptystate')).textContent).toContain('No dream reaches this place');
     cleanup();
     useDreamStore.getState().setInfo(null, 'error');
     mountScreen();

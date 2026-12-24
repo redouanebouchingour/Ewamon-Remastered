@@ -121,7 +121,7 @@ export function denBlockReason(o: {
   if (o.inArena) return 'You are in the arena.';
   if (o.inBattle) return 'Finish your battle first.';
   if (o.trading) return 'Finish your trade first.';
-  if (!o.connected) return 'Not connected to the world.';
+  if (!o.connected) return 'We lost the connection. Give it a moment.';
   if (o.partySize === 0) return 'You need a creature in your party.';
   return null;
 }

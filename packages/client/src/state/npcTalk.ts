@@ -238,7 +238,8 @@ async function answer(p: NpcPersona, said: ChatTurn, ac: AbortController): Promi
     reply = await streamNpcReply(p, turns, (text) => set({ phase: 'replying', partial: text }), ac.signal, note);
   } catch (e) {
     if (ac.signal.aborted) return;
-    return set({ phase: 'idle', partial: '', error: `The language model did not answer (is the docker llm service up?): ${message(e)}` });
+    console.warn('npc talk: the language model did not answer', e);
+    return set({ phase: 'idle', partial: '', error: `${p.name} is lost in thought. Say it again in a moment.` });
   }
   if (ac.signal.aborted) return;
   const spoken: ChatTurn = { role: 'assistant', content: reply === '' ? '…' : reply };
@@ -266,7 +267,8 @@ function judgeInBackground(p: NpcPersona, exchange: readonly ChatTurn[], spoken:
       if (i >= 0) set({ turns: [...now.slice(0, i), { ...spoken, events }, ...now.slice(i + 1)] });
     } catch (e) {
       if (signal.aborted) return;
-      set({ error: `The tool pass did not answer (is ${TOOL_MODEL} loaded in Llama.cpp?): ${message(e)}` });
+      console.warn(`npc talk: the tool pass did not answer (is ${TOOL_MODEL} loaded in Llama.cpp?)`, e);
+      set({ error: `Nothing came of that just now. Say it once more to ${p.name}.` });
     }
   });
 }
@@ -369,9 +371,9 @@ const REFUSED: Readonly<Record<string, (n: string) => string>> = {
   npcPurseEmpty: (n) => `${n}'s purse is empty.`,
   playerBroke: () => 'You have no money to take.',
   npcNoCreature: (n) => `${n} has no Ewamon to give.`,
-  npcCannotTake: (n) => `${n} cannot take any of your Ewamon (your last one, or all locked).`,
-  npcNotHere: (n) => `${n} cannot do that from here.`,
-  npcToolsOff: () => 'NPC actions are off on this server.',
+  npcCannotTake: (n) => `${n} cannot take any of your Ewamon: they are locked, or it is your last one.`,
+  npcNotHere: (n) => `You are too far from ${n}. Go back and try again.`,
+  npcToolsOff: () => 'Nothing came of it. Today they only talk.',
 };
 
 /** The refusals as the talk pass hears them (addressed to the NPC, like every event). */
@@ -421,8 +423,4 @@ async function remember(npcId: string, p: NpcPersona, turns: readonly ChatTurn[]
   } catch (_e) {
     // the server refused (another zone, rate limit, NPC actions off) or is unreachable: nothing to remember
   }
-}
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e);
 }

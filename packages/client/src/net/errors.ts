@@ -6,17 +6,17 @@ import { BOUNTY_REFUSAL_TEXT, CAMP_REFUSAL_TEXT } from '@ewa/content';
 import { ApiFailure } from './apiError';
 
 const MESSAGES: Readonly<Record<string, string>> = {
-  bannerLocked: 'That banner piece is not unlocked yet.',
-  network: 'Cannot reach the server. Check that it is running and try again.',
-  badResponse: 'The server sent something unexpected.',
-  unauthorized: 'Your session has ended. Log in again.',
+  bannerLocked: 'You have not earned that banner piece yet.',
+  network: 'We cannot reach Ewa. Check your connection and try again.',
+  badResponse: 'We got an answer we could not read. Reload the page and try again.',
+  unauthorized: 'You are logged out. Log in again to go on.',
   badCredentials: 'Wrong username or password.',
   banned: 'This account is banned.',
   taken: 'Already taken.',
-  rateLimited: 'Too many requests.',
-  invalidPayload: 'That request was not valid.',
-  internal: 'The server hit a problem. Try again.',
-  NotFound: 'Not found.',
+  rateLimited: 'That was too often in a row. Wait a moment and try again.',
+  invalidPayload: 'We could not use that. Check what you filled in and try again.',
+  internal: 'Something broke on our side. Try again in a moment.',
+  NotFound: 'We could not find that.',
   gated: 'Sealed until you earn the badge.',
   inBattle: 'Finish your battle first.',
   // challenge modes
@@ -24,7 +24,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   badges: 'Your first badge locked the challenge run.',
   // weather from real life
   weatherUnavailable: 'The weather service did not answer. Try again in a minute.',
-  wrongZone: 'You are in a different zone.',
+  wrongZone: 'You are somewhere else by now. Reload the page to catch up.',
   InsufficientFunds: 'Not enough money.',
   // the bounty board: the Marshal's words for a refused post
   ...BOUNTY_REFUSAL_TEXT,
@@ -35,13 +35,13 @@ const MESSAGES: Readonly<Record<string, string>> = {
   reservedName: 'That name is kept for the people who run Ewamon.',
   serverBusy: 'A lot of trainers are coming in right now. Try again in a few seconds.',
   InsufficientItems: 'You do not have enough of that item.',
-  InventoryOverflow: 'That stack is full.',
+  InventoryOverflow: 'You cannot carry more of those.',
   AlreadyClaimed: 'Already claimed.',
   levelLocked: 'Reach that trainer level first.',
   questIncomplete: 'Finish every objective first.',
   notInStock: 'This shop does not stock that.',
   noShopHere: 'There is no shop here.',
-  npcNotHere: 'Nobody like that is here.',
+  npcNotHere: 'You are too far away. Go back to them first.',
   npcPurseEmpty: 'Their purse is empty.',
   playerBroke: 'You have no money.',
   npcNoCreature: 'They have no Ewamon to give.',
@@ -52,8 +52,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   Locked: 'That creature is locked. Unlock it first.',
   PartyMinimum: 'Your party needs at least one creature.',
   PartyFull: 'Your party is full.',
-  InvalidSlot: 'That slot is not valid.',
-  InvalidReorder: 'That order is not valid.',
+  InvalidSlot: 'That creature has moved. Look again and pick another.',
+  InvalidReorder: 'Your party has changed since. Try that again.',
   NotOwner: 'That is not yours.',
   notLearnable: 'It cannot learn that move yet.',
   notHoldable: 'That item cannot be held.',
@@ -71,12 +71,12 @@ const MESSAGES: Readonly<Record<string, string>> = {
   notAtDaycare: 'Talk to the keeper in the Mirevale Daycare.',
   daycareFull: 'The keeper minds two at a time.',
   noEgg: 'The keeper has no egg for you yet.',
-  eggsFull: 'You hold as many eggs as you can. Hatch some first.',
-  eggsCarried: 'You carry as many eggs as you can.',
+  eggsFull: 'You have as many eggs as you can keep. Hatch some first.',
+  eggsCarried: 'You carry as many eggs as you can. Hatch one first.',
   challenge: 'Not during a challenge run.',
   notUsable: 'That item cannot be used here.',
   notUsableHere: 'That item cannot be used here.',
-  noEffect: 'It would have no effect.',
+  noEffect: 'That would do nothing for it right now.',
   needsTarget: 'Choose a creature first.',
   unknownItem: 'Unknown item.',
   adminNotBannable: 'Admins cannot be banned.',
@@ -88,7 +88,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   noFixture: 'That story point has not been recorded on this server.',
   forbidden: 'You do not have access to that.',
   Forbidden: 'You do not have access to that.',
-  BidTooLow: 'Your bid is too low.',
+  BidTooLow: 'Your bid is too low. Somebody else may have gone higher.',
   BidAboveBuyNow: 'Your bid is above the buy-now price: buy it instead.',
   SelfBid: 'You cannot bid on your own listing.',
   ListingClosed: 'That listing has closed.',
@@ -107,7 +107,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   requestRefused: 'This trainer is not taking friend requests from you.',
   friendLimit: 'A friend list is full.',
   blockLimit: 'Your block list is full.',
-  unavailable: 'This part of the server is not live yet.',
+  unavailable: 'This part of the game is not open yet.',
 };
 
 /** A 404 whose body is not the server's `{ code: 'NotFound' }`: the route itself does not exist (part-2 server routes). */
@@ -116,17 +116,17 @@ export function isRouteUnavailable(e: unknown): boolean {
 }
 
 export function describeError(e: unknown): string {
-  if (!(e instanceof ApiFailure)) return e instanceof Error ? e.message : 'Something went wrong.';
+  if (!(e instanceof ApiFailure)) return e instanceof Error ? e.message : 'Something went wrong. Try again in a moment.';
   if (isRouteUnavailable(e)) return MESSAGES['unavailable']!;
   const { code, extra } = e.error;
   if (code === 'rateLimited') {
     const s = extra?.['retryAfterS'];
     if (typeof s === 'number') {
       const mins = Math.ceil(s / 60);
-      return s >= 90 ? `Too many requests. Try again in ${mins} min.` : `Too many requests. Try again in ${s} s.`;
+      return s >= 90 ? `That was too often in a row. Try again in ${mins} min.` : `That was too often in a row. Try again in ${s} s.`;
     }
   }
-  return MESSAGES[code] ?? `Refused (${code}).`;
+  return MESSAGES[code] ?? 'That did not work. Try again in a moment.';
 }
 
 /** The JSON shape every route action returns on failure (field-specific when the server names a field). */

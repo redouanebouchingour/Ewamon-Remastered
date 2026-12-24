@@ -51,7 +51,7 @@ export function DreamriftScreen() {
   if (infoState === 'unavailable') {
     return (
       <Panel title="Dreamrift" eyebrow="Tonight’s dream" onClose={close}>
-        <EmptyState icon="moon" tone="unavailable" title="No dream reaches this server" hint="The Dreamrift is not open here yet." />
+        <EmptyState icon="moon" tone="unavailable" title="No dream reaches this place" hint="The Dreamrift is not open here yet." />
       </Panel>
     );
   }
@@ -63,7 +63,7 @@ export function DreamriftScreen() {
             icon="moon"
             tone="error"
             title="The dream would not come into focus"
-            hint="The server did not answer. Try again in a moment."
+            hint="We got no answer. Try again in a moment."
             action={
               <Button variant="secondary" icon="refresh" onClick={() => void loadDreamrift().catch(() => undefined)}>
                 Try again

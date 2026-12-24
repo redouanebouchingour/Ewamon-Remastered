@@ -21,7 +21,7 @@ import type { PadFamily, PadSettings } from './store';
 import s from './ControllerSection.module.css';
 
 const PICTURES: readonly { readonly value: PadSettings['pictures']; readonly label: string }[] = [
-  { value: 'auto', label: 'As the pad' }, { value: 'xbox', label: 'Xbox' }, { value: 'playstation', label: 'PlayStation' },
+  { value: 'auto', label: 'Auto' }, { value: 'xbox', label: 'Xbox' }, { value: 'playstation', label: 'PlayStation' },
 ];
 /** A rebind nobody finishes gives the pad back. */
 const WAIT_MS = 6000;
@@ -75,7 +75,7 @@ function Layout({ family }: { readonly family: PadFamily }) {
   return (
     <>
       <div className={s.row}>
-        <p className={s.hint}>Choose an action, then press a button on the controller. The button it already has clears it.</p>
+        <p className={s.hint}>Choose an action, then press a button on the controller. Press the button it already has to take it off.</p>
         <Button size="sm" variant="ghost" icon="refresh" onClick={resetBinds}>
           Reset the buttons
         </Button>

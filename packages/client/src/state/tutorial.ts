@@ -74,14 +74,14 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
     id: 'win',
     event: 'won',
     title: 'Win one',
-    line: 'A wild one, a trainer, Sable if she finds you. Wins are how a partner grows.',
+    line: 'A wild one, a trainer, Sable if they find you. Wins are how a partner grows.',
     keys: [],
   },
   {
     id: 'heal',
     event: 'healed',
     title: 'Rest them',
-    line: 'When they are worn out, the healer in town puts them right. Talk to the nurse, or press Heal in your party there.',
+    line: 'When they are worn out, the healer in town puts them right. Talk to the nurse, or press "Heal party" in your party there.',
     keys: [{ actions: ['interact'], label: 'Talk' }],
   },
 ];

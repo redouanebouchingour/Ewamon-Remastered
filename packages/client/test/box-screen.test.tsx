@@ -218,7 +218,7 @@ describe('the selected creature', () => {
     expect(tilesIn(strip())).toEqual(['P1', 'P2', 'Bob', 'P4', 'P5', 'P6']);
     await settled();
     expect(calls).toEqual(['swap P3 Bob']);
-    expect(screen.getByRole('button', { name: 'Deposit to box' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Move to box' })).toBeTruthy();
   });
 
   it('the header leads to the party', async () => {

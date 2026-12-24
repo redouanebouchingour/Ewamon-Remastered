@@ -89,7 +89,7 @@ describe("a day's digest", () => {
     expect(text('haggle')).toEqual([expect.stringMatching(/^I haggled \S+ down 10% at the shop\.$/)]);
     // only the day's deeds; the discount is the haggle's, not a gift
     expect(text('deed')).toEqual([expect.stringMatching(/^I insulted \S/)]);
-    expect(text('zones')).toEqual(['I was on Mire Route, Tide Route and Mirevale.']);
+    expect(text('zones')).toEqual(['I passed through Mire Route, Tide Route and Mirevale.']);
     expect(f.map((x) => x.kind)).toEqual(['badge', 'shiny', 'caught', 'hatched', 'evolved', 'rival', 'villager', 'trainers', 'wild', 'favour', 'haggle', 'deed', 'zones']);
     for (const x of f) expect(x.text.includes(DASH)).toBe(false);
   });
@@ -104,7 +104,7 @@ describe("a day's digest", () => {
 
   it('counts the Champion (not its league win again), the rival won, a received creature', () => {
     const f = buildDigest({ ...EMPTY_DAY, splits: [{ split: 'champion', at: at(1) }], battles: [battle('rival:Corin', 'trainer', 'win', null, 2), battle('zeon', 'league', 'win', 'solenne', 1)], events: [met('glimfin', null, 3, { detail: { how: 'received', speciesId: 'glimfin', level: 5, zoneId: null, trainer: 'red' } })] }, DAY);
-    expect(f.map((x) => x.text)).toEqual(['I beat the Champion!', 'I was given a Glimfin.', 'I beat my rival Corin.', 'I was on Solenne.']);
+    expect(f.map((x) => x.text)).toEqual(['I beat the Champion!', 'I was given a Glimfin.', 'I beat my rival Corin.', 'I passed through Solenne.']);
   });
 });
 

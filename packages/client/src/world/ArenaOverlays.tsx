@@ -78,7 +78,7 @@ export function ArenaInvitePrompt() {
           <strong className={w.name}>{inv.fromName}</strong> invites you to an arena battle.
         </p>
         <p className={s.rules}>
-          <span className={s.label}>{RULES_LABELS[inv.rules]}</span> Fully healed teams, no exp. You come back here afterwards.
+          <span className={s.label}>{RULES_LABELS[inv.rules]}</span> Both teams fight healed, for no EXP. You come back here afterwards.
         </p>
         <p className={w.caption}>Expires in {left} s</p>
       </div>

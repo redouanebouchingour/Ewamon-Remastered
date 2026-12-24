@@ -78,7 +78,7 @@ export function watchLive(
       })
       .catch(() => {
         // the match is gone (it ended long ago, or its room died): what was shown stays, the polling stops
-        toast('info', 'The live feed has ended.');
+        toast('info', 'There is no more to see of this match.');
         stopPolling();
       })
       .finally(() => {

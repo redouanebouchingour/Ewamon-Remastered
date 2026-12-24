@@ -26,8 +26,8 @@ export function GhostSection() {
     <section className={l.section} aria-label="Your ghost" data-testid="ghost-section">
       <h4 className={l.sectionTitle}>Your ghost</h4>
       <p className={l.caption}>
-        When you leave the world your party stays behind as a ghost. Trainers in that zone's tall grass may meet it and fight it, healed copies against
-        them. Nothing of yours is touched.
+        When you leave the world, a ghost of your party stays behind in that zone's tall grass. Trainers who meet it fight healed copies of your
+        Ewamon. Your own feel nothing of it.
       </p>
       {view.haunting !== null && (
         <div className={s.haunt}>

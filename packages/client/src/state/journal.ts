@@ -128,7 +128,7 @@ export async function rewriteToday(o: JournalOptions = {}): Promise<void> {
     useJournalStore.setState((s) => (s.view === null ? {} : { view: { ...s.view, today: { ...day, entry: s.view.today.entry } } }));
     await writeDay(day, signal, o);
   } catch (_e) {
-    toast('warn', 'Today could not be written just now.');
+    toast('warn', 'We could not write today down just now. Try again in a moment.');
   }
 }
 
@@ -143,10 +143,10 @@ export function closeJournal(): void {
 export async function copyEntry(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
-    toast('success', 'Copied the page.');
+    toast('success', 'Page copied.');
     return true;
   } catch (_e) {
-    toast('warn', 'The page could not be copied.');
+    toast('warn', 'Your browser would not let us copy the page.');
     return false;
   }
 }

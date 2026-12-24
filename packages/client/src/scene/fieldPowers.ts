@@ -256,11 +256,11 @@ export class FieldPowerSystem {
   usePower(): void {
     const lead = this.lead;
     if (!this.d.enabled()) {
-      this.d.toast('Nothing answers. Field powers are quiet on this server.');
+      this.d.toast('Nothing answers. Field powers are resting today.');
       return;
     }
     if (lead === null) {
-      this.d.toast('Your party needs a creature standing to lead.');
+      this.d.toast('Nobody in your party can stand. Heal them first.');
       return;
     }
     if (lead.powers.includes('sense')) {

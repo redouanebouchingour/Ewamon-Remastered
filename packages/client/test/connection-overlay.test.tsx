@@ -45,7 +45,7 @@ describe('ConnectionOverlay', () => {
   it('a server restart: tries again by itself, quietly, until the server takes the player back', async () => {
     mount();
     act(() => useUiStore.getState().setConnection('offline', 0, 'restarted'));
-    expect(screen.getByText('The world server restarted')).toBeTruthy();
+    expect(screen.getByText('The world is restarting')).toBeTruthy();
     expect(screen.getByText(/go back in by yourself/)).toBeTruthy();
     enter.mockRejectedValueOnce(failure(502, 'http502')).mockImplementationOnce(async () => useUiStore.getState().setConnection('connected'));
     await wait(AUTO_RETRY_MS[0]);

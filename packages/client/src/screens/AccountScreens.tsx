@@ -41,12 +41,12 @@ const REFUSAL_COPY: Readonly<Record<'reset' | 'verify', Readonly<Record<TokenRef
   reset: {
     expired: 'This reset link has expired: links work for 30 minutes. Ask for a new one below.',
     used: 'This reset link was already used. If you still need to change your password, ask for a new one.',
-    unknown: 'This reset link is not valid. Copy the whole link from the email, or ask for a new one.',
+    unknown: 'This reset link does not work. Copy the whole link from the email, or ask for a new one.',
   },
   verify: {
     expired: 'This confirmation link has expired. Send yourself a new one from Settings.',
     used: 'This confirmation link was already used, or a newer one replaced it.',
-    unknown: 'This confirmation link is not valid. Copy the whole link from the email.',
+    unknown: 'This confirmation link does not work. Copy the whole link from the email.',
   },
 };
 
@@ -249,7 +249,7 @@ export function VerifyScreen() {
   const result = useLoaderData() as VerifyLoaderData;
   const signedIn = hasRefreshToken();
   return (
-    <AccountPage testId="verify" eyebrow="Email" headline="One more mark on your trainer card." lede="A confirmed email lets you recover your account if you ever forget the password." title={result.ok ? 'Email confirmed' : 'Could not confirm'}>
+    <AccountPage testId="verify" eyebrow="Email" headline="So you can always find your way back." lede="A confirmed email lets you recover your account if you ever forget the password." title={result.ok ? 'Email confirmed' : 'Could not confirm'}>
       {result.ok ? (
         <Status icon="check">
           <p className={s.body}>Thanks, your email is confirmed.</p>

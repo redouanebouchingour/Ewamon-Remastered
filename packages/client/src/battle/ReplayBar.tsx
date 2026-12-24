@@ -27,7 +27,7 @@ async function copyLink(url: string, what: string): Promise<void> {
     await navigator.clipboard.writeText(url);
     toast('info', `${what} link copied.`);
   } catch (_e) {
-    toast('warn', `Copy failed. The link is ${url}`);
+    toast('warn', `Your browser would not copy it. The link is ${url}`);
   }
 }
 

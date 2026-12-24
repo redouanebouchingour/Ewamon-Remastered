@@ -16,7 +16,7 @@ export const ACTION_ERROR_LABEL: Readonly<Record<ActionError, string>> = {
   unknownItem: 'Unknown item',
   itemNotUsableInBattle: 'Not usable in battle',
   badItemTarget: 'No effect',
-  cannotCatch: 'Cannot catch',
+  cannotCatch: 'Cannot be caught',
   unknownOrb: 'Unknown orb',
   cannotFlee: 'Cannot run',
   cannotForfeit: 'Run instead',

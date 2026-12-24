@@ -581,7 +581,7 @@ export function nextFacts(save: ProfSave): FactSheet {
       const opens = ZONES.filter((z) => z.gate === lt.badge).map((z) => z.name);
       if (opens.length > 0) facts.push(`The ${badgeName(lt.badge)} opens ${listText(opens.slice(0, 2))}.`);
     }
-  } else facts.push('You are the Champion. Rematches with the league, the battle tower and the legendaries are left.');
+  } else facts.push('You are the Champion. Still to do: league rematches, the battle tower and the legendaries.');
   return sheet('next', 'What next', facts, [], types);
 }
 

@@ -21,8 +21,8 @@ export interface GiantOffer {
 }
 
 export const GIANT_NOW = 'Giant now.';
-export const GIANT_USED = 'Used this raid.';
-export const ONE_GIMMICK = 'One gimmick per battle.';
+export const GIANT_USED = 'Already used in this raid.';
+export const ONE_GIMMICK = 'Transform or giant, not both.';
 export const GIANT_DOWN = 'Your creature is down.';
 
 /**

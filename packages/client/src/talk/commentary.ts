@@ -56,7 +56,7 @@ import type { LlmMessage } from './llm';
 
 /** The headline: the facts of the moment. `{name}` the creature it is about, `{other}` the other one, `{player}`. */
 export const HEADLINES: Readonly<Record<MomentKind, readonly string[]>> = {
-  opening: ['{name} against {other}', '{name} takes on {other}', 'It is {name} versus {other}'],
+  opening: ['{name} against {other}', '{name} takes on {other}', "It's {name} and {other} today"],
   crit: ['Critical hit from {name}!', '{name} finds the weak spot!', '{name} lands it clean!'],
   super: ['Super effective from {name}!', '{name} hits {other} where it hurts!', '{name} has the type edge!'],
   knockout: ['{name} is down!', '{name} cannot continue!', 'Down goes {name}!'],
@@ -66,23 +66,23 @@ export const HEADLINES: Readonly<Record<MomentKind, readonly string[]>> = {
   lastOne: ['{name} is the last one standing!', 'Down to {name}, the last of the team!', 'Last one out: {name}!'],
   catch: ['{name} is caught!', 'Gotcha! {name} is in!', '{name} stays in the orb!'],
   escape: ['{name} breaks free!', 'Out pops {name}!', 'So close! {name} escapes!'],
-  win: ['{player} takes the win!', 'Victory for {player}!', 'That is the match, {player} wins!'],
-  loss: ['{player} goes down!', 'It is over for {player}!', 'A loss for {player} today.'],
+  win: ['{player} takes the win!', 'Victory for {player}!', "That's the match, {player} wins!"],
+  loss: ['{player} goes down!', "It's over for {player}!", 'A loss for {player} today.'],
 };
 
 /** The colour line when the bank has none: name free, true whichever side the moment fell to. */
 export const COLOUR: Readonly<Record<MomentKind, readonly string[]>> = {
-  opening: ['And we are under way!', 'Here we go, folks!', 'Settle in, this should be a good one.', 'The crowd is ready. Are you?'],
-  crit: ['That one will leave a mark.', 'Right on target!', 'The whole arena felt that one.'],
-  super: ['Textbook type play!', 'That is going to sting.', 'The matchup is paying off.'],
+  opening: ["And we're under way!", 'Here we go, folks!', 'Settle in, this should be a good one.', 'The crowd is ready. Are you?'],
+  crit: ['That one will leave a mark.', 'Right on target!', 'They felt that in the back row.'],
+  super: ['Somebody did their homework!', "That's going to sting.", 'The right type for the job.'],
   knockout: ['What a blow!', 'That changes the picture.', 'The crowd is on its feet!'],
-  comeback: ['Never count them out!', 'Unbelievable grit!', 'You cannot script this!'],
+  comeback: ['Never count them out!', 'With nothing left in the tank!', 'Did you see that? Did you?'],
   status: ['That could decide it.', 'A nasty twist.', 'Keep an eye on that one.'],
-  transform: ['The arena is shaking!', 'Look at that power!', 'This is what we came for!'],
-  lastOne: ['Everything rides on this.', 'No room for error now.', 'It all comes down to this.'],
+  transform: ['Feel that in your boots?', 'Look at the light on it!', 'This is what we came for!'],
+  lastOne: ['Everything rides on this.', 'The bench is empty.', 'Nobody is sitting down now.'],
   catch: ['A new teammate!', 'What a throw!', 'Into the collection it goes!'],
   escape: ['Not this time!', 'So close!', 'It wants to fight on!'],
-  win: ['What a performance!', 'Take a bow!', 'A deserved win!'],
+  win: ['Somebody ring the bell!', 'Take a bow!', 'A deserved win!'],
   loss: ['Tough one. Regroup and come back.', 'Not their day.', 'There is always a rematch.'],
 };
 
@@ -91,28 +91,28 @@ export type TrainerMoment = TrainerBankKey;
 
 /** A trainer's lines when the bank has none. `{name}` = the trainer's own creature of the moment. */
 export const TRAINER_LINES: Readonly<Record<TrainerMoment, readonly string[]>> = {
-  start: ['Let us see what you have got.', 'Do not expect me to go easy on you.', 'You picked the wrong trainer to fight.', 'I have been waiting for a real challenge.'],
-  faint: ['Hey! Get up, {name}!', 'Lucky shot. That is all it was.', '{name} deserved better than that.', 'Fine. I still have more.'],
-  last_one: ['{name}, it is all on you now!', 'You have not won yet. Go, {name}!', 'My last one, and my best one.'],
-  win: ['Told you. Better luck next time.', 'Was that all you had?', 'Come back when you are stronger.'],
-  loss: ['Fine, you win this one.', 'Not bad. Not bad at all.', 'I will remember this.'],
+  start: ['My team has been up since dawn. Ready?', "I won't go easy on you. They wouldn't let me.", 'You had to pick me. Fine, come on.', 'Good. I was hoping somebody would come by.'],
+  faint: ['Hey! Get up, {name}!', "Lucky shot. That's all it was.", '{name} deserved better than that.', 'Fine. I still have more.'],
+  last_one: ["{name}, it's all on you now!", "You haven't won yet. Go, {name}!", 'My last one, and my best one.'],
+  win: ['Told you. The healer is free, by the way.', 'Was that the whole team?', "Come back when they've grown a bit."],
+  loss: ['Fine, you win this one.', "You earned that. Don't let it go to your head.", "I'll remember this."],
 };
 
 /** A camp guard and a ghost speak for someone else; a villager by how it feels about the player. */
 export const GUARD_START = ['Nobody takes this camp while I stand guard.', 'You want this camp? Go through me.'];
-export const GHOST_START = ['You face what they left behind.', 'Their team still fights, even now.'];
+export const GHOST_START = ['Their trainer went home. The team stayed.', 'Nobody told them to stop, so they fight on.'];
 const VILLAGER_START: Readonly<Record<'cold' | 'warm' | 'plain', readonly string[]>> = {
-  cold: ['I have not forgotten you. Let us settle this.', 'You have some nerve, fighting me now.', 'After what you did? This one is personal.'],
-  warm: ['No hard feelings, friend. Let us have a good one!', 'For a friend I still play to win.', 'Go easy? Not a chance, friend!'],
-  plain: ['All right, traveller. Show me what you have.', 'You asked for it. Here we go.', 'Let us see if you are as good as you think.'],
+  cold: ["I haven't forgotten you. Let's settle this.", "You've got some nerve, fighting me now.", 'After what you did? This one is personal.'],
+  warm: ["No hard feelings, friend. Let's have a good one!", 'I like you. I still play to win.', 'Go easy? Not a chance, friend!'],
+  plain: ["All right, traveller. Show me what you've got.", 'You asked for it. Here we go.', "Let's be quick. I left the kettle on."],
 };
 /** What a villager remembers, said at the start (a deed of the player against this NPC, newest first). */
 const DEED_START: Readonly<Partial<Record<NpcMemoryView['deeds'][number]['deed'], string>>> = {
   hit: 'You hit me last time. Try that now.',
   robbed: 'You took what was mine. Now I take this win.',
-  insulted: 'Still think I am a joke? Watch this.',
-  threatened: 'You threatened me. Let us see you back it up.',
-  helped: 'You helped me before. I will not go easy on you though!',
+  insulted: "Still think I'm a joke? Watch this.",
+  threatened: "You threatened me. Let's see you back it up.",
+  helped: "You helped me before. I won't go easy on you though!",
   battleLost: 'I beat you last time. I can do it again.',
   battleWon: 'You beat me once. Not again.',
 };

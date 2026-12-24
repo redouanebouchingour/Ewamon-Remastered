@@ -112,7 +112,7 @@ export function PvpScreen() {
   if (!data.available) {
     return (
       <Panel title="PvP" eyebrow="Arena" onClose={close}>
-        <EmptyState icon="sword" tone="unavailable" title="The arena is not open yet" hint="This server does not run arena battles. The walk-up challenge (C) still works in the world." />
+        <EmptyState icon="sword" tone="unavailable" title="The arena is not open yet" hint="You can still walk up to a trainer in the world and press C to challenge them." />
       </Panel>
     );
   }
@@ -180,7 +180,7 @@ function PvpBody({ friends, onClose }: { readonly friends: readonly FriendView[]
     <Panel
       title="PvP"
       eyebrow="Arena"
-      subtitle="Battles outside the world. Every team fights fully healed: no hp lost, no exp. Back to the world afterwards, where you stood."
+      subtitle="Battles outside the world. Every team fights fully healed: no HP lost, no exp. Back to the world afterwards, where you stood."
       onClose={onClose}
     >
       <div className={s.screen} data-testid="pvpscreen">
@@ -318,7 +318,7 @@ function PvpBody({ friends, onClose }: { readonly friends: readonly FriendView[]
               </p>
             )}
             {online.length === 0 ? (
-              <p className={s.why}>{friends.length === 0 ? 'Add friends in Social to challenge them.' : 'None of your friends is online.'}</p>
+              <p className={s.why}>{friends.length === 0 ? 'Add someone under Friends, then challenge them here.' : 'None of your friends is online.'}</p>
             ) : (
               <ul className={s.friends} aria-label="Online friends">
                 {online.map((f) => (

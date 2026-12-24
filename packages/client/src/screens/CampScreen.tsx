@@ -224,7 +224,7 @@ export function CampScreen() {
                   </Button>
                 </div>
                 <Button variant="danger" size="sm" className={s.abandon} disabled={busy} onClick={abandon}>
-                  {sure ? 'Break camp for good' : 'Abandon camp'}
+                  {sure ? 'Break camp for good' : 'Break camp'}
                 </Button>
               </CampCard>
             )}

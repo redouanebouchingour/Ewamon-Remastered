@@ -1255,7 +1255,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
         raid.round = m.round + 1;
         if (m.events.some((e) => e.t === 'abilityTrigger' && e.detail === 'enraged')) {
           const bossName = cap(sideName(before, { side: foeSide, slot: 0 }, foeSide, deps.content));
-          pushBanner('is enraged — its attack rose sharply!', bossName);
+          pushBanner('is enraged! Its Attack rose sharply!', bossName);
         }
       }
       const next = patchFromEvents(before, m.events, before.turn + 1, before.rng);

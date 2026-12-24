@@ -597,10 +597,10 @@ class World implements World3D {
 
   async boot(): Promise<void> {
     performance.mark('ewa:boot');
-    setWorldBoot({ ready: false, label: 'Starting the renderer', loadedBytes: null, totalBytes: null, error: null });
+    setWorldBoot({ ready: false, label: 'Starting the 3D world', loadedBytes: null, totalBytes: null, error: null });
     const manifestP = loadCreatureManifest();
     // let the overlay paint its label before the synchronous shader warm-up blocks the main thread
-    setWorldBoot({ label: 'Compiling shaders' });
+    setWorldBoot({ label: 'Setting up the light' });
     await nextFrame();
     await nextFrame();
     try {
@@ -908,7 +908,7 @@ class World implements World3D {
     },
     overlay: (label, error) => {
       if (error !== undefined) setWorldBoot({ ready: false, error });
-      else setWorldBoot({ ready: false, label: label ?? 'Restoring the renderer', loadedBytes: null, totalBytes: null, compile: null, background: null, error: null });
+      else setWorldBoot({ ready: false, label: label ?? 'Bringing the picture back', loadedBytes: null, totalBytes: null, compile: null, background: null, error: null });
     },
     wait: (ms) => new Promise((res) => setTimeout(res, ms)),
     now: () => performance.now(),
@@ -1020,7 +1020,7 @@ class World implements World3D {
       setWorldBoot({ compile: null });
       return;
     }
-    const label = p.phase === 'boot' ? 'Compiling shaders' : `Preparing ${this.zone?.name ?? 'the world'}`;
+    const label = p.phase === 'boot' ? 'Setting up the light' : `Preparing ${this.zone?.name ?? 'the world'}`;
     setWorldBoot({ label, loadedBytes: null, totalBytes: null, compile: { loaded: p.loaded, total: p.total } });
   }
 
@@ -1631,7 +1631,7 @@ class World implements World3D {
       if (!this.firstFrame) performance.mark('ewa:zone-loaded');
     } catch (e) {
       console.error('zone load failed', e);
-      toast('danger', `Could not build ${z.name}.`);
+      toast('danger', `${z.name} would not load. Reload the page to try again.`);
       this.dreamFreeze = false;
       return;
     } finally {
@@ -1823,9 +1823,9 @@ class World implements World3D {
     const progress = (id: string): void => {
       if (!fresh.includes(id)) return;
       loaded += cat.bytesOf([id]);
-      if (!this.firstFrame) setWorldBoot({ label: 'Loading creature sprites', loadedBytes: loaded, totalBytes: total > 0 ? total : null });
+      if (!this.firstFrame) setWorldBoot({ label: 'Calling the creatures', loadedBytes: loaded, totalBytes: total > 0 ? total : null });
     };
-    if (fresh.length > 0) setWorldBoot({ label: 'Loading creature sprites', loadedBytes: 0, totalBytes: total > 0 ? total : null });
+    if (fresh.length > 0) setWorldBoot({ label: 'Calling the creatures', loadedBytes: 0, totalBytes: total > 0 ? total : null });
     const zone = tex.hold(zoneSet, progress, this.zoneHold);
     this.zoneHold = zone;
     const partyHold = tex.hold(partySet, progress, this.partyHold);
@@ -2608,7 +2608,7 @@ class World implements World3D {
             toast('success', 'Your party is fully healed.');
             noteTutorialEvent('healed');
           })
-          .catch(() => toast('warn', 'The healer cannot help right now.'));
+          .catch(() => toast('warn', 'The healer could not help just now. Try again.'));
         return;
       case 'shop':
         this.ws.send('interact', { targetId: z.id, kind: 'shop' });
@@ -2683,7 +2683,7 @@ class World implements World3D {
         if (r === null || r.id !== raidId) return;
         if (r.phase === 0 && !r.damageBoard.has(this.ws.selfId)) {
           if (!partyCanBattle(useSessionStore.getState().inventory)) {
-            toast('warn', 'Your party needs healing before a raid.');
+            toast('warn', 'Heal your party first. Nobody can fight right now.');
             return;
           }
           this.ws.send('raidJoin', { raidId });
@@ -2709,7 +2709,7 @@ class World implements World3D {
     });
     const b = best as { id: string; name: string } | null;
     if (b === null) {
-      toast('info', 'No trainer close enough to challenge.');
+      toast('info', 'No trainer close enough to challenge. Walk up to one.');
       return;
     }
     if (!partyCanBattle(useSessionStore.getState().inventory)) {
@@ -2771,7 +2771,7 @@ class World implements World3D {
 
   /** What keeps photo mode shut, or ends it; 'menu' = only a panel that is still closing. */
   private photoRefusal(): string | null {
-    if (!this.ready || !this.zoneLoaded || this.room === null || this.openingStage || useUiStore.getState().connection !== 'connected') return 'The world is not ready yet.';
+    if (!this.ready || !this.zoneLoaded || this.room === null || this.openingStage || useUiStore.getState().connection !== 'connected') return 'The world is still loading.';
     if (this.inArena || this.director.inBattle || this.approach?.active === true || this.evolution?.active === true || this.strikeFx?.active === true || this.playerStrikeFx?.active === true) return 'Not right now.';
     if (this.input.flying || this.input.gliding !== null || this.updrafts?.flying === true) return 'Land first, then take your picture.';
     // the camera still flying in from the greeting
@@ -2844,7 +2844,7 @@ class World implements World3D {
         if (d < bestD) { bestD = d; best = r.id; }
       }
     }
-    if (best === null) { toast('info', 'No roaming Ewamon in reach of your lead. Face one within 12 m.'); return; }
+    if (best === null) { toast('info', 'No wild Ewamon in reach. Stand within 12 m of one and face it.'); return; }
     this.ws.send('leadStrike', { spawnId: best });
   }
 
@@ -2989,7 +2989,7 @@ class World implements World3D {
   private rideRefusal(): string | null {
     if (this.zone?.kind !== 'wild') return 'Ewamon can only be ridden in Ewa Utopia.';
     const lead = fieldLead(useSessionStore.getState().inventory?.party ?? []);
-    if (lead === null || !canRideSpecies(lead.speciesId)) return lead === null ? 'No Ewamon to ride.' : `${speciesDef(lead.speciesId)?.name ?? lead.speciesId} is too small to ride. Lead with a big Ewamon (a Thornback, a Rimetusk, a Mesadrake...).`;
+    if (lead === null || !canRideSpecies(lead.speciesId)) return lead === null ? 'You have no Ewamon to ride. Heal your party first.' : `${speciesDef(lead.speciesId)?.name ?? lead.speciesId} is too small to ride. Put a big one in front, like a Thornback, a Rimetusk or a Mesadrake.`;
     if (this.director.pocket !== null) return 'No riding indoors.';
     if (this.stepCollider?.onWater(this.input.pose.x, this.input.pose.z) === true) return 'You cannot ride on water.';
     return null;
@@ -3055,7 +3055,7 @@ class World implements World3D {
       return;
     }
     this.input.setBike(true);
-    toast('info', 'You ride the bicycle.');
+    toast('info', 'You get on the bicycle.');
   }
 
   /**
@@ -4002,7 +4002,7 @@ class World implements World3D {
       this.renderer.dispose();
     }
     this.ready = false;
-    setWorldBoot({ ready: false, label: 'Starting the renderer', loadedBytes: null, totalBytes: null, error: null });
+    setWorldBoot({ ready: false, label: 'Starting the 3D world', loadedBytes: null, totalBytes: null, error: null });
     const w = window as unknown as { __ewaWorld?: World };
     if (w.__ewaWorld === this) delete w.__ewaWorld;
   }

@@ -69,7 +69,7 @@ export function DmThread() {
   if (!thread.available) {
     return (
       <div className={s.center}>
-        <Unavailable icon="social" feature="Direct messages" hint="Messages arrive with the server's social update." />
+        <Unavailable icon="social" feature="Direct messages" hint="You can still talk in the world chat." />
       </div>
     );
   }

@@ -40,7 +40,7 @@ export function FavourList() {
   useEffect(refresh, []);
 
   if (load.state === 'loading') return <p className={l.caption}>Loading favours…</p>;
-  if (load.state === 'off') return <EmptyState icon="quest" title="Favours are unavailable" hint="Villagers ask for help only where NPC talk is on." />;
+  if (load.state === 'off') return <EmptyState icon="quest" title="No favours to be had" hint="The villagers here are not asking for help right now. Look in again later." />;
   if (load.open.length === 0 && load.done.length === 0)
     return <EmptyState icon="quest" title="No favours yet" hint="Chat with villagers (C in a dialogue): now and then one asks for help." />;
   const drop = (q: NpcQuestView): void => {

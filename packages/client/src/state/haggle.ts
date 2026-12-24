@@ -77,8 +77,8 @@ export interface HaggleOutcome {
 
 const REFUSED: Readonly<Record<string, (n: string) => string>> = {
   haggleCooldown: (n) => `${n} needs a moment before haggling again.`,
-  npcNotHere: (n) => `${n} cannot do that from here.`,
-  npcToolsOff: () => 'Haggling is off on this server.',
+  npcNotHere: (n) => `You are too far from ${n}. Go back and try again.`,
+  npcToolsOff: () => 'Nobody is haggling today.',
 };
 
 /**
@@ -109,7 +109,7 @@ export async function haggleAct(npcId: string, name: string, kind: HaggleKind, p
     };
   } catch (e) {
     const code = isApiFailure(e) ? e.error.code : '';
-    toast('info', REFUSED[code]?.(name) ?? `${name} could not change the prices.`);
+    toast('info', REFUSED[code]?.(name) ?? `The prices stay as they are for now.`);
     return { granted: 0, event: code === 'haggleCooldown' ? 'You wanted to change your prices, but you had just made a deal.' : 'You wanted to change your prices, but it did not work.' };
   }
 }

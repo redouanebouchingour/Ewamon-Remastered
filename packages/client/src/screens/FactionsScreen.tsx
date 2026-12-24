@@ -55,7 +55,7 @@ export function FactionsScreen() {
           </div>
           <p className={l.caption}>
             {view.members.majin} on the Majin side, {view.members.tenjin} on the Tenjin side. A ranked win earns your side {FACTION_POINTS.rankedWin}, a raid cleared{' '}
-            {FACTION_POINTS.raidClear}, a mission claimed {FACTION_POINTS.mission}. The side ahead when the season ends holds the sky over Solenne all the next.
+            {FACTION_POINTS.raidClear}, a mission claimed {FACTION_POINTS.mission}. The side ahead when the season ends holds the sky over Solenne all through the next.
           </p>
           {view.sky !== null && <p className={l.body}>The {FACTION_LABELS[view.sky].name} hold the sky over Solenne this season.</p>}
         </section>

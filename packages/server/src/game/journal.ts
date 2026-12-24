@@ -50,6 +50,10 @@ const spName = (id: string): string => speciesById.get(id)?.name ?? id;
 const spType = (id: string | null): string | null => (id === null ? null : (speciesById.get(id)?.types[0] ?? null));
 /** "Solenne" for "Solenne, the Sun-City" */
 export const placeName = (id: string): string => (zoneIds.has(id) ? zoneById(id as ZoneId).name.split(',')[0]! : id);
+/** "on Mire Route", "in Mirevale" */
+const placed = (id: string): string => `${zoneIds.has(id) && zoneById(id as ZoneId).kind !== 'route' ? 'in' : 'on'} ${placeName(id)}`;
+/** "a Glimfin", "an Umbrit" */
+const withA = (name: string): string => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)!}`);
 const times = (n: number, one: string, many: string): string => (n === 1 ? one : `${n} ${many}`);
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
@@ -171,7 +175,7 @@ export function buildDigest(rows: JournalDayRows, dayStart: number): JournalFact
     const rival = rivalNameOf(b.opponent);
     const villager = villagerNpcId(b.opponent);
     if (rival !== null) {
-      const where = b.zoneId !== null ? ` on ${placeName(b.zoneId)}` : '';
+      const where = b.zoneId !== null ? ` ${placed(b.zoneId)}` : '';
       const text = won ? `I beat my rival ${rival}${where}.` : lost ? `My rival ${rival} beat me${where}.` : `My rival ${rival} and I fought to a draw${where}.`;
       put('rival', `${rival}:${b.result}`, () => ({ text, speciesId: null, zoneId: b.zoneId, type: null }));
     } else if (villager !== null) {
@@ -300,14 +304,14 @@ export function buildDigest(rows: JournalDayRows, dayStart: number): JournalFact
   // ---- the texts that depend on counts ----
   for (const d of drafts.values()) {
     if (d.kind === 'caught' && (catchZones.get(d.speciesId!)?.size ?? 1) > 1) d.zoneId = null;
-    if (d.kind === 'caught') d.text = `I caught ${d.count === 1 ? `a ${spName(d.speciesId!)}` : `${d.count} ${spName(d.speciesId!)}`}${d.zoneId !== null ? ` on ${placeName(d.zoneId)}` : ''}.`;
+    if (d.kind === 'caught') d.text = `I caught ${d.count === 1 ? withA(spName(d.speciesId!)) : `${d.count} ${spName(d.speciesId!)}`}${d.zoneId !== null ? ` ${placed(d.zoneId)}` : ''}.`;
     else if (d.kind === 'shiny') d.text = d.count === 1 ? `I caught a shiny ${spName(d.speciesId!)}!` : `I caught ${d.count} shiny ${spName(d.speciesId!)}!`;
-    else if (d.kind === 'received') d.text = d.count === 1 ? `I was given a ${spName(d.speciesId!)}.` : `I was given ${d.count} ${spName(d.speciesId!)}.`;
-    else if (d.kind === 'hatched') d.text = `${d.count === 1 ? `A ${spName(d.speciesId!)}` : `${d.count} ${spName(d.speciesId!)}`} hatched from my eggs${d.zoneId !== null ? ` at the ${placeName(d.zoneId)} Daycare` : ''}.`;
+    else if (d.kind === 'received') d.text = d.count === 1 ? `I was given ${withA(spName(d.speciesId!))}.` : `I was given ${d.count} ${spName(d.speciesId!)}.`;
+    else if (d.kind === 'hatched') d.text = `${d.count === 1 ? withA(spName(d.speciesId!)).replace(/^a/, 'A') : `${d.count} ${spName(d.speciesId!)}`} hatched from my eggs${d.zoneId !== null ? ` at the ${placeName(d.zoneId)} Daycare` : ''}.`;
   }
   if (zonesSeen.length > 0) {
     const shown = zonesSeen.length > 4 ? [...zonesSeen.slice(0, 4).map(placeName), `${zonesSeen.length - 4} more places`] : zonesSeen.map(placeName);
-    put('zones', 'zones', () => ({ text: `I was on ${list(shown)}.`, speciesId: null, zoneId: zonesSeen[0]!, type: null }), zonesSeen.length);
+    put('zones', 'zones', () => ({ text: `I passed through ${list(shown)}.`, speciesId: null, zoneId: zonesSeen[0]!, type: null }), zonesSeen.length);
   }
   const rank = (k: JournalFactKind): number => KIND_ORDER.indexOf(k);
   return [...drafts.values()]

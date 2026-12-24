@@ -137,7 +137,7 @@ export function DexEntry({ sp, state, research, counters, alpha, shiny, recorded
           <div className={s.title}>
             <EntryNav num={num} caption="Unknown" onPrev={onPrev} onNext={onNext} />
             <h3 className={s.name}>Unknown</h3>
-            <p className={l.muted}>Not yet witnessed. Somewhere out there, it is waiting.</p>
+            <p className={l.muted}>Not yet witnessed. Meet one, and this page fills in.</p>
           </div>
         </header>
       </aside>
@@ -654,7 +654,7 @@ function originText(o: Origin): string {
     case 'raid':
       return `The raid boss in ${zoneName(o.zoneId)}, at level ${o.level}.`;
     case 'battlePass':
-      return `A battle pass reward at pass level ${o.level}.`;
+      return `A Battle Pass reward at trainer level ${o.level}.`;
     case 'evolve':
       return `${evoSentence(o.how)} From ${speciesName(o.from)}.`;
   }

@@ -31,7 +31,7 @@ export const RANKINGS_PAGE = 25;
 
 const MODE_TABS: readonly { readonly key: RankingMode; readonly label: string; readonly blurb: string }[] = [
   { key: 'rating', label: 'Rating', blurb: 'Ranked battle rating; ties go to the higher peak.' },
-  { key: 'dex', label: 'Dex', blurb: 'Species caught.' },
+  { key: 'dex', label: 'Dex', blurb: 'How many species a trainer has caught.' },
   { key: 'trainerLevel', label: 'Trainer level', blurb: 'Trainer experience earned.' },
   // Phase D14: the battle tower (Solenne) — best streak; only trainers who have won a tower fight appear
   { key: 'towerStreak', label: 'Tower', blurb: 'Best battle tower streak; ties go to the longer run in progress.' },
@@ -41,7 +41,7 @@ const MODE_TABS: readonly { readonly key: RankingMode; readonly label: string; r
   { key: 'nuzlocke', label: 'Nuzlocke', blurb: 'Nuzlocke runs: cleared first, then the runs still going, then the failed, by badges.' },
   { key: 'hardcore', label: 'Hardcore', blurb: 'Hardcore runs: cleared first, then the runs still going, then the failed, by badges.' },
   // verified speedruns: the Champion split on the server's play clock, fastest first
-  { key: 'speedrun', label: 'Speedrun', blurb: 'Time to the Champion, as the server counts it: the clock runs only while the trainer is in the world.' },
+  { key: 'speedrun', label: 'Speedrun', blurb: 'Time to the Champion. The clock runs only while the trainer is in the world.' },
   // the Dreamrift: today's dream (UTC), deepest first, then fastest; each trainer's best run
   { key: 'dreamrift', label: 'Dreamrift', blurb: 'Today’s dream: the deepest first, then the fastest. Each trainer’s best run.' },
 ];
@@ -157,7 +157,7 @@ export function RankingsScreen() {
           rows={data.rows}
           rowKey={(r) => r.id}
           selectedKey={mine?.id ?? null}
-          empty={<EmptyState icon="trophy" title={data.page > 1 ? 'No trainers this far down' : 'No trainers ranked yet'} hint="Battle, catch and level up to appear here." />}
+          empty={<EmptyState icon="trophy" title={data.page > 1 ? 'No trainers this far down' : 'No trainers ranked yet'} hint="The line under the title says what counts for this board." />}
         />
         {(data.page > 1 || data.rows.length === RANKINGS_PAGE) && (
           <nav className={s.pager} aria-label="Pages">

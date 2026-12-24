@@ -441,7 +441,7 @@ export function DreamResults({ view }: { readonly view: DreamStateView }) {
   const lines: { readonly value: string; readonly label: string }[] = [];
   if (rw !== null) {
     if (rw.money > 0) lines.push({ value: `+${rw.money.toLocaleString('en-US')}`, label: 'money' });
-    if (rw.trainerExp > 0) lines.push({ value: `+${rw.trainerExp}`, label: 'trainer exp' });
+    if (rw.trainerExp > 0) lines.push({ value: `+${rw.trainerExp}`, label: 'trainer EXP' });
     for (const [item, qty] of Object.entries(rw.items)) if (qty > 0) lines.push({ value: `+${qty}`, label: itemInfo(item).name });
   }
   return (
@@ -475,7 +475,7 @@ export function DreamResults({ view }: { readonly view: DreamStateView }) {
             ))}
           </ul>
         ) : (
-          <p className={s.caption}>{r.depth > 0 || r.cleared ? 'Nothing new to bring back from this depth today.' : 'Nothing comes back from the first stratum.'}</p>
+          <p className={s.caption}>{r.depth > 0 || r.cleared ? 'You already took home what this depth pays today.' : 'Nothing comes back from the first stratum. Go one deeper.'}</p>
         )}
         <div className={s.actionsEnd}>
           <Button variant="primary" busy={leaving} onClick={goBack}>

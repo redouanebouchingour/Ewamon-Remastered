@@ -203,7 +203,7 @@ export function BoxScreen() {
               value={sort}
               options={[
                 { value: 'level', label: 'Sort: level' },
-                { value: 'dex', label: 'Sort: dex number' },
+                { value: 'dex', label: 'Sort: Dex number' },
                 { value: 'recent', label: 'Sort: most recent' },
               ]}
               onChange={(v) => setParam('sort', v)}
@@ -290,7 +290,7 @@ export function BoxScreen() {
             <div className={s.moveBar}>
               {selectedInParty ? (
                 <Button icon="box" disabled={party.length <= 1} title={party.length <= 1 ? LAST_TEXT : undefined} onClick={() => deposit(selected.id)}>
-                  Deposit to box
+                  Move to box
                 </Button>
               ) : isFallen(selected) ? (
                 <p className={s.fallen}>
@@ -301,7 +301,7 @@ export function BoxScreen() {
                 <SwapIn party={party} onSwap={(partyId) => withdraw(selected.id, partyId)} />
               ) : (
                 <Button variant="primary" icon="party" onClick={() => withdraw(selected.id, null)}>
-                  Withdraw to party
+                  Move to party
                 </Button>
               )}
             </div>

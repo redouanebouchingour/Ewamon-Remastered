@@ -29,7 +29,7 @@ export function SpeedrunSection() {
   return (
     <section className={l.section} aria-label="Speedrun" data-testid="speedrun-section">
       <h4 className={l.sectionTitle}>Speedrun</h4>
-      {failed && <p className={l.caption}>The run could not be loaded.</p>}
+      {failed && <p className={l.caption}>Your time did not load. Open this page again.</p>}
       {run !== null && (
         <>
           <p className={s.clock}>
@@ -38,10 +38,10 @@ export function SpeedrunSection() {
           </p>
           <p className={l.caption}>
             {run.counted
-              ? 'Timed by the server: the clock runs only while you are in the world, and every battle is in your history.'
+              ? 'The clock runs only while you are in the world, and every battle is in your history.'
               : startedStory
-                ? 'This account was past the first story beat when the clock arrived, so this run is not on the board.'
-                : 'The run starts with the first story beat: talk to Prof. Wynn in Mirevale.'}
+                ? 'Your story had already begun when we added the clock, so this run is not on the board.'
+                : 'The run starts when you talk to Prof. Wynn in Mirevale.'}
           </p>
           {run.splits.length > 0 && (
             <ol className={s.splits}>

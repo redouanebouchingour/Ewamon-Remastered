@@ -99,8 +99,8 @@ export type PttState = 'idle' | 'listening' | 'stopping' | 'denied' | 'nomic' | 
 export const PTT_NOTE: Readonly<Partial<Record<PttState, string>>> = {
   denied: "The microphone is blocked. Allow it in the browser's site settings, or type.",
   nomic: 'No microphone was found. Type instead.',
-  unavailable: "Speech recognition is not available right now (it needs the browser's online service). Type instead.",
-  unsupported: 'This browser has no speech recognition. Type instead.',
+  unavailable: 'Your browser cannot turn speech into words right now. Type instead.',
+  unsupported: 'This browser cannot turn speech into words. Type instead.',
 };
 
 export interface PushToTalkOptions {

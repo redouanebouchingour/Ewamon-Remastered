@@ -240,7 +240,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
     <section className={l.section}>
       <h4 className={band ? l.labelStrip : l.sectionTitle}>Use an item</h4>
       {useItem === undefined ? (
-        <p className={l.caption}>You have no items that work on a creature. Potions, revives and Rare Candy are sold in town shops.</p>
+        <p className={l.caption}>You have no items that work on a creature. Town shops sell potions and revives, and the one in Solenne has Rare Candy.</p>
       ) : (
         <>
           <Select
@@ -355,7 +355,7 @@ export function CreatureDetail({ creature: c, fetcher, extraActions, isLastInPar
       }
     >
       <p className={l.body}>
-        It returns to the wild and leaves your records. Your dex keeps the entry, but the creature itself will be gone.
+        It returns to the wild and leaves your records. Your Dex keeps the entry, but the creature itself will be gone.
       </p>
     </Modal>
   );

@@ -49,7 +49,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         </p>
       </aside>
       <main className={register ? s.cardWide : s.card}>
-        <h2 className={s.title}>{register ? 'Create your trainer' : 'Log in'}</h2>
+        <h2 className={s.title}>{register ? 'Create your account' : 'Log in'}</h2>
         <Form method="post" className={s.form} noValidate>
           {register && (
             <fieldset className={s.challenge}>
@@ -94,7 +94,7 @@ export function AuthScreen({ mode }: AuthScreenProps) {
           )}
           {result?.formError !== undefined && <FormError>{result.formError}</FormError>}
           <Button type="submit" variant="primary" size="lg" busy={submitting} className={s.submit}>
-            {register ? 'Begin' : 'Log in'}
+            {register ? 'Create account' : 'Log in'}
           </Button>
         </Form>
         <p className={s.switch}>

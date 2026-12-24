@@ -313,7 +313,7 @@ describe('/play/den', () => {
     cleanup();
     useDenStore.getState().setInfo(null, 'unavailable');
     mountScreen();
-    expect((await screen.findByTestId('emptystate')).textContent).toContain('No den opens on this server');
+    expect((await screen.findByTestId('emptystate')).textContent).toContain('The way down is shut');
   });
 });
 

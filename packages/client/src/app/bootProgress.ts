@@ -11,7 +11,7 @@ export interface BootPhase {
   readonly totalBytes: number | null;
 }
 
-let phase: BootPhase = { label: 'Loading trainer profile', loadedBytes: null, totalBytes: null };
+let phase: BootPhase = { label: 'Loading your trainer', loadedBytes: null, totalBytes: null };
 const listeners = new Set<() => void>();
 
 export function setBootPhase(p: BootPhase): void {
@@ -55,7 +55,7 @@ export interface WorldBoot {
   readonly background?: { readonly loaded: number; readonly total: number } | null;
 }
 
-let world: WorldBoot = { ready: false, label: 'Starting the renderer', loadedBytes: null, totalBytes: null, error: null, compile: null, background: null };
+let world: WorldBoot = { ready: false, label: 'Starting the 3D world', loadedBytes: null, totalBytes: null, error: null, compile: null, background: null };
 const worldListeners = new Set<() => void>();
 
 export function setWorldBoot(patch: Partial<WorldBoot>): void {

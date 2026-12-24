@@ -357,24 +357,24 @@ export async function fetchRivalLine(s: RivalScene, outcome: RivalOutcome | null
  */
 export const TAUNTS: Readonly<Record<RivalArc | 'first', readonly string[]>> = {
   first: [
-    'So you are {player}. I heard you won a badge. Let us see if you deserve it.',
-    'Hey, {player}! I am {name}, and my {sig} and I have been looking for someone worth beating.',
-    'You must be {player}. One badge and everyone talks about you. My {sig} is not impressed.',
+    "So you're {player}. One badge, I hear. Let's see if you earned it.",
+    "Hey, {player}! I'm {name}. My {sig} and I have been looking for somebody worth beating.",
+    'You must be {player}. One badge and the whole road talks about you. My {sig} yawned.',
   ],
   cocky: [
     'Found you, {player}. Your {lead} again? My {sig} will make this quick.',
-    'Still walking around with your {lead}, {player}? This will be easy.',
-    'Back on {zone}, {player}? My {sig} has been waiting for a warm up.',
+    'Still walking around with your {lead}, {player}? Good. We know that one.',
+    'Back on {zone}, {player}? My {sig} could use a warm-up.',
   ],
   frustrated: [
-    '{player}! You have beaten me {wins}. Not today.',
+    "{player}! You've beaten me {wins}. Not today.",
     'Your {lead} again. This time my {sig} is ready for it, {player}.',
-    'I have been training since our last battle, {player}. No more luck for you.',
+    "I've been up since five for this, {player}. Come on.",
   ],
   respectful: [
-    '{player}. You have come a long way. Let us see how far.',
+    "{player}. You've come a long way since that first badge. Show me.",
     'No tricks today, {player}. My {sig} against your best.',
-    'I knew I would find you on {zone}, {player}. Give me everything.',
+    "I thought I'd find you on {zone}, {player}. No holding back.",
   ],
 };
 
@@ -383,17 +383,17 @@ export const PARTINGS: Readonly<Record<RivalArc, Readonly<Record<RivalOutcome, r
   cocky: {
     won: ['Lucky. Next time my {sig} wins.', 'Fine. Enjoy it while it lasts, {player}.'],
     lost: ['Told you. Train harder, {player}.', 'Easy. Come find me when your {lead} grows up.'],
-    draw: ['A draw? That will not happen twice, {player}.'],
+    draw: ["A draw? That won't happen twice, {player}."],
   },
   frustrated: {
-    won: ['Again?! This is not over, {player}.', 'How do you keep doing that? I will be back.'],
-    lost: ['Finally! Remember this one, {player}.', 'See? I told you I would get you back.'],
-    draw: ['Even. I will settle this next time, {player}.'],
+    won: ['Again?! This is not over, {player}.', "How do you keep doing that? I'll be back."],
+    lost: ['Finally! Remember this one, {player}.', "See? I told you I'd get you back."],
+    draw: ["Even. I'll settle this next time, {player}."],
   },
   respectful: {
     won: ['You earned that, {player}. See you up the road.', 'A good fight. Go win the rest of them.'],
-    lost: ['A good fight, {player}. Do not let it stop you.', 'That was close. You will be ready next time.'],
-    draw: ['Even, {player}. That is the best fight I have had.'],
+    lost: ["A good fight, {player}. Don't let it stop you.", "That was close. You'll be ready next time."],
+    draw: ["Even, {player}. That's the best fight I've had."],
   },
 };
 
@@ -445,9 +445,9 @@ export function templateParting(s: RivalScene, outcome: RivalOutcome): string {
 
 /** The rival's start-of-battle lines when the trainer bank has none (commentator `sayTrainer`). */
 export const RIVAL_START: Readonly<Record<RivalArc, readonly string[]>> = {
-  cocky: ['This will not take long.', 'Watch closely. This is how it is done.'],
-  frustrated: ['Not this time. I mean it.', 'I have been waiting for this rematch.'],
-  respectful: ['Give me your best. I will give you mine.', 'Let us make this one count.'],
+  cocky: ["This won't take long.", "Watch closely. This is how it's done."],
+  frustrated: ['Not this time. I mean it.', "I've been waiting for this rematch."],
+  respectful: ["Give me your best. I'll give you mine.", "Let's make this one count."],
 };
 
 /**

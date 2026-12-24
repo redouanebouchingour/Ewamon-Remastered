@@ -19,9 +19,9 @@ import { relativeTime } from './shared';
 
 export const ARC_LABEL: Readonly<Record<RivalArc, string>> = { cocky: 'Cocky', frustrated: 'Frustrated', respectful: 'Respectful' };
 const ARC_TEXT: Readonly<Record<RivalArc, string>> = {
-  cocky: 'Sure it will win, every time.',
-  frustrated: 'You keep beating it, and it wants revenge.',
-  respectful: 'It respects you now, and still wants to win.',
+  cocky: 'Sure they will win, every time.',
+  frustrated: 'You keep beating them, and they want revenge.',
+  respectful: 'They respect you now, and still want to win.',
 };
 
 /** The last meeting as a line ("Last met on Ash Route 2 hours ago: you won."). */
@@ -49,7 +49,7 @@ export function RivalSection() {
       <h4 className={l.sectionTitle}>Rival</h4>
       {r === null ? (
         <p className={l.caption}>
-          No rival yet. Once you hold a badge, a trainer on the routes may decide you are worth beating. It will walk up to you, and it will keep coming back.
+          No rival yet. Once you hold a badge, a trainer on the routes may decide you are worth beating. They will walk up to you, and they will keep coming back.
         </p>
       ) : (
         <RivalCard r={r} />
@@ -110,7 +110,7 @@ function RivalCard({ r }: { readonly r: RivalView }) {
           </blockquote>
         )}
         {r.team.length > 0 && (
-          <span className={s.team} aria-label="The team it brought last time">
+          <span className={s.team} aria-label="The team they brought last time">
             {r.team.map((c, i) => (
               <span key={`${c.speciesId}:${i}`} className={s.member} title={`${speciesName(c.speciesId)} Lv ${c.level}`}>
                 <CreatureSprite speciesId={c.speciesId} size="sm" />

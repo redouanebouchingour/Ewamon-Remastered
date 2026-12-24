@@ -45,11 +45,11 @@ export function fieldRefusalText(why: FieldPowerRefusal, action: FieldPowerActio
   const power = POWER_OF_ACTION[action];
   switch (why) {
     case 'powersOff':
-      return 'Nothing answers. Field powers are quiet on this server.';
+      return 'Nothing answers. Field powers are resting today.';
     case 'noPower':
       return `${FIELD_POWER_TEXT[power].label} needs a ${FIELD_POWER_TYPE[power]}-type lead walking with you.`;
     case 'noSpot':
-      return 'There is nothing to do that with here.';
+      return 'There is nothing here for that.';
     case 'spotFar':
       return action === 'dive' ? 'Swim out over the dark water first.' : 'Step closer first.';
     case 'burnt':

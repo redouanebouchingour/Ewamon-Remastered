@@ -198,7 +198,7 @@ export function ShopScreen() {
   if (shop.kind === 'noShop') {
     return (
       <Panel title="Shop" eyebrow={zoneName(shop.zoneId)} onClose={close}>
-        <EmptyState icon="shop" tone="unavailable" title="There is no shop here" hint="Towns with a market stall sell potions and orbs. Travel to one and open this panel again." />
+        <EmptyState icon="shop" tone="unavailable" title="There is no shop here" hint="Towns with a market stall sell potions and orbs. Travel to one and open the shop there." />
       </Panel>
     );
   }

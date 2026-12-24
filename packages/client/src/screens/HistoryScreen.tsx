@@ -155,7 +155,7 @@ export function HistoryScreen() {
     <Panel
       title="History"
       eyebrow="Your record"
-      subtitle="Every battle and trade the server recorded for you, newest first."
+      subtitle="Your battles and trades, newest first."
       onClose={close}
       refreshing={refreshing}
       toolbar={
@@ -185,7 +185,7 @@ export function HistoryScreen() {
             columns={tradeColumns}
             rows={data.trades}
             rowKey={(r) => String(r.id)}
-            empty={<EmptyState icon="trade" title={data.page > 1 ? 'No older trades' : 'No trades yet'} hint="Send a trade request to a trainer in your zone from the Social panel." />}
+            empty={<EmptyState icon="trade" title={data.page > 1 ? 'No older trades' : 'No trades yet'} hint="Open Friends, then Nearby, and ask a trainer there to trade." />}
           />
         )}
         {(data.page > 1 || count === HISTORY_PAGE) && (

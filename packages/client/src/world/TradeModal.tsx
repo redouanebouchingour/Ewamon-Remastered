@@ -165,7 +165,7 @@ export function TradeModal() {
             <p className={s.caption}>{(theirOffer?.money ?? 0).toLocaleString()} money</p>
             {theirOffer?.confirmed === true && <p className={s.confirmed}>Confirmed</p>}
           </div>
-          <p className={s.caption}>Both sides confirm the same offers to complete. Any change resets both confirmations.</p>
+          <p className={s.caption}>The trade goes through once you have both confirmed. If either offer changes, you both confirm again.</p>
         </section>
       </div>
     </Modal>

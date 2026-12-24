@@ -92,7 +92,7 @@ export function createMailer(env: Env, log: Logger): Mailer {
   if (smtpConfigured(env)) return smtpMailer(env);
   if (env.NODE_ENV === 'test') return memoryMailer();
   const dir = resolve(env.DATA_DIR, 'mail');
-  log.info({ dir }, 'SMTP unset — emails are written as .eml files');
+  log.info({ dir }, 'SMTP unset: emails are written as .eml files');
   return fileMailer(dir, env.MAIL_FROM);
 }
 

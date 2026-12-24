@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   if (devDefault) raw['JWT_SECRET'] = DEV_JWT_SECRET;
   const env = parseEnv(raw);
   const log = createLogger(env);
-  if (devDefault) log.warn('JWT_SECRET unset — using the fixed development secret (never do this outside dev)');
+  if (devDefault) log.warn('JWT_SECRET unset, using the fixed development secret (never do this outside dev)');
 
   const url = env.DATABASE_URL ?? DEV_DATABASE_URL;
   if (env.NODE_ENV === 'development') await ensureDatabase(url);

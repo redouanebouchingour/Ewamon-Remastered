@@ -88,7 +88,7 @@ describe('session (part 2)', () => {
 
   it('challengeResult: the reason says whose party / state stopped the battle (server finding a)', () => {
     const base = { type: 'challengeResult', targetId: 'them', result: 'unavailable' } as const;
-    expect(challengeResultText(base, 'me')).toBe('That trainer is unavailable.'); // an older server: no reason
+    expect(challengeResultText(base, 'me')).toBe('They cannot battle right now.'); // an older server: no reason
     expect(challengeResultText({ ...base, reason: { code: 'noUsableParty', playerId: 'me' } }, 'me')).toBe('Your party needs healing before a battle.');
     expect(challengeResultText({ ...base, reason: { code: 'noUsableParty', playerId: 'them' } }, 'me')).toBe("The other trainer's party needs healing first.");
     expect(challengeResultText({ ...base, reason: { code: 'inBattle', playerId: 'them' } }, 'me')).toBe('That trainer is already in a battle.');

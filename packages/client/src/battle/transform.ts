@@ -23,7 +23,7 @@ export interface TransformOffer {
 /** the hp-line captions, per kind */
 export const LINE_REASON: Readonly<Record<BandKind, string>> = {
   majin: 'Majin needs HP below half.',
-  tenjin: 'Tenjin needs HP at or above half.',
+  tenjin: 'Tenjin needs half its HP or more.',
 };
 export const ALREADY_TRANSFORMED = 'Already transformed this battle.';
 /** doubles: the other position carries the side's one transformation this turn */

@@ -72,7 +72,7 @@ export function Gallery() {
   return (
     <div className={s.page} data-testid="gallery">
       <h1 className={s.h1}>Component gallery</h1>
-      <Section title="Button — variants × sizes, disabled, busy, pressed">
+      <Section title="Button: variants × sizes, disabled, busy, pressed">
         {VARIANTS.map((v) => (
           <div key={v} className={s.row}>
             <Button variant={v} size="sm">
@@ -94,7 +94,7 @@ export function Gallery() {
           <Button pressed>pressed toggle</Button>
         </div>
       </Section>
-      <Section title="Card — default, interactive, selected">
+      <Section title="Card: default, interactive, selected">
         <div className={s.row}>
           <Card>Default card</Card>
           <Card interactive onClick={() => undefined}>
@@ -116,7 +116,7 @@ export function Gallery() {
           onChange={setTab}
         />
       </Section>
-      <Section title="TypeBadge — all 19 (md, sm, compact)">
+      <Section title="TypeBadge: all 19 (md, sm, compact)">
         <div className={s.wrap}>
           {TYPE_NAMES.map((t) => (
             <TypeBadge key={t} type={t} />
@@ -128,14 +128,14 @@ export function Gallery() {
           ))}
         </div>
       </Section>
-      <Section title="HpBar — > 50 %, 20–50 %, < 20 %, statuses">
+      <Section title="HpBar: > 50 %, 20–50 %, < 20 %, statuses">
         <div className={s.grid3}>
           <HpBar hp={80} maxHp={100} showNumbers />
           <HpBar hp={35} maxHp={100} showNumbers status={['poison']} />
           <HpBar hp={9} maxHp={100} showNumbers status={['burn', 'confuse']} />
         </div>
       </Section>
-      <Section title="MoveButton — effectiveness chevrons, low PP, empty, disabled, static">
+      <Section title="MoveButton: effectiveness chevrons, low PP, empty, disabled, static">
         <div className={s.grid3}>
           {moves.map((m, i) => (
             <MoveButton key={m.id} move={m} pp={i === 4 ? 2 : i === 5 ? 0 : m.pp} ppMax={m.pp} effectiveness={EFFS[i] ?? null} hotkey={i < 4 ? (String(i + 1) as '1') : undefined} onClick={() => undefined} disabled={i === 5} />
@@ -143,7 +143,7 @@ export function Gallery() {
           {moves[0] !== undefined && <MoveButton move={moves[0]} pp={10} ppMax={35} />}
         </div>
       </Section>
-      <Section title="CreatureCard — row, tile, showcase; selected; badges">
+      <Section title="CreatureCard: row, tile, showcase; selected; badges">
         <div className={s.grid2}>
           <CreatureCard creature={demo('bramblecub', { favorite: true, heldItem: 'Choice Band' })} onClick={() => undefined} />
           <CreatureCard creature={demo('glimfin', { locked: true, isAlpha: true, status: ['sleep'] })} selected onClick={() => undefined} />
@@ -174,7 +174,7 @@ export function Gallery() {
           <Stepper label="Quantity" value={qty} min={1} max={99} onChange={setQty} />
         </div>
       </Section>
-      <Section title="Fields — default, error, counter, select">
+      <Section title="Fields: default, error, counter, select">
         <div className={s.grid3}>
           <TextField label="Username" placeholder="trainer_name" />
           <TextField label="Email" value="not-an-email" onChange={() => undefined} error="Enter a valid email address." />
@@ -189,9 +189,9 @@ export function Gallery() {
             onChange={() => undefined}
           />
         </div>
-        <FormError>Cannot reach the server. Check that it is running and try again.</FormError>
+        <FormError>We cannot reach Ewa. Check your connection and try again.</FormError>
       </Section>
-      <Section title="Table — rows, sort, selected, empty">
+      <Section title="Table: rows, sort, selected, empty">
         <Table<{ id: string; name: string; qty: number }>
           columns={[
             { key: 'name', header: 'Item', render: (r) => r.name, sortValue: (r) => r.name },
@@ -210,7 +210,7 @@ export function Gallery() {
         />
         <Table columns={[{ key: 'a', header: 'Empty table', render: () => null }]} rows={[]} rowKey={() => ''} empty={<EmptyState icon="bag" title="Nothing to sell" hint="Goods you carry show up here." />} />
       </Section>
-      <Section title="Toast — four levels">
+      <Section title="Toast: four levels">
         <div className={s.col}>
           <Toast id="1" level="info" text="Challenge sent to rival." ttlMs={0} onDismiss={() => undefined} />
           <Toast id="2" level="success" text="Bought 2 × Potion." ttlMs={0} onDismiss={() => undefined} />
@@ -233,7 +233,7 @@ export function Gallery() {
         </div>
         <div className={s.grid2}>
           <EmptyState icon="box" title="Your box is empty" hint="Creatures you catch with a full party arrive here." />
-          <EmptyState icon="market" tone="unavailable" title="The marketplace — not live yet" hint="Arrives with the next server update." />
+          <EmptyState icon="market" tone="unavailable" title="The marketplace is not open yet" hint="Arrives with the next server update." />
         </div>
         <Button onClick={() => setModal(true)}>Open modal</Button>
         <Modal open={modal} title="Release Mossy?" size="sm" onClose={() => setModal(false)} footer={<Button variant="danger" onClick={() => setModal(false)}>Release</Button>}>

@@ -163,15 +163,15 @@ export function arenaStatusText(s: ArenaStatus): { readonly level: 'info' | 'suc
   if (s.state !== 'idle') return null;
   switch (s.reason) {
     case 'busy':
-      return { level: 'warn', text: 'Finish your battle, trade or raid before queueing.' };
+      return { level: 'warn', text: 'Finish your battle, trade or raid first.' };
     case 'party':
       return { level: 'warn', text: 'You need a creature in your party to battle.' };
     case 'cup':
       return { level: 'warn', text: s.detail ?? 'Your party does not meet this week’s cup rule.' };
     case 'cancelled':
-      return { level: 'info', text: 'The match fell through. You can queue again.' };
+      return { level: 'info', text: 'The match fell through. You can look for another one.' };
     case 'timeout':
-      return { level: 'info', text: 'No opponent found in time. You left the queue.' };
+      return { level: 'info', text: 'Nobody turned up in time. Try again, or pick a training battle.' };
     default:
       // left / started: silent
       return null;
@@ -204,7 +204,7 @@ export function arenaBlockReason(o: {
   if (o.inArena) return 'You are in the arena.';
   if (o.inBattle) return 'Finish your battle first.';
   if (o.trading) return 'Finish your trade first.';
-  if (!o.connected) return 'Not connected to the world.';
+  if (!o.connected) return 'We lost the connection. Give it a moment.';
   if (o.party !== null && o.party.length === 0) return 'You need a creature in your party.';
   return null;
 }

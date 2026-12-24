@@ -78,7 +78,7 @@ export async function askPartner(): Promise<{ readonly partner: OpeningStarter; 
         useOpeningStore.setState({ ask: null, busy: false });
         return { partner, enter: () => useSessionStore.getState().hydrateFromMe(me) };
       }
-      useOpeningStore.setState({ busy: false, error: 'The server did not answer. Try again.' });
+      useOpeningStore.setState({ busy: false, error: 'That did not get through. Try again.' });
     }
   }
 }

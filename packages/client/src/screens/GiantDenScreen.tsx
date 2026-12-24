@@ -55,7 +55,7 @@ export function GiantDenScreen() {
   if (infoState === 'unavailable') {
     return (
       <Panel title={TITLE} eyebrow={EYEBROW} onClose={close}>
-        <EmptyState icon="orb" tone="unavailable" title="No den opens on this server" hint="The Giant Den is not open here yet." />
+        <EmptyState icon="orb" tone="unavailable" title="The way down is shut" hint="The Giant Den is not open here yet." />
       </Panel>
     );
   }
@@ -67,7 +67,7 @@ export function GiantDenScreen() {
             icon="orb"
             tone="error"
             title="The den would not show itself"
-            hint="The server did not answer. Try again in a moment."
+            hint="We got no answer. Try again in a moment."
             action={
               <Button variant="secondary" icon="refresh" onClick={() => void loadDen().catch(() => undefined)}>
                 Try again

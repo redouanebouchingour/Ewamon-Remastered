@@ -48,7 +48,7 @@ describe('verified speedruns on the client', () => {
     cleanup();
     api.mockResolvedValue({ username: 'ash', playMs: 5_000, running: true, counted: false, finishMs: null, splits: [] });
     render(<SpeedrunSection />);
-    await waitFor(() => expect(screen.getByText(/The run starts with the first story beat/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/The run starts when you talk to Prof/)).toBeTruthy());
     expect(screen.getByText('played so far')).toBeTruthy();
     cleanup();
     useSessionStore.getState().hydrateFromMe(meFixture({ flags: [beatDoneFlag(STORY[0]!.id)] }));

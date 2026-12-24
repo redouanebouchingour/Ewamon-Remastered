@@ -123,7 +123,7 @@ describe('the Journal panel', () => {
       throw new ApiFailure({ status: 409, code: 'npcToolsOff', detail: null });
     });
     renderPanel();
-    expect(await screen.findByText('The journal is closed on this server.')).toBeTruthy();
+    expect(await screen.findByText('The journal is closed for now.')).toBeTruthy();
     expect(NAV.find((n) => n.label === 'Journal')?.to).toBe('/play/journal');
     expect(chipLabel(fact('deed', 'I insulted Pim.'))).toBe('insulted');
     expect(chipLabel(fact('deed', 'I had kind words for Pim.'))).toBe('Kind words');

@@ -91,7 +91,7 @@ describe('journal favours', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 'npcToolsOff' }, { status: 409 })));
     render(<FavourList />);
     await flush();
-    expect(screen.getByText('Favours are unavailable')).toBeTruthy();
+    expect(screen.getByText('No favours to be had')).toBeTruthy();
   });
 
   it('toasts a favour that turns done, with who to go back to', async () => {

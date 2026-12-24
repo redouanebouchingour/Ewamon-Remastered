@@ -60,7 +60,7 @@ function Achievements() {
   const list = achievementQuests()
     .map((q) => ({ q, status: questStatus(q, p), prog: achievementProgress(q, p) }))
     .sort((a, b) => rank[a.status] - rank[b.status] || b.prog.value / b.prog.target - a.prog.value / a.prog.target);
-  if (list.length === 0) return <EmptyState icon="trophy" title="No achievements yet" hint="Achievements arrive with a later update." />;
+  if (list.length === 0) return <EmptyState icon="trophy" title="No achievements yet" hint="They come with catching, battling and travelling." />;
   const earnedCount = list.filter((r) => r.status === 'claimed').length;
   return (
     <div className={l.stack}>

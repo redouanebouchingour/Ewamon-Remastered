@@ -279,7 +279,7 @@ export function checkRumour(raw: string, f: RumourFactLike, town: string): strin
 
 // ---- templates ------------------------------------------------------------------------------------------------------
 
-const LEADS: readonly string[] = ['Hear ye, hear ye!', 'Word around {town}:', 'Fresh from the road:', 'The crier calls it:', 'News for {town}:'];
+const LEADS: readonly string[] = ['Hear ye, hear ye!', 'Word around {town}:', 'Fresh from the road:', 'Overheard in {town}:', 'News for {town}:'];
 
 function hash(s: string): number {
   let h = 2166136261;

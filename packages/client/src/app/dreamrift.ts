@@ -40,7 +40,7 @@ export function dreamErrorText(e: unknown): string {
     const { code, detail } = e.error;
     if (isRestRefusal(detail)) return DREAMRIFT_REST_TEXT[detail];
     if (isRestRefusal(code)) return DREAMRIFT_REST_TEXT[code];
-    if (code === 'inArena') return 'You are in the arena.';
+    if (code === 'inArena') return 'You are in the arena. Go back to the world first.';
     if (code === 'dreamUnavailable') return 'The dream would not open. Try again in a moment.';
     if (code === 'offline') return 'Connect to the world first.';
   }
@@ -141,7 +141,7 @@ export async function copyCode(code: string): Promise<void> {
     await navigator.clipboard.writeText(code);
     toast('info', `Crew code ${code} copied.`);
   } catch (_e) {
-    toast('warn', `Copy failed. The code is ${code}.`);
+    toast('warn', `Could not copy it. The code is ${code}.`);
   }
 }
 

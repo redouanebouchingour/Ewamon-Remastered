@@ -12,11 +12,11 @@ import { Panel } from '../ui/Panel';
 import s from './RouteError.module.css';
 
 export function errorCopy(err: unknown): { readonly title: string; readonly detail: string } {
-  if (isRouteErrorResponse(err)) return { title: String(err.status), detail: err.statusText || 'The page could not be loaded.' };
+  if (isRouteErrorResponse(err)) return { title: String(err.status), detail: err.statusText || 'This page would not load. Try again.' };
   if (err instanceof ApiFailure) {
-    return { title: err.error.status === 0 ? 'Server unreachable' : `Error ${err.error.status}`, detail: describeError(err) };
+    return { title: err.error.status === 0 ? 'No connection' : 'That did not work', detail: describeError(err) };
   }
-  return { title: 'Something broke', detail: err instanceof Error ? err.message : 'An unexpected error happened.' };
+  return { title: 'Something broke', detail: err instanceof Error ? err.message : 'Something went wrong on our side. Try again.' };
 }
 
 export function RouteError() {
@@ -30,12 +30,12 @@ export function RouteError() {
         <EmptyState
           icon="warn"
           tone="error"
-          title="This panel failed to load"
+          title="This page would not open"
           hint={detail}
           action={
             <>
               <Button variant="primary" icon="refresh" busy={revalidator.state === 'loading'} onClick={() => void revalidator.revalidate()}>
-                Retry
+                Try again
               </Button>
               <Button variant="ghost" onClick={() => void navigate('/play')}>
                 Back to world

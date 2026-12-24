@@ -244,7 +244,7 @@ export function PartyScreen() {
       }
     >
       {ordered.length === 0 ? (
-        <EmptyState icon="party" title="No party yet" hint="Your party loads with your profile." />
+        <EmptyState icon="party" title="No party yet" hint="Your first partner comes from Prof. Wynn, in Mirevale." />
       ) : (
         <div className={s.screen}>
           <ol className={s.lineup} aria-label="Party order" {...rove.container}>

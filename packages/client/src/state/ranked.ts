@@ -53,11 +53,11 @@ export function rankedStatusText(m: ServerMessageOf<'rankedStatus'>): { readonly
   if (m.state !== 'idle') return null;
   switch (m.reason) {
     case 'busy':
-      return { level: 'warn', text: 'Finish your battle, trade or raid before queueing.' };
+      return { level: 'warn', text: 'Finish your battle, trade or raid first.' };
     case 'party':
       return { level: 'warn', text: 'Your party needs healing before a ranked battle.' };
     case 'cancelled':
-      return { level: 'info', text: 'The match fell through. You can queue again.' };
+      return { level: 'info', text: 'The match fell through. You can look for another one.' };
     default:
       return null;
   }

@@ -95,7 +95,7 @@ function sendWorld(kind: 'challenge' | 'tradeRequest', targetId: string, name: s
     getWorldSession().send(kind, { targetId });
     toast('info', kind === 'challenge' ? `Challenge sent to ${name}.` : `Trade request sent to ${name}.`);
   } catch (e) {
-    toast('danger', e instanceof Error ? e.message : 'Could not send.');
+    toast('danger', e instanceof Error ? e.message : 'That did not get through. Try again.');
   }
 }
 
@@ -211,7 +211,7 @@ export function SocialScreen() {
               </ul>
             )
           ) : !data.available ? (
-            <Unavailable icon="social" feature="Friends" hint="Friend lists and messages arrive with the server's social update. The Nearby tab already works." />
+            <Unavailable icon="social" feature="Friends" hint="You can still meet people: the Nearby tab shows who is in your zone." />
           ) : tab === 'friends' ? (
             <>
               <form

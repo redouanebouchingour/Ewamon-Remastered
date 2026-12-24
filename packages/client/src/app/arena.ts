@@ -140,7 +140,7 @@ export async function copyDailyResult(d: DailyInfo): Promise<void> {
     await navigator.clipboard.writeText(text);
     toast('info', 'Daily result copied.');
   } catch (_e) {
-    toast('warn', `Copy failed. Your result: ${text.replace('\n', ' ')}`);
+    toast('warn', `Could not copy it. Your result: ${text.replace('\n', ' ')}`);
   }
 }
 
