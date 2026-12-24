@@ -817,6 +817,8 @@ export class CreatureBillboard {
   /** `setRest`: head down (rad), let down on its legs (share of its height). */
   private nod = 0;
   private crouch = 0;
+  /** `setRigRate`: every how many frames, frames since the last step, and the time and way since (s, m). */
+  private rigEvery = 1; private rigTick = 0; private rigDt = 0; private rigMoved = 0;
   /** Forward offset (m) taken over from the pose before, and the reel left from a hit (ms). */
   private carry = 0;
   private reelLeft = 0;
@@ -942,7 +944,11 @@ export class CreatureBillboard {
       this.applyPose();
       if (this.poseElapsed >= this.poseMs) this.poseMs = 0;
     } else if (carried) this.applyTransform();
-    if (this.player !== null && this.rigAwake) this.player.update(dt / 1000, this.moved);
+    if (this.player !== null && this.rigAwake) {
+      // one far away steps its clips every `rigEvery`th frame, by all the time since
+      this.rigDt += dt / 1000; this.rigMoved += this.moved;
+      if (++this.rigTick >= this.rigEvery) { this.player.update(this.rigDt, this.rigMoved); this.rigTick = 0; this.rigDt = 0; this.rigMoved = 0; }
+    }
     this.moved = 0;
     if (this.body !== null) this.applyBody();
   }
@@ -1126,6 +1132,11 @@ export class CreatureBillboard {
    * card ignores it.
    */
   setRigAwake(on: boolean): void { this.rigAwake = on; }
+  /**
+   * How often a rigged body steps its clips: every `n`th frame, by the time of all of them (1 = each). A dozen creatures across a field cost a
+   * third of what they do near by, and nobody sees the difference at that size.
+   */
+  setRigRate(n: number): void { const v = Math.max(1, Math.min(6, Math.round(n))); if (v !== this.rigEvery) { this.rigEvery = v; this.rigTick = this.rigTick % v; } }
   /** Ewa Utopia's free flight: a rigged body loops its `fly` clip (its wings beat) while `on`. */
   setFlying(on: boolean): void { this.player?.setFlying(on); }
 

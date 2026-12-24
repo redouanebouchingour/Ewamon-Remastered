@@ -337,6 +337,13 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     b.setRigAwake(true);
     pool.update(50);
     expect(steps).toBe(1);
+    // one far off steps every third frame, by the time and the way of all three
+    const got: [number, number][] = [];
+    rp.update = (dt: number, moved: number): void => { got.push([dt, moved]); real(dt, moved); };
+    b.setRigRate(3);
+    for (let i = 1; i <= 9; i++) { b.setPosition(i * 0.1, 0, 0); pool.update(20); }
+    expect(got).toHaveLength(3);
+    for (const [dt, moved] of got) { expect(dt).toBeCloseTo(0.06, 5); expect(moved).toBeCloseTo(0.3, 5); }
     b.dispose(); pool.dispose();
   });
 

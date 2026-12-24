@@ -45,7 +45,10 @@ function shapeTemplate(id: string): ShapeTemplate {
   const head = bone('head', chest, 0, 0.25);
   const hand = bone('wristr', chest, -0.2, 0);
   const prop = bone('prop_staff', hand, 0, 0);
-  const bones = [root, thigh, spine, chest, head, hand, prop];
+  // both legs, for the poses that keep the feet where they are
+  const shin = bone('lowerlegl', thigh, 0, -0.2); const footL = bone('footl', shin, 0, -0.18);
+  const thighR = bone('upperlegr', root, -0.05, 0.42); const shinR = bone('lowerlegr', thighR, 0, -0.2); const footR = bone('footr', shinR, 0, -0.18);
+  const bones = [root, thigh, spine, chest, head, hand, prop, shin, footL, thighR, shinR, footR];
   const scene = new Group();
   scene.add(root);
   // out of order on purpose: the pool sorts them, the most detailed first
@@ -232,6 +235,26 @@ describe('CharacterPool: the people', () => {
     pool.setMount('a', null);
     for (let i = 0; i < 200; i++) pool.update(16);
     expect(Math.abs(spine.quaternion.w)).toBeCloseTo(1, 4);
+    pool.dispose();
+  });
+
+  it('creeping takes the hips down and leaves the feet on the ground, standing and walking, and is gone after', async () => {
+    const { pool } = await readyPool();
+    pool.spawn('a', { look: 'casual_male', name: 'A', guildTag: '', isLocal: false });
+    await flush();
+    const at = (name: string): Vector3 => { const m = pool.meshOf('a')!; m.parent!.updateMatrixWorld(true); return m.skeleton.bones.find((b) => b.name === name)!.getWorldPosition(new Vector3()); };
+    for (let i = 0; i < 120; i++) pool.update(16);
+    const hips = at('upperlegl').y; const foot = at('footl'); const head = at('head').y;
+    pool.setCrouch('a', true);
+    for (let i = 0; i < 120; i++) pool.update(16);
+    expect(at('upperlegl').y).toBeLessThan(hips * 0.82);
+    expect(at('head').y).toBeLessThan(head - hips * 0.18);
+    expect(at('footl').distanceTo(foot)).toBeLessThan(0.05);
+    walk(pool, 'a', 0, 60);
+    expect(at('upperlegl').y).toBeLessThan(hips * 0.86);
+    pool.setCrouch('a', false);
+    for (let i = 0; i < 200; i++) pool.update(16);
+    expect(at('upperlegl').y).toBeCloseTo(hips, 1);
     pool.dispose();
   });
 

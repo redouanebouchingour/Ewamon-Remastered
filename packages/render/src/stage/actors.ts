@@ -202,6 +202,9 @@ export const HOP = Object.freeze({ heightM: 0.28, hz: 2.4 });
 /** Ground height sampler (the zone collider); flat 0 when unset. */
 export type GroundSampler = (x: number, z: number) => number;
 /** Phase D8: true on an open-water sample (the collider's `onWater`): the actor is surfing. */
+/** A creeping trainer: how far the hips come down (share of their height), and how far the back bends and the head comes up again (rad). */
+export const CREEP = Object.freeze({ dropK: 0.27, spine: 0.34, chest: 0.26, head: 0.46 });
+
 export type WaterProbe = (x: number, z: number) => boolean;
 
 /** Phase D8 ripple ring under a surfer (m, Hz, opacity). */
@@ -330,6 +333,8 @@ interface Rig {
   mountW: number;
   /** Ewa Utopia: sitting on a creature (`mount 'ride'`): the blend toward the seat and the seat's height (m) */
   rideW: number;
+  /** creeping (`setCrouch`) and the blend into it */
+  creep: boolean; creepW: number;
   seatM: number;
   seatWide: number;
   bike: BikeBody | null;
@@ -552,7 +557,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       r.feet.set(0, 0, 0); r.groundN.set(0, 1, 0); r.angle = 0; r.yaw = 0; r.hasYaw = false; r.moving = false; r.running = false;
       r.speed = 0; r.hasLast = false; r.idleW = 1; r.walkW = 0; r.runW = 0; r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
       r.lookN = 0; r.lookW = 0; r.lookIn = nextLook(id, 0);
-      r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
+      r.mount = null; r.mountW = 0; r.rideW = 0; r.creep = false; r.creepW = 0; r.seatM = 0; r.roll = 0; r.prevYaw = 0; r.surfW = 0; r.surfT = r.slot * SURF_PHASE_S;
       this.refreshCounts();
     }
     r.name = d.name; r.guildTag = d.guildTag; r.isLocal = d.isLocal; r.hidden = false; r.bare = false; r.veiled = false;
@@ -623,6 +628,12 @@ export class CharacterPool implements ActorPool, PeopleActing {
 
   /** The bike an actor rides (null when none is attached). */
   bikeOf(id: string): BikeBody | null { return this.byId.get(id)?.bike ?? null; }
+
+  /** Creeping: low on bent knees, the back bent, the head up, whatever the gait does under it (IMPLEMENTATION-NOTES "Wild lives"). */
+  setCrouch(id: string, on: boolean): void {
+    const r = this.byId.get(id);
+    if (r !== undefined) r.creep = on;
+  }
 
   /** Hops the actor in place for `ms` (villagers dancing along to a breakdance); 0 stops. */
   setHop(id: string, ms: number): void {
@@ -728,7 +739,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
     this.byId.delete(id);
     r.id = null;
     r.emote = 0; r.emoteLeft = 0; r.emoteW = 0; r.emoteAction = null; r.act = null; r.actGoal = 0; r.actW = 0;
-    r.mount = null; r.mountW = 0; r.rideW = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
+    r.mount = null; r.mountW = 0; r.rideW = 0; r.creep = false; r.creepW = 0; r.seatM = 0; r.roll = 0; r.surfW = 0;
     this.releaseBike(r);
     this.releaseBoard(r);
     this.endScene(r);
@@ -839,6 +850,8 @@ export class CharacterPool implements ActorPool, PeopleActing {
       const astride = r.mount === 'ride' && r.seatM > 0 && !wet;
       r.rideW += ((astride ? 1 : 0) - r.rideW) * kMount;
       if (!astride && r.rideW < 0.01) r.rideW = 0;
+      const low = r.creep && !riding && !surfing && !astride;
+      r.creepW += ((low ? 1 : 0) - r.creepW) * kGait; if (!low && r.creepW < 0.01) r.creepW = 0;
       // the gait follows the MEASURED speed (feet must match the ground); the moving / running flags are hints only;
       // a rider sits still on the saddle (the idle clip under the riding pose)
       const locomote = r.speed > C.standMps && !riding && !surfing && !astride;
@@ -911,7 +924,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       // turns would add up frame after frame.
       if (g.dirty) { for (let j = 0; j < g.posed.length; j++) g.posed[j]!.quaternion.copy(g.clean[j]!); g.dirty = false; }
       g.mixer.update(dt);
-      if ((r.emoteW > 0.002 && r.emote !== 0 && EMOTE_POSES[r.emote] !== null) || r.act !== null || r.mountW > 0.002 || r.surfW > 0.002 || r.rideW > 0.002) {
+      if ((r.emoteW > 0.002 && r.emote !== 0 && EMOTE_POSES[r.emote] !== null) || r.act !== null || r.mountW > 0.002 || r.surfW > 0.002 || r.rideW > 0.002 || r.creepW > 0.002) {
         for (let j = 0; j < g.posed.length; j++) g.clean[j]!.copy(g.posed[j]!.quaternion);
         g.dirty = true;
       }
@@ -938,6 +951,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       if (r.bike !== null && r.mountW > 0.002) this.poseRider(r, g, Math.min(1, r.mountW));
       if (r.board !== null && r.surfW > 0.002) this.poseSurfer(r, g, Math.min(1, r.surfW));
       if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW), r.seatWide);
+      if (r.creepW > 0.002) this.poseCreep(g, Math.min(1, r.creepW));
       if (g.props.length > 0) {
         const busy = Math.max(r.mountW, r.surfW, r.rideW, r.act !== null ? r.actW : 0, r.emote !== 0 && EMOTE_POSES[r.emote] !== null && r.emote !== 3 ? r.emoteW : 0, r.scene?.away ?? 0);
         const shown = busy > 0.08 ? Math.max(PROP_HIDDEN, 1 - busy * 2.5) : 1;
@@ -1697,6 +1711,28 @@ export class CharacterPool implements ActorPool, PeopleActing {
     }
   }
 
+  /** After the mixer: the hips come down by `CREEP.dropK` of their height, the feet stay where the gait put them, by the blend `w`. Zero allocation. */
+  private poseCreep(g: Instance, w: number): void {
+    const K = CREEP;
+    g.root.updateMatrixWorld(true);
+    g.root.getWorldQuaternion(_qRoot);
+    const fl = g.bones.get('footl'); const fr = g.bones.get('footr');
+    if (fl === undefined || fr === undefined) return;
+    fl.getWorldPosition(_footL); fr.getWorldPosition(_footR);
+    g.root.position.y -= g.hipRestY * g.root.scale.y * K.dropK * w;
+    g.root.updateMatrixWorld(true);
+    this.turnBone(g, 'spine', 1, 0, 0, K.spine * w);
+    this.turnBone(g, 'chest', 1, 0, 0, K.chest * w);
+    this.turnBone(g, 'head', 1, 0, 0, -K.head * w);
+    for (let k = 0; k < 2; k++) {
+      const l = k === 0;
+      const th = g.bones.get(l ? 'upperlegl' : 'upperlegr'), sh = g.bones.get(l ? 'lowerlegl' : 'lowerlegr'), ft = l ? fl : fr;
+      if (th === undefined || sh === undefined) continue;
+      _pole.set(l ? 0.28 : -0.28, 0, 1).normalize().applyQuaternion(_qRoot);
+      twoBoneIk(th, sh, ft, l ? _footL : _footR, _pole, 1);
+    }
+  }
+
   private releaseBike(r: Rig): void {
     const b = r.bike;
     if (b === null) return;
@@ -1919,12 +1955,14 @@ export class CharacterPool implements ActorPool, PeopleActing {
       name: '', guildTag: '', isLocal: false, hidden: false, bare: false, veiled: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, scene: null, dist2: 0,
-      mount: null, mountW: 0, rideW: 0, seatM: 0, seatWide: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
+      mount: null, mountW: 0, rideW: 0, creep: false, creepW: 0, seatM: 0, seatWide: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };
   }
 }
 
 const _qRoot = new Quaternion();
+const _footL = new Vector3();
+const _footR = new Vector3();
 const _t = new Vector3();
 const _pole = new Vector3();
 const _off = new Vector3();
