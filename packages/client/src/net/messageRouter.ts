@@ -3,7 +3,7 @@
  * session writers; everything a scene owns (battle*, chat, storyBeat, raidEvents) is left for part 2's
  * World3D / BattleController, which subscribe to the same `WorldSession.onMessage`.
  */
-import { FAST_TRAVEL_REFUSALS, FIELD_POWER_REFUSALS, UPDRAFT_REFUSALS } from '@ewa/protocol';
+import { FAST_TRAVEL_REFUSALS, FIELD_POWER_REFUSALS, REST_REFUSALS, UPDRAFT_REFUSALS } from '@ewa/protocol';
 import type { ServerMessage } from '@ewa/protocol';
 import { installArenaFlow, routeArenaMessage } from '../app/arena';
 import type { ArenaSession } from '../app/arena';

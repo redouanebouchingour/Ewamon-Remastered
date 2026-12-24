@@ -314,8 +314,14 @@ export function DialogueBox() {
           {fists}
           {mic}
           {chat}
-          <button type="button" className={s.more} onClick={advance} aria-label={left > 0 ? `${left} more (Enter)` : 'Close (Enter)'}>
-            <span>{left > 0 ? `${left} more` : 'Close'}</span>
+          {left === 0 && d.finish !== undefined && (
+            <button type="button" className={s.act} onClick={() => useUiStore.getState().setDialogue(null)} aria-label="Not now (Escape)">
+              <span>Not now</span>
+              <kbd className={s.key}><KeyCap k="Esc" /></kbd>
+            </button>
+          )}
+          <button type="button" className={s.more} onClick={advance} aria-label={left > 0 ? `${left} more (Enter)` : `${d.finish ?? 'Close'} (Enter)`}>
+            <span>{left > 0 ? `${left} more` : (d.finish ?? 'Close')}</span>
             <kbd className={s.key}><KeyCap k="Enter" /></kbd>
           </button>
         </div>

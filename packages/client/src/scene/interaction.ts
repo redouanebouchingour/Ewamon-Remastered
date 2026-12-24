@@ -133,6 +133,11 @@ export class InteractionTargets {
   }
   private own: { readonly e: Interactable; readonly atFire: boolean; readonly prompt: HudPrompt } | null = null;
 
+  /** The prompt is said again on the next step: what it offers changed while the target did not. */
+  refresh(): void {
+    this.changed = true;
+  }
+
   /** One fixed step: keeps the nearest in-range target; writes the prompt only when it changed. */
   step(x: number, z: number, blocked: boolean): void {
     let best: Interactable | null = null;

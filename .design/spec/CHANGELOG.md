@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `00-spine.md` §3.30, §4.3, §4.6; `20-client.md` §20.9.2 · After a defeat
+Why: a reviewer lost to the Champion and stood before him with six fainted Ewamon; "Challenge" stayed on offer and was refused without end, the healer 55 m and a door away.
+Evidence: server `rest-after-defeat.test` (town, route, camp; leaving in the middle; a second player; pressed twice; a challenge run; the league row, a tower run, a raid and a match untouched); client `rest-after-defeat.test`; protocol `payloads.test`.
+Affects: `packages/content/src/{rest,index}.ts`; `packages/protocol/src/messages/client.ts`; `packages/server/src/{game/rest,rooms/ZoneRoom,rest/routes/party}.ts`; `packages/client/src/{world/{rest.ts,GuideCard.tsx,DialogueBox.tsx},scene/{World3D,interaction}.ts,state/ui.ts,net/messageRouter.ts}`.
+
 ## 2026-12-24 · `20-client.md` §20.10.3, §20.10.4 · The loading screens speak for the world
 Why: a stranger who played the game was greeted by "Starting the renderer" and "Compiling shaders 1 / 13". The first sentence of the game is now one of its own.
 Evidence: client `loading-line.test`.

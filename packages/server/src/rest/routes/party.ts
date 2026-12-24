@@ -3,7 +3,7 @@
  * is projected in a live battle (§30.6.3). Every effect is computed with @ewa/core (applyExp, evolve,
  * calcMaxHp) — the client never sends a result, only an intent.
  */
-import { MOVE_TUTOR_PRICE, TRADE_EVOLVE_RIBBON, TM_MOVES, canLearnMachineMove, isFallen, tmItemId } from '@ewa/content';
+import { MOVE_TUTOR_PRICE, TRADE_EVOLVE_RIBBON, TM_MOVES, canLearnMachineMove, tmItemId } from '@ewa/content';
 import { applyExp, calcMaxHp, evolutionChildren, evolutionTarget, evolve, expToLevel, itemEvolutionTarget, majorStatus, removeStatus, tracksHonor, tradeEvolutionTarget } from '@ewa/core';
 import type { ConsumableDef, CreatureInstance, ItemDef, StatusId } from '@ewa/core';
 import type { CreatureRecord, Tx } from '@ewa/persist';
@@ -32,8 +32,8 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { sanitizeChat } from '../../chat/filter';
 import { refuseFallen } from '../../game/challenge';
-import { companionsOf, worn } from '../../game/companions';
-import { healed } from '../../game/creatures';
+import { companionsOf } from '../../game/companions';
+import { healParty } from '../../game/rest';
 import { advanceQuests } from '../../game/quests';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, inventoryDeltaBody, out, presenceZone, rateLimit, refuseInBattle, requireAuth } from '../http';
@@ -474,20 +474,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     if (zone === null || !zone.healer) throw new HttpError(409, 'notAtHealer');
     const party = await repos.db.transaction(async (tx) => {
       await repos.players.lock(tx, id);
-      const current = await repos.creatures.party(tx, id);
-      await repos.companions.add(tx, id, worn(content, current.map(toInstance)), { mends: 1 }, new Date(clock()));
-      const healedParty: CreatureInstance[] = [];
-      for (const c of current) {
-        // challenge modes: the fallen are not healed
-        if (isFallen(c)) {
-          healedParty.push(toInstance(c));
-          continue;
-        }
-        const h = healed(content, toInstance(c));
-        await repos.creatures.update(tx, h);
-        healedParty.push(h);
-      }
-      return healedParty;
+      return healParty(tx, repos, content, id, new Date(clock()));
     });
     return out(deps, PartyRes, { party });
   });

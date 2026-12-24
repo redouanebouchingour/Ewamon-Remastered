@@ -21,6 +21,7 @@ import { watchLosses } from '../state/losses';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
+import { rest, restLabel, restOffer } from './rest';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { cx } from '../ui/cx';
@@ -132,6 +133,17 @@ function Jump() {
   );
 }
 
+/** Nobody can fight: the way back up is one press, from here too (whoever chose to stay after the defeat). */
+function Rest() {
+  const where = restOffer();
+  if (where === null) return null;
+  return (
+    <Button size="sm" variant="secondary" icon="heart" onClick={rest}>
+      {restLabel(where)}
+    </Button>
+  );
+}
+
 /** Past this a "few steps" is a walk: such a place is named while the card is new, not all the way. */
 const NEAR_M = 30;
 
@@ -222,7 +234,7 @@ export function GuideCard() {
       <h2 className={s.title} aria-live="polite">{objective.title}</h2>
       {objective.why !== null && <p className={s.why}>{objective.why}</p>}
       <GuideWhere />
-      <Jump />
+      {objective.id === 'heal:out' ? <Rest /> : <Jump />}
       <DayLine />
       <NearHere />
     </section>

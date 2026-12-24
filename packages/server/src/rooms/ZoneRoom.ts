@@ -41,7 +41,7 @@ import type { BadgeId, EncounterTable, Ecosystem, Heightfield, LinkDir, PlanElli
 import { TRAINER_EXP, createRng } from '@ewa/core';
 import type { BattleEvent, BattleState, Rng, WeatherKind } from '@ewa/core';
 import { BattleSummary, CLIENT_MESSAGES, ORB_ARC, catchSequenceMs, NPC_TRAINER_PREFIX, SPECTATE_RANGE_M, WatchBattlerState, watchEvents, watchField, CLOSE_CODES, FISH_REACH_M, PlayerState, RaidState, SpawnState, WILD_MODES, WILD_TIERS, ZoneState, emoteLengthMs, rankedWindow } from '@ewa/protocol';
-import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, ServerMessage, ServerMessageOf, UpdraftRefusal } from '@ewa/protocol';
+import type { ChallengeFailReason, ClientMessageType, ClientPayload, FastTravelRefusal, FishRefusal, RankedIdleReason, RestRefusal, ServerMessage, ServerMessageOf, UpdraftRefusal } from '@ewa/protocol';
 import type { RoomDeps } from '../deps';
 import { censor, sanitizeChat } from '../chat/filter';
 import { LOG_EVERY_MS, createRoomMetrics, recordPatch, recordTick, roomLogLine, rollRoomMetrics } from '../metrics';
@@ -52,6 +52,8 @@ import { AoiGrid, cellOf } from './aoi';
 import type { Cell } from './aoi';
 import { BattleCoordinator, TERRAIN_BY_BIOME, progressionOnly, toInstance } from './battleSession';
 import { newCreature, withSyntheticId } from '../game/creatures';
+import { healParty } from '../game/rest';
+import { isFallen, restLanding, restWhere } from '@ewa/content';
 import type { BattleHost, BattleSession } from './battleSession';
 import { ChallengeStore } from './challengeStore';
 import { findTarget, itemFlag, pairPartner, rangeFor, trainerBeatenFlag } from './interactables';
@@ -233,6 +235,10 @@ export interface ZoneUserData {
   repel: { readonly kind: 'repel' | 'lure'; steps: number } | null;
   /** Phase C3: no `fastTravel` before this time (3 s after the last accepted one, or after any arrival) */
   fastTravelReadyAt: number;
+  /** where a trainer whose team was out is being brought (`onNeedRest`): written already, so leaving on the way wakes them there */
+  resting: { readonly zoneId: ZoneId; readonly x: number; readonly z: number; readonly angle: number } | null;
+  /** the healing being written; leaving waits for it */
+  mending: Promise<unknown> | null;
   /** grass encounters: metres still to walk before the grass or the water can roll (after arriving, after a battle) */
   encounterGraceM: number;
   /** battles won and creatures caught, up to `GENTLE_WINS`: under it the grass goes easy (game/kindEncounter.ts) */
@@ -822,6 +828,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       unknown: [],
       repel: null,
       fastTravelReadyAt: arrival !== null ? this.now() + FAST_TRAVEL_COOLDOWN_MS : 0,
+      resting: null,
+      mending: null,
       encounterGraceM: ENCOUNTER_GRACE_M,
       wins: loaded.wins,
       spotted: null,
@@ -913,6 +921,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const playerId = ud.playerId;
     const ps = this.state.players.get(playerId);
     await this.battles.forfeitIfActive(playerId, 'disconnect').catch((e: unknown) => deps.log.error({ err: e }, 'forfeitIfActive failed'));
+    // after a defeat: the team is being healed, and where they wake is not known before that is written
+    await ud.mending;
     // breeding: the metres walked here are written before the player goes
     await this.eggs.drop(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'egg drop failed'));
     await this.road.drop(playerId);
@@ -952,9 +962,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // Ewa Utopia: a trainer who left mid-flight is saved where they last stood on the ground
     const sx = ud.airborne === true && ud.groundX !== undefined ? ud.groundX : (ps?.x ?? 0);
     const sz = ud.airborne === true && ud.groundZ !== undefined ? ud.groundZ : (ps?.z ?? 0);
+    // on the way to the healer: they wake there, not where they fell
+    const bed = ud.resting ?? { zoneId: this.zone.id, x: sx, z: sz, angle: ps?.angle ?? 0 };
     if (ps !== undefined && !movedAway) {
       await deps.repos.db
-        .transaction((tx) => deps.repos.players.setPosition(tx, playerId, this.zone.id, sx, sz, ps.angle))
+        .transaction((tx) => deps.repos.players.setPosition(tx, playerId, bed.zoneId, bed.x, bed.z, bed.angle))
         .catch((e: unknown) => deps.log.error({ err: e, playerId }, 'leave position write failed'));
     }
     // ghost trainers: leaving the world for good (not a crossing, not an arena or a dream) leaves the party behind as a ghost here
@@ -1488,6 +1500,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onHandoverAck(client, data);
         case 'fastTravel':
           return this.onFastTravel(client, data);
+        case 'rest':
+          return this.onNeedRest(client);
         case 'fish':
           return this.onFish(client, data);
         case 'tower':
@@ -3458,6 +3472,69 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (!(await this.seatHandover(client, dest.id, land))) refuse('travelFailed', 'Travel failed. You stay here.');
   }
 
+  /**
+   * After a defeat (SPEC §3.30): the whole team is out and the trainer asks to be seen to. In a town they are healed where
+   * they stand; elsewhere they wake at the healer of the nearest town they know, or at a found camp of Ewa Utopia
+   * (content `restWhere`). It costs nothing and moves nothing but the team's health and the trainer's place. The place is
+   * written with the healing, so whoever closes the game on the way there wakes there too. Refused while one of the team
+   * can still fight, so it is never a way to travel or a free potion.
+   */
+  private async onNeedRest(client: ZoneClient): Promise<void> {
+    const deps = this.deps;
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    if (ps === undefined) return;
+    const refuse = (detail: RestRefusal, text: string): void => {
+      this.sendMsg(client, { type: 'toast', level: 'info', text });
+      this.sendMsg(client, { type: 'error', code: 'notAllowed', detail });
+    };
+    const busy = ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.arrival !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.airborne(ud) || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true;
+    if (busy) return refuse('restBusy', 'Not just now. Finish this first.');
+    const where = restWhere(this.zone.id, ps, ud.flags, ud.badges);
+    if (where === null) return refuse('restBusy', 'Not here.');
+    const land = where.at === 'here' ? null : restLanding(where);
+    // nothing else may begin with this trainer while the team is healed (a second press, a challenge taken, a step into the grass)
+    ud.battleId = 'pending';
+    ps.moving = false;
+    const mend = deps.repos.db.transaction(async (tx): Promise<readonly CreatureInstance[] | RestRefusal> => {
+      await deps.repos.players.lock(tx, ud.playerId);
+      const team = await deps.repos.creatures.party(tx, ud.playerId);
+      if (team.some((c) => c.hp > 0)) return 'restNotNeeded';
+      if (team.every((c) => isFallen(c))) return 'restFallen';
+      const up = await healParty(tx, deps.repos, deps.content, ud.playerId, new Date(this.now()));
+      if (land !== null) await deps.repos.players.setPosition(tx, ud.playerId, where.zoneId, land.x, land.z, land.angle);
+      return up;
+    });
+    ud.mending = mend.then(
+      (up) => {
+        if (land !== null && typeof up !== 'string') ud.resting = { zoneId: where.zoneId, x: land.x, z: land.z, angle: land.angle };
+      },
+      () => undefined, // the failure is this message's to answer (below), not the one who leaves
+    );
+    let party: readonly CreatureInstance[] | RestRefusal;
+    try {
+      party = await mend;
+      await ud.mending;
+    } finally {
+      ud.mending = null;
+      if (ud.battleId === 'pending') ud.battleId = null;
+    }
+    if (typeof party === 'string') {
+      return refuse(party, party === 'restNotNeeded' ? 'Somebody in your team can still fight.' : 'Nobody in your party will fight again. Take others from your box.');
+    }
+    if (client.userData === undefined || this.clientOf(ud.playerId) !== client) return;
+    this.setLead(ud, ps, party);
+    this.sendMsg(client, { type: 'inventoryDelta', items: {}, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [...party] });
+    if (land === null) return;
+    if (where.zoneId === this.zone.id) {
+      ud.resting = null;
+      if (this.teleport(ud, ps, land.x, land.z)) ps.angle = land.angle;
+      return;
+    }
+    // no way there just now: the team is healed all the same, and the trainer stays where they are
+    if (!(await this.seatHandover(client, where.zoneId, land))) ud.resting = null;
+  }
+
   private pushBack(ps: PlayerState, vx: number, vz: number): void {
     const nx = ps.x - vx * PUSHBACK_M;
     const nz = ps.z - vz * PUSHBACK_M;
@@ -4276,6 +4353,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       if (h !== null && h !== 'reserving' && now - h.sentAt > HANDOVER_TIMEOUT_MS) {
         // the destination never confirmed: clear, push 1 m back inside, let them try again
         ud.handover = null;
+        ud.resting = null;
         this.deps.presenceMirror.setFlag(ud.playerId, 'crossing', false);
         const ps = this.state.players.get(ud.playerId);
         const dir = ps === undefined ? null : crossedLink(this.zone, this.heightfield, ps.x, ps.z);

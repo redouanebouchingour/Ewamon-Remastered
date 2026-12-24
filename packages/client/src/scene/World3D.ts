@@ -81,6 +81,7 @@ import { setFlashGate } from '@ewa/render';
 import { useArenaStore } from '../state/arena';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { applyInventoryDelta, partyCanBattle, toInventoryDelta, useSessionStore } from '../state/session';
+import { restOffer, teamOutTalk, wake } from '../world/rest';
 import { useRealWeatherStore } from '../state/realWeather';
 import { factionSkyFor } from './factionSky';
 import { FRAME_CAP_UNLIMITED, useSettingsStore } from '../state/settings';
@@ -502,7 +503,8 @@ class World implements World3D {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.audio = createAudioDirector();
-    this.targets = new InteractionTargets((p) => this.hudWriter.setPrompt(p));
+    // nobody left to send out: a trainer is somebody to talk to, not a fight
+    this.targets = new InteractionTargets((p) => this.hudWriter.setPrompt(p !== null && p.verb === 'Challenge' && restOffer() !== null ? { ...p, verb: 'Talk to' } : p));
     this.campViews = new CampViews({ targets: this.targets, interactKey: () => this.keyLabel('interact'), camps: () => (this.director as SceneDirector | undefined)?.handle?.camps ?? null });
     this.traceViews = new TraceViews({
       targets: this.targets,
@@ -1248,6 +1250,7 @@ class World implements World3D {
         (s) => s.inventory?.party,
         (party) => {
           if (this.stripFrom === null) this.writeParty(party ?? []);
+          this.targets.refresh();
         },
         { fireImmediately: true },
       ),
@@ -1781,6 +1784,7 @@ class World implements World3D {
     // only the Dreamrift (found live in a performance round: a trainer battle open over a reload left the player in an
     // invisible fight, every step refused `inBattle` and snapped back, until a manual resync)
     this.resyncOpenBattle(room);
+    wake(zoneId);
   }
 
   /** The room says this player fights but no battle is open here: ask for it (a battle, or a raid such as the Deep's). */
@@ -2326,12 +2330,20 @@ class World implements World3D {
     return true;
   }
 
+  /** The whole team is out: whoever stands there offers the way back up instead of a fight the server would refuse. */
+  private teamOut(speaker: string, targetId: string, creature = false): boolean {
+    const talk = teamOutTalk(speaker, targetId, creature);
+    if (talk !== null) useUiStore.getState().setDialogue(talk);
+    return talk !== null;
+  }
+
   /**
    * Runs an interact plan: the lines open now; the interact is sent now or, for a beat battle / a gym challenge, when
    * the player pages past the last line (Escape = walk away: nothing is sent).
    */
   private runPlan(plan: InteractPlan, targetId: string, send: () => void): void {
     const d = plan.dialogue;
+    if (d !== null && plan.sendOnFinish && this.teamOut(d.speaker, targetId)) return;
     if (d === null) {
       send();
       return;
@@ -2638,6 +2650,7 @@ class World implements World3D {
           else ui.setDialogue({ speaker: echo.name, lines: echo.lines, index: 0, targetId: echo.id, noTalk: true, onFinish: fight });
           return;
         }
+        if (this.teamOut(t.prompt.target, t.id)) return;
         const plan = trainerPlan(z.id, t.id, this.flags());
         const club = plan.dialogue === null ? foosballPlayer(t.id) : null;
         if (club !== null) {
@@ -2662,6 +2675,7 @@ class World implements World3D {
         const p = useSessionStore.getState().progression;
         const badges = (p?.badges ?? []) as readonly BadgeId[];
         const plan = gymPlan(z.id, t.id, this.flags(), badges);
+        if (plan.sendOnFinish && this.teamOut(plan.dialogue?.speaker ?? t.prompt.target, t.id)) return;
         // a challenge the server will take, for the first time
         if (plan.dialogue !== null && plan.dialogue.beatId === null && plan.sendOnFinish && rematchOffer(t.id, this.flags(), badges) === null && this.playFirst(`enter_${t.id}`, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }))) return;
         this.runPlan(plan, t.id, () => this.ws.send('interact', { targetId: t.id, kind: 'gym' }));
@@ -2782,6 +2796,7 @@ class World implements World3D {
         return;
       case 'static':
         // Phase B1: a legendary static (no flee; BattleMenu reads canFlee=false); the server re-checks gate + flag
+        if (this.teamOut(t.prompt.target, t.id, true)) return;
         if (!partyCanBattle(useSessionStore.getState().inventory)) {
           toast('warn', 'Your party needs healing before a battle.');
           return;

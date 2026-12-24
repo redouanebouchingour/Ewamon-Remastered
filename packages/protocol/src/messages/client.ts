@@ -1,7 +1,7 @@
 /**
  * §4.3 Client → server messages. zod v4 schemas; every payload is validated before any handler
  * runs (the room registers each with `onMessage(name, schema, handler)`; zod v4 implements
- * Standard Schema). Exactly 32 keys in CLIENT_MESSAGES (Phase C3 added `fastTravel`, Phase D9 `fish`, Phase D13 `rankedQueue`, Phase D14 `tower`, the followers `fieldPower`, camp bases `camp`, cutscenes `sceneState`): a `type` outside them has no handler.
+ * Standard Schema). Exactly 34 keys in CLIENT_MESSAGES (Phase C3 added `fastTravel`, Phase D9 `fish`, Phase D13 `rankedQueue`, Phase D14 `tower`, the followers `fieldPower`, camp bases `camp`, cutscenes `sceneState`): a `type` outside them has no handler.
  *
  * zod v4 `z.number()` already rejects NaN/±Infinity (`.finite()` is a deprecated no-op), so the
  * spine's `.finite()` calls are satisfied by the default. Objects STRIP unknown keys (zod default).
@@ -161,6 +161,15 @@ export const HandoverAckMsg = z.object({ roomId: z.string().min(1), seat: z.stri
  */
 export const FastTravelMsg = z.object({ zoneId: z.enum(ZONE_IDS), camp: z.string().min(1).max(32).optional() });
 /**
+ * After a defeat (SPEC §3.30): the whole team is out and the trainer asks to be seen to. Healed on the spot in a town,
+ * else at the healer of the nearest town they have been to, or at a found camp of Ewa Utopia (content `restWhere`).
+ * Nothing is asked for it. Answers: `inventoryDelta` with the team, then the `handover` when it is another zone, or a
+ * toast and `error { code: 'notAllowed', detail: RestRefusal }`.
+ */
+export const RestMsg = z.object({ to: z.literal('healer') });
+export const REST_REFUSALS = ['restNotNeeded', 'restFallen', 'restBusy'] as const;
+export type RestRefusal = (typeof REST_REFUSALS)[number];
+/**
  * Phase C3: the `error { code: 'notAllowed', detail }` reasons a `fastTravel` can be refused with (each with a warn
  * toast of its own, so the client does not toast the error again).
  */
@@ -266,6 +275,7 @@ export const CLIENT_MESSAGES = {
   raidLeave: RaidLeaveMsg,
   handoverAck: HandoverAckMsg,
   fastTravel: FastTravelMsg,
+  rest: RestMsg,
   fish: FishMsg,
   rankedQueue: RankedQueueMsg,
   tower: TowerMsg,
@@ -274,7 +284,7 @@ export const CLIENT_MESSAGES = {
   dream: DreamMsg,
   den: DenMsg,
   sceneState: SceneStateMsg,
-} as const; // exactly 33 keys
+} as const; // exactly 34 keys
 
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 export type ClientPayload<T extends ClientMessageType> = z.infer<(typeof CLIENT_MESSAGES)[T]>;
@@ -284,7 +294,7 @@ export type ClientMessage = {
 export type BattleAction = z.infer<typeof BattleActionSchema>;
 
 export const CLIENT_MESSAGE_TYPES = Object.freeze(Object.keys(CLIENT_MESSAGES) as ClientMessageType[]);
-export const CLIENT_MESSAGE_COUNT = 33;
+export const CLIENT_MESSAGE_COUNT = 34;
 
 /**
  * §4.3 rate limits (per client, sliding window; excess dropped with ONE `error { code: 'rateLimited' }`
@@ -318,6 +328,8 @@ export const CLIENT_MESSAGE_LIMITS: Readonly<Record<ClientMessageType, { readonl
   raidLeave: { max: 4, windowMs: 1_000 },
   handoverAck: { max: 4, windowMs: 1_000 },
   fastTravel: { max: 4, windowMs: 1_000 },
+  /** after a defeat: one press is enough */
+  rest: { max: 2, windowMs: 1_000 },
   /** Phase D9: one cast per 1.5 s (the prompt itself takes longer) */
   fish: { max: 1, windowMs: 1_500 },
   /** Phase D13: join / leave, 4 per 5 s */

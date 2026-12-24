@@ -170,6 +170,7 @@ const CASES: Record<ClientMessageType, Case> = {
     valid: { roomId: 'room-abc', seat: 'sess-xyz' },
     invalid: [{ roomId: '', seat: 'sess' }, { roomId: 'room', seat: '' }, { roomId: 1, seat: 'sess' }, { roomId: 'room' }],
   },
+  rest: { valid: { to: 'healer' }, invalid: [{}, { to: 'solenne' }, 'healer'] },
   fastTravel: {
     valid: { zoneId: 'cinderhold' },
     invalid: [{ zoneId: 'atlantis' }, { zoneId: '' }, { zoneId: 3 }, {}],
@@ -214,15 +215,15 @@ const CASES: Record<ClientMessageType, Case> = {
 };
 
 describe('§4.3 CLIENT_MESSAGES', () => {
-  it('has exactly 33 keys, in the spine order', () => {
-    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(33);
-    expect(CLIENT_MESSAGE_COUNT).toBe(33);
+  it('has exactly 34 keys, in the spine order', () => {
+    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(34);
+    expect(CLIENT_MESSAGE_COUNT).toBe(34);
     expect(CLIENT_MESSAGE_TYPES).toEqual([
       'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'leadStrike', 'updraft', 'windRound',
       'battleAction', 'battleResync', 'challenge', 'challengeReply',
       'tradeRequest', 'tradeReply', 'tradeOffer', 'tradeConfirm', 'tradeCancel',
       'raidJoin', 'raidReady', 'raidAction', 'raidCatch', 'raidLeave',
-      'handoverAck', 'fastTravel', 'fish', 'rankedQueue', 'tower', 'fieldPower', 'camp', 'dream', 'den', 'sceneState',
+      'handoverAck', 'fastTravel', 'rest', 'fish', 'rankedQueue', 'tower', 'fieldPower', 'camp', 'dream', 'den', 'sceneState',
     ]);
     expect(Object.keys(CASES).sort()).toEqual([...CLIENT_MESSAGE_TYPES].sort());
     expect(Object.keys(CLIENT_MESSAGE_LIMITS).sort()).toEqual([...CLIENT_MESSAGE_TYPES].sort());
