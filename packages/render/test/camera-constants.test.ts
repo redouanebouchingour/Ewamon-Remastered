@@ -49,14 +49,16 @@ describe('§10.7.1 DioramaCamera constants', () => {
     expect(Math.atan2(cam.position.x - 3, cam.position.z + 4)).toBeCloseTo(-35 * Math.PI / 180, 6);
   });
 
-  it('§10.7.4 arena constants and the Pillar 7 bound (12 m + 5.5 m / 2 < 40)', () => {
-    expect(battle.BATTLE_DISTANCE).toBe(12);
-    expect(battle.BATTLE_PITCH).toBe(-28);
-    expect(battle.BATTLE_YAW_OFFSET).toBe(12);
+  it('§10.7.4 arena constants and the Pillar 7 bound (the farthest camera + half a pair < 40)', () => {
+    // 2026-12-24 the over-the-shoulder battle (IMPLEMENTATION-NOTES); the SPEC's first pose was 12 m / -28° / +12°
+    expect(battle.BATTLE_DISTANCE).toBe(7);
+    expect(battle.BATTLE_PITCH).toBe(-13);
+    expect(battle.BATTLE_YAW_OFFSET).toBe(36);
+    expect(battle.BATTLE_DISTANCE_MAX + battle.SEPARATION_MAX / 2).toBeLessThan(battle.PILLAR7_RADIUS);
     expect(battle.BATTLER_SEPARATION).toBe(5.5);
     expect(battle.PUSH_IN_MS).toBe(600);
     expect(battle.BATTLE_DISTANCE + battle.BATTLER_SEPARATION / 2).toBeLessThan(battle.PILLAR7_RADIUS);
-    expect(battle.CAMERA_WORK.impact).toEqual({ push: { distance: 1.2, ms: 90 }, orbit: null, shake: { amp: 0.25, ms: 180 }, slowmo: null, hold: 200 });
+    expect(battle.CAMERA_WORK.impact).toEqual({ push: { share: 0.16, ms: 80 }, orbit: null, shake: { amp: 0.14, ms: 180 }, slowmo: null, hold: 240, cut: null });
     expect(battle.CAMERA_WORK.ko.slowmo).toEqual({ scale: 0.35, ms: 400 });
     expect(Object.keys(battle.CAMERA_WORK).sort()).toEqual([...battle.CUE_KINDS].sort());
   });

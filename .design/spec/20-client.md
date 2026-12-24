@@ -821,6 +821,10 @@ Every `vfx` value in `MOVE_ANIMS`/`DEFAULT_BY_TYPE`, and every `vfx` id the buil
 | `LOG_DWELL_MIN` | 600 | every `log` frame keeps the line visible ≥ 600 before the next log frame |
 | `ORB_THROW` / `ORB_PULL` / `ORB_SHAKE` / `ORB_GAP` / `ORB_RESULT` | 600 / 1 000 / 700 / 400 / 900 | `catchThrow` (the flight, then the pull-in and the drop), each `catchShake`, `catchResult` (amended 2026-12-21: `ORB_PULL`, §20.4.15) |
 | `WEATHER_MS` | 700 | `weatherSet`/`weatherEnd` |
+| `HITSTOP_OF(frac, crit, eff)` | 30 (resisted), else 50 to 120 by the share of HP taken, +20 on a crit (amended 2026-12-24: it was 50 for every hit) | every `damage` with `cause: 'move'` and `amount > 0` |
+| `SUPER_HOLD` | `time { scale: 0.12, ms: 110 }` 13 ms before the hit (amended 2026-12-24) | a move whose first hit is super effective |
+| `CLOSE_UP` | power ≥ 90, or ≥ 42 % of the HP, or a KO: camera `close` over the wind-up (≥ 480 ms, else `attacker`), `target` from 170 ms before the hit to 340 ms after (amended 2026-12-24) | `moveUsed` (never a signature move) |
+| `LUNGE_BACK_MS` | 320: a lunge lasts wind-up + travel + this and strikes on the damage frame (amended 2026-12-24) | the attacker's `lunge` pose |
 | `TURN_BUDGET` | 9 000 | if the built duration exceeds it, every `recoverMs`, `STATUS_MS`, `STAGE_MS` and `LOG_DWELL_MIN` is scaled by `9000 / duration` down to a floor of 0.5×; hitstop, `KO_HOLD`, `ORB_*` and the staged sequences never compress. A staged sequence is not paid for by the turn's own beats (amended 2026-12-23, §20.5.9): the budget grows by 2 660 for a `faceoff`, 1 900 for each `bond` (the time after its burst) and `ms` for each `sendOut` |
 | `BOND_SWAP_MS` / `BOND_BURST_MS` / `BOND_TOTAL_MS` | 2 250 / 2 700 / 4 600 | a trainer's `formChange` (`battle/bond.ts`; amended 2026-12-23, §20.5.9) |
 | `FACEOFF_LAND_MS`, `SEND_OUT_MS` | 2 660, 820 | the opening of a trainer / league / pvp battle, a later trainer `switchIn` (`battle/faceoff.ts`; amended 2026-12-23, §20.5.9) |

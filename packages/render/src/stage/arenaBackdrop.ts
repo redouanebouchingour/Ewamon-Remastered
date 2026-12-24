@@ -14,8 +14,9 @@
  * - an instanced seated crowd (one draw, 1 854 figures) that bobs and rolls a wave round the bowl every ~8 s — all in
  *   the vertex shader on a time uniform (`update` writes one float).
  *
- * The geometry is shaped by the battle camera (camera/battle.ts): the camera orbits the ring centre at a fixed −28°
- * pitch, 12–22 m out (+3 m on the 'wide' cue), so it always sits on the cone h = r·tan 28°. Every tier is laid on that
+ * The geometry is shaped by the battle camera (camera/battle.ts): it was laid out for one orbiting the ring centre at a
+ * fixed −28° pitch, 12–25 m out, on the cone h = r·tan 28° (today's stands lower and nearer, in the 2 m the crowd leaves
+ * under that cone). Every tier is laid on that
  * slope with the crowd's heads `cameraClearM` below it, and the concourse / back wall / canopy stay outside or above
  * the farthest camera; no part of the backdrop ever crosses the camera → battler corridor at any yaw (rotationally
  * symmetric). Inside `clearRadius` (the parapet face) the floor is flat and empty: the ring, curb, posts, beacon pylons,
@@ -37,13 +38,14 @@ import {
 import type { Terrain } from '../contracts.js';
 import type { LightingPalette } from '../lighting/daycycle.js';
 import type { GradePalette } from '../post/grade.js';
-import { BATTLE_DISTANCE_MAX, BATTLE_PITCH, CAMERA_WORK } from '../camera/battle.js';
 import { mulberry32 } from './vfx.js';
 
 // ---- numbers -------------------------------------------------------------------------------------------------------
 
 const DEG = Math.PI / 180;
-const TAN_PITCH = Math.tan(-BATTLE_PITCH * DEG);
+/** The cone the stands lie under (degrees): the battle camera stays over it (camera/battle.ts `ARENA_PITCH` and its distances). */
+export const ARENA_CONE_DEG = 28;
+const TAN_PITCH = Math.tan(ARENA_CONE_DEG * DEG);
 
 export const ARENA_BACKDROP = Object.freeze({
   /** The stage terrain the client dresses the ring with in the arena (`stage.dress({x: 0, z: 0}, terrain, …)`): castle granite + the Steel accent. */
@@ -106,8 +108,8 @@ export const ARENA_GRADE: GradePalette = Object.freeze({
   nightLift: [0.006, 0.006, 0.014] as const,
 });
 
-/** The farthest the battle camera gets from the ring centre: BATTLE_DISTANCE_MAX plus the 'wide' cue's pull-back. */
-export const ARENA_CAMERA_MAX_DISTANCE = BATTLE_DISTANCE_MAX + Math.max(0, -(CAMERA_WORK.wide.push?.distance ?? 0));
+/** The cone is kept clear out to this distance from the ring centre (m, along it). */
+export const ARENA_CAMERA_MAX_DISTANCE = 25;
 
 export interface ArenaBackdrop {
   readonly root: Object3D;

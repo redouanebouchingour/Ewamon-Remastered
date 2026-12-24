@@ -195,7 +195,8 @@ export class Transformation implements CinemaSequence {
     this.size = trainerScale(d.actors, this.who);
     this.band = Math.max(T.cuffM * this.size, Math.min(0.14, wristRadius(d.actors, this.who) + T.sleeveGapM));
     this.man.y = this.who !== null && d.actors.feetOf(this.who, _a) !== null ? _a.y : this.feet.y;
-    this.tf.subVectors(d.center, this.man).setY(0).normalize();
+    d.trainerSpot(o.ref.side === 0 ? 1 : 0, _a);          // a trainer faces the other one
+    this.tf.subVectors(_a, this.man).setY(0).normalize();
     this.tr.set(-this.tf.z, 0, this.tf.x);
     this.s = _a.subVectors(this.man, this.feet).dot(this.fr) > 0 ? 1 : -1;
     this.mid.addVectors(this.man, this.feet).multiplyScalar(0.5);

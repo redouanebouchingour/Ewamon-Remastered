@@ -30,9 +30,10 @@ import type { EffectsFlags, HarvestLevel, WeatherKind } from '../descriptors.js'
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
 import { paintSurfaceColor } from '../materials/library.js';
-import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, GIANT_GROW, battlerSlot, forwardOfYaw, giantBossHeight, giantSlot, trainerSlot } from '../camera/battle.js';
-import type { DioramaRig } from '../camera/rig.js';
+import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, DOUBLES_MAX_WIDTH_M, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, GIANT_GROW, battleHeight, battleSeparation, battlerSlot, doublesSpacing, forwardOfYaw, giantBossHeight, giantSlot, trainerSlot, type ShotSubject } from '../camera/battle.js';
+import type { CueAim, DioramaRig } from '../camera/rig.js';
 import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
+import { FAINT_THUD_T, LUNGE } from '../sprites/tables.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from '../sprites/typeColors.js';
 import { AuraSystem } from './aura.js';
 import { BattleCatch, type CatchPhase } from './battleCatch.js';
@@ -54,8 +55,14 @@ export const STAGE = Object.freeze({
   ringSkirt: 0.45,
   ringSegments: 64,
   curbInner: 3.5, curbOuter: 3.85, curbHeight: 0.16,
-  postRadius: 4.35, postCount: 8, postHeight: 0.85, ropeSag: 0.14, ropeRadius: 0.022, ropeHeights: [0.42, 0.74] as const,
-  beaconRadius: 4.7, beaconHeight: 2.3, beaconAzimuthDeg: 40, beaconWhiteMix: 0.55,
+  /**
+   * Six posts on five eighths of the circle: the side the battle camera looks in from (`BATTLE_YAW_OFFSET` round from behind the
+   * player's side) is open, so no rope crosses the creatures' feet.
+   */
+  postRadius: 4.35, postCount: 6, postStepDeg: 45, postHeight: 0.85, ropeSag: 0.14, ropeRadius: 0.022, ropeHeights: [0.42, 0.74] as const,
+  beaconRadius: 4.7, beaconHeight: 2.3,
+  /** The pylons, in degrees from the toward-camera axis to its right: either side of the battle camera's own sector. */
+  beaconAzimuthsDeg: [106, -22] as const, beaconWhiteMix: 0.55,
   beaconIntensity: 90, beaconRange: 18, beaconAngle: 0.8, beaconPenumbra: 0.6, beaconDecay: 2,
   housingEmissive: 3.2,
   pulseMs: 260, pulseGain: 0.9,
@@ -65,14 +72,14 @@ export const STAGE = Object.freeze({
   /**
    * Ground cover under a dressed arena (IMPLEMENTATION-NOTES Part 5, T1): grass / tufts / flowers are hidden inside
    * `coverHideM` (the ring, curb, posts and beacon pylons) and grow back by `coverOuterM`; small props (bushes, small
-   * rocks, stumps, logs) and big rocks are hidden inside `propHideM` with a hard edge. Trees stay (the camera avoids
-   * their crowns, H11).
+   * rocks, stumps, logs), big rocks and trees are hidden inside `propHideM` with a hard edge (a trunk that grew through the
+   * ring stood before the foe). The trees round it stay.
    */
   coverHideM: 4.9, coverOuterM: 6.6, propHideM: 5.0,
   /**
    * The battle camera's side of the main arena (M3 review: in `celestial_spire/battle` the tall grass between the
-   * camera and the ring buried the near battler; every wild battle now starts in grass). The camera stands 12 m out at
-   * −28°, so grass and bushes 5–11 m from the centre toward it cross the ring in the frame: a disc `camSideM` from the
+   * camera and the ring buried the near battler; every wild battle now starts in grass). The camera stands 5 to 12 m out,
+   * 1 to 3 m up, so grass and bushes toward it cross the ring in the frame: a disc `camSideM` from the
    * centre toward the battle camera's yaw hides ground cover and small props inside `camSideInnerM`, back by
    * `camSideOuterM` (mask slot `STAGE_COVER_SLOTS − 1`).
    */
@@ -106,6 +113,19 @@ export const STAGE = Object.freeze({
    * stays on the 3.5 m ring top; `fitCentre` checks the four discs against the hall floor.
    */
   battlerFootR: 0.55,
+  /** A battler already standing moves to its new place (a bigger or smaller foe came in) at this rate (1/s). */
+  shiftRate: 6,
+  /** A lunge stops this far (m) short of the bodies touching, between these (m). */
+  reachGapM: 0.15, reachMinM: 0.6, reachMaxM: 4.6,
+  /** A hit's knock-back by its strength (0..1): from the first to the second × the pose's; divided by a big body's heft. */
+  recoil: [0.45, 2.1] as const, heftM: 1.6,
+  /** Dust at the feet per impact effect, and of a body going down; a battler this tall (m) shakes the ring as it lands. */
+  dust: { impact_resist: 0.35, impact_normal: 0.8, impact_super: 1.3, impact_crit: 1.6 } as Readonly<Record<string, number>>,
+  thudShake: 0.16, thudMs: 240, heavyM: 2,
+  /** Below this share of its HP a battler shows it (`setWeak`), fully at `weakFull`. */
+  weakFrom: 0.34, weakFull: 0.1,
+  /** The white flash of a hit of strength 0..1: base + share; and the strength of a hurt nobody measured. */
+  flash: [0.45, 0.55] as const, plainHit: 0.35,
 });
 
 /** Ground-cover mask the stage writes (the zone's `ScatterMask`; IMPLEMENTATION-NOTES Part 5, T1). */
@@ -118,7 +138,7 @@ export interface PropCutawayLike { hide(slot: number, x: number, z: number, r: n
 /** The level pad under a ring (the zone's terrain chunks; stage/terrainPad.ts, M3 review R-forgewall-2). */
 export interface TerrainPadLike { level(slot: number, x: number, z: number, y: number, inner: number, outer: number): void; restore(slot: number): void }
 /** `COVER` bits (zone/scatter.ts), repeated so the stage does not import the zone builder. */
-const COVER_GROUND = 1; const COVER_SMALL = 2; const COVER_LARGE = 4;
+const COVER_GROUND = 1; const COVER_SMALL = 2; const COVER_LARGE = 4; const COVER_TREE = 8;
 /** Mask slots owned by the stage: 2 per covered arena (0..7) + the main arena's camera side (8); the rest are the creature reveal's (stage/groundCover.ts). */
 export const STAGE_COVER_SLOTS = 9;
 
@@ -168,6 +188,8 @@ export interface StageDeps {
   readonly weather?: (w: WeatherKind) => void;
   /** The validated type colour table (colourblind modes) for the HUD's type badges (M2-battle-7). */
   readonly typeColors?: (t: Readonly<Record<TypeName, string>>) => void;
+  /** Dust and chips kicked up at a point of the ring (the world's lit particles); `k` = how much, (dx, dz) = the way they fly. */
+  readonly dust?: (x: number, y: number, z: number, k: number, dx: number, dz: number) => void;
   /** Post exposure / vignette: the evolution sequence dims the world around the creature (restored exactly). */
   readonly post?: { readonly exposure: UniformNode<'float', number>; readonly vignette: UniformNode<'float', number> } | null;
 }
@@ -176,7 +198,12 @@ export interface StageDeps {
  * `grow`: Gigantify's size factor now (1 = normal) and where it eases to (`setGiant`), per real ms over `growMs`;
  * `base`: the layout's own factor (a giant raid's boss stands at `giantBossHeight`).
  */
-interface Battler { readonly ref: BattlerRef; bb: CreatureBillboard; id: string; hpFrac: number; grow: number; growTo: number; growMs: number; base: number }
+/* `w`, `l`: the drawn body's width and length (m) at `base`; `x`, `y`, `z` where it stands and `tx`, `tz` where it belongs (arena
+ * local); `placed` false = not yet there (it appears in place); `body` = laid out with its 3D body; `thudMs` = its fall lands in. */
+interface Battler {
+  readonly ref: BattlerRef; bb: CreatureBillboard; id: string; hpFrac: number; grow: number; growTo: number; growMs: number; base: number;
+  h: number; w: number; l: number; card: boolean; x: number; y: number; z: number; tx: number; tz: number; placed: boolean; body: boolean; thudMs: number;
+}
 
 interface Arena {
   readonly root: Group;
@@ -196,6 +223,7 @@ const _v = new Vector3();
 const _w = new Vector3();
 const _n = new Vector3();
 const _fwd = new Vector3();
+const _ext = { h: 1, w: 1, l: 1, card: true };
 const DEG = Math.PI / 180;
 
 function refKey(r: BattlerRef): string { return `${r.side}:${r.slot}`; }
@@ -214,7 +242,7 @@ export function inHall(h: HallBounds, x: number, z: number, r: number): boolean 
 
 /**
  * Phase A: the arena centre nearest (x, z) that keeps the ring (+ curb) and both trainer slots (`trainerSlot` for the
- * battle axis of diorama yaw `yaw`, point-symmetric about the centre) on the hall floor; per hall axis the feasible interval is intersected, and an
+ * battle axis of diorama yaw `yaw`) on the hall floor; per hall axis the feasible interval is intersected, and an
  * axis too short for all of them takes the interval's middle. World (x, z) into `out`.
  * Phase D6: the four doubles battler foot discs (±BATTLER_SEPARATION / 2 along the axis, ±SLOT_SPACING / 2 across it,
  * radius `battlerFootR`) are part of the need list. They lie inside the ring-fit disc (2.89 + 0.55 < 4.0), so they
@@ -225,11 +253,13 @@ export function fitCentre(h: HallBounds, x: number, z: number, yaw: number, out:
   const dx = x - h.x; const dz = z - h.z;
   let lx = c * dx - s * dz; let lz = s * dx + c * dz;
   const fx = -Math.sin(yaw); const fz = -Math.cos(yaw);                       // the battle axis (world) → hall local
-  // the two trainer slots (point-symmetric about the centre), world offsets → hall local
-  const t = trainerSlot(0, 0, fx, fz, 0, _slotOut);
-  const ox = c * t[0] - s * t[1]; const oz = s * t[0] + c * t[1];
+  // the two trainer slots, world offsets → hall local
+  const t0 = trainerSlot(0, 0, fx, fz, 0, _slotOut);
+  const ox = c * t0[0] - s * t0[1]; const oz = s * t0[0] + c * t0[1];
+  const t1 = trainerSlot(0, 0, fx, fz, 1, _slotOut);
+  const px = c * t1[0] - s * t1[1]; const pz = s * t1[0] + c * t1[1];
   const m = STAGE.hallMarginM;
-  const need: (readonly [number, number, number])[] = [[0, 0, STAGE.ringFitR + m], [ox, oz, STAGE.trainerR + m], [-ox, -oz, STAGE.trainerR + m]];
+  const need: (readonly [number, number, number])[] = [[0, 0, STAGE.ringFitR + m], [ox, oz, STAGE.trainerR + m], [px, pz, STAGE.trainerR + m]];
   // Phase D6: the doubles battlers' feet (the battle axis and its right-hand normal, in hall local)
   const rx = Math.cos(yaw); const rz = -Math.sin(yaw);
   const ax = (c * fx - s * fz) * (BATTLER_SEPARATION / 2); const az = (s * fx + c * fz) * (BATTLER_SEPARATION / 2);
@@ -308,8 +338,8 @@ function capGeometry(): BufferGeometry {
 function ropeGeometry(height: number): BufferGeometry {
   const S = STAGE;
   const parts: BufferGeometry[] = [];
-  for (let i = 0; i < S.postCount; i++) {
-    const a0 = (i / S.postCount) * Math.PI * 2; const a1 = ((i + 1) / S.postCount) * Math.PI * 2;
+  for (let i = 0; i < S.postCount - 1; i++) {
+    const a0 = i * S.postStepDeg * DEG; const a1 = (i + 1) * S.postStepDeg * DEG;
     const p0 = new Vector3(Math.cos(a0) * S.postRadius, height, Math.sin(a0) * S.postRadius);
     const p1 = new Vector3(Math.cos(a1) * S.postRadius, height, Math.sin(a1) * S.postRadius);
     const mid = p0.clone().add(p1).multiplyScalar(0.5); mid.y -= S.ropeSag;
@@ -379,6 +409,8 @@ export class Stage implements BattleStage {
   private evo: EvolutionSequence | null = null;
   private disposed = false;
   private giantLayout = false;
+  /** a frame has shown this battle: from now on a battler that must move over walks there */
+  private shown = false;
 
   constructor(private readonly d: StageDeps) {
     this.root.name = 'ewa:arena';
@@ -486,14 +518,14 @@ export class Stage implements BattleStage {
     this.cinema.stop();
     this.sender.clear();
     this.terrain = terrain;
+    this.shown = false;
     this.refreshAccent();
     const yaw = this.d.rig.dioramaYaw;
     // Phase A: inside a hall the ring centre is pulled in (if needed) so the ring and both trainer slots stay on the floor
     this.hall = hall ?? null;
     const c = this.hall !== null ? fitCentre(this.hall, at.x, at.z, yaw, _fitOut) : null;
     this.placeArena(this.main, c ? c[0] : at.x, c ? c[1] : at.z, terrain);
-    // beacons: key lights from the audience (camera) side, ±40° off the view axis, aimed at the ring centre, so the
-    // battlers' visible faces are lit (placed laterally they only grazed the cards and left them silhouetted at dusk)
+    // beacons: key lights either side of the battle camera, aimed at the ring centre, so the battlers' visible faces are lit
     this.placePylons(this.main, yaw);
     if (this.hall !== null) this.fitToHall(this.main, this.hall);
     for (let i = 0; i < 2; i++) {
@@ -518,15 +550,19 @@ export class Stage implements BattleStage {
     this.placePylons(a, this.d.rig.dioramaYaw);
   }
 
-  /** Beacon pylons at ±`beaconAzimuthDeg` from the toward-camera axis (3 meshes per pylon: body, housing, cap). */
+  /** Beacon pylons at `beaconAzimuthsDeg` from the toward-camera axis (3 meshes per pylon: body, housing, cap), and the rope posts' open side to the camera. */
   private placePylons(a: Arena, yaw: number): void {
     const tx = Math.sin(yaw); const tz = Math.cos(yaw);        // toward the camera
     const rx = Math.cos(yaw); const rz = -Math.sin(yaw);       // right
-    const ca = Math.cos(STAGE.beaconAzimuthDeg * DEG); const sa = Math.sin(STAGE.beaconAzimuthDeg * DEG);
     a.pylons.children.forEach((p, i) => {
-      const s = Math.floor(i / 3) === 0 ? 1 : -1;
-      p.position.set((tx * ca + s * rx * sa) * STAGE.beaconRadius, 0, (tz * ca + s * rz * sa) * STAGE.beaconRadius);
+      const az = STAGE.beaconAzimuthsDeg[Math.floor(i / 3) === 0 ? 0 : 1] * DEG;
+      const ca = Math.cos(az); const sa = Math.sin(az);
+      p.position.set((tx * ca + rx * sa) * STAGE.beaconRadius, 0, (tz * ca + rz * sa) * STAGE.beaconRadius);
     });
+    // the posts' arc runs from 0 to (postCount − 1) steps; the middle of the gap goes to the camera's bearing
+    const cam = yaw + BATTLE_YAW_OFFSET * DEG;
+    const gap = Math.PI + ((STAGE.postCount - 1) * STAGE.postStepDeg * DEG) / 2;
+    a.posts.rotation.y = gap - Math.atan2(Math.cos(cam), Math.sin(cam));
   }
 
   /**
@@ -538,7 +574,7 @@ export class Stage implements BattleStage {
     const cx = a.center.x; const cz = a.center.z;
     const posts = a.posts.children;
     const postIn = (k: number, scale: number): boolean => {
-      const ang = (k / S.postCount) * Math.PI * 2;
+      const ang = k * S.postStepDeg * DEG - a.posts.rotation.y;
       return inHall(hall, cx + Math.cos(ang) * S.postRadius * scale, cz + Math.sin(ang) * S.postRadius * scale, S.postR + S.hallMarginM);
     };
     const allIn = (sc: number): boolean => { for (let k = 0; k < S.postCount; k++) if (!postIn(k, sc)) return false; return true; };
@@ -618,7 +654,7 @@ export class Stage implements BattleStage {
     const have = this.battlers.get(key);
     if (have !== undefined && this.catcher.holds(have.bb) && (desc === null || have.id !== desc.id)) this.catcher.release();
     if (desc === null) {
-      if (have !== undefined) { have.bb.dispose(); this.battlers.delete(key); this.removeFromList(have); this.layoutSide(ref.side); }
+      if (have !== undefined) { have.bb.dispose(); this.battlers.delete(key); this.removeFromList(have); this.layout(); }
       this.aura.set(key, null, null);
       return;
     }
@@ -634,10 +670,11 @@ export class Stage implements BattleStage {
     bb.setFacing(ref.side === 0 ? 'back' : 'front');
     bb.setSharp(true);                      // active battlers are DOF-sharp (Pillar 1)
     this.main.root.add(bb.object);
-    const b: Battler = { ref: { side: ref.side, slot: ref.slot }, bb, id: desc.id, hpFrac: 1, grow: 1, growTo: 1, growMs: 1, base: 1 };
+    const b: Battler = { ref: { side: ref.side, slot: ref.slot }, bb, id: desc.id, hpFrac: 1, grow: 1, growTo: 1, growMs: 1, base: 1,
+      h: 1, w: 1, l: 1, card: true, x: 0, y: 0, z: 0, tx: 0, tz: 0, placed: false, body: false, thudMs: 0 };
     this.battlers.set(key, b);
     this.battlerList.push(b);
-    this.layoutSide(ref.side);
+    this.layout();
     this.aura.set(key, bb, desc.aura ?? null);
   }
 
@@ -649,7 +686,7 @@ export class Stage implements BattleStage {
     if (on === this.giantLayout) return;
     this.giantLayout = on;
     this.d.rig.setGiantFraming(on);
-    this.layoutSide(0); this.layoutSide(1);
+    this.layout();
   }
 
   /** Gigantify: `ref` grows to `GIANT_GROW` × its size with a red-violet rim, or shrinks back, over ms. */
@@ -663,24 +700,70 @@ export class Stage implements BattleStage {
     if (on) b.bb.setRimColor(STAGE.giantRim[0], STAGE.giantRim[1], STAGE.giantRim[2]);
     else b.bb.refreshTypeColor();
     if (ms <= 0) { b.grow = to; this.applySize(b); }
-    this.reportSubjects();
+    this.layout();
   }
 
   setPose(ref: BattlerRef, pose: BattlerPose, ms: number): void {
     const b = this.battlers.get(refKey(ref));
     if (b === undefined) return;
     if (this.catcher.holding === b.bb) return;   // the catch poses it (an exit into the orb, an enter out of it)
+    if (pose === 'faint') { this.faint(ref, ms); return; }
+    if (pose === 'lunge') b.bb.setReach(this.reachOf(b));
     b.bb.setPose(pose, ms);
-    if (pose === 'lunge' || pose === 'windup') this.d.rig.setCueTarget('attacker', b.bb.feet(_v));
-    else if (pose === 'hurt' || pose === 'recoil') this.d.rig.setCueTarget('defender', b.bb.feet(_v));
-    else if (pose === 'faint') this.d.rig.setCueTarget('ko', b.bb.feet(_v));
+    if (pose === 'hurt') b.bb.setRecoil(this.recoilOf(b, STAGE.plainHit));
+    if (pose === 'enter' && b.h > STAGE.heavyM && ms > 0) b.thudMs = ms;
+    if (pose === 'lunge' || pose === 'windup') { this.aimCue('attacker', b); this.aimFoe(b); }
+    else if (pose === 'hurt' || pose === 'recoil') this.aimCue('defender', b);
+  }
+
+  /** How far (m) `b` runs to strike the nearest one across: until the bodies all but touch. */
+  private reachOf(b: Battler): number {
+    let best = Number.POSITIVE_INFINITY;
+    for (const o of this.battlerList) {
+      if (o.ref.side === b.ref.side || o.bb.currentPose === 'faint') continue;
+      best = Math.min(best, Math.hypot(o.tx - b.tx, o.tz - b.tz) - (o.l * o.grow + b.l * b.grow) / 2 - STAGE.reachGapM);
+    }
+    return Number.isFinite(best) ? Math.min(STAGE.reachMaxM, Math.max(STAGE.reachMinM, best)) : LUNGE.reachM;
+  }
+
+  /** The knock-back (× the pose's) of a hit of `strength` (0..1) on `b`: a big body gives less. */
+  private recoilOf(b: Battler, strength: number): number {
+    const s = Math.min(1, Math.max(0, strength));
+    return (STAGE.recoil[0] + (STAGE.recoil[1] - STAGE.recoil[0]) * s) / Math.max(1, Math.sqrt((b.h * b.grow) / STAGE.heftM));
+  }
+
+  /** Names the battler a camera cue is about: its feet, its size, the way it faces. */
+  private aimCue(kind: CueAim, b: Battler): void {
+    forwardOfYaw(this.d.rig.dioramaYaw, _fwd);
+    const s = b.ref.side === 0 ? 1 : -1;
+    b.bb.feet(_v);
+    _v.set(this.main.center.x + b.tx, _v.y, this.main.center.z + b.tz);
+    this.cueBody.h = b.h * b.growTo; this.cueBody.w = b.w * b.growTo; this.cueBody.l = b.l * b.growTo;
+    this.cueBody.fx = _fwd.x * s; this.cueBody.fz = _fwd.z * s; this.cueBody.card = b.card;
+    this.d.rig.setCueTarget(kind, _v, this.cueBody);
+  }
+  private readonly cueBody = { h: 1, w: 1, l: 1, fx: 0, fz: 1, card: false };
+
+  /** Singles: whoever winds up is about to hit the one across (the cut to it comes before the hit does). */
+  private aimFoe(b: Battler): void {
+    for (const o of this.battlerList) if (o.ref.side !== b.ref.side) { this.aimCue('defender', o); return; }
+  }
+
+  /** The HP share of battler `ref` as its bar shows it (the HUD's; wiring.ts): a worn creature slumps and sways. */
+  setVitality(ref: BattlerRef, frac: number): void {
+    const b = this.battlers.get(refKey(ref));
+    if (b === undefined || !Number.isFinite(frac) || Math.abs(frac - b.hpFrac) < 1e-3) return;
+    b.hpFrac = frac;
+    b.bb.setWeak(frac <= 0 ? 0 : (STAGE.weakFrom - frac) / (STAGE.weakFrom - STAGE.weakFull));
   }
 
   hurt(ref: BattlerRef, strength: number): void {
     const b = this.battlers.get(refKey(ref));
     if (b === undefined) return;
-    b.bb.setHurt(strength);
-    this.d.rig.setCueTarget('defender', b.bb.feet(_v));
+    // the flash, and a hit's weight when it is reeling from one (a status flash moves nothing)
+    b.bb.setHurt(STAGE.flash[0] + STAGE.flash[1] * Math.min(1, Math.max(0, strength)));
+    if (b.bb.currentPose === 'hurt') b.bb.setRecoil(this.recoilOf(b, strength));
+    this.aimCue('defender', b);
   }
 
   faint(ref: BattlerRef, ms: number): void {
@@ -688,8 +771,9 @@ export class Stage implements BattleStage {
     if (b === undefined) return;
     b.bb.setPose('faint', ms);
     b.hpFrac = 0;
+    b.thudMs = Math.max(1, ms) * FAINT_THUD_T;
     this.aura.set(refKey(ref), null, null);   // a fainted battler's form is over
-    this.d.rig.setCueTarget('ko', b.bb.feet(_v));
+    this.aimCue('ko', b);
   }
 
   setWeather(w: WeatherKind): void { this.d.weather?.(w); }
@@ -710,7 +794,7 @@ export class Stage implements BattleStage {
         size: () => b.base * b.grow,
         restore: () => this.restoreBattler(b),
       }, _hand, o.orb ?? 'spark_orb', o.ms, o.pullMs ?? 0);
-      this.d.rig.setCueTarget('throw', b.bb.feet(_v));
+      this.aimCue('throw', b);
       return;
     }
     if (!this.catcher.holds(b.bb)) return;
@@ -725,7 +809,8 @@ export class Stage implements BattleStage {
     b.bb.setShown(true);
     if (b.growTo !== 1) b.bb.setRimColor(STAGE.giantRim[0], STAGE.giantRim[1], STAGE.giantRim[2]);
     else b.bb.refreshTypeColor();
-    this.layoutSide(b.ref.side);
+    b.placed = false;
+    this.layout();
     b.bb.setPose('idle', 0);
   }
 
@@ -738,13 +823,24 @@ export class Stage implements BattleStage {
     const ta = tb !== null ? this.anchorOf(tb, this.anchorB) : null;
     const center = this.main.dressed ? this.main.center : this.d.rig.focus;
     const r = this.d.vfx.spawn(id, fa, ta, center, ms, type ?? null);
-    if (fb !== null) this.d.rig.setCueTarget('attacker', fb.bb.feet(_v));
-    if (tb !== null) { this.d.rig.setCueTarget('defender', tb.bb.feet(_v)); if (id === 'orb_throw') this.d.rig.setCueTarget('throw', tb.bb.feet(_v)); }
+    if (fb !== null) this.aimCue('attacker', fb);
+    if (tb !== null) { this.aimCue('defender', tb); if (id === 'orb_throw') this.aimCue('throw', tb); }
+    const kick = STAGE.dust[id];
+    if (kick !== undefined && tb !== null) this.kickDust(tb, kick, fb);
     if (r.flash > 0 && tb !== null) tb.bb.setHurt(r.flash);   // impact_crit: white flash on the target (hurt 1.0)
     if (r.beaconPulse > 0 && this.main.dressed) this.pulse = Math.max(this.pulse, r.beaconPulse);
   }
 
   prewarm(ids: readonly VfxId[]): void { this.d.vfx.prewarm(ids); }
+
+  /** Dust and chips from under `b`'s feet, away from `from` (a hit) or all round (a fall). */
+  private kickDust(b: Battler, k: number, from: Battler | null): void {
+    if (this.d.dust === undefined) return;
+    b.bb.feet(_v);
+    let dx = 0; let dz = 0;
+    if (from !== null) { from.bb.feet(_w); dx = _v.x - _w.x; dz = _v.z - _w.z; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d; }
+    this.d.dust(_v.x, _v.y, _v.z, k * Math.min(2, Math.max(0.6, Math.sqrt(b.h * b.grow))), dx, dz);
+  }
 
   /**
    * A signature move's effect in 3D (stage/signature.ts) from battler `from` at `to`, on the cinematic's clock. Returns
@@ -803,6 +899,8 @@ export class Stage implements BattleStage {
       b.hpFrac = e.hpFrac;
       b.bb.setPose('idle', 0);
       b.bb.setFaint(e.hpFrac <= 0 ? 1 : 0);
+      b.thudMs = 0;
+      b.bb.setWeak(e.hpFrac <= 0 ? 0 : (STAGE.weakFrom - e.hpFrac) / (STAGE.weakFrom - STAGE.weakFull));
       if (e.hpFrac <= 0) this.aura.set(refKey(e.ref), null, null);
     }
     this.d.vfx.clear();
@@ -935,14 +1033,24 @@ export class Stage implements BattleStage {
       if (this.main.dressed) L.color.lerpColors(this.ownColor, this.tintColor, this.tint);
     }
     this.aura.update(dtScaledMs, dtRealMs, this.d.camera);
-    // Gigantify: the grow / shrink eases in real time
+    let landed = false;
     for (let i = 0; i < this.battlerList.length; i++) {
       const b = this.battlerList[i]!;
+      // a 3D body that came in after its card, or the switch between the two: its own size again
+      if (b.body !== b.bb.hasBody) landed = true;
+      if (b.placed && (b.x !== b.tx || b.z !== b.tz) && this.catcher.holding !== b.bb) this.stepPlace(b, dtScaledMs);
+      if (b.thudMs > 0 && (b.thudMs -= dtScaledMs) <= 0) {
+        this.kickDust(b, 1.5, null);
+        this.d.rig.shake(STAGE.thudShake * Math.min(2, b.h * b.grow), STAGE.thudMs);
+      }
+      // Gigantify: the grow / shrink eases in real time
       if (b.grow === b.growTo) continue;
       const step = (Math.abs(GIANT_GROW - 1) * dtRealMs) / b.growMs;
       b.grow = b.grow < b.growTo ? Math.min(b.growTo, b.grow + step) : Math.max(b.growTo, b.grow - step);
       this.applySize(b);
     }
+    if (landed) this.layout();
+    this.shown = this.main.dressed && this.battlerList.length > 0;
     this.signatures.update(dtScaledMs);
     this.cinema.update(dtScaledMs);
     this.catcher.update(dtScaledMs);
@@ -1007,41 +1115,59 @@ export class Stage implements BattleStage {
     if (i >= 0) this.battlerList.splice(i, 1);
   }
 
-  /** Positions every battler of `side` (slot spread depends on how many the side holds). */
-  private layoutSide(side: 0 | 1): void {
-    let count = 0;
-    for (const b of this.battlerList) if (b.ref.side === side) count = Math.max(count, b.ref.slot + 1);
+  /**
+   * Places everyone by their real sizes (IMPLEMENTATION-NOTES "The over-the-shoulder battle"): the sides stand `battleSeparation`
+   * apart, two of one side `doublesSpacing`; the small are drawn a little larger, a wide body in doubles smaller. Who is new
+   * appears in place, who already stood there walks over. Reports the boxes to the rig.
+   */
+  private layout(): void {
     const yaw = this.d.rig.dioramaYaw;
     forwardOfYaw(yaw, _fwd);
+    const fx = _fwd.x; const fz = _fwd.z;
     const giant = this.giantLayout;
+    const count: [number, number] = [0, 0];
+    for (const b of this.battlerList) count[b.ref.side] = Math.max(count[b.ref.side], b.ref.slot + 1);
+    const long: [number, number] = [0, 0]; const wide: [number, number] = [0, 0];
     for (const b of this.battlerList) {
-      if (b.ref.side !== side) continue;
-      if (giant) giantSlot(this.main.center, yaw, side, b.ref.slot, count, _v);
-      else battlerSlot(this.main.center, yaw, side, b.ref.slot, count, _v);
+      const e = b.bb.extent(_ext); const side = b.ref.side;
+      const boss = giant && side === 1;
+      b.base = (boss ? giantBossHeight(e.h) : battleHeight(e.h)) / Math.max(1e-3, e.h);
+      if (!giant && count[side] > 1) b.base = Math.min(b.base, DOUBLES_MAX_WIDTH_M / Math.max(1e-3, e.w));
+      b.h = e.h * b.base; b.w = e.w * b.base; b.l = e.l * b.base; b.card = e.card; b.body = b.bb.hasBody;
+      long[side] = Math.max(long[side], b.l); wide[side] += b.w;
+    }
+    const double = count[0] > 1 || count[1] > 1;
+    const sep = double ? BATTLER_SEPARATION : battleSeparation(long[0], long[1]);
+    const c = this.main.center;
+    const subjects: ShotSubject[] = [];
+    for (const b of this.battlerList) {
+      const side = b.ref.side; const n = count[side];
+      if (giant) giantSlot(c, yaw, side, b.ref.slot, n, _v);
+      else battlerSlot(c, yaw, side, b.ref.slot, n, _v, sep, doublesSpacing(wide[side] / 2, wide[side] / 2));
       // relative to the arena root (the ring centre): the feet stand on the flat ring top and rise with the arena; a
       // giant raid's row and its giant stand off the ring, on the ground itself
-      const off = giant && side === 1;
-      const y = giant ? this.groundAt(_v.x, _v.z) - this.main.center.y : STAGE.ringTop;
-      b.bb.setPosition(_v.x - this.main.center.x, y, _v.z - this.main.center.z);
-      b.bb.setPoseAxis(side === 0 ? _fwd.x : -_fwd.x, side === 0 ? _fwd.z : -_fwd.z);
+      b.y = giant ? this.groundAt(_v.x, _v.z) - c.y : STAGE.ringTop;
+      b.tx = _v.x - c.x; b.tz = _v.z - c.z;
+      if (!b.placed || !this.shown) { b.x = b.tx; b.z = b.tz; b.placed = true; b.bb.setPosition(b.x, b.y, b.z); }
+      b.bb.setPoseAxis(side === 0 ? fx : -fx, side === 0 ? fz : -fz);
       b.bb.setGroundNormal(0, 1, 0);
-      b.base = off ? giantBossHeight(b.bb.heightM) / Math.max(1e-3, b.bb.heightM) : 1;
       this.applySize(b);
+      // forward (fx, fz), right (−fz, fx); Gigantify counts at the size it grows to
+      const g = b.growTo;
+      subjects.push({ side, along: b.tx * fx + b.tz * fz, lateral: -b.tx * fz + b.tz * fx, h: b.h * g, w: b.w * g, l: b.l * g, card: b.card });
     }
-    this.reportSubjects();
+    if (count[0] > 0 && count[1] > 0) this.d.rig.setShotSubjects(subjects);
+  }
+
+  /** A standing battler on its way to its new place (its walk clip plays: the feet move). */
+  private stepPlace(b: Battler, dtMs: number): void {
+    const k = 1 - Math.exp((-dtMs / 1000) * STAGE.shiftRate);
+    b.x += (b.tx - b.x) * k; b.z += (b.tz - b.z) * k;
+    if (Math.hypot(b.tx - b.x, b.tz - b.z) < 0.01) { b.x = b.tx; b.z = b.tz; }
+    b.bb.setPosition(b.x, b.y, b.z);
   }
 
   private applySize(b: Battler): void { b.bb.setSizeMul(b.base * b.grow); }
-
-  /** T2: the battle framing fits the tallest creature of each side above the DOM panel (giant sizes included, at their targets). */
-  private reportSubjects(): void {
-    let near = 0; let far = 0;
-    for (const b of this.battlerList) {
-      const h = b.bb.heightM * b.base * b.growTo;
-      if (b.ref.side === 0) near = Math.max(near, h); else far = Math.max(far, h);
-    }
-    this.d.rig.setBattleSubjects(near, far);
-  }
 
   private spawnSpectators(participants: readonly string[], x: number, z: number, yaw: number): void {
     for (const id of this.spectators) this.d.actors.despawn(id);
@@ -1076,7 +1202,7 @@ export class Stage implements BattleStage {
     posts.name = `${name}:posts`;
     const timber = this.d.materials.get('timber');
     for (let i = 0; i < STAGE.postCount; i++) {
-      const a = (i / STAGE.postCount) * Math.PI * 2;
+      const a = i * STAGE.postStepDeg * DEG;
       const p = new Mesh(this.geo.post, timber);
       p.position.set(Math.cos(a) * STAGE.postRadius, 0, Math.sin(a) * STAGE.postRadius);
       p.castShadow = true; p.receiveShadow = true;
@@ -1169,7 +1295,7 @@ export class Stage implements BattleStage {
     this.cut?.hide(i, a.center.x, a.center.z, STAGE.propHideM);
     this.pad?.level(i, a.center.x, a.center.z, a.center.y, STAGE.padInnerM, STAGE.padOuterM);
     m.set(s, a.center.x, a.center.z, STAGE.coverHideM, STAGE.coverOuterM, 0, COVER_GROUND);
-    m.set(s + 1, a.center.x, a.center.z, STAGE.propHideM, STAGE.propHideM + 0.05, 0, COVER_SMALL | COVER_LARGE);
+    m.set(s + 1, a.center.x, a.center.z, STAGE.propHideM, STAGE.propHideM + 0.05, 0, COVER_SMALL | COVER_LARGE | COVER_TREE);
     if (i === 0) {
       // the camera stands behind side 0 at the battle yaw (the diorama yaw + BATTLE_YAW_OFFSET): back along −forward
       forwardOfYaw(this.d.rig.dioramaYaw + BATTLE_YAW_OFFSET * (Math.PI / 180), _fwd);

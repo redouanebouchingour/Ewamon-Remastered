@@ -123,6 +123,7 @@ function build(ctx: HostContext): Part3 {
     camera: ctx.camera3, viewport, weather: (w) => host.setWeather(w),
     typeColors: (t) => hud.setTypeColors(t),
     post: ctx.post.uniforms,
+    dust: (x, y, z, k, dx, dz) => worldFx.kick(x, y, z, k, dx, dz),
   });
   let sceneGround: StageGround | null = null;
   const sceneProps = new ScenePropStage({ baseUrl: ctx.npcModelsUrl === null ? null : '/scene-models/', uniforms: ctx.materials.uniforms, compile, warn: warnNpc });
@@ -192,6 +193,7 @@ function build(ctx: HostContext): Part3 {
       followers.update(dtScaledMs);
       npcModels.update(dtScaledMs);
       worldFx.update(dtScaledMs);
+      hud.battleBars((who, frac) => stage.setVitality(who, frac));
       stage.update(dtScaledMs, real);
       reveal.update(real);
       if (slowmoLeft > 0) { slowmoLeft -= real; if (slowmoLeft <= 0) host.setTimeScale(1); }

@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { Group, Vector3 } from 'three/webgpu';
 import type { BufferGeometry, InstancedMesh, Material, Mesh, Object3D } from 'three/webgpu';
 import {
-  ARENA_BACKDROP, ARENA_CAMERA_MAX_DISTANCE, createArenaBackdrop, crowdSeats, tierFront, tierY,
+  ARENA_BACKDROP, ARENA_CAMERA_MAX_DISTANCE, ARENA_CONE_DEG, createArenaBackdrop, crowdSeats, tierFront, tierY,
 } from '../src/stage/arenaBackdrop.js';
-import { BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, CAMERA_WORK, battlerSlot, orbitPosition, trainerSlot } from '../src/camera/battle.js';
+import { arenaPitch, BATTLE_DISTANCE_MAX, BATTLE_DISTANCE_MIN, BATTLE_YAW_OFFSET, battlerSlot, orbitPosition, trainerSlot } from '../src/camera/battle.js';
 import { STAGE } from '../src/stage/battleStage.js';
 import { currentZoneRoot } from '../src/renderer.js';
 import type { ZoneHandle } from '../src/contracts.js';
@@ -110,11 +110,10 @@ describe('arena backdrop', () => {
     const b = createArenaBackdrop();
     const env = envelope(b.root);
     const center = new Vector3(0, 0, 0);
-    const pose = { center, yaw: 0, pitch: BATTLE_PITCH * DEG, distance: 0 };
+    const pose = { center, yaw: 0, pitch: 0, distance: 0 };
     const cam = new Vector3(); const feet = new Vector3(); const p = new Vector3();
-    const orbits = [0, ...Object.values(CAMERA_WORK).map((w) => w.orbit?.deg ?? 0)];
-    const pushes = Object.values(CAMERA_WORK).map((w) => w.push?.distance ?? 0);
-    const distances = [BATTLE_DISTANCE - Math.max(...pushes), BATTLE_DISTANCE, 15, 18, ARENA_CAMERA_MAX_DISTANCE];
+    const orbits = [0, 20, 40];
+    const distances = [BATTLE_DISTANCE_MIN, 7, 10, 13, 16, BATTLE_DISTANCE_MAX];
     expect(ARENA_CAMERA_MAX_DISTANCE).toBe(25);
     let worstBelow = Infinity; let worstAbove = Infinity; let clearBelow = Infinity; let clearAbove = Infinity; let checks = 0;
     for (let yd = 0; yd < 360; yd += 15) {
@@ -122,7 +121,7 @@ describe('arena backdrop', () => {
       for (const orbit of orbits) {
         pose.yaw = yaw + (BATTLE_YAW_OFFSET + orbit) * DEG;
         for (const d of distances) {
-          pose.distance = d;
+          pose.distance = d; pose.pitch = arenaPitch(d, -13 * DEG);
           orbitPosition(pose, cam);
           // the camera itself: clear of the crowd below and the canopy above by more than its near plane (0.5 m)
           const rc = Math.hypot(cam.x, cam.z);
@@ -152,14 +151,14 @@ describe('arena backdrop', () => {
     expect(checks).toBeGreaterThan(1000);
     expect(clearBelow).toBeGreaterThan(0.3);     // over the crowd at the top of the wave
     expect(clearAbove).toBeGreaterThan(0.3);     // under the canopy
-    expect(worstBelow).toBeGreaterThan(1.0);
+    expect(worstBelow).toBeGreaterThan(0.6);     // the lens itself: over the wave by more than its near plane
     expect(worstAbove).toBeGreaterThan(0.6);
     b.dispose();
   });
 
   it('the tiers follow the camera cone: the crowd stays `cameraClearM` below every camera position over it', () => {
     const A = ARENA_BACKDROP;
-    const slope = Math.tan(-BATTLE_PITCH * DEG);
+    const slope = Math.tan(ARENA_CONE_DEG * DEG);
     expect(A.tierRise / A.tierDepth).toBeCloseTo(slope, 6);
     for (let i = 0; i < A.tierCount; i++) {
       const rBack = tierFront(i) + A.tierDepth;
@@ -168,7 +167,7 @@ describe('arena backdrop', () => {
       expect(rBack).toBeLessThan(A.outerRadius);
     }
     // the farthest camera sits inside the bowl's back wall
-    const rCam = ARENA_CAMERA_MAX_DISTANCE * Math.cos(-BATTLE_PITCH * DEG);
+    const rCam = ARENA_CAMERA_MAX_DISTANCE * Math.cos(ARENA_CONE_DEG * DEG);
     expect(tierFront(A.tierCount) + A.concourseDepth).toBeGreaterThan(rCam + 1.5);
   });
 

@@ -50,7 +50,7 @@ describe('first-person view', () => {
     r.setFirstPerson({ yaw: 0, pitch: 0 });
     r.pushIn({ x: 10, z: -4 }, 0);
     r.update(16);
-    expect(cam.fov).toBe(FOV_V);
+    expect(cam.fov).toBe(40);   // the battle lens
   });
 
   it('turns the occluder fade off in the same update that poses the eye, and back on when it leaves', () => {

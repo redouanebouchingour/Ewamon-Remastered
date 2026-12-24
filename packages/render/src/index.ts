@@ -127,6 +127,7 @@ export type { BillboardPoolOptions, BillboardUniforms, BillboardUserData, ModelS
 export {
   ANIM, BATTLER_POSES, BILLBOARD, FALLBACK_HEIGHT_M, POSES, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt,
   paletteFor as spritePaletteFor, poseDurationMs, samplePose,
+  LUNGE, FAINT_THUD_T, lungeT,
 } from './sprites/tables.js';
 export type { BillboardDims, PaletteValues, PoseDef, PoseSample } from './sprites/tables.js';
 export { TYPE_COLORS, TYPE_NAMES, hexToLinearInto, isTypeName, validateTypeColorTable } from './sprites/typeColors.js';

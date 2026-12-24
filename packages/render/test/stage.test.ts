@@ -9,7 +9,7 @@ import type { Object3D } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { DioramaRig } from '../src/camera/rig.js';
-import { BATTLER_SEPARATION } from '../src/camera/battle.js';
+import { SEPARATION_MIN } from '../src/camera/battle.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
 import type { AtlasDecoder, AtlasSet } from '../src/sprites/atlas.js';
 import { TYPE_NAMES } from '../src/sprites/typeColors.js';
@@ -129,7 +129,7 @@ function lights(root: Object3D): (SpotLight | PointLight)[] {
 }
 
 describe('§10.7.5 BattleStage bookkeeping', () => {
-  it('dress → arena up, 2 reserved beacon lights lit, ≤ 6 spectators, battlers 5.5 m apart; undress → all released', async () => {
+  it('dress → arena up, 2 reserved beacon lights lit, ≤ 6 spectators, battlers apart by their sizes; undress → all released', async () => {
     const { lib, scene, zoneRoot, stage, sprites, actors, rig } = await makeStage();
     const lightsBefore = lights(scene).map((l) => l.uuid);
     expect(lightsBefore).toHaveLength(2);                      // the reserved slots exist from construction
@@ -149,7 +149,7 @@ describe('§10.7.5 BattleStage bookkeeping', () => {
     stage.setBattler({ side: 1, slot: 0 }, desc('foe'));
     expect(stage.battlerCount).toBe(2);
     const a = stage.battler({ side: 0, slot: 0 })!; const b = stage.battler({ side: 1, slot: 0 })!;
-    expect(a.feet(new Vector3()).distanceTo(b.feet(new Vector3()))).toBeCloseTo(BATTLER_SEPARATION, 6);
+    expect(a.feet(new Vector3()).distanceTo(b.feet(new Vector3()))).toBeCloseTo(SEPARATION_MIN, 6);
     expect(a.facing).toBe('back');
     expect(b.facing).toBe('front');
     expect(a.userDataRecord.sharp).toBe(1);

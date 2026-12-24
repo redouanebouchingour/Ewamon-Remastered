@@ -33,6 +33,8 @@ export interface CreatureModel {
   readonly rig?: CreatureRigTemplate;
   /** Extra scale of a body longer than `CREATURE_MODEL.maxLength` allows (`lengthFit`); absent = 1. */
   readonly fit?: number;
+  /** Width (across) and length (nose to tail) per metre of height, in the rest pose; absent = as wide and long as tall. */
+  readonly shape?: { readonly w: number; readonly l: number };
 }
 
 /** Where bodies come from (tests pass a synthetic one). */
@@ -110,10 +112,10 @@ export function createCreatureModelSource(o: CreatureModelSourceOptions): Creatu
           // a rigged GLB keeps its scene (bones + skinned mesh) as the template each creature clones
           const rigged = (m as Mesh & { isSkinnedMesh?: boolean }).isSkinnedMesh === true && gltf.animations.length > 0;
           if (rigged) evenSkeleton(m as SkinnedMesh);
-          const fit = lengthFit(g);
+          const fit = lengthFit(g); const shape = bodyShape(g);
           const model: CreatureModel = rigged
-            ? { geometry: g, matrix: m.matrixWorld.clone(), fit, rig: { scene: gltf.scene, clips: splitClips(gltf.animations) } }
-            : { geometry: g, matrix: m.matrixWorld.clone(), fit };
+            ? { geometry: g, matrix: m.matrixWorld.clone(), fit, shape, rig: { scene: gltf.scene, clips: splitClips(gltf.animations) } }
+            : { geometry: g, matrix: m.matrixWorld.clone(), fit, shape };
           if (disposed) { g.dispose(); return null; }
           loaded.push(model);
           return model;
@@ -141,6 +143,14 @@ export function lengthFit(g: BufferGeometry): number {
   const h = b.max.y - b.min.y;
   const l = b.max.z - b.min.z;
   return h > 0 && l > 0 ? Math.min(1, (CREATURE_MODEL.maxLength * h) / l) : 1;
+}
+
+/** A body's width and length per metre of its height (facing +Z, quantized evenly, as `lengthFit`). */
+export function bodyShape(g: BufferGeometry): { w: number; l: number } {
+  if (g.boundingBox === null) g.computeBoundingBox();
+  const b = g.boundingBox!;
+  const h = b.max.y - b.min.y;
+  return h > 0 ? { w: (b.max.x - b.min.x) / h, l: (b.max.z - b.min.z) / h } : { w: 1, l: 1 };
 }
 
 function whiteColors(n: number): BufferAttribute {

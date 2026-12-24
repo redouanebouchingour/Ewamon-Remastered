@@ -19,7 +19,7 @@ import type { CalloutKind, Keyframe, LogTone, Timeline } from './timeline';
 
 type BattlerRef = { readonly side: 0 | 1; readonly slot: number };
 type Pose = 'idle' | 'lunge' | 'windup' | 'hurt' | 'recoil' | 'faint' | 'enter' | 'exit' | 'celebrate';
-type Cue = 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw';
+type Cue = 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw' | 'close' | 'target';
 
 /** What the player drives. World3D wires it to the renderer; tests pass recorders. */
 export interface TimelineTargets {
@@ -282,8 +282,8 @@ export class TimelinePlayer {
         }
         const ref = this.ref(f.who);
         if (f.pose === 'enter') t.enter(f.who);
-        t.setPose(ref, f.pose, f.pose === 'faint' ? 900 : f.pose === 'enter' ? 450 : f.pose === 'exit' ? 350 : 0);
-        if (f.pose === 'hurt') t.hurt(ref, 0.6);
+        t.setPose(ref, f.pose, f.pose === 'faint' ? 900 : f.pose === 'enter' ? 450 : f.pose === 'exit' ? 350 : f.ms ?? 0);
+        if (f.pose === 'hurt') t.hurt(ref, f.force ?? 0.2);
         return;
       }
       case 'flash':

@@ -6,6 +6,28 @@
 /** 3 frames at 60 Hz: `time { scale: 0, ms: 50 }` on every `damage` with `cause: 'move'` and `amount > 0`. */
 export const HITSTOP_FRAMES = 3;
 export const HITSTOP_MS = 50;
+/**
+ * The weight of a hit (render IMPLEMENTATION-NOTES "The over-the-shoulder battle"): the freeze grows with the share of HP it
+ * takes, a crit adds a little, a resisted one keeps it short. 30 to 120 ms.
+ */
+export function HITSTOP_OF(frac: number, crit: boolean, effectiveness: number): number {
+  if (effectiveness > 0 && effectiveness < 1) return 30;
+  return Math.round(Math.min(120, HITSTOP_MS + 90 * Math.min(0.6, Math.max(0, frac)) + (crit ? 20 : 0)));
+}
+/** How hard a hit throws its target (0..1): from the share of its HP it takes. */
+export function HIT_FORCE(frac: number): number {
+  return Math.min(1, 0.15 + 1.3 * Math.max(0, frac));
+}
+/** A super effective hit hangs in the air this long (real ms, at this speed) just before it lands. */
+export const SUPER_HOLD = { scale: 0.12, ms: 110, beforeMs: 13 } as const;
+/** A lunge's way back once it has struck (render `LUNGE.backMs`): its pose lasts the wind-up, the dash and this. */
+export const LUNGE_BACK_MS = 320;
+/**
+ * A big move gets two cuts (render camera/battle.ts `close`, `target`): to the attacker as it winds up, to the one it hits this
+ * long before it lands, held this long after. A move that takes less than `windupMs` to land keeps the first as a lean: two cuts
+ * that fast only flicker. Big: this much power, or a hit that takes this share of the HP, or the last of it.
+ */
+export const CLOSE_UP = { power: 90, frac: 0.42, leadMs: 170, holdMs: 340, windupMs: 480 } as const;
 
 /** `damage.effectiveness >= 2`: screen-space chromatic offset, ease-out. */
 export const CHROMA_SUPER = { amount: 0.012, ms: 120 } as const;

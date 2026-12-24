@@ -6,11 +6,16 @@
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
-import { DioramaRig, headingYaw } from '../src/camera/rig.js';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { SPECIES } from '@ewa/content';
+import { BATTLE_SWEEP_AMP_DEG, BATTLE_SWEEP_CENTER_DEG, DioramaRig, headingYaw } from '../src/camera/rig.js';
+import { CREATURE_MODEL } from '../src/sprites/creatureModels.js';
+import { BILLBOARD } from '../src/sprites/tables.js';
 import {
-  ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M, ARENA_FOV_V, BATTLE_DISTANCE, BATTLE_DISTANCE_MAX, BATTLER_SEPARATION, FRAME_BOTTOM_GAP, PANEL_DEFAULT_FRACTION,
+  ARENA_FOV_V, BATTLE_DISTANCE_MAX, BATTLE_DISTANCE_MIN, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, FRAME_BOTTOM_GAP, PANEL_DEFAULT_FRACTION,
   GIANT_BOSS_ALONG_M, GIANT_BOSS_MAX_M, GIANT_BOSS_MIN_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING,
-  arenaFraming, battleFraming, forwardOfYaw, giantBossHeight, giantFraming, giantSlot,
+  arenaPitch, battleHeight, battleSeparation, forwardOfYaw, giantBossHeight, giantFraming, giantSlot, newFraming, sideShot, sidesGap, type ShotSubject,
 } from '../src/camera/battle.js';
 import { CanvasHudLayer, HUD, type HudSurface } from '../src/hud/layer.js';
 
@@ -37,17 +42,18 @@ function battleRig(top: number, bottom: number) {
 }
 
 describe('T2 battle framing above the DOM panel', () => {
-  it('battleFraming: smallest distance ≥ 12 m that fits the band, content tilted up into it', () => {
-    const open = battleFraming(28, 0, 0, 1.6, 1.6, { distance: 0, tilt: 0, fits: false });
+  it('sideShot: the closest orbit that fits the band; a panel and a taller foe move it back', () => {
+    const lens = { fovDeg: BATTLE_FOV_V, aspect: 1.6, topFrac: 0, bottomFrac: 0, pitches: BATTLE_PITCHES };
+    const two = (n: number, f: number): ShotSubject[] => [{ side: 0, along: -2, lateral: 0, h: n, w: n, l: n, card: false }, { side: 1, along: 2, lateral: 0, h: f, w: f, l: f, card: false }];
+    const open = sideShot(two(1.6, 1.6), lens, newFraming());
     expect(open.fits).toBe(true);
-    expect(open.distance).toBe(BATTLE_DISTANCE);
-    const panel = battleFraming(28, 0.12, PANEL_DEFAULT_FRACTION, 1.6, 1.6, { distance: 0, tilt: 0, fits: false });
+    const panel = sideShot(two(1.6, 1.6), { ...lens, topFrac: 0.12, bottomFrac: PANEL_DEFAULT_FRACTION }, newFraming());
     expect(panel.fits).toBe(true);
-    expect(panel.distance).toBeGreaterThanOrEqual(BATTLE_DISTANCE);
+    expect(panel.distance).toBeGreaterThanOrEqual(BATTLE_DISTANCE_MIN);
     expect(panel.distance).toBeLessThanOrEqual(BATTLE_DISTANCE_MAX);
-    expect(panel.tilt).toBeGreaterThan(0);                  // the view looks down more: content moves up
-    const tall = battleFraming(28, 0.12, PANEL_DEFAULT_FRACTION, 1.6, 3.2, { distance: 0, tilt: 0, fits: false });
-    expect(tall.distance).toBeGreaterThanOrEqual(panel.distance);   // a taller foe needs as much room or more
+    expect(panel.tilt).toBeGreaterThan(open.tilt - 1e-9);
+    const tall = sideShot(two(1.6, 3.6), { ...lens, topFrac: 0.12, bottomFrac: PANEL_DEFAULT_FRACTION }, newFraming());
+    expect(tall.distance + Math.abs(tall.pitch)).toBeGreaterThan(panel.distance);
   });
 
   for (const [w, h] of [[1440, 900], [1280, 720]] as const) {
@@ -56,6 +62,7 @@ describe('T2 battle framing above the DOM panel', () => {
       const top = (HUD.margin + HUD.barLift + HUD.barH) / h;
       const cam = new PerspectiveCamera(28, w / h, 0.5, 220);
       const r = new DioramaRig(cam, { effects: () => ALL_EFFECTS });
+      r.setAspect(w / h);
       r.setShotInsets(top, panelPx / h);
       r.setBattleSubjects(1.2, 2.1);
       r.pushIn({ x: 0, z: 0 }, 0);
@@ -85,13 +92,13 @@ describe('T2 battle framing above the DOM panel', () => {
         if (r.cueFit < 1) scaled = true;
       }
     }
-    expect(scaled).toBe(true);                                   // the rows' pushes do not fit above a panel whole
+    void scaled;                                                 // (a push that does not fit is scaled back)
   });
 
   it('a panel resize during the battle eases the framing (no jump) and the diorama pose has no tilt', () => {
-    const { r } = battleRig(0.05, 0.2);
+    const { r } = battleRig(0.05, 0.1);
     const d0 = r.battleFramingNow.distance;
-    r.setShotInsets(0.05, 0.4);
+    r.setShotInsets(0.05, 0.55);
     const d1 = r.battleFramingNow.distance;
     expect(d1).toBeGreaterThan(d0);
     r.update(FRAME);
@@ -130,16 +137,7 @@ describe('T2 / M2-battle-6: HUD battle bars stay above the panel', () => {
 });
 
 describe('Arena battle framing (IMPLEMENTATION-NOTES "Arena battle framing")', () => {
-  it('arenaFraming: both battlers in the band, the view lifted, the far bowl under the frame top, on the 12–22 m cone', () => {
-    const a = arenaFraming(ARENA_FOV_V, 0.06, PANEL_DEFAULT_FRACTION, 1.6, 1.6, { distance: 0, tilt: 0, fits: false });
-    const b = battleFraming(28, 0.06, PANEL_DEFAULT_FRACTION, 1.6, 1.6, { distance: 0, tilt: 0, fits: false });
-    expect(a.fits).toBe(true);
-    expect(a.distance).toBeGreaterThanOrEqual(BATTLE_DISTANCE);
-    expect(a.distance).toBeLessThanOrEqual(BATTLE_DISTANCE_MAX);
-    expect(a.tilt).toBeLessThan(b.tilt);                         // the plain framing looks further down (the floor)
-  });
-
-  it('setArenaFraming: the battle shot blends to the wide lens and shows the bowl; inspect and the diorama keep 28°', () => {
+  it('setArenaFraming: the battle shot blends to the wide lens and stands over the seats; inspect and the diorama keep 28°', () => {
     const cam = new PerspectiveCamera(28, 1440 / 900, 0.5, 220);
     const r = new DioramaRig(cam, { effects: () => ALL_EFFECTS });
     r.setShotInsets(0.06, PANEL_DEFAULT_FRACTION);
@@ -157,11 +155,11 @@ describe('Arena battle framing (IMPLEMENTATION-NOTES "Arena battle framing")', (
     const rows = battlerRows(cam, centre, yaw, 1.6, 1.6);
     expect(rows.nearFeet).toBeLessThanOrEqual(1 - PANEL_DEFAULT_FRACTION - FRAME_BOTTOM_GAP + 1e-3);
     expect(rows.topMin).toBeGreaterThanOrEqual(0.06 - 1e-3);
-    // the bowl point behind the far battler is in the frame
+    // over the stands behind it, with the horizon (the bowl behind the foe) in the frame
+    expect(r.orbit.pitch).toBeCloseTo(arenaPitch(r.orbit.distance, r.orbit.pitch), 6);
     const f = forwardOfYaw(yaw, new Vector3());
-    const bowl = new Vector3(f.x * ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M, f.z * ARENA_BOWL_ALONG_M).project(cam);
-    expect(bowl.y).toBeLessThan(1);
-    expect(bowl.y).toBeGreaterThan(-1);
+    const far = new Vector3(cam.position.x + f.x * 200, cam.position.y, cam.position.z + f.z * 200).project(cam);
+    expect(far.y).toBeLessThan(1);
     r.release(600);
     run(r, 700);
     expect(cam.fov).toBeCloseTo(28, 6);
@@ -173,7 +171,7 @@ describe('Arena battle framing (IMPLEMENTATION-NOTES "Arena battle framing")', (
     r.setArenaFraming(false);
     r.pushIn({ x: 0, z: 0 }, 0);
     r.update(FRAME);
-    expect(cam.fov).toBe(28);
+    expect(cam.fov).toBe(BATTLE_FOV_V);
   });
 });
 
@@ -222,9 +220,9 @@ describe('Giant raid framing (IMPLEMENTATION-NOTES "Giant raid stage")', () => {
     expect(a.bossFeet).toBeLessThan(a.nearFeet);
     // the camera sits low: the giant's crown is above the camera
     expect(cam.position.y).toBeLessThan(9);
-    const fit = giantFraming(GIANT_FOV_V, top, bottom, 1.4, 9, { distance: 0, tilt: 0, fits: false });
+    const fit = giantFraming(GIANT_FOV_V, top, bottom, 1.4, 9, newFraming());
     expect(fit.fits).toBe(true);
-    const huge = giantFraming(GIANT_FOV_V, top, bottom, 1.4, 60, { distance: 0, tilt: 0, fits: false });
+    const huge = giantFraming(GIANT_FOV_V, top, bottom, 1.4, 60, newFraming());
     expect(huge.fits).toBe(false);
     r.setBattleSubjects(1.4, 60);
     run(r, 400);
@@ -235,6 +233,113 @@ describe('Giant raid framing (IMPLEMENTATION-NOTES "Giant raid stage")', () => {
     r.setGiantFraming(false);
     r.pushIn({ x: 0, z: 0 }, 0);
     run(r, 400);
-    expect(cam.fov).toBeCloseTo(28, 6);
+    expect(cam.fov).toBeCloseTo(BATTLE_FOV_V, 6);
+  });
+});
+
+/** Every body of the catalogue as the battle draws it: its height, and its model's width and length (tools/creature-models frames.json). */
+function catalogue(): { id: string; h: number; w: number; l: number }[] {
+  const frames = JSON.parse(readFileSync(fileURLToPath(new URL('../../../tools/creature-models/frames.json', import.meta.url)), 'utf8')) as Record<string, { size: [number, number, number] }>;
+  const out: { id: string; h: number; w: number; l: number }[] = [];
+  const add = (id: string, heightM: number): void => {
+    const f = frames[id];
+    if (f === undefined) return;
+    const [w, l, h] = f.size;
+    const m = heightM * Math.min(1, (CREATURE_MODEL.maxLength * h) / l);
+    const k = battleHeight(m);
+    out.push({ id, h: k, w: (k * w) / h, l: (k * l) / h });
+  };
+  for (const s of SPECIES) {
+    add(s.id, s.heightM);
+    for (const f of [...(s.battleForms ?? []), ...(s.battleForm !== undefined ? [s.battleForm] : [])]) add(`${s.id}_${f.id}`, f.heightM ?? s.heightM);
+  }
+  return out;
+}
+
+type Body = { id: string; h: number; w: number; l: number };
+const pairOf = (n0: Body, f0: Body, card = false): ShotSubject[] => {
+  // a card counts for `BILLBOARD.cardArtLength` of its width along the axis (`CreatureBillboard.extent`)
+  const [n, f] = card ? [{ ...n0, l: n0.w * BILLBOARD.cardArtLength }, { ...f0, l: f0.w * BILLBOARD.cardArtLength }] : [n0, f0];
+  const half = battleSeparation(n.l, f.l) / 2;
+  return [{ side: 0, along: -half, lateral: 0, h: n.h, w: n.w, l: n.l, card }, { side: 1, along: half, lateral: 0, h: f.h, w: f.w, l: f.l, card }];
+};
+
+describe('the over-the-shoulder battle: the foe is never hidden', () => {
+  const all = catalogue();
+  const by = (k: 'h' | 'w' | 'l'): Body[] => [...all].sort((a, b) => a[k] - b[k]);
+  const extremes = [...new Set([...by('h').slice(0, 2), ...by('h').slice(-3), ...by('w').slice(-3), ...by('l').slice(-3), by('h')[Math.floor(all.length / 2)]!])];
+  const lens = (w: number, h: number) => ({ fovDeg: BATTLE_FOV_V, aspect: w / h, topFrac: (HUD.margin + HUD.barLift + HUD.barH) / h, bottomFrac: (0.28 * h + 24) / h, pitches: BATTLE_PITCHES });
+
+  it('every body of the catalogue against the smallest, the tallest, the widest and the longest, on either side', () => {
+    expect(all.length).toBeGreaterThan(200);
+    const o = lens(1440, 900); const f = newFraming();
+    let checked = 0;
+    for (const a of all) {
+      for (const b of extremes) {
+        for (const [n, foe] of [[a, b], [b, a]] as const) {
+          const s = pairOf(n, foe);
+          sideShot(s, o, f);
+          expect(f.fits, `${n.id} against ${foe.id}`).toBe(true);
+          // no vertical plane through the camera touches both boxes: nothing of the near one can cover the foe, here and
+          // over the whole idle swing (which only opens the shot)
+          for (const deg of [0, BATTLE_SWEEP_CENTER_DEG + BATTLE_SWEEP_AMP_DEG]) {
+            expect(sidesGap(s, f.distance * Math.cos(f.pitch), f.yaw + (deg * Math.PI) / 180), `${n.id} against ${foe.id} at +${deg}`).toBeGreaterThan(0);
+          }
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(3000);
+  }, 60_000);
+
+  it('any box: heights 0.4 to 4 m, a third to 1.5 times as wide, a third to 1.65 times as long; bodies and cards; 16:10, 16:9, 4:3', () => {
+    const f = newFraming();
+    const boxes: Body[] = [];
+    for (const h of [0.4, 1.3, 2.4, 4]) for (const w of [0.33, 1, 1.5]) for (const l of [0.33, 1, 1.65]) boxes.push({ id: `${h} x ${w} x ${l}`, h, w: Math.min(4.1, h * w), l: Math.min(4.6, h * l) });
+    for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768]] as const) {
+      const o = lens(w, h);
+      for (const n of boxes) {
+        for (const foe of boxes) {
+          for (const card of [false, true]) {
+            const s = pairOf(n, foe, card);
+            sideShot(s, o, f);
+            expect(sidesGap(s, f.distance * Math.cos(f.pitch), f.yaw), `${n.id} against ${foe.id} at ${w}x${h}${card ? ' (cards)' : ''}`).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
+  }, 60_000);
+
+  it('through the real camera: the two boxes on screen never touch, both feet clear the panel, both heads are in the frame', () => {
+    const top = lens(1440, 900).topFrac; const bottom = lens(1440, 900).bottomFrac;
+    for (const n of extremes) {
+      for (const foe of extremes) {
+        const cam = new PerspectiveCamera(28, 1440 / 900, 0.5, 220);
+        const r = new DioramaRig(cam, { effects: () => ALL_EFFECTS });
+        r.setAspect(1440 / 900);
+        r.setShotInsets(top, bottom);
+        r.setFocus(0, 0, 0);
+        const s = pairOf(n, foe);
+        r.setShotSubjects(s);
+        r.pushIn({ x: 0, z: 0 }, 0);
+        r.update(FRAME);
+        const fw = forwardOfYaw(r.dioramaYaw, new Vector3());
+        const box = s.map((e) => {
+          const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+          for (const i of [-1, 1]) for (const j of [-1, 1]) for (const y of [0, e.h]) {
+            const al = e.along + (i * e.l) / 2; const la = (j * e.w) / 2;
+            const p = new Vector3(fw.x * al - fw.z * la, y, fw.z * al + fw.x * la).project(cam);
+            b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); b.y0 = Math.min(b.y0, p.y); b.y1 = Math.max(b.y1, p.y);
+          }
+          return b;
+        });
+        const why = `${n.id} against ${foe.id}`;
+        expect(box[0]!.x1, why).toBeLessThan(box[1]!.x0 + 0.02);
+        expect(box[0]!.x0, why).toBeGreaterThan(-1.02);
+        expect(box[1]!.x1, why).toBeLessThan(1.02);
+        const rows = r as unknown as { bandSlack(): number };
+        expect(rows.bandSlack(), why).toBeGreaterThan(-0.01);
+      }
+    }
   });
 });

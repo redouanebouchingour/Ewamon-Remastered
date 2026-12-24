@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `10-render.md` §10.7.4; `20-client.md` §20.5.3 · The battle seen over the shoulder, cuts on the big moves, hits with weight
+Why: the battle camera looked along the line between the creatures (a tall one hid its foe) and down on the arena, while the world is now seen from low behind the trainer; every hit froze the same 50 ms and a contact move never reached its target. The user asked for spectacle in the 3D arena with real camera work.
+Evidence: render `battle-framing.test` (no pair of the catalogue, as bodies or cards, at three aspects, lets the near one cover the foe), `battle-trainer.test`, `arena-backdrop.test`; client `timeline.test` (strike on the damage frame, a plain turn under 10 % longer). Pictures judged in the sandbox.
+Affects: `packages/render/src/{camera/{battle,rig}.ts,stage/{battleStage,arenaBackdrop,wiring}.ts,sprites/{billboard,creatureModels,creatureRig,tables}.ts,worldfx/index.ts,hud/layer.ts,renderer.ts,contracts.ts}`; `packages/client/src/battle/{constants,timeline,TimelinePlayer}.ts`.
+
 ## 2026-12-24 · `30-server-netcode.md` §30.9.4 · The first three catches hold better
 Why: in the simulation of the first hour (`pnpm --filter @ewa/server sim:first-hour`) a newcomer's first orb failed 78 % of the time and one in four caught nothing with five. Catching is what the game is about, and the first one should land.
 Evidence: server `research.test.ts` (the bonus until four species are recorded, gone after), `nemeses.test.ts` (a nemesis gives none); the simulation: no catch in five orbs from 28 % to 8 %.

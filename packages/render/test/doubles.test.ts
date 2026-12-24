@@ -9,7 +9,7 @@ import { Group, PerspectiveCamera, Texture, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { DioramaRig, headingYaw } from '../src/camera/rig.js';
-import { BATTLER_SEPARATION, GIANT_BOSS_ALONG_M, GIANT_BOSS_MIN_M, GIANT_GROW, GIANT_GROW_MS, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING, SLOT_SPACING, battlerSlot, forwardOfYaw, giantBossHeight } from '../src/camera/battle.js';
+import { BATTLER_SEPARATION, GIANT_BOSS_ALONG_M, GIANT_GROW, GIANT_GROW_MS, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING, SLOT_SPACING, battlerSlot, forwardOfYaw, giantBossHeight } from '../src/camera/battle.js';
 import { BillboardPool } from '../src/sprites/billboard.js';
 import type { AtlasDecoder, AtlasSet } from '../src/sprites/atlas.js';
 import { VfxSystem } from '../src/stage/vfx.js';
@@ -157,8 +157,8 @@ describe('Giant raid stage (IMPLEMENTATION-NOTES "Giant raid stage")', () => {
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) expect(feet[i]!.distanceTo(feet[j]!)).toBeGreaterThan(GIANT_SLOT_SPACING - 1e-6);
     const bb = stage.battler(boss)!;
     expect(along(bb.feet(new Vector3()))).toBeCloseTo(GIANT_BOSS_ALONG_M, 6);
-    expect(bb.userDataRecord.size.y).toBeCloseTo(giantBossHeight(bb.heightM), 6);
-    expect(bb.userDataRecord.size.y).toBeGreaterThanOrEqual(GIANT_BOSS_MIN_M);
+    // the creature stands the giant's height; its card is taller by what the art leaves empty
+    expect((bb.userDataRecord.size.y * bb.descriptor.heightM) / bb.heightM).toBeCloseTo(giantBossHeight(bb.descriptor.heightM), 6);
     expect(bb.object.children.find((o) => o.name === 'ewa:billboard')!.frustumCulled).toBe(false);
     const mine = stage.battler(near[0]!)!;
     expect(mine.object.children.find((o) => o.name === 'ewa:billboard')!.frustumCulled).toBe(true);

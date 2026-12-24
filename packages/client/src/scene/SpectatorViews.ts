@@ -251,8 +251,10 @@ export class SpectatorViews {
       if (i > 1) return;
       const side = i as 0 | 1;
       trainerSlot(b.x, b.z, fx, fz, side, _slot);
-      // facing the ring centre (the movement convention: atan2(dx, dz))
-      this.spots.set(p, { x: _slot[0], z: _slot[1], angle: Math.atan2(b.x - _slot[0], b.z - _slot[1]) });
+      const x = _slot[0]; const z = _slot[1];
+      // facing the other trainer (the movement convention: atan2(dx, dz))
+      trainerSlot(b.x, b.z, fx, fz, side === 0 ? 1 : 0, _slot);
+      this.spots.set(p, { x, z, angle: Math.atan2(_slot[0] - x, _slot[1] - z) });
     });
   }
 

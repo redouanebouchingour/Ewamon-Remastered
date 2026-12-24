@@ -75,14 +75,14 @@ export interface TrainerPose { x: number; z: number; angle: number }
 const _slot: [number, number] = [0, 0];
 /**
  * Where trainer `side` stands while battle frame `bf` is dressed (render `trainerSlot`: beside and behind its own
- * battler, out of the battle camera's ray to it — M3 independent review R-all-1; side 1 is the point reflection),
- * facing the arena centre. Allocation-free: writes `out`.
+ * battler, never before it), facing the other trainer. Allocation-free: writes `out`.
  */
 export function trainerPose(bf: { readonly x: number; readonly z: number; readonly fx: number; readonly fz: number }, side: 0 | 1, out: TrainerPose): TrainerPose {
   const t = trainerSlot(bf.x, bf.z, bf.fx, bf.fz, side, _slot);
   out.x = t[0];
   out.z = t[1];
-  out.angle = Math.atan2(bf.x - t[0], bf.z - t[1]);
+  const o = trainerSlot(bf.x, bf.z, bf.fx, bf.fz, side === 0 ? 1 : 0, _slot);
+  out.angle = Math.atan2(o[0] - out.x, o[1] - out.z);
   return out;
 }
 

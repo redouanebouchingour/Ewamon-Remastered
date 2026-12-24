@@ -552,7 +552,8 @@ export async function startPart3Demo(r: Renderer, mode: string, api: Record<stri
         const id = s === 0 ? 'cine:own' : 'cine:foe';
         p.actors.spawn(id, { look: q.get(s === 0 ? 'own' : 'rival') ?? (s === 0 ? 'casual_female' : 'suit_male'), name: '', guildTag: '', isLocal: s === 0 });
         p.stage.trainerSpot(s, spot);
-        p.actors.setTransform(id, spot.x, spot.z, Math.atan2(p.stage.arenaCenter.x - spot.x, p.stage.arenaCenter.z - spot.z), false, false);
+        const other = p.stage.trainerSpot(s === 0 ? 1 : 0, new Vector3());
+        p.actors.setTransform(id, spot.x, spot.z, Math.atan2(other.x - spot.x, other.z - spot.z), false, false);
       }
       p.stage.setTrainers('cine:own', 'cine:foe');
     }

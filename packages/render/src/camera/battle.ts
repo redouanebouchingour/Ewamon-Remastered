@@ -12,13 +12,17 @@
 import type { Vector3 } from 'three/webgpu';
 
 // #region constants — §10.7.4 arena framing (verbatim) + the inspector pose (§10.7.5 "4 m close-up")
-/** Camera distance from the arena centre in the default battle pose (m). */
-export const BATTLE_DISTANCE = 12;
+/**
+ * The battle shot (2026-12-24, IMPLEMENTATION-NOTES "The over-the-shoulder battle"; deviates from the SPEC's 12 m / -28° / +12°):
+ * low behind the player's side and well to its right. These three are the pose before the stage reports who stands there
+ * (`sideShot` then solves distance, pitch and yaw for their sizes); the client's arena placement reads them too.
+ */
+export const BATTLE_DISTANCE = 7;
 /** Battle pose pitch (degrees from horizontal, negative = looking down). */
-export const BATTLE_PITCH = -28;
-/** Battle yaw = diorama yaw + 12° (so the two battlers are staggered, not eclipsed). */
-export const BATTLE_YAW_OFFSET = 12;
-/** The two battlers stand 5.5 m apart. */
+export const BATTLE_PITCH = -13;
+/** Battle yaw = diorama yaw + this: the player's side stands left in front, the foe right behind. */
+export const BATTLE_YAW_OFFSET = 36;
+/** The two battlers stand 5.5 m apart until the stage knows their sizes (`battleSeparation`), and in doubles. */
 export const BATTLER_SEPARATION = 5.5;
 /** `SceneDirector.enterBattle` / `exitBattle` durations (20-client.md PUSH_IN / RELEASE). */
 export const PUSH_IN_MS = 600;
@@ -37,24 +41,62 @@ export const INSPECT_OFFSET = 1.2;
 export const INSPECT_AIM = 0.45;
 // #endregion
 
-// #region constants — §10.7.4 CameraWork registry (verbatim)
+// #region constants: §10.7.4 CameraWork registry (values of 2026-12-24, "The over-the-shoulder battle")
+/**
+ * A cue on top of the battle pose. `push` / `orbit` lean the held shot; the rows with a `cut` go to a staged close shot
+ * of one battler instead (`closeShot`), and fall back to their push / orbit where a cut has no room (doubles, giants).
+ */
 export interface CameraWork {
-  readonly push: { readonly distance: number; readonly ms: number } | null;   // dolly toward the cue target (m)
+  /** Dolly toward the cue target: a share of the shot's distance (negative = pull back). */
+  readonly push: { readonly share: number; readonly ms: number } | null;
   readonly orbit: { readonly deg: number; readonly ms: number } | null;       // yaw around the arena centre
   readonly shake: { readonly amp: number; readonly ms: number } | null;       // forwarded to rig.shake (effects.shake gates)
   readonly slowmo: { readonly scale: number; readonly ms: number } | null;    // forwarded to setTimeScale (effects.slowmo gates)
   readonly hold: number;                                                       // ms before returning to the arena pose
+  readonly cut: CloseShotSpec | null;
 }
-export type CueKind = 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw';
-export const CAMERA_WORK: Readonly<Record<'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw', CameraWork>> = {
-  attacker: { push: { distance: 2.5, ms: 220 }, orbit: { deg: -10, ms: 220 }, shake: null, slowmo: null, hold: 300 },
-  defender: { push: { distance: 2.5, ms: 220 }, orbit: { deg: 10, ms: 220 }, shake: null, slowmo: null, hold: 300 },
-  impact:   { push: { distance: 1.2, ms: 90 },  orbit: null, shake: { amp: 0.25, ms: 180 }, slowmo: null, hold: 200 },
-  wide:     { push: { distance: -3.0, ms: 400 }, orbit: { deg: 25, ms: 400 }, shake: null, slowmo: null, hold: 500 },
-  ko:       { push: { distance: 1.8, ms: 300 }, orbit: { deg: 35, ms: 900 }, shake: null, slowmo: { scale: 0.35, ms: 400 }, hold: 900 },
-  throw:    { push: { distance: 1.5, ms: 600 }, orbit: { deg: 15, ms: 600 }, shake: null, slowmo: null, hold: 700 },   // follows the orb to the wild battler; the orb shakes play in this pose
+/** A close shot of one battler: where the camera stands round it and how it fills the band above the panel. */
+export interface CloseShotSpec {
+  /** Degrees round the battler from where it faces, toward the battle camera's side of the axis. */
+  readonly aroundDeg: number;
+  readonly fov: number;
+  /** The share of the frame's height the battler fills. */
+  readonly share: number;
+  /** Camera height: a share of the battler's height plus metres. */
+  readonly up: number; readonly upM: number;
+  /** The frame leans this share of the camera's distance toward where the battler faces (room to look into). */
+  readonly lead: number;
+  /** Over the shot's length the camera closes in by this share and drifts this many degrees round. */
+  readonly creep: number; readonly driftDeg: number;
+  /** 0 = a hard cut in; the way back to the battle pose is always eased over `outMs`. */
+  readonly inMs: number; readonly outMs: number;
+}
+export type CueKind = 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw' | 'close' | 'target';
+export const CAMERA_WORK: Readonly<Record<CueKind, CameraWork>> = {
+  attacker: { push: { share: 0.1, ms: 240 }, orbit: { deg: -3, ms: 240 }, shake: null, slowmo: null, hold: 300, cut: null },
+  defender: { push: { share: 0.12, ms: 240 }, orbit: { deg: 4, ms: 240 }, shake: null, slowmo: null, hold: 300, cut: null },
+  impact:   { push: { share: 0.16, ms: 80 }, orbit: null, shake: { amp: 0.14, ms: 180 }, slowmo: null, hold: 240, cut: null },
+  wide:     { push: { share: -0.08, ms: 400 }, orbit: { deg: 6, ms: 400 }, shake: null, slowmo: null, hold: 500, cut: null },
+  ko:       { push: { share: 0.2, ms: 300 }, orbit: { deg: 10, ms: 900 }, shake: null, slowmo: { scale: 0.35, ms: 400 }, hold: 900,
+    cut: { aroundDeg: 34, fov: 38, share: 0.4, up: 0.12, upM: 0.22, lead: 0.06, creep: 0.1, driftDeg: 9, inMs: 200, outMs: 420 } },
+  throw:    { push: { share: 0.14, ms: 600 }, orbit: { deg: 6, ms: 600 }, shake: null, slowmo: null, hold: 700, cut: null },   // follows the orb to the wild battler; the orb shakes play in this pose
+  /** A big move's wind-up: a cut to the attacker, seen from in front of it. */
+  close:    { push: { share: 0.18, ms: 200 }, orbit: { deg: -5, ms: 240 }, shake: null, slowmo: null, hold: 300,
+    cut: { aroundDeg: 40, fov: 34, share: 0.46, up: 0.4, upM: 0.12, lead: 0.14, creep: 0.14, driftDeg: -4, inMs: 0, outMs: 260 } },
+  /** ... and the cut to the one it hits, just before it lands. */
+  target:   { push: { share: 0.2, ms: 90 }, orbit: { deg: 5, ms: 200 }, shake: null, slowmo: null, hold: 300,
+    cut: { aroundDeg: 52, fov: 36, share: 0.38, up: 0.55, upM: 0.3, lead: 0.12, creep: 0.06, driftDeg: 5, inMs: 0, outMs: 380 } },
 };
-export const CUE_KINDS: readonly CueKind[] = ['attacker', 'defender', 'impact', 'wide', 'ko', 'throw'];
+export const CUE_KINDS: readonly CueKind[] = ['attacker', 'defender', 'impact', 'wide', 'ko', 'throw', 'close', 'target'];
+/** How far a push swings the orbit centre to its target (1 = all the way): both battlers stay in the picture. */
+export const CUE_AIM = 0.4;
+/** A close shot never comes nearer than this (m) to the battler's body, and never lower than this over the ring. */
+export const CLOSE_CLEAR_M = 1.1;
+export const CLOSE_FLOOR_M = 0.28;
+/** A body lying long or wide counts for this share of its extent beside its height. */
+export const CLOSE_WIDTH_SHARE = 0.72;
+/** Flat cards show the camera the one side they have: their close shots come from the battle camera's own bearing (degrees). */
+export const CLOSE_CARD_DEG = 40;
 // #endregion
 
 // #region constants — battle framing above the DOM battle panel (implementation values, IMPLEMENTATION-NOTES Part 5, T2)
@@ -66,11 +108,48 @@ export const FRAME_BOTTOM_GAP = 0.015;
 export const FRAME_SHAKE_MARGIN = 0.02;
 /** Nominal battler height (m) until the stage reports the real ones. */
 export const NOMINAL_BATTLER_HEIGHT_M = 1.6;
-/** The framing may pull the battle camera back to at most this distance (m); it never comes closer than BATTLE_DISTANCE. */
-export const BATTLE_DISTANCE_MAX = 22;
+/** Where the battlers rest between the lowest tilt the feet allow (0) and the highest the heads allow (1): low, for the sky. */
+export const BAND_REST = 0.25;
 export const FRAMING_STEP_M = 0.25;
 /** A framing change during a battle (panel resize, a taller creature switched in) eases over this (ms). */
 export const FRAMING_EASE_MS = 300;
+// #endregion
+
+// #region constants: the over-the-shoulder battle (implementation values, IMPLEMENTATION-NOTES "The over-the-shoulder battle")
+/** The battle lens (vertical degrees), near the adventure view's 44 so a battle start is a step in, not another world. */
+export const BATTLE_FOV_V = 40;
+/** The orbit distance (m) the solver may use. */
+export const BATTLE_DISTANCE_MIN = 4.6;
+export const BATTLE_DISTANCE_MAX = 19;
+/** The yaw offsets (degrees) it may use: the smallest that puts the foe's whole box beside the near one's. */
+export const BATTLE_YAW_MAX = 72;
+export const BATTLE_YAW_STEP = 2;
+/** The pitches it may use: lower for a foe that towers over the shot, at this cost (m of distance per degree off the first). */
+export const BATTLE_PITCHES = [-13, -10, -7] as const;
+export const BATTLE_PITCH_COST_M = 0.12;
+/** Clear air (degrees) between the two sides' boxes as the camera sees them. */
+export const BATTLE_GAP_DEG = 1.2;
+/** A near battler fills at most this share of the frame's height (a big one a little more), and the pair this share of its width. */
+export const BATTLE_NEAR_SHARE = 0.4;
+export const BATTLE_NEAR_SHARE_BIG = 0.5;
+export const BATTLE_BIG_M = 2.4;
+export const BATTLE_WIDTH_SHARE = 0.9;
+/** The aspect the solver assumes until the canvas reports its own. */
+export const NOMINAL_ASPECT = 16 / 10;
+/** How far apart a pair stands (m): room between the bodies plus half of each one's length, within the ring. */
+export const SEPARATION_ROOM_M = 2.6;
+export const SEPARATION_MIN = 3.8;
+export const SEPARATION_MAX = 6.6;
+/** Creatures under this height (m) are drawn larger in a battle: h → SMALL · sqrt(h / SMALL), so 0.2 m stands 0.4 m. */
+export const BATTLE_SMALL_M = 0.8;
+/** Doubles: a body wider than this (m) stands smaller, and the two of a side this much apart. */
+export const DOUBLES_MAX_WIDTH_M = 2.3;
+export const DOUBLES_SPACING_MIN = 1.8;
+export const DOUBLES_SPACING_MAX = 2.4;
+export const DOUBLES_SPACING_GAP = 0.2;
+/** A box's corners on the ground, and the least depth (m) an angle is taken at. */
+const CORNERS = 4;
+const DEPTH_MIN_M = 1e-3;
 // #endregion
 
 // #region constants — the trainers' slots (implementation values; M3 independent review R-all-1)
@@ -80,28 +159,28 @@ export const FRAMING_EASE_MS = 300;
  */
 export const TRAINER_SLOT_M = 4.45;
 /**
- * …and this far (degrees) off the battle axis, toward the side away from the battle camera's +12° yaw offset (the
- * camera's left for side 0; the far trainer is point-symmetric). On the axis itself (the pre-review 0°) the player's
- * own avatar stood in the camera → near-battler ray and hid 17–56 % of the creature in 17 of 21 M3 battle rows.
+ * ... and this far (degrees) round from the battle axis, each from behind their own creature. The over-the-shoulder camera looks in from the
+ * player's right: the player's trainer stands at the ring's left side, past their creature and never before it; the other
+ * one to the left behind the foe, so they show in the gap between the two creatures.
  */
-export const TRAINER_SIDE_DEG = 45;
+export const TRAINER_SIDE_DEG = 70;
+export const TRAINER_FAR_DEG = 35;
 // #endregion
 
 // #region constants: the PvP arena framing (implementation values, IMPLEMENTATION-NOTES "Arena battle framing")
 /**
  * Vertical FOV (degrees) of a battle shot in the arena stadium: wider than the diorama's 28° so the bowl rises behind
- * the far battler. The camera stays on the stadium's −28° cone (BATTLE_PITCH, 12–22 m), which the stands are built
- * round (stage/arenaBackdrop.ts), so only the lens and the view's tilt change.
+ * the far battler.
  */
-export const ARENA_FOV_V = 44;
+export const ARENA_FOV_V = 50;
 /**
- * The point of the bowl the frame's top must show (m beyond the arena centre on the far side, m up): the seated heads
- * about four rows up (stage/arenaBackdrop.ts: tier 4's front ~10.35 m out, its tread 2.36 m up, figures 1.12 m).
+ * The stadium leaves the camera the flat floor out to `ARENA_FLOOR_M` (on the ground, from the centre). Further out it climbs over
+ * the seats, whose crowd reaches `ARENA_SEAT_SLOPE` · r - `ARENA_SEAT_DROP_M` (stage/arenaBackdrop.ts: a 28° cone less 2 m, the
+ * wave's lift and some air): `arenaPitch`.
  */
-export const ARENA_BOWL_ALONG_M = 10.4;
-export const ARENA_BOWL_UP_M = 3.5;
-/** Kept between that point and the frame's top edge (degrees). */
-export const ARENA_BOWL_MARGIN_DEG = 1.5;
+export const ARENA_FLOOR_M = 6.2;
+export const ARENA_SEAT_SLOPE = 0.532;
+export const ARENA_SEAT_DROP_M = 0.75;
 // #endregion
 
 // #region constants: giant raids (implementation values, IMPLEMENTATION-NOTES "Giant raid stage")
@@ -111,6 +190,8 @@ export const ARENA_BOWL_MARGIN_DEG = 1.5;
  */
 export const GIANT_FOV_V = 46;
 export const GIANT_PITCH = -12;
+/** The raid camera stands this far (degrees) off the axis. */
+export const GIANT_YAW_OFFSET = 12;
 /** The near row stands this far (m) from the arena centre toward the camera; the giant this far beyond it. */
 export const GIANT_NEAR_ALONG_M = 5;
 export const GIANT_BOSS_ALONG_M = 9;
@@ -130,20 +211,137 @@ export const GIANT_GROW = 2.2;
 export const GIANT_GROW_MS = 900;
 // #endregion
 
-/** A battle framing: the camera distance and the extra downward tilt (rad) of the view (T2). */
-export interface Framing { distance: number; tilt: number; fits: boolean }
+const DEG = Math.PI / 180;
 
 /**
- * T2 (IMPLEMENTATION-NOTES Part 5): the smallest battle distance in [BATTLE_DISTANCE, BATTLE_DISTANCE_MAX] and the
- * downward tilt that put both battlers inside the screen band `topFrac … 1 − bottomFrac` of the viewport height (the
- * DOM battle panel covers the bottom; `topFrac` includes the far battler's HP-bar allowance): the near battler's feet
- * above the band's bottom, the taller top of the two battlers below its top. The camera orbits the arena centre at
- * BATTLE_PITCH, BATTLE_YAW_OFFSET off the diorama heading (the battlers stand on the heading's view axis); tilting the
- * view down by α about its right axis raises every point's vertical view angle by exactly α, so the band test is exact.
- * When nothing fits up to BATTLE_DISTANCE_MAX the farthest pose is used, centred in the band. Pure, allocation-free.
+ * A battle framing: the orbit (distance, yaw off the diorama's, pitch; rad), the extra downward tilt of the view and its
+ * turn to the right (`pan`), both rad (T2).
  */
-export function battleFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, out: Framing): Framing {
-  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, false, STANDARD_SHOT, out);
+export interface Framing { distance: number; tilt: number; fits: boolean; yaw: number; pitch: number; pan: number }
+export function newFraming(): Framing { return { distance: BATTLE_DISTANCE, tilt: 0, fits: true, yaw: BATTLE_YAW_OFFSET * DEG, pitch: BATTLE_PITCH * DEG, pan: 0 }; }
+
+/**
+ * Someone the shot frames: feet at (`along`, `lateral`) from the arena centre (along = camera → scene on the battle axis,
+ * lateral = to its right), its height, width (across the axis) and length (along it) in m; a `card` turns to the camera.
+ */
+export interface ShotSubject { readonly side: 0 | 1; along: number; lateral: number; h: number; w: number; l: number; card: boolean }
+
+/** A body's drawn height in a battle (m): the small ones a little larger, everyone else as they are. */
+export function battleHeight(heightM: number): number {
+  const h = heightM > 0 ? heightM : NOMINAL_BATTLER_HEIGHT_M;
+  return h >= BATTLE_SMALL_M ? h : BATTLE_SMALL_M * Math.sqrt(h / BATTLE_SMALL_M);
+}
+
+/** How far apart two battlers stand (m) for their lengths along the axis. */
+export function battleSeparation(nearL: number, farL: number): number {
+  return Math.min(SEPARATION_MAX, Math.max(SEPARATION_MIN, SEPARATION_ROOM_M + (nearL + farL) / 2));
+}
+
+/** Doubles: the lateral spacing (m) of a side whose bodies are `w0` and `w1` wide. */
+export function doublesSpacing(w0: number, w1: number): number {
+  return Math.min(DOUBLES_SPACING_MAX, Math.max(DOUBLES_SPACING_MIN, (w0 + w1) / 2 + DOUBLES_SPACING_GAP));
+}
+
+const _span: [number, number] = [0, 0];
+/**
+ * The horizontal angles (rad, right positive, 0 = toward the arena centre) `s` spans for a camera `r` m out (on the
+ * ground) at yaw offset `th`: the corners of its box, or a card's two edges. A vertical plane through the camera that
+ * separates two spans separates the two bodies on screen, whatever their heights.
+ */
+export function subjectSpan(s: Pick<ShotSubject, 'along' | 'lateral' | 'w' | 'l' | 'card'>, r: number, th: number, out: [number, number]): [number, number] {
+  const c = Math.cos(th); const n = Math.sin(th);
+  let lo = Number.POSITIVE_INFINITY; let hi = Number.NEGATIVE_INFINITY;
+  for (let k = 0; k < CORNERS; k++) {
+    const i = k < 2 ? -1 : 1; const j = k % 2 === 0 ? -1 : 1;
+    const a = s.card ? s.along : s.along + (i * s.l) / 2;
+    const b = s.card ? s.lateral : s.lateral + (j * s.w) / 2;
+    const x = a * n + b * c + (s.card ? (j * s.w) / 2 : 0);      // across the view
+    const z = Math.max(DEPTH_MIN_M, r + a * c - b * n);                  // into it
+    const v = Math.atan2(x, z);
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  out[0] = lo; out[1] = hi;
+  return out;
+}
+
+/** The air (rad) between every foe and every near battler for that camera; negative = one stands before the other. */
+export function sidesGap(subjects: readonly ShotSubject[], r: number, th: number): number {
+  let nearR = Number.NEGATIVE_INFINITY; let farL = Number.POSITIVE_INFINITY;
+  for (const s of subjects) {
+    subjectSpan(s, r, th, _span);
+    if (s.side === 0) nearR = Math.max(nearR, _span[1]); else farL = Math.min(farL, _span[0]);
+  }
+  return farL - nearR;
+}
+
+/** The least the camera must look down (rad, negative) in the stadium at orbit distance `d` (m), at pitch `p` (rad) or steeper. */
+export function arenaPitch(d: number, p: number): number {
+  const r = d * Math.cos(p);
+  return r <= ARENA_FLOOR_M ? p : Math.min(p, -Math.atan(ARENA_SEAT_SLOPE - ARENA_SEAT_DROP_M / r));
+}
+
+/** `climb`: the pitch (rad) the venue asks of the camera at a distance, given the one wanted (`arenaPitch`). */
+export interface SideShotLens {
+  readonly fovDeg: number; readonly aspect: number; readonly topFrac: number; readonly bottomFrac: number; readonly pitches: readonly number[];
+  readonly climb?: (d: number, p: number) => number;
+}
+
+/**
+ * The battle shot (IMPLEMENTATION-NOTES "The over-the-shoulder battle"): the closest orbit round the arena centre, low
+ * behind side 0 and to its right, in which no foe stands behind one of the near side (`sidesGap`), every foot is above the
+ * DOM panel and every head under the top band (`topFrac … 1 - bottomFrac` of the frame's height), the near side is not too
+ * large and all of them are inside its width. The view is turned (`pan`) to centre them and tilted into the band.
+ * With nothing up to `BATTLE_DISTANCE_MAX` the farthest pose is used and the near feet win. Pure.
+ */
+export function sideShot(subjects: readonly ShotSubject[], o: SideShotLens, out: Framing): Framing {
+  const t = Math.tan((o.fovDeg * DEG) / 2);
+  const top = Math.min(1, Math.max(0, o.topFrac) + FRAME_SHAKE_MARGIN);
+  const bot = Math.max(top + FRAME_BOTTOM_GAP, 1 - Math.max(0, o.bottomFrac) - FRAME_BOTTOM_GAP - FRAME_SHAKE_MARGIN);
+  const phiTop = Math.atan((1 - 2 * top) * t);           // NDC y = 1 − 2·(y px / H)
+  const phiBot = Math.atan((1 - 2 * bot) * t);
+  const halfW = Math.atan(t * (o.aspect > 0 ? o.aspect : NOMINAL_ASPECT) * BATTLE_WIDTH_SHARE);
+  const gap = BATTLE_GAP_DEG * DEG;
+  let best = Number.POSITIVE_INFINITY;
+  out.fits = false;
+  for (const pitchDeg of o.pitches) {
+    const p0 = pitchDeg * DEG; const cost = Math.abs(pitchDeg - o.pitches[0]!) * BATTLE_PITCH_COST_M;
+    for (let d = BATTLE_DISTANCE_MIN; d <= BATTLE_DISTANCE_MAX; d += FRAMING_STEP_M) {
+      if (out.fits && d + cost >= best) break;
+      const last = d + FRAMING_STEP_M > BATTLE_DISTANCE_MAX;
+      const p = o.climb === undefined ? p0 : o.climb(d, p0);
+      const r = d * Math.cos(p); const y = -d * Math.sin(p);
+      let th = BATTLE_YAW_OFFSET * DEG; let air = sidesGap(subjects, r, th); let thBest = th; let airBest = air;
+      while (air < gap && th < BATTLE_YAW_MAX * DEG) {
+        th += BATTLE_YAW_STEP * DEG;
+        air = sidesGap(subjects, r, th);
+        if (air > airBest) { airBest = air; thBest = th; }
+      }
+      const clear = air >= gap;
+      if (!clear) th = thBest;
+      if (!clear && !last) continue;
+      // the turn that centres everyone, then the heights they stand at along that view
+      let lo = Number.POSITIVE_INFINITY; let hi = Number.NEGATIVE_INFINITY;
+      for (const s of subjects) { subjectSpan(s, r, th, _span); lo = Math.min(lo, _span[0]); hi = Math.max(hi, _span[1]); }
+      const pan = (lo + hi) / 2;
+      const c = Math.cos(th - pan); const n = Math.sin(th - pan);
+      const camA = -r * Math.cos(th); const camB = r * Math.sin(th);
+      let low = Number.POSITIVE_INFINITY; let high = Number.NEGATIVE_INFINITY; let small = true;
+      for (const s of subjects) {
+        const z = Math.max(FRAMING_STEP_M, (s.along - camA) * c - (s.lateral - camB) * n);
+        low = Math.min(low, Math.atan2(-y, z)); high = Math.max(high, Math.atan2(s.h - y, z));
+        if (s.side === 0 && s.h / z > (s.h > BATTLE_BIG_M ? BATTLE_NEAR_SHARE_BIG : BATTLE_NEAR_SHARE) * 2 * t) small = false;
+      }
+      const down = phiBot - low; const upTo = phiTop - high;       // the whole downward tilt: at least `down`, at most `upTo`
+      const ok = clear && small && (hi - lo) / 2 <= halfW && down <= upTo;
+      if (!ok && (!last || out.fits || d + cost >= best)) continue;
+      best = d + cost;
+      out.distance = d; out.yaw = th; out.pitch = p; out.pan = pan; out.fits = ok;
+      out.tilt = (ok ? down + (upTo - down) * BAND_REST : down) + p;
+      break;
+    }
+  }
+  return out;
 }
 
 /**
@@ -153,19 +351,24 @@ export function battleFraming(fovDeg: number, topFrac: number, bottomFrac: numbe
  * `GIANT_FOV_V`. Pure, allocation-free.
  */
 export function giantFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, bossH: number, out: Framing): Framing {
-  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, bossH, false, GIANT_SHOT, out);
-}
-
-/** The geometry a framing solves for: pitch (deg), near / far feet along the axis (m), the distance range (m). */
-interface ShotGeometry { readonly pitchDeg: number; readonly near: number; readonly far: number; readonly dMin: number; readonly dMax: number; readonly feetWin: boolean }
-const STANDARD_SHOT: ShotGeometry = { pitchDeg: BATTLE_PITCH, near: BATTLER_SEPARATION / 2, far: BATTLER_SEPARATION / 2, dMin: BATTLE_DISTANCE, dMax: BATTLE_DISTANCE_MAX, feetWin: false };
-const GIANT_SHOT: ShotGeometry = { pitchDeg: GIANT_PITCH, near: GIANT_NEAR_ALONG_M, far: GIANT_BOSS_ALONG_M, dMin: GIANT_DISTANCE_MIN, dMax: GIANT_DISTANCE_MAX, feetWin: true };
-
-/** The along-axis feet offsets (m) the rig's band test uses: near (toward the camera) and far. */
-export function shotAlong(giant: boolean, out: [number, number]): [number, number] {
-  const g = giant ? GIANT_SHOT : STANDARD_SHOT;
-  out[0] = g.near; out[1] = g.far;
-  return out;
+  const t = Math.tan((fovDeg * DEG) / 2);
+  const top = Math.min(1, Math.max(0, topFrac) + FRAME_SHAKE_MARGIN);
+  const bot = Math.max(top + FRAME_BOTTOM_GAP, 1 - Math.max(0, bottomFrac) - FRAME_BOTTOM_GAP - FRAME_SHAKE_MARGIN);
+  const phiTop = Math.atan((1 - 2 * top) * t); const phiBot = Math.atan((1 - 2 * bot) * t);
+  const th = GIANT_YAW_OFFSET * DEG; const p = GIANT_PITCH * DEG;
+  const hn = nearH > 0 ? nearH : NOMINAL_BATTLER_HEIGHT_M; const hf = bossH > 0 ? bossH : NOMINAL_BATTLER_HEIGHT_M;
+  out.yaw = th; out.pitch = p; out.pan = 0;
+  for (let d = GIANT_DISTANCE_MIN; ; d += FRAMING_STEP_M) {
+    const r = d * Math.cos(p); const y = -d * Math.sin(p);
+    const zn = r - GIANT_NEAR_ALONG_M * Math.cos(th); const zf = r + GIANT_BOSS_ALONG_M * Math.cos(th);
+    const down = phiBot - Math.min(Math.atan2(-y, zn), Math.atan2(-y, zf));
+    const upTo = phiTop - Math.max(Math.atan2(hn - y, zn), Math.atan2(hf - y, zf));
+    const ok = down <= upTo;
+    if (!ok && d + FRAMING_STEP_M <= GIANT_DISTANCE_MAX) continue;
+    out.distance = d; out.fits = ok;
+    out.tilt = (ok ? (down + upTo) / 2 : down) + p;
+    return out;
+  }
 }
 
 /** The raid boss's standing height (m) for its creature height: `clamp(h × GIANT_BOSS_SCALE, MIN, MAX)`. */
@@ -174,55 +377,28 @@ export function giantBossHeight(heightM: number): number {
   return Math.min(GIANT_BOSS_MAX_M, Math.max(GIANT_BOSS_MIN_M, h * GIANT_BOSS_SCALE));
 }
 
+/** Who a close shot is of: its feet (world), its size (m), where it faces (unit, on the ground), whether it is a flat card. */
+export interface CloseSubject { readonly feet: Vector3; h: number; w: number; l: number; fx: number; fz: number; card: boolean }
+
 /**
- * The arena's battle framing (IMPLEMENTATION-NOTES "Arena battle framing"): both battlers in the same band as
- * `battleFraming`, but the view tilted no lower than the near feet need (the bowl rises above the battlers instead of
- * the floor filling the frame) and the smallest distance at which the frame's top also shows the bowl behind the far
- * battler (`ARENA_BOWL_*`). Meant for `ARENA_FOV_V`. Pure, allocation-free.
+ * A close shot of one battler (`CloseShotSpec`) into `pos` / `look`, at `u` (0..1) of its length. `rightX`, `rightZ`: the battle axis's
+ * right hand: every close shot stands on that side of it, where the battle camera stands (the line is never crossed).
+ * `viewX`, `viewZ`: unit, from the arena toward the battle camera (a card is only ever seen from there). `mid`: where the
+ * battler's middle sits in the frame (NDC y, the middle of the band above the panel). Pure, allocation-free.
  */
-export function arenaFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, out: Framing): Framing {
-  return solveFraming(fovDeg, topFrac, bottomFrac, nearH, farH, true, STANDARD_SHOT, out);
+export function closeShot(s: CloseSubject, c: CloseShotSpec, u: number, rightX: number, rightZ: number, viewX: number, viewZ: number, mid: number, pos: Vector3, look: Vector3): void {
+  const t = Math.tan((c.fov * DEG) / 2);
+  const size = Math.max(s.h, CLOSE_WIDTH_SHARE * Math.max(s.w, s.l));
+  const k = Math.min(1, Math.max(0, u));
+  const dist = Math.max(size / (2 * t * c.share), Math.max(s.w, s.l) / 2 + CLOSE_CLEAR_M) * (1 - c.creep * k);
+  const a = (c.aroundDeg + c.driftDeg * k) * DEG;
+  let dx: number; let dz: number;
+  if (s.card) { dx = viewX; dz = viewZ; } else { dx = s.fx * Math.cos(a) + rightX * Math.sin(a); dz = s.fz * Math.cos(a) + rightZ * Math.sin(a); }
+  const lead = s.card ? 0 : c.lead * dist;
+  const midY = s.feet.y + s.h / 2;
+  pos.set(s.feet.x + dx * dist, s.feet.y + Math.max(CLOSE_FLOOR_M, s.h * c.up + c.upM), s.feet.z + dz * dist);
+  look.set(s.feet.x + s.fx * lead, midY - mid * t * dist, s.feet.z + s.fz * lead);
 }
-
-function solveFraming(fovDeg: number, topFrac: number, bottomFrac: number, nearH: number, farH: number, bowl: boolean, g: ShotGeometry, out: Framing): Framing {
-  const t = Math.tan((fovDeg * DEG) / 2);
-  const edge = Math.atan(t) - ARENA_BOWL_MARGIN_DEG * DEG;   // the frame's top, less the margin
-  const top = Math.min(1, Math.max(0, topFrac) + FRAME_SHAKE_MARGIN);
-  const bot = Math.max(top + FRAME_BOTTOM_GAP, 1 - Math.max(0, bottomFrac) - FRAME_BOTTOM_GAP - FRAME_SHAKE_MARGIN);
-  const phiTop = Math.atan((1 - 2 * top) * t);           // NDC y = 1 − 2·(y px / H)
-  const phiBot = Math.atan((1 - 2 * bot) * t);
-  const th = BATTLE_YAW_OFFSET * DEG; const p = g.pitchDeg * DEG;
-  const cp = Math.cos(p);
-  // view basis for a camera at d·(cp·sin θ, sin(−p), cp·cos θ) looking at the arena centre (lookAt with +y up)
-  const wx = -cp * Math.sin(th); const wy = -Math.sin(-p); const wz = -cp * Math.cos(th);
-  const rn = Math.hypot(wz, wx);
-  const rx = -wz / rn; const rz = wx / rn;                  // right = normalize(w × up)
-  const ux = -rz * wy; const uy = rz * wx - rx * wz; const uz = rx * wy;   // up = right × w
-  const zn = g.near; const zf = g.far;
-  const hn = nearH > 0 ? nearH : NOMINAL_BATTLER_HEIGHT_M; const hf = farH > 0 ? farH : NOMINAL_BATTLER_HEIGHT_M;
-  const angle = (d: number, z: number, y: number): number => {
-    const vx = -d * cp * Math.sin(th); const vy = y - d * Math.sin(-p); const vz = z - d * cp * Math.cos(th);
-    return Math.atan2(vx * ux + vy * uy + vz * uz, vx * wx + vy * wy + vz * wz);
-  };
-  let d = g.dMin;
-  for (; ; d += FRAMING_STEP_M) {
-    const low = Math.min(angle(d, zn, 0), angle(d, -zf, 0));          // near feet (z = +near faces the camera), far feet
-    const high = Math.max(angle(d, zn, hn), angle(d, -zf, hf));
-    const aB = phiBot - low; const aT = phiTop - high;                 // tilt ≥ aB lifts the feet into the band, ≤ aT keeps the tops in
-    const last = d + FRAMING_STEP_M > g.dMax;
-    // the arena: the lowest tilt the feet allow, and the bowl point under the frame's top at that tilt
-    const ok = aB <= aT && (!bowl || angle(d, -ARENA_BOWL_ALONG_M, ARENA_BOWL_UP_M) + aB <= edge);
-    if (ok || last) {
-      out.distance = d;
-      // a giant that does not fit: the near feet win (the tilt the feet need) and the frame cuts the giant
-      out.tilt = bowl ? Math.min(aB, aT) : g.feetWin && !ok ? aB : (aB + aT) / 2;
-      out.fits = ok;
-      return out;
-    }
-  }
-}
-
-const DEG = Math.PI / 180;
 
 /** An orbit pose: the camera sits at `center + distance · (cos p · sin yaw, −sin p, cos p · cos yaw)`. */
 export interface OrbitPose { readonly center: Vector3; yaw: number; pitch: number; distance: number }
@@ -253,16 +429,16 @@ export function battlePose(center: Vector3, dioramaYaw: number, out: OrbitPose):
 
 /**
  * Feet position of battler (`side`, `slot`) of a side holding `count` battlers: side 0 (the player's) on the near
- * half of the arena axis, side 1 on the far half, 5.5 m apart; slots spread laterally by `SLOT_SPACING`.
+ * half of the arena axis, side 1 on the far half, `separation` apart; slots spread laterally by `spacing`.
  * Phase D6 doubles: `slot` is the field position and `count` is two; each side's first position stands on its own
  * left (the layout is point-symmetric about the centre), a single battler stands on the axis.
  */
-export function battlerSlot(center: Vector3, dioramaYaw: number, side: 0 | 1, slot: number, count: number, out: Vector3): Vector3 {
+export function battlerSlot(center: Vector3, dioramaYaw: number, side: 0 | 1, slot: number, count: number, out: Vector3, separation: number = BATTLER_SEPARATION, spacing: number = SLOT_SPACING): Vector3 {
   const fx = -Math.sin(dioramaYaw); const fz = -Math.cos(dioramaYaw);   // forward
   const rx = Math.cos(dioramaYaw); const rz = -Math.sin(dioramaYaw);    // right
-  const along = (side === 0 ? -1 : 1) * BATTLER_SEPARATION / 2;
+  const along = (side === 0 ? -1 : 1) * separation / 2;
   const n = Math.max(1, count);
-  const lateral = (Math.min(Math.max(0, slot), n - 1) - (n - 1) / 2) * SLOT_SPACING * (side === 0 ? 1 : -1);
+  const lateral = (Math.min(Math.max(0, slot), n - 1) - (n - 1) / 2) * spacing * (side === 0 ? 1 : -1);
   return out.set(center.x + fx * along + rx * lateral, center.y, center.z + fz * along + rz * lateral);
 }
 
@@ -286,15 +462,14 @@ export function giantSlot(center: Vector3, dioramaYaw: number, side: 0 | 1, slot
 
 /**
  * Where trainer `side` stands for an arena centred at (`cx`, `cz`) on the battle axis `forward` (camera → scene,
- * horizontal): `TRAINER_SLOT_M` from the centre, `TRAINER_SIDE_DEG` off the axis. Side 0 stands on the near half to the
- * camera's left, out of the battle camera's ray to its own battler (the camera sits at +BATTLE_YAW_OFFSET, i.e. to the
- * right of the axis, and every cue orbit keeps it right of the axis); side 1 is the point reflection (far half, right).
+ * horizontal): `TRAINER_SLOT_M` from the centre, side 0 on the near half and side 1 on the far half, both to the left of the axis as the
+ * camera sees it (`TRAINER_SIDE_DEG`, `TRAINER_FAR_DEG`), which leaves its right, where the camera stands, clear.
  * World x / z into `out[0]` / `out[1]`. Pure, allocation-free; the stage, the hall fit and the client all use it.
  */
 export function trainerSlot(cx: number, cz: number, fx: number, fz: number, side: 0 | 1, out: [number, number]): [number, number] {
-  const a = TRAINER_SIDE_DEG * DEG;
+  const a = (side === 0 ? TRAINER_SIDE_DEG : TRAINER_FAR_DEG) * DEG;
   const along = Math.cos(a) * TRAINER_SLOT_M * (side === 0 ? -1 : 1);
-  const lateral = Math.sin(a) * TRAINER_SLOT_M * (side === 0 ? -1 : 1);   // right = (−fz, fx)
+  const lateral = -Math.sin(a) * TRAINER_SLOT_M;           // right = (−fz, fx)
   out[0] = cx + fx * along - fz * lateral;
   out[1] = cz + fz * along + fx * lateral;
   return out;

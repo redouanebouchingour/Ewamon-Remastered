@@ -58,6 +58,8 @@ export const BILLBOARD = Object.freeze({
    * its own alpha at any time of day. 0 for every other billboard (the term is in the one billboard program from boot).
    */
   glowGain: 1.3,
+  /** Of a card's width, what its art fills; and what a flat creature counts for along the battle axis, as a share of that. */
+  cardArtWidth: 0.84, cardArtLength: 0.6,
   /** Dissolve holes: `hash(floor(uvRect × dissolveCells))` — 1024 per uv unit on a 2048² atlas (and on a single). */
   dissolveCells: 1024,
   /** §10.4.7 contact decal: this share of the card's width (1.1 m on the old 1.6 m card), opacity 0.55, radial smoothstep(0.5, 0.05). */
@@ -206,7 +208,8 @@ export interface PoseDef {
  */
 export const POSES: Readonly<Record<BattlerPose, PoseDef>> = Object.freeze({
   idle: { defaultMs: 0, flash: false, keys: [{ t: 0, forward: 0, lift: 0, scaleY: 1 }, { t: 1, forward: 0, lift: 0, scaleY: 1 }] },
-  lunge: { defaultMs: 300, flash: false, keys: [{ t: 0, forward: 0 }, { t: 0.4, forward: 0.9 }, { t: 1, forward: 0 }] },
+  // §10.7.4 the over-the-shoulder battle: it gathers back first, is in at `LUNGE.contactT` and stays a beat
+  lunge: { defaultMs: 300, flash: false, keys: [{ t: 0, forward: 0 }, { t: 0.2, forward: -0.16 }, { t: 0.4, forward: 0.9 }, { t: 0.52, forward: 0.86 }, { t: 1, forward: 0 }] },
   windup: { defaultMs: 250, flash: false, keys: [{ t: 0, scaleY: 1 }, { t: 0.45, scaleY: 0.94 }, { t: 0.85, scaleY: 1.04 }, { t: 1, scaleY: 1 }] },
   // §10.7.8 hit weight: knocked back and squashed on the hit, a small rebound, then settled
   hurt: {
@@ -216,12 +219,29 @@ export const POSES: Readonly<Record<BattlerPose, PoseDef>> = Object.freeze({
   recoil: { defaultMs: 250, flash: false, keys: [{ t: 0, forward: 0 }, { t: 0.4, forward: -0.25 }, { t: 1, forward: 0 }] },
   enter: { defaultMs: 450, flash: false, keys: [{ t: 0, dissolve: 1 }, { t: 1, dissolve: 0 }] },
   exit: { defaultMs: 350, flash: false, keys: [{ t: 0, dissolve: 0 }, { t: 1, dissolve: 1 }] },
-  faint: { defaultMs: 900, flash: false, keys: [{ t: 0, dissolve: 0, lift: 0 }, { t: 1, dissolve: 1, lift: -0.4 }] },
+  // it falls whole and hits the ground (`FAINT_THUD_T`) before it goes
+  faint: { defaultMs: 900, flash: false, keys: [{ t: 0, dissolve: 0, lift: 0, forward: 0 }, { t: 0.3, forward: -0.2 }, { t: 0.62, dissolve: 0, lift: 0 }, { t: 1, dissolve: 1, lift: -0.4, forward: -0.24 }] },
   celebrate: {
     defaultMs: 600, flash: false,
     keys: [{ t: 0, lift: 0 }, { t: 0.25, lift: 0.15 }, { t: 0.5, lift: 0 }, { t: 0.75, lift: 0.15 }, { t: 1, lift: 0 }],
   },
 });
+
+/**
+ * A lunge strikes at this share of its curve and of its clip (`t`), reaching `reachM`. One longer than `plainMs` keeps its way
+ * back at `backMs` and spends the rest getting there, so the caller times the strike (ms - backMs) and not the curve.
+ */
+export const LUNGE = Object.freeze({ contactT: 0.4, reachM: 0.9, plainMs: 420, backMs: 320 });
+/** The share of a faint at which the body is down. */
+export const FAINT_THUD_T = 0.55;
+
+/** Where in its curve (0..1) a lunge of `ms` stands at `tMs`. */
+export function lungeT(tMs: number, ms: number): number {
+  if (!(ms > 0)) return 1;
+  if (ms <= LUNGE.plainMs) return Math.min(1, tMs / ms);
+  const hit = ms - LUNGE.backMs;
+  return tMs < hit ? (tMs / hit) * LUNGE.contactT : Math.min(1, LUNGE.contactT + ((tMs - hit) / LUNGE.backMs) * (1 - LUNGE.contactT));
+}
 
 export const BATTLER_POSES: readonly BattlerPose[] = Object.freeze(['idle', 'lunge', 'windup', 'hurt', 'recoil', 'faint', 'enter', 'exit', 'celebrate'] as const);
 

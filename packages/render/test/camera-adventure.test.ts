@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BATTLE_FOV_V } from '../src/camera/battle.js';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ADVENTURE_CLEAR_M, ADVENTURE_DISTANCE, ADVENTURE_FOV_V, ADVENTURE_LIFT_M, ADVENTURE_PITCH_MAX, ADVENTURE_PITCH_MIN, DISTANCE, DioramaRig, FOV_V, PITCH, SHOULDER_FOV_V } from '../src/camera/rig.js';
 import type { EffectsFlags } from '../src/descriptors.js';
@@ -80,7 +81,7 @@ describe('the adventure view', () => {
     const home = camera.position.clone();
     rig.pushIn({ x: 3, z: -2 }, 400); run(800);
     expect(rig.adventureBlend).toBe(0);
-    expect(camera.fov).toBeCloseTo(FOV_V, 6);
+    expect(camera.fov).toBeCloseTo(BATTLE_FOV_V, 6);
     rig.release(400); run(3000);
     expect(camera.position.distanceTo(home)).toBeLessThan(0.02);
     rig.setShoulder({ yaw: 0, pitch: 0 }); run(600);

@@ -11,7 +11,7 @@ import {
   BATTLE_DRAG_HOLD_MS, BATTLE_DRAG_MAX_DEG, BATTLE_SWEEP_AMP_DEG, BATTLE_SWEEP_CENTER_DEG, BATTLE_SWEEP_PERIOD_MS,
   DioramaRig, DISTANCE, HEADING_TURN_MS, PITCH, ZOOM_MS, headingYaw, springStep,
 } from '../src/camera/rig.js';
-import { BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET, BATTLER_SEPARATION, PILLAR7_RADIUS, battlerSlot, cueEnvelope } from '../src/camera/battle.js';
+import { BATTLE_YAW_OFFSET, BATTLER_SEPARATION, PILLAR7_RADIUS, battlerSlot, cueEnvelope } from '../src/camera/battle.js';
 
 const DEG = Math.PI / 180;
 const FRAME = 1000 / 60;
@@ -137,22 +137,23 @@ describe('follow: dead zone + critically damped spring', () => {
 });
 
 describe('pushIn / release (Pillar 7) and input lock', () => {
-  it('eases to the battle pose over 600 ms: 12 m, 28° pitch, yaw + 12°, within 40 u of the player', () => {
+  it('eases to the battle pose over 600 ms: the solved framing (low, over the shoulder), within 40 u of the player', () => {
     const feet = new Map([['me', new Vector3(10, 0.4, -6)]]);
     const { r, cam } = makeRig(ALL_EFFECTS, feet);
     r.follow('me');
     run(r, 300);
     const dioYaw = r.dioramaYaw;
-    r.setShotInsets(0, 0);                 // §10.7.4's 12 m pose; the DOM panel's framing is battle-framing.test.ts
     r.pushIn({ x: 11, z: -5 }, 600);
     run(r, 300);
     expect(r.shotBlend).toBeCloseTo(0.5, 2);
     run(r, 300 + FRAME);
     expect(r.shotBlend).toBe(1);
-    expect(r.orbit.distance).toBeCloseTo(BATTLE_DISTANCE, 6);
-    expect(r.orbit.pitch).toBeCloseTo(BATTLE_PITCH * DEG, 6);
-    expect(r.orbit.yaw).toBeCloseTo(dioYaw + BATTLE_YAW_OFFSET * DEG, 6);
-    expect(cam.position.distanceTo(new Vector3(11, 0.4, -5))).toBeCloseTo(BATTLE_DISTANCE, 3);
+    const f = r.battleFramingNow;
+    expect(r.orbit.distance).toBeCloseTo(f.distance, 6);
+    expect(r.orbit.pitch).toBeCloseTo(f.pitch, 6);
+    expect(r.orbit.yaw).toBeCloseTo(dioYaw + f.yaw, 6);
+    expect(f.yaw).toBeGreaterThanOrEqual(BATTLE_YAW_OFFSET * DEG - 1e-9);
+    expect(cam.position.distanceTo(new Vector3(11, 0.4, -5))).toBeCloseTo(f.distance, 3);
     expect(cam.position.distanceTo(feet.get('me')!)).toBeLessThan(PILLAR7_RADIUS);
     expect(r.currentMode).toBe('battle');
   });
@@ -278,14 +279,12 @@ describe('cues (§10.7.4 CameraWork)', () => {
     r.pushIn({ x: 0, z: 0 }, 0);
     r.update(FRAME);
     const d0 = r.orbit.distance;
-    // a defender on the arena centre: the dolly does not swing the near battler off frame, so the full row applies
-    // (a far defender scales the push back: battle-framing.test.ts)
     r.setCueTarget('defender', new Vector3(0, 0, 0));
     r.cue('impact', 0);
     run(r, 90);
-    expect(r.cueFit).toBe(1);
-    expect(r.orbit.distance).toBeCloseTo(d0 - 1.2, 3);
-    run(r, 200 + 90 + 2 * FRAME);
+    expect(r.orbit.distance).toBeCloseTo(d0 * (1 - 0.16 * r.cueFit), 3);
+    expect(r.cueFit).toBeGreaterThan(0);
+    run(r, 240 + 90 + 2 * FRAME);
     expect(r.cueActive).toBe(false);
     expect(r.orbit.distance).toBeCloseTo(d0, 6);
     r.cue('ko', 0);
@@ -343,7 +342,7 @@ describe('shake (Pillar 8)', () => {
 });
 
 describe('shot camera vs tree crowns (IMPLEMENTATION-NOTES Part 4, H11)', () => {
-  it('a battle shot is pulled in in front of a crown between the camera and the arena; the diorama is left alone', async () => {
+  it('a battle shot is pulled out of a crown it would stand in (one merely before the ring fades); the diorama is left alone', async () => {
     const { TerrainCollider } = await import('../src/terrain/collider.js');
     const { getHeightfield } = await import('@ewa/content');
     const collider = new TerrainCollider(getHeightfield('mirevale' as never));
@@ -355,15 +354,18 @@ describe('shot camera vs tree crowns (IMPLEMENTATION-NOTES Part 4, H11)', () => 
     const free = cam.position.clone();
     const centre = new Vector3(0, r.focus.y, 0);
     const dFree = free.distanceTo(centre);
-    // a 2 m crown two thirds of the way from the arena to the camera
-    const at = centre.clone().lerp(free, 2 / 3);
-    collider.addCrown({ x: at.x, y: at.y, z: at.z, r: 2 });
+    // a small crown halfway: the shot keeps its place (materials/occlusion.ts fades the crown)
+    const mid = centre.clone().lerp(free, 0.5);
+    collider.addCrown({ x: mid.x, y: mid.y, z: mid.z, r: 0.8 });
     occ = collider;
     r.update(16);
+    expect(cam.position.distanceTo(free)).toBeLessThan(1e-6);
+    // one round the camera itself
+    collider.addCrown({ x: free.x, y: free.y, z: free.z, r: 2 });
+    r.update(16);
     const pulled = cam.position.distanceTo(centre);
-    expect(pulled).toBeLessThan(dFree - 2);
+    expect(pulled).toBeLessThan(dFree - 1.9);
     expect(collider.inCrown(cam.position.x, cam.position.y, cam.position.z)).toBe(false);
-    expect(collider.crownClearance(centre.x, centre.y, centre.z, cam.position.x, cam.position.y, cam.position.z)).toBe(1);
     // back in the diorama (blend 0) the crown does not move the camera
     r.release(0);
     r.update(16);

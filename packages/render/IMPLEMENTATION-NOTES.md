@@ -3668,3 +3668,52 @@ The adventure view looks along the ground, and the ground was a flat texture wit
   `medium` / `low` (no backdrop copy) the shallow bed shows as a colour that sinks away over the first metre.
 - **Path rims** (`terrain/mesh.ts` `RIM`): the path and worn-earth lines are wander by a hand or two. Footsteps still
   read `splatAt`, so a puff may differ from the drawn ground by up to 0.45 m at a rim.
+
+## The over-the-shoulder battle (2026-12-24; deviates from SPEC §10.7.4 / §10.7.5: 12 m, -28°, +12°, the CameraWork rows, 5.5 m)
+
+The battle camera looked down along the line between the two creatures (12° off it), so a tall one of yours hid its foe, and
+after the adventure view a battle start was a step back up into the air. Now it stands low behind the player's side and well to
+its right: yours large on the left in front, the foe in the middle distance on the right, a horizon behind them.
+
+- **The solver** (`camera/battle.ts` `sideShot`): the closest orbit round the arena centre in which (1) a vertical plane through the
+  camera separates every foe's box from every near box (`sidesGap`, at least 1.2°): nothing of yours can cover the foe,
+  whatever the heights; (2) all feet are above the DOM panel and all heads under the bars' band (T2, as before); (3) yours fills at
+  most 40 % of the frame's height (50 % from 2.4 m up); (4) everybody is inside 90 % of its width. Yaw 36° to 72° off the axis,
+  pitch -13° (-10°, -7° when that gets closer: a foe that towers over the shot is looked up at), lens 40°. `pan` turns the view so the
+  pair is centred. The boxes are the bodies' real ones: `CreatureModel.shape` (width and length per metre of height, read from
+  the geometry), or the card's width for a 2D battler (`CreatureBillboard.extent`).
+- **The proof** (`battle-framing.test.ts`): every body of the catalogue (216, forms included) against the smallest, tallest, widest and longest on
+  either side; a grid of boxes up to 4 m tall, 1.5 times as wide, 1.65 times as long, as bodies and as cards, at 16:10, 16:9
+  and 4:3; and the extremes through the real rig, box corners projected.
+- **Where they stand** (`Stage.layout`): `battleSeparation` (3.8 to 6.6 m, 2.6 m of air plus half of each body), so two small ones are not lost on
+  the ring. Doubles keep 5.5 m, the two of a side 1.8 to 2.4 m apart, a body wider than 2.3 m drawn smaller there: at true size two
+  legendaries stood inside each other. Creatures under 0.8 m are drawn a little larger in a battle (`battleHeight`: 0.2 m stands
+  0.4 m); at true size ampmite was 18 px tall. A battler already standing walks to its new place when a switch changes the
+  distance; a 3D body that lands after its card is laid out again.
+- **The trainers** face each other: yours at the left side of the ring, past its creature, the other one behind and left of the foe, in the gap
+  between the two creatures (`TRAINER_SIDE_DEG` 70, `TRAINER_FAR_DEG` 35; point-symmetric at 45° both stood outside the picture).
+- **The ring opens to the camera**: six rope posts on five eighths of the circle, the gap at the camera's bearing, and the beacon pylons at
+  +106° / -22° from the toward-camera axis (at ±40° one stood in the lens).
+- Trees inside the ring go with the bushes (`COVER_TREE`): a trunk grew through the stone in front of the foe.
+- **What is between the camera and the ring fades** (the occluder fade keeps running in a battle shot, `renderer.ts`); the camera is only moved
+  when it would stand inside a crown, first by turning further round (`CROWN_YAW_STEPS`), then by coming closer. It stays 0.7 m over the terrain.
+- **The stadium** has the same shot with a 50° lens: on its flat floor out to 6.2 m, over the seats beyond (`arenaPitch`). Its geometry is
+  untouched. Giant raids keep their own shot.
+- **The idle swing** is 0° to 10° and only opens the shot. The drag is unchanged (70° either way).
+
+**Cues** (`CAMERA_WORK`). `attacker`, `defender`, `impact`, `wide`, `throw` lean the held shot: `push` is now a share of its distance, the aim goes 40 % of
+the way (`CUE_AIM`). `close` (new: the attacker of a big move), `target` (new: the one it hits, from 170 ms before it lands) and `ko` (low, looking up
+at the one that falls) are staged close shots of one battler (`closeShot`): a cut in, a slow creep, an eased way back. All
+stand on the same side of the battle axis. A 2D card is filmed from the battle camera's own bearing (it has one side).
+Doubles and raids lean instead of cutting. With `effects.shake` off (reduced motion does that) no cue moves the camera at all.
+
+**Weight.** A lunge gathers back, runs up to its target (`Stage.reachOf`, to 15 cm between the bodies) and strikes on the damage frame: the
+timeline gives it `wind-up + dash + 320 ms` (`LUNGE.backMs`), and the rig's clip runs at two paces so its own strike lands with it. It used to peak
+0.9 m out, 120 ms in, a third of a second before the hit. The knock-back and the reel scale with the HP the hit takes and against
+the body's size (`setRecoil`); dust and chips fly from the target's feet (`WorldFx.kick`); a pose cut short hands over its offset, so
+no body jumps. Under a third of its HP a 3D body slumps and sways (`setWeak`; the HUD's own bars tell the stage). A faint falls
+whole, hits the ground with dust and a jolt at 55 %, then dissolves.
+
+Client: `HITSTOP_OF` freezes 30 to 120 ms by the HP taken (it was 50 for all), `SUPER_HOLD` hangs 110 ms before a super effective hit,
+`CLOSE_UP` says what a big move is (90 power, 42 % of the HP, or the last of it). A plain hit's turn grows by less than 10 %
+(`timeline.test.ts`).

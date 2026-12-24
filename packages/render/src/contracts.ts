@@ -332,7 +332,7 @@ export interface CameraRig {
   /** Additive rotational shake: amplitude in world units at the focus distance (20-client.md SHAKE_AMP ≤ 0.5), decays over ms; ignored when effects.shake is false. */
   shake(amp: number, ms: number): void;
   /** Battle camera cue from the timeline (20-client.md MoveAnimDef.camera and Keyframe.camera.shot). */
-  cue(kind: 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw', ms: number): void;   // reconciled 2026-09-18: 'throw' added for the orb sequence
+  cue(kind: 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw' | 'close' | 'target', ms: number): void;   // reconciled 2026-09-18: 'throw' added for the orb sequence; 2026-12-24: 'close' / 'target', a big move's two cuts
   /** Phase A: the diorama yaw base in degrees (headings are base + 90°·k); null restores the default diagonal −35°. Inside a hall the client sets the hall axis. */
   setYawBase(deg: number | null): void;
   /** The PvP arena stadium (render IMPLEMENTATION-NOTES "Arena battle framing"): battle shots frame the bowl behind the battlers through a wider lens; absent on fakes. */
@@ -388,8 +388,8 @@ export interface BattleStage {
   setGiantLayout?(on: boolean): void;
   /** Gigantify: battler `ref` grows to `GIANT_GROW` × its size (red-violet rim) or shrinks back, over ms. Absent on fakes. */
   setGiant?(ref: BattlerRef, on: boolean, ms: number): void;
-  setPose(ref: BattlerRef, pose: BattlerPose, ms: number): void;
-  hurt(ref: BattlerRef, strength: number): void;
+  setPose(ref: BattlerRef, pose: BattlerPose, ms: number): void;   // a lunge longer than LUNGE.plainMs strikes LUNGE.backMs before its end
+  hurt(ref: BattlerRef, strength: number): void;          // the white flash; right after a `hurt` pose also how hard it was hit (0..1)
   faint(ref: BattlerRef, ms: number): void;
   setWeather(w: WeatherKind): void;                     // arena-local: the battle's Field.weather
   /** `type`: the move's type — the colour of a `style_*` effect (default Normal); a `type_*` effect keeps its own type's colour. */

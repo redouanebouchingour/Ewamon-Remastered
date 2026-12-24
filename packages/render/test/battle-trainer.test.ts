@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { BATTLE_SWEEP_PERIOD_MS, DioramaRig, HEADING_TURN_MS, headingYaw } from '../src/camera/rig.js';
-import { BATTLER_SEPARATION, TRAINER_SLOT_M, battlerSlot, forwardOfYaw, trainerSlot } from '../src/camera/battle.js';
+import { TRAINER_SLOT_M, battlerSlot, forwardOfYaw, trainerSlot } from '../src/camera/battle.js';
 import { HUD } from '../src/hud/layer.js';
 
 const FRAME = 1000 / 60;
@@ -58,6 +58,7 @@ function rigAt(w: number, h: number, heading: 0 | 1 | 2 | 3, nearH: number, farH
   r.setShotInsets((HUD.margin + HUD.barLift + HUD.barH) / h, (0.28 * h + 24) / h);
   r.setHeading(heading);
   r.update(HEADING_TURN_MS + 10);
+  r.setAspect(w / h);
   r.setBattleSubjects(nearH, farH);
   r.pushIn({ x: CENTRE.x, z: CENTRE.z }, 0);
   r.update(FRAME);
@@ -76,6 +77,8 @@ function worstCover(r: DioramaRig, cam: PerspectiveCamera, count: number, height
   for (const side of [0, 1] as const) {
     for (let slot = 0; slot < count; slot++) {
       const feet = battlerSlot(CENTRE, yaw, side, slot, count, new Vector3());
+      // the trainer beside or behind its creature covers nothing: only one that stands nearer to the camera counts
+      if (cam.position.distanceTo(new Vector3(t[0], CENTRE.y, t[1])) >= cam.position.distanceTo(feet)) continue;
       worst = Math.max(worst, coverOf(av, cardRect(cam, feet, heightM, aspect)));
     }
   }
@@ -92,16 +95,16 @@ const GIANT_DOUBLES_COVER = 0.08;
 const SIZES: readonly (readonly [number, number])[] = [[0.23, 1], [0.5, 1], [0.8, 1], [1.2, 1], [1.6, 1], [2.2, 1], [2.69, 1], [4.65, 1], [8.3, 1], [1.6, 1.25]];
 
 describe('R-all-1: the player avatar never covers its own creature in the battle framing', () => {
-  it('the trainer slot keeps its radius and is point-symmetric between the sides', () => {
+  it('the trainer slots keep their radius, each on its own half, both left of the axis (the camera stands right of it)', () => {
     for (const k of [0, 1, 2, 3] as const) {
       const f = forwardOfYaw(headingYaw(k), new Vector3());
       const a = trainerSlot(CENTRE.x, CENTRE.z, f.x, f.z, 0, [0, 0]);
       const b = trainerSlot(CENTRE.x, CENTRE.z, f.x, f.z, 1, [0, 0]);
       expect(Math.hypot(a[0] - CENTRE.x, a[1] - CENTRE.z)).toBeCloseTo(TRAINER_SLOT_M, 9);
-      expect(a[0] + b[0]).toBeCloseTo(2 * CENTRE.x, 9);
-      expect(a[1] + b[1]).toBeCloseTo(2 * CENTRE.z, 9);
+      expect(Math.hypot(b[0] - CENTRE.x, b[1] - CENTRE.z)).toBeCloseTo(TRAINER_SLOT_M, 9);
+      for (const p of [a, b]) expect(-(p[0] - CENTRE.x) * f.z + (p[1] - CENTRE.z) * f.x).toBeLessThan(0);
       // side 0 on the near half (toward the camera), side 1 on the far half
-      expect((a[0] - CENTRE.x) * f.x + (a[1] - CENTRE.z) * f.z).toBeLessThan(-BATTLER_SEPARATION / 2 + 1);
+      expect((a[0] - CENTRE.x) * f.x + (a[1] - CENTRE.z) * f.z).toBeLessThan(0);
       expect((b[0] - CENTRE.x) * f.x + (b[1] - CENTRE.z) * f.z).toBeGreaterThan(0);
     }
   });

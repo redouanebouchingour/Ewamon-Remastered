@@ -297,6 +297,13 @@ export class CanvasHudLayer implements HudLayer {
     this.raw = zero();
   }
 
+  /** Calls `visit` with each battle bar's battler and its target share of HP. */
+  battleBars(visit: (who: Ref, frac: number) => void): void {
+    const b = this.model.battle;
+    if (b === null) return;
+    for (let i = 0; i < b.bars.length; i++) { const e = b.bars[i]!; if (e.maxHp > 0) visit(e.who, e.hp / e.maxHp); }
+  }
+
   setAnchors(a: HudAnchors | null): void { this.anchors = a; this.markDirty('nameplates'); this.markDirty('battle'); }
 
   // ---- §10.9 -------------------------------------------------------------------------------------------------------

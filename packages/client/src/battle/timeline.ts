@@ -4,8 +4,8 @@
  *
  * Model (IMPLEMENTATION-NOTES part 2, B1–B4):
  * - `at` is TIMELINE time. `time` frames never move the cursor: a hitstop (`scale 0`) freezes the player's cursor
- *   for 3 real steps and crit slow-mo advances it at 0.35×, so `durationMs` = last `at` + the real-time those two add
- *   (50 per hitstop, 400 × (1 − 0.35) per crit). Under reduced effects the `at` of every other frame is identical.
+ *   (longer the more HP it takes, `HITSTOP_OF`) and crit slow-mo advances it at 0.35×, so `durationMs` = last `at` + the
+ *   real-time those two add. Under reduced effects the `at` of every other frame is identical.
  * - A move: attacker pose + sfx at `t`, the move VFX at `t + windup`, the impact at `t + windup + travel`; the
  *   consequences (damage, status, stages …) land from the impact on; `recoverMs` is spent when the next top-level
  *   event (move, switch, orb, turn end) begins.
@@ -23,8 +23,8 @@
  */
 import type { BandKind, BattleEvent, ContentIndex, HonorReason, MoveDef, Ref, StatKey, StatusId, TypeName, WeatherKind } from '@ewa/core';
 import {
-  CHROMA_SUPER, COMPRESS_FLOOR, CRIT_SLOWMO, FORM_MS, HITSTOP_MS, HP_DRAIN, KO_HOLD, LOG_DWELL_MIN, ORB_GAP, ORB_PULL, ORB_RESULT, ORB_SHAKE, ORB_THROW, SHAKE_AMP,
-  SHAKE_MS, SHINY_MS, STAGE_MS, STATUS_MS, SWITCH_IN_MS, SWITCH_OUT_MS, TURN_BUDGET, WEATHER_MS,
+  CHROMA_SUPER, CLOSE_UP, COMPRESS_FLOOR, CRIT_SLOWMO, FORM_MS, HITSTOP_OF, HIT_FORCE, HP_DRAIN, KO_HOLD, LOG_DWELL_MIN, LUNGE_BACK_MS, ORB_GAP, ORB_PULL, ORB_RESULT, ORB_SHAKE, ORB_THROW, SHAKE_AMP,
+  SHAKE_MS, SHINY_MS, STAGE_MS, STATUS_MS, SUPER_HOLD, SWITCH_IN_MS, SWITCH_OUT_MS, TURN_BUDGET, WEATHER_MS,
 } from './constants';
 import type { MoveAnimDef, MoveAnimRegistry } from './moveAnims';
 import { BOND_BURST_MS, BOND_SFX, BOND_STYLE, BOND_SWAP_MS, BOND_TOTAL_MS } from './bond';
@@ -32,7 +32,7 @@ import { FACEOFF_CLASH_MS, FACEOFF_LAND_MS, FACEOFF_OWN_MS, FACEOFF_THROW_MS, SE
 import { leadMs as sigLead, signatureOf } from './signatures';
 
 export type KeyPose = 'idle' | 'windup' | 'lunge' | 'recoil' | 'hurt' | 'faint' | 'enter' | 'exit' | 'celebrate';
-export type CameraShot = 'wide' | 'attacker' | 'defender' | 'impact' | 'ko' | 'throw';
+export type CameraShot = 'wide' | 'attacker' | 'defender' | 'impact' | 'ko' | 'throw' | 'close' | 'target';
 export type LogTone = 'neutral' | 'good' | 'bad';
 /** §20.5.8 the hit callout: what made a hit land the way it did (a crit, the type matchup). */
 export type CalloutKind = 'crit' | 'super' | 'resist' | 'immune';
@@ -49,7 +49,8 @@ export function calloutsOf(crit: boolean, effectiveness: number): CalloutKind[] 
 
 export type Keyframe =
   // `pos` (Phase D6 doubles only): on a switch-in's `enter`, the field position the battler takes
-  | { readonly at: number; readonly k: 'pose'; readonly who: Ref; readonly pose: KeyPose; readonly pos?: 0 | 1 }
+  // `ms`: how long a lunge takes (it strikes `LUNGE_BACK_MS` before its end); `force`: how hard a `hurt` was hit (0..1)
+  | { readonly at: number; readonly k: 'pose'; readonly who: Ref; readonly pose: KeyPose; readonly pos?: 0 | 1; readonly ms?: number; readonly force?: number }
   | { readonly at: number; readonly k: 'flash'; readonly who: Ref; readonly color: string; readonly ms: number }
   | { readonly at: number; readonly k: 'vfx'; readonly id: string; readonly from: Ref | null; readonly to: Ref | null; readonly ms: number; readonly type: TypeName }
   | { readonly at: number; readonly k: 'camera'; readonly shot: CameraShot; readonly ms: number }
@@ -384,6 +385,21 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
     for (const slot of field![side]) if (!down.has(key({ side, slot }))) push({ at: t, k: 'pose', who: { side, slot }, pose });
   };
 
+  /** What the move used at event `n` does to whom it hits: its first hit's matchup, the most HP one of its hits takes, whether one falls. */
+  const outcomeOf = (n: number): { lands: boolean; eff: number; frac: number; ko: boolean } => {
+    const out = { lands: false, eff: 1, frac: 0, ko: false };
+    for (let i = n + 1; i < events.length; i++) {
+      const e = events[i]!;
+      if (e.t === 'moveUsed' || e.t === 'turnEnd' || e.t === 'switchIn' || e.t === 'battleEnd') break;
+      if (e.t !== 'damage' || e.cause !== 'move' || e.amount <= 0) continue;
+      if (!out.lands) out.eff = e.effectiveness;
+      out.lands = true;
+      out.frac = Math.max(out.frac, e.maxHp > 0 ? e.amount / e.maxHp : 0);
+      if (e.hpAfter <= 0) out.ko = true;
+    }
+    return out;
+  };
+
   /** Singles: both actives back to idle, except one that fainted (it stays down until it is switched out). */
   const idleActives = (): void => {
     for (const side of [0, 1] as const) {
@@ -485,17 +501,30 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
           push({ at: t, k: 'cinematic', phase: 'aim', move: e.move, who: e.who, target, mode });
         }
         const mf = sig !== undefined ? 1 : fOther;
-        if (def.attackerPose !== 'idle') push({ at: t, k: 'pose', who: e.who, pose: def.attackerPose });
+        const hitMs = (def.windupMs + def.travelMs) * mf;
+        const strike = selfish ? { lands: false, eff: 1, frac: 0, ko: false } : outcomeOf(n);
+        // a lunge arrives with the hit; a move that only gathers itself stays a wind-up
+        if (def.attackerPose === 'lunge' && hitMs > 0) push({ at: t, k: 'pose', who: e.who, pose: 'lunge', ms: Math.round(hitMs + LUNGE_BACK_MS) });
+        else if (def.attackerPose !== 'idle') push({ at: t, k: 'pose', who: e.who, pose: def.attackerPose });
         // a signature move plays its own sound design from the charge (its impact lands on the damage frame)
         push({ at: t, k: 'sfx', id: sig !== undefined ? sig.aimSfx : def.sfx, at3d: e.who });
-        if (def.camera !== 'impact') push({ at: t, k: 'camera', shot: def.camera, ms: Math.round(def.windupMs + def.travelMs + def.recoverMs) });
+        // the camera: a big move cuts to the one who winds up, then to the one it hits just before it lands; any other
+        // leans in on the attacker and punches in on the hit
+        const big = sig === undefined && strike.lands && (mv!.power >= CLOSE_UP.power || strike.frac >= CLOSE_UP.frac || strike.ko);
+        const lead = Math.min(CLOSE_UP.leadMs, hitMs * 0.4);
+        if (big) {
+          push({ at: t, k: 'camera', shot: hitMs >= CLOSE_UP.windupMs ? 'close' : 'attacker', ms: Math.round(hitMs - lead) });
+          push({ at: t + hitMs - lead, k: 'camera', shot: 'target', ms: Math.round(lead + (strike.ko ? HP_DRAIN(strike.frac) : CLOSE_UP.holdMs)) });
+        } else if (def.camera === 'impact' && strike.lands) push({ at: t, k: 'camera', shot: 'attacker', ms: Math.round(hitMs) });
+        if (!reduced && strike.lands && strike.eff >= 2) push({ at: t + Math.max(0, hitMs - SUPER_HOLD.beforeMs), k: 'time', scale: SUPER_HOLD.scale, ms: SUPER_HOLD.ms });
+        if (!big && def.camera !== 'impact') push({ at: t, k: 'camera', shot: def.camera, ms: Math.round(def.windupMs + def.travelMs + def.recoverMs) });
         const vfxAt = t + def.windupMs * mf;
         if (e.targets !== undefined && e.targets.length > 0 && !selfish) {
           // Phase D6: a doubles spread move travels to every target
           for (const to of e.targets) push({ at: vfxAt, k: 'vfx', id: def.vfx, from: e.who, to, ms: def.travelMs > 0 ? def.travelMs : 500, type });
         } else push({ at: vfxAt, k: 'vfx', id: def.vfx, from: e.who, to: selfish ? e.who : e.target, ms: def.travelMs > 0 ? def.travelMs : 500, type });
         advance(def.windupMs + def.travelMs, sig !== undefined ? 'fixed' : 'other');
-        if (def.camera === 'impact') push({ at: t, k: 'camera', shot: 'impact', ms: Math.round(def.recoverMs + 200) });
+        if (!big && def.camera === 'impact') push({ at: t, k: 'camera', shot: 'impact', ms: Math.round(def.recoverMs + 200) });
         pending = { who: e.who, def };
         break;
       }
@@ -519,10 +548,10 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
           if (e.amount > 0) {
             const impact = e.crit ? 'impact_crit' : e.effectiveness >= 2 ? 'impact_super' : e.effectiveness < 1 ? 'impact_resist' : 'impact_normal';
             push({ at: t, k: 'vfx', id: impact, from: e.source, to: e.target, ms: 300, type: moveDef(e.move)?.type ?? typeOf(e.source) });
-            push({ at: t, k: 'pose', who: e.target, pose: 'hurt' });
+            push({ at: t, k: 'pose', who: e.target, pose: 'hurt', force: HIT_FORCE(frac) });
             if (e.crit) push({ at: t, k: 'flash', who: e.target, color: '#ffffff', ms: 90 });
             if (!reduced) {
-              push({ at: t, k: 'time', scale: 0, ms: HITSTOP_MS });
+              push({ at: t, k: 'time', scale: 0, ms: HITSTOP_OF(frac, e.crit, e.effectiveness) });
               push({ at: t, k: 'shake', amp: SHAKE_AMP(frac), ms: SHAKE_MS });
               if (e.effectiveness >= 2) push({ at: t, k: 'chroma', amount: CHROMA_SUPER.amount, ms: CHROMA_SUPER.ms });
               if (e.crit) push({ at: t, k: 'time', scale: CRIT_SLOWMO.scale, ms: CRIT_SLOWMO.ms });

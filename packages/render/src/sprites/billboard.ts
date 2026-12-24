@@ -42,7 +42,7 @@ import {
 } from './atlas.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from './overlayMrt.js';
 import {
-  BILLBOARD, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, paletteFor, poseDurationMs, POSES, samplePose,
+  BILLBOARD, LUNGE, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt, lungeT, paletteFor, poseDurationMs, POSES, samplePose,
   type BillboardDims, type PaletteValues, type PoseSample,
 } from './tables.js';
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from './typeColors.js';
@@ -705,6 +705,16 @@ export function createSpritePool(o: BillboardPoolOptions = {}): BillboardPool {
 
 const _pal: PaletteValues = { hueShift: 0, satMul: 1, lightMul: 1, alphaGlow: 0, scale: 1 };
 
+/** Battle weight (`setReach`, `setRecoil`, `setWeak`), IMPLEMENTATION-NOTES "The over-the-shoulder battle". */
+const WEIGHT = Object.freeze({
+  /** A pose cut off hands its offset over within this time constant (ms): no body jumps. */
+  carryMs: 55,
+  /** A body reeling from a hit leans back this far (rad) at recoil 1 and rocks for this long (ms). */
+  reelRad: 0.16, reelMs: 520, reelHz: 3.2,
+  /** Low on HP: the slump (rad), the sway (rad, Hz) and how much lower it stands. */
+  slumpRad: 0.13, swayRad: 0.035, swayHz: 0.55, sink: 0.045,
+});
+
 /** The longest a battler's entrance waits for its 3D body; past it, it enters on its card. */
 const ENTRANCE_HOLD_MS = 1500;
 
@@ -750,6 +760,14 @@ export class CreatureBillboard {
   /** Whether `setPoseAxis` was called (the battle stage): the body faces along it. */
   private axisSet = false;
   private scope: ModelScope = 'world';
+  /** How far a lunge carries it (m), how hard the last hit was (1 = the plain knock-back), how worn it is (0..1). */
+  private reachM: number = LUNGE.reachM;
+  private recoilK = 1;
+  private weak = 0;
+  private weakTo = 0;
+  /** Forward offset (m) taken over from the pose before, and the reel left from a hit (ms). */
+  private carry = 0;
+  private reelLeft = 0;
   /** Time left (ms) a battler's entrance waits for its body, out of sight; 0 = not waiting. */
   private entranceHoldMs = 0;
   /** The held entrance's length (ms). */
@@ -796,6 +814,8 @@ export class CreatureBillboard {
 
   setPose(p: BattlerPose, ms: number): void {
     const def = POSES[p] ?? POSES.idle;
+    this.carry = this.forwardNow();
+    if (p === 'hurt') { this.recoilK = 1; this.reelLeft = this.axisSet ? WEIGHT.reelMs : 0; }
     this.pose = p;
     this.faintHold = false;
     this.poseElapsed = 0;
@@ -853,12 +873,16 @@ export class CreatureBillboard {
         this.applyVisibility();
       }
     }
+    const carried = this.carry !== 0;
+    if (carried) { this.carry *= Math.exp(-dt / WEIGHT.carryMs); if (Math.abs(this.carry) < 1e-3) this.carry = 0; }
+    if (this.reelLeft > 0) this.reelLeft = Math.max(0, this.reelLeft - dt);
+    if (this.weak !== this.weakTo) this.weak += (this.weakTo - this.weak) * Math.min(1, dt / 400);
     if (this.poseMs > 0) {
       this.poseElapsed += dt;
       if (this.poseElapsed >= this.poseMs) this.poseElapsed = this.poseMs;
       this.applyPose();
       if (this.poseElapsed >= this.poseMs) this.poseMs = 0;
-    }
+    } else if (carried) this.applyTransform();
     if (this.player !== null && this.rigAwake) this.player.update(dt / 1000, this.moved);
     this.moved = 0;
     if (this.body !== null) this.applyBody();
@@ -891,6 +915,30 @@ export class CreatureBillboard {
   setHeading(yaw: number | null): void {
     this.heading = yaw !== null && Number.isFinite(yaw) ? yaw : null;
     if (this.body !== null) this.applyBody();
+  }
+
+  /** How far (m) a lunge carries this creature along its pose axis (the battle stage: up to its target). */
+  setReach(m: number): void { this.reachM = Number.isFinite(m) && m > 0 ? m : LUNGE.reachM; }
+
+  /** The weight of the hit it is taking: its knock-back and reel × `k` (1 = the pose table's; right after `setPose('hurt')`). */
+  setRecoil(k: number): void { this.recoilK = Number.isFinite(k) ? Math.min(3, Math.max(0, k)) : 1; }
+
+  /** How worn it is (0 fresh … 1 about to fall): a 3D body slumps, sways and stands lower. */
+  setWeak(k: number): void { this.weakTo = Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0; }
+
+  /**
+   * The creature's box (m) at its own size, before `setSizeMul`: a 3D body's height, width and length in its rest pose; a card's
+   * height and its art's width (it turns to the camera; `l` is what it counts for along the battle axis).
+   */
+  extent(out: { h: number; w: number; l: number; card: boolean }): { h: number; w: number; l: number; card: boolean } {
+    const h = (Number.isFinite(this.d.heightM) && this.d.heightM > 0 ? this.d.heightM : 1) * (this.isAlpha ? B.alphaScale : 1);
+    if (this.body !== null) {
+      const k = h * (this.body.fit ?? 1);
+      out.h = k; out.w = k * (this.body.shape?.w ?? 1); out.l = k * (this.body.shape?.l ?? 1); out.card = false;
+    } else {
+      out.h = h; out.w = this.dims.widthM * B.cardArtWidth; out.l = out.w * B.cardArtLength; out.card = true;
+    }
+    return out;
   }
 
   /** Which of the pool's 3D-bodies switches this creature follows (default 'world'; battlers set 'battle'). */
@@ -1012,7 +1060,7 @@ export class CreatureBillboard {
   /** WORLD position of the top of the sprite (HUD bar anchor). Zero allocation. */
   topWorld(out: Vector3): Vector3 {
     this.object.getWorldPosition(out);
-    out.y += (this.body !== null ? this.bodyHeightM() * this.rig.ud.scaleY : this.dims.yMax) + this.rig.ud.lift;
+    out.y += (this.body !== null ? this.bodyHeightM() * this.rig.ud.scaleY : this.dims.yMax * this.sizeMul) + this.rig.ud.lift;
     return out;
   }
 
@@ -1068,7 +1116,7 @@ export class CreatureBillboard {
   }
 
   private applyPose(): void {
-    const t = this.poseMs > 0 ? this.poseElapsed / this.poseMs : 1;
+    const t = this.poseMs <= 0 ? 1 : this.pose === 'lunge' ? lungeT(this.poseElapsed, this.poseMs) : this.poseElapsed / this.poseMs;
     samplePose(this.pose, t, this.sample);
     const ud = this.rig.ud;
     ud.scaleY = this.sample.scaleY;
@@ -1080,8 +1128,14 @@ export class CreatureBillboard {
     this.applyVisibility();
   }
 
+  /** The pose's offset along the axis (m): a lunge to its reach, a knock-back by the hit's weight, and what the pose before left. */
+  private forwardNow(): number {
+    const f = this.sample.forward;
+    return (this.pose === 'lunge' && f > 0 ? (f / LUNGE.reachM) * this.reachM : this.pose === 'hurt' ? f * this.recoilK : f) + this.carry;
+  }
+
   private applyTransform(): void {
-    const fw = this.sample.forward;
+    const fw = this.forwardNow();
     this.object.position.set(this.base.x + this.axisX * fw, this.base.y, this.base.z + this.axisZ * fw);
   }
 
@@ -1106,7 +1160,7 @@ export class CreatureBillboard {
     const b = this.rig.body;
     // a rigged body moves itself (its clips): the card's idle bob on top of them reads as shaking
     b.position.set(0, (this.player !== null ? 0 : ud.bob) + ud.lift, 0);
-    b.scale.set(s, s * ud.scaleY, s);
+    b.scale.set(s, s * ud.scaleY * (1 - WEIGHT.sink * this.weak), s);
     let yaw: number;
     if (this.heading !== null) yaw = this.heading;
     else if (this.axisSet) yaw = Math.atan2(this.axisX, this.axisZ);
@@ -1115,6 +1169,15 @@ export class CreatureBillboard {
       const toCam = this.pool.uniforms.cameraYaw.value;
       yaw = this.side === 'front' ? toCam + CREATURE_MODEL.frontTurn : toCam + Math.PI - CREATURE_MODEL.frontTurn;
     }
-    b.rotation.y = yaw;
+    let lean = WEIGHT.slumpRad * this.weak; let roll = 0;
+    if (this.weak > 0) roll = Math.sin(2 * Math.PI * WEIGHT.swayHz * this.clockS + this.phase) * WEIGHT.swayRad * this.weak;
+    if (this.reelLeft > 0) {
+      // back with the blow, then rocking upright; a worn body rocks further
+      const k = this.reelLeft / WEIGHT.reelMs; const q = (WEIGHT.reelMs - this.reelLeft) / 1000;
+      const r = WEIGHT.reelRad * Math.min(2, this.recoilK * (1 + 0.6 * this.weak)) * k * k;
+      lean -= r * Math.sin(Math.min(1, q / 0.09) * Math.PI / 2) * Math.cos(2 * Math.PI * WEIGHT.reelHz * Math.max(0, q - 0.09));
+    }
+    if (this.dissolveBase > 0 || this.pose === 'faint') { lean = 0; roll = 0; }
+    b.rotation.set(lean, yaw, roll, 'YXZ');
   }
 }

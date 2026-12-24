@@ -22,10 +22,10 @@ import type { PerspectiveCamera } from 'three/webgpu';
 import type { CameraRig } from '../contracts.js';
 import type { EffectsFlags } from '../descriptors.js';
 import {
-  ARENA_FOV_V, CAMERA_WORK, FRAME_BOTTOM_GAP, FRAMING_EASE_MS, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION, arenaFraming,
-  BATTLE_PITCH, GIANT_FOV_V, GIANT_PITCH, battleFraming, battlePose, giantFraming, shotAlong,
-  cueEnvelope, cueInMs, cueTotalMs,
-  forwardOfYaw, inspectPose, orbitPosition, type CameraWork, type CueKind, type Framing, type OrbitPose,
+  ARENA_FOV_V, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, CAMERA_WORK, CLOSE_CARD_DEG, CUE_AIM, FRAME_BOTTOM_GAP, FRAMING_EASE_MS,
+  GIANT_BOSS_ALONG_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, NOMINAL_ASPECT, CLOSE_FLOOR_M, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION,
+  arenaPitch, battlePose, closeShot, cueEnvelope, cueInMs, cueTotalMs, forwardOfYaw, giantFraming, inspectPose, newFraming, orbitPosition, sideShot, sidesGap,
+  type CameraWork, type CloseSubject, type CueKind, type Framing, type OrbitPose, type ShotSubject,
 } from './battle.js';
 
 // #region constants — §10.7.1 table (verbatim)
@@ -60,14 +60,11 @@ const ON_GRID_RAD = 1e-6;
 /**
  * While a battle shot holds, the camera swings slowly around the arena centre on top of the battle pose, the way a
  * console creature battle's idle camera does: offset = centre + amplitude · sin(2π t / period), in degrees off the
- * battle pose's yaw (itself the diorama yaw + 12°). The swing runs from the stock pose to 16° past it: further along,
- * the player's trainer starts to cover its own creature in doubles (`battle-trainer.test.ts`), and the other way the
- * camera would cross the battle axis, where the near battler eclipses the foe. At the far end a 2.69 m near battler
- * hides about 1 % of a same-size foe's card against 11 % in the stock pose. Off unless the client turns it on
- * (`setBattleSweep`; reduced motion keeps it off).
+ * battle pose's yaw. The swing only ever opens the shot (0° to 10° past the solved pose): the other way the near battler
+ * would move before the foe. Off unless the client turns it on (`setBattleSweep`; reduced motion keeps it off).
  */
-export const BATTLE_SWEEP_CENTER_DEG = 8;
-export const BATTLE_SWEEP_AMP_DEG = 8;
+export const BATTLE_SWEEP_CENTER_DEG = 5;
+export const BATTLE_SWEEP_AMP_DEG = 5;
 export const BATTLE_SWEEP_PERIOD_MS = 18000;
 /** The orbit eases toward the sweep with this time constant (ms), so a push-in or the end of a drag never jumps. */
 export const BATTLE_SWEEP_EASE_MS = 1400;
@@ -90,12 +87,12 @@ export const SPRING_MAX_STEP_S = 1 / 60;
 export const CUE_FIT_STEPS = 6;
 /** A shake uses at most 1 / this of the band's remaining room (off-centre points move more than the axis). */
 export const SHAKE_BAND_SAFETY = 1.5;
-/** A cue keeps both battlers' anchors inside this NDC |x| (room for the creature's half width and its bar). */
-export const FRAME_SIDE_NDC = 0.72;
+/** A leaning cue keeps the middle of both battlers inside this NDC |x|. */
+export const FRAME_SIDE_NDC = 0.94;
 /** A final tilt correction smaller than this (NDC) is skipped. */
 export const TILT_EPS_NDC = 1e-4;
-/** A battle shot whose orbit ray enters a crown first tries these yaw offsets (degrees) for a clear ray (T2 + H11). */
-export const CROWN_YAW_STEPS = [15, -15, 30, -30, 45, -45] as const;
+/** A battle camera that would stand in a crown first tries these further yaw offsets (degrees): only the way that opens the shot. */
+export const CROWN_YAW_STEPS = [8, 16, 24, 32] as const;
 // #endregion
 
 // #region constants — shot camera vs tree crowns (implementation values, IMPLEMENTATION-NOTES Part 4, H11)
@@ -103,6 +100,8 @@ export const CROWN_YAW_STEPS = [15, -15, 30, -30, 45, -45] as const;
 export const CROWN_MARGIN_M = 0.4;
 /** ... but never closer to the orbit centre than this (m). */
 export const MIN_SHOT_DISTANCE_M = 3;
+/** A battle camera leaves a crown it stands in by steps of this share of its distance. */
+export const CROWN_STEP = 0.04;
 // #endregion
 
 // #region constants — first-person view (client NPC-voice build, IMPLEMENTATION-NOTES "First-person view")
@@ -148,6 +147,8 @@ export const ADVENTURE_TURN_RATE = 0.75;
 export const ADVENTURE_TURN_HOLD_MS = 1600;
 /** Points of the line camera to trainer that are held above the ground. */
 const ADVENTURE_RAY = [1, 0.8, 0.6, 0.4] as const;
+/** ... and in a battle, whose shot is lower and looks at the ring itself: only the outer end. */
+const BATTLE_RAY = [1, 0.75] as const;
 // #endregion
 
 // #region constants: Ewa Utopia's aim and catch camera (render IMPLEMENTATION-NOTES "Aim and catch camera")
@@ -268,9 +269,20 @@ export interface DioramaRigOptions {
 /** What a shot camera avoids: the parameter t ∈ [0, 1] where the segment a → b first enters a crown (1 = clear). */
 export interface CameraOccluders {
   crownClearance(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number;
+  /** Whether a point lies inside a crown. */
+  inCrown?(x: number, y: number, z: number): boolean;
 }
 
 type Mode = 'diorama' | 'battle' | 'inspect';
+/** The cues that aim at a battler the stage names (`setCueTarget`). */
+export type CueAim = 'attacker' | 'defender' | 'ko' | 'throw';
+interface CueSubject extends CloseSubject { known: boolean }
+const newSubject = (): CueSubject => ({ feet: new Vector3(), h: NOMINAL_BATTLER_HEIGHT_M, w: NOMINAL_BATTLER_HEIGHT_M, l: NOMINAL_BATTLER_HEIGHT_M, fx: 0, fz: 1, card: false, known: false });
+/** Two nominal bodies, until the stage reports who stands there. */
+function nominalSubjects(nearH: number, farH: number, nearAlong: number, farAlong: number): ShotSubject[] {
+  return [{ side: 0, along: -nearAlong, lateral: 0, h: nearH, w: nearH, l: nearH, card: false }, { side: 1, along: farAlong, lateral: 0, h: farH, w: farH, l: farH, card: false }];
+}
+const UP = new Vector3(0, 1, 0);
 
 const _pos = new Vector3();
 const _feet = new Vector3();
@@ -310,6 +322,8 @@ export class DioramaRig implements CameraRig {
   private readonly vel = new Vector3();
   // shot state (battle / inspect)
   private mode: Mode = 'diorama';
+  /** which kind of shot is on (or was, while it blends out) */
+  private shotKind: 'battle' | 'inspect' = 'battle';
   private readonly shot: OrbitPose = { center: new Vector3(), yaw: 0, pitch: 0, distance: 0 };
   private readonly shotFocus = new Vector3();
   private blend = 0;              // 0 diorama … 1 shot
@@ -320,11 +334,17 @@ export class DioramaRig implements CameraRig {
   // battle framing above the DOM panel (T2): insets as shares of the viewport height, subject heights, eased result
   private insetTop = 0;
   private insetBottom = PANEL_DEFAULT_FRACTION;
-  private subjectNear = NOMINAL_BATTLER_HEIGHT_M;
-  private subjectFar = NOMINAL_BATTLER_HEIGHT_M;
-  private readonly framing: Framing = { distance: 0, tilt: 0, fits: true };
-  private shotTilt = 0;
-  private frameFromD = 0; private frameToD = 0; private frameFromTilt = 0; private frameToTilt = 0; private frameT = 1;
+  private subjects: ShotSubject[] = nominalSubjects(NOMINAL_BATTLER_HEIGHT_M, NOMINAL_BATTLER_HEIGHT_M, BATTLER_SEPARATION / 2, BATTLER_SEPARATION / 2);
+  private aspect: number = NOMINAL_ASPECT;
+  private readonly framing: Framing = newFraming();
+  /** the framing the shot shows now, and the two ends of the ease between two of them */
+  private readonly shown: Framing = newFraming();
+  private readonly frameFrom: Framing = newFraming();
+  private readonly frameTo: Framing = newFraming();
+  /** the battle's own yaw (the diorama heading it began on) and the extra turn past a crown (rad) */
+  private battleYaw = 0;
+  private crownYaw = 0;
+  private frameT = 1;
   private frameMs: number = FRAMING_EASE_MS;
   private cueScale = 1;
   // the battle camera's own orbit on top of the battle pose (rad): the idle sweep and the player's drag
@@ -336,7 +356,6 @@ export class DioramaRig implements CameraRig {
   private arena = false;
   // a giant raid (setGiantFraming): the low look-up shot at the giant through GIANT_FOV_V
   private giant = false;
-  private readonly along: [number, number] = [0, 0];
   private shotFov: number = FOV_V;
   // cue
   private cueWork: CameraWork | null = null;
@@ -344,9 +363,14 @@ export class DioramaRig implements CameraRig {
   private cueIn = 0;
   private cueHold = 0;
   private readonly cueTarget = new Vector3();
-  private readonly cueTargets: Record<'attacker' | 'defender' | 'ko' | 'throw', Vector3> = {
-    attacker: new Vector3(), defender: new Vector3(), ko: new Vector3(), throw: new Vector3(),
-  };
+  private readonly cueSubjects: Record<CueAim, CueSubject> = { attacker: newSubject(), defender: newSubject(), ko: newSubject(), throw: newSubject() };
+  // a close shot (`CameraWork.cut`): staged over the battle pose the way `cine` is, by its own envelope
+  private cutWork: CameraWork | null = null;
+  private cutT = 0;
+  private cutHold = 0;
+  private cutIn = 0;
+  private cutSubject: CueSubject = this.cueSubjects.attacker;
+  private readonly cutShot: CineShot = { pos: new Vector3(), look: new Vector3(), fov: FOV_V, roll: 0, k: 0, free: false, focus: new Vector3() };
   // shake
   private shakeAmp = 0;
   private shakeMs = 0;
@@ -460,12 +484,12 @@ export class DioramaRig implements CameraRig {
   private worldFov(): number { return FOV_V + (ADVENTURE_FOV_V - FOV_V) * smooth(this.adventureK); }
 
   /** The low camera stays above the ground it stands on and looks over: raised at once, lowered slowly. */
-  private clearGround(k: number): void {
+  private clearGround(k: number, ray: readonly number[]): void {
     const ground = this.o.ground;
     let need = 0;
     if (ground !== undefined) {
       const c = this.pose.center; const p = this.camera.position;
-      for (const t of ADVENTURE_RAY) {
+      for (const t of ray) {
         const g = ground(c.x + (p.x - c.x) * t, c.z + (p.z - c.z) * t);
         if (g === null || !Number.isFinite(g)) continue;
         need = Math.max(need, (g + ADVENTURE_CLEAR_M - (c.y + (p.y - c.y) * t)) / t);
@@ -598,25 +622,25 @@ export class DioramaRig implements CameraRig {
   pushIn(target: { readonly x: number; readonly z: number }, ms: number): void {
     _pos.set(target.x, this.focus.y, target.z);
     battlePose(_pos, this.yawTo, this.shot);
-    if (this.giant) this.shot.pitch = GIANT_PITCH * DEG;
-    // T2: pulled back / tilted so both battlers sit in the screen band above the DOM battle panel (the arena: the bowl too)
+    this.battleYaw = this.yawTo;
+    // T2: everyone in the screen band above the DOM battle panel, nobody behind anybody (`sideShot`)
     this.shotFov = this.lens();
     this.solveFraming();
-    this.shot.distance = this.framing.distance;
-    this.shotTilt = this.framing.tilt;
+    copyFraming(this.framing, this.frameTo);
     this.frameT = 1;
+    this.showFraming(this.framing);
     this.clearShotYaw();
     this.shotFocus.copy(_pos);
     this.battleOrbit = 0; this.sweepClock = 0; this.sinceDrag = BATTLE_DRAG_HOLD_MS;
     this.enterShot('battle', ms);
-    this.cueWork = null;
-    for (const k of ['attacker', 'defender', 'ko', 'throw'] as const) this.cueTargets[k].copy(_pos);
+    this.cueWork = null; this.cutWork = null;
+    for (const k of ['attacker', 'defender', 'ko', 'throw'] as const) { this.cueSubjects[k].feet.copy(_pos); this.cueSubjects[k].known = false; }
   }
 
   release(ms: number): void {
     if (this.mode === 'diorama') return;
     this.mode = 'diorama';
-    this.cueWork = null;
+    this.cueWork = null; this.cutWork = null;
     this.startBlend(0, ms);
     if (this.followed !== null && this.o.feet?.(this.followed, _feet)) this.goal.copy(_feet);
   }
@@ -630,17 +654,49 @@ export class DioramaRig implements CameraRig {
     this.shakeLeft = ms;
   }
 
-  cue(kind: 'attacker' | 'defender' | 'impact' | 'wide' | 'ko' | 'throw', ms: number): void {
+  /**
+   * A battle cue (`CAMERA_WORK`). A row with a `cut` goes to a close shot of its battler (the attacker, the one hit, the one
+   * that falls) when the arena has room for one, else leans the held shot. With `effects.shake` off (reduced motion, or
+   * the player's own setting) the camera keeps still; the slow-motion has its own switch.
+   */
+  cue(kind: CueKind, ms: number): void {
     if (this.mode !== 'battle') return;
     const w = CAMERA_WORK[kind];
+    if (w.slowmo !== null && this.o.effects().slowmo) this.o.onSlowmo?.(w.slowmo.scale, w.slowmo.ms);
+    if (!this.o.effects().shake) return;
+    if (w.shake !== null) this.shake(w.shake.amp, w.shake.ms);
+    const s = kind === 'attacker' || kind === 'close' ? this.cueSubjects.attacker : kind === 'ko' ? this.cueSubjects.ko : kind === 'throw' ? this.cueSubjects.throw : this.cueSubjects.defender;
+    if (w.cut !== null && s.known && !this.giant && this.subjects.length === 2) {
+      // from one close shot to the next is a cut; from the battle pose it eases in when the row says so
+      this.cutIn = this.cutShot.k > 0 ? 0 : w.cut.inMs;
+      this.cutWork = w; this.cutSubject = s; this.cutT = 0;
+      this.cutHold = ms > 0 ? ms : w.hold;
+      this.cueWork = null;
+      return;
+    }
+    if (this.cutWork !== null) return;          // a close shot has the camera: it is not leaned on
     this.cueWork = w;
     this.cueT = 0;
     this.cueIn = cueInMs(w);
     this.cueHold = ms > 0 ? Math.max(0, ms - this.cueIn) : w.hold;
-    const t = kind === 'impact' ? this.cueTargets.defender : kind === 'wide' ? this.shot.center : this.cueTargets[kind as keyof typeof this.cueTargets];
-    this.cueTarget.copy(t);
-    if (w.shake !== null) this.shake(w.shake.amp, w.shake.ms);
-    if (w.slowmo !== null && this.o.effects().slowmo) this.o.onSlowmo?.(w.slowmo.scale, w.slowmo.ms);
+    this.cueTarget.copy(kind === 'wide' ? this.shot.center : s.feet);
+  }
+
+  /** The close shot this frame: its envelope, its creep and its place round the battler as it moves. Zero allocation. */
+  private stepCut(dt: number): void {
+    const w = this.cutWork; const c = this.cutShot;
+    if (w === null || w.cut === null || this.mode !== 'battle') { c.k = 0; return; }
+    this.cutT += dt;
+    const end = this.cutIn + this.cutHold;
+    if (this.cutT >= end + w.cut.outMs) { this.cutWork = null; c.k = 0; return; }
+    c.k = this.cutT < this.cutIn ? smooth(this.cutT / this.cutIn) : this.cutT <= end ? 1 : 1 - smooth((this.cutT - end) / w.cut.outMs);
+    forwardOfYaw(this.battleYaw, _fwdBand);
+    const a = CLOSE_CARD_DEG * DEG; const rx = -_fwdBand.z; const rz = _fwdBand.x;
+    const mid = this.insetBottom - this.insetTop;          // NDC y of the middle of the band between the insets
+    closeShot(this.cutSubject, w.cut, this.cutT / Math.max(1, end), rx, rz,
+      rx * Math.sin(a) - _fwdBand.x * Math.cos(a), rz * Math.sin(a) - _fwdBand.z * Math.cos(a), mid, c.pos, c.look);
+    c.fov = w.cut.fov;
+    c.focus.copy(this.cutSubject.feet);
   }
 
   update(dtMs: number): void {
@@ -675,9 +731,8 @@ export class DioramaRig implements CameraRig {
     // framing ease (a panel resize / a switch-in during the battle)
     if (this.frameT < 1) {
       this.frameT = Math.min(1, this.frameT + dt / Math.max(1, this.frameMs));
-      const e = smooth(this.frameT);
-      this.shot.distance = this.frameFromD + (this.frameToD - this.frameFromD) * e;
-      this.shotTilt = this.frameFromTilt + (this.frameToTilt - this.frameFromTilt) * e;
+      lerpFraming(this.frameFrom, this.frameTo, smooth(this.frameT), _framing);
+      this.showFraming(_framing);
     }
 
     // shot blend
@@ -703,9 +758,9 @@ export class DioramaRig implements CameraRig {
       this.cueT += dt;
       const pe = cueEnvelope(this.cueT, this.cueIn, this.cueHold, w.push?.ms ?? 0);
       const oe = cueEnvelope(this.cueT, this.cueIn, this.cueHold, w.orbit?.ms ?? 0);
-      push = (w.push?.distance ?? 0) * pe;
+      push = (w.push?.share ?? 0) * this.shot.distance * pe;
       orbit = (w.orbit?.deg ?? 0) * DEG * oe;
-      aim = pe;
+      aim = pe * CUE_AIM;
       if (this.cueT >= cueTotalMs(this.cueIn, this.cueHold)) this.cueWork = null;
     }
 
@@ -764,11 +819,15 @@ export class DioramaRig implements CameraRig {
       this.camera.updateMatrixWorld();
     }
 
+    // a battle's close shot, under any staged sequence
+    this.stepCut(dt);
+    if (this.cutShot.k > 0 && b > 0 && !fpOn) { this.applyCine(this.cutShot); this.holdAboveGround(); }
+
     const cined = this.cine.k > 0 && !fpOn;
     // a cutscene films what is held in a hand: its lens may stand closer than the diorama's near plane
     const near = cined && this.cine.free ? CINE_NEAR_M : fpOn ? FP_NEAR_M : this.dioramaNear;
     if (near !== this.camera.near) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
-    if (cined) this.applyCine();
+    if (cined) this.applyCine(this.cine);
 
     // shake: rotation about right/up after the pose, plus roll
     if (this.shakeLeft > 0) {
@@ -778,7 +837,7 @@ export class DioramaRig implements CameraRig {
         this.shakeClock += dtS;
         // first person: the eye is ~1.4 m from the feet; shake as at the diorama distance, not ~18× harder
         const fd = fpOn ? DISTANCE[DEFAULT_ZOOM_STOP] : Math.max(1, this.camera.position.distanceTo(this.focus));
-        const mag = cined ? this.shakeOffset * CINE_SHAKE : Math.min(this.shakeOffset, shakeRoom * fd);     // T2: never shakes a battler out of the band
+        const mag = cined || this.cutShot.k > 0 ? this.shakeOffset * CINE_SHAKE : Math.min(this.shakeOffset, shakeRoom * fd);     // T2: never shakes a battler out of the band
         const a = mag / fd;
         this.camera.rotateX(a * Math.sin(TAU * SHAKE_HZ[0] * this.shakeClock + SHAKE_PHASE[0]));
         this.camera.rotateY(a * Math.sin(TAU * SHAKE_HZ[1] * this.shakeClock + SHAKE_PHASE[1]));
@@ -791,8 +850,8 @@ export class DioramaRig implements CameraRig {
   }
 
   /** The staged shot (`cine`) over the pose just composed: position, look and lens by its weight. Zero allocation. */
-  private applyCine(): void {
-    const c = this.cine; const cam = this.camera;
+  private applyCine(c: CineShot): void {
+    const cam = this.camera;
     const k = Math.min(1, c.k);
     this.setFov(cam.fov + (c.fov - cam.fov) * k);
     if (k < 1) {
@@ -816,22 +875,29 @@ export class DioramaRig implements CameraRig {
     cam.updateMatrixWorld();
   }
 
-  /**
-   * T2 + H11: pulling the camera in front of a crown (below) shrinks the battle shot until both battlers cannot fit
-   * above the panel (7.6 m measured in a mire_route grove), so a battle shot first orbits to the nearest yaw offset
-   * whose ray from the arena centre is clear of every crown; none clear → the pose stays and the pull-in applies.
-   */
+  /** Writes framing `f` into the shot: its orbit (with the turn past a crown), its tilt and its pan. */
+  private showFraming(f: Framing): void {
+    copyFraming(f, this.shown);
+    this.shot.yaw = this.battleYaw + f.yaw + this.crownYaw;
+    this.shot.pitch = f.pitch;
+    this.shot.distance = f.distance;
+  }
+
+  /** H11: a battle camera that would stand inside a crown turns further round, the way that opens the shot; none clear: the pull-in applies. */
   private clearShotYaw(): void {
+    this.crownYaw = 0;
     const occ = this.o.occluders?.() ?? null;
-    if (occ === null) return;
-    const c = this.shot.center; const base = this.shot.yaw;
-    const clear = (): boolean => { orbitPosition(this.shot, _clear); return !(occ.crownClearance(c.x, c.y, c.z, _clear.x, _clear.y, _clear.z) < 1); };
+    if (occ === null || this.giant) return;
+    const clear = (): boolean => { orbitPosition(this.shot, _clear); return occ.inCrown?.(_clear.x, _clear.y, _clear.z) !== true; };
+    this.showFraming(this.framing);
     if (clear()) return;
     for (const off of CROWN_YAW_STEPS) {
-      this.shot.yaw = base + off * DEG;
-      if (clear()) return;
+      this.crownYaw = off * DEG;
+      this.showFraming(this.framing);
+      if (clear() && sidesGap(this.subjects, this.framing.distance * Math.cos(this.framing.pitch), this.framing.yaw + this.crownYaw) >= 0) return;
     }
-    this.shot.yaw = base;
+    this.crownYaw = 0;
+    this.showFraming(this.framing);
   }
 
   /** The adventure view's distance: its own stops, eased along with the diorama's zoom. */
@@ -858,10 +924,14 @@ export class DioramaRig implements CameraRig {
       this.pose.distance = Math.max(1, this.pose.distance - push * b);
     }
     orbitPosition(this.pose, this.camera.position);
-    if (v > 0 && b < 1) this.clearGround(v * (1 - b));
+    const low = v * (1 - b) + (this.shotTurned ? b : 0);
+    if (low > 0) this.clearGround(low, b > 0 ? BATTLE_RAY : ADVENTURE_RAY);
     if (b > 0) this.avoidCrowns(b);
     this.camera.lookAt(this.pose.center);
-    if (b > 0 && this.shotTilt !== 0) this.camera.rotateX(-this.shotTilt * b);   // T2: content up into the band
+    if (b > 0 && this.shotTurned) {
+      if (this.shown.pan !== 0) this.camera.rotateOnWorldAxis(UP, -this.shown.pan * b);
+      if (this.shown.tilt !== 0) this.camera.rotateX(-this.shown.tilt * b);   // T2: content up into the band
+    }
     this.camera.updateMatrixWorld();
     if (b > 0 && this.mode === 'battle') this.correctTilt(b);
   }
@@ -889,18 +959,18 @@ export class DioramaRig implements CameraRig {
     }
   }
 
-  /** NDC y of the lower feet and the higher top of the two battlers for the current camera (into `_rows`). */
+  /** NDC y of the lowest feet and the highest top of the framed battlers for the current camera (into `_rows`). */
   private bandRows(): void {
     const c = this.shot.center;
-    shotAlong(this.giant, this.along);
-    forwardOfYaw(this.yawTo, _fwdBand);
+    forwardOfYaw(this.battleYaw, _fwdBand);
     _rows.feet = Number.POSITIVE_INFINITY; _rows.top = Number.NEGATIVE_INFINITY; _rows.side = 0;
-    for (let side = 0; side < 2; side++) {
-      const s = side === 0 ? -this.along[0] : this.along[1];
-      _band.set(c.x + _fwdBand.x * s, c.y, c.z + _fwdBand.z * s).project(this.camera);
+    for (let i = 0; i < this.subjects.length; i++) {
+      const s = this.subjects[i]!;
+      const x = c.x + _fwdBand.x * s.along - _fwdBand.z * s.lateral; const z = c.z + _fwdBand.z * s.along + _fwdBand.x * s.lateral;
+      _band.set(x, c.y, z).project(this.camera);
       if (_band.y < _rows.feet) _rows.feet = _band.y;
       _rows.side = Math.max(_rows.side, Math.abs(_band.x));
-      _band.set(c.x + _fwdBand.x * s, c.y + (side === 0 ? this.subjectNear : this.subjectFar), c.z + _fwdBand.z * s).project(this.camera);
+      _band.set(x, c.y + s.h, z).project(this.camera);
       if (_band.y > _rows.top) _rows.top = _band.y;
       _rows.side = Math.max(_rows.side, Math.abs(_band.x));
     }
@@ -919,20 +989,35 @@ export class DioramaRig implements CameraRig {
   }
 
   /**
-   * H11: a battle / inspector shot never puts the camera inside (or behind) a tree crown: the camera is pulled in
-   * along the orbit ray to just before the first crown it would cross, by the shot blend (the diorama camera, high
-   * above the canopy, is left alone). Zero allocation.
+   * H11: an inspector shot never puts the camera inside or behind a tree crown: it is pulled in along the orbit ray to
+   * just before the first crown it would cross, by the shot blend. A battle shot only when it would stand inside one: what
+   * is merely between it and the ring fades (materials/occlusion.ts), and the shot keeps its size. Zero allocation.
    */
   private avoidCrowns(b: number): void {
     const occ = this.o.occluders?.() ?? null;
     if (occ === null) return;
     const c = this.pose.center; const p = this.camera.position;
+    if (this.shotTurned) {
+      _clear.copy(p);
+      for (let f = 1; f > 0 && occ.inCrown?.(p.x, p.y, p.z) === true && p.distanceTo(c) > MIN_SHOT_DISTANCE_M; f -= CROWN_STEP) p.lerpVectors(c, _clear, 1 + (f - 1) * b);
+      return;
+    }
     const t = occ.crownClearance(c.x, c.y, c.z, p.x, p.y, p.z);
     if (!(t < 1)) return;
     const d = Math.max(this.pose.distance, MIN_SHOT_DISTANCE_M);
     const k = Math.min(1, Math.max(MIN_SHOT_DISTANCE_M / d, t - CROWN_MARGIN_M / d));
     const f = 1 + (k - 1) * b;
     p.set(c.x + (p.x - c.x) * f, c.y + (p.y - c.y) * f, c.z + (p.z - c.z) * f);
+  }
+
+  /** The shot on screen is a battle's (or the last one, blending out): its own turn and tilt apply. */
+  private get shotTurned(): boolean { return this.shotKind === 'battle'; }
+
+  /** A close shot's camera stays over the ground and the ring under it. */
+  private holdAboveGround(): void {
+    const p = this.camera.position;
+    const g = this.o.ground?.(p.x, p.z) ?? null;
+    if (g !== null && Number.isFinite(g) && p.y < g + CLOSE_FLOOR_M) { p.y = g + CLOSE_FLOOR_M; this.camera.updateMatrixWorld(); }
   }
 
   private setFov(fov: number): void {
@@ -945,6 +1030,7 @@ export class DioramaRig implements CameraRig {
     if (!(aspect > 0)) return;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
+    if (aspect !== this.aspect) { this.aspect = aspect; this.reframe(); }
   }
 
   // ---- extras (documented in IMPLEMENTATION-NOTES "Part 3") ----------------------------------------------------
@@ -958,8 +1044,10 @@ export class DioramaRig implements CameraRig {
   }
 
   /** Stage → rig: where the cue kinds point (attacker / defender battler feet, the fainting battler, the orb target). */
-  setCueTarget(kind: 'attacker' | 'defender' | 'ko' | 'throw', p: Vector3): void {
-    this.cueTargets[kind].copy(p);
+  setCueTarget(kind: CueAim, p: Vector3, body?: Omit<CloseSubject, 'feet'>): void {
+    const s = this.cueSubjects[kind];
+    s.feet.copy(p);
+    if (body !== undefined) { s.h = body.h; s.w = body.w; s.l = body.l; s.fx = body.fx; s.fz = body.fz; s.card = body.card; s.known = true; }
   }
 
   /**
@@ -975,29 +1063,38 @@ export class DioramaRig implements CameraRig {
     this.reframe();
   }
 
-  /** T2: the tallest battler (m) of the near (player's) side and of the far side; the stage reports them on every layout. */
+  /** T2: the tallest battler (m) of the near (player's) side and of the far side, as two nominal bodies. */
   setBattleSubjects(nearM: number, farM: number): void {
     const n = nearM > 0 ? nearM : NOMINAL_BATTLER_HEIGHT_M; const f = farM > 0 ? farM : NOMINAL_BATTLER_HEIGHT_M;
-    if (n === this.subjectNear && f === this.subjectFar) return;
-    this.subjectNear = n; this.subjectFar = f;
+    this.setShotSubjects(this.giant ? nominalSubjects(n, f, GIANT_NEAR_ALONG_M, GIANT_BOSS_ALONG_M) : nominalSubjects(n, f, BATTLER_SEPARATION / 2, BATTLER_SEPARATION / 2));
+  }
+
+  /** Everyone the battle shot frames, where they stand and how big they are; the stage reports them on every layout. */
+  setShotSubjects(list: readonly ShotSubject[]): void {
+    const now = this.subjects;
+    if (list.length === now.length && list.every((s, i) => sameSubject(s, now[i]!))) return;
+    this.subjects = list.map((s) => ({ ...s }));
     this.reframe();
   }
 
-  /** The battle framing in use (T2; distance before crown avoidance, tilt in rad). */
+  /** The battle framing in use (T2; distance before crown avoidance, angles in rad). */
   get battleFramingNow(): Readonly<Framing> { return this.framing; }
-  get tiltNow(): number { return this.mode === 'battle' ? this.shotTilt : 0; }
+  get tiltNow(): number { return this.mode === 'battle' ? this.shown.tilt : 0; }
 
-  /** The battle framing for the current insets, subjects and venue (the arena's own, at its lens). */
+  /** The battle framing for the current insets, subjects and venue. */
   private solveFraming(): void {
-    if (this.giant) giantFraming(GIANT_FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
-    else if (this.arena) arenaFraming(ARENA_FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
-    else battleFraming(FOV_V, this.insetTop, this.insetBottom, this.subjectNear, this.subjectFar, this.framing);
+    if (this.giant) {
+      let near = 0; let boss = 0;
+      for (const s of this.subjects) { if (s.side === 0) near = Math.max(near, s.h); else boss = Math.max(boss, s.h); }
+      giantFraming(GIANT_FOV_V, this.insetTop, this.insetBottom, near, boss, this.framing);
+      return;
+    }
+    sideShot(this.subjects, { fovDeg: this.lens(), aspect: this.aspect, topFrac: this.insetTop, bottomFrac: this.insetBottom, pitches: BATTLE_PITCHES, ...(this.arena ? { climb: arenaPitch } : {}) }, this.framing);
   }
 
   /**
-   * The PvP arena (IMPLEMENTATION-NOTES "Arena battle framing"): battle shots use the arena framing (`arenaFraming`, the
-   * stadium bowl in view behind the battlers) through the wider `ARENA_FOV_V` lens, blended in with the shot. The client
-   * turns it on with the stadium backdrop and off when it goes; a battle in progress keeps its lens until its next push-in.
+   * The PvP arena (IMPLEMENTATION-NOTES "Arena battle framing"): battle shots stay on its floor or climb over
+   * the seats behind them (`arenaPitch`), with a wider `ARENA_FOV_V` lens, blended in with the shot. The client turns it on with the stadium backdrop and off when it goes; a battle in progress keeps its lens until its next push-in.
    */
   setArenaFraming(on: boolean): void {
     if (on === this.arena) return;
@@ -1013,20 +1110,19 @@ export class DioramaRig implements CameraRig {
     if (on === this.giant) return;
     this.giant = on;
     if (this.mode === 'battle') {
-      this.shot.pitch = (on ? GIANT_PITCH : BATTLE_PITCH) * DEG;
       this.shotFov = this.lens();
       this.reframe();
     }
   }
 
   /** The battle lens for the venue: a giant raid's, the arena's, or the diorama's. */
-  private lens(): number { return this.giant ? GIANT_FOV_V : this.arena ? ARENA_FOV_V : FOV_V; }
+  private lens(): number { return this.giant ? GIANT_FOV_V : this.arena ? ARENA_FOV_V : BATTLE_FOV_V; }
 
   private reframe(): void {
     this.solveFraming();
     if (this.mode !== 'battle') return;
-    this.frameFromD = this.shot.distance; this.frameFromTilt = this.shotTilt;
-    this.frameToD = this.framing.distance; this.frameToTilt = this.framing.tilt;
+    copyFraming(this.shown, this.frameFrom);
+    copyFraming(this.framing, this.frameTo);
     this.frameT = 0;
     this.frameMs = FRAMING_EASE_MS;
   }
@@ -1038,7 +1134,7 @@ export class DioramaRig implements CameraRig {
   inspect(aim: Vector3, ms: number, distance?: number): void {
     inspectPose(aim, this.yawTo, this.shot);
     if (distance !== undefined && Number.isFinite(distance) && distance > 0) this.shot.distance = distance;
-    this.shotTilt = 0;
+    this.shown.tilt = 0; this.shown.pan = 0;
     this.frameT = 1;
     this.shotFocus.copy(aim);
     this.shotFov = FOV_V;
@@ -1052,8 +1148,10 @@ export class DioramaRig implements CameraRig {
    */
   dollyShot(distance: number, ms: number): void {
     if (this.mode === 'diorama' || !(Number.isFinite(distance) && distance > 0)) return;
-    this.frameFromD = this.shot.distance; this.frameToD = distance;
-    this.frameFromTilt = this.shotTilt; this.frameToTilt = this.shotTilt;
+    copyFraming(this.shown, this.frameFrom);
+    this.frameFrom.yaw = this.shot.yaw - this.battleYaw - this.crownYaw; this.frameFrom.pitch = this.shot.pitch; this.frameFrom.distance = this.shot.distance;
+    copyFraming(this.frameFrom, this.frameTo);
+    this.frameTo.distance = distance;
     this.frameMs = Number.isFinite(ms) && ms > 0 ? ms : FRAMING_EASE_MS;
     this.frameT = 0;
   }
@@ -1089,14 +1187,17 @@ export class DioramaRig implements CameraRig {
   /** Horizontal forward of the diorama heading (camera → scene). */
   dioramaForward(out: Vector3): Vector3 { return forwardOfYaw(this.yawTo, out); }
   /** Whether a cue is playing. */
-  get cueActive(): boolean { return this.cueWork !== null; }
+  get cueActive(): boolean { return this.cueWork !== null || this.cutWork !== null; }
+  /** How far a close shot of one battler has the camera (0 = the battle pose). */
+  get closeNow(): number { return this.cutShot.k; }
   /** The share of the current cue's push / orbit / aim that keeps both battlers in the band (1 = the full row; T2). */
   get cueFit(): number { return this.cueScale; }
 
   // ---- internals ---------------------------------------------------------------------------------------------
 
-  private enterShot(mode: Mode, ms: number): void {
+  private enterShot(mode: 'battle' | 'inspect', ms: number): void {
     this.mode = mode;
+    this.shotKind = mode;
     // finish any heading/zoom ease so the shot is built from a settled diorama pose
     this.yaw = this.yawTo; this.yawT = 1; this.dist = this.distTo; this.distT = 1;
     this.startBlend(1, ms);
@@ -1109,6 +1210,18 @@ export class DioramaRig implements CameraRig {
     this.blendT = 0;
     if (this.blendMs === 0) { this.blend = to; this.blendT = 1; }
   }
+}
+
+function copyFraming(f: Framing, out: Framing): Framing { return lerpFraming(f, f, 1, out); }
+function lerpFraming(a: Framing, b: Framing, k: number, out: Framing): Framing {
+  out.distance = a.distance + (b.distance - a.distance) * k; out.tilt = a.tilt + (b.tilt - a.tilt) * k; out.fits = b.fits;
+  out.yaw = a.yaw + (b.yaw - a.yaw) * k; out.pitch = a.pitch + (b.pitch - a.pitch) * k; out.pan = a.pan + (b.pan - a.pan) * k;
+  return out;
+}
+const _framing: Framing = newFraming();
+
+function sameSubject(a: ShotSubject, b: ShotSubject): boolean {
+  return a.side === b.side && a.along === b.along && a.lateral === b.lateral && a.h === b.h && a.w === b.w && a.l === b.l && a.card === b.card;
 }
 
 export type { CueKind };

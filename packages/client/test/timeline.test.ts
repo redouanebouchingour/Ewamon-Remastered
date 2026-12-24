@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { MOVES, createContentIndex } from '@ewa/content';
 import { TYPE_NAMES } from '@ewa/core';
 import type { BattleEvent, BattleState, Ref } from '@ewa/core';
-import { BATTLER_POSES, CUE_KINDS, VFX_IDS } from '@ewa/render';
-import { CRIT_SLOWMO, HITSTOP_MS, TURN_BUDGET } from '../src/battle/constants';
+import { BATTLER_POSES, CUE_KINDS, LUNGE, VFX_IDS } from '@ewa/render';
+import { CLOSE_UP, CRIT_SLOWMO, HITSTOP_MS, HITSTOP_OF, LUNGE_BACK_MS, SUPER_HOLD, TURN_BUDGET } from '../src/battle/constants';
 import { DEFAULT_BY_TYPE, MOVE_ANIMS, createMoveAnimRegistry } from '../src/battle/moveAnims';
 import { CRIT_EXTRA_MS, abilityText, buildTimeline, healText } from '../src/battle/timeline';
 import type { Keyframe, Timeline, TimelineCtx } from '../src/battle/timeline';
@@ -149,7 +149,7 @@ describe('buildTimeline', () => {
     expect(skipped).toBeLessThan(compared / 10);
   });
 
-  it('a crit is longer than the same hit by exactly the slow-mo amount; hitstop adds its 50 ms', () => {
+  it('a crit is longer than the same hit by exactly the slow-mo amount and its longer freeze; a super effective hit hangs before it lands', () => {
     const hit = (crit: boolean): BattleEvent[] => [
       { t: 'turnStart', turn: 1 },
       { t: 'moveUsed', who: A, move: 'Tackle', target: B, ppLeft: 30 },
@@ -159,17 +159,52 @@ describe('buildTimeline', () => {
     const plain = buildTimeline(hit(false), ctxFor(null));
     const crit = buildTimeline(hit(true), ctxFor(null));
     expect(lastAt(crit)).toBe(lastAt(plain));
-    expect(crit.durationMs - plain.durationMs).toBeCloseTo(CRIT_EXTRA_MS, 6);
+    const stop = HITSTOP_OF(0.25, false, 2);
+    const critStop = HITSTOP_OF(0.25, true, 2);
+    expect(stop).toBeGreaterThan(HITSTOP_MS);
+    expect(critStop).toBeGreaterThan(stop);
+    expect(crit.durationMs - plain.durationMs).toBeCloseTo(CRIT_EXTRA_MS + critStop - stop, 6);
     expect(CRIT_EXTRA_MS).toBeCloseTo(CRIT_SLOWMO.ms * (1 - CRIT_SLOWMO.scale), 6);
-    expect(plain.durationMs - lastAt(plain)).toBe(HITSTOP_MS);
+    const hold = SUPER_HOLD.ms * (1 - SUPER_HOLD.scale);
+    expect(plain.durationMs - lastAt(plain)).toBeCloseTo(stop + hold, 6);
     const times = crit.frames.filter((f) => f.k === 'time');
     expect(times).toEqual([
-      expect.objectContaining({ scale: 0, ms: HITSTOP_MS }),
+      expect.objectContaining({ scale: SUPER_HOLD.scale, ms: SUPER_HOLD.ms }),
+      expect.objectContaining({ scale: 0, ms: critStop }),
       expect.objectContaining({ scale: CRIT_SLOWMO.scale, ms: CRIT_SLOWMO.ms }),
     ]);
     const red = buildTimeline(hit(true), ctxFor(null, true));
     expect(red.frames.some((f) => f.k === 'time')).toBe(false);
     expect(red.durationMs).toBe(lastAt(red));
+  });
+
+  it('the weight of a hit: a lunge strikes on the damage frame, the target is thrown by the HP it loses, a big one gets two cuts; a plain turn is under 10 % longer', () => {
+    const turn = (amount: number, move = 'Tackle'): BattleEvent[] => [
+      { t: 'turnStart', turn: 1 },
+      { t: 'moveUsed', who: A, move, target: B, ppLeft: 30 },
+      { t: 'damage', target: B, amount, hpAfter: 100 - amount, maxHp: 100, effectiveness: 1, crit: false, stab: false, cause: 'move', source: A, move },
+      { t: 'turnEnd', turn: 1 },
+    ];
+    const light = buildTimeline(turn(10), ctxFor(null));
+    const heavy = buildTimeline(turn(60), ctxFor(null));
+    const at = (tl: Timeline): number => tl.frames.find((f) => f.k === 'hp')!.at;
+    const lunge = light.frames.find((f) => f.k === 'pose' && f.pose === 'lunge') as Extract<Keyframe, { k: 'pose' }>;
+    expect(lunge.at + lunge.ms! - LUNGE_BACK_MS).toBeCloseTo(at(light), 0);
+    expect(LUNGE_BACK_MS).toBe(LUNGE.backMs);          // render's own number
+    const force = (tl: Timeline): number => (tl.frames.find((f) => f.k === 'pose' && f.pose === 'hurt') as Extract<Keyframe, { k: 'pose' }>).force!;
+    expect(force(heavy)).toBeGreaterThan(force(light) * 2);
+    const shots = (tl: Timeline): string[] => tl.frames.filter((f) => f.k === 'camera').map((f) => (f as Extract<Keyframe, { k: 'camera' }>).shot);
+    expect(shots(light)).toEqual(['attacker', 'impact']);
+    expect(shots(heavy)).toEqual(['attacker', 'target']);      // Tackle lands too soon for a close-up
+    expect(shots(buildTimeline(turn(60, 'Body Slam'), ctxFor(null)))).toEqual(['close', 'target']);
+    const cut = heavy.frames.find((f) => f.k === 'camera' && f.shot === 'target')!;
+    expect(at(heavy) - cut.at).toBeGreaterThan(80);
+    expect(at(heavy) - cut.at).toBeLessThanOrEqual(CLOSE_UP.leadMs);
+    // against the flat 50 ms freeze every hit had
+    for (const tl of [light, heavy]) expect(tl.durationMs / (lastAt(tl) + HITSTOP_MS)).toBeLessThan(1.1);
+    // reduced effects: nothing about time, every other frame where it was
+    const red = buildTimeline(turn(60), ctxFor(null, true));
+    expect(red.frames.filter((f) => f.k === 'pose')).toEqual(heavy.frames.filter((f) => f.k === 'pose'));
   });
 
   it('formChange: after the hit drains, a red flash, the Majin (rage) burst and the roar; the sprite swaps after them, then the line', () => {

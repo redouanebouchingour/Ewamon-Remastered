@@ -236,6 +236,13 @@ export class WorldFx {
     return 'grass';
   }
 
+  /** A battle's hits and falls (stage/battleStage.ts): dust and chips off the ring at (x, y, z), `k` of them, thrown along (dx, dz). */
+  kick(x: number, y: number, z: number, k: number, dx = 0, dz = 0): void {
+    const s = (this.d.effects().shake ? 1 : 0.4) * k;
+    this.particles.emit(WORLD_BURSTS.dust, x, y + 0.05, z, dx, dz, 2.4 * s);
+    this.particles.emit(WORLD_BURSTS.dig, x, y + 0.05, z, dx, dz, 0.8 * s);
+  }
+
   /**
    * Followers with field powers (§10.7.9): the world's answer to a power at (x, y, z). `burn` flames and smoke off a
    * bramble, `dig` soil thrown up at a camp, `dive` a column of spray, `diveMark` a dark-water spot's slow ring and

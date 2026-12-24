@@ -5,6 +5,7 @@
  * exitBattle undresses + releases; a flags change that changes harvestStateFor calls setHarvestLevel exactly once
  * (§50.4.7 store.test's harvest clause); unloadZone disposes the handle and despawns everything.
  */
+import { BATTLE_DISTANCE, BATTLE_PITCH, BATTLE_YAW_OFFSET } from '@ewa/render';
 import { describe, expect, it } from 'vitest';
 import { beatDoneFlag, interiorLeaders, zone } from '@ewa/content';
 import type { Renderer, ZoneHandle, ZoneSpec } from '@ewa/render';
@@ -135,7 +136,7 @@ describe('SceneDirector', () => {
 
   it('picks the least-occluded battle heading (blockers between the camera and the arena)', () => {
     // blockers around the midpoint between the arena and the heading-0 battle camera (yaw −35° + 12°, 10.6 m out)
-    const yaw = ((-35 + 12) * Math.PI) / 180;
+    const yaw = ((-35 + BATTLE_YAW_OFFSET) * Math.PI) / 180;
     const mx = Math.sin(yaw) * 5.3;
     const mz = Math.cos(yaw) * 5.3;
     const wall = { blocked: (x: number, z: number) => Math.hypot(x - mx, z - mz) < 1.5 };
@@ -148,16 +149,17 @@ describe('SceneDirector', () => {
 
   it('keeps the battle camera out of tree crowns and out of the blocker-free margin forest', () => {
     // one trunk 2 m beside the heading-0 camera's ground point: no ground line crosses it, the crown does
-    const yaw = ((-35 + 12) * Math.PI) / 180;
+    const yaw = ((-35 + BATTLE_YAW_OFFSET) * Math.PI) / 180;
+    const out = BATTLE_DISTANCE * Math.cos((BATTLE_PITCH * Math.PI) / 180);
     const fy = (-35 * Math.PI) / 180;
-    const camX = Math.sin(fy) * FRAME_SHIFT_M + Math.sin(yaw) * 10.6;
-    const camZ = Math.cos(fy) * FRAME_SHIFT_M + Math.cos(yaw) * 10.6;
+    const camX = Math.sin(fy) * FRAME_SHIFT_M + Math.sin(yaw) * out;
+    const camZ = Math.cos(fy) * FRAME_SHIFT_M + Math.cos(yaw) * out;
     const trunk = { blocked: (x: number, z: number) => Math.hypot(x - (camX + 2), z - camZ) < 0.8 };
     expect(arenaOcclusion(trunk, 0, 0, 0)).toBeGreaterThan(0);
     expect(pickBattleHeading(trunk, 0, 0, 0)).not.toBe(0);
-    // an arena 6 m inside the +x margin band of a 200 m zone: headings whose camera lands in the band lose
+    // an arena 3 m inside the +x margin band of a 200 m zone: headings whose camera lands in the band lose
     const open = { blocked: () => false };
-    const x = 100 - MARGIN_M - 6;
+    const x = 100 - MARGIN_M - 3;
     const scores = [0, 1, 2, 3].map((h) => arenaOcclusion(open, x, 0, h, 100));
     const best = pickBattleHeading(open, x, 0, scores.indexOf(Math.max(...scores)), 100);
     expect(Math.max(...scores)).toBeGreaterThan(0);

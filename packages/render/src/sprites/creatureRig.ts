@@ -19,6 +19,7 @@ import { AnimationClip, AnimationMixer, LoopOnce, LoopRepeat, Skeleton } from 't
 import type { AnimationAction, Interpolant, KeyframeTrack, Material, Object3D, SkinnedMesh, Sphere } from 'three/webgpu';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import type { BattlerPose } from '../contracts.js';
+import { LUNGE } from './tables.js';
 
 /** A loaded rig: the GLB's scene (bones + skinned mesh, never drawn itself) and its clips. */
 export interface CreatureRigTemplate {
@@ -155,6 +156,8 @@ export class CreatureRigPlayer {
   /** The one-shot playing (a pose or a fidget), null while looping. */
   private shot: { readonly name: string; readonly hold: boolean; readonly fidget: boolean } | null = null;
   private heldS = 0;
+  /** A two-paced lunge: the clip's rate once it has struck (0 = one pace). */
+  private backRate = 0;
   /** `setFaint` drives the faint clip's time by hand. */
   private scrubbing = false;
   private fidgetInS: number;
@@ -205,7 +208,10 @@ export class CreatureRigPlayer {
     const a = p === 'idle' ? undefined : this.actions.get(p);
     if (a === undefined) { this.toLoop(this.loopName, this.shot !== null ? RIG.backFadeS : RIG.loopFadeS); return; }
     const d = a.getClip().duration;
-    this.playShot(p, a, ms > 0 ? d / (ms / 1000) : 1, p === 'faint' || p === 'windup', false);
+    // a long lunge (tables.ts `LUNGE`): the clip's strike lands with the body's, the way back runs at its own pace
+    const two = p === 'lunge' && ms > LUNGE.plainMs;
+    this.playShot(p, a, two ? (d * LUNGE.contactT) / ((ms - LUNGE.backMs) / 1000) : ms > 0 ? d / (ms / 1000) : 1, p === 'faint' || p === 'windup', false);
+    this.backRate = two ? (d * (1 - LUNGE.contactT)) / (LUNGE.backMs / 1000) : 0;
   }
 
   /**
@@ -271,6 +277,7 @@ export class CreatureRigPlayer {
     }
     if (this.shot !== null) {
       const a = this.actions.get(this.shot.name)!;
+      if (this.backRate > 0 && a.time >= a.getClip().duration * LUNGE.contactT) { a.timeScale = this.backRate; this.backRate = 0; }
       // a finished LoopOnce clamps (paused at its last frame)
       const done = a.time >= a.getClip().duration - 1e-4 || !a.enabled;
       if (done && !this.scrubbing) {
@@ -305,6 +312,7 @@ export class CreatureRigPlayer {
     this.current = a;
     this.shot = { name, hold, fidget };
     this.heldS = 0;
+    this.backRate = 0;
     this.scrubbing = false;
   }
 
