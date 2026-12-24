@@ -12,7 +12,7 @@ import { liveStreak } from '../../liveops/login';
 import { WEEKLY_GOALS, dailyMissionsFor, dailyQuestId, missionsForQuest, weeklyQuestId } from '../../liveops/missions';
 import type { DailyMission } from '../../liveops/missions';
 import { dayKey, liveOpsSummary, weekKey } from '../../liveops/schedule';
-import { pickZoneRoom, reserveZoneSeat, zoneRoomById } from '../../rooms/matchmaking';
+import { reserveZoneSeat, takeZoneSeat, zoneRoomById } from '../../rooms/matchmaking';
 import { toInstance } from '../../rooms/battleSession';
 import { HttpError, out, rateLimit, refuseInBattle, requireAuth, toProfile } from '../http';
 import type { RestDeps } from '../http';
@@ -132,8 +132,9 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
         return out(deps, ZoneEnterRes, { seat: { ...seat } });
       }
     }
-    const room = await pickZoneRoom(body.zoneId, deps.ticket);
-    const seat = await reserveZoneSeat(room, { zoneId: body.zoneId, shard: Number(room.metadata?.shard ?? 0), ticket: deps.ticket });
+    // a zone with several rooms: into the one where friends already are
+    const friends = (await repos.db.transaction((tx) => repos.social.friendLists(tx, id))).friends.flatMap((f) => deps.presenceStore.get(f.id)?.roomId ?? []);
+    const seat = await takeZoneSeat(body.zoneId, deps.ticket, { friends });
     return out(deps, ZoneEnterRes, { seat: { ...seat } });
   });
 

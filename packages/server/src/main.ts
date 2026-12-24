@@ -7,7 +7,7 @@
  * database, `parseEnv`). In development a missing JWT_SECRET falls back to a fixed dev
  * secret with a warning, so `pnpm dev:server` works out of the box; test/production still require it.
  */
-import { createContentIndex } from '@ewa/content';
+import { ZONES, createContentIndex, getHeightfield } from '@ewa/content';
 import { DEV_DATABASE_URL, createDb, createRepos, ensureDatabase, runMigrations } from '@ewa/persist';
 import { parseEnv } from './env';
 import { createLogger } from './log';
@@ -29,6 +29,14 @@ async function main(): Promise<void> {
   await runMigrations(db);
   const repos = createRepos(db);
   const content = createContentIndex();
+  // the ground of a zone is worked out when it is first needed, 0.1 to 2 s of the one thread every room runs on (more on a
+  // small server): done here, before anyone is let in, and not when the first player after a restart walks into a town.
+  // Not in development, where every saved file restarts the server
+  if (env.NODE_ENV === 'production') {
+    const t0 = performance.now();
+    for (const z of ZONES) getHeightfield(z.id);
+    log.info({ zones: ZONES.length, ms: Math.round(performance.now() - t0) }, 'zones built');
+  }
   // verified speedruns: no room holds anyone at start, so a running play clock is stale (stopped, the gap not charged)
   const stale = await db.transaction((tx) => repos.runs.stopAll(tx));
   if (stale > 0) log.info({ stale }, 'stale play clocks stopped');

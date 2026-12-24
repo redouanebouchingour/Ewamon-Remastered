@@ -6,6 +6,7 @@
 import { Room, ServerError } from '@colyseus/core';
 import type { AuthContext, Client } from '@colyseus/core';
 import { StateView } from '@colyseus/schema';
+import type { Encoder } from '@colyseus/schema';
 import {
   OBSTACLE_PREFIX,
   arrivalPoint,
@@ -52,7 +53,7 @@ import { newCreature, withSyntheticId } from '../game/creatures';
 import type { BattleHost, BattleSession } from './battleSession';
 import { ChallengeStore } from './challengeStore';
 import { findTarget, itemFlag, pairPartner, rangeFor, trainerBeatenFlag } from './interactables';
-import { pickZoneRoom, reserveZoneSeat, zoneRoomById } from './matchmaking';
+import { reserveZoneSeat, takeZoneSeat, zoneRoomById } from './matchmaking';
 import { RANKED_CANCEL_TOPIC, RANKED_MATCH_TOPIC, RankedArena, rankedArenaTopic } from './matchQueue';
 import { arenaTopic } from './arenaQueue';
 import type { PendingRanked, RankedCancel, RankedMatch } from './matchQueue';
@@ -86,6 +87,7 @@ import { EGGS_TOPIC } from '../rest/routes/daycare';
 import { NPC_BATTLE_TOPIC } from '../rest/routes/npc';
 import { TowerSessions } from './towerSession';
 import { RoomLoop } from './timestep';
+import { shareViewPatches } from './viewPatches';
 import { advanceQuests, deliveriesFor } from '../game/quests';
 import { flairOf } from '../game/banner';
 import type { QuestEvent } from '../game/quests';
@@ -343,6 +345,8 @@ function roomLimitKey(type: ClientMessageType): LimitKey {
 export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; client: ZoneClient }> {
   static readonly TICK_MS = 50; // 20 Hz
   static readonly PATCH_MS = 50; // one schema patch per tick: sent at the end of the tick (IMPLEMENTATION-NOTES N1)
+  /** Dropped past this many messages in a second. A client sends 20 to 30; one whose network stalled delivers seconds of them at once. */
+  override maxMessagesPerSecond = 400;
   static readonly DAY_LENGTH_MS = 48 * 60_000;
 
   /** Bound by `bindZoneRoom(deps)` (Colyseus constructs rooms with no arguments). */
@@ -476,6 +480,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // followers with field powers: the client predicts glides and blocks brambles only where the server does
     state.fieldPowers = deps.env.FIELD_POWERS === 'on';
     this.state = state;
+    shareViewPatches((this as unknown as { _serializer: { encoder: Encoder } })._serializer.encoder);
     this.metrics = createRoomMetrics(this.roomId, this.zone.id, shard);
     deps.metrics.register(this.metrics);
     this.aoi = new AoiGrid();
@@ -3189,9 +3194,12 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     deps.presenceMirror.setFlag(ud.playerId, 'crossing', true);
     try {
       // 2. reserve on the destination (shard 0 by preference; Phase D13: a ranked match names its arena room)
-      const room = roomId !== undefined ? await zoneRoomById(roomId) : await pickZoneRoom(destId, deps.ticket);
-      if (room === null) throw new Error(`room ${roomId ?? destId} is gone`);
-      const seat = await reserveZoneSeat(room, { zoneId: destId, shard: Number(room.metadata?.shard ?? 0), ticket: deps.ticket, handover: { fromRoomId: this.roomId, x: entry.x, z: entry.z } });
+      const handover = { fromRoomId: this.roomId, x: entry.x, z: entry.z };
+      const room = roomId !== undefined ? await zoneRoomById(roomId) : null;
+      if (roomId !== undefined && room === null) throw new Error(`room ${roomId} is gone`);
+      const seat = room !== null
+        ? await reserveZoneSeat(room, { zoneId: destId, shard: Number(room.metadata?.shard ?? 0), ticket: deps.ticket, handover })
+        : await takeZoneSeat(destId, deps.ticket, { handover });
       // 3. the reservation the destination validates
       await this.presence.setex(
         `ewa:handover:${ud.playerId}`,

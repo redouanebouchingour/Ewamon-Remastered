@@ -22,26 +22,52 @@ export interface ZoneSeatOptions {
 
 type RoomCache = Awaited<ReturnType<typeof matchMaker.createRoom>>;
 
-const creating = new Map<ZoneId, Promise<RoomCache>>();
+/** zone → the last pick in line: one at a time per zone in-process, or two players at an empty zone each open shard 0 */
+const line = new Map<ZoneId, Promise<unknown>>();
 
-/** Steps 1–2: the lowest-shard room with space, else create shard (max + 1). Serialised per zone in-process. */
-export async function pickZoneRoom(zoneId: ZoneId, ticket: string): Promise<RoomCache> {
-  const inflight = creating.get(zoneId);
-  if (inflight !== undefined) await inflight.catch(() => undefined);
+function inLine<T>(zoneId: ZoneId, run: () => Promise<T>): Promise<T> {
+  const before = line.get(zoneId) ?? Promise.resolve();
+  const p = before.then(run, run);
+  line.set(zoneId, p);
+  const done = (): void => {
+    if (line.get(zoneId) === p) line.delete(zoneId);
+  };
+  p.then(done, done);
+  return p;
+}
+
+/**
+ * Steps 1 and 2: the room with space that holds most of `friends` (room ids, one entry per friend), else the lowest
+ * shard with space, else a new shard (max + 1).
+ */
+async function pick(zoneId: ZoneId, ticket: string, friends: readonly string[]): Promise<RoomCache> {
   const rooms = (await matchMaker.query({ name: ZONE_ROOM, zoneId } as never)) as RoomCache[];
-  const open = rooms
-    .filter((r) => r.clients < r.maxClients && r.locked !== true)
-    .sort((a, b) => Number(a.metadata?.shard ?? 0) - Number(b.metadata?.shard ?? 0));
+  const shard = (r: RoomCache): number => Number(r.metadata?.shard ?? 0);
+  const holds = (r: RoomCache): number => friends.filter((id) => id === r.roomId).length;
+  const open = rooms.filter((r) => r.clients < r.maxClients && r.locked !== true).sort((a, b) => holds(b) - holds(a) || shard(a) - shard(b));
   if (open.length > 0) return open[0]!;
-  let maxShard = -1;
-  for (const r of rooms) maxShard = Math.max(maxShard, Number(r.metadata?.shard ?? 0));
-  const p = matchMaker.createRoom(ZONE_ROOM, { zoneId, shard: maxShard + 1, ticket });
-  creating.set(zoneId, p);
-  try {
-    return await p;
-  } finally {
-    if (creating.get(zoneId) === p) creating.delete(zoneId);
-  }
+  return matchMaker.createRoom(ZONE_ROOM, { zoneId, shard: rooms.reduce((m, r) => Math.max(m, shard(r)), -1) + 1, ticket });
+}
+
+export function pickZoneRoom(zoneId: ZoneId, ticket: string, friends: readonly string[] = []): Promise<RoomCache> {
+  return inLine(zoneId, () => pick(zoneId, ticket, friends));
+}
+
+/** How often a seat is looked for again when the picked room filled up in between (another process, a returning player). */
+const SEAT_TRIES = 3;
+
+/** Steps 1 to 3 in one go: a room of the zone and a seat in it. */
+export function takeZoneSeat(zoneId: ZoneId, ticket: string, opts: { readonly friends?: readonly string[]; readonly handover?: ZoneSeatOptions['handover'] } = {}): Promise<SeatReservation> {
+  return inLine(zoneId, async () => {
+    for (let i = 1; ; i++) {
+      const room = await pick(zoneId, ticket, opts.friends ?? []);
+      try {
+        return await reserveZoneSeat(room, { zoneId, shard: Number(room.metadata?.shard ?? 0), ticket, ...(opts.handover !== undefined ? { handover: opts.handover } : {}) });
+      } catch (e) {
+        if (i >= SEAT_TRIES) throw e;
+      }
+    }
+  });
 }
 
 /** The listing of one live room (any process), or null — a reload mid-battle rejoins the battle's own room (P3). */
