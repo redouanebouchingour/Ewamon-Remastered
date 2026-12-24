@@ -23,6 +23,7 @@ import { useCutsceneStore } from '../cutscene/state';
 import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { KeyCap } from '../pad/KeyCap';
+import { useGuideStore } from '../guide/state';
 import { GuideWhere } from './GuideCard';
 import s from './TutorialCard.module.css';
 
@@ -32,16 +33,16 @@ export { keyGlyph } from '../ui/keyGlyph';
 function useTutorialTracker(accountId: string | null, active: boolean): void {
   const note = useTutorialStore((st) => st.note);
   const location = useLocation();
-  const flags = useSessionStore((st) => st.progression?.flags);
-  const dexCaught = useSessionStore((st) => st.progression?.dexCaught);
+  const progression = useSessionStore((st) => st.progression);
+  const inventory = useSessionStore((st) => st.inventory);
   const battle = useUiStore((st) => st.battle);
   const meter = useRef(new MoveMeter());
 
-  // flags / dex the session already holds
+  // what the save already proves (progression and inventory: the first catch shows in either)
   useEffect(() => {
-    if (!active || accountId === null || flags === undefined || dexCaught === undefined) return;
-    for (const e of derivedEvents({ flags, dexCaught })) note(accountId, e);
-  }, [active, accountId, flags, dexCaught, note]);
+    if (!active || accountId === null) return;
+    for (const e of derivedEvents({ profile: null, progression, inventory })) note(accountId, e);
+  }, [active, accountId, progression, inventory, note]);
 
   useEffect(() => {
     if (active && accountId !== null && location.pathname.startsWith('/play/party')) note(accountId, 'openedParty');
@@ -103,8 +104,10 @@ export function TutorialCard() {
   }, [running, account.done, account.seen.length]);
 
   const step = currentStep(account.seen);
+  // one voice at a time: while the guide speaks of healing, the step waits
+  const healing = useGuideStore((st) => st.objective?.id.startsWith('heal:') ?? false);
   const hasPanel = location.pathname !== '/play' && location.pathname !== '/play/';
-  const turn = useCardTurn('tutorial', running && step !== null && !covered && !hasPanel);
+  const turn = useCardTurn('tutorial', running && step !== null && !covered && !hasPanel && !healing);
   if (step === null || !turn) return null;
   const index = TUTORIAL_STEPS.indexOf(step);
   return (

@@ -168,6 +168,7 @@ import { CampViews } from './CampViews';
 import { TraceViews } from './TraceViews';
 import { CompanionViews, nearFire } from './CompanionViews';
 import type { CompanionFrame } from './CompanionViews';
+import { DUSK_MS, dropLight, dusk, seenTime } from '../state/firstLight';
 import { readCompanions, setSitDown, stageOf, useCompanionStore } from '../state/companions';
 import { cryOf } from '../audio/dexVoice';
 import { LAMPS_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
@@ -1499,8 +1500,12 @@ class World implements World3D {
       $(state).listen('timeOfDay', (t: number) => {
         // the Dreamrift: a dream floor keeps its own light (`dreamLook`)
         if (this.dreamFloor() !== null || this.onDenFloor()) return;
-        this.hudWriter.setTimeOfDay(t);
-        if (this.ready) this.director.setTimeOfDay(t);
+        // a new trainer's first daylight (state/firstLight.ts): after the first catch the evening falls, once the fight is over
+        const from = this.ready && useUiStore.getState().battle === null ? dusk(t) : null;
+        if (from !== null) this.director.easeTime(from, DUSK_MS);
+        const seen = seenTime(t);
+        this.hudWriter.setTimeOfDay(seen);
+        if (this.ready) this.director.setTimeOfDay(seen);
       }, true),
     );
     d.push(
@@ -1774,8 +1779,9 @@ class World implements World3D {
     // spawns already in view
     room.state.spawns.forEach((s) => this.spawns?.add(s));
     if (!runFloor) {
-      this.director.setTimeOfDay(room.state.timeOfDay);
-      this.hudWriter.setTimeOfDay(room.state.timeOfDay);
+      dropLight();
+      this.director.setTimeOfDay(seenTime(room.state.timeOfDay));
+      this.hudWriter.setTimeOfDay(seenTime(room.state.timeOfDay));
       this.director.setWeather(useRealWeatherStore.getState().kind ?? (room.state.weather as WeatherKind));
       this.director.setShadow(room.state.shadow);
     }
@@ -3671,7 +3677,7 @@ class World implements World3D {
       this.updateNameplates();
     }
     // the active pocket drops the walls facing the camera (only on a yaw change); in first person every wall stands
-    if (this.director.pocket !== null) this.director.syncView(this.fpOn ? null : this.cameraYaw());
+    if (this.director.pocket !== null) this.director.syncView(this.fpOn ? null : this.cameraYaw(), this.renderer.camera.camera.position);
     this.backdrop?.update(frameDt);
     // the Dreamrift: echoes fading, caches breathing, the open stair's pulse
     if (this.zoneLoaded) this.dream.frame(now);
@@ -4094,7 +4100,7 @@ class World implements World3D {
   private stepBuddy(sx: number, sz: number): void {
     const room = this.room;
     const zone = this.inArena ? null : this.zone;
-    const tod = room !== null && !this.inArena ? room.state.timeOfDay : null;
+    const tod = room !== null && !this.inArena ? seenTime(room.state.timeOfDay) : null;
     setBuddyPlace({ zoneId: zone?.id ?? null, timeOfDay: tod, weather: useRealWeatherStore.getState().kind ?? ((room?.state.weather as WeatherKind | undefined) ?? null) });
     const terrain = this.stepCollider?.terrain ?? null;
     const ui = useUiStore.getState();
@@ -4171,7 +4177,7 @@ class World implements World3D {
     const e = this.lifeEnv;
     const x = this.input.renderX;
     const z = this.input.renderZ;
-    const hour = (this.room?.state.timeOfDay ?? 0.5) * 24;
+    const hour = seenTime(this.room?.state.timeOfDay ?? 0.5) * 24;
     const still = this.photo?.active === true;
     if (frameDt > 0) e.pace += (Math.min(9, (Math.hypot(x - e.px, z - e.pz) * 1000) / frameDt) - e.pace) * (1 - Math.exp(-frameDt / 120));
     e.px = x;

@@ -15,6 +15,7 @@ import type { Unlock } from '../data/unlocks';
 import { apiFetch, endSession } from '../net/api';
 import { getRefreshToken } from '../net/tokens';
 import { useRoomState } from '../net/useRoomState';
+import { seenTime } from '../state/firstLight';
 import { useQuietHud } from '../state/quietHud';
 import { ARENA_KIND_LABELS } from '@ewa/protocol';
 import { leaveArenaQueue } from './arena';
@@ -193,7 +194,7 @@ function ZoneChip() {
   const zoneId = useSessionStore((st) => st.zoneId);
   const connection = useUiStore((st) => st.connection);
   const here = useRoomState((state) => state.players.size, 0);
-  const time = useRoomState((state) => (typeof state.timeOfDay === 'number' ? worldTime(state.timeOfDay) : ''), '');
+  const time = useRoomState((state) => (typeof state.timeOfDay === 'number' ? worldTime(seenTime(state.timeOfDay)) : ''), '');
   // arena PvP: the arena replaces the zone (the zone id is where the player returns)
   const arena = useArenaStore((st) => (st.inArena ? (st.match === null ? 'Arena' : `Arena · ${levelLabel(st.match.level)}`) : null));
   // the Dreamrift: the dream replaces the zone (the zone id is where the player wakes)

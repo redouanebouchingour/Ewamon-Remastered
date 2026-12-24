@@ -94,14 +94,18 @@ describe('moments', () => {
     expect(card.textContent).toContain('Mossling is with you');
     expect(claims).toEqual([{ questId: 'ach_catch_1' }]);
     expect(card.textContent).toContain('+200');
-    await tick(MOMENT_MS + 1000);
-    expect(screen.getByTestId('moment-card').textContent).toContain('Shop');
-    // the next one leaves room
-    fireEvent.click(screen.getByRole('button', { name: 'Later' }));
-    await tick(5000);
+    // the Dex is on this card, not on one of its own; the shop is told in a town, not in the wood
+    expect(card.textContent).toContain('in your Dex');
+    expect(screen.getByRole('button', { name: 'See its page' })).toBeTruthy();
+    act(() => useSessionStore.getState().setZone('mire_route'));
+    await tick(MOMENT_MS + UNLOCK_GAP_MS);
     expect(screen.queryByTestId('moment-card')).toBeNull();
-    await tick(UNLOCK_GAP_MS);
-    expect(screen.getByTestId('moment-card').textContent).toContain('Dex');
+    act(() => useSessionStore.getState().setZone('mirevale'));
+    await tick(2000);
+    expect(screen.getByTestId('moment-card').textContent).toContain('Shop');
+    fireEvent.click(screen.getByRole('button', { name: 'Later' }));
+    await tick(UNLOCK_GAP_MS + 5000);
+    expect(screen.queryByTestId('moment-card')).toBeNull();
     expect(claims).toHaveLength(1);
   });
 

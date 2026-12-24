@@ -4,6 +4,8 @@
  * itself, and stays while the pointer or the focus is on it. Nothing in it has to be answered.
  */
 import { useEffect, useState } from 'react';
+import { zone as zoneDef } from '@ewa/content';
+import type { ZoneId } from '@ewa/content';
 import { useLocation, useNavigate } from 'react-router';
 import { claimQuest } from '../app/actions';
 import { useWorldBoot } from '../app/bootProgress';
@@ -60,6 +62,8 @@ function Art({ art }: { readonly art: MomentArt }) {
   );
 }
 
+const inTown = (zoneId: ZoneId | null): boolean => zoneId !== null && zoneDef(zoneId).kind === 'town';
+
 /** Watches the save and brings the next moment up once nothing else is on the screen. */
 function useMoments(quiet: boolean): void {
   useEffect(() => {
@@ -74,7 +78,7 @@ function useMoments(quiet: boolean): void {
     if (!quiet) return;
     let t: ReturnType<typeof setTimeout>;
     const poll = (): void => {
-      const m = useMomentsStore.getState().next(Date.now());
+      const m = useMomentsStore.getState().next(Date.now(), inTown(useSessionStore.getState().zoneId));
       if (m !== null) {
         uiSound('ui_quest_done');
         // a refused claim stays in Quests; the card only thanks for what was paid
@@ -160,7 +164,7 @@ export function MomentCard() {
                 else void navigate(to);
               }}
             >
-              {moment.kind === 'day' ? 'Choose' : moment.kind === 'quest' ? 'Collect' : to === PHOTO ? 'Take a picture' : 'Take a look'}
+              {moment.kind === 'day' ? 'Choose' : moment.kind === 'first' ? 'See its page' : moment.kind === 'quest' ? 'Collect' : to === PHOTO ? 'Take a picture' : 'Take a look'}
             </Button>
           )}
           <Button size="sm" variant="ghost" onClick={dismiss}>

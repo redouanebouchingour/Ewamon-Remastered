@@ -134,9 +134,13 @@ describe('Phase D12 tutorial (pure)', () => {
     expect(pastOpening({ badges: [], flags: [] })).toBe(false);
   });
 
-  it('derived events: met_wynn, and a second dex entry as the first catch', () => {
-    expect(derivedEvents({ flags: ['met_wynn'], dexCaught: ['bramblecub'] })).toEqual(['metWynn']);
-    expect(derivedEvents({ flags: [], dexCaught: ['bramblecub', 'mossling'] })).toEqual(['caught']);
+  it('what the save proves is done, without the Dex (GET /me has none): Wynn met, a win, the first catch and all before it', () => {
+    const p = { ...useSessionStore.getState().progression!, dexCaught: [], quests: {} };
+    const save = (over: object) => ({ profile: null, inventory: null, progression: { ...p, ...over } });
+    expect(derivedEvents(save({ flags: ['met_wynn'] }))).toEqual(['moved', 'metWynn']);
+    expect(derivedEvents(save({ flags: [], quests: { ach_win_10: { wins: { count: 1, done: false } } } }))).toEqual(['won']);
+    const caught = derivedEvents(save({ flags: ['met_wynn'], quests: { ach_catch_1: { catch: { count: 1, done: true } } } }));
+    expect(currentStep(caught)?.id).toBe('heal');
   });
 
   it('MoveMeter sums walking and skips a teleport-sized jump and room changes', () => {

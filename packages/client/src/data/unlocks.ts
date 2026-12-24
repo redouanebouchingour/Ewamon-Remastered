@@ -36,9 +36,9 @@ export interface Unlock {
 
 /** In the order they are likely to open, which is the order they are announced in. */
 export const UNLOCKS: readonly Unlock[] = [
-  { to: '/play/shop', label: 'Shop', icon: 'shop', when: (f) => f.won || f.caught, how: 'after your first win', line: 'You have money to spend. Potions and orbs, in every town with a counter.' },
+  { to: '/play/shop', label: 'Shop', icon: 'shop', when: (f) => f.won || f.caught, how: 'after your first win', line: 'You have money to spend. Potions and orbs, here and in every other town.' },
   { to: '/play/history', label: 'History', icon: 'clock', when: (f) => f.won || f.caught, how: 'after your first win', line: null },
-  { to: '/play/dex', label: 'Dex', icon: 'dex', when: (f) => f.caught, how: 'after your first catch', line: 'Every species you meet gets a page: where it lives, what it becomes, what beats it.' },
+  { to: '/play/dex', label: 'Dex', icon: 'dex', when: (f) => f.caught, how: 'after your first catch', line: null },
   { to: '/play/journal', label: 'Journal', icon: 'leaf', when: (f) => f.metSable, how: 'after you meet Sable', line: null },
   { to: '/play/memories', label: 'Memories', icon: 'eye', when: (f) => f.metSable, how: 'after you meet Sable', line: null },
   { to: '/play/rumours', label: 'Rumours', icon: 'tag', when: (f) => f.metSable, how: 'after you meet Sable', line: 'What people in town are talking about today, and every word of it is true.' },

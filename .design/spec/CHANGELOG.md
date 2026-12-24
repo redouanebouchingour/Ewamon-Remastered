@@ -11,6 +11,11 @@ Why: seven orbs in a row broke free, and nothing on the screen said what the cha
 Evidence: client `catch-word.test`, `battle-menu-keys.test`.
 Affects: `packages/client/src/battle/{BattleMenu.tsx,BattleMenu.module.css,catchWord.ts}`.
 
+## 2026-12-24 · `20-client.md` §20.9.2a, §20.9.2c, §20.9.2d · The first fifteen minutes
+Why: a stranger played them. Nobody spoke of healing until the whole team was out, a done step came back after a reload, the noon film ended in the dark, and "New: Shop" came up in a wood.
+Evidence: client `first-light.test`, `guide.test`, `guide-card.test`, `tutorial-ranked.test`, `first-hour.test`; a new account in the real client (`.design/first-hour.md` "A stranger's fifteen minutes").
+Affects: `packages/client/src/{state/{firstLight,tutorial,moments},data/unlocks,guide/objective,world/{GuideCard,TutorialCard,MomentCard},scene/{World3D,SceneDirector},app/actions}.ts(x)`.
+
 ## 2026-12-24 · `20-client.md` §20.5.6, §20.6, §20.8.1, §20.9.2i, §20.10.4 · The quiet HUD, and a wild win without a card
 Why: a stranger who played the game counted nine boxes round the trainer, pressed "4" for an orb and growled seven times, chose between two moves that said only "POW -", and clicked a card away after every wild fight.
 Evidence: client `quiet-hud.test`, `battle-controller.test` ("a plain wild win ends in one line"), `battle-menu-keys.test`; render `hud.test`; pictures of the real client at 1440 × 900 and 1920 × 1080.

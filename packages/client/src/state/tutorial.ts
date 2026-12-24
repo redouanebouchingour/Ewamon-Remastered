@@ -11,6 +11,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { STORY } from '@ewa/content';
+import { unlockFacts } from '../data/unlocks';
 import { useSessionStore } from './session';
 import type { InputAction } from './settings';
 
@@ -105,13 +106,15 @@ export function tutorialStepOf(st: Pick<TutorialState, 'accounts'>, accountId: s
   return accountId === null || a.done || pastOpening(p) ? null : (currentStep(a.seen)?.id ?? null);
 }
 
-/** Events the account's progression already proves (a reload mid-tutorial, an account older than the tutorial). */
-export function derivedEvents(p: { readonly flags: readonly string[]; readonly dexCaught: readonly string[] }): TutorialEvent[] {
-  const out: TutorialEvent[] = [];
-  if (p.flags.includes('met_wynn')) out.push('metWynn');
-  // the starter is the first dex entry; a second one was caught
-  if (p.dexCaught.length >= 2) out.push('caught');
-  return out;
+/** Events the save already proves: a step that is done never comes back after a reload or on another computer. */
+export function derivedEvents(save: Parameters<typeof unlockFacts>[0]): TutorialEvent[] {
+  const f = unlockFacts(save);
+  if (f === null) return [];
+  const met = save.progression!.flags.includes('met_wynn');
+  return [
+    ...(met ? (['moved', 'metWynn'] as const) : []),
+    ...(f.caught ? (['openedParty', 'wildBattle', 'caught', 'won'] as const) : f.won ? (['won'] as const) : []),
+  ];
 }
 
 /** Accumulates walked distance from successive authoritative positions, skipping teleports and crossings. */

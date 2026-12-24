@@ -13,7 +13,7 @@ import { LEAGUE, LEGENDARY_STATICS, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, int
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
 import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
-import { maxHpOf, zoneName } from '../data/content';
+import { displayName, itemInfo, maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
@@ -44,7 +44,7 @@ export interface Objective {
 
 export interface GuideInput {
   readonly progression: Progression | null;
-  readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'box'>>) | null;
+  readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'box' | 'items'>>) | null;
   readonly tracked: string | null;
   readonly zoneId: ZoneId | null;
   /** the tutorial step that is up (`state/tutorial.ts` ids), or null */
@@ -156,6 +156,34 @@ export function healsFromParty(zoneId: ZoneId): boolean {
   return zoneDef(zoneId).healer && !interiorsFor(zoneId).some((p) => p.def.id === `${zoneId}.healer`);
 }
 export const HEAL_IN_PARTY = 'This town has no healer\'s house. Open your Party and press "Heal party": it costs nothing.';
+
+/** A new trainer hears that the one in front needs a rest at this share of its health, before the whole team is out. */
+export const TIRED_SHARE = 0.25;
+/** what helps on the road, the smallest first */
+const POTIONS = ['potion', 'superpotion'] as const;
+
+/** Whoever goes into the next fight is nearly down (or the lead is down already): who, and the potion there is for it. Only until the first badge. */
+export function tiredLead(p: Pick<Progression, 'badges'>, inv: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'items'>>) | null): { readonly creature: Inventory['party'][number]; readonly potion: string | null } | null {
+  const lead = inv?.party[0];
+  if (inv === null || lead === undefined || p.badges.length > 0 || lead.hp > maxHpOf(lead) * TIRED_SHARE) return null;
+  return { creature: lead, potion: lead.hp > 0 ? (POTIONS.find((id) => (inv.items?.[id] ?? 0) > 0) ?? null) : null };
+}
+
+function tiredObjective(g: GuideInput, p: Progression, here: ZoneId | null): Objective | null {
+  const tired = tiredLead(p, g.inventory);
+  if (tired === null) return null;
+  const name = displayName(tired.creature);
+  const place = healerPlace(here, p.badges);
+  const free = `The healer ${place === null || place.zoneId === here ? 'here' : `in ${zoneName(place.zoneId)}`} sees to the whole team for nothing.`;
+  const n = tired.potion === null ? 0 : (g.inventory?.items?.[tired.potion] ?? 0);
+  return {
+    id: tired.creature.hp <= 0 ? 'heal:down' : 'heal:tired',
+    title: tired.creature.hp <= 0 ? `${name} is down` : `${name} needs a rest`,
+    why: tired.potion === null ? free : `You have ${n} ${itemInfo(tired.potion).name}${n === 1 ? '' : 's'}. ${free}`,
+    place,
+    count: null,
+  };
+}
 
 /** The healer's counter of the nearest town that has one. */
 export function healerPlace(from: ZoneId | null, badges: readonly string[] | null = null): Place | null {
@@ -421,6 +449,8 @@ export function objectiveFor(g: GuideInput): Objective | null {
     const t = questObjective(g.tracked, p, here, flags);
     if (t !== null) return t;
   }
+  const tired = tiredObjective(g, p, here);
+  if (tired !== null) return tired;
   if (g.step !== null) return stepObjective(g.step, here, flags);
   const b = nearestBeat(here, flags);
   // the hall is open: whoever stands in the capital is not sent across the world first

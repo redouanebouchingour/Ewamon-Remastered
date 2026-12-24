@@ -6,20 +6,24 @@
  * The arrow and the marker move with the camera, so they are written straight to their elements in one animation frame
  * loop that only runs while there is something to point at.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Link } from 'react-router';
 import { FIRST_DAY } from '@ewa/content';
-import { zoneName } from '../data/content';
+import { giveItem } from '../app/actions';
+import { displayName, itemInfo, zoneName } from '../data/content';
 import { objectivesOf, questStatus } from '../data/quests';
 import { getWorldSession } from '../net/WorldSession';
+import { tiredLead } from '../guide/objective';
 import { startGuide, guideLive, useGuideStore } from '../guide/state';
+import { describeError } from '../net/errors';
+import { toast } from '../state/notifications';
 import type { GuideEye } from '../guide/state';
 import { currentWorld } from '../scene/worldHost';
 import { useCutsceneStore } from '../cutscene/state';
 import { watchLosses } from '../state/losses';
 import { useSessionStore } from '../state/session';
-import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
+import { noteTutorialEvent, tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
 import { rest, restLabel, restOffer } from './rest';
 import { Button } from '../ui/Button';
@@ -146,6 +150,28 @@ function Rest() {
   );
 }
 
+/** The one in front is nearly down and there is a potion: one press, where you stand. */
+function Potion() {
+  const p = useSessionStore((st) => st.progression);
+  const inv = useSessionStore((st) => st.inventory);
+  const [busy, setBusy] = useState(false);
+  const tired = p === null ? null : tiredLead(p, inv);
+  if (tired === null || tired.potion === null) return null;
+  const { creature, potion } = tired;
+  const give = (): void => {
+    setBusy(true);
+    giveItem(potion, creature.id)
+      .then(() => noteTutorialEvent('healed'))
+      .catch((e: unknown) => toast('warn', describeError(e)))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Button size="sm" variant="secondary" icon="heart" busy={busy} onClick={give}>
+      Give {displayName(creature)} a {itemInfo(potion).name}
+    </Button>
+  );
+}
+
 /** Past this a "few steps" is a walk: such a place is named while the card is new, not all the way. */
 const NEAR_M = 30;
 
@@ -236,7 +262,7 @@ export function GuideCard() {
       <h2 className={s.title} aria-live="polite">{objective.title}</h2>
       {objective.why !== null && <p className={s.why}>{objective.why}</p>}
       <GuideWhere />
-      {objective.id === 'heal:out' ? <Rest /> : <Jump />}
+      {objective.id === 'heal:out' ? <Rest /> : objective.id === 'heal:tired' ? <Potion /> : <Jump />}
       <DayLine />
       <NearHere />
     </section>

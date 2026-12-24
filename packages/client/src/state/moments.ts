@@ -16,7 +16,7 @@ import type { QuestDef } from '@ewa/content';
 import type { CreatureInstance } from '@ewa/core';
 import { lockedPanels, POINTERS, UNLOCKS } from '../data/unlocks';
 import type { Pointer, Unlock } from '../data/unlocks';
-import { lineOf } from '../data/dexInfo';
+import { dexHref, lineOf } from '../data/dexInfo';
 import { speciesName } from '../data/content';
 import { BADGE_CASE } from '../data/badgeIcon';
 import { questById, questStatus, storyQuests } from '../data/quests';
@@ -82,13 +82,13 @@ export interface MomentsState {
   watch(s: Pick<SessionState, 'profile' | 'progression' | 'inventory'>): void;
   /** something that is not in the save says it is time (the egg by the fire): once per visit */
   announce(m: Moment): void;
-  /** the next moment that may come up at `now`, taken off the queue and shown */
-  next(now: number): Moment | null;
+  /** the next moment that may come up at `now`, taken off the queue and shown; a panel that opened is told in a town, not in the middle of a wood */
+  next(now: number, inTown?: boolean): Moment | null;
   dismiss(): void;
 }
 
 const FIRST_TEXT: Readonly<Record<string, { readonly kicker: string; readonly title: string; readonly line: string }>> = {
-  ach_catch_1: { kicker: 'Your first catch', title: '{name} is with you', line: 'It walks with you now and fights with you. Four more, and you have a full team.' },
+  ach_catch_1: { kicker: 'Your first catch', title: '{name} is with you', line: 'It walks with you now and fights with you. Its page is in your Dex: where it lives, what it becomes, what beats it.' },
   ach_evolve_1: { kicker: 'Your first evolution', title: '{name}', line: 'Stronger, and still yours. Most Ewamon have it in them.' },
   ach_badge_1: { kicker: 'Your first badge', title: 'One of eight', line: 'The road east is open. The next gym is in Cinderhold.' },
   ach_badge_2: { kicker: 'The Ember Badge', title: 'Two of eight', line: 'Karn adds Body Slam, which any Ewamon can learn. The road to the sea is open: Saltmourn is next.' },
@@ -121,7 +121,7 @@ function firstMoment(id: string, party: readonly CreatureInstance[], box: readon
   if (text === undefined) return null;
   const art = artFor(id, party, box);
   const name = art.kind === 'creature' ? speciesName(art.speciesId) : 'A new partner';
-  return { id, kind: 'first', kicker: text.kicker, title: text.title.replace('{name}', name), line: text.line, art, questId: id, to: null };
+  return { id, kind: 'first', kicker: text.kicker, title: text.title.replace('{name}', name), line: text.line, art, questId: id, to: id === 'ach_catch_1' && art.kind === 'creature' ? dexHref(art.speciesId) : null };
 }
 
 const unlockMoment = (u: Unlock): Moment => ({ id: `open:${u.to}`, kind: 'unlock', kicker: 'New', title: u.label, line: u.line ?? '', art: { kind: 'icon', icon: u.icon }, questId: null, to: u.to });
@@ -214,15 +214,16 @@ export const useMomentsStore = create<MomentsState>()(
         set({ queue: [m, ...queue], announced: [...announced, m.id] });
       },
 
-      next(now) {
+      next(now, inTown = true) {
         const { queue, shown, lastUnlock } = get();
-        const head = queue[0];
-        if (shown !== null || head === undefined) return null;
-        if (head.kind === 'unlock' && now - lastUnlock < UNLOCK_GAP_MS) return null;
+        if (shown !== null) return null;
+        const rested = now - lastUnlock >= UNLOCK_GAP_MS;
+        const head = queue.find((m) => m.kind !== 'unlock' || (rested && (inTown || !m.id.startsWith('open:'))));
+        if (head === undefined) return null;
         const id = get().account;
         // an announcement is not part of the account's past
         const told = id === null || get().announced.includes(head.id) ? {} : { told: { ...get().told, [id]: [...(get().told[id] ?? []), head.id] } };
-        set({ queue: queue.slice(1), shown: head, ...told, ...(head.kind === 'unlock' ? { lastUnlock: now } : {}) });
+        set({ queue: queue.filter((m) => m !== head), shown: head, ...told, ...(head.kind === 'unlock' ? { lastUnlock: now } : {}) });
         return head;
       },
 

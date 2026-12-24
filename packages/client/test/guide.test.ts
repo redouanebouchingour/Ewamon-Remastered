@@ -59,7 +59,7 @@ describe('what now', () => {
     const flags = WYNN;
     expect(objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', 5, 0)] }, zoneId: 'mire_route' }))!.id).toBe('heal:out');
     expect(objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', 5, 0.2)] } }))!.id).toBe('heal:hurt');
-    expect(objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', 5, 0.2)] }, zoneId: 'mire_route' }))!.id).toBe('beat:mire_rival');
+    expect(objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', 5, 0.3)] }, zoneId: 'mire_route' }))!.id).toBe('beat:mire_rival');
     expect(healerPlace('mire_route')).toMatchObject({ zoneId: 'mirevale', x: null });
     expect(healerPlace('mirevale')).toMatchObject({ zoneId: 'mirevale', interior: 'mirevale.healer' });
     // Stormrook has no healer's house: nothing to point at, so the card says what to press
@@ -69,6 +69,19 @@ describe('what now', () => {
     // from Ash Route both towns are as far once the way is open; Cinderhold is shut without the badge
     expect(healerPlace('ash_route', [])!.zoneId).toBe('mirevale');
     expect(healerPlace('ash_route', ['bloom'])!.zoneId).toBe('cinderhold');
+  });
+
+  it('until the first badge it speaks of rest before the whole team is out, over the tutorial\'s step, and knows the potions', () => {
+    const say = (party: ReturnType<typeof fit>[], over: Partial<GuideInput> = {}, items: Record<string, number> = { potion: 5 }) =>
+      objectiveFor(at({ progression: prog({ flags: WYNN }), inventory: { party, items }, zoneId: 'mire_route', step: 'catch', ...over }))!;
+    const well = fit('mossling', 5);
+    expect(say([fit('glimfin', 5, 0.2), well])).toMatchObject({ id: 'heal:tired', title: 'Glimfin needs a rest', place: { zoneId: 'mirevale' }, why: 'You have 5 Potions. The healer in Mirevale sees to the whole team for nothing.' });
+    expect(say([fit('glimfin', 5, 0.2)], {}, { potion: 1 }).why).toContain('You have 1 Potion. ');
+    expect(say([fit('glimfin', 5, 0.2)], {}, {}).why).toBe('The healer in Mirevale sees to the whole team for nothing.');
+    // down: a potion does not help any more
+    expect(say([fit('glimfin', 5, 0), well])).toMatchObject({ id: 'heal:down', title: 'Glimfin is down', why: 'The healer in Mirevale sees to the whole team for nothing.' });
+    expect(say([fit('glimfin', 5, 0.3), fit('mossling', 5, 0)]).id).toBe('step:catch');
+    expect(say([fit('glimfin', 5, 0.2), well], { progression: prog({ flags: STONE, badges: ['bloom'] }), step: null }).id).not.toMatch(/^heal/);
   });
 
   it('follows the tracked quest, with its count, and says when it is ready to claim', () => {

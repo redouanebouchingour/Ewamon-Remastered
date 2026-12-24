@@ -213,7 +213,7 @@ export interface SceneDirector {
    * The rig's current yaw (radians), or null in first person (every hall wall stands); forwarded to `interiors.setView`
    * when it changed while a pocket is active.
    */
-  syncView(yaw: number | null): void;
+  syncView(yaw: number | null, eye?: { readonly x: number; readonly z: number }): void;
   /** The active pocket's actors (nameplates), [] outside. */
   readonly pocketActors: readonly PocketActor[];
   /**
@@ -332,6 +332,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
   let floors: FloorIndex | null = null;
   let outsideHeading: Heading | null = null;
   let viewYaw: number | null = Number.NaN;
+  let eyeX = Number.NaN;
+  let eyeZ = Number.NaN;
   let activeActors: PocketActor[] = [];
   let gates: GateSync | null = null;
   /** Phase D7: the zone's overworld weather (state.weather); interiors and battles render none */
@@ -816,9 +818,11 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       ease.t += dt;
       const x = Math.min(1, ease.t / ease.ms);
       // on through the day, never backwards: noon to night passes the evening
-      const on = (((liveTime - ease.from) % 1) + 1) % 1;
+      // (a few hours back is a step back, not a whole night in between)
+      const ahead = (((liveTime - ease.from) % 1) + 1) % 1;
+      const on = ahead > 0.75 ? ahead - 1 : ahead;
       const k = x * x * (3 - 2 * x);
-      d.renderer.setTimeOfDay((ease.from + on * k) % 1);
+      d.renderer.setTimeOfDay((ease.from + on * k + 1) % 1);
       if (x < 1) return;
       ease = null;
       director.setTimeOfDay(liveTime);
@@ -906,10 +910,11 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
       else enterPocket(p);
     },
 
-    syncView(yaw) {
-      if (pocket === null || yaw === viewYaw || (yaw !== null && !Number.isFinite(yaw))) return;
+    syncView(yaw, eye) {
+      if (pocket === null || (yaw === viewYaw && (eye === undefined || (eye.x === eyeX && eye.z === eyeZ))) || (yaw !== null && !Number.isFinite(yaw))) return;
       viewYaw = yaw;
-      handle?.interiors?.setView(yaw);
+      if (eye !== undefined) { eyeX = eye.x; eyeZ = eye.z; }
+      handle?.interiors?.setView(yaw, eye ?? null);
     },
 
     syncDoubles() {

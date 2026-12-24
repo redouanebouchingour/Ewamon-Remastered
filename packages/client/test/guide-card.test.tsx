@@ -12,10 +12,12 @@ import { useTutorialStore } from '../src/state/tutorial';
 import { useUiStore } from '../src/state/ui';
 import { MemoryRouter } from 'react-router';
 import { GuideCard, GuideDriver, WHY_MS } from '../src/world/GuideCard';
-import { PLAYER_ID, creature, meFixture } from './fixtures';
+import { TutorialCard } from '../src/world/TutorialCard';
+import { storeTokens } from '../src/net/api';
+import { PLAYER_ID, creature, inOneHour, json, makeJwt, meFixture } from './fixtures';
 
 const me = { x: 0, z: 6 };
-const world = { zoneId: 'mirevale' as ZoneId, selfId: PLAYER_ID, room: { state: { players: { get: (id: string) => (id === PLAYER_ID ? me : undefined) } } } };
+const world = { zoneId: 'mirevale' as ZoneId, selfId: PLAYER_ID, onRoom: () => () => undefined, subscribeState: () => () => undefined, room: { state: { players: { get: (id: string) => (id === PLAYER_ID ? me : undefined) } } } };
 const flags = ['met_wynn', beatDoneFlag('first_witness')];
 const tick = (ms = 300): void => act(() => void vi.advanceTimersByTime(ms));
 
@@ -52,6 +54,28 @@ describe('the guide card', () => {
     Object.assign(me, { x: -60, z: 8 });
     tick();
     expect(screen.getByText('Sable: right here')).toBeTruthy();
+  });
+
+  it('one in front that is nearly down gets its potion from the card, and the tutorial waits meanwhile', async () => {
+    const calls: unknown[] = [];
+    storeTokens(makeJwt(inOneHour()), 'r1');
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      calls.push(JSON.parse(String(init?.body)));
+      return json({ inventory: { potion: 4 }, creaturesUpdated: [creature('glimfin', { id: 'g1', hp: 20 })], events: [] });
+    }));
+    useTutorialStore.setState({ accounts: {} });
+    useSessionStore.getState().hydrateFromMe(meFixture({ flags, party: [creature('glimfin', { id: 'g1', hp: 3 })], inventory: { potion: 5 } }));
+    world.zoneId = 'mire_route';
+    Object.assign(me, { x: -60, z: 8 });
+    render(<MemoryRouter initialEntries={['/play']}><GuideDriver /><GuideCard /><TutorialCard /></MemoryRouter>);
+    tick();
+    expect(screen.getByText('Glimfin needs a rest')).toBeTruthy();
+    expect(screen.queryByLabelText('Tutorial')).toBeNull();
+    await act(async () => { screen.getByRole('button', { name: 'Give Glimfin a Potion' }).click(); await vi.advanceTimersByTimeAsync(600); });
+    expect(calls).toEqual([{ item: 'potion', target: 'g1', qty: 1 }]);
+    expect(screen.queryByText('Glimfin needs a rest')).toBeNull();
+    expect(screen.getByLabelText('Tutorial')).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it('folds the reason away after a while, and opens it for the next objective', () => {

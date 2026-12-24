@@ -238,6 +238,9 @@ const CREATURE_HANDLERS: Readonly<Record<string, Handler>> = {
   },
 };
 
+/** One item for one creature, from a button outside the panels (the guide's potion). */
+export const giveItem = async (item: string, target: string): Promise<void> => void (await CREATURE_HANDLERS['useItem']!({ intent: 'useItem', item, target, qty: '1' }));
+
 export const partyAction = runner(CREATURE_HANDLERS);
 export const boxAction = runner(CREATURE_HANDLERS);
 /**
