@@ -1,14 +1,15 @@
 // Photographs pages of the render sandbox (or any local page) in a headless Chrome of its own, one caller at a time: sessions
-// and agents that share this machine's one GPU queue on a lock instead of filling the memory with a Chrome each.
+// and agents that share this machine's one GPU queue (gpu-lock.mjs: first come, first served) instead of filling the memory with a Chrome each.
 //   node scripts/shoot.mjs --out <dir> [--base http://localhost:5186] [--size 1440x900] [--times 10,18.5,21] <name>=<query> ...
 //   node scripts/shoot.mjs --out shots mirevale='zone=mirevale&view=adventure' 'gym=zone=mirevale&interior=mirevale.gym&at=arena'
 // Each shot is <name>-<time>.jpg (just <name>.jpg without --times), the sandbox's own panels hidden (--panels keeps them).
 // `--eval <js>` runs in the page before the shots, `--wait <ms>` after each change. A shot takes 20 to 40 s: pass a few, not all.
 // Needs a sandbox: EWA_SANDBOX_NO_HMR=1 npx vite --config vite.sandbox.config.ts --port 5186 --strictPort (in packages/render).
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { takeGpu } from './gpu-lock.mjs';
 
 const argv = process.argv.slice(2);
 const opt = { out: null, base: 'http://localhost:5186', size: '1440x900', times: null, eval: null, wait: '1200', panels: false, port: '9460' };
@@ -24,25 +25,22 @@ const out = resolve(opt.out);
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// the queue: a folder is the lock (mkdir is atomic), its pid file says whose; a dead owner's lock is taken over
-const lock = join(tmpdir(), 'ewa-gpu.lock');
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-for (let told = false; ;) {
-  try { mkdirSync(lock); writeFileSync(join(lock, 'pid'), String(process.pid)); break; } catch {
-    const pid = existsSync(join(lock, 'pid')) ? Number(readFileSync(join(lock, 'pid'), 'utf8')) : 0;
-    if (pid > 0 && !alive(pid)) { rmSync(lock, { recursive: true, force: true }); continue; }
-    if (!told) { console.log(`waiting for the GPU (pid ${pid})`); told = true; }
-    await sleep(1500);
-  }
-}
 const [w, h] = opt.size.split('x').map(Number);
 const exe = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const chrome = spawn(exe, ['--headless=new', `--remote-debugging-port=${opt.port}`, '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio',
-  '--no-first-run', `--window-size=${w},${h}`, `--user-data-dir=${join(tmpdir(), 'ewa-shoot-profile')}`, 'about:blank'], { stdio: 'ignore' });
-const done = (code) => { try { chrome.kill(); } catch { /* gone */ } rmSync(lock, { recursive: true, force: true }); process.exit(code); };
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => done(1));
+/** After this long (ms) with others waiting, the rest of the shots queue again. */
+const TURN_MS = 80_000;
 
-try {
+let chrome = null;
+let gpu = null;
+const stop = () => { try { chrome?.kill(); } catch { /* gone */ } gpu?.release(); chrome = gpu = null; };
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { stop(); process.exit(1); });
+
+async function turn() {
+  gpu = await takeGpu();
+  const began = Date.now();
+  chrome = spawn(exe, ['--headless=new', `--remote-debugging-port=${opt.port}`, '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio',
+  '--disable-features=BackForwardCache',   // each shot is a new page: the old ones would stay in memory, 1.4 GB apiece
+  '--no-first-run', `--window-size=${w},${h}`, `--user-data-dir=${join(tmpdir(), 'ewa-shoot-profile')}`, 'about:blank'], { stdio: 'ignore' });
   let page;
   for (let i = 0; i < 60 && !page; i++) { await sleep(250); page = await fetch(`http://127.0.0.1:${opt.port}/json`).then((r) => r.json()).then((t) => t.find((x) => x.type === 'page')).catch(() => undefined); }
   if (!page) throw new Error('Chrome did not start');
@@ -59,7 +57,8 @@ try {
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   const times = opt.times === null ? [null] : opt.times.split(',').map(Number);
-  for (const [name, query] of shots) {
+  while (shots.length > 0) {
+    const [name, query] = shots.shift();
     const t0 = Date.now(); errors.length = 0;
     await send('Page.navigate', { url: query.startsWith('http') ? query : `${opt.base}/?neighbours=0&${query}${times[0] !== null ? `&t=${times[0]}` : ''}` });
     let ready = false;
@@ -73,7 +72,12 @@ try {
       writeFileSync(join(out, `${name}${t === null ? '' : `-${t}`}.jpg`), Buffer.from(r.result.data, 'base64'));
     }
     console.log(`${name}: ${ready ? 'ok' : 'NOT READY'} ${Math.round((Date.now() - t0) / 1000)} s${errors.length > 0 ? ` ERROR ${errors[0].slice(0, 400)}` : ''}`);
+    if (Date.now() - began > TURN_MS && gpu.others() > 0) break;
   }
   ws.close();
-  done(0);
-} catch (e) { console.error(e); done(1); }
+}
+
+try {
+  while (shots.length > 0) { await turn(); stop(); await sleep(400); }
+  process.exit(0);
+} catch (e) { console.error(e); stop(); process.exit(1); }
