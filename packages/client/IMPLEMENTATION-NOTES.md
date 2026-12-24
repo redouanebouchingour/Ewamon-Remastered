@@ -3706,6 +3706,7 @@ world, `state/companions.ts` holds the stages the server sends.
   none when all are in a wall, on a slope or behind another of the team: then the shot is simply not taken.
 - **The camp** is no zone object and nobody else sees it. Bodies are waited for up to 2.5 s so that places are measured from the 3D body and not from
   the card. Everybody walks round outside the ring they lie in; the fire is never crossed.
+- **What it costs** is in the design (`What a camp costs`): 1.35 ms of GPU for the bodies, 1.45 for the fire's light at night, none for the flame, 0.84 on the main thread.
 - **Habits are not stored.** They are read from the id and the types, so an evolution can move one, when the new type leans elsewhere.
 - Not seen by other players: neither the petting nor the camp is sent.
 

@@ -129,6 +129,15 @@ describe('an evening at a fire', () => {
     expect(Math.hypot(c.x - c.seatX, c.z - c.seatZ)).toBeLessThan(2.5);
   });
 
+  it('the one that lies by its trainer does not lie before the lens, from whichever side the picture is taken', () => {
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4; const cx = Math.sin(a) * 9; const cz = 2.6 + Math.cos(a) * 9;
+      const m = new CampMind(0, 0, [one(0, { camp: 'you', r: 0.84 })], () => true, 0, 2.6, cx, cz); const c = m.campers[0]!;
+      const vx = cx; const vz = cz - 2.6; const along = c.seatX * vx + (c.seatZ - 2.6) * vz;
+      if (along > 0) expect(Math.abs(c.seatX * vz - (c.seatZ - 2.6) * vx) / Math.hypot(vx, vz), `from ${k}`).toBeGreaterThan(0.84);
+    }
+  });
+
   it('one alone is an evening too', () => {
     const m = new CampMind(0, 0, [one(0, { camp: 'rounds' })], () => true, 0, 2.6);
     run(m, 60, 14);

@@ -60,6 +60,8 @@ export const FOLLOWER = Object.freeze({
   lightIntensity: 60,
   lightRangeM: 14,
   lightLiftM: 1.1,
+  /** companions: a fire somebody sits at reaches this far (m): the ring they lie in and a little more */
+  fireRangeM: 9,
   lightColor: '#ff9a3c',
   /**
    * Ewa Utopia's riding: how fast the ridden creature slides its seat under its rider (1/s: a clip's sway does not shake it), and how
@@ -169,6 +171,7 @@ export class FollowerPool {
   /** Companions: a fire somebody sits at takes the light while its owner's follower lies beside it: at (x, y, z), `level` 0..1; null = back to the follower. */
   setFire(at: { readonly x: number; readonly y: number; readonly z: number } | null, level = 1): void {
     this.fireOn = at !== null;
+    this.light.distance = this.fireOn ? FOLLOWER.fireRangeM : FOLLOWER.lightRangeM;
     if (at !== null) { this.fireAt.set(at.x, at.y, at.z); this.fireLevel = Math.min(1, Math.max(0, level)); } else this.light.intensity = 0;
   }
   private readonly fireAt = new Vector3();

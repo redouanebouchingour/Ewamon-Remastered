@@ -101,6 +101,18 @@ describe('FollowerPool', () => {
     }
   });
 
+  it('companions: a fire somebody sits at has the light, and gives it back', () => {
+    const t = setup();
+    t.pool.set('me', desc('f:me')); t.pool.update(16); t.pool.setLight('me', 1); t.pool.update(16);
+    const own = t.pool.light.position.clone(); expect(t.pool.light.distance).toBe(FOLLOWER.lightRangeM);
+    t.pool.setFire({ x: 5, y: 0, z: 5 }, 0.5); t.pool.update(16);
+    expect(t.pool.light.position.x).toBe(5); expect(t.pool.light.distance).toBe(FOLLOWER.fireRangeM);
+    expect(t.pool.lightIntensity).toBeGreaterThan(20); expect(t.pool.lightIntensity).toBeLessThan(35);
+    t.pool.setFire(null); t.pool.update(16);
+    expect(t.pool.light.position.distanceTo(own)).toBeLessThan(0.2); expect(t.pool.light.distance).toBe(FOLLOWER.lightRangeM);
+    t.pool.dispose();
+  });
+
   it('companions: goes where it is asked to, faces that way, and follows again from there', () => {
     const t = setup();
     t.pool.set('me', desc('f:me')); t.pool.update(16);

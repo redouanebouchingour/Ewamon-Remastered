@@ -44,7 +44,8 @@ export interface CampOne {
   readonly friends: readonly number[];
 }
 
-export interface CampEnv { px: number; pz: number; hour: number }
+/** The trainer, the hour, and where the picture is taken from (NaN: nowhere known): nobody lies down between the two. */
+export interface CampEnv { px: number; pz: number; hour: number; cx?: number; cz?: number }
 
 const TAU = Math.PI * 2;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -73,10 +74,10 @@ export class CampMind {
   readonly campers: readonly Camper[];
   private readonly ring: number;
 
-  constructor(readonly fx: number, readonly fz: number, team: readonly CampOne[], private readonly passable: (x: number, z: number) => boolean, px: number, pz: number) {
+  constructor(readonly fx: number, readonly fz: number, team: readonly CampOne[], private readonly passable: (x: number, z: number) => boolean, px: number, pz: number, cx = Number.NaN, cz = Number.NaN) {
     this.campers = team.map((o) => new Camper(o, o.seed));
     this.ring = CAMP_LIFE.seatM + Math.max(0.3, ...team.map((o) => o.r * 2)) + 0.35;
-    this.seat(px, pz);
+    this.seat(px, pz, cx, cz);
     for (const [i, c] of this.campers.entries()) {
       c.x = px; c.z = pz; c.yaw = c.seatYaw;
       c.dur = i * CAMP_LIFE.staggerS;
@@ -87,7 +88,7 @@ export class CampMind {
   }
 
   /** Places round the fire: friends side by side, the trainer's side open, nobody in a wall. */
-  private seat(px: number, pz: number): void {
+  private seat(px: number, pz: number, cx: number, cz: number): void {
     const C = CAMP_LIFE;
     const front = Math.atan2(px - this.fx, pz - this.fz);
     const order: number[] = [];
@@ -114,7 +115,7 @@ export class CampMind {
       w.c.seatYaw = w.c.one.camp === 'watch' ? at.a : at.a + Math.PI + (w.c.rnd() - 0.5) * 0.7;
       w.c.with = -2;
     }
-    for (const c of this.campers) if (c.one.camp === 'you') this.byYou(c, px, pz);
+    for (const c of this.campers) if (c.one.camp === 'you') this.byYou(c, px, pz, cx, cz);
   }
 
   /** Room for a body near (angle, distance): there, or a step further round or out. */
@@ -127,7 +128,7 @@ export class CampMind {
   }
 
   /** The one that lies by its trainer: at their side, on the side away from the others. */
-  private byYou(c: Camper, px: number, pz: number): void {
+  private byYou(c: Camper, px: number, pz: number, cx: number, cz: number): void {
     const out = Math.atan2(px - this.fx, pz - this.fz);
     let best = -Infinity;
     for (let i = 0; i < 6; i++) {
@@ -135,6 +136,9 @@ export class CampMind {
       const x = px + Math.sin(a) * d; const z = pz + Math.cos(a) * d;
       const fire = Math.hypot(x - this.fx, z - this.fz) - c.one.r - CAMP_LIFE.fireM;
       let s = Math.min(0, fire) * 4 + (this.passable(x, z) ? 0 : -20);
+      // not in the way of the lens: how far off the line from it to the trainer the body is
+      const vx = cx - px; const vz = cz - pz; const v = Math.hypot(vx, vz);
+      if (v > 0.5 && (x - px) * vx + (z - pz) * vz > 0) s += Math.min(0, Math.abs((x - px) * vz - (z - pz) * vx) / v - c.one.r - 0.25) * 2.5;
       for (const o of this.campers) if (o !== c) s += Math.min(0, Math.hypot(o.seatX - x, o.seatZ - z) - o.one.r - c.one.r) * 3;
       if (s > best + 0.01) { best = s; c.seatX = x; c.seatZ = z; c.seatYaw = Math.atan2(px - x, pz - z) + (a > out ? 0.5 : -0.5); }
     }
@@ -220,7 +224,7 @@ export class CampMind {
     const C = CAMP_LIFE;
     // you came close: those who know you look up
     if (c.state === 'lie' && dp < C.nearM && c.one.stage >= 2 && c.t > 2.5) { c.with = -1; c.to('look', c.between(C.lookS)); return; }
-    if (c.one.camp === 'you' && c.t > 1.5 && Math.hypot(e.px - c.x, e.pz - c.z) > C.followM + c.one.r && Math.hypot(e.px - this.fx, e.pz - this.fz) < C.watchM + 2.5) { this.byYou(c, e.px, e.pz); c.to('go', 0); return; }
+    if (c.one.camp === 'you' && c.t > 1.5 && Math.hypot(e.px - c.x, e.pz - c.z) > C.followM + c.one.r && Math.hypot(e.px - this.fx, e.pz - this.fz) < C.watchM + 2.5) { this.byYou(c, e.px, e.pz, e.cx ?? Number.NaN, e.cz ?? Number.NaN); c.to('go', 0); return; }
     if (c.sleepIn <= 0 && !c.one.owl && c.one.camp !== 'watch' && (night || c.one.camp === 'early')) { c.to('sleep', 0); return; }
     if (c.state !== 'lie' || c.next > 0) return;
     c.next = c.between(C.restS);

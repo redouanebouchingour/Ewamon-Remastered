@@ -53,6 +53,8 @@ const SIT_AFTER_S = 1.4;
 const SIT_NEAR_M = 4.5;
 /** A tent is this wide round its middle (m). */
 const TENT_M = 2.3;
+/** A breath of flame this often (s). */
+const FLAME_S = 0.2;
 /** Bodies still on their way are waited for this long (ms) before the team comes out. */
 const BODIES_MS = 2500;
 
@@ -486,18 +488,20 @@ export class CompanionViews {
   private stepCamp(dt: number, f: Readonly<CompanionFrame>): void {
     const c = this.camp!;
     const y0 = this.d.height(c.x, c.z);
-    this.d.followers.setFire(_v.set(c.x, y0, c.z), 0.2 + 0.8 * this.d.dark());
+    // by day the flame is enough: a light that is on costs every pixel of the picture, near the fire or not (1.45 ms, measured)
+    const dark = this.d.dark();
+    this.d.followers.setFire(_v.set(c.x, y0, c.z), dark < 0.15 ? 0 : 0.2 + 0.8 * dark);
     // another trainer's fire burns already (TraceViews)
-    if ((c.flameIn -= dt) <= 0 && c.target.startsWith('camp:')) { c.flameIn = 0.13; this.d.flame(c.x, y0 + 0.08, c.z); }
+    if ((c.flameIn -= dt) <= 0 && c.target.startsWith('camp:')) { c.flameIn = FLAME_S; this.d.flame(c.x, y0 + 0.08, c.z); }
     if (!f.free && f.out === false) { this.breakCamp(); return; }
     if (Math.hypot(f.x - c.x, f.z - c.z) > CAMP_LEAVE_M) { this.breakCamp(); return; }
     if (c.mind === null) {
       c.waited += dt * 1000;
       if (c.waited < BODIES_MS && c.bodies.some((b) => !b.bb.arrived)) return;
-      c.mind = new CampMind(c.x, c.z, c.bodies.map((b, i) => this.camper(b, i, c.bodies)), (x, z) => this.d.passable(x, z), f.x, f.z);
+      c.mind = new CampMind(c.x, c.z, c.bodies.map((b, i) => this.camper(b, i, c.bodies)), (x, z) => this.d.passable(x, z), f.x, f.z, this.d.rig.camera.position.x, this.d.rig.camera.position.z);
       for (const b of c.bodies) b.bb.rigPlayer?.setRestless(true);
     }
-    const e = this.env; e.px = f.x; e.pz = f.z; e.hour = f.hour;
+    const e = this.env; e.px = f.x; e.pz = f.z; e.hour = f.hour; e.cx = this.d.rig.camera.position.x; e.cz = this.d.rig.camera.position.z;
     c.mind.step(dt, e);
     for (let i = 0; i < c.bodies.length; i++) {
       const m = c.mind.campers[i]!; const bb = c.bodies[i]!.bb;

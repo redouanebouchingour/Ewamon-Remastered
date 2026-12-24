@@ -75,6 +75,20 @@ One row per creature, owner, kind and `ref` (unique), so nothing can be farmed a
 - The crown of the head is measured once per model from its own vertices (as `creatureSeat.ts` does for a rider), so the hand lies on it and not in it.
 - Client: `companion/` (habits, the camp's brain, the petting) pure and tested; `scene/CompanionViews.ts` puts it in the world.
 
+## What a camp costs
+
+Mire Route, 1280 x 800 at full resolution, this laptop, six creatures, medians of about 45 readings of the GPU clock per case, the cases in turn:
+
+| | GPU, ms more than the same place without a camp |
+|---|---|
+| five more bodies (their shadows: under 0.1) | 1.35 |
+| the fire's light, at night only | 1.45 |
+| the flame | 0.0 |
+
+The main thread: 0.84 ms, 0.05 of it the camp's own thinking. **Over the 1 ms this was meant to cost.** The bodies are what six creatures on one screen cost anywhere. The light is dear because
+`LocalLightsNode` shades every lit pixel for every light in the picture, also beyond its reach (9 m and 14 m cost the same); a pixel that left the loop early would make every lamp of
+every town at night cheaper too.
+
 ## Left out, on purpose
 
 - A number, a bar, hearts, a daily treat, a creature that is sad because you were away.
