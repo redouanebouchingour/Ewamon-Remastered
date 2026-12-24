@@ -26,6 +26,7 @@ import { EggShelf } from '../src/screens/EggShelf';
 import { useDaycareStore } from '../src/state/daycare';
 import { useSessionStore } from '../src/state/session';
 import { useUiStore } from '../src/state/ui';
+import { setWorldBoot } from '../src/app/bootProgress';
 import { HatchReveal } from '../src/world/HatchReveal';
 import { creature, meFixture } from './fixtures';
 import { makeCreature } from './battleFuzz';
@@ -58,6 +59,8 @@ const view = (over: Partial<DaycareView> = {}): DaycareView => ({
 });
 
 beforeEach(() => {
+  // the hatch reveal waits until the world is on the screen
+  setWorldBoot({ ready: true });
   api.mockReset();
   useDaycareStore.getState().reset();
   useUiStore.getState().reset();
