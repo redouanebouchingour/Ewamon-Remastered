@@ -17,7 +17,7 @@
  *  - moves: id = legacy display name; priority 1 iff effect 'first'; contact = power > 0 && type ∉ non-contact set;
  *    target 'field' for weather/sun, 'self' for power-0 raise_atk/def/spd/all and heal, else 'foe'; effectChance per §2.4;
  *    'weaknessPolicy' → null; 'lower_spAtk' → 'lower_atk' (no Sp.Atk exists — §2.4); description generated.
- *  - flavor: the 12 story-bible §8.3 sample entries replace legacy text; every other row keeps legacy for now.
+ *  - flavor: `.design/additions/flavor.js` replaces the text of the rows; a species without a page there keeps its own.
  *  - moves are emitted sorted by id; abilities/items/orbs/consumables sorted by id; the type chart with sorted keys.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,6 +55,44 @@ const PATCHES_FILE = resolve(HERE, '../../../.design/additions/patches.js');
 const ABILITY_ADDITIONS_FILE = resolve(HERE, '../../../.design/additions/abilities.js');
 const HEIGHTS_FILE = resolve(HERE, '../../../.design/additions/heights.js');
 const RETIRED_FILE = resolve(HERE, '../../../.design/additions/retired.js');
+const FLAVOR_FILE = resolve(HERE, '../../../.design/additions/flavor.js');
+const TEXTS_FILE = resolve(HERE, '../../../.design/additions/texts.js');
+
+/** A text-only addition file, evaluated the same way as ewamon.js. */
+function loadTexts<T>(file: string): T {
+  const mod: { exports: Partial<T> } = { exports: {} };
+  (new Function('module', 'exports', readFileSync(file, 'utf8')) as (m: typeof mod, e: unknown) => void)(mod, mod.exports);
+  return mod.exports as T;
+}
+
+/** The game writes no long dash (U+2014), wherever a text comes from. */
+function plain(what: string, text: string): string {
+  if (text.includes('\u2014')) throw new Error(`${what} has a long dash`);
+  return text;
+}
+
+/** `.design/additions/texts.js`: what moves, abilities, items, orbs and goods say about themselves (voice: `.design/voice.md`). */
+interface Texts {
+  readonly MOVES: Readonly<Record<string, string>>;
+  readonly ABILITIES: Readonly<Record<string, string>>;
+  readonly ITEMS: Readonly<Record<string, string>>;
+  readonly ORBS: Readonly<Record<string, string>>;
+  readonly GOODS: Readonly<Record<string, string>>;
+  readonly PASS: readonly string[];
+}
+const TEXTS = loadTexts<Texts>(TEXTS_FILE);
+
+function textOf(table: Exclude<keyof Texts, 'PASS'>, id: string, own?: string): string {
+  const text = TEXTS[table][id] ?? own;
+  if (text === undefined) throw new Error(`texts.js ${table}: nothing for '${id}'`);
+  return plain(`texts.js ${table} '${id}'`, text);
+}
+
+/** A row in the text files for something the game does not have is a typo or a leftover. */
+function checkTexts(table: string, texts: Readonly<Record<string, string>>, ids: readonly string[]): void {
+  const known = new Set(ids);
+  for (const id of Object.keys(texts)) if (!known.has(id)) throw new Error(`${table}: '${id}' is not in the game`);
+}
 const OUT_DIR = resolve(HERE, '../src/data');
 
 // ─── legacy shapes ──────────────────────────────────────────────────────────
@@ -270,33 +308,36 @@ function targetFor(effect: MoveEffect | null, power: number): MoveTarget {
 
 const WEATHER_BY_TYPE: Readonly<Record<string, string>> = { Water: 'rain', Fire: 'sun', Ice: 'hail' };
 
+/** What the move does besides damage, in plain words, behind the picture of it. */
 function effectSentence(effect: MoveEffect | null, power: number, type: string, chance: number): string {
-  const pct = power > 0 && chance < 100 ? ` (${chance}% chance)` : '';
+  const maybe = power > 0 && chance < 100;
+  /** "Burns the target." or, when it is a chance, "30% chance to burn the target." */
+  const does = (verb: string, rest: string): string => (maybe ? ` ${chance}% chance to ${verb} ${rest}.` : ` ${verb[0]!.toUpperCase()}${verb.slice(1)}s ${rest}.`);
   switch (effect) {
     case null: return '';
-    case 'lower_atk': return ` Lowers the target's Attack by one stage${pct}.`;
-    case 'lower_spAtk': return ` Lowers the target's Attack by one stage${pct}.`;
-    case 'lower_def': return ` Lowers the target's Defense by one stage${pct}.`;
-    case 'lower_spd': return ` Lowers the target's Speed by one stage${pct}.`;
-    case 'raise_atk': return " Raises the user's Attack by one stage.";
-    case 'raise_def': return " Raises the user's Defense by one stage.";
-    case 'raise_spd': return " Raises the user's Speed by one stage.";
-    case 'raise_all': return " Raises the user's Attack, Defense and Speed by one stage each.";
-    case 'crit': return ' High critical-hit ratio.';
-    case 'first': return ' Always strikes first.';
-    case 'flinch': return ` May make the target flinch if the user moves first${pct}.`;
-    case 'burn': return ` Burns the target${pct}.`;
-    case 'poison': return ` Poisons the target${pct}.`;
-    case 'paralyze': return ` Paralyzes the target${pct}.`;
-    case 'freeze': return ` Freezes the target${pct}.`;
-    case 'sleep': return ' Puts the target to sleep for 1–3 turns.';
-    case 'confuse': return ` Confuses the target${pct}.`;
-    case 'trap': return ' Traps the target for 4–5 turns; it takes damage each turn and cannot switch or flee.';
-    case 'recoil': return ' The user takes a quarter of the damage dealt as recoil.';
-    case 'drain': return ' The user recovers half the damage dealt.';
-    case 'heal': return ' The user recovers half its maximum HP.';
-    case 'weather': return ` Sets ${WEATHER_BY_TYPE[type] ?? 'sand'} weather for 5 turns.`;
-    case 'sun': return ' Sets harsh sunlight for 5 turns.';
+    case 'lower_atk': return does('lower', "the target's Attack one stage");
+    case 'lower_spAtk': return does('lower', "the target's Attack one stage");
+    case 'lower_def': return does('lower', "the target's Defense one stage");
+    case 'lower_spd': return does('lower', "the target's Speed one stage");
+    case 'raise_atk': return " Raises the user's Attack one stage.";
+    case 'raise_def': return " Raises the user's Defense one stage.";
+    case 'raise_spd': return " Raises the user's Speed one stage.";
+    case 'raise_all': return " Raises the user's Attack, Defense and Speed one stage each.";
+    case 'crit': return ' Lands a critical hit more often.';
+    case 'first': return ' Strikes first.';
+    case 'flinch': return maybe ? ` If the user is faster, ${chance}% chance that the target flinches.` : ' If the user is faster, the target flinches.';
+    case 'burn': return does('burn', 'the target');
+    case 'poison': return does('poison', 'the target');
+    case 'paralyze': return does('paralyze', 'the target');
+    case 'freeze': return does('freeze', 'the target');
+    case 'sleep': return ' Puts the target to sleep for 1 to 3 turns.';
+    case 'confuse': return does('confuse', 'the target');
+    case 'trap': return ' Holds the target for 4 or 5 turns: it is hurt every turn and cannot get away.';
+    case 'recoil': return ' The user takes a quarter of the damage itself.';
+    case 'drain': return ' The user gets half the damage back as HP.';
+    case 'heal': return ' The user gets half its HP back.';
+    case 'weather': return ` ${{ rain: 'Rain', sun: 'Harsh sunlight', hail: 'Hail', sand: 'A sandstorm' }[WEATHER_BY_TYPE[type] ?? 'sand']!} for 5 turns.`;
+    case 'sun': return ' Harsh sunlight for 5 turns.';
   }
 }
 
@@ -305,10 +346,8 @@ function migrateMove(id: string, m: LegacyMove): MoveDef {
   const type = m.type as TypeName;
   const chance = m.effectChance ?? defaultEffectChance(effect, m.power);
   const hits = m.hits !== undefined && m.hits > 1 ? m.hits : 1;
-  const head = m.power > 0 ? `${type}-type attack, ${m.power} power${hits > 1 ? ` x ${hits} hits` : ''}` : `${type}-type status move`;
-  const acc = m.accuracy === null || m.accuracy === undefined ? 'never misses' : `${m.accuracy}% accuracy`;
-  const extra = (hits > 1 ? ` Strikes ${hits} times; each hit can be a critical hit on its own.` : '')
-    + (m.pierceDef === true ? " Ignores the target's raised Defense." : '');
+  const extra = (hits > 1 ? ` Hits ${hits} times, and each hit can be critical.` : '')
+    + (m.pierceDef === true ? " Goes straight through raised Defense." : '');
   return {
     id,
     type,
@@ -320,7 +359,7 @@ function migrateMove(id: string, m: LegacyMove): MoveDef {
     effect,
     effectChance: chance,
     target: targetFor(effect, m.power),
-    description: m.description ?? `${head}; ${acc}; ${m.pp} PP.${extra}${effectSentence(effect, m.power, type, chance)}`,
+    description: plain(`move '${id}'`, m.description ?? `${textOf('MOVES', id)}${extra}${effectSentence(effect, m.power, type, chance)}`),
     ...(m.typeFromForm === true ? { typeFromForm: true } : {}),
     ...(m.effectOnlyBaseForm === true ? { effectOnlyBaseForm: true } : {}),
     ...(hits > 1 ? { hits } : {}),
@@ -330,33 +369,17 @@ function migrateMove(id: string, m: LegacyMove): MoveDef {
 
 // ─── §2.3 species ───────────────────────────────────────────────────────────
 
-/** story-bible.md §8.3 — the twelve sample entries in the recollection voice. */
-const BIBLE_FLAVOR: Readonly<Record<string, string>> = {
-  bramblecub:
-    'The Held half-remembers a cub in the brambles: the weight of it, not yet its size. It precipitates on Mire Route where the hedge has never been cut. Wynn held the first one for a year before she gave it away.',
-  briarbear:
-    'The same memory, now sure of its shoulders. Nothing new was added; the Held simply stopped hesitating. It appears wild only where a bramblecub was witnessed growing — the Hollow, at level, never earlier.',
-  thornback:
-    'The cub made certain. Grass filed under Rock: a thing that was soft and is now unarguable. It does not precipitate wild. Someone had to be there while it made its mind up.',
-  glimfin:
-    'Water filed under Electric — a memory of a fish that carried a current, precipitated in the Tide shallows and the drowned basin at Saltmourn. It is steadier with a holder. Most things are.',
-  cindercap:
-    'The Held remembers a cap of embers on a stalk and is not sure whether it was a mushroom or a fire. Both. It is rare on Ash Route since the second draw, and the Office notes this without comment.',
-  bloomsprite:
-    'Grass filed under Fairy: the memory of something small opening in a hedge in spring. The rarest thing a new holder can meet, by day, on Mire Route. Four were drawn Yr 38. The Attestor holds the rest.',
-  wraithtide:
-    'Water filed under Ghost. It is the memory of a harbour that was never here, sitting on the stones of one. It precipitates in any black water at night because the Held has begun filing it under lost. Take it home.',
-  darkone:
-    'The Held remembers this one twice and cannot decide which. Watched drawing lightning, it becomes aonred; watched refusing to be lowered, darkyon. The only memory in Ewa certain of two things.',
-  acier:
-    'Steel filed under Fighting — the memory of a thing that was made, and then hit back. Rare in the engine-hulks on Siege Road; the Held did not remember many made things that fought for themselves.',
-  voidraxis:
-    'The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start. No one who saw its face has held it — until a record held it for them.',
-  lumyth:
-    'The first morning: the first time there was light to remember anything by. Cosmic and Psychic — the world, and the mind that noticed. It comes to be counted last, by the holder who has counted everything else.',
-  noxmyth:
-    'The first night: the dark there had to be for a morning to be first. Cosmic and Dark, and Dark here refuses nothing; it only came before. It comes to be counted at the shrine where it was first written down.',
-};
+/**
+ * `.design/additions/flavor.js`: the Dex page of every species (voice: `.design/voice.md`). It wins over the row's own
+ * `flavor`; a page is at most 240 characters and carries no long dash.
+ */
+const FLAVOR = loadTexts<{ EWAMON_FLAVOR: Record<string, string> }>(FLAVOR_FILE).EWAMON_FLAVOR;
+
+function flavorOf(id: string, own: string): string {
+  const text = FLAVOR[id] ?? own;
+  if (text.length > 240) throw new Error(`flavor: '${id}' has ${text.length} characters (240 at most)`);
+  return plain(`flavor '${id}'`, text);
+}
 
 function round3(x: number): number {
   return Math.max(3, Math.round(x / 3) * 3);
@@ -512,12 +535,11 @@ function migrateSpecies(s: LegacySpecies, dexNumber: number, moveIds: ReadonlySe
     return false;
   });
   if (moves.length === 0) throw new Error(`${s.id}: no known default move`);
-  const bibleFlavor = BIBLE_FLAVOR[s.id];
   return {
     id: s.id,
     name: s.name,
     dexNumber,
-    flavor: bibleFlavor ?? s.flavor,
+    flavor: flavorOf(s.id, s.flavor),
     types: types.length === 1 ? [types[0]!] : [types[0]!, types[1]!],
     baseHp: s.baseHp,
     baseAtk: s.baseAtk,
@@ -612,16 +634,6 @@ const ABILITY_HOOKS: Readonly<Record<string, readonly AbilityHook[]>> = {
 };
 
 /** Descriptions rewritten where the spine changes the legacy semantics. */
-const ABILITY_DESC: Readonly<Record<string, string>> = {
-  'Intimidate': "Lowers the opponent's Attack by one stage on switch-in, once.",
-  'Keen Eye': 'Its accuracy cannot be lowered.',
-  'Sand Veil': 'Foes hit it less often in a sandstorm.',
-  'Hustle': 'Boosts Attack by 50% but lowers the accuracy of damaging moves by 20%.',
-  'Regenerator': 'Restores a third of its HP when switched out.',
-  'Natural Cure': 'Cures major status conditions when switched out.',
-  'Lightning Rod': 'Immune to Electric moves; raises Attack by one stage when hit by one.',
-  'Competitive': 'Raises Attack by two stages when a foe lowers one of its stats.',
-};
 
 // ─── §2.6 items ─────────────────────────────────────────────────────────────
 
@@ -630,27 +642,23 @@ interface HeldRow {
   price: number | null;
   slot?: 'key';
   fieldVerb?: 'surf' | 'cut' | 'strength';
-  desc?: string;
 }
 const HELD: Readonly<Record<string, HeldRow>> = {
   'Assault Vest': {
     hooks: [{ kind: 'statMul', stat: 'def', mul: 1.25 }, { kind: 'noStatusMoves' }],
     price: 4500,
-    desc: '+25% Defense (there is no Sp.Def in this game); the holder cannot use status moves.',
   },
   'Choice Band': { hooks: [{ kind: 'statMul', stat: 'atk', mul: 1.25 }, { kind: 'choiceLock' }], price: 5000 },
   'Choice Scarf': { hooks: [{ kind: 'statMul', stat: 'spd', mul: 1.25 }, { kind: 'choiceLock' }], price: 5000 },
   'Choice Specs': {
     hooks: [{ kind: 'statMul', stat: 'atk', mul: 1.25 }, { kind: 'choiceLock' }],
     price: 5000,
-    desc: '+25% Attack (there is no Sp.Atk in this game; identical to Choice Band), locked to one move.',
   },
   'Eviolite': {
     hooks: [{ kind: 'statMul', stat: 'def', mul: 1.5, unevolvedOnly: true }],
     price: 5000,
-    desc: '+50% Defense for a species that can still evolve.',
   },
-  'Heavy Duty Boots': { hooks: [{ kind: 'hazardImmunity' }], price: 4000, desc: 'Negates entry hazard damage. No hazards exist yet; this item does nothing.' },
+  'Heavy Duty Boots': { hooks: [{ kind: 'hazardImmunity' }], price: 4000 },
   'Sitrus Berry': { hooks: [{ kind: 'berry', belowFraction: 0.5, heal: { kind: 'fraction', value: 0.25 } }], price: 2000 },
   'Oran Berry': { hooks: [{ kind: 'berry', belowFraction: 0.25, heal: { kind: 'flat', value: 10 } }], price: 1500 },
   'Charcoal': { hooks: [{ kind: 'typeBoost', type: 'Fire', mul: 1.2 }], price: 3000 },
@@ -660,7 +668,6 @@ const HELD: Readonly<Record<string, HeldRow>> = {
   'Weakness Policy': {
     hooks: [{ kind: 'onSuperEffectiveHit', raise: { stat: 'atk', stages: 2 }, consume: true }],
     price: null,
-    desc: '+2 Attack when hit by a super-effective move, then consumed.',
   },
   'Speed Scarf': { hooks: [{ kind: 'statMul', stat: 'spd', mul: 1.1 }], price: 3500 },
   'HM Surf': { hooks: [], price: null, slot: 'key', fieldVerb: 'surf' },
@@ -746,7 +753,7 @@ function loadBattlePass(): BattlePassRow[] {
     for (const k of Object.keys(r.items ?? {}).sort()) items[k] = r.items![k]!;
     out.push({
       level,
-      label: r.label,
+      label: plain(`pass ${level}`, TEXTS.PASS[level - 1] ?? r.label),
       rarity: r.rarity,
       money: r.money,
       items,
@@ -793,7 +800,7 @@ function ser(v: unknown, indent: string): string {
 function header(what: string, extra: readonly string[]): string {
   const lines = [
     `// GENERATED — edit the generator (packages/content/scripts/migrate-legacy.ts), not this file.`,
-    `// Source: .design/legacy/ewamon.js${what === 'consumables' ? ' + shop.js' : ''}${what === 'species' ? ' + .design/additions/{species,patches}.js' : what === 'moves' ? ' + .design/additions/moves.js' : ''}. Regenerate with \`pnpm --filter @ewa/content run migrate\`.`,
+    `// Source: .design/legacy/ewamon.js${what === 'consumables' ? ' + shop.js' : ''}${what === 'species' ? ' + .design/additions/{species,patches,flavor}.js' : what === 'moves' ? ' + .design/additions/{moves,texts}.js' : ['abilities', 'items', 'orbs', 'consumables'].includes(what) ? ' + .design/additions/texts.js' : ''}. Regenerate with \`pnpm --filter @ewa/content run migrate\`.`,
     ...extra.map((l) => `// ${l}`),
   ];
   return lines.join('\n') + '\n';
@@ -827,8 +834,15 @@ function main(): void {
   const abilities: AbilityDef[] = abilityIds.map((id) => {
     const hooks = ABILITY_HOOKS[id] ?? ADDED_ABILITY_HOOKS.get(id);
     if (hooks === undefined) throw new Error(`no §2.5 hook row for legacy ability ${id}`);
-    return { id, name: legacy.ABILITIES[id]!.name, description: ABILITY_DESC[id] ?? legacy.ABILITIES[id]!.desc, hooks };
+    return { id, name: legacy.ABILITIES[id]!.name, description: textOf('ABILITIES', id, legacy.ABILITIES[id]!.desc), hooks };
   });
+
+  checkTexts('texts.js MOVES', TEXTS.MOVES, Object.keys(legacy.MOVES));
+  checkTexts('texts.js ABILITIES', TEXTS.ABILITIES, Object.keys(legacy.ABILITIES));
+  checkTexts('texts.js ITEMS', TEXTS.ITEMS, Object.keys(legacy.ITEMS));
+  checkTexts('texts.js ORBS', TEXTS.ORBS, Object.keys(legacy.ORBS));
+  checkTexts('texts.js GOODS', TEXTS.GOODS, Object.keys(CONSUMABLE_EFFECTS));
+  checkTexts('flavor.js', FLAVOR, Object.keys(legacy.EWAMON_SPECIES));
 
   // items
   const itemIds = Object.keys(legacy.ITEMS).sort();
@@ -838,7 +852,7 @@ function main(): void {
     return {
       id,
       name: legacy.ITEMS[id]!.name,
-      description: row.desc ?? legacy.ITEMS[id]!.desc,
+      description: textOf('ITEMS', id, legacy.ITEMS[id]!.desc),
       slot: row.slot ?? 'held',
       fieldVerb: row.fieldVerb ?? null,
       hooks: row.hooks,
@@ -859,8 +873,7 @@ function main(): void {
     return {
       id,
       name: o.name,
-      // coat variants left the game (2026-12-11): the mythos orb's bonus now reads alphas only
-      description: o.desc.replace(' on Alpha or variant Ewamon', ' on Alpha Ewamon'),
+      description: textOf('ORBS', id, o.desc),
       catchRate: o.catchRate,
       bonus,
       price: o.price,
@@ -880,7 +893,7 @@ function main(): void {
     return {
       id,
       name: row.name,
-      description: row.desc,
+      description: textOf('GOODS', id, row.desc),
       effect: eff.effect,
       usableInBattle: eff.battle,
       price: row.price,
@@ -960,7 +973,7 @@ function main(): void {
   emit(
     'battlePass.ts',
     header('battlePass', [
-      'Source: .design/legacy/battlePass.js BATTLE_PASS_REWARDS[1..100]. level 50 → mythicalChoice; level 100 → creature zenryu L100',
+      'Source: .design/legacy/battlePass.js BATTLE_PASS_REWARDS[1..100], labels from .design/additions/texts.js. level 50 → mythicalChoice; level 100 → creature zenryu L100',
       '(legacy variantKey/isAlpha on that row have no field in §3.9 BattlePassReward and are dropped — see IMPLEMENTATION-NOTES).',
     ]) +
       `import type { BattlePassReward } from '../types';\n\nexport const BATTLE_PASS: readonly BattlePassReward[] = ${ser(bp, '')};\n`,

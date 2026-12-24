@@ -22,7 +22,7 @@ const EWAMON_MOVE_ADDITIONS = {
   "Cosmic Convergence": {
     power: 100, type: "Normal", pp: 5, effect: "raise_all", accuracy: 100,
     effectChance: 20, contact: false, typeFromForm: true, effectOnlyBaseForm: true,
-    description: "Takes the type of Ravatar's relic form, Normal in its base form; 100 power; 100% accuracy; 5 PP. In its base form, 20% chance to raise the user's Attack, Defense and Speed by one stage each.",
+    description: "All four elements, brought round to one point. Takes the type of Ravatar's form, and is Normal without one; then it has a 20% chance to raise the user's Attack, Defense and Speed one stage each.",
   },
   // The first low-power Cosmic attack (2026-10-26): Twinklit and Meteorb start with it, so a Cosmic line has STAB
   // before Starfall (90). Plain damage, no effect.

@@ -1253,3 +1253,14 @@ fights at the Observatory came down by about eight levels: they open after Nyx a
 changing a team: a hall's trainers take theirs from the leader's (`gymTrainers`), so a species in the middle of a leader's team also meets
 the player in the hall; and Luxtrik anywhere in Zia's team was a wall at every level tried. The partners of the First Day join one level
 under their evolution (Glimfin's is 18, not 16), and the reward's Rare Candy is that level.
+
+## The words (2026-12-24, voice: `.design/voice.md`)
+
+- `.design/additions/flavor.js` holds all 187 Dex pages and `.design/additions/texts.js` what moves, abilities, held items, orbs, goods and
+  pass rewards say. Both win over the legacy rows. `migrate` stops on a page over 240 characters, on a long dash and on a name the game
+  does not have, so a retired species or move takes its text along. A new species may keep its `flavor` in `species.js`.
+- A move's text is one picture plus its effect, made from the move's own numbers. It no longer repeats type, power, accuracy and PP: every
+  place that shows the text shows those beside it.
+- Texts that promised something the rules do not do, now true: the Lure doubles encounters (it said three times), a Repel only keeps weaker
+  Ewamon away, HM Cut and HM Strength name every type that can do the work, the Mythos Orb is worth six Spark Orbs on an alpha, the
+  Escape Rope also works on the road.
