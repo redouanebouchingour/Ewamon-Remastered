@@ -39,6 +39,7 @@ import { withShrine } from './data/shrines';
 import { hideoutBounds, hideoutDoor, hideoutHall, hideoutsFor } from './data/hideouts';
 import { withTownCrier } from './data/rumours';
 import { withDevTeam } from './data/devTeam';
+import { withSpinner } from './data/windRound';
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
@@ -139,7 +140,8 @@ export function interiorDefFor(
       // the bounty board: Skyrend (no Healer, no Mart) keeps it in its first house, the Marshal's Office
       // the relic shrines (postgame): one house in each elemental town (data/shrines.ts; the hall and footprint unchanged)
       // Team Ewamon HQ: Mirevale's house 5 is the original team's office (data/devTeam.ts; the hall and footprint unchanged)
-      return withDevTeam(withShrine(withTownCrier(withBountyBoard(withDaycare(houseHall(zone.id, b.id, 'the house', b.w * b.d < 50 ? 's' : 'm', townIndex))))));
+      // the bells of Skyrend: house 2 is the wool-spinner's (data/windRound.ts; the hall and footprint unchanged)
+      return withSpinner(withDevTeam(withShrine(withTownCrier(withBountyBoard(withDaycare(houseHall(zone.id, b.id, 'the house', b.w * b.d < 50 ? 's' : 'm', townIndex)))))));
     default:
       return null;
   }

@@ -13,7 +13,11 @@
  */
 import { interiorTrainers } from '../interiorIndex';
 import { LOOK_VERSIONS, personLook } from './people';
+import { ROUND_FLAGS } from './windRound';
 import { ZONES } from './zones';
+
+/** The bells of Skyrend hang free (data/windRound.ts `ROUND_FLAGS.bells`). */
+const BELLS = ROUND_FLAGS.bells;
 
 /** What somebody does besides walking about: sit on the benches, sweep before the doors, stand and look at things, run errands from door to door. */
 export type FolkHabit = 'sit' | 'sweep' | 'look' | 'errand';
@@ -35,6 +39,8 @@ export interface Townsperson {
   readonly lines: readonly string[];
   /** said after dark instead */
   readonly late?: readonly string[];
+  /** said instead, day and night, to somebody who holds `flag`: what the town makes of what they did */
+  readonly since?: { readonly flag: string; readonly lines: readonly string[] };
 }
 
 const DAY: readonly [number, number] = [6.8, 20];
@@ -116,14 +122,14 @@ export const TOWNSFOLK: readonly Townsperson[] = [
   p('forgewall', 'peddler', 'a tin-pedlar', 'kimono_male:v1', ['look', 'sit'], ['Selling tin, in Forgewall. I know. My brother sells sand in Saltmourn. It runs in the family.', 'It\'s light! That\'s the selling point. Nobody here has ever wanted anything light.'], { pace: 0.85, hours: [8, 20.6] }),
 
   // Skyrend: thin air, thick coats
-  p('skyrend', 'goatherd', 'a wool-spinner', 'casual_female:v2', ['errand', 'sit'], ['Two scarves in summer, four in winter. If you\'re asking whether this is summer, it is.', 'He thinks he\'s a scarf. I\'ve stopped arguing. He\'s a good one.'], { pet: 'shiveruff' }),
-  p('skyrend', 'stair_man', 'a stair-sweeper', 'casual_male:v3', ['sweep', 'sit'], ['Snow at the top, snow at the bottom, and me in the middle with a broom.', 'I do the steps from the top down. Did it the other way once. Once.'], { hours: [6.2, 19.6] }),
-  p('skyrend', 'porter', 'a porter', 'viking_male:v2', ['errand', 'sit'], ['Everything you see here came up on somebody\'s back. That stove? Uncle. The bell? Two uncles.', 'Breathe out on the steps, in on the flat. Free advice. The carrying\'s extra.'], { pace: 0.85 }),
-  p('skyrend', 'kite', 'a child with cold ears', 'casual3_male:v1', ['look', 'errand'], ['I dropped a mitten off the edge. It\'s still going, I think.', 'The clouds go UNDER us here. I told my cousin in Mirevale. She says I\'m a liar and also she\'s jealous.'], { pace: 1.0, hours: [8, 18.4] }),
+  p('skyrend', 'goatherd', 'a goat-herd', 'casual_female:v2', ['errand', 'sit'], ['Two scarves in summer, four in winter. If you\'re asking whether this is summer, it is.', 'He thinks he\'s a scarf. I\'ve stopped arguing. He\'s a good one.'], { pet: 'shiveruff' }),
+  p('skyrend', 'stair_man', 'a stair-sweeper', 'casual_male:v3', ['sweep', 'sit'], ['Snow at the top, snow at the bottom, and me in the middle with a broom.', 'I do the steps from the top down. Did it the other way once. Once.'], { hours: [6.2, 19.6], since: { flag: BELLS, lines: ['I sweep in time now. The wind turns, the bells go, I change hands.'] } }),
+  p('skyrend', 'porter', 'a porter', 'viking_male:v2', ['errand', 'sit'], ['Everything you see here came up on somebody\'s back. That stove? Uncle. The bell? Two uncles.', 'Breathe out on the steps, in on the flat. Free advice. The carrying\'s extra.'], { pace: 0.85, since: { flag: BELLS, lines: ['My grandfather carried the big one up. He never heard it. I went and stood under it for him.'] } }),
+  p('skyrend', 'kite', 'a child with cold ears', 'casual3_male:v1', ['look', 'errand'], ['I dropped a mitten off the edge. It\'s still going, I think.', 'The clouds go UNDER us here. I told my cousin in Mirevale. She says I\'m a liar and also she\'s jealous.'], { pace: 1.0, hours: [8, 18.4], since: { flag: BELLS, lines: ['EIGHT! I counted them from the bed. Mum counted seven and she\'s wrong.', 'I\'m going to fly it. When I\'m twelve. The roost-keeper wrote it down so I can\'t be too late.'] } }),
   p('skyrend', 'soupmaker', 'a soup-seller', 'old_classy_female:v1', ['sit', 'errand'], ['Water boils sooner up here and cooks nothing for it. So: thin slices, long songs.', 'It\'s turnip. It\'s always turnip. Turnip\'s the only thing that likes the view.'], { pace: 0.74 }),
-  p('skyrend', 'night_keeper', 'the night-keeper', 'old_classy_male:v1', ['look', 'sit'], ['Shutters open, lamps down. She\'s up over the ridge any minute. Never once been late.'], { pace: 0.7, hours: NIGHT, late: ['I keep the lamps low on a clear night. The astronomer asked. She said please. She never says please.', 'Hold on to the rail by the drop. Not because you\'ll fall. Because it\'s lonely, and it\'s a nice rail.'] }),
-  p('skyrend', 'ropemaker', 'a rope-maker', 'cowboy_female:v1', ['errand', 'look'], ['I test every one myself. Yes, that way. You only sell a bad rope once, but it\'s a long once.', 'Three strands. Two will hold you. The third\'s so you\'ll sleep.']),
-  p('skyrend', 'postwoman', 'the postwoman', 'casual2_female:v2', ['errand', 'sit'], ['Letters go down in a day and come up in a week. Nobody up here writes in a hurry.', 'If the wind\'s from the east I just open the bag and point.'], { pace: 1.0, hours: [7, 18.8] }),
+  p('skyrend', 'night_keeper', 'the night-keeper', 'old_classy_male:v1', ['look', 'sit'], ['Shutters open, lamps down. She\'s up over the ridge any minute. Never once been late.'], { pace: 0.7, hours: NIGHT, late: ['I keep the lamps low on a clear night. The astronomer asked. She said please. She never says please.', 'Hold on to the rail by the drop. Not because you\'ll fall. Because it\'s lonely, and it\'s a nice rail.'], since: { flag: BELLS, lines: ['Eight lamps I don\'t have to light. I\'ve started taking the long way round, just to look up.'] } }),
+  p('skyrend', 'ropemaker', 'a rope-maker', 'cowboy_female:v1', ['errand', 'look'], ['I test every one myself. Yes, that way. You only sell a bad rope once, but it\'s a long once.', 'Three strands. Two will hold you. The third\'s so you\'ll sleep.'], { since: { flag: BELLS, lines: ['Those are my mother\'s ropes up there. Forty years in the snow and not one let go. I\'m putting that on the sign.'] } }),
+  p('skyrend', 'postwoman', 'the postwoman', 'casual2_female:v2', ['errand', 'sit'], ['Letters go down in a day and come up in a week. Nobody up here writes in a hurry.', 'If the wind\'s from the east I just open the bag and point.'], { pace: 1.0, hours: [7, 18.8], since: { flag: BELLS, lines: ['Somebody wrote \'third lamp from the left, Skyrend\'. It got there in a day. That\'s never happened.'] } }),
 
   // Solenne: the capital, polished shoes and long queues
   p('solenne', 'dogwalker', 'a lady with her Ewamon', 'casual_female:v1', ['look', 'sit'], ['He\'s been to more openings than the Herald. He\'s better behaved at them, too.', 'We do the square twice, then the fountain side. He decides. I only hold the biscuits.'], { pet: 'mufflo', hours: [7.6, 21.6] }),
@@ -180,7 +186,7 @@ export function townsfolkProblems(): string[] {
     if (!(n >= 1 && n <= (LOOK_VERSIONS[base] ?? 0))) bad(`look ${t.look} has no such version`);
     if (!(t.pace > 0.4 && t.pace < 1.1)) bad(`pace ${t.pace}`);
     if (t.lines.length === 0) bad('no lines');
-    for (const l of [...t.lines, ...(t.late ?? [])]) {
+    for (const l of [...t.lines, ...(t.late ?? []), ...(t.since?.lines ?? [])]) {
       if (l.length > 140) bad(`line of ${l.length}: ${l}`);
       if (l.includes('\u2014')) bad(`em-dash: ${l}`);
     }

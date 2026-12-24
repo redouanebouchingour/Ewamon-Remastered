@@ -111,6 +111,10 @@ import { readEcosystem } from '../game/ecosystem';
 import { boardUpkeep } from '../game/bounties';
 import { NIGHT_EGG, TRACE, WANTED_GHOST_CHANCE, fireOwner, nightEggFlag } from '@ewa/content';
 import { interiorNpcs } from '@ewa/content';
+import { LAMP_GUEST_ONE_IN, ROUND, ROUND_FLAGS, ROUND_NOT_YET, ROUND_SCARF, lampGuests, roundTalk } from '@ewa/content';
+import { beginFlight, flightCap, flightExpired, flightMs, flownStep } from '../game/windRound';
+import type { RoundFlight } from '../game/windRound';
+import type { RoundBoard, RoundRefusal } from '@ewa/protocol';
 import { BADGE_ORDER, CAMP_FIND_M, DISCOVER_M, FLIGHT, ORBS, canFlySpecies, fieldLead, UPDRAFT, canRideSpecies, hasTrails, onTrail, UTOPIA_CAMPS, updraftFlightMs, updraftHeading, utopiaCamp, utopiaCampFlag, utopiaUpdraft, STAR_TAKE_M, UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, regionAt, regionById, regionMapOf, sampleHeight, utopiaCatchCap, utopiaFoundFlag, utopiaStarFlag } from '@ewa/content';
 import { GHOSTS_PER_ZONE, GHOST_CHANCE, GHOST_DAYS, GHOST_LEVEL_SPAN, ROAMER_CHANCE, ROAMER_LEVEL, ghostReport, roamerOf, roamerZoneAt, seasonAt, shadowLevel } from '@ewa/content';
 import {
@@ -249,6 +253,8 @@ export interface ZoneUserData {
   /** Ewa Utopia: in free flight on a flyable lead (the last accepted input was flown), at height `flyY` */
   airborne?: boolean;
   flyY?: number;
+  /** the bells of Skyrend: the flight from the perch (held, flying, or the bells rung and not down yet); null = none */
+  round?: RoundFlight | null;
   /** Ewa Utopia: the last place they stood on the ground (a disconnect mid-flight saves it) */
   groundX?: number;
   groundZ?: number;
@@ -1290,8 +1296,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       }
     });
     ud.lead = lead;
-    const species = lead?.speciesId ?? '';
-    const flags = lead?.flags ?? 0;
+    // the bells of Skyrend: on the borrowed bird, that is what everybody sees under them
+    const lent = ud.round != null && ud.round.species !== lead?.speciesId ? ud.round.species : null;
+    const species = lent ?? lead?.speciesId ?? '';
+    const flags = lent !== null ? 0 : (lead?.flags ?? 0);
     if (ps.lead !== species) ps.lead = species;
     if (ps.leadFlags !== flags) ps.leadFlags = flags;
   }
@@ -1463,6 +1471,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           return this.onLeadStrike(client, data as ClientPayload<'leadStrike'>);
         case 'updraft':
           return this.onUpdraft(client, data as ClientPayload<'updraft'>);
+        case 'windRound':
+          return this.onWindRound(client, data as ClientPayload<'windRound'>);
         case 'battleAction':
           return this.onBattleAction(client, data);
         case 'battleResync':
@@ -1548,12 +1558,18 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     // Ewa Utopia: a flyable lead takes its trainer up in the wild zone (outdoors); a flight stays inside the edge
     const half = regionMapOf(this.zone.id)?.half ?? 0;
     const canFly = this.zone.kind === 'wild' && half > 0 && ud.lead !== null && canFlySpecies(ud.lead.speciesId) && (ud.airborne === true || interiorAt(this.zone.id, ps.x, ps.z) === null);
+    // the bells of Skyrend: a flight from the perch, on the lead or the borrowed bird, no faster than the wind there allows
+    const round = ud.round ?? null;
     const verdict = validateInput(
       {
         x: ps.x, z: ps.z, lastSeq: ud.lastSeq, budgetMs: ud.budgetMs, inBattle: ud.battleId !== null || ud.spotted !== null || this.flying(ud), canSurf: (ud.inventory[SURF_ITEM] ?? 0) > 0,
         closedGates: ud.closedGates, clearedObstacles: ud.clearedObstacles, canBike, canRide, ...(trail !== undefined ? { trail } : {}),
         ...(canGlide ? { canGlide, glide: ud.glide, reach: reachFromSpawn(this.zone.id) } : {}),
         ...(canFly || ud.airborne === true ? { canFly, airborne: ud.airborne === true, ...(ud.flyY !== undefined ? { y: ud.flyY } : {}), flyLimit: half - FLIGHT.edgeM } : {}),
+        ...(round !== null ? {
+          canFly: true, airborne: ud.airborne === true, ...(ud.flyY !== undefined ? { y: ud.flyY } : {}), flyLimit: ROUND.limitM,
+          flyCap: flightCap(round, input.x - ps.x, input.z - ps.z, this.now()), mayLand: this.mayLand,
+        } : {}),
       },
       input,
       this.heightfield,
@@ -1563,6 +1579,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       ud.glide = verdict.glide;
       ud.sneaking = input.sneak === true;
       const dist = Math.hypot(verdict.x - ps.x, verdict.z - ps.z);
+      if (round !== null) this.roundStep(client, round, ps, verdict.fly === true, verdict.x, verdict.y, verdict.z, input.dtMs);
       ps.x = verdict.x;
       ps.z = verdict.z;
       ps.angle = verdict.angle;
@@ -1585,10 +1602,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       ud.lastSeq = input.seq;
       ud.lastInputAt = this.now();
       ud.moved = true;
-      // breeding: carried eggs count the metres walked
-      this.eggs.step(ud.playerId, dist, ud.flags);
+      // breeding: carried eggs count the metres walked (not those a borrowed bird flies)
+      if (round === null) this.eggs.step(ud.playerId, dist, ud.flags);
       // companions: the lead walks along outdoors
-      if (dist > 0 && interiorAt(this.zone.id, verdict.x, verdict.z) === null) this.road.step(ud.playerId, ud.lead?.id ?? null, dist);
+      if (dist > 0 && round === null && interiorAt(this.zone.id, verdict.x, verdict.z) === null) this.road.step(ud.playerId, ud.lead?.id ?? null, dist);
       if (ud.repel !== null) {
         ud.repel.steps -= dist;
         if (ud.repel.steps <= 0) {
@@ -1775,6 +1792,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
           this.sendMsg(client, { type: 'inventoryDelta', items: r.spent, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
         }
         if (r.touched.length > 0) this.sendMsg(client, progressionOnly({ questProgress: r.touched }));
+        const step = this.zone.id === ROUND.zoneId ? (roundTalk(npcId, ud.flags)?.sets ?? null) : null;
+        if (step !== null) await this.roundFlag(client, [step], step === ROUND_FLAGS.wool ? ROUND_SCARF : null);
         for (const s of r.short) this.sendMsg(client, { type: 'toast', level: 'info', text: `Bring ${s.qty} × ${this.itemName(s.item)} to deliver.` });
         return;
       }
@@ -2670,9 +2689,15 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   /** What an open quest asks for shows itself more often (game/kindEncounter.ts `wantedWild`); past the first battles, which are chosen to be won. */
   private async sought(ud: ZoneUserData, rec: SpawnRecord): Promise<SpawnRecord> {
     const table = this.wildTable();
-    if (table === null || ud.wins < GENTLE_WINS || !hasQuestSpecies(table)) return rec;
+    // the bells of Skyrend: whoever lit the lamps meets a serpyre in the town's grass now and then
+    const guests = lampGuests(this.zone.id, ud.flags);
+    if (table === null || ud.wins < GENTLE_WINS || (guests.length === 0 && !hasQuestSpecies(table))) return rec;
     const wanted = await this.deps.repos.db.transaction((tx) => wantedSpecies(tx, this.deps.repos, ud.playerId));
-    return wantedWild(rec, table, wanted, this.state.timeOfDay, this.deps.content, this.kindRng!);
+    if (guests.length === 0) return wantedWild(rec, table, wanted, this.state.timeOfDay, this.deps.content, this.kindRng!);
+    const more = { ...table, slots: [...table.slots, ...guests] };
+    const asked = wantedWild(rec, more, wanted, this.state.timeOfDay, this.deps.content, this.kindRng!);
+    if (asked !== rec || this.kindRng!.int(LAMP_GUEST_ONE_IN) !== 0) return asked;
+    return wantedWild(rec, more, new Set(guests.map((g) => g.species)), this.state.timeOfDay, this.deps.content, this.kindRng!, 1);
   }
 
   /** Phase D9: the first open-water (non-lava) sample along `angle` from (x, z), within FISH_REACH_M; null when none. */
@@ -3099,6 +3124,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (b === undefined || cb?.userData === undefined) return { code: 'left', playerId: toId };
     if (a.inBattle || ca.userData.battleId !== null) return { code: 'inBattle', playerId: fromId };
     if (b.inBattle || cb.userData.battleId !== null) return { code: 'inBattle', playerId: toId };
+    // the bells of Skyrend: nobody is challenged out of the air
+    if (ca.userData.round != null) return { code: 'inScene', playerId: fromId };
+    if (cb.userData.round != null) return { code: 'inScene', playerId: toId };
     if (!ignoreTrades && ca.userData.tradeId !== null) return { code: 'trading', playerId: fromId };
     if (!ignoreTrades && cb.userData.tradeId !== null) return { code: 'trading', playerId: toId };
     const cell = ca.userData.cell ?? cellOf(a.x, a.z);
@@ -3572,6 +3600,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.trades.tick(now);
     // 9. challenges 45 s TTL
     for (const c of this.challenges.sweep(now)) this.sendTo(c.fromId, { type: 'challengeResult', targetId: c.toId, result: 'expired' });
+    // 9a. the bells of Skyrend: a round whose wicks have burnt down
+    this.roundPass(now);
     // 9b. Phase D13: ranked matches waiting in this arena room
     if (this.rankedArena.size > 0) this.rankedPass(now);
     // 9c. trainer sight: a spotted player whose client never sent the trainer's interact fights anyway
@@ -3784,6 +3814,132 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     ud.flightUntil = this.now() + ms;
     ud.sneaking = false;
     this.sendMsg(client, { type: 'updraft', id: u.id, ms });
+  }
+
+  // ─── the bells of Skyrend (SPEC §3.26) ──────────────────────────────────────
+
+  /** A flight ends on ground the town reaches, so nobody is left on a ledge. */
+  private readonly mayLand = (x: number, z: number): boolean => {
+    const h = this.heightfield;
+    const col = Math.round((x - h.originX) / h.step);
+    const row = Math.round((z - h.originZ) / h.step);
+    return col >= 0 && row >= 0 && col < h.res && row < h.res && reachFromSpawn(this.zone.id)[row * h.res + col] === 1;
+  };
+
+  /** The board, or a flight from the perch: from within `ROUND.useM` of it, free, and once Ottla has said how the socks come off. */
+  private async onWindRound(client: ZoneClient, m: ClientPayload<'windRound'>): Promise<void> {
+    const ud = client.userData!;
+    const ps = this.state.players.get(ud.playerId);
+    if (ps === undefined) return;
+    const refuse = (detail: RoundRefusal, text: string): void => {
+      this.sendMsg(client, { type: 'toast', level: 'info', text });
+      this.sendMsg(client, { type: 'error', code: 'notAllowed', detail });
+    };
+    if (this.zone.id !== ROUND.zoneId) return refuse('noRound', 'The bells are in Skyrend.');
+    if (m.action === 'board') return this.sendMsg(client, { type: 'windRound', event: 'board', board: await this.roundBoard(ud.playerId) });
+    if (ud.round != null || ud.battleId !== null || ud.tradeId !== null || ud.handover !== null || ud.spotted !== null || ud.glide !== null || this.flying(ud) || this.inScene(ud.playerId) || this.raid?.isParticipant(ud.playerId) === true) {
+      return refuse('roundBusy', 'Not right now. Finish what you are doing first.');
+    }
+    if (Math.hypot(ps.x - ROUND.perch.x, ps.z - ROUND.perch.z) > ROUND.useM) return refuse('roundFar', 'Step up to the perch first.');
+    const f = beginFlight(ud.flags, ud.lead?.speciesId ?? null, this.now());
+    if (f === null) return refuse('roundNotYet', ROUND_NOT_YET);
+    if (!this.teleport(ud, ps, ROUND.perch.x, ROUND.perch.z)) return refuse('roundBusy', 'The wind drops. Try again.');
+    ps.angle = ROUND.perch.angle;
+    ud.round = f;
+    ud.flightUntil = f.readyAt;
+    ud.sneaking = false;
+    if (f.species !== ud.lead?.speciesId) { ps.lead = f.species; ps.leadFlags = 0; }
+    this.sendMsg(client, { type: 'windRound', event: 'ready', ms: ROUND.readyMs, clock: f.clock, species: f.species });
+  }
+
+  /** An accepted step of a flight: what it rang, the last bell, the landing. Runs before the new position is written. */
+  private roundStep(client: ZoneClient, f: RoundFlight, ps: PlayerState, flown: boolean, x: number, y: number | undefined, z: number, dtMs: number): void {
+    const ud = client.userData!;
+    const now = this.now();
+    if (!flown) {
+      // down (or walked off the perch): the bird goes home
+      if (ud.airborne === true) this.endRound(client, f, 'landed');
+      return;
+    }
+    const over = f.over;
+    const y0 = ud.airborne === true && ud.flyY !== undefined ? ud.flyY : sampleHeight(this.heightfield, ps.x, ps.z);
+    const ids = flownStep(f, [ps.x, y0, ps.z], [x, y ?? y0, z], dtMs, now);
+    const ms = Math.round(flightMs(f, now));
+    ids.forEach((id, i) => this.sendMsg(client, { type: 'windRound', event: 'bell', id, rung: f.rung.size - ids.length + i + 1, ms }));
+    if (f.over && !over) void this.roundDone(client, f, ms).catch((e: unknown) => this.deps.log.error({ err: e, playerId: ud.playerId }, 'round write failed'));
+  }
+
+  private endRound(client: ZoneClient, f: RoundFlight, why: 'landed' | 'time'): void {
+    const ud = client.userData!;
+    ud.round = null;
+    const ps = this.state.players.get(ud.playerId);
+    if (ps !== undefined) {
+      ps.lead = ud.lead?.speciesId ?? '';
+      ps.leadFlags = ud.lead?.flags ?? 0;
+    }
+    this.sendMsg(client, { type: 'windRound', event: 'end', why });
+  }
+
+  /** All eight: the time goes in the book, and the first time so does the step of the story. */
+  private async roundDone(client: ZoneClient, f: RoundFlight, ms: number): Promise<void> {
+    const ud = client.userData!;
+    const { repos } = this.deps;
+    if (!f.clock) {
+      await this.roundFlag(client, [ROUND_FLAGS.bells]);
+      return this.sendMsg(client, { type: 'windRound', event: 'done', clock: false, ms, best: null, before: null, board: null });
+    }
+    const r = await repos.db.transaction((tx) => repos.rounds.record(tx, ud.playerId, ROUND.zoneId, ms, new Date(this.now())));
+    await this.roundFlag(client, ms < ROUND.keeperMs ? [ROUND_FLAGS.lamps, ROUND_FLAGS.downwind] : [ROUND_FLAGS.lamps]);
+    this.sendMsg(client, { type: 'windRound', event: 'done', clock: true, ms, best: r.best, before: r.before, board: await this.roundBoard(ud.playerId) });
+  }
+
+  private async roundBoard(playerId: string): Promise<RoundBoard> {
+    const { repos } = this.deps;
+    return repos.db.transaction(async (tx) => ({ rows: (await repos.rounds.board(tx, ROUND.zoneId, ROUND.boardRows)).map((r) => ({ name: r.name, ms: r.ms })), mine: await repos.rounds.mine(tx, playerId, ROUND.zoneId) }));
+  }
+
+  /** Writes the steps the trainer has not taken yet (and `gift`, once, with the first), and tells the client. */
+  private async roundFlag(client: ZoneClient, steps: readonly string[], gift: string | null = null): Promise<void> {
+    const ud = client.userData!;
+    const { repos } = this.deps;
+    const now = this.now();
+    const r = await repos.db.transaction(async (tx) => {
+      // the row's lock makes two talks in a row one gift
+      await repos.players.lock(tx, ud.playerId);
+      const held = new Set(await repos.progress.flags(tx, ud.playerId));
+      const fresh = steps.filter((s) => !held.has(s));
+      if (fresh.length === 0) return null;
+      await repos.progress.setFlags(tx, ud.playerId, fresh, new Date(now));
+      const qty = gift === null ? null : await repos.inventory.add(tx, ud.playerId, gift, 1);
+      return { fresh, qty, quest: await advanceQuests(tx, repos, ud.playerId, [{ kind: 'flags', flags: fresh }], now) };
+    });
+    if (r === null) return;
+    this.applyFlags(ud, r.fresh);
+    if (gift !== null && r.qty !== null) {
+      ud.inventory[gift] = r.qty;
+      this.sendMsg(client, { type: 'inventoryDelta', items: { [gift]: r.qty }, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: [] });
+      this.sendMsg(client, { type: 'toast', level: 'success', text: `Ottla gave you a ${this.itemName(gift)}. An Ewamon can hold it.` });
+    }
+    this.sendMsg(client, progressionOnly({ flags: r.fresh, ...(r.quest.length > 0 ? { questProgress: r.quest } : {}) }));
+  }
+
+  /** Once a second is plenty: the wicks burn down, a borrowed bird is wanted home, a perch is not a bench. */
+  private roundPass(now: number): void {
+    if (this.zone.id !== ROUND.zoneId) return;
+    for (const c of this.clients) {
+      const f = c.userData?.round;
+      if (f == null || !flightExpired(f, now)) continue;
+      const ud = c.userData!;
+      const ps = this.state.players.get(ud.playerId);
+      if (ps !== undefined && ud.airborne === true) {
+        ud.airborne = false;
+        ps.flying = false;
+        ps.alt = 0;
+        ps.riding = false;
+        this.teleport(ud, ps, ROUND.perch.x, ROUND.perch.z);
+      }
+      this.endRound(c, f, 'time');
+    }
   }
 
   /**
@@ -4130,7 +4286,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
         }
         continue;
       }
-      if (h !== null || ud.battleId !== null || ud.tradeId !== null || now < ud.handoverCooldownUntil || this.inScene(ud.playerId)) continue;
+      if (h !== null || ud.battleId !== null || ud.tradeId !== null || now < ud.handoverCooldownUntil || ud.round != null || this.inScene(ud.playerId)) continue;
       const ps = this.state.players.get(ud.playerId);
       if (ps === undefined) continue;
       const dir = crossedLink(this.zone, this.heightfield, ps.x, ps.z);

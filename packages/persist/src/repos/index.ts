@@ -25,6 +25,8 @@ import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
 import { companionRepo } from './companions';
 import type { CompanionRepo } from './companions';
+import { roundRepo } from './rounds';
+import type { RoundRepo } from './rounds';
 import { breedingRepo } from './breeding';
 import type { BreedingRepo } from './breeding';
 import { nemesisRepo } from './nemeses';
@@ -97,6 +99,8 @@ export interface Repos {
   readonly traces: TraceRepo;
   /** the player's own creatures as companions: what they did together, and the pages of their book (migration 0036) */
   readonly companions: CompanionRepo;
+  /** flying rounds against the clock: the best time per player and round (migration 0037) */
+  readonly rounds: RoundRepo;
   /** breeding: the Daycare's egg timer and the eggs a trainer carries or keeps (migration 0016) */
   readonly breeding: BreedingRepo;
   /** nemeses: the wild creatures that beat or escaped a trainer and rose against them (migration 0017) */
@@ -152,6 +156,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     ghosts: ghostRepo,
     traces: traceRepo,
     companions: companionRepo,
+    rounds: roundRepo,
     breeding: breedingRepo,
     nemeses: nemesisRepo,
     ecosystem: ecosystemRepo,

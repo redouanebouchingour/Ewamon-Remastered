@@ -321,6 +321,8 @@ export type ServerMessage =
   | DenServerMessage
   // Ewa Utopia (SPEC §3.22): an updraft carries the trainer (already at the landing) for `ms`
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }
+  // the bells of Skyrend (SPEC §3.26): a flight's course, as the server sees it
+  | WindRoundEvent
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
       readonly type: 'throwResult'; readonly spawnId: string; readonly orb: string; readonly outcome: ThrowOutcome;
@@ -420,6 +422,7 @@ export const SERVER_MESSAGE_TYPES = [
   'orbFlight',
   'leadStrike',
   'updraft',
+  'windRound',
 ] as const satisfies readonly ServerMessageType[];
 
 // ---- zod (client-side validation) -------------------------------------------------------------------------
@@ -727,6 +730,26 @@ export const UpdraftFlightMsg = z.object({
   ms: z.number().int().min(1).max(60_000),
 });
 
+const RoundBoardSchema = z.object({
+  rows: z.array(z.object({ name: z.string().max(32), ms: z.number().int().min(1) })).max(20),
+  mine: z.object({ ms: z.number().int().min(1), rank: z.number().int().min(1) }).nullable(),
+});
+/** The names on the board, fastest first, and one's own best with its place. */
+export type RoundBoard = z.infer<typeof RoundBoardSchema>;
+/**
+ * The bells of Skyrend (SPEC §3.26). `ready`: held on the perch for `ms`, then the flight begins (`clock`: against the clock; `species`: who carries
+ * them). `bell`: one rang, `rung` so far, `ms` into the flight. `done`: all eight, in `ms` (`best`: their best now, `before`: the best before it,
+ * null for the first; both null without a clock). `end`: down, or called back, before the last bell.
+ */
+export const WindRoundServerMsg = z.discriminatedUnion('event', [
+  z.object({ type: z.literal('windRound'), event: z.literal('ready'), ms: z.number().int().min(0).max(60_000), clock: z.boolean(), species: z.string().min(1).max(40) }),
+  z.object({ type: z.literal('windRound'), event: z.literal('bell'), id: z.string().min(1).max(24), rung: z.number().int().min(1).max(8), ms: z.number().int().min(0) }),
+  z.object({ type: z.literal('windRound'), event: z.literal('done'), clock: z.boolean(), ms: z.number().int().min(0), best: z.number().int().nullable(), before: z.number().int().nullable(), board: RoundBoardSchema.nullable() }),
+  z.object({ type: z.literal('windRound'), event: z.literal('end'), why: z.enum(['landed', 'time']) }),
+  z.object({ type: z.literal('windRound'), event: z.literal('board'), board: RoundBoardSchema }),
+]);
+export type WindRoundEvent = z.infer<typeof WindRoundServerMsg>;
+
 const StrikeBlowSchema = z.object({ move: z.string().min(1).max(40), dealt: z.number().min(0).max(1), crit: z.boolean(), effectiveness: z.number().min(0).max(4) });
 /** Ewa Utopia (SPEC §30.3.10): a lead's strike at a roamer and its answer. */
 export const LeadStrikeOutMsg = z.object({
@@ -781,6 +804,7 @@ export const ServerMessageSchema = z.discriminatedUnion('type', [
   OrbFlightMsg,
   LeadStrikeOutMsg,
   UpdraftFlightMsg,
+  WindRoundServerMsg,
 ]);
 
 /** Schemas by message type — the client picks one when it registers `room.onMessage(type, …)`. */
@@ -825,6 +849,7 @@ export const SERVER_MESSAGES = {
   orbFlight: OrbFlightMsg,
   leadStrike: LeadStrikeOutMsg,
   updraft: UpdraftFlightMsg,
+  windRound: WindRoundServerMsg,
 } as const satisfies Record<ServerMessageType, z.ZodType>;
 
 export type ServerMessageParse =

@@ -12,6 +12,7 @@ import { SHRINES, shrineGuardianId } from './shrines';
 import { interiorTrainerFlag } from './interiors';
 import { ACHIEVEMENTS } from './achievements';
 import { FIRST_DAY } from './firstDay';
+import { ROUND, ROUND_FLAGS } from './windRound';
 import { LEAGUE, POSTGAME_FLAG, leagueRematchFlag } from './league';
 
 export const QUESTS: readonly QuestDef[] = [
@@ -181,7 +182,7 @@ export const QUESTS: readonly QuestDef[] = [
     ],
     rewards: { money: 6000, items: { mythos_orb: 2, rarecandy: 2 }, creature: null, flag: null },
     talk: {
-      open: "The serpyre keep to the high side of the Ascent. Go up rested. They can tell.",
+      open: "The serpyre keep to the Ascent, unless somebody up here lights a lamp. They can't leave a lamp alone.",
       done: "Then the upper room is yours to stand in. There's nothing in it but the sky. That's what it's for.",
     },
   },
@@ -328,6 +329,29 @@ export const QUESTS: readonly QuestDef[] = [
     ],
     rewards: { money: 50000, items: { rarecandy: 5, aether_orb: 2, max_revive: 3 }, creature: null, flag: null },
     talk: { open: 'They have all been training.', done: 'Twelve of twelve, twice. Kirei has started a new page for it. There is one line on it so far.' },
+  },
+  // The bells of Skyrend (.design/skyrend.md): the steps are the room's flags, one after the other. Nothing else in the game waits for it.
+  {
+    id: 'q18_eight_bells',
+    title: 'Eight Bells',
+    summary: 'Skyrend hung a bell for every badge, and forty years ago it put a sock on each of them. Somebody ought to take them off.',
+    giver: null,
+    zoneId: 'skyrend',
+    act: 3,
+    requires: [],
+    objectives: [
+      { id: 'reach', label: 'Reach Skyrend Peak', objective: { kind: 'reachZone', zoneId: ROUND.zoneId } },
+      { id: 'book', label: "Look into Rowan Vane's bell-book", objective: { kind: 'flag', flag: ROUND_FLAGS.book } },
+      { id: 'wool', label: 'Ask Ottla the spinner about the socks', objective: { kind: 'flag', flag: ROUND_FLAGS.wool } },
+      { id: 'bells', label: 'Fly up from the perch and ring all eight', objective: { kind: 'flag', flag: ROUND_FLAGS.bells } },
+      { id: 'oil', label: 'See the astronomer, who heard them', objective: { kind: 'flag', flag: ROUND_FLAGS.oil } },
+      { id: 'lamps', label: 'Light all eight on one round', objective: { kind: 'flag', flag: ROUND_FLAGS.lamps } },
+    ],
+    rewards: { money: 6000, items: { mythos_orb: 2, rarecandy: 2 }, creature: null, flag: null },
+    talk: {
+      open: 'Eight bells, eight socks.',
+      done: "Eight lamps over Skyrend, and they stay lit. Rowan Vane has filled in the line under Wynn's.",
+    },
   },
   // Phase D5: the achievements (kind 'achievement', giver null) ride the same list, so they auto-progress and claim
   ...ACHIEVEMENTS,

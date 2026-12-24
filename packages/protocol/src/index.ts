@@ -39,7 +39,7 @@ export {
   createPose,
   wrapAngle,
   stepMovement,
-  stepFlight,
+  stepFlight, stepFlightOver,
   flyCaps,
 } from './movement';
 export type { MoveInput, MovePose, Collider, FlyInput, FlyPose } from './movement';

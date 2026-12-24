@@ -98,6 +98,10 @@ export interface MovePrev {
   readonly y?: number;
   /** a flier stays inside |x|, |z| <= this (m) */
   readonly flyLimit?: number;
+  /** the bells of Skyrend: the fastest this flown step may be over the ground (m/s, tolerance in it); absent = the boost's */
+  readonly flyCap?: number;
+  /** the bells of Skyrend: a flight ends only on ground the zone's spawn reaches (`reach` as a test); absent = any standable ground */
+  readonly mayLand?: (x: number, z: number) => boolean;
 }
 
 /** Some 0.25 m sample of prev -> next (both ends included) lies on a trail. */
@@ -285,9 +289,10 @@ export function validateInput(prev: MovePrev, input: z.infer<typeof InputMsg>, h
  */
 function validateFlight(prev: MovePrev, input: z.infer<typeof InputMsg>, h: Heightfield, dist: number, budget: number): InputVerdict | null {
   const dt = input.dtMs / 1000;
+  const cap = prev.flyCap ?? MAX_FLY_STEP;
   if (input.fly === true) {
     if (prev.canFly !== true || input.y === undefined) return { ok: false, reason: 'unwalkable', budgetMs: budget };
-    if (!(dist <= MAX_FLY_STEP * dt + QUANTISATION_SLACK)) return { ok: false, reason: 'speed', budgetMs: budget };
+    if (!(dist <= cap * dt + QUANTISATION_SLACK)) return { ok: false, reason: 'speed', budgetMs: budget };
     const y0 = prev.airborne === true && prev.y !== undefined ? prev.y : sampleHeight(h, prev.x, prev.z);
     // a take-off may start a little off the ground (the client lifts off before its first message)
     const slack = prev.airborne === true ? 0.05 : 1;
@@ -300,11 +305,12 @@ function validateFlight(prev: MovePrev, input: z.infer<typeof InputMsg>, h: Heig
   }
   if (prev.airborne !== true) return null;
   // a landing
-  if (!(dist <= MAX_FLY_STEP * dt + QUANTISATION_SLACK)) return { ok: false, reason: 'speed', budgetMs: budget };
+  if (!(dist <= cap * dt + QUANTISATION_SLACK)) return { ok: false, reason: 'speed', budgetMs: budget };
   const high = (prev.y ?? sampleHeight(h, prev.x, prev.z)) - sampleHeight(h, prev.x, prev.z);
   if (high > FLIGHT.landSlackM + MAX_FLY_RISE * dt) return { ok: false, reason: 'unwalkable', budgetMs: budget };
   if (!inBounds(h, input.x, input.z)) return { ok: false, reason: 'bounds', budgetMs: budget };
   if (!standable(h, input.x, input.z, false, prev.closedGates ?? NO_GATES, prev.clearedObstacles ?? NO_CLEARED)) return { ok: false, reason: 'unwalkable', budgetMs: budget };
+  if (prev.mayLand !== undefined && !prev.mayLand(input.x, input.z)) return { ok: false, reason: 'unwalkable', budgetMs: budget };
   return { ok: true, x: input.x, z: input.z, angle: wrapAngle(input.angle), running: input.running, budgetMs: budget, bike: false, ride: input.ride === true && prev.canRide === true, glide: null, fly: false, y: sampleHeight(h, input.x, input.z) };
 }
 

@@ -80,6 +80,10 @@ const CASES: Record<ClientMessageType, Case> = {
     valid: { id: 'storm_east' },
     invalid: [{}, { id: '' }, { id: long(33) }, { id: 3 }],
   },
+  windRound: {
+    valid: { action: 'start' },
+    invalid: [{}, { action: 'finish' }, { action: 3 }],
+  },
   battleAction: {
     valid: { battleId: U1, turn: 1, action: { kind: 'move', move: 'tackle' } },
     invalid: [
@@ -210,11 +214,11 @@ const CASES: Record<ClientMessageType, Case> = {
 };
 
 describe('§4.3 CLIENT_MESSAGES', () => {
-  it('has exactly 32 keys, in the spine order', () => {
-    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(32);
-    expect(CLIENT_MESSAGE_COUNT).toBe(32);
+  it('has exactly 33 keys, in the spine order', () => {
+    expect(Object.keys(CLIENT_MESSAGES)).toHaveLength(33);
+    expect(CLIENT_MESSAGE_COUNT).toBe(33);
     expect(CLIENT_MESSAGE_TYPES).toEqual([
-      'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'leadStrike', 'updraft',
+      'input', 'emote', 'chat', 'interact', 'engageSpawn', 'throwOrb', 'leadStrike', 'updraft', 'windRound',
       'battleAction', 'battleResync', 'challenge', 'challengeReply',
       'tradeRequest', 'tradeReply', 'tradeOffer', 'tradeConfirm', 'tradeCancel',
       'raidJoin', 'raidReady', 'raidAction', 'raidCatch', 'raidLeave',

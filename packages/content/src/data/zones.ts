@@ -944,18 +944,39 @@ const BASE_ZONES: readonly ZoneDef[] = [
       npc('skyrend.shrinekeeper', 'Under-keeper Rowan Vane', 20, -20, 'kimono_male', [
         'Serpyre on the Ascent, thirty held in your device, and the Ascend Badge: then the shrine will show you the upper room.',
       ], {
-        react: [{ when: 'saw_star_counts', lines: ["You've seen the charts. Most people look at one. You looked at the gap between them."] }],
+        react: [
+          { when: 'skyrend:lamps', lines: ["Your line is under Wynn's. I left room for what you do next.", "Sylvane read it. He never asks how fast. He asked me what you did when the wind was against you."] },
+          { when: 'skyrend:bells', lines: ["I was at breakfast. All eight! I've written it down twice, in case one gets wet.", 'The astronomer came out, too. In daylight. Go and see what she wants.'] },
+          { when: 'saw_star_counts', lines: ["You've seen the charts. Most people look at one. You looked at the gap between them."] },
+        ],
       }),
       npc('skyrend.astronomer', 'an astronomer', -10, -30, 'starcounter', [
         'I have charted the sky since I was a girl. Fewer stars each year. Slow, then faster. The Office says natural. I say: natural, and.',
-      ]),
+      ], {
+        react: [
+          { when: 'skyrend:lamps', lines: ['Chart three hundred and one. Eight more points than chart three hundred. It has never gone that way before.', "I know perfectly well what they are. I've been up a ladder to one. I counted them anyway."] },
+          { when: 'skyrend:oil', lines: ["Seven, then the great one, before the first wick burns down. Two and a half minutes. I've timed it. I time everything."] },
+        ],
+      }),
       npc('skyrend.roost_keeper', 'a roost-keeper', 30, 20, 'cowboy_male', [
         'Scalewisp on the cliffs, glacifang after dark. Dragons are the register of things that were certain from the start. Nothing up here was ever a cub.',
         "I'll drill a move into anything that can fly or fight for it. Three thousand, paid up front.",
-      ], { tutor: ['Brave Bird', 'Sky Pierce', 'Dragon Rush', 'Double Edge'] }),
+      ], {
+        tutor: ['Brave Bird', 'Sky Pierce', 'Dragon Rush', 'Double Edge'],
+        react: [
+          { when: 'skyrend:downwind', lines: ["Faster than me. I've told everybody it was the bird. It was not the bird.", "Three thousand for a move, still. I've a reputation to buy back."] },
+          { when: 'skyrend:lamps', lines: ["Forty-one seconds, that's mine. I flew it with the socks on, so nobody heard. Go on, beat it.", 'And I still teach. Three thousand a move, to anything that can fly or fight for it.'] },
+          { when: 'skyrend:wool', lines: ["She's saddled. She's saddled every morning. The perch is right there.", "With the wind you're half as fast again. It swings round every seven seconds. When it's against you, go across it, or go up."] },
+        ],
+      }),
       npc('skyrend.pilgrim', 'a Warden pilgrim', -20, 20, 'kimono_male', [
         "The Wardens hold no office and want none. They counted the sky for three hundred years and built twelve devices. That's their whole answer to the Provision. It's a slow answer.",
-      ]),
+      ], {
+        react: [
+          { when: 'skyrend:lamps', lines: ['I walked up here for the silence. Now I know what time it is all night. I may stay another month.'] },
+          { when: 'skyrend:bells', lines: ["I've been here nine weeks and I thought those were hats."] },
+        ],
+      }),
     ],
     trainers: [],
     items: [it('sk1', 18, -18, 'hyper_potion', 2), it('sk2', -34, -34, 'full_heal', 2)],

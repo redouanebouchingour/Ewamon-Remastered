@@ -68,10 +68,10 @@ export const hasQuestSpecies = (table: EncounterTable): boolean => table.slots.s
  * for one was an hour of walking circles, and every quest after it stayed shut. `rec` becomes one of the `wanted` species that live in this
  * table, at this hour and on this medium, with `WANTED_CHANCE`. An alpha, a shiny or a legend passing by is never taken away.
  */
-export function wantedWild(rec: SpawnRecord, table: EncounterTable, wanted: ReadonlySet<string>, timeOfDay: number, content: ContentIndex, rng: Rng): SpawnRecord {
+export function wantedWild(rec: SpawnRecord, table: EncounterTable, wanted: ReadonlySet<string>, timeOfDay: number, content: ContentIndex, rng: Rng, chance: number = WANTED_CHANCE): SpawnRecord {
   if (wanted.size === 0 || rec.isAlpha || rec.isShiny === true || wanted.has(rec.speciesId) || !table.slots.some((s) => s.species === rec.speciesId)) return rec;
   const slots = table.slots.filter((s) => wanted.has(s.species) && s.tier !== 'alpha' && (s.medium ?? 'land') === rec.medium && slotEligible(s, timeOfDay));
-  if (slots.length === 0 || rng.next() >= WANTED_CHANCE) return rec;
+  if (slots.length === 0 || rng.next() >= chance) return rec;
   const slot = slots[rng.int(slots.length)]!;
   const abilities = content.species(slot.species).abilities;
   return { ...rec, speciesId: slot.species, level: slot.levelMin + rng.int(slot.levelMax - slot.levelMin + 1), ability: abilities[rng.int(abilities.length)]! };

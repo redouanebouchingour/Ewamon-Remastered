@@ -1,7 +1,7 @@
 /**
  * §4.7 rows: GET /me, POST /zone/enter, POST /profile, POST /quests/claim.
  */
-import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, dexTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, tmMoveOf, zone as zoneById } from '@ewa/content';
+import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, FLAG_TITLES, dexTitlesOf, flagTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, tmMoveOf, zone as zoneById } from '@ewa/content';
 import { TRAINER_EXP, trainerLevelFor } from '@ewa/core';
 import { ChallengeReq, ChallengeRes, IN_DEN, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, WORLD_FULL, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
 import type { QuestView, ZoneId } from '@ewa/protocol';
@@ -43,7 +43,8 @@ function syntheticView(questId: string, missions: readonly DailyMission[], rows:
 }
 
 // a Dex reward's trainer title passes the shape check; the route then asks that its reward was claimed
-const profileReq = profileRequestFor([...TITLES, ...DEX_TITLES.filter((t) => !TITLES.includes(t))], BODIES.map((b) => b.id));
+// (a title a flag earns, content `FLAG_TITLES`, goes the same way)
+const profileReq = profileRequestFor([...new Set([...TITLES, ...DEX_TITLES, ...FLAG_TITLES.map((t) => t.title)])], BODIES.map((b) => b.id));
 
 /** Everything the client hydrates from (`GET /me`, and the answer of `POST /start`). */
 export async function meView(deps: RestDeps, id: string) {
@@ -174,7 +175,7 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
     if (body.motto !== undefined && containsBlocked(body.motto)) throw new HttpError(400, 'blockedWord');
     const id = req.user.sub;
     const row = await repos.db.transaction(async (tx) => {
-      if (body.title !== undefined && !TITLES.includes(body.title) && !dexTitlesOf(await repos.progress.claimedRewards(tx, id)).includes(body.title)) {
+      if (body.title !== undefined && !TITLES.includes(body.title) && !dexTitlesOf(await repos.progress.claimedRewards(tx, id)).includes(body.title) && !flagTitlesOf(await repos.progress.flags(tx, id)).includes(body.title)) {
         throw new HttpError(403, 'titleLocked');
       }
       await repos.players.setIdentity(tx, id, body);

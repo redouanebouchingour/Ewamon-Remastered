@@ -220,3 +220,29 @@ export function stepFlight(pose: FlyPose, input: FlyInput, dtMs: number, ground:
   if (pose.y < g) pose.y = g;
   if (pose.y > g + ceiling) pose.y = g + ceiling;
 }
+
+/** How far ahead a flier looks for a roof (s of its own flight). */
+const ROOF_AHEAD_S = 0.9;
+/** A flier this little under a roof is over it (m): the slow drift down never holds it at the edge. */
+const ROOF_SOFT_M = 0.3;
+
+/**
+ * `stepFlight` over a town (the bells of Skyrend, SPEC §3.26): `floor` is the lowest a flier goes over (x, z), a roof where there is one. A flier that is
+ * heading for a roof higher than itself climbs of its own accord, and one that is still too low when it gets there waits at the wall until it is over.
+ * Never faster than `stepFlight` itself, so the server's caps hold as they are. Deterministic, allocation-free.
+ */
+export function stepFlightOver(pose: FlyPose, input: FlyInput, dtMs: number, ground: (x: number, z: number) => number, floor: (x: number, z: number) => number, ceiling: number, limit: number): void {
+  const x = pose.x; const z = pose.z; const y = pose.y;
+  const low = floor(x + pose.vx * ROOF_AHEAD_S, z + pose.vz * ROOF_AHEAD_S) > y || floor(x + pose.vx * ROOF_AHEAD_S * 0.5, z + pose.vz * ROOF_AHEAD_S * 0.5) > y;
+  OVER.ax = input.ax; OVER.az = input.az; OVER.boost = input.boost; OVER.climb = low ? 1 : input.climb;
+  stepFlight(pose, OVER, dtMs, ground, ceiling, limit);
+  const roof = floor(pose.x, pose.z);
+  if (pose.y >= roof - ROOF_SOFT_M) return;
+  if (floor(x, z) <= y) {
+    // at the wall, too low: hold there and go up
+    pose.x = x; pose.z = z; pose.vx = 0; pose.vz = 0;
+  }
+  const dt = Math.min(MOVEMENT.maxDtMs, dtMs) / 1000;
+  pose.y = Math.min(Math.max(roof, y), y + MOVEMENT.climbRate * dt);
+}
+const OVER = { ax: 0, az: 0, boost: false, climb: 0 };

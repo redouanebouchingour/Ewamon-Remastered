@@ -9,6 +9,7 @@ import { BADGE_ORDER, ZONE_ORDER } from './types';
 import { LEAGUE, leagueRematchFlag } from './data/league';
 import { UTOPIA_CARTOGRAPHER_FLAG, UTOPIA_LANDMARKS, UTOPIA_STAR_STONES, UTOPIA_WISH_FLAG, utopiaFoundFlag, utopiaStarFlag } from './data/utopia';
 import { UTOPIA_CAMPS, utopiaCampFlag } from './data/utopiaTravel';
+import { ROUND_FLAG_IDS } from './data/windRound';
 import { SCENE_SEEN_FLAGS } from './sceneIds';
 import { SIGHT_SEEN_FLAGS } from './sights';
 
@@ -95,6 +96,8 @@ export const FLAG_REGISTRY: readonly FlagEntry[] = [
   { id: UTOPIA_WISH_FLAG, setBy: 'server' },
   // Ewa Utopia's camps (data/utopiaTravel.ts): the room sets one as the trainer first walks up to its fire (fast travel)
   ...UTOPIA_CAMPS.map((c) => ({ id: utopiaCampFlag(c.id), setBy: 'server' })),
+  // the bells of Skyrend (data/windRound.ts): the room sets them as somebody is heard or a flight ends (quest q18 counts five)
+  ...ROUND_FLAG_IDS.map((id) => ({ id, setBy: 'server' })),
 ];
 
 export const FLAG_IDS: ReadonlySet<string> = new Set(FLAG_REGISTRY.map((f) => f.id));

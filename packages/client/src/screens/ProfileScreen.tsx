@@ -11,6 +11,7 @@ import { Link, useLoaderData } from 'react-router';
 import type { profileLoader } from '../app/loaders';
 import { achievementProgress, achievementQuests, questStatus } from '../data/quests';
 import { BODY_CHOICES, TITLES, bodyPortrait } from '../data/trainer';
+import { flagTitlesOf } from '@ewa/content';
 import { useSessionStore } from '../state/session';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -90,11 +91,14 @@ function Achievements() {
   );
 }
 
+const NO_FLAGS: readonly string[] = [];
+
 export function ProfileScreen() {
   const close = useClosePanel();
   const { pub } = useLoaderData<typeof profileLoader>();
   const profile = useSessionStore((st) => st.profile);
   const badges = useSessionStore((st) => st.progression?.badges ?? pub?.badges ?? []);
+  const flags = useSessionStore((st) => st.progression?.flags) ?? NO_FLAGS;
   const fetcher = useIntent('/play/profile');
   const [title, setTitle] = useState(profile?.title ?? TITLES[0]!);
   const [body, setBody] = useState(profile?.body ?? BODY_CHOICES[0]!.id);
@@ -109,7 +113,8 @@ export function ProfileScreen() {
 
   if (profile === null) return null;
   const dirty = title !== profile.title || body !== profile.body || motto.trim() !== profile.motto;
-  const titles = TITLES.includes(profile.title) ? TITLES : [profile.title, ...TITLES];
+  // the free ones, what flags have earned (content `FLAG_TITLES`), and the one worn now whatever it is
+  const titles = [...new Set([...flagTitlesOf(flags), ...TITLES, profile.title])];
 
   return (
     <Panel
