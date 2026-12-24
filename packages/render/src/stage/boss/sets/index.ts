@@ -4,9 +4,10 @@ import { anvil } from './anvil.js';
 import { coils } from './coils.js';
 import { dark } from './dark.js';
 import { forge } from './forge.js';
+import { ledger } from './ledger.js';
 import { roots } from './roots.js';
 import { tide } from './tide.js';
 import { wall } from './wall.js';
 import { wind } from './wind.js';
 
-export const HALL_SETS: Readonly<Partial<Record<HallKind, HallFactory>>> = Object.freeze({ roots, forge, tide, coils, wall, dark, anvil, wind });
+export const HALL_SETS: Readonly<Partial<Record<HallKind, HallFactory>>> = Object.freeze({ roots, forge, tide, coils, wall, dark, anvil, wind, ledger });
