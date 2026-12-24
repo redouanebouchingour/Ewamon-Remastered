@@ -38,6 +38,8 @@ import { clamp, dot, float, fract, length, max, positionWorld, renderGroup, scre
 export const OCCLUSION = Object.freeze({
   /** Capsule radius (m) of the full fade, and where it has eased out. */
   innerM: 1.2, outerM: 1.8,
+  /** The adventure view's camera is 6 to 14 m away, not 20 to 34: the same radius would cut half a market stall out of the picture. */
+  adventureRadius: 0.5,
   /**
    * Occluders this close to the player (m, along the segment) are kept: the player's own surroundings stay. 1.0 until
    * the M3 review (R-all-6: a crown reaching down to chest height in that last metre stippled the player).
@@ -71,6 +73,8 @@ export interface OcclusionUniforms {
   readonly tCut: UniformNode<'float', number>;
   /** 0 … 1 (the host fades it out as a battle / inspector shot blends in). */
   readonly strength: UniformNode<'float', number>;
+  /** Scale of the capsule's radius (1 in the diorama, `adventureRadius` in the adventure view). */
+  readonly radius: UniformNode<'float', number>;
   /** 1 while the scene camera renders, 0 in every other render call (shadow maps, probes). */
   readonly pass: UniformNode<'float', number>;
 }
@@ -86,13 +90,15 @@ export function createOcclusionUniforms(): OcclusionState {
     to: uniform(new Vector3()).setName('ewaOccTo'),
     tCut: uniform(0).setName('ewaOccCut'),
     strength: uniform(0).setName('ewaOccStrength'),
+    radius: uniform(1).setName('ewaOccRadius'),
     pass: (pass as UniformNode<'float', number>).setName('ewaOccPass'),
   });
   return state;
 }
 
 /** Per frame: the camera position, the followed feet and the fade strength (0 turns it off). Zero allocation. */
-export function setOcclusion(u: OcclusionUniforms, camera: Vector3, feet: Vector3, strength: number): void {
+export function setOcclusion(u: OcclusionUniforms, camera: Vector3, feet: Vector3, strength: number, adventure = 0): void {
+  u.radius.value = 1 + (OCCLUSION.adventureRadius - 1) * Math.min(1, Math.max(0, adventure));
   u.from.value.copy(camera);
   u.to.value.set(feet.x, feet.y + OCCLUSION.chestM, feet.z);
   const len = u.from.value.distanceTo(u.to.value);
@@ -114,7 +120,7 @@ export function occlusionKeep(u: OcclusionUniforms): Node<'bool'> {
   const rel = positionWorld.sub(u.from);
   const t = clamp(dot(rel, ab).div(max(dot(ab, ab), float(1e-4))), 0, 1);
   const d = length(rel.sub(ab.mul(t)));
-  const inside = float(1).sub(smoothstep(float(OCCLUSION.innerM), float(OCCLUSION.outerM), d));
+  const inside = float(1).sub(smoothstep(u.radius.mul(OCCLUSION.innerM), u.radius.mul(OCCLUSION.outerM), d));
   const before = float(1).sub(smoothstep(u.tCut.sub(0.02), u.tCut, t));
   // M3 review R-all-9: the foreground volume — in front of the focus (horizontally toward the camera) and tall
   const toCam = vec2(u.from.x.sub(u.to.x), u.from.z.sub(u.to.z));
