@@ -31,6 +31,9 @@ const exe = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/ch
 const READY = `try { return window.__ewaSandbox ? __ewaSandbox.stats().drawCalls > 20 : window.__ewaWorld ? __ewaWorld.debug().zoneLoaded === true : location.pathname.endsWith('.txt') } catch { return false }`;
 /** After this long (ms) with others waiting, the rest of the shots queue again. */
 const TURN_MS = 80_000;
+/** Nobody's turn takes this long (ms): one that does has hung. */
+const STUCK_MS = 300_000;
+let guard;
 /** A Chrome that says nothing for this long (ms) is dead: it lost its GPU when the machine slept, say, and would hold the queue for ever. */
 const SILENT_MS = 60_000;
 /** The same for a script in the page: a long --eval plays whole battles. */
@@ -47,6 +50,9 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { stop(); process.exi
 async function turn() {
   gpu = await takeGpu();
   const began = Date.now();
+  // a page that hangs (the machine slept, the device was lost) must not keep the GPU from everybody else
+  clearInterval(guard);
+  guard = setInterval(() => { if (gpu !== null && Date.now() - began > STUCK_MS) { console.error(`no answer for ${STUCK_MS / 1000} s: the GPU goes back`); stop(); process.exit(3); } }, 5000);
   chrome = spawn(exe, ['--headless=new', `--remote-debugging-port=${opt.port}`, '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio',
   '--disable-features=BackForwardCache',   // each shot is a new page: the old ones would stay in memory, 1.4 GB apiece
   '--no-first-run', `--window-size=${w},${h}`, `--user-data-dir=${join(tmpdir(), 'ewa-shoot-profile')}`, 'about:blank'], { stdio: 'ignore' });
