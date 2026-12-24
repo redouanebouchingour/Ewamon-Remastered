@@ -1,4 +1,4 @@
-# /etc/caddy/Caddyfile — the one public entry. Caddy fetches and renews the TLS certificates itself.
+# /etc/caddy/Caddyfile: the one public entry. Caddy fetches and renews the TLS certificates itself.
 
 (ewamon) {
 	encode zstd gzip
