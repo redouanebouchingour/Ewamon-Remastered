@@ -9,7 +9,7 @@
  * Textures (client IMPLEMENTATION-NOTES "Creature textures"): a static holds its front's atlas while it stands.
  */
 import type { Group } from 'three/webgpu';
-import { getHeightfield, interiorAt, nearestWalkable, staticsFor } from '@ewa/content';
+import { interiorAt, staticSpot, staticsFor } from '@ewa/content';
 import type { LegendaryStatic, ZoneId } from '@ewa/content';
 import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
 import { speciesName } from '../data/content';
@@ -43,12 +43,10 @@ export interface PlacedStatic {
 export function visibleStatics(zoneId: ZoneId, flags: ReadonlySet<string>): PlacedStatic[] {
   const list = staticsFor(zoneId);
   if (list.length === 0) return [];
-  const h = getHeightfield(zoneId);
   const out: PlacedStatic[] = [];
   for (const st of list) {
     if (!flags.has(staticGateFlag(st)) || flags.has(st.flag)) continue;
-    const p = nearestWalkable(h, st.x, st.z, 8);
-    const [x, z] = p ?? [st.x, st.z];
+    const { x, z } = staticSpot(st);
     out.push({ species: st.species, level: st.level, flag: st.flag, x, z, interior: st.interior?.building ?? null });
   }
   return out;

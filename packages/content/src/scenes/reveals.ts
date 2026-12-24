@@ -25,9 +25,9 @@ const yours: ShotCam = {
 const whole = (h: number, side: 1 | -1 = 1, aim = 0.48, fov = 44): ShotCam => ({
   from: { pos: [side * (0.5 + h * 0.35), 0.45, 1.2 + h * 1.15], look: [0, h * aim, 0], fov }, to: { pos: [side * (0.35 + h * 0.25), 0.4, 1.6 + h * 1.3], look: [0, h * (aim + 0.02), 0], fov }, ease: 'out',
 });
-/** Its eyes. */
-const eyes = (h: number, side: 1 | -1 = 1): ShotCam => ({
-  from: { pos: [side * h * 0.3, h * 0.86, h * 1.15], look: { on: 'it', at: 'head' }, fov: 24 }, to: { pos: [side * h * 0.22, h * 0.86, h * 0.98], look: { on: 'it', at: 'head' }, fov: 22 }, ease: 'linear',
+/** Its eyes. `down`: how far (m) its face hangs under the top of its head (a mane). */
+const eyes = (h: number, side: 1 | -1 = 1, down = 0, fov = 24): ShotCam => ({
+  from: { pos: [side * h * 0.3, h * 0.86, h * 1.15], look: { on: 'it', at: 'head', off: [0, -down, 0] }, fov }, to: { pos: [side * h * 0.22, h * 0.86, h * 0.98], look: { on: 'it', at: 'head', off: [0, -down, 0] }, fov: fov - 2 }, ease: 'linear',
 });
 /** Yours again, over its shoulder: how small you are. */
 const overIt = (h: number): ShotCam => ({
@@ -97,7 +97,7 @@ const LEGENDARIES: readonly Reveal[] = [
     shots: (h) => [
       { ms: 2600, open: 'fade', cam: { from: { pos: [1.5, 0.7, D - 2.6], look: { on: 'you', at: 'head', off: [0, 0, 0] }, fov: 40 }, to: { pos: [1.3, 0.55, D - 2.3], look: { on: 'you', at: 'head', off: [0, 0.25, 0] }, fov: 38 }, ease: 'inOut' }, do: [dark(1), dark(1.7, 2400), { a: 'clip', who: 'you', clip: 'look_up', t: 500 }, { a: 'sfx', id: 'wind_gust', t: 600 }] },
       { ms: 3600, cam: whole(h, -1, 0.42), do: [hidden, named('sunjaw', 'Who laughs in the fire', 900), appear(), { a: 'walk', who: 'it', to: [0, 0, 0], ms: 650 }, dark(1.05, 500, 500), { a: 'sfx', id: 'impact_fire', t: 640 }, { a: 'shake', amount: 0.2, ms: 800, t: 640 }, { a: 'fx', fx: 'dust', at: [0, 0, 0], color: '#e8b27a', scale: 3, t: 640 }, { a: 'fx', fx: 'burst', at: [0, 0.3, 0], color: '#ffb13d', scale: 1.8, t: 640 }] },
-      { ms: 3400, cam: eyes(h), do: [{ a: 'face', who: 'it', toward: 0, ms: 200 }, ...cry('fire', 500), { a: 'fx', fx: 'embers', at: { on: 'it', at: 'chest' }, color: '#ff9a3d', scale: 2, t: 500 }] },
+      { ms: 3400, cam: eyes(h, 1, 0.3, 30), do: [{ a: 'face', who: 'it', toward: 0, ms: 200 }, ...cry('fire', 500), { a: 'fx', fx: 'embers', at: { on: 'it', at: 'chest' }, color: '#ff9a3d', scale: 2, t: 500 }] },
     ],
   },
   {

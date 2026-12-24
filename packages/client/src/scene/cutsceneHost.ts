@@ -3,7 +3,7 @@
  * world. World3D builds one per renderer, calls `frame` before each render and asks `active` where it would move the player.
  */
 import { Vector3 } from 'three';
-import { LEAGUE, ZONES, harvestStateFor, interiorAt, interiorsFor, leaderSpot, leadersOf, personLook, seatCrowd, staticsFor, zone as zoneDef } from '@ewa/content';
+import { LEAGUE, ZONES, harvestStateFor, interiorAt, interiorsFor, leaderSpot, leadersOf, personLook, seatCrowd, staticSpot, staticsFor, zone as zoneDef } from '@ewa/content';
 import type { CastMember, SceneAnchor, SceneDef, ZoneId } from '@ewa/content';
 import { SCENE, SCENE_ACTOR_PREFIX } from '@ewa/render';
 import type { CastBody, Part3, Renderer, SpriteDescriptor, WeatherKind } from '@ewa/render';
@@ -92,7 +92,7 @@ export function createCutsceneHost(d: CutsceneHostDeps): CutsceneHost {
       else if (a.kind === 'static') {
         const s = d.director.currentZone === null ? undefined : staticsFor(d.director.currentZone).find((q) => q.species === a.species);
         const p = d.selfPose();
-        if (s !== undefined) f = { x: s.x, z: s.z, yaw: Math.atan2(p.x - s.x, p.z - s.z) };
+        if (s !== undefined) { const at = staticSpot(s); f = { ...at, yaw: Math.atan2(p.x - at.x, p.z - at.z) }; }
       }
       else if (a.kind === 'player') { const p = d.selfPose(); f = { x: p.x, z: p.z, yaw: p.angle }; }
       else {
@@ -212,7 +212,7 @@ function doublesOf(zoneId: ZoneId | null, npcs: readonly string[]): readonly str
 function spotOf(zoneId: ZoneId, a: SceneAnchor, flags: ReadonlySet<string>): { readonly x: number; readonly z: number } | null {
   if (a.kind === 'point') return a;
   if (a.kind === 'npc') return zoneDef(zoneId).npcs.find((n) => n.id === a.id) ?? null;
-  if (a.kind === 'static') return staticsFor(zoneId).find((s) => s.species === a.species) ?? null;
+  if (a.kind === 'static') { const s = staticsFor(zoneId).find((q) => q.species === a.species); return s === undefined ? null : staticSpot(s); }
   if (a.kind !== 'hall') return null;
   const l = interiorsFor(zoneId).flatMap((h) => leadersOf(h)).find((x) => x.leagueId === a.leagueId);
   return l === undefined ? null : leaderSpot(l, flags);

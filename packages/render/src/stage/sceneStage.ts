@@ -152,7 +152,8 @@ export class SceneStage {
     for (const p of this.props.values()) { if (p.body.held !== undefined) this.hold(p.object, p.body.held); else if (p.body.on !== undefined) this.lay(p.object, p.body.on); }
     const c = this.d.rig.cine;
     this.d.lens?.(lensAt(c.pos.distanceTo(c.focus)));
-    for (const c of this.creatures.values()) c.bb.update(dtRealMs);
+    // its body may have come only now; what it does is the scene's to say
+    for (const c of this.creatures.values()) { c.bb.rigPlayer?.setRestless(false); c.bb.update(dtRealMs); }
   }
 
   private easeOut(dt: number): void {

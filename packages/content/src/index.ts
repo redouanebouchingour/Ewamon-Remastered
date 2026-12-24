@@ -27,7 +27,7 @@ import { interiorsFor } from './interiorIndex';
 import { LEAGUE, LEAGUE_REMATCH } from './data/league';
 import { QUESTS } from './data/quests';
 import { STORY } from './data/story';
-import { getHeightfield } from './heightfield';
+import { getHeightfield, nearestWalkable } from './heightfield';
 import type { Heightfield } from './heightfield';
 
 // ─── types (§3) ──────────────────────────────────────────────────────────────
@@ -548,6 +548,14 @@ export function staticsFor(zoneId: ZoneId): readonly LegendaryStatic[] {
   });
   staticsMemo.set(zoneId, out);
   return out;
+}
+/**
+ * Where a static of `staticsFor` really stands: the nearest walkable point, which is where the server measures its range from.
+ * The world, its cutscene and the server all have to use this one, or it is met on one spot and fought on another.
+ */
+export function staticSpot(st: Pick<LegendaryStatic, 'zoneId' | 'x' | 'z'>): { readonly x: number; readonly z: number } {
+  const p = nearestWalkable(getHeightfield(st.zoneId), st.x, st.z, 8);
+  return p === null ? { x: st.x, z: st.z } : { x: p[0], z: p[1] };
 }
 export function league(id: string): LeagueTrainer {
   return must(leagueById, 'league trainer', id);

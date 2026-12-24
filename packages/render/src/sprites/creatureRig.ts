@@ -162,6 +162,7 @@ export class CreatureRigPlayer {
   private scrubbing = false;
   private fidgetInS: number;
   private fidgetCount = 0;
+  private restless = true;
   private speed = 0;
   private disposed = false;
 
@@ -257,6 +258,14 @@ export class CreatureRigPlayer {
     this.flying = on;
   }
 
+  /** Whether it fidgets of its own accord while idling. A cutscene says no: a head turned away by chance spoils its close-up. */
+  setRestless(on: boolean): void {
+    if (on === this.restless) return;
+    this.restless = on;
+    // one it began by itself; a clip asked for after this plays out
+    if (!on && this.shot?.fidget === true) this.toLoop(this.loopName, RIG.loopFadeS);
+  }
+
   /** Whether the rig has a `fly` clip (a winged flier). */
   get canFly(): boolean {
     return this.actions.has('fly');
@@ -284,7 +293,7 @@ export class CreatureRigPlayer {
         if (!this.shot.hold) this.toLoop(this.loopName, RIG.backFadeS);
         else if (this.shot.name === 'windup' && (this.heldS += dtS) >= RIG.windupHoldS) this.toLoop(this.loopName, RIG.backFadeS);
       }
-    } else if (this.loopName === 'idle' && this.fidgets.length > 0 && (this.fidgetInS -= dtS) <= 0) {
+    } else if (this.restless && this.loopName === 'idle' && this.fidgets.length > 0 && (this.fidgetInS -= dtS) <= 0) {
       const name = this.fidgets[Math.floor(hash01(this.seed, ++this.fidgetCount) * this.fidgets.length)]!;
       this.playShot(name, this.actions.get(name)!, 1, false, true);
       this.fidgetInS = this.nextFidgetS();

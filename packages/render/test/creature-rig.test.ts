@@ -166,6 +166,23 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     p.dispose(); w.dispose();
   });
 
+  it('keeps still in a cutscene, and still plays what the scene asks of it', () => {
+    const p = player();
+    p.setRestless(false);
+    for (let t = 0; t < 30; t += 1 / 30) { p.setRestless(false); p.update(1 / 30, 0); expect(p.playing).toBe('idle'); }
+    p.play('idle_wave');
+    p.setRestless(false); p.update(1 / 30, 0);
+    expect(p.playing).toBe('idle_wave');
+    p.dispose();
+    // one it had begun by itself ends
+    const q = player();
+    for (let t = 0; q.playing !== 'idle_wave' && t < 20; t += 1 / 30) q.update(1 / 30, 0);
+    expect(q.playing).toBe('idle_wave');
+    q.setRestless(false);
+    expect(q.playing).toBe('idle');
+    q.dispose();
+  });
+
   it('the pool plays a rigged body in place of the static mesh, and drops it when models go off', async () => {
     const t = template(ALL);
     const src: CreatureModelSource = { model: () => Promise.resolve({ geometry: new BufferGeometry(), matrix: new Matrix4(), rig: t }), dispose: () => {} };

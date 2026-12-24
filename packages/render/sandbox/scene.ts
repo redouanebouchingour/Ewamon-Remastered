@@ -6,7 +6,7 @@
  * `__ewaSandbox.scene`: `load(id, part)`, `seek(ms)`, `play(on)`, `info()` (length, shots, lines), `ready()`, `cam()` (where the lens
  * stands now, in the part's own axes: paste it into a shot).
  */
-import { LEAGUE, beatDoneFlag, harvestStateFor, OPENING_EXIT, SCENES, SPECIES, STORY, compilePart, interiorsFor, leaderSpot, leadersOf, openingEnd, partTime, personLook, seatCrowd, staticsFor, zone, ZONES } from '@ewa/content';
+import { LEAGUE, beatDoneFlag, harvestStateFor, OPENING_EXIT, SCENES, SPECIES, STORY, compilePart, interiorsFor, leaderSpot, leadersOf, openingEnd, partTime, personLook, seatCrowd, staticSpot, staticsFor, zone, ZONES } from '@ewa/content';
 import type { CastMember, OpeningStarter, PartTimeline, SceneDef, ScenePart, ZoneId } from '@ewa/content';
 import { Vector3 } from 'three/webgpu';
 import { SCENE, part3Of } from '../src/index.js';
@@ -26,7 +26,7 @@ function frameOf(p: ScenePart): { x: number; z: number; yaw: number } {
   if (a.kind === 'point') return { x: a.x, z: a.z, yaw: a.yaw };
   if (a.kind === 'player') return { x: OPENING_EXIT.x, z: OPENING_EXIT.z, yaw: 0 };
   if (a.kind === 'npc') { const n = zone(p.zoneId!).npcs.find((x) => x.id === a.id)!; return { x: n.x, z: n.z, yaw: toward(n.x, n.z) }; }
-  if (a.kind === 'static') { const s = staticsFor(p.zoneId!).find((q) => q.species === a.species)!; return { x: s.x, z: s.z, yaw: toward(s.x, s.z) }; }
+  if (a.kind === 'static') { const s = staticSpot(staticsFor(p.zoneId!).find((q) => q.species === a.species)!); return { x: s.x, z: s.z, yaw: toward(s.x, s.z) }; }
   for (const hall of interiorsFor(p.zoneId!)) {
     const l = leadersOf(hall).find((x) => x.leagueId === a.leagueId);
     if (l !== undefined) { const at = leaderSpot(l, new Set(STORY.flatMap((b) => b.set))); return { x: at.x, z: at.z, yaw: l.yaw }; }

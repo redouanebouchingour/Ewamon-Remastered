@@ -1877,8 +1877,8 @@ story gate.
 
 A cutscene is data: `SceneDef { id, title, size: 'film' | 'scene' | 'talk' | 'reveal' | 'entrance', beatId?, phase?, recap, parts }`
 (`packages/content/src/scenes/types.ts`). A part is one place: its zone (`null` = wherever the player is), its `anchor` (an NPC, a
-league trainer's hall, a legendary that waits (`static`, turned to the player), a point, the player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
-reshuffled zone moves the scene with it. A person who is an NPC or a league trainer (`npc`) wears the look the game gives them.
+league trainer's hall, a legendary that waits (`static`, where it really stands: `staticSpot`, turned to the player), a point, the player), the light it asks for, its cast and its shots. Every position is `[right, up, forward]` in metres from the anchor, so a
+reshuffled zone moves the scene with it. A creature of the cast does not fidget by itself. A person who is an NPC or a league trainer (`npc`) wears the look the game gives them.
 
 - **Time.** `compilePart(part, { beat, voiceMs })` turns a part into one absolute timeline. A shot lasts as long as its lines need and
   at least `ms`; a line lasts as long as its recording (`voiceKey(speaker, text)`), or an estimate until it is recorded. Pure: the

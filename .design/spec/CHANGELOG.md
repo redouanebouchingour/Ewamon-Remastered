@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `00-spine.md` §3.23 · A legendary is met where it stands
+Why: the world and the server put a legendary on the nearest walkable point, its cutscene on the point as written. Sunjaw came down on a 43 degree slope with a boulder under him, Titanox stood on another. And a creature of the cast could turn its face away by chance in its own close-up (Voidraxis, Astaroth).
+Evidence: content `scenes.test.ts` (every legendary's spot is walkable), render `creature-rig.test.ts` (still in a scene, a clip asked for plays), client `legendary-statics.test.ts`; the scenes of all four moved legendaries looked at in the sandbox.
+Affects: `packages/content/src/index.ts` (`staticSpot`); `packages/client/src/scene/{LegendaryViews,cutsceneHost}.ts`; `packages/render/src/{sprites/creatureRig,stage/sceneStage}.ts`.
+
 ## 2026-12-24 · `40-pipelines.md` §40.1; `10-render.md` §10.4.1 · A 2D creature stands on the ground
 Why: the first wild creature of a new account hung a hand above its shadow. The normaliser anchors a sprite with its faintest pixels, the atlas drops those, and the manifest said 0.08 for all: 64 of the 432 sides stood higher than that, up to 0.225 of the cell.
 Evidence: `tools/sprite-pipeline/test/{bodyv,budget,manifest}.test.ts`; Mufflo looked at in a real battle on Mire Route, before and after.

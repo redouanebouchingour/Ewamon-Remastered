@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEAGUE, OPENING_EXIT, SCENES, SCENE_IDS, SPECIES, STARTER_SPOTS, STORY, getHeightfield, openingEnd, sceneForBeat, zone, ZONES } from '../src/index';
+import { LEAGUE, OPENING_EXIT, SCENES, SCENE_IDS, SPECIES, STARTER_SPOTS, STORY, getHeightfield, isWalkable, openingEnd, sceneForBeat, staticSpot, statics, staticsFor, zone, ZONES } from '../src/index';
 import { sceneErrors } from '../src/scenes/check';
 import type { SceneCheckContext } from '../src/scenes/check';
 import type { OpeningStarter } from '../src/index';
@@ -58,5 +58,15 @@ describe('scenes', () => {
     expect(broken({ parts: [{ ...p, cast: [] }] })).toContain('who is not in the cast');
     expect(broken({ parts: [{ ...p, shots: [{ ...p.shots[0]!, do: [{ a: 'clip', who: 'wynn', clip: 'moonwalk' }] }, ...p.shots.slice(1)] }] })).toContain('no clip moonwalk');
     expect(broken({ parts: [{ ...p, shots: [{ ...p.shots[0]!, do: [{ a: 'release', line: 5 }] }, ...p.shots.slice(1)] }] })).toContain('waits for line 6');
+  });
+});
+
+describe('where a legendary stands', () => {
+  it('is walkable ground, near the spot it was given', () => {
+    for (const s of statics()) {
+      const at = staticSpot(staticsFor(s.zoneId).find((q) => q.species === s.species)!);
+      expect(isWalkable(getHeightfield(s.zoneId), at.x, at.z), s.species).toBe(true);
+      if (s.interior === undefined) expect(Math.hypot(at.x - s.x, at.z - s.z), s.species).toBeLessThanOrEqual(8);
+    }
   });
 });
