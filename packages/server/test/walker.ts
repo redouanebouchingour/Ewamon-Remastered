@@ -94,6 +94,8 @@ export class Walker {
   msgs: Msg[] = [];
   readonly log: string[] = [];
   readonly stats: WalkStats = { metres: 0, handovers: 0, battles: 0, turns: 0, desyncs: 0, walkMs: 0, battleMs: 0 };
+  /** the last battle `fight` played */
+  private fought = '';
   private sdk!: SdkClient;
   private seq = 0;
   private budget = { ms: 0, tick: 0 };
@@ -605,9 +607,15 @@ export class Walker {
   /** Plays the battle that just started (its battleStart already received) to its end. */
   async fight(mode: Mode = { kind: 'win' }): Promise<FightResult> {
     const t0 = Date.now();
-    await waitFor(() => ofTypeIn(this.msgs, 'battleStart').length > 0, 5000);
-    const start = ofTypeIn(this.msgs, 'battleStart').at(-1)!;
+    // a battle not fought yet: on a loaded machine its start can come after `interact` gave up waiting, and the last one's is still here
+    const fresh = (): BattleStartMsg | undefined => {
+      const m = ofTypeIn(this.msgs, 'battleStart').at(-1);
+      return m === undefined || m.battleId === this.fought ? undefined : m;
+    };
+    await waitFor(() => fresh() !== undefined, 5000);
+    const start = fresh()!;
     const battleId = start.battleId;
+    this.fought = battleId;
     let state: BattleState = start.state;
     let seen = this.msgs.indexOf(start) + 1;
     const nextOfBattle = (): Msg | null => {
