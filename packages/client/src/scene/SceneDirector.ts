@@ -34,6 +34,7 @@ import { isRunFloor } from '../data/giantDen';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { reverbKindFor } from '../audio/mixer';
 import { PUSH_IN, RELEASE, UNDRESS_MS } from '../battle/constants';
+import { surfacesOf, warmSurfaces } from './surfaceWarm';
 import { HARVEST_LEVEL, withNeighbours, zoneSpecFor } from './zoneSpecFor';
 import type { HudWriter } from './HudWriter';
 import type { Interactable, InteractionTargets } from './interaction';
@@ -593,6 +594,8 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
   }
 
   let handleSpec: ReturnType<typeof zoneSpecFor> | null = null;
+  /** The latest `prepareZone`: only it goes on once its ground is laid out. */
+  let preparing = 0;
 
   function playBanner(name: string): void {
     if (bannerTimer !== null) clearTimeout(bannerTimer);
@@ -608,6 +611,7 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     const spec = withNeighbours(zoneSpecFor(z, h), z);   // E3: the skirt continues into the linked zones
     // E3: a handover keeps the next zone's texture sets through the old zone's dispose (shared surfaces stay resident)
     if (handle !== null) d.renderer.prepareHandover?.(spec);
+    preparing++;
     unload();
     handleSpec = spec;
     const zh = await d.renderer.loadZone(spec, { focus: focus ?? { x: z.spawn.x, z: z.spawn.z } });
@@ -681,7 +685,9 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     prepareZone(id, h, focus = null) {
       if (id === current) return Promise.resolve();
       const z = zoneDef(id);
-      return d.renderer.prepareZone?.(withNeighbours(zoneSpecFor(z, h), z), { focus }) ?? Promise.resolve();
+      const mine = ++preparing;
+      // the ground first, a few ms a frame; a later prepare or the crossing itself takes over
+      return warmSurfaces(surfacesOf(id), () => mine !== preparing || id === current).then((on) => (on ? d.renderer.prepareZone?.(withNeighbours(zoneSpecFor(z, h), z), { focus }) : undefined));
     },
     loadZone(id, h, focus = null) {
       const run = async (): Promise<void> => {
