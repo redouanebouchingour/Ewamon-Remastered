@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { Group, Mesh, MeshStandardNodeMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Scene, WGSLNodeBuilder, WebGPURenderer } from 'three/webgpu';
+import { positionWorld, sin, vec4 } from 'three/tsl';
+import { CompilePace, PACE_SLICE_MS, installCompilePace, pacedBuildAsync } from '../src/compilePace.js';
+import { pullWanted, type CompileItem } from '../src/renderer.js';
+
+type Builder = Parameters<typeof pacedBuildAsync>[0] & { scene: Scene; camera: PerspectiveCamera; vertexShader: string; fragmentShader: string; build(): unknown };
+
+function rig() {
+  const canvas = { style: {}, width: 1, height: 1, addEventListener(): void {}, removeEventListener(): void {}, getContext(): null { return null; } };
+  const renderer = new WebGPURenderer({ canvas: canvas as never });
+  const material = new MeshStandardNodeMaterial();
+  material.colorNode = vec4(sin(positionWorld), 1);
+  const mesh = new Mesh(new PlaneGeometry(), material);
+  const make = (): Builder => { const b = new WGSLNodeBuilder(mesh, renderer as never) as unknown as Builder; b.scene = new Scene(); b.camera = new PerspectiveCamera(); return b; };
+  return { renderer, make };
+}
+
+describe('shader builds beside the game', () => {
+  it('a paced build writes the shader three writes, and pauses after every stage', async () => {
+    const { make } = rig();
+    const whole = make(); whole.build();
+    let pauses = 0;
+    const paced = make(); await pacedBuildAsync(paced, () => { pauses++; return Promise.resolve(); });
+    expect(paced.fragmentShader).toBe(whole.fragmentShader);
+    expect(paced.vertexShader).toBe(whole.vertexShader);
+    expect(pauses).toBe(9);
+  });
+
+  it('only a background run waits for frames; a build somebody waits for goes three\'s own way', async () => {
+    let background = false; let own = 0;
+    const { make } = rig();
+    const backend = { createNodeBuilder: () => { const b = make(); b.buildAsync = () => { own++; return Promise.resolve(b); }; return b; } };
+    let clock = 0; let frames = 0;
+    installCompilePace({ backend } as unknown as WebGPURenderer, () => background, new CompilePace(() => (clock += PACE_SLICE_MS), () => { frames++; return Promise.resolve(); }));
+    const build = (): Promise<unknown> => (backend as unknown as { createNodeBuilder(o: unknown, r: unknown): Builder }).createNodeBuilder(null, null).buildAsync();
+    await build();
+    expect(own).toBe(1);
+    expect(frames).toBe(0);
+    background = true;
+    await build();
+    expect(own).toBe(1);
+    expect(frames).toBeGreaterThan(5);
+  });
+
+  it('one slice is shared by builds and units: small ones follow each other within a frame', () => {
+    let clock = 0; let frames = 0;
+    const p = new CompilePace(() => clock, () => { frames++; return Promise.resolve(); });
+    clock = PACE_SLICE_MS - 1; expect(p.pause()).toBeNull();
+    clock = PACE_SLICE_MS; expect(p.pause()).not.toBeNull();
+    expect(frames).toBe(1);
+  });
+
+  it('the hall the player just walked into is next, whatever stood before it', () => {
+    const root = new Group(); const hall = new Group(); hall.visible = false; root.add(hall);
+    const item = (parent: Object3D): CompileItem => { const o = new Object3D(); parent.add(o); return { object: o, owned: true }; };
+    const items = [item(root), item(root), item(root), item(hall), item(hall)];
+    const [, b, c, wall, floor] = items as [CompileItem, CompileItem, CompileItem, CompileItem, CompileItem];
+    const hidden = new Set([wall, floor]);
+    expect(pullWanted(items, 1, hidden)).toBe(false);
+    hall.visible = true;
+    expect(pullWanted(items, 1, hidden)).toBe(true);
+    expect(items.slice(1)).toEqual([wall, b, c, floor]);
+    expect(pullWanted(items, 2, hidden)).toBe(true);
+    expect(items.slice(2)).toEqual([floor, b, c]);
+    expect(pullWanted(items, 3, hidden)).toBe(false);
+  });
+});

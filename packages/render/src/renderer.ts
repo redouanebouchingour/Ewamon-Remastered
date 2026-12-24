@@ -59,6 +59,7 @@ import { QUALITY_PROFILES, recommendedQuality, type GraphicsQuality } from './qu
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
 import { installDepthTwins } from './materials/depthTwin.js';
 import { installLeanVelocity } from './lighting/lean.js';
+import { CompilePace, installCompilePace } from './compilePace.js';
 import { hideWaiting } from './matrices.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
 import type { NpcModels } from './stage/npcModels.js';
@@ -586,18 +587,33 @@ interface EarlyCompiles { readonly seen: Set<Object3D>; readonly keys: Set<strin
 function sameZone(a: ZoneSpec, b: ZoneSpec): boolean {
   return a.id === b.id && a.seed === b.seed && a.harvestLevel === b.harvestLevel;
 }
+/** Visible, and everything above it. */
+function isShown(o: Object3D | null): boolean {
+  for (let p = o; p !== null; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+
+/**
+ * Moves a unit that was hidden when its queue was made and shows now to the front of what is left (`items` from `next` on): the hall
+ * behind the door the player just went through. Until it is compiled it is not drawn at all. True when there was one.
+ */
+export function pullWanted(items: CompileItem[], next: number, hidden: ReadonlySet<CompileItem>): boolean {
+  if (hidden.size === 0) return false;
+  for (let i = next; i < items.length; i++) {
+    const it = items[i]!;
+    if (!hidden.has(it) || !isShown(it.object)) continue;
+    items.splice(i, 1);
+    items.splice(next, 0, it);
+    return true;
+  }
+  return false;
+}
+
 /** One `compileAsync` root; `owned` = zone meshes (released again when their zone is disposed mid-compile). */
-interface CompileItem { readonly object: Object3D; readonly owned: boolean }
+export interface CompileItem { readonly object: Object3D; readonly owned: boolean }
 /** Thrown inside three's compile loop for a unit whose zone was disposed: nothing further is built for it (T4). */
 const COMPILE_ABORT = new Error('@ewa/render: compile cancelled (the zone was disposed)');
 const VELOCITY = velocity as unknown as { setProjectionMatrix(m: Matrix4 | null): void };
-
-/** A low-priority slot before each background unit (T4): `scheduler.postTask('background')`, else a frame's worth. */
-function backgroundSlot(): Promise<void> {
-  const s = (globalThis as { scheduler?: { postTask?(cb: () => void, o: { priority: string }): Promise<void> } }).scheduler;
-  if (s?.postTask) return s.postTask(() => undefined, { priority: 'background' });
-  return new Promise((r) => setTimeout(r, 16));
-}
 
 /** `loadZone` options (addition, IMPLEMENTATION-NOTES Part 5, T4). */
 export interface LoadZoneOptions {
@@ -682,6 +698,12 @@ class RendererHost implements Renderer, HostContext {
   private passes: PassSwitches = ALL_PASSES_ON;
   private requestedPr: number;
   private resolutionScale = 1;
+  /** Background compile runs under way, and the queues somebody waits for (`compilePace.ts`). */
+  private readonly pacedRuns = new Set<CompileRun>();
+  private readonly pace = new CompilePace();
+  /** A unit the player is looking for (`wantedUnit`) compiles now: it does not take its time. */
+  private wanted = false;
+  private blockingQueues = 0;
   /** The foliage's depth goes first (`materials/depthTwin.ts`); off only to compare. */
   depthTwins = true;
   quality: GraphicsQuality;
@@ -778,6 +800,7 @@ class RendererHost implements Renderer, HostContext {
     this.persistent.push(...(subsystems.persistent?.(this) ?? []));
     hideWaiting(this.scene);
     installLeanVelocity();
+    installCompilePace(gpu, () => this.mayTakeTime(), this.pace);
     this.lighting.sunShadow.setStill(() => (this.zone !== null && !isDisposedHandle(this.zone) ? this.zone.group : null));
     installDepthTwins(gpu, this.camera3, () => this.depthTwins);
     this.installCompileAbort();
@@ -1022,6 +1045,8 @@ class RendererHost implements Renderer, HostContext {
     if (typeof gpu.compileAsync !== 'function') return;
     const t0 = this.clock !== null ? this.clock() : null;
     let next = 0; let done = 0; let objects = 0; let cast = 0;
+    const waiting = [...items];
+    const hidden = new Set(background ? waiting.filter((it) => !isShown(it.object)) : []);
     const workers = Math.max(1, Math.min(concurrency, items.length));
     const report = (fin: boolean): void => {
       const ms = t0 !== null && this.clock !== null ? this.clock() - t0 : null;
@@ -1030,13 +1055,16 @@ class RendererHost implements Renderer, HostContext {
       this.onCompileProgress?.({ phase, zone, loaded: background ? done : Math.floor((done + cast) / 2), total: items.length, done: fin, ms });
     };
     report(false);
+    if (background) this.pacedRuns.add(run); else this.blockingQueues++;
     this.beginCompileHold();
     try {
       const worker = async (): Promise<void> => {
         while (!run.cancelled && next < items.length) {
-          const item = items[next++]!;
+          if (background) this.wanted = pullWanted(waiting, next, hidden);
+          const item = waiting[next++]!;
           if (item.owned && !this.isGated(item.object)) { done++; continue; }   // compiled by another run meanwhile
-          if (background && run.urgent !== true) await backgroundSlot();
+          // in the main thread's idle time after a frame (`compilePace.ts`), unless somebody stands and waits for it
+          if (background && !this.wanted && run.urgent !== true) await this.pace.pause();
           if (run.cancelled) break;
           objects += await this.compileUnit(item, run);
           // wave 2: its shadow-pass variants too, before the unit is ungated (an ungated unit casts in the next static render)
@@ -1078,6 +1106,7 @@ class RendererHost implements Renderer, HostContext {
       else { await wave(scenes); if (!run.cancelled) await wave(shadows); }
     } finally {
       this.endCompileHold();
+      if (background) { this.pacedRuns.delete(run); this.wanted = false; } else this.blockingQueues--;
     }
     report(true);
   }
@@ -1815,6 +1844,13 @@ class RendererHost implements Renderer, HostContext {
   }
 
   setStars(share: number): void { this.sky.setStars(share); }
+
+  /** Whether shader builds may spread over the frames: only background runs are under way, and nobody waits for one of them. */
+  private mayTakeTime(): boolean {
+    if (this.wanted || this.blockingQueues > 0 || this.pacedRuns.size === 0) return false;
+    for (const r of this.pacedRuns) if (r.urgent === true) return false;
+    return true;
+  }
 
   private applyLodScale(): void {
     const own = QUALITY_PROFILES[this.quality].lodScale * (this.adventureView ? ADVENTURE_LOD_FACTOR : 1);

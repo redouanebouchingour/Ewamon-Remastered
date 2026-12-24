@@ -1,0 +1,86 @@
+/**
+ * Shader builds that share the frames they run beside (frame rate, 2026-12-24; IMPLEMENTATION-NOTES "A frame on a laptop"). After a
+ * zone's first view the rest of it compiles while the player walks. three builds a program's text in three stages and yields between
+ * them with `scheduler.yield()`, whose continuations run ahead of the next frame: all three, 25 to 40 ms each on a laptop, fell
+ * between the same two frames. In a background run a stage that used up its slice waits for the next frame to be drawn.
+ *
+ * `pacedBuildAsync` is three 0.186's `NodeBuilder.buildAsync` with that one difference; `test/three-internals.test.ts` holds the revision,
+ * `test/compile-pace.test.ts` the same shader text.
+ */
+import type { WebGPURenderer } from 'three/webgpu';
+import { nextFrame, nextSlice } from './steps.js';
+
+/** Build work between two frames of a background run (ms); a stage that is under way is finished. */
+export const PACE_SLICE_MS = 8;
+
+/** The one budget all background builds and units draw on: `pause` is null while the slice since the last frame has room. */
+export class CompilePace {
+  private t0: number;
+  constructor(private readonly now: () => number = () => performance.now(), private readonly wait: () => Promise<void> = nextFrame) { this.t0 = now(); }
+
+  pause(): Promise<void> | null {
+    if (this.now() - this.t0 < PACE_SLICE_MS) return null;
+    return this.wait().then(() => { this.t0 = this.now(); });
+  }
+
+  /** A run begins: its first unit right after a frame. */
+  begin(): Promise<void> { return this.wait().then(() => { this.t0 = this.now(); }); }
+}
+
+const BUILD_STAGES = ['setup', 'analyze', 'generate'] as const;
+const SHADER_STAGES = ['fragment', 'vertex', 'compute'] as const;
+
+/** The parts of three's `NodeBuilder` its own `buildAsync` uses. */
+interface BuilderLike {
+  readonly context: { readonly position?: { readonly isNode?: boolean } };
+  readonly flowNodes: Readonly<Record<string, readonly { build(b: BuilderLike): unknown }[]>>;
+  prebuild(): void;
+  setBuildStage(s: string | null): void;
+  setShaderStage(s: string | null): void;
+  flowNodeFromShaderStage(stage: string, node: unknown): unknown;
+  flowNode(node: unknown): unknown;
+  buildCode(): void;
+  buildUpdateNodes(): void;
+  buildAsync(): Promise<unknown>;
+}
+interface BackendLike { createNodeBuilder?(object: unknown, renderer: unknown): BuilderLike }
+
+/** `pause`: called after every shader stage of every build stage. */
+export async function pacedBuildAsync(b: BuilderLike, pause: () => Promise<void> | null): Promise<BuilderLike> {
+  b.prebuild();
+  for (const stage of BUILD_STAGES) {
+    b.setBuildStage(stage);
+    if (b.context.position?.isNode === true) b.flowNodeFromShaderStage('vertex', b.context.position);
+    for (const shader of SHADER_STAGES) {
+      b.setShaderStage(shader);
+      for (const node of b.flowNodes[shader]!) { if (stage === 'generate') b.flowNode(node); else node.build(b); }
+      const p = pause();
+      if (p !== null) await p;
+    }
+  }
+  b.setBuildStage(null);
+  b.setShaderStage(null);
+  b.buildCode();
+  b.buildUpdateNodes();
+  return b;
+}
+
+/**
+ * Every async build of `gpu` goes through `pacedBuildAsync`. `background()`: whether the build may take its time now (asked at every
+ * stage: a crossing that waits for the zone turns it off). Outside a background run the pause is a task, three's own `yieldToMain`.
+ */
+export function installCompilePace(gpu: WebGPURenderer, background: () => boolean, pace: CompilePace): void {
+  const backend = gpu.backend as unknown as BackendLike;
+  const make = backend.createNodeBuilder;
+  if (typeof make !== 'function') return;
+  backend.createNodeBuilder = function createNodeBuilder(object, renderer) {
+    const b = make.call(backend, object, renderer);
+    if (typeof b.buildAsync !== 'function') return b;
+    const own = b.buildAsync;
+    b.buildAsync = function buildAsync() {
+      return background() ? pacedBuildAsync(b, () => (background() ? pace.pause() : nextSlice())) : own.call(b);
+    };
+    return b;
+  };
+}
+
