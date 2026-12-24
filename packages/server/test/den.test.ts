@@ -104,7 +104,8 @@ async function fightChamber(pairs: readonly (readonly [Joined, Account])[]): Pro
       if (st.ended !== null || st.sides[0].party.every((p) => p.creature.hp <= 0)) continue;
       await send(j, 'raidAction', { raidId, round, action: chooseAction(st) });
     }
-    await waitFor(() => ofType(ja.msgs, 'raidEvents').some((m) => m.round >= round) || (ja.room.state.raid?.phase ?? 4) >= 3, 8000);
+    // this raid's rounds only: an earlier chamber's would let the count run ahead of the room
+    await waitFor(() => ofType(ja.msgs, 'raidEvents').some((m) => m.raidId === raidId && m.round >= round) || (ja.room.state.raid?.phase ?? 4) >= 3, 8000);
     round += 1;
   }
   await waitFor(() => ja.room.state.raid?.phase === 3, 8000);
