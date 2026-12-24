@@ -9,8 +9,8 @@
  * blades thin out with distance (each has its own random threshold, and those left grow wider), so nothing pops.
  *
  * They sway in the gust field the trees and the tall grass share (`materials/wind.ts` `gustField`), lean away from the
- * walkers (`SharedUniforms.push`), lie down under the zone's ground-cover discs (arena rings, revealed creatures), stay
- * inside the detail distance and fade where a pocket hall is entered.
+ * walkers (`SharedUniforms.push`), lie down under the zone's ground-cover discs (arena rings, revealed creatures), thin
+ * out past the detail distance and hide where a pocket hall is entered.
  */
 import {
   BufferAttribute, Color, DataTexture, DoubleSide, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Mesh,
@@ -41,6 +41,8 @@ export const MEADOW = Object.freeze({
   flowers: { cells: 50, period: 33 } as MeadowLayer,
   /** distances (m from the lens, at the adventure view's 44°): the near blades hand over to the far ones, which thin to nothing */
   handover: [12, 18] as const, fadeOut: [36, 66] as const, flowerOut: [22, 32] as const,
+  /** how far past the detail distance the last blades stand (times it): the setting was measured for the view from above */
+  detailReach: 2.2,
   /** the blades right before the lens shrink away (m) */
   lens: [0.9, 2.4] as const,
   /** the ground-cover discs' window: texels a side, metres a texel */
@@ -333,16 +335,17 @@ export class Meadow {
       const edge = smoothstep(0, 0.6, g.y.add(rnd.z.sub(0.5).mul(0.7)));
       const hand = smoothstep(M.handover[0], M.handover[1], dist);
       const fade = mix(mix(oneMinus(hand), hand.mul(oneMinus(smoothstep(M.fadeOut[0], M.fadeOut[1], dist))), isFar), oneMinus(smoothstep(M.flowerOut[0], M.flowerOut[1], dist)), isFlower);
-      const stay = smoothstep(rnd.y, rnd.y.add(0.18), fade.mul(1.18));
-      const blooms = mix(float(1), smoothstep(rnd.w, rnd.w.add(0.12), g.w), isFlower);
+      // the detail distance: whole to its radius, then thinner and thinner to `detailReach` times that (never a ring)
       const fld = detailState.uniform as unknown as V4;
-      const inDetail = oneMinus(smoothstep(fld.z.sub(fld.w), fld.z, length(w.sub(fld.xy))));
+      const inDetail = oneMinus(smoothstep(fld.z.mul(0.8), fld.z.mul(M.detailReach), length(w.sub(fld.xy))));
+      const stay = smoothstep(rnd.y, rnd.y.add(0.18), fade.mul(inDetail).mul(1.18));
+      const blooms = mix(float(1), smoothstep(rnd.w, rnd.w.add(0.12), g.w), isFlower);
       const win = this.window as unknown as V3;
       const mv = w.sub(win.xy).mul(win.z).toVar() as unknown as V2;
       const inWin = step(0, mv.x).mul(step(mv.x, 1)).mul(step(0, mv.y)).mul(step(mv.y, 1));
       const disc = mix(float(1), texture(this.discs, mv).level(float(0)).x, inWin);
       const wilt = oneMinus((harvestBlend(u, w) as F).mul(0.45));
-      const stand = edge.mul(stay).mul(blooms).mul(inDetail).mul(smoothstep(M.lens[0], M.lens[1], near)).mul(disc).mul(wilt).toVar() as unknown as F;
+      const stand = edge.mul(stay).mul(blooms).mul(smoothstep(M.lens[0], M.lens[1], near)).mul(disc).mul(wilt).toVar() as unknown as F;
 
       const cs = rnd.x.cos().toVar(); const sn = rnd.x.sin().toVar();
       const turn = (x: Node<'float'>, y: Node<'float'>): V2 => vec2(cs.mul(x).sub(sn.mul(y)), sn.mul(x).add(cs.mul(y))) as unknown as V2;

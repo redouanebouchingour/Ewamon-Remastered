@@ -3665,15 +3665,23 @@ The adventure view looks along the ground, and the ground was a flat texture wit
 - **Flowers** are stems with a nodding head, in the meadow. `flower_patch` is no longer a scatter kind: the scatter's points, the
   verge clusters and the hand-placed props are discs in the map. `buildFlowers` is left for the halls.
 - **Bushes** (`buildBush`): two or three lobes; half the cards stand edge-first out of the lobe, so leaves break the outline.
-- **Tall grass** is 1.38 times as tall (`GRASS_SHAPES`), so an encounter patch stands over the carpet at knee to hip.
-- **Far trees**: lod1 / lod2 crowns have more, smaller cards (six read as a plate on a pole), and the skirt's treeline runs 46 m
+  A biome whose bush leaf is grass (salt) grows `buildTussock` instead, one with needles a low mountain pine: leaf cards cut
+  from those two textures are hay bales and floating planks at eye level.
+- **Tall grass** is 1.38 times as tall (`GRASS_SHAPES`) and tinted cooler and deeper than the meadow (`TALL_GRASS_TINTS`), so an
+  encounter patch stands over the carpet at knee to hip and shows as one from afar.
+- **Loose tufts** (`grass_tuft`) are only scattered where the meadow grows in patches (`CLOSED_CARPET`); under a closed carpet
+  they cost thousands of instances nobody saw. A town without encounter grass then binds one material less.
+- **Trees**: a lower storey of clumps round the trunk (`midClumps`), conifers with their boughs hung in skirts (`boughs`; the
+  cards lay flat and read as shelves), dead trees that keep their arms at every tier. lod1 / lod2 crowns have more, smaller
+  cards (six read as a plate on a pole), and the skirt's treeline runs 46 m
   deep instead of 26, thinner and taller toward the back (`TREELINE`). Crowns past the first rank are not given to the
   collider: no camera reaches them.
 - **Water** (`materials/graph.ts` `WATER_LOOK`): index of refraction 1.75 instead of 1.333 (deviates from §10.5.6), so the sky
-  takes over at the angles this camera sees; a third ripple set running with the wind; ripples lie down with distance; on
+  takes over at the angles this camera sees; three ripple sets, each at its own angle (on shared axes they wove a cloth), one
+  running with the wind; ripples lie down with distance; the caustic net is finer and stays within 15 m; the foam is lace; on
   `medium` / `low` (no backdrop copy) the shallow bed shows as a colour that sinks away over the first metre.
-- **Path rims** (`terrain/mesh.ts` `RIM`): the path and worn-earth lines are wander by a hand or two. Footsteps still
-  read `splatAt`, so a puff may differ from the drawn ground by up to 0.45 m at a rim.
+- **Path rims** (`terrain/mesh.ts` `RIM`): the path and worn-earth lines wander by a hand or two and the blades grow over them. Footsteps
+  still read `splatAt`, so a puff may differ from the drawn ground by up to 0.4 m at a rim.
 
 ## The over-the-shoulder battle (2026-12-24; deviates from SPEC §10.7.4 / §10.7.5: 12 m, -28°, +12°, the CameraWork rows, 5.5 m)
 

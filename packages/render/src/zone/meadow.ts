@@ -57,10 +57,10 @@ export const MEADOW_STYLES: Readonly<Record<Biome, MeadowStyle>> = {
   marrow: { tips: ['#bb9f66', '#a08a55'], height: 0.24, width: 0.65, cover: 0.38, patch: 0.09, frost: 0, flowers: 0.16, petals: ['#ffd98a', '#ff9f6b', '#fff0cc', '#e8785a'], glow: null },
   forge: { tips: ['#7c7a50', '#8f8352'], height: 0.18, width: 0.8, cover: 0.55, patch: 0.075, frost: 0, flowers: 0.14, petals: ['#ffe08a', '#f4efe2', '#e07a4a', '#ffd05a'], glow: null },
   // tussocks through the snow
-  sky: { tips: ['#7f9480', '#93a08c'], height: 0.2, width: 0.75, cover: 0.34, patch: 0.095, frost: 0.85, flowers: 0.1, petals: ['#dfe9ff', '#a9c4ff', '#ffffff', '#c8b8f4'], glow: null },
+  sky: { tips: ['#6f8570', '#87957f'], height: 0.23, width: 0.75, cover: 0.42, patch: 0.095, frost: 0.85, flowers: 0.1, petals: ['#dfe9ff', '#a9c4ff', '#ffffff', '#c8b8f4'], glow: null },
   // star sedge and void grass: few, and lit from inside at night
-  shrine: { tips: ['#3f7180', '#5a86a0'], height: 0.2, width: 0.6, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.14, petals: ['#9fe8ff', '#c9f4ff', '#8fb8ff', '#d8c8ff'], glow: '#3fd0e8' },
-  rift: { tips: ['#6a4f8e', '#8a5aa0'], height: 0.22, width: 0.65, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.12, petals: ['#e08cff', '#b48cff', '#ff8ce0', '#d8c8ff'], glow: '#a050f0' },
+  shrine: { tips: ['#3f7180', '#5a86a0'], height: 0.2, width: 0.6, cover: 0.42, patch: 0.1, frost: 0, flowers: 0.14, petals: ['#9fe8ff', '#c9f4ff', '#8fb8ff', '#d8c8ff'], glow: '#3fd0e8' },
+  rift: { tips: ['#6a4f8e', '#8a5aa0'], height: 0.22, width: 0.65, cover: 0.42, patch: 0.1, frost: 0, flowers: 0.12, petals: ['#e08cff', '#b48cff', '#ff8ce0', '#d8c8ff'], glow: '#a050f0' },
 };
 
 /** Zones and region looks that grow their own way over their biome's style. */

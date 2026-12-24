@@ -182,7 +182,7 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     const cp = createPrng(seed ^ (0x9e37 + t * 7919));
     if (shape.conifer) {
       const whorls = t === 0 ? 8 : t === 1 ? 6 : 4;
-      boughs(tiers[t]!, leaf, cp, { y0: H * 0.3, y1: H * 0.98, r0: s * 1.95, r1: s * 0.33, whorls, per: Math.max(3, Math.round(count / whorls)), overlap: t === 2 ? 1.25 : 1.05, axis: (y) => axis(Math.min(y, trunkTop)) });
+      boughs(tiers[t]!, leaf, cp, { y0: H * 0.36, y1: H * 0.98, r0: s * 1.65, r1: s * 0.3, whorls, per: Math.max(3, Math.round(count / whorls)), overlap: t === 2 ? 1.25 : 1.05, axis: (y) => axis(Math.min(y, trunkTop)) });
       return;
     }
     if (clumps.length === 0) return;
