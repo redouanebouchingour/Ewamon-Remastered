@@ -86,8 +86,8 @@ describe('the journal', () => {
   it('does not tell a new trainer how it ends', () => {
     const none = { quests: {}, questsClaimed: [] };
     const listed = storyQuests().filter((q) => questOffered(q, none)).map((q) => q.id);
-    expect(listed).toHaveLength(12);
-    expect(listed).not.toContain('q17_second_climb');
+    for (const id of ['q11_first_night', 'q14_harmonic_cycle', 'q15_divided_core', 'q16_hands_word_name', 'q17_second_climb']) expect(listed).not.toContain(id);
+    expect(listed).toEqual(expect.arrayContaining(['q01_first_witness', 'q06_the_deep_cut', 'q10_restore_the_grove']));
     const champion = { quests: { q17_second_climb: { champion: { count: 1, done: true } } }, questsClaimed: [] };
     expect(questOffered(QUESTS.find((q) => q.id === 'q17_second_climb')!, champion)).toBe(true);
   });
