@@ -74,16 +74,13 @@ button.entry {
 }
 
 .label {
-  overflow: hidden;
   color: var(--text-hi);
   font-family: var(--face-display);
   font-size: var(--t-h3);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: 0.02em;
-  text-overflow: ellipsis;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .note {
@@ -149,4 +146,18 @@ button.entry {
 
 .soon b {
   color: var(--text-hi);
+}
+
+@media (max-width: 1260px) {
+  .grid {
+    gap: var(--s-4);
+  }
+
+  .entry {
+    padding: var(--s-3);
+  }
+
+  .entry > svg {
+    display: none;
+  }
 }

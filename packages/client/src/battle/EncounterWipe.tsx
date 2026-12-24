@@ -3,7 +3,7 @@
  * text does. Wild: three slashes in the foe's type colour sweep the screen. Trainers have none: their battle opens with the
  * staged face-off (battle/faceoff.ts). Legendary / raid: the world closes to an iris ringed in
  * the type colour, slowly. Shiny: a gold flash and a scatter of sparkles. Reduced motion: a short dark dip, for every
- * kind. The white flash follows the "Screen flash" setting. Non-blocking (pointer-events none), decorative (aria-hidden):
+ * kind. The white flash follows the "Flashes" setting. Non-blocking (pointer-events none), decorative (aria-hidden):
  * the battle announces itself through the panel.
  */
 import { useEffect } from 'react';
@@ -33,7 +33,7 @@ export function EncounterWipe() {
   const iris = fx.kind === 'legendary' || fx.kind === 'raid';
   return (
     <div className={cx(s.layer, s[fx.kind])} data-testid="encounterwipe" data-kind={fx.kind} data-type={fx.type} aria-hidden="true">
-      {flash && <span className={s.flash} />}
+      {flash && <span className={s.flash} data-flash />}
       {fx.kind === 'wild' && (
         <>
           <span className={cx(s.slash, s.slash1)} />

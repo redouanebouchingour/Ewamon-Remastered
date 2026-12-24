@@ -172,6 +172,7 @@ export interface BattleControllerDeps {
   readonly send: <K extends ClientMessageType>(type: K, payload: ClientPayload<K>) => void;
   readonly reduced: () => boolean;
   readonly instantText: () => boolean;
+  readonly fastText?: () => boolean;
   /** Where the local player stands (the arena's fallback centre). */
   readonly selfPosition: () => { readonly x: number; readonly z: number };
   /** `room.state.battles.get(id)` (x, z), when it has arrived. */
@@ -714,6 +715,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     ...(foe?.league != null ? { boss: { turn: !turnedDone && st.turn > 0, partySize: st.sides[seat === 0 ? 1 : 0].party.length } } : {}),
     seat,
     instantText: deps.instantText(),
+    fastText: deps.fastText?.() === true,
     ...spectatorCtx(),
   });
 
@@ -1018,7 +1020,8 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
 
   function startLogTimer(): void {
     if (logTimer !== null) return;
-    logTimer = setInterval(() => flushLog(), LOG_DWELL_MIN);
+    // half the usual wait between two lines, so that fast ones are not held back
+    logTimer = setInterval(() => flushLog(), LOG_DWELL_MIN / 2);
   }
   function stopLogTimer(): void {
     if (logTimer !== null) clearInterval(logTimer);

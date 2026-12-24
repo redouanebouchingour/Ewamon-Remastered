@@ -109,7 +109,7 @@ export function ChainsFx({ k }: FxProps) {
         {WARD_SHARDS.map((p, i) => (
           <polygon key={i} className={x.wardShard} style={cssVars({ '--tx': `${p.tx}px`, '--ty': `${p.ty}px`, '--r': `${p.r}deg` })} points={p.points} fill="#cfe2f4" fillOpacity="0.75" stroke="#fff" strokeWidth="2" />
         ))}
-        <circle className={x.flash} r="210" fill="url(#ewa-sig-chain-blast)" />
+        <circle data-flash className={x.flash} r="210" fill="url(#ewa-sig-chain-blast)" />
         <g className={x.rays}>
           {RAYS.map((a) => (
             <g key={a} className={k.vb} transform={`rotate(${a})`}>

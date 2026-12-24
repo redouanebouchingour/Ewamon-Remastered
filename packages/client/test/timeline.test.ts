@@ -387,3 +387,20 @@ describe('move animation registry', () => {
     expect(tl.frames.filter((f) => f.k === 'pose' && f.who.side === 0 && f.pose === 'idle').length).toBeGreaterThan(1);
   });
 });
+
+describe('text speed (Settings, Battle)', () => {
+  /** the shortest wait between two log lines that follow each other */
+  const wait = (o: Partial<TimelineCtx>): number => {
+    const lines: BattleEvent[] = [
+      { t: 'moveFailed', who: A, move: null, reason: 'noEffect' },
+      { t: 'moveFailed', who: B, move: null, reason: 'noEffect' },
+    ];
+    const at = buildTimeline(lines, { ...ctxFor(null), ...o }).frames.filter((f) => f.k === 'log').map((f) => f.at);
+    return at[1]! - at[0]!;
+  };
+  it('fast waits half as long as normal for the next line, instant not at all', () => {
+    expect(wait({})).toBe(600);
+    expect(wait({ fastText: true })).toBe(300);
+    expect(wait({ instantText: true })).toBe(0);
+  });
+});

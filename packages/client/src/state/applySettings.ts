@@ -1,6 +1,7 @@
 /**
  * Mirrors SettingsState onto the document and the renderer (SPEC §20.8.2–§20.8.4):
  *   :root[data-reduced="1"]   every --motion-* token is 0ms (tokens.css)
+ *   :root[data-flashes="off"]  whatever is marked `data-flash` is not drawn (global.css)
  *   :root[data-cb="<mode>"]   the colourblind type palette (tokens.css)
  *   --ui-scale                the text size alone (§20.8.4)
  *   --interface-scale         the root's font size, so everything: the stylesheets' lengths are in rem (vite/interfaceScale.ts).
@@ -24,6 +25,8 @@ export interface EffectiveSettings {
   /** the whole interface: the window's share and the player's choice */
   readonly interfaceScale: number;
   readonly colorblind: Colorblind;
+  /** bright flashes may be shown (battle/flashGuard.ts counts them) */
+  readonly flashes: boolean;
   /** how fast a battle plays */
   readonly battleRate: number;
 }
@@ -45,6 +48,7 @@ function compute(): EffectiveSettings {
     uiScale: s.accessibility.uiScale,
     interfaceScale: typeof window === 'undefined' ? 1 : interfaceScale(s.accessibility.interfaceSize, window.innerWidth, window.innerHeight),
     colorblind: s.accessibility.colorblind,
+    flashes: s.accessibility.screenFlash && !reduced,
     battleRate: Number(s.accessibility.battleSpeed),
   };
 }
@@ -53,6 +57,7 @@ function writeDocument(e: EffectiveSettings): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset['reduced'] = e.reduced ? '1' : '0';
+  root.dataset['flashes'] = e.flashes ? 'on' : 'off';
   if (e.colorblind === 'none') delete root.dataset['cb'];
   else root.dataset['cb'] = e.colorblind;
   root.style.setProperty('--ui-scale', String(e.uiScale));

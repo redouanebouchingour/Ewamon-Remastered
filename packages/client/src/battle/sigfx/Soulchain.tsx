@@ -96,7 +96,7 @@ export function SoulchainFx({ k }: FxProps) {
           <ellipse cx="0" cy="150" rx="240" ry="54" fill="#3fe0e0" fillOpacity="0.12" stroke="#3fe0e0" strokeWidth="5" />
           <ellipse className={x.bindDash} cx="0" cy="150" rx="205" ry="44" fill="none" stroke="#ffd45a" strokeWidth="4" strokeDasharray="24 18" />
         </g>
-        <circle className={x.flash} r="210" fill="url(#ewa-sig-soul-core)" />
+        <circle data-flash className={x.flash} r="210" fill="url(#ewa-sig-soul-core)" />
         <circle className={x.shock} r="150" fill="none" stroke="#3fe0e0" strokeWidth="10" />
         {/* the rings drop round the target and tighten */}
         {DROPS.map((r, i) => (

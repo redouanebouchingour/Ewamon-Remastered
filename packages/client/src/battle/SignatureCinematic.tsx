@@ -127,7 +127,7 @@ export function SignatureCinematic() {
       )}
       <div className={`${s.bar} ${s.top}`} />
       <div className={`${s.bar} ${s.bot}`} />
-      {!cue.reduced && <div className={s.flash} />}
+      {!cue.reduced && <div className={s.flash} data-flash />}
     </div>
   );
 }

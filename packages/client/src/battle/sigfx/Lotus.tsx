@@ -98,7 +98,7 @@ export function LotusFx({ k }: FxProps) {
         <g className={k.vb} transform="translate(0 150) scale(1 0.3)">
           <circle className={l.ring} r="190" fill="none" stroke="#e8fbff" strokeWidth="10" />
         </g>
-        <circle className={l.flash} cy="-40" r="210" fill="url(#ewa-sig-lotus-powder)" />
+        <circle data-flash className={l.flash} cy="-40" r="210" fill="url(#ewa-sig-lotus-powder)" />
         <g className={l.lotus}>
           {LOTUS.map((p, i) => (
             <g key={i} className={k.vb} transform={`translate(${p.x} 150) rotate(${p.a})`}>

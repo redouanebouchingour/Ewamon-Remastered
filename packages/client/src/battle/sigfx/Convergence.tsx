@@ -87,7 +87,7 @@ export function ConvergenceFx({ k }: FxProps) {
 
       {/* the burst on the target: a flash, four rings of the four elements, sparks */}
       <g className={k.atD}>
-        <circle className={c.flash} cy="-20" r="230" fill="url(#ewa-sig-conv-core)" />
+        <circle data-flash className={c.flash} cy="-20" r="230" fill="url(#ewa-sig-conv-core)" />
         {ELEMENTS.map((e, i) => (
           <circle
             key={e.id}

@@ -572,6 +572,7 @@ class World implements World3D {
       send: (type, payload) => this.ws.send(type, payload),
       reduced: () => getEffectiveSettings().reduced,
       instantText: () => useSettingsStore.getState().accessibility.battleTextSpeed === 'instant',
+      fastText: () => useSettingsStore.getState().accessibility.battleTextSpeed === 'fast',
       selfPosition: () => ({ x: this.input.pose.x, z: this.input.pose.z }),
       summaryAt: (id) => {
         const b = this.room?.state.battles?.get(id);

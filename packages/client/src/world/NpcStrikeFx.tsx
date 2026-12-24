@@ -13,7 +13,7 @@ export function NpcStrikeFx() {
   if (hit === null) return null;
   return (
     <div key={hit.seq} className={s.layer} data-kind={hit.kind} aria-hidden="true" data-testid="npc-strike">
-      <div className={s.flash} />
+      <div className={s.flash} data-flash />
       <p className={s.burst} onAnimationEnd={clearHit}>
         {WORD[hit.kind]}
       </p>

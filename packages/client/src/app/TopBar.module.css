@@ -68,8 +68,10 @@
   flex-direction: column;
   justify-content: center;
   gap: 0;
-  flex: none;
+  /* the first to give way when the words are large: the map and the minimap know where this is too */
+  flex: 0 1 auto;
   min-inline-size: 0;
+  overflow: hidden;
   font-family: var(--face-display);
   text-transform: uppercase;
 }
@@ -81,6 +83,8 @@
   font-weight: 800;
   font-style: italic;
   letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -118,7 +122,7 @@
   display: flex;
   align-items: center;
   gap: var(--s-1);
-  min-inline-size: 0;
+  flex: none;
   margin-inline: auto;
 }
 
@@ -456,6 +460,21 @@
 
   .link {
     padding: 0 var(--s-3);
+  }
+}
+
+/* a large interface in a small window: the names stay, their key chips are in the menu */
+@media (max-width: 1200px) {
+  .link .key {
+    display: none;
+  }
+
+  .bar {
+    gap: var(--s-3);
+  }
+
+  .brandSlab {
+    padding: 0 var(--s-5) 0 var(--s-3);
   }
 }
 

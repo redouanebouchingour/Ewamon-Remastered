@@ -97,7 +97,7 @@ export function HatchReveal() {
         ) : (
           <Egg size="xl" bandborn={c.bandborn === true} stage={phase === 'crack' ? 'crack' : 'wobble'} />
         )}
-        {phase === 'reveal' && <span className={s.flash} />}
+        {phase === 'reveal' && <span className={s.flash} data-flash />}
       </div>
       <div className={s.banner} role="status" aria-live="polite">
         {phase === 'reveal' ? (

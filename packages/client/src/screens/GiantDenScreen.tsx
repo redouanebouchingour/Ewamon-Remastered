@@ -116,7 +116,6 @@ function DenBody() {
           <ol className={s.strata} aria-label="The chambers">
             {Array.from({ length: DEN_CHAMBERS }, (_, i) => (
               <li key={i} className={cx(s.stratum, i === DEN_CHAMBERS - 1 && s.stratumDeep)} data-type={i === DEN_CHAMBERS - 1 ? info.legend.type : undefined} data-testid={`den-chamber-${i}`}>
-                <span className={s.stratumBar} aria-hidden />
                 <span className={s.stratumLabel}>{chamberName(i)}</span>
                 <span className={s.stratumPlace}>{i === DEN_CHAMBERS - 1 ? speciesName(info.legend.species) : 'Two tunnels'}</span>
                 <span className={s.stratumPiece}>{i === DEN_CHAMBERS - 1 ? 'It waits at the bottom' : 'The crew votes.'}</span>

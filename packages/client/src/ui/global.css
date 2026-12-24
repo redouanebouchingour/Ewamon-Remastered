@@ -123,6 +123,11 @@ img {
   white-space: nowrap;
 }
 
+/* Settings, Comfort: no flashes (a flash that is one element of a film or an effect) */
+:root[data-flashes='off'] [data-flash] {
+  display: none;
+}
+
 /* the fading copy of a closed panel or dialog (ui/ghostExit.ts): nothing in it animates in again */
 [data-ghost] * {
   animation: none !important;

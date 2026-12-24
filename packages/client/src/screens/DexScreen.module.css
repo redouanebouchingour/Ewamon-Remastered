@@ -1,7 +1,6 @@
 /*
  * Broadcast (2026-10-11): the witnessed count is the largest number in the UI (--t-hero); each entry is a carbon
- * tile headed by a band — the type colour when recorded, a fog hatch when only seen, nothing when unknown — matching
- * the segmented bar (recorded paper, seen hatched fog, unknown graphite).
+ * tile; the sprite's slab says its type and whether it is recorded, seen or unknown.
  */
 
 .search {
@@ -295,7 +294,7 @@
   text-align: center;
 }
 
-/* recorded: the number on its type colour (the tile's top band); seen: on graphite */
+/* recorded: the number on its type colour (the slab under its sprite); seen: on graphite */
 .row.caught .num {
   background: var(--tc, var(--text-hi));
   color: var(--tc-ink, var(--bg-0));
@@ -322,10 +321,6 @@
   font-size: var(--t-body);
 }
 
-.row::before {
-  display: none;
-}
-
 .entry {
   position: relative;
   display: flex;
@@ -333,7 +328,7 @@
   align-items: center;
   gap: var(--s-2);
   inline-size: 100%;
-  padding: var(--s-6) var(--s-3) var(--s-4);
+  padding: var(--s-5) var(--s-3) var(--s-4);
   border: none;
   border-radius: 0;
   background: var(--bg-2);
@@ -346,36 +341,14 @@
     background-color var(--motion-ui) var(--ease-out);
 }
 
-/* the band on top of each tile */
-.entry::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 6px;
-  background: var(--bg-3);
-}
-
 .entry:hover {
   background: var(--bg-3);
   z-index: 1;
 }
 
-.caught::before {
-  background: var(--tc, var(--text-hi));
-}
-
-.seen::before {
-  background: repeating-linear-gradient(-45deg, var(--text-2) 0 3px, transparent 3px 7px);
-}
-
 .unknown {
   background: var(--bg-1);
   box-shadow: inset 0 0 0 1px var(--line-1);
-}
-
-.unknown::before {
-  display: none;
 }
 
 .unknown:hover {
@@ -600,4 +573,27 @@
   position: static;
   grid-column: 4;
   grid-row: 1;
+}
+
+/* a low window: the count steps back, so that creatures are on the first screen */
+@media (max-height: 820px) {
+  .hero {
+    margin-bottom: var(--s-4);
+    padding: var(--s-3) var(--s-5);
+  }
+
+  .count {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s-4);
+  }
+
+  .countValue {
+    font-size: var(--t-h1);
+    line-height: 1;
+  }
+
+  .countTotal {
+    font-size: var(--t-h3);
+  }
 }

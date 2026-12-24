@@ -4,7 +4,6 @@
  * always shows. Two creatures struck in the same moment are one flash. With the Flashes setting off, or under reduced motion, there are none.
  */
 import { getEffectiveSettings } from '../state/applySettings';
-import { useSettingsStore } from '../state/settings';
 
 export const FLASHES_PER_SECOND = 3;
 /** Closer together than this, two are seen as one. */
@@ -27,7 +26,7 @@ export function createFlashGuard(on: () => boolean, now: () => number = () => pe
   };
 }
 
-export const flashesOn = (): boolean => useSettingsStore.getState().accessibility.screenFlash && !getEffectiveSettings().reduced;
+export const flashesOn = (): boolean => getEffectiveSettings().flashes;
 
 /** One for the whole screen: a flash in the ring and one over the picture count together. */
 export const mayFlash = createFlashGuard(flashesOn);

@@ -115,6 +115,8 @@ export interface TimelineCtx {
   readonly seat?: 0 | 1;
   /** Settings › battle text speed 'instant' (§20.8.6): LOG_DWELL_MIN = 0 and HP_DRAIN = 0, nothing else changes. */
   readonly instantText?: boolean;
+  /** Settings › battle text speed 'fast': a line waits half as long for the next (LOG_DWELL_MIN / 2), nothing else changes. */
+  readonly fastText?: boolean;
   /** Phase D4: the battler is a shiny — its switch-in adds the `shiny_sparkle` burst and a line. Default: never. */
   readonly shinyOf?: (r: Ref) => boolean;
   /** Phase D6: the party index on field position 0 / 1 per side at the start of the events (doubles only). */
@@ -307,7 +309,7 @@ function build(events: readonly BattleEvent[], ctx: TimelineCtx, fSpec: number, 
   const seat = ctx.seat ?? 0;
   const reduced = ctx.reduced;
   const instant = ctx.instantText === true;
-  const dwell = instant ? 0 : LOG_DWELL_MIN;
+  const dwell = instant ? 0 : ctx.fastText === true ? LOG_DWELL_MIN / 2 : LOG_DWELL_MIN;
   const active: [number, number] = [ctx.activeOf?.(0) ?? 0, ctx.activeOf?.(1) ?? 0];
   // Phase D6: the party index on each field position (null in singles), who is down, and who each drainer last hit
   const a0 = ctx.activesOf?.(0);

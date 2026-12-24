@@ -76,6 +76,16 @@ function Column({ title, children, empty, testId }: { readonly title: string; re
   );
 }
 
+/** What the folded line says: "2 surging, 1 migrated in", or that it is a quiet week. */
+export function newsLine(v: Pick<EcosystemView, 'surging' | 'scarce' | 'migrantsIn'>): string {
+  const parts = [[v.surging.length, 'surging'], [v.scarce.length, 'scarce'], [v.migrantsIn.length, 'migrated in']] as const;
+  const said = parts.filter(([n]) => n > 0).map(([n, word]) => `${n} ${word}`);
+  return said.length > 0 ? said.join(', ') : 'A quiet week';
+}
+
+/** Folded until the player opens it, for this visit: the creatures come first on this page. */
+let unfolded = false;
+
 export function EcosystemPanel({ onPick }: { readonly onPick: (speciesId: string) => void }) {
   const current = useSessionStore((st) => st.zoneId);
   const flags = useSessionStore((st) => st.progression?.flags ?? NO_FLAGS);
@@ -103,52 +113,54 @@ export function EcosystemPanel({ onPick }: { readonly onPick: (speciesId: string
   );
   return (
     <section className={s.panel} aria-label={`This week on ${zoneName(zoneId)}`} data-testid="ecosystem-panel">
-      <header className={s.head}>
-        <div className={s.title}>
-          <span className={s.kicker}>This week on</span>
-          <h3 className={s.zone}>{zoneName(zoneId)}</h3>
+      <details open={unfolded} onToggle={(e) => void (unfolded = e.currentTarget.open)}>
+        <summary className={s.fold}>
+          <h3 className={s.zone}>This week on {zoneName(zoneId)}</h3>
+          <span className={s.news}>{newsLine(view)}</span>
+        </summary>
+        <header className={s.head}>
+          <p className={s.meta}>
+            Season {view.season} · week {view.week} of 4 · until {ends(view.endsAt)}
+          </p>
+          {zones.length > 1 && (
+            <Select
+              label="Zone"
+              hideLabel
+              value={zoneId}
+              options={zones.map((z) => ({ value: z, label: zoneName(z) }))}
+              onChange={(v) => setPicked(v)}
+              className={s.picker}
+            />
+          )}
+        </header>
+        <p className={cx(l.body, s.lede)}>{takesLine(view)}</p>
+        <div className={s.columns}>
+          <Column title="Surging" testId="eco-surging" empty="No hunter is feasting this week.">
+            {view.surging.map((sp) => row(sp, 'up', sp.preyOn.length > 0 ? `Hunts ${names(sp.preyOn, known)}` : 'More of them about'))}
+          </Column>
+          <Column title="Scarce" testId="eco-scarce" empty="Nothing is overhunted.">
+            {view.scarce.map((sp) => {
+              const away = view.migrantsOut.find((m) => m.speciesId === sp.speciesId);
+              return row(sp, 'down', away !== undefined && sp.cause === 'away' ? `Gone to ${zoneName(away.to)} for the season` : takenLine(sp));
+            })}
+          </Column>
+          <Column title="Migrated in" testId="eco-migrants" empty="No one moved in this season.">
+            {view.migrantsIn.map((m) => (
+              <Row key={m.speciesId} speciesId={m.speciesId} known={known} onPick={onPick} tag="New" tone="hot" line={`From ${zoneName(m.from)}, for the season`} />
+            ))}
+          </Column>
+          <Column title="Honor tilt" testId="eco-tilt" empty={tiltLine(view)}>
+            {view.tilted.length === 0
+              ? []
+              : [
+                  <li key="line" className={cx(l.caption, s.tiltLine, view.shadow > 0 ? s.tiltShadow : s.tiltLight)}>
+                    {tiltLine(view)}
+                  </li>,
+                  ...view.tilted.map((sp) => row(sp, 'up', sp.cause === 'shadow' ? 'Drawn by the shadow' : 'Drawn by the light')),
+                ]}
+          </Column>
         </div>
-        <p className={s.meta}>
-          Season {view.season} · week {view.week} of 4 · until {ends(view.endsAt)}
-        </p>
-        {zones.length > 1 && (
-          <Select
-            label="Zone"
-            hideLabel
-            value={zoneId}
-            options={zones.map((z) => ({ value: z, label: zoneName(z) }))}
-            onChange={(v) => setPicked(v)}
-            className={s.picker}
-          />
-        )}
-      </header>
-      <p className={cx(l.body, s.lede)}>{takesLine(view)}</p>
-      <div className={s.columns}>
-        <Column title="Surging" testId="eco-surging" empty="No hunter is feasting this week.">
-          {view.surging.map((sp) => row(sp, 'up', sp.preyOn.length > 0 ? `Hunts ${names(sp.preyOn, known)}` : 'More of them about'))}
-        </Column>
-        <Column title="Scarce" testId="eco-scarce" empty="Nothing is overhunted.">
-          {view.scarce.map((sp) => {
-            const away = view.migrantsOut.find((m) => m.speciesId === sp.speciesId);
-            return row(sp, 'down', away !== undefined && sp.cause === 'away' ? `Gone to ${zoneName(away.to)} for the season` : takenLine(sp));
-          })}
-        </Column>
-        <Column title="Migrated in" testId="eco-migrants" empty="No one moved in this season.">
-          {view.migrantsIn.map((m) => (
-            <Row key={m.speciesId} speciesId={m.speciesId} known={known} onPick={onPick} tag="New" tone="hot" line={`From ${zoneName(m.from)}, for the season`} />
-          ))}
-        </Column>
-        <Column title="Honor tilt" testId="eco-tilt" empty={tiltLine(view)}>
-          {view.tilted.length === 0
-            ? []
-            : [
-                <li key="line" className={cx(l.caption, s.tiltLine, view.shadow > 0 ? s.tiltShadow : s.tiltLight)}>
-                  {tiltLine(view)}
-                </li>,
-                ...view.tilted.map((sp) => row(sp, 'up', sp.cause === 'shadow' ? 'Drawn by the shadow' : 'Drawn by the light')),
-              ]}
-        </Column>
-      </div>
+      </details>
     </section>
   );
 }
