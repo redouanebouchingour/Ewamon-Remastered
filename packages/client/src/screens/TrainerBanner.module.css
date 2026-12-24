@@ -146,8 +146,8 @@
   font-weight: 800;
   font-style: italic;
   text-transform: uppercase;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* a name has twenty letters: a second line, never three dots */
+  overflow-wrap: anywhere;
   text-shadow: 0 2px 0 rgb(0 0 0 / 0.6), 0 0 18px rgb(0 0 0 / 0.5);
 }
 

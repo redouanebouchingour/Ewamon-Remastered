@@ -79,7 +79,7 @@ function Missions({ fetcher }: { readonly fetcher: ReturnType<typeof useIntent> 
               ) : (
                 <Button
                   size="sm"
-                  variant="primary"
+                  variant={done ? 'primary' : 'ghost'}
                   disabled={!done}
                   busy={fetcher.busy((p) => p.intent === 'claimMission' && p['missionId'] === m.id && p['questId'] === m.questId)}
                   onClick={() => fetcher.submit({ intent: 'claimMission', questId: m.questId, missionId: m.id })}
