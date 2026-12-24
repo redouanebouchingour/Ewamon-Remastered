@@ -3632,3 +3632,39 @@ night), and it stays put in the world as you walk.
 
 **A harvest wave lands softly**: the environment re-bakes on the way (every 0.06 of the share), the lamps dim with the front, and what
 is left when `setHarvestLevel` ends the wave is eased over 1.2 s (`HARVEST_SETTLE_MS`). Without a wave the level still cuts.
+
+## The ground comes alive: grass carpet, flowers, bushes, far forest, water (2026-12-24, SPEC §10.5.4, §10.5.6, §10.5.7, §10.2.5)
+
+The adventure view looks along the ground, and the ground was a flat texture with loose tufts. Decisions, all render-only
+(no plan, heightfield, walkable mask or collider changes):
+
+- **The meadow map** (`zone/meadow.ts`), baked with the zone in resumable steps (about 0.3 s of build, 4 rows a step): a
+  640² square over the field and 24 m of skirt. Per texel the terrain height, the cover (metres to the nearest thing grass
+  keeps off: path, plaza curb, worn earth, wall, water, pocket, solid set-piece, steep slope), the blade height, the flower
+  density, the blade colour and the frost on its tip. `MEADOW_STYLES` says how each biome grows (closed carpet in the grove,
+  islands of marram on the sand, tussocks through snow, wire grass on ash, sedge that glows at night in the shrine and the
+  rift); palettes and region looks may differ (`PALETTE_STYLES`, `LOOK_STYLES`). `terrainChunkSteps` hands its layer fields on,
+  so the map costs no second `splatAt` pass.
+- **The carpet** (`worldfx/meadow.ts`): three instanced draws (near blades, far blades, flowers), one material, one program,
+  no buffer written after boot. Each instance owns a cell of a square that repeats over the world; the vertex stage picks the
+  copy nearest the square's centre, which slides ahead of the lens, and reads the map there. The three textures are fixed in
+  size and refilled per zone, so nothing is re-bound. It is a world effect, not a zone child: it binds no zone material (Ewa
+  Utopia stays at 46 of 48) and compiles once, in the warm-up. Blades thin by a random threshold each while the rest grow
+  wider, so nothing pops; past 66 m the terrain's own colour is all there is.
+- It keeps the ground-cover discs (`ScatterMask.rasterise` copies them to a 96² texture when they change: arena rings, revealed
+  creatures), the detail distance, the walkers' `push`, cloud shadow, wetness, frost and the harvest drain (and a harvested
+  field stands lower). It hides in a pocket hall.
+- **One wind** (`materials/wind.ts` `gustField`): bands of gusts that run downwind at about 7 m/s through carpet, tall grass,
+  trees and over the water (ripples roughen in the same bands). It replaces the per-vertex 3D Perlin gust, which stood still.
+- **Flowers** are stems with a nodding head, in the meadow. `flower_patch` is no longer a scatter kind: the scatter's points, the
+  verge clusters and the hand-placed props are discs in the map. `buildFlowers` is left for the halls.
+- **Bushes** (`buildBush`): two or three lobes; half the cards stand edge-first out of the lobe, so leaves break the outline.
+- **Tall grass** is 1.38 times as tall (`GRASS_SHAPES`), so an encounter patch stands over the carpet at knee to hip.
+- **Far trees**: lod1 / lod2 crowns have more, smaller cards (six read as a plate on a pole), and the skirt's treeline runs 46 m
+  deep instead of 26, thinner and taller toward the back (`TREELINE`). Crowns past the first rank are not given to the
+  collider: no camera reaches them.
+- **Water** (`materials/graph.ts` `WATER_LOOK`): index of refraction 1.75 instead of 1.333 (deviates from §10.5.6), so the sky
+  takes over at the angles this camera sees; a third ripple set running with the wind; ripples lie down with distance; on
+  `medium` / `low` (no backdrop copy) the shallow bed shows as a colour that sinks away over the first metre.
+- **Path rims** (`terrain/mesh.ts` `RIM`): the path and worn-earth lines are wander by a hand or two. Footsteps still
+  read `splatAt`, so a puff may differ from the drawn ground by up to 0.45 m at a rim.

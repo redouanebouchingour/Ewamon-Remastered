@@ -95,6 +95,9 @@ function processPoly(bufs: readonly LayerBuf[], poly: readonly V[], level: numbe
   processPoly(bufs, out, level + 1);
 }
 
+/** How far (m) the noise moves the rim of a path, and of the worn earth beside it. */
+const RIM = Object.freeze({ path: 0.3, detail: 0.9 });
+
 /** Plaza layer UV scale: 0.62 → stones 1.6× the baked size. */
 export const PLAZA_UV_SCALE = 0.62;
 
@@ -151,8 +154,11 @@ export interface RegionLayers {
   readonly layers: readonly TerrainLayers[];
 }
 
+/** The layer fields at every heightfield sample (`terrainChunkSteps` hands them on: the meadow map reads them too). */
+export interface TerrainFields { readonly plaza: Float32Array; readonly path: Float32Array; readonly detail: Float32Array }
+
 /** `buildTerrainChunks` as resumable steps (Handover II, steps.ts): a yield every 8 sample rows and after each chunk. */
-export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: SplatContext, layers: TerrainLayers, material: (id: SurfaceId) => Material, regions: RegionLayers | null = null): Steps<TerrainChunk[]> {
+export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: SplatContext, layers: TerrainLayers, material: (id: SurfaceId) => Material, regions: RegionLayers | null = null, keep: Partial<TerrainFields> | null = null): Steps<TerrainChunk[]> {
   const out: TerrainChunk[] = [];
   const res = h.res; const step = h.step;
   const f: SplatFields = { plaza: 0, path: 0, detail: 0 };
@@ -166,9 +172,13 @@ export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: S
       splatAt(splat, x, z, f);
       const i = r * res + c;
       F0[i] = f.plaza; F1[i] = f.path; F2[i] = f.detail;
+      // the rims of a path and its worn verge: they wander by a hand or two, so neither runs as a drawn line
+      if (f.path > -0.6 && f.path < 0.6) F1[i] = f.path + (valueNoise(x * 0.8, z * 0.8, splat.salt + 51) - 0.4) * RIM.path;
+      if (f.detail > -0.8 && f.detail < 0.8) F2[i] = f.detail + (valueNoise(x * 0.75, z * 0.75, splat.salt + 52) - 0.5) * RIM.detail;
     }
     if ((r & 7) === 7) yield 'terrain:fields';
   }
+  if (keep !== null) Object.assign(keep, { plaza: F0, path: F1, detail: F2 });
   const vert = (r: number, c: number): V => {
     const i = r * res + c;
     const x = h.originX + c * step; const z = h.originZ + r * step;

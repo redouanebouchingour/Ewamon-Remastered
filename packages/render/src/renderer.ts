@@ -56,7 +56,7 @@ import { coerceTimeScale } from './post/effects.js';
 import { GROVE_GRADE, type GradePalette } from './post/grade.js';
 import { POST_PARAMS, ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
 import { QUALITY_PROFILES, recommendedQuality, type GraphicsQuality } from './quality.js';
-import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, type DetailDistance } from './zone/detail.js';
+import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
 import type { NpcModels } from './stage/npcModels.js';
 import {
@@ -713,6 +713,7 @@ class RendererHost implements Renderer, HostContext {
     this.lighting.setShadowMaps(QUALITY_PROFILES[this.quality].sunShadowMap, QUALITY_PROFILES[this.quality].actorShadowMap);
     if (this.materials.uniforms.waterBackdrop !== undefined) setWaterBackdrop(this.materials.uniforms.waterBackdrop, QUALITY_PROFILES[this.quality].waterBackdrop);
     setLodScale(QUALITY_PROFILES[this.quality].lodScale);
+    setMeadowShare(QUALITY_PROFILES[this.quality].meadow);
     this.sky = new SkyController(gpu, this.scene);
     this.fog = createHeightFog(this.sky.horizon);
     this.scene.fogNode = this.fog.node;
@@ -1713,6 +1714,7 @@ class RendererHost implements Renderer, HostContext {
   private applyLodScale(): void {
     const own = QUALITY_PROFILES[this.quality].lodScale * (this.adventureView ? ADVENTURE_LOD_FACTOR : 1);
     setLodScale(this.sceneMode ? Math.max(SCENE_LOD_SCALE, own) : own);
+    setMeadowShare(QUALITY_PROFILES[this.quality].meadow);
   }
 
   /**

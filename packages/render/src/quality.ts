@@ -38,12 +38,14 @@ export interface QualityProfile {
    * 160 m times this. The diorama camera sits 20–34 m from the player, so below 1 the far half of the view drops a tier.
    */
   readonly lodScale: number;
+  /** The share of the grass carpet's blades and flowers drawn (`worldfx/meadow.ts`; any share is the same field, thinner). */
+  readonly meadow: number;
 }
 
 export const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = Object.freeze({
-  high: Object.freeze({ pixelRatioCap: 1.5, sunShadowMap: 4096, actorShadowMap: 2048, gtao: true, gtaoSamples: 8, gtaoScale: 0.25, dof: true, bloom: true, waterBackdrop: true, lodScale: 1 }),
-  medium: Object.freeze({ pixelRatioCap: 1.25, sunShadowMap: 3072, actorShadowMap: 1536, gtao: true, gtaoSamples: 8, gtaoScale: 0.25, dof: true, bloom: true, waterBackdrop: false, lodScale: 0.8 }),
-  low: Object.freeze({ pixelRatioCap: 1, sunShadowMap: 2048, actorShadowMap: 1024, gtao: false, gtaoSamples: 8, gtaoScale: 0.25, dof: false, bloom: false, waterBackdrop: false, lodScale: 0.6 }),
+  high: Object.freeze({ pixelRatioCap: 1.5, sunShadowMap: 4096, actorShadowMap: 2048, gtao: true, gtaoSamples: 8, gtaoScale: 0.25, dof: true, bloom: true, waterBackdrop: true, lodScale: 1, meadow: 1 }),
+  medium: Object.freeze({ pixelRatioCap: 1.25, sunShadowMap: 3072, actorShadowMap: 1536, gtao: true, gtaoSamples: 8, gtaoScale: 0.25, dof: true, bloom: true, waterBackdrop: false, lodScale: 0.8, meadow: 0.85 }),
+  low: Object.freeze({ pixelRatioCap: 1, sunShadowMap: 2048, actorShadowMap: 1024, gtao: false, gtaoSamples: 8, gtaoScale: 0.25, dof: false, bloom: false, waterBackdrop: false, lodScale: 0.6, meadow: 0.7 }),
 });
 
 /**

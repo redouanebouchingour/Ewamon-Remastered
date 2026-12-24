@@ -134,7 +134,7 @@ function build(ctx: HostContext): Part3 {
   });
   const reveal = new GroundCoverReveal(sprites, () => rig.focus);
   const worldFx = new WorldFx({
-    camera: ctx.camera3, harvestLevel: harvestUniform, walkers: combinedWalkers(actors, followers), focus: () => rig.focus as Vector3,
+    camera: ctx.camera3, shared: ctx.materials.uniforms, harvestLevel: harvestUniform, walkers: combinedWalkers(actors, followers), focus: () => rig.focus as Vector3,
     wetness: () => ctx.materials.uniforms.wetness.value,
     light: (out) => {
       // what lit dust looks like: the key colour, dimmed toward night, over a cool fill
@@ -293,6 +293,6 @@ export const PART3_SUBSYSTEMS: Pick<RendererSubsystems, 'camera' | 'stage' | 'hu
   // T4: the main arena (hidden until a battle) compiles at boot and in every zone's background phase; perf round wave
   // 2: so do the ambient motes and the fish shadows (instanced / counted draws key on their own object, so a warm-up
   // stand-in cannot cache them; they first showed with a synchronous build)
-  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.stage.cinema.root, p.worldFx.ambient.object, p.worldFx.fish.mesh]; },
+  persistent: (ctx) => { const p = part3For(ctx); return [p.stage.arenaRoot, p.stage.cinema.root, p.worldFx.ambient.object, p.worldFx.fish.mesh, ...(p.worldFx.meadow === null ? [] : [p.worldFx.meadow.root])]; },
 };
 

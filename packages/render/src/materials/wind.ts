@@ -9,7 +9,7 @@
  * runtime `select` — the two variants are different programs anyway.
  */
 import type { Node, UniformNode } from 'three/webgpu';
-import { abs, float, length, max, modelWorldMatrix, mx_noise_float, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, float, length, max, modelWorldMatrix, sin, smoothstep, uv, vec2, vec3, vec4 } from 'three/tsl';
 import type { SharedUniforms } from './harvest.js';
 import { detailState } from '../zone/detail.js';
 
@@ -32,6 +32,24 @@ export const PUSH_PRESS_M = 0.32;
 /** §10.2.5 amplitudes and frequencies (also carried by `SURFACES[id].wind`). */
 export const WIND_TRUNK_HEIGHT_M = 6.0;
 
+/** The gusts: two trains of waves along the wind (1 / m, and how fast they run, rad / s), their fronts bent by a slow cross wave. */
+export const GUST = Object.freeze({ k1: 0.2, w1: 1.35, k2: 0.43, w2: 2.1, cross: 0.085, bend: 1.9 });
+
+/**
+ * 0..1: the gust at a world point. Bands of wind that run downwind over everything that sways (about 7 m/s), so a gust can be
+ * seen crossing a meadow, then the tall grass, then the trees. Sines: three a vertex, where the noise it replaces was a
+ * full 3D Perlin.
+ */
+export function gustField(p: Node<'vec2'>, u: SharedUniforms): Node<'float'> {
+  const G = GUST;
+  const along = p.x.mul(u.windDir.x).add(p.y.mul(u.windDir.y));
+  const across = p.y.mul(u.windDir.x).sub(p.x.mul(u.windDir.y));
+  const wob = sin(across.mul(G.cross).add(u.windTime.mul(0.13))).mul(G.bend);
+  const a = sin(along.mul(G.k1).sub(u.windTime.mul(G.w1)).add(wob));
+  const b = sin(along.mul(G.k2).sub(u.windTime.mul(G.w2)).add(across.mul(0.11)).sub(wob.mul(0.6)));
+  return smoothstep(-0.35, 1, a.mul(0.66).add(b.mul(0.34))) as Node<'float'>;
+}
+
 /**
  * Displaces a local-space position by the shared wind field. Returns the new local position.
  * `p` is normally `positionLocal`. Past the detail distance (`zone/detail.ts`) the sway eases out over the rim's fade
@@ -41,7 +59,7 @@ export function windDisplace(p: Node, w: WindParams, u: SharedUniforms): Node {
   const pv = p as Node<'vec3'>;
   const wp = modelWorldMatrix.mul(vec4(pv, 1)).xyz;
   const phase = wp.x.mul(0.35).add(wp.z.mul(0.21)).add(u.windTime.mul(w.frequency));
-  const gust = mx_noise_float(vec3(wp.xz.mul(0.05), u.windTime.mul(0.07))).mul(0.5).add(0.5);   // 0..1 slow gust field
+  const gust = gustField(wp.xz as Node<'vec2'>, u).mul(0.8).add(0.2);                            // gusts that cross the field
   const sway = sin(phase).mul(0.7).add(sin(phase.mul(2.3).add(1.7)).mul(0.3));
   const weight = w.stiffnessFromUv ? uv().y : pv.y.div(WIND_TRUNK_HEIGHT_M).clamp(0, 1);
   const field = detailState.uniform as unknown as Node<'vec4'>;

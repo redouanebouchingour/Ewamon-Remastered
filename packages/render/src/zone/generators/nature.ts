@@ -25,6 +25,9 @@ export interface TreeShape {
   readonly clumpRadius: readonly [number, number];
   /** Extra clumps around the crown besides one per branch. */
   readonly crownClumps: number;
+  /** Clumps round the trunk under the crown, from `midFrom` of the height up. */
+  readonly midClumps: number;
+  readonly midFrom: number;
   /** Cards per tier (lod0, lod1, lod2). */
   readonly cards: readonly [number, number, number];
   readonly cardSize: readonly [number, number];
@@ -37,11 +40,11 @@ export interface TreeShape {
 }
 
 export const TREE_SHAPES = {
-  oak: { height: 0.86, girth: 1.0, lean: 0.35, branches: [3, 4], branchHeight: [0.55, 0.7], branchPitch: [0.75, 1.05], branchLength: [1.5, 2.4], clumpRadius: [1.35, 1.9], crownClumps: 2, cards: [58, 18, 6], cardSize: [1.6, 2.4], droop: false, conifer: false, roots: 5 },
-  birch: { height: 1.0, girth: 0.62, lean: 0.25, branches: [2, 3], branchHeight: [0.58, 0.72], branchPitch: [0.45, 0.7], branchLength: [0.9, 1.5], clumpRadius: [0.95, 1.35], crownClumps: 2, cards: [40, 14, 5], cardSize: [1.3, 1.9], droop: false, conifer: false, roots: 4 },
-  willow: { height: 1.0, girth: 1.12, lean: 0.55, branches: [3, 4], branchHeight: [0.55, 0.68], branchPitch: [0.9, 1.2], branchLength: [1.8, 2.6], clumpRadius: [1.5, 2.0], crownClumps: 1, cards: [52, 18, 6], cardSize: [1.4, 2.2], droop: true, conifer: false, roots: 6 },
-  pine: { height: 1.35, girth: 0.8, lean: 0.12, branches: [0, 0], branchHeight: [0.5, 0.6], branchPitch: [1.2, 1.4], branchLength: [1, 1.2], clumpRadius: [1.2, 1.6], crownClumps: 0, cards: [48, 16, 9], cardSize: [1.4, 2.0], droop: false, conifer: true, roots: 4 },
-  dead: { height: 0.9, girth: 0.9, lean: 0.5, branches: [3, 5], branchHeight: [0.45, 0.75], branchPitch: [0.6, 1.0], branchLength: [1.2, 2.2], clumpRadius: [0, 0], crownClumps: 0, cards: [0, 0, 0], cardSize: [1, 1], droop: false, conifer: false, roots: 5 },
+  oak: { height: 0.86, girth: 1.0, lean: 0.35, branches: [3, 4], branchHeight: [0.55, 0.7], branchPitch: [0.75, 1.05], branchLength: [1.5, 2.4], clumpRadius: [1.35, 1.9], crownClumps: 2, midClumps: 3, midFrom: 0.42, cards: [72, 34, 18], cardSize: [1.6, 2.4], droop: false, conifer: false, roots: 5 },
+  birch: { height: 1.0, girth: 0.62, lean: 0.25, branches: [2, 3], branchHeight: [0.58, 0.72], branchPitch: [0.45, 0.7], branchLength: [0.9, 1.5], clumpRadius: [0.95, 1.35], crownClumps: 2, midClumps: 4, midFrom: 0.34, cards: [58, 28, 16], cardSize: [1.3, 1.9], droop: false, conifer: false, roots: 4 },
+  willow: { height: 1.0, girth: 1.12, lean: 0.55, branches: [3, 4], branchHeight: [0.55, 0.68], branchPitch: [0.9, 1.2], branchLength: [1.8, 2.6], clumpRadius: [1.5, 2.0], crownClumps: 1, midClumps: 2, midFrom: 0.45, cards: [60, 28, 15], cardSize: [1.4, 2.2], droop: true, conifer: false, roots: 6 },
+  pine: { height: 1.35, girth: 0.8, lean: 0.12, branches: [0, 0], branchHeight: [0.5, 0.6], branchPitch: [1.2, 1.4], branchLength: [1, 1.2], clumpRadius: [1.2, 1.6], crownClumps: 0, midClumps: 0, midFrom: 0.5, cards: [56, 30, 16], cardSize: [1.4, 2.0], droop: false, conifer: true, roots: 4 },
+  dead: { height: 0.9, girth: 0.9, lean: 0.5, branches: [3, 5], branchHeight: [0.45, 0.75], branchPitch: [0.6, 1.0], branchLength: [1.2, 2.2], clumpRadius: [0, 0], crownClumps: 0, midClumps: 0, midFrom: 0.5, cards: [0, 0, 0], cardSize: [1, 1], droop: false, conifer: false, roots: 5 },
 } as const satisfies Readonly<Record<string, TreeShape>>;
 
 export type TreeShapeName = keyof typeof TREE_SHAPES;
@@ -141,22 +144,36 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     clumps.push([tx + Math.cos(a) * d, trunkTop + (k === 0 ? 0.55 : 0.05) * s, tz + Math.sin(a) * d, s * (shape.clumpRadius[0] + p.next() * (shape.clumpRadius[1] - shape.clumpRadius[0])) * (k === 0 ? 1.15 : 1)]);
   }
 
+  // the crown's lower storey: clumps round the trunk between the lowest branch and the top, so a tree is not a ball on a pole
+  for (let k = 0; k < shape.midClumps; k++) {
+    const f = shape.midFrom + ((k + 0.5) / shape.midClumps) * (0.78 - shape.midFrom);
+    const y = H * f; const [ax, az] = axis(y);
+    const a = ba + 1.3 + k * 2.399963; const d = s * (0.35 + 0.55 * p.next());
+    clumps.push([ax + Math.cos(a) * d, y, az + Math.sin(a) * d, s * (shape.clumpRadius[0] + p.next() * (shape.clumpRadius[1] - shape.clumpRadius[0])) * (0.72 + 0.2 * Math.sin(Math.PI * (k + 1) / (shape.midClumps + 1)))]);
+  }
+
   // canopy cards per tier
   const cardTier = (t: number, count: number, sizeMul: number): void => {
     if (count === 0) return;
     const cp = createPrng(seed ^ (0x9e37 + t * 7919));
     if (shape.conifer) {
-      const whorls = t === 0 ? 7 : t === 1 ? 4 : 3;   // two left the trunk bare between foot and tip
-      const per = Math.max(2, Math.round(count / whorls));
+      // skirts of boughs, each card hung from the trunk with its tips out and down: a cone from every side (cards lying
+      // flat, as they did, are shelves on a pole at eye level)
+      const whorls = t === 0 ? 8 : t === 1 ? 6 : 4;
+      const per = Math.max(3, Math.round(count / whorls));
       for (let wv = 0; wv < whorls; wv++) {
-        const f = wv / Math.max(1, whorls - 1);
-        const y = H * (0.28 + 0.62 * f);
-        const rad = s * (1.9 - 1.4 * f) * (t === 0 ? 1 : 1.1);
-        const [cx, cz] = axis(y);
+        const f = wv / (whorls - 1);
+        const y = H * (0.3 + 0.68 * f);
+        const rad = s * (1.95 - 1.62 * f) * (0.92 + 0.16 * cp.next());
+        const drop = (H * 0.68) / (whorls - 1) * (t === 2 ? 1.25 : 1.05) + rad * 0.3;
+        const [cx, cz] = axis(Math.min(y, trunkTop));
+        const slant = Math.hypot(rad, drop); const tilt = -Math.atan2(rad, drop);
+        const w = Math.min(rad * 2.1, ((TAU * rad) / per) * 1.75) * sizeMul ** 0.5;
         for (let k = 0; k < per; k++) {
-          const a = (k / per) * TAU + wv * 0.9 + cp.next() * 0.4;
-          const w = rad * 1.25 * sizeMul; const h = rad * 1.05 * sizeMul;
-          card(tiers[t]!, leaf, cx + Math.cos(a) * rad * 0.35, y - h * 0.35, cz + Math.sin(a) * rad * 0.35, w, h, Math.atan2(Math.cos(a), Math.sin(a)) + Math.PI / 2, -1.0 - cp.next() * 0.3, [cx, y + 0.8, cz], 0.55);
+          const a = (k / per) * TAU + wv * 1.1 + cp.next() * 0.35;
+          const dx = Math.sin(a); const dz = Math.cos(a);
+          const jig = 0.88 + cp.next() * 0.24;
+          card(tiers[t]!, leaf, cx + dx * rad * jig, y - drop * jig, cz + dz * rad * jig, w, slant * jig, a, tilt, [cx, y - drop * 1.4, cz], 0.5, [0, 1, 1, 0]);
         }
       }
       return;
@@ -183,8 +200,9 @@ export function buildTree(bark: SurfaceId, leaf: SurfaceId, shape: TreeShape, se
     }
   };
   cardTier(0, shape.cards[0], 1);
-  cardTier(1, shape.cards[1], 1.45);
-  cardTier(2, shape.cards[2], 2.1);
+  // fewer, larger cards farther off; enough of them that a far crown stays round (six read as a flat plate on a bare pole)
+  cardTier(1, shape.cards[1], shape.conifer ? 1.45 : 1.3);
+  cardTier(2, shape.cards[2], shape.conifer ? 2.1 : 1.6);
   return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, shape.cards[0] > 0 ? 'tree_card' : null, [bark, leaf]);
 }
 
@@ -290,24 +308,24 @@ export interface GrassShape {
 
 /** Per biome. `grove` is the reference lawn grass of Mirevale. */
 export const GRASS_SHAPES: Readonly<Record<string, GrassShape>> = {
-  grove: { blades: [22, 9], height: [0.5, 0.82], width: [0.05, 0.075], splay: [0.08, 0.42], bend: [0.15, 0.55], comb: 0, tuftBlades: 11, tuftScale: 0.5 },
-  capital: { blades: [20, 8], height: [0.45, 0.7], width: [0.05, 0.07], splay: [0.06, 0.34], bend: [0.1, 0.4], comb: 0, tuftBlades: 10, tuftScale: 0.46 },
+  grove: { blades: [22, 9], height: [0.69, 1.13], width: [0.05, 0.075], splay: [0.08, 0.42], bend: [0.15, 0.55], comb: 0, tuftBlades: 11, tuftScale: 0.36 },
+  capital: { blades: [20, 8], height: [0.62, 0.97], width: [0.05, 0.07], splay: [0.06, 0.34], bend: [0.1, 0.4], comb: 0, tuftBlades: 10, tuftScale: 0.33 },
   // dune grass: tall, thin, all combed one way by the sea wind
-  salt: { blades: [16, 7], height: [0.6, 0.98], width: [0.03, 0.045], splay: [0.05, 0.25], bend: [0.3, 0.75], comb: 0.35, tuftBlades: 8, tuftScale: 0.5 },
+  salt: { blades: [16, 7], height: [0.83, 1.35], width: [0.03, 0.045], splay: [0.05, 0.25], bend: [0.3, 0.75], comb: 0.35, tuftBlades: 8, tuftScale: 0.36 },
   // moor sedge: upright, dense, stiff
-  storm: { blades: [24, 9], height: [0.48, 0.74], width: [0.035, 0.05], splay: [0.03, 0.22], bend: [0.05, 0.25], comb: 0.12, tuftBlades: 10, tuftScale: 0.5 },
+  storm: { blades: [24, 9], height: [0.66, 1.02], width: [0.035, 0.05], splay: [0.03, 0.22], bend: [0.05, 0.25], comb: 0.12, tuftBlades: 10, tuftScale: 0.36 },
   // marsh reeds: tall and drooping
-  vesper: { blades: [18, 8], height: [0.62, 0.95], width: [0.045, 0.065], splay: [0.05, 0.3], bend: [0.45, 0.95], comb: 0, tuftBlades: 9, tuftScale: 0.45 },
+  vesper: { blades: [18, 8], height: [0.86, 1.31], width: [0.045, 0.065], splay: [0.05, 0.3], bend: [0.45, 0.95], comb: 0, tuftBlades: 9, tuftScale: 0.33 },
   // wire-grass on ash: sparse, short, stiff spikes
-  cinder: { blades: [12, 6], height: [0.32, 0.55], width: [0.025, 0.04], splay: [0.15, 0.6], bend: [0.0, 0.15], comb: 0, tuftBlades: 7, tuftScale: 0.6 },
+  cinder: { blades: [12, 6], height: [0.44, 0.76], width: [0.025, 0.04], splay: [0.15, 0.6], bend: [0.0, 0.15], comb: 0, tuftBlades: 7, tuftScale: 0.43 },
   // dry bunch grass: splayed out from the root
-  marrow: { blades: [15, 7], height: [0.38, 0.6], width: [0.03, 0.045], splay: [0.3, 0.8], bend: [0.1, 0.35], comb: 0, tuftBlades: 8, tuftScale: 0.55 },
-  forge: { blades: [18, 8], height: [0.42, 0.66], width: [0.04, 0.06], splay: [0.1, 0.45], bend: [0.15, 0.45], comb: 0, tuftBlades: 9, tuftScale: 0.5 },
+  marrow: { blades: [15, 7], height: [0.52, 0.83], width: [0.03, 0.045], splay: [0.3, 0.8], bend: [0.1, 0.35], comb: 0, tuftBlades: 8, tuftScale: 0.4 },
+  forge: { blades: [18, 8], height: [0.58, 0.91], width: [0.04, 0.06], splay: [0.1, 0.45], bend: [0.15, 0.45], comb: 0, tuftBlades: 9, tuftScale: 0.36 },
   // alpine tussock: short, round, bent over
-  sky: { blades: [20, 8], height: [0.28, 0.46], width: [0.03, 0.045], splay: [0.35, 0.85], bend: [0.35, 0.8], comb: 0, tuftBlades: 10, tuftScale: 0.7 },
+  sky: { blades: [20, 8], height: [0.39, 0.63], width: [0.03, 0.045], splay: [0.35, 0.85], bend: [0.35, 0.8], comb: 0, tuftBlades: 10, tuftScale: 0.51 },
   // star-sedge and void grass: few, narrow, straight
-  shrine: { blades: [11, 6], height: [0.45, 0.78], width: [0.02, 0.032], splay: [0.02, 0.18], bend: [0.0, 0.08], comb: 0, tuftBlades: 6, tuftScale: 0.5 },
-  rift: { blades: [11, 6], height: [0.4, 0.72], width: [0.02, 0.034], splay: [0.1, 0.4], bend: [-0.2, 0.1], comb: 0, tuftBlades: 6, tuftScale: 0.5 },
+  shrine: { blades: [11, 6], height: [0.62, 1.08], width: [0.02, 0.032], splay: [0.02, 0.18], bend: [0.0, 0.08], comb: 0, tuftBlades: 6, tuftScale: 0.36 },
+  rift: { blades: [11, 6], height: [0.55, 0.99], width: [0.02, 0.034], splay: [0.1, 0.4], bend: [-0.2, 0.1], comb: 0, tuftBlades: 6, tuftScale: 0.36 },
 };
 
 export function grassShapeOf(biome: string): GrassShape {
@@ -410,6 +428,20 @@ export function buildTallGrass(surface: SurfaceId, seed: number, shape: GrassSha
 }
 
 /**
+ * The bush of a biome whose bush leaf is grass (salt, cinder, marrow): a tussock of long blades out of three roots. Leaf cards
+ * cut from the grass texture are square sheaves, a hay bale from the adventure view.
+ */
+export function buildTussock(surface: SurfaceId, seed: number, shape: GrassShape = GRASS_SHAPES.grove!): PropGeo {
+  const p = createPrng(seed);
+  const tiers = [new Parts(), new Parts(), new Parts()];
+  const wide: GrassShape = { ...shape, width: [shape.width[0] * 1.5, shape.width[1] * 1.7], splay: [Math.max(0.1, shape.splay[0]), Math.max(0.75, shape.splay[1])], bend: [Math.max(0.25, shape.bend[0]), Math.max(0.8, shape.bend[1])], comb: 0 };
+  const h = 0.95 / shape.height[1];
+  const n = [52, 26, 14];
+  for (let t = 0; t < 3; t++) bladeClump(tiers[t]!, surface, createPrng((seed >>> 0) ^ 0x3c1), t === 0 ? wide : { ...wide, width: [wide.width[0] * (1 + t * 0.6), wide.width[1] * (1 + t * 0.6)] }, n[t]!, h * (0.9 + p.next() * 0.2), t === 0 ? 3 : 2, 0.34, 0);
+  return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [surface]);
+}
+
+/**
  * A ground clump (M2-link-east-5: the five fanned cards read as an X from the −52° camera): `shape.tuftBlades`
  * short blades of 2 segments splayed wide from one root (lod0), half of them (lod1), and two low crossed cards
  * leaning back 30° (lod2).
@@ -425,20 +457,40 @@ export function buildGroundTuft(surface: SurfaceId, seed: number, shape: GrassSh
   return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [surface]);
 }
 
-/** A leafy bush: cards on a squashed half-sphere (lod0 16 / lod1 8 / lod2 3). */
+/**
+ * A leafy bush: two or three lobes of leaf cards, the inner ones lying on the lobe (its body), the outer ones standing out
+ * of it edge-first (its outline, which used to be a smooth ball), lit from a point under the ground so the foot is dark and
+ * the crown bright. Cards per tier 34 / 14 / 5.
+ */
 export function buildBush(leaf: SurfaceId, seed: number, size = 1): PropGeo {
   const p = createPrng(seed);
   const R = size * (0.75 + p.next() * 0.45);
+  const lobes: [number, number, number, number][] = [[0, R * 0.42, 0, R]];
+  const la = p.next() * TAU;
+  for (let k = 0; k < 2; k++) { const a = la + k * (2 + p.next()); const d = R * (0.55 + p.next() * 0.25); lobes.push([Math.cos(a) * d, R * (0.28 + p.next() * 0.1), Math.sin(a) * d, R * (0.6 + p.next() * 0.2)]); }
   const tiers = [new Parts(), new Parts(), new Parts()];
-  const counts = [16, 8, 3];
+  const body = [16, 8, 4]; const spray = [18, 6, 1];
   for (let t = 0; t < 3; t++) {
     const cp = createPrng(seed ^ (t * 104729 + 17));
-    for (let k = 0; k < counts[t]!; k++) {
-      const a = cp.next() * TAU; const e = cp.next() * 1.2;
-      const dx = Math.cos(a) * Math.cos(e); const dz = Math.sin(a) * Math.cos(e); const dy = Math.sin(e);
-      const d = R * (0.35 + 0.5 * cp.next());
-      const sz = (1.0 + cp.next() * 0.5) * R * (t === 0 ? 1 : t === 1 ? 1.35 : 1.9);
-      card(tiers[t]!, leaf, dx * d, R * 0.45 + dy * d * 0.7 - sz * 0.5, dz * d, sz, sz, Math.atan2(dx, dz), -(0.3 + dy * 0.6), [0, R * 0.2, 0], 0.72, [0, 0, 1, 1], true);
+    const grow = [1, 1.3, 1.8][t]!;
+    const at = (k: number): { c: [number, number, number, number]; dx: number; dy: number; dz: number } => {
+      const c = lobes[t === 2 ? k % 2 : k % 4 === 0 ? 1 : k % 4 === 2 ? 2 : 0]!;
+      const a = k * TAU * 0.618034 + cp.next() * 0.5; const e = 0.05 + cp.next() * 1.3;
+      return { c, dx: Math.cos(a) * Math.cos(e), dy: Math.sin(e), dz: Math.sin(a) * Math.cos(e) };
+    };
+    for (let k = 0; k < body[t]!; k++) {
+      const { c, dx, dy, dz } = at(k);
+      const d = c[3] * (0.35 + 0.35 * cp.next());
+      const sz = (0.85 + cp.next() * 0.4) * c[3] * grow;
+      card(tiers[t]!, leaf, c[0] + dx * d, c[1] + dy * d * 0.7 - sz * 0.5, c[2] + dz * d, sz, sz, Math.atan2(dx, dz), -(0.3 + dy * 0.6), [c[0], -R * 0.35, c[2]], 0.72, [0, 0, 1, 1], true);
+    }
+    for (let k = 0; k < spray[t]!; k++) {
+      const { c, dx, dy, dz } = at(k + 3);
+      const d = c[3] * (0.5 + 0.3 * cp.next());
+      const sz = (0.6 + cp.next() * 0.35) * c[3] * grow;
+      // the card's plane holds the outward direction: seen from the side its leaves break the outline
+      const yaw = Math.atan2(dx, dz) + Math.PI / 2 + (cp.next() - 0.5) * 0.7;
+      card(tiers[t]!, leaf, c[0] + dx * d, c[1] + dy * d * 0.75 - sz * 0.35, c[2] + dz * d, sz, sz, yaw, (cp.next() - 0.5) * 0.7, [c[0], -R * 0.35, c[2]], 0.8, [0, 0, 1, 1], true);
     }
   }
   return propGeo(tiers[0]!, tiers[1]!, tiers[2]!, null, [leaf]);

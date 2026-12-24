@@ -37,7 +37,7 @@
 import { Color, DoubleSide, FrontSide, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Vector3, Vector4 } from 'three/webgpu';
 import type { Node, TextureNode, UniformNode } from 'three/webgpu';
 import {
-  attribute, bool, float, frontFacing, luminance, max, mix, normalMap, normalView, oneMinus, positionLocal, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
+  attribute, bool, cameraPosition, distance, exp, float, frontFacing, luminance, max, mix, normalMap, normalView, oneMinus, positionLocal, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { harvestBlend, harvestDrain, type SharedUniforms } from './harvest.js';
 import { cloudShade } from './clouds.js';
@@ -48,7 +48,7 @@ import { occlusionKeep } from './occlusion.js';
 import type { SurfaceDef, SurfaceExtras } from './surfaces.js';
 import { triplanarSample } from './triplanar.js';
 import { WINDOW_GLOW, windowNode } from './windows.js';
-import { windDisplace, type WindParams } from './wind.js';
+import { gustField, windDisplace, type WindParams } from './wind.js';
 
 export type SurfaceMaterial = MeshStandardNodeMaterial | MeshPhysicalNodeMaterial;
 
@@ -266,6 +266,19 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   return m;
 }
 
+/**
+ * Water from a low lens (the adventure view, IMPLEMENTATION-NOTES "The ground comes alive"). The index of refraction is
+ * above water's own 1.333: at the angles this camera sees a pond under, real water shows a quarter of the sky, and that read
+ * as a flat blue plane. At 1.75 the sky takes over from the bank outward, as it does to the eye at a lake.
+ */
+export const WATER_LOOK = Object.freeze({
+  ior: 1.75,
+  /** normal scale: calm, in a gust, and the share left 70 m away */
+  rippleCalm: 0.3, rippleGust: 0.75, rippleFar: 0.3,
+  /** the bed's colour (linear), how fast it sinks away (1 / m) and its most */
+  bed: [0.17, 0.145, 0.085] as const, bedFade: 3.2, bedMix: 1.25,
+});
+
 /** Name of the per-vertex attribute holding the terrain depth below the water surface (§10.5.6). */
 export const WATER_DEPTH_ATTRIBUTE = 'depthBelow';
 
@@ -281,16 +294,24 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
   const uv0 = uv().mul(p.tileScale);
   const n1 = texture(maps.normal, uv0.add(vec2(t.mul(0.012), t.mul(0.007))));
   const n2 = texture(maps.normal, uv0.mul(0.7).sub(vec2(t.mul(0.009), t.mul(0.011))));
-  const nrm = n1.rgb.add(n2.rgb).mul(0.5);
+  // a third, finer set runs with the wind; the gusts that cross the meadow (`gustField`) roughen the water in bands, and the
+  // ripples lie down with distance, where they would only shimmer
+  const n3 = texture(maps.normal, uv0.mul(2.3).sub(vec2(u.windDir.x, u.windDir.y).mul(t.mul(0.05))));
+  const nrm = n1.rgb.mul(0.4).add(n2.rgb.mul(0.35)).add(n3.rgb.mul(0.25));
+  const away = smoothstep(10, 70, distance(positionWorld, cameraPosition));
+  const ripple = mix(float(WATER_LOOK.rippleCalm), float(WATER_LOOK.rippleGust), gustField(positionWorld.xz as Node<'vec2'>, u)).mul(mix(float(1), float(WATER_LOOK.rippleFar), away));
   const alb = texture(maps.albedo, uv0);
   const base = alb.rgb.mul(p.albedoScale).add(p.albedoBias);
   const depth = attribute(WATER_DEPTH_ATTRIBUTE, 'float') as Node<'float'>;
-  const tint = mix(base.mul(1.35), base.mul(0.55), depth.div(2.5).saturate());
+  const open = mix(base.mul(1.35), base.mul(0.55), depth.div(2.5).saturate());
+  // without the backdrop copy (`medium` / `low`) the bed shows as a colour that sinks away over the first metre
+  const unseen = u.waterBackdrop === undefined ? float(1) : oneMinus(u.waterBackdrop.weight);
+  const tint = mix(open, vec3(...WATER_LOOK.bed), exp(depth.mul(-WATER_LOOK.bedFade)).mul(WATER_LOOK.bedMix).mul(unseen).mul(p.transmission ?? float(0.6)));
   // §10.7.8 water life: foam at the bank, caustics over the shallow bed
   const life = waterLife(depth, t, p.foam ?? uniform(0), p.caustics ?? uniform(0), h);
   const water = harvestDrain(mix(tint, vertexColor().rgb, h) as Node<'vec3'>, h).add(life.caustics);
   m.colorNode = vec4(mix(water, life.foamColor, life.foam).mul(cloudShade(u, h)), 1);
-  m.normalNode = mix(mix(tangentNormal(nrm, float(0.35)), normalView, h), normalView, life.foam).normalize();
+  m.normalNode = mix(mix(tangentNormal(nrm, ripple as Node<'float'>), normalView, h), normalView, life.foam).normalize();
   m.roughnessNode = mix(mix(p.roughBias, float(0.95), h), float(0.7), life.foam);   // §10.5.6 roughness 0.05 (the def value); foam is matte
   m.metalnessNode = float(0);
   // The backdrop (what shows through) is three's backdrop hook on one shared copy, not three's transmission
@@ -300,7 +321,7 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
     m.backdropNode = waterBackdropColor(u.waterBackdrop, depth);
     m.backdropAlphaNode = tr.mul(oneMinus(h)).mul(oneMinus(life.foam)).mul(u.waterBackdrop.weight);
   }
-  m.ior = 1.333;
+  m.ior = WATER_LOOK.ior;
   m.side = def.doubleSide ? DoubleSide : FrontSide;
   m.transparent = false;
   return m;

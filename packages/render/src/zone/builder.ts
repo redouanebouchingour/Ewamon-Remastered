@@ -23,14 +23,14 @@ import type { PunctualHandle } from '../lighting/rig.js';
 import { HOUSINGS_KEY, createRenderStats, type HousingTag } from '../stats.js';
 import { TerrainCollider } from '../terrain/collider.js';
 import { SCATTER_MAX_SLOPE, heightClamped, slopeAt, wetNear } from '../terrain/field.js';
-import { skirtClearFn, skirtHeightFn, skirtSteps, terrainChunkSteps, type NeighbourField, type SkirtOpts, type TerrainLayers } from '../terrain/mesh.js';
+import { skirtClearFn, skirtHeightFn, skirtSteps, terrainChunkSteps, type NeighbourField, type SkirtOpts, type TerrainFields, type TerrainLayers } from '../terrain/mesh.js';
 import { createSliceStats, drain, runSliced, type SliceStats, type Steps } from '../steps.js';
 import type { Parts} from './geo.js';
 import { Digest, box, beam, card, lathe, releaseShapeCache, swapShapeCache, trs, type V3 } from './geo.js';
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
 import { addPropTier, disposeProp, finish, tiers3, tower } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
-import { buildBush, buildFlowers, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, grassShapeOf } from './generators/nature.js';
+import { buildBush, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTussock, grassShapeOf } from './generators/nature.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
@@ -43,6 +43,7 @@ import {
 } from './layout.js';
 import { BUILDING_LOD_LEVELS, CHUNK_SIZE, chunkGrid, type ChunkGrid } from './lod.js';
 import { detailState } from './detail.js';
+import { meadowSteps, meadowStyleOf, type MeadowMap } from './meadow.js';
 import { paletteFor } from './palettes.js';
 import { createPrng, fbm2, hash2, valueNoise } from './prng.js';
 import { ChunkSet, ScatterField, jitteredPointSteps, jitteredPoints, type ChunkRec, type Instance, type ScatterKind } from './scatter.js';
@@ -106,6 +107,8 @@ export interface ZoneHandleImpl extends ZoneHandle {
   scatterInstances(): readonly { readonly kind: string; readonly matrices: Float32Array }[];
   /** Phase A: the pockets' controller (absent when the spec has none); `step` runs from `updateLod`. */
   readonly interiors?: InteriorSystem;
+  /** What grows where (`meadow.ts`): the grass carpet reads it (`worldfx/meadow.ts`). */
+  readonly meadow: MeadowMap;
 }
 
 const MOVER_R = 0.35;
@@ -285,7 +288,8 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     at: spec.regions.at,
     layers: spec.regions.list.map((r): TerrainLayers => { const rp = paletteFor(r.palette, r.biome); const g = regionGround(r, rp.terrainLayers); return [rp.plaza, g[1], g[2], g[0]]; }),
   };
-  for (const c of yield* terrainChunkSteps(h, grid, splat, layers, mat, regionLayers)) {
+  const terrainFields: Partial<TerrainFields> = {};
+  for (const c of yield* terrainChunkSteps(h, grid, splat, layers, mat, regionLayers, terrainFields)) {
     root.add(c.mesh); record(c.geometry); built.triangles += c.triangles;
     chunks.at(c.centre[0], c.centre[1]).always.push(c.mesh);
   }
@@ -516,8 +520,9 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   const flowerTint0 = palette.scatterTints.length;
   const scatterSeed = (scatterRng.next() * 4294967296) >>> 0;
   const scatterKinds: ScatterOut[] = [];
+  const flowerPatches: FlowerPatch[] = [];
   if (spec.regions === undefined) {
-    scatterKinds.push(...yield* scatterSteps(spec, plan, set, dressing, splat, collider, skirtY, mat, views, scatterSeed, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear));
+    scatterKinds.push(...yield* scatterSteps(spec, plan, set, dressing, splat, collider, skirtY, mat, views, scatterSeed, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear, flowerPatches));
   } else {
     // Ewa Utopia: each region scatters its own biome set over its box, masked to the region (content's solids match)
     const regions = spec.regions;
@@ -525,8 +530,13 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       const r = regions.list[ri]!;
       const rs = regionSetOf(r);
       const scope: ScatterScope = { box: r.box, mine: (x, z) => regions.at(x, z) === ri };
-      scatterKinds.push(...yield* scatterSteps(spec, plan, rs, dressingFor(rs.biome), splat, collider, skirtY, mat, views, scatterSeed, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear, scope));
+      scatterKinds.push(...yield* scatterSteps(spec, plan, rs, dressingFor(rs.biome), splat, collider, skirtY, mat, views, scatterSeed, flowerTint0, FLOWER_TINTS.length, palette.scatterTints.length, skirtClear, flowerPatches, scope));
     }
+  }
+  const handPlaced = propFoliage.get('flower_patch');
+  if (handPlaced !== undefined) {
+    for (const it of handPlaced.instances) flowerPatches.push({ x: it.x, z: it.z, r: FLOWER_PATCH_M * it.scale });
+    propFoliage.delete('flower_patch');
   }
   for (const [kind, e] of [...propFoliage].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const into = scatterKinds.find((sk) => sk.kind.name === kind);
@@ -544,6 +554,16 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
   chunks.initVisibility();
   for (const f of fields) f.sync(chunks);
   yield 'scatter:sync';
+
+  // 7b. what grows where (the grass carpet and its flowers are drawn from this map, worldfx/meadow.ts)
+  const zoneStyle = meadowStyleOf(spec.biome, spec.palette);
+  const regionStyles = spec.regions?.list.map((r) => meadowStyleOf(r.biome, r.palette, r.look)) ?? null;
+  const meadow = yield* meadowSteps({
+    h, plan, splat, fields: terrainFields as TerrainFields, skirtY, salt: spec.seed & 0xffff,
+    styleAt: regionStyles === null ? () => zoneStyle : (x, z) => regionStyles[spec.regions!.at(x, z)] ?? zoneStyle,
+    solidSetPiece: SOLID_SET_PIECES.has(plan.setPiece.id),
+    patches: flowerPatches,
+  });
 
   // 8. lights
   let punctuals: PunctualHandle[] = [];
@@ -580,6 +600,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
     get disposed() { return disposed; },
     geometries,
     instanced: built.instanced,
+    meadow,
     info: { triangles: built.triangles, chunks: chunks.records().length, instances, buildMs: null },
     ...(interiorSystem ? { interiors: interiorSystem } : {}),
     ...(obstacles ? { obstacles } : {}),
@@ -865,7 +886,6 @@ function propFoliageKind(set: BiomeSet, kind: string, seed: number, mat: (id: Su
   const geo = buildPropKind(set, kind, seed);
   if (geo === null) return null;
   if (kind === 'bush') return kindFrom('bush', geo, mat, views, true, 3, null, 2);
-  if (kind === 'flower_patch') return kindFrom('flower_patch', geo, mat, views, false, 2, null, 0, 'all');
   const t = set.trees.find((x) => x.kind === kind) ?? set.trees[0];
   return kindFrom(kind, geo, mat, views, true, 3, t !== undefined ? farForm(t, geo) : null);
 }
@@ -1343,13 +1363,20 @@ function regionWaterSurface(r: ZoneRegion, rs: BiomeSet): SurfaceId {
   return own === of('cinder') ? 'water_pond' : own;
 }
 
+/** A flower patch of the meadow map: where, and how far it reaches (m). */
+interface FlowerPatch { readonly x: number; readonly z: number; readonly r: number }
+const FLOWER_PATCH_M = 1.25;
+
+/** The forest on the skirt: how far it reaches (m), its closed first rank, the density of the last rank, and how much taller that stands. */
+const TREELINE = Object.freeze({ reachM: 46, rankM: 12, back: 0.38, taller: 0.45 });
+
 /** One region's share of a wild zone's scatter (`scatterSteps`). */
 export interface ScatterScope {
   readonly box: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number };
   readonly mine: (x: number, z: number) => boolean;
 }
 
-function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dressing: DressingStyle, splat: SplatContext, collider: TerrainCollider, skirtY: (x: number, z: number) => number, mat: (id: SurfaceId) => Material, views: BufferGeometry[], seed: number, flower0: number, flowerN: number, foliageN: number, skirtClear: (x: number, z: number) => boolean = () => true, scope: ScatterScope | null = null): Steps<ScatterOut[]> {
+function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dressing: DressingStyle, splat: SplatContext, collider: TerrainCollider, skirtY: (x: number, z: number) => number, mat: (id: SurfaceId) => Material, views: BufferGeometry[], seed: number, flower0: number, flowerN: number, foliageN: number, skirtClear: (x: number, z: number) => boolean, patches: FlowerPatch[], scope: ScatterScope | null = null): Steps<ScatterOut[]> {
   // a wild zone's region (Ewa Utopia): every grid runs over the region's box clipped to its own bounds, each point kept
   // only inside the region; content's `planSolids` runs the trees and rocks the same way (same boxes, masks, salts)
   const B = scope?.box ?? null;
@@ -1370,7 +1397,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const h = spec.heightfield;
   const half = h.size / 2;
   const ih = half - 16;
-  const reachTrees = 26;
+  const reachTrees = TREELINE.reachM;
   const f: SplatFields = { plaza: 0, path: 0, detail: 0 };
   const salt = seed & 0x7fffffff;
   const yAt = (x: number, z: number): number => (Math.max(Math.abs(x), Math.abs(z)) <= half ? collider.sampleClamped(x, z) : skirtY(x, z));
@@ -1419,7 +1446,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   const treeAccept = (x: number, z: number): number => {
     const d = Math.max(Math.abs(x), Math.abs(z));
     if (d > half + reachTrees) return 0;
-    if (d > half) return skirtClear(x, z) ? 0.9 * Math.max(0.2, 1 - (d - half) / reachTrees) : 0;   // treeline on the skirt (E3: off a neighbour's road)
+    // the treeline on the skirt (E3: off a neighbour's road): a closed first rank, then the forest behind it, thinner and taller
+    if (d > half) return skirtClear(x, z) ? 0.9 + (TREELINE.back - 0.9) * Math.min(1, Math.max(0, (d - half - TREELINE.rankM) / (reachTrees - TREELINE.rankM))) : 0;
     if (!inPlay(x, z)) {
       if (roadDistance(splat.roads, x, z) < 3.5 || wetNear(h, x, z, 2.0)) return 0;
       return 1;                                                                   // the margin forest
@@ -1445,7 +1473,8 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   })) {
     if (!free(p.x, p.z)) continue;
     const k = pickTree(p.h);
-    const s = 0.85 + hash2(Math.round(p.x * 8), Math.round(p.z * 8), salt + 3) * 0.35;
+    const behind = Math.min(1, Math.max(0, (Math.max(Math.abs(p.x), Math.abs(p.z)) - half) / reachTrees));
+    const s = (0.85 + hash2(Math.round(p.x * 8), Math.round(p.z * 8), salt + 3) * 0.35) * (1 + TREELINE.taller * behind);
     treeInst[k]!.push({ x: p.x, y: yAt(p.x, p.z) - 0.12, z: p.z, yaw: p.h * 97.3, scale: s, tint: foliageTint(p.h * 3.7 % 1) });
     if (inPlay(p.x, p.z)) collider.addFootprint({ kind: 'circle', x: p.x, z: p.z, r: 0.42 * s + MOVER_R });
   }
@@ -1478,7 +1507,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
   for (let k = 0; k < treeKinds.length; k++) {
     const t = treeKinds[k]!;
     if (treeInst[k]!.length === 0) continue;
-    addCrowns(collider, crownShape(treeGeos[k]!, t.leaf), treeInst[k]!);
+    addCrowns(collider, crownShape(treeGeos[k]!, t.leaf), treeInst[k]!.filter((it) => Math.max(Math.abs(it.x), Math.abs(it.z)) < half + TREELINE.rankM));   // no lens gets to the ones behind
     out.push({ ...kindFrom(t.kind, treeGeos[k]!, mat, views, true, 3, farForm(t, treeGeos[k]!)), instances: treeInst[k]! });
     yield 'scatter:tree-kind';
   }
@@ -1552,7 +1581,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
 
   // bushes (+ hedgerows along route / story boundaries) -----------------------------------------------------
   if (bushLeaf) {
-    const bush = buildBush(bushLeaf, spec.seed ^ 0xb005);
+    const bush = bushLeaf === set.tallGrass ? buildTussock(bushLeaf, spec.seed ^ 0xb005, grassShapeOf(set.biome)) : buildBush(bushLeaf, spec.seed ^ 0xb005);
     const inst: Instance[] = [];
     const bushDensity = set.density.bush > 0 ? set.density.bush : dressing.bushDensity;
     for (const p of yield* jps(-half - 6, half + 6, -half - 6, half + 6, bushDensity * 1.4, salt + 401, (x, z) => {
@@ -1577,8 +1606,7 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
 
   // flowers -------------------------------------------------------------------------------------------------
   if (set.flower) {
-    const fl = buildFlowers(set.flower, spec.seed ^ 0xf10e);
-    const inst: Instance[] = [];
+    // where flowers stand; the meadow draws them (stems and nodding heads, `worldfx/meadow.ts`), so no instances here
     for (const p of yield* jps(-ih, ih, -ih, ih, set.density.flower * 3, salt + 501, (x, z) => {
       if (!scatterClear(splat, x, z, 0.7, false) || wetNear(h, x, z, 1.0)) return 0;
       splatAt(splat, x, z, f);
@@ -1588,10 +1616,9 @@ function* scatterSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, dres
       return clumpy(x, z, 31) > 0.18 ? 0.55 : 0.05;
     })) {
       if (!free(p.x, p.z)) continue;
-      inst.push({ x: p.x, y: yAt(p.x, p.z), z: p.z, yaw: p.h * 71, scale: 0.8 + p.h * 0.5, tint: flower0 + (Math.floor(p.h * 997) % flowerN) });
+      patches.push({ x: p.x, z: p.z, r: FLOWER_PATCH_M * (0.8 + p.h * 0.5) });
     }
-    for (const c of coverOf('flower')) inst.push({ x: c.x, y: yAt(c.x, c.z), z: c.z, yaw: c.h * 71, scale: c.scale, tint: flower0 + (Math.floor(c.h * 997) % flowerN) });
-    if (inst.length) out.push({ ...kindFrom('flower_patch', fl, mat, views, false, 2, null, 0, 'all'), instances: inst });
+    for (const c of coverOf('flower')) patches.push({ x: c.x, z: c.z, r: FLOWER_PATCH_M * c.scale });
     yield 'scatter:flowers';
   }
 

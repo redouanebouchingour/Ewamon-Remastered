@@ -49,6 +49,8 @@ export interface DetailState {
   focusZ: number;
   radius: number;
   lodScale: number;
+  /** share of the grass carpet drawn (`QualityProfile.meadow`) */
+  meadow: number;
 }
 
 export const detailState: DetailState = {
@@ -57,6 +59,7 @@ export const detailState: DetailState = {
   focusZ: 0,
   radius: Infinity,
   lodScale: 1,
+  meadow: 1,
 };
 
 /** The detail radius (m, `Infinity` = unlimited). */
@@ -81,6 +84,11 @@ export function setDetailFocus(x: number, z: number): void {
 /** The LOD distance multiplier (1 = the SPEC's distances). */
 export function setLodScale(s: number): void {
   detailState.lodScale = Number.isFinite(s) && s > 0 ? s : 1;
+}
+
+/** The share of the grass carpet's blades that is drawn (0..1). */
+export function setMeadowShare(k: number): void {
+  detailState.meadow = Number.isFinite(k) ? Math.min(1, Math.max(0.1, k)) : 1;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MeshPhysicalNodeMaterial, Texture } from 'three/webgpu';
+import { WATER_LOOK } from '../src/materials/graph.js';
 import { createMaterialLibraryWith } from '../src/materials/library.js';
 import { SURFACE_IDS, SURFACES } from '../src/materials/surfaces.js';
 import { createWaterBackdrop, setWaterBackdrop, waterBackdropOn } from '../src/materials/waterBackdrop.js';
@@ -28,7 +29,7 @@ describe('water backdrop (IMPLEMENTATION-NOTES "Water backdrop without transmiss
       expect(m.backdropNode).not.toBeNull();
       expect(m.backdropAlphaNode).not.toBeNull();
       expect(m.transparent).toBe(false);
-      expect(m.ior).toBeCloseTo(1.333, 6);
+      expect(m.ior).toBe(WATER_LOOK.ior);
     }
     lib.disposeAll();
   });

@@ -246,6 +246,33 @@ export class ScatterMask {
     return f;
   }
 
+  /**
+   * The factors of class `cls` over a square of `n`² texels of `cell` metres from (x0, z0), as bytes (255 = untouched):
+   * the grass carpet's copy of the discs (`worldfx/meadow.ts`). Allocation-free.
+   */
+  rasterise(out: Uint8Array, n: number, x0: number, z0: number, cell: number, cls: number): void {
+    out.fill(255);
+    if (this.used === 0) return;
+    const d = this.d;
+    for (let s = 0; s < SCATTER_MASK_SLOTS; s++) {
+      if ((this.cls[s]! & cls) === 0) continue;
+      const o = s * MASK_STRIDE;
+      const x = d[o]!; const z = d[o + 1]!; const inner = d[o + 2]!; const outer = d[o + 3]!; const floor = d[o + 4]!;
+      const c0 = Math.max(0, Math.floor((x - outer - x0) / cell)); const c1 = Math.min(n - 1, Math.ceil((x + outer - x0) / cell));
+      const r0 = Math.max(0, Math.floor((z - outer - z0) / cell)); const r1 = Math.min(n - 1, Math.ceil((z + outer - z0) / cell));
+      for (let r = r0; r <= r1; r++) {
+        const dz = z0 + (r + 0.5) * cell - z;
+        for (let c = c0; c <= c1; c++) {
+          const dist = Math.hypot(x0 + (c + 0.5) * cell - x, dz);
+          if (dist >= outer) continue;
+          const t = Math.max(0, (dist - inner) / (outer - inner));
+          const f = Math.round(255 * (floor + (1 - floor) * t * t * (3 - 2 * t)));
+          if (f < out[r * n + c]!) out[r * n + c] = f;
+        }
+      }
+    }
+  }
+
   /** Whether a disc of class `cls` reaches the rectangle [x0, x1] × [z0, z1]. */
   touches(x0: number, z0: number, x1: number, z1: number, cls: number): boolean {
     if (this.used === 0) return false;
