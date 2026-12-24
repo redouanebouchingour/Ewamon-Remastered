@@ -6,6 +6,8 @@
 
 **What is kept from legacy, by id:** all 21 `ZoneId`s and their display names; all 130 species ids and names; the 8 `BadgeId`s and badge names; the 8 gym ids (`verdant_gym, blaze_gym, tidal_gym, volt_gym, stone_gym, phantom_gym, iron_gym, draco_gym`) with their leaders' names; the 3 elite ids (`veil, aurelia, kirei`) and the champion id `zeon` with their names; the rival's name Sable; the mentor's name Prof. Wynn. Everything else about those people is rewritten.
 
+**How it sounds:** `.design/voice.md` (2026-12-24) is the guide for writing a line; this file holds the facts. Where a line here differs from the game's own text, the game's text is newer.
+
 **Reading order:** §1 premise → §2 cosmology → §3 institution → §4 cast → §5 beats (the data) → §6 zones (the data) → §7 legendaries → §8 dex voice → §9 style → §10 glossary → §11 flags. An implementer entering `STORY` needs §5 and §11; an implementer entering `ZONES` needs §6; a writer adding a line needs §9.
 
 ---
@@ -400,7 +402,7 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
   - "You've got that look. Like you've got a question. Ask it after."
   - "Race you to the first badge. Don't sulk when I win."
 - after:
-  - "Right. Well. That's a thing that happened."
+  - "Right. Well. Nobody saw that."
   - "Cinderhold, after. The Office has a station there. Come and see it's not what Wynn's face says it is."
 
 **3 · `grove_stone`** — mirevale, the Grove-Stone at the town's north edge. Mira has a brass light-meter on a tripod.
@@ -583,7 +585,7 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 - lines:
   - "Sylvane. Keeper of the shrine, not a Warden; they sit in Solenne. These are theirs. Three hundred years of counting the sky."
   - "Fewer stars in every chart. Slow, then faster. The Office says: natural. The Wardens say: natural, *and* forty-one years of drawing on the thing the stars are held in."
-  - "Both true. The Wardens' answer wasn't a court. It was the Attestors. Wynn is theirs. So, now, are you."
+  - "I argue with neither. The Wardens' answer was never a court. It was the Attestors. Wynn is theirs. So, now, are you."
   - "The Ascend Badge is my judgement that you're a holder worth handing the rest to. Come and be judged."
   - "The oldest chart has three marks no star accounts for. The first keepers wrote beside them: hands, word, name."
 - after: -
@@ -661,7 +663,7 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 **33 · `the_new_column`** — solenne, the Provision Hall, the lectern. Quill with the working ledger; Varn beside him, standing very straight.
 - lines:
   - "Elias Quill. Bursar. I've added a column. ATTESTED: whether what we draw on is held elsewhere first, and by whom."
-  - "It's not a ban. It's a cost that appears on paper. Costs that appear on paper get argued about. That's all I could do, and I've done it."
+  - "It bans nothing. It puts the cost on paper. Costs that appear on paper get argued about. That's all I could do, and I've done it."
   - "(Varn:) The Grey Year will still come. I was not wrong about that. I was wrong about what the name was for."
   - "(Varn:) Odile. Varn. I didn't need the card for that one. Good."
 - after: -
@@ -669,7 +671,7 @@ Every line is a separate `lines[]` / `after[]` entry. Parenthetical lines are st
 **34 · `rift_edge`** — the_rift, the edge. Wynn and Sable, and the black water. `voidraxis` waits at the far edge behind its own gate (§7).
 - lines:
   - "This is what she was buying. A world that's real without anyone holding it. Look at it."
-  - "Nothing to remember and nothing remembering. Not evil. Just the floor. What's left when the world runs out."
+  - "Nothing to remember and nothing remembering. It's only the floor. What's left when the world runs out."
   - "(Sable:) There's something down there. It was here before there was a first morning to be here in."
   - "She wasn't a monster. She was a clerk who found a way to feed people and never found where to stop. Neither did I, for twelve years."
   - "Hands, a word, a name. That's what a holder is made of. She was buying a world that needs none of the three."
@@ -723,8 +725,8 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 |---|---|---|---|
 | `mirevale.wynn` [b1] | Prof. Wynn | - / `act3_started` | "Two-thirds. Mira's meter doesn't lie; it's brass." · "If a grey coat asks for your device, show them. We aren't hiding either." · react `grove_harvested`: "…Nyx told you gently. Good. She's kinder than I am. I was wrong about them and it cost your road." |
 | `mirevale.archivist` [q01] | Hessa Dunmore, town archivist | - / - | "Three witnessed. That's a record, not a hobby. Come back with three and I'll show you what a record is for." · react `grove_restored`: "First settled Seam to come back in forty-one years, and it's ours. I've started a new ledger. Ours has one column." |
-| `mirevale.child` | a child | - / - | "When I grow up I'll walk all eight badges and put everything in a device!" · react `grove_harvested`: "The road to school went grey. Mum says it's fine. It's not fine, it's grey." |
-| `mirevale.gardener` | the berry-gardener | - / - | "Pick the partner that suits you, not the badge. The badge comes either way." · "Bloomsprite in the hedge by the school, some days. Rarer than it was. My mother saw them every spring." |
+| `mirevale.child` | a child | - / - | "I'm going to walk all eight badges and put everything in a device. Even the boring ones. Especially worms." · react `grove_harvested`: "The road to school went grey. Mum says it's fine. It's not fine, it's grey." |
+| `mirevale.gardener` | the berry-gardener | - / - | "Talk to your partner while you walk. It doesn't help. You'll do it anyway, so you may as well start now." · "Bloomsprite in the hedge by the school, some days. Rarer than it was. My mother saw them every spring." |
 
 - **Lore tablets**
   - `lore_mirevale_grovestone` — *The Grove-Stone*: "The Wardens did not plant this grove for shade. They grew it as a sieve, to break the noon light into something a town could measure." / "Read the stone at noon. It says what the light should be. If the light says less, the stone is not wrong." / "A thing that is measured is a thing that is held twice. Measure it."
@@ -742,7 +744,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `mire_route.sable` [b2] | Sable | `met_wynn` / `saw_assessment` | "It's a job. It's a good job." · "Race you to the first badge." |
 | `mire_route.forager` [q02] | Odd Pell, forager | - / - | "Seedrift by day, snapling after dark. The hedge keeps two rosters." · react `grove_harvested`: "I can find the hedge. I can't find the, the... I've picked in it forty years." · react `grove_restored`: "Bark's back. I put my hand on it for an hour. Don't tell anyone." |
 | `mire_route.wynn` [b27] | Prof. Wynn | `act3_started` / - | "Read them out with me." · react `grove_reremembered`: "Write down the time. I want the hour in the record." |
-| `mire_route.walker` | a route-walker | - / - | "Mossling in the wet ditch, glimp in the dry. Same hedge, two registers." · react `grove_harvested`: "Walked this road since I was six. Today I couldn't have told you its name if you'd paid me. Then I could. Then I couldn't." |
+| `mire_route.walker` | a route-walker | - / - | "Mossling in the wet ditch, glimp in the dry one. They say good morning to each other. I'd swear to it." · react `grove_harvested`: "Walked this road since I was six. Today I couldn't have told you its name if you'd paid me. Then I could. Then I couldn't." |
 
 - **Lore tablets**
   - `lore_mire_seam` — *The Hedge Nobody Cut*: "Left uncut for a hundred years because the Wardens asked, and nobody remembers being asked." / "Where a thing is left alone long enough, the world remembers it out loud. That is all a Seam is." / "If you find this stone grey, someone drew on this road. If you find it green again, someone held it."
@@ -944,7 +946,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 |---|---|---|---|
 | `forgewall.quartermaster` [q08] | Quartermaster Sef Anvard | - / - | "Three full heals for the wall-watch and an acier from the road, and I'll count you one of ours." · react `siege_held`: "They came, they said their piece, they lost in the open. That's a debt paid, not a war won. Rell knows the difference." |
 | `forgewall.assessor_hollis` [b22] | Assessor Bram Hollis | `saw_requisition` / `siege_held` | "The notice is valid and the thirty days are up." · "That is the whole of my argument and it is a good one." |
-| `forgewall.wall_watch` | a wall-watch | - / - | "Ninety names on our memorial. Small town. Every one of them the Office fed the family of. And we still said no. Both things." |
+| `forgewall.wall_watch` | a wall-watch | - / - | "Ninety names on our memorial. Small town. The Office fed every one of those families. And we still said no. My hands shook all morning." |
 | `forgewall.plater` | an armour-plater | - / - | "Steel's the register of made things. Nothing remembered it; someone forged it. That's why the Office's people carry so much of it. A made thing argues with a memory." |
 | `forgewall.child` | a child on the wall | `siege_held` / - | "I saw it! The Marshal and the one with the device and then Sable came out of *our* crowd and the grey ones went home!" |
 
@@ -1024,7 +1026,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 
 - **Lore tablets**
   - `lore_solenne_greyyear` — *District Rolls, Grey Year* (the Hall wall): "'Mirevale district: 612 marked likely. Saltmourn: 890. Solenne inner: 1,400 …' The clerk who kept this roll was O. Marle." / "'Twelfth of Winter. The lens. I have done a thing and the sacks are full. I will do it again tomorrow and write both down.'" / "He wrote both down. Every Comptroller since has. Read the second column."
-  - `lore_solenne_lectern` — *The Public Ledger*: "Working copy at the Observatory; this copy monthly by courier. 1,400 pages. Two columns." / "Anyone may read. Register notation on the draw side: species, place, count." / "If you can read it, you are one of thirteen people in Ewa who can. Twelve carry devices. One is the Comptroller."
+  - `lore_solenne_lectern` — *The Public Ledger*: "Working copy at the Observatory; this copy monthly by courier. 1,400 pages. Two columns." / "Anyone may read. Register notation on the draw side: species, place, count." / "Hardly anyone can read it. Twelve carry devices; the rest are Wardens, or they wrote it."
 
 ### 6.18 eclipse_shrine — The Eclipse Shrine
 
@@ -1037,10 +1039,10 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 |---|---|---|---|
 | `eclipse_shrine.shrinekeeper` [b25] | the Shrinekeeper | `badge:ascend` / - | "Come back when you have a hundred." · react `mythical_night`: "It came to be counted. Three hundred years. You were the one it counted for." |
 | `eclipse_shrine.night_warden` | a night-warden | - / - | "Look up. That's the sky as it was. The Wardens keep it here so someone remembers what the count started at." |
-| `eclipse_shrine.pilgrim` | a pilgrim | - / - | "Malice and devourest after dark. Ghost and fairy: absence and wonder. The two registers the first night was filed under." |
+| `eclipse_shrine.pilgrim` | a pilgrim | - / - | "Malice and devourest after dark. They sit on the steps and wait for somebody to be sad. I tell them jokes." |
 
 - **Lore tablets**
-  - `lore_eclipse_firstnight` — *The First Night*: "Before there was a morning there was a dark to have it against. The Held remembers that dark as a single thing and calls it nothing; the Wardens called it Noxmyth." / "Not evil. The register of the refused is Dark; the first night refused nothing. It simply came first." / "It is counted here. It comes to be counted by whoever has counted most."
+  - `lore_eclipse_firstnight` — *The First Night*: "Before there was a morning there was a dark to have it against. The Held remembers that dark as a single thing and calls it nothing; the Wardens called it Noxmyth." / "The register of the refused is Dark, and yet the first night refused nothing. It simply came first." / "It is counted here. It comes to be counted by whoever has counted most."
   - `lore_eclipse_oldsky` — *Chart One*: "The sky above this altar is drawn as it was on the first chart. Stand here and look up and you are seeing three hundred years ago." / "Then walk to Skyrend and look up again." / "That difference is the whole argument, and both sides agree on it."
 
 ### 6.19 umbral_observatory — Umbral Observatory
@@ -1077,7 +1079,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `celestial_spire.keeper` | the Spire-keeper | - / - | "The first morning was counted here, once, three hundred years ago. It comes to whoever has counted most. Not to be owned. To be counted again." |
 
 - **Lore tablets**
-  - `lore_spire_firstmorning`: *The First Morning*: "Before there was anything to see, there was light to see it by. The Held remembers that as one thing and the Wardens called it Lumyth." / "Not good. The register of wonder is Fairy; the first morning was filed under Cosmic and Psychic: the world, and the mind that noticed it." / "It comes to be counted last of all. A holder with everything else is the only one it trusts."
+  - `lore_spire_firstmorning`: *The First Morning*: "Before there was anything to see, there was light to see it by. The Held remembers that as one thing and the Wardens called it Lumyth." / "The register of wonder is Fairy, and yet the first morning was filed under Cosmic and Psychic: the world, and the mind that noticed it." / "It comes to be counted last of all. A holder with everything else is the only one it trusts."
   - `lore_spire_vigil` — *The Vigil*: "We do not worship the light; worship asks only for your knees. We keep a record, which asks for your whole life and gives you a number." / "If you climbed to kneel, climb down. If you climbed to count: sit. The count is long." / "The Comptroller climbed to end the counting. That was the one thing this stair was never for."
 
 ### 6.21 the_rift — The Rift Below
@@ -1094,7 +1096,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `the_rift.rift_watch` | a Warden rift-watch | `name_held` / - | "We post a watch here in shifts. Nothing to do but count. The count here is always nought. That's the job: to notice when it isn't." |
 
 - **Lore tablets**
-  - `lore_rift_floor` — *The Floor* (scored into the black stone): "Before the first morning and the first night there was this: nothing to remember and nothing remembering." / "Not evil. Older than evil. The Held is the latecomer; this is what it is held against." / "Everything the Office ever settled was a step toward here. Everything the Attestors ever held was a step back from it. Neither side had seen the floor. Now one has."
+  - `lore_rift_floor` — *The Floor* (scored into the black stone): "Before the first morning and the first night there was this: nothing to remember and nothing remembering." / "It means no harm. It is older than meaning anything. The Held is the latecomer; this is what it is held against." / "Everything the Office ever settled was a step toward here. Everything the Attestors ever held was a step back from it. Neither side had seen the floor. Now one has."
   - `lore_rift_before`: *Voidraxis*: "The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start." / "No trainer who has seen its face has remembered it, until an Attestor, which remembers for them." / "It waits at the edge for the kind of holder who has held everything else. It does not want anything. It has never wanted. Wanting came with the morning."
 
 ---
@@ -1150,26 +1152,13 @@ No legendary is spent, bought, held in the Observatory's holding, or named on a 
 
 ### 8.2 The flavour voice
 
-8.2.1 Every `SpeciesDef.flavor` is rewritten in the **recollection voice**: the Held remembering, transcribed by a Warden. Rules: present tense; the creature is described as a memory *of* something, not as an animal; one concrete detail; one line about how certain the memory is or where it precipitates; no exclamation marks; no "legend says" (the Wardens have records, not legends); ≤ 240 characters. The legacy flavour is source material, not text — its concrete details are kept where they were good.
+8.2.1 The pages of the singular memories, and about one other page in eight (§8.3), are in the **recollection voice**: the Held remembering, transcribed by a Warden. Rules: present tense; the creature is described as a memory *of* something, not as an animal; one concrete detail; one line about how certain the memory is or where it precipitates; no exclamation marks; no "legend says" (the Wardens have records, not legends); ≤ 240 characters. The legacy flavour is source material, not text — its concrete details are kept where they were good.
 
 8.2.2 The word "recollection" appears in at most one entry in three. The others use "the Held remembers", "filed under", "precipitates", "certain", "held".
 
-### 8.3 Twelve sample entries
+### 8.3 The pages
 
-| id | Entry |
-|---|---|
-| bramblecub | The Held half-remembers a cub in the brambles: the weight of it, not yet its size. It precipitates on Mire Route where the hedge has never been cut. Wynn held the first one for a year before she gave it away. |
-| briarbear | The same memory, now sure of its shoulders. Nothing new was added; the Held simply stopped hesitating. It appears wild only where a bramblecub was witnessed growing — the Hollow, at level, never earlier. |
-| thornback | The cub made certain. Grass filed under Rock: a thing that was soft and is now unarguable. It does not precipitate wild. Someone had to be there while it made its mind up. |
-| glimfin | Water filed under Electric — a memory of a fish that carried a current, precipitated in the Tide shallows and the drowned basin at Saltmourn. It is steadier with a holder. Most things are. |
-| cindercap | The Held remembers a cap of embers on a stalk and is not sure whether it was a mushroom or a fire. Both. It is rare on Ash Route since the second draw, and the Office notes this without comment. |
-| bloomsprite | Grass filed under Fairy: the memory of something small opening in a hedge in spring. The rarest thing a new holder can meet, by day, on Mire Route. Four were drawn Yr 38. The Attestor holds the rest. |
-| wraithtide | Water filed under Ghost. It is the memory of a harbour that was never here, sitting on the stones of one. It precipitates in any black water at night because the Held has begun filing it under *lost*. Take it home. |
-| darkone | The Held remembers this one twice and cannot decide which. Watched drawing lightning, it becomes aonred; watched refusing to be lowered, darkyon. The only memory in Ewa certain of two things. |
-| acier | Steel filed under Fighting — the memory of a thing that was made, and then hit back. Rare in the engine-hulks on Siege Road; the Held did not remember many made things that fought for themselves. |
-| voidraxis | The memory of before there was anything to remember. Cosmic, because it is about the world and not in it; Dragon, because it was certain from the start. No one who saw its face has held it — until a record held it for them. |
-| lumyth | The first morning: the first time there was light to remember anything by. Cosmic and Psychic: the world, and the mind that noticed. It comes to be counted last, by the holder who has counted everything else. |
-| noxmyth | The first night: the dark there had to be for a morning to be first. Cosmic and Dark, and Dark here refuses nothing; it only came before. It comes to be counted at the shrine where it was first written down. |
+Every species has its page in `.design/additions/flavor.js`, written to `.design/voice.md` "The Dex" (2026-12-24; the twelve sample entries that stood here are in it, without their long dashes). About one page in eight is in the recollection voice of 8.2: the first families, the odd ones out and every singular memory. The rest are a field guide by people who went and looked: one thing you would see, one turn, no stats. The generator holds the 240 characters.
 
 ### 8.4 The register index — all 130, in dex order
 
