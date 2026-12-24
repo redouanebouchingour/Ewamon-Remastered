@@ -3931,6 +3931,15 @@ time, long tasks, frame gaps, CPU profiles) on the user's laptop at `low`, Mirev
 (two pairs back to back on a calm machine; with other work at 100 % CPU 39 to 68 s against 21 s cold, 28 to 56 s against 11 s warm).
 The longest gap after the first frame is as before (120 to 170 ms, mostly the first second). The dev server adds about 6 s cold: a thousand unbundled modules.
 
+Per phase, the same four runs (s):
+
+| | page, session | device, first frame of the sky | boot compile | creature textures | the zone's first view | walking |
+|---|---|---|---|---|---|---|
+| cold before | 0.6 to 0.7 | 1.7 | 7.8 to 10.4 | 1.4 to 1.7 | 3.3 | 15.0 to 17.5 |
+| cold after | 0.6 to 0.7 | 1.8 to 1.9 | 3.0 to 3.2 | 0.3 to 0.7 | 0.3 to 1.1 | 6.2 to 7.4 |
+| warm before | 0.5 to 1.0 | 1.2 to 1.4 | 5.2 to 5.5 | 1.2 to 1.9 | 1.1 to 1.5 | 9.5 to 11.1 |
+| warm after | 0.5 to 0.6 | 1.2 | 1.2 to 1.7 | 0.6 | 1.1 to 1.6 | 5.1 to 5.2 |
+
 Where it went, before: 0.6 s page and session, 2.5 s device, materials and first frame, 8 s boot compile, 2.3 s creature textures, 3.7 s the
 zone's first view. The downloads (39 MB of materials) ran beside it and held nothing up. A lit surface's fragment shader is 60 KB of WGSL
 and 260 ms of driver time alone; eight at once finish in 950 ms, so what counts is how many there are and that none waits for another.

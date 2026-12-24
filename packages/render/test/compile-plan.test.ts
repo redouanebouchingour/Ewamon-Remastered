@@ -65,7 +65,22 @@ describe('T4 two-phase compile plan', () => {
 });
 
 describe('M2-spawn-noon-9 occluder fade', () => {
-  it('library materials above the ground carry the mask; triplanar ground layers and water do not', async () => {
+  /** Whether the node graph under `n` reads the occluder volume. */
+  const fades = (n: unknown, o: { readonly to: unknown }): boolean => {
+    const seen = new Set<unknown>();
+    const walk = (x: unknown): boolean => {
+      if (x === null || typeof x !== 'object' || seen.has(x)) return false;
+      if (x === o.to) return true;
+      seen.add(x);
+      return Object.values(x).some(walk);
+    };
+    return walk(n);
+  };
+  /** What a material's mask `Fn` builds for a geometry that carries `attributes`. */
+  const maskFor = (n: unknown, attributes: readonly string[]): unknown =>
+    (n as { node: { shaderNode: { jsFunc(i: unknown, b: unknown): unknown } } }).node.shaderNode.jsFunc({}, { hasGeometryAttribute: (a: string) => attributes.includes(a) });
+
+  it('library materials above the ground carry the mask; plain ground never fades (its mask cuts the path rims), water has none', async () => {
     const lib = createMaterialLibraryWith({ baseUrl: '/m/', source: { load: async () => new Texture() }, fetchJson: async () => { throw new Error('none'); } });
     await lib.ready;
     const ids = Object.keys(SURFACES) as (keyof typeof SURFACES)[];
@@ -74,9 +89,11 @@ describe('M2-spawn-noon-9 occluder fade', () => {
     const ground = ids.find((id) => SURFACES[id].triplanar)!;
     const water = ids.find((id) => SURFACES[id].cls === 'water')!;
     const mask = (id: keyof typeof SURFACES) => (lib.get(id) as unknown as { maskNode: unknown }).maskNode;
-    expect(mask(card)).not.toBeNull();
-    expect(mask(solid)).not.toBeNull();
-    expect(mask(ground)).toBeNull();
+    const occ = lib.uniforms.occlusion!;
+    expect(fades(mask(card), occ)).toBe(true);
+    expect(fades(mask(solid), occ)).toBe(true);
+    expect(fades(maskFor(mask(ground), []), occ), 'ground').toBe(false);
+    expect(fades(maskFor(mask(ground), ['ewaInstM0']), occ), 'something scattered that wears a ground surface').toBe(true);
     expect(mask(water)).toBeNull();
     lib.disposeAll();
   });
