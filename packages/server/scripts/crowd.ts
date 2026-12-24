@@ -2,13 +2,17 @@
  * Load test: a crowd of new players arriving in the first town, against a server of its own on this machine.
  *
  *   pnpm --filter @ewa/server crowd --bots 200 [--seconds 60] [--arrive 20] [--settle 0] [--fighters 0.2] [--procs 4] [--full 1]
- *     [--capacity 200] [--rest 4400] [--ws 2967] [--json out.json]
+ *     [--capacity 200] [--max 0] [--stay 0] [--restart] [--rest 4400] [--ws 2967] [--json out.json]
  *   (env: CROWD_DATABASE_URL, default postgres://ewa:ewa@localhost:5433/ewa_crowd; created here and dropped at the end)
  *
  * What one run does: starts the real server (`boot`, NODE_ENV=production) in a child process, then `--procs` driver
  * processes whose bots each register over HTTP (every bot with its own X-Forwarded-For address, as Caddy sets it), read
  * `/me`, enter the world, and then run around town at 20 inputs a second, chat, emote and (`--fighters`, a share of
  * them) fight villagers. The arrival (`--arrive` seconds) and the steady state (`--seconds`) are reported apart.
+ *
+ * `--max` caps the world (rooms/door.ts): the bots stand in line as the client does. `--stay` seconds is how long one plays on average
+ * before it leaves for good (0: to the end). `--restart` stops the server after that, starts it again and looks at who is back after
+ * `--back` seconds (45).
  *
  * It only ever talks to localhost, and it refuses a database whose name does not start with `ewa_crowd`.
  *
@@ -20,7 +24,9 @@
  */
 import { fork } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { arrivalPoint, createContentIndex, getHeightfield, isWalkable, playableBounds, zone as zoneById } from '@ewa/content';
 import { createDb, createRepos, ensureDatabase, runMigrations } from '@ewa/persist';
@@ -68,6 +74,8 @@ interface ServerReport {
   readonly rejected: Record<string, number>;
   readonly kicks: number;
   readonly txPerSec: number;
+  /** rooms/door.ts, with `--max` */
+  readonly door: Record<string, number | boolean>;
 }
 
 async function serve(): Promise<void> {
@@ -81,6 +89,8 @@ async function serve(): Promise<void> {
     NPC_TOOLS: 'on',
     LOG_LEVEL: process.env['LOG_LEVEL'] ?? 'error',
     ZONE_CAPACITY: String(opt('capacity', 200)),
+    MAX_PLAYERS: String(opt('max', 0)),
+    DATA_DIR: process.env['CROWD_DATA_DIR'],
   });
   const db = await createDb({ url: DB_URL });
   await runMigrations(db);
@@ -151,6 +161,7 @@ async function serve(): Promise<void> {
         rejected: Object.fromEntries(Object.entries(sum.rejected).map(([k, v]) => [k, v - (mark.sum.rejected[k] ?? 0)])),
         kicks: sum.kicks - mark.sum.kicks,
         txPerSec: round(metrics.snapshot(0).db.txPerSec),
+        door: { ...server.runtime.door.stats },
       };
       process.send!({ report });
     } else {
@@ -162,6 +173,7 @@ async function serve(): Promise<void> {
 
 // ─── the bots ─────────────────────────────────────────────────────────────────
 
+interface Line { readonly ahead: number; readonly etaS: number | null; readonly pollS: number }
 interface BotStats {
   readonly rest: Record<string, number[]>;
   readonly fails: Record<string, number>;
@@ -171,6 +183,11 @@ interface BotStats {
   left: number;
   battles: number;
   snaps: number;
+  /** answers of a full world, and how long those bots stood in line */
+  waits: number;
+  lineS: number[];
+  /** the second (unix) each one was in */
+  joinAt: number[];
   joinMs: number[];
 }
 
@@ -191,15 +208,17 @@ async function bots(): Promise<void> {
   const full = opt('full', 1);
   const arriveMs = opt('arrive', 20) * 1000;
   const fighters = opt('fighters', 0.2);
+  const stay = opt('stay', 0);
+  const restarts = argv.includes('--restart');
   const h = getHeightfield(TOWN);
   const zone = zoneById(TOWN);
   const b = playableBounds(h);
-  let st: BotStats = { rest: {}, fails: {}, acks: [], gaps: [], joined: 0, left: 0, battles: 0, snaps: 0, joinMs: [] };
+  let st: BotStats = { rest: {}, fails: {}, acks: [], gaps: [], joined: 0, left: 0, battles: 0, snaps: 0, waits: 0, lineS: [], joinAt: [], joinMs: [] };
   const run = `${Date.now().toString(36).slice(-6)}`;
   const fail = (what: string): void => void (st.fails[what] = (st.fails[what] ?? 0) + 1);
   let stopping = false;
 
-  async function call<T>(ip: string, method: 'GET' | 'POST', path: string, token: string | null, body?: unknown): Promise<T | null> {
+  async function call<T>(ip: string, method: 'GET' | 'POST', path: string, token: string | null, body?: unknown, fine?: string): Promise<T | null> {
     const t0 = performance.now();
     const name = `${method} ${path}`;
     try {
@@ -211,7 +230,7 @@ async function bots(): Promise<void> {
       });
       const json = (await res.json().catch(() => null)) as T & { code?: string };
       (st.rest[name] ??= []).push(performance.now() - t0);
-      if (res.ok) return json;
+      if (res.ok || (fine !== undefined && json?.code === fine)) return json;
       fail(`${name} ${res.status} ${json?.code ?? ''}`.trim());
       return null;
     } catch (e) {
@@ -228,22 +247,50 @@ async function bots(): Promise<void> {
     const acc = await call<{ access: string; player: { id: string } }>(ip, 'POST', '/auth/register', null, { username: name, email: `${name}@crowd.test`, password: 'crowd crowd crowd', starter: (['bramblecub', 'glimfin', 'cindercap'] as const)[i % 3] });
     if (acc === null) return;
     await call(ip, 'GET', '/me', acc.access);
-    const entered = await call<{ seat: unknown }>(ip, 'POST', '/zone/enter', acc.access, { zoneId: TOWN });
-    if (entered === null) return;
+    // `--restart`: thrown out by a restart, it comes back as the client does (app/ConnectionOverlay.tsx)
+    for (let failed = 0; !stopping; ) {
+      const played = await visit(i, ip, acc, t0);
+      if (!restarts || played === 'left' || failed > 20) return;
+      failed = played === 'thrown' ? 0 : failed + 1;
+      await sleep(([3000, 4000, 6000, 8000, 12_000][failed] ?? 15_000) * (1 + Math.random()));
+    }
+  }
+
+  /** One stay in the world: the line, the seat, the walk. `out`: it never got in. */
+  async function visit(i: number, ip: string, acc: { readonly access: string; readonly player: { readonly id: string } }, t0: number): Promise<'left' | 'thrown' | 'out'> {
+    // a full world: stand in line as the client does, asking when told to
+    let entered: { seat: unknown } | null = null;
+    const stood = performance.now();
+    while (!stopping) {
+      const r = await call<{ seat: unknown } | Line>(ip, 'POST', '/zone/enter', acc.access, { zoneId: TOWN }, 'worldFull');
+      if (r === null) return 'out';
+      if (!('pollS' in r)) {
+        entered = r;
+        break;
+      }
+      st.waits++;
+      await sleep(r.pollS * 1000 * (1 + Math.random() * 0.15));
+    }
+    if (entered === null) return 'out';
+    st.lineS.push((performance.now() - stood) / 1000);
     const sdk = new Client(`ws://127.0.0.1:${WS_PORT}`, { headers: { 'x-forwarded-for': ip } });
     sdk.auth.token = acc.access;
     const room = await sdk.consumeSeatReservation(entered.seat as never, State).catch((e: unknown) => {
       fail(`join ${e instanceof Error ? e.message : String(e)}`);
       return null;
     });
-    if (room === null) return;
+    if (room === null) return 'out';
     room.reconnection.enabled = false;
     const state = room.state as ZoneState;
     const id = acc.player.id;
     for (let k = 0; k < 200 && state.players?.get(id) === undefined; k++) await sleep(25);
     const me = state.players?.get(id);
-    if (me === undefined) return fail('join: never saw itself');
+    if (me === undefined) {
+      fail('join: never saw itself');
+      return 'out';
+    }
     st.joined++;
+    st.joinAt.push(Math.floor(Date.now() / 1000));
     st.joinMs.push(performance.now() - t0);
 
     let x = me.x;
@@ -357,7 +404,8 @@ async function bots(): Promise<void> {
     }, 50);
 
     const fighter = Math.random() < fighters;
-    while (!gone && !stopping) {
+    const until = stay === 0 ? Infinity : performance.now() - Math.log(1 - Math.random()) * stay * 1000;
+    while (!gone && !stopping && performance.now() < until) {
       await sleep(8000 + Math.random() * 12_000);
       if (gone || stopping) break;
       if (fighter && !fighting) {
@@ -368,11 +416,13 @@ async function bots(): Promise<void> {
       else room.send('emote', { emote: 1 + Math.floor(Math.random() * 6) });
     }
     clearInterval(timer);
+    if (gone && !stopping) return 'thrown';
     await room.leave(true).catch(() => undefined);
+    return 'left';
   }
 
   process.on('message', (m: { cmd: 'mark' | 'report' | 'stop' }) => {
-    if (m.cmd === 'mark') st = { rest: {}, fails: {}, acks: [], gaps: [], joined: st.joined, left: st.left, battles: 0, snaps: 0, joinMs: [] };
+    if (m.cmd === 'mark') st = { rest: {}, fails: {}, acks: [], gaps: [], joined: st.joined, left: st.left, battles: 0, snaps: 0, waits: 0, lineS: [], joinAt: [], joinMs: [] };
     else if (m.cmd === 'report') process.send!({ report: st });
     else {
       stopping = true;
@@ -419,6 +469,12 @@ async function dropDatabase(name: string): Promise<void> {
   await db.close();
 }
 
+function busiest(seconds: readonly number[]): number {
+  const n = new Map<number, number>();
+  for (const s of seconds) n.set(s, (n.get(s) ?? 0) + 1);
+  return Math.max(0, ...n.values());
+}
+
 function merge(parts: readonly BotStats[]): Record<string, unknown> {
   const rest: Record<string, number[]> = {};
   const fails: Record<string, number> = {};
@@ -431,6 +487,9 @@ function merge(parts: readonly BotStats[]): Record<string, unknown> {
     dropped: parts.reduce((a, p) => a + p.left, 0),
     battles: parts.reduce((a, p) => a + p.battles, 0),
     snaps: parts.reduce((a, p) => a + p.snaps, 0),
+    waits: parts.reduce((a, p) => a + p.waits, 0),
+    lineS: dist(parts.flatMap((p) => p.lineS)),
+    joinsInOneSecond: busiest(parts.flatMap((p) => p.joinAt)),
     joinMs: dist(parts.flatMap((p) => p.joinMs)),
     inputAckMs: dist(parts.flatMap((p) => p.acks)),
     patchGapMs: dist(parts.flatMap((p) => p.gaps)),
@@ -449,7 +508,9 @@ async function main(): Promise<void> {
   const seconds = opt('seconds', 60);
   await dropDatabase(dbName);
   await ensureDatabase(DB_URL);
-  const server = child('serve', [], argv.includes('--prof') ? ['--cpu-prof', '--cpu-prof-dir=.crowd-prof'] : []);
+  // two servers of one run share it (`--restart`: the second finds the door's file)
+  process.env['CROWD_DATA_DIR'] = mkdtempSync(join(tmpdir(), 'ewa-crowd-'));
+  let server = child('serve', [], argv.includes('--prof') ? ['--cpu-prof', '--cpu-prof-dir=.crowd-prof'] : []);
   const drivers: ChildProcess[] = [];
   try {
     await next(server, 'ready');
@@ -469,7 +530,19 @@ async function main(): Promise<void> {
     mark();
     await sleep(seconds * 1000);
     const steady = await both();
-    const out = { bots: n, capacity: opt('capacity', 200), arriveSeconds: arrive, arrival, steady };
+    let back: Record<string, unknown> | undefined;
+    if (argv.includes('--restart')) {
+      for (const d of drivers) d.send({ cmd: 'mark' });
+      const gone = new Promise((r) => server.once('exit', r));
+      server.send({ cmd: 'stop' });
+      await gone;
+      server = child('serve');
+      await next(server, 'ready');
+      server.send({ cmd: 'mark' });
+      await sleep(opt('back', 45) * 1000);
+      back = await both();
+    }
+    const out = { bots: n, capacity: opt('capacity', 200), arriveSeconds: arrive, arrival, steady, ...(back !== undefined ? { restart: back } : {}) };
     console.log(JSON.stringify(out, null, 1));
     const j = argv.indexOf('--json');
     if (j >= 0) writeFileSync(argv[j + 1]!, JSON.stringify(out, null, 1));

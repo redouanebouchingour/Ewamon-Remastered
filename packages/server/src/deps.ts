@@ -10,6 +10,7 @@ import type { Mailer } from './mail/mailer';
 import type { MetricsRegistry } from './metrics';
 import type { ArenaLobby } from './rooms/arenaLobby';
 import type { DenLobby } from './rooms/denLobby';
+import type { Door } from './rooms/door';
 import type { DreamriftLobby } from './rooms/dreamriftLobby';
 import type { MatchQueue } from './rooms/matchQueue';
 import type { PresenceMirror } from './rooms/presenceMirror';
@@ -53,6 +54,8 @@ export interface EventBus {
 
 export interface Runtime {
   readonly presenceStore: PresenceStore;
+  /** how many are in the world, and the line in front of it (rooms/door.ts) */
+  readonly door: Door;
   /** the store + the `ewa:presence:<id>` mirror (§30.7.4 distributed half) */
   readonly presenceMirror: PresenceMirror;
   readonly bus: EventBus;

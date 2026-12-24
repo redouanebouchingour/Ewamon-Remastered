@@ -3,7 +3,7 @@
  */
 import { BATTLE_PASS, BODIES, CHALLENGE_MODE_FLAG, DEX_TITLES, dexTitlesOf, FALLEN_MEMORIAL_RIBBON, FALLEN_RIBBON, QUESTS, TITLES, quest as questById, tmMoveOf, zone as zoneById } from '@ewa/content';
 import { TRAINER_EXP, trainerLevelFor } from '@ewa/core';
-import { ChallengeReq, ChallengeRes, IN_DEN, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
+import { ChallengeReq, ChallengeRes, IN_DEN, IN_DREAM, MeRes, PlayerProfileSchema, QuestClaimReq, QuestClaimRes, WORLD_FULL, ZoneEnterReq, ZoneEnterRes, profileRequestFor } from '@ewa/protocol';
 import type { QuestView, ZoneId } from '@ewa/protocol';
 import type { FastifyInstance } from 'fastify';
 import { newCreature } from '../../game/creatures';
@@ -101,9 +101,16 @@ export function registerMeRoutes(app: FastifyInstance, deps: RestDeps): void {
   app.get('/me', bearer, async (req) => meView(deps, req.user.sub));
 
   /** §30.2.6: picks/creates the shard and reserves a seat carrying the server-only join ticket. */
-  app.post('/zone/enter', bearer, async (req) => {
+  // (logLevel: whoever waits in line asks again every few seconds)
+  app.post('/zone/enter', { ...bearer, logLevel: 'warn' }, async (req) => {
     const body = ZoneEnterReq.parse(req.body);
     const id = req.user.sub;
+    // the door (rooms/door.ts), before anything is read from the database: a full world costs nothing to ask
+    const door = deps.door.ask(id, req.user.adm);
+    if (!door.in) {
+      const { in: _in, ...line } = door;
+      throw new HttpError(503, WORLD_FULL, { ...line, retryAfterS: door.pollS });
+    }
     const zone = zoneById(body.zoneId);
     const { row, badges } = await repos.db.transaction(async (tx) => ({ row: await repos.players.byId(tx, id), badges: await repos.progress.badges(tx, id) }));
     if (row === null) throw new HttpError(404, 'NotFound');

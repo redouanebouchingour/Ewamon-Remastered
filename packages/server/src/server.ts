@@ -8,7 +8,10 @@
  * rest.close() → Colyseus graceful shutdown (rooms disposed, transport closed).
  */
 import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import { join } from 'node:path';
+import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import { LocalDriver, LocalPresence, Server, matchMaker } from '@colyseus/core';
 import type { MatchMakerDriver, Presence } from '@colyseus/core';
 import { WebSocketTransport } from '@colyseus/ws-transport';
@@ -31,6 +34,7 @@ import { bindDreamriftRoom, refuseDirectDreamMatchmaking } from './rooms/Dreamri
 import { DreamriftLobby } from './rooms/dreamriftLobby';
 import { bindDenRoom, refuseDirectDenMatchmaking } from './rooms/DenRoom';
 import { DenLobby } from './rooms/denLobby';
+import { Door, parseSnapshot } from './rooms/door';
 import { parseDreamDev } from './game/dreamrift';
 import { DEN_ROOM, DREAMRIFT_ROOM } from '@ewa/protocol';
 import { PresenceMirror } from './rooms/presenceMirror';
@@ -65,6 +69,9 @@ export function socketCapApplies(env: { readonly NODE_ENV: string }, ip: string)
 export const BAN_REFRESH_MS = 30_000;
 export const RATE_SWEEP_MS = 60_000;
 export const PRESENCE_SWEEP_MS = 30_000;
+/** how old the door's file may be when the server is killed instead of stopped */
+export const DOOR_SAVE_MS = 10_000;
+const DOOR_LOG_MS = 60_000;
 
 export interface Booted {
   readonly colyseus: Server;
@@ -73,6 +80,59 @@ export interface Booted {
   readonly ports: { readonly ws: number; readonly rest: number };
   readonly runtime: RestDeps;
   stop(): Promise<void>;
+}
+
+/**
+ * The door with its file (`DATA_DIR/door.json`: who was in, who waited) and the guard's once-a-second look at the event loop.
+ * Without a cap (`MAX_PLAYERS` 0) it is a door that is always open: no file, no timers.
+ */
+function openDoor(deps: ServerDeps): { readonly door: Door; stop(): void } {
+  const { env, log } = deps;
+  const door = new Door(env.MAX_PLAYERS, deps.clock);
+  if (door.max === 0) return { door, stop: () => undefined };
+  const file = join(env.DATA_DIR, 'door.json');
+  try {
+    const kept = parseSnapshot(readFileSync(file, 'utf8'));
+    if (kept !== null) door.restore(kept);
+  } catch (_e) {
+    // the first start: nobody was in
+  }
+  const save = (): void => {
+    try {
+      mkdirSync(env.DATA_DIR, { recursive: true });
+      writeFileSync(`${file}.new`, JSON.stringify(door.snapshot()));
+      renameSync(`${file}.new`, file);
+    } catch (e) {
+      log.warn({ err: e }, 'the door could not be saved: after a restart everybody would stand in line');
+    }
+  };
+  log.info(door.stats, 'door open');
+  const RESOLUTION_MS = 20;
+  const lag = monitorEventLoopDelay({ resolution: RESOLUTION_MS });
+  lag.enable();
+  let elu = performance.eventLoopUtilization();
+  const guard = setInterval(() => {
+    const next = performance.eventLoopUtilization();
+    const busy = performance.eventLoopUtilization(next, elu).utilization;
+    elu = next;
+    const late = lag.percentile(90) / 1e6 - RESOLUTION_MS;
+    lag.reset();
+    if (door.strain(busy, late)) log.warn(door.stats, 'door: the server is short of breath, or has it back');
+  }, 1000);
+  const saver = setInterval(save, DOOR_SAVE_MS);
+  const teller = setInterval(() => {
+    const s = door.stats;
+    if (s.waiting > 0 || s.shut) log.info(s, 'door');
+  }, DOOR_LOG_MS);
+  for (const t of [guard, saver, teller]) t.unref();
+  return {
+    door,
+    stop() {
+      for (const t of [guard, saver, teller]) clearInterval(t);
+      lag.disable();
+      save();
+    },
+  };
 }
 
 function createBanCache(deps: ServerDeps): BanCache {
@@ -112,6 +172,8 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
   }
 
   const presenceStore = new PresenceStore();
+  const doorway = openDoor(deps);
+  presenceStore.listener = doorway.door;
   const presenceMirror = new PresenceMirror(presenceStore, presence);
   const bans = createBanCache(deps);
   await bans.refresh();
@@ -139,6 +201,7 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
     ...deps,
     repos,
     presenceStore,
+    door: doorway.door,
     presenceMirror,
     bus: { publish: (topic, data) => void presence.publish(topic, data) },
     metrics,
@@ -235,6 +298,9 @@ export async function boot(deps: ServerDeps): Promise<Booted> {
       stopped = true;
       // 7. jobs → rest.close() → matchMaker graceful shutdown
       for (const t of timers) clearInterval(t);
+      // who is in, written down before the rooms send them out
+      doorway.stop();
+      presenceStore.listener = null;
       arena.dispose();
       for (const j of jobs) j.stop();
       await rest.close();

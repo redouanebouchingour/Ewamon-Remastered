@@ -89,7 +89,7 @@ export function registerAdminRoutes(app: FastifyInstance, deps: RestDeps, publis
   });
 
   /** §30.10.2 ProcessMetrics: per-room rates/percentiles, REST per route, presence size, heap. */
-  app.get('/admin/metrics', admin, async () => deps.metrics.snapshot(deps.presenceStore.size));
+  app.get('/admin/metrics', admin, async () => ({ ...deps.metrics.snapshot(deps.presenceStore.size), door: deps.door.stats }));
 
   /** Legacy counters (spec TODO: no body listed): players total/banned/admins, online, rooms, live battles/raids. */
   app.get('/admin/stats', admin, async () => {

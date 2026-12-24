@@ -34,11 +34,14 @@ export type PresenceFlag = 'tower' | 'crossing' | 'scene';
 export class PresenceStore {
   private readonly entries = new Map<string, PresenceEntry>();
   private readonly ips = new Map<string, number>();
+  /** hears who came into any room and who left them all (the door, rooms/door.ts); moving between rooms is neither */
+  listener: { entered(id: string): void; left(id: string): void } | null = null;
 
   /** Returns the previous entry if the player was already present in ANOTHER room (caller kicks it). */
   enter(playerId: string, e: PresenceEntry): PresenceEntry | null {
     const prev = this.entries.get(playerId) ?? null;
     this.entries.set(playerId, { ...e });
+    this.listener?.entered(playerId);
     if (prev !== null && prev.roomId !== e.roomId) return prev;
     return null;
   }
@@ -48,6 +51,7 @@ export class PresenceStore {
     const cur = this.entries.get(playerId);
     if (cur === undefined || cur.roomId !== roomId) return false;
     this.entries.delete(playerId);
+    this.listener?.left(playerId);
     return true;
   }
 

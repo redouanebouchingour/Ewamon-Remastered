@@ -381,6 +381,23 @@ export type MeResponse = z.infer<typeof MeRes>;
 
 export const ZoneEnterReq = z.object({ zoneId: ZoneIdSchema });
 export const ZoneEnterRes = z.object({ seat: SeatReservationSchema });
+/**
+ * `POST /zone/enter` 503 while the world is full (server rooms/door.ts): the caller has a place in the line and asks again after
+ * `pollS`; the place is theirs as long as they do. `returning`: they were in a moment ago and only take turns coming back.
+ */
+export const WORLD_FULL = 'worldFull';
+export const WorldFullErr = z.object({
+  code: z.literal(WORLD_FULL),
+  returning: z.boolean(),
+  /** how many are before the caller */
+  ahead: z.number().int().min(0),
+  /** how many wait in all */
+  waiting: z.number().int().min(0),
+  /** seconds, null when nobody can say yet */
+  etaS: z.number().int().min(0).nullable(),
+  pollS: z.number().int().min(1),
+});
+export type WorldFull = z.infer<typeof WorldFullErr>;
 /** 403 body when the zone's `gate` badge is missing. */
 export const ZoneGatedErr = z.object({ code: z.literal('gated'), badge: BadgeIdSchema });
 

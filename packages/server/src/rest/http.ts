@@ -44,7 +44,7 @@ const PERSIST_STATUS: Readonly<Record<string, number>> = { NotFound: 404, Forbid
 export function installErrorHandler(app: FastifyInstance): void {
   app.setErrorHandler((err: FastifyError | Error, req, reply) => {
     if (err instanceof HttpError) {
-      if (err.status === 429 && typeof err.extra['retryAfterS'] === 'number') void reply.header('retry-after', String(err.extra['retryAfterS']));
+      if ((err.status === 429 || err.status === 503) && typeof err.extra['retryAfterS'] === 'number') void reply.header('retry-after', String(err.extra['retryAfterS']));
       const { retryAfterS: _r, ...extra } = err.extra;
       return reply.status(err.status).send({ code: err.code, ...extra });
     }

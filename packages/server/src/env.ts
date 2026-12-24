@@ -24,6 +24,11 @@ export const EnvSchema = z.object({
   /** world rng seed; absent → fnv1a32(`${processId}:${bootMs}`) logged at boot */
   SERVER_SEED: z.string().min(1).optional(),
   ZONE_CAPACITY: z.coerce.number().int().min(2).max(500).default(200),
+  /**
+   * Players in the world at once; whoever comes after waits in line (rooms/door.ts). 0 (the default) = no cap, no line and
+   * no guard on the event loop, as development and the tests want it; the live number is in infra/server/compose.yml.
+   */
+  MAX_PLAYERS: z.coerce.number().int().min(0).max(10_000).default(0),
   /** Phase D7: the scheduled overworld weather ('off' keeps every zone at 'none'; testEnv defaults to 'off' so room tests stay clock-independent) */
   WORLD_WEATHER: z.enum(['on', 'off']).default('on'),
   /** Ranked seasons: the job that closes an ended season ('off' in testEnv, so a test clock crossing a season never resets ratings) */
