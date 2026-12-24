@@ -136,7 +136,7 @@ export function EcosystemPanel({ onPick }: { readonly onPick: (speciesId: string
         <p className={cx(l.body, s.lede)}>{takesLine(view)}</p>
         <div className={s.columns}>
           <Column title="Surging" testId="eco-surging" empty="No hunter is feasting this week.">
-            {view.surging.map((sp) => row(sp, 'up', sp.preyOn.length > 0 ? `Hunts ${names(sp.preyOn, known)}` : 'More of them about'))}
+            {view.surging.map((sp) => row(sp, 'up', sp.preyOn.length > 0 ? `Hunts ${names(sp.preyOn, known)}` : 'There are more of them about'))}
           </Column>
           <Column title="Scarce" testId="eco-scarce" empty="Nothing is overhunted.">
             {view.scarce.map((sp) => {

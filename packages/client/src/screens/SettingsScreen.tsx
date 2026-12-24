@@ -78,12 +78,12 @@ const pct = (v: number): string => `${Math.round(v * 100)} %`;
 
 type EffectToggle = Exclude<keyof GraphicsSettings, 'reducedEffects' | 'renderScale' | 'dynamicResolution' | 'quality' | 'frameCap' | 'detailDistance' | 'showFps' | 'creaturesWorld' | 'creaturesBattle'>;
 const EFFECT_TOGGLES: Readonly<Record<EffectToggle, { readonly label: string; readonly description: string }>> = {
-  dof: { label: 'Depth of field', description: 'Soft focus on the distance. Never blurs your creature or an active battler.' },
-  bloom: { label: 'Bloom', description: 'Glow around bright light. Static, so it stays available under reduced motion.' },
-  grain: { label: 'Film grain', description: 'A subtle moving noise layer.' },
+  dof: { label: 'Depth of field', description: 'Soft focus on the distance. Whoever is fighting stays sharp.' },
+  bloom: { label: 'Bloom', description: 'Glow around bright light. It does not move, so reduced motion leaves it on.' },
+  grain: { label: 'Film grain', description: 'A little moving grain, like old film.' },
   chroma: { label: 'Chromatic aberration', description: 'Colour fringing on super-effective hits.' },
   shake: { label: 'Camera shake', description: 'The camera jolts on heavy impacts.' },
-  hitstop: { label: 'Hitstop', description: 'A 50 ms freeze on every landed hit.' },
+  hitstop: { label: 'Hitstop', description: 'Everything stands still for a blink when a hit lands.' },
   slowmo: { label: 'Critical slow motion', description: 'Time slows briefly on a critical hit.' },
 };
 
@@ -95,8 +95,8 @@ const CREATURE_LOOKS = {
 export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   forward: 'Move forward',
   back: 'Move back',
-  left: 'Strafe left',
-  right: 'Strafe right',
+  left: 'Step left',
+  right: 'Step right',
   run: 'Run (hold)',
   interact: 'Interact',
   jump: 'Jump',
@@ -105,7 +105,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   sneak: 'Sneak (hold; Ewa Utopia)',
   throwOrb: 'Aim an orb (hold), throw (release); Ewa Utopia',
   cycleOrb: 'Next orb while aiming',
-  leadStrike: 'Your lead attacks a roaming Ewamon',
+  leadStrike: 'Your lead attacks a wild Ewamon',
   chat: 'Open chat',
   emote1: 'Emote: wave',
   emote2: 'Emote: happy',
@@ -113,7 +113,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   emote4: 'Emote: alert',
   emote5: 'Emote: heart',
   emote6: 'Emote: cool',
-  challenge: 'Challenge nearest player',
+  challenge: 'Challenge the trainer nearby',
   rotateLeft: 'Rotate camera left',
   rotateRight: 'Rotate camera right',
   viewMode: 'Change the camera',
@@ -122,7 +122,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   bag: 'Open bag',
   journal: 'Open Dex',
   map: 'Open world map',
-  pvp: 'Open PvP (arena)',
+  pvp: 'Open PvP',
   dreamrift: 'Open the Dreamrift',
   professor: 'Ask Prof. Wynn',
   buddyTalk: 'Talk to your lead Ewamon',
@@ -539,12 +539,12 @@ function ControlsTab() {
         return;
       }
       if (!isBindable(e.code)) {
-        setMessage({ action, text: `${keyLabel(e.code)} cannot be bound.` });
+        setMessage({ action, text: `${keyLabel(e.code)} cannot be used here. Pick another key.` });
         return;
       }
       const clash = bindingConflict(binds, action, e.code);
       if (clash !== null) {
-        setMessage({ action, text: `Already bound to ${ACTION_LABEL[clash]}` });
+        setMessage({ action, text: `That key is taken: ${ACTION_LABEL[clash]}` });
         return;
       }
       current[slot] = e.code;
@@ -592,7 +592,7 @@ function ControlsTab() {
   return (
     <div className={s.tab}>
       <div className={l.rowBetween}>
-        <p className={l.muted}>Click a binding, then press a key. Esc cancels, Backspace clears.</p>
+        <p className={l.muted}>Click a key, then press the new one. Esc cancels, Backspace clears.</p>
         <Button size="sm" variant="ghost" icon="refresh" onClick={reset}>
           Reset the keys
         </Button>

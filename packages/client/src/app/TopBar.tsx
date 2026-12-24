@@ -50,7 +50,7 @@ export const NAV_GROUPS: readonly { readonly key: NavGroup; readonly label: stri
   { key: 'adventure', label: 'Adventure' },
   { key: 'battle', label: 'Battle' },
   { key: 'trade', label: 'Social and trade' },
-  { key: 'system', label: 'System' },
+  { key: 'system', label: 'You' },
 ];
 
 export interface NavItem {
@@ -289,7 +289,7 @@ function QueueChip() {
         <span className={s.queueLabel}>{ARENA_KIND_LABELS[kind]}</span>
         <span className={s.queueTime}>{formatElapsed(now - queuedAt)}</span>
       </NavLink>
-      <button type="button" className={s.queueLeave} aria-label="Leave the queue" onClick={() => void leaveArenaQueue()}>
+      <button type="button" className={s.queueLeave} aria-label="Stop searching" onClick={() => void leaveArenaQueue()}>
         <Icon name="close" size="sm" />
       </button>
     </div>
