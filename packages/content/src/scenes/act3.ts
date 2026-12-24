@@ -243,7 +243,7 @@ export const ACT3_SCENES: readonly SceneDef[] = [
     beatId: 'wardens_charge',
     title: 'Out-hold the Champion',
     size: 'talk',
-    recap: 'The Champion has held the city\'s name for nineteen years, and tells it to whoever wins. Go through Veil, Aurelia, Kirei, and then Zeon.',
+    recap: 'The Champion has held the name of the world for nineteen years, and tells it to whoever wins. Go through Veil, Aurelia, Kirei, and then Zeon.',
     parts: [{
       zoneId: 'solenne',
       anchor: { kind: 'hall', leagueId: 'kirei' },

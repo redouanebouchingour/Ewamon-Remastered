@@ -148,7 +148,7 @@ export function hideoutHall(h: HideoutDef): InteriorDef | null {
           'You found the stair. Most of Vesperveil walks past this crypt every day and never sees it.',
           'The seal is anti-magic, the one thing he cannot cut. Every warden before me held it. I am the last.',
           'Two blades: one that breaks magic, one that drinks the soul. He has stood before that empty throne since before the town had a name.',
-          'Only someone the League already kneels to may pass the seal. Wake him and he will not ask your name.',
+          'Only a Champion may pass the seal. If you wake him, he will not ask your name.',
         ],
       },
     ],

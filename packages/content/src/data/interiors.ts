@@ -219,7 +219,7 @@ function grassGym(c: Ctx, leader: LeagueTrainer): GymDesign {
       lx: 2.8,
       lz: 11.6,
       facing: 0,
-      lines: ['The grove remembers every footstep. Let me see yours.'],
+      lines: ['Mind the seedlings. I said mind the... Right. Now we fight.'],
     },
     {
       local: 't2',
@@ -271,7 +271,7 @@ function fireGym(c: Ctx, leader: LeagueTrainer): GymDesign {
       lx: -6.75,
       lz: 8.3,
       facing: 0,
-      lines: ['Feel that heat? That is only the first furnace.'],
+      lines: ['Warm, isn\'t it? This is the cold end.'],
     },
     {
       local: 't2',
@@ -280,7 +280,7 @@ function fireGym(c: Ctx, leader: LeagueTrainer): GymDesign {
       lx: 6.75,
       lz: 8.3,
       facing: 0,
-      lines: ['Keep the fire fed or it feeds on you.'],
+      lines: ['I\'ve been up since four feeding this fire. Make it quick, or make it good.'],
     },
   ]);
   return {
@@ -326,7 +326,7 @@ function waterGym(c: Ctx, leader: LeagueTrainer): GymDesign {
       lx: 7.6,
       lz: 12,
       facing: 0,
-      lines: ['The tide waits for no one. Neither do I.'],
+      lines: ['Captain says nobody gets past me dry. He was very clear about it.'],
     },
     {
       local: 't2',
@@ -335,7 +335,7 @@ function waterGym(c: Ctx, leader: LeagueTrainer): GymDesign {
       lx: -7.6,
       lz: 6.6,
       facing: 0,
-      lines: ['Hold your breath. This one goes deep.'],
+      lines: ['I can hold my breath for four minutes. I\'ve never needed all four.'],
     },
   ]);
   return {
@@ -556,7 +556,7 @@ function steelGym(c: Ctx, leader: LeagueTrainer): GymDesign {
       lx: 3,
       lz: 11,
       facing: 0,
-      lines: ['Strike true or do not strike at all.'],
+      lines: ['First week at the anvil, and I still have all my fingers. Let\'s see how long my luck holds.'],
     },
     {
       local: 't2',
@@ -822,7 +822,7 @@ export function leagueHall(
         facing: Math.PI / 2,
         look: 'suit_male',
         role: 'tower',
-        lines: ['The battle tower takes three of yours at level fifty, seven fights a set. It opens to the Champion and the Champion\'s equals.'],
+        lines: ['The battle tower takes three of yours at level fifty, seven fights a set. It opens to Champions. Mind the stairs, they are also at level fifty.'],
       },
     ],
     items: [],
@@ -970,17 +970,17 @@ const RESIDENT_LINES: Readonly<Partial<Record<ZoneId, readonly string[]>>> = {
     'My gran swore the grove used to be twice as wide.',
     'Mira trains in the hedge hall. You can hear the leaves rustle from here.',
     'Mud on the boots means you have been somewhere, my father said.',
-    "Prof. Wynn's lab light is on at all hours. I don't think he sleeps.",
+    "Prof. Wynn's light is on at all hours. I took her soup once. The bowl came back a week later, labelled and dated.",
     'The mire route floods every spring. Bring dry socks.',
     'My boy caught his first Ewamon by the old lantern. Cried for a week when it evolved.',
     "Count the rings on a fallen grove-oak sometime. You'll run out of fingers.",
   ],
   cinderhold: [
     'Keep the shutters closed on ash days.',
-    'The caldera glows brighter every winter. Nobody says why.',
+    'The caldera\'s brighter in winter. My wife says it\'s the dark. I say it\'s showing off.',
     'Karn eats his breakfast next to the furnace. Every day.',
     'If your tea is cold, you live in the wrong town.',
-    'The Office men took readings at the caldera again. They never say what they read.',
+    'The Office people never go up to the caldera. I asked why. They said there\'s nothing there to buy.',
     'Ash on the windowsill, ash in the bread, ash in my hair. Home.',
     'My grandfather forged the first gate hinge in town. Still swings true.',
     'Fire-types sleep curled on the hearthstones. Mind your step at night.',
@@ -992,7 +992,7 @@ const RESIDENT_LINES: Readonly<Partial<Record<ZoneId, readonly string[]>>> = {
     'Fog rolls in at dusk. Stay off the old pier.',
     "Maren's lighthouse never misses a night. Not one in twenty years.",
     "We used to dry fish on every roof. Now it's mostly gulls.",
-    'The old harbour is under that water. You can see the chimneys at low tide.',
+    'At very low tide there\'s a row of old stilts out there. What for? There\'s never been anything there but harbour.',
     'Never whistle on a boat. The sea takes it as an invitation.',
   ],
   stormrook: [
@@ -1022,14 +1022,14 @@ const RESIDENT_LINES: Readonly<Partial<Record<ZoneId, readonly string[]>>> = {
     'Old houses remember. This one remembers too much.',
     "Leave a candle in the window. It's polite to the ones who walk at night.",
     "My mirror shows the room a second late. I've stopped minding.",
-    'The fog keeps secrets better than any priest.',
+    'The fog keeps secrets better than any neighbour. It did tell me about the Hollys\' fence, though.',
     'Ghost-types steal socks. Only the left one. Nobody knows why.',
   ],
   forgewall: [
     'The gate has not closed in a hundred years.',
     'You can tell a Forgewall smith by the burns on the left hand.',
     'Marshal Rell inspects the walls every dawn.',
-    'Iron is honest. People less so.',
+    'Iron tells you when it\'s about to break. I wish my husband did.',
     'The siege bells were rung for drills when I was young. Now they ring for real.',
     "Every brick in the wall has a smith's mark. Find mine and I'll buy you a pie.",
     'The furnaces never go cold. Not even on holidays.',
@@ -1047,13 +1047,13 @@ const RESIDENT_LINES: Readonly<Partial<Record<ZoneId, readonly string[]>>> = {
   ],
   solenne: [
     'The cathedral bells count the hours and the Office counts the rest.',
-    'Everyone in the capital is in a hurry to be somewhere.',
+    'Nobody here walks slowly. I sat down on a bench once and a man asked if I was ill.',
     'They say the Champion has never lost a home match.',
     'Bread is twice the price it was. The Office says it is temporary.',
     'The Ledger is open to anyone. Hardly anyone reads it.',
     'The Wardens walk the cathedral steps at dusk. Nobody stops them to chat.',
-    "Market prices are posted every morning. Every morning they're higher.",
-    'My grandmother says the city once forgot its own name for a day. She laughs when she says it.',
+    'There are four hundred stars painted on the hall ceiling. I counted them during a speech.',
+    'My grandmother keeps a card in her purse with the city\'s name on it. Just in case, she says. In case of what?',
   ],
 };
 const HOUSE_ITEMS = [

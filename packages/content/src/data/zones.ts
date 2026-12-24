@@ -114,12 +114,12 @@ const BASE_ZONES: readonly ZoneDef[] = [
         ],
       }),
       npc('mirevale.child', 'a child', -6, 10, 'casual3_male', [
-        "When I grow up I'll walk all eight badges and put everything in a device!",
+        "I'm going to walk all eight badges and put everything in a device. Even the boring ones. Especially worms.",
       ], {
         react: [{ when: 'grove_harvested', lines: ["The road to school went grey. Mum says it's fine. It's not fine, it's grey."] }],
       }),
       npc('mirevale.gardener', 'the berry-gardener', 14, 12, 'casual_female', [
-        'Pick the partner that suits you, not the badge. The badge comes either way.',
+        'Talk to your partner while you walk. It doesn\'t help. You\'ll do it anyway, so you may as well start now.',
         'Bloomsprite in the hedge by the school, some days. Rarer than it was. My mother saw them every spring.',
       ]),
     ],
@@ -181,7 +181,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         react: [{ when: 'grove_reremembered', lines: ['Write down the time. I want the hour in the record.'] }],
       }),
       npc('mire_route.walker', 'a route-walker', 40, -30, 'casual_male', [
-        'Mossling in the wet ditch, glimp in the dry. Same hedge, two registers.',
+        'Mossling in the wet ditch, glimp in the dry one. They say good morning to each other. I\'d swear to it.',
       ], {
         react: [
           { when: 'grove_harvested', lines: ["Walked this road since I was six. Today I couldn't have told you its name if you'd paid me. Then I could. Then I couldn't."] },
@@ -434,8 +434,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
     ],
     trainers: [
       tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 18], ['glimmereen', 18], ['mudbub', 18]], ["Wynn's device or the Office's lens. Let's see which one you've been paying attention to."], 700, null),
-      tr('tide_route.swimmer', 'Swimmer Cael', 20, -50, 'casual3_male', [['mudbub', 17], ['slushpup', 18], ['brookrawl', 18]], ["The current's mine to ride. Race it."], 720),
-      tr('tide_route.fisher', 'Fisher Dell', 60, 50, 'pirate_male', [['brookrawl', 18], ['gnashfin', 18], ['tidespine', 19]], ['Reeled in a biter the other day. You will do.'], 760),
+      tr('tide_route.swimmer', 'Swimmer Cael', 20, -50, 'casual3_male', [['mudbub', 17], ['slushpup', 18], ['brookrawl', 18]], ["I've raced the tide home every night since I was nine. You look slower."], 720),
+      tr('tide_route.fisher', 'Fisher Dell', 60, 50, 'pirate_male', [['brookrawl', 18], ['gnashfin', 18], ['tidespine', 19]], ['Something bit clean through my line this morning. I\'d like to win at something today. You\'ll do.'], 760),
     ],
     items: [it('tr1', 30, 70, 'hyper_potion'), it('tr2', -40, -60, 'crest_orb', 2)],
     lore: [
@@ -662,7 +662,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     ],
     trainers: [
       tr('sable_deepcut', 'Sable', -70, 10, 'casual2_male', [['caldermole', 27], ['glimmereen', 26], ['bogmaw', 27]], ["I've got a quota and a brother."], 1200, null),
-      tr('deepcut_route.breaker', 'Breaker Hod', 0, -60, 'viking_male', [['pebblit', 27], ['embrock', 27], ['scorpit', 28]], ['I break walls. And teams.'], 1200),
+      tr('deepcut_route.breaker', 'Breaker Hod', 0, -60, 'viking_male', [['pebblit', 27], ['embrock', 27], ['scorpit', 28]], ['I break walls for a living. This is my day off.'], 1200),
       doubles(tr('deepcut_route.digger', 'Digger Sten', 60, -30, 'cowboy_male', [['berkest', 27], ['coalette', 28]], ['The deeper we cut, the colder it gets. Wrong, that.'], 1240)),
     ],
     items: [it('dr1', 30, 70, 'revive'), it('dr2', -50, -60, 'prism_orb')],
@@ -838,7 +838,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         'That is the whole of my argument and it is a good one.',
       ], { when: 'saw_requisition', until: 'siege_held' }),
       npc('forgewall.wall_watch', 'a wall-watch', 30, -30, 'blue_soldier_male', [
-        'Ninety names on our memorial. Small town. Every one of them the Office fed the family of. And we still said no. Both things.',
+        'Ninety names on our memorial. Small town. The Office fed every one of those families. And we still said no. My hands shook all morning.',
       ]),
       npc('forgewall.plater', 'an armour-plater', 20, 26, 'viking_male', [
         "Steel's the register of made things. Nothing remembered it; someone forged it. That's why the Office's people carry so much of it. A made thing argues with a memory.",
@@ -902,7 +902,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], { when: 'siege_held' }),
     ],
     trainers: [
-      tr('siege_route.sentinel', 'Sentinel Cor', -30, -50, 'knight_golden_male', [['ironcarab', 45], ['glaciarm', 45], ['prismolith', 45]], ['None pass the wall unproven.'], 2000),
+      tr('siege_route.sentinel', 'Sentinel Cor', -30, -50, 'knight_golden_male', [['ironcarab', 45], ['glaciarm', 45], ['prismolith', 45]], ['Six years I\'ve stood here and nobody has tried to get past. Go on. Please.'], 2000),
       doubles(tr('siege_route.engineer', 'Salvage Engineer Rue', 50, -60, 'cowboy_female', [['vysion', 45], ['flowbot', 46], ['trenchtusk', 46]], ['Every hulk here fought for something. Show me what yours fight for.'], 2000)),
     ],
     items: [it('sr1', 30, 70, 'revive'), it('sr2', -80, -60, 'max_ether')],
@@ -1009,8 +1009,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       }),
     ],
     trainers: [
-      doubles(tr('ascent_route.tamer', 'Dragon-Tamer Vir', -20, 40, 'knight_golden_male', [['rexaloft', 48], ['florasage', 49], ['abyssrake', 49]], ['Few climb this high. Fewer descend.'], 2600)),
-      tr('ascent_route.warden_pilgrim', 'Warden Pilgrim Ilse', 50, 30, 'kimono_male', [['dunescale', 49], ['blizzraak', 49], ['galeforth', 49]], ['The shrine above is older than counting. Prove you can count.'], 2600),
+      doubles(tr('ascent_route.tamer', 'Dragon-Tamer Vir', -20, 40, 'knight_golden_male', [['rexaloft', 48], ['florasage', 49], ['abyssrake', 49]], ['Few climb this high. Most of them ask to sit down first. Do you?'], 2600)),
+      tr('ascent_route.warden_pilgrim', 'Warden Pilgrim Signe', 50, 30, 'kimono_male', [['dunescale', 49], ['blizzraak', 49], ['galeforth', 49]], ['The shrine above is older than counting. Prove you can count.'], 2600),
     ],
     items: [it('ac1', 30, 70, 'full_heal', 3), it('ac2', -60, 80, 'revive', 2)],
     lore: [
@@ -1079,7 +1079,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       lo('lore_solenne_lectern', -7, -20, 'The Public Ledger', [
         'Working copy at the Observatory; this copy monthly by courier. 1,400 pages. Two columns.',
         'Anyone may read. Register notation on the draw side: species, place, count.',
-        'If you can read it, you are one of thirteen people in Ewa who can. Twelve carry devices. One is the Comptroller.',
+        'Hardly anyone can read it. Twelve carry devices; the rest are Wardens, or they wrote it.',
       ]),
     ],
     warps: [],
@@ -1117,7 +1117,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
         "Look up. That's the sky as it was. The Wardens keep it here so someone remembers what the count started at.",
       ]),
       npc('eclipse_shrine.pilgrim', 'a pilgrim', 30, 20, 'kimono_male', [
-        'Malice and devourest after dark. Ghost and fairy: absence and wonder. The two registers the first night was filed under.',
+        'Malice and devourest after dark. They sit on the steps and wait for somebody to be sad. I tell them jokes.',
       ]),
     ],
     trainers: [],
@@ -1125,7 +1125,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     lore: [
       lo('lore_eclipse_firstnight', 6, -66, 'The First Night', [
         'Before there was a morning there was a dark to have it against. The Held remembers that dark as a single thing and calls it nothing; the Wardens called it Noxmyth.',
-        'Not evil. The register of the refused is Dark; the first night refused nothing. It simply came first.',
+        'The register of the refused is Dark, and yet the first night refused nothing. It simply came first.',
         'It is counted here. It comes to be counted by whoever has counted most.',
       ]),
       lo('lore_eclipse_oldsky', -50, 50, 'Chart One', [
@@ -1249,7 +1249,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     lore: [
       lo('lore_spire_firstmorning', 6, -66, 'The First Morning', [
         'Before there was anything to see, there was light to see it by. The Held remembers that as one thing and the Wardens called it Lumyth.',
-        'Not good. The register of wonder is Fairy; the first morning was filed under Cosmic and Psychic: the world, and the mind that noticed it.',
+        'The register of wonder is Fairy, and yet the first morning was filed under Cosmic and Psychic: the world, and the mind that noticed it.',
         'It comes to be counted last of all. A holder with everything else is the only one it trusts.',
       ]),
       lo('lore_spire_vigil', 30, 50, 'The Vigil', [
@@ -1302,7 +1302,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
     lore: [
       lo('lore_rift_floor', 0, 60, 'The Floor', [
         'Before the first morning and the first night there was this: nothing to remember and nothing remembering.',
-        'Not evil. Older than evil. The Held is the latecomer; this is what it is held against.',
+        'It means no harm. It is older than meaning anything. The Held is the latecomer; this is what it is held against.',
         'Everything the Office ever settled was a step toward here. Everything the Attestors ever held was a step back from it. Neither side had seen the floor. Now one has.',
       ]),
       lo('lore_rift_before', 0, 74, 'Voidraxis', [
@@ -1362,9 +1362,9 @@ const BASE_ZONES: readonly ZoneDef[] = [
         "That figurehead? A sun-lion. Smiling, like the captain who wore that hat. I'll be king of this lake one day. Or at least of the causeway.",
         "Meat on the fire, a hat on the lion, and the whole lake to the north. What more does a crew want?",
       ]),
-      npc('ewa_utopia.noodle_chef', 'Noodle-maker Teo', -240, -108, 'old_classy_male', [
+      npc('ewa_utopia.noodle_chef', 'Noodle-maker Jiro', -240, -108, 'old_classy_male', [
         "Nine tails round one seal, and a bowl of noodles for whoever sits a while. The fox in the stone likes the smell, I'm sure of it.",
-        "Believe it or not, the strongest trainers I ever served all ate here twice.",
+        'Everybody pays. The strong ones pay twice, because they always eat twice.',
       ]),
       npc('ewa_utopia.blade_keeper', 'Blade-keeper Shiro', 286, 96, 'ninja_male', [
         "Nobody pulls that cleaver out. Something with a white mask comes for it at night, and it fights like it has two souls.",
@@ -1388,8 +1388,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
       lo('lore_utopia_wynn', -5, 30, 'The Heart Isle', [
         'I came here to find out what a creature is when nobody has taken anything from it. (W.)',
-        'The answer, so far: more. More of everything. Stronger, stranger, kinder, wilder.',
-        'If you are reading this, you found the isle. The rest of the reserve is bigger than it looks. So is everything.',
+        'The answer, so far: more. It takes up more room, and it looks back at you for longer.',
+        'If you are reading this, you found the isle. Sit down a while. I usually bring sandwiches.',
       ]),
     ],
     warps: [],

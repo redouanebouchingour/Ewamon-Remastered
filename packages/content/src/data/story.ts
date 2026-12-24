@@ -40,7 +40,7 @@ export const STORY: readonly StoryBeat[] = [
     ],
     battle: { trainerId: 'sable_mire' },
     after: [
-      "Right. Well. That's a thing that happened.",
+      'Right. Well. Nobody saw that.',
       "Cinderhold, after. The Office has a station there. Come and see it's not what Wynn's face says it is.",
     ],
     harvest: null,
@@ -458,7 +458,7 @@ export const STORY: readonly StoryBeat[] = [
     lines: [
       'Sylvane. Keeper of the shrine, not a Warden; they sit in Solenne. These are theirs. Three hundred years of counting the sky.',
       'Fewer stars in every chart. The Office says: natural. The Wardens say: natural, and forty-one years of drawing on what holds the stars.',
-      "Both true. The Wardens' answer wasn't a court. It was the Attestors. Wynn is theirs. So, now, are you.",
+      "I argue with neither. The Wardens' answer was never a court. It was the Attestors. Wynn is theirs. So, now, are you.",
       "The Ascend Badge is my judgement that you're a holder worth handing the rest to. Come and be judged.",
       'The oldest chart has three marks no star accounts for. The first keepers wrote beside them: hands, word, name.',
     ],
@@ -627,7 +627,7 @@ export const STORY: readonly StoryBeat[] = [
     speaker: 'solenne.bursar_quill',
     lines: [
       "Elias Quill. Bursar. I've added a column. ATTESTED: whether what we draw on is held elsewhere first, and by whom.",
-      "It's not a ban. It's a cost that appears on paper. Costs that appear on paper get argued about. That's all I could do, and I've done it.",
+      "It bans nothing. It puts the cost on paper. Costs that appear on paper get argued about. That's all I could do, and I've done it.",
       '(Varn:) The Grey Year will still come. I was not wrong about that. I was wrong about what the name was for.',
       "(Varn:) Odile. Varn. I didn't need the card for that one. Good.",
     ],
@@ -645,7 +645,7 @@ export const STORY: readonly StoryBeat[] = [
     speaker: 'the_rift.wynn',
     lines: [
       "This is what she was buying. A world that's real without anyone holding it. Look at it.",
-      "Nothing to remember and nothing remembering. Not evil. Just the floor. What's left when the world runs out.",
+      "Nothing to remember and nothing remembering. It's only the floor. What's left when the world runs out.",
       "(Sable:) There's something down there. It was here before there was a first morning to be here in.",
       "She wasn't a monster. She was a clerk who found a way to feed people and never found where to stop. Neither did I, for twelve years.",
       "Hands, a word, a name. That's what a holder is made of. She was buying a world that needs none of the three.",

@@ -32,7 +32,7 @@ export const FIRST_DAY: QuestDef = {
     { id: 'wild', label: 'Win a wild battle', objective: { kind: 'winBattles', format: 'wild', count: 1 } },
     { id: 'catch', label: 'Catch your first Ewamon', objective: { kind: 'catchSpecies', count: 1 } },
     { id: 'sable', label: 'Beat Sable on Mire Route', objective: { kind: 'flag', flag: 'met_sable' } },
-    { id: 'three', label: 'Catch three Ewamons', objective: { kind: 'catchSpecies', count: 3 } },
+    { id: 'three', label: 'Catch three Ewamon', objective: { kind: 'catchSpecies', count: 3 } },
     { id: 'team', label: 'Walk with a team of four', objective: { kind: 'partySize', count: 4 } },
     { id: 'bloom', label: 'Earn the Bloom Badge', objective: { kind: 'earnBadge', badge: 'bloom' } },
   ],

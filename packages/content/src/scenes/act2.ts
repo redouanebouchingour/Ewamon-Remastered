@@ -351,7 +351,7 @@ export const ACT2_SCENES: readonly SceneDef[] = [
     beatId: 'sables_turn',
     title: 'Times four',
     size: 'scene',
-    recap: 'Sable reads the ledger over your shoulder. The four bloomsprites drawn from Mire Route were theirs. They fight you, because it is the only thing they know how to do.',
+    recap: 'Sable reads the ledger over your shoulder. The four bloomsprite drawn from Mire Route were their catch. They fight you, because it is the only thing in the room they know how to do.',
     parts: [{
       zoneId: 'umbral_observatory',
       anchor: { kind: 'npc', id: 'umbral_observatory.sable' },

@@ -75,19 +75,19 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const ACHIEVEMENTS: readonly QuestDef[] = [
   // ---- the record (distinct species caught; absolute) ----
-  ach('ach_dex_10', 'Ten on the Page', 'Record 10 species in the dex.', 1, one('dex', 'Record 10 species', { kind: 'dexCaught', count: 10 }), reward(500, { crest_orb: 3 })),
-  ach('ach_dex_30', 'A Field Notebook', 'Record 30 species in the dex.', 1, one('dex', 'Record 30 species', { kind: 'dexCaught', count: 30 }), reward(1500, { prism_orb: 3 })),
-  ach('ach_dex_60', 'Half a Ledger', 'Record 60 species in the dex.', 2, one('dex', 'Record 60 species', { kind: 'dexCaught', count: 60 }), reward(3000, { prism_orb: 5, superpotion: 3 })),
-  ach('ach_dex_90', 'The Long Record', 'Record 90 species in the dex.', 2, one('dex', 'Record 90 species', { kind: 'dexCaught', count: 90 }), reward(5000, { hyper_potion: 3, rarecandy: 1 })),
+  ach('ach_dex_10', 'Ten on the Page', 'Record 10 species in the Dex.', 1, one('dex', 'Record 10 species', { kind: 'dexCaught', count: 10 }), reward(500, { crest_orb: 3 })),
+  ach('ach_dex_30', 'A Field Notebook', 'Record 30 species in the Dex.', 1, one('dex', 'Record 30 species', { kind: 'dexCaught', count: 30 }), reward(1500, { prism_orb: 3 })),
+  ach('ach_dex_60', 'A Page of the Ledger', 'Record 60 species in the Dex.', 2, one('dex', 'Record 60 species', { kind: 'dexCaught', count: 60 }), reward(3000, { prism_orb: 5, superpotion: 3 })),
+  ach('ach_dex_90', 'The Long Record', 'Record 90 species in the Dex.', 2, one('dex', 'Record 90 species', { kind: 'dexCaught', count: 90 }), reward(5000, { hyper_potion: 3, rarecandy: 1 })),
   // id kept from the 130-species roster (persisted unlocks); the target is the whole dex (187 with the post-legacy additions)
-  ach('ach_dex_130', 'Nothing Quietly Lost', 'Record all 187 species in the dex.', 3, one('dex', 'Record all 187 species', { kind: 'dexCaught', count: 187 }), reward(15000, { rarecandy: 3, max_revive: 2 })),
+  ach('ach_dex_130', 'Nothing Quietly Lost', 'Record all 187 species in the Dex.', 3, one('dex', 'Record all 187 species', { kind: 'dexCaught', count: 187 }), reward(15000, { rarecandy: 3, max_revive: 2 })),
   // ---- catches (every catch counts) ----
   ach('ach_catch_1', 'First Catch', 'Catch your first wild creature.', 1, one('catch', 'Catch 1 creature', { kind: 'catchSpecies', count: 1 }), reward(200, { spark_orb: 5 })),
   ach('ach_catch_10', 'Ten Orbs Thrown True', 'Catch 10 creatures.', 1, one('catch', 'Catch 10 creatures', { kind: 'catchSpecies', count: 10 }), reward(800, { crest_orb: 5 })),
   ach('ach_catch_50', 'Steady Hands', 'Catch 50 creatures.', 2, one('catch', 'Catch 50 creatures', { kind: 'catchSpecies', count: 50 }), reward(2500, { prism_orb: 5 })),
   ach('ach_catch_200', 'The Collector', 'Catch 200 creatures.', 3, one('catch', 'Catch 200 creatures', { kind: 'catchSpecies', count: 200 }), reward(8000, { aether_orb: 1 })),
   ach('ach_alpha_1', 'Bigger Than the Rest', 'Catch an alpha creature.', 1, one('alpha', 'Catch an alpha', { kind: 'catchTier', tier: 'alpha', count: 1 }), reward(1500, { prism_orb: 3 })),
-  ach('ach_shiny_1', 'A Rare Light', 'Catch a shiny creature (one in 512 wild spawns).', 2, one('shiny', 'Catch a shiny', { kind: 'catchTier', tier: 'shiny', count: 1 }), reward(5000, { star_piece: 2 })),
+  ach('ach_shiny_1', 'A Rare Light', 'Catch a shiny creature (one wild Ewamon in 512).', 2, one('shiny', 'Catch a shiny', { kind: 'catchTier', tier: 'shiny', count: 1 }), reward(5000, { star_piece: 2 })),
   // ---- the first hour's milestones (data/firstDay.ts FIRSTS: the client celebrates and claims these as they happen) ----
   ach('ach_team_6', 'Six Abreast', 'Walk with a full team of six.', 1, one('team', 'Fill your party of six', { kind: 'partySize', count: 6 }), reward(600, { superpotion: 2, crest_orb: 2 })),
   ach('ach_evolve_1', 'Something New', 'Evolve an Ewamon for the first time.', 1, one('evolve', 'Evolve 1 Ewamon', { kind: 'evolve', count: 1 }), reward(500, { crest_orb: 3 })),
@@ -109,7 +109,7 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
     LEAGUE_IDS.map(([id, name]) => ({ id, label: `Defeat ${name}`, objective: { kind: 'defeatTrainer', trainerId: id } as const })), reward(15000, { full_restore: 3, rarecandy: 2 })),
   ach('ach_champion', 'Champion', 'Defeat Champion Zeon.', 3, one('zeon', 'Beat Champion Zeon', { kind: 'flag', flag: 'champion:zeon:beaten' }), reward(10000, { max_revive: 3 })),
   // ---- the legendaries ----
-  ach('ach_statics_all', 'Ten Old Powers', 'Defeat or catch all ten legendary statics.', 3,
+  ach('ach_statics_all', 'Ten Old Powers', 'Stand before all ten of the old powers, and defeat or catch every one.', 3,
     STATIC_FLAGS.map(([flag, name]) => ({ id: flag, label: `Face ${name}`, objective: { kind: 'flag', flag } as const })), reward(20000, { mythos_orb: 1 })),
   // the three mythicals that answer the bands (.design/majin-tenjin.md): Lumyth (Tenjin), Noxmyth (Majin), Kelvyre (both)
   ach('ach_mythic_bands', 'Held and Unsaid', 'Be trusted with the three mythicals that answer the bands: Lumyth, Noxmyth and Kelvyre.', 3,
@@ -122,9 +122,9 @@ export const ACHIEVEMENTS: readonly QuestDef[] = [
   ach('ach_raid_10', 'Raid Regular', 'Clear 10 raids.', 2, one('raid', 'Clear 10 raids', { kind: 'clearRaids', count: 10 }), reward(5000, { max_revive: 2 })),
   ach('ach_raid_50', 'The Wall That Holds', 'Clear 50 raids.', 3, one('raid', 'Clear 50 raids', { kind: 'clearRaids', count: 50 }), reward(12000, { full_restore: 3 })),
   // ---- login streaks (absolute: the live streak) ----
-  ach('ach_streak_7', 'A Week of Mornings', 'Log in seven days in a row.', 1, one('streak', 'Reach a 7-day streak', { kind: 'loginStreak', days: 7 }), reward(1500, { superpotion: 3 })),
-  ach('ach_streak_30', 'A Month of Mornings', 'Log in thirty days in a row.', 2, one('streak', 'Reach a 30-day streak', { kind: 'loginStreak', days: 30 }), reward(6000, { rarecandy: 2 })),
-  ach('ach_streak_100', 'The Habit', 'Log in a hundred days in a row.', 3, one('streak', 'Reach a 100-day streak', { kind: 'loginStreak', days: 100 }), reward(15000, { rarecandy: 3, star_piece: 2 })),
+  ach('ach_streak_7', 'A Week of Mornings', 'Come back seven days in a row.', 1, one('streak', 'Reach a 7-day streak', { kind: 'loginStreak', days: 7 }), reward(1500, { superpotion: 3 })),
+  ach('ach_streak_30', 'A Month of Mornings', 'Come back thirty days in a row.', 2, one('streak', 'Reach a 30-day streak', { kind: 'loginStreak', days: 30 }), reward(6000, { rarecandy: 2 })),
+  ach('ach_streak_100', 'The Habit', 'Come back a hundred days in a row.', 3, one('streak', 'Reach a 100-day streak', { kind: 'loginStreak', days: 100 }), reward(15000, { rarecandy: 3, star_piece: 2 })),
   // ---- the Dreamrift (.design/dreamrift.md): the server sets the flags in a run's end transaction ----
   ach('ach_lucid', 'Lucid', 'Clear the Dreamrift: beat what waits in the Deep.', 3, one('lucid', 'Clear the Dreamrift', { kind: 'flag', flag: 'dreamrift:lucid' }), reward(3000, { rarecandy: 1 })),
   ach('ach_deep_sleeper', 'Deep Sleeper', 'Clear the Dreamrift on seven different days.', 3, one('deep', 'Clear it on 7 days', { kind: 'flag', flag: 'dreamrift:deep_sleeper' }), reward(10000, { rarecandy: 2, big_nugget: 1 })),
