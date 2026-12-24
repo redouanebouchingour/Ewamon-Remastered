@@ -894,7 +894,9 @@ export function createSceneDirector(d: SceneDirectorDeps): SceneDirector {
     },
 
     updatePocket(x, z) {
-      if (filming || floors === null || inBattle || floors.size === 0) return;
+      // a battle holds the hall it is in, but a player who comes back into one (a reload, a lost line) has yet to enter it: without
+      // this the fight stood under the trees of the knoll that covers a closed hall
+      if (filming || floors === null || (inBattle && pocket !== null) || floors.size === 0) return;
       const p = floors.at(x, z);
       if (p === pocket) return;
       if (p === null) leavePocket();

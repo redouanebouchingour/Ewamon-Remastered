@@ -303,6 +303,23 @@ describe('Phase A interiors (client)', () => {
     expect(c.blockerIds()).toEqual([]);
   });
 
+  it('a player who comes back into a hall battle enters the hall; a battle outdoors enters nothing, and nobody leaves one mid-fight', async () => {
+    const { d, log } = await director('mirevale', { current: new Set() });
+    const gym = gymOf('mirevale');
+    const [ex, ez] = entryOf(gym);
+    await d.enterBattle({ battleId: 'b', x: ex, z: ez, format: 'league', yaw: gym.at.yaw });
+    expect(d.pocket).toBeNull();
+    d.updatePocket(ex, ez);
+    expect(d.pocket).toBe(gym);
+    expect(log).toContain('active mirevale.gym');
+    d.updatePocket(0, 0);
+    expect(d.pocket).toBe(gym);
+    const out = await director('mirevale', { current: new Set() });
+    await out.d.enterBattle({ battleId: 'b', x: 3, z: 4, format: 'wild' });
+    out.d.updatePocket(3, 4);
+    expect(out.d.pocket).toBeNull();
+  });
+
   it('a battle in a hall: the hall axis (no heading pick), dressed on the hall floor, back to the pocket camera after', async () => {
     const { d, r, log, actors, heading, base } = await director('mirevale', { current: new Set() });
     const gym = gymOf('mirevale');
