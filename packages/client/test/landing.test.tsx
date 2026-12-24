@@ -112,3 +112,16 @@ describe('what it shows is there', () => {
     for (const t of TOWNS) expect(ZONES.some((z) => z.name === t.place.zone), t.place.zone).toBe(true);
   });
 });
+
+describe('what a search engine finds', () => {
+  const read = (name: string): string => readFileSync(resolve(PUBLIC, name), 'utf8');
+
+  it('the front page is open, the admin page and the game are not', () => {
+    const lines = read('robots.txt').split(/\r?\n/);
+    expect(lines).not.toContain('Disallow: /');
+    expect(lines).toEqual(expect.arrayContaining(['User-agent: *', 'Allow: /', 'Disallow: /admin', 'Disallow: /play', 'Disallow: /api/']));
+    const map = lines.find((l) => l.startsWith('Sitemap: '))!.slice('Sitemap: '.length);
+    expect(map).toBe('https://ewamon.com/sitemap.xml');
+    expect(read('sitemap.xml')).toContain('<loc>https://ewamon.com/</loc>');
+  });
+});

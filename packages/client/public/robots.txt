@@ -1,17 +1,13 @@
-# Search engines stay out (2026-10-27). A shared link still gets its card: these ask for the page and its picture.
-User-agent: Twitterbot
-User-agent: facebookexternalhit
-User-agent: Facebot
-User-agent: LinkedInBot
-User-agent: Slackbot
-User-agent: Slackbot-LinkExpanding
-User-agent: Discordbot
-User-agent: TelegramBot
-User-agent: WhatsApp
-User-agent: Pinterestbot
-User-agent: redditbot
+# Search engines are welcome on the front page (the user's call, 2026-12-24; from 2026-10-27 until then everyone was kept out).
+# The game behind the log-in has nothing for them.
+User-agent: *
+Allow: /
 Disallow: /admin
 Disallow: /api/
+Disallow: /colyseus/
+Disallow: /npc/
+Disallow: /play
+Disallow: /reset
+Disallow: /verify
 
-User-agent: *
-Disallow: /
+Sitemap: https://ewamon.com/sitemap.xml
