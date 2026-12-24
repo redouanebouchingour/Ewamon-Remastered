@@ -819,6 +819,8 @@ export class CreatureBillboard {
   private crouch = 0;
   /** `setRigRate`: every how many frames, frames since the last step, and the time and way since (s, m). */
   private rigEvery = 1; private rigTick = 0; private rigDt = 0; private rigMoved = 0;
+  /** `setCasts` */
+  private casts = true;
   /** Forward offset (m) taken over from the pose before, and the reel left from a hit (ms). */
   private carry = 0;
   private reelLeft = 0;
@@ -956,6 +958,7 @@ export class CreatureBillboard {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.setCasts(true);   // the pool's own meshes go back as they came
     this.dropPlayer();
     if (this.key !== null && this.ready) this.pool.unuse(this.key);
     this.pool.removeLive(this);
@@ -1069,6 +1072,7 @@ export class CreatureBillboard {
         if (this.player === null) {
           this.player = new CreatureRigPlayer(m.rig, this.pool.modelMaterial, this.rig.ud as unknown as Record<string, unknown>, this.id, LAYERS.billboards, LAYERS.dynamicShadow);
           this.rig.body.add(this.player.root);
+          if (!this.casts) this.applyCasts();
           if (this.pose !== 'idle' && this.poseMs > 0) this.player.setPose(this.pose, this.poseMs);
           if (this.faintHold) this.player.setFaint(this.dissolveBase);
         }
@@ -1137,6 +1141,15 @@ export class CreatureBillboard {
    * third of what they do near by, and nobody sees the difference at that size.
    */
   setRigRate(n: number): void { const v = Math.max(1, Math.min(6, Math.round(n))); if (v !== this.rigEvery) { this.rigEvery = v; this.rigTick = this.rigTick % v; } }
+  /** Whether its body throws a shadow of its own (default true). Without one the soft disc at its feet is left: far away nobody misses it, and it is half its draws. */
+  setCasts(on: boolean): void {
+    if (on === this.casts) return;
+    this.casts = on; this.applyCasts();
+  }
+  private applyCasts(): void {
+    const of = (m: Mesh): void => { if (this.casts) m.layers.enable(LAYERS.dynamicShadow); else m.layers.disable(LAYERS.dynamicShadow); };
+    of(this.rig.quad); of(this.rig.bodyMesh); if (this.player !== null) of(this.player.mesh);
+  }
   /** Ewa Utopia's free flight: a rigged body loops its `fly` clip (its wings beat) while `on`. */
   setFlying(on: boolean): void { this.player?.setFlying(on); }
 

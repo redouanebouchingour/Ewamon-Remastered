@@ -29,6 +29,8 @@ export const WILD_VIEW = Object.freeze({
   drawM: { low: 50, medium: 58, high: 66, ultra: 72 } as Readonly<Record<string, number>>, keepM: 8,
   /** past these a body steps its clips every 2nd, 3rd, 4th frame (m) */
   rateM: [15, 26, 38] as const,
+  /** this near to the lens a body throws a shadow of its own; further off the disc at its feet does (m) */
+  shadowM: 17,
   /** who has a body is looked at this often (s) */
   sortS: 0.4,
   /** the same kind of sound at most this often (s) */
@@ -205,6 +207,7 @@ export class WildLifeViews {
     if (!on) return;
     const d = Math.hypot(m.x - ex, m.z - ez);
     bb.setRigRate(d < V.rateM[0] || m.size > 2 ? 1 : d < V.rateM[1] ? 2 : d < V.rateM[2] ? 3 : 4);
+    bb.setCasts(d < V.shadowM);
     bb.setSizeMul(Math.max(0.02, m.size * b.grow));
     bb.setPosition(m.x, y + m.lift, m.z); bb.setAloft(m.lift); bb.setHeading(m.yaw); bb.setRest(m.nod, m.crouch); bb.setFlying(m.flying);
     if (m.lit > 0) { bb.setRimColor(1.5 * m.lit, 1.15 * m.lit, 0.62 * m.lit); bb.setGlow(0.16 * m.lit); b.pale = true; } else if (b.pale) { bb.refreshTypeColor(); bb.setGlow(0); b.pale = false; }

@@ -8,7 +8,7 @@ import type { CreatureBillboard, SpriteDescriptor } from '@ewa/render';
 import { WILD_VIEW, WildLifeViews } from '../src/scene/wild/WildLifeViews';
 import type { WildFrame, WildLifeDeps } from '../src/scene/wild/WildLifeViews';
 
-interface St { visible: boolean; awake: boolean; rate: number; disposed: boolean; x: number; z: number; aloft: number }
+interface St { visible: boolean; awake: boolean; rate: number; casts: boolean; disposed: boolean; x: number; z: number; aloft: number }
 function world(zone: ZoneId, quality = 'low') {
   const h = getHeightfield(zone); const made: St[] = []; let height = 0;
   const cam = new PerspectiveCamera(50, 16 / 9, 0.1, 400);
@@ -19,8 +19,8 @@ function world(zone: ZoneId, quality = 'low') {
     standing: {
       parent, height: () => { height++; return 0; }, models: () => true, leaseSprites: () => ({ release: () => undefined }), descriptor: (sp, key) => ({ key, speciesId: sp }) as unknown as SpriteDescriptor,
       acquire: () => {
-        const s: St = { visible: true, awake: true, rate: 1, disposed: false, x: 0, z: 0, aloft: 0 }; made.push(s); const no = (): void => undefined;
-        return { object: { removeFromParent: no, get visible() { return s.visible; }, set visible(v: boolean) { s.visible = v; } }, setFacing: no, setHeading: no, setRest: no, setFlying: no, setSizeMul: no, setPose: no, setRimColor: no, setGlow: no, refreshTypeColor: no, setAloft: (m: number) => { s.aloft = m; }, setRigAwake: (on: boolean) => { s.awake = on; }, setRigRate: (n: number) => { s.rate = n; }, setPosition: (x: number, _y: number, z: number) => { s.x = x; s.z = z; }, dispose: () => { s.disposed = true; } } as unknown as CreatureBillboard;
+        const s: St = { visible: true, awake: true, rate: 1, casts: true, disposed: false, x: 0, z: 0, aloft: 0 }; made.push(s); const no = (): void => undefined;
+        return { object: { removeFromParent: no, get visible() { return s.visible; }, set visible(v: boolean) { s.visible = v; } }, setFacing: no, setHeading: no, setRest: no, setFlying: no, setSizeMul: no, setPose: no, setRimColor: no, setGlow: no, refreshTypeColor: no, setAloft: (m: number) => { s.aloft = m; }, setRigAwake: (on: boolean) => { s.awake = on; }, setRigRate: (n: number) => { s.rate = n; }, setCasts: (on: boolean) => { s.casts = on; }, setPosition: (x: number, _y: number, z: number) => { s.x = x; s.z = z; }, dispose: () => { s.disposed = true; } } as unknown as CreatureBillboard;
       },
     },
   };
@@ -44,7 +44,7 @@ describe('the wild ones drawn', () => {
 
   it('a body out of the picture is hidden and asleep, a far one steps its clips less often', () => {
     const w = world('mire_route', 'high'); w.views.onZone(zoneDef('mire_route')); let hidden = 0; let far = 0;
-    for (let i = 0; i < 900; i++) { w.f.x = -84 + i * 0.18; w.f.pace = 4; w.frame(); for (const s of w.live()) { expect(s.awake).toBe(s.visible); if (!s.visible) hidden++; else if (Math.hypot(s.x - w.f.x + 7, s.z - w.f.z) > WILD_VIEW.rateM[1] + 1) { far++; expect(s.rate).toBeGreaterThanOrEqual(3); } } }
+    for (let i = 0; i < 900; i++) { w.f.x = -84 + i * 0.18; w.f.pace = 4; w.frame(); for (const s of w.live()) { expect(s.awake).toBe(s.visible); if (!s.visible) hidden++; else if (Math.hypot(s.x - w.f.x + 7, s.z - w.f.z) > WILD_VIEW.rateM[1] + 1) { far++; expect(s.rate).toBeGreaterThanOrEqual(3); expect(s.casts).toBe(false); } } }
     expect(hidden).toBeGreaterThan(50); expect(far).toBeGreaterThan(50);
   });
 

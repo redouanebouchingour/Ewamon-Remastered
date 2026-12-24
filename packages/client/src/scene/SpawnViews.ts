@@ -213,6 +213,7 @@ export class SpawnViews {
     v.nod += (nod - v.nod) * k; v.crouch += (crouch - v.crouch) * k * 0.7;
     bb.setRest(v.nod, v.crouch);
     const d = Math.hypot(v.x - px, v.z - pz);
+    bb.setCasts(!(d > RATE_M[0]) || v.sizeMul > 1);
     bb.setRigRate(!(d > RATE_M[0]) || v.sizeMul > 1 ? 1 : d < RATE_M[1] ? 2 : d < RATE_M[2] ? 3 : 4);
   }
 

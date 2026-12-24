@@ -12,6 +12,7 @@ import { CreatureRigPlayer, RIG, evenSkeleton, splitClips, type CreatureRigTempl
 import { BillboardPool, type CreatureBillboard } from '../src/sprites/billboard.js';
 import { CREATURE_MODEL, lengthFit, type CreatureModelSource } from '../src/sprites/creatureModels.js';
 import type { SpriteDescriptor } from '../src/contracts.js';
+import { LAYERS } from '../src/descriptors.js';
 
 function template(names: readonly string[]): CreatureRigTemplate {
   const root = new Bone(); root.name = 'root';
@@ -344,6 +345,13 @@ describe('rigged creature bodies (creatureRig.ts)', () => {
     for (let i = 1; i <= 9; i++) { b.setPosition(i * 0.1, 0, 0); pool.update(20); }
     expect(got).toHaveLength(3);
     for (const [dt, moved] of got) { expect(dt).toBeCloseTo(0.06, 5); expect(moved).toBeCloseTo(0.3, 5); }
+    // nor does it need a shadow of its own there; a pooled body goes back with one
+    const mask = rp.mesh.layers.mask;
+    b.setCasts(false);
+    expect(rp.mesh.layers.mask).toBe(mask & ~(1 << LAYERS.dynamicShadow));
+    b.setCasts(true);
+    expect(rp.mesh.layers.mask).toBe(mask);
+    b.setCasts(false);
     b.dispose(); pool.dispose();
   });
 
