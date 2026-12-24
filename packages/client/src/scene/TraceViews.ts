@@ -16,6 +16,8 @@ import { makeInteractable } from './interaction';
 /** Flames are drawn round the player only, this often and this near. */
 export const FLAME_MS = 130;
 export const FLAME_NEAR_M = 34;
+/** The one fire light goes to the nearest fire within this (m). */
+export const GLOW_NEAR_M = 22;
 
 export interface TraceViewDeps {
   readonly targets: InteractionTargets;
@@ -24,6 +26,10 @@ export interface TraceViewDeps {
   traces(): TracesHandle | null;
   height(x: number, z: number): number;
   fx(kind: 'campfire' | 'warmth', x: number, y: number, z: number): void;
+  /** The followers' fire light (render `FollowerPool.setFire`), on a fire or given back; it costs nothing more than the lead's own. */
+  glow(at: { readonly x: number; readonly y: number; readonly z: number } | null): void;
+  /** the player sits at a fire with their team: the light is theirs */
+  sitting(): boolean;
 }
 
 const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
@@ -42,6 +48,7 @@ export class TraceViews {
   private zoneId: string | null = null;
   private ids: string[] = [];
   private flameAt = 0;
+  private lit = false;
 
   private readonly off: () => void;
 
@@ -90,11 +97,27 @@ export class TraceViews {
   frame(now: number, x: number, z: number): void {
     if (now < this.flameAt) return;
     this.flameAt = now + FLAME_MS;
-    for (const f of this.shown?.fires ?? []) if (Math.hypot(f.x - x, f.z - z) < FLAME_NEAR_M) this.d.fx('campfire', f.x, this.d.height(f.x, f.z) + 0.08, f.z);
+    let near: TraceFire | null = null;
+    let best = GLOW_NEAR_M;
+    for (const f of this.shown?.fires ?? []) {
+      const d = Math.hypot(f.x - x, f.z - z);
+      if (d < FLAME_NEAR_M) this.d.fx('campfire', f.x, this.d.height(f.x, f.z) + 0.08, f.z);
+      if (d < best) { best = d; near = f; }
+    }
+    if (this.d.sitting()) this.lit = false;
+    else if (near !== null) { this.lit = true; this.d.glow({ x: near.x, y: this.d.height(near.x, near.z), z: near.z }); }
+    else this.dark();
+  }
+
+  private dark(): void {
+    if (!this.lit) return;
+    this.lit = false;
+    this.d.glow(null);
   }
 
   dispose(): void {
     this.off();
+    this.dark();
     this.zoneId = null;
     for (const id of this.ids) this.d.targets.removeDynamic(id);
     this.ids = [];

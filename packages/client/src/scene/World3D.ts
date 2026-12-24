@@ -505,6 +505,8 @@ class World implements World3D {
       traces: () => (this.director as SceneDirector | undefined)?.handle?.traces ?? null,
       height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
       fx: (kind, x, y, z) => part3Of(this.renderer)?.worldFx.field(kind, x, y, z),
+      glow: (at) => part3Of(this.renderer)?.followers.setFire(at, 0.15 + 0.6 * (1 - (rendererInternals(this.renderer)?.day.sample.daylight ?? 1))),
+      sitting: () => useCompanionStore.getState().camping,
     });
     this.dream = new DreamViews({
       targets: this.targets,

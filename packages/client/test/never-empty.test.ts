@@ -51,6 +51,8 @@ describe('the egg by the fire', () => {
 describe('traces in the world', () => {
   const set: unknown[] = [];
   const fx: string[] = [];
+  const glow: unknown[] = [];
+  let sits = false;
   let targets: InteractionTargets;
   let v: TraceViews;
   const msg = (rested: boolean): Extract<ServerMessage, { type: 'traces' }> => ({
@@ -61,14 +63,16 @@ describe('traces in the world', () => {
   beforeEach(() => {
     set.length = 0;
     fx.length = 0;
+    glow.length = 0;
+    sits = false;
     useTraceStore.setState({ traces: null });
     targets = new InteractionTargets(() => undefined);
-    v = new TraceViews({ targets, interactKey: () => 'E', traces: () => ({ set: (f, w) => void set.push([f.length, w.length]) }), height: () => 0, fx: (k) => void fx.push(k) });
+    v = new TraceViews({ targets, interactKey: () => 'E', traces: () => ({ set: (f, w) => void set.push([f.length, w.length]) }), height: () => 0, fx: (k) => void fx.push(k), glow: (at) => void glow.push(at === null ? null : [at.x, at.z]), sitting: () => sits });
   });
 
   it('that came before the world was there to listen are drawn all the same', () => {
     routeServerMessage(msg(false), { handover: async () => undefined, selfId: 'p' });
-    const late = new TraceViews({ targets, interactKey: () => 'E', traces: () => null, height: () => 0, fx: () => undefined });
+    const late = new TraceViews({ targets, interactKey: () => 'E', traces: () => null, height: () => 0, fx: () => undefined, glow: () => undefined, sitting: () => false });
     late.onZone('mire_route');
     expect(targets.dynamicEntry('fire:kira')).toBeDefined();
     late.dispose();
@@ -102,6 +106,21 @@ describe('traces in the world', () => {
     v.frame(FLAME_MS, 0, 0);
     v.frame(FLAME_MS * 2, 300, 0);
     expect(fx).toEqual(['campfire', 'campfire']);
+  });
+
+  it('the nearest fire takes the one fire light, and gives it back; never while the player sits with their own team', () => {
+    v.onZone('mire_route');
+    useTraceStore.setState({ traces: msg(false) });
+    v.frame(0, 0, 0);
+    expect(glow).toEqual([[5, 1]]);
+    v.frame(FLAME_MS, 300, 0);
+    v.frame(FLAME_MS * 2, 300, 0);
+    expect(glow).toEqual([[5, 1], null]);
+    v.frame(FLAME_MS * 3, 0, 0);
+    sits = true;
+    v.frame(FLAME_MS * 4, 0, 0);
+    v.dispose();
+    expect(glow).toEqual([[5, 1], null, [5, 1]]);
   });
 });
 

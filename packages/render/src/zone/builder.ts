@@ -899,7 +899,7 @@ function buildTraces(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) =>
     });
   const fires = pool(spec.traces.fires, 'fire', [{ geo: made('campfire'), x: 0, z: 0, scale: 0.8 }]);
   const flowers = pool(spec.traces.flowers, 'flower', [
-    { geo: made('rock_m'), x: 0, z: -0.45, scale: 0.75 }, { geo: made('flower_patch'), x: 0, z: 0.35, scale: 0.7 }, { geo: made('candle'), x: 0.75, z: 0.1, scale: 1.1 },
+    { geo: made('rock_m'), x: 0, z: -0.45, scale: 0.75 }, { geo: made('flower_patch'), x: 0, z: 0.35, scale: 0.7 }, { geo: made('candle'), x: 0.6, z: 0.05, scale: 0.42 },
   ]);
   const put = (objs: readonly Group[], at: readonly { readonly x: number; readonly z: number }[]): void =>
     objs.forEach((o, i) => {
