@@ -17,7 +17,7 @@ import { createBattleController } from '../src/battle/BattleController';
 import type { BattleView } from '../src/battle/BattleController';
 import { STEP_MS } from '../src/battle/constants';
 import {
-  CASTER_GAP_MS, COLOUR, HEADLINES, TRAINER_LINES, casterBankMessages, cleanLine, createPicker, createThrottle, fetchCasterBank, fetchTrainerBank, fill, memoryInstruction,
+  CASTER_GAP_MS, COLOUR, HEADLINES, LEADER_COLOUR, LEADER_OPENING, TRAINER_LINES, WILD_COLOUR, casterBankMessages, cleanLine, createLineMemory, createPicker, createThrottle, fetchCasterBank, fetchTrainerBank, fill, memoryInstruction,
   parseCasterBank, parseTrainerBank, trainerBankMessages, villagerStartLines,
 } from '../src/talk/commentary';
 import { NO_DASHES } from '../src/talk/llm';
@@ -413,6 +413,53 @@ describe('the commentator', () => {
     slow.timeline([], st);
     slow.played();
     expect(useCommentaryStore.getState().trainer?.fromModel).toBe(false);
+  });
+});
+
+describe('the commentator, by the kind of fight', () => {
+  it('a colour line does not come back soon, over fights; every leader has an opening of their own', () => {
+    const m = createLineMemory();
+    const pool = COLOUR.opening;
+    const heard = pool.map(() => pool[m.take(pool, 3)]!);
+    expect(new Set(heard).size).toBe(pool.length);
+    expect(pool[m.take(pool, 3)]).toBe(heard[0]); // all heard: the one of longest ago
+    expect(Object.keys(LEADER_OPENING).sort()).toEqual(LEAGUE.map((l) => l.id).sort());
+    const all = [...Object.values(LEADER_OPENING), ...Object.values(LEADER_COLOUR), ...Object.values(WILD_COLOUR)].flat();
+    for (const l of [...all, ...Object.values(COLOUR).flat()]) { expect(l).not.toContain(D); expect(l.length).toBeLessThanOrEqual(60); }
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('two fights in a row open differently', () => {
+    const st = battle('trainer', ['bramblecub'], ['mossling'], 'route.rook');
+    const c = createCommentator({ content, banks: false, now: () => 0 });
+    const say = (): string => { begin(c, st, 'route.rook'); c.timeline([], st); c.played(); return useCommentaryStore.getState().caster!.text; };
+    const lines = [say(), say(), say(), say()];
+    expect(new Set(lines).size).toBe(4);
+  });
+
+  it('in the wild nobody calls the opening or a hit, no bank is written, and a loss gets a quiet line', async () => {
+    const st = battle('wild', ['bramblecub'], ['mossling']);
+    const bank = vi.fn(async () => null);
+    const c = createCommentator({ content, now: () => 0, fetchCasterBank: bank });
+    begin(c, st, null);
+    await new Promise<void>((r) => setTimeout(r, 0));
+    expect(bank).not.toHaveBeenCalled();
+    c.timeline([hit(R(1), R(0), 10, 40, { crit: true })], st);
+    c.played();
+    expect(useCommentaryStore.getState().caster).toBeNull();
+    c.timeline([{ t: 'battleEnd', outcome: { winner: 1 }, turns: 3 }], st);
+    c.played();
+    expect(WILD_COLOUR.loss).toContain(useCommentaryStore.getState().caster!.text);
+  });
+
+  it('a leader is announced as that leader, whatever the model wrote', async () => {
+    const st = battle('league', ['bramblecub'], ['mossling'], 'verdant_gym');
+    const c = createCommentator({ content, now: () => 0, fetchTrainerBank: async () => null, fetchCasterBank: async () => ({ opening: ['Grass meets Grass!'] }) });
+    begin(c, st, 'verdant_gym');
+    await vi.waitFor(() => new Promise<void>((r) => setTimeout(r, 0)));
+    c.timeline([], st);
+    c.played();
+    expect(LEADER_OPENING['verdant_gym']).toContain(useCommentaryStore.getState().caster!.text);
   });
 });
 

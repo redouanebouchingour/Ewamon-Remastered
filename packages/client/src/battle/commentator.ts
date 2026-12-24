@@ -12,13 +12,16 @@
  * What the trainer says and what it leaves to authored lines: a league trainer's pre-battle lines and VS card open
  * its battle, its `mid.lastStand` banner announces its last creature and its concession line closes a lost battle, so
  * those moments get no banter; its knockouts and a win get banter. A faint line is dropped while a league banner is up.
- * Raids and spectated matches get no commentary.
+ * Raids and spectated matches get no commentary. In the wild there is nobody but the player: the commentator has no
+ * bank there, no opening and no play by play, only a quiet line at a catch, a break-out and the like (`WILD_COLOUR`).
+ * A leader's fight opens with a line about that leader and has a full house's lines on top (`LEADER_OPENING`,
+ * `LEADER_COLOUR`). A colour line that was heard lately waits (`createLineMemory`, kept from fight to fight).
  */
 import type { BattleEvent, BattleState, ContentIndex, Ref } from '@ewa/core';
 import { villagerNpcId } from '@ewa/protocol';
 import type { NpcMemoryView } from '@ewa/protocol';
 import {
-  COLOUR, CASTER_KEY, GHOST_START, GUARD_START, HEADLINES, TRAINER_LINES, createPicker, createThrottle, fetchCasterBank, fetchTrainerBank, fill, memoryInstruction,
+  COLOUR, CASTER_KEY, GHOST_START, GUARD_START, HEADLINES, LEADER_COLOUR, LEADER_OPENING, TRAINER_LINES, WILD_COLOUR, createLineMemory, createPicker, createThrottle, fetchCasterBank, fetchTrainerBank, fill, memoryInstruction,
   villagerStartLines,
 } from '../talk/commentary';
 import type { CasterBank, MatchInfo, Picker, Throttle, TrainerBank, TrainerMoment, TrainerPersona } from '../talk/commentary';
@@ -182,6 +185,7 @@ export function createCommentator(deps: CommentatorDeps): Commentator {
   let pending: Moment[] = [];
   let opening: Moment | null = null;
   let lineId = 0;
+  const heard = createLineMemory();
   let trainerAt = Number.NEGATIVE_INFINITY;
   let abort: AbortController | null = null;
 
@@ -209,7 +213,7 @@ export function createCommentator(deps: CommentatorDeps): Commentator {
       if (!live()) return;
       trainerBank = bank;
     }
-    if (casterOn()) {
+    if (casterOn() && b.format !== 'wild') {
       const names: string[] = [];
       for (const side of [0, 1] as const) b.state.sides[side].party.forEach((_p, slot) => names.push(nameIn(b.state)({ side, slot })));
       if (foe !== null) names.push(short(foe.name));
@@ -221,16 +225,21 @@ export function createCommentator(deps: CommentatorDeps): Commentator {
 
   function sayCaster(ms: readonly Moment[], b: BeginInfo): void {
     if (!casterOn()) return;
-    const h = highlightOf(ms);
+    const wild = b.format === 'wild';
+    const h = highlightOf(wild ? ms.filter((m) => WILD_COLOUR[m.kind] !== undefined) : ms);
     if (h === null || !throttle.take(h.kind, MAJOR_MOMENTS.has(h.kind), now())) return;
     const heads = HEADLINES[h.kind];
     const head = fill(heads[picker.pick(`head:${h.kind}`, heads.length)]!, { name: h.name, other: h.other, ...(h.status ? { status: h.status } : {}), ...(h.band ? { band: h.band } : {}), player: playerName() });
     const key = CASTER_KEY[h.kind];
     const bank = (key === undefined ? undefined : casterBank?.[key]) ?? [];
-    // the opening is the bank's own (it knows the matchup); elsewhere its lines join the templates
-    const pool = bank.length === 0 ? COLOUR[h.kind] : h.kind === 'opening' ? bank : [...bank, ...COLOUR[h.kind]];
-    const i = picker.pick(`colour:${h.kind}`, pool.length);
-    showCaster({ id: ++lineId, battleId: b.battleId, kind: h.kind, side: h.side, head, text: pool[i]!, fromModel: i < bank.length });
+    const leader = b.foe?.league ?? null;
+    const own = wild ? WILD_COLOUR[h.kind]!
+      : leader === null ? COLOUR[h.kind]
+        : h.kind === 'opening' ? (LEADER_OPENING[leader.id] ?? COLOUR.opening) : [...(LEADER_COLOUR[h.kind] ?? []), ...COLOUR[h.kind]];
+    // the opening is the bank's own (it knows the matchup), but for a leader's; elsewhere its lines join the templates
+    const pool = bank.length === 0 || (h.kind === 'opening' && leader !== null) ? own : h.kind === 'opening' ? bank : [...bank, ...own];
+    const i = heard.take(pool, picker.pick(`colour:${h.kind}`, pool.length));
+    showCaster({ id: ++lineId, battleId: b.battleId, kind: h.kind, side: h.side, head, text: pool[i]!, fromModel: bank.includes(pool[i]!) });
   }
 
   function sayTrainer(ms: readonly Moment[], b: BeginInfo): void {

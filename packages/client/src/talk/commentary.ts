@@ -72,19 +72,86 @@ export const HEADLINES: Readonly<Record<MomentKind, readonly string[]>> = {
 
 /** The colour line when the bank has none: name free, true whichever side the moment fell to. */
 export const COLOUR: Readonly<Record<MomentKind, readonly string[]>> = {
-  opening: ["And we're under way!", 'Here we go, folks!', 'Settle in, this should be a good one.', 'The crowd is ready. Are you?'],
-  crit: ['That one will leave a mark.', 'Right on target!', 'They felt that in the back row.'],
-  super: ['Somebody did their homework!', "That's going to sting.", 'The right type for the job.'],
-  knockout: ['What a blow!', 'That changes the picture.', 'The crowd is on its feet!'],
-  comeback: ['Never count them out!', 'With nothing left in the tank!', 'Did you see that? Did you?'],
-  status: ['That could decide it.', 'A nasty twist.', 'Keep an eye on that one.'],
-  transform: ['Feel that in your boots?', 'Look at the light on it!', 'This is what we came for!'],
-  lastOne: ['Everything rides on this.', 'The bench is empty.', 'Nobody is sitting down now.'],
+  opening: [
+    "And we're under way!", 'Somebody hold my sandwich.', 'I had a chair a minute ago. Never mind, I will stand.', 'No clouds, no excuses. Off we go.',
+    'You at the back, can you see? Good.', 'I skipped lunch for this.', 'Quiet, please. No? Fine, loud then.', 'Two trainers, one road, nobody in a hurry.',
+  ],
+  crit: ['That one will leave a mark.', 'Right on target!', 'They felt that in the back row.', 'Ooh. I said that out loud, sorry.', 'There is a spot, and that was it.'],
+  super: ['Somebody did their homework!', "That's going to sting.", 'The right type for the job.', 'Read the chart, win the day.', 'You could hear that it was the right one.'],
+  knockout: ['What a blow!', 'That changes the picture.', 'And that is a rest well earned.', 'Mind the step on the way out.', 'Somebody fetch a blanket.'],
+  comeback: ['Never count them out!', 'With nothing left in the tank!', 'Did you see that? Did you?', 'I had already written it down the other way.'],
+  status: ['That could decide it.', 'A nasty twist.', 'Keep an eye on that one.', 'That does not go away by itself.'],
+  transform: ['Feel that in your boots?', 'Look at the light on it!', 'This is what we came for!', 'I will never get used to that.'],
+  lastOne: ['Everything rides on this.', 'The bench is empty.', 'Nobody is sitting down now.', 'No more after this one.'],
   catch: ['A new teammate!', 'What a throw!', 'Into the collection it goes!'],
   escape: ['Not this time!', 'So close!', 'It wants to fight on!'],
   win: ['Somebody ring the bell!', 'Take a bow!', 'A deserved win!'],
   loss: ['Tough one. Regroup and come back.', 'Not their day.', 'There is always a rematch.'],
 };
+
+/** In the wild there is no crowd and no commentator's box: only these moments get a line, and it is a quiet one. */
+export const WILD_COLOUR: Readonly<Partial<Record<MomentKind, readonly string[]>>> = {
+  catch: ['Hush now. Let it get used to you.', 'And the wood is quiet again.', 'Nobody saw that but you.', 'Give it a minute. It has had a day.'],
+  escape: ['A twig snaps. It is still there.', 'It shook that off like rain.', 'Breathe. It has not run yet.', 'It wants to see your hands first.'],
+  comeback: ['Not a soul to tell it to.', 'Even the birds stopped for that.'],
+  transform: ['The leaves have turned to look.', 'Something in the grass just left in a hurry.'],
+  loss: ['Get up slowly. The road is not going anywhere.', 'It has already forgotten you. Go and rest.'],
+};
+
+/** Before a leader the opening is about the leader and the room (by `LeagueTrainer.id`). */
+export const LEADER_OPENING: Readonly<Record<string, readonly string[]>> = {
+  verdant_gym: ['Nobody runs in here. It is mostly roots.', 'She has already measured you. Twice.', 'Something in here grows while you look at it.'],
+  blaze_gym: ['Front row, move back. I mean it.', 'He cheers for both sides. Do not let it fool you.', 'I brought a coat. That was a mistake.'],
+  tidal_gym: ['Second row will get wet. First row knows.', 'He has not smiled yet. That is a good sign.', 'Lift your feet when I say so.'],
+  volt_gym: ['Everybody let go of the railing.', 'She has worked out how this ends. To two decimals.', 'My hair does this in here. Ignore it.'],
+  stone_gym: ['She does not move first. She does not move at all.', 'That noise is only the mountain.', 'Hats on. I am serious.'],
+  phantom_gym: ['There are more people in here than there are seats.', 'I will keep my voice down. They prefer it.', 'Count the candles. No, count again.'],
+  iron_gym: ['He is standing exactly where he stood last year.', 'Nobody sits until he does. He does not.', 'That door behind him has never been opened from outside.'],
+  draco_gym: ['Hold on to something. The wind takes sides here.', 'Two against two, and the sky for a ceiling.', 'He bowed. I have never known if that is good.'],
+  veil: ['She has read about you. All of it.', 'If you hear a pen, that is for you.'],
+  aurelia: ['She is counting. She started when you came in.', 'Two books on that table. You are in one of them.'],
+  kirei: ['She knows what you will do. So surprise yourself.', 'Nobody has said a word and it is loud in here.'],
+  zeon: ['Nineteen years. I have called every one of them.', 'I have nothing clever to say. Look at that room.', 'If I stop talking, it is because I am watching.'],
+};
+
+/** A leader's fight has a full house: these join the ordinary lines. */
+export const LEADER_COLOUR: Readonly<Partial<Record<MomentKind, readonly string[]>>> = {
+  crit: ['The whole room said the same word.', 'You do not see that in here every week.', 'Somebody dropped their nuts.'],
+  super: ['A groan from one half, a cheer from the other.', 'That was the answer to the question.', 'I saw an eyebrow move.'],
+  knockout: ['The crowd is on its feet!', 'The room has gone very quiet.', 'That one gets talked about at supper.', 'One fewer, and everybody is counting.'],
+  comeback: ['Strangers are hugging in row four!', 'I have lost my voice. Worth it.'],
+  status: ['The room leans forward.', 'A badge has been lost over less.'],
+  lastOne: ['Nobody is leaving early now.', 'Even the ones by the door came back in.', 'This is the one they will ask about.'],
+  win: ['Remember where you were standing.', 'They will hear that three streets away.', 'Go on, shake hands. Then cheer.'],
+  loss: ['The room claps anyway. As it should.', 'Half the people in here lost here first. Come back.', 'I will keep a seat for the next try.'],
+};
+
+/** How many of the last colour lines are remembered from fight to fight, so that none comes back soon. */
+export const COLOUR_MEMORY = 30;
+
+export interface LineMemory {
+  /** the first line of `pool` from `start` on that was not heard lately, else the one heard longest ago; it counts as heard */
+  take(pool: readonly string[], start: number): number;
+}
+
+export function createLineMemory(size = COLOUR_MEMORY): LineMemory {
+  let heard: string[] = [];
+  return {
+    take(pool, start) {
+      let best = start;
+      let age = -1;
+      for (let k = 0; k < pool.length; k++) {
+        const i = (start + k) % pool.length;
+        const at = heard.lastIndexOf(pool[i]!);
+        const a = at < 0 ? Number.POSITIVE_INFINITY : heard.length - at;
+        if (a > age) { age = a; best = i; }
+        if (at < 0) break;
+      }
+      heard = [...heard.filter((l) => l !== pool[best]), pool[best]!].slice(-size);
+      return best;
+    },
+  };
+}
 
 /** The trainer's moments, from the trainer's side. */
 export type TrainerMoment = TrainerBankKey;
