@@ -15,6 +15,7 @@ import { startGuide, guideLive, useGuideStore } from '../guide/state';
 import type { GuideEye } from '../guide/state';
 import { currentWorld } from '../scene/worldHost';
 import { useCutsceneStore } from '../cutscene/state';
+import { watchLosses } from '../state/losses';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
@@ -24,9 +25,10 @@ import s from './GuideCard.module.css';
 /** How long a new objective keeps its reason open. */
 export const WHY_MS = 16_000;
 
-/** Runs the guide while the live world is up. Renders nothing. */
+/** Runs the guide while the live world is up, and counts the lost battles it gives tips on. Renders nothing. */
 export function GuideDriver() {
   useEffect(() => startGuide(), []);
+  useEffect(() => watchLosses(), []);
   return null;
 }
 

@@ -1,6 +1,15 @@
-/** Which way the zones hang together: crossings between two zones, and the first link to take. */
+/** Which way the zones hang together: crossings between two zones, and the first link to take. And which have grass worth a walk. */
 import { allZones, zone as zoneDef } from '@ewa/content';
 import type { LinkDir, ZoneId } from '@ewa/content';
+import { HABITAT_ZONES, zoneRoster } from '../data/dexInfo';
+
+/** Zones where something steps out of the grass on land: a town with tall grass but only fishing spots is not one. */
+export const GRASS_ZONES: readonly ZoneId[] = HABITAT_ZONES.filter((z) => zoneDef(z).kind !== 'wild' && zoneRoster(z).some((r) => r.habitat.land));
+
+export const openTo = (zoneId: ZoneId, badges: readonly string[]): boolean => {
+  const gate = zoneDef(zoneId).gate;
+  return gate === null || badges.includes(gate);
+};
 
 /** from -> (zone -> the first link out of `from` on the shortest way there, and how many crossings it is) */
 const memo = new Map<ZoneId, ReadonlyMap<ZoneId, { readonly dir: LinkDir; readonly hops: number }>>();

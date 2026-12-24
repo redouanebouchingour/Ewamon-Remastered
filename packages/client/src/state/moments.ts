@@ -38,7 +38,8 @@ export interface Moment {
 export const UNLOCK_GAP_MS = 75_000;
 
 const memory = new Map<string, string>();
-const safeStorage: StateStorage = {
+/** localStorage, or memory for this tab when it is blocked or full. */
+export const safeStorage: StateStorage = {
   getItem: (k) => {
     try {
       return localStorage.getItem(k);

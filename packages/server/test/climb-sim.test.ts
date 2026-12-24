@@ -58,6 +58,17 @@ describe('the climb (simulated)', () => {
     expect(evolved.length / newcomer.length).toBeGreaterThanOrEqual(0.9);
   }, 120_000);
 
+  it('the tip after two losses helps the player who never trains, and is no free win', () => {
+    const next = (lesson: number): number => {
+      const beaten = STARTER_IDS.flatMap((starter) => Array.from({ length: SEEDS }, (_, i) => climbOnce({ starter, profile: 'careless', seed: `t${i}` }, { lesson }, { to: 'petra' })))
+        .flatMap((r) => r.steps.filter((x) => (x.id === 'volt_gym' || x.id === 'stone_gym') && (x.wonAt === null || x.wonAt > 2)));
+      return beaten.filter((x) => x.wonAt !== null && x.wonAt <= 4).length / beaten.length;
+    };
+    const [without, told] = [next(0), next(1)];
+    expect(told - without).toBeGreaterThanOrEqual(0.15);
+    expect(told).toBeLessThanOrEqual(0.85);
+  }, 120_000);
+
   it('is deterministic per seed', () => {
     const who = { starter: 'glimfin', profile: 'newcomer', seed: 'a' } as const;
     expect(climbOnce(who, {}, { to: 'maren' })).toEqual(climbOnce(who, {}, { to: 'maren' }));

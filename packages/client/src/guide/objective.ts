@@ -2,6 +2,7 @@
  * The guide's answer to "what now?" (.design/first-hour.md): one objective, why it is worth doing, and the place it
  * happens. Pure over the save. What wins, in order: a team that cannot fight goes to the healer; the quest the player
  * tracks; the opening's own step while Prof. Wynn's card runs; the story's next scene; a started quest; the next badge.
+ * Beaten twice by whoever comes next, the player hears what to bring first (`lesson.ts`).
  *
  * A place in another zone carries no coordinates: the way there is a road, and working out where in a zone something stands
  * lays out the whole zone (tens of ms), so that waits until the player is in it. `guide/route.ts` turns the place into a way.
@@ -9,11 +10,12 @@
 import { LEAGUE, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, beatEligible, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
-import { HABITAT_ZONES, habitatsOf, zoneRoster } from '../data/dexInfo';
+import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
 import { maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
-import { hopsBetween } from './zones';
+import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
+import { GRASS_ZONES, hopsBetween, openTo } from './zones';
 
 /** Where an objective happens. `x`/`z` null = the zone itself is the goal. */
 export interface Place {
@@ -38,11 +40,13 @@ export interface Objective {
 
 export interface GuideInput {
   readonly progression: Progression | null;
-  readonly inventory: Pick<Inventory, 'party'> | null;
+  readonly inventory: (Pick<Inventory, 'party'> & Partial<Pick<Inventory, 'box'>>) | null;
   readonly tracked: string | null;
   readonly zoneId: ZoneId | null;
   /** the tutorial step that is up (`state/tutorial.ts` ids), or null */
   readonly step: string | null;
+  /** losses in a row per trainer (`state/losses.ts`) */
+  readonly losses?: Readonly<Record<string, number>>;
 }
 
 /** Below this share of its total hp a party standing in a town with a healer is sent there first. */
@@ -103,14 +107,6 @@ function beatPlace(b: StoryBeat, from: ZoneId | null, flags: ReadonlySet<string>
   const league = LEAGUE.find((l) => l.id === b.speaker);
   return league !== undefined ? leaguePlace(league, from, flags) : (npcPlace(b.speaker, from) ?? wholeZone(b.zoneId));
 }
-
-/** Zones where something steps out of the grass on land: a town with tall grass but only fishing spots is not one. */
-const GRASS_ZONES: readonly ZoneId[] = HABITAT_ZONES.filter((z) => zoneDef(z).kind !== 'wild' && zoneRoster(z).some((r) => r.habitat.land));
-
-const openTo = (zoneId: ZoneId, badges: readonly string[]): boolean => {
-  const gate = zoneDef(zoneId).gate;
-  return gate === null || badges.includes(gate);
-};
 
 /** The nearest zone (by crossings from `from`) of a list, the list's first when none can be reached. Of two as near: the later one with `ahead`, else the earlier. */
 function nearestZone(from: ZoneId | null, zones: readonly ZoneId[], ahead = false): ZoneId | null {
@@ -250,6 +246,27 @@ function gymObjective(p: Progression, party: Inventory['party'], from: ZoneId | 
   };
 }
 
+/**
+ * Beaten twice in a row by the trainer who stands next: what to bring. It leads to the grass while somebody or some levels are missing, and
+ * back to the trainer once the team has what it needs. Null when there is nothing to add to the ordinary objective.
+ */
+function lessonObjective(trainerId: string, g: GuideInput, p: Progression, back: Place | null): Objective | null {
+  if ((g.losses?.[trainerId] ?? 0) < LESSON_LOSSES) return null;
+  const foe = lessonFoe(trainerId);
+  const l = foe === null ? null : lessonFor(foe, g.inventory?.party ?? [], g.inventory?.box ?? [], p.badges);
+  if (foe === null || l === null) return null;
+  const id = (what: string): string => `lesson:${foe.id}:${what}`;
+  const level = levelLine(l);
+  const again = 'Or walk straight back in.';
+  if (l.wild !== null) {
+    return { id: id('find'), title: `Bring a ${l.type} move for ${foe.name}`, why: [lessonLine(l), level, again].filter((x) => x !== null).join(' '), place: grassPlace(g.zoneId, [l.wild.zoneId], p.badges), count: null };
+  }
+  if (level !== null || !grown(l)) {
+    return { id: id('train'), title: `Train for ${foe.name}`, why: [lessonLine(l), level, again].filter((x) => x !== null).join(' '), place: grassPlace(g.zoneId, GRASS_ZONES, p.badges), count: grown(l) ? { value: l.best, target: l.top } : { value: l.own!.creature.level, target: l.top - LESSON_LEVELS } };
+  }
+  return { id: id('ready'), title: `Challenge ${foe.name} again`, why: lessonLine(l), place: back, count: null };
+}
+
 const BEAT_WHY: Readonly<Record<string, string>> = {
   first_witness: 'She has your partner, and the device that records the ones you meet.',
   mire_rival: 'Your rival waits on the road. Beat them and the way to your first gym opens.',
@@ -298,6 +315,8 @@ export function objectiveFor(g: GuideInput): Objective | null {
   if (g.step !== null) return stepObjective(g.step, here, flags);
   for (const b of STORY) {
     if (flags.has(beatDoneFlag(b.id)) || !beatEligible(b, flags)) continue;
+    const lesson = b.battle === null ? null : lessonObjective(b.battle.trainerId, g, p, beatPlace(b, here, flags));
+    if (lesson !== null) return lesson;
     return {
       id: `beat:${b.id}`,
       title: `Talk to ${shortName(beatSpeaker(b))}`,
@@ -306,6 +325,9 @@ export function objectiveFor(g: GuideInput): Objective | null {
       count: null,
     };
   }
+  const next = GYMS.find((l) => !p.badges.includes(l.badge!));
+  const lesson = next === undefined ? null : lessonObjective(next.id, g, p, leaguePlace(next, here, flags));
+  if (lesson !== null) return lesson;
   const gym = gymObjective(p, party, here, flags);
   // under-levelled for the next gym with a quest open: the quest is the better way to spend the levels
   if (gym === null || gym.id.startsWith('train:')) {

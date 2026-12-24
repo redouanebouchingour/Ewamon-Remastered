@@ -98,6 +98,25 @@ A newcomer now arrives within about four levels of every leader's ace, where the
 losses, far over. The careless player stays under half from gym four on (18 % at Zia, 10 % at Petra, 23 % at the Champion, all within two
 tries): any team they could beat was a walkover for the other two.
 
+**After losing.** Easier teams would not help the careless player without boring the rest, so the help comes after a loss. Beaten twice
+in a row by the same trainer, the guide and the defeat card name the type to bring, who in the team or the Box has it, or which wild
+creature near by does and where, and the level to aim for ("Ground moves hit all 4 of their team hard. Mudbub has one, in the tall
+grass of Tide Route."). It is a tip: nothing is given and walking straight back in stays open. The careless player, 360 runs, winning one of
+the two tries after two losses in a row, and within five tries in all:
+
+| | next two tries, no tip | when 60 % follow it | when all follow it | within five, no tip | when all follow it |
+|---|---|---|---|---|---|
+| 3 Maren | 55 % | 68 % | 74 % | 86 % | 96 % |
+| 4 Zia | 29 % | 43 % | 53 % | 54 % | 76 % |
+| 5 Petra | 18 % | 46 % | 61 % | 38 % | 83 % |
+| 6 Nyx | 32 % | 56 % | 71 % | 66 % | 91 % |
+| Reeve | 30 % | 59 % | 74 % | 57 % | 91 % |
+| 7 Rell | 29 % | 39 % | 50 % | 60 % | 70 % |
+| Veil | 26 % | 39 % | 44 % | 57 % | 78 % |
+
+It does little for Hollis, Varn and Zeon, whose teams have no single weak side, and nothing was measured for the first two gyms. How many real
+players follow a tip is unknown.
+
 **The first evolution.** Before, 1 % of newcomers had seen one by the first badge. The three starters evolve at 16 and 18, far beyond a
 first hour, so the First Day's partner now joins one level under its evolution and the reward holds the Rare Candy. In the model every
 newcomer has their first evolution right after the first badge, about 24 minutes in; the model always claims the reward and always

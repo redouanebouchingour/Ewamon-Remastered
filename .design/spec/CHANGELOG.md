@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `20-client.md` §20.9.2c · After losing twice, the guide says what to bring
+Why: a careless player stays stuck from gym four on, and easier teams would make a walkover for everybody else. What was missing was help after a loss: which type, who has it, where it lives, what level.
+Evidence: content `counter.test` (every gym has an answer in reachable grass, with the move learned), client `lesson.test`, server `climb-sim.test`. Simulated, a careless player beaten twice wins one of the next two tries in 53 % instead of 29 % (Zia) and 61 % instead of 18 % (Petra) when they do what it says. Not yet seen in the real client.
+Affects: `packages/content/src/{counter,index}.ts`; `packages/client/src/{guide/{lesson,objective,state,zones},state/{losses,moments}}.ts`, `battle/{LossTip,BattleResultCard}.tsx`, `world/GuideCard.tsx`.
+
 ## 2026-12-24 · `00-spine.md` §2.9, §2.16, §3.4; `20-client.md` §20.5.7 · The team learns together, and the climb from gym three to the Champion
 Why: simulated from the first minute to the Champion (`pnpm --filter @ewa/server sim:climb`), a newcomer beat gym three within two tries in 13 % of the runs, gym four in 4 %, the Champion in 9 %. The cause was one strong creature and a bench 10 to 35 levels behind. The user asked for a climb that is felt, never a wall and never a walkover. The bench now learns 75 % and whoever is under the foe catches up (40 % more per level, at most 400 %); the teams of the leaders, the story bosses and twelve route trainers follow, and the First Day's partner comes one candy from its first evolution.
 Evidence: core `team-exp.test` and the fuzz digests (unchanged: the rule is optional and absent by default); server `experience.test`, `climb-sim.test`, `first-hour-sim.test`; content's own tests; client `timeline.test`, `evolution.test`. The progression walk was not run with the final teams.

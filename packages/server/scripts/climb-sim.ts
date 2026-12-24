@@ -24,7 +24,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ZONES, encounterTableFor, interiorTrainers, league, zone } from '@ewa/content';
+import { LEAGUE, ZONES, bestAttack, encounterTableFor, interiorTrainers, league, wildAnswer, zone } from '@ewa/content';
 import type { EncounterTable, LeagueTrainer, TrainerDef, ZoneId } from '@ewa/content';
 import { createRng } from '@ewa/core';
 import type { Action, BattleState, CreatureInstance, TeamExp, Terrain } from '@ewa/core';
@@ -60,6 +60,8 @@ export interface ClimbLevers {
   readonly q01Creature?: { readonly species: string; readonly level: number };
   /** one try at everything and no training after a loss: the arrival levels of a player for whom everything goes well */
   readonly natural?: boolean;
+  /** the share of players who, beaten twice by the same trainer, do what the guide then says (client guide/lesson.ts) */
+  readonly lesson?: number;
   /** added to the levels of a zone's wild creatures */
   readonly wild?: Readonly<Partial<Record<ZoneId, number>>>;
 }
@@ -89,6 +91,13 @@ function ground(route: ZoneId, healerToGrass: number, potion: Place['potion'], l
   return { route: z, table: shifted, terrain: TERRAIN[z.biome] ?? (z.biome as Terrain), healerToGrass, healerToShop: 17, healerToGym: 51, hallAgain: 45, potion };
 }
 
+/** Crossings between two zones by their links. */
+function hops(from: ZoneId, to: ZoneId): number | null {
+  const seen = new Map<ZoneId, number>([[from, 0]]);
+  for (const [at, n] of seen) for (const next of Object.values(zone(at).links) as ZoneId[]) if (!seen.has(next)) seen.set(next, n + 1);
+  return seen.get(to) ?? null;
+}
+
 const topOf = (p: Place): number => Math.max(...p.table.slots.filter((s) => (s.medium ?? 'land') === 'land').map((s) => s.levelMax));
 
 export const LEGS = ['mira', 'karn', 'maren', 'zia', 'petra', 'nyx', 'rell', 'sylvane', 'league'] as const;
@@ -97,6 +106,12 @@ export type Leg = (typeof LEGS)[number];
 /** The gym of each leg after the second, by league id. */
 const GYM_OF: Readonly<Partial<Record<Leg, string>>> = { maren: 'tidal_gym', zia: 'volt_gym', petra: 'stone_gym', nyx: 'phantom_gym', rell: 'iron_gym', sylvane: 'draco_gym' };
 
+const LEAGUE_BADGES: readonly string[] = LEAGUE.flatMap((l) => (l.badge === null ? [] : [l.badge]));
+const BOSS_ZONE = new Map<string, ZoneId>(ZONES.flatMap((z) => z.trainers.map((t) => [t.id, z.id] as const)));
+/** The guide's word after losing (client guide/lesson.ts): from the second loss on; who has the move grows to so many levels under the leader's best; a search of so many fights. */
+const LESSON_LOSSES = 2;
+const LESSON_LEVELS = 5;
+const LESSON_SEARCH = 14;
 const TRAINER = new Map<string, TrainerDef>(ZONES.flatMap((z) => z.trainers.map((t) => [t.id, t] as const)));
 
 // ─── results ─────────────────────────────────────────────────────────────────
@@ -147,6 +162,9 @@ const bst = (c: CreatureInstance): number => {
 
 class Climber extends FirstHour {
   private box: CreatureInstance[] = [];
+  /** the trainer this leg stands before, and whether the player does what the guide says after two losses */
+  private facing: { readonly id: string; readonly zone: ZoneId; readonly team: readonly Foe[]; follows?: boolean } | null = null;
+  private seeks: string | null = null;
   private grounds: readonly Place[] = [];
   /** the next leader's team: what a player who thinks ahead catches and packs for */
   private ahead: readonly Foe[] = [];
@@ -231,7 +249,8 @@ class Climber extends FirstHour {
   /** At a healer (the box stands beside the nurse): the best six walk on. */
   protected override healParty(): void {
     if (this.box.length > 0) {
-      const all = [...this.party, ...this.box].sort((a, b) => this.worth(b) - this.worth(a));
+      const star = this.facing?.follows === true ? this.star([...this.party, ...this.box]) : null;
+      const all = [...this.party, ...this.box].sort((a, b) => Number(b === star) - Number(a === star) || this.worth(b) - this.worth(a));
       this.party = all.slice(0, 6);
       this.box = all.slice(6);
       this.front([...this.party].sort((a, b) => b.level - a.level || b.exp - a.exp)[0]!.id);
@@ -252,6 +271,7 @@ class Climber extends FirstHour {
 
   protected override wantsToCatch(foe: CreatureInstance): boolean {
     if (this.place === undefined || this.steps.length < 2) return super.wantsToCatch(foe);
+    if (foe.speciesId === this.seeks) return this.orbs > 0;
     if (this.orbs === 0 || this.caughtSpecies.has(foe.speciesId)) return false;
     if (this.party.length < 6) return this.rng.next() < Math.max(0.6, this.p.keepsCatching);
     const worst = Math.min(...this.party.map((c) => this.worth(c)));
@@ -265,6 +285,13 @@ class Climber extends FirstHour {
     if (!ctx.wild && this.has('revive') > 0 && me.creature.hp / me.maxHp > 0.5) {
       const down = s.party.map((b, i) => ({ b, i })).filter((x) => x.b.creature.hp <= 0).sort((a, b) => b.b.creature.level - a.b.creature.level)[0];
       if (down !== undefined && this.rng.next() < this.shops.usesRevive) return { kind: 'item', item: 'revive', target: down.i };
+    }
+    // told which type to bring, half of the turns go to it
+    if (!ctx.wild && this.facing?.follows === true && this.rng.next() < 0.5) {
+      const ready = me.creature.moves.filter((m) => m.pp > 0 && (me.volatile.choiceLockedMove === null || me.volatile.choiceLockedMove === m.id));
+      const hit = bestAttack(ready.map((m) => m.id), this.facing.team);
+      const with_ = ready.find((m) => content.move(m.id).type === hit?.type && content.move(m.id).power >= 40);
+      if (with_ !== undefined) return { kind: 'move', move: with_.id };
     }
     return super.choose(st, ctx);
   }
@@ -301,7 +328,68 @@ class Climber extends FirstHour {
     return by.find((g) => topOf(g) <= this.leadLevel + 4) ?? by[by.length - 1] ?? this.place;
   }
 
+  /** Who the guide says to put first against `facing`: whoever has the move that hits most of the team hard. */
+  private star(pool: readonly CreatureInstance[]): CreatureInstance | null {
+    const team = this.facing!.team;
+    const able = pool.flatMap((c) => {
+      const hit = bestAttack(c.moves.map((m) => m.id), team);
+      return hit === null ? [] : [{ c, score: hit.worth * (c.level + 8) }];
+    });
+    return able.sort((a, b) => b.score - a.score)[0]?.c ?? null;
+  }
+
+  /** Beaten twice: somebody with the right move walks along, from the box or from the grass that has one. */
+  private lesson(): void {
+    const f = this.facing;
+    if (f === null || this.climb.lesson === undefined) return;
+    const t = this.fights[f.id];
+    if (t === undefined || t.tries - t.wins < LESSON_LOSSES) return;
+    f.follows ??= this.rng.next() < this.climb.lesson;
+    if (!f.follows) return;
+    if (this.star([...this.party, ...this.box]) === null) this.fetch(f);
+    // the levels it names, or as far as ten fights go
+    const top = Math.max(...f.team.map((m) => m.level));
+    const here = this.place;
+    this.place = this.safeGround();
+    this.healParty();
+    for (let n = 0; n < TRAIN_MAX && (this.leadLevel < top || (this.star(this.party)?.level ?? top) < top - LESSON_LEVELS); n++) {
+      if (this.needsHealer) this.healTrip(0);
+      this.wildFight();
+    }
+    this.place = here;
+  }
+
+  /** The wild one that has the move, from the grass the guide leads to. */
+  private fetch(f: NonNullable<Climber['facing']>): void {
+    const at = LEGS.indexOf(this.leg);
+    const badges = LEAGUE_BADGES.slice(0, at);
+    const open = ZONES.filter((z) => z.kind !== 'wild' && (z.gate === null || badges.includes(z.gate))).map((z) => z.id);
+    const answer = wildAnswer(f.team, open, (z) => hops(f.zone, z));
+    if (answer === null) return;
+    const here = this.place;
+    this.place = ground(answer.zoneId, 150 + 200 * (hops(f.zone, answer.zoneId) ?? 0), here.potion, this.climb);
+    this.seeks = answer.species;
+    this.healParty();
+    if (this.orbs < 5) this.buy('crest_orb', 5);
+    this.walk(this.place.healerToGrass);
+    for (let n = 0; n < LESSON_SEARCH && this.seeks !== null && this.orbs > 0; n++) {
+      if (this.needsHealer) this.healTrip(0);
+      if (this.wildFight() === 'caught' && [...this.party, ...this.box].some((c) => c.speciesId === answer.species)) this.seeks = null;
+    }
+    this.seeks = null;
+    this.walk(this.place.healerToGrass);
+    this.place = here;
+  }
+
+  protected override readyFor(foe: Foe, key: string): void {
+    super.readyFor(foe, key);
+    if (this.facing?.id !== key || this.facing.follows !== true) return;
+    const star = this.star(this.party.filter((c) => c.hp > 0));
+    if (star !== null && star.level >= this.leadLevel - LESSON_LEVELS) this.front(star.id);
+  }
+
   protected override regroup(): void {
+    this.lesson();
     if (this.climb.natural === true && this.steps.length >= 2) return this.healParty();
     if (this.steps.length < 2) return super.regroup();
     const here = this.place;
@@ -362,6 +450,7 @@ class Climber extends FirstHour {
     const t = TRAINER.get(id)!;
     const team = this.teamOf(t);
     const here = this.place;
+    this.facing = { id, zone: BOSS_ZONE.get(id)!, team };
     this.place = { ...here, healerToGym: metres };
     this.walk(metres);
     const at = this.standing();
@@ -373,6 +462,7 @@ class Climber extends FirstHour {
       else this.regroup();
     }
     this.record(id, wonAt, 0, at);
+    this.facing = null;
     this.place = here;
   }
 
@@ -396,9 +486,11 @@ class Climber extends FirstHour {
     const team = this.teamOf(l);
     if (guideGround !== null) this.train(Math.max(...team.map((m) => m.level)), guideGround);
     this.town();
+    this.facing = { id: l.id, zone: l.zoneId, team };
     this.walk(this.place.healerToGym);
     const hall = l.stage === 'gym' ? interiorTrainers(l.zoneId).filter((t) => t.id.startsWith(`${l.zoneId}.gym.`)) : [];
     const g = this.gym(l, team, hall, hall.map((t) => this.climb.teams?.[t.id]), [...hall.map((t) => t.id), l.id], 60, this.tries, this.tries);
+    this.facing = null;
     this.record(l.id, g.wonAt, g.hallLosses, g.atLeader);
   }
 
@@ -614,6 +706,19 @@ export function reportEvolution(all: readonly { readonly name: string; readonly 
   );
 }
 
+/** After losing: share of runs that win a fight within three, five and all tries, of everyone and of those who lost twice. */
+export function reportLesson(all: readonly { readonly name: string; readonly runs: readonly ClimbRun[] }[], profile: ProfileId): string {
+  const within = (s: readonly Step[], n: number): string => (s.length < 10 ? '-' : pct(s.filter((x) => x.wonAt !== null && x.wonAt <= n).length / s.length));
+  return table(
+    ['fight', ...all.flatMap((a) => [`${a.name}: within 3`, 'within 5', `within ${CLIMB_TRIES}`, 'of those beaten twice: next 2'])],
+    FIGHTS.flatMap(({ id, name }) => {
+      const per = all.map((a) => stepsOf(a.runs.filter((r) => r.profile === profile), id));
+      if (per.every((s) => s.length === 0)) return [];
+      return [[name, ...per.flatMap((s) => [within(s, 3), within(s, 5), within(s, CLIMB_TRIES), within(s.filter((x) => x.wonAt === null || x.wonAt > 2), 4)])]];
+    }),
+  );
+}
+
 /** Share of runs that win a fight on the first try and within two. */
 export function rates(runs: readonly ClimbRun[], id: string): { readonly try1: number; readonly try12: number; readonly lead: number } {
   const s = stepsOf(runs, id);
@@ -651,6 +756,7 @@ function main(): void {
   type Result = { name: string; lv: ClimbLevers; runs: ClimbRun[] };
   const print = (all: readonly Result[], profiles: readonly ProfileId[]): void => {
     if (arg('part', 'report') === 'evolution') console.log(reportEvolution(all));
+    else if (arg('part', 'report') === 'lesson') for (const p of profiles) console.log(`### ${p}\n\n${reportLesson(all, p)}\n`);
     else if (arg('part', 'report') === 'sweep') for (const p of profiles) console.log(`### ${p}\n\n${compare(all, p)}\n`);
     else for (const a of all) console.log(`## ${a.name}\n\n${profiles.map((p) => `### ${p}\n\n${report(a.runs, p, a.lv)}`).join('\n\n')}\n\n### First try at the others\n\n${reportSmall(a.runs)}\n`);
   };

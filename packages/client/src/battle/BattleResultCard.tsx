@@ -24,6 +24,7 @@ import { rematchOfBattle } from '../scene/dialogue';
 import { isReplayBattle, spectatorNames } from './replayId';
 import { ResultCommentary } from './BattleCommentary';
 import { LossReview } from './LossReview';
+import { LossTip } from './LossTip';
 import s from './BattleResultCard.module.css';
 
 export function BattleResultCard() {
@@ -129,6 +130,8 @@ export function BattleResultCard() {
         <ResultCommentary concession={foe !== null && concession !== null} />
         {/* LLM feature 5: Prof. Wynn's breakdown of a loss */}
         {lost && <LossReview />}
+        {/* beaten twice in a row by the same trainer: what to bring (guide/lesson.ts) */}
+        {lost && <LossTip />}
         {lines.length > 0 ? (
           <ul className={s.rewards}>
             {lines.map((l) => (

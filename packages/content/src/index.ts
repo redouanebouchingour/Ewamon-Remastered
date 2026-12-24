@@ -157,6 +157,8 @@ export type { ActiveCup, CupMember } from './data/arena';
 export { QUESTS } from './data/quests';
 export { ACHIEVEMENTS, ACHIEVEMENT_IDS, isAchievement } from './data/achievements';
 export { FIRST_DAY, FIRST_DAY_ID, FIRSTS } from './data/firstDay';
+export { attackWorth, bestAttack, hardHits, wildAnswer } from './counter';
+export type { FoeMember, WildAnswer } from './counter';
 /** Phase D5: the story quests (QUESTS without the achievements and the First Day checklist). */
 export const STORY_QUESTS: readonly QuestDef[] = QUESTS.filter((q) => (q.kind ?? 'story') === 'story');
 export { STORY } from './data/story';

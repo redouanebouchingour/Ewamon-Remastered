@@ -3457,6 +3457,8 @@ Tests: `photo-mode.test.tsx`, `photo-host.test.ts`.
 - `guideLive` (the arrow's aim, the minimap's dots) is plain module state on purpose: it changes with every step.
 - `lockedPanels` needs `createdAt`: a test account is new when its `createdAt` is after `UNLOCKS_SINCE`; the fixtures' is not.
 - GET /me carries no dex, so "has caught something" reads the first-catch milestone and the size of the team.
+- After losing (`guide/lesson.ts`): `watchLosses` runs with `GuideDriver` and counts as the result is written, before the defeat card renders.
+  Whoever has the move may be far too low: they are named anyway and the objective is their level, because the bench catches up fast (SPEC §2.16).
 
 ## Controllers (2026-12-24, not in the SPEC)
 

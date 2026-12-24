@@ -8,6 +8,7 @@ import { gatesClosedFor, interiorAt } from '@ewa/content';
 import type { BadgeId, ZoneId } from '@ewa/content';
 import { getWorldSession } from '../net/WorldSession';
 import { storyFlagSet } from '../scene/dialogue';
+import { lossesOf } from '../state/losses';
 import { useQuestTracking } from '../state/questTracking';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
@@ -94,10 +95,11 @@ export function guideTick(): void {
   if (zoneId === null || me === undefined || s.progression === null) return stopGuide();
   const step = tutorialStepOf(useTutorialStore.getState(), s.profile?.id ?? null, s.progression);
   const tracked = useQuestTracking.getState().tracked;
-  const key = [s.progression, s.inventory, tracked, zoneId, step];
+  const losses = lossesOf(s.profile?.id ?? null);
+  const key = [s.progression, s.inventory, tracked, zoneId, step, losses];
   if (key.some((v, i) => v !== memo[i])) {
     memo = key;
-    lastObjective = objectiveFor({ progression: s.progression, inventory: s.inventory, tracked, zoneId, step });
+    lastObjective = objectiveFor({ progression: s.progression, inventory: s.inventory, tracked, zoneId, step, losses });
   }
   if (zoneId !== lastZone) {
     lastZone = zoneId;
