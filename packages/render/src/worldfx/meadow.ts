@@ -18,7 +18,7 @@ import {
 } from 'three/webgpu';
 import type { Node, NodeBuilder, PerspectiveCamera } from 'three/webgpu';
 import {
-  Fn, cameraPosition, float, length, max, mix, normalize, oneMinus, positionPrevious, pow, round, sin, smoothstep, step as stepNode, texture,
+  Fn, If, cameraPosition, cameraViewMatrix, float, length, max, mix, normalize, oneMinus, positionPrevious, pow, round, sin, smoothstep, step as stepNode, texture,
   transformNormalToView, uniform, uv, attribute, varyingProperty, vec2, vec3, vec4,
 } from 'three/tsl';
 import { cloudShade } from '../materials/clouds.js';
@@ -38,7 +38,7 @@ export const MEADOW = Object.freeze({
   /** close by: clumps of 8 two-segment blades; farther: clumps of 7 wide one-segment blades; flowers: two stems a cell */
   near: { cells: 80, period: 25 } as MeadowLayer,
   far: { cells: 88, period: 70 } as MeadowLayer,
-  flowers: { cells: 50, period: 33 } as MeadowLayer,
+  flowers: { cells: 46, period: 33 } as MeadowLayer,
   /** distances (m from the lens, at the adventure view's 44°): the near blades hand over to the far ones, which thin to nothing */
   handover: [12, 18] as const, fadeOut: [36, 66] as const, flowerOut: [22, 32] as const,
   /** how far past the detail distance the last blades stand (times it): the setting was measured for the view from above */
@@ -83,17 +83,13 @@ class Blades {
     // a leaf at the foot
     this.blade(x, z, -lx * 2 - 0.25, -lz * 2 + 0.2, rnd, 1, 0.8);
     const at = (r: number, a: number, y: number): readonly [number, number, number] => [Math.cos(a) * r, y, Math.sin(a) * r];
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * TAU + rnd * 6; const d = (TAU / n) * 0.42;
-      const c = this.vertex(x, 1, z, 0, rnd, lx, lz, [0, 0, 0], 1);
-      const p = this.vertex(x, 1, z, 0, rnd, lx, lz, at(0.8, a - d, 0.12), 1);
-      const q = this.vertex(x, 1, z, 0, rnd, lx, lz, at(1, a, 0.2), 1);
-      const s = this.vertex(x, 1, z, 0, rnd, lx, lz, at(0.8, a + d, 0.12), 1);
-      this.idx.push(c, p, q, c, q, s);
-    }
+    // the petals: one fan whose rim runs out to a tip and back in between two petals
+    const hub = this.vertex(x, 1, z, 0, rnd, lx, lz, [0, 0, 0], 1);
+    const rim = Array.from({ length: n * 2 }, (_, k) => this.vertex(x, 1, z, 0, rnd, lx, lz, k % 2 === 0 ? at(1, (k / (n * 2)) * TAU + rnd * 6, 0.2) : at(0.5, (k / (n * 2)) * TAU + rnd * 6, 0.06), 1));
+    for (let k = 0; k < rim.length; k++) this.idx.push(hub, rim[k]!, rim[(k + 1) % rim.length]!);
     const c = this.vertex(x, 1, z, 0, rnd, lx, lz, [0, 0.3, 0], 2);
-    const ring = [0, 1, 2, 3].map((k) => this.vertex(x, 1, z, 0, rnd, lx, lz, at(0.3, (k / 4) * TAU, 0.06), 2));
-    for (let k = 0; k < 4; k++) this.idx.push(c, ring[k]!, ring[(k + 1) % 4]!);
+    const ring = [0, 1, 2].map((k) => this.vertex(x, 1, z, 0, rnd, lx, lz, at(0.32, (k / 3) * TAU, 0.06), 2));
+    for (let k = 0; k < 3; k++) this.idx.push(c, ring[k]!, ring[(k + 1) % 3]!);
   }
 
   build(layer: MeadowLayer, kind: number, seed: number): InstancedBufferGeometry {
@@ -163,6 +159,8 @@ export class Meadow {
   /** centre of the near square, of the far square */
   private readonly centres = uniform(new Vector4());
   private readonly centreF = uniform(new Vector2());
+  /** tangents of the lens' half angles (across, up) */
+  private readonly frame = uniform(new Vector2(1, 1));
   /** 1 / map size, texel (m), lens scale, 0..1 nightfall (the glow) */
   private readonly map = uniform(new Vector4(1, 1, 1, 0));
   /** the disc window: min x, min z, 1 / its size */
@@ -199,6 +197,7 @@ export class Meadow {
       m.name = `ewa:meadow:${['near', 'far', 'flowers'][k]!}`;
       m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true;
       m.matrixAutoUpdate = false;
+      m.renderOrder = -1;   // before the ground it hides: those pixels are then never shaded
       m.visible = false;
       this.root.add(m);
       return m;
@@ -255,7 +254,9 @@ export class Meadow {
     const a0 = ahead(MEADOW.near.period); const a1 = ahead(MEADOW.far.period); const a2 = ahead(MEADOW.flowers.period);
     this.centres.value.set(cx + fx * a0, cz + fz * a0, cx + fx * a1, cz + fz * a1);
     this.centreF.value.set(cx + fx * a2, cz + fz * a2);
-    this.map.value.z = Math.tan((cam.fov * Math.PI) / 360) / Math.tan((22 * Math.PI) / 180);
+    const half = Math.tan((cam.fov * Math.PI) / 360) / cam.zoom;
+    this.frame.value.set(half * cam.aspect, half);
+    this.map.value.z = half / Math.tan((22 * Math.PI) / 180);
     this.map.value.w = 1 - Math.min(1, Math.max(0, daylight * 1.6));
     this.syncDiscs(focus);
     this.syncStyle(z, focus, dtS);
@@ -322,11 +323,6 @@ export class Meadow {
 
       const at = w.mul(map.x).add(0.5).toVar();
       const g = texture(this.ground, at).level(float(0)).toVar() as unknown as V4;
-      const tint = texture(this.tint, at).level(float(0)).toVar() as unknown as V4;
-      const e = map.x.mul(map.y);
-      const gx = texture(this.ground, at.add(vec2(e, 0))).level(float(0)).x.sub(g.x).div(map.y).toVar() as unknown as F;
-      const gz = texture(this.ground, at.add(vec2(0, e))).level(float(0)).x.sub(g.x).div(map.y).toVar() as unknown as F;
-
       // how much of this blade stands: the cover's ragged edge, the distance, the detail radius, the lens, the discs
       const root = vec3(w.x, g.x, w.y);
       const toCam = cameraPosition.sub(root).toVar() as unknown as V3;
@@ -340,68 +336,87 @@ export class Meadow {
       const inDetail = oneMinus(smoothstep(fld.z.mul(0.8), fld.z.mul(M.detailReach), length(w.sub(fld.xy))));
       const stay = smoothstep(rnd.y, rnd.y.add(0.18), fade.mul(inDetail).mul(1.18));
       const blooms = mix(float(1), smoothstep(rnd.w, rnd.w.add(0.12), g.w), isFlower);
-      const win = this.window as unknown as V3;
-      const mv = w.sub(win.xy).mul(win.z).toVar() as unknown as V2;
-      const inWin = step(0, mv.x).mul(step(mv.x, 1)).mul(step(0, mv.y)).mul(step(mv.y, 1));
-      const disc = mix(float(1), texture(this.discs, mv).level(float(0)).x, inWin);
-      const wilt = oneMinus((harvestBlend(u, w) as F).mul(0.45));
-      const stand = edge.mul(stay).mul(blooms).mul(smoothstep(M.lens[0], M.lens[1], near)).mul(disc).mul(wilt).toVar() as unknown as F;
+      const lens = smoothstep(M.lens[0], M.lens[1], near);
+      const upright = edge.mul(stay).mul(blooms).mul(lens).toVar() as unknown as F;
+      // and whether it is in the picture at all (half of every square is not): the rest is only worked out for those that are
+      const v = cameraViewMatrix.mul(vec4(root, 1)).xyz.toVar() as unknown as V3;
+      const ahead = v.z.negate();
+      const frame = this.frame as unknown as V2;
+      const seen = step(v.x.abs(), ahead.mul(frame.x).add(0.8)).mul(step(v.y.abs(), ahead.mul(frame.y).add(0.8)));
+      const p = vec3(w.x, g.x.sub(5), w.y).toVar();
+      vColor.assign(vec3(0, 0, 0)); vNormal.assign(vec3(0, 1, 0)); vGlow.assign(float(0));
 
-      const cs = rnd.x.cos().toVar(); const sn = rnd.x.sin().toVar();
-      const turn = (x: Node<'float'>, y: Node<'float'>): V2 => vec2(cs.mul(x).sub(sn.mul(y)), sn.mul(x).add(cs.mul(y))) as unknown as V2;
-      const off = turn(raw.x, raw.z).toVar() as unknown as V2;
-      const bladeRnd = uv().y;
-      const H = g.z.mul(mix(float(0.62), float(1.3), rnd.z.mul(0.5).add(bladeRnd.mul(0.5)))).mul(mix(mix(float(1), float(1.12), isFar), float(1.75), isFlower)).mul(stand).toVar() as unknown as F;
+      If(upright.mul(seen).greaterThan(0.02), () => {
+        const tint = texture(this.tint, at).level(float(0)).toVar() as unknown as V4;
+        const e = map.x.mul(map.y);
+        const gx = texture(this.ground, at.add(vec2(e, 0))).level(float(0)).x.sub(g.x).div(map.y).toVar() as unknown as F;
+        const gz = texture(this.ground, at.add(vec2(0, e))).level(float(0)).x.sub(g.x).div(map.y).toVar() as unknown as F;
+        const win = this.window as unknown as V3;
+        const mv = w.sub(win.xy).mul(win.z).toVar() as unknown as V2;
+        const inWin = step(0, mv.x).mul(step(mv.x, 1)).mul(step(0, mv.y)).mul(step(mv.y, 1));
+        const disc = mix(float(1), texture(this.discs, mv).level(float(0)).x, inWin);
+        const drained = (harvestBlend(u, w) as F).toVar() as unknown as F;
+        const stand = upright.mul(disc).mul(oneMinus(drained.mul(0.45))).toVar() as unknown as F;
 
-      // the bend: its own lean, the gusts, the walkers
-      const own = turn(lean.x, lean.z).mul(H);
-      const gust = gustField(w, u).toVar() as unknown as F;
-      const flutter = sin(u.windTime.mul(3.1).add(rnd.w.mul(40)).add(bladeRnd.mul(9))).mul(0.05);
-      const wind = vec2(u.windDir.x, u.windDir.y).mul(gust.mul(0.62).add(0.08).add(flutter)).mul(H);
-      const pushed = (u.push === undefined ? vec3(0, 0, 0) : pushDisplace(vec3(w.x.add(off.x), g.x, w.y.add(off.y)) as unknown as V3, u.push)).toVar() as unknown as V3;
-      const shove = pushed.xz.mul(H.mul(3).min(1));
-      const tt = t.mul(t);
-      const sway = own.add(wind).toVar() as unknown as V2;
-      const bend = sway.mul(tt).add(shove.mul(t));
-      const drop = length(sway).div(max(H, float(0.001))).mul(0.28).mul(tt);
-      const up = t.mul(oneMinus(drop)).mul(H).mul(oneMinus(pushed.y.abs().mul(1.9).min(0.75)));
+        const cs = rnd.x.cos().toVar(); const sn = rnd.x.sin().toVar();
+        const turn = (x: Node<'float'>, y: Node<'float'>): V2 => vec2(cs.mul(x).sub(sn.mul(y)), sn.mul(x).add(cs.mul(y))) as unknown as V2;
+        const off = turn(raw.x, raw.z).toVar() as unknown as V2;
+        const bladeRnd = uv().y;
+        const H = g.z.mul(mix(float(0.62), float(1.3), rnd.z.mul(0.5).add(bladeRnd.mul(0.5)))).mul(mix(mix(float(1), float(1.12), isFar), float(1.75), isFlower)).mul(stand).toVar() as unknown as F;
 
-      // the blade's width lies partly across the view, so few blades cover much and none vanishes edge-on
-      const flat = normalize(vec2(toCam.z.negate(), toCam.x).add(vec2(1e-4, 0)));
-      const ownSide = turn(float(1), bladeRnd.sub(0.5));
-      const flip = step(0, ownSide.dot(flat)).mul(2).sub(1);
-      const side = normalize(mix(ownSide.mul(flip), flat, 0.6));
-      const width = mix(float(0.021), float(0.031), isFar).mul(dist.mul(0.04).add(0.72)).mul(this.thin).mul(stand.sqrt());
-      const across = side.mul(uv().x).mul(width);
+        // the bend: its own lean, the gusts, the walkers
+        const own = turn(lean.x, lean.z).mul(H);
+        const gust = gustField(w, u).toVar() as unknown as F;
+        const flutter = sin(u.windTime.mul(3.1).add(rnd.w.mul(40)).add(bladeRnd.mul(9))).mul(0.05);
+        const wind = vec2(u.windDir.x, u.windDir.y).mul(gust.mul(0.62).add(0.08).add(flutter)).mul(H);
+        const pushed = (u.push === undefined ? vec3(0, 0, 0) : pushDisplace(vec3(w.x.add(off.x), g.x, w.y.add(off.y)) as unknown as V3, u.push)).toVar() as unknown as V3;
+        const shove = pushed.xz.mul(H.mul(3).min(1));
+        const tt = t.mul(t);
+        const sway = own.add(wind).toVar() as unknown as V2;
+        const bend = sway.mul(tt).add(shove.mul(t));
+        const drop = length(sway).div(max(H, float(0.001))).mul(0.28).mul(tt);
+        const up = t.mul(oneMinus(drop)).mul(H).mul(oneMinus(pushed.y.abs().mul(1.9).min(0.75)));
 
-      // a flower's head: hung on the tip, tipped the way the stem leans, cupped by kind
-      const drift = sin(w.x.mul(0.13).add(sin(w.y.mul(0.09)).mul(2.1))).add(sin(w.y.mul(0.17).sub(w.x.mul(0.05)).add(1.3))).mul(0.25).add(0.5).add(rnd.y.sub(0.5).mul(0.22)).clamp(0, 0.999).mul(4).toVar() as unknown as F;
-      const cup = sin(drift.floor().mul(2.4)).mul(0.5).add(0.6);
-      const headR = mix(float(0.042), float(0.068), rnd.z).mul(stand).mul(dist.mul(0.02).add(0.9));
-      const hv = turn(head.x, head.z).mul(headR).toVar() as unknown as V2;
-      const nod = hv.dot(sway).div(max(H, float(0.001))).negate();
-      const headY = head.y.mul(cup).mul(2.2).mul(headR).add(nod.mul(1.2));
+        // the blade's width lies partly across the view, so few blades cover much and none vanishes edge-on
+        const flat = normalize(vec2(toCam.z.negate(), toCam.x).add(vec2(1e-4, 0)));
+        const ownSide = turn(float(1), bladeRnd.sub(0.5));
+        const flip = step(0, ownSide.dot(flat)).mul(2).sub(1);
+        const side = normalize(mix(ownSide.mul(flip), flat, 0.6));
+        const width = mix(float(0.021), float(0.031), isFar).mul(dist.mul(0.04).add(0.72)).mul(this.thin).mul(stand.sqrt());
+        const across = side.mul(uv().x).mul(width);
 
-      const x = w.x.add(off.x).add(bend.x).add(across.x).add(hv.x);
-      const zz = w.y.add(off.y).add(bend.y).add(across.y).add(hv.y);
-      const y = g.x.add(gx.mul(off.x)).add(gz.mul(off.y)).add(up).add(headY).sub(0.02).sub(step(stand, 0.02).mul(0.5));
-      const p = vec3(x, y, zz).toVar();
+        // a flower's head: hung on the tip, tipped the way the stem leans, cupped by kind
+        const drift = sin(w.x.mul(0.13).add(sin(w.y.mul(0.09)).mul(2.1))).add(sin(w.y.mul(0.17).sub(w.x.mul(0.05)).add(1.3))).mul(0.25).add(0.5).add(rnd.y.sub(0.5).mul(0.22)).clamp(0, 0.999).mul(4).toVar() as unknown as F;
+        const cup = sin(drift.floor().mul(2.4)).mul(0.5).add(0.6);
+        const headR = mix(float(0.042), float(0.068), rnd.z).mul(stand).mul(dist.mul(0.02).add(0.9));
+        const hv = turn(head.x, head.z).mul(headR).toVar() as unknown as V2;
+        const nod = hv.dot(sway).div(max(H, float(0.001))).negate();
+        const headY = head.y.mul(cup).mul(2.2).mul(headR).add(nod.mul(1.2));
 
-      // light: mostly the ground's own normal, rounded across the blade, so the field shades as one surface
-      const part = head.w;
-      const nrm = normalize(vec3(gx.negate(), 1, gz.negate()).add(vec3(side.x, 0, side.y).mul(uv().x.mul(0.35))).add(vec3(sway.x, 0, sway.y).mul(t.mul(0.9))));
-      vNormal.assign(transformNormalToView(nrm));
+        const x = w.x.add(off.x).add(bend.x).add(across.x).add(hv.x);
+        const zz = w.y.add(off.y).add(bend.y).add(across.y).add(hv.y);
+        const y = g.x.add(gx.mul(off.x)).add(gz.mul(off.y)).add(up).add(headY).sub(0.02).sub(step(stand, 0.02).mul(0.5));
+        p.assign(vec3(x, y, zz));
 
-      // colour: dark at the root, light at the tip and along the back of a gust; far off it settles on the ground's tone
-      const far01 = smoothstep(10, 44, dist);
-      const shade = mix(mix(float(0.42), float(1.16), pow(t, float(0.8))), float(0.92), far01.mul(0.7));
-      const green = tint.xyz.mul(shade).mul(rnd.w.mul(0.3).add(0.86)).mul(gust.mul(t).mul(0.34).add(1)).toVar() as unknown as V3;
-      const rimed = mix(green, vec3(0.8, 0.86, 0.93), tint.w.mul(smoothstep(0.35, 1, t)).add((u.frost === undefined ? float(0) : (u.frost as unknown as F)).mul(0.5).mul(t)).min(0.9)) as unknown as V3;
-      const petal = mix(mix(petals[0]!, petals[1]!, step(1, drift)), mix(petals[2]!, petals[3]!, step(3, drift)), step(2, drift));
-      const petalShade = petal.mul(length(head.xz).mul(0.35).add(0.7));
-      const button = mix(vec3(0.72, 0.4, 0.06), petal.mul(0.45), step(0.9, drift).mul(step(drift, 2)));
-      vColor.assign(mix(mix(rimed, petalShade, step(0.5, part)), button, step(1.5, part)));
-      vGlow.assign(mix(tt.mul(tt).mul(0.7), float(1), step(0.5, part)).mul(map.w));
+        // light: mostly the ground's own normal, rounded across the blade, so the field shades as one surface
+        const part = head.w;
+        const nrm = normalize(vec3(gx.negate(), 1, gz.negate()).add(vec3(side.x, 0, side.y).mul(uv().x.mul(0.35))).add(vec3(sway.x, 0, sway.y).mul(t.mul(0.9))));
+        vNormal.assign(transformNormalToView(nrm));
+
+        // colour: dark at the root, light at the tip and along the back of a gust; far off it settles on the ground's tone
+        const far01 = smoothstep(10, 44, dist);
+        const shade = mix(mix(float(0.42), float(1.16), pow(t, float(0.8))), float(0.92), far01.mul(0.7));
+        const green = tint.xyz.mul(shade).mul(rnd.w.mul(0.3).add(0.86)).mul(gust.mul(t).mul(0.34).add(1)).toVar() as unknown as V3;
+        const rimed = mix(green, vec3(0.8, 0.86, 0.93), tint.w.mul(smoothstep(0.35, 1, t)).add((u.frost === undefined ? float(0) : (u.frost as unknown as F)).mul(0.5).mul(t)).min(0.9)) as unknown as V3;
+        const petal = mix(mix(petals[0]!, petals[1]!, step(1, drift)), mix(petals[2]!, petals[3]!, step(3, drift)), step(2, drift));
+        const petalShade = petal.mul(length(head.xz).mul(0.35).add(0.7));
+        const button = mix(vec3(0.72, 0.4, 0.06), petal.mul(0.45), step(0.9, drift).mul(step(drift, 2)));
+        // the weather and the clouds over it, once a blade: the fragment stage is left with the light
+        const wet = mix(float(1), float(WEATHER_SURFACE.wetDarkAll), u.wetness.mul(oneMinus(drained)));
+        const hue = mix(mix(rimed, petalShade, step(0.5, part)), button, step(1.5, part)) as unknown as V3;
+        vColor.assign(harvestDrain(hue, drained).mul(cloudShade(u, drained, w)).mul(wet));
+        vGlow.assign(mix(tt.mul(tt).mul(0.7), float(1), step(0.5, part)).mul(map.w).mul(oneMinus(drained)));
+      });
       if ((builder as unknown as { needsPreviousData(): boolean }).needsPreviousData()) (positionPrevious as unknown as { assign(n: Node): void }).assign(p);
       return p;
     });
@@ -409,11 +424,9 @@ export class Meadow {
     const m = new MeshStandardNodeMaterial();
     m.name = 'ewa:meadow';
     m.positionNode = place() as unknown as Node<'vec3'>;
-    const h = harvestBlend(u) as F;
-    const wet = mix(float(1), float(WEATHER_SURFACE.wetDarkAll), u.wetness.mul(oneMinus(h)));
-    m.colorNode = vec4(harvestDrain(vColor, h).mul(cloudShade(u, h)).mul(wet), 1);
+    m.colorNode = vec4(vColor, 1);
     m.normalNode = normalize(vNormal) as unknown as Node<'vec3'>;
-    m.emissiveNode = (this.glow as unknown as V3).mul(vGlow).mul(oneMinus(h));
+    m.emissiveNode = (this.glow as unknown as V3).mul(vGlow);
     m.roughness = 0.92;
     m.metalness = 0;
     m.side = DoubleSide;

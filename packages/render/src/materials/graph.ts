@@ -195,8 +195,8 @@ export function applyPlaceholderParams(p: SurfaceParams, def: SurfaceDef): void 
 }
 
 /** Uniform values once the baked set is bound (deviation 4); `metres` from the manifest entry. */
-export function applyBakedParams(p: SurfaceParams, def: SurfaceDef, metres: number, albedoCal = 1): void {
-  p.albedoScale.value.set(albedoCal, albedoCal, albedoCal);   // M3 review fixes: high-albedo calibration (SurfaceExtras.albedoCal)
+export function applyBakedParams(p: SurfaceParams, def: SurfaceDef, metres: number, albedoCal: number | readonly [number, number, number] = 1): void {
+  if (typeof albedoCal === 'number') p.albedoScale.value.set(albedoCal, albedoCal, albedoCal); else p.albedoScale.value.set(...albedoCal);   // M3 review fixes: high-albedo calibration (SurfaceExtras.albedoCal)
   p.albedoBias.value.set(0, 0, 0);
   p.roughScale.value = 1; p.roughBias.value = 0;
   p.metalScale.value = def.metalness > 0 ? 1 : 0; p.metalBias.value = 0;   // §10.2.4: orm.b × (metal > 0 ? 1 : 0)

@@ -55,7 +55,7 @@ export const MEADOW_STYLES: Readonly<Record<Biome, MeadowStyle>> = {
   // wire grass on ash: thin, scorched
   cinder: { tips: ['#63543f', '#7a5c3a'], height: 0.19, width: 0.55, cover: 0.3, patch: 0.1, frost: 0, flowers: 0.1, petals: ['#ff9d4a', '#ff7436', '#ffc36a', '#e8583a'], glow: null },
   marrow: { tips: ['#bb9f66', '#a08a55'], height: 0.24, width: 0.65, cover: 0.38, patch: 0.09, frost: 0, flowers: 0.16, petals: ['#ffd98a', '#ff9f6b', '#fff0cc', '#e8785a'], glow: null },
-  forge: { tips: ['#7c7a50', '#8f8352'], height: 0.18, width: 0.8, cover: 0.55, patch: 0.075, frost: 0, flowers: 0.14, petals: ['#ffe08a', '#f4efe2', '#e07a4a', '#ffd05a'], glow: null },
+  forge: { tips: ['#5e6340', '#726c46'], height: 0.18, width: 0.8, cover: 0.55, patch: 0.075, frost: 0, flowers: 0.14, petals: ['#ffe08a', '#f4efe2', '#e07a4a', '#ffd05a'], glow: null },
   // tussocks through the snow
   sky: { tips: ['#6f8570', '#87957f'], height: 0.23, width: 0.75, cover: 0.42, patch: 0.095, frost: 0.85, flowers: 0.1, petals: ['#dfe9ff', '#a9c4ff', '#ffffff', '#c8b8f4'], glow: null },
   // star sedge and void grass: few, and lit from inside at night

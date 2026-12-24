@@ -31,9 +31,9 @@ export interface SurfaceExtras {
   /**
    * M3 review fixes (audit M3-all-10 / R-all-5): a linear albedo multiplier applied once the baked set is bound, for the
    * high-albedo ground and stone that clipped under the key (snow, salt sand, marble, pale plaza stone, chalk). The
-   * baked maps and the harvest-level vertex colour are unchanged.
+   * baked maps and the harvest-level vertex colour are unchanged. Per channel where the hue is off too (`dirt`).
    */
-  readonly albedoCal?: number;
+  readonly albedoCal?: number | readonly [number, number, number];
   /** World effects (§10.7.8): walkers push this card aside (the tall grass card: tall grass, tufts, clumps). */
   readonly pushable?: boolean;
   /** World effects (§10.7.8), water only: shore foam and caustics strengths 0..1 (default 0.6 each). */
@@ -52,6 +52,8 @@ export const SURFACE_EXTRAS: Readonly<Partial<Record<SurfaceId, SurfaceExtras>>>
   // M3 review fixes (R-cinderhold-3): the lava glows through its crust cracks (the albedo's orange veins), not as one flat disc
   lava_glow: { emissiveFromAlbedo: true },
   grove_leaf_canopy: { backfaceTint: '#9bbf4a' },
+  // bare earth is the rim of every path and bank: the bake is a brick red under a warm sun, soil is a brown one
+  dirt: { albedoCal: [0.6, 0.74, 0.86] },
   tall_grass: { pushable: true },
   willow_leaf: { backfaceTint: '#9fb865' },
   pine_needle: { backfaceTint: '#7c9a52' },

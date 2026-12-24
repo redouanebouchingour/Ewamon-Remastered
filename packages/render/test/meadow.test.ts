@@ -70,7 +70,7 @@ describe('the carpet', () => {
   it('costs what the budget says, all three layers in one vertex layout (one program)', () => {
     const g = meadowGeometries();
     const verts = [g.near, g.far, g.flowers].reduce((a, x) => a + x.getAttribute('position').count * x.instanceCount, 0);
-    expect(verts).toBeLessThan(620_000);
+    expect(verts).toBeLessThan(520_000);
     const layout = (x: typeof g.near): string => Object.entries(x.attributes).map(([k, a]) => `${k}${a.itemSize}`).sort().join();
     expect(layout(g.far)).toBe(layout(g.near));
     expect(layout(g.flowers)).toBe(layout(g.near));

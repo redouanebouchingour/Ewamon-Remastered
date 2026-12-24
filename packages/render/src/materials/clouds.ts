@@ -16,14 +16,14 @@ export const CLOUDS = Object.freeze({ scale: 0.024, driftMps: 2.2, edge: 0.12 })
 /**
  * The colour multiplier under the clouds at this fragment: 1 − strength × cover, where cover eases from 0 to 1
  * around the coverage threshold of a two-octave noise drifting along `windDir`. `h` is the harvest blend (level 2
- * draws no cloud shadow).
+ * draws no cloud shadow). `at`: the ground point asked about (the meadow asks once a blade, in its vertex stage).
  */
-export function cloudShade(u: SharedUniforms, h: Node<'float'>): Node<'float'> {
+export function cloudShade(u: SharedUniforms, h: Node<'float'>, at: Node<'vec2'> = positionWorld.xz as Node<'vec2'>): Node<'float'> {
   const c = u.clouds;
   if (c === undefined) return float(1);
   const cv = c as unknown as Node<'vec4'>;
   const drift = vec2(u.windDir.x, u.windDir.y).mul(u.windTime.mul(cv.w));
-  const p = positionWorld.xz.sub(drift).mul(cv.z);
+  const p = at.sub(drift).mul(cv.z);
   const cover = Fn(() => {
     const v = float(0).toVar();
     If(cv.x.greaterThan(0), () => {
