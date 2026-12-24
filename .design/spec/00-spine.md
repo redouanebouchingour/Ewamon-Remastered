@@ -2182,13 +2182,13 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 
 | Method + path | Request | Response | Auth |
 |---|---|---|---|
-| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->) | `{ access, refresh, player: PlayerProfile }` | none |
+| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->; 400 `reservedName` / `blockedWord` with `field: 'username'`, 503 `serverBusy`, 30-server-netcode.md §30.6.4 <!-- amended 2026-12-24 -->) | `{ access, refresh, player: PlayerProfile }` | none |
 | `POST /start` <!-- added 2026-12-23: cutscenes --> | `{ starter, body }` (`body` in `BODIES`) | `MeRes`: the starter, its items, the body, the beat `first_witness` and the place `OPENING_EXIT`, in one transaction; 409 `alreadyStarted` for an account that owns a creature or has done the beat; 10/h | bearer |
 | `POST /scenes/seen/:id` <!-- added 2026-12-23: cutscenes --> | - | `{ flags }`; idempotent; 404 for an id outside `SCENE_IDS` | bearer |
 | `POST /auth/login` | `{ username, password }` | `{ access, refresh, player }` | none |
 | `POST /auth/refresh` | `{ refresh }` | `{ access, refresh }` (rotating) | none |
 | `POST /auth/logout` | `{ refresh }` | `204` | bearer |
-| `POST /auth/forgot` | `{ email }` | `204` always — known or unknown address alike (no enumeration); a known, unbanned account is mailed a single-use reset link `${PUBLIC_WEB_URL}/reset?token=…` valid 30 min; 429 over 5/h per IP; over 3 mails/h per address the 204 is answered and nothing is sent | none |
+| `POST /auth/forgot` | `{ email }` | `204` always — known or unknown address alike (no enumeration); a known, unbanned account is mailed a single-use reset link `${PUBLIC_WEB_URL}/reset?token=…` valid 30 min; 429 over 20/h per IP; over 3 mails/h per address the 204 is answered and nothing is sent | none |
 | `POST /auth/reset` | `{ token, password: 8..128 }` | `204` — new argon2id hash, **every** refresh token of the account revoked, `email_verified_at` set (the link proved the address), audit `auth.passwordReset`; 400 `{ code: 'badToken', reason: 'unknown' \| 'expired' \| 'used' }` | none |
 | `POST /auth/verify` | `{ token }` | `204` — stamps `players.email_verified_at` (first stamp kept); same 400 `badToken`. Verification never gates play | none |
 | `POST /auth/resend` | — | `204` — a fresh 48 h verification link (supersedes the previous one); 409 `alreadyVerified`; 3/h per player | bearer |

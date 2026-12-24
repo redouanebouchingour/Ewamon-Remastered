@@ -40,6 +40,8 @@ Each line is written up under the same heading in the client's or the render pac
 - Read `.design/first-hour.md`: the walkthrough, what opens when, the numbers, what is still weak. Client SPEC §20.9.2c to §20.9.2e.
 - `pnpm --filter @ewa/server sim:first-hour --legs 2 --seeds 100` plays the way to the first two gyms (about a minute). Run it after
   touching early levels, moves, catches or prices; `first-hour-sim.test.ts` holds both gyms in a band.
+- `pnpm --filter @ewa/server crowd --bots 200` plays a launch crowd against a server of its own on this machine (Postgres on 5433, database
+  `ewa_crowd`, made and dropped by it). What it found: server IMPLEMENTATION-NOTES "A crowd arrives".
 - `pnpm --filter @ewa/server sim:climb` plays the whole climb to the Champion (about two minutes; `--levers <file.json>` tries other teams).
   `climb-sim.test.ts` holds every leader and story fight in a band. Exp for the whole team: server `game/experience.ts`.
 - To see it as a new player you need a new account: menus and moments go by `createdAt`, and `localStorage` keeps what was told

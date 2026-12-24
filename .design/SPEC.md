@@ -2588,13 +2588,13 @@ All bodies and responses are zod-validated in `packages/protocol/src/rest.ts`; t
 
 | Method + path | Request | Response | Auth |
 |---|---|---|---|
-| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->) | `{ access, refresh, player: PlayerProfile }` | none |
+| `POST /auth/register` | `{ username: /^[a-z0-9_]{3,20}$/, email, password: 8..128, starter?: 'bramblecub'|'glimfin'|'cindercap', challenge?: 'nuzlocke'|'hardcore' }` (the run starts with the account; added 2026-10-20; without a starter the account owns no creature until `POST /start` <!-- amended 2026-12-23: cutscenes -->; 400 `reservedName` / `blockedWord` with `field: 'username'`, 503 `serverBusy`, 30-server-netcode.md §30.6.4 <!-- amended 2026-12-24 -->) | `{ access, refresh, player: PlayerProfile }` | none |
 | `POST /start` <!-- added 2026-12-23: cutscenes --> | `{ starter, body }` (`body` in `BODIES`) | `MeRes`: the starter, its items, the body, the beat `first_witness` and the place `OPENING_EXIT`, in one transaction; 409 `alreadyStarted` for an account that owns a creature or has done the beat; 10/h | bearer |
 | `POST /scenes/seen/:id` <!-- added 2026-12-23: cutscenes --> | - | `{ flags }`; idempotent; 404 for an id outside `SCENE_IDS` | bearer |
 | `POST /auth/login` | `{ username, password }` | `{ access, refresh, player }` | none |
 | `POST /auth/refresh` | `{ refresh }` | `{ access, refresh }` (rotating) | none |
 | `POST /auth/logout` | `{ refresh }` | `204` | bearer |
-| `POST /auth/forgot` | `{ email }` | `204` always — known or unknown address alike (no enumeration); a known, unbanned account is mailed a single-use reset link `${PUBLIC_WEB_URL}/reset?token=…` valid 30 min; 429 over 5/h per IP; over 3 mails/h per address the 204 is answered and nothing is sent | none |
+| `POST /auth/forgot` | `{ email }` | `204` always — known or unknown address alike (no enumeration); a known, unbanned account is mailed a single-use reset link `${PUBLIC_WEB_URL}/reset?token=…` valid 30 min; 429 over 20/h per IP; over 3 mails/h per address the 204 is answered and nothing is sent | none |
 | `POST /auth/reset` | `{ token, password: 8..128 }` | `204` — new argon2id hash, **every** refresh token of the account revoked, `email_verified_at` set (the link proved the address), audit `auth.passwordReset`; 400 `{ code: 'badToken', reason: 'unknown' \| 'expired' \| 'used' }` | none |
 | `POST /auth/verify` | `{ token }` | `204` — stamps `players.email_verified_at` (first stamp kept); same 400 `badToken`. Verification never gates play | none |
 | `POST /auth/resend` | — | `204` — a fresh 48 h verification link (supersedes the previous one); 409 `alreadyVerified`; 3/h per player | bearer |
@@ -5337,7 +5337,7 @@ export interface WorldSession {
 ```
 <!-- reconciled 2026-09-18: join goes through POST /zone/enter (30-server-netcode.md §30.2.6, OQ 3); handover.seat is the typed SeatReservation (spine §4.4) -->
 
-Message routing: `room.onMessage('*', (type, payload) => …)` is **not** used; every `ServerMessage.type` string is registered once with `room.onMessage(type, cb)` at join, and the returned disposers are collected and called in `leave()`. Reconnect: on `onDrop` (unconsented, code ≠ 1000) `ui.connection = 'reconnecting'`, `ConnectionOverlay` appears after 2 000 ms. `@colyseus/sdk` 0.18.2 reconnects **internally** on 1001/1005/1006/4010 (`src/Room.ts` lines 166–173; defaults 15 retries, `src/Reconnection.ts` lines 68–82), so the client configures `room.reconnection` to the schedule 1, 2, 4, 8, 8, 8 s (`maxRetries 6`) instead of running its own `client.reconnect(room.reconnectionToken)` loop, which would race the SDK's; after the last attempt the SDK fires `onLeave(4003)` → `'offline'` and a "Return to login" button. <!-- amended 2026-09-25: client IMPLEMENTATION-NOTES D5 --> On `onReconnect`: `hydrateFromMe(await GET /me)`, prediction buffer cleared, remote buffers cleared. Multi-tab: the server keys by player uuid, so a second tab's join replaces the first; the first receives `onLeave` code `4101` (`CLOSE_CODES.replaced`, 30-server-netcode.md §30.2.2) and shows "Playing in another tab"; 4001 is Colyseus' `SERVER_SHUTDOWN` and is treated as a restart/reconnect case.
+Message routing: `room.onMessage('*', (type, payload) => …)` is **not** used; every `ServerMessage.type` string is registered once with `room.onMessage(type, cb)` at join, and the returned disposers are collected and called in `leave()`. Reconnect: on `onDrop` (unconsented, code ≠ 1000) `ui.connection = 'reconnecting'`, `ConnectionOverlay` appears after 2 000 ms. `@colyseus/sdk` 0.18.2 reconnects **internally** on 1001/1005/1006/4010 (`src/Room.ts` lines 166–173; defaults 15 retries, `src/Reconnection.ts` lines 68–82), so the client configures `room.reconnection` to the schedule 1, 2, 4, 8, 8, 8 s (`maxRetries 6`) instead of running its own `client.reconnect(room.reconnectionToken)` loop, which would race the SDK's; after the last attempt the SDK fires `onLeave(4003)` → `'offline'` and a "Return to login" button. <!-- amended 2026-09-25: client IMPLEMENTATION-NOTES D5 --> On `onReconnect`: `hydrateFromMe(await GET /me)`, prediction buffer cleared, remote buffers cleared. Multi-tab: the server keys by player uuid, so a second tab's join replaces the first; the first receives `onLeave` code `4101` (`CLOSE_CODES.replaced`, 30-server-netcode.md §30.2.2) and shows "Playing in another tab"; 4001 is Colyseus' `SERVER_SHUTDOWN` and is treated as a restart/reconnect case. After a restart or a lost connection the overlay takes the player back in by itself (2026-12-24): a quiet `enter()` after 3, 4, 6, 8, 12, then every 15 s, each wait stretched at random to 1 to 2 times its length, 30 tries; no answer, a 5xx or a 429 means another try, any other refusal ends them; not after `4101` or a kick.
 
 ---
 
@@ -6559,7 +6559,7 @@ Tick order for AOI (after movement, before spawns):
 2. For each entity (player or spawn) whose cell changed: `{ entered, left } = aoi.place(e)`; the corresponding clients' views get `add`/`remove`.
 3. New spawn: `state.spawns.set(id, spawn)` **first** (`@colyseus/schema` 5.0.32 `StateView.add` throws on an instance not attached to the state; the `@view()` tag keeps it invisible to everyone until added), then `aoi.place(spawn)` and `view.add` on every viewer returned. Despawn: `view.remove` on every viewer from `aoi.removeEntity(spawn)`, then `state.spawns.delete(id)`. <!-- amended 2026-09-25: the draft ordered set after add, which throws — server IMPLEMENTATION-NOTES R8 -->
 
-Only `players` and `spawns` are `@view()`-tagged; `battles`, `raid`, `tick`, `timeOfDay`, `weather`, `harvestState` broadcast to all. A client therefore receives per tick: its own row, ≤ N₉ player rows and ≤ S₉ spawn rows where N₉/S₉ are the 3×3 populations, plus the small broadcast set. The netcode harness (§30.10.3) asserts this shape.
+Only `players` and `spawns` are `@view()`-tagged; `battles`, `raid`, `tick`, `timeOfDay`, `weather`, `harvestState` broadcast to all. A client therefore receives per tick: its own row, ≤ N₉ player rows and ≤ S₉ spawn rows where N₉/S₉ are the 3×3 populations, plus the small broadcast set. The netcode harness (§30.10.3) asserts this shape. A changed row is encoded once per patch and copied to every view that sees it (`rooms/viewPatches.ts`, the library's own bytes; 2026-12-24).
 
 ### 30.2.6 Capacity and sharding
 
@@ -6567,11 +6567,13 @@ Only `players` and `spawns` are `@view()`-tagged; `battles`, `raid`, `tick`, `ti
 
 **Join tickets.** Colyseus mounts `POST /matchmake/{joinOrCreate,create,join,joinById,reconnect}/:roomName` on every server, guarded only by the room's static `onAuth` (default `true`; header). Every seat the server reserves therefore carries `ticket` — a per-process random secret — in its join options; `ZoneRoom.onCreate` and `onAuth` refuse options without it (`ServerError(403, 'noTicket')`). Seat options never reach the client (`ISeatReservation` carries none), so `/zone/enter` and the handover are the only ways into a zone room. Without the ticket and `wrongZone`, a client could create shards at will or join any ungated zone and be placed at its spawn (onJoin step 3) — fast travel around the gate graph.
 
+The three steps run one caller at a time per zone (`takeZoneSeat`), and a seat that is gone by the time it is reserved is looked for again, twice. <!-- amended 2026-12-24 -->
+
 1. `rooms = await matchMaker.query({ name: 'zone', metadata: { zoneId } })` (typed `query<ZoneRoom>`), filtered `clients < maxClients && !locked`, sorted by `metadata.shard` ascending.
-2. Pick the first; if none, `await matchMaker.createRoom('zone', { zoneId, shard: (max existing shard) + 1, ticket })`.
+2. On `/zone/enter`, the room holding most of the player's friends goes first (amended 2026-12-24). Pick the first; if none, `await matchMaker.createRoom('zone', { zoneId, shard: (max existing shard) + 1, ticket })`.
 3. `return { seat: await matchMaker.reserveSeatFor(room, { zoneId, shard, ticket }, /* authData */ null) }` → the `ISeatReservation` handed to the client as the spine's `SeatReservation` (`{ name, sessionId, roomId, publicAddress?, processId? }`), which it passes to `consumeSeatReservation` unchanged. With `authData` null the instance `onAuth` runs again when the seat is consumed, with `context.token` = the SDK's `_authToken` query parameter.
 
-A shard is a full, independent instance of the zone (own spawns, own raid). Players on different shards of the same zone do not see each other; friends see `presence.roomId`. Shard 0 is preferred for every join, so shards ≥ 1 drain and auto-dispose as population falls. Guild/party co-location is a follow-up (cut deliberately, see end).
+A shard is a full, independent instance of the zone (own spawns, own raid). Players on different shards of the same zone do not see each other; friends see `presence.roomId`. Without friends online shard 0 is preferred for every join, so shards ≥ 1 drain and auto-dispose as population falls. Guild/party co-location is a follow-up (cut deliberately, see end).
 
 ### 30.2.7 Handover — zero visible hitch
 
@@ -7305,9 +7307,11 @@ The §4.7 table is the route table; this section only pins behaviours the table 
 // packages/server/src/rest/rateLimit.ts — verbatim; pure sliding window, injected clock
 export interface Limit { readonly max: number; readonly windowMs: number }
 export const LIMITS = {
-  register:  { max: 5,  windowMs: 3_600_000 },   // per IP
-  login:     { max: 10, windowMs: 900_000 },     // per IP and per username_lower (both must pass)
-  refresh:   { max: 30, windowMs: 900_000 },     // per IP
+  // the per-IP rows leave room for one address shared by many players (a school, a mobile carrier's NAT; amended 2026-12-24)
+  register:  { max: 60, windowMs: 3_600_000 },   // per IP
+  login:     { max: 10, windowMs: 900_000 },     // per username_lower
+  loginIp:   { max: 150, windowMs: 900_000 },    // per IP (both must pass)
+  refresh:   { max: 600, windowMs: 900_000 },    // per IP
   listing:   { max: 5,  windowMs: 3_600_000 },   // per player (MARKET.listMaxPerHour)
   bid:       { max: 30, windowMs: 3_600_000 },   // per player (MARKET.bidMaxPerHour)
   message:   { max: 20, windowMs: 60_000 },      // DMs per player
@@ -7315,12 +7319,13 @@ export const LIMITS = {
   guildOp:   { max: 10, windowMs: 60_000 },
   restRead:  { max: 240, windowMs: 60_000 },     // every GET, per player
   restWrite: { max: 60,  windowMs: 60_000 },     // every other POST, per player
-  forgot:    { max: 5,  windowMs: 3_600_000 },   // POST /auth/forgot per IP (429)
+  forgot:    { max: 20, windowMs: 3_600_000 },   // POST /auth/forgot per IP (429)
   forgotEmail: { max: 3, windowMs: 3_600_000 },  // reset mails per address: over it 204 and nothing sent
-  emailToken: { max: 20, windowMs: 900_000 },    // POST /auth/reset + /auth/verify per IP
+  emailToken: { max: 100, windowMs: 900_000 },   // POST /auth/reset + /auth/verify per IP
   resend:    { max: 3,  windowMs: 3_600_000 },   // POST /auth/resend per player
   replay:    { max: 60, windowMs: 60_000 },      // GET /replay/:token per IP (public; added 2026-10-20)
   weather:   { max: 20, windowMs: 60_000 },      // GET /weather/cities per player (each one an Open-Meteo request; added 2026-10-20)
+  llm:       { max: 30, windowMs: 60_000 },      // GET /npc/llm/gate per player (each one a call to the NPC model; added 2026-12-24)
   // room messages (per client), from the spine §4.3, restated so one table holds them all:
   input:     { max: 30, windowMs: 1_000 },
   emote:     { max: 1,  windowMs: 1_500 },       // spine §4.3: 1 per 1.5 s (reconciled 2026-09-18: the earlier 6 / 5 s row is gone)
@@ -7344,6 +7349,12 @@ export function presenceRateLimiter(p: Presence, clock: () => number): RateLimit
 ```
 
 `localRateLimiter` ships and is used when `REDIS_URL` is absent; `presenceRateLimiter` when present (limits are then cluster-wide). Room messages use the per-client `RateLimiterState` in `userData` (one process owns a client, so no presence round trip). Over-limit room messages are dropped with **one** `error { code: 'rateLimited' }` per window (a flag in the state), never one per drop.
+
+**One address, many players (2026-12-24).** An IPv6 address counts by its /64 (`ipScope`). Sockets are capped at 100 per address (`MAX_SOCKETS_PER_IP`), the address being the last hop of `X-Forwarded-For` (`socketIp`), never a header the client wrote. Password hashes run on two worker threads with at most 60 waiting (`rest/hashPool.ts`); past that `/auth/register`, `/auth/login` and `/auth/reset` answer 503 `serverBusy` with `retry-after: 5`. A zone room drops a client that sends more than 400 messages in a second.
+
+**The NPC model (2026-12-24).** The client calls llama.cpp directly, so the public proxy asks the game server first (`forward_auth` on `GET /npc/llm/gate`, bearer): 204 inside the player's `llm` limit, else 401 or 429, and the client falls back to its templated line. Only `POST /npc/llm/v1/chat/completions` is public.
+
+**Names (2026-12-24).** `POST /auth/register` and `POST /guilds` (name and tag) refuse a name that reads as the people who run the game (400 `reservedName`) or holds a blocked word (400 `blockedWord`), `chat/names.ts`; the register answer carries `field: 'username'`. A motto goes by the blocked words too.
 
 ### 30.6.5 Chat filter — the legacy approach as data
 

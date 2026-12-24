@@ -21,6 +21,7 @@
     "dream:sim": "tsx --tsconfig tsconfig.dev.json scripts/dreamrift-sim.ts",
     "sim:first-hour": "tsx --tsconfig tsconfig.dev.json scripts/first-hour-sim.ts",
     "sim:first-battles": "tsx --tsconfig tsconfig.dev.json scripts/first-battles.ts",
+    "crowd": "tsx --tsconfig tsconfig.dev.json scripts/crowd.ts",
     "sim:climb": "tsx --tsconfig tsconfig.dev.json scripts/climb-sim.ts"
   },
   "dependencies": {

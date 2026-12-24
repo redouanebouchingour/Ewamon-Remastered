@@ -2010,3 +2010,40 @@ no catch formula (core `repairs.test`).
 `game/kindEncounter.ts` swaps the rolled creature after the roll and draws from its own stream (`kindRng`), so `wildRng` gives everybody else what it
 gave before. `ud.wins` is read once at the join (`history.winsUpTo`, any won battle or catch, capped at three) and counted up in
 `onBattleEnd`. Ghosts, the roamer and nemesis ambushes wait for the same three. Water encounters and fishing are not touched.
+
+## A crowd arrives (2026-12-24, SPEC §30.2.6, §30.6.4)
+
+`pnpm --filter @ewa/server crowd --bots 200` starts a production server on spare ports with a database of its own and sends bots through
+sign-up, `/me`, `/zone/enter` and Mirevale, where they run at 20 inputs a second, chat, emote and fight villagers. Measured in a Linux
+container (Node 22, as on the server) on a laptop with other work on it; arrivals spread over 40 s, then 40 s of play. `busy` is the share
+of the one JavaScript thread in use, the tick is one room's whole 50 ms period in ms, p50 / p95 / p99.
+
+| players | busy before | busy after | tick before | tick after | input to answer p95 before / after |
+|---|---|---|---|---|---|
+| 50, one room | 9 % | 9 % | 1.0 / 1.7 / 2.4 | 1.1 / 2.0 / 2.6 | 48 / 49 ms |
+| 100, one room | 28 % | 16 % | 3.9 / 8.6 / 15 | 1.8 / 3.6 / 4.8 | 52 / 50 ms |
+| 200, one room | 66 % | 40 % | 16 / 41 / 60 | 5.7 / 12 / 19 | 72 / 54 ms |
+| 200, rooms of 100 | - | 40 % | - | 2.4 / 5.2 / 9.2 | - / 51 ms |
+| 351 of 400, rooms of 100 | - | 73 % | - | 2.3 / 6.7 / 12 | - / 54 ms |
+
+The rush: 200 sign-ups in 20 s left nobody in the world when it ended (once they all got in half a minute later, once 170 timed out);
+now 178 to 200 are in. 400 in 20 s: 234 in after 50 s before, 351 now, and 49 were told to try again. (A second run with 400 got everybody in and then stalled for 1 to 2 s at a time, on a laptop at its limit:
+400 is past what one process should be asked.) Traffic is 24 to 31 KB/s to each of
+200 in one room (40 to 50 Mbit/s in all), 14 KB/s in rooms of 100. Encoding alone, 200 views of 200 moving rows: 10.6 ms before, 1.7 ms now.
+
+A core of the live server is taken as 2 to 2.5 times slower than this laptop's (an estimate: nothing was measured there), so about 100
+players are easy, 150 to 200 are the end of one process, and more needs a second one (`REDIS_URL`).
+
+- **What broke first was the sign-up.** `hash-wasm` computes in the calling thread: about 15 passwords a second and nothing else, no
+  tick, no answer. Hence `rest/hashPool.ts`: two workers, 60 waiting, then 503.
+- **Then the full town.** `rooms/viewPatches.ts` replaces the encoder's walk per view for rows that look the same to everyone. It hangs on
+  two methods of `@colyseus/schema`'s `Encoder` (`encode`, `discardChanges`) and on `_serializer` of the room: after an update of either
+  package `view-patches.test` says whether it still writes the library's bytes. A field of `PlayerState` or `SpawnState` with a `@view`
+  tag of its own switches it off for the ticks that change it (safe, slow).
+- What is left per player is one socket write a tick and 20 inputs a second; it grows with the players, not with their square.
+- **Zones are built before the server listens** (`main.ts`, production only): the first player into a town used to stop every room for 0.1 to
+  2 s, Ewa Utopia longest. It adds 5 to 15 s to a start.
+- `pickZoneRoom` / `takeZoneSeat` stand in line per zone: two players at an empty zone both saw no room and each opened shard 0.
+- Limits per address assume a school or a mobile carrier behind it. What stops a script is the account: ten passwords a quarter of an hour,
+  the hash queue, and a socket needs a player.
+- `docker stop` never reached the server under `pnpm start` (killed with every place unsaved). `infra/server/Dockerfile` runs node itself.
