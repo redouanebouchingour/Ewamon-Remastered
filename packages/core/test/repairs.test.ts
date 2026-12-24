@@ -234,7 +234,7 @@ describe('PLAN.md combat repairs', () => {
     const exported = Object.keys(core).sort();
     const catchExports = exported.filter((k) => /catch/i.test(k));
     // CATCH_B and the read-only preview `catchOdds` (Ewa Utopia's aim reticle, built on the same `catchValue` arithmetic)
-    expect(catchExports).toEqual(['CATCH_B', 'catchOdds']);
+    expect(catchExports).toEqual(['CATCH_B', 'battleCatchOdds', 'catchOdds']);
     expect(exported).not.toContain('calcCatch');
     expect(exported).not.toContain('catchChance');
     expect(exported).not.toContain('resolveCatch');

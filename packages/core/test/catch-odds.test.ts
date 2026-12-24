@@ -3,7 +3,7 @@
  * makes: the same `a` (one formula) and four shakes against `CATCH_B[a]`.
  */
 import { describe, expect, it } from 'vitest';
-import { CATCH_B, catchOdds, createRng } from '../src/index';
+import { CATCH_B, battleCatchOdds, catchOdds, createRng } from '../src/index';
 import { catchValue, resolveCatch } from '../src/catch';
 import { battler, content } from './helpers';
 
@@ -43,5 +43,18 @@ describe('catchOdds', () => {
     const sp = content.species('bramblecub');
     expect(catchOdds({ maxHp: 100, hp: 100, species: sp, isAlpha: false, orb: content.orb('aether_orb') })).toBe(1);
     expect(catchOdds({ maxHp: 100, hp: 1, species: sp, isAlpha: false, orb: content.orb('spark_orb'), bonus: 3 })).toBeLessThanOrEqual(1);
+  });
+
+  it('battleCatchOdds is the chance of the roll itself, with the status in it', () => {
+    const sp = content.species('bramblecub'); const orb = content.orb('spark_orb');
+    const awake = battler({ species: 'bramblecub', level: 30, hp: 30 });
+    const asleep = battler({ species: 'bramblecub', level: 30, hp: 30, status: ['sleep'] });
+    expect(battleCatchOdds(awake, sp, orb)).toBeCloseTo(catchOdds({ maxHp: awake.maxHp, hp: 30, species: sp, isAlpha: false, orb }), 12);
+    for (const b of [awake, asleep]) {
+      const rng = createRng('battle-odds'); let caught = 0; const n = 20_000;
+      for (let i = 0; i < n; i++) if (resolveCatch(b, sp, orb, rng).caught) caught++;
+      expect(Math.abs(caught / n - battleCatchOdds(b, sp, orb))).toBeLessThan(0.02);
+    }
+    expect(battleCatchOdds(asleep, sp, orb)).toBeGreaterThan(battleCatchOdds(awake, sp, orb));
   });
 });

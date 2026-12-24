@@ -86,9 +86,19 @@ export interface CatchOddsInput {
  */
 export function catchOdds(o: CatchOddsInput): number {
   const a = catchA(o.maxHp, Math.max(1, Math.min(o.maxHp, o.hp)), o.species.catchRate, o.isAlpha, orbMul(o.orb, o.species.types, o.isAlpha), 1, o.bonus ?? 1);
+  return oddsOf(a);
+}
+
+/** Four passed shakes at `a`, 0..1. */
+function oddsOf(a: number): number {
   if (a >= 255) return 1;
   const p = CATCH_B[a]! / 65536;
   return p * p * p * p;
+}
+
+/** The chance (0..1) that `orb` holds `wild` as it stands in a battle now: the `a` that `resolveCatch` rolls against (no rng). */
+export function battleCatchOdds(wild: Battler, species: SpeciesDef, orb: OrbDef, bonus = 1): number {
+  return oddsOf(catchValue(wild, species, orb, bonus));
 }
 
 export interface CatchRoll {
