@@ -14,6 +14,10 @@
  * HUD), anything smaller blends the RENDER offset linearly over 100 ms — simulation state is never blended.
  * React-free and allocation-free on the sample / step / reconcile path.
  *
+ * Corners: the server walks the straight line between two messages (`segmentSampleM`), the client the three steps in
+ * between. A step that would make that line cut a corner first sends the pose before it (`cutsCorner`), so what was
+ * walked is what the server checks; without it a player along a wall was refused, put back, and in the end kicked.
+ *
  * Phase D11 bike: `setBike(true)` rides at `MOVEMENT.bikeSpeed` (stepMovement's `bike`); a step entry stores its gait
  * as 0 walk / 1 run / 2 bike so a replay rides too, and a message carries `bike: true` when any step of its window was
  * ridden (the server's per-message cap is the bike cap only for an owner outdoors — World3D enforces the same rules
@@ -39,7 +43,7 @@
  */
 import { GLIDE } from '@ewa/content';
 import type { GlidePlan } from '@ewa/content';
-import { MOVEMENT, stepFlight, stepMovement, wrapAngle } from '@ewa/protocol';
+import { MOVEMENT, MOVEMENT_VALIDATION, stepFlight, stepMovement, wrapAngle } from '@ewa/protocol';
 import type { FlyPose, MoveInput, MovePose } from '@ewa/protocol';
 import { FLIGHT } from '@ewa/content';
 import type { StepCollider } from './collider';
@@ -159,6 +163,9 @@ export class LocalPlayerController {
   private baseZ = Number.NaN;
   private sentVx = 0;
   private sentVz = 0;
+  /** where the server has the player once every message sent so far is in (NaN: not known) */
+  private wireX = Number.NaN;
+  private wireZ = Number.NaN;
   private blendLeft = 0;
   private offX = 0;
   private offZ = 0;
@@ -368,8 +375,17 @@ export class LocalPlayerController {
         inp.bike = false;
         inp.running = true;
       }
+      const angle0 = this.pose.angle; const vx0 = this.pose.vx; const vz0 = this.pose.vz;
       const glided = this.fly ? this.flyStep(dtMs) : this.glide !== null ? this.glideStep(dtMs) : this.walkStep(inp, dtMs);
       if (!glided) {
+        if (this.accumMs > 0 && this.glideWindow === null && this.cutsCorner()) {
+          // the line from the last message cuts a corner this step went round: tell the corner first
+          const p = this.pose;
+          const x = p.x; const z = p.z; const a = p.angle; const vx = p.vx; const vz = p.vz;
+          p.x = this.prevX; p.z = this.prevZ; p.angle = angle0; p.vx = vx0; p.vz = vz0;
+          this.maybeSend();
+          p.x = x; p.z = z; p.angle = a; p.vx = vx; p.vz = vz;
+        }
         this.pushStep(this.nextSeq, inp.ax, inp.az, inp.running, dtMs, inp.bike);
         // still slowing down from a run counts as running: a stick let go would otherwise send a run's step under the walk cap
         if (inp.running || Math.hypot(this.pose.vx, this.pose.vz) > MOVEMENT.walkSpeed + 0.01) this.ranInWindow = true;
@@ -482,6 +498,17 @@ export class LocalPlayerController {
     }
     // the next message is relative to the server's pose
     this.lastSentX = Number.NaN;
+    this.wireX = serverX;
+    this.wireZ = serverZ;
+    if (this.stepCount > 0 && this.glide === null && !this.fly && this.cutsCorner()) {
+      // the replayed steps went round a corner the server's line would cut: start again from where the server has us
+      pose.x = serverX;
+      pose.z = serverZ;
+      pose.vx = 0;
+      pose.vz = 0;
+      this.stepCount = 0;
+      this.accumMs = 0;
+    }
     // the render pose starts from the rebased pose: the correction is the offset below, never a lerp across it
     this.prevX = pose.x;
     this.prevZ = pose.z;
@@ -541,6 +568,17 @@ export class LocalPlayerController {
     this.glideT = 0;
     this.onGlide?.(plan);
     return this.glideStep(dtMs);
+  }
+
+  /** The server's walk of the line from the last message to here (every `segmentSampleM`) meets ground nobody can stand on. */
+  private cutsCorner(): boolean {
+    const c = this.collider;
+    if (c === null || c.terrain === null || !Number.isFinite(this.wireX)) return false;
+    const dx = this.pose.x - this.wireX;
+    const dz = this.pose.z - this.wireZ;
+    const n = Math.ceil(Math.hypot(dx, dz) / MOVEMENT_VALIDATION.segmentSampleM);
+    for (let i = 1; i < n; i++) if (!c.passable(this.wireX + (dx * i) / n, this.wireZ + (dz * i) / n)) return true;
+    return false;
   }
 
   /** One glide step along the plan (whatever the keys say); recorded as gait 3. Lands at the plan's end. */
@@ -618,6 +656,8 @@ export class LocalPlayerController {
     this.pose.vx = 0;
     this.pose.vz = 0;
     this.lastSentX = Number.NaN;
+    this.wireX = Number.NaN;
+    this.wireZ = Number.NaN;
     this.placed = false;
   }
 
@@ -734,6 +774,9 @@ export class LocalPlayerController {
     this.lastSentRide = ride;
     this.sentVx = pose.vx;
     this.sentVz = pose.vz;
+    // the server keeps float32
+    this.wireX = Math.fround(pose.x);
+    this.wireZ = Math.fround(pose.z);
     this.deps.send(p);
   }
 }

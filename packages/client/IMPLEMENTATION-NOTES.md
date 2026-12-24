@@ -3524,3 +3524,11 @@ Townsfolk, and Ewamon that do something while they stand about. Dressing: the se
 - Dev: `__ewaWorld.debug().folk` lists who is out and what they do.
 
 Tests: `townsfolk.test.ts` (ten minutes of every town on the real ground), `creature-life.test.ts`; content `townsfolk.test.ts`.
+
+## Corners and the server's straight line (2026-12-24)
+
+A message carries where the player is after three small steps; the server walks the straight line there every 0.25 m. Round a corner that line
+crosses the wall the steps went round: refused, put back, pushed again, and out after 30 refusals (`movement.kick`, seen live and four times in
+the dev database). `LocalPlayerController.cutsCorner` checks the line before a step joins the window and sends the pose before it first. A replay
+that would cut one starts from the server's pose. Wandering players in seven zones: 891 refusals before in six of them, none now
+(`corner-walk.test.ts`); at most 22 messages a second.
