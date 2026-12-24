@@ -36,6 +36,14 @@ Each line is written up under the same heading in the client's or the render pac
 - What happened while a player was away is one message, `whileAway` (`ZoneRoom.welcomeBack`): add a line there, never a toast at the join, which dies behind the
   loading screen.
 
+## The third hour, and after the title (2026-12-24)
+
+- Read `.design/third-hour.md`: badge four to the Champion and on, what was wrong, before and after per stretch, what is still weak.
+- The guide's order is `client/src/guide/objective.ts`; the way through a gym's hall is `guide/hall.ts` (`hall-steps.test.ts` walks all eight); what follows the
+  title is `guide/champion.ts`, one list by level: a new fight for a Champion joins it with a flag, a level and a place, and has a next step at once.
+- `guide-road.test.ts` follows the guide from the first badge to the last name on the Champion's road and fails where it goes silent.
+- "Witness N" is the whole journey's catches (server `game/quests.ts` `witnessed`), and a species an open quest asks for shows itself (`wantedWild`).
+
 ## The second hour (2026-12-24)
 
 - Read `.design/second-hour.md`: badge one to four, what was wrong, before and after per stretch, what is still weak.
