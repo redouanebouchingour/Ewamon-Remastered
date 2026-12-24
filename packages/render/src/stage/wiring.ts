@@ -175,6 +175,8 @@ function build(ctx: HostContext): Part3 {
   const hudScale = hud.setScale.bind(hud);
   hud.setScale = (s: number): void => { hudScale(s); applyInsets(); };
 
+  // a worn battler shows it: the bars' own HP, per frame
+  const vitality = (who: Ref, frac: number): void => stage.setVitality(who, frac);
   const hook: FrameHook & { onZone(z: ZoneHandle | null): void } = {
     beforeCamera: (dt) => scenes.update(dt),
     update(dtScaledMs: number, dtRealMs?: number): void {
@@ -193,7 +195,7 @@ function build(ctx: HostContext): Part3 {
       followers.update(dtScaledMs);
       npcModels.update(dtScaledMs);
       worldFx.update(dtScaledMs);
-      hud.battleBars((who, frac) => stage.setVitality(who, frac));
+      hud.battleBars(vitality);
       stage.update(dtScaledMs, real);
       reveal.update(real);
       if (slowmoLeft > 0) { slowmoLeft -= real; if (slowmoLeft <= 0) host.setTimeScale(1); }

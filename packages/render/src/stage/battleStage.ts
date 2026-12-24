@@ -30,7 +30,7 @@ import type { EffectsFlags, HarvestLevel, WeatherKind } from '../descriptors.js'
 import type { MaterialLibrary } from '../materials/library.js';
 import type { SurfaceId } from '../materials/surfaces.js';
 import { paintSurfaceColor } from '../materials/library.js';
-import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, DOUBLES_MAX_WIDTH_M, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, GIANT_GROW, battleHeight, battleSeparation, battlerSlot, doublesSpacing, forwardOfYaw, giantBossHeight, giantSlot, trainerSlot, type ShotSubject } from '../camera/battle.js';
+import { BATTLER_SEPARATION, BATTLE_YAW_OFFSET, DOUBLES_MAX_WIDTH_M, GIANT_NEAR_MAX_M, GIANT_YAW_OFFSET, INSPECT_AIM, INSPECT_DISTANCE, INSPECT_OFFSET, NOMINAL_BATTLER_HEIGHT_M, RING_DIAMETER, SLOT_SPACING, TRAINER_SLOT_M, GIANT_GROW, battleHeight, battleSeparation, battlerSlot, doublesSpacing, doublesStep, forwardOfYaw, giantBossHeight, giantSlot, trainerSlot, type ShotSubject } from '../camera/battle.js';
 import type { CueAim, DioramaRig } from '../camera/rig.js';
 import type { BillboardPool, CreatureBillboard } from '../sprites/billboard.js';
 import { FAINT_THUD_T, LUNGE } from '../sprites/tables.js';
@@ -92,6 +92,11 @@ export const STAGE = Object.freeze({
   seatSamples: 24,
   /** M3 review R-forgewall-2: the terrain above the seat is levelled inside `padInnerM` (ring, curb, posts, pylons) and eases back by `padOuterM`. */
   padInnerM: 5.0, padOuterM: 7.0,
+  /**
+   * A giant raid's field reaches past the ring: ground cover, props and trees are hidden this far (m) from the centre, and on the
+   * camera's side in a disc `giantCamM` out, `giantCamR` wide.
+   */
+  giantCoverM: 7.5, giantCoverOuterM: 9.5, giantPropM: 9, giantCamM: 13, giantCamR: 7,
   /** Arenas whose ground cover is masked (main + 3 spectator arenas; 2 mask slots each, slots 0..7). */
   coverArenas: 4,
   /**
@@ -125,7 +130,7 @@ export const STAGE = Object.freeze({
   /** Below this share of its HP a battler shows it (`setWeak`), fully at `weakFull`. */
   weakFrom: 0.34, weakFull: 0.1,
   /** The white flash of a hit of strength 0..1: base + share; and the strength of a hurt nobody measured. */
-  flash: [0.45, 0.55] as const, plainHit: 0.35,
+  flash: [0.4, 0.3] as const, plainHit: 0.35,
 });
 
 /** Ground-cover mask the stage writes (the zone's `ScatterMask`; IMPLEMENTATION-NOTES Part 5, T1). */
@@ -686,6 +691,7 @@ export class Stage implements BattleStage {
     if (on === this.giantLayout) return;
     this.giantLayout = on;
     this.d.rig.setGiantFraming(on);
+    if (this.main.dressed) this.coverArena(this.main, true);      // the field is wider than the ring
     this.layout();
   }
 
@@ -1132,6 +1138,7 @@ export class Stage implements BattleStage {
       const e = b.bb.extent(_ext); const side = b.ref.side;
       const boss = giant && side === 1;
       b.base = (boss ? giantBossHeight(e.h) : battleHeight(e.h)) / Math.max(1e-3, e.h);
+      if (giant && !boss) b.base = Math.min(b.base, GIANT_NEAR_MAX_M / Math.max(1e-3, e.h));
       if (!giant && count[side] > 1) b.base = Math.min(b.base, DOUBLES_MAX_WIDTH_M / Math.max(1e-3, e.w));
       b.h = e.h * b.base; b.w = e.w * b.base; b.l = e.l * b.base; b.card = e.card; b.body = b.bb.hasBody;
       long[side] = Math.max(long[side], b.l); wide[side] += b.w;
@@ -1144,6 +1151,7 @@ export class Stage implements BattleStage {
       const side = b.ref.side; const n = count[side];
       if (giant) giantSlot(c, yaw, side, b.ref.slot, n, _v);
       else battlerSlot(c, yaw, side, b.ref.slot, n, _v, sep, doublesSpacing(wide[side] / 2, wide[side] / 2));
+      if (!giant && n > 1 && b.ref.slot === 0) { const back = doublesStep(wide[side] / 2, wide[side] / 2) * (side === 0 ? -1 : 1); _v.x += fx * back; _v.z += fz * back; }
       // relative to the arena root (the ring centre): the feet stand on the flat ring top and rise with the arena; a
       // giant raid's row and its giant stand off the ring, on the ground itself
       b.y = giant ? this.groundAt(_v.x, _v.z) - c.y : STAGE.ringTop;
@@ -1292,13 +1300,20 @@ export class Stage implements BattleStage {
     const s = i * 2;
     const cam = STAGE_COVER_SLOTS - 1;
     if (!on) { m.clear(s); m.clear(s + 1); if (i === 0) m.clear(cam); this.cut?.restore(i); this.pad?.restore(i); return; }
-    this.cut?.hide(i, a.center.x, a.center.z, STAGE.propHideM);
+    const giant = i === 0 && this.giantLayout;
+    const cover = giant ? STAGE.giantCoverM : STAGE.coverHideM; const props = giant ? STAGE.giantPropM : STAGE.propHideM;
+    this.cut?.hide(i, a.center.x, a.center.z, props);
     this.pad?.level(i, a.center.x, a.center.z, a.center.y, STAGE.padInnerM, STAGE.padOuterM);
-    m.set(s, a.center.x, a.center.z, STAGE.coverHideM, STAGE.coverOuterM, 0, COVER_GROUND);
-    m.set(s + 1, a.center.x, a.center.z, STAGE.propHideM, STAGE.propHideM + 0.05, 0, COVER_SMALL | COVER_LARGE | COVER_TREE);
+    m.set(s, a.center.x, a.center.z, cover, giant ? STAGE.giantCoverOuterM : STAGE.coverOuterM, 0, COVER_GROUND);
+    m.set(s + 1, a.center.x, a.center.z, props, props + 0.05, 0, COVER_SMALL | COVER_LARGE | COVER_TREE);
     if (i === 0) {
       // the camera stands behind side 0 at the battle yaw (the diorama yaw + BATTLE_YAW_OFFSET): back along −forward
       forwardOfYaw(this.d.rig.dioramaYaw + BATTLE_YAW_OFFSET * (Math.PI / 180), _fwd);
+      if (giant) {
+        forwardOfYaw(this.d.rig.dioramaYaw + GIANT_YAW_OFFSET * DEG, _fwd);
+        m.set(cam, a.center.x - _fwd.x * STAGE.giantCamM, a.center.z - _fwd.z * STAGE.giantCamM, STAGE.giantCamR, STAGE.giantCamR + 0.05, 0, COVER_GROUND | COVER_SMALL | COVER_LARGE | COVER_TREE);
+        return;
+      }
       m.set(cam, a.center.x - _fwd.x * STAGE.camSideM, a.center.z - _fwd.z * STAGE.camSideM, STAGE.camSideInnerM, STAGE.camSideOuterM, 0, COVER_GROUND | COVER_SMALL);
     }
   }

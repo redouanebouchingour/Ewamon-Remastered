@@ -53,7 +53,7 @@ describe('§10.7.1 DioramaCamera constants', () => {
     // 2026-12-24 the over-the-shoulder battle (IMPLEMENTATION-NOTES); the SPEC's first pose was 12 m / -28° / +12°
     expect(battle.BATTLE_DISTANCE).toBe(7);
     expect(battle.BATTLE_PITCH).toBe(-13);
-    expect(battle.BATTLE_YAW_OFFSET).toBe(36);
+    expect(battle.BATTLE_YAW_OFFSET).toBe(42);
     expect(battle.BATTLE_DISTANCE_MAX + battle.SEPARATION_MAX / 2).toBeLessThan(battle.PILLAR7_RADIUS);
     expect(battle.BATTLER_SEPARATION).toBe(5.5);
     expect(battle.PUSH_IN_MS).toBe(600);

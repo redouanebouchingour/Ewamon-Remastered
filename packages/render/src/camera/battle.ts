@@ -21,7 +21,7 @@ export const BATTLE_DISTANCE = 7;
 /** Battle pose pitch (degrees from horizontal, negative = looking down). */
 export const BATTLE_PITCH = -13;
 /** Battle yaw = diorama yaw + this: the player's side stands left in front, the foe right behind. */
-export const BATTLE_YAW_OFFSET = 36;
+export const BATTLE_YAW_OFFSET = 42;
 /** The two battlers stand 5.5 m apart until the stage knows their sizes (`battleSeparation`), and in doubles. */
 export const BATTLER_SEPARATION = 5.5;
 /** `SceneDirector.enterBattle` / `exitBattle` durations (20-client.md PUSH_IN / RELEASE). */
@@ -130,7 +130,7 @@ export const BATTLE_PITCH_COST_M = 0.12;
 /** Clear air (degrees) between the two sides' boxes as the camera sees them. */
 export const BATTLE_GAP_DEG = 1.2;
 /** A near battler fills at most this share of the frame's height (a big one a little more), and the pair this share of its width. */
-export const BATTLE_NEAR_SHARE = 0.4;
+export const BATTLE_NEAR_SHARE = 0.45;
 export const BATTLE_NEAR_SHARE_BIG = 0.5;
 export const BATTLE_BIG_M = 2.4;
 export const BATTLE_WIDTH_SHARE = 0.9;
@@ -143,10 +143,13 @@ export const SEPARATION_MAX = 6.6;
 /** Creatures under this height (m) are drawn larger in a battle: h → SMALL · sqrt(h / SMALL), so 0.2 m stands 0.4 m. */
 export const BATTLE_SMALL_M = 0.8;
 /** Doubles: a body wider than this (m) stands smaller, and the two of a side this much apart. */
-export const DOUBLES_MAX_WIDTH_M = 2.3;
+export const DOUBLES_MAX_WIDTH_M = 2.1;
 export const DOUBLES_SPACING_MIN = 1.8;
 export const DOUBLES_SPACING_MAX = 2.4;
 export const DOUBLES_SPACING_GAP = 0.2;
+/** ... and with wide bodies the outer one of each side steps back from the fight, by what they are wider than this together, up to so far (m). */
+export const DOUBLES_STEP_FROM_M = 1.5;
+export const DOUBLES_STEP_MAX_M = 0.6;
 /** A box's corners on the ground, and the least depth (m) an angle is taken at. */
 const CORNERS = 4;
 const DEPTH_MIN_M = 1e-3;
@@ -188,7 +191,7 @@ export const ARENA_SEAT_DROP_M = 0.75;
  * A giant raid's battle shot: a low camera behind the near row looking up at the giant (wider lens, shallow pitch), the
  * up to four trainers' creatures in one row on the near half, the giant alone far beyond the ring.
  */
-export const GIANT_FOV_V = 46;
+export const GIANT_FOV_V = 56;
 export const GIANT_PITCH = -12;
 /** The raid camera stands this far (degrees) off the axis. */
 export const GIANT_YAW_OFFSET = 12;
@@ -200,12 +203,14 @@ export const GIANT_SLOT_SPACING = 2.6;
 /** The near row's positions by slot: slot 0 (the player's own) stands centre-left, the others fill out from it. */
 export const GIANT_SEAT_ORDER: readonly number[] = [1, 0, 2, 3];
 /** The giant shot's distance range (m). */
-export const GIANT_DISTANCE_MIN = 12;
+export const GIANT_DISTANCE_MIN = 10;
 export const GIANT_DISTANCE_MAX = 30;
 /** The raid boss stands its own height × this, clamped to [MIN, MAX] m. */
 export const GIANT_BOSS_SCALE = 5;
 export const GIANT_BOSS_MIN_M = 9;
-export const GIANT_BOSS_MAX_M = 15;
+export const GIANT_BOSS_MAX_M = 12;
+/** Nobody of the near row stands taller than this (m): the giant is the giant, and the camera stays near. */
+export const GIANT_NEAR_MAX_M = 2;
 /** Gigantify: a trainer's creature grows this much (× its size) over this long (ms). */
 export const GIANT_GROW = 2.2;
 export const GIANT_GROW_MS = 900;
@@ -240,6 +245,11 @@ export function battleSeparation(nearL: number, farL: number): number {
 /** Doubles: the lateral spacing (m) of a side whose bodies are `w0` and `w1` wide. */
 export function doublesSpacing(w0: number, w1: number): number {
   return Math.min(DOUBLES_SPACING_MAX, Math.max(DOUBLES_SPACING_MIN, (w0 + w1) / 2 + DOUBLES_SPACING_GAP));
+}
+
+/** Doubles: how far (m) the outer battler of a side (field position 0) stands behind the other, so neither hides the other. */
+export function doublesStep(w0: number, w1: number): number {
+  return Math.min(DOUBLES_STEP_MAX_M, Math.max(0, (w0 + w1) / 2 - DOUBLES_STEP_FROM_M));
 }
 
 const _span: [number, number] = [0, 0];

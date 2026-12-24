@@ -3684,7 +3684,7 @@ its right: yours large on the left in front, the foe in the middle distance on t
 - **The solver** (`camera/battle.ts` `sideShot`): the closest orbit round the arena centre in which (1) a vertical plane through the
   camera separates every foe's box from every near box (`sidesGap`, at least 1.2°): nothing of yours can cover the foe,
   whatever the heights; (2) all feet are above the DOM panel and all heads under the bars' band (T2, as before); (3) yours fills at
-  most 40 % of the frame's height (50 % from 2.4 m up); (4) everybody is inside 90 % of its width. Yaw 36° to 72° off the axis,
+  most 45 % of the frame's height (50 % from 2.4 m up); (4) everybody is inside 90 % of its width. Yaw 42° to 72° off the axis,
   pitch -13° (-10°, -7° when that gets closer: a foe that towers over the shot is looked up at), lens 40°. `pan` turns the view so the
   pair is centred. The boxes are the bodies' real ones: `CreatureModel.shape` (width and length per metre of height, read from
   the geometry), or the card's width for a 2D battler (`CreatureBillboard.extent`).
@@ -3692,8 +3692,8 @@ its right: yours large on the left in front, the foe in the middle distance on t
   either side; a grid of boxes up to 4 m tall, 1.5 times as wide, 1.65 times as long, as bodies and as cards, at 16:10, 16:9
   and 4:3; and the extremes through the real rig, box corners projected.
 - **Where they stand** (`Stage.layout`): `battleSeparation` (3.8 to 6.6 m, 2.6 m of air plus half of each body), so two small ones are not lost on
-  the ring. Doubles keep 5.5 m, the two of a side 1.8 to 2.4 m apart, a body wider than 2.3 m drawn smaller there: at true size two
-  legendaries stood inside each other. Creatures under 0.8 m are drawn a little larger in a battle (`battleHeight`: 0.2 m stands
+  the ring. Doubles keep 5.5 m, the two of a side 1.8 to 2.4 m apart, a body wider than 2.1 m drawn smaller there: at true size two
+  legendaries stood inside each other. With wide ones the outer battler stands up to 0.6 m further back, out from behind its partner. Creatures under 0.8 m are drawn a little larger in a battle (`battleHeight`: 0.2 m stands
   0.4 m); at true size ampmite was 18 px tall. A battler already standing walks to its new place when a switch changes the
   distance; a 3D body that lands after its card is laid out again.
 - **The trainers** face each other: yours at the left side of the ring, past its creature, the other one behind and left of the foe, in the gap
@@ -3706,6 +3706,10 @@ its right: yours large on the left in front, the foe in the middle distance on t
 - **The stadium** has the same shot with a 50° lens: on its flat floor out to 6.2 m, over the seats beyond (`arenaPitch`). Its geometry is
   untouched. Giant raids keep their own shot.
 - **The idle swing** is 0° to 10° and only opens the shot. The drag is unchanged (70° either way).
+
+- **Giant raids** (`GIANT_*`): the shot backed 25 m off into the trees when a big creature stood in the near row, and everything was small.
+  Nobody of that row stands taller than 2 m now, the giant 9 to 12 m (it was 15), the lens is 56° (46), the distance from 10 m; the field
+  is cleared to 9 m round the centre and 7 m round the camera, grass, props and trees.
 
 **Cues** (`CAMERA_WORK`). `attacker`, `defender`, `impact`, `wide`, `throw` lean the held shot: `push` is now a share of its distance, the aim goes 40 % of
 the way (`CUE_AIM`). `close` (new: the attacker of a big move), `target` (new: the one it hits, from 170 ms before it lands) and `ko` (low, looking up

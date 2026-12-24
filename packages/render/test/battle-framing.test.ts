@@ -184,7 +184,7 @@ describe('Giant raid framing (IMPLEMENTATION-NOTES "Giant raid stage")', () => {
     return { nearFeet: y(nx, centre.y, nz), bossFeet: y(bx, centre.y, bz), bossTop: y(bx, centre.y + bossH, bz), nearTop: y(nx, centre.y + nearH, nz) };
   };
 
-  it('giantBossHeight: five times the creature, 9..15 m', () => {
+  it('giantBossHeight: five times the creature, 9..12 m', () => {
     expect(giantBossHeight(0.4)).toBe(GIANT_BOSS_MIN_M);
     expect(giantBossHeight(2.4)).toBe(12);
     expect(giantBossHeight(8)).toBe(GIANT_BOSS_MAX_M);
