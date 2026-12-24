@@ -7,18 +7,21 @@
  */
 import { useEffect, useState } from 'react';
 import { KeyArt } from '../ui/KeyArt';
+import { useUiStore } from '../state/ui';
 import { ProgressBar } from '../ui/ProgressBar';
 import { formatMb, useWorldBoot } from './bootProgress';
 import s from './WorldBoot.module.css';
 
 /**
  * The zone's background shader compile after it became playable (render T4 phase 2, e.g. after a handover): a small
- * non-blocking pill in the canvas corner with the real unit count; gone when the phase ends. Never covers input.
+ * non-blocking pill in the canvas corner with the real unit count; gone when the phase ends. Never covers input: a battle has its move
+ * cards in that corner, so it stays away from one.
  */
 export function BackgroundCompile() {
   const boot = useWorldBoot();
   const bg = boot.background;
-  if (!boot.ready || bg == null || bg.total <= 0 || bg.loaded >= bg.total) return null;
+  const battle = useUiStore((u) => u.battle !== null);
+  if (battle || !boot.ready || bg == null || bg.total <= 0 || bg.loaded >= bg.total) return null;
   const text = `Preparing distant scenery ${bg.loaded} / ${bg.total}`;
   return (
     <div className={s.pill} data-testid="background-compile" role="status" aria-live="off">

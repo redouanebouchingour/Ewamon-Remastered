@@ -61,8 +61,10 @@ export const DEFAULT_ATLAS_SIZE = 2048;
 export const ATLAS_SLOTS = 4;
 /** Foot line while normalising: the alpha bbox bottom sits at this fraction from the TOP. */
 export const FOOT_V = 0.92;
-/** The manifest's `footV`: measured from the BOTTOM of the cell (10-render.md SpriteFrame). */
+/** The manifest's `footV` of an upright sprite, from the BOTTOM of the cell (10-render.md SpriteFrame); one drawn over a faint smudge stands higher (`feetVOf`). */
 export const MANIFEST_FOOT_V = 0.08;
+/** A measured foot line this close to `MANIFEST_FOOT_V` is it (share of the cell: 5 of 1024 rows). */
+export const FOOT_SNAP = 0.005;
 /** max(bboxW, bboxH) fills this fraction of the canvas. */
 export const FILL_FRACTION = 0.86;
 /** Normal atlas texels per albedo texel (half resolution). */

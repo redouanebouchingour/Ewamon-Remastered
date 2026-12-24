@@ -50,6 +50,8 @@ export interface SpriteMeta {
    * 2026-10-27; a meta cached before then lacks it and `processSprite` measures it from the cached albedo).
    */
   bodyV?: number;
+  /** The foot line from the bottom of the cell, measured the same way (`feetVOf`, added 2026-12-24; measured for an older meta). */
+  feetV?: number;
 }
 
 export interface SpriteArtifacts {

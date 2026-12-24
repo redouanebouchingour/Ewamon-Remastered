@@ -5225,7 +5225,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1123,
         "aspect": 1,
         "bodyV": 0.71,
         "pixelScale": 0.860352,
@@ -5290,7 +5290,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0859,
         "aspect": 1,
         "bodyV": 0.7959,
         "pixelScale": 0.860352,
@@ -5450,7 +5450,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.124,
         "aspect": 1,
         "bodyV": 0.7783,
         "pixelScale": 0.860352,
@@ -5630,7 +5630,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1328,
         "aspect": 1,
         "bodyV": 0.7646,
         "pixelScale": 0.860352,
@@ -5650,7 +5650,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.085,
         "aspect": 1,
         "bodyV": 0.8389,
         "pixelScale": 0.8917,
@@ -5740,7 +5740,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1279,
         "aspect": 1,
         "bodyV": 0.7139,
         "pixelScale": 0.860352,
@@ -5875,7 +5875,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0869,
         "aspect": 1,
         "bodyV": 0.7715,
         "pixelScale": 3.797414,
@@ -6125,7 +6125,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0869,
         "aspect": 1,
         "bodyV": 0.6533,
         "pixelScale": 3.797414,
@@ -6170,7 +6170,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1162,
         "aspect": 1,
         "bodyV": 0.7979,
         "pixelScale": 0.860352,
@@ -6190,7 +6190,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1152,
         "aspect": 1,
         "bodyV": 0.7998,
         "pixelScale": 0.860352,
@@ -6215,7 +6215,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1211,
         "aspect": 1,
         "bodyV": 0.7656,
         "pixelScale": 0.860352,
@@ -6235,7 +6235,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1299,
         "aspect": 1,
         "bodyV": 0.7656,
         "pixelScale": 0.860352,
@@ -6350,7 +6350,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0908,
         "aspect": 1,
         "bodyV": 0.8174,
         "pixelScale": 0.860352,
@@ -6370,7 +6370,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0918,
         "aspect": 1,
         "bodyV": 0.8164,
         "pixelScale": 0.860352,
@@ -6665,7 +6665,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1074,
         "aspect": 1,
         "bodyV": 0.79,
         "pixelScale": 0.860352,
@@ -6800,7 +6800,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1123,
         "aspect": 1,
         "bodyV": 0.6973,
         "pixelScale": 0.860352,
@@ -6820,7 +6820,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1084,
         "aspect": 1,
         "bodyV": 0.7021,
         "pixelScale": 0.860352,
@@ -7025,7 +7025,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1982,
         "aspect": 1,
         "bodyV": 0.6777,
         "pixelScale": 0.860352,
@@ -7045,7 +7045,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1309,
         "aspect": 1,
         "bodyV": 0.7354,
         "pixelScale": 0.86798,
@@ -7135,7 +7135,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1309,
         "aspect": 1,
         "bodyV": 0.7109,
         "pixelScale": 0.84387,
@@ -8125,7 +8125,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0869,
         "aspect": 1,
         "bodyV": 0.835,
         "pixelScale": 3.813853,
@@ -8240,7 +8240,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0859,
         "aspect": 1,
         "bodyV": 0.8477,
         "pixelScale": 2.719136,
@@ -8260,7 +8260,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0869,
         "aspect": 1,
         "bodyV": 0.8467,
         "pixelScale": 2.736025,
@@ -8420,7 +8420,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.2178,
         "aspect": 1,
         "bodyV": 0.5508,
         "pixelScale": 0.430176,
@@ -8440,7 +8440,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.2178,
         "aspect": 1,
         "bodyV": 0.5508,
         "pixelScale": 0.430176,
@@ -8510,7 +8510,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1123,
         "aspect": 1,
         "bodyV": 0.7422,
         "pixelScale": 0.860352,
@@ -9005,7 +9005,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1836,
         "aspect": 1,
         "bodyV": 0.5762,
         "pixelScale": 0.430176,
@@ -9770,7 +9770,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1123,
         "aspect": 1,
         "bodyV": 0.6455,
         "pixelScale": 0.860352,
@@ -9790,7 +9790,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1133,
         "aspect": 1,
         "bodyV": 0.7998,
         "pixelScale": 0.860352,
@@ -10085,7 +10085,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.0869,
         "aspect": 1,
         "bodyV": 0.8486,
         "pixelScale": 4.977401,
@@ -10265,7 +10265,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1924,
         "aspect": 1,
         "bodyV": 0.5508,
         "pixelScale": 0.430176,
@@ -10285,7 +10285,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1924,
         "aspect": 1,
         "bodyV": 0.5508,
         "pixelScale": 0.430176,
@@ -10310,7 +10310,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.2012,
         "aspect": 1,
         "bodyV": 0.5762,
         "pixelScale": 0.430176,
@@ -10330,7 +10330,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1924,
         "aspect": 1,
         "bodyV": 0.6191,
         "pixelScale": 0.430176,
@@ -10400,7 +10400,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1182,
         "aspect": 1,
         "bodyV": 0.7041,
         "pixelScale": 0.860352,
@@ -10645,7 +10645,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.0859,
         "aspect": 1,
         "bodyV": 0.4316,
         "pixelScale": 1.601818,
@@ -10690,7 +10690,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.125,
         "aspect": 1,
         "bodyV": 0.7637,
         "pixelScale": 0.860352,
@@ -10805,7 +10805,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1133,
         "aspect": 1,
         "bodyV": 0.7402,
         "pixelScale": 0.860352,
@@ -10940,7 +10940,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1182,
         "aspect": 1,
         "bodyV": 0.7197,
         "pixelScale": 0.860352,
@@ -11120,7 +11120,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0938,
         "aspect": 1,
         "bodyV": 0.8145,
         "pixelScale": 0.860352,
@@ -11140,7 +11140,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1006,
         "aspect": 1,
         "bodyV": 0.8076,
         "pixelScale": 0.860352,
@@ -11390,7 +11390,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1406,
         "aspect": 1,
         "bodyV": 0.7314,
         "pixelScale": 0.430176,
@@ -11410,7 +11410,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1406,
         "aspect": 1,
         "bodyV": 0.7314,
         "pixelScale": 0.430176,
@@ -11840,7 +11840,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0996,
         "aspect": 1,
         "bodyV": 0.8096,
         "pixelScale": 0.955531,
@@ -11860,7 +11860,7 @@
           0.5,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.0957,
         "aspect": 1,
         "bodyV": 0.6924,
         "pixelScale": 0.809743,
@@ -11930,7 +11930,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1123,
         "aspect": 1,
         "bodyV": 0.71,
         "pixelScale": 0.860352,
@@ -12020,7 +12020,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1084,
         "aspect": 1,
         "bodyV": 0.7891,
         "pixelScale": 0.860352,
@@ -12040,7 +12040,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.0967,
         "aspect": 1,
         "bodyV": 0.8008,
         "pixelScale": 0.860352,
@@ -12245,7 +12245,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1133,
         "aspect": 1,
         "bodyV": 0.585,
         "pixelScale": 0.860352,
@@ -12335,7 +12335,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.2246,
         "aspect": 1,
         "bodyV": 0.6074,
         "pixelScale": 0.860352,
@@ -12355,7 +12355,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.2246,
         "aspect": 1,
         "bodyV": 0.6074,
         "pixelScale": 0.860352,
@@ -12515,7 +12515,7 @@
           1,
           1
         ],
-        "footV": 0.08,
+        "footV": 0.1201,
         "aspect": 1,
         "bodyV": 0.7686,
         "pixelScale": 0.860352,
@@ -13325,7 +13325,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.0938,
         "aspect": 1,
         "bodyV": 0.7061,
         "pixelScale": 0.860352,
@@ -13345,7 +13345,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1123,
         "aspect": 1,
         "bodyV": 0.6875,
         "pixelScale": 0.860352,
@@ -13595,7 +13595,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1133,
         "aspect": 1,
         "bodyV": 0.6279,
         "pixelScale": 0.860352,
@@ -13615,7 +13615,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1182,
         "aspect": 1,
         "bodyV": 0.748,
         "pixelScale": 0.860352,
@@ -13640,7 +13640,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.0938,
         "aspect": 1,
         "bodyV": 0.7764,
         "pixelScale": 0.860352,
@@ -13660,7 +13660,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1064,
         "aspect": 1,
         "bodyV": 0.7637,
         "pixelScale": 0.860352,
@@ -13910,7 +13910,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1025,
         "aspect": 1,
         "bodyV": 0.7998,
         "pixelScale": 0.860352,
@@ -13930,7 +13930,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.1143,
         "aspect": 1,
         "bodyV": 0.7871,
         "pixelScale": 0.860352,
@@ -14315,7 +14315,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.166,
         "aspect": 1,
         "bodyV": 0.6367,
         "pixelScale": 0.430176,
@@ -14335,7 +14335,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.166,
         "aspect": 1,
         "bodyV": 0.6543,
         "pixelScale": 0.430176,
@@ -14540,7 +14540,7 @@
           1,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.0889,
         "aspect": 1,
         "bodyV": 0.8447,
         "pixelScale": 5.683871,
@@ -14560,7 +14560,7 @@
           0.5,
           0.5
         ],
-        "footV": 0.08,
+        "footV": 0.0889,
         "aspect": 1,
         "bodyV": 0.8428,
         "pixelScale": 5.683871,
@@ -14661,5 +14661,5 @@
       "thumb": "thumbs/zenryu_majin_front.webp"
     }
   },
-  "totalBytes": 57544422
+  "totalBytes": 57544545
 }

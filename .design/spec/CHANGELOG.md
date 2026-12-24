@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `40-pipelines.md` §40.1; `10-render.md` §10.4.1 · A 2D creature stands on the ground
+Why: the first wild creature of a new account hung a hand above its shadow. The normaliser anchors a sprite with its faintest pixels, the atlas drops those, and the manifest said 0.08 for all: 64 of the 432 sides stood higher than that, up to 0.225 of the cell.
+Evidence: `tools/sprite-pipeline/test/{bodyv,budget,manifest}.test.ts`; Mufflo looked at in a real battle on Mire Route, before and after.
+Affects: `tools/sprite-pipeline/src/{pipeline,types,cache,manifest}.ts`; `creatures.manifest.json` (numbers only, no atlas changed).
+
 ## 2026-12-24 · `10-render.md` §10.7.4 · Two small creatures fill the picture
 Why: small against small, the lower half of a battle was empty stone: the camera stopped 4 m out, and on uneven ground it framed the player's feet instead of the ring.
 Evidence: render `battle-framing.test.ts` (small pairs, lifted camera, a ring higher, lower and aside), `stage.test.ts`; looked at in the real client on mire_route.

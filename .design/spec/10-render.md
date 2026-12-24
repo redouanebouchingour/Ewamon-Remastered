@@ -519,7 +519,7 @@ export interface SpriteFrame {
   readonly atlas: string;                  // ManifestAtlasV2.id, e.g. 'a-017'
   readonly rect: readonly [number, number, number, number];   // u0, v0, u1, v1 in the atlas, v up (= ManifestSpriteV2.<side>.uv)
   readonly px: readonly [number, number, number, number];     // x, y, w, h level-0 texels, y down (= .px); used only by bindSingle's crop
-  readonly footV: number;                  // 0..1 from the bottom of the rect where the feet touch the ground (pipeline value 0.08)
+  readonly footV: number;                  // 0..1 from the bottom of the rect where the feet touch the ground (0.08, or the lowest opaque texel when it stands higher: amended 2026-12-24)
   readonly aspect: number;                 // rect width / height in texels (1 for the 1024² normalised frames)
   readonly bodyV?: number;                 // amended 2026-10-27: the share of the rect's height the creature fills (alpha ≥ 0.5); absent = 0.86
 }

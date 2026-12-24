@@ -49,6 +49,7 @@ import {
   CREATURES_BUDGET_BYTES,
   DEFAULT_ATLAS_SIZE,
   DEFAULT_SPRITE_SIZE,
+  FOOT_SNAP,
   MANIFEST_FOOT_V,
   MAX_ATLASES_PER_ZONE,
   MIP_LEVELS,
@@ -466,11 +467,27 @@ export function bodyVOf(albedo: RgbaImage): number {
   return b === null ? 0 : round((b.y1 - b.y0 + 1) / albedo.height, 4);
 }
 
+/**
+ * Where the lowest opaque texel stands, from the bottom of the cell: the foot line the renderer puts on the ground. The normaliser anchors
+ * everything that is not fully transparent, and the atlas drops what is faint: a creature over a faint smudge or shadow stands higher than
+ * `MANIFEST_FOOT_V`, and floated over its own shadow in the game.
+ */
+export function feetVOf(albedo: RgbaImage): number {
+  const b = alphaBbox(albedo, ALPHA_THRESHOLD);
+  if (b === null) return MANIFEST_FOOT_V;
+  const v = round((albedo.height - 1 - b.y1) / albedo.height, 4);
+  return Math.abs(v - MANIFEST_FOOT_V) <= FOOT_SNAP ? MANIFEST_FOOT_V : v;
+}
+
 export async function processSprite(src: SpriteSource, cache: SpriteCache, ctx: ProcessContext): Promise<ProcessedSprite> {
   const hash = spriteCacheKey(ctx.bytes, src.id, ctx.spriteSize, ctx.frame, ctx.alpha);
   if (!ctx.force && cache.has(hash)) {
     const meta = cache.readMeta(hash);
-    if (meta.bodyV === undefined) meta.bodyV = bodyVOf(await cache.readRgba(hash, 'albedo'));
+    if (meta.bodyV === undefined || meta.feetV === undefined) {
+      const albedo = await cache.readRgba(hash, 'albedo');
+      meta.bodyV ??= bodyVOf(albedo);
+      meta.feetV ??= feetVOf(albedo);
+    }
     return { source: src, hash, meta, cached: true };
   }
   const decoded = await decodeToRgba(ctx.bytes, ctx.frame);
@@ -511,6 +528,7 @@ export async function processSprite(src: SpriteSource, cache: SpriteCache, ctx: 
     emissivePixels,
     bbox: alphaBbox(albedo),
     bodyV: bodyVOf(albedo),
+    feetV: feetVOf(albedo),
   };
   await cache.write(hash, { meta, albedo, normal, emissive });
   return { source: src, hash, meta, cached: false };
@@ -656,7 +674,7 @@ function buildManifest(
         atlas: job.id,
         px,
         uv: pxToUv(px, atlasSize),
-        footV: MANIFEST_FOOT_V,
+        footV: m.meta.feetV ?? MANIFEST_FOOT_V,
         aspect: r.w / r.h,
         ...(m.meta.bodyV !== undefined && m.meta.bodyV > 0 ? { bodyV: m.meta.bodyV } : {}),
         pixelScale: m.meta.pixelScale,

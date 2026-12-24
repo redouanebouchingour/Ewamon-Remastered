@@ -191,7 +191,7 @@ export interface SpriteRectV2 {
   readonly atlas: string;                                    // ManifestAtlasV2.id
   readonly px: readonly [number, number, number, number];    // x, y, w, h in level-0 texels, y down
   readonly uv: readonly [number, number, number, number];    // u0, v0, u1, v1, v up — 10-render.md SpriteFrame.rect
-  readonly footV: number;                                    // from the bottom of the cell; 0.08
+  readonly footV: number;                                    // from the bottom of the cell; 0.08, or where the lowest opaque texel stands (amended 2026-12-24)
   readonly aspect: number;                                   // w / h; 1
   readonly bodyV?: number;                                   // amended 2026-10-27: share of the cell's height the creature fills at the binary alpha → 10-render.md SpriteFrame.bodyV
   readonly pixelScale: number;                               // output px per source px (QA only)
@@ -239,7 +239,7 @@ export interface SpriteManifestV2 {
 export const MANIFEST_FILE = 'creatures.manifest.json';
 ```
 
-`validateManifest` additionally asserts: every `atlas` reference resolves; `uv` is consistent with `px` and `size`; `footV === 0.08`; `zones[z].length ≤ 8`; `sprites` keys equal the content species set; `home ∈ atlases`; `totalBytes ≤ 41 156 608` (<!-- amended 2026-10-11: Majin / Tenjin forms --> was 36 700 160). The manifest is the contract; the client (`20-client.md` §20.4.4 adapter) maps `ManifestSpriteV2` → `SpriteDescriptor` by copying `uv → rect`, `footV`, `aspect` and looking up `AtlasSet` from `atlases`.
+`validateManifest` additionally asserts: every `atlas` reference resolves; `uv` is consistent with `px` and `size`; `footV` in [0.08, 0.5] (measured per side, amended 2026-12-24); `zones[z].length ≤ 8`; `sprites` keys equal the content species set; `home ∈ atlases`; `totalBytes ≤ 41 156 608` (<!-- amended 2026-10-11: Majin / Tenjin forms --> was 36 700 160). The manifest is the contract; the client (`20-client.md` §20.4.4 adapter) maps `ManifestSpriteV2` → `SpriteDescriptor` by copying `uv → rect`, `footV`, `aspect` and looking up `AtlasSet` from `atlases`.
 
 <!-- amended 2026-12-22: the flipbooks retired --> The manifest has no anim extension any more (`sprites[*].anim`, `animAtlases`, `animTotalBytes`).
 

@@ -6,7 +6,7 @@
  * The client (20-client.md §20.4.4 adapter) maps `ManifestSpriteV2` -> `SpriteDescriptor` by
  * copying `uv -> rect`, `footV`, `aspect` and looking up the `AtlasSet` from `atlases`.
  */
-import { CREATURES_BUDGET_BYTES, MANIFEST_FOOT_V, MAX_ATLASES_PER_ZONE, compareStrings } from './types.js';
+import { CREATURES_BUDGET_BYTES, FOOT_SNAP, MANIFEST_FOOT_V, MAX_ATLASES_PER_ZONE, compareStrings } from './types.js';
 import { ZONE_ORDER } from './zones.js';
 
 export type SpriteCodec = 'webp-lossy' | 'webp-lossless';
@@ -15,7 +15,7 @@ export interface SpriteRectV2 {
   readonly atlas: string; // ManifestAtlasV2.id
   readonly px: readonly [number, number, number, number]; // x, y, w, h in level-0 texels, y down
   readonly uv: readonly [number, number, number, number]; // u0, v0, u1, v1, v up — 10-render.md SpriteFrame.rect
-  readonly footV: number; // from the bottom of the cell; 0.08
+  readonly footV: number; // from the bottom of the cell: 0.08, or where the lowest opaque texel stands
   readonly aspect: number; // w / h; 1
   readonly bodyV?: number; // share of the cell's height the creature fills (binary alpha); the renderer sizes the card by it
   readonly pixelScale: number; // output px per source px (QA only)
@@ -180,7 +180,7 @@ export function manifestErrors(m: unknown, opts: ValidateOptions = {}): string[]
       const [px, py, pw, ph] = pxT;
       const want = [px / size, 1 - (py + ph) / size, (px + pw) / size, 1 - py / size];
       if (want.some((v, i) => Math.abs(v - uvT[i]!) > UV_EPS)) err(`${id}.${side}: uv inconsistent with px`);
-      if (x.footV !== MANIFEST_FOOT_V) err(`${id}.${side}: footV ${String(x.footV)} !== ${MANIFEST_FOOT_V}`);
+      if (!isNum(x.footV) || x.footV < MANIFEST_FOOT_V - FOOT_SNAP || x.footV > 0.5) err(`${id}.${side}: footV ${String(x.footV)} outside [${MANIFEST_FOOT_V}, 0.5]`);
       if (!isNum(x.aspect) || Math.abs(x.aspect - pw / ph) > UV_EPS) err(`${id}.${side}: aspect`);
       if (x.bodyV !== undefined && (!isNum(x.bodyV) || x.bodyV <= 0 || x.bodyV > 1)) err(`${id}.${side}: bodyV ${String(x.bodyV)} outside (0, 1]`);
       if (!isNum(x.pixelScale) || typeof x.source !== 'string') err(`${id}.${side}: pixelScale/source`);

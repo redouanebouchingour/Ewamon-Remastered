@@ -104,11 +104,12 @@ describe.skipIf(!existsSync(MANIFEST_PATH))('creatures/ budget (real output)', (
     expect(manifest.zones.solenne!.length).toBeGreaterThan(0);
   });
 
-  it(`every sprite has front/back rects (footV ${MANIFEST_FOOT_V}, aspect 1), a home atlas and a thumb ≤ ${THUMB_MAX_BYTES} B`, () => {
+  it(`every sprite has front/back rects (footV from ${MANIFEST_FOOT_V}, aspect 1), a home atlas and a thumb ≤ ${THUMB_MAX_BYTES} B`, () => {
     for (const [id, s] of Object.entries(manifest.sprites)) {
       for (const side of ['front', 'back'] as const) {
         const r = s[side];
-        expect(r.footV, `${id}.${side}`).toBe(MANIFEST_FOOT_V);
+        expect(r.footV, `${id}.${side}`).toBeGreaterThanOrEqual(MANIFEST_FOOT_V);
+        expect(r.footV, `${id}.${side}`).toBeLessThan(0.3);
         expect(r.aspect, `${id}.${side}`).toBe(1);
         expect(r.px[2], `${id}.${side}`).toBe(1024);
         expect(r.px[3], `${id}.${side}`).toBe(1024);
