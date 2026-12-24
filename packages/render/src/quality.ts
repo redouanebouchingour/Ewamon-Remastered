@@ -60,11 +60,24 @@ export function isIntegratedIntel(adapter: string | null): boolean {
   return !/\barc\b|xe-hpg|xe2-hpg|alchemist|battlemage/.test(a);
 }
 
+/** No GPU at all (a driver that failed, a virtual machine), and the GPUs of phones, tablets and light laptops. */
+const WEAK = /swiftshader|llvmpipe|softpipe|basic render|\bwarp\b|\barm\b|mali|adreno|qualcomm|powervr|img-tec|samsung|xclipse/;
+/** Cards of 2016 and before, and AMD's integrated Vega (its chips say `gcn-5`, the few big cards of that name lose little). */
+const OLD = /kepler|maxwell|fermi|tesla|\bgcn\b|gcn-|terascale|radeon\(tm\) (graphics|vega|r[2-7]\b)|\b(gt|gtx|mx) ?[1-9]\d0m?\b/;
 /**
- * The "auto" preset: `low` on integrated Intel and on the WebGL2 fallback (three's WebGL backend pays far more CPU per
- * draw, and a browser without WebGPU is usually an older or weaker machine), else `high`.
+ * Could be either: WebGPU names a family, and an AMD RDNA 2 is a handheld or a 6900, a Pascal an MX150 or a 1080 Ti, an Apple chip a
+ * fanless Air or a Max. The middle until the game has measured itself (client `scene/autoQuality.ts`).
+ */
+const UNSURE = /pascal|rdna|radeon|apple|\bamd\b/;
+
+/**
+ * The "auto" preset before anything was measured: what the adapter's name gives away. `low` on integrated Intel, on phones, on old
+ * cards and on the WebGL2 fallback (three's WebGL backend pays far more CPU per draw, and a browser without WebGPU is usually
+ * an older or weaker machine), `medium` where the name covers weak and strong alike or says nothing, else `high`.
  */
 export function recommendedQuality(caps: { readonly adapter: string | null; readonly backend: 'webgpu' | 'webgl2' }): GraphicsQuality {
-  if (isIntegratedIntel(caps.adapter)) return 'low';
-  return caps.backend === 'webgl2' ? 'low' : 'high';
+  if (caps.backend === 'webgl2' || isIntegratedIntel(caps.adapter)) return 'low';
+  const a = caps.adapter?.toLowerCase() ?? '';
+  if (WEAK.test(a) || OLD.test(a)) return 'low';
+  return a === '' || UNSURE.test(a) ? 'medium' : 'high';
 }

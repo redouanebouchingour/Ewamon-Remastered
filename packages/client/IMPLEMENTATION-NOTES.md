@@ -2965,11 +2965,9 @@ the second isolated client (the component over the landing page: the foe and own
 
 ## Graphics: dynamic resolution, detail 'auto', graphics API (2026-10-27, not in the SPEC)
 
-- `scene/dynamicResolution.ts`: steps the render scale through 1 / 0.85 / 0.75 / 0.65 / 0.55 from the interval between
-  drawn frames (30-frame windows, budget 1000 / 60, or / 30 under the 30 cap). Down when a window is 12 % over budget
-  and the tick's main thread used under 80 % of it (a CPU-bound frame keeps its resolution); up after 2.5 s of good
-  windows, the wait doubling (to 40 s) when a step up is undone within 4 s. Settings › Graphics › Dynamic resolution,
-  default on. Applied with the render scale through `Renderer.setResolutionScale` (after the preset's pixel-ratio cap).
+- Dynamic resolution: `scene/dynamicResolution.ts` stepped the render scale from the interval between frames. Replaced on 2026-12-24
+  by the frame governor (below). Settings › Graphics › Dynamic resolution, default on, applied with the render scale through
+  `Renderer.setResolutionScale` (after the preset's pixel-ratio cap).
 - `graphics.detailDistance` gains `'auto'` (default): medium on the `low` preset, else max. Settings persist v2 migrates a
   stored `'max'` (the old default) to `'auto'`.
 - Settings › Graphics shows the graphics API (WebGPU / WebGL 2.0) and the adapter, from `useUiStore.renderApi` written
@@ -3664,6 +3662,31 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - `gym`, `elite` and `champion` were already composed and played in the entrances; the fight then cut to the general battle theme. Now the
   music they are met with goes on, held back a little until the turning point.
 
+## An even frame rate (2026-12-24, not in the SPEC)
+
+`scene/frameGovernor.ts` (pure; `test/frame-governor.test.ts` plays it against simulated machines) gets one sample per drawn frame: the
+interval, the tick's main thread, and the renderer's GPU clock when it has a new reading (`Renderer.gpuCost`, one frame in six is timed).
+
+- **Two rates, not a sliding one.** The player's cap, and the slow rate: every second refresh (every fourth on a fast display), 30 on 60 Hz.
+  A game that wavers between 60 and 40 feels worse than one that holds 30. 60 may cost sharpness down to a scale of 0.7; what does not fit
+  above that runs at the slow rate, where the full picture usually fits again. Floor there: 0.62.
+- **It works the scale out instead of feeling for it**: the GPU's time goes 25 % with the frame and 75 % with its pixels (measured: half the
+  size costs 0.44), so the step that fits is taken at once.
+- **It lets go only for a reason**: more than a tenth of the frames of two windows (1.5 s each) missed, and the GPU or the main thread over its
+  budget. A hitch, a compile or a zone being built changes nothing.
+- **No pumping**: up only after 6 s of calm and with room to spare; a step up undone within 20 s doubles that wait (to 5 minutes).
+- Without a GPU clock (Firefox, Safari) it tries: a step down per bad stretch, then the slow rate; a step up on trial, with the same waits.
+- `FramePacer.refreshMs` is the shortest median of the callback gaps, no longer the last: behind a busy GPU the callbacks themselves come
+  every second refresh, and the display looked like a 30 Hz one.
+
+`scene/autoQuality.ts`: Quality "Auto" starts from the adapter's name (render `recommendedQuality`: low, medium or high) and then measures. After a
+minute of play the dear quarter of its windows, at full scale, says what the frame would cost on the other presets (`PRESET_COST`); the
+answer is kept per adapter (`ewa.autoquality.v1`). `high` and `medium` share every shader, so that change is made at once; across the line to
+`low` all materials would compile again, so it waits for the next start.
+
+`scene/surfaceWarm.ts`: preparing the zone behind an edge lays out its ground and its neighbours' first (content `zoneSurfaceSteps`), 4 ms after
+each drawn frame, instead of all in the frame that crossed the 48 m line (0.4 to 1.0 s, 5.7 s where Ewa Utopia was among them).
+
 **The badge is handed over** (`won_<leagueId>`, spine §3.23): eight sculpted badges (`scene-models/badge_<id>`), in the leader's hand and then in
 yours. The result card used to say "Badge earned" a moment before the scene did; while a handover follows (`BattleUi.handover`) it leaves the badge
 and the leader's words to it, and its button is "Take the badge". A rematch, or a client that cannot stage the scene, keeps the old card.
@@ -3685,6 +3708,14 @@ world, `state/companions.ts` holds the stages the server sends.
   the card. Everybody walks round outside the ring they lie in; the fire is never crossed.
 - **Habits are not stored.** They are read from the id and the types, so an evolution can move one, when the new type leans elsewhere.
 - Not seen by other players: neither the petting nor the camp is sent.
+
+## The bells of Skyrend (2026-12-24)
+
+- The wind's clock is the wall clock since the take-off, not the sum of the steps: a frame that dropped steps would leave the wind behind the server's. Whether a step boosted is recorded with the step, so
+  a replay after a correction flies as it flew.
+- `flight.floor` (a roof) never enters the ground a landing is measured from. A bird over a house hovers; it does not land on it.
+- `AudioDirector.play` has a rate. A sound at another rate counts as another sound (its own cooldown and its own share of `maxConcurrent`), or eight bells in a row would be one.
+- The result card is not a dialog: it owns no key, because the player may still be in the air.
 
 ## Wild lives (2026-12-24, SPEC §20.5.14; content `data/wildlife.ts`, SPEC §3 "Wildlife and sights")
 
@@ -3725,11 +3756,3 @@ Weak: they do not see each other's kinds (a hunter hunts its own herd only), nob
 `fly`, and other players see their own animals, not yours.
 
 Tests: `wild-life.test.ts`, `wild-life-views.test.ts`; content `wildlife.test.ts`; server `scenes.test.ts`, `wild-director.test.ts`.
-
-## The bells of Skyrend (2026-12-24)
-
-- The wind's clock is the wall clock since the take-off, not the sum of the steps: a frame that dropped steps would leave the wind behind the server's. Whether a step boosted is recorded with the step, so
-  a replay after a correction flies as it flew.
-- `flight.floor` (a roof) never enters the ground a landing is measured from. A bird over a house hovers; it does not land on it.
-- `AudioDirector.play` has a rate. A sound at another rate counts as another sound (its own cooldown and its own share of `maxConcurrent`), or eight bells in a row would be one.
-- The result card is not a dialog: it owns no key, because the player may still be in the air.

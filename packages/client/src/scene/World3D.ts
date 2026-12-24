@@ -39,7 +39,7 @@ import type { BattleState, CreatureInstance } from '@ewa/core';
 import { DREAMRIFT_FLOORS, EMOTE_BREAKDANCE, EMOTE_MAX, FISH_REACH_M, SPECTATE_RANGE_M, WILD_MODES, WILD_TIERS, emoteLengthMs } from '@ewa/protocol';
 import type { PlayerState, ServerMessage, ServerMessageOf, SpawnState, WatchEvent, ZoneState } from '@ewa/protocol';
 import { ACTOR_POOL_SIZE, GIANT_GROW_MS, INTERIOR_SIZE, createRenderer, edgePoint, headingYaw, part3Of, zoneSurfaces } from '@ewa/render';
-import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, Renderer, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
+import type { CompileProgress, DetailDistance as RenderDetailDistance, EmoteId, FollowerPool, GraphicsQuality, Renderer, TypeName, VfxId, WeatherKind, ZoneHandle } from '@ewa/render';
 import { createAudioDirector } from '../audio/AudioDirector';
 import type { AudioDirector } from '../audio/AudioDirector';
 import { loadAudioManifest, validateAudioManifest } from '../audio/manifest';
@@ -84,7 +84,8 @@ import { applyInventoryDelta, partyCanBattle, toInventoryDelta, useSessionStore 
 import { useRealWeatherStore } from '../state/realWeather';
 import { factionSkyFor } from './factionSky';
 import { FRAME_CAP_UNLIMITED, useSettingsStore } from '../state/settings';
-import { DynamicResolution } from './dynamicResolution';
+import { QualityJudge, chosenQuality, keepQuality } from './autoQuality';
+import { FrameGovernor, slowRefreshes } from './frameGovernor';
 import { FramePacer } from './framePacer';
 import { setFishingActions, useFishingStore } from '../state/fishing';
 import { setStrikeHook } from '../state/npcFx';
@@ -393,8 +394,12 @@ class World implements World3D {
   private frames = 0;
   private frameMsSum = 0;
   private frameMsMax = 0;
-  /** Settings › Graphics › Dynamic resolution (scene/dynamicResolution.ts) */
-  private readonly dynRes = new DynamicResolution();
+  /** Settings › Graphics › Dynamic resolution: fewer pixels, or every second refresh, while frames miss the rate (scene/frameGovernor.ts) */
+  private readonly governor = new FrameGovernor();
+  private gpuReadings = 0;
+  private readonly periods = { fast: 1000 / 60, slow: 1000 / 30 };
+  /** Settings › Graphics › Quality 'auto': what this machine turned out to be (scene/autoQuality.ts) */
+  private readonly judge = new QualityJudge();
   private readonly dev = devBuild();
   /** creature atlas residency (built at boot with the sprite pool) */
   private textures: CreatureTextures | null = null;
@@ -668,6 +673,7 @@ class World implements World3D {
       canvas: this.canvas, hudCanvas: this.canvas.parentElement?.querySelector<HTMLCanvasElement>('canvas[data-hud-canvas]') ?? null, pixelRatio: this.pixelRatio(), effects: eff.effects, transcoderPath: publicDir('/basis/'), materialsUrl: publicDir('/materials/'), peopleUrl: publicDir('/people/'),
       creatureModelsUrl: publicDir('/creature-models/'), npcModelsUrl: publicDir('/npc-models/'), sceneModelsUrl: publicDir('/scene-models/'), thumbsUrl: publicDir('/creatures/thumbs/'), clock: () => performance.now(),
       quality: useSettingsStore.getState().graphics.quality,
+      autoQuality: chosenQuality,
       onCompileProgress: (p) => this.onCompileProgress(p),
       onDeviceLost: (info) => void this.recovery.onLost(info),
       beforeWarmUp: (renderer) => this.prepareBootZone(renderer),
@@ -1083,7 +1089,7 @@ class World implements World3D {
   /** The render scale × the dynamic resolution's current step. */
   private resolutionScale(): number {
     const g = useSettingsStore.getState().graphics;
-    return g.renderScale * (this.dynamicResolutionOn() ? this.dynRes.scale : 1);
+    return g.renderScale * (this.dynamicResolutionOn() ? this.governor.scale : 1);
   }
 
   /** Settings › Detail distance with 'auto' resolved: medium on the low preset, else all. */
@@ -1101,13 +1107,50 @@ class World implements World3D {
     return useSettingsStore.getState().graphics.dynamicResolution && this.renderer.backend !== 'webgl2';
   }
 
-  /** One drawn frame for the dynamic resolution: the interval since the last one and the tick's main-thread ms. */
-  private sampleDynamicResolution(intervalMs: number, cpuMs: number): void {
-    const g = useSettingsStore.getState().graphics;
-    // photo mode keeps the step it opened with: taking a picture is one long frame, and no reason to play on in fewer pixels
-    if (!this.dynamicResolutionOn() || !this.zoneLoaded || photoOpen()) return;
-    const budget = g.frameCap === 30 ? 1000 / 30 : 1000 / 60;
-    if (this.dynRes.sample(performance.now(), intervalMs, cpuMs, budget)) this.renderer.setResolutionScale?.(this.resolutionScale());
+  /** The time between frames at the player's cap, and at the governor's slow rate (equal: there is none). */
+  private framePeriods(): { readonly fast: number; readonly slow: number } {
+    const cap = useSettingsStore.getState().graphics.frameCap;
+    const refresh = this.pacer.refreshMs;
+    const out = this.periods;
+    if (cap < 0 || Number.isNaN(refresh)) { out.fast = 1000 / (cap === 30 ? 30 : 60); out.slow = 1000 / 30; return out; }
+    const per = this.pacer.refreshesPerFrame(cap);
+    out.fast = per * refresh;
+    out.slow = slowRefreshes(per, refresh) * refresh;
+    return out;
+  }
+
+  /** The rate frames are drawn at now: the player's cap, or the governor's slow one. */
+  private drawCap(): number {
+    const cap = useSettingsStore.getState().graphics.frameCap;
+    return this.governor.slow && this.dynamicResolutionOn() && cap >= 0 ? 1000 / this.framePeriods().slow : cap;
+  }
+
+  /** One drawn frame for the governor: the interval since the last one, the tick's main-thread ms, and the GPU clock when it has a new reading. */
+  private governFrames(intervalMs: number, cpuMs: number): void {
+    // photo mode keeps what it opened with: taking a picture is one long frame, and no reason to play on in fewer pixels
+    if (!this.dynamicResolutionOn() || !this.zoneLoaded || photoOpen()) { this.governor.pause(); return; }
+    const cost = this.renderer.gpuCost;
+    const fresh = cost !== undefined && cost.readings !== this.gpuReadings;
+    if (fresh) this.gpuReadings = cost.readings;
+    const { fast, slow } = this.framePeriods();
+    const before = this.governor.window;
+    if (this.governor.sample(performance.now(), intervalMs, cpuMs, fresh ? cost.ms : null, fast, slow)) this.renderer.setResolutionScale?.(this.resolutionScale());
+    const w = this.governor.window;
+    const now = this.renderer.quality;
+    if (w === null || w === before || now === undefined || useSettingsStore.getState().graphics.quality !== 'auto') return;
+    const verdict = this.judge.add(w, now, this.pixelRatio());
+    if (verdict === null) return;
+    keepQuality(this.renderer.caps.adapter, verdict);
+    // across the line to `low` every material would compile again: from the next start on
+    if (verdict !== now && verdict !== 'low' && now !== 'low') this.applyQuality(verdict);
+  }
+
+  private applyQuality(q: GraphicsQuality | 'auto'): void {
+    this.renderer.setQuality?.(q);
+    this.governor.reset();
+    this.judge.reset();
+    this.renderer.setResolutionScale?.(this.resolutionScale());
+    this.renderer.setDetailDistance?.(this.detailDistance());
   }
 
   private observeSize(): void {
@@ -1133,17 +1176,19 @@ class World implements World3D {
       useSettingsStore.subscribe(
         (s) => s.graphics.dynamicResolution,
         () => {
-          this.dynRes.reset();
+          this.governor.reset();
           this.renderer.setResolutionScale?.(this.resolutionScale());
         },
       ),
       useSettingsStore.subscribe(
         (s) => s.graphics.quality,
-        (q) => {
-          this.renderer.setQuality?.(q);
-          this.dynRes.reset();
+        (q) => this.applyQuality(q),
+      ),
+      useSettingsStore.subscribe(
+        (s) => s.graphics.frameCap,
+        () => {
+          this.governor.reset();
           this.renderer.setResolutionScale?.(this.resolutionScale());
-          this.renderer.setDetailDistance?.(this.detailDistance());
         },
       ),
       useSettingsStore.subscribe(
@@ -3435,7 +3480,7 @@ class World implements World3D {
     if (!this.running) return;
     // graphics.frameCap: draw every n-th display refresh, evenly spaced (72 fps at a cap of 60 on a 144 Hz display, not
     // 13.9 / 20.8 ms frames in turn); `framePacer.ts`
-    if (!this.pacer.frame(now, useSettingsStore.getState().graphics.frameCap)) {
+    if (!this.pacer.frame(now, this.drawCap())) {
       this.schedule();
       return;
     }
@@ -3612,7 +3657,7 @@ class World implements World3D {
     if (!this.dreamFreeze && this.photo?.developing !== true) this.renderer.frame(frameDt);
     this.listen();
     const ms = performance.now() - t0;
-    this.sampleDynamicResolution(frameDt, ms);
+    this.governFrames(frameDt, ms);
     this.frames++;
     this.frameMsSum += ms;
     if (ms > this.frameMsMax) this.frameMsMax = ms;

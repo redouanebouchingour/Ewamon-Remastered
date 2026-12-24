@@ -59,6 +59,7 @@ import { QUALITY_PROFILES, recommendedQuality, type GraphicsQuality } from './qu
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
 import { installDepthTwins } from './materials/depthTwin.js';
 import { installLeanVelocity } from './lighting/lean.js';
+import { GpuClock } from './gpuClock.js';
 import { CompilePace, installCompilePace } from './compilePace.js';
 import { hideWaiting } from './matrices.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
@@ -82,6 +83,8 @@ export interface RendererOptions {
   readonly materialsUrl?: string;
   /** Quality preset (`quality.ts`); `'auto'` picks `recommendedQuality(caps)`. Default `'high'` (the SPEC numbers). */
   readonly quality?: GraphicsQuality | 'auto';
+  /** The last word on `'auto'`, given the adapter and `recommendedQuality`'s guess (the client's own measurements). */
+  readonly autoQuality?: (adapter: string | null, guess: GraphicsQuality) => GraphicsQuality;
   /** Where `people.json` and the people's GLBs are served (§10.7.7). Default `'/people/'`; null = no character bodies (actors draw only their decal and nameplate). */
   readonly peopleUrl?: string | null;
   /** Where the 3D creature bodies (`index.json` + `<sprite id>.glb`, IMPLEMENTATION-NOTES "3D creatures") are served. Default `'/creature-models/'`; null = cards only. */
@@ -251,6 +254,8 @@ export interface Renderer {
   setQuality?(q: GraphicsQuality | 'auto'): void;
   /** The preset in effect (`'auto'` resolved). Optional for fakes. */
   readonly quality?: GraphicsQuality;
+  /** What a frame costs the GPU (`gpuClock.ts`): the last timed frame (ms, null = cannot be timed here) and how many were timed. Optional for fakes. */
+  readonly gpuCost?: { readonly ms: number | null; readonly readings: number };
   /** Detail distance addition (`zone/detail.ts`): grass tufts, flowers, pebbles and ambient motes within 4 / 8 / 16 m of the player, or all. Optional for fakes. */
   setDetailDistance?(d: DetailDistance): void;
   resize(cssWidth: number, cssHeight: number): void;
@@ -540,6 +545,7 @@ function createWarmupGeometry(): BufferGeometry {
 }
 
 const _focusFallback = new Vector3();
+const NO_GPU_COST = Object.freeze({ ms: null, readings: 0 });
 
 /** Concurrent `compileAsync` calls of a blocking pre-compile (boot, a zone's phase 1; H4): several pipelines in flight. */
 export const COMPILE_CONCURRENCY = 8;
@@ -698,12 +704,14 @@ class RendererHost implements Renderer, HostContext {
   private passes: PassSwitches = ALL_PASSES_ON;
   private requestedPr: number;
   private resolutionScale = 1;
+  private readonly gpuClock: GpuClock | null;
   /** Background compile runs under way, and the queues somebody waits for (`compilePace.ts`). */
   private readonly pacedRuns = new Set<CompileRun>();
   private readonly pace = new CompilePace();
   /** A unit the player is looking for (`wantedUnit`) compiles now: it does not take its time. */
   private wanted = false;
   private blockingQueues = 0;
+  private readonly autoQuality: () => GraphicsQuality;
   /** The foliage's depth goes first (`materials/depthTwin.ts`); off only to compare. */
   depthTwins = true;
   quality: GraphicsQuality;
@@ -737,7 +745,9 @@ class RendererHost implements Renderer, HostContext {
     this.renderer = gpu;
     this.effectsFlags = o.effects ?? ALL_EFFECTS;
     this.requestedPr = o.pixelRatio;
-    this.quality = o.quality === 'auto' ? recommendedQuality(caps) : o.quality ?? 'high';
+    const guess = recommendedQuality(caps);
+    this.autoQuality = () => o.autoQuality?.(caps.adapter, guess) ?? guess;
+    this.quality = o.quality === 'auto' ? this.autoQuality() : o.quality ?? 'high';
     this.clock = o.clock ?? null;
     this.peopleUrl = o.peopleUrl === undefined ? '/people/' : o.peopleUrl;
     this.creatureModelsUrl = o.creatureModelsUrl === undefined ? '/creature-models/' : o.creatureModelsUrl;
@@ -780,6 +790,7 @@ class RendererHost implements Renderer, HostContext {
     this.scene.add(this.precipitation.object);
     this.post = new PostStack(gpu, this.scene, this.camera3, backend, this.effectsFlags, this.passes, this.quality);
     const trackTs = caps.timestampQuery && o.trackTimestamp === true;
+    this.gpuClock = trackTs ? null : GpuClock.create(gpu);
     // B1 / B2: one inspector always — it counts the shadow-map draw calls of every frame; timing only when tracked
     this.inspector = new PassTimer((rt) => this.classifyRender(rt), trackTs, () => gpu.info);
     gpu.inspector = this.inspector;
@@ -1833,7 +1844,7 @@ class RendererHost implements Renderer, HostContext {
 
   setQuality(q: GraphicsQuality | 'auto'): void {
     if (this.disposed) return;
-    const next = q === 'auto' ? recommendedQuality(this.caps) : q;
+    const next = q === 'auto' ? this.autoQuality() : q;
     if (next === this.quality) return;
     this.quality = next;
     this.lighting.setShadowMaps(QUALITY_PROFILES[next].sunShadowMap, QUALITY_PROFILES[next].actorShadowMap);
@@ -1905,6 +1916,8 @@ class RendererHost implements Renderer, HostContext {
   }
 
   get pixelRatio(): number { return this.renderer.getPixelRatio(); }
+
+  get gpuCost(): { readonly ms: number | null; readonly readings: number } { return this.gpuClock ?? NO_GPU_COST; }
 
   setPlayback(k: number): void {
     this.playback = Number.isFinite(k) ? Math.min(3, Math.max(1, k)) : 1;
@@ -1982,6 +1995,7 @@ class RendererHost implements Renderer, HostContext {
 
   private frameSteps(dtMs: number): void {
     const t0 = this.clock !== null ? this.clock() : 0;
+    this.gpuClock?.begin();
     this.advanceStaleFrame();
     const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
     const scaled = dt * this.scale;
@@ -2035,6 +2049,7 @@ class RendererHost implements Renderer, HostContext {
     this.frameCounts = this.readCounts();
     // (7) GPU timestamps
     this.timestamps.poll();
+    if (this.gpuClock !== null) { this.gpuClock.end(); this.statsRecord.gpuMs = this.gpuClock.ms; }
     this.statsRecord.frameMs = this.clock !== null ? this.clock() - t0 : 0;
   }
 
@@ -2069,6 +2084,7 @@ class RendererHost implements Renderer, HostContext {
     if (this.disposed) return;
     this.disposed = true;
     if (this.warmRun !== null) this.warmRun.run.cancelled = true;
+    this.gpuClock?.dispose();
     this.hud.dispose();
     this.stage.dispose();
     this.actors.dispose();

@@ -52,10 +52,13 @@ describe('auto quality', () => {
     expect(isIntegratedIntel(null)).toBe(false);
   });
 
-  it('picks low on integrated Intel, medium on the WebGL2 fallback, else high', () => {
+  it('picks by the name: low where it is weak, medium where it covers weak and strong alike, else high', () => {
     expect(recommendedQuality({ adapter: 'intel gen-9', backend: 'webgpu' })).toBe('low');
     expect(recommendedQuality({ adapter: 'ANGLE (Intel, Intel(R) HD Graphics 520)', backend: 'webgl2' })).toBe('low');
     expect(recommendedQuality({ adapter: null, backend: 'webgl2' })).toBe('low');
-    expect(recommendedQuality({ adapter: 'apple metal-3', backend: 'webgpu' })).toBe('high');
+    const on = (adapter: string | null): string => recommendedQuality({ adapter, backend: 'webgpu' });
+    for (const a of ['google swiftshader', 'arm valhall', 'qualcomm adreno-7xx', 'nvidia maxwell', 'nvidia kepler', 'amd gcn-5']) expect(on(a), a).toBe('low');
+    for (const a of ['apple metal-3', 'apple common-3d', 'amd rdna-2', 'amd rdna-3', 'nvidia pascal', null]) expect(on(a), String(a)).toBe('medium');
+    for (const a of ['nvidia turing', 'nvidia ampere', 'nvidia lovelace', 'intel xe-hpg']) expect(on(a), a).toBe('high');
   });
 });

@@ -20,7 +20,7 @@ export type InputAction =
   | 'challenge' | 'rotateLeft' | 'rotateRight' | 'viewMode' | 'party' | 'box' | 'bag' | 'journal' | 'map' | 'pvp' | 'dreamrift' | 'professor' | 'buddyTalk' | 'pushToTalk' | 'photoMode' | 'pause' | 'toggleHud'
   | 'sneak' | 'throwOrb' | 'cycleOrb' | 'leadStrike';
 
-/** Quality preset (render `quality.ts`); 'auto' = low on integrated Intel GPUs and on WebGL 2.0, else high. */
+/** Quality preset (render `quality.ts`); 'auto' = the adapter's name first (`recommendedQuality`), then what a minute of play measured (scene/autoQuality.ts). */
 export type GraphicsQualitySetting = 'auto' | 'low' | 'medium' | 'high';
 /**
  * Frames per second the world renders at most; 0 = the display's refresh rate, `FRAME_CAP_UNLIMITED` = as fast as the
@@ -38,7 +38,7 @@ export const FRAME_CAP_UNLIMITED = -1;
 export interface GraphicsSettings {
   readonly reducedEffects: boolean;
   readonly renderScale: 0.75 | 1;
-  /** lowers the resolution below the render scale while frames miss the frame rate (scene/dynamicResolution.ts) */
+  /** lowers the resolution below the render scale, then the rate to an even half, while frames miss the frame rate (scene/frameGovernor.ts) */
   readonly dynamicResolution: boolean;
   readonly quality: GraphicsQualitySetting;
   readonly frameCap: FrameCap;

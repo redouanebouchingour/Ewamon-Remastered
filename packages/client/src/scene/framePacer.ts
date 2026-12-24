@@ -22,13 +22,19 @@ export class FramePacer {
   private head = 0;
   private lastCallback = -1;
   private lastDrawn = -1;
-  /** the display's refresh interval (ms), NaN until a few callbacks were seen */
+  /**
+   * The display's refresh interval (ms), NaN until a few callbacks were seen: the shortest median so far, since callbacks come late
+   * while the GPU is behind (every second or third refresh) but never early. Forgotten on `reset` (another display, perhaps).
+   */
   refreshMs = Number.NaN;
 
-  /** Back to "draw the next frame" (start, a visible tab again); the refresh estimate is kept. */
+  /** Back to "draw the next frame" (start, a visible tab again), and the refresh is looked at anew. */
   reset(): void {
     this.lastCallback = -1;
     this.lastDrawn = -1;
+    this.count = 0;
+    this.head = 0;
+    this.refreshMs = Number.NaN;
   }
 
   /**
@@ -84,6 +90,7 @@ export class FramePacer {
       }
       s[j + 1] = v;
     }
-    this.refreshMs = n % 2 === 1 ? s[(n - 1) >> 1]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
+    const median = n % 2 === 1 ? s[(n - 1) >> 1]! : (s[n / 2 - 1]! + s[n / 2]!) / 2;
+    this.refreshMs = Number.isNaN(this.refreshMs) ? median : Math.min(this.refreshMs, median);
   }
 }

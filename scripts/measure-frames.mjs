@@ -2,7 +2,7 @@
 // time between drawn frames (p50 / p95 / p99 / worst), the main thread's and the GPU's own milliseconds, the GPU's per render
 // pass, and every hitch with what ran in it (garbage, a pipeline, the static shadow map, a long task).
 //   node scripts/measure-frames.mjs --base http://localhost:5208 --password <pw> [--places mirevale,skyrend,mire,battle,utopia]
-//     [--users pf_] [--seconds 20] [--settle 12] [--cap 60] [--dyn on|off] [--quality auto] [--out <dir>] [--profile] [--eval <js>] [--size 1440x900]
+//     [--users pf_] [--seconds 20] [--settle 12] [--cap 60] [--dyn on|off] [--quality auto] [--out <dir>] [--profile] [--still] [--eval <js>] [--size 1440x900]
 // Each place has an account of its own, `<users><place>`, already standing there (seed:progression, then players.zone_id / x / z).
 // Two bases, one Chrome and one place after the other in turn, is a paired run: --base http://localhost:5208,http://localhost:5209 --rounds 3
 // --ab <file.mjs> (default export: [{ name, on, off }], page JavaScript): instead of playing, switches each on and off in turn in the standing
@@ -79,7 +79,9 @@ const PLACES = {
   battle: { battle: true },
 };
 
-let gpu = await takeGpu();
+/** After this long with others waiting, the rest of the pairs queue again. */
+const TURN_MS = 200_000;
+let gpu = await takeGpu(); let turn = Date.now();
 const profile = arg('chrome-profile', null) ?? mkdtempSync(join(tmpdir(), 'ewa-frames-'));
 const chrome = spawn(process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', `--remote-debugging-port=${port}`, '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist',
   '--mute-audio', '--no-first-run', '--enable-precise-memory-info', `--window-size=${W},${H}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
@@ -94,8 +96,8 @@ try {
   let page;
   for (let i = 0; i < 60 && !page; i++) { await sleep(250); page = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((t) => t.find((x) => x.type === 'page')).catch(() => undefined); }
   const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r));
-  let id = 0; const pend = new Map(); let trace = []; let traced = null;
-  ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id) { pend.get(d.id)?.(d); pend.delete(d.id); } else if (d.method === 'Tracing.dataCollected') { for (const e of d.params.value) trace.push(e); } else if (d.method === 'Tracing.tracingComplete') traced?.(); });
+  let id = 0; const pend = new Map(); let trace = []; let traced = null; const said = [];
+  ws.addEventListener('message', (m) => { const d = JSON.parse(m.data); if (d.id) { pend.get(d.id)?.(d); pend.delete(d.id); } else if (d.method === 'Tracing.dataCollected') { for (const e of d.params.value) trace.push(e); } else if (d.method === 'Tracing.tracingComplete') traced?.(); else if (d.method === 'Runtime.exceptionThrown') said.push(`exception: ${d.params.exceptionDetails.exception?.description?.slice(0, 500)}`); else if (d.method === 'Runtime.consoleAPICalled' && /error|warning/.test(d.params.type)) said.push(`${d.params.type}: ${d.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 400)}`); });
   const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   const ev = async (js) => { const r = await send('Runtime.evaluate', { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true, timeout: 60000 }); if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description ?? 'eval'); return r.result?.result?.value; };
   const key = async (k, code, vk) => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk }); await sleep(80); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); };
@@ -104,23 +106,29 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: PROBE });
   const all = [];
   for (let round = 0; round < (arg('ab', null) !== null ? 1 : rounds); round++) for (const place of places) {
-    if (gpu.others() > 0) { gpu.release(); gpu = await takeGpu(); }   // a pair is one turn; whoever waits goes between two
+    if (Date.now() - turn > TURN_MS && gpu.others() > 0) { gpu.release(); gpu = await takeGpu(); turn = Date.now(); }   // never inside a pair
     const order = round % 2 === 0 ? bases : [...bases].reverse();
     for (const base of order) {
+      said.length = 0;
       const P = PLACES[place]; if (P === undefined) throw new Error(`no place ${place}`);
       await send('Page.navigate', { url: `${base}/icons/site.webmanifest` }); await sleep(700);
       const li = await ev(`const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify({ username: users + place, password }))} }); const j = await r.json(); if (!r.ok) return JSON.stringify(j); localStorage.setItem('ewa.refresh.v1', j.refresh); localStorage.setItem('ewa.disclaimer.v1', '1'); localStorage.setItem('ewa.settings', ${JSON.stringify(JSON.stringify({ state: { graphics }, version: 3 }))}); return 'ok';`);
       if (li !== 'ok') throw new Error(`login ${place}: ${li}`);
       await send('Page.navigate', { url: `${base}/play?dev=1` });
       let ok = false; for (let i = 0; i < 900 && !ok; i++) { await sleep(200); ok = (await ev(`try { return performance.getEntriesByName('ewa:first-frame').length > 0 && __ewaWorld.debug().zoneLoaded === true } catch { return false }`)) === true; }
-      if (!ok) throw new Error(`${place}: the world never came`);
+      if (!ok) {   // say what the page says, and go on with the next
+        const why = await ev(`let d = null; try { const x = __ewaWorld.debug(); d = { ready: x.ready, zone: x.zone, zoneLoaded: x.zoneLoaded, firstFrame: x.firstFrame, connection: x.connection, lastError: x.lastError }; } catch (e) { d = String(e); } return JSON.stringify({ d, text: document.body.innerText.slice(0, 400), marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('ewa:')).map((m) => m.name.slice(4) + ' ' + Math.round(m.startTime)) });`).catch(String);
+        console.log(`\n== ${place} ${base.split(':').pop()}: THE WORLD NEVER CAME\n  ${why}\n  ${said.slice(-12).join('\n  ')}`);
+        if (out !== null) { const s = await send('Page.captureScreenshot', { format: 'jpeg', quality: 85 }); writeFileSync(join(resolve(out), `${place}-never.jpg`), Buffer.from(s.result.data, 'base64')); }
+        continue;
+      }
       // always noon, always dry: the clock and the weather must not decide who wins
       await ev(`const r = __ewaWorld.renderer; const t = r.setTimeOfDay.bind(r); t(${arg('time', '0.5')}); r.setTimeOfDay = () => {}; const we = r.setWeather?.bind(r); if (we) { we('none'); r.setWeather = () => {}; } ${arg('eval', '')}; return 1;`);
       // the save remembers where the last run stopped: everybody starts from the same spot, looking the same way
       if (P.home) await ev(`await __ewaWorld.walkTo(${P.home[0] - 1.5}, ${P.home[1]}, true, 9000); await __ewaWorld.walkTo(${P.home[0]}, ${P.home[1]}, false, 5000); return 1;`);
       await sleep(settle * 1000);
       await ev(`const b = [...document.querySelectorAll('button')].find((x) => /^(continue|close|later|got it|skip|not now)$/i.test((x.textContent ?? '').trim())); b?.click(); return 1;`);
-      if (P.ride) { await key('v', 'KeyV', 86); await sleep(1500); }
+      if (P.ride && !flag('still')) { await key('v', 'KeyV', 86); await sleep(1500); }
       if (P.battle) { await ev(`await __ewaWorld.walkTo(-42, 38.2, false, 6000); return 1;`); await sleep(600); for (let i = 0; i < 40; i++) { if (await ev(`return __ewaWorld.debug().battle !== null`)) break; await key('e', 'KeyE', 69); await sleep(700); } await sleep(9000); }
       if (arg('ab', null) !== null) {
         const list = (await import(pathToFileURL(resolve(arg('ab'))).href)).default; const n = Number(arg('frames', '40'));
@@ -145,7 +153,7 @@ try {
       await send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: cats, recordMode: 'recordContinuously' } });
       if (flag('profile')) { await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 250 }); await send('Profiler.start'); await sleep(1500); }
       const c0 = cpuTimes();
-      await ev(`__fr.start(); __fr.reset(); ${P.act ? `void ${P.act};` : ''} return 1;`);
+      await ev(`__fr.start(); __fr.reset(); ${P.act && !flag('still') ? `void ${P.act};` : ''} return 1;`);
       if (P.battle) { const until = Date.now() + seconds * 1000; while (Date.now() < until) { const d = await ev(`return __ewaWorld.debug().battle`); if (d === null) break; if (d.phase === 'selecting' || d.phase === 'replacement') await key('1', 'Digit1', 49); await sleep(900); } } else await sleep(seconds * 1000);
       const c1 = cpuTimes();
       const prof = flag('profile') ? await send('Profiler.stop') : null;
