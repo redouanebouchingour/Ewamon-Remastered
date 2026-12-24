@@ -57,6 +57,9 @@ import { GROVE_GRADE, type GradePalette } from './post/grade.js';
 import { POST_PARAMS, ALL_PASSES_ON, GRAPH_PASSES, NO_LENS, PostStack, type PassSwitches, type SceneLens } from './post/pipeline.js';
 import { QUALITY_PROFILES, recommendedQuality, type GraphicsQuality } from './quality.js';
 import { DETAIL_DISTANCE_M, setDetailFocus, setDetailRadius, setLodScale, setMeadowShare, type DetailDistance } from './zone/detail.js';
+import { installDepthTwins } from './materials/depthTwin.js';
+import { installLeanVelocity } from './lighting/lean.js';
+import { hideWaiting } from './matrices.js';
 import { setWaterBackdrop } from './materials/waterBackdrop.js';
 import type { NpcModels } from './stage/npcModels.js';
 import {
@@ -679,6 +682,8 @@ class RendererHost implements Renderer, HostContext {
   private passes: PassSwitches = ALL_PASSES_ON;
   private requestedPr: number;
   private resolutionScale = 1;
+  /** The foliage's depth goes first (`materials/depthTwin.ts`); off only to compare. */
+  depthTwins = true;
   quality: GraphicsQuality;
   private cssW = 1;
   private cssH = 1;
@@ -733,6 +738,7 @@ class RendererHost implements Renderer, HostContext {
     this.camera3 = new PerspectiveCamera(CAMERA_PARAMS.fovV, cssW / cssH, CAMERA_PARAMS.near, CAMERA_PARAMS.far);
     for (const l of CAMERA_LAYERS) this.camera3.layers.enable(l);
     this.scene.name = 'ewa:scene';
+    this.scene.matrixAutoUpdate = false;   // it never moves; three would force every matrix below it, every walk (`matrices.ts`)
 
     // Library (needs the KTX2 loader from step 5; its maps are resolved before step 8).
     this.materials = createMaterialLibrary(gpu, ktx2, o.materialsUrl ?? '/materials/');
@@ -770,6 +776,10 @@ class RendererHost implements Renderer, HostContext {
     this.warmObjects.push(...subsystems.warmup(this));
     for (const w of this.warmObjects) this.warmSubsystem.add(w);
     this.persistent.push(...(subsystems.persistent?.(this) ?? []));
+    hideWaiting(this.scene);
+    installLeanVelocity();
+    this.lighting.sunShadow.setStill(() => (this.zone !== null && !isDisposedHandle(this.zone) ? this.zone.group : null));
+    installDepthTwins(gpu, this.camera3, () => this.depthTwins);
     this.installCompileAbort();
     this.installBuildKeep();
     this.installPipelineHold();
@@ -1276,7 +1286,7 @@ class RendererHost implements Renderer, HostContext {
 
   private ungate(o: Object3D): void {
     o.traverse((x) => { const m = this.gated.get(x); if (m !== undefined) { x.layers.mask = m; this.gated.delete(x); } });
-    this.lighting.refreshShadows();
+    this.lighting.sunShadow.refreshSoon();
   }
 
   private isGated(o: Object3D): boolean {

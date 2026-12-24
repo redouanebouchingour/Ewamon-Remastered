@@ -14,7 +14,7 @@
  * One state per page (the scatter instancing is installed once per page too); the renderer writes it.
  */
 import { Vector4 } from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import { passUniform } from '../perPass.js';
 import type { UniformNode } from 'three/webgpu';
 
 export type DetailDistance = 'close' | 'medium' | 'far' | 'max';
@@ -54,7 +54,7 @@ export interface DetailState {
 }
 
 export const detailState: DetailState = {
-  uniform: uniform(new Vector4(0, 0, UNLIMITED_M, DETAIL_FADE_M)).setName('ewaDetailField'),
+  uniform: passUniform(new Vector4(0, 0, UNLIMITED_M, DETAIL_FADE_M)).setName('ewaDetailField'),
   focusX: 0,
   focusZ: 0,
   radius: Infinity,

@@ -12,6 +12,7 @@ import {
   Fn, If, abs, atan, cameraPosition, cross, distance, dot, exp, float, floor, fract, length, luminance, max, mix, normalize, positionWorld, pow, select, sign,
   smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
+import { passUniform } from '../perPass.js';
 import { DRAIN_TINT } from '../materials/harvest.js';
 import { SKY_STOPS } from './skyPaint.js';
 
@@ -47,7 +48,7 @@ export interface HorizonUniforms {
 }
 export function createHorizonUniforms(): HorizonUniforms {
   return {
-    horizon: uniform(new Vector3(0.4, 0.6, 0.8)), glow: uniform(new Vector3(0.8, 0.8, 0.7)), glowAmt: uniform(0), sunFlat: uniform(new Vector3(1, 0, 0)), drain: uniform(0),
+    horizon: passUniform(new Vector3(0.4, 0.6, 0.8)), glow: passUniform(new Vector3(0.8, 0.8, 0.7)), glowAmt: passUniform(0), sunFlat: passUniform(new Vector3(1, 0, 0)), drain: passUniform(0),
   };
 }
 

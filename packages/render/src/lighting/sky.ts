@@ -18,6 +18,7 @@ import { SKY_DRESS, createHorizonUniforms, createSkyDress, nightShare, paintedSk
 import { createCloudTexture } from './skyClouds.js';
 import { skyPart, type SkyPaint } from './skyPaint.js';
 import { luminance709 } from './color.js';
+import { LeanEnvironment } from './lean.js';
 import { drainShare } from '../materials/harvest.js';
 import { DEFAULT_CLOUD_COVERAGE } from './weather.js';
 
@@ -205,7 +206,10 @@ export class SkyController {
     if (this.disposed) return;
     const rt = this.pmrem.fromScene(this.envScene, 0, 0.1, 400, this.target ? { size: PMREM_SIZE, renderTarget: this.target } : { size: PMREM_SIZE });
     this.target = rt;
-    if (this.scene.environment !== rt.texture) this.scene.environment = rt.texture;
+    if (this.scene.environment !== rt.texture) {
+      this.scene.environment = rt.texture;
+      (this.scene as unknown as { environmentNode: Node | null }).environmentNode = new LeanEnvironment(rt.texture, rt.height) as unknown as Node;
+    }
     // a drained sky keeps `drainLight` of its light and the environment is normalised by what is baked
     this.norm = skyNormalization(this.mean * lerp(1, SKY_DRESS.drainLight, drainShare(this.harvest)));
     this.scene.environmentIntensity = this.envIntensity * this.norm;
@@ -217,7 +221,10 @@ export class SkyController {
     if (this.disposed) return;
     this.disposed = true;
     this.scene.remove(this.sky);
-    if (this.scene.environment === this.target?.texture) this.scene.environment = null;
+    if (this.scene.environment === this.target?.texture) {
+      this.scene.environment = null;
+      (this.scene as unknown as { environmentNode: Node | null }).environmentNode = null;
+    }
     for (const s of [this.sky, this.envSky]) { s.geometry.dispose(); (s.material as NodeMaterial).dispose(); }
     this.clouds.dispose();
     this.target?.dispose();

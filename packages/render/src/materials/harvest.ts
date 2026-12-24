@@ -4,8 +4,9 @@
  */
 import { Vector2, Vector4 } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
-import { distance, float, luminance, mix, positionWorld, smoothstep, uniform, vec2, vec3 } from 'three/tsl';
+import { distance, float, luminance, mix, positionWorld, smoothstep, vec2, vec3 } from 'three/tsl';
 import type { HarvestLevel } from '../descriptors.js';
+import { passUniform } from '../perPass.js';
 import { createOcclusionUniforms, type OcclusionState } from './occlusion.js';
 import { CLOUDS } from './clouds.js';
 import { createWaterBackdrop, type WaterBackdrop } from './waterBackdrop.js';
@@ -42,16 +43,16 @@ export const PUSHERS = 4;
 
 export function createSharedUniforms(): SharedUniforms {
   return {
-    harvestLevel: uniform(0).setName('ewaHarvestLevel'),
-    harvestWave: uniform(new Vector4(0, 0, 0, 0)).setName('ewaHarvestWave'),
-    wetness: uniform(0).setName('ewaWetness'),
-    windTime: uniform(0).setName('ewaWindTime'),
-    windDir: uniform(new Vector2(0.8, 0.6)).setName('ewaWindDir'),
-    timeOfDay: uniform(0.5).setName('ewaTimeOfDay'),
+    harvestLevel: passUniform(0).setName('ewaHarvestLevel'),
+    harvestWave: passUniform(new Vector4(0, 0, 0, 0)).setName('ewaHarvestWave'),
+    wetness: passUniform(0).setName('ewaWetness'),
+    windTime: passUniform(0).setName('ewaWindTime'),
+    windDir: passUniform(new Vector2(0.8, 0.6)).setName('ewaWindDir'),
+    timeOfDay: passUniform(0.5).setName('ewaTimeOfDay'),
     occlusion: createOcclusionUniforms(),
-    push: Array.from({ length: PUSHERS }, (_, i) => uniform(new Vector4(0, 0, 1, 0)).setName(`ewaPush${i}`)),
-    clouds: uniform(new Vector4(0, 0.35, CLOUDS.scale, CLOUDS.driftMps)).setName('ewaClouds'),
-    frost: uniform(0).setName('ewaFrost'),
+    push: Array.from({ length: PUSHERS }, (_, i) => passUniform(new Vector4(0, 0, 1, 0)).setName(`ewaPush${i}`)),
+    clouds: passUniform(new Vector4(0, 0.35, CLOUDS.scale, CLOUDS.driftMps)).setName('ewaClouds'),
+    frost: passUniform(0).setName('ewaFrost'),
     waterBackdrop: createWaterBackdrop(),
   };
 }

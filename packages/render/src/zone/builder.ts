@@ -53,6 +53,7 @@ import { isScatterMesh, scatterHarvest, type ScatterMesh } from './instancing.js
 import type { Palette, PropGeo } from './types.js';
 import { buildWaterMesh } from './water.js';
 import { CARD_RENDER_ORDER, splitByClass } from './split.js';
+import { stillRoot } from '../matrices.js';
 
 export interface ZoneBuildDeps {
   readonly materials: Pick<MaterialLibrary, 'get' | 'preload' | 'preloadHero' | 'evictExcept'>;
@@ -591,6 +592,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
 
   root.userData[HOUSINGS_KEY] = housingTags;
   root.traverse((o) => { if ((o as Mesh).isMesh === true) ZONE_MESHES.add(o); });
+  const touch = stillRoot(root);
   if (deps.scene) deps.scene.add(root);
 
   let disposed = false;
@@ -622,7 +624,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       if (disposed) return 0;
       if (interiorSystem) {
         const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        interiorSystem.step(lastStepMs < 0 ? 0 : now - lastStepMs);
+        if (interiorSystem.step(lastStepMs < 0 ? 0 : now - lastStepMs)) touch();
         lastStepMs = now;
       }
       const far = chunks.update(camera, (cameraObject as Object3D & { isCamera?: boolean }).isCamera ? cameraObject as never : null);

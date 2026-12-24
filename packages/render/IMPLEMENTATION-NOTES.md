@@ -4058,6 +4058,35 @@ come apart course by course. Nothing about the rule has to be looked up while th
 - The two shots cut inside the ring like the face-off does. The leader's is taken from their own front (their body's axis), not from the
   battle's: trainers stand off the axis and the first try had every leader in profile.
 
+## A frame on a laptop (2026-12-24, not in the SPEC)
+
+Measured in the real client (production build, `node scripts/measure-frames.mjs`), quality `low`, 1440 x 844, Intel UHD of a 13th-gen Core: nine
+tenths of the GPU's frame was the one scene pass, and four fifths of that the arithmetic of its pixels. The same scene in a flat colour took 5 of
+29 ms in Mirevale and 9 of 90 in the tall grass of the Mire Route; half the size took 0.44 of the time; no single group of objects stood out.
+
+- **Foliage in two steps** (`materials/depthTwin.ts`). A meadow is ten and more layers of alpha-tested cards, each running 1,300 lines of
+  shader. Every card material has a twin that writes depth only (leaf outline, wind, the fade before the camera), and the scene pass draws all
+  twins first. What is hidden is then turned away by the depth test. Hooked into `Renderer._renderObjects`, so nothing joins the scene graph and
+  `compileAsync` brings the twins' pipelines along. Its velocity output must stay out of the graph: three's node remembers an object's last
+  matrix once per use. The twin lies behind its card by a `polygonOffset`: two programs need not agree on a position's last bit.
+  Drawing the ground last as well was tried: no gain.
+- **The same picture from fewer instructions** (`lighting/lean.ts`). Motion vectors: three multiplies four 4 x 4 matrices per pixel; the vertices
+  do it now. Shadows: ten sines and ten cosines per pixel became one of each (the five taps are a constant disk, turned), and the maps are
+  read only where they can darken something: not on a side turned from the sun, not past their fade, not where the zone's own shadow is full.
+  The baked sky: face and place once per direction, not once per read. `mapAt`: no `Texture.matrix` for maps that have none. The fade before
+  the camera asks first whether a pixel lies behind the player.
+- **Matrices only where something can have moved** (`matrices.ts`). three recomputed every object's matrix before every render call of the scene
+  (the picture, the actors' shadows, the static shadows). The scene's own matrix no longer forces those below it; a zone's tree is walked when
+  something in it moved; the hidden signature moves are not walked at all; shadow passes use the matrices the picture just made, and the actors'
+  pass does not look through the zone. **Whoever moves an object under a zone's root** and leaves it visible calls the builder's `touch` or waits
+  up to 30 frames; showing a hidden one is noticed.
+- **Shader builds beside the game** (`compilePace.ts`). three builds a program in three stages of 25 to 40 ms and all three fell between the same two
+  frames; in a background run each stage now waits for a frame. (The attempt of 2026-12-19 changed `scheduler.yield` for everybody; this
+  one is per build, and off as soon as somebody waits for the zone.)
+- **A clock for the GPU** (`gpuClock.ts`): one frame in six, timestamps on its passes, in buffers made once. The client's governor steers by it.
+- **Auto quality** (`recommendedQuality`): weak and old families start `low`, families that hold weak and strong cards alike (AMD RDNA, NVIDIA Pascal,
+  Apple) start `medium` instead of `high`; the client corrects it from its own measurements.
+
 ## Companions (2026-12-24, SPEC §10.7.9)
 
 `sprites/creatureTender.ts` over the clip that plays, `CharacterPool.setReach` for the trainer's hand, `FollowerPool.hold` / `setManner` / `startAt` and a
@@ -4073,6 +4102,13 @@ follower that waits for an owner who walks up to it.
   (`EWA_ALL=1`: all 186 of the Dex, 25 s): the wrist ends 7 cm over the point by design, 95 % within 20 cm, the worst (Shagtusk's shaggy chest) 38.
 - `setReach` bends the knees by how low the point is (all the way below 0.3 of the trainer's height) and the back by how far it is.
 
+## The bells of Skyrend (2026-12-24)
+
+- `worldfx/windBells.ts` wears the thrown orbs' material on purpose: same four attributes (position, normal, colour, `ewaGlow`), so poles, bells, socks, lamps and streamers add no program. Only the air
+  (streaks, rings, a lamp's card) is one, and it compiles behind the first view.
+- The shared `windDir` uniform is left alone. Clouds and grass multiply it with time, so turning it makes them jump; the streamers and streaks integrate a direction of their own on the CPU.
+- A lamp's card grows with the distance at night, so eight lamps read as eight stars from the far side of the town. It is not a light and takes none of the budget.
+
 ## Wild lives (2026-12-24; client notes under the same heading)
 
 - **`CreatureBillboard.setRigRate(n)`**: a rigged body steps its clips every `n`th frame, by the time and the way of all of them, so it neither
@@ -4083,10 +4119,3 @@ follower that waits for an owner who walks up to it.
 - **`SkyShadow`** (`sprites/skyShadow.ts`): the shadow of something long and high, 22 of the pool's own contact decals along a winding line,
   each laid on the ground under it. No program and no material: the actor shadow map does not reach that high, and one more program for nine
   seconds an hour is not worth it.
-
-## The bells of Skyrend (2026-12-24)
-
-- `worldfx/windBells.ts` wears the thrown orbs' material on purpose: same four attributes (position, normal, colour, `ewaGlow`), so poles, bells, socks, lamps and streamers add no program. Only the air
-  (streaks, rings, a lamp's card) is one, and it compiles behind the first view.
-- The shared `windDir` uniform is left alone. Clouds and grass multiply it with time, so turning it makes them jump; the streamers and streaks integrate a direction of their own on the CPU.
-- A lamp's card grows with the distance at night, so eight lamps read as eight stars from the far side of the town. It is not a light and takes none of the budget.

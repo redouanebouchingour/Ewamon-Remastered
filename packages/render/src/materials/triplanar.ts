@@ -11,8 +11,19 @@
 import type { Node, TextureNode } from 'three/webgpu';
 import { Fn, If, dFdx, dFdy, max, normalWorldGeometry, positionWorld, texture, vec3 } from 'three/tsl';
 
+/**
+ * A material map read at `at`. three also multiplies the uv by `Texture.matrix` for every map of every pixel; ours is always the
+ * identity, so that is left out. (On the clone: three's `texture()` turns it on again for each.)
+ */
+export function mapAt(base: TextureNode, at: Node): Node<'vec4'> {
+  const t = texture(base, at as never) as unknown as Node<'vec4'> & { setUpdateMatrix(on: boolean): unknown };
+  t.setUpdateMatrix(false);
+  return t;
+}
+
 /** A projection counts from this share of the normal on: ground up to about 14 degrees steep takes the one from above alone. */
 export const TRIPLANAR_FROM = 0.24;
+interface Graded { grad(x: Node, y: Node): Node<'vec4'> }
 
 /**
  * Keijiro's StandardTriplanar blend over the world-space position, using the geometry's world normal
@@ -30,14 +41,14 @@ export function triplanarSample(base: TextureNode, scale: Node<'float'>, positio
   const n = normal.abs().normalize();
   const w = max(n.sub(TRIPLANAR_FROM), 0);
   const bf = w.div(w.dot(vec3(1.0)));
-  const top = texture(base, pos.zx.mul(scale));
+  const top = mapAt(base, pos.zx.mul(scale));
   return Fn(() => {
     const p = pos.mul(scale).toVar();
     const dx = dFdx(p).toVar(); const dy = dFdy(p).toVar();
     const b = bf.toVar();
     const c = top.mul(b.y).toVar();
-    If(b.x.greaterThan(0), () => { c.addAssign(texture(base, p.yz).grad(dx.yz, dy.yz).mul(b.x)); });
-    If(b.z.greaterThan(0), () => { c.addAssign(texture(base, p.xy).grad(dx.xy, dy.xy).mul(b.z)); });
+    If(b.x.greaterThan(0), () => { c.addAssign((mapAt(base, p.yz) as unknown as Graded).grad(dx.yz, dy.yz).mul(b.x)); });
+    If(b.z.greaterThan(0), () => { c.addAssign((mapAt(base, p.xy) as unknown as Graded).grad(dx.xy, dy.xy).mul(b.z)); });
     return c;
   })() as unknown as Node<'vec4'>;
 }

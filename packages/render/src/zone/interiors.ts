@@ -56,6 +56,7 @@ export class InteriorSystem implements InteriorsHandle {
       p.canopy.visible = !on;
     }
     if (prev !== null && prev !== next) for (const w of this.walls.get(prev) ?? []) { w.t = 1; w.target = 1; this.applyWall(w); }
+    if (prev !== next) this.moving = true;   // walls went back up and a hall shows: the next step says so (`step`'s answer)
     this.retargetWalls();
   }
 
@@ -80,9 +81,9 @@ export class InteriorSystem implements InteriorsHandle {
     if (s.target !== s.t) this.moving = true;
   }
 
-  /** Per frame (real ms): eases walls, gates and switches toward their targets. Zero allocation. */
-  step(dtMs: number): void {
-    if (!this.moving) return;
+  /** Per frame (real ms): eases walls, gates and switches toward their targets; true when something moved. Zero allocation. */
+  step(dtMs: number): boolean {
+    if (!this.moving) return false;
     const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
     let busy = false;
     if (this.activeId !== null) {
@@ -106,6 +107,7 @@ export class InteriorSystem implements InteriorsHandle {
       if (s.t !== s.target) busy = true;
     }
     this.moving = busy;
+    return true;
   }
 
   /** Test / sandbox hook: finishes every ease at once. */

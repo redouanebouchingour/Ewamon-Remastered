@@ -145,9 +145,11 @@ describe('§10.3.1 cached sun shadows (IMPLEMENTATION-NOTES "Cached sun shadows"
     rig.refreshShadows();
     rig.scheduleShadows();
     expect(n.staticRenders).toBe(3);
+    for (let k = 0; k < SUN_SHADOW_CACHE.soonFrames; k++) { n.refreshSoon(); rig.scheduleShadows(); }   // a unit a frame: one render for all of them
+    expect(n.staticRenders).toBe(4);
     rig.applyDirectional([-dir.x, dir.y, -dir.z], [1, 1, 1], 1);    // a sun / moon swap
     rig.scheduleShadows();
-    expect(n.staticRenders).toBe(4);
+    expect(n.staticRenders).toBe(5);
     rig.dispose();
   });
 });

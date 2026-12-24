@@ -37,18 +37,20 @@
 import { Color, DoubleSide, FrontSide, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial, Vector3, Vector4 } from 'three/webgpu';
 import type { Node, TextureNode, UniformNode } from 'three/webgpu';
 import {
-  attribute, bool, cameraPosition, distance, exp, float, frontFacing, luminance, max, mix, normalMap, normalView, oneMinus, positionLocal, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
+  attribute, bool, cameraPosition, distance, exp, float, frontFacing, luminance, max, mix, normalMap, normalView, oneMinus, positionLocal, positionWorld, smoothstep, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { harvestBlend, harvestDrain, type SharedUniforms } from './harvest.js';
 import { cloudShade } from './clouds.js';
 import { WEATHER_SURFACE, weatherSurface } from './weatherSurface.js';
 import { waterLife } from './waterLife.js';
 import { waterBackdropColor } from './waterBackdrop.js';
+import { addDepthTwin } from './depthTwin.js';
 import { dimMoonEdge } from './moonEdge.js';
 import { occlusionKeep } from './occlusion.js';
 import type { SurfaceDef, SurfaceExtras } from './surfaces.js';
 import { terrainEdgeKeep, terrainEdgeShade } from './terrainEdge.js';
-import { triplanarSample } from './triplanar.js';
+import { surfaceUniform } from '../perPass.js';
+import { mapAt, triplanarSample } from './triplanar.js';
 import { WINDOW_LOOK, paneFalloff, windowGlowOf, windowNode } from './windows.js';
 import { gustField, windDisplace, type WindParams } from './wind.js';
 
@@ -151,33 +153,33 @@ export function createSurfaceParams(def: SurfaceDef, extras: SurfaceExtras): Sur
   const glow = windowGlowOf(def.id);
   const cc = def.clearcoat ?? { base: 0, wet: 0, roughness: 0 };
   const wind: WindParams | null = s.kind === 'card'
-    ? { amplitude: uniform(def.wind?.amplitude ?? 0), frequency: uniform(def.wind?.frequency ?? 1.9), stiffnessFromUv: true, push: uniform(extras.pushable === true ? 1 : 0) }
+    ? { amplitude: surfaceUniform(def.wind?.amplitude ?? 0), frequency: surfaceUniform(def.wind?.frequency ?? 1.9), stiffnessFromUv: true, push: surfaceUniform(extras.pushable === true ? 1 : 0) }
     : s.trunkWind && def.wind
-      ? { amplitude: uniform(def.wind.amplitude), frequency: uniform(def.wind.frequency), stiffnessFromUv: false }
+      ? { amplitude: surfaceUniform(def.wind.amplitude), frequency: surfaceUniform(def.wind.frequency), stiffnessFromUv: false }
       : null;
   return {
-    albedoScale: uniform(new Vector3(0, 0, 0)),
-    albedoBias: uniform(linearRgb(def.albedo)),
-    roughScale: uniform(0),
-    roughBias: uniform(def.roughness),
-    metalScale: uniform(0),
-    metalBias: uniform(def.metalness),
-    tileScale: uniform(1 / defaultMetres(def)),
-    emissive: uniform(emissiveColor),
-    emissiveFromAlbedo: uniform(extras.emissiveFromAlbedo ? 1 : 0),
-    windowGlow: uniform(new Vector3(...(glow ?? [0, 0, 0]))),
-    windowSpill: uniform(new Vector3(...(glow !== null || def.cls === 'emissive' ? [0, 0, 0] as const : WINDOW_LOOK.spill))),
-    wetResponse: uniform(def.wetness ? 1 : 0),
-    forceHarvest: uniform(extras.alwaysHarvested ? 1 : 0),
-    clearcoat: { base: uniform(cc.base), wet: uniform(cc.wet), roughness: uniform(cc.roughness) },
+    albedoScale: surfaceUniform(new Vector3(0, 0, 0)),
+    albedoBias: surfaceUniform(linearRgb(def.albedo)),
+    roughScale: surfaceUniform(0),
+    roughBias: surfaceUniform(def.roughness),
+    metalScale: surfaceUniform(0),
+    metalBias: surfaceUniform(def.metalness),
+    tileScale: surfaceUniform(1 / defaultMetres(def)),
+    emissive: surfaceUniform(emissiveColor),
+    emissiveFromAlbedo: surfaceUniform(extras.emissiveFromAlbedo ? 1 : 0),
+    windowGlow: surfaceUniform(new Vector3(...(glow ?? [0, 0, 0]))),
+    windowSpill: surfaceUniform(new Vector3(...(glow !== null || def.cls === 'emissive' ? [0, 0, 0] as const : WINDOW_LOOK.spill))),
+    wetResponse: surfaceUniform(def.wetness ? 1 : 0),
+    forceHarvest: surfaceUniform(extras.alwaysHarvested ? 1 : 0),
+    clearcoat: { base: surfaceUniform(cc.base), wet: surfaceUniform(cc.wet), roughness: surfaceUniform(cc.roughness) },
     wind,
-    transmission: s.kind === 'water' ? uniform(extras.transmission ?? 0.6) : null,
-    foam: s.kind === 'water' ? uniform(extras.foam ?? 0.6) : null,
-    caustics: s.kind === 'water' ? uniform(extras.caustics ?? 0.6) : null,
-    backTint: uniform(extras.backfaceTint && def.doubleSide ? linearRgb(extras.backfaceTint).multiplyScalar(2.2) : new Vector3(1, 1, 1)),
-    tone: uniform(new Vector4(1, 1, 1, 0)),
-    own: uniform(linearRgb(def.albedo)),
-    aoSoft: uniform(extras.albedoSoft ?? 0),
+    transmission: s.kind === 'water' ? surfaceUniform(extras.transmission ?? 0.6) : null,
+    foam: s.kind === 'water' ? surfaceUniform(extras.foam ?? 0.6) : null,
+    caustics: s.kind === 'water' ? surfaceUniform(extras.caustics ?? 0.6) : null,
+    backTint: surfaceUniform(extras.backfaceTint && def.doubleSide ? linearRgb(extras.backfaceTint).multiplyScalar(2.2) : new Vector3(1, 1, 1)),
+    tone: surfaceUniform(new Vector4(1, 1, 1, 0)),
+    own: surfaceUniform(linearRgb(def.albedo)),
+    aoSoft: surfaceUniform(extras.albedoSoft ?? 0),
   };
 }
 
@@ -230,7 +232,7 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
 
   const h: Node<'float'> = max(harvestBlend(u) as Node<'float'>, p.forceHarvest);
   const uvN = uv().mul(p.tileScale);
-  const sample = (base: TextureNode): Node<'vec4'> => (st.triplanar ? triplanarSample(base, p.tileScale) : texture(base, uvN)) as Node<'vec4'>;
+  const sample = (base: TextureNode): Node<'vec4'> => (st.triplanar ? triplanarSample(base, p.tileScale) : mapAt(base, uvN)) as Node<'vec4'>;
   const alb = sample(maps.albedo);
   const orm = sample(maps.orm);
   const nrm = sample(maps.normal);
@@ -290,6 +292,10 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   m.side = def.doubleSide ? DoubleSide : FrontSide;
   m.transparent = false;
   m.depthWrite = true;
+  if (st.kind === 'card') {
+    const leaf = alb.a.greaterThan(def.alphaTest ?? 0.5) as Node<'bool'>;
+    addDepthTwin(m, m.maskNode === null ? leaf : (leaf.and(m.maskNode as Node<'bool'>) as unknown as Node<'bool'>));
+  }
   return m;
 }
 
@@ -323,7 +329,7 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
   const ripples = (scale: number, angle: number, drift: Node<'vec2'>): Node<'vec3'> => {
     const c = Math.cos(angle); const s = Math.sin(angle);
     const p2 = uv0.mul(scale);
-    const n = texture(maps.normal, vec2(p2.x.mul(c).add(p2.y.mul(s)), p2.y.mul(c).sub(p2.x.mul(s))).add(drift)).rgb.sub(0.5);
+    const n = mapAt(maps.normal, vec2(p2.x.mul(c).add(p2.y.mul(s)), p2.y.mul(c).sub(p2.x.mul(s))).add(drift)).rgb.sub(0.5);
     return vec3(n.x.mul(c).sub(n.y.mul(s)), n.x.mul(s).add(n.y.mul(c)), n.z) as Node<'vec3'>;
   };
   const n1 = ripples(1, 0.45, vec2(t.mul(0.012), t.mul(0.007)));
@@ -333,7 +339,7 @@ function buildWaterGraph(def: SurfaceDef, maps: SurfaceMaps, p: SurfaceParams, u
   const nrm = n1.mul(0.56).add(n2.mul(0.44)).mul(vec3(1.2, 1.2, 1)).add(0.5);
   const away = smoothstep(10, 70, distance(positionWorld, cameraPosition));
   const ripple = mix(float(WATER_LOOK.rippleCalm), float(WATER_LOOK.rippleGust), gustField(positionWorld.xz as Node<'vec2'>, u)).mul(mix(float(1), float(WATER_LOOK.rippleFar), away));
-  const alb = texture(maps.albedo, uv0);
+  const alb = mapAt(maps.albedo, uv0);
   const base = alb.rgb.mul(p.albedoScale).add(p.albedoBias);
   const depth = attribute(WATER_DEPTH_ATTRIBUTE, 'float') as Node<'float'>;
   const open = mix(base.mul(1.35), base.mul(0.55), depth.div(2.5).saturate());

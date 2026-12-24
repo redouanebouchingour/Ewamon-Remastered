@@ -8,7 +8,8 @@
  */
 import { Color } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
-import { cameraPosition, exp, fog, luminance, max, mix, oneMinus, positionView, positionWorld, uniform, vec3 } from 'three/tsl';
+import { cameraPosition, exp, fog, luminance, max, mix, oneMinus, positionView, positionWorld, vec3 } from 'three/tsl';
+import { passUniform } from '../perPass.js';
 import { createHorizonUniforms, drained, horizonToward, type HorizonUniforms } from './skyDress.js';
 
 export interface FogUniforms {
@@ -44,13 +45,13 @@ export const AERIAL = Object.freeze({ startM: 36, density: 0.0042 });
 /** Grove defaults (§10.3.7): density 0.00486 (`GROVE_FOG_DENSITY`) past 15 m, base 0 m, falloff 0.35 / m, noon colour #b9c7a8. */
 export function createHeightFog(horizon: HorizonUniforms = createHorizonUniforms()): HeightFog {
   const u: FogUniforms = {
-    fogColor: uniform(new Color('#b9c7a8')),
-    fogDensity: uniform(GROVE_FOG_DENSITY),
-    fogStart: uniform(FOG_START_M),
-    fogBase: uniform(0),
-    fogFalloff: uniform(0.35),
-    aerialDensity: uniform(AERIAL.density),
-    aerialStart: uniform(AERIAL.startM),
+    fogColor: passUniform(new Color('#b9c7a8')),
+    fogDensity: passUniform(GROVE_FOG_DENSITY),
+    fogStart: passUniform(FOG_START_M),
+    fogBase: passUniform(0),
+    fogFalloff: passUniform(0.35),
+    aerialDensity: passUniform(AERIAL.density),
+    aerialStart: passUniform(AERIAL.startM),
   };
   const depth = positionView.z.abs();
   const dist = depth.sub(u.fogStart).max(0);

@@ -18,8 +18,9 @@
  */
 import { Matrix4, NodeMaterial, NodeUpdateType, Object3D, RedFormat, ShadowBaseNode, ShadowNode, UnsignedShortType, Vector2, Vector3 } from 'three/webgpu';
 import type { DirectionalLight, DirectionalLightShadow, Light, Material, Node, NodeBuilder, OrthographicCamera, RenderTarget, Renderer } from 'three/webgpu';
-import { Fn, float, length, min, mix, renderGroup, shadowPositionWorld, smoothstep, uniform } from 'three/tsl';
+import { Fn, If, dot, float, length, min, mix, normalWorld, renderGroup, shadowPositionWorld, smoothstep, uniform } from 'three/tsl';
 import { LAYERS } from '../descriptors.js';
+import { leanShadowFilter } from './lean.js';
 
 export const SUN_SHADOW_CACHE = Object.freeze({
   /** Light-space half edge of the static map (m). */
@@ -38,6 +39,8 @@ export const SUN_SHADOW_CACHE = Object.freeze({
   depthM: 250,
   /** The static map re-renders at least this often (frames), whatever moved. */
   maxAgeFrames: 60,
+  /** … and what shows up piece by piece (a zone compiling behind the player) is gathered for this many frames. */
+  soonFrames: 20,
 });
 
 /**
@@ -59,11 +62,13 @@ export interface StaticShadowState {
   readonly age: number;
   /** `refresh()` was called. */
   readonly stale: boolean;
+  /** `refreshSoon()` was called. */
+  readonly soon?: boolean;
 }
 
 /** Whether the static map re-renders this frame, given the light's unit direction toward the body and the focus. Pure. */
 export function staticShadowDue(s: StaticShadowState, toSun: Vector3, focus: Vector3): boolean {
-  if (s.stale || s.age >= SUN_SHADOW_CACHE.maxAgeFrames) return true;
+  if (s.stale || s.age >= (s.soon === true ? SUN_SHADOW_CACHE.soonFrames : SUN_SHADOW_CACHE.maxAgeFrames)) return true;
   const dx = focus.x - s.center.x; const dz = focus.z - s.center.z;
   if (dx * dx + dz * dz > SUN_SHADOW_CACHE.recenterM * SUN_SHADOW_CACHE.recenterM) return true;
   const cos = Math.min(1, Math.max(-1, toSun.dot(s.dir)));
@@ -168,6 +173,8 @@ export class MapShadowNode extends ShadowNode {
   private twinBase: Material | null = null;
   private compileTwin: NodeMaterial | null = null;
   private readonly held: LodLike[] = [];
+  /** The actor map: the tree without a single caster of it (the loaded zone's root), left out of its pass whole. */
+  still: (() => Object3D | null) | null = null;
   /** The render call depth of this map's last pass (three's `Renderer._callDepth` + 1 at `renderShadow`); null before it rendered. */
   lastCallDepth: number | null = null;
   private readonly draw: RenderObjectFunction = (object, scene, camera, geometry, material, group, lightsNode, clippingContext, passId) => {
@@ -237,9 +244,17 @@ export class MapShadowNode extends ShadowNode {
     this.inner = r.getRenderObjectFunction();
     this.base = (frame.scene as OverrideScene).overrideMaterial;
     r.setRenderObjectFunction(this.inner === null ? null : this.draw);
+    // the picture's own render call walked the matrices right before this one; the zone holds none of the actors' casters
+    const walks = frame.scene.matrixWorldAutoUpdate;
+    frame.scene.matrixWorldAutoUpdate = false;
+    const still = this.staticOnly ? null : this.still?.() ?? null;
+    const seen = still?.visible === true;
+    if (seen) still!.visible = false;
     try {
       baseRenderShadow.call(this, frame);
     } finally {
+      frame.scene.matrixWorldAutoUpdate = walks;
+      if (seen) still!.visible = true;
       r.setRenderObjectFunction(this.inner);
       this.inner = null;
       this.base = null;
@@ -274,7 +289,9 @@ export class SunShadowNode extends ShadowBaseNode {
   private readonly actorNode: MapShadowNode;
   private readonly staticCenter = uniform(new Vector2()).setGroup(renderGroup);
   private readonly actorCenter = uniform(new Vector2()).setGroup(renderGroup);
-  private readonly state = { dir: new Vector3(), center: new Vector3(), age: 0, stale: true };
+  /** Toward the sun, world space (`track`). */
+  private readonly toSun = uniform(new Vector3(0, 1, 0)).setGroup(renderGroup);
+  private readonly state = { dir: new Vector3(), center: new Vector3(), age: 0, stale: true, soon: false };
   /** Static map renders requested so far (diagnostics, tests). */
   staticRenders = 0;
 
@@ -287,6 +304,7 @@ export class SunShadowNode extends ShadowBaseNode {
       cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half;
       cam.near = 0.5; cam.far = SUN_SHADOW_CACHE.depthM * 2;
       cam.updateProjectionMatrix();
+      (sh as DirectionalLightShadow & { filterNode: unknown }).filterNode = leanShadowFilter;
       return new MapLight(sh);
     };
     this.staticLight = make(SUN_SHADOW_CACHE.staticHalfM);
@@ -305,9 +323,20 @@ export class SunShadowNode extends ShadowBaseNode {
     return Fn(() => {
       this.setupShadowPosition(builder);
       const p = (shadowPositionWorld as unknown as Node<'vec3'>).xz;
-      const s = mix(this.staticNode as unknown as Node<'float'>, float(1), smoothstep(C.staticFadeFromM, C.staticFadeToM, length(p.sub(this.staticCenter))));
-      const a = mix(this.actorNode as unknown as Node<'float'>, float(1), smoothstep(C.actorFadeFromM, C.actorFadeToM, length(p.sub(this.actorCenter))));
-      return min(s, a);
+      // A map is read only where it can darken something: not where the surface turns its back to the sun (the light is
+      // multiplied by that same angle), not past the map's fade, and the actors' not where the zone's own shadow is full.
+      const out = float(1).toVar();
+      const fromStatic = length(p.sub(this.staticCenter)).toVar();
+      const fromActors = length(p.sub(this.actorCenter)).toVar();
+      If(dot(normalWorld, this.toSun).greaterThan(0), () => {
+        If(fromStatic.lessThan(C.staticFadeToM), () => {
+          out.assign(mix(this.staticNode as unknown as Node<'float'>, float(1), smoothstep(C.staticFadeFromM, C.staticFadeToM, fromStatic)));
+        });
+        If(fromActors.lessThan(C.actorFadeToM).and(out.greaterThan(0)), () => {
+          out.assign(min(out, mix(this.actorNode as unknown as Node<'float'>, float(1), smoothstep(C.actorFadeFromM, C.actorFadeToM, fromActors))));
+        });
+      });
+      return out;
     })() as unknown as Node;
   }
 
@@ -325,6 +354,15 @@ export class SunShadowNode extends ShadowBaseNode {
   /** The static map re-renders on the next frame (new or removed static content). */
   refresh(): void { this.state.stale = true; }
 
+  /**
+   * Something joined the zone and nobody waits for its shadow: one render for all that joins within `soonFrames`. Unit by unit, the map
+   * was drawn in every third frame while a zone compiled in the background.
+   */
+  refreshSoon(): void { this.state.soon = true; }
+
+  /** The tree the actors' map need not look through (`MapShadowNode.still`). */
+  setStill(root: () => Object3D | null): void { this.actorNode.still = root; }
+
   /** Wave 2: the two maps (static, actor), for compiling their shadow-pass variants ahead (`renderer.ts`). */
   get maps(): readonly [MapShadowNode, MapShadowNode] { return [this.staticNode, this.actorNode]; }
 
@@ -338,11 +376,12 @@ export class SunShadowNode extends ShadowBaseNode {
     _toSun.subVectors(sun.position, focus);
     if (_toSun.lengthSq() === 0) return;
     _toSun.normalize();
+    this.toSun.value.copy(_toSun);
     const st = this.state;
     st.age++;
     if (staticShadowDue(st, _toSun, focus)) {
       place(this.staticLight, focus, _toSun);
-      st.dir.copy(_toSun); st.center.copy(focus); st.age = 0; st.stale = false;
+      st.dir.copy(_toSun); st.center.copy(focus); st.age = 0; st.stale = false; st.soon = false;
       this.staticCenter.value.set(focus.x, focus.z);
       this.staticLight.shadow.needsUpdate = true;
       this.staticRenders++;

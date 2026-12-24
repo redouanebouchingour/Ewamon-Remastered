@@ -33,7 +33,8 @@
  */
 import { Vector3 } from 'three/webgpu';
 import type { Camera, Node, NodeBuilder, UniformNode } from 'three/webgpu';
-import { Fn, attribute, clamp, dot, float, fract, length, max, positionWorld, renderGroup, screenCoordinate, smoothstep, step, uniform, vec2 } from 'three/tsl';
+import { Fn, attribute, bool, clamp, dot, float, fract, length, max, positionWorld, renderGroup, screenCoordinate, smoothstep, step, uniform, vec2 } from 'three/tsl';
+import { passUniform } from '../perPass.js';
 
 export const OCCLUSION = Object.freeze({
   /** Capsule radius (m) of the full fade, and where it has eased out. */
@@ -88,11 +89,11 @@ export function createOcclusionUniforms(): OcclusionState {
   const state = { camera: null as Camera | null } as OcclusionState;
   const pass = uniform(0).setGroup(renderGroup).onRenderUpdate((frame: { camera?: Camera | null }) => (state.camera !== null && frame.camera === state.camera ? 1 : 0));
   Object.assign(state, {
-    from: uniform(new Vector3()).setName('ewaOccFrom'),
-    to: uniform(new Vector3()).setName('ewaOccTo'),
-    tCut: uniform(0).setName('ewaOccCut'),
-    strength: uniform(0).setName('ewaOccStrength'),
-    radius: uniform(1).setName('ewaOccRadius'),
+    from: passUniform(new Vector3()).setName('ewaOccFrom'),
+    to: passUniform(new Vector3()).setName('ewaOccTo'),
+    tCut: passUniform(0).setName('ewaOccCut'),
+    strength: passUniform(0).setName('ewaOccStrength'),
+    radius: passUniform(1).setName('ewaOccRadius'),
     pass: (pass as UniformNode<'float', number>).setName('ewaOccPass'),
   });
   return state;
@@ -168,5 +169,9 @@ export function occlusionKeep(u: OcclusionUniforms, foliage: false | 'leaf' | 'b
   const cut = foliage !== false ? max(smoothstep(OCCLUSION.leafFrom, OCCLUSION.leafTo, inTheWay), atLens) : max(inTheWay.mul(1 - OCCLUSION.keep), treeAtLens(u, true));
   const amount = cut.mul(u.strength).mul(u.pass);
   const ign = fract(float(52.9829189).mul(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)))));
-  return ign.greaterThanEqual(amount.mul(1.001)) as unknown as Node<'bool'>;
+  // Most of a picture lies behind the player, and nothing there is ever in the way: `t` is 1 past the end of the line, where the
+  // capsule and the foreground volume both end (the volume stands above and before the feet, so its `t` is below 1), and only
+  // what is right by the lens is left to ask about. One look at `t` spares those pixels all of the above.
+  return u.strength.mul(u.pass).greaterThan(0).and(t.lessThan(1).or(atLens.greaterThan(0)))
+    .select(ign.greaterThanEqual(amount.mul(1.001)), bool(true)) as unknown as Node<'bool'>;
 }
