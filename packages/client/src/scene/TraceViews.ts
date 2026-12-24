@@ -1,13 +1,15 @@
 /**
- * Traces of other trainers in the world (SPEC §3.24, §20.4.9): the room's `traces` message becomes small fires where somebody camped and
+ * Traces of other trainers in the world (SPEC §3.24, §20.4.9): what the room says is here (state/traces.ts) becomes small fires where somebody camped and
  * flowers where a challenge run lost a creature (render `ZoneHandle.traces`), each with its prompt. `E` at a fire rests there (the server heals
  * the team, once per fire, and the owner hears of it); at a flower it says whose it was. A message for another zone than the one standing (a
  * crossing in flight) waits until that zone is the one shown.
  */
 import { TRACE, agoText, fireTarget, flowerTarget } from '@ewa/content';
-import type { ServerMessage, TraceFire, TraceFlower } from '@ewa/protocol';
+import type { TraceFire, TraceFlower } from '@ewa/protocol';
 import type { TracesHandle } from '@ewa/render';
 import { speciesName } from '../data/content';
+import { useTraceStore } from '../state/traces';
+import type { Traces } from '../state/traces';
 import type { InteractionTargets } from './interaction';
 import { makeInteractable } from './interaction';
 
@@ -24,8 +26,6 @@ export interface TraceViewDeps {
   fx(kind: 'campfire' | 'warmth', x: number, y: number, z: number): void;
 }
 
-type Traces = Extract<ServerMessage, { type: 'traces' }>;
-
 const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 /** What the fire tells: whose it is, and the team lying by it. */
@@ -40,23 +40,22 @@ export function flowerLines(f: TraceFlower, now: number): string[] {
 
 export class TraceViews {
   private zoneId: string | null = null;
-  private last: Traces | null = null;
   private ids: string[] = [];
   private flameAt = 0;
 
-  constructor(private readonly d: TraceViewDeps) {}
+  private readonly off: () => void;
+
+  constructor(private readonly d: TraceViewDeps) {
+    this.off = useTraceStore.subscribe(() => this.apply());
+  }
 
   private get shown(): Traces | null {
-    return this.last !== null && this.last.zoneId === this.zoneId ? this.last : null;
+    const t = useTraceStore.getState().traces;
+    return t !== null && t.zoneId === this.zoneId ? t : null;
   }
 
   onZone(zoneId: string | null): void {
     this.zoneId = zoneId;
-    this.apply();
-  }
-
-  onMessage(m: Traces): void {
-    this.last = m;
     this.apply();
   }
 
@@ -95,7 +94,7 @@ export class TraceViews {
   }
 
   dispose(): void {
-    this.last = null;
+    this.off();
     this.zoneId = null;
     for (const id of this.ids) this.d.targets.removeDynamic(id);
     this.ids = [];

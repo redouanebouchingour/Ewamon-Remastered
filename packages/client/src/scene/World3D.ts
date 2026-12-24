@@ -2112,9 +2112,6 @@ class World implements World3D {
         // followers with field powers: the flames, the soil, the splash, the ghosts' haunts
         if (this.ready) this.field?.onMessage(m, performance.now());
         return;
-      case 'traces':
-        this.traceViews.onMessage(m);
-        return;
       case 'windRound':
         if (this.ready && this.zoneLoaded) this.bells?.onMessage(m, performance.now());
         return;

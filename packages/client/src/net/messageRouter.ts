@@ -15,6 +15,7 @@ import { useDaycareStore } from '../state/daycare';
 import { useMomentsStore } from '../state/moments';
 import { foundMoment } from '../state/nightEgg';
 import { useReturnStore } from '../state/returnVisit';
+import { useTraceStore } from '../state/traces';
 import { useNemesisStore } from '../state/nemesis';
 import { toast, useNotificationsStore } from '../state/notifications';
 import { rankedStatusText, useRankedStore } from '../state/ranked';
@@ -170,6 +171,10 @@ export function routeServerMessage(m: ServerMessage, ws: Pick<WorldSession, 'han
       // breeding: the hatch reveal (the inventoryDelta before it already added the hatchling); the eggs change
       useDaycareStore.getState().pushHatch({ eggId: m.eggId, creature: m.creature, placement: m.placement, parents: m.parents, zoneId: m.zoneId });
       void useDaycareStore.getState().refresh();
+      return;
+    case 'traces':
+      // before the world is there to listen, as a rule
+      useTraceStore.setState({ traces: m });
       return;
     case 'whileAway':
       useReturnStore.getState().hear(m.lines);

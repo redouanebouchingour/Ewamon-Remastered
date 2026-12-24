@@ -4,8 +4,10 @@ import type { DaycareView, EggView, ServerMessage } from '@ewa/protocol';
 import { InteractionTargets } from '../src/scene/interaction';
 import { FLAME_MS, TraceViews } from '../src/scene/TraceViews';
 import { farewellLines } from '../src/state/farewell';
+import { useTraceStore } from '../src/state/traces';
 import { useMomentsStore } from '../src/state/moments';
 import { eggReady, foundMoment, readyMoment, restingEgg, whenText } from '../src/state/nightEgg';
+import { routeServerMessage } from '../src/net/messageRouter';
 import { boardRows, countdownLine } from '../src/battle/raid';
 import type { ZoneState } from '@ewa/protocol';
 
@@ -59,12 +61,21 @@ describe('traces in the world', () => {
   beforeEach(() => {
     set.length = 0;
     fx.length = 0;
+    useTraceStore.setState({ traces: null });
     targets = new InteractionTargets(() => undefined);
     v = new TraceViews({ targets, interactKey: () => 'E', traces: () => ({ set: (f, w) => void set.push([f.length, w.length]) }), height: () => 0, fx: (k) => void fx.push(k) });
   });
 
+  it('that came before the world was there to listen are drawn all the same', () => {
+    routeServerMessage(msg(false), { handover: async () => undefined, selfId: 'p' });
+    const late = new TraceViews({ targets, interactKey: () => 'E', traces: () => null, height: () => 0, fx: () => undefined });
+    late.onZone('mire_route');
+    expect(targets.dynamicEntry('fire:kira')).toBeDefined();
+    late.dispose();
+  });
+
   it('wait for their zone, stand there with a prompt each, and go with it', () => {
-    v.onMessage(msg(false));
+    useTraceStore.setState({ traces: msg(false) });
     expect(targets.dynamicEntry('fire:kira')).toBeUndefined();
     v.onZone('mire_route');
     expect(set.at(-1)).toEqual([1, 1]);
@@ -77,11 +88,11 @@ describe('traces in the world', () => {
 
   it('say whose they are; a fire is rested at once; flames only near the player', () => {
     v.onZone('mire_route');
-    v.onMessage(msg(false));
+    useTraceStore.setState({ traces: msg(false) });
     const f = v.read('fire:kira', NOW)!;
     expect(f).toEqual({ rest: true, lines: ['kira camped here 3 hours ago, with Embrock and Mossling. The fire is still warm.'] });
     expect(fx).toEqual(['warmth']);
-    v.onMessage(msg(true));
+    useTraceStore.setState({ traces: msg(true) });
     expect(v.read('fire:kira', NOW)!.rest).toBe(false);
     expect(v.read('flower:7', NOW)!.lines[0]).toContain('Flampling, Lv 14, fell on this spot 2 days ago');
     expect(v.read('npc:x', NOW)).toBeNull();

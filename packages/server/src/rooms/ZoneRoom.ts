@@ -2536,7 +2536,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const fires = thinned(this.fires.filter((f) => f.of.playerId !== ud.playerId && !hidden(f.of.playerId)), TRACE.fires).map((f) => fireView(f, ud.restedAt.has(f.of.playerId)));
     const flowers = thinned(this.flowers.filter((f) => !hidden(f.of.ownerId)), TRACE.flowers).map(flowerView);
     const key = JSON.stringify([fires, flowers]);
-    if (this.tracesSent.get(client) === key || (fires.length + flowers.length === 0 && !this.tracesSent.has(client))) return;
+    if (this.tracesSent.get(client) === key) return;
     this.tracesSent.set(client, key);
     this.sendMsg(client, { type: 'traces', zoneId: this.zone.id, fires, flowers });
   }
