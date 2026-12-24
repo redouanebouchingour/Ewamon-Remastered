@@ -1279,3 +1279,58 @@ easier than these numbers.
 
 A rule belongs to a person, so the leaders' halls keep it for the rematch. The hall's own trainers fight without it: they are the quiet
 before it, and the climb's arrival levels stay what they were.
+
+## Zone surfaces, faster and in slices (2026-12-24)
+
+`buildZoneSurface` runs on the browser's main thread and froze the game for a tenth of a second to a second per zone. The build is the
+same to the bit (every digest, plan, interior and committed heightfield), 2 to 16 times faster, and can be spread over frames.
+
+What was slow: every sample measured its distance to every segment of a lift, lake or road; every scatter point and every cell of the
+interior grid (built up to four times) did so for all roads and buildings; the noise looked up its lattice per sample; the region raster
+asked all 33 sites 0.8 million times.
+
+Why each skip is exact:
+
+- Nearest distance: compare squares, one root at the end (sqrt is monotone and correctly rounded). Not for a road's profile height: two
+  squares can round to one distance, and then the first segment keeps the sample, so `strokeSegment` compares the roots.
+- Lifts and lakes (`distanceSteps`): a distance changes by at most the step taken, so the value at the centre of an 8 x 8 block says
+  whether the whole block is surely outside, surely at full height, or which few segments can be nearest. Bounds carry 1e-6 m of slack.
+- Roads (`roadIndex`, `roadWithin`): the layout only asks "closer than t?", so the segments near a 4 m square answer it. A new question
+  farther than `ROAD_REACH` still works (it reads all segments), only slowly.
+- `within` replaces `Math.hypot(..) < r` by squares and asks `Math.hypot` itself when they agree to nine digits.
+- Noise and region raster: row by row, the same operations in the same order, with the column's part worked out once.
+- Scatter and interior tests are pure yes or no, so their order is free: cheapest first. No RNG draw moved.
+
+Slices: `zoneSurfaceSteps(id)` is a generator with the value of `getZoneSurface(id)`; both run the one build and share the memo. Rule for
+new work in the build: put loops over samples in a plain function that does a few rows, and `yield` in the generator between calls. A
+Dreamrift floor or den chamber is still one step (its generator tries whole drafts), about 35 ms.
+
+Build time in ms (smallest of 12 runs before, 90 after, the two alternating on a busy machine) and the longest slice:
+
+| zone | before | after | longest slice |
+|---|---|---|---|
+| mirevale | 342 | 26 | 1.0 |
+| mire_route | 119 | 34 | 1.1 |
+| cinderhold | 390 | 29 | 0.9 |
+| ash_route | 84 | 27 | 0.9 |
+| saltmourn | 167 | 19 | 0.8 |
+| tide_route | 81 | 27 | 1.8 |
+| stormrook | 121 | 17 | 0.8 |
+| galvan_route | 106 | 32 | 0.9 |
+| marrowdig | 276 | 20 | 1.0 |
+| deepcut_route | 129 | 30 | 1.2 |
+| vesperveil | 238 | 22 | 0.9 |
+| hollow_route | 82 | 24 | 1.1 |
+| forgewall | 314 | 20 | 1.0 |
+| siege_route | 102 | 26 | 1.1 |
+| skyrend | 199 | 20 | 0.9 |
+| ascent_route | 104 | 36 | 1.0 |
+| solenne | 148 | 18 | 0.8 |
+| eclipse_shrine | 36 | 16 | 0.9 |
+| umbral_observatory | 43 | 20 | 0.9 |
+| celestial_spire | 61 | 21 | 0.9 |
+| the_rift | 55 | 18 | 0.9 |
+| ewa_utopia | 1032 | 117 | 2.7 |
+
+The first build in a fresh process, before the engine has compiled the code, takes longer: 80 to 260 ms for an ordinary zone and 340 to
+470 ms for `ewa_utopia` (before: 170 to 920 ms, and 3.3 s), its longest slice 8.5 ms and 11.5 ms.

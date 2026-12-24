@@ -19,11 +19,12 @@ import { createRng, fnv1a32 } from '@ewa/core';
 import type { Rng, RngState } from '@ewa/core';
 import type { Heightfield } from './heightfield';
 import type { Biome, ZoneDef, ZoneId, ZoneKind } from './types';
-import { regionBoxes, regionIn, regionMapOf, type RegionMap } from './regions';
+import { regionBoxes, regionIndexIn, regionMapOf, regionRasterSteps, type RegionMap } from './regions';
 import { ZONE_MARGIN, ZONE_SIZE } from './types';
 import { LEAGUE } from './data/league';
 import { SCULPTS } from './data/sculpts';
-import type { SculptBridge, SculptCrag, SculptResult, SculptStructure, ZoneSculpt } from './sculpt';
+import { finish, lineSegments, segD2 } from './sculpt';
+import type { Segments, SculptBridge, SculptCrag, SculptResult, SculptStructure, ZoneSculpt } from './sculpt';
 import { dreamFloorOf, isDreamZoneId } from './dreamrift';
 import { isDenZoneId } from './giantDen';
 
@@ -348,25 +349,37 @@ function fbm2(x: number, z: number, octaves: number, salt = 0): number {
   return s / norm;
 }
 
-/** Render `zone/scatter.ts` `jitteredPoints`, verbatim: one jittered point per cell of `1/√density`, kept when `h < accept`. */
-function jitteredPoints(x0: number, x1: number, z0: number, z1: number, density: number, salt: number, accept: (x: number, z: number, h: number) => number): { x: number; z: number; h: number }[] {
-  const out: { x: number; z: number; h: number }[] = [];
+interface JitteredPoint { readonly x: number; readonly z: number; readonly h: number }
+
+/**
+ * Render `zone/scatter.ts` `jitteredPoints`: one jittered point per cell of `1/√density`, kept when `h < accept`.
+ * `most` is the largest value `accept` can answer: a cell whose `h` is not under it is dropped before the (costly,
+ * pure) question is asked. Yields once per row of cells.
+ */
+function* jitteredSteps(x0: number, x1: number, z0: number, z1: number, density: number, salt: number, most: number, accept: (x: number, z: number) => number): Generator<void, JitteredPoint[]> {
+  const out: JitteredPoint[] = [];
   if (density <= 0) return out;
   const cell = 1 / Math.sqrt(density);
-  const i0 = Math.floor(x0 / cell); const i1 = Math.ceil(x1 / cell);
   const j0 = Math.floor(z0 / cell); const j1 = Math.ceil(z1 / cell);
   for (let j = j0; j < j1; j++) {
-    for (let i = i0; i < i1; i++) {
-      const x = (i + hash2(i, j, salt)) * cell;
-      const z = (j + hash2(i, j, salt + 1)) * cell;
-      if (x < x0 || x >= x1 || z < z0 || z >= z1) continue;
-      const h = hash2(i, j, salt + 2);
-      const a = accept(x, z, h);
-      if (a <= 0 || h >= a) continue;
-      out.push({ x, z, h: hash2(i, j, salt + 3) });
-    }
+    jitteredRow(j, cell, x0, x1, z0, z1, salt, most, accept, out);
+    yield;
   }
   return out;
+}
+
+function jitteredRow(j: number, cell: number, x0: number, x1: number, z0: number, z1: number, salt: number, most: number, accept: (x: number, z: number) => number, out: JitteredPoint[]): void {
+  const i0 = Math.floor(x0 / cell); const i1 = Math.ceil(x1 / cell);
+  for (let i = i0; i < i1; i++) {
+    const h = hash2(i, j, salt + 2);
+    if (h >= most) continue;
+    const x = (i + hash2(i, j, salt)) * cell;
+    const z = (j + hash2(i, j, salt + 1)) * cell;
+    if (x < x0 || x >= x1 || z < z0 || z >= z1) continue;
+    const a = accept(x, z);
+    if (a <= 0 || h >= a) continue;
+    out.push({ x, z, h: hash2(i, j, salt + 3) });
+  }
 }
 
 // ─── field sampling (content's sampleHeight arithmetic) ──────────────────────
@@ -399,79 +412,98 @@ export function heightClamped(h: Heightfield, x: number, z: number): number {
 }
 
 /** Flood-fills the water mask into bodies (render `terrain/field.ts` `waterBodies`, verbatim). Pure; deterministic order. */
-export function waterBodies(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'heights' | 'walkable' | 'water'>): WaterBody[] {
-  const res = h.res;
-  const seen = new Uint8Array(res * res);
+export function waterBodies(h: WaterField): WaterBody[] {
+  return finish(waterBodySteps(h));
+}
+
+type WaterField = Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'heights' | 'walkable' | 'water'>;
+
+/** `waterBodies`, yielding after each body. */
+function* waterBodySteps(h: WaterField): Generator<void, WaterBody[]> {
+  const seen = new Uint8Array(h.res * h.res);
   const out: WaterBody[] = [];
-  const stack: number[] = [];
-  const push = (k: number): void => {
-    if (h.water[k] === 1 && seen[k] === 0) { seen[k] = 1; stack.push(k); }
-  };
-  for (let i = 0; i < res * res; i++) {
-    if (h.water[i] !== 1 || seen[i] === 1) continue;
-    seen[i] = 1; stack.push(i);
-    let n = 0; let sx = 0; let sz = 0;
-    let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity;
-    let level = -Infinity; let floor = Infinity;
-    let bx0 = Infinity; let bx1 = -Infinity; let bz0 = Infinity; let bz1 = -Infinity; let by = -Infinity; let bn = 0;
-    let shore = Infinity;
-    while (stack.length > 0) {
-      const j = stack.pop()!;
-      const row = Math.floor(j / res); const col = j - row * res;
-      const x = h.originX + col * h.step; const z = h.originZ + row * h.step;
-      const y = h.heights[j]!;
-      n++; sx += x; sz += z;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (z < z0) z0 = z;
-      if (z > z1) z1 = z;
-      if (y < floor) floor = y;
-      if (h.walkable[j] === 1) {
-        bn++;
-        if (x < bx0) bx0 = x;
-        if (x > bx1) bx1 = x;
-        if (z < bz0) bz0 = z;
-        if (z > bz1) bz1 = z;
-        if (y > by) by = y;
-      } else if (y > level) level = y;
-      if (col > 0) push(j - 1);
-      if (col < res - 1) push(j + 1);
-      if (row > 0) push(j - res);
-      if (row < res - 1) push(j + res);
-      for (const k of [col > 0 ? j - 1 : -1, col < res - 1 ? j + 1 : -1, row > 0 ? j - res : -1, row < res - 1 ? j + res : -1]) {
-        if (k >= 0 && h.water[k] !== 1 && h.heights[k]! < shore) shore = h.heights[k]!;
-      }
-    }
-    if (level === -Infinity) level = floor;
-    level = Math.min(level + 0.04, shore - 0.03) - 0.04;
-    out.push({
-      id: out.length, cx: sx / n, cz: sz / n, r: Math.sqrt((n * h.step * h.step) / Math.PI),
-      x0, x1, z0, z1, level: level + 0.04, floor, samples: n,
-      boardwalk: bn > 0 ? { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y: by } : null,
-    });
+  for (let i = h.water.indexOf(1); i >= 0; i = h.water.indexOf(1, i + 1)) {
+    if (seen[i] === 1) continue;
+    out.push(floodBody(h, seen, i, out.length));
+    yield;
   }
   return out;
 }
 
-// ─── small geometry (render layout.ts, verbatim) ─────────────────────────────
-
-function distToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
-  const dx = bx - ax; const dz = bz - az;
-  const l2 = dx * dx + dz * dz;
-  let t = l2 > 0 ? ((px - ax) * dx + (pz - az) * dz) / l2 : 0;
-  t = t < 0 ? 0 : t > 1 ? 1 : t;
-  const qx = ax + dx * t - px; const qz = az + dz * t - pz;
-  return Math.sqrt(qx * qx + qz * qz);
+function floodBody(h: WaterField, seen: Uint8Array, first: number, id: number): WaterBody {
+  const { res, heights, water, walkable } = h;
+  const stack: number[] = [first];
+  seen[first] = 1;
+  let n = 0; let sx = 0; let sz = 0;
+  let x0 = Infinity; let x1 = -Infinity; let z0 = Infinity; let z1 = -Infinity;
+  let level = -Infinity; let floor = Infinity;
+  let bx0 = Infinity; let bx1 = -Infinity; let bz0 = Infinity; let bz1 = -Infinity; let by = -Infinity; let bn = 0;
+  let shore = Infinity;
+  // a neighbour under water joins the body, a dry one is its shore
+  const reach = (k: number): void => {
+    if (water[k] !== 1) { if (heights[k]! < shore) shore = heights[k]!; }
+    else if (seen[k] === 0) { seen[k] = 1; stack.push(k); }
+  };
+  while (stack.length > 0) {
+    const j = stack.pop()!;
+    const row = Math.floor(j / res); const col = j - row * res;
+    const x = h.originX + col * h.step; const z = h.originZ + row * h.step;
+    const y = heights[j]!;
+    n++; sx += x; sz += z;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+    if (y < floor) floor = y;
+    if (walkable[j] === 1) {
+      bn++;
+      if (x < bx0) bx0 = x;
+      if (x > bx1) bx1 = x;
+      if (z < bz0) bz0 = z;
+      if (z > bz1) bz1 = z;
+      if (y > by) by = y;
+    } else if (y > level) level = y;
+    if (col > 0) reach(j - 1);
+    if (col < res - 1) reach(j + 1);
+    if (row > 0) reach(j - res);
+    if (row < res - 1) reach(j + res);
+  }
+  if (level === -Infinity) level = floor;
+  level = Math.min(level + 0.04, shore - 0.03) - 0.04;
+  return {
+    id, cx: sx / n, cz: sz / n, r: Math.sqrt((n * h.step * h.step) / Math.PI),
+    x0, x1, z0, z1, level: level + 0.04, floor, samples: n,
+    boardwalk: bn > 0 ? { x0: bx0, x1: bx1, z0: bz0, z1: bz1, y: by } : null,
+  };
 }
 
+// ─── small geometry (render layout.ts, verbatim) ─────────────────────────────
+
+/**
+ * `Math.hypot(dx, dz) < r` for r > 0, without the call: the squares decide unless they agree to nine digits, far
+ * coarser than any rounding, and only then is `Math.hypot` asked.
+ */
+export function within(dx: number, dz: number, r: number): boolean {
+  const d2 = dx * dx + dz * dz; const r2 = r * r;
+  if (d2 > r2 * 1.000000001) return false;
+  if (d2 < r2 * 0.999999999) return true;
+  return Math.hypot(dx, dz) < r;
+}
+
+/** The nearest of the squares, then one root: sqrt is monotone, so it is the smallest of the roots (`sculpt.ts` `segD2`). */
 function distToPolyline(pts: readonly Vec2[], x: number, z: number): number {
   let best = Infinity;
   for (let i = 0; i + 1 < pts.length; i++) {
     const a = pts[i]!; const b = pts[i + 1]!;
-    const d = distToSegment(x, z, a[0], a[1], b[0], b[1]);
-    if (d < best) best = d;
+    const dx = b[0] - a[0]; const dz = b[1] - a[1];
+    const l2 = dx * dx + dz * dz;
+    let t = l2 > 0 ? ((x - a[0]) * dx + (z - a[1]) * dz) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = a[0] + dx * t - x; const qz = a[1] + dz * t - z;
+    const d2 = qx * qx + qz * qz;
+    if (d2 < best) best = d2;
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 /** Signed distance to the nearest road edge (negative inside a road). */
@@ -482,6 +514,120 @@ export function roadDistance(roads: readonly PlanRoad[], x: number, z: number): 
     if (d < best) best = d;
   }
   return best;
+}
+
+/** The farthest question (m from a road's edge) a `RoadIndex` answers from its grid; a farther one reads every segment. */
+const ROAD_REACH = 3.5;
+/** Side (m) of the index's squares. */
+const ROAD_CELL = 4;
+
+/** Road segments listed per 4 m square of the field: the layout only ever asks whether a road is closer than a few metres. */
+export interface RoadIndex {
+  readonly lo: number;
+  readonly side: number;
+  /** per square: where its segments start in `list` (and, one on, where they end) */
+  readonly start: Int32Array;
+  readonly list: Int32Array;
+  readonly segs: Segments;
+  /** half the width of each segment's road */
+  readonly hw: Float64Array;
+}
+
+export function roadIndex(roads: readonly PlanRoad[], half: number): RoadIndex {
+  const parts = roads.map((r) => lineSegments(r.points));
+  const n = parts.reduce((k, p) => k + p.n, 0);
+  const join = (key: 'ax' | 'az' | 'bx' | 'bz' | 'dx' | 'dz' | 'l2'): Float64Array => {
+    const out = new Float64Array(n);
+    let at = 0;
+    for (const p of parts) { out.set(p[key], at); at += p.n; }
+    return out;
+  };
+  const segs: Segments = { n, ax: join('ax'), az: join('az'), bx: join('bx'), bz: join('bz'), dx: join('dx'), dz: join('dz'), l2: join('l2') };
+  const hw = new Float64Array(n);
+  let at = 0;
+  parts.forEach((p, i) => { hw.fill(roads[i]!.width / 2, at, at + p.n); at += p.n; });
+  const lo = -half;
+  const side = Math.ceil((2 * half) / ROAD_CELL) + 1;
+  const cell = (v: number): number => Math.min(side - 1, Math.max(0, Math.floor((v - lo) / ROAD_CELL)));
+  // a segment is listed in every square its box touches once grown by the reach, so none that could answer is missing
+  const c0 = new Int32Array(n); const c1 = new Int32Array(n); const r0 = new Int32Array(n); const r1 = new Int32Array(n);
+  const start = new Int32Array(side * side + 1);
+  for (let k = 0; k < n; k++) {
+    const g = ROAD_REACH + hw[k]! + 1e-6;
+    c0[k] = cell(Math.min(segs.ax[k]!, segs.bx[k]!) - g); c1[k] = cell(Math.max(segs.ax[k]!, segs.bx[k]!) + g);
+    r0[k] = cell(Math.min(segs.az[k]!, segs.bz[k]!) - g); r1[k] = cell(Math.max(segs.az[k]!, segs.bz[k]!) + g);
+    for (let r = r0[k]!; r <= r1[k]!; r++) for (let q = r * side + c0[k]! + 1, e = r * side + c1[k]! + 1; q <= e; q++) start[q] = start[q]! + 1;
+  }
+  for (let q = 0; q < side * side; q++) start[q + 1] = start[q + 1]! + start[q]!;
+  const list = new Int32Array(start[side * side]!);
+  const fill = start.slice();
+  for (let k = 0; k < n; k++) {
+    for (let r = r0[k]!; r <= r1[k]!; r++) for (let q = r * side + c0[k]!, e = r * side + c1[k]!; q <= e; q++) { const p = fill[q]!; list[p] = k; fill[q] = p + 1; }
+  }
+  return { lo, side, start, list, segs, hw };
+}
+
+/**
+ * `roadDistance(roads, x, z) < t`: some segment is nearer than `t` to its own road's edge. The same answer, because
+ * the root and the subtraction of the width are both monotone: the smallest distance is under `t` when one of them is.
+ */
+export function roadWithin(ix: RoadIndex, x: number, z: number, t: number): boolean {
+  const c = Math.floor((x - ix.lo) / ROAD_CELL); const r = Math.floor((z - ix.lo) / ROAD_CELL);
+  if (t > ROAD_REACH || c < 0 || r < 0 || c >= ix.side || r >= ix.side) {
+    for (let k = 0; k < ix.segs.n; k++) if (Math.sqrt(segD2(ix.segs, k, x, z)) - ix.hw[k]! < t) return true;
+    return false;
+  }
+  const q = r * ix.side + c;
+  for (let j = ix.start[q]!, e = ix.start[q + 1]!; j < e; j++) {
+    const k = ix.list[j]!;
+    if (Math.sqrt(segD2(ix.segs, k, x, z)) - ix.hw[k]! < t) return true;
+  }
+  return false;
+}
+
+/** A yawed rectangle with its sine and cosine at hand, and the radius `r` of the circle round it. */
+export interface Box { readonly x: number; readonly z: number; readonly c: number; readonly s: number; readonly hw: number; readonly hd: number; readonly r: number }
+
+export function boxOf(x: number, z: number, yaw: number, hw: number, hd: number): Box {
+  return { x, z, c: Math.cos(yaw), s: Math.sin(yaw), hw, hd, r: Math.sqrt(hw * hw + hd * hd) };
+}
+export function buildingBox(b: Pick<PlanBuilding, 'x' | 'z' | 'yaw' | 'w' | 'd'>): Box {
+  return boxOf(b.x, b.z, b.yaw, b.w / 2, b.d / 2);
+}
+
+/** `footprintDistance(b, x, z) < r` (r > 0) on the building's box; a point outside the grown circle needs no turning. */
+export function boxWithin(b: Box, x: number, z: number, r: number): boolean {
+  const dx = x - b.x; const dz = z - b.z;
+  const far = b.r + r + 1e-6;
+  if (dx * dx + dz * dz > far * far) return false;
+  const qx = Math.max(0, Math.abs(b.c * dx - b.s * dz) - b.hw); const qz = Math.max(0, Math.abs(b.s * dx + b.c * dz) - b.hd);
+  return Math.sqrt(qx * qx + qz * qz) < r;
+}
+
+/** True when (x, z) is strictly inside the box grown by `pad` on each side. */
+export function boxHolds(b: Box, x: number, z: number, pad: number): boolean {
+  const dx = x - b.x; const dz = z - b.z;
+  return Math.abs(b.c * dx - b.s * dz) < b.hw + pad && Math.abs(b.s * dx + b.c * dz) < b.hd + pad;
+}
+
+function setPieceBox(sp: PlanSetPiece): Box {
+  return boxOf(sp.x, sp.z, sp.yaw, sp.hw, sp.hd);
+}
+
+/** An ellipse turned once: `ellipseHolds` is `inEllipse` with the padding built in. */
+export interface EllipseBox { readonly x: number; readonly z: number; readonly c: number; readonly s: number; readonly rx: number; readonly rz: number; readonly far2: number }
+
+export function ellipseBox(e: PlanEllipse, pad: number): EllipseBox {
+  const rx = e.rx + pad; const rz = e.rz + pad;
+  const far = Math.max(rx, rz) + 1e-6;
+  return { x: e.x, z: e.z, c: Math.cos(e.yaw), s: Math.sin(e.yaw), rx, rz, far2: far * far };
+}
+
+export function ellipseHolds(e: EllipseBox, x: number, z: number): boolean {
+  const dx = x - e.x; const dz = z - e.z;
+  if (dx * dx + dz * dz > e.far2) return false;
+  const lx = e.c * dx - e.s * dz; const lz = e.s * dx + e.c * dz;
+  return (lx * lx) / (e.rx * e.rx) + (lz * lz) / (e.rz * e.rz) <= 1;
 }
 
 /** World → yawed local frame (inverse rotation about +Y). */
@@ -544,11 +690,6 @@ export function inEllipse(e: PlanEllipse, x: number, z: number, pad = 0): boolea
   const lx = c * dx - s * dz; const lz = s * dx + c * dz;
   const rx = e.rx + pad; const rz = e.rz + pad;
   return (lx * lx) / (rx * rx) + (lz * lz) / (rz * rz) <= 1;
-}
-
-function inSetPiece(sp: PlanSetPiece, x: number, z: number, pad = 0): boolean {
-  const [lx, lz] = toLocal(sp, x, z);
-  return Math.abs(lx) < sp.hw + pad && Math.abs(lz) < sp.hd + pad;
 }
 
 /** A route's road centreline z at x (0 for towns and story zones). */
@@ -877,14 +1018,20 @@ function planLayout(zone: ZoneDef, seed: number, setPieceId: SetPieceId, water: 
 
 // ─── buildings (render planBuildings) ────────────────────────────────────────
 
-function buildingFits(L: LayoutCore, b: PlanBuilding, placed: readonly PlanBuilding[], gap: number, h: Heightfield): boolean {
+/** What `buildingFits` reads again and again, prepared once per zone. */
+interface FitSite { readonly roads: RoadIndex; readonly ponds: readonly WaterBody[]; readonly setPiece: Box }
+
+function buildingFits(L: LayoutCore, site: FitSite, b: PlanBuilding, placed: readonly PlanBuilding[], gap: number, h: Heightfield): boolean {
   const ih = L.half - ZONE_MARGIN;
-  const hw = b.w / 2; const hd = b.d / 2;
+  const box = buildingBox(b);
+  const { c, s, hw, hd } = box;
+  for (const [px, pz] of L.points) if (boxWithin(box, px, pz, TOWN_LAYOUT.pointClearance)) return false;
   // on level, walkable ground: never astride a cliff, a crag or a bank (the plinth hides up to 1.2 m of fall)
   let lo = Infinity; let hi = -Infinity;
   for (let gx = -1; gx <= 1; gx += 0.5) {
     for (let gz = -1; gz <= 1; gz += 0.5) {
-      const [x, z] = toWorld(b, gx * (hw + 0.5), gz * (hd + 0.5));
+      const lx = gx * (hw + 0.5); const lz = gz * (hd + 0.5);
+      const x = b.x + c * lx + s * lz; const z = b.z - s * lx + c * lz;
       if (!baseWalkable(h, x, z)) return false;
       const y = heightClamped(h, x, z);
       if (y < lo) lo = y;
@@ -896,19 +1043,19 @@ function buildingFits(L: LayoutCore, b: PlanBuilding, placed: readonly PlanBuild
     const [x, z] = toWorld(b, lx, lz);
     if (Math.abs(x) > ih - 3 || Math.abs(z) > ih - 3) return false;
   }
-  for (const [px, pz] of L.points) if (footprintDistance(b, px, pz) < TOWN_LAYOUT.pointClearance) return false;
+  for (const p of placed) if (rectsOverlap(b, p, gap / 2)) return false;
   // roads: sample the footprint (inflated 1 m) on a grid
   for (let gx = -1; gx <= 1; gx += 0.25) {
     for (let gz = -1; gz <= 1; gz += 0.25) {
-      const [x, z] = toWorld(b, gx * (hw + 1), gz * (hd + 1));
-      if (roadDistance(L.roads, x, z) < 0.6) return false;
-      if (L.plaza && Math.hypot(x - L.plaza.x, z - L.plaza.z) < L.plaza.r + 3) return false;
-      for (const w of L.water) if (roundBody(w) && Math.hypot(x - w.cx, z - w.cz) < w.r + 3.5) return false;
+      const lx = gx * (hw + 1); const lz = gz * (hd + 1);
+      const x = b.x + c * lx + s * lz; const z = b.z - s * lx + c * lz;
+      if (roadWithin(site.roads, x, z, 0.6)) return false;
+      if (L.plaza && within(x - L.plaza.x, z - L.plaza.z, L.plaza.r + 3)) return false;
+      for (const w of site.ponds) if (within(x - w.cx, z - w.cz, w.r + 3.5)) return false;
+      if (boxHolds(site.setPiece, x, z, 1)) return false;
       if (wetWithin(h, x, z, 3.5)) return false;
-      if (inSetPiece(L.setPiece, x, z, 1)) return false;
     }
   }
-  for (const p of placed) if (rectsOverlap(b, p, gap / 2)) return false;
   return true;
 }
 
@@ -923,14 +1070,18 @@ function facingCentre(x: number, z: number): number {
  * the marker — which the 2.5 m point clearance (the marker is itself an authored point) always refuses, so no zone
  * has one; the seed draw is kept so the rest of the stream is unchanged.
  */
-function planBuildings(zone: ZoneDef, L: LayoutCore, rng: Rng, h: Heightfield): PlanBuilding[] {
+function* planBuildings(zone: ZoneDef, L: LayoutCore, roads: RoadIndex, rng: Rng, h: Heightfield): Generator<void, PlanBuilding[]> {
   const out: PlanBuilding[] = [];
   const T = TOWN_LAYOUT;
   const roofs = BIOME_ROOFS[zone.biome] ?? BIOME_ROOFS.grove;
   const houses = roofs.houses; const landmarkRoof = roofs.landmark;
   const pickRoof = (): RoofKind => (houses.length === 0 ? 'slate' : houses[Math.min(houses.length - 1, Math.floor(Math.pow(rng.next(), 1.3) * houses.length))]!);
 
-  const clearOfPoints = (b: PlanBuilding): boolean => L.points.every(([px, pz]) => footprintDistance(b, px, pz) >= TOWN_LAYOUT.pointClearance + 0.1);
+  const site: FitSite = { roads, ponds: L.water.filter(roundBody), setPiece: setPieceBox(L.setPiece) };
+  const clearOfPoints = (b: PlanBuilding): boolean => {
+    const box = buildingBox(b);
+    return !L.points.some(([px, pz]) => boxWithin(box, px, pz, TOWN_LAYOUT.pointClearance + 0.1));
+  };
   for (const w of L.warpPairs) {
     const hall = /hall|league/i.test(w.id);
     const [dx, dz] = w.door;
@@ -978,11 +1129,12 @@ function planBuildings(zone: ZoneDef, L: LayoutCore, rng: Rng, h: Heightfield): 
       const a = Math.PI / 2 + side * Math.atan2(off, r);
       const x = Math.cos(a) * Math.hypot(r, off); const z = Math.sin(a) * Math.hypot(r, off);
       const b: PlanBuilding = { id: `${zone.id}.${kind}`, kind, x: snap(x, 0.01), z: snap(z, 0.01), yaw: facingCentre(x, z), w, d, floors: kind === 'healer' ? 2 : 1, roof: 'tile', seed: u32(rng) };
-      if (buildingFits(L, b, out, T.gap, h)) { out.push(b); return; }
+      if (buildingFits(L, site, b, out, T.gap, h)) { out.push(b); return; }
     }
   };
   if (zone.shop !== null) flank('shop', -1);
   if (zone.healer) flank('healer', 1);
+  yield;
 
   const target = T.buildings[0] + Math.floor(rng.next() * (T.buildings[1] - T.buildings[0] + 1));
   const start = rng.next() * Math.PI * 2;
@@ -993,7 +1145,8 @@ function planBuildings(zone: ZoneDef, L: LayoutCore, rng: Rng, h: Heightfield): 
     const r = T.ringMin + rng.next() * (T.ringMax - T.ringMin);
     const x = Math.cos(a) * r; const z = Math.sin(a) * r;
     const b: PlanBuilding = { id: `${zone.id}.house${idx}`, kind: 'house', x: snap(x, 0.01), z: snap(z, 0.01), yaw: facingCentre(x, z), w, d, floors: rng.next() < 0.45 ? 2 : 1, roof: pickRoof(), seed: u32(rng) };
-    if (buildingFits(L, b, out, T.gap, h)) { out.push(b); idx++; }
+    if (buildingFits(L, site, b, out, T.gap, h)) { out.push(b); idx++; }
+    if (step % 8 === 7) yield;
   }
   return out;
 }
@@ -1067,14 +1220,17 @@ function planLights(zone: ZoneDef, L: LayoutCore, h: Heightfield, buildings: rea
   const out: PlanLight[] = [];
   let shadow = 0; let nonShadow = 0;
   const taken: Vec2[] = [];
+  const boxes = buildings.map(buildingBox);
+  const ponds = L.water.filter(roundBody);
+  const setPiece = setPieceBox(L.setPiece);
   const clear = (x: number, z: number): boolean => {
-    for (const [px, pz] of L.points) if (Math.hypot(px - x, pz - z) < 1.8) return false;
+    for (const [px, pz] of L.points) if (within(px - x, pz - z, 1.8)) return false;
     if (Math.hypot(zone.spawn.x - x, zone.spawn.z - z) < 1.8) return false;
-    for (const b of buildings) if (footprintDistance(b, x, z) < 1.0) return false;
-    for (const w of L.water) if (roundBody(w) && Math.hypot(w.cx - x, w.cz - z) < w.r + 1.5) return false;
+    for (const b of boxes) if (boxWithin(b, x, z, 1.0)) return false;
+    for (const w of ponds) if (within(w.cx - x, w.cz - z, w.r + 1.5)) return false;
     if (wetWithin(h, x, z, 1.5)) return false;
     for (const [tx, tz] of taken) if (Math.hypot(tx - x, tz - z) < 5) return false;
-    if (inSetPiece(L.setPiece, x, z, 0.8)) return false;
+    if (boxHolds(setPiece, x, z, 0.8)) return false;
     return Math.abs(x) < L.half - ZONE_MARGIN - 1 && Math.abs(z) < L.half - ZONE_MARGIN - 1;
   };
   const add = (id: string, role: LightRole, x: number, z: number, wantShadow: boolean, gen: HousingGenerator = generator): boolean => {
@@ -1154,31 +1310,32 @@ function planLights(zone: ZoneDef, L: LayoutCore, h: Heightfield, buildings: rea
  * Hand-placed props: plaza benches and planters, a well, crates / barrels / a stall by the shop, barrels beside
  * houses, fenced garden plots, carts, signposts at every exit; logs, stumps and rocks at route clearings.
  */
-function planProps(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuilding[], lights: readonly PlanLight[], rng: Rng, h: Heightfield, sculpt: ZoneSculpt | undefined): PlanProp[] {
+function planProps(zone: ZoneDef, L: LayoutCore, roads: RoadIndex, buildings: readonly PlanBuilding[], lights: readonly PlanLight[], rng: Rng, h: Heightfield, sculpt: ZoneSculpt | undefined): PlanProp[] {
   const out: PlanProp[] = [];
+  const boxes = buildings.map(buildingBox);
+  const approaches = buildings.map((b) => { const ap = doorApproach(b).approach; return boxOf(ap.x, ap.z, ap.yaw, (ap.hw * 2) / 2, (ap.hd * 2) / 2); });
+  const ponds = L.water.filter(roundBody);
+  const setPiece = setPieceBox(L.setPiece);
   const clearOf = (x: number, z: number, r: number): boolean => {
     if (Math.max(Math.abs(x), Math.abs(z)) > L.half - ZONE_MARGIN - 1.5) return false;
     if (!baseWalkable(h, x, z)) return false;
-    for (const [px, pz] of L.points) if (Math.hypot(px - x, pz - z) < 1.6 + r) return false;
+    for (const [px, pz] of L.points) if (within(px - x, pz - z, 1.6 + r)) return false;
     if (Math.hypot(zone.spawn.x - x, zone.spawn.z - z) < 1.6 + r) return false;
-    for (const b of buildings) if (footprintDistance(b, x, z) < r + 0.3) return false;
+    for (const b of boxes) if (boxWithin(b, x, z, r + 0.3)) return false;
     // never over a door approach (it stays walkable, so a footprint there would have a walkable hole)
-    for (const b of buildings) {
-      const ap = doorApproach(b).approach;
-      if (footprintDistance({ x: ap.x, z: ap.z, yaw: ap.yaw, w: ap.hw * 2, d: ap.hd * 2 }, x, z) < r + MOVER_RADIUS + 0.1) return false;
-    }
+    for (const ap of approaches) if (boxWithin(ap, x, z, r + MOVER_RADIUS + 0.1)) return false;
     for (const l of lights) if (Math.hypot(l.x - x, l.z - z) < r + 0.9) return false;
-    for (const w of L.water) if (roundBody(w) && Math.hypot(w.cx - x, w.cz - z) < w.r + r + 1.2) return false;
+    for (const w of ponds) if (within(w.cx - x, w.cz - z, w.r + r + 1.2)) return false;
     if (wetWithin(h, x, z, r + 1.2)) return false;
     for (const p of out) if (Math.hypot(p.x - x, p.z - z) < r + 0.9) return false;
-    if (inSetPiece(L.setPiece, x, z, r)) return false;
+    if (boxHolds(setPiece, x, z, r)) return false;
     return true;
   };
   const put = (kind: string, x: number, z: number, yaw: number, r: number, scale = 1, needRoadClear = true): boolean => {
     if (!clearOf(x, z, r)) return false;
     // a fence run reaches 1.87 m along its axis: keep its whole length off the authored points
     if (kind === 'fence') for (const [px, pz] of L.points) if (Math.hypot(px - x, pz - z) < FENCE_HALF.hw + 1.6) return false;
-    if (needRoadClear && roadDistance(L.roads, x, z) < r + 0.3) return false;
+    if (needRoadClear && roadWithin(roads, x, z, r + 0.3)) return false;
     out.push({ kind, x: round3(x), z: round3(z), yaw: round3(yaw), scale: round3(scale), seed: u32(rng) });
     return true;
   };
@@ -1245,7 +1402,7 @@ function planProps(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildin
           let ok = true;
           for (let gx = -1; gx <= 1 && ok; gx += 0.5) for (let gz = -1; gz <= 1 && ok; gz += 0.5) {
             const [x, z] = toWorld(g, gx * (gw / 2 + 0.3), gz * (gd / 2 + 0.3));
-            if (!clearOf(x, z, 0.2) || roadDistance(L.roads, x, z) < 0.5) ok = false;
+            if (!clearOf(x, z, 0.2) || roadWithin(roads, x, z, 0.5)) ok = false;
           }
           if (ok) out.push({ kind: 'garden', x: round3(cx), z: round3(cz), yaw: round3(b.yaw), scale: 1, seed: u32(rng) });
         }
@@ -1360,13 +1517,18 @@ const DIR8: readonly (readonly [number, number])[] = [[1, 0], [0.7071, 0.7071], 
 
 /** True when the water mask has a sample at (x, z) or on the rings of radius d and d / 2 round it (nearest samples). */
 export function wetWithin(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'water'>, x: number, z: number, d: number): boolean {
-  const at = (px: number, pz: number): boolean => {
-    const col = Math.round((px - h.originX) / h.step); const row = Math.round((pz - h.originZ) / h.step);
-    return col >= 0 && row >= 0 && col < h.res && row < h.res && h.water[row * h.res + col] === 1;
-  };
-  if (at(x, z)) return true;
-  for (const [cx, cz] of DIR8) if (at(x + cx * d, z + cz * d) || at(x + cx * d * 0.5, z + cz * d * 0.5)) return true;
+  if (wetAt(h, x, z)) return true;
+  for (let k = 0; k < 8; k++) {
+    const dx = DIR8[k]![0] * d; const dz = DIR8[k]![1] * d;
+    if (wetAt(h, x + dx, z + dz) || wetAt(h, x + dx * 0.5, z + dz * 0.5)) return true;
+  }
   return false;
+}
+
+/** The water mask at the nearest sample (dry outside the field). */
+function wetAt(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'water'>, x: number, z: number): boolean {
+  const col = Math.round((x - h.originX) / h.step); const row = Math.round((z - h.originZ) / h.step);
+  return col >= 0 && row >= 0 && col < h.res && row < h.res && h.water[row * h.res + col] === 1;
 }
 
 /** Scatter keeps off slopes steeper than this (cliff faces stay bare rock). */
@@ -1377,12 +1539,7 @@ export const SCATTER_MAX_SLOPE = 0.9;
  * against rivers and lakes of any outline (render `wetNear`, the same five reads).
  */
 export function wetNear(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'water'>, x: number, z: number, d: number): boolean {
-  for (const [ox, oz] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]] as const) {
-    const col = Math.round((x + ox - h.originX) / h.step); const row = Math.round((z + oz - h.originZ) / h.step);
-    if (col < 0 || row < 0 || col >= h.res || row >= h.res) continue;
-    if (h.water[row * h.res + col] === 1) return true;
-  }
-  return false;
+  return wetAt(h, x, z) || wetAt(h, x + d, z) || wetAt(h, x - d, z) || wetAt(h, x, z + d) || wetAt(h, x, z - d);
 }
 
 // ─── solids ──────────────────────────────────────────────────────────────────
@@ -1393,7 +1550,7 @@ export function wetNear(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'st
  * big rocks (render `buildScatter`: the same jittered grids, hashes and acceptance, playable interior only — the
  * 16 m margin forest is unwalkable anyway).
  */
-function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuilding[], doorPaths: readonly PlanRoad[], lights: readonly PlanLight[], props: readonly PlanProp[], scatterSalt: number, h: Heightfield): PlanSolid[] {
+function* planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuilding[], doorPaths: readonly PlanRoad[], lights: readonly PlanLight[], props: readonly PlanProp[], scatterSalt: number, h: Heightfield): Generator<void, PlanSolid[]> {
   const R = MOVER_RADIUS;
   const out: PlanSolid[] = [];
   for (const b of buildings) out.push({ source: 'building', ref: b.id, shape: { kind: 'rect', x: b.x, z: b.z, hw: b.w / 2 + 0.12 + R, hd: b.d / 2 + 0.12 + R, yaw: b.yaw } });
@@ -1414,21 +1571,30 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
   }
 
   // scatter (render buildScatter): the splat context's roads are the layout roads plus the door paths
-  const roads = [...L.roads, ...doorPaths];
-  const scatterClear = (x: number, z: number, r: number, allowPatches: boolean): boolean => {
-    if (L.plaza && Math.hypot(x - L.plaza.x, z - L.plaza.z) < L.plaza.r + r + 0.8) return false;
-    if (roadDistance(roads, x, z) < r + 0.4) return false;
-    for (const b of buildings) if (footprintDistance(b, x, z) < r + 1.0) return false;
-    for (const [px, pz] of L.points) if (Math.hypot(px - x, pz - z) < r + 1.5) return false;
-    for (const w of L.water) if (roundBody(w) && Math.hypot(w.cx - x, w.cz - z) < w.r * 1.05 + r + 0.6) return false;
-    if (inSetPiece(L.setPiece, x, z, r)) return false;
-    if (!allowPatches) for (const e of L.grassPatches) if (inEllipse(e, x, z, r + 0.5)) return false;
+  const roads = roadIndex([...L.roads, ...doorPaths], L.half);
+  const boxes = buildings.map(buildingBox);
+  const ponds = L.water.filter(roundBody);
+  const setPiece = setPieceBox(L.setPiece);
+  /** The grass patches grown for each clearance the scatter asks with. */
+  const patches = new Map([1.4, 1.2].map((r) => [r, L.grassPatches.map((e) => ellipseBox(e, r + 0.5))]));
+  /**
+   * Every test is a pure yes or no, so they run cheapest first. `road` is the clearance the caller wants from a
+   * road's edge, never less than the scatter's own r + 0.4 (one question answers both).
+   */
+  const scatterClear = (x: number, z: number, r: number, road: number, allowPatches: boolean): boolean => {
+    if (L.plaza && within(x - L.plaza.x, z - L.plaza.z, L.plaza.r + r + 0.8)) return false;
     if (wetNear(h, x, z, r + 0.6)) return false;
+    if (boxHolds(setPiece, x, z, r)) return false;
+    if (roadWithin(roads, x, z, road)) return false;
+    for (const b of boxes) if (boxWithin(b, x, z, r + 1.0)) return false;
+    for (const w of ponds) if (within(w.cx - x, w.cz - z, w.r * 1.05 + r + 0.6)) return false;
+    if (!allowPatches) for (const e of patches.get(r)!) if (ellipseHolds(e, x, z)) return false;
+    for (const [px, pz] of L.points) if (within(px - x, pz - z, r + 1.5)) return false;
     return true;
   };
   const regionMap = zone.kind === 'wild' ? regionMapOf(zone.id) : null;
   if (regionMap !== null) {
-    wildSolids(regionMap, L, roads, scatterClear, scatterSalt & 0x7fffffff, h, out);
+    yield* wildSolids(regionMap, L, scatterClear, scatterSalt & 0x7fffffff, h, out);
     return out;
   }
   const dens = BIOME_SOLID_SCATTER[zone.biome] ?? BIOME_SOLID_SCATTER.grove;
@@ -1444,10 +1610,9 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
   const interiorDensity = route ? dens.treeInterior : zone.kind === 'town' ? 0.009 : 0.012;
   const marginDensity = Math.max(dens.treeMargin, route ? dens.treeInterior : dens.treeMargin);
   const treeAccept = (x: number, z: number): number => {
-    if (!scatterClear(x, z, 1.4, false)) return 0;
-    if (roadDistance(roads, x, z) < 3.2) return 0;
     if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) return 0;
-    for (const c of L.clearings) if (Math.hypot(c.x - x, c.z - z) < c.r) return 0;
+    if (!scatterClear(x, z, 1.4, 3.2, false)) return 0;
+    for (const c of L.clearings) if (within(c.x - x, c.z - z, c.r)) return 0;
     if (route) {
       if (routeCorridorDistance(L.main, L.roadMeander, x, z) < 9) return 0.08;
       const n = clumpy(x, z, 11);
@@ -1455,7 +1620,7 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
     }
     return 1;
   };
-  for (const p of jitteredPoints(-half - reachTrees, half + reachTrees, -half - reachTrees, half + reachTrees, marginDensity, salt + 101, (x, z) => {
+  for (const p of yield* jitteredSteps(-half - reachTrees, half + reachTrees, -half - reachTrees, half + reachTrees, marginDensity, salt + 101, interiorDensity / marginDensity, (x, z) => {
     if (!inPlay(x, z)) return 0;
     const a = treeAccept(x, z);
     if (a <= 0) return 0;
@@ -1473,16 +1638,16 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
         if (body.boardwalk && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.6) continue;
         const rr = body.r * 1.25 + 2.2 + hash2(k, body.id, salt + 42) * 2.5;
         const x = body.cx + Math.cos(a) * rr; const z = body.cz + Math.sin(a) * rr;
-        if (!scatterClear(x, z, 1.2, true) || roadDistance(roads, x, z) < 2.5) continue;
+        if (!scatterClear(x, z, 1.2, 2.5, true)) continue;
         if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) continue;
         if (inPlay(x, z)) out.push({ source: 'willow', ref: `willow@${body.id}.${k}`, shape: { kind: 'circle', x, z, r: 0.5 + R } });
       }
     }
   }
   // big rocks
-  for (const p of jitteredPoints(-half - 20, half + 20, -half - 20, half + 20, dens.rock * 1.6, salt + 201, (x, z) => {
+  for (const p of yield* jitteredSteps(-half - 20, half + 20, -half - 20, half + 20, dens.rock * 1.6, salt + 201, 0.6, (x, z) => {
     if (!inPlay(x, z)) return 0;
-    return scatterClear(x, z, 1.2, false) && roadDistance(roads, x, z) > 1.5 && slopeAt(h, x, z) <= SCATTER_MAX_SLOPE ? 0.6 : 0;
+    return slopeAt(h, x, z) <= SCATTER_MAX_SLOPE && scatterClear(x, z, 1.2, 1.6, false) ? 0.6 : 0;
   })) {
     const big = p.h < 0.45;
     const s = big ? 0.7 + p.h * 1.5 : 0.6 + p.h * 0.8;
@@ -1497,25 +1662,28 @@ function planSolids(zone: ZoneDef, L: LayoutCore, buildings: readonly PlanBuildi
  * `scatterSteps` runs the same grids with the same masks and salts (its `wild` branch), so the drawn trees and rocks
  * are exactly these solids. Trees clump like a route's (no corridor); the margin forest is render's alone.
  */
-function wildSolids(m: RegionMap, L: LayoutCore, roads: readonly PlanRoad[], scatterClear: (x: number, z: number, r: number, allowPatches: boolean) => boolean, salt: number, h: Heightfield, out: PlanSolid[]): void {
+function* wildSolids(m: RegionMap, L: LayoutCore, scatterClear: (x: number, z: number, r: number, road: number, allowPatches: boolean) => boolean, salt: number, h: Heightfield, out: PlanSolid[]): Generator<void, void> {
   const R = MOVER_RADIUS;
   const half = L.half;
   const ih = half - ZONE_MARGIN;
   const reachTrees = 26;
   const inPlay = (x: number, z: number): boolean => Math.abs(x) < ih && Math.abs(z) < ih;
   const clumpy = (x: number, z: number, s: number): number => fbm2(x * 0.045, z * 0.045, 3, salt + s);
+  yield;
+  yield* regionRasterSteps(m);
   const boxes = regionBoxes(m, half, reachTrees);
-  m.regions.forEach((region, ri) => {
+  yield;
+  for (let ri = 0; ri < m.regions.length; ri++) {
+    const region = m.regions[ri]!;
     const dens = BIOME_SOLID_SCATTER[region.biome] ?? BIOME_SOLID_SCATTER.grove;
     const box = boxes[ri]!;
-    const mine = (x: number, z: number): boolean => regionIn(m, x, z).id === region.id;
+    const mine = (x: number, z: number): boolean => regionIndexIn(m, x, z) === ri;
     const marginDensity = Math.max(dens.treeMargin, dens.treeInterior);
-    for (const p of jitteredPoints(box.x0, box.x1, box.z0, box.z1, marginDensity, salt + 101, (x, z) => {
+    for (const p of yield* jitteredSteps(box.x0, box.x1, box.z0, box.z1, marginDensity, salt + 101, dens.treeInterior / marginDensity, (x, z) => {
       if (!inPlay(x, z) || !mine(x, z)) return 0;
-      if (!scatterClear(x, z, 1.4, false)) return 0;
-      if (roadDistance(roads, x, z) < 3.2) return 0;
       if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) return 0;
-      for (const c of L.clearings) if (Math.hypot(c.x - x, c.z - z) < c.r) return 0;
+      if (!scatterClear(x, z, 1.4, 3.2, false)) return 0;
+      for (const c of L.clearings) if (within(c.x - x, c.z - z, c.r)) return 0;
       return (clumpy(x, z, 11) > 0.05 ? 1 : 0.18) * (dens.treeInterior / marginDensity);
     })) {
       const s = 0.85 + hash2(Math.round(p.x * 8), Math.round(p.z * 8), salt + 3) * 0.35;
@@ -1530,7 +1698,7 @@ function wildSolids(m: RegionMap, L: LayoutCore, roads: readonly PlanRoad[], sca
           if (body.boardwalk && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.6) continue;
           const rr = body.r * 1.25 + 2.2 + hash2(k, body.id, salt + 42) * 2.5;
           const x = body.cx + Math.cos(a) * rr; const z = body.cz + Math.sin(a) * rr;
-          if (!scatterClear(x, z, 1.2, true) || roadDistance(roads, x, z) < 2.5) continue;
+          if (!scatterClear(x, z, 1.2, 2.5, true)) continue;
           if (slopeAt(h, x, z) > SCATTER_MAX_SLOPE) continue;
           if (inPlay(x, z)) out.push({ source: 'willow', ref: `willow@${body.id}.${k}`, shape: { kind: 'circle', x, z, r: 0.5 + R } });
         }
@@ -1538,15 +1706,15 @@ function wildSolids(m: RegionMap, L: LayoutCore, roads: readonly PlanRoad[], sca
     }
     // render's rock grid spans the field ± 20 m, clipped to the box: the same grid here
     const rb = { x0: Math.max(box.x0, -half - 20), x1: Math.min(box.x1, half + 20), z0: Math.max(box.z0, -half - 20), z1: Math.min(box.z1, half + 20) };
-    for (const p of jitteredPoints(rb.x0, rb.x1, rb.z0, rb.z1, dens.rock * 1.6, salt + 201, (x, z) => {
+    for (const p of yield* jitteredSteps(rb.x0, rb.x1, rb.z0, rb.z1, dens.rock * 1.6, salt + 201, 0.6, (x, z) => {
       if (!inPlay(x, z) || !mine(x, z)) return 0;
-      return scatterClear(x, z, 1.2, false) && roadDistance(roads, x, z) > 1.5 && slopeAt(h, x, z) <= SCATTER_MAX_SLOPE ? 0.6 : 0;
+      return slopeAt(h, x, z) <= SCATTER_MAX_SLOPE && scatterClear(x, z, 1.2, 1.6, false) ? 0.6 : 0;
     })) {
       const big = p.h < 0.45;
       const s = big ? 0.7 + p.h * 1.5 : 0.6 + p.h * 0.8;
       if (big && s > 0.8) out.push({ source: 'rock', ref: `rock@${p.x.toFixed(2)},${p.z.toFixed(2)}`, shape: { kind: 'circle', x: p.x, z: p.z, r: 0.75 * s + R * 0.6 } });
     }
-  });
+  }
 }
 
 // ─── the plan ────────────────────────────────────────────────────────────────
@@ -1558,23 +1726,35 @@ function wildSolids(m: RegionMap, L: LayoutCore, roads: readonly PlanRoad[], sca
  * props from three unlabelled `fork()`s of a second `createRng(layoutSeed)`, in that order.
  */
 export function planZone(zone: ZoneDef, base: Heightfield, sculpted?: SculptResult, opts: ZoneLayoutOptions = {}): ZonePlan {
+  return finish(planZoneSteps(zone, base, sculpted, opts));
+}
+
+/** `planZone` in small pieces: a generator that yields between them (heightfield.ts `zoneSurfaceSteps`). */
+export function* planZoneSteps(zone: ZoneDef, base: Heightfield, sculpted?: SculptResult, opts: ZoneLayoutOptions = {}): Generator<void, ZonePlan> {
   const seed = zone.layoutSeed >>> 0;
   const setPieceId = opts.setPiece ?? setPieceFor(zone.id);
-  const water = waterBodies(base);
+  const water = yield* waterBodySteps(base);
+  yield;
   const sculpt = opts.sculpt ?? SCULPTS[zone.id];
   const L = planLayout(zone, seed, setPieceId, water, sculpt, sculpted, base);
+  yield;
+  const roads = roadIndex(L.roads, L.half);
+  yield;
   const rng = createRng(zone.layoutSeed);
   const buildingRng = rng.fork();
   const lightRng = rng.fork();
   const propRng = rng.fork();
-  const buildings = planBuildings(zone, L, buildingRng, base);
+  const buildings = yield* planBuildings(zone, L, roads, buildingRng, base);
+  yield;
   const lights = planLights(zone, L, base, buildings, lightRng);
-  const props = planProps(zone, L, buildings, lights, propRng, base, sculpt);
+  yield;
+  const props = planProps(zone, L, roads, buildings, lights, propRng, base, sculpt);
+  yield;
   const doorPaths = planDoorPaths(L, buildings);
   const scatter = createRng(seed);
   forkLabelled(scatter, 'layout');
   const scatterSalt = (forkLabelled(scatter, 'scatter').next() * 4294967296) >>> 0;
-  const solids = planSolids(zone, L, buildings, doorPaths, lights, props, scatterSalt, base);
+  const solids = yield* planSolids(zone, L, buildings, doorPaths, lights, props, scatterSalt, base);
   return {
     zoneId: zone.id, layout: zone.kind, seed,
     half: L.half, interior: L.interior, plaza: L.plaza, roads: L.roads, roadMeander: L.roadMeander, grassPatches: L.grassPatches,
@@ -1602,16 +1782,25 @@ export interface FootprintStamp {
   readonly approachKept: number;
 }
 
-function forEachSampleIn(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step'>, s: Solid, fn: (i: number) => void): void {
+/** Marks the samples whose centre `solidContains`: 1 in a solid, or with `approach` 2 where a solid already stands. */
+function markSolid(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step'>, s: Solid, mask: Uint8Array, approach: boolean): void {
   const reach = s.kind === 'circle' ? s.r : Math.hypot(s.hw, s.hd);
   const c0 = Math.max(0, Math.ceil((s.x - reach - h.originX) / h.step));
   const c1 = Math.min(h.res - 1, Math.floor((s.x + reach - h.originX) / h.step));
   const r0 = Math.max(0, Math.ceil((s.z - reach - h.originZ) / h.step));
   const r1 = Math.min(h.res - 1, Math.floor((s.z + reach - h.originZ) / h.step));
+  const box = s.kind === 'circle' ? null : boxOf(s.x, s.z, s.yaw, s.hw, s.hd);
+  const r2 = s.kind === 'circle' ? s.r * s.r : 0;
   for (let row = r0; row <= r1; row++) {
     const z = h.originZ + row * h.step;
+    const dz = z - s.z;
     for (let col = c0; col <= c1; col++) {
-      if (solidContains(s, h.originX + col * h.step, z)) fn(row * h.res + col);
+      const x = h.originX + col * h.step;
+      const dx = x - s.x;
+      if (box === null ? dx * dx + dz * dz >= r2 : !boxHolds(box, x, z, 0)) continue;
+      const i = row * h.res + col;
+      if (!approach) mask[i] = 1;
+      else if (mask[i] === 1) mask[i] = 2;
     }
   }
 }
@@ -1622,19 +1811,43 @@ function forEachSampleIn(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 's
  * door approach. Writes `walkable` in place.
  */
 export function stampFootprints(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'walkable' | 'water'>, plan: Pick<ZonePlan, 'solids' | 'doors'>): FootprintStamp {
+  return finish(stampFootprintsSteps(h, plan));
+}
+
+/** `stampFootprints` in small pieces (heightfield.ts `zoneSurfaceSteps`). */
+export function* stampFootprintsSteps(h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'walkable' | 'water'>, plan: Pick<ZonePlan, 'solids' | 'doors'>): Generator<void, FootprintStamp> {
   const n2 = h.res * h.res;
   const mask = new Uint8Array(n2);
-  for (const s of plan.solids) forEachSampleIn(h, s.shape, (i) => { mask[i] = 1; });
-  let approachKept = 0;
-  for (const d of plan.doors) forEachSampleIn(h, d.approach, (i) => { if (mask[i] === 1) { mask[i] = 2; } });
-  let baseWalkable = 0; let stamped = 0; let waterSkipped = 0;
-  for (let i = 0; i < n2; i++) {
-    if (h.walkable[i] === 1) baseWalkable++;
+  for (let k = 0; k < plan.solids.length; k++) {
+    markSolid(h, plan.solids[k]!.shape, mask, false);
+    if (k % 512 === 511) yield;
+  }
+  for (const d of plan.doors) markSolid(h, d.approach, mask, true);
+  yield;
+  const out = { baseWalkable: 0, stamped: 0, waterSkipped: 0, approachKept: 0 };
+  for (let k = 0; k < n2; k += STAMP_RUN) {
+    stampMask(h, mask, k, Math.min(n2, k + STAMP_RUN), out);
+    yield;
+  }
+  return out;
+}
+
+/** Samples between two yields of the stamp. */
+const STAMP_RUN = 1 << 17;
+
+function stampMask(h: Pick<Heightfield, 'walkable' | 'water'>, mask: Uint8Array, from: number, to: number, out: { -readonly [K in keyof FootprintStamp]: number }): void {
+  const { walkable, water } = h;
+  let baseWalkable = 0; let stamped = 0; let waterSkipped = 0; let approachKept = 0;
+  for (let i = from; i < to; i++) {
+    const walk = walkable[i]!;
+    baseWalkable += walk;
     const m = mask[i]!;
     if (m === 0) continue;
-    if (h.water[i] === 1) { waterSkipped++; continue; }
-    if (m === 2) { if (h.walkable[i] === 1) approachKept++; continue; }
-    if (h.walkable[i] === 1) { h.walkable[i] = 0; stamped++; }
+    if (water[i] === 1) waterSkipped++;
+    else if (walk === 1) {
+      if (m === 2) approachKept++;
+      else { walkable[i] = 0; stamped++; }
+    }
   }
-  return { baseWalkable, stamped, waterSkipped, approachKept };
+  out.baseWalkable += baseWalkable; out.stamped += stamped; out.waterSkipped += waterSkipped; out.approachKept += approachKept;
 }

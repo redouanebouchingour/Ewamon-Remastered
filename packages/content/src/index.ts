@@ -263,6 +263,7 @@ export {
   waterRatio,
   zonePlan,
   zoneSizeFor,
+  zoneSurfaceSteps,
 } from './heightfield';
 
 // ─── the Dreamrift (a new dream every day: .design/dreamrift.md §3) ──────────

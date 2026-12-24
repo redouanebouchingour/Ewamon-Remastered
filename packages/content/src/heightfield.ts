@@ -17,13 +17,13 @@ import type { Rng } from '@ewa/core';
 import type { Biome, ZoneDef, ZoneId, ZoneKind } from './types';
 import { ZONE_MARGIN, ZONE_SIZE } from './types';
 import { ZONES } from './data/zones';
-import { planZone, setPieceFor, stampFootprints } from './plan';
+import { planZoneSteps, setPieceFor, stampFootprintsSteps } from './plan';
 import type { FootprintStamp, ZoneLayoutOptions, ZonePlan } from './plan';
-import { planInteriors, stampInteriors } from './interiors';
+import { planInteriorsSteps, stampInteriorsSteps } from './interiors';
 import type { InteriorPlan, PlacedInterior } from './interiors';
 import { stampObstacles } from './obstacles';
 import { stampHideouts } from './data/hideouts';
-import { applySculpt, sampleSpline } from './sculpt';
+import { applySculptSteps, finish, sampleSpline } from './sculpt';
 import type { SculptResult, ZoneSculpt } from './sculpt';
 import { SCULPTS } from './data/sculpts';
 import { LEGENDARY_STATICS } from './data/statics';
@@ -146,18 +146,65 @@ function noise2(n: Noise, x: number, z: number): number {
   return top + (bot - top) * v;
 }
 
-function fbm(n: Noise, x: number, z: number, amplitude: number, wavelength: number, octaves: number): number {
-  let h = 0;
+/**
+ * The fbm of a whole grid, row by row: Σ over the octaves o of `amplitude / 2^o · noise2(x / (wavelength / 2^o) + …)`,
+ * the same operations in the same order as sample by sample. What only depends on the column (lattice cell and fade)
+ * is worked out once per octave, and a lattice cell's four values are read once per run of columns inside it.
+ */
+interface FbmRows { readonly noise: Noise; readonly octaves: readonly FbmOctave[] }
+interface FbmOctave { readonly amp: number; readonly wl: number; readonly oz: number; readonly ix: Int32Array; readonly u: Float64Array }
+
+function fbmRows(noise: Noise, xs: Float64Array, amplitude: number, wavelength: number, octaves: number): FbmRows {
+  const out: FbmOctave[] = [];
   let amp = amplitude;
   let wl = wavelength;
   for (let o = 0; o < octaves; o++) {
-    const ox = n.offsets[(o * 2) & 7]!;
-    const oz = n.offsets[(o * 2 + 1) & 7]!;
-    h += amp * noise2(n, x / wl + ox, z / wl + oz);
+    const ox = noise.offsets[(o * 2) & 7]!;
+    const oz = noise.offsets[(o * 2 + 1) & 7]!;
+    const ix = new Int32Array(xs.length);
+    const u = new Float64Array(xs.length);
+    for (let i = 0; i < xs.length; i++) {
+      const x = xs[i]! / wl + ox;
+      const c = Math.floor(x);
+      const fx = x - c;
+      ix[i] = c;
+      u[i] = fx * fx * (3 - 2 * fx);
+    }
+    out.push({ amp, wl, oz, ix, u });
     amp *= 0.5;
     wl *= 0.5;
   }
-  return h;
+  return { noise, octaves: out };
+}
+
+/** Writes the fbm at (xs[i], z) into `row`. */
+function fbmRow(f: FbmRows, z: number, row: Float64Array): void {
+  row.fill(0);
+  for (const oc of f.octaves) addOctave(f.noise, oc, z, row);
+}
+
+function addOctave(n: Noise, oc: FbmOctave, z: number, row: Float64Array): void {
+  const { amp, ix, u } = oc;
+  const zz = z / oc.wl + oc.oz;
+  const iz = Math.floor(zz);
+  const fz = zz - iz;
+  const v = fz * fz * (3 - 2 * fz);
+  for (let i = 0; i < row.length;) {
+    // the run of columns inside one lattice cell
+    const k = ix[i]!;
+    let end = i + 1;
+    while (end < row.length && ix[end] === k) end++;
+    const a = lattice(n, k, iz);
+    const ab = lattice(n, k + 1, iz) - a;
+    const c = lattice(n, k, iz + 1);
+    const cd = lattice(n, k + 1, iz + 1) - c;
+    for (; i < end; i++) {
+      const w = u[i]!;
+      const top = a + ab * w;
+      const bot = c + cd * w;
+      row[i] = row[i]! + amp * (top + (bot - top) * v);
+    }
+  }
 }
 
 // ─── layout ──────────────────────────────────────────────────────────────────
@@ -291,24 +338,38 @@ export function buildHeightfield(zone: ZoneDef): Heightfield {
  * generator passes each attempt's sculpt explicitly.
  */
 export function buildZoneSurface(zone: ZoneDef, opts: ZoneLayoutOptions = {}): ZoneSurface {
+  return finish(buildZoneSurfaceSteps(zone, opts));
+}
+
+/**
+ * `buildZoneSurface` in small pieces: a generator that yields between them and returns the surface. There is only this
+ * one build; the synchronous call runs it to its end. Nothing it holds is shared before it returns, so it may be
+ * dropped half-way.
+ */
+export function* buildZoneSurfaceSteps(zone: ZoneDef, opts: ZoneLayoutOptions = {}): Generator<void, ZoneSurface> {
   const sculpt = opts.sculpt ?? (isDreamZoneId(zone.id) ? dreamSculpt(zone.id) : isDenZoneId(zone.id) ? denSculpt(zone.id) : SCULPTS[zone.id]);
   const setPiece = opts.setPiece ?? setPieceFor(zone.id);
-  const { field: base, sculpted } = buildTerrainField(zone, sculpt);
-  const plan = planZone(zone, base, sculpted, sculpt === undefined ? { setPiece } : { sculpt, setPiece });
-  const interiorPlan = planInteriors(zone, plan, base);
+  const { field: base, sculpted } = yield* buildTerrainField(zone, sculpt);
+  yield;
+  const plan = yield* planZoneSteps(zone, base, sculpted, sculpt === undefined ? { setPiece } : { sculpt, setPiece });
+  yield;
+  const interiorPlan = yield* planInteriorsSteps(zone, plan, base);
+  yield;
   const dropped = new Set(interiorPlan.droppedSolids);
-  const footprints = stampFootprints(base, dropped.size === 0 ? plan : { solids: plan.solids.filter((_, i) => !dropped.has(i)), doors: plan.doors });
-  stampInteriors(base, interiorPlan.interiors, MAX_SLOPE);
+  const footprints = yield* stampFootprintsSteps(base, dropped.size === 0 ? plan : { solids: plan.solids.filter((_, i) => !dropped.has(i)), doors: plan.doors });
+  yield;
+  yield* stampInteriorsSteps(base, interiorPlan.interiors, MAX_SLOPE);
   // Phase D10: Cut / Strength obstacles last (a no-op without `zone.obstacles`, so other digests are unchanged)
   const obstacleCells = stampObstacles(base, zone.obstacles);
   // hideout buildings (data/hideouts.ts) after them (a no-op in zones without one)
   stampHideouts(base, zone.id);
-  const digest = digestHeightfield(base.heights, base.walkable, base.water);
+  yield;
+  const digest = yield* digestSteps(base.heights, base.walkable, base.water);
   return { heightfield: { ...base, digest }, plan, footprints, interiors: interiorPlan.interiors, interiorPlan, obstacleCells };
 }
 
 /** Terrain only: noise, kind feature, sculpt, ponds, clearings; walkable = margin, slope and open water. `digest` is ''. */
-function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { field: Heightfield; sculpted: SculptResult } {
+function* buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): Generator<void, { field: Heightfield; sculpted: SculptResult }> {
   const size = ZONE_SIZE[zone.kind];
   const half = size / 2;
   const STEP = heightStepFor(zone.kind);
@@ -330,151 +391,197 @@ function buildTerrainField(zone: ZoneDef, sculpt: ZoneSculpt | undefined): { fie
   const sculptedRoute = zone.kind === 'route' && (sculpt?.roads ?? []).some((r) => r.id === 'road_main');
 
   const raw = new Float64Array(n2);
-  const base = (x: number, z: number): number => fbm(noise, x, z, params.amplitude, params.wavelength, 4);
-  const coarse = (x: number, z: number): number => fbm(noise, x, z, params.amplitude, params.wavelength, 1);
+  const xs = new Float64Array(res);
+  for (let col = 0; col < res; col++) xs[col] = originX + col * STEP;
+  yield;
 
   // 1. base terrain + kind feature
+  const base = fbmRows(noise, xs, params.amplitude, params.wavelength, 4);
+  const row0 = new Float64Array(res);
+  const coarse = new Float64Array(res);
+  fbmRow(fbmRows(noise, xs, params.amplitude, params.wavelength, 1), 0, coarse); // the base octave along z = 0
   const featureR = zone.kind === 'town' ? 22 : zone.kind === 'story' ? 26 : 0;
-  const featureH = coarse(0, 0);
+  const featureH = coarse[(res - 1) / 2]!; // the middle column is x = 0
+  yield;
   for (let row = 0; row < res; row++) {
     const z = originZ + row * STEP;
-    for (let col = 0; col < res; col++) {
-      const x = originX + col * STEP;
-      let h = base(x, z);
-      if (sculptedRoute) {
-        // the sculpt's own road does the flattening
-      } else if (zone.kind === 'route') {
+    fbmRow(base, z, row0);
+    // a sculpted route's own road does the flattening
+    if (!sculptedRoute) {
+      if (zone.kind === 'route') {
         // a road along z ≈ 0, flattened toward the coarse profile along x
         const t = smooth01((Math.abs(z) - 7) / 6);
-        h = coarse(x, 0) + (h - coarse(x, 0)) * t;
-      } else {
-        const d = Math.floor(Math.sqrt(x * x + z * z) * 64) / 64;
-        const t = smooth01((d - featureR) / 12);
-        h = featureH + (h - featureH) * t;
-      }
-      raw[row * res + col] = h;
+        blendRow(row0, coarse, t);
+      } else flattenCentre(row0, xs, z, featureR, featureH);
     }
+    raw.set(row0, row * res);
+    if (row % 8 === 7) yield;
   }
 
   // 1b. the zone's sculpt: lifts, hills, lakes, rivers, then its roads (ramps through cliffs, bridges over water)
   const sculpted: SculptResult = sculpt !== undefined
-    ? applySculpt({ res, originX, originZ, step: STEP }, raw, water, boardwalk, sculpt, (x, z) => noise2(noise, x, z), [
+    ? yield* applySculptSteps({ res, originX, originZ, step: STEP }, raw, water, boardwalk, sculpt, (x, z) => noise2(noise, x, z), [
       ...points,
       ...LEGENDARY_STATICS.filter((st) => st.zoneId === zone.id && st.interior === undefined).map((st) => [st.x, st.z] as const),
       ...RAID_HOTSPOTS.filter((rh) => rh.zoneId === zone.id).map((rh) => [rh.x, rh.z] as const),
     ])
     : { roads: [], bridges: [], crags: [], structures: [] };
 
-  // 2. ponds: bowl depression + water mask; a boardwalk strip from the centre to the east rim
-  for (const p of ponds) {
-    const rimH = raw[Math.round((p.cz - originZ) / STEP) * res + Math.round((p.cx - originX) / STEP)]!;
-    const c0 = Math.max(0, Math.floor((p.cx - p.r - 4 - originX) / STEP));
-    const c1 = Math.min(res - 1, Math.ceil((p.cx + p.r + 4 - originX) / STEP));
-    const r0 = Math.max(0, Math.floor((p.cz - p.r - 4 - originZ) / STEP));
-    const r1 = Math.min(res - 1, Math.ceil((p.cz + p.r + 4 - originZ) / STEP));
-    for (let row = r0; row <= r1; row++) {
-      const z = originZ + row * STEP;
-      for (let col = c0; col <= c1; col++) {
-        const x = originX + col * STEP;
-        const dx = x - p.cx;
-        const dz = z - p.cz;
-        const d2 = dx * dx + dz * dz;
-        const outer = p.r + 4;
-        if (d2 >= outer * outer) continue;
-        const i = row * res + col;
-        const d = Math.floor(Math.sqrt(d2) * 64) / 64;
-        // blend to the rim height, then dig the bowl
-        const t = smooth01((d - p.r) / 4);
-        let h = rimH + (raw[i]! - rimH) * t;
-        if (d < p.r) {
-          const u = d / p.r;
-          h -= params.pondDepth * (1 - u * u);
-          if (d < p.r * 0.82) water[i] = 1;
-        }
-        if (dz >= -1.5 && dz <= 1.5 && dx >= 0 && dx <= p.r * 0.82 + 1) {
-          boardwalk[i] = 1;
-          h = rimH;
-        }
-        raw[i] = h;
+  yield;
+
+  // 2. ponds, 3. clearings around authored points
+  const layers: Layers = { res, originX, originZ, step: STEP, raw, water, boardwalk };
+  for (const p of ponds) digPond(layers, p, params.pondDepth);
+  yield;
+  for (const [px, pz] of points) flattenPoint(layers, px, pz);
+  yield;
+
+  // 4. quantise to 1/64 m (exact in Float32)
+  for (let i = 0; i < n2; i += QUANTISE_RUN) {
+    quantise(raw, heights, i, Math.min(n2, i + QUANTISE_RUN));
+    yield;
+  }
+
+  // 5. walkable: margin, slope, open water (the margin stays 0)
+  const field: Heightfield = { zoneId: zone.id, size, step: STEP, res, originX, originZ, heights, walkable, water, digest: '' };
+  const innerLo = ZONE_MARGIN / STEP; // first interior sample index
+  const innerHi = res - 1 - innerLo; // last interior sample index
+  for (let row = innerLo + 1; row < innerHi; row++) {
+    walkableRow(field, boardwalk, row, innerLo + 1, innerHi - 1);
+    if (row % 64 === 63) yield;
+  }
+
+  return { field, sculpted };
+}
+
+interface Layers {
+  readonly res: number;
+  readonly originX: number;
+  readonly originZ: number;
+  readonly step: number;
+  readonly raw: Float64Array;
+  readonly water: Uint8Array;
+  readonly boardwalk: Uint8Array;
+}
+
+/** A pond: bowl depression + water mask; a boardwalk strip from the centre to the east rim. */
+function digPond(g: Layers, p: Pond, depth: number): void {
+  const { res, originX, originZ, step, raw, water, boardwalk } = g;
+  const rimH = raw[Math.round((p.cz - originZ) / step) * res + Math.round((p.cx - originX) / step)]!;
+  const c0 = Math.max(0, Math.floor((p.cx - p.r - 4 - originX) / step));
+  const c1 = Math.min(res - 1, Math.ceil((p.cx + p.r + 4 - originX) / step));
+  const r0 = Math.max(0, Math.floor((p.cz - p.r - 4 - originZ) / step));
+  const r1 = Math.min(res - 1, Math.ceil((p.cz + p.r + 4 - originZ) / step));
+  for (let row = r0; row <= r1; row++) {
+    const z = originZ + row * step;
+    for (let col = c0; col <= c1; col++) {
+      const x = originX + col * step;
+      const dx = x - p.cx;
+      const dz = z - p.cz;
+      const d2 = dx * dx + dz * dz;
+      const outer = p.r + 4;
+      if (d2 >= outer * outer) continue;
+      const i = row * res + col;
+      const d = Math.floor(Math.sqrt(d2) * 64) / 64;
+      // blend to the rim height, then dig the bowl
+      const t = smooth01((d - p.r) / 4);
+      let h = rimH + (raw[i]! - rimH) * t;
+      if (d < p.r) {
+        const u = d / p.r;
+        h -= depth * (1 - u * u);
+        if (d < p.r * 0.82) water[i] = 1;
+      }
+      if (dz >= -1.5 && dz <= 1.5 && dx >= 0 && dx <= p.r * 0.82 + 1) {
+        boardwalk[i] = 1;
+        h = rimH;
+      }
+      raw[i] = h;
+    }
+  }
+}
+
+/** The clearing round an authored point: flat within 4 m, blended to 8 m, dry. */
+function flattenPoint(g: Layers, px: number, pz: number): void {
+  const { res, originX, originZ, step, raw, water, boardwalk } = g;
+  const pc = Math.round((px - originX) / step);
+  const pr = Math.round((pz - originZ) / step);
+  if (pc < 0 || pr < 0 || pc >= res || pr >= res) return;
+  const ph = raw[pr * res + pc]!;
+  const R = 8;
+  const W = Math.ceil(R / step);
+  const c0 = Math.max(0, pc - W);
+  const c1 = Math.min(res - 1, pc + W);
+  const r0 = Math.max(0, pr - W);
+  const r1 = Math.min(res - 1, pr + W);
+  for (let row = r0; row <= r1; row++) {
+    const z = originZ + row * step;
+    for (let col = c0; col <= c1; col++) {
+      const x = originX + col * step;
+      const dx = x - px;
+      const dz = z - pz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 > R * R) continue;
+      const i = row * res + col;
+      const d = Math.floor(Math.sqrt(d2) * 64) / 64;
+      const t = smooth01((d - 4) / 4);
+      raw[i] = ph + (raw[i]! - ph) * t;
+      if (d < 4) {
+        water[i] = 0;
+        boardwalk[i] = 0;
       }
     }
   }
+}
 
-  // 3. clearings around authored points: flat within 4 m, blended to 8 m, dry
-  for (const [px, pz] of points) {
-    const pc = Math.round((px - originX) / STEP);
-    const pr = Math.round((pz - originZ) / STEP);
-    if (pc < 0 || pr < 0 || pc >= res || pr >= res) continue;
-    const ph = raw[pr * res + pc]!;
-    const R = 8;
-    const W = Math.ceil(R / STEP);
-    const c0 = Math.max(0, pc - W);
-    const c1 = Math.min(res - 1, pc + W);
-    const r0 = Math.max(0, pr - W);
-    const r1 = Math.min(res - 1, pr + W);
-    for (let row = r0; row <= r1; row++) {
-      const z = originZ + row * STEP;
-      for (let col = c0; col <= c1; col++) {
-        const x = originX + col * STEP;
-        const dx = x - px;
-        const dz = z - pz;
-        const d2 = dx * dx + dz * dz;
-        if (d2 > R * R) continue;
-        const i = row * res + col;
-        const d = Math.floor(Math.sqrt(d2) * 64) / 64;
-        const t = smooth01((d - 4) / 4);
-        raw[i] = ph + (raw[i]! - ph) * t;
-        if (d < 4) {
-          water[i] = 0;
-          boardwalk[i] = 0;
-        }
-      }
-    }
+/** `row0` drawn toward `to`: all of it at t = 0, none at t = 1. */
+function blendRow(row0: Float64Array, to: Float64Array, t: number): void {
+  for (let col = 0; col < row0.length; col++) row0[col] = to[col]! + (row0[col]! - to[col]!) * t;
+}
+
+/** One row of a town's or story zone's flat middle: `featureH` within `featureR` of the centre, blended out over 12 m. */
+function flattenCentre(row0: Float64Array, xs: Float64Array, z: number, featureR: number, featureH: number): void {
+  for (let col = 0; col < row0.length; col++) {
+    const x = xs[col]!;
+    const d = Math.floor(Math.sqrt(x * x + z * z) * 64) / 64;
+    const t = smooth01((d - featureR) / 12);
+    row0[col] = featureH + (row0[col]! - featureH) * t;
   }
+}
 
-  // 4. quantise to 1/64 m (exact in Float32); `k === 0` guards against -0, whose Float32 bits differ from +0
-  for (let i = 0; i < n2; i++) {
+/** Samples quantised, and bytes hashed, between two yields. */
+const QUANTISE_RUN = 1 << 16;
+const DIGEST_RUN = 1 << 17;
+
+/** `k === 0` guards against -0, whose Float32 bits differ from +0. */
+function quantise(raw: Float64Array, heights: Float32Array, from: number, to: number): void {
+  for (let i = from; i < to; i++) {
     const k = Math.round(raw[i]! * Q);
     heights[i] = k === 0 ? 0 : k / Q;
   }
+}
 
-  // 5. walkable: margin, slope, open water
-  const innerLo = ZONE_MARGIN / STEP; // first interior sample index
-  const innerHi = res - 1 - innerLo; // last interior sample index
-  for (let row = 0; row < res; row++) {
-    for (let col = 0; col < res; col++) {
-      const i = row * res + col;
-      if (row <= innerLo || row >= innerHi || col <= innerLo || col >= innerHi) {
-        walkable[i] = 0;
-        continue;
-      }
-      const hx = (heights[i + 1]! - heights[i - 1]!) / (2 * STEP);
-      const hz = (heights[i + res]! - heights[i - res]!) / (2 * STEP);
-      const slope2 = hx * hx + hz * hz;
-      if (slope2 > MAX_SLOPE * MAX_SLOPE) {
-        walkable[i] = 0;
-        continue;
-      }
-      if (water[i] === 1 && boardwalk[i] === 0) {
-        walkable[i] = 0;
-        continue;
-      }
-      walkable[i] = 1;
-    }
+function walkableRow(h: Heightfield, boardwalk: Uint8Array, row: number, c0: number, c1: number): void {
+  const { res, step, heights, walkable, water } = h;
+  for (let i = row * res + c0, end = row * res + c1; i <= end; i++) {
+    const hx = (heights[i + 1]! - heights[i - 1]!) / (2 * step);
+    const hz = (heights[i + res]! - heights[i - res]!) / (2 * step);
+    if (hx * hx + hz * hz > MAX_SLOPE * MAX_SLOPE) continue;
+    if (water[i] === 1 && boardwalk[i] === 0) continue;
+    walkable[i] = 1;
   }
-
-  return { field: { zoneId: zone.id, size, step: STEP, res, originX, originZ, heights, walkable, water, digest: '' }, sculpted };
 }
 
 // ─── digest ──────────────────────────────────────────────────────────────────
 
-function fnvBytes(h: number, bytes: Uint8Array): number {
-  for (let i = 0; i < bytes.length; i++) {
+function fnvBytes(h: number, bytes: Uint8Array, from: number, to: number): number {
+  for (let i = from; i < to; i++) {
     h = (h ^ bytes[i]!) | 0;
     h = Math.imul(h, 0x01000193) | 0;
   }
   return h;
 }
+
+const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
 /** Little-endian bytes of a Float32Array regardless of the host's endianness. */
 export function float32ToLeBytes(a: Float32Array): Uint8Array {
@@ -485,10 +592,19 @@ export function float32ToLeBytes(a: Float32Array): Uint8Array {
 }
 
 export function digestHeightfield(heights: Float32Array, walkable: Uint8Array, water: Uint8Array): string {
+  return finish(digestSteps(heights, walkable, water));
+}
+
+function* digestSteps(heights: Float32Array, walkable: Uint8Array, water: Uint8Array): Generator<void, string> {
   let h = 0x811c9dc5 | 0;
-  h = fnvBytes(h, float32ToLeBytes(heights));
-  h = fnvBytes(h, walkable);
-  h = fnvBytes(h, water);
+  // on a little-endian host (every one we meet) the array's own bytes are the bytes to hash
+  const heightBytes = LITTLE_ENDIAN ? new Uint8Array(heights.buffer, heights.byteOffset, heights.byteLength) : float32ToLeBytes(heights);
+  for (const bytes of [heightBytes, walkable, water]) {
+    for (let i = 0; i < bytes.length; i += DIGEST_RUN) {
+      h = fnvBytes(h, bytes, i, Math.min(bytes.length, i + DIGEST_RUN));
+      yield;
+    }
+  }
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
@@ -502,15 +618,34 @@ const cache = new Map<ZoneId, ZoneSurface>();
  * through the generator (`dreamFloorBuild`), memoised in its own small LRU beside this cache.
  */
 export function getZoneSurface(zoneId: ZoneId): ZoneSurface {
+  return cache.get(zoneId) ?? finish(zoneSurfaceSteps(zoneId));
+}
+
+/**
+ * `getZoneSurface` in small pieces, for a caller that must not hold its thread (the client's loader and its neighbour
+ * zones): run `next()` while the frame has time left, until it is done; the value is the surface, stored in the same
+ * memo. It yields every few milliseconds at most. When somebody asks for the zone synchronously meanwhile, that call
+ * builds it whole and this one ends at its next step with the same surface, so everyone holds one object.
+ *
+ * A Dreamrift floor and a den chamber are built in one step: their generators try drafts until one passes.
+ */
+export function* zoneSurfaceSteps(zoneId: ZoneId): Generator<void, ZoneSurface> {
   const hit = cache.get(zoneId);
   if (hit !== undefined) return hit;
   if (isDreamZoneId(zoneId)) return dreamFloorBuild(zoneId).surface;
   if (isDenZoneId(zoneId)) return denFloorBuild(zoneId).surface;
   const zone = ZONE_BY_ID.get(zoneId);
   if (zone === undefined) throw new RangeError(`unknown zone '${zoneId}'`);
-  const s = buildZoneSurface(zone);
-  cache.set(zoneId, s);
-  return s;
+  const steps = buildZoneSurfaceSteps(zone);
+  for (let r = steps.next(); ; r = steps.next()) {
+    if (r.done === true) {
+      cache.set(zoneId, r.value);
+      return r.value;
+    }
+    yield;
+    const other = cache.get(zoneId);
+    if (other !== undefined) return other;
+  }
 }
 
 /** memoised buildHeightfield */

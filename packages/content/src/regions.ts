@@ -134,14 +134,136 @@ const RASTERS = new WeakMap<RegionMap, Uint8Array>();
  * reads the same raster, so they always agree, borders included.
  */
 function raster(m: RegionMap): Uint8Array {
-  let r = RASTERS.get(m);
-  if (r !== undefined) return r;
+  const hit = RASTERS.get(m);
+  if (hit !== undefined) return hit;
+  const steps = regionRasterSteps(m);
+  while (steps.next().done !== true);
+  return RASTERS.get(m)!;
+}
+
+/** Rows of the raster between two yields. */
+const RASTER_ROWS = 16;
+
+/**
+ * Builds the raster in small pieces (a generator; nothing to do when it is there already), so a browser can spread it
+ * over frames. Whoever asks for a region meanwhile builds it whole; the two are the same bytes.
+ */
+export function* regionRasterSteps(m: RegionMap): Generator<void, void> {
+  if (RASTERS.has(m)) return;
   const n = 2 * (m.half + RASTER_REACH) + 1;
   const o = -m.half - RASTER_REACH;
-  r = new Uint8Array(n * n);
-  for (let row = 0; row < n; row++) for (let col = 0; col < n; col++) r[row * n + col] = exactIndex(m, o + col, o + row);
+  const r = new Uint8Array(n * n);
+  // `warpPoint` per sample, its four noises laid out by row: the lattice cell and fade of a column never change
+  const w = m.warpWaveM;
+  const waves = [
+    rowNoise(n, (i) => (o + i) / w, m.seed), rowNoise(n, (i) => ((o + i) * 2.1) / w, m.seed + 7),
+    rowNoise(n, (i) => (o + i + 1000) / w, m.seed + 13), rowNoise(n, (i) => ((o + i + 1000) * 2.1) / w, m.seed + 13 + 7),
+  ] as const;
+  const near = yield* siteBuckets(m);
+  yield;
+  for (let row = 0; row < n; row++) {
+    const z = o + row;
+    noiseRow(waves[0], z / w); noiseRow(waves[1], (z * 2.1) / w);
+    noiseRow(waves[2], (z - 1000) / w); noiseRow(waves[3], ((z - 1000) * 2.1) / w);
+    rasterRow(m, r, n, o, row, waves, near);
+    if (row % RASTER_ROWS === RASTER_ROWS - 1) {
+      yield;
+      if (RASTERS.has(m)) return;
+    }
+  }
   RASTERS.set(m, r);
-  return r;
+}
+
+/** One value noise over a whole row of columns (`valueNoise`, the same arithmetic in the same order). */
+interface RowNoise { readonly seed: number; readonly ix: Int32Array; readonly ux: Float64Array; readonly out: Float64Array }
+
+function rowNoise(n: number, xOf: (i: number) => number, seed: number): RowNoise {
+  const ix = new Int32Array(n); const ux = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = xOf(i); const c = Math.floor(x); const fx = x - c;
+    ix[i] = c; ux[i] = fx * fx * (3 - 2 * fx);
+  }
+  return { seed, ix, ux, out: new Float64Array(n) };
+}
+
+function noiseRow(w: RowNoise, z: number): void {
+  const { seed, ix, ux, out } = w;
+  const iz = Math.floor(z); const fz = z - iz;
+  const uz = fz * fz * (3 - 2 * fz);
+  let cell = NaN; let a = 0; let b = 0; let c = 0; let d = 0;
+  for (let i = 0; i < out.length; i++) {
+    const k = ix[i]!;
+    if (k !== cell) {
+      cell = k;
+      a = hash2(k, iz, seed); b = hash2(k + 1, iz, seed);
+      c = hash2(k, iz + 1, seed); d = hash2(k + 1, iz + 1, seed);
+    }
+    const u = ux[i]!;
+    out[i] = (a + (b - a) * u) * (1 - uz) + (c + (d - c) * u) * uz;
+  }
+}
+
+/** Side (m) of the squares `siteBuckets` lists the possible nearest sites for. */
+const BUCKET_M = 16;
+
+interface SiteBuckets {
+  readonly lo: number;
+  readonly side: number;
+  /** per square: where its sites start in `sx` / `sz` / `region` (and, one on, where they end) */
+  readonly start: Int32Array;
+  readonly sx: number[];
+  readonly sz: number[];
+  readonly region: number[];
+}
+
+/**
+ * For every square of the plane a warped point can land in, the sites that can be nearest to some point of it, in the
+ * map's own order. A distance changes by at most the step taken, so a site more than a diagonal farther from the
+ * centre than the nearest one is nowhere the nearest; the ties `exactIndex` breaks by order stay among those listed.
+ */
+function* siteBuckets(m: RegionMap): Generator<void, SiteBuckets> {
+  // `warpPoint` moves a point by at most 2 · warp · 0.75
+  const lim = m.half + RASTER_REACH + 1.5 * m.warpM + 1;
+  const side = Math.ceil((2 * lim) / BUCKET_M);
+  const start = new Int32Array(side * side + 1);
+  const sx: number[] = []; const sz: number[] = []; const region: number[] = [];
+  const diag = BUCKET_M * Math.SQRT2 + 1e-6;
+  // the map's sites, region by region
+  const all = m.regions.flatMap((r, i) => r.sites.map(([x, z]) => ({ x, z, i })));
+  const dist = new Float64Array(all.length);
+  for (let q = 0; q < side * side; q++) {
+    const cx = -lim + ((q % side) + 0.5) * BUCKET_M; const cz = -lim + (Math.floor(q / side) + 0.5) * BUCKET_M;
+    let best = Infinity;
+    for (let k = 0; k < all.length; k++) {
+      const dx = cx - all[k]!.x; const dz = cz - all[k]!.z;
+      const d = Math.sqrt(dx * dx + dz * dz);
+      dist[k] = d;
+      if (d < best) best = d;
+    }
+    for (let k = 0; k < all.length; k++) if (dist[k]! <= best + diag) { sx.push(all[k]!.x); sz.push(all[k]!.z); region.push(all[k]!.i); }
+    start[q + 1] = sx.length;
+    if (q % 512 === 511) yield;
+  }
+  return { lo: -lim, side, start, sx, sz, region };
+}
+
+function rasterRow(m: RegionMap, r: Uint8Array, n: number, o: number, row: number, w: readonly [RowNoise, RowNoise, RowNoise, RowNoise], near: SiteBuckets): void {
+  const [x0, x1, z0, z1] = w;
+  const { lo, side, start, sx, sz, region } = near;
+  const z = o + row;
+  for (let col = 0; col < n; col++) {
+    const wx = o + col + 2 * m.warpM * ((x0.out[col]! - 0.5) + 0.5 * (x1.out[col]! - 0.5));
+    const wz = z + 2 * m.warpM * ((z0.out[col]! - 0.5) + 0.5 * (z1.out[col]! - 0.5));
+    const q = Math.floor((wz - lo) / BUCKET_M) * side + Math.floor((wx - lo) / BUCKET_M);
+    let best = 0;
+    let bestD = Infinity;
+    for (let k = start[q]!, e = start[q + 1]!; k < e; k++) {
+      const dx = wx - sx[k]!; const dz = wz - sz[k]!;
+      const d = dx * dx + dz * dz;
+      if (d < bestD) { bestD = d; best = region[k]!; }
+    }
+    r[row * n + col] = best;
+  }
 }
 
 function exactIndex(m: RegionMap, x: number, z: number): number {
@@ -178,10 +300,9 @@ export function regionBoxes(m: RegionMap, half: number, reach = 26): readonly Re
   if (hit !== undefined) return hit;
   const lo = -half - reach; const hi = half + reach;
   const ext = m.regions.map(() => ({ x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity }));
-  const ids = new Map(m.regions.map((r, i) => [r.id, i]));
   for (let z = lo; z <= hi; z += 4) {
     for (let x = lo; x <= hi; x += 4) {
-      const e = ext[ids.get(regionIn(m, x, z).id)!]!;
+      const e = ext[regionIndexIn(m, x, z)]!;
       if (x < e.x0) e.x0 = x; if (x > e.x1) e.x1 = x; if (z < e.z0) e.z0 = z; if (z > e.z1) e.z1 = z;
     }
   }

@@ -15,7 +15,7 @@
  */
 import type { Heightfield } from './heightfield';
 import type { PlanSolid, RectSolid, Vec2, ZonePlan } from './plan';
-import { MOVER_RADIUS, footprintDistance, inEllipse, roadDistance, roundBody, slopeAt, toWorld } from './plan';
+import { MOVER_RADIUS, boxHolds, boxOf, boxWithin, buildingBox, ellipseBox, ellipseHolds, roadIndex, roadWithin, roundBody, slopeAt, toWorld, within } from './plan';
 import type {
   InteriorDef,
   InteriorPlacement,
@@ -26,6 +26,7 @@ import type {
   WarpDef,
   ZoneDef,
 } from './types';
+import { finish } from './sculpt';
 import { ZONE_MARGIN } from './types';
 import { LEAGUE, POSTGAME_FLAG } from './data/league';
 import { LEGENDARY_STATICS } from './data/statics';
@@ -151,111 +152,134 @@ interface Grid {
   readonly originX: number;
   readonly originZ: number;
   readonly step: number;
+  readonly blocked: Uint8Array;
   /** summed-area table of blocked cells, (res + 1)² */
   readonly sat: Int32Array;
 }
 
-function inSetPiece(sp: ZonePlan['setPiece'], x: number, z: number, pad: number): boolean {
-  const dx = x - sp.x;
-  const dz = z - sp.z;
-  const c = Math.cos(sp.yaw);
-  const s = Math.sin(sp.yaw);
-  return Math.abs(c * dx - s * dz) < sp.hw + pad && Math.abs(s * dx + c * dz) < sp.hd + pad;
-}
-
 const SCATTER: ReadonlySet<PlanSolid['source']> = new Set(['tree', 'willow', 'rock']);
 
-function blockedGrid(zone: ZoneDef, plan: ZonePlan, base: Heightfield, avoidGrass: boolean, avoidSlopes: boolean): Grid {
+/** Why a cell is blocked: for good, or only for the grids that keep off tall grass or off slopes. */
+const HARD = 1;
+const GRASS = 2;
+const SLOPE = 4;
+
+type Cells = Omit<Grid, 'blocked' | 'sat'> & { readonly why: Uint8Array };
+
+/**
+ * What stands in the way of a pocket, cell by cell, once for all four grids (`gridOf` picks the reasons that count).
+ * Every test is a pure yes or no, so a thing (a prop, a building, a patch) is only asked about in the cells of its own
+ * box, and the roads last, where nothing else blocks yet.
+ */
+function* blockedCells(zone: ZoneDef, plan: ZonePlan, base: Heightfield): Generator<void, Cells> {
   // a 1 m lattice over the field (candidates sit on whole metres; the field's 0.5 m water mask is sampled under it)
   const step = 1;
   const originX = -Math.floor(plan.half);
   const originZ = originX;
   const res = 2 * Math.floor(plan.half) + 1;
-  const ih = plan.half - ZONE_MARGIN;
-  const blocked = new Uint8Array(res * res);
-  const waterAt = (x: number, z: number): boolean =>
-    base.water[
-      Math.round((z - base.originZ) / base.step) * base.res +
-        Math.round((x - base.originX) / base.step)
-    ] === 1;
-  const roads = [...plan.roads, ...plan.doorPaths];
-  const points: Vec2[] = [...plan.points, [zone.spawn.x, zone.spawn.z]];
-  for (const s of LEGENDARY_STATICS) if (s.zoneId === zone.id && s.interior === undefined) points.push([s.x, s.z]);
-  for (const r of RAID_HOTSPOTS) if (r.zoneId === zone.id) points.push([r.x, r.z]);
-  const small: { x: number; z: number; r: number }[] = [];
-  for (const p of plan.props) small.push({ x: p.x, z: p.z, r: 2 });
-  for (const l of plan.lights) small.push({ x: l.x, z: l.z, r: 1.5 });
-  plan.solids.forEach((s) => {
-    if (SCATTER.has(s.source) || s.source === 'building') return;
-    if (s.shape.kind === 'circle') small.push({ x: s.shape.x, z: s.shape.z, r: s.shape.r + 1 });
-    else small.push({ x: s.shape.x, z: s.shape.z, r: Math.hypot(s.shape.hw, s.shape.hd) + 1 });
-  });
-  const linked = zone.links;
-  const edge = INTERIOR_EDGE_CLEAR_M;
+  const cells: Cells = { res, originX, originZ, step, why: new Uint8Array(res * res) };
+  for (let row = 0; row < res; row++) {
+    groundRow(zone, plan, base, cells, row);
+    if (row % 16 === 15) yield;
+  }
+  const { plaza, setPiece: sp } = plan;
+  if (plaza !== null) mark(cells, HARD, plaza.x, plaza.z, plaza.r + 2, (x, z) => within(x - plaza.x, z - plaza.z, plaza.r + 2));
+  const piece = boxOf(sp.x, sp.z, sp.yaw, sp.hw, sp.hd);
+  mark(cells, HARD, sp.x, sp.z, piece.r + 4, (x, z) => boxHolds(piece, x, z, 2));
+  for (const w of plan.water) if (roundBody(w)) mark(cells, HARD, w.cx, w.cz, w.r + 3, (x, z) => within(x - w.cx, z - w.cz, w.r + 3));
+  for (const e of plan.grassPatches) {
+    const b = ellipseBox(e, 1.5);
+    mark(cells, GRASS, e.x, e.z, Math.max(b.rx, b.rz), (x, z) => ellipseHolds(b, x, z));
+  }
+  for (const bd of plan.buildings) {
+    const b = buildingBox(bd);
+    mark(cells, HARD, b.x, b.z, b.r + 2.5, (x, z) => boxWithin(b, x, z, 2.5));
+  }
+  const disc = (px: number, pz: number, r: number): void => mark(cells, HARD, px, pz, r, (x, z) => within(px - x, pz - z, r));
+  for (const [px, pz] of plan.points) disc(px, pz, 3);
+  disc(zone.spawn.x, zone.spawn.z, 3);
+  for (const s of LEGENDARY_STATICS) if (s.zoneId === zone.id && s.interior === undefined) disc(s.x, s.z, 3);
+  for (const r of RAID_HOTSPOTS) if (r.zoneId === zone.id) disc(r.x, r.z, 3);
+  for (const p of plan.props) disc(p.x, p.z, 2);
+  for (const l of plan.lights) disc(l.x, l.z, 1.5);
+  for (const s of plan.solids) {
+    if (SCATTER.has(s.source) || s.source === 'building') continue;
+    disc(s.shape.x, s.shape.z, (s.shape.kind === 'circle' ? s.shape.r : Math.hypot(s.shape.hw, s.shape.hd)) + 1);
+  }
+  yield;
+  const roads = roadIndex([...plan.roads, ...plan.doorPaths], plan.half);
   for (let row = 0; row < res; row++) {
     const z = originZ + row * step;
-    for (let col = 0; col < res; col++) {
-      const x = originX + col * step;
-      const i = row * res + col;
-      let b = Math.abs(x) > ih - 0.5 || Math.abs(z) > ih - 0.5;
-      if (!b && linked.n !== undefined && z < -ih + edge) b = true;
-      if (!b && linked.s !== undefined && z > ih - edge) b = true;
-      if (!b && linked.w !== undefined && x < -ih + edge) b = true;
-      if (!b && linked.e !== undefined && x > ih - edge) b = true;
-      // water, and a 2.5 m bank round it (a pocket's screen re-grades the ground under it: never a shore sample)
-      if (!b && (waterAt(x, z) || waterAt(x + 2.5, z) || waterAt(x - 2.5, z) || waterAt(x, z + 2.5) || waterAt(x, z - 2.5))) b = true;
-      if (
-        !b &&
-        plan.plaza !== null &&
-        Math.hypot(x - plan.plaza.x, z - plan.plaza.z) < plan.plaza.r + 2
-      )
-        b = true;
-      if (!b && inSetPiece(plan.setPiece, x, z, 2)) b = true;
-      // level ground first: a hall dropped on a sculpt's cliff or crater rim would flatten it away
-      if (!b && avoidSlopes && slopeAt(base, x, z) > 0.35) b = true;
-      if (!b)
-        for (const w of plan.water)
-          if (roundBody(w) && Math.hypot(x - w.cx, z - w.cz) < w.r + 3) {
-            b = true;
-            break;
-          }
-      if (!b && avoidGrass)
-        for (const e of plan.grassPatches)
-          if (inEllipse(e, x, z, 1.5)) {
-            b = true;
-            break;
-          }
-      if (!b)
-        for (const bd of plan.buildings)
-          if (footprintDistance(bd, x, z) < 2.5) {
-            b = true;
-            break;
-          }
-      if (!b)
-        for (const [px, pz] of points)
-          if (Math.hypot(px - x, pz - z) < 3) {
-            b = true;
-            break;
-          }
-      if (!b)
-        for (const s of small)
-          if (Math.hypot(s.x - x, s.z - z) < s.r) {
-            b = true;
-            break;
-          }
-      if (!b && roadDistance(roads, x, z) < 1.5) b = true;
-      if (b) blocked[i] = 1;
-    }
+    for (let i = row * res, x = originX; x <= -originX; i++, x++) if ((cells.why[i]! & HARD) === 0 && roadWithin(roads, x, z, 1.5)) cells.why[i]! |= HARD;
+    if (row % 32 === 31) yield;
   }
+  return cells;
+}
+
+/** Adds `why` to the cells within `r` metres of (cx, cz) along either axis where `test` holds. */
+function mark(g: Cells, why: number, cx: number, cz: number, r: number, test: (x: number, z: number) => boolean): void {
+  // a cell of slack on each side: `test` decides, the box only has to miss nothing
+  const c0 = Math.max(0, Math.floor(cx - r - g.originX) - 1); const c1 = Math.min(g.res - 1, Math.ceil(cx + r - g.originX) + 1);
+  const r0 = Math.max(0, Math.floor(cz - r - g.originZ) - 1); const r1 = Math.min(g.res - 1, Math.ceil(cz + r - g.originZ) + 1);
+  for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) if (test(g.originX + col, g.originZ + row)) g.why[row * g.res + col]! |= why;
+}
+
+/** One row of the tests that read the ground: the playable edge, the linked edges, water with its bank, slope. */
+function groundRow(zone: ZoneDef, plan: ZonePlan, base: Heightfield, g: Cells, row: number): void {
+  const ih = plan.half - ZONE_MARGIN;
+  const linked = zone.links;
+  const edge = INTERIOR_EDGE_CLEAR_M;
+  const waterAt = (x: number, z: number): boolean =>
+    base.water[Math.round((z - base.originZ) / base.step) * base.res + Math.round((x - base.originX) / base.step)] === 1;
+  const z = g.originZ + row * g.step;
+  for (let col = 0; col < g.res; col++) {
+    const x = g.originX + col * g.step;
+    const hard =
+      Math.abs(x) > ih - 0.5 || Math.abs(z) > ih - 0.5 ||
+      (linked.n !== undefined && z < -ih + edge) ||
+      (linked.s !== undefined && z > ih - edge) ||
+      (linked.w !== undefined && x < -ih + edge) ||
+      (linked.e !== undefined && x > ih - edge) ||
+      // water, and a 2.5 m bank round it (a pocket's screen re-grades the ground under it: never a shore sample)
+      waterAt(x, z) || waterAt(x + 2.5, z) || waterAt(x - 2.5, z) || waterAt(x, z + 2.5) || waterAt(x, z - 2.5);
+    // level ground first: a hall dropped on a sculpt's cliff or crater rim would flatten it away
+    g.why[row * g.res + col] = hard ? HARD : slopeAt(base, x, z) > 0.35 ? SLOPE : 0;
+  }
+}
+
+/** The grid of the cells blocked for one of the reasons in `mask`. */
+function gridOf(cells: Cells, mask: number): Grid {
+  const { res, originX, originZ, step, why } = cells;
+  const blocked = new Uint8Array(res * res);
   const sat = new Int32Array((res + 1) * (res + 1));
   for (let row = 0; row < res; row++) {
     let acc = 0;
     for (let col = 0; col < res; col++) {
-      acc += blocked[row * res + col]!;
+      if ((why[row * res + col]! & mask) !== 0) { blocked[row * res + col] = 1; acc++; }
       sat[(row + 1) * (res + 1) + col + 1] = sat[row * (res + 1) + col + 1]! + acc;
     }
   }
-  return { res, originX, originZ, step, sat };
+  return { res, originX, originZ, step, blocked, sat };
+}
+
+/**
+ * The candidate spots as x, z pairs: whole metres, the outermost square ring first, each ring by its angle
+ * `atan2(z, x)` from −π up: walked from just north of the west axis along the north, east and south sides and back.
+ */
+function candidates(ih: number): Int32Array {
+  const m = Math.floor(ih);
+  const out = new Int32Array(2 * (2 * m + 1) * (2 * m + 1));
+  let n = 0;
+  const add = (x: number, z: number): void => { out[n++] = x; out[n++] = z; };
+  for (let r = m; r > 0; r--) {
+    for (let z = -1; z >= -r; z--) add(-r, z);
+    for (let x = -r + 1; x <= r; x++) add(x, -r);
+    for (let z = -r + 1; z <= r; z++) add(r, z);
+    for (let x = r - 1; x >= -r; x--) add(x, r);
+    for (let z = r - 1; z >= 0; z--) add(-r, z);
+  }
+  add(0, 0);
+  return out;
 }
 
 /** Blocked cells whose centres fall in [x0, x1] × [z0, z1] (world). */
@@ -288,10 +312,42 @@ const q64 = (v: number): number => {
 };
 
 /**
+ * The first candidate whose footprint covers no blocked cell and is `clear`, trying at each spot the long axis along
+ * the nearer side first (the north / south bands run along x).
+ */
+function firstSpot(
+  grid: Grid,
+  cands: Int32Array,
+  oh: { readonly hw: number; readonly hd: number },
+  clear: (x: number, z: number, hx: number, hz: number) => boolean,
+): { readonly x: number; readonly z: number; readonly alongX: boolean } | null {
+  for (let k = 0; k < cands.length; k += 2) {
+    const x = cands[k]!;
+    const z = cands[k + 1]!;
+    // the spot's own cell lies in either footprint: blocked there, blocked both ways
+    if (grid.blocked[(z - grid.originZ) * grid.res + x - grid.originX] === 1) continue;
+    const ns = Math.abs(z) >= Math.abs(x);
+    for (let turn = 0; turn < 2; turn++) {
+      // local z along world x → yaw ±π/2; along world z → yaw 0 / π
+      const alongX = (turn === 0) === ns;
+      const hx = alongX ? oh.hd : oh.hw;
+      const hz = alongX ? oh.hw : oh.hd;
+      if (blockedIn(grid, x - hx, x + hx, z - hz, z + hz) === 0 && clear(x, z, hx, hz)) return { x, z, alongX };
+    }
+  }
+  return null;
+}
+
+/**
  * Lays out one pocket per town building: biggest first (league/gym hall, then healer, shop, houses), each at the
  * first clear candidate in scan order. Deterministic (no rng).
  */
 export function planInteriors(zone: ZoneDef, plan: ZonePlan, base: Heightfield): InteriorPlan {
+  return finish(planInteriorsSteps(zone, plan, base));
+}
+
+/** `planInteriors` in small pieces: a generator that yields between them (heightfield.ts `zoneSurfaceSteps`). */
+export function* planInteriorsSteps(zone: ZoneDef, plan: ZonePlan, base: Heightfield): Generator<void, InteriorPlan> {
   if (zone.kind !== 'town') return { interiors: [], droppedSolids: [], unplaced: [] };
   const defs: InteriorDef[] = [];
   for (const b of plan.buildings) {
@@ -308,77 +364,47 @@ export function planInteriors(zone: ZoneDef, plan: ZonePlan, base: Heightfield):
     ({ league_hall: 0, gym_hall: 1, healer: 2, shop: 3, house_m: 4, house_s: 5, crypt: 6 })[d.template];
   const order = defs.map((d, i) => ({ d, i })).sort((a, b) => rank(a.d) - rank(b.d) || a.i - b.i);
   // level ground and no tall grass when possible; a hall that fits nowhere else may cover a slope or part of a patch
-  const grids: (() => Grid)[] = [];
-  let strict: Grid | null = null;
-  let relaxed: Grid | null = null;
-  let strictLevel: Grid | null = null;
-  let relaxedLevel: Grid | null = null;
-  grids.push(() => (strictLevel ??= blockedGrid(zone, plan, base, true, true)));
-  grids.push(() => (relaxedLevel ??= blockedGrid(zone, plan, base, false, true)));
-  grids.push(() => (strict ??= blockedGrid(zone, plan, base, true, false)));
-  grids.push(() => (relaxed ??= blockedGrid(zone, plan, base, false, false)));
-  const ih = plan.half - ZONE_MARGIN;
+  yield;
+  const cells = yield* blockedCells(zone, plan, base);
+  const grids: (Grid | null)[] = [null, null, null, null];
+  const reasons = [HARD | GRASS | SLOPE, HARD | SLOPE, HARD | GRASS, HARD];
   // candidates: a 1 m lattice, outermost square ring first, then by angle
-  const cands: { x: number; z: number; ring: number; ang: number }[] = [];
-  for (let x = -Math.floor(ih); x <= Math.floor(ih); x++) {
-    for (let z = -Math.floor(ih); z <= Math.floor(ih); z++)
-      cands.push({ x, z, ring: Math.max(Math.abs(x), Math.abs(z)), ang: Math.atan2(z, x) });
-  }
-  cands.sort((a, b) => b.ring - a.ring || a.ang - b.ang);
+  const cands = candidates(plan.half - ZONE_MARGIN);
   const placed: PlacedInterior[] = [];
   const unplaced: string[] = [];
   const GAP = 1;
   for (const { d: def } of order) {
     const oh = outerHalf(def);
     let found: PlacedInterior | null = null;
-    for (const gridOf of grids) {
-      if (found !== null) break;
-      const grid = gridOf();
-      for (const c of cands) {
-        // long axis along the nearer side: the north/south bands run along x
-        const ns = Math.abs(c.z) >= Math.abs(c.x);
-        for (const alongX of ns ? [true, false] : [false, true]) {
-          // local z along world x → yaw ±π/2; along world z → yaw 0 / π
-          const hx = alongX ? oh.hd : oh.hw;
-          const hz = alongX ? oh.hw : oh.hd;
-          if (blockedIn(grid, c.x - hx, c.x + hx, c.z - hz, c.z + hz) !== 0) continue;
-          if (
-            placed.some(
-              (p) =>
-                Math.abs(p.footprint.x - c.x) < p.footprint.hw + hx + GAP &&
-                Math.abs(p.footprint.z - c.z) < p.footprint.hd + hz + GAP,
-            )
-          )
-            continue;
-          // a hideout's hall keeps clear of the hideout buildings themselves (the town's pockets never test this)
-          if (
-            def.template === 'crypt' &&
-            hideouts.some((h) => {
-              const b = hideoutBounds(h);
-              return Math.abs(b.x - c.x) < b.hw + hx + GAP + 2 && Math.abs(b.z - c.z) < b.hd + hz + GAP + 2;
-            })
-          )
-            continue;
-          // door (local +z) toward the town centre
-          const yaw = alongX ? (c.x > 0 ? -Math.PI / 2 : Math.PI / 2) : c.z > 0 ? Math.PI : 0;
-          const approach = plan.doors.find((dd) => dd.building === def.building);
-          const hideout = hideouts.find((h) => h.id === def.building);
-          const door =
-            hideout !== undefined
-              ? hideoutDoor(hideout)
-              : approach === undefined
-                ? { x: 0, z: 0 }
-                : { x: approach.approach.x, z: approach.approach.z };
-          found = {
-            def,
-            at: { x: c.x, z: c.z, yaw, floorY: 0 },
-            footprint: { kind: 'rect', x: c.x, z: c.z, hw: hx, hd: hz, yaw: 0 },
-            door,
-          };
-          break;
-        }
-        if (found !== null) break;
-      }
+    for (let gi = 0; gi < grids.length && found === null; gi++) {
+      const grid = (grids[gi] ??= gridOf(cells, reasons[gi]!));
+      yield;
+      const spot = firstSpot(grid, cands, oh, (x, z, hx, hz) => {
+        for (const { footprint: f } of placed) if (Math.abs(f.x - x) < f.hw + hx + GAP && Math.abs(f.z - z) < f.hd + hz + GAP) return false;
+        // a hideout's hall keeps clear of the hideout buildings themselves (the town's pockets never test this)
+        return def.template !== 'crypt' || !hideouts.some((h) => {
+          const b = hideoutBounds(h);
+          return Math.abs(b.x - x) < b.hw + hx + GAP + 2 && Math.abs(b.z - z) < b.hd + hz + GAP + 2;
+        });
+      });
+      if (spot === null) continue;
+      const { x, z, alongX } = spot;
+      // door (local +z) toward the town centre
+      const yaw = alongX ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : z > 0 ? Math.PI : 0;
+      const approach = plan.doors.find((dd) => dd.building === def.building);
+      const hideout = hideouts.find((h) => h.id === def.building);
+      const door =
+        hideout !== undefined
+          ? hideoutDoor(hideout)
+          : approach === undefined
+            ? { x: 0, z: 0 }
+            : { x: approach.approach.x, z: approach.approach.z };
+      found = {
+        def,
+        at: { x, z, yaw, floorY: 0 },
+        footprint: { kind: 'rect', x, z, hw: alongX ? oh.hd : oh.hw, hd: alongX ? oh.hw : oh.hd, yaw: 0 },
+        door,
+      };
     }
     if (found === null) unplaced.push(def.building);
     else placed.push(found);
@@ -453,12 +479,27 @@ export function stampInteriors(
   interiors: readonly PlacedInterior[],
   maxSlope: number,
 ): void {
+  finish(stampInteriorsSteps(h, interiors, maxSlope));
+}
+
+/** `stampInteriors`, yielding after each pocket (heightfield.ts `zoneSurfaceSteps`). */
+export function* stampInteriorsSteps(
+  h: Pick<Heightfield, 'res' | 'originX' | 'originZ' | 'step' | 'heights' | 'walkable' | 'water'>,
+  interiors: readonly PlacedInterior[],
+  maxSlope: number,
+): Generator<void, void> {
   const R = MOVER_RADIUS;
   for (const p of interiors) {
+    const c = Math.cos(p.at.yaw);
+    const s = Math.sin(p.at.yaw);
     const hw = p.def.w / 2;
     const hd = p.def.d / 2;
     forSamplesInRect(h, p.footprint.x, p.footprint.z, p.footprint.hw, p.footprint.hd, (i, x, z) => {
-      const [lx, lz] = worldToLocal(p, x, z);
+      // `worldToLocal` with the pocket's sine and cosine at hand
+      const dx = x - p.at.x;
+      const dz = z - p.at.z;
+      const lx = c * dx - s * dz;
+      const lz = s * dx + c * dz;
       const out = Math.max(
         Math.abs(lx) - (hw + INTERIOR_WALL_T),
         Math.abs(lz) - (hd + INTERIOR_WALL_T),
@@ -501,6 +542,7 @@ export function stampInteriors(
         if (sx * sx + sz * sz > maxSlope * maxSlope) h.walkable[i] = 0;
       },
     );
+    yield;
   }
 }
 
