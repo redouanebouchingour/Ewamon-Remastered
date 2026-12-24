@@ -126,7 +126,7 @@ export const FRAMING_EASE_MS = 300;
 /** The battle lens (vertical degrees), near the adventure view's 44 so a battle start is a step in, not another world. */
 export const BATTLE_FOV_V = 40;
 /** The orbit distance (m) the solver may use. */
-export const BATTLE_DISTANCE_MIN = 4;
+export const BATTLE_DISTANCE_MIN = 3;
 export const BATTLE_DISTANCE_MAX = 19;
 /** The yaw offsets (degrees) it may use: the smallest that puts the foe's whole box beside the near one's. */
 export const BATTLE_YAW_MAX = 72;
@@ -145,7 +145,7 @@ export const BATTLE_WIDTH_SHARE = 0.9;
 export const NOMINAL_ASPECT = 16 / 10;
 /** How far apart a pair stands (m): room between the bodies plus half of each one's length, within the ring. */
 export const SEPARATION_ROOM_M = 2.6;
-export const SEPARATION_MIN = 3.8;
+export const SEPARATION_MIN = 3.2;
 export const SEPARATION_MAX = 6.6;
 /** Creatures under this height (m) are drawn larger in a battle: h → SMALL · sqrt(h / SMALL), so 0.2 m stands 0.4 m. */
 export const BATTLE_SMALL_M = 0.8;

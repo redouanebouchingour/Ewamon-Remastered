@@ -294,6 +294,59 @@ describe('the over-the-shoulder battle: the foe is never hidden', () => {
     expect(checked).toBeGreaterThan(3000);
   }, 60_000);
 
+  it('two small ones fill the picture too: the camera comes in to them, and the foe is never a speck', () => {
+    const o = lens(1440, 900); const f = newFraming(); const t = Math.tan((BATTLE_FOV_V * Math.PI) / 360);
+    for (const [n, foe] of [[0.5, 0.4], [0.5, 0.8], [0.8, 0.5], [0.3, 0.3]] as const) {
+      const of = (m: number): Body => { const h = battleHeight(m); return { id: `${m}`, h, w: h * 1.05, l: h }; };
+      for (const card of [false, true]) {
+        const s = pairOf(of(n), of(foe), card);
+        sideShot(s, o, f);
+        const share = (e: ShotSubject): number => e.h / (f.distance * Math.cos(f.pitch) + e.along * Math.cos(f.yaw)) / (2 * t);
+        const why = `${n} against ${foe}${card ? ' (cards)' : ''}`;
+        expect(f.fits, why).toBe(true);
+        expect(share(s[0]!), why).toBeGreaterThan(n < 0.5 ? 0.3 : 0.35);
+        expect(share(s[1]!), why).toBeGreaterThan(0.14);
+        expect(sidesGap(s, f.distance * Math.cos(f.pitch), f.yaw), why).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('a small pair on uneven ground: a camera the ground lifts still rests them just above the panel, not up in the frame', () => {
+    const o = lens(1440, 900); const body = (id: string, h: number): Body => ({ id, h, w: h, l: h * 0.5 });
+    const feet = (ground: number): number => {
+      const cam = new PerspectiveCamera(28, 1.6, 0.5, 220);
+      const r = new DioramaRig(cam, { effects: () => ALL_EFFECTS, ground: () => ground });
+      r.setAspect(1.6); r.setShotInsets(o.topFrac, o.bottomFrac); r.setFocus(0, 0, 0);
+      const s = pairOf(body('a', 0.63), body('b', 0.57), true);
+      r.setShotSubjects(s); r.pushIn({ x: 0, z: 0 }, 0);
+      run(r, 1500);
+      const f = forwardOfYaw(r.dioramaYaw, new Vector3());
+      return (1 - new Vector3(f.x * s[0]!.along, 0, f.z * s[0]!.along).project(cam).y) / 2;
+    };
+    const flat = feet(0); const panel = 1 - o.bottomFrac;
+    for (const g of [0, 0.3, 0.6]) {
+      expect(feet(g), `ground ${g} m`).toBeLessThan(panel);
+      expect(feet(g), `ground ${g} m`).toBeGreaterThan(panel - 0.1);
+      expect(Math.abs(feet(g) - flat), `ground ${g} m`).toBeLessThan(0.04);
+    }
+  });
+
+  it('the ring stands where the stage laid it: higher or lower than the player\'s feet, a step aside in a hall, the picture is the same', () => {
+    const picture = (ring: Vector3 | null, before: boolean): number[] => {
+      const cam = new PerspectiveCamera(28, 1.6, 0.5, 220);
+      const r = new DioramaRig(cam, { effects: () => ALL_EFFECTS });
+      r.setFocus(0, 0, 0);
+      if (before) r.setRing(ring);
+      r.pushIn({ x: 0, z: 0 }, 600);
+      if (!before) r.setRing(ring);
+      run(r, 1500);
+      const c = ring ?? new Vector3(); const f = forwardOfYaw(r.dioramaYaw, new Vector3());
+      return [-2, 2].flatMap((k) => { const p = new Vector3(c.x + f.x * k, c.y, c.z + f.z * k).project(cam); return [p.x, p.y]; });
+    };
+    const plain = picture(null, false);
+    for (const at of [new Vector3(0, 0.5, 0), new Vector3(1.2, -0.4, 0.8)]) for (const before of [false, true]) picture(at, before).forEach((v, i) => expect(v).toBeCloseTo(plain[i]!, 5));
+  });
+
   it('any box: heights 0.4 to 4 m, a third to 1.5 times as wide, a third to 1.65 times as long; bodies and cards; 16:10, 16:9, 4:3', () => {
     const f = newFraming();
     const boxes: Body[] = [];

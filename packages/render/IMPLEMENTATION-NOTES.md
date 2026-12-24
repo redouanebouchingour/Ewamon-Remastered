@@ -3765,7 +3765,7 @@ its right: yours large on the left in front, the foe in the middle distance on t
 - **The proof** (`battle-framing.test.ts`): every body of the catalogue (216, forms included) against the smallest, tallest, widest and longest on
   either side; a grid of boxes up to 4 m tall, 1.5 times as wide, 1.65 times as long, as bodies and as cards, at 16:10, 16:9
   and 4:3; and the extremes through the real rig, box corners projected.
-- **Where they stand** (`Stage.layout`): `battleSeparation` (3.8 to 6.6 m, 2.6 m of air plus half of each body), so two small ones are not lost on
+- **Where they stand** (`Stage.layout`): `battleSeparation` (3.2 to 6.6 m, 2.6 m of air plus half of each body), so two small ones are not lost on
   the ring. Doubles keep 5.5 m, the two of a side 1.8 to 2.4 m apart, a body wider than 2.1 m drawn smaller there: at true size two
   legendaries stood inside each other. With wide ones the outer battler stands up to 0.6 m further back, out from behind its partner. Creatures under 0.8 m are drawn a little larger in a battle (`battleHeight`: 0.2 m stands
   0.4 m); at true size ampmite was 18 px tall. A battler already standing walks to its new place when a switch changes the
@@ -3779,7 +3779,9 @@ its right: yours large on the left in front, the foe in the middle distance on t
   then the still shadows are drawn anew (`StageDeps.shadowsDue`). The lens side is one disc, half the way out plus 3.5 m wide (a crown's
   reach), at least for a lens 9 m out and never smaller again in the same battle; it takes a stage slot (`STAGE_COVER_SLOTS` 10), so the
   creature reveal has 15. What was built stays, and still fades when it stands before the ring (the occluder fade, `renderer.ts`).
-  A battle camera therefore keeps its place; only one the player dragged round leaves a crown. It stays 0.7 m over the terrain. Looked at on 17 grass
+  A battle camera therefore keeps its place; only one the player dragged round leaves a crown. It stays 0.45 m over the terrain, and wherever that lifts it the view is tilted back until the
+  pair rests just above the panel (`correctTilt`): small ones stood high in the frame over a field of stone. The shot is
+  framed on the ring's own centre and floor (`rig.setRing`), not on the ground under the player's feet. Looked at on 17 grass
   patches of mire_route, hollow_route and ewa_utopia, those with the most trees round them.
 - **The stadium** has the same shot with a 50° lens: on its flat floor out to 6.2 m, over the seats beyond (`arenaPitch`). Its geometry is
   untouched. Giant raids keep their own shot.

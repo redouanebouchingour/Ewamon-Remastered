@@ -22,7 +22,7 @@ import type { PerspectiveCamera } from 'three/webgpu';
 import type { CameraRig } from '../contracts.js';
 import type { EffectsFlags } from '../descriptors.js';
 import {
-  ARENA_FOV_V, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, CAMERA_WORK, CLOSE_CARD_DEG, CUE_AIM, FRAME_BOTTOM_GAP, FRAMING_EASE_MS,
+  ARENA_FOV_V, BAND_REST, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, CAMERA_WORK, CLOSE_CARD_DEG, CUE_AIM, FRAME_BOTTOM_GAP, FRAME_SHAKE_MARGIN, FRAMING_EASE_MS, RING_DIAMETER,
   GIANT_BOSS_ALONG_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, NOMINAL_ASPECT, CLOSE_FLOOR_M, NOMINAL_BATTLER_HEIGHT_M, PANEL_DEFAULT_FRACTION,
   arenaPitch, battlePose, closeShot, cueEnvelope, cueInMs, cueTotalMs, forwardOfYaw, giantFraming, inspectPose, newFraming, orbitPosition, sideShot,
   type CameraWork, type CloseSubject, type CueKind, type Framing, type OrbitPose, type ShotSubject,
@@ -147,6 +147,10 @@ export const ADVENTURE_TURN_HOLD_MS = 1600;
 const ADVENTURE_RAY = [1, 0.8, 0.6, 0.4] as const;
 /** ... and in a battle, whose shot is lower and looks at the ring itself: only the outer end. */
 const BATTLE_RAY = [1, 0.75] as const;
+/** The battle camera stays this far (m) over the ground: small creatures are looked at from low and close. */
+const BATTLE_CLEAR_M = 0.45;
+/** The shake's head-room (`FRAME_SHAKE_MARGIN`, a share of the height) in NDC. */
+const SHAKE_NDC = 2 * FRAME_SHAKE_MARGIN;
 // #endregion
 
 // #region constants: Ewa Utopia's aim and catch camera (render IMPLEMENTATION-NOTES "Aim and catch camera")
@@ -481,7 +485,7 @@ export class DioramaRig implements CameraRig {
   private worldFov(): number { return FOV_V + (ADVENTURE_FOV_V - FOV_V) * smooth(this.adventureK); }
 
   /** The low camera stays above the ground it stands on and looks over: raised at once, lowered slowly. */
-  private clearGround(k: number, ray: readonly number[]): void {
+  private clearGround(k: number, ray: readonly number[], over: number): void {
     const ground = this.o.ground;
     let need = 0;
     if (ground !== undefined) {
@@ -489,7 +493,7 @@ export class DioramaRig implements CameraRig {
       for (const t of ray) {
         const g = ground(c.x + (p.x - c.x) * t, c.z + (p.z - c.z) * t);
         if (g === null || !Number.isFinite(g)) continue;
-        need = Math.max(need, (g + ADVENTURE_CLEAR_M - (c.y + (p.y - c.y) * t)) / t);
+        need = Math.max(need, (g + over - (c.y + (p.y - c.y) * t)) / t);
       }
     }
     const rate = need > this.groundLift ? ADVENTURE_RISE_RATE : ADVENTURE_SINK_RATE;
@@ -618,6 +622,7 @@ export class DioramaRig implements CameraRig {
 
   pushIn(target: { readonly x: number; readonly z: number }, ms: number): void {
     _pos.set(target.x, this.focus.y, target.z);
+    if (this.ringAt !== null && Math.hypot(this.ringAt.x - target.x, this.ringAt.z - target.z) < RING_DIAMETER) _pos.copy(this.ringAt);
     battlePose(_pos, this.yawTo, this.shot);
     this.battleYaw = this.yawTo;
     // T2: everyone in the screen band above the DOM battle panel, nobody behind anybody (`sideShot`)
@@ -632,6 +637,18 @@ export class DioramaRig implements CameraRig {
     this.cueWork = null; this.cutWork = null;
     for (const k of ['attacker', 'defender', 'ko', 'throw'] as const) { this.cueSubjects[k].feet.copy(_pos); this.cueSubjects[k].known = false; }
   }
+
+  /**
+   * Stage → rig: the ring's own centre and floor once it is laid (null: gone). It is seated on the ground under all of it, and in a hall it is pulled in,
+   * so the player's feet are not its height: framed from those, the battlers stood too high in the picture on uneven ground. Call it as the
+   * push-in starts (the shot moves with it).
+   */
+  setRing(at: Readonly<Vector3> | null): void {
+    this.ringAt = at === null ? null : new Vector3().copy(at as Vector3);
+    if (this.ringAt === null || this.mode !== 'battle') return;
+    this.shot.center.copy(this.ringAt); this.shotFocus.copy(this.ringAt);
+  }
+  private ringAt: Vector3 | null = null;
 
   release(ms: number): void {
     if (this.mode === 'diorama') return;
@@ -903,7 +920,7 @@ export class DioramaRig implements CameraRig {
     }
     orbitPosition(this.pose, this.camera.position);
     const low = v * (1 - b) + (this.shotTurned ? b : 0);
-    if (low > 0) this.clearGround(low, b > 0 ? BATTLE_RAY : ADVENTURE_RAY);
+    if (low > 0) this.clearGround(low, b > 0 ? BATTLE_RAY : ADVENTURE_RAY, b > 0 ? BATTLE_CLEAR_M : ADVENTURE_CLEAR_M);
     if (b > 0) this.avoidCrowns(b);
     this.camera.lookAt(this.pose.center);
     if (b > 0 && this.shotTurned) {
@@ -917,8 +934,9 @@ export class DioramaRig implements CameraRig {
   /**
    * T2: the framing was solved for the orbit distance; a crown can pull the camera in (H11) and a cue moves it, so the
    * final camera is re-checked: the view is tilted until the near battler's feet clear the band's bottom (the panel),
-   * and down again while the tops are above its top as far as the feet allow — the player's battler wins when both
-   * cannot fit (the far bar is clamped inside the screen by the HUD). Two passes (the NDC ↔ angle map is not linear).
+   * and down again while the tops are above its top as far as the feet allow: the player's battler wins when both
+   * cannot fit (the far bar is clamped inside the screen by the HUD). With room to spare they rest where the solver rests them
+   * (`BAND_REST`): a camera the ground lifted looked down on them, their feet high in the frame. Two passes (the NDC ↔ angle map is not linear).
    */
   private correctTilt(b: number): void {
     const t = Math.tan((this.camera.fov * DEG) / 2);
@@ -931,6 +949,10 @@ export class DioramaRig implements CameraRig {
       let sh = 0;
       if (need > 0) sh = need;
       else if (room < 0) sh = Math.max(room, need);    // move down, but never below the feet's limit
+      else if (!this.giant) {
+        const spare = room - need - SHAKE_NDC - SHAKE_NDC;
+        if (spare > 0) sh = need + SHAKE_NDC + spare * BAND_REST;
+      }
       if (Math.abs(sh) < TILT_EPS_NDC) return;
       this.camera.rotateX(-Math.atan(sh * t) * b);
       this.camera.updateMatrixWorld();

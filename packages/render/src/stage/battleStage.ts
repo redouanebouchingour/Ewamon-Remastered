@@ -553,6 +553,7 @@ export class Stage implements BattleStage {
     this.hall = hall ?? null;
     const c = this.hall !== null ? fitCentre(this.hall, at.x, at.z, yaw, _fitOut) : null;
     this.placeArena(this.main, c ? c[0] : at.x, c ? c[1] : at.z, terrain);
+    this.d.rig.setRing(this.main.center);
     // beacons: key lights either side of the battle camera, aimed at the ring centre, so the battlers' visible faces are lit
     this.placePylons(this.main, yaw);
     if (this.hall !== null) this.fitToHall(this.main, this.hall);
@@ -657,6 +658,7 @@ export class Stage implements BattleStage {
   undress(ms: number): void {
     if (this.main.dressed) {
       this.sinkArena(this.main, ms);
+      this.d.rig.setRing(null);
       this.beaconTarget = 0;
       this.beaconFadeMs = Math.max(1, ms);
       this.catcher.release();
