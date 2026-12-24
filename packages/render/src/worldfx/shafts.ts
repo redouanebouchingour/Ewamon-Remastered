@@ -8,7 +8,7 @@
  */
 import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
-import { Discard, Fn, attribute, cameraPosition, cross, float, floor, fract, length, normalize, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, attribute, cameraPosition, cross, distance, float, floor, fract, length, normalize, positionWorld, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { LAYERS } from '../descriptors.js';
 import { overlayMrt } from '../sprites/overlayMrt.js';
 
@@ -19,8 +19,10 @@ export const SHAFTS = Object.freeze({
   lengthM: 18, widthM: 2.6,
   /** fully visible within `nearM` of the focus, gone by `farM` */
   nearM: 7, farM: 16,
-  /** peak brightness (HDR, over the bloom threshold at its core) */
-  intensity: 0.7,
+  /** peak brightness */
+  intensity: 0.42,
+  /** a ribbon nearer to the lens than the first is not drawn, past the second it is whole: light stands behind people, not on their faces */
+  lensM: [8.5, 17] as const,
 });
 
 /** Golden-hour shafts brightness 0..1 for a golden weight, a daylight and a weather clearness 0..1. Pure. */
@@ -120,7 +122,8 @@ export class SunShafts {
     m.colorNode = Fn(() => {
       const across = smoothstep(0, 0.5, uv0.x).mul(smoothstep(1, 0.5, uv0.x));
       const along = smoothstep(0, 0.25, uv0.y).mul(smoothstep(1, 0.45, uv0.y));
-      const s = across.mul(across).mul(along).mul(near).mul(flick).mul(this.level).mul(SHAFTS.intensity);
+      const lens = smoothstep(SHAFTS.lensM[0], SHAFTS.lensM[1], distance(positionWorld, cameraPosition));
+      const s = lens.mul(across).mul(across).mul(along).mul(near).mul(flick).mul(this.level).mul(SHAFTS.intensity);
       Discard(s.lessThan(0.002));
       return vec4((this.sunColor as unknown as Node<'vec3'>).mul(s), s);
     })();

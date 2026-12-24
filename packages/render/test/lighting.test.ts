@@ -8,7 +8,7 @@ import {
 import { SUN_SHADOW_CACHE, SunShadowNode, staticShadowDue, sunStepRad } from '../src/lighting/sunShadow.js';
 import { heightFogFactor } from '../src/lighting/fog.js';
 import { weatherParams } from '../src/lighting/weather.js';
-import { priorSkyLuminance, skyNormalization, SKY_MAX_GAIN, SKY_REFERENCE_RADIANCE } from '../src/lighting/sky.js';
+import { skyNormalization, SKY_MAX_GAIN, SKY_REFERENCE_RADIANCE } from '../src/lighting/sky.js';
 import { stepWetness, toHarvestLevel, WETNESS_FALL_S, WETNESS_RISE_S } from '../src/materials/harvest.js';
 
 const src = (id: string, castShadow: boolean, kind: LightSource['kind'] = 'lantern'): LightSource => ({
@@ -211,13 +211,10 @@ describe('§10.3.6 weather, §10.3.7 fog, IBL normalisation, wetness', () => {
     expect(heightFogFactor(26, -3, 0.018, 0, 0.35)).toBeCloseTo(1 - Math.exp(-0.468), 12);
   });
 
-  it('sky normalisation maps the measured sky level to the 0.3 reference with a clamped gain', () => {
+  it('sky normalisation maps the sky\'s mean level to the 0.3 reference with a clamped gain', () => {
     expect(skyNormalization(1)).toBeCloseTo(SKY_REFERENCE_RADIANCE, 12);
     expect(skyNormalization(0)).toBe(SKY_MAX_GAIN);
     expect(skyNormalization(1e-6)).toBe(SKY_MAX_GAIN);
-    let prev = 0;
-    for (let e = -20; e <= 90; e += 5) { const l = priorSkyLuminance(e); expect(l).toBeGreaterThanOrEqual(prev); prev = l; }
-    expect(priorSkyLuminance(70)).toBeCloseTo(1.052, 6);
   });
 
   it('wetness ramps to 1 over 4 s and back over 12 s; harvest levels clamp', () => {

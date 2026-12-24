@@ -320,6 +320,7 @@ export interface LatheOpts {
   /** Close the bottom / top with a cap fan. */
   readonly capBottom?: boolean;
   readonly capTop?: boolean;
+  readonly uvOffset?: readonly [number, number];
 }
 
 /**
@@ -369,11 +370,11 @@ export function lathe(parts: Parts, surface: SurfaceId, profile: readonly (reado
       const l = Math.hypot(x, y, z) || 1;
       n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
     }
-    parts.add(surface, g, m);
+    parts.add(surface, g, m, o.uvOffset ? { uvOffset: o.uvOffset } : {});
   } else {
     const flat = g.toNonIndexed();
     flat.computeVertexNormals();
-    parts.add(surface, flat, m);
+    parts.add(surface, flat, m, o.uvOffset ? { uvOffset: o.uvOffset } : {});
     flat.dispose();
   }
   if (o.capTop || o.capBottom) {

@@ -16,6 +16,7 @@
 import { Matrix4, Path, Shape, Vector3 } from 'three/webgpu';
 import type { BuildingSpec } from '../../contracts.js';
 import type { SurfaceId } from '../../materials/surfaces.js';
+import { isWindowSurface, windowCode } from '../../materials/windows.js';
 import { Parts, beam, box, card, extrude, lathe, propGeo, rectShape, trs, type V3 } from '../geo.js';
 import { createPrng, type Prng } from '../prng.js';
 import type { PropGeo } from '../types.js';
@@ -28,7 +29,7 @@ export interface BuildingStyle {
   readonly plinth: SurfaceId;
   readonly door: SurfaceId;
   readonly glass: SurfaceId;
-  /** Glass of the lit windows (an emissive surface, ~1 in 3 windows). */
+  /** Glass of one window in three where it is a look of its own (stained glass, ring light, rift shard); warm glass and wax are what a lit `glass` looks like. */
   readonly litGlass: SurfaceId;
   readonly sill: SurfaceId;
   readonly trim: SurfaceId;
@@ -47,6 +48,10 @@ const DEG = Math.PI / 180;
 const THICK = 0.3;
 /** Phase A: an open door shows this dark surface behind the opening (a shared surface every zone with buildings binds). */
 export const DOORWAY_SURFACE: SurfaceId = 'lantern_metal';
+/** Panes of a wall start here in the house's numbering (a door's room comes first). */
+const PANES_PER_WALL = 24;
+/** The uv offset that makes a pane a window of house `seed` (`windows.ts`); glass with a light of its own way stays as it is. */
+const paneUv = (s: SurfaceId, seed: number, pane: number): { readonly uvOffset: readonly [number, number] } | undefined => (isWindowSurface(s) ? { uvOffset: [windowCode(seed, pane), 0] } : undefined);
 /** How far an open door leaf swings in (rad). */
 const DOOR_SWING = 100 * DEG;
 const BEVEL = 0.04;
@@ -163,17 +168,18 @@ function frameWall(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng, midRail
 }
 
 /** Window / door dressing: pane, frame, mullions, sill, shutters, window box; door leaf, frame, lintel. */
-function dressOpenings(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng): void {
+function dressOpenings(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng, seed: number, pane0: number): void {
   const face = faceOf(w);
-  for (const o of w.openings) {
+  for (const [k0, o] of w.openings.entries()) {
+    const pane = pane0 + k0;
     const x0 = o.x - o.w / 2; const x1 = o.x + o.w / 2; const y0 = o.y; const y1 = o.y + o.h;
     const m = w.m;
     const bm = (surf: SurfaceId, a: V3, b: V3, width: number, depth: number, c = 0.015): void => beam(parts, surf, a, b, width, depth, c, face);
     if (o.kind === 'door' || o.kind === 'arch') {
       // Phase A: the door stands OPEN — a dark doorway (the hall is reached through it) with the leaf (or both leaves
       // of an arch) swung in against the inner wall
-      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -1.3, o.w + 0.34, o.h + 0.12, 0.06, 0, 0.01, m);
-      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -0.8, o.w + 0.3, 0.03, 1.0, 0, 0.005, m);
+      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -1.3, o.w + 0.34, o.h + 0.12, 0.06, 0, 0.01, m, paneUv(DOORWAY_SURFACE, seed, 0));
+      box(parts, DOORWAY_SURFACE, o.x, y0 - 0.02, -0.8, o.w + 0.3, 0.03, 1.0, 0, 0.005, m, paneUv(DOORWAY_SURFACE, seed, 0));
       for (const sx of [x0 - 0.14, x1 + 0.14]) box(parts, DOORWAY_SURFACE, sx, y0 - 0.02, -0.8, 0.05, o.h + 0.12, 1.0, 0, 0.005, m);
       const leaves = o.kind === 'arch' ? [[x0 + 0.04, 1], [x1 - 0.04, -1]] as const : [[x1 - 0.04, -1]] as const;
       const lw = (o.kind === 'arch' ? o.w / 2 : o.w) - 0.03;
@@ -191,7 +197,7 @@ function dressOpenings(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng): vo
       continue;
     }
     if (o.kind === 'round') {
-      lathe(parts, st.glass, [[o.w / 2, 0.001], [0.001, 0]], { segments: 16, smooth: false }, m.clone().multiply(trs(o.x, y0 + o.h / 2, -0.13)).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
+      lathe(parts, st.glass, [[o.w / 2, 0.001], [0.001, 0]], { segments: 16, smooth: false, ...paneUv(st.glass, seed, pane) }, m.clone().multiply(trs(o.x, y0 + o.h / 2, -0.13)).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
       const ring = new Shape();
       ring.absarc(0, 0, o.w / 2 + 0.1, 0, Math.PI * 2, false);
       const hole = new Path(); hole.absarc(0, 0, o.w / 2 - 0.01, 0, Math.PI * 2, true);
@@ -201,7 +207,9 @@ function dressOpenings(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng): vo
       bm(st.frame ?? st.trim, frontOf(w, x0 + 0.02, y0 + o.h / 2, -0.11), frontOf(w, x1 - 0.02, y0 + o.h / 2, -0.11), 0.05, 0.04, 0.01);
       continue;
     }
-    box(parts, p.next() < 0.34 ? st.litGlass : st.glass, o.x, y0, -0.14, o.w, o.h, 0.03, 0, 0.01, m);
+    const own = p.next() < 0.34 && st.litGlass !== 'glass_warm' && st.litGlass !== 'candle_wax';
+    const glass = own ? st.litGlass : st.glass;
+    box(parts, glass, o.x, y0, -0.14, o.w, o.h, 0.03, 0, 0.01, m, paneUv(glass, seed, pane));
     const fr = st.frame ?? st.trim;
     bm(fr, frontOf(w, o.x, y0 + 0.02, -0.11), frontOf(w, o.x, y1 - 0.02, -0.11), 0.05, 0.04, 0.01);
     bm(fr, frontOf(w, x0 + 0.02, y0 + o.h * 0.55, -0.11), frontOf(w, x1 - 0.02, y0 + o.h * 0.55, -0.11), 0.05, 0.04, 0.01);
@@ -378,15 +386,15 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     addStorey(P, wallTop - P, d, rise, false);
   }
 
-  for (const wd of walls) {
+  for (const [wi, wd] of walls.entries()) {
     wallSolid(L0, wd, true);
     wallSolid(L1, { ...wd, openings: [] }, false);
     frameWall(L0, st, wd, p, wd.height > 2.4);
-    dressOpenings(L0, st, wd, p);
+    dressOpenings(L0, st, wd, p, spec.seed, wi * PANES_PER_WALL + 1);
     // lod1: flush panes and a door slab on the solid wall
-    for (const op of wd.openings) {
+    for (const [k, op] of wd.openings.entries()) {
       const surf = op.kind === 'door' || op.kind === 'arch' ? DOORWAY_SURFACE : st.glass;
-      box(L1, surf, op.x, op.y, 0.005, op.w, op.h, 0.03, 0, 0.01, wd.m);
+      box(L1, surf, op.x, op.y, 0.005, op.w, op.h, 0.03, 0, 0.01, wd.m, paneUv(surf, spec.seed, surf === DOORWAY_SURFACE ? 0 : wi * PANES_PER_WALL + 1 + k));
     }
     yield 'building:wall';
   }

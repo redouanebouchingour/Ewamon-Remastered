@@ -47,6 +47,7 @@ import { waterBackdropColor } from './waterBackdrop.js';
 import { occlusionKeep } from './occlusion.js';
 import type { SurfaceDef, SurfaceExtras } from './surfaces.js';
 import { triplanarSample } from './triplanar.js';
+import { WINDOW_GLOW, windowNode } from './windows.js';
 import { windDisplace, type WindParams } from './wind.js';
 
 export type SurfaceMaterial = MeshStandardNodeMaterial | MeshPhysicalNodeMaterial;
@@ -71,6 +72,8 @@ export interface SurfaceParams {
   readonly emissive: UniformNode<'vec3', Vector3>;
   /** 1 → emissive is `albedo × emissive` (stained glass per-texel mask); 0 → constant emissive. */
   readonly emissiveFromAlbedo: UniformNode<'float', number>;
+  /** What shines behind a pane of this glass when its window is lit (linear × intensity, `windows.ts`); 0 for everything else. */
+  readonly windowGlow: UniformNode<'vec3', Vector3>;
   /** 1 when the surface responds to weather wetness (`SurfaceDef.wetness`), else 0. */
   readonly wetResponse: UniformNode<'float', number>;
   /** 1 → always render at harvest level 2 (`unmade_stone`), else 0. */
@@ -137,6 +140,7 @@ export function createSurfaceParams(def: SurfaceDef, extras: SurfaceExtras): Sur
       ? new Vector3(def.emissive.intensity, def.emissive.intensity, def.emissive.intensity)
       : linearRgb(def.emissive.color).multiplyScalar(def.emissive.intensity))
     : new Vector3(0, 0, 0);
+  const glow = WINDOW_GLOW[def.id];
   const cc = def.clearcoat ?? { base: 0, wet: 0, roughness: 0 };
   const wind: WindParams | null = s.kind === 'card'
     ? { amplitude: uniform(def.wind?.amplitude ?? 0), frequency: uniform(def.wind?.frequency ?? 1.9), stiffnessFromUv: true, push: uniform(extras.pushable === true ? 1 : 0) }
@@ -153,6 +157,7 @@ export function createSurfaceParams(def: SurfaceDef, extras: SurfaceExtras): Sur
     tileScale: uniform(1 / defaultMetres(def)),
     emissive: uniform(emissiveColor),
     emissiveFromAlbedo: uniform(extras.emissiveFromAlbedo ? 1 : 0),
+    windowGlow: uniform(glow === undefined ? new Vector3(0, 0, 0) : linearRgb(glow.color).multiplyScalar(glow.intensity)),
     wetResponse: uniform(def.wetness ? 1 : 0),
     forceHarvest: uniform(extras.alwaysHarvested ? 1 : 0),
     clearcoat: { base: uniform(cc.base), wet: uniform(cc.wet), roughness: uniform(cc.roughness) },
@@ -237,7 +242,12 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   m.roughnessNode = mix(mix(coated, float(WEATHER_SURFACE.puddleRough), ws.puddle), float(0.85), ws.frost);
   m.metalnessNode = mix(orm.b.mul(p.metalScale).add(p.metalBias), float(0), h);
   m.aoNode = mix(orm.r, float(1), h);
-  m.emissiveNode = mix(p.emissive, alb.rgb.mul(p.emissive), p.emissiveFromAlbedo).mul(oneMinus(h)); // level 2: no light sources (Pillar 4 off)
+  // a window's pane follows the hours (windows.ts); level 2: no light sources (Pillar 4 off)
+  const own = mix(p.emissive, alb.rgb.mul(p.emissive), p.emissiveFromAlbedo);
+  if (st.kind === 'standard') {
+    const win = windowNode(uv().x as Node<'float'>, u.timeOfDay);
+    m.emissiveNode = own.mul(mix(float(1), win.y, win.x)).add(p.windowGlow.mul(win.y)).mul(oneMinus(h));
+  } else m.emissiveNode = own.mul(oneMinus(h));
   if (p.wind !== null) m.positionNode = windDisplace(positionLocal, p.wind, u);                      // §10.2.5
   if (st.kind === 'card') {
     m.alphaTest = def.alphaTest ?? 0.5;

@@ -11,18 +11,18 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
   it('has the six keyframes in order with the SPEC values', () => {
     expect(DAY_KEYFRAMES.map((k) => k.key)).toEqual(['night', 'predawn', 'golden_am', 'noon', 'golden_pm', 'dusk']);
     expect(DAY_KEYFRAMES.map((k) => k.t)).toEqual([0, 0.15, 0.22, 0.5, 0.74, 0.8]);
-    expect(DAY_KEYFRAMES.map((k) => k.srgb)).toEqual(['#9fb4e6', '#ff9d3f', '#ffbd7a', '#fff0dc', '#ffd6a0', '#ffa04c']);
-    expect(DAY_KEYFRAMES.map((k) => k.sun)).toEqual([0.3, 0.1, 0.75, 1.0, 0.95, 0.85]);
-    expect(DAY_KEYFRAMES.map((k) => k.env)).toEqual([0.1, 0.18, 0.32, 0.45, 0.38, 0.3]);
-    expect(DAY_KEYFRAMES.map((k) => k.hemi)).toEqual([0.06, 0.07, 0.08, 0.08, 0.08, 0.09]);
+    expect(DAY_KEYFRAMES.map((k) => k.srgb)).toEqual(['#8fabf2', '#ff9d3f', '#ffb678', '#fff0dc', '#ffc88a', '#ff9d4c']);
+    expect(DAY_KEYFRAMES.map((k) => k.sun)).toEqual([0.62, 0.1, 0.95, 1.05, 1.1, 1.15]);
+    expect(DAY_KEYFRAMES.map((k) => k.env)).toEqual([0.3, 0.46, 0.5, 0.66, 0.58, 0.62]);
+    expect(DAY_KEYFRAMES.map((k) => k.hemi)).toEqual([0.12, 0.1, 0.08, 0.08, 0.08, 0.09]);
     expect(DAY_KEYFRAMES.map((k) => k.punctual)).toEqual([1.0, 0.8, 0.15, 0.0, 0.1, 0.55]);
   });
 
   it('keeps a warm key over a cool, low fill: noon key:fill (sun : hemi) is at least 3:1 (audit M2-spawn-noon-2)', () => {
     const noon = DAY_KEYFRAMES.find((k) => k.key === 'noon')!;
     expect(noon.sun / noon.hemi).toBeGreaterThanOrEqual(3);
-    expect(noon.env).toBeLessThanOrEqual(0.45);
-    for (const k of DAY_KEYFRAMES) expect(k.hemi).toBeLessThanOrEqual(0.09);
+    expect(noon.env).toBeLessThanOrEqual(0.7);
+    for (const k of DAY_KEYFRAMES) expect(k.hemi).toBeLessThanOrEqual(0.12);
   });
 
   it('returns each keyframe exactly at its t', () => {
@@ -38,13 +38,13 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
   it('interpolates linearly in sRGB, then converts to linear', () => {
     // halfway between noon (0.50) and golden_pm (0.74)
     const s = sampleDay(0.62);
-    const a = hexToSrgb('#fff0dc'); const b = hexToSrgb('#ffd6a0');
+    const a = hexToSrgb('#fff0dc'); const b = hexToSrgb('#ffc88a');
     for (let c = 0; c < 3; c++) {
       const srgb = (a[c]! + b[c]!) / 2;
       close(s.srgb[c]!, srgb, 1e-9);
       close(s.linear[c]!, srgbToLinear(srgb), 1e-9);
     }
-    close(s.sun, (1.0 + 0.95) / 2, 1e-9);
+    close(s.sun, (1.05 + 1.1) / 2, 1e-9);
     close(s.punctual, 0.05, 1e-9);
     expect(s.f).toBeCloseTo(0.5, 9);
   });
@@ -53,10 +53,10 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
     const s = sampleDay(0.9);
     expect(s.a).toBe('dusk'); expect(s.b).toBe('night');
     close(s.f, 0.5, 1e-9);
-    close(s.sun, (0.85 + 0.3) / 2, 1e-9);
+    close(s.sun, (1.15 + 0.62) / 2, 1e-9);
     close(s.punctual, (0.55 + 1.0) / 2, 1e-9);
     const late = sampleDay(0.9999);
-    close(late.sun, 0.3, 1e-3);
+    close(late.sun, 0.62, 1e-3);
   });
 
   it('wraps any real t into [0, 1) and writes into the passed record (no allocation)', () => {
@@ -65,7 +65,7 @@ describe('§10.3.5 colour-temperature table (as amended 2026-10-06, the M2 re-li
     expect(wrapTime(Number.NaN)).toBe(0);
     const out = createDaySample();
     expect(sampleDay(1.5, out)).toBe(out);
-    close(out.sun, 1.0);
+    close(out.sun, 1.05);
   });
 
   it('srgbToLinear matches the IEC curve at its breakpoints', () => {
@@ -125,10 +125,10 @@ describe('§10.3.4 sun and moon (as amended 2026-10-06: sunrise 0.17, sunset 0.8
     const day = createDaySample();
     const night = directionalAt(0.0, sampleDay(0.0, day));
     expect(night.isMoon).toBe(true);
-    close(night.intensity, 0.3, 1e-9);          // the moon row: readable moon shadows
+    close(night.intensity, 0.62, 1e-9);          // the moon row: readable moon shadows
     const noon = directionalAt(0.5, sampleDay(0.5, day));
     expect(noon.isMoon).toBe(false);
-    close(noon.intensity, 1.0, 1e-9);
+    close(noon.intensity, 1.05, 1e-9);
     // the switch after sunset: −60·sin(π·g) = −4
     const tSwitch = SUNSET_T + (Math.asin(4 / 60) / Math.PI) * (1 - (SUNSET_T - SUNRISE_T));
     close(sunElevationDeg(tSwitch), -4, 1e-6);

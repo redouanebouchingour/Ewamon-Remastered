@@ -15,7 +15,7 @@
  */
 import { Color, CustomBlending, DynamicDrawUsage, InstancedBufferAttribute, OneFactor, OneMinusSrcAlphaFactor, PointsNodeMaterial, Sprite, Vector3 } from 'three/webgpu';
 import type { Node, PerspectiveCamera, UniformNode } from 'three/webgpu';
-import { Discard, Fn, abs, cos, exp, float, instancedBufferAttribute, length, max, min, mix, select, sin, smoothstep, step, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, abs, cameraPosition, cos, exp, float, instancedBufferAttribute, length, max, min, mix, select, sin, smoothstep, step, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { LAYERS } from '../descriptors.js';
 import { OVERLAY_ALPHA_CUT, overlayMrt } from '../sprites/overlayMrt.js';
 import { hexToLinearInto } from '../sprites/typeColors.js';
@@ -295,7 +295,9 @@ export class WorldParticles {
     })();
     // in fast, then out linearly over the life (a puff thins as it grows: its size end does the rest)
     const fade = smoothstep(0, 0.08, kF).mul(float(1).sub(kF));
-    const a = shapeAlpha.mul(fade).mul(aL.x).clamp(0, 4);
+    // (and none of them right against the lens)
+    const lens = varying(smoothstep(0.7, 2.4, length(cameraPosition.sub(aO.xyz))));
+    const a = shapeAlpha.mul(fade).mul(aL.x).mul(lens).clamp(0, 4);
     const glow = aL.y;
     const lit = aC.rgb.mul(this.light);
     // premultiplied: rgb·a, and the coverage term shrinks to 0 for an additive (glow 1) particle. The cut is on the

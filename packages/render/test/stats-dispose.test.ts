@@ -121,7 +121,7 @@ describe('dispose bookkeeping (mocked GPU)', () => {
     day.setTime(0.5);
     day.update(16, 0.016, new Vector3(3, 0, 4));
     expect(bake).toHaveBeenCalledTimes(1);                    // first update always bakes
-    expect(rig.sun.intensity).toBeCloseTo(1.0 * SPEC_LIGHT_UNIT, 9);
+    expect(rig.sun.intensity).toBeCloseTo(1.05 * SPEC_LIGHT_UNIT, 9);
     expect(rig.sun.target.position.toArray()).toEqual([3, 0, 4]);
     expect(rig.sun.position.y).toBeCloseTo(120 * Math.sin(70 * Math.PI / 180), 6);
     expect(shared.timeOfDay.value).toBe(0.5);

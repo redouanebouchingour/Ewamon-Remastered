@@ -10,9 +10,10 @@ import type { Vector3 } from 'three/webgpu';
 import type { WeatherKind } from '../descriptors.js';
 import type { SharedUniforms } from '../materials/harvest.js';
 import { drainLight, stepWetness } from '../materials/harvest.js';
-import { FOG_START_M, GROVE_FOG_DENSITY, type HeightFog } from './fog.js';
+import { AERIAL, FOG_START_M, GROVE_FOG_DENSITY, type HeightFog } from './fog.js';
 import type { LightRig } from './rig.js';
 import type { SkyController } from './sky.js';
+import { createSkyMods, createSkyPaint, paintSky, skyTone, type SkyTone } from './skyPaint.js';
 import { SHADOW_FOG, shadowParams, skyMoodParams, weatherParams, type ShadowParams, type SkyMood, type SkyMoodParams, type WeatherParams } from './weather.js';
 import { hexToSrgb, srgbToLinear } from './color.js';
 
@@ -47,12 +48,12 @@ export interface DayKeyframe {
  * (its own path, §10.3.4) at 0.30 over a 0.06 fill, so the moon casts readable shadows.
  */
 export const DAY_KEYFRAMES: readonly DayKeyframe[] = Object.freeze([
-  { key: 'night', t: 0.00, note: 'moon (look decision, not blackbody)', srgb: '#9fb4e6', sun: 0.30, env: 0.10, hemi: 0.06, punctual: 1.00 },
-  { key: 'predawn', t: 0.15, note: '2400 K', srgb: '#ff9d3f', sun: 0.10, env: 0.18, hemi: 0.07, punctual: 0.80 },
-  { key: 'golden_am', t: 0.22, note: '3000 K', srgb: '#ffbd7a', sun: 0.75, env: 0.32, hemi: 0.08, punctual: 0.15 },
-  { key: 'noon', t: 0.50, note: '5200 K', srgb: '#fff0dc', sun: 1.00, env: 0.45, hemi: 0.08, punctual: 0.00 },
-  { key: 'golden_pm', t: 0.74, note: '3600 K', srgb: '#ffd6a0', sun: 0.95, env: 0.38, hemi: 0.08, punctual: 0.10 },
-  { key: 'dusk', t: 0.80, note: '2400 K, sun 10° up', srgb: '#ffa04c', sun: 0.85, env: 0.30, hemi: 0.09, punctual: 0.55 },
+  { key: 'night', t: 0.00, note: 'moon (look decision, not blackbody)', srgb: '#8fabf2', sun: 0.62, env: 0.30, hemi: 0.12, punctual: 1.00 },
+  { key: 'predawn', t: 0.15, note: '2400 K', srgb: '#ff9d3f', sun: 0.10, env: 0.46, hemi: 0.10, punctual: 0.80 },
+  { key: 'golden_am', t: 0.22, note: '3000 K', srgb: '#ffb678', sun: 0.95, env: 0.50, hemi: 0.08, punctual: 0.15 },
+  { key: 'noon', t: 0.50, note: '5200 K', srgb: '#fff0dc', sun: 1.05, env: 0.66, hemi: 0.08, punctual: 0.00 },
+  { key: 'golden_pm', t: 0.74, note: '3600 K', srgb: '#ffc88a', sun: 1.10, env: 0.58, hemi: 0.08, punctual: 0.10 },
+  { key: 'dusk', t: 0.80, note: '2400 K, sun 10° up', srgb: '#ff9d4c', sun: 1.15, env: 0.62, hemi: 0.09, punctual: 0.55 },
 ] as const);
 
 export const MOON_ROW: DayKeyframe = DAY_KEYFRAMES[0]!;
@@ -365,6 +366,12 @@ export class DayCycle {
   private airTarget = 0;
   private airDensityMul = 1;
   private moodSky: readonly [number, number, number] | null = null;
+  /** the painted sky (`skyPaint.ts`): the zone's tone, what the weather and the moods do to it, the hour's colours */
+  private tone: SkyTone = skyTone(GROVE_LIGHTING.skyZenith, GROVE_LIGHTING.skyHorizon);
+  private readonly skyMods = createSkyMods();
+  private readonly paint = createSkyPaint();
+  /** the harvest share the environment was baked at: a wave re-bakes on its way (no jump when it lands) */
+  private bakedShare = 0;
   private weatherKind: WeatherKind = 'none';
   private readonly day = createDaySample();
   private readonly dir = createDirectionalState();
@@ -384,7 +391,8 @@ export class DayCycle {
 
   setPalette(p: LightingPalette): void {
     this.palette = p;
-    this.x.sky.setSkyColours(p.skyZenith, p.skyHorizon);
+    this.tone = skyTone(p.skyZenith, p.skyHorizon);
+    this.bake.forced = true;                   // the light's colour is the sky's
     this.paletteSrgb = {
       zenith: hexToSrgb(p.skyZenith), ground: hexToSrgb(p.groundBounce),
       fogNight: hexToSrgb(p.fogColor[0]), fogNoon: hexToSrgb(p.fogColor[1]),
@@ -409,7 +417,6 @@ export class DayCycle {
     this.mood = skyMoodParams(mood);
     this.moodFog = this.mood.fogTint === null ? null : hexToSrgb(this.mood.fogTint);
     this.moodSky = this.mood.skyTint === null ? null : hexToSrgb(this.mood.skyTint);
-    this.x.sky.setMood(this.mood.turbidityAdd, this.mood.rayleighMul);
     this.bake.forced = true;
   }
 
@@ -501,6 +508,8 @@ export class DayCycle {
     fog.uniforms.fogColor.value.setRGB(_lin[0], _lin[1], _lin[2]);
     fog.uniforms.fogDensity.value = this.palette.fogDensity * w.fogDensityMul * sh.fogDensityMul * airDensity;
     fog.uniforms.fogStart.value = (this.palette.fogStart ?? FOG_START_M) / Math.max(1, w.fogDensityMul) / Math.max(1, 1 + (airDensity - 1) * 0.4);
+    fog.uniforms.aerialDensity.value = AERIAL.density * Math.min(1.6, this.palette.fogDensity / GROVE_FOG_DENSITY) * w.aerialMul * sh.fogDensityMul * Math.sqrt(airDensity);
+    fog.uniforms.aerialStart.value = AERIAL.startM / Math.max(1, w.aerialMul);
     fog.uniforms.fogBase.value = this.palette.fogBase;
     fog.uniforms.fogFalloff.value = this.palette.fogFalloff;
 
@@ -509,14 +518,30 @@ export class DayCycle {
     sky.setSunDirection(_dir.x, _dir.y, _dir.z);
     moonDirection(this.t, _dir);
     sky.setMoonDirection(_dir.x, _dir.y, _dir.z);
+    this.paintNow(air, lit);
+    sky.advance(scaledDtS);
     sky.setEnvironmentIntensity(day.env * w.envMul * sh.envMul * this.mood.envMul);
 
     this.bake.sinceBakeMs += realDtMs;
     const el = sunElevationDeg(this.t);
+    if (Math.abs(sky.harvestShare - this.bakedShare) >= 0.06) this.bake.forced = true;
     if (rebakeDue(this.bake, el)) {
+      this.bakedShare = sky.harvestShare;
       sky.bake();
       markBaked(this.bake, el);
     }
+  }
+
+  /** The hour's sky in this zone, under this weather, shadow, season and region air (`skyPaint.ts`). */
+  private paintNow(air: number, lit: number): void {
+    const m = this.skyMods; const w = this.weather;
+    m.cover = this.x.sky.cover;
+    m.tintMix = 0; m.tint2Mix = 0;
+    if (w.fogTintSrgb !== null) { for (let c = 0; c < 3; c++) m.tint[c] = srgbToLinear(w.fogTintSrgb[c]!); m.tintMix = 0.72; }
+    else if (air > 0) { mixSrgbToLinear(this.airFog![0], this.airFog![1], lit, m.tint); m.tintMix = air * 0.6; }
+    if (this.shadow.fogMix > 0) { for (let c = 0; c < 3; c++) m.tint2[c] = srgbToLinear(this.shadowFog[c]!); m.tint2Mix = this.shadow.fogMix; }
+    else if (this.moodSky !== null) { for (let c = 0; c < 3; c++) m.tint2[c] = srgbToLinear(this.moodSky[c]!); m.tint2Mix = this.mood.paintMix; }
+    this.x.sky.setPaint(paintSky(sunElevationDeg(this.t), this.t < 0.5, this.tone, m, this.paint));
   }
 
   /** §10.1.5 `daycycle.dispose()`: the PMREM generator + its target and the sky meshes. Idempotent. */

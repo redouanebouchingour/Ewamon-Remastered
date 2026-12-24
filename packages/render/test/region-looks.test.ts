@@ -111,8 +111,8 @@ describe('region air (SPEC §10.5.12)', () => {
     const out = { fogDensity: 0, fog: [0, 0, 0] as number[] };
     const targets = {
       rig: { setFocus: () => undefined, applyDirectional: () => undefined, setPunctualMultiplier: () => undefined, setHemisphere: () => undefined },
-      sky: { harvestShare: 0, setSkyColours: () => undefined, setMoonDirection: () => undefined, setMood: () => undefined, setCloudCoverage: () => undefined, setSunDirection: () => undefined, setEnvironmentIntensity: () => undefined, bake: () => undefined, dispose: () => undefined },
-      fog: { uniforms: { fogColor: { value: { setRGB: (r: number, g: number, b: number) => void (out.fog = [r, g, b]) } }, fogDensity: { get value() { return out.fogDensity; }, set value(v: number) { out.fogDensity = v; } }, fogStart: { value: 0 }, fogBase: { value: 0 }, fogFalloff: { value: 0 } } },
+      sky: { harvestShare: 0, cover: 0.35, setPaint: () => undefined, advance: () => undefined, setMoonDirection: () => undefined, setCloudCoverage: () => undefined, setSunDirection: () => undefined, setEnvironmentIntensity: () => undefined, bake: () => undefined, dispose: () => undefined },
+      fog: { uniforms: { fogColor: { value: { setRGB: (r: number, g: number, b: number) => void (out.fog = [r, g, b]) } }, fogDensity: { get value() { return out.fogDensity; }, set value(v: number) { out.fogDensity = v; } }, fogStart: { value: 0 }, fogBase: { value: 0 }, fogFalloff: { value: 0 }, aerialDensity: { value: 0 }, aerialStart: { value: 0 } } },
       shared: { timeOfDay: { value: 0 }, wetness: { value: 0 } },
     } as unknown as DayCycleTargets;
     const day = new DayCycle(targets);

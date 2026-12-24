@@ -7,11 +7,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Vector3 } from 'three/webgpu';
 import { DayCycle } from '../src/lighting/daycycle.js';
+import { skyPart, type SkyPaint } from '../src/lighting/skyPaint.js';
 import type { DayCycleTargets } from '../src/lighting/daycycle.js';
 import { shadowParams, skyMoodParams } from '../src/lighting/weather.js';
 
 function rig() {
-  const out = { sun: 0, hemi: 0, env: 0, fogDensity: 0, fog: [0, 0, 0] as number[], mood: [0, 1] as number[] };
+  const out = { sun: 0, hemi: 0, env: 0, fogDensity: 0, fog: [0, 0, 0] as number[], mood: [0, 0, 0] as number[] };
   const targets = {
     rig: {
       setFocus: () => undefined,
@@ -24,13 +25,10 @@ function rig() {
       },
     },
     sky: {
-      setMood: (t: number, r: number) => {
-        out.mood = [t, r];
-      },
       setCloudCoverage: () => undefined,
       setSunDirection: () => undefined,
       setMoonDirection: () => undefined,
-      setSkyColours: () => undefined,
+      cover: 0.35, setPaint: (p: SkyPaint) => void (out.mood = [...skyPart(p, 'horizon')]), advance: () => undefined,
       harvestShare: 0,
       setEnvironmentIntensity: (v: number) => {
         out.env = v;
@@ -51,7 +49,7 @@ function rig() {
         },
         fogStart: { value: 0 },
         fogBase: { value: 0 },
-        fogFalloff: { value: 0 },
+        fogFalloff: { value: 0 }, aerialDensity: { value: 0 }, aerialStart: { value: 0 },
       },
     },
     shared: { timeOfDay: { value: 0 }, wetness: { value: 0 } },
@@ -91,14 +89,14 @@ describe('the shadow over a zone', () => {
 
 describe("the winning side's sky", () => {
   it('Majin hazes the sky and reddens the fog; Tenjin clears it gold and lifts the sky light; null restores it', () => {
-    expect(skyMoodParams(null)).toEqual({ turbidityAdd: 0, rayleighMul: 1, fogTint: null, fogMix: 0, envMul: 1, skyTint: null, hemiMix: 0, sunMix: 0 });
+    expect(skyMoodParams(null)).toEqual({ paintMix: 0, fogTint: null, fogMix: 0, envMul: 1, skyTint: null, hemiMix: 0, sunMix: 0 });
     const { day, out } = rig();
     day.setTime(0.5);
     day.update(16, 0.016, focus);
     const clear = { ...out, fog: [...out.fog], mood: [...out.mood] };
     day.setSkyMood('majin');
     day.update(16, 0.016, focus);
-    expect(out.mood).toEqual([skyMoodParams('majin').turbidityAdd, skyMoodParams('majin').rayleighMul]);
+    expect(out.mood[0]! / out.mood[2]!).toBeGreaterThan((clear.mood[0]! / clear.mood[2]!) * 1.3);   // the sky itself reddens
     expect(out.fog[0]! - out.fog[1]!).toBeGreaterThan(clear.fog[0]! - clear.fog[1]!);
     expect(out.env).toBeLessThan(clear.env);
     day.setSkyMood('tenjin');
@@ -108,7 +106,7 @@ describe("the winning side's sky", () => {
     expect(out.fog[0]! - out.fog[2]!).toBeGreaterThan(clear.fog[0]! - clear.fog[2]!);
     day.setSkyMood(null);
     day.update(16, 0.016, focus);
-    expect(out).toEqual({ ...clear, mood: [0, 1] });
+    expect(out).toEqual(clear);
   });
 });
 

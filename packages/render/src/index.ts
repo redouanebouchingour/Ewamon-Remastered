@@ -56,7 +56,8 @@ export {
   sampleDay, sunAzimuthDeg, sunDirection, sunElevationDeg, wrapTime,
 } from './lighting/daycycle.js';
 export type { DayKey, DayKeyframe, DaySample, LightingPalette } from './lighting/daycycle.js';
-export { SKY_HARVESTED, SKY_INTACT, SkyController } from './lighting/sky.js';
+export { HARVESTED_COVER, SkyController } from './lighting/sky.js';
+export { displayToScene, paintSky, sceneToDisplay, skyTone } from './lighting/skyPaint.js';
 export { createHeightFog, heightFogFactor } from './lighting/fog.js';
 export type { FogUniforms, HeightFog } from './lighting/fog.js';
 export { PrecipitationSheet, weatherParams } from './lighting/weather.js';

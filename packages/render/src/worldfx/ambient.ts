@@ -13,7 +13,7 @@
  */
 import { Color, CustomBlending, InstancedBufferAttribute, OneFactor, OneMinusSrcAlphaFactor, PointsNodeMaterial, Sprite, Vector3, Vector4 } from 'three/webgpu';
 import type { Node, PerspectiveCamera, UniformNode } from 'three/webgpu';
-import { Discard, Fn, cos, float, instancedBufferAttribute, length, mix, mod, sin, smoothstep, step, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, cameraPosition, cos, float, instancedBufferAttribute, length, mix, mod, sin, smoothstep, step, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import type { Biome, RegionLook } from '../contracts.js';
 import type { WeatherKind } from '../descriptors.js';
 import { LAYERS } from '../descriptors.js';
@@ -28,6 +28,9 @@ export const AMBIENT_MOTES = 720;
 export const AMBIENT_MOOD_MOTES = 240;
 /** The wrap box round the focus (m): horizontal extent, height. */
 export const AMBIENT_BOX = Object.freeze({ xz: 40, y: 7 });
+
+/** A mote fades out between these distances to the lens (m), plus 9 and 14 times its own size. */
+export const LENS_FADE = Object.freeze([1.4, 4.6] as const);
 
 export interface AmbientProfile {
   readonly color: string;
@@ -276,10 +279,13 @@ export class AmbientMotes {
     const ends = smoothstep(0, 0.12, yk).mul(smoothstep(1, 0.88, yk));
     const blinkWave = sin(t.mul(1.7).add(ph.mul(13))).mul(0.5).add(0.5);
     const blink = mix(float(1), smoothstep(0.55, 0.95, blinkWave), move.z);
-    const shown = step(ex.x, look.x);
+    // a mote by the lens would be a glowing disc the size of a face: it goes before it gets there, the large ones sooner
+    const eye = length(cameraPosition.sub(pos));
+    const lens = smoothstep(look.y.mul(9).add(LENS_FADE[0]), look.y.mul(14).add(LENS_FADE[1]), eye);
+    const shown = step(ex.x, look.x).mul(step(0.002, lens));
     m.sizeNode = look.y.mul(ex.w).mul(shown).mul(step(0.001, near)).mul(this.sizeScale);
     // per mote, in the vertex stage (TSL builds a node shared by select branches inside the first one: varyings)
-    const alphaV = varying(look.z.mul(rim).mul(ends).mul(blink).mul(shown));
+    const alphaV = varying(look.z.mul(rim).mul(ends).mul(blink).mul(shown).mul(lens));
     const glowV = varying(look.w);
     const colV = varying(mix(pick3(A.color as unknown as Node<'vec3'>, Bl.color as unknown as Node<'vec3'>), pick3(A.color2 as unknown as Node<'vec3'>, Bl.color2 as unknown as Node<'vec3'>), ex.y));
     const r = length(uv().sub(0.5));

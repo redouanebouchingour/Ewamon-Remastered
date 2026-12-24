@@ -340,6 +340,8 @@ export interface HostContext {
 /** Per-frame hooks from other subsystems (e.g. billboards: uniform writes only). */
 /** A wave's front this far out (m) has taken the whole sky with it. */
 const HARVEST_WAVE_SKY_M = 110;
+/** How long the sky and the lamps take over what a wave left them to go when it lands. */
+const HARVEST_SETTLE_MS = 1200;
 /** The LOD distance multiplier while a cutscene films at eye level (§10.7.11). */
 export const SCENE_LOD_SCALE = 3;
 /** The adventure view: LOD distances times this on top of the preset's own (the far half of the picture is 40 to 120 m away). */
@@ -657,6 +659,8 @@ class RendererHost implements Renderer, HostContext {
   private cssH = 1;
   private scale = 1;
   private harvest: HarvestLevel = 0;
+  private waveAt: { readonly level: HarvestLevel; readonly share: number; readonly lamps: number } | null = null;
+  private harvestSettle: { readonly from: number; readonly to: number; k: number } | null = null;
   private sceneMode = false;
   private adventureView = false;
   private renderClockS = 0;
@@ -710,10 +714,10 @@ class RendererHost implements Renderer, HostContext {
     if (this.materials.uniforms.waterBackdrop !== undefined) setWaterBackdrop(this.materials.uniforms.waterBackdrop, QUALITY_PROFILES[this.quality].waterBackdrop);
     setLodScale(QUALITY_PROFILES[this.quality].lodScale);
     this.sky = new SkyController(gpu, this.scene);
-    this.fog = createHeightFog();
+    this.fog = createHeightFog(this.sky.horizon);
     this.scene.fogNode = this.fog.node;
     this.day = new DayCycle({ rig: this.lighting, sky: this.sky, fog: this.fog, shared: this.materials.uniforms });
-    this.precipitation = new PrecipitationSheet(this.materials.uniforms);
+    this.precipitation = new PrecipitationSheet(this.materials.uniforms, this.sky.horizon);
     this.scene.add(this.precipitation.object);
     this.post = new PostStack(gpu, this.scene, this.camera3, backend, this.effectsFlags, this.passes, this.quality);
     const trackTs = caps.timestampQuery && o.trackTimestamp === true;
@@ -1630,9 +1634,15 @@ class RendererHost implements Renderer, HostContext {
     this.harvest = lv;
     this.materials.uniforms.harvestLevel.value = lv;
     this.materials.uniforms.harvestWave?.value.set(0, 0, 0, 0);
+    const from = this.waveAt;
+    this.waveAt = null;
     for (const h of this.hooks) h.setHarvestLevel?.(lv);   // billboards.uniforms.harvestLevel (§10.4.6)
     this.lighting.setPunctualEnabled(lv < 2);
-    this.sky.setHarvest(lv);
+    // a wave that lands: what the sky, the light and the lamps still have to go, they go over a second instead of at once
+    if (from !== null && lv === from.level) {
+      this.harvestSettle = { from: from.share, to: lv / 2, k: 0 };
+      if (lv === 2) { this.lighting.setPunctualEnabled(true); this.lighting.setPunctualShare(from.lamps); }
+    } else { this.harvestSettle = null; this.sky.setHarvest(lv); }
     this.day.invalidateEnvironment();
   }
 
@@ -1646,7 +1656,26 @@ class RendererHost implements Renderer, HostContext {
     const r = Number.isFinite(radius) ? Math.max(0, radius) : 0;
     this.materials.uniforms.harvestWave?.value.set(x, z, r, lv);
     const k = Math.min(1, r / HARVEST_WAVE_SKY_M);
-    this.sky.setHarvestShare((this.harvest + (lv - this.harvest) * k) / 2);
+    const share = (this.harvest + (lv - this.harvest) * k) / 2;
+    this.harvestSettle = null;
+    this.sky.setHarvestShare(share);
+    // the lamps go out (or come back) with the front
+    const lamps = (this.harvest < 2 ? 1 - k : 0) + (lv < 2 ? k : 0);
+    this.lighting.setPunctualEnabled(true);
+    this.lighting.setPunctualShare(lamps);
+    this.waveAt = r > 0 ? { level: lv, share, lamps } : null;
+  }
+
+  /** The last of a wave's change in the sky and the lamps, over `HARVEST_SETTLE_MS` after it landed. */
+  private settleHarvest(dtMs: number): void {
+    const s = this.harvestSettle;
+    if (s === null) return;
+    s.k = Math.min(1, s.k + dtMs / HARVEST_SETTLE_MS);
+    this.sky.setHarvestShare(s.from + (s.to - s.from) * s.k * s.k * (3 - 2 * s.k));
+    if (this.harvest === 2) this.lighting.setPunctualShare(Math.min(this.lighting.punctualShareNow, 1 - s.k));
+    if (s.k < 1) return;
+    this.harvestSettle = null;
+    this.lighting.setPunctualEnabled(this.harvest < 2);
   }
 
   setEffects(f: EffectsFlags): void {
@@ -1823,6 +1852,7 @@ class RendererHost implements Renderer, HostContext {
       const shot = Math.max(rig.shotBlend ?? 0, rig.cine?.free === true ? Math.min(1, rig.cine.k) : 0);
       setOcclusion(occ, this.camera3.position, focus, occlusionStrength(shot, rig.firstPersonActive === true));
     }
+    this.settleHarvest(dt);
     // (2) day cycle: uniforms only (+ PMREM re-bake when due)
     this.materials.uniforms.windTime.value += scaled / 1000;
     this.renderClockS += scaled / 1000;

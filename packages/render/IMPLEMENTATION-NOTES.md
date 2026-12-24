@@ -3592,3 +3592,43 @@ zoom stops) at -15° through a 44° lens, aimed 1.7 m over the feet, 6.5 / 9.5 /
 - The player's own follower walks beside them (`FollowerPool.setHeel`): behind them is where the lens looks through.
 
 Look at it: sandbox `?zone=<id>&view=adventure[&pitch=-15]`, or `node scripts/shoot.mjs` (one Chrome at a time, queued).
+
+## The painted sky, the light of the hours, windows at night (2026-12-24, not in the SPEC; deviates from §10.3.3, §10.3.5, §10.3.6, §10.3.7)
+
+The adventure view shows the horizon, and what stood there was a physical sky that came out of the tone mapper as a grey sheet
+by day and as black by night, over a land that never faded into it.
+
+- **The sky is painted** (`lighting/skyPaint.ts` colours, `skyDress.ts` graph, `skyClouds.ts` texture), three's `SkyMesh` is gone.
+  Six colours (overhead, middle, horizon, the sun's side, cloud in light, cloud in shade) at nine sun elevations, mornings apart
+  from evenings. The keys are written as the colour you SEE: `displayToScene` runs ACES backwards. Zones move the keys by the
+  ratio of their palette's sky to Mirevale's (`skyTone`); by night a palette gives its hue only, so no zone's night is darker
+  than another's.
+- **Clouds** come from one 512² RGBA texture baked at boot (tiling, seeded, histogram-equalised so a threshold is a cover share):
+  heaped cloud standing over the horizon, lit from the light's side, and thin high cloud. No mips, sampled at level 0: the azimuth
+  has a seam and a derivative there would draw a line.
+- **The environment is the same graph and program** with the sun's disc off, a darker floor and half its colour (`ENV_GREY`: a fill
+  as blue as the sky turns wood and skin in the shade black). Its mean light is known, so the measured table, the 16² probe and
+  its readback are gone and the level is right in the frame a bake lands.
+- **The air** (`fog.ts`, `AERIAL`): a second fog layer past 36 m, at every height, in the horizon's own colour in that direction,
+  so the last hills stand as a shade of the sky behind them, warm on the sun's side. The SPEC's ground haze is unchanged. What the
+  diorama looks at (under 36 m) takes none of it. Rain and sand thicken it (`WeatherParams.aerialMul`).
+- **The day table** (§10.3.5): the moon is a blue key at 0.62 over a fill of 0.30, golden hours are stronger and warmer (1.10 to
+  1.15). `env` numbers are higher than before because the painted sky's colour carries less red than the grey one did.
+- **Season skies and a zone's shadow** tint the paint (`SkyMoodParams.paintMix`) where they moved Preetham's turbidity.
+
+**Windows at night** (`materials/windows.ts`): a pane carries its house and its own number in whole tiles of uv offset
+(`windowCode`); the standard graph reads it in the vertex stage against the shared `timeOfDay` and lights the pane. First light
+between about 18:50 and 20:35, last between 21:50 and 02:30, some rooms never, one house in fourteen all night, early risers from
+04:20. No light, draw, material or program of its own, nothing compiles when the hour changes; `windowLevel` is the CPU mirror.
+Every style's glass answers (`WINDOW_GLOW`), stained glass follows the hours instead of glowing at noon, an open door shows a little
+of the room behind it. The Eclipse shrine's void glass and the Rift keep their own light.
+
+**Rain with depth** (`PrecipitationSheet`): 2,600 thin quads instead of 4,000 white lines. A drop is as wide as a drop and never under a
+pixel; what a far one gains in width it loses in opacity. Near the lens it fades, its light is the horizon's (grey by day, dark by
+night), and it stays put in the world as you walk.
+
+**Near the lens**: motes fade out between 1.4 and 4.6 m plus a share of their size (`LENS_FADE`), world particles between 0.7 and
+2.4 m, sun shafts between 8.5 and 17 m (light stands behind people, not on their faces; a scene's camera is 2 to 6 m away).
+
+**A harvest wave lands softly**: the environment re-bakes on the way (every 0.06 of the share), the lamps dim with the front, and what
+is left when `setHarvestLevel` ends the wave is eased over 1.2 s (`HARVEST_SETTLE_MS`). Without a wave the level still cuts.

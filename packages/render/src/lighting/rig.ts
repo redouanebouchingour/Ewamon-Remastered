@@ -110,6 +110,7 @@ export class LightRig {
   private readonly handles: PunctualHandle[] = [];
   private punctualMul = 1;
   private punctualOn = true;
+  private punctualShare = 1;
   private disposed = false;
 
   constructor(private readonly scene: Scene) {
@@ -233,7 +234,12 @@ export class LightRig {
   setPunctualMultiplier(m: number): void { this.punctualMul = m; }
 
   /** §10.2.6: harvest level 2 → every punctual light at intensity 0 (objects stay, the audit still counts housings). */
-  setPunctualEnabled(on: boolean): void { this.punctualOn = on; }
+  setPunctualEnabled(on: boolean): void { this.punctualOn = on; this.punctualShare = 1; }
+
+  /** 0..1 of their light: a harvest wave dims the lamps on its way instead of cutting them when it lands (§10.7.11). */
+  setPunctualShare(share: number): void { this.punctualShare = Math.min(1, Math.max(0, share)); }
+
+  get punctualShareNow(): number { return this.punctualShare; }
 
   get punctualEnabled(): boolean { return this.punctualOn; }
 
@@ -241,7 +247,7 @@ export class LightRig {
   update(t: number): void { this.writeIntensities(t); }
 
   private writeIntensities(t: number): void {
-    const base = this.punctualOn ? this.punctualMul : 0;
+    const base = this.punctualOn ? this.punctualMul * this.punctualShare : 0;
     for (const h of this.handles) {
       const f = h.source.flicker ? flickerFactor(h.source.flicker.amplitude, h.source.flicker.hz, t) : 1;
       h.light.intensity = h.source.intensity * base * f;

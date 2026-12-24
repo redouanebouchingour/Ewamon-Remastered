@@ -8,8 +8,6 @@ import type { BufferGeometry, Material, Mesh } from 'three/webgpu';
 import { DRAIN_TINT, HARVEST_DRAIN, drainLight, drainShare } from '../src/materials/harvest.js';
 import { linearRgb } from '../src/materials/graph.js';
 import { surfaceDef, type SurfaceId } from '../src/materials/surfaces.js';
-import { SKY_DRESS, nightShare, noonShare, squeezed } from '../src/lighting/skyDress.js';
-import { sunElevationDeg } from '../src/lighting/daycycle.js';
 import { NO_LENS, POST_PARAMS, PostStack, lensValues, tiltPlaneNormal } from '../src/post/pipeline.js';
 import { ALL_EFFECTS } from '../src/descriptors.js';
 import { buildZone, farForm, seatOnSlope } from '../src/zone/builder.js';
@@ -190,22 +188,5 @@ describe('the harvest drains colour', () => {
     expect(Math.max(...fog) - Math.min(...fog)).toBeLessThan(0.05);
     expect(0.2126 * fog[0] + 0.7152 * fog[1] + 0.0722 * fog[2]).toBeCloseTo(l, 2);
     expect(DRAIN_TINT[2]).toBeGreaterThan(DRAIN_TINT[0]);
-  });
-});
-
-describe('the sky at eye level', () => {
-  it('noon is squeezed under the ceiling, dusk and dawn are left alone', () => {
-    expect(noonShare(sunElevationDeg(0.5))).toBe(1);
-    for (const hour of [18.3, 19.5, 5.6]) expect(noonShare(sunElevationDeg(hour / 24))).toBe(0);
-    expect(squeezed(0.2)).toBe(0.2);
-    expect(squeezed(6)).toBeLessThanOrEqual(SKY_DRESS.ceil);
-    expect(squeezed(2)).toBeGreaterThan(squeezed(0.6));
-  });
-
-  it('stars and moon: by night only, and behind an overcast sky or a harvested one', () => {
-    expect(nightShare(sunElevationDeg(0.5), 0.35)).toBe(0);
-    expect(nightShare(sunElevationDeg(0), 0.35)).toBe(1);
-    expect(nightShare(sunElevationDeg(0), 0.85)).toBe(0);
-    expect(nightShare(sunElevationDeg(0), 0.625)).toBeGreaterThan(0.3);
   });
 });
