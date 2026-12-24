@@ -137,7 +137,7 @@ export function DexEntry({ sp, state, research, counters, alpha, shiny, recorded
           <div className={s.title}>
             <EntryNav num={num} caption="Unknown" onPrev={onPrev} onNext={onNext} />
             <h3 className={s.name}>Unknown</h3>
-            <p className={l.muted}>Not yet witnessed. Meet one, and this page fills in.</p>
+            <p className={l.muted}>Not met yet. This page fills in when you do.</p>
           </div>
         </header>
       </aside>

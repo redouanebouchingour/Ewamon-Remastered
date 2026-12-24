@@ -72,7 +72,7 @@ export const STORY: readonly StoryBeat[] = [
     set: ['bloom_spoken'],
     speaker: 'verdant_gym',
     lines: [
-      'The Bloom Badge. You earned it. Now I need something from you.',
+      "That badge says you know how to hold on. That's why I'm asking you this.",
       "The light is going and I can't find out why. The Office might. It fed this town in the Grey Year, and it has better instruments than mine.",
       "They have a station east of here, in Cinderhold. Ask them. And keep your device open, so that it's written down in more places than mine.",
     ],
@@ -167,7 +167,7 @@ export const STORY: readonly StoryBeat[] = [
     set: ['act1_done'],
     speaker: 'tidal_gym',
     lines: [
-      'The Current Badge. Try not to drop it in the harbour.',
+      "That badge floats, by the way. I've checked.",
       "The Office buys more power in Stormrook than any town could use. Go and find out what for. Zia Volt runs the grid. She'll have the number.",
       "And when you're back this way, tell the wraithtide the harbour's sorry. I can't. I'm the harbour.",
     ],
@@ -256,7 +256,7 @@ export const STORY: readonly StoryBeat[] = [
     set: ['read_lease'],
     speaker: 'stone_gym',
     lines: [
-      "That's the Fault Badge. Now hold out your other hand.",
+      'One hand for the badge. Now hold out the other.',
       "This is the lease on my Seam. The Office's Bursar signed it. Under his name there are marks, and nobody in this town can read them.",
       "Your device writes in the same marks. I've seen it. Read them to me.",
       '(The Attestor renders the line: DRAWN AGAINST mire_route · seedrift ×22 · mossling ×31 · bloomsprite ×4 · smellduck ×19 · resilian ×9.)',
@@ -295,7 +295,7 @@ export const STORY: readonly StoryBeat[] = [
     set: ['observatory_open'],
     speaker: 'phantom_gym',
     lines: [
-      "The Wraith Badge. Hold it a moment. It's always cold at first.",
+      'Is the badge still cold? They always are, the first hour.',
       "The cliff road goes east to the Observatory. The gate is open. They let anyone in. That's the frightening part.",
       "Anyone may look in their book, and nobody can read it. You can. Find out what else they've paid with, before they get to the next road.",
     ],

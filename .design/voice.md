@@ -112,6 +112,8 @@ Short, concrete, warm. The game is a friend who knows the way.
 - "Ewamon" is singular and plural. "Dex" has a capital. "wild Ewamon", "creature" and "partner" are all fine; "monster" and "mon" are not.
 - Attack, Defense, Speed: written out. British spelling (colour, harbour, armour, favour), except in the names of the game's own
   things: Defense and Honor.
+- Three counts, three words, never mixed. **Witness** is to catch: every catch counts, two of a kind are two (the quests). **On record**
+  or recorded is a species you have caught at least once. **Met** is a species you have seen, caught or not (the head of the Dex).
 - HP, PP and Lv stay as they are.
 - A kind of Ewamon has a capital in the interface and the Dex ("Catch a Seedrift") and none when somebody talks about it the way you
   talk about a fox ("seedrift by day, snapling after dark"). The ledger writes it small too.

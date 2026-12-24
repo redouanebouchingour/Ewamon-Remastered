@@ -74,7 +74,7 @@ describe('what now', () => {
   it('follows the tracked quest, with its count, and says when it is ready to claim', () => {
     const quests = { q01_first_witness: { reach_mire: { count: 1, done: true }, witness_3: { count: 1, done: false } } };
     const o = objectiveFor(at({ progression: prog({ flags: STONE, quests }), tracked: 'q01_first_witness' }))!;
-    expect(o).toMatchObject({ title: 'Witness 3 species', count: { value: 1, target: 3 }, place: { zoneId: 'mire_route', label: 'Tall grass' } });
+    expect(o).toMatchObject({ title: 'Witness 3 Ewamon', count: { value: 1, target: 3 }, place: { zoneId: 'mire_route', label: 'Tall grass' } });
     const done = { q01_first_witness: { reach_mire: { count: 1, done: true }, witness_3: { count: 3, done: true } } };
     expect(objectiveFor(at({ progression: prog({ flags: STONE, quests: done }), tracked: 'q01_first_witness' }))!.title).toBe('Claim "First Witness"');
   });

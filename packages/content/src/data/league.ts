@@ -33,7 +33,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
       'Roots first. Show me roots that held.',
     ],
     post: [
-      'Well. Yours held longer than mine.',
+      'The Bloom Badge. Your roots held longer than mine.',
       "You held them like they were yours to keep. Maybe that's all a recollection needs.",
       "Stay a moment. There's something I want to give you, and something I want to ask.",
     ],
@@ -57,7 +57,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     badge: 'ember',
     zoneId: 'cinderhold',
     pre: [
-      "Come in, come in! It's the warmest room in town, and it's about to get warmer.",
+      "You've read the names on our stone. Good. Then we can fight like friends.",
       "This fire was my father's. Show me what yours can do.",
     ],
     post: [
@@ -86,9 +86,9 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     zoneId: 'saltmourn',
     pre: ['Maren. Harbourmaster, and gym when the tide allows.', "Read the wave, then own it. The Current Badge goes to those who don't drown."],
     post: [
-      "Well. You didn't drown.",
+      "The Current Badge. You didn't drown.",
       "Read the wave and you'll know it isn't water. It's a recollection of water. Same rules. Wetter.",
-      "Wait there. There's a badge in this coat somewhere.",
+      "Don't run off. I want a word with you about Stormrook.",
     ],
     mid: {
       halfHp: "Tide's turning. Half my crew's in the brine. Read the next wave carefully.",
@@ -134,7 +134,7 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     zoneId: 'marrowdig',
     pre: ["You've seen my pit. Now see my wall.", 'Break yourself on the wall, or climb it. Your choice.'],
     post: [
-      "Solid. It's a while since anybody got over that.",
+      "The Fault Badge. It's a while since anybody got over that wall.",
       'A recollection of stone still breaks your hand. Ask mine.',
       "Don't go. There's a paper in this tin I want read to me.",
     ],
@@ -158,9 +158,9 @@ export const LEAGUE: readonly LeagueTrainer[] = [
     zoneId: 'vesperveil',
     pre: ["Nyx Hollow. It's loud tonight. They're reading again, a mile east.", 'A clean mind still loses to a haunted field. Mind the whispers.'],
     post: [
-      'You kept your head in there. Most people I have to walk home.',
+      'The Wraith Badge. You kept your head in there. Most people I have to walk home.',
       "A recollection's only a ghost that decided to stay.",
-      'Sit a little longer. I have your badge, and I know where you have to go next.',
+      'Sit a little longer. I know where you have to go next.',
     ],
     mid: {
       halfHp: 'The whispers are getting louder. Half of them are mine. Listen.',

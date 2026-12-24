@@ -521,7 +521,7 @@ export function DexScreen() {
     >
       <header className={cx(s.hero, selected !== null && s.heroCompact)}>
         <div className={s.count}>
-          <span className={s.countLabel}>Witnessed</span>
+          <span className={s.countLabel}>Met</span>
           <span className={s.countValue}>
             {witnessed}
             <span className={s.countTotal}> / {DEX_TOTAL}</span>
@@ -533,14 +533,14 @@ export function DexScreen() {
             secondary={witnessed / DEX_TOTAL}
             size="lg"
             label="Dex completion"
-            valueText={`${caught.length} recorded, ${witnessed - caughtSet.size} seen only, ${DEX_TOTAL - witnessed} unknown`}
+            valueText={`${caught.length} recorded, ${witnessed - caughtSet.size} only seen, ${DEX_TOTAL - witnessed} unknown`}
           />
           <div className={s.legend}>
             <span className={s.legendItem}>
               <span className={cx(s.swatch, s.swatchCaught)} /> {caughtSet.size} recorded
             </span>
             <span className={s.legendItem}>
-              <span className={cx(s.swatch, s.swatchSeen)} /> {witnessed - caughtSet.size} seen
+              <span className={cx(s.swatch, s.swatchSeen)} /> {witnessed - caughtSet.size} only seen
             </span>
             <span className={s.legendItem}>
               <span className={cx(s.swatch, s.swatchUnknown)} /> {DEX_TOTAL - witnessed} unknown

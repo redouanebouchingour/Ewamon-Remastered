@@ -134,7 +134,7 @@ describe('quest model', () => {
   it('hint: the tracked quest first undone objective (with a count), then claim, else the default hint', () => {
     const p = progression({ quests: { [Q01.id]: { reach_mire: { count: 1, done: true }, witness_3: { count: 1, done: false } } } });
     const guide = (progression: typeof p | null, tracked: string | null) => objectiveFor({ progression, inventory: null, tracked, zoneId: null, step: null });
-    expect(guide(p, Q01.id)).toMatchObject({ title: 'Witness 3 species', count: { value: 1, target: 3 } });
+    expect(guide(p, Q01.id)).toMatchObject({ title: 'Witness 3 Ewamon', count: { value: 1, target: 3 } });
     const ready = progression({ quests: { [Q01.id]: { reach_mire: { count: 1, done: true }, witness_3: { count: 3, done: true } } } });
     expect(guide(ready, Q01.id)?.title).toBe('Claim "First Witness"');
     // a locked / claimed / unknown tracked id falls back to the untracked hint

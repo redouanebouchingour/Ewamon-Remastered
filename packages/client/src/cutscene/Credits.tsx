@@ -51,7 +51,7 @@ export function Credits() {
             </li>
           ))}
         </ul>
-        <p className={s.record}>{progression?.dexCaught.length ?? 0} witnessed. {badges} {badges === 1 ? 'badge' : 'badges'}. One hedgerow.</p>
+        <p className={s.record}>{progression?.dexCaught.length ?? 0} species on record. {badges} {badges === 1 ? 'badge' : 'badges'}. One hedgerow.</p>
         <h3 className={s.head}>The people of Ewa</h3>
         <dl className={s.list}>
           {CAST.map(([who, what]) => (

@@ -19,14 +19,14 @@ export const QUESTS: readonly QuestDef[] = [
   {
     id: 'q01_first_witness',
     title: 'First Witness',
-    summary: 'Hessa wants a record, not a hobby: walk to Mire Route and witness three species.',
+    summary: 'Hessa wants a record, not a hobby: walk to Mire Route and witness three Ewamon.',
     giver: 'mirevale.archivist',
     zoneId: 'mirevale',
     act: 1,
     requires: [],
     objectives: [
       { id: 'reach_mire', label: 'Reach Mire Route', objective: { kind: 'reachZone', zoneId: 'mire_route' } },
-      { id: 'witness_3', label: 'Witness 3 species', objective: { kind: 'catchSpecies', count: 3 } },
+      { id: 'witness_3', label: 'Witness 3 Ewamon', objective: { kind: 'catchSpecies', count: 3 } },
     ],
     rewards: { money: 600, items: { potion: 3, crest_orb: 3 }, creature: null, flag: null },
     talk: {
@@ -250,7 +250,7 @@ export const QUESTS: readonly QuestDef[] = [
     requires: ['q01_first_witness'],
     objectives: [
       { id: 'wins_3', label: 'Win 3 battles', objective: { kind: 'winBattles', format: 'any', count: 3 } },
-      { id: 'witness_5', label: 'Witness 5 species', objective: { kind: 'catchSpecies', count: 5 } },
+      { id: 'witness_5', label: 'Witness 5 Ewamon', objective: { kind: 'catchSpecies', count: 5 } },
     ],
     rewards: { money: 500, items: {}, creature: { species: 'elemutt', level: 5 }, flag: null },
     talk: {

@@ -64,7 +64,7 @@ describe('D14 league rematch dialogue', () => {
     ).state;
     expect(rematchOfBattle(st, 0)?.leagueId).toBe('tidal_gym');
     expect(leaguePostDialogue('tidal_gym', rematchOfBattle(st, 0))?.lines).toEqual(rm.post);
-    expect(leaguePostDialogue('tidal_gym')?.lines[0]).toBe('The Current Badge. You rode it.');
+    expect(leaguePostDialogue('tidal_gym')?.lines[0]).toBe("The Current Badge. You didn't drown.");
   });
 });
 

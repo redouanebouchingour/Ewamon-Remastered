@@ -433,7 +433,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 18], ['glimmereen', 18], ['mudbub', 18]], ["Wynn's device or the Office's lens. Let's see which one you've been paying attention to."], 700, null),
+      tr('sable_tide', 'Sable', -30, 12, 'casual2_male', [['coalette', 18], ['glimmereen', 18], ['mudbub', 18]], ["Mind the planks. They're slippery when you lose."], 700, null),
       tr('tide_route.swimmer', 'Swimmer Cael', 20, -50, 'casual3_male', [['mudbub', 17], ['slushpup', 18], ['brookrawl', 18]], ["I've raced the tide home every night since I was nine. You look slower."], 720),
       tr('tide_route.fisher', 'Fisher Dell', 60, 50, 'pirate_male', [['brookrawl', 18], ['gnashfin', 18], ['tidespine', 19]], ['Something bit clean through my line this morning. I\'d like to win at something today. You\'ll do.'], 760),
     ],
@@ -848,7 +848,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], { when: 'siege_held' }),
     ],
     trainers: [
-      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 39], ['ironcarab', 38], ['gemknight', 38], ['rivetalon', 40], ['toxshade', 39]], ["The Marshal's declined. So, the old way. Whoever's standing at the end holds the gate."], 3000, null)),
+      majinBand(tr('hollis_siege', 'Assessor Bram Hollis', 0, -6, 'soldier_male', [['trenchtusk', 39], ['ironcarab', 38], ['gemknight', 38], ['rivetalon', 40], ['toxshade', 39]], ['At noon, as announced. The Office is never late.'], 3000, null)),
     ],
     items: [it('fw1', 18, -18, 'hyper_potion', 2), it('fw2', 38, 34, 'revive', 2)],
     lore: [
@@ -1205,8 +1205,8 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ]),
     ],
     trainers: [
-      tr('sable_observatory', 'Sable', 10, -40, 'casual2_male', [['caldermole', 37], ['glimmereen', 36], ['bogmaw', 37], ['murmink', 37], ['ignispectre', 38]], ["I'm going to fight you because it's the only thing in this room I know how to do."], 2500, null),
-      majinBand(tr('reeve_observatory', 'Assessor Tamsin Reeve', -10, 4, 'doctor_female_young', [['chrysotox', 35], ['fedoraith', 36], ['toxshade', 36], ['glaciarm', 35], ['aonred', 39]], ["You've read it. Now you leave, because that's the procedure, and I'm the procedure."], 2500, null)),
+      tr('sable_observatory', 'Sable', 10, -40, 'casual2_male', [['caldermole', 37], ['glimmereen', 36], ['bogmaw', 37], ['murmink', 37], ['ignispectre', 38]], ["Don't go easy on me. I'd know."], 2500, null),
+      majinBand(tr('reeve_observatory', 'Assessor Tamsin Reeve', -10, 4, 'doctor_female_young', [['chrysotox', 35], ['fedoraith', 36], ['toxshade', 36], ['glaciarm', 35], ['aonred', 39]], ['The way out is behind me. Do try.'], 2500, null)),
     ],
     items: [it('uo1', -40, 40, 'dusk_orb', 2), it('uo2', 50, 50, 'phantom_orb', 2)],
     lore: [
