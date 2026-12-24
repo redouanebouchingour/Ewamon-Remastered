@@ -2061,5 +2061,9 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
   of a restart are left out. No number before three of them: early on, "nobody can say yet" is the truth.
 - **The guard** looks at the share of the thread in use and the longest pause of each second, both smoothed. A deploy that starves the
   machine of memory shows up as pauses first.
+- Played with `crowd --bots 150 --max 100 --stay 240 --restart` (a busy laptop, Linux container): 92 in and 8 places held, 50 in line, never
+  more; an answer to somebody in line took 4 ms (p50). After a restart 72 were let in, the last 5.6 s after their first answer, at
+  most 5 in one second, and nobody was left waiting. With 200 bots on a machine at its limit the cap held too, but the pauses of
+  the machine let up to 21 arrive in one second: seats are handed out evenly, a stalled thread delivers them together.
 - An account that stays in without playing keeps its place. Nobody is sent out for standing still.
 - `ZoneRoom.leaving`: a stop waits for the players who left a moment before it, whose last writes used to meet a closed database.
