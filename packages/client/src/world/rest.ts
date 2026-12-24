@@ -35,8 +35,8 @@ export function restLine(w: RestWhere): string {
 /** The healer's words over the bed: a pair a visit, in turn. */
 export const WAKE_LINES: readonly (readonly [string, string])[] = [
   ['A carter brought you in. He would not take money for it.', 'Your team is up again. They have been asking after you.'],
-  ['You slept nine hours. Your team slept eight, and ate the soup.', 'All of them can fight again. There is no hurry.'],
-  ['Somebody found you by the road and knew whose team that was.', 'They are on their feet. So are you. That is all I look at.'],
+  ['You slept like a stone. Your team was up before you, and ate the soup.', 'All of them can fight again. There is no hurry.'],
+  ['Somebody found you by the road and knew whose team that was.', 'They are on their feet. So are you. That will do for one day.'],
 ];
 let visits = 0;
 
