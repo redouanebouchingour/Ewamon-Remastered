@@ -131,7 +131,7 @@ describe('Act I slice chain (§3.5 / §30.4.8, story-bible §5.2 beats 1–4)', 
     await waitFor(() => ofType(j.msgs, 'battleStart').length === 1, 5000);
     const rival = ofType(j.msgs, 'battleStart')[0]!;
     expect(rival.format).toBe('trainer');
-    expect(rival.state.sides[1].party.map((b) => `${b.creature.speciesId}:${b.creature.level}`)).toEqual(['coalette:5', 'glimp:4']);
+    expect(rival.state.sides[1].party.map((b) => `${b.creature.speciesId}:${b.creature.level}`)).toEqual(['coalette:2', 'glimp:4']);
     const rivalEnd = await playOut(j, rival.battleId);
     expect(rivalEnd.outcome).toEqual({ winner: 0 });
     await waitFor(() => ofType(j.msgs, 'storyBeat').some((b) => b.beatId === 'mire_rival' && b.phase === 'complete'), 5000);

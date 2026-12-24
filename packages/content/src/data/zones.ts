@@ -189,7 +189,7 @@ const BASE_ZONES: readonly ZoneDef[] = [
       }),
     ],
     trainers: [
-      tr('sable_mire', 'Sable', -60, 10, 'casual2_male', [['coalette', 5], ['glimp', 4]], ["Don't sulk when I win."], 300, null),
+      tr('sable_mire', 'Sable', -60, 10, 'casual2_male', [['coalette', 2], ['glimp', 4]], ["Don't sulk when I win."], 300, null),
       tr('mire_route.forager_pim', 'Forager Pim', -20, 40, 'cowboy_female', [['mossling', 4], ['glimp', 4]], ['The hedge hides more than berries. Show me what you found.'], 320),
       tr('mire_route.bug_catcher', 'Bug-Catcher Tev', 50, 20, 'casual3_male', [['seedrift', 5]], ["Caught something in the fen this morning. Let's see yours."], 280),
     ],
@@ -308,11 +308,11 @@ const BASE_ZONES: readonly ZoneDef[] = [
       ], { when: 'saw_assessment' }),
     ],
     trainers: [
-      tr('ash_route.kindler', 'Kindler Ysolde', -50, 30, 'emberwright', [['flampling', 9], ['wickling', 9], ['embrock', 10]], [
+      tr('ash_route.kindler', 'Kindler Ysolde', -50, 30, 'emberwright', [['flampling', 8], ['wickling', 8], ['embrock', 9]], [
         'Flampling by day, wickling by night. I light both. Try me.',
         "Hot enough. Go and see the hedge before the Office packs up. It's a thing to have seen.",
       ], 540),
-      tr('ash_route.hiker', 'Hiker Born', 50, -40, 'cowboy_male', [['pebfist', 9], ['coalette', 10]], ['These rocks are warm to the touch. They were not, last year.'], 540),
+      tr('ash_route.hiker', 'Hiker Born', 50, -40, 'cowboy_male', [['pebfist', 8], ['coalette', 9]], ['These rocks are warm to the touch. They were not, last year.'], 540),
     ],
     items: [it('ar1', 30, 60, 'ember_orb', 2), it('ar2', -30, -60, 'potion', 2), it('ar3', -80, 70, 'superpotion')],
     lore: [

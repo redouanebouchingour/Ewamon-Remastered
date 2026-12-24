@@ -272,7 +272,7 @@ Ids: `mire_route.sable`, `tide_route.sable`, `deepcut_route.sable`, `umbral_obse
 
 | Trainer id | Zone | Team |
 |---|---|---|
-| `sable_mire` | mire_route | coalette:5, glimp:4 |
+| `sable_mire` | mire_route | coalette:2, glimp:4 |
 | `sable_tide` | tide_route | coalette:15, glimp:14, mudbub:13 |
 | `sable_deepcut` | deepcut_route | caldermole:25, glimmereen:23, bogmaw:24 |
 | `sable_observatory` | umbral_observatory | caldermole:45, glimmereen:44, bogmaw:44, murmink:43, ignispectre:45 |
@@ -346,7 +346,7 @@ Trainer ids for battle beats and NPC ids per zone. Teams run Steel and Dark by d
 | # | id | act | zoneId | needs | sets | speaker | battle | harvest | starter |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | `first_witness` | 1 | mirevale | - | `met_wynn` | `mirevale.wynn` | - | - | **true** |
-| 2 | `mire_rival` | 1 | mire_route | `met_wynn` | `met_sable` | `mire_route.sable` | `sable_mire` — coalette:5, glimp:4 | - | false |
+| 2 | `mire_rival` | 1 | mire_route | `met_wynn` | `met_sable` | `mire_route.sable` | `sable_mire` — coalette:2, glimp:4 | - | false |
 | 3 | `grove_stone` | 1 | mirevale | `met_sable` | `saw_thinning` | `verdant_gym` | - | - | false |
 | 4 | `bloom_after` | 1 | mirevale | `badge:bloom` | `bloom_spoken` | `verdant_gym` | - | - | false |
 | 5 | `first_harvest` | 1 | ash_route | `badge:bloom` | `saw_assessment` | `ash_route.assessor_reeve` | - | `ash_route→harvested` | false |
@@ -777,7 +777,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | id | name | when / until | lines |
 |---|---|---|---|
 | `ash_route.assessor_reeve` [b5] | Assessor Tamsin Reeve | `badge:bloom` / `saw_assessment` | "Everything's in the ledger." · "Record what you like. We do." |
-| `ash_route.kindler` (`TrainerDef`, q03 target) | Kindler Ysolde | - | pre: "Flampling by day, wickling by night. I light both. Try me." · post: "Hot enough. Go and see the hedge before the Office packs up. It's a thing to have seen.", team flampling:9, wickling:9, embrock:10 |
+| `ash_route.kindler` (`TrainerDef`, q03 target) | Kindler Ysolde | - | pre: "Flampling by day, wickling by night. I light both. Try me." · post: "Hot enough. Go and see the hedge before the Office packs up. It's a thing to have seen.", team flampling:8, wickling:8, embrock:9 |
 | `ash_route.charcoal_burner` | a charcoal-burner | - / - | "Hedge was there this morning with birds in it. Now it's... it's hedge-coloured." · react `heard_grey_year`: "I'm not against them. My daughter eats. I'd just like to have been asked what the hedge was worth." |
 | `ash_route.provisioner_b` | Provisioner Cole | `saw_assessment` / - | "Crew's gone back to station. I stay a day in case anyone's upset. Nobody's usually upset. They're usually fed." |
 

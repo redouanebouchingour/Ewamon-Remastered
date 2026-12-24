@@ -1230,3 +1230,10 @@ old hues so a re-run reproduces `shinyDerived.ts`.
   (`emberwright`). Only the `look` field moved, so no layout, heightfield or fixture did.
 - Test: `people.test.ts` (stable versions, outdoors nobody stands in the same place as their double, `people.json` has a
   model for every look, palette and version).
+
+## The first two gyms, tuned (2026-12-24)
+
+Mira's and Karn's teams are no longer the legacy ones, and Sable (Mire Route), Kindler Ysolde and Hiker Born stand a level or three
+lower: a simulated newcomer won either gym within two tries in a quarter of the runs, now in nine of ten (`.design/first-hour.md`,
+`pnpm --filter @ewa/server sim:first-hour --legs 2`). Hall trainers derive their teams from the leader's. A league team may hold no
+stone or trade family (`progression-items.test.ts`), which is why Mira has no mossling.

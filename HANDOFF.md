@@ -5,6 +5,14 @@ This file is the single entry point for whoever continues the build. Read it, th
 `.design/spec/*.md` by `node .design/spec/assemble.mjs`; any change to a part file needs a
 `.design/spec/CHANGELOG.md` entry in the same commit).
 
+## The first hour (2026-12-24)
+
+- Read `.design/first-hour.md`: the walkthrough, what opens when, the numbers, what is still weak. Client SPEC §20.9.2c to §20.9.2e.
+- `pnpm --filter @ewa/server sim:first-hour --legs 2 --seeds 100` plays the way to the first two gyms (about a minute). Run it after
+  touching early levels, moves, catches or prices; `first-hour-sim.test.ts` holds both gyms in a band.
+- To see it as a new player you need a new account: menus and moments go by `createdAt`, and `localStorage` keeps what was told
+  (`ewa.moments`, `ewa.tutorial`, `ewa:last-visit:<id>`; set the last one five hours back for the welcome card).
+
 ## Cutscenes (2026-12-23)
 
 - Scenes are data in `packages/content/src/scenes/` (SPEC §3.23): the opening, all 34 beats, the league (`league.ts`), the

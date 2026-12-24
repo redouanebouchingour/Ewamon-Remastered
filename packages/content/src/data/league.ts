@@ -1,6 +1,6 @@
 /**
  * §3.3 LEAGUE — 8 gyms, 3 Wardens (elite), Champion `zeon`. Ids, names, teams (with legacy nicknames) and
- * rewards are legacy league.js verbatim; titles, `pre`/`post` lines follow story-bible.md §4.4–§4.6
+ * rewards are legacy league.js verbatim (but Mira's and Karn's teams, tuned 2026-12-24); titles, `pre`/`post` lines follow story-bible.md §4.4–§4.6
  * (each gym leader's concession line — the one with "recollection" — is post[1]). Team abilities/held items are
  * null (the server projects species.abilities[0]); no legacy team carried an item.
  * `mid` (Phase B7, client banner only) is new writing in each character's voice: `halfHp` when the team's total HP
@@ -41,7 +41,8 @@ export const LEAGUE: readonly LeagueTrainer[] = [
       halfHp: "Half my grove's down and the roots still hold. Don't get comfortable.",
       lastStand: 'Last root in the ground. Hold, like I taught you to.',
     },
-    team: [m('bramblecub', 11, 'Thornling'), m('smellduck', 12, 'Petalquack'), m('briarbear', 14, 'Mossclaw')],
+    // tuned 2026-12-24 (.design/first-hour.md): a newcomer won here within two tries in 25 % of the runs, now 91 %
+    team: [m('bramblecub', 8, 'Thornling'), m('leafcoon', 10, 'Rootwrap'), m('bramblecub', 9, 'Mossclaw')],
     reward: 800,
     setsFlags: [],
   },
@@ -68,7 +69,8 @@ export const LEAGUE: readonly LeagueTrainer[] = [
       halfHp: "Forge is running hot. Good. Means you're worth the coal.",
       lastStand: 'Last ember in the forge. Burn honest, partner.',
     },
-    team: [m('cindercap', 15, 'Kindlecap'), m('moflame', 16, 'Embermane'), m('pyrecap', 18, 'Torchveil')],
+    // tuned 2026-12-24 with Mira's: from 24 % within two tries to 94 %
+    team: [m('kindlegrub', 12, 'Kindlecap'), m('cindercap', 14, 'Torchveil')],
     reward: 1100,
     setsFlags: [],
   },

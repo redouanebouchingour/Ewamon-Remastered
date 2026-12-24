@@ -31,7 +31,7 @@ describe('what now', () => {
       [[], 5, 'Talk to Prof. Wynn', 'mirevale'],
       [WYNN, 5, 'Talk to Sable', 'mire_route'],
       [SABLE, 8, 'Talk to Mira Thornwell', 'mirevale'],
-      [STONE, 8, 'Train for Mira Thornwell', 'mire_route'],
+      [STONE, 6, 'Train for Mira Thornwell', 'mire_route'],
       [STONE, 12, 'Challenge Mira Thornwell', 'mirevale'],
     ];
     for (const [flags, level, title, zone] of steps) {
@@ -104,7 +104,7 @@ describe('and where', () => {
 
   it('leads round what stands in the way: from the spawn of a zone to every leg target of the first hour', () => {
     const goals: [ZoneId, Place][] = [];
-    for (const [flags, level] of [[WYNN, 5], [SABLE, 8], [STONE, 8], [STONE, 12]] as const) {
+    for (const [flags, level] of [[WYNN, 5], [SABLE, 8], [STONE, 6], [STONE, 12]] as const) {
       for (const zoneId of ['mirevale', 'mire_route'] as const) goals.push([zoneId, objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', level)] }, zoneId }))!.place!]);
     }
     goals.push(['mirevale', healerPlace('mirevale')!]);
