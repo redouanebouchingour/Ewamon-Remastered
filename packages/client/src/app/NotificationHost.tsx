@@ -1,10 +1,13 @@
 /**
  * Toasts bottom-right (SPEC §20.9.2), max 4 visible, FIFO. Enter 160 ms, exit 80 ms (§20.2.6); each toast lives
- * its ttlMs, pauses while hovered, and can be dismissed. Rendered by PlayShell and by the auth/admin pages.
+ * its ttlMs, pauses while hovered, and can be dismissed. In a battle they stack above the command deck and the commentator's
+ * line instead: nothing is pressed there. Rendered by PlayShell and by the auth/admin pages.
  */
 import { useEffect, useRef, useState } from 'react';
 import { MAX_TOASTS, useNotificationsStore } from '../state/notifications';
 import type { ToastEntry } from '../state/notifications';
+import { useUiStore } from '../state/ui';
+import { cx } from '../ui/cx';
 import { Toast } from '../ui/Toast';
 import { uiSound } from '../ui/sound';
 import s from './NotificationHost.module.css';
@@ -45,9 +48,10 @@ function TimedToast({ t }: { readonly t: ToastEntry }) {
 
 export function NotificationHost() {
   const toasts = useNotificationsStore((st) => st.toasts);
+  const inBattle = useUiStore((st) => st.battle !== null);
   const visible = toasts.slice(-MAX_TOASTS);
   return (
-    <ol className={s.host} aria-live="polite" aria-label="Notifications" data-testid="notificationhost">
+    <ol className={cx(s.host, inBattle && s.inBattle)} data-battle={inBattle || undefined} aria-live="polite" aria-label="Notifications" data-testid="notificationhost">
       {visible.map((t) => (
         <TimedToast key={t.id} t={t} />
       ))}

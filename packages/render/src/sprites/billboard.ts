@@ -629,6 +629,19 @@ export class BillboardPool implements SpritePool {
     return false;
   }
 
+  /**
+   * Compiles the card materials of these bound atlases for a battle before their creature is shown (the party as the zone loads, both
+   * teams as a battle starts), one after the other in the order given; an atlas that is not bound is passed over.
+   */
+  async warmCards(ids: readonly string[]): Promise<void> {
+    for (const id of ids) {
+      if (this.disposed) return;
+      const e = this.cache.get(id);
+      if (e === null || this.compiledOrStart(id, e)) continue;
+      if (e.compiled !== true) await e.compiled;
+    }
+  }
+
   /** @internal */
   use(key: string): void { this.cache.use(key); }
   /** @internal */
@@ -715,7 +728,7 @@ const WEIGHT = Object.freeze({
   slumpRad: 0.24, swayRad: 0.06, swayHz: 0.55, sink: 0.08,
 });
 
-/** The longest a battler's entrance waits for its 3D body; past it, it enters on its card. */
+/** The longest a battler's entrance waits for its 3D body, or its card's material; past it, it enters on its card, compiled or not. */
 const ENTRANCE_HOLD_MS = 1500;
 
 export class CreatureBillboard {
@@ -823,9 +836,10 @@ export class CreatureBillboard {
     this.faintHold = false;
     this.poseElapsed = 0;
     this.poseMs = poseDurationMs(p, ms);
-    // a battler that enters before its body landed stays out of sight and enters when it does (`refreshBody`)
+    // a battler that enters before its body landed, or its card's material compiled, stays out of sight and enters when it does
+    // (`refreshBody`, `bindSide`)
     const held = this.entranceHoldMs > 0;
-    const late = p === 'enter' && this.scope === 'battle' && this.body === null && this.modelId !== null && this.pool.modelPending(this.modelId);
+    const late = p === 'enter' && this.scope === 'battle' && !this.arrived;
     this.entranceHoldMs = late ? ENTRANCE_HOLD_MS : 0;
     this.entranceMs = this.poseMs;
     if (held || late) this.applyVisibility();
@@ -873,6 +887,7 @@ export class CreatureBillboard {
         this.pose = 'enter';
         this.poseElapsed = 0;
         this.poseMs = this.entranceMs;
+        if (!this.ready) this.bindSide(true);   // a hitch, never an empty place in the ring
         this.applyVisibility();
       }
     }
@@ -970,7 +985,7 @@ export class CreatureBillboard {
     const m = this.modelId === null ? null : this.pool.modelFor(this.modelId, this);
     if (m !== this.body) this.dropPlayer();
     this.body = m;
-    const entersNow = this.entranceHoldMs > 0 && (this.modelId === null || !this.pool.modelPending(this.modelId));
+    const entersNow = this.entranceHoldMs > 0 && this.arrived;
     if (m !== null) {
       if (m.rig !== undefined) {
         if (this.player === null) {
@@ -1063,6 +1078,8 @@ export class CreatureBillboard {
   get userDataRecord(): Readonly<BillboardUserData> { return this.rig.ud; }
   /** Whether the atlas material is bound (false while the atlas bind is in flight; the card is hidden). */
   get bound(): boolean { return this.ready; }
+  /** Whether there is something to show: its 3D body, or its card when no body is on its way. */
+  get arrived(): boolean { return this.body !== null || (this.ready && (this.modelId === null || !this.pool.modelPending(this.modelId))); }
   /** Whether the 3D body is drawn in place of the card. */
   get hasBody(): boolean { return this.body !== null; }
 
@@ -1099,8 +1116,8 @@ export class CreatureBillboard {
 
   private frame(): SpriteFrame { return this.side === 'front' ? this.d.front : this.d.back; }
 
-  private bindSide(): void {
-    const r = this.pool.resolve(this.frame(), this.scope === 'battle');
+  private bindSide(uncompiled = false): void {
+    const r = this.pool.resolve(this.frame(), this.scope === 'battle' && !uncompiled);
     if (this.key !== null && this.ready) this.pool.unuse(this.key);
     this.key = r.key;
     this.ready = r.ready;
@@ -1112,6 +1129,7 @@ export class CreatureBillboard {
       this.pool.wait(r.key, this);
     }
     this.applyDims();
+    if (this.entranceHoldMs > 0 && this.arrived) this.setPose('enter', this.entranceMs);   // the held entrance, on the card
     this.applyVisibility();
   }
 

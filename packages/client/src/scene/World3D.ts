@@ -1794,6 +1794,9 @@ class World implements World3D {
     this.partyHold = partyHold;
     const preload = tex.hold(standing, progress);
     await Promise.all([zone.ready, partyHold.ready, preload.ready]);
+    // the party's backs are what a battle shows of it: their materials compile now, so the lead stands in the ring when it opens
+    const sprites = part3Of(this.renderer)?.sprites;
+    if (sprites?.modelsEnabled('battle') === false) void sprites.warmCards(party.flatMap((sp) => cat.sideAtlas(sp, 'back') ?? []));
     return preload;
   }
 
@@ -3073,8 +3076,10 @@ class World implements World3D {
    * battle" on 3D their bodies (the two on the field first, then the benches, the battle forms last).
    */
   private loadTeams(st: BattleState): void {
-    this.battleSprites.begin(st.sides.flatMap((s) => s.party.flatMap((b) => battleSpriteIds(b.creature.speciesId))));
+    const hold = this.battleSprites.begin(st.sides.flatMap((s) => s.party.flatMap((b) => battleSpriteIds(b.creature.speciesId))));
     const sprites = part3Of(this.renderer)?.sprites;
+    // on cards, the benches' materials too: a card waits for its compile, and a switch-in would enter unseen
+    if (hold !== null && sprites?.modelsEnabled('battle') === false) void hold.ready.then(() => (hold.released ? undefined : sprites.warmCards(hold.ids)));
     void sprites?.preloadModels(battleModelOrder(st), 'battle');
     // a transformation is staged in 3D whatever "Ewamons in battle" says: the bodies of those a band may change
     void sprites?.preloadModels(bandModels(st), 'cinema');
@@ -3194,6 +3199,7 @@ class World implements World3D {
       transform: (ref, kind, speciesId, spriteId, clock) => p3?.stage.transform(ref, kind, { aura: auraOfSprite(speciesId, spriteId) ?? kind, clock }) ?? false,
       faceoff: (own, foe, clock) => { p3?.stage.faceoff(own, foe, clock); },
       sendOut: (ref, ms) => p3?.stage.sendOut(ref.side, ref.slot, ms),
+      arrived: (ref) => p3?.stage.battler(ref)?.arrived ?? true,
       playerName: (id) => this.arenaFoeLook(id)?.name ?? this.remotes.nameOf(id),
     };
   }

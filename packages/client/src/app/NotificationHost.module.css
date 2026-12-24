@@ -10,6 +10,13 @@
   pointer-events: none;
 }
 
+/* Above BattleOverlay's deck (its height, var(--s-6) off the bottom) and the commentator's two-row lower third
+   (BattleCommentary.module.css .casterLayer): the move buttons and the commands stay free. */
+.inBattle {
+  inset-block-end: calc(var(--s-6) + clamp(200px, 28vh, 280px) + var(--s-4) + 64px);
+  inset-inline-end: var(--s-7);
+}
+
 .host > li {
   pointer-events: auto;
 }

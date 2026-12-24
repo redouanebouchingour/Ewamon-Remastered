@@ -7,7 +7,9 @@
  * Frames drive the stage (poses, VFX, weather), the camera (cues, shake), the canvas battle HUD (hp/status/stage/orb
  * through BattleHud — HP targets are the frames' `hpAfter`, never a client computation), the audio director and
  * the battle log sink (the controller batches it into the store at ≤ 1 / LOG_DWELL_MIN). `inputLock` brackets the
- * whole timeline. React-free and allocation-free on the step path (perf/alloc.test.ts).
+ * whole timeline. An entrance (`pose enter`, `sendOut`) waits at its frame until the battler it brings in can be drawn
+ * (`arrived`), at most ENTRANCE_WAIT_MS a timeline: no creature enters unseen, and no menu opens over an empty ring.
+ * React-free and allocation-free on the step path (perf/alloc.test.ts).
  *
  * Phase D6 doubles (`play(tl, seat, actives)`): a core ref names a party index; the stage shows two battlers per side
  * at render slot = field position. The player keeps a party index → position map per side, seeded from the starting
@@ -59,6 +61,8 @@ export interface TimelineTargets {
   faceoff?(): void;
   /** A trainer throws an orb at stage position `to`; it lands in `ms`. Optional: recorders skip it. */
   sendOut?(to: BattlerRef, ms: number): void;
+  /** Whether the battler at `ref` can be drawn (its sprite or body is loaded and compiled). Optional: recorders are always ready. */
+  arrived?(ref: BattlerRef): boolean;
   /** a battler (re)enters: the controller swaps the displayed creature when the party slot changed */
   enter(who: Ref): void;
   log(text: string, tone: LogTone): void;
@@ -69,6 +73,9 @@ export interface TimelineTargets {
   commit(): void;
   ended(): void;
 }
+
+/** The longest a timeline waits for its battlers (ms): a load that failed must not hold the battle. */
+export const ENTRANCE_WAIT_MS = 6000;
 
 const STAGE_POS: readonly [BattlerRef, BattlerRef] = [
   { side: 0, slot: 0 },
@@ -96,6 +103,7 @@ export class TimelinePlayer {
   private cursor = 0;
   private playing = false;
   private freezeLeft = 0;
+  private waitLeft = 0;
   private slowLeft = 0;
   private slowScale = 1;
   private scale = 1;
@@ -164,6 +172,7 @@ export class TimelinePlayer {
     this.index = 0;
     this.cursor = 0;
     this.freezeLeft = 0;
+    this.waitLeft = ENTRANCE_WAIT_MS;
     this.slowLeft = 0;
     this.playing = true;
   }
@@ -208,6 +217,11 @@ export class TimelinePlayer {
     const frames = this.frames;
     while (this.index < frames.length && frames[this.index]!.at <= this.cursor) {
       const f = frames[this.index]!;
+      if (this.waitLeft > 0 && this.awaits(f)) {
+        this.waitLeft -= dtMs;
+        this.t.commit();
+        return;
+      }
       this.index++;
       this.apply(f);
       // stopped, or the `end` frame's callback already started the next timeline (the controller's queue)
@@ -230,6 +244,15 @@ export class TimelinePlayer {
       this.t.setTimeScale(s);
     }
     this.cursor += dtMs * s;
+  }
+
+  /** Whether `f` brings in a battler that cannot be drawn yet (one swapped in at its own frame waits on the stage instead). */
+  private awaits(f: Keyframe): boolean {
+    if (this.t.arrived === undefined) return false;
+    if (f.k === 'pose') return f.pose === 'enter' && !this.t.arrived(this.ref(f.who));
+    if (f.k !== 'sendOut') return false;
+    const side = (f.who.side ^ this.seat) as 0 | 1;
+    return !this.t.arrived(this.doubles ? STAGE_POS2[side]![f.pos] : STAGE_POS[side]);
   }
 
   /** Applies every remaining state-bearing frame immediately (hp, status, stage, pose end states, log, weather). */

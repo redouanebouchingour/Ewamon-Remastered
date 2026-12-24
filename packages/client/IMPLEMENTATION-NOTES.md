@@ -3532,3 +3532,13 @@ crosses the wall the steps went round: refused, put back, pushed again, and out 
 the dev database). `LocalPlayerController.cutsCorner` checks the line before a step joins the window and sends the pose before it first. A replay
 that would cut one starts from the server's pose. Wandering players in seven zones: 891 refusals before in six of them, none now
 (`corner-walk.test.ts`); at most 22 messages a second.
+
+## A battle opens on its creatures (2026-12-24)
+
+- The timeline waits at an entrance (`pose enter`, `sendOut`) until the battler it brings in can be drawn (`BattleView.arrived`, render
+  `CreatureBillboard.arrived`), at most `ENTRANCE_WAIT_MS` (6 s) a timeline, so a load that failed never holds the battle. The command menu opens
+  at the timeline's end, so never over an empty ring. A switch-in is swapped in at its own frame and waits on the stage instead (1.5 s).
+- With "Ewamons in battle" on 2D the party's backs compile when the zone has loaded and both teams' cards when the battle starts
+  (`warmCards`), so there is rarely anything to wait for.
+- Toasts in a battle stack above the command deck and the commentator's line, on the right (`NotificationHost` `.inBattle`; SPEC §20.9.2 has them
+  bottom right, where they lay over the fourth move). Tests: `battle-entrance.test.tsx`.

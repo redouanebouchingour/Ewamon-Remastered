@@ -145,6 +145,8 @@ export interface BattleView {
   transform?(ref: StageRef, kind: BandKind, speciesId: string, spriteId: string, clock: () => number): boolean;
   /** The two trainers' face-off (render `stage/faceoff.ts`) in their leads' types. Optional: recorders skip it. */
   faceoff?(own: TypeName, foe: TypeName, clock: () => number): void;
+  /** Whether the battler at `ref` can be drawn yet (nobody there counts as yes). Optional: always. */
+  arrived?(ref: StageRef): boolean;
   /** A trainer throws an orb at stage position `ref`; it lands in `ms`. Optional: recorders skip it. */
   sendOut?(ref: StageRef, ms: number): void;
   /** A player opponent's name (the arena, the room), null when unknown. */
@@ -858,6 +860,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
       });
     },
     sendOut: (to, ms) => view?.sendOut?.(to, ms),
+    arrived: (r) => view?.arrived?.(r) ?? true,
     commit: () => hud.commit(),
     ended: () => defer(onTimelineEnd),
   };

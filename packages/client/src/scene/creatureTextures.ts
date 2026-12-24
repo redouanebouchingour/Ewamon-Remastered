@@ -442,11 +442,12 @@ export class BattleSprites {
 
   constructor(private readonly textures: () => CreatureTextures | null) {}
 
-  /** battleStart / battleResync: every battler's static atlases (replaces the previous battle's hold). */
-  begin(species: Iterable<string>): void {
+  /** battleStart / battleResync: every battler's static atlases (replaces the previous battle's hold). The hold, null without textures. */
+  begin(species: Iterable<string>): AtlasHold | null {
     const tex = this.textures();
-    if (tex === null) return;
+    if (tex === null) return null;
     this.team = tex.hold(tex.staticAtlasesOf(species), undefined, this.team);
+    return this.team;
   }
 
   /** The battler on stage slot `ref` (null = empty): leases the side it shows, then releases what the slot showed. */

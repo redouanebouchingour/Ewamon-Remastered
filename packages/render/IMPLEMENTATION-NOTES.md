@@ -2818,6 +2818,11 @@ The user's call: most of a zone never moves, so only the player, villagers and c
 - **A held entrance (2026-12-23):** a battler told to `enter` while its body is still on its way stays out of sight (at most
   1.5 s) and enters when the body lands, instead of standing there as a card that pops into 3D. Any other pose, or the
   end of the wait, shows the card as before; a body that lands later takes over without a second entrance.
+**A held entrance, on cards too** (2026-12-24): a battler's card shows only once its material is compiled ("First sight"), and that took longer than the
+450 ms entrance: the first command of a battle opened over an empty ring. `setPose('enter')` now waits for the card as it did for a 3D body
+(`CreatureBillboard.arrived`), and past the 1.5 s the card enters uncompiled: a hitch, never an empty place. `BillboardPool.warmCards(ids)` compiles
+bound atlases ahead; the client calls it for the party as a zone loads and for both teams as a battle starts.
+
 - **Length limit (2026-12-23):** a body is scaled by its species' height, so a long, low one gets huge. `lengthFit` shrinks
   a body longer than `CREATURE_MODEL.maxLength` (1.65) times its height to that length; only mesadrake (2.15) is.
 - **One skeleton length (2026-12-23):** `evenSkeleton` pads every rig to `RIG.bones` (48) entries by repeating its first

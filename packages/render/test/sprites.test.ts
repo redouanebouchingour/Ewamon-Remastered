@@ -341,6 +341,49 @@ describe('§10.4.2 BillboardPool / CreatureBillboard', () => {
     pool.dispose();
   });
 
+  it('a battle entrance on a card waits for its material, and is never an empty place; a warmed atlas has nothing to wait for', async () => {
+    const finish: (() => void)[] = [];
+    const pool = new BillboardPool({ decoder: fakeDecoder(), compile: () => new Promise((r) => { finish.push(r); }) });
+    const enter = (id: string, atlas: string): ReturnType<BillboardPool['acquire']> => {
+      const b = pool.acquire(desc(id, atlas));
+      b.setModelScope('battle');
+      b.setPose('enter', 450);
+      return b;
+    };
+    const shown = (b: { object: Object3D }): boolean => b.object.children[0]!.visible;
+    await pool.bindAtlas(fakeSet('a-011'));
+    const b = enter('late', 'a-011');
+    expect(b.arrived).toBe(false);
+    pool.update(600);
+    expect(shown(b)).toBe(false);
+    finish[0]!();
+    await vi.waitFor(() => expect(b.arrived).toBe(true));
+    expect(b.currentPose).toBe('enter');
+    expect(b.dissolve).toBeGreaterThan(0.5);                                   // the entrance starts now, it was not played unseen
+    pool.update(460);
+    expect(shown(b)).toBe(true);
+    expect(b.dissolve).toBe(0);
+    // a compile that never ends: past the hold the card enters all the same
+    await pool.bindAtlas(fakeSet('a-012'));
+    const slow = enter('slow', 'a-012');
+    pool.update(1400);
+    expect(shown(slow)).toBe(false);
+    pool.update(200); pool.update(460);
+    expect(shown(slow)).toBe(true);
+    // warmed ahead (the party with the zone, the teams as the battle starts), in order; an atlas that is not bound is passed over
+    await pool.bindAtlas(fakeSet('a-013')); await pool.bindAtlas(fakeSet('a-014'));
+    const n = finish.length;
+    const warmed = pool.warmCards(['a-013', 'nowhere', 'a-014']);
+    expect(finish.length).toBe(n + 1);
+    finish[n]!();
+    await vi.waitFor(() => expect(finish.length).toBe(n + 2));
+    finish[n + 1]!();
+    await warmed;
+    expect(enter('ready', 'a-014').arrived).toBe(true);
+    expect(finish.length).toBe(n + 2);
+    pool.dispose();
+  });
+
   it('poses, hurt and faint are scalar writes driven by update(dt); faint 1 hides the card and its decal', async () => {
     const pool = new BillboardPool({ decoder: fakeDecoder() });
     await pool.bindAtlas(fakeSet('a-001'));

@@ -27,6 +27,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const [w, h] = opt.size.split('x').map(Number);
 const exe = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+/** A sandbox page that draws, the real client (a full http address; pass --panels) in its zone, or a plain text page of it (to sign in on). */
+const READY = `try { return window.__ewaSandbox ? __ewaSandbox.stats().drawCalls > 20 : window.__ewaWorld ? __ewaWorld.debug().zoneLoaded === true : location.pathname.endsWith('.txt') } catch { return false }`;
 /** After this long (ms) with others waiting, the rest of the shots queue again. */
 const TURN_MS = 80_000;
 
@@ -62,7 +64,7 @@ async function turn() {
     const t0 = Date.now(); errors.length = 0;
     await send('Page.navigate', { url: query.startsWith('http') ? query : `${opt.base}/?neighbours=0&${query}${times[0] !== null ? `&t=${times[0]}` : ''}` });
     let ready = false;
-    for (let i = 0; i < 120 && !ready; i++) { await sleep(500); ready = (await ev('try { return !!window.__ewaSandbox && __ewaSandbox.stats().drawCalls > 20 } catch { return false }')) === true; if (errors.length > 0) break; }
+    for (let i = 0; i < 120 && !ready; i++) { await sleep(500); ready = (await ev(READY)) === true; if (errors.length > 0) break; }
     await sleep(2000);
     if (!opt.panels) await ev(`const c = document.querySelector('canvas'); document.querySelectorAll('body *').forEach((e) => { if (e !== c && !e.contains(c)) e.style.visibility = 'hidden'; });`);
     if (opt.eval !== null) { const r = await ev(opt.eval); if (r !== undefined && r !== null) console.log(name, JSON.stringify(r)); await sleep(Number(opt.wait)); }
