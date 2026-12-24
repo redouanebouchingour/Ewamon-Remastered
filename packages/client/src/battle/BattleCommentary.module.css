@@ -1,11 +1,11 @@
 /* LLM feature 3, Broadcast UI: the commentator's lower third (bottom right, above the command deck: BattleOverlay's
-   deck is clamp(200px, 28vh, 280px) tall, var(--s-6) off the bottom) and the trainer's line (top right, its side of
+   deck is var(--deck-h) tall, var(--s-6) off the bottom) and the trainer's line (top right, its side of
    the field, under the HUD clock). Carbon slabs, paper tags, the display face; no accent colour (nothing here is
    pressed or selected). The --motion-* tokens are 0 ms under reduced motion, so nothing slides then. */
 .casterLayer {
   position: absolute;
   inset-inline-end: var(--s-7);
-  inset-block-end: calc(var(--s-6) + clamp(200px, 28vh, 280px) + var(--s-4));
+  inset-block-end: calc(var(--s-6) + var(--deck-h) + var(--s-4));
   z-index: var(--z-panel);
   display: flex;
   justify-content: flex-end;

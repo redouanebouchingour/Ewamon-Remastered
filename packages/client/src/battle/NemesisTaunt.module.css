@@ -1,10 +1,10 @@
 /* Nemeses, Broadcast UI: a lower third bottom left over the arena, above the command deck (BattleOverlay: the deck is
-   clamp(200px, 28vh, 280px) tall, var(--s-6) off the bottom). Hot slab tags, a black plate with the type colour slab
+   var(--deck-h) tall, var(--s-6) off the bottom). Hot slab tags, a black plate with the type colour slab
    carrying the sprite, the name in the big italic display face, the taunt on a paper strip. */
 .layer {
   position: absolute;
   inset-inline-start: var(--s-7);
-  inset-block-end: calc(var(--s-6) + clamp(200px, 28vh, 280px) + var(--s-4));
+  inset-block-end: calc(var(--s-6) + var(--deck-h) + var(--s-4));
   z-index: var(--z-panel);
   max-inline-size: min(640px, calc(100% - 2 * var(--s-7)));
   pointer-events: none;

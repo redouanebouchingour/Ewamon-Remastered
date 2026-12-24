@@ -128,6 +128,7 @@
   --modal-lg: 920px;
   --auth-card: 420px;
   --focus-ring: 2px;
+  --deck-h: clamp(calc(120px + 80px * var(--ui-scale)), 28vh, calc(200px + 80px * var(--ui-scale)));
   --shadow-1: 0 2px 0 rgb(0 0 0 / 0.35);
   --shadow-2: 0 18px 48px rgb(0 0 0 / 0.55);
   --shadow-3: 0 32px 96px rgb(0 0 0 / 0.65);

@@ -85,6 +85,9 @@ export const HUD = Object.freeze({
   /** The battle turn label's reserved box: top-centre, `turnBandTop` below the margin, `turnBandW` × `turnBandH`; bars never enter it. */
   turnBandTop: 120, turnBandH: 34, turnBandW: 320,
 
+  /** What the page may show at the top centre during a battle (the arena's strip, a leader's gauge). */
+  topStripW: 440, topStripH: 40,
+
   hpTweenMs: 500, hpRepaintMs: 1000 / 30,
   /** §10.7.8 the ghost of lost HP: held this long after a hit, then drained to the new value over `ghostDrainMs` */
   ghostHoldMs: 420, ghostDrainMs: 600,
@@ -264,8 +267,8 @@ export class CanvasHudLayer implements HudLayer {
   private readonly barOk = new Uint8Array(16);
   /** Placed top-left corners of the battle bars (canvas px): inside the margins, off the reserved boxes, unstacked. */
   private readonly barPos = new Float32Array(16 * 2);
-  /** [x0, y0, x1, y1] × 3: the turn label, the party strip, the clock (canvas px, incl. the gap). */
-  private readonly reservedBoxes = new Float32Array(12);
+  /** [x0, y0, x1, y1] × 4: the turn label, the party strip, the clock, the page's strip at the top (canvas px, incl. the gap). */
+  private readonly reservedBoxes = new Float32Array(16);
   private readonly emoteXY = new Float32Array(2);
   private emoteActive = false;
   // hp tween, per bar index of the current model (≤ 16)
@@ -702,6 +705,8 @@ export class CanvasHudLayer implements HudLayer {
     const np = Math.min(HUD.partyMax, this.model.party.length);
     rb[4] = M - gap; rb[5] = M - gap; rb[6] = np > 0 ? M + np * (HUD.thumbPx + HUD.thumbGap) * s + gap : M - gap; rb[7] = np > 0 ? M + (HUD.thumbPx + 20) * s + gap : M - gap;
     rb[8] = W - M - HUD.topRightW * s - gap; rb[9] = M - gap; rb[10] = W - M + gap; rb[11] = M + (this.model.questHint !== null ? 60 : 34) * s + gap;
+    // the arena's strip and a leader's gauge are the page's, drawn over this canvas: a bar goes below them
+    rb[12] = W / 2 - (HUD.topStripW / 2) * s - gap; rb[13] = 0; rb[14] = W / 2 + (HUD.topStripW / 2) * s + gap; rb[15] = HUD.topStripH * s + gap;
     const n = Math.min(b.bars.length, 16);
     for (let i = 0; i < n; i++) {
       if (this.barOk[i] !== 1) continue;

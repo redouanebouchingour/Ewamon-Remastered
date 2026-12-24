@@ -5,7 +5,7 @@
   inset-inline: var(--s-7);
   inset-block-end: var(--s-6);
   z-index: var(--z-panel);
-  block-size: clamp(200px, 28vh, 280px);
+  block-size: var(--deck-h);
   pointer-events: auto;
   display: flex;
   flex-direction: column;

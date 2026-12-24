@@ -202,6 +202,7 @@
 }
 
 .lg .name {
+  flex: none;
   font-size: var(--t-h1);
   line-height: 0.95;
 }
@@ -210,10 +211,35 @@
   font-size: var(--t-h3);
 }
 
-/* a short viewport (the deck is 28vh, ≥ 200 px): one line of name so the card never overflows its cell */
+/* large words: power and PP stay on one line, and the name keeps its own */
+.lg .stats {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* a short viewport (the deck is 28vh, ≥ 200 px): one smaller line of name, so that it stands whole between the type and the numbers */
 @media (max-height: 760px) {
+  .lg .slab {
+    padding: var(--s-3) var(--s-6) var(--s-3) var(--s-4);
+  }
+
   .lg .name {
+    font-size: var(--t-h2);
+    line-height: 1.05;
     -webkit-line-clamp: 1;
+  }
+}
+
+/* a large interface in a small window: smaller letters, whole words */
+@media (max-width: 1200px) {
+  .lg .name {
+    font-size: var(--t-h3);
+    -webkit-line-clamp: 2;
+  }
+
+  .lg .num {
+    font-size: var(--t-body-lg);
   }
 }
 

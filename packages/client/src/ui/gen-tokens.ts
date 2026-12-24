@@ -233,6 +233,8 @@ export function buildCss(t: TokenSource): string {
   for (const [k, v] of Object.entries(t.motion)) decl(k, `${v}ms`);
   for (const [k, v] of Object.entries(t.ease)) decl(k, v);
   for (const [k, v] of Object.entries(t.size)) decl(k, `${v}px`);
+  // the battle's command deck: 28 % of the window, 200 to 280 px, and taller when the words in it are larger
+  decl('deck-h', 'clamp(calc(120px + 80px * var(--ui-scale)), 28vh, calc(200px + 80px * var(--ui-scale)))');
   for (const [k, v] of Object.entries(t.shadow)) decl(k, v);
   for (const [k, v] of Object.entries(t.z)) decl(k, v);
   lines.push('}', '');

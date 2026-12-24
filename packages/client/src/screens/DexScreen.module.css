@@ -263,7 +263,7 @@
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: 44px 40px minmax(0, 1fr) auto;
+  grid-template-columns: 44px 40px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--s-3);
   inline-size: 100%;
@@ -309,7 +309,7 @@
 .row .shinyMark,
 .row .formMark {
   position: static;
-  grid-column: 4;
+  grid-column: 5;
   grid-row: 1;
 }
 
