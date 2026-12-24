@@ -651,13 +651,14 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
   /** The field position a timeline frame's party slot stands on (singles: 0; doubles: the player's map, -1 = off). */
   const posFor = (side: 0 | 1, slot: number): number => (hud.isDoubles ? player.positionOf(side, slot) : 0);
 
-  const barFor = (st: BattleState, side: 0 | 1, pos: 0 | 1 = 0): void => {
+  /** `opening`: the battle's first events are about to play and bring their own stat changes, so the arrows start at none. */
+  const barFor = (st: BattleState, side: 0 | 1, pos: 0 | 1 = 0, opening = false): void => {
     const s = st.sides[side]!;
     const slot = fieldOf(st, side)[pos] ?? s.active;
     const b = s.party[slot];
     if (b === undefined) return;
     const hp = hpNow[side]?.[slot] ?? b.creature.hp;
-    hud.setBar(side, cap(sideName(st, { side, slot }, seat, deps.content)), b.creature.level, hp, b.maxHp, statusGlyph(majorOf(b.creature.status)), side === seat, typesOf(st, { side, slot }, deps.content), pos);
+    hud.setBar(side, cap(sideName(st, { side, slot }, seat, deps.content)), b.creature.level, hp, b.maxHp, statusGlyph(majorOf(b.creature.status)), side === seat, typesOf(st, { side, slot }, deps.content), pos, opening ? null : b.stages);
   };
 
   const showBattler = (st: BattleState, side: 0 | 1, slot: number, pos: 0 | 1 = 0, form?: string): void => {
@@ -671,13 +672,13 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
   };
 
   /** Every field position of both sides on the stage and its HUD bar (battle start, timeline end, resync). */
-  const showField = (st: BattleState, bars: boolean, onlyChanged: boolean): void => {
+  const showField = (st: BattleState, bars: boolean, onlyChanged: boolean, opening = false): void => {
     for (const side of [0, 1] as const) {
       const f = fieldOf(st, side);
       for (let p = 0; p < f.length; p++) {
         const pos = p as 0 | 1;
         if (!onlyChanged || displayed[side][pos] !== f[p]) showBattler(st, side, f[p]!, pos);
-        if (bars) barFor(st, side, pos);
+        if (bars) barFor(st, side, pos, opening);
       }
     }
   };
@@ -1107,7 +1108,7 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     const at = arenaFor(m.battleId);
     view?.enterBattle({ battleId: m.battleId, x: at.x, z: at.z, format: m.format, foeId: foeOf(m.state, m.seat), foeNpc: foeNpcOf(m.state, m.seat), yaw: at.yaw });
     view?.setThreat(true);
-    showField(m.events !== undefined ? beforeFormChanges(m.state, m.events) : m.state, true, false);
+    showField(m.events !== undefined ? beforeFormChanges(m.state, m.events) : m.state, true, false, m.events !== undefined);
     showHall(m.state);
     hud.setTurnLabel(labelFor(m.state));
     hud.setShakes(0);

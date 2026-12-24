@@ -14,7 +14,7 @@
  * argument (default 0). Render's HudLayer anchors each bar over its own battler and keeps the four apart. Singles keeps
  * the two bars [near, far] exactly as before.
  */
-import type { StatKey } from '@ewa/core';
+import type { StatKey, StatStage } from '@ewa/core';
 import { STAT_SHORT } from './timeline';
 
 export interface BarState {
@@ -133,13 +133,17 @@ export class BattleHud {
     return this.doubles ? st * 2 + pos : st;
   }
 
-  /** Full bar reset (battle start, switch-in, resync). */
-  setBar(side: 0 | 1, name: string, level: number, hp: number, maxHp: number, status: string | null, showNumbers: boolean, types: readonly string[] = NO_TYPES, pos: 0 | 1 = 0): void {
+  /**
+   * Full bar reset (battle start, switch-in, turn end, resync). `stages`: the battler's own, for a bar filled from a
+   * state whose events have all played; without them the arrows start at none and the events still to come fill them.
+   */
+  setBar(side: 0 | 1, name: string, level: number, hp: number, maxHp: number, status: string | null, showNumbers: boolean, types: readonly string[] = NO_TYPES, pos: 0 | 1 = 0, stages: Readonly<Record<StatKey, StatStage>> | null = null): void {
     const i = this.at(side, pos);
     const bar = this.prepare().bars[i]!;
     bar.name = name; bar.level = level; bar.hp = hp; bar.maxHp = Math.max(1, maxHp); bar.status = status; bar.showNumbers = showNumbers; bar.types = types;
-    this.stagesByBar[i]!.fill(0);
-    bar.stages = '';
+    const s = this.stagesByBar[i]!;
+    for (let k = 0; k < STAT_ORDER.length; k++) s[k] = stages === null ? 0 : stages[STAT_ORDER[k]!];
+    bar.stages = this.stageText(i);
     this.active = true;
   }
 

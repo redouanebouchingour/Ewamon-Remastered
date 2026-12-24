@@ -268,6 +268,26 @@ describe('BattleController', () => {
     expect(useSessionStore.getState().progression).toBe(sessionBefore.progression);
   });
 
+  it('stat arrows stand on the plate while you choose, as many as the battle holds, and survive a resync', () => {
+    const { c, playOut, hud } = setup();
+    const id = '00000000-0000-4000-8000-000000000001';
+    const me = makeCreature(content, content.species('bramblecub'), 12, 'mine-1', 'p0');
+    const foe = { ...makeCreature(content, content.species('gustuff'), 12, 'wild-1', null), ability: 'Intimidate' };
+    const { state, events } = startBattle(content, 77, 'wild', [me], [foe]);
+    expect(state.sides[0].party[0]!.stages.atk).toBe(-1); // the start state already holds what its events still have to show
+    c.onBattleStart(startMsg(state, events));
+    playOut();
+    expect(hud()?.bars[0]!.stages).toBe('Atk▼1');
+    // a turn in which nobody touches a stat: the arrow is still there at the next menu
+    const res = resolveTurn(state, [{ kind: 'move', move: me.moves[0]!.id }, null], content);
+    c.onBattleEvents({ type: 'battleEvents', battleId: id, turn: res.state.turn, events: res.events, stateDigest: digestBattleState(res.state), rng: res.state.rng });
+    playOut();
+    expect(res.state.sides[0].party[0]!.stages.atk).toBeLessThan(0);
+    expect(hud()?.bars[0]!.stages).toContain(`Atk▼${-res.state.sides[0].party[0]!.stages.atk}`);
+    c.onBattleResync({ type: 'battleResync', battleId: id, state: res.state, stateDigest: digestBattleState(res.state) });
+    expect(hud()?.bars[0]!.stages).toContain('Atk▼');
+  });
+
   it('a battleResync with no battle open restores the battle (reload mid-battle) without an intro', () => {
     const { c, calls } = setup();
     const { state } = wild();

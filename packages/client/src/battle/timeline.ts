@@ -192,9 +192,9 @@ const ABILITY_HOOK_TEXT: Readonly<Record<string, string>> = {
   onContact: 'took effect!',
   onStatLowered: 'activated!',
   statusImmunity: 'prevents the status condition!',
-  typeImmunity: 'made the move miss — it’s immune!',
+  typeImmunity: 'shrugged off the move!',
   wonderGuard: 'blocked the move!',
-  enraged: 'boils over — it’s enraged!',
+  enraged: 'boils over. Now it’s angry!',
 };
 const STAT_LOCK = /^(atk|def|spd|acc|eva) cannot be lowered$/;
 
@@ -206,7 +206,7 @@ export function abilityText(who: string, ability: string, detail: string): strin
   if (lock !== null) return `${who}’s ${ability} prevents its ${STAT_WORD[lock[1] as StatKey]} from being lowered!`;
   // an unknown hook id (camelCase, no spaces) is never shown; free text from the core reads as a clause
   if (detail.length === 0 || detail === ability || /^[a-z]+[A-Z]\w*$/.test(detail)) return `${who}’s ${ability} activated!`;
-  return `${who}’s ${ability} — ${detail}!`.replace(/[.!]!$/, '!');
+  return `${who}’s ${ability}: ${detail}!`.replace(/[.!]!$/, '!');
 }
 
 const WEATHER_TEXT: Readonly<Record<Exclude<WeatherKind, 'none'>, { set: string; tick: string; end: string }>> = {
