@@ -132,8 +132,8 @@ function championFacts(w: RumourWorld): Candidate[] {
 
 function raidFacts(near: ReadonlySet<string>): Candidate[] {
   return RAID_HOTSPOTS.filter((h) => near.has(h.zoneId)).map((h) => {
-    const who = h.minBadges > 0 ? ` for trainers with ${h.minBadges} badge${h.minBadges === 1 ? '' : 's'}` : '';
-    const text = `A level ${h.boss.level} ${spName(h.boss.species)} raid opens on ${placeName(h.zoneId)} every ${h.window.everyHours ?? 24} hours, for ${h.window.minutes} minutes${who}.`;
+    const who = h.minBadges > 0 ? ` Bring ${h.minBadges} badge${h.minBadges === 1 ? '' : 's'} or they send you home.` : '';
+    const text = `A giant ${spName(h.boss.species)}, level ${h.boss.level}, comes out on ${placeName(h.zoneId)} every ${h.window.everyHours ?? 24} hours and stays for ${h.window.minutes} minutes.${who}`;
     return { fact: fact('raid', h.id, text, { zoneId: h.zoneId, speciesId: h.boss.species }), local: true };
   });
 }
@@ -195,12 +195,18 @@ function campFacts(w: RumourWorld, near: ReadonlySet<string>): Candidate[] {
 
 function nemesisFacts(w: RumourWorld): Candidate[] {
   return w.nemeses.map((n) => ({
-    fact: fact('nemesis', `${n.zoneId}:${n.name}`, `${nemesisFullName(n)}, a level ${n.level} ${spName(n.speciesId)} that has risen to rank ${n.rank}, stalks ${placeName(n.zoneId)}.`, { zoneId: n.zoneId, speciesId: n.speciesId }),
+    fact: fact('nemesis', `${n.zoneId}:${n.name}`, `${nemesisFullName(n)}, a level ${n.level} ${spName(n.speciesId)}, has fought its way up to rank ${n.rank} on ${placeName(n.zoneId)}. Go around it, or go prepared.`, { zoneId: n.zoneId, speciesId: n.speciesId }),
     local: true,
   }));
 }
 
-const WEATHER_WORD: Readonly<Record<string, string>> = { sun: 'harsh sun', rain: 'rain', sand: 'sandstorms', hail: 'hail' };
+/** What people say about a place where this weather is the usual kind (no figure: nobody counts the rain). */
+const WEATHER_SAYS: Readonly<Record<string, (place: string) => string>> = {
+  sun: (p) => `Carry water on ${p}. The sun gets fierce out there.`,
+  rain: (p) => `Take a coat on ${p}. It rains there a good deal.`,
+  sand: (p) => `Keep your mouth shut on ${p} when the wind gets up. It is mostly sand.`,
+  hail: (p) => `Wear a hat on ${p}. It hails there, and it means it.`,
+};
 
 function weatherFacts(near: readonly ZoneId[]): Candidate[] {
   const out: Candidate[] = [];
@@ -212,8 +218,8 @@ function weatherFacts(near: readonly ZoneId[]): Candidate[] {
       .filter(([k]) => k !== 'none')
       .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0) || a[0].localeCompare(b[0]))[0];
     if (best === undefined || total <= 0 || (best[1] ?? 0) / total < 0.3) continue;
-    const pct = Math.round(((best[1] ?? 0) / total) * 100);
-    out.push({ fact: fact('weather', id, `${placeName(id)} sees ${WEATHER_WORD[best[0]] ?? best[0]} about ${pct} percent of the time.`, { zoneId: id }), local: true });
+    const says = WEATHER_SAYS[best[0]];
+    if (says !== undefined) out.push({ fact: fact('weather', id, says(placeName(id)), { zoneId: id }), local: true });
   }
   return out;
 }

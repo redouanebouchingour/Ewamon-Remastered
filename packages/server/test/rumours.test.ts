@@ -86,7 +86,7 @@ describe('the facts on a board', () => {
     expect(text('badge:ember')).toBe('2 trainers won badges yesterday, and bram won the Ember Badge.');
     expect(text('champion:cora')).toBe('cora beat the Champion yesterday.');
     expect(text('camp:mire_route')).toBe('The camp on Mire Route changed hands yesterday, and dunst holds it now.');
-    expect(text('nemesis:mire_route:Gristle')).toBe('Gristle the Scarred, a level 24 Mossling that has risen to rank 3, stalks Mire Route.');
+    expect(text('nemesis:mire_route:Gristle')).toBe('Gristle the Scarred, a level 24 Mossling, has fought its way up to rank 3 on Mire Route. Go around it, or go prepared.');
     expect(text('claim:c1')).toBe('elsie brought in Ghost c1 on Mire Route yesterday.');
     expect(text('market:mossling')).toBe('Mossling sells for about 1,500 at the market now, up from about 1,000 the week before.');
   });
@@ -95,7 +95,7 @@ describe('the facts on a board', () => {
     const a = buildRumours('mirevale', DAY, 'seed', WORLD, []);
     const near = new Set<string>(rumourZones('mirevale'));
     const raid = RAID_HOTSPOTS.find((h) => h.zoneId === 'mire_route')!;
-    expect(a.find((f) => f.kind === 'raid')?.text).toBe(`A level ${raid.boss.level} Thornback raid opens on Mire Route every 2 hours, for ${raid.window.minutes} minutes.`);
+    expect(a.find((f) => f.kind === 'raid')?.text).toBe(`A giant Thornback, level ${raid.boss.level}, comes out on Mire Route every 2 hours and stays for ${raid.window.minutes} minutes.`);
     expect(a.find((f) => f.kind === 'bounty')?.zoneId).toBe('mire_route');
     // every local kind comes before the first non-local one
     const firstGlobal = a.findIndex((f) => f.zoneId === null || !near.has(f.zoneId));
