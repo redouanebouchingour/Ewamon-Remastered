@@ -41,7 +41,7 @@ The share card of the site is `packages/client/public/keyart/og.jpg`, the pictur
 
 - Where: Skyrend Peak, 09:30
 - Files: `stills/skyrend-snow.jpg`, `stills/skyrend-snow-4x5.jpg`, `stills/skyrend-snow-9x16.jpg`
-- Alt: A trainer in a purple star robe and a white Slushpup on a road through snow, towards a pavilion between half-timbered houses and pines.
+- Alt: A trainer in a purple star robe and a white Slushpup before a shrine with red pillars and a great bronze bell. Lines of prayer flags run over the square to snowy roofs, white peaks behind them.
 
 ## cinderhold-sunset
 
@@ -53,13 +53,25 @@ The share card of the site is `packages/client/public/keyart/og.jpg`, the pictur
 
 - Where: Saltmourn, 18:20
 - Files: `stills/saltmourn-pier.jpg`, `stills/saltmourn-pier-4x5.jpg`, `stills/saltmourn-pier-9x16.jpg`
-- Alt: A trainer in an orange raincoat and a small blue Glimfin stand before a wooden pier. Gulls over the water, evening light.
+- Alt: A trainer in an orange raincoat and a small blue Glimfin on a wooden pier with painted boats beside it, looking towards a harbour town with a red and white lighthouse.
 
 ## saltmourn-harbour
 
 - Where: Saltmourn, 18:20
 - Files: `stills/saltmourn-harbour.jpg`, `stills/saltmourn-harbour-4x5.jpg`
-- Alt: The harbour town seen from the water: a pier, white timbered houses, a lighthouse and firs.
+- Alt: A harbour town seen from the water: a boat with a red sail, a trainer and a Glimfin on the pier, and behind them timbered houses, a red and white lighthouse and a string of pennants.
+
+## stormrook-coil
+
+- Where: Stormrook, 20:10
+- Files: `stills/stormrook-coil.jpg`, `stills/stormrook-coil-4x5.jpg`, `stills/stormrook-coil-9x16.jpg`
+- Alt: A trainer with blue-tipped hair and a small blue Dondon look at a stone tower with a crystal blazing on top and a glowing tube wound round it. Cables hung with lights run to the houses, and a lit circuit lies in the paving of the square.
+
+## marrowdig-bones
+
+- Where: Marrowdig, 17:35
+- Files: `stills/marrowdig-bones.jpg`, `stills/marrowdig-bones-4x5.jpg`, `stills/marrowdig-bones-9x16.jpg`
+- Alt: A trainer in a wide hat and a Dustcub with a hat of its own before a wooden mine tower with a red wheel. Buckets of ore hang from a ropeway, and behind the houses lies the giant horned skull of something long dead.
 
 ## vesperveil-night
 

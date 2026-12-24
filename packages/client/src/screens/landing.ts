@@ -39,9 +39,9 @@ export const HERO = wide('hero', 'A trainer and her small green Bramblecub, seen
 export const HERO_TALL = tall('hero-tall', HERO.alt);
 
 export const TOWNS: readonly { readonly picture: Picture; readonly place: Place }[] = [
-  { picture: tall('skyrend', 'A trainer in a star robe and a white Slushpup on a snowy road into a mountain town.'), place: { zone: 'Skyrend Peak', time: '09:30' } },
+  { picture: tall('skyrend', 'A trainer in a star robe and a white Slushpup before a shrine with red pillars and a great bell, under lines of prayer flags.'), place: { zone: 'Skyrend Peak', time: '09:30' } },
   { picture: tall('cinderhold', 'A trainer and a Cindercap look down a road between brick houses at sunset.'), place: { zone: 'Cinderhold', time: '18:45' } },
-  { picture: tall('saltmourn', 'A trainer in an orange raincoat and a Glimfin before a wooden pier.'), place: { zone: 'Saltmourn', time: '18:20' } },
+  { picture: tall('saltmourn', 'A trainer in an orange raincoat and a Glimfin on a wooden pier, a red and white lighthouse over the town.'), place: { zone: 'Saltmourn', time: '18:20' } },
   { picture: tall('vesperveil', 'A trainer and a Veilpup by a lamp at night, under a sky full of stars.'), place: { zone: 'Vesperveil', time: '22:30' } },
 ];
 

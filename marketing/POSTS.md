@@ -53,7 +53,7 @@ Longer (YouTube, itch.io, a Discord server):
 | 13 | Short 3 | `trailer/` short | TikTok, Reels, Shorts |
 | 14 | How it was made | `mirevale-folk`, `vesperveil-roofs` | Reddit, X as a thread |
 
-Kept for later: `utopia-lanternwood`, `legendary-duel`, `battle-ash-route`, `battle-mesa-mammoth`, `tall-grass`, `saltmourn-harbour`.
+Kept for later: `stormrook-coil`, `marrowdig-bones`, `utopia-lanternwood`, `legendary-duel`, `battle-ash-route`, `battle-mesa-mammoth`, `tall-grass`, `saltmourn-harbour`.
 
 Post when you have an hour to answer. The first people who try it will find something broken, and a quick answer is worth more than the
 next post.
