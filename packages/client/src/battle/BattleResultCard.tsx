@@ -40,6 +40,7 @@ function healerLine(here: ZoneId): string | null {
 
 export function BattleResultCard() {
   const result = useUiStore((st) => st.battle?.result ?? null);
+  const handover = useUiStore((st) => st.battle?.handover === true);
   const seat = useUiStore((st) => st.battle?.seat ?? 0);
   const format = useUiStore((st) => st.battle?.format ?? null);
   const state = useUiStore((st) => st.battle?.authoritative ?? null);
@@ -75,13 +76,14 @@ export function BattleResultCard() {
   if (r.ratingDelta !== null && r.ratingDelta !== 0) lines.push({ value: `${r.ratingDelta > 0 ? '+' : ''}${r.ratingDelta}`, label: 'rating' });
   for (const [id, n] of items) lines.push({ value: `×${n}`, label: itemInfo(id).name });
   const done = (): void => battleActions()?.dismissResult();
-  const badge = r.badge === null ? null : badgeDisplay(r.badge);
+  // the leader hands it over in the hall once the card is gone (scene `won_<id>`): the card leaves the badge and their words to that
+  const badge = r.badge === null || handover ? null : badgeDisplay(r.badge);
   const won = o.winner === seat;
   const lost = typeof o.winner === 'number' && o.winner !== seat && watched === null && !replay;
   const foe = won && format === 'league' && state !== null ? foeOfState(state, seat) : null;
   // Phase D14: a won rematch concedes with its own line (the first fight's names the badge)
   const rematch = foe !== null && state !== null ? rematchOfBattle(state, seat) : null;
-  const concession = foe === null ? null : rematch !== null ? (rematch.post[0] ?? null) : concessionLine(foe.league);
+  const concession = foe === null || handover ? null : rematch !== null ? (rematch.post[0] ?? null) : concessionLine(foe.league);
   // a caught or beaten wild creature: its Dex entry is one press away (when no prompt waits after the card)
   const wildFoe = state === null ? null : (state.sides[seat === 0 ? 1 : 0].party[state.sides[seat === 0 ? 1 : 0].active]?.creature.speciesId ?? null);
   const dexId = !replay && watched === null && result.prompts === 0 && format === 'wild' && (o.winner === 'caught' || won) ? wildFoe : null;
@@ -109,7 +111,7 @@ export function BattleResultCard() {
             </Button>
           )}
           <Button variant="primary" onClick={done}>
-            {result.prompts > 0 || (arena !== null && !replay) || inDream ? 'Continue' : 'Back to the world'}
+            {handover && r.badge !== null ? 'Take the badge' : result.prompts > 0 || handover || (arena !== null && !replay) || inDream ? 'Continue' : 'Back to the world'}
           </Button>
         </>
       }
@@ -132,7 +134,7 @@ export function BattleResultCard() {
             </span>
           </div>
         ) : (
-          r.badge !== null && <p className={s.badge}>Badge earned</p>
+          r.badge !== null && !handover && <p className={s.badge}>Badge earned</p>
         )}
         {foe !== null && concession !== null && (
           <figure className={s.concession} data-testid="battleresult-concession">

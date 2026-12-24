@@ -101,6 +101,8 @@ export interface BattleUi {
    * required position has picked (the menu's Back re-opens the earlier position).
    */
   readonly pick?: DoublesPick;
+  /** a leader beaten for the first time hands the badge over in the hall, right after the result card: the card says nothing of it */
+  readonly handover?: boolean;
 }
 
 /**

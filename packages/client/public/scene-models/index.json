@@ -31,6 +31,118 @@
     "needle"
    ]
   },
+  "badge_anvil": {
+   "url": "badge_anvil.glb",
+   "bytes": 14320,
+   "hash": "b573f2c5c4332184",
+   "triangles": 1415,
+   "sizeM": [
+    0.073,
+    0.073,
+    0.019
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "badge_ascend": {
+   "url": "badge_ascend.glb",
+   "bytes": 17420,
+   "hash": "71ab1ac15896edba",
+   "triangles": 1881,
+   "sizeM": [
+    0.068,
+    0.077,
+    0.021
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "badge_bloom": {
+   "url": "badge_bloom.glb",
+   "bytes": 17812,
+   "hash": "fade4e184cdc1158",
+   "triangles": 1767,
+   "sizeM": [
+    0.064,
+    0.076,
+    0.019
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "badge_circuit": {
+   "url": "badge_circuit.glb",
+   "bytes": 13136,
+   "hash": "0ce0c51e693ec4a7",
+   "triangles": 1394,
+   "sizeM": [
+    0.05,
+    0.075,
+    0.023
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "badge_current": {
+   "url": "badge_current.glb",
+   "bytes": 16632,
+   "hash": "77f034823517ec8f",
+   "triangles": 1723,
+   "sizeM": [
+    0.073,
+    0.068,
+    0.018
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "badge_ember": {
+   "url": "badge_ember.glb",
+   "bytes": 14756,
+   "hash": "69cbe86465c79072",
+   "triangles": 1542,
+   "sizeM": [
+    0.058,
+    0.076,
+    0.016
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "badge_fault": {
+   "url": "badge_fault.glb",
+   "bytes": 13348,
+   "hash": "dca0da7f7a1d1287",
+   "triangles": 1374,
+   "sizeM": [
+    0.068,
+    0.08,
+    0.02
+   ],
+   "parts": [
+    "body"
+   ]
+  },
+  "badge_wraith": {
+   "url": "badge_wraith.glb",
+   "bytes": 15248,
+   "hash": "eb47ef59af1262f7",
+   "triangles": 1484,
+   "sizeM": [
+    0.064,
+    0.076,
+    0.02
+   ],
+   "parts": [
+    "body"
+   ]
+  },
   "field_lens": {
    "url": "field_lens.glb",
    "bytes": 24716,

@@ -7,7 +7,7 @@ import { LEAGUE } from '../data/league';
 import { SPECIES } from '../data/species';
 import type { LeagueTrainer } from '../types';
 import { face, npc, overYou, twoShot, you } from './shots';
-import type { PersonClip, SceneAction, SceneDef, SceneFx, SceneMood, SceneShot, ShotCam } from './types';
+import type { CastMember, PersonClip, SceneAction, SceneDef, SceneFx, SceneMood, SceneShot, ShotCam } from './types';
 
 interface Entrance {
   /** back: busy with their back to you · low: down with their partner · still: they were waiting · late: the partner comes out of nothing */
@@ -121,6 +121,14 @@ function entrance(l: LeagueTrainer): SceneDef {
   };
 }
 
+/** The badge itself (`scene-models/badge_<id>`), life size times this: a little more than the palm it stands on. */
+const BADGE_SCALE = 3;
+/** In the leader's hand first, its face to the lens; then in yours, turned so that you and the lens both see it. */
+const badgeProps = (badge: string, s: 1 | -1): readonly CastMember[] => [
+  { kind: 'prop', id: 'badge', model: `badge_${badge}`, at: [0, 0.06, 0.04], yaw: s * -0.2, scale: BADGE_SCALE, hidden: true, held: { by: 'leader', hand: 'right', tilt: -0.25 } },
+  { kind: 'prop', id: 'mine', model: `badge_${badge}`, at: [0, 0.035, 0.02], yaw: Math.PI - s, scale: BADGE_SCALE, hidden: true, held: { by: 'you', hand: 'right', tilt: -0.2 } },
+];
+
 function won(l: LeagueTrainer): SceneDef {
   const e = ENTRANCES[l.id]!;
   const s = e.side;
@@ -134,15 +142,27 @@ function won(l: LeagueTrainer): SceneDef {
     parts: [{
       zoneId: l.zoneId,
       anchor: { kind: 'hall', leagueId: l.id },
-      cast: [npc('leader', l.name, l.id), you()],
+      cast: [npc('leader', l.name, l.id), you(), ...(l.badge === null ? [] : badgeProps(l.badge, s))],
       shots: l.post.map((text, i): SceneShot => ({
         cam: cams[i % cams.length]!,
         ...(i === 0 ? { open: 'fade' as const, lead: 700 } : {}),
         say: [{ who: 'leader', text, mood: e.after[i] ?? 'neutral' }],
-        do: i > 0 ? [{ a: 'clip', who: 'leader', clip: 'talk_a', line: 0, t: 200 }] : [
+        do: i > 0 ? [
+          { a: 'clip', who: 'leader', clip: 'talk_a', line: 0, t: 200 },
+          ...(badge === null ? [] : [
+            // it has changed hands between the shots: you hold it up, look at it, and then at them
+            { a: 'show', who: 'badge', on: false },
+            ...(i === l.post.length - 2 ? [{ a: 'clip', who: 'you', clip: 'hand_over', loop: true, fromEnd: true, t: 1900 }] as const : []),
+            ...(i === l.post.length - 1 ? [
+              { a: 'show', who: 'mine', on: true },
+              { a: 'look', who: 'you', at: { on: 'you', at: 'chest', off: [0, -0.1, -0.5] } }, { a: 'look', who: 'you', at: { on: 'leader', at: 'head' }, t: 2100 },
+            ] as const : []),
+          ] as const),
+        ] : [
           { a: 'grade', exposure: e.light ?? 0.96, vignette: 0.28 },
-          { a: 'clip', who: 'leader', clip: badge === null ? 'bow' : 'hand_over', t: 400 },
-          ...(badge === null ? [] : [{ a: 'sfx', id: 'ui_badge', t: 1300 }, { a: 'fx', fx: 'burst', at: { on: 'leader', at: 'chest', off: [0, 0, 0.6] }, color: e.color, scale: 0.5, t: 1300 }, { a: 'title', text: badge, ms: 2200, t: 1300 }] as const),
+          // the open hand stays out until the cut: what lies on it is the shot
+          { a: 'clip', who: 'leader', clip: badge === null ? 'bow' : 'hand_over', t: 400, ...(badge === null ? {} : { loop: true }) },
+          ...(badge === null ? [] : [{ a: 'show', who: 'badge', on: true, t: 1000 }, { a: 'sfx', id: 'ui_badge', t: 1300 }, { a: 'fx', fx: 'burst', at: { on: 'leader', at: 'chest', off: [0, 0, 0.6] }, color: e.color, scale: 0.5, t: 1300 }, { a: 'title', text: badge, ms: 2200, t: 1300 }] as const),
         ],
       })),
     }],

@@ -363,6 +363,18 @@ describe('BattleResultCard (Phase B7)', () => {
     expect(screen.getByTestId('battleresult-concession').textContent).toContain('Mira Thornwell');
   });
 
+  it('a badge the leader is about to hand over in the hall is not given away by the card', () => {
+    const { state } = battle('league', 'verdant_gym', miraTeam());
+    useUiStore.getState().setBattle({
+      battleId: BID, format: 'league', seat: 0, authoritative: state, phase: 'ended', menu: 'root', turnLabel: 'Turn 9', log: [], desyncs: 0, expectedMs: 0, handover: true,
+      result: { outcome: { winner: 0 }, rewards: { money: 800, items: {}, trainerExp: 50, ratingDelta: null, badge: 'bloom' as never }, prompts: 0 },
+    });
+    render(<BattleResultCard />);
+    expect(screen.queryByTestId('battleresult-badge')).toBeNull();
+    expect(screen.queryByTestId('battleresult-concession')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Take the badge' })).toBeTruthy();
+  });
+
   it('a lost league battle and a won trainer battle show no concession; no badge row without a badge', () => {
     const { state } = battle('league', 'veil', miraTeam());
     useUiStore.getState().setBattle({

@@ -3663,3 +3663,7 @@ that would cut one starts from the server's pose. Wandering players in seven zon
   (`readAloud`). Copying the stream is the point: reading must not draw from it.
 - `gym`, `elite` and `champion` were already composed and played in the entrances; the fight then cut to the general battle theme. Now the
   music they are met with goes on, held back a little until the turning point.
+
+**The badge is handed over** (`won_<leagueId>`, spine §3.23): eight sculpted badges (`scene-models/badge_<id>`), in the leader's hand and then in
+yours. The result card used to say "Badge earned" a moment before the scene did; while a handover follows (`BattleUi.handover`) it leaves the badge
+and the leader's words to it, and its button is "Take the badge". A rematch, or a client that cannot stage the scene, keeps the old card.

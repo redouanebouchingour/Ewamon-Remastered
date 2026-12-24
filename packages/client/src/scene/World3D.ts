@@ -2003,7 +2003,7 @@ class World implements World3D {
           const foe = b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId;
           if (post !== null && (rematchOfBattle(b.authoritative, b.seat) !== null || !this.queueScene(`won_${foe ?? ''}`, () => this.showAfterBattle(post, `league:${m.battleId}:post`)))) {
             this.showAfterBattle(post, `league:${m.battleId}:post`);
-          }
+          } else if (post !== null) useUiStore.getState().setBattle({ ...b, handover: true });   // the hall gives the badge, not the card
         } else if (b !== null && b.battleId === m.battleId && b.format === 'league' && 'winner' in m.outcome) {
           // lost to a leader: their word for it, once the player is up again
           const lost = leagueLossDialogue(b.authoritative.sides[b.seat === 0 ? 1 : 0].trainerId);
