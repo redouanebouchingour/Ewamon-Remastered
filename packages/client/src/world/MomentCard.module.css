@@ -37,6 +37,12 @@
   background: var(--bg-2);
 }
 
+/* the big egg of the hatch, at the size of the card's pictures */
+.egg {
+  margin: calc(-1 * var(--s-6));
+  scale: 0.66;
+}
+
 .team {
   display: grid;
   grid-template-columns: repeat(2, auto);

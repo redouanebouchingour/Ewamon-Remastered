@@ -43,7 +43,7 @@ function Art({ art }: { readonly art: MomentArt }) {
       </span>
     );
   }
-  if (art.kind === 'egg') return <Egg size="xl" stage={art.ready ? 'wobble' : 'rest'} />;
+  if (art.kind === 'egg') return <span className={s.egg}><Egg size="xl" stage={art.ready ? 'wobble' : 'rest'} /></span>;
   if (art.kind === 'badge') {
     const badge = BADGE_CASE.find((b) => b.id === art.badge) ?? BADGE_CASE[0]!;
     return (

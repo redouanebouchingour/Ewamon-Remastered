@@ -103,6 +103,7 @@ import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { findNightEgg, readyAt } from '../game/nightEgg';
 import { CompanionRoad, campedTogether } from '../game/companions';
 import { fireView, flowerView, restAtFire, spaced, traceReport, tracesHere } from '../game/traces';
+import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
 import { ambushesOn, tauntOf } from '../game/nemesis';
 import { GENTLE_WINS, gentleWild, hasQuestSpecies, wantedWild } from '../game/kindEncounter';
@@ -429,8 +430,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   /** ghost trainers: this zone's recent ghosts (read with the shadow, once a minute) and their own stream */
   private ghosts: readonly Ghost[] = [];
   /** traces: the fires (ghosts whose owners are away) and flowers this zone shows, read with the ghosts; what each player was last sent */
-  private fires: readonly Ghost[] = [];
-  private flowers: readonly Flower[] = [];
+  private fires: readonly Placed<Ghost>[] = [];
+  private flowers: readonly Placed<Flower>[] = [];
   private readonly tracesSent = new WeakMap<ZoneClient, string>();
   private ghostRng: Rng | null = null;
   /** the bounty board: which of this zone's ghosts are wanted now (read with the ghosts, once a minute) */
@@ -2513,8 +2514,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const ud = client.userData;
     if (ud === undefined || !ud.tracesReady) return;
     const hidden = (id: string): boolean => this.blockPeers.get(ud.playerId)?.has(id) === true;
-    const fires = this.fires.filter((g) => g.playerId !== ud.playerId && !hidden(g.playerId)).map((g) => fireView(g, ud.restedAt.has(g.playerId)));
-    const flowers = this.flowers.filter((f) => !hidden(f.ownerId)).map(flowerView);
+    const fires = this.fires.filter((f) => f.of.playerId !== ud.playerId && !hidden(f.of.playerId)).map((f) => fireView(f, ud.restedAt.has(f.of.playerId)));
+    const flowers = this.flowers.filter((f) => !hidden(f.of.ownerId)).map(flowerView);
     const key = JSON.stringify([fires, flowers]);
     if (this.tracesSent.get(client) === key || (fires.length + flowers.length === 0 && !this.tracesSent.has(client))) return;
     this.tracesSent.set(client, key);
@@ -2525,9 +2526,10 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private async onRest(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, targetId: string): Promise<void> {
     const deps = this.deps;
     const name = fireOwner(targetId);
-    const fire = this.fires.find((g) => g.name === name && g.playerId !== ud.playerId);
-    if (fire === undefined || fire.at === null || this.blockPeers.get(ud.playerId)?.has(fire.playerId) === true) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
-    if (!this.near(ps, fire.at.x, fire.at.z, TRACE.reachM + 1)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    const lit = this.fires.find((f) => f.of.name === name && f.of.playerId !== ud.playerId);
+    const fire = lit?.of;
+    if (lit === undefined || fire === undefined || this.blockPeers.get(ud.playerId)?.has(fire.playerId) === true) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (!this.near(ps, lit.x, lit.z, TRACE.reachM + 1)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
     const me = client.auth?.username ?? ps.name;
     const team = ud.restedAt.has(fire.playerId) ? null : await deps.repos.db.transaction((tx) => restAtFire(tx, deps.repos, deps.content, fire.playerId, { id: ud.playerId, name: me }, new Date(this.now())));
     ud.restedAt.add(fire.playerId);
@@ -2542,11 +2544,11 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const deps = this.deps;
     const seat = campSeatId(targetId);
     const owner = fireOwner(targetId);
-    const host = owner === null ? undefined : this.fires.find((g) => g.name === owner && g.playerId !== ud.playerId);
-    const at = seat !== null ? (seat === this.zone.id ? campOf(this.zone.id)?.fire : this.zone.kind === 'wild' ? utopiaCamp(seat) : null) : host?.at;
-    if (at == null || (host !== undefined && this.blockPeers.get(ud.playerId)?.has(host.playerId) === true)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    const host = owner === null ? undefined : this.fires.find((f) => f.of.name === owner && f.of.playerId !== ud.playerId);
+    const at = seat !== null ? (seat === this.zone.id ? campOf(this.zone.id)?.fire : this.zone.kind === 'wild' ? utopiaCamp(seat) : null) : host;
+    if (at == null || (host !== undefined && this.blockPeers.get(ud.playerId)?.has(host.of.playerId) === true)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
     if (!this.near(ps, at.x, at.z, COMPANION.campReachM + COMPANION.campSlackM)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
-    await deps.repos.db.transaction((tx) => campedTogether(tx, deps.repos, ud.playerId, this.zone.id, host?.name ?? null, new Date(this.now())));
+    await deps.repos.db.transaction((tx) => campedTogether(tx, deps.repos, ud.playerId, this.zone.id, host?.of.name ?? null, new Date(this.now())));
   }
 
   /**

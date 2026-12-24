@@ -4,13 +4,13 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { matchMaker } from '@colyseus/core';
-import { DAILY_SWARMS, HELP_GIFT, NIGHT_EGG, STALL_ZONES, encounterTableFor, fireTarget, getHeightfield, nearestWalkable, nightEggFlag, nightEggLevel, stallFlag, stallFor, traceNews } from '@ewa/content';
+import { DAILY_SWARMS, HELP_GIFT, NIGHT_EGG, STALL_ZONES, encounterTableFor, fireTarget, getHeightfield, inEllipse, isWalkable, isWater, nearestWalkable, nightEggFlag, nightEggLevel, stallFlag, stallFor, traceNews, roadDistance, zonePlan } from '@ewa/content';
 import { calcMaxHp } from '@ewa/core';
 import { dreamPayShare, dreamRewardFor } from '../src/game/dreamrift';
 import { eggPool, findNightEgg, hatchNightEgg, pickEgg } from '../src/game/nightEgg';
 import { metricOf } from '../src/game/quests';
 import { ghostTeam, personTeam } from '../src/game/raidCompanions';
-import { plantFlower } from '../src/game/traces';
+import { campSpot, plantFlower } from '../src/game/traces';
 import { DAY_MS, dayKey } from '../src/liveops/schedule';
 import { DAILY_MISSIONS } from '../src/liveops/missions';
 import { SHADOW_CHECK_MS } from '../src/rooms/ZoneRoom';
@@ -59,11 +59,11 @@ describe('fires', () => {
 
     // from across the road there is nothing to rest at
     const me = roomOf(b.j).state.players.get(b.acc.id)!;
-    const x0 = me.x;
     me.x = fire.x + 6;
+    me.z = fire.z;
     b.j.room.send('interact', { targetId: fireTarget(a.acc.username), kind: 'fire' });
     await waitFor(() => ofType(b.j.msgs, 'error').some((m) => m.detail === 'tooFar'), 5000);
-    me.x = x0;
+    me.x = fire.x + 1;
 
     // b's team is hurt, and rests there: healed, once
     const hurt = (await s.repos.db.transaction((tx) => s.repos.creatures.party(tx, b.acc.id)))[0]!;
@@ -110,6 +110,31 @@ describe('fires', () => {
     expect(names).not.toContain(b.acc.username);
     await j.room.leave(true);
   }, 60_000);
+});
+
+describe('where a camp stands', () => {
+  it('beside the road on dry, level ground near where they stopped: never on a bridge, in the water, in tall grass or in the road', () => {
+    for (const zoneId of ['mire_route', 'ash_route', 'tide_route', 'galvan_route', 'deepcut_route', 'hollow_route', 'siege_route', 'ascent_route'] as const) {
+      const h = getHeightfield(zoneId);
+      const plan = zonePlan(zoneId);
+      let asked = 0;
+      let found = 0;
+      for (const road of plan.roads) {
+        for (const [x, z] of road.points.filter((_, i) => i % 6 === 0)) {
+          if (!isWalkable(h, x, z)) continue;
+          asked++;
+          const s = campSpot(zoneId, h, x, z);
+          if (s === null) continue;
+          found++;
+          expect(isWalkable(h, s.x, s.z) && !isWater(h, s.x, s.z), `${zoneId} ${s.x} ${s.z}`).toBe(true);
+          expect(roadDistance(plan.roads, s.x, s.z)).toBeGreaterThan(0.5);
+          expect(plan.grassPatches.some((g) => inEllipse(g, s.x, s.z))).toBe(false);
+          expect(Math.hypot(s.x - x, s.z - z)).toBeLessThanOrEqual(18.2);
+        }
+      }
+      expect(found / asked, zoneId).toBeGreaterThan(0.9);
+    }
+  });
 });
 
 describe('flowers', () => {

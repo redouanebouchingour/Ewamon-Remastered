@@ -443,6 +443,8 @@ export {
   solidContains,
   stampFootprints,
   waterBodies,
+  inEllipse,
+  roadDistance,
 } from './plan';
 
 // ─── interiors (pockets reached by door warps) ───────────────────────────────
