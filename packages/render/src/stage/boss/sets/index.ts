@@ -6,5 +6,6 @@ import { dark } from './dark.js';
 import { forge } from './forge.js';
 import { roots } from './roots.js';
 import { tide } from './tide.js';
+import { wind } from './wind.js';
 
-export const HALL_SETS: Readonly<Partial<Record<HallKind, HallFactory>>> = Object.freeze({ roots, forge, tide, coils, dark, anvil });
+export const HALL_SETS: Readonly<Partial<Record<HallKind, HallFactory>>> = Object.freeze({ roots, forge, tide, coils, dark, anvil, wind });
