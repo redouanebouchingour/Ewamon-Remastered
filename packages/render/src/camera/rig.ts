@@ -693,9 +693,8 @@ export class DioramaRig implements CameraRig {
     forwardOfYaw(this.battleYaw, _fwdBand);
     const a = CLOSE_CARD_DEG * DEG; const rx = -_fwdBand.z; const rz = _fwdBand.x;
     const mid = this.insetBottom - this.insetTop;          // NDC y of the middle of the band between the insets
-    closeShot(this.cutSubject, w.cut, this.cutT / Math.max(1, end), rx, rz,
-      rx * Math.sin(a) - _fwdBand.x * Math.cos(a), rz * Math.sin(a) - _fwdBand.z * Math.cos(a), mid, c.pos, c.look);
-    c.fov = w.cut.fov;
+    c.fov = closeShot(this.cutSubject, w.cut, this.cutT / Math.max(1, end), rx, rz,
+      rx * Math.sin(a) - _fwdBand.x * Math.cos(a), rz * Math.sin(a) - _fwdBand.z * Math.cos(a), mid, this.shot.center.x, this.shot.center.z, c.pos, c.look);
     c.focus.copy(this.cutSubject.feet);
   }
 

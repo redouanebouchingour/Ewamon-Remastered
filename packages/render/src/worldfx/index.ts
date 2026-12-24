@@ -94,6 +94,9 @@ export type FieldFxKind = 'burn' | 'dig' | 'dive' | 'diveMark' | 'sense' | 'sens
 /** Ewa Utopia's orb and strike effects (`WorldFx.catchFx`). */
 export type CatchFxKind = 'trail' | 'flash' | 'capture' | 'click' | 'caught' | 'burst' | 'thud' | 'aimRing' | 'strike' | 'wind';
 
+/** Puffs round the feet of a body hit or fallen in a battle (`WorldFx.kick`). */
+const KICK_PUFFS = 6;
+
 export class WorldFx {
   readonly root = new Group();
   readonly particles: WorldParticles;
@@ -239,8 +242,13 @@ export class WorldFx {
   /** A battle's hits and falls (stage/battleStage.ts): dust and chips off the ring at (x, y, z), `k` of them, thrown along (dx, dz). */
   kick(x: number, y: number, z: number, k: number, dx = 0, dz = 0): void {
     const s = (this.d.effects().shake ? 1 : 0.4) * k;
-    this.particles.emit(WORLD_BURSTS.dust, x, y + 0.05, z, dx, dz, 2.4 * s);
-    this.particles.emit(WORLD_BURSTS.dig, x, y + 0.05, z, dx, dz, 0.8 * s);
+    // puffs all round the feet, most of them the way the blow went, never one cloud before the body
+    for (let i = 0; i < KICK_PUFFS; i++) {
+      const a = (i / KICK_PUFFS) * Math.PI * 2 + 0.4; const c = Math.cos(a); const n = Math.sin(a); const r = 0.28 + 0.14 * k;
+      const w = 0.5 + 0.5 * Math.max(0, c * dx + n * dz);
+      this.particles.emit(WORLD_BURSTS.ringDust, x + c * r, y + 0.04, z + n * r, c + dx * 0.8, n + dz * 0.8, s * w);
+    }
+    this.particles.emit(WORLD_BURSTS.ringChips, x, y + 0.05, z, dx, dz, 0.8 * s);
   }
 
   /**

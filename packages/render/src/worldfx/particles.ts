@@ -65,6 +65,9 @@ const B = (o: Partial<WorldBurst> & Pick<WorldBurst, 'count' | 'color' | 'shape'
 export const WORLD_BURSTS = Object.freeze({
   /** a gravel / earth road: a low tan puff that drifts and thins */
   dust: B({ count: 5, color: '#cdb995', color2: '#a8946f', shape: 'puff', alpha: 0.5, lifeMs: 900, size: 0.26, sizeEnd: 3.2, speed: 0.35, up: 0.35, gravity: -0.05, drag: 2.2 }),
+  /** a battle's hits and falls: fine grey dust and chips off the ring's stone (`WorldFx.kick`) */
+  ringDust: B({ count: 3, color: '#c2bcb0', color2: '#a39d92', shape: 'puff', alpha: 0.34, lifeMs: 720, spreadMs: 60, size: 0.13, sizeEnd: 3, speed: 0.9, up: 0.35, gravity: -0.05, drag: 2.6, spread: 0.7 }),
+  ringChips: B({ count: 12, color: '#8d877b', color2: '#6a655c', shape: 'grain', alpha: 0.9, lifeMs: 560, spreadMs: 40, size: 0.05, sizeEnd: 0.9, speed: 1.9, up: 2.2, gravity: 9, drag: 0.8, radius: 0.3, height: 0.05, spread: 1.8 }),
   /** canyon dust: redder and thicker */
   canyon: B({ count: 6, color: '#d1a477', color2: '#b38556', shape: 'puff', alpha: 0.52, lifeMs: 1000, size: 0.24, sizeEnd: 3.4, speed: 0.4, up: 0.4, gravity: -0.05, drag: 2 }),
   /** salt sand: grains thrown back and a faint puff */

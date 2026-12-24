@@ -15,11 +15,13 @@ import { BILLBOARD } from '../src/sprites/tables.js';
 import {
   ARENA_FOV_V, BATTLE_DISTANCE_MAX, BATTLE_DISTANCE_MIN, BATTLE_FOV_V, BATTLE_PITCHES, BATTLER_SEPARATION, FRAME_BOTTOM_GAP, PANEL_DEFAULT_FRACTION,
   GIANT_BOSS_ALONG_M, GIANT_BOSS_MAX_M, GIANT_BOSS_MIN_M, GIANT_FOV_V, GIANT_NEAR_ALONG_M, GIANT_SLOT_SPACING,
-  arenaPitch, battleHeight, battleSeparation, forwardOfYaw, giantBossHeight, giantFraming, giantSlot, newFraming, sideShot, sidesGap, type ShotSubject,
+  CAMERA_WORK, CLOSE_CLEAR_M, CLOSE_FOV_MAX, CUE_KINDS, arenaPitch, battleHeight, battleSeparation, closeShot, forwardOfYaw, giantBossHeight, giantFraming, giantSlot, newFraming, sideShot, sidesGap, type ShotSubject,
 } from '../src/camera/battle.js';
 import { CanvasHudLayer, HUD, type HudSurface } from '../src/hud/layer.js';
 
 const FRAME = 1000 / 60;
+/** The rope posts stand this far out (stage/battleStage.ts `postRadius`). */
+const STAGE_POST_M = 4.35;
 const run = (r: DioramaRig, ms: number): void => { for (let t = 0; t < ms - 1e-9; t += FRAME) r.update(Math.min(FRAME, ms - t)); };
 
 /** Screen y (share of the height from the top) of the near feet / the two tops for the rig's current camera. */
@@ -340,6 +342,51 @@ describe('the over-the-shoulder battle: the foe is never hidden', () => {
         const rows = r as unknown as { bandSlack(): number };
         expect(rows.bandSlack(), why).toBeGreaterThan(-0.01);
       }
+    }
+  });
+});
+
+describe('the close shots of a battle', () => {
+  const zero = new Vector3();
+  it('stand inside the ropes, on the battle camera\'s side of the axis, outside the body, for every size', () => {
+    const pos = new Vector3(); const look = new Vector3();
+    for (const kind of ['close', 'target', 'ko'] as const) {
+      const c = CAMERA_WORK[kind].cut!;
+      for (const e of catalogue()) {
+        for (const side of [0, 1] as const) {
+          // axis -z (camera → scene), right = +x; each side at half of the pair's distance
+          const half = battleSeparation(e.l, e.l) / 2; const sgn = side === 0 ? 1 : -1;
+          for (const u of [0, 1]) {
+            const fov = closeShot({ feet: zero.clone().setZ(half * sgn), h: e.h, w: e.w, l: e.l, fx: 0, fz: -sgn, card: false }, c, u, 1, 0, 0.6, 0.8, 0.2, 0, 0, pos, look);
+            const why = `${kind} of ${e.id} on side ${side}`;
+            expect(Math.hypot(pos.x, pos.z), why).toBeLessThan(STAGE_POST_M);
+            expect(pos.x, why).toBeGreaterThan(0);
+            expect(Math.hypot(pos.x, pos.z - half * sgn), why).toBeGreaterThan((Math.max(e.w, e.l) / 2 + CLOSE_CLEAR_M) * (1 - c.creep) - 1e-6);
+            expect(pos.y, why).toBeGreaterThan(0.2);
+            expect(fov, why).toBeLessThanOrEqual(CLOSE_FOV_MAX);
+          }
+        }
+      }
+    }
+  });
+
+  it('with the shake setting off (reduced motion) no cue moves the camera', () => {
+    const still = (kind: (typeof CUE_KINDS)[number], shake: boolean): number => {
+      const cam = new PerspectiveCamera(28, 1.6, 0.5, 220);
+      const r = new DioramaRig(cam, { effects: () => ({ ...ALL_EFFECTS, shake, slowmo: false }) });
+      r.setFocus(0, 0, 0); r.pushIn({ x: 0, z: 0 }, 0); r.update(FRAME);
+      const f = forwardOfYaw(r.dioramaYaw, new Vector3());
+      const body = { h: 1.4, w: 1.2, l: 1.2, card: false };
+      r.setCueTarget('attacker', f.clone().multiplyScalar(-2), { ...body, fx: f.x, fz: f.z });
+      for (const k of ['defender', 'ko', 'throw'] as const) r.setCueTarget(k, f.clone().multiplyScalar(2), { ...body, fx: -f.x, fz: -f.z });
+      const from = cam.position.clone(); let moved = 0;
+      r.cue(kind, 500);
+      for (let i = 0; i < 90; i++) { r.update(FRAME); moved = Math.max(moved, cam.position.distanceTo(from)); }
+      return moved;
+    };
+    for (const kind of CUE_KINDS) {
+      expect(still(kind, false), kind).toBe(0);
+      expect(still(kind, true), kind).toBeGreaterThan(0.05);
     }
   });
 });

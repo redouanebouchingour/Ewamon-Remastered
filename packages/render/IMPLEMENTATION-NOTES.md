@@ -3724,13 +3724,15 @@ its right: yours large on the left in front, the foe in the middle distance on t
 **Cues** (`CAMERA_WORK`). `attacker`, `defender`, `impact`, `wide`, `throw` lean the held shot: `push` is now a share of its distance, the aim goes 40 % of
 the way (`CUE_AIM`). `close` (new: the attacker of a big move), `target` (new: the one it hits, from 170 ms before it lands) and `ko` (low, looking up
 at the one that falls) are staged close shots of one battler (`closeShot`): a cut in, a slow creep, an eased way back. All
-stand on the same side of the battle axis. A 2D card is filmed from the battle camera's own bearing (it has one side).
+stand on the same side of the battle axis. A 2D card is filmed from the battle camera's own bearing (it has one side). The camera
+of a close shot stays within 4 m of the ring's centre (7 m for a card, on the open side): a 3.4 m creature is held by a wider lens (to
+58°), because the plain distance stood it out among the spectators and the bushes.
 Doubles and raids lean instead of cutting. With `effects.shake` off (reduced motion does that) no cue moves the camera at all.
 
 **Weight.** A lunge gathers back, runs up to its target (`Stage.reachOf`, to 15 cm between the bodies) and strikes on the damage frame: the
 timeline gives it `wind-up + dash + 320 ms` (`LUNGE.backMs`), and the rig's clip runs at two paces so its own strike lands with it. It used to peak
 0.9 m out, 120 ms in, a third of a second before the hit. The knock-back and the reel scale with the HP the hit takes and against
-the body's size (`setRecoil`); dust and chips fly from the target's feet (`WorldFx.kick`); a pose cut short hands over its offset, so
+the body's size (`setRecoil`); stone dust and chips fly from the target's feet (`WorldFx.kick`); a pose cut short hands over its offset, so
 no body jumps. Under a third of its HP a 3D body slumps and sways (`setWeak`; the HUD's own bars tell the stage). A faint falls
 whole, hits the ground with dust and a jolt at 55 %, then dissolves.
 

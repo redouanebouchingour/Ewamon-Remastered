@@ -93,6 +93,13 @@ export const CUE_AIM = 0.4;
 /** A close shot never comes nearer than this (m) to the battler's body, and never lower than this over the ring. */
 export const CLOSE_CLEAR_M = 1.1;
 export const CLOSE_FLOOR_M = 0.28;
+/**
+ * It stays this near (m) to the arena's centre: inside the ropes for a body, on the open, cleared side for a card. A big
+ * creature is held by a wider lens instead (up to so many degrees); past that it fills the frame.
+ */
+export const CLOSE_FIELD_M = 4;
+export const CLOSE_FIELD_CARD_M = 7;
+export const CLOSE_FOV_MAX = 58;
 /** A body lying long or wide counts for this share of its extent beside its height. */
 export const CLOSE_WIDTH_SHARE = 0.72;
 /** Flat cards show the camera the one side they have: their close shots come from the battle camera's own bearing (degrees). */
@@ -119,7 +126,7 @@ export const FRAMING_EASE_MS = 300;
 /** The battle lens (vertical degrees), near the adventure view's 44 so a battle start is a step in, not another world. */
 export const BATTLE_FOV_V = 40;
 /** The orbit distance (m) the solver may use. */
-export const BATTLE_DISTANCE_MIN = 4.6;
+export const BATTLE_DISTANCE_MIN = 4;
 export const BATTLE_DISTANCE_MAX = 19;
 /** The yaw offsets (degrees) it may use: the smallest that puts the foe's whole box beside the near one's. */
 export const BATTLE_YAW_MAX = 72;
@@ -394,20 +401,30 @@ export interface CloseSubject { readonly feet: Vector3; h: number; w: number; l:
  * A close shot of one battler (`CloseShotSpec`) into `pos` / `look`, at `u` (0..1) of its length. `rightX`, `rightZ`: the battle axis's
  * right hand: every close shot stands on that side of it, where the battle camera stands (the line is never crossed).
  * `viewX`, `viewZ`: unit, from the arena toward the battle camera (a card is only ever seen from there). `mid`: where the
- * battler's middle sits in the frame (NDC y, the middle of the band above the panel). Pure, allocation-free.
+ * battler's middle sits in the frame (NDC y, the middle of the band above the panel); `cx`, `cz`: the arena's centre, which the
+ * camera stays near. Returns the lens (vertical degrees). Pure, allocation-free.
  */
-export function closeShot(s: CloseSubject, c: CloseShotSpec, u: number, rightX: number, rightZ: number, viewX: number, viewZ: number, mid: number, pos: Vector3, look: Vector3): void {
-  const t = Math.tan((c.fov * DEG) / 2);
+export function closeShot(s: CloseSubject, c: CloseShotSpec, u: number, rightX: number, rightZ: number, viewX: number, viewZ: number, mid: number, cx: number, cz: number, pos: Vector3, look: Vector3): number {
   const size = Math.max(s.h, CLOSE_WIDTH_SHARE * Math.max(s.w, s.l));
   const k = Math.min(1, Math.max(0, u));
-  const dist = Math.max(size / (2 * t * c.share), Math.max(s.w, s.l) / 2 + CLOSE_CLEAR_M) * (1 - c.creep * k);
   const a = (c.aroundDeg + c.driftDeg * k) * DEG;
   let dx: number; let dz: number;
   if (s.card) { dx = viewX; dz = viewZ; } else { dx = s.fx * Math.cos(a) + rightX * Math.sin(a); dz = s.fz * Math.cos(a) + rightZ * Math.sin(a); }
+  // as far as the lens asks, no further than the field goes that way, never into the body
+  const ox = s.feet.x - cx; const oz = s.feet.z - cz;
+  const field = s.card ? CLOSE_FIELD_CARD_M : CLOSE_FIELD_M;
+  const along = ox * dx + oz * dz;
+  const room = -along + Math.sqrt(Math.max(0, along * along - (ox * ox + oz * oz) + field * field));
+  const near = Math.max(s.w, s.l) / 2 + CLOSE_CLEAR_M;
+  const want = size / (2 * Math.tan((c.fov * DEG) / 2) * c.share);
+  const dist = Math.max(near, Math.min(want, room)) * (1 - c.creep * k);
+  const fov = dist < want * (1 - c.creep * k) ? Math.min(CLOSE_FOV_MAX, (2 * Math.atan((Math.tan((c.fov * DEG) / 2) * want * (1 - c.creep * k)) / dist)) / DEG) : c.fov;
+  const t = Math.tan((fov * DEG) / 2);
   const lead = s.card ? 0 : c.lead * dist;
   const midY = s.feet.y + s.h / 2;
   pos.set(s.feet.x + dx * dist, s.feet.y + Math.max(CLOSE_FLOOR_M, s.h * c.up + c.upM), s.feet.z + dz * dist);
   look.set(s.feet.x + s.fx * lead, midY - mid * t * dist, s.feet.z + s.fz * lead);
+  return fov;
 }
 
 /** An orbit pose: the camera sits at `center + distance · (cos p · sin yaw, −sin p, cos p · cos yaw)`. */
