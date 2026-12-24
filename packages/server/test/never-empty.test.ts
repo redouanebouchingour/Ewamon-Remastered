@@ -96,6 +96,20 @@ describe('fires', () => {
     for (const j of [again, b.j]) await j.room.leave(true);
   }, 60_000);
 
+  it("your own camp never hides somebody else's on the same spot", async () => {
+    const a = await onRoute(-30, 30);
+    const b = await onRoute(-30, 30);
+    await a.j.room.leave(true);
+    await new Promise((r) => setTimeout(r, 300));
+    await b.j.room.leave(true);
+    await new Promise((r) => setTimeout(r, 300));
+    const j = await enter(s, b.acc, 'mire_route');
+    await minute(j);
+    await waitFor(() => ofType(j.msgs, 'traces').some((m) => m.fires.some((f) => f.name === a.acc.username)), 5000);
+    expect(ofType(j.msgs, 'traces').at(-1)!.fires.some((f) => f.name === b.acc.username)).toBe(false);
+    await j.room.leave(true);
+  }, 60_000);
+
   it('a blocked trainer sees no fire of yours, and nobody sees their own', async () => {
     const a = await onRoute(20, 20);
     const b = await onRoute(26, 20);

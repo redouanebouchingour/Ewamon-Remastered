@@ -208,7 +208,7 @@ export interface CampsHandle {
 }
 
 /**
- * Traces of other trainers (§10.7.10): `fires` small camp fires and `flowers` flowers by a small stone, built hidden with the zone and set down
+ * Traces of other trainers (§10.7.10): `fires` small camp fires and `flowers` flowers with a candle by a stone, built hidden with the zone and set down
  * where the room says one is. Walk-through; the heightfield is untouched.
  */
 export interface TraceSlotsSpec { readonly fires: number; readonly flowers: number }

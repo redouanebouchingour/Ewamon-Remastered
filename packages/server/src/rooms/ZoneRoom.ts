@@ -102,7 +102,7 @@ import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
 import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { findNightEgg, readyAt } from '../game/nightEgg';
 import { CompanionRoad, campedTogether } from '../game/companions';
-import { fireView, flowerView, restAtFire, spaced, traceReport, tracesHere } from '../game/traces';
+import { fireView, flowerView, placed, restAtFire, thinned, traceReport, tracesHere } from '../game/traces';
 import type { Placed } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
 import { ambushesOn, tauntOf } from '../game/nemesis';
@@ -2507,9 +2507,9 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (!tracesHere(this.zone.id)) return;
     const deps = this.deps;
     const away = await Promise.all(this.ghosts.map(async (g) => ((await deps.presenceMirror.lookup(g.playerId)) === null ? g : null)));
-    this.fires = spaced(away.filter((g) => g !== null), (g) => g.at, this.zone.id, this.heightfield, TRACE.fires);
+    this.fires = placed(away.filter((g) => g !== null), (g) => g.at, this.zone.id, this.heightfield);
     const flowers = await deps.repos.db.transaction((tx) => deps.repos.traces.flowers(tx, this.zone.id, new Date(now - TRACE.flowerDays * 86_400_000), 40));
-    this.flowers = spaced(flowers, (f) => f, this.zone.id, this.heightfield, TRACE.flowers);
+    this.flowers = placed(flowers, (f) => f, this.zone.id, this.heightfield);
     for (const c of this.clients) this.sendTraces(c);
   }
 
@@ -2533,8 +2533,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     const ud = client.userData;
     if (ud === undefined || !ud.tracesReady) return;
     const hidden = (id: string): boolean => this.blockPeers.get(ud.playerId)?.has(id) === true;
-    const fires = this.fires.filter((f) => f.of.playerId !== ud.playerId && !hidden(f.of.playerId)).map((f) => fireView(f, ud.restedAt.has(f.of.playerId)));
-    const flowers = this.flowers.filter((f) => !hidden(f.of.ownerId)).map(flowerView);
+    const fires = thinned(this.fires.filter((f) => f.of.playerId !== ud.playerId && !hidden(f.of.playerId)), TRACE.fires).map((f) => fireView(f, ud.restedAt.has(f.of.playerId)));
+    const flowers = thinned(this.flowers.filter((f) => !hidden(f.of.ownerId)), TRACE.flowers).map(flowerView);
     const key = JSON.stringify([fires, flowers]);
     if (this.tracesSent.get(client) === key || (fires.length + flowers.length === 0 && !this.tracesSent.has(client))) return;
     this.tracesSent.set(client, key);

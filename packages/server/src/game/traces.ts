@@ -58,16 +58,19 @@ export function campSpot(zoneId: ZoneId, h: Heightfield, x: number, z: number): 
 
 export type Placed<T> = Spot & { readonly of: T };
 
-/** The newest `max` of them, each at its spot, none within `TRACE.apartM` of a newer one. */
-export function spaced<T>(all: readonly T[], at: (t: T) => Spot | null, zoneId: ZoneId, h: Heightfield, max: number): Placed<T>[] {
-  const out: Placed<T>[] = [];
-  for (const t of all) {
-    if (out.length >= max) break;
-    const p = at(t);
+/** Each at its spot, in the order given; what stopped nowhere near open ground is left out. */
+export function placed<T>(all: readonly T[], at: (t: T) => Spot | null, zoneId: ZoneId, h: Heightfield): Placed<T>[] {
+  return all.flatMap((of) => {
+    const p = at(of);
     const spot = p === null ? null : campSpot(zoneId, h, p.x, p.z);
-    if (spot === null || out.some((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < TRACE.apartM)) continue;
-    out.push({ ...spot, of: t });
-  }
+    return spot === null ? [] : [{ ...spot, of }];
+  });
+}
+
+/** The first `max` of them, none within `TRACE.apartM` of one before it: thinned for each viewer, so nobody's own fire hides another's. */
+export function thinned<T extends Spot>(all: readonly T[], max: number): T[] {
+  const out: T[] = [];
+  for (const t of all) if (out.length < max && !out.some((o) => Math.hypot(o.x - t.x, o.z - t.z) < TRACE.apartM)) out.push(t);
   return out;
 }
 

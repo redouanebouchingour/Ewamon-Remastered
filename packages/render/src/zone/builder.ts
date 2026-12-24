@@ -870,7 +870,7 @@ function* buildCampSteps(
 }
 
 /**
- * Traces (§10.7.10): a pool of the set's camp fire and of a flower patch beside a small stone, each kind one geometry, hidden until `set` puts
+ * Traces (§10.7.10): a pool of the set's camp fire and of flowers and a candle by a stone, each kind one geometry, hidden until `set` puts
  * them somewhere. Walk-through. null when the spec asks for none.
  */
 function buildTraces(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) => Material, views: BufferGeometry[], record: (g: BufferGeometry) => void, root: Group): TracesHandle | null {
@@ -897,7 +897,9 @@ function buildTraces(spec: ZoneSpec, set: BiomeSet, material: (id: SurfaceId) =>
       return g;
     });
   const fires = pool(spec.traces.fires, 'fire', [{ geo: made('campfire'), x: 0, z: 0, scale: 0.8 }]);
-  const flowers = pool(spec.traces.flowers, 'flower', [{ geo: made('flower_patch'), x: 0, z: 0, scale: 0.55 }, { geo: made('rock_s'), x: 0, z: -0.6, scale: 0.7 }]);
+  const flowers = pool(spec.traces.flowers, 'flower', [
+    { geo: made('rock_m'), x: 0, z: -0.45, scale: 0.75 }, { geo: made('flower_patch'), x: 0, z: 0.35, scale: 0.7 }, { geo: made('candle'), x: 0.75, z: 0.1, scale: 1.1 },
+  ]);
   const put = (objs: readonly Group[], at: readonly { readonly x: number; readonly z: number }[]): void =>
     objs.forEach((o, i) => {
       const p = at[i];
