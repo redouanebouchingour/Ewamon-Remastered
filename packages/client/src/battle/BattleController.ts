@@ -610,11 +610,11 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     ui().setBattle(r === undefined ? { ...b, ...patch } : { ...b, ...patch, raid: r });
   };
 
-  /** The turn label: `Turn n`, or for a raid `Round n` / `Throw an orb` (the raid's shown round catches up here). */
+  /** The turn label: `Turn n`, or for a raid `Round n` / `Catch window` (the raid's shown round catches up here). */
   const labelFor = (st: BattleState): string => {
     if (raid === null) return TURN(st.turn + 1);
     raid.shownRound = raid.round;
-    return raid.catchWindow ? 'Throw an orb' : `Round ${raid.round}`;
+    return raid.catchWindow ? 'Catch window' : `Round ${raid.round}`;
   };
 
   const raidInfo = (): RaidInfo | null => {
@@ -1500,8 +1500,6 @@ export function createBattleController(deps: BattleControllerDeps): BattleContro
     writeUi({ phase: 'ended', result: plain ? { ...result, plain } : result });
     view?.ended?.(typeof w === 'number' ? w !== seat : null);
     if (!plain || state === null || battleId === null) return;
-    // the fight is over: the plates make room for the line
-    hud.clear();
     const st = state;
     const id = battleId;
     useWinLine.setState({

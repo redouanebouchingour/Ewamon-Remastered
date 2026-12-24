@@ -27,6 +27,8 @@ function code(text: string): string {
 
 const files = walk(src).map((p) => ({ path: relative(src, p).replace(/\\/g, '/'), text: code(readFileSync(p, 'utf8')) }));
 const ids = BADGES.map((b) => b.id);
+/** The one word that is also something else: Rell's hall rule has the kind `anvil` (core `HallRule`), and the gauge names every kind. */
+const OTHER_MEANING: Readonly<Record<string, string>> = { 'battle/hallRule.ts': "'anvil'" };
 
 describe('no client-side badge', () => {
   it('knows all eight badge ids', () => {
@@ -38,7 +40,7 @@ describe('no client-side badge', () => {
     const re = new RegExp(`(['"\`])(${ids.join('|')})\\1`, 'g');
     for (const f of files) {
       if (f.path === 'data/badgeIcon.ts') continue;
-      for (const m of f.text.matchAll(re)) hits.push(`${f.path}: ${m[0]}`);
+      for (const m of f.text.matchAll(re)) if (OTHER_MEANING[f.path] !== m[0]) hits.push(`${f.path}: ${m[0]}`);
     }
     expect(hits).toEqual([]);
   });
