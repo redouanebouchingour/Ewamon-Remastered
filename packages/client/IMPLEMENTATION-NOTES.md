@@ -3599,4 +3599,19 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - **Sizes on the wire**: the build lays a `.br` beside scripts, JSON, wasm and `.glb` (`vite/precompress.ts`; meshopt buffers still lose a third).
   Key art is AVIF from the original PNG, half the JPEG's size and closer to the original.
 - Unchanged on purpose: the six latin fonts stay preloaded (all six are on the front page), KTX2, WebP and Opus are as small as they get.
+- **Measured** (headless Chrome, a new profile, a new account, a 20 Mbit/s line, a local stand-in for the web server with the old and the new
+  rules; requests / MB on the wire):
+
+  | | before | after |
+  |---|---|---|
+  | front page, desktop (with the notice before it) | 24 / 1.41 | 24 / 1.11 |
+  | front page, phone | 24 / 1.30 | 24 / 1.00 |
+  | the rest of the front page, scrolled to the end | 16 / 0.77 | 16 / 0.77 |
+  | sign-up form | 17 / 0.31 | 65 / 1.57 (the game's scripts, early) |
+  | "Begin" to the first view | 211 / 8.93, 22.0 s | 142 / 6.96, 16.8 s |
+  | the 45 s after it | 193 / 39.23 | 149 / 13.23 |
+  | the world again, nothing deployed since | up to 275 / 0.06 | 3 / 0.004 |
+  | the world again after a deploy | all of it | what changed: the scripts, 1.2 |
+
+  One run each on a shared machine: the megabytes hold, the seconds are a direction.
 - Measure again: `scripts/measure-load.mjs` (`/play`), and a throttled line shows more than localhost does.
