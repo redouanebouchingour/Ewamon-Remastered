@@ -39,6 +39,9 @@ services:
       # players per room of a zone; the next one opens a second room. 200 in one square is 30 KB a second to each of
       # them and twice the traffic of two rooms of 100, for a crowd no screen can show
       ZONE_CAPACITY: ${ZONE_CAPACITY:-100}
+      # players in the world at once; whoever comes after waits in line (and the line stops earlier when the server is short of
+      # breath). 100 is easy for one process on this machine, 150 to 200 its end: server IMPLEMENTATION-NOTES "A crowd arrives"
+      MAX_PLAYERS: ${MAX_PLAYERS:-150}
       # the `mail` service below; plain SMTP on the compose network (it never leaves the host)
       SMTP_URL: smtp://mail:587?ignoreTLS=true
       MAIL_FROM: ${MAIL_FROM:-Ewamon <no-reply@ewamon.com>}
@@ -79,7 +82,8 @@ services:
     # the model may use its 2 threads while the machine is idle; the moment cores are short the game comes first
     cpus: 2
     cpu_shares: 128
-    restart: unless-stopped
+    # not `unless-stopped`: deploy.sh stops it for the build, and a machine that restarts right then must bring it back
+    restart: always
 
 volumes:
   pg:

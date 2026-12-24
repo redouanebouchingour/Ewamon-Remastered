@@ -70,6 +70,13 @@ domain: edit the site blocks in `/etc/caddy/Caddyfile`, set `PUBLIC_ORIGINS` and
   Who is refused reads a templated line. The model's container has `cpu_shares: 128` (the game's have 1024), so it only
   gets what the game leaves. Put a Caddyfile with the gate live **after** the release that has the route and sends the
   token; before it, every call is a 401 and all NPC talk is templated.
+- `MAX_PLAYERS` (150, in `compose.yml`, or a line in `.env`) is how many can be in the world at once; whoever comes after waits in line.
+  Change it in `.env`, then `docker compose --env-file .env up -d server`: that restarts the server, everybody comes back by themselves.
+  `docker compose logs server | grep '"door'` shows a line a minute while somebody waits: `inside`, `waiting`, and `shut: true` when the
+  server lets nobody new in because it is short of breath. Often `shut` below the cap means the cap is too high for this machine.
+  Who was in and who waited is kept in the `data` volume (`door.json`).
+- The model (`llm`) is stopped while a release builds and comes back about a minute after it. `restart: always` and the deploy unit's
+  `ExecStopPost` bring it back when the build is killed or the machine restarts in between.
 - A crowd: `pnpm --filter @ewa/server crowd --bots 200` (on a dev machine, never here) plays one against a local server.
   What it found and the numbers: "A crowd arrives" in `packages/server/IMPLEMENTATION-NOTES.md`.
 ## Mail

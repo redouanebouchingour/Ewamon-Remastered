@@ -32,8 +32,9 @@ echo "tag $TAG, commit $SHA: $(git -C "$REPO" log -1 --format=%s)"
 
 # The client build wants about as much memory as the NPC model holds (3 GB), and the machine has 8 and no swap. With both, the kernel
 # kept throwing files out of memory and reading them back: 430 MB a second for ten minutes, and nobody could play (v0.8.26,
-# 2026-12-24). The model rests while we build; NPCs speak their templated lines meanwhile. `up -d` below brings it back, and so
-# does the trap when a build fails.
+# 2026-12-24). The model rests while we build; NPCs speak their templated lines meanwhile. The last step brings it back, and so do
+# the trap when anything here fails, the unit's ExecStopPost when this script is killed, and `restart: always` when the machine
+# goes down in between.
 COMPOSE=(docker compose -f "$ROOT/compose.yml" --env-file "$ROOT/.env")
 trap '"${COMPOSE[@]}" start llm > /dev/null 2>&1 || true' EXIT
 "${COMPOSE[@]}" stop llm || true
@@ -60,7 +61,10 @@ if [ -d "$WWW/assets" ]; then
   )
 fi
 
-docker compose -f "$ROOT/compose.yml" --env-file "$ROOT/.env" up -d --remove-orphans
+# everything but the model: it reads 3 GB from the disk when it starts, and right now everybody who was playing comes back
+mapfile -t GAME < <("${COMPOSE[@]}" config --services | grep -vx llm)
+[ "${#GAME[@]}" -gt 0 ] || { echo "compose.yml names no services"; exit 1; }
+"${COMPOSE[@]}" up -d --remove-orphans "${GAME[@]}"
 
 for i in $(seq 1 90); do
   if curl -fs -o /dev/null http://127.0.0.1:4000/health; then break; fi
@@ -79,3 +83,7 @@ echo "$TAG $SHA $(date -Is)" > "$ROOT/state/deployed"
 docker image prune -f > /dev/null
 docker builder prune -f --filter until=168h > /dev/null
 echo "=== deployed $TAG ($SHA) ==="
+
+# the players are back in after a minute; now the model (the trap stays for the case that this fails)
+sleep 60
+"${COMPOSE[@]}" up -d

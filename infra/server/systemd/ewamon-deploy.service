@@ -7,3 +7,6 @@ Requires=docker.service
 Type=oneshot
 ExecStart=/opt/ewamon/deploy.sh
 TimeoutStartSec=1h
+# deploy.sh stops the NPC model while it builds and starts it again itself; this is for when it was killed (out of memory, the
+# timeout above). A model that runs already is left alone
+ExecStopPost=-/usr/bin/docker compose -f /opt/ewamon/compose.yml --env-file /opt/ewamon/.env start llm
