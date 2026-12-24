@@ -28,7 +28,7 @@ export const ROUND_BELLS: readonly RoundBell[] = Object.freeze([
   { id: 'eastroad', name: 'the Ascent road', x: 60, z: -14, up: 13, note: 2 },
   { id: 'highcrag', name: 'the high crag', x: 43, z: -37, up: 13, note: 2.25 },
   { id: 'ridge', name: 'the ridge', x: -6, z: -70, up: 11, note: 2.52 },
-  // the first one a newcomer sees, over the trees of the west road
+  // the one nearest to where the road from the west comes in, tall enough to stand over the trees
   { id: 'westcrag', name: 'the west crag', x: -47, z: 28, up: 14, note: 2.83 },
 ]);
 

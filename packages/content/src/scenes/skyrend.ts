@@ -28,7 +28,7 @@ export const SKYREND_SCENES: readonly SceneDef[] = [
         {
           // up, until the town is small and the eight of them are what there is
           ms: 9800, lead: 700,
-          cam: { from: { pos: [-2, 5, 24], look: [0, 9, -6], fov: 46 }, via: [{ pos: [-3, 26, 52], look: [0, 8, -6], fov: 52 }], to: { pos: [0, 62, 90], look: [0, 0, 6], fov: 60 }, ease: 'inOut' },
+          cam: { from: { pos: [-2, 5, 24], look: [0, 9, -6], fov: 46 }, via: [{ pos: [-3, 26, 52], look: [0, 8, -6], fov: 52 }], to: { pos: [-4, 72, 98], look: [-2, 0, 10], fov: 62 }, ease: 'inOut' },
           say: [
             { who: 'astronomer', over: true, text: 'Three hundred charts, and every one of them has fewer stars than the last.', gap: 700 },
             { who: 'astronomer', over: true, text: 'Three hundred and one has eight more.' },

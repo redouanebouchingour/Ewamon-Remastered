@@ -44,7 +44,7 @@ describe('the bells and the flight', () => {
     expect(r.looks.size).toBe(ALL_BELLS.length);
     r.targets.step(ROUND.perch.x, ROUND.perch.z, false);
     expect(r.targets.current?.id).toBe(PERCH_ID);
-    r.targets.step(ROUND.perch.x + 0.9, ROUND.perch.z + 3.6, false);
+    r.targets.step(ROUND.perch.x - 0.2, ROUND.perch.z + 5.2, false);
     expect(r.targets.current?.id).toBe(BOARD_ID);
     r.v.onZone(zone('solenne'));
     r.targets.step(ROUND.perch.x, ROUND.perch.z, false);

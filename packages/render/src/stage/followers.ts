@@ -246,6 +246,12 @@ export class FollowerPool {
     if (!on) { e.count = 0; e.placed = false; }
   }
 
+  /** The bells of Skyrend: a ridden follower that stands still (on the perch) looks where its rider looks (`yaw`, 0 = +z). */
+  face(owner: string, yaw: number): void {
+    const e = this.entries.get(owner);
+    if (e !== undefined && e.ridden) e.yaw = yaw;
+  }
+
   /** Ewa Utopia's free flight: the ridden follower flies `m` metres over the ground with its rider (0 = on it). */
   setCarryLift(owner: string, m: number): void {
     const e = this.entries.get(owner);

@@ -10,8 +10,8 @@ flew the round and rang them. Nobody has for forty years, so the town put a sock
 
 ## What the player notices
 
-1. **Eight tall poles with something woollen on top.** They stand on the crags and the ridge from the first step into town, with long streamers
-   that all lean the same way. A bell in a sock says nothing.
+1. **Eight tall poles with something woollen on top.** They stand on the crags and the ridge, over the trees, with long streamers that all lean the same
+   way. A bell in a sock says nothing. The guide names them from the first step: "Eight bells with socks on".
 2. **The book.** Under-keeper Rowan Vane keeps the bell-book. Plenty come up for the badge; nobody has asked about the bells for forty years. The last line
    is somebody you know: Wynn, twenty-one, of Stormrook. Seven bells. She never rang the eighth.
 3. **The socks.** The wool-spinner knitted them, the winter it was clear that nobody was coming. She has also knitted a scarf for the next
@@ -79,6 +79,36 @@ Content `data/windRound.ts` (poles, bells, wind, times) and `windRound.ts` (pure
 are thin enough to walk through, the spinner lives in a house hall, the lines of people who were there changed. Fixtures prove it.
 
 Flags: `skyrend:book`, `skyrend:wool`, `skyrend:bells`, `skyrend:lamps`, `skyrend:downwind`. Not one of them is read by a gate, a beat or the league.
+
+## Played, minute by minute (real client, 2026-12-24)
+
+Before: run 60 m from the west road to the gym door, twenty seconds. Three trainers and Sylvane. A roost-keeper who sells moves, a shop, two things on the ground.
+
+After, with a script that reads nothing and flies a perfect line (a person takes three to four times as long):
+
+| at | what |
+|---|---|
+| 0:00 | the west road; the guide says who waits for you and that eight bells have socks on |
+| 0:29 | Rowan Vane and the book |
+| 0:43 | Ottla, in her house; the scarf |
+| 0:55 | the perch; three seconds on the bird, then up |
+| 1:26 | the seventh sock and the great one; down again |
+| 1:50 | the astronomer, who looked down |
+| 2:31 | the round against the clock: 27.1 s, no step refused, no correction |
+| 2:55 | the lamps, from the square to above the peaks, and Chart 301 |
+
+A perfect line takes 26.7 s. The nearest bell first takes 31.2 s. Four orders lie within 0.7 s of each other and share no beginning.
+
+What the pictures changed: a tree stood before the lens at the first perch; the card of the finished quest lay over the flier's own time; the scene showed four lamps of eight; the lens
+looked away from the town, so the first key flew into the wind; the cream of the streamers was snow from forty metres.
+
+## Still weak
+
+- From the west road the camera looks east and the nearest pole stands to the right: whoever walks in sees a line in the guide before a bell.
+- The steering is Ewa Utopia's: two keys for up and down. A first flight is a little clumsy, which is why it has no clock.
+- Only `bell_toll` rings, at eight speeds. Nobody has listened to it on speakers yet.
+- One round. The table and the rules take another without a change; the town would need another reason.
+- Other players see you fly and see their own socks: the lamps are yours alone.
 
 ## Left out
 

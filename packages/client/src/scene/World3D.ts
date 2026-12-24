@@ -480,7 +480,7 @@ class World implements World3D {
   private readonly hop = new Hop();
   private selfFollowerShown = true;
   /** LLM feature 6: the follower pool (its billboard anchors the lead's speech bubble) */
-  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf' | 'seatWideOf' | 'positionOf' | 'setCarryLift' | 'dashTo' | 'setHeel'> | null = null;
+  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf' | 'seatWideOf' | 'positionOf' | 'setCarryLift' | 'dashTo' | 'face' | 'setHeel'> | null = null;
   private readonly bubbleVec = new Vector3();
   /** the foosball club's banter: which line shows (-1: none) */
   private readonly banterClock = createBanterClock();
@@ -3629,6 +3629,7 @@ class World implements World3D {
       // (free flight too: a boosted flier outruns the spring)
       if (flying || this.input.flying) this.renderer.camera.follow(selfId);
       this.bells?.frame(now);
+      if (this.bells?.holding === true) this.followerPool?.face(selfId, ROUND.perch.angle);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
       // a recurring rival walking off after its parting line
@@ -3866,6 +3867,11 @@ class World implements World3D {
         if (!on && this.input.flying) this.input.setFly(false);
         this.input.setRide(on);
         this.input.flyLimit = on ? ROUND.limitM : 0;
+        // the lens goes behind the bird: forward is the town, and the wind is with you
+        if (on && useViewStore.getState().view !== 'topdown') {
+          const d = ROUND.perch.angle + Math.PI - ((this.renderer.camera as unknown as { dioramaYaw?: number }).dioramaYaw ?? 0);
+          this.renderer.camera.orbitBy?.(Math.atan2(Math.sin(d), Math.cos(d)));
+        }
         this.hop.cancel();
       },
       fly: (rules) => {

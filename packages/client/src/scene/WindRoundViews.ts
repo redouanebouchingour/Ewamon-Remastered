@@ -21,6 +21,8 @@ export const BOARD_ID = 'round:board';
 export const LIFT_MS = 1100;
 /** Outside a flight the wind over the town turns this often (ms): the same wind, unhurried. */
 export const IDLE_SWING_MS = 26_000;
+/** The board stands this far beside the perch (m; render's perch is 2.4 m of it). */
+const BOARD_Z = 4.7;
 /** The board closes when its reader walks this far (m). */
 const BOARD_M = 6;
 
@@ -78,11 +80,11 @@ export class WindRoundViews {
     if (!this.zone) return;
     const spot = (b: RoundBell): BellSpot => ({ id: b.id, x: b.x, z: b.z, foot: b.id === GREAT_BELL.id ? bellY(b) - 4 : this.d.height(b.x, b.z), y: bellY(b), size: b.id === GREAT_BELL.id ? 1.9 : 1.15 });
     const p = ROUND.perch;
-    this.d.bells()?.set(ALL_BELLS.map(spot), { x: p.x + 1.3, z: p.z + 0.6, y: this.d.height(p.x + 1.3, p.z + 0.6), yaw: p.angle });
+    this.d.bells()?.set(ALL_BELLS.map(spot), { x: p.x + 0.4, z: p.z + 2.3, y: this.d.height(p.x + 0.4, p.z + 2.3), yaw: p.angle });
     const key = this.d.interactKey();
     this.entries = [
       makeInteractable(PERCH_ID, 'perch', p.x, p.z, 'Fly', 'the bells', key),
-      makeInteractable(BOARD_ID, 'perch', p.x + 0.9, p.z + 3, 'Read', 'the board', key, 1.6),
+      makeInteractable(BOARD_ID, 'perch', p.x - 0.2, p.z + BOARD_Z, 'Read', 'the board', key, 1.6),
     ];
     for (const e of this.entries) this.d.targets.addDynamic(e);
     this.dress();
@@ -209,6 +211,6 @@ export class WindRoundViews {
     roundLive.x = p.x; roundLive.y = p.y; roundLive.z = p.z; roundLive.yaw = p.yaw;
     roundLive.withWind = flying && withWind(now - this.startAt, p.vx, p.vz);
     while (this.chimes.length > 0 && now >= this.chimes[0]!.at) this.toll(this.chimes.shift()!.b, 0.8);
-    if (st.board !== null && Math.hypot(ROUND.perch.x - p.x, ROUND.perch.z + 3 - p.z) > BOARD_M) useWindRoundStore.setState({ board: null });
+    if (st.board !== null && Math.hypot(ROUND.perch.x - p.x, ROUND.perch.z + BOARD_Z - p.z) > BOARD_M) useWindRoundStore.setState({ board: null });
   }
 }
