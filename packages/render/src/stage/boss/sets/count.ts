@@ -6,7 +6,7 @@
  */
 import { BufferAttribute, BufferGeometry, Group, PlaneGeometry, TorusGeometry, Vector3 } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
-import { Fn, abs, atan, attribute, exp, float, length, mix, mx_noise_float, positionGeometry, pow, sin, smoothstep, step, uniformArray, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, atan, attribute, exp, float, length, mix, mx_noise_float, positionGeometry, pow, sin, smoothstep, step, uniformArray, uv, varying, vec2, vec3, vec4, pow2 } from 'three/tsl';
 import { Parts, box, lathe, trs } from '../../../zone/geo.js';
 import { PH, recipe, rng } from '../../signatureKit.js';
 import { Growth, growMaterial, growMesh } from '../hallKit.js';
@@ -48,7 +48,7 @@ export const count: HallFactory = ({ materials, host }) => {
   const threads = veilMesh('count:threads', tg, tm, 13);
 
   // what fills the ring at the turning point
-  const hm = veil('count-halo', true); const hg = new PlaneGeometry(4.5, 4.5); { const q = varying(uv()); hm.colorNode = Fn(() => { const v = q.sub(0.5).mul(2); const d = length(v); const a = atan(v.y, v.x); const petal = abs(sin(a.mul(6).add(time.mul(0.1)))); const rays = pow(mx_noise_float(vec3(a.mul(3.2), 2, time.mul(0.17))).mul(0.5).add(0.5), 2).mul(1.2); const rose = smoothstep(0.03, 0, abs(d.sub(petal.mul(0.3).add(0.48)))).add(smoothstep(0.02, 0, abs(d.sub(0.84)))).mul(0.8); const s = exp(d.mul(d).mul(-2.2)).mul(0.55).add(rays.mul(0.3)).add(rose).mul(smoothstep(0.97, 0.9, d)); return vec4(mix(vec3(1.9, 1.2, 0.95), vec3(2.8, 2.4, 1.9), exp(d.mul(d).mul(-6))), s.mul(halo).clamp(0, 1)); })(); }
+  const hm = veil('count-halo', true); const hg = new PlaneGeometry(4.5, 4.5); { const q = varying(uv()); hm.colorNode = Fn(() => { const v = q.sub(0.5).mul(2); const d = length(v); const a = atan(v.y, v.x); const petal = abs(sin(a.mul(6).add(time.mul(0.1)))); const rays = pow2(mx_noise_float(vec3(a.mul(3.2), 2, time.mul(0.17))).mul(0.5).add(0.5)).mul(1.2); const rose = smoothstep(0.03, 0, abs(d.sub(petal.mul(0.3).add(0.48)))).add(smoothstep(0.02, 0, abs(d.sub(0.84)))).mul(0.8); const s = exp(d.mul(d).mul(-2.2)).mul(0.55).add(rays.mul(0.3)).add(rose).mul(smoothstep(0.97, 0.9, d)); return vec4(mix(vec3(1.9, 1.2, 0.95), vec3(2.8, 2.4, 1.9), exp(d.mul(d).mul(-6))), s.mul(halo).clamp(0, 1)); })(); }
   const disc = veilMesh('count:halo', hg, hm, 5); disc.position.set(0, MID, 0.05).applyMatrix4(M); disc.rotation.y = AT[2];
 
   // the flowers round the foot and along the ring of the curb

@@ -6,7 +6,7 @@
  */
 import { BufferAttribute, CylinderGeometry, Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, RingGeometry, Vector3 } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
-import { Fn, abs, atan, attribute, cos, exp, float, fract, length, max, min, mix, mx_noise_float, positionGeometry, pow, sin, smoothstep, step, uv, varying, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, atan, attribute, cos, exp, float, fract, length, max, min, mix, mx_noise_float, positionGeometry, sin, smoothstep, step, uv, varying, vec3, vec4, pow2 } from 'three/tsl';
 import { Parts, beam, box, lathe, trs } from '../../../zone/geo.js';
 import { PH, recipe } from '../../signatureKit.js';
 import { ease, freeSet, lit, ownProgram, solidOf, uf, veil, veilMesh, type HallBeat, type HallFactory, type HallNow } from '../hallSet.js';
@@ -78,7 +78,7 @@ export const forge: HallFactory = ({ materials, host }) => {
       const cut = max(max(main, small), spoke).clamp(0, 1);
       // it comes from the far side: along the ring main, then in through the spokes, then the small ring
       const way = mix(abs(fract(a.div(Math.PI * 2).add(0.5)).sub(0.5)).mul(2).mul(0.33), mix(float(0.36), float(0.66), smoothstep(3.1, 1.6, r)), step(r, 2.98)).add(step(r, 1.62).mul(0.05).mul(float(1).add(a.mul(0.6))));
-      const come = smoothstep(0.02, -0.05, way.sub(heat.mul(1.02))); const tip = exp(pow(way.sub(heat.mul(1.02)).mul(24), 2).negate()).mul(step(0.02, heat));
+      const come = smoothstep(0.02, -0.05, way.sub(heat.mul(1.02))); const tip = exp(pow2(way.sub(heat.mul(1.02)).mul(24)).negate()).mul(step(0.02, heat));
       const glow = fire(N3(vec3(v.x.mul(2.6), time.mul(0.55), v.z.mul(2.6))), N(float(0.8).add(flare.mul(0.3)).add(heat.mul(0.15))));
       const bed = vec3(0.012, 0.01, 0.01);
       const spill = smoothstep(0.55, 0.0, r.sub(3.12).abs()).mul(0.3).mul(come);

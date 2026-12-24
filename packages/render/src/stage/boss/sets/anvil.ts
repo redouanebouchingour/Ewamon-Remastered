@@ -5,13 +5,13 @@
  */
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
-import { attribute, cos, float, mix, mx_noise_float, positionGeometry, sin, smoothstep, varying, vec3, vec4 } from 'three/tsl';
+import { attribute, cos, float, mix, mx_noise_float, positionGeometry, sin, smoothstep, varying, vec3, vec4, pow2 } from 'three/tsl';
 import { LAYERS } from '../../../descriptors.js';
 import { Parts, beam, box, chamferBox, lathe, trs, trsEuler } from '../../../zone/geo.js';
 import { PH, recipe } from '../../signatureKit.js';
 import { ease, freeSet, lit, ownProgram, solidOf, uf, veil, veilMesh, type HallBeat, type HallFactory } from '../hallSet.js';
 import { PlaneGeometry } from 'three/webgpu';
-import { Fn, exp, length, pow, uv } from 'three/tsl';
+import { Fn, exp, length, uv } from 'three/tsl';
 
 type V3 = Node<'vec3'>;
 const N3 = (x: unknown): V3 => x as V3;
@@ -61,7 +61,7 @@ export const anvil: HallFactory = ({ materials, host }) => {
 
   // the heat on the anvil's face
   const time = uf('ewaAnvilTime'); const hot = uf('ewaAnvilHot'); const gm = veil('anvil-heat', true, false); gm.polygonOffset = true; gm.polygonOffsetFactor = -3;
-  gm.colorNode = Fn(() => { const q = uv().sub(0.5).mul(2); const n = mx_noise_float(vec3(q.x.mul(3), q.y.mul(3), time.mul(0.6))).mul(0.25).add(0.9); const s = exp(pow(length(q).mul(1.7), 2).negate()).mul(n); return vec4(mix(vec3(1.6, 0.2, 0.02), vec3(4, 2.4, 0.8), s), s.mul(hot).clamp(0, 1)); })();
+  gm.colorNode = Fn(() => { const q = uv().sub(0.5).mul(2); const n = mx_noise_float(vec3(q.x.mul(3), q.y.mul(3), time.mul(0.6))).mul(0.25).add(0.9); const s = exp(pow2(length(q).mul(1.7)).negate()).mul(n); return vec4(mix(vec3(1.6, 0.2, 0.02), vec3(4, 2.4, 0.8), s), s.mul(hot).clamp(0, 1)); })();
   const pg = new PlaneGeometry(1.7, 0.68); pg.rotateX(-Math.PI / 2); const glow = veilMesh('anvil:heat', pg, gm, 8); glow.position.set(AT[0], FACE_Y + 0.012, AT[1]); glow.rotation.y = AT[2];
 
   const sides = [plates(0), plates(1)] as const;

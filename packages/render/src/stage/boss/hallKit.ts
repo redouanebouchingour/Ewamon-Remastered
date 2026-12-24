@@ -4,7 +4,7 @@
  */
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardNodeMaterial, RingGeometry, Sphere, Vector3 } from 'three/webgpu';
 import type { Node, UniformNode } from 'three/webgpu';
-import { Fn, abs, atan, attribute, cameraPosition, cos, cross, exp, float, floor, fract, length, max, mix, mx_noise_float, normalize, positionGeometry, pow, sin, smoothstep, step, transformNormalToView, uniform, userData, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, atan, attribute, cameraPosition, cos, cross, exp, float, floor, fract, length, max, mix, mx_noise_float, normalize, positionGeometry, pow, sin, smoothstep, step, transformNormalToView, uniform, userData, uv, varying, vec2, vec3, vec4, pow2 } from 'three/tsl';
 import { LAYERS } from '../../descriptors.js';
 import { hexToLinearInto } from '../../sprites/typeColors.js';
 import { Color } from 'three/webgpu';
@@ -210,10 +210,10 @@ export class RimLight {
     const p = N3(positionGeometry); const vP = varying(p);
     m.colorNode = Fn(() => {
       const r = length(vec2(vP.x, vP.z)); const a = atan(vP.x, vP.z.negate());
-      const line = exp(pow(r.sub((r0 * 2 + r1) / 3).mul(9), 2).negate()); const halo = smoothstep(r1, (r0 + r1) / 2, r).mul(smoothstep(r0, r0 + 0.1, r)).mul(0.3);
+      const line = exp(pow2(r.sub((r0 * 2 + r1) / 3).mul(9)).negate()); const halo = smoothstep(r1, (r0 + r1) / 2, r).mul(smoothstep(r0, r0 + 0.1, r)).mul(0.3);
       const run = mx_noise_float(vec3(cos(a).mul(5), sin(a).mul(5), this.time.mul(5))).mul(0.5).add(0.5);
       const on = smoothstep(this.share.mul(Math.PI).add(0.04), this.share.mul(Math.PI).sub(0.04), abs(a));
-      return vec4(N3(this.color), line.add(halo).mul(mix(float(1), pow(run, 2).mul(2), this.rough)).mul(on).mul(this.level).clamp(0, 1));
+      return vec4(N3(this.color), line.add(halo).mul(mix(float(1), pow2(run).mul(2), this.rough)).mul(on).mul(this.level).clamp(0, 1));
     })();
     this.mesh = veilMesh(`rim:${name}`, g, m, 8);
   }

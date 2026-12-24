@@ -7,7 +7,7 @@
 import { BufferAttribute, BufferGeometry, Group, PlaneGeometry, Vector3 } from 'three/webgpu';
 import type { Node } from 'three/webgpu';
 import { DoubleSide } from 'three/webgpu';
-import { Fn, abs, attribute, cos, cross, exp, float, fract, length, max, min, mix, mx_noise_float, normalize, oneMinus, positionGeometry, pow, sin, smoothstep, step, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, abs, attribute, cos, cross, exp, float, fract, length, max, min, mix, mx_noise_float, normalize, oneMinus, positionGeometry, pow, sin, smoothstep, step, varying, vec2, vec3, vec4, pow2 } from 'three/tsl';
 import { Parts, beam, box, lathe, trs, trsEuler } from '../../../zone/geo.js';
 import { PH, recipe, rng } from '../../signatureKit.js';
 import { ease, freeSet, lit, solidOf, uf, uv3, veil, veilMesh, type HallBeat, type HallFactory, type HallNow } from '../hallSet.js';
@@ -50,7 +50,7 @@ export const dark: HallFactory = ({ materials, host }) => {
     const side = normalize(cross(vec3(0, 1, 0), normalize(vec3(0.67, 0, 0.74)))); const lean = mx_noise_float(vec3(c.z.mul(9), time.mul(1.7), 0)).mul(0.05);
     fm.positionNode = w.add(side.mul(c.x.mul(0.105).add(lean.mul(c.y)))).add(vec3(0, 1, 0).mul(c.y.mul(0.3).sub(0.055))).add(vec3(0, -40, 0).mul(step(on, 0.02)));
     const vc = varying(c); const vo = varying(on);
-    fm.colorNode = Fn(() => { const y = vc.y; const x = vc.x; const f = mx_noise_float(vec3(vc.z.mul(13), time.mul(6), 0)).mul(0.1).add(0.95); const w2 = sin(min(y.mul(1.18), 1).mul(Math.PI)).mul(0.36).mul(oneMinus(y.mul(0.45))).add(0.02); const flame = smoothstep(w2, w2.mul(0.35), abs(x)).mul(smoothstep(0.03, 0.12, y)).mul(smoothstep(0.98, 0.7, y)); const halo = exp(x.mul(x).mul(5).add(pow(y.sub(0.42).mul(2.4), 2)).negate()).mul(0.16); return vec4(mix(vec3(3, 1.05, 0.2), vec3(4, 3, 1.5), flame), flame.add(halo).mul(vo).mul(f).clamp(0, 1)); })(); }
+    fm.colorNode = Fn(() => { const y = vc.y; const x = vc.x; const f = mx_noise_float(vec3(vc.z.mul(13), time.mul(6), 0)).mul(0.1).add(0.95); const w2 = sin(min(y.mul(1.18), 1).mul(Math.PI)).mul(0.36).mul(oneMinus(y.mul(0.45))).add(0.02); const flame = smoothstep(w2, w2.mul(0.35), abs(x)).mul(smoothstep(0.03, 0.12, y)).mul(smoothstep(0.98, 0.7, y)); const halo = exp(x.mul(x).mul(5).add(pow2(y.sub(0.42).mul(2.4))).negate()).mul(0.16); return vec4(mix(vec3(3, 1.05, 0.2), vec3(4, 3, 1.5), flame), flame.add(halo).mul(vo).mul(f).clamp(0, 1)); })(); }
   const flames = veilMesh('dark:flames', fg, fm, 12);
 
   // the mist over the floor
@@ -70,7 +70,7 @@ export const dark: HallFactory = ({ materials, host }) => {
     wm.positionNode = w.add(drift).add(side.mul(c.x.mul(size))).add(vec3(0, 1, 0).mul(c.y.mul(size)));
     const vc = varying(c); const vs = varying(s);
     wm.colorNode = Fn(() => {
-      const d = length(vc.xy); const breath = sin(time.mul(1.9).add(vs.mul(5))).mul(0.25).add(0.75); const tail = exp(pow(vc.x.mul(3.2), 2).add(pow(vc.y.add(0.1).mul(1.5), 2)).negate()).mul(0.4);
+      const d = length(vc.xy); const breath = sin(time.mul(1.9).add(vs.mul(5))).mul(0.25).add(0.75); const tail = exp(pow2(vc.x.mul(3.2)).add(pow2(vc.y.add(0.1).mul(1.5))).negate()).mul(0.4);
       const wisp = exp(d.mul(d).mul(-19)).add(tail).add(smoothstep(1, 0.1, d).mul(0.13)).mul(breath);
       const lid = smoothstep(0.02, 0.1, abs(fract(time.mul(0.21).add(vs)).sub(0.5))); const e = vec2(abs(vc.x).sub(0.42).mul(3.4), vc.y.mul(5).add(abs(vc.x).sub(0.42).mul(1.2))); const eyes = smoothstep(0.62, 0.3, length(vec2(e.x, e.y.div(lid.add(0.05))))).mul(lid);
       return vec4(mix(vec3(0.75, 0.85, 2.6), vec3(1.9, 1.25, 0.35), vc.z), mix(wisp, eyes, vc.z).mul(gloom).clamp(0, 1)); })(); }
@@ -83,7 +83,7 @@ export const dark: HallFactory = ({ materials, host }) => {
   const sm = veil('shroud', false); sm.side = DoubleSide;
   { const q = N3(positionGeometry); const u = q.x; const v = q.y;
     // rags, a narrow waist, shoulders at two thirds, a hood over them; the sleeves held out to either side, hanging
-    const hood = smoothstep(0.69, 0.76, v); const crown = pow(max(oneMinus(pow(v.sub(0.87).div(0.13), 2)), 0), 0.5); const robe = mix(float(1.2), float(0.72), smoothstep(0, 0.42, v)).add(exp(pow(v.sub(0.64).mul(9), 2).negate()).mul(0.3)); const wide = mix(robe, mix(float(0.4), crown.mul(0.42), step(0.87, v)), hood);
+    const hood = smoothstep(0.69, 0.76, v); const crown = pow(max(oneMinus(pow2(v.sub(0.87).div(0.13))), 0), 0.5); const robe = mix(float(1.2), float(0.72), smoothstep(0, 0.42, v)).add(exp(pow2(v.sub(0.64).mul(9)).negate()).mul(0.3)); const wide = mix(robe, mix(float(0.4), crown.mul(0.42), step(0.87, v)), hood);
     const arm = smoothstep(0.62, 1, abs(u)).mul(smoothstep(0.4, 0.62, v)).mul(oneMinus(hood)); const fold = sin(u.mul(15).add(sin(v.mul(5).add(time.mul(0.8))).mul(1.2))).mul(0.075).mul(oneMinus(v.mul(0.7)));
     const flow = mx_noise_float(vec3(u.mul(1.6), v.mul(1.7).sub(time.mul(0.28)), time.mul(0.18)));
     const x = u.mul(wide).add(arm.mul(u.sign()).mul(0.95)).add(flow.mul(0.1).mul(oneMinus(hood))); const y = v.mul(3.35).sub(arm.mul(sin(time.mul(0.9).add(u)).mul(0.1).add(0.22))).mul(shroud.mul(0.35).add(0.65)).add(0.2);
@@ -92,7 +92,7 @@ export const dark: HallFactory = ({ materials, host }) => {
     sm.colorNode = Fn(() => {
       const rag = smoothstep(0.02, 0.2, vv.sub(mx_noise_float(vec3(vu.mul(8), 3, time.mul(0.12))).mul(0.1).add(0.04))); const edge = smoothstep(1, 0.9, abs(vu));
       const face = smoothstep(0.62, 0.48, length(vec2(vu, vv.sub(0.855).mul(7.5)))); const cloth = mix(vec3(0.035, 0.03, 0.075), vec3(0.34, 0.36, 0.62), smoothstep(-0.13, 0.17, vf)).mul(mix(float(0.5), float(1.2), vv));
-      const eye = exp(pow(abs(vu).sub(0.24).mul(9), 2).add(pow(vv.sub(0.862).mul(62), 2)).negate()); const rim = smoothstep(0.72, 1, abs(vu)).mul(0.8);
+      const eye = exp(pow2(abs(vu).sub(0.24).mul(9)).add(pow2(vv.sub(0.862).mul(62))).negate()); const rim = smoothstep(0.72, 1, abs(vu)).mul(0.8);
       const c = mix(cloth.add(vec3(0.3, 0.34, 0.85).mul(rim)), vec3(0.002, 0.002, 0.006), face).add(vec3(3, 3.2, 5).mul(eye));
       return vec4(c, max(mix(float(0.84), float(0.98), face), eye).mul(rag).mul(edge).mul(oneMinus(va.mul(0.3))).mul(smoothstep(0.02, 0.5, shroud)));
     })(); }
