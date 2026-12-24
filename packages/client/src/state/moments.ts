@@ -88,7 +88,7 @@ export interface MomentsState {
 }
 
 const FIRST_TEXT: Readonly<Record<string, { readonly kicker: string; readonly title: string; readonly line: string }>> = {
-  ach_catch_1: { kicker: 'Your first catch', title: '{name} is with you', line: 'It walks with you now and fights with you. Five more, and you have a full team.' },
+  ach_catch_1: { kicker: 'Your first catch', title: '{name} is with you', line: 'It walks with you now and fights with you. Four more, and you have a full team.' },
   ach_evolve_1: { kicker: 'Your first evolution', title: '{name}', line: 'Stronger, and still yours. Most Ewamon have it in them.' },
   ach_badge_1: { kicker: 'Your first badge', title: 'One of eight', line: 'The road east is open. The next gym is in Cinderhold.' },
   ach_badge_2: { kicker: 'The Ember Badge', title: 'Two of eight', line: 'Karn adds Body Slam, which any Ewamon can learn. The road to the sea is open: Saltmourn is next.' },

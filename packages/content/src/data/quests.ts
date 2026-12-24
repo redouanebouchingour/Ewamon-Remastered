@@ -317,7 +317,7 @@ export const QUESTS: readonly QuestDef[] = [
   {
     id: 'q17_second_climb',
     title: 'The Second Climb',
-    summary: 'Eight leaders, three Wardens and Zeon have all trained since you beat them. Nobody has ever gone round twice.',
+    summary: 'Eight leaders, three Wardens and Zeon have all trained since you beat them. Go round once more, from the grove to the last room.',
     giver: null,
     zoneId: 'solenne',
     act: 3,

@@ -35,7 +35,7 @@ export const CHALLENGES: readonly Challenge[] = [
     return {
       id: `leader:${l.id}`, kind: 'leader', zoneId: l.zoneId, level: Math.max(...r.team.map((m) => m.level)), flag: leagueRematchFlag(l.id), who: l.id,
       title: `${l.name} wants a rematch`,
-      line: `${l.type} type, six of them. ${l.stage === 'champion' ? 'Nobody has ever beaten Zeon twice.' : 'They have trained since you left.'}`,
+      line: `${l.type} type, six of them. ${l.stage === 'champion' ? 'He held that room for nineteen years, and he would like it back.' : 'They have trained since you left.'}`,
     };
   }),
   ...SHRINES.map((s): Challenge => ({
