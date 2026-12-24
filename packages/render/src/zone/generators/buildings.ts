@@ -17,7 +17,7 @@ import { Matrix4, Path, Shape, Vector3 } from 'three/webgpu';
 import type { BuildingSpec } from '../../contracts.js';
 import type { SurfaceId } from '../../materials/surfaces.js';
 import { isWindowSurface, windowCode } from '../../materials/windows.js';
-import { Parts, beam, box, card, extrude, lathe, propGeo, rectShape, trs, type V3 } from '../geo.js';
+import { Parts, beam, box, card, extrude, lathe, propGeo, rectShape, strip, trs, type V3 } from '../geo.js';
 import { createPrng, type Prng } from '../prng.js';
 import type { PropGeo } from '../types.js';
 import { drain, type Steps } from '../../steps.js';
@@ -42,6 +42,41 @@ export interface BuildingStyle {
   readonly overhang: number;
   /** Lower wall band in plinth stone up to this height (stone-built biomes use the full storey). */
   readonly stoneBand: number;
+  /** The colours its houses are painted in, one house after the other (`Parts.paint`; none = the surfaces' own). */
+  readonly paints?: readonly HousePaint[];
+  /** ... and its big houses: the gym. */
+  readonly grandPaint?: HousePaint;
+  /** A painted band under the eaves, studded in the style's metal. */
+  readonly cornice?: { readonly surface: SurfaceId; readonly color: string };
+  /** A lightning rod on every ridge: brass, a glass bead that crackles. */
+  readonly rods?: boolean;
+  /** Prayer wheels of its metal stand in the bays of a tall plinth. */
+  readonly wheels?: boolean;
+  /** Snow lies on its roofs. */
+  readonly snow?: boolean;
+  /** The long banners on a gym's front. */
+  readonly banner?: { readonly surface: SurfaceId; readonly cloth: string; readonly mark: string };
+}
+
+/** Surface → the colour it is painted (never a triplanar one). */
+export type HousePaint = Readonly<Partial<Record<SurfaceId, string>>>;
+
+/** The paint of a house: its number in its town picks it, so neighbours differ; a shop and a healer's take the ones after. */
+export function housePaint(st: BuildingStyle, spec: Pick<BuildingSpec, 'id' | 'kind'>): HousePaint | null {
+  if (spec.kind === 'crypt') return null;
+  if (spec.kind === 'gym' || spec.kind === 'landmark') return st.grandPaint ?? null;
+  const all = st.paints ?? [];
+  if (all.length === 0) return null;
+  const n = /(\d+)$/.exec(spec.id);
+  return all[(n !== null ? Number(n[1]) : spec.kind === 'shop' ? all.length - 1 : all.length - 2) % all.length] ?? null;
+}
+
+/** The height of a house's walls over its plinth's foot (y = 0). */
+export function wallTopOf(st: BuildingStyle, spec: Pick<BuildingSpec, 'kind' | 'floors'>): number {
+  const grand = spec.kind === 'gym' || spec.kind === 'landmark' || spec.kind === 'crypt';
+  const storey = st.storey * (grand ? 1.22 : 1);
+  const ground = spec.floors === 2 ? storey : storey * (grand ? 1.3 : 1);
+  return (grand ? 0.6 : 0.45) + ground + (spec.floors === 2 ? storey * 0.92 : 0);
 }
 
 const DEG = Math.PI / 180;
@@ -122,7 +157,8 @@ function faceOf(w: WallDef): V3 {
 }
 
 /** Timber framing on one wall: corner posts, bottom/top plates, studs at openings, braces in free bays. */
-function frameWall(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng, midRail: boolean): void {
+/** ... and the same frame flat on the wall of `far` (lod1): a house keeps its face past 24 m at the low preset. */
+function frameWall(parts: Parts, far: Parts, st: BuildingStyle, w: WallDef, p: Prng, midRail: boolean): void {
   if (st.frame === null) return;
   const f = st.frame;
   const L = w.length / 2;
@@ -130,7 +166,8 @@ function frameWall(parts: Parts, st: BuildingStyle, w: WallDef, p: Prng, midRail
   const bw = 0.17; const bt = 0.07;
   const face = faceOf(w);
   const at = (x: number, y: number): [number, number, number] => frontOf(w, x, y, z);
-  const bm = (a: V3, b: V3, width: number): void => beam(parts, f, a, b, width, bt, 0.02, face);
+  const out = (v: V3): V3 => [v[0] + face[0] * 0.02, v[1] + face[1] * 0.02, v[2] + face[2] * 0.02];
+  const bm = (a: V3, b: V3, width: number): void => { beam(parts, f, a, b, width, bt, 0.02, face); strip(far, f, out(a), out(b), width, face); };
   // plates
   bm(at(-L, 0.085), at(L, 0.085), bw);
   bm(at(-L, w.height - 0.085), at(L, w.height - 0.085), bw);
@@ -277,6 +314,29 @@ function roof(parts: Parts, st: BuildingStyle, surface: SurfaceId, kind: Buildin
   return { ridgeY, eaveY };
 }
 
+/** Snow on both slopes: a slab from the ridge down to a wavering edge, slid off lower here and there. */
+function roofSnow(parts: Parts, st: BuildingStyle, kind: BuildingSpec['roof'], w: number, d: number, wallTop: number, seed: number, steps: number): void {
+  const pitch = (kind === 'plate' ? 14 : kind === 'thatch' ? st.pitchDeg + 4 : st.pitchDeg) * DEG;
+  const ov = kind === 'thatch' ? st.overhang + 0.15 : st.overhang;
+  const T = (kind === 'thatch' ? 0.34 : kind === 'plate' ? 0.08 : 0.12) + 0.01;
+  const half = d / 2 + 0.02; const Ls = (half + ov) / Math.cos(pitch); const Wr = w + 2 * ov - 0.1;
+  for (const side of [1, -1] as const) {
+    const slope = new Vector3(0, Math.sin(pitch), -Math.cos(pitch) * side); const normal = new Vector3(0, Math.cos(pitch), Math.sin(pitch) * side);
+    const m = new Matrix4().makeBasis(new Vector3(side, 0, 0), slope, normal);
+    m.setPosition(0, wallTop - ov * Math.tan(pitch) + normal.y * T, side * (half + ov) + normal.z * T);
+    const s = new Shape();
+    s.moveTo(-Wr / 2, Ls + 0.1);
+    for (let k = 0; k <= steps; k++) {
+      const x = -Wr / 2 + (k / steps) * Wr;
+      const n = 0.5 + 0.28 * Math.sin(x * 1.1 + (seed % 97) + side) + 0.22 * Math.sin(x * 2.7 + (seed % 31) * side);
+      s.lineTo(x, Ls * (0.06 + 0.5 * n));
+    }
+    s.lineTo(Wr / 2, Ls + 0.1); s.lineTo(-Wr / 2, Ls + 0.1);
+    extrude(parts, 'snow', s, 0.15, 0.045, m, { bevelSegments: 1 });
+  }
+  box(parts, 'snow', 0, wallTop + half * Math.tan(pitch) + T * 0.9, 0, Wr, 0.2, 0.5, 0, 0.07);
+}
+
 /** A sloped canopy slab of `width` × `depth` over (x, y) on the wall z = zFace, on two brackets. */
 function hood(parts: Parts, st: BuildingStyle, surface: SurfaceId, x: number, y: number, zFace: number, width: number, depth: number, bracket?: SurfaceId): void {
   const a = 0.5;
@@ -298,13 +358,62 @@ function chimney(parts: Parts, st: BuildingStyle, x: number, z: number, y0: numb
   lathe(parts, st.plinth, [[0.14, 0], [0.16, 0.05], [0.12, 0.28], [0.15, 0.34], [0.1, 0.34]], { segments: 10, smooth: false }, trs(x, top + 0.12, z));
 }
 
+/** A house whose ground falls this far under it gets a flight of stairs. */
+const STAIR_DROP = 0.9;
+
 function steps(parts: Parts, st: BuildingStyle, x: number, zFace: number, plinthTop: number, drop: number, width: number, m?: Matrix4): void {
   const n = Math.max(1, Math.round((plinthTop + drop * 0.5) / 0.2));
+  if (drop > STAIR_DROP) {
+    // the house stands well above the way to it: one flight all the way down between stone cheeks (it was a block with a few steps on top)
+    const up = (plinthTop + drop) / n; const W = width + 0.5;
+    for (let k = 0; k < n; k++) box(parts, st.plinth, x, -drop - 0.15, zFace + (0.34 * (n - k)) / 2, W, 0.15 + up * (k + 1), 0.34 * (n - k), 0, 0.03, m);
+    const run = 0.34 * n;
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 4; k++) box(parts, st.plinth, x + s * (W / 2 + 0.2), -drop - 0.15, zFace + run * (1 - (k + 0.5) / 4), 0.42, 0.55 + ((plinthTop + drop) * (k + 1)) / 4, run / 4 + 0.02, 0, 0.04, m);
+      box(parts, st.trim, x + s * (W / 2 + 0.2), -drop + 0.4 + (plinthTop + drop) / 4, zFace + run * 0.875, 0.5, 0.1, run / 4 + 0.1, 0, 0.02, m);
+    }
+    return;
+  }
   const rise = plinthTop / n;
   for (let k = 0; k < n; k++) {
     const depth = 0.34 * (n - k);
     box(parts, st.plinth, x, -drop - 0.1, zFace + depth / 2, width + 0.2 - k * 0.06, drop + 0.1 + rise * (k + 1), depth, 0, 0.03, m);
   }
+}
+
+/** Two long swallow-tailed banners on the front of a big house, one each side of its door where the fewest windows are. */
+function banners(tiers: readonly Parts[], b: NonNullable<BuildingStyle['banner']>, pole: SurfaceId, fronts: readonly WallDef[], door: Opening, hw: number, wallTop: number, z: number): void {
+  const w = 0.95; const top = wallTop - 0.35; const h = Math.min(4.6, wallTop - 2.1);
+  for (const s of [-1, 1]) {
+    let at = 0; let least = Infinity;
+    for (let x = Math.max(door.w / 2 + 0.75, 0); x < hw - 0.75; x += 0.1) {
+      let hit = 0;
+      for (const f of fronts) for (const o of f.openings) hit += Math.max(0, Math.min(o.x + o.w / 2, s * x + door.x + w / 2) - Math.max(o.x - o.w / 2, s * x + door.x - w / 2));
+      if (hit < least - 1e-3) { least = hit; at = s * x + door.x; }
+    }
+    for (const parts of tiers) {
+      beam(parts, pole, [at - w / 2 - 0.12, top + 0.04, z], [at + w / 2 + 0.12, top + 0.04, z], 0.07, 0.07, 0.015);
+      drape(parts.paint(b.cloth), b.surface, at, top, z, w, h, 0.5);
+      // a band and a diamond in the other colour
+      parts.paint(b.mark);
+      strip(parts, b.surface, [at - w / 2, top - 0.42, z + 0.03], [at + w / 2, top - 0.42, z + 0.03], 0.12, [0, 0, 1]);
+      const cy = top - h * 0.42;
+      parts.tri(b.surface, [at - 0.3, cy, z + 0.03, at + 0.3, cy, z + 0.03, at, cy + 0.48, z + 0.03], [0, 0, 1], CLOTH_UV);
+      parts.tri(b.surface, [at + 0.3, cy, z + 0.03, at - 0.3, cy, z + 0.03, at, cy - 0.48, z + 0.03], [0, 0, 1], CLOTH_UV);
+      parts.paint(null);
+    }
+  }
+}
+
+/** Texture coordinates of a triangle in the middle of a cloth card: weave, no hem and no cut edge. */
+const CLOTH_UV = [0.3, 0.3, 0.7, 0.3, 0.5, 0.7] as const;
+
+/** A cloth `w` × `h` hanging from (x, top) in front of z, its tail notched by `notch`. */
+function drape(parts: Parts, surface: SurfaceId, x: number, top: number, z: number, w: number, h: number, notch: number): void {
+  const n: V3 = [0, 0, 1]; const l = x - w / 2; const q = x + w / 2; const b = top - h;
+  parts.tri(surface, [l, b, z, q, top, z, l, top, z], n, [0.2, 0.2, 0.8, 0.8, 0.2, 0.8]);
+  parts.tri(surface, [l, b, z, x, b + notch, z, q, top, z], n, [0.2, 0.2, 0.5, 0.3, 0.8, 0.8]);
+  parts.tri(surface, [x, b + notch, z, q, b, z, q, top, z], n, [0.5, 0.3, 0.8, 0.2, 0.8, 0.8]);
 }
 
 /** Openings for a wall of `length`: a door (front) and 1–3 windows spaced evenly, seeded. */
@@ -389,12 +498,20 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
   for (const [wi, wd] of walls.entries()) {
     wallSolid(L0, wd, true);
     wallSolid(L1, { ...wd, openings: [] }, false);
-    frameWall(L0, st, wd, p, wd.height > 2.4);
+    frameWall(L0, L1, st, wd, p, wd.height > 2.4);
     dressOpenings(L0, st, wd, p, spec.seed, wi * PANES_PER_WALL + 1);
     // lod1: flush panes and a door slab on the solid wall
     for (const [k, op] of wd.openings.entries()) {
       const surf = op.kind === 'door' || op.kind === 'arch' ? DOORWAY_SURFACE : st.glass;
       box(L1, surf, op.x, op.y, 0.005, op.w, op.h, 0.03, 0, 0.01, wd.m, paneUv(surf, spec.seed, wi * PANES_PER_WALL + 1 + k, op.h));
+      if (op.kind !== 'window') continue;
+      // its frame, its glazing bars and its shutters, flat
+      const fc = faceOf(wd); const fr = st.frame ?? st.trim; const q = (x: number, y: number): V3 => frontOf(wd, x, y, 0.045);
+      const [xa, xb, ya, yb] = [op.x - op.w / 2, op.x + op.w / 2, op.y, op.y + op.h];
+      strip(L1, fr, q(xa - 0.05, ya), q(xa - 0.05, yb), 0.1, fc); strip(L1, fr, q(xb + 0.05, ya), q(xb + 0.05, yb), 0.1, fc);
+      strip(L1, fr, q(xa - 0.12, yb + 0.06), q(xb + 0.12, yb + 0.06), 0.12, fc); strip(L1, st.sill, q(xa - 0.13, ya - 0.04), q(xb + 0.13, ya - 0.04), 0.09, fc);
+      strip(L1, fr, q(op.x, ya), q(op.x, yb), 0.05, fc); strip(L1, fr, q(xa, ya + op.h * 0.55), q(xb, ya + op.h * 0.55), 0.05, fc);
+      if (op.shutters) for (const s of [-1, 1]) strip(L1, st.door, q(op.x + s * (op.w * 0.75 + 0.08), ya), q(op.x + s * (op.w * 0.75 + 0.08), yb), op.w / 2, fc);
     }
     yield 'building:wall';
   }
@@ -422,6 +539,18 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
   // roof
   const roofDepth = floors === 2 ? upperD : d;
   const r0 = roof(L0, st, roofSurface, spec.roof, w, roofDepth, wallTop, true);
+  if (st.snow === true && !crypt) for (const parts of [L0, L1, L2]) roofSnow(parts, st, spec.roof, w, roofDepth, wallTop, spec.seed, parts === L0 ? 16 : 10);
+  if (st.rods === true && !crypt) for (const parts of [L0, L1]) for (const s of grand ? [-1, 1] : [spec.seed % 2 === 0 ? 1 : -1]) {
+    const m = trs(s * (hw - 0.5), r0.ridgeY, 0); const near = parts === L0 ? 8 : 5;
+    lathe(parts, st.metal, [[0.16, 0], [0.12, 0.18], [0.04, 0.3], [0.03, 1.7], [0.001, 2.3]], { segments: near, smooth: false }, m);
+    for (const y of [0.62, 0.84, 1.06]) lathe(parts, 'insulator_glass', [[0.04, y - 0.07], [0.15, y], [0.04, y + 0.05]], { segments: near, smooth: false }, m);
+    lathe(parts, 'lightning_glass', [[0.001, 1.42], [0.13, 1.55], [0.001, 1.72]], { segments: 6, smooth: false }, m);
+  }
+  if (st.cornice !== undefined && !crypt) {
+    for (const parts of [L0, L1]) { box(parts.paint(st.cornice.color), st.cornice.surface, 0, wallTop - 0.5, 0, w + 0.16, 0.44, roofDepth + 0.16, 0, 0.03); parts.paint(null); }
+    for (const sz of [-1, 1]) for (let x = -hw + 0.35; x < hw - 0.2; x += 0.7) box(L0, st.metal, x, wallTop - 0.35, sz * (roofDepth / 2 + 0.09), 0.14, 0.14, 0.05, 0, 0.02);
+    for (const sx of [-1, 1]) for (let z = -roofDepth / 2 + 0.35; z < roofDepth / 2 - 0.2; z += 0.7) box(L0, st.metal, sx * (hw + 0.09), wallTop - 0.35, z, 0.05, 0.14, 0.14, 0, 0.02);
+  }
   roof(L1, st, roofSurface, spec.roof, w, roofDepth, wallTop, false);
   roof(L2, st, roofSurface, spec.roof, w, roofDepth, wallTop, false);
   // gable infill for lod1/lod2 (solid walls have no gable in lod2)
@@ -484,6 +613,29 @@ export function* houseSteps(style: BuildingStyle, spec: BuildingSpec, o: HouseOp
     // accent emblem disc on the gable (gym type colour through an emissive surface)
     lathe(L0, o.accent, [[0.001, 0], [0.34, 0.001], [0.34, 0.06], [0.001, 0.07]], { segments: 12, smooth: false }, trs(0, wallTop + rise * 0.45, hd + 0.02 + jetty).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
   }
+
+  if (grand && !crypt && st.banner !== undefined && doorOp) banners([L0, L1], st.banner, st.metal, walls.filter((q) => q.m.elements[10]! > 0.99), doorOp, hw, wallTop, jetty + hd + 0.1);
+  // a tall plinth is a wall of its own: buttresses, and a moulding where the house begins
+  if (drop > STAIR_DROP) {
+    for (const [side, len] of [['front', w], ['back', w], ['left', d], ['right', d]] as const) {
+      const m = wallMatrix(side, hw + 0.12, hd + 0.12, 0); const c = Math.max(2, Math.round(len / 2.6));
+      for (const parts of [L0, L1]) for (let k = 0; k <= c; k++) {
+        const x = -len / 2 + (k * len) / c;
+        if (side === 'front' && doorOp && Math.abs(x - doorOp.x) < doorOp.w / 2 + 0.7) continue;
+        box(parts, st.plinth, x, -drop - 0.3, 0, 0.5, P + drop + 0.12, 0.42, 0, 0.06, m);
+        if (st.wheels !== true || k === c) continue;
+        for (const u of [0.32, 0.68]) {
+          const wx = x + (u * len) / c; const y = P - 1.75;
+          if (side === 'front' && doorOp && Math.abs(wx - doorOp.x) < doorOp.w / 2 + 0.95) continue;
+          lathe(parts, st.metal, [[0.001, 0], [0.24, 0.02], [0.24, 0.1], [0.21, 0.14], [0.21, 0.76], [0.24, 0.8], [0.24, 0.88], [0.001, 0.94]], { segments: parts === L0 ? 12 : 6, smooth: false }, m.clone().multiply(trs(wx, y, 0.24)));
+          for (const v of [-0.06, 0.98]) box(parts, st.door, wx, y + v, 0.2, 0.62, 0.08, 0.5, 0, 0.02, m);
+        }
+      }
+    }
+    for (const parts of [L0, L1]) box(parts, st.trim, 0, P - 0.16, 0, w + 0.5, 0.14, d + 0.5, 0, 0.03);
+  }
+  const paint = housePaint(st, spec);
+  if (paint !== null) for (const [s, hex] of Object.entries(paint)) for (const parts of [L0, L1, L2]) parts.repaint(s as SurfaceId, hex);
 
   yield 'building:dressing';
   const order: SurfaceId[] = [st.wall, st.upperWall, roofSurface, st.plinth, ...(st.frame ? [st.frame] : []), st.door, st.glass, st.litGlass, st.trim, st.sill, st.metal];

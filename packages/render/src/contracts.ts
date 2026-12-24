@@ -343,6 +343,8 @@ export interface CameraRig {
   setAdventure?(on: boolean, ms?: number): void;
   /** A vertical drag in the adventure view tilts it (radians, up positive). */
   tiltBy?(rad: number): void;
+  /** The adventure view's tilt itself (rad, down negative), in or out of that view; null = the one it starts with. */
+  tiltTo?(rad: number | null): void;
   /** The adventure view swings round behind a walking trainer (their heading in the diorama yaw convention; per frame). */
   trail?(heading: number, dtMs: number): void;
   /** First-person view (render IMPLEMENTATION-NOTES): the look (diorama yaw convention, pitch in radians) or null = the diorama. */

@@ -34,6 +34,11 @@ export interface SurfaceExtras {
    * baked maps and the harvest-level vertex colour are unchanged. Per channel where the hue is off too (`dirt`).
    */
   readonly albedoCal?: number | readonly [number, number, number];
+  /**
+   * 0..1: how far every texel is drawn to the surface's own albedo. A bake whose speckle or cracks are loud from eye level (the
+   * barnacles of the coast's roads read as noise, the pits of cloud stone as mould) keeps its relief and loses the din.
+   */
+  readonly albedoSoft?: number;
   /** World effects (§10.7.8): walkers push this card aside (the tall grass card: tall grass, tufts, clumps). */
   readonly pushable?: boolean;
   /** World effects (§10.7.8), water only: shore foam and caustics strengths 0..1 (default 0.6 each). */
@@ -60,8 +65,9 @@ export const SURFACE_EXTRAS: Readonly<Partial<Record<SurfaceId, SurfaceExtras>>>
   // M3 review fixes: high-albedo ground and stone (audit M3-all-10 / R-all-5 / R-all-4)
   snow: { albedoCal: 0.84 },
   salt_sand: { albedoCal: 0.88 },
-  sky_marble: { albedoCal: 0.82 },
-  cloud_stone: { albedoCal: 0.86 },
+  sky_marble: { albedoCal: 0.82, albedoSoft: 0.35 },
+  cloud_stone: { albedoCal: 0.86, albedoSoft: 0.8 },
+  barnacle_stone: { albedoSoft: 0.7 },
   bone_chalk: { albedoCal: 0.86 },
   plaza_pale_stone: { albedoCal: 0.84 },
   sun_marble: { albedoCal: 0.86 },

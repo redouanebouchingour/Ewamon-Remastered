@@ -28,6 +28,10 @@ export interface PropStyle {
   readonly leaf: SurfaceId;
   readonly rock: SurfaceId;
   readonly water: SurfaceId | null;
+  /** The colour its square's bands and spokes are painted in, where the paving is the square's own stone. */
+  readonly paving?: string;
+  /** The two colours of a stall's striped awning (none = the cloth's own). */
+  readonly awning?: readonly [string, string];
 }
 
 /** Three tiers from one builder callback `(parts, tier)`. */
@@ -345,7 +349,23 @@ export function buildStall(st: PropStyle, seed: number): PropGeo {
     box(parts, st.wood, 0, 0.82, 0.2, 2.7, 0.08, 1.0, 0, 0.02);
     box(parts, st.wood, 0, 0, 0.62, 2.7, 0.84, 0.05, 0, 0.015);
     const X = new Vector3(1, 0, 0); const Y = new Vector3(0, -Math.sin(0.28), Math.cos(0.28)); const Z = new Vector3().crossVectors(X, Y);
-    extrude(parts, st.cloth, rectShapeLocal(0, 0, 3.0, 1.75), 0.05, 0.015, new Matrix4().makeBasis(X, Y, Z).setPosition(-1.5, 2.6, -0.95));
+    const roof = new Matrix4().makeBasis(X, Y, Z).setPosition(-1.5, 2.6, -0.95);
+    if (st.awning === undefined) extrude(parts, st.cloth, rectShapeLocal(0, 0, 3.0, 1.75), 0.05, 0.015, roof);
+    else {
+      // striped, with a scalloped valance over the counter
+      const n = 6; const w = 3.0 / n; const e = new Vector3(0, 1.75, 0.02).applyMatrix4(roof);
+      for (let k = 0; k < n; k++) {
+        parts.paint(st.awning[k % 2]!);
+        extrude(parts, st.cloth, rectShapeLocal(k * w, 0, (k + 1) * w, 1.75), 0.05, 0.004, roof, { uvScale: 0.16, uvOffset: [0.3, 0.3] });
+        const x = -1.5 + k * w;
+        for (const f of [1, -1]) {
+          const q = (a: readonly number[], b: readonly number[], c: readonly number[]): void => { parts.tri(st.cloth, f > 0 ? [...a, ...b, ...c] : [...a, ...c, ...b], [0, 0, f], [0.3, 0.7, 0.4, 0.3, 0.7, 0.7]); };
+          const [l, r, m] = [x, x + w, x + w / 2]; const [t0, t1] = [e.y, e.y - 0.2];
+          q([l, t0, e.z], [l, t1, e.z], [r, t0, e.z]); q([r, t0, e.z], [l, t1, e.z], [r, t1, e.z]); q([l, t1, e.z], [m, t1 - 0.12, e.z], [r, t1, e.z]);
+        }
+      }
+      parts.paint(null);
+    }
     if (tier === 0) for (let k = 0; k < 5; k++) {
       const x = -1.0 + k * 0.5;
       lathe(parts, st.wood, [[0.16, 0], [0.19, 0.1], [0.16, 0.2]], { segments: 8, capTop: true }, trs(x, 0.86, 0.1 + (p.next() - 0.5) * 0.2));

@@ -255,7 +255,7 @@ export function createMaterialLibraryWith(deps: LibraryDeps): MaterialLibrary {
   const bindSet = (rec: Rec, set: TextureSet): void => {
     assign(rec, set.albedo, set.orm, set.normal);
     const metres = manifest?.surfaces[rec.def.id]?.metres ?? defaultMetres(rec.def);
-    applyBakedParams(rec.params, rec.def, metres, surfaceExtras(rec.def.id).albedoCal ?? 1);
+    applyBakedParams(rec.params, rec.def, metres, surfaceExtras(rec.def.id).albedoCal ?? 1, surfaceExtras(rec.def.id).albedoSoft ?? 0);
     rec.bound = set.tier;
   };
 

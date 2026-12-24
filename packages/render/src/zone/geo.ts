@@ -19,7 +19,12 @@ class Acc {
   readonly pos: number[] = [];
   readonly nrm: number[] = [];
   readonly uv: number[] = [];
+  /** Paint runs `[first vertex, linear r, g, b]`, in order; none = the surface's own colour throughout. */
+  readonly runs: PaintRun[] = [];
 }
+
+type PaintRun = readonly [from: number, r: number, g: number, b: number];
+const samePaint = (a: PaintRun | null, r: number, g: number, b: number): boolean => a !== null && Math.abs(a[1] - r) + Math.abs(a[2] - g) + Math.abs(a[3] - b) < 1e-5;
 
 export interface AddOpts {
   /** Swap u and v (wood grain along beams). */
@@ -34,6 +39,41 @@ export interface AddOpts {
 export class Parts {
   private readonly map = new Map<SurfaceId, Acc>();
   private readonly orderSeen: SurfaceId[] = [];
+  private brush: string | null = null;
+
+  /**
+   * What is added from here on is painted `hex` (null = the surface's own colour again). Paint is the colour the surface's
+   * texture is re-toned to (`materials/graph.ts` paint: the vertex colour over the surface's albedo), so a red wall is still
+   * plaster and costs no material. Not for the ground's triplanar surfaces.
+   */
+  paint(hex: string | null): this { this.brush = hex; return this; }
+
+  /** Paints all of `surface` that is here already (a house's walls once they stand). */
+  repaint(surface: SurfaceId, hex: string): void {
+    const a = this.map.get(surface);
+    if (a === undefined) return;
+    linearRgb(hex, _v);
+    a.runs.length = 0;
+    a.runs.push([0, _v.x, _v.y, _v.z]);
+  }
+
+  /** Starts a run of the brush's colour at the end of `a` (a surface never painted keeps no runs). */
+  private dip(s: SurfaceId, a: Acc): void {
+    if (this.brush === null && a.runs.length === 0) return;
+    linearRgb(this.brush ?? surfaceDef(s).albedo, _v);
+    this.run(s, a, _v.x, _v.y, _v.z);
+  }
+
+  private run(s: SurfaceId, a: Acc, r: number, g: number, b: number): void {
+    const n = a.pos.length / 3;
+    const last = a.runs[a.runs.length - 1] ?? null;
+    if (last === null) {
+      const own = linearRgb(surfaceDef(s).albedo, new Vector3());
+      if (samePaint([0, own.x, own.y, own.z], r, g, b)) return;
+      if (n > 0) a.runs.push([0, own.x, own.y, own.z]);
+    } else if (samePaint(last, r, g, b)) return;
+    a.runs.push([n, r, g, b]);
+  }
 
   private acc(s: SurfaceId): Acc {
     let a = this.map.get(s);
@@ -69,7 +109,10 @@ export class Parts {
     const count = idx ? idx.count : pos.count;
     const us = o.uvScale ?? 1;
     const uo = o.uvOffset ?? [0, 0];
+    const col = g.getAttribute('color');   // a built prop's slice brings its own paint
+    if (!col) this.dip(surface, a);
     for (let t = 0; t < count; t += 3) {
+      if (col) { const i = idx ? idx.getX(t) : t; this.run(surface, a, col.getX(i), col.getY(i), col.getZ(i)); }
       for (let k = 0; k < 3; k++) {
         const kk = flip ? (k === 0 ? 0 : 3 - k) : k;
         const i = idx ? idx.getX(t + kk) : t + kk;
@@ -89,6 +132,7 @@ export class Parts {
   /** Appends one triangle (positions, one shared normal or per-vertex normals, uvs). */
   tri(surface: SurfaceId, p: readonly number[], n: readonly number[], uv: readonly number[]): this {
     const a = this.acc(surface);
+    this.dip(surface, a);
     for (let k = 0; k < 9; k++) a.pos.push(p[k]!);
     if (n.length === 3) for (let k = 0; k < 3; k++) a.nrm.push(n[0]!, n[1]!, n[2]!); else for (let k = 0; k < 9; k++) a.nrm.push(n[k]!);
     for (let k = 0; k < 6; k++) a.uv.push(uv[k]!);
@@ -100,6 +144,15 @@ export class Parts {
     for (const s of other.orderSeen) {
       const src = other.map.get(s)!;
       const dst = this.acc(s);
+      const at = dst.pos.length / 3;
+      if (src.runs.length > 0 || dst.runs.length > 0) {
+        const own = linearRgb(surfaceDef(s).albedo, new Vector3());
+        if (src.runs[0]?.[0] !== 0) this.run(s, dst, own.x, own.y, own.z);
+        for (const [from, cr, cg, cb] of src.runs) {
+          if (dst.runs.length === 0 && at + from > 0) dst.runs.push([0, own.x, own.y, own.z]);
+          dst.runs.push([at + from, cr, cg, cb]);
+        }
+      }
       if (!m) { pushAll(dst.pos, src.pos); pushAll(dst.nrm, src.nrm); pushAll(dst.uv, src.uv); continue; }
       _nm.getNormalMatrix(m);
       const flip = m.determinant() < 0;
@@ -140,7 +193,11 @@ export class Parts {
       if (n === 0) continue;
       pos.set(a.pos, v0 * 3); nrm.set(a.nrm, v0 * 3); uv.set(a.uv, v0 * 2);
       linearRgb(surfaceDef(s).albedo, _v);
-      for (let i = 0; i < n; i++) { col[(v0 + i) * 3] = _v.x; col[(v0 + i) * 3 + 1] = _v.y; col[(v0 + i) * 3 + 2] = _v.z; }
+      let next = 0;
+      for (let i = 0; i < n; i++) {
+        while (next < a.runs.length && a.runs[next]![0] <= i) { const q = a.runs[next++]!; _v.set(q[1], q[2], q[3]); }
+        col[(v0 + i) * 3] = _v.x; col[(v0 + i) * 3 + 1] = _v.y; col[(v0 + i) * 3 + 2] = _v.z;
+      }
       g.addGroup(v0, n, slots === undefined ? surfaces.length : slots.indexOf(s));
       groups.push({ surface: s, start: v0, count: n });
       surfaces.push(s);
@@ -286,6 +343,17 @@ export function beam(parts: Parts, surface: SurfaceId, a: V3, b: V3, w: number, 
   _bm.makeBasis(_fx, _dir, _fz).setPosition(_a);
   const m = parent ? _bm.clone().premultiply(parent) : _bm.clone();
   parts.add(surface, chamferBox(w, len, t, c), m, { swapUV: true, uvOffset: [a[0] * 0.37 + a[2] * 0.21, a[1] * 0.53] });
+}
+
+/** A flat strip from `a` to `b`, `w` wide and facing `face`: a beam as two triangles, for what is far away. */
+export function strip(parts: Parts, surface: SurfaceId, a: V3, b: V3, w: number, face: V3): void {
+  const d = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const len = d.length();
+  if (len < 1e-4) return;
+  const s = new Vector3().crossVectors(d.divideScalar(len), _fz.set(face[0], face[1], face[2])).normalize().multiplyScalar(w / 2);
+  const P = [[a[0] + s.x, a[1] + s.y, a[2] + s.z], [b[0] + s.x, b[1] + s.y, b[2] + s.z], [b[0] - s.x, b[1] - s.y, b[2] - s.z], [a[0] - s.x, a[1] - s.y, a[2] - s.z]] as const;
+  parts.tri(surface, [...P[0], ...P[1], ...P[2]], face, [0, 0, 0, len, w, len]);
+  parts.tri(surface, [...P[0], ...P[2], ...P[3]], face, [0, 0, w, len, w, 0]);
 }
 
 /** Axis-aligned chamfered box placed with its bottom centre at (x, y, z) and yaw. */

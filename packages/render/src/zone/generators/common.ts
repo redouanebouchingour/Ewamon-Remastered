@@ -36,7 +36,7 @@ export function addPropTier(parts: Parts, g: PropGeo, tier: 0 | 1 | 2, m?: Matri
 /** A non-indexed geometry's vertex range as its own geometry (temporary). */
 function sliceGeometry(g: BufferGeometry, start: number, count: number): BufferGeometry {
   const out = new BufferGeometry();
-  for (const name of ['position', 'normal', 'uv'] as const) {
+  for (const name of ['position', 'normal', 'uv', 'color'] as const) {
     const a = g.getAttribute(name);
     if (!a) continue;
     const arr = (a.array as Float32Array).subarray(start * a.itemSize, (start + count) * a.itemSize);

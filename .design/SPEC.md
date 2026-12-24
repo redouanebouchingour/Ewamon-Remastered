@@ -3656,6 +3656,10 @@ m.colorNode     = vec4(mix(alb.rgb.mul(p.albedoScale).add(p.albedoBias), vertexC
 // amended 2026-10-11 (M3 town art): albedoScale = SurfaceExtras.albedoCal (0.82–0.88 for snow, salt_sand, sky_marble, cloud_stone,
 // bone_chalk, plaza_pale_stone, sun_marble; 1 otherwise) once the set is bound. A card surface first re-tones toward the zone's
 // Palette.grassTone: rgb = mix(rgb, luminance(rgb) · tone.xyz, tone.w), one vec4 uniform (no program change)
+// amended 2026-12-24 (paint): on a surface that is not triplanar, a vertex colour that differs from the surface's own albedo is
+// PAINT: rgb = vertexColor · luminance(rgb) / luminance(albedo), so the texture keeps its light and dark and takes the hue; an
+// emissive surface's light is multiplied by vertexColor / albedo. albedoScale / albedoBias also carry SurfaceExtras.albedoSoft
+// (0..1, how far a loud bake is drawn to its own mean colour; the baked occlusion is lifted by as much)
 m.normalNode    = mix(normalMap(nrm, float(1)), normalView, h).normalize();         // normalMap() is VIEW space; level 2 = geometry normal (face normal when unwelded)
 m.roughnessNode = mix(orm.g.mul(p.roughScale).add(p.roughBias), float(0.95), h);   // level 2 = flat rough
 m.metalnessNode = mix(orm.b.mul(p.metalScale).add(p.metalBias), float(0), h);
@@ -4157,6 +4161,8 @@ Prop kinds for `PropPlacement.kind` in the grove set: `tree_oak`, `tree_birch`, 
 `water_pond`/`sea_water`/… are `MeshPhysicalNodeMaterial` with `transmission`, `roughnessNode = float(0.05)`, `normalNode = normalMap(texture(set.normal, uv().add(vec2(u.windTime.mul(0.012), u.windTime.mul(0.007)))), 0.35)` blended with a second sample at 0.7× scale scrolling the other way; depth tint `mix(shallow, deep, saturate(depthBelow / 2.5))` where `depthBelow` is the terrain height sampled into a vertex attribute at build time (no depth-buffer read). `castShadow = false`, `receiveShadow = true`. Harvest level 2 collapses it to the flat vertex colour like every other surface.
 
 ### 10.5.7 Scatter, LOD, culling
+
+**What makes a town itself** (added 2026-12-24). A biome's `BuildingStyle` may name house paints (one per house number, so neighbours differ), a cornice, gym banners, snow, ridge rods; a house whose ground falls more than 0.9 m under it gets a flight of stairs; `lod1` keeps frame, window frames and shutters as flat strips. `townscape.ts` adds, for salt, sky, storm and marrow towns, the lines from the landmark to the houses and lamps (pennants, prayer flags, cables, an ore ropeway), Saltmourn's boats and what stands on the horizon (peaks, pylons, giant bones). None of it is ground: lines keep 2.7 m over it, boats lie on water nobody walks, the horizon stands outside the walkable square; no collider, no plan or heightfield input, no new material.
 
 **Grass blades** (amended 2026-12-10, M2-sprite-edge-2 / M2-link-east-5 / M3-all-4). `tall_grass` and `grass_tuft` are clumps of tapered blades, not crossed cards: each blade is a two-sided strip of 2–3 quads ending in a tip triangle, cut from one painted blade column of the `tall_grass` texture, its root inside a disc, yawed on the golden angle, splayed, bent and combed by the biome's `GrassShape` (`GRASS_SHAPES[biome]`: height range, blade counts per tier, width, splay, bend, comb). Wind and push read `uv().y` as before. Tall grass: lod0 ≥ 60 triangles (the biome's blade count × 3 segments), lod1 fewer blades × 2 segments, lod2 two crossed cards (far tier only). Tufts: lod0 short blades × 2 segments, lod1 half of them × 1 segment, lod2 two cards leaning back 0.5 rad. Salt grows tall sparse dune grass, storm dense sedge, cinder and marrow short dry stubble, sky low frosted tufts; the colour stays `Palette.grassTone` (§10.5.3). `grass-blades.test.ts`.
 

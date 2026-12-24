@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `10-render.md` §10.2.4, §10.5.4 · Four towns with a face
+Why: `HANDOFF.md` open item 3: saltmourn, skyrend, stormrook and marrowdig were below Mirevale's bar. Side by side at eye level the reasons were the same in all four: one colour over everything (the library had surfaces but no paint), a landmark whose head was out of the picture and whose foot was blank, nothing over the square, nothing on the horizon.
+Evidence: render `townscape.test.ts` (paint through every merge, clearance of the lines, boats on water, the horizon outside), content `arrivalViews.test.ts`; four spots per town at 12, 18:30 and 21:30, before and after, at quality low.
+Affects: `packages/render/src/{zone/{geo,builder,layout,palettes}.ts,zone/generators/{townscape,buildings,props,dressing,common,set,salt,sky,storm,marrow}.ts,materials/{graph,library,surfaces}.ts,terrain/mesh.ts,camera/rig.ts,contracts.ts}`; `packages/content/src/data/arrivalViews.ts`; `packages/client/src/scene/World3D.ts`.
+
 ## 2026-12-24 · `20-client.md` §20.7.3, §20.9.1, §20.10.2, §20.10.3; `40-pipelines.md` §40.6 · What a first visit downloads
 Why: many people are about to open the page for the first time on a home line. The front page's script held all of the game's content (418 KB gzipped of a budget of 180), a new player got 26 MB of other biomes' textures right after the first view, nothing outside the scripts told a browser how long it may keep it, and a missing file was answered with the page, kept for a year.
 Evidence: client `public-assets.test`, `game-prefetch.test`, `audio-stems.test` (a stem that joins in phase), `landing.test`; the visits measured before and after in headless Chrome (client IMPLEMENTATION-NOTES "What a visit downloads").

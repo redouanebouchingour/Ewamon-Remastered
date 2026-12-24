@@ -154,7 +154,7 @@ import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
-import { OPENING, OPENING_EXIT, arrivalViewYaw, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
+import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
@@ -1498,13 +1498,14 @@ class World implements World3D {
   }
 
   /**
-   * A player who appears at a town's arrival point sees it from the side chosen for it (content `arrivalViewYaw`: the square ahead,
+   * A player who appears at a town's arrival point sees it from the side chosen for it (content `arrivalViewAt`: the square ahead,
    * no market stall before the lens); anywhere else, and from above, the camera keeps the yaw it has.
    */
   private faceArrival(r: Renderer, zoneId: ZoneId, at: { readonly x: number; readonly z: number }): void {
-    const yaw = useViewStore.getState().view === 'topdown' ? null : arrivalViewYaw(zoneId, at.x, at.z);
-    if (yaw === null) return;
-    r.camera.orbitBy?.((yaw * Math.PI) / 180 - ((r.camera as unknown as { dioramaYaw?: number }).dioramaYaw ?? 0));
+    const v = useViewStore.getState().view === 'topdown' ? null : arrivalViewAt(zoneId, at.x, at.z);
+    if (v === null) return;
+    if (v.pitchDeg !== undefined) r.camera.tiltTo?.((v.pitchDeg * Math.PI) / 180);
+    r.camera.orbitBy?.((v.yawDeg * Math.PI) / 180 - ((r.camera as unknown as { dioramaYaw?: number }).dioramaYaw ?? 0));
   }
 
   /**

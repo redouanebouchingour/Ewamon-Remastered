@@ -5,10 +5,11 @@
  * a lantern on its broken mast).
  */
 import { Matrix4, Shape } from 'three/webgpu';
-import { beam, box, extrude, lathe } from '../geo.js';
+import { beam, box, extrude, lathe, strip, trs } from '../geo.js';
 import { createPrng } from '../prng.js';
 import type { BuildingStyle } from './buildings.js';
-import { blockRing, finish, hangingLantern, spLights, tiers3, tower } from './common.js';
+import { blockRing, finish, hangingLantern, spLights, tiers3 } from './common.js';
+import { buoy } from './townscape.js';
 import { TREE_SHAPES } from './nature.js';
 import type { PropStyle } from './props.js';
 import type { BiomeSet, SetPieceContext } from './set.js';
@@ -19,20 +20,47 @@ export const SALT_BUILDING: BuildingStyle = {
   sill: 'driftwood', trim: 'harbour_plank', chimney: 'barnacle_stone', metal: 'lantern_metal', greenery: null,
   roofs: { slate: 'slate_roof', thatch: 'thatch', tile: 'slate_roof', plate: 'harbour_plank' },
   storey: 2.6, pitchDeg: 40, overhang: 0.3, stoneBand: 0.7,
+  // a fishing town paints its houses so its boats find them: no two neighbours alike, doors and shutters in the boats' colours
+  paints: [
+    { plaster: '#d08a72', harbour_plank: '#e9dfc9' },
+    { plaster: '#e6c27c', harbour_plank: '#2f6277' },
+    { plaster: '#8fb7bf', harbour_plank: '#f0e6d2' },
+    { plaster: '#e8dfcc', harbour_plank: '#a83c30' },
+    { plaster: '#a9c4a4', harbour_plank: '#3f5f6b' },
+    { plaster: '#d9a58c', harbour_plank: '#356a63' },
+    { plaster: '#dfe4df', harbour_plank: '#2f7f86' },
+    { plaster: '#e2b06a', harbour_plank: '#7f3a34' },
+  ],
+  grandPaint: { plaster: '#e4e6de', harbour_plank: '#24576d', driftwood: '#5f7f88' },
+  banner: { surface: 'sailcloth', cloth: '#1f5f86', mark: '#efe6d0' },
 };
 
 export const SALT_PROPS: PropStyle = {
   wood: 'harbour_plank', metal: 'lantern_metal', stone: 'barnacle_stone', housingGlass: 'glass_warm', glow: 'glass_warm', crystal: 'glass_warm', candle: 'glass_warm',
-  cloth: 'sailcloth', soil: 'salt_sand', leaf: 'tall_grass', rock: 'wet_rock', water: 'sea_water',
+  cloth: 'sailcloth', awning: ['#b23a2c', '#efe6d2'], soil: 'salt_sand', leaf: 'tall_grass', rock: 'wet_rock', water: 'sea_water',
 };
 
 /** `salt_lighthouse`: stone base, whitewashed lathed tower, gallery with rail, glass lamp room (housing at 12.4 m), cap. */
 function lighthouse(ctx: SetPieceContext): PropGeo {
   const t = tiers3();
   const [L0] = t;
+  // banded white and red to where the ships look for it; the tower tapers from 2.5 m to 2.07 m
+  const rad = (y: number): number => 2.3 - (0.23 * (y - 1)) / 9.8;
+  const RED = '#b23a2c'; const WHITE = '#ece5d6';
   for (const [k, parts] of t.entries()) {
     const seg = k === 0 ? 24 : 12;
-    tower(parts, 'plaster', 'barnacle_stone', 2.3, 10.8, seg);
+    lathe(parts, 'barnacle_stone', [[2.75, -0.4], [2.75, 0.45], [2.6, 0.62]], { segments: seg, smooth: false });
+    const rings = [1, 2.55, 4.4, 6.25, 8.1, 10.8];
+    lathe(parts.paint(WHITE), 'plaster', [[2.55, 0.62], [rad(1), 1.0]], { segments: seg, smooth: true });
+    for (let q = 0; q + 1 < rings.length; q++) {
+      const [y0, y1] = [rings[q]!, rings[q + 1]!];
+      lathe(parts.paint(q % 2 === 0 ? WHITE : RED), 'plaster', [[rad(y0), y0], [rad(y1), y1]], { segments: seg, smooth: true, uvScale: 0.5 });
+    }
+    parts.paint(null);
+    if (k < 2) for (const y of [2.55, 6.25]) lathe(parts, 'barnacle_stone', [[rad(y), y - 0.07], [rad(y) + 0.09, y - 0.04], [rad(y) + 0.09, y + 0.04], [rad(y), y + 0.07]], { segments: seg, smooth: false });
+    lathe(parts, 'barnacle_stone', [[2.07, 10.8], [2.37, 11.0], [2.37, 11.3], [2.1, 11.35]], { segments: seg, smooth: false });
+    // the eye of the winch-loft, where the town's lines leave
+    lathe(parts, 'lantern_metal', [[rad(7.2), 7.1], [rad(7.2) + 0.1, 7.14], [rad(7.2) + 0.1, 7.26], [rad(7.2), 7.3]], { segments: seg, smooth: false });
     lathe(parts, 'harbour_plank', [[2.7, 11.3], [2.7, 11.45], [0.001, 11.46]], { segments: seg, smooth: false });
     lathe(parts, 'glass_warm', [[1.15, 11.5], [1.15, 13.2]], { segments: 8, smooth: false, capTop: false });
     lathe(parts, 'lantern_metal', [[1.35, 13.2], [1.4, 13.35], [0.6, 14.2], [0.08, 14.6], [0.001, 14.7]], { segments: 8, smooth: false });
@@ -45,9 +73,48 @@ function lighthouse(ctx: SetPieceContext): PropGeo {
     const a = (i / 8) * Math.PI * 2;
     beam(L0, 'lantern_metal', [Math.cos(a) * 1.18, 11.5, Math.sin(a) * 1.18], [Math.cos(a) * 1.18, 13.2, Math.sin(a) * 1.18], 0.07, 0.07, 0.015);
   }
-  // a door and two slit windows
-  box(L0, 'harbour_plank', 0, 0.5, 2.34, 1.0, 2.0, 0.12, 0, 0.02);
-  for (const y of [4.5, 7.6]) box(L0, 'mist_glass', 0, y, 2.12, 0.4, 0.9, 0.1, 0, 0.02);
+  const L01 = [t[0], t[1]] as const;
+  // the keeper's door under a little porch, a lamp beside it, three windows up the stair
+  for (const parts of L01) {
+    parts.paint('#24576d');
+    box(parts, 'harbour_plank', 0, 0.55, 2.44, 1.1, 2.05, 0.14, 0, 0.02);
+    for (const s of [-1, 1]) box(parts, 'harbour_plank', s * 0.68, 0.45, 2.5, 0.16, 2.35, 0.3, 0, 0.02);
+    box(parts, 'harbour_plank', 0, 2.72, 2.5, 1.7, 0.2, 0.44, 0, 0.03);
+    parts.paint(null);
+    for (const s of [-1, 1]) beam(parts, 'driftwood', [s * 0.95, 2.35, 2.5], [s * 0.95, 2.95, 3.05], 0.1, 0.1, 0.02);
+    beam(parts.paint(RED), 'harbour_plank', [0, 3.35, 2.42], [0, 2.92, 3.3], 2.4, 0.08, 0.02, [0, 0.9, 0.44]); parts.paint(null);
+    box(parts, 'barnacle_stone', 0, 0, 2.95, 1.7, 0.42, 0.7, 0, 0.05);
+    box(parts, 'barnacle_stone', 0, 0, 3.4, 1.9, 0.2, 0.7, 0, 0.05);
+    for (const [y, a] of [[4.9, 0], [7.6, 0.5], [9.6, -0.35], [5.2, 2.2], [8.4, 3.5], [5.0, -2.1]] as const) {
+      const r = rad(y); const m = trs(0, y, 0, a);
+      box(parts, 'mist_glass', 0, 0, r - 0.02, 0.56, 0.95, 0.1, 0, 0.02, m);
+      parts.paint('#24576d');
+      for (const s of [-1, 1]) box(parts, 'harbour_plank', s * 0.36, -0.06, r + 0.02, 0.13, 1.08, 0.16, 0, 0.02, m);
+      for (const v of [-0.12, 0.95]) box(parts, 'harbour_plank', 0, v, r + 0.03, 0.95, 0.13, 0.22, 0, 0.02, m);
+      parts.paint(null);
+    }
+  }
+  hangingLantern(t, ctx.set, 1.35, 2.35, 2.75, 2.85);
+  beam(L0, 'lantern_metal', [1.1, 2.87, 2.05], [1.35, 2.87, 2.75], 0.05, 0.05, 0.01);
+  // floats on the wall, a life ring, coils of rope and a net hung out to dry
+  const BUOYS = ['#c8402f', '#e2a63a', '#2f6f9c', '#3c8f86', '#c8402f', '#e2a63a', '#2f6f9c'] as const;
+  for (const [i, hex] of BUOYS.entries()) for (const parts of L01) {
+    const a = 0.62 + i * 0.17; const y = 2.0 + (i % 3) * 0.42; const r = rad(y) + 0.16;
+    buoy(parts, ctx.set, hex, Math.sin(a) * r, y, Math.cos(a) * r, 0.15 + (i % 2) * 0.03, parts === t[0] ? 10 : 6);
+  }
+  const ringAt = (a: number, y: number, R: number, tube: number, surface: 'harbour_plank' | 'rope', parts: typeof L0): void => {
+    const prof: [number, number][] = []; for (let q = 0; q <= 6; q++) { const u = (q / 6) * Math.PI * 2; prof.push([R + Math.cos(u) * tube, Math.sin(u) * tube]); }
+    lathe(parts, surface, prof, { segments: 14 }, trs(0, y, 0, a).multiply(trs(0, 0, rad(y) + 0.08)).multiply(new Matrix4().makeRotationX(Math.PI / 2)));
+  };
+  for (const parts of L01) { ringAt(-0.55, 2.3, 0.3, 0.085, 'harbour_plank', parts.paint('#d9563f')); parts.paint(null); ringAt(-1.0, 2.0, 0.26, 0.06, 'rope', parts); ringAt(-1.0, 1.92, 0.2, 0.05, 'rope', parts); }
+  for (const parts of L01) for (let i = 0; i <= 10; i++) {
+    // the net: ropes down from a rail, crossed by ropes
+    const a0 = -2.5 + i * 0.12; const r = rad(2) + 0.1; const top = 3.3; const low = 1.0 + Math.abs(Math.sin(i * 1.3)) * 0.5;
+    const at = (a: number, y: number): [number, number, number] => [Math.sin(a) * r, y, Math.cos(a) * r];
+    if (i < 10) for (let y = top; y > 1.4; y -= 0.45) { strip(parts, 'rope', at(a0, y), at(a0 + 0.12, y - 0.22), 0.035, [Math.sin(a0), 0, Math.cos(a0)]); strip(parts, 'rope', at(a0 + 0.12, y), at(a0, y - 0.22), 0.035, [Math.sin(a0), 0, Math.cos(a0)]); }
+    if (i % 3 === 0) strip(parts, 'rope', at(a0, top), at(a0, low), 0.05, [Math.sin(a0), 0, Math.cos(a0)]);
+    if (i % 5 === 0 && parts === L0) buoy(parts, ctx.set, BUOYS[(i / 5) % 3]!, Math.sin(a0) * (r + 0.05), low, Math.cos(a0) * (r + 0.05), 0.1, 6);
+  }
   blockRing(L0, 'barnacle_stone', 3.4, -0.2, 22, 0.9, 0.45, 0.7, ctx.seed);
   return finish(t, ['plaster', 'barnacle_stone', 'harbour_plank', 'glass_warm', 'lantern_metal', 'mist_glass']);
 }
@@ -108,5 +175,6 @@ export const SALT_SET: BiomeSet = {
   density: { treeMargin: 0.012, treeInterior: 0.012, rock: 0.01, bush: 0, flower: 0, tuft: 0.18, tallGrass: 2.2 },
   boundary: 'fence',
   accent: null,
+  dress: ['rope'],
   setPieces: { salt_lighthouse: lighthouse, tide_wreck: wreck },
 };

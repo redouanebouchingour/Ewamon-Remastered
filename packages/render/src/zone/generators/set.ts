@@ -62,6 +62,8 @@ export interface BiomeSet {
   /** Emissive surface for the gym's type emblem (null = none). */
   readonly accent: SurfaceId | null;
   readonly setPieces: Partial<Readonly<Record<SetPieceId, SetPieceBuilder>>>;
+  /** What its landmarks and its town's lines wear beside the styles above (`townscape.ts`): preloaded with the rest. */
+  readonly dress?: readonly SurfaceId[];
   /**
    * A region look's own rocks (`looks.ts`): the scatter's two rock kinds and the cliff-face boulders, built by this
    * instead of `buildRock(set.rock, ..)` on the same points. `role` says which: `a` the big rock, `b` the small one,
@@ -87,7 +89,8 @@ export function setSurfaces(s: BiomeSet): SurfaceId[] {
     b.wall, b.upperWall, b.plinth, b.door, b.glass, b.litGlass, b.sill, b.trim, b.metal, ...Object.values(b.roofs),
     p.wood, p.metal, p.stone, p.housingGlass, p.glow, p.crystal, p.candle, p.cloth, p.soil, p.leaf, p.rock, s.rock,
   ]);
-  for (const x of [b.frame, b.chimney, b.greenery, p.water, s.tallGrass, s.tuft, s.bushLeaf, s.flower, s.accent]) if (x) out.add(x);
+  for (const x of [b.banner?.surface ?? null, b.cornice !== undefined ? b.cornice.surface : null, b.snow === true ? 'snow' as const : null, b.frame, b.chimney, b.greenery, p.water, s.tallGrass, s.tuft, s.bushLeaf, s.flower, s.accent]) if (x) out.add(x);
+  for (const x of s.dress ?? []) out.add(x);
   for (const t of s.trees) { out.add(t.bark); out.add(t.leaf); }
   return [...out].sort();
 }

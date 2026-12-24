@@ -99,6 +99,10 @@ export interface SurfaceParams {
    * (`Palette.grassTone`, set by the zone system with the palette). A uniform: no program changes.
    */
   readonly tone: UniformNode<'vec4', Vector4>;
+  /** The surface's own albedo (linear): a vertex colour that differs from it is paint (`zone/geo.ts` `Parts.paint`). */
+  readonly own: UniformNode<'vec3', Vector3>;
+  /** How far the baked occlusion is lifted, with the colour (`SurfaceExtras.albedoSoft`). */
+  readonly aoSoft: UniformNode<'float', number>;
 }
 
 /** `physical` is no longer produced (deviation 7); kept so an old structure key still reads. */
@@ -172,6 +176,8 @@ export function createSurfaceParams(def: SurfaceDef, extras: SurfaceExtras): Sur
     caustics: s.kind === 'water' ? uniform(extras.caustics ?? 0.6) : null,
     backTint: uniform(extras.backfaceTint && def.doubleSide ? linearRgb(extras.backfaceTint).multiplyScalar(2.2) : new Vector3(1, 1, 1)),
     tone: uniform(new Vector4(1, 1, 1, 0)),
+    own: uniform(linearRgb(def.albedo)),
+    aoSoft: uniform(extras.albedoSoft ?? 0),
   };
 }
 
@@ -200,9 +206,10 @@ export function applyPlaceholderParams(p: SurfaceParams, def: SurfaceDef): void 
 }
 
 /** Uniform values once the baked set is bound (deviation 4); `metres` from the manifest entry. */
-export function applyBakedParams(p: SurfaceParams, def: SurfaceDef, metres: number, albedoCal: number | readonly [number, number, number] = 1): void {
+export function applyBakedParams(p: SurfaceParams, def: SurfaceDef, metres: number, albedoCal: number | readonly [number, number, number] = 1, albedoSoft = 0): void {
   if (typeof albedoCal === 'number') p.albedoScale.value.set(albedoCal, albedoCal, albedoCal); else p.albedoScale.value.set(...albedoCal);   // M3 review fixes: high-albedo calibration (SurfaceExtras.albedoCal)
-  p.albedoBias.value.set(0, 0, 0);
+  linearRgb(def.albedo, p.albedoBias.value).multiply(p.albedoScale.value).multiplyScalar(albedoSoft);   // SurfaceExtras.albedoSoft
+  p.albedoScale.value.multiplyScalar(1 - albedoSoft);
   p.roughScale.value = 1; p.roughBias.value = 0;
   p.metalScale.value = def.metalness > 0 ? 1 : 0; p.metalBias.value = 0;   // §10.2.4: orm.b × (metal > 0 ? 1 : 0)
   p.tileScale.value = 1 / (metres > 0 ? metres : defaultMetres(def));
@@ -230,6 +237,15 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
 
   // Pillar 2 vs harvested: the SAME graph, blended by one uniform.
   let rgb: Node<'vec3'> = alb.rgb.mul(p.albedoScale).add(p.albedoBias);
+  // paint (zone/geo.ts `Parts.paint`): the vertex colour is the surface's own albedo unless a builder painted it
+  // (paint takes the texture's light and dark, not its hue: a blue door is blue whatever the wood was)
+  let tint: Node<'vec3'> | null = null;
+  if (!def.triplanar) {
+    const off = vertexColor().rgb.sub(p.own).abs();
+    const painted = off.x.add(off.y).add(off.z).greaterThan(0.004).select(float(1), float(0));
+    rgb = mix(rgb, vertexColor().rgb.mul(luminance(rgb).div(luminance(p.own))), painted) as Node<'vec3'>;
+    if (def.cls === 'emissive') tint = mix(vec3(1, 1, 1), vertexColor().rgb.div(p.own.max(0.001)), painted) as Node<'vec3'>;   // painted glass colours the light in it
+  }
   if (st.kind === 'card') {
     rgb = mix(rgb, vec3(luminance(rgb)).mul(p.tone.xyz), p.tone.w) as Node<'vec3'>;                 // per-zone re-tone (M3 review fixes)
     rgb = frontFacing.select(rgb, rgb.mul(p.backTint)) as Node<'vec3'>;                             // leaf subsurface tint (§10.2.2)
@@ -249,9 +265,10 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
   const coated = mix(wetRough, p.clearcoat.roughness, coat.mul(COAT_GLOSS).saturate());
   m.roughnessNode = mix(mix(coated, float(WEATHER_SURFACE.puddleRough), ws.puddle), float(0.85), ws.frost);
   m.metalnessNode = mix(orm.b.mul(p.metalScale).add(p.metalBias), float(0), h);
-  m.aoNode = mix(orm.r, float(1), h);
+  m.aoNode = mix(orm.r, float(1), max(h, p.aoSoft));
   // a window's pane follows the hours (windows.ts); level 2: no light sources (Pillar 4 off)
-  const own = mix(p.emissive, alb.rgb.mul(p.emissive), p.emissiveFromAlbedo);
+  const glow = mix(p.emissive, alb.rgb.mul(p.emissive), p.emissiveFromAlbedo);
+  const own = tint === null ? glow : glow.mul(tint);
   if (win !== null) {
     m.emissiveNode = own.mul(mix(float(1), win.y, win.x)).add(p.windowGlow.mul(paneFalloff(uv() as Node<'vec2'>)).add(rgb.mul(p.windowSpill)).mul(win.y)).mul(oneMinus(h));
   } else m.emissiveNode = own.mul(oneMinus(h));

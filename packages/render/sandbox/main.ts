@@ -413,6 +413,8 @@ async function main(): Promise<void> {
     rig.setZoomStop(Math.max(0, Math.min(2, Number(params.get('zoom') ?? 1))) as 0 | 1 | 2);
     // `&view=adventure`: from behind the trainer; `&pitch=<deg>` its tilt
     if (params.get('view') === 'adventure') { r.setAdventureView?.(true, 0); rig.tiltBy?.((Number(params.get('pitch') ?? -15) + 15) * Math.PI / 180); }
+    // `&yaw=<deg>`: where the camera stands round the focus, in the arrival views' convention (content `ARRIVAL_VIEWS`)
+    if (params.get('yaw') !== null) rig.orbitBy(Number(params.get('yaw')) * Math.PI / 180 - rig.dioramaYaw);
     for (let i = 0; i < 30; i++) rig.update(16);     // settle the heading / zoom eases (the predicted view reads them)
     // `&far=<m>`: a survey distance beyond the zoom stops (sandbox only: whole-zone shape checks)
     if (params.get('far') !== null) { const rr = rig as unknown as { dist: number; distTo: number; distFrom: number; distT: number }; rr.dist = rr.distTo = rr.distFrom = Number(params.get('far')); rr.distT = 1; }

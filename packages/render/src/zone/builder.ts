@@ -26,13 +26,14 @@ import { SCATTER_MAX_SLOPE, heightClamped, slopeAt, wetNear } from '../terrain/f
 import { skirtClearFn, skirtHeightFn, skirtSteps, terrainChunkSteps, type NeighbourField, type SkirtOpts, type TerrainFields, type TerrainLayers } from '../terrain/mesh.js';
 import { createSliceStats, drain, runSliced, type SliceStats, type Steps } from '../steps.js';
 import type { Parts} from './geo.js';
-import { Digest, box, beam, card, lathe, releaseShapeCache, shiftSurfaceU, swapShapeCache, trs, type V3 } from './geo.js';
+import { Digest, box, beam, card, lathe, releaseShapeCache, shiftSurfaceU, strip, swapShapeCache, trs, type V3 } from './geo.js';
 import { LAMP_GLASS, LAMP_U, LANDMARK_GLASS, WINDOW_CELL } from '../materials/windows.js';
 import { BIOME_GENERATORS, FENCE_FOOTPRINT, PROP_BLOCKER, SET_PIECE_BUILDERS, buildHousing, buildPropKind } from './generators/index.js';
 import { addPropTier, disposeProp, finish, tiers3, tower } from './generators/common.js';
 import { DOORWAY_SURFACE, houseSteps } from './generators/buildings.js';
 import { buildBush, buildGroundTuft, buildImpostorCards, buildLog, buildRock, buildStump, buildTallGrass, buildTussock, grassShapeOf } from './generators/nature.js';
 import { interiorSteps, interiorSurfaces, type BuiltInterior } from './generators/interiors.js';
+import { HARBOUR, HORIZON, TOWN_LINES, buildBoat, buildHorizon, buildTownLine, townLines } from './generators/townscape.js';
 import { boundaryPieces, buildClutterItem, buildShard, buildSkirtItem, dressingFor, plazaClutter, rockClusters, screeClusters, skirtPlacements, vergeClusters, type CoverPoint, type DressingStyle } from './generators/dressing.js';
 import { InteriorSystem } from './interiors.js';
 import { rockGeoOf, setSurfaces, treeGeoOf, type BiomeSet, type ScatterTree } from './generators/set.js';
@@ -457,6 +458,7 @@ function* zoneSteps(spec: ZoneSpec, deps: ZoneBuildDeps, surfaces: readonly Surf
       yield 'dressing';
     }
   }
+  if (spec.layout === 'town') yield* townscapeSteps(spec, plan, set, partsAt, skirtY);
   // light housings (generated); each one's glowing part is tagged for dumpZone's lightSources (§50.4.6 both directions)
   const housingTags: HousingTag[] = [];
   for (const l of spec.lights) {
@@ -1227,8 +1229,10 @@ function* plazaCurbSteps(h: HeightfieldData, plan: ZoneLayoutPlan, palette: Pale
     const x = P.x + Math.cos(a) * (P.r + 0.12); const z = P.z + Math.sin(a) * (P.r + 0.12);
     const y = heightClamped(h, x, z);
     const t = partsAt(x, z, false);
+    const hex = set.props.paving ?? null; t[0].paint(hex); t[1].paint(hex);
     box(t[0], set.props.stone, x, y - 0.2, z, 0.58, 0.25, 0.34, -a + Math.PI / 2, 0.03);
     if (k % 2 === 0) box(t[1], set.props.stone, x, y - 0.2, z, 1.2, 0.25, 0.34, -a + Math.PI / 2, 0.03);
+    t[0].paint(null); t[1].paint(null);
     if ((k & 15) === 15) yield 'plaza:curb';
   }
   yield 'plaza:curb';
@@ -1245,8 +1249,10 @@ function* plazaPatternSteps(h: HeightfieldData, plan: ZoneLayoutPlan, set: Biome
   const flag = (x: number, z: number, w: number, d: number, yaw: number, k: number): void => {
     const y = heightClamped(h, x, z);
     const t = partsAt(x, z, false);
+    const hex = set.props.paving ?? null; t[0].paint(hex); t[1].paint(hex);
     box(t[0], stone, x, y - 0.12, z, w * (0.92 + hash2(k, 1, seed) * 0.08), 0.145, d * (0.92 + hash2(k, 2, seed) * 0.08), yaw + (hash2(k, 3, seed) - 0.5) * 0.04, 0.04);
     if (k % 2 === 0) box(t[1], stone, x, y - 0.12, z, w * 2, 0.145, d, yaw, 0.03);
+    t[0].paint(null); t[1].paint(null);
   };
   let k = 0;
   for (const [r0, r1] of [[inner, inner + 1.0], [P.r - 1.9, P.r - 0.9]] as const) {
@@ -1263,6 +1269,67 @@ function* plazaPatternSteps(h: HeightfieldData, plan: ZoneLayoutPlan, set: Biome
     const a = (s / 8) * Math.PI * 2 + Math.PI / 8;
     for (let r = inner + 1.45; r < P.r - 2.3; r += 0.95) flag(P.x + Math.cos(a) * r, P.z + Math.sin(a) * r, 0.62, 0.88, -a, k++);
     yield 'plaza:pattern';
+  }
+}
+
+/** Stormrook's square is a circuit: brass let into the paving from the coil tower to its rim, a glass vein in the middle of it that glows. */
+function* circuitSteps(h: HeightfieldData, P: { readonly x: number; readonly z: number; readonly r: number }, r0: number, at: PartsAt): Steps<void> {
+  const up = [0, 1, 0] as const;
+  const track = (pts: readonly (readonly [number, number])[]): void => {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, az] = pts[i]!; const [bx, bz] = pts[i + 1]!;
+      const t = at((ax + bx) / 2, (az + bz) / 2);
+      const p = (x: number, z: number, y: number): [number, number, number] => [x, heightClamped(h, x, z) + y, z];
+      for (const parts of [t[0], t[1]]) { strip(parts, 'coil_brass', p(ax, az, 0.05), p(bx, bz, 0.05), 0.24, up); strip(parts.paint('#24599f'), 'lightning_glass', p(ax, az, 0.062), p(bx, bz, 0.062), 0.08, up); parts.paint(null); }
+    }
+  };
+  const ring = (r: number, n: number, from = 0, to = 1): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const a = (from + ((to - from) * i) / n) * Math.PI * 2; return [P.x + Math.cos(a) * r, P.z + Math.sin(a) * r]; });
+  track(ring(r0, 40));
+  yield 'townscape:circuit';
+  const mid = (r0 + P.r - 2.4) / 2;
+  for (let s = 0; s < 8; s++) {
+    // between the spokes of the paving: out, a step to the side like a printed track, out again
+    const a = s / 8; const b = a + (s % 2 === 0 ? 0.022 : -0.022);
+    const pt = (r: number, u: number): [number, number] => [P.x + Math.cos(u * Math.PI * 2) * r, P.z + Math.sin(u * Math.PI * 2) * r];
+    track([pt(r0, a), pt((r0 + mid) / 2, a), pt(mid - 0.5, a), pt(mid + 0.5, b), pt((mid + P.r - 2.4) / 2 + 0.4, b), pt(P.r - 2.2, b)]);
+  }
+  track(ring(P.r - 2.2, 64));
+  yield 'townscape:circuit';
+}
+
+/** What a town hangs over its square, moors in its harbour and sets on its horizon (generators/townscape.ts). */
+function* townscapeSteps(spec: ZoneSpec, plan: ZoneLayoutPlan, set: BiomeSet, partsAt: PartsAt, skirtY: (x: number, z: number) => number): Steps<void> {
+  const h = spec.heightfield;
+  const sp = plan.setPiece;
+  // none of it casts (thin lines leave a row of blots on the ground), and each kind goes into one chunk whole: cut up over the
+  // eight chunks a town's lines cross, it was a draw per chunk and surface
+  const square = partsAt(sp.x, sp.z, false);
+  const at = (): [Parts, Parts, Parts] => square;
+  const lines = TOWN_LINES[spec.biome];
+  if (lines !== undefined && spec.regions === undefined) {
+    const P = plan.plaza;
+    // the lamp posts round the square, not the landmark's own and not a gym's beacons
+    const lamps = P === null ? [] : spec.lights.filter((l) => l.housing.kind === 'generated' && l.housing.generator !== 'beacon' && Math.abs(Math.hypot(l.position[0] - P.x, l.position[2] - P.z) - P.r) < 5)
+      .map((l): [number, number, number] => [l.position[0], l.position[1] + 0.42, l.position[2]]);
+    for (const line of townLines(spec.biome, sp.x, sp.z, heightClamped(h, sp.x, sp.z), spec.buildings, lamps, set, (x, z) => heightClamped(h, x, z), (b) => footprintHeights(h, b).max)) {
+      buildTownLine(line, lines.kind, set, at);
+      yield 'townscape:line';
+    }
+  }
+  for (const [k, q] of (HORIZON[spec.id] ?? []).entries()) {
+    const there = partsAt(q.x, q.z, false);
+    buildHorizon(() => there, set, q, skirtY, k);
+    yield 'townscape:horizon';
+  }
+  if (spec.biome === 'storm' && plan.plaza !== null) yield* circuitSteps(h, plan.plaza, plan.setPiece.hw + 0.7, at);
+  if (spec.id === 'saltmourn') {
+    const harbour = partsAt(HARBOUR[0]!.x, HARBOUR[0]!.z, false);
+    for (const b of HARBOUR) {
+      const body = plan.water.find((w) => b.x >= w.x0 && b.x <= w.x1 && b.z >= w.z0 && b.z <= w.z1);
+      if (body === undefined) continue;
+      buildBoat(harbour, set, b.look, trs(b.x, body.level, b.z, b.yaw));
+      yield 'townscape:boat';
+    }
   }
 }
 

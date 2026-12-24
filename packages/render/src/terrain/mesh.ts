@@ -211,6 +211,8 @@ export function* terrainChunkSteps(h: HeightfieldData, grid: ChunkGrid, splat: S
       const ls = layersAt(x, z); const bed = bedAt(splat.plan.grassPatches, x, z);
       if (bed > 0) { F2[i] = F2[i]! + (Math.min(F2[i]!, -1) - F2[i]!) * Math.min(1, bed * 2); damp[i] = bed * (BED_DAMP[ls[3]] ?? BED_DAMP_ELSE); }
       if (ls[2] === ls[3]) { damp[i] = Math.max(damp[i]!, dampOf(F2[i]!) * 0.8); F2[i] = -1; }
+      // worn to the path's own surface (gravel through snow, sandstone through dust): one shape, no rim between the two
+      if (ls[1] === ls[2] && F2[i]! > F1[i]!) { F1[i] = F2[i]!; F2[i] = -1; }
     }
     if ((r & 7) === 7) yield 'terrain:fields';
   }

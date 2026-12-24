@@ -468,6 +468,12 @@ export class DioramaRig implements CameraRig {
     this.adventurePitch = Math.min(ADVENTURE_PITCH_MAX * DEG, Math.max(ADVENTURE_PITCH_MIN * DEG, this.adventurePitch + rad));
   }
 
+  /** The adventure view's tilt itself (a town's arrival view), kept until the next drag; null = its own. */
+  tiltTo(rad: number | null): void {
+    const r = rad ?? ADVENTURE_PITCH * DEG;
+    if (Number.isFinite(r)) this.adventurePitch = Math.min(ADVENTURE_PITCH_MAX * DEG, Math.max(ADVENTURE_PITCH_MIN * DEG, r));
+  }
+
   /**
    * Per frame while the trainer walks (`heading`: the way they go, diorama yaw convention: forward is (−sin, −cos)): the
    * adventure view swings round behind them, fastest for a walk across the picture, not at all toward or away from the lens.
