@@ -2961,11 +2961,39 @@ bound atlases ahead; the client calls it for the party as a zone loads and for b
 
 - No mount model: the ridden creature is the trainer's own follower. `FollowerPool.setRidden(owner, true)` drops the
   trailing path and stands the follower at the owner's feet each frame (`carry`), heading where the owner moves; let go,
-  its history is cleared so it re-places behind the owner. `seatOf` reads the card's height (a 3D body is scaled to it).
+  its history is cleared so it re-places behind the owner. `seatOf`: see "The rider on its back" below.
 - `CharacterPool` mount `'ride'`: `rideW` blends at the bike's rate toward 1 while a seat is set and the actor is not on
-  open water; the root rises by `seatM x rideW`, the gait clips are held off (the rider sits still), and `poseAstride`
+  open water; the root rises until the hips are on the seat (times `rideW`), the gait clips are held off (the rider sits still), and `poseAstride`
   aims the legs round the back and the arms down to the shoulders with `aimLimb` / `arm`. No bike body is touched.
 - Tests: `actors.test.ts` (seated at the seat, capped, standing again), `followers.test.ts` "riding".
+
+## The rider on its back (2026-12-24, deviates from SPEC §10.7.9 "Riding": no `seatFrac` 0.58, no 2.4 m cap)
+
+- What was wrong: 0.58 of the card height went to the rider's FEET, so everybody hovered a leg's length (0.6 m) over a guess.
+  The seat is now where the hips go (`RIDE_HIP_ABOVE_M` under the hip joints, `hipRestY` of that person taken off), and it is
+  measured on the creature.
+- `sprites/creatureSeat.ts` `seatOfRig`: once per rigged body, the first time it is ridden (5 to 20 ms in node), nine rays go
+  straight down over the seat on the resting 1 m model; the median hit is the back's height (a spine between them does not
+  count). Heads, crests, wings, tails and limbs are looked through by bone name. Front to back it is `SEAT.z` (0.11 behind the
+  middle, just behind the neck); `SEAT_AT` holds the seven species whose shape says otherwise: the shell (Verdatide), the mesa
+  (Mesadrake), the crown of two birds without a neck (Hoarfrowl, Ravenmourne) and of Aonred's cowl, and two slim ones.
+- `CreatureBillboard.seat(out)` carries that point with the trunk bone under it, so the rider moves with the walk and the wing
+  beat. `FollowerPool.saddle` stands the creature so that the seat, not its middle, is under the rider (eased at
+  `seatRate`, so a sway does not slide its feet); its feet keep their own ground within `seatStepM`.
+- `wide`: how slowly the back falls away 0.15 and 0.24 to the side. On a shell or a mesa the legs lie on it instead of hanging
+  through it (`setSeat(id, m, wide)`).
+- Cards (3D creatures off): nothing to measure; `CARD_SEAT` of the card's height, again for the hips.
+- A new ridable species needs nothing; look at it once, and give it a line in `SEAT_AT` if its shape misleads.
+- **In the air** (`CreatureBillboard.setAloft(m)`, from the follower pool: a flight, a glide, a leap, the walking hop): the contact
+  shadow lies on the ground below, 6 % wider per metre and fading to nothing at 12 m. A rider has none of their own.
+- Tests: `creature-seat.test.ts` (all 25 species with their shipped bodies and a shipped person: the hips within 0.12 m of the
+  posed skin, on the ground and in the `fly` clip), `followers.test.ts` (the shadow), `actors.test.ts`.
+
+## Skyrend's shrine from below (2026-12-24)
+
+- `sky.ts` `tierRoof`: the tiles are a one-sided lathe, so from under the eaves one looked through both roofs and the upper block hung in
+  the sky. Each tier has a flat soffit in the shrine's own marble (4 quads, no new surface, no draw call), and the upper block goes down
+  into the lower roof (it ended 0.35 m over the tiles). No footprint, light or place changed. Test: `sky-shrine.test.ts`.
 
 ## Surf pose (2026-12-10, not in the SPEC; Phase D8 surfing)
 

@@ -153,7 +153,7 @@ import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
-import { OPENING, OPENING_EXIT, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
+import { OPENING, OPENING_EXIT, arrivalViewYaw, getHeightfield, glideAltitude, interiorAt, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
 import { raidInfoOf } from '../battle/raid';
@@ -456,7 +456,7 @@ class World implements World3D {
   private readonly hop = new Hop();
   private selfFollowerShown = true;
   /** LLM feature 6: the follower pool (its billboard anchors the lead's speech bubble) */
-  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf' | 'positionOf' | 'setCarryLift' | 'dashTo' | 'setHeel'> | null = null;
+  private followerPool: Pick<FollowerPool, 'billboardOf' | 'setRidden' | 'seatOf' | 'seatWideOf' | 'positionOf' | 'setCarryLift' | 'dashTo' | 'setHeel'> | null = null;
   private readonly bubbleVec = new Vector3();
   /** the foosball club's banter: which line shows (-1: none) */
   private readonly banterClock = createBanterClock();
@@ -1488,8 +1488,19 @@ class World implements World3D {
     const room = this.roomZone === zoneId ? this.room : null;
     const focus = (room !== null ? arrivalOf(room, this.ws.selfId) : null) ?? { x: z.spawn.x, z: z.spawn.z };
     performance.mark('ewa:boot-prepare');
+    this.faceArrival(r, zoneId, focus);
     this.prepareBodies(r);
     void r.prepareZone?.(withNeighbours(zoneSpecFor(z, harvestStateFor(zoneId, this.flags())), z), { focus, eager: true });
+  }
+
+  /**
+   * A player who appears at a town's arrival point sees it from the side chosen for it (content `arrivalViewYaw`: the square ahead,
+   * no market stall before the lens); anywhere else, and from above, the camera keeps the yaw it has.
+   */
+  private faceArrival(r: Renderer, zoneId: ZoneId, at: { readonly x: number; readonly z: number }): void {
+    const yaw = useViewStore.getState().view === 'topdown' ? null : arrivalViewYaw(zoneId, at.x, at.z);
+    if (yaw === null) return;
+    r.camera.orbitBy?.((yaw * Math.PI) / 180 - ((r.camera as unknown as { dioramaYaw?: number }).dioramaYaw ?? 0));
   }
 
   /**
@@ -1532,6 +1543,7 @@ class World implements World3D {
     this.input.reconcile(OPENING_EXIT.x, OPENING_EXIT.z, OPENING_EXIT.angle, 0);
     this.renderer.actors.setTransform(self, OPENING_EXIT.x, OPENING_EXIT.z, OPENING_EXIT.angle, false, false);
     this.renderer.camera.follow(self);
+    this.faceArrival(this.renderer, zoneId, OPENING_EXIT);   // where the last shot hands over to
     this.input.setEnabled(false);
     this.zoneLoaded = true;
     const offs = [
@@ -1602,6 +1614,7 @@ class World implements World3D {
       setWorldBoot({ label: `Building ${z.name}`, loadedBytes: null, totalBytes: null });
       await nextFrame();
       this.zoneLoaded = false;
+      if (!staged && focus !== null) this.faceArrival(this.renderer, zoneId, focus);
       if (!this.firstFrame) performance.mark('ewa:zone-load');
       const townsfolk = this.folk?.preload(zoneId).catch(() => undefined);
       await this.director.loadZone(zoneId, harvestStateFor(zoneId, flags), focus);
@@ -3423,8 +3436,8 @@ class World implements World3D {
       const astride = this.input.riding && bf === null && !this.inArena;
       this.renderer.actors.setMount?.(selfId, astride ? 'ride' : this.input.biking && bf === null && !this.inArena ? 'bike' : null);
       this.followerPool?.setRidden(selfId, astride);
-      if (astride) this.renderer.actors.setSeat?.(selfId, this.followerPool?.seatOf(selfId) ?? 0);
-      for (const id of this.remoteRiding) this.renderer.actors.setSeat?.(id, this.followerPool?.seatOf(id) ?? 0);
+      if (astride) this.renderer.actors.setSeat?.(selfId, this.followerPool?.seatOf(selfId) ?? 0, this.followerPool?.seatWideOf(selfId));
+      for (const id of this.remoteRiding) this.renderer.actors.setSeat?.(id, this.followerPool?.seatOf(id) ?? 0, this.followerPool?.seatWideOf(id));
       // a trainer's partner that walked up with it goes back with it (a no-op unless one moved)
       if (this.approach?.active !== true) this.partners?.home();
       this.stepFollowers(selfId, bf === null && !this.inArena && this.approach?.active !== true && this.evolution?.active !== true && !flying, flying);

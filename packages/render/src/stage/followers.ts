@@ -58,8 +58,12 @@ export const FOLLOWER = Object.freeze({
   lightRangeM: 14,
   lightLiftM: 1.1,
   lightColor: '#ff9a3c',
-  /** Ewa Utopia's riding: the rider sits at this share of the ridden creature's card height */
-  seatFrac: 0.58,
+  /**
+   * Ewa Utopia's riding: how fast the ridden creature slides its seat under its rider (1/s: a clip's sway does not shake it), and how
+   * far the ground under it may differ from the rider's (m: a ledge beside them does not lift it)
+   */
+  seatRate: 5,
+  seatStepM: 0.4,
 });
 
 interface Entry {
@@ -87,6 +91,9 @@ interface Entry {
   ridden: boolean;
   /** Ewa Utopia's free flight: a ridden follower carries its rider this high over the ground (m) */
   carryLift: number;
+  /** ridden: its seat this far (m) toward its nose from its middle (NaN = not seated yet), and how much higher than its rider's feet it stands */
+  seatZ: number;
+  seatY: number;
   /** Ewa Utopia's lead strike: a dash to (x, z) and back over `ms` (elapsed `t`); null = none */
   dash: { x: number; z: number; t: number; ms: number } | null;
   dashFromX?: number | undefined;
@@ -104,6 +111,7 @@ const _o = new Vector3();
 const _t = new Vector3();
 const _dir = new Vector3();
 const _heel = new Vector3();
+const _seat = new Vector3();
 
 export class FollowerPool {
   readonly root = new Group();
@@ -178,7 +186,7 @@ export class FollowerPool {
     const e: Entry = {
       owner, slot, bb: this.makeCard(d), frontOnly, shown: true, pos: new Vector3(), normal: new Vector3(0, 1, 0),
       hist: new Float32Array(FOLLOWER.historyN * 3), head: 0, count: 0, placed: false, speed: 0, yaw: 0, hop: 0, stillS: 0,
-      ownerLast: new Vector3(), ownerSpeed: 0, ridden: false, carryLift: 0, dash: null,
+      ownerLast: new Vector3(), ownerSpeed: 0, ridden: false, carryLift: 0, seatZ: Number.NaN, seatY: 0, dash: null,
     };
     e.bb.setShown(false);
     this.slots[slot] = e;
@@ -206,6 +214,7 @@ export class FollowerPool {
     const e = this.entries.get(owner);
     if (e === undefined || e.ridden === on) return;
     e.ridden = on;
+    e.seatZ = Number.NaN; e.seatY = 0;
     if (!on) { e.count = 0; e.placed = false; }
   }
 
@@ -231,11 +240,14 @@ export class FollowerPool {
     e.yaw = Math.atan2(dx, dz);
   }
 
-  /** The height (m) of the back `owner` sits on while riding its follower (null: no follower). */
+  /** The height (m, over `owner`'s feet) of the back `owner` sits on while riding its follower, now (null: no follower). */
   seatOf(owner: string): number | null {
     const e = this.entries.get(owner);
-    return e === undefined ? null : e.bb.heightM * FOLLOWER.seatFrac;
+    return e === undefined ? null : e.bb.seat(_seat).y + e.seatY;
   }
+
+  /** How flat that back is (0 the rider's legs hang beside it … 1 they lie on it): the actor pool's `setSeat` takes it too. */
+  seatWideOf(owner: string): number { return this.entries.get(owner)?.bb.seatWide ?? 0; }
 
   /** The follower's feet (null: none, or not placed yet). */
   positionOf(owner: string, out: Vector3): Vector3 | null {
@@ -359,6 +371,7 @@ export class FollowerPool {
       this.normalAt(e);
       e.bb.setGroundNormal(e.normal.x, e.normal.y, e.normal.z);
       e.bb.setPosition(e.pos.x, e.pos.y + hopY, e.pos.z);
+      e.bb.setAloft(e.pos.y + hopY - ground);
       // the back when it walks away from the camera, its face once it and its owner have stood a moment
       e.stillS = !walking && e.ownerSpeed < FOLLOWER.standMps ? e.stillS + dt : 0;
       if (!e.frontOnly && walking && this.camera !== null) {
@@ -433,6 +446,7 @@ export class FollowerPool {
     e.pos.set(nx, Number.isFinite(g) ? g : e.pos.y, nz);
     e.speed = dt > 0 ? Math.hypot(nx - px, nz - pz) / dt : 0;
     e.bb.setPosition(nx, y, nz);
+    e.bb.setAloft(y - e.pos.y);
     e.bb.setHeading(e.yaw);
     if (u >= 1) { e.dash = null; e.dashFromX = undefined; e.dashFromZ = undefined; }
   }
@@ -453,7 +467,7 @@ export class FollowerPool {
     e.stillS = walking ? 0 : e.stillS + dt;
     this.normalAt(e);
     e.bb.setGroundNormal(e.normal.x, e.normal.y, e.normal.z);
-    e.bb.setPosition(e.pos.x, e.pos.y, e.pos.z);
+    this.saddle(e, dt);
     e.bb.setShown(e.shown);
     if (!e.frontOnly && this.camera !== null) {
       const away = Math.sin(e.yaw) * _dir.x + Math.cos(e.yaw) * _dir.z;
@@ -461,6 +475,20 @@ export class FollowerPool {
       else if (away < -0.1) e.bb.setFacing('front');
     }
     e.bb.setHeading(e.yaw);
+  }
+
+  /** Stands the ridden creature so that its seat, not its middle, is under the rider: on the ground there, or level in the air. */
+  private saddle(e: Entry, dt: number): void {
+    const z = e.bb.seat(_seat).z;
+    e.seatZ = Number.isNaN(e.seatZ) ? z : e.seatZ + (z - e.seatZ) * (1 - Math.exp(-dt * FOLLOWER.seatRate));
+    const x0 = e.pos.x - Math.sin(e.yaw) * e.seatZ; const z0 = e.pos.z - Math.cos(e.yaw) * e.seatZ;
+    const under = e.pos.y - e.carryLift;
+    const g = this.owners.groundAt(x0, z0);
+    const ground = Number.isFinite(g) ? Math.min(under + FOLLOWER.seatStepM, Math.max(under - FOLLOWER.seatStepM, g)) : under;
+    const y = e.carryLift > 0 ? e.pos.y : ground;
+    e.seatY = y - e.pos.y;
+    e.bb.setPosition(x0, y, z0);
+    e.bb.setAloft(y - ground);
   }
 
   /** Straight behind the owner (its facing unknown: the history is reset, the follower appears a gap back toward the camera side). */
@@ -485,6 +513,7 @@ export class FollowerPool {
     this.normalAt(e);
     e.bb.setGroundNormal(e.normal.x, e.normal.y, e.normal.z);
     e.bb.setPosition(e.pos.x, e.pos.y, e.pos.z);
+    e.bb.setAloft(0);
     e.bb.setFacing('front');
     e.bb.setShown(e.shown);
   }

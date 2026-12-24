@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
-import { BillboardPool } from '../src/sprites/billboard.js';
+import { BillboardPool, CARD_SEAT } from '../src/sprites/billboard.js';
 import type { AtlasDecoder } from '../src/sprites/atlas.js';
 import { ACTOR_POOL_SIZE, CharacterPool } from '../src/stage/actors.js';
 import { FOLLOWER, FollowerPool, combinedWalkers } from '../src/stage/followers.js';
@@ -217,11 +217,11 @@ describe('FollowerPool', () => {
 });
 
 describe('FollowerPool riding (Ewa Utopia)', () => {
-  it('a ridden follower walks under its owner, faces where they go, gives a seat at its share of its height; let go, it trails again', () => {
+  it('a ridden follower walks under its owner, faces where they go, gives a seat (a card: a share of its height); let go, it trails again', () => {
     const t = setup();
     t.pool.set('me', desc('f:me'));
     t.pool.update(16);
-    expect(t.pool.seatOf('me')).toBeCloseTo(t.pool.billboardOf('me')!.heightM * FOLLOWER.seatFrac, 6);
+    expect(t.pool.seatOf('me')).toBeCloseTo(t.pool.billboardOf('me')!.heightM * CARD_SEAT, 6);
     expect(t.pool.seatOf('nobody')).toBeNull();
     t.pool.setRidden('me', true);
     walk(t, 1, 0, 10.5, 1000);
@@ -233,6 +233,38 @@ describe('FollowerPool riding (Ewa Utopia)', () => {
     const q = t.pool.positionOf('me', new Vector3())!;
     expect(Math.hypot(t.owner.x - q.x, t.owner.z - q.z)).toBeGreaterThan(FOLLOWER.gapM * 0.7);
     expect(q.x).toBeLessThan(t.owner.x);
+  });
+
+  it('in the air its contact shadow stays on the ground below, wider and fainter with the height, and is gone high up', () => {
+    const t = setup();
+    t.pool.set('me', desc('f:me'));
+    t.pool.setRidden('me', true);
+    walk(t, 1, 0, 8, 300);
+    const bb = t.pool.billboardOf('me')!;
+    const decal = bb.object.getObjectByName('ewa:contact-decal')!;
+    const shade = (): number => (decal.userData as { shade: number }).shade;
+    const under = (): number => bb.object.position.y + decal.position.y - 0.1 * bb.object.position.x;
+    expect(decal.position.y).toBeCloseTo(0, 6);
+    expect(shade()).toBe(1);
+    const width = decal.scale.x;
+    let last = 1;
+    for (const m of [1, 4, 8]) {
+      t.setLift(m); t.pool.setCarryLift('me', m); t.pool.update(16.667);
+      expect(under()).toBeCloseTo(0, 5);
+      expect(shade()).toBeLessThan(last);
+      expect(decal.scale.x).toBeGreaterThan(width);
+      last = shade();
+    }
+    t.setLift(40); t.pool.setCarryLift('me', 40); t.pool.update(16.667);
+    expect(decal.visible).toBe(false);
+    t.setLift(0); t.pool.setCarryLift('me', 0); t.pool.update(16.667);
+    expect(shade()).toBe(1);
+    expect(decal.scale.x).toBeCloseTo(width, 6);
+    // a glide with the follower beside its owner: the same
+    t.pool.setRidden('me', false); t.pool.update(16.667);
+    t.setLift(4); walk(t, 1, 0, 7, 1500);
+    expect(under()).toBeCloseTo(0, 5);
+    expect(shade()).toBeLessThan(0.7);
   });
 });
 

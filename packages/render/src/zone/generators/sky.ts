@@ -26,9 +26,13 @@ export const SKY_PROPS: PropStyle = {
   cloth: 'dragon_scale_tile', soil: 'snow', leaf: 'pine_needle', rock: 'cloud_stone', water: 'water_pond',
 };
 
-/** A square pyramid roof (4-segment lathe, edges on the axes) of half-width w/2 + 0.6 m overhang rising `rise`, with a curled eave lip. */
+/**
+ * A square pyramid roof (4-segment lathe, edges on the axes) of half-width w/2 + 0.6 m overhang rising `rise`, with a curled eave
+ * lip, and a flat marble soffit inside the lip: the tiles are one-sided, so without it one looks through the roof from below.
+ */
 function tierRoof(parts: Parts, y: number, w: number, rise: number): void {
   const R = (w / 2 + 0.6) * Math.SQRT2;
+  lathe(parts, 'sky_marble', [[0.001, y - 0.12], [R * 1.04, y - 0.12]], { segments: 4, phase: Math.PI / 4, smooth: false });
   lathe(parts, 'dragon_scale_tile', [[R * 1.04, y - 0.12], [R, y + 0.05], [R * 0.55, y + rise * 0.55], [0.35, y + rise], [0.001, y + rise + 0.05]], { segments: 4, phase: Math.PI / 4, smooth: false });
 }
 
@@ -41,7 +45,7 @@ function skyShrine(ctx: SetPieceContext): PropGeo {
     if (k < 2) for (const [x, z] of [[-3.3, -3.3], [0, -3.3], [3.3, -3.3], [-3.3, 0], [3.3, 0], [-3.3, 3.3], [0, 3.3], [3.3, 3.3]] as const) lathe(parts, 'sky_marble', [[0.34, 0.9], [0.28, 1.1], [0.26, 3.5], [0.34, 3.7]], { segments: k === 0 ? 12 : 6, smooth: true }, trs(x, 0, z));
     box(parts, 'sky_marble', 0, 3.7, 0, 7.6, 0.4, 7.6, 0, 0.04);
     tierRoof(parts, 4.1, 7.6, 1.6);
-    box(parts, 'sky_marble', 0, 5.4, 0, 4.4, 1.3, 4.4, 0, 0.04);
+    box(parts, 'sky_marble', 0, 4.8, 0, 4.4, 1.9, 4.4, 0, 0.04);   // down into the lower roof: its tiles meet these walls at 5.05
     tierRoof(parts, 6.7, 4.4, 1.1);
     lathe(parts, 'gold_leaf', [[0.25, 7.6], [0.12, 8.3], [0.2, 8.6], [0.001, 9.4]], { segments: 8, smooth: false });
   }

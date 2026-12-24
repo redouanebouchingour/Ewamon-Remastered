@@ -48,6 +48,7 @@ import {
 import { TYPE_COLORS, hexToLinearInto, validateTypeColorTable } from './typeColors.js';
 import { CREATURE_MODEL, createCreatureModelMaterial, warmupModelGeometry, type CreatureModel, type CreatureModelSource } from './creatureModels.js';
 import { CreatureRigPlayer } from './creatureRig.js';
+import { seatOfRig, type CreatureSeat } from './creatureSeat.js';
 
 // ---- §10.4.2 SpritePool (verbatim) ---------------------------------------------------------------------------
 
@@ -744,6 +745,12 @@ const WEIGHT = Object.freeze({
   slumpRad: 0.24, swayRad: 0.06, swayHz: 0.55, sink: 0.08,
 });
 
+/** A creature in the air (`setAloft`): its contact shadow lies on the ground below, gone at `fadeM`, wider by `spread` per metre. */
+const ALOFT = Object.freeze({ fadeM: 12, spread: 0.06 });
+
+/** Where a rider sits on a card (a share of its height; the art is not known): a 3D body is measured (creatureSeat.ts). */
+export const CARD_SEAT = 0.62;
+
 /** The longest a battler's entrance waits for its 3D body, or its card's material; past it, it enters on its card, compiled or not. */
 const ENTRANCE_HOLD_MS = 1500;
 
@@ -780,6 +787,10 @@ export class CreatureBillboard {
   private body: CreatureModel | null = null;
   /** A rigged body's clone and clip player (creatureRig.ts); null for a static body or the card. */
   private player: CreatureRigPlayer | null = null;
+  /** The rider's seat on the rigged body and the bone it moves with; undefined until somebody asks (`seat`). */
+  private saddle: { readonly at: CreatureSeat; readonly bone: Object3D } | null | undefined = undefined;
+  /** Height over the ground (m, `setAloft`). */
+  private aloft = 0;
   /** Metres the feet moved (xz) since the last update: a rigged body walks while it moves. */
   private moved = 0;
   /** `setHeading`: the body's yaw (walkers); null = the pose axis, else facing the camera. */
@@ -819,6 +830,7 @@ export class CreatureBillboard {
     this.object.name = `ewa:creature:${d.id}`;
     this.rig.ud.hurt = 0; this.rig.ud.dissolve = 0; this.rig.ud.sharp = 0; this.rig.ud.lift = 0; this.rig.ud.scaleY = 1; this.rig.ud.bob = 0; this.rig.ud.glow = 0;
     this.object.position.set(0, 0, 0);
+    this.rig.decal.position.y = 0;
     this.setLook(d.isAlpha, this.isShiny);
     this.refreshTypeColor();
     this.modelId = d.model ?? null;
@@ -848,6 +860,8 @@ export class CreatureBillboard {
     const def = POSES[p] ?? POSES.idle;
     this.carry = this.forwardNow();
     if (p === 'hurt') { this.recoilK = 1; this.reelLeft = this.axisSet ? WEIGHT.reelMs : 0; }
+    // whoever acts, stands there: a pose that cut the entrance short left the dissolve where it was, and the creature unseen all battle
+    if (this.pose === 'enter' && p !== 'enter') this.dissolveBase = 0;
     this.pose = p;
     this.faintHold = false;
     this.poseElapsed = 0;
@@ -981,6 +995,37 @@ export class CreatureBillboard {
     return out;
   }
 
+  /**
+   * Where a rider sits on it now, from its feet (m): `y` up, `z` along the way it faces, `x` 0. A rigged 3D body is measured once
+   * (creatureSeat.ts) and carries the seat along with the clip it plays; a card has no back to measure: a share of its height.
+   */
+  seat(out: Vector3): Vector3 {
+    if (this.player !== null && this.saddle === undefined) {
+      const at = this.body?.rig === undefined || this.modelId === null ? null : seatOfRig(this.body.rig, this.modelId);
+      const bone = at === null ? undefined : this.player.root.getObjectByName(at.bone);
+      this.saddle = at === null || bone === undefined ? null : { at, bone };
+    }
+    const s = this.player === null ? null : this.saddle ?? null;
+    if (s === null) return out.set(0, (this.body !== null ? this.bodyHeightM() : this.dims.heightM * this.sizeMul) * CARD_SEAT, 0);
+    s.bone.updateWorldMatrix(true, false);
+    this.object.worldToLocal(out.copy(s.at.local).applyMatrix4(s.bone.matrixWorld));
+    const yaw = this.rig.body.rotation.y;
+    return out.set(0, out.y, out.x * Math.sin(yaw) + out.z * Math.cos(yaw));
+  }
+
+  /** How flat the back a rider sits on is (0 the legs hang beside it … 1 they lie on it, a shell). */
+  get seatWide(): number { return this.saddle?.at.wide ?? 0; }
+
+  /** How high (m) its feet are over the ground under it: the contact shadow stays down there, wider and fainter the higher it is. */
+  setAloft(m: number): void {
+    const v = Number.isFinite(m) && m > 0.01 ? m : 0;
+    if (v === this.aloft) return;
+    this.aloft = v;
+    this.rig.decal.position.y = -v;
+    this.applyDecal();
+    this.applyVisibility();
+  }
+
   /** Which of the pool's 3D-bodies switches this creature follows (default 'world'; battlers set 'battle'). */
   setModelScope(s: ModelScope): void {
     if (s === this.scope) return;
@@ -1031,6 +1076,7 @@ export class CreatureBillboard {
     if (this.player === null) return;
     this.player.dispose();
     this.player = null;
+    this.saddle = undefined;
     this.rig.bodyMesh.visible = true;
   }
 
@@ -1155,7 +1201,14 @@ export class CreatureBillboard {
     ud.size.set(this.dims.widthM * this.sizeMul, this.dims.heightM * this.sizeMul);
     this.rig.quad.frustumCulled = this.dims.heightM * this.sizeMul * (this.isAlpha ? B.alphaScale : 1) <= B.cullMaxM;
     ud.footV = this.frame().footV;
-    this.rig.decal.scale.set(this.dims.decalM, this.dims.decalM, 1);
+    this.applyDecal();
+  }
+
+  private applyDecal(): void {
+    const s = this.dims.decalM * (1 + ALOFT.spread * Math.min(this.aloft, ALOFT.fadeM));
+    this.rig.decal.scale.set(s, s, 1);
+    const k = Math.max(0, 1 - this.aloft / ALOFT.fadeM);
+    this.rig.dud.shade = (1 - this.dissolveBase) * k * k;
   }
 
   private applyPose(): void {
@@ -1166,7 +1219,7 @@ export class CreatureBillboard {
     ud.lift = this.sample.lift;
     if (!Number.isNaN(this.sample.dissolve)) this.dissolveBase = this.sample.dissolve;
     ud.dissolve = this.dissolveBase;
-    this.rig.dud.shade = 1 - this.dissolveBase;
+    this.applyDecal();
     this.applyTransform();
     this.applyVisibility();
   }
@@ -1187,7 +1240,7 @@ export class CreatureBillboard {
     const body = this.body !== null;
     this.rig.quad.visible = !body && this.ready && shown;
     this.rig.body.visible = body && shown;
-    this.rig.decal.visible = (body || this.ready) && shown;
+    this.rig.decal.visible = (body || this.ready) && shown && this.aloft < ALOFT.fadeM;
   }
 
   /** The body stands the creature's height (× 1.12 for an alpha, × `setSizeMul`); the GLB is 1 m tall. */

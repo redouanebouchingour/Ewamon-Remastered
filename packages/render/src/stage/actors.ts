@@ -331,6 +331,7 @@ interface Rig {
   /** Ewa Utopia: sitting on a creature (`mount 'ride'`): the blend toward the seat and the seat's height (m) */
   rideW: number;
   seatM: number;
+  seatWide: number;
   bike: BikeBody | null;
   /** the bike's lean into a turn (rad) and last frame's facing (the yaw rate) */
   roll: number;
@@ -378,8 +379,10 @@ function wrapPi(a: number): number {
 }
 const smooth01 = (e0: number, e1: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
-/** Riding: the highest seat a ridden creature gives (m); a giant's card is capped here. */
-export const RIDE_SEAT_MAX_M = 2.4;
+/** Riding: the highest seat a ridden creature gives (m): an alpha of the tallest (Rimetusk) fits under it. */
+export const RIDE_SEAT_MAX_M = 3.7;
+/** ... and how far a rider's hip joints are above what they sit on (m). */
+export const RIDE_HIP_ABOVE_M = 0.07;
 
 export class CharacterPool implements ActorPool, PeopleActing {
   readonly root = new Group();
@@ -602,11 +605,13 @@ export class CharacterPool implements ActorPool, PeopleActing {
 
   /**
    * Riding (IMPLEMENTATION-NOTES "Riding"): the height (m) of the creature's back the actor sits on while mounted
-   * `'ride'` (the follower pool's `seatOf`); the rider straddles it, lifted by the seat times the mount's blend.
+   * `'ride'` (the follower pool's `seatOf`); the rider straddles it, their hips (not their feet) at the seat, by the mount's blend.
+   * `wide` (0..1): a back too broad for legs to hang beside; they lie on it.
    */
-  setSeat(id: string, m: number): void {
+  setSeat(id: string, m: number, wide = 0): void {
     const r = this.byId.get(id);
     if (r === undefined) return;
+    r.seatWide = Number.isFinite(wide) ? Math.min(1, Math.max(0, wide)) : 0;
     r.seatM = Number.isFinite(m) && m > 0 ? Math.min(RIDE_SEAT_MAX_M, m) : 0;
   }
 
@@ -865,7 +870,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       g.root.rotation.set(0, r.yaw, 0);
       if (r.bike !== null && r.mountW > 0) this.seatRider(r, g);
       if (r.board !== null && r.surfW > 0) this.standSurfer(r, g);
-      if (r.rideW > 0) g.root.position.y += r.seatM * r.rideW;
+      if (r.rideW > 0) g.root.position.y += (r.seatM + RIDE_HIP_ABOVE_M - g.hipRestY * g.root.scale.y) * r.rideW;
       if (r.hopLeft > 0 && (riding || surfing || astride)) r.hopLeft = 0;
       if (r.hopLeft > 0) {
         r.hopLeft = Math.max(0, r.hopLeft - dtMs);
@@ -932,7 +937,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       if (r.act !== null) { if (r.actW > 0.004) this.poseAct(g, r.act, r.actT, r.actW); else r.act = null; }
       if (r.bike !== null && r.mountW > 0.002) this.poseRider(r, g, Math.min(1, r.mountW));
       if (r.board !== null && r.surfW > 0.002) this.poseSurfer(r, g, Math.min(1, r.surfW));
-      if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW));
+      if (r.rideW > 0.002) this.poseAstride(g, Math.min(1, r.rideW), r.seatWide);
       if (g.props.length > 0) {
         const busy = Math.max(r.mountW, r.surfW, r.rideW, r.act !== null ? r.actW : 0, r.emote !== 0 && EMOTE_POSES[r.emote] !== null && r.emote !== 3 ? r.emoteW : 0, r.scene?.away ?? 0);
         const shown = busy > 0.08 ? Math.max(PROP_HIDDEN, 1 - busy * 2.5) : 1;
@@ -1776,9 +1781,9 @@ export class CharacterPool implements ActorPool, PeopleActing {
   /**
    * Riding (IMPLEMENTATION-NOTES "Riding"): after the mixer, the rider sits astride the creature: thighs forward and
    * apart round its back, shins down its flanks, the torso a little forward, the hands down on its shoulders. By the
-   * blend `w`. Zero allocation.
+   * blend `w`. On a `wide` back (0..1) the legs lie on it, stretched out ahead. Zero allocation.
    */
-  private poseAstride(g: Instance, w: number): void {
+  private poseAstride(g: Instance, w: number, wide: number): void {
     g.root.updateMatrixWorld(true);
     g.root.getWorldQuaternion(_qRoot);
     this.turnBone(g, 'spine', 1, 0, 0, 0.12 * w);
@@ -1786,8 +1791,8 @@ export class CharacterPool implements ActorPool, PeopleActing {
     for (let k = 0; k < 2; k++) {
       const side: 1 | -1 = k === 0 ? 1 : -1;
       const l = side === 1;
-      this.aimLimb(g, l ? 'upperlegl' : 'upperlegr', l ? 'lowerlegl' : 'lowerlegr', 0.55 * side, -0.3, 0.78, w);
-      this.aimLimb(g, l ? 'lowerlegl' : 'lowerlegr', l ? 'footl' : 'footr', 0.3 * side, -1, 0.05, w);
+      this.aimLimb(g, l ? 'upperlegl' : 'upperlegr', l ? 'lowerlegl' : 'lowerlegr', 0.55 * side, -0.3 + 0.28 * wide, 0.78, w);
+      this.aimLimb(g, l ? 'lowerlegl' : 'lowerlegr', l ? 'footl' : 'footr', 0.3 * side, -1 + 0.9 * wide, 0.05 + 0.85 * wide, w);
       this.arm(g, side, 0.25, -0.75, 0.6, 0.05, -0.55, 0.85, w);
     }
   }
@@ -1865,8 +1870,8 @@ export class CharacterPool implements ActorPool, PeopleActing {
     }
     if (this.wet[r.slot] === 1) { this.wet[r.slot] = 0; this.ripples.setMatrixAt(r.slot, ZERO_SCALE); this.dirtyRipples = true; }
     _q.setFromUnitVectors(_up, r.groundN).multiply(_qFlat);
-    // a gliding actor's shadow stays on the ground, smaller the higher it flies
-    const k = r.bare || r.veiled ? 0 : lift > 0 ? Math.max(0.45, 1 - lift / 12) : 1;
+    // a gliding actor's shadow stays on the ground, smaller the higher it flies; under a rider lies their creature's
+    const k = r.bare || r.veiled || (r.mount === 'ride' && r.seatM > 0) ? 0 : lift > 0 ? Math.max(0.45, 1 - lift / 12) : 1;
     _s.set(CHARACTER.decalM * k, CHARACTER.decalM * k, 1);
     _p.copy(r.feet);
     _p.y += 0.01 - lift;
@@ -1914,7 +1919,7 @@ export class CharacterPool implements ActorPool, PeopleActing {
       name: '', guildTag: '', isLocal: false, hidden: false, bare: false, veiled: false, feet: new Vector3(), groundN: new Vector3(0, 1, 0), angle: 0, yaw: 0, hasYaw: false,
       moving: false, running: false, speed: 0, lastX: 0, lastZ: 0, hasLast: false, idleW: 1, walkW: 0, runW: 0, lookIn: 10, lookW: 0, lookN: 0, emote: 0, emoteLeft: 0,
       emoteW: 0, hopLeft: 0, hopT: 0, emoteAction: null, act: null, actT: 0, actGoal: 0, actW: 0, inst: null, scene: null, dist2: 0,
-      mount: null, mountW: 0, rideW: 0, seatM: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
+      mount: null, mountW: 0, rideW: 0, seatM: 0, seatWide: 0, bike: null, roll: 0, prevYaw: 0, surfW: 0, board: null, surfT: i * SURF_PHASE_S,
     };
   }
 }

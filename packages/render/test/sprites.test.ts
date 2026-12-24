@@ -410,6 +410,13 @@ describe('§10.4.2 BillboardPool / CreatureBillboard', () => {
     for (let t = 0; t < 500; t += 10) pool.update(10);
     expect(ud.dissolve).toBe(0);
     expect(b.object.children[0]!.visible).toBe(true);
+    // a pose that cuts the entrance short: whoever acts is there (a slow machine left it unseen for the whole battle)
+    b.setPose('enter', 450); pool.update(60);
+    expect(ud.dissolve).toBeGreaterThan(0.5);
+    b.setPose('lunge', 250); pool.update(10);
+    expect(ud.dissolve).toBe(0);
+    expect(b.object.children[0]!.visible).toBe(true);
+    b.setPose('idle', 0);
     // the timeline's resync path: setFaint(1) hides the card and holds, setFaint(0) brings it back
     b.setFaint(1);
     for (let t = 0; t < 500; t += 10) pool.update(10);

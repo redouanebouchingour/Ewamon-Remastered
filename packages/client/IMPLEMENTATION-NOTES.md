@@ -3561,3 +3561,14 @@ that would cut one starts from the server's pose. Wandering players in seven zon
   (`warmCards`), so there is rarely anything to wait for.
 - Toasts in a battle stack above the command deck and the commentator's line, on the right (`NotificationHost` `.inBattle`; SPEC §20.9.2 has them
   bottom right, where they lay over the fourth move). Tests: `battle-entrance.test.tsx`.
+
+## How a town is first seen (2026-12-24)
+
+- The low camera started every town on the rig's diagonal (-35 degrees): in Mirevale a market stall filled the right half of the first
+  picture, and where the opening lets go the other stall hid Prof. Wynn. `World3D.faceArrival` now turns the camera at once (`orbitBy`) to
+  content's `arrivalViewYaw(zone, x, z)` for a player who appears within 3 m of a town's arrival point or of `OPENING_EXIT`: at the
+  boot's prepare (the first view that is compiled for), before a zone is loaded, and under the opening's last shot.
+- `data/arrivalViews.ts` in content is a layer of its own: no layout, heightfield or arrival point reads it. Turn a view there.
+- A player who walks in over a zone's edge keeps the camera they had; the top-down view keeps its diagonal.
+- Test: content `arrivalViews.test.ts` (each view stands at a real arrival, nothing tall within 6.5 m of the lens in its frame, no
+  wall between it and the trainer).

@@ -12,7 +12,7 @@ import {
 } from 'three/webgpu';
 import type { Object3D , Mesh} from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, RIDE_SEAT_MAX_M, emoteMs } from '../src/stage/actors.js';
+import { ACTOR_POOL_SIZE, BREAKDANCE_EMOTE, BREAKDANCE_MS, CHARACTER, FP_HEADLESS_SCALE, CharacterPool, EMOTE_CLIPS, EMOTE_POSES, RIDE_HIP_ABOVE_M, RIDE_SEAT_MAX_M, emoteMs } from '../src/stage/actors.js';
 import { BIKE, SURF } from '../src/stage/mounts.js';
 import { RIG } from '../src/sprites/creatureRig.js';
 import type { CreatureModel, CreatureModelSource } from '../src/sprites/creatureModels.js';
@@ -615,12 +615,14 @@ describe('CharacterPool: the bicycle (mounts.ts)', () => {
     walk(pool, 'a', 0, 60);
     expect(pool.mountOf('a')).toMatchObject({ mount: 'ride', loaded: true });
     expect(pool.mountOf('a')!.weight).toBeGreaterThan(0.95);
-    expect(pool.meshOf('a')!.parent!.position.y).toBeCloseTo(1.2, 1);
+    // the hips on the seat, not the feet: this person's are 0.42 of 1.6 m up
+    const down = 0.42 * 1.6 - RIDE_HIP_ABOVE_M;
+    expect(pool.meshOf('a')!.parent!.position.y).toBeCloseTo(1.2 - down, 1);
     expect(pool.bikeOf('a')).toBeNull();
-    // a giant's card is capped
+    // whatever it is given, a seat is capped
     pool.setSeat('a', 9);
     walk(pool, 'a', 0, 2);
-    expect(pool.meshOf('a')!.parent!.position.y).toBeLessThanOrEqual(RIDE_SEAT_MAX_M + 1e-6);
+    expect(pool.meshOf('a')!.parent!.position.y).toBeLessThanOrEqual(RIDE_SEAT_MAX_M - down + 1e-6);
     pool.setMount('a', null);
     for (let i = 0; i < 90; i++) pool.update(16);
     expect(pool.mountOf('a')).toMatchObject({ mount: null, weight: 0 });

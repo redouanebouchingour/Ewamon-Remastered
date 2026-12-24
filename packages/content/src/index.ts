@@ -330,6 +330,8 @@ export { sunkenArenaGround } from './dreamFloor';
 // ─── town arrival point (fast travel, escape rope, fallback join; M3 audit §1) ───
 export type { ArrivalPoint } from './arrival';
 export { ARRIVAL_CLEARANCE_M, ARRIVAL_RIM_INSET_M, arrivalPoint, arrivalPointFor } from './arrival';
+export type { ArrivalView } from './data/arrivalViews';
+export { ARRIVAL_VIEWS, ARRIVAL_VIEW_M, arrivalViewYaw } from './data/arrivalViews';
 
 // ─── Phase D10: Cut / Strength obstacles ─────────────────────────────────────
 export {
