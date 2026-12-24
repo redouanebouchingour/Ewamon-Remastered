@@ -44,6 +44,7 @@ import { cloudShade } from './clouds.js';
 import { WEATHER_SURFACE, weatherSurface } from './weatherSurface.js';
 import { waterLife } from './waterLife.js';
 import { waterBackdropColor } from './waterBackdrop.js';
+import { dimMoonEdge } from './moonEdge.js';
 import { occlusionKeep } from './occlusion.js';
 import type { SurfaceDef, SurfaceExtras } from './surfaces.js';
 import { terrainEdgeKeep, terrainEdgeShade } from './terrainEdge.js';
@@ -255,6 +256,7 @@ export function buildSurfaceGraph(def: SurfaceDef, _extras: SurfaceExtras, maps:
     m.emissiveNode = own.mul(mix(float(1), win.y, win.x)).add(p.windowGlow.mul(paneFalloff(uv() as Node<'vec2'>)).add(rgb.mul(p.windowSpill)).mul(win.y)).mul(oneMinus(h));
   } else m.emissiveNode = own.mul(oneMinus(h));
   if (p.wind !== null) m.positionNode = windDisplace(positionLocal, p.wind, u);                      // §10.2.5
+  if (st.kind === 'card' || def.triplanar) dimMoonEdge(m, u.timeOfDay);   // leaves, and the ground between the blades
   if (st.kind === 'card') {
     m.alphaTest = def.alphaTest ?? 0.5;
     m.maskShadowNode = alb.a.greaterThan(def.alphaTest ?? 0.5);

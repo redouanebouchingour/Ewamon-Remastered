@@ -24,6 +24,7 @@ import {
 import { cloudShade } from '../materials/clouds.js';
 import { harvestBlend, harvestDrain, type SharedUniforms } from '../materials/harvest.js';
 import { WEATHER_SURFACE } from '../materials/weatherSurface.js';
+import { dimMoonEdge } from '../materials/moonEdge.js';
 import { gustField, pushDisplace } from '../materials/wind.js';
 import type { ZoneHandleImpl } from '../zone/builder.js';
 import { detailState } from '../zone/detail.js';
@@ -431,6 +432,7 @@ export class Meadow {
     m.normalNode = normalize(vNormal) as unknown as Node<'vec3'>;
     m.emissiveNode = (this.glow as unknown as V3).mul(vGlow);
     m.roughness = 0.92;
+    dimMoonEdge(m, u.timeOfDay);
     m.metalness = 0;
     m.side = DoubleSide;
     return m;

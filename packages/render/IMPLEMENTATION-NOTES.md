@@ -3663,6 +3663,10 @@ Every style's glass answers (`WINDOW_GLOW`, the amber you see at the middle of t
 most of the light that falls on it (moonlight on it turned the amber pink), its sill takes some of its light, stained glass follows the hours instead of glowing at noon. (A glow in the
 open doorway was tried and read as a red slab: a door stays dark.) The Eclipse shrine's void glass and the Rift keep their own light.
 
+**Leaves against the moon** (`materials/moonEdge.ts`): foliage cards, the meadow and the ground keep an eighth of the lights' mirrored part by
+night. At a grazing angle a standard material mirrors its light whole, and a low moon behind a bush frosted it white. The lighting model is
+wrapped for it: three 0.186 gives `BRDF_GGX` a fixed `f90: 1` for direct light, so `specularF90` has no say.
+
 **Street lamps** go out by day (`LAMP_HOURS`, the hours of the light they throw): the glass of the street's and the landmarks' lamps is
 moved into a uv cell of its own when the zone is built (`shiftSurfaceU`), so the same glass indoors keeps burning. Braziers burn on;
 the Rift's and the shrine's crystals have no day.
