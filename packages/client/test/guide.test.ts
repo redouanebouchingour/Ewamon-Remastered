@@ -62,6 +62,10 @@ describe('what now', () => {
     expect(objectiveFor(at({ progression: prog({ flags }), inventory: { party: [fit('glimfin', 5, 0.2)] }, zoneId: 'mire_route' }))!.id).toBe('beat:mire_rival');
     expect(healerPlace('mire_route')).toMatchObject({ zoneId: 'mirevale', x: null });
     expect(healerPlace('mirevale')).toMatchObject({ zoneId: 'mirevale', interior: 'mirevale.healer' });
+    // Stormrook has no healer's house: nothing to point at, so the card says what to press
+    const storm = objectiveFor(at({ progression: prog({ flags, badges: ['bloom', 'ember', 'current'] }), inventory: { party: [fit('glimfin', 20, 0.1)] }, zoneId: 'stormrook' }))!;
+    expect(storm).toMatchObject({ id: 'heal:hurt', place: { x: null } });
+    expect(storm.why).toContain('Heal party');
     // from Ash Route both towns are as far once the way is open; Cinderhold is shut without the badge
     expect(healerPlace('ash_route', [])!.zoneId).toBe('mirevale');
     expect(healerPlace('ash_route', ['bloom'])!.zoneId).toBe('cinderhold');

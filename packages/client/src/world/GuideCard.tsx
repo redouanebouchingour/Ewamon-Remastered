@@ -19,6 +19,7 @@ import { watchLosses } from '../state/losses';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { useUiStore } from '../state/ui';
+import { CreatureSprite } from '../ui/CreatureSprite';
 import { Icon } from '../ui/Icon';
 import s from './GuideCard.module.css';
 
@@ -53,11 +54,11 @@ function useFrames(on: boolean, draw: () => void): void {
   }, [on]);
 }
 
-function useArrow(ref: RefObject<HTMLSpanElement | null>, on: boolean): void {
+function useArrow(ref: RefObject<HTMLSpanElement | null>, on: boolean, which: 'aim' | 'sideAim' = 'aim'): void {
   const shown = useRef<number | null>(null);
   useFrames(on, () => {
     const el = ref.current;
-    const aim = guideLive.aim;
+    const aim = guideLive[which];
     if (el === null || aim === null) return;
     const v = eye()?.guideEye(aim.x, aim.z) ?? null;
     if (v === null) return;
@@ -105,6 +106,39 @@ export function GuideWhere() {
         {shut && <span className={s.more}> · a gate is closed, look for its switch</span>}
       </span>
     </p>
+  );
+}
+
+/** What else is worth a few steps here (guide/sides.ts), and a species a quest wants that lives in this grass. One line each. */
+function NearHere() {
+  const side = useGuideStore((st) => st.side);
+  const wanted = useGuideStore((st) => st.wanted);
+  const arrow = useRef<HTMLSpanElement>(null);
+  useArrow(arrow, side !== null, 'sideAim');
+  if (side === null && wanted === null) return null;
+  return (
+    <div className={s.near} data-testid="guide-near">
+      {side !== null && (
+        <p className={s.nearRow}>
+          <span ref={arrow} className={s.nearArrow} aria-hidden>
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2.5 20 20l-8-4-8 4z" />
+            </svg>
+          </span>
+          <span className={s.nearText}>
+            {side.at.title}
+            {side.at.note !== null && <span className={s.more}> · {side.at.note}</span>}
+          </span>
+          <span className={s.nearMetres}>{side.metres} m</span>
+        </p>
+      )}
+      {wanted !== null && (
+        <p className={s.nearRow}>
+          <CreatureSprite speciesId={wanted.speciesId} size="sm" />
+          <span className={s.nearText}>{wanted.text}</span>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -163,6 +197,7 @@ export function GuideCard() {
       {objective.why !== null && <p className={s.why}>{objective.why}</p>}
       <GuideWhere />
       <DayLine />
+      <NearHere />
     </section>
   );
 }

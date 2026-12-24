@@ -1,6 +1,6 @@
 /** Which way the zones hang together: crossings between two zones, and the first link to take. And which have grass worth a walk. */
-import { allZones, zone as zoneDef } from '@ewa/content';
-import type { LinkDir, ZoneId } from '@ewa/content';
+import { STORY, allZones, beatDoneFlag, beatEligible, zone as zoneDef } from '@ewa/content';
+import type { LinkDir, StoryBeat, ZoneId } from '@ewa/content';
 import { HABITAT_ZONES, zoneRoster } from '../data/dexInfo';
 
 /** Zones where something steps out of the grass on land: a town with tall grass but only fishing spots is not one. */
@@ -49,4 +49,22 @@ export function hopsBetween(from: ZoneId, to: ZoneId): number | null {
 export function wayTo(from: ZoneId, to: ZoneId): { readonly dir: LinkDir; readonly next: ZoneId; readonly hops: number } | null {
   const w = waysFrom(from).get(to);
   return w === undefined ? null : { ...w, next: zoneDef(from).links[w.dir] as ZoneId };
+}
+
+/**
+ * The story's next scene. Several are often open at once (Maren in Saltmourn and Sable on the marsh behind it): the nearest by crossings
+ * goes first, so nobody is sent past the person standing next to them and back again; of two as near, the story's own order.
+ */
+export function nearestBeat(from: ZoneId | null, flags: ReadonlySet<string>): StoryBeat | null {
+  let best: StoryBeat | null = null;
+  let bestN = Infinity;
+  for (const b of STORY) {
+    if (flags.has(beatDoneFlag(b.id)) || !beatEligible(b, flags)) continue;
+    const n = from === null ? 0 : (hopsBetween(from, b.zoneId) ?? 1e6);
+    if (n < bestN) {
+      best = b;
+      bestN = n;
+    }
+  }
+  return best;
 }

@@ -9,7 +9,7 @@
  * map); a hall view is the hall's own frame (rotated by its placement yaw, the door wall at the bottom), so it matches
  * the camera, which turns to the hall inside (render `CameraRig.setYawBase`).
  */
-import { getHeightfield, interiorAt, playableBounds, zone as zoneDef, zonePlan } from '@ewa/content';
+import { getHeightfield, interiorAt, playableBounds, reachFromSpawn, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BuildingKind, Heightfield, LinkDir, PlacedInterior, ZoneId } from '@ewa/content';
 import { COLOR } from '../ui/tokens';
 
@@ -64,7 +64,7 @@ export function viewAt(zoneId: ZoneId, x: number, z: number): MinimapView {
 
 const ICON_KINDS: ReadonlySet<BuildingKind> = new Set<BuildingKind>(['gym', 'shop', 'healer']);
 
-/** Exits (one per link, at the centroid of the walkable samples on that playable edge) + gym / shop / healer doors. */
+/** Exits (one per link, where the road crosses that playable edge) + gym / shop / healer doors. */
 export function minimapIcons(zoneId: ZoneId): readonly MinimapIcon[] {
   const h = getHeightfield(zoneId);
   const plan = zonePlan(zoneId);
@@ -77,33 +77,45 @@ export function minimapIcons(zoneId: ZoneId): readonly MinimapIcon[] {
   const b = playableBounds(h);
   const links = zoneDef(zoneId).links;
   for (const dir of Object.keys(links) as LinkDir[]) {
-    const p = edgeCentroid(h, b, dir);
+    const p = exitPoint(zoneId, h, b, dir);
     if (p !== null) out.push({ kind: 'exit', x: p[0], z: p[1], dir });
   }
   return out;
 }
 
-function edgeCentroid(h: Heightfield, b: ReturnType<typeof playableBounds>, dir: LinkDir): readonly [number, number] | null {
+/**
+ * Where a player leaves by this edge: the ground they can reach that is nearest to where the road crosses it, or to the middle of what is
+ * open when no road does. The plain middle of the open cells lay inside a rock on Mire Route, so the guide had no way to Cinderhold.
+ */
+function exitPoint(zoneId: ZoneId, h: Heightfield, b: ReturnType<typeof playableBounds>, dir: LinkDir): readonly [number, number] | null {
   const inset = 2;
-  let sx = 0;
-  let sz = 0;
-  let n = 0;
   const along = dir === 'n' || dir === 's';
   const fixed = dir === 'n' ? b.minZ + inset : dir === 's' ? b.maxZ - inset : dir === 'w' ? b.minX + inset : b.maxX - inset;
-  const lo = along ? b.minX : b.minZ;
-  const hi = along ? b.maxX : b.maxZ;
-  for (let t = lo; t <= hi; t += h.step) {
-    const x = along ? t : fixed;
-    const z = along ? fixed : t;
-    const col = Math.round((x - h.originX) / h.step);
-    const row = Math.round((z - h.originZ) / h.step);
-    if (h.walkable[row * h.res + col] === 1) {
-      sx += x;
-      sz += z;
-      n += 1;
+  const reach = reachFromSpawn(zoneId);
+  const open: number[] = [];
+  for (let t = along ? b.minX : b.minZ; t <= (along ? b.maxX : b.maxZ); t += h.step) {
+    const col = Math.round(((along ? t : fixed) - h.originX) / h.step);
+    const row = Math.round(((along ? fixed : t) - h.originZ) / h.step);
+    if (reach[row * h.res + col] === 1) open.push(t);
+  }
+  if (open.length === 0) return null;
+  const aim = roadCrossing(zoneId, along, fixed) ?? open.reduce((n, t) => n + t, 0) / open.length;
+  const t = open.reduce((best, v) => (Math.abs(v - aim) < Math.abs(best - aim) ? v : best));
+  return along ? [t, fixed] : [fixed, t];
+}
+
+/** Where a road of the zone crosses the line x = `at` (or z = `at` when `along` x), or null. */
+function roadCrossing(zoneId: ZoneId, along: boolean, at: number): number | null {
+  for (const r of zonePlan(zoneId).roads) {
+    for (let i = 1; i < r.points.length; i++) {
+      const [p, q] = [r.points[i - 1]!, r.points[i]!];
+      const [a, c] = along ? [p[1], q[1]] : [p[0], q[0]];
+      if ((a - at) * (c - at) > 0 || a === c) continue;
+      const k = (at - a) / (c - a);
+      return along ? p[0] + (q[0] - p[0]) * k : p[1] + (q[1] - p[1]) * k;
     }
   }
-  return n === 0 ? null : [sx / n, sz / n];
+  return null;
 }
 
 function rgb(hex: string): readonly [number, number, number] {

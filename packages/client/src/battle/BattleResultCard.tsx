@@ -10,7 +10,7 @@
  */
 import { badgeDisplay } from '../data/badgeIcon';
 import { itemInfo, zoneName } from '../data/content';
-import { healerPlace } from '../guide/objective';
+import { HEAL_IN_PARTY, healerPlace, healsFromParty } from '../guide/objective';
 import { dexHref } from '../data/dexInfo';
 import { levelLabel, useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
@@ -34,6 +34,7 @@ import s from './BattleResultCard.module.css';
 function healerLine(here: ZoneId): string | null {
   const place = healerPlace(here, useSessionStore.getState().progression?.badges ?? []);
   if (place === null) return null;
+  if (healsFromParty(place.zoneId)) return place.zoneId === here ? HEAL_IN_PARTY : `In ${zoneName(place.zoneId)}, "Heal party" in your Party gets your team back up for free.`;
   return `The healer ${place.zoneId === here ? 'here in town' : `in ${zoneName(place.zoneId)}`} gets your team back up for free. The guide shows the way.`;
 }
 

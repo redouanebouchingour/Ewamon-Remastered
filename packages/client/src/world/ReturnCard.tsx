@@ -5,6 +5,7 @@
  */
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
+import { useWorldBoot } from '../app/bootProgress';
 import { useGuideStore } from '../guide/state';
 import { useCutsceneStore } from '../cutscene/state';
 import { unlockFacts } from '../data/unlocks';
@@ -38,7 +39,8 @@ export function ReturnCard() {
   const fighting = useUiStore((st) => st.battle !== null);
   const covered = useUiStore((st) => st.dialogue !== null || st.evolution !== null || !st.hudVisible);
   const filming = useCutsceneStore((st) => st.scene !== null || st.recap !== null);
-  const quiet = (location.pathname === '/play' || location.pathname === '/play/') && !covered && !filming;
+  const up = useWorldBoot().ready;
+  const quiet = up && (location.pathname === '/play' || location.pathname === '/play/') && !covered && !filming;
   const open = away !== null;
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export function ReturnCard() {
   }, [open, quiet, close]);
 
   if (away === null || progression === null || teaching || fighting || !quiet) return null;
-  const rows = readyRows(progression, { passClaims, unread, requests, eggs, newDay, facts: unlockFacts({ profile, progression, inventory }) });
+  const rows = readyRows(progression, { passClaims, unread, requests, eggs, newDay, facts: unlockFacts({ profile, progression, inventory }), best: Math.max(0, ...(inventory?.party ?? []).map((c) => c.level)), now: Date.now() });
   return (
     <aside className={s.card} aria-label="Welcome back" data-testid="return-card">
       <header className={s.head}>

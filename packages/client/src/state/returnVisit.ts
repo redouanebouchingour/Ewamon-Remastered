@@ -6,8 +6,10 @@
 import { create } from 'zustand';
 import { FIRST_DAY_ID } from '@ewa/content';
 import { apiFetch } from '../net/api';
+import { speciesName, zoneName } from '../data/content';
 import { questById, questStatus, readyCount } from '../data/quests';
 import type { UnlockFacts } from '../data/unlocks';
+import { clockTime, nextRaid } from '../guide/sides';
 import type { IconName } from '../ui/Icon';
 import type { Progression } from './session';
 
@@ -60,8 +62,11 @@ export interface ReadyRow {
 
 const s = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
 
+/** A raid this close (ms) is worth a line: something to stay for, or to come back to tonight. */
+const RAID_AHEAD_MS = 8 * HOUR_MS;
+
 /** What waits for the player, best first, four at most. */
-export function readyRows(p: Progression, x: { readonly passClaims: number; readonly unread: number; readonly requests: number; readonly eggs: number; readonly newDay: boolean; readonly facts: UnlockFacts | null }): readonly ReadyRow[] {
+export function readyRows(p: Progression, x: { readonly passClaims: number; readonly unread: number; readonly requests: number; readonly eggs: number; readonly newDay: boolean; readonly facts: UnlockFacts | null; readonly best?: number; readonly now?: number }): readonly ReadyRow[] {
   const out: ReadyRow[] = [];
   const day = questById(FIRST_DAY_ID);
   const quests = readyCount(p);
@@ -72,5 +77,10 @@ export function readyRows(p: Progression, x: { readonly passClaims: number; read
   if (x.eggs > 0) out.push({ icon: 'heart', text: `${s(x.eggs, 'egg is', 'eggs are')} about to hatch`, to: '/play/party' });
   if (x.unread + x.requests > 0) out.push({ icon: 'social', text: x.requests > 0 ? `${s(x.requests, 'friend request')}` : `${s(x.unread, 'new message')}`, to: '/play/social' });
   if (x.newDay && (x.facts?.badges ?? 0) >= 1) out.push({ icon: 'moon', text: 'A new dream has opened in the Dreamrift', to: '/play/dreamrift' });
+  const raid = x.now === undefined || (x.facts?.badges ?? 0) < 1 ? null : nextRaid(x.facts!.badges, x.best ?? 0, x.now, RAID_AHEAD_MS);
+  if (raid !== null) {
+    const boss = `Raid on ${zoneName(raid.raid.zoneId)}: ${speciesName(raid.raid.boss.species)}, Lv ${raid.raid.boss.level}`;
+    out.push({ icon: 'orb', text: raid.from <= x.now! ? `${boss}, open now` : `${boss}, at ${clockTime(raid.from)}`, to: '/play/map' });
+  }
   return out.slice(0, 4);
 }

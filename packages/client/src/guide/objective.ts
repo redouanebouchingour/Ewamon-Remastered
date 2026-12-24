@@ -1,13 +1,14 @@
 /**
  * The guide's answer to "what now?" (.design/first-hour.md): one objective, why it is worth doing, and the place it
  * happens. Pure over the save. What wins, in order: a team that cannot fight goes to the healer; the quest the player
- * tracks; the opening's own step while Prof. Wynn's card runs; the story's next scene; a started quest; the next badge.
+ * tracks; the opening's own step while Prof. Wynn's card runs; the story's next scene, the nearest one when several are open; a started
+ * quest; the next badge.
  * Beaten twice by whoever comes next, the player hears what to bring first (`lesson.ts`).
  *
  * A place in another zone carries no coordinates: the way there is a road, and working out where in a zone something stands
  * lays out the whole zone (tens of ms), so that waits until the player is in it. `guide/route.ts` turns the place into a way.
  */
-import { LEAGUE, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, beatEligible, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, zone as zoneDef, zonePlan } from '@ewa/content';
+import { LEAGUE, QUESTS, STORY, ZONE_ORDER, beatDoneFlag, interiorLeaders, interiorNpcs, interiorTrainers, interiorsFor, zone as zoneDef, zonePlan } from '@ewa/content';
 import type { BadgeId, LeagueTrainer, QuestObjective, StoryBeat, ZoneId } from '@ewa/content';
 import { beatSpeaker, storyFlagSet } from '../scene/dialogue';
 import { HABITAT_ZONES, habitatsOf } from '../data/dexInfo';
@@ -15,7 +16,7 @@ import { maxHpOf, zoneName } from '../data/content';
 import { objectivesOf, questById, questStatus } from '../data/quests';
 import type { Inventory, Progression } from '../state/session';
 import { LESSON_LEVELS, LESSON_LOSSES, grown, lessonFoe, lessonFor, levelLine, lessonLine } from './lesson';
-import { GRASS_ZONES, hopsBetween, openTo } from './zones';
+import { GRASS_ZONES, hopsBetween, nearestBeat, openTo } from './zones';
 
 /** Where an objective happens. `x`/`z` null = the zone itself is the goal. */
 export interface Place {
@@ -136,6 +137,15 @@ export function grassPlace(from: ZoneId | null, zones: readonly ZoneId[] = GRASS
   const p = patches.reduce((a, b) => (Math.hypot(b.x - s.x, b.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z) ? b : a));
   return spot(zoneId, p.x, p.z, 'Tall grass');
 }
+
+/**
+ * Whether this town heals without a healer's house: Stormrook, Marrowdig and Skyrend have none, and a team is healed there from the
+ * party panel. The guide has nobody to point at then, so it says what to press.
+ */
+export function healsFromParty(zoneId: ZoneId): boolean {
+  return zoneDef(zoneId).healer && !interiorsFor(zoneId).some((p) => p.def.id === `${zoneId}.healer`);
+}
+export const HEAL_IN_PARTY = 'This town has no healer\'s house. Open your Party and press "Heal party": it costs nothing.';
 
 /** The healer's counter of the nearest town that has one. */
 export function healerPlace(from: ZoneId | null, badges: readonly string[] | null = null): Place | null {
@@ -272,8 +282,15 @@ const BEAT_WHY: Readonly<Record<string, string>> = {
   mire_rival: 'Your rival waits on the road. Beat them and the way to your first gym opens.',
   grove_stone: 'The gym leader wants to show you what is wrong with the light. After that she will fight you.',
   bloom_after: 'You hold her badge. She has something for the road east.',
-  first_harvest: 'Someone in a grey coat is working on the road to Cinderhold.',
-  forge_gratitude: 'The next leader will only fight you once you have heard her side.',
+  first_harvest: 'Someone in a grey coat is at work on the road past Cinderhold. Something is about to happen to a hedge.',
+  forge_gratitude: 'Karn runs the second gym, in the forge. He will only fight you once you have heard his side.',
+  sable_livery: 'Sable is out on the marsh, in a grey coat now. They have been training: expect three at Lv 18.',
+  drowned_harbour: 'He runs the third gym and has a rod for you. With it you can fish anywhere there is water.',
+  current_after: 'You hold his badge. He has something that takes you across deep water.',
+  grid_numbers: 'She runs the fourth gym, and knows where forty per cent of the power goes at night.',
+  the_lineman: 'An old lineman on the span knows about the pylons. After him, the fourth gym.',
+  sable_refuses: 'Sable stands on the road past the mines. The road north of here leads to Ewa Utopia, too.',
+  the_seam: 'She runs the fifth gym, on top of something that is not rock.',
 };
 
 function questObjective(id: string, p: Progression, from: ZoneId | null, flags: ReadonlySet<string>): Objective | null {
@@ -303,18 +320,18 @@ export function objectiveFor(g: GuideInput): Objective | null {
   const here = g.zoneId;
 
   if (party.length > 0 && party.every((c) => c.hp <= 0)) {
-    return { id: 'heal:out', title: 'Get your team healed', why: 'Nobody can fight right now. The healer is free.', place: healerPlace(here, p.badges), count: null };
+    return { id: 'heal:out', title: 'Get your team healed', why: here !== null && healsFromParty(here) ? HEAL_IN_PARTY : 'Nobody can fight right now. The healer is free.', place: healerPlace(here, p.badges), count: null };
   }
   if (here !== null && zoneDef(here).healer && party.length > 0 && hpShare(party) < HURT_SHARE) {
-    return { id: 'heal:hurt', title: 'Heal your team first', why: 'They are worn out, and the healer is right here. It costs nothing.', place: healerPlace(here, p.badges), count: null };
+    return { id: 'heal:hurt', title: 'Heal your team first', why: healsFromParty(here) ? HEAL_IN_PARTY : 'They are worn out, and the healer is right here. It costs nothing.', place: healerPlace(here, p.badges), count: null };
   }
   if (g.tracked !== null) {
     const t = questObjective(g.tracked, p, here, flags);
     if (t !== null) return t;
   }
   if (g.step !== null) return stepObjective(g.step, here, flags);
-  for (const b of STORY) {
-    if (flags.has(beatDoneFlag(b.id)) || !beatEligible(b, flags)) continue;
+  const b = nearestBeat(here, flags);
+  if (b !== null) {
     const lesson = b.battle === null ? null : lessonObjective(b.battle.trainerId, g, p, beatPlace(b, here, flags));
     if (lesson !== null) return lesson;
     return {

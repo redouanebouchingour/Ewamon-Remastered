@@ -1,21 +1,25 @@
 /**
  * The guide while the game runs: four times a second it asks what now (`objective.ts`), what to walk to next and how far
  * that is on foot (`route.ts`), and writes the store only when something a player can read changed. The path field is
- * built once per target, off the tick that found it.
+ * built once per target, off the tick that found it. The line under it, what else is worth a few steps here, comes from
+ * `sides.ts` and gets a path field of its own: a treasure nobody can walk to is not named.
  */
 import { create } from 'zustand';
-import { gatesClosedFor, interiorAt } from '@ewa/content';
+import { gatesClosedFor, interiorAt, isDenZoneId } from '@ewa/content';
 import type { BadgeId, ZoneId } from '@ewa/content';
 import { getWorldSession } from '../net/WorldSession';
 import { storyFlagSet } from '../scene/dialogue';
+import { isDreamZone } from '../data/dreamrift';
 import { lossesOf } from '../state/losses';
 import { useQuestTracking } from '../state/questTracking';
 import { useSessionStore } from '../state/session';
 import { tutorialStepOf, useTutorialStore } from '../state/tutorial';
 import { objectiveFor } from './objective';
-import type { Objective } from './objective';
+import type { Objective, Place } from './objective';
 import { LOOK_AHEAD_M, PathField, legTo } from './route';
 import type { Leg } from './route';
+import { pickSide, questSpeciesHere, sidesFor } from './sides';
+import type { Side } from './sides';
 
 export const GUIDE_TICK_MS = 250;
 /** This close to the goal itself the guide steps back: the player is there. */
@@ -32,13 +36,17 @@ export interface GuideState {
   readonly arrived: boolean;
   /** no way leads there now: a gate in this hall is still closed */
   readonly shut: boolean;
+  /** what else is worth a few steps here, and how far it is on foot */
+  readonly side: { readonly at: Side; readonly metres: number } | null;
+  /** a species an open quest wants that lives here at this hour */
+  readonly wanted: { readonly speciesId: string; readonly text: string } | null;
 }
 
-const NONE: GuideState = { objective: null, leg: null, metres: null, arrived: false, shut: false };
+const NONE: GuideState = { objective: null, leg: null, metres: null, arrived: false, shut: false, side: null, wanted: null };
 export const useGuideStore = create<GuideState>()(() => NONE);
 
 /** What moves with the player, read every frame by the arrow and four times a second by the minimap: never in the store. */
-export const guideLive: { aim: { x: number; z: number } | null; way: readonly (readonly [number, number])[] } = { aim: null, way: [] };
+export const guideLive: { aim: { x: number; z: number } | null; way: readonly (readonly [number, number])[]; sideAim: { x: number; z: number } | null } = { aim: null, way: [], sideAim: null };
 
 /** World3D's side of the guide: where a ground point is on the page, and which way it lies from the player on the screen. */
 export interface GuideEye {
@@ -73,6 +81,7 @@ const put = (next: GuideState): void => {
   const cur = useGuideStore.getState();
   if (cur.objective?.id === next.objective?.id && cur.objective?.title === next.objective?.title && cur.objective?.why === next.objective?.why
     && cur.objective?.count?.value === next.objective?.count?.value && cur.leg?.label === next.leg?.label && cur.leg?.hopsLeft === next.leg?.hopsLeft && cur.leg?.last === next.leg?.last
+    && cur.side?.at.id === next.side?.at.id && cur.side?.at.note === next.side?.at.note && cur.side?.metres === next.side?.metres && cur.wanted?.text === next.wanted?.text
     && cur.leg?.x === next.leg?.x && cur.leg?.z === next.leg?.z && cur.metres === next.metres && cur.arrived === next.arrived && cur.shut === next.shut) return;
   useGuideStore.setState(next, true);
 };
@@ -80,6 +89,59 @@ const put = (next: GuideState): void => {
 /** Metres as the card says them: every metre close by, then calmer steps. */
 export function roundMetres(m: number): number {
   return m < 20 ? Math.round(m) : m < 100 ? Math.round(m / 5) * 5 : Math.round(m / 10) * 10;
+}
+
+/** Raids open and close, night falls: the list is made again this often without a new save. */
+const SIDES_MS = 10_000;
+let sides: readonly Side[] = [];
+let sidesMemo: readonly unknown[] = [];
+let wanted: GuideState['wanted'] = null;
+/** the way to the side that is up; null while it is worked out */
+let sideWay: { readonly id: string; field: PathField | null } | null = null;
+/** sides no way leads to from here (an island without Surf), until the zone changes */
+const cutOff = new Set<string>();
+
+/** dusk 18:00 to dawn 06:00 of the world's day (the server's `isDay`) */
+export const isNight = (timeOfDay: number): boolean => timeOfDay < 0.25 || timeOfDay >= 0.75;
+
+function sideTick(zoneId: ZoneId, x: number, z: number, now: number, timeOfDay: number, goal: Place | null): Pick<GuideState, 'side' | 'wanted'> {
+  const { progression, inventory } = useSessionStore.getState();
+  const night = isNight(timeOfDay);
+  const key = [zoneId, progression, inventory, night, Math.floor(now / SIDES_MS)];
+  if (key.some((v, i) => v !== sidesMemo[i])) {
+    if (sidesMemo[0] !== zoneId) {
+      cutOff.clear();
+      sideWay = null;
+    }
+    sidesMemo = key;
+    sides = progression === null ? [] : sidesFor({ progression, inventory, zoneId, now });
+    const fishes = ((inventory?.items['old_rod'] ?? 0) + (inventory?.items['HM Surf'] ?? 0)) > 0;
+    wanted = progression === null ? null : questSpeciesHere(progression, zoneId, night, fishes);
+  }
+  guideLive.sideAim = null;
+  if (interiorAt(zoneId, x, z) !== null) return { side: null, wanted: null };
+  const at = pickSide(sides.filter((s) => !cutOff.has(s.id) && !(goal !== null && goal.x === s.x && goal.z === s.z)), x, z, sideWay?.id ?? null);
+  if (at === null) {
+    sideWay = null;
+    return { side: null, wanted };
+  }
+  if (sideWay?.id !== at.id) {
+    const mine = { id: at.id, field: null as PathField | null };
+    sideWay = mine;
+    setTimeout(() => {
+      if (sideWay === mine) mine.field = new PathField(zoneId, at.x, at.z);
+    }, 0);
+    return { side: null, wanted };
+  }
+  if (sideWay.field === null) return { side: null, wanted };
+  const metres = sideWay.field.distance(x, z);
+  if (metres === null) {
+    cutOff.add(at.id);
+    return { side: null, wanted };
+  }
+  const way = sideWay.field.way(x, z, DOT_M, 3);
+  guideLive.sideAim = metres < LOOK_AHEAD_M || way.length === 0 ? { x: at.x, z: at.z } : { x: way[Math.min(1, way.length - 1)]![0], z: way[Math.min(1, way.length - 1)]![1] };
+  return { side: { at, metres: roundMetres(metres) }, wanted };
 }
 
 let lastZone: ZoneId | null = null;
@@ -106,11 +168,13 @@ export function guideTick(): void {
     fieldKey = '';
   }
   const objective = lastObjective;
+  // a trainer the guide already leads to is not "near here" as well
+  const extra = step !== null || isDreamZone(zoneId) || isDenZoneId(zoneId) ? { side: null, wanted: null } : sideTick(zoneId, me.x, me.z, Date.now(), ws.room?.state?.timeOfDay ?? 0.5, objective?.place ?? null);
   const leg = objective?.place == null ? null : legTo(objective.place, zoneId, me.x, me.z);
   if (leg === null) {
     guideLive.aim = null;
     guideLive.way = [];
-    put({ objective, leg: null, metres: null, arrived: objective?.place?.zoneId === zoneId, shut: false });
+    put({ objective, leg: null, metres: null, arrived: objective?.place?.zoneId === zoneId, shut: false, ...extra });
     return;
   }
   const hall = interiorAt(zoneId, me.x, me.z)?.def.id ?? '';
@@ -123,7 +187,7 @@ export function guideTick(): void {
   guideLive.way = way;
   const ahead = way[Math.max(0, Math.round(LOOK_AHEAD_M / DOT_M) - 1)] ?? way[way.length - 1];
   guideLive.aim = ahead === undefined || straight < LOOK_AHEAD_M ? { x: leg.x, z: leg.z } : { x: ahead[0], z: ahead[1] };
-  put({ objective, leg, metres: field === null ? null : roundMetres(metres), arrived: leg.last && straight < ARRIVED_M, shut });
+  put({ objective, leg, metres: field === null ? null : roundMetres(metres), arrived: leg.last && straight < ARRIVED_M, shut, ...extra });
 }
 
 export function stopGuide(): void {
@@ -136,6 +200,11 @@ export function stopGuide(): void {
   lastObjective = null;
   guideLive.aim = null;
   guideLive.way = [];
+  guideLive.sideAim = null;
+  sides = [];
+  sidesMemo = [];
+  sideWay = null;
+  cutOff.clear();
   put(NONE);
 }
 

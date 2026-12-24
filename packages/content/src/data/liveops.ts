@@ -60,7 +60,8 @@ export const DAILY_SWARMS: readonly DailySwarm[] = [
 
 /** One per route; boss level above the route band; minBadges = the route's index in badge order. */
 export const RAID_HOTSPOTS: readonly RaidHotspot[] = [
-  { id: 'raid_mire_thornback', zoneId: 'mire_route', x: 60, z: -40, boss: { species: 'thornback', level: 18, hpMultiplier: 6 }, minBadges: 0, window: { utcHour: 17, minutes: 30 } },
+  // Lv 14 with half the bar since 2026-12-24: at Lv 18 no team under Lv 20 beat it, alone or with three (.design/second-hour.md)
+  { id: 'raid_mire_thornback', zoneId: 'mire_route', x: 60, z: -40, boss: { species: 'thornback', level: 14, hpMultiplier: 3 }, minBadges: 0, window: { utcHour: 17, minutes: 30 } },
   { id: 'raid_ash_moblaze', zoneId: 'ash_route', x: -72, z: 36, boss: { species: 'moblaze', level: 26, hpMultiplier: 8 }, minBadges: 1, window: { utcHour: 18, minutes: 30 } },
   { id: 'raid_tide_kygra', zoneId: 'tide_route', x: 88, z: 64, boss: { species: 'kygra', level: 30, hpMultiplier: 10 }, minBadges: 2, window: { utcHour: 19, minutes: 30 } },
   { id: 'raid_galvan_raidori', zoneId: 'galvan_route', x: -40, z: -90, boss: { species: 'raidori', level: 34, hpMultiplier: 12 }, minBadges: 3, window: { utcHour: 20, minutes: 30 } },

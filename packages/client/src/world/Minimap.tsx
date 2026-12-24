@@ -28,6 +28,7 @@ import { VIEW_LABEL, useViewStore } from '../state/view';
 import { menuOpen } from '../ui/overlays';
 import { MINIMAP_CSS_PX, MINIMAP_TICK_MS, drawBase, drawFrame, hallView, zoneView } from './minimapDraw';
 import { guideLive, useGuideStore } from '../guide/state';
+import type { Side } from '../guide/sides';
 import type { Ctx2D, MinimapDot, MinimapMark, MinimapView } from './minimapDraw';
 import type { DreamStateView } from '@ewa/protocol';
 import { isDreamZone } from '../data/dreamrift';
@@ -77,6 +78,9 @@ export function Minimap() {
     let marks: readonly MinimapMark[] = [];
     let marksFor: DreamStateView | null = null;
     let marksRaid = '';
+    // what the guide names near here: a gold ring, a raid's red dot
+    let near: readonly MinimapMark[] = [];
+    let nearFor: Side | null = null;
     const dreamMarks = (zoneId: ZoneId, raid: { readonly id: string; readonly x: number; readonly z: number } | null): readonly MinimapMark[] => {
       const v = useDreamStore.getState().view;
       const raidKey = raid === null ? '' : `${raid.id}:${raid.x}:${raid.z}`;
@@ -151,7 +155,12 @@ export function Minimap() {
       }
       count = 0;
       state.players.forEach(collect);
-      const dream = isDreamZone(zoneId) ? dreamMarks(zoneId, state.raid ?? null) : [];
+      const side = useGuideStore.getState().side?.at ?? null;
+      if (side !== nearFor) {
+        nearFor = side;
+        near = side === null ? [] : [{ kind: side.rank === 0 ? 'boss' : 'cache', x: side.x, z: side.z }];
+      }
+      const dream = isDreamZone(zoneId) ? dreamMarks(zoneId, state.raid ?? null) : hall === null ? near : [];
       drawFrame(ctx as unknown as Ctx2D, baseFor(view), view, px, self, others, count, dream, { way: guideLive.way, goal: useGuideStore.getState().leg });
     };
 
