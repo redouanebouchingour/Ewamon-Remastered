@@ -216,7 +216,7 @@ describe('the egg by the fire', () => {
 });
 
 describe('raid companions', () => {
-  it('a ghost stands at most as high as the giant with its three best, a person of the world with three grown creatures', () => {
+  it('a ghost stands at most as high as the giant and no lower than a local with its three best, a person of the world with three grown creatures', () => {
     const h = { id: 'x', zoneId: 'ash_route' as const, x: 0, z: 0, boss: { species: 'moblaze', level: 26, hpMultiplier: 8 }, minBadges: 1, window: { utcHour: 0, minutes: 30 } };
     const rng = { next: () => 0.5, int: () => 0 } as unknown as Parameters<typeof personTeam>[3];
     const person = personTeam(content, ['flampling', 'pebfist'], h, rng);
@@ -224,7 +224,7 @@ describe('raid companions', () => {
     expect(person.every((c) => c.level === 23 && c.hp > 0)).toBe(true);
     const mk = (level: number, id: string) => ({ ...person[0]!, id, level, hp: 1 });
     const team = ghostTeam(content, [mk(12, 'a'), mk(60, 'b'), mk(24, 'c'), mk(20, 'd')], h);
-    expect(team.map((c) => c.level)).toEqual([26, 24, 20]);
+    expect(team.map((c) => c.level)).toEqual([26, 24, 23]);
     expect(team.every((c) => c.hp > 1)).toBe(true);
   });
 });

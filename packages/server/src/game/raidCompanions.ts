@@ -39,9 +39,10 @@ export function personTeam(content: ContentIndex, team: readonly string[], h: Ra
   return species.map((s, i) => withSyntheticId(newCreature(content, s, level), `companion:${i}`));
 }
 
-/** A ghost at this raid: its strongest, healed, none of them above the boss. */
+/** A ghost at this raid: its strongest, healed, none above the boss and none below the people who would stand there instead of it. */
 export function ghostTeam(content: ContentIndex, party: readonly CreatureInstance[], h: RaidHotspot): CreatureInstance[] {
-  const best = [...party].sort((a, b) => b.level - a.level).map((c) => (c.level > h.boss.level ? atLevel(c, h.boss.level, content) : c));
+  const low = companionLevel(h.boss.level);
+  const best = [...party].sort((a, b) => b.level - a.level).map((c) => atLevel(c, Math.min(h.boss.level, Math.max(low, c.level)), content));
   return arenaCopies(best, null, content).slice(0, COMPANION_TEAM);
 }
 
