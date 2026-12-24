@@ -1148,7 +1148,7 @@ class World implements World3D {
     if (fresh) this.gpuReadings = cost.readings;
     const { fast, slow } = this.framePeriods();
     const before = this.governor.window;
-    if (this.governor.sample(performance.now(), intervalMs, cpuMs, fresh ? cost.ms : null, fast, slow)) this.renderer.setResolutionScale?.(this.resolutionScale());
+    if (this.governor.sample(performance.now(), intervalMs, cpuMs, fresh ? cost.ms : null, fast, slow, getWorldBoot().background !== null)) this.renderer.setResolutionScale?.(this.resolutionScale());
     const w = this.governor.window;
     const now = this.renderer.quality;
     if (w === null || w === before || now === undefined || useSettingsStore.getState().graphics.quality !== 'auto') return;

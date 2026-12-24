@@ -69,6 +69,26 @@ describe('the frame governor', () => {
     expect(r.late).toBeLessThan(0.02);
   });
 
+  it('a zone that still loads is no verdict: the picture gives, the rate does not', () => {
+    const gov = new FrameGovernor();
+    let t = 0;
+    for (let i = 0; i < 600; i++) { t += 50; gov.sample(t, 50, 15, i % 6 === 0 ? 34 : null, 1000 / 60, 1000 / 30, true); }
+    expect(gov.slow).toBe(false);
+    expect(gov.scale).toBe(FLOOR_FAST);
+    const after = play({ gpu: 19, cpu: 10 }, 60, gov, t);
+    expect(after.gov.slow).toBe(false);
+    expect(after.fps).toBeGreaterThan(57);
+  });
+
+  it('finds its way back to 60 when the main thread has just enough room', () => {
+    const gov = new FrameGovernor();
+    const heavy = play({ gpu: 40, cpu: 11 }, 30, gov);
+    expect(heavy.gov.slow).toBe(true);
+    const later = play({ gpu: 19, cpu: 11 }, 90, gov, heavy.end);
+    expect(later.gov.slow).toBe(false);
+    expect(later.fps).toBeGreaterThan(57);
+  });
+
   it('hitches that are not the GPU\'s change nothing', () => {
     const r = play({ gpu: 9, hitch: (t) => (t % 400 < 40 ? 60 : 0) }, 60);
     expect(r.changes).toEqual([]);

@@ -2,7 +2,7 @@
 // time between drawn frames (p50 / p95 / p99 / worst), the main thread's and the GPU's own milliseconds, the GPU's per render
 // pass, and every hitch with what ran in it (garbage, a pipeline, the static shadow map, a long task).
 //   node scripts/measure-frames.mjs --base http://localhost:5208 --password <pw> [--places mirevale,skyrend,mire,battle,utopia]
-//     [--users pf_] [--seconds 20] [--settle 12] [--cap 60] [--dyn on|off] [--quality auto] [--out <dir>] [--profile] [--still] [--webgl] [--before <command>] [--eval <js>] [--size 1440x900]
+//     [--users pf_] [--seconds 20] [--settle 12] [--cap 60] [--dyn on|off] [--quality auto] [--out <dir>] [--profile] [--still] [--webgl] [--before <command>] [--fresh] [--aniso 8,2] [--eval <js>] [--size 1440x900]
 // Each place has an account of its own, `<users><place>`, already standing there (seed:progression, then players.zone_id / x / z).
 // Two bases, one Chrome and one place after the other in turn, is a paired run: --base http://localhost:5208,http://localhost:5209 --rounds 3
 // --ab <file.mjs> (default export: [{ name, on, off }], page JavaScript): instead of playing, switches each on and off in turn in the standing
@@ -34,6 +34,7 @@ const PROBE = `(() => {
   const D = GPUDevice.prototype; const E = GPUCommandEncoder.prototype;
   const s = D.createRenderPipeline; D.createRenderPipeline = function (d) { const t = performance.now(); const x = s.call(this, d); if (F.on) F.pipes.push([t, performance.now() - t, 'sync ' + (d.label ?? '')]); return x; };
   const a = D.createRenderPipelineAsync; D.createRenderPipelineAsync = function (d) { if (F.on) F.pipes.push([performance.now(), 0, 'async ' + (d.label ?? '')]); return a.call(this, d); };
+  const A = Number(localStorage.getItem('fr.aniso')); if (A > 0) { const cs = D.createSampler; D.createSampler = function (d) { return cs.call(this, d && d.maxAnisotropy > A ? { ...d, maxAnisotropy: A } : d); }; }
   const views = new WeakMap(); const cv = GPUTexture.prototype.createView;
   GPUTexture.prototype.createView = function (d) { const v = cv.call(this, d); views.set(v, this.width >> (d?.baseMipLevel ?? 0) || 1); return v; };
   const MAX = 96; let dev = null; const free = []; let qs = null;
@@ -112,9 +113,11 @@ try {
     for (const base of order) {
       said.length = 0;
       const P = PLACES[place]; if (P === undefined) throw new Error(`no place ${place}`);
-      if (arg('before', null) !== null) execSync(arg('before'), { stdio: 'ignore', env: { ...process.env, PLACE: place } });   // a leader is fought once: put the account back
+      // --fresh: an account of its own for every run (a leader is fought once, and a fight left half-way goes on at the next sign-in)
+      const user = users + place + (flag('fresh') ? `${bases.indexOf(base)}${round}` : '');
+      if (arg('before', null) !== null) execSync(arg('before'), { stdio: 'ignore', env: { ...process.env, PLACE: place, ACCOUNT: user } });
       await send('Page.navigate', { url: `${base}/icons/site.webmanifest` }); await sleep(700);
-      const li = await ev(`const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify({ username: users + place, password }))} }); const j = await r.json(); if (!r.ok) return JSON.stringify(j); localStorage.setItem('ewa.refresh.v1', j.refresh); localStorage.setItem('ewa.disclaimer.v1', '1'); localStorage.setItem('ewa.settings', ${JSON.stringify(JSON.stringify({ state: { graphics }, version: 3 }))}); return 'ok';`);
+      const li = await ev(`const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify({ username: user, password }))} }); const j = await r.json(); if (!r.ok) return JSON.stringify(j); localStorage.setItem('ewa.refresh.v1', j.refresh); localStorage.setItem('ewa.disclaimer.v1', '1'); localStorage.setItem('fr.aniso', '${arg('aniso', '0').split(',')[bases.indexOf(base)] ?? 0}'); localStorage.setItem('ewa.settings', ${JSON.stringify(JSON.stringify({ state: { graphics }, version: 3 }))}); return 'ok';`);
       if (li !== 'ok') throw new Error(`login ${place}: ${li}`);
       await send('Page.navigate', { url: `${base}/play?dev=1` });
       let ok = false; for (let i = 0; i < 900 && !ok; i++) { await sleep(200); ok = (await ev(`try { return performance.getEntriesByName('ewa:first-frame').length > 0 && __ewaWorld.debug().zoneLoaded === true } catch { return false }`)) === true; }

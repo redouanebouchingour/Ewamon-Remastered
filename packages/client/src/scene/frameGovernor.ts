@@ -14,6 +14,8 @@
  *   or a zone being built is not a reason to change the picture.
  * - It takes back only what fits with room to spare, after calm (`UP_CALM_MS`). A step up that had to be undone waits twice as long
  *   the next time (`BACKOFF`), so a machine between two steps settles on the lower one: no pumping.
+ * - While a zone still settles (its rest compiles and uploads behind the player) only the scale answers. The slow rate is a judgement about
+ *   the machine, and those seconds are not the machine.
  * - Changes are at least `HOLD_MS` apart: each allocates the post targets anew.
  *
  * Without a GPU clock (Firefox, Safari, a driver that hides it) the interval between frames has to do: one step down per bad window,
@@ -30,10 +32,10 @@ export const SCALE_SHARE = 0.75;
 
 /** Share of the period the GPU may take when a scale is chosen to come down to, and to go up to. */
 const FIT = 0.82;
-const FIT_UP = 0.72;
+const FIT_UP = 0.77;
 /** Main thread (p75 of a tick) over the period: past the first it cannot keep it, under the second it can take it back. */
 const CPU_FULL = 0.85;
-const CPU_FREE = 0.62;
+const CPU_FREE = 0.76;
 /** A frame this much over the period was missed; more than `BAD` of a window's frames missed is a window that failed. */
 const LATE = 1.3;
 const BAD = 0.1;
@@ -113,9 +115,9 @@ export class FrameGovernor {
   /**
    * One drawn frame: `intervalMs` since the previous one, `cpuMs` the main thread's tick, `gpuMs` a NEW reading of the GPU clock
    * or null, `fastMs` / `slowMs` the time between frames at the player's rate and at the slow one (equal: there is no slow
-   * one). True when `scale` or `slow` changed.
+   * one), `settling` that the zone still loads behind the player. True when `scale` or `slow` changed.
    */
-  sample(nowMs: number, intervalMs: number, cpuMs: number, gpuMs: number | null, fastMs: number, slowMs: number): boolean {
+  sample(nowMs: number, intervalMs: number, cpuMs: number, gpuMs: number | null, fastMs: number, slowMs: number, settling = false): boolean {
     if (!(intervalMs > 0) || intervalMs > MAX_INTERVAL_MS || !(fastMs > 0)) return false;
     if (this.slowOn && !(slowMs > fastMs * 1.5)) { this.slowOn = false; this.clear(); return true; }   // the cap became the slow rate itself
     const period = this.slowOn ? slowMs : fastMs;
@@ -130,10 +132,10 @@ export class FrameGovernor {
     this.window = { gpuMs: gpu, cpuMs: cpu, late, periodMs: period, scale: this.scale, slow: this.slowOn };
     this.n = 0; this.g = 0; this.late = 0; this.windowMs = 0;
     if (Number.isNaN(this.calmSince)) this.calmSince = nowMs;
-    return this.decide(nowMs, cpu, gpu, late, fastMs, slowMs);
+    return this.decide(nowMs, cpu, gpu, late, fastMs, slowMs, settling);
   }
 
-  private decide(now: number, cpu: number, gpu: number | null, late: number, fastMs: number, slowMs: number): boolean {
+  private decide(now: number, cpu: number, gpu: number | null, late: number, fastMs: number, slowMs: number, settling: boolean): boolean {
     const period = this.slowOn ? slowMs : fastMs;
     const floor = this.slowOn ? FLOOR_SLOW : FLOOR_FAST;
     const cpuFull = cpu > period * CPU_FULL;
@@ -143,8 +145,9 @@ export class FrameGovernor {
       if (!cpuFull && !gpuFull) { this.bad = 0; return false; }   // somebody else's fault: a compile, a build, the machine
       if (++this.bad < BAD_WINDOWS || now - this.lastChange < HOLD_MS) return false;
       this.bad = 0;
-      const slower = !this.slowOn && slowMs > fastMs * 1.5;
-      if (cpuFull) return slower ? this.goSlow(now, gpu, slowMs) : false;   // fewer pixels do not help the main thread
+      const slower = !this.slowOn && !settling && slowMs > fastMs * 1.5;
+      if (cpuFull && slower) return this.goSlow(now, gpu, slowMs);
+      if (cpuFull && (gpu === null || !gpuFull)) return false;   // fewer pixels do not help the main thread
       const step = gpu === null ? this.nextDown(floor) : stepFor(gpu, this.scale, period * FIT, floor);
       if (step === null) {
         if (slower) return this.goSlow(now, gpu, slowMs);
