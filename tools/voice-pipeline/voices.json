@@ -145,5 +145,12 @@
     "seed": 211,
     "description": "Man, 50 years old, deep, velvety baritone voice, calm and resonant with a dark, quiet grain. A champion who has nothing left to prove: unshowy, patient, amused by little, kind, a slow, easy pace and a voice that fills the room without rising. Natural, intimate, never grand or theatrical. Neutral, warm English accent. Clean studio recording, no music, no background noise.",
     "ref_text": "You found the stairs, then. Most people stop at the second landing to catch their breath. I still do. Take a moment, and look at the hall. It has been waiting longer than I have."
+  },
+  "astronomer": {
+    "name": "the astronomer",
+    "language": "English",
+    "seed": 221,
+    "description": "Woman, 52 years old, dusky middle-pitched voice, a little hoarse from cold nights, with a hidden smile in it. An astronomer who has counted stars alone since she was a girl: absent-minded and exact at once, low volume as if somebody were asleep next door, slow while she counts, then a quick dry aside. Delighted and trying not to show it. Natural, intimate, never dreamy or theatrical. Light Canadian accent. Clean studio recording, no music, no background noise.",
+    "ref_text": "Mind the third step, it isn't there. I had the shutters open by six and the kettle on by seven. One cloud, over the ridge, and it had the whole sky to choose from. Hold this lamp, would you?"
   }
 }

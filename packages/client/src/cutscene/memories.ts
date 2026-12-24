@@ -2,7 +2,7 @@
  * The scenes a player can watch again (SPEC §20.5.12), in the order the game tells them. A scene counts as remembered when it was
  * watched, or when what it stages has happened on this save (accounts older than the cutscenes have the story, not the films).
  */
-import { ARRIVING_MYTHICALS, LEAGUE, LEGENDARY_IDS, LEGENDARY_STATICS, OPENING_SCENE_ID, SCENES, STORY, badgeFlag, beatDoneFlag, sceneSeenFlag } from '@ewa/content';
+import { ARRIVING_MYTHICALS, LAMPS_SCENE_ID, LEAGUE, LEGENDARY_IDS, LEGENDARY_STATICS, OPENING_SCENE_ID, ROUND_FLAGS, SCENES, STORY, badgeFlag, beatDoneFlag, sceneSeenFlag } from '@ewa/content';
 import type { SceneDef } from '@ewa/content';
 
 export interface MemoryGroup {
@@ -17,6 +17,7 @@ const ACT_TITLES = ['Act I · What was here', 'Act II · What it costs', 'Act II
 function happened(s: SceneDef, flags: ReadonlySet<string>): boolean {
   if (s.id === OPENING_SCENE_ID) return true;
   if (flags.has(sceneSeenFlag(s.id))) return true;
+  if (s.id === LAMPS_SCENE_ID) return flags.has(ROUND_FLAGS.lamps);
   if (s.beatId !== undefined) return flags.has(beatDoneFlag(s.beatId));
   const l = LEAGUE.find((x) => s.id === `enter_${x.id}` || s.id === `won_${x.id}`);
   if (l !== undefined) return l.badge !== null ? flags.has(badgeFlag(l.badge)) : l.setsFlags.length > 0 && l.setsFlags.every((f) => flags.has(f));
@@ -32,6 +33,7 @@ export function memoriesOf(flags: ReadonlySet<string>): readonly MemoryGroup[] {
   return [
     pick('The beginning', some([OPENING_SCENE_ID])),
     ...ACT_TITLES.map((t, i) => pick(t, act(i + 1))),
+    pick('Along the way', some([LAMPS_SCENE_ID])),
     pick('The league', LEAGUE.flatMap((l) => some([`enter_${l.id}`, `won_${l.id}`]))),
     pick('Legends', some([...LEGENDARY_IDS, ...ARRIVING_MYTHICALS].map((id) => `meet_${id}`))),
   ];

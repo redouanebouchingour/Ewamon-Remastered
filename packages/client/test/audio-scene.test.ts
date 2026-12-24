@@ -38,6 +38,7 @@ interface FakeBuffer { id: string; duration: number; length: number; numberOfCha
 class FakeSource extends FakeNode {
   buffer: FakeBuffer | null = null;
   onended: (() => void) | null = null;
+  readonly playbackRate = new FakeParam();
   startAt = Infinity;
   offset = 0;
   endAt = Infinity;
