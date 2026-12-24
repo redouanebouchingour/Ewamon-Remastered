@@ -3,8 +3,7 @@
  * margin + 60 px × uiScale ≤ 1.4) — clear of the toasts and the scenery pill in the bottom-right corner, the chat
  * (bottom-left) and the prompt (bottom-centre).
  *
- * Broadcast look (2026-10-11): a black frame with a hairline, the map flush inside, and a label strip under it (the
- * zone name; "Map" + a paper key chip). Hard edges, no glass.
+ * A black frame with a hairline, the map flush inside, and one strip under it: "Map" and "View" with their keys. Hard edges.
  */
 
 .minimap {
@@ -27,60 +26,50 @@
 
 .strip {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-2);
   max-inline-size: 168px;
-  padding: var(--s-2) var(--s-1) var(--s-1) var(--s-2);
   font-family: var(--face-display);
   font-size: var(--t-body);
   line-height: var(--lh-caption);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.hint,
+.view {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-inline-size: 0;
+  padding: var(--s-2) var(--s-3) var(--s-1);
+  color: var(--text-1);
 }
 
 .label {
   min-inline-size: 0;
   overflow: hidden;
-  color: var(--text-2);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.hint {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--s-2);
-  color: var(--text-hi);
-}
-
 /* camera toggle (the frame is pointer-transparent; the button is not) */
 .view {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  max-inline-size: 168px;
-  margin-block-start: var(--s-1);
-  padding: var(--s-1) var(--s-1) var(--s-1) var(--s-2);
+  flex: none;
   border: 0;
   border-radius: 0;
-  background: var(--bg-2);
-  color: var(--text-hi);
-  font-family: var(--face-display);
-  font-size: var(--t-body);
-  line-height: var(--lh-caption);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   cursor: pointer;
   pointer-events: auto;
 }
 
 .view:hover {
-  box-shadow: inset 0 0 0 1px var(--text-2);
+  color: var(--text-hi);
 }
 
 .view:focus-visible {

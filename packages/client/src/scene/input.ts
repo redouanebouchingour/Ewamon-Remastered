@@ -1,7 +1,7 @@
 /**
  * DOM input capture for the world (SPEC §20.4.5 bindings, remappable §20.8.5, stored as `KeyboardEvent.code`).
  *
- * Held keys (movement, run) are latched into a preallocated `Uint8Array` the LocalPlayerController samples once per
+ * Held keys (movement, run; run and sneak from press to press when the settings say so) are latched into a preallocated `Uint8Array` the LocalPlayerController samples once per
  * frame. Edge actions (interact, chat, emotes, challenge, camera heading, zoom, dev HUD) are dispatched from the
  * keydown / wheel / pointer handlers themselves — outside World3D.tick — to the callbacks World3D provides. In the
  * first-person view a left-button drag looks around (`look`); in the diorama a drag orbits the camera smoothly (`orbit`),
@@ -88,6 +88,20 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     return -1;
   };
 
+  /** Settings "Run and sneak: press once": these two stay on from one press to the next. */
+  const togglesHeld = (h: number): boolean => (h === HELD.run || h === HELD.sneak) && useSettingsStore.getState().accessibility.heldKeys === 'toggle';
+  const pressHeld = (h: number): void => {
+    const on = held[h] !== 1;
+    held[HELD.run] = 0;
+    held[HELD.sneak] = 0;
+    if (on) held[h] = 1;
+  };
+  // back to "hold" while one of them is on: nobody is holding it
+  const offMode = useSettingsStore.subscribe((s) => s.accessibility.heldKeys, () => {
+    held[HELD.run] = 0;
+    held[HELD.sneak] = 0;
+  });
+
   const edgeAction = (code: string): InputAction | null => {
     const b = useSettingsStore.getState().keybinds;
     for (const a of EDGE) if (b[a].includes(code)) return a;
@@ -105,7 +119,9 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     if (useSettingsStore.getState().keybinds.jump.includes(e.code)) held[HELD.climb] = 1;
     const h = heldIndex(e.code);
     if (h >= 0) {
-      held[h] = 1;
+      if (togglesHeld(h)) {
+        if (!e.repeat) pressHeld(h);
+      } else held[h] = 1;
       if (h !== HELD.run && !cb.blocked()) e.preventDefault();
       return;
     }
@@ -133,7 +149,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
   };
   const onKeyUp = (e: KeyboardEvent): void => {
     const h = heldIndex(e.code);
-    if (h >= 0) held[h] = 0;
+    if (h >= 0 && !togglesHeld(h)) held[h] = 0;
     if (useSettingsStore.getState().keybinds.jump.includes(e.code)) held[HELD.climb] = 0;
     // Ewa Utopia: letting the throw key go throws what is aimed
     if (cb.aiming?.() === true && useSettingsStore.getState().keybinds.throwOrb.includes(e.code)) cb.throwRelease?.();
@@ -231,6 +247,7 @@ export function createInputCapture(target: Window, canvas: HTMLElement | null, c
     held,
     typing,
     dispose() {
+      offMode();
       unbindPad();
       target.removeEventListener('keydown', onKeyDownCapture, true);
       target.removeEventListener('keydown', onKeyDown);

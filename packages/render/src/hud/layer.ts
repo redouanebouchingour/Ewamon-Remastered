@@ -90,7 +90,7 @@ export const HUD = Object.freeze({
   ghostHoldMs: 420, ghostDrainMs: 600,
   promptW: 520, promptH: 46, promptBottom: 132,
   topRightW: 440,
-  scaleMin: 0.9, scaleMax: 1.4,
+  scaleMin: 0.9, scaleMax: 3,
   moveEpsilonPx: 1,
   /** the pixel ratio of its own canvas on the page, at most */
   pagePrMax: 2,

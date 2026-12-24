@@ -169,25 +169,29 @@
   padding: var(--s-3) var(--s-4) var(--s-3);
 }
 
+/* a nickname has 16 letters: the name has the card's width to itself, and a second line when it needs one */
 .nameRow {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-3);
+  flex-direction: column;
+  gap: var(--s-2);
   min-inline-size: 0;
 }
 
 .name {
+  display: -webkit-box;
   min-inline-size: 0;
+  /* always two lines high, so the bars of the six stand in line */
+  min-block-size: 2.1em;
   overflow: hidden;
   font-family: var(--face-display);
   font-size: var(--t-h3);
-  line-height: 1;
+  line-height: 1.05;
   font-weight: 800;
   font-style: italic;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .level {

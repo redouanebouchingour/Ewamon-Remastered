@@ -116,7 +116,7 @@ function Tile({ r, index, state, busy, onClaim }: { readonly r: Reward; readonly
       <span className={s.summary}>{rewardSummary(r)}</span>
       <span className={s.foot}>
         {state === 'claimable' && r.mythicalChoice === null && (
-          <Button size="sm" variant="primary" busy={busy} onClick={onClaim}>
+          <Button size="sm" busy={busy} onClick={onClaim}>
             Claim
           </Button>
         )}
@@ -150,6 +150,8 @@ export function BattlePassScreen() {
   const stateOf = (r: Reward): TileState => (claimed.has(r.level) ? 'claimed' : r.level <= level ? 'claimable' : 'locked');
   const rewards = [...bp.rewards].sort((a, b) => a.level - b.level);
   const claimable = rewards.filter((r) => stateOf(r) === 'claimable').length;
+  // the mythical is a choice of its own, below
+  const atOnce = rewards.filter((r) => stateOf(r) === 'claimable' && r.mythicalChoice === null).map((r) => r.level);
   const mythical = rewards.find((r) => r.mythicalChoice !== null) ?? null;
   const firstOpen = rewards.findIndex((r) => stateOf(r) !== 'claimed');
 
@@ -170,7 +172,18 @@ export function BattlePassScreen() {
   const into = level >= 100 ? 1000 : exp % 1000;
 
   return (
-    <Panel title="Battle Pass" eyebrow={claimable > 0 ? `${claimable} reward${claimable === 1 ? '' : 's'} to claim` : 'Season'} onClose={close}>
+    <Panel
+      title="Battle Pass"
+      eyebrow={claimable > 0 ? `${claimable} reward${claimable === 1 ? '' : 's'} to claim` : 'Season'}
+      actions={
+        atOnce.length > 1 ? (
+          <Button variant="primary" busy={fetcher.busy((p) => p.intent === 'claimAll')} disabled={!fetcher.idle} onClick={() => fetcher.submit({ intent: 'claimAll', levels: atOnce.join(',') })}>
+            Claim all {atOnce.length}
+          </Button>
+        ) : undefined
+      }
+      onClose={close}
+    >
       <header className={s.hero}>
         <div className={s.levelBlock}>
           <span className={s.levelLabel}>Trainer level</span>

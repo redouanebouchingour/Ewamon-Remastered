@@ -10,7 +10,7 @@
   position: absolute;
   inset-block-start: calc(var(--topbar-h) + 104px);
   inset-inline-start: var(--s-5);
-  z-index: var(--z-panel);
+  z-index: var(--z-chrome);
   display: flex;
   flex-direction: column;
   inline-size: min(320px, 100vw - 2 * var(--s-5));

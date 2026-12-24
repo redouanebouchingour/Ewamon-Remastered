@@ -40,15 +40,6 @@
   gap: var(--s-3);
   padding: var(--s-4) var(--s-5);
   background: var(--bg-2);
-  border-top: 4px solid var(--line-1);
-}
-
-.sideMajin {
-  border-top-color: var(--type-fire);
-}
-
-.sideTenjin {
-  border-top-color: var(--warn);
 }
 
 .sideMine {

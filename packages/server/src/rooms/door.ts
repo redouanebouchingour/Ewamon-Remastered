@@ -42,9 +42,12 @@ export const SNAPSHOT_MAX_AGE_MS = 15 * 60_000;
 /** The one thread's share in use (0..1, smoothed over about ten seconds): from the first number on nobody new gets in, below the second again. */
 export const STRAIN_CLOSE = 0.85;
 export const STRAIN_OPEN = 0.7;
-/** The same for how late the thread wakes (ms, smoothed): a machine short of memory or disk is late without being busy. */
-export const LATE_CLOSE_MS = 120;
-export const LATE_OPEN_MS = 50;
+/**
+ * The same for the longest pause of each second (ms, smoothed): a machine short of memory or disk is late without being busy. A busy
+ * machine with a game that runs fine has pauses of 100 ms every second; a quarter of a second, every second, is what a player feels.
+ */
+export const LATE_CLOSE_MS = 250;
+export const LATE_OPEN_MS = 120;
 /** One long pause (garbage, a big save) is a hiccup: it counts for no more than this. */
 const LATE_MAX_MS = 500;
 
@@ -204,7 +207,7 @@ export class Door {
 
   // ─── the guard ──────────────────────────────────────────────────────────────
 
-  /** Once a second: the share of the thread in use since the last call, and how late it woke. True when the door opened or shut. */
+  /** Once a second: the share of the thread in use since the last call, and its longest pause. True when the door opened or shut. */
   strain(busy: number, lateMs: number): boolean {
     this.load += (busy - this.load) * 0.2;
     this.late += (Math.min(LATE_MAX_MS, Math.max(0, lateMs)) - this.late) * 0.2;

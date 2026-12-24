@@ -1,0 +1,242 @@
+/*
+ * The line in front of a full world. Type stands on flat slabs, never on a darkened picture, as on the landing page; the row of
+ * Ewamon stands on a floor of its own along the bottom.
+ */
+.page {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background: var(--bg-0);
+  color: var(--text-1);
+  pointer-events: auto;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  animation: appear 900ms var(--ease-out) both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+:global(:root[data-reduced='1']) .picture {
+  animation: none;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-5);
+  inline-size: min(480px, calc(100% - 2 * var(--s-7)));
+  margin: var(--s-8);
+  padding: var(--s-7);
+  background: var(--bg-0);
+  box-shadow: var(--shadow-3);
+}
+
+.title {
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h1);
+  line-height: 1;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.count,
+.next {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.number {
+  font-size: var(--t-billboard);
+  line-height: 0.82;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  font-size: var(--t-h1);
+  line-height: 1;
+}
+
+.next {
+  font-size: var(--t-poster);
+  line-height: 0.92;
+}
+
+.eta {
+  color: var(--text-hi);
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+}
+
+.how {
+  max-inline-size: 44ch;
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+  text-wrap: pretty;
+}
+
+/* its words stand on the card's own edge */
+.leave {
+  margin-inline-start: calc(-1 * var(--s-5));
+}
+
+/* ---- the row ---- */
+
+.street {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-5);
+  min-block-size: 152px;
+  padding: 0 var(--s-8);
+  background: linear-gradient(to top, var(--bg-0) 56px, transparent 56px);
+}
+
+.row {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: var(--s-3);
+  padding-block-end: var(--s-7);
+}
+
+.other {
+  inline-size: 72px;
+  block-size: 72px;
+  object-fit: contain;
+  object-position: bottom;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 0 var(--shade-a40));
+}
+
+.more {
+  align-self: center;
+  padding: var(--s-2) var(--s-4);
+  background: var(--bg-0);
+  color: var(--text-hi);
+  font-family: var(--face-display);
+  font-size: var(--t-h3);
+  line-height: var(--lh-h3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* somebody went in: everybody takes a step, the front first */
+.stepping .other {
+  animation: step 420ms var(--ease-out) calc(var(--i) * 70ms) both;
+}
+
+@keyframes step {
+  from {
+    transform: translateX(80px);
+  }
+  50% {
+    transform: translate(32px, -12px);
+  }
+}
+
+:global(:root[data-reduced='1']) .stepping .other {
+  animation: none;
+}
+
+.you {
+  flex: none;
+  padding: 0 0 var(--s-6);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.you:focus-visible {
+  outline: var(--focus-ring) solid var(--text-hi);
+}
+
+.partner {
+  display: block;
+  inline-size: 128px;
+  block-size: 128px;
+  object-fit: contain;
+  object-position: bottom;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 0 var(--shade-a40));
+}
+
+.hop {
+  animation: hop 380ms var(--ease-out);
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-22px);
+  }
+}
+
+:global(:root[data-reduced='1']) .hop {
+  animation: none;
+}
+
+.tip {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-self: center;
+  gap: var(--s-1);
+  max-inline-size: 46ch;
+  padding: var(--s-4) var(--s-5);
+  background: var(--bg-0);
+  color: var(--text-hi);
+  font-size: var(--t-body-lg);
+  line-height: var(--lh-body-lg);
+  text-wrap: pretty;
+}
+
+.who {
+  color: var(--text-2);
+  font-family: var(--face-display);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-height: 760px) {
+  .card {
+    margin: var(--s-6) var(--s-8);
+    padding: var(--s-6);
+    gap: var(--s-4);
+  }
+
+  .number {
+    font-size: var(--t-poster);
+  }
+}

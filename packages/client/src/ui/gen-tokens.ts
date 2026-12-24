@@ -154,13 +154,16 @@ function declarations(css: string, prop: RegExp): { prop: string; value: string 
   return out;
 }
 
+/** The interface size (§20.8.4): the one font size that is no token, every rem hangs on it. */
+const ROOT_SIZE = 'calc(100% * var(--interface-scale))';
+
 /** §20.2.2: every `font-size` is a `--t-*` token; the `font` shorthand may only reset (`inherit`). */
 export function fontSizeViolations(files: readonly SourceFile[]): Violation[] {
   const out: Violation[] = [];
   for (const f of files) {
     const css = stripComments(f.text);
     for (const d of declarations(css, /^font-size$/)) {
-      if (!/^var\(--t-[a-z0-9-]+\)$/.test(d.value)) out.push({ where: f.path, message: `font-size: ${d.value} (use a --t-* token)` });
+      if (!/^var\(--t-[a-z0-9-]+\)$/.test(d.value) && !(d.value === ROOT_SIZE && f.path.endsWith('/tokens.css'))) out.push({ where: f.path, message: `font-size: ${d.value} (use a --t-* token)` });
     }
     for (const d of declarations(css, /^font$/)) {
       if (d.value !== 'inherit') out.push({ where: f.path, message: `font: ${d.value} (only 'font: inherit' is allowed; size via --t-*)` });
@@ -211,7 +214,7 @@ const rem = (px: number): string => `calc(${px} / 16 * 1rem * var(--ui-scale))`;
 export function buildCss(t: TokenSource): string {
   const dark = t.color['bg-0']!;
   const light = t.color['text-hi']!;
-  const lines: string[] = [`/* ${HEADER} */`, ':root {', '  --ui-scale: 1;'];
+  const lines: string[] = [`/* ${HEADER} */`, ':root {', '  --ui-scale: 1;', '  --interface-scale: 1;', `  font-size: ${ROOT_SIZE};`];
   const decl = (name: string, value: string | number): void => {
     lines.push(`  --${name}: ${value};`);
   };

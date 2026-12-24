@@ -4,6 +4,14 @@
  */
 import { create } from 'zustand';
 import { createJSONStorage, persist, subscribeWithSelector } from 'zustand/middleware';
+import { INTERFACE_SIZE } from './interfaceSize';
+import type { InterfaceSize } from './interfaceSize';
+
+export type { InterfaceSize };
+/** How fast a battle plays; the time to choose is the server's and stays the same. */
+export type BattleSpeed = '1' | '1.5' | '2';
+/** Running and sneaking: while the key is down, or from one press to the next. */
+export type HeldKeys = 'hold' | 'toggle';
 
 export type Colorblind = 'none' | 'deuteranopia' | 'protanopia' | 'tritanopia';
 export type InputAction =
@@ -69,10 +77,15 @@ export function migrateSettings(persisted: unknown, version: number): Partial<Se
 export interface AccessibilitySettings {
   readonly reducedMotion: 'system' | 'on' | 'off';
   readonly colorblind: Colorblind;
-  /** 0.9..1.4 step 0.05 */
+  /** everything of the interface, on top of what the window gives it (interfaceSize.ts) */
+  readonly interfaceSize: InterfaceSize;
+  /** the text alone, 0.9..1.4 step 0.05 */
   readonly uiScale: number;
+  readonly battleSpeed: BattleSpeed;
   readonly battleTextSpeed: 'normal' | 'fast' | 'instant';
+  /** every bright flash (battle/flashGuard.ts); with it on there are never more than three in a second */
   readonly screenFlash: boolean;
+  readonly heldKeys: HeldKeys;
   /** verified speedruns: the server's play clock in the top bar */
   readonly speedrunTimer: boolean;
   /** the battle commentator's caption (LLM feature 3; templates when the model is down) */
@@ -83,6 +96,8 @@ export interface AccessibilitySettings {
   readonly followerChatter: boolean;
   /** the words under a cutscene */
   readonly subtitleSize: 'normal' | 'large' | 'huge';
+  /** a dark bar behind them */
+  readonly subtitleBacking: boolean;
 }
 /** 0..1 */
 export interface AudioSettings {
@@ -182,17 +197,29 @@ export const INPUT_ACTIONS = Object.keys(DEFAULT_KEYBINDS) as InputAction[];
 
 export const DEFAULT_SETTINGS: SettingsData = {
   graphics: { reducedEffects: false, renderScale: 1, dynamicResolution: true, quality: 'auto', frameCap: 60, detailDistance: 'auto', showFps: false, dof: true, bloom: true, grain: true, chroma: true, shake: true, hitstop: true, slowmo: true, creaturesWorld: '3d', creaturesBattle: '2d' },
-  accessibility: { reducedMotion: 'system', colorblind: 'none', uiScale: 1, battleTextSpeed: 'normal', screenFlash: true, speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal' },
+  accessibility: { reducedMotion: 'system', colorblind: 'none', interfaceSize: 'normal', uiScale: 1, battleSpeed: '1', battleTextSpeed: 'normal', screenFlash: true, heldKeys: 'hold', speedrunTimer: false, battleCommentary: true, trainerBanter: true, followerChatter: true, subtitleSize: 'normal', subtitleBacking: false },
   audio: { master: 0.8, music: 0.1, sfx: 0.8, ui: 0.6, muteWhenHidden: true, npcVoices: false, battleVoices: false, voices: 0.8, speechInput: false },
   keybinds: DEFAULT_KEYBINDS,
   social: { showChat: true, allowChallenges: true, allowTrades: true, allowDmsFrom: 'everyone' },
 };
 
-export const UI_SCALE = { min: 0.9, max: 1.4, step: 0.05 } as const;
+export const TEXT_SIZE = { min: 0.9, max: 1.4, step: 0.05 } as const;
+export const UI_SCALE = TEXT_SIZE;
+
+/** What is stored under a name this version does not know (an older or edited blob) counts as the default. */
+function readAccessibility(a: AccessibilitySettings): AccessibilitySettings {
+  const d = DEFAULT_SETTINGS.accessibility;
+  return {
+    ...a,
+    interfaceSize: a.interfaceSize in INTERFACE_SIZE ? a.interfaceSize : d.interfaceSize,
+    battleSpeed: ['1', '1.5', '2'].includes(a.battleSpeed) ? a.battleSpeed : d.battleSpeed,
+    uiScale: Number.isFinite(a.uiScale) ? clampUiScale(a.uiScale) : d.uiScale,
+  };
+}
 
 export function clampUiScale(v: number): number {
-  const snapped = Math.round(v / UI_SCALE.step) * UI_SCALE.step;
-  return Math.min(UI_SCALE.max, Math.max(UI_SCALE.min, Number(snapped.toFixed(2))));
+  const snapped = Math.round(v / TEXT_SIZE.step) * TEXT_SIZE.step;
+  return Math.min(TEXT_SIZE.max, Math.max(TEXT_SIZE.min, Number(snapped.toFixed(2))));
 }
 
 // ---- key remapping rules (§20.8.5) ---------------------------------------------------------------------
@@ -268,7 +295,7 @@ export const useSettingsStore = create<SettingsState>()(
           return {
             ...current,
             graphics: { ...current.graphics, ...p.graphics },
-            accessibility: { ...current.accessibility, ...p.accessibility },
+            accessibility: readAccessibility({ ...current.accessibility, ...p.accessibility }),
             audio: { ...current.audio, ...p.audio },
             keybinds: { ...current.keybinds, ...p.keybinds },
             social: { ...current.social, ...p.social },

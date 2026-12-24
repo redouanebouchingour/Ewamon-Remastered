@@ -27,19 +27,19 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s-6);
-  padding: var(--s-6) var(--s-7) var(--s-5);
+  padding: var(--s-5) var(--s-7) var(--s-4);
   border-bottom: 1px solid var(--line-1);
 }
 
 .heading {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
+  gap: var(--s-1);
   min-inline-size: 0;
 }
 
 .eyebrow {
-  color: var(--accent);
+  color: var(--text-2);
   font-family: var(--face-display);
   font-size: var(--t-body);
   line-height: var(--lh-caption);
@@ -55,7 +55,7 @@
   gap: var(--s-4);
   color: var(--text-hi);
   font-family: var(--face-display);
-  font-size: var(--t-display);
+  font-size: var(--t-h1);
   line-height: 1;
   font-weight: 800;
   font-style: italic;
@@ -66,7 +66,7 @@
 .title::before {
   content: '';
   flex: none;
-  inline-size: 10px;
+  inline-size: 7px;
   block-size: 0.78em;
   background: var(--accent);
   transform: skewX(-12deg);
@@ -128,7 +128,7 @@
 .body {
   flex: 1 1 auto;
   min-block-size: 0;
-  padding: var(--s-6) var(--s-7) var(--s-7);
+  padding: var(--s-5) var(--s-7) var(--s-7);
   overflow: auto;
   transition: opacity var(--motion-ui) var(--ease-out);
 }

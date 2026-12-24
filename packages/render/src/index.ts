@@ -122,7 +122,8 @@ export {
   loadAtlasTextures, loadSingleTextures, singleKey, stampAtlasTexture, textureFromLevels,
 } from './sprites/atlas.js';
 export type { AtlasDecoder, AtlasMap, AtlasMapName, AtlasSet, AtlasTextures, Crop, DecodedImage } from './sprites/atlas.js';
-export { BillboardPool, CreatureBillboard, createBillboardMaterial, createDecalMaterial, createSpritePool } from './sprites/billboard.js';
+export { BillboardPool, CreatureBillboard, createBillboardMaterial, createDecalMaterial, createSpritePool, setFlashGate } from './sprites/billboard.js';
+export { SKY_SHADOW, SkyShadow } from './sprites/skyShadow.js';
 export type { BillboardPoolOptions, BillboardUniforms, BillboardUserData, ModelScope, SpritePool } from './sprites/billboard.js';
 export {
   ANIM, BATTLER_POSES, BILLBOARD, FALLBACK_HEIGHT_M, POSES, billboardDims, bobOffset, bobPhase, cardBodyV, decayHurt,

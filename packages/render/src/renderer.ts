@@ -250,6 +250,8 @@ export interface Renderer {
   /** Detail distance addition (`zone/detail.ts`): grass tufts, flowers, pebbles and ambient motes within 4 / 8 / 16 m of the player, or all. Optional for fakes. */
   setDetailDistance?(d: DetailDistance): void;
   resize(cssWidth: number, cssHeight: number): void;
+  /** How fast a battle plays (the player's setting, 1 to 2): its creatures, effects and camera, on top of `setTimeScale`; the sky and the wind keep their pace. */
+  setPlayback(k: number): void;
   setTimeScale(s: number): void;               // 1 normal · 0 hitstop · 0.35 crit slow-mo; scales every render-side animation
   frame(dtMs: number): void;                   // exactly one pipeline.render() + one HUD draw when dirty
   stats(): RenderStats;
@@ -681,6 +683,7 @@ class RendererHost implements Renderer, HostContext {
   private cssW = 1;
   private cssH = 1;
   private scale = 1;
+  private playback = 1;
   private harvest: HarvestLevel = 0;
   private waveAt: { readonly level: HarvestLevel; readonly share: number; readonly lamps: number } | null = null;
   private harvestSettle: { readonly from: number; readonly to: number; k: number } | null = null;
@@ -1857,6 +1860,10 @@ class RendererHost implements Renderer, HostContext {
 
   get pixelRatio(): number { return this.renderer.getPixelRatio(); }
 
+  setPlayback(k: number): void {
+    this.playback = Number.isFinite(k) ? Math.min(3, Math.max(1, k)) : 1;
+  }
+
   setTimeScale(s: number): void {
     this.scale = coerceTimeScale(s, this.effectsFlags);   // §10.8.4
   }
@@ -1932,10 +1939,11 @@ class RendererHost implements Renderer, HostContext {
     this.advanceStaleFrame();
     const dt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
     const scaled = dt * this.scale;
+    const played = scaled * this.playback;
 
     // (1) camera
     for (const h of this.hooks) h.beforeCamera?.(dt);
-    this.camera.update(scaled);
+    this.camera.update(played);
     const focus = (this.camera.focus as Vector3) ?? _focusFallback;
     setDetailFocus(focus.x, focus.z);
     // the diorama occluder fade (M2-spawn-noon-9): camera → the followed feet, faded out as a shot blends in, off in
@@ -1957,7 +1965,7 @@ class RendererHost implements Renderer, HostContext {
     this.sky.follow(this.camera3.position);
     this.precipitation.follow(focus);
     // (3) billboards and other subsystem hooks (uniform writes only)
-    for (const h of this.hooks) h.update?.(scaled, dt);
+    for (const h of this.hooks) h.update?.(played, dt);
     this.post.setFocus(focus);
     this.post.setDaylight(daylight(this.day.sample));
     // (4) the one pipeline render

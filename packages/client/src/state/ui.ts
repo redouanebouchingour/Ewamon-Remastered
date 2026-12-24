@@ -5,7 +5,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { Action, BattleFormat, BattleOutcome, BattleState, TypeName } from '@ewa/core';
-import type { RewardsSummary, ServerMessageOf, TradeOffer } from '@ewa/protocol';
+import type { RewardsSummary, ServerMessageOf, TradeOffer, WorldFull } from '@ewa/protocol';
 import type { EncounterFx } from '../battle/encounter';
 import type { CalloutKind } from '../battle/timeline';
 
@@ -209,9 +209,10 @@ export interface DialogueUi {
 
 /**
  * Why the world connection ended, for the overlay copy (§20.3.4 "Playing in another tab"): `replaced` is protocol
- * `CLOSE_CODES.replaced` (4101), `restarted` is Colyseus' own SERVER_SHUTDOWN (4001), `kicked` is 4003.
+ * `CLOSE_CODES.replaced` (4101), `restarted` is Colyseus' own SERVER_SHUTDOWN (4001), `kicked` is 4003. `line`: the world is
+ * full and the server said where we stand (`UiState.line`).
  */
-export type LeaveReason = 'replaced' | 'restarted' | 'kicked' | 'failed' | null;
+export type LeaveReason = 'replaced' | 'restarted' | 'kicked' | 'failed' | 'line' | null;
 
 export interface UiState {
   readonly battle: BattleUi | null;
@@ -230,6 +231,8 @@ export interface UiState {
   /** performance.now() when `connection` last left 'connected' (the overlay waits 2 000 ms) */
   readonly disconnectedAt: number;
   readonly leaveReason: LeaveReason;
+  /** the server's last word about our place in front of the world; null once in, and whenever nobody waits */
+  readonly line: Omit<WorldFull, 'code'> | null;
   /** dev HUD only, written at 1 Hz */
   readonly fps: number;
   /** the world renderer's graphics API and adapter, for Settings › Graphics (null until it booted) */
@@ -258,6 +261,8 @@ export interface UiState {
   setChallenge(c: UiState['challenge']): void;
   toggleHud(): void;
   setConnection(c: Connection, attempt?: number, reason?: LeaveReason): void;
+  /** a place in the line: 'offline' for the reason `line` */
+  setLine(line: Omit<WorldFull, 'code'>): void;
   setFps(fps: number): void;
   setRenderApi(api: RenderApi | null): void;
   enqueuePrompt(p: QueuedPrompt): void;
@@ -290,6 +295,7 @@ const INITIAL = {
   reconnectAttempt: 0,
   disconnectedAt: 0,
   leaveReason: null,
+  line: null,
   fps: 0,
   renderApi: null,
   prompts: [] as readonly QueuedPrompt[],
@@ -323,7 +329,12 @@ export const useUiStore = create<UiState>()(
         reconnectAttempt: attempt,
         leaveReason: reason,
         disconnectedAt: connection === 'connected' ? 0 : prev.connection === 'connected' ? now() : prev.disconnectedAt,
+        ...(reason === 'line' ? {} : { line: null }),
       });
+    },
+    setLine: (line) => {
+      get().setConnection('offline', 0, 'line');
+      set({ line });
     },
     setFps: (fps) => set({ fps }),
     setRenderApi: (renderApi) => set({ renderApi }),

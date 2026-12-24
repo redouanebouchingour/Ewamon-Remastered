@@ -3617,3 +3617,12 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 
   One run each on a shared machine: the megabytes hold, the seconds are a direction.
 - Measure again: `scripts/measure-load.mjs` (`/play`), and a throttled line shows more than localhost does.
+
+## The line in front of a full world (2026-12-24, SPEC §20.3.4, §20.9.13)
+
+- `net/WorldSession.ts` turns a 503 `worldFull` into `ui.line` and reason `line`; `app/ConnectionOverlay.tsx` holds the one loop that asks
+  again, for a full world as for a lost connection. `app/WaitingLine.tsx` only shows.
+- The ones before you are counted from you backwards, so the row does not reshuffle when somebody goes in: the front one is gone and
+  everybody takes a step. Nine are drawn, the rest is a number. Who they brought is made up (the server tells no names).
+- The seconds are said in words and rounded up. `null` from the server is said as it is.
+- The tab's title carries the place, and "You are in" when it happens out of sight.

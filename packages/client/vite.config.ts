@@ -10,6 +10,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { firstFiles } from './vite/firstFiles';
+import { interfaceScale } from './vite/interfaceScale';
 import { precompressed } from './vite/precompress';
 import { publicAssets } from './vite/publicAssets';
 
@@ -54,6 +55,8 @@ function bundleBudget(): Plugin {
 
 export default defineConfig({
   plugins: [react(), publicAssets(), firstFiles(), bundleBudget(), precompressed()],
+  // px in the stylesheets become rem, so that one number scales the interface
+  css: { postcss: { plugins: [interfaceScale()] } },
   server: {
     port: 5173,
     strictPort: true,

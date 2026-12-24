@@ -32,7 +32,6 @@
   gap: var(--s-2);
   padding: var(--s-4);
   border: none;
-  border-top: 6px solid var(--tc, var(--line-2));
   background: var(--bg-1);
   color: var(--text-1);
   cursor: pointer;

@@ -2047,3 +2047,19 @@ players are easy, 150 to 200 are the end of one process, and more needs a second
 - Limits per address assume a school or a mobile carrier behind it. What stops a script is the account: ten passwords a quarter of an hour,
   the hash queue, and a socket needs a player.
 - `docker stop` never reached the server under `pnpm start` (killed with every place unsaved). `infra/server/Dockerfile` runs node itself.
+
+## The door (2026-12-24, SPEC §30.2.6)
+
+- `rooms/door.ts` is pure and knows five sets: in, on the way in (a seat was given), just left, in line, and the places that came free. The
+  presence store tells it who came and went (`listener`): one place for zones, arenas, dreams and dens, and a move between rooms is
+  neither.
+- It answers before `/zone/enter` reads the database, so 500 people in line cost about 30 small answers a second. The route logs warnings only.
+- **Coming back beats the cap on purpose.** A place is held for 40 s and the right to come back lasts 5 minutes, so the world can run a
+  few over. After a restart the places are held for 2 minutes and handed out at 3 a second: `door.json` is what makes that possible, and
+  without it (another disk, a file older than 15 minutes) everybody stands in line once.
+- **The estimate** counts places that came free for good (a hold that ran out), never how fast the world filled, and the sudden departures
+  of a restart are left out. No number before three of them: early on, "nobody can say yet" is the truth.
+- **The guard** looks at the share of the thread in use and the longest pause of each second, both smoothed. A deploy that starves the
+  machine of memory shows up as pauses first.
+- An account that stays in without playing keeps its place. Nobody is sent out for standing still.
+- `ZoneRoom.leaving`: a stop waits for the players who left a moment before it, whose last writes used to meet a closed database.

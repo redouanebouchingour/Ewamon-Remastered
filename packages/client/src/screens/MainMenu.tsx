@@ -7,9 +7,11 @@ import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { KeyChip, NAV, NAV_GROUPS, useLockedPanels, useNavCounts } from '../app/TopBar';
 import { zoneName } from '../data/content';
+import { KeyCap } from '../pad/KeyCap';
 import { openPhotoMode } from '../photo/state';
 import { panelHref } from '../state/panelMemory';
 import { useSessionStore } from '../state/session';
+import type { InputAction } from '../state/settings';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 import s from './MainMenu.module.css';
@@ -42,6 +44,15 @@ export function menuStep(cols: readonly number[], at: readonly [number, number],
   }
   return null;
 }
+
+/** What a trainer past the first badge finds here and no longer over the world. The emote wheel's G is no binding. */
+const WORLD_KEYS: readonly (readonly [InputAction, string])[] = [
+  ['chat', 'Chat'],
+  ['buddyTalk', 'Talk to your lead'],
+  ['fieldPower', 'Field power'],
+  ['bike', 'Bicycle'],
+  ['viewMode', 'Camera'],
+];
 
 /** The one entry that is no panel: photo mode, last in its group. */
 const PHOTO_GROUP = 'adventure';
@@ -109,6 +120,19 @@ export function MainMenu() {
           </section>
         ))}
       </div>
+      <ul className={s.keys} aria-label="Keys in the world" data-testid="menu-keys">
+        {WORLD_KEYS.map(([action, text]) => (
+          <li key={action}>
+            <KeyChip action={action} /> {text}
+          </li>
+        ))}
+        <li>
+          <kbd className={s.fixedKey}>
+            <KeyCap k="G" pad="left" />
+          </kbd>
+          Emotes
+        </li>
+      </ul>
       {soon !== undefined && (
         <p className={s.soon}>
           {locked.size} more {locked.size === 1 ? 'opens' : 'open'} as you travel. Next: <b>{soon.label}</b>, {soon.how}.

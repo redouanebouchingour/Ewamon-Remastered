@@ -143,8 +143,8 @@ export const RADIUS = {
 
 export const TYPE_SCALE = {
   "t-caption": {
-    "size": 12,
-    "line": 16,
+    "size": 13,
+    "line": 17,
     "face": "text"
   },
   "t-body": {
@@ -220,7 +220,7 @@ export const EASE = {
 } as const;
 
 export const SIZE = {
-  "topbar-h": 56,
+  "topbar-h": 48,
   "panel-max": 1120,
   "control-sm": 28,
   "control-md": 36,

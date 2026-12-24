@@ -754,6 +754,15 @@ export const CARD_SEAT = 0.62;
 /** The longest a battler's entrance waits for its 3D body, or its card's material; past it, it enters on its card, compiled or not. */
 const ENTRANCE_HOLD_MS = 1500;
 
+/** What is left of a flash when the next one is a new flash. */
+const FLASH_OVER = 0.1;
+let flashGate: (() => boolean) | null = null;
+/**
+ * Whether a creature may flash white now: the client says no when flashes are off, and after three in a second (its
+ * battle/flashGuard.ts). Everything else a hit does goes on. null: always.
+ */
+export function setFlashGate(gate: (() => boolean) | null): void { flashGate = gate; }
+
 export class CreatureBillboard {
   readonly id: string;
   readonly object: Group;                                  // quad + contact decal; add to the zone/arena root
@@ -880,6 +889,8 @@ export class CreatureBillboard {
 
   setHurt(strength: number): void {
     const s = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0;
+    // a new flash (not the same one again, or brighter) asks the host whether there may be one now
+    if (s > 0 && this.rig.ud.hurt < FLASH_OVER && flashGate !== null && !flashGate()) return;
     this.rig.ud.hurt = Math.max(this.rig.ud.hurt, s);
   }
 

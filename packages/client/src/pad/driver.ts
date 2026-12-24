@@ -169,6 +169,13 @@ function inWorld(b: PadButton): void {
       return port.jump();
     case 'run':
     case 'sneak':
+      if (useSettingsStore.getState().accessibility.heldKeys === 'toggle') {
+        const on = !padMove[a];
+        padMove.run = false;
+        padMove.sneak = false;
+        padMove[a] = on;
+        return;
+      }
       padMove[a] = true;
       letGo.set(b, () => { padMove[a] = false; });
       return;

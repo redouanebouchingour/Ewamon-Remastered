@@ -2,13 +2,16 @@
  * Mirrors SettingsState onto the document and the renderer (SPEC §20.8.2–§20.8.4):
  *   :root[data-reduced="1"]   every --motion-* token is 0ms (tokens.css)
  *   :root[data-cb="<mode>"]   the colourblind type palette (tokens.css)
- *   --ui-scale                the one permitted programmatic style write (§20.8.4)
+ *   --ui-scale                the text size alone (§20.8.4)
+ *   --interface-scale         the root's font size, so everything: the stylesheets' lengths are in rem (vite/interfaceScale.ts).
+ *                             It grows with the window (interfaceSize.ts). These two are the only programmatic style writes.
  * and notifies subscribers (part 2: renderer.setEffects, renderer.hud.setScale, TimelineCtx.reduced) through
  * `onEffectiveSettings`. `prefers-reduced-motion` changes re-apply immediately.
  */
 import { useSyncExternalStore } from 'react';
 import type { EffectsFlags } from '@ewa/render';
 import { effectiveReduced, effectsFlags } from './effective';
+import { interfaceScale } from './interfaceSize';
 import { useSettingsStore } from './settings';
 import type { Colorblind } from './settings';
 
@@ -16,8 +19,13 @@ export interface EffectiveSettings {
   readonly reduced: boolean;
   readonly systemPrefersReduced: boolean;
   readonly effects: EffectsFlags;
+  /** the text size alone */
   readonly uiScale: number;
+  /** the whole interface: the window's share and the player's choice */
+  readonly interfaceScale: number;
   readonly colorblind: Colorblind;
+  /** how fast a battle plays */
+  readonly battleRate: number;
 }
 
 type Listener = (e: EffectiveSettings) => void;
@@ -35,7 +43,9 @@ function compute(): EffectiveSettings {
     systemPrefersReduced,
     effects: effectsFlags(s, reduced),
     uiScale: s.accessibility.uiScale,
+    interfaceScale: typeof window === 'undefined' ? 1 : interfaceScale(s.accessibility.interfaceSize, window.innerWidth, window.innerHeight),
     colorblind: s.accessibility.colorblind,
+    battleRate: Number(s.accessibility.battleSpeed),
   };
 }
 
@@ -46,6 +56,7 @@ function writeDocument(e: EffectiveSettings): void {
   if (e.colorblind === 'none') delete root.dataset['cb'];
   else root.dataset['cb'] = e.colorblind;
   root.style.setProperty('--ui-scale', String(e.uiScale));
+  root.style.setProperty('--interface-scale', String(e.interfaceScale));
 }
 
 function apply(): void {
@@ -68,11 +79,22 @@ export function startApplySettings(): () => void {
     systemPrefersReduced = mq.matches;
     mq.addEventListener('change', onMq);
   }
+  // a resized window: once per frame at most, and only when it changes the size
+  let asked = 0;
+  const onResize = (): void => {
+    if (asked !== 0) return;
+    asked = requestAnimationFrame(() => {
+      asked = 0;
+      if (compute().interfaceScale !== current.interfaceScale) apply();
+    });
+  };
+  if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
   const unsub = useSettingsStore.subscribe(apply);
   apply();
   return () => {
     started = false;
     unsub();
+    if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);
     mq?.removeEventListener('change', onMq);
   };
 }

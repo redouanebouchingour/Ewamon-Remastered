@@ -43,12 +43,13 @@
 }
 
 .itemDesc {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--text-2);
   font-size: var(--t-caption);
   line-height: var(--lh-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   max-inline-size: 300px;
 }
 

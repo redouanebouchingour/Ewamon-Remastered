@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `30-server-netcode.md` §30.1.2, §30.2.6; `20-client.md` §20.3.4, §20.9.13; `00-spine.md` §4.7 · A door, and a line in front of it
+Why: rooms kept opening until the one thread was full, and then nobody could play. A rush now stops at what the server can carry, and whoever waits knows where they stand.
+Evidence: server `door.test`, client `connection-overlay.test`, `crowd --max --stay --restart` (numbers in the server's IMPLEMENTATION-NOTES "The door"); looked at in the real client.
+Affects: `packages/server/src/{rooms/{door,presenceStore},server,env,deps,rest/routes/{me,admin}}.ts`, `packages/protocol/src/rest.ts`, `packages/client/src/{app/{WaitingLine,ConnectionOverlay}.tsx,net/WorldSession.ts,state/ui.ts}`, `infra/server/{compose.yml,deploy.sh,systemd/ewamon-deploy.service}`.
+
 ## 2026-12-24 · `10-render.md` §10.2.4, §10.5.4 · Four towns with a face
 Why: `HANDOFF.md` open item 3: saltmourn, skyrend, stormrook and marrowdig were below Mirevale's bar. Side by side at eye level the reasons were the same in all four: one colour over everything (the library had surfaces but no paint), a landmark whose head was out of the picture and whose foot was blank, nothing over the square, nothing on the horizon.
 Evidence: render `townscape.test.ts` (paint through every merge, clearance of the lines, boats on water, the horizon outside), content `arrivalViews.test.ts`; four spots per town at 12, 18:30 and 21:30, before and after, at quality low.

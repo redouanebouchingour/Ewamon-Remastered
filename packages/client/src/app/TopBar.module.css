@@ -198,8 +198,8 @@
   min-inline-size: 20px;
   block-size: 20px;
   padding: 0 var(--s-2);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--bg-3);
+  color: var(--text-hi);
   font-family: var(--face-display);
   font-size: var(--t-caption);
   line-height: 1;

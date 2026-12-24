@@ -296,6 +296,18 @@ export const passAction = runner({
     toast('success', `Level ${num(p['level'])} reward claimed.`);
     return { claimed: res.claimed };
   },
+  /** Every reward that waits, one after the other; what was paid before one is refused stays paid. */
+  async claimAll(p) {
+    const levels = str(p['levels']).split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    for (const level of levels) {
+      const res = await apiFetch('battlePassClaim', { body: { level } });
+      applyInv({ inventory: res.inventory, money: res.money, creaturesAdded: res.creaturesAdded });
+      useNotificationsStore.getState().setPendingClaims(Math.max(0, useNotificationsStore.getState().pendingBattlePassClaims - 1));
+    }
+    uiSound('ui_quest_done');
+    toast('success', `${levels.length} rewards claimed.`);
+    return { levels };
+  },
   async mythical(p) {
     const species = str(p['species']) === 'noxmyth' ? 'noxmyth' : 'lumyth';
     const res = await apiFetch('battlePassMythical', { body: { species } });

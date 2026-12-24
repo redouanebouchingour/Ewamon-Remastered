@@ -77,10 +77,10 @@ describe('the one token set', () => {
 });
 
 describe('type', () => {
-  it('12 px is the minimum anywhere, running text is 14 px', () => {
+  it('13 px is the minimum anywhere, running text is 14 px', () => {
     const sizes = Object.values(tokens.type).map((t) => t.size);
-    expect(Math.min(...sizes)).toBe(12);
-    expect(tokens.type['t-caption']?.size).toBe(12);
+    expect(Math.min(...sizes)).toBe(13);
+    expect(tokens.type['t-caption']?.size).toBe(13);
     expect(tokens.type['t-body']?.size).toBe(14);
     expect(readFileSync(join(src, 'ui', 'global.css'), 'utf8')).toMatch(/body\s*{[^}]*font-size:\s*var\(--t-body\)/);
   });

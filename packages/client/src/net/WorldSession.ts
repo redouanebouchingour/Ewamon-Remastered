@@ -39,7 +39,7 @@
  */
 import { Client } from '@colyseus/sdk';
 import type { Room } from '@colyseus/sdk';
-import { ArenaState, CLIENT_MESSAGES, CLOSE_CODES, IN_DEN, IN_DREAM, SERVER_MESSAGES, SERVER_MESSAGE_TYPES, ZoneState } from '@ewa/protocol';
+import { ArenaState, CLIENT_MESSAGES, CLOSE_CODES, IN_DEN, IN_DREAM, SERVER_MESSAGES, SERVER_MESSAGE_TYPES, WORLD_FULL, WorldFullErr, ZoneState } from '@ewa/protocol';
 import type { ClientMessageType, ClientPayload, SeatReservation, ServerMessage, ServerMessageOf, ZoneId } from '@ewa/protocol';
 import { toast } from '../state/notifications';
 import { useSessionStore } from '../state/session';
@@ -145,6 +145,10 @@ export interface WorldSessionDeps {
 
 /** SPEC §20.3.4 reconnect schedule: 1, 2, 4, 8, 8, 8 s. */
 export const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 8000, 8000] as const;
+/** The world is full and we have a place in the line (`UiState.line`). */
+export function isWorldFull(e: unknown): boolean {
+  return e instanceof ApiFailure && e.error.code === WORLD_FULL;
+}
 /** Worth another try by itself: no answer, a server error (down, restarting, full) or a rate limit. Anything else is a refusal. */
 export function isTransientFailure(e: unknown): boolean {
   if (!(e instanceof ApiFailure)) return true;
@@ -487,6 +491,12 @@ export function createWorldSession(deps: WorldSessionDeps): WorldSession {
     try {
       seat = await deps.fetchSeat(target);
     } catch (e) {
+      // the world is full: the server gave us a place in the line, and the overlay asks again when it said to
+      const line = e instanceof ApiFailure && e.error.code === WORLD_FULL ? WorldFullErr.omit({ code: true }).safeParse(e.error.extra) : null;
+      if (line?.success === true) {
+        ui().setLine(line.data);
+        throw e;
+      }
       if (quiet && isTransientFailure(e)) throw e;
       if (e instanceof ApiFailure) {
         const zoneFromServer = e.error.extra?.['zoneId'];

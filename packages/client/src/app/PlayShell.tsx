@@ -261,9 +261,10 @@ function useMenuSounds(): void {
   }, []);
 }
 
-/** The keys of the bare world the top bar does not show: chat and the emotes. */
+/** The keys of the bare world the top bar does not show: chat and the emotes. Up to the first badge; after that the menu keeps them. */
 function WorldHint() {
   const chat = useSettingsStore((st) => st.keybinds.chat[0]);
+  const learning = useSessionStore((st) => (st.progression?.badges.length ?? 0) === 0);
   if (usePadLook() !== null) {
     return (
       <aside className={s.hint} aria-label="Controller shortcuts">
@@ -271,6 +272,7 @@ function WorldHint() {
       </aside>
     );
   }
+  if (!learning) return null;
   return (
     <aside className={s.hint} aria-label="Shortcuts">
       <span>

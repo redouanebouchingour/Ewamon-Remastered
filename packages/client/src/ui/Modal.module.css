@@ -30,7 +30,6 @@
   inline-size: min(100%, var(--modal-md));
   max-block-size: calc(100vh - 2 * var(--s-8));
   border: 0;
-  border-top: 4px solid var(--accent);
   border-radius: 0;
   background: var(--bg-1);
   box-shadow: var(--shadow-3);

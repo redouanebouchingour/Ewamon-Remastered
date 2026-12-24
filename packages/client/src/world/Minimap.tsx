@@ -8,8 +8,8 @@
  * Hidden while a panel is open, in battle, and with the rest of the chrome under F1 (`PlayShell` renders it as an
  * `<aside>` of the shell). In environments without a 2D context (jsdom) it renders the frame and draws nothing.
  *
- * Broadcast look (2026-10-11): a black frame and a label strip under the map — the zone (or hall) name and "Map" with
- * the player's own map key as a paper chip.
+ * Under the map one quiet strip: "Map" and the camera view, each with its key. The zone's name stands in the top bar; a
+ * hall's name, which stands nowhere else, takes the place of "Map".
  *
  * First-person view (2026-10-22): a toggle under the strip (and F) switches the world camera between the diorama and
  * the player's eyes (`state/view.ts`); in first person, WASD walks where you look and a left-button drag looks around.
@@ -22,6 +22,8 @@ import { zoneName } from '../data/content';
 import { getWorldSession } from '../net/WorldSession';
 import { isTypingTarget } from '../scene/input';
 import { useDreamStore } from '../state/dreamrift';
+import { useEffectiveSettings } from '../state/applySettings';
+import { useSessionStore } from '../state/session';
 import { useSettingsStore } from '../state/settings';
 import { useUiStore } from '../state/ui';
 import { VIEW_LABEL, useViewStore } from '../state/view';
@@ -51,6 +53,8 @@ function context2d(canvas: HTMLCanvasElement | null): CanvasRenderingContext2D |
 export function Minimap() {
   const ref = useRef<HTMLCanvasElement>(null);
   const [label, setLabel] = useState<string | null>(null);
+  const zone = useSessionStore((st) => st.zoneId);
+  const { interfaceScale } = useEffectiveSettings();
   // the Dreamrift: the floor's map is here, the world map is not
   const inDream = useDreamStore((st) => st.inDream);
 
@@ -59,7 +63,7 @@ export function Minimap() {
     const ctx = context2d(canvas);
     if (canvas === null || ctx === null) return;
     const dpr = Math.min(2, typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-    const px = Math.round(MINIMAP_CSS_PX * dpr);
+    const px = Math.round(MINIMAP_CSS_PX * dpr * interfaceScale);
     canvas.width = px;
     canvas.height = px;
 
@@ -167,20 +171,19 @@ export function Minimap() {
     tick();
     const timer = setInterval(tick, MINIMAP_TICK_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [interfaceScale]);
 
+  const hall = label !== null && zone !== null && label !== zoneName(zone) ? label : null;
   return (
     <aside className={s.minimap} aria-label={label === null ? 'Minimap' : `Minimap: ${label}`} data-testid="minimap">
       <canvas ref={ref} className={s.canvas} width={MINIMAP_CSS_PX} height={MINIMAP_CSS_PX} aria-hidden />
       <div className={s.strip}>
-        <span className={s.label}>{label ?? ''}</span>
-        {!inDream && (
-          <span className={s.hint} aria-hidden>
-            Map <kbd className={s.key}><KeyCap action="map" /></kbd>
-          </span>
-        )}
+        <span className={s.hint} aria-hidden>
+          <span className={s.label}>{hall ?? (inDream ? '' : 'Map')}</span>
+          {!inDream && <kbd className={s.key}><KeyCap action="map" /></kbd>}
+        </span>
+        <ViewToggle />
       </div>
-      <ViewToggle />
     </aside>
   );
 }
@@ -199,8 +202,8 @@ function ViewToggle() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <button type="button" className={s.view} aria-label={`Camera: ${VIEW_LABEL[view]}`} onClick={() => useViewStore.getState().toggle()} data-testid="view-toggle">
-      <span>{VIEW_LABEL[view]}</span>
+    <button type="button" className={s.view} aria-label={`Camera: ${VIEW_LABEL[view]}`} title={`Camera: ${VIEW_LABEL[view]}`} onClick={() => useViewStore.getState().toggle()} data-testid="view-toggle">
+      <span>View</span>
       {key !== undefined && <kbd className={s.key}><KeyCap action="viewMode" /></kbd>}
     </button>
   );

@@ -679,7 +679,7 @@ class World implements World3D {
       onEffectiveSettings((s) => {
         // first person: the diorama's tilt-shift DOF would blur everything past a few metres
         r.setEffects(this.fpOn ? { ...s.effects, dof: false } : s.effects);
-        r.hud.setScale(s.uiScale);
+        r.hud.setScale(s.uiScale * s.interfaceScale);
         // the battle camera's slow idle sweep around the arena (render §10.7.4); reduced motion keeps it still
         r.camera.setBattleSweep?.(!s.reduced);
         r.stage.setTypeColors(TYPE_COLORS[s.colorblind === 'none' ? 'default' : s.colorblind]);
@@ -3357,7 +3357,10 @@ class World implements World3D {
     this.remotes.step(STEP_MS, this.input.pose.x, this.input.pose.z);
     if (this.playerTargets.size > 0) this.remotes.forEach(this.movePlayerTarget);
     this.targets.step(this.input.pose.x, this.input.pose.z, this.worldBlocked());
-    this.battle.player.step(STEP_MS);
+    // "Battle speed" (Settings): the timeline and what the renderer animates to it go faster together
+    const rate = this.battle.player.isPlaying ? getEffectiveSettings().battleRate : 1;
+    this.renderer?.setPlayback(rate);
+    this.battle.player.step(STEP_MS * rate);
     this.audio.step();
   }
 

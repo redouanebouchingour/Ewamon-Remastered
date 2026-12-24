@@ -18,12 +18,12 @@ describe('camera toggle', () => {
   it('the button and H go round the three views, starting behind the trainer', () => {
     render(<Minimap />);
     const b = screen.getByTestId('view-toggle');
-    expect(b.textContent).toContain('Adventure');
+    expect(b.getAttribute('aria-label')).toBe('Camera: Adventure');
     act(() => {
       fireEvent.click(b);
     });
     expect(useViewStore.getState().view).toBe('topdown');
-    expect(b.textContent).toContain('Top-down');
+    expect(b.getAttribute('aria-label')).toBe('Camera: Top-down');
     act(() => {
       fireEvent.keyDown(window, { code: 'KeyH' });
     });
