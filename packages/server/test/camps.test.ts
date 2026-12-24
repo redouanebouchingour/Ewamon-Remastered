@@ -197,10 +197,11 @@ describe('camp bases', () => {
     expect(await money(owner.id)).toBe(6_000 - cut);
     expect((await tx((t) => s.repos.factions.of(t, seasonAt(s.time.clock()).number, owner.id)))?.points).toBe(CAMP_HELD_POINTS);
 
-    // the owner comes back: the log, told once
+    // the owner comes back: the log, told once with the rest of what happened while away
     const j = await atCamp(owner);
-    await waitFor(() => toasts(j).includes(campLogLine({ raider: raider.username, won: false, cut: 0, tookOver: false })), 5000);
-    expect(toasts(j)).toContain(campLogLine({ raider: raider.username, won: true, cut, tookOver: false }));
+    const told = (): string[] => j.msgs.flatMap((m) => (m.type === 'whileAway' ? [...m.lines] : []));
+    await waitFor(() => told().includes(campLogLine({ raider: raider.username, won: false, cut: 0, tookOver: false })), 5000);
+    expect(told()).toContain(campLogLine({ raider: raider.username, won: true, cut, tookOver: false }));
     const log = await api(s, 'GET', '/camps', owner.access);
     expect(log.body.log.map((l: { cut: number; won: boolean }) => [l.won, l.cut])).toEqual([
       [false, 0],
