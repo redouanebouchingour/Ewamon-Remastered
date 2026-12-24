@@ -4,7 +4,8 @@ import { AERIAL, aerialFactor } from '../src/lighting/fog.js';
 import { cloudTexels } from '../src/lighting/skyClouds.js';
 import { nightShare } from '../src/lighting/skyDress.js';
 import { SKY_DAWN, SKY_DUSK, createSkyMods, createSkyPaint, displayToScene, paintSky, sceneToDisplay, skyPart, skyTone } from '../src/lighting/skyPaint.js';
-import { sunElevationDeg } from '../src/lighting/daycycle.js';
+import { createDaySample, directionalAt, sampleDay, sunElevationDeg } from '../src/lighting/daycycle.js';
+import { MOON_EDGE, moonEdge } from '../src/materials/moonEdge.js';
 import { PALETTES } from '../src/zone/palettes.js';
 import { LAMP_GLASS, LAMP_HOURS, LAMP_U, WINDOW_CELL, WINDOW_GLOW, lampLevel, windowCode, windowGlowOf, windowLevel } from '../src/materials/windows.js';
 import { Parts, box, propGeo, shiftSurfaceU } from '../src/zone/geo.js';
@@ -131,5 +132,14 @@ describe('street lamps (materials/windows.ts)', () => {
     const c = sceneToDisplay(windowGlowOf('mist_glass')!); const want = hexToSrgb(WINDOW_GLOW.mist_glass!).map(srgbToLinear);
     for (let k = 0; k < 3; k++) expect(Math.abs(c[k]! - want[k]!)).toBeLessThan(0.04);
     expect(windowGlowOf('timber')).toBeNull();
+  });
+});
+
+describe('leaves against the moon (materials/moonEdge.ts)', () => {
+  it('nothing by day, a sliver of the edge by night, and it changes only while neither light shines', () => {
+    for (const hour of [5, 9, 12, 18, 20]) expect(moonEdge(hour / 24), `${hour}`).toBe(1);
+    for (const hour of [20.4, 22, 0, 3]) expect(moonEdge(hour / 24), `${hour}`).toBeCloseTo(MOON_EDGE.keep, 9);
+    const day = createDaySample();
+    for (let t = 0; t < 1; t += 0.0002) if (moonEdge(t) > MOON_EDGE.keep + 0.01 && moonEdge(t) < 0.99) expect(directionalAt(t, sampleDay(t, day)).intensity).toBeLessThan(0.02);
   });
 });
