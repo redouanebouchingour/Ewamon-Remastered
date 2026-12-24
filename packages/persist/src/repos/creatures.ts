@@ -6,6 +6,7 @@ import { creatureEvents, creatureInstances, listings } from '../schema/index';
 import type { CreatureRow } from '../schema/index';
 import type { CreatureEventDetail, CreatureHistory, CreatureInstance, SlotKind } from '../types';
 import { auditRepo } from './audit';
+import { companionRepo } from './companions';
 import { creatureToColumns, rowToCreature, rowToRecord } from './creatureMap';
 import type { CreatureRecord } from './creatureMap';
 import { playerRepo } from './players';
@@ -151,6 +152,8 @@ export const creatureRepo = {
     // creature history: how its first owner got it (a catch keeps the catch time; a starter or a gift is now)
     const met: CreatureEventDetail = firstEvent ?? { kind: 'met', how: c.caughtAt !== null ? 'caught' : 'received', speciesId: c.speciesId, level: c.level, zoneId: c.caughtAt?.zoneId ?? null, trainer: owner.username };
     await tx.insert(creatureEvents).values({ creatureId: row!.id, kind: met.kind, detail: met, ...(c.caughtAt !== null ? { at: new Date(c.caughtAt.at) } : {}) });
+    // companions: its story with this trainer starts here
+    await companionRepo.open(tx, row!.id, ownerId, true, c.caughtAt !== null ? new Date(c.caughtAt.at) : new Date());
     return rowToCreature(row!);
   },
 
@@ -242,6 +245,10 @@ export const creatureRepo = {
     const names = new Map((await playerRepo.byIds(tx, [fromOwner, toOwner])).map((p) => [p.id, p.username]));
     const kind = reason === 'trade' ? 'traded' : reason === 'marketSale' ? 'sold' : 'gift';
     await creatureRepo.addEvent(tx, [id], { kind, from: names.get(fromOwner) ?? '', to: names.get(toOwner) ?? '' }, now);
+    // companions: a story with the new trainer, unless it once was theirs before we wrote any down
+    const [was] = await tx.select({ first: ci.originalTrainerId }).from(ci).where(eq(ci.id, id));
+    const back = await tx.select({ id: creatureEvents.id }).from(creatureEvents).where(and(eq(creatureEvents.creatureId, id), sql`${creatureEvents.detail}->>'from' = ${names.get(toOwner) ?? ''}`)).limit(1);
+    await companionRepo.open(tx, id, toOwner, was?.first !== null && was?.first !== toOwner && back.length === 0, now);
   },
 
   /** Creature history: one event for each of `ids` (a party that won a badge shares one), at `now`. */

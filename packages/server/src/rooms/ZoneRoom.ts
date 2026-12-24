@@ -101,6 +101,7 @@ import { WEATHER_FORMATS, regionWeatherAt, weatherAt, weatherBucket } from '../g
 import { REAL_WEATHER_CHECK_MS, weatherTopic } from '../game/realWeather';
 import type { Flower, Ghost, Nemesis, WeatherCity } from '@ewa/persist';
 import { findNightEgg, readyAt } from '../game/nightEgg';
+import { CompanionRoad, campedTogether } from '../game/companions';
 import { fireView, flowerView, restAtFire, spaced, traceReport, tracesHere } from '../game/traces';
 import { nemesisAmbushChance, nemesisFightLevel } from '@ewa/content';
 import { ambushesOn, tauntOf } from '../game/nemesis';
@@ -139,7 +140,7 @@ import { PARTY_TOPIC } from '../rest/partyTopic';
 import { ADMIN_ANNOUNCE_TOPIC, ADMIN_GRANT_TOPIC } from '../rest/adminTopics';
 import type { AdminAnnouncePush, AdminGrantPush } from '../rest/adminTopics';
 import { CAMP_TOPIC, raidedToday, trophyKinds } from '../game/camps';
-import { CAMP_RANGE_M, CAMP_REFUSAL_TEXT, campOf, campWelcome, challengeActive, claimRefusal, defaultCampName, nearCamp, raidRefusal } from '@ewa/content';
+import { CAMP_RANGE_M, CAMP_REFUSAL_TEXT, COMPANION, campOf, campSeatId, campWelcome, challengeActive, claimRefusal, defaultCampName, nearCamp, raidRefusal } from '@ewa/content';
 import type { CampRefusal } from '@ewa/content';
 import { isRivalTrainer, nextStoryBeat, rivalTrainerId } from '@ewa/content';
 import type { RivalView } from '@ewa/protocol';
@@ -444,6 +445,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
   private tower!: TowerSessions;
   /** breeding: the steps carried eggs count, and their hatching */
   private eggs!: EggWalker;
+  /** companions: the metres each lead walks with its trainer here */
+  private road!: CompanionRoad;
   /**
    * player uuid → its `ewa:dm:<id>` callback (§30.7.2: DMs pushed live while the player is in this room) and its
    * `ewa:arena:<id>` callback (arena PvP: queue status, friend invites — a ServerMessage forwarded as is)
@@ -589,6 +592,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       log: deps.log.child({ roomId: this.roomId, zoneId: this.zone.id, shard }),
       send: (playerId, msg) => this.sendTo(playerId, msg),
     });
+    this.road = new CompanionRoad({ repos: deps.repos, clock: deps.clock, log: deps.log.child({ roomId: this.roomId, zoneId: this.zone.id, shard }), zoneId: this.zone.id });
     this.tower = new TowerSessions({
       repos: deps.repos,
       content: deps.content,
@@ -901,6 +905,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     await this.battles.forfeitIfActive(playerId, 'disconnect').catch((e: unknown) => deps.log.error({ err: e }, 'forfeitIfActive failed'));
     // breeding: the metres walked here are written before the player goes
     await this.eggs.drop(playerId).catch((e: unknown) => deps.log.error({ err: e }, 'egg drop failed'));
+    await this.road.drop(playerId);
     // Phase D14: leaving mid-fight or walking out of the zone ends a tower run (current 0, best kept); a drop between
     // fights keeps it stored for the next join (TowerSessions.resume)
     await this.tower.onLeave(playerId, ud.handoverDone || ud.handover !== null).catch((e: unknown) => deps.log.error({ err: e }, 'tower onLeave failed'));
@@ -1581,6 +1586,8 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
       ud.moved = true;
       // breeding: carried eggs count the metres walked
       this.eggs.step(ud.playerId, dist, ud.flags);
+      // companions: the lead walks along outdoors
+      if (dist > 0 && interiorAt(this.zone.id, verdict.x, verdict.z) === null) this.road.step(ud.playerId, ud.lead?.id ?? null, dist);
       if (ud.repel !== null) {
         ud.repel.steps -= dist;
         if (ud.repel.steps <= 0) {
@@ -1695,6 +1702,7 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     if (ud.spotted !== null && !spotted) return this.sendMsg(client, { type: 'error', code: 'busy', detail: 'spotted' });
     if (spotted) return this.startSpotted(client, ud, ps, m.targetId);
     if (m.kind === 'fire') return this.onRest(client, ud, ps, m.targetId);
+    if (m.kind === 'camp') return this.onSitDown(client, ud, ps, m.targetId);
     if (m.kind === 'healer' || m.kind === 'shop') return; // no-ops over the room (POST /heal, GET /shop/:zoneId)
     const target = findTarget(this.zone, m.kind, m.targetId, ud.flags);
     const cell = ud.cell ?? cellOf(ps.x, ps.z);
@@ -2527,6 +2535,18 @@ export class ZoneRoom extends Room<{ state: ZoneState; metadata: ZoneMeta; clien
     this.sendMsg(client, { type: 'inventoryDelta', items: {}, money: null, creaturesAdded: [], creaturesRemoved: [], creaturesUpdated: team });
     this.sendMsg(client, { type: 'toast', level: 'success', text: `You rest at ${fire.name}'s fire. Your team is healed, and ${fire.name} will hear you were here.` });
     this.sendTraces(client);
+  }
+
+  /** `interact { kind: 'camp' }`: the player sat down at a fire with the team (a travellers' camp, a camp of Ewa Utopia, a trainer's fire). */
+  private async onSitDown(client: ZoneClient, ud: ZoneUserData, ps: PlayerState, targetId: string): Promise<void> {
+    const deps = this.deps;
+    const seat = campSeatId(targetId);
+    const owner = fireOwner(targetId);
+    const host = owner === null ? undefined : this.fires.find((g) => g.name === owner && g.playerId !== ud.playerId);
+    const at = seat !== null ? (seat === this.zone.id ? campOf(this.zone.id)?.fire : this.zone.kind === 'wild' ? utopiaCamp(seat) : null) : host?.at;
+    if (at == null || (host !== undefined && this.blockPeers.get(ud.playerId)?.has(host.playerId) === true)) return this.sendMsg(client, { type: 'error', code: 'notFound', detail: null });
+    if (!this.near(ps, at.x, at.z, COMPANION.campReachM + COMPANION.campSlackM)) return this.sendMsg(client, { type: 'error', code: 'notAllowed', detail: 'tooFar' });
+    await deps.repos.db.transaction((tx) => campedTogether(tx, deps.repos, ud.playerId, this.zone.id, host?.name ?? null, new Date(this.now())));
   }
 
   /**

@@ -67,6 +67,9 @@ export * from './rival';
 // the rumour board (LLM feature 8): a town's facts of the day (GET /world/rumours/:zoneId)
 export * from './rumours';
 
+// the player's own Ewamon as companions (GET /companions, GET /creature/:id/book)
+export * from './companions';
+
 // the adventure journal (LLM feature 9): a diary entry per play day (GET /journal, GET + POST /journal/day/:day)
 export * from './journal';
 

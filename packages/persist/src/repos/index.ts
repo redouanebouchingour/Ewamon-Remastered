@@ -23,6 +23,8 @@ import { ghostRepo } from './ghosts';
 import type { GhostRepo } from './ghosts';
 import { traceRepo } from './traces';
 import type { TraceRepo } from './traces';
+import { companionRepo } from './companions';
+import type { CompanionRepo } from './companions';
 import { breedingRepo } from './breeding';
 import type { BreedingRepo } from './breeding';
 import { nemesisRepo } from './nemeses';
@@ -93,6 +95,8 @@ export interface Repos {
   readonly ghosts: GhostRepo;
   /** traces of other trainers: guests at a fire, flowers (migration 0035) */
   readonly traces: TraceRepo;
+  /** the player's own creatures as companions: what they did together, and the pages of their book (migration 0036) */
+  readonly companions: CompanionRepo;
   /** breeding: the Daycare's egg timer and the eggs a trainer carries or keeps (migration 0016) */
   readonly breeding: BreedingRepo;
   /** nemeses: the wild creatures that beat or escaped a trainer and rose against them (migration 0017) */
@@ -147,6 +151,7 @@ export function createRepos(db: Db): Repos & { readonly db: Db } {
     legends: legendRepo,
     ghosts: ghostRepo,
     traces: traceRepo,
+    companions: companionRepo,
     breeding: breedingRepo,
     nemeses: nemesisRepo,
     ecosystem: ecosystemRepo,
@@ -190,6 +195,7 @@ export type { FactionSide, FactionTotals } from './factions';
 export type { SeasonLegend } from './legends';
 export type { Ghost, GhostDeed, GhostFight } from './ghosts';
 export type { Flower } from './traces';
+export type { CompanionFoe, CompanionGain, CompanionMemory, CompanionMemoryDetail } from './companions';
 export type { Egg, EggPlace, NewEgg } from './breeding';
 export type { Nemesis, NemesisStatus, NewNemesis } from './nemeses';
 export type { EcoTake } from './ecosystem';

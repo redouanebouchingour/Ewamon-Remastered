@@ -13,6 +13,7 @@ import type { Ghost } from '@ewa/persist';
 
 /** The lead as the room keeps it: what walks behind the player and what it can do. */
 export interface FieldLead {
+  readonly id: string;
   readonly speciesId: string;
   readonly types: readonly string[];
   /** `PlayerState.leadFlags` */
@@ -29,7 +30,7 @@ export function fieldLeadOf(party: readonly CreatureInstance[], speciesOf: (spec
   const sp = speciesOf(c.speciesId);
   if (sp === null) return null;
   const look = leadLook(sp, c.heldItem);
-  return { speciesId: c.speciesId, types: look.types, flags: encodeLeadFlags({ ...c, form: look.form }) };
+  return { id: c.id, speciesId: c.speciesId, types: look.types, flags: encodeLeadFlags({ ...c, form: look.form }) };
 }
 
 /** The power an action uses. */

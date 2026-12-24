@@ -253,6 +253,13 @@
       "when": 1798124749993,
       "tag": "0035_traces",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798142156221,
+      "tag": "0036_companions",
+      "breakpoints": true
     }
   ]
 }

@@ -32,3 +32,4 @@ export * from './journal';
 export * from './banners';
 export * from './dreamrift';
 export * from './giantDen';
+export * from './companions';

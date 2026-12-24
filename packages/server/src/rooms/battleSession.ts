@@ -35,6 +35,7 @@ import { isPersistedId, newCreature, persistableAfterBattle, withSyntheticId } f
 import { DAILY_TRAINER, dailyMarks, dailyPuzzle, dailySeed, dailySides } from '../game/daily';
 import { failIfNothingLeft, orbsOnly } from '../game/challenge';
 import { plantFlower } from '../game/traces';
+import { wonTogether } from '../game/companions';
 import { CHAMPION_SPLIT, badgeSplit } from '../game/speedrun';
 import { replayOpts } from '../game/replay';
 import { advanceQuests } from '../game/quests';
@@ -1801,6 +1802,21 @@ export class BattleCoordinator {
                 d.creaturesUpdated.push(...mourned);
               }
             }
+          }
+          // companions: a won fight is one they were in together (never training: nothing of it is written)
+          if (won && !training) {
+            const npc = session.npc;
+            const other = session.seats[side === 0 ? 1 : 0].playerId;
+            const name = session.ghost?.name ?? session.rival?.name ?? (other !== null ? rows.get(other)?.username : undefined);
+            await wonTogether(
+              tx,
+              repos,
+              {
+                ownerId: pid, side, before, next, events, zoneId: session.zoneId, leagueId: npc?.leagueId ?? null, persisted: isPersistedId,
+                foe: name !== undefined ? { kind: 'player', id: name } : npc !== null ? { kind: 'trainer', id: npc.trainerId } : { kind: 'wild', id: opponentLabel(session, side) },
+              },
+              now,
+            );
           }
           // creature history: the party that won a badge, beat the Champion, or caught / defeated a legendary
           const partyIds = aSide.party.map((b) => b.creature.id).filter(isPersistedId);

@@ -1,0 +1,84 @@
+# Somebody, not a row
+
+Round three, 2026-12-24. The player's own Ewamon: they know you, they have habits, they remember, and it grows from what you do anyway.
+"Bond" is the word of the Majin and Tenjin bands (`battle/bond.ts`), so nothing here uses it: in the code it is **companion**, on the screen it is
+the creature's own name ("Mossling's book").
+
+## What a player notices
+
+- **It lets you pet it.** Stand still in front of the one that walks with you, or beside any of the team at a camp, and `E` says "Pet Mossling". It turns to
+  you, looks up at your face, and your hand comes down on its head. The camera drops to its height. What it does then is its temperament: the shy one
+  leans back first, the grumpy one looks the other way and then does not.
+- **It stands still when you walk up to it.** It used to be pushed ahead of you by its own path.
+- **It has habits.** One for the road (left of you, right of you, close behind, or lagging), one for when you stand about (smells what grows there, looks at
+  the water, turns once round before it lies down, watches the sky, digs), one for the camp (next to the fire, asleep before the others, on watch, close
+  to you, going round to everybody). They are seeded by its id and its types, so they never change, and two of one species differ.
+- **A camp is an evening with six of them.** At a fire: "Sit down with the team". Everybody comes out, each finds the place it likes, they look at each other, two of
+  them are friends and lie side by side, one is always asleep first. Walk away and they come along.
+- **It has a book.** Party or Box, "Open the book": where you met, the first win, the leader it finished, the fight it got through on 2 HP, what it was
+  before it evolved, the summit. With the day. Nothing in it is made up, and it says so when there is little.
+
+## What grows
+
+`companionPoints` in content `companions.ts`, from what the server counted:
+
+| what | how much | when |
+|---|---|---|
+| walking together | 1 per 500 m | it is the one that walks with you, outdoors |
+| a won fight it was in | 1 | the battle's own transaction |
+| an evening at a fire | 3 | sat down with the team; the same creature again after 20 minutes |
+| healed after a hard fight | 2 | at a healer or a fire, when it was at a quarter of its HP or less |
+| a page in its book | 3 | badge, Champion, legendary, evolution and every line below |
+
+Five stages, at 0, 6, 25, 70 and 160 points. There is no bar and no number on the screen, only a sentence, and what was counted ("12 km on the road, 31 fights won").
+Nothing goes down, there is no day in it anywhere, and **petting pays nothing**: it is there because it is nice. No battle number depends on any of it.
+
+What a stage changes is how it behaves:
+
+| stage | |
+|---|---|
+| 0 just met | lets itself be petted, and does not come closer than that |
+| 1 used to you | keeps its place on the road (the habit of the road) |
+| 2 knows you | looks up when you come near; leans into the hand |
+| 3 trusts you | does what it likes while you stand about; shuts its eyes under the hand |
+| 4 your shadow | comes to you by itself when you sit down at a camp, and says so when petted |
+
+The book writes a habit down once the creature has shown it to you: one at stage 1, the next at 2, the last at 3.
+
+## The book: what it can hold
+
+From the history every creature already had (`creature_events`, only the part since it came to you): met or hatched or came by trade, evolved, badge, Champion, legendary,
+nemesis, bounty. New, in `companion_memories`:
+
+- `firstWin`: the first fight it won with you, against whom and where. **Only for a creature that was yours from the day this was built**: for an older one nobody knows which was the first.
+- `leader`: it landed the last blow on a gym leader, a member of the Elite or the Champion. Once per leader.
+- `closeCall`: it stood at the end of a won fight on a twentieth of its HP or less. At most three.
+- `firstCamp`: the first evening at a fire, and whose fire it was.
+- `road`: 10, 42 and 100 km together.
+- `summit`: it walked up to the Umbral Observatory with you.
+
+One row per creature, owner, kind and `ref` (unique), so nothing can be farmed and no book passes about forty lines.
+
+## Data
+
+- `companions` (creature, owner): `walked_m`, `wins`, `camps`, `mends`, `camped_at`, `whole` (yours from the first day), `since`. Keyed by both: a creature that is traded starts afresh with its new
+  trainer, and when it comes back the old book is still there.
+- `companion_memories`. Both go with the creature and with the account.
+- Written by the server when it happens: the battle's end inside its own transaction, the healer and the fire inside theirs, the road every 100 m and on leaving the room.
+- `GET /companions` (the party: stages), `GET /creature/:id/book` (its owner only). The market shows the old history and never the book.
+- `interact { kind: 'camp' }`: sat down at a fire; the room checks the fire and the distance.
+
+## How it is built
+
+- Render: `sprites/creatureTender.ts` poses the bones the rig already has, after the mixer: the head toward a point, eyes shut or happy (`happyL`, `shutL`: they are in the models), ears, tail, a lean. What it
+  turns is taken off again before the next step. `CharacterPool.setReach`: a hand on a point, bent knees for a small one.
+- The crown of the head is measured once per model from its own vertices (as `creatureSeat.ts` does for a rider), so the hand lies on it and not in it.
+- Client: `companion/` (habits, the camp's brain, the petting) pure and tested; `scene/CompanionViews.ts` puts it in the world.
+
+## Left out, on purpose
+
+- A number, a bar, hearts, a daily treat, a creature that is sad because you were away.
+- Any effect in battle.
+- A cosmetic: a scarf has to fit 216 different necks. The behaviour is the reward.
+- Showing other players your petting: their client sees you stand still. It needs a room message and is a small follow-up.
+- Raids and the battle tower count for nothing yet: the raid is another session's file this week.

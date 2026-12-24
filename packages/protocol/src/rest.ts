@@ -22,6 +22,7 @@ import { SceneIdSchema } from './messages/client';
 import { InventoryDeltaMsg, NEMESIS_SCAR_IDS, QuestProgressEntrySchema } from './messages/server';
 import { RivalRes, RivalWordsReq } from './rival';
 import { RumourParams, RumoursRes } from './rumours';
+import { CompanionStorySchema, CompanionsRes } from './companions';
 import { JournalDayParams, JournalDaySchema, JournalEntryViewSchema, JournalRes, JournalWriteReq } from './journal';
 import { HallPhasesSchema, HallRuleSchema, SeatReservationSchema, TeamExpSchema } from './messages/common';
 import {
@@ -669,6 +670,9 @@ export const CreatureEventSchema = z.discriminatedUnion('kind', [
 export type CreatureEvent = z.infer<typeof CreatureEventSchema>;
 export const CreatureHistoryRes = z.object({ originalTrainer: Name.nullable(), events: z.array(CreatureEventSchema).max(200) });
 export type CreatureHistory = z.infer<typeof CreatureHistoryRes>;
+/** `GET /creature/:id/book`: a creature and its trainer; `events` = its history since it came to them, oldest first. */
+export const CompanionBookRes = CompanionStorySchema.extend({ events: z.array(CreatureEventSchema).max(200) });
+export type CompanionBook = z.infer<typeof CompanionBookRes>;
 
 /**
  * Challenge modes: change the run (`normal` ends it) while the player has no badge and nothing has fallen (409
@@ -1636,6 +1640,9 @@ export const ROUTES = {
   creatureRelease: route({ method: 'POST', path: '/creature/:id/release', auth: 'bearer', params: CreatureParams, request: Nothing, response: null }),
   creatureFlags: route({ method: 'POST', path: '/creature/:id/flags', auth: 'bearer', params: CreatureParams, request: CreatureFlagsReq, response: CreatureInstanceSchema }),
   creatureHistory: route({ method: 'GET', path: '/creature/:id/history', auth: 'bearer', params: CreatureParams, response: CreatureHistoryRes }),
+  // companions: the owner's own page about one of them (404 for anybody else), and the party's stages
+  creatureBook: route({ method: 'GET', path: '/creature/:id/book', auth: 'bearer', params: CreatureParams, response: CompanionBookRes }),
+  companions: route({ method: 'GET', path: '/companions', auth: 'bearer', response: CompanionsRes }),
   challenge: route({ method: 'POST', path: '/challenge', auth: 'bearer', request: ChallengeReq, response: ChallengeRes }),
   speedrun: route({ method: 'GET', path: '/speedrun', auth: 'bearer', response: SpeedrunRes }),
   speedrunOf: route({ method: 'GET', path: '/speedrun/:username', auth: 'bearer', params: UsernameParams, response: SpeedrunRes }),

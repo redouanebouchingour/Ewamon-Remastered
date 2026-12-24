@@ -8,6 +8,7 @@ import type { ContentIndex, CreatureInstance } from '@ewa/core';
 import type { Flower, Ghost, Repos, Tx } from '@ewa/persist';
 import type { TraceFire, TraceFlower } from '@ewa/protocol';
 import { toInstance } from '../rooms/battleSession';
+import { worn } from './companions';
 import { healed } from './creatures';
 
 
@@ -53,7 +54,9 @@ export async function restAtFire(tx: Tx, repos: Repos, content: ContentIndex, ow
   await repos.players.lock(tx, visitor.id);
   if (!(await repos.traces.rest(tx, ownerId, visitor.id, visitor.name, now))) return null;
   const out: CreatureInstance[] = [];
-  for (const c of await repos.creatures.party(tx, visitor.id)) {
+  const party = await repos.creatures.party(tx, visitor.id);
+  await repos.companions.add(tx, visitor.id, worn(content, party.map(toInstance)), { mends: 1 }, now);
+  for (const c of party) {
     if (isFallen(c)) continue;
     const h = healed(content, toInstance(c));
     await repos.creatures.update(tx, h);

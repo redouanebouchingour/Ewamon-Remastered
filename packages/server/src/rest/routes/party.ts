@@ -9,6 +9,8 @@ import type { ConsumableDef, CreatureInstance, ItemDef, StatusId } from '@ewa/co
 import type { CreatureRecord, Tx } from '@ewa/persist';
 import {
   CreatureFlagsReq,
+  CompanionBookRes,
+  CompanionsRes,
   CreatureHistoryRes,
   CreatureIdReq,
   CreatureInstanceSchema,
@@ -30,6 +32,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { sanitizeChat } from '../../chat/filter';
 import { refuseFallen } from '../../game/challenge';
+import { companionsOf, worn } from '../../game/companions';
 import { healed } from '../../game/creatures';
 import { advanceQuests } from '../../game/quests';
 import { toInstance } from '../../rooms/battleSession';
@@ -317,6 +320,28 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     return out(deps, CreatureHistoryRes, { originalTrainer: h.originalTrainer, events: h.events.map((e) => ({ ...e.detail, at: e.at.toISOString() })) } as never);
   });
 
+  /** Companions: what the caller and one of their own did together. Nobody else reads it. */
+  app.get('/creature/:id/book', bearer, async (req) => {
+    const { id: cid } = CreatureParams.parse(req.params);
+    const id = req.user.sub;
+    const b = await repos.db.transaction(async (tx) => {
+      await own(tx, id, cid);
+      return (await companionsOf(tx, repos, id, [cid]))[0]!;
+    });
+    return out(deps, CompanionBookRes, {
+      ...b,
+      events: b.events.map((e) => ({ ...e.detail, at: e.at.toISOString() })),
+      memories: b.memories.map((m) => ({ ...m.detail, at: m.at.toISOString() })),
+    } as never);
+  });
+
+  /** Companions: how well the party knows its trainer. */
+  app.get('/companions', bearer, async (req) => {
+    const id = req.user.sub;
+    const all = await repos.db.transaction(async (tx) => companionsOf(tx, repos, id, (await repos.creatures.party(tx, id)).map((c) => c.id)));
+    return out(deps, CompanionsRes, { companions: all.map((c) => ({ creatureId: c.creatureId, stage: c.stage })) });
+  });
+
   app.post('/creature/:id/flags', bearer, async (req) => {
     const { id: cid } = CreatureParams.parse(req.params);
     const body = CreatureFlagsReq.parse(req.body);
@@ -450,6 +475,7 @@ export function registerPartyRoutes(app: FastifyInstance, deps: RestDeps): void 
     const party = await repos.db.transaction(async (tx) => {
       await repos.players.lock(tx, id);
       const current = await repos.creatures.party(tx, id);
+      await repos.companions.add(tx, id, worn(content, current.map(toInstance)), { mends: 1 }, new Date(clock()));
       const healedParty: CreatureInstance[] = [];
       for (const c of current) {
         // challenge modes: the fallen are not healed
