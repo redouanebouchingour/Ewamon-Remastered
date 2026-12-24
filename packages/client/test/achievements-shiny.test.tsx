@@ -160,13 +160,14 @@ describe('/play/dex shiny marker + filter (Phase D4)', () => {
 
 describe('/play/quests?tab=achievements (Phase D5)', () => {
   it('lists ready achievements with Claim (POST /quests/claim) and the rest as progress rows', async () => {
-    const router = createMemoryRouter(routes as RouteObject[], { initialEntries: ['/play/quests'] });
+    const router = createMemoryRouter(routes as RouteObject[], { initialEntries: ['/play/quests?tab=story'] });
     render(<RouterProvider router={router} />);
     const panel = await screen.findByTestId('panel', {}, { timeout: 15000 });
     // the story tab holds no achievement
     expect(within(panel).queryByText('Fair Exchange')).toBeNull();
     fireEvent.click(within(panel).getByRole('tab', { name: /Achievements/ }));
-    await waitFor(() => expect(router.state.location.search).toBe('?tab=achievements'));
+    // the tab with something to claim is where the journal opens anyway: it needs no address
+    await waitFor(() => expect(router.state.location.search).toBe(''));
     const ready = await within(screen.getByTestId('panel')).findByRole('region', { name: 'Ready to claim' });
     const card = within(ready).getByRole('listitem', { name: 'Fair Exchange, ready to claim' });
     const progress = within(screen.getByTestId('panel')).getByRole('region', { name: 'In progress' });

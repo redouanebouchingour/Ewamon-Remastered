@@ -45,6 +45,7 @@ import { HabitatAtlas } from './dex/HabitatAtlas';
 import { RewardsView } from './dex/RewardsView';
 import { claimDexReward } from './dex/claim';
 import { revealOf, startReveal, useRevealFor } from './dex/reveal';
+import { isNew, useLastVisit } from './dex/visit';
 import {
   SORT_DIR,
   SORT_KEYS,
@@ -105,6 +106,7 @@ export function DexScreen() {
   const shinyIds = useSessionStore((st) => st.progression?.dexShiny ?? EMPTY);
   const researchMap = useSessionStore((st) => st.progression?.dexResearch);
   const entriesMap = useSessionStore((st) => st.progression?.dexEntries);
+  const lastVisit = useLastVisit(useSessionStore((st) => st.profile?.id ?? null), entriesMap);
   /** the research level of a species, undefined without research data (an older server) */
   const researchOf = (id: string): number | undefined => (researchMap === undefined ? undefined : (researchMap[id] ?? 0));
   const badges = useSessionStore((st) => st.progression?.badges ?? NO_BADGES);
@@ -647,7 +649,7 @@ export function DexScreen() {
                             aria-label={entryLabel(sp, st)}
                           >
                             <span className={s.num}>{num3(sp.dexNumber)}</span>
-                            {st !== 'unknown' && revealOf(entriesMap?.[sp.id]) !== null && (
+                            {st !== 'unknown' && isNew(entriesMap?.[sp.id], lastVisit) && (
                               <span className={s.newTag}>New</span>
                             )}
                             {alphaIds.includes(sp.id) && (

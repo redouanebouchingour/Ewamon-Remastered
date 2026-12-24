@@ -7,6 +7,7 @@ import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router';
 import { KeyChip, NAV, NAV_GROUPS, useLockedPanels, useNavCounts } from '../app/TopBar';
 import { zoneName } from '../data/content';
+import { hasShop, nearestShop } from '../guide/zones';
 import { KeyCap } from '../pad/KeyCap';
 import { openPhotoMode } from '../photo/state';
 import { panelHref } from '../state/panelMemory';
@@ -14,6 +15,7 @@ import { useSessionStore } from '../state/session';
 import type { InputAction } from '../state/settings';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
+import { cx } from '../ui/cx';
 import s from './MainMenu.module.css';
 import { useClosePanel } from './shared';
 
@@ -54,6 +56,8 @@ const WORLD_KEYS: readonly (readonly [InputAction, string])[] = [
   ['viewMode', 'Camera'],
 ];
 
+const NO_BADGES: readonly string[] = [];
+
 /** The one entry that is no panel: photo mode, last in its group. */
 const PHOTO_GROUP = 'adventure';
 
@@ -62,6 +66,8 @@ export function MainMenu() {
   const counts = useNavCounts();
   const notes = useNotes();
   const zoneId = useSessionStore((st) => st.zoneId);
+  const badges = useSessionStore((st) => st.progression?.badges ?? NO_BADGES);
+  const shopAt = zoneId === null || hasShop(zoneId) ? undefined : nearestShop(zoneId, badges);
   const grid = useRef<HTMLDivElement>(null);
   const locked = useLockedPanels();
   const groups = NAV_GROUPS.map((g) => ({ ...g, items: NAV.filter((n) => n.group === g.key && !locked.has(n.to)) })).filter((g) => g.items.length > 0);
@@ -86,6 +92,21 @@ export function MainMenu() {
             <h3 className={s.heading}>{g.label}</h3>
             <ul className={s.list}>
               {g.items.map((n, r) => {
+                if (n.to === '/play/shop' && shopAt !== undefined) {
+                  // no shop in this zone: the entry stays, says where one is, and opens nothing
+                  const why = shopAt === null ? 'Not here' : `Nearest in ${zoneName(shopAt.zoneId)}`;
+                  return (
+                    <li key={n.to}>
+                      <button type="button" className={cx(s.entry, s.closed)} data-at={`${c},${r}`} aria-disabled="true" aria-label={`${n.label}. There is no shop here. ${why}.`}>
+                        <Icon name={n.icon} />
+                        <span className={s.text}>
+                          <span className={s.label}>{n.label}</span>
+                          <span className={s.note}>{why}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                }
                 const count = counts[n.to] ?? 0;
                 return (
                   <li key={n.to}>

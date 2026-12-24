@@ -32,7 +32,6 @@ import { cx } from '../ui/cx';
 import l from './layout.module.css';
 import s from './SettingsScreen.module.css';
 import { useClosePanel } from './shared';
-import { EmailNudge } from './EmailNudge';
 import { WeatherSection } from './WeatherSection';
 import { browserSpeech } from '../voice/speech';
 import { usableVoices } from '../voice/voices';
@@ -718,12 +717,7 @@ export function SettingsScreen() {
       <div className={s.wrap}>
         {tab === 'graphics' && <PictureTab />}
         {tab === 'audio' && <AudioTab />}
-        {tab === 'accessibility' && (
-          <>
-            <ComfortTab />
-            <EmailNudge />
-          </>
-        )}
+        {tab === 'accessibility' && <ComfortTab />}
         {tab === 'battle' && <BattleTab />}
         {tab === 'controls' && <ControlsTab />}
         {tab === 'controls' && <ControllerSection />}

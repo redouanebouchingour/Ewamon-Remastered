@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { DEX_REWARDS } from '@ewa/content';
 import { DexScreen } from '../src/screens/DexScreen';
+import { __resetVisitForTests } from '../src/screens/dex/visit';
 import { useSessionStore } from '../src/state/session';
 import { meFixture } from './fixtures';
 
@@ -76,11 +77,32 @@ describe('the Dex with research', () => {
     expect(within(row).getByRole('button', { name: 'Claim' })).toBeTruthy();
   });
 
-  it('tags an entry recorded but never opened as new', () => {
-    withDex({ bramblecub: 1 }, ['bramblecub'], null);
+  it('tags as new what was recorded since the last visit, not every entry never opened', () => {
+    const tile = (name: RegExp) => within(screen.getByRole('button', { name }));
+    localStorage.clear();
+    __resetVisitForTests();
+    withDex({}, ['bramblecub', 'cindercap'], null);
     renderAt('/play/dex');
-    const tile = screen.getByRole('button', { name: /^Bramblecub, recorded/ });
-    expect(within(tile).getByText('New')).toBeTruthy();
+    expect(screen.queryByText('New')).toBeNull();
+    cleanup();
+    __resetVisitForTests();
+    // back later, with one more
+    withDex({}, ['bramblecub', 'cindercap', 'glimfin'], null);
+    const p = useSessionStore.getState().progression!;
+    const later = '2026-10-21T10:00:00.000Z';
+    useSessionStore.setState({ progression: { ...p, dexEntries: { ...p.dexEntries, glimfin: { ...p.dexEntries!['glimfin']!, caughtAt: later } } } });
+    renderAt('/play/dex');
+    expect(tile(/^Glimfin, recorded/).getByText('New')).toBeTruthy();
+    expect(screen.getAllByText('New')).toHaveLength(1);
+    // the panel drawn again at once is the same visit
+    cleanup();
+    renderAt('/play/dex');
+    expect(tile(/^Glimfin, recorded/).getByText('New')).toBeTruthy();
+    // the next visit has seen it
+    cleanup();
+    __resetVisitForTests();
+    renderAt('/play/dex');
+    expect(screen.queryByText('New')).toBeNull();
   });
 
   it('marks one of the twelve 2022 originals OG 2022, and only those', () => {

@@ -74,16 +74,14 @@
 }
 
 .target {
-  overflow: hidden;
   color: var(--text-hi);
   font-family: var(--face-display);
   font-size: var(--t-h3);
   line-height: 1.05;
   font-style: italic;
   font-weight: 800;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .record {
@@ -180,14 +178,12 @@
 }
 
 .ghostName {
-  overflow: hidden;
   color: var(--text-hi);
   font-family: var(--face-display);
   font-weight: 800;
   letter-spacing: 0.02em;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 
 .postForm {

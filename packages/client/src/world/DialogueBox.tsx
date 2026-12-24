@@ -8,7 +8,7 @@
  * "n more" / "Close" with a paper key chip.
  *
  * NPC talk (2026-10-22): over any person's lines, C opens a text field; the NPC answers what the player types in
- * character from a local model (`state/npcTalk.ts`). H slaps and K kicks the NPC, who answers that too. The whole conversation shows as a log; while it is on screen Enter / E /
+ * character from a local model (`state/npcTalk.ts`). H slaps and K kicks an ordinary person (`talk/fists.ts`), who answers that too. The whole conversation shows as a log; while it is on screen Enter / E /
  * Escape return to the scripted lines and keep it (the next line resumes it), so a beat's `onFinish` still runs only by
  * paging past them. Closing the dialogue ends the conversation: E on the person again starts a new one.
  *
@@ -41,6 +41,7 @@ import { NpcQuestCard } from './NpcQuestCard';
 import { MicButton } from './MicButton';
 import { KeyCap } from '../pad/KeyCap';
 import { haggleShop } from '../state/haggle';
+import { mayHit } from '../talk/fists';
 import s from './DialogueBox.module.css';
 
 export const LINES_PER_PAGE = 3;
@@ -84,7 +85,7 @@ function typedSend(text: string): boolean {
 
 function hit(kind: 'slap' | 'kick'): void {
   const d = useUiStore.getState().dialogue;
-  if (d === null || d.noTalk === true || !TALK_ON) return;
+  if (d === null || d.noTalk === true || !TALK_ON || !mayHit(d.targetId)) return;
   hitNpc(d.targetId, personaOf(d), kind);
 }
 
@@ -212,7 +213,7 @@ export function DialogueBox() {
         <kbd className={s.key}><KeyCap k="Enter" /></kbd>
       </form>
     ) : null;
-  const fists = canTalk ? (
+  const fists = canTalk && mayHit(d.targetId) ? (
     <>
       <button type="button" className={s.act} onClick={() => hit('slap')} aria-label="Slap (H)">
         <span>Slap</span>

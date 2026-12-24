@@ -180,11 +180,11 @@ describe('/verify?token=', () => {
   });
 });
 
-describe('settings nudge (non-blocking)', () => {
+describe('the confirm-your-email line on the profile (non-blocking)', () => {
   it('shows while unverified, resends on demand, and is absent once verified', async () => {
     storeTokens(makeJwt(inOneHour()), 'refresh-1');
     overrides['/me'] = () => json({ ...meFixture(), emailVerified: false });
-    mount(['/play/settings']);
+    mount(['/play/profile']);
     const nudge = await screen.findByTestId('email-nudge', {}, { timeout: 15000 });
     expect(within(nudge).getByText('Confirm your email')).toBeTruthy();
     fireEvent.click(within(nudge).getByRole('button', { name: 'Resend link' }));
@@ -193,7 +193,7 @@ describe('settings nudge (non-blocking)', () => {
     cleanup();
     useSessionStore.getState().clearSession();
     overrides['/me'] = () => json({ ...meFixture(), emailVerified: true });
-    mount(['/play/settings']);
+    mount(['/play/profile']);
     await screen.findByTestId('panel', {}, { timeout: 15000 });
     await waitFor(() => expect(useSessionStore.getState().profile?.emailVerified).toBe(true));
     expect(screen.queryByTestId('email-nudge')).toBeNull();

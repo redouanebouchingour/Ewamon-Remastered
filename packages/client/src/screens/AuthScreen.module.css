@@ -162,8 +162,8 @@
 
 .fieldError {
   color: var(--danger);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
 }
 
 .submit {
@@ -215,6 +215,6 @@
 .challengeRules {
   margin: 0;
   color: var(--text-2);
-  font-size: var(--t-caption);
+  font-size: var(--t-body);
   line-height: var(--lh-body);
 }

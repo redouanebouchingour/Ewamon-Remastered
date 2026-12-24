@@ -154,7 +154,7 @@ describe('DialogueBox NPC talk', () => {
         : Response.json({ choices: [{ message: { tool_calls: [{ function: { name: 'do_nothing', arguments: '{}' } }] } }] }),
     );
     vi.stubGlobal('fetch', fetchMock);
-    act(() => useUiStore.getState().setDialogue({ speaker: 'Bram', lines: ['Hello.'], index: 0, targetId: 'mirevale.bram' }));
+    act(() => useUiStore.getState().setDialogue({ speaker: 'Bram', lines: ['Hello.'], index: 0, targetId: 'mirevale.archivist' }));
     render(
       <>
         <DialogueBox />
@@ -171,6 +171,27 @@ describe('DialogueBox NPC talk', () => {
     const sent = JSON.parse(String(fetchMock.mock.calls[0]![1].body)) as { messages: { content: string }[] };
     expect(sent.messages.at(-1)!.content).toContain('slaps');
     vi.unstubAllGlobals();
+  });
+
+  it('Slap and Kick stand under ordinary people only: no leader, no story person or moment, nobody inside a hall', () => {
+    const say = (targetId: string) => act(() => useUiStore.getState().setDialogue({ speaker: 'Somebody', lines: ['Hello.'], index: 0, targetId }));
+    say('mirevale.archivist');
+    render(<DialogueBox />);
+    for (const id of ['mirevale.archivist', 'mire_route.forager_pim']) {
+      say(id);
+      expect(screen.getByRole('button', { name: 'Slap (H)' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Kick (K)' })).toBeTruthy();
+    }
+    // the_rift.sable speaks no beat, but is Sable
+    for (const id of ['verdant_gym', 'zeon', 'mirevale.wynn', 'the_rift.sable', 'sable_mire', 'beat:mire_rival', 'mirevale.gym.t1', 'mirevale.gym.guide', 'mirevale.house0.resident']) {
+      say(id);
+      expect(screen.queryByRole('button', { name: 'Slap (H)' }), id).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Kick (K)' }), id).toBeNull();
+      // Chat stays, and the key does nothing either
+      expect(screen.getByRole('button', { name: /Type to chat/ })).toBeTruthy();
+      fireEvent.keyDown(window, { code: 'KeyH' });
+      expect(useNpcTalkStore.getState().turns, id).toHaveLength(0);
+    }
   });
 
   it('the next line can go while the tool pass still runs; what it did lands on its own reply', async () => {

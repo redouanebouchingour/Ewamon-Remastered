@@ -2,7 +2,8 @@
  * `/play/party` (SPEC §20.9.3), Broadcast layout (2026-10-11): a lineup of the six slots as cards across the top
  * (type-colour slab with the sprite and slot number, name, level, skewed HP bar), keyboard-reorderable (Alt+↑/↓,
  * and Alt+←/→ along the row) and pointer-draggable; a reorder commits `POST /party/reorder` on drop (optimistic
- * order, reverted on error). The arrows alone move focus between the cards; an empty slot opens the box. Below: the
+ * order, reverted on error). The arrows alone move focus between the cards; an empty slot opens the box (with
+ * nothing in the box they are no buttons, and the first one says what to do). Below: the
  * selected creature's detail band (`?c=<id>` keeps the selection across reloads). Empty: impossible (party ≥ 1).
  * Loading: none (store). Error: toast.
  */
@@ -143,6 +144,7 @@ export function PartyScreen() {
   const close = useClosePanel();
   const navigate = useNavigate();
   const party = useSessionStore((st) => st.inventory?.party ?? EMPTY);
+  const boxEmpty = useSessionStore((st) => (st.inventory?.box.length ?? 0) === 0);
   const zoneId = useSessionStore((st) => st.zoneId);
   const [params, setParams] = useSearchParams();
   const fetcher = useIntent();
@@ -172,7 +174,7 @@ export function PartyScreen() {
 
   const openBox = (): void => void navigate('/play/box');
   const empties = Array.from({ length: Math.max(0, 6 - ordered.length) }, (_, k) => ordered.length + k + 1);
-  const rove = useRoving([...ordered.map((c) => c.id), ...empties.map((n) => `empty-${n}`)], selected?.id ?? null);
+  const rove = useRoving([...ordered.map((c) => c.id), ...(boxEmpty ? [] : empties.map((n) => `empty-${n}`))], selected?.id ?? null);
 
   const commit = (order: string[]): void => {
     setOptimistic(order);
@@ -273,14 +275,24 @@ export function PartyScreen() {
                 <LineupCard creature={c} slot={i + 1} selected={selected?.id === c.id} leads={c.id === walker} tabIndex={rove.tabIndexOf(c.id)} onSelect={() => select(c.id)} />
               </li>
             ))}
-            {empties.map((n) => (
+            {empties.map((n, k) => (
               <li key={`empty-${n}`} className={s.slot}>
-                <button type="button" className={s.emptySlot} data-rove={`empty-${n}`} tabIndex={rove.tabIndexOf(`empty-${n}`)} aria-label={`Empty slot ${n}: open the box`} onClick={openBox}>
-                  <span className={s.emptyNo}>{String(n).padStart(2, '0')}</span>
-                  <span className={s.emptyText}>
-                    <Icon name="plus" size="sm" /> Fill from your box
-                  </span>
-                </button>
+                {boxEmpty ? (
+                  // nothing to fill it with: one line on the first place, the others stay quiet
+                  <div className={cx(s.emptySlot, s.emptyStill)}>
+                    <span className={s.emptyNo} aria-hidden>
+                      {String(n).padStart(2, '0')}
+                    </span>
+                    {k === 0 ? <span className={s.emptyLine}>Catch another to walk with you</span> : <span className="visually-hidden">Empty slot {n}</span>}
+                  </div>
+                ) : (
+                  <button type="button" className={s.emptySlot} data-rove={`empty-${n}`} tabIndex={rove.tabIndexOf(`empty-${n}`)} aria-label={`Empty slot ${n}: open the box`} onClick={openBox}>
+                    <span className={s.emptyNo}>{String(n).padStart(2, '0')}</span>
+                    <span className={s.emptyText}>
+                      <Icon name="plus" size="sm" /> Fill from your box
+                    </span>
+                  </button>
+                )}
               </li>
             ))}
           </ol>

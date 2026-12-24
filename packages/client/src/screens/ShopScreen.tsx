@@ -3,7 +3,7 @@
  * prices) with a 1..99 quantity stepper (x5 / x10 / Max beside it) and a running total against the money counter; the
  * buy button is disabled with "Not enough" when qty × price > money. Sell: the inventory filtered to sellPrice > 0.
  * Search, category and column sort work on both tabs. A purchase that takes more than half the money and a bulk sale
- * ask once. Each transaction is one fetcher action applied through applyInventoryDelta. 404 → "There is no shop here" (the panel still opens).
+ * ask once. Each transaction is one fetcher action applied through applyInventoryDelta. 404 → "There is no shop here" and where the nearest is (the menu greys its entry and says the same).
  *
  * Shop haggling (2026-10-24, state/haggle.ts): in a town whose shop has a keeper, Haggle opens the keeper's talk beside
  * the panel. A deal the keeper grants (or a markup it slaps on) shows as a strip over the table ("Hessa's deal: 15% off
@@ -20,6 +20,7 @@ import { formatMoney } from '../app/TopBar';
 import { matchesItem } from '../data/bag';
 import { itemInfo, zoneName } from '../data/content';
 import type { ItemInfo } from '../data/content';
+import { nearestShop } from '../guide/zones';
 import { useSessionStore } from '../state/session';
 import { dealLabel, liveDeal, openHaggle, useHaggleStore } from '../state/haggle';
 import { useUiStore } from '../state/ui';
@@ -61,6 +62,8 @@ const CATEGORIES: readonly { readonly value: Category; readonly label: string }[
 ];
 
 const categoryOf = (info: ItemInfo): Category => (tmMoveOf(info.id) !== null ? 'tm' : info.kind);
+
+const NO_BADGES: readonly string[] = [];
 
 const MAX_QTY = 99;
 /** a purchase asks first from this total, when it also takes more than half the money */
@@ -177,6 +180,7 @@ export function ShopScreen() {
   const shop = useLoaderData() as ShopData;
   const money = useSessionStore((st) => st.inventory?.money ?? 0);
   const items = useSessionStore((st) => st.inventory?.items);
+  const badges = useSessionStore((st) => st.progression?.badges ?? NO_BADGES);
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get('tab') === 'sell' ? 'sell' : 'buy';
   const [qty, setQty] = useState<Readonly<Record<string, number>>>({});
@@ -196,9 +200,11 @@ export function ShopScreen() {
   const deal = haggle.zoneId === shopZone ? liveDeal(haggle.deal, now) : null;
 
   if (shop.kind === 'noShop') {
+    const near = nearestShop(shop.zoneId, badges);
+    const way = near === null ? 'Towns sell potions and orbs. Open the shop once you stand in one.' : `The nearest one is in ${zoneName(near.zoneId)}, ${near.hops === 1 ? 'the next place along the road' : `${near.hops} places down the road`}.`;
     return (
       <Panel title="Shop" eyebrow={zoneName(shop.zoneId)} onClose={close}>
-        <EmptyState icon="shop" tone="unavailable" title="There is no shop here" hint="Towns with a market stall sell potions and orbs. Travel to one and open the shop there." />
+        <EmptyState icon="shop" tone="unavailable" title="There is no shop here" hint={way} />
       </Panel>
     );
   }

@@ -32,6 +32,7 @@ import { GhostSection } from './GhostSection';
 import { NemesesSection } from './NemesesSection';
 import { RivalSection } from './RivalSection';
 import { BannerEditor } from './BannerEditor';
+import { EmailNudge } from './EmailNudge';
 
 export const MOTTO_MAX = 120;
 
@@ -128,6 +129,7 @@ export function ProfileScreen() {
       }
     >
       <div className={l.stackLg}>
+        <EmailNudge />
         <section className={l.section} aria-label="Banner">
           <h3 className={l.sectionTitle}>Banner</h3>
           <BannerEditor username={profile.username} title={title} guildTag={pub?.guildTag ?? null} tier={pub?.tier ?? 'bronze'} />

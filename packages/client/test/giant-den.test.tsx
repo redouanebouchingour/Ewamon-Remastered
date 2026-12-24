@@ -294,6 +294,10 @@ describe('/play/den', () => {
     expect(within(legend).getByTestId('den-legend-caught')).toBeTruthy();
     for (const i of [0, 1, 2, 3]) expect(screen.getByTestId(`den-chamber-${i}`)).toBeTruthy();
     expect(screen.getByTestId('den-chamber-3').textContent).toContain('Lv 65');
+    // each floor says something of its own, and no week number
+    expect(new Set([0, 1, 2].map((i) => screen.getByTestId(`den-chamber-${i}`).textContent)).size).toBe(3);
+    expect([0, 1, 2].map((i) => /Lv \d+/.exec(screen.getByTestId(`den-chamber-${i}`).textContent!)![0])).toEqual(['Lv 58', 'Lv 60', 'Lv 62']);
+    expect(screen.getByTestId('den-card').textContent).not.toContain('2920');
     expect(screen.getByTestId('den-best').textContent).toContain('2 giants beaten');
     expect(screen.getByTestId('den-paid').textContent).toContain('2 of 4');
     expect(screen.getByTestId('den-friends').textContent).toContain('ABCDE');

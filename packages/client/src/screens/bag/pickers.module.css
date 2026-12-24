@@ -45,8 +45,8 @@
 
 .reason {
   color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
   font-style: italic;
 }
 

@@ -46,10 +46,10 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   max-inline-size: 300px;
 }
 

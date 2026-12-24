@@ -46,7 +46,7 @@ const rove = (id: string): HTMLElement => document.querySelector<HTMLElement>(`[
 const order = (): (string | null)[] => [...document.querySelectorAll('[data-rove]')].map((e) => e.getAttribute('data-rove'));
 
 beforeEach(() => {
-  useSessionStore.getState().hydrateFromMe(meFixture({ party: ['A', 'B'].map((id) => creature('glimfin', { id, nickname: id })) }));
+  useSessionStore.getState().hydrateFromMe(meFixture({ party: ['A', 'B'].map((id) => creature('glimfin', { id, nickname: id })), box: [creature('glimfin', { id: 'C' })] }));
 });
 afterEach(() => {
   cleanup();
@@ -72,5 +72,13 @@ describe('the party lineup', () => {
     const router = open();
     fireEvent.click(screen.getByRole('button', { name }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/play/box'));
+  });
+
+  it('with nothing in the box the first empty place says so once, and none of them leads there', () => {
+    useSessionStore.getState().hydrateFromMe(meFixture({ party: [creature('glimfin', { id: 'A' })] }));
+    open();
+    expect(screen.getAllByText('Catch another to walk with you')).toHaveLength(1);
+    expect(screen.queryByText('Fill from your box')).toBeNull();
+    expect(order()).toEqual(['A']);
   });
 });

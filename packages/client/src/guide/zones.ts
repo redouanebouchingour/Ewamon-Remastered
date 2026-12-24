@@ -51,6 +51,21 @@ export function wayTo(from: ZoneId, to: ZoneId): { readonly dir: LinkDir; readon
   return w === undefined ? null : { ...w, next: zoneDef(from).links[w.dir] as ZoneId };
 }
 
+/** Whether somebody sells here (a town's shop or stall opens from anywhere in the town). */
+export const hasShop = (zoneId: string | null): boolean => allZones().some((z) => z.id === zoneId && z.shop !== null);
+
+/** The nearest town that sells and lets this player in, by crossings on foot; null when no road leads to one (a dream, a den). */
+export function nearestShop(from: string | null, badges: readonly string[]): { readonly zoneId: ZoneId; readonly hops: number } | null {
+  let best: { zoneId: ZoneId; hops: number } | null = null;
+  if (from === null) return best;
+  for (const z of allZones()) {
+    if (z.shop === null || !openTo(z.id, badges)) continue;
+    const hops = hopsBetween(from as ZoneId, z.id);
+    if (hops !== null && hops < (best?.hops ?? Infinity)) best = { zoneId: z.id, hops };
+  }
+  return best;
+}
+
 /** Crossings with fast travel: on foot, or from any town this player has stood in (picking one on the map counts as a crossing). */
 export function travelHops(from: ZoneId, to: ZoneId, visited: ReadonlySet<string>): number | null {
   const walk = hopsBetween(from, to);

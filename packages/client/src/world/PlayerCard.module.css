@@ -105,8 +105,8 @@
 
 .caption {
   color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
 }
 
 /* trainer banners: their banner on the left once the profile has loaded, the card beside it */

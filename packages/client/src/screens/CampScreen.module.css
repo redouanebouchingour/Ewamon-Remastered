@@ -101,12 +101,10 @@
 }
 
 .trophyLabel {
-  overflow: hidden;
   color: var(--text-hi);
   font-family: var(--face-display);
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .guard {

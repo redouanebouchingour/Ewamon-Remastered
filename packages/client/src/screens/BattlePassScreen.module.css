@@ -59,7 +59,7 @@
 /* virtualised: the list is as wide as all 100 tiles; only the visible ones exist, placed by --i */
 .track {
   position: relative;
-  block-size: 236px;
+  block-size: 272px;
   inline-size: calc(var(--n) * 148px);
 }
 
@@ -92,9 +92,10 @@
 }
 
 .art {
-  display: grid;
-  place-items: center;
-  inline-size: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
   block-size: 60px;
   color: var(--text-hi);
 }
@@ -113,10 +114,10 @@
   display: -webkit-box;
   overflow: hidden;
   color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
 }
 
 .foot {

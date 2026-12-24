@@ -18,7 +18,7 @@ import { copyCode, normaliseCode, validCode } from '../app/dreamrift';
 import { joinDenCrew, loadDen, openDenCrew, rejoinDen } from '../app/giantDen';
 import { species, speciesName } from '../data/content';
 import { untilText } from '../data/dreamrift';
-import { chamberName, nextLegendAt } from '../data/giantDen';
+import { DEN_FORK_ROWS, chamberName, nextLegendAt } from '../data/giantDen';
 import { useArenaStore } from '../state/arena';
 import { useDreamStore } from '../state/dreamrift';
 import { denBlockReason, depthWords, useDenStore } from '../state/giantDen';
@@ -107,22 +107,28 @@ function DenBody() {
       <section className={s.day} aria-label="The den" data-testid="den-card">
         <div className={s.dayMain}>
           <div className={s.dayHead}>
-            <span className={s.dayLabel}>Week {info.week}</span>
+            <span className={s.dayLabel}>This week</span>
             <span className={s.fades} data-testid="den-countdown">
               A new legend in <b className={s.fadesTime}>{untilText(endsAt, now)}</b>
             </span>
           </div>
           <h3 className={s.title}>Into the Giant Den</h3>
           <ol className={s.strata} aria-label="The chambers">
-            {Array.from({ length: DEN_CHAMBERS }, (_, i) => (
-              <li key={i} className={cx(s.stratum, i === DEN_CHAMBERS - 1 && s.stratumDeep)} data-type={i === DEN_CHAMBERS - 1 ? info.legend.type : undefined} data-testid={`den-chamber-${i}`}>
+            {DEN_FORK_ROWS.map((r, i) => (
+              <li key={i} className={cx(s.stratum, s.chamber)} data-testid={`den-chamber-${i}`}>
                 <span className={s.stratumLabel}>{chamberName(i)}</span>
-                <span className={s.stratumPlace}>{i === DEN_CHAMBERS - 1 ? speciesName(info.legend.species) : 'Two tunnels'}</span>
-                <span className={s.stratumPiece}>{i === DEN_CHAMBERS - 1 ? 'It waits at the bottom' : 'The crew votes.'}</span>
-                {i === DEN_CHAMBERS - 1 && <TypeBadge type={info.legend.type as TypeName} size="sm" compact />}
-                <span className={s.stratumLevels}>{i === DEN_CHAMBERS - 1 ? `Lv ${info.legend.level}` : `Lv ${58 + i * 2}`}</span>
+                <span className={s.stratumPlace}>{r.place}</span>
+                <span className={s.stratumPiece}>{r.line}</span>
+                <span className={s.stratumLevels}>Lv {r.level}</span>
               </li>
             ))}
+            <li className={cx(s.stratum, s.chamber, s.stratumDeep)} data-testid={`den-chamber-${DEN_CHAMBERS - 1}`}>
+              <span className={s.stratumLabel}>{chamberName(DEN_CHAMBERS - 1)}</span>
+              <span className={s.stratumPlace}>{speciesName(info.legend.species)}</span>
+              <span className={s.stratumPiece}>It waits at the bottom.</span>
+              <TypeBadge type={info.legend.type as TypeName} size="sm" compact />
+              <span className={s.stratumLevels}>Lv {info.legend.level}</span>
+            </li>
           </ol>
           <p className={s.rules}>
             Bring up to {DEN_PICKS}, at Lv {DEN_LEVEL}. They carry their wounds; each giant beaten heals them by half. Every giant you beat, you may catch: the

@@ -222,8 +222,8 @@
 
 .why {
   color: var(--text-2);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
 }
 
 .queued {
@@ -263,10 +263,8 @@
   text-transform: uppercase;
 }
 
-.choiceRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
+.choiceSwitch {
+  align-self: flex-start;
 }
 
 /* ---- friends -------------------------------------------------------------------------------------------------------- */

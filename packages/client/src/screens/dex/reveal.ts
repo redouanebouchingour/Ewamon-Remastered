@@ -1,7 +1,7 @@
 /**
  * Reveal moments (2026-10-26): an entry is new until the player opens it after its last change, its sighting or its
- * recording (`viewedAt` older than `seenAt` / `caughtAt`, or never). A new entry gets a NEW tag on its tile and, on
- * opening, a reveal: SEEN when only the sighting is new, RECORDED when the recording is.
+ * recording (`viewedAt` older than `seenAt` / `caughtAt`, or never). A new entry gets, on opening, a reveal (its tile's NEW tag
+ * asks more: visit.ts): SEEN when only the sighting is new, RECORDED when the recording is.
  */
 import { create } from 'zustand';
 import type { DexEntryRecord } from '../../state/session';

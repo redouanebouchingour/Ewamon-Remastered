@@ -7,8 +7,10 @@
  * for; claimed quests collapse into a list at the end. Phase D5: a second tab (`?tab=achievements`) lists the
  * achievements — ready ones as cards with Claim (the same `questAction.claim`), the rest as progress rows, then the
  * earned ones. NPC side quests (2026-10-24): a third tab (`?tab=favours`, `FavourList`) lists the favours villagers
- * asked (from the server, not content).
+ * asked (from the server, not content). Without a tab in the URL the journal opens where something is ready to claim;
+ * with more than one ready, "Claim all" takes them in one press (`questAction.claimAll`).
  */
+import { useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import type { Act, QuestDef } from '@ewa/content';
 import { formatMoney } from '../app/TopBar';
@@ -172,21 +174,35 @@ export function QuestScreen() {
   const tracked = useQuestTracking((st) => st.tracked);
   const [params, setParams] = useSearchParams();
   const tabParam = params.get('tab');
-  const tab: JournalTab = tabParam === 'achievements' || tabParam === 'favours' ? tabParam : 'story';
   const p: Progress | null = quests === null || claimedIds === null ? null : { quests, questsClaimed: claimedIds };
 
   const rows = storyQuests().filter((q) => questOffered(q, p)).map((q) => ({ q, status: questStatus(q, p) }));
   const open = rows.filter((r) => r.status !== 'claimed');
   const claimed = rows.filter((r) => r.status === 'claimed');
   const ready = rows.filter((r) => r.status === 'ready').length + (questStatus(FIRST_DAY, p) === 'ready' ? 1 : 0);
-  const achReady = achievementQuests().filter((q) => questStatus(q, p) === 'ready').length;
+  const achReadyIds = achievementQuests().filter((q) => questStatus(q, p) === 'ready').map((q) => q.id);
+  const achReady = achReadyIds.length;
   const totalReady = ready + achReady;
+  // the first day's reward is a choice of its own, on its card
+  const atOnce = [...rows.filter((r) => r.status === 'ready' && r.q.id !== FIRST_DAY.id).map((r) => r.q.id), ...achReadyIds];
+  // decided once per opening: claiming the last one must not turn the page
+  const opensOn = useRef<JournalTab | null>(null);
+  if (opensOn.current === null && p !== null) opensOn.current = ready === 0 && achReady > 0 ? 'achievements' : 'story';
+  const home = opensOn.current ?? 'story';
+  const tab: JournalTab = tabParam === 'story' || tabParam === 'achievements' || tabParam === 'favours' ? tabParam : home;
 
   return (
     <Panel
       title="Quests"
       eyebrow={totalReady > 0 ? `${totalReady} ready to claim` : 'Journal'}
       onClose={close}
+      actions={
+        atOnce.length > 1 ? (
+          <Button variant="primary" busy={fetcher.busy((x) => x.intent === 'claimAll')} disabled={!fetcher.idle} onClick={() => fetcher.submit({ intent: 'claimAll', questIds: atOnce.join(',') })}>
+            Claim all {atOnce.length}
+          </Button>
+        ) : undefined
+      }
       toolbar={
         <Tabs<JournalTab>
           label="Journal"
@@ -196,7 +212,7 @@ export function QuestScreen() {
             { key: 'favours', label: 'Favours' },
           ]}
           value={tab}
-          onChange={(k) => setParams(k === 'story' ? {} : { tab: k }, { replace: true })}
+          onChange={(k) => setParams(k === home ? {} : { tab: k }, { replace: true })}
         />
       }
     >

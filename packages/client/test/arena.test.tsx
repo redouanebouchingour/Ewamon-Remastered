@@ -367,8 +367,9 @@ describe('/play/pvp', () => {
     });
     mountPvp();
     const card = await screen.findByTestId('pvp-mode-training');
-    fireEvent.click(within(card).getByRole('button', { name: 'Own levels' }));
-    fireEvent.click(within(card).getByRole('button', { name: 'Hard' }));
+    fireEvent.click(within(card).getByRole('radio', { name: 'Own levels' }));
+    fireEvent.click(within(card).getByRole('radio', { name: 'Hard' }));
+    expect(within(within(card).getByRole('radiogroup', { name: 'Difficulty' })).getByRole('radio', { checked: true }).textContent).toBe('Hard');
     await act(async () => fireEvent.click(within(card).getByRole('button', { name: /Start training/ })));
     expect(api).toHaveBeenCalledWith('arenaTraining', { body: { rules: 'standard', difficulty: 'hard' } });
     expect(ws.enterArena).toHaveBeenCalledWith(s);

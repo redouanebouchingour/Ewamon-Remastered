@@ -18,6 +18,7 @@ import { CreatureCard } from '../ui/CreatureCard';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { cssVars } from '../ui/cssVars';
 import { Icon } from '../ui/Icon';
+import { ItemGlyph } from '../ui/ItemGlyph';
 import { Panel } from '../ui/Panel';
 import { ProgressBar } from '../ui/ProgressBar';
 import { cx } from '../ui/cx';
@@ -76,15 +77,16 @@ function Missions({ fetcher }: { readonly fetcher: ReturnType<typeof useIntent> 
                 <span className={s.stateTag}>
                   <Icon name="check" size="sm" /> Claimed
                 </span>
+              ) : !done ? (
+                <span className={s.stateTag}>In progress</span>
               ) : (
                 <Button
                   size="sm"
-                  variant={done ? 'primary' : 'ghost'}
-                  disabled={!done}
+                  variant="primary"
                   busy={fetcher.busy((p) => p.intent === 'claimMission' && p['missionId'] === m.id && p['questId'] === m.questId)}
                   onClick={() => fetcher.submit({ intent: 'claimMission', questId: m.questId, missionId: m.id })}
                 >
-                  {done ? 'Claim' : 'In progress'}
+                  Claim
                 </Button>
               )}
             </li>
@@ -107,7 +109,7 @@ function Tile({ r, index, state, busy, onClaim }: { readonly r: Reward; readonly
         ) : r.mythicalChoice !== null ? (
           <Icon name="alpha" size="lg" />
         ) : Object.keys(r.items).length > 0 ? (
-          <Icon name="bag" size="lg" />
+          Object.keys(r.items).map((id) => <ItemGlyph key={id} id={id} kind={itemInfo(id).kind} />)
         ) : (
           <Icon name="coin" size="lg" />
         )}

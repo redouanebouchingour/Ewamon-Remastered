@@ -177,8 +177,8 @@
   display: block;
   color: var(--danger);
   font-family: var(--face-text);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;

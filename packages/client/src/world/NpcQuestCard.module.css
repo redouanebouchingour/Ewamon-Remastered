@@ -53,8 +53,8 @@
 .meta {
   color: var(--text-2);
   font-family: var(--face-text);
-  font-size: var(--t-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
   font-variant-numeric: tabular-nums;
 }
 

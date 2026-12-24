@@ -11,7 +11,7 @@ import type { RouteObject } from 'react-router';
 import { QUESTS } from '@ewa/content';
 import { routes } from '../src/app/router';
 import { NAV } from '../src/app/TopBar';
-import { objectivesOf, questStatus, readyCount } from '../src/data/quests';
+import { achievementQuests, objectivesOf, questStatus, readyCount } from '../src/data/quests';
 import { __resetApiForTests, storeTokens } from '../src/net/api';
 import { __setWorldSessionForTests } from '../src/net/WorldSession';
 import type { WorldSession } from '../src/net/WorldSession';
@@ -75,10 +75,11 @@ const ME_QUESTS = [
 ];
 
 const claims: unknown[] = [];
+let meQuests: unknown[] = ME_QUESTS;
 
 function respond(url: string, init?: RequestInit): Response {
   const path = url.replace(/^\/api/, '').split('?')[0]!;
-  if (path === '/me') return json(meFixture({ quests: ME_QUESTS }));
+  if (path === '/me') return json(meFixture({ quests: meQuests as typeof ME_QUESTS }));
   if (path === '/auth/refresh') return json({ access: makeJwt(inOneHour()), refresh: 'r2' });
   if (path === '/quests/claim' && init?.method === 'POST') {
     claims.push(JSON.parse(String(init.body)));
@@ -102,6 +103,7 @@ function progression(over: Partial<Progression> = {}): Progression {
 
 beforeEach(() => {
   claims.length = 0;
+  meQuests = ME_QUESTS;
   localStorage.clear();
   __resetApiForTests();
   useSessionStore.getState().clearSession();
@@ -149,6 +151,30 @@ describe('quest model', () => {
 });
 
 describe('/play/quests', () => {
+  const ready = (q: (typeof QUESTS)[number]) => ({ id: q.id, progress: q.objectives.map((o) => ({ questId: q.id, objectiveId: o.id, count: 1_000, done: true })), claimed: false });
+  const mount = (path: string) => {
+    const router = createMemoryRouter(routes as RouteObject[], { initialEntries: [path] });
+    render(<RouterProvider router={router} />);
+    return router;
+  };
+  const tabOn = async () => (await screen.findByRole('tab', { selected: true }, { timeout: 15000 })).textContent;
+
+  it('opens on the tab with something to claim, an explicit tab wins, and Claim all takes everything in one press', async () => {
+    const two = achievementQuests().filter((q) => q.rewards.creature === null).slice(0, 2);
+    meQuests = two.map(ready);
+    mount('/play/quests?tab=story');
+    expect(await tabOn()).toContain('Story');
+    cleanup();
+    mount('/play/quests');
+    expect(await tabOn()).toContain('Achievements');
+    fireEvent.click(screen.getByRole('button', { name: 'Claim all 2' }));
+    await waitFor(() => expect(useSessionStore.getState().progression?.questsClaimed).toEqual(expect.arrayContaining(two.map((q) => q.id))));
+    expect(claims).toEqual(two.map((q) => ({ questId: q.id })));
+    // nothing left, and the page did not turn
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Claim all/ })).toBeNull());
+    expect(await tabOn()).toContain('Achievements');
+  });
+
   it('renders the journal by act; Claim posts once and moves the quest to Claimed; Track drives the hint', async () => {
     const router = createMemoryRouter(routes as RouteObject[], { initialEntries: ['/play/quests'] });
     render(<RouterProvider router={router} />);

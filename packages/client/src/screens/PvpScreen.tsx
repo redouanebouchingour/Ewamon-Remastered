@@ -27,6 +27,7 @@ import { useUiStore } from '../state/ui';
 import { Button } from '../ui/Button';
 import { CreatureSprite } from '../ui/CreatureSprite';
 import { EmptyState } from '../ui/EmptyState';
+import { Segmented } from '../ui/Field';
 import { Panel } from '../ui/Panel';
 import { cx } from '../ui/cx';
 import l from './layout.module.css';
@@ -72,15 +73,11 @@ function Choice<K extends string>({ label, options, value, onChange, names }: {
   readonly names: Readonly<Record<K, string>>;
 }) {
   return (
-    <div className={s.choice} role="group" aria-label={label}>
-      <span className={s.choiceLabel}>{label}</span>
-      <div className={s.choiceRow}>
-        {options.map((o) => (
-          <Button key={o} size="sm" variant="ghost" pressed={o === value} onClick={() => onChange(o)}>
-            {names[o]}
-          </Button>
-        ))}
-      </div>
+    <div className={s.choice}>
+      <span className={s.choiceLabel} aria-hidden>
+        {label}
+      </span>
+      <Segmented<K> label={label} value={value} options={options.map((o) => ({ value: o, label: names[o] }))} onChange={onChange} className={s.choiceSwitch} />
     </div>
   );
 }
