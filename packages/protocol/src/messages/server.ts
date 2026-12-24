@@ -321,7 +321,7 @@ export type ServerMessage =
   | DenServerMessage
   // Ewa Utopia (SPEC §3.22): an updraft carries the trainer (already at the landing) for `ms`
   | { readonly type: 'updraft'; readonly id: string; readonly ms: number }
-  // the bells of Skyrend (SPEC §3.26): a flight's course, as the server sees it
+  // the bells of Skyrend (SPEC §3.28): a flight's course, as the server sees it
   | WindRoundEvent
   // Ewa Utopia (SPEC §30.3.10): a thrown orb's outcome
   | {
@@ -737,7 +737,7 @@ const RoundBoardSchema = z.object({
 /** The names on the board, fastest first, and one's own best with its place. */
 export type RoundBoard = z.infer<typeof RoundBoardSchema>;
 /**
- * The bells of Skyrend (SPEC §3.26). `ready`: held on the perch for `ms`, then the flight begins (`clock`: against the clock; `species`: who carries
+ * The bells of Skyrend (SPEC §3.28). `ready`: held on the perch for `ms`, then the flight begins (`clock`: against the clock; `species`: who carries
  * them). `bell`: one rang, `rung` so far, `ms` into the flight. `done`: all eight, in `ms` (`best`: their best now, `before`: the best before it,
  * null for the first; both null without a clock). `end`: down, or called back, before the last bell.
  */

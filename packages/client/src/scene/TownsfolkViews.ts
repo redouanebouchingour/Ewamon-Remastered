@@ -158,12 +158,12 @@ export class TownsfolkViews {
   dance(x: number, z: number, r: number, ms: number): void { for (const v of this.views) if (v.shown && v.f.state !== 'sit' && Math.hypot(v.f.x - x, v.f.z - z) <= r) this.d.actors.setHop(v.f.who.id, ms); }
 
   /** The line somebody says to the player, who gets their attention; null when `id` is nobody of theirs. */
-  talk(id: string): { readonly speaker: string; readonly line: string } | null {
+  talk(id: string, flags?: ReadonlySet<string>): { readonly speaker: string; readonly line: string } | null {
     const v = this.views.find((q) => q.f.who.id === id);
     if (v === undefined || this.sim === null) return null;
     this.sim.hold(v.f, true);
     const s = v.f.who.speaker;
-    return { speaker: s.charAt(0).toUpperCase() + s.slice(1), line: lineOf(v.f.who, this.hour, v.f.lineN++) };
+    return { speaker: s.charAt(0).toUpperCase() + s.slice(1), line: lineOf(v.f.who, this.hour, v.f.lineN++, flags) };
   }
 
   /** Per frame; allocates nothing. */
@@ -309,8 +309,8 @@ export class TownsfolkViews {
   }
 }
 
-/** What they say the `n`th time: after dark their late lines, if they have any. Pure. */
-export function lineOf(who: Townsperson, hour: number, n: number): string {
-  const l = who.late !== undefined && (hour >= 18.8 || hour < 6.2) ? who.late : who.lines;
+/** What they say the `n`th time: what they make of something this trainer did (`since`), else after dark their late lines, if they have any. Pure. */
+export function lineOf(who: Townsperson, hour: number, n: number, flags?: ReadonlySet<string>): string {
+  const l = who.since !== undefined && flags?.has(who.since.flag) === true ? who.since.lines : who.late !== undefined && (hour >= 18.8 || hour < 6.2) ? who.late : who.lines;
   return l[n % l.length]!;
 }

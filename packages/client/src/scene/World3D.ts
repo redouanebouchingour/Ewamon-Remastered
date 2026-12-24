@@ -157,9 +157,11 @@ import { SpawnViews } from './SpawnViews';
 import { FollowerViews } from './FollowerViews';
 import { FieldPowerSystem } from './fieldPowers';
 import { UpdraftViews } from './updrafts';
+import { WindRoundViews } from './WindRoundViews';
 import { Hop } from './hop';
 import { CampViews } from './CampViews';
 import { TraceViews } from './TraceViews';
+import { LAMPS_SCENE_ID, ROUND, ROUND_SPINNER, reachFromSpawn, roundTalk } from '@ewa/content';
 import { OPENING, OPENING_EXIT, arrivalViewAt, getHeightfield, glideAltitude, interiorAt, leagueHall, openingEnd, sceneDef, sceneForBeat, storyBeat } from '@ewa/content';
 import { rendererInternals } from '@ewa/render';
 import { RaidDen, raidTargetId } from './RaidViews';
@@ -438,6 +440,9 @@ class World implements World3D {
   private field: FieldPowerSystem | null = null;
   /** Ewa Utopia: the updraft columns and the flight being drawn */
   private updrafts: UpdraftViews | null = null;
+  /** the bells of Skyrend: the poles, the perch and the flight */
+  private bells: WindRoundViews | null = null;
+  private readonly bellPose = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0 };
   /** Ewa Utopia: the aimed throw and every catch near the player (SPEC §30.3.10) */
   private throws: ThrowDirector | null = null;
   private readonly roamerScratch: RoamerInfo[] = [];
@@ -998,6 +1003,8 @@ class World implements World3D {
     this.field = null;
     this.updrafts?.clear();
     this.updrafts = null;
+    this.bells?.onZone(null);
+    this.bells = null;
     this.liftActor = null;
     this.input.glider = null;
     // the creature atlases lived on the dead sprite pool: the residency goes with it (the rebuild makes a new one and
@@ -1206,6 +1213,7 @@ class World implements World3D {
         (s) => s.progression,
         () => {
           if (this.ready && !this.inArena) this.director.refreshFlags(this.flags());
+          this.bells?.sync(this.flags());
           // the Dreamrift: the run, not the save's flags, says which caches are taken (refreshFlags re-enables items)
           if (this.ready && this.zoneLoaded) this.dream.sync(useDreamStore.getState().view);
         },
@@ -1307,8 +1315,8 @@ class World implements World3D {
       d.push($(p).listen('lead', () => this.followers?.setLead(key, p.lead, p.leadFlags)));
       d.push($(p).listen('leadFlags', () => this.followers?.setLead(key, p.lead, p.leadFlags)));
       if (key === self()) {
-        if (!floorChange) this.input.reconcile(p.x, p.z, p.angle, p.seq);
-        d.push($(p).onChange(() => this.input.reconcile(p.x, p.z, p.angle, p.seq)));
+        if (!floorChange) this.input.reconcile(p.x, p.z, p.angle, p.seq, p.alt);
+        d.push($(p).onChange(() => this.input.reconcile(p.x, p.z, p.angle, p.seq, p.alt)));
         // a new character picked on the profile (POST /profile -> the room re-reads `body`): wear it at once, not on
         // the next zone load; spawn on a live id only rebinds the look (a first-person hide is re-applied per frame)
         const restyle = (): void => {
@@ -1824,6 +1832,7 @@ class World implements World3D {
     const half = h !== null && z !== null ? regionMapOf(z.id)?.half ?? 0 : 0;
     this.input.flyLimit = Math.max(0, half - FLIGHT.edgeM);
     if (this.input.flying) this.input.setFly(false);
+    this.bells?.onZone(h === null ? null : z);
     // camp bases: the route's camp, drawn as its zone room says
     this.campViews.onZone(h === null ? null : z);
     this.traceViews.onZone(h === null || z === null ? null : z.id);
@@ -2094,6 +2103,9 @@ class World implements World3D {
         return;
       case 'traces':
         this.traceViews.onMessage(m);
+        return;
+      case 'windRound':
+        if (this.ready && this.zoneLoaded) this.bells?.onMessage(m, performance.now());
         return;
       case 'updraft':
         // Ewa Utopia: the server set the trainer down at the landing; the rise and the glide are drawn from here
@@ -2527,7 +2539,7 @@ class World implements World3D {
       case 'npc': {
         const npc = z.npcs.find((n) => n.id === t.id);
         if (npc === undefined) {
-          const said = this.folk?.talk(t.id) ?? null;
+          const said = this.folk?.talk(t.id, this.flags()) ?? null;
           if (said !== null) {
             ui.setDialogue({ speaker: said.speaker, lines: [said.line], index: 0, targetId: t.id, noTalk: true });
             return;
@@ -2540,13 +2552,14 @@ class World implements World3D {
             inside?.role === 'daycare' ? '/play/daycare' : inside?.role === 'bounty' ? '/play/bounties' : inside?.role === 'crier' ? `/play/rumours?town=${encodeURIComponent(z.id)}` : null;
           if (inside === undefined) return;
           ui.setDialogue({
-            speaker: inside.name, lines: inside.lines, index: 0, targetId: inside.id,
+            speaker: inside.name, lines: roundTalk(inside.id, this.flags())?.lines ?? inside.lines, index: 0, targetId: inside.id,
             ...(opens !== null ? { onFinish: () => navigateTo(opens) } : {}),
             ...(inside.persona !== undefined ? { persona: inside.persona } : {}),
           });
           // Team Ewamon HQ: they look up from the desk; the server counts the talk (achievement ach_original_party)
           if (inside.model !== undefined) this.renderer.npcModels?.play(inside.id, 'talk');
-          if (devTeamMember(inside.id) !== null) this.ws.send('interact', { targetId: inside.id, kind: 'npc' });
+          // and Skyrend's spinner: her word is a step of the bells' story
+          if (devTeamMember(inside.id) !== null || inside.id === ROUND_SPINNER) this.ws.send('interact', { targetId: inside.id, kind: 'npc' });
           return;
         }
         const plan = npcPlan(z.id, npc, this.flags(), useSessionStore.getState().progression);
@@ -2676,6 +2689,10 @@ class World implements World3D {
         // followers with field powers: burn, dig, dive (the server re-checks the lead, the range, the day)
         this.field?.activate(t);
         return;
+      case 'perch':
+        // the bells of Skyrend: a flight, or the board (the server re-checks everything)
+        this.bells?.activate(t);
+        return;
       case 'updraft':
         // Ewa Utopia: ride the updraft (the server re-checks the range and that the trainer is free)
         this.updrafts?.activate(t);
@@ -2801,6 +2818,8 @@ class World implements World3D {
     if (this.room?.state.players.get(this.ws.selfId)?.inBattle === true) return true;
     // Ewa Utopia: riding an updraft (the server holds every input until the landing)
     if (this.updrafts?.flying === true) return true;
+    // the bells of Skyrend: held on the perch
+    if (this.bells?.holding === true) return true;
     return this.worldBlocked();
   }
 
@@ -3077,6 +3096,7 @@ class World implements World3D {
     if (!this.ready || !this.zoneLoaded) return;
     // Ewa Utopia: the mount key climbs onto a rideable lead first (it outpaces the bicycle off the trails)
     if (this.input.riding) {
+      if (this.bells?.holding === true) return;
       if (this.input.flying) { toast('info', `Land first: hold ${this.keyLabel('sneak')} to sink to the ground.`); return; }
       this.input.setRide(false);
       toast('info', 'You climb down.');
@@ -3117,7 +3137,7 @@ class World implements World3D {
       setTimeout(() => toast('info', 'You fold the bicycle.'), 0);
     }
     // Ewa Utopia: off the lead where riding stops (a new lead, a zone change, indoors)
-    if (this.input.riding && (this.zone?.kind !== 'wild' || this.director.pocket !== null || this.rideLead() === null)) {
+    if (this.input.riding && this.bells?.active !== true && (this.zone?.kind !== 'wild' || this.director.pocket !== null || this.rideLead() === null)) {
       this.input.setRide(false);
       setTimeout(() => toast('info', 'You climb down.'), 0);
     }
@@ -3443,13 +3463,14 @@ class World implements World3D {
     this.input.step(STEP_MS);
     // Phase A: pockets are reached only by warps / switch teleports / corrections; the floor test is allocation-free
     if (this.ready && this.zoneLoaded) {
-      this.director.updatePocket(this.input.pose.x, this.input.pose.z);
+      // over a hall is not in it
+      if (!this.input.flying) this.director.updatePocket(this.input.pose.x, this.input.pose.z);
       this.prepareHallAhead();
     }
     if (this.ready && this.zoneLoaded) this.prepareNearEdge();
     this.remotes.step(STEP_MS, this.input.pose.x, this.input.pose.z);
     if (this.playerTargets.size > 0) this.remotes.forEach(this.movePlayerTarget);
-    this.targets.step(this.input.pose.x, this.input.pose.z, this.worldBlocked());
+    this.targets.step(this.input.pose.x, this.input.pose.z, this.worldBlocked() || this.bells?.active === true);
     // "Battle speed" (Settings): the timeline and what the renderer animates to it go faster together
     const rate = this.battle.player.isPlaying ? getEffectiveSettings().battleRate : 1;
     this.renderer?.setPlayback(rate);
@@ -3546,6 +3567,7 @@ class World implements World3D {
       // an updraft glides far faster than the diorama camera's easing follows: it holds the flier centred until the landing
       // (free flight too: a boosted flier outruns the spring)
       if (flying || this.input.flying) this.renderer.camera.follow(selfId);
+      this.bells?.frame(now);
       this.stepFoosballBanter(frameDt, bf === null && !this.inArena);
       this.stepTeamBanter(frameDt, bf === null && !this.inArena);
       // a recurring rival walking off after its parting line
@@ -3763,6 +3785,45 @@ class World implements World3D {
       player: () => this.input.pose,
     });
     if (this.zone !== null && this.zoneLoaded) this.updrafts.setZone(this.zone);
+    this.bells = new WindRoundViews({
+      targets: this.targets,
+      interactKey: () => this.keyLabel('interact'),
+      send: (action) => this.ws.send('windRound', { action }),
+      height: (x, z) => this.stepCollider?.height(x, z) ?? 0,
+      reach: (x, z) => {
+        const h = getHeightfield(ROUND.zoneId);
+        const col = Math.round((x - h.originX) / h.step); const row = Math.round((z - h.originZ) / h.step);
+        return col >= 0 && row >= 0 && col < h.res && row < h.res && reachFromSpawn(ROUND.zoneId)[row * h.res + col] === 1 && this.stepCollider?.passable(x, z) === true;
+      },
+      bells: () => (this.disposed ? null : p3.worldFx.bells),
+      sound: (id, at, rate) => this.audio.play(id, at, rate),
+      gust: (x, y, z, dx, dz) => p3.worldFx.field('gust', x, y, z, dx, dz),
+      mount: (on) => {
+        if (this.input.biking) this.input.setBike(false);
+        if (!on && this.input.flying) this.input.setFly(false);
+        this.input.setRide(on);
+        this.input.flyLimit = on ? ROUND.limitM : 0;
+        this.hop.cancel();
+      },
+      fly: (rules) => {
+        this.input.flight = rules;
+        if (rules === null) return;
+        this.input.setFly(true);
+        this.flightZoomFrom = this.zoomStop();
+        this.renderer.camera.setZoomStop(2);
+        p3.worldFx.field('updraftLift', this.input.renderX, this.stepCollider?.height(this.input.renderX, this.input.renderZ) ?? 0, this.input.renderZ);
+      },
+      pose: () => {
+        const o = this.bellPose;
+        o.x = this.input.renderX; o.z = this.input.renderZ; o.vx = this.input.pose.vx; o.vz = this.input.pose.vz; o.yaw = this.cameraYaw();
+        o.y = this.input.flying ? this.input.altitude : (this.stepCollider?.height(o.x, o.z) ?? 0);
+        return o;
+      },
+      away: (species) => this.ambient?.setAway(species),
+      lampsLit: () => void this.playFirst(LAMPS_SCENE_ID, () => {}),
+    });
+    if (this.zone !== null && this.zoneLoaded) this.bells.onZone(this.zone);
+    this.bells.sync(this.flags());
     // a take-off: a gust off the edge
     this.input.onGlide = (g) => p3.worldFx.field('gust', g.x0, (this.stepCollider?.height(g.x0, g.z0) ?? 0) + 0.6, g.z0, g.dx, g.dz);
     // the room joined before the renderer (or the renderer was rebuilt): the leads already in view

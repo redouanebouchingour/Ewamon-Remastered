@@ -6,6 +6,11 @@ Inputs read for the pass: `00-spine.md`, `10-render.md`, `20-client.md`, `30-ser
 
 ---
 
+## 2026-12-24 · `00-spine.md` §3.28, §4.3; `10-render.md` §10.7.13; `20-client.md` §20.4.17; `30-server-netcode.md` §30.3.13 · The bells of Skyrend
+Why: between the seventh badge and the eighth lay 420 m, a shop and a view, and a quest that sent the player to the zone behind the town. Nothing told anybody what the last leader judges.
+Evidence: content `windRound.test`; server `wind-round.test` (a pilot through the real validation, 42 routes, no honest step refused), `wind-round-room.test` (the story, the time, the reward once, the board, the refusals); client `wind-round.test`; render `wind-bells.test`; played in the real client (`.design/skyrend.md`).
+Affects: `packages/content/src/{windRound,validate,flags,sceneIds,interiors,index}.ts`, `src/data/{windRound,quests,zones,townsfolk}.ts`, `src/scenes/skyrend.ts`; `packages/persist/{drizzle/0037_wind_rounds.sql,src/{schema,repos}/rounds.ts}`; `packages/protocol/src/{movement,messages/{client,server}}.ts`; `packages/server/src/{game/{windRound,kindEncounter},rooms/{ZoneRoom,movement,interactables},rest/routes/me}.ts`; `packages/render/src/worldfx/{windBells,index}.ts`; `packages/client/src/{scene/{WindRoundViews,LocalPlayerController,World3D,dialogue,interaction,AmbientCreatureViews,TownsfolkViews}.ts,state/windRound.ts,world/WindRoundHud.tsx,guide/{objective,sides}.ts,data/quests.ts,audio/AudioDirector.ts,screens/ProfileScreen.tsx}`.
+
 ## 2026-12-24 · `30-server-netcode.md` §30.3 · Beaten is not lost
 Why: the Champion's road leads past ten legendaries, and one hard hit closed that page of the Dex for good.
 Evidence: server `authority.test` ("a legendary beaten and never caught"), client `legendary-statics.test`.

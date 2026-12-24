@@ -44,6 +44,13 @@ Each line is written up under the same heading in the client's or the render pac
 - `guide-road.test.ts` follows the guide from the first badge to the last name on the Champion's road and fails where it goes silent.
 - "Witness N" is the whole journey's catches (server `game/quests.ts` `witnessed`), and a species an open quest asks for shows itself (`wantedWild`).
 
+## The bells of Skyrend (2026-12-24)
+
+- Read `.design/skyrend.md`: badge seven to eight, a flight round eight bells under a wind that swings, the story of the socks and the lamps. SPEC §3.28, §30.3.13, §20.4.17.
+- The rules both sides fly by are content `windRound.ts` and protocol `stepFlightOver`; the server's judge is `server/src/game/windRound.ts`. `EWA_ROUND_LOG=1 npx vitest run
+  packages/server/test/wind-round.test.ts --disable-console-intercept` prints what a perfect pilot needs: change a bell's place or the wind and look there first.
+- A title that a flag earns is a row in `FLAG_TITLES`; what somebody in the street says once a player has done something is `Townsperson.since`.
+
 ## The second hour (2026-12-24)
 
 - Read `.design/second-hour.md`: badge one to four, what was wrong, before and after per stretch, what is still weak.

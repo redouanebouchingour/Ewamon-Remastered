@@ -1,5 +1,5 @@
 /**
- * The rules of the bells of Skyrend (data: `data/windRound.ts`, SPEC §3.26). Pure: the server judges a flight with the functions the client flies by.
+ * The rules of the bells of Skyrend (data: `data/windRound.ts`, SPEC §3.28). Pure: the server judges a flight with the functions the client flies by.
  */
 import { ALL_BELLS, FLAG_TITLES, GREAT_BELL, LAMP_GUEST, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_SPINNER, ROUND_TALK } from './data/windRound';
 import type { RoundBell, RoundTalk } from './data/windRound';

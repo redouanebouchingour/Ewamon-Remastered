@@ -31,6 +31,7 @@ import { GuideCard, GuideDriver, GuideMarker } from '../world/GuideCard';
 import { Minimap } from '../world/Minimap';
 import { AimReticle } from '../world/AimReticle';
 import { CatchCard } from '../world/CatchCard';
+import { WindRoundHud } from '../world/WindRoundHud';
 import { StrikePops } from '../world/StrikePops';
 import { FieldPowerChip } from '../world/FieldPowerChip';
 import { PostBattlePrompts } from '../world/PostBattlePrompts';
@@ -338,6 +339,8 @@ export function PlayShell() {
       {!hasPanel && !inBattle && !inArena && worldCapability() && <AimReticle />}
       {!inBattle && !inArena && worldCapability() && <CatchCard />}
       {!hasPanel && !inBattle && !inArena && worldCapability() && <StrikePops />}
+      {/* the bells of Skyrend: the flight's clock and rose, the times */}
+      {!hasPanel && !inBattle && !inArena && worldCapability() && <WindRoundHud />}
       {/* the emote wheel (G / the Emotes button), over the live world, a battle too (not the arena) */}
       {!hasPanel && !inArena && worldCapability() && <EmoteWheel />}
       {/* Phase D12: Prof. Wynn's tutorial steps (live world only, like the minimap) */}

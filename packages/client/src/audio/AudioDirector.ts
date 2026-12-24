@@ -44,7 +44,8 @@ export interface AudioDirector {
   /** Music that follows the battle: the player's side's hp band and Majin / Tenjin form (null: no battle, neutral). */
   setBattleMood(mood: BattleMood | null): void;
   duck(on: boolean): void;
-  play(sfxId: string, at: Vec3 | null): void;
+  /** `rate`: played faster and higher (a bell's note); a sound at another rate counts as another sound. */
+  play(sfxId: string, at: Vec3 | null, rate?: number): void;
   setListener(x: number, y: number, z: number, fx: number, fy: number, fz: number): void;
   setBus(bus: Bus, gain01: number): void;
   setReverbZone(kind: ReverbKind): void;
@@ -528,16 +529,17 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       ramp(duckGain!.gain, on ? dbToGain(MIXER.duck.db) : 1, on ? MIXER.duck.attackMs : MIXER.duck.releaseMs);
     },
 
-    play(sfxId, at) {
+    play(sfxId, at, rate = 1) {
       rumbleFor(sfxId); // a controller in hand shakes with it, also before the sound is unlocked
       if (ctx === null || manifest === null) return; // before the first gesture / silent path: a no-op
       const def = manifest.sfx[sfxId];
       if (def === undefined || def.clips.length === 0) return;
       const t = performance.now();
-      const last = lastPlayed.get(sfxId) ?? -1e9;
+      const voice = rate === 1 ? sfxId : `${sfxId}@${rate}`;
+      const last = lastPlayed.get(voice) ?? -1e9;
       if (t - last < MIXER.perIdCooldownMs) return;
       let same = 0;
-      for (const v of voices) if (v.live && v.id === sfxId) same++;
+      for (const v of voices) if (v.live && v.id === voice) same++;
       if (same >= Math.min(MIXER.perIdConcurrency, def.maxConcurrent > 0 ? def.maxConcurrent : MIXER.perIdConcurrency)) return;
       const rr = (roundRobin.get(sfxId) ?? 0) % def.clips.length;
       roundRobin.set(sfxId, rr + 1);
@@ -561,6 +563,7 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
       }
       const src = ctx.createBufferSource();
       src.buffer = buf;
+      src.playbackRate.value = rate;
       const gain = ctx.createGain();
       gain.gain.value = dbToGain(def.gainDb);
       src.connect(gain);
@@ -583,14 +586,14 @@ export function createAudioDirector(opts: { readonly createContext?: () => Audio
         gain.connect(bus);
       }
       src.start();
-      slot.id = sfxId;
+      slot.id = voice;
       slot.src = src;
       slot.gain = gain;
       slot.dist = dist;
       slot.live = true;
       slot.startedAt = now();
-      slot.endsAt = now() + buf.duration;
-      lastPlayed.set(sfxId, t);
+      slot.endsAt = now() + buf.duration / rate;
+      lastPlayed.set(voice, t);
       st.played++;
     },
 

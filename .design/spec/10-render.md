@@ -1303,6 +1303,10 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 - Reduced effects (`effects.shake` off): no shake, no flicker, no sweeping light; the shots do not play (the client leaves them out) and the hall still turns.
 - With a hall set up, nobody stands round the ring; the benches are full.
 
+### 10.7.13 The bells of Skyrend <!-- added 2026-12-24: the bells of Skyrend -->
+
+`worldfx/windBells.ts` (`WorldFx.bells`), empty in every zone until the client calls `set(spots, perch)`; `onZone` clears it. Poles, perch and board are one mesh; each bell, sock and lamp is a mesh on a swinging group; the eight streamers are one mesh written per frame. All of it wears the thrown orbs' material (vertex colour, `ewaGlow`), so the only new program is the air's: streaks round a flier, the ring of moving air round a bell to be rung, a soft card on a lit lamp (one draw, normal blending, overlay MRT). No light of the budget is used. `state(id, 'sock' | 'bell' | 'lamp')`, `ring`, `wind(-1 | 1)`, `targets`, `fly`.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)

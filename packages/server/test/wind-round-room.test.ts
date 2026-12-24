@@ -1,5 +1,5 @@
 /**
- * The bells of Skyrend, live (SPEC §3.26): the story's steps over the wire, the borrowed bird, the time the room measures and writes, the reward once,
+ * The bells of Skyrend, live (SPEC §3.28): the story's steps over the wire, the borrowed bird, the time the room measures and writes, the reward once,
  * the board, and everything the room refuses.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';

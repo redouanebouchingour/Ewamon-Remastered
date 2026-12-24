@@ -490,6 +490,12 @@ them. Askers hear `busy` / `inScene`. Both match queues keep their place. A trai
 starts again at the end. It ends on `off`, a battle, leaving, a new client, or 180 s after the last accepted `on`; the same scene renews
 once, and a player gets at most 10 minutes of it in 30. `PlayerState.inScene` tells the others.
 
+### 30.3.13 A flight round the bells <!-- added 2026-12-24: the bells of Skyrend -->
+
+`game/windRound.ts` (pure) judges a flight, `ZoneRoom` holds it (`ZoneUserData.round`). While one is on, `validateInput` takes `fly` in the town with three limits of its own: `flyCap`, `flyLimit` 74 m and `mayLand` (`reachFromSpawn`). `flightCap(f, dx, dz, now)` is the boost's speed (with the usual 15 %) for a step that goes with the server's wind, read a little wide (cosine 0.2) and up to `WIND_AHEAD_MS` 400 ms ahead, and for `WIND_GRACE_MS` 900 ms after the last accepted one that did; the cruising speed otherwise. An honest flier with 400 ms of lag is never refused; boosting against the wind costs more time than it wins (`wind-round.test`). `flownStep` starts the clock and rings what the accepted segment passed.
+
+A flier is not handed over at a zone's edge, not challenged, meets nothing, and walks no egg. The borrowed bird is written as `PlayerState.lead` for as long as the flight lasts. The end of a round writes the best and the flags in the room's own transactions, then sends `windRound { done }` with the board.
+
 ## §30.4 BATTLE SUB-STATE
 
 ### 30.4.1 Session

@@ -719,6 +719,12 @@ holds the flier centred at the far zoom stop (restored on landing), wind streaks
 same from `PlayerState.flying` / `alt`. No throw, strike, touch battle or updraft from the air; the mount key refuses
 to climb down mid-air.
 
+### 20.4.17 The bells of Skyrend <!-- added 2026-12-24: the bells of Skyrend -->
+
+`scene/WindRoundViews.ts` owns the flight (spine §3.28). `E` at the perch sends `windRound { start }`; on `ready` the trainer sits on the bird, held; at the end of the hold `LocalPlayerController.flight` gets the town's rules: the boost is the wind's (`withWind`, from the take-off on, by the wall clock, so a dropped frame shifts nothing), the bird climbs by itself for 1.1 s, goes over roofs instead of through them (protocol `stepFlightOver`, content `roundFloor`) and lands only where one can walk away. A correction in flight takes the height back too (`reconcile(…, alt)`). What rang, and the time, are what the server says. Each bell wears what the player's flags say: a sock, itself, a lamp; during a round against the clock, a lamp as soon as it rang. No prompt shows and no hall opens under a flier.
+
+`world/WindRoundHud.tsx`: the clock in tenths (rounded down), eight pips, "With the wind" in orange, and a rose that turns with the camera: the wind's arrow, a ring that runs out until it swings, the bells still to ring (a triangle for higher or lower). After the last bell the time, the best, the place and five names; ten at the perch's board. The first round against the clock is followed by the scene `skyrend_lamps`, once, after the landing. `AudioDirector.play(id, at, rate)`: a bell's note is its playing speed.
+
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
 Dressing creatures, never wild spawns: no interactable, no collision, nothing the server knows of. Each is a

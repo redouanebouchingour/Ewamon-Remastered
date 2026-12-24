@@ -59,11 +59,11 @@ export function questStatus(q: QuestDef, p: QuestProgress | null): QuestStatus {
 
 /**
  * Whether the journal lists it yet. The quests of the third act that nobody hands out all begin with something the story does ("Beat Champion
- * Zeon"): until that is done they told a player in the first town how it ends.
+ * Zeon", "Reach Skyrend"): until that is done they told a player in the first town how it ends.
  */
 export function questOffered(q: QuestDef, p: QuestProgress | null): boolean {
   const first = q.objectives[0];
-  if (q.act !== 3 || q.giver !== null || q.requires.length > 0 || first?.objective.kind !== 'flag' || (q.kind ?? 'story') !== 'story') return true;
+  if (q.act !== 3 || q.giver !== null || q.requires.length > 0 || (first?.objective.kind !== 'flag' && first?.objective.kind !== 'reachZone') || (q.kind ?? 'story') !== 'story') return true;
   return p?.quests[q.id]?.[first.id]?.done === true || p?.questsClaimed.includes(q.id) === true;
 }
 

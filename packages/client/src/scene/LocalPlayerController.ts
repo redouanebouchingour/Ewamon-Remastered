@@ -40,15 +40,19 @@
  * nothing drifts slowly down; no collider, the zone's edge (`flyLimit`) and the ceiling over the ground hold it. A flown
  * step is stored as gait 10 + boost * 3 + (climb + 1), so a replay flies too; a window of flown steps carries
  * `fly: true` and the height `y`. Sinking onto the ground lands (the next message, without `fly`, is the landing).
+ *
+ * The bells of Skyrend (SPEC §3.28): with `flight` set (WindRoundViews) a flight has a town's rules: the boost is the wind's to give, not the run key's, the
+ * bird takes off by itself, climbs over the roofs (`stepFlightOver`) and lands only where one can walk away.
  */
 import { GLIDE } from '@ewa/content';
 import type { GlidePlan } from '@ewa/content';
-import { MOVEMENT, MOVEMENT_VALIDATION, stepFlight, stepMovement, wrapAngle } from '@ewa/protocol';
+import { MOVEMENT, MOVEMENT_VALIDATION, stepFlight, stepFlightOver, stepMovement, wrapAngle } from '@ewa/protocol';
 import type { FlyPose, MoveInput, MovePose } from '@ewa/protocol';
 import { FLIGHT } from '@ewa/content';
 import type { StepCollider } from './collider';
 import { HELD } from './input';
 import { padMove } from '../pad/sticks';
+import type { FlightRules } from './WindRoundViews';
 
 /** Ewa Utopia: a sneaking trainer moves at this share of their speed. */
 export const SNEAK_SCALE = 0.45;
@@ -108,6 +112,8 @@ export class LocalPlayerController {
   private flewInWindow = false;
   /** a flier stays inside |x|, |z| <= this (the zone's half minus the edge band; World3D sets it per zone) */
   flyLimit = 0;
+  /** the bells of Skyrend: the rules of the flight that is on (null: Ewa Utopia's own) */
+  flight: FlightRules | null = null;
   private readonly flyInput = { ax: 0, az: 0, boost: false, climb: 0 };
   private readonly flyPose: FlyPose = { x: 0, z: 0, angle: 0, vx: 0, vz: 0, y: 0 };
   /** Ewa Utopia: the zone's trails (null: a zone without a trail map, the bike keeps its speed everywhere) */
@@ -411,7 +417,7 @@ export class LocalPlayerController {
    * as well would re-send movement the server cannot accept and cascade rejections while the player keeps moving
    * (IMPLEMENTATION-NOTES part 2, P2).
    */
-  reconcile(serverX: number, serverZ: number, serverAngle: number, ackedSeq: number): void {
+  reconcile(serverX: number, serverZ: number, serverAngle: number, ackedSeq: number, serverAlt?: number): void {
     if (ackedSeq < this.ackSeq) return;
     // drop acknowledged steps
     while (this.stepCount > 0 && this.stepSeq[this.stepHead]! <= ackedSeq) {
@@ -467,6 +473,8 @@ export class LocalPlayerController {
     // followers: the server accepts every position on a glide it planned too, so a correction mid-glide means it refused
     // the glide (or ended it): the glide ends here, the replay walks, and take-offs rest (a refusal never loops)
     if (this.glide !== null) this.cancelGlide();
+    // a refused step up is not taken either: climbing on from there would be refused for good
+    if (this.fly && serverAlt !== undefined && serverAlt > 0) this.flyY = this.ground(serverX, serverZ) + serverAlt;
     const inp = this.replayInput;
     for (let k = 0; k < this.stepCount; k++) {
       const i = ((this.stepHead + k) % PENDING_CAPACITY) * 4;
@@ -478,7 +486,7 @@ export class LocalPlayerController {
         const fp = this.flyPose;
         fp.x = pose.x; fp.z = pose.z; fp.angle = pose.angle; fp.vx = pose.vx; fp.vz = pose.vz; fp.y = this.flyY;
         const code = Math.round(gait) - 10;
-        stepFlight(fp, { ax: inp.ax, az: inp.az, boost: code >= 3, climb: (code % 3) - 1 }, this.stepData[i + 3]!, this.groundFn, FLIGHT.ceilingM, this.flyLimit);
+        this.flown(fp, { ax: inp.ax, az: inp.az, boost: code >= 3, climb: (code % 3) - 1 }, this.stepData[i + 3]!);
         pose.x = fp.x; pose.z = fp.z; pose.angle = fp.angle; pose.vx = fp.vx; pose.vz = fp.vz; this.flyY = fp.y;
         continue;
       }
@@ -606,17 +614,25 @@ export class LocalPlayerController {
   private flyStep(dtMs: number): boolean {
     const fp = this.flyPose; const pose = this.pose; const fi = this.flyInput;
     fp.x = pose.x; fp.z = pose.z; fp.angle = pose.angle; fp.vx = pose.vx; fp.vz = pose.vz; fp.y = this.flyY;
-    stepFlight(fp, fi, dtMs, this.groundFn, FLIGHT.ceilingM, this.flyLimit);
+    const rules = this.flight;
+    if (rules !== null) { fi.boost = rules.boost(fi.ax, fi.az); if (rules.lifting()) fi.climb = 1; }
+    this.flown(fp, fi, dtMs);
     pose.x = fp.x; pose.z = fp.z; pose.angle = fp.angle; pose.vx = fp.vx; pose.vz = fp.vz; this.flyY = fp.y;
     const climb = fi.climb > 0 ? 1 : fi.climb < 0 ? -1 : 0;
     this.pushFlown(this.nextSeq, fi.ax, fi.az, fi.boost, climb, dtMs);
     this.flewInWindow = true;
     // down on the ground (not climbing): landed, walking on the lead again
-    if (climb <= 0 && this.flyY <= this.ground(pose.x, pose.z) + FLIGHT.landM) {
+    if (climb <= 0 && this.flyY <= this.ground(pose.x, pose.z) + FLIGHT.landM && (rules === null || rules.mayLand(pose.x, pose.z))) {
       this.fly = false;
       pose.vx *= 0.3; pose.vz *= 0.3;
     }
     return true;
+  }
+
+  /** One flown step, over a town's roofs when the flight has rules. */
+  private flown(fp: FlyPose, i: { readonly ax: number; readonly az: number; readonly boost: boolean; readonly climb: number }, dtMs: number): void {
+    if (this.flight !== null) stepFlightOver(fp, i, dtMs, this.groundFn, this.flight.floor, FLIGHT.ceilingM, this.flyLimit);
+    else stepFlight(fp, i, dtMs, this.groundFn, FLIGHT.ceilingM, this.flyLimit);
   }
 
   private pushFlown(seq: number, ax: number, az: number, boost: boolean, climb: number, dt: number): void {

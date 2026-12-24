@@ -1,4 +1,4 @@
-/** The bells of Skyrend (SPEC §3.26): the layer holds, the wind is the hall's, the story takes its steps in order, and the words are true. */
+/** The bells of Skyrend (SPEC §3.28): the layer holds, the wind is the hall's, the story takes its steps in order, and the words are true. */
 import { describe, expect, it } from 'vitest';
 import {
   ALL_BELLS, GREAT_BELL, QUESTS, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_SPINNER, bellDistance, bellY, bellsLeft, encounterTable, flagTitlesOf, getHeightfield, interiorNpcs, isWalkable,

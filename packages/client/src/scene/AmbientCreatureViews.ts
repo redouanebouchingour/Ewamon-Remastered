@@ -42,6 +42,8 @@ export class AmbientCreatureViews {
   private readonly views = new Map<string, AmbientView>();
   private zoneId: ZoneId | null = null;
   private hidden = false;
+  /** a species that has left its place for a while (the roost-keeper's bird, lent out) */
+  private gone: string | null = null;
   private viewerX = Number.NaN;
   private viewerZ = Number.NaN;
   /** the hall the player stands in (null = outdoors), re-read on every viewer move */
@@ -101,6 +103,12 @@ export class AmbientCreatureViews {
     }
   }
 
+  /** `species` is out (null: back in its place). */
+  setAway(species: string | null): void {
+    this.gone = species;
+    for (const v of this.views.values()) this.apply(v);
+  }
+
   /** Hidden while a battle is on (World3D `enterBattle` / `exitBattle`). */
   setHidden(hidden: boolean): void {
     this.hidden = hidden;
@@ -132,6 +140,6 @@ export class AmbientCreatureViews {
 
   private apply(v: AmbientView): void {
     const inHall = v.def.interior === undefined || v.def.interior === this.hall;
-    v.c.setShown(!this.hidden && inHall);
+    v.c.setShown(!this.hidden && inHall && v.def.species !== this.gone);
   }
 }

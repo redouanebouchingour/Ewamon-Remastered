@@ -25,6 +25,7 @@ import { FishShadows } from './fish.js';
 import { LifeFx } from './life.js';
 import { Meadow } from './meadow.js';
 import type { SharedUniforms } from '../materials/harvest.js';
+import { WindBells } from './windBells.js';
 import { ThrownOrbs } from './thrownOrb.js';
 import { setClouds } from '../materials/clouds.js';
 import { stepFrost } from '../materials/weatherSurface.js';
@@ -115,6 +116,8 @@ export class WorldFx {
   readonly meadow: Meadow | null;
   /** Ewa Utopia: the thrown orbs and the aim's arc (posed by the client every frame) */
   readonly orbs: ThrownOrbs;
+  /** the bells of Skyrend (set by the client; nothing in any other zone) */
+  readonly bells: WindBells;
   private weather: WeatherKind = 'none';
   private biome: Biome | null = null;
   /** a wild zone's regions (null elsewhere) and the one the focus stood in at the last frame (-1 = none yet) */
@@ -136,8 +139,9 @@ export class WorldFx {
     this.fish = new FishShadows(this.particles.clock, d.harvestLevel);
     this.life = new LifeFx(this.particles.light, d.camera, d.shared?.windDir ?? null);
     this.orbs = new ThrownOrbs();
+    this.bells = new WindBells(this.orbs.material);
     this.meadow = d.shared === undefined ? null : new Meadow({ camera: d.camera, uniforms: d.shared });
-    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object);
+    this.root.add(this.particles.object, this.prints.mesh, this.ambient.object, this.shafts.mesh, this.fish.mesh, this.orbs.object, this.bells.root);
     this.root.add(this.life.root);
     if (this.meadow !== null) this.root.add(this.meadow.root);
   }
@@ -159,6 +163,7 @@ export class WorldFx {
     this.prints.clear();
     this.grass.clear();
     this.orbs.clear();
+    this.bells.set([], null);
     this.meadow?.onZone(h);
     this.life.onZone(h, this.ground);
   }
@@ -175,6 +180,7 @@ export class WorldFx {
     const daylight = this.d.daylight();
     this.ambient.update(dtScaledMs, focus, daylight, this.d.camera);
     this.fish.update(dtScaledMs / 1000, focus, daylight);
+    this.bells.update(dtScaledMs / 1000, this.d.camera, daylight);
     this.meadow?.update(dtScaledMs / 1000, focus, daylight);
     this.life.update(dtScaledMs / 1000, focus, daylight, this.d.hour?.() ?? 12, this.weather, this.biome, this.d.effects().shake);
     // cloud shadows by day, in the weather's coverage; shafts in the golden hours, thinned by cloud
@@ -322,7 +328,7 @@ export class WorldFx {
     motes.count = 1;
     const shafts = new Mesh(this.shafts.mesh.geometry, this.shafts.material);
     const fish = new InstancedMesh(this.fish.mesh.geometry, this.fish.material, 1);
-    return [fx, print, motes, shafts, fish, ...this.life.warmupObjects(), ...this.orbs.warmupObjects(), ...(this.meadow === null ? [] : [this.meadow.warmupObject()])];
+    return [fx, print, motes, shafts, fish, ...this.life.warmupObjects(), ...this.orbs.warmupObjects(), ...this.bells.warmupObjects(), ...(this.meadow === null ? [] : [this.meadow.warmupObject()])];
   }
 
   dispose(): void {
@@ -334,6 +340,7 @@ export class WorldFx {
     this.shafts.dispose();
     this.fish.dispose();
     this.life.dispose();
+    this.bells.dispose();
     this.orbs.dispose();
     this.meadow?.dispose();
     this.root.removeFromParent();

@@ -225,7 +225,7 @@ export {
 export type { BannerBackdropDef, BannerChoice, BannerCount, BannerFrameDef, BannerPinDef, BannerRarity, BannerStats, BannerTrackerDef, BannerUnlock } from './data/banners';
 export { BADGE_FLAGS, FLAG_IDS, FLAG_REGISTRY, VISITED_FLAGS, VISITED_PREFIX, badgeFlag, isKnownFlag, visitedFlag } from './flags';
 export type { FlagEntry } from './flags';
-export { ARRIVING_MYTHICALS, OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
+export { ARRIVING_MYTHICALS, LAMPS_SCENE_ID, OPENING_SCENE_ID, SCENE_IDS, SCENE_SEEN_FLAGS, SCENE_SEEN_PREFIX, SEEN_PREFIX, sceneSeenFlag } from './sceneIds';
 
 // ─── schemas ─────────────────────────────────────────────────────────────────
 export * from './schema';
@@ -928,7 +928,7 @@ export type { UtopiaCamp, UtopiaUpdraft } from './data/utopiaTravel';
 export { FLIGHT, FLYABLE_LEGENDARIES, FLYABLE_SPECIES, RIDE, RIDEABLE_SPECIES, TRAIL, canFlySpecies, canRideSpecies, hasTrails, onTrail } from './data/utopiaRide';
 // the bells of Skyrend (.design/skyrend.md)
 export {
-  ALL_BELLS, FLAG_TITLES, GREAT_BELL, LAMP_GUEST_ONE_IN, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_FLAG_IDS, ROUND_NOT_YET, ROUND_SCARF, ROUND_SPINNER, ROUND_TALK,
+  ALL_BELLS, FLAG_TITLES, GREAT_BELL, LAMP_GUEST_ONE_IN, ROUND, ROUND_BELLS, ROUND_FLAGS, ROUND_FLAG_IDS, ROUND_NOT_YET, ROUND_SCARF, ROUND_SPINNER, ROUND_SPINNER_HOUSE, ROUND_TALK,
 } from './data/windRound';
 export type { RoundBell, RoundTalk } from './data/windRound';
 export { bellDistance, bellY, bellsLeft, flagTitlesOf, lampGuests, roundFloor, roundMode, roundNext, roundProblems, roundTalk, roundWind, windLeft, withWind } from './windRound';

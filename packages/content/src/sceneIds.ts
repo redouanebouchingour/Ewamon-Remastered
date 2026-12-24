@@ -13,8 +13,11 @@ export const OPENING_SCENE_ID = 'opening';
 /** The mythicals that arrive (the other two of the Harmonic Cycle are what elemutt grows into). */
 export const ARRIVING_MYTHICALS: readonly string[] = ['lumyth', 'noxmyth', 'elemutt', 'kelvyre'];
 
-/** Every scene id: the opening, one per story beat, what follows a beat's battle, each league trainer met and beaten, each legendary met, each mythical come. */
-export const SCENE_IDS: readonly string[] = [OPENING_SCENE_ID, ...STORY.map((b) => b.id), ...STORY.filter((b) => b.battle !== null && b.after.length > 0).map((b) => `${b.id}_after`), ...LEAGUE.flatMap((l) => [`enter_${l.id}`, `won_${l.id}`]), ...[...LEGENDARY_IDS, ...ARRIVING_MYTHICALS].map((id) => `meet_${id}`)];
+/** The lamps of Skyrend, lit (.design/skyrend.md). */
+export const LAMPS_SCENE_ID = 'skyrend_lamps';
+
+/** Every scene id: the lamps of Skyrend, the opening, one per story beat, what follows a beat's battle, each league trainer met and beaten, each legendary met, each mythical come. */
+export const SCENE_IDS: readonly string[] = [OPENING_SCENE_ID, LAMPS_SCENE_ID, ...STORY.map((b) => b.id), ...STORY.filter((b) => b.battle !== null && b.after.length > 0).map((b) => `${b.id}_after`), ...LEAGUE.flatMap((l) => [`enter_${l.id}`, `won_${l.id}`]), ...[...LEGENDARY_IDS, ...ARRIVING_MYTHICALS].map((id) => `meet_${id}`)];
 
 export const SEEN_PREFIX = 'seen:';
 export const SCENE_SEEN_PREFIX = `${SEEN_PREFIX}scene:`;

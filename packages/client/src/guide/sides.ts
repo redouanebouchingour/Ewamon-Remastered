@@ -6,7 +6,7 @@
  * Best first: a raid that is open, a legendary that has woken, the road to Ewa Utopia; then the nearest of treasure the team can reach,
  * a trainer, something lying about close by.
  */
-import { OBSTACLE_HM, RAID_HOTSPOTS, bramblesFor, brambleFlag, fieldLead, fieldPowersOf, obstacleFlag, obstacleRefusal, raidDoneFlag, raidWindowAt, staticSpot, staticsFor, visitedFlag, zone as zoneDef } from '@ewa/content';
+import { OBSTACLE_HM, RAID_HOTSPOTS, ROUND, ROUND_FLAGS, ROUND_SPINNER, ROUND_SPINNER_HOUSE, roundNext, zonePlan, bramblesFor, brambleFlag, fieldLead, fieldPowersOf, obstacleFlag, obstacleRefusal, raidDoneFlag, raidWindowAt, staticSpot, staticsFor, visitedFlag, zone as zoneDef } from '@ewa/content';
 import type { BadgeId, LinkDir, RaidHotspot, ZoneId } from '@ewa/content';
 import { habitatsOf } from '../data/dexInfo';
 import { itemInfo, species, speciesName } from '../data/content';
@@ -44,6 +44,15 @@ const ITEM_WITHIN_M = 45;
 
 const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 const DAY_MS = 86_400_000;
+
+/** The bells of Skyrend, step by step (content `roundNext`). */
+const BELLS: Readonly<Record<string, readonly [string, string]>> = {
+  [ROUND_FLAGS.book]: ['Eight bells with socks on', 'Rowan Vane has the book on it'],
+  [ROUND_FLAGS.wool]: ['Ottla the spinner', 'she knitted the socks'],
+  [ROUND_FLAGS.bells]: ['A bird, saddled', 'fly up and ring the bells'],
+  [ROUND_FLAGS.oil]: ['The astronomer is looking down', 'she heard the bells'],
+  [ROUND_FLAGS.lamps]: ['Eight lamps to light', 'one round, against the clock'],
+};
 
 /** This raid paid the player today: it pays again tomorrow. */
 export function raidDone(hotspotId: string, flags: readonly string[], now: number): boolean {
@@ -86,6 +95,15 @@ export function sidesFor(g: SideInput): readonly Side[] {
   for (const s of staticsFor(zoneId)) {
     if (s.interior !== undefined || flags.has(s.flag) || !awake(s.when, flags)) continue;
     out.push({ id: `static:${s.species}`, icon: 'star', title: 'Something old has woken here', note: `Lv ${s.level}. Bring orbs`, ...staticSpot(s), rank: 1, within: null });
+  }
+  if (zoneId === ROUND.zoneId) {
+    const next = roundNext(flags);
+    // in a hall somebody is found by the door
+    const who = next?.npc == null ? null : (z.npcs.find((n) => n.id === next.npc) ?? null);
+    const door = next?.npc === ROUND_SPINNER ? zonePlan(zoneId).doors.find((d) => d.building === ROUND_SPINNER_HOUSE)?.approach ?? null : null;
+    const at = who ?? door ?? ROUND.perch;
+    const say = next === null ? null : BELLS[next.flag];
+    if (say != null) out.push({ id: `bells:${next!.flag}`, icon: 'star', title: say[0], note: say[1], x: at.x, z: at.z, rank: 1, within: null });
   }
   for (const [dir, to] of Object.entries(z.links) as [LinkDir, ZoneId][]) {
     const wild = zoneDef(to);

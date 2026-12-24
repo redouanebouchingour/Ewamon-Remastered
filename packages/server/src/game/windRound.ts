@@ -1,5 +1,5 @@
 /**
- * A flight round the bells of Skyrend, as the server judges it (content `windRound.ts`, SPEC §3.26). Pure: the room hands in the clock and the
+ * A flight round the bells of Skyrend, as the server judges it (content `windRound.ts`, SPEC §3.28). Pure: the room hands in the clock and the
  * positions it accepted, and gets back what rang and whether it is over. Nothing here reads a time or a bell from a client.
  *
  * The clock starts with the first flown step the room accepts, so a slow line costs nobody anything, and it runs on the room's own clock.

@@ -987,6 +987,7 @@ For each zone, the beats in `need`/`set` order, confirming at most one is eligib
 | `skyrend.roost_keeper` | a roost-keeper | - / - | "Scalewisp on the cliffs, glacifang after dark. Dragons are the register of things that were certain from the start. Nothing up here was ever a cub." |
 | `skyrend.pilgrim` | a Warden pilgrim | - / - | "The Wardens hold no office and want none. They counted the sky for three hundred years and built twelve devices. That's their whole answer to the Provision. It's a slow answer." |
 
+- **The bells** (2026-12-24, `.design/skyrend.md`). A bell for every badge, seven round the edge and the great one over the square; whoever climbed for the shrine and not only for the badge flew round and rang them. The last who did was **Wynn**, forty years ago, at twenty-one, from Stormrook: seven bells, not the eighth; "she stood looking at the sky, and went down to do something about it". That is thirteen years before the Office (§4.2.1), and it is why it is Wynn who says they have waited forty years. Badge-seekers came all the while (Zeon's nineteen years of challengers, §4.6.1): they did not ask about the bells. That first winter Ottla the spinner put a sock on each. The poles stand under the eight stars of chart one that went out first; with a lamp in each, chart 301 is the first with more points than the one before it.
 - **Lore tablets**
   - `lore_skyrend_charts` — *Three Hundred Years*: "Chart 1: the sky as it was. Chart 300: the sky as it is. Count the points if you doubt." / "The loss is old, slow and natural. The Wardens have never said otherwise, and neither has the Office." / "The loss steepens in Yr 0 of the Office. The Wardens have said this. The Office has not."
   - `lore_skyrend_emblem` — *Rivet and Feather* (the shrine door): "A made thing that lets go. The Wardens' mark since before counting." / "We hold records, not power. A record is a made thing. It must let go of the thing it records or it becomes a cage." / "The Attestor is a record. It holds without owning. That is the difference between it and a ledger."
@@ -1325,7 +1326,7 @@ Every species has its page in `.design/additions/flavor.js`, written to `.design
 
 9.9 **`react` precedence.** `NpcDef.react` is first-match (legacy convention kept). List reactions most-progressed first: `new_column` before `ledger_read` before `saw_assessment`. §6 tables are already in that order and content must keep it.
 
-9.10 **Numbers are canon.** 4,100 names. 61 miners. 41 years. 40 % of Stormrook's night output. 1,400 pages. Two-thirds. Twelve Attestors. 3,600 for four bloomsprite (900 × 4, rate card). Thirty days. Nineteen years as Champion. If a line needs a number, it uses one of these or §3's tables; if it needs a new one, add it to §10 first.
+9.10 **Numbers are canon.** 4,100 names. 61 miners. 41 years. 40 % of Stormrook's night output. 1,400 pages. Two-thirds. Twelve Attestors. 3,600 for four bloomsprite (900 × 4, rate card). Thirty days. Nineteen years as Champion. Forty years since the bells of Skyrend rang. If a line needs a number, it uses one of these or §3's tables; if it needs a new one, add it to §10 first.
 
 ---
 

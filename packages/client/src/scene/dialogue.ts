@@ -7,6 +7,7 @@
  *   : (the first `react` whose `when` flag is held, else NpcDef.lines)
  * Badges read as `badge:<id>` flags (the server materialises them the same way for nextStoryBeat). Pure.
  */
+import { ROUND, roundTalk } from '@ewa/content';
 import { leagueHall, HOLLOWED_FLAG, HOLLOWED_LINES, HOLLOWED_TOWN, LEAGUE, LEAGUE_LOSS, LEAGUE_REMATCH, POSTGAME_FLAG, STORY, badgeFlag, beatDoneFlag, beatEligible, leagueStoryGate, nextStoryBeat, storyBeat, zone } from '@ewa/content';
 import type { BadgeId, LeagueRematch, NpcDef, StoryBeat, ZoneId } from '@ewa/content';
 import type { BattleState } from '@ewa/core';
@@ -59,6 +60,9 @@ export function npcDialogue(zoneId: ZoneId, npc: NpcDef, flags: ReadonlySet<stri
   if (beat !== null && beat.speaker === npc.id && beat.lines.length > 0) return { speaker: npc.name, lines: beat.lines, beatId: beat.id };
   const hollowed = zoneId === HOLLOWED_TOWN && flags.has(HOLLOWED_FLAG) ? HOLLOWED_LINES[npc.id] : undefined;
   if (hollowed !== undefined) return { speaker: npc.name, lines: hollowed, beatId: null };
+  // the bells of Skyrend: a step of their story goes before a quest that has been open for days
+  const bells = zoneId === ROUND.zoneId ? roundTalk(npc.id, flags) : null;
+  if (bells !== null) return { speaker: npc.name, lines: bells.lines, beatId: null };
   const open = quests === null ? null : openQuestLines(npc.id, quests);
   if (open !== null) return { speaker: npc.name, lines: open, beatId: null };
   for (const r of npc.react) if (flags.has(r.when)) return { speaker: npc.name, lines: r.lines, beatId: null };

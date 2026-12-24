@@ -97,6 +97,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [3.24 Traces of other trainers](#3.24-traces-of-other-trainers)
     - [3.25 The egg by the fire](#3.25-the-egg-by-the-fire)
     - [3.26 Leaders' halls](#3.26-leaders-halls)
+    - [3.28 The bells of Skyrend](#3.28-the-bells-of-skyrend)
   - [§4 @ewa/protocol WIRE](#§4-ewaprotocol-wire)
     - [4.1 Zone state](#4.1-zone-state)
     - [4.2 Per-client AOI via `StateView`](#4.2-per-client-aoi-via-stateview)
@@ -174,6 +175,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [10.7.10 Camp bases](#10.7.10-camp-bases)
     - [10.7.11 Cutscenes in the world](#10.7.11-cutscenes-in-the-world)
     - [10.7.12 Leaders' halls](#10.7.12-leaders-halls)
+    - [10.7.13 The bells of Skyrend](#10.7.13-the-bells-of-skyrend)
   - [§10.8 POST STACK](#§10.8-post-stack)
     - [10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)](#10.8.1-order-from-plan.md-realised-as-one-renderpipeline-graph)
     - [10.8.2 The graph (verbatim TS)](#10.8.2-the-graph-verbatim-ts)
@@ -222,6 +224,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [20.4.14 Riding your own Ewamon (Ewa Utopia)](#20.4.14-riding-your-own-ewamon-ewa-utopia)
     - [20.4.15 The aimed throw and the catch you see (Ewa Utopia)](#20.4.15-the-aimed-throw-and-the-catch-you-see-ewa-utopia)
     - [20.4.16 Free flight (Ewa Utopia)](#20.4.16-free-flight-ewa-utopia)
+    - [20.4.17 The bells of Skyrend](#20.4.17-the-bells-of-skyrend)
     - [20.4.10 Creatures standing in the world](#20.4.10-creatures-standing-in-the-world)
   - [§20.5 BATTLE PRESENTATION](#§20.5-battle-presentation)
     - [20.5.1 Pipeline](#20.5.1-pipeline)
@@ -279,6 +282,7 @@ Companion documents (inputs, not binding): `.design/PLAN.md`, `.design/story-bib
     - [30.3.10 Sneaking and the thrown orb (Ewa Utopia)](#30.3.10-sneaking-and-the-thrown-orb-ewa-utopia)
     - [30.3.11 Ewa Utopia's hunt, the Starlit Grove and the region weather](#30.3.11-ewa-utopias-hunt-the-starlit-grove-and-the-region-weather)
     - [30.3.12 A player in a cutscene](#30.3.12-a-player-in-a-cutscene)
+    - [30.3.13 A flight round the bells](#30.3.13-a-flight-round-the-bells)
   - [§30.4 BATTLE SUB-STATE](#§30.4-battle-sub-state)
     - [30.4.1 Session](#30.4.1-session)
     - [30.4.2 Message → action](#30.4.2-message-action)
@@ -2363,6 +2367,17 @@ The login reward counts the days a trainer came by, not the days in a row (`stre
 
 Mira `roots`, Karn `forge`, Maren `tide`, Zia `coils`, Petra `wall`, Nyx `dark`, Rell `anvil`, Sylvane `wind`, Veil `ledger`, Aurelia `count`, Kirei `echo`. The Champion's room has no rule of its own: `phases` gives it the rule of a hall already climbed for each creature he sends out, and `hold` with his last. The numbers keep every fight inside the bands of `climb-sim.test.ts` and `first-hour-sim.test.ts`; the server passes the rule to `createBattle` and into the start snapshot (`BattleStartSnapshot.hall`).
 
+### 3.28 The bells of Skyrend <!-- added 2026-12-24: the bells of Skyrend -->
+
+Eight bells on tall poles round Skyrend, a wind that swings, a borrowed bird (design `.design/skyrend.md`; content `data/windRound.ts`, rules `windRound.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
+
+- **The wind** `roundWind(ms)`: along x, west (off the Ascent) for `swingMs` 7 s from the take-off, then east, and so on. Whoever flies within 60 degrees of it (`withWind`, `withCos` 0.5) goes at the boost's 19 m/s, everybody else at 13. It is Sylvane's hall rule, flown: behind you first, half as fast again.
+- **The bells** `ROUND_BELLS` (seven, in any order) and `GREAT_BELL` (last; it stops the clock). Passing within `ringM` 5 m rings one, between two messages too.
+- **A flight** starts at the perch (`ROUND.perch`, within `useM` 3.5 m), held for `readyMs` 3 s, on the trainer's own lead when it flies (`canFlySpecies`), else on the `loan`, a hoarfrowl. The clock starts with the first flown step the room accepts. Against the clock it ends after `wickMs` 150 s, any flight after `homeMs` 10 min; it ends with a landing on ground the town's spawn reaches.
+- **Times** are the room's alone: `round_bests` (migration 0037, `RoundRepo`: `record`, `board`, `mine`) keeps each trainer's best, the earlier of two equal times stands higher, a banned trainer is not on the board. No message has a field for a time.
+- **The story** (`ROUND_FLAGS`, all `skyrend:*`, written by the room in this order): `book` (Rowan Vane), `wool` (Ottla, `ROUND_SPINNER`, who gives a Speed Scarf once), `bells` (all eight, no clock), `oil` (the astronomer), `lamps` (all eight against the clock); `downwind` for a time under `keeperMs` 41 s. `ROUND_TALK` is what they say, before any open quest of theirs. Quest `q18_eight_bells` counts them and pays.
+- **What it brings**: titles by flag (`FLAG_TITLES`: Bellringer, Downwind; `POST /profile` checks them), and `lampGuests`: a trainer who lit the lamps meets serpyre in Skyrend's land encounters at the Ascent's levels, one in `LAMP_GUEST_ONE_IN` 12, or as often as any species an open quest asks for (§30.4.3).
+
 ## §4 @ewa/protocol WIRE
 
 Verified against `@colyseus/schema 5.0.32` `build/annotations.d.ts`: `type(type: DefinitionType, options?)`, `view(tag?: number)`, `MapSchema`, `ArraySchema`, `Schema`, `StateView` (`add(obj, tag?)`, `remove(obj, tag?)`, `subscribe(collection)`, `unsubscribe`, `dispose()`). Against `@colyseus/core 0.18.14` `build/Transport.d.ts`: `Client.view?: StateView`. TypeScript must compile with `experimentalDecorators: true` for these classes (the `@type` decorator is a legacy `PropertyDecorator`).
@@ -2548,7 +2563,8 @@ export const CLIENT_MESSAGES = {
   dream: DreamMsg,   // added 2026-12-10: the Dreamrift (§3.20, 30-server-netcode.md §30.4.11): pick / ready / begin / relic / descend, inside a dream room only; limit 4 per second
   den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
   sceneState: SceneStateMsg,   // 2026-12-23: { on: boolean, id: /^[a-z0-9_]{2,40}$/ }, 8 per 5 s (30-server-netcode.md §30.3.12)
-} as const;   // exactly 32 keys (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+  windRound: WindRoundMsg,     // 2026-12-24: { action: 'start' | 'board' }, 2 per second (§3.28)
+} as const;   // exactly 33 keys (2026-12-24 windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 
@@ -4698,6 +4714,10 @@ in both directions. One-shot cues (an effect, a shake) fire as the clock passes 
 - Reduced effects (`effects.shake` off): no shake, no flicker, no sweeping light; the shots do not play (the client leaves them out) and the hall still turns.
 - With a hall set up, nobody stands round the ring; the benches are full.
 
+### 10.7.13 The bells of Skyrend <!-- added 2026-12-24: the bells of Skyrend -->
+
+`worldfx/windBells.ts` (`WorldFx.bells`), empty in every zone until the client calls `set(spots, perch)`; `onZone` clears it. Poles, perch and board are one mesh; each bell, sock and lamp is a mesh on a swinging group; the eight streamers are one mesh written per frame. All of it wears the thrown orbs' material (vertex colour, `ewaGlow`), so the only new program is the air's: streaks round a flier, the ring of moving air round a bell to be rung, a soft card on a lit lamp (one draw, normal blending, overlay MRT). No light of the budget is used. `state(id, 'sock' | 'bell' | 'lamp')`, `ring`, `wind(-1 | 1)`, `targets`, `fly`.
+
 ## §10.8 POST STACK
 
 ### 10.8.1 Order (from `PLAN.md`, realised as one `RenderPipeline` graph)
@@ -5710,6 +5730,12 @@ lifted by the height over the ground with a slow wingbeat bob (render `setLift`,
 holds the flier centred at the far zoom stop (restored on landing), wind streaks follow a boost. Other trainers fly the
 same from `PlayerState.flying` / `alt`. No throw, strike, touch battle or updraft from the air; the mount key refuses
 to climb down mid-air.
+
+### 20.4.17 The bells of Skyrend <!-- added 2026-12-24: the bells of Skyrend -->
+
+`scene/WindRoundViews.ts` owns the flight (spine §3.28). `E` at the perch sends `windRound { start }`; on `ready` the trainer sits on the bird, held; at the end of the hold `LocalPlayerController.flight` gets the town's rules: the boost is the wind's (`withWind`, from the take-off on, by the wall clock, so a dropped frame shifts nothing), the bird climbs by itself for 1.1 s, goes over roofs instead of through them (protocol `stepFlightOver`, content `roundFloor`) and lands only where one can walk away. A correction in flight takes the height back too (`reconcile(…, alt)`). What rang, and the time, are what the server says. Each bell wears what the player's flags say: a sock, itself, a lamp; during a round against the clock, a lamp as soon as it rang. No prompt shows and no hall opens under a flier.
+
+`world/WindRoundHud.tsx`: the clock in tenths (rounded down), eight pips, "With the wind" in orange, and a rose that turns with the camera: the wind's arrow, a ring that runs out until it swings, the bells still to ring (a triangle for higher or lower). After the last bell the time, the best, the place and five names; ten at the perch's board. The first round against the clock is followed by the scene `skyrend_lamps`, once, after the landing. `AudioDirector.play(id, at, rate)`: a bell's note is its playing speed.
 
 ### 20.4.10 Creatures standing in the world <!-- added 2026-12-11: trainers' partners, leaders' aces, ambient creatures -->
 
@@ -6843,6 +6869,12 @@ trade, invite or match; their orbs, strikes, updrafts, fast travel and raid join
 them. Askers hear `busy` / `inScene`. Both match queues keep their place. A trainer who had spotted them waits, and `SPOT_TIMEOUT`
 starts again at the end. It ends on `off`, a battle, leaving, a new client, or 180 s after the last accepted `on`; the same scene renews
 once, and a player gets at most 10 minutes of it in 30. `PlayerState.inScene` tells the others.
+
+### 30.3.13 A flight round the bells <!-- added 2026-12-24: the bells of Skyrend -->
+
+`game/windRound.ts` (pure) judges a flight, `ZoneRoom` holds it (`ZoneUserData.round`). While one is on, `validateInput` takes `fly` in the town with three limits of its own: `flyCap`, `flyLimit` 74 m and `mayLand` (`reachFromSpawn`). `flightCap(f, dx, dz, now)` is the boost's speed (with the usual 15 %) for a step that goes with the server's wind, read a little wide (cosine 0.2) and up to `WIND_AHEAD_MS` 400 ms ahead, and for `WIND_GRACE_MS` 900 ms after the last accepted one that did; the cruising speed otherwise. An honest flier with 400 ms of lag is never refused; boosting against the wind costs more time than it wins (`wind-round.test`). `flownStep` starts the clock and rings what the accepted segment passed.
+
+A flier is not handed over at a zone's edge, not challenged, meets nothing, and walks no egg. The borrowed bird is written as `PlayerState.lead` for as long as the flight lasts. The end of a round writes the best and the flags in the room's own transactions, then sends `windRound { done }` with the board.
 
 ## §30.4 BATTLE SUB-STATE
 

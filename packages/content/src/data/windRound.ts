@@ -1,5 +1,5 @@
 /**
- * The bells of Skyrend (.design/skyrend.md, SPEC §3.26): eight tall poles round the town, the wind that swings over them, the bird that is lent,
+ * The bells of Skyrend (.design/skyrend.md, SPEC §3.28): eight tall poles round the town, the wind that swings over them, the bird that is lent,
  * and what the people of the town say while the story of the bells goes on.
  *
  * A layer of its own, like `utopiaTravel.ts`: nothing here is read by the plan, the sculpt or the heightfield. A pole is thin enough to walk

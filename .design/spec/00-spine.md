@@ -1951,6 +1951,17 @@ The login reward counts the days a trainer came by, not the days in a row (`stre
 
 Mira `roots`, Karn `forge`, Maren `tide`, Zia `coils`, Petra `wall`, Nyx `dark`, Rell `anvil`, Sylvane `wind`, Veil `ledger`, Aurelia `count`, Kirei `echo`. The Champion's room has no rule of its own: `phases` gives it the rule of a hall already climbed for each creature he sends out, and `hold` with his last. The numbers keep every fight inside the bands of `climb-sim.test.ts` and `first-hour-sim.test.ts`; the server passes the rule to `createBattle` and into the start snapshot (`BattleStartSnapshot.hall`).
 
+### 3.28 The bells of Skyrend <!-- added 2026-12-24: the bells of Skyrend -->
+
+Eight bells on tall poles round Skyrend, a wind that swings, a borrowed bird (design `.design/skyrend.md`; content `data/windRound.ts`, rules `windRound.ts`). A layer of its own: no plan, no heightfield and no gate reads it.
+
+- **The wind** `roundWind(ms)`: along x, west (off the Ascent) for `swingMs` 7 s from the take-off, then east, and so on. Whoever flies within 60 degrees of it (`withWind`, `withCos` 0.5) goes at the boost's 19 m/s, everybody else at 13. It is Sylvane's hall rule, flown: behind you first, half as fast again.
+- **The bells** `ROUND_BELLS` (seven, in any order) and `GREAT_BELL` (last; it stops the clock). Passing within `ringM` 5 m rings one, between two messages too.
+- **A flight** starts at the perch (`ROUND.perch`, within `useM` 3.5 m), held for `readyMs` 3 s, on the trainer's own lead when it flies (`canFlySpecies`), else on the `loan`, a hoarfrowl. The clock starts with the first flown step the room accepts. Against the clock it ends after `wickMs` 150 s, any flight after `homeMs` 10 min; it ends with a landing on ground the town's spawn reaches.
+- **Times** are the room's alone: `round_bests` (migration 0037, `RoundRepo`: `record`, `board`, `mine`) keeps each trainer's best, the earlier of two equal times stands higher, a banned trainer is not on the board. No message has a field for a time.
+- **The story** (`ROUND_FLAGS`, all `skyrend:*`, written by the room in this order): `book` (Rowan Vane), `wool` (Ottla, `ROUND_SPINNER`, who gives a Speed Scarf once), `bells` (all eight, no clock), `oil` (the astronomer), `lamps` (all eight against the clock); `downwind` for a time under `keeperMs` 41 s. `ROUND_TALK` is what they say, before any open quest of theirs. Quest `q18_eight_bells` counts them and pays.
+- **What it brings**: titles by flag (`FLAG_TITLES`: Bellringer, Downwind; `POST /profile` checks them), and `lampGuests`: a trainer who lit the lamps meets serpyre in Skyrend's land encounters at the Ascent's levels, one in `LAMP_GUEST_ONE_IN` 12, or as often as any species an open quest asks for (§30.4.3).
+
 ## §4 @ewa/protocol WIRE
 
 Verified against `@colyseus/schema 5.0.32` `build/annotations.d.ts`: `type(type: DefinitionType, options?)`, `view(tag?: number)`, `MapSchema`, `ArraySchema`, `Schema`, `StateView` (`add(obj, tag?)`, `remove(obj, tag?)`, `subscribe(collection)`, `unsubscribe`, `dispose()`). Against `@colyseus/core 0.18.14` `build/Transport.d.ts`: `Client.view?: StateView`. TypeScript must compile with `experimentalDecorators: true` for these classes (the `@type` decorator is a legacy `PropertyDecorator`).
@@ -2136,7 +2147,8 @@ export const CLIENT_MESSAGES = {
   dream: DreamMsg,   // added 2026-12-10: the Dreamrift (§3.20, 30-server-netcode.md §30.4.11): pick / ready / begin / relic / descend, inside a dream room only; limit 4 per second
   den: DenMsg,   // added 2026-12-14: the Giant Den (§3.21, 30-server-netcode.md §30.4.12): pick / ready / begin / vote / swap, inside a den room only; limit 4 per second
   sceneState: SceneStateMsg,   // 2026-12-23: { on: boolean, id: /^[a-z0-9_]{2,40}$/ }, 8 per 5 s (30-server-netcode.md §30.3.12)
-} as const;   // exactly 32 keys (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
+  windRound: WindRoundMsg,     // 2026-12-24: { action: 'start' | 'board' }, 2 per second (§3.28)
+} as const;   // exactly 33 keys (2026-12-24 windRound) (2026-12-23 sceneState) (2026-12-14 den) (Phase C3 added fastTravel, Phase D9 fish, Phase D13 rankedQueue, Phase D14 tower, 2026-10-21 fieldPower; its limit 2 per second; 2026-10-22 camp, 1 per 2 s; 2026-12-10 dream)
 export type ClientMessageType = keyof typeof CLIENT_MESSAGES;
 ```
 

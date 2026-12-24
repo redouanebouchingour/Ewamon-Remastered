@@ -1,5 +1,5 @@
 /**
- * The bells of Skyrend, judged by the server (SPEC §3.26; game/windRound.ts): the pilot below flies with the client's own `stepFlightOver` and sends what
+ * The bells of Skyrend, judged by the server (SPEC §3.28; game/windRound.ts): the pilot below flies with the client's own `stepFlightOver` and sends what
  * the client sends, and the server's cap accepts every honest step and no boost against the wind. The order you fly in is the skill.
  */
 import { describe, expect, it } from 'vitest';

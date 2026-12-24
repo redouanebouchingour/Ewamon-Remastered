@@ -89,7 +89,7 @@ witnessed for Noxmyth, a hundred and twenty for Lumyth and a hundred and forty f
 ## Still weak
 
 - **Veil and Zeon are still walls** for a newcomer the second time: one in three and one in twelve on the first try. The guide says to train; it does not say with whom.
-- **Badge 7 to 8 is thin.** Skyrend has a last gym, a shop and a view. Its quest wants a serpyre from the zone behind it.
+- Badge 7 to 8 was thin. It has the bells now: `.design/skyrend.md`.
 - **The tower lowers levels and never raises them:** a creature under Lv 50 fights the Lv 50 opponents as it is.
 - **One catch ends the roamer for the whole server** until the next season.
 - Factions, trades and the market still need other people; bounties too.

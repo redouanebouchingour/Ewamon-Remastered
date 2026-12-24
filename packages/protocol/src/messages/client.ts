@@ -96,7 +96,7 @@ export const UPDRAFT_REFUSALS = ['noUpdraft', 'updraftFar', 'updraftBusy'] as co
 export type UpdraftRefusal = (typeof UPDRAFT_REFUSALS)[number];
 
 /**
- * The bells of Skyrend (SPEC §3.26): `start` a flight from the perch, or ask for the `board`. There is no field for a time: the server measures it.
+ * The bells of Skyrend (SPEC §3.28): `start` a flight from the perch, or ask for the `board`. There is no field for a time: the server measures it.
  * Refusals: a toast and `error { code: 'notAllowed', detail: RoundRefusal }`.
  */
 export const WindRoundMsg = z.object({ action: z.enum(['start', 'board']) });

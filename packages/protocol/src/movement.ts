@@ -227,7 +227,7 @@ const ROOF_AHEAD_S = 0.9;
 const ROOF_SOFT_M = 0.3;
 
 /**
- * `stepFlight` over a town (the bells of Skyrend, SPEC §3.26): `floor` is the lowest a flier goes over (x, z), a roof where there is one. A flier that is
+ * `stepFlight` over a town (the bells of Skyrend, SPEC §3.28): `floor` is the lowest a flier goes over (x, z), a roof where there is one. A flier that is
  * heading for a roof higher than itself climbs of its own accord, and one that is still too low when it gets there waits at the wall until it is over.
  * Never faster than `stepFlight` itself, so the server's caps hold as they are. Deterministic, allocation-free.
  */

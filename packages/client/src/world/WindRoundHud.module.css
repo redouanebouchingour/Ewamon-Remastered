@@ -1,0 +1,255 @@
+/* A flight round the bells (Broadcast): the strip top-centre under the top bar, the rose bottom-centre where the eye is, the card with the times. Orange is
+ * the wind when it is yours, and your own name. No green. */
+
+.layer {
+  position: absolute;
+  inset-block-start: calc(var(--topbar-h) + var(--s-4));
+  inset-inline: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.strip,
+.hold,
+.card {
+  background: var(--bg-0);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+  color: var(--text-1);
+  font-family: var(--face-display);
+  font-size: var(--t-body-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.strip {
+  display: flex;
+  align-items: stretch;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  padding: var(--s-2) var(--s-5) var(--s-2) var(--s-3);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-size: var(--t-body);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.clock {
+  min-inline-size: 104px;
+  padding: var(--s-2) var(--s-4);
+  color: var(--text-hi);
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 800;
+  text-align: center;
+}
+
+.pips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--s-3);
+  box-shadow: inset 1px 0 0 var(--line-1);
+}
+
+.pip {
+  inline-size: 10px;
+  block-size: 14px;
+  background: var(--line-1);
+  clip-path: polygon(50% 0, 78% 22%, 84% 68%, 100% 84%, 100% 100%, 0 100%, 0 84%, 16% 68%, 22% 22%);
+}
+
+.pipGreat {
+  inline-size: 15px;
+  block-size: 20px;
+}
+
+.pipOn {
+  background: var(--text-hi);
+}
+
+.feel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 168px;
+  padding: 0 var(--s-3);
+  box-shadow: inset 1px 0 0 var(--line-1);
+  font-size: var(--t-body);
+}
+
+.feelWith {
+  background: var(--accent);
+  color: var(--bg-0);
+  font-weight: 800;
+}
+
+.hold {
+  display: flex;
+  align-items: center;
+  max-inline-size: 560px;
+}
+
+.count {
+  padding: var(--s-2) var(--s-5);
+  background: var(--text-hi);
+  color: var(--bg-0);
+  font-size: 44px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.holdText {
+  padding: var(--s-3) var(--s-4);
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  color: var(--text-hi);
+}
+
+.roseBox {
+  position: absolute;
+  inset-block-end: 92px;
+  inset-inline: 0;
+  z-index: var(--z-chrome);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.rose {
+  inline-size: 132px;
+  block-size: 132px;
+}
+
+.disc {
+  fill: var(--bg-0);
+  opacity: 0.72;
+}
+
+.track,
+.left {
+  fill: none;
+  stroke: var(--line-1);
+  stroke-width: 5;
+}
+
+.left {
+  stroke: var(--text-1);
+}
+
+.left.with {
+  stroke: var(--accent);
+}
+
+.arrow {
+  fill: var(--text-1);
+  opacity: 0.55;
+}
+
+.arrow.with {
+  fill: var(--accent);
+  opacity: 0.95;
+}
+
+.bell {
+  fill: var(--text-hi);
+  stroke: var(--bg-0);
+  stroke-width: 1.5;
+}
+
+.me {
+  fill: var(--text-hi);
+}
+
+.card {
+  inline-size: min(380px, calc(100vw - 32px));
+}
+
+.head {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.big {
+  padding: var(--s-1) var(--s-4);
+  color: var(--text-hi);
+  font-size: 34px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.line,
+.hint {
+  margin: 0;
+  padding: var(--s-3) var(--s-4) 0;
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+  line-height: var(--lh-body);
+  color: var(--text-hi);
+}
+
+.hint {
+  padding-block-end: var(--s-3);
+  color: var(--text-1);
+}
+
+.names {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  list-style: none;
+}
+
+.name {
+  display: flex;
+  gap: var(--s-3);
+  padding-block: 3px;
+}
+
+.none {
+  font-family: var(--face-text);
+  font-size: var(--t-body);
+}
+
+.rank {
+  inline-size: 24px;
+  text-align: end;
+}
+
+.who {
+  flex: 1;
+  overflow-wrap: anywhere;
+  color: var(--text-hi);
+  font-weight: 700;
+}
+
+.time {
+  font-weight: 700;
+  color: var(--text-hi);
+}
+
+.mine .who,
+.mine .time {
+  color: var(--accent);
+}
+
+.keeper {
+  margin-block-start: var(--s-2);
+  padding-block-start: var(--s-2);
+  box-shadow: inset 0 1px 0 var(--line-1);
+}
+
+.keeper .who {
+  font-weight: 500;
+  color: var(--text-1);
+}
