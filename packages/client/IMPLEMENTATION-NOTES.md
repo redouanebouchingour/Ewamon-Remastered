@@ -3638,8 +3638,8 @@ that would cut one starts from the server's pose. Wandering players in seven zon
 - **Flashes:** ask `mayFlash()` (`battle/flashGuard.ts`) before anything bright begins; the renderer asks it for every creature
   (`setFlashGate`). It counts for the whole screen.
 - **Battle speed** is on the battle's step and on `renderer.setPlayback`, both in `World3D.fixedStep`; the timeline knows nothing of it.
-- **What lies over the world** in ordinary play, a Champion's save in Solenne: ten things before, five or six after (party, clock,
-  objective, minimap, the prompt, a power that has something to do here). The objective folds to what and where once it is
+- **What lies over the world** in ordinary play, a Champion's save in Solenne at 1280 × 720: the cards at the sides covered 22 % of the
+  window before, 14 % after, 8 % once the band card has folded. The objective folds to what and where once it is
   read, the lead's chip to one word or nothing, the chat and emote keys move to the menu after the first badge.
 - **To photograph the menus without the GPU:** a headless Chrome with `--disable-gpu --disable-3d-apis` shows every panel and the DOM
   over the world while the world itself never starts; the tests' machine has one GPU, and this needs none of it.
