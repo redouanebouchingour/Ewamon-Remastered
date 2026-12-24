@@ -59,8 +59,8 @@ const EFFECT_TOGGLES: Readonly<Record<EffectToggle, { readonly label: string; re
 };
 
 const CREATURE_LOOKS: readonly { readonly key: 'creaturesWorld' | 'creaturesBattle'; readonly label: string; readonly caption: string }[] = [
-  { key: 'creaturesWorld', label: 'Ewamons overworld', caption: 'Ewamon in the world as moving 3D models or as the original 2D sprites, which stand still.' },
-  { key: 'creaturesBattle', label: 'Ewamons in battle', caption: 'Battling Ewamon, yours and in battles you watch, as moving 3D models or as still 2D sprites.' },
+  { key: 'creaturesWorld', label: 'Ewamon in the world', caption: 'As moving 3D models, or as the original 2D sprites, which stand still.' },
+  { key: 'creaturesBattle', label: 'Ewamon in battle', caption: 'Your battles and the ones you watch: moving 3D models, or 2D sprites that stand still.' },
 ];
 
 export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
@@ -91,7 +91,7 @@ export const ACTION_LABEL: Readonly<Record<InputAction, string>> = {
   party: 'Open party',
   box: 'Open box',
   bag: 'Open bag',
-  journal: 'Open journal (dex)',
+  journal: 'Open Dex',
   map: 'Open world map',
   pvp: 'Open PvP (arena)',
   dreamrift: 'Open the Dreamrift',
@@ -362,7 +362,7 @@ function AccessibilityTab() {
         <div>
           <p className={s.controlLabel}>Reduced motion</p>
           <p className={l.caption}>
-            Your system currently {eff.systemPrefersReduced ? 'asks for' : 'does not ask for'} reduced motion. Effective now:{' '}
+            Your system currently {eff.systemPrefersReduced ? 'asks for' : 'does not ask for'} reduced motion. In the game it is now{' '}
             <strong className={eff.reduced ? l.accentText : undefined}>{eff.reduced ? 'on' : 'off'}</strong>.
           </p>
         </div>
@@ -396,7 +396,7 @@ function AccessibilityTab() {
       <div className={s.control}>
         <div>
           <p className={s.controlLabel}>Colour vision</p>
-          <p className={l.caption}>Swaps the type palette; every badge keeps its two-letter glyph.</p>
+          <p className={l.caption}>Changes the colours of the types. Every type keeps its own icon as well.</p>
         </div>
         <Select<Colorblind>
           label="Colour vision"
@@ -425,7 +425,7 @@ function AccessibilityTab() {
         format={(v) => `${Math.round(v * 100)} %`}
         onChange={(v) => set('accessibility', { uiScale: v })}
       />
-      <p className={s.scalePreview}>The quick brown bramblecub jumps over the lazy glimfin — text previews at this scale.</p>
+      <p className={s.scalePreview}>The quick brown Bramblecub jumps over the lazy Glimfin. Everything will be this big.</p>
       <div className={s.control}>
         <div>
           <p className={s.controlLabel}>Battle text speed</p>
@@ -463,7 +463,7 @@ function AccessibilityTab() {
       />
       <Toggle
         label="Show the speedrun timer"
-        description="Your play time, as the server counts it, in the top bar. It runs only while you are in the world."
+        description="Your play time, in the top bar. It runs only while you are in the world."
         checked={a.speedrunTimer}
         onChange={(v) => set('accessibility', { speedrunTimer: v })}
       />

@@ -35,7 +35,7 @@ export function FieldPowerChip() {
         </span>
       </div>
       {!enabled ? (
-        <p className={s.none}>Field powers rest on this server</p>
+        <p className={s.none}>Field powers are resting today</p>
       ) : hints.length === 0 ? (
         <p className={s.none}>No field power. Lead with a Flying, Fire, Ground, Psychic or Water type.</p>
       ) : (
